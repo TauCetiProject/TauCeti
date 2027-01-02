@@ -286,19 +286,22 @@ private lemma coeff_eq_zero_of_recurrence {p r : Type*} [Fintype p] [Fintype r]
     have h1 := (T₁.le_opNorm (T₂ v)).trans
       (mul_le_mul_of_nonneg_left (T₂.le_opNorm v) (norm_nonneg _))
     linarith [mul_le_mul_of_nonneg_left h1 hc]
-  have hpos := eq_zero_of_tendsto_cofinite_of_contracting_step ha (norm_nonneg _) hq
+  have hq_ev (C : ℝ) : ∀ᶠ k : ℕ in atTop, ‖(q : ℂ)‖ ^ k * C ≤ 1 :=
+    ((tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg _) hq).mul_const C).eventually
+      (ge_mem_nhds (by simp))
+  have hpos := eq_zero_of_tendsto_cofinite_of_norm_le_mul_step ha
+    (hq_ev (‖(q : ℂ)‖ ^ d * (‖invL‖ * ‖B.mulRightCLM p‖)))
     (by omega : (d : ℤ) ≠ 0)
-    (f := fun k : ℕ ↦ (k : ℤ)) (fun k ↦ by push_cast; ring)
-    (C := ‖(q : ℂ)‖ ^ d * (‖invL‖ * ‖B.mulRightCLM p‖)) fun k ↦ by
+    (f := fun k : ℕ ↦ (k : ℤ)) (fun k ↦ by push_cast; ring) fun k ↦ by
       have he := congrArg invL (hrec ((k : ℤ) + d) (by omega))
       simp only [add_sub_cancel_right, map_smul, hinvL] at he
       rw [← he, norm_smul, norm_zpow, ← Nat.cast_add, zpow_natCast]
       simpa only [pow_add, mul_assoc] using
         hbd (‖(q : ℂ)‖ ^ (k + d)) (by positivity) invL (B.mulRightCLM p) _
-  have hneg := eq_zero_of_tendsto_cofinite_of_contracting_step ha (norm_nonneg _) hq
+  have hneg := eq_zero_of_tendsto_cofinite_of_norm_le_mul_step ha
+    (hq_ev (‖(q : ℂ)‖ * (‖invR‖ * ‖A.mulLeftCLM r‖)))
     (by omega : -(d : ℤ) ≠ 0)
-    (f := fun k : ℕ ↦ -((k : ℤ) + 1)) (fun k ↦ by push_cast; ring)
-    (C := ‖(q : ℂ)‖ * (‖invR‖ * ‖A.mulLeftCLM r‖)) fun k ↦ by
+    (f := fun k : ℕ ↦ -((k : ℤ) + 1)) (fun k ↦ by push_cast; ring) fun k ↦ by
       have he := congrArg (fun v ↦ (q : ℂ) ^ ((k : ℤ) + 1) • invR v)
         (hrec (-((k : ℤ) + 1)) (by omega))
       simp only [map_smul, smul_smul, ← zpow_add₀ q.ne_zero, add_neg_cancel, zpow_zero,

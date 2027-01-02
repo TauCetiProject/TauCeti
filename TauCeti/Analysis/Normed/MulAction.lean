@@ -14,9 +14,12 @@ public import Mathlib.Analysis.Normed.MulAction
 # Norm scaling under scalar actions
 
 A bounded scalar action by an element of norm at most one does not increase norms
-(`TauCeti.norm_smul_le_of_norm_le_one`), and one by an element of norm at most `Δ / ‖x‖` sends
-`x` into the closed ball of radius `Δ ≥ 0` (`TauCeti.norm_smul_le_of_norm_le_div`). Scaling a unit
-vector by a nonnegative real `r` gives a vector of norm `r` (`TauCeti.norm_smul_of_mem_sphere`):
+(`TauCeti.norm_smul_le_of_norm_le_one`), one by an element of norm at most `Δ / ‖x‖` sends `x`
+into the closed ball of radius `Δ ≥ 0` (`TauCeti.norm_smul_le_of_norm_le_div`). A bounded monoid
+action satisfies `‖r • x‖ ≤ ‖r‖ * ‖x‖` without requiring `r • 0 = 0`
+(`TauCeti.norm_smul_le_of_mulAction`), and over a seminormed ring `‖a ^ n • x‖ ≤ ‖a‖ ^ n * ‖x‖`
+without requiring `‖1‖ = 1` either (`TauCeti.norm_pow_smul_le`). Scaling a unit vector by a
+nonnegative real `r` gives a vector of norm `r` (`TauCeti.norm_smul_of_mem_sphere`):
 this is the norm of the point at radius `r` on a ray from the origin, as used in polar
 coordinates. Scaling a vector of norm `s > 0` by a real `t > 1` gives a vector of norm greater than
 `s` (`TauCeti.lt_norm_smul_of_norm_eq`).
@@ -35,6 +38,10 @@ every `x` and `‖u‖ * s = r`.
 * `TauCeti.norm_smul_le_of_norm_le_one`: `‖r • x‖ ≤ ‖x‖` whenever `‖r‖ ≤ 1`.
 * `TauCeti.norm_smul_le_of_norm_le_mul`: `‖r • x‖ ≤ p * (q * ‖x‖)` whenever `‖r‖ ≤ p * q`.
 * `TauCeti.norm_smul_le_of_norm_le_div`: `‖r • x‖ ≤ Δ` whenever `0 ≤ Δ` and `‖r‖ ≤ Δ / ‖x‖`.
+* `TauCeti.norm_smul_le_of_mulAction`: `‖r • x‖ ≤ ‖r‖ * ‖x‖` for a bounded monoid action,
+  without `SMulZeroClass`.
+* `TauCeti.norm_pow_smul_le`: `‖a ^ n • x‖ ≤ ‖a‖ ^ n * ‖x‖` for a bounded monoid action of a
+  seminormed ring, without `NormOneClass`.
 * `TauCeti.norm_smul_of_mem_sphere`: `‖r • u‖ = r` for `0 ≤ r` and `u` on the unit sphere.
 * `TauCeti.norm_smul_mem_Ioo_of_mem_sphere`: for `0 ≤ a` and `r ∈ (a, b)` the sphere of radius `r`
   lies in the shell `a < ‖x‖ < b`.
@@ -76,6 +83,30 @@ theorem norm_smul_le_of_norm_le_div {α β : Type*} [SeminormedRing α] [Seminor
   rcases (norm_nonneg x).eq_or_lt with hx | hx
   · rwa [← hx, mul_zero]
   · exact (le_div_iff₀ hx).1 hr
+
+/-- A bounded monoid action satisfies `‖r • x‖ ≤ ‖r‖ * ‖x‖`, as in Mathlib's `norm_smul_le`, but
+without assuming `SMulZeroClass` (`r • 0 = 0`). Since `1 • 0 = 0`, boundedness already gives
+`‖r • 0‖ = 0`. -/
+theorem norm_smul_le_of_mulAction {α β : Type*} [Monoid α] [SeminormedAddGroup α]
+    [SeminormedAddGroup β] [MulAction α β] [IsBoundedSMul α β] (r : α) (x : β) :
+    ‖r • x‖ ≤ ‖r‖ * ‖x‖ := by
+  have h0 : dist (r • (0 : β)) 0 ≤ 0 := by
+    simpa only [one_smul, dist_self, mul_zero] using dist_pair_smul r 1 (0 : β)
+  calc ‖r • x‖ = dist (r • x) 0 := (dist_zero_right _).symm
+    _ ≤ dist (r • x) (r • 0) + dist (r • 0) 0 := dist_triangle _ _ _
+    _ ≤ dist r 0 * dist x 0 + 0 := add_le_add (dist_smul_pair r x 0) h0
+    _ = ‖r‖ * ‖x‖ := by rw [add_zero, dist_zero_right, dist_zero_right]
+
+/-- For a bounded monoid action of a seminormed ring on a seminormed group,
+`‖a ^ n • x‖ ≤ ‖a‖ ^ n * ‖x‖` for every `n`, without assuming `NormOneClass` (`‖1‖ = 1`) or
+`SMulZeroClass` (`a • 0 = 0`). -/
+theorem norm_pow_smul_le {R E : Type*} [SeminormedRing R] [SeminormedAddGroup E]
+    [MulAction R E] [IsBoundedSMul R E] (a : R) (x : E) (n : ℕ) :
+    ‖a ^ n • x‖ ≤ ‖a‖ ^ n * ‖x‖ := by
+  rcases n with _ | n
+  · simp
+  · exact (norm_smul_le_of_mulAction _ x).trans
+      (mul_le_mul_of_nonneg_right (norm_pow_le' a n.succ_pos) (norm_nonneg _))
 
 /-- Scaling a unit vector by a nonnegative real `r` gives a vector of norm `r`. -/
 theorem norm_smul_of_mem_sphere {E : Type*} [SeminormedAddGroup E] [SMul ℝ E]
