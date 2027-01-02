@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.FourierTransformDeriv
 import Mathlib.Analysis.Calculus.MeanValue
-import TauCeti.Algebra.Order.Field.InvOneAddPow
+import TauCeti.Algebra.Order.Field.InvOneAdd.Pow
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.CompactSupport

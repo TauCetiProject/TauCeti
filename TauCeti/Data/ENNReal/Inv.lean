@@ -94,6 +94,9 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
   dual of Mathlib's `ENNReal.le_of_forall_nnreal_lt`.
 * `ENNReal.le_mul_mul_of_forall_nnreal_ge`: a bound `T ≤ k * c * U` with nonzero `k` and `U` follows
   from the bounds `T ≤ k * C * U` for the finite numbers `C ≥ c`.
+* `ENNReal.toReal_inv_one_add`: `(1 + x)⁻¹.toReal = (1 + x.toReal)⁻¹` for finite `x`.
+* `ENNReal.inv_sub_inv_add_inv`: `x⁻¹ - (x + c⁻¹)⁻¹ = (x * (1 + c * x))⁻¹` for `c ≠ ∞` and every
+  `x`.
 * `ENNReal.exists_pow_lt_le_pow_succ`: a finite `t > 1` lies between consecutive natural powers
   of `N > 1`, the natural-exponent form of Mathlib's `ENNReal.exists_mem_Ioc_zpow`.
 -/
@@ -539,6 +542,34 @@ theorem le_mul_mul_of_forall_nnreal_ge {k c T U : ℝ≥0∞} (hk : k ≠ 0) (hU
   · rw [mul_top hk, top_mul hU]
     exact le_top
   · simpa only [coe_toNNReal hc] using h _ (coe_toNNReal hc).ge
+
+/-- For finite `x`, the real number `(1 + x)⁻¹` is computed in `ℝ`. At `x = ∞` the left-hand side is
+`0` and the right-hand side is `1`. -/
+theorem toReal_inv_one_add {x : ℝ≥0∞} (hx : x ≠ ∞) : (1 + x)⁻¹.toReal = (1 + x.toReal)⁻¹ := by
+  rw [toReal_inv, toReal_add one_ne_top hx, toReal_one]
+
+/-- For `c ≠ ∞` and every `x`, the difference `x⁻¹ - (x + c⁻¹)⁻¹` is `(x * (1 + c * x))⁻¹`. At
+`x = 0` both sides are `∞`, and at `x = ∞` both are `0`. -/
+theorem inv_sub_inv_add_inv {c : ℝ≥0∞} (hc : c ≠ ∞) (x : ℝ≥0∞) :
+    x⁻¹ - (x + c⁻¹)⁻¹ = (x * (1 + c * x))⁻¹ := by
+  obtain rfl | hc0 := eq_or_ne c 0
+  · simp
+  obtain rfl | hx0 := eq_or_ne x 0
+  · simp [hc]
+  obtain rfl | hx := eq_or_ne x ∞
+  · simp [hc0]
+  have h1 : 1 + c * x ≠ ∞ := by finiteness
+  have h_add : (x + c⁻¹)⁻¹ = c * (1 + c * x)⁻¹ := by
+    have : x + c⁻¹ = c⁻¹ * (1 + c * x) := by
+      rw [mul_add, mul_one, ENNReal.inv_mul_cancel_left hc0 hc, add_comm]
+    rw [this, ENNReal.mul_inv (.inr h1) (.inl (inv_ne_top.2 hc0)), inv_inv]
+  have h_factor : x⁻¹ * (1 + c * x) = x⁻¹ + c := by
+    rw [mul_add, mul_one, mul_comm c, ENNReal.inv_mul_cancel_left hx0 hx]
+  refine ENNReal.sub_eq_of_eq_add (by simp [hx0]) ?_
+  calc x⁻¹ = x⁻¹ * (1 + c * x) * (1 + c * x)⁻¹ :=
+        (ENNReal.mul_inv_cancel_right (by simp) h1).symm
+    _ = (x * (1 + c * x))⁻¹ + (x + c⁻¹)⁻¹ := by
+        rw [h_factor, add_mul, h_add, ENNReal.mul_inv (.inl hx0) (.inl hx)]
 
 /-- A finite `t > 1` lies between consecutive natural powers of `N > 1`:
 `Nᵏ < t ≤ N^{k+1}` for some `k : ℕ`. This is the natural-exponent form of
