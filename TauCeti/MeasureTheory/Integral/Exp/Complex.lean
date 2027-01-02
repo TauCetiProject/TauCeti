@@ -211,6 +211,21 @@ theorem intervalIntegral_ofReal_cpow_neg_sub_one {u v : ℝ} (hu : 0 < u) (hv : 
     Real.log_exp, Complex.ofReal_exp, ← Complex.exp_add]
   ring_nf
 
+open Complex in
+/-- A real phase continuous on `(0, b)` gives an integrable oscillatory exponential on
+every subinterval of `[0, b]`, regardless of the endpoint values. -/
+theorem intervalIntegrable_cexp_phase {φ : ℝ → ℝ} {b : ℝ}
+    (hφ : ContinuousOn φ (Ioo 0 b)) (t : ℝ) {A B : ℝ}
+    (hA : 0 ≤ A) (hAB : A ≤ B) (hB : B ≤ b) :
+    IntervalIntegrable (fun x ↦ cexp (t * φ x * I)) volume A B := by
+  rw [intervalIntegrable_iff_integrableOn_Ioo_of_le hAB]
+  have hsub : Ioo A B ⊆ Ioo 0 b := Ioo_subset_Ioo hA hB
+  refine Integrable.of_bound (ContinuousOn.aestronglyMeasurable ?_ measurableSet_Ioo) 1
+    (.of_forall fun x ↦ ?_)
+  · have := hφ.mono hsub
+    fun_prop
+  · rw [← ofReal_mul, norm_exp_ofReal_mul_I]
+
 section HalfLine
 
 open Complex

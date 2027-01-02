@@ -28,8 +28,8 @@ term `π⁻¹ 6^{1/3} Γ(4/3) e^{πi/6} ν^{-1/3}`. The reflection formula for `
 the form above.
 
 DLMF states the two formulas for complex `ν` in the sectors `|ph ν| ≤ π - δ`. They are proved here
-for real `ν → +∞` only: for non-real `ν` the term `sin(πν) 𝐀_ν(ν)` of DLMF 11.10.15 grows
-exponentially.
+for real `ν → +∞` only. Along fixed non-real rays, the term `sin(πν) 𝐀_ν(ν)` of DLMF 11.10.15
+can grow exponentially.
 
 ## Main results
 

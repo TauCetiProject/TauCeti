@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
-import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
-import TauCeti.Analysis.Convex.ContinuousFDeriv
 import TauCeti.Analysis.Fourier.VanDerCorput
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
+import TauCeti.MeasureTheory.Integral.Exp.Complex
 
 /-!
 # Stationary phase at an endpoint: the leading term
@@ -215,58 +215,6 @@ section Phase
 
 variable {φ φ' : ℝ → ℝ} {b c : ℝ}
 
-private theorem intervalIntegrable_cexp_phase (hφ : ContinuousOn φ (Ioo 0 b)) (t : ℝ) {A B : ℝ}
-    (hA : 0 ≤ A) (hAB : A ≤ B) (hB : B ≤ b) :
-    IntervalIntegrable (fun x ↦ cexp (t * φ x * I)) volume A B := by
-  rw [intervalIntegrable_iff_integrableOn_Ioo_of_le hAB]
-  have hsub : Ioo A B ⊆ Ioo 0 b := Ioo_subset_Ioo hA hB
-  refine Integrable.of_bound (ContinuousOn.aestronglyMeasurable ?_ measurableSet_Ioo) 1
-    (.of_forall fun x ↦ ?_)
-  · have := hφ.mono hsub
-    fun_prop
-  · rw [← ofReal_mul, norm_exp_ofReal_mul_I]
-
-/-- Van der Corput's bound for the part of the integral away from the stationary point. -/
-private theorem norm_integral_cexp_phase_le (hφ : ∀ x ∈ Ioo 0 b, HasDerivAt φ (φ' x) x)
-    (hφ' : MonotoneOn φ' (Ioo 0 b)) (h0 : Tendsto φ (𝓝[>] 0) (𝓝 0)) (hc : 0 < c) {A t : ℝ}
-    (ht : 0 < t) (hA : A ∈ Ioo 0 b) (hcA : c * A ^ μ ≤ φ A) :
-    ‖∫ x in A..b, cexp (t * φ x * I)‖ ≤ 2 / (t * (c * A ^ (μ - 1))) := by
-  have hφc : ContinuousOn φ (Ioo 0 b) := fun x hx ↦ (hφ x hx).continuousAt.continuousWithinAt
-  have hconv : ConvexOn ℝ (Ioo 0 b) φ := by
-    refine MonotoneOn.convexOn_of_deriv (convex_Ioo 0 b) hφc ?_ ?_ <;> rw [interior_Ioo]
-    · exact fun x hx ↦ (hφ x hx).differentiableAt.differentiableWithinAt
-    · exact hφ'.congr fun x hx ↦ (hφ x hx).deriv.symm
-  have hφ'c : ContinuousOn φ' (Ioo 0 b) := by
-    have h := hconv.continuousOn_fderiv isOpen_Ioo
-      fun x hx ↦ (hφ x hx).differentiableAt.differentiableWithinAt
-    refine (h.clm_apply (continuousOn_const (c := 1))).congr fun x hx ↦ ?_
-    simp only [fderiv_apply_one_eq_deriv, (hφ x hx).deriv]
-  have hlow : c * A ^ (μ - 1) ≤ φ' A := by
-    rw [Real.rpow_sub_one hA.1.ne', ← mul_div_assoc, div_le_iff₀ hA.1]
-    -- By convexity `φ A - φ y ≤ (A - y) φ'(A)` for `0 < y < A`; let `y → 0+`.
-    refine hcA.trans (le_of_tendsto_of_tendsto (b := 𝓝[>] 0) (f := fun y ↦ φ A - φ y)
-      (g := fun y ↦ φ' A * (A - y)) (by simpa using h0.const_sub (φ A)) ?_ ?_)
-    · have : ContinuousAt (fun y ↦ φ' A * (A - y)) 0 := by fun_prop
-      simpa using this.tendsto.mono_left nhdsWithin_le_nhds
-    · filter_upwards [Ioo_mem_nhdsGT hA.1] with y hy
-      have h := hconv.slope_le_of_hasDerivAt ⟨hy.1, hy.2.trans hA.2⟩ hA hy.2 (hφ A hA)
-      rwa [slope_def_field, div_le_iff₀ (sub_pos.2 hy.2)] at h
-  have hm : 0 < c * A ^ (μ - 1) := mul_pos hc (Real.rpow_pos_of_pos hA.1 _)
-  have hlim : Tendsto (fun B ↦ ∫ x in A..B, cexp (t * φ x * I)) (𝓝[Ioo A b] b)
-      (𝓝 (∫ x in A..b, cexp (t * φ x * I))) := by
-    have h := intervalIntegral.continuousOn_primitive_interval'
-      (intervalIntegrable_cexp_phase hφc t hA.1.le hA.2.le le_rfl) left_mem_uIcc
-    rw [uIcc_of_le hA.2.le] at h
-    exact (h b (right_mem_Icc.2 hA.2.le)).mono_left (nhdsWithin_mono _ Ioo_subset_Icc_self)
-  have : (𝓝[Ioo A b] b).NeBot := right_nhdsWithin_Ioo_neBot hA.2
-  refine le_of_tendsto hlim.norm ?_
-  filter_upwards [self_mem_nhdsWithin] with B hB
-  have hsub : Icc A B ⊆ Ioo 0 b := Icc_subset_Ioo hA.1 hB.2
-  have h := norm_integral_cexp_le_of_le_abs_deriv hB.1.le ht.ne' hm
-    (fun x hx ↦ (hφ x (hsub hx)).hasDerivWithinAt) (hφ'c.mono hsub) (.inl (hφ'.mono hsub))
-    fun x hx ↦ (hlow.trans (hφ' hA (hsub hx) hx.1)).trans (le_abs_self _)
-  rwa [abs_of_pos ht] at h
-
 /-- The part of the integral near the stationary point, after rescaling. -/
 private theorem tendsto_rpow_mul_integral_cexp_head (hμ : 0 < μ) (hb : 0 < b)
     (hφ : ContinuousOn φ (Ioo 0 b)) (hlim : Tendsto (fun x ↦ φ x / x ^ μ) (𝓝[>] 0) (𝓝 c))
@@ -312,15 +260,6 @@ private theorem tendsto_rpow_mul_integral_cexp_head (hμ : 0 < μ) (hb : 0 < b)
     congr 3
     field_simp
 
-/-- The powers of `t` in van der Corput's bound at the rescaled point `t^{-1/μ} R`. -/
-private theorem mul_rpow_neg_one_div_rpow_sub_one (hμ : μ ≠ 0) {t : ℝ} (ht : 0 < t) :
-    t * (t ^ (-(1 / μ))) ^ (μ - 1) = t ^ (1 / μ) := by
-  nth_rewrite 1 [← Real.rpow_one t]
-  rw [← Real.rpow_mul ht.le, ← Real.rpow_add ht]
-  congr 1
-  field_simp
-  ring
-
 /-- **Stationary phase at an endpoint, leading term.** Let `φ` have the nondecreasing derivative
 `φ'` on `(0, b)`, and let `φ(x)/x^μ → c` as `x → 0+`, with `μ > 1` and `c > 0`. Then
 `t^{1/μ} ∫₀^b e^{itφ(x)} dx → c^{-1/μ} Γ(1 + 1/μ) e^{πi/(2μ)}` as `t → +∞`. -/
@@ -361,7 +300,7 @@ theorem tendsto_rpow_mul_integral_cexp_of_tendsto_div_rpow (hμ : 1 < μ) (hb : 
     refine ((mul_le_mul_of_nonneg_left h1 (Real.rpow_nonneg ht.le _)).trans_eq ?_).trans_lt
       hRtail
     rw [Real.mul_rpow (Real.rpow_nonneg ht.le _) hR.le, mul_left_comm (c / 2), ← mul_assoc t,
-      mul_rpow_neg_one_div_rpow_sub_one hμ0.ne' ht, ← mul_div_assoc,
+      Real.mul_rpow_neg_one_div_rpow_sub_one hμ0.ne' ht, ← mul_div_assoc,
       mul_div_mul_left _ _ (Real.rpow_pos_of_pos ht _).ne']
   rw [← intervalIntegral.integral_add_adjacent_intervals
     (intervalIntegrable_cexp_phase hφc t le_rfl htA.1.le htA.2.le)

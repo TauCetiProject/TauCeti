@@ -241,6 +241,15 @@ theorem nonneg_of_forall_rpow_le {β M : ℝ} (h : ∀ δ : ℝ, 0 < δ → δ �
   rw [← rpow_mul hK0.le, inv_mul_cancel₀ hβ.ne, rpow_one] at this
   linarith [le_abs_self M]
 
+/-- The powers of `t` in van der Corput's bound at the rescaled point `t^{-1/μ} R`. -/
+theorem mul_rpow_neg_one_div_rpow_sub_one {μ : ℝ} (hμ : μ ≠ 0) {t : ℝ} (ht : 0 < t) :
+    t * (t ^ (-(1 / μ))) ^ (μ - 1) = t ^ (1 / μ) := by
+  nth_rewrite 1 [← Real.rpow_one t]
+  rw [← Real.rpow_mul ht.le, ← Real.rpow_add ht]
+  congr 1
+  field_simp
+  ring
+
 end Real
 
 namespace TauCeti
