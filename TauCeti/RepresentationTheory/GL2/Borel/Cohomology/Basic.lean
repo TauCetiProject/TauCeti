@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Polynomial.Taylor
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 public import TauCeti.LinearAlgebra.SymmetricPower.FinTwo
 public import TauCeti.RepresentationTheory.Character.Twist
+public import TauCeti.RepresentationTheory.ClassicalGroups.GL2Coefficient.SymPowerDetTwist
 public import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.FinTwo
 public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.SymmetricPower
@@ -20,21 +20,22 @@ import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Tensor
 /-!
 # Borel cohomology of symmetric powers of a plane
 
-Let `F` be a finite field of order `p ^ r`, `B` an upper-triangular subgroup of `GL₂(F)` whose
-diagonal entries lie in a subgroup `T` of the diagonal torus, and let `k < p` and `j : ℤ`.
-The group `B` acts on `Symᵏ(E²) ⊗ detʲ` over a field `E` containing `F`. This module defines
-the coefficient representations `gl2CoeffMapRep` and `borelCoeffRep` and records the explicit
-torus and unipotent action formulas used in the resonance argument. The Borel subgroups and
-the polynomial model of the symmetric power are supplied by
+Let `F` and `E` be commutative rings with a ring homomorphism `φ : F →+* E`, let `T` be a subgroup
+of the diagonal torus `Fˣ × Fˣ`, and let `k : ℕ` and `j : ℤ`. This module defines the
+coefficient representation `subgroupOfTorusSymPowerDetTwistRep φ T k j` of the subgroup of the
+Borel attached to `T`, on `Symᵏ(E²)`, and records the explicit torus and unipotent action formulas
+used in the resonance argument. The base representation `symPowerDetTwistRep φ k j` of `GL₂(F)`
+lives in `TauCeti.RepresentationTheory.ClassicalGroups.GL2Coefficient.SymPowerDetTwist`; the
+subgroup of the Borel and the polynomial model of the symmetric power are supplied by
 `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel`,
 `TauCeti.LinearAlgebra.SymmetricPower.FinTwo` and
 `TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.FinTwo`.
 
-The companion module `TauCeti.RepresentationTheory.GL2.Borel.Cohomology.Vanishing` proves the
-resulting vanishing of `H¹(B, Symᵏ ⊗ detʲ)` when `k < p` and every resonance on `T` has
-Frobenius index `0` and monomial index below `k`, and of `H¹(G, Symᵏ ⊗ detʲ)` for every
-`B ≤ G ≤ GL₂(F)` with `p ∤ [G : B]` under the same hypotheses; the cocycle normalization and
-coboundary arguments are carried out in that module.
+The companion module `TauCeti.RepresentationTheory.GL2.Borel.Cohomology.Vanishing` takes `F` finite
+of order `p ^ r`, `E` a field containing `F`, and `k < p`, and proves the resulting vanishing of
+`H¹(B, Symᵏ ⊗ detʲ)` when every resonance on `T` has Frobenius index `0` and monomial index below
+`k`, and of `H¹(G, Symᵏ ⊗ detʲ)` for `B ≤ G ≤ GL₂(F)` with `p ∤ [G : B]` under the same
+hypotheses; the cocycle normalization and coboundary arguments are carried out in that module.
 -/
 
 public section
@@ -48,46 +49,43 @@ section CoefficientRepresentations
 
 variable {F E : Type*} [CommRing F] [CommRing E]
 
-/-- The representation `Symᵏ(E²) ⊗ detʲ` of `GL₂(F)` through `φ`. -/
-noncomputable def gl2CoeffMapRep (φ : F →+* E) (k : ℕ) (j : ℤ) :
-    Representation E (GL (Fin 2) F) (Sym[E]^k(Fin 2 → E)) :=
-  (Representation.charTwist
-    ((Matrix.GeneralLinearGroup.det (n := Fin 2) (R := E)) ^ j)
-    (symPowerRep E 2 k)).comp (Matrix.GeneralLinearGroup.map φ)
+/-- The representation `Symᵏ(E²) ⊗ detʲ` of the subgroup of the Borel attached to `T`, as the
+restriction of `symPowerDetTwistRep`. -/
+noncomputable def subgroupOfTorusSymPowerDetTwistRep (φ : F →+* E)
+    (T : Subgroup (Fˣ × Fˣ)) (k : ℕ) (j : ℤ) :
+    Representation E (GL2Borel.subgroupOfTorus T) (Sym[E]^k(Fin 2 → E)) :=
+  (symPowerDetTwistRep φ k j).comp (GL2Borel.subgroupOfTorus T).subtype
 
-/-- The value of `gl2CoeffMapRep` on an element and a vector: the determinant twist scaled by
-`det (map φ g) ^ j`, acting on the symmetric power. -/
+/-- The restriction representation is the composite of `symPowerDetTwistRep` with the inclusion
+of `GL2Borel.subgroupOfTorus T`. -/
 @[simp]
-theorem gl2CoeffMapRep_apply (φ : F →+* E) (k : ℕ) (j : ℤ)
-    (g : GL (Fin 2) F) (v : Sym[E]^k(Fin 2 → E)) :
-    gl2CoeffMapRep φ k j g v =
-      ((((Matrix.GeneralLinearGroup.det (n := Fin 2) (R := E)) ^ j)
-          (Matrix.GeneralLinearGroup.map φ g) : Eˣ) : E) •
-        symPowerRep E 2 k (Matrix.GeneralLinearGroup.map φ g) v := by
-  rw [gl2CoeffMapRep, MonoidHom.comp_apply, Representation.charTwist_apply_apply]
+theorem subgroupOfTorusSymPowerDetTwistRep_eq_comp (φ : F →+* E)
+    (T : Subgroup (Fˣ × Fˣ)) (k : ℕ) (j : ℤ) :
+    subgroupOfTorusSymPowerDetTwistRep φ T k j =
+      (symPowerDetTwistRep φ k j).comp (GL2Borel.subgroupOfTorus T).subtype :=
+  (rfl)
 
-/-- The representation `Symᵏ(E²) ⊗ detʲ` of the Borel subgroup, as the restriction of
-`gl2CoeffMapRep`. -/
-noncomputable def borelCoeffRep (φ : F →+* E) (T : Subgroup (Fˣ × Fˣ)) (k : ℕ) (j : ℤ) :
-    Representation E (borelSubgroup T) (Sym[E]^k(Fin 2 → E)) :=
-  (gl2CoeffMapRep φ k j).comp (borelSubgroup T).subtype
-
-/-- `borelCoeffRep` acts on a Borel element through `gl2CoeffMapRep`. -/
-theorem borelCoeffRep_apply (φ : F →+* E) (T : Subgroup (Fˣ × Fˣ)) (k : ℕ) (j : ℤ)
-    (g : borelSubgroup T) :
-    borelCoeffRep φ T k j g = gl2CoeffMapRep φ k j g :=
+/-- `subgroupOfTorusSymPowerDetTwistRep` acts on an element of the subgroup through
+`symPowerDetTwistRep`. -/
+theorem subgroupOfTorusSymPowerDetTwistRep_apply (φ : F →+* E)
+    (T : Subgroup (Fˣ × Fˣ)) (k : ℕ) (j : ℤ)
+    (g : GL2Borel.subgroupOfTorus T) :
+    subgroupOfTorusSymPowerDetTwistRep φ T k j g = symPowerDetTwistRep φ k j g :=
   (rfl)
 
 /-- On polynomials, the unipotent action is translation by `φ x`. -/
-theorem symToPoly_borelCoeffRep_unipotentToBorel (φ : F →+* E)
-    (T : Subgroup (Fˣ × Fˣ)) (k : ℕ) (j : ℤ) (x : F) (v : Sym[E]^k(Fin 2 → E)) :
-    symToPoly (E := E) k (borelCoeffRep φ T k j (unipotentToBorel T x) v) =
-      Polynomial.taylor (φ x) (symToPoly (E := E) k v) := by
+theorem symFinTwoToPolynomial_subgroupOfTorusSymPowerDetTwistRep_unipotentToSubgroupOfTorus
+    (φ : F →+* E) (T : Subgroup (Fˣ × Fˣ)) (k : ℕ) (j : ℤ) (x : F)
+    (v : Sym[E]^k(Fin 2 → E)) :
+    symFinTwoToPolynomial (E := E) k
+        (subgroupOfTorusSymPowerDetTwistRep φ T k j
+          (GL2Borel.unipotentToSubgroupOfTorus T x) v) =
+      Polynomial.taylor (φ x) (symFinTwoToPolynomial (E := E) k v) := by
   have hmap : Matrix.GeneralLinearGroup.map φ
-      ((unipotentToBorel T x : borelSubgroup T) : GL (Fin 2) F) =
+      ((GL2Borel.unipotentToSubgroupOfTorus T x : GL2Borel.subgroupOfTorus T) : GL (Fin 2) F) =
       Matrix.GeneralLinearGroup.upperRightHom (φ x) := by
-    rw [coe_unipotentToBorel, Matrix.GeneralLinearGroup.map_upperRightHom]
-  rw [borelCoeffRep_apply, gl2CoeffMapRep_apply, hmap]
+    rw [GL2Borel.coe_unipotentToSubgroupOfTorus, Matrix.GeneralLinearGroup.map_upperRightHom]
+  rw [subgroupOfTorusSymPowerDetTwistRep_apply, symPowerDetTwistRep_apply, hmap]
   have hdet : Matrix.GeneralLinearGroup.det (n := Fin 2) (R := E)
       (Matrix.GeneralLinearGroup.upperRightHom (φ x)) = 1 := by
     rw [upperRightHom_eq_transvectionUnit (R := E) (φ x), det_transvectionUnit]
@@ -96,7 +94,7 @@ theorem symToPoly_borelCoeffRep_unipotentToBorel (φ : F →+* E)
     rw [pow_apply, hdet]
     simp
   rw [hchar, one_smul]
-  exact symToPoly_symPowerRep_upperRightHom k (φ x) v
+  exact symFinTwoToPolynomial_symPowerRep_upperRightHom k (φ x) v
 
 /-- The `m`-th monomial basis vector of `Symᵏ(E²)` has weight `(k - m, m)` after twisting by
 `det^j`. -/
@@ -124,8 +122,8 @@ private theorem charTwist_diagGL_symFinTwoBasis (k : ℕ) (j : ℤ) (u : Fin 2 �
         symFinTwoBasis E k m :=
   apply_of_mem_weightSpace (symFinTwoBasis_mem_weightSpace_charTwist (E := E) k j m) u
 
-private theorem torusToBorel_weightChar_eq (φ : F →+* E) (T : Subgroup (Fˣ × Fˣ))
-    (k : ℕ) (j : ℤ) (t : T) (m : Fin (k + 1)) :
+private theorem torusToSubgroupOfTorus_weightChar_eq (φ : F →+* E)
+    (T : Subgroup (Fˣ × Fˣ)) (k : ℕ) (j : ℤ) (t : T) (m : Fin (k + 1)) :
     ((weightChar E
         ![((k - (m : ℕ) : ℕ) : ℤ) + j, (m : ℤ) + j]
         (fun i : Fin 2 => Units.map (φ : F →* E) (![t.val.1, t.val.2] i)) : Eˣ) : E) =
@@ -143,50 +141,56 @@ private theorem torusToBorel_weightChar_eq (φ : F →+* E) (T : Subgroup (Fˣ �
     rw [hk, ← map_zpow (Units.map (φ : F →* E)) t.val.1,
       ← map_zpow (Units.map (φ : F →* E)) t.val.2, ← map_mul]
   rw [hchar]
-  simp only [Units.coe_map]
-  rfl
+  simp only [Units.coe_map, MonoidHom.coe_ofClass]
 
 /-- The `m`-th monomial basis vector is an eigenvector for every diagonal Borel element. -/
-theorem borelCoeffRep_torusToBorel_symFinTwoBasis (φ : F →+* E)
-    (T : Subgroup (Fˣ × Fˣ)) (k : ℕ) (j : ℤ) (t : T) (m : Fin (k + 1)) :
-    borelCoeffRep φ T k j (torusToBorel T t) (symFinTwoBasis E k m) =
+theorem subgroupOfTorusSymPowerDetTwistRep_torusToSubgroupOfTorus_symFinTwoBasis
+    (φ : F →+* E) (T : Subgroup (Fˣ × Fˣ)) (k : ℕ) (j : ℤ) (t : T) (m : Fin (k + 1)) :
+    subgroupOfTorusSymPowerDetTwistRep φ T k j
+        (GL2Borel.torusToSubgroupOfTorus T t) (symFinTwoBasis E k m) =
       φ (((t.val.1 ^ ((k : ℤ) - (m : ℕ) + j) *
         t.val.2 ^ ((m : ℤ) + j) : Fˣ) : F)) • symFinTwoBasis E k m := by
-  rw [borelCoeffRep_apply, gl2CoeffMapRep_apply]
+  rw [subgroupOfTorusSymPowerDetTwistRep_apply, symPowerDetTwistRep_apply]
   have hmap : Matrix.GeneralLinearGroup.map φ
-      ((torusToBorel T t : borelSubgroup T) : GL (Fin 2) F) =
+      ((GL2Borel.torusToSubgroupOfTorus T t : GL2Borel.subgroupOfTorus T) : GL (Fin 2) F) =
       GeneralLinearGroup.diagonal
         (fun i : Fin 2 => Units.map (φ : F →* E) (![t.val.1, t.val.2] i)) := by
-    rw [coe_torusToBorel, GL2Borel.coe_torusHom_eq_diagonal, map_diagGL]
+    rw [GL2Borel.coe_torusToSubgroupOfTorus, GL2Borel.coe_torusHom_eq_diagonal, map_diagGL]
   rw [hmap]
   rw [← Representation.charTwist_apply_apply]
   rw [charTwist_diagGL_symFinTwoBasis]
   congr 1
-  exact torusToBorel_weightChar_eq φ T k j t m
+  exact torusToSubgroupOfTorus_weightChar_eq φ T k j t m
 
-/-- On a basis coordinate, a diagonal Borel element multiplies by the weight of that coordinate. -/
-private theorem borelCoeffRep_torusToBorel_repr (φ : F →+* E)
-    (T : Subgroup (Fˣ × Fˣ)) (k : ℕ) (j : ℤ) (t : T)
+/-- On a basis coordinate, a diagonal element multiplies by the weight of that coordinate. -/
+private theorem subgroupOfTorusSymPowerDetTwistRep_torusToSubgroupOfTorus_repr
+    (φ : F →+* E) (T : Subgroup (Fˣ × Fˣ)) (k : ℕ) (j : ℤ) (t : T)
     (v : Sym[E]^k(Fin 2 → E)) (r : Fin (k + 1)) :
-    (symFinTwoBasis E k).repr (borelCoeffRep φ T k j (torusToBorel T t) v) r =
+    (symFinTwoBasis E k).repr
+        (subgroupOfTorusSymPowerDetTwistRep φ T k j
+          (GL2Borel.torusToSubgroupOfTorus T t) v) r =
       φ (((t.val.1 ^ ((k : ℤ) - (r : ℕ) + j) *
         t.val.2 ^ (((r : ℕ) : ℤ) + j) : Fˣ) : F)) * (symFinTwoBasis E k).repr v r :=
   (symFinTwoBasis E k).repr_apply_eq_mul_of_apply_eq_smul (symFinTwoBasis E k)
-    (fun i => borelCoeffRep_torusToBorel_symFinTwoBasis φ T k j t i) v r
+    (fun i => subgroupOfTorusSymPowerDetTwistRep_torusToSubgroupOfTorus_symFinTwoBasis
+      φ T k j t i) v r
 
-/-- Coefficient formula for a diagonal Borel element acting on a polynomial. -/
-theorem symToPoly_borelCoeffRep_torusToBorel_coeff (φ : F →+* E)
+/-- Coefficient formula for a diagonal element acting on a polynomial. -/
+theorem coeff_symFinTwoToPolynomial_subgroupOfTorusSymPowerDetTwistRep_torus (φ : F →+* E)
     (T : Subgroup (Fˣ × Fˣ)) (k : ℕ) (j : ℤ) (t : T)
     (v : Sym[E]^k(Fin 2 → E)) (m : ℕ) :
-    (symToPoly (E := E) k (borelCoeffRep φ T k j (torusToBorel T t) v)).coeff m =
+    (symFinTwoToPolynomial (E := E) k
+        (subgroupOfTorusSymPowerDetTwistRep φ T k j
+          (GL2Borel.torusToSubgroupOfTorus T t) v)).coeff m =
       if m ≤ k then
         φ (((t.val.1 ^ ((k : ℤ) - m + j) * t.val.2 ^ ((m : ℤ) + j) : Fˣ) : F)) *
-          (symToPoly (E := E) k v).coeff m
+          (symFinTwoToPolynomial (E := E) k v).coeff m
       else 0 := by
   by_cases hm : m ≤ k
-  · simp only [symToPoly_coeff, hm, ↓reduceDIte]
-    exact borelCoeffRep_torusToBorel_repr φ T k j t v ⟨m, Nat.lt_succ_of_le hm⟩
-  · rw [symToPoly_coeff, symToPoly_coeff]
+  · simp only [coeff_symFinTwoToPolynomial, hm, ↓reduceDIte]
+    exact subgroupOfTorusSymPowerDetTwistRep_torusToSubgroupOfTorus_repr
+      φ T k j t v ⟨m, Nat.lt_succ_of_le hm⟩
+  · rw [coeff_symFinTwoToPolynomial, coeff_symFinTwoToPolynomial]
     simp [hm]
 
 end CoefficientRepresentations

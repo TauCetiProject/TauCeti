@@ -42,8 +42,8 @@ is also killed.
 * `TauCeti.symFinTwoMonomial`: the monomial `e₀ ^ (m - j) e₁ ^ j` in `Sym^m (R²)`.
 * `TauCeti.symFinTwoBasis`: the basis of `Sym^m (R²)` formed by these monomials, the `j`-th vector
   being `e₀ ^ (m - j) e₁ ^ j`.
-* `TauCeti.symPolyEquiv` and `TauCeti.symToPoly`: the polynomial model sending the monomial basis
-  of `Sym^k (E²)` to `X^j` in `E[X]`.
+* `TauCeti.symFinTwoEquivDegreeLE` and `TauCeti.symFinTwoToPolynomial`: the polynomial model
+  sending the monomial basis of `Sym^k (E²)` to `X^j` in `E[X]`.
 
 ## Main results
 
@@ -52,9 +52,11 @@ is also killed.
   `TauCeti.finrank_quotient_range_differential_eq_one`: in characteristic zero, `d Symᵐ(N)` has a
   one-dimensional kernel and a one-dimensional cokernel for every nonzero nilpotent `N` on a
   two-dimensional space.
-* `TauCeti.symToPoly_coeff`, `TauCeti.symToPoly_symFinTwoMonomial` and
-  `TauCeti.symToPoly_injective`: coordinate extraction, basis values and injectivity of the
-  polynomial model.
+* `TauCeti.coeff_symFinTwoToPolynomial`, `TauCeti.symFinTwoToPolynomial_symFinTwoMonomial`,
+  `TauCeti.natDegree_symFinTwoToPolynomial_le`,
+  `TauCeti.symFinTwoToPolynomial_injective` and
+  `TauCeti.range_symFinTwoToPolynomial`: coordinate extraction, basis values, degree bound,
+  injectivity and range of the polynomial model.
 -/
 
 public section
@@ -241,81 +243,92 @@ section PolynomialModel
 
 open Polynomial
 
-variable {E : Type*} [CommRing E]
+variable {E : Type*} [CommSemiring E]
 
 /-- The polynomial model of `Symᵏ(E²)`: the linear equivalence mapping the `m`-th monomial
 basis vector `e₀^{k-m} e₁^m` to `X^m`, of degree at most `k`. -/
-noncomputable def symPolyEquiv (k : ℕ) :
+noncomputable def symFinTwoEquivDegreeLE (k : ℕ) :
     Sym[E]^k(Fin 2 → E) ≃ₗ[E] Polynomial.degreeLE E k :=
   ((symFinTwoBasis E k).equiv (Polynomial.degreeLT.basis E (k + 1))
       (Equiv.refl (Fin (k + 1)))).trans
     (LinearEquiv.ofEq _ _ Polynomial.degreeLT_succ_eq_degreeLE)
 
 /-- The linear map `Symᵏ(E²) → E[X]` sending the `m`-th monomial `e₀^{k-m} e₁^m` to `X^m`. -/
-noncomputable def symToPoly (k : ℕ) : Sym[E]^k(Fin 2 → E) →ₗ[E] E[X] :=
-  (Polynomial.degreeLE E k).subtype.comp (symPolyEquiv k).toLinearMap
+noncomputable def symFinTwoToPolynomial (k : ℕ) :
+    Sym[E]^k(Fin 2 → E) →ₗ[E] E[X] :=
+  (Polynomial.degreeLE E k).subtype.comp (symFinTwoEquivDegreeLE k).toLinearMap
 
-/-- `symToPoly` is the coercion of `symPolyEquiv` to polynomials. -/
-theorem symToPoly_apply (k : ℕ) (v : Sym[E]^k(Fin 2 → E)) :
-    symToPoly (E := E) k v = ((symPolyEquiv k v : Polynomial.degreeLE E k) : E[X]) :=
+/-- `symFinTwoToPolynomial` is the coercion of `symFinTwoEquivDegreeLE` to polynomials. -/
+theorem symFinTwoToPolynomial_apply (k : ℕ) (v : Sym[E]^k(Fin 2 → E)) :
+    symFinTwoToPolynomial (E := E) k v =
+      ((symFinTwoEquivDegreeLE k v : Polynomial.degreeLE E k) : E[X]) :=
   (rfl)
 
-/-- The coercion of `symPolyEquiv k v` to a polynomial is the coercion of the underlying
+/-- The inverse of `symFinTwoEquivDegreeLE` is a right inverse of `symFinTwoToPolynomial`. -/
+@[simp]
+theorem symFinTwoToPolynomial_symFinTwoEquivDegreeLE_symm (k : ℕ)
+    (P : Polynomial.degreeLE E k) :
+    symFinTwoToPolynomial (E := E) k ((symFinTwoEquivDegreeLE (E := E) k).symm P) = P := by
+  rw [symFinTwoToPolynomial_apply, LinearEquiv.apply_symm_apply]
+
+/-- The range of `symFinTwoToPolynomial` is the polynomials of degree at most `k`. -/
+theorem range_symFinTwoToPolynomial (k : ℕ) :
+    LinearMap.range (symFinTwoToPolynomial (E := E) k) = Polynomial.degreeLE E k := by
+  apply le_antisymm
+  · rintro _ ⟨v, rfl⟩
+    exact (symFinTwoEquivDegreeLE k v).property
+  · intro P hP
+    refine ⟨(symFinTwoEquivDegreeLE (E := E) k).symm ⟨P, hP⟩, ?_⟩
+    exact symFinTwoToPolynomial_symFinTwoEquivDegreeLE_symm k ⟨P, hP⟩
+
+/-- The coercion of `symFinTwoEquivDegreeLE k v` to a polynomial is the coercion of the underlying
 bounded-degree basis coordinate map. -/
-private theorem coe_symPolyEquiv_apply (k : ℕ) (v : Sym[E]^k(Fin 2 → E)) :
-    ((symPolyEquiv k v : Polynomial.degreeLE E k) : E[X]) =
+private theorem coe_symFinTwoEquivDegreeLE_apply (k : ℕ) (v : Sym[E]^k(Fin 2 → E)) :
+    ((symFinTwoEquivDegreeLE k v : Polynomial.degreeLE E k) : E[X]) =
       (((symFinTwoBasis E k).equiv (Polynomial.degreeLT.basis E (k + 1))
         (Equiv.refl (Fin (k + 1))) v : Polynomial.degreeLT E (k + 1)) : E[X]) := by
-  rw [symPolyEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply]
+  rw [symFinTwoEquivDegreeLE, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply]
+
+/-- `symFinTwoToPolynomial` maps the symmetric power into polynomials of degree at most `k`. -/
+theorem natDegree_symFinTwoToPolynomial_le (k : ℕ) (v : Sym[E]^k(Fin 2 → E)) :
+    (symFinTwoToPolynomial (E := E) k v).natDegree ≤ k := by
+  rw [symFinTwoToPolynomial_apply]
+  exact Polynomial.natDegree_le_of_degree_le
+    (Polynomial.mem_degreeLE.mp (symFinTwoEquivDegreeLE k v).property)
 
 /-- Coefficient extraction on the monomial basis of `Symᵏ(E²)`. -/
-theorem symToPoly_coeff (k : ℕ) (v : Sym[E]^k(Fin 2 → E)) (m : ℕ) :
-    (symToPoly (E := E) k v).coeff m =
+theorem coeff_symFinTwoToPolynomial (k : ℕ) (v : Sym[E]^k(Fin 2 → E)) (m : ℕ) :
+    (symFinTwoToPolynomial (E := E) k v).coeff m =
       if h : m ≤ k then ((symFinTwoBasis E k).repr v ⟨m, Nat.lt_succ_of_le h⟩) else 0 := by
-  rw [symToPoly_apply, coe_symPolyEquiv_apply]
+  rw [symFinTwoToPolynomial_apply, coe_symFinTwoEquivDegreeLE_apply]
   have hrepr : ∀ w : Sym[E]^k(Fin 2 → E),
       (Polynomial.degreeLT.basis E (k + 1)).repr
         ((symFinTwoBasis E k).equiv (Polynomial.degreeLT.basis E (k + 1))
           (Equiv.refl (Fin (k + 1))) w) = (symFinTwoBasis E k).repr w := by
     intro w
-    conv_lhs => rw [← (symFinTwoBasis E k).sum_repr w]
-    ext i
-    simp only [map_sum, map_smul, Module.Basis.equiv_apply, Equiv.refl_apply,
-      Module.Basis.repr_self, Finsupp.smul_single', Finsupp.single_apply,
-      Finset.sum_ite_eq, Finset.mem_univ, ite_true, mul_one, sum_apply]
+    simp [Module.Basis.equiv, Module.Basis.reindex_refl]
   by_cases hm : m ≤ k
   · have hlt : m < k + 1 := Nat.lt_succ_of_le hm
     simp only [hm, ↓reduceDIte]
     rw [← Polynomial.degreeLT.basis_repr (R := E) (n := k + 1) (i := ⟨m, hlt⟩)]
     rw [hrepr]
-  · have hge : k + 1 ≤ m := by omega
-    simp only [hm, ↓reduceDIte]
-    have hdeg : (((symFinTwoBasis E k).equiv (Polynomial.degreeLT.basis E (k + 1))
-        (Equiv.refl (Fin (k + 1))) v : Polynomial.degreeLT E (k + 1)) : E[X]).degree < k + 1 := by
-      have hp := ((symFinTwoBasis E k).equiv (Polynomial.degreeLT.basis E (k + 1))
-        (Equiv.refl (Fin (k + 1))) v : Polynomial.degreeLT E (k + 1)).property
-      simpa using (Polynomial.mem_degreeLT.1 hp)
-    exact Polynomial.coeff_eq_zero_of_degree_lt (hdeg.trans_le (by exact_mod_cast hge))
+  · simp only [hm, ↓reduceDIte]
+    exact Polynomial.coeff_eq_zero_of_natDegree_lt
+      (Nat.lt_of_le_of_lt (natDegree_symFinTwoToPolynomial_le k v)
+        (Nat.lt_of_not_le hm))
 
-/-- The value of `symToPoly` on a monomial basis vector. -/
+/-- The value of `symFinTwoToPolynomial` on a monomial basis vector. -/
 @[simp]
-theorem symToPoly_symFinTwoMonomial (k : ℕ) (j : Fin (k + 1)) :
-    symToPoly (E := E) k (symFinTwoMonomial E k j) = X ^ (j : ℕ) := by
-  rw [← symFinTwoBasis_apply, symToPoly_apply, coe_symPolyEquiv_apply]
+theorem symFinTwoToPolynomial_symFinTwoMonomial (k : ℕ) (j : Fin (k + 1)) :
+    symFinTwoToPolynomial (E := E) k (symFinTwoMonomial E k j) = X ^ (j : ℕ) := by
+  rw [← symFinTwoBasis_apply, symFinTwoToPolynomial_apply, coe_symFinTwoEquivDegreeLE_apply]
   rw [Module.Basis.equiv_apply, Polynomial.degreeLT.basis_val]
   simp
 
-/-- `symToPoly` maps the symmetric power into polynomials of degree at most `k`. -/
-theorem natDegree_symToPoly_le (k : ℕ) (v : Sym[E]^k(Fin 2 → E)) :
-    (symToPoly (E := E) k v).natDegree ≤ k := by
-  rw [symToPoly_apply]
-  exact Polynomial.natDegree_le_of_degree_le
-    (Polynomial.mem_degreeLE.mp (symPolyEquiv k v).property)
-
-/-- `symToPoly` is injective. -/
-theorem symToPoly_injective (k : ℕ) :
-    Function.Injective (symToPoly (E := E) k) :=
-  Subtype.val_injective.comp (symPolyEquiv k).injective
+/-- `symFinTwoToPolynomial` is injective. -/
+theorem symFinTwoToPolynomial_injective (k : ℕ) :
+    Function.Injective (symFinTwoToPolynomial (E := E) k) :=
+  Subtype.val_injective.comp (symFinTwoEquivDegreeLE k).injective
 
 end PolynomialModel
 

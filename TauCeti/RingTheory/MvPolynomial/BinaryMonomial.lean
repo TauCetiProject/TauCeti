@@ -23,8 +23,8 @@ standard vectors `TauCeti.polynomialAction` scales `x ^ (d - i) * y ^ i` by
 * `TauCeti.binaryFormMonomialBasis R w`: the monomial basis `Xʲ Yʷ⁻ʲ`, `0 ≤ j ≤ w`.
 * `TauCeti.binaryFormCoeffEquiv R w`: the coordinates of a binary form at the binary monomials
   `x ^ (w - i) * y ^ i`, as an isomorphism with `Fin (w + 1) → R`.
-* `TauCeti.binaryFormToPoly`: dehomogenization of a binary form of fixed degree by setting the
-  first variable to `1`.
+* `TauCeti.binaryFormToPolynomial`: dehomogenization of a binary form of fixed degree by setting
+  the first variable to `1`.
 
 ## Main results
 
@@ -34,8 +34,10 @@ standard vectors `TauCeti.polynomialAction` scales `x ^ (d - i) * y ^ i` by
   binary monomials with its coefficients.
 * `TauCeti.polynomialAction_diagonal_polynomialMonomial`: the binary monomial has weight
   `(d - i, i)`.
-* `TauCeti.binaryFormToPoly_polynomialMonomial`: dehomogenizing the binary monomial `x^(k-i) y^i`
-  gives `X^i`.
+* `TauCeti.binaryFormToPolynomial_polynomialMonomial`: dehomogenizing the binary monomial
+  `x^(k-i) y^i` gives `X^i`; `TauCeti.binaryFormToPolynomial_coeff` is the coefficient formula,
+  `TauCeti.natDegree_binaryFormToPolynomial_le` the degree bound, and
+  `TauCeti.binaryFormToPolynomial_injective` its injectivity.
 
 ## References
 
@@ -214,39 +216,6 @@ theorem coe_binaryFormCoeffEquiv_symm_single {R : Type*} [CommSemiring R] {w : �
 
 end Monomial
 
-section BinaryForm
-
-variable {E : Type*} [CommRing E]
-
-/-- Dehomogenize a binary form of degree `k` by setting the first variable to `1`, giving a
-polynomial of degree at most `k`. -/
-noncomputable def binaryFormToPoly (k : ℕ) :
-    homogeneousSubmodule (Fin 2) E k →ₗ[E] Polynomial E where
-  toFun P := MvPolynomial.aeval
-    (fun i : Fin 2 => if i = 0 then (1 : Polynomial E) else Polynomial.X)
-    (P : MvPolynomial (Fin 2) E)
-  map_add' P Q := by simp
-  map_smul' c P := by simp
-
-/-- The defining equation of `TauCeti.binaryFormToPoly`. -/
-theorem binaryFormToPoly_apply (k : ℕ) (P : homogeneousSubmodule (Fin 2) E k) :
-    binaryFormToPoly (E := E) k P =
-      MvPolynomial.aeval
-        (fun i : Fin 2 => if i = 0 then (1 : Polynomial E) else Polynomial.X)
-        (P : MvPolynomial (Fin 2) E) :=
-  (rfl)
-
-/-- Dehomogenizing the binary monomial `x^(k-i) y^i` gives `X^i`. -/
-theorem binaryFormToPoly_polynomialMonomial (k i : ℕ) (hi : i ≤ k) :
-    binaryFormToPoly (E := E) k
-      ⟨polynomialMonomial E k i, polynomialMonomial_mem_homogeneousSubmodule E k i⟩ =
-        Polynomial.X ^ i := by
-  rw [binaryFormToPoly_apply]
-  dsimp only
-  rw [polynomialMonomial_of_le hi]
-  simp
-
-end BinaryForm
 
 end TauCeti
 
@@ -267,3 +236,118 @@ theorem MvPolynomial.IsHomogeneous.aeval_vecCons_eq_sum_range {R A : Type*} [Com
       y ^ (d - i))]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp [binaryFormMonomialBasis_repr_apply, Algebra.smul_def, mul_assoc]
+
+namespace TauCeti
+
+section BinaryForm
+
+variable {E : Type*} [CommSemiring E]
+
+/-- Dehomogenize a binary form of degree `k` by setting the first variable to `1`, giving a
+polynomial of degree at most `k`. -/
+noncomputable def binaryFormToPolynomial (k : ℕ) :
+    homogeneousSubmodule (Fin 2) E k →ₗ[E] Polynomial E :=
+  (MvPolynomial.aeval (![1, Polynomial.X] : Fin 2 → Polynomial E)).toLinearMap.domRestrict
+    (homogeneousSubmodule (Fin 2) E k)
+
+/-- The defining equation of `TauCeti.binaryFormToPolynomial`. -/
+theorem binaryFormToPolynomial_apply (k : ℕ) (P : homogeneousSubmodule (Fin 2) E k) :
+    binaryFormToPolynomial (E := E) k P =
+      MvPolynomial.aeval (![1, Polynomial.X] : Fin 2 → Polynomial E)
+        (P : MvPolynomial (Fin 2) E) := by
+  rw [binaryFormToPolynomial, LinearMap.domRestrict_apply]
+  rfl
+
+/-- Dehomogenizing the binary monomial `x^(k-i) y^i` gives `X^i`. -/
+@[simp]
+theorem binaryFormToPolynomial_polynomialMonomial (k i : ℕ) (hi : i ≤ k) :
+    binaryFormToPolynomial (E := E) k
+      ⟨polynomialMonomial E k i, polynomialMonomial_mem_homogeneousSubmodule E k i⟩ =
+        Polynomial.X ^ i := by
+  rw [binaryFormToPolynomial_apply]
+  dsimp only
+  rw [polynomialMonomial_of_le hi]
+  simp
+
+/-- The coefficient at `X^i` of the dehomogenization is the coefficient of the binary form at
+`x^(k-i) y^i`, and vanishes for `i > k`. -/
+theorem binaryFormToPolynomial_coeff (k : ℕ) (P : homogeneousSubmodule (Fin 2) E k) (i : ℕ) :
+    (binaryFormToPolynomial (E := E) k P).coeff i =
+      if i ≤ k then
+        (P : MvPolynomial (Fin 2) E).coeff
+          (Finsupp.single 0 (k - i) + Finsupp.single 1 i)
+      else 0 := by
+  classical
+  rw [binaryFormToPolynomial_apply]
+  have hp : (P : MvPolynomial (Fin 2) E).IsHomogeneous k :=
+    (mem_homogeneousSubmodule k _).1 P.property
+  rw [hp.aeval_vecCons_eq_sum_range 1 Polynomial.X]
+  simp only [one_pow, mul_one, Polynomial.algebraMap_eq]
+  rw [Polynomial.finsetSum_coeff]
+  by_cases hi : i ≤ k
+  · simp only [hi, ↓reduceIte]
+    rw [Finset.sum_eq_single (k - i)]
+    · rw [Polynomial.coeff_C_mul_X_pow]
+      split_ifs with h
+      · congr 1
+        rw [Nat.sub_sub_self hi]
+      · have hik : i = k - (k - i) := (Nat.sub_sub_self hi).symm
+        exact absurd hik h
+    · intro j hj hne
+      rw [Polynomial.coeff_C_mul_X_pow]
+      have hij : i ≠ k - j := by
+        intro h
+        have hjle : j < k + 1 := Finset.mem_range.1 hj
+        have : j = k - i := by omega
+        exact hne this
+      simp only [hij, ↓reduceIte]
+    · intro h
+      exact absurd (Finset.mem_range.2 (Nat.lt_succ_of_le (Nat.sub_le k i))) h
+  · simp only [hi, ↓reduceIte]
+    apply Finset.sum_eq_zero
+    intro j _
+    rw [Polynomial.coeff_C_mul_X_pow]
+    have hij : i ≠ k - j := by
+      intro h
+      have hle : i ≤ k := by omega
+      exact hi hle
+    simp only [hij, ↓reduceIte]
+
+/-- Dehomogenization lowers the degree to at most `k`. -/
+theorem natDegree_binaryFormToPolynomial_le (k : ℕ)
+    (P : homogeneousSubmodule (Fin 2) E k) :
+    (binaryFormToPolynomial (E := E) k P).natDegree ≤ k := by
+  rw [Polynomial.natDegree_le_iff_coeff_eq_zero]
+  intro i hi
+  rw [binaryFormToPolynomial_coeff]
+  simp only [not_le_of_gt hi, ↓reduceIte]
+
+/-- Dehomogenization is injective on binary forms of fixed degree. -/
+theorem binaryFormToPolynomial_injective (k : ℕ) :
+    Function.Injective (binaryFormToPolynomial (E := E) k) := by
+  classical
+  intro P Q h
+  apply Subtype.ext
+  ext d
+  by_cases hd : d.degree = k
+  · let i : ℕ := d 1
+    have hd0 : d 0 + d 1 = k := by
+      rw [Finsupp.degree_eq_sum] at hd
+      simpa [Fin.sum_univ_two] using hd
+    have hd_eq : d = Finsupp.single 0 (k - i) + Finsupp.single 1 i := by
+      ext j
+      fin_cases j <;> simp [i, show k - d 1 = d 0 by omega]
+    have hi : i ≤ k := by omega
+    have hc := congrArg (fun p : Polynomial E => p.coeff i) h
+    simp only [binaryFormToPolynomial_coeff, hi, ↓reduceIte] at hc
+    rw [hd_eq]
+    exact hc
+  · have hP : (P : MvPolynomial (Fin 2) E).IsHomogeneous k :=
+      (mem_homogeneousSubmodule k _).1 P.property
+    have hQ : (Q : MvPolynomial (Fin 2) E).IsHomogeneous k :=
+      (mem_homogeneousSubmodule k _).1 Q.property
+    rw [hP.coeff_eq_zero hd, hQ.coeff_eq_zero hd]
+
+end BinaryForm
+
+end TauCeti

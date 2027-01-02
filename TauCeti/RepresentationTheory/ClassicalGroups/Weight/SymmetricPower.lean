@@ -13,7 +13,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Basis
 public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Combinatorics
 -- The permutation matrices `TauCeti.permutationGL`.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
--- The monomial basis `TauCeti.symFinTwoBasis` of `Sym[k]^k(Fin 2 → K)`.
+-- The monomial basis `TauCeti.symFinTwoBasis` of `Sym[K]^k(Fin 2 → K)`.
 public import TauCeti.LinearAlgebra.SymmetricPower.FinTwo
 
 /-!

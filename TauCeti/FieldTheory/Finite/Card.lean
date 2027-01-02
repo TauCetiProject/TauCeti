@@ -11,6 +11,7 @@ import Mathlib.FieldTheory.Finiteness
 import Mathlib.RingTheory.IntegralDomain
 import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.GroupWithZero.Basic
+import TauCeti.GroupTheory.Index.Basic
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
@@ -55,8 +56,9 @@ characteristic: multiplication by `q` is injective on such torsion.
   fields, `#F - 1 ∣ #F' - 1`.
 * `TauCeti.FiniteField.natCast_natCard_units_ne_zero`: the order of `Kˣ` is nonzero in `K` if `Kˣ`
   is finite and `K` is a nontrivial ring without zero divisors.
-* `TauCeti.FiniteField.isUnit_natCard_subgroup_units`: the order of any subgroup of `Fˣ × Fˣ` is
-  invertible in any field receiving a ring homomorphism from the finite field `F`.
+* `TauCeti.FiniteField.isUnit_natCard_subgroup_units_prod_units`: the order of any subgroup of
+  `Fˣ × Fˣ` is invertible in any commutative semiring receiving a ring homomorphism from the
+  finite field `F`.
 * `TauCeti.FiniteField.dvd_natCard_units_of_natCard_modEq`: if a nontrivial monoid with zero with
   left cancellation (`IsLeftCancelMulZero`) has `Nat.card ≡ 1 (mod m)`, then `m` divides the order
   of its unit group.
@@ -271,23 +273,14 @@ theorem natCast_natCard_units_ne_zero (K : Type*) [Ring K] [NoZeroDivisors K] [N
     FiniteField.card_cast_subgroup_card_ne_zero (⊤ : Subgroup Kˣ)
 
 /-- The order of a subgroup of the diagonal torus `Fˣ × Fˣ` over a finite field `F` is
-invertible in any field `E` receiving a ring homomorphism from `F`. -/
-theorem isUnit_natCard_subgroup_units {F E : Type*} [Field F] [Finite F] [Field E]
-    (φ : F →+* E) (T : Subgroup (Fˣ × Fˣ)) : IsUnit (Nat.card T : E) := by
-  have hdvd : Nat.card T ∣ Nat.card (Fˣ × Fˣ) := Subgroup.card_subgroup_dvd_card T
-  rw [Nat.card_prod] at hdvd
-  have hFne : (Nat.card Fˣ : F) ≠ 0 :=
-    TauCeti.FiniteField.natCast_natCard_units_ne_zero F
-  have hEne : (Nat.card Fˣ : E) ≠ 0 := by
-    have hcast : (Nat.card Fˣ : E) = φ (Nat.card Fˣ : F) := by simp
-    rw [hcast]
-    intro h
-    exact hFne (φ.injective (by simpa using h))
-  have hEunit : IsUnit (Nat.card Fˣ : E) := isUnit_iff_ne_zero.mpr hEne
-  have hEunit2 : IsUnit ((Nat.card Fˣ * Nat.card Fˣ : ℕ) : E) := by
-    rw [Nat.cast_mul]
-    exact hEunit.mul hEunit
-  exact isUnit_of_dvd_unit (Nat.cast_dvd_cast hdvd) hEunit2
+invertible in any commutative semiring receiving a ring homomorphism from `F`. -/
+theorem isUnit_natCard_subgroup_units_prod_units {F E : Type*} [Field F] [Finite F]
+    [CommSemiring E] (φ : F →+* E) (T : Subgroup (Fˣ × Fˣ)) : IsUnit (Nat.card T : E) :=
+  isUnit_natCard_subgroup T (by
+    have h := (natCast_natCard_units_ne_zero F).isUnit.map φ
+    rw [map_natCast] at h
+    rw [Nat.card_prod, Nat.cast_mul]
+    exact h.mul h)
 
 /-- If a nontrivial monoid with zero with left cancellation (`IsLeftCancelMulZero`) has
 `Nat.card ≡ 1 (mod m)`, then `m` divides the order of its unit group. `Nat.card` is `0` on an
