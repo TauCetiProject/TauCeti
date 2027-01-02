@@ -13,7 +13,6 @@ public import Mathlib.Probability.Process.Adapted
 import Mathlib.MeasureTheory.VectorMeasure.SetIntegral
 import TauCeti.MeasureTheory.VectorMeasure.Integral
 import TauCeti.MeasureTheory.VectorMeasure.Random
-import TauCeti.Topology.EMetricSpace.BoundedVariation
 import TauCeti.Topology.Order.Cadlag
 
 /-!

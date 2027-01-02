@@ -164,8 +164,6 @@ theorem variation_stieltjesMeasureIic_Ioi (f : ι → F) (t : ι) :
   exact (restrict_eq_self_iff_variation_compl_eq_zero measurableSet_Iic).1
     (restrict_Iic_stieltjesMeasureIic f t)
 
-/-! ### Linearity in the function -/
-
 /-- The variation of the Stieltjes vector measure of `f` up to `t` gives `(a, t]` mass at most the
 variation of `f` on `[a, t]`. -/
 theorem variation_stieltjesMeasureIic_Ioc_le (f : ι → F) (a t : ι) :
@@ -182,6 +180,19 @@ theorem variation_stieltjesMeasureIic_Ioc_le (f : ι → F) (a t : ι) :
       (by rw [min_self])
   refine (h.variation_stieltjesMeasure_Ioc_le_eVariationOn h_rc).trans_eq ?_
   rw [eVariationOn.comp_min_Icc, min_eq_left hat, min_self]
+
+/-- A function which is almost everywhere strongly measurable for the variation of the Stieltjes
+vector measure of `f` up to `t`, and is bounded on `Iic t`, is integrable with respect to this
+measure. -/
+theorem integrable_stieltjesMeasureIic_of_norm_le {E : Type*} [NormedAddCommGroup E] {v : ι → E}
+    (hv : AEStronglyMeasurable v (stieltjesMeasureIic f t).variation) {K : ℝ}
+    (hK : ∀ s ≤ t, ‖v s‖ ≤ K) : (stieltjesMeasureIic f t).Integrable v := by
+  refine ⟨hv, .of_bounded (C := K) ?_⟩
+  -- the measure is carried by `Iic t`
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 (variation_stieltjesMeasureIic_Ioi f t)] with s hs
+  exact hK s (not_lt.1 hs)
+
+/-! ### Linearity in the function -/
 
 /-- The Stieltjes vector measure of a constant function is zero. -/
 @[simp]
@@ -368,14 +379,6 @@ theorem variation_stieltjesMeasureIic_univ (hf : LocallyBoundedVariationOn f uni
     Measure.restrict_apply_univ, hf.variation_stieltjesMeasureIic_Ioc hf_rc,
     min_eq_left bot_le, min_self, Icc_bot]
 
-/-- A strongly measurable function which is bounded on `(⊥, t]` is integrable with respect to the
-Stieltjes vector measure of `f` up to `t`. -/
-theorem integrable_stieltjesMeasureIic_of_norm_le {E : Type*} [NormedAddCommGroup E] {v : ι → E}
-    (hf : LocallyBoundedVariationOn f univ) (hf_rc : IsRightContinuous f)
-    (hv : AEStronglyMeasurable v (stieltjesMeasureIic f t).variation) {K : ℝ}
-    (hK : ∀ s ∈ Ioc ⊥ t, ‖v s‖ ≤ K) : (stieltjesMeasureIic f t).Integrable v :=
-  ⟨hv, .of_bounded ((hf.ae_mem_Ioc_variation_stieltjesMeasureIic hf_rc).mono hK)⟩
-
 /-- A function which is integrable with respect to the Stieltjes vector measure of `f` up to `t` is
 integrable with respect to the measure up to any `s ≤ t`. -/
 theorem integrable_stieltjesMeasureIic_of_le {E : Type*} [NormedAddCommGroup E] {v : ι → E}
@@ -419,8 +422,6 @@ theorem TauCeti.stieltjesMeasureIic_nat_singleton (f : ℕ → F) {k n : ℕ} (h
 `n`. -/
 theorem TauCeti.integrable_stieltjesMeasureIic_nat {E : Type*} [NormedAddCommGroup E] (v : ℕ → E)
     (f : ℕ → F) (n : ℕ) : (stieltjesMeasureIic f n).Integrable v := by
-  obtain ⟨K, hK⟩ := ((finite_Ioc ⊥ n).image fun s ↦ ‖v s‖).bddAbove
-  have hf := locallyBoundedVariationOn_of_locallyFiniteOrder f univ
-  exact hf.integrable_stieltjesMeasureIic_of_norm_le
-    (continuous_of_discreteTopology (f := f)).isRightContinuous
+  obtain ⟨K, hK⟩ := ((finite_Iic n).image fun s ↦ ‖v s‖).bddAbove
+  exact TauCeti.integrable_stieltjesMeasureIic_of_norm_le
     StronglyMeasurable.of_discrete.aestronglyMeasurable fun s hs ↦ hK (mem_image_of_mem _ hs)

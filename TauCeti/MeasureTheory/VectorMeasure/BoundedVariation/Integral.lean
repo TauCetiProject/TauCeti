@@ -201,6 +201,7 @@ theorem stieltjesIntegral_zero_cbm :
   integral_zero_cbm _ _
 
 /-- The Stieltjes integral is additive in the bilinear map. -/
+@[simp]
 theorem stieltjesIntegral_add_cbm :
     stieltjesIntegral (B + C) v f t = stieltjesIntegral B v f t + stieltjesIntegral C v f t := by
   by_cases h : ((stieltjesMeasureIic f t).restrict (Ioc ⊥ t)).Integrable v
@@ -213,6 +214,7 @@ theorem stieltjesIntegral_neg_cbm : stieltjesIntegral (-B) v f t = -stieltjesInt
   integral_neg_cbm
 
 /-- The Stieltjes integral for a difference of bilinear maps is the difference of the integrals. -/
+@[simp]
 theorem stieltjesIntegral_sub_cbm :
     stieltjesIntegral (B - C) v f t = stieltjesIntegral B v f t - stieltjesIntegral C v f t := by
   rw [sub_eq_add_neg, stieltjesIntegral_add_cbm, stieltjesIntegral_neg_cbm, ← sub_eq_add_neg]
@@ -492,9 +494,9 @@ theorem locallyBoundedVariationOn_stieltjesIntegral (hf : LocallyBoundedVariatio
   exact ne_top_of_le_ne_top (measure_ne_top _ _)
     (hf.eVariationOn_stieltjesIntegral_Icc_le_variation_withDensity hf_rc (hv b) le_rfl)
 
-/-- If `v` is integrable against `df` up to every point and bounded by `C` after `⊥`, the Stieltjes
-integral of `v`, as a function of its upper bound, has total variation at most `‖B‖ * C` times the
-total variation of `f`. -/
+/-- Let `f` be right-continuous and of locally bounded variation. If `v` is integrable against `df`
+up to every point and bounded by `C` after `⊥`, the Stieltjes integral of `v`, as a function of its
+upper bound, has total variation at most `‖B‖ * C` times the total variation of `f`. -/
 theorem eVariationOn_stieltjesIntegral_univ_le (hf : LocallyBoundedVariationOn f univ)
     (hf_rc : IsRightContinuous f) (hv : ∀ t, (stieltjesMeasureIic f t).Integrable v) {C : ℝ}
     (hC : ∀ s, ⊥ < s → ‖v s‖ ≤ C) :

@@ -44,21 +44,29 @@ variation of the integrator up to `t` is `TauCeti.eNorm_stieltjesIntegral_le_mul
 ## Main statements
 
 * `TauCeti.hasFiniteVariation_stieltjesIntegralProcess`: the integral process has finite variation.
-* `LocallyBoundedVariationOn.stieltjesIntegralProcess_sub_leftLimProcess`: when `G` is complete,
-  its jump at `t` is `B (V t) (ΔA t)`.
-* `MeasureTheory.StronglyAdapted.stieltjesIntegralProcess`: if `A` is strongly adapted and `V` is
-  strongly progressive, the integral process is strongly adapted.
-* `TauCeti.HasFiniteVariation.isStronglyPredictable_stieltjesIntegralProcess`: if `A` and `V` are
-  strongly predictable, so is the integral process.
+* `TauCeti.HasFiniteVariation.stieltjesIntegralProcess_sub_leftLimProcess`: when `G` is complete,
+  `A` has finite variation and `V` is integrable against `dA`, the jump of the integral at `t` is
+  `B (V t) (ΔA t)`. The single-path version is
+  `LocallyBoundedVariationOn.stieltjesIntegralProcess_sub_leftLimProcess`.
+* `MeasureTheory.StronglyAdapted.stieltjesIntegralProcess`: if `A` is strongly adapted and of finite
+  variation, and `V` is strongly progressive and integrable against `dA`, the integral process is
+  strongly adapted.
+* `TauCeti.HasFiniteVariation.isStronglyPredictable_stieltjesIntegralProcess`: if `A` is strongly
+  predictable and of finite variation, and `V` is strongly predictable and integrable against `dA`,
+  the integral process is strongly predictable.
 * `MeasureTheory.IsStronglyProgressive.stieltjesIntegrable`: a strongly progressive process whose
   paths are bounded up to every time is integrable against every process.
 * `TauCeti.StieltjesIntegrable.of_norm_le`: domination by an integrable process.
 * `TauCeti.StieltjesIntegrable.add_right`, `TauCeti.StieltjesIntegrable.neg_right`,
   `TauCeti.StieltjesIntegrable.sub_right` and `TauCeti.StieltjesIntegrable.const_smul_right`:
   integrability is preserved by these operations on the integrator.
+* `TauCeti.StieltjesIntegrable.stoppedProcess` and `TauCeti.StieltjesIntegrable.ite_le`:
+  integrability is preserved by stopping the integrator and by restricting the integrand to the
+  times `t ≤ τ`.
 * `TauCeti.stoppedProcess_stieltjesIntegralProcess` and
   `TauCeti.stopIndicator_stieltjesIntegralProcess`: stopping the integral amounts to stopping the
-  integrator; `TauCeti.stieltjesIntegralProcess_indicator_le`: it also amounts to restricting the
+  integrator; `TauCeti.stieltjesIntegralProcess_ite_le_eq_stopIndicator`: for `A` of finite
+  variation, replacing the integral by `1_{τ > ⊥} (∫ B (V, dA))^τ` also amounts to restricting the
   integrand to the times `t ≤ τ`.
 * `TauCeti.HasIntegrableVariation.hasIntegrableVariation_stieltjesIntegralProcess` and
   `TauCeti.HasLocallyIntegrableVariation.hasLocallyIntegrableVariation_stieltjesIntegralProcess`:
@@ -138,6 +146,12 @@ theorem stieltjesIntegrable_const (V : ι → Ω → E) (c : Ω → F) :
     StieltjesIntegrable V (fun _ ↦ c) := fun ω t ↦ by
   simp [VectorMeasure.Integrable]
 
+/-- Every process is integrable against the zero process. -/
+@[simp]
+theorem stieltjesIntegrable_zero_right (V : ι → Ω → E) :
+    StieltjesIntegrable V (0 : ι → Ω → F) :=
+  stieltjesIntegrable_const V 0
+
 /-- Integrability against `dA` does not change when a process constant in time is added to `A`. -/
 @[simp]
 theorem stieltjesIntegrable_add_const_iff (c : Ω → F) :
@@ -149,13 +163,9 @@ Stieltjes vector measure of `A` up to every time, and are bounded up to every ti
 against `dA`. -/
 theorem stieltjesIntegrable_of_forall_norm_le
     (hV : ∀ ω t, AEStronglyMeasurable (V · ω) (stieltjesMeasureIic (A · ω) t).variation)
-    (hV_bdd : ∀ ω t, ∃ C, ∀ s ≤ t, ‖V s ω‖ ≤ C) : StieltjesIntegrable V A := fun ω t ↦ by
-  obtain ⟨C, hC⟩ := hV_bdd ω t
-  refine ⟨hV ω t, .of_bounded (C := C) ?_⟩
-  -- the measure is carried by `Iic t`
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1
-    (variation_stieltjesMeasureIic_Ioi (A · ω) t)] with s hs
-  exact hC s (not_lt.1 hs)
+    (hV_bdd : ∀ ω t, ∃ C, ∀ s ≤ t, ‖V s ω‖ ≤ C) : StieltjesIntegrable V A := fun ω t ↦
+  have ⟨_, hC⟩ := hV_bdd ω t
+  integrable_stieltjesMeasureIic_of_norm_le (hV ω t) hC
 
 section Progressive
 
@@ -193,6 +203,33 @@ theorem StieltjesIntegrable.stopIndicator (hV : StieltjesIntegrable V A) (τ : �
   · exact hV ω t
   · rw [stieltjesMeasureIic_comp_min (A · ω)]
     exact hV ω (min t a)
+
+omit [OrderBot ι] in
+/-- A process integrable against `dA` is integrable against `dA^τ`, for the stopped process
+`A^τ`. -/
+theorem StieltjesIntegrable.stoppedProcess [Nonempty ι] (hV : StieltjesIntegrable V A)
+    (τ : Ω → WithTop ι) :
+    StieltjesIntegrable V (stoppedProcess A τ) := fun ω t ↦ by
+  simp only [stoppedProcess_of_eq (τ := τ) (ω := ω) rfl]
+  cases τ ω with
+  | top => simpa using hV ω t
+  | coe a =>
+    simp only [WithTop.untopD_coe, min_comm a]
+    rw [stieltjesMeasureIic_comp_min (A · ω)]
+    exact hV ω (min t a)
+
+omit [OrderBot ι] in
+/-- Restricting a process integrable against `dA` to the times `t ≤ τ` gives a process integrable
+against `dA`. -/
+theorem StieltjesIntegrable.ite_le (hV : StieltjesIntegrable V A) (τ : Ω → WithTop ι) :
+    StieltjesIntegrable (fun (t : ι) ω ↦ if (t : WithTop ι) ≤ τ ω then V t ω else 0) A :=
+  fun ω t ↦ by
+    cases h : τ ω with
+    | top => simpa [h] using hV ω t
+    | coe a =>
+      simp only [h, WithTop.coe_le_coe]
+      exact ((hV ω t).indicator (measurableSet_Iic (a := a))).congr
+        (ae_of_all _ fun s ↦ by simp [indicator_apply])
 
 /-! ### Integrability against combinations of integrators -/
 
@@ -233,8 +270,8 @@ theorem StieltjesIntegrable.const_smul_right {𝕜 : Type*} [NormedField 𝕜] [
 
 /-! ### Jumps of the integrator -/
 
-/-- The mass which the Stieltjes vector measure of a path up to `t` gives to `{t}` is the jump of
-the process at `t`. -/
+/-- For a path of locally bounded variation up to `t`, the mass which its Stieltjes vector measure
+up to `t` gives to `{t}` is the jump of the process at `t`. -/
 theorem _root_.LocallyBoundedVariationOn.stieltjesMeasureIic_singleton_eq_sub_leftLimProcess
     {t : ι} {ω : Ω} (hA : LocallyBoundedVariationOn (A · ω) (Iic t)) :
     stieltjesMeasureIic (A · ω) t {t} = A t ω - leftLimProcess A t ω := by
@@ -296,7 +333,7 @@ theorem stieltjesIntegralProcess_zero_left : stieltjesIntegralProcess B 0 A = 0 
   ext t ω
   exact stieltjesIntegral_zero_left
 
-/-- The Stieltjes integral process is additive in the integrand. -/
+/-- The Stieltjes integral process is additive in integrands which are integrable against `dA`. -/
 theorem stieltjesIntegralProcess_add_left (hV : StieltjesIntegrable V A)
     (hW : StieltjesIntegrable W A) :
     stieltjesIntegralProcess B (V + W) A =
@@ -311,7 +348,8 @@ theorem stieltjesIntegralProcess_neg_left :
   ext t ω
   exact stieltjesIntegral_neg
 
-/-- The integral of a difference of integrands is the difference of the integrals. -/
+/-- The integral of a difference of integrands which are integrable against `dA` is the difference
+of the integrals. -/
 theorem stieltjesIntegralProcess_sub_left (hV : StieltjesIntegrable V A)
     (hW : StieltjesIntegrable W A) :
     stieltjesIntegralProcess B (V - W) A =
@@ -345,7 +383,8 @@ theorem stieltjesIntegralProcess_add_const_right (c : Ω → F) :
   ext t ω
   exact stieltjesIntegral_add_const_right (c ω)
 
-/-- The Stieltjes integral process is additive in the integrator. -/
+/-- The Stieltjes integral process is additive in integrators with paths of locally bounded
+variation, for an integrand integrable against both. -/
 theorem stieltjesIntegralProcess_add_right (hA : ∀ ω, LocallyBoundedVariationOn (A · ω) univ)
     (hA' : ∀ ω, LocallyBoundedVariationOn (A' · ω) univ) (hVA : StieltjesIntegrable V A)
     (hVA' : StieltjesIntegrable V A') :
@@ -361,7 +400,8 @@ theorem stieltjesIntegralProcess_neg_right :
   ext t ω
   exact stieltjesIntegral_neg_right
 
-/-- The integral against a difference of integrators is the difference of the integrals. -/
+/-- For integrators with paths of locally bounded variation and an integrand integrable against
+both, the integral against their difference is the difference of the integrals. -/
 theorem stieltjesIntegralProcess_sub_right (hA : ∀ ω, LocallyBoundedVariationOn (A · ω) univ)
     (hA' : ∀ ω, LocallyBoundedVariationOn (A' · ω) univ) (hVA : StieltjesIntegrable V A)
     (hVA' : StieltjesIntegrable V A') :
@@ -385,6 +425,7 @@ theorem stieltjesIntegralProcess_zero_cbm :
   exact stieltjesIntegral_zero_cbm
 
 /-- The Stieltjes integral process is additive in the bilinear map. -/
+@[simp]
 theorem stieltjesIntegralProcess_add_cbm :
     stieltjesIntegralProcess (B + C) V A =
       stieltjesIntegralProcess B V A + stieltjesIntegralProcess C V A := by
@@ -399,6 +440,7 @@ theorem stieltjesIntegralProcess_neg_cbm :
   exact stieltjesIntegral_neg_cbm
 
 /-- The integral for a difference of bilinear maps is the difference of the integrals. -/
+@[simp]
 theorem stieltjesIntegralProcess_sub_cbm :
     stieltjesIntegralProcess (B - C) V A =
       stieltjesIntegralProcess B V A - stieltjesIntegralProcess C V A := by
@@ -427,8 +469,10 @@ theorem hasFiniteVariation_stieltjesIntegralProcess (hA : HasFiniteVariation A)
     exact (hA.locallyBoundedVariationOn ω).locallyBoundedVariationOn_stieltjesIntegral
       (hA.isRightContinuous ω) (hVA ω)
 
-/-- **Jumps of the Stieltjes integral process**: when `G` is complete, the jump of `∫ B (V, dA)` at
-`t` is `B (V t) (ΔA t)`, where the jump `ΔX t` of a process `X` is `X t - X₋ t`. -/
+/-- **Jumps of the Stieltjes integral process** along a path: let the path of `A` have locally
+bounded variation up to `t` and be right-continuous once stopped at `t`, let the path of `V` be
+integrable against `dA` up to `t`, and let `G` be complete. Then the jump of `∫ B (V, dA)` at `t` is
+`B (V t) (ΔA t)`, where the jump `ΔX t` of a process `X` is `X t - X₋ t`. -/
 theorem _root_.LocallyBoundedVariationOn.stieltjesIntegralProcess_sub_leftLimProcess
     [CompleteSpace G] (hA : LocallyBoundedVariationOn (A · ω) (Iic t))
     (hA_rc : IsRightContinuous fun s ↦ A (min s t) ω)
@@ -454,14 +498,26 @@ theorem _root_.LocallyBoundedVariationOn.stieltjesIntegralProcess_sub_leftLimPro
   rw [hIic t le_rfl, hleft, ← VectorMeasure.of_sdiff measurableSet_Iio measurableSet_Iic
     Iio_subset_Iic_self, Iic_sdiff_Iio_same, hjump]
 
+/-- **Jumps of the Stieltjes integral process**: when `G` is complete, `A` has finite variation and
+`V` is integrable against `dA`, the jump of `∫ B (V, dA)` at `t` is `B (V t) (ΔA t)`, where the jump
+`ΔX t` of a process `X` is `X t - X₋ t`. -/
+theorem HasFiniteVariation.stieltjesIntegralProcess_sub_leftLimProcess [CompleteSpace G]
+    (hA : HasFiniteVariation A) (hVA : StieltjesIntegrable V A) (t : ι) (ω : Ω) :
+    stieltjesIntegralProcess B V A t ω - leftLimProcess (stieltjesIntegralProcess B V A) t ω =
+      B (V t ω) (A t ω - leftLimProcess A t ω) :=
+  LocallyBoundedVariationOn.stieltjesIntegralProcess_sub_leftLimProcess
+    (fun a b _ _ ↦ (hA.locallyBoundedVariationOn ω a b (mem_univ _) (mem_univ _)).mono
+      (inter_subset_inter_left _ (subset_univ _)))
+    ((hA.isRightContinuous ω).comp_min_const t) (hVA ω t)
+
 /-! ### Measurability -/
 
 section Measurability
 
 variable {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ}
 
-/-- The Stieltjes integral of a strongly progressive process against a strongly adapted process of
-finite variation is strongly adapted. -/
+/-- The Stieltjes integral of a strongly progressive process integrable against `dA`, against a
+strongly adapted process `A` of finite variation, is strongly adapted. -/
 theorem _root_.MeasureTheory.StronglyAdapted.stieltjesIntegralProcess (hA : StronglyAdapted ℱ A)
     (hA_fv : HasFiniteVariation A) (hV : IsStronglyProgressive ℱ V)
     (hVA : StieltjesIntegrable V A) :
@@ -476,8 +532,8 @@ theorem _root_.MeasureTheory.StronglyAdapted.stieltjesIntegralProcess (hA : Stro
   simp only [← hμ, ← stieltjesIntegral_def] at h
   exact h
 
-/-- The Stieltjes integral of a strongly predictable process against a strongly predictable process
-of finite variation is strongly predictable. -/
+/-- The Stieltjes integral of a strongly predictable process integrable against `dA`, against a
+strongly predictable process `A` of finite variation, is strongly predictable. -/
 theorem HasFiniteVariation.isStronglyPredictable_stieltjesIntegralProcess
     (hA_fv : HasFiniteVariation A) (hA : IsStronglyPredictable ℱ A)
     (hV : IsStronglyPredictable ℱ V) (hVA : StieltjesIntegrable V A) :
@@ -502,11 +558,7 @@ theorem HasFiniteVariation.isStronglyPredictable_stieltjesIntegralProcess
       leftLimProcess (stieltjesIntegralProcess B V A) t ω +
         B (V t ω) (A t ω - leftLimProcess A t ω) := by
     ext t ω
-    have hA_bv : LocallyBoundedVariationOn (A · ω) (Iic t) := fun a b _ _ ↦
-      (hA_fv.locallyBoundedVariationOn ω a b (mem_univ _) (mem_univ _)).mono
-        (inter_subset_inter_left _ (subset_univ _))
-    rw [← hA_bv.stieltjesIntegralProcess_sub_leftLimProcess
-      ((hA_fv.isRightContinuous ω).comp_min_const t) (hVA ω t), add_sub_cancel]
+    rw [← hA_fv.stieltjesIntegralProcess_sub_leftLimProcess hVA, add_sub_cancel]
   rw [h]
   exact StronglyMeasurable.add h_left
     (B.continuous₂.comp_stronglyMeasurable (hV.prodMk (StronglyMeasurable.sub hA hA_left)))
@@ -547,9 +599,10 @@ theorem stopIndicator_stieltjesIntegralProcess (τ : Ω → WithTop ι) :
   rw [stopIndicator_eq_indicator, indicator_of_mem hmem, stoppedProcess_stieltjesIntegralProcess,
     stieltjesIntegralProcess_apply, stieltjesIntegralProcess_apply, hA]
 
-/-- Restricting the integrand to the times `t ≤ τ` amounts to replacing the integral process by
-`1_{τ > ⊥} (∫ B (V, dA))^τ`. -/
-theorem stieltjesIntegralProcess_indicator_le (hA : HasFiniteVariation A) (τ : Ω → WithTop ι) :
+/-- For `A` of finite variation, restricting the integrand to the times `t ≤ τ` amounts to
+replacing the integral process by `1_{τ > ⊥} (∫ B (V, dA))^τ`. -/
+theorem stieltjesIntegralProcess_ite_le_eq_stopIndicator (hA : HasFiniteVariation A)
+    (τ : Ω → WithTop ι) :
     stieltjesIntegralProcess B (fun (t : ι) ω ↦ if (t : WithTop ι) ≤ τ ω then V t ω else 0) A =
       stopIndicator τ (stieltjesIntegralProcess B V A) := by
   ext t ω
