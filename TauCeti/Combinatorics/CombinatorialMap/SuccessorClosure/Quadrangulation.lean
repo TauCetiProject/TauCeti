@@ -105,7 +105,7 @@ from `(φ d, true)` to `(d, false)`. -/
 theorem facePerm_closureMap_true_of_label_eq {d : D} (hd : ℓ (T.α d) = ℓ d) :
     (T.closureMap ℓ univ h).facePerm (⟨T.facePerm d, mem_univ _⟩, true) =
       (⟨d, mem_univ d⟩, false) := by
-  have hℓ : ℓ (T.facePerm d) = ℓ d := by rw [facePerm_apply, hσ, hd]
+  have hℓ : ℓ (T.facePerm d) = ℓ d := (T.label_facePerm ℓ hσ d).trans hd
   rw [facePerm_closureMap_apply, Bool.not_true]
   exact closureRotation_false_of_iterate_facePerm_eq one_pos rfl hℓ (by omega)
 
@@ -119,7 +119,7 @@ theorem exists_facePerm_closureMap_true_of_label_eq_add_one {d : D} (hd : ℓ (T
         (⟨j, mem_univ j⟩, true) ∧
       (T.closureMap ℓ univ h).facePerm (⟨j, mem_univ j⟩, true) = (⟨d, mem_univ d⟩, false) := by
   have hT := isUnitDrop_univ_of_abs_sub_le_one hσ hα
-  have hℓ : ℓ (T.facePerm d) = ℓ d + 1 := by rw [facePerm_apply, hσ, hd]
+  have hℓ : ℓ (T.facePerm d) = ℓ d + 1 := (T.label_facePerm ℓ hσ d).trans hd
   -- The face comes back to `d`, which has the label `ℓ (φ d) - 1`.
   obtain ⟨j, hj⟩ : ∃ j, T.closureSucc ℓ univ (T.facePerm d) = some j :=
     Option.ne_none_iff_exists'.1 fun hnone ↦

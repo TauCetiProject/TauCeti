@@ -150,16 +150,8 @@ theorem nextVisit_white (h : IsMobileMap T c ℓ r) (d : D) (hd : c d = true) :
   have hφ₂ : c (T.facePerm (T.facePerm d)) = true := by
     rw [h.color_facePerm, hφ]
     rfl
-  have hstep : nextVisit T.facePerm {x | c x = true} (T.facePerm d) =
-      some (T.facePerm (T.facePerm d)) :=
-    nextVisit_of_apply_mem (by simpa using hφ₂)
-  have hno : ∀ i, 0 < i → i ≤ 1 → T.facePerm^[i] d ∉ {x | c x = true} := by
-    intro i hi hi1
-    obtain rfl : i = 1 := by omega
-    simpa [Function.iterate_one, facePerm_apply] using hφ
-  have hiter := nextVisit_iterate (T := T.facePerm) (A := {x | c x = true})
-    (x := d) (n := 1) hno
-  simpa only [Function.iterate_one] using hiter.symm.trans hstep
+  rw [← nextVisit_apply_of_apply_notMem fun hmem ↦ Bool.false_ne_true (hφ.symm.trans hmem)]
+  exact nextVisit_of_apply_mem hφ₂
 
 /-- **The mobile constraint along the contour.** For every dart `d`, the label of
 `T.facePerm (T.facePerm d)` is at least `ℓ d - 1`. For a white dart `d`, this compares consecutive
@@ -173,7 +165,7 @@ theorem sub_one_le_facePerm_facePerm (h : IsMobileMap T c ℓ r) (d : D) :
       rfl
     have hl := h.sub_one_le (T.α d) hblack
     simp only [T.α_α] at hl
-    rw [facePerm_apply, facePerm_apply, h.label_σ (T.α (T.σ (T.α d)))]
+    rw [T.label_facePerm ℓ h.label_σ, facePerm_apply]
     exact hl
   | false =>
     have hblack : c (T.facePerm (T.facePerm d)) = false := by

@@ -80,7 +80,7 @@ theorem apply_eq_of_vertexOf_eq (h : T.IsLabelledTreeMap ℓ r) {d d' : D}
 /-- The labels of two consecutive darts of the face differ by at most `1`. -/
 theorem abs_apply_facePerm_sub_le_one (h : T.IsLabelledTreeMap ℓ r) (d : D) :
     |ℓ (T.facePerm d) - ℓ d| ≤ 1 := by
-  rw [facePerm_apply, h.apply_σ]
+  rw [T.label_facePerm ℓ h.apply_σ]
   exact h.abs_apply_α_sub_le_one d
 
 end IsLabelledTreeMap

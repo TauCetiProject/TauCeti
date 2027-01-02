@@ -8,7 +8,6 @@ module
 public import TauCeti.Combinatorics.CombinatorialMap.Opening.Basic
 import Mathlib.Data.Fintype.Lattice
 import TauCeti.Data.Setoid.Basic
-import TauCeti.Dynamics.Ergodic.InducedMap.NextVisit
 import TauCeti.GroupTheory.Perm.Cycle.Induction
 
 /-!
@@ -126,11 +125,8 @@ private theorem forall_apply_facePerm_cvsOpening_iff (hQ : Q.IsQuadrangulation) 
     exact nextVisit_eq_some_inducedMap_of_mem_periodicPts
       (Q.facePerm.injective.mem_periodicPts _) y.property
   have hd (y : {x // x ∈ openingDarts Q ℓ}) :
-      nextVisit Q.σ (openingDarts Q ℓ)ᶜ (Q.α y) = some (Q.α (T.σ y)) := by
-    have hmem : Q.α y ∈ (openingDarts Q ℓ)ᶜ := fun h ↦
-      (α_mem_openingDarts_iff Q ℓ hα y).1 h y.property
-    rw [nextVisit_eq_some_inducedMap_of_mem_periodicPts (Q.σ.injective.mem_periodicPts _) hmem,
-      hT, coe_cvsOpening_σ_apply, image_α_openingDarts Q ℓ hα, Q.α_α]
+      nextVisit Q.σ (openingDarts Q ℓ)ᶜ (Q.α y) = some (Q.α (T.σ y)) :=
+    nextVisit_σ_α_eq_some_α_cvsOpening_σ Q ℓ hQ hσ hα y
   constructor
   · intro hf y w d hy hyw hyd
     obtain rfl : (T.α ⟨y, hy⟩ : D) = w := Option.some.inj ((hw ⟨y, hy⟩).symm.trans hyw)
@@ -152,21 +148,6 @@ private theorem exists_apply_eq_faceOf_cvsOpening (hQ : Q.IsQuadrangulation)
     fun _ ↦ (Q.cvsOpening ℓ hQ hσ hα).faceOf x
   exact ⟨_, hext, (forall_apply_facePerm_cvsOpening_iff hσ hα hQ).1 fun z ↦ by
     rw [hext, hext, faceOf_facePerm]⟩
-
-omit [Finite D] in
-/-- If the dart after `x` in its face is descending, then it is the first descending dart after
-`α x` around its vertex. -/
-private theorem nextVisit_σ_α_of_facePerm_notMem {x : D} (hx : Q.facePerm x ∉ openingDarts Q ℓ) :
-    nextVisit Q.σ (openingDarts Q ℓ)ᶜ (Q.α x) = some (Q.facePerm x) := by
-  rw [facePerm_apply] at hx ⊢
-  exact nextVisit_of_apply_mem hx
-
-omit [Finite D] in
-/-- If `σ u` is ascending, then `u` and `σ u` have the same first descending dart. -/
-private theorem nextVisit_apply_σ {u : D} (hu : Q.σ u ∈ openingDarts Q ℓ) :
-    nextVisit Q.σ (openingDarts Q ℓ)ᶜ (Q.σ u) = nextVisit Q.σ (openingDarts Q ℓ)ᶜ u := by
-  refine nextVisit_iterate (n := 1) fun i hi hi' ↦ ?_
-  rwa [Nat.le_antisymm hi' hi, iterate_one, notMem_compl_iff]
 
 include hσ hα
 
@@ -204,7 +185,7 @@ private theorem apply_eq_apply_σ
     | zero => simpa [facePerm_apply, hσ] using hy
     | succ i IH =>
       have h := (notMem_openingDarts_iff Q ℓ hα _).1 (hdesc (i + 1) (by omega) hi)
-      rw [iterate_succ_apply', facePerm_apply, hσ]
+      rw [iterate_succ_apply', Q.label_facePerm ℓ hσ]
       have := IH (by omega)
       push_cast
       omega
@@ -213,7 +194,7 @@ private theorem apply_eq_apply_σ
     rwa [Nat.sub_add_cancel hn, hnw, hσ] at h
   have key (i : ℕ) (hi : i + 1 < n) : f (Q.α (Q.facePerm^[i + 1] y)) = f (Q.σ z) := by
     induction i with
-    | zero => exact hf y _ _ hy hnext (nextVisit_σ_α_of_facePerm_notMem (hdesc 1 one_pos hi))
+    | zero => exact hf y _ _ hy hnext (nextVisit_σ_α_of_facePerm_notMem Q ℓ (hdesc 1 one_pos hi))
     | succ i IH =>
       have hi' := hdesc (i + 1) (by omega) (by omega)
       have hu := (α_mem_openingDarts_iff Q ℓ hα _).2 hi'
@@ -222,7 +203,7 @@ private theorem apply_eq_apply_σ
       rw [← IH (by omega)]
       refine (ih _ hu (by omega) _ ?_).symm
       rw [iterate_succ_apply' _ (i + 1)]
-      refine nextVisit_σ_α_of_facePerm_notMem ?_
+      refine nextVisit_σ_α_of_facePerm_notMem Q ℓ ?_
       rw [← iterate_succ_apply' Q.facePerm]
       exact hdesc _ (by omega) hi
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn.ne'
@@ -251,7 +232,7 @@ private theorem apply_eq_apply_α_of_nextVisit
       nextVisit Q.σ (openingDarts Q ℓ)ᶜ u = some e → f u = f (Q.α e))
     (toFinite _) hwd (fun hd' ↦ absurd hd' hdA) (fun u hwu IH hm e he ↦ ?_) (.refl _ _) hw d hd
   have hℓ : ℓ w = ℓ u := hwu.apply_eq_of_apply_eq hσ
-  have he' := (nextVisit_apply_σ hm).symm.trans he
+  have he' := (nextVisit_apply_of_apply_notMem (notMem_compl_iff.2 hm)).symm.trans he
   by_cases hu : u ∈ openingDarts Q ℓ
   · rw [← apply_eq_apply_σ hσ hα hf hu hm fun x hx hux c hc ↦ ih x (hℓ.trans_lt hux) hx hc]
     exact IH hu e he'
@@ -326,7 +307,7 @@ private theorem descentVertex_of_eq_some {w d : D}
 /-- If `σ u` is ascending, then the descents from `u` and `σ u` end at the same vertex. -/
 private theorem descentVertex_apply_σ {u : D} (hu : Q.σ u ∈ openingDarts Q ℓ) :
     descentVertex Q ℓ (Q.σ u) = descentVertex Q ℓ u := by
-  have h := nextVisit_apply_σ hu
+  have h := nextVisit_apply_of_apply_notMem (notMem_compl_iff.2 hu)
   cases hd : nextVisit Q.σ (openingDarts Q ℓ)ᶜ u with
   | none => rw [descentVertex_of_eq_none hd, descentVertex_of_eq_none (h.trans hd), vertexOf_σ]
   | some d =>
@@ -347,7 +328,7 @@ private theorem descentVertex_α_eq {y w d : D}
     | succ i IH =>
       rw [← IH (by omega)]
       rw [iterate_succ_apply']
-      refine (descentVertex_of_eq_some hσ hα (nextVisit_σ_α_of_facePerm_notMem ?_)).symm
+      refine (descentVertex_of_eq_some hσ hα (nextVisit_σ_α_of_facePerm_notMem Q ℓ ?_)).symm
       rw [← iterate_succ_apply' Q.facePerm]
       exact hdesc _ (by omega) hi
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn.ne'

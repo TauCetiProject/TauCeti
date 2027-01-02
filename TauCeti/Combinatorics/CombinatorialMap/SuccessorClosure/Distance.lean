@@ -59,6 +59,9 @@ different components, so that no connectedness of the closed map is needed.
 
 * `TauCeti.CombinatorialMap.IsUnitDrop.closureLabel_eq_of_vertexOf_eq`: the labels are constant
   around the vertices of the closed map.
+* `TauCeti.CombinatorialMap.closureLabel_closureMap_σ`: the case where all corners are active and
+  the labels of `T` are constant around its vertices and change by at most `1` along its edges, as
+  an invariance under the rotation of the closed map.
 * `TauCeti.CombinatorialMap.IsUnitDrop.isBipartite_closureMap`: the closed map is bipartite.
 * `TauCeti.CombinatorialMap.IsUnitDrop.natAbs_closureLabel_sub_le_rootDist_closureMap`: distances
   are at least the differences of labels.
@@ -149,6 +152,16 @@ theorem IsUnitDrop.closureLabel_closureRotation (hT : T.IsUnitDrop ℓ A)
           (T.closureCorner_closureRotation_true_of_mem ℓ A hσ), closureLabel_true]
       exact hℓ d d.property hσ
     · rw [closureRotation_true_of_notMem T ℓ A hσ]
+
+/-- On finitely many darts, if all corners are active and the labels are constant around the
+vertices of `T` and change by at most `1` along its edges, then the labels of the closed map are
+constant around its vertices. -/
+theorem closureLabel_closureMap_σ [Finite D] (h : Bijective (T.closureRotation ℓ univ))
+    (hσ : ∀ d, ℓ (T.σ d) = ℓ d) (hα : ∀ d, |ℓ (T.α d) - ℓ d| ≤ 1) (p) :
+    closureLabel ℓ ((T.closureMap ℓ univ h).σ p) = closureLabel ℓ p := by
+  rw [closureMap_σ_apply]
+  exact (isUnitDrop_univ_of_abs_sub_le_one hσ hα).closureLabel_closureRotation
+    (fun x _ ↦ T.facePerm.injective.mem_periodicPts x) (fun d _ _ ↦ hσ d) p
 
 /-! ### Labels and distances in the closed map -/
 
