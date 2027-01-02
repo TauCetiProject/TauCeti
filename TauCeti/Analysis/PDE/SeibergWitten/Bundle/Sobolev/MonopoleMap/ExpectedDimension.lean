@@ -27,18 +27,14 @@ the consequences for the space of solutions modulo gauge and for its signed coun
   and the signed count is the finite sum of these signs.
 
 The expected dimension is an integer, and no truncation to a natural number is made. If `d ≠ 0`,
-then `ℒ` is nowhere bijective, and the count of canonical signs
-`TauCeti.SpinCStructure.canonicalMonopoleCount` is zero for every perturbation, regular or not. For
-`d > 0` this is a feature of that definition, in which degenerate solutions have sign zero, and says
-nothing about the moduli space.
+the count of canonical signs is zero for every perturbation, regular or not
+(`TauCeti.SpinCStructure.canonicalMonopoleCount_eq_zero_of_expectedDimension_ne_zero`).
 
 ## Main results
 
 * `TauCeti.SpinCStructure.`
   `isEmpty_monopoleModuli_of_expectedDimension_neg_of_mem_regularPerturbations`: for `d < 0` the
   moduli space of a regular perturbation is empty.
-* `TauCeti.SpinCStructure.canonicalMonopoleCount_eq_zero_of_expectedDimension_ne_zero`: the signed
-  count is zero unless `d = 0`.
 * `TauCeti.SpinCStructure.mem_regularPerturbations_iff_forall_canonicalSign_ne_zero`: for `d = 0`
   a perturbation is regular exactly when all its solutions have nonzero canonical sign. If there are
   finitely many solutions modulo gauge, their number and the signed count then have the same parity
@@ -155,29 +151,6 @@ theorem isEmpty_monopoleModuli_of_expectedDimension_neg_of_mem_regularPerturbati
     (hd : s.expectedDimension o hQ b ρ hρ hs < 0)
     (hη : η ∈ s.regularPerturbations o hQ b ρ hρ hs) : IsEmpty 𝓜[hs, η] :=
   (mem_regularPerturbations_iff_isEmpty_monopoleModuli hd).1 hη
-
-/-! ### The signed count in nonzero expected dimension -/
-
-/-- In nonzero expected dimension every configuration is degenerate, so its canonical sign is
-zero. -/
-theorem MonopoleConfiguration.canonicalSign_eq_zero_of_expectedDimension_ne_zero
-    (hd : s.expectedDimension o hQ b ρ hρ hs ≠ 0) (c : s.MonopoleConfiguration o hQ b ρ hρ I₀) :
-    c.canonicalSign hs hom hjo = 0 :=
-  (canonicalSign_eq_zero_iff hs hom hjo c).2 fun h ↦
-    hd (expectedDimension_eq_zero_of_bijective hs _ h)
-
-/-- **The signed count vanishes unless the expected dimension is zero.** This holds for every
-perturbation. In negative expected dimension and for a regular perturbation there is moreover
-nothing to count (`TauCeti.SpinCStructure.`
-`isEmpty_monopoleModuli_of_expectedDimension_neg_of_mem_regularPerturbations`). -/
-theorem canonicalMonopoleCount_eq_zero_of_expectedDimension_ne_zero
-    (hd : s.expectedDimension o hQ b ρ hρ hs ≠ 0) :
-    canonicalMonopoleCount o hQ b ρ hρ hs hom hjo η = 0 := by
-  rw [canonicalMonopoleCount_def]
-  refine finsum_eq_zero_of_forall_eq_zero fun m ↦ ?_
-  obtain ⟨c, rfl⟩ := Quotient.exists_rep m
-  rw [MonopoleModuli.canonicalSign_mk,
-    c.val.canonicalSign_eq_zero_of_expectedDimension_ne_zero hom hjo hd, SignType.coe_zero]
 
 /-! ### Expected dimension zero -/
 

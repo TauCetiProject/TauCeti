@@ -276,11 +276,8 @@ theorem injective_gaugeFixedLinearizationSection_iff_surjective
   have he := s.isSectionElliptic_gaugeFixedLinearizationSection hs hA' ψ
   have := he.finiteDimensional_ker
   have := he.finiteDimensional_coker
-  have hi := index_gaugeFixedLinearizationSection hs hA' ψ
-  rw [hd, LinearMap.index_eq_finrank_sub] at hi
-  rw [LinearMap.surjective_iff_finrank_coker_eq_zero, ← LinearMap.ker_eq_bot,
-    ← Submodule.finrank_eq_zero (R := ℝ)]
-  omega
+  exact LinearMap.injective_iff_surjective_of_index_eq_zero _
+    ((index_gaugeFixedLinearizationSection hs hA' ψ).trans hd)
 
 /-! ### Invariance -/
 
