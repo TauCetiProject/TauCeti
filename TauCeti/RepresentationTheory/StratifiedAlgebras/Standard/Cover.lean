@@ -8,7 +8,9 @@ module
 public import TauCeti.Algebra.Module.Trace.Reflection
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Head
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
+import TauCeti.CategoryTheory.ObjectProperty.Kernels
 import TauCeti.CategoryTheory.Preadditive.Projective.Cover
+import TauCeti.CategoryTheory.Simple.FullSubcategory
 
 /-!
 # Standard modules as projective covers on lower sets
@@ -61,13 +63,8 @@ abbrev simpleInLower : (D.supportedOn {j | j ≤ i}).FullSubcategory :=
 @[simp]
 theorem simpleInLower_obj : (simpleInLower D i hi).obj = D.L i := rfl
 
-instance : Simple (simpleInLower D i hi) := by
-  let Q := D.supportedOn {j | j ≤ i}
-  have := Q.preservesMonomorphisms_ι_of_isNormalEpiCategory
-  have : Simple (Q.ι.obj (simpleInLower D i hi)) := by
-    rw [ObjectProperty.ι_obj, simpleInLower_obj]
-    infer_instance
-  exact Q.ι.simple_of_simple_obj _
+instance : Simple (simpleInLower D i hi) :=
+  ObjectProperty.simple_mk _
 
 /-- The standard head map in the lower support category. -/
 noncomputable def standardHeadInLower : standardInLower D i ⟶ simpleInLower D i hi :=
@@ -88,7 +85,6 @@ lower support category. Together with projectivity this makes it a projective co
 theorem isEssentialEpi_standardHeadInLower :
     IsEssentialEpi (standardHeadInLower D i hi) := by
   let Q := D.supportedOn {j | j ≤ i}
-  have := Q.preservesEpimorphisms_ι_of_isNormalMonoCategory
   refine ⟨inferInstance, ?_⟩
   intro X f hf
   have h := Q.ι.map_epi (f ≫ standardHeadInLower D i hi)

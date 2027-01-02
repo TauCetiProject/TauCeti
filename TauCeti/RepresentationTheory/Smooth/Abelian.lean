@@ -91,7 +91,7 @@ instance preservesKernels_ι {V W : SmoothRep.{w} A G} (f : V ⟶ W) :
 
 /-- The inclusion `SmoothRep A G ⥤ Rep A G` preserves monomorphisms. -/
 instance preservesMonomorphisms_ι : (ι.{w} A G).PreservesMonomorphisms :=
-  (isSmoothProperty A G).preservesMonomorphisms_ι_of_isNormalEpiCategory
+  (isSmoothProperty A G).preservesMonomorphisms_ι
 
 variable {A G} in
 /-- A morphism of smooth representations is a monomorphism exactly when it is injective. -/
@@ -121,7 +121,7 @@ instance preservesCokernels_ι {V W : SmoothRep.{w} A G} (f : V ⟶ W) :
 
 /-- The inclusion `SmoothRep A G ⥤ Rep A G` preserves epimorphisms. -/
 instance preservesEpimorphisms_ι : (ι.{w} A G).PreservesEpimorphisms :=
-  (isSmoothProperty A G).preservesEpimorphisms_ι_of_isNormalMonoCategory
+  (isSmoothProperty A G).preservesEpimorphisms_ι
 
 variable {A G}
 

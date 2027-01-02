@@ -133,7 +133,6 @@ private theorem mono_graphUnion_comp_fst (S : Set (Subobject (M ⊞ E))) [Nonemp
     (hS : DirectedOn (· ≤ ·) S) (h : ∀ s ∈ S, Mono (s.arrow ≫ biprod.fst)) :
     Mono (graphUnionι S ≫ biprod.fst) := by
   let P := additiveFunctor Cᵒᵖ AddCommGrpCat.{v}
-  have := P.preservesMonomorphisms_ι_of_isNormalEpiCategory
   apply P.ι.mono_of_mono_map
   apply (NatTrans.mono_iff_mono_app _).2
   intro X

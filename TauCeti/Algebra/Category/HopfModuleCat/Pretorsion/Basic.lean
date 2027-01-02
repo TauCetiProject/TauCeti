@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.HopfModuleCat.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Smooth.Pretorsion.Basic
+import TauCeti.CategoryTheory.ObjectProperty.Kernels
 
 /-!
 # Hereditary pretorsion classes of modules over a bialgebra
@@ -65,23 +66,15 @@ instance abelianFullSubcategory [IsClosedUnderKernels (C := ModuleCat.{u} H) P]
 epimorphisms in the class are the surjective maps. -/
 instance preservesEpimorphisms_ι [IsClosedUnderCokernels (C := ModuleCat.{u} H) P] :
     P.ι.PreservesEpimorphisms where
-  preserves {X} _ f _ :=
-    -- The class contains zero, the cokernel of the identity of `X`.
-    have : ContainsZero (C := ModuleCat.{u} H) P :=
-      ⟨_, isZero_cokernel_of_epi (C := ModuleCat.{u} H) (𝟙 X.obj),
-        prop_cokernel (C := ModuleCat.{u} H) P (𝟙 X.obj) X.property X.property⟩
-    (preservesEpimorphisms_ι_of_isNormalMonoCategory (C := ModuleCat.{u} H) P).preserves f
+  preserves f _ :=
+    (ObjectProperty.preservesEpimorphisms_ι (C := ModuleCat.{u} H) P).preserves f
 
 /-- The inclusion of a class of modules that is closed under kernels preserves monomorphisms: the
 monomorphisms in the class are the injective maps. -/
 instance preservesMonomorphisms_ι [IsClosedUnderKernels (C := ModuleCat.{u} H) P] :
     P.ι.PreservesMonomorphisms where
-  preserves {X} _ f _ :=
-    -- The class contains zero, the kernel of the identity of `X`.
-    have : ContainsZero (C := ModuleCat.{u} H) P :=
-      ⟨_, isZero_kernel_of_mono (C := ModuleCat.{u} H) (𝟙 X.obj),
-        prop_kernel (C := ModuleCat.{u} H) P (𝟙 X.obj) X.property X.property⟩
-    (preservesMonomorphisms_ι_of_isNormalEpiCategory (C := ModuleCat.{u} H) P).preserves f
+  preserves f _ :=
+    (ObjectProperty.preservesMonomorphisms_ι (C := ModuleCat.{u} H) P).preserves f
 
 end
 

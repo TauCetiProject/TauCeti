@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.Algebra.Category.FGModuleCat.Zero
 public import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 public import TauCeti.RepresentationTheory.FDRep.Basic
+import TauCeti.CategoryTheory.Linear.FullSubcategory.Finite
 import TauCeti.RepresentationTheory.Continuous.GFinite.Model
 import TauCeti.RepresentationTheory.Continuous.Intertwining
 import TauCeti.RepresentationTheory.Intertwining
@@ -346,7 +347,7 @@ end Iso
 variable {k : Type u} [Field k] [TopologicalSpace k] in
 /-- The morphisms of `ContFDRep k G` form a finite-dimensional space. -/
 instance (X Y : ContFDRep k G) : FiniteDimensional k (X ⟶ Y) :=
-  (InducedCategory.homLinearEquiv (R := k)).symm.finiteDimensional
+  ObjectProperty.finite_hom k X Y
 
 namespace ContFDRep
 

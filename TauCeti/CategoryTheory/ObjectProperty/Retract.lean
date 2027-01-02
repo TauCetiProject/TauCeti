@@ -27,7 +27,7 @@ The zero objects form a property stable under retracts; since stability under re
 inverse images along functors (an instance in Mathlib), the objects that a functor sends to zero
 form a property stable under retracts too. A property closed under subobjects or under quotients is
 stable under retracts; conversely, when every monomorphism splits, a property stable under retracts
-is closed under subobjects.
+is closed under subobjects, and when every epimorphism splits, it is closed under quotients.
 
 Conversely, the essential image of a fully faithful functor out of an idempotent-complete category
 is stable under retracts: a retract of `F.obj Z` is cut out by an idempotent of `F.obj Z`, which
@@ -44,6 +44,8 @@ retracts of the objects `P.obj X`.
   property stable under retracts in an idempotent-complete category is idempotent complete.
 * `CategoryTheory.ObjectProperty.isClosedUnderSubobjects_of_isStableUnderRetracts`: when
   monomorphisms split, stability under retracts gives closure under subobjects.
+* `CategoryTheory.ObjectProperty.isClosedUnderQuotients_of_isStableUnderRetracts`: when
+  epimorphisms split, stability under retracts gives closure under quotients.
 * `CategoryTheory.Functor.essImage_isStableUnderRetracts`: the essential image of a fully faithful
   functor out of an idempotent-complete category is stable under retracts.
 * `CategoryTheory.Functor.FullyFaithful.isEquivalence_of_retractClosure_eq_top`: a fully faithful
@@ -118,6 +120,15 @@ is an epimorphism. -/
 instance (priority := 100) isStableUnderRetracts_of_isClosedUnderQuotients {C : Type*}
     [Category* C] (P : ObjectProperty C) [P.IsClosedUnderQuotients] : P.IsStableUnderRetracts where
   of_retract h hY := P.prop_of_epi h.r hY
+
+/-- In a category in which every epimorphism splits, a property of objects stable under retracts
+is closed under quotients, since a split epimorphism exhibits its target as a retract. -/
+theorem isClosedUnderQuotients_of_isStableUnderRetracts {C : Type*} [Category* C]
+    [SplitEpiCategory C] (P : ObjectProperty C) [P.IsStableUnderRetracts] :
+    P.IsClosedUnderQuotients where
+  prop_of_epi f _ hX :=
+    have := isSplitEpi_of_epi f
+    P.prop_of_retract ⟨section_ f, f, IsSplitEpi.id f⟩ hX
 
 end CategoryTheory.ObjectProperty
 

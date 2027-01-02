@@ -61,6 +61,9 @@ The objects in the range of the inclusion are exactly those satisfying the prope
   `CategoryTheory.ObjectProperty.hasFiniteBiproducts_fullSubcategory`: a full subcategory closed
   under binary (resp. finite) products of a preadditive category with binary (resp. finite)
   biproducts has binary (resp. finite) biproducts.
+* `CategoryTheory.ObjectProperty.exists_iso_biproduct_of_obj_iso`: if the underlying object of `X`
+  is a biproduct of the underlying objects of a family in a full subcategory, then `X` is the
+  biproduct of this family there. No closure of the property is needed.
 
 ## Successive restrictions
 
@@ -432,6 +435,32 @@ end Linear
 section Biproducts
 
 open Limits
+
+variable {P} in
+/-- If the underlying object of `X` is a biproduct in `C` of the underlying objects of a family `T`
+in a full subcategory, then `T` has a biproduct there, which is isomorphic to `X`. The property
+defining the subcategory need not be closed under products. -/
+theorem exists_iso_biproduct_of_obj_iso [HasZeroMorphisms C] {ι : Type*}
+    (T : ι → P.FullSubcategory) [HasBiproduct fun i ↦ (T i).obj] {X : P.FullSubcategory}
+    (e : X.obj ≅ ⨁ fun i ↦ (T i).obj) : ∃ _ : HasBiproduct T, Nonempty (X ≅ ⨁ T) := by
+  classical
+  let b : Bicone T :=
+    { pt := X
+      π := fun i ↦ homMk (e.hom ≫ biproduct.π (fun i ↦ (T i).obj) i)
+      ι := fun i ↦ homMk (biproduct.ι (fun i ↦ (T i).obj) i ≫ e.inv)
+      ι_π := fun i j ↦ by
+        ext
+        by_cases hij : i = j
+        · subst hij
+          simp
+        · simp [hij, biproduct.ι_π_ne _ hij] }
+  have hb : b.IsBilimit :=
+    { isLimit := isLimitOfIsLimitFanMkObj P.ι T b.π <|
+        (biproduct.isLimit fun i ↦ (T i).obj).ofIsoLimit (Cone.ext e.symm (by simp [b]))
+      isColimit := isColimitOfIsColimitCofanMkObj P.ι T b.ι <|
+        (biproduct.isColimit fun i ↦ (T i).obj).ofIsoColimit (Cocone.ext e.symm (by simp [b])) }
+  have := HasBiproduct.mk ⟨b, hb⟩
+  exact ⟨this, ⟨biproduct.uniqueUpToIso T hb⟩⟩
 
 variable [Preadditive C]
 

@@ -12,6 +12,7 @@ public import TauCeti.Analysis.CStarAlgebra.Category.Basic
 public import TauCeti.Analysis.CStarAlgebra.Category.Subcategory
 public import TauCeti.CategoryTheory.Dagger.Functor
 import Mathlib.Analysis.CStarAlgebra.Hom
+import TauCeti.CategoryTheory.Linear.FullSubcategory.Finite
 import TauCeti.Analysis.Normed.Module.Basic
 
 /-!
@@ -488,9 +489,7 @@ instance instFiniteDimensionalHom (X Y : FDHilbertCat.{u, v} 𝕜) :
   have : FiniteDimensional 𝕜 Y.obj := Y.property
   have : FiniteDimensional 𝕜 (X.obj ⟶ Y.obj) :=
     inferInstanceAs (FiniteDimensional 𝕜 (X.obj →L[𝕜] Y.obj))
-  exact Module.Finite.equiv
-    (InducedCategory.homLinearEquiv (R := 𝕜) (F := ObjectProperty.FullSubcategory.obj)
-      (X := X) (Y := Y)).symm
+  exact ObjectProperty.finite_hom 𝕜 X Y
 
 /-- Hom spaces in `FDHilbertCat 𝕜` are complete. -/
 instance (X Y : FDHilbertCat.{u, v} 𝕜) : CompleteSpace (X ⟶ Y) :=

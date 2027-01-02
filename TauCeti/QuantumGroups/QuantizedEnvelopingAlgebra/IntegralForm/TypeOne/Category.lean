@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Biproducts
+public import TauCeti.CategoryTheory.Linear.FullSubcategory.Finite
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Graded
 import TauCeti.CategoryTheory.Functor.Basic
 import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
@@ -22,7 +23,8 @@ modules and graded `U_k`-linear maps is the full subcategory `TypeOneModuleCat D
 of finite-dimensional `U_k`-modules.
 
 Zero modules and finite products of type-1 modules are type-1, so `TypeOneModuleCat D k` has a zero
-object and finite products.
+object and finite products. Its morphism spaces are finite-dimensional over `k` by the general
+instance `CategoryTheory.ObjectProperty.finite_hom`.
 
 ## Main definitions
 
@@ -95,11 +97,6 @@ namespace TypeOneModuleCat
 /-- The category `Rep_q(G)` has finite products. -/
 instance : HasFiniteProducts (TypeOneModuleCat D k) :=
   hasFiniteProducts_of_has_binary_and_terminal
-
-/-- The spaces of morphisms in `Rep_q(G)` are finite-dimensional. -/
-instance (M N : TypeOneModuleCat D k) : Module.Finite k (M ⟶ N) :=
-  FiniteDimensional.of_injective ((FiniteHopfModuleCat.isTypeOne D k).ι.mapLinearMap k)
-    (Functor.map_injective (FiniteHopfModuleCat.isTypeOne D k).ι)
 
 variable {D k}
 

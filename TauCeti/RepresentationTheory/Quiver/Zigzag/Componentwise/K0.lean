@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Idempotent.Head
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Idempotent.Projective.Basic
 public import TauCeti.RepresentationTheory.Quiver.Zigzag.Componentwise.CartanMap
 public import TauCeti.RepresentationTheory.Quiver.Zigzag.Componentwise.Idempotents
+import TauCeti.CategoryTheory.Linear.FullSubcategory.Finite
 
 /-!
 # Class bases and the graded Cartan map of the componentwise zigzag algebra
@@ -77,7 +78,7 @@ theorem indecomposable_zigzagAlgebraGradedProjective (i : V) :
     ⟨P i, gradedFiniteProjectiveModules_zigzagAlgebraGradedProjective k G i⟩
   calc
     Module.finrank k (Q ⟶ Q) = Module.finrank k (P i ⟶ P i) :=
-      (InducedCategory.homLinearEquiv (R := k) (X := Q) (Y := Q)).finrank_eq
+      ObjectProperty.finrank_hom k Q Q
     _ = 1 := by simp [finrank_zigzagAlgebraGradedProjective_hom]
 
 /-- Distinct vertex projectives of the public algebra cannot become isomorphic after an
