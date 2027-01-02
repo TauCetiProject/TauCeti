@@ -48,6 +48,8 @@ from those for real bundles.
 * `ContinuousLinearMap.dsupport_sectionSchwartzKernelDistributionComplex`: the complex kernel of a
   complex-linear operator between bundle tests has the support of its real kernel, with the same
   consequences for restriction and proper support.
+* `ContinuousLinearMap.sectionSchwartzKernelDistributionComplex_injective`: the complex kernel of a
+  complex-linear operator between bundle tests determines the operator.
 
 ## References
 
@@ -298,6 +300,21 @@ variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℝ F V] [VectorBundle ℂ F V]
   [ContMDiffVectorBundle ∞ F V I] [J.Boundaryless] [SigmaCompactSpace N] [T2Space N]
   (B : BundleTest J G W →L[ℂ] BundleTest I F V)
+
+/-- **The complex kernel determines the operator.** Two continuous complex-linear maps between
+bundle tests with the same complex Schwartz kernel are equal. -/
+theorem sectionSchwartzKernelDistributionComplex_injective :
+    Function.Injective fun B : BundleTest J G W →L[ℂ] BundleTest I F V ↦
+      B.sectionSchwartzKernelDistributionComplex := by
+  intro B B' (h : B.sectionSchwartzKernelDistributionComplex =
+    B'.sectionSchwartzKernelDistributionComplex)
+  refine ContinuousLinearMap.ext fun t ↦ BundleTest.ext <| congrFun <|
+    ofSection_injective_of_continuous (I := I) (B t).contMDiff.continuous
+      (B' t).contMDiff.continuous ?_
+  ext φ
+  refine (sectionSchwartzKernelDistributionComplex_dualDensityProdComplex B φ t).symm.trans ?_
+  rw [h]
+  exact sectionSchwartzKernelDistributionComplex_dualDensityProdComplex B' φ t
 
 /-- **The complex kernel vanishes on `O₁ × O₂` exactly when the restriction of the operator does.**
 For open sets `O₁ ⊆ M` and `O₂ ⊆ N`, the support of the complex Schwartz kernel of `B` misses

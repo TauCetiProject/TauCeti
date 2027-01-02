@@ -181,18 +181,10 @@ theorem sectionPseudodifferentialKernelDistributionComplex_inj {m' : ℝ}
   · refine (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1.eq_of_comp_toSection_eq
       (mem_sectionClassicalPseudodifferentialOperators_iff.1 hQ).1
       (LinearMap.ext fun s ↦ ContMDiffSection.ext fun x ↦ ?_)
-    -- The distributional sections `P s` and `Q s` are the values at `s` of the operator with the
-    -- common kernel.
-    have hs : ofSection I₀ W (⇑(sectionPseudodifferentialComplexCLM P hP s)) =
-        ofSection I₀ W (⇑(sectionPseudodifferentialComplexCLM Q hQ s)) := by
-      ext φ
-      rw [← sectionPseudodifferentialKernelDistributionComplex_dualDensityProdComplex, h,
-        sectionPseudodifferentialKernelDistributionComplex_dualDensityProdComplex]
-    have hx := congrFun (ofSection_injective_of_continuous
-      (sectionPseudodifferentialComplexCLM P hP s).contMDiff.continuous
-      (sectionPseudodifferentialComplexCLM Q hQ s).contMDiff.continuous hs) x
-    rw [sectionPseudodifferentialComplexCLM_apply, sectionPseudodifferentialComplexCLM_apply] at hx
-    simpa [toSection_eq_val] using hx
+    have hx := sectionPseudodifferentialComplexCLM_apply hP s x
+    rw [ContinuousLinearMap.sectionSchwartzKernelDistributionComplex_injective h,
+      sectionPseudodifferentialComplexCLM_apply] at hx
+    simpa [toSection_eq_val] using hx.symm
   · subst h
     refine (eq_sectionPseudodifferentialKernelDistributionComplex_iff hQ).2 fun φ s ↦ ?_
     rw [sectionPseudodifferentialKernelDistributionComplex_dualDensityProdComplex]
