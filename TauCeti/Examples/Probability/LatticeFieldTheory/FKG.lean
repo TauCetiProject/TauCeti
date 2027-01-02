@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Examples.Probability.LatticeFieldTheory.IsingBlock
 public import TauCeti.Probability.LatticeFieldTheory.FKG
+import TauCeti.Probability.Distributions.Bernoulli.Support
 
 /-!
 # The FKG inequality on two sites, and without coupling
@@ -27,8 +28,8 @@ public section
 
 noncomputable section
 
-open MeasureTheory TauCeti.LatticeFieldTheory TauCeti.Probability TauCeti.Examples.IsingBlock
-open scoped ENNReal
+open MeasureTheory ProbabilityTheory TauCeti.LatticeFieldTheory TauCeti.Probability
+  TauCeti.Examples.IsingBlock
 
 namespace TauCeti.Examples.FKG
 
@@ -36,40 +37,14 @@ variable {J : Sym2 (Fin 2) → ℝ}
 
 /-! ### The lattice gas on two sites -/
 
-/-- The single-site measure `(δ₀ + δ₁) / 2` of the lattice gas: a site is empty or occupied. -/
-def latticeGas : Measure ℝ :=
-  (2⁻¹ : ℝ≥0∞) • Measure.dirac 0 + (2⁻¹ : ℝ≥0∞) • Measure.dirac 1
-
-/-- The single-site measure of the lattice gas as a sum of two point masses. -/
-theorem latticeGas_def :
-    latticeGas = (2⁻¹ : ℝ≥0∞) • Measure.dirac 0 + (2⁻¹ : ℝ≥0∞) • Measure.dirac 1 := by
-  rw [latticeGas]
-
-instance isProbabilityMeasure_latticeGas : IsProbabilityMeasure latticeGas :=
-  ⟨by simp [latticeGas_def, ENNReal.inv_two_add_inv_two]⟩
-
-/-- Every real function is integrable for the single-site measure of the lattice gas. -/
-theorem integrable_latticeGas (f : ℝ → ℝ) : Integrable f latticeGas := by
-  rw [latticeGas_def]
-  exact ((integrable_dirac (by simp)).smul_measure (by simp)).add_measure
-    ((integrable_dirac (by simp)).smul_measure (by simp))
-
-/-- Expectations for the single-site measure of the lattice gas are averages over `0` and `1`. -/
-theorem integral_latticeGas (f : ℝ → ℝ) : ∫ n, f n ∂latticeGas = (f 0 + f 1) / 2 := by
-  have h := integrable_latticeGas f
-  rw [latticeGas_def, integrable_add_measure] at h
-  rw [latticeGas_def, integral_add_measure h.1 h.2]
-  simp
-  ring
+/-- The single-site measure `(δ₀ + δ₁) / 2` of the lattice gas: a site is empty or occupied with
+equal probability. -/
+abbrev latticeGas : Measure ℝ := Ber(1, 0, unitInterval.half)
 
 /-- Almost every configuration of independent lattice gas variables has entries `0` and `1`. -/
-private theorem ae_eq_zero_or_eq_one (x : Fin 2) :
-    ∀ᵐ n : Fin 2 → ℝ ∂Measure.pi fun _ ↦ latticeGas, n x = 0 ∨ n x = 1 := by
-  have h : ∀ᵐ t ∂latticeGas, t = 0 ∨ t = 1 := by
-    rw [latticeGas_def]
-    exact ae_add_measure_iff.mpr ⟨Measure.ae_smul_measure (by simp [ae_dirac_eq]) _,
-      Measure.ae_smul_measure (by simp [ae_dirac_eq]) _⟩
-  exact (measurePreserving_eval (fun _ : Fin 2 ↦ latticeGas) x).quasiMeasurePreserving.ae h
+private theorem ae_eq_one_or_eq_zero (x : Fin 2) :
+    ∀ᵐ n : Fin 2 → ℝ ∂Measure.pi fun _ ↦ latticeGas, n x = 1 ∨ n x = 0 :=
+  (measurePreserving_eval (fun _ : Fin 2 ↦ latticeGas) x).hasLaw.ae_eq_or_eq_of_bernoulliMeasure
 
 /-- The unnormalized correlations of the lattice gas on two sites: on configurations with entries
 `0` and `1`, the Boltzmann weight is `1 + (e^J - 1) n₀ n₁`. -/
@@ -80,15 +55,18 @@ private theorem integral_pow_mul_pow_mul_exp (J : Sym2 (Fin 2) → ℝ) (a b : �
   have hint (a b : ℕ) : Integrable (fun n : Fin 2 → ℝ ↦ n 0 ^ a * n 1 ^ b)
       (Measure.pi fun _ ↦ latticeGas) := by
     simpa [Fin.prod_univ_two] using Integrable.fintype_prod (μ := fun _ : Fin 2 ↦ latticeGas)
-      (f := fun i t ↦ t ^ ![a, b] i) fun _ ↦ integrable_latticeGas _
+      (f := fun i t ↦ t ^ ![a, b] i) fun _ ↦ integrable_bernoulliMeasure _ _ _ _
+  have hmoment (k : ℕ) : ∫ t, t ^ k ∂latticeGas = (0 ^ k + 1) / 2 := by
+    rw [integral_bernoulliMeasure, unitInterval.coe_half, one_pow, smul_eq_mul, smul_eq_mul]
+    ring
   have hval (a b : ℕ) : ∫ n : Fin 2 → ℝ, n 0 ^ a * n 1 ^ b ∂(Measure.pi fun _ ↦ latticeGas) =
       (0 ^ a + 1) * (0 ^ b + 1) / 2 ^ 2 := by
-    simpa [Fin.prod_univ_two, integral_latticeGas] using
+    simpa [Fin.prod_univ_two, hmoment] using
       integral_fintype_prod_eq_prod (μ := fun _ : Fin 2 ↦ latticeGas) fun i t ↦ t ^ ![a, b] i
   have hae : (fun n : Fin 2 → ℝ ↦ n 0 ^ a * n 1 ^ b * Real.exp (-hamiltonian J n))
       =ᵐ[Measure.pi fun _ ↦ latticeGas] fun n ↦
         n 0 ^ a * n 1 ^ b + (Real.exp (J s(0, 1)) - 1) * (n 0 ^ (a + 1) * n 1 ^ (b + 1)) := by
-    filter_upwards [ae_eq_zero_or_eq_one 0, ae_eq_zero_or_eq_one 1] with n h₀ h₁
+    filter_upwards [ae_eq_one_or_eq_zero 0, ae_eq_one_or_eq_zero 1] with n h₀ h₁
     rcases h₀ with h₀ | h₀ <;> rcases h₁ with h₁ | h₁ <;> simp [hamiltonian_fin_two, h₀, h₁]
   rw [integral_congr_ae hae, integral_add (hint a b) ((hint _ _).const_mul _), integral_const_mul,
     hval, hval, zero_pow (Nat.add_one_ne_zero a), zero_pow (Nat.add_one_ne_zero b)]

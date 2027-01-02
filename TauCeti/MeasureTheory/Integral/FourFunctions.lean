@@ -7,11 +7,15 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.Marginal
 
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.MeasureTheory.Integral.Marginal
+import TauCeti.Algebra.Order.Group.MinMax
 import TauCeti.Data.ENNReal.Mul
+import TauCeti.Data.Finset.Update
+import TauCeti.Data.Real.Truncation
 import TauCeti.MeasureTheory.Integral.OuterIntegral.LIntegral
+import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # The four functions theorem and the FKG inequality for product measures
@@ -32,6 +36,8 @@ coordinate are positively correlated under the measure with density `w`.
   measure on a linear order.
 * `TauCeti.lintegral_pi_mul_lintegral_pi_le_of_mul_le_inf_mul_sup`: the four functions theorem for
   a finite product of measures on linear orders.
+* `TauCeti.lmarginal_mul_lmarginal_le_of_mul_le_inf_mul_sup`: the four functions theorem for the
+  partial integrals over a finite set of coordinates of a product of linear orders.
 * `TauCeti.lintegral_mul_lintegral_le_measure_univ_mul_lintegral_mul_withDensity_pi`:
   the FKG inequality for functions with values in `ℝ≥0∞`.
 * `TauCeti.integral_mul_integral_le_measureReal_univ_mul_integral_mul_withDensity_pi`: the FKG
@@ -112,7 +118,8 @@ section Pi
 variable {ι : Type*} {X : ι → Type*} [∀ i, MeasurableSpace (X i)] {μ : ∀ i, Measure (X i)}
   [∀ i, SigmaFinite (μ i)]
 
-/-- The four functions theorem for the partial integrals over a finite set of coordinates. -/
+/-- The four functions theorem for the partial integrals of measurable functions, by induction on
+the set of coordinates. The public version is `lmarginal_mul_lmarginal_le_of_mul_le_inf_mul_sup`. -/
 private theorem lmarginal_mul_lmarginal_le [DecidableEq ι] [∀ i, LinearOrder (X i)] (s : Finset ι)
     {f₁ f₂ f₃ f₄ : (∀ i, X i) → ℝ≥0∞} (hf₁ : Measurable f₁) (hf₂ : Measurable f₂)
     (hf₃ : Measurable f₃) (hf₄ : Measurable f₄)
@@ -129,13 +136,11 @@ private theorem lmarginal_mul_lmarginal_le [DecidableEq ι] [∀ i, LinearOrder 
       ((hf.lmarginal μ).comp (measurable_update z)).aemeasurable
     refine lintegral_mul_lintegral_le_of_mul_le_inf_mul_sup (hm hf₃ _) (hm hf₄ _) fun t u ↦ ?_
     have hinf : Function.update (x ⊓ y) i (t ⊓ u) =
-        Function.update x i t ⊓ Function.update y i u := by
-      ext j
-      rcases eq_or_ne j i with rfl | hj <;> simp [*]
+        Function.update x i t ⊓ Function.update y i u :=
+      funext fun j ↦ (Function.apply_update₂ (fun _ ↦ (· ⊓ ·)) x y i t u j).symm
     have hsup : Function.update (x ⊔ y) i (t ⊔ u) =
-        Function.update x i t ⊔ Function.update y i u := by
-      ext j
-      rcases eq_or_ne j i with rfl | hj <;> simp [*]
+        Function.update x i t ⊔ Function.update y i u :=
+      funext fun j ↦ (Function.apply_update₂ (fun _ ↦ (· ⊔ ·)) x y i t u j).symm
     rw [hinf, hsup]
     exact ih _ _
 
@@ -168,6 +173,23 @@ theorem lintegral_pi_mul_lintegral_pi_le_of_mul_le_inf_mul_sup
       ((mul_le_mul' (hle₁ x) (hle₂ y)).trans (h x y)).trans
         (mul_le_mul' (hle₃ _) (hle₄ _))) x x
 
+omit [Fintype ι] in
+/-- **The four functions theorem for partial integrals.** On a product of linear orders with the
+coordinatewise order, if `f₁ x * f₂ y ≤ f₃ (x ⊓ y) * f₄ (x ⊔ y)` for all `x` and `y`, then the
+functions obtained by integrating out a finite set `s` of coordinates satisfy the same inequality.
+The functions `f₁` and `f₂` need not be measurable. When all four functions are equal to `w`, this
+says that the marginals of a log-supermodular density are log-supermodular. -/
+theorem lmarginal_mul_lmarginal_le_of_mul_le_inf_mul_sup [DecidableEq ι] (s : Finset ι)
+    {f₁ f₂ f₃ f₄ : (∀ i, X i) → ℝ≥0∞} (hf₃ : Measurable f₃) (hf₄ : Measurable f₄)
+    (h : ∀ x y, f₁ x * f₂ y ≤ f₃ (x ⊓ y) * f₄ (x ⊔ y)) (x y : ∀ i, X i) :
+    (∫⋯∫⁻_s, f₁ ∂μ) x * (∫⋯∫⁻_s, f₂ ∂μ) y ≤
+      (∫⋯∫⁻_s, f₃ ∂μ) (x ⊓ y) * (∫⋯∫⁻_s, f₄ ∂μ) (x ⊔ y) := by
+  refine lintegral_pi_mul_lintegral_pi_le_of_mul_le_inf_mul_sup
+    (hf₃.comp measurable_updateFinset).aemeasurable
+    (hf₄.comp measurable_updateFinset).aemeasurable fun t u ↦ ?_
+  simpa only [Function.updateFinset_inf, Function.updateFinset_sup] using
+    h (Function.updateFinset x s t) (Function.updateFinset y s u)
+
 /-! ### The FKG inequality -/
 
 variable {w : (∀ i, X i) → ℝ≥0∞}
@@ -184,12 +206,8 @@ theorem lintegral_mul_lintegral_le_measure_univ_mul_lintegral_mul_withDensity_pi
     (∫⁻ x, F x ∂(Measure.pi μ).withDensity w) * ∫⁻ x, G x ∂(Measure.pi μ).withDensity w ≤
       (Measure.pi μ).withDensity w Set.univ *
         ∫⁻ x, F x * G x ∂(Measure.pi μ).withDensity w := by
-  have hwFG : AEMeasurable (w * fun x ↦ F x * G x) (Measure.pi μ) := by
-    refine ⟨_, hw.measurable_mk.mul (hFm.mul hGm).measurable_mk, ?_⟩
-    filter_upwards [hw.ae_eq_mk, (ae_withDensity_iff' hw).mp (hFm.mul hGm).ae_eq_mk] with x hx hx'
-    rcases eq_or_ne (w x) 0 with h₀ | h₀
-    · simp [← hx, h₀]
-    · simpa [← hx] using congrArg (w x * ·) (hx' h₀)
+  have hwFG : AEMeasurable (w * fun x ↦ F x * G x) (Measure.pi μ) :=
+    hw.mul_of_withDensity (hFm.mul hGm)
   rw [lintegral_withDensity_eq_lintegral_mul₀' hw hFm,
     lintegral_withDensity_eq_lintegral_mul₀' hw hGm,
     lintegral_withDensity_eq_lintegral_mul₀' hw (g := fun x ↦ F x * G x) (hFm.mul hGm),
@@ -257,17 +275,9 @@ theorem integral_mul_integral_le_measureReal_univ_mul_integral_mul_of_forall_lin
     (hGi : Integrable G ν) (hFGi : Integrable (fun x ↦ F x * G x) ν) :
     (∫ x, F x ∂ν) * ∫ x, G x ∂ν ≤ ν.real Set.univ * ∫ x, F x * G x ∂ν := by
   -- Truncate both functions from below at `-n` and let `n` tend to infinity.
-  have hle (t : ℝ) (n : ℕ) : |max t (-n)| ≤ |t| := by
-    rcases le_total (-(n : ℝ)) t with ht | ht
-    · rw [max_eq_left ht]
-    · rw [max_eq_right ht, abs_neg, abs_of_nonneg n.cast_nonneg]
-      exact (le_neg.mpr ht).trans (neg_le_abs t)
-  have hlim (t : ℝ) : Tendsto (fun n : ℕ ↦ max t (-n)) atTop (𝓝 t) := by
-    obtain ⟨N, hN⟩ := exists_nat_ge (-t)
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [eventually_ge_atTop N] with n hn
-    have : (N : ℝ) ≤ n := by exact_mod_cast hn
-    exact (max_eq_left (by linarith)).symm
+  have hle (t : ℝ) (n : ℕ) : |max t (-n)| ≤ |t| := abs_max_neg_le_abs n.cast_nonneg t
+  have hlim (t : ℝ) : Tendsto (fun n : ℕ ↦ max t (-n)) atTop (𝓝 t) :=
+    tendsto_nhds_of_eventually_eq (Real.eventually_max_neg_eq t)
   have hmono {H : Ω → ℝ} (hH : Monotone H) (n : ℕ) : Monotone fun x ↦ max (H x) (-n) :=
     fun _ _ hxy ↦ max_le_max_right _ (hH hxy)
   have hFm := hFi.aestronglyMeasurable
