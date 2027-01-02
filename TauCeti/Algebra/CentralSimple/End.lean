@@ -65,9 +65,9 @@ from `R` to the endomorphisms of `M` over `Module.End R M` is bijective. An elem
 central and hence a scalar. Thus `Module.End R M` is central over `K`. Every generator of the
 category of `R`-modules has the double centralizer property, and every nonzero module over a simple
 Artinian ring is a generator, so the result applies to each nonzero module over a
-finite-dimensional central simple algebra; for the zero module it is immediate. The simplicity of
-`Module.End R M`, for a finite module,
-is `IsSimpleRing.moduleEnd`.
+finite-dimensional central simple algebra; for the zero module it is immediate. If `R` is a simple
+Artinian ring and `M` is nonzero and finite over `R`, then `Module.End R M` is also a simple ring,
+by `IsSimpleRing.moduleEnd`.
 
 ## Main results
 
