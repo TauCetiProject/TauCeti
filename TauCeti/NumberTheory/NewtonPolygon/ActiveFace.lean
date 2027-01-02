@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Unbundled.SpectralNorm
 public import TauCeti.NumberTheory.NewtonPolygon.GaussNorm
 public import TauCeti.Analysis.Convex.Sequence.Derivative
 public import TauCeti.Analysis.Convex.Sequence.Vertex
@@ -22,6 +23,13 @@ convergence boundary a finite set of active coefficients can lie on an infinite 
 definitions. The one-sided derivatives of the real supporting value are the negatives of
 these indices; a positive-width face gives a corner. Boundedness at the larger radius
 suffices, so restrictedness there is more than is needed. Completeness is not required.
+
+For a polynomial `f` of degree `d` with leading coefficient `a_d`, the face of the greatest finite
+slope `m` ends at the leading point, so at the radius `b ^ m` the leading term attains the Gauss
+norm. Hence `b ^ m` is the spectral value of the monic polynomial `a_d⁻¹ f`,
+`max_{i < d} (‖aᵢ‖ / ‖a_d‖) ^ (1 / (d - i))`
+(`Polynomial.rpow_eq_spectralValue_of_mem_newtonSlopes`). Without finite slopes, the spectral
+value of `f` is `0` (`Polynomial.spectralValue_eq_zero_of_newtonSlopes_eq_zero`).
 
 ## References
 
@@ -195,5 +203,85 @@ theorem isFiniteFace_newtonPolygon_iff {K : Type*} [NormedDivisionRing K] (p : K
     (τ := σ + 1) (TauCeti.PowerSeries.hasGaussNorm_of_isRestricted
       (TauCeti.PowerSeries.isRestricted_polynomial p))
     (by linarith)
+
+section GreatestSlope
+
+variable {K : Type*} [NormedDivisionRing K] {v : AddValuation K (WithTop ℝ)} {b : ℝ}
+
+/-- `Polynomial.rpow_eq_spectralValue_of_mem_newtonSlopes` for a monic polynomial. -/
+private theorem rpow_eq_spectralValue_of_monic (hb : 1 < b)
+    (hv : ∀ x ≠ 0, ‖x‖ = b ^ (-(v x).untop₀)) {f : K[X]} (hmon : f.Monic) {m : ℝ}
+    (hm : m ∈ f.newtonSlopes v) (hle : ∀ s ∈ f.newtonSlopes v, s ≤ m) :
+    b ^ m = spectralValue f := by
+  have hv0 (x : K) (hx : v x = ⊤) : x = 0 := v.top_iff.mp hx
+  -- the face of slope `m` ends at the leading point and has positive width
+  obtain ⟨l, u, hface⟩ := exists_isFiniteFace_newtonPolygon
+    (newtonPolygon_ne_top_of_ne_zero hv0 hmon.ne_zero) m
+  have hu : u = f.natDegree := by
+    rw [right_eq_natTrailingDegree_add_card_filter_newtonSlopes_le hv0 hface,
+      Multiset.filter_eq_self.mpr hle, card_newtonSlopes f v hv0]
+    have := natTrailingDegree_le_natDegree f
+    omega
+  have hlu : l < f.natDegree := by
+    have := Multiset.count_pos.mpr hm
+    rw [count_newtonSlopes_of_isFiniteFace hface] at this
+    omega
+  -- its endpoints are the first and last indices attaining the Gauss norm at `b ^ m`
+  obtain ⟨hl, hu'⟩ := (isFiniteFace_newtonPolygon_iff f v hb hv m).mp hface
+  have hbm : 0 < b ^ m := Real.rpow_pos_of_pos (zero_lt_one.trans hb) m
+  have hG : (f : PowerSeries K).gaussNorm norm (b ^ m) = (b ^ m) ^ f.natDegree := by
+    rw [← hu'.norm_coeff_mul_pow_eq, Polynomial.coeff_coe, hu, coeff_natDegree, hmon.leadingCoeff,
+      norm_one, one_mul]
+  have hsplit {i : ℕ} (hi : i ≤ f.natDegree) :
+      (b ^ m) ^ f.natDegree = (b ^ m) ^ (f.natDegree - i) * (b ^ m) ^ i := by
+    rw [← pow_add, Nat.sub_add_cancel hi]
+  refine le_antisymm (le_ciSup_of_le (spectralValueTerms_bddAbove f) l (le_of_eq ?_))
+    (ciSup_le fun i ↦ ?_)
+  · -- the term at `l` is `b ^ m`
+    have hl' : ‖f.coeff l‖ = (b ^ m) ^ (f.natDegree - l) := by
+      refine mul_right_cancel₀ (pow_pos hbm l).ne' ?_
+      rw [← hsplit hlu.le, ← hG, ← hl.norm_coeff_mul_pow_eq, Polynomial.coeff_coe]
+    rw [spectralValueTerms_of_lt_natDegree _ hlu, hl', one_div, ← Nat.cast_sub hlu.le,
+      Real.pow_rpow_inv_natCast hbm.le (by omega)]
+  · -- every term is at most `b ^ m`
+    rcases lt_or_ge i f.natDegree with hi | hi
+    · rw [spectralValueTerms_of_lt_natDegree _ hi, one_div, ← Nat.cast_sub hi.le,
+        Real.rpow_inv_le_iff_of_pos (norm_nonneg _) hbm.le
+          (by exact_mod_cast Nat.sub_pos_of_lt hi), Real.rpow_natCast,
+        ← mul_le_mul_iff_left₀ (pow_pos hbm i), ← hsplit hi.le, ← hG]
+      simpa using PowerSeries.le_gaussNorm norm (b ^ m) (f : PowerSeries K) hl.hasGaussNorm i
+    · rw [spectralValueTerms_of_natDegree_le _ hi]
+      exact hbm.le
+
+/-- **The greatest finite slope as a spectral value.** Let the norm be `‖x‖ = b ^ (-v x)` for
+`x ≠ 0`, with `1 < b`. If `m` is the greatest finite slope of a polynomial `f` of degree `d` with
+leading coefficient `a_d`, then `b ^ m` is the spectral value of the monic polynomial `a_d⁻¹ f`,
+that is `b ^ m = max_{i < d} (‖aᵢ‖ / ‖a_d‖) ^ (1 / (d - i))`: the line of slope `m` through the
+leading point is the one of smallest slope lying on or below every coefficient point. -/
+theorem rpow_eq_spectralValue_of_mem_newtonSlopes (hb : 1 < b)
+    (hv : ∀ x ≠ 0, ‖x‖ = b ^ (-(v x).untop₀)) {f : K[X]} {m : ℝ} (hm : m ∈ f.newtonSlopes v)
+    (hle : ∀ s ∈ f.newtonSlopes v, s ≤ m) :
+    b ^ m = spectralValue (C f.leadingCoeff⁻¹ * f) := by
+  have hf : f ≠ 0 := by rintro rfl; simp at hm
+  have ha : f.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hf
+  have hs := newtonSlopes_C_mul f v (c := f.leadingCoeff⁻¹) fun h ↦ inv_ne_zero ha (v.top_iff.mp h)
+  exact rpow_eq_spectralValue_of_monic hb hv (monic_C_mul_of_mul_leadingCoeff_eq_one
+    (inv_mul_cancel₀ ha)) (hs ▸ hm) (hs ▸ hle)
+
+end GreatestSlope
+
+/-- If a polynomial `f` has no finite slopes, then all of its coefficients below the degree
+vanish, so its spectral value is `0`. -/
+theorem spectralValue_eq_zero_of_newtonSlopes_eq_zero {R : Type*} [SeminormedRing R]
+    {v : AddValuation R (WithTop ℝ)} (hv : ∀ x, v x = ⊤ → x = 0) {f : R[X]}
+    (h : f.newtonSlopes v = 0) : spectralValue f = 0 := by
+  have hcard := card_newtonSlopes f v hv
+  rw [h, Multiset.card_zero] at hcard
+  refine le_antisymm (ciSup_le fun i ↦ ?_) (spectralValue_nonneg f)
+  rcases lt_or_ge i f.natDegree with hi | hi
+  · rw [spectralValueTerms_of_lt_natDegree _ hi,
+      coeff_eq_zero_of_lt_natTrailingDegree (by omega), norm_zero, one_div, ← Nat.cast_sub hi.le,
+      Real.zero_rpow (inv_ne_zero (by exact_mod_cast (Nat.sub_pos_of_lt hi).ne'))]
+  · rw [spectralValueTerms_of_natDegree_le _ hi]
 
 end Polynomial
