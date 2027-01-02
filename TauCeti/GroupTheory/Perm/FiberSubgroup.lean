@@ -431,15 +431,14 @@ theorem exists_mem_fiberSubgroup_sameCycle_iff {f : α → ι} (hf : ∀ i, (f �
   choose g hg _ using fun i ↦ (hf i).exists_cycleOn
   have hp (i : ι) (x : α) : f (g i x) = i ↔ f x = i := (hg i).apply_mem_iff
   let σ := (fiberSubgroupMulEquivPiPerm f).symm fun i ↦ (g i).subtypePerm (hp i)
-  refine ⟨σ, σ.property, fun a b ↦ ⟨?_, fun h ↦ ?_⟩⟩
-  · rintro ⟨n, rfl⟩
-    exact (mem_fiberSubgroup.1 (zpow_mem σ.property n) a).symm
-  · let x : {z // f z = f a} := ⟨a, rfl⟩
-    let y : {z // f z = f a} := ⟨b, h.symm⟩
-    have hxy : ((g (f a)).subtypePerm (hp (f a))).SameCycle x y :=
-      Equiv.Perm.sameCycle_subtypePerm.2 ((hg (f a)).2 x.property y.property)
-    refine (sameCycle_fiberSubgroupMulEquivPiPerm_iff f σ (f a) (x := x) (y := y)).1 ?_
-    rwa [MulEquiv.apply_symm_apply]
+  refine ⟨σ, σ.property, fun a b ↦
+    ⟨fun hs ↦ hs.apply_eq_of_apply_eq (mem_fiberSubgroup.1 σ.property), fun h ↦ ?_⟩⟩
+  let x : {z // f z = f a} := ⟨a, rfl⟩
+  let y : {z // f z = f a} := ⟨b, h.symm⟩
+  have hxy : ((g (f a)).subtypePerm (hp (f a))).SameCycle x y :=
+    Equiv.Perm.sameCycle_subtypePerm.2 ((hg (f a)).2 x.property y.property)
+  refine (sameCycle_fiberSubgroupMulEquivPiPerm_iff f σ (f a) (x := x) (y := y)).1 ?_
+  rwa [MulEquiv.apply_symm_apply]
 
 section Transport
 

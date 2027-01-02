@@ -19,6 +19,7 @@ import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Finite
 import TauCeti.Data.Setoid.Basic
 import TauCeti.GroupTheory.GroupAction.Closure
+import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.GroupTheory.Perm.FiberSubgroup
 
 /-!
@@ -87,11 +88,8 @@ structure IsRotationSystem (G : SimpleGraph V) (σ : Perm G.Dart) : Prop where
 
 /-- The cycles of a rotation system are the sets of darts starting at a common vertex. -/
 theorem IsRotationSystem.sameCycle_iff (h : G.IsRotationSystem σ) :
-    σ.SameCycle d d' ↔ d.fst = d'.fst := by
-  refine ⟨?_, h.sameCycle d d'⟩
-  rintro ⟨n, rfl⟩
-  have hσ : σ ∈ fiberSubgroup fun x : G.Dart ↦ x.fst := mem_fiberSubgroup.2 h.fst_apply
-  exact (mem_fiberSubgroup.1 (zpow_mem hσ n) d).symm
+    σ.SameCycle d d' ↔ d.fst = d'.fst :=
+  ⟨fun hs ↦ hs.apply_eq_of_apply_eq (f := fun x : G.Dart ↦ x.fst) h.fst_apply, h.sameCycle d d'⟩
 
 /-- A graph in which every vertex has countably many neighbours has a rotation system. -/
 theorem exists_isRotationSystem (G : SimpleGraph V) [∀ v, Countable (G.neighborSet v)] :
