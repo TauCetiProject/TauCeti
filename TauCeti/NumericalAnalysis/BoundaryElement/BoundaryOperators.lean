@@ -31,6 +31,8 @@ are compact operators on the continuous functions on `Γ`, and they are adjoint 
   `|k(x, y)| ≤ M |x - y|^(1 - m)` on the boundary.
 * `TauCeti.exists_boundaryOperators`: `K` and `K'` are compact integral operators, adjoint for the
   pairing `∫ φ ψ dσ`.
+* `Set.IsC2Domain.isCompactOperator_and_integral_apply_mul_boundaryOperators`: the same for any
+  given operators with these kernels.
 
 ## References
 
@@ -114,3 +116,21 @@ theorem exists_boundaryOperators (hΩ : Ω.IsC2Domain) [CompactSpace (frontier �
       fun x y _ ↦ hM x x.property y y.property)⟩
 
 end TauCeti
+
+/-- **Given double-layer operators are compact and adjoint.** On a `C²` domain with compact
+frontier, any operators `K` and `K'` on the continuous functions on the frontier with the
+double-layer kernel and its transpose, against the surface measure `σ`, are compact and adjoint for
+the pairing `∫ φ ψ dσ`: they are the operators of `TauCeti.exists_boundaryOperators`, since an
+operator is determined by its kernel. -/
+theorem Set.IsC2Domain.isCompactOperator_and_integral_apply_mul_boundaryOperators
+    (hΩ : Ω.IsC2Domain) [CompactSpace (frontier Ω)] {A B : C(frontier Ω, ℝ) →L[ℝ] C(frontier Ω, ℝ)}
+    (hA : IsKernelOperator (surfaceMeasure Ω)
+      (fun x y ↦ doubleLayerKernel Ω.outerUnitNormal x y) A)
+    (hB : IsKernelOperator (surfaceMeasure Ω)
+      (fun x y ↦ doubleLayerKernel Ω.outerUnitNormal y x) B) :
+    IsCompactOperator A ∧ IsCompactOperator B ∧
+      ∀ φ ψ, ∫ x, A φ x * ψ x ∂surfaceMeasure Ω = ∫ x, φ x * B ψ x ∂surfaceMeasure Ω := by
+  obtain ⟨A', B', hA', hB', hAc, hBc, hAB⟩ := exists_boundaryOperators hΩ
+  obtain rfl := hA.unique hA'
+  obtain rfl := hB.unique hB'
+  exact ⟨hAc, hBc, hAB⟩
