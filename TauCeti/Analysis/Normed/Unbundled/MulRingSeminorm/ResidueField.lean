@@ -46,6 +46,8 @@ usual absolute value on `ℤ`, for instance, the completed residue field is the 
 * `MulRingSeminorm.denseRange_residueMap_div`: the quotients `p.residueMap a / p.residueMap b`,
   that is the fraction field of `R ⧸ p.ker`, are dense; in `algebraMap` form this is
   `MulRingSeminorm.denseRange_algebraMap_residueField_div`.
+* `MulRingSeminorm.norm_residueField_eq_zero_or_eq_one`: if `p` takes values in `{0, 1}`, so does
+  the norm of its completed residue field.
 * `MulRingSeminorm.residueFieldLift`: universal property. A ring homomorphism `φ` from `R` to a
   complete normed field with `‖φ a‖ = p a` extends, through `AbsoluteValue.Completion.lift`, to an
   isometric embedding of the residue field (`MulRingSeminorm.norm_residueFieldLift`), uniquely
@@ -153,6 +155,17 @@ theorem denseRange_algebraMap_residueField_div :
     DenseRange fun c : R × R ↦
       algebraMap R p.ResidueField c.1 / algebraMap R p.ResidueField c.2 := by
   simpa using p.denseRange_residueMap_div
+
+/-- If a multiplicative seminorm takes only the values `0` and `1`, then so does the norm of its
+completed residue field: the norm is trivial. -/
+theorem norm_residueField_eq_zero_or_eq_one (hp : ∀ a, p a = 0 ∨ p a = 1) (z : p.ResidueField) :
+    ‖z‖ = 0 ∨ ‖z‖ = 1 := by
+  -- The norms of the dense quotients `a / b` lie in the closed set `{0, 1}`.
+  refine p.denseRange_residueMap_div.induction_on z
+    ((isClosed_eq continuous_norm continuous_const).union
+      (isClosed_eq continuous_norm continuous_const)) fun c ↦ ?_
+  simp only [norm_div, norm_residueMap]
+  rcases hp c.1 with h1 | h1 <;> rcases hp c.2 with h2 | h2 <;> simp [h1, h2]
 
 /-- Two continuous ring homomorphisms out of the completed residue field into a Hausdorff
 topological semiring agree as soon as they agree on the image of `R`. -/

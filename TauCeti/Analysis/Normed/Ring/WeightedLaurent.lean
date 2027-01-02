@@ -11,9 +11,9 @@ public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.Algebra.Ring.TransferInstance
 public import Mathlib.Analysis.Normed.Module.Completion
 public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
-public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import TauCeti.Analysis.Normed.Ring.Basic
+public import TauCeti.Topology.Algebra.Ring.Analytic
 
 /-!
 # The free Banach ring on a unit of prescribed norm
@@ -57,7 +57,10 @@ has supremum norm `1` while its square `1 + 4T + 4T²` has supremum norm `2`.
 * `TauCeti.WeightedLaurentCompletion.norm_T` and `TauCeti.WeightedLaurentCompletion.norm_T_inv`: if
   `‖1‖ = 1` in `A`, then `‖T‖ = r` and `‖T⁻¹‖ = r⁻¹`.
 * `TauCeti.WeightedLaurentCompletion.isTopologicallyNilpotent_T`: for `r < 1` the unit `T` is
-  topologically nilpotent.
+  topologically nilpotent, and for `r > 1` so is `T⁻¹`
+  (`TauCeti.WeightedLaurentCompletion.isTopologicallyNilpotent_T_inv`).
+* `TauCeti.WeightedLaurentCompletion.isAnalyticRing`: for `r ≠ 1` the ring `A((T))_r` is analytic,
+  its topologically nilpotent elements generating the unit ideal.
 * `TauCeti.WeightedLaurentCompletion.ringHom_ext`: continuous ring maps out of `A((T))_r`
   agreeing on `A` and on `T` are equal.
 * `TauCeti.WeightedLaurentCompletion.lift_C`, `TauCeti.WeightedLaurentCompletion.lift_T`,
@@ -480,18 +483,40 @@ theorem norm_T_inv [NormOneClass A] : ‖(((T A r)⁻¹ : (WeightedLaurentComple
     WeightedLaurentCompletion A r)‖ = r⁻¹ := by
   simpa using norm_T_zpow (A := A) (r := r) (-1)
 
+/-- A power `Tᵐ` with `rᵐ < 1` is topologically nilpotent in `A((T))_r`:
+`‖Tᵐⁿ‖ = ‖1‖ (rᵐ)ⁿ → 0`. -/
+theorem isTopologicallyNilpotent_T_zpow {m : ℤ} (hm : r ^ m < 1) :
+    IsTopologicallyNilpotent ((T A r ^ m : (WeightedLaurentCompletion A r)ˣ) :
+      WeightedLaurentCompletion A r) := by
+  refine tendsto_zero_iff_norm_tendsto_zero.2 ?_
+  have h := (tendsto_pow_atTop_nhds_zero_of_lt_one (zpow_pos (Fact.out : 0 < r) m).le hm).const_mul
+    ‖(1 : A)‖
+  rw [mul_zero] at h
+  refine h.congr fun n ↦ ?_
+  have hpow : (T A r ^ m) ^ n = T A r ^ (m * n) := by rw [zpow_mul, zpow_natCast]
+  rw [← Units.val_pow_eq_pow_val, hpow, norm_T_zpow, zpow_mul, zpow_natCast]
+
 /-- For `r < 1` the unit `T` of `A((T))_r` is topologically nilpotent: `‖Tⁿ‖ = ‖1‖ rⁿ → 0`. -/
 theorem isTopologicallyNilpotent_T (hr : r < 1) :
     IsTopologicallyNilpotent ((T A r : (WeightedLaurentCompletion A r)ˣ) :
       WeightedLaurentCompletion A r) := by
-  refine tendsto_zero_iff_norm_tendsto_zero.2 ?_
-  have h := (tendsto_pow_atTop_nhds_zero_of_lt_one (Fact.out : 0 < r).le hr).const_mul
-    ‖(1 : A)‖
-  rw [mul_zero] at h
-  refine h.congr fun n ↦ ?_
-  have hn := norm_T_zpow (A := A) (r := r) n
-  rw [zpow_natCast, zpow_natCast] at hn
-  rw [← Units.val_pow_eq_pow_val, hn]
+  simpa using isTopologicallyNilpotent_T_zpow (A := A) (m := 1) (by simpa using hr)
+
+/-- For `r > 1` the unit `T⁻¹` of `A((T))_r` is topologically nilpotent:
+`‖T⁻ⁿ‖ = ‖1‖ r⁻ⁿ → 0`. -/
+theorem isTopologicallyNilpotent_T_inv (hr : 1 < r) :
+    IsTopologicallyNilpotent (((T A r)⁻¹ : (WeightedLaurentCompletion A r)ˣ) :
+      WeightedLaurentCompletion A r) := by
+  simpa using isTopologicallyNilpotent_T_zpow (A := A) (m := -1)
+    (by simpa using inv_lt_one_of_one_lt₀ hr)
+
+variable (A) in
+/-- **`A((T))_r` is analytic for `r ≠ 1`**: its topologically nilpotent elements generate the unit
+ideal, since `T` (for `r < 1`) or `T⁻¹` (for `r > 1`) is a topologically nilpotent unit. -/
+theorem isAnalyticRing (hr : r ≠ 1) : IsAnalyticRing (WeightedLaurentCompletion A r) := by
+  rcases hr.lt_or_gt with hr1 | hr1
+  · exact (isTopologicallyNilpotent_T hr1).isAnalyticRing_of_isUnit (Units.isUnit _)
+  · exact (isTopologicallyNilpotent_T_inv hr1).isAnalyticRing_of_isUnit (Units.isUnit _)
 
 /-- **Uniqueness.** Two continuous ring maps out of `A((T))_r` into a Hausdorff ring that agree on
 `A` and on `T` are equal, since the Laurent polynomials are dense. -/
