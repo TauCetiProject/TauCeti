@@ -94,21 +94,23 @@ theorem homologyπ_cyclicEvaluation_cyclicTotalHomologyMk {m : ℕ} {n : ℤ} (h
     (precyclicBar R A).mixedCone.cyclic.homologyπ n ≫
         cyclicEvaluation R A M h (cyclicTotalHomologyMk R A M m x) =
       (precyclicBar R A).mixedCone.cyclic.iCycles n ≫ totalDesc R A M h x.val := by
-  let K := cyclicTotalComplex R A M
-  let z : K.cycles m := K.moduleCatCyclesMk _ (m + 1) (CochainComplex.next ℕ m)
-    ((mem_ker_cyclicTotalDifferential_iff R A M m x.val).1 x.property)
-  have hz : (cyclicTotalComplexXIso R A M m).hom (K.iCycles m z) = x.val := by simp [z, K]
+  obtain ⟨z, hz⟩ : ∃ z : (cyclicTotalComplex R A M).cycles m,
+      (cyclicTotalComplexXIso R A M m).hom ((cyclicTotalComplex R A M).iCycles m z) = x.val :=
+    ⟨(cyclicTotalComplex R A M).moduleCatCyclesMk _ (m + 1) (CochainComplex.next ℕ m)
+      ((mem_ker_cyclicTotalDifferential_iff R A M m x.val).1 x.property), by simp⟩
   rw [cyclicTotalHomologyMk_eq_homologyπ x z hz]
-  have hπ := ConcreteCategory.congr_hom (K.homologyπ_extendHomologyIso_inv_assoc embeddingUpNat h
-    (homologyMap (cyclicTotalComplexExtendIso R A M).hom n)) z
-  rw [homologyπ_naturality] at hπ
-  have hi := ConcreteCategory.congr_hom (K.extendCyclesIso_inv_iCycles_assoc embeddingUpNat h
-    ((cyclicTotalComplexExtendIso R A M).hom.f n)) z
-  rw [← cyclesMap_i, cyclicTotalComplexExtendIso_hom_f R A M h, Iso.inv_hom_id_assoc] at hi
-  simp only [ModuleCat.comp_apply, hz] at hπ hi
-  refine (congrArg (fun c ↦ _ ≫ ChainComplex.kronecker R _ M n c) hπ).trans ?_
-  rw [ChainComplex.kronecker_homologyπ]
-  exact congrArg (_ ≫ ·) hi
+  have hπ := ConcreteCategory.congr_hom
+    ((cyclicTotalComplex R A M).homologyπ_extendHomologyIso_inv embeddingUpNat h) z
+  have hi := ConcreteCategory.congr_hom
+    ((cyclicTotalComplex R A M).extendCyclesIso_inv_iCycles embeddingUpNat h) z
+  rw [ModuleCat.comp_apply, ModuleCat.comp_apply] at hπ hi
+  refine (congrArg (fun c ↦ _ ≫ ChainComplex.kronecker R _ M n
+    (homologyMap (cyclicTotalComplexExtendIso R A M).hom n c)) hπ).trans ?_
+  rw [ChainComplex.homologyπ_kronecker_homologyMap, hi, cyclicTotalComplexExtendIso_hom_f R A M h,
+    ModuleCat.comp_apply, ModuleCat.comp_apply, Iso.inv_hom_id_apply, hz,
+    LinearEquiv.toModuleIso_hom]
+  -- `rw` cannot see the term of the dual complex as the module of morphisms to `M`.
+  exact congrArg (_ ≫ ·) (ModuleCat.ofHom_apply _ _)
 
 /-- **Duality of cyclic cohomology and cyclic homology.** If `M` is injective, the evaluation
 pairing identifies `H^m(Tot)` with `Hom_R(HC_m(A), M)`. -/
@@ -127,6 +129,7 @@ lemma cyclicS_f_totalDesc {m : ℕ} {n : ℤ} (h : (m : ℤ) = n - 2) (x : cycli
   · rw [PrecyclicObject.bicomplexι_cyclicS_f_of_lt_two_assoc _ hp, zero_comp,
       coe_cyclicTotalCochains_apply_of_lt x (by omega), map_zero]
   · rw [PrecyclicObject.bicomplexι_add_two_cyclicS_f_assoc]
+    -- The term of degree `n` of `CC[2]` is by definition that of degree `n - 2` of `CC`.
     exact bicomplexι_totalDesc h x p q _
 
 /-- **Evaluation is compatible with `S`**: the map `S : H^m(Tot) → H^(m+2)(Tot)` is the transpose of
@@ -222,14 +225,11 @@ theorem homologyπ_hochschildEvaluation_mk {m : ℕ} (φ : hochschildCocycles R 
         rw [hochschildCochainComplex_d_apply, Iso.inv_hom_id_apply, map_zero,
           mem_hochschildCocycles_iff.1 φ.property]), by simp [K]⟩
   rw [hochschildCohomology.mk_eq_homologyπ R A M φ z hz]
-  have hπ := ConcreteCategory.congr_hom
-    (homologyπ_naturality (hochschildCochainComplexIso R A M).hom m) z
-  have hi := ConcreteCategory.congr_hom (cyclesMap_i (hochschildCochainComplexIso R A M).hom m) z
-  rw [hochschildCochainComplexIso_hom_f] at hi
-  simp only [ModuleCat.comp_apply] at hπ hi
-  refine (congrArg (fun c ↦ _ ≫ ChainComplex.kronecker R _ M m c) hπ).trans ?_
-  rw [ChainComplex.kronecker_homologyπ]
-  exact congrArg (_ ≫ ·) (hi.trans (congrArg desc hz))
+  refine (ChainComplex.homologyπ_kronecker_homologyMap
+    (hochschildCochainComplexIso R A M).hom m z).trans ?_
+  rw [hochschildCochainComplexIso_hom_f, ModuleCat.comp_apply, hz, LinearEquiv.toModuleIso_hom]
+  -- `rw` cannot see the term of the dual complex as the module of morphisms to `M`.
+  exact congrArg (_ ≫ ·) (ModuleCat.ofHom_apply _ _)
 
 /-- **Duality of Hochschild cohomology and Hochschild homology.** If `M` is injective, the
 evaluation pairing identifies `HH^m(A, Hom_R(A, M))` with `Hom_R(HH_m(A), M)`. -/
@@ -263,22 +263,6 @@ end NonUnital
 section Unital
 
 variable {R : Type u} [CommRing R] {A : Type v} [Ring A] [Algebra R A] {M : ModuleCat.{max u v} R}
-
-/-- Connes' operator on cochains is the transpose of `(1 - T) s N`. -/
-lemma connesB_desc {m : ℕ} (φ : MultilinearMap (RingHom.id R) (fun _ : Fin (m + 2) ↦ A) M) :
-    ((precyclicBar R A).cyclicNorm m).asHom ≫ (barContraction R A).hom m (m + 1) ≫
-        (1 - (precyclicBar R A).cyclicOperator (m + 1)).asHom ≫ desc φ =
-      desc (connesB R A M m φ) := by
-  have h : (1 - (precyclicBar R A).cyclicOperator (m + 1)).asHom ≫ desc φ =
-      desc (φ - cyclicOperator R A M (m + 1) φ) := by
-    simp [End.sub_asHom, End.one_asHom, Preadditive.sub_comp]
-  have hs : (barContraction R A).hom m (m + 1) ≫ desc (φ - cyclicOperator R A M (m + 1) φ) =
-      desc (TauCeti.barContraction R A M m (φ - cyclicOperator R A M (m + 1) φ)) :=
-    hom_ext fun a ↦ by
-      -- The term of degree `m` of the bar complex is by definition that of `precyclicBar R A`.
-      rw [desc_tprod, TauCeti.barContraction_apply]
-      exact (congrArg _ (barContraction_hom_tprod m a)).trans (desc_tprod _ _)
-  rw [h, hs, cyclicNorm_comp_desc, connesB_apply]
 
 /-- The cyclic cochain `B φ` in column zero of the bicomplex is the transpose of the operator `B` of
 the mixed cone on the column of `u ^ 0`, followed by the retraction onto the Hochschild complex. -/

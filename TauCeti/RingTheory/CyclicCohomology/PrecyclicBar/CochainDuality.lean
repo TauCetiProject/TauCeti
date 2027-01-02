@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
 public import Mathlib.Algebra.Homology.LinearYonedaObj
 public import TauCeti.AlgebraicTopology.CyclicObject.CyclicBicomplex
 public import TauCeti.RingTheory.CyclicCohomology.Periodicity.Basic
@@ -181,6 +180,7 @@ private lemma extendXIsoLinearYonedaObj_hom {m : ℕ} {n : ℤ} (h : (m : ℤ) =
         (cyclicTotalComplexXIso R A M m).hom ≫
           (totalDesc R A M h).toModuleIso.hom := by
   subst h
+  -- The degree `(m : ℤ)` is by definition `.ofNat m`, the first case of the definition.
   rfl
 
 variable (R A M) in
@@ -193,13 +193,14 @@ def cyclicTotalComplexExtendIso :
   HomologicalComplex.Hom.isoOfComponents (extendXIsoLinearYonedaObj R A M) (by
     rintro n _ rfl
     obtain ⟨m, rfl⟩ | hn := (le_or_gt 0 n).imp_left Int.eq_ofNat_of_zero_le
-    · have h : ((m + 1 : ℕ) : ℤ) = m + 1 := rfl
+    · have h : ((m + 1 : ℕ) : ℤ) = m + 1 := Nat.cast_succ m
       rw [(cyclicTotalComplex R A M).extend_d_eq embeddingUpNat
           (ComplexShape.embeddingUpNat_f m) h,
         extendXIsoLinearYonedaObj_hom M rfl, extendXIsoLinearYonedaObj_hom M h]
       ext x
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply, Iso.inv_hom_id_apply,
         cyclicTotalComplex_d_apply]
+      -- The differential of the dual complex is by definition precomposition with that of `CC`.
       exact cyclic_d_totalDesc rfl h _
     · exact (isZero_extend_cyclicTotalComplex_X hn).eq_of_src _ _)
 
@@ -224,6 +225,7 @@ def hochschildCochainComplexIso :
       ext φ
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply, Iso.trans_hom,
         hochschildCochainComplex_d_apply]
+      -- The differential of the dual complex is by definition precomposition with that of chains.
       exact ((congrArg (· ≫ _) (PrecyclicObject.hochschildComplex_d _ m)).trans
         (hochschildBoundary_comp_desc _)))
 

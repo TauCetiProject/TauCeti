@@ -12,12 +12,13 @@ public import Mathlib.Algebra.Homology.Embedding.ExtendHomotopy
 
 An embedding of complex shapes extends complexes and their morphisms by zero.  Mathlib proves
 that this construction also extends homotopies (`Homotopy.extend`).  This file records that the
-extension preserves the compatibility of two homotopies with a pair of morphisms of complexes,
-and packages the extension of homotopies into the corresponding operation on homotopy
-equivalences.
+extension preserves the compatibility of two homotopies with a pair of morphisms of complexes
+and sends contractions to contractions, and packages the extension of homotopies into the
+corresponding operation on homotopy equivalences.
 
-## Main definition
+## Main definitions
 
+* `Homotopy.extendContraction`: extend a contraction along an embedding of complex shapes.
 * `HomotopyEquiv.extend`: extend a homotopy equivalence along an embedding of complex shapes.
 
 ## Main result
@@ -56,6 +57,20 @@ lemma extend_hom_comm (h : Homotopy f g) (h' : Homotopy f' g') (u : K ⟶ K') (v
       simp [extendMap_f _ e rfl, extend_hom_eq _ e rfl rfl, reassoc_of% huv i j]
     · exact (isZero_extend_X _ _ _ (by tauto)).eq_of_tgt _ _
   · exact (isZero_extend_X _ _ _ (by tauto)).eq_of_src _ _
+
+/-- The extension by zero of a contraction of a complex along an embedding of complex shapes, as a
+contraction of the extended complex. -/
+noncomputable def extendContraction (h : Homotopy (𝟙 K) 0) (e : c.Embedding c') [e.IsRelIff] :
+    Homotopy (𝟙 (K.extend e)) 0 :=
+  (Homotopy.ofEq (extendMap_id K e).symm).trans ((h.extend e).trans
+    (.ofEq (extendMap_zero K K e)))
+
+/-- The components of `extendContraction` are those of `Homotopy.extend`. -/
+@[simp]
+lemma extendContraction_hom (h : Homotopy (𝟙 K) 0) (e : c.Embedding c') [e.IsRelIff] :
+    (h.extendContraction e).hom = (h.extend e).hom := by
+  funext i j
+  simp [extendContraction]
 
 end Homotopy
 
