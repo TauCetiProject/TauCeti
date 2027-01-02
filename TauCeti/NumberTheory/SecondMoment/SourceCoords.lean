@@ -9,15 +9,13 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.DiscreteSeri
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.Coordinates
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.Weight
 public import TauCeti.NumberTheory.SecondMoment.MainSecondMoment
-import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 
 /-!
 # Weyl–Bessel coordinates and source-form dimension of filling data
 
 Fix filling data `S` over a CM field `E` (`TauCeti.SecondMoment.Filling`) on `κ = Fin k`, with
 Bessel systems `S.besselSystem v` at each infinite place `v`. Suppose that at every infinite place
-`v`, `S.besselSystem v` has discrete-series type `(l v, diagram v, detExp v)`
-(`TauCeti.IsDiscreteSeriesBessel`).
+`v`, `S.besselSystem v` has Schur type `(diagram v, detExp v)` (`TauCeti.HasSchurType`).
 
 This file builds the global change of coordinates between the Weyl coordinate space
 `DualWeylModule.WeylCoord (fun _ ↦ k) diagram` and the global Bessel coordinate space
@@ -32,8 +30,10 @@ the algebraic modular forms `S.levelForms (Φ.schurWeightRep k diagram detExp)` 
 weight `(diagram, detExp)` and level `K_X` with `EuclideanSpace ℂ (S.Classes × S.BesselCoord)`
 (`TauCeti.SecondMoment.Filling.sourceFormCoords`). Their dimension is `S.sourceDim`, equal to
 `#Classes · dim(WeylCoord)` (`TauCeti.SecondMoment.Filling.finrank_levelForms_schurWeightRep`,
-`TauCeti.SecondMoment.Filling.sourceDim_eq_card_mul_finrank`), and the global Bessel degree is
-the product of the Weyl dimensions `weylDimensionOfParam (l v)`
+`TauCeti.SecondMoment.Filling.sourceDim_eq_card_mul_finrank`). When each local Bessel system
+furthermore has discrete-series type `(l v, diagram v, detExp v)`
+(`TauCeti.IsDiscreteSeriesBessel`), the global Bessel degree is the product of the extended Weyl
+dimensions `DiscreteSeries.weylDimensionOfParam (l v)` at `λ_v = l v / 2`
 (`TauCeti.SecondMoment.Filling.besselDegree_eq_prod_weylDimensionOfParam`).
 
 ## Main definitions
@@ -82,7 +82,12 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ϱ k : ℕ}
   [MeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := Fin k) (1 : ℂ))))]
   {μ μq : Measure (unitaryGroupOf (splitGram ϱ (middleGram (κ := Fin k) (1 : ℂ))))}
   (S : Filling E ϱ (Fin k) μ μq)
-  {ε : BesselIndex ϱ (Fin k) → ℤˣ} {p : GL (BesselIndex ϱ (Fin k)) ℂ}
+  {diagram : InfinitePlace E → YoungDiagram} {detExp : InfinitePlace E → ℤ}
+  [∀ v, DecidableEq (S.besselSystem v).Index] [∀ v, DecidableEq (BoundedSSYT k (diagram v))]
+
+section DiscreteSeries
+
+variable {ε : BesselIndex ϱ (Fin k) → ℤˣ} {p : GL (BesselIndex ϱ (Fin k)) ℂ}
   {hp : star (p : Matrix (BesselIndex ϱ (Fin k)) (BesselIndex ϱ (Fin k)) ℂ) *
     splitGram ϱ (middleGram (κ := Fin k) (1 : ℂ)) * p = Fock.signMatrix ε}
   [MeasurableSpace (unitaryGroupOf (Fock.signMatrix ε))]
@@ -90,12 +95,11 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ϱ k : ℕ}
   [MeasurableSpace (besselS ϱ (middleGram (κ := Fin k) (1 : ℂ)))]
   {ν : InfinitePlace E → Measure (besselS ϱ (middleGram (κ := Fin k) (1 : ℂ)))}
   {l : InfinitePlace E → BesselIndex ϱ (Fin k) → ℤ}
-  {diagram : InfinitePlace E → YoungDiagram} {detExp : InfinitePlace E → ℤ}
-  [∀ v, DecidableEq (S.besselSystem v).Index] [∀ v, DecidableEq (BoundedSSYT k (diagram v))]
 
 /-- When every local Bessel system of `S` has discrete-series type `(l v, diagram v, detExp v)`,
-the global Bessel degree `S.besselDegree` is the product of Weyl's dimension polynomials
-`weylDimensionOfParam (l v)`. -/
+the global Bessel degree `S.besselDegree` is the product of the extended Weyl dimensions
+`DiscreteSeries.weylDimensionOfParam (l v)` at `λ_v = l v / 2` (agreeing with Weyl's dimension
+polynomial at `λ_v` when the entries of `l v` are distinct). -/
 theorem besselDegree_eq_prod_weylDimensionOfParam
     (hB : ∀ v, IsDiscreteSeriesBessel (S.besselSystem v) hp (μU v) (ν v)
       (l v) (diagram v) (detExp v)) :
@@ -103,11 +107,12 @@ theorem besselDegree_eq_prod_weylDimensionOfParam
   rw [besselDegree_def]
   exact Finset.prod_congr rfl fun v _ ↦ (hB v).deg_eq
 
-/-- When every local Bessel system has discrete-series type `(l v, diagram v, detExp v)`, the
-source dimension `S.sourceDim` equals `#Classes · dim(WeylCoord)`. -/
+end DiscreteSeries
+
+/-- When every local Bessel system has Schur type `(diagram v, detExp v)`, the source dimension
+`S.sourceDim` equals `#Classes · dim(WeylCoord)`. -/
 theorem sourceDim_eq_card_mul_finrank
-    (hB : ∀ v, IsDiscreteSeriesBessel (S.besselSystem v) hp (μU v) (ν v)
-      (l v) (diagram v) (detExp v)) :
+    (hB : ∀ v, HasSchurType (S.besselSystem v) (diagram v) (detExp v)) :
     S.sourceDim =
       Nat.card S.Classes * finrank ℂ (WeylCoord (fun _ : InfinitePlace E ↦ k) diagram) := by
   classical
@@ -120,13 +125,12 @@ theorem sourceDim_eq_card_mul_finrank
 variable [DecidableEq (InfinitePlace E)]
 
 /-- **Existence of the global Weyl–Bessel coordinate isomorphism.** When every local Bessel system
-of `S` has discrete-series type `(l v, diagram v, detExp v)`, there is a linear isomorphism
+of `S` has Schur type `(diagram v, detExp v)`, there is a linear isomorphism
 `L : WeylCoord (fun _ ↦ k) diagram ≃ₗ[ℂ] (S.BesselCoord → ℂ)` intertwining `prodSchurRep` at
 `g_vᵀ = conj(g_v⁻¹)` with right multiplication by the Kronecker product of the local
 `U(k)`-representation matrices `(S.besselSystem v).type (g v)`. -/
 theorem exists_weylBesselEquiv
-    (hB : ∀ v, IsDiscreteSeriesBessel (S.besselSystem v) hp (μU v) (ν v)
-      (l v) (diagram v) (detExp v)) :
+    (hB : ∀ v, HasSchurType (S.besselSystem v) (diagram v) (detExp v)) :
     ∃ L : WeylCoord (fun _ : InfinitePlace E ↦ k) diagram ≃ₗ[ℂ] (S.BesselCoord → ℂ),
       ∀ (g : InfinitePlace E → unitaryGroup (Fin k) ℂ)
         (x : WeylCoord (fun _ : InfinitePlace E ↦ k) diagram),
@@ -152,24 +156,19 @@ theorem exists_weylBesselEquiv
   refine ⟨(WeylCoord.toCoords (fun _ : InfinitePlace E ↦ k) diagram).trans M, fun g x ↦ ?_⟩
   simp only [LinearEquiv.trans_apply, WeylCoord.toCoords_apply, LinearEquiv.apply_symm_apply]
   refine (hM g x.coords).trans (congrArg M ?_)
-  rw [coe_prodSchurRep_eq_kroneckerPi, ← vecMul_transpose]
-  congr 1
-  ext i j
-  simp [kroneckerPi_apply]
+  rw [coe_prodSchurRep_eq_kroneckerPi, ← vecMul_transpose, transpose_kroneckerPi]
 
 /-- A chosen global Weyl–Bessel coordinate isomorphism from `exists_weylBesselEquiv`, mapping
 `WeylCoord (fun _ ↦ k) diagram` onto `S.BesselCoord → ℂ`. -/
 def weylBesselEquiv
-    (hB : ∀ v, IsDiscreteSeriesBessel (S.besselSystem v) hp (μU v) (ν v)
-      (l v) (diagram v) (detExp v)) :
+    (hB : ∀ v, HasSchurType (S.besselSystem v) (diagram v) (detExp v)) :
     WeylCoord (fun _ : InfinitePlace E ↦ k) diagram ≃ₗ[ℂ] (S.BesselCoord → ℂ) :=
   (S.exists_weylBesselEquiv hB).choose
 
 /-- `weylBesselEquiv` turns the product Schur matrix at `g_vᵀ = conj(g_v⁻¹)` into right
 multiplication by the Kronecker product of the local Bessel representation matrices. -/
 theorem weylBesselEquiv_vecMul
-    (hB : ∀ v, IsDiscreteSeriesBessel (S.besselSystem v) hp (μU v) (ν v)
-      (l v) (diagram v) (detExp v))
+    (hB : ∀ v, HasSchurType (S.besselSystem v) (diagram v) (detExp v))
     (g : InfinitePlace E → unitaryGroup (Fin k) ℂ)
     (x : WeylCoord (fun _ : InfinitePlace E ↦ k) diagram) :
     S.weylBesselEquiv hB x ᵥ* kroneckerPi (fun v : InfinitePlace E ↦
@@ -186,8 +185,7 @@ theorem weylBesselEquiv_vecMul
 `Φ.schurWeightRep k diagram detExp` with right multiplication by the Kronecker product of the local
 Bessel representation matrices at the components `Φ.unitaryAt v 1 z`. -/
 theorem weylBesselEquiv_schurWeightRep
-    (hB : ∀ v, IsDiscreteSeriesBessel (S.besselSystem v) hp (μU v) (ν v)
-      (l v) (diagram v) (detExp v))
+    (hB : ∀ v, HasSchurType (S.besselSystem v) (diagram v) (detExp v))
     (Φ : CMType E) (z : infiniteAdelicUnitaryGroup E (1 : Fin k → ℤˣ))
     (x : WeylCoord (fun _ : InfinitePlace E ↦ k) diagram) :
     S.weylBesselEquiv hB (Φ.schurWeightRep k diagram detExp z⁻¹ x) =
@@ -219,8 +217,7 @@ theorem weylBesselEquiv_schurWeightRep
 `Φ.schurWeightRep k diagram detExp` and level `S.level` with
 `EuclideanSpace ℂ (S.Classes × S.BesselCoord)`. -/
 def sourceFormCoords
-    (hB : ∀ v, IsDiscreteSeriesBessel (S.besselSystem v) hp (μU v) (ν v)
-      (l v) (diagram v) (detExp v))
+    (hB : ∀ v, HasSchurType (S.besselSystem v) (diagram v) (detExp v))
     (Φ : CMType E) :
     S.levelForms (Φ.schurWeightRep k diagram detExp) ≃ₗ[ℂ]
       EuclideanSpace ℂ (S.Classes × S.BesselCoord) :=
@@ -232,8 +229,7 @@ def sourceFormCoords
 coordinate of its value at `Quotient.out c`. -/
 @[simp]
 theorem sourceFormCoords_apply
-    (hB : ∀ v, IsDiscreteSeriesBessel (S.besselSystem v) hp (μU v) (ν v)
-      (l v) (diagram v) (detExp v))
+    (hB : ∀ v, HasSchurType (S.besselSystem v) (diagram v) (detExp v))
     (Φ : CMType E) (φ : S.levelForms (Φ.schurWeightRep k diagram detExp))
     (c : S.Classes) (i : S.BesselCoord) :
     S.sourceFormCoords hB Φ φ (c, i) = S.weylBesselEquiv hB (φ.val.val (Quotient.out c)) i :=
@@ -245,8 +241,7 @@ theorem sourceFormCoords_apply
 whose Bessel coordinates are `x (c, ·)`. -/
 @[simp]
 theorem sourceFormCoords_symm_apply_rep
-    (hB : ∀ v, IsDiscreteSeriesBessel (S.besselSystem v) hp (μU v) (ν v)
-      (l v) (diagram v) (detExp v))
+    (hB : ∀ v, HasSchurType (S.besselSystem v) (diagram v) (detExp v))
     (Φ : CMType E) (x : EuclideanSpace ℂ (S.Classes × S.BesselCoord)) (c : S.Classes) :
     ((S.sourceFormCoords hB Φ).symm x).val.val (Quotient.out c) =
       (S.weylBesselEquiv hB).symm fun i ↦ x (c, i) :=
@@ -254,12 +249,11 @@ theorem sourceFormCoords_symm_apply_rep
     (Φ.schurWeightRep k diagram detExp) S.isUnitaryLevel.isOpen
     Quotient.out Quotient.out_eq (fun q ↦ S.free (Quotient.out q)) (S.weylBesselEquiv hB) x c
 
-/-- **Dimension of the source forms.** When every local Bessel system has discrete-series type
-`(l v, diagram v, detExp v)`, the space of algebraic modular forms on `U(X₀)` of weight
+/-- **Dimension of the source forms.** When every local Bessel system has Schur type
+`(diagram v, detExp v)`, the space of algebraic modular forms on `U(X₀)` of weight
 `Φ.schurWeightRep k diagram detExp` and level `S.level` has dimension `S.sourceDim`. -/
 theorem finrank_levelForms_schurWeightRep
-    (hB : ∀ v, IsDiscreteSeriesBessel (S.besselSystem v) hp (μU v) (ν v)
-      (l v) (diagram v) (detExp v))
+    (hB : ∀ v, HasSchurType (S.besselSystem v) (diagram v) (detExp v))
     (Φ : CMType E) :
     finrank ℂ (S.levelForms (Φ.schurWeightRep k diagram detExp)) = S.sourceDim :=
   (S.finrank_levelForms (Φ.schurWeightRep k diagram detExp)).trans

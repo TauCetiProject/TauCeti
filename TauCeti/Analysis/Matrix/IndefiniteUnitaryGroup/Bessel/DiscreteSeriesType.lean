@@ -23,24 +23,29 @@ A Bessel system `B : BesselSystem ϱ 1 μ μq b f` has **discrete-series type** 
 (`TauCeti.IsDiscreteSeriesBessel`) relative to the sign frame `hp`, a measure `μU` on `U(diag ε)`,
 and a measure `ν` on the Bessel subgroup `besselS` if:
 
-1. its degree equals Weyl's dimension polynomial at the doubled parameter `l`
-   (`DiscreteSeries.weylDimensionOfParam l`);
-2. after an invertible change of coordinates, its `U(k)`-representation `B.type` is given by the
-   transposed Schur matrix `DualWeylModule.schurRep diagram detExp` evaluated at `gᵀ`
+1. its degree equals `DiscreteSeries.weylDimensionOfParam l`, the extended Weyl dimension at
+   `λ = l / 2` (agreeing with Weyl's dimension polynomial at `λ` when the entries of `l` are
+   distinct);
+2. it has **Schur type** `(diagram, detExp)` (`TauCeti.HasSchurType`): after an invertible change
+   of coordinates, its `U(k)`-representation `B.type` is given by the transposed Schur matrix
+   `DualWeylModule.schurRep diagram detExp` evaluated at `gᵀ`
    (written as `GeneralLinearGroup.map (starRingEnd ℂ) (Unitary.toUnits g⁻¹)` for `g ∈ U(k)`);
 3. its full Bessel function `B.full` is fixed by right convolution with the discrete-series kernel
    `z ↦ B.deg · conj (flenstedJensen ε l z)` carried from `U(diag ε)` along `frameEquiv hp`;
 4. its full Bessel function is a real scalar multiple of a convergent Bessel average
-   (`TauCeti.besselAverage`) of `flenstedJensenInFrame ε l hp` along `besselS`.
+   (`TauCeti.besselAverage`) of `flenstedJensenInFrame ε l hp` along `besselS` for some unit vector
+   `v`.
 
 ## Main definitions
 
+* `TauCeti.HasSchurType`: predicate that a Bessel system has `U(k)`-type conjugate to the
+  transposed Schur representation of `(diagram, detExp)` at `gᵀ`.
 * `TauCeti.IsDiscreteSeriesBessel`: predicate that a Bessel system has discrete-series type
   `(l, diagram, detExp)`.
 
 ## Main results
 
-* `TauCeti.IsDiscreteSeriesBessel.card_index_eq`: the number of coordinates `#B.Index` equals the
+* `TauCeti.HasSchurType.card_index_eq`: the number of coordinates `#B.Index` equals the
   number of bounded semistandard tableaux `Fintype.card (BoundedSSYT k diagram)`.
 
 ## References
@@ -62,13 +67,56 @@ open scoped ComplexConjugate
 
 namespace TauCeti
 
+/-- A Bessel system `B` on `U(splitGram ϱ (middleGram N))` has **Schur type** `(diagram, detExp)`
+if, after an invertible change of coordinates `A`, its `U(k)`-representation `B.type` on the values
+is given by the transposed Schur matrix `DualWeylModule.schurRep diagram detExp` at
+`gᵀ = conj(g⁻¹)`. -/
+structure HasSchurType {ϱ k : ℕ} {N : ℂ}
+    [MeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := Fin k) N)))]
+    {μ μq : Measure (unitaryGroupOf (splitGram ϱ (middleGram (κ := Fin k) N)))}
+    {b : ℝ} {f : ℕ}
+    (B : BesselSystem ϱ N μ μq b f)
+    (diagram : YoungDiagram) (detExp : ℤ)
+    [DecidableEq B.Index] [DecidableEq (BoundedSSYT k diagram)] : Prop where
+  /-- After an invertible change of coordinates `A`, the representation `B.type` on the values is
+  given by the transposed Schur matrix of `(diagram, detExp)` at `gᵀ = conj(g⁻¹)`. -/
+  exists_conj_type_eq_schur :
+    ∃ (A : Matrix (BoundedSSYT k diagram) B.Index ℂ)
+      (A' : Matrix B.Index (BoundedSSYT k diagram) ℂ),
+      A * A' = 1 ∧
+      A' * A = 1 ∧
+      ∀ g : unitaryGroup (Fin k) ℂ,
+        A * LinearMap.toMatrix (EuclideanSpace.basisFun B.Index ℂ).toBasis
+            (EuclideanSpace.basisFun B.Index ℂ).toBasis (B.type g).toLinearMap =
+          (DualWeylModule.schurRep diagram detExp
+            (GeneralLinearGroup.map (starRingEnd ℂ) (Unitary.toUnits g⁻¹)) :
+              Matrix (BoundedSSYT k diagram) (BoundedSSYT k diagram) ℂ)ᵀ * A
+
+namespace HasSchurType
+
+/-- If a Bessel system has Schur type `(diagram, detExp)`, then the cardinality of its coordinate
+index set equals the number of bounded semistandard tableaux of `diagram`. -/
+theorem card_index_eq {ϱ k : ℕ} {N : ℂ}
+    [MeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := Fin k) N)))]
+    {μ μq : Measure (unitaryGroupOf (splitGram ϱ (middleGram (κ := Fin k) N)))}
+    {b : ℝ} {f : ℕ} {B : BesselSystem ϱ N μ μq b f}
+    {diagram : YoungDiagram} {detExp : ℤ}
+    [DecidableEq B.Index] [DecidableEq (BoundedSSYT k diagram)]
+    (hB : HasSchurType B diagram detExp) :
+    Fintype.card B.Index = Fintype.card (BoundedSSYT k diagram) := by
+  obtain ⟨A, A', hAA', hA'A, -⟩ := hB.exists_conj_type_eq_schur
+  exact Matrix.square_of_invertible A' A hA'A hAA'
+
+end HasSchurType
+
 /-- A Bessel system `B` on `G₁ = U(splitGram ϱ (middleGram 1))` has **discrete-series type**
 `(l, diagram, detExp)` relative to a sign frame `hp : pᴴ J₁ p = diag(ε)`, a measure `μU` on
-`U(diag ε)`, and a measure `ν` on the Bessel subgroup `besselS`: its degree is Weyl's dimension
-polynomial at `l`, its `U(k)`-type is conjugate to the transposed Schur representation of
-`(diagram, detExp)` at `gᵀ`, its full function is fixed by right convolution with
+`U(diag ε)`, and a measure `ν` on the Bessel subgroup `besselS`: its degree equals
+`DiscreteSeries.weylDimensionOfParam l` (the extended Weyl dimension at `λ = l / 2`, agreeing with
+Weyl's dimension polynomial at `λ` when the entries of `l` are distinct), its `U(k)`-type has
+Schur type `(diagram, detExp)`, its full function is fixed by right convolution with
 `B.deg · conj (flenstedJensen ε l)`, and its full function is a real multiple of a convergent
-Bessel average of `flenstedJensenInFrame ε l hp`. -/
+Bessel average of `flenstedJensenInFrame ε l hp` for some unit vector `v`. -/
 structure IsDiscreteSeriesBessel {ϱ k : ℕ}
     [MeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := Fin k) (1 : ℂ))))]
     {μ μq : Measure (unitaryGroupOf (splitGram ϱ (middleGram (κ := Fin k) (1 : ℂ))))}
@@ -83,21 +131,12 @@ structure IsDiscreteSeriesBessel {ϱ k : ℕ}
     (ν : Measure (besselS ϱ (middleGram (κ := Fin k) (1 : ℂ))))
     (l : BesselIndex ϱ (Fin k) → ℤ) (diagram : YoungDiagram) (detExp : ℤ)
     [DecidableEq B.Index] [DecidableEq (BoundedSSYT k diagram)] : Prop where
-  /-- The degree of `B` is given by Weyl's dimension polynomial at `l`. -/
+  /-- The degree of `B` equals `DiscreteSeries.weylDimensionOfParam l`, the extended Weyl dimension
+  at `λ = l / 2` (agreeing with Weyl's dimension polynomial at `λ` when the entries of `l` are
+  distinct). -/
   deg_eq : B.deg = (DiscreteSeries.weylDimensionOfParam l : ℝ)
-  /-- After an invertible change of coordinates `A`, the representation `B.type` on the values is
-  given by the transposed Schur matrix of `(diagram, detExp)` at `gᵀ = conj(g⁻¹)`. -/
-  exists_conj_type_eq_schur :
-    ∃ (A : Matrix (BoundedSSYT k diagram) B.Index ℂ)
-      (A' : Matrix B.Index (BoundedSSYT k diagram) ℂ),
-      A * A' = 1 ∧
-      A' * A = 1 ∧
-      ∀ g : unitaryGroup (Fin k) ℂ,
-        A * LinearMap.toMatrix (EuclideanSpace.basisFun B.Index ℂ).toBasis
-            (EuclideanSpace.basisFun B.Index ℂ).toBasis (B.type g).toLinearMap =
-          (DualWeylModule.schurRep diagram detExp
-            (GeneralLinearGroup.map (starRingEnd ℂ) (Unitary.toUnits g⁻¹)) :
-              Matrix (BoundedSSYT k diagram) (BoundedSSYT k diagram) ℂ)ᵀ * A
+  /-- The `U(k)`-representation `B.type` on the values has Schur type `(diagram, detExp)`. -/
+  hasSchurType : HasSchurType B diagram detExp
   /-- The full Bessel function is fixed by right convolution with
   `B.deg · conj (flenstedJensen ε l)` transported from `U(diag ε)` along `frameEquiv hp`. -/
   integral_dsKernel_mul (y : unitaryGroupOf (splitGram ϱ (middleGram (κ := Fin k) (1 : ℂ))))
@@ -109,43 +148,16 @@ structure IsDiscreteSeriesBessel {ϱ k : ℕ}
         B.full (y * (unitaryGroupOf.frameEquiv hp).symm z) i ∂μU =
       B.full y i
   /-- The full Bessel function is a real multiple of a convergent Bessel average of
-  `flenstedJensenInFrame ε l hp` along `besselS`. -/
+  `flenstedJensenInFrame ε l hp` along `besselS` for some unit vector `v`. -/
   exists_eq_besselAverage :
     ∃ (c : ℝ) (x : unitaryGroupOf (splitGram ϱ (middleGram (κ := Fin k) (1 : ℂ))))
       (v : EuclideanSpace ℂ B.Index),
+      ‖v‖ = 1 ∧
       ∀ y : unitaryGroupOf (splitGram ϱ (middleGram (κ := Fin k) (1 : ℂ))),
         Integrable (fun s : besselS ϱ (middleGram (κ := Fin k) (1 : ℂ)) ↦
           DiscreteSeries.flenstedJensenInFrame ε l hp (x⁻¹ * s.val * y) •
             besselSRepresentation B.type s⁻¹ v) ν ∧
         B.full y = c • besselAverage ν (besselS ϱ (middleGram (κ := Fin k) (1 : ℂ))).subtype
           (besselSRepresentation B.type) (DiscreteSeries.flenstedJensenInFrame ε l hp) v x y
-
-namespace IsDiscreteSeriesBessel
-
-/-- If a Bessel system has discrete-series type `(l, diagram, detExp)`, then the cardinality of
-its coordinate index set equals the number of bounded semistandard tableaux of `diagram`. -/
-theorem card_index_eq {ϱ k : ℕ}
-    [MeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := Fin k) (1 : ℂ))))]
-    {μ μq : Measure (unitaryGroupOf (splitGram ϱ (middleGram (κ := Fin k) (1 : ℂ))))}
-    {b : ℝ} {f : ℕ} {B : BesselSystem ϱ 1 μ μq b f}
-    {ε : BesselIndex ϱ (Fin k) → ℤˣ} {p : GL (BesselIndex ϱ (Fin k)) ℂ}
-    {hp : star (p : Matrix (BesselIndex ϱ (Fin k)) (BesselIndex ϱ (Fin k)) ℂ) *
-      splitGram ϱ (middleGram (κ := Fin k) (1 : ℂ)) * p = Fock.signMatrix ε}
-    [MeasurableSpace (unitaryGroupOf (Fock.signMatrix ε))]
-    {μU : Measure (unitaryGroupOf (Fock.signMatrix ε))}
-    [MeasurableSpace (besselS ϱ (middleGram (κ := Fin k) (1 : ℂ)))]
-    {ν : Measure (besselS ϱ (middleGram (κ := Fin k) (1 : ℂ)))}
-    {l : BesselIndex ϱ (Fin k) → ℤ} {diagram : YoungDiagram} {detExp : ℤ}
-    [DecidableEq B.Index] [DecidableEq (BoundedSSYT k diagram)]
-    (hB : IsDiscreteSeriesBessel B hp μU ν l diagram detExp) :
-    Fintype.card B.Index = Fintype.card (BoundedSSYT k diagram) := by
-  obtain ⟨A, A', hAA', hA'A, -⟩ := hB.exists_conj_type_eq_schur
-  have e : (BoundedSSYT k diagram → ℂ) ≃ₗ[ℂ] (B.Index → ℂ) :=
-    Matrix.toLinearEquivRight'OfInv (M := A') (M' := A) hA'A hAA'
-  have h := e.finrank_eq
-  simp only [Module.finrank_fintype_fun_eq_card] at h
-  exact h.symm
-
-end IsDiscreteSeriesBessel
 
 end TauCeti
