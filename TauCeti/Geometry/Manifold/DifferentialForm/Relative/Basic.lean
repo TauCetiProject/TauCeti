@@ -50,13 +50,13 @@ coefficient space is any Banach space.
 * `TauCeti.vectorBundlePoincareHomotopy`: the relative Poincaré operator `β = h (H^* η)`.
 * `TauCeti.vectorBundlePoincareHomotopy_zeroSection`: `β` vanishes along the zero section.
 * `TauCeti.mextDeriv_vectorBundlePoincareHomotopy_add_vectorBundlePoincareHomotopy_mextDeriv`:
-  `d (P η) + P (d η) = η - ρ^* η`.
-* `TauCeti.mextDeriv_vectorBundlePoincareHomotopy`: `d β = η - ρ^* η` for closed `η`.
+  `d (P η) + P (d η) = η - ρ^* η` for a `C¹` form `η`.
+* `TauCeti.mextDeriv_vectorBundlePoincareHomotopy`: `d β = η - ρ^* η` for a closed `C¹` form `η`.
 
 ## References
 
 * A. Cannas da Silva, *Lectures on Symplectic Geometry*, Lecture Notes in Mathematics 1764,
-  Springer, 2001, §6.2 (the relative Poincaré lemma by fibre scaling).
+  Springer, 2001, §6.3, Proposition 6.8 (the relative Poincaré lemma by fibre scaling).
 * R. Bott and L. W. Tu, *Differential Forms in Algebraic Topology*, GTM 82, §4.
 -/
 
