@@ -54,6 +54,9 @@ An open set is not preconnected exactly when it is the union of two disjoint non
 (`IsOpen.not_isPreconnected_iff`), as for clopen sets in Mathlib.
 Likewise a closed set is preconnected exactly when it is not the union of two disjoint nonempty
 closed sets (`IsClosed.isPreconnected_iff_forall_disjoint`).
+The union of two closed sets is disconnected by removing a set that contains their common points and
+neither of the two sets (`IsClosed.not_isPreconnected_union_sdiff`). The same holds for two compact
+sets whose union is Hausdorff as a subspace (`IsCompact.not_isPreconnected_union_sdiff`).
 If two disjoint closed sets cover the complement of a set `k`, a preconnected set meeting `k` can
 reach either of them only through `closure k` (`IsPreconnected.disjoint_of_disjoint_closure_inter`).
 In a normal space two disjoint open sets can cover a closed set that fails to be preconnected
@@ -315,6 +318,33 @@ theorem IsOpen.not_isPreconnected_iff {s : Set α} (hs : IsOpen s) :
   · rintro ⟨a, b, ha, hb, ⟨x, hx⟩, ⟨y, hy⟩, hab, rfl⟩ h
     obtain ⟨z, -, hza, hzb⟩ := h a b ha hb subset_rfl ⟨x, Or.inl hx, hx⟩ ⟨y, Or.inr hy, hy⟩
     exact disjoint_left.1 hab hza hzb
+
+/-- The union of two closed sets is disconnected by removing a set `u` that contains all their
+common points, provided that `u` contains neither of the two sets. -/
+theorem IsClosed.not_isPreconnected_union_sdiff {s t u : Set α} (hs : IsClosed s) (ht : IsClosed t)
+    (hu : s ∩ t ⊆ u) (hsu : (s \ u).Nonempty) (htu : (t \ u).Nonempty) :
+    ¬ IsPreconnected ((s ∪ t) \ u) := fun h ↦ by
+  obtain ⟨a, ha⟩ := hsu
+  obtain ⟨b, hb⟩ := htu
+  obtain ⟨x, hx, hxst⟩ := isPreconnected_closed_iff.1 h s t hs ht sdiff_subset
+    ⟨a, ⟨Or.inl ha.1, ha.2⟩, ha.1⟩ ⟨b, ⟨Or.inr hb.1, hb.2⟩, hb.1⟩
+  exact hx.2 (hu hxst)
+
+/-- The union of two compact sets is disconnected by removing a set `u` that contains all their
+common points, provided that `u` contains neither of the two sets and that the union is Hausdorff as
+a subspace, for example in a Hausdorff space. -/
+theorem IsCompact.not_isPreconnected_union_sdiff {s t u : Set α} [T2Space ↥(s ∪ t)]
+    (hs : IsCompact s) (ht : IsCompact t) (hu : s ∩ t ⊆ u) (hsu : (s \ u).Nonempty)
+    (htu : (t \ u).Nonempty) : ¬ IsPreconnected ((s ∪ t) \ u) := by
+  -- both sets are closed in the subspace `s ∪ t`, and there the statement for closed sets applies
+  have hind : IsInducing (Subtype.val : ↥(s ∪ t) → α) := .subtypeVal
+  have hsr : s ⊆ range (Subtype.val : ↥(s ∪ t) → α) := Subtype.range_val ▸ subset_union_left
+  have htr : t ⊆ range (Subtype.val : ↥(s ∪ t) → α) := Subtype.range_val ▸ subset_union_right
+  have h := ((hind.isCompact_preimage_iff hsr).2 hs).isClosed.not_isPreconnected_union_sdiff
+    ((hind.isCompact_preimage_iff htr).2 ht).isClosed (preimage_mono hu)
+    (hsu.preimage' (sdiff_subset.trans hsr)) (htu.preimage' (sdiff_subset.trans htr))
+  rwa [← preimage_union, ← preimage_sdiff, ← hind.isPreconnected_image, Subtype.image_preimage_coe,
+    inter_eq_right.2 sdiff_subset] at h
 
 /-- A closed set is preconnected if and only if it is not the union of two disjoint nonempty
 closed sets. -/
