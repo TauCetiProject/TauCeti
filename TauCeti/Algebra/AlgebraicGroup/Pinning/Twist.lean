@@ -37,7 +37,9 @@ of `G` under this projection.
 The existence is stated for the groups `G` that are given as forms of a split group with a pinning,
 and the uniqueness for the quasi-split groups that are given as pinned twists. The extension to all
 reductive groups uses that every reductive group is such a form, and that every quasi-split group is
-a pinned twist of its split form.
+a pinned twist of its split form. For the latter, over a finite extension which splits a maximal
+torus of a Borel subgroup, see `TauCeti.HopfIdeal.IsBorel.exists_isPinnedTwist` in the file
+`TauCeti/Algebra/AlgebraicGroup/Pinning/Root/Model/QuasiSplit.lean`.
 
 ## Main definitions
 
