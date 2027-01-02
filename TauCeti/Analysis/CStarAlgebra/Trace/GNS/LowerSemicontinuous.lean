@@ -55,6 +55,8 @@ norm and their classes converge in `ℓ² = H_τ`, but `(1 / n) ∉ 𝔫_τ`. No
   nondegenerate.
 * `TauCeti.IsTrace.denseRange_gnsNonUnitalStarAlgHom_apply_toGNS`: the vectors
   `π_τ(x) Λ_τ(y) = Λ_τ(x y)` with `x, y ∈ 𝔫_τ` are dense in `H_τ`.
+* `TauCeti.IsTrace.gnsNonUnitalStarAlgHom_eq_zero_iff`: `π_τ(x) = 0` iff `Λ_τ(x) = 0`, for
+  `x ∈ 𝔫_τ`.
 
 ## References
 
@@ -264,6 +266,17 @@ theorem denseRange_gnsNonUnitalStarAlgHom_apply_toGNS (hτ : IsTrace τ)
   refine closure_mono ?_ (hτ.toGNS_mem_closure_range hlsc x)
   rintro _ ⟨f, rfl⟩
   exact ⟨(x, f), rfl⟩
+
+/-- For a lower semicontinuous trace and `x ∈ 𝔫_τ`, `π_τ(x) = 0` iff `Λ_τ(x) = 0`, that is, iff
+`τ(x⋆x) = 0`. -/
+theorem gnsNonUnitalStarAlgHom_eq_zero_iff (hτ : IsTrace τ)
+    (hlsc : LowerSemicontinuousOn τ {x | 0 ≤ x}) (x : hτ.sqIntegrableSubmodule) :
+    hτ.gnsNonUnitalStarAlgHom (x : B) = 0 ↔ hτ.toGNS x = 0 := by
+  -- `π_τ(y) Λ_τ(z) = Λ_τ(y z) = π_τᵒᵖ(zᵒᵖ) Λ_τ(y)`.
+  have hswap (y z : hτ.sqIntegrableSubmodule) : hτ.gnsNonUnitalStarAlgHom (y : B) (hτ.toGNS z) =
+      hτ.gnsRightNonUnitalStarAlgHom (op (z : B)) (hτ.toGNS y) := by simp
+  exact ⟨fun h ↦ by simpa [h, Set.range_const] using hτ.toGNS_mem_closure_range hlsc x,
+    fun h ↦ hτ.gns_continuousLinearMap_ext fun y ↦ by rw [hswap, h]; simp⟩
 
 /-- The left representation `π_τ` of a lower semicontinuous trace is nondegenerate. -/
 theorem isNondegenerate_gnsNonUnitalStarAlgHom (hτ : IsTrace τ)
