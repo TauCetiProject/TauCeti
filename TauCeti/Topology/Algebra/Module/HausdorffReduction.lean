@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
 public import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
 public import TauCeti.Topology.Algebra.LinearTopology
+import TauCeti.Topology.Algebra.Module.Span
 import TauCeti.Topology.Algebra.Ring.Ideal
 
 /-!
@@ -46,6 +47,10 @@ lie in `I ^ 2`: in every `k[q_j : j ≥ -N]`, the quadratic part in the `q_j` wi
 
 * `Ideal.completeSpace_hausdorffReduction`: the reduction of a complete first countable module is
   complete.
+* `Ideal.dense_span_range_toHausdorffReduction`: a family which generates `M` topologically has
+  classes which generate the reduction topologically.
+* `Ideal.completeSpace_hausdorffConormal`: the Hausdorff conormal module of a closed ideal of a
+  complete first countable ring is complete.
 * `Ideal.toHausdorffReduction_eq_zero_iff_mem_closure_sq`: an element of `I` vanishes in the
   Hausdorff conormal module exactly when it lies in the closure of `I ^ 2`.
 -/
@@ -199,9 +204,19 @@ theorem completeSpace_hausdorffReduction {M : Type*} [AddCommGroup M] [Module A 
   -- by a submodule is the quotient of the additive group by the underlying subgroup
   QuotientAddGroup.completeSpace_right M (I • (⊤ : Submodule A M)).topologicalClosure.toAddSubgroup
 
+/-- If a family generates `M` topologically as an `A`-module, its classes generate the Hausdorff
+reduction topologically as an `A ⧸ I`-module. -/
+theorem dense_span_range_toHausdorffReduction {ι : Type*} {v : ι → M}
+    (hv : Dense (Submodule.span A (Set.range v) : Set M)) :
+    Dense (Submodule.span (A ⧸ I) (Set.range fun i ↦ I.toHausdorffReduction (v i)) :
+      Set (HausdorffReduction I M)) :=
+  (I.toHausdorffReduction_surjective.denseRange.dense_span_range_comp
+    (f := I.toHausdorffReduction.toLinearMap) I.toHausdorffReduction.continuous hv).mono
+      (Submodule.span_le_restrictScalars A (A ⧸ I) _)
+
 /-- Continuous linear maps out of the Hausdorff reduction are equal if they agree on classes. -/
 @[ext high] -- increased priority, so that it applies before `ContinuousLinearMap.ext`
-theorem HausdorffReduction.hom_ext {N : Type*} [AddCommGroup N] [Module (A ⧸ I) N]
+theorem HausdorffReduction.hom_ext {N : Type*} [AddCommMonoid N] [Module (A ⧸ I) N]
     [TopologicalSpace N] {φ ψ : HausdorffReduction I M →L[A ⧸ I] N}
     (h : ∀ x, φ (I.toHausdorffReduction x) = ψ (I.toHausdorffReduction x)) : φ = ψ :=
   ContinuousLinearMap.ext <| I.toHausdorffReduction_surjective.forall.2 h
@@ -253,6 +268,17 @@ need only be continuous in each variable. -/
 abbrev HausdorffConormal {A : Type*} [CommRing A] [TopologicalSpace A] [IsSemitopologicalRing A]
     (I : Ideal A) : Type _ :=
   I.HausdorffReduction I
+
+/-- The Hausdorff conormal module of a closed ideal of a complete first countable ring is complete,
+for the uniform structure of its topological additive group. -/
+theorem completeSpace_hausdorffConormal {A : Type*} [CommRing A] [UniformSpace A]
+    [IsUniformAddGroup A] [IsSemitopologicalRing A] [FirstCountableTopology A] [CompleteSpace A]
+    {I : Ideal A} (hI : IsClosed (I : Set A)) :
+    @CompleteSpace I.HausdorffConormal (IsTopologicalAddGroup.rightUniformSpace _) :=
+  have : IsUniformAddGroup I := inferInstanceAs (IsUniformAddGroup I.toAddSubgroup)
+  have : CompleteSpace I := hI.completeSpace_coe
+  have : FirstCountableTopology I := IsInducing.subtypeVal.firstCountableTopology
+  completeSpace_hausdorffReduction
 
 variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsSemitopologicalRing A] {I : Ideal A}
 

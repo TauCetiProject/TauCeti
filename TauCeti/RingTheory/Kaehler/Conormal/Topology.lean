@@ -127,6 +127,7 @@ variable [Module k Ω] [IsScalarTower k A Ω] (d : Derivation k A Ω) (σ : A �
 /-- The map `dx ↦ [d (σ x)]` from the differentials of `A ⧸ I` to the Hausdorff reduction of `Ω`
 modulo `I` defined by a section `σ` of the projection `A → A ⧸ I`. -/
 def kaehlerSection : Ω[(A ⧸ I)⁄k] →ₗ[A ⧸ I] I.HausdorffReduction Ω :=
+  -- by definition, the algebra map of `A ⧸ I` is the projection, so `hσ` is the condition on `σ`
   (I.toHausdorffReduction.toLinearMap.compDer d).liftKaehlerDifferentialOfSection σ hσ
 
 /-- The map defined by a section `σ` sends `dx` to the class of `d (σ x)`. -/
@@ -155,6 +156,8 @@ section Lift
 variable [TopologicalSpace A] [IsSemitopologicalRing A] {N : Type*} [AddCommGroup N] [Module k N]
   [Module A N] [Module (A ⧸ I) N] [IsScalarTower k (A ⧸ I) N] [IsScalarTower A (A ⧸ I) N]
   [TopologicalSpace N] [ContinuousAdd N] [T1Space N] (D : Derivation k A N) (hD : Continuous D)
+  -- `hσ` is the condition of `liftKaehlerDifferentialOfSection` on `σ`, since the algebra map of
+  -- `A ⧸ I` is the projection by definition
   {σ : A ⧸ I →ₐ[k] A} (hσ : ∀ x, Ideal.Quotient.mk I (σ x) = x)
 
 /-- **The factorization of a continuous derivation through the reduction of `Ω`** defined by a

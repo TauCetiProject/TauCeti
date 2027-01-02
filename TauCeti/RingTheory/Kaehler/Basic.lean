@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Kaehler.Basic
-import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
 import TauCeti.RingTheory.Derivation.Comp
 
 /-!
@@ -27,8 +26,8 @@ along derivations of `S`):
   and `t + u`.
 * `Derivation.liftKaehlerDifferential_zero`: the zero derivation induces the zero linear form on
   `Ω[S⁄R]`.
-* `Derivation.liftKaehlerDifferentialOfSection`: the map `dx ↦ D (σ x)` on the differentials of a
-  quotient `A ⧸ I` defined by a derivation `D` of `A` and a section `σ` of `A → A ⧸ I`.
+* `Derivation.liftKaehlerDifferentialOfSection`: the map `dx ↦ D (σ x)` on the differentials of an
+  `A`-algebra `B` defined by a derivation `D` of `A` and a section `σ` of `A → B`.
 * `TauCeti.KaehlerDifferential.span_image_D_eq_top_of_adjoin_eq_top`: the differentials of a set
   of `R`-algebra generators of `S` span `Ω[S⁄R]`.
 * `TauCeti.KaehlerDifferential.map_eq_zero_of_mem_kerTotal`: proves an additive map on `S →₀ S`
@@ -94,24 +93,24 @@ theorem liftKaehlerDifferential_zero {R S M : Type*} [CommRing R] [CommRing S] [
 
 section Section
 
-variable {R A N : Type*} [CommRing R] [CommRing A] [Algebra R A] {I : Ideal A} [AddCommGroup N]
-  [Module R N] [Module A N] [Module (A ⧸ I) N] [IsScalarTower R (A ⧸ I) N]
-  [IsScalarTower A (A ⧸ I) N] (D : Derivation R A N) (σ : A ⧸ I →ₐ[R] A)
-  (hσ : ∀ x, Ideal.Quotient.mk I (σ x) = x)
+variable {R A B N : Type*} [CommRing R] [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
+  [Algebra A B] [AddCommGroup N] [Module R N] [Module A N] [Module B N] [IsScalarTower R B N]
+  [IsScalarTower A B N] (D : Derivation R A N) (σ : B →ₐ[R] A) (hσ : ∀ x, algebraMap A B (σ x) = x)
 
-/-- The map `dx ↦ D (σ x)` from the differentials of `A ⧸ I` to an `A ⧸ I`-module `N`, defined by a
-derivation `D : A → N` and a section `σ` of the projection `A → A ⧸ I`. -/
-noncomputable def liftKaehlerDifferentialOfSection : Ω[(A ⧸ I)⁄R] →ₗ[A ⧸ I] N :=
-  have : IsScalarTower R A N := .to₁₂₄ R A (A ⧸ I) N
+/-- The map `dx ↦ D (σ x)` from the differentials of an `A`-algebra `B` to a `B`-module `N`, defined
+by a derivation `D : A → N` and a section `σ` of the algebra map `A → B`. -/
+noncomputable def liftKaehlerDifferentialOfSection : Ω[B⁄R] →ₗ[B] N :=
+  have : IsScalarTower R A B := .of_algebraMap_eq fun r ↦ by rw [← σ.commutes, hσ]
+  have : IsScalarTower R A N := .to₁₂₄ R A B N
   have : SMulCommClass R A N := IsScalarTower.to_smulCommClass
   (σ.derivationComp (LinearMap.id (M := N)) (fun x n ↦ by
-    rw [LinearMap.id_apply, LinearMap.id_apply,
-      ← TauCeti.quotient_mk_smul_of_isScalarTower (I := I), hσ]) D).liftKaehlerDifferential
+    rw [LinearMap.id_apply, LinearMap.id_apply, ← algebraMap_smul B (σ x) n, hσ])
+      D).liftKaehlerDifferential
 
 /-- The map defined by `D` and the section `σ` sends `dx` to `D (σ x)`. -/
 @[simp]
-theorem liftKaehlerDifferentialOfSection_D (x : A ⧸ I) :
-    D.liftKaehlerDifferentialOfSection σ hσ (KaehlerDifferential.D R (A ⧸ I) x) = D (σ x) := by
+theorem liftKaehlerDifferentialOfSection_D (x : B) :
+    D.liftKaehlerDifferentialOfSection σ hσ (KaehlerDifferential.D R B x) = D (σ x) := by
   simp [liftKaehlerDifferentialOfSection]
 
 end Section

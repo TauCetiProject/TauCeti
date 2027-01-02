@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.Kaehler.Conormal.Topology
 public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Differential.Basic
 public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Regular
 import TauCeti.Topology.Algebra.Group.FirstCountable
-import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # The conormal and normal sequences of the regular tuples of Laurent series
@@ -52,6 +51,10 @@ continuous derivation of `A` with values in Hausdorff topological modules over `
 * `TauCeti.LaurentCoordinateAlgebra.conormalToDifferential_regularIdeal_injective`,
   `TauCeti.LaurentCoordinateAlgebra.exact_conormalToDifferential_regularRestriction`,
   `TauCeti.LaurentCoordinateAlgebra.regularRestriction_surjective`: the conormal sequence is exact.
+* `TauCeti.LaurentCoordinateAlgebra.regularRetraction_conormalToDifferential`,
+  `TauCeti.LaurentCoordinateAlgebra.regularRestriction_kaehlerSection`,
+  `TauCeti.LaurentCoordinateAlgebra.conormalToDifferential_add_kaehlerSection_regularIdeal`:
+  the conormal sequence is split.
 * `TauCeti.LaurentCoordinateAlgebra.toNormal_regularIdeal_surjective`: the normal sequence is exact
   on the right.
 * `TauCeti.LaurentCoordinateAlgebra.completeSpace_hausdorffConormal_regularIdeal`: the conormal
@@ -124,14 +127,9 @@ topological additive group. -/
 theorem completeSpace_hausdorffConormal_regularIdeal :
     @CompleteSpace ((regularIdeal ι k).HausdorffConormal)
       (IsTopologicalAddGroup.rightUniformSpace _) := by
-  have : IsUniformAddGroup (regularIdeal ι k) :=
-    inferInstanceAs (IsUniformAddGroup (regularIdeal ι k).toAddSubgroup)
-  have : CompleteSpace (regularIdeal ι k) := (isClosed_regularIdeal ι k).completeSpace_coe
   have : (𝓝 (0 : 𝒜)).IsCountablyGenerated := hasBasis_nhds_zero.isCountablyGenerated
   have : FirstCountableTopology 𝒜 := inferInstance
-  have : FirstCountableTopology (regularIdeal ι k) :=
-    IsInducing.subtypeVal.firstCountableTopology
-  exact Ideal.completeSpace_hausdorffReduction (I := regularIdeal ι k) (M := regularIdeal ι k)
+  exact Ideal.completeSpace_hausdorffConormal (isClosed_regularIdeal ι k)
 
 variable (ι k) in
 private theorem exists_regularRetraction :
@@ -228,25 +226,42 @@ theorem continuous_regularRestriction [TopologicalSpace Ω[𝒜₀⁄k]] :
     Continuous (regularRestriction ι k) :=
   continuous_comp_regularRestriction id
 
+/-- The retraction is a left inverse of the first map of the conormal sequence. -/
+@[simp]
+theorem regularRetraction_conormalToDifferential (c : (regularIdeal ι k).HausdorffConormal) :
+    regularRetraction ι k ((regularIdeal ι k).conormalToDifferential (d ι k) continuous_d c) = c :=
+  Ideal.leftInverse_conormalToDifferential (ρ := regularRetraction ι k)
+    (continuous_d (ι := ι) (k := k)) mk_regularSection regularRetraction_d c
+
+/-- The map defined by the section `TauCeti.LaurentCoordinateAlgebra.regularSection` is a section of
+the restriction of differentials to the regular tuples. -/
+@[simp]
+theorem regularRestriction_kaehlerSection (η : Ω[𝒜₀⁄k]) :
+    regularRestriction ι k ((d ι k).kaehlerSection (regularSection ι k) mk_regularSection η) = η :=
+  Derivation.leftInverse_kaehlerSection (d := d ι k) (σ := regularSection ι k)
+    (r := regularRestriction ι k) mk_regularSection regularRestriction_d η
+
 /-- **Exactness of the conormal sequence of the regular tuples on the left.** -/
 theorem conormalToDifferential_regularIdeal_injective :
     Function.Injective ((regularIdeal ι k).conormalToDifferential (d ι k) continuous_d) :=
-  (Ideal.leftInverse_conormalToDifferential (ρ := regularRetraction ι k)
-    (continuous_d (ι := ι) (k := k)) mk_regularSection regularRetraction_d).injective
+  Function.LeftInverse.injective regularRetraction_conormalToDifferential
 
 /-- **Exactness of the conormal sequence of the regular tuples on the right.** -/
 theorem regularRestriction_surjective : Function.Surjective (regularRestriction ι k) :=
-  (Derivation.leftInverse_kaehlerSection (d := d ι k) (σ := regularSection ι k)
-    (r := regularRestriction ι k) mk_regularSection regularRestriction_d).surjective
+  Function.LeftInverse.surjective regularRestriction_kaehlerSection
 
-private theorem dense_span_range_toHausdorffReduction_d :
-    Dense (Submodule.span 𝒜₀ (Set.range fun f ↦
-      toHausdorffReduction (regularIdeal ι k) (d ι k f)) :
-      Set ((regularIdeal ι k).HausdorffReduction Ω)) := by
-  have h := (toHausdorffReduction_surjective (regularIdeal ι k)).denseRange.dense_span_range_comp
-    (f := (toHausdorffReduction (regularIdeal ι k)).toLinearMap)
-    (toHausdorffReduction _).continuous (dense_span_range_d ι k)
-  exact h.mono (Submodule.span_le_restrictScalars 𝒜 𝒜₀ _)
+/-- **The splitting of the conormal sequence of the regular tuples**: every element `ω` of the
+restriction of the continuous differentials to the regular tuples is the sum of the images of its
+retraction to the conormal module and of its restriction to a differential of `A ⧸ I`. -/
+theorem conormalToDifferential_add_kaehlerSection_regularIdeal
+    (ω : (regularIdeal ι k).HausdorffReduction Ω) :
+    (regularIdeal ι k).conormalToDifferential (d ι k) continuous_d (regularRetraction ι k ω) +
+      (d ι k).kaehlerSection (regularSection ι k) mk_regularSection (regularRestriction ι k ω) =
+        ω :=
+  Ideal.conormalToDifferential_add_kaehlerSection (d := d ι k) (σ := regularSection ι k)
+    (ρ := regularRetraction ι k) (r := regularRestriction ι k) continuous_d mk_regularSection
+    (Ideal.dense_span_range_toHausdorffReduction (dense_span_range_d ι k)) regularRestriction_d
+    (continuous_comp_regularRestriction _) regularRetraction_d ω
 
 /-- **Exactness of the conormal sequence of the regular tuples in the middle**: a continuous
 differential restricts to zero on the regular tuples exactly when it differs from `df`, for some `f`
@@ -256,14 +271,14 @@ theorem exact_conormalToDifferential_regularRestriction :
       (regularRestriction ι k) :=
   Ideal.exact_conormalToDifferential (d := d ι k) (σ := regularSection ι k)
     (ρ := regularRetraction ι k) (r := regularRestriction ι k) continuous_d mk_regularSection
-    dense_span_range_toHausdorffReduction_d regularRestriction_d
+    (Ideal.dense_span_range_toHausdorffReduction (dense_span_range_d ι k)) regularRestriction_d
     (continuous_comp_regularRestriction _) regularRetraction_d
 
 /-! ### The universal property of the restricted differentials -/
 
 /-- A continuous linear map from the restricted differentials to a Hausdorff module is determined by
 its values on the classes of the `dq_(i,j)`. -/
-theorem hausdorffReduction_regularIdeal_hom_ext {M : Type*} [AddCommGroup M]
+theorem hausdorffReduction_regularIdeal_hom_ext {M : Type*} [AddCommMonoid M]
     [Module (LaurentCoordinateAlgebra ι k ⧸ regularIdeal ι k) M] [TopologicalSpace M] [T2Space M]
     {φ ψ : (regularIdeal ι k).HausdorffReduction Ω →L[𝒜₀] M}
     (h : ∀ i j, φ (toHausdorffReduction _ (d ι k (coord i j))) =
