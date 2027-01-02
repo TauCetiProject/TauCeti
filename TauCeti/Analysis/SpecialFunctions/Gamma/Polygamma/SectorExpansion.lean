@@ -32,8 +32,6 @@ omitted term divided by a power of `cos (arg z / 2)`.
 ## References
 
 * DLMF, *NIST Digital Library of Mathematical Functions*, 5.15.8 and 5.15.9.
-* N. M. Temme, *Special Functions: An Introduction to the Classical Functions of Mathematical
-  Physics*, Wiley, 1996, (3.12), p. 55.
 -/
 
 public section

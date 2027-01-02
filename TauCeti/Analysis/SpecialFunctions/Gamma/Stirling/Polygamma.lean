@@ -62,7 +62,7 @@ open scoped Nat
 
 namespace TauCeti
 
-/-! ### Digamma brackets on `(0, ∞)` -/
+/-! ### First derivative of the Stirling remainder -/
 
 /-- First derivative of `stirlingSeriesRemainder n` on the slit plane:
 `r_n'(z) = ψ(z) - log z + 1 / (2z) + ∑_{j=1}^{n-1} B_{2j} / (2j z^{2j})`. -/
@@ -87,6 +87,8 @@ theorem deriv_realStirlingSeriesRemainder (n : ℕ) {x : ℝ} (hx : 0 < x) :
     deriv_stirlingSeriesRemainder n (Complex.ofReal_mem_slitPlane.2 hx),
     Complex.digamma_ofReal, ← Complex.ofReal_log hx.le]
   simp
+
+/-! ### Digamma brackets on `(0, ∞)` -/
 
 /-- Arbitrary-order upper digamma bracket on `(0, ∞)`: for every `m : ℕ` and `x > 0`,
 `ψ(x) < log x - 1 / (2x) - ∑_{j=1}^{2m} B_{2j} / (2j x^{2j})`. -/
@@ -161,7 +163,7 @@ theorem log_sub_inv_two_mul_sub_lt_digamma {x : ℝ} (hx : 0 < x) :
   have hdiv : (6 : ℝ)⁻¹ / (2 * 1 * x ^ 2) = 1 / (12 * x ^ 2) := by ring
   linarith
 
-/-! ### Alzer's polygamma brackets on `(0, ∞)` -/
+/-! ### Stirling sums and higher derivatives of the remainder -/
 
 /-- For `k ≥ 1`, the order-`p` Stirling partial sum for the signed `k`-th polygamma function
 `(-1)^{k+1} ψ^{(k)}(z)`:
@@ -293,6 +295,8 @@ theorem iteratedDeriv_succ_realStirlingSeriesRemainder (n : ℕ) {k : ℕ} (hk :
     iteratedDeriv_succ_stirlingSeriesRemainder n hk (Complex.ofReal_mem_slitPlane.2 hx),
     Complex.polygamma_ofReal k fun m ↦ by linarith]
   simp
+
+/-! ### Alzer's polygamma brackets on `(0, ∞)` -/
 
 /-- **Alzer's lower polygamma bracket** (Alzer 1997, Theorem 9): for every `k ≥ 1`, `n : ℕ`, and
 `x > 0`, `S_k(2n; x) < (-1)^{k+1} ψ^{(k)}(x)`. -/

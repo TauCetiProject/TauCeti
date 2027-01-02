@@ -31,7 +31,8 @@ and the integral converges absolutely. It is the Gamma integral of the Hurwitz s
 ## References
 
 * N. M. Temme, *Special Functions: An Introduction to the Classical Functions of Mathematical
-  Physics*, Wiley, 1996, (3.12), p. 55.
+  Physics*, Wiley, 1996, (3.12), p. 55, gives the Laplace representation of `ψ`.
+  Differentiating it `n` times gives the formula here.
 -/
 
 public section
