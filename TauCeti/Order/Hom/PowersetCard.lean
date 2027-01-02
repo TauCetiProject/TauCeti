@@ -117,6 +117,14 @@ theorem sigmaPermEquivEmbedding_apply {n : ℕ} (x : Σ _ : powersetCard I n, Eq
     sigmaPermEquivEmbedding x = x.2.toEmbedding.trans (ofFinEmbEquiv.symm x.1).toEmbedding := by
   rw [sigmaPermEquivEmbedding, Equiv.ofBijective_apply]
 
+/-- The subset attached to an embedding `m : Fin n ↪ I` is its image. -/
+@[simp]
+theorem sigmaPermEquivEmbedding_symm_apply_fst {n : ℕ} (m : Fin n ↪ I) :
+    (sigmaPermEquivEmbedding.symm m).1 = ofFinEmb n I m := by
+  conv_rhs => rw [← sigmaPermEquivEmbedding.apply_symm_apply m]
+  rw [sigmaPermEquivEmbedding_apply, ofFinEmb_trans_perm, ← ofFinEmbEquiv_apply,
+    Equiv.apply_symm_apply]
+
 /-- A product over the embeddings `Fin n ↪ I` is a product over the `n`-element subsets `s` of `I`
 and the permutations `τ` of `Fin n`, of the factor at the enumeration of `s` in the order `τ`. -/
 @[to_additive /-- A sum over the embeddings `Fin n ↪ I` is a sum over the `n`-element subsets `s`
