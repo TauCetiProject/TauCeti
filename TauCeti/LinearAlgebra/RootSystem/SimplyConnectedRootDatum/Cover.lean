@@ -359,16 +359,11 @@ theorem mem_corootKer_simplyConnectedProdTorus
 the coweights killed by every root, that is, by the cocharacters of the torus. -/
 theorem corootSpan_sup_corootKer_flip_simplyConnectedProdTorus_eq_top :
     b.simplyConnectedProdTorus.corootSpan ℤ ⊔ b.simplyConnectedProdTorus.flip.corootKer = ⊤ := by
-  have h : b.simplyConnectedProdTorus.corootSpan ℤ =
-      (b.simplyConnectedCover.corootSpan ℤ).map (LinearMap.inl ℤ _ _) := by
-    rw [corootSpan, corootSpan, Submodule.map_span, ← Set.range_comp]
-    congr 2
-    ext1 i
-    simp only [simplyConnectedProdTorus_coroot, Function.comp_apply, LinearMap.inl_apply]
   rw [eq_top_iff]
   rintro ⟨y, z⟩ -
-  have hy : ((y, 0) : _ × P.flip.corootKer) ∈ b.simplyConnectedProdTorus.corootSpan ℤ :=
-    h ▸ ⟨y, by simp, rfl⟩
+  have hy : ((y, 0) : _ × P.flip.corootKer) ∈ b.simplyConnectedProdTorus.corootSpan ℤ := by
+    simpa [simplyConnectedProdTorus_def] using (b.simplyConnectedCover.prodTorusFst
+      (.id : Dual ℤ P.flip.corootKer →ₗ[ℤ] _)).coweightMap_mem_corootSpan (S := ℤ) (y := y) (by simp)
   have hz : ((0, z) : _ × P.flip.corootKer) ∈ b.simplyConnectedProdTorus.flip.corootKer :=
     mem_corootKer.2 fun i ↦ by simp [flip_coroot', root']
   simpa using Submodule.add_mem_sup hy hz
