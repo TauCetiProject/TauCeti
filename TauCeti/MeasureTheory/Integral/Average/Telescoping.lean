@@ -31,16 +31,17 @@ differences of `f`:
 where `K = ∑ₖ (μ (B (k + 1)) μ (B k))⁻¹ 1_{B (k + 1) × B k}` depends only on the sets. This is
 `TauCeti.eq_setAverage_add_integral_telescopingKernel`. It assumes that `f` is integrable on each
 `B k` and that the extended nonnegative function `K (x, y) ‖f x - f y‖ₑ` has a finite integral,
-which justifies the exchange of the sum and the integral. Here `K` takes values in `[0, ∞]`; it is
-converted to real values only in the representation.
+which justifies the exchange of the sum and the integral. Here `K` takes values in `[0, ∞]`. The
+representation and the weighted bound below use its conversion to real values, which sends `∞` to
+`0`.
 
 The limit `v` is part of the hypotheses. For instance, it is the Lebesgue value of `f` at `x` if `x`
 is a Lebesgue point and the `B k` are balls `B(cₖ, rₖ)` with `rₖ → 0⁺` and `dist cₖ x ≤ C rₖ`, for
 an additive Haar measure on a finite-dimensional real normed space
 (`TauCeti.tendsto_average_ball_of_tendsto_average_norm_sub`). Bounds for `K` in weighted Lebesgue
 spaces then turn into bounds for `v` by integrals of the differences of `f`. For conjugate exponents
-`p` and `q` this file bounds the `L^q` seminorm of `K`, multiplied by a weight that is almost
-everywhere bounded by a constant on each product `B (k + 1) × B k`.
+`p` and `q` this file bounds the `L^q` seminorm of `K`, converted to real values and multiplied by a
+weight that is almost everywhere bounded by a constant on each product `B (k + 1) × B k`.
 
 ## Main definitions
 
@@ -49,7 +50,8 @@ everywhere bounded by a constant on each product `B (k + 1) × B k`.
 ## Main statements
 
 * `TauCeti.eq_setAverage_add_integral_telescopingKernel`: the representation above.
-* `MeasureTheory.Measure.eLpNorm_mul_telescopingKernel_le`: the weighted bound for `K`.
+* `MeasureTheory.Measure.eLpNorm_mul_telescopingKernel_le`: the weighted bound for `K`, converted to
+  real values.
 -/
 
 public section
@@ -101,7 +103,8 @@ theorem telescopingKernel_ne_top (h₀ : ∀ k, μ (B k) ≠ 0) {z : α × α}
 /-- **Weighted bound for the telescoping kernel.** Let `p` and `q` be conjugate exponents, let the
 sets `B k` be null-measurable of positive finite measure, and let the weight `w` be a.e. strongly
 measurable and bounded by `W k` at almost every point of `B (k + 1) × B k`. Then the `L^q` seminorm
-of `w` times the telescoping kernel is at most `∑ₖ W k (μ (B (k + 1)) μ (B k)) ^ (-1 / p)`. -/
+of `w` times the telescoping kernel, converted to real values (infinite values become zero), is at
+most `∑ₖ W k (μ (B (k + 1)) μ (B k)) ^ (-1 / p)`. -/
 theorem eLpNorm_mul_telescopingKernel_le [SFinite μ] [p.HolderConjugate q]
     (hB : ∀ k, NullMeasurableSet (B k) μ) (h₀ : ∀ k, μ (B k) ≠ 0) (h : ∀ k, μ (B k) ≠ ∞)
     {w : α × α → ℝ} (hw : AEStronglyMeasurable w (μ.prod μ)) {W : ℕ → ℝ≥0∞}
