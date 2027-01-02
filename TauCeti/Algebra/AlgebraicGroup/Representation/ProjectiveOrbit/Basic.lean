@@ -66,8 +66,8 @@ of `m`. -/
 theorem range_orbitCoordinates (m : M) :
     (orbitCoordinates (H := H) m).range =
       Algebra.adjoin R (Set.range fun φ : Module.Dual R M ↦ matrixCoefficient (C := H) φ m) := by
-  rw [← Algebra.map_top, ← SymmetricAlgebra.adjoin_range_ι, AlgHom.map_adjoin, ← Set.range_comp]
-  simp only [Function.comp_def, orbitCoordinates_ι]
+  rw [orbitCoordinates, SymmetricAlgebra.range_lift]
+  congr 2 with φ
 
 /-- Scaling a vector by `c` scales its degree-`n` orbit coordinates by `c ^ n`. -/
 theorem orbitCoordinates_smul_of_mem_homogeneousSubmodule (m : M) (c : R) {n : ℕ}

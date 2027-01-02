@@ -9,13 +9,15 @@ public import TauCeti.Algebra.DirectSum.Internal
 public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basic
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import TauCeti.RingTheory.GradedAlgebra.Generators
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Gradient.Basic
 
 /-!
 # Total-degree grading of the symmetric algebra of a graded module
 
 A decomposition of a module indexed by an additive commutative monoid induces a grading
 of its symmetric algebra. The degree of a product is the sum of the original degrees of
-its factors, not its word length. The homogeneous pieces are the spans of such products.
+its factors, not its word length. The homogeneous pieces are the spans of such products. They are
+defined, and multiply, for degrees in any additive monoid.
 No basis, flatness, or positivity assumption is needed.
 
 This grading is used to compare homogeneous components under PBW symmetrization. The
@@ -39,7 +41,9 @@ namespace TauCeti.SymmetricAlgebra
 
 open _root_.SymmetricAlgebra
 
-variable {Γ R M : Type*} [AddCommMonoid Γ] [CommSemiring R]
+section WordSpan
+
+variable {Γ R M : Type*} [AddMonoid Γ] [CommSemiring R]
   [AddCommMonoid M] [Module R M] (ℳ : Γ → Submodule R M)
 
 /-- Products of homogeneous generators with total degree `n`, and their linear span. -/
@@ -81,32 +85,25 @@ original module, even when the pieces do not form a decomposition. -/
 @[simp]
 theorem ι_mem_totalDegreeSubmodule_iff {n : Γ} {x : M} :
     ι R M x ∈ totalDegreeSubmodule ℳ n ↔ x ∈ ℳ n := by
-  -- As in SymmetricAlgebra.ι_injective, use the same scalar action on both sides.
-  let : Module Rᵐᵒᵖ M := Module.compHom _ ((RingHom.id R).fromOpposite mul_comm)
-  have : IsCentralScalar R M := ⟨fun _ _ => rfl⟩
-  let f := lift (TrivSqZeroExt.inrHom R M)
-  let g := (TrivSqZeroExt.sndHom R M).comp f.toLinearMap
-  -- The square-zero projection retains singleton words and kills all other lengths.
-  have hle : totalDegreeSubmodule ℳ n ≤ (ℳ n).comap g := by
+  -- The degree-one part retains singleton words and kills all other lengths.
+  have hle : totalDegreeSubmodule ℳ n ≤ (ℳ n).comap (gradient 0) := by
     rw [totalDegreeSubmodule_le_iff]
     intro l hl
     cases l with
-    | nil => simp [g, f]
+    | nil => simp
     | cons a l =>
       cases l with
       | nil =>
         have ha : a.1 = n := by simpa using hl
-        simp [g, f, ← ha]
-      | cons b l =>
-        simp [g, f, map_list_prod, List.map_map, ← mul_assoc,
-          TrivSqZeroExt.inr_mul_inr]
+        simp [← ha]
+      | cons b l => simp
   constructor
   · intro hx
-    simpa [g, f] using hle hx
+    simpa using hle hx
   · exact ι_mem_totalDegreeSubmodule ℳ
 
 /-- The lift of a linear map preserving generator degrees preserves total degrees. -/
-theorem totalDegreeSubmodule_le_comap_lift {Γ' A : Type*} [AddCommMonoid Γ']
+theorem totalDegreeSubmodule_le_comap_lift {Γ' A : Type*} [AddMonoid Γ']
     [CommSemiring A] [Algebra R A] (𝒜 : Γ' → Submodule R A)
     [SetLike.GradedMonoid 𝒜] (T : Γ →+ Γ') (f : M →ₗ[R] A)
     (hf : ∀ i, ∀ x ∈ ℳ i, f x ∈ 𝒜 (T i)) (n : Γ) :
@@ -114,7 +111,13 @@ theorem totalDegreeSubmodule_le_comap_lift {Γ' A : Type*} [AddCommMonoid Γ']
   TauCeti.GradedAlgebra.map_mem_of_mem_wordSpan (lift f) T
     (fun s => by simpa only [lift_ι_apply] using hf s.1 s.2 s.2.property) hx
 
-variable [DecidableEq Γ] [DirectSum.Decomposition ℳ]
+end WordSpan
+
+section Decomposition
+
+variable {Γ R M : Type*} [AddCommMonoid Γ] [CommSemiring R]
+  [AddCommMonoid M] [Module R M] (ℳ : Γ → Submodule R M)
+  [DecidableEq Γ] [DirectSum.Decomposition ℳ]
 
 private noncomputable def totalDegreeι : M →ₗ[R] ⨁ n, totalDegreeSubmodule ℳ n :=
   (DirectSum.lmap fun n =>
@@ -182,5 +185,7 @@ theorem coe_decompose_totalDegreeSubmodule_ι (x : M) (n : Γ) :
   (DirectSum.map_decompose_shift ℳ (totalDegreeSubmodule ℳ) (ι R M).toAddMonoidHom
     (fun i => i) Function.injective_id
     (fun _ _ hx => ι_mem_totalDegreeSubmodule ℳ hx) n x).symm
+
+end Decomposition
 
 end TauCeti.SymmetricAlgebra

@@ -187,7 +187,7 @@ theorem projectivePointTranslation_hom (g : WithConv (H →ₐ[R] R)) :
           simpa only [LinearEquiv.dualMap,
             LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap,
             Representation.asGroupHom_apply] using
-            SymmetricAlgebra.gradedMap_surjective R _
+            (SymmetricAlgebra.gradedMap_surjective_iff R _).mpr
               ((LinearMap.GeneralLinearGroup.generalLinearEquiv R M)
                 (Representation.asGroupHom
                   (basePointsRepresentation M) g)).dualMap.surjective)) := by
@@ -206,7 +206,7 @@ theorem projectivePointTranslation_inv (g : WithConv (H →ₐ[R] R)) :
           simpa only [LinearEquiv.dualMap,
             LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap,
             Representation.asGroupHom_apply] using
-            SymmetricAlgebra.gradedMap_surjective R _
+            (SymmetricAlgebra.gradedMap_surjective_iff R _).mpr
               ((LinearMap.GeneralLinearGroup.generalLinearEquiv R M)
                 (Representation.asGroupHom
                   (basePointsRepresentation M) g⁻¹)).dualMap.surjective)) := by

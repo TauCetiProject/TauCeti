@@ -158,7 +158,7 @@ theorem dividedDifference_mul (p q : SymmetricAlgebra R M) :
 /-- The divided-difference of an element is fixed by an involutive endomorphism σ. -/
 theorem map_dividedDifference_eq (h : Function.Involutive σ) (p : SymmetricAlgebra R M) :
     map R σ (dividedDifference σ ℓ hσ hℓ p) = dividedDifference σ ℓ hσ hℓ p := by
-  have hmap : Function.Involutive (map R σ) := map_leftInverse R h
+  have hmap : Function.Involutive (map R σ) := (leftInverse_map_iff R).mpr h
   induction p using SymmetricAlgebra.induction with
   | algebraMap r => rw [dividedDifference_algebraMap, map_zero]
   | ι m =>
@@ -182,7 +182,8 @@ theorem map_dividedDifference_eq (h : Function.Involutive σ) (p : SymmetricAlge
 @[simp]
 theorem dividedDifference_map (h : Function.Involutive σ) (p : SymmetricAlgebra R M) :
     dividedDifference σ ℓ hσ hℓ (map R σ p) = -dividedDifference σ ℓ hσ hℓ p := by
-  rw [dividedDifference_eq_iff, mul_neg, ι_mul_dividedDifference, map_leftInverse R h p, neg_sub]
+  rw [dividedDifference_eq_iff, mul_neg, ι_mul_dividedDifference, (leftInverse_map_iff R).mpr h p,
+    neg_sub]
 
 /-- Applying the divided difference for an involutive endomorphism `σ` twice gives zero. -/
 @[simp]

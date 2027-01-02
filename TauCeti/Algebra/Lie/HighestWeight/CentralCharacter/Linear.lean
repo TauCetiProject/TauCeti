@@ -86,7 +86,7 @@ public section
 
 namespace TauCeti
 
-open LieAlgebra LieModule Module _root_.SymmetricAlgebra TauCeti.SymmetricAlgebra
+open LieAlgebra LieModule _root_.Module _root_.SymmetricAlgebra TauCeti.SymmetricAlgebra
 
 universe u v
 
