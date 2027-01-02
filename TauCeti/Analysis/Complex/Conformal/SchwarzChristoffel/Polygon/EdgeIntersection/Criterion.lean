@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Polygon.BoundedArcInjective
 public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Polygon.InfinityIntersection
+import TauCeti.Order.Interval.Set.Injective
 
 /-!
 # Simplicity from Schwarz--Christoffel side intersections
@@ -34,12 +35,12 @@ namespace TauCeti
 
 variable {n : ℕ}
 
-/-- **Injectivity of the finite boundary map from side intersections.** For strictly ordered
+/-- **Injectivity of the finite boundary map from side intersections.** For nondecreasing
 prevertices with integrable exponents and total exponent `-2`, the finite boundary map is injective
 when the bounded sides meet only at consecutive vertices and each closing side meets the bounded
 sides only at its finite endpoint. -/
 theorem schwarzChristoffelBoundary_injective_of_polygon_edge_intersections
-    (a e : Fin (n + 2) → ℝ) (z₀ : UpperHalfPlane) (ha : StrictMono a)
+    (a e : Fin (n + 2) → ℝ) (z₀ : UpperHalfPlane) (ha : Monotone a)
     (hfinite : ∀ k, -1 < ∑ l with a l = a k, e l)
     (hsum : ∑ k, e k = -2)
     (hinter : ∀ (i j : Fin (n + 1)), i < j →
@@ -59,55 +60,36 @@ theorem schwarzChristoffelBoundary_injective_of_polygon_edge_intersections
   have hS : ∑ k, e k < -1 := by rw [hsum]; norm_num
   have hbounded : InjOn B (Icc (a 0) (a (Fin.last (n + 1)))) :=
     schwarzChristoffelBoundary_injOn_prevertex_interval_of_edge_intersections
-      a e z₀ ha.monotone hfinite hinter
+      a e z₀ ha hfinite hinter
   have hleftInj : InjOn B (Iic (a 0)) :=
-    schwarzChristoffelBoundary_injOn_Iic a e z₀ (hfinite 0) fun k _ ↦ ha.monotone k.zero_le
+    schwarzChristoffelBoundary_injOn_Iic a e z₀ (hfinite 0) fun k _ ↦ ha k.zero_le
   have hrightInj : InjOn B (Ici (a (Fin.last (n + 1)))) :=
-    schwarzChristoffelBoundary_injOn_Ici a e z₀ (hfinite _) fun k _ ↦ ha.monotone k.le_last
-  -- The left ray, bounded interval and right ray are separated; equality at their shared
-  -- endpoints is excluded by injectivity on the bounded interval.
-  suffices h : ∀ x y, x < y → B x ≠ B y by
-    intro x y hxy
-    rcases lt_trichotomy x y with hlt | heq | hgt
-    · exact False.elim (h x y hlt hxy)
-    · exact heq
-    · exact False.elim (h y x hgt hxy.symm)
-  intro x y hxy heq
-  by_cases hy₀ : y ≤ a 0
-  · exact hxy.ne (hleftInj (hxy.le.trans hy₀) hy₀ heq)
-  by_cases hxn : a (Fin.last (n + 1)) ≤ x
-  · exact hxy.ne (hrightInj hxn (hxn.trans hxy.le) heq)
-  by_cases hx₀ : x ≤ a 0
-  · by_cases hyn : a (Fin.last (n + 1)) ≤ y
-    · have hd := disjoint_schwarzChristoffelBoundary_unbounded_images a e z₀ ha
-        (fun k ↦ by simpa [ha.injective.eq_iff, Finset.filter_eq'] using hfinite k) hsum
-      exact Set.disjoint_left.mp hd ⟨x, hx₀, rfl⟩ ⟨y, hyn, heq.symm⟩
-    · obtain ⟨i, hi⟩ := exists_mem_edgeSet_schwarzChristoffelBoundary_of_mem_Icc a e z₀
-        ha.monotone hfinite
-        (x := y) ⟨(lt_of_not_ge hy₀).le, (lt_of_not_ge hyn).le⟩
-      have hyL := hleft i (B y) hi
-        (heq ▸ schwarzChristoffelBoundary_mem_edgeSet_last_of_le a e z₀ ha.monotone (hfinite 0) hS
-          hx₀)
-      have hya : y = a 0 := hbounded
-        ⟨(lt_of_not_ge hy₀).le, (lt_of_not_ge hyn).le⟩
-        ⟨le_rfl, ha.monotone (Fin.zero_le _)⟩
-        (hyL.trans (schwarzChristoffelBoundary_apply_prevertex a e z₀ 0 (hfinite 0)).symm)
-      exact (lt_of_not_ge hy₀).ne' hya
-  · by_cases hyn : a (Fin.last (n + 1)) ≤ y
-    · obtain ⟨i, hi⟩ := exists_mem_edgeSet_schwarzChristoffelBoundary_of_mem_Icc a e z₀
-        ha.monotone hfinite
-        (x := x) ⟨(lt_of_not_ge hx₀).le, (lt_of_not_ge hxn).le⟩
-      have hxR := hright i (B x) hi
-        (heq ▸ schwarzChristoffelBoundary_mem_edgeSet_last_prevertex_of_ge a e z₀ ha.monotone
-          (hfinite _) hS hyn)
-      have hxa : x = a (Fin.last (n + 1)) := hbounded
-        ⟨(lt_of_not_ge hx₀).le, (lt_of_not_ge hxn).le⟩
-        ⟨ha.monotone (Fin.zero_le _), le_rfl⟩
-        (hxR.trans (schwarzChristoffelBoundary_apply_prevertex a e z₀ _ (hfinite _)).symm)
-      exact (lt_of_not_ge hxn).ne hxa
-    · exact hxy.ne (hbounded
-        ⟨(lt_of_not_ge hx₀).le, (lt_of_not_ge hxn).le⟩
-        ⟨(lt_of_not_ge hy₀).le, (lt_of_not_ge hyn).le⟩ heq)
+    schwarzChristoffelBoundary_injOn_Ici a e z₀ (hfinite _) fun k _ ↦ ha k.le_last
+  have hmem (y : ℝ) (hy : y ∈ Icc (a 0) (a (Fin.last (n + 1)))) :=
+    exists_mem_edgeSet_schwarzChristoffelBoundary_of_mem_Icc a e z₀ ha hfinite (x := y) hy
+  -- The left ray, bounded interval and right ray are separated; a bounded parameter on a closing
+  -- side is the corresponding end prevertex.
+  refine injective_of_injOn_Iic_Icc_Ici (ha (Fin.zero_le _)) hleftInj hbounded hrightInj
+    (S := B '' Iic (a 0)) (T := B '' Ici (a (Fin.last (n + 1))))
+    (fun x hx ↦ mem_image_of_mem B hx) (fun x hx ↦ mem_image_of_mem B hx)
+    (disjoint_schwarzChristoffelBoundary_unbounded_images a e z₀ ha (hfinite _) (hfinite _) hsum)
+    (fun y hy hyL ↦ ?_) fun y hy hyR ↦ ?_
+  · obtain ⟨x, hx, hxy⟩ := hyL
+    obtain ⟨i, hi⟩ := hmem y hy
+    exact (hleft i (B y) hi
+      (by
+        simp only [B]
+        rw [← hxy]
+        exact schwarzChristoffelBoundary_mem_edgeSet_last_of_le a e z₀ ha (hfinite 0) hS hx)).trans
+      (schwarzChristoffelBoundary_apply_prevertex a e z₀ 0).symm
+  · obtain ⟨x, hx, hxy⟩ := hyR
+    obtain ⟨i, hi⟩ := hmem y hy
+    exact (hright i (B y) hi
+      (by
+        simp only [B]
+        rw [← hxy]
+        exact schwarzChristoffelBoundary_mem_edgeSet_last_prevertex_of_ge a e z₀ ha
+          (hfinite _) hS hx)).trans (schwarzChristoffelBoundary_apply_prevertex a e z₀ _).symm
 
 /-- **The finite boundary avoids the vertex at infinity.** For ordered prevertices with integrable
 exponents and total exponent below `-1`, if the left closing side meets each bounded side only at
@@ -151,16 +133,16 @@ theorem schwarzChristoffelBoundary_ne_vertexAtInfinity_of_left_edge_intersection
     exact (hleft i _ hi (heq ▸ hv)).symm.trans heq
   exact (schwarzChristoffelBoundary_ne_vertexAtInfinity_of_forall_ge
     a e z₀ (hfinite 0) hfirst hS)
-    ((schwarzChristoffelBoundary_apply_prevertex a e z₀ 0 (hfinite 0)).trans hLV)
+    ((schwarzChristoffelBoundary_apply_prevertex a e z₀ 0).trans hLV)
 
 /-- A side-intersection criterion for simplicity of the compactified
-Schwarz--Christoffel boundary. The finite prevertices are strictly ordered, their exponents
-are integrable, and the total exponent is `-2`. Bounded sides may make reentrant turns.
-The three intersection hypotheses say that nonadjacent bounded sides are disjoint,
+Schwarz--Christoffel boundary. The finite prevertices are nondecreasing, the total exponent
+at each prevertex is greater than `-1`, and the total exponent is `-2`. Bounded sides may make
+reentrant turns. The three intersection hypotheses say that nonadjacent bounded sides are disjoint,
 adjacent ones meet only at their common vertex, and the bounded arc meets either closing
 side only at its finite endpoint. -/
 theorem schwarzChristoffelCompactifiedBoundary_injective_of_edge_intersections
-    (a e : Fin (n + 2) → ℝ) (z₀ : UpperHalfPlane) (ha : StrictMono a)
+    (a e : Fin (n + 2) → ℝ) (z₀ : UpperHalfPlane) (ha : Monotone a)
     (hfinite : ∀ k, -1 < ∑ l with a l = a k, e l)
     (hsum : ∑ k, e k = -2)
     (hinter : ∀ (i j : Fin (n + 1)), i < j →
@@ -179,7 +161,7 @@ theorem schwarzChristoffelCompactifiedBoundary_injective_of_edge_intersections
   (schwarzChristoffelCompactifiedBoundary_injective_iff a e z₀).2
     ⟨schwarzChristoffelBoundary_injective_of_polygon_edge_intersections a e z₀ ha hfinite hsum
       hinter hleft hright,
-      schwarzChristoffelBoundary_ne_vertexAtInfinity_of_left_edge_intersection a e z₀ ha.monotone
+      schwarzChristoffelBoundary_ne_vertexAtInfinity_of_left_edge_intersection a e z₀ ha
         hfinite (by rw [hsum]; norm_num) hleft⟩
 
 end TauCeti

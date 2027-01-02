@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.GlobalTurnin
 import TauCeti.Analysis.Complex.Angle
 import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Image
 import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Polygon.ClosingSide
-import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Polygon.LongTurn
 import TauCeti.Analysis.Normed.Module.FilledHull
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.TurningChain
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
@@ -119,7 +118,7 @@ private lemma im_exp_neg_mul_sub_schwarzChristoffelVertex_nonneg (a e : Fin (n +
   -- Each bounded side contributes its length times the sine of its turn from side `i`.
   have hstep (l : ℕ) (hl : l < n) :
       ∃ d, 0 ≤ d ∧ H (l + 1) - H l = d * Real.sin (φ l - φ i) := by
-    have h := im_exp_neg_mul_schwarzChristoffelVertex_succ_sub_eq a e z₀ ha θ ⟨l, hl⟩
+    have h := im_exp_neg_mul_schwarzChristoffelVertex_succ_sub_eq a e z₀ ha.monotone θ ⟨l, hl⟩
       (hfinite _) (hfinite _)
     have hl' : V l = schwarzChristoffelVertex a e z₀ (Fin.castSucc ⟨l, hl⟩) :=
       hV (Fin.castSucc ⟨l, hl⟩)
@@ -130,8 +129,8 @@ private lemma im_exp_neg_mul_sub_schwarzChristoffelVertex_nonneg (a e : Fin (n +
     rw [hθ, hφl, ← Complex.sub_im, ← mul_sub, sub_sub_sub_cancel_right, hl', hl'']
     exact ⟨_, norm_nonneg _, h⟩
   -- The two closing steps are horizontal and point in the positive real direction.
-  obtain ⟨hr, hl⟩ := schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha
-      (fun k ↦ (he k).1) hsum
+  obtain ⟨hr, hl⟩ := schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero
+      a e z₀ ha.monotone (hfinite _) (hfinite _) hsum
   have hhoriz {x y : ℂ} (hxy : x < y) :
       ∃ r, 0 ≤ r ∧ (u * (y - w)).im - (u * (x - w)).im = r * Real.sin (-φ i) := by
     obtain ⟨hre, him⟩ := Complex.lt_def.mp hxy
@@ -229,7 +228,7 @@ theorem disjoint_interior_closedConvexHull_schwarzChristoffelPolygon_edgeSet_cas
   set w := schwarzChristoffelVertex a e z₀ i.castSucc
   -- Both ends of the side lie on the rotated line, hence so does the whole side.
   have hend : (u * (schwarzChristoffelVertex a e z₀ i.succ - w)).im = 0 := by
-    rw [im_exp_neg_mul_schwarzChristoffelVertex_succ_sub_eq a e z₀ ha _ i (hfinite _)
+    rw [im_exp_neg_mul_schwarzChristoffelVertex_succ_sub_eq a e z₀ ha.monotone _ i (hfinite _)
       (hfinite _), sub_self, Real.sin_zero, mul_zero]
   have hle := (convex_setOf_im_mul_sub_nonneg (-u) w).segment_subset
     (by simp only [mem_ofPred_eq, sub_self, mul_zero, zero_im, le_refl])
