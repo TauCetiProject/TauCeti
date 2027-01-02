@@ -9,7 +9,6 @@ public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import TauCeti.Analysis.Convex.MeanWidth
 public import TauCeti.Geometry.Euclidean.Volume.Measure
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 import TauCeti.Analysis.Convex.Hyperplane
 import TauCeti.Analysis.Convex.MeanWidth.Complex
 import TauCeti.Analysis.Convex.Radial.Planar

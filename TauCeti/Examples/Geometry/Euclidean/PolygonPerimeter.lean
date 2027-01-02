@@ -14,8 +14,7 @@ import TauCeti.Analysis.Convex.MeanWidth.Complex
 import TauCeti.Analysis.Convex.Zonotope.MeanWidth
 import TauCeti.Analysis.Normed.Affine.Collinear
 import TauCeti.Geometry.Euclidean.IntegralGeometry.Polygon
-import TauCeti.LinearAlgebra.AffineSpace.Independent
-import TauCeti.LinearAlgebra.Complex.Determinant
+import TauCeti.LinearAlgebra.Complex.AffineIndependent
 
 /-!
 # Widths and perimeters of some plane polygons
@@ -150,22 +149,16 @@ theorem diam_unitSquare : diam (Icc (0 : ℝ) 1 ×ℂ Icc (0 : ℝ) 1) = √2 :=
 
 /-! ### Perimeters and angular integrals of support functions -/
 
-/-- A set of complex numbers containing `0`, `z` and `w`, with `z` and `w` linearly independent over
-`ℝ`, is not collinear. -/
-private theorem not_collinear_of_mem {s : Set ℂ} {z w : ℂ} (h0 : 0 ∈ s) (hz : z ∈ s) (hw : w ∈ s)
-    (h : z.re * w.im ≠ z.im * w.re) : ¬Collinear ℝ s := by
-  refine mt (Collinear.subset (s₁ := {z, 0, w}) (by grind)) ?_
-  rw [← affineIndependent_iff_not_collinear_set, affineIndependent_iff_linearIndependent_vsub_vsub,
-    vsub_eq_sub, vsub_eq_sub, sub_zero, sub_zero, linearIndependent_pair_iff_im_conj_mul_ne_zero]
-  simpa [← sub_eq_add_neg, sub_eq_zero] using h
-
-/-- For a plane convex quadrilateral, the length of the boundary and the integral of the support
-function over the angles are both the sum `L` of the side lengths. -/
+/-- For a plane convex quadrilateral whose first three vertices are not on a line, the length of the
+boundary and the integral of the support function over the angles are both the sum `L` of the side
+lengths. -/
 private theorem perimeter_and_integral {a b c d : ℂ} {L : ℝ}
-    (h : (segment ℝ a c ∩ segment ℝ b d).Nonempty) (hcol : ¬Collinear ℝ {a, b, c, d})
+    (h : (segment ℝ a c ∩ segment ℝ b d).Nonempty) (hi : AffineIndependent ℝ ![a, b, c])
     (hL : dist a b + dist b c + dist c d + dist d a = L) :
     μHE[1] (frontier (convexHull ℝ {a, b, c, d})) = ENNReal.ofReal L ∧
       ∫ θ in 0..2 * Real.pi, realSupportFunction (convexHull ℝ {a, b, c, d}) (exp (θ * I)) = L := by
+  have hcol : ¬Collinear ℝ {a, b, c, d} :=
+    mt (Collinear.subset (by grind)) (affineIndependent_iff_not_collinear_set.1 hi)
   refine ⟨hL ▸ euclideanHausdorffMeasure_frontier_convexHull_quadrilateral finrank_real_complex h
     hcol, ?_⟩
   rw [← (eq_inv_mul_iff_mul_eq₀ Real.pi_ne_zero).1
@@ -182,7 +175,7 @@ theorem perimeter_rightTriangle :
         2 + √2 := by
   have h := perimeter_and_integral (a := 0) (b := 1) (c := I) (d := I) (L := 2 + √2)
     ⟨I, right_mem_segment ℝ _ _, right_mem_segment ℝ _ _⟩
-    (not_collinear_of_mem (z := 1) (w := I) (by simp) (by simp) (by simp) (by simp))
+    (affineIndependent_zero_one_iff.2 (by simp))
     (by norm_num [dist_eq_re_im]; ring)
   simpa using h
 
@@ -193,7 +186,7 @@ theorem perimeter_unitSquare :
       ∫ θ in 0..2 * Real.pi, realSupportFunction (Icc (0 : ℝ) 1 ×ℂ Icc (0 : ℝ) 1) (exp (θ * I)) =
         4 := by
   have h := perimeter_and_integral (L := 4) unitSquare_diagonals
-    (not_collinear_of_mem (z := 1) (w := I) (by simp) (by simp) (by simp) (by simp))
+    (affineIndependent_zero_one_iff.2 (by simp))
     (by norm_num [dist_eq_re_im])
   simpa [unitSquare_eq_convexHull] using h
 
@@ -208,7 +201,7 @@ theorem perimeter_quadrilateral :
   refine perimeter_and_integral ⟨9 / 4 + 9 / 8 * I,
       ⟨7 / 16, 9 / 16, by norm_num, by norm_num, by norm_num, ?_⟩,
       ⟨5 / 8, 3 / 8, by norm_num, by norm_num, by norm_num, ?_⟩⟩
-    (not_collinear_of_mem (z := 3) (w := 1 + 3 * I) (by simp) (by simp) (by simp) (by simp)) ?_
+    (affineIndependent_zero_of_im_eq_zero_of_im_ne_zero (by simp) (by simp) (by simp)) ?_
   · simp; ring
   · simp; ring
   · have h9 : √9 = 3 := by rw [show (9 : ℝ) = 3 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
