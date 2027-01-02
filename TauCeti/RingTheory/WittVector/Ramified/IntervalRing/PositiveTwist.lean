@@ -13,7 +13,7 @@ import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Matrix.Ultra.Mul
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Operator.Banach
-import TauCeti.LinearAlgebra.Matrix.SemilinearMap
+import TauCeti.LinearAlgebra.Matrix.RowCol
 import TauCeti.Topology.Algebra.Module.Matrix
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 

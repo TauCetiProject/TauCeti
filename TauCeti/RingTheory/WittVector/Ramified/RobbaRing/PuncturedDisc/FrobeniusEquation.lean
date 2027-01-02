@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.PuncturedDisc.Map
 
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Algebra.Order.Archimedean.Dilation
-import TauCeti.LinearAlgebra.Matrix.SemilinearMap
+import TauCeti.LinearAlgebra.Matrix.RowCol
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Glue
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.PositiveTwist
 

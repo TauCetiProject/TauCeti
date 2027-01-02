@@ -21,11 +21,13 @@ The first one concerns a homomorphism into an arbitrary product of rings. A fini
 extends to the unit ideal of the product if and only if it extends to the unit ideal of every
 factor.
 
-The second one concerns an equalizer, and arises from covers. Let `P` be the product of the rings of
-functions on the members of a cover, `C` that of the overlaps, and `R` the ring of functions on the
-whole space, which is the equalizer of the two restriction maps `P → C`. If every element of `C` is
-a difference of the two restrictions, that is, if the first Čech cohomology vanishes, then an ideal
-of `R` is the unit ideal if and only if its extension to `P` is.
+The second one concerns the equalizer `R` of two ring homomorphisms `d₀, d₁ : P → C`. If the
+difference `d₀ - d₁` is surjective, then an ideal of `R` is the unit ideal if and only if its
+extension to `P` is. For a cover of a space by two members, let `P` be the product of the rings of
+functions on the two members and `C` the ring of functions on their intersection. Then the
+surjectivity is the vanishing of the first Čech cohomology. For an inverse system of rings indexed
+by the natural numbers, let `P = C` be the product of the rings, `d₀` the identity and `d₁` the
+product of the transition maps. Then the surjectivity is the vanishing of the first derived limit.
 
 ## Main results
 
