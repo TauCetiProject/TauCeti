@@ -823,12 +823,16 @@ between `aImage` and `bImage` there. -/
 
 /-- The values of `aImage` are numbers of points. -/
 theorem aImage_lt (k : ℕ) : aImage k < 6156 := by
-  rw [aImage, Nat.force_eq]
+  -- `aImage` calls `Nat.mod`, the function behind `%`
+  have hmod (m n : ℕ) : Nat.mod m n = m % n := rfl
+  rw [aImage, Nat.force_eq, hmod]
   exact Nat.mod_lt _ (by norm_num)
 
 /-- The values of `bImage` are numbers of points. -/
 theorem bImage_lt (k : ℕ) : bImage k < 6156 := by
-  rw [bImage, Nat.force_eq]
+  -- `bImage` calls `Nat.mod`, the function behind `%`
+  have hmod (m n : ℕ) : Nat.mod m n = m % n := rfl
+  rw [bImage, Nat.force_eq, hmod]
   exact Nat.mod_lt _ (by norm_num)
 
 /-- The generator `a` is an involution on the numbers of the points. -/

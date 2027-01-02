@@ -308,7 +308,7 @@ private theorem lt_of_mem_nbr {x y : ℕ} (h : y ∈ nbr x) : y < 6156 := by
   rw [row_eq] at hz
   generalize turn x = i
   cases i with
-  | zero => exact lt_of_mem_rowRec hz
+  | zero => rw [Function.iterate_zero_apply]; exact lt_of_mem_rowRec hz
   | succ i => rw [Function.iterate_succ_apply']; exact bImage_lt _
 
 /-! ### The generators and the graph -/
@@ -359,9 +359,11 @@ private theorem bImage_mem_nbr {x y : ℕ} (hx : x < 6156) (hy : y ∈ nbr x) :
   obtain ⟨hturn, hdepth⟩ | h := h
   · obtain ⟨z, hz, rfl⟩ := mem_nbr.mp hy
     have hlt : z < 6156 := lt_of_mem_rowRec (row_eq x ▸ hz)
-    replace hturn : turn (bImage x) = (turn x + 1) % 3 := hturn
+    -- `bCheck` and `turn` call `Nat.mod`, the function behind `%`
+    have hmod (m n : ℕ) : Nat.mod m n = m % n := rfl
+    rw [hmod, Nat.succ_eq_add_one] at hturn
     have h4 : turn x < 4 := by
-      rw [turn, Nat.force_eq]
+      rw [turn, Nat.force_eq, hmod]
       exact Nat.mod_lt _ (by norm_num)
     -- both points lie in one orbit under `b`
     have hfirst : first (bImage x) = first x := by
