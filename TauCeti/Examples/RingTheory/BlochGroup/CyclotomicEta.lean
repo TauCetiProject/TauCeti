@@ -16,10 +16,11 @@ Over `𝔽₂` the eta element of order three, at `δ = 1`, is not zero: it is t
 symbol `[0]`, which generates a group of order three. So the degenerate symbols cannot be left out
 of the eta sum.
 
-Let `φ` be an element of a field with `φ² = φ + 1`, such as the golden ratio. At order five the two
-loop parameters are `φ - 1 = ζ + ζ⁻¹` and `-φ = ζ² + ζ⁻²`, for `ζ = exp (2πi / 5)` in the complex
-numbers. The eta sums are `[∞] + 2 [0] + 2 [-φ]` and `[∞] + 2 [0] + 2 [φ - 1]`, and the class of the
-second one is four times the class of the first one.
+Let `φ` be an element of a field with `φ² = φ + 1`. At order five the two loop parameters are
+`φ - 1` and `-φ`. In the complex numbers let `ζ = exp (2πi / 5)`. If `φ` is the golden ratio
+`(1 + √5) / 2`, then `φ - 1 = ζ + ζ⁻¹` and `-φ = ζ² + ζ⁻²`. If `φ` is the other root `(1 - √5) / 2`,
+these two values are exchanged. The eta sums are `[∞] + 2 [0] + 2 [-φ]` and
+`[∞] + 2 [0] + 2 [φ - 1]`, and the class of the second one is four times the class of the first one.
 -/
 
 public section
@@ -82,8 +83,8 @@ theorem cyclotomicEtaSum_five_golden' (hφ : φ ^ 2 = φ + 1) :
       of ∞ + 2 • of ((0 : F) : OnePoint F) + 2 • of ((φ - 1 : F) : OnePoint F) := by
   simpa only [sub_sub_cancel_left, neg_sub] using cyclotomicEtaSum_five_golden (one_sub_golden hφ)
 
-/-- Squaring the root `ζ`, which replaces `δ = φ - 1` by `C₂(δ) = -φ`, multiplies the eta element of
-order five by four. -/
+/-- The eta element of order five at `-φ` is four times the one at `φ - 1`. Here `-φ = C₂(φ - 1)`:
+if `φ - 1 = ζ + ζ⁻¹`, then `-φ = ζ² + ζ⁻²`, so this is the effect of squaring the root `ζ`. -/
 theorem cyclotomicEta_five_golden (hφ : φ ^ 2 = φ + 1) :
     cyclotomicEta 5 (-φ) (qInt_five_golden' hφ) =
       4 • cyclotomicEta 5 (φ - 1) (qInt_five_golden hφ) := by
