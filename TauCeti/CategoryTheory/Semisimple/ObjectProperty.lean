@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 public import TauCeti.CategoryTheory.ObjectProperty.BiproductRetractClosure
 public import TauCeti.CategoryTheory.ObjectProperty.Retract
 public import TauCeti.CategoryTheory.Semisimple.Basic
+import TauCeti.CategoryTheory.Retract.Basic
 
 /-!
 # Properties of objects of a finite semisimple category
@@ -74,10 +75,9 @@ theorem biproductRetractClosure_iff_of_simple {C : Type*} [Category* C] [Preaddi
     -- The inclusion of `S` into the biproduct is nonzero, so one of its components is.
     by_contra! h₀
     have hi : r.i = 0 := biproduct.hom_ext _ _ fun j ↦ by rw [h₀ _ (hW j) (r.i ≫ _), zero_comp]
-    exact id_ne_zero S (by rw [← r.retract, hi, zero_comp])
+    exact r.i_ne_zero (Simple.not_isZero S) hi
   · rintro ⟨W, hW, f, hf⟩
-    have := isSplitMono_of_nonzero_from_simple (hP _ hW) hf
-    exact prop_of_retract _ ⟨f, retraction f, IsSplitMono.id f⟩
+    exact prop_of_retract _ (nonempty_retract_of_nonzero_from_simple (hP _ hW) hf).some
       (P.le_biproductRetractClosure _ hW)
 
 end CategoryTheory.ObjectProperty

@@ -39,6 +39,8 @@ modules into the corresponding one about the `Fᵢ`.
   along a set of nodes exactly when `M` is.
 * `TauCeti.QuantizedEnvelopingAlgebra.inOint_chevalleyTwist_iff`: the twist lies in `O_int` exactly
   when `M` is integrable and every vector of `M` is killed by all words of some length in the `Fᵢ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.negativeHalf_smul_of_forall_f_smul_eq_zero`: an element of
+  the negative half acts on a vector killed by every `Fᵢ` by its augmentation.
 
 ## References
 
@@ -141,6 +143,16 @@ variable [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
 
 instance : IsScalarTower K (QuantizedEnvelopingAlgebra D q) (ChevalleyTwist D q M) :=
   (chevalleyInvolution D q).toAlgHom.isScalarTower_compHom (M := M)
+
+/-- An element `z⁻` of the negative half acts on a vector killed by every `Fᵢ` by the scalar
+`ε(z)`, the augmentation of `z`. -/
+theorem negativeHalf_smul_of_forall_f_smul_eq_zero {m : M} (hm : ∀ i, f D q i • m = 0)
+    (z : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    negativeHalf D q z • m = halfAugmentation _ _ z • m := by
+  have h := positiveHalf_smul_of_forall_e_smul_eq_zero (m := chevalleyTwist D q M m)
+    (fun i => by rw [smul_chevalleyTwist, chevalleyInvolution_e, hm, map_zero]) z
+  rwa [smul_chevalleyTwist, chevalleyInvolution_positiveHalf, ← map_smul,
+    (chevalleyTwist D q M).injective.eq_iff] at h
 
 /-- A vector has weight `μ` in the Chevalley twist exactly when it has weight `-μ` in `M`. -/
 @[simp high]

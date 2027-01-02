@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.RootSystem.Base
 public import TauCeti.LinearAlgebra.PerfectPairing.Prod
 import TauCeti.LinearAlgebra.Pi.SigmaSingle
+import TauCeti.LinearAlgebra.RootSystem.HomInvariance
+import TauCeti.LinearAlgebra.RootSystem.Base.Basic
 
 /-!
 # Orthogonal sums of root pairings
@@ -26,6 +28,9 @@ factor is.
 ## Main declarations
 
 * `RootPairing.pi`: the orthogonal sum of a finite family of root pairings.
+* `RootPairing.Equiv.weightEquiv_single_root` and
+  `RootPairing.Equiv.coweightEquiv_symm_single_coroot`: the roots and coroots of a root pairing
+  isomorphic to the orthogonal sum, in terms of those of the factors.
 * `RootPairing.flip_pi`: the dual of an orthogonal sum is the orthogonal sum of the duals.
 * `RootPairing.pairing_pi_mk_mk` and `RootPairing.pairing_pi_of_ne`: a pairing of two roots of
   one factor is their pairing there, and roots of different factors are orthogonal.
@@ -38,6 +43,8 @@ factor is.
   on the other factors, and likewise for coreflections.
 * `RootPairing.Base.pi`: the base of the orthogonal sum whose support is the disjoint union of the
   supports.
+* `RootPairing.Base.flip_pi_induction`: a property of the orthogonal sum of the dual root pairings
+  with the dual bases holds for the dual of the orthogonal sum with the dual base.
 
 ## References
 
@@ -109,6 +116,34 @@ theorem coe_root_pi : ⇑(pi P).root = fun i ↦ Pi.single i.1 ((P i.1).root i.2
 
 theorem coe_coroot_pi : ⇑(pi P).coroot = fun i ↦ Pi.single i.1 ((P i.1).coroot i.2) :=
   funext (coroot_pi P)
+
+section Hom
+
+variable {P} {ι' M' N' : Type*} [AddCommGroup M'] [Module R M'] [AddCommGroup N'] [Module R N']
+  {Q : RootPairing ι' R M' N'}
+
+/-- A homomorphism `f` from the orthogonal sum to a root pairing `Q` takes a root of one factor,
+extended by zero, to the root of `Q` with the corresponding index. -/
+@[simp]
+theorem Hom.weightMap_single_root (f : (pi P).Hom Q) (k : κ) (i : ι k) :
+    f.weightMap (Pi.single k ((P k).root i)) = Q.root (f.indexEquiv ⟨k, i⟩) := by
+  rw [← root_pi P ⟨k, i⟩, Hom.root_weightMap_apply]
+
+/-- An isomorphism `e` from the orthogonal sum to a root pairing `Q` takes a root of one factor,
+extended by zero, to the root of `Q` with the corresponding index. -/
+@[simp↓]
+theorem Equiv.weightEquiv_single_root (e : (pi P).Equiv Q) (k : κ) (i : ι k) :
+    e.weightEquiv (Pi.single k ((P k).root i)) = Q.root (e.indexEquiv ⟨k, i⟩) := by
+  rw [Equiv.weightEquiv_apply, Hom.weightMap_single_root]
+
+/-- An isomorphism `e` from the orthogonal sum to a root pairing `Q` identifies a coroot of one
+factor, extended by zero, with the coroot of `Q` with the corresponding index. -/
+@[simp]
+theorem Equiv.coweightEquiv_symm_single_coroot (e : (pi P).Equiv Q) (k : κ) (i : ι k) :
+    e.coweightEquiv.symm (Pi.single k ((P k).coroot i)) = Q.coroot (e.indexEquiv ⟨k, i⟩) := by
+  rw [← coroot_pi P ⟨k, i⟩, Equiv.coweightEquiv_symm_coroot]
+
+end Hom
 
 /-- A weight in one factor pairs with a coweight through the pairing of that factor. -/
 @[simp high]
@@ -302,6 +337,21 @@ theorem support_pi (b : ∀ k, (P k).Base) :
 theorem mem_support_pi_iff (b : ∀ k, (P k).Base) {i : Σ k, ι k} :
     i ∈ (Base.pi b).support ↔ i.2 ∈ (b i.1).support := by
   simp
+
+/-- **The dual base of an orthogonal sum.** To prove a property `p` of the dual of an orthogonal sum
+with the dual base, it is enough to prove it for the orthogonal sum of the duals with the dual bases
+of the factors. This is the version with bases of `RootPairing.flip_pi`: the bases have different
+types, so they cannot be compared by an equation. -/
+theorem flip_pi_induction (b : ∀ k, (P k).Base)
+    {p : ∀ Q : RootPairing (Σ k, ι k) R (∀ k, N k) (∀ k, M k), Q.Base → Prop}
+    (h : p (RootPairing.pi fun k ↦ (P k).flip) (Base.pi fun k ↦ (b k).flip)) :
+    p (RootPairing.pi P).flip (Base.pi b).flip := by
+  have key (Q : RootPairing (Σ k, ι k) R (∀ k, N k) (∀ k, M k)) (c : Q.Base)
+      (hQ : Q = RootPairing.pi fun k ↦ (P k).flip)
+      (hc : c.support = Finset.univ.sigma fun k ↦ (b k).support) : p Q c := by
+    subst hQ
+    rwa [Base.ext (b := c) (b' := Base.pi fun k ↦ (b k).flip) (by simp [hc])]
+  exact key _ _ (flip_pi P) (by simp)
 
 end Base
 

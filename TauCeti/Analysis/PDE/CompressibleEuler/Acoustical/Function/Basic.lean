@@ -612,15 +612,22 @@ theorem EquationOfState.acousticalCone_const (e : EquationOfState) {n : ℕ}
     (U₀ : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
     e.acousticalCone (fun _ ↦ U₀) = fun _ ↦ (e.soundSpeed (U₀.1, U₀.2.2), U₀.2.1) := (rfl)
 
+/-- The acoustical cone field of a classical solution is `C¹`. -/
+theorem EquationOfState.IsSolution.contDiffOn_acousticalCone {e : EquationOfState} {n : ℕ}
+    {D : Set (ℝ × EuclideanSpace ℝ (Fin n))}
+    {U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
+    (h : e.IsSolution D U) : ContDiffOn ℝ 1 (e.acousticalCone U) D := by
+  have hU := h.contDiffOn
+  have hs : ContDiffOn ℝ 1 (fun q ↦ ((U q).1, (U q).2.2)) D := hU.fst.prodMk hU.snd.snd
+  exact (((e.contDiffOn_soundSpeed.of_le (by simp)).comp hs h.mem_domain).prodMk hU.snd.fst).congr
+    fun q _ ↦ e.acousticalCone_apply U q
+
 /-- The acoustical cone field of a classical solution is continuous. -/
 theorem EquationOfState.IsSolution.continuousOn_acousticalCone {e : EquationOfState} {n : ℕ}
     {D : Set (ℝ × EuclideanSpace ℝ (Fin n))}
     {U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
-    (h : e.IsSolution D U) : ContinuousOn (e.acousticalCone U) D := by
-  have hU := h.contDiffOn.continuousOn
-  have hs : ContinuousOn (fun q ↦ ((U q).1, (U q).2.2)) D := hU.fst.prodMk hU.snd.snd
-  exact ((e.contDiffOn_soundSpeed.continuousOn.comp hs h.mem_domain).prodMk hU.snd.fst).congr
-    fun q _ ↦ e.acousticalCone_apply U q
+    (h : e.IsSolution D U) : ContinuousOn (e.acousticalCone U) D :=
+  h.contDiffOn_acousticalCone.continuousOn
 
 /-- The sound speed of a classical solution is positive. -/
 theorem EquationOfState.IsSolution.acousticalCone_fst_pos {e : EquationOfState} {n : ℕ}

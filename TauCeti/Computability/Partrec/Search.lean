@@ -14,6 +14,9 @@ public import Mathlib.Computability.Partrec
 `Nat.mem_rfind_zero_iff` characterizes zero-minimization on partial functions `ℕ →. ℕ`.
 `Nat.rfind_mono` says that unbounded search is monotone in the order of `Part` (extension of
 partial values): a search whose tests are extended pointwise finds the same witness.
+`Encodable.rfindOpt` searches over an `Encodable` witness type by decoding natural numbers, with
+membership, soundness, and domain characterizations `Encodable.mem_rfindOpt_iff`,
+`Encodable.rfindOpt_spec`, and `Encodable.rfindOpt_dom`.
 -/
 
 public section
@@ -60,3 +63,45 @@ theorem rfind_mono {p q : ℕ →. Bool} (h : ∀ n, p n ≤ q n) : rfind p ≤ 
   exact mem_rfind.2 ⟨h n _ hn, fun hm => h _ _ (hlt hm)⟩
 
 end Nat
+
+namespace Encodable
+
+/-- Least-option search over an `Encodable` witness type by decoding natural numbers. -/
+def rfindOpt {β σ : Type*} [Encodable β] (f : β → Option σ) : Part σ :=
+  Nat.rfindOpt fun n => (decode n).bind f
+
+/-- Unfolding `Encodable.rfindOpt`. -/
+theorem rfindOpt_def {β σ : Type*} [Encodable β] (f : β → Option σ) :
+    rfindOpt f = Nat.rfindOpt fun n => (decode n).bind f :=
+  (rfl)
+
+/-- Least-option search over an `Encodable` witness type returns `y` exactly when some code `n`
+decodes to a witness `w` with `f w = some y` and every smaller code `m < n` decoding to a witness
+`v` gives `f v = none`. -/
+theorem mem_rfindOpt_iff {β σ : Type*} [Encodable β] {f : β → Option σ} {y : σ} :
+    y ∈ rfindOpt f ↔
+      ∃ n w, decode n = some w ∧ f w = some y ∧
+        ∀ m < n, ∀ v, decode m = some v → f v = none := by
+  simp only [rfindOpt_def, Nat.mem_rfindOpt_iff, Option.bind_eq_some_iff,
+    Option.bind_eq_none_iff]
+  exact ⟨fun ⟨n, ⟨w, hdec, hw⟩, hmin⟩ => ⟨n, w, hdec, hw, hmin⟩,
+    fun ⟨n, w, hdec, hw, hmin⟩ => ⟨n, ⟨w, hdec, hw⟩, hmin⟩⟩
+
+/-- Any output of `Encodable.rfindOpt f` is returned by `f` at some witness. -/
+theorem rfindOpt_spec {β σ : Type*} [Encodable β] {f : β → Option σ} {y : σ}
+    (h : y ∈ rfindOpt f) : ∃ w, y ∈ f w := by
+  obtain ⟨_, w, -, hw, -⟩ := mem_rfindOpt_iff.1 h
+  exact ⟨w, hw⟩
+
+/-- `Encodable.rfindOpt f` converges iff `f` succeeds at some witness. -/
+theorem rfindOpt_dom {β σ : Type*} [Encodable β] {f : β → Option σ} :
+    (rfindOpt f).Dom ↔ ∃ w y, y ∈ f w := by
+  rw [rfindOpt_def, Nat.rfindOpt_dom]
+  constructor
+  · rintro ⟨n, y, hy⟩
+    obtain ⟨w, -, hw⟩ := Option.bind_eq_some_iff.1 (Option.mem_def.1 hy)
+    exact ⟨w, y, hw⟩
+  · rintro ⟨w, y, hy⟩
+    exact ⟨encode w, y, by simp [encodek, Option.mem_def.1 hy]⟩
+
+end Encodable

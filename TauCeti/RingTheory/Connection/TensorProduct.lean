@@ -62,6 +62,9 @@ structure on modules with connection.
   product are horizontal.
 * `TauCeti.ModuleConnection.IsFlat.tensor`: the tensor product of flat connections is flat.
 
+The bilinear Leibniz test `TauCeti.ModuleConnection.isHorizontal_lift_iff`
+characterizes horizontal pairings without choosing generators.
+
 ## References
 
 * N. M. Katz, *Nilpotent connections and the monodromy theorem*, Publ. Math. IHÉS 39 (1970),
@@ -166,6 +169,22 @@ theorem isHorizontal_iff_tmul (c₁ : ModuleConnection d (M ⊗[A] N)) (c₂ : M
   | add x y hx hy => simp only [map_add, hx, hy]
 
 /-! ### Horizontal maps -/
+
+/-- A bilinear pairing induces a horizontal map on the tensor product exactly
+when its two partial maps satisfy the connection Leibniz rule together. -/
+theorem isHorizontal_lift_iff (c : ModuleConnection d M) (c' : ModuleConnection d N)
+    (c'' : ModuleConnection d P) (B : M →ₗ[A] N →ₗ[A] P) :
+    (c.tensor c').IsHorizontal c'' (TensorProduct.lift B) ↔
+      ∀ m n, c'' (B m n) = (B.flip n).rTensor Ω (c m) + (B m).rTensor Ω (c' n) := by
+  rw [isHorizontal_iff_tmul]
+  refine forall_congr' fun m ↦ forall_congr' fun n ↦ ?_
+  have h₁ : TensorProduct.lift B ∘ₗ (TensorProduct.mk A M N).flip n = B.flip n := by
+    ext x
+    simp
+  have h₂ : TensorProduct.lift B ∘ₗ TensorProduct.mk A M N m = B m := by
+    ext y
+    simp
+  simp only [TensorProduct.lift.tmul, tensor_tmul, map_add, ← LinearMap.rTensor_comp_apply, h₁, h₂]
 
 section Semilinear
 

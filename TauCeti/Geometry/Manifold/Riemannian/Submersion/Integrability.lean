@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Submersion.ONeill.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.Inner
 import TauCeti.Geometry.Manifold.Distribution.Kernel
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Submersion.Connection
@@ -64,6 +65,8 @@ is constant along the fibres.
   `TauCeti.IsRiemannianSubmersion.oneillT_eq_zero_iff`: `A` and `T` vanish at a point precisely
   when they vanish on horizontal (respectively vertical) pairs there.
 * `TauCeti.IsRiemannianSubmersion.oneillT_comm`: `T` is symmetric on vertical vectors.
+* `TauCeti.IsRiemannianSubmersion.two_inner_oneillT_of_eventually_mem_orthogonal_ker`:
+  the Koszul formula for the second fundamental form of a fibre.
 * `TauCeti.IsRiemannianSubmersion.mlieBracket_horizontalLift`,
   `TauCeti.IsRiemannianSubmersion.leviCivitaConnection_horizontalLift`, and
   `TauCeti.IsRiemannianSubmersion.leviCivitaConnection_horizontalLift_of_mem_ker`: the Lie bracket
@@ -363,6 +366,32 @@ theorem oneillT_comm {u w : TangentSpace I x} (hu : u ∈ (mfderiv I J f x).ker)
         (by simp [minSmoothness_of_isRCLikeNormedField]) hUd hWd (.of_forall hUv) (.of_forall hWv)
   rw [← hT, map_sub, sub_eq_zero, ← hUW, ← hWU, hUx, hWx] at hbr
   exact hbr
+
+/-- The Koszul formula for the second fundamental form of a fibre, paired with a horizontal
+field. Only the values of `U` and `V` at the point need to be vertical. -/
+theorem two_inner_oneillT_of_eventually_mem_orthogonal_ker
+    {U V Z : Π y : M, TangentSpace I y}
+    (hU : MDiffAt (T% U) x) (hV : MDiffAt (T% V) x) (hZ : MDiffAt (T% Z) x)
+    (hu : U x ∈ (mfderiv I J f x).ker)
+    (hv : V x ∈ (mfderiv I J f x).ker)
+    (hz : ∀ᶠ y in 𝓝 x, Z y ∈ (mfderiv I J f y).kerᗮ) :
+    2 * ⟪Z x, h.oneillT x (U x) (V x)⟫_ℝ =
+      -mvfderiv I (fun y ↦ ⟪U y, V y⟫_ℝ) x (Z x) -
+        ⟪V x, mlieBracket I U Z x⟫_ℝ - ⟪U x, mlieBracket I V Z x⟫_ℝ := by
+  have hpair {u v : TangentSpace I x} (hu : u ∈ (mfderiv I J f x).ker)
+      (hv : v ∈ (mfderiv I J f x).ker) :
+      ⟪CovariantDerivative.leviCivitaConnection I M Z x u, v⟫_ℝ =
+        -⟪Z x, h.oneillT x u v⟫_ℝ := by
+    rw [← h.inner_oneillT, h.oneillT_apply_of_eventually_mem_orthogonal_ker hZ hz,
+      Submodule.starProjection_eq_self_iff.mpr hu, Submodule.inner_starProjection_left_of_mem hv]
+  have hmetric := CovariantDerivative.isMetricCompatible_leviCivitaConnection (M := M) I
+  have hLie := hmetric.mvfderiv_inner_sub_inner_mlieBracket
+    (CovariantDerivative.torsion_leviCivitaConnection_eq_zero I) hZ hU hV
+  rw [real_inner_comm (CovariantDerivative.leviCivitaConnection I M Z x (V x)),
+    hpair hu hv, hpair hv hu, h.oneillT_comm hv hu] at hLie
+  rw [mlieBracket_swap_apply (V := Z) (W := U), mlieBracket_swap_apply (V := Z) (W := V),
+    inner_neg_left, inner_neg_right, real_inner_comm (V x)] at hLie
+  linarith
 
 /-- O'Neill's horizontal tensor `A` vanishes at `x` if and only if it vanishes on every pair of
 horizontal vectors at `x`. Skew-adjointness controls vertical second arguments from horizontal

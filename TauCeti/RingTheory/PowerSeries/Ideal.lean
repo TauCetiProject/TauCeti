@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.LinearAlgebra.Dimension.Basic
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.Ideal.Height
 public import Mathlib.RingTheory.QuotSMulTop
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
@@ -16,6 +17,7 @@ public import TauCeti.RingTheory.PowerSeries.Basic
 -- Proof-only: coefficients of products of series with coefficients in ideals.
 import Mathlib.RingTheory.PowerSeries.CoeffMulMem
 import Mathlib.Algebra.CharP.Algebra
+import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.PowerSeries.Inverse
 -- Proof-only: Krull's principal ideal theorem, and noetherianity of `R⟦X⟧` for noetherian `R`.
@@ -81,7 +83,8 @@ truncated rings `R⟦X⟧ ⧸ (X ^ n)`.
 * `PowerSeries.rank_quotSMulTop_X_eq_rank_quotient`: through this isomorphism, the `S`-rank of
   `M ⧸ X M` for an `S⟦X⟧`-module `M` is its rank over `S⟦X⟧ ⧸ (X)`.
 * `PowerSeries.quotSMulTopXPiEquiv`: the constant coefficients identify the reduction
-  `R⟦X⟧ ^ ι ⧸ X R⟦X⟧ ^ ι` with `R ^ ι`.
+  `R⟦X⟧ ^ ι ⧸ X R⟦X⟧ ^ ι` with `R ^ ι`; `PowerSeries.rank_quotSMulTop_X_pi` and
+  `PowerSeries.finrank_quotSMulTop_X_pi` compute its rank.
 * `PowerSeries.height_span_X`: over a nontrivial noetherian ring, `(X)` has height one.
 * `PowerSeries.comap_map_span_X`: along an injective change of coefficients, `(X)` pulls back to
   `(X)`; `PowerSeries.map_algebraMap_span_X`: along any extension of coefficients, `(X)` extends
@@ -323,6 +326,20 @@ constant power series `C (v i)`. -/
 theorem quotSMulTopXPiEquiv_symm_apply (v : ι → S) :
     (quotSMulTopXPiEquiv S ι).symm v = Submodule.Quotient.mk fun i ↦ C (v i) := by
   simp [LinearEquiv.symm_apply_eq]
+
+/-- The reduction `S⟦X⟧ ^ ι ⧸ X S⟦X⟧ ^ ι ≃ S ^ ι` of a finite free module has rank `card ι`
+over `S`. -/
+@[simp]
+theorem rank_quotSMulTop_X_pi [Nontrivial S] [Fintype ι] :
+    Module.rank S (QuotSMulTop (X : S⟦X⟧) (ι → S⟦X⟧)) = Fintype.card ι := by
+  rw [(quotSMulTopXPiEquiv S ι).rank_eq, rank_fun']
+
+/-- The reduction `S⟦X⟧ ^ ι ⧸ X S⟦X⟧ ^ ι ≃ S ^ ι` of a finite free module has `finrank`
+`card ι` over `S`. -/
+@[simp]
+theorem finrank_quotSMulTop_X_pi [Nontrivial S] [Fintype ι] :
+    Module.finrank S (QuotSMulTop (X : S⟦X⟧) (ι → S⟦X⟧)) = Fintype.card ι := by
+  rw [(quotSMulTopXPiEquiv S ι).finrank_eq, Module.finrank_fintype_fun_eq_card]
 
 end Pi
 
