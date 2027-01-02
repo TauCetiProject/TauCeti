@@ -399,11 +399,12 @@ theorem toSingularityAlgebra_surjective :
 are `ψ (w • z) = χ w * ψ z`, for the elements `w` of the tame group and the elements `z` of
 `A ⊗ 𝔤`. -/
 theorem ker_toSingularityAlgebra :
-    RingHom.ker (e.toSingularityAlgebra hc hf hr hF hτ hd hA).toRingHom =
+    RingHom.ker (e.toSingularityAlgebra hc hf hr hF hτ hd hA :
+        SymmetricAlgebra A (A ⊗[k] 𝔤[k, H]) →+* TauCeti.Algebra.SingularityAlgebra k A) =
       Ideal.span (Set.range fun p : Γ × (A ⊗[k] 𝔤[k, H]) ↦
         SymmetricAlgebra.ι A _ (c.adjointRepresentation p.1 p.2) -
           algebraMap A _ (χ p.1) * SymmetricAlgebra.ι A _ p.2) := by
-  rw [toSingularityAlgebra, AlgHom.toRingHom_eq_coe, SymmetricAlgebra.ker_map_of_surjective _
+  rw [toSingularityAlgebra, SymmetricAlgebra.ker_map_of_surjective _
     (e.surjective_comp_mk hc hf hr hF hτ hd hA), LinearEquiv.ker_comp, Coinvariants.ker_mk]
   refine le_antisymm (Ideal.span_le.2 ?_) (Ideal.span_mono ?_)
   · let I := Ideal.span (Set.range fun p : Γ × (A ⊗[k] 𝔤[k, H]) ↦

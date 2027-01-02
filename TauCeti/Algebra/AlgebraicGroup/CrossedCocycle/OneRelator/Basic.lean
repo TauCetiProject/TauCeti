@@ -27,8 +27,9 @@ projections. This file proves this for each algebra `A` that corepresents the cr
 `Γ`.
 
 The closed immersion is a presentation of `A` by the coordinate ring of `G × G`. If `G` is smooth,
-it is a smooth presentation, so it computes the naive cotangent complex of `A`. The tame group of a
-local field has two generators and one relator.
+it is a smooth presentation, so it computes the naive cotangent complex of `A`. An example of `Γ` is
+the tame group `⟨F, τ | F * τ * F⁻¹ = τ ^ q⟩`, a dense subgroup of the tame quotient of the Weil
+group of a local field with `q` elements in the residue field.
 
 This is the case of `TauCeti.crossedCocycleFunctor.ker_comapHom`, for a set of relators, in which
 the algebra for the free group is the tensor product `H ⊗[k] H`, whose differentials are known.
