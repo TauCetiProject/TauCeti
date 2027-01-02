@@ -19,6 +19,7 @@ import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Data.List.Forall2
 import TauCeti.Data.Set.Card
 import TauCeti.Order.KonigLemma
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.List
 
 /-!
@@ -76,6 +77,8 @@ may be infinite, read through the inclusion of `ℕ` in `ℕ∞` (`TauCeti.isExt
   recursion over the children of the root.
 * `TauCeti.LocallyFiniteTree.generationSize_succ_eq_sum_val`: the size of generation `n + 1` is
   the sum of the degrees of the vertices of generation `n`.
+* `TauCeti.LocallyFiniteTree.generationSize_prune_comp_length`: the generation sizes of a tree whose
+  degrees depend only on the depth are the products of these degrees.
 * `TauCeti.LocallyFiniteTree.isFinite_iff_exists_generationSize_eq_zero`: a tree is finite
   exactly when some generation is empty.
 * `TauCeti.LocallyFiniteTree.vertexCount_eq_tsum_generationSize`: the number of vertices is the
@@ -611,6 +614,14 @@ theorem natCast_generationSize (n : ℕ) :
     (T.generationSize n : ℕ∞) = {u : List ℕ | T.IsVertex u ∧ u.length = n}.encard := by
   rw [generationSize, (finite_setOf_isVertex_length T n).cast_ncard_eq]
 
+/-- The sum over the generation `n` of a function of the depth is the size of the generation times
+the value at `n`. -/
+theorem tsum_setOf_isVertex_length_comp_length {M : Type*} [AddCommMonoid M] [TopologicalSpace M]
+    (f : ℕ → M) (n : ℕ) :
+    ∑' x : {x | T.IsVertex x ∧ x.length = n}, f (x : List ℕ).length = T.generationSize n • f n := by
+  have := (finite_setOf_isVertex_length T n).to_subtype
+  exact (tsum_congr fun x ↦ congrArg f x.property.2).trans (tsum_const_of_finite (f n))
+
 /-- The root is the only vertex at depth `0`. -/
 @[simp] theorem generationSize_zero : T.generationSize 0 = 1 := by
   rw [generationSize, setOf_isVertex_length_zero, Set.ncard_singleton]
@@ -814,7 +825,7 @@ theorem tsum_tsum_ite_exists_eq_append_singleton (k : List ℕ → ℝ≥0∞) :
   · refine fun y hy ↦ ⟨⟨y.val, y.property, fun h ↦ hy ?_⟩, rfl⟩
     simp [h]
 
-/-! ### Complete `b`-ary trees -/
+/-! ### Trees with degrees depending only on the depth, and complete `b`-ary trees -/
 
 /-- The subtrees of the children of the root of the complete `b`-ary tree `prune fun _ ↦ b` are
 complete `b`-ary trees. -/
@@ -822,15 +833,24 @@ complete `b`-ary trees. -/
     (prune fun _ ↦ b).child j = prune fun _ ↦ b :=
   child_prune hj
 
-/-- The complete `b`-ary tree has `b ^ n` vertices in generation `n`. -/
-@[simp] theorem generationSize_prune_const (b n : ℕ) :
-    (prune fun _ ↦ b).generationSize n = b ^ n := by
+/-- If every vertex of depth `i` has `f i` children, the generation `n` has `∏ f i` vertices, the
+product over `i < n`. -/
+theorem generationSize_prune_comp_length (f : ℕ → ℕ) (n : ℕ) :
+    (prune fun u ↦ f u.length).generationSize n = ∏ i ∈ Finset.range n, f i := by
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [generationSize_succ, rootDegree_prune,
-      Finset.sum_congr rfl fun j hj ↦ by rw [child_prune_const (Finset.mem_Icc.1 hj), ih]]
-    simp [pow_succ']
+    rw [Finset.prod_range_succ, ← ih, generationSize_succ_eq_sum_val,
+      generationSize_eq_ncard, Set.ncard_eq_toFinset_card _ (finite_setOf_isVertex_length _ n),
+      ← smul_eq_mul]
+    refine Finset.sum_eq_card_nsmul fun u hu ↦ ?_
+    obtain ⟨hv, rfl⟩ := (finite_setOf_isVertex_length _ n).mem_toFinset.1 hu
+    simp [isVertex_prune.1 hv]
+
+/-- The complete `b`-ary tree has `b ^ n` vertices in generation `n`. -/
+@[simp] theorem generationSize_prune_const (b n : ℕ) :
+    (prune fun _ ↦ b).generationSize n = b ^ n := by
+  simpa using generationSize_prune_comp_length (fun _ ↦ b) n
 
 /-- The complete `b`-ary tree is finite exactly when `b = 0`; for `b = 1` it is the ray. -/
 @[simp] theorem isFinite_prune_const_iff {b : ℕ} : (prune fun _ ↦ b).IsFinite ↔ b = 0 := by
