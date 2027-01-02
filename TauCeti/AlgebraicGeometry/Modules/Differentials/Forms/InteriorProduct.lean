@@ -66,7 +66,7 @@ theorem interiorProduct_def (D : X.VectorField k) (p : ℕ) :
 
 /-- On `1`-forms, the interior product with `D` is the morphism `Ω_{X/k} ⟶ 𝒪_X` corresponding to
 `D`. -/
-@[reassoc (attr := simp)]
+@[simp, reassoc]
 theorem interiorProduct_zero_comp_differentialFormsZeroIso_hom (D : X.VectorField k) :
     D.interiorProduct 0 ≫ (differentialFormsZeroIso k (X ↘ Spec (.of k))).hom =
       (differentialFormsOneIso k X).hom ≫ (X.relativeDifferentialsHomEquiv k _).symm D := by
