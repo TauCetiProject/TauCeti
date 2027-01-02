@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Dynamics.BirkhoffSum.Average
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.MeasurableSpace.Invariants
 import TauCeti.Dynamics.BirkhoffSum.Limsup
 import TauCeti.Dynamics.BirkhoffSum.Maximal
 import TauCeti.Dynamics.Ergodic.MeasurePreserving
@@ -22,8 +23,8 @@ Birkhoff's theorem on finite measure spaces controls the averages almost everywh
 
 As a consequence, for integrable `f ≥ 0` the upper limit of the Birkhoff averages of `f` has
 integral at most `∫ f`
-(`MeasureTheory.MeasurePreserving.lintegral_toENNReal_limsup_birkhoffAverage_le`). For a finite
-measure this is an equality, by Birkhoff's theorem
+(`MeasureTheory.MeasurePreserving.lintegral_toENNReal_limsup_birkhoffAverage_le`). Equality holds
+when the measure is σ-finite on the invariant σ-algebra, by Birkhoff's theorem
 (`MeasureTheory.MeasurePreserving.lintegral_toENNReal_limsup_birkhoffAverage_eq`). For an infinite
 measure it may be strict: for the translation by one on `ℤ` with the counting measure the averages
 tend to `0`.
@@ -42,9 +43,11 @@ namespace MeasureTheory.MeasurePreserving
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {T : Ω → Ω} {f : Ω → ℝ}
 
-/-- For a finite measure, the upper limit of the Birkhoff averages of `f ≥ 0` has the integral of
-`f`, by Birkhoff's theorem. -/
-theorem lintegral_toENNReal_limsup_birkhoffAverage_eq [IsFiniteMeasure μ]
+/-- Suppose `T` preserves `μ` and `μ` is σ-finite on the invariant σ-algebra. For integrable,
+almost everywhere nonnegative `f`, the upper limit of its Birkhoff averages has the same integral
+as `f`. -/
+theorem lintegral_toENNReal_limsup_birkhoffAverage_eq
+    [SigmaFinite (μ.trim (MeasurableSpace.invariants_le T))]
     (hT : MeasurePreserving T μ μ) (hf : Integrable f μ) (hf₀ : 0 ≤ᵐ[μ] f) :
     ∫⁻ x, (limsup (fun n ↦ ((birkhoffAverage ℝ T f n x : ℝ) : EReal)) atTop).toENNReal ∂μ =
       ENNReal.ofReal (∫ x, f x ∂μ) := by

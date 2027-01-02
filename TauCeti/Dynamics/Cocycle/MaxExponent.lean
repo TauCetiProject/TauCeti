@@ -45,9 +45,9 @@ finite measure this is its value for a nilpotent constant generator.
   upper limit of the Birkhoff averages of `log⁺ ‖A‖`.
 * `Filter.Eventually.maxExponent_cocycle_le_log`: if `‖A‖` is eventually at most `C` along the orbit
   of `x`, then `χ(x) ≤ log C`.
-* `MeasureTheory.MeasurePreserving.ae_maxExponent_cocycle_le_condExp`: for a finite measure and
-  integrable `log⁺ ‖A‖`, almost everywhere `χ` is at most the conditional expectation of
-  `log⁺ ‖A‖` on the invariant σ-algebra.
+* `MeasureTheory.MeasurePreserving.ae_maxExponent_cocycle_le_condExp`: for a measure σ-finite
+  on the invariant σ-algebra and integrable `log⁺ ‖A‖`, almost everywhere `χ` is at most the
+  conditional expectation of `log⁺ ‖A‖` on that σ-algebra.
 * `MeasureTheory.MeasurePreserving.lintegral_toENNReal_maxExponent_cocycle_le`: the integral of
   the positive part of `χ` is at most `∫ log⁺ ‖A‖`, if `log⁺ ‖A‖` is integrable.
 * `MeasureTheory.MeasurePreserving.integratedMaxExponent_le`: under the same hypothesis,
@@ -157,10 +157,11 @@ theorem AEStronglyMeasurable.aemeasurable_maxExponent_cocycle (hA : AEStronglyMe
 
 namespace MeasurePreserving
 
-/-- **Almost-everywhere upper bound for the maximal exponent.** Let `T` preserve a finite measure
-`μ` and let `log⁺ ‖A‖` be integrable. Then almost everywhere the maximal exponent is at most the
-conditional expectation of `log⁺ ‖A‖` on the invariant σ-algebra. -/
-theorem ae_maxExponent_cocycle_le_condExp [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ)
+/-- **Almost-everywhere upper bound for the maximal exponent.** Suppose `T` preserves `μ`, which
+is σ-finite on the invariant σ-algebra, and `log⁺ ‖A‖` is integrable. Then almost everywhere the
+maximal exponent is at most the conditional expectation of `log⁺ ‖A‖` on that σ-algebra. -/
+theorem ae_maxExponent_cocycle_le_condExp
+    [SigmaFinite (μ.trim (MeasurableSpace.invariants_le T))] (hT : MeasurePreserving T μ μ)
     (hA : Integrable (fun x ↦ Real.posLog ‖A x‖) μ) :
     ∀ᵐ x ∂μ, maxExponent (fun n ↦ cocycle A T n x) ≤
       ((μ[fun x ↦ Real.posLog ‖A x‖ | MeasurableSpace.invariants T] x : ℝ) : EReal) := by

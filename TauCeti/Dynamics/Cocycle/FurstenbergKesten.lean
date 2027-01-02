@@ -19,7 +19,8 @@ import TauCeti.Probability.Ergodic.Kingman
 # The Furstenberg–Kesten theorem
 
 Let `T` preserve a finite measure `μ` and let `A : Ω → E →L[ℝ] E` be a linear generator over `T`
-on a finite-dimensional real inner product space, almost everywhere invertible, with `log⁺ ‖A‖`
+on a finite-dimensional real inner product space. Assume `A` is almost everywhere strongly
+measurable and almost everywhere invertible, with `log⁺ ‖A‖`
 and `log⁺ ‖A⁻¹‖` integrable. For every `k`, the normalised logarithmic `k`-volume growth
 `(1 / n) log ‖⋀ᵏ A_n‖` of the cocycle `A_n(x) = A(T^{n-1} x) ∘ ⋯ ∘ A(x)` converges almost
 everywhere and in `L¹` to the sum `lyapunovSum A T k` of the first `k` Lyapunov exponents, which

@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.MeasurableSpace.Invariants
 
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
+import Mathlib.MeasureTheory.Function.ConditionalExpectation.Indicator
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
@@ -67,7 +68,8 @@ the ergodic pointwise, `Lᵖ`, `L¹`, and visiting-frequency theorems.
 ## Main results
 
 * `MeasureTheory.MeasurePreserving.ae_tendsto_birkhoffAverage_condExp` — **Birkhoff's pointwise
-  ergodic theorem** for Banach-valued integrable observables on a finite measure space.
+  ergodic theorem** for Banach-valued integrable observables when the measure is σ-finite on
+  the invariant σ-algebra.
 * `MeasureTheory.MeasurePreserving.tendsto_eLpNorm_birkhoffAverage_sub_condExp` — **`Lᵖ` ergodic
   theorem** (`1 ≤ p < ∞`) for Banach-valued observables on a finite measure space.
 * `MeasureTheory.MeasurePreserving.tendsto_integral_norm_birkhoffAverage_sub_condExp` — **`L¹`
@@ -402,13 +404,10 @@ section PointwiseAndLpErgodic
 namespace MeasureTheory.MeasurePreserving
 
 variable {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [CompleteSpace E] {μ : Measure Ω} [IsFiniteMeasure μ] {T : Ω → Ω}
+  [CompleteSpace E] {μ : Measure Ω} {T : Ω → Ω}
 
-/-- **Birkhoff's pointwise ergodic theorem.** For a measure-preserving endomorphism `T` of a finite
-measure space `(Ω, μ)` and an integrable observable `f` valued in a real Banach space, the Birkhoff
-time averages `birkhoffAverage ℝ T f n` converge almost everywhere to the conditional expectation
-`μ[f | MeasurableSpace.invariants T]`. -/
-theorem ae_tendsto_birkhoffAverage_condExp (hT : MeasurePreserving T μ μ)
+private theorem ae_tendsto_birkhoffAverage_condExp_of_isFiniteMeasure [IsFiniteMeasure μ]
+    (hT : MeasurePreserving T μ μ)
     {f : Ω → E} (hf : Integrable f μ) :
     ∀ᵐ x ∂μ, Tendsto (fun n ↦ birkhoffAverage ℝ T f n x) atTop
       (𝓝 (μ[f | MeasurableSpace.invariants T] x)) := by
@@ -428,6 +427,30 @@ theorem ae_tendsto_birkhoffAverage_condExp (hT : MeasurePreserving T μ μ)
   refine ⟨N, fun n hn ↦ ?_⟩
   rw [Real.dist_eq, sub_zero, abs_of_nonneg (norm_nonneg _)]
   exact EReal.coe_lt_coe_iff.mp (hN n hn)
+
+/-- **Birkhoff's pointwise ergodic theorem.** Suppose `T` preserves `μ` and `μ` is σ-finite on
+the invariant σ-algebra. For an integrable observable `f` valued in a real Banach space, the
+Birkhoff averages converge almost everywhere to the conditional expectation of `f` on that
+σ-algebra. -/
+theorem ae_tendsto_birkhoffAverage_condExp
+    [SigmaFinite (μ.trim (MeasurableSpace.invariants_le T))] (hT : MeasurePreserving T μ μ)
+    {f : Ω → E} (hf : Integrable f μ) :
+    ∀ᵐ x ∂μ, Tendsto (fun n ↦ birkhoffAverage ℝ T f n x) atTop
+      (𝓝 (μ[f | MeasurableSpace.invariants T] x)) := by
+  let hm := MeasurableSpace.invariants_le T
+  apply (isCountablySpanning_spanningSets (μ.trim hm)).null_of_forall_restrict_null <;>
+    rintro - ⟨n, rfl⟩
+  · exact hm _ (measurableSet_spanningSets (μ.trim hm) n)
+  have hs := measurableSet_spanningSets (μ.trim hm) n
+  have : IsFiniteMeasure (μ.restrict (spanningSets (μ.trim hm) n)) := isFiniteMeasure_restrict.2
+    ((le_trim hm).trans_lt (measure_spanningSets_lt_top (μ.trim hm) n)).ne
+  have hres := hT.restrict_preimage (hm _ hs)
+  rw [(MeasurableSpace.measurableSet_invariants.mp hs).2] at hres
+  filter_upwards [hres.ae_tendsto_birkhoffAverage_condExp_of_isFiniteMeasure hf.restrict,
+    condExp_restrict_ae_eq_restrict hm hs hf] with x hx heq
+  rwa [← heq]
+
+variable [IsFiniteMeasure μ]
 
 /-- **`Lᵖ` ergodic theorem (`1 ≤ p < ∞`).** For a measure-preserving endomorphism `T` of a finite
 measure space `(Ω, μ)` and an `Lᵖ` observable `f` valued in a real Banach space, the Birkhoff time

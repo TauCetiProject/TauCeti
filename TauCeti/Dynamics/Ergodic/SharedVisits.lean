@@ -8,7 +8,6 @@ module
 public import Mathlib.Dynamics.BirkhoffSum.Maximal
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.MeasureTheory.Integral.Bochner.Set
-import Mathlib.MeasureTheory.Measure.Continuity
 import TauCeti.Dynamics.BirkhoffSum.Basic
 import TauCeti.Dynamics.BirkhoffSum.Maximal
 
