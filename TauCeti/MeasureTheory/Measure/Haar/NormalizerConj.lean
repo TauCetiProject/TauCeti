@@ -45,6 +45,8 @@ If instead `U` is a locally profinite subgroup, then `χ(t)` is the conjugation 
 
 * `Subgroup.conjHaarChar_inclusion_eq_modularCharacter`: on `U` itself `χ` is the modular
   character of `U`.
+* `Subgroup.conjHaarChar_subgroupOf`: `χ` does not change when `U` is read inside an intermediate
+  group.
 * `MeasureTheory.Measure.measure_preimage_mul_normalizerConj` computes the measure of a
   preimage under a conjugation followed by a left translation.
 * `MeasureTheory.Measure.measure_image_normalizerConj_eq_conjHaarChar_mul`,
@@ -154,6 +156,21 @@ theorem map_normalizerConj_eq_inv_conjHaarChar_smul (μ : Measure U) [μ.IsHaarM
     mulEquivHaarChar_smul_map]
 
 end Character
+
+/-- **The Haar character of conjugation in an intermediate group.** For `U ≤ P`, conjugation by
+`g ∈ P` scales the Haar measures of `U` by the same factor whether `U` is read inside `P`, as
+`U.subgroupOf P`, or inside `G`. -/
+theorem _root_.Subgroup.conjHaarChar_subgroupOf {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] {U P : Subgroup G} [LocallyCompactSpace U] (h : U ≤ P)
+    (g : normalizer (U.subgroupOf P : Set P)) (hg : ((g : P) : G) ∈ normalizer (U : Set G)) :
+    haveI := Subgroup.locallyCompactSpace_subgroupOf h
+    (U.subgroupOf P).conjHaarChar g = U.conjHaarChar ⟨(g : P), hg⟩ := by
+  have := Subgroup.locallyCompactSpace_subgroupOf h
+  borelize ↥U ↥(U.subgroupOf P)
+  rw [conjHaarChar_eq_mulEquivHaarChar, conjHaarChar_eq_mulEquivHaarChar]
+  refine mulEquivHaarChar_eq_of_semiconj (subgroupOfContinuousMulEquivOfLe h) fun u ↦ ?_
+  ext
+  simp
 
 section LocallyProfinite
 

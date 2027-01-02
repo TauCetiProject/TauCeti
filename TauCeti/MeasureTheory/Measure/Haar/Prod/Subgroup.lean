@@ -31,6 +31,7 @@ trivial on the compact subgroup `K`.
 
 * `Subgroup.exists_haar_eq_smul_map_prod`: `μG = c • (μP.prod μK).map (fun x ↦ (x.1 : G) * x.2)`
   for a positive `c : ℝ≥0`.
+* `Subgroup.isHaarMeasure_map_prod`: this pushforward is a left Haar measure on `G`.
 * `Subgroup.exists_integral_eq_smul_integral_integral_mul`: there is `c : ℝ` with `0 < c` such that
   `∫ x, f x ∂μG = c • ∫ k : ↥K, ∫ p : ↥P, f ((p : G) * k) ∂μP ∂μK` for every `μG`-integrable
   `f : G → E` into a real normed space `E`.
@@ -39,6 +40,11 @@ trivial on the compact subgroup `K`.
   `∫ k : ↥K, φ ((k : G) * g) ∂μK = (modularCharacter g : ℝ) • ∫ k : ↥K, φ k ∂μK` for every `g : G`.
 * `Subgroup.integral_mul_right_eq_of_modularCharacter_smul`: when `G` is unimodular,
   `∫ k : ↥K, φ ((k : G) * g) ∂μK = ∫ k : ↥K, φ k ∂μK`.
+* `Subgroup.exists_continuous_modularCharacter_smul_eq`: every continuous function on `K` invariant
+  under `P ∩ K` extends to a continuous `δ_P`-equivariant function on `G`.
+* `Subgroup.integral_modularCharacter_smul_eq_modularCharacter_smul`: in terms of functions on
+  `(P ∩ K) \ K`, the measure of `K` is quasi-invariant under `G`, with cocycle `δ_P(p(k))` for
+  `k * g = p(k) κ(k)`.
 * `Subgroup.exists_integral_eq_smul_integral_of_modularCharacter_smul`: for two compact subgroups
   `K` and `K'` with `G = P K = P K'`, the integrals `∫_K φ dμK` and `∫_{K'} φ dμK'` are
   proportional on all continuous `δ_P`-equivariant functions `φ : G → E`.
@@ -104,6 +110,20 @@ theorem exists_haar_eq_smul_map_prod (P K : Subgroup G) [LocallyCompactSpace ↥
   obtain ⟨c, hc⟩ := MulAction.smulInvariantMeasure_eq_smul_of_measure_compl_orbit_eq_zero
     (G := ↥P × ↥K) (μ := μG) (ν := μ) (y := 1) (by simp [horbit]) (by simp [horbit])
   exact ⟨c, pos_iff_ne_zero.mpr fun h0 ↦ NeZero.ne μG (by rw [hc, h0, zero_smul]), hc⟩
+
+/-- For a locally compact subgroup `P` and a compact subgroup `K` with `G = P K`, the pushforward of
+`μP × μK` under `(p, k) ↦ p * k` is a left Haar measure on `G`. -/
+theorem isHaarMeasure_map_prod (P K : Subgroup G) [LocallyCompactSpace ↥P] [CompactSpace ↥K]
+    (hPK : (P : Set G) * (K : Set G) = univ) (μP : Measure ↥P) [μP.IsHaarMeasure]
+    (μK : Measure ↥K) [μK.IsHaarMeasure] :
+    ((μP.prod μK).map fun x ↦ (x.1 : G) * x.2).IsHaarMeasure := by
+  have : LocallyCompactSpace G :=
+    P.isClosed_of_weaklyLocallyCompactSpace.locallyCompactSpace_of_mul_eq_univ
+      (isCompact_iff_compactSpace.mpr inferInstance) hPK
+  obtain ⟨c, hc, hmap⟩ := P.exists_haar_eq_smul_map_prod K hPK haar μP μK
+  rw [← inv_smul_eq_iff₀ hc.ne'] at hmap
+  rw [← hmap]
+  exact .nnreal_smul _ (inv_ne_zero hc.ne')
 
 /-- **The integration formula for `G = P K`**: for a locally compact subgroup `P` and a compact
 subgroup `K` with `G = P K`, there is `c > 0` such that
@@ -216,6 +236,66 @@ theorem integral_mul_right_eq_of_modularCharacter_smul {E : Type*} [NormedAddCom
     ∫ k : ↥K, φ ((k : G) * g) ∂μK = ∫ k : ↥K, φ k ∂μK := by
   rw [P.integral_mul_right_eq_modularCharacter_smul K hPK μK hφ hφP g, hG, one_apply,
     NNReal.coe_one, one_smul]
+
+omit [MeasurableSpace G] [BorelSpace G] in
+/-- Let `G = P K` with `P` locally compact and `K` compact. Every continuous function on `K` which
+is invariant under left translation by `P ∩ K` extends to a continuous `δ_P`-equivariant function
+on `G`. The extension is unique, as its value at `p * k` is determined. -/
+theorem exists_continuous_modularCharacter_smul_eq {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (P K : Subgroup G) [LocallyCompactSpace ↥P] [CompactSpace ↥K]
+    (hPK : (P : Set G) * (K : Set G) = univ) {F : ↥K → E} (hF : Continuous F)
+    (hFP : ∀ q : ↥K, (q : G) ∈ P → ∀ k, F (q * k) = F k) :
+    ∃ φ : G → E, Continuous φ ∧
+      (∀ (p : ↥P) (x : G), φ ((p : G) * x) = (modularCharacter p : ℝ) • φ x) ∧
+      ∀ k : ↥K, φ k = F k := by
+  have hP : IsClosed (P : Set G) := P.isClosed_of_weaklyLocallyCompactSpace
+  have hK : IsCompact (K : Set G) := isCompact_iff_compactSpace.mpr inferInstance
+  have hKP : IsCompact (K.subgroupOf P : Set ↥P) :=
+    hP.isClosedEmbedding_subtypeVal.isCompact_preimage hK
+  let π : C(↥P × ↥K, G) := ⟨fun x ↦ (x.1 : G) * x.2, by fun_prop⟩
+  have hπ_apply (x : ↥P × ↥K) : π x = x.1 * x.2 := rfl
+  have hπ : IsProperMap π := hP.isProperMap_mul_of_isCompact hK
+  have hsurj : Function.Surjective π := fun g ↦ by
+    obtain ⟨p, hp, k, hk, rfl⟩ := Set.mem_mul.mp (hPK ▸ mem_univ g)
+    exact ⟨(⟨p, hp⟩, ⟨k, hk⟩), rfl⟩
+  have hquot : IsQuotientMap π := hπ.isClosedMap.isQuotientMap hπ.continuous hsurj
+  have := TauCeti.continuous_modularCharacter (G := ↥P)
+  let Ψ : C(↥P × ↥K, E) := ⟨fun x ↦ (modularCharacter x.1 : ℝ) • F x.2, by fun_prop⟩
+  have hΨ_apply (x : ↥P × ↥K) : Ψ x = (modularCharacter x.1 : ℝ) • F x.2 := rfl
+  -- `p * k = p' * k'` implies `k' = q * k` and `p = p' * q` with `q ∈ P ∩ K`, and `δ_P(q) = 1`.
+  have hfac : Function.FactorsThrough Ψ π := fun ⟨p, k⟩ ⟨p', k'⟩ hxy ↦ by
+    have hq : ((p'⁻¹ * p : ↥P) : G) = (k' * k⁻¹ : ↥K) := by
+      simpa [hπ_apply, mul_assoc, inv_mul_eq_iff_eq_mul, eq_mul_inv_iff_mul_eq] using hxy
+    have hk : F k' = F k := by
+      simpa using hFP (k' * k⁻¹) (hq ▸ (p'⁻¹ * p).property) k
+    have hp : modularCharacter (p'⁻¹ * p) = 1 :=
+      TauCeti.modularCharacter_eq_one_of_mem_of_isCompact hKP
+        (mem_subgroupOf.mpr (hq ▸ (k' * k⁻¹).property))
+    have hpp : modularCharacter p = modularCharacter p' := by
+      rw [← mul_inv_cancel_left p' p, map_mul, hp, mul_one]
+    simp only [hΨ_apply, hk, hpp]
+  let φ : C(G, E) := hquot.lift Ψ hfac
+  have hφ (x : ↥P × ↥K) : φ ((x.1 : G) * x.2) = Ψ x :=
+    DFunLike.congr_fun (hquot.lift_comp Ψ hfac) x
+  refine ⟨φ, φ.continuous, fun p x ↦ ?_, fun k ↦ ?_⟩
+  · obtain ⟨⟨q, k⟩, rfl⟩ := hsurj x
+    rw [hπ_apply, ← mul_assoc, ← coe_mul, hφ (p * q, k), hφ (q, k)]
+    simp [hΨ_apply, mul_smul]
+  · simpa [hΨ_apply] using hφ (1, k)
+
+/-- **The quasi-invariance of the Haar measure of `K` on functions on `P \ G`.** Let `G = P K` with
+`P` locally compact and `K` compact. Right translation by `g : G` acts on `P \ G = (P ∩ K) \ K`.
+Write `k * g = p(k) κ(k)` with `p(k) ∈ P` and `κ(k) ∈ K`. Then
+`∫_K δ_P(p(k)) F(κ(k)) dk = δ_G(g) ∫_K F(k) dk` for every continuous function `F` on `K` which is
+invariant under left translation by `P ∩ K`. -/
+theorem integral_modularCharacter_smul_eq_modularCharacter_smul {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [LocallyCompactSpace G] (P K : Subgroup G) [LocallyCompactSpace ↥P]
+    [CompactSpace ↥K] (hPK : (P : Set G) * (K : Set G) = univ) (μK : Measure ↥K) [μK.IsHaarMeasure]
+    {F : ↥K → E} (hF : Continuous F) (hFP : ∀ q : ↥K, (q : G) ∈ P → ∀ k, F (q * k) = F k)
+    {g : G} {p : ↥K → ↥P} {κ : ↥K → ↥K} (hg : ∀ k : ↥K, (k : G) * g = p k * κ k) :
+    ∫ k, (modularCharacter (p k) : ℝ) • F (κ k) ∂μK = (modularCharacter g : ℝ) • ∫ k, F k ∂μK := by
+  obtain ⟨φ, hφ, hφP, hφK⟩ := P.exists_continuous_modularCharacter_smul_eq K hPK hF hFP
+  simpa [hg, hφP, hφK] using P.integral_mul_right_eq_modularCharacter_smul K hPK μK hφ hφP g
 
 /-- **Proportionality of `K`- and `K'`-integrals on `δ_P`-equivariant functions**: for two compact
 subgroups `K` and `K'` with `G = P K = P K'` and Haar measures `μK`, `μK'`, there is `c > 0` such
