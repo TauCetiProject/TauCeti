@@ -38,6 +38,8 @@ class of an element of degree `ν` has weight `μ + ν`.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.weightQuotientGrading_piece_le_toralWeightSpace`: elements of
   degree `ν` have weight `ν`.
+* `TauCeti.QuantizedEnvelopingAlgebra.integralFormWeightIdeal_sup_eq_top`: the left ideals of two
+  different weights generate `U_R`.
 * `LinearMap.map_mem_toralWeightSpace_of_le_map`: a criterion for a map which is semilinear over a
   ring homomorphism `U_R → U_S` to map vectors of weight `μ` to vectors of weight `ν`.
 
@@ -88,6 +90,20 @@ theorem integralFormWeightIdeal_le_ker_toSpanSingleton_iff {μ : X} {m : M} :
     Set.range_subset_iff, Set.range_subset_iff, mem_toralWeightSpace]
   simp only [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.toSpanSingleton_apply, sub_smul,
     algebraMap_smul, sub_eq_zero, Prod.forall]
+
+/-- The left ideals of two different weights generate `U_R`: no nonzero vector has both weights. -/
+theorem integralFormWeightIdeal_sup_eq_top {μ ν : X} (h : μ ≠ ν) :
+    integralFormWeightIdeal D R μ ⊔ integralFormWeightIdeal D R ν = ⊤ := by
+  set J := integralFormWeightIdeal D R μ ⊔ integralFormWeightIdeal D R ν
+  have hw {ρ : X} (hρ : integralFormWeightIdeal D R ρ ≤ J) :
+      (Submodule.Quotient.mk 1 : IntegralFormBaseChange D R ⧸ J) ∈ toralWeightSpace D R _ ρ := by
+    refine integralFormWeightIdeal_le_ker_toSpanSingleton_iff.1 fun u hu => ?_
+    rw [LinearMap.mem_ker, LinearMap.toSpanSingleton_apply, ← Submodule.Quotient.mk_smul,
+      smul_eq_mul, mul_one]
+    exact (Submodule.Quotient.mk_eq_zero J).2 (hρ hu)
+  exact (Ideal.eq_top_iff_one J).2 <| (Submodule.Quotient.mk_eq_zero J).1 <|
+    Submodule.disjoint_def.1 ((iSupIndep_toralWeightSpace D R _).pairwiseDisjoint h) _
+      (hw le_sup_left) (hw le_sup_right)
 
 variable {D R} in
 /-- **Semilinear maps and weights.** Let `g : M → N` be semilinear over a ring homomorphism

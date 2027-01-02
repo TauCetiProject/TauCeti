@@ -107,9 +107,9 @@ private theorem map_act_barAux (hG : IsWeightGrading D G) (hG' : IsWeightGrading
     (g : M →ₛₗ[(specializedLusztigBar D hτ hτ₂ :
       IntegralFormBaseChange D R →+* IntegralFormBaseChange D R)] N) (m : M)
     (x : ModifiedForm D R) : g (hG.act m x) = hG'.act (g m) (barAux hτ hτ₂ x) :=
-  hG.map_act_semilinear hG' g
+  hG.map_act_semilinear hG' (σ := id) g
     (fun μ _ hm => hG'.piece_eq μ ▸ g.map_mem_toralWeightSpace_lusztigBar (hG.piece_le μ hm))
-    (fun u μ => by rw [barAux_smul, barAux_idem, RingHom.coe_coe]) m x
+    (fun u μ => by rw [barAux_smul, barAux_idem, RingHom.coe_coe, id_eq]) m x
 
 end Action
 
