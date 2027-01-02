@@ -22,18 +22,18 @@ theorem `Matrix.eventually_mpPow_add_criticalCyclicity` and the divisibility of 
 period by the critical cyclicity, `Matrix.criticalCyclicity_dvd`.
 
 * `vanDerWoudeOlsder = [[0, 1], [1, ε]]` is irreducible with maximum cycle mean `1`. Its pattern
-  of finite entries has period `1`, but its only critical cycle is the two-cycle, so its critical
-  cyclicity is `2`. Its powers satisfy `A ^ (k + 2) = 2 + A ^ k` exactly from `k = 2` on, and
-  `A ^ 3 ≠ 1 + A ^ 2`: the period of the pattern is not the period of the powers. No real `μ`
-  makes `1` an eventual period, as `Matrix.criticalCyclicity_dvd` predicts.
+  of finite entries has period `1`, but its critical arcs are only the two arcs between distinct
+  indices, so its critical cyclicity is `2`. Its powers satisfy `A ^ (k + 2) = 2 + A ^ k` exactly
+  from `k = 2` on, and `A ^ 3 ≠ 1 + A ^ 2`: the period of the pattern is not the period of the
+  powers. No real `μ` makes `1` an eventual period, as `Matrix.criticalCyclicity_dvd` predicts.
 * The swap `[[ε, 0], [0, ε]]` has maximum cycle mean `0` and critical cyclicity `2`, its powers
   repeat with period `2` from the start, and its square `mpOne` is not irreducible. So the
   cyclicity theorem applies although the graph of `A ^ σ` is not strongly connected.
 * The diagonal matrices `diagTwo a b = [[a, ε], [ε, b]]` have the cycle means `a` and `b` and
   critical cyclicity `1`, but for `a ≠ b` their powers `diag(k * a, k * b)` are not eventually
-  periodic for any period and any shift. For `diag(-1, 0)`, Baccelli, Cohen, Olsder and Quadrat,
-  Example 3.110, this shows that the irreducibility hypothesis of the cyclicity theorem cannot be
-  dropped.
+  periodic for any positive period and any shift. For `diag(-1, 0)`, Baccelli, Cohen, Olsder and
+  Quadrat, Example 3.110, this shows that the irreducibility hypothesis of the cyclicity theorem
+  cannot be dropped.
 * `loopBesideSwap a = [[a, ε, ε], [ε, ε, 0], [ε, 0, ε]]` is a loop of weight `a` beside the swap.
   Its pattern is never irreducible. For `a ≤ 0` its maximum cycle mean is `0` and its critical
   cyclicity is `2`. For `a = -1`, Baccelli, Cohen, Olsder and Quadrat, Example 3.113, the entry
@@ -62,8 +62,8 @@ namespace TauCeti.MaxPlus.Examples
 
 open Matrix Filter
 
-/-- On two indices, if the critical arcs are exactly the arcs between distinct indices, every
-index has period `2` in the critical pattern and the critical cyclicity is `2`. -/
+/-- On two indices, if the critical arcs are exactly the arcs between distinct indices, the critical
+cyclicity is `2`, because every index has period `2` in the critical pattern. -/
 private theorem criticalCyclicity_eq_two {M : Matrix (Fin 2) (Fin 2) (WithBot ℝ)}
     (hM : ∀ i j, M.IsCriticalArc i j ↔ i ≠ j) : M.criticalCyclicity = 2 := by
   have hperiod (i : Fin 2) : M.criticalPattern.period i = 2 := by
