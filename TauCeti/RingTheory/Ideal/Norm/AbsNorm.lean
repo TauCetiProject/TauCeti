@@ -102,6 +102,8 @@ nonzero `s`, so the index `Submodule.cardQuot` is multiplicative along this chai
 * `Ideal.natCast_absNorm_ne_zero`, `IsDedekindDomain.HeightOneSpectrum.natCast_absNorm_ne_zero`:
   in a Dedekind domain with finite quotients, the absolute norm of a nonzero ideal, in particular
   of a height-one prime, stays nonzero when cast into characteristic zero.
+* `Ideal.absNorm_le_absNorm_of_le`: an ideal containing a nonzero ideal `I` has absolute norm at
+  most that of `I`.
 * `Ideal.notMem_of_absNorm_span_singleton_lt`: a nonzero element does not lie in an ideal of norm
   greater than that of the ideal it generates.
 * `Ideal.natCast_notMem_of_coprime_absNorm`: a natural number prime to the absolute norm of a
@@ -448,12 +450,19 @@ theorem natCast_absNorm_ne_zero [Ring.HasFiniteQuotients R] {α : Type*} [AddMon
     [CharZero α] {I : Ideal R} (hI : I ≠ ⊥) : (absNorm I : α) ≠ 0 :=
   Nat.cast_ne_zero.mpr (absNorm_eq_zero_iff.not.mpr hI)
 
+/-- In a Dedekind domain with finite quotients, a larger ideal has a smaller absolute norm:
+`N(J) ≤ N(I)` for `0 ≠ I ≤ J`. -/
+theorem absNorm_le_absNorm_of_le [Ring.HasFiniteQuotients R] {I J : Ideal R} (hI : I ≠ ⊥)
+    (hIJ : I ≤ J) : absNorm J ≤ absNorm I :=
+  Nat.le_of_dvd (absNorm_pos_iff_mem_nonZeroDivisors.2 (mem_nonZeroDivisors_of_ne_zero hI))
+    (absNorm_dvd_absNorm_of_le hIJ)
+
 /-- In a Dedekind domain with finite quotients, a nonzero element does not lie in an ideal of
 absolute norm greater than that of the ideal it generates. -/
 theorem notMem_of_absNorm_span_singleton_lt [Ring.HasFiniteQuotients R] {d : R} (hd : d ≠ 0)
     {I : Ideal R} (h : absNorm (span {d}) < absNorm I) : d ∉ I := fun hdI ↦
-  h.not_ge <| Nat.le_of_dvd (absNorm_pos_iff_mem_nonZeroDivisors.2 (by simpa))
-    (absNorm_dvd_absNorm_of_le ((span_singleton_le_iff_mem _).2 hdI))
+  h.not_ge <| absNorm_le_absNorm_of_le (span_singleton_eq_bot.not.2 hd)
+    ((span_singleton_le_iff_mem _).2 hdI)
 
 /-- A natural number prime to the absolute norm of a proper ideal `I` does not lie in `I`, since
 `I` contains its norm (`Ideal.absNorm_mem`). -/
@@ -712,8 +721,7 @@ theorem absNorm_span_singleton (n : ℤ) : Ideal.absNorm (Ideal.span {n}) = n.na
 theorem absNorm_le_natAbs_of_dvd_span_singleton {I : Ideal ℤ} {n : ℤ} (hn : n ≠ 0)
     (h : I ∣ Ideal.span {n}) : Ideal.absNorm I ≤ n.natAbs := by
   rw [← absNorm_span_singleton]
-  exact Nat.le_of_dvd (by simpa [absNorm_span_singleton] using hn)
-    (Ideal.absNorm_dvd_absNorm_of_le (Ideal.le_of_dvd h))
+  exact Ideal.absNorm_le_absNorm_of_le (Ideal.span_singleton_eq_bot.not.2 hn) (Ideal.le_of_dvd h)
 
 end Int
 

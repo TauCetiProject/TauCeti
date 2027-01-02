@@ -16,6 +16,7 @@ import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.RingTheory.DedekindDomain.SInteger.ClassGroup
 import TauCeti.RingTheory.DedekindDomain.SInteger.Unit.Insert
 import TauCeti.RingTheory.FractionalIdeal.Norm
+import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
 # The Minkowski bound for the class group
@@ -246,8 +247,7 @@ theorem closure_classGroupMk_image_absNorm_le_eq_top {B : ℝ}
     FractionalIdeal.count_coeIdeal_eq_zero_iff hI0]
   intro hd
   have hn : Ideal.absNorm v.asIdeal ≤ Ideal.absNorm (I : Ideal (𝓞 K)) :=
-    Nat.le_of_dvd (Ideal.absNorm_pos_of_nonZeroDivisors I)
-      (Ideal.absNorm_dvd_absNorm_of_le (Ideal.le_of_dvd hd))
+    Ideal.absNorm_le_absNorm_of_le hI0 (Ideal.le_of_dvd hd)
   exact hv ((Nat.cast_le.mpr hn).trans (hI.trans hB))
 
 /-- **The `S`-integers of a number field are a principal ideal domain** if `S` contains every prime
@@ -316,8 +316,7 @@ theorem exists_mem_unit_insert_and_ord_eq_neg_one_of_lt_absNorm {K : Type*} [Fie
         -FractionalIdeal.count K w (v.asIdeal : FractionalIdeal (𝓞 K)⁰ K) := by
     have h := (FractionalIdeal.count_coeIdeal_eq_zero_iff (K := K) hJ0).2 fun hdvd ↦
       (hJle.trans_lt hw).not_ge <| by
-        exact_mod_cast Nat.le_of_dvd (Ideal.absNorm_pos_iff_mem_nonZeroDivisors.2 (by simpa))
-          (Ideal.absNorm_dvd_absNorm_of_le (Ideal.dvd_iff_le.1 hdvd))
+        exact_mod_cast Ideal.absNorm_le_absNorm_of_le hJ0 (Ideal.le_of_dvd hdvd)
     rw [hJ, FractionalIdeal.count_mul K w ha0' hv0,
       FractionalIdeal.count_spanSingleton_eq_neg_log_valuation, ← Valuation.ord_def] at h
     exact eq_neg_of_add_eq_zero_left h
