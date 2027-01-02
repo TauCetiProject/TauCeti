@@ -232,7 +232,7 @@ theorem infinite_setOf_isDecomposedGenericPrime_and_ncard_primesOver_eq_finrank_
     {p | r.IsDecomposedGenericPrime p ∧
       ((span {(p : ℤ)}).primesOver (𝓞 F)).ncard = finrank ℚ F}.Infinite := by
   -- `r` factors through `Gal(M/K)` for a finite Galois subextension `M / K` of `L / K`.
-  obtain ⟨M, _, _, r, rfl⟩ := TauCeti.exists_isGalois_comp_restrictNormalHom_eq r ho
+  obtain ⟨M, r, rfl, _⟩ := (isOpen_ker_iff_exists_existsUnique_comp_restrictNormalHom_eq r).mp ho
   have : NumberField M := NumberField.of_module_finite K M
   simpa only [isDecomposedGenericPrime_comp_restrictNormalHom_iff] using
     infinite_setOf_isDecomposedGenericPrime_and_ncard_primesOver_eq_finrank_of_finite F

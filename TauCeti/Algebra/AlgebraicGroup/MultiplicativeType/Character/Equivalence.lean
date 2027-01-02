@@ -120,8 +120,9 @@ instance characterFunctor_essSurj : (characterFunctor (k := k)).EssSurj where
     obtain rfl : hV2 = AddCommGroup.toIntModule V := Subsingleton.elim _ _
     obtain ⟨hfin, hsmooth⟩ := (fgGaloisModuleProperty_iff k _).mp hM
     have : Module.Finite ℤ V := hfin
-    obtain ⟨L, _, _, ρL, hρL⟩ :=
-      exists_isGalois_comp_restrictNormalHom_eq ρ (Representation.IsSmooth.isOpen_ker (ρ := ρ))
+    obtain ⟨⟨L⟩, ρL, hρL, _⟩ :=
+      (MonoidHom.isOpen_ker_iff_exists_existsUnique_comp_restrictNormalHom_eq ρ).mp
+        (Representation.IsSmooth.isOpen_ker (ρ := ρ))
     refine ⟨⟨GaloisDescent.descendedCoordinateRing ρL,
       GaloisDescent.multiplicativeTypeCommHopfAlgProperty_descendedCoordinateRing ρL⟩,
       ⟨ObjectProperty.isoMk _ (eqToIso (characterFunctor_obj_obj _) ≪≫
