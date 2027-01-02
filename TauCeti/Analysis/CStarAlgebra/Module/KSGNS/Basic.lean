@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Order
+public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Extension
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Nondegenerate
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Self
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Induced
@@ -291,46 +292,37 @@ end UnitaryOfInner
 /-! ### The representation by left multiplication -/
 
 private theorem norm_toKSGNSLinearMap_rTensor_le (c : A) (t : A ⊗[ℂ] E) :
-    ‖(φ.toKSGNSLinearMap ∘ₗ rTensor E (AdjointableMap.mulLeft A c)) t‖ ≤
+    ‖φ.toKSGNSLinearMap (rTensor E (AdjointableMap.mulLeft A c) t)‖ ≤
       ‖c‖ * ‖φ.toKSGNSLinearMap t‖ := by
   refine le_of_sq_le_sq ?_ (by positivity)
-  rw [LinearMap.comp_apply, norm_toKSGNSLinearMap_sq, mul_pow, norm_toKSGNSLinearMap_sq]
+  rw [norm_toKSGNSLinearMap_sq, mul_pow, norm_toKSGNSLinearMap_sq]
   refine (CStarAlgebra.norm_le_norm_of_le_of_nonneg
     (innerForm_rTensor_rTensor_le φ _ t) (innerForm_self_nonneg φ _)).trans_eq ?_
   rw [norm_smul, Real.norm_of_nonneg (by positivity), AdjointableMap.norm_mulLeft]
 
-/-- Left multiplication by `c` on the KSGNS module, as a continuous linear map. -/
-private noncomputable def leftMulKSGNS (c : A) : φ.KSGNS →L[ℂ] φ.KSGNS :=
-  (φ.toKSGNSLinearMap ∘ₗ rTensor E (AdjointableMap.mulLeft A c)).extendOfNorm φ.toKSGNSLinearMap
-
-private theorem leftMulKSGNS_toKSGNSLinearMap (c : A) (t : A ⊗[ℂ] E) :
-    φ.leftMulKSGNS c (φ.toKSGNSLinearMap t) =
-      φ.toKSGNSLinearMap (rTensor E (AdjointableMap.mulLeft A c) t) :=
-  LinearMap.extendOfNorm_eq φ.denseRange_toKSGNSLinearMap
-    ⟨‖c‖, φ.norm_toKSGNSLinearMap_rTensor_le c⟩ t
-
-private theorem inner_leftMulKSGNS_left (c : A) (u v : φ.KSGNS) :
-    inner C (φ.leftMulKSGNS c u) v = inner C u (φ.leftMulKSGNS (star c) v) := by
-  induction u using KSGNS.induction_on with
-  | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
-  | h t =>
-    induction v using KSGNS.induction_on with
-    | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
-    | h t' => simp [leftMulKSGNS_toKSGNSLinearMap, innerForm_rTensor_left]
-
 /-- Left multiplication by `c` on the KSGNS module, as an adjointable map. -/
 private noncomputable def leftMulAdjointable (c : A) : AdjointableMap C φ.KSGNS φ.KSGNS :=
-  .ofAdjointPair (φ.leftMulKSGNS c) (φ.leftMulKSGNS (star c)) (φ.inner_leftMulKSGNS_left c)
+  .extendOfAdjointPair (f := rTensor E (AdjointableMap.mulLeft A c))
+    (g := rTensor E (AdjointableMap.mulLeft A (star c))) φ.denseRange_toKSGNSLinearMap
+    φ.denseRange_toKSGNSLinearMap (fun t t' ↦ by simp [innerForm_rTensor_left])
+    ⟨‖c‖, φ.norm_toKSGNSLinearMap_rTensor_le c⟩
+
+private theorem leftMulAdjointable_toKSGNSLinearMap (c : A) (t : A ⊗[ℂ] E) :
+    φ.leftMulAdjointable c (φ.toKSGNSLinearMap t) =
+      φ.toKSGNSLinearMap (rTensor E (AdjointableMap.mulLeft A c) t) :=
+  AdjointableMap.extendOfAdjointPair_apply t
 
 private theorem leftMulAdjointable_toKSGNS (c a : A) (x : E) :
     φ.leftMulAdjointable c (φ.toKSGNS a x) = φ.toKSGNS (c * a) x := by
-  rw [leftMulAdjointable, AdjointableMap.ofAdjointPair_apply, ← toKSGNSLinearMap_tmul,
-    leftMulKSGNS_toKSGNSLinearMap]
-  simp
+  simpa using φ.leftMulAdjointable_toKSGNSLinearMap c (a ⊗ₜ x)
 
 private theorem adjoint_leftMulAdjointable (c : A) :
     (φ.leftMulAdjointable c).adjoint = φ.leftMulAdjointable (star c) :=
-  AdjointableMap.ext fun z ↦ by simp [leftMulAdjointable]
+  KSGNS.adjointableMap_ext fun a x ↦ by
+    rw [leftMulAdjointable, AdjointableMap.adjoint_extendOfAdjointPair,
+      leftMulAdjointable_toKSGNS, ← toKSGNSLinearMap_tmul,
+      AdjointableMap.extendOfAdjointPair_apply]
+    simp
 
 /-- The representation `π` of `A` on the KSGNS module by adjointable operators: left
 multiplication on the first factor, `π c (a ⊗ x) = (c * a) ⊗ x` (`ksgnsHom_toKSGNS`). -/
@@ -349,7 +341,7 @@ noncomputable def ksgnsHom : A →⋆ₙₐ[ℂ] AdjointableMap C φ.KSGNS φ.KS
 @[simp] theorem ksgnsHom_toKSGNSLinearMap (c : A) (t : A ⊗[ℂ] E) :
     φ.ksgnsHom c (φ.toKSGNSLinearMap t) =
       φ.toKSGNSLinearMap (rTensor E (AdjointableMap.mulLeft A c) t) :=
-  (AdjointableMap.ofAdjointPair_apply ..).trans (φ.leftMulKSGNS_toKSGNSLinearMap c t)
+  φ.leftMulAdjointable_toKSGNSLinearMap c t
 
 @[simp] theorem ksgnsHom_toKSGNS (c a : A) (x : E) :
     φ.ksgnsHom c (φ.toKSGNS a x) = φ.toKSGNS (c * a) x :=

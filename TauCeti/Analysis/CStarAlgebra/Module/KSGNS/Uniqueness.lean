@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Module.KSGNS.Dilation
+import TauCeti.Analysis.CStarAlgebra.Module.TensorInner
 import TauCeti.Topology.Algebra.Module.Span
 
 /-!
@@ -69,14 +70,10 @@ include hW
 
 private theorem inner_dilationLift (t t' : A ⊗[ℂ] E) :
     inner C (dilationLift ρ W t) (dilationLift ρ W t') = innerForm φ t t' := by
-  induction t using TensorProduct.inductionOn with
-  | add t₁ t₂ h₁ h₂ => simp [h₁, h₂]
-  | tmul a x =>
-    induction t' using TensorProduct.inductionOn with
-    | add t₁ t₂ h₁ h₂ => simp only [map_add, CStarModule.inner_add_right, h₁, h₂]
-    | tmul b y =>
+  simpa using CStarModule.inner_map_of_tmul (NonUnitalStarAlgHom.id ℂ C)
+    (ι := φ.toKSGNSLinearMap) (Q := dilationLift ρ W) (fun a x b y ↦ by
       simp [dilationLift_tmul, ← hW, map_mul, map_star, mul_apply_eq_comp,
-        AdjointableMap.star_eq_adjoint, AdjointableMap.adjoint_inner_right]
+        AdjointableMap.star_eq_adjoint, AdjointableMap.adjoint_inner_right]) t t'
 
 variable (hd : Dense (Submodule.span ℂ (Set.range fun p : A × E ↦ ρ p.1 (W p.2)) : Set G))
 

@@ -69,12 +69,13 @@ theorem exists_dilation_prod_standardModule {A B F : Type*}
     simp [V, ψ, AdjointableMap.one_def]
   obtain ⟨S, hS, hSV⟩ :=
     (ψ.isCountablyGenerated_ksgns hF).exists_adjoint_comp_self_eq_id_comp_eq_inl hV
-  refine ⟨(AdjointableMap.conjNonUnitalStarAlgHom hS).comp
+  refine ⟨(AdjointableMap.corner S hS).comp
     (ψ.ksgnsHom.comp (Unitization.inrNonUnitalStarAlgHom ℂ A)), fun a ↦ ?_⟩
   have hVa : V.adjoint.comp ((ψ.ksgnsHom a).comp V) = φ a :=
     (ψ.isStrict.ksgns_eq a).trans (by simp [ψ])
   rw [← hSV, ← hVa]
   ext x
-  simp [AdjointableMap.adjoint_apply_apply_of_adjoint_comp_self_eq_id hS]
+  simp [AdjointableMap.corner_apply,
+    AdjointableMap.adjoint_apply_apply_of_adjoint_comp_self_eq_id hS]
 
 end CompletelyPositiveMap
