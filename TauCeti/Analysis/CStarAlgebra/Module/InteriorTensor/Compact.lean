@@ -32,7 +32,9 @@ Proposition 4.7), also when `F` is not complete.
 * `TauCeti.InteriorTensorProduct.rTensor_mem_compactOperator`: `T ⊗ 1` is module-compact when `T`
   is and `B` acts by module-compact operators.
 * `NonUnitalStarAlgHom.compactOperatorStarAlgEquiv`: the `⋆`-isomorphism
-  `K_B(E) ≅ K_A(E ⊗_B F)`, `T ↦ T ⊗ 1`, when `φ` is an isomorphism of `B` onto `K_A(F)`.
+  `K_B(E) ≅ K_A(E ⊗_B F)`, `T ↦ T ⊗ 1`, when `φ` is an isomorphism of `B` onto `K_A(F)`, with
+  `coe_compactOperatorStarAlgEquiv_apply` and, for its inverse,
+  `rTensor_compactOperatorStarAlgEquiv_symm`.
 * `TauCeti.InteriorTensorProduct.rTensor_rankOne_op_smul_mem_compactOperator`: `θ_{x b, x'} ⊗ 1`
   is module-compact when `φ b` is, also when `F` is not complete, by approximating `φ b` with
   finite sums of rank-one operators. So `rTensor_mem_compactOperator` needs no completeness of `F`.
@@ -263,5 +265,17 @@ theorem _root_.NonUnitalStarAlgHom.coe_compactOperatorStarAlgEquiv_apply
       rTensor φ (T : AdjointableMap Bᵐᵒᵖ E E) :=
   (NonUnitalStarAlgHom.coe_compactOperatorIdealEquivOfInjective_apply _ _ _ _ T).trans <| by
     rw [NonUnitalStarAlgHom.rTensorAction_apply, TwoSidedIdeal.starAlgHom_apply]
+
+omit [CompleteSpace F] in
+/-- The inverse of `compactOperatorStarAlgEquiv` lifts `T ∈ K_A(E ⊗_B F)` to `K_B(E)`: `T` is the
+`rTensor φ` of its preimage. -/
+@[simp]
+theorem _root_.NonUnitalStarAlgHom.rTensor_compactOperatorStarAlgEquiv_symm
+    (hφ : Function.Injective φ) (hrange : Set.range φ = compactOperator A F F)
+    (T : compactOperatorIdeal A (InteriorTensorProduct E φ)) :
+    rTensor φ ((φ.compactOperatorStarAlgEquiv hφ hrange).symm T : AdjointableMap Bᵐᵒᵖ E E) =
+      T := by
+  rw [← φ.coe_compactOperatorStarAlgEquiv_apply hφ hrange,
+    StarAlgEquiv.apply_symm_apply]
 
 end TauCeti

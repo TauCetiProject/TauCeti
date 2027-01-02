@@ -25,7 +25,9 @@ whose image is `K_A(E)` is a `⋆`-isomorphism of `C` onto `K_A(E)`; for this `C
   and `y` in sets with dense spans are; `NonUnitalStarAlgHom.exists_apply_eq_of_mem_compactOperator`
   is the case of all rank-one operators.
 * `NonUnitalStarAlgHom.compactOperatorIdealEquivOfInjective`: the `⋆`-isomorphism
-  `C ≃⋆ₐ[ℂ] K_A(E)` given by an injective `f` with image `K_A(E)`.
+  `C ≃⋆ₐ[ℂ] K_A(E)` given by an injective `f` with image `K_A(E)`, with
+  `coe_compactOperatorIdealEquivOfInjective_apply` and, for its inverse,
+  `apply_compactOperatorIdealEquivOfInjective_symm`.
 -/
 
 public section
@@ -80,5 +82,14 @@ theorem _root_.NonUnitalStarAlgHom.coe_compactOperatorIdealEquivOfInjective_appl
     (hsurj : ∀ T ∈ compactOperator A E E, ∃ c, f c = T) (c : C) :
     (f.compactOperatorIdealEquivOfInjective hf hK hsurj c : AdjointableMap A E E) = f c :=
   TwoSidedIdeal.coe_equivOfInjective_apply ..
+
+/-- `f` sends the preimage of `T ∈ K_A(E)` under `compactOperatorIdealEquivOfInjective` to `T`. -/
+@[simp]
+theorem _root_.NonUnitalStarAlgHom.apply_compactOperatorIdealEquivOfInjective_symm
+    [CompleteSpace E] (hf : Function.Injective f) (hK : ∀ c, f c ∈ compactOperator A E E)
+    (hsurj : ∀ T ∈ compactOperator A E E, ∃ c, f c = T) (T : compactOperatorIdeal A E) :
+    f ((f.compactOperatorIdealEquivOfInjective hf hK hsurj).symm T) = T := by
+  rw [← f.coe_compactOperatorIdealEquivOfInjective_apply hf hK hsurj,
+    StarAlgEquiv.apply_symm_apply]
 
 end TauCeti
