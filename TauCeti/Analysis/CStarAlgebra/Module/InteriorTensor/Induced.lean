@@ -36,7 +36,8 @@ makes `⟨t, (1 ⊗ R²) t⟩ = ⟨(1 ⊗ R) t, (1 ⊗ R) t⟩` positive.
   extended to an adjointable map of interior tensor products.
 * `TauCeti.InteriorTensorProduct.unitaryOfAdjointPair`: the induced unitary when the two algebraic
   maps are inverse. The factors need not be complete.
-* `TauCeti.InteriorTensorProduct.rTensor φ T : AdjointableMap A (E ⊗_B F) (E' ⊗_B F)`, with
+* `TauCeti.InteriorTensorProduct.rTensor φ T : AdjointableMap A (E ⊗_B F) (E' ⊗_B F)`, injective
+  in `T` when `φ` is (`rTensor_injective`), with
   `rTensor_ofTensor`, `rTensor_tmul`, `adjoint_rTensor`, `norm_rTensor_le`, `rTensor_comp`,
   `rTensor_one`, `rTensor_id`, `rTensor_zero`, `rTensor_add`, `rTensor_neg`, `rTensor_sub`,
   `rTensor_smul`.
@@ -435,6 +436,20 @@ theorem rTensor_sub (S T : AdjointableMap Bᵐᵒᵖ E E') :
 theorem rTensor_smul (c : ℂ) (T : AdjointableMap Bᵐᵒᵖ E E') :
     rTensor φ (c • T) = c • rTensor φ T :=
   AdjointableMap.toContinuousLinearMap_injective <| ext fun x y => by simp [smul_tmul']
+
+/-- `T ↦ T ⊗ 1` is injective when `φ` is. -/
+theorem rTensor_injective (hφ : Function.Injective φ) :
+    Function.Injective (rTensor (E := E) (E' := E') φ) := fun S T h ↦ by
+  refine AdjointableMap.ext fun x ↦ sub_eq_zero.mp ?_
+  have hd (y : F) : tmul E' φ (S x - T x) y = 0 := by
+    rw [sub_tmul, ← rTensor_tmul (φ := φ) S, ← rTensor_tmul (φ := φ) T, h, sub_self]
+  generalize S x - T x = d at hd ⊢
+  -- `⟨y, φ⟨d, d⟩ y⟩ = ⟨d ⊗ y, d ⊗ y⟩` vanishes, so `φ⟨d, d⟩ = 0`.
+  have h0 : φ (unop (inner Bᵐᵒᵖ d d)) = 0 := AdjointableMap.inner_map_self_eq_zero.mp fun y ↦ by
+    rw [← inner_tmul_tmul, hd]
+    simp
+  rw [← map_zero φ] at h0
+  exact CStarModule.inner_self.mp (unop_injective ((hφ h0).trans unop_zero.symm))
 
 /-- `T ⊗ 1` depends continuously on `T`. -/
 @[fun_prop]

@@ -9,7 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Multiplier
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Nondegenerate
 public import TauCeti.Analysis.CStarAlgebra.Module.Full
 import TauCeti.Analysis.CStarAlgebra.Basic
-import TauCeti.Analysis.CStarAlgebra.Quotient
+import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Compact.Range
 import TauCeti.Topology.Algebra.Module.Span
 
 /-!
@@ -326,28 +326,19 @@ variable (φ : A →⋆ₙₐ[ℂ] AdjointableMap Bᵐᵒᵖ E E) (hφ : Functio
   (hE : CStarModule.IsFull Bᵐᵒᵖ E) (hK : ∀ a, φ a ∈ AdjointableMap.compactOperator Bᵐᵒᵖ E E)
   (hθ : ∀ x y : E, AdjointableMap.rankOne Bᵐᵒᵖ x y ∈ Set.range φ)
 
-include hθ in
-private theorem compactOperator_le_range {T : AdjointableMap Bᵐᵒᵖ E E}
-    (hT : T ∈ AdjointableMap.compactOperator Bᵐᵒᵖ E E) : ∃ a, φ a = T := by
-  have hc : IsClosed ((LinearMap.ofClass φ : A →ₗ[ℂ] AdjointableMap Bᵐᵒᵖ E E).range :
-      Set (AdjointableMap Bᵐᵒᵖ E E)) := by
-    rw [LinearMap.coe_range]
-    exact φ.isClosed_setRange
-  exact (AdjointableMap.compactOperator_le_iff hc).2 hθ hT
-
 /-- **Imprimitivity bimodules from faithful actions.** A full right Hilbert `B`-module `E` with a
 faithful left action of `A` by module-compact operators, such that every rank-one operator is the
 action of some element of `A`, is an `A`–`B` imprimitivity bimodule. -/
 noncomputable def ofAction : ImprimitivityBimodule A B E where
   isFull := hE
-  compactEquiv := (AdjointableMap.compactOperatorIdeal Bᵐᵒᵖ E).equivOfInjective φ hφ fun T =>
-    AdjointableMap.mem_compactOperatorIdeal.trans
-      ⟨compactOperator_le_range φ hθ, by rintro ⟨a, rfl⟩; exact hK a⟩
+  compactEquiv := φ.compactOperatorIdealEquivOfInjective hφ hK fun _ ↦
+    φ.exists_apply_eq_of_mem_compactOperator hθ
 
 @[simp]
 theorem action_ofAction : (ofAction φ hφ hE hK hθ).action = φ :=
   NonUnitalStarAlgHom.ext fun a ↦ by
-    rw [← coe_compactEquiv, ofAction, TwoSidedIdeal.coe_equivOfInjective_apply]
+    rw [← coe_compactEquiv, ofAction,
+      NonUnitalStarAlgHom.coe_compactOperatorIdealEquivOfInjective_apply]
 
 end OfAction
 

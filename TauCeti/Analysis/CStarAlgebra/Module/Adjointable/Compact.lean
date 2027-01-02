@@ -289,7 +289,9 @@ theorem rankOne_mem_of_dense_span {R : Submodule ℂ (AdjointableMap A E F)}
     (hs : Dense (Submodule.span ℂ s : Set F)) (y : E) (h : ∀ x ∈ s, rankOne A x y ∈ R) (x : F) :
     rankOne A x y ∈ R := by
   have hf := ((rankOneSL A E F).flip y).continuous
-  exact hf.apply_mem_of_dense_span hs hR h x
+  simpa only [ContinuousLinearMap.flip_apply, rankOneSL_apply] using
+    hf.apply_mem_of_dense_span hs hR
+      (fun x hx ↦ by simpa only [ContinuousLinearMap.flip_apply, rankOneSL_apply] using h x hx) x
 
 end RankOne
 
@@ -331,6 +333,18 @@ theorem compactOperator_le_iff {p : Submodule ℂ (AdjointableMap A E F)}
   rw [Submodule.span_le]
   rintro _ ⟨x, y, rfl⟩
   exact h x y
+
+/-- A closed subspace containing `θ_{x,y}` for `x` and `y` in sets with dense spans contains every
+module-compact operator. -/
+theorem compactOperator_le_of_dense_span {R : Submodule ℂ (AdjointableMap A E F)}
+    (hR : IsClosed (R : Set (AdjointableMap A E F))) {s : Set F} {t : Set E}
+    (hs : Dense (Submodule.span ℂ s : Set F)) (ht : Dense (Submodule.span ℂ t : Set E))
+    (h : ∀ x ∈ s, ∀ y ∈ t, rankOne A x y ∈ R) : compactOperator A E F ≤ R := by
+  refine (compactOperator_le_iff hR).2 fun x y ↦ ?_
+  simpa only [rankOneSL_apply] using
+    (rankOneSL A E F x).continuous.apply_mem_of_dense_span ht hR (fun y hy ↦ by
+      simpa only [rankOneSL_apply] using rankOne_mem_of_dense_span hR hs y
+        (fun x hx ↦ h x hx y hy) x) y
 
 /-- The linear span of the rank-one operators consists of the finite sums of rank-one
 operators. -/

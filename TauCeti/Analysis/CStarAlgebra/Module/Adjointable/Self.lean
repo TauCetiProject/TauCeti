@@ -10,6 +10,7 @@ public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Compact
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Nondegenerate
 public import TauCeti.Analysis.CStarAlgebra.Module.Self
 public import TauCeti.Analysis.CStarAlgebra.Multiplier.Basic
+import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Compact.Range
 import TauCeti.Analysis.CStarAlgebra.Module.Factorization
 
 /-!
@@ -252,17 +253,19 @@ theorem mulLeft_mem_compactOperator (a : A) : mulLeft A a ∈ compactOperator A�
   have h := rankOne_mem_compactOperator (A := Aᵐᵒᵖ) a e
   rwa [rankOne_eq_mulLeft, he] at h
 
+/-- Every rank-one operator `θ_{a,b} = L_{a * star b}` on the right self-module of `A` is a left
+multiplication. -/
+private theorem rankOne_mem_range_mulLeftStarHom (a b : A) :
+    rankOne Aᵐᵒᵖ a b ∈ Set.range (mulLeftStarHom A) :=
+  ⟨a * star b, by simp [rankOne_eq_mulLeft]⟩
+
 /-- An adjointable operator on the right self-module of `A` is module-compact if and only if it is
 left multiplication by an element of `A`. -/
 theorem mem_compactOperator_mulOpposite_iff {T : AdjointableMap Aᵐᵒᵖ A A} :
     T ∈ compactOperator Aᵐᵒᵖ A A ↔ ∃ a : A, mulLeft A a = T := by
   refine ⟨fun hT ↦ ?_, fun ⟨a, ha⟩ ↦ ha ▸ mulLeft_mem_compactOperator a⟩
-  -- The range of `a ↦ L_a` is a closed subspace containing every rank-one operator.
-  have hle := (compactOperator_le_iff (p := LinearMap.range (LinearMap.ofClass (mulLeftStarHom A)))
-    (by rw [LinearMap.coe_range, LinearMap.coe_ofClass, coe_mulLeftStarHom]
-        exact isClosed_range_mulLeft)).mpr
-      fun a b ↦ ⟨a * star b, by simp [rankOne_eq_mulLeft]⟩
-  obtain ⟨a, rfl⟩ := hle hT
+  obtain ⟨a, rfl⟩ := (mulLeftStarHom A).exists_apply_eq_of_mem_compactOperator
+    rankOne_mem_range_mulLeftStarHom hT
   exact ⟨a, by simp⟩
 
 /-- The module-compact operators on the right self-module of `A` are exactly the left
@@ -276,15 +279,18 @@ variable (A) in
 operators on its right self-module. -/
 noncomputable def compactOperatorMulOppositeStarAlgEquiv :
     A ≃⋆ₐ[ℂ] compactOperatorIdeal Aᵐᵒᵖ A :=
-  (compactOperatorIdeal Aᵐᵒᵖ A).equivOfInjective (mulLeftStarHom A)
-    isometry_mulLeftStarHom.injective fun T => by
-      rw [mem_compactOperatorIdeal, mem_compactOperator_mulOpposite_iff]
-      simp only [mulLeftStarHom_apply]
+  (mulLeftStarHom A).compactOperatorIdealEquivOfInjective isometry_mulLeftStarHom.injective
+    (fun a ↦ by
+      rw [mulLeftStarHom_apply]
+      exact mulLeft_mem_compactOperator a)
+    fun _ ↦ (mulLeftStarHom A).exists_apply_eq_of_mem_compactOperator
+      rankOne_mem_range_mulLeftStarHom
 
 @[simp]
 theorem coe_compactOperatorMulOppositeStarAlgEquiv_apply (a : A) :
     (compactOperatorMulOppositeStarAlgEquiv A a : AdjointableMap Aᵐᵒᵖ A A) = mulLeft A a :=
-  (TwoSidedIdeal.coe_equivOfInjective_apply ..).trans (mulLeftStarHom_apply a)
+  (NonUnitalStarAlgHom.coe_compactOperatorIdealEquivOfInjective_apply ..).trans
+    (mulLeftStarHom_apply a)
 
 /-- The inverse of `compactOperatorMulOppositeStarAlgEquiv` sends `θ_{a,b}` to `a * star b`. -/
 @[simp]

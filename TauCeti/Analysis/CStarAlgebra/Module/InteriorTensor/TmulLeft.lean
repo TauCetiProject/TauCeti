@@ -17,9 +17,11 @@ Let `E` be a right Hilbert `B`-module and `(F, φ)` a Hilbert `A`-module with a 
 
 ## Main declarations
 
+* `TauCeti.InteriorTensorProduct.contract φ x`: the contraction `x' ⊗ y ↦ φ ⟨x, x'⟩ y` of algebraic
+  tensors with `x`, bounded by `‖x‖` (`norm_lift_contract_le`) also when `F` is not complete.
 * `TauCeti.InteriorTensorProduct.tmulLeft φ x`: the adjointable map `y ↦ x ⊗ y`, with
-  `adjoint_tmulLeft_tmul`, `adjoint_tmulLeft_comp_tmulLeft` and `rTensor_comp_tmulLeft`, and the
-  balancing relation `tmulLeft_op_smul`.
+  `adjoint_tmulLeft_ofTensor`, `adjoint_tmulLeft_tmul`, `adjoint_tmulLeft_comp_tmulLeft` and
+  `rTensor_comp_tmulLeft`, and the balancing relation `tmulLeft_op_smul`.
 
 ## References
 
@@ -46,19 +48,25 @@ open InteriorTensor
 namespace InteriorTensorProduct
 
 variable (φ) in
-/-- The bilinear map `(x', y) ↦ φ ⟨x, x'⟩ y`. -/
-private noncomputable def contract (x : E) : E →ₗ[ℂ] F →ₗ[ℂ] F :=
+/-- The bilinear map `(x', y) ↦ φ ⟨x, x'⟩ y`. Its linearization `TensorProduct.lift (contract φ x)`
+contracts an algebraic tensor with `x`; it is bounded by `‖x‖` for the norm of `E ⊗_B F`
+(`norm_lift_contract_le`), also when `F` is not complete, and it is the adjoint of `tmulLeft φ x`
+(`adjoint_tmulLeft_ofTensor`). -/
+noncomputable def contract (x : E) : E →ₗ[ℂ] F →ₗ[ℂ] F :=
   LinearMap.mk₂ ℂ (fun x' y ↦ φ (unop (inner Bᵐᵒᵖ x x')) y)
     (fun x₁ x₂ y ↦ by simp) (fun c x' y ↦ by simp)
     (fun x' y₁ y₂ ↦ map_add _ _ _) (fun c x' y ↦ map_smul _ _ _)
 
 omit [StarOrderedRing A] [StarOrderedRing B] [CompleteSpace F] in
-private theorem contract_apply (x x' : E) (y : F) :
+@[simp]
+theorem contract_apply (x x' : E) (y : F) :
     contract φ x x' y = φ (unop (inner Bᵐᵒᵖ x x')) y := by
   simp [contract]
 
 omit [CompleteSpace F] in
-private theorem inner_contract (x : E) (y : F) (t : E ⊗[ℂ] F) :
+/-- The contraction with `x` is adjoint to `y ↦ x ⊗ y` on algebraic tensors:
+`⟨y, c_x(t)⟩ = ⟨x ⊗ y, t⟩`. -/
+theorem inner_lift_contract (x : E) (y : F) (t : E ⊗[ℂ] F) :
     inner A y (TensorProduct.lift (contract φ x) t) = inner A (tmul E φ x y) (ofTensor E φ t) := by
   rw [← ofTensor_tmul, inner_ofTensor_ofTensor]
   induction t using TensorProduct.inductionOn with
@@ -66,14 +74,15 @@ private theorem inner_contract (x : E) (y : F) (t : E ⊗[ℂ] F) :
   | tmul x' y' => rw [TensorProduct.lift.tmul, contract_apply, innerForm_tmul_tmul]
 
 omit [CompleteSpace F] in
-private theorem norm_lift_contract_le (x : E) (t : E ⊗[ℂ] F) :
+/-- The contraction with `x` is bounded by `‖x‖`: `‖c_x(t)‖ ≤ ‖x‖ ‖t‖`. -/
+theorem norm_lift_contract_le (x : E) (t : E ⊗[ℂ] F) :
     ‖TensorProduct.lift (contract φ x) t‖ ≤ ‖x‖ * ‖ofTensor E φ t‖ := by
   set w := TensorProduct.lift (contract φ x) t with hw
   obtain h | h := (norm_nonneg w).eq_or_lt'
   · rw [h]; positivity
   refine le_of_mul_le_mul_left ?_ h
   calc ‖w‖ * ‖w‖ = ‖inner A (tmul E φ x w) (ofTensor E φ t)‖ := by
-        rw [← inner_contract, ← hw, ← CStarModule.norm_sq_eq A (x := w), sq]
+        rw [← inner_lift_contract, ← hw, ← CStarModule.norm_sq_eq A (x := w), sq]
     _ ≤ ‖x‖ * ‖w‖ * ‖ofTensor E φ t‖ :=
         (CStarModule.norm_inner_le (A := A) (InteriorTensorProduct E φ)).trans <|
           mul_le_mul_of_nonneg_right (norm_tmul_le _ _) (norm_nonneg _)
@@ -90,11 +99,18 @@ noncomputable def tmulLeft (x : E) : AdjointableMap A F (InteriorTensorProduct E
   adjoint' := lift (contract φ x) ‖x‖ (norm_lift_contract_le x)
   inner_map_eq' y z := by
     refine induction_on z (isClosed_eq (by fun_prop) (by fun_prop)) fun t ↦ ?_
-    rw [lift_ofTensor, inner_contract, LinearMap.mkContinuous_apply, LinearMap.coe_mk,
+    rw [lift_ofTensor, inner_lift_contract, LinearMap.mkContinuous_apply, LinearMap.coe_mk,
       AddHom.coe_mk]
 
 @[simp]
 theorem tmulLeft_apply (x : E) (y : F) : tmulLeft φ x y = tmul E φ x y := (rfl)
+
+/-- On algebraic tensors the adjoint of `y ↦ x ⊗ y` is the contraction with `x`. -/
+@[simp]
+theorem adjoint_tmulLeft_ofTensor (x : E) (t : E ⊗[ℂ] F) :
+    (tmulLeft φ x).adjoint (ofTensor E φ t) = TensorProduct.lift (contract φ x) t := by
+  refine (AdjointableMap.adjoint_mk_apply ..).trans ?_
+  rw [lift_ofTensor]
 
 @[simp]
 theorem adjoint_tmulLeft_tmul (x x' : E) (y : F) :
