@@ -553,15 +553,9 @@ theorem comul_convMul {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
     simpa only [LinearMap.comp_apply, LinearMap.mul'_apply, LinearEquiv.coe_toLinearMap] using
       (LinearMap.congr_fun LinearMap.mul'_tensor (comul a ⊗ₜ[R] comul b)).symm
   apply (WithConv.mulTensorEquiv R A A).injective
-  calc
-    _ = mulTensorEquiv R A A (comul f) * mulTensorEquiv R A A (comul g) := by
-      simp only [mulTensorEquiv_comul, LinearMap.convMul_def, TensorProduct.map_comp,
-        LinearMap.comp_assoc, hm]
-    -- The pure-tensor rule needs only the coproduct data on `A`.
-    _ = _ := by
-      let : NonUnitalNonAssocSemiring (ConvolutionDual R A ⊗[R] ConvolutionDual R A) :=
-        Algebra.TensorProduct.instNonUnitalNonAssocSemiring
-      simp [← (ℛ R f).eq, ← (ℛ R g).eq, Finset.sum_mul, Finset.mul_sum]
+  rw [mulTensorEquiv_mul]
+  simp only [mulTensorEquiv_comul, LinearMap.convMul_def, TensorProduct.map_comp,
+    LinearMap.comp_assoc, hm]
 
 variable (k : Type u) (H : Type v) [CommSemiring k] [Semiring H] [Bialgebra k H]
   [Module.Finite k H] [Module.Projective k H]

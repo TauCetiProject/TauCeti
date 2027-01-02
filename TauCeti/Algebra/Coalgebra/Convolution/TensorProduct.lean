@@ -100,13 +100,21 @@ theorem mulTensorEquiv_eq_mulTensorAlgHom
   | tmul f g => simp
   | add x y hx hy => simp only [map_add, hx, hy]
 
-/-- For coalgebras `A` and `B`, the comparison of duals is multiplicative for the convolution
-products. -/
+end Coalgebra
+
+variable [CoalgebraStruct R A] [CoalgebraStruct R B] in
+/-- The comparison of duals preserves convolution products for arbitrary coproducts
+on `A` and `B`. -/
 @[simp]
 theorem mulTensorEquiv_mul (s t : WithConv (Module.Dual R A) ⊗[R] WithConv (Module.Dual R B)) :
     mulTensorEquiv R A B (s * t) = mulTensorEquiv R A B s * mulTensorEquiv R A B t := by
-  simp only [mulTensorEquiv_eq_mulTensorAlgHom, map_mul]
-
-end Coalgebra
+  let : NonUnitalNonAssocSemiring (WithConv (Module.Dual R A) ⊗[R] WithConv (Module.Dual R B)) :=
+    Algebra.TensorProduct.instNonUnitalNonAssocSemiring
+  induction s with
+  | add x y hx hy => simp only [add_mul, map_add, hx, hy]
+  | tmul f g =>
+    induction t with
+    | add x y hx hy => simp only [mul_add, map_add, hx, hy]
+    | tmul h k => simp
 
 end WithConv
