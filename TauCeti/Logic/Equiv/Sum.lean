@@ -32,6 +32,9 @@ As a consequence, an equivalence `e : X ⊕ α ≃ X ⊕ β` that fixes `Sum.inl
 summand to `Equiv.sumRestrictRight e he : α ≃ β`, with `⇑e = Sum.map id (e.sumRestrictRight he)`
 (`Equiv.coe_eq_sumMap_sumRestrictRight`).
 
+An equivalence `e : α ⊕ β ≃ α' ⊕ β'` that maps left elements to left elements and right elements to
+right elements is `Equiv.sumCongr f g` for some `f` and `g` (`Equiv.exists_eq_sumCongr`).
+
 The constructor equations for `Equiv.subtypeSum` compute the equivalence between a subtype of
 a sum and the sum of the two restricted subtypes, in both directions.
 
@@ -165,6 +168,20 @@ theorem coe_eq_sumMap_sumRestrictRight {X α β : Type*} (e : X ⊕ α ≃ X ⊕
     (he : ∀ x, e (.inl x) = .inl x) :
     (e : X ⊕ α → X ⊕ β) = Sum.map id (e.sumRestrictRight he) :=
   funext fun i ↦ i.casesOn he fun a ↦ (e.inr_sumRestrictRight_apply he a).symm
+
+/-- An equivalence of sums that maps left elements to left elements and right elements to right
+elements is the sum of two equivalences. -/
+theorem exists_eq_sumCongr {α β α' β' : Type*} (e : α ⊕ β ≃ α' ⊕ β')
+    (h : ∀ x, (e x).isLeft = x.isLeft) : ∃ (f : α ≃ α') (g : β ≃ β'), e = f.sumCongr g := by
+  have hr (x : α ⊕ β) : (e x).isRight = x.isRight := by
+    rw [← Sum.bnot_isLeft, ← Sum.bnot_isLeft, h x]
+  refine ⟨(sumIsLeft.symm.trans (e.subtypeEquiv fun x ↦ by rw [h x])).trans sumIsLeft,
+    (sumIsRight.symm.trans (e.subtypeEquiv fun x ↦ by rw [hr x])).trans sumIsRight, Equiv.ext ?_⟩
+  rintro (a | b)
+  · obtain ⟨a', ha'⟩ := Sum.isLeft_iff.mp (h (.inl a))
+    simp [ha']
+  · obtain ⟨b', hb'⟩ := Sum.isRight_iff.mp (hr (.inr b))
+    simp [hb']
 
 /-- `Equiv.sumSigmaDistrib` sends the part of a disjoint union indexed by `α` to the first
 summand. -/

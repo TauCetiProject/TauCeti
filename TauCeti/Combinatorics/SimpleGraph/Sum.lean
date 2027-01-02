@@ -12,6 +12,7 @@ import Mathlib.Data.Fin.VecNotation
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.Subgraph
 import TauCeti.Data.Sym.Sym2
+import TauCeti.Logic.Equiv.Sum
 
 /-!
 # Disjoint sums of graphs
@@ -72,6 +73,11 @@ two sides. The supremum of the two graphs is the join of `G` and `H`.
   `SimpleGraph.nonempty_iso_top_sum_induce_of_adj` — a graph splits as a disjoint sum along a
   vertex set with no edges leaving it, an empty summand can be dropped, and an edge whose ends
   have no other neighbours splits off as a copy of `K₂`.
+* `SimpleGraph.Iso.exists_eq_sumCongr` — an isomorphism of disjoint sums that preserves the sides
+  is the sum of two isomorphisms.
+* `SimpleGraph.Preconnected.reachable_sum_inl_iff`,
+  `SimpleGraph.Preconnected.reachable_sum_inr_iff` — a preconnected summand is the set of vertices
+  reachable from any one of its vertices.
 * `SimpleGraph.Preconnected.nonempty_iso_top_fin_two_of_adj` — a preconnected graph with an edge
   whose ends have no other neighbours is `K₂`.
 -/
@@ -303,6 +309,37 @@ theorem Iso.sumEmpty_symm_apply [IsEmpty W] (G : SimpleGraph V) (H : SimpleGraph
     (Iso.sumEmpty G H).symm x = (Equiv.sumEmpty V W).symm x :=
   by
   rfl
+
+/-- An isomorphism of disjoint sums that maps left vertices to left vertices and right vertices to
+right vertices is the sum of two isomorphisms. -/
+theorem Iso.exists_eq_sumCongr {V' W' : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
+    {G' : SimpleGraph V'} {H' : SimpleGraph W'} (ψ : G ⊕g H ≃g G' ⊕g H')
+    (h : ∀ x, (ψ x).isLeft = x.isLeft) :
+    ∃ (α : G ≃g G') (β : H ≃g H'), ψ = α.sumCongr β := by
+  obtain ⟨f, g, hfg⟩ := ψ.toEquiv.exists_eq_sumCongr h
+  have hl (x : V) : ψ (.inl x) = .inl (f x) := by simpa using congr($hfg (.inl x))
+  have hr (x : W) : ψ (.inr x) = .inr (g x) := by simpa using congr($hfg (.inr x))
+  refine ⟨⟨f, fun {x y} ↦ ?_⟩, ⟨g, fun {x y} ↦ ?_⟩, RelIso.ext ?_⟩
+  · simpa [hl] using ψ.map_adj_iff (v := .inl x) (w := .inl y)
+  · simpa [hr] using ψ.map_adj_iff (v := .inr x) (w := .inr y)
+  · rintro (x | x) <;> simp [hl, hr]
+
+/-- If `G` is preconnected, the vertices of the disjoint sum `G ⊕g H` that can be reached from a
+vertex of `G` are those of `G`. -/
+theorem Preconnected.reachable_sum_inl_iff {G : SimpleGraph V} {H : SimpleGraph W}
+    (hG : G.Preconnected) {v : V} {x : V ⊕ W} :
+    (G ⊕g H).Reachable (.inl v) x ↔ x.isLeft := by
+  rcases x with x | x
+  · simpa using (hG v x).map (Embedding.sumInl (H := H)).toHom
+  · simpa using not_reachable_sum_inl_inr v x
+
+/-- If `H` is preconnected, the vertices of the disjoint sum `G ⊕g H` that can be reached from a
+vertex of `H` are those of `H`. -/
+theorem Preconnected.reachable_sum_inr_iff {G : SimpleGraph V} {H : SimpleGraph W}
+    (hH : H.Preconnected) {w : W} {x : V ⊕ W} :
+    (G ⊕g H).Reachable (.inr w) x ↔ x.isRight := by
+  rw [← Iso.sumComm.reachable_iff]
+  simpa using hH.reachable_sum_inl_iff (H := G) (v := w) (x := x.swap)
 
 /-- If `a` and `b` are adjacent and have no other neighbours, then `G` is the disjoint union of
 the edge `⊤` on `Fin 2` and the subgraph induced on the other vertices. -/

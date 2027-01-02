@@ -39,6 +39,8 @@ automorphism (`SimpleGraph.Hom.isoOfBijective`).
 * `SimpleGraph.Iso.compl` — a graph isomorphism as an isomorphism of the complements;
 * `SimpleGraph.Iso.deleteEdges` — a graph isomorphism as an isomorphism between the graphs with a
   set of edges and its image deleted;
+* `SimpleGraph.Iso.supEdge` — a graph isomorphism as an isomorphism between the graphs with an edge
+  and its image added;
 * `SimpleGraph.Iso.instMulActionEdgeSet` — the action of `G ≃g G` on `G.edgeSet`, with
   `SimpleGraph.Iso.smul_eq_mapEdgeSet` evaluating it;
 * `SimpleGraph.Iso.instMulActionDart` — the action of `G ≃g G` on `G.Dart`, with
@@ -421,6 +423,24 @@ theorem deleteEdges_apply {G : SimpleGraph V} {G' : SimpleGraph W} (φ : G ≃g 
 @[simp]
 theorem deleteEdges_symm_apply {G : SimpleGraph V} {G' : SimpleGraph W} (φ : G ≃g G')
     (s : Set (Sym2 V)) (w : W) : (φ.deleteEdges s).symm w = φ.symm w :=
+  (rfl)
+
+/-- A graph isomorphism `φ` from `G` to `G'` is also an isomorphism from the graph obtained from `G`
+by adding an edge between `a` and `b` to the graph obtained from `G'` by adding an edge between
+`φ a` and `φ b`. -/
+def supEdge {G : SimpleGraph V} {G' : SimpleGraph W} (φ : G ≃g G') (a b : V) :
+    G ⊔ edge a b ≃g G' ⊔ edge (φ a) (φ b) where
+  toEquiv := φ.toEquiv
+  map_rel_iff' {x y} := by simp [edge_adj, φ.map_adj_iff]
+
+@[simp]
+theorem supEdge_apply {G : SimpleGraph V} {G' : SimpleGraph W} (φ : G ≃g G') (a b v : V) :
+    φ.supEdge a b v = φ v :=
+  (rfl)
+
+@[simp]
+theorem supEdge_symm_apply {G : SimpleGraph V} {G' : SimpleGraph W} (φ : G ≃g G') (a b : V)
+    (w : W) : (φ.supEdge a b).symm w = φ.symm w :=
   (rfl)
 
 variable {G : SimpleGraph V}

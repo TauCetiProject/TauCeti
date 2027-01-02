@@ -8,17 +8,20 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Combinatorics.SimpleGraph.Sum
 import TauCeti.Combinatorics.SimpleGraph.Acyclic
+import TauCeti.Combinatorics.SimpleGraph.EdgeSum
 
 /-!
 # Disjoint sums of forests and trees
 
 A disjoint sum of graphs is acyclic exactly when both summands are, and joining two trees by one
-edge gives a tree.
+edge gives a tree. Conversely, every edge of a tree cuts it into two trees that it joins.
 
 ## Main results
 
 * `SimpleGraph.isAcyclic_sum_iff`: `G ⊕g H` is acyclic exactly when `G` and `H` are.
 * `SimpleGraph.IsTree.sum_sup_edge`: two trees joined by an edge form a tree.
+* `SimpleGraph.IsTree.exists_iso_sum_sup_edge`: a tree is obtained by joining the two trees into
+  which one of its edges cuts it.
 -/
 
 public section
@@ -44,5 +47,16 @@ theorem IsTree.sum_sup_edge {v : V} {w : W} (hG : G.IsTree) (hH : H.IsTree) :
   ⟨hG.connected.sum_sup_edge hH.connected,
     (isAcyclic_sum_iff.2 ⟨hG.isAcyclic, hH.isAcyclic⟩).sup_edge_of_not_reachable
       (not_reachable_sum_inl_inr v w)⟩
+
+/-- **Cutting a tree at an edge.** Let `ab` be an edge of a tree `G`. Then the vertices split into a
+set `S` containing `a` and its complement, containing `b`, such that both induce trees and `G` is
+obtained from these by joining them by the edge `ab`. -/
+theorem IsTree.exists_iso_sum_sup_edge {a b : V} (hG : G.IsTree) (hab : G.Adj a b) :
+    ∃ (S : Set V) (ha : a ∈ S) (hb : b ∈ Sᶜ), (G.induce S).IsTree ∧ (G.induce Sᶜ).IsTree ∧
+      ∃ φ : (G.induce S ⊕g G.induce Sᶜ) ⊔ edge (.inl ⟨a, ha⟩) (.inr ⟨b, hb⟩) ≃g G,
+        ∀ x, φ x = x.elim Subtype.val Subtype.val := by
+  obtain ⟨S, ha, hb, hS, hS', φ, hφ⟩ := (isAcyclic_iff_forall_adj_isBridge.1 hG.isAcyclic
+    hab).exists_iso_sum_sup_edge hG.connected.preconnected
+  exact ⟨S, ha, hb, ⟨hS, hG.isAcyclic.induce S⟩, ⟨hS', hG.isAcyclic.induce Sᶜ⟩, φ, hφ⟩
 
 end SimpleGraph

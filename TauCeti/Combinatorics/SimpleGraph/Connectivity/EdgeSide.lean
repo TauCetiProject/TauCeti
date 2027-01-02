@@ -25,8 +25,10 @@ In an acyclic graph the unique path between two vertices uses an edge exactly wh
 separates them, so a path from a vertex on the side of `u` crosses `s(u, v)` exactly when it ends
 off that side. These are the facts used to read off minimum cuts from weighted trees.
 
-Three facts about deleting an edge need no finiteness. After deleting `s(u, v)`, every vertex
-reachable from `u` is still reachable from `u` or from `v`. Every vertex `z ≠ r` reachable from `r`
+Four facts about deleting an edge need no finiteness. After deleting `s(u, v)`, every vertex
+reachable from `u` is still reachable from `u` or from `v`. If `s(u, v)` is a bridge of a
+preconnected graph, the components of `u` and `v` after deleting it are complementary
+(`SimpleGraph.IsBridge.compl_supp_connectedComponentMk`). Every vertex `z ≠ r` reachable from `r`
 is still reachable from some neighbour `y` of `r` after deleting `s(y, r)`
 (`SimpleGraph.Reachable.exists_adj_reachable_deleteEdges`). And if deleting an edge `f` separates
 two joined vertices `u`, `v`, then replacing `f` by the edge `uv` leaves the reachability relation
@@ -77,6 +79,16 @@ theorem Reachable.reachable_deleteEdges_or_reachable_deleteEdges (h : G.Reachabl
   rcases hw with rfl | rfl
   · exact .inl hxw.symm
   · exact .inr hxw.symm
+
+/-- In a preconnected graph, once a bridge `s(u, v)` is deleted, the vertices outside the connected
+component of `u` form the connected component of `v`. -/
+theorem IsBridge.compl_supp_connectedComponentMk (hG : G.Preconnected) (h : G.IsBridge s(u, v)) :
+    ((G.deleteEdges {s(u, v)}).connectedComponentMk u).suppᶜ =
+      ((G.deleteEdges {s(u, v)}).connectedComponentMk v).supp := by
+  ext x
+  simp only [Set.mem_compl_iff, ConnectedComponent.mem_supp_iff, ConnectedComponent.eq]
+  exact ⟨fun hx ↦ (((hG u x).reachable_deleteEdges_or_reachable_deleteEdges).resolve_left
+    fun hu ↦ hx hu.symm).symm, fun hv hu ↦ isBridge_iff.1 h (hu.symm.trans hv)⟩
 
 /-- Every vertex `z ≠ r` reachable from `r` is still reachable from some neighbour `y` of `r` after
 the edge `s(y, r)` is deleted. -/
@@ -217,10 +229,9 @@ theorem IsBridge.disjoint_edgeSide (h : G.IsBridge s(u, v)) :
 of `u`. -/
 theorem IsBridge.compl_edgeSide [DecidableEq V] (hG : G.Preconnected) (h : G.IsBridge s(u, v)) :
     (G.edgeSide u v)ᶜ = G.edgeSide v u := by
-  ext x
-  rw [Finset.mem_compl]
-  refine ⟨fun hx ↦ ((hG u x).mem_edgeSide_or_mem_edgeSide).resolve_left hx, fun hx hu ↦ ?_⟩
-  exact Finset.disjoint_left.mp h.disjoint_edgeSide hu hx
+  refine Finset.coe_injective ?_
+  rw [Finset.coe_compl, coe_edgeSide, coe_edgeSide, h.compl_supp_connectedComponentMk hG,
+    Sym2.eq_swap]
 
 /-- An edge other than `s(u, v)` has both of its ends on the side of `u`, or neither. -/
 theorem Adj.mem_edgeSide_iff {y z : V} (h : G.Adj y z) (he : s(y, z) ≠ s(u, v)) :
