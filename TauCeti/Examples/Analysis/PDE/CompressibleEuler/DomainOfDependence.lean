@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.Galilean
 import Mathlib.Analysis.Normed.Module.Normalize
 import TauCeti.Analysis.PDE.CompressibleEuler.CausalCurve.CausalPast
+import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.InitialTime
 import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.Monotone
 
 /-!

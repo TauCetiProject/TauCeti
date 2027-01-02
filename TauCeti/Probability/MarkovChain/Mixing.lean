@@ -54,6 +54,8 @@ of `ℕ∞`, with value `⊤` if there is no such time.
 * `Kernel.mixingTime`: the mixing time `t_mix(ε)`.
 * `Kernel.mixingTime_eq_of_map_apply`: conjugating a kernel by a measurable equivalence does not
   change the mixing time with respect to the transported reference measure.
+* `Kernel.ceil_le_mixingTime_of_forall_lt_tvToStationary`: if `ε < d(t)` for every `t < r`, then
+  `⌈r⌉₊ ≤ t_mix(ε)`.
 * `Kernel.mixingTime_le_ceil_log_sub_log_div`: if `d(t) ≤ C exp (-r t)` for every `t`, then
   `t_mix(ε) ≤ ⌈(log C - log ε) / r⌉₊`.
 * `Kernel.mixingTime_le_iff`: for a Markov kernel on a finite space with measurable
@@ -323,6 +325,16 @@ is at most `t`. -/
 theorem mixingTime_le_of_tvToStationary_le (h : κ.tvToStationary π t ≤ ε) :
     κ.mixingTime π ε ≤ t :=
   iInf₂_le t h
+
+/-- If the distance to the reference measure exceeds `ε` at every time `t < r`, then the mixing time
+is at least `⌈r⌉₊`. -/
+theorem ceil_le_mixingTime_of_forall_lt_tvToStationary {r : ℝ}
+    (h : ∀ t : ℕ, (t : ℝ) < r → ε < κ.tvToStationary π t) :
+    (⌈r⌉₊ : ℕ∞) ≤ κ.mixingTime π ε := by
+  rw [mixingTime_def]
+  refine le_iInf₂ fun t ht ↦ Nat.cast_le.2 (Nat.ceil_le.2 ?_)
+  by_contra! hlt
+  exact (h t hlt).not_ge ht
 
 /-- **Mixing time from an exponential bound.** If `d(t) ≤ C exp (-r t)` for every `t`, with `0 < r`,
 then for `0 < ε` the mixing time is at most `⌈(log C - log ε) / r⌉₊`. -/

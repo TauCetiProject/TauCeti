@@ -33,7 +33,8 @@ of `L` to that of `L'`, and the two orientations are compared by
 `TauCeti.SeibergWitten.neg_one_pow_smul_map_detLineCongr_splitDetLineOrientation`: with `k_T` and
 `c_T` the dimensions of the kernel and of the cokernel of `T`, and `2k` the index of `L`, the
 orientation of `det L` given by `x`, multiplied by `(-1) ^ k`, is carried to
-`(-1) ^ ((c_T - k_T) / 2)` times that of `det L'` given by the image of `x`.
+`(-1) ^ ((c_T - k_T) / 2)` times that of `det L'` given by the image of `x`. In particular the
+determinant signs of the two orientations differ by the factor `(-1) ^ ((c_T - k_T) / 2)`.
 
 ## Main definitions
 
@@ -51,6 +52,8 @@ orientation of `det L` given by `x`, multiplied by `(-1) ^ k`, is carried to
 * `TauCeti.SeibergWitten.splitDetLineOrientation_units_smul`: scaling `x` scales the orientation.
 * `TauCeti.SeibergWitten.neg_one_pow_smul_map_detLineCongr_splitDetLineOrientation`: the conjugation
   sign.
+* `TauCeti.SeibergWitten.detLineSign_splitDetLineOrientation_eq_negOnePow_mul`: the conjugation sign
+  for determinant signs.
 
 ## References
 
@@ -348,5 +351,42 @@ theorem neg_one_pow_smul_map_detLineCongr_splitDetLineOrientation
   rw [splitDetLineOrientation_eq H hx hz hz₀, splitDetLineOrientation_eq H' _ hz' hz'₀,
     detLineCongr_eq hc₁ hc₂ hLL]
   simpa only [ContinuousLinearMap.detLineCongr_def, Module.Ray.map_apply] using h
+
+/-- **The conjugation sign for determinant signs.** In the situation of
+`TauCeti.SeibergWitten.neg_one_pow_smul_map_detLineCongr_splitDetLineOrientation`, the determinant
+sign of the orientation of `det L'` given by the image of `x` is `(-1) ^ ((c_T - k_T) / 2)` times
+that of the orientation of `det L` given by `x`. There is no condition on the index: both signs are
+`0` unless `L` is bijective, and then the index is `0`. -/
+theorem detLineSign_splitDetLineOrientation_eq_negOnePow_mul
+    (H' : IsSplitDeformation T' D' J' JQ' L') {e₁ : M ≃L[ℝ] M'} {e₂ : N ≃L[ℝ] N'}
+    {j₁ : P ≃L[ℝ] P'} {j₂ : Q ≃L[ℝ] Q'} {c₁ : (M × P) ≃L[ℝ] M' × P'}
+    {c₂ : (N × Q) ≃L[ℝ] N' × Q'}
+    (Cj : IsConjugateIntertwiner D D' J JQ J' JQ' j₁ j₂)
+    (C : IsConjugation T T' L L' e₁ e₂ j₁ j₂ c₁ c₂)
+    {kT cT : ℕ} (hT₁ : finrank ℝ (LinearMap.ker (T : M →ₗ[ℝ] N)) = kT)
+    (hT₂ : finrank ℝ (N ⧸ LinearMap.range (T : M →ₗ[ℝ] N)) = cT)
+    {x : T.detLine} (hx : x ≠ 0) :
+    ((splitDetLineOrientation H' (x := T.detLineCongr e₁ e₂ C.comp_left x)
+        ((LinearEquiv.map_ne_zero_iff _).2 hx)).detLineSign : ℤ) =
+      ((cT - kT : ℤ) / 2).negOnePow * (splitDetLineOrientation H hx).detLineSign := by
+  -- Conjugation of determinant lines preserves signs.
+  have hsign : (Module.Ray.map (L.detLineCongr c₁ c₂ C.comp_eq)
+      (splitDetLineOrientation H hx)).detLineSign = (splitDetLineOrientation H hx).detLineSign := by
+    rw [ContinuousLinearMap.detLineCongr_def, Module.Ray.detLineSign_map_detLineCongr]
+  by_cases hL : Function.Bijective L
+  · have hk : L.index = 2 * (0 : ℕ) := by
+      simpa using L.index_eq_zero_of_bijective hL
+    have key := congrArg Module.Ray.detLineSign
+      (neg_one_pow_smul_map_detLineCongr_splitDetLineOrientation H H' Cj C hT₁ hT₂ hk hx)
+    rw [pow_zero, one_smul, hsign, Module.Ray.detLineSign_units_smul] at key
+    rw [key, SignType.coe_mul, ← mul_assoc]
+    rcases Int.even_or_odd ((cT - kT : ℤ) / 2) with he | he
+    · simp [he.neg_one_zpow, Int.negOnePow_even _ he]
+    · simp [he.neg_one_zpow, Int.negOnePow_odd _ he]
+  · have hL' : ¬ Function.Bijective (L' : M' × P' →ₗ[ℝ] N' × Q') := by
+      rwa [← Module.Ray.detLineSign_eq_zero_iff (Module.Ray.map (L.detLineCongr c₁ c₂ C.comp_eq)
+        (splitDetLineOrientation H hx)), hsign, Module.Ray.detLineSign_eq_zero_iff]
+    rw [Module.Ray.detLineSign_of_not_bijective hL, Module.Ray.detLineSign_of_not_bijective hL',
+      SignType.coe_zero, mul_zero]
 
 end TauCeti.SeibergWitten

@@ -52,6 +52,10 @@ class of `x` to the stable-range component of `x`
 * `Module.End.IsStable.isCompl_iSup_ker_pow_iInf_range_pow`,
   `Module.End.IsStable.bijOn_iInf_range_pow`: a stable endomorphism splits the module into its
   stable kernel and its stable range, and is a bijection of the latter.
+* `Module.End.IsStable.iInf_range_pow_le_of_commute`,
+  `Module.End.IsStable.iInf_range_pow_eq_of_commute`: for commuting stable endomorphisms, an
+  inclusion of the stable kernels reverses to the stable ranges; in particular endomorphisms with
+  the same stable kernel have the same stable range.
 * `Module.End.isStable_zero`, `Module.End.isStable_of_isUnit`,
   `Module.End.isStable_of_isNilpotent`, `Module.End.isStable_of_isArtinian_of_isNoetherian`:
   examples of stable endomorphisms.
@@ -179,6 +183,12 @@ theorem eventually_iInf_range_pow_eq (h : T.IsStable) :
   rw [iInf_range_pow_eq_of_isCompl hc h]
   exact T.iterateRange.monotone hn
 
+/-- For a stable endomorphism the decreasing chain of the ranges of the powers stops. -/
+theorem exists_range_pow_succ_eq (h : T.IsStable) :
+    ∃ n, range (T ^ (n + 1)) = range (T ^ n) := by
+  obtain ⟨n, hn⟩ := Filter.eventually_atTop.1 h.eventually_iInf_range_pow_eq
+  exact ⟨n, (hn _ n.le_succ).symm.trans (hn n le_rfl)⟩
+
 /-- A stable endomorphism has a power `T ^ c`, `c ≠ 0`, whose kernel is the stable kernel and
 whose range is the stable range. -/
 theorem exists_ker_pow_eq_iSup_and_range_pow_eq_iInf (h : T.IsStable) :
@@ -214,6 +224,25 @@ theorem disjoint_iInf_range_pow_ker (h : T.IsStable) :
   obtain ⟨c, hc, h⟩ := h
   rw [iInf_range_pow_eq_of_isCompl hc h]
   exact disjoint_range_pow_ker_of_isCompl hc h
+
+/-- For commuting stable endomorphisms `T` and `T'`, an inclusion of the stable kernel of `T` in
+that of `T'` gives the reverse inclusion of the stable ranges. -/
+theorem iInf_range_pow_le_of_commute {T' : Module.End R M} (h : T.IsStable)
+    (h' : T'.IsStable) (hTT' : Commute T T') (hker : ⨆ n, ker (T ^ n) ≤ ⨆ n, ker (T' ^ n)) :
+    ⨅ n, range (T' ^ n) ≤ ⨅ n, range (T ^ n) := by
+  obtain ⟨c, -, hc, -⟩ := h'.exists_ker_pow_eq_iSup_and_range_pow_eq_iInf
+  -- `T' ^ c` kills the stable kernel of `T` and preserves its stable range
+  refine (iInf_le _ c).trans ?_
+  rw [range_eq_map, ← h.isCompl_iSup_ker_pow_iInf_range_pow.sup_eq_top, Submodule.map_sup,
+    le_ker_iff_map.1 (hker.trans hc.ge), bot_sup_eq]
+  exact map_iInf_range_pow_le (hTT'.pow_right c).eq
+
+/-- **Commuting stable endomorphisms with the same stable kernel have the same stable range.** -/
+theorem iInf_range_pow_eq_of_commute {T' : Module.End R M} (h : T.IsStable) (h' : T'.IsStable)
+    (hTT' : Commute T T') (hker : ⨆ n, ker (T ^ n) = ⨆ n, ker (T' ^ n)) :
+    ⨅ n, range (T ^ n) = ⨅ n, range (T' ^ n) :=
+  le_antisymm (h'.iInf_range_pow_le_of_commute h hTT'.symm hker.ge)
+    (h.iInf_range_pow_le_of_commute h' hTT' hker.le)
 
 end IsStable
 

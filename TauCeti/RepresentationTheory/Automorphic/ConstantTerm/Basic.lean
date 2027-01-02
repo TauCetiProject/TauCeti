@@ -8,6 +8,8 @@ module
 public import Mathlib.MeasureTheory.Integral.Average
 public import TauCeti.Analysis.Asymptotics.ModerateGrowth
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
+public import TauCeti.Topology.Algebra.Group.Height
+import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
@@ -38,7 +40,10 @@ and for Borel measurable left `Γ`-invariant `f` it is the average over any fund
 (`Subgroup.constantTerm_eq_setAverage`). It can also be written as an integral against a compactly
 supported probability measure on `N`, the same for all `f`
 (`Subgroup.exists_isProbabilityMeasure_constantTerm_eq_integral`); regularity and growth of `f` pass
-to the constant term through this formula.
+to the constant term through this formula. A bound of `f` by a power of a height passes to the
+constant term without any measurability, since `f` takes on `N g` only the values that it takes on
+`C g` for a fixed compact subset `C` of `N`
+(`Subgroup.exists_isCompact_forall_exists_apply_mul_eq`).
 
 ## Main results
 
@@ -50,12 +55,21 @@ to the constant term through this formula.
   under the elements of `Γ` normalising `N` (`Subgroup.constantTerm_mul_left_of_mem_normalizer`);
   for a parabolic subgroup `P` these include the rational points of `P`.
 * `Subgroup.constantTerm_mul_left_of_mem_sup`: both invariances together.
+* `Subgroup.constantTerm_eq_of_continuousMulEquiv`: transport along an isomorphism `N ≃ₜ* N'`, for
+  subgroups of possibly different groups. In particular the constant term along `N` can be computed
+  in any subgroup containing `N` (`Subgroup.constantTerm_subgroupOf`).
 * `Subgroup.constantTerm_constantTerm`: taking the constant term is idempotent.
 * `Subgroup.constantTerm_eq_self`: a left `N`-invariant function is its own constant term. In
   particular the constant term along the trivial subgroup is the identity
   (`Subgroup.constantTerm_bot`).
+* `Subgroup.integrable_cutoffMeasure_subgroupOf`: for continuous `f`, the function `n ↦ f(n g)` is
+  integrable over the compact space `(Γ ∩ N) \ N`.
 * `Subgroup.continuous_constantTerm`, `TauCeti.HasModerateGrowth.constantTerm`: the constant term is
   continuous, and has moderate growth if `f` does.
+* `TauCeti.GroupHeight.exists_forall_norm_constantTerm_le`: if `f` is bounded by a multiple of a
+  real power of a height, so is its constant term, with the same exponent.
+* `Subgroup.norm_constantTerm_sub_le`: a bound for `f(n g) - v` for all `n ∈ N` bounds the distance
+  of the constant term at `g` to `v`.
 
 ## References
 
@@ -139,7 +153,7 @@ theorem constantTerm_comp_mul_right (f : 𝒢 → V) (y : 𝒢) :
 omit [TopologicalSpace 𝒢] [IsTopologicalGroup 𝒢] [LocallyCompactSpace N] in
 variable {Γ N} in
 /-- If `f` is left invariant under `Γ ∩ N`, then so is `n ↦ f (n * g)` on `N`. -/
-private theorem apply_coe_mul_mul {W : Type*} {f : 𝒢 → W} (hinv : ∀ γ ∈ Γ ⊓ N, ∀ x, f (γ * x) = f x)
+theorem apply_coe_mul_mul {W : Type*} {f : 𝒢 → W} (hinv : ∀ γ ∈ Γ ⊓ N, ∀ x, f (γ * x) = f x)
     (g : 𝒢) {γ : N} (hγ : γ ∈ Γ.subgroupOf N) (n : N) : f ((γ * n : N) * g) = f (n * g) := by
   rw [coe_mul, mul_assoc]
   exact hinv γ ⟨mem_subgroupOf.mp hγ, γ.property⟩ _
@@ -173,9 +187,50 @@ theorem constantTerm_eq_setAverage [MeasurableSpace N] [BorelSpace N] {μ : Meas
     (hf.comp (by fun_prop : Continuous fun n : N ↦ (n : 𝒢) * g).measurable)
     (apply_smul_coe_mul hinv g)).average_eq
 
+/-- **Transport of structure along an isomorphism of `N`.** Let `φ : N ≃ₜ* N'` be an isomorphism of
+topological groups carrying `Γ ∩ N` onto `Γ' ∩ N'`, and let `f'` be Borel measurable and left
+invariant under `Γ' ∩ N'`. If the function `n ↦ f' (n * g')` on `N'` is carried by `φ` to the
+function `n ↦ f (n * g)` on `N`, the constant term of `f'` along `N'` at `g'` is the constant term
+of `f` along `N` at `g`. The ambient groups of `N` and `N'` need not be isomorphic. -/
+theorem constantTerm_eq_of_continuousMulEquiv {𝒢' : Type*} [Group 𝒢'] [TopologicalSpace 𝒢']
+    [IsTopologicalGroup 𝒢'] {Γ' N' : Subgroup 𝒢'} [LocallyCompactSpace N'] (φ : N ≃ₜ* N')
+    (hφ : ∀ n : N, (φ n : 𝒢') ∈ Γ' ↔ (n : 𝒢) ∈ Γ) {f : 𝒢 → V} {f' : 𝒢' → V}
+    (hf : Measurable[borel 𝒢', borel V] f')
+    (hinv : ∀ γ ∈ Γ' ⊓ N', ∀ x, f' (γ * x) = f' x) {g : 𝒢} {g' : 𝒢'}
+    (h : ∀ n : N, f' (φ n * g') = f (n * g)) :
+    Γ'.constantTerm N' f' g' = Γ.constantTerm N f g := by
+  borelize 𝒢' ↥N ↥N' V
+  have := φ.toHomeomorph.symm.isEmbedding.secondCountableTopology
+  have := φ.toHomeomorph.symm.isEmbedding.t2Space
+  -- `φ` restricts to a bijection of the discrete subgroups, preserving counting measure
+  let σ : Γ.subgroupOf N ≃ Γ'.subgroupOf N' :=
+    φ.toEquiv.subtypeEquiv fun n ↦ (hφ n).symm
+  have : Countable (Γ.subgroupOf N) := countable_of_discreteTopology _
+  have : Countable (Γ'.subgroupOf N') := σ.symm.injective.countable
+  let σm : Γ.subgroupOf N ≃ᵐ Γ'.subgroupOf N' :=
+    ⟨σ, measurable_of_countable _, measurable_of_countable _⟩
+  have hσ : MeasurePreserving σm count count := σ.measurePreserving_count
+  let T : N ≃ᵐ N' := φ.toHomeomorph.toMeasurableEquiv
+  have hTφ (n : N) : T n = φ n := congrFun (Homeomorph.toMeasurableEquiv_coe _) n
+  have hσφ (l : Γ.subgroupOf N) : (σm l : N') = φ l := rfl -- by definition of `σ`
+  have hT (l : Γ.subgroupOf N) (n : N) : T (l • n) = σm l • T n := by
+    rw [hTφ, hTφ, Subgroup.smul_def, Subgroup.smul_def, smul_eq_mul, smul_eq_mul, map_mul, hσφ]
+  -- compare the Haar measure `μ` of `N` with its image, a Haar measure of `N'`
+  let μ : Measure N := haar
+  have : (μ.map T).IsHaarMeasure := φ.isHaarMeasure_map μ
+  have : HasOrbitCutoff (count : Measure (Γ'.subgroupOf N')) N' :=
+    hσ.map_eq ▸ ((isOrbitCutoff_orbitCutoff (count : Measure (Γ.subgroupOf N))).map
+      σm.measurable T hT).hasOrbitCutoff
+  rw [constantTerm_eq_average _ _ (μ.map T), constantTerm_eq_average _ _ μ]
+  refine ((identDistrib_cutoffMeasure_comp hσ ⟨T.measurable, rfl⟩ hT (F := fun n ↦ f' (n * g'))
+    (hf.comp (by fun_prop : Continuous fun n : N' ↦ (n : 𝒢') * g').measurable)
+    (apply_smul_coe_mul hinv g')).average_eq.symm).trans ?_
+  exact congrArg (fun F : N → V ↦ ⨍ n, F n ∂(Γ.subgroupOf N).cutoffMeasure μ)
+    (funext fun n ↦ by rw [Function.comp_apply, hTφ, h])
+
 /-- **Transport of structure.** An isomorphism `e` of topological groups carrying `Γ` to `Γ'` and
-`N` to `N'` carries the constant term of `f ∘ e` along `N` to the constant term of `f` along
-`N'`. -/
+`N` to `N'` carries the constant term of `f ∘ e` along `N` to the constant term of `f` along `N'`,
+for Borel measurable `f` left invariant under `Γ' ∩ N'`. -/
 theorem constantTerm_map_continuousMulEquiv {𝒢' : Type*} [Group 𝒢'] [TopologicalSpace 𝒢']
     [IsTopologicalGroup 𝒢'] (e : 𝒢 ≃ₜ* 𝒢') {Γ' N' : Subgroup 𝒢'} [LocallyCompactSpace N']
     (hΓ : Γ.map (e : 𝒢 →* 𝒢') = Γ') (hN : N.map (e : 𝒢 →* 𝒢') = N') {f : 𝒢' → V}
@@ -183,38 +238,33 @@ theorem constantTerm_map_continuousMulEquiv {𝒢' : Type*} [Group 𝒢'] [Topol
     (hinv : ∀ γ ∈ Γ' ⊓ N', ∀ x, f (γ * x) = f x) (g : 𝒢) :
     Γ'.constantTerm N' f (e g) = Γ.constantTerm N (f ∘ e) g := by
   subst hΓ hN
-  borelize 𝒢' ↥N ↥(N.map (e : 𝒢 →* 𝒢')) V
   let eN : N ≃ₜ* N.map (e : 𝒢 →* 𝒢') := e.subgroupMap N
   have he (n : N) : (eN n : 𝒢') = e n := e.coe_subgroupMap_apply N n
-  have := eN.toHomeomorph.symm.isEmbedding.secondCountableTopology
-  have := eN.toHomeomorph.symm.isEmbedding.t2Space
-  -- `e` restricts to a bijection of the discrete subgroups, preserving counting measure
-  let σ : Γ.subgroupOf N ≃ (Γ.map (e : 𝒢 →* 𝒢')).subgroupOf (N.map (e : 𝒢 →* 𝒢')) :=
-    eN.toEquiv.subtypeEquiv fun n ↦ by simp [mem_subgroupOf, he]
-  have : Countable (Γ.subgroupOf N) := countable_of_discreteTopology _
-  have : Countable ((Γ.map (e : 𝒢 →* 𝒢')).subgroupOf (N.map (e : 𝒢 →* 𝒢'))) :=
-    σ.symm.injective.countable
-  let σm : Γ.subgroupOf N ≃ᵐ (Γ.map (e : 𝒢 →* 𝒢')).subgroupOf (N.map (e : 𝒢 →* 𝒢')) :=
-    ⟨σ, measurable_of_countable _, measurable_of_countable _⟩
-  have hσ : MeasurePreserving σm count count := σ.measurePreserving_count
-  let T : N ≃ᵐ N.map (e : 𝒢 →* 𝒢') := eN.toHomeomorph.toMeasurableEquiv
-  have hTe (n : N) : T n = eN n := congrFun (Homeomorph.toMeasurableEquiv_coe _) n
-  have hσe (l : Γ.subgroupOf N) : (σm l : N.map (e : 𝒢 →* 𝒢')) = eN l := rfl -- by definition of `σ`
-  have hT (l : Γ.subgroupOf N) (n : N) : T (l • n) = σm l • T n := by
-    rw [hTe, hTe, Subgroup.smul_def, Subgroup.smul_def, smul_eq_mul, smul_eq_mul, map_mul, hσe]
-  -- compare the Haar measure `μ` of `N` with its image, a Haar measure of `N'`
-  let μ : Measure N := haar
-  have : (μ.map T).IsHaarMeasure := eN.isHaarMeasure_map μ
-  have : HasOrbitCutoff (count : Measure ((Γ.map (e : 𝒢 →* 𝒢')).subgroupOf
-      (N.map (e : 𝒢 →* 𝒢')))) (N.map (e : 𝒢 →* 𝒢')) :=
-    hσ.map_eq ▸ ((isOrbitCutoff_orbitCutoff (count : Measure (Γ.subgroupOf N))).map
-      σm.measurable T hT).hasOrbitCutoff
-  rw [constantTerm_eq_average _ _ (μ.map T), constantTerm_eq_average _ _ μ]
-  refine ((identDistrib_cutoffMeasure_comp hσ ⟨T.measurable, rfl⟩ hT (F := fun n ↦ f (n * e g))
-    (hf.comp (by fun_prop : Continuous fun n : N.map (e : 𝒢 →* 𝒢') ↦ (n : 𝒢') * e g).measurable)
-    (apply_smul_coe_mul hinv (e g))).average_eq.symm).trans ?_
-  refine congrArg (fun F : N → V ↦ ⨍ n, F n ∂(Γ.subgroupOf N).cutoffMeasure μ) (funext fun n ↦ ?_)
-  simp [hTe, he]
+  exact constantTerm_eq_of_continuousMulEquiv Γ N eN (fun n ↦ by simp [he]) hf hinv
+    fun n ↦ by simp [he]
+
+omit [LocallyCompactSpace N] [SecondCountableTopology N] [T2Space N]
+  [DiscreteTopology (Γ.subgroupOf N)] in
+/-- **Constant terms inside a subgroup.** Let `M ≤ N` and let `f` be Borel measurable and left
+invariant under `Γ ∩ M`. The constant term of `f` along `M` at a point `n * g` of the coset `N g`
+can be computed in the group `N`: it is the constant term at `n` of the function `x ↦ f (x * g)` on
+`N`. -/
+theorem constantTerm_subgroupOf {M : Subgroup 𝒢} [LocallyCompactSpace M]
+    [LocallyCompactSpace (M.subgroupOf N)] [SecondCountableTopology M] [T2Space M]
+    [DiscreteTopology (Γ.subgroupOf M)] (hMN : M ≤ N) {f : 𝒢 → V}
+    (hf : Measurable[borel 𝒢, borel V] f) (hinv : ∀ γ ∈ Γ ⊓ M, ∀ x, f (γ * x) = f x)
+    (n : N) (g : 𝒢) :
+    (Γ.subgroupOf N).constantTerm (M.subgroupOf N) (fun x : N ↦ f (x * g)) n =
+      Γ.constantTerm M f (n * g) := by
+  borelize 𝒢 ↥N V
+  have hf' : Measurable fun x : N ↦ f (x * g) :=
+    hf.comp (by fun_prop : Continuous fun x : N ↦ (x : 𝒢) * g).measurable
+  refine constantTerm_eq_of_continuousMulEquiv Γ M (subgroupOfContinuousMulEquivOfLe hMN).symm
+    (fun m ↦ by rw [subgroupOfContinuousMulEquivOfLe_symm_apply, mem_subgroupOf]) hf'
+    (fun γ hγ x ↦ ?_) fun m ↦ ?_
+  · rw [coe_mul, mul_assoc]
+    exact hinv γ ⟨mem_subgroupOf.mp hγ.1, mem_subgroupOf.mp hγ.2⟩ _
+  · rw [subgroupOfContinuousMulEquivOfLe_symm_apply, coe_mul, mul_assoc]
 
 /-- **Constant terms along conjugate subgroups.** For `γ ∈ Γ` and `N' = γ N γ⁻¹`, the constant term
 along `N'` at `γ g` is the constant term along `N` at `g`, if `f` is left invariant under `γ` and
@@ -329,8 +379,9 @@ theorem exists_isProbabilityMeasure_constantTerm_eq_integral.{w} [MeasurableSpac
 
 variable {Γ N} in
 omit [NormedSpace ℝ V] in
-/-- A continuous left `Γ ∩ N`-invariant function is integrable over `(Γ ∩ N) \ N`. -/
-private theorem integrable_cutoffMeasure_subgroupOf [MeasurableSpace N] [BorelSpace N]
+/-- If `f` is continuous and left invariant under `Γ ∩ N`, and `(Γ ∩ N) \ N` is compact, then
+`n ↦ f (n * g)` is integrable over `(Γ ∩ N) \ N`, for every Haar measure of `N`. -/
+theorem integrable_cutoffMeasure_subgroupOf [MeasurableSpace N] [BorelSpace N]
     {μ : Measure N} [μ.IsHaarMeasure] {f : 𝒢 → V} (hf : Continuous f)
     (hinv : ∀ γ ∈ Γ ⊓ N, ∀ x, f (γ * x) = f x) (g : 𝒢) :
     Integrable (fun n : N ↦ f (n * g)) ((Γ.subgroupOf N).cutoffMeasure μ) := by
@@ -364,6 +415,18 @@ theorem constantTerm_const [CompleteSpace V] (c : V) :
     Γ.constantTerm N (fun _ ↦ c) = fun _ ↦ c := by
   borelize ↥N
   exact funext fun _ ↦ by rw [constantTerm_eq_average Γ N haar, average_const]
+
+variable {Γ N} in
+/-- **The oscillation along `N` bounds the distance to the constant term.** If the values of `f` on
+the coset `N g` are within `c` of `v`, so is the constant term at `g`. -/
+theorem norm_constantTerm_sub_le [CompleteSpace V] {f : 𝒢 → V} (hf : Continuous f)
+    (hinv : ∀ γ ∈ Γ ⊓ N, ∀ x, f (γ * x) = f x) {g : 𝒢} {v : V} {c : ℝ}
+    (h : ∀ n ∈ N, ‖f (n * g) - v‖ ≤ c) : ‖Γ.constantTerm N f g - v‖ ≤ c := by
+  have hsub := congrFun (constantTerm_sub Γ N hf hinv (continuous_const (y := v))
+    fun _ _ _ ↦ rfl) g
+  rw [Pi.sub_apply, constantTerm_const] at hsub
+  rw [← hsub]
+  exact norm_constantTerm_le h
 
 variable {Γ N} in
 /-- A left `N`-invariant function is its own constant term along `N`. -/
@@ -422,3 +485,22 @@ theorem TauCeti.HasModerateGrowth.constantTerm {𝒢 V : Type*} [Group 𝒢] [To
   rw [hρ hf hinv]
   refine (norm_integral_le_of_norm_le_const (C := A * H g ^ r) ?_).trans_eq (by simp)
   filter_upwards [hρC] with n hn using h (⟨n, mem_image_of_mem _ hn⟩, g)
+
+/-- **The constant term does not raise the growth exponent, with a uniform constant.** For a height
+`H` and a real exponent `r`, also a negative one, there is a constant `C` such that
+`‖f‖ ≤ A * H ^ r` implies `‖f_N‖ ≤ C * A * H ^ r`, for all left `Γ ∩ N`-invariant functions `f`. -/
+theorem TauCeti.GroupHeight.exists_forall_norm_constantTerm_le.{w} {𝒢 : Type*} [Group 𝒢]
+    [TopologicalSpace 𝒢] [IsTopologicalGroup 𝒢] (H : TauCeti.GroupHeight 𝒢) (Γ N : Subgroup 𝒢)
+    [LocallyCompactSpace N] [CompactSpace (N ⧸ Γ.subgroupOf N)] (r : ℝ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {V : Type w} [NormedAddCommGroup V] [NormedSpace ℝ V] {f : 𝒢 → V},
+      (∀ γ ∈ Γ ⊓ N, ∀ x, f (γ * x) = f x) → ∀ {A : ℝ}, (∀ x, ‖f x‖ ≤ A * H x ^ r) →
+        ∀ x, ‖Γ.constantTerm N f x‖ ≤ C * A * H x ^ r := by
+  obtain ⟨S, -, hS, hfS⟩ := Γ.exists_isCompact_forall_exists_apply_mul_eq N
+  obtain ⟨C, hC, hmul⟩ := H.exists_forall_mem_mul_rpow_le hS r
+  refine ⟨C, hC, fun {V _ _ f} hinv A hA x ↦ Subgroup.norm_constantTerm_le fun n hn ↦ ?_⟩
+  have hA₀ : 0 ≤ A := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hA 1))
+    (Real.rpow_pos_of_pos (H.pos 1) r)
+  obtain ⟨k, hk, hnk⟩ := hfS hinv n hn x
+  calc ‖f (n * x)‖ ≤ A * H (k * x) ^ r := hnk ▸ hA _
+    _ ≤ A * (C * H x ^ r) := mul_le_mul_of_nonneg_left (hmul k hk x) hA₀
+    _ = C * A * H x ^ r := by ring

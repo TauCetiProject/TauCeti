@@ -27,7 +27,10 @@ exactly when its Gram matrix is the diagonal matrix of its squared norms
 For a family `u` of real vectors of norm at most `1` and a family `v` of real unit vectors, the
 increments `A p p + A q q - 2 A p q` of the entrywise product `gram ℝ u ⊙ gram ℝ v` are at most
 those of the sum `gram ℝ u + gram ℝ v`
-(`Matrix.gram_hadamard_gram_increment_le_gram_add_gram_increment`).
+(`Matrix.gram_hadamard_gram_increment_le_gram_add_gram_increment`). For arbitrary real vectors,
+weighting each family by the norms of the other gives the covariance comparison used in Chevet's
+inequality (`Matrix.gram_hadamard_gram_increment_le_weighted`, Halko, Martinsson and Tropp,
+SIAM Review 53 (2011), Proposition 10.1).
 -/
 
 public section
@@ -94,3 +97,22 @@ theorem Matrix.gram_hadamard_gram_increment_le_gram_add_gram_increment {ι E F :
   have hb : ⟪v p, v q⟫ ≤ 1 := by simpa [hv] using real_inner_le_norm (v p) (v q)
   simp only [hadamard_apply, Matrix.add_apply, gram_apply, real_inner_self_eq_norm_sq, hv]
   nlinarith [mul_nonneg (sub_nonneg.2 ha) (sub_nonneg.2 hb)]
+
+open scoped Matrix RealInnerProductSpace in
+/-- Write `K = gram ℝ u ⊙ gram ℝ v`. The increment `K i i + K j j - 2 * K i j` is bounded by
+the corresponding increment of the sum of the Gram matrices of `‖v i‖ • u i` and `‖u i‖ • v i`. -/
+theorem Matrix.gram_hadamard_gram_increment_le_weighted {ι E F : Type*}
+    [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [SeminormedAddCommGroup F] [InnerProductSpace ℝ F]
+    (u : ι → E) (v : ι → F) (i j : ι) :
+    let K := gram ℝ u ⊙ gram ℝ v
+    let L := gram ℝ (fun p ↦ ‖v p‖ • u p) + gram ℝ (fun p ↦ ‖u p‖ • v p)
+    K i i + K j j - 2 * K i j ≤ L i i + L j j - 2 * L i j := by
+  dsimp only
+  simp only [hadamard_apply, Matrix.add_apply, gram_apply, real_inner_smul_left,
+    real_inner_smul_right, real_inner_self_eq_norm_sq, norm_smul,
+    Real.norm_of_nonneg (norm_nonneg _)]
+  have hu := sub_nonneg.mpr (real_inner_le_norm (u i) (u j))
+  have hv := sub_nonneg.mpr (real_inner_le_norm (v i) (v j))
+  -- The difference is a squared difference of norm products plus twice the product of the gaps.
+  nlinarith only [sq_nonneg (‖u i‖ * ‖v i‖ - ‖u j‖ * ‖v j‖), mul_nonneg hu hv]

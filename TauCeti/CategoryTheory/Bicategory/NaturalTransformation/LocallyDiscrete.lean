@@ -480,6 +480,21 @@ lemma pullbackCompInv_comp_naturality (θ : (f ⋙ g).toPseudofunctor.comp F ⟶
     (pullbackCompInv_naturality_hom_app f g F φ Y)).trans ((θ.app y).toFunctor.map_id _))).trans
       (Category.id_comp _)
 
+/-- Composing with the restriction of `pullbackCompInv` along a functor `s` does not change the
+naturality isomorphisms of a strong transformation into `Cat`. -/
+lemma whiskerLeft_pullbackCompInv_comp_naturality_hom_app {Δ : Type*} [Category* Δ] (s : Δ ⥤ Γ)
+    {G : LocallyDiscrete Δ ⥤ᵖ Cat.{v₅, u₅}}
+    (θ : s.toPseudofunctor.comp ((f ⋙ g).toPseudofunctor.comp F) ⟶ G)
+    {x y : LocallyDiscrete Δ} (φ : x ⟶ y) (Y : F.obj ⟨g.obj (f.obj (s.obj x.as))⟩) :
+    ((s.toPseudofunctor.whiskerLeft (pullbackCompInv f g F) ≫ θ).naturality φ).hom.toNatTrans.app
+        Y = (θ.naturality φ).hom.toNatTrans.app Y := by
+  refine (StrongTrans.comp_naturality_hom_app
+    (s.toPseudofunctor.whiskerLeft (pullbackCompInv f g F)) θ φ Y).trans ?_
+  -- As in `pullbackCompInv_comp_naturality`.
+  exact (congrArg (· ≫ _) ((congrArg (θ.app y).toFunctor.map
+    (pullbackCompInv_naturality_hom_app f g F (s.map φ.as).toLoc Y)).trans
+      ((θ.app y).toFunctor.map_id _))).trans (Category.id_comp _)
+
 end Cat
 
 /-- The adjoint equivalence between the pullback along `f ⋙ g` and the pullback along `g` and then
