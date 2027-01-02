@@ -10,6 +10,7 @@ import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Kronecker
 public import TauCeti.RepresentationTheory.Rep.Ihom
 public import TauCeti.Algebra.Homology.Embedding.Regrade
+import TauCeti.Algebra.Homology.Embedding.Restriction.Surjective
 public import TauCeti.Algebra.Homology.Kronecker
 public import Mathlib.Algebra.Category.ModuleCat.Injective
 
@@ -18,25 +19,24 @@ public import Mathlib.Algebra.Category.ModuleCat.Injective
 
 For a finite group, the Tate complex of the contragredient `Homₖ(M, V)`, with trivial action
 on the target module `V`, is the `V`-valued dual of the original Tate complex with the indices
-related by `i ↦ -1 - i`. The two sides of the norm splice exchange roles. If `V` is injective,
-this gives the corresponding duality on Tate cohomology. The coefficients are the internal
-hom into the trivial representation on `V`. For `V = k`,
+related by `i ↦ -1 - i`. The two sides of the norm splice exchange roles. This induces a
+pairing on Tate cohomology, which is a duality if `V` is injective. The coefficients are the
+internal hom into the trivial representation on `V`. For `V = k`,
 `Representation.linHom_trivial_eq_dual` identifies these coefficients with the scalar
 contragredient, giving ordinary linear duality when `k` is self-injective, for example a field.
 
 The comparison uses Mathlib's inhomogeneous chain and cochain complexes,
 `Rep.sum_inhomogeneousCochains_d_eq_sum_inhomogeneousChains_d` for their adjointness, and the
-Kronecker equivalence `TauCeti.ChainComplex.kroneckerEquiv` for homology with
-injective coefficients.
+Kronecker map `TauCeti.ChainComplex.kronecker`, which is bijective for injective targets.
 It is natural under change of coefficients and group isomorphisms, with the contragredient
 map on the dual coefficient modules.
 
 ## Main results
 
 * `tateComplexDualIso`: the reflected duality isomorphism of Tate complexes.
-* `tateCohomologyDualEquiv`: cohomology of the dual representation identifies with the
-  module of linear maps from cohomology of the original representation in complementary degree.
-* `tateCohomologyDualEquiv_map`: naturality of the cohomology pairing under transpose
+* `tateCohomologyKronecker`: the complementary-degree pairing in Tate cohomology.
+* `tateCohomologyDualEquiv`: the linear equivalence given by that pairing for injective targets.
+* `tateCohomologyKronecker_map`: naturality of the cohomology pairing under transpose
   morphisms and inverse group isomorphisms.
 -/
 
@@ -219,12 +219,18 @@ private theorem tateComplexDualEquiv_d_norm
 
 /-- The differentials of the two Tate complexes are transposes under the complementary
 degree pairings. This includes the differential given by the norm. -/
-theorem tateComplexDualEquiv_d (i i' j j' : ℤ) (hi : i + 1 = i')
+theorem tateComplexDualEquiv_d (i i' j j' : ℤ)
     (h : i + j = -1) (h' : i' + j' = -1)
     (f : (tateComplex (Rep.of (M.ρ.linHom (Representation.trivial k G V)))).X i) :
     tateComplexDualEquiv M V i' j' h'
       ((tateComplex (Rep.of (M.ρ.linHom (Representation.trivial k G V)))).d i i' f) =
       (tateComplex M).d j' j ≫ tateComplexDualEquiv M V i j h f := by
+  by_cases hi : i + 1 = i'
+  case neg =>
+    have hj : ¬ j' + 1 = j := by omega
+    rw [HomologicalComplex.shape _ _ _ (by simpa only [up_Rel] using hi),
+      HomologicalComplex.shape _ _ _ (by simpa only [up_Rel] using hj)]
+    simp
   subst i'
   obtain rfl := eq_tateDualDegree h
   obtain rfl := eq_tateDualDegree h'
@@ -261,9 +267,9 @@ def tateComplexDualIso :
   HomologicalComplex.Hom.isoOfComponents
     (fun i ↦ (tateComplexDualEquiv M V i ((embeddingDownUpSub ℤ (-1)).f i)
       (by simp)).toModuleIso)
-    (fun i j hij ↦ by
+    (fun i j _ ↦ by
       ext f : 2
-      exact (tateComplexDualEquiv_d M V i j _ _ hij (by simp) (by simp) f).symm)
+      exact (tateComplexDualEquiv_d M V i j _ _ (by simp) (by simp) f).symm)
 
 -- Use explicitly with rw: simp normalizes the linear Yoneda complex carrier type.
 /-- The component of the duality isomorphism is the complementary degree evaluation pairing. -/
@@ -273,29 +279,46 @@ theorem tateComplexDualIso_hom_f_apply (i : ℤ)
       tateComplexDualEquiv M V i ((embeddingDownUpSub ℤ (-1)).f i) (by simp) x :=
   (rfl)
 
-/-- Tate cohomology with coefficients in the contragredient `Homₖ(M, V)` is the module of
-linear maps from Tate cohomology of `M` in the complementary degree to the injective target
-`V`. The index relation `i + j = -1` comes from the placement of the norm in the Tate complex. -/
+/-- The `V`-valued pairing on Tate cohomology of the contragredient `Homₖ(M, V)` and of `M`.
+The index relation `i + j = -1` comes from the placement of the norm in the Tate complex. -/
+def tateCohomologyKronecker (i j : ℤ) (h : i + j = -1) :
+    tateCohomology (Rep.of (M.ρ.linHom (Representation.trivial k G V))) i →ₗ[k]
+      (tateCohomology M j →ₗ[k] V) :=
+  let e := embeddingDownUpSub ℤ (-1)
+  let r := (tateComplex M).restrictionHomologyIsoOfSurjective e
+    (embeddingDownUpSub_f_surjective ℤ (-1)) i j (by simp [e]; omega)
+  (LinearEquiv.arrowCongr r.toLinearEquiv (.refl k V)).toLinearMap ∘ₗ
+    ModuleCat.homLinearEquiv.toLinearMap ∘ₗ
+    TauCeti.ChainComplex.kronecker k ((tateComplex M).restriction e) (ModuleCat.of k V) i ∘ₗ
+    (homologyMapIso (tateComplexDualIso M V) i).toLinearEquiv.toLinearMap
+
+/-- For injective `V`, the Tate pairing is a linear equivalence from Tate cohomology of the
+contragredient to the module of maps from Tate cohomology in complementary degree to `V`. -/
 def tateCohomologyDualEquiv [Injective (ModuleCat.of k V)] (i j : ℤ) (h : i + j = -1) :
     tateCohomology (Rep.of (M.ρ.linHom (Representation.trivial k G V))) i ≃ₗ[k]
       (tateCohomology M j →ₗ[k] V) :=
-  (homologyMapIso (tateComplexDualIso M V) i).toLinearEquiv ≪≫ₗ
-    TauCeti.ChainComplex.kroneckerEquiv k
-      ((tateComplex M).restriction (embeddingDownUpSub ℤ (-1))) (ModuleCat.of k V) i ≪≫ₗ
-    ModuleCat.homLinearEquiv ≪≫ₗ
-    LinearEquiv.arrowCongr ((tateComplex M).restrictionHomologyIso (embeddingDownUpSub ℤ (-1))
-      (i + 1) i (i - 1) (by simp) (by simp) (i' := j - 1) (j' := j) (k' := j + 1)
-      (by simp; omega) (by simp; omega) (by simp; omega)
-      (by simp) (by simp)).toLinearEquiv (.refl k V)
+  LinearEquiv.ofBijective (tateCohomologyKronecker M V i j h) (by
+    simp only [tateCohomologyKronecker, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
+    refine Function.Bijective.comp (LinearEquiv.bijective _) ?_
+    refine Function.Bijective.comp (LinearEquiv.bijective _) ?_
+    exact Function.Bijective.comp (TauCeti.ChainComplex.kronecker_bijective i)
+      (LinearEquiv.bijective _))
 
-/-- The duality on Tate cohomology evaluates representatives using the pairing on the Tate
-complex. In particular its value is independent of the chosen cycle representatives. -/
+/-- The Tate cohomology duality equivalence is given by the Tate pairing. -/
 @[simp]
-theorem tateCohomologyDualEquiv_homologyπ [Injective (ModuleCat.of k V)] (i j : ℤ)
+theorem tateCohomologyDualEquiv_apply [Injective (ModuleCat.of k V)] (i j : ℤ)
+    (h : i + j = -1) (φ : tateCohomology
+      (Rep.of (M.ρ.linHom (Representation.trivial k G V))) i) :
+    tateCohomologyDualEquiv M V i j h φ = tateCohomologyKronecker M V i j h φ :=
+  (rfl)
+
+/-- The Tate cohomology pairing evaluates cycle representatives using the Tate complex pairing. -/
+@[simp]
+theorem tateCohomologyKronecker_homologyπ (i j : ℤ)
     (h : i + j = -1)
     (φ : (tateComplex (Rep.of (M.ρ.linHom (Representation.trivial k G V)))).cycles i)
     (x : (tateComplex M).cycles j) :
-    tateCohomologyDualEquiv M V i j h
+    tateCohomologyKronecker M V i j h
         ((tateComplex (Rep.of (M.ρ.linHom (Representation.trivial k G V)))).homologyπ i φ)
         ((tateComplex M).homologyπ j x) =
       (tateComplexDualEquiv M V i j h
@@ -303,22 +326,18 @@ theorem tateCohomologyDualEquiv_homologyπ [Injective (ModuleCat.of k V)] (i j :
         ((tateComplex M).iCycles j x) := by
   have hj : j = (embeddingDownUpSub ℤ (-1)).f i := by simp; omega
   subst j
-  simp only [tateCohomologyDualEquiv, LinearEquiv.trans_apply, LinearEquiv.arrowCongr_apply,
-    LinearEquiv.refl_apply, Iso.toLinearEquiv_apply, Iso.toLinearEquiv_symm, Iso.symm_hom,
-    homologyMapIso_hom]
+  simp only [tateCohomologyKronecker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.arrowCongr_apply, LinearEquiv.refl_apply, Iso.toLinearEquiv_apply,
+    Iso.toLinearEquiv_symm, Iso.symm_hom, homologyMapIso_hom]
   rw [moduleCat_homologyMap_homologyπ]
   -- Compose restriction transport with the homology projection before evaluating at the cycle.
-  rw [← ModuleCat.comp_apply _ _ x, homologyπ_restrictionHomologyIso_inv]
+  rw [← ModuleCat.comp_apply _ _ x, homologyπ_restrictionHomologyIsoOfSurjective_inv]
   rw [ModuleCat.comp_apply, ModuleCat.homLinearEquiv_apply]
   rw [AddEquiv.toFun_eq_coe, ModuleCat.homAddEquiv_apply]
-  simp only [TauCeti.ChainComplex.kroneckerEquiv_apply]
   rw [TauCeti.ChainComplex.kronecker_homologyπ_homologyπ, moduleCat_iCycles_cyclesMap_apply]
   rw [tateComplexDualIso_hom_f_apply]
   congr 1
-  rw [← ModuleCat.comp_apply, restrictionCyclesIso_inv_iCycles]
-  rw [restrictionXIso, eqToIso_refl, Iso.refl_inv, ConcreteCategory.comp_apply]
-  -- The restricted component is the original component at the image degree.
-  exact ModuleCat.id_apply ((tateComplex M).X ((embeddingDownUpSub ℤ (-1)).f i)) _
+  rw [← ModuleCat.comp_apply, restrictionCyclesIsoOfSurjective_inv_iCycles_self]
 
 section Naturality
 
@@ -375,13 +394,13 @@ theorem tateComplexDualEquiv_cochainsMap (i j : ℤ) (h : i + j = -1)
         tateComplexDualEquiv_negSucc_single N V n, cochainsMap_f_ofNat_apply a]
       exact hab φ (x (e.symm ∘ g))
 
-/-- The linear duality is natural in morphisms of representations, including change of groups
+/-- The Tate pairing is natural in morphisms of representations, including change of groups
 along a group isomorphism: the maps induced by transposes are themselves transposes. -/
-theorem tateCohomologyDualEquiv_map [Injective (ModuleCat.of k V)] (i j : ℤ) (h : i + j = -1)
+theorem tateCohomologyKronecker_map (i j : ℤ) (h : i + j = -1)
     (f : tateCohomology (Rep.of (N.ρ.linHom (Representation.trivial k H V))) i)
     (x : tateCohomology M j) :
-    tateCohomologyDualEquiv M V i j h (_root_.TateCohomology.map e.symm b i f) x =
-      tateCohomologyDualEquiv N V i j h f (_root_.TateCohomology.map e a j x) := by
+    tateCohomologyKronecker M V i j h (_root_.TateCohomology.map e.symm b i f) x =
+      tateCohomologyKronecker N V i j h f (_root_.TateCohomology.map e a j x) := by
   let C := tateComplex (Rep.of (N.ρ.linHom (Representation.trivial k H V)))
   obtain ⟨φ, rfl⟩ := C.moduleCat_homologyπ_surjective i f
   obtain ⟨z, rfl⟩ := (tateComplex M).moduleCat_homologyπ_surjective j x
@@ -390,11 +409,11 @@ theorem tateCohomologyDualEquiv_map [Injective (ModuleCat.of k V)] (i j : ℤ) (
   let β : tateComplex M ⟶ tateComplex N := _root_.TateCohomology.cochainsMap e a
   -- TateCohomology.map is the homology map of cochainsMap. The type annotations identify
   -- tateCohomology with the homology of tateComplex so the homologyπ rewrite can match.
-  change tateCohomologyDualEquiv M V i j h (homologyMap α i (C.homologyπ i φ))
+  change tateCohomologyKronecker M V i j h (homologyMap α i (C.homologyπ i φ))
       ((tateComplex M).homologyπ j z) =
-    tateCohomologyDualEquiv N V i j h (C.homologyπ i φ)
+    tateCohomologyKronecker N V i j h (C.homologyπ i φ)
       (homologyMap β j ((tateComplex M).homologyπ j z))
-  simp only [C, moduleCat_homologyMap_homologyπ, tateCohomologyDualEquiv_homologyπ,
+  simp only [C, moduleCat_homologyMap_homologyπ, tateCohomologyKronecker_homologyπ,
     moduleCat_iCycles_cyclesMap_apply, α, β]
   rw [tateComplexDualEquiv_cochainsMap M V N e a b hab, ModuleCat.comp_apply]
 
@@ -402,20 +421,20 @@ end Naturality
 
 /-- Under the ordinary Tate cohomology functors, pulling back a class along a transpose
 is dual to pushing forward along the original morphism. -/
-theorem tateCohomologyDualEquiv_naturality [Injective (ModuleCat.of k V)] {N : Rep k G}
+theorem tateCohomologyKronecker_naturality {N : Rep k G}
     (a : M ⟶ N) (i j : ℤ) (h : i + j = -1)
     (φ : tateCohomology (Rep.of (N.ρ.linHom (Representation.trivial k G V))) i)
     (x : tateCohomology M j) :
-    tateCohomologyDualEquiv M V i j h
+    tateCohomologyKronecker M V i j h
         ((tateCohomologyFunctor i).map ((MonoidHom.id G).ihomTrivialPrecomp V a) φ) x =
-      tateCohomologyDualEquiv N V i j h φ ((tateCohomologyFunctor j).map a x) := by
+      tateCohomologyKronecker N V i j h φ ((tateCohomologyFunctor j).map a x) := by
   let b : Rep.of (N.ρ.linHom (Representation.trivial k G V)) ⟶
       Rep.of (M.ρ.linHom (Representation.trivial k G V)) :=
     (MonoidHom.id G).ihomTrivialPrecomp V a
   -- Express the internal-hom transpose in the coefficient presentation of the pairing.
-  change tateCohomologyDualEquiv M V i j h ((tateCohomologyFunctor i).map b φ) x = _
+  change tateCohomologyKronecker M V i j h ((tateCohomologyFunctor i).map b φ) x = _
   simpa only [MulEquiv.refl_symm, TauCeti.TateCohomology.map_refl] using
-    tateCohomologyDualEquiv_map M V N (MulEquiv.refl G) a b
+    tateCohomologyKronecker_map M V N (MulEquiv.refl G) a b
       ((MonoidHom.id G).ihomTrivialPrecomp_hom_apply V a) i j h φ x
 
 end Rep
