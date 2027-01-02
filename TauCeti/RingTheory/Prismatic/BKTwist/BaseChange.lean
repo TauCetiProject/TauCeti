@@ -252,6 +252,18 @@ theorem twistBaseChangeEquiv_apply (hO : P.IsOrientable) (x : B ⊗[A] hP.twist)
     hP.twistBaseChangeEquiv hQ f hf hO x = hP.twistBaseChange hQ f hf x :=
   (rfl)
 
+/-- The inverse of the base change isomorphism cancels the base change map on the left. -/
+@[simp]
+theorem twistBaseChangeEquiv_symm_twistBaseChange (hO : P.IsOrientable) (x : B ⊗[A] hP.twist) :
+    (hP.twistBaseChangeEquiv hQ f hf hO).symm (hP.twistBaseChange hQ f hf x) = x := by
+  rw [← hP.twistBaseChangeEquiv_apply hQ f hf hO, LinearEquiv.symm_apply_apply]
+
+/-- The inverse of the base change isomorphism cancels the base change map on the right. -/
+@[simp]
+theorem twistBaseChange_twistBaseChangeEquiv_symm (hO : P.IsOrientable) (y : hQ.twist) :
+    hP.twistBaseChange hQ f hf ((hP.twistBaseChangeEquiv hQ f hf hO).symm y) = y := by
+  rw [← hP.twistBaseChangeEquiv_apply hQ f hf hO, LinearEquiv.apply_symm_apply]
+
 /-- The inverse of the base change isomorphism `B ⊗_A A{1} ≃ B{1}` sends `f_*(x)` to `1 ⊗ x`. -/
 @[simp]
 theorem twistBaseChangeEquiv_symm_twistMap (hO : P.IsOrientable) (x : hP.twist) :

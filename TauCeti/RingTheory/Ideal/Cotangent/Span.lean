@@ -178,24 +178,16 @@ theorem mapCotangent_smul (a : A) (y : I.Cotangent) :
 `I ⧸ I²` over `A` span `J ⧸ J²` over `B`. -/
 theorem span_image_mapCotangent_eq_top (hJ : I.map φ = J) {s : Set I.Cotangent}
     (hs : Submodule.span A s = ⊤) : Submodule.span B (mapCotangent I J φ h '' s) = ⊤ := by
-  set N := Submodule.span B (mapCotangent I J φ h '' s)
-  -- The image of `I ⧸ I²` lies in `N`, as the map is semilinear over `φ`.
-  let F : I.Cotangent →ₛₗ[(φ : A →+* B)] J.Cotangent :=
-    { toFun := mapCotangent I J φ h
-      map_add' := map_add _
-      map_smul' := mapCotangent_smul φ h }
-  have himage (y : I.Cotangent) : mapCotangent I J φ h y ∈ N :=
-    Submodule.image_span_subset_span F s ⟨y, hs ▸ Submodule.mem_top, rfl⟩
-  -- The elements of `J` whose classes lie in `N` form an ideal containing `φ(I)`, hence `J`.
-  have hle : J ≤ (N.comap J.toCotangent).map J.subtype := by
-    refine hJ.symm.le.trans (map_le_iff_le_comap.mpr fun x hx ↦ ⟨⟨φ x, h hx⟩, ?_, rfl⟩)
-    simpa only [mapCotangent_toCotangent, SetLike.mem_coe, Submodule.mem_comap] using
-      himage (I.toCotangent ⟨x, hx⟩)
-  refine eq_top_iff.mpr fun y _ ↦ ?_
-  obtain ⟨⟨z, hz⟩, rfl⟩ := J.toCotangent_surjective y
-  obtain ⟨w, hw, hwz⟩ := hle hz
-  obtain rfl : w = ⟨z, hz⟩ := Subtype.ext hwz
-  exact hw
+  -- Lift `s` to a family `g` of elements of `I`, so that `I ≤ (g) + I²`, and apply `φ`.
+  choose g hg using I.toCotangent_surjective
+  have hs' : s = Set.range fun y : s ↦ I.toCotangent ⟨g y, (g y).property⟩ := by
+    simp only [Subtype.coe_eta, hg, Subtype.range_coe]
+  rw [hs', span_range_toCotangent_eq_top_iff] at hs
+  have hle := map_mono (f := (φ : A →+* B)) hs
+  rw [Ideal.map_sup, Ideal.map_pow, hJ, map_span, ← Set.range_comp] at hle
+  rw [hs', ← Set.range_comp]
+  simp only [Function.comp_def, mapCotangent_toCotangent]
+  exact (span_range_toCotangent_eq_top_iff J _ fun y : s ↦ h (g y).property).mpr hle
 
 /-- If `J = φ(I) B` is the extension of `I` along `φ : A → B` and `y` generates `I ⧸ I²`, then its
 image generates `J ⧸ J²`. -/
