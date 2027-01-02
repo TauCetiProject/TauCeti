@@ -26,8 +26,8 @@ Grassmannian of `PGL₂`, so the zero fibre lies over the base point there.
 ## Main definitions
 
 * `TauCeti.AffineGrassmannian.wittMinusculeChains`: the chains of minuscule steps in rank two which
-  begin with the standard lattice. By `TauCeti.AffineGrassmannian.wittBasedBoundedChainsIso` they are
-  the minuscule convolution Grassmannian.
+  begin with the standard lattice. By `TauCeti.AffineGrassmannian.wittBasedBoundedChainsIso` they
+  are the minuscule convolution Grassmannian.
 * `TauCeti.AffineGrassmannian.wittMinusculeZeroFiber`: the chains of `2 n` minuscule steps from the
   standard lattice `Λ₀` to `p ^ n Λ₀`.
 * `TauCeti.AffineGrassmannian.wittMinusculeZeroFiberIso`: over a perfect algebra `S`, the zero fibre

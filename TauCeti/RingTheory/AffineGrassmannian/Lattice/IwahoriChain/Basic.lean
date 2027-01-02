@@ -348,6 +348,13 @@ theorem HasChainPosition.hasRelativePosition (h : HasChainPosition hξ w Λ Λ')
     iwahoriWeylLift_smul_diagonal]
   exact hasRelativePosition_diagonal_diagonal _ _
 
+/-- **Uniqueness of the relative position of two chains** if `ξ` is not a unit, for example a
+uniformizer of a discrete valuation ring. -/
+theorem HasChainPosition.unique (h : HasChainPosition hξ w Λ Λ') (h' : HasChainPosition hξ w' Λ Λ')
+    (hξB : ¬ IsUnit ξ) : w = w' :=
+  eq_of_forall_chainPosition_eq_comp fun i j ↦
+    (h.hasRelativePosition i j).exists_perm (h'.hasRelativePosition i j) hξB
+
 /-- **Relative positions of bounded chains are bounded.** Suppose that `ξ` is not a unit in `B`, and
 let `w = (a, σ)` be the relative position of the chains `Λ` and `Λ'`. If the last member of `Λ` is
 bounded by `ξ ^ N` and the last member of `Λ'` by `ξ ^ N'`, then the entries of `a` have absolute
@@ -684,14 +691,6 @@ theorem IsStandardChain.exists_hasChainPosition (hΛ : IsStandardChain hϖL Λ)
   rw [← funext hg, ← funext hg']
   rw [iwahori, hϖ.maximalIdeal_eq] at hw
   exact hasChainPosition_smul_standardChain_iff.mpr hw
-
-omit [IsDomain R] [IsDiscreteValuationRing R] in
-/-- **Uniqueness of the relative position of two chains** if `ϖ` is not a unit, for example a
-uniformizer of a discrete valuation ring. -/
-theorem HasChainPosition.unique (h : HasChainPosition hϖL w Λ Λ')
-    (h' : HasChainPosition hϖL w' Λ Λ') (hϖ : ¬ IsUnit ϖ) : w = w' :=
-  eq_of_forall_chainPosition_eq_comp fun i j ↦
-    (h.hasRelativePosition i j).exists_perm (h'.hasRelativePosition i j) hϖ
 
 /-- **The relative position of two chains is determined by the relative positions of their
 members.** Over a discrete valuation ring, two translates `Λ` and `Λ'` of the standard chain are in

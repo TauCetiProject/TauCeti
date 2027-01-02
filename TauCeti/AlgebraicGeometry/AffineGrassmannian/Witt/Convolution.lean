@@ -305,7 +305,8 @@ theorem exists_ideal_map_mem_wittBasedBoundedChains_iff (μ : Fin d → Fin n �
           (wittBasedBoundedChains k μ).obj T ↔
         I ≤ RingHom.ker (f.hom.hom : S.obj →+* T.obj) := by
   rw [wittBasedBoundedChains_eq_range_inf]
-  refine FunctorOfPoints.exists_ideal_map_mem_inf_iff ?_ (exists_ideal_map_mem_wittBoundedChains_iff μ Λ)
+  refine FunctorOfPoints.exists_ideal_map_mem_inf_iff ?_
+    (exists_ideal_map_mem_wittBoundedChains_iff μ Λ)
   simpa only [Subfunctor.range_obj, mem_range_wittConsStandard_iff, FunctorToTypes.pi_map_apply]
     using exists_ideal_perfectAlgebraWittLatticeFunctor_map_eq_standard_iff (Λ 0)
 

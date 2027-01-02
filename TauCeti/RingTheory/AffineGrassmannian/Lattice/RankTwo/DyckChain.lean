@@ -112,6 +112,19 @@ theorem IsDyckChain.congr {h' : ℕ → ℕ} {Λ : Fin (d + 1) → ProjectiveLat
     (hΛ : IsDyckChain hξ h Λ) (hh : ∀ k ≤ d, h k = h' k) : IsDyckChain hξ h' Λ :=
   ⟨hΛ.step, fun i j hij ↦ hΛ.eq_smul i j (hij.congr fun k hk ↦ (hh k (hk.2.trans j.is_le)).symm)⟩
 
+/-- Translating all lattices by `g ∈ GL₂(K)` does not change whether they form a Dyck chain. -/
+@[simp]
+theorem isDyckChain_smul_iff {Λ : Fin (d + 1) → ProjectiveLattice B K (Fin 2 → K)}
+    (g : GL (Fin 2) K) : IsDyckChain hξ h (fun i ↦ g • Λ i) ↔ IsDyckChain hξ h Λ := by
+  have key (u : Kˣ) (M : ProjectiveLattice B K (Fin 2 → K)) :
+      GeneralLinearGroup.scalar (Fin 2) u • g • M =
+        g • GeneralLinearGroup.scalar (Fin 2) u • M := by
+    rw [← mul_smul, ← mul_smul, GeneralLinearGroup.scalar_commute]
+  exact ⟨fun H ↦ ⟨fun i ↦ (hasRelativePosition_smul_iff g).1 (H.step i), fun i j hij ↦
+      smul_left_cancel g ((H.eq_smul i j hij).trans (key _ _))⟩,
+    fun H ↦ ⟨fun i ↦ (hasRelativePosition_smul_iff g).2 (H.step i), fun i j hij ↦
+      (congrArg (g • ·) (H.eq_smul i j hij)).trans (key _ _).symm⟩⟩
+
 /-- A Dyck chain remains one if the last lattice is removed. -/
 theorem IsDyckChain.init {Λ : Fin (d + 1 + 1) → ProjectiveLattice B K (Fin 2 → K)}
     (hΛ : IsDyckChain hξ h Λ) : IsDyckChain hξ h (Fin.init Λ) where

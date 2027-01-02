@@ -51,8 +51,8 @@ their number depends on a ring of coefficients for sheaves.
   Dyck word of semilength `n`.
 * `TauCeti.AffineGrassmannian.wittDyckChains_height_obj_subset_biUnion_iff`: over such a field, the
   locus of a Dyck word is not covered by the loci of other Dyck words of the same semilength.
-* `TauCeti.AffineGrassmannian.wittDyckChains_height_le_iff`: the loci of two different Dyck words of
-  the same semilength `n` are not contained in each other.
+* `TauCeti.AffineGrassmannian.wittDyckChains_height_le_height_iff`: the loci of two different Dyck
+  words of the same semilength `n` are not contained in each other.
 * `TauCeti.AffineGrassmannian.card_range_wittDyckChains_height`: the number of loci for the Dyck
   words of semilength `n` is `catalan n`.
 
@@ -145,11 +145,11 @@ theorem mem_wittDyckChains_iff_forall_perfectField : Λ ∈ (wittDyckChains p k 
         IsDyckChain (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K)) h
           fun i ↦ (Λ i).awayNatCastBaseChange (WittVector.map φ) :=
   mem_wittDyckChains.trans <| and_congr_right fun _ ↦
-    ⟨fun H _ _ _ _ φ ↦ ⟨fun i ↦ hasWittRelativePosition_iff.1 (H.1 i) φ,
-      fun i j hij ↦ (eq_scalar_smul_iff_forall_perfectField S.property.natCast_eq_zero _).1 (H.2 i j hij) φ⟩,
-    fun H ↦ ⟨fun i ↦ hasWittRelativePosition_iff.2 fun _ _ _ _ φ ↦ (H φ).step i,
-      fun i j hij ↦ (eq_scalar_smul_iff_forall_perfectField S.property.natCast_eq_zero _).2 fun _ _ _ _ φ ↦
-        (H φ).eq_smul i j hij⟩⟩
+    ⟨fun H _ _ _ _ φ ↦ ⟨fun i ↦ hasWittRelativePosition_iff.1 (H.1 i) φ, fun i j hij ↦
+        (eq_scalar_smul_iff_forall_perfectField S.property.natCast_eq_zero _).1 (H.2 i j hij) φ⟩,
+      fun H ↦ ⟨fun i ↦ hasWittRelativePosition_iff.2 fun _ _ _ _ φ ↦ (H φ).step i, fun i j hij ↦
+        (eq_scalar_smul_iff_forall_perfectField S.property.natCast_eq_zero _).2 fun _ _ _ _ φ ↦
+          (H φ).eq_smul i j hij⟩⟩
 
 /-- Over a perfect field, the points are the Dyck chains which begin with the standard lattice. -/
 theorem mem_wittDyckChains_field_iff {K : Type w} [Field K] [Algebra k K]
@@ -216,7 +216,7 @@ theorem wittDyckChains_le_wittMinusculeChains :
 
 /-- The Dyck chains for the height function of a Dyck word of semilength `n` are contained in the
 zero fibre. -/
-theorem wittDyckChains_height_le {q : DyckWord} (hq : q.semilength = n) :
+theorem wittDyckChains_height_le_wittMinusculeZeroFiber {q : DyckWord} (hq : q.semilength = n) :
     wittDyckChains.{w} p k q.height (2 * n) ≤ wittMinusculeZeroFiber p k n := by
   intro S Λ hΛ
   obtain ⟨h0, hstep, hchord⟩ := mem_wittDyckChains.1 hΛ
@@ -244,7 +244,7 @@ theorem wittMinusculeZeroFiber_obj_eq_iUnion [IsDomain S.obj] :
       ⋃ q : {q : DyckWord // q.semilength = n},
         (wittDyckChains p k q.val.height (2 * n)).obj S := by
   refine Set.Subset.antisymm (fun Λ hΛ ↦ ?_)
-    (Set.iUnion_subset fun q ↦ wittDyckChains_height_le q.property S)
+    (Set.iUnion_subset fun q ↦ wittDyckChains_height_le_wittMinusculeZeroFiber q.property S)
   -- Embed the domain into a perfect field, where the chain is a Dyck chain.
   obtain ⟨K, hK, φ, hφ⟩ := PerfectFpAlgCat.exists_isField_ker_eq S ⊥
   have hΛ' := (wittMinusculeZeroFiber p k n).map φ hΛ
@@ -308,7 +308,7 @@ end Field
 
 /-- **The loci of two different Dyck words of the same semilength `n` are not contained in each
 other**, if `p` is not a unit in `k`. If it is one, the loci have no points over nonzero rings. -/
-theorem wittDyckChains_height_le_iff (hp : ¬ IsUnit (p : k)) {q q' : DyckWord}
+theorem wittDyckChains_height_le_height_iff (hp : ¬ IsUnit (p : k)) {q q' : DyckWord}
     (hq : q.semilength = n) (hq' : q'.semilength = n) : wittDyckChains.{u} p k q.height (2 * n) ≤
       wittDyckChains p k q'.height (2 * n) ↔ q = q' := by
   refine ⟨fun hle ↦ ?_, fun h ↦ h ▸ le_rfl⟩
@@ -333,7 +333,7 @@ theorem card_range_wittDyckChains_height (hp : ¬ IsUnit (p : k)) :
       wittDyckChains.{u} p k q.val.height (2 * n)) = catalan n := by
   have hinj : Function.Injective fun q : {q : DyckWord // q.semilength = n} ↦
       wittDyckChains.{u} p k q.val.height (2 * n) := fun q q' h ↦
-    Subtype.ext ((wittDyckChains_height_le_iff hp q.property q'.property).1 h.le)
+    Subtype.ext ((wittDyckChains_height_le_height_iff hp q.property q'.property).1 h.le)
   rw [Nat.card_range_of_injective hinj, Nat.card_eq_fintype_card,
     DyckWord.card_dyckWord_semilength_eq_catalan]
 

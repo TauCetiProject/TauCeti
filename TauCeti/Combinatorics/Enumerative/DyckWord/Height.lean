@@ -263,6 +263,16 @@ theorem height_nest_succ (p : DyckWord) (hk : k ≤ p.toList.length) :
   simp [natCast_height, toList_nest, take_append_of_le_length hk]
   ring
 
+/-- **The heights of the reversed word.** They are the heights of `p`, read from right to left. -/
+@[simp]
+theorem height_reverse (p : DyckWord) (k : ℕ) :
+    p.reverse.height k = p.height (p.toList.length - k) := by
+  have h := p.count_U_eq_count_D
+  rw [← take_append_drop (p.toList.length - k) p.toList, count_append, count_append] at h
+  rw [height_def, height_def, toList_reverse, take_reverse, length_map, ← map_drop, count_reverse,
+    count_reverse, count_U_map_swap, count_D_map_swap]
+  omega
+
 /-- The letter at the place `k` is `U` or `D`, and the height changes by `1` or `-1`. -/
 private theorem natCast_height_succ (hk : k < p.toList.length) :
     (p.height (k + 1) : ℤ) = p.height k + if p.toList[k] = U then 1 else -1 := by
