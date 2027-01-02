@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.L1Space.Integrable
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
 
 /-!
@@ -27,6 +26,9 @@ proof: with `m = E|X|`,
 since `E[m² (|X| - m)] = 0`. In Stein's method it turns a bound of the form
 `2 E[X²] E|X| + E|X|³` on a single summand into `3 E|X|³`.
 
+Lyapunov's inequality itself, for the exponents `2` and `3`, is `E[X²] ^ (3 / 2) ≤ E|X|³`, stated
+here with `√E[X²] ^ 3`. It is the integral of `3 s x² ≤ 2 |x|³ + s³` for `s = √E[X²]`.
+
 Centring costs at most a constant factor: `E|X - E[X]|³ ≤ 8 E|X|³`, which is the case of exponent
 `3` of the bound on the mean oscillation in `TauCeti.MeasureTheory.Integral.Average.Oscillation`. So
 a bound on third absolute moments, uniform over a family of laws, gives one on third absolute
@@ -41,6 +43,7 @@ the terms `x|x|y` and `x y|y|` have mean `0`, gives
 
 * `MeasureTheory.MemLp.integral_sq_mul_integral_abs_le_integral_abs_pow_three`:
   `E[X²] · E|X| ≤ E|X|³`.
+* `MeasureTheory.MemLp.sqrt_integral_sq_pow_three_le`: Lyapunov's inequality `√E[X²] ^ 3 ≤ E|X|³`.
 * `MeasureTheory.MemLp.integral_abs_sub_pow_three_prod_le`: for a centred `X` and an independent
   copy `X′`, `E|X′ - X|³ ≤ 2 (E|X|³ + E[X²] · E|X|)`.
 * `MeasureTheory.AEStronglyMeasurable.memLp_three_and_integral_abs_sub_integral_pow_three_le`: for
@@ -86,6 +89,17 @@ theorem integral_sq_mul_integral_abs_le_integral_abs_pow_three {X : Ω → ℝ} 
   simp only [hexp] at hnonneg
   rw [integral_add (by fun_prop) (by fun_prop), hA, hB] at hnonneg
   nlinarith
+
+/-- **Lyapunov's inequality** between the second and the third absolute moment: for a random
+variable with a finite third moment, `√(∫ X²) ^ 3 ≤ ∫ |X|³`. -/
+theorem sqrt_integral_sq_pow_three_le {X : Ω → ℝ} (hX : MemLp X 3 μ) :
+    √(∫ ω, X ω ^ 2 ∂μ) ^ 3 ≤ ∫ ω, |X ω| ^ 3 ∂μ := by
+  have h := pow_le_pow_left₀ lpNorm_nonneg
+    (lpNorm_le_lpNorm_of_exponent_le (p := 2) (by norm_num) hX) 3
+  have h3 := lpNorm_natCast_pow_eq_integral_norm_pow hX.aestronglyMeasurable (n := 3) (by decide)
+  norm_num only [Nat.cast_ofNat] at h3
+  simpa only [lpNorm_two_eq_sqrt_integral_norm_sq hX.aestronglyMeasurable, h3,
+    Real.norm_eq_abs, sq_abs] using h
 
 /-- Let `X` be a centred real random variable with a finite third moment on a probability space, and
 `X′` an independent copy of `X`, realized as `X` of the second coordinate on the product of the
