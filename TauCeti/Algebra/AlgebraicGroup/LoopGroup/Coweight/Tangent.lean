@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Coweight.Basic
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.LieAlgebra
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Values
 public import TauCeti.RingTheory.LaurentSeries.PrincipalPart
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative

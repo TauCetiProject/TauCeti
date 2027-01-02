@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.RootSystem.Hom
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot.Basic
 public import TauCeti.Algebra.GroupAction.TypeTags
 
 /-!

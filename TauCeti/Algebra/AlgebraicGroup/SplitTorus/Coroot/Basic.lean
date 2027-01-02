@@ -22,6 +22,10 @@ and let `P` be a root datum whose weight lattice is the character lattice of `T`
 coroots of `P` these are the homomorphisms `α_i^∨ : 𝔾ₘ → G`. The image of the unit tangent vector of
 `𝔾ₘ` under the differential of `α_i^∨` is the *coroot vector* `H_i ∈ Lie G`.
 
+Here the coroots are part of the given root datum. The module
+`TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot.IsCoroot` characterizes the coroot of a character
+by the group `G` instead.
+
 ## Main definitions
 
 * `TauCeti.SplitMaximalTorus.cocharacter`: the cocharacter of `T` given by a coweight of `P`.

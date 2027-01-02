@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.RootDatum
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Reductive.Over
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot.Basic
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Coroot.Basic
 
 /-!

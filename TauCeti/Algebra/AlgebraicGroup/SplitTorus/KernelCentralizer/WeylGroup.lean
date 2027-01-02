@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.KernelCentralizer
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Coroot
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot.IsCoroot
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.GroupTheory.Automorphism.CyclicQuotient
 

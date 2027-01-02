@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.OppositeRootRelation
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
 import TauCeti.Algebra.Group.Subgroup.Ker

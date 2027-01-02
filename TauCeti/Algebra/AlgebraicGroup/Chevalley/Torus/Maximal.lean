@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Coroot
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Datum
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Coordinate
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot.Basic
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Centralizer

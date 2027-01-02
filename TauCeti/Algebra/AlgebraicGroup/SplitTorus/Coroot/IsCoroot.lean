@@ -26,6 +26,11 @@ Over a field of characteristic zero, `sl₂`-triples of root vectors give coroot
 (`TauCeti.SplitMaximalTorus.exists_isCoroot_of_isSl2Triple`), and every root of a reductive group
 has a coroot (`TauCeti.SplitMaximalTorus.existsUnique_isCoroot`).
 
+The homomorphisms `𝔾ₘ → G` and the tangent vectors given by the coroots of a root datum are in
+`TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot.Basic`. If `G` is reductive over a field of
+characteristic zero and `T` has the root datum `P`, then the coroots of `P` are coroots in the sense
+of this file (`TauCeti.SplitMaximalTorus.HasRootDatum.isCoroot`).
+
 ## Main definitions
 
 * `TauCeti.SplitMaximalTorus.IsCoroot`: the predicate.

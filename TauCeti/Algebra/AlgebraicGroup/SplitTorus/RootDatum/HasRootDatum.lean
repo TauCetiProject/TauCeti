@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Coroot
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot.IsCoroot
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange.Range
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange

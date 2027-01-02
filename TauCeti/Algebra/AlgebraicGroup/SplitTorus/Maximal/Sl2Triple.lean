@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Tangent.Vector
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot.IsCoroot
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.KernelCentralizer
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Coroot
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Connected

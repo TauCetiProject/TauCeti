@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduc
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.IteratedTensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IteratedTensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Character.Product
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Pi
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.Map
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Product
