@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.Schensted.Descent
+public import TauCeti.Data.List.MaxUnionLength
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Ribbon
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Cauchy.Basic
+import TauCeti.Combinatorics.Young.Schensted.GreeneTheorem
 import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Complement
 
 /-!
@@ -27,6 +29,14 @@ read through Gessel's expansion `ι(s_λ) = ∑_T F_(comp(T))` over the standard
 have shape `λ`. For the dual Cauchy element `C′_n = ∑_(λ ⊢ n) s_λ ⊗ s_(λᵗ)` the second factor is
 replaced by `F_(comp(σ)ᶜ)`, for the complementary composition.
 
+By Greene's theorem the first row and the first column of the shape of `σ` are as long as the
+longest increasing and decreasing subsequences of `σ`. So `ι ⊗ ι` sends the part of `C_n` with the
+shapes `λ` whose first row has length `p` and whose first column has length `q` to the part of the
+sum with the `σ` whose longest increasing and decreasing subsequences have lengths `p` and `q`.
+These lengths are `(List.ofFn σ).maxUnionLength (· ≤ ·) 1` and
+`(List.ofFn σ).maxUnionLength (· > ·) 1` (see `List.le_maxUnionLength_one_iff`): the letters of `σ`
+are distinct, so its weakly increasing subsequences are strictly increasing.
+
 Collecting the permutations by `comp(σ⁻¹) = α` leaves the ribbon Schur function `r_α` in the second
 factor:
 
@@ -45,6 +55,10 @@ statements below place them in `Λ_R ⊗ Λ_R` and are equalities in `QSym_R ⊗
 
 * `Nat.Partition.toQuasisymmetricFunction_of_stableSchur_tmul_self`: `ι(s_μ) ⊗ ι(s_μ)` as a sum over
   the permutations whose Robinson--Schensted tableaux have shape `μ`.
+* `TauCeti.map_toQuasisymmetricFunction_sum_of_stableSchur_tmul_self_eq_sum_perm_wordShape`,
+  `TauCeti.map_toQuasisymmetricFunction_sum_of_stableSchur_tmul_self_eq_sum_perm_maxUnionLength`:
+  the sums of `ι(s_μ) ⊗ ι(s_μ)` over the shapes with a given property, and over those with given
+  lengths of the first row and of the first column, as sums over permutations.
 * `TauCeti.map_toQuasisymmetricFunction_map_lof_stableCauchy_eq_sum_perm`,
   `TauCeti.map_toQuasisymmetricFunction_map_lof_stableDualCauchy_eq_sum_perm`: `(ι ⊗ ι)(C_n)` and
   `(ι ⊗ ι)(C′_n)` as sums over the permutations of `n` letters.
@@ -57,8 +71,9 @@ statements below place them in `Λ_R ⊗ Λ_R` and are equalities in `QSym_R ⊗
 * I. M. Gessel, *Multipartite P-partitions and inner products of skew Schur functions*,
   Contemporary Mathematics 34 (1984).
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 2, §7.23: Theorem 7.23.2 (the sums over
-  permutations), Corollary 7.23.5 (the expansion with ribbon Schur functions) and Corollary 7.23.7
-  (the expansion with their inner products).
+  permutations), Corollary 7.23.5 (the expansion with ribbon Schur functions), Corollary 7.23.7
+  (the expansion with their inner products) and Proposition 7.23.20 (the refinement by the lengths
+  of longest increasing and decreasing subsequences).
 * C. Defant, *Enumerative Combinatorics* (AxiomMath/EnumerativeCombinatorics, Apache-2.0), at commit
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, where the same identities are proved for formal power
   series in two alphabets. All names are in the namespace `EnumerativeCombinatorics`. In
@@ -67,7 +82,10 @@ statements below place them in `Λ_R ⊗ Λ_R` and are equalities in `QSym_R ⊗
   and `sum_schurFun_mul_schurFun_conjugate_eq_sum_fundamentalQSym`. In
   `EnumerativeCombinatorics/SymmetricFunction/QuasiSymmetric/BorderStripSchur.lean`:
   `sum_schurFun_mul_schurFun_eq_sum_fundamentalQSym_mul_skewSchurFun_borderStrip` and
-  `sum_schurFun_mul_schurFun_eq_sum_hallInner_borderStrip`, the last one over `ℚ`.
+  `sum_schurFun_mul_schurFun_eq_sum_hallInner_borderStrip`, the last one over `ℚ`. In
+  `EnumerativeCombinatorics/YoungTableau/Schensted.lean`:
+  `sum_card_descentSet_fundamentalQSym_eq_sum_schurFun`, the refinement with the permutations
+  collected by their two descent sets.
 -/
 
 public section
@@ -103,6 +121,51 @@ theorem _root_.Nat.Partition.toQuasisymmetricFunction_of_stableSchur_tmul_self (
   simp only [μ.toQuasisymmetricFunction_of_stableSchur, tmul_sum, sum_tmul]
   exact sum_comm
 
+/-- **Partial sums of the Cauchy element in the fundamental quasisymmetric functions**: for a
+property `p` of Young diagrams, `ι ⊗ ι` sends the sum of `s_μ ⊗ s_μ` over the partitions `μ` of `n`
+whose diagram has the property `p` to the sum of `F_α ⊗ F_β` over the permutations `σ` of `Fin n`
+whose insertion tableau has a shape with the property `p`, for the descent compositions `α` of `σ⁻¹`
+and `β` of `σ`. -/
+theorem map_toQuasisymmetricFunction_sum_of_stableSchur_tmul_self_eq_sum_perm_wordShape
+    (p : YoungDiagram → Prop) [DecidablePred p] :
+    Algebra.TensorProduct.map (toQuasisymmetricFunction R) (toQuasisymmetricFunction R)
+        (∑ μ : n.Partition with p (YoungDiagram.ofPartition μ),
+          DirectSum.of (fun i => stableSymmetricSubmodule R i) n (stableSchur R μ) ⊗ₜ[R]
+            DirectSum.of (fun i => stableSymmetricSubmodule R i) n (stableSchur R μ)) =
+      ∑ σ ∈ {σ : Equiv.Perm (Fin n) | p (List.ofFn σ).wordShape},
+        DirectSum.of (fun i => stableQuasisymmetricSubmodule R i) n
+            (stableFundamentalQuasisymmetric R (Composition.ofDescentSet n (descentSet ⇑σ⁻¹)))
+          ⊗ₜ[R]
+          DirectSum.of (fun i => stableQuasisymmetricSubmodule R i) n
+            (stableFundamentalQuasisymmetric R (Composition.ofDescentSet n (descentSet σ))) := by
+  simp only [map_sum, Algebra.TensorProduct.map_tmul,
+    Nat.Partition.toQuasisymmetricFunction_of_stableSchur_tmul_self, sum_fiberwise_eq_sum_filter,
+    mem_filter_univ, Equiv.Perm.ofPartition_rsk_apply]
+
+/-- **The Cauchy element refined by the lengths of longest subsequences**: `ι ⊗ ι` sends the sum of
+`s_μ ⊗ s_μ` over the partitions `μ` of `n` with first row of length `p` and with `q` rows to the sum
+of `F_α ⊗ F_β` over the permutations `σ` of `Fin n` whose longest increasing subsequences have
+length `p` and whose longest decreasing subsequences have length `q`, for the descent compositions
+`α` of `σ⁻¹` and `β` of `σ`. -/
+theorem map_toQuasisymmetricFunction_sum_of_stableSchur_tmul_self_eq_sum_perm_maxUnionLength
+    {p q : ℕ} :
+    Algebra.TensorProduct.map (toQuasisymmetricFunction R) (toQuasisymmetricFunction R)
+        (∑ μ : n.Partition with (YoungDiagram.ofPartition μ).rowLen 0 = p ∧
+            (YoungDiagram.ofPartition μ).colLen 0 = q,
+          DirectSum.of (fun i => stableSymmetricSubmodule R i) n (stableSchur R μ) ⊗ₜ[R]
+            DirectSum.of (fun i => stableSymmetricSubmodule R i) n (stableSchur R μ)) =
+      ∑ σ ∈ {σ : Equiv.Perm (Fin n) | (List.ofFn σ).maxUnionLength (· ≤ ·) 1 = p ∧
+          (List.ofFn σ).maxUnionLength (· > ·) 1 = q},
+        DirectSum.of (fun i => stableQuasisymmetricSubmodule R i) n
+            (stableFundamentalQuasisymmetric R (Composition.ofDescentSet n (descentSet ⇑σ⁻¹)))
+          ⊗ₜ[R]
+          DirectSum.of (fun i => stableQuasisymmetricSubmodule R i) n
+            (stableFundamentalQuasisymmetric R (Composition.ofDescentSet n (descentSet σ))) := by
+  simpa only [List.maxUnionLength_le_eq_sum_rowLen, List.maxUnionLength_gt_eq_sum_colLen,
+    sum_range_one] using
+    map_toQuasisymmetricFunction_sum_of_stableSchur_tmul_self_eq_sum_perm_wordShape (R := R)
+      (n := n) fun μ => μ.rowLen 0 = p ∧ μ.colLen 0 = q
+
 end CommSemiring
 
 section CommRing
@@ -122,9 +185,9 @@ theorem map_toQuasisymmetricFunction_map_lof_stableCauchy_eq_sum_perm :
           ⊗ₜ[R]
           DirectSum.of (fun i => stableQuasisymmetricSubmodule R i) n
             (stableFundamentalQuasisymmetric R (Composition.ofDescentSet n (descentSet σ))) := by
-  rw [map_lof_stableCauchy, map_sum, ← sum_fiberwise univ fun σ => (rsk n σ).1]
-  simp only [Algebra.TensorProduct.map_tmul,
-    Nat.Partition.toQuasisymmetricFunction_of_stableSchur_tmul_self]
+  simpa only [map_lof_stableCauchy, filter_true] using
+    map_toQuasisymmetricFunction_sum_of_stableSchur_tmul_self_eq_sum_perm_wordShape (R := R)
+      (n := n) fun _ => True
 
 /-- **The dual Cauchy element in the fundamental quasisymmetric functions**: `(ι ⊗ ι)(C′_n)` is the
 sum of `F_α ⊗ F_(βᶜ)` over the permutations `σ` of `Fin n`, for the descent composition `α` of `σ⁻¹`

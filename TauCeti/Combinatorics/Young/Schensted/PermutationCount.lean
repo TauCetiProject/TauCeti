@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Young.RSK
+public import TauCeti.Combinatorics.Young.Schensted.Descent
 public import TauCeti.Combinatorics.Young.Schensted.GreeneTheorem
 import TauCeti.Data.Fintype.BigOperators
 
@@ -25,6 +25,10 @@ both given, are sums of squares over the shapes with a first row, or a first col
 length. For example, the shapes `(1, 1, 1)`, `(2, 1)` and `(3)` have `1`, `2` and `1` standard Young
 tableaux, so `is(σ)` is `1`, `2` and `3` for `1`, `4` and `1` of the permutations of three letters.
 
+The same holds for the permutations with given descent sets `Des(σ⁻¹) = S` and `Des(σ) = T`, with
+the number of pairs of standard Young tableaux of shape `μ` with descent sets `S` and `T` in place
+of `(f^μ)²`.
+
 The numbers `is(σ)` and `ds(σ)` are the Greene invariants `(List.ofFn σ).maxUnionLength (· ≤ ·) 1`
 and `(List.ofFn σ).maxUnionLength (· > ·) 1` (see `List.le_maxUnionLength_one_iff`). The letters of
 a permutation are distinct, so its weakly increasing subsequences are strictly increasing.
@@ -35,13 +39,16 @@ a permutation are distinct, so its weakly increasing subsequences are strictly i
 * `Nat.card_perm_maxUnionLength_le_eq`, `Nat.card_perm_maxUnionLength_gt_eq`: the number of
   permutations with a given `is(σ)`, and with a given `ds(σ)`.
 * `Nat.card_perm_maxUnionLength_eq`: the number of permutations with given `is(σ)` and `ds(σ)`.
+* `Nat.card_perm_maxUnionLength_descentSet_pair`: the number of permutations with given `is(σ)`,
+  `ds(σ)`, `Des(σ⁻¹)` and `Des(σ)`.
 
 ## References
 
 * C. Schensted, *Longest increasing and decreasing subsequences*, Canadian Journal of Mathematics 13
   (1961), 179–191.
 * R. P. Stanley, *Enumerative Combinatorics*, vol. 2, Cambridge University Press (1999),
-  Corollaries 7.23.12 and 7.23.18.
+  Corollaries 7.23.12 and 7.23.18, and Proposition 7.23.20 for the refinement by descent sets, which
+  is stated there with fundamental quasisymmetric functions.
 * C. Defant, AxiomMath/EnumerativeCombinatorics,
   https://github.com/AxiomMath/EnumerativeCombinatorics, commit
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, Apache-2.0. In
@@ -101,5 +108,21 @@ theorem card_perm_maxUnionLength_eq (n p q : ℕ) :
         standardCount (YoungDiagram.ofPartition μ) ^ 2 := by
   simpa only [List.maxUnionLength_le_eq_sum_rowLen, List.maxUnionLength_gt_eq_sum_colLen,
     sum_range_one] using card_perm_wordShape n fun μ => μ.rowLen 0 = p ∧ μ.colLen 0 = q
+
+/-- **Permutations by the lengths of longest subsequences and by descent sets**: the permutations
+`σ` of `Fin n` whose longest increasing subsequences have length `p`, whose longest decreasing
+subsequences have length `q`, and for which `Des(σ⁻¹) = S` and `Des(σ) = T` number
+`∑ d_μ(S) d_μ(T)`, summed over the partitions `μ` of `n` with first row of length `p` and with `q`
+rows, where `d_μ(S)` is the number of standard Young tableaux of shape `μ` with descent set `S`. -/
+theorem card_perm_maxUnionLength_descentSet_pair (n p q : ℕ) (S T : Finset ℕ) :
+    #{σ : Equiv.Perm (Fin n) | ((List.ofFn σ).maxUnionLength (· ≤ ·) 1 = p ∧
+        (List.ofFn σ).maxUnionLength (· > ·) 1 = q) ∧ descentSet ⇑σ⁻¹ = S ∧ descentSet σ = T} =
+      ∑ μ : n.Partition with (YoungDiagram.ofPartition μ).rowLen 0 = p ∧
+          (YoungDiagram.ofPartition μ).colLen 0 = q,
+        standardDescentCount (YoungDiagram.ofPartition μ) S *
+          standardDescentCount (YoungDiagram.ofPartition μ) T := by
+  simpa only [List.maxUnionLength_le_eq_sum_rowLen, List.maxUnionLength_gt_eq_sum_colLen,
+    sum_range_one] using
+    card_perm_wordShape_descentSet_pair n (fun μ => μ.rowLen 0 = p ∧ μ.colLen 0 = q) S T
 
 end Nat
