@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Dagger.DaggerAlgebra.Subdomain.Basic
 public import TauCeti.RingTheory.Dagger.DaggerAlgebra.TensorProduct
+import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # Inverse images and intersections of affinoid subdomains of dagger algebras
@@ -135,9 +136,8 @@ theorem exists_preimage (h : IsDaggerSubdomainMap φ U) (ψ : A →ₐ[K] C) :
   let _ := ψ.toAlgebra
   have := IsScalarTower.of_algHom φ
   have := IsScalarTower.of_algHom ψ
-  have hφ : IsScalarTower.toAlgHom K A B = φ := AlgHom.ext fun a ↦
-    (IsScalarTower.toAlgHom_apply K A B a).trans
-      (DFunLike.congr_fun (RingHom.algebraMap_toAlgebra (φ : A →+* B)) a)
+  have hφ : IsScalarTower.toAlgHom K A B = φ := AlgHom.ext fun a ↦ by
+    rw [IsScalarTower.toAlgHom_apply, AlgHom.algebraMap_toAlgebra_apply]
   exact ⟨_, _, _, _, _, preimage_inr (C := C) (hφ ▸ h)⟩
 
 /-- **Intersections of affinoid subdomains.** If `φ : A → B` represents `U ⊆ Sp A` and
@@ -153,12 +153,10 @@ theorem exists_inter [IsDaggerAlgebra K A] (h : IsDaggerSubdomainMap φ U) {φ' 
   let _ := φ'.toAlgebra
   have := IsScalarTower.of_algHom φ
   have := IsScalarTower.of_algHom φ'
-  have hφ : IsScalarTower.toAlgHom K A B = φ := AlgHom.ext fun a ↦
-    (IsScalarTower.toAlgHom_apply K A B a).trans
-      (DFunLike.congr_fun (RingHom.algebraMap_toAlgebra (φ : A →+* B)) a)
-  have hφ' : IsScalarTower.toAlgHom K A C = φ' := AlgHom.ext fun a ↦
-    (IsScalarTower.toAlgHom_apply K A C a).trans
-      (DFunLike.congr_fun (RingHom.algebraMap_toAlgebra (φ' : A →+* C)) a)
+  have hφ : IsScalarTower.toAlgHom K A B = φ := AlgHom.ext fun a ↦ by
+    rw [IsScalarTower.toAlgHom_apply, AlgHom.algebraMap_toAlgebra_apply]
+  have hφ' : IsScalarTower.toAlgHom K A C = φ' := AlgHom.ext fun a ↦ by
+    rw [IsScalarTower.toAlgHom_apply, AlgHom.algebraMap_toAlgebra_apply]
   exact ⟨_, _, _, _, _, inter (hφ ▸ h) (hφ' ▸ h')⟩
 
 end TauCeti.Dagger.IsDaggerSubdomainMap
