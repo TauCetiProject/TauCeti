@@ -42,6 +42,7 @@ locally square-integrable martingale.
   local martingale.
 * `TauCeti.IsLocallySquareIntegrable.add`, `.sub`, `.neg`, `.const_smul`,
   `.continuousLinearMap_comp`: sums, differences and images by linear maps.
+* `TauCeti.IsLocallySquareIntegrable.sub_bot`: subtracting the initial value.
 * `TauCeti.IsLocallySquareIntegrable.stopIndicator`, `.stoppedProcess`: stopping at a stopping time.
 * `TauCeti.IsLocallySquareIntegrable.isLocalSubmartingale_sq_norm`: `‖X‖²` is a local
   submartingale.
@@ -187,6 +188,14 @@ theorem isLocalSubmartingale_sq_norm (hX : IsLocallySquareIntegrable X ℱ μ) :
   isLocalSubmartingale_iff.2 <| Locally.map hX (fun x ↦ ‖x‖ ^ 2) (by simp) fun _ hY ↦
     ⟨hY.submartingale_sq_norm, fun ω ↦
       (hY.isCadlag ω).continuous_comp (g := fun x ↦ ‖x‖ ^ 2) (by fun_prop)⟩
+
+/-- A locally square-integrable martingale minus its initial value is a locally square-integrable
+martingale. The initial value need not be integrable. -/
+protected theorem sub_bot (hX : IsLocallySquareIntegrable X ℱ μ) :
+    IsLocallySquareIntegrable (X - fun _ ↦ X ⊥) ℱ μ :=
+  locally_iff_stopIndicator.2 ⟨hX.localSeq, hX.isLocalizingSequence_localSeq, fun n ↦ by
+    rw [stopIndicator_sub_bot]
+    exact (hX.stopIndicator_localSeq n).sub_bot⟩
 
 end Algebra
 
