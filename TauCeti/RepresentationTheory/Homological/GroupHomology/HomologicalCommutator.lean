@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Homological.GroupHomology.Functoriality
+public import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
 
 /-!
 # Homological commutators of commuting elements
@@ -36,7 +37,8 @@ not commute with each other. As a consequence `⟨xⁿ, y⟩ = n • ⟨x, y⟩`
 
 * `TauCeti.groupHomology.homologicalCommutator_symm`: `⟨y, x⟩ = -⟨x, y⟩`.
 * `TauCeti.groupHomology.map_homologicalCommutator`: naturality, `f_*⟨x, y⟩ = ⟨f x, f y⟩` up to
-  the induced map on coefficients.
+  the induced map on coefficients, and `TauCeti.groupHomology.map_trivial_homologicalCommutator`
+  for the identity of the coefficients.
 * `TauCeti.groupHomology.homologicalCommutator_mul_left`: `⟨ab, y⟩ = ⟨a, y⟩ + ⟨b, y⟩` when `a`
   and `b` commute with `y`, and its mirror image `homologicalCommutator_mul_right`.
 * `TauCeti.groupHomology.homologicalCommutator_zpow_left`: `⟨xⁿ, y⟩ = n • ⟨x, y⟩`.
@@ -133,6 +135,15 @@ theorem map_homologicalCommutator {H : Type u} [Group H] (f : G →* H)
   ext : 1
   rw [coe_mapCycles₂]
   simp [chainsMap₂, mapDomain_sub, mapRange_sub, smul_sub]
+
+/-- For the identity of trivial coefficients, `f_*⟨x, y⟩ = ⟨f x, f y⟩`. -/
+@[simp]
+theorem map_trivial_homologicalCommutator {H : Type u} [Group H] (f : G →* H) {x y : G}
+    (h : Commute x y) :
+    map f (Rep.isIntertwiningMap_trivial (R := k) k f).toRes 2 (homologicalCommutator k h) =
+      homologicalCommutator k (h.map f) := by
+  rw [map_homologicalCommutator, Representation.IsIntertwiningMap.toRes_hom_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.refl_apply, one_smul]
 
 /-- **Additivity in the first variable**: if `a` and `b` both commute with `y`, then
 `⟨ab, y⟩ = ⟨a, y⟩ + ⟨b, y⟩`. The elements `a` and `b` need not commute with each other. -/

@@ -269,6 +269,13 @@ theorem stabilizer_zeroEmbedding :
   simp [MulAction.mem_stabilizer_iff, Embedding.ext_iff]
 
 variable (K) in
+/-- The split torus fixes the word `(0)`. -/
+theorem range_torusToGL_le_stabilizer_zeroEmbedding :
+    (GL2Borel.torusToGL K).range ≤ MulAction.stabilizer (GL (Fin 2) K) (zeroEmbedding K) := by
+  rw [stabilizer_zeroEmbedding]
+  exact GL2Borel.range_torusToGL_le
+
+variable (K) in
 /-- **The stabilizer of the pair `(∞, 0)` is the diagonal torus**: an invertible matrix fixes both
 coordinate points of the projective line exactly when it is diagonal. -/
 theorem stabilizer_inftyZeroEmbedding :

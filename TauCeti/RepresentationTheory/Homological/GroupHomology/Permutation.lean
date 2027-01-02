@@ -68,6 +68,8 @@ The maps `r ↦ r • [x]` and `m ↦ [x] ⊗ m` are `TauCeti.stabilizerSingleHo
   respect to morphisms sending `[x]` to `[g • y]`.
 * `TauCeti.groupHomology.fixedPointMap_comp_map_res`: its naturality with respect to morphisms along
   a homomorphism of groups.
+* `TauCeti.groupHomology.fixedPointMap_comp_map_permutationAugmentation`: followed by the
+  augmentation `k[X] ⟶ k`, the map of a fixed point is the map induced by `f`.
 * `TauCeti.groupHomology.map_stabilizerSingleTensorHom_comp_map_permutationAugmentationTensor`:
   followed by the projection `k[X] ⊗ M ⟶ M`, the map of Shapiro's lemma is the map induced by the
   inclusion of the stabilizer.
@@ -340,6 +342,19 @@ theorem fixedPointMap_comp_map {Y : Type u} [MulAction G Y]
     (hg : ∀ h, f' h = g⁻¹ * f h * g) (n : ℕ) :
     fixedPointMap k f x hx n ≫ map (MonoidHom.id G) F n = fixedPointMap k f' y hy n :=
   fixedPointMap_comp_map_res (MonoidHom.id G) F f f' hx hy g hF hg n
+
+/-- The map of a fixed point, followed by the augmentation `k[X] ⟶ k`, is the map induced by the
+homomorphism on homology with trivial coefficients. -/
+@[reassoc (attr := simp), elementwise (attr := simp)]
+theorem fixedPointMap_comp_map_permutationAugmentation (f : H →* G) (x : X)
+    (hx : f.range ≤ stabilizer G x) (n : ℕ) :
+    fixedPointMap k f x hx n ≫ map (MonoidHom.id G) (permutationAugmentation k G X) n =
+      map f (isIntertwiningMap_trivial k f).toRes n := by
+  rw [fixedPointMap_def, ← map_comp, ← map_comp]
+  refine map_congr rfl (LinearMap.ext_ring ?_) n
+  refine Eq.trans ?_ (LinearMap.congr_fun
+    (Representation.IsIntertwiningMap.toRes_hom_toLinearMap _) 1).symm
+  simp
 
 end FixedPoint
 
