@@ -13,7 +13,6 @@ public import TauCeti.RepresentationTheory.Smooth.Hecke.Action
 public import TauCeti.RepresentationTheory.Stabilizer
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.LinearAlgebra.Trace.Basic
-import TauCeti.MeasureTheory.Integral.Bochner.LocallyConstant
 import TauCeti.RepresentationTheory.Smooth.Averaging
 import TauCeti.Topology.Algebra.Group.Subgroup
 
