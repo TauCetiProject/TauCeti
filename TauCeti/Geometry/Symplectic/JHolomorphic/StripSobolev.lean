@@ -106,6 +106,12 @@ on jets: the coefficient field `TauCeti.firstOrderJetCoeff` of `∂s + J ∂t + 
 noncomputable def cauchyRiemannJetCoeff (J : AlmostComplexStructure V) : V × V × V →L[ℝ] V :=
   firstOrderJetCoeff (LinearMap.toContinuousLinearMap J.toLinearMap) 0
 
+/-- The coefficient of `∂s + J ∂t` is that of `∂s + A ∂t + C` for `A = J` and `C = 0`. -/
+theorem cauchyRiemannJetCoeff_def (J : AlmostComplexStructure V) :
+    cauchyRiemannJetCoeff J =
+      firstOrderJetCoeff (LinearMap.toContinuousLinearMap J.toLinearMap) 0 :=
+  (rfl)
+
 @[simp]
 theorem cauchyRiemannJetCoeff_apply (J : AlmostComplexStructure V) (v : V × V × V) :
     cauchyRiemannJetCoeff J v = v.2.1 + J v.2.2 := by

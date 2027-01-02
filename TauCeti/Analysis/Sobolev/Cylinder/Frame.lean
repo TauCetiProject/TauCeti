@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Sobolev.Strip.Frame
 public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 public import TauCeti.Analysis.ODE.FrameTrivialization
-import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Calculus.FDeriv.Prod
@@ -313,46 +312,20 @@ variable {Φ : ℝ × ℝ → V →L[ℝ] W} {Ψ : ℝ × ℝ → W →L[ℝ] V}
   {A C : ℝ × ℝ → W →L[ℝ] W}
   (hAC : MemLp (fun z ↦ firstOrderJetCoeff (A z) (C z)) ∞ stripMeasure)
 
-include hΨΦ hAC in
-/-- The operator `∂s + A ∂t + C` read in the frame `Φ`, with `Ψ` applied to its values, factors as
-multiplication by `Ψ` after `∂s + A ∂t + C` after the change of frame. -/
-private theorem jetOperator_firstOrderJetCoeff_frame_eq (hΨL : MemLp Ψ ∞ stripMeasure) :
-    (jetOperator p stripMeasure fun z ↦ firstOrderJetCoeff ((Ψ z).comp ((A z).comp (Φ z)))
-        ((Ψ z).comp ((C z).comp (Φ z) + fderiv ℝ Φ z (1, 0) +
-          (A z).comp (fderiv ℝ Φ z (0, 1))))).comp (W1p V p).subtypeL =
-      (Lp.operatorMultiplication p (hΨL.toLp Ψ)).comp
-        (((jetOperator p stripMeasure fun z ↦ firstOrderJetCoeff (A z) (C z)).comp
-          (W1p W p).subtypeL).comp
-            (frameL hΦ (fun _ ↦ frame_mem_testSection hΦ hΦp) hΦB hΦ'B)) := by
-  rw [jetOperator_comp_subtypeL_comp_frameL hΦ (fun _ ↦ frame_mem_testSection hΦ hΦp) hΦB hΦ'B hAC,
-    ← ContinuousLinearMap.comp_assoc,
-    ← jetOperator_comp_eq_operatorMultiplication_comp hΨL
-      (hAC.clm_comp ∞ (memLp_frameJetCoeff (hΦ.of_le one_le_two) hΦB hΦ'B))]
-  congr 2
-  funext z
-  rw [← comp_firstOrderJetCoeff_comp_frameJetCoeff (hΨΦ z)]
-  exact ContinuousLinearMap.comp_assoc _ _ _
-
 include hΦ hΦp hΦB hΦ'B hΨ hΨB hΨΦ hΦΨ hAC in
 /-- The operator `∂s + A ∂t + C` read in the frame `Φ` is `∂s + A ∂t + C` composed with
 isomorphisms on both sides. -/
-private theorem exists_jetOperator_firstOrderJetCoeff_frame_eq_comp :
+private theorem exists_jetOperator_frame_eq_comp :
     ∃ (e : Lp W p stripMeasure ≃L[ℝ] Lp V p stripMeasure) (e' : W1p V p ≃L[ℝ] W1p W p),
       (jetOperator p stripMeasure fun z ↦ firstOrderJetCoeff ((Ψ z).comp ((A z).comp (Φ z)))
           ((Ψ z).comp ((C z).comp (Φ z) + fderiv ℝ Φ z (1, 0) +
             (A z).comp (fderiv ℝ Φ z (0, 1))))).comp (W1p V p).subtypeL =
         (e : Lp W p stripMeasure →L[ℝ] Lp V p stripMeasure).comp
           (((jetOperator p stripMeasure fun z ↦ firstOrderJetCoeff (A z) (C z)).comp
-            (W1p W p).subtypeL).comp (e' : W1p V p →L[ℝ] W1p W p)) := by
-  have hΦL : MemLp Φ ∞ stripMeasure :=
-    memLp_top_of_bound hΦ.continuous.aestronglyMeasurable B (ae_of_all _ hΦB)
-  have hΨL : MemLp Ψ ∞ stripMeasure :=
-    memLp_top_of_bound hΨ.continuous.aestronglyMeasurable D (ae_of_all _ hΨB)
-  obtain ⟨e, he⟩ := Lp.isInvertible_operatorMultiplication_of_comp_eq_id (p := p) hΨL hΦL
-    (ae_of_all _ hΦΨ) (ae_of_all _ hΨΦ)
-  obtain ⟨e', he'⟩ := exists_frameEquiv_of_comp_eq_id (p := p) hΦ hΦp hΦB hΦ'B hΨ hΨB hΨΦ hΦΨ
-  refine ⟨e, e', ?_⟩
-  rw [jetOperator_firstOrderJetCoeff_frame_eq hΦ hΦp hΦB hΦ'B hΨΦ hAC hΨL, he, he']
+            (W1p W p).subtypeL).comp (e' : W1p V p →L[ℝ] W1p W p)) :=
+  StripSobolev.exists_jetOperator_firstOrderJetCoeff_frame_eq_comp hΦ
+    (fun _ ↦ frame_mem_testSection hΦ hΦp) hΦB hΦ'B hΨ
+    (fun _ ↦ frame_mem_testSection hΨ (periodic_of_comp_eq_id hΦp hΨΦ hΦΨ)) hΨB hΨΦ hΦΨ hAC
 
 include hΦ hΦp hΦB hΦ'B hΨ hΨB hΨΦ hΦΨ hAC in
 /-- **Fredholmness of `∂s + A ∂t + C` does not depend on the frame.** For a frame `Φ` with inverse
@@ -364,7 +337,7 @@ theorem isFredholm_jetOperator_firstOrderJetCoeff_frame_iff :
           (A z).comp (fderiv ℝ Φ z (0, 1))))).comp (W1p V p).subtypeL).IsFredholm ↔
       ((jetOperator p stripMeasure fun z ↦ firstOrderJetCoeff (A z) (C z)).comp
         (W1p W p).subtypeL).IsFredholm := by
-  obtain ⟨e, e', h⟩ := exists_jetOperator_firstOrderJetCoeff_frame_eq_comp (p := p) hΦ hΦp hΦB hΦ'B
+  obtain ⟨e, e', h⟩ := exists_jetOperator_frame_eq_comp (p := p) hΦ hΦp hΦB hΦ'B
     hΨ hΨB hΨΦ hΦΨ hAC
   rw [h, ContinuousLinearMap.isFredholm_equiv_comp, ContinuousLinearMap.isFredholm_comp_equiv]
 
@@ -378,7 +351,7 @@ theorem isInvertible_jetOperator_firstOrderJetCoeff_frame_iff :
           (A z).comp (fderiv ℝ Φ z (0, 1))))).comp (W1p V p).subtypeL).IsInvertible ↔
       ((jetOperator p stripMeasure fun z ↦ firstOrderJetCoeff (A z) (C z)).comp
         (W1p W p).subtypeL).IsInvertible := by
-  obtain ⟨e, e', h⟩ := exists_jetOperator_firstOrderJetCoeff_frame_eq_comp (p := p) hΦ hΦp hΦB hΦ'B
+  obtain ⟨e, e', h⟩ := exists_jetOperator_frame_eq_comp (p := p) hΦ hΦp hΦB hΦ'B
     hΨ hΨB hΨΦ hΦΨ hAC
   rw [h, ContinuousLinearMap.isInvertible_equiv_comp, ContinuousLinearMap.isInvertible_comp_equiv]
 
@@ -392,7 +365,7 @@ theorem index_jetOperator_firstOrderJetCoeff_frame :
           (A z).comp (fderiv ℝ Φ z (0, 1))))).comp (W1p V p).subtypeL).index =
       ((jetOperator p stripMeasure fun z ↦ firstOrderJetCoeff (A z) (C z)).comp
         (W1p W p).subtypeL).index := by
-  obtain ⟨e, e', h⟩ := exists_jetOperator_firstOrderJetCoeff_frame_eq_comp (p := p) hΦ hΦp hΦB hΦ'B
+  obtain ⟨e, e', h⟩ := exists_jetOperator_frame_eq_comp (p := p) hΦ hΦp hΦB hΦ'B
     hΨ hΨB hΨΦ hΦΨ hAC
   rw [h, ContinuousLinearMap.index_equiv_comp, ContinuousLinearMap.index_comp_equiv]
 
@@ -451,7 +424,7 @@ private theorem exists_jetOperator_firstOrderJetCoeff_trivializedCoeff_eq_comp
     hΦp.exists_forall_norm_le_comp_snd (E := ℝ) one_ne_zero (hΦ.of_le one_le_two)
   obtain ⟨B₂, hB₂⟩ := (hΨp.isBounded_of_continuous one_ne_zero hΨ.continuous).exists_norm_le
   rw [← funext (firstOrderJetCoeff_frame_loop_eq hΦi hJ (S := S))]
-  exact exists_jetOperator_firstOrderJetCoeff_frame_eq_comp (hΦ.comp contDiff_snd)
+  exact exists_jetOperator_frame_eq_comp (hΦ.comp contDiff_snd)
     (fun _ t ↦ hΦp t) (fun z ↦ (hB₁ z).1) (fun z ↦ (hB₁ z).2) (hΨ.comp contDiff_snd)
     (fun z ↦ hB₂ _ (Set.mem_range_self z.2)) (fun z ↦ (hΦi z.2).inverse_comp_self)
     (fun z ↦ (hΦi z.2).self_comp_inverse) hM

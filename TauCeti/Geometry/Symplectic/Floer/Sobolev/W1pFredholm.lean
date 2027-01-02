@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Fredholm
 import TauCeti.Analysis.Sobolev.Cylinder.Frame
 import TauCeti.Analysis.Sobolev.Cylinder.Parametrix
+import TauCeti.Analysis.Sobolev.Strip.Frame
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.UnitaryFrame
 import TauCeti.MeasureTheory.Function.Holder
@@ -173,16 +174,16 @@ private def frameError (J : ℝ × ℝ → F → AlmostComplexStructure F) (u v 
       ((snd ℝ F F).comp (snd ℝ F (F × F)))
 
 omit [FiniteDimensional ℂ F] in
-/-- Two operators `∂s + Ψ Aᵢ Φ ∂t + Ψ (Cᵢ Φ + a + Aᵢ b)` differ by `Ψ (A₁ - A₂) Φ ∂t` plus the
-zeroth-order term `Ψ ((C₁ - C₂) Φ + (A₁ - A₂) b)`. -/
-private theorem firstOrderJetCoeff_sub_sub_firstOrderJetCoeff (Ψ Φ a b A₁ A₂ C₁ C₂ : F →L[ℝ] F) :
-    firstOrderJetCoeff (Ψ.comp (A₁.comp Φ)) (Ψ.comp (C₁.comp Φ + a + A₁.comp b)) -
+/-- Two operators `∂s + Ψ Aᵢ Φ ∂t + Cᵢ` differ by `Ψ (A₁ - A₂) Φ ∂t` plus the zeroth-order term
+`C₁ - C₂`. -/
+private theorem firstOrderJetCoeff_sub_sub_firstOrderJetCoeff (Ψ Φ A₁ A₂ C₁ C₂ : F →L[ℝ] F) :
+    firstOrderJetCoeff (Ψ.comp (A₁.comp Φ)) C₁ -
         (Ψ.comp ((A₁ - A₂).comp Φ)).comp ((snd ℝ F F).comp (snd ℝ F (F × F))) -
-        firstOrderJetCoeff (Ψ.comp (A₂.comp Φ)) (Ψ.comp (C₂.comp Φ + a + A₂.comp b)) =
-      (Ψ.comp ((C₁ - C₂).comp Φ + (A₁ - A₂).comp b)).comp (fst ℝ F (F × F)) := by
+        firstOrderJetCoeff (Ψ.comp (A₂.comp Φ)) C₂ =
+      (C₁ - C₂).comp (fst ℝ F (F × F)) := by
   refine ContinuousLinearMap.ext fun x ↦ ?_
-  simp only [sub_apply, firstOrderJetCoeff_apply, ContinuousLinearMap.comp_apply, add_apply,
-    map_add, map_sub, coe_snd', coe_fst']
+  simp only [sub_apply, firstOrderJetCoeff_apply, ContinuousLinearMap.comp_apply, map_sub,
+    coe_snd', coe_fst']
   abel
 
 /-- **The operator along `u` read in a frame along `v`, at a point of an end.** Let the data at
@@ -230,19 +231,15 @@ private theorem norm_frameCoeff_sub_frameError_sub_stationaryJetCoeff_le (ω : S
   simp only [frameCoeff, frameError, hdata, hCv, hAu, hAv, zero_smul, sub_zero]
   rw [firstOrderJetCoeff_sub_sub_firstOrderJetCoeff]
   -- The remaining zeroth-order term is controlled by the distance of the coefficients.
-  have hb : ‖fderiv ℝ Φ z (0, 1)‖ ≤ ‖fderiv ℝ Φ z‖ :=
-    (le_opNorm _ _).trans_eq (by simp [Prod.norm_def])
   have hPQ₁ : ‖P.1 - Q.1‖ ≤ dist P Q := by
     rw [← dist_eq_norm, Prod.dist_eq]; exact le_max_left _ _
   have hPQ₂ : ‖P.2 - Q.2‖ ≤ dist P Q := by
     rw [← dist_eq_norm, Prod.dist_eq]; exact le_max_right _ _
-  calc _ ≤ ‖(Φ z).inverse.comp ((P.2 - Q.2).comp (Φ z) + (P.1 - Q.1).comp (fderiv ℝ Φ z (0, 1)))‖ :=
-        (opNorm_comp_le _ _).trans (mul_le_of_le_one_right (norm_nonneg _) (norm_fst_le ℝ F _))
-    _ ≤ ‖(Φ z).inverse‖ * (dist P Q * ‖Φ z‖ + dist P Q * ‖fderiv ℝ Φ z‖) := by
-        refine (opNorm_comp_le _ _).trans (mul_le_mul_of_nonneg_left
-          ((norm_add_le _ _).trans (add_le_add ?_ ?_)) (norm_nonneg _))
-        · exact (opNorm_comp_le _ _).trans (mul_le_mul_of_nonneg_right hPQ₂ (norm_nonneg _))
-        · exact (opNorm_comp_le _ _).trans (mul_le_mul hPQ₁ hb (norm_nonneg _) dist_nonneg)
+  calc _ ≤ ‖(Φ z).inverse‖ * (‖P.2 - Q.2‖ * ‖Φ z‖ + ‖P.1 - Q.1‖ * ‖fderiv ℝ Φ z‖) :=
+        ((opNorm_comp_le _ _).trans
+          (mul_le_of_le_one_right (norm_nonneg _) (norm_fst_le ℝ F _))).trans
+            (StripSobolev.norm_frame_zerothOrder_sub_le _ _ _ _ _ _ _)
+    _ ≤ ‖(Φ z).inverse‖ * (dist P Q * ‖Φ z‖ + dist P Q * ‖fderiv ℝ Φ z‖) := by gcongr
     _ = _ := by ring
 
 end NearbyFrame

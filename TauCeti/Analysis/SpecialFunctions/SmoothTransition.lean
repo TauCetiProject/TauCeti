@@ -160,7 +160,8 @@ The derivative supremum bounds are adapted from Giada Franz’s formalization in
   constant and supported in `[-(R + 1), R + 1]`.
 * `TauCeti.cutMap`: a map `u` of `ℝ × ℝ` cut off to loops `x₋` for `s ≤ -(T + 1)` and `x₊` for
   `s ≥ T + 1`, equal to `u` for `|s| ≤ T` and at least as close to `x±` as `u` on each half
-  (`TauCeti.dist_cutMap_le_neg`, `TauCeti.dist_cutMap_le_pos`).
+  (`TauCeti.dist_cutMap_le_neg`, `TauCeti.dist_cutMap_le_pos`), hence uniformly close to `u` when
+  `u` is close to `x±` for `|s| > T` (`TauCeti.dist_cutMap_lt`).
 -/
 
 public section
@@ -1447,6 +1448,27 @@ theorem dist_cutMap_le_pos {u : ℝ × ℝ → V} {xm xp : ℝ → V} {T : ℝ}
     abs_of_nonneg (sub_nonneg.2 (Real.smoothTransition.le_one _))]
   exact mul_le_of_le_one_left (norm_nonneg _)
     (sub_le_self _ (Real.smoothTransition.nonneg _))
+
+/-- If `u` is within `η` of `x₋` for `s < -T` and of `x₊` for `s > T`, cutting it off to these loops
+moves it by less than `2 η`. -/
+theorem dist_cutMap_lt {u : ℝ × ℝ → V} {xm xp : ℝ → V} {T η : ℝ}
+    (hm : ∀ s t, s < -T → dist (xm t) (u (s, t)) < η)
+    (hp : ∀ s t, T < s → dist (xp t) (u (s, t)) < η) (z : ℝ × ℝ) :
+    dist (cutMap T u xm xp z) (u z) < 2 * η := by
+  have hη : 0 < η := dist_nonneg.trans_lt (hm (-T - 1) 0 (by linarith))
+  -- Each of the two corrections is nonzero only where `u` is close to the corresponding loop.
+  have hterm {r : ℝ} {v : V} (h : 0 < r → ‖v‖ < η) : ‖Real.smoothTransition r • v‖ < η := by
+    rcases le_or_gt r 0 with hr | hr
+    · simpa [Real.smoothTransition.zero_of_nonpos hr] using hη
+    · rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (Real.smoothTransition.nonneg _)]
+      exact (mul_le_of_le_one_left (norm_nonneg _) (Real.smoothTransition.le_one _)).trans_lt (h hr)
+  have h₁ : ‖Real.smoothTransition (-z.1 - T) • (xm z.2 - u z)‖ < η := hterm fun h ↦ by
+    simpa [dist_eq_norm] using hm z.1 z.2 (by linarith)
+  have h₂ : ‖Real.smoothTransition (z.1 - T) • (xp z.2 - u z)‖ < η := hterm fun h ↦ by
+    simpa [dist_eq_norm] using hp z.1 z.2 (by linarith)
+  rw [dist_eq_norm, cutMap_def, add_assoc, add_sub_cancel_left]
+  linarith [norm_add_le (Real.smoothTransition (-z.1 - T) • (xm z.2 - u z))
+    (Real.smoothTransition (z.1 - T) • (xp z.2 - u z))]
 
 /-- The cut-off map is bounded where `u` and the two loops are. -/
 theorem norm_cutMap_le {u : ℝ × ℝ → V} {xm xp : ℝ → V} {T : ℝ} (hT : 0 ≤ T)

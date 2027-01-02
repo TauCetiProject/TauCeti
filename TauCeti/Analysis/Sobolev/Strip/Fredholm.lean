@@ -142,7 +142,9 @@ theorem finiteDimensional_ker_jetOperator_comp_subtypeL [FiniteDimensional ℝ V
     (hest : HasSemiFredholmEstimate F₀ F₁ M C T) :
     FiniteDimensional ℝ ((jetOperator 2 stripMeasure M).comp (H1 F₀ F₁).subtypeL).ker :=
   finiteDimensional_ker_jetOperator_comp_subtypeL_of_forall_norm_jetLp_le
-    (isCompactOperator_restrictValue_comp_subtypeL F₀ F₁ T) (norm_jetLp_le hM hest)
+    (isCompactOperator_restrictValue_comp_subtypeL (fun _ ↦ contDiff_one_of_mem_testSection)
+      ENNReal.ofNat_ne_top T)
+    (norm_jetLp_le hM hest)
 
 /-- **Peetre's argument on the strip: closed range.** Under the semi-Fredholm estimate of
 `TauCeti.StripSobolev.finiteDimensional_ker_jetOperator_comp_subtypeL`, the realization of `D` on
@@ -153,7 +155,9 @@ theorem isClosed_range_jetOperator_comp_subtypeL [FiniteDimensional ℝ V]
     IsClosed (((jetOperator 2 stripMeasure M).comp (H1 F₀ F₁).subtypeL).range :
       Set (Lp W 2 stripMeasure)) :=
   isClosed_range_jetOperator_comp_subtypeL_of_forall_norm_jetLp_le
-    (isCompactOperator_restrictValue_comp_subtypeL F₀ F₁ T) (norm_jetLp_le hM hest)
+    (isCompactOperator_restrictValue_comp_subtypeL (fun _ ↦ contDiff_one_of_mem_testSection)
+      ENNReal.ofNat_ne_top T)
+    (norm_jetLp_le hM hest)
 
 /-- **Fredholmness and the index along families of strip operators.** Let `M x` be essentially
 bounded coefficient fields on the strip, depending continuously on `x` in `L^∞` on a

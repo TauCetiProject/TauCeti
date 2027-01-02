@@ -37,6 +37,8 @@ It also gives a norm-ball version of the tube lemma for properties near a compac
   bounded over `K`.
 * `IsCompact.exists_forall_norm_le_of_eventually_eq_zero`: a function continuous on `K × X`, with
   `K` compact, vanishing outside `K × L` for a compact `L ⊆ X`, is bounded on `K × X`.
+* `IsCompact.exists_forall_norm_le_of_forall_exists_eq`: a function continuous on a compact set
+  `K` and taking each of its values at a point of `K` is bounded.
 * `IsCompact.exists_forall_le_and_one_le_mul_of_continuousOn`: a real function continuous and
   positive on a compact set `K` satisfies `w ≤ Λ` and `1 ≤ Λ w` on `K`, for some `Λ ≥ 0`.
 * `IsCompact.continuousAt_of_abs_sub_le_mul`: a real function whose increments at `σ₀` are
@@ -143,6 +145,14 @@ theorem IsCompact.exists_forall_norm_le_of_eventually_eq_zero {K : Set P} (hK : 
   obtain ⟨C, hC⟩ := ContinuousOn.exists_forall_norm_le_of_isCompact (g := Function.curry Y)
     (hY.mono (prod_mono subset_rfl (subset_univ L))) hK hL fun t _ x hx ↦ hsY (hLs hx)
   exact ⟨C, hC⟩
+
+/-- A function that is continuous on a compact set `K` and takes each of its values at a point of
+`K` is bounded. -/
+theorem IsCompact.exists_forall_norm_le_of_forall_exists_eq {K : Set X} (hK : IsCompact K)
+    {F : X → H} (hF : ContinuousOn F K) (h : ∀ x, ∃ x₀ ∈ K, F x = F x₀) :
+    ∃ B, ∀ x, ‖F x‖ ≤ B := by
+  obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn hF
+  exact ⟨B, fun x ↦ by obtain ⟨x₀, hx₀, hx⟩ := h x; exact hx ▸ hB x₀ hx₀⟩
 
 /-- A real function `w` that is continuous and positive on a compact set `K` is bounded above and
 away from zero there: there is `Λ ≥ 0` with `w ≤ Λ` and `1 ≤ Λ w` on `K`. -/

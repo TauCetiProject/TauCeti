@@ -19,6 +19,11 @@ import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 /-!
 # Boundedness on a strip from uniform convergence at both ends
 
+Uniform convergence on a set `K` as `s → -∞` or `s → ∞` says that, for every `ε > 0`, the maps
+are within `ε` of their limit on `K` over a whole half line `s < -R` or `R < s`
+(`TendstoUniformlyOn.exists_forall_dist_lt_atBot`,
+`TendstoUniformlyOn.exists_forall_dist_lt_atTop`).
+
 A map `f` continuous on a strip `ℝ × T`, with `T` compact, that converges uniformly in the second
 variable as the first tends to `-∞` and to `+∞` is bounded on the strip
 (`TauCeti.exists_forall_norm_le_of_tendstoUniformlyOn`). No continuity of the limits is needed: far
@@ -65,6 +70,20 @@ public section
 open Filter Set Topology Function
 
 namespace TauCeti
+
+/-- Uniform convergence on `K` as `s → -∞`, as an estimate on a half strip `s < -R`. -/
+theorem _root_.TendstoUniformlyOn.exists_forall_dist_lt_atBot {X E : Type*} [PseudoMetricSpace E]
+    {F : ℝ → X → E} {g : X → E} {K : Set X} (h : TendstoUniformlyOn F g atBot K) {ε : ℝ}
+    (hε : 0 < ε) : ∃ R, ∀ s < -R, ∀ x ∈ K, dist (g x) (F s x) < ε := by
+  obtain ⟨S, hS⟩ := eventually_atBot.1 (Metric.tendstoUniformlyOn_iff.1 h ε hε)
+  exact ⟨-S, fun s hs ↦ hS s (by linarith)⟩
+
+/-- Uniform convergence on `K` as `s → ∞`, as an estimate on a half strip `R < s`. -/
+theorem _root_.TendstoUniformlyOn.exists_forall_dist_lt_atTop {X E : Type*} [PseudoMetricSpace E]
+    {F : ℝ → X → E} {g : X → E} {K : Set X} (h : TendstoUniformlyOn F g atTop K) {ε : ℝ}
+    (hε : 0 < ε) : ∃ R, ∀ s, R < s → ∀ x ∈ K, dist (g x) (F s x) < ε := by
+  obtain ⟨S, hS⟩ := eventually_atTop.1 (Metric.tendstoUniformlyOn_iff.1 h ε hε)
+  exact ⟨S, fun s hs ↦ hS s hs.le⟩
 
 /-- A map continuous on a strip `ℝ × T`, with `T` compact, that converges uniformly on `T` as the
 first variable tends to `-∞` and to `+∞` is bounded on the strip. -/

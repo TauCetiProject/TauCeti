@@ -17,7 +17,7 @@ intersect transversely at a point `x`. The constant map `x` is a holomorphic str
 operator along it vanish, since they contain the derivatives of the constant map, and the operator
 is `∂s + J(x) ∂t` on sections with boundary values in the tangent spaces of `L₀` and `L₁` at `x`
 (`TauCeti.SymplecticForm.floerJetCoeff_zero_zero_const`). When the almost complex structures at `x`
-are a single structure compatible with the inner product, it is an isomorphism
+are a single structure compatible with `ω`, it is an isomorphism
 `W^{1,p} ≃ Lᵖ` for `2 ≤ p < ∞`
 (`TauCeti.SymplecticForm.isInvertible_floerStripSobolevOperator_const`): the constant strip is
 regular, of index `0`.
@@ -33,17 +33,17 @@ regular, of index `0`.
 public section
 
 open MeasureTheory
-open scoped RealInnerProductSpace ENNReal
+open scoped ENNReal
 
 namespace TauCeti.SymplecticForm
 
 open StripSobolev (stripMeasure cauchyRiemannJetCoeff)
 
-variable {V : Type*} [NormedAddCommGroup V]
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
 /-- At a constant map, without Hamiltonian perturbation, the coefficient field of the linearized
 Floer operator is that of `∂s + J ∂t`, for the value `J` of the almost complex structures there. -/
-theorem floerJetCoeff_zero_zero_const [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+theorem floerJetCoeff_zero_zero_const
     (ω : SymplecticForm V) {Jz : ℝ × ℝ → V → V →L[ℝ] V} {J : AlmostComplexStructure V} {x : V}
     (hJ : ∀ z v, Jz z x v = J v) :
     ω.floerJetCoeff Jz 0 0 (fun _ ↦ x) = fun _ ↦ cauchyRiemannJetCoeff J := by
@@ -52,21 +52,21 @@ theorem floerJetCoeff_zero_zero_const [NormedSpace ℝ V] [FiniteDimensional ℝ
   refine ContinuousLinearMap.ext fun v ↦ ?_
   simp [floerJetCoeff_apply, floerLinearizationCoeff_apply, hJ, h₀]
 
-variable [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] {ω : SymplecticForm V}
+variable {ω : SymplecticForm V}
 
 /-- **The linearized Floer operator at a constant strip is an isomorphism.** Let the almost complex
-structures `Jz` take the value `J` at the point `x`, with `ω(v, J w) = ⟪v, w⟫`, and let `L₀` and
-`L₁` be transverse Lagrangian subspaces. Then, without Hamiltonian perturbation, the linearized
+structures `Jz` take the value `J` at the point `x`, compatible with `ω`, and let `L₀` and `L₁`
+be transverse Lagrangian subspaces. Then, without Hamiltonian perturbation, the linearized
 Floer operator along the constant strip `x` is an isomorphism `W^{1,p} ≃ Lᵖ` on sections with
 boundary values in `L₀` and `L₁`, for `2 ≤ p < ∞`. -/
 theorem isInvertible_floerStripSobolevOperator_const {Jz : ℝ × ℝ → V → V →L[ℝ] V}
     {J : AlmostComplexStructure V} {x : V} (hJ : ∀ z v, Jz z x v = J v)
-    (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) {L₀ L₁ : Submodule ℝ V} (hL₀ : ω.IsLagrangian L₀)
+    (hJc : ω.Compatible J) {L₀ L₁ : Submodule ℝ V} (hL₀ : ω.IsLagrangian L₀)
     (hL₁ : ω.IsLagrangian L₁) (hL : Disjoint L₀ L₁) {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 ≤ p)
     (hpt : p ≠ ∞) :
     (ω.floerStripSobolevOperator p L₀ L₁ Jz 0 0 fun _ ↦ x).IsInvertible := by
   rw [floerStripSobolevOperator_def, ω.floerJetCoeff_zero_zero_const hJ]
-  exact StripSobolev.isInvertible_jetOperator_cauchyRiemannJetCoeff_comp_subtypeL hg hL₀ hL₁ hL
-    hp hpt
+  exact StripSobolev.isInvertible_jetOperator_cauchyRiemannJetCoeff_comp_subtypeL_of_compatible hJc
+    hL₀ hL₁ hL hp hpt
 
 end TauCeti.SymplecticForm
