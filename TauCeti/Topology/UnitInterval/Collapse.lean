@@ -17,6 +17,8 @@ import TauCeti.Topology.Order.Interval.Gap
   subintervals. The quotient map can be used to descend a path constant on each interval.
   Its fibres are described by `TauCeti.preimage_singleton_eq_singleton_or_Icc`.
   For intervals of positive length, `Pairwise.countable_of_disjoint_Icc` gives countability.
+  The whole interval has to be excluded: `TauCeti.exists_collapsing_iff`. For finitely many
+  intervals `TauCeti.MeasureTheory.Constructions.UnitInterval.Collapse` has an explicit such map.
 * `IsClosed.exists_collapsing_gaps` collapses the gaps of a closed set whose closed gaps are
   pairwise disjoint, and maps that set onto the whole interval.
 * `Monotone.existsUnique_homeomorph_comp_eq_of_collapsing` compares two such maps by
@@ -67,6 +69,20 @@ theorem exists_collapsing {ι : Type*} {a b : ι → unitInterval}
     le_antisymm ((hq nonneg').trans_eq hx) nonneg',
     le_antisymm le_one' (hy.symm.trans_le (hq le_one')),
     fun s t hst ↦ e.injective.eq_iff.trans (hπ s t hst)⟩
+
+/-- Pairwise disjoint closed subintervals of the unit interval can be collapsed by a monotone map of
+the unit interval onto itself that identifies no other points if and only if none of them is the
+whole interval. -/
+theorem exists_collapsing_iff {ι : Type*} {a b : ι → unitInterval}
+    (hd : Pairwise (Disjoint on fun i ↦ Icc (a i) (b i))) :
+    (∃ q : unitInterval → unitInterval, Surjective q ∧ Monotone q ∧
+      ∀ s t, s < t → (q s = q t ↔ ∃ i, a i ≤ s ∧ t ≤ b i)) ↔ ∀ i, ¬ (a i = 0 ∧ b i = 1) := by
+  refine ⟨fun ⟨q, hs, hm, hq⟩ i ⟨ha, hb⟩ ↦ ?_, fun hne ↦ ?_⟩
+  · have h01 : q 0 = q 1 := (hq 0 1 zero_lt_one).2 ⟨i, ha.le, hb.ge⟩
+    have hc (t) : q t = q 0 := hm.eq_of_ge_of_le h01 nonneg' le_one'
+    exact not_subsingleton _ (hs.isConst_iff.1 (.of_forall_eq _ hc))
+  · obtain ⟨q, hq, hm, -, -, h⟩ := exists_collapsing hd hne
+    exact ⟨q, hq.surjective, hm, h⟩
 
 /-- Collapse the gaps of a closed subset `A` of the unit interval that contains `0`, `1` and a third
 point, where a *gap* is an interval between two points of `A` with no point of `A` strictly
