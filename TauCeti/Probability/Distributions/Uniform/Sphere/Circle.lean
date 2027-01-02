@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.AddCircle
+public import Mathlib.MeasureTheory.Integral.CircleAverage
 public import TauCeti.Geometry.Euclidean.Circle
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
 
 import Mathlib.Analysis.Complex.Isometry
+import TauCeti.MeasureTheory.Integral.Circle.Haar
 public import Mathlib.MeasureTheory.Group.Circle
 
 /-!
@@ -19,7 +21,9 @@ The cosine-sine parametrization `circleSphereHomeomorph` identifies the additive
 with the unit sphere in the Euclidean plane. It carries normalized Haar measure to
 `uniformSphereMeasure`, so a uniform angle gives exactly a uniform planar direction.
 The intermediate complex-circle identity follows from uniqueness of Haar probability
-and the rotation invariance of the uniform sphere law.
+and the rotation invariance of the uniform sphere law. Consequently, integrating against
+the uniform law on the complex unit circle is taking the circle average
+`(2π)⁻¹ ∫₀^{2π} f (exp (θ i)) dθ` (`integral_uniformSphereMeasure_eq_circleAverage`).
 
 The construction uses Mathlib's `AddCircle.homeomorphCircle'`, the real orthonormal basis
 `Complex.orthonormalBasisOneI`, and `LinearIsometryEquiv.map_uniformSphereMeasure`.
@@ -70,6 +74,27 @@ theorem map_homeomorphCircle'_haarAddCircle :
   have hν : ν = haarAddCircle := Measure.isAddHaarMeasure_eq_of_isProbabilityMeasure _ _
   rw [← hν]
   exact MeasurableEquiv.map_map_symm h.toMeasurableEquiv
+
+/-- Integrating a function against the uniform law on the complex unit circle is taking its
+average `(2π)⁻¹ ∫₀^{2π} f (exp (θ i)) dθ` over the unit circle. No integrability is needed: both
+sides vanish when `f` is not integrable on the circle. -/
+theorem integral_uniformSphereMeasure_eq_circleAverage {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (f : ℂ → F) :
+    ∫ u : sphere (0 : ℂ) 1, f u ∂uniformSphereMeasure ℂ = Real.circleAverage f 0 1 := by
+  let h : AddCircle (2 * π) ≃ₜ sphere (0 : ℂ) 1 := AddCircle.homeomorphCircle'
+  rw [← map_homeomorphCircle'_haarAddCircle]
+  -- `map_homeomorphCircle'_haarAddCircle` pushes forward along `homeomorphCircle'` viewed as a map
+  -- to the unit sphere of `ℂ` (which `Circle` is by definition); name it as a measurable
+  -- equivalence to change variables.
+  change ∫ u, f u ∂(haarAddCircle.map h.toMeasurableEquiv) = _
+  rw [integral_map_equiv, ← integral_haarAddCircle_comp_toCircle (T := 2 * π)]
+  congr 1
+  funext t
+  induction t using QuotientAddGroup.induction_on with | H t => ?_
+  have ht : ((h t : sphere (0 : ℂ) 1) : ℂ) = Circle.exp t :=
+    congrArg (fun z : Circle ↦ (z : ℂ)) (AddCircle.homeomorphCircle'_apply_mk t)
+  simp only [Homeomorph.toMeasurableEquiv_coe, ht, toCircle_apply_mk, div_self two_pi_pos.ne',
+    one_mul, Complex.ofReal_one, add_zero]
 
 /-- The cosine-sine map carries Haar probability to the uniform planar sphere law. -/
 theorem map_circleSphereHomeomorph_haarAddCircle :

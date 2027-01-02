@@ -32,10 +32,10 @@ congruence holds because in characteristic `ℓ` the `ℓ n`-th coefficient of `
 the Frobenius to the residual eigenvalues; the twist by `τ` undoes it.
 
 Iterating from level `N ℓ ^ (r + 1)` with nebentypus defined modulo `N` gives a cusp form of
-level `Γ₁(N ℓ)`, still with nebentypus defined modulo `N`, of weight `ℓ ^ r k` and with the same
-reduced `q`-expansion. This is the depth reduction step in Ribet's removal of the
-coefficient prime from the level, before the final trace from `Γ₁(N ℓ)`, with nebentypus defined
-modulo `N`, down to `Γ₁(N)`
+level `Γ₁(N ℓ)`, still with nebentypus defined modulo `N` (the `r`-th iterate of
+`ψ ↦ (τ ∘ ψ) ^ ℓ` applied to `χ₀`), of weight `ℓ ^ r k` and with the same reduced `q`-expansion.
+This is the depth reduction step in Ribet's removal of the coefficient prime from the level,
+before the final trace from `Γ₁(N ℓ)`, with nebentypus defined modulo `N`, down to `Γ₁(N)`
 (`TauCeti.exists_restrict_eq_add_smul_heckeUCuspNat_atkinLehnerOperatorGamma1Cusp`).
 
 ## Main results
@@ -126,15 +126,16 @@ private theorem exists_mem_cuspFormCharSpace_qExpansion_eq_map_and_map_eq_of_eq_
       ∀ {χ₀ : (ZMod N)ˣ →* ℂˣ} {f : CuspForm ((Gamma1 M).map (mapGL ℝ)) k},
         f ∈ cuspFormCharSpace k (χ₀.comp (ZMod.unitsMap hNM)) → ∀ {F : O⟦X⟧},
         qExpansion 1 f = F.map ι →
-        ∃ χ₁ : (ZMod N)ˣ →* ℂˣ, ∃ g ∈ cuspFormCharSpace (N := N * ℓ) k'
-          (χ₁.comp (ZMod.unitsMap (dvd_mul_right N ℓ))),
+        ∃ g ∈ cuspFormCharSpace (N := N * ℓ) k'
+          (((fun ψ : (ZMod N)ˣ →* ℂˣ ↦ ((Units.map τ.toMonoidHom).comp ψ) ^ ℓ)^[r] χ₀).comp
+            (ZMod.unitsMap (dvd_mul_right N ℓ))),
           ∃ G : O⟦X⟧, qExpansion 1 g = G.map ι ∧ G.map red = F.map red := by
   induction r with
   | zero =>
     intro M hNM hM k k' hk χ₀ f hf F hF
     obtain rfl : M = N * ℓ := by rw [hM, zero_add, pow_one]
     obtain rfl : k' = k := by rw [hk, pow_zero, one_mul]
-    exact ⟨χ₀, f, hf, F, hF, rfl⟩
+    exact ⟨f, hf, F, hF, rfl⟩
   | succ r ih =>
     intro M hNM hM k k' hk χ₀ f hf F hF
     have : NeZero M := ⟨hM ▸ mul_ne_zero (NeZero.ne N) (pow_ne_zero _ hℓ.ne_zero)⟩
@@ -152,18 +153,19 @@ private theorem exists_mem_cuspFormCharSpace_qExpansion_eq_map_and_map_eq_of_eq_
     rw [show ((Units.map τ.toMonoidHom).comp (χ₀.comp (ZMod.unitsMap hNM'))) ^ ℓ =
       (((Units.map τ.toMonoidHom).comp χ₀) ^ ℓ).comp (ZMod.unitsMap hNM')
       from MonoidHom.ext fun _ ↦ by simp] at hg
-    obtain ⟨χ₁, g', hg', G', hG', hG'G⟩ := ih hNM' hM' (k := ℓ * k) (k' := k')
+    obtain ⟨g', hg', G', hG', hG'G⟩ := ih hNM' hM' (k := ℓ * k) (k' := k')
       (by rw [hk, pow_succ, mul_assoc]) hg hG
-    exact ⟨χ₁, g', hg', G', hG', hG'G.trans hGF⟩
+    exact ⟨g', Function.iterate_succ_apply _ r χ₀ ▸ hg', G', hG', hG'G.trans hGF⟩
 
 /-- **Depth reduction to depth one** (Ribet, proof of Theorem 2.1, Step 3). Let `ℓ` be a prime
 and `f ∈ S_k(Γ₁(N ℓ ^ (r + 1)), χ₀ ∘ π)` with `χ₀` a character modulo `N`, so that `f` is a cusp
 form on `Γ₁(N) ∩ Γ₀(N ℓ ^ (r + 1))`, whose `q`-expansion is the image of `F` under `ι : O → ℂ`.
 Let `τ` be an automorphism of `ℂ` restricting to `τO` on `O`, with `red (τ x) ^ ℓ = red x` for a
 reduction `red : O → R` to a ring of characteristic `ℓ`. Then some cusp form of weight `ℓ ^ r k`
-on `Γ₁(N) ∩ Γ₀(N ℓ)`, that is in `S_{ℓ ^ r k}(Γ₁(N ℓ), χ₁ ∘ π)` for a character `χ₁` modulo
-`N`, has `q`-expansion the image of some `G` under `ι` with the same reduction as `F`. (When
-`ℓ ∤ N` these groups are `Γ₁(N) ∩ Γ₀(ℓ ^ (r + 1))` and `Γ₁(N) ∩ Γ₀(ℓ)`.) -/
+on `Γ₁(N) ∩ Γ₀(N ℓ)`, that is in `S_{ℓ ^ r k}(Γ₁(N ℓ), χ₁ ∘ π)` for the character
+`χ₁ = Φ^[r] χ₀` modulo `N`, where `Φ ψ = (τ ∘ ψ) ^ ℓ`, has `q`-expansion the image of some `G`
+under `ι` with the same reduction as `F`. (When `ℓ ∤ N` these groups are
+`Γ₁(N) ∩ Γ₀(ℓ ^ (r + 1))` and `Γ₁(N) ∩ Γ₀(ℓ)`.) -/
 theorem exists_mem_cuspFormCharSpace_qExpansion_eq_map_and_map_eq_of_pow_succ {ℓ : ℕ}
     (hℓ : ℓ.Prime) (r : ℕ) {χ₀ : (ZMod N)ˣ →* ℂˣ}
     {f : CuspForm ((Gamma1 (N * ℓ ^ (r + 1))).map (mapGL ℝ)) k}
@@ -171,8 +173,9 @@ theorem exists_mem_cuspFormCharSpace_qExpansion_eq_map_and_map_eq_of_pow_succ {�
     (ι : O →+* ℂ) {F : O⟦X⟧} (hF : qExpansion 1 f = F.map ι) (τ : ℂ ≃+* ℂ) (τO : O →+* O)
     (hτO : ∀ x, ι (τO x) = τ (ι x)) (red : O →+* R) [CharP R ℓ]
     (hred : ∀ x, red (τO x) ^ ℓ = red x) :
-    ∃ χ₁ : (ZMod N)ˣ →* ℂˣ, ∃ g ∈ cuspFormCharSpace (N := N * ℓ) ((ℓ : ℤ) ^ r * k)
-      (χ₁.comp (ZMod.unitsMap (dvd_mul_right N ℓ))),
+    ∃ g ∈ cuspFormCharSpace (N := N * ℓ) ((ℓ : ℤ) ^ r * k)
+      (((fun ψ : (ZMod N)ˣ →* ℂˣ ↦ ((Units.map τ.toMonoidHom).comp ψ) ^ ℓ)^[r] χ₀).comp
+        (ZMod.unitsMap (dvd_mul_right N ℓ))),
       ∃ G : O⟦X⟧, qExpansion 1 g = G.map ι ∧ G.map red = F.map red :=
   exists_mem_cuspFormCharSpace_qExpansion_eq_map_and_map_eq_of_eq_mul_pow hℓ ι τ τO hτO red hred
     r _ rfl rfl hf hF

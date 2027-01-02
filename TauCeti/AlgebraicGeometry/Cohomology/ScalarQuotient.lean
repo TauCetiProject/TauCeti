@@ -10,6 +10,9 @@ public import TauCeti.AlgebraicGeometry.Modules.ScalarQuotient
 public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.Algebra.Module.Torsion.Basic
+public import Mathlib.RingTheory.QuotSMulTop
+import TauCeti.CategoryTheory.Thin
+import TauCeti.RingTheory.QuotSMulTop
 
 /-!
 # Cohomology of quotients by global functions
@@ -35,7 +38,9 @@ this is the formal-section comparison with completeness of the section module as
 Multiplication by `f` is zero on every `Hⁱ(X, M/fM)`, with no hypothesis on `f`. For a scheme
 over a ring `R` and `a ∈ R`, the cohomology of `M/aM` is therefore a module over `R ⧸ (a)`,
 compatibly with its `R`-module structure; these are the coefficient rings of cohomology with
-finite coefficients.
+finite coefficients. On an affine scheme, for quasi-coherent `M`, reduction identifies
+`H⁰(X, M/aM)` with `Γ(X, M)/aΓ(X, M)` (`cohomologyZeroScalarQuotientEquivOfIsAffine`): global
+sections of quasi-coherent sheaves on an affine scheme are right exact.
 
 ## References
 
@@ -46,7 +51,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory Limits AlgebraicGeometry
+open CategoryTheory Limits AlgebraicGeometry Pointwise
 open TauCeti.AlgebraicGeometry.Scheme.Modules
 
 universe u
@@ -259,5 +264,49 @@ instance isScalarTower_cohomology_scalarQuotient (i : ℕ) :
   IsScalarTower.of_algebraMap_smul fun r x ↦ mk_smul_cohomology_scalarQuotient M R a i r x
 
 end Torsion
+
+section Affine
+
+omit [Mono (M.globalSectionsSmul f)]
+
+variable [IsAffine X] [M.IsQuasicoherent]
+variable (R : Type u) [CommRing R] [X.Over (Spec (.of R))] (a : R)
+
+/-- **Degree-zero cohomology of `M/aM` on an affine scheme.** For a quasi-coherent sheaf `M` on an
+affine scheme `X` over `R` and `a ∈ R`, reduction identifies `H⁰(X, M/aM)` with
+`Γ(X, M)/aΓ(X, M)`, linearly over `R`. -/
+def cohomologyZeroScalarQuotientEquivOfIsAffine :
+    Cohomology (M.scalarQuotient (baseRingToGlobalSections R X a)) 0 ≃ₗ[R]
+      QuotSMulTop a Γ(M, ⊤) :=
+  letI : Algebra R Γ(X, ⊤) := (baseRingToGlobalSections R X).toAlgebra
+  haveI (N : X.Modules) : IsScalarTower R Γ(X, ⊤) Γ(N, ⊤) :=
+    .of_algebraMap_smul fun r s ↦ (base_smul_globalSections R X N r s).symm
+  -- `quotEquivOfEq` passes from `baseRingToGlobalSections R X a` to `algebraMap R Γ(X, ⊤) a`.
+  (cohomologyZeroBaseLinearEquiv R X _).trans
+    (((M.sectionsScalarQuotientEquiv (baseRingToGlobalSections R X a) (isAffineOpen_top X) ≪≫ₗ
+      Submodule.quotEquivOfEq _ (algebraMap R Γ(X, ⊤) a • ⊤)
+        (by rw [Functor.map_apply_eq_self, RingHom.algebraMap_toAlgebra])).restrictScalars R).trans
+      (QuotSMulTop.restrictScalarsEquiv a))
+
+/-- Under `cohomologyZeroScalarQuotientEquivOfIsAffine`, the reduction of a class of `H⁰(X, M)` is
+the residue class of the corresponding global section. -/
+@[simp]
+theorem cohomologyZeroScalarQuotientEquivOfIsAffine_cohomologyMap (x : Cohomology M 0) :
+    cohomologyZeroScalarQuotientEquivOfIsAffine M R a
+        (cohomologyMap (cokernel.π (M.globalSectionsSmul (baseRingToGlobalSections R X a))) 0 x) =
+      Submodule.Quotient.mk (cohomologyZeroEquiv M x) := by
+  simp [cohomologyZeroScalarQuotientEquivOfIsAffine]
+
+/-- Under the inverse of `cohomologyZeroScalarQuotientEquivOfIsAffine`, the residue class of a
+global section is the reduction of the corresponding class of `H⁰(X, M)`. -/
+@[simp]
+theorem cohomologyZeroScalarQuotientEquivOfIsAffine_symm_mk (s : Γ(M, ⊤)) :
+    (cohomologyZeroScalarQuotientEquivOfIsAffine M R a).symm (Submodule.Quotient.mk s) =
+      cohomologyMap (cokernel.π (M.globalSectionsSmul (baseRingToGlobalSections R X a))) 0
+        ((cohomologyZeroEquiv M).symm s) := by
+  rw [LinearEquiv.symm_apply_eq, cohomologyZeroScalarQuotientEquivOfIsAffine_cohomologyMap,
+    AddEquiv.apply_symm_apply]
+
+end Affine
 
 end AlgebraicGeometry.Scheme.Modules

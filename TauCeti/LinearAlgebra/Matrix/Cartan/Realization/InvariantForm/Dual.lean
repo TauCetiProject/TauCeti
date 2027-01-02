@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.BilinearForm.Dual.Form
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.InvariantForm.Basic
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.RootLattice
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Root.Lattice
 
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith

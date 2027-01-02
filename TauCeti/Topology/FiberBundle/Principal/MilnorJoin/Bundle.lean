@@ -468,6 +468,12 @@ def totalSpaceHomeomorph : TotalSpace G (MilnorBundleFiber G) ≃ₜ MilnorTotal
 @[simp] theorem coe_totalSpaceHomeomorph_symm :
     ⇑(totalSpaceHomeomorph G).symm = (totalSpaceEquiv G).symm := (rfl)
 
+/-- The total space of Milnor's universal bundle is path connected, being contractible. -/
+instance instPathConnectedSpaceTotalSpace :
+    PathConnectedSpace (TotalSpace G (MilnorBundleFiber G)) :=
+  (totalSpaceHomeomorph G).symm.surjective.pathConnectedSpace
+    (totalSpaceHomeomorph G).symm.continuous
+
 /-- Under `totalSpaceHomeomorph G`, the bundle projection `π G (MilnorBundleFiber G)` is the
 strong-coordinate orbit quotient `milnorClassifyingSpaceProj G`, and hence is continuous. -/
 theorem continuous_proj : Continuous (π G (MilnorBundleFiber G)) := by

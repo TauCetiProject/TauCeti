@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Topology.Baire.CompleteMetrizable
+import TauCeti.Topology.Algebra.Module.FiniteDimension.CompactNhds
 
 /-!
 # Closed range of a compact operator
@@ -44,6 +45,5 @@ public theorem IsCompactOperator.isClosed_range_iff_finiteDimensional
           K.toLinearMap.surjective_rangeRestrict.range_eq]
       _ ⊆ _ := iUnion_mono fun _ ↦ subset_closure
   obtain ⟨n, x, hx⟩ := nonempty_interior_of_iUnion_of_closed (fun _ ↦ isClosed_closure) hcover
-  have := (hT.isCompact_closure_image_ball n).locallyCompactSpace_of_mem_nhds_of_addGroup
+  exact (hT.isCompact_closure_image_ball n).finiteDimensional_of_mem_nhds 𝕜
     (mem_interior_iff_mem_nhds.mp hx)
-  exact FiniteDimensional.of_locallyCompactSpace 𝕜

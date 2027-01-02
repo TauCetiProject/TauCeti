@@ -47,9 +47,6 @@ theorem IsIsogeny.exists_toOverHom_comp_eq_mulBy_deg {f : A ⟶ B} (hf : IsIsoge
       toOverHom (g ≫ f) = B.mulBy (AbelianVariety.deg (toAbelianVarietyHom f)) := by
   obtain ⟨g', h₁, h₂⟩ :=
     ((isIsogeny_toAbelianVarietyHom_iff f).2 hf).exists_comp_eq_mulBy_deg
-  have : (toAbelianVarietyFunctor (K := K)).IsEquivalence := by
-    rw [← fieldEquivalence_functor]
-    infer_instance
   obtain ⟨g, hg⟩ := (toAbelianVarietyFunctor (K := K)).map_surjective g'
   obtain rfl : toAbelianVarietyHom g = g' := (toAbelianVarietyFunctor_map g).symm.trans hg
   have key {C : AbelianScheme (Spec (.of K))} {n : ℤ} {u : C ⟶ C}

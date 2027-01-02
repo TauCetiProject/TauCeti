@@ -105,7 +105,9 @@ theorem schemePointsMulEquiv_comp_comparison (A : Type) [CommRing A]
     ((Category.id_comp _).trans (Category.comp_id _)).symm
   rw [← hc, CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, ← BialgHom.mapDomain_apply] at h1
   rw [h1, schemePointsMulEquiv_groupSchemePointMulEquiv,
-    schemePointsMulEquiv_groupSchemePointMulEquiv, map_universalPoint, map_universalPoint,
+    schemePointsMulEquiv_groupSchemePointMulEquiv,
+    GeneralLinear.IntegralPointsPresentation.map_universalPoint,
+    GeneralLinear.IntegralPointsPresentation.map_universalPoint,
     toConv_ofConv, toConv_ofConv, mulEquiv_mapDomain_comparisonCoordinateMap]
 
 /-- **Uniqueness of the comparison**: a homomorphism of group schemes over `ℤ` that matches the root

@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Local.Conductor.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.Character
 
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
+import TauCeti.NumberTheory.LocalField.UnitFiltration.Graded
 import TauCeti.RingTheory.Valuation.ValuativeRel.ResidueCard
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
@@ -35,6 +36,8 @@ that Tate's local theory uses.
   `‖ω‖` is trivial on the compact group `U(K,0)`. The exponent of `ω_s` is `re s`, exponents add
   under multiplication, and `ω ω_{-σ}` is unitary, so that `ω = (ω ω_{-σ}) ω_σ` is a unitary
   character times a norm-power character.
+* Every quasi-character has finite order on `U(K,0)`, hence is a character of finite order times
+  a norm-power character.
 
 ## Main definitions
 
@@ -58,6 +61,10 @@ that Tate's local theory uses.
   exponent of `ω⁻¹` is minus that of `ω`.
 * `TauCeti.norm_coe_mul_normalizedAbsCpowCharacter_neg_characterExponent`: `ω ω_{-σ}` is
   unitary.
+* `TauCeti.norm_coe_normalizedAbsCpowCharacter_pow_mul_eq_one`: `x ↦ ω_{-σ/n}(x ^ n) ω(x)` is
+  unitary. So `ω_{-σ/n} ∘ det` makes `ω` unitary on the scalar matrices of size `n`.
+* `TauCeti.exists_isOfFinOrder_mul_normalizedAbsCpowCharacter`: some twist `ω ω_s` has finite
+  order.
 
 ## References
 
@@ -157,6 +164,12 @@ variable (K) in
 theorem normalizedAbsCpowCharacter_neg (s : ℂ) :
     normalizedAbsCpowCharacter K (-s) = (normalizedAbsCpowCharacter K s)⁻¹ :=
   MonoidHom.cpowCharacter_neg _ _ s
+
+variable (K) in
+/-- `ω_{n s} = ω_s ^ n`. -/
+theorem normalizedAbsCpowCharacter_natCast_mul (n : ℕ) (s : ℂ) :
+    normalizedAbsCpowCharacter K (n * s) = normalizedAbsCpowCharacter K s ^ n :=
+  MonoidHom.cpowCharacter_natCast_mul _ _ n s
 
 variable (K) in
 /-- `ω_s` is the unramified character `x ↦ (q ^ (-s)) ^ v_K(x)`. -/
@@ -364,5 +377,38 @@ theorem norm_coe_mul_normalizedAbsCpowCharacter_neg_characterExponent (ω : Kˣ 
     ‖((ω * normalizedAbsCpowCharacter K (-(characterExponent K ω : ℂ))) x : ℂ)‖ = 1 :=
   (characterExponent_eq_zero_iff _).1
     (by rw [characterExponent_mul, characterExponent_normalizedAbsCpowCharacter]; simp) x
+
+/-- Let `σ` be the exponent of `ω` and `n ≠ 0`. Then `x ↦ ω_{-σ/n}(x ^ n) ω(x)` is unitary. As
+`x ^ n` is the determinant of the scalar matrix `x` of size `n`, the character `ω_{-σ/n} ∘ det` of
+`GLₙ(K)` twists a representation with central character `ω` into one with unitary central
+character. -/
+theorem norm_coe_normalizedAbsCpowCharacter_pow_mul_eq_one (ω : Kˣ →ₜ* ℂˣ) {n : ℕ} (hn : n ≠ 0)
+    (x : Kˣ) :
+    ‖(normalizedAbsCpowCharacter K (-(characterExponent K ω / n : ℂ)) (x ^ n) * ω x : ℂ)‖ = 1 := by
+  have h := norm_coe_mul_normalizedAbsCpowCharacter_neg_characterExponent ω x
+  rwa [← mul_div_cancel₀ (characterExponent K ω : ℂ) (Nat.cast_ne_zero.2 hn), ← mul_neg,
+    normalizedAbsCpowCharacter_natCast_mul, mul_apply, Units.val_mul, pow_apply, ← map_pow,
+    mul_comm] at h
+
+/-- **A quasi-character has finite order on the unit group**: some positive power of `ω` is trivial
+on `U(K,0) = 𝒪[K]ˣ`, since `ω` is trivial on a subgroup `U(K,n)`, of finite index in `U(K,0)`. -/
+theorem exists_ne_zero_forall_pow_eq_one_of_mem_unitFiltration_zero (ω : Kˣ →ₜ* ℂˣ) :
+    ∃ n ≠ 0, ∀ u ∈ unitFiltration K 0, ω u ^ n = 1 :=
+  ⟨_, Subgroup.IsFiniteRelIndex.relIndex_ne_zero, fun u hu ↦ (map_pow ω u _).symm.trans <|
+    MonoidHom.mem_ker.1 <| ClassFieldTheory.unitFiltration_characterConductorExp_le_ker K ω
+      (Subgroup.pow_relIndex_mem _ hu)⟩
+
+/-- **Every quasi-character is of finite order up to a norm power**: for each `ω` there is `s : ℂ`
+such that `ω ω_s` has finite order. -/
+theorem exists_isOfFinOrder_mul_normalizedAbsCpowCharacter (ω : Kˣ →ₜ* ℂˣ) :
+    ∃ s : ℂ, IsOfFinOrder (ω * normalizedAbsCpowCharacter K s) := by
+  obtain ⟨n, hn, h⟩ := exists_ne_zero_forall_pow_eq_one_of_mem_unitFiltration_zero ω
+  obtain ⟨t, ht⟩ := exists_eq_normalizedAbsCpowCharacter_iff.2
+    (show unitFiltration K 0 ≤ (ω ^ n).ker from fun u hu ↦ by
+      simpa [MonoidHom.mem_ker] using h u hu)
+  refine ⟨-(t / n), isOfFinOrder_iff_pow_eq_one.2 ⟨n, Nat.pos_of_ne_zero hn, ?_⟩⟩
+  rw [mul_pow, ht, ← normalizedAbsCpowCharacter_natCast_mul, ← normalizedAbsCpowCharacter_add,
+    mul_neg, mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hn), add_neg_cancel,
+    normalizedAbsCpowCharacter_zero]
 
 end TauCeti
