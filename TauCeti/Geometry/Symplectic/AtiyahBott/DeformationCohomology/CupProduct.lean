@@ -38,7 +38,7 @@ On the universal cover `p : X → Σ` the pullbacks of `a` and `b` along the hor
 have primitives `f_a`, `f_b : X → 𝔤`, and `p^* κ(a ∧ b) = κ(df_a ∧ df_b)`. The primitives change
 under a deck transformation `γ` by `f(γ x) = Ad(ρ γ) f(x) + u(γ)`, so the formula is the comparison
 of integration with the cup product in a local system
-(`TauCeti.integralTopForm_eq_evalFundamentalChain_cup`).
+(`TauCeti.integralTopForm_eq_fundamentalChainSign_mul_evalFundamentalChain_cup`).
 
 ## Main definitions
 
@@ -47,10 +47,11 @@ of integration with the cup product in a local system
 
 ## Main results
 
-* `TauCeti.PrincipalBundle.atiyahBottForm_eq_orientableCocyclesPairing`: the Atiyah–Bott form of two
-  forms is the cup product pairing of their period cocycles.
-* `TauCeti.PrincipalBundle.adCohomologyOne.atiyahBottForm_eq_orientableH1Pairing`: the Atiyah–Bott
-  form on `H¹_A(Σ; ad P)` is the cup product pairing on the first cohomology of the surface group.
+* `TauCeti.PrincipalBundle.atiyahBottForm_eq_fundamentalChainSign_mul_orientableCocyclesPairing`:
+  the Atiyah–Bott form of two forms is the cup product pairing of their period cocycles, up to sign.
+* `adCohomologyOne.atiyahBottForm_eq_fundamentalChainSign_mul_orientableH1Pairing`, in the namespace
+  `TauCeti.PrincipalBundle`: the Atiyah–Bott form on `H¹_A(Σ; ad P)` is the cup product pairing on
+  the first cohomology of the surface group, up to sign.
 
 ## References
 
@@ -100,6 +101,18 @@ abbrev adHolonomySurfaceRepresentation
     Representation ℝ (SurfaceGroup.Orientable g 0) (GroupLieAlgebra IG G) :=
   ((Lie.adjointRepresentation ℝ IG G).comp (WithHorizontalLeafTopology.holonomy hp x₀ hx₀)).comp
     (e : SurfaceGroup.Orientable g 0 →* FundamentalGroup B b₀)
+
+omit [PrincipalBundle G P] in
+/-- An element `γ` of the surface group acts by the adjoint operator of the holonomy of `e γ`. Not
+`@[simp]`: `simp` first unfolds the representation in the left-hand side. -/
+theorem adHolonomySurfaceRepresentation_apply
+    (hp : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj (A := A)) Gᵐᵒᵖ) {b₀ : B}
+    (x₀ : ManifoldTotalSpace G P) (hx₀ : ManifoldTotalSpace.proj G P x₀ = b₀) {g : ℕ}
+    (e : SurfaceGroup.Orientable g 0 ≃* FundamentalGroup B b₀) (γ : SurfaceGroup.Orientable g 0)
+    (v : GroupLieAlgebra IG G) :
+    adHolonomySurfaceRepresentation hp x₀ hx₀ e γ v = Lie.adjointContinuousLinearMap (I := IG)
+      (WithHorizontalLeafTopology.holonomy hp x₀ hx₀ (e γ)) v :=
+  Lie.adjointRepresentation_apply _ v
 
 omit [PrincipalBundle G P] in
 include hκ hΦ in
@@ -154,7 +167,7 @@ connection over a closed connected oriented surface, with holonomy representatio
 and `e : S⁺(g, 0) ≃* π₁(B, b₀)`. For tensorial one-forms `a`, `b` with `d_A a = d_A b = 0`, the
 integral `Ω(a, b) = ∫_B κ(a ∧ b)` is Goldman's cup product pairing of the period cocycles of `a` and
 `b`, up to the sign `fundamentalChainSign o e`. -/
-theorem atiyahBottForm_eq_orientableCocyclesPairing
+theorem atiyahBottForm_eq_fundamentalChainSign_mul_orientableCocyclesPairing
     (a b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
     atiyahBottForm hκ o (a : adTensorialForms G P IB IG 1) b =
       ((fundamentalChainSign o e : ℤ) : ℝ) *
@@ -182,12 +195,12 @@ theorem atiyahBottForm_eq_orientableCocyclesPairing
     (IsConnectionForm.horizontalPrimitive_smul hβ hA hF hp x₀ hx₀ a γ x).trans
       (congrArg (L γ _ + ·) (IsConnectionForm.periodCocycle_apply hβ hA hF hp x₀ hx₀ a γ).symm)
   rw [atiyahBottForm_apply, Representation.orientableCocyclesPairing_eq_evalFundamentalChain]
-  refine (integralTopForm_eq_evalFundamentalChain_cup o e (fun γ ↦ hκ _) hL (hf a) (hf b)
-    (mpullback_proj_adPairing_eq hκ hβ hA hF hp x₀ hx₀ a b)).trans ?_
+  refine (integralTopForm_eq_fundamentalChainSign_mul_evalFundamentalChain_cup o e (fun γ ↦ hκ _) hL
+    (hf a) (hf b) (mpullback_proj_adPairing_eq hκ hβ hA hF hp x₀ hx₀ a b)).trans ?_
   congr 2
   funext γ δ
   rw [groupCohomology.cocycles₁CompEquiv_apply, groupCohomology.cocycles₁CompEquiv_apply, hΦ]
-  exact congrArg (κ _) (adHolonomyRep_ρ_apply hp x₀ hx₀ (e γ) _).symm
+  exact congrArg (κ _) (adHolonomySurfaceRepresentation_apply hp x₀ hx₀ e γ _).symm
 
 namespace adCohomologyOne
 
@@ -196,7 +209,7 @@ include hΦ in
 closed connected oriented surface, the isomorphism
 `H¹_A(B; ad P) ≃ H¹(π₁(B, b₀); 𝔤_(Ad ρ)) ≃ H¹(S⁺(g, 0); 𝔤_(Ad ρ))` carries the Atiyah–Bott form to
 Goldman's cup product pairing, up to the sign `fundamentalChainSign o e`. -/
-theorem atiyahBottForm_eq_orientableH1Pairing (hκs : ∀ u v, κ u v = κ v u)
+theorem atiyahBottForm_eq_fundamentalChainSign_mul_orientableH1Pairing (hκs : ∀ u v, κ u v = κ v u)
     (x y : adCohomologyOne hβ hA) :
     atiyahBottForm hκ o hβ hκs hA x y =
       ((fundamentalChainSign o e : ℤ) : ℝ) *
@@ -212,7 +225,8 @@ theorem atiyahBottForm_eq_orientableH1Pairing (hκs : ∀ u v, κ u v = κ v u)
   rw [atiyahBottForm_mk_mk, IsConnectionForm.adCohomologyOneEquivH1_mk,
     IsConnectionForm.adCohomologyOneEquivH1_mk, groupCohomology.H1CompEquiv_H1π,
     groupCohomology.H1CompEquiv_H1π, Representation.orientableH1Pairing_H1π,
-    atiyahBottForm_eq_orientableCocyclesPairing hκ hΦ o hβ hA hF hp x₀ hx₀ e]
+    atiyahBottForm_eq_fundamentalChainSign_mul_orientableCocyclesPairing hκ hΦ o hβ hA hF hp x₀ hx₀
+      e]
 
 end adCohomologyOne
 

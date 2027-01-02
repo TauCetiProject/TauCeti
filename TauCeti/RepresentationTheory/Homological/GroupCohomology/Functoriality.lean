@@ -168,7 +168,16 @@ theorem H1CompEquiv_H1π {H : Type u} [Group H] {V : Type u} [AddCommGroup V] [M
       H1π (Rep.of (ρ.comp (e : G →* H))) (cocycles₁CompEquiv ρ e c) := by
   refine (H1π_comp_map_apply _ _ c).trans (congrArg _ (cocycles₁_ext fun g ↦ ?_))
   rw [mapCocycles₁_apply, cocycles₁CompEquiv_apply]
-  rfl
+  exact (Representation.IntertwiningMap.id_apply _ _).trans
+    (congrArg c (DFunLike.congr_fun e.symm_symm g))
+
+/-- The inverse transport of the class of a one-cocycle is the class of its inverse transport. -/
+@[simp]
+theorem H1CompEquiv_symm_H1π {H : Type u} [Group H] {V : Type u} [AddCommGroup V] [Module k V]
+    (ρ : Representation k H V) (e : G ≃* H) (c : cocycles₁ (Rep.of (ρ.comp (e : G →* H)))) :
+    (H1CompEquiv ρ e).symm (H1π (Rep.of (ρ.comp (e : G →* H))) c) =
+      H1π (Rep.of ρ) ((cocycles₁CompEquiv ρ e).symm c) := by
+  rw [LinearEquiv.symm_apply_eq, H1CompEquiv_H1π, LinearEquiv.apply_symm_apply]
 
 /-- Inhomogeneous cochains form a `k`-linear functor of the representation. -/
 instance : (cochainsFunctor k G).Linear k where
