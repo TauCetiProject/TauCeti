@@ -22,7 +22,8 @@ A continuous function `f : ℝ → E` with values in a normed space *decays supe
 if `f(x) = O(e^{-kx})` as `x → ∞` for every real `k`; nothing is asked at `-∞`. The Airy function
 `Ai` and its derivative are the motivating examples, together with the curve of their translates in
 `L²(0, ∞)`. This file records the closure properties of the class, which is stable under
-multiplication by the coordinate, and the integrability it gives on half-lines `(s, ∞)`.
+multiplication by the coordinate and by exponentials, and the integrability it gives on half-lines
+`(s, ∞)`.
 
 ## Main definitions
 
@@ -31,6 +32,8 @@ multiplication by the coordinate, and the integrability it gives on half-lines `
 ## Main results
 
 * `TauCeti.SuperexponentialDecay.id_smul`: `x • f(x)` decays superexponentially if `f` does.
+* `TauCeti.SuperexponentialDecay.cexp_smul`: `e^{sx} • f(x)` decays superexponentially if `f` does,
+  for every complex `s`.
 * `TauCeti.SuperexponentialDecay.memLp`, `TauCeti.SuperexponentialDecay.integrableOn_Ioi`: a
   superexponentially decaying function lies in every `Lᵖ(s, ∞)` with `p ≠ 0`; in particular it is
   integrable on `(s, ∞)`.
@@ -77,6 +80,11 @@ theorem of_isBigO {g : ℝ → F} (hf : SuperexponentialDecay f) (hg : Continuou
 /-- The norm of a superexponentially decaying function decays superexponentially. -/
 theorem norm (hf : SuperexponentialDecay f) : SuperexponentialDecay fun x ↦ ‖f x‖ :=
   ⟨hf.continuous.norm, fun k ↦ (hf.isBigO k).norm_left⟩
+
+/-- A real function that decays superexponentially still does so as a real or complex function. -/
+protected theorem ofReal (𝕜 : Type*) [RCLike 𝕜] {f : ℝ → ℝ} (hf : SuperexponentialDecay f) :
+    SuperexponentialDecay fun x ↦ (f x : 𝕜) :=
+  hf.of_isBigO (RCLike.continuous_ofReal.comp hf.continuous) (isBigO_of_le _ fun x ↦ by simp)
 
 /-- The sum of two superexponentially decaying functions decays superexponentially. -/
 theorem add (hf : SuperexponentialDecay f) (hg : SuperexponentialDecay g) :
@@ -130,6 +138,16 @@ theorem id_smul [NormedSpace ℝ E] (hf : SuperexponentialDecay f) :
   have h : (fun x : ℝ ↦ x) =O[atTop] Real.exp := by
     simpa using (Real.isLittleO_pow_exp_atTop (n := 1)).isBigO
   refine (h.smul (hf.isBigO (k + 1))).congr_right fun x ↦ ?_
+  rw [smul_eq_mul, ← Real.exp_add]
+  ring_nf
+
+/-- Multiplication by an exponential `e^{sx}`, `s` complex, preserves superexponential decay. -/
+theorem cexp_smul [NormedSpace ℂ E] (hf : SuperexponentialDecay f) (s : ℂ) :
+    SuperexponentialDecay fun x : ℝ ↦ Complex.exp (s * x) • f x := by
+  refine ⟨.smul (by fun_prop) hf.continuous, fun k ↦ ?_⟩
+  have h : (fun x : ℝ ↦ Complex.exp (s * x)) =O[atTop] fun x ↦ Real.exp (s.re * x) :=
+    .of_norm_le fun x ↦ by simp [Complex.norm_exp]
+  refine (h.smul (hf.isBigO (k + s.re))).congr_right fun x ↦ ?_
   rw [smul_eq_mul, ← Real.exp_add]
   ring_nf
 
