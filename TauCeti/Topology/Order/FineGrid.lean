@@ -23,9 +23,11 @@ from the right (`IsLeast.exists_seq_monotone_grid`). The order may have gaps and
 A grid of `[⊥, t]` can also be given as a finite set `D` of times, whose cells are the intervals
 from `D.leftStep d` to `d` for `d ∈ D`. If finer and finer finite sets eventually contain `t`, then
 the sums over their cells of a function `φ` of the two endpoints with `φ ⊥ ⊥ = 0` are sums over the
-cells of monotone grids which approach every point of `[⊥, t]` from the right
+cells of monotone grids which start at `⊥` and approach every point of `[⊥, t]` from the right
 (`TauCeti.exists_monotone_grid_sum_leftStep_eq`). The finite sets need not contain points close to
-`⊥`, since the grids start at `⊥`.
+`⊥`, since the grids start at `⊥`. If the left steps of the finite sets at every time `b` are
+eventually above each `a < b`, then cutting them at `t` gives such grids from `⊥` to `t`
+(`TauCeti.exists_monotone_grid_sum_insert_filter_leftStep_eq`).
 
 A family of sets `S k` in a linear order becomes fine on `[a, b]` along a filter `l` if every
 `[c, d)` with `a ≤ c < d ≤ b` eventually contains a point of `S k`. On the real line, the grids
@@ -87,18 +89,24 @@ theorem exists_monotone_grid_sum_leftStep_eq {ι κ M : Type*} [LinearOrder ι] 
     {t : ι} (hDt : ∀ k, ∀ d ∈ D k, d ≤ t) (ht : ∀ᶠ k in l, t ∈ D k)
     (hfine : ∀ s ∈ Ioo ⊥ t, ∀ b, s < b → ∀ᶠ k in l, ∃ d ∈ D k, d ∈ Ico s b) :
     ∃ (N : κ → ℕ) (u : κ → ℕ → ι), (∀ k, Monotone (u k)) ∧ (∀ k i, u k i ∈ Icc ⊥ t) ∧
+      (∀ k, u k 0 = ⊥) ∧ (∀ k, t ∈ D k → u k (N k) = t) ∧
       (∀ s ∈ Icc ⊥ t, ∀ U ∈ 𝓝[Icc ⊥ t ∩ Ici s] s,
         ∀ᶠ k in l, ∃ i ≤ N k, s ≤ u k i ∧ u k i ∈ U) ∧
       ∀ (k : κ) (φ : ι → ι → M), φ ⊥ ⊥ = 0 →
         ∑ d ∈ D k, φ ((D k).leftStep d) d = ∑ i ∈ Finset.range (N k), φ (u k i) (u k (i + 1)) := by
   classical
-  choose u hu hus huD huN _ _ using fun k ↦
+  choose u hu hus huD huN hu0 huN' using fun k ↦
     (insert ⊥ (D k)).exists_strictMonoOn_Iic_surj (Finset.insert_nonempty ⊥ (D k))
-  refine ⟨fun k ↦ (insert ⊥ (D k)).card - 1, u, hu, fun k i ↦ ⟨bot_le, ?_⟩, fun s hs U hU ↦ ?_,
+  have hle (k : κ) (d : ι) (hd : d ∈ insert ⊥ (D k)) : d ≤ t := by
+    obtain h | h := Finset.mem_insert.1 hd
+    exacts [h ▸ bot_le, hDt k _ h]
+  refine ⟨fun k ↦ (insert ⊥ (D k)).card - 1, u, hu, fun k i ↦ ⟨bot_le, hle k _ (huD k i)⟩,
+    fun k ↦ ?_, fun k hk ↦ ?_, fun s hs U hU ↦ ?_,
     fun k φ hφ ↦ (D k).sum_leftStep_eq_sum_range (hus k)
       ((huN k).trans (Finset.coe_insert _ _)) hφ⟩
-  · obtain h | h := Finset.mem_insert.1 (huD k i)
-    exacts [h ▸ bot_le, hDt k _ h]
+  · exact le_bot_iff.1 ((hu0 k).trans_le (Finset.min'_le _ _ (Finset.mem_insert_self ⊥ (D k))))
+  · refine le_antisymm (hle k _ (huD k _)) ?_
+    exact (Finset.le_max' _ _ (Finset.mem_insert_of_mem hk)).trans_eq (huN' k).symm
   · have hD : ∀ᶠ k in l, ∃ d ∈ insert ⊥ (D k), s ≤ d ∧ d ∈ U := by
       have hsU : s ∈ U := mem_of_mem_nhdsWithin (mem_inter hs self_mem_Ici) hU
       obtain rfl | hs0 := hs.1.eq_or_lt
@@ -112,6 +120,43 @@ theorem exists_monotone_grid_sum_leftStep_eq {ι κ M : Type*} [LinearOrder ι] 
     filter_upwards [hD] with k ⟨d, hd, hsd, hdU⟩
     obtain ⟨i, hi, rfl⟩ := (huN k).ge (Finset.mem_coe.2 hd)
     exact ⟨i, hi, hsd, hdU⟩
+
+/-- **Partitions of `[⊥, t]` as grids.** Let `D k` be finite sets of times whose left steps at every
+time `b` are eventually above each `a < b`. The partitions of `[⊥, t]` cut out by the `D k` are the
+cells of monotone grids from `⊥` to `t` which approach every point of `[⊥, t]` from the right. -/
+theorem exists_monotone_grid_sum_insert_filter_leftStep_eq {ι κ M : Type*} [LinearOrder ι]
+    [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι] [AddCommMonoid M] {l : Filter κ}
+    {D : κ → Finset ι} (hD : ∀ b, ∀ a < b, ∀ᶠ k in l, a ≤ (D k).leftStep b) (t : ι) :
+    ∃ (N : κ → ℕ) (u : κ → ℕ → ι), (∀ k, Monotone (u k)) ∧ (∀ k i, u k i ∈ Icc ⊥ t) ∧
+      (∀ k, u k 0 = ⊥) ∧ (∀ k, u k (N k) = t) ∧
+      (∀ s ∈ Icc ⊥ t, ∀ U ∈ 𝓝[Icc ⊥ t ∩ Ici s] s,
+        ∀ᶠ k in l, ∃ i ≤ N k, s ≤ u k i ∧ u k i ∈ U) ∧
+      ∀ (k : κ) (φ : ι → ι → M), φ ⊥ ⊥ = 0 →
+        ∑ d ∈ insert t ((D k).filter (· < t)), φ ((D k).leftStep d) d =
+          ∑ i ∈ Finset.range (N k), φ (u k i) (u k (i + 1)) := by
+  classical
+  have hle (k : κ) (d : ι) (hd : d ∈ insert t ((D k).filter (· < t))) : d ≤ t := by
+    obtain h | h := Finset.mem_insert.1 hd
+    exacts [h.le, (Finset.mem_filter.1 h).2.le]
+  -- The left step of `D k` just after `s` is a point of the partition close to `s`.
+  have hfine : ∀ s ∈ Ioo ⊥ t, ∀ b, s < b →
+      ∀ᶠ k in l, ∃ d ∈ insert t ((D k).filter (· < t)), d ∈ Ico s b := by
+    intro s hs b hb
+    have hsb : s < min b t := lt_min hb hs.2
+    filter_upwards [hD _ s hsb] with k hk
+    have hlt : (D k).leftStep (min b t) < min b t := Finset.leftStep_lt (bot_le.trans_lt hsb).ne'
+    have hmem : (D k).leftStep (min b t) ∈ D k :=
+      (Finset.mem_insert.1 ((D k).leftStep_mem_insert_bot _)).resolve_left
+        (hs.1.trans_le hk).ne'
+    exact ⟨_, Finset.mem_insert_of_mem
+      (Finset.mem_filter.2 ⟨hmem, hlt.trans_le (min_le_right _ _)⟩),
+      hk, hlt.trans_le (min_le_left _ _)⟩
+  obtain ⟨N, u, hu, huJ, hu0, huN, hufine, hsum⟩ :=
+    exists_monotone_grid_sum_leftStep_eq (M := M) (l := l) hle
+      (.of_forall fun k ↦ Finset.mem_insert_self _ _) hfine
+  refine ⟨N, u, hu, huJ, hu0, fun k ↦ huN k (Finset.mem_insert_self _ _), hufine,
+    fun k φ hφ ↦ (Finset.sum_congr rfl fun d hd ↦ ?_).trans (hsum k φ hφ)⟩
+  rw [(D k).leftStep_insert_filter_lt (hle k d hd)]
 
 /-- In a second countable order, a family of sets which becomes fine on `[a, b]` along a filter `l`
 becomes fine along a coarser, countably generated filter. -/

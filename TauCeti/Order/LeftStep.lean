@@ -30,6 +30,7 @@ only, and at `⊥` the sampled value is `f ⊥`.
 * `Finset.leftStep_lt`, `Finset.le_leftStep`: the left step at `t ≠ ⊥` is strictly below `t`, and
   above every point of `s` strictly below `t`.
 * `Finset.leftStep_insert_of_le`, `Finset.leftStep_insert_of_lt`: the effect of inserting a point.
+* `Finset.leftStep_insert_filter_lt`: cutting a finite set at `t` changes no left step up to `t`.
 * `Finset.leftStep_eq_of_covBy`: if `t` covers `p ∈ s`, the left step at `t` is `p`.
 * `Finset.leftStep_eq_of_strictMonoOn`: along an increasing enumeration of `insert ⊥ s`, the left
   step at each point but the first is the previous point.
@@ -118,6 +119,13 @@ after `a` is `a`. -/
 theorem leftStep_insert_of_forall_lt (hs : ∀ j ∈ s, j < a) (h : a < t) :
     leftStep (insert a s) t = a := by
   rw [leftStep_insert_of_lt h, max_eq_left (leftStep_le_iff.2 fun j hj _ ↦ (hs j hj).le)]
+
+/-- Cutting a finite set at `t`, that is keeping its points strictly below `t` and adding `t`,
+changes no left step at the times up to `t`. -/
+theorem leftStep_insert_filter_lt (s : Finset ι) (h : a ≤ t) :
+    leftStep (insert t (s.filter (· < t))) a = leftStep s a := by
+  rw [leftStep_insert_of_le h, leftStep_def, leftStep_def, filter_filter]
+  exact congrArg (sup · id) (filter_congr fun _ _ ↦ and_iff_right_of_imp fun hx ↦ hx.trans_le h)
 
 /-- If `t` covers a point `p` of the finite set, the left step at `t` is `p`. -/
 theorem leftStep_eq_of_covBy (hp : p ∈ s) (h : p ⋖ t) : leftStep s t = p :=

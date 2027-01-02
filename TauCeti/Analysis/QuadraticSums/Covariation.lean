@@ -128,7 +128,7 @@ theorem IsCadlag.tendsto_sum_leftStep_apply_sub_of_boundedVariationOn {κ X 𝕜
     Tendsto (fun k ↦ ∑ d ∈ D k,
       B (f d - f ((D k).leftStep d)) (g d - g ((D k).leftStep d))) l
       (𝓝 (∑' s : Ioc ⊥ t, B (f s - f' s) (g s - g' s))) := by
-  obtain ⟨N, u, hu, huJ, hufine, hsum⟩ :=
+  obtain ⟨N, u, hu, huJ, -, -, hufine, hsum⟩ :=
     TauCeti.exists_monotone_grid_sum_leftStep_eq (M := G) hDt ht hfine
   refine (hf.tendsto_sum_apply_sub_of_boundedVariationOn hf' hg hg' hgv
     (fun k ↦ (hu k).monotoneOn _) (fun k i _ ↦ huJ k i) hufine B).congr fun k ↦ ?_
