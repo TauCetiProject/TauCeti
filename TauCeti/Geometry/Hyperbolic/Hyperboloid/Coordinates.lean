@@ -129,7 +129,7 @@ theorem lorentz_eq_fst_mul_fst_sub_inner {n : ℕ} (x y : Fin (n + 1) → ℝ) :
   ring
 
 /-- The Lorentz form of `(s, p)` and `(t, q)` is `s t - ⟪p, q⟫`. -/
-theorem lorentz_cons_cons {n : ℕ} (s t : ℝ) (p q : EuclideanSpace ℝ (Fin n)) :
+@[simp] theorem lorentz_cons_cons {n : ℕ} (s t : ℝ) (p q : EuclideanSpace ℝ (Fin n)) :
     lorentz (Fin.cons s p.ofLp) (Fin.cons t q.ofLp) = s * t - ⟪p, q⟫ := by
   simpa using lorentz_eq_fst_mul_fst_sub_inner ((coordEquiv n).symm (s, p))
     ((coordEquiv n).symm (t, q))
@@ -352,7 +352,8 @@ theorem exists_eq_cons_cosh_arcosh_sinh_arcosh_smul {n : ℕ} (hn : n ≠ 0) {x 
     linarith
   refine ⟨sphereDirection ⟨e, mem_sphere_zero_iff_norm.mpr he⟩ (coordEquiv n x).2, ?_⟩
   rw [← hnorm, norm_smul_sphereDirection, Real.cosh_arcosh h1]
-  exact ((coordEquiv n).symm_apply_apply x).symm
+  simpa only [coordEquiv_symm_apply, coordEquiv_apply] using
+    ((coordEquiv n).symm_apply_apply x).symm
 
 /-- On `ℍⁿ`, `[x, y] = 1` exactly when `x = y`. -/
 theorem lorentz_eq_one_iff {n : ℕ} {x y : Fin (n + 1) → ℝ} (hx : x ∈ hyperboloid n)

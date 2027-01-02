@@ -35,18 +35,6 @@ namespace TauCeti.Probability
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- The derivative of `(1 - s²)^{(d-1)/2} g(s)` on `(-1, 1)`, with the factor `(1 - s²)^{(d-3)/2}`
-of the polar-angle density taken out. -/
-private theorem hasDerivAt_one_sub_sq_rpow_smul {g : ℝ → F} {g' : F} {s : ℝ} (d : ℝ)
-    (hs : s ∈ Ioo (-1 : ℝ) 1) (hg : HasDerivAt g g' s) :
-    HasDerivAt (fun s ↦ (1 - s ^ 2) ^ ((d - 1) / 2) • g s)
-      ((1 - s ^ 2) ^ ((d - 3) / 2) • ((1 - s ^ 2) • g' - ((d - 1) * s) • g s)) s := by
-  have hpos : 0 < 1 - s ^ 2 := by nlinarith [hs.1, hs.2]
-  refine (((hasDerivAt_pow 2 s).const_sub 1).rpow_const_smul hg (.inl hpos.ne')).congr_deriv ?_
-  have hexp : (d - 1) / 2 - 1 = (d - 3) / 2 := by ring
-  rw [hexp]
-  module
-
 /-- **Integration by parts for zonal functions on the sphere.** Let `η` be a unit vector in
 dimension `d`, let `g` be continuous on `[-1, 1]` with derivative `g'` on `(-1, 1)`, and let `σ` be
 the uniform law on the unit sphere. Then
@@ -91,7 +79,12 @@ theorem integral_one_sub_inner_sq_smul_deriv_sub_uniformSphereMeasure {η : E} (
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le (by norm_num)
     (ContinuousOn.smul (f := fun s : ℝ ↦ (1 - s ^ 2) ^ (((finrank ℝ E : ℝ) - 1) / 2))
       (by fun_prop (disch := exact hexp.le)) hg)
-    (fun s hs ↦ hasDerivAt_one_sub_sq_rpow_smul _ hs (hg' s hs)) hint]
+    (fun s hs ↦ by
+      have hpos : 0 < 1 - s ^ 2 := by nlinarith [hs.1, hs.2]
+      have hpow (d : ℝ) : (d - 1) / 2 - 1 = (d - 3) / 2 := by ring
+      -- Unfold the pointwise scalar action in the function supplied by ContinuousOn.smul.
+      simpa only [hpow, mul_div_cancel₀ _ (two_ne_zero : (2 : ℝ) ≠ 0)] using!
+        (hg' s hs).one_sub_sq_rpow_smul (((finrank ℝ E : ℝ) - 1) / 2) (.inl hpos.ne')) hint]
   simp [zero_rpow hexp.ne']
 
 end TauCeti.Probability

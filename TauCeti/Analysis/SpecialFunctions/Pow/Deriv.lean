@@ -43,6 +43,7 @@ and use the substitution `s = x²` to recover derivatives of scaled compositions
 
 * `HasDerivAt.rpow_const_smul`: derivative of `y ↦ f y ^ p • g y` where `f x ≠ 0` or
   `1 ≤ p`, with the factor `f x ^ (p - 1)` taken out.
+* `HasDerivAt.one_sub_sq_rpow_smul` specializes this rule to the symmetric weight `(1 - x²) ^ p`.
 * `Real.hasDerivAt_rpow_mul_log`: derivative of `y ↦ y ^ r * Real.log y` for any `r : ℝ` and
   `x ≠ 0`.
 * `Complex.hasDerivAt_ofReal_cpow_mul_log`: derivative of `y ↦ (y : ℂ) ^ r * Real.log y` for any
@@ -75,6 +76,16 @@ theorem HasDerivAt.rpow_const_smul {F : Type*} [NormedAddCommGroup F] [NormedSpa
       rw [h0, mul_zero, Real.zero_rpow hp]
     · rw [← Real.rpow_add_one h0, sub_add_cancel]
   rw [hpow]
+  module
+
+/-- Differentiate a vector-valued function with symmetric weight `(1 - s²) ^ p`, factoring out
+`(1 - s²) ^ (p - 1)`. The formula also holds at the endpoints for `p ≥ 1`. -/
+theorem HasDerivAt.one_sub_sq_rpow_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {g : ℝ → F} {g' : F} {s : ℝ} (hg : HasDerivAt g g' s) (p : ℝ)
+    (hs : 1 - s ^ 2 ≠ 0 ∨ 1 ≤ p) :
+    HasDerivAt (fun s ↦ (1 - s ^ 2) ^ p • g s)
+      ((1 - s ^ 2) ^ (p - 1) • ((1 - s ^ 2) • g' - (2 * p * s) • g s)) s := by
+  refine (((hasDerivAt_pow 2 s).const_sub 1).rpow_const_smul hg hs).congr_deriv ?_
   module
 
 namespace Real
