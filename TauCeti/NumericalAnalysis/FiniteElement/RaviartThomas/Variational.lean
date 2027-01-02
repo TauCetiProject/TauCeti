@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.EnergyForm.L2
 public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.CommutingProjection
 public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.MixedPoisson
+public import TauCeti.NumericalAnalysis.Galerkin.Mixed.Basic
 import TauCeti.NumericalAnalysis.FiniteElement.PolynomialNorm
 
 /-!
@@ -16,6 +17,8 @@ import TauCeti.NumericalAnalysis.FiniteElement.PolynomialNorm
 For bounded measurable compliance, the cell equations are equivalent to two L²
 pairings on the mesh domain. This realizes the mixed system as a finite-dimensional
 variational problem while keeping the flux and pressure as formal polynomials.
+Pairing the assembled flux with its divergence gives the mixed Galerkin formulation
+on the Raviart–Thomas divergence graph.
 The flux identity alone also applies when only the tested products are integrable.
 
 ## References
@@ -120,5 +123,42 @@ theorem isMixedPoissonSolution_iff (hmeas : AEStronglyMeasurable C μ) {Lam : �
         (p := 2) (q := 2) (memLp_top_matrixBilinearForm hmeas hb)
         (Lp.memLp _) (Lp.memLp _), hf τ hτ⟩
   exact ⟨hσ, hp, hg, fun τ hτ ↦ (ht τ hτ).1, fun τ hτ ↦ (ht τ hτ).2, hc⟩
+
+open ContinuousLinearMap in
+/-- The mixed Poisson equations are the discrete mixed Galerkin problem on the
+divergence graph. The ambient space `S` may be the weak divergence graph in L² × L².
+The negative divergence pairing puts a minus sign on the load as well. -/
+theorem isMixedPoissonSolution_iff_isDiscreteMixedSolution
+    (hmeas : AEStronglyMeasurable C μ) {Lam : ℝ}
+    (hb : ∀ᵐ x ∂μ, ‖matrixBilinearForm (C x)‖ ≤ Lam) (hg : MemLp g 2 μ)
+    {S : Submodule ℝ (V × W)} (hS : M.rtDivergenceGraph k ≤ S) :
+    M.IsMixedPoissonSolution k C g σ p ↔
+      let F := (fst ℝ V W).comp S.subtypeL
+      let D := (snd ℝ V W).comp S.subtypeL
+      let z := (M.brokenPolyFieldToL2 σ, M.brokenPolyToLp 2 (fun i ↦ polyDivergence (σ i)))
+      ∃ hz : z ∈ S, IsDiscreteMixedSolution (Q := W) ((energyFormL2 hmeas hb).bilinearComp F F)
+        (-((innerSL ℝ).comp D)) ((M.rtDivergenceGraph k).comap S.subtype)
+        (M.brokenPolyLp 2 k) 0 (-(innerSL ℝ (hg.toLp g))) ⟨z, hz⟩ (M.brokenPolyToLp 2 p) := by
+  rw [isMixedPoissonSolution_iff hmeas hb hg]
+  constructor
+  · rintro ⟨hσ, hp, hf, hc⟩
+    have hz := M.brokenPolyFieldToL2_mem_rtDivergenceGraph.mpr ⟨hσ, rfl⟩
+    refine ⟨hS hz, hz, M.brokenPolyToLp_mem_brokenPolyLp.mpr hp, ?_, ?_⟩
+    · rintro ⟨⟨v, w⟩, hv⟩ ht
+      obtain ⟨τ, hτ, rfl, rfl⟩ := M.mem_rtDivergenceGraph_iff.mp ht
+      simp only [neg_apply, zero_apply, ← sub_eq_add_neg, sub_eq_zero]
+      exact hf τ hτ
+    · intro w hw
+      rw [brokenPolyLp_def, Submodule.mem_map] at hw
+      obtain ⟨q, hq, rfl⟩ := hw
+      exact congrArg Neg.neg (hc q hq)
+  · rintro ⟨hz, h⟩
+    refine ⟨(M.brokenPolyFieldToL2_mem_rtDivergenceGraph.mp h.mem_left).1,
+      M.brokenPolyToLp_mem_brokenPolyLp.mp h.mem_right, fun τ hτ ↦ ?_, fun q hq ↦ ?_⟩
+    · have ht := M.brokenPolyFieldToL2_mem_rtDivergenceGraph.mpr ⟨hτ, rfl⟩
+      have he := h.first ⟨_, hS ht⟩ ht
+      simp only [neg_apply, zero_apply, ← sub_eq_add_neg, sub_eq_zero] at he
+      exact he
+    · exact neg_injective (h.second _ (M.brokenPolyToLp_mem_brokenPolyLp.mpr hq))
 
 end TauCeti.SimplicialMesh
