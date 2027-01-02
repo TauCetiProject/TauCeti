@@ -10,12 +10,15 @@ public import TauCeti.Analysis.Complex.RiemannSurface.Descent
 public import TauCeti.Analysis.Complex.RiemannSurface.SomewhereInjective
 public import TauCeti.Geometry.Symplectic.JHolomorphic.BranchDegree
 import Mathlib.Topology.Algebra.Module.Cardinality
+import Mathlib.Topology.DerivedSet
 import TauCeti.Analysis.Complex.RiemannSurface.Branch.Values
 import TauCeti.Analysis.Complex.RiemannSurface.Ramification
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Connected
 import TauCeti.Geometry.Manifold.Immersion.Family
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.DoublePoints
 import TauCeti.Geometry.Manifold.MFDeriv.LocalInjectivity
 import TauCeti.Topology.ExtendFrom
 import TauCeti.Topology.MapClusterPt
@@ -71,9 +74,15 @@ one is unique (McDuff–Salamon, Proposition 2.5.1).
   is countable (`ChartedSpace.dense_compl_of_countable`), so the injective points are dense
   (`TauCeti.dense_setOf_isInjectivePoint`), and a somewhere injective curve has an injective point
   in every open subset of the target that it meets
-  (`TauCeti.IsSomewhereInjective.exists_isInjectivePoint_apply_mem`). If the curve is immersed, the
-  noninjective points are isolated in `S`, hence finite in number, and so are the double points
-  (`TauCeti.IsSomewhereInjective.finite_doublePoints`).
+  (`TauCeti.IsSomewhereInjective.exists_isInjectivePoint_apply_mem`).
+* **Double points.** An immersed somewhere injective curve has finitely many double points, the
+  pairs of distinct points with the same image
+  (`TauCeti.IsSomewhereInjective.finite_doublePoints`). This only needs the equation near the double
+  points (`TauCeti.IsSomewhereInjective.finite_doublePoints_of_eventually_isPseudoholomorphicAt`).
+  The double points of an immersion form a compact set. If they accumulate at `(x, y)`, the branch
+  of `u` at `y` factors through the branch at `x`, so every point near `y` is again the second
+  coordinate of an accumulation point. These second coordinates form an open and closed subset of
+  the connected surface, which does not contain an injective point, so it is empty.
 * **Uniqueness of the underlying simple curve.** Let `u = v₁ ∘ π₁ = v₂ ∘ π₂` with finite
   holomorphic maps `πᵢ : S → Sᵢ` onto compact connected Riemann surfaces and somewhere injective
   `C²` pseudoholomorphic curves `vᵢ : Sᵢ → N`. At two points `z`, `z'` of `S` where `πᵢ` is
@@ -115,8 +124,9 @@ one is unique (McDuff–Salamon, Proposition 2.5.1).
   `TauCeti.IsSomewhereInjective.dense_setOf_isInjectivePoint`: so its injective points are dense.
 * `TauCeti.IsSomewhereInjective.exists_isInjectivePoint_apply_mem`: a somewhere injective closed
   curve has an injective point in every open set that it meets.
-* `TauCeti.IsSomewhereInjective.finite_doublePoints`: a somewhere injective immersed closed curve
-  has finitely many double points.
+* `TauCeti.IsSomewhereInjective.finite_doublePoints_of_eventually_isPseudoholomorphicAt`,
+  `TauCeti.IsSomewhereInjective.finite_doublePoints`: a somewhere injective immersed closed curve
+  has finitely many double points, even if it is pseudoholomorphic only near them.
 * `TauCeti.existsUnique_biholomorph_of_isSomewhereInjective`: uniqueness of the factorization of
   a closed pseudoholomorphic curve through a somewhere injective one.
 * `TauCeti.IsSomewhereInjective.exists_mdifferentiable_comp_eq_of_range_subset`: a nonconstant curve
@@ -368,6 +378,119 @@ theorem IsSomewhereInjective.exists_isInjectivePoint_apply_mem [CompactSpace S]
     (hU.preimage hu.continuous) ⟨z₀, hz₀⟩
   exact ⟨z, hz, hzU⟩
 
+/-- Let `u : S → N` be a `C²` map which is pseudoholomorphic on an open set `U` and immersed at a
+point `x` of `U`. If the double points of `u` accumulate at a double point `(x, y)` with `y` in `U`,
+then the branch of `u` at `y` factors holomorphically through the branch at `x`. -/
+private theorem germFactorsThrough_of_mem_derivedSet_doublePoints [T2Space N]
+    (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u) {U : TopologicalSpace.Opens S}
+    (hJu : ∀ x ∈ U, IsPseudoholomorphicAt (ofComplexManifold ℂ S) J u x) {x y : U}
+    (huxy : u x = u y) (himm : Injective (mfderiv 𝓘(ℝ, ℂ) I u x))
+    (h : ((x : S), (y : S)) ∈ derivedSet {q : S × S | q.1 ≠ q.2 ∧ u q.1 = u q.2}) :
+    GermFactorsThrough (u ∘ Subtype.val : U → N) y (u ∘ Subtype.val : U → N) x := by
+  have hv : ContMDiff 𝓘(ℝ, ℂ) I 2 (u ∘ Subtype.val : U → N) := hu.comp contMDiff_subtypeVal
+  have hJv : IsPseudoholomorphic (ofComplexManifold ℂ U) J (u ∘ Subtype.val : U → N) :=
+    isPseudoholomorphic_iff.2 fun z ↦ (hJu z z.property).comp
+      ((isPseudoholomorphic_ofComplexManifold_subtype_val (E := ℂ) U).isPseudoholomorphicAt z)
+  have hdv : mfderiv 𝓘(ℝ, ℂ) I (u ∘ Subtype.val : U → N) x ≠ 0 := by
+    refine mfderiv_ne_zero_of_injective ?_
+    rw [mfderiv_comp (I' := 𝓘(ℝ, ℂ)) _ (hu.mdifferentiable two_ne_zero _)
+      ((contMDiff_subtypeVal (n := 1)).mdifferentiable one_ne_zero _)]
+    exact himm.comp ((isLocalDiffeomorph_subtype_val (I := 𝓘(ℝ, ℂ)) (n := 1) (U := U)
+      ).isInvertible_mfderiv one_ne_zero _).injective
+  obtain ⟨t, ht, hinj⟩ := (hu x).exists_mem_nhds_injOn two_ne_zero himm
+  -- The coincidences accumulate at `y`, over points near `x`.
+  refine germFactorsThrough_of_frequently_mem_image hv hJv (hv.of_le one_le_two) hJv hdv
+    fun s hs ↦ ?_
+  rw [nhds_subtype_eq_comap, mem_comap] at hs
+  obtain ⟨s', hs', hs⟩ := hs
+  rw [frequently_nhdsWithin_iff, nhds_subtype_eq_comap, frequently_comap]
+  refine (continuous_snd.tendsto ((x : S), (y : S))).frequently
+    (((accPt_iff_frequently.1 h).and_eventually (prod_mem_nhds
+      (inter_mem (inter_mem ht hs') (U.isOpen.mem_nhds x.property))
+      (U.isOpen.mem_nhds y.property))).mono ?_)
+  rintro ⟨a, b⟩ ⟨⟨hab, -, huab⟩, ⟨⟨hat, has⟩, haU⟩, hbU⟩
+  refine ⟨⟨b, hbU⟩, rfl, ⟨⟨a, haU⟩, hs has, huab⟩, fun hb ↦ hab ?_⟩
+  obtain rfl : b = y := congrArg Subtype.val hb
+  exact Prod.ext (hinj hat (mem_of_mem_nhds ht) (huab.trans huxy.symm)) rfl
+
+/-- **An accumulating double point spreads.** Let `u : S → N` be a `C²` map which is
+pseudoholomorphic on an open set `U`. If the double points of `u` accumulate at a double point
+`(x, y)` with `x` and `y` in `U`, and `u` is immersed at `x`, then every point near `y` is the
+second coordinate of a pair at which the double points accumulate. -/
+private theorem eventually_mem_image_snd_derivedSet_doublePoints [T2Space S] [T2Space N]
+    (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u) {U : Set S} (hU : IsOpen U)
+    (hJu : ∀ x ∈ U, IsPseudoholomorphicAt (ofComplexManifold ℂ S) J u x) {x y : S}
+    (hx : x ∈ U) (hy : y ∈ U) (hxy : x ≠ y) (huxy : u x = u y)
+    (himm : Injective (mfderiv 𝓘(ℝ, ℂ) I u x))
+    (h : (x, y) ∈ derivedSet {q : S × S | q.1 ≠ q.2 ∧ u q.1 = u q.2}) :
+    ∀ᶠ z in 𝓝 y, z ∈ Prod.snd '' derivedSet {q : S × S | q.1 ≠ q.2 ∧ u q.1 = u q.2} := by
+  let U' : TopologicalSpace.Opens S := ⟨U, hU⟩
+  have hgerm := germFactorsThrough_of_mem_derivedSet_doublePoints (U := U') (x := ⟨x, hx⟩)
+    (y := ⟨y, hy⟩) hu hJu huxy himm h
+  obtain ⟨φ, hφy, hφd, hφu⟩ := germFactorsThrough_iff.1 hgerm
+  have hφc : ContinuousAt (fun z ↦ (φ z : S)) ⟨y, hy⟩ :=
+    continuous_subtypeVal.continuousAt.comp hφd.self_of_nhds.continuousAt
+  -- Near `y` the pairs `(φ z, z)` are double points, and they accumulate at each other.
+  have hpair : ∀ᶠ z : U' in 𝓝 ⟨y, hy⟩,
+      ((φ z : S), (z : S)) ∈ {q : S × S | q.1 ≠ q.2 ∧ u q.1 = u q.2} := by
+    have hlim : Tendsto (fun z : U' ↦ ((φ z : S), (z : S))) (𝓝 ⟨y, hy⟩) (𝓝 (x, y)) := by
+      simpa only [hφy] using hφc.tendsto.prodMk_nhds continuous_subtypeVal.continuousAt.tendsto
+    filter_upwards [hφu, hlim.eventually (isOpen_ne_fun continuous_fst continuous_snd
+      |>.mem_nhds hxy)] with z h₁ h₂
+    exact ⟨h₂, h₁.symm⟩
+  have hpair' := (hpair.eventually_nhds).and (hφd.mono fun z hz ↦ hz.continuousAt)
+  rw [nhds_subtype_eq_comap] at hpair'
+  filter_upwards [eventually_comap.1 hpair', hU.mem_nhds hy] with z hz hzU
+  obtain ⟨hz, hφz⟩ := hz ⟨z, hzU⟩ rfl
+  refine ⟨(φ ⟨z, hzU⟩, z), accPt_iff_frequently_nhdsNE.2 ?_, rfl⟩
+  have : PerfectSpace U' := ChartedSpace.perfectSpace (H := ℂ)
+  have hlim : Tendsto (fun z : U' ↦ ((φ z : S), (z : S))) (𝓝[≠] ⟨z, hzU⟩)
+      (𝓝[≠] ((φ ⟨z, hzU⟩ : S), z)) :=
+    tendsto_nhdsWithin_iff.2 ⟨((continuous_subtypeVal.continuousAt.comp hφz).tendsto.prodMk_nhds
+      continuous_subtypeVal.continuousAt.tendsto).mono_left nhdsWithin_le_nhds,
+      eventually_mem_nhdsWithin.mono fun w hw h ↦ hw (Subtype.ext (congrArg Prod.snd h))⟩
+  exact hlim.frequently (hz.filter_mono nhdsWithin_le_nhds).frequently
+
+/-- **An immersion which is pseudoholomorphic near its double points has finitely many of them.**
+Let `u` be a somewhere injective `C²` immersion of a compact connected Hausdorff Riemann surface
+into a Hausdorff almost complex manifold, and suppose that `u` is pseudoholomorphic near every point
+which has the same image as another point. Then there are finitely many ordered pairs of distinct
+points with the same image.
+
+Elsewhere `u` need not satisfy any equation. This applies to an immersed curve obtained from a
+pseudoholomorphic one by a modification, supported away from the double points of the result. -/
+theorem IsSomewhereInjective.finite_doublePoints_of_eventually_isPseudoholomorphicAt
+    [CompactSpace S] [PreconnectedSpace S] [T2Space S] [T2Space N]
+    (h : IsSomewhereInjective 𝓘(ℝ, ℂ) I u)
+    (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u) (himm : ∀ x, Injective (mfderiv 𝓘(ℝ, ℂ) I u x))
+    (hJu : ∀ x y, x ≠ y → u x = u y →
+      ∀ᶠ z in 𝓝 x, IsPseudoholomorphicAt (ofComplexManifold ℂ S) J u z) :
+    {q : S × S | q.1 ≠ q.2 ∧ u q.1 = u q.2}.Finite := by
+  set D := {q : S × S | q.1 ≠ q.2 ∧ u q.1 = u q.2} with hDdef
+  have hD : IsCompact D := by
+    convert isCompact_univ.isCompact_doublePoints_of_injective_mfderiv (I := 𝓘(ℝ, ℂ)) (J := I)
+      (fun x _ ↦ (hu x).of_le one_le_two) (fun x _ ↦ himm x) using 1
+    ext q
+    simp [hDdef]
+  by_contra hinf
+  obtain ⟨q₀, -, hq₀⟩ := Set.Infinite.exists_accPt_of_subset_isCompact hinf hD subset_rfl
+  have hsub : derivedSet D ⊆ D := (isClosed_iff_derivedSet_subset D).1 hD.isClosed
+  -- The second coordinates of the accumulation points form a closed and open subset of `S`.
+  have hclosed : IsClosed (Prod.snd '' derivedSet D) :=
+    ((hD.of_isClosed_subset (isClosed_derivedSet D) hsub).image continuous_snd).isClosed
+  have hopen : IsOpen (Prod.snd '' derivedSet D) := by
+    refine isOpen_iff_mem_nhds.2 ?_
+    rintro _ ⟨⟨x, y⟩, hq, rfl⟩
+    obtain ⟨hxy, huxy⟩ := hsub hq
+    exact eventually_mem_image_snd_derivedSet_doublePoints hu
+      (isOpen_setOfPred_eventually_nhds (p := IsPseudoholomorphicAt (ofComplexManifold ℂ S) J u))
+      (fun z hz ↦ Filter.Eventually.self_of_nhds hz) (hJu x y hxy huxy)
+      (hJu y x hxy.symm huxy.symm) hxy huxy (himm x) hq
+  -- It contains the injective point of `u`, which belongs to no double point.
+  obtain ⟨x, hx⟩ := isSomewhereInjective_iff.1 h
+  obtain ⟨q, hq, rfl⟩ := (IsClopen.eq_univ ⟨hclosed, hopen⟩ ⟨_, q₀, hq₀, rfl⟩).symm ▸ mem_univ x
+  exact (hsub hq).1 (hx.eq_of_apply_eq (hsub hq).2)
+
 /-- **A simple immersed closed curve has finitely many double points.** Let `u` be a somewhere
 injective `C²` pseudoholomorphic map from a compact connected Hausdorff Riemann surface into a
 Hausdorff almost complex manifold, and suppose that `u` is an immersion. Then there are finitely
@@ -376,16 +499,9 @@ theorem IsSomewhereInjective.finite_doublePoints [CompactSpace S] [ConnectedSpac
     [T2Space S] [T2Space N] (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
     (h : IsSomewhereInjective 𝓘(ℝ, ℂ) I u) (himm : ∀ x, Injective (mfderiv 𝓘(ℝ, ℂ) I u x)) :
-    {q : S × S | q.1 ≠ q.2 ∧ u q.1 = u q.2}.Finite := by
-  -- The noninjective points are isolated in the compact surface, so there are finitely many.
-  have hfin : (univ \ {z | IsInjectivePoint 𝓘(ℝ, ℂ) I u z}).Finite := by
-    refine isCompact_univ.finite_sdiff_of_mem_codiscreteWithin ?_
-    convert setOf_isInjectivePoint_mem_codiscreteWithin hu hJu
-      ((isSomewhereInjective_iff_forall_germFactorsThrough_imp_eq hu hJu).1 h) using 2
-    exact (eq_univ_of_forall fun z ↦ mfderiv_ne_zero_of_injective (himm z)).symm
-  exact (hfin.prod hfin).subset fun q hq ↦
-    ⟨⟨mem_univ _, fun hq₁ ↦ hq.1 (hq₁.eq_of_apply_eq hq.2.symm).symm⟩,
-      ⟨mem_univ _, fun hq₂ ↦ hq.1 (hq₂.eq_of_apply_eq hq.2)⟩⟩
+    {q : S × S | q.1 ≠ q.2 ∧ u q.1 = u q.2}.Finite :=
+  h.finite_doublePoints_of_eventually_isPseudoholomorphicAt hu himm
+    fun _ _ _ _ ↦ .of_forall hJu.isPseudoholomorphicAt
 
 /-- **A sphere of branch degree one is simple.** A `C²` pseudoholomorphic map `u` of the Riemann
 sphere into a Hausdorff almost complex manifold, such that the branch of `u` at a point
