@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Induction
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Ring
--- Non-public: `TauCeti.indFDRepProjection`, the projection formula on representations.
+-- Non-public: `FDRep.indFDRepProjection`, the projection formula on representations.
 import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Projection
 
 /-!
@@ -20,7 +20,7 @@ Let `k` be a field, `G` a finite group and `S` a subgroup. Induction
 `Ind_S^G (y · Res_S^G x) = (Ind_S^G y) · x`  in  `G₀(k[G])`
 
 (`TauCeti.indK0_mul_resK0`). This is the representation-level projection formula
-`Ind_S^G (A ⊗ Res_S^G B) ≅ (Ind_S^G A) ⊗ B` (`TauCeti.indFDRepProjection`) read on classes, both
+`Ind_S^G (A ⊗ Res_S^G B) ≅ (Ind_S^G A) ⊗ B` (`FDRep.indFDRepProjection`) read on classes, both
 sides being additive in each variable. It holds in every characteristic, with the relations of
 `G₀(k[G])` coming from all short exact sequences, split or not.
 
@@ -75,7 +75,7 @@ theorem indK0_mul_resK0 (y : ExactK0 (finiteModulesExactStructure k[S]))
     Function.comp_apply, AddMonoidHom.mul_apply]
   rw [resK0_fdRepK0RingEquiv_of, ← map_mul, ExactK0.of_mul_of, indK0_fdRepK0RingEquiv_of,
     indK0_fdRepK0RingEquiv_of, ← map_mul, ExactK0.of_mul_of]
-  exact congrArg _ (ExactK0.of_congr (indFDRepProjection A B))
+  exact congrArg _ (ExactK0.of_congr (A.indFDRepProjection B))
 
 /-- **Induction of the unit** is the permutation class `[k[G ⧸ S]]` of the cosets of `S`. -/
 @[simp]

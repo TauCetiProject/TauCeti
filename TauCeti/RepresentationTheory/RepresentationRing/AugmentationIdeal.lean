@@ -110,22 +110,11 @@ theorem natCard_mul_mem_repRingAugmentationIdeal_sq {x : repRing k G}
     (hx : x ∈ repRingAugmentationIdeal k G) :
     (Nat.card G : repRing k G) * x ∈ repRingAugmentationIdeal k G ^ 2 := by
   obtain _ | _ := finite_or_infinite G
-  swap
+  · have hρ : (Nat.card G : repRing k G) - repRingInd k ⊥ 1 ∈ repRingAugmentationIdeal k G := by
+      simp
+    simpa only [sub_mul, repRingInd_bot_one_mul, mem_repRingAugmentationIdeal_iff.mp hx,
+      zero_smul, sub_zero, sq] using Ideal.mul_mem_mul hρ hx
   · simp
-  -- The projection formula needs `G` in the universe of `k`.
-  let e : G ≃* Shrink.{u} G := Shrink.mulEquiv.symm
-  have : Finite (Shrink.{u} G) := .of_equiv _ e.toEquiv
-  obtain ⟨y, rfl⟩ := (repRingResEquiv (k := k) e).surjective x
-  have hy : repRingFinrank k _ y = 0 := by simpa using hx
-  have hρ : (Nat.card (Shrink.{u} G) : repRing k (Shrink.{u} G)) - repRingInd k ⊥ 1 ∈
-      repRingAugmentationIdeal k (Shrink.{u} G) := by simp
-  have h : (Nat.card G : repRing k (Shrink.{u} G)) * y ∈
-      repRingAugmentationIdeal k (Shrink.{u} G) ^ 2 := by
-    have := Ideal.mul_mem_mul hρ (mem_repRingAugmentationIdeal_iff.2 hy)
-    rwa [sub_mul, repRingInd_bot_one_mul, hy, zero_smul, sub_zero, ← sq,
-      ← Nat.card_congr e.toEquiv] at this
-  have := Ideal.mem_map_of_mem (repRingResEquiv (k := k) e : _ →+* repRing k G) h
-  rwa [Ideal.map_pow, map_repRingResEquiv_repRingAugmentationIdeal, map_mul, map_natCast] at this
 
 variable (k G) [NeZero (Nat.card G : k)]
 
