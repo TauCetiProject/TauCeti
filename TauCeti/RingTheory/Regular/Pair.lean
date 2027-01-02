@@ -11,8 +11,10 @@ public import Mathlib.RingTheory.Regular.RegularSequence
 public import Mathlib.RingTheory.Ideal.Colon
 public import Mathlib.RingTheory.Ideal.Operations
 
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Span.Pair
 
+import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -312,24 +314,6 @@ section Extension
 variable {R S N' : Type*} [CommRing R] [CommRing S] [Algebra R S]
   [AddCommGroup N'] [Module R N'] [Module S N'] [IsScalarTower R S N']
 
-/-- The scalars `t` such that the equations `t uₖ = vₖ x` have a common solution `x` form an ideal:
-if all elements of an ideal `I` of `R` have this property, so do all elements of `I S`. -/
-private theorem TauCeti.exists_forall_smul_eq_smul_of_mem_map {I : Ideal R} {ι : Type*}
-    {u : ι → N'} {v : ι → S} (h : ∀ r ∈ I, ∃ x : N', ∀ k, r • u k = v k • x) {t : S}
-    (ht : t ∈ I.map (algebraMap R S)) : ∃ x : N', ∀ k, t • u k = v k • x := by
-  induction ht using Submodule.span_induction with
-  | mem _ hr =>
-    obtain ⟨r, hr, rfl⟩ := hr
-    simpa only [algebraMap_smul] using h r hr
-  | zero => exact ⟨0, fun k ↦ by rw [zero_smul, smul_zero]⟩
-  | add t t' _ _ ht ht' =>
-    obtain ⟨x, hx⟩ := ht
-    obtain ⟨x', hx'⟩ := ht'
-    exact ⟨x + x', fun k ↦ by rw [add_smul, smul_add, hx, hx']⟩
-  | smul c t _ ht =>
-    obtain ⟨x, hx⟩ := ht
-    exact ⟨c • x, fun k ↦ by rw [smul_assoc, hx, smul_comm]⟩
-
 /-- **Extension at a localization with a regular pair.** Let `f : N → M` be an injective map of
 `R`-modules and `s ∈ M`, and let `I = {r | r s ∈ f(N)}`. Suppose that `I` contains a finite set `F`
 such that no nonzero element of `M` is killed by `F`. Let `N'` be the localization of `N` at a
@@ -348,18 +332,18 @@ theorem RingTheory.Sequence.IsWeaklyRegular.exists_smul_mem_range_of_mem_radical
   obtain ⟨n, hn⟩ := ha
   obtain ⟨m, hm⟩ := hb
   -- There is `x : N'` which plays the role of `aⁿ s`: if `i s = f z`, then `aⁿ z = i x`.
-  obtain ⟨x, hx⟩ := TauCeti.exists_forall_smul_eq_smul_of_mem_map
+  obtain ⟨x, hx⟩ := Ideal.exists_forall_smul_eq_smul_of_mem_map
     (u := fun k : {k : R × N // f k.2 = k.1 • s} ↦ g k.val.2)
     (v := fun k ↦ algebraMap R S k.val.1) (fun r hr ↦ by
       obtain ⟨y, hy⟩ := Submodule.mem_colon_singleton.1 hr
       refine ⟨g y, fun ⟨⟨i, z⟩, hz⟩ ↦ ?_⟩
-      rw [algebraMap_smul, ← map_smul, ← map_smul]
+      rw [algebraMap_smul, algebraMap_smul, ← map_smul, ← map_smul]
       exact congrArg g (hf (by rw [map_smul, map_smul, hz, hy, smul_comm]))) hn
   -- Hence `bᵐ x` is divisible by `aⁿ`, and so is `x`, since `bᵐ` is regular modulo `aⁿ`.
-  obtain ⟨y, hy⟩ := TauCeti.exists_forall_smul_eq_smul_of_mem_map
+  obtain ⟨y, hy⟩ := Ideal.exists_forall_smul_eq_smul_of_mem_map
     (u := fun _ : Unit ↦ x) (v := fun _ ↦ a ^ n) (fun r hr ↦ by
       obtain ⟨y, hy⟩ := Submodule.mem_colon_singleton.1 hr
-      exact ⟨g y, fun _ ↦ by rw [hx ⟨(r, y), hy⟩, algebraMap_smul]⟩) hm
+      exact ⟨g y, fun _ ↦ (hx ⟨(r, y), hy⟩).symm⟩) hm
   obtain ⟨c, -, hc⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1
     (TauCeti.isSMulRegular_quotSMulTop_iff.1 (h.isSMulRegular_quotSMulTop_pow n m) x y (hy ()).symm)
   -- So `c : N'` plays the role of `s`: if `i s = f z`, then `z = i c`. Write `w c = z`.
@@ -367,23 +351,18 @@ theorem RingTheory.Sequence.IsWeaklyRegular.exists_smul_mem_range_of_mem_radical
     ((isWeaklyRegular_cons_iff N' a [b]).1 h).1.pow n <|
       (hx ⟨(i, z), hz⟩).trans (by rw [algebraMap_smul, ← hc, smul_comm])
   obtain ⟨⟨z, w⟩, hz⟩ := IsLocalizedModule.surj W g c
-  have key (r : R) : ∃ v : W, r ∈ F → v.val • r • (w.val • s - f z) = 0 := by
-    by_cases hr : r ∈ F
-    swap
-    · exact ⟨1, fun h ↦ absurd h hr⟩
-    obtain ⟨e, he⟩ := hF r hr
-    obtain ⟨v, hv⟩ := (IsLocalizedModule.eq_iff_exists W g (x₁ := w.val • e) (x₂ := r • z)).1 <| by
-      rw [map_smul, map_smul, hc' r e he, ← hz, Submonoid.smul_def, smul_comm]
-    refine ⟨v, fun _ ↦ ?_⟩
-    rw [smul_sub r, smul_comm r, ← he, ← map_smul, ← map_smul, smul_sub, ← map_smul, ← map_smul,
-      sub_eq_zero]
-    exact congrArg f hv
-  choose v hv using key
-  -- The product of these elements kills `w s - f z`.
-  refine ⟨(∏ r ∈ F, v r : W) * w.val, mul_mem (SetLike.coe_mem _) w.property,
-    ((∏ r ∈ F, v r : W) : R) • z, (sub_eq_zero.1 (hF' _ fun r hr ↦ ?_)).symm⟩
-  obtain ⟨d, hd⟩ := Finset.dvd_prod_of_mem v hr
-  rw [map_smul, mul_smul, ← smul_sub, smul_comm, hd, mul_comm (v r), Submonoid.coe_mul, mul_smul,
-    hv r hr, smul_zero]
+  -- One denominator `v` gives `v w (r s) = v r (f z)` for all `r ∈ F`, so `F` kills
+  -- `v (w s - f z)`.
+  choose e he using fun r : F ↦ hF r r.property
+  have : IsLocalizedModule W (LinearMap.piMap fun _ : F ↦ g) := .pi W fun _ ↦ g
+  obtain ⟨v, hv⟩ := (IsLocalizedModule.eq_iff_exists W (LinearMap.piMap fun _ : F ↦ g)
+    (x₁ := fun r ↦ w.val • e r) (x₂ := fun r ↦ r.val • z)).1 <| funext fun r ↦ by
+      simp only [LinearMap.coe_piMap, Pi.map_apply, map_smul]
+      rw [hc' r (e r) (he r), ← hz, Submonoid.smul_def, smul_comm]
+  refine ⟨v.val * w.val, mul_mem v.property w.property, v.val • z,
+    (sub_eq_zero.1 (hF' _ fun r hr ↦ ?_)).symm⟩
+  have hvr := congrArg f (congrFun hv ⟨r, hr⟩)
+  simp only [Pi.smul_apply, Submonoid.smul_def, map_smul, he] at hvr
+  linear_combination (norm := (rw [map_smul]; module)) hvr
 
 end Extension
