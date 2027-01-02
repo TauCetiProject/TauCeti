@@ -119,36 +119,31 @@ theorem exists_mem_Ioo_eq_zero_of_bessel_ode {ν a : ℝ} {y y' : ℝ → ℝ} (
     ∃ x ∈ Ioo a (a * exp π), y x = 0 := by
   have hab : a < a * exp π := lt_mul_of_one_lt_right ha (one_lt_exp_iff.2 pi_pos)
   have hpos {x : ℝ} (hx : x ∈ Icc a (a * exp π)) : 0 < x := ha.trans_le hx.1
-  -- `deriv y = y'` on `(0, ∞)`, so `deriv y` has the derivative given by the equation.
-  have hd {x : ℝ} (hx : 0 < x) :
-      HasDerivAt (deriv y) ((ν ^ 2 / x ^ 2 - 1) * y x - y' x / x) x :=
-    (hy' x hx).congr_of_eventuallyEq (by
-      filter_upwards [lt_mem_nhds hx] with t ht using (hy t ht).deriv)
   -- The comparison function `u = sin (log x - log a)` and its first two derivatives.
   have hlog {x : ℝ} (hx : 0 < x) : HasDerivAt (fun t => log t - log a) x⁻¹ x :=
     (hasDerivAt_log hx.ne').sub_const _
   have hu {x : ℝ} (hx : 0 < x) :
       HasDerivAt (fun t => sin (log t - log a)) (cos (log x - log a) * x⁻¹) x := (hlog hx).sin
-  have hu' {x : ℝ} (hx : 0 < x) : HasDerivAt (deriv fun t => sin (log t - log a))
-      (-sin (log x - log a) * x⁻¹ * x⁻¹ + cos (log x - log a) * -(x ^ 2)⁻¹) x := by
-    refine ((hlog hx).cos.mul (hasDerivAt_inv hx.ne')).congr_of_eventuallyEq ?_
-    filter_upwards [lt_mem_nhds hx] with t ht using (hu ht).deriv
+  have hu' {x : ℝ} (hx : 0 < x) : HasDerivAt
+      (fun t => cos (log t - log a) * t⁻¹)
+      (-sin (log x - log a) * x⁻¹ * x⁻¹ + cos (log x - log a) * -(x ^ 2)⁻¹) x :=
+    (hlog hx).cos.mul (hasDerivAt_inv hx.ne')
   have hcoef {x : ℝ} (hx : x ∈ Ioo a (a * exp π)) : x⁻¹ < x - ν ^ 2 / x := by
     have hx₀ : 0 < x := ha.trans hx.1
     rw [inv_eq_one_div, lt_sub_iff_add_lt, ← add_div, div_lt_iff₀ hx₀]
     nlinarith [hx.1]
-  refine TauCeti.exists_mem_Ioo_eq_zero_of_sturmLiouville_of_lt (p := id) (p' := 1)
-    (q₁ := fun x => x⁻¹) (q₂ := fun x => x - ν ^ 2 / x) (u := fun t => sin (log t - log a)) hab
+  refine TauCeti.exists_mem_Ioo_eq_zero_of_hasDerivAt_of_lt (p := id) (p' := 1)
+    (q₁ := fun x => x⁻¹) (q₂ := fun x => x - ν ^ 2 / x) (u := fun t => sin (log t - log a))
     (fun x _ => hasDerivAt_id x) (fun x hx => ha.trans hx.1)
-    (fun x hx => (hu (hpos hx)).differentiableAt) (fun x hx => (hu' (hpos hx)).differentiableAt)
-    (fun x hx => (hy x (hpos hx)).differentiableAt) (fun x hx => (hd (hpos hx)).differentiableAt)
+    (fun x hx => hu (hpos hx)) (fun x hx => hu' (hpos hx))
+    (fun x hx => hy x (hpos hx)) (fun x hx => hy' x (hpos hx))
     (fun x hx => ?_) (fun x hx => ?_) (fun x hx => (hcoef hx).le) ?_ (by simp) ?_ ?_
-  · have hx₀ := (hpos hx).ne'
-    rw [(hu' (hpos hx)).deriv, (hu (hpos hx)).deriv, id, Pi.one_apply]
+  · have hx₀ := (ha.trans hx.1).ne'
+    rw [id, Pi.one_apply]
     field_simp
     ring
-  · have hx₀ := (hpos hx).ne'
-    rw [(hd (hpos hx)).deriv, (hy x (hpos hx)).deriv, id, Pi.one_apply]
+  · have hx₀ := (ha.trans hx.1).ne'
+    rw [id, Pi.one_apply]
     field_simp
     ring
   · obtain ⟨x, hx⟩ := nonempty_Ioo.2 hab
@@ -258,15 +253,8 @@ theorem exists_eq_besselJZero {ν x : ℝ} (hx : 0 < x) (h : besselJ ν x = 0) :
 
 /-- `J_ν` has no zero between `j_{ν,m}` and `j_{ν,m+1}`. -/
 theorem besselJ_ne_zero_of_mem_Ioo_besselJZero {ν x : ℝ} {m : ℕ}
-    (hx : x ∈ Ioo (besselJZero ν m) (besselJZero ν (m + 1))) : besselJ ν x ≠ 0 := by
-  intro h
-  obtain ⟨l, hl, rfl⟩ := exists_eq_besselJZero ((besselJZero_pos ν m).trans hx.1) h
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hl
-  have hmono := strictMono_besselJZero_add_one ν
-  have hkm : k < m := hmono.lt_iff_lt.1 hx.2
-  cases m with
-  | zero => exact Nat.not_lt_zero k hkm
-  | succ n => exact (Nat.lt_succ_iff.1 hkm).not_gt (hmono.lt_iff_lt.1 hx.1)
+    (hx : x ∈ Ioo (besselJZero ν m) (besselJZero ν (m + 1))) : besselJ ν x ≠ 0 :=
+  ne_zero_of_mem_Ioo_positiveZero (finite_setOf_pos_and_le_and_besselJ_eq_zero ν) hx
 
 /-- `j_{ν,m} → ∞` as `m → ∞`. -/
 theorem tendsto_besselJZero_atTop (ν : ℝ) : Tendsto (besselJZero ν) atTop atTop :=

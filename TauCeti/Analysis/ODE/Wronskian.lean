@@ -369,6 +369,17 @@ theorem _root_.HasDerivAt.mul_wronskian [NontriviallyNormedField 𝕜]
       (f z * (p z * g'' + p' * g' z) - (p z * f'' + p' * f' z) * g z) z :=
   (hp.fun_mul ((hf.fun_mul hg').fun_sub (hf'.fun_mul hg))).congr_deriv (by ring)
 
+/-- Lagrange's identity for two Sturm–Liouville equations at a point, with the
+first derivatives given as functions and the second derivatives as values. -/
+theorem _root_.HasDerivAt.mul_wronskian_of_eq [NontriviallyNormedField 𝕜]
+    [NormedCommRing 𝔸] [NormedAlgebra 𝕜 𝔸] {f' g' : 𝕜 → 𝔸} {p' f'' g'' q₁ q₂ : 𝔸} {z : 𝕜}
+    (hp : HasDerivAt p p' z) (hf : HasDerivAt f (f' z) z) (hf' : HasDerivAt f' f'' z)
+    (hg : HasDerivAt g (g' z) z) (hg' : HasDerivAt g' g'' z)
+    (hfq : p z * f'' + p' * f' z + q₁ * f z = 0)
+    (hgq : p z * g'' + p' * g' z + q₂ * g z = 0) :
+    HasDerivAt (fun x ↦ p x * (f x * g' x - f' x * g x)) ((q₁ - q₂) * f z * g z) z :=
+  (hp.mul_wronskian hf hf' hg hg').congr_deriv (by linear_combination f z * hgq - g z * hfq)
+
 /-- **Lagrange's identity** for the Sturm–Liouville equation `(p f')' + q f = 0`, written out as
 `p f'' + p' f' + q f = 0`, for functions with values in a normed commutative algebra. If `f`
 solves it at `z` with `q = q₁` and `g` with `q = q₂`, then `p (f g' - f' g)` has derivative
@@ -380,9 +391,8 @@ theorem hasDerivAt_mul_wronskian_of_sturmLiouville [NontriviallyNormedField 𝕜
     (hg : DifferentiableAt 𝕜 g z) (hg' : DifferentiableAt 𝕜 (deriv g) z)
     (hfq : p z * deriv (deriv f) z + p' * deriv f z + q₁ * f z = 0)
     (hgq : p z * deriv (deriv g) z + p' * deriv g z + q₂ * g z = 0) :
-    HasDerivAt (fun x ↦ p x * (f x * deriv g x - deriv f x * g x)) ((q₁ - q₂) * f z * g z) z := by
-  refine (hp.mul_wronskian hf.hasDerivAt hf'.hasDerivAt hg.hasDerivAt hg'.hasDerivAt).congr_deriv ?_
-  linear_combination f z * hgq - g z * hfq
+    HasDerivAt (fun x ↦ p x * (f x * deriv g x - deriv f x * g x)) ((q₁ - q₂) * f z * g z) z :=
+  hp.mul_wronskian_of_eq hf.hasDerivAt hf'.hasDerivAt hg.hasDerivAt hg'.hasDerivAt hfq hgq
 
 variable [RCLike 𝕜] [NormedCommRing 𝔸] [NormedAlgebra 𝕜 𝔸] {p' q : 𝕜 → 𝔸} {V : Set 𝕜}
 
