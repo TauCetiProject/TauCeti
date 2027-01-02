@@ -116,29 +116,8 @@ theorem exists_contMDiffAt_transition_and_tendsto_fderiv_of_chartDistances {E Z 
       ∃ T : U → V, ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ T x ∧ c₂ ∘ T =ᶠ[𝓝 x] c₁ ∧
         ∀ v : E, Tendsto (fun k ↦ fderiv ℝ (f k) x v) atTop
           (𝓝 (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) T x v)) := by
-  let : LocallyCompactSpace (V) := (V).isOpen.locallyCompactSpace
-  have hlim (x : U) (y : V) (hxy : c₁ x = c₂ y) :
-      Tendsto (fun k ↦ f k x) atTop (𝓝 (y : E)) := by
-    have : Nonempty V := ⟨y⟩
-    let S (n : ℕ) (w : U) := Function.invFun (e₂ n) (e₁ n w)
-    have hS : ∀ᶠ n in atTop, ∀ (w : U) (v : V), e₁ n w = e₂ n v → S n w = v :=
-      he.mono fun n hn w v hwv ↦ by
-        simpa only [S, hwv] using Function.leftInverse_invFun hn.injective v
-    have hx : x ∈ c₁ ⁻¹' range c₂ := ⟨y, hxy.symm⟩
-    have hTy : (hc₂.toOpenPartialHomeomorph c₂).symm (c₁ x) = y :=
-      hc₂.injective ((hc₂.toOpenPartialHomeomorph_right_inv c₂ hx).trans hxy)
-    have h := tendstoLocallyUniformlyOn_chartTransition hc₁ hc₂ he
-      ha hdist hlow hconn S hS
-    have hpoint := continuous_subtypeVal.continuousAt.tendsto.comp (h.tendsto_at hx)
-    obtain ⟨V, hV, K, _, hK⟩ := exists_nhds_eventually_mem_sourceChart_image
-      hxy ha hc₁ hdist (he.and hlow) (hconn y)
-    simp only [Function.comp_def] at hpoint
-    rw [hTy] at hpoint
-    apply hpoint.congr'
-    filter_upwards [hK, hrep] with n hn hnrep
-    obtain ⟨w, _, hw⟩ := hn x (mem_of_mem_nhds hV)
-    have hval : e₂ n (S n x) = e₁ n x := Function.invFun_eq ⟨w, hw⟩
-    exact (hnrep x (S n x) hval.symm).symm
+  have hlim := tendsto_transition_of_chartDistances hc₁ hc₂ he ha hconn hlow hdist
+    (fun n (u : U) ↦ f n u) hrep
   intro x y hxy
   exact ⟨V.isOpen.nhdsWithin_eq y.property ▸ hlim x y hxy,
     exists_contMDiffAt_transition_and_tendsto_fderiv_of_tendsto

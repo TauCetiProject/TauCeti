@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Topology.MetricSpace.Basic
 public import Mathlib.Topology.OpenPartialHomeomorph.Basic
+public import Mathlib.Topology.Sets.Opens
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
+import Mathlib.Topology.Compactness.LocallyCompact
 import TauCeti.Topology.MetricSpace.ImageCoverage
 
 /-!
@@ -113,5 +115,42 @@ theorem tendstoLocallyUniformlyOn_chartTransition [Nonempty X₂] [WeaklyLocally
     dist_comm (e₁ n u)] at hsmall
   rw [hSn u v hv.symm]
   exact (mul_lt_mul_iff_right₀ ha).mp (hbound.trans_lt hsmall)
+
+/-- At a limit overlap point, representatives agreeing eventually with the actual inverse
+source chart converge to the overlap coordinate when the chart distances converge. -/
+theorem tendsto_transition_of_chartDistances {E : Type*} [MetricSpace E]
+    [LocallyCompactSpace E] {V : TopologicalSpace.Opens E} {c₂ : V → Z} {e₂ : ∀ n, V → Y n}
+    (hc₁ : Continuous c₁) (hc₂ : Topology.IsOpenEmbedding c₂)
+    (he : ∀ᶠ n in l, Topology.IsOpenEmbedding (e₂ n)) (ha : 0 < a)
+    (hconn : ∀ (y : V) r, ∀ᶠ n in l, IsPreconnected (ball (e₂ n y) r))
+    (hlow : ∀ᶠ n in l, ∀ x y, a * dist x y ≤ dist (e₂ n x) (e₂ n y))
+    (hdist : TendstoLocallyUniformly
+      (fun n (p : X₁ × V) ↦ dist (e₁ n p.1) (e₂ n p.2))
+      (fun p ↦ dist (c₁ p.1) (c₂ p.2)) l)
+    (f : κ → X₁ → E)
+    (hrep : ∀ᶠ n in l, ∀ (x : X₁) (y : V),
+      e₁ n x = e₂ n y → f n x = (y : E))
+    (x : X₁) (y : V) (hxy : c₁ x = c₂ y) :
+    Tendsto (fun k ↦ f k x) l (𝓝 (y : E)) := by
+  let : LocallyCompactSpace (V) := (V).isOpen.locallyCompactSpace
+  have : Nonempty V := ⟨y⟩
+  let S (n : κ) (w : X₁) := Function.invFun (e₂ n) (e₁ n w)
+  have hS : ∀ᶠ n in l, ∀ (w : X₁) (v : V), e₁ n w = e₂ n v → S n w = v :=
+    he.mono fun n hn w v hwv ↦ by
+      simpa only [S, hwv] using Function.leftInverse_invFun hn.injective v
+  have hx : x ∈ c₁ ⁻¹' range c₂ := ⟨y, hxy.symm⟩
+  have hTy : (hc₂.toOpenPartialHomeomorph c₂).symm (c₁ x) = y :=
+    hc₂.injective ((hc₂.toOpenPartialHomeomorph_right_inv c₂ hx).trans hxy)
+  have h := tendstoLocallyUniformlyOn_chartTransition hc₁ hc₂ he ha hdist hlow hconn S hS
+  have hpoint := continuous_subtypeVal.continuousAt.tendsto.comp (h.tendsto_at hx)
+  obtain ⟨V, hV, K, _, hK⟩ := exists_nhds_eventually_mem_sourceChart_image
+    hxy ha hc₁ hdist (he.and hlow) (hconn y)
+  simp only [Function.comp_def] at hpoint
+  rw [hTy] at hpoint
+  apply hpoint.congr'
+  filter_upwards [hK, hrep] with n hn hnrep
+  obtain ⟨w, _, hw⟩ := hn x (mem_of_mem_nhds hV)
+  have hval : e₂ n (S n x) = e₁ n x := Function.invFun_eq ⟨w, hw⟩
+  exact (hnrep x (S n x) hval.symm).symm
 
 end TauCeti

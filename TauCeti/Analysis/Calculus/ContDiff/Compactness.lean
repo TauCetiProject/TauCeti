@@ -187,6 +187,31 @@ theorem exists_strictMono_tendstoUniformlyOn_iteratedFDeriv [FiniteDimensional �
   have hconv := (tendstoLocallyUniformlyOn_iff_forall_isCompact hΩ).mp (hjets m) K hKΩ hK
   exact hconv.congr_right (fun x hx ↦ (heq m (hKΩ hx)).symm)
 
+/-- A pointwise limit on an open set is smooth if the sequence is smooth there and
+all its derivatives are eventually bounded on compact subsets. A single subsequence
+converges to this limit in every derivative, uniformly on each compact subset. -/
+theorem exists_strictMono_tendstoUniformlyOn_iteratedFDeriv_of_tendsto [FiniteDimensional ℝ E]
+    {Ω : Set X} (hΩ : IsOpen Ω) {f : ℕ → X → E} {g : X → E}
+    (hlim : ∀ x ∈ Ω, Tendsto (fun k ↦ f k x) atTop (𝓝 (g x)))
+    (hf : ∀ k, ContDiffOn ℝ ∞ (f k) Ω)
+    (hbound : ∀ K, IsCompact K → K ⊆ Ω → ∀ m : ℕ,
+      ∃ B : ℝ, ∀ᶠ k in atTop, ∀ x ∈ K, ‖iteratedFDeriv ℝ m (f k) x‖ ≤ B) :
+    ContDiffOn ℝ ∞ g Ω ∧ ∃ σ : ℕ → ℕ, StrictMono σ ∧
+      ∀ m K, IsCompact K → K ⊆ Ω →
+        TendstoUniformlyOn (fun k ↦ iteratedFDeriv ℝ m (f (σ k)))
+          (iteratedFDeriv ℝ m g) atTop K := by
+  obtain ⟨σ, hσ, v, hv, hjets⟩ := hΩ.exists_strictMono_tendstoUniformlyOn_iteratedFDeriv hf hbound
+  have heq : EqOn g v Ω := by
+    intro x hx
+    have h₀ := (hjets 0 {x} isCompact_singleton (singleton_subset_iff.mpr hx)).tendsto_at
+      (mem_singleton x)
+    exact tendsto_nhds_unique ((hlim x hx).comp hσ.tendsto_atTop) h₀.of_iteratedFDeriv_zero
+  refine ⟨hv.congr heq, σ, hσ, fun m K hK hKΩ ↦ (hjets m K hK hKΩ).congr_right ?_⟩
+  intro x hx
+  have hnear : v =ᶠ[𝓝 x] g :=
+    Filter.eventuallyEq_of_mem (hΩ.mem_nhds (hKΩ hx)) fun y hy ↦ (heq hy).symm
+  exact (hnear.iteratedFDeriv ℝ m).self_of_nhds
+
 end IsOpen
 
 namespace IsOpen
@@ -272,23 +297,15 @@ theorem contDiffAt_and_tendsto_fderiv_of_iteratedFDeriv_bound {E F : Type*}
         Tendsto (fun k ↦ fderiv ℝ (f (u (σ k))) x w) atTop (𝓝 (fderiv ℝ g x w)) := by
     obtain ⟨N, hN⟩ := eventually_atTop.mp (hu.eventually hevent)
     have huN := hu.comp (tendsto_add_atTop_nat N)
-    obtain ⟨σ, hσ, v, hv, hjets⟩ := hU.exists_strictMono_tendstoUniformlyOn_iteratedFDeriv
-      (f := fun k ↦ f (u (k + N))) (fun k ↦ hN _ (Nat.le_add_left _ _)) (fun K hK hKU m ↦ by
+    obtain ⟨hg, σ, _, hjets⟩ := hU.exists_strictMono_tendstoUniformlyOn_iteratedFDeriv_of_tendsto
+      (f := fun k ↦ f (u (k + N))) (fun y hy ↦ (hlim y (hUΩ hy)).comp huN)
+      (fun k ↦ hN _ (Nat.le_add_left _ _)) (fun K hK hKU m ↦ by
         obtain ⟨B, hB⟩ := hbound K hK (hKU.trans hUΩ) m
         exact ⟨B, huN.eventually hB⟩)
-    have hv_eq : EqOn g v U := by
-      intro y hy
-      have h₀ := (hjets 0 {y} isCompact_singleton (singleton_subset_iff.mpr hy)).tendsto_at
-        (mem_singleton y)
-      exact tendsto_nhds_unique ((hlim y (hUΩ hy)).comp (huN.comp hσ.tendsto_atTop))
-        h₀.of_iteratedFDeriv_zero
-    have hEq : g =ᶠ[𝓝 x] v := by
-      filter_upwards [hU.mem_nhds hxU] with _ hy using hv_eq hy
-    refine ⟨((hv x hxU).contDiffAt (hU.mem_nhds hxU)).congr_of_eventuallyEq hEq,
-      fun k ↦ σ k + N, fun w ↦ ?_⟩
+    refine ⟨hg.contDiffAt (hU.mem_nhds hxU), fun k ↦ σ k + N, fun w ↦ ?_⟩
     have h₁ := (hjets 1 {x} isCompact_singleton (singleton_subset_iff.mpr hxU)).tendsto_at
       (mem_singleton x)
-    simpa only [iteratedFDeriv_one_apply, hEq.fderiv_eq] using h₁.eval_const (fun _ : Fin 1 ↦ w)
+    simpa only [iteratedFDeriv_one_apply] using h₁.eval_const (fun _ : Fin 1 ↦ w)
   refine ⟨(hextract id tendsto_id).1, fun w ↦ tendsto_of_subseq_tendsto fun u hu ↦ ?_⟩
   obtain ⟨σ, hσ⟩ := (hextract u hu).2
   exact ⟨σ, hσ w⟩
