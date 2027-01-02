@@ -24,7 +24,9 @@ action of a global function `r` on `Y` is the action of its pullback `f^* r` on 
 through coefficient multiplication
 (`Scheme.Hom.higherDirectImagePresheafToPresheafIso_hom_app_smul`). This is how localization
 criteria for cohomology apply to higher direct images. On the sheaf itself, the scalar
-action is given by `Scheme.Hom.higherDirectImage_map_globalSectionsSmul`.
+action is given by `Scheme.Hom.higherDirectImage_map_globalSectionsSmul`. The canonical map from
+`Hⁿ(f⁻¹ U, M)` to the sections of `Rⁿ f_* M` over `U` is compatible with both actions
+(`Scheme.Hom.cohomologyOnToHigherDirectImage_appTop_smul`).
 
 ## References
 
@@ -119,5 +121,16 @@ lemma higherDirectImagePresheafToPresheafIso_hom_app_smul (M : X.Modules) (n : �
   simp only [NatTrans.comp_app] at h
   rw [← higherDirectImagePresheaf_map_globalSectionsSmul_app, cohomologyOn_smul_def]
   exact h
+
+/-- The canonical map from `Hⁿ(f⁻¹ V, M)` to the sections of `Rⁿ f_* M` over `V` carries the
+action of a global function `r` on `Y`, through its pullback `f^* r` on cohomology, to
+multiplication by the restriction of `r` to `V`. -/
+@[simp]
+lemma cohomologyOnToHigherDirectImage_appTop_smul (M : X.Modules) (n : ℕ) (V : Y.Opens)
+    (r : Γ(Y, ⊤)) (c : TauCeti.AlgebraicGeometry.Scheme.Modules.cohomologyOn M n (f ⁻¹ᵁ V)) :
+    f.cohomologyOnToHigherDirectImage M n V (f.appTop r • c) =
+      Y.presheaf.map V.leTop.op r • f.cohomologyOnToHigherDirectImage M n V c := by
+  rw [cohomologyOn_smul_def, cohomologyOnToHigherDirectImage_cohomologyOnMap,
+    higherDirectImage_map_globalSectionsSmul, globalSectionsSmul_app_apply]
 
 end AlgebraicGeometry.Scheme.Hom

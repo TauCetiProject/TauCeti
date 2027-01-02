@@ -18,10 +18,13 @@ import TauCeti.LinearAlgebra.TensorProduct.Tower
 /-!
 # Higher direct image base change on affine opens
 
-In a Cartesian square with quasi-compact and quasi-separated original morphism and
-quasi-coherent coefficients, the comparison on sections over an affine open `V` of the new
-base `Y'` agrees with the cohomology comparison on the inverse images of `V` and an affine open
-`U` of the original base `Y`, where `V ≤ g ⁻¹ᵁ U` for `g : Y' ⟶ Y`. Bijectivity of these
+In a commutative square whose original morphism `f : X ⟶ Y` and new morphism `f' : X' ⟶ Y'` are
+quasi-compact and quasi-separated, and with quasi-coherent coefficients, the comparison on sections
+over an affine open `V` of the new base `Y'` agrees with the cohomology comparison on the inverse
+images of `V` and an affine open `U` of the original base `Y`, where `V ≤ g ⁻¹ᵁ U` for
+`g : Y' ⟶ Y`.
+
+Let the square be cartesian, with `f` quasi-compact and quasi-separated. Bijectivity of these
 cohomology comparisons on an affine cover of the new base implies that the sheaf comparison
 is an isomorphism, and it is enough to consider the affine opens of `Y'` lying over members of a
 family of affine opens of `Y` whose inverse images cover `Y'`. Surjectivity on sections over `V` is
@@ -41,12 +44,69 @@ universe u
 
 noncomputable section
 
-namespace CategoryTheory.IsPullback
+namespace CategoryTheory
 
 open Scheme.Modules Scheme.Hom TauCeti.AlgebraicGeometry
 open TauCeti.AlgebraicGeometry.Scheme.Modules (Cohomology)
 
 variable {X Y X' Y' : Scheme.{u}} {f : X ⟶ Y} {g : Y' ⟶ Y} {f' : X' ⟶ Y'} {g' : X' ⟶ X}
+
+namespace CommSq
+
+variable (H : CommSq g' f' f g) (q : ℕ) [QuasiCompact f] [QuasiSeparated f] [QuasiCompact f']
+  [QuasiSeparated f'] (M : X.Modules) [M.IsQuasicoherent]
+
+/-- In a commutative square with `f` and `f'` quasi-compact and quasi-separated, let `M` be
+quasi-coherent, and let `U` and `V ≤ g⁻¹ U` be affine opens of the original base `Y` and the new
+base `Y'`. After the affine sections and restriction identifications, higher direct image base
+change on sections over `V` agrees on all tensors with the canonical cohomology base change map for
+the restrictions over `U` and `V`. -/
+theorem higherDirectImageSectionsLinearEquiv_comp_higherDirectImageBaseChange_appₗ
+    {U : Y.Opens} (hU : IsAffineOpen U) {V : Y'.Opens} (hV : IsAffineOpen V)
+    (hVU : V ≤ g ⁻¹ᵁ U) :
+    let N := (f.higherDirectImage q).obj M
+    let := (g.appLE U V hVU).hom.toAlgebra
+    let := Module.compHom Γ((pullback g).obj N, V) (g.appLE U V hVU).hom
+    let := IsScalarTower.of_compHom Γ(Y, U) Γ(Y', V) Γ((pullback g).obj N, V)
+    let := f.preimageOverAffineOpen hU
+    let := f'.preimageOverAffineOpen hV
+    let hle := H.preimage_le_preimage_of_le hVU
+    let H₀ : CommSq (g'.resLE (f ⁻¹ᵁ U) (f' ⁻¹ᵁ V) hle)
+        ((f' ⁻¹ᵁ V).toScheme ↘ Spec (.of Γ(Y', V))) ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(Y, U)))
+        (Spec.map (g.appLE U V hVU)) := by
+      rw [f.preimageOverAffineOpen_over hU, f'.preimageOverAffineOpen_over hV, hU.isoSpec_hom,
+        hV.isoSpec_hom]
+      exact H.commSq_resLE_preimage hVU
+    f'.higherDirectImageSectionsLinearEquiv ((pullback g').obj M) q hV ∘
+        ((higherDirectImageBaseChange H.w q).app M).appₗ V ∘
+        (g.isBaseChange_pullbackSectionsLE_appLE N hU hV hVU).equiv =
+      g'.cohomologyResLETransport M q hle ∘
+        cohomologyOnBaseChange H₀ _ q ⊤ ∘
+        LinearEquiv.baseChange Γ(Y, U) Γ(Y', V) _ _
+          (f.higherDirectImageSectionsLinearEquiv M q hU) := by
+  intro N _ _ _ _ _ hle H₀
+  funext z
+  simp only [Function.comp_apply]
+  induction z using TensorProduct.inductionOn with
+  | add z₁ z₂ h₁ h₂ => simp only [map_add, h₁, h₂]
+  | tmul a s =>
+    obtain ⟨c, rfl⟩ := (f.higherDirectImageSectionsAddEquiv M q hU).surjective s
+    rw [IsBaseChange.equiv_tmul, LinearMap.coe_toLinearMapOfCompHom,
+      LinearMap.map_smul, LinearEquiv.map_smul,
+      LinearEquiv.baseChange_tmul,
+      cohomologyOnBaseChange_tmul (R := Γ(Y, U)) (R' := Γ(Y', V)) H₀,
+      cohomologyResLETransport_smul,
+      higherDirectImageSectionsLinearEquiv_higherDirectImageSectionsAddEquiv]
+    let κ := f'.higherDirectImageSectionsLinearEquiv ((pullback g').obj M) q hV
+    let φ := (higherDirectImageBaseChange H.w q).app M
+    rw [higherDirectImageSectionsAddEquiv_eq_cohomologyOnToHigherDirectImage]
+    exact congrArg (a • ·) ((congrArg κ (φ.appₗ_apply V _)).trans
+        (higherDirectImageSectionsLinearEquiv_higherDirectImageBaseChange_app_app H.w q M
+          hV hVU c))
+
+end CommSq
+
+namespace IsPullback
 
 /-- Bijectivity of the degree-`q` cohomology comparison after extending scalars from the
 coordinate ring of `U` on the original base `Y` to that of `V` on the new base `Y'`. The
@@ -65,50 +125,6 @@ abbrev BijectiveCohomologyBaseChangeOfAffineOpens
 
 variable (H : IsPullback g' f' f g) (q : ℕ) [QuasiCompact f] [QuasiSeparated f]
   (M : X.Modules) [M.IsQuasicoherent]
-
-/-- After the affine sections and restriction identifications, higher direct image base change
-on sections over `V` in the new base `Y'` agrees on all tensors with the canonical cohomology
-base change map for the restrictions over `U` in the original base `Y` and over `V`. -/
-theorem higherDirectImageSectionsLinearEquiv_comp_higherDirectImageBaseChange_appₗ
-    {U : Y.Opens} (hU : IsAffineOpen U) {V : Y'.Opens} (hV : IsAffineOpen V)
-    (hVU : V ≤ g ⁻¹ᵁ U) :
-    letI : QuasiCompact f' := MorphismProperty.of_isPullback H inferInstance
-    letI : QuasiSeparated f' := MorphismProperty.of_isPullback H inferInstance
-    let N := (f.higherDirectImage q).obj M
-    let := (g.appLE U V hVU).hom.toAlgebra
-    let := Module.compHom Γ((pullback g).obj N, V) (g.appLE U V hVU).hom
-    let := IsScalarTower.of_compHom Γ(Y, U) Γ(Y', V) Γ((pullback g).obj N, V)
-    let := f.preimageOverAffineOpen hU
-    let := f'.preimageOverAffineOpen hV
-    let hle := H.toCommSq.preimage_le_preimage_of_le hVU
-    let H₀ := H.isPullback_resLE_preimage hU hV hVU
-    f'.higherDirectImageSectionsLinearEquiv ((pullback g').obj M) q hV ∘
-        ((higherDirectImageBaseChange H.w q).app M).appₗ V ∘
-        (g.isBaseChange_pullbackSectionsLE_appLE N hU hV hVU).equiv =
-      g'.cohomologyResLETransport M q hle ∘
-        cohomologyOnBaseChange H₀.toCommSq _ q ⊤ ∘
-        LinearEquiv.baseChange Γ(Y, U) Γ(Y', V) _ _
-          (f.higherDirectImageSectionsLinearEquiv M q hU) := by
-  have : QuasiCompact f' := MorphismProperty.of_isPullback H inferInstance
-  have : QuasiSeparated f' := MorphismProperty.of_isPullback H inferInstance
-  intro N _ _ _ _ _ hle H₀
-  funext z
-  simp only [Function.comp_apply]
-  induction z using TensorProduct.inductionOn with
-  | add z₁ z₂ h₁ h₂ => simp only [map_add, h₁, h₂]
-  | tmul a s =>
-    obtain ⟨c, rfl⟩ := (f.higherDirectImageSectionsAddEquiv M q hU).surjective s
-    rw [IsBaseChange.equiv_tmul, LinearMap.coe_toLinearMapOfCompHom,
-      LinearMap.map_smul, LinearEquiv.map_smul,
-      LinearEquiv.baseChange_tmul,
-      cohomologyOnBaseChange_tmul (R := Γ(Y, U)) (R' := Γ(Y', V)) H₀.toCommSq,
-      cohomologyResLETransport_smul,
-      higherDirectImageSectionsLinearEquiv_higherDirectImageSectionsAddEquiv]
-    let κ := f'.higherDirectImageSectionsLinearEquiv ((pullback g').obj M) q hV
-    let φ := (higherDirectImageBaseChange H.w q).app M
-    exact congrArg (a • ·) ((congrArg κ (φ.appₗ_apply V _)).trans
-        (higherDirectImageSectionsLinearEquiv_higherDirectImageBaseChange_app_app H.w q M
-          hU hV hVU hle c))
 
 /-- On sections over the affine open `V` of the new base `Y'`, the canonical higher direct image
 comparison is identified, by bijections of its source and target, with the canonical cohomology
@@ -155,7 +171,8 @@ private theorem bijective_iff_and_surjective_iff_higherDirectImageBaseChange_app
   funext x
   obtain ⟨x, rfl⟩ := eS.surjective x
   have h₁ := congrFun
-    (H.higherDirectImageSectionsLinearEquiv_comp_higherDirectImageBaseChange_appₗ q M hU hV hVU) x
+    (H.toCommSq.higherDirectImageSectionsLinearEquiv_comp_higherDirectImageBaseChange_appₗ
+      q M hU hV hVU) x
   have h₂ := LinearMap.congr_fun (cohomologyOnTopBaseLinearEquiv_comp_cohomologyOnBaseChange H₀ C q)
     (eU x)
   have h₃ : t.symm (κ (φ.app V (eS x))) = cohomologyOnBaseChange H₀ C q ⊤ (eU x) :=
@@ -220,7 +237,9 @@ theorem isIso_higherDirectImageBaseChange_app_of_forall_affineOpens
     (Y'.isBasis_affineOpens.isOpenCover_mem_and_le hcov)
     (fun j ↦ j.val.2) (fun j ↦ j.property.2) fun j ↦ hBC _ _ j.property.1 j.property.2
 
-end CategoryTheory.IsPullback
+end IsPullback
+
+end CategoryTheory
 
 namespace CategoryTheory.CommSq
 

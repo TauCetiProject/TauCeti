@@ -63,7 +63,10 @@ quasi-coherent
   target, the sections of `Rⁿ f_* M` are those of the presheaf `V ↦ Hⁿ(f⁻¹ V, M)`, linearly over
   `Γ(Y, V)`, hence are `Hⁿ(f⁻¹ V, M)`;
   the corresponding `OfBijective` equivalences require only bijectivity of the sheafification
-  unit on `V`.
+  unit on `V`;
+* `higherDirectImageSectionsAddEquiv_eq_cohomologyOnToHigherDirectImage`, in the same namespace:
+  this identification with `Hⁿ(f⁻¹ V, M)` is the canonical map
+  `AlgebraicGeometry.Scheme.Hom.cohomologyOnToHigherDirectImage`, which is defined on every open;
 * `AlgebraicGeometry.Scheme.Hom.higherDirectImageSectionsAddEquiv_naturality`: this identification
   is natural in the quasi-coherent module `M`;
 * `AlgebraicGeometry.Scheme.Hom.higherDirectImageSectionsAddEquiv_cohomologyOnRes`: it commutes
@@ -175,11 +178,11 @@ def higherDirectImagePresheafSectionsLinearEquivOfBijective :
 lemma higherDirectImagePresheafSectionsLinearEquivOfBijective_apply
     (x : ((f.higherDirectImagePresheaf n).obj M).obj (.op V)) :
     f.higherDirectImagePresheafSectionsLinearEquivOfBijective M n h x =
-      ((f.higherDirectImagePresheafSheafificationIso n).app M).hom.val.app _
-        (((PresheafOfModules.sheafificationAdjunction (𝟙 Y.ringCatSheaf.obj)).unit.app
-          ((f.higherDirectImagePresheaf n).obj M)).app _ x) :=
-  -- `ofBijective` keeps the given composite linear map as its forward function.
-  (rfl)
+      ((f.higherDirectImagePresheafToSheaf n).app M).app (.op V) x := by
+  rw [higherDirectImagePresheafToSheaf_app]
+  -- Both sides are the sheafification unit followed by the identification with `Rⁿ f_* M`;
+  -- restricting scalars along the identity leaves the underlying maps of sections unchanged.
+  rfl
 
 /-- The inverse linear comparison of a section is characterized by its image under the
 sheafification unit. -/
@@ -191,7 +194,8 @@ lemma higherDirectImagePresheafSectionsLinearEquivOfBijective_symm_spec
       ((f.higherDirectImagePresheafSheafificationIso n).app M).inv.val.app (.op V) y := by
   let e := (f.higherDirectImagePresheafSheafificationIso n).app M
   have he := (f.higherDirectImagePresheafSectionsLinearEquivOfBijective M n h).apply_symm_apply y
-  rw [higherDirectImagePresheafSectionsLinearEquivOfBijective_apply] at he
+  rw [higherDirectImagePresheafSectionsLinearEquivOfBijective_apply,
+    higherDirectImagePresheafToSheaf_app] at he
   exact (Iso.hom_inv_id_apply ((PresheafOfModules.evaluation _ (.op V)).mapIso
     ((SheafOfModules.forget _).mapIso e)) _).symm.trans
       (congrArg (e.inv.val.app (.op V)) he)
@@ -213,6 +217,16 @@ lemma higherDirectImageSectionsAddEquivOfBijective_apply
   -- The forward function of the composite additive equivalence is the inverse isomorphism
   -- followed by the linear comparison, whose underlying function `toAddEquiv` preserves.
   (rfl)
+
+/-- When the sheafification comparison is bijective on `V`, the additive comparison is the
+canonical map from cohomology on `f⁻¹ V` to sections of the higher direct image over `V`. -/
+lemma higherDirectImageSectionsAddEquivOfBijective_eq_cohomologyOnToHigherDirectImage
+    (c : cohomologyOn M n (f ⁻¹ᵁ V)) :
+    f.higherDirectImageSectionsAddEquivOfBijective M n h c =
+      f.cohomologyOnToHigherDirectImage M n V c := by
+  rw [cohomologyOnToHigherDirectImage_apply, higherDirectImageSectionsAddEquivOfBijective_apply]
+  -- A section of the presheaf of modules is a section of its underlying abelian presheaf.
+  exact f.higherDirectImagePresheafSectionsLinearEquivOfBijective_apply M n h _
 
 /-- Evaluation on a class represented by a section of the cohomology presheaf. -/
 -- Apply before simp normalizes the cohomology presheaf section type.
@@ -244,17 +258,8 @@ lemma higherDirectImageSectionsAddEquivOfBijective_appTop_smul
     (r : Γ(Y, ⊤)) (c : cohomologyOn M n (f ⁻¹ᵁ V)) :
     f.higherDirectImageSectionsAddEquivOfBijective M n h (f.appTop r • c) =
       Y.presheaf.map V.leTop.op r • f.higherDirectImageSectionsAddEquivOfBijective M n h c := by
-  obtain ⟨x, rfl⟩ : ∃ x : ((f.higherDirectImagePresheaf n).obj M).obj (op V),
-      (f.higherDirectImagePresheafToPresheafIso M n).hom.app (op V) x = c :=
-    ⟨_, Iso.inv_hom_id_apply ((f.higherDirectImagePresheafToPresheafIso M n).app _) c⟩
-  refine (congrArg (f.higherDirectImageSectionsAddEquivOfBijective M n h)
-    (f.higherDirectImagePresheafToPresheafIso_hom_app_smul M n r V x).symm).trans ?_
-  refine (f.higherDirectImageSectionsAddEquivOfBijective_presheafToPresheafIso_hom_app
-    M n h _).trans
-    (((f.higherDirectImagePresheafSectionsLinearEquivOfBijective M n h).map_smul _ x).trans
-      (congrArg _
-        (f.higherDirectImageSectionsAddEquivOfBijective_presheafToPresheafIso_hom_app
-          M n h x).symm))
+  simp only [higherDirectImageSectionsAddEquivOfBijective_eq_cohomologyOnToHigherDirectImage,
+    cohomologyOnToHigherDirectImage_appTop_smul]
 
 end BijectiveUnit
 
@@ -345,9 +350,8 @@ theorem higherDirectImagePresheafSectionsLinearEquivOfBijective_eq {V : Y.Opens}
 lemma higherDirectImagePresheafSectionsLinearEquiv_apply {V : Y.Opens} (hV : IsAffineOpen V)
     (x : ((f.higherDirectImagePresheaf n).obj M).obj (.op V)) :
     f.higherDirectImagePresheafSectionsLinearEquiv M n hV x =
-      ((f.higherDirectImagePresheafSheafificationIso n).app M).hom.val.app _
-        (((PresheafOfModules.sheafificationAdjunction (𝟙 Y.ringCatSheaf.obj)).unit.app
-          ((f.higherDirectImagePresheaf n).obj M)).app _ x) :=
+      ((f.higherDirectImagePresheafToSheaf n).app M).app (.op V) x :=
+  -- The affine equivalence is by definition the one for a bijective unit.
   f.higherDirectImagePresheafSectionsLinearEquivOfBijective_apply M n _ x
 
 /-- **Higher direct images over affine opens, as cohomology.** For a quasi-compact quasi-separated
@@ -392,37 +396,10 @@ lemma higherDirectImagePresheafSectionsLinearEquiv_naturality {M N : X.Modules}
         (((f.higherDirectImagePresheaf n).map ψ).app _ x) =
       ((f.higherDirectImage n).map ψ).app V
         (f.higherDirectImagePresheafSectionsLinearEquiv M n hV x) := by
-  simp only [higherDirectImagePresheafSectionsLinearEquiv_apply]
-  have h₁ := ConcreteCategory.congr_hom (congrArg (fun g ↦ g.app (op V))
-    ((PresheafOfModules.sheafificationAdjunction (𝟙 Y.ringCatSheaf.obj)).unit.naturality
-      ((f.higherDirectImagePresheaf n).map ψ))) x
-  have h₂ := congrArg (fun g ↦ Scheme.Modules.Hom.app g V)
-    ((f.higherDirectImagePresheafSheafificationIso n).hom.naturality ψ)
-  simp only [PresheafOfModules.comp_app, Scheme.Modules.Hom.comp_app,
-    ConcreteCategory.comp_apply, Functor.id_map] at h₁ h₂
-  rw [h₁]
-  exact ConcreteCategory.congr_hom h₂ _
-
-/-- **Naturality of the sections of higher direct images over affine opens.** The identification
-`higherDirectImageSectionsAddEquiv` of the sections of `Rⁿ f_* M` over an affine open `V` with
-`Hⁿ(f⁻¹ V, M)` is natural in the quasi-coherent module `M`. -/
-lemma higherDirectImageSectionsAddEquiv_naturality {M N : X.Modules} [M.IsQuasicoherent]
-    [N.IsQuasicoherent] (ψ : M ⟶ N) {V : Y.Opens} (hV : IsAffineOpen V)
-    (x : cohomologyOn M n (f ⁻¹ᵁ V)) :
-    f.higherDirectImageSectionsAddEquiv N n hV (cohomologyOnMap ψ n (f ⁻¹ᵁ V) x) =
-      ((f.higherDirectImage n).map ψ).app V (f.higherDirectImageSectionsAddEquiv M n hV x) := by
-  obtain ⟨y, rfl⟩ : ∃ y, (f.higherDirectImagePresheafToPresheafIso M n).hom.app (op V) y = x :=
-    ⟨_, Iso.inv_hom_id_apply ((f.higherDirectImagePresheafToPresheafIso M n).app _) x⟩
-  have h := ConcreteCategory.congr_hom (congrArg (fun g ↦ g.app (op V))
-    (f.higherDirectImagePresheafToPresheafIso_naturality ψ n)) y
-  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, Functor.whiskerLeft_app,
-    Functor.op_obj] at h
-  rw [← h]
-  refine (f.higherDirectImageSectionsAddEquiv_higherDirectImagePresheafToPresheafIso_hom_app
-    N n hV _).trans ((f.higherDirectImagePresheafSectionsLinearEquiv_naturality n ψ hV y).trans ?_)
-  exact congrArg _
-    (f.higherDirectImageSectionsAddEquiv_higherDirectImagePresheafToPresheafIso_hom_app
-      M n hV y).symm
+  rw [higherDirectImagePresheafSectionsLinearEquiv_apply,
+    higherDirectImagePresheafSectionsLinearEquiv_apply]
+  -- A section of the presheaf of modules is a section of its underlying abelian presheaf.
+  exact (f.higherDirectImage_map_app_presheafToSheaf ψ n V x).symm
 
 /-- The identification `higherDirectImageSectionsAddEquiv` of `Hⁿ(f⁻¹ V, M)` with the sections of
 `Rⁿ f_* M` over an affine open `V` is linear over the global functions of `Y`, acting on
@@ -434,37 +411,37 @@ lemma higherDirectImageSectionsAddEquiv_appTop_smul {V : Y.Opens} (hV : IsAffine
       Y.presheaf.map V.leTop.op r • f.higherDirectImageSectionsAddEquiv M n hV c :=
   f.higherDirectImageSectionsAddEquivOfBijective_appTop_smul M n _ r c
 
-/-- Over an affine open `V`, the identification of `Hⁿ(f⁻¹ V, M)` with the sections of
-`Rⁿ f_* M` sends a class to the section defined by the corresponding section of the presheaf
-`V ↦ Hⁿ(f⁻¹ V, M)`. -/
-lemma higherDirectImageSectionsAddEquiv_eq_presheafToSheaf {V : Y.Opens} (hV : IsAffineOpen V)
-    (c : cohomologyOn M n (f ⁻¹ᵁ V)) :
-    f.higherDirectImageSectionsAddEquiv M n hV c =
-      ((f.higherDirectImagePresheafToSheaf n).app M).app (op V)
-        ((f.higherDirectImagePresheafToPresheafIso M n).inv.app (op V) c) := by
-  have e := f.higherDirectImageSectionsAddEquiv_higherDirectImagePresheafToPresheafIso_hom_app
-    M n hV ((f.higherDirectImagePresheafToPresheafIso M n).inv.app (op V) c)
-  simp only [Iso.inv_hom_id_app_apply] at e
-  refine e.trans ((f.higherDirectImagePresheafSectionsLinearEquiv_apply M n hV _).trans ?_)
-  rw [higherDirectImagePresheafToSheaf_app]
-  -- Both sides are the sheafification unit followed by the identification with `Rⁿ f_* M`;
-  -- restricting scalars along the identity leaves the underlying maps of sections unchanged.
-  rfl
+/-- For a quasi-compact and quasi-separated morphism `f`, a quasi-coherent module `M` and an
+affine open `V` of the target, the identification of `Hⁿ(f⁻¹ V, M)` with the sections of
+`Rⁿ f_* M` over `V` is the canonical map `cohomologyOnToHigherDirectImage`. -/
+lemma higherDirectImageSectionsAddEquiv_eq_cohomologyOnToHigherDirectImage {V : Y.Opens}
+    (hV : IsAffineOpen V) (c : cohomologyOn M n (f ⁻¹ᵁ V)) :
+    f.higherDirectImageSectionsAddEquiv M n hV c = f.cohomologyOnToHigherDirectImage M n V c :=
+  -- The affine equivalence is by definition the one for a bijective unit.
+  f.higherDirectImageSectionsAddEquivOfBijective_eq_cohomologyOnToHigherDirectImage M n _ c
 
-/-- The identification of `Hⁿ(f⁻¹ V, M)` with the sections of `Rⁿ f_* M` over an affine open `V`
-sends the restriction of a class over `f⁻¹ U`, for any open `U ≥ V`, to the restriction to `V` of
-the section over `U` defined by that class. -/
+/-- For a quasi-compact and quasi-separated morphism `f` and an affine open `V` of the target,
+the identification of the sections of `Rⁿ f_* M` over `V` with `Hⁿ(f⁻¹ V, M)` is natural in
+the quasi-coherent module `M`. -/
+lemma higherDirectImageSectionsAddEquiv_naturality {M N : X.Modules} [M.IsQuasicoherent]
+    [N.IsQuasicoherent] (ψ : M ⟶ N) {V : Y.Opens} (hV : IsAffineOpen V)
+    (x : cohomologyOn M n (f ⁻¹ᵁ V)) :
+    f.higherDirectImageSectionsAddEquiv N n hV (cohomologyOnMap ψ n (f ⁻¹ᵁ V) x) =
+      ((f.higherDirectImage n).map ψ).app V (f.higherDirectImageSectionsAddEquiv M n hV x) := by
+  simp only [higherDirectImageSectionsAddEquiv_eq_cohomologyOnToHigherDirectImage,
+    cohomologyOnToHigherDirectImage_cohomologyOnMap]
+
+/-- For a quasi-compact and quasi-separated morphism `f` and a quasi-coherent module `M`, the
+identification of `Hⁿ(f⁻¹ V, M)` with the sections of `Rⁿ f_* M` over an affine open `V` sends
+the restriction of a class over `f⁻¹ U`, for any open `U ≥ V`, to the restriction to `V` of the
+section over `U` defined by that class. -/
 lemma higherDirectImageSectionsAddEquiv_cohomologyOnRes {U V : Y.Opens} (hV : IsAffineOpen V)
     (hVU : V ≤ U) (c : cohomologyOn M n (f ⁻¹ᵁ U)) :
     f.higherDirectImageSectionsAddEquiv M n hV (cohomologyOnRes M n (f.preimage_mono hVU) c) =
       ((f.higherDirectImage n).obj M).presheaf.map (homOfLE hVU).op
-        (((f.higherDirectImagePresheafToSheaf n).app M).app (op U)
-          ((f.higherDirectImagePresheafToPresheafIso M n).inv.app (op U) c)) := by
-  rw [higherDirectImageSectionsAddEquiv_eq_presheafToSheaf]
-  exact (congrArg _ (NatTrans.naturality_apply
-    (f.higherDirectImagePresheafToPresheafIso M n).inv (homOfLE hVU).op c)).trans
-      (PresheafOfModules.naturality_apply
-        ((f.higherDirectImagePresheafToSheaf n).app M) (homOfLE hVU).op _)
+        (f.cohomologyOnToHigherDirectImage M n U c) := by
+  rw [higherDirectImageSectionsAddEquiv_eq_cohomologyOnToHigherDirectImage,
+    cohomologyOnToHigherDirectImage_cohomologyOnRes]
 
 /-- If `Rⁿ f_* M` has no nonzero global section, then every class of `Hⁿ(X, M)` restricts to zero
 over the inverse image of every affine open of the target. -/

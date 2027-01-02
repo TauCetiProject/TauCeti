@@ -123,6 +123,9 @@ punctured spectrum with the restriction of an algebra built by formal glueing.
 * `CategoryTheory.CommSq.isBasis_range_affineOpens_le_preimage`: for a commutative square
   `t ≫ r = l ≫ b`, the affine opens lying over affine opens of both sides of the square, which lie
   over a common affine open of its corner, form a basis.
+* `CategoryTheory.CommSq.commSq_resLE_preimage`: in a commutative square of schemes, the map
+  from the preimage of an open `V` of `Y'` to the preimage of an open `U` of `Y` with `V ≤ g⁻¹ U`
+  lies over `Spec Γ(Y', V) ⟶ Spec Γ(Y, U)`.
 * `CategoryTheory.IsPullback.isPullback_resLE_preimage`: in a cartesian square of schemes, the
   preimage of an affine open `V` of `Y'` lying over an affine open `U` of `Y` is the base change of
   the preimage of `U` along `Spec Γ(Y', V) ⟶ Spec Γ(Y, U)`.
@@ -616,6 +619,17 @@ lemma Scheme.Hom.ΓSpecIso_inv_comp_resLE_isoSpec_appLE {Z B : Scheme.{u}} (k : 
       _ = k.appLE V U e ≫ U.ι.appLE U T (by simp) := by
         rw [← Category.assoc, ← Scheme.ΓSpecIso_inv_naturality, Category.assoc,
           Scheme.Opens.ΓSpecIso_inv_comp_toSpecΓ_appLE]
+
+/-- For a commutative square `g' ≫ f = f' ≫ g`, an open `U` of `Y` and an open `V ≤ g⁻¹ U` of
+`Y'`, the restriction `f'⁻¹ V ⟶ f⁻¹ U` of `g'` lies over `Spec Γ(Y', V) ⟶ Spec Γ(Y, U)`, through
+the restrictions of `f'` and `f` followed by the canonical maps `V ⟶ Spec Γ(Y', V)` and
+`U ⟶ Spec Γ(Y, U)`. -/
+lemma _root_.CategoryTheory.CommSq.commSq_resLE_preimage
+    {X Y X' Y' : Scheme.{u}} {f : X ⟶ Y} {g : Y' ⟶ Y} {f' : X' ⟶ Y'} {g' : X' ⟶ X}
+    (H : CommSq g' f' f g) {U : Y.Opens} {V : Y'.Opens} (hVU : V ≤ g ⁻¹ᵁ U) :
+    CommSq (g'.resLE (f ⁻¹ᵁ U) (f' ⁻¹ᵁ V) (H.preimage_le_preimage_of_le hVU))
+      ((f' ∣_ V) ≫ V.toSpecΓ) ((f ∣_ U) ≫ U.toSpecΓ) (Spec.map (g.appLE U V hVU)) :=
+  ⟨by simp [← Scheme.Hom.resLE_eq_morphismRestrict, Scheme.Hom.resLE_comp_resLE_assoc, H.w]⟩
 
 /-- For a cartesian square `g' ≫ f = f' ≫ g`, an affine open `U` of `Y` and an affine open
 `V ≤ g⁻¹ U` of `Y'`, the open subscheme `f'⁻¹ V` of `X'` is the base change of the open subscheme
