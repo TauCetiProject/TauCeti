@@ -6,10 +6,13 @@ Authors: Claude
 module
 
 public import Mathlib.RepresentationTheory.Homological.GroupHomology.Functoriality
+public import TauCeti.GroupTheory.LocallyFinite
 public import TauCeti.RepresentationTheory.Induction.DimensionShift
 import Mathlib.RepresentationTheory.Homological.GroupHomology.LongExactSequence
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.RepresentationTheory.Homological.GroupHomology.DimensionShift
 import TauCeti.RepresentationTheory.Homological.GroupHomology.Induced.Basic
+import TauCeti.RepresentationTheory.Homological.GroupHomology.LocallyFinite
 import TauCeti.RepresentationTheory.Homological.GroupHomology.LongExactSequence
 import TauCeti.RepresentationTheory.Homological.GroupHomology.LowDegree
 
@@ -49,6 +52,13 @@ of group (`TauCeti.groupHomology.δ_naturality`).
   isomorphism, in every degree.
 * `TauCeti.groupHomology.coinfNatTrans_app_hom_injective`: under the same hypothesis, a class of
   `Hₙ(G, A)` vanishes once its image under coinflation does.
+* `TauCeti.groupHomology.isIso_map_of_surjective_of_isZero_groupHomology_res`: a surjective
+  homomorphism `φ : G →* Q` induces isomorphisms `Hₙ(G, A) ⟶ Hₙ(Q, A)` when `A` has no homology in
+  positive degrees over `ker φ`.
+* `TauCeti.groupHomology.isIso_map_of_surjective_of_isLocallyFinite_ker` and
+  `TauCeti.groupHomology.isIso_map_of_surjective_of_isPGroup_ker`: this holds when `ker φ` is
+  locally finite and the orders of its elements are invertible in `k`, in particular when `ker φ` is
+  a locally finite `p`-group and `p` is invertible in `k`.
 
 ## References
 
@@ -168,5 +178,68 @@ theorem coinfNatTrans_app_hom_injective (S : Subgroup G) [S.Normal] (A : Rep k G
     Function.Injective ((coinfNatTrans k S n).app A).hom :=
   have := isIso_coinfNatTrans_app_of_isZero_groupHomology_res S A hA n
   (ModuleCat.mono_iff_injective _).1 inferInstance
+
+/-! ### Surjective homomorphisms with acyclic kernel -/
+
+variable {Q : Type u} [Group Q]
+
+/-- **A surjective homomorphism with acyclic kernel induces isomorphisms on homology.** Let
+`φ : G →* Q` be surjective and `A` a representation of `Q`, such that `A`, as a trivial
+representation of the kernel of `φ`, has no homology in positive degrees. Then the map
+`Hₙ(G, A) ⟶ Hₙ(Q, A)` induced by `φ` is an isomorphism for every `n`. -/
+theorem isIso_map_of_surjective_of_isZero_groupHomology_res (φ : G →* Q)
+    (hφ : Function.Surjective φ) (A : Rep k Q)
+    (hA : ∀ q : ℕ, 0 < q → IsZero (groupHomology (res φ.ker.subtype (res φ A)) q)) (n : ℕ) :
+    IsIso (map φ (𝟙 (res φ A)) n) := by
+  have := isIso_coinfNatTrans_app_of_isZero_groupHomology_res φ.ker (res φ A) hA n
+  -- The kernel acts trivially, so coinflation takes values in the homology of `Q ≃* G ⧸ ker φ`.
+  have : Representation.IsTrivial ((res φ A).ρ.comp φ.ker.subtype) :=
+    ⟨fun g ↦ by ext; simp [MonoidHom.mem_ker.1 g.property]⟩
+  let i := mapIso (A := (res φ A).quotientToCoinvariants φ.ker) (B := A)
+    (QuotientGroup.quotientKerEquivOfSurjective φ hφ)
+    (coinvariantsEquivOfIsTrivial ((res φ A).ρ.comp φ.ker.subtype)) (fun g ↦ by
+      obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective g
+      ext x
+      simp) n
+  have h : map φ (𝟙 (res φ A)) n = (coinfNatTrans k φ.ker n).app (res φ A) ≫ i.hom := by
+    rw [coinfNatTrans_app, mapIso_hom]
+    refine (map_congr ?_ ?_ n).trans (map_comp _ _ _ _ n)
+    · ext g
+      simp
+    · ext x
+      -- Mathlib uses `toCoinvariantsMkQ` as a morphism to the restriction of
+      -- `quotientToCoinvariants` along `G → G ⧸ ker φ`, which is `toCoinvariants` only by
+      -- definition. So `simp` cannot evaluate the composite, which sends `x` to its class and back.
+      exact (coinvariantsEquivOfIsTrivial_mk (ρ := (res φ A).ρ.comp φ.ker.subtype) x).symm
+  rw [h]
+  infer_instance
+
+/-- **A surjective homomorphism with locally finite kernel induces isomorphisms on homology** with
+coefficients in which the orders of the elements of the kernel are invertible. -/
+theorem isIso_map_of_surjective_of_isLocallyFinite_ker (φ : G →* Q) (hφ : Function.Surjective φ)
+    [Group.IsLocallyFinite φ.ker] (h : ∀ g ∈ φ.ker, IsUnit (orderOf g : k)) (A : Rep k Q) (n : ℕ) :
+    IsIso (map φ (𝟙 (res φ A)) n) := by
+  refine isIso_map_of_surjective_of_isZero_groupHomology_res φ hφ A (fun q hq ↦ ?_) n
+  obtain ⟨q, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hq.ne'
+  exact ModuleCat.isZero_iff_subsingleton.2 <| subsingleton_of_forall_isUnit_orderOf _
+    (fun g ↦ Subgroup.orderOf_coe g ▸ h g g.property) q
+
+/-- A surjective homomorphism whose kernel is a `p`-group, locally finite unless `p = 0`, induces
+isomorphisms on homology with coefficients in which `p` is invertible. If `p = 0`, then `k` is the
+zero ring and all homology vanishes. -/
+theorem isIso_map_of_surjective_of_isPGroup_ker {p : ℕ} (hp : IsUnit (p : k)) (φ : G →* Q)
+    (hφ : Function.Surjective φ) (hker : IsPGroup p φ.ker)
+    (hfin : p ≠ 0 → Group.IsLocallyFinite φ.ker) (A : Rep k Q) (n : ℕ) :
+    IsIso (map φ (𝟙 (res φ A)) n) := by
+  obtain rfl | hp₀ := eq_or_ne p 0
+  · have : Subsingleton k := subsingleton_of_zero_eq_one (isUnit_zero_iff.1 (by simpa using hp))
+    have (M : ModuleCat k) : Subsingleton M := Module.subsingleton k M
+    exact (ConcreteCategory.isIso_iff_bijective _).2
+      ⟨Function.injective_of_subsingleton _, Function.surjective_to_subsingleton _⟩
+  have := hfin hp₀
+  refine isIso_map_of_surjective_of_isLocallyFinite_ker φ hφ (fun g hg ↦ ?_) A n
+  obtain ⟨r, hr⟩ := hker.exists_orderOf_dvd_pow ⟨g, hg⟩
+  rw [Subgroup.orderOf_mk] at hr
+  exact isUnit_of_dvd_unit (by exact_mod_cast Nat.cast_dvd_cast (α := k) hr) (hp.pow r)
 
 end TauCeti.groupHomology

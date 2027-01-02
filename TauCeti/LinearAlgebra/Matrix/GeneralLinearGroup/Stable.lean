@@ -10,6 +10,10 @@ public import TauCeti.Algebra.Colimit.Abelianization
 public import TauCeti.Algebra.Colimit.CommonStage
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
+import Mathlib.RingTheory.LocalRing.RingHom.Basic
+import TauCeti.GroupTheory.Abelianization.Basic
+import TauCeti.LinearAlgebra.Matrix.Defs
+import TauCeti.RingTheory.LocalRing.RingHom.Matrix
 
 /-!
 # The stable general linear group and algebraic `K₁`
@@ -91,6 +95,8 @@ the centralizer of `E_∞(A)`, and with it the center of `GL_∞(A)`, is trivial
   `TauCeti.StableGeneralLinearGroup.map_map`: functoriality of the stable general linear group.
 * `TauCeti.StableGeneralLinearGroup.map_injective`: an injective ring homomorphism induces an
   injective homomorphism of stable general linear groups.
+* `TauCeti.StableGeneralLinearGroup.map_surjective`, `TauCeti.AlgebraicK1.map_surjective`: a
+  surjective ring homomorphism that reflects units induces surjections on `GL_∞` and on `K₁`.
 * `TauCeti.StableGeneralLinearGroup.exists_map_eq_one_of_map_ringOf_eq_one`: an element of
   `GL_∞` of a stage of a directed system of rings that becomes trivial in `GL_∞` of the direct
   limit is already trivial at a later stage.
@@ -811,6 +817,16 @@ theorem map_injective {f : A →+* B} (hf : Function.Injective f) : Function.Inj
     (Units.map_injective (Matrix.map_injective hf)).eq_iff' (map_one _)] at hx
   rw [hx, map_one]
 
+/-- A surjective ring homomorphism that reflects units, such as the quotient map by an ideal in the
+Jacobson radical, induces a surjective homomorphism of stable general linear groups. -/
+theorem map_surjective (f : A →+* B) [IsLocalHom f] (hf : Function.Surjective f) :
+    Function.Surjective (map f) := by
+  intro x
+  obtain ⟨n, u, rfl⟩ := exists_of x
+  obtain ⟨v, rfl⟩ := IsLocalRing.surjective_units_map_of_local_ringHom (f.mapMatrix (m := Fin n))
+    (Matrix.map_surjective hf) (f.isLocalHom_mapMatrix_of_surjective hf) u
+  exact ⟨of A n v, map_of f n v⟩
+
 /-- An element of `GL_∞(Gᵢ)` that becomes trivial in `GL_∞` of the direct limit of a directed
 system of rings `Gᵢ` is already trivial in `GL_∞(Gⱼ)` for some `j ≥ i`. -/
 theorem exists_map_eq_one_of_map_ringOf_eq_one {ι : Type*} [Preorder ι] [IsDirectedOrder ι]
@@ -977,6 +993,11 @@ class of the matrix obtained by applying the ring homomorphism to its entries. -
 theorem map_mk (f : A →+* B) (n : ℕ) (u : GL (Fin n) A) :
     map f (mk A n u) = mk B n (Units.map (f.mapMatrix (m := Fin n)).toMonoidHom u) := by
   simp [mk]
+
+/-- A surjective ring homomorphism that reflects units induces a surjection on algebraic `K₁`. -/
+theorem map_surjective (f : A →+* B) [IsLocalHom f] (hf : Function.Surjective f) :
+    Function.Surjective (map f) :=
+  Group.Abelianization.map_surjective (StableGeneralLinearGroup.map_surjective f hf)
 
 /-- The identity ring homomorphism induces the identity of algebraic `K₁`. -/
 @[simp]

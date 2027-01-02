@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Data.Matrix.Basic
+public import Mathlib.LinearAlgebra.Matrix.Ideal
 public import Mathlib.RingTheory.Ideal.BigOperators
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Ideal.Operations
@@ -68,6 +69,8 @@ closure proof performs when it propagates a relation through a matrix identity.
 * `Matrix.pow_apply_mem_pow`, `Matrix.isNilpotent_of_forall_apply_mem`: the `k`-th power of a
   square matrix with entries in `I` has entries in `I ^ k`, so a square matrix with entries in a
   nilpotent ideal is nilpotent.
+* `Ideal.isNilpotent_matrix`: the ideal of square matrices with entries in a nilpotent ideal is
+  itself nilpotent.
 -/
 
 public section
@@ -259,5 +262,20 @@ theorem isNilpotent_of_forall_apply_mem [Semiring S] [Fintype n] [DecidableEq n]
     (hI : IsNilpotent I) {M : Matrix n n S} (hM : ∀ i j, M i j ∈ I) : IsNilpotent M := by
   obtain ⟨k, hk⟩ := hI
   exact ⟨k, ext fun i j => by simpa [hk] using pow_apply_mem_pow hM k i j⟩
+
+/-- If the left ideal `I` is nilpotent, then so is the left ideal `Mₙ(I)` of the square matrices
+with entries in `I`. -/
+theorem _root_.Ideal.isNilpotent_matrix [Semiring S] [Fintype n] [DecidableEq n] {I : Ideal S}
+    (hI : IsNilpotent I) : IsNilpotent (I.matrix n) := by
+  have hle (k : ℕ) : I.matrix n ^ k ≤ (I ^ k).matrix n := by
+    induction k with
+    | zero => simp [Submodule.pow_zero, Ideal.one_eq_top]
+    | succ k ih =>
+      rw [Submodule.pow_succ, Submodule.pow_succ]
+      exact Ideal.mul_le.2 fun A hA B hB ↦ (Ideal.mem_matrix _ _ _).2
+        (mul_apply_mem_mul ((Ideal.mem_matrix _ _ _).1 (ih hA)) ((Ideal.mem_matrix _ _ _).1 hB))
+  obtain ⟨k, hk⟩ := hI
+  refine ⟨k, le_bot_iff.1 ((hle k).trans ?_)⟩
+  rw [hk, Ideal.zero_eq_bot, Ideal.matrix_bot]
 
 end Matrix

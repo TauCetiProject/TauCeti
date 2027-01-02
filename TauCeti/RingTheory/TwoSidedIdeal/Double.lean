@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.LocalRing.Pullback
 public import TauCeti.RingTheory.Jacobson.Basic
 public import TauCeti.RingTheory.TwoSidedIdeal.Quotient
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # The double of a ring along a two-sided ideal
@@ -36,6 +37,11 @@ relative `K₂` of a pair `(R, I)`.
 * `TwoSidedIdeal.doubleInl`, `TwoSidedIdeal.doubleInr`: the elements `(v, 0)` and `(0, v)` for
   `v ∈ I`, which span the kernels of `doubleSnd` and `doubleFst`.
 * `TwoSidedIdeal.doubleMap`: the homomorphism of doubles induced by a morphism of pairs.
+
+## Main results
+
+* `TwoSidedIdeal.isNilpotent_ker_doubleFst`: if `I` is nilpotent, so is the kernel `0 ⊕ I` of the
+  projection `R ⊕ I → R`.
 
 ## References
 
@@ -220,6 +226,20 @@ theorem ker_doubleFst_le_jacobson (hI : I.asIdeal ≤ Ring.jacobson R) :
     · rwa [RingHom.mem_ker, Quotient.coe_mkRingHom, Quotient.eq_zero_iff_mem] at hx
   have : IsLocalHom I.doubleFst := RingHom.isLocalHom_pullbackFst _ _
   exact TauCeti.Ring.ker_le_jacobson_of_isLocalHom I.doubleFst
+
+/-- If `I` is nilpotent, then so is the kernel of the projection `pr : R ⊕ I → R`, which consists
+of the elements `(0, v)` with `v ∈ I`. -/
+theorem isNilpotent_ker_doubleFst (hI : IsNilpotent I.asIdeal) :
+    IsNilpotent (RingHom.ker I.doubleFst) := by
+  obtain ⟨k, hk⟩ := hI
+  have hle : RingHom.ker I.doubleFst ≤ I.asIdeal.comap I.doubleSnd := fun q hq ↦
+    mem_asIdeal.2 (by simpa [RingHom.mem_ker.1 hq] using I.doubleSnd_sub_doubleFst_mem q)
+  refine ⟨k + 1, le_bot_iff.1 fun p hp ↦
+    Ideal.mem_bot.2 (I.doubleFst_prod_doubleSnd_injective ?_)⟩
+  have h₁ : I.doubleFst p = 0 := RingHom.mem_ker.1 (Ideal.pow_le_self k.succ_ne_zero hp)
+  have h₂ : I.doubleSnd p = 0 := by
+    simpa [hk] using Ideal.map_mem_pow_of_le_comap _ hle (Ideal.pow_le_pow_right k.le_succ hp)
+  simp [h₁, h₂]
 
 /-- `(r, 0) (0, s) = (0, r s)` in `R ⊕ I`. -/
 @[simp]

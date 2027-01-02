@@ -122,6 +122,8 @@ comparison to generators on both sides.
   commutator subgroup.
 * `TauCeti.exists_mem_pow_commutatorSet`: conversely, every element of the commutator subgroup
   is a finite product of commutators.
+* `TauCeti.exists_finite_mem_commutator_closure`: every element of the commutator subgroup lies in
+  the commutator subgroup of a finitely generated subgroup.
 * `MonoidHom.image_commutatorSet_of_surjective`, `TauCeti.commutatorSet_prod`: the set of
   commutators under a surjective homomorphism and in a product of two groups.
 * `TauCeti.isMulCommutative_of_forall_exists_monoidHom_apply_ne_one`: homomorphisms into a
@@ -695,6 +697,28 @@ theorem exists_mem_pow_commutatorSet {x : G} (hx : x ∈ commutator G) :
   rw [commutator_eq_closure, ← Subgroup.mem_toSubmonoid, Subgroup.closure_toSubmonoid,
     hset] at hx
   exact Set.mem_iUnion.mp ((Submonoid.coe_closure_eq_iUnion_pow (commutatorSet G)).subset hx)
+
+/-- Every element of the commutator subgroup of a group lies in the commutator subgroup of a
+finitely generated subgroup. -/
+theorem exists_finite_mem_commutator_closure {g : G} (hg : g ∈ commutator G) :
+    ∃ t : Set G, t.Finite ∧ g ∈ ⁅Subgroup.closure t, Subgroup.closure t⁆ := by
+  rw [commutator_eq_closure] at hg
+  induction hg using Subgroup.closure_induction with
+  | mem x hx =>
+    obtain ⟨a, b, rfl⟩ := hx
+    exact ⟨{a, b}, Set.toFinite _, Subgroup.commutator_mem_commutator
+      (Subgroup.subset_closure (by simp)) (Subgroup.subset_closure (by simp))⟩
+  | one => exact ⟨∅, Set.finite_empty, one_mem _⟩
+  | mul x y _ _ hx hy =>
+    obtain ⟨t, ht, hx⟩ := hx
+    obtain ⟨u, hu, hy⟩ := hy
+    have h₁ := Subgroup.closure_mono (Set.subset_union_left (s := t) (t := u))
+    have h₂ := Subgroup.closure_mono (Set.subset_union_right (s := t) (t := u))
+    exact ⟨t ∪ u, ht.union hu, mul_mem (Subgroup.commutator_mono h₁ h₁ hx)
+      (Subgroup.commutator_mono h₂ h₂ hy)⟩
+  | inv x _ hx =>
+    obtain ⟨t, ht, hx⟩ := hx
+    exact ⟨t, ht, inv_mem hx⟩
 
 /-- A surjective homomorphism maps the set of commutators onto the set of commutators. -/
 theorem _root_.MonoidHom.image_commutatorSet_of_surjective {H : Type*} [Group H] (f : G →* H)
