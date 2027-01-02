@@ -26,6 +26,12 @@ about many words can be checked by `decide`. `Nat.wordImage` evaluates a word
 given as the list of its letters, which may be of any type. It reads no digits, so it is the faster
 form for a few fixed words applied to many points.
 
+Evaluating a product of letters along the list of the letters follows the module
+`TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyThree.Word`, which does so for the two
+generators of its model of `Fi₂₃`. There the word is folded to a function on the numbers of the
+points. Here the letters are arbitrary, and the image of one number is computed letter by letter,
+reduced to a numeral with `Nat.force` after each letter.
+
 ## Main definitions
 
 * `Nat.binaryWordImage`: the image of a number under a word, for given images under the letters.
@@ -106,8 +112,9 @@ theorem apply_prod_map_digits_smul {M α : Type*} [Monoid M] [MulAction M α] {g
 
 /-- The image of the number `n` under the word with the list of letters `w`, whose last letter acts
 first. The number `s t n` is the image of `n` under the letter `t`. This is the form the kernel
-evaluates: through the two uses of `Nat.force` it meets the same term `s t n` whenever the letter
-`t` acts on `n`, and reduces it only once. -/
+evaluates: the two uses of `Nat.force` reduce the argument `n` and the image `s t n` to numerals.
+Where syntactically identical letters act on the same number, the kernel therefore meets identical
+terms `s t n`, and can reuse an earlier reduction. -/
 @[expose]
 def wordImage {L : Type*} (s : L → ℕ → ℕ) (w : List L) (n : ℕ) : ℕ :=
   List.rec n (fun t _ m ↦ Nat.force m fun m ↦ Nat.force (s t m) fun k ↦ k) w

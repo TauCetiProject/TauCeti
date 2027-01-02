@@ -54,7 +54,8 @@ in the module `TauCeti.GroupTheory.SpecificGroups.Sporadic.Held.Primitive`, adap
 to the orbits is the lemma of the module `TauCeti.GroupTheory.GroupAction.Orbit.Closure` that
 `TauCeti.GroupTheory.GroupAction.Primitive.Descent` uses for two permutations given by tables. Here
 the two elements are evaluated point by point on the numbers of the points, as lists of letters
-(`Nat.wordImage`).
+(`Nat.wordImage`). Stating such an element and its evaluation by one list of letters follows the
+module `TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyThree.Word`.
 
 Primitivity is what the action contributes to the simplicity of the model: a nontrivial normal
 subgroup of a primitive group is transitive, so its order is divisible by the degree.
@@ -239,7 +240,8 @@ private def tWord : List ℕ := [1, 1, 1, 0, 0, 1, 1, 1, 0, 0, 1]
 private theorem prod_map_letter_apply_val (w : List ℕ) (x : Fin 6156) :
     ((w.map letter).prod x : ℕ) = Nat.wordImage letterImage w x := by
   rw [← Equiv.Perm.smul_def]
-  exact Nat.apply_prod_map_smul (φ := Fin.val) (fun t _ y ↦ letter_apply_val t y) x
+  exact Nat.apply_prod_map_smul (φ := Fin.val) (fun t _ y ↦ by
+    rw [Equiv.Perm.smul_def, letter_apply_val]) x
 
 /-- The check that the product of the letters of `w` moves the point of number `x` to a point of the
 same set and of smaller depth. -/
@@ -279,10 +281,11 @@ private theorem mem_orbit_suborbitRep {x : Fin 6156} (hx : x ≠ 0) :
   have h := List.all_eq_true.mp all_lowers (x - 1) (List.mem_range.mpr (by omega))
   rw [Nat.force_eq, Nat.succ_eq_add_one, Nat.sub_add_cancel (by omega), Bool.or_eq_true,
     Bool.or_eq_true, Nat.beq_eq, Nat.readField_eq_bitField] at h
+  simp only [Subtype.exists, mem_stabilizer_iff, Subgroup.smul_def, Equiv.Perm.smul_def]
   obtain (h | h) | h := h
-  · exact ⟨⟨(sWord.map letter).prod, prod_map_letter_mem _⟩,
+  · exact ⟨(sWord.map letter).prod, prod_map_letter_mem _,
       Fin.ext ((prod_map_letter_apply_val _ 0).trans wordImage_zero.1), suborbit_depth_of_lowers h⟩
-  · exact ⟨⟨(tWord.map letter).prod, prod_map_letter_mem _⟩,
+  · exact ⟨(tWord.map letter).prod, prod_map_letter_mem _,
       Fin.ext ((prod_map_letter_apply_val _ 0).trans wordImage_zero.2), suborbit_depth_of_lowers h⟩
   · exact absurd (Fin.ext (by rw [suborbit]; exact h)) hxr
 
