@@ -138,7 +138,7 @@ theorem abs_integral_poissonMeasure_sub_le {g : ℕ → ℝ} {C : ℝ} (hg : ∀
   calc |g 0 + (poissonMeasure r).real {1} * h 1 + ∫ n in Set.Ici 2, h n ∂poissonMeasure r -
         (g 0 + r * h 1)|
       = |((poissonMeasure r).real {1} - r) * h 1 + ∫ n in Set.Ici 2, h n ∂poissonMeasure r| := by
-        ring_nf
+        congr 1; ring
     _ ≤ |(poissonMeasure r).real {1} - r| * |h 1| +
         |∫ n in Set.Ici 2, h n ∂poissonMeasure r| := by
         rw [← abs_mul]
@@ -164,13 +164,13 @@ theorem tendsto_integral_poissonMeasure_mul_sub_div {g : ℕ → ℝ} (hg : ∃ 
   refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero' (Eventually.of_forall fun _ =>
     norm_nonneg _) ?_ hlim)
   filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
-  have ht' : (0 : ℝ) < t := ht
+  have ht' : (0 : ℝ) < t := NNReal.coe_pos.2 ht
   have h := abs_integral_poissonMeasure_sub_le hC (r * t)
   rw [Real.norm_eq_abs, div_sub' ht'.ne', abs_div, abs_of_pos ht', div_le_iff₀ ht']
   calc |∫ n, g n ∂poissonMeasure (r * t) - g 0 - t * (r * (g 1 - g 0))|
       = |∫ n, g n ∂poissonMeasure (r * t) - (g 0 + ((r * t : ℝ≥0) : ℝ) * (g 1 - g 0))| := by
         push_cast
-        ring_nf
+        congr 1; ring
     _ ≤ 3 * C * ((r * t : ℝ≥0) : ℝ) ^ 2 := h
     _ = 3 * C * (r : ℝ) ^ 2 * t * t := by
         push_cast

@@ -150,7 +150,7 @@ example (hB : IsPreBrownianReal B P) :
     ?_ (h.comp (NNReal.map_coe_nhdsGT 0).le)
   filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
   -- `field_simp` needs `(t : ℝ) ≠ 0` in the context.
-  have : (0 : ℝ) < t := ht
+  have : (0 : ℝ) < t := NNReal.coe_pos.2 ht
   calc P.real {ω | 1 < |B t ω|} / t ≤ Real.exp (-1 / (2 * t)) / t := by gcongr; exact hle t
     _ = _ := by
       simp only [Function.comp_apply, pow_one, div_eq_mul_inv, neg_mul, one_mul]
