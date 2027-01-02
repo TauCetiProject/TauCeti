@@ -518,9 +518,8 @@ theorem of_tensorHom_comp_smul {G' : Grp C} {Y : C} [ModObj G'.X Y] (h : J.IsTor
     (e : G.X ≅ G'.X) (f : X ≅ Y) (hf : (e.hom ⊗ₘ f.hom) ≫ ModObj.smul (M := G'.X) (X := Y) =
       ModObj.smul (M := G.X) (X := X) ≫ f.hom) : J.IsTorsor G' Y where
   isIso_leftSMul := (TauCeti.isIso_leftSMul_iff_of_tensorHom_comp_smul e f hf).1 h.isIso_leftSMul
-  coversTop Z := J.superset_covering (by
-    rintro T a ⟨⟨T', ⟨x⟩⟩, ⟨b⟩⟩
-    exact ⟨⟨T', ⟨x ≫ f.hom⟩⟩, ⟨b⟩⟩) (h.coversTop Z)
+  coversTop Z := J.superset_covering (Sieve.ofObjects_mono (Set.range_subset_iff.2
+    fun ⟨T, ⟨x⟩⟩ ↦ ⟨⟨T, ⟨x ≫ f.hom⟩⟩, rfl⟩)) (h.coversTop Z)
 
 omit [J.Subcanonical] in
 /-- A torsor under `G` is a torsor under every group object `G'` isomorphic to `G`, for the action

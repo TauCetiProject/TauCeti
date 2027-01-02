@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.Quotient.HopfGalois.Torsor
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Iso
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.InvariantAction
 
 /-!
@@ -115,10 +116,12 @@ theorem _root_.AlgHom.specModObj_smul_comp_map_iff (f : B →ₐ[R] A) :
       (prodIso R H A).hom ≫ (algSpec (CommRingCat.of R)).map
         (fst _ _ ≫ (CommAlgCat.ofHom f).op) ↔ ∀ b : B, f b ∈ coinvariants R H A := by
     rw [cancel_epi, (algSpec (CommRingCat.of R)).map_injective.eq_iff,
-      ← Quiver.Hom.unop_inj.eq_iff, CommAlgCat.hom_ext_iff, AlgHom.ext_iff]
-    refine forall_congr' fun b ↦ ?_
-    rw [mem_coinvariants]
-    simp
+      ← Quiver.Hom.unop_inj.eq_iff, CommAlgCat.hom_ext_iff]
+    simp only [unop_comp, Quiver.Hom.unop_op, CommAlgCat.hom_comp, CommAlgCat.hom_ofHom,
+      CommAlgCat.fst_unop_hom]
+    rw [← range_le_coinvariants_iff, ← SetLike.coe_subset_coe, AlgHom.coe_range,
+      Set.range_subset_iff]
+    simp only [SetLike.mem_coe]
   rw [Functor.map_comp, Functor.map_comp, ← Category.assoc, ← Category.assoc,
     prodIso_hom_comp_map_coact, prodIso_hom_comp_map_includeLeft] at h
   -- `h` is the statement for `(algSpec _).obj (op H)`, to which the group `hopfSpec` unfolds
@@ -165,15 +168,16 @@ private theorem isPullback_smul_snd_specHom_iff
     · refine .of_map_of_faithful (Over.forget _) ?_
       rw [Over.forget_map, Over.forget_map, Over.forget_map, hcoact, hfst, specHom_left]
       exact isPullback_SpecMap_of_bijective_galoisMap hB h
-  rw [← h]
-  have h₁ := prodIso_hom_comp_map_coact R H A
-  have h₂ := prodIso_hom_comp_map_includeLeft R H A
-  have h₃ {X Y : Over (Spec (CommRingCat.of R))} (f : X ⟶ Y) : f ≫ 𝟙 Y = 𝟙 X ≫ f := by simp
-  exact ⟨fun h ↦ .of_iso h (prodIso R H A) (.refl _) (.refl _) (.refl _)
-      ((Category.comp_id _).trans h₁.symm) ((Category.comp_id _).trans h₂.symm) (h₃ _) (h₃ _),
-    fun h ↦ .of_iso h (prodIso R H A).symm (.refl _) (.refl _) (.refl _)
-      ((Category.comp_id _).trans ((Iso.eq_inv_comp _).2 h₁))
-      ((Category.comp_id _).trans ((Iso.eq_inv_comp _).2 h₂)) (h₃ _) (h₃ _)⟩
+  have key : IsPullback
+      ((prodIso R H A).hom ≫
+        (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom (coactAlgHom R H A)).op)
+      ((prodIso R H A).hom ≫ (algSpec (CommRingCat.of R)).map (fst _ _))
+      (specHom R B A) (specHom R B A) ↔ Function.Bijective (galoisMap B hB) :=
+    .trans ⟨fun h ↦ by simpa using h.precomp_iso (prodIso R H A).symm,
+      fun h ↦ h.precomp_iso (prodIso R H A)⟩ h
+  rw [prodIso_hom_comp_map_coact, prodIso_hom_comp_map_includeLeft] at key
+  -- `key` is the statement for `(algSpec _).obj (op H)`, to which the group `hopfSpec` unfolds
+  exact key
 
 /-- The action of `G_B = Spec H ×_{Spec R} Spec B` on `Spec A` over `Spec B`, for a comodule algebra
 `A` of `H` and a homomorphism `B → A` with values in the coinvariants. A point `(g, b)` of `G_B`

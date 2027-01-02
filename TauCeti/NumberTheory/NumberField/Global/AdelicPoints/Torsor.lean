@@ -79,20 +79,22 @@ theorem finite_setOf_isEmpty_algHom_adicCompletion (M : SIntegerModel R K H S) (
   by_contra hvS
   rw [Set.mem_union, not_or] at hvS
   have := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
-  have hmem (x : K) (hx : v.valuation K x ≤ 1) :
-      algebraMap K (v.adicCompletion K) x ∈ 𝒪[v.adicCompletion K] := by
-    rw [v.integer_eq_adicCompletionIntegers]
-    exact (v.algebraMap_mem_adicCompletionIntegers_iff x).2 hx
-  let φ : S.integer K →+* 𝒪[v.adicCompletion K] :=
-    (algebraMap (S.integer K) (v.adicCompletion K)).codRestrict _
-      fun x ↦ hmem x (x.property v hvS.1)
-  let _ : Algebra (S.integer K) 𝒪[v.adicCompletion K] := φ.toAlgebra
+  -- The `S`-integers act on `𝒪[K_v]` through the canonical ring of integers of `K_v`.
+  let e := (v.integerEquivAdicCompletionIntegers (K := K)).symm
+  let φ : S.integer K →+* v.adicCompletionIntegers K :=
+    (algebraMap (S.integer K) (v.adicCompletion K)).codRestrict _ fun x ↦
+      (v.mem_adicCompletionIntegersSubalgebra K hvS.1).1 (Subalgebra.algebraMap_mem _ x)
+  let _ : Algebra (S.integer K) 𝒪[v.adicCompletion K] := (e.toRingHom.comp φ).toAlgebra
   have : IsScalarTower (S.integer K) 𝒪[v.adicCompletion K] (v.adicCompletion K) :=
-    .of_algebraMap_eq fun _ ↦ rfl
+    .of_algebraMap_eq fun x ↦ (v.coe_integerEquivAdicCompletionIntegers_symm (φ x)).symm
   refine hv.false (h 𝒪[v.adicCompletion K] (v.adicCompletion K) ?_).some
-  have hinv : algebraMap K (v.adicCompletion K) f * algebraMap K _ (f : K)⁻¹ = 1 := by
-    rw [← map_mul, mul_inv_cancel₀ hf₀, map_one]
-  exact .of_mul_eq_one ⟨algebraMap K _ (f : K)⁻¹, hmem _ (not_lt.1 hvS.2)⟩ (Subtype.ext hinv)
+  have hfv : v.valuation K (f : K) = 1 := by
+    refine le_antisymm (f.property v hvS.1) ?_
+    have hinv : v.valuation K (f : K)⁻¹ ≤ 1 := not_lt.1 hvS.2
+    rwa [map_inv₀, inv_le_one₀ (by simpa [pos_iff_ne_zero] using hf₀)] at hinv
+  obtain ⟨u, hu, huf⟩ := v.exists_isUnit_adicCompletionIntegers_of_valuation_eq_one hfv
+  have hφ : φ f = u := Subtype.ext huf.symm
+  exact (hφ ▸ hu).map e
 
 /-- **Galois cohomology classes are trivial at almost all places.** Suppose that `G = Spec H` has an
 integral model away from a finite set `S` of places which is smooth with connected fibres. Then the
@@ -116,6 +118,20 @@ variable [CharZero K] [Algebra.FiniteType K H]
 include hH
 
 variable (R) in
+omit [Ring.HasFiniteQuotients R] in
+/-- A connected reductive group in characteristic zero has a smooth model with connected fibres
+away from a finite set of places. -/
+private theorem exists_smooth_connected_model :
+    ∃ S : Set (HeightOneSpectrum R), S.Finite ∧ ∃ M : IntegralModel.SIntegerModel R K H S,
+      Algebra.Smooth (S.integer K) M.coord ∧ ∀ p : PrimeSpectrum (S.integer K),
+        ConnectedSpace (PrimeSpectrum (p.asIdeal.Fiber M.coord)) := by
+  obtain ⟨T, hT⟩ := IntegralModel.SIntegerModel.exists_finset_forall_exists_isReductive (R := R) hH
+  obtain ⟨M, hM⟩ := hT T subset_rfl
+  refine ⟨T, T.finite_toSet, M, (M.isReductive_iff.1 hM).1, fun p ↦ ?_⟩
+  rw [← M.finiteTypeCoord_obj]
+  exact (M.isReductive_def.1 hM).connectedSpace_baseChange p.asIdeal.ResidueField
+
+variable (R) in
 /-- **Torsors under a connected reductive group are trivial at almost all places.** Let `K` be the
 fraction field, of characteristic zero, of a Dedekind domain `R` with finite residue fields, for
 instance a number field. Every torsor under a connected reductive group over `K` has a point over
@@ -123,11 +139,8 @@ instance a number field. Every torsor under a connected reductive group over `K`
 theorem finite_setOf_isEmpty_algHom_adicCompletion {A : Type u} [CommRing A] [Algebra K A]
     [ComoduleAlgebra K H A] (hA : ComoduleAlgebra.IsTorsor K H K A) :
     {v : HeightOneSpectrum R | IsEmpty (A →ₐ[K] v.adicCompletion K)}.Finite := by
-  obtain ⟨T, hT⟩ := IntegralModel.SIntegerModel.exists_finset_forall_exists_isReductive (R := R) hH
-  obtain ⟨M, hM⟩ := hT T subset_rfl
-  have := (M.isReductive_iff.1 hM).1
-  exact M.finite_setOf_isEmpty_algHom_adicCompletion T.finite_toSet
-    hM.connectedSpace_primeSpectrum_fiber hA
+  obtain ⟨S, hS, M, _, hM⟩ := exists_smooth_connected_model R hH
+  exact M.finite_setOf_isEmpty_algHom_adicCompletion hS hM hA
 
 variable (R) in
 /-- **Galois cohomology classes of a connected reductive group are trivial at almost all places.**
@@ -137,11 +150,8 @@ restriction of a class in `H¹(K, G)` to `H¹(K_v, G)` is trivial for all but fi
 of `R`. -/
 theorem finite_setOf_baseChange_adicCompletion_ne_one (x : GaloisH1 K H) :
     {v : HeightOneSpectrum R | GaloisH1.baseChange K H (v.adicCompletion K) x ≠ 1}.Finite := by
-  obtain ⟨T, hT⟩ := IntegralModel.SIntegerModel.exists_finset_forall_exists_isReductive (R := R) hH
-  obtain ⟨M, hM⟩ := hT T subset_rfl
-  have := (M.isReductive_iff.1 hM).1
-  exact M.finite_setOf_baseChange_adicCompletion_ne_one T.finite_toSet
-    hM.connectedSpace_primeSpectrum_fiber x
+  obtain ⟨S, hS, M, _, hM⟩ := exists_smooth_connected_model R hH
+  exact M.finite_setOf_baseChange_adicCompletion_ne_one hS hM x
 
 end reductiveCommHopfAlgProperty
 

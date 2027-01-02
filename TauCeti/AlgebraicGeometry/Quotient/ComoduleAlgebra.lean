@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Action
 public import TauCeti.AlgebraicGeometry.AugmentationPoint.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.QuotientMap
+import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.InvariantAction
 import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 import TauCeti.AlgebraicGeometry.Morphisms.UnderlyingMap
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
@@ -406,19 +407,8 @@ values in any scheme `T` over `Spec R` has the same image in `X // G` as `x`. -/
 @[reassoc (attr := simp)]
 theorem smul_overProjection {T : Over (Spec (CommRingCat.of R))} (g : T ⟶ 𝐆[R, H])
     (x : T ⟶ 𝐗[R, A]) : (g • x) ≫ overProjection R H A = x ≫ overProjection R H A := by
-  have h₁ : (CommAlgCat.ofHom (coactAlgHom R H A)).op ≫
-        (CommAlgCat.ofHom (coinvariants R H A).val).op =
-      fst (op (CommAlgCat.of R A)) (op (CommAlgCat.of R H)) ≫
-        (CommAlgCat.ofHom (coinvariants R H A).val).op := by
-    apply Quiver.Hom.unop_inj
-    apply CommAlgCat.hom_ext
-    ext a
-    simpa using mem_coinvariants.1 a.property
-  have h₂ := congrArg (· ≫ overProjection R H A) (specModObj_smul R H A)
-  simp only [overProjection_def, Category.assoc, ← Functor.map_comp, h₁, lift_fst_assoc] at h₂
-  rw [Functor.map_comp, Functor.Monoidal.μ_snd_assoc] at h₂
-  rw [Hom.smul_def, Category.assoc, overProjection_def]
-  exact (congrArg (lift g x ≫ ·) h₂).trans (lift_snd_assoc g x _)
+  have h := (AlgHom.specModObj_smul_comp_map_iff (coinvariants R H A).val).2 fun a ↦ a.property
+  rw [Hom.smul_def, Category.assoc, overProjection_def, h, lift_snd_assoc]
 
 /-- **The quotient morphism is constant on orbits**: a translate `g • x` of a point `x` of `X` with
 values in any scheme `T` has the same image in `X // G` as `x`. -/

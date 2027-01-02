@@ -66,10 +66,9 @@ theorem exists_mem_forall_nonempty_algHom {R K 𝓗 H A : Type u} [CommRing R] [
   have : ∀ x, ConnectedSpace (G.X.hom.fiber x) := by
     refine (morphismProperty_hopfSpec_obj_X_hom_iff R
       (fun _ _ f ↦ ∀ x, ConnectedSpace (f.fiber x)) _).2 fun x ↦ ?_
-    -- On points, the spectrum of `R → 𝓗` is `PrimeSpectrum.comap`.
-    let e₁ : (Spec.algebraMap R 𝓗).fiber x ≃ₜ PrimeSpectrum.comap (algebraMap R 𝓗) ⁻¹' {x} :=
-      (Spec.algebraMap R 𝓗).fiberHomeo x
-    exact (e₁.trans (PrimeSpectrum.preimageHomeomorphFiber R 𝓗 x)).connectedSpace_iff.2 (h𝓗 x)
+    -- The fibre of `Spec 𝓗 ⟶ Spec R` over `x` is `Spec (κ(x) ⊗[R] 𝓗)`.
+    exact (Scheme.homeoOfIso (Arrow.leftFunc.mapIso
+      (Spec.fiberToSpecResidueFieldIso R 𝓗 x))).connectedSpace_iff.2 (h𝓗 x)
   -- `Spec A` is a torsor under the base change of `Spec H` along the identity of `Spec K`, which is
   -- isomorphic to the base change of `G`.
   let eG : GroupScheme.hopfSpecOver H (Spec.algebraMap K K) ≅

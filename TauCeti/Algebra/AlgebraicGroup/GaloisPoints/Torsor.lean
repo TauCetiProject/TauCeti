@@ -32,10 +32,9 @@ The group `G` need not be commutative, smooth or of finite type.
 
 ## Main results
 
-* `TauCeti.NonabelianH1.Cocycle.productMap_torsorTwistedAction`: on the points in `G(L)` the
-  twisted action is `x ↦ c_σ σ(x)`.
-  `TauCeti.NonabelianH1.Cocycle.productMap_mapValue_mul_torsorTwistedAction` is the version for
-  points with values in an extension of `L`.
+* `TauCeti.NonabelianH1.Cocycle.productMap_mapValue_mul_torsorTwistedAction`: on the points in
+  `G(L)` the twisted action is `x ↦ c_σ σ(x)`, and similarly on points with values in an
+  extension of `L`.
 * `TauCeti.NonabelianH1.Cocycle.isTorsor_torsorAlgebra`: the invariants are a torsor over `k`.
 * `TauCeti.NonabelianH1.Cocycle.coact_torsorTwistedAction_baseChangeEquiv`: the trivialization
   over `L` commutes with the coactions.
@@ -145,7 +144,9 @@ theorem torsorTwistedAction_ρ_tmul (σ : L ≃ₐ[k] L) (a : L) (h : H) :
 
 /-- **The twisted action on points with values in an extension.** Let `τ : L →ₐ[k] M` intertwine
 `σ` with an endomorphism `ψ` of `M`. The function `ρ_σ f` has the value `ψ (f x)` at the point
-`τ(c_σ) ψ(x)`, for `f` in `L ⊗[k] H` and `x` in `G(M)`. -/
+`τ(c_σ) ψ(x)`, for `f` in `L ⊗[k] H` and `x` in `G(M)`. For `M = L`, with `τ := AlgHom.id k L` and
+`ψ := σ.toAlgHom`, this says that `ρ_σ f` has the value `σ (f x)` at the point `c_σ σ(x)` of
+`G(L)`. -/
 theorem productMap_mapValue_mul_torsorTwistedAction {M : Type*} [CommSemiring M] [Algebra k M]
     {τ : L →ₐ[k] M} {σ : L ≃ₐ[k] L} {ψ : M →ₐ[k] M} (h : ψ.comp τ = τ.comp σ.toAlgHom)
     (x : WithConv (H →ₐ[k] M)) (f : L ⊗[k] H) :
@@ -160,18 +161,6 @@ theorem productMap_mapValue_mul_torsorTwistedAction {M : Type*} [CommSemiring M]
     AlgHom.mapValue_apply ψ x, ofConv_toConv, ← h, ← Algebra.TensorProduct.comp_productMap] at key
   rw [torsorTwistedAction_ρ_apply, _root_.map_inv, AlgHom.mapValue_apply ψ x]
   exact DFunLike.congr_fun key f
-
-/-- **The twisted action on points.** The function `ρ_σ f` has the value `σ (f x)` at the point
-`c_σ σ(x)`, for `f` in `L ⊗[k] H` and `x` in `G(L)`. -/
-theorem productMap_torsorTwistedAction (σ : L ≃ₐ[k] L) (x : GaloisPoints k H L) (f : L ⊗[k] H) :
-    Algebra.TensorProduct.productMap (AlgHom.id k L)
-        ((GaloisPoints.equiv k H L).symm (c σ * σ • x)).ofConv
-        (c.torsorTwistedAction.ρ σ f) =
-      σ (Algebra.TensorProduct.productMap (AlgHom.id k L) ((GaloisPoints.equiv k H L).symm x).ofConv
-        f) := by
-  simpa [GaloisPoints.equiv_symm_smul] using c.productMap_mapValue_mul_torsorTwistedAction
-    (τ := AlgHom.id k L) (ψ := σ.toAlgHom) (by rw [AlgHom.comp_id, AlgHom.id_comp])
-    ((GaloisPoints.equiv k H L).symm x) f
 
 /-- The twisted action commutes with the coaction by right translation. -/
 theorem coact_torsorTwistedAction (σ : L ≃ₐ[k] L) (x : L ⊗[k] H) :
@@ -238,31 +227,34 @@ private theorem exists_productMap_torsorTwistedAction_eq (p : c.torsorAlgebra �
   -- Instance search does not find this within its limit when `B` is only a semiring.
   let : NonUnitalNonAssocSemiring c.torsorAlgebra :=
     c.torsorAlgebra.toSemiring.toNonAssocSemiring.toNonUnitalNonAssocSemiring
+  let P : SeparableClosure k ⊗[k] c.torsorAlgebra →ₐ[k] SeparableClosure K :=
+    Algebra.TensorProduct.productMap τ ((IsScalarTower.toAlgHom k K _).comp p)
   let Q : SeparableClosure k ⊗[k] B →ₐ[k] SeparableClosure K :=
-    (Algebra.TensorProduct.productMap τ ((IsScalarTower.toAlgHom k K _).comp p)).comp
-      (c.torsorTwistedAction.baseChangeEquiv.symm.toAlgHom.restrictScalars k)
-  have hQ (s : SeparableClosure k) (b : c.torsorAlgebra) :
-      Q (c.torsorTwistedAction.baseChangeEquiv (s ⊗ₜ b)) =
-        τ s * algebraMap K (SeparableClosure K) (p b) := by
-    rw [AlgHom.comp_apply, AlgHom.restrictScalars_apply, AlgEquiv.toAlgHom_apply,
-      AlgEquiv.symm_apply_apply, Algebra.TensorProduct.productMap_apply_tmul,
-      AlgHom.comp_apply, IsScalarTower.toAlgHom_apply]
+    P.comp (c.torsorTwistedAction.baseChangeEquiv.symm.toAlgHom.restrictScalars k)
+  have hQ (x) : Q (c.torsorTwistedAction.baseChangeEquiv x) = P x :=
+    congrArg P (c.torsorTwistedAction.baseChangeEquiv.symm_apply_apply x)
+  have hQτ : Q.comp Algebra.TensorProduct.includeLeft = τ := AlgHom.ext fun s ↦ by
+    have h := hQ (s ⊗ₜ 1)
+    rw [c.torsorTwistedAction.baseChangeEquiv_tmul, OneMemClass.coe_one,
+      ← Algebra.algebraMap_eq_smul_one] at h
+    simpa [P] using h
   have hQy : Algebra.TensorProduct.productMap τ
       (Q.comp Algebra.TensorProduct.includeRight) = Q := by
-    refine Algebra.TensorProduct.ext (AlgHom.ext fun s ↦ ?_) (AlgHom.ext fun b ↦ by simp)
-    have h := hQ s 1
-    rw [c.torsorTwistedAction.baseChangeEquiv_tmul, OneMemClass.coe_one, _root_.map_one,
-      _root_.map_one, mul_one, ← Algebra.algebraMap_eq_smul_one] at h
-    simpa using h.symm
+    conv_lhs => rw [← hQτ]
+    exact AlgHom.productMap_comp_includeLeft_includeRight Q
+  -- `P` is equivariant, as `τ` is and the values of `p` lie in `K`.
+  have hP (g : AbsoluteGaloisGroup K) :
+      P.comp (Algebra.TensorProduct.map (absoluteGaloisGroupMap τ g).toAlgHom (.id k _)) =
+        (g.toAlgHom.restrictScalars k).comp P := by
+    rw [AlgHom.productMap_comp_map, Algebra.TensorProduct.comp_productMap]
+    congr 1
+    · exact AlgHom.ext fun s ↦ absoluteGaloisGroupMap_commutes τ g s
+    · exact AlgHom.ext fun b ↦ (g.commutes (p b)).symm
   refine ⟨toConv (Q.comp Algebra.TensorProduct.includeRight), fun g f ↦ ?_⟩
   rw [ofConv_toConv, hQy]
   obtain ⟨x, rfl⟩ := c.torsorTwistedAction.baseChangeEquiv.surjective f
-  rw [c.torsorTwistedAction.ρ_baseChangeEquiv]
-  induction x with
-  | add x y hx hy => simp only [smul_add, _root_.map_add, hx, hy]
-  | tmul s b =>
-    rw [ScalarAut.smul_tmul, hQ, hQ, _root_.map_mul, absoluteGaloisGroupMap_commutes,
-      AlgEquiv.commutes]
+  rw [c.torsorTwistedAction.ρ_baseChangeEquiv, hQ, hQ, ← ScalarAut.algebraTensorProductMap_eq_smul]
+  exact DFunLike.congr_fun (hP g) x
 
 /-- **A Galois cohomology class becomes trivial over `K` exactly when its torsor has a `K`-point.**
 Here `K` is any extension field of `k`, and the torsor of the class of a cocycle `c` has the

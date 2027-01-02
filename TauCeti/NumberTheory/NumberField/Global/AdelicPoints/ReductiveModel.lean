@@ -34,8 +34,6 @@ given closed fibre.
   characterization `SIntegerModel.isReductive_iff`.
 * `TauCeti.IntegralModel.SIntegerModel.IsReductive.genericFiber`: the generic fibre of a reductive
   model is reductive.
-* `TauCeti.IntegralModel.SIntegerModel.IsReductive.connectedSpace_primeSpectrum_fiber`: the fibres
-  of a reductive model are connected.
 * `TauCeti.IntegralModel.SIntegerModel.IsReductive.enlarge`: reductive models stay reductive when
   `S` is enlarged.
 * `TauCeti.IntegralModel.SIntegerModel.exists_finset_forall_isReductive_enlarge`: every model of a
@@ -92,14 +90,6 @@ theorem IsReductive.genericFiber [Algebra.FiniteType K H] {M : SIntegerModel R K
     reductiveCommHopfAlgProperty K (FiniteTypeCommHopfAlgCat.of K H) :=
   (reductiveCommHopfAlgProperty K).prop_of_iso M.finiteTypeGenericFiberIso
     ((isReductive_def M).mp hM |>.fiber K)
-
-/-- **The fibres of a reductive model are connected.** -/
-theorem IsReductive.connectedSpace_primeSpectrum_fiber {M : SIntegerModel R K H S}
-    (hM : M.IsReductive) (p : PrimeSpectrum (S.integer K)) :
-    ConnectedSpace (PrimeSpectrum (p.asIdeal.Fiber M.coord)) := by
-  rw [← M.finiteTypeCoord_obj]
-  -- the fibre of the model at `p` is the spectrum of its scalar extension to the residue field
-  exact ((M.isReductive_iff.1 hM).2 p.asIdeal.ResidueField).geometricallyConnected.connectedSpace
 
 /-- **A reductive model stays reductive when the set of places is enlarged.** -/
 theorem IsReductive.enlarge {M : SIntegerModel R K H S} (hM : M.IsReductive)
