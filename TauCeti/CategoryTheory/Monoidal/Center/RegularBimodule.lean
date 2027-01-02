@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.Action.UnitEvaluation
+public import TauCeti.CategoryTheory.Monoidal.Action.Bimodule.Functor
 public import TauCeti.CategoryTheory.Monoidal.Center.Basic
 
 /-!
@@ -13,22 +13,23 @@ public import TauCeti.CategoryTheory.Monoidal.Center.Basic
 
 A monoidal category `C` is a bimodule category over itself, acting on the left and on the right
 by the tensor product (Mathlib's `MonoidalCategory.selfLeftAction` and
-`MonoidalCategory.selfRightAction`). A bimodule endofunctor of this regular bimodule
-(`TauCeti.RegularBimoduleFunctor C`) is a functor `F : C ⥤ C` with left lineators
+`MonoidalCategory.selfRightAction`), with the associator as middle associativity constraint
+(`TauCeti.regularBimoduleAction`). A bimodule endofunctor of this regular bimodule is a
+`TauCeti.BimoduleFunctor C C`: a functor `F : C ⥤ C` with left lineators
 `μₗ F c m : c ⊗ F m ≅ F (c ⊗ m)` and right lineators `μᵣ F m d : F m ⊗ d ≅ F (m ⊗ d)`, coherent
 in the sense of Mathlib's `Functor.LeftLinear` and `Functor.RightLinear`, which commute with
 each other through the associator. Its morphisms are the natural transformations commuting with
 both families of lineators.
 
 This file proves that these bimodule endofunctors are the objects of the Drinfeld centre
-(`TauCeti.RegularBimoduleFunctor.centerEquivalence : Center C ≌ RegularBimoduleFunctor C`):
+(`TauCeti.BimoduleFunctor.centerEquivalence : Center C ≌ BimoduleFunctor C C`):
 
 * an object `Z` of the centre gives the functor `tensorRight Z.1`, whose left lineators are
   associators and whose right lineators move `Z` past the new tensor factor with the
-  half-braiding of `Z` (`TauCeti.RegularBimoduleFunctor.ofCenter`);
+  half-braiding of `Z` (`TauCeti.BimoduleFunctor.ofCenter`);
 * a bimodule endofunctor `F` gives the object `F 𝟙` of the centre, with half-braiding
   `F 𝟙 ⊗ U ≅ F U ≅ U ⊗ F 𝟙` built from the right and left lineators at the unit
-  (`TauCeti.RegularBimoduleFunctor.halfBraiding`, `TauCeti.RegularBimoduleFunctor.toCenter`);
+  (`TauCeti.BimoduleFunctor.centerHalfBraiding`, `TauCeti.BimoduleFunctor.toCenter`);
 * every bimodule endofunctor `F` is tensoring on the right with `F 𝟙`, through the natural
   isomorphism `U ⊗ F 𝟙 ≅ F U` given by the left lineators at the unit
   (`CategoryTheory.Functor.LeftLinear.μₗUnitNatIso`), which is the counit of the equivalence.
@@ -135,204 +136,90 @@ end CategoryTheory.HalfBraiding
 namespace TauCeti
 
 open CategoryTheory MonoidalCategory
-open Functor.LeftLinear Functor.LaxLeftLinear Functor.OplaxLeftLinear Functor.LaxRightLinear
-  Functor.OplaxRightLinear
+open Functor.LeftLinear Functor.LaxLeftLinear Functor.OplaxLeftLinear Functor.RightLinear
+  Functor.LaxRightLinear Functor.OplaxRightLinear
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
 
-variable (C) in
-/-- A bimodule endofunctor of the regular `C`-bimodule `C`: a functor with coherent left and right
-lineators for the actions of `C` on itself by the tensor product, which commute with each other
-through the associator. -/
-structure RegularBimoduleFunctor where
-  /-- The underlying functor. -/
-  toFunctor : C ⥤ C
-  /-- The left lineators `c ⊗ F m ≅ F (c ⊗ m)` and their coherence. -/
-  [leftLinear : toFunctor.LeftLinear C]
-  /-- The right lineators `F m ⊗ d ≅ F (m ⊗ d)` and their coherence. -/
-  [rightLinear : toFunctor.RightLinear C]
-  /-- The left and right lineators commute through the associators of `C`. -/
-  μₗ_whiskerRight_μᵣ (c m d : C) :
-    μₗ toFunctor c m ▷ d ≫ μᵣ toFunctor (c ⊗ m) d ≫ toFunctor.map (α_ c m d).hom =
-      (α_ c (toFunctor.obj m) d).hom ≫ c ◁ μᵣ toFunctor m d ≫ μₗ toFunctor c (m ⊗ d)
+namespace BimoduleFunctor
 
-attribute [instance] RegularBimoduleFunctor.leftLinear RegularBimoduleFunctor.rightLinear
+section Regular
 
-namespace RegularBimoduleFunctor
+variable (F : BimoduleFunctor C C)
 
-attribute [reassoc] μₗ_whiskerRight_μᵣ
-
-/-- A morphism of bimodule endofunctors of the regular bimodule: a natural transformation
-commuting with the left and the right lineators. -/
-@[ext]
-structure Hom (F G : RegularBimoduleFunctor C) where
-  /-- The underlying natural transformation. -/
-  hom : F.toFunctor ⟶ G.toFunctor
-  /-- The natural transformation commutes with the left lineators. -/
-  [isLeftLinear : NatTrans.IsLeftLinear hom C]
-  /-- The natural transformation commutes with the right lineators. -/
-  μᵣ_comp_app (m d : C) :
-    μᵣ F.toFunctor m d ≫ hom.app (m ⊗ d) = hom.app m ▷ d ≫ μᵣ G.toFunctor m d
-
-attribute [instance] Hom.isLeftLinear
-attribute [reassoc (attr := simp)] Hom.μᵣ_comp_app
-
-/-- Bimodule endofunctors of the regular bimodule form a category, with the identity and the
-composition of natural transformations. -/
-instance category : Category (RegularBimoduleFunctor C) where
-  Hom := Hom
-  id F := { hom := 𝟙 F.toFunctor, μᵣ_comp_app := fun _ _ ↦ by simp }
-  comp τ σ :=
-    { hom := τ.hom ≫ σ.hom
-      μᵣ_comp_app := fun m d ↦ by
-        simp [τ.μᵣ_comp_app_assoc, σ.μᵣ_comp_app] }
-
-@[ext]
-theorem hom_ext {F G : RegularBimoduleFunctor C} {τ σ : F ⟶ G} (h : τ.hom = σ.hom) : τ = σ :=
-  Hom.ext h
-
-@[simp]
-theorem id_hom (F : RegularBimoduleFunctor C) : Hom.hom (𝟙 F) = 𝟙 F.toFunctor := rfl
-
-@[simp]
-theorem comp_hom {F G H : RegularBimoduleFunctor C} (τ : F ⟶ G) (σ : G ⟶ H) :
-    (τ ≫ σ).hom = τ.hom ≫ σ.hom := rfl
-
-/-- An isomorphism of bimodule endofunctors of the regular bimodule, from a natural isomorphism
-whose forward map commutes with the left and the right lineators. -/
-def isoMk {F G : RegularBimoduleFunctor C} (e : F.toFunctor ≅ G.toFunctor)
-    [he : NatTrans.IsLeftLinear e.hom C]
-    (h : ∀ m d : C,
-      μᵣ F.toFunctor m d ≫ e.hom.app (m ⊗ d) = e.hom.app m ▷ d ≫ μᵣ G.toFunctor m d) :
-    F ≅ G where
-  hom := { hom := e.hom, μᵣ_comp_app := h }
-  inv :=
-    { hom := e.inv
-      μᵣ_comp_app m d := by
-        rw [← cancel_epi (e.hom.app m ▷ d), ← reassoc_of% (h m d), Iso.hom_inv_id_app]
-        dsimp only [selfRightAction_actionObj]
-        rw [Category.comp_id, ← comp_whiskerRight_assoc, Iso.hom_inv_id_app, id_whiskerRight,
-          Category.id_comp] }
-  hom_inv_id := by ext1; exact e.hom_inv_id
-  inv_hom_id := by ext1; exact e.inv_hom_id
-
-@[simp]
-theorem isoMk_hom_hom {F G : RegularBimoduleFunctor C} (e : F.toFunctor ≅ G.toFunctor)
-    [NatTrans.IsLeftLinear e.hom C]
-    (h : ∀ m d : C,
-      μᵣ F.toFunctor m d ≫ e.hom.app (m ⊗ d) = e.hom.app m ▷ d ≫ μᵣ G.toFunctor m d) :
-    (isoMk e h).hom.hom = e.hom := (rfl)
-
-@[simp]
-theorem isoMk_inv_hom {F G : RegularBimoduleFunctor C} (e : F.toFunctor ≅ G.toFunctor)
-    [NatTrans.IsLeftLinear e.hom C]
-    (h : ∀ m d : C,
-      μᵣ F.toFunctor m d ≫ e.hom.app (m ⊗ d) = e.hom.app m ▷ d ≫ μᵣ G.toFunctor m d) :
-    (isoMk e h).inv.hom = e.inv := (rfl)
-
-section UnitIso
-
-variable (F : RegularBimoduleFunctor C)
-
-/-- The right lineator at the unit, `F 𝟙 ⊗ U ≅ F (𝟙 ⊗ U) ≅ F U`. -/
-def μᵣUnitIso (U : C) : F.toFunctor.obj (𝟙_ C) ⊗ U ≅ F.toFunctor.obj U :=
-  Functor.RightLinear.μᵣIso F.toFunctor (𝟙_ C) U ≪≫ F.toFunctor.mapIso (λ_ U)
-
-theorem μᵣUnitIso_hom (U : C) :
-    (F.μᵣUnitIso U).hom = μᵣ F.toFunctor (𝟙_ C) U ≫ F.toFunctor.map (λ_ U).hom := (rfl)
-
-theorem μᵣUnitIso_inv (U : C) :
-    (F.μᵣUnitIso U).inv = F.toFunctor.map (λ_ U).inv ≫ δᵣ F.toFunctor (𝟙_ C) U := (rfl)
-
-@[reassoc (attr := simp)]
-theorem μᵣUnitIso_hom_naturality {U U' : C} (f : U ⟶ U') :
-    F.toFunctor.obj (𝟙_ C) ◁ f ≫ (F.μᵣUnitIso U').hom =
-      (F.μᵣUnitIso U).hom ≫ F.toFunctor.map f := by
-  simp only [μᵣUnitIso_hom, selfRightAction_μᵣ_naturality_right_assoc, ← Functor.map_comp,
-    leftUnitor_naturality, Category.assoc]
-
-/-- `F.μᵣUnitIso` at a tensor product is computed by the right lineators. -/
-@[reassoc]
-theorem μᵣUnitIso_tensor_hom (U U' : C) :
-    (F.μᵣUnitIso (U ⊗ U')).hom =
-      (α_ _ U U').inv ≫ (F.μᵣUnitIso U).hom ▷ U' ≫ μᵣ F.toFunctor U U' := by
-  rw [μᵣUnitIso_hom, μᵣUnitIso_hom]
-  dsimp only [selfRightAction_actionObj]
-  rw [leftUnitor_tensor_hom, Functor.map_comp,
-    selfRightAction_μᵣ_associativity_assoc, comp_whiskerRight, Category.assoc,
-    selfRightAction_μᵣ_naturality_left]
-
-/-- The left and right lineators at the unit are related by the middle compatibility of `F`. -/
+/-- The left and right lineators at the unit of a bimodule endofunctor of the regular bimodule
+are related through the associator. This is `μₗUnitIso_hom_actionHomLeft_μᵣ` for the action of
+`C` on itself. -/
 @[reassoc]
 theorem μₗUnitIso_hom_whiskerRight_μᵣ (U U' : C) :
     (μₗUnitIso F.toFunctor U).hom ▷ U' ≫ μᵣ F.toFunctor U U' =
-      (α_ U _ U').hom ≫ U ◁ (F.μᵣUnitIso U').hom ≫ μₗ F.toFunctor U U' := by
-  rw [μₗUnitIso_hom, μᵣUnitIso_hom]
-  dsimp only [selfLeftAction_actionObj, selfRightAction_actionObj]
-  rw [comp_whiskerRight, Category.assoc,
-    selfRightAction_μᵣ_naturality_left, ← triangle, Functor.map_comp, F.μₗ_whiskerRight_μᵣ_assoc,
-    MonoidalCategory.whiskerLeft_comp, Category.assoc, selfLeftAction_μₗ_naturality_right]
+      (α_ U _ U').hom ≫ U ◁ (μᵣUnitIso F.toFunctor U').hom ≫ μₗ F.toFunctor U U' := by
+  simpa only [selfRightAction_actionHomLeft, selfLeftAction_actionHomRight,
+    regularBimoduleAction_χ] using F.μₗUnitIso_hom_actionHomLeft_μᵣ U U'
 
 variable {F} in
+/-- `actionHomLeft_app_comp_μᵣUnitIso_hom` for the action of `C` on itself, restated with `▷`. -/
 @[reassoc (attr := simp)]
-theorem app_whiskerRight_comp_μᵣUnitIso_hom {G : RegularBimoduleFunctor C} (τ : F ⟶ G)
-    (U : C) :
-    τ.hom.app (𝟙_ C) ▷ U ≫ (G.μᵣUnitIso U).hom = (F.μᵣUnitIso U).hom ≫ τ.hom.app U := by
-  rw [μᵣUnitIso_hom, μᵣUnitIso_hom]
-  dsimp only [selfRightAction_actionObj]
-  rw [← τ.μᵣ_comp_app_assoc, Category.assoc, τ.hom.naturality]
+theorem app_whiskerRight_comp_μᵣUnitIso_hom {G : BimoduleFunctor C C} (τ : F ⟶ G) (U : C) :
+    τ.hom.app (𝟙_ C) ▷ U ≫ (μᵣUnitIso G.toFunctor U).hom =
+      (μᵣUnitIso F.toFunctor U).hom ≫ τ.hom.app U :=
+  actionHomLeft_app_comp_μᵣUnitIso_hom τ U
 
 /-- The half-braiding `F 𝟙 ⊗ U ≅ F U ≅ U ⊗ F 𝟙` on the value of `F` at the unit, composed of
 the right lineator and the inverse of the left lineator at the unit. -/
-def halfBraiding : HalfBraiding (F.toFunctor.obj (𝟙_ C)) where
-  β U := F.μᵣUnitIso U ≪≫ (μₗUnitIso F.toFunctor U).symm
+def centerHalfBraiding : HalfBraiding (F.toFunctor.obj (𝟙_ C)) where
+  β U := μᵣUnitIso F.toFunctor U ≪≫ (μₗUnitIso F.toFunctor U).symm
   monoidal U U' := by
     rw [← cancel_mono (μₗUnitIso F.toFunctor (U ⊗ U')).hom]
     simp only [Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.inv_hom_id, Category.comp_id]
     simp only [μᵣUnitIso_tensor_hom, μₗUnitIso_tensor_hom, selfLeftAction_actionObj,
       selfLeftAction_actionHomRight, selfLeftAction_actionAssocIso,
+      selfRightAction_actionAssocIso_hom, selfRightAction_actionHomLeft,
       MonoidalCategory.whiskerLeft_comp_assoc, whiskerLeft_inv_hom_assoc,
       ← μₗUnitIso_hom_whiskerRight_μᵣ, comp_whiskerRight_assoc, inv_hom_whiskerRight_assoc,
       Iso.inv_hom_id_assoc]
   naturality {U U'} f := by
-    simp only [Iso.trans_hom, Iso.symm_hom, μᵣUnitIso_hom_naturality_assoc,
+    simp only [Iso.trans_hom, Iso.symm_hom, whiskerLeft_comp_μᵣUnitIso_hom_assoc,
       μₗUnitIso_inv_naturality, selfLeftAction_actionHomLeft, Category.assoc]
 
 @[simp]
-theorem halfBraiding_β_hom (U : C) :
-    (F.halfBraiding.β U).hom = (F.μᵣUnitIso U).hom ≫ (μₗUnitIso F.toFunctor U).inv := (rfl)
+theorem centerHalfBraiding_β_hom (U : C) :
+    (F.centerHalfBraiding.β U).hom =
+      (μᵣUnitIso F.toFunctor U).hom ≫ (μₗUnitIso F.toFunctor U).inv := (rfl)
 
-end UnitIso
+end Regular
 
 variable (C) in
 /-- The functor sending a bimodule endofunctor `F` of the regular bimodule to its value `F 𝟙` at
-the unit, with the half-braiding `TauCeti.RegularBimoduleFunctor.halfBraiding`. -/
+the unit, with the half-braiding `TauCeti.BimoduleFunctor.centerHalfBraiding`. -/
 @[expose, simps]
-def toCenter : RegularBimoduleFunctor C ⥤ Center C where
-  obj F := ⟨F.toFunctor.obj (𝟙_ C), F.halfBraiding⟩
+def toCenter : BimoduleFunctor C C ⥤ Center C where
+  obj F := ⟨F.toFunctor.obj (𝟙_ C), F.centerHalfBraiding⟩
   map {F G} τ :=
     { f := τ.hom.app (𝟙_ C)
       comm U := by
-        simp only [halfBraiding_β_hom, app_whiskerRight_comp_μᵣUnitIso_hom_assoc,
+        simp only [centerHalfBraiding_β_hom, app_whiskerRight_comp_μᵣUnitIso_hom_assoc,
           app_comp_μₗUnitIso_inv, selfLeftAction_actionHomRight, Category.assoc] }
 
 /-- The half-braiding of `(toCenter C).obj F`. -/
-theorem toCenter_obj_β_hom (F : RegularBimoduleFunctor C) (U : C) :
-    (((toCenter C).obj F).2.β U).hom = (F.μᵣUnitIso U).hom ≫ (μₗUnitIso F.toFunctor U).inv := (rfl)
+theorem toCenter_obj_β_hom (F : BimoduleFunctor C C) (U : C) :
+    (((toCenter C).obj F).2.β U).hom =
+      (μᵣUnitIso F.toFunctor U).hom ≫ (μₗUnitIso F.toFunctor U).inv := (rfl)
 
 variable (C) in
 /-- The functor sending an object `Z` of the centre to tensoring on the right with `Z`, as a
 bimodule endofunctor of the regular bimodule: the left lineators are associators and the right
 lineators use the half-braiding of `Z`. -/
 @[expose, simps! obj_toFunctor_obj obj_toFunctor_map map_hom_app]
-noncomputable def ofCenter : Center C ⥤ RegularBimoduleFunctor C where
+noncomputable def ofCenter : Center C ⥤ BimoduleFunctor C C where
   obj Z :=
     { toFunctor := tensorRight Z.1
       rightLinear := Z.2.tensorRightRightLinear
-      μₗ_whiskerRight_μᵣ c m d := by
+      mixed c m d := by
         rw [tensorRight_μₗ, tensorRight_μₗ, Z.2.tensorRightRightLinear_μᵣ,
-          Z.2.tensorRightRightLinear_μᵣ]
-        dsimp only [Functor.flip_obj_map, curriedTensor_map_app]
+          Z.2.tensorRightRightLinear_μᵣ, regularBimoduleAction_χ]
+        dsimp only [Functor.flip_obj_map, curriedTensor_map_app, selfRightAction_actionHomLeft,
+          selfLeftAction_actionHomRight]
         monoidal }
   map {Z Z'} f :=
     { hom := (tensoringRight C).map f.f
@@ -342,7 +229,7 @@ noncomputable def ofCenter : Center C ⥤ RegularBimoduleFunctor C where
         rw [tensorRight_μₗ, tensorRight_μₗ, associator_inv_naturality_right]⟩
       μᵣ_comp_app m d := by
         rw [Z.2.tensorRightRightLinear_μᵣ, Z'.2.tensorRightRightLinear_μᵣ]
-        dsimp only [Functor.flip_map_app, curriedTensor_obj_map]
+        dsimp only [Functor.flip_map_app, curriedTensor_obj_map, selfRightAction_actionHomLeft]
         calc _ = (α_ m Z.1 d).hom ≫ m ◁ ((Z.2.β d).hom ≫ d ◁ f.f) ≫ (α_ m d Z'.1).inv := by
               monoidal
           _ = _ := by rw [← f.comm]; monoidal }
@@ -370,7 +257,7 @@ theorem ofCenter_obj_δᵣ (Z : Center C) (m d : C) :
   Z.2.tensorRightRightLinear_δᵣ m d
 
 variable (C) in
-/-- The unit of `TauCeti.RegularBimoduleFunctor.centerEquivalence`: an object `Z` of the centre
+/-- The unit of `TauCeti.BimoduleFunctor.centerEquivalence`: an object `Z` of the centre
 is isomorphic to `𝟙 ⊗ Z` with the half-braiding recovered from `tensorRight Z`, by the inverse of
 the left unitor. -/
 noncomputable def centerUnitIso : 𝟭 (Center C) ≅ ofCenter C ⋙ toCenter C :=
@@ -388,42 +275,47 @@ noncomputable def centerUnitIso : 𝟭 (Center C) ≅ ofCenter C ⋙ toCenter C 
 
 /-- The right lineators of `F` are those induced by the half-braiding of `F(𝟙)`, transported
 along `μₗUnitIso`. -/
-private lemma halfBraiding_μᵣ_comp_μₗUnitIso_hom (F : RegularBimoduleFunctor C) (m d : C) :
-    ((α_ m (F.toFunctor.obj (𝟙_ C)) d).hom ≫ m ◁ (F.halfBraiding.β d).hom ≫
+private lemma centerHalfBraiding_μᵣ_comp_μₗUnitIso_hom (F : BimoduleFunctor C C) (m d : C) :
+    ((α_ m (F.toFunctor.obj (𝟙_ C)) d).hom ≫ m ◁ (F.centerHalfBraiding.β d).hom ≫
         (α_ m d (F.toFunctor.obj (𝟙_ C))).inv) ≫ (μₗUnitIso F.toFunctor (m ⊗ d)).hom =
       (μₗUnitIso F.toFunctor m).hom ▷ d ≫ μᵣ F.toFunctor m d := by
-  rw [halfBraiding_β_hom, μₗUnitIso_tensor_hom, μₗUnitIso_hom_whiskerRight_μᵣ]
+  rw [centerHalfBraiding_β_hom, μₗUnitIso_tensor_hom, μₗUnitIso_hom_whiskerRight_μᵣ]
   dsimp only [selfLeftAction_actionObj, selfLeftAction_actionHomRight,
     selfLeftAction_actionAssocIso]
   simp only [MonoidalCategory.whiskerLeft_comp, Category.assoc, Iso.inv_hom_id_assoc,
     whiskerLeft_inv_hom_assoc]
 
+/-- The component at `F` of the counit of `TauCeti.BimoduleFunctor.centerEquivalence`. -/
+private noncomputable def centerCounitApp (F : BimoduleFunctor C C) :
+    (ofCenter C).obj ((toCenter C).obj F) ≅ F :=
+  isoMk (μₗUnitNatIso F.toFunctor) (he := isLeftLinear_μₗUnitNatIso_hom F.toFunctor) fun m d ↦ by
+    -- The lineator of `ofCenter (toCenter F)` is computed from the half-braiding of `F(𝟙)`.
+    have h : μᵣ ((ofCenter C).obj ((toCenter C).obj F)).toFunctor m d =
+        (α_ m (F.toFunctor.obj (𝟙_ C)) d).hom ≫ m ◁ (F.centerHalfBraiding.β d).hom ≫
+          (α_ m d (F.toFunctor.obj (𝟙_ C))).inv :=
+      ofCenter_obj_μᵣ ((toCenter C).obj F) m d
+    rw [h, μₗUnitNatIso_hom_app, μₗUnitNatIso_hom_app]
+    exact F.centerHalfBraiding_μᵣ_comp_μₗUnitIso_hom m d
+
+private theorem centerCounitApp_hom_hom (F : BimoduleFunctor C C) :
+    (centerCounitApp F).hom.hom = (μₗUnitNatIso F.toFunctor).hom :=
+  @isoMk_hom_hom _ _ _ _ _ _ _ _ _ _ _ (isLeftLinear_μₗUnitNatIso_hom F.toFunctor) _
+
+private theorem centerCounitApp_inv_hom (F : BimoduleFunctor C C) :
+    (centerCounitApp F).inv.hom = (μₗUnitNatIso F.toFunctor).inv :=
+  @isoMk_inv_hom _ _ _ _ _ _ _ _ _ _ _ (isLeftLinear_μₗUnitNatIso_hom F.toFunctor) _
+
 variable (C) in
-/-- The counit of `TauCeti.RegularBimoduleFunctor.centerEquivalence`: a bimodule endofunctor `F`
+/-- The counit of `TauCeti.BimoduleFunctor.centerEquivalence`: a bimodule endofunctor `F`
 is isomorphic, as a bimodule endofunctor, to tensoring on the right with the object `F 𝟙` of the
 centre, by `CategoryTheory.Functor.LeftLinear.μₗUnitNatIso`. -/
-noncomputable def centerCounitIso : toCenter C ⋙ ofCenter C ≅ 𝟭 (RegularBimoduleFunctor C) :=
-  NatIso.ofComponents
-    (fun F ↦ isoMk (F := (ofCenter C).obj ((toCenter C).obj F)) (G := F)
-      (μₗUnitNatIso F.toFunctor) (he := isLeftLinear_μₗUnitNatIso_hom F.toFunctor)
-      fun m d ↦ by
-        -- The lineator of `ofCenter (toCenter F)` is computed from the half-braiding of `F(𝟙)`.
-        have h : μᵣ ((ofCenter C).obj ((toCenter C).obj F)).toFunctor m d =
-            (α_ m (F.toFunctor.obj (𝟙_ C)) d).hom ≫ m ◁ (F.halfBraiding.β d).hom ≫
-              (α_ m d (F.toFunctor.obj (𝟙_ C))).inv :=
-          ofCenter_obj_μᵣ ((toCenter C).obj F) m d
-        rw [h, μₗUnitNatIso_hom_app, μₗUnitNatIso_hom_app]
-        exact F.halfBraiding_μᵣ_comp_μₗUnitIso_hom m d)
-    fun {F G} τ ↦ by
-      ext m
-      dsimp only [Functor.comp_obj, Functor.comp_map, Functor.id_obj, Functor.id_map]
-      rw [comp_hom, comp_hom, NatTrans.comp_app, NatTrans.comp_app, ofCenter_map_hom_app,
-        toCenter_map_f]
-      -- The components of the counit are those of `μₗUnitNatIso`, up to the `Center` projections.
-      change m ◁ τ.hom.app (𝟙_ C) ≫ (μₗUnitNatIso G.toFunctor).hom.app m =
-        (μₗUnitNatIso F.toFunctor).hom.app m ≫ τ.hom.app m
-      rw [μₗUnitNatIso_hom_app, μₗUnitNatIso_hom_app]
-      exact whiskerLeft_app_comp_μₗUnitIso_hom τ.hom m
+noncomputable def centerCounitIso : toCenter C ⋙ ofCenter C ≅ 𝟭 (BimoduleFunctor C C) :=
+  NatIso.ofComponents centerCounitApp fun {F G} τ ↦ hom_ext <| by
+    rw [comp_hom, comp_hom, centerCounitApp_hom_hom, centerCounitApp_hom_hom]
+    exact μₗUnitNatIso_hom_naturality τ.hom
+
+private theorem centerCounitIso_app (F : BimoduleFunctor C C) :
+    (centerCounitIso C).app F = centerCounitApp F := (rfl)
 
 @[simp]
 theorem centerUnitIso_hom_app_f (Z : Center C) :
@@ -434,27 +326,27 @@ theorem centerUnitIso_inv_app_f (Z : Center C) :
     ((centerUnitIso C).inv.app Z).f = (λ_ Z.1).hom := (rfl)
 
 @[simp]
-theorem centerCounitIso_hom_app_hom_app (F : RegularBimoduleFunctor C) (U : C) :
-    ((centerCounitIso C).hom.app F).hom.app U = (μₗUnitIso F.toFunctor U).hom :=
-  μₗUnitNatIso_hom_app F.toFunctor U
+theorem centerCounitIso_hom_app_hom_app (F : BimoduleFunctor C C) (U : C) :
+    ((centerCounitIso C).hom.app F).hom.app U = (μₗUnitIso F.toFunctor U).hom := by
+  rw [← Iso.app_hom, centerCounitIso_app, centerCounitApp_hom_hom, μₗUnitNatIso_hom_app]
 
 @[simp]
-theorem centerCounitIso_inv_app_hom_app (F : RegularBimoduleFunctor C) (U : C) :
-    ((centerCounitIso C).inv.app F).hom.app U = (μₗUnitIso F.toFunctor U).inv :=
-  μₗUnitNatIso_inv_app F.toFunctor U
+theorem centerCounitIso_inv_app_hom_app (F : BimoduleFunctor C C) (U : C) :
+    ((centerCounitIso C).inv.app F).hom.app U = (μₗUnitIso F.toFunctor U).inv := by
+  rw [← Iso.app_inv, centerCounitIso_app, centerCounitApp_inv_hom, μₗUnitNatIso_inv_app]
 
 variable (C) in
 /-- The Drinfeld centre of `C` is equivalent to the category of bimodule endofunctors of the
 regular `C`-bimodule: an object `Z` of the centre corresponds to tensoring on the right with `Z`,
 and a bimodule endofunctor `F` to its value `F 𝟙` at the unit. -/
 @[expose, simps! functor inverse counitIso]
-noncomputable def centerEquivalence : Center C ≌ RegularBimoduleFunctor C :=
+noncomputable def centerEquivalence : Center C ≌ BimoduleFunctor C C :=
   .mk (ofCenter C) (toCenter C) (centerUnitIso C) (centerCounitIso C)
 
 instance : (ofCenter C).IsEquivalence := (centerEquivalence C).isEquivalence_functor
 
 instance : (toCenter C).IsEquivalence := (centerEquivalence C).isEquivalence_inverse
 
-end RegularBimoduleFunctor
+end BimoduleFunctor
 
 end TauCeti
