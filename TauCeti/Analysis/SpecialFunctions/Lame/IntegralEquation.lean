@@ -355,7 +355,7 @@ theorem lame_integral_equation {k : ℝ} (hk0 : k ≠ 0) (hk : k ^ 2 < 1) {n : �
   have hF := isHillSolution_of_lameSnOperator_eq hk (lameSnOperator_lameKernelPoly hk hMR)
   have hEne : (fun z ↦ ((R.eval (jacobiSn k z) : ℝ) : ℂ)) ≠ 0 := by
     simpa only [lameTypeFactor_mul_eval_eq] using
-      ofReal_lameTypeFactor_mul_eval_ne_zero hk (s := s) (c := false) (d := false) hP.ne_zero
+      ofReal_lameTypeFactor_mul_eval_ne_zero (k := k) (s := s) (c := false) (d := false) hP.ne_zero
   have hQ0 : Q ≠ 0 := by
     apply lameKernelPoly_ne_zero hk0 hn
     have hab : -2 * legendreK k < 2 * legendreK k := by linarith [Real.legendreK_pos hk]

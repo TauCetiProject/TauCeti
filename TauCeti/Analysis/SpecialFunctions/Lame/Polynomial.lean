@@ -8,13 +8,13 @@ module
 public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Analysis.SpecialFunctions.Lame.Basic
-import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
-import Mathlib.Analysis.Complex.RealDeriv
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Data.Set.Card.Arithmetic
 import Mathlib.RingTheory.Polynomial.DegreeLT
 import Mathlib.RingTheory.Polynomial.Wronskian
 import Mathlib.Tactic.ComputeDegree
+import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Algebra.Polynomial.Comp.OneSubX
 import TauCeti.Analysis.Matrix.Eigenvalues.Jacobi
 import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence.Operator
@@ -57,6 +57,9 @@ exactly the eigenvectors of fixed degree, with eigenvalue `h`.
 * `TauCeti.lameTypeFactor_pos`: for `k² < 1` the type factor is positive on `(0, K)`.
 * `TauCeti.isLamePolynomial_iff`: a Lamé polynomial of type `(s, c, d)` is an eigenvector of
   `L` with eigenvalue `h` and degree `(n − s − c − d)/2`, and conversely.
+* `TauCeti.IsLamePolynomial.hasEigenvector`: the direct implication holds for every real `k`,
+  because for `k² ≥ 1` there is no Lamé polynomial of positive order
+  (`TauCeti.not_isLamePolynomial_of_one_le_sq`).
 * `TauCeti.finite_setOf_isLamePolynomial`, `TauCeti.ncard_setOf_isLamePolynomial_le`: for `k² < 1`
   and each type there are at most `(n − s − c − d)/2 + 1` eigenvalues `h` with a Lamé polynomial
   of that type.
@@ -116,7 +119,7 @@ public section
 noncomputable section
 
 open Polynomial Set
-open scoped Real
+open scoped Real Topology
 
 namespace TauCeti
 
@@ -148,6 +151,10 @@ def lameTypeDegree (s c d : Bool) : ℕ :=
 /-- The defining formula of `lameTypeDegree`. -/
 theorem lameTypeDegree_def (s c d : Bool) :
     lameTypeDegree s c d = s.toNat + c.toNat + d.toNat := (rfl)
+
+/-- The type `(1 − c, c, 0)` has one factor. -/
+@[simp] theorem lameTypeDegree_not_self_false (c : Bool) : lameTypeDegree (!c) c false = 1 := by
+  cases c <;> simp [lameTypeDegree_def]
 
 /-- The type `scd` has three factors. -/
 @[simp]
@@ -515,15 +522,39 @@ theorem lame_jacobi_form_eq_lameTypeFactor_mul_eval {k : ℝ} (hk : k ^ 2 < 1) (
   rw [(hasDerivAt_deriv_lameTypeFactor_mul_eval hk ν h s c d P z).deriv]
   ring
 
-/-- For `k² < 1`, a polynomial `E` with `sn^s cn^c dn^d E(sn²) = 0` on `ℝ` is zero, because
-`sn²` takes infinitely many values on `(0, K)`, where the type factor does not vanish. -/
-private theorem eq_zero_of_forall_lameTypeFactor_mul_eval_eq_zero {k : ℝ} (hk : k ^ 2 < 1)
-    {s c d : Bool} {E : ℝ[X]}
-    (hE : ∀ z, lameTypeFactor k s c d z * E.eval (jacobiSn k z ^ 2) = 0) : E = 0 :=
-  eq_zero_of_infinite_isRoot E (infinite_of_injOn_mapsTo (s := Ioo 0 (legendreK k))
-    ((Real.strictMonoOn_jacobiSn_sq hk).injOn.mono Ioo_subset_Icc_self)
-    (fun z hz ↦ (mul_eq_zero.1 (hE z)).resolve_left (lameTypeFactor_pos hk s c d hz).ne')
-    (Ioo_infinite (Real.legendreK_pos hk)))
+/-- A polynomial `E` with `sn^s cn^c dn^d E(sn²) = 0` on `ℝ` is zero, because `sn²` takes
+infinitely many values on an interval `(0, ε)`, where the type factor does not vanish. For
+`k² ≥ 1` this uses the junk values `sin`, `cos` of `sn`, `cn`. -/
+private theorem eq_zero_of_forall_lameTypeFactor_mul_eval_eq_zero {k : ℝ} {s c d : Bool} {E : ℝ[X]}
+    (hE : ∀ z, lameTypeFactor k s c d z * E.eval (jacobiSn k z ^ 2) = 0) : E = 0 := by
+  obtain hk | hk := lt_or_ge (k ^ 2) 1
+  · exact eq_zero_of_infinite_isRoot E (infinite_of_injOn_mapsTo (s := Ioo 0 (legendreK k))
+      ((Real.strictMonoOn_jacobiSn_sq hk).injOn.mono Ioo_subset_Icc_self)
+      (fun z hz ↦ (mul_eq_zero.1 (hE z)).resolve_left (lameTypeFactor_pos hk s c d hz).ne')
+      (Ioo_infinite (Real.legendreK_pos hk)))
+  have hev : ∀ᶠ z in 𝓝[>] (0 : ℝ), E.eval (Real.sin z ^ 2) = 0 := by
+    have hpos : ∀ᶠ z in 𝓝 (0 : ℝ), 0 < 1 - k ^ 2 * Real.sin z ^ 2 :=
+      ContinuousAt.eventually_lt (by fun_prop) (by fun_prop) (by simp)
+    filter_upwards [Ioo_mem_nhdsGT Real.pi_div_two_pos, nhdsWithin_le_nhds hpos] with z hz hz'
+    have hs := Real.sin_pos_of_pos_of_lt_pi hz.1 (by linarith [hz.2, Real.pi_pos])
+    have hc := Real.cos_pos_of_mem_Ioo ⟨by linarith [hz.1, Real.pi_pos], hz.2⟩
+    have := Real.sqrt_pos.2 hz'
+    have h1 := hE z
+    simp only [lameTypeFactor_def, Real.jacobiDn_def, Real.jacobiSn_def, Real.jacobiCn_def,
+      Real.jacobiAm_of_one_le_sq hk, id_eq] at h1
+    exact (mul_eq_zero.1 h1).resolve_left (by split_ifs <;> positivity)
+  obtain ⟨ε, hε, hsub⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 hev
+  have hmem {z : ℝ} (hz : z ∈ Ioo 0 (min ε (π / 2))) : 0 < z ∧ z < π / 2 :=
+    ⟨hz.1, hz.2.trans_le (min_le_right _ _)⟩
+  have hs {z : ℝ} (hz : z ∈ Ioo 0 (min ε (π / 2))) : 0 ≤ Real.sin z :=
+    (Real.sin_pos_of_pos_of_lt_pi (hmem hz).1 (by linarith [(hmem hz).2, Real.pi_pos])).le
+  refine eq_zero_of_infinite_isRoot E (infinite_of_injOn_mapsTo
+    (f := fun z ↦ Real.sin z ^ 2) (s := Ioo 0 (min ε (π / 2))) (fun x hx y hy hxy ↦ ?_)
+    (fun z hz ↦ hsub ⟨hz.1, hz.2.trans_le (min_le_left _ _)⟩)
+    (Ioo_infinite (lt_min hε Real.pi_div_two_pos)))
+  exact Real.injOn_sin ⟨by linarith [(hmem hx).1, Real.pi_pos], (hmem hx).2.le⟩
+    ⟨by linarith [(hmem hy).1, Real.pi_pos], (hmem hy).2.le⟩
+    ((sq_eq_sq₀ (hs hx) (hs hy)).1 hxy)
 
 /-- For `k² < 1` and real `ν`, `h`, the function `sn^s cn^c dn^d P(sn²)` solves Lamé's equation
 `w'' + (h − ν(ν + 1) k² sn²) w = 0` on `ℝ` if and only if `P` is an eigenvector of
@@ -537,7 +568,7 @@ theorem isHillSolution_lameTypeFactor_mul_eval_iff {k : ℝ} (hk : k ^ 2 < 1) (�
   · intro hw
     have heq := ((isHillSolution_ofReal_iff h
       fun z ↦ lameTypeFactor k s c d z * P.eval (jacobiSn k z ^ 2)).1 hw).2
-    refine (sub_eq_zero.1 (eq_zero_of_forall_lameTypeFactor_mul_eval_eq_zero hk
+    refine (sub_eq_zero.1 (eq_zero_of_forall_lameTypeFactor_mul_eval_eq_zero (k := k)
       (s := s) (c := c) (d := d) fun z ↦ ?_)).symm
     rw [← lame_jacobi_form_eq_lameTypeFactor_mul_eval hk ν h s c d P z]
     exact heq z
@@ -554,6 +585,102 @@ theorem isHillSolution_lameTypeFactor_mul_eval_iff {k : ℝ} (hk : k ^ 2 < 1) (�
     push_cast
     ring
 
+/-- For `k² ≥ 1`, where `sn`, `cn` are the junk values `sin`, `cos`, there is no Lamé polynomial
+of positive order without the factor `dn`. -/
+private theorem not_isLamePolynomial_false_of_one_le_sq {k : ℝ} (hk : 1 ≤ k ^ 2) {n : ℕ}
+    (hn : n ≠ 0) {h : ℝ} {s c : Bool} {P : ℝ[X]} : ¬IsLamePolynomial n k h s c false P := by
+  intro hP
+  have hsn : jacobiSn k = jacobiSn 0 := by
+    ext z; simp [Real.jacobiSn_def, Real.jacobiAm_of_one_le_sq hk]
+  have hcn : jacobiCn k = jacobiCn 0 := by
+    ext z; simp [Real.jacobiCn_def, Real.jacobiAm_of_one_le_sq hk]
+  have hF : lameTypeFactor k s c false = lameTypeFactor 0 s c false := by
+    ext z; simp [lameTypeFactor_def, hsn, hcn]
+  set E := h • P - lamePolynomialOperator 0 0 s c false P - C (n * (n + 1) * k ^ 2) * (X * P)
+  have hE : E = 0 := by
+    refine eq_zero_of_forall_lameTypeFactor_mul_eval_eq_zero (k := 0)
+      (s := s) (c := c) (d := false) fun z ↦ ?_
+    have h1 :=
+      lame_jacobi_form_eq_lameTypeFactor_mul_eval (k := 0) (by norm_num) 0 h s c false P z
+    have h2 := ((isHillSolution_ofReal_iff h _).1 hP.isHillSolution).2 z
+    simp only [lamePotential_def, hF, hsn] at h1 h2
+    simp only [E, eval_sub, eval_smul, eval_mul, eval_C, eval_X, smul_eq_mul] at h1 ⊢
+    linear_combination h2 - h1
+  have hc := congrArg (fun q : ℝ[X] ↦ q.coeff (P.natDegree + 1)) hE
+  simp only [E, coeff_sub, smul_eq_C_mul, coeff_C_mul, coeff_X_mul, coeff_zero,
+    coeff_succ_lamePolynomialOperator, coeff_natDegree,
+    coeff_eq_zero_of_natDegree_lt (Nat.lt_succ_self _),
+    coeff_eq_zero_of_natDegree_lt (by omega : P.natDegree < P.natDegree + 2)] at hc
+  have : (n : ℝ) * (n + 1) * k ^ 2 * P.leadingCoeff = 0 := by linear_combination -hc
+  simp only [mul_eq_zero, leadingCoeff_eq_zero] at this
+  rcases this with ((h0 | h0) | h0) | h0
+  · exact hn (by exact_mod_cast h0)
+  · linarith [n.cast_nonneg (α := ℝ)]
+  · nlinarith
+  · exact hP.ne_zero h0
+
+/-- For `k² ≥ 1`, where `sn`, `cn` are the junk values `sin`, `cos`, there is no Lamé polynomial
+with the factor `dn`. -/
+private theorem not_isLamePolynomial_true_of_one_le_sq {k : ℝ} (hk : 1 ≤ k ^ 2) {n : ℕ} {h : ℝ}
+    {s c : Bool} {P : ℝ[X]} : ¬IsLamePolynomial n k h s c true P := by
+  intro hP
+  have hsn : jacobiSn k = Real.sin := by
+    ext z; simp [Real.jacobiSn_def, Real.jacobiAm_of_one_le_sq hk]
+  have hcn : jacobiCn k = Real.cos := by
+    ext z; simp [Real.jacobiCn_def, Real.jacobiAm_of_one_le_sq hk]
+  obtain ⟨u, hu⟩ : ∃ u : ℝ → ℝ, u = fun z ↦
+    lameTypeFactor k s c true z * P.eval (jacobiSn k z ^ 2) := ⟨_, rfl⟩
+  have hsol : IsHillSolution (lamePotential n k) h fun z ↦ (u z : ℂ) := by
+    rw [hu]
+    exact hP.isHillSolution
+  -- `g` is `u` without the factor `cn`
+  set g : ℝ → ℝ := fun z ↦
+    (if s then Real.sin z else 1) * √(1 - k ^ 2 * Real.sin z ^ 2) * P.eval (Real.sin z ^ 2)
+    with hg
+  have hug (z : ℝ) : u z = (if c then Real.cos z else 1) * g z := by
+    simp only [hu, hg, lameTypeFactor_def, Real.jacobiDn_def, hsn, hcn, ite_true]
+    ring
+  have hgc : Continuous g := by
+    refine Continuous.mul (Continuous.mul ?_ (by fun_prop)) (P.continuous.comp (by fun_prop))
+    split_ifs <;> fun_prop
+  have hg0 : g (π / 2) = 0 := by
+    simp [hg, Real.sqrt_eq_zero_of_nonpos (by linarith : 1 - k ^ 2 ≤ 0)]
+  have hd := ((isHillSolution_ofReal_iff h u).1 hsol).1.differentiable
+    (by norm_num) (π / 2) |>.hasDerivAt
+  have hd0 : deriv u (π / 2) = 0 := by
+    cases c
+    · -- `u` is even about `π / 2`
+      have hr : HasDerivAt (fun z ↦ u (π - z)) (-deriv u (π / 2)) (π / 2) := by
+        exact HasDerivAt.comp_const_sub π (π / 2) (by rwa [sub_half])
+      have he : (fun z ↦ u (π - z)) = u := by
+        funext z
+        simp [hug, hg, Real.sin_pi_sub]
+      rw [he] at hr
+      linarith [hd.unique hr]
+    · -- `u = cos * g` with `cos` and `g` vanishing at `π / 2`
+      refine hd.unique (hasDerivAt_iff_tendsto_slope.2 ?_)
+      have h1 := (hasDerivAt_iff_tendsto_slope.1 (Real.hasDerivAt_cos (π / 2))).mul
+        (hgc.tendsto (π / 2) |>.mono_left nhdsWithin_le_nhds)
+      rw [hg0, mul_zero] at h1
+      refine h1.congr fun z ↦ ?_
+      simp only [slope_def_field, hug, ite_true, Real.cos_pi_div_two, hg0]
+      ring
+  have hW := hsol.eq_zero_of_eq_zero (continuous_lamePotential n k) (x₀ := π / 2)
+    (by rw [hug, hg0, mul_zero, Complex.ofReal_zero])
+    (by rw [hd.ofReal_comp.deriv, hd0, Complex.ofReal_zero])
+  refine hP.ne_zero (eq_zero_of_forall_lameTypeFactor_mul_eval_eq_zero (k := k)
+    (s := s) (c := c) (d := true) fun z ↦ ?_)
+  have hz : u z = 0 := Complex.ofReal_eq_zero.1 (congrFun hW z)
+  rwa [hu] at hz
+
+/-- For `k² ≥ 1`, where `sn`, `cn` are the junk values `sin`, `cos`, there is no Lamé polynomial
+of positive order. -/
+theorem not_isLamePolynomial_of_one_le_sq {k : ℝ} (hk : 1 ≤ k ^ 2) {n : ℕ} (hn : n ≠ 0) {h : ℝ}
+    {s c d : Bool} {P : ℝ[X]} : ¬IsLamePolynomial n k h s c d P := by
+  cases d
+  · exact not_isLamePolynomial_false_of_one_le_sq hk hn
+  · exact not_isLamePolynomial_true_of_one_le_sq hk
+
 /-- For `k² < 1`, `sn^s cn^c dn^d P(sn²)` is a Lamé polynomial of order `n` with eigenvalue `h`
 if and only if `2 deg P + s + c + d = n` and `P` is an eigenvector of
 `lamePolynomialOperator n k s c d` with eigenvalue `h`. -/
@@ -564,6 +691,26 @@ theorem isLamePolynomial_iff {k : ℝ} (hk : k ^ 2 < 1) {n : ℕ} {h : ℝ} {s c
   rw [IsLamePolynomial, Module.End.hasEigenvector_iff, Module.End.mem_eigenspace_iff,
     isHillSolution_lameTypeFactor_mul_eval_iff hk]
   tauto
+
+/-- The polynomial part of a Lamé polynomial of order `n` and type `(s, c, d)` with eigenvalue `h`
+is an eigenvector of `lamePolynomialOperator n k s c d` with eigenvalue `h`, for every real `k`. -/
+theorem IsLamePolynomial.hasEigenvector {k : ℝ} {n : ℕ} {h : ℝ} {s c d : Bool} {P : ℝ[X]}
+    (hP : IsLamePolynomial n k h s c d P) :
+    Module.End.HasEigenvector (lamePolynomialOperator n k s c d) h P := by
+  obtain hk | hk := lt_or_ge (k ^ 2) 1
+  · exact ((isLamePolynomial_iff hk).1 hP).2
+  -- for `k² ≥ 1` the order is zero, so the Lamé polynomial is a constant and `h = 0`
+  obtain rfl : n = 0 := by_contra fun hn ↦ not_isLamePolynomial_of_one_le_sq hk hn hP
+  have hdeg := hP.two_mul_natDegree_add_lameTypeDegree
+  rw [lameTypeDegree_def] at hdeg
+  obtain ⟨rfl, rfl, rfl⟩ : s = false ∧ c = false ∧ d = false := by
+    cases s <;> cases c <;> cases d <;> simp at hdeg ⊢
+  obtain ⟨a, rfl⟩ := natDegree_eq_zero.1 (by omega : P.natDegree = 0)
+  have h1 := ((isHillSolution_ofReal_iff h _).1 hP.isHillSolution).2 0
+  have ha : a ≠ 0 := by simpa using hP.ne_zero
+  obtain rfl : h = 0 := by simpa [lameTypeFactor_def, lamePotential_def, ha] using h1
+  exact Module.End.hasEigenvector_iff.2 ⟨Module.End.mem_eigenspace_iff.2 (by
+    simp [lamePolynomialOperator_apply, lameTypeDegree_def]), hP.ne_zero⟩
 
 /-- For `k² < 1`, choosing a Lamé polynomial of order `n` and type `(s, c, d)` for each
 eigenvalue gives a linearly independent family in the polynomials of degree
@@ -936,12 +1083,11 @@ private theorem mul_deriv_lameTypeFactor_mul_eval {k : ℝ} (hk : k ^ 2 < 1) (s 
     (Real.hasDerivAt_jacobiSn_sq hk z)
   linear_combination (h₁.unique h₂) / 2
 
-/-- For `k² < 1`, the solution `sn^s cn^c dn^d P(sn²)` of Lamé's equation attached to a nonzero
-`P` is not identically zero. -/
-theorem ofReal_lameTypeFactor_mul_eval_ne_zero {k : ℝ} (hk : k ^ 2 < 1) {s c d : Bool}
-    {P : ℝ[X]} (hP : P ≠ 0) :
+/-- For a nonzero polynomial `P` and every real `k`, the function `sn^s cn^c dn^d P(sn²)` is not
+identically zero. -/
+theorem ofReal_lameTypeFactor_mul_eval_ne_zero {k : ℝ} {s c d : Bool} {P : ℝ[X]} (hP : P ≠ 0) :
     (fun z ↦ ((lameTypeFactor k s c d z * P.eval (jacobiSn k z ^ 2) : ℝ) : ℂ)) ≠ 0 := fun h ↦
-  hP (eq_zero_of_forall_lameTypeFactor_mul_eval_eq_zero hk fun z ↦ by
+  hP (eq_zero_of_forall_lameTypeFactor_mul_eval_eq_zero (k := k) fun z ↦ by
     simpa using congrFun h z)
 
 /-- Let `u = sn^s cn^c dn^d P(sn²)` and `w = sn^s' cn^c' dn^d' P'(sn²)` have constant
@@ -961,7 +1107,7 @@ private theorem C_sq_mul_mul_eq_typeFactorSq_mul_wronskian_sq {k : ℝ} (hk : k 
   set w := fun z ↦ lameTypeFactor k s' c' d' z * P'.eval (jacobiSn k z ^ 2) with hw
   set U := typeFactorSq k s c d * P ^ 2 with hU
   set V := typeFactorSq k s' c' d' * P' ^ 2 with hV
-  refine sub_eq_zero.1 (eq_zero_of_forall_lameTypeFactor_mul_eval_eq_zero hk
+  refine sub_eq_zero.1 (eq_zero_of_forall_lameTypeFactor_mul_eval_eq_zero (k := k)
     (s := false) (c := false) (d := false) fun z ↦ ?_)
   have hUz : U.eval (jacobiSn k z ^ 2) = u z ^ 2 := eval_typeFactorSq_mul_sq hk.le s c d P z
   have hVz : V.eval (jacobiSn k z ^ 2) = w z ^ 2 := eval_typeFactorSq_mul_sq hk.le s' c' d' P' z
@@ -1038,8 +1184,8 @@ theorem IsLamePolynomial.type_eq {k : ℝ} (hk₀ : k ≠ 0) (hk : k ^ 2 < 1) {n
     {s c d s' c' d' : Bool} {P P' : ℝ[X]} (hP : IsLamePolynomial n k h s c d P)
     (hP' : IsLamePolynomial n k h s' c' d' P') : s = s' ∧ c = c' ∧ d = d' := by
   have hW := wronskian_ofReal_lameTypeFactor_mul_eval_eq_zero hk₀ hk hP hP'
-  have hu0 := ofReal_lameTypeFactor_mul_eval_ne_zero hk (s := s) (c := c) (d := d) hP.ne_zero
-  have hw0 := ofReal_lameTypeFactor_mul_eval_ne_zero hk (s := s') (c := c') (d := d')
+  have hu0 := ofReal_lameTypeFactor_mul_eval_ne_zero (k := k) (s := s) (c := c) (d := d) hP.ne_zero
+  have hw0 := ofReal_lameTypeFactor_mul_eval_ne_zero (k := k) (s := s') (c := c') (d := d')
     hP'.ne_zero
   have hneg {s c d : Bool} {P : ℝ[X]} (z : ℝ) :
       ((lameTypeFactor k s c d (-z) * P.eval (jacobiSn k (-z) ^ 2) : ℝ) : ℂ) =

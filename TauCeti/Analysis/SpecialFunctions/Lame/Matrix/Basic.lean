@@ -5,17 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Polynomial.Chebyshev
 public import TauCeti.Analysis.SpecialFunctions.Lame.Polynomial
-public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
-import Mathlib.Algebra.Polynomial.Sequence
+public import TauCeti.Algebra.Polynomial.Sequence
+public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence.LinearMap
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
-import TauCeti.RingTheory.Polynomial.DegreeLT
 import TauCeti.RingTheory.Polynomial.Vieta
 
 /-!
-# The tridiagonal matrix of the Lamé polynomials of type `u`
+# Matrix representations of the Lamé operator and the tridiagonal matrix of type `u`
+
+For any type `(s, c, d)`, a matrix representing the shifted Lamé operator in the first
+`n + 1` terms of a polynomial sequence relates coefficient vectors to Lamé polynomials.
+This gives the eigenvalues and eigenvectors for type `u` here and for types `s` and `c` in
+`TauCeti.Analysis.SpecialFunctions.Lame.Matrix.Odd`.
+
+## The matrix of type `u`
 
 For real `ν` and modulus `k`, let (DLMF 29.3.11–29.3.12)
 
@@ -29,7 +34,7 @@ the three-term recurrence satisfied by the Fourier coefficients of the Lamé fun
 in the angle `φ = π/2 − am z`, and `H = 2h − ν(ν + 1)k²` is the corresponding spectral parameter
 (DLMF 29.3.9, 29.6.2).
 
-For `ν = 2n` the entry `γ_{n+1}` vanishes, the recurrence terminates, and `M` is the matrix of the
+For `ν = 2n` the entry `γ_{n+1}` vanishes, allowing truncation, and `M` is the matrix of the
 eigenvalue problem of the Lamé polynomials `P(sn²)` of type `u` and order `2n` in the basis
 `½, cos 2φ, …, cos 2nφ`, that is, `½, T₂(sn), …, T_{2n}(sn)` with the Chebyshev polynomials `T`
 (DLMF §29.15(i)). Concretely, for `k ≠ 0` and `k² < 1`:
@@ -42,13 +47,30 @@ eigenvalue problem of the Lamé polynomials `P(sn²)` of type `u` and order `2n`
 
 ## Main definitions
 
+* `TauCeti.shiftedLamePolynomialOperator ν k s c d` is `2L − ν(ν + 1)k²` for the Lamé
+  polynomial operator `L` of type `(s, c, d)`.
 * `TauCeti.lameAlpha`, `TauCeti.lameBeta`, `TauCeti.lameGamma`: the coefficients `α_p`, `β_p`,
   `γ_p` of DLMF 29.3.11–29.3.12.
 * `TauCeti.lameUMatrix ν k n`: the tridiagonal matrix `M` of DLMF 29.15.2.
 
 ## Main results
 
-* `TauCeti.lamePolynomialOperator_chebyshevT_comp`: in the variable `ξ = sn²`, the operator
+* `Polynomial.Sequence.mulVec_eq_smul_iff_lamePolynomialOperator_sum_eq`,
+  `Polynomial.Sequence.isLamePolynomial_sum_of_mulVec_eq_smul`,
+  `Polynomial.Sequence.exists_mulVec_eq_smul_of_isLamePolynomial`: for any type, the eigenvectors
+  of a matrix representing the shifted Lamé operator in a polynomial sequence are the coefficient
+  vectors of the eigenvectors of `L` and of the Lamé polynomials.
+* `Polynomial.Sequence.eval_charpoly_eq_zero_iff_exists_isLamePolynomial`: for any type, a matrix
+  representing the shifted Lamé operator in a polynomial sequence has the shifted Lamé
+  eigenvalues as its real characteristic roots when `k ≠ 0` and `k² < 1`.
+* `Polynomial.Sequence.two_mul_add_lameTypeDegree_eq_of_represents`: for `k ≠ 0` such an
+  `(n + 1) × (n + 1)` matrix exists only for `ν = 2n + s + c + d`.
+* `TauCeti.exists_strictMono_charpoly_eq_prod_of_isLamePolynomial`: for `k ≠ 0`, `k² < 1`
+  and `ν = 2n + s + c + d`,
+  if all shifted Lamé eigenvalues `2h − shift` are roots of the characteristic polynomial of an
+  `(n + 1) × (n + 1)` matrix, it equals `∏_{m=0}^{n} (X − (2e_m − shift))`, where
+  `e₀ < ⋯ < e_n` enumerate the Lamé eigenvalues.
+* `TauCeti.shiftedLamePolynomialOperator_chebyshevT_comp`: in the variable `ξ = sn²`, the operator
   `2L − ν(ν + 1)k²` of type `u` acts on the Chebyshev polynomials `T_q(2ξ − 1)`, which are
   `cos 2qφ`, by the three-term rule with the coefficients `α`, `β`, `γ`.
 * `TauCeti.exists_isLamePolynomial_of_lameUMatrix_mulVec_eq_smul`: an eigenvector of
@@ -128,7 +150,7 @@ theorem lameUMatrix_def (ν k : ℝ) (n : ℕ) :
     lameUMatrix ν k n = jacobiMatrix (lameAlpha ν k) (lameBeta k) (lameGamma ν k) (n + 1) := (rfl)
 
 /-- For `ν = 2n` the coefficient `γ_{n+1}` vanishes, so the recurrence of the Fourier
-coefficients of type `u` terminates at `p = n`. -/
+coefficients of type `u` admits truncation at `p = n`. -/
 @[simp]
 theorem lameGamma_two_mul_add_one (k : ℝ) (n : ℕ) : lameGamma (2 * n) k (n + 1) = 0 := by
   rw [lameGamma_def]
@@ -144,15 +166,30 @@ theorem lameUMatrix_two_one (k : ℝ) :
     norm_num [lameUMatrix_def, jacobiMatrix_apply, lameAlpha_zero, lameBeta_def, lameGamma_def]
   ring
 
+/-- The operator `2L − ν(ν + 1)k²` on `ℝ[X]`, where `L = lamePolynomialOperator ν k s c d`.
+An eigenvector of `L` with eigenvalue `h` has eigenvalue `H = 2h − ν(ν + 1)k²` for this operator
+(DLMF 29.3.9). -/
+def shiftedLamePolynomialOperator (ν k : ℝ) (s c d : Bool) : ℝ[X] →ₗ[ℝ] ℝ[X] :=
+  (2 : ℝ) • lamePolynomialOperator ν k s c d - (ν * (ν + 1) * k ^ 2) • LinearMap.id
+
+/-- The defining formula of `shiftedLamePolynomialOperator`. -/
+theorem shiftedLamePolynomialOperator_def (ν k : ℝ) (s c d : Bool) :
+    shiftedLamePolynomialOperator ν k s c d =
+      (2 : ℝ) • lamePolynomialOperator ν k s c d - (ν * (ν + 1) * k ^ 2) • LinearMap.id := (rfl)
+
+/-- Evaluation of the shifted Lamé operator on a polynomial. -/
+@[simp] theorem shiftedLamePolynomialOperator_apply (ν k : ℝ) (s c d : Bool) (P : ℝ[X]) :
+    shiftedLamePolynomialOperator ν k s c d P =
+      (2 : ℝ) • lamePolynomialOperator ν k s c d P - (ν * (ν + 1) * k ^ 2) • P := (rfl)
+
 /-- **The type-`u` operator on Chebyshev polynomials.** In the variable `ξ = sn²`, where
 `cos 2φ = 2ξ − 1` for `φ = π/2 − am z`, the operator `2L − ν(ν + 1)k²`, with
 `L = lamePolynomialOperator ν k false false false`, sends `T_q(2ξ − 1)` to
 `½(ν − 2q)(ν + 2q + 1)k² T_{q+1}(2ξ − 1) + 4q²(2 − k²) T_q(2ξ − 1) +
 ½(ν + 2q)(ν − 2q + 1)k² T_{q−1}(2ξ − 1)`. This is the three-term recurrence of the cosine
 coefficients of Lamé's equation in its trigonometric form (DLMF 29.6.3–29.6.4). -/
-theorem lamePolynomialOperator_chebyshevT_comp (ν k : ℝ) (q : ℤ) :
-    (2 : ℝ) • lamePolynomialOperator ν k false false false ((T ℝ q).comp (2 * X - 1)) -
-        (ν * (ν + 1) * k ^ 2) • (T ℝ q).comp (2 * X - 1) =
+theorem shiftedLamePolynomialOperator_chebyshevT_comp (ν k : ℝ) (q : ℤ) :
+    shiftedLamePolynomialOperator ν k false false false ((T ℝ q).comp (2 * X - 1)) =
       ((ν - 2 * q) * (ν + 2 * q + 1) * k ^ 2 / 2) • (T ℝ (q + 1)).comp (2 * X - 1) +
         (4 * q ^ 2 * (2 - k ^ 2)) • (T ℝ q).comp (2 * X - 1) +
         ((ν + 2 * q) * (ν - 2 * q + 1) * k ^ 2 / 2) • (T ℝ (q - 1)).comp (2 * X - 1) := by
@@ -168,7 +205,7 @@ theorem lamePolynomialOperator_chebyshevT_comp (ν k : ℝ) (q : ℤ) :
   simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id,
     mul_comp, sub_comp, one_comp, pow_comp, X_comp, intCast_comp, ofNat_comp, add_comp,
     sub_add_cancel] at h1 h2 h3
-  rw [lamePolynomialOperator_apply]
+  rw [shiftedLamePolynomialOperator_apply, lamePolynomialOperator_apply]
   simp only [smul_eq_C_mul, derivative_comp, derivative_mul, derivative_ofNat, derivative_X,
     derivative_one, Bool.toNat_false, Nat.cast_zero, lameTypeDegree_def, div_eq_mul_inv,
     map_sub, map_add, map_mul, map_ofNat, map_pow, map_intCast, map_one, map_zero]
@@ -178,6 +215,109 @@ theorem lamePolynomialOperator_chebyshevT_comp (ν k : ℝ) (q : ℤ) :
       C (2⁻¹ : ℝ) * C k ^ 2 * (C ν * (C ν + 1) - 4 * (q : ℝ[X]) ^ 2 - 2 * q) * h3 -
       (C k ^ 2 * (C ν * (C ν + 1) - 4 * (q : ℝ[X]) ^ 2 - 2 * q) * (2 * X - 1) *
           (T ℝ q).comp (2 * X - 1) + 2 * C k ^ 2 * q * (T ℝ (q - 1)).comp (2 * X - 1)) * hu
+
+/-! ### From a matrix representation to Lamé eigenvalues -/
+
+section
+
+variable {n : ℕ} {k : ℝ} {s c d : Bool} (S : Polynomial.Sequence ℝ)
+  {M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+
+/-- If `M` represents the shifted operator in the first `n + 1` terms of `S`, its eigenvector
+equation is the Lamé operator equation with eigenvalue `(H + ν(ν + 1)k²)/2`. -/
+theorem _root_.Polynomial.Sequence.mulVec_eq_smul_iff_lamePolynomialOperator_sum_eq {ν : ℝ}
+    (hM : M.Represents (S ∘ Fin.val) (shiftedLamePolynomialOperator ν k s c d))
+    (A : Fin (n + 1) → ℝ) (H : ℝ) :
+    M *ᵥ A = H • A ↔ lamePolynomialOperator ν k s c d (∑ i, A i • S i) =
+      ((H + ν * (ν + 1 : ℝ) * k ^ 2) / 2) • ∑ i, A i • S i := by
+  have hinj :=
+    (S.linearIndependent.comp _ (Fin.val_injective (n := n + 1))).fintypeLinearCombination_injective
+  rw [← hinj.eq_iff, map_smul, hM.congr_fun A, Fintype.linearCombination_apply,
+    shiftedLamePolynomialOperator_apply, sub_eq_iff_eq_add, ← add_smul]
+  simp only [Function.comp_apply]
+  constructor
+  · intro he
+    rw [div_eq_inv_mul, ← smul_smul, ← he, inv_smul_smul₀ (two_ne_zero (α := ℝ))]
+  · intro he
+    rw [he, smul_smul, mul_div_cancel₀ _ (two_ne_zero (α := ℝ))]
+
+variable {ν : ℕ}
+  (hM : M.Represents (S ∘ Fin.val) (shiftedLamePolynomialOperator ν k s c d))
+
+include hM
+
+/-- For `k ≠ 0` and `k² < 1`, a nonzero eigenvector of the shifted operator matrix gives
+the coefficients in `S` of a Lamé polynomial with eigenvalue `(H + ν(ν + 1)k²)/2`. -/
+theorem _root_.Polynomial.Sequence.isLamePolynomial_sum_of_mulVec_eq_smul
+    (hk₀ : k ≠ 0) (hk : k ^ 2 < 1) {A : Fin (n + 1) → ℝ} {H : ℝ} (hA : A ≠ 0)
+    (he : M *ᵥ A = H • A) :
+    IsLamePolynomial ν k ((H + ν * (ν + 1 : ℝ) * k ^ 2) / 2) s c d (∑ i, A i • S i) := by
+  rw [isLamePolynomial_iff_hasEigenvector hk₀ hk, Module.End.hasEigenvector_iff,
+    Module.End.mem_eigenspace_iff]
+  refine ⟨(S.mulVec_eq_smul_iff_lamePolynomialOperator_sum_eq hM A H).mp he, ?_⟩
+  intro hz
+  apply hA
+  apply (S.linearIndependent.comp _ Fin.val_injective).fintypeLinearCombination_injective
+  simpa only [map_zero, Fintype.linearCombination_apply, Function.comp_apply] using hz
+
+/-- For `ν ≤ 2n + s + c + d` and every real `k`, the coefficients of a Lamé polynomial in `S`
+form a nonzero eigenvector of the shifted operator matrix with eigenvalue `2h − ν(ν + 1)k²`. -/
+theorem _root_.Polynomial.Sequence.exists_mulVec_eq_smul_of_isLamePolynomial
+    (hm : ν ≤ 2 * n + lameTypeDegree s c d) {h : ℝ} {P : ℝ[X]}
+    (hP : IsLamePolynomial ν k h s c d P) :
+    ∃ A, A ≠ 0 ∧ M *ᵥ A = (2 * h - ν * (ν + 1 : ℝ) * k ^ 2) • A ∧
+      ∑ i, A i • S i = P := by
+  have hd := hP.two_mul_natDegree_add_lameTypeDegree
+  have hdeg : P.natDegree < n + 1 := by omega
+  obtain ⟨A, rfl⟩ := S.exists_sum_fin_smul_eq
+    (fun i _ ↦ isUnit_iff_ne_zero.2 (leadingCoeff_ne_zero.2 (S.ne_zero i)))
+    (degree_le_natDegree.trans_lt (by exact_mod_cast hdeg) : P.degree < ↑(n + 1 : ℕ))
+  refine ⟨A, fun h0 ↦ hP.ne_zero (by simp [h0]), ?_, rfl⟩
+  rw [S.mulVec_eq_smul_iff_lamePolynomialOperator_sum_eq hM, sub_add_cancel,
+    mul_div_cancel_left₀ _ (two_ne_zero (α := ℝ))]
+  exact Module.End.mem_eigenspace_iff.1 hP.hasEigenvector.1
+
+/-- For `k ≠ 0`, the shifted operator of order `ν` and type `(s, c, d)` has an
+`(n + 1) × (n + 1)` matrix in the first terms of `S` only if `ν = 2n + s + c + d`. -/
+theorem _root_.Polynomial.Sequence.two_mul_add_lameTypeDegree_eq_of_represents (hk₀ : k ≠ 0) :
+    2 * n + lameTypeDegree s c d = ν := by
+  -- compare the coefficients of `ξ^{n+1}` in the last column
+  have h := congrArg (fun P : ℝ[X] ↦ P.coeff (n + 1)) (Matrix.represents_iff'.1 hM (Fin.last n))
+  have h0 (i : ℕ) (hi : i ≤ n) (j : ℕ) (hj : n < j) : (S i).coeff j = 0 :=
+    coeff_eq_zero_of_degree_lt (by rw [S.degree_eq]; exact_mod_cast hi.trans_lt hj)
+  have hS : (S n).coeff n ≠ 0 := coeff_ne_zero_of_eq_degree (S.degree_eq n)
+  simp only [Function.comp_apply, Fin.val_last, finsetSum_coeff, smul_eq_mul,
+    AddMonoidAlgebra.coeff_smul_apply, shiftedLamePolynomialOperator_apply, coeff_sub,
+    coeff_succ_lamePolynomialOperator,
+    h0 n le_rfl _ (Nat.lt_succ_self n), h0 n le_rfl (n + 2) (by omega),
+    h0 _ (Nat.le_of_lt_succ (Fin.is_lt _)) _ (Nat.lt_succ_self n), mul_zero,
+    Finset.sum_const_zero, add_zero, sub_zero] at h
+  have h1 : ((ν : ℝ) - (2 * n + lameTypeDegree s c d)) * (ν + (2 * n + lameTypeDegree s c d) + 1) =
+      0 := by
+    refine (mul_eq_zero.1 ?_).resolve_right (mul_ne_zero (pow_ne_zero 2 hk₀) hS)
+    linear_combination -h / 2
+  have h2 := (mul_eq_zero.1 h1).resolve_right (by positivity)
+  exact_mod_cast (sub_eq_zero.1 h2).symm
+
+/-- For `k ≠ 0` and `k² < 1`, the real roots of the characteristic polynomial of the shifted
+operator matrix are precisely the shifted Lamé eigenvalues `2h − ν(ν + 1)k²`. -/
+theorem _root_.Polynomial.Sequence.eval_charpoly_eq_zero_iff_exists_isLamePolynomial
+    (hk₀ : k ≠ 0) (hk : k ^ 2 < 1) (H : ℝ) :
+    M.charpoly.eval H = 0 ↔
+      ∃ P, IsLamePolynomial ν k ((H + ν * (ν + 1 : ℝ) * k ^ 2) / 2) s c d P := by
+  rw [← IsRoot.def, Matrix.isRoot_charpoly_iff_exists_mulVec_eq_smul]
+  constructor
+  · rintro ⟨A, hA, he⟩
+    exact ⟨_, S.isLamePolynomial_sum_of_mulVec_eq_smul hM hk₀ hk hA he⟩
+  · rintro ⟨P, hP⟩
+    obtain ⟨A, hA, he, -⟩ :=
+      S.exists_mulVec_eq_smul_of_isLamePolynomial hM
+        (S.two_mul_add_lameTypeDegree_eq_of_represents hM hk₀).ge hP
+    refine ⟨A, hA, he.trans ?_⟩
+    congr 1
+    ring
+
+end
 
 /-! ### The basis `½, T₁(2ξ − 1), T₂(2ξ − 1), …` -/
 
@@ -217,40 +357,27 @@ private def lameUSeq : Polynomial.Sequence ℝ where
 
 private theorem lameUSeq_apply (q : ℕ) : lameUSeq q = lameUBasis q := (rfl)
 
-/-- The type-`u` operator `2L − ν(ν + 1)k²` of DLMF 29.15.2, whose eigenvalue for the Lamé
-polynomial of eigenvalue `h` is `H = 2h − ν(ν + 1)k²`. -/
-private def lameUOperator (ν k : ℝ) : ℝ[X] →ₗ[ℝ] ℝ[X] :=
-  (2 : ℝ) • lamePolynomialOperator ν k false false false - (ν * (ν + 1) * k ^ 2) • LinearMap.id
-
-/-- `lamePolynomialOperator_chebyshevT_comp` with scalar multiplications. -/
-private theorem lameUOperator_chebyshevT_comp (ν k : ℝ) (q : ℤ) :
-    lameUOperator ν k ((T ℝ q).comp (2 * X - 1)) =
-      ((ν - 2 * q) * (ν + 2 * q + 1) * k ^ 2 / 2) • (T ℝ (q + 1)).comp (2 * X - 1) +
-        (4 * q ^ 2 * (2 - k ^ 2)) • (T ℝ q).comp (2 * X - 1) +
-        ((ν + 2 * q) * (ν - 2 * q + 1) * k ^ 2 / 2) • (T ℝ (q - 1)).comp (2 * X - 1) := by
-  simpa [lameUOperator] using lamePolynomialOperator_chebyshevT_comp ν k q
-
-/-- The three-term rule of `lameUOperator` on the basis `lameUBasis`: the column `q` of `M`. -/
+/-- The shifted operator on the basis `lameUBasis`: the column `q` of `M`. -/
 private theorem lameUOperator_lameUBasis (ν k : ℝ) (q : ℕ) :
-    lameUOperator ν k (lameUBasis q) =
+    shiftedLamePolynomialOperator ν k false false false (lameUBasis q) =
       lameGamma ν k (q + 1) • lameUBasis (q + 1) + lameBeta k q • lameUBasis q +
         if q = 0 then 0 else lameAlpha ν k (q - 1) • lameUBasis (q - 1) := by
   rcases q with _ | _ | q
   · -- `T_{-1} = T_1`, and the factor `½` of the constant term.
-    have key := lameUOperator_chebyshevT_comp ν k 0
+    have key := shiftedLamePolynomialOperator_chebyshevT_comp ν k 0
     simp only [Int.cast_zero, zero_add, zero_sub, Chebyshev.T_neg_one, Chebyshev.T_zero,
       Chebyshev.T_one, one_comp] at key
     rw [lameUBasis_zero, map_smul, key, lameUBasis_succ, lameGamma_def, lameBeta_def]
     simp only [ite_true, add_zero, Nat.cast_zero, zero_add, Nat.cast_one, Chebyshev.T_one,
       X_comp]
     module
-  · have key := lameUOperator_chebyshevT_comp ν k 1
+  · have key := shiftedLamePolynomialOperator_chebyshevT_comp ν k 1
     simp only [Int.cast_one, sub_self, Chebyshev.T_zero, one_comp] at key
     simp only [lameUBasis_succ, lameUBasis_zero, Nat.cast_zero, zero_add, Nat.cast_one,
       one_ne_zero, ite_false, Nat.sub_self, lameAlpha_zero, lameGamma_def, lameBeta_def, key]
     norm_num
     module
-  · have key := lameUOperator_chebyshevT_comp ν k ((q + 1 : ℕ) + 1)
+  · have key := shiftedLamePolynomialOperator_chebyshevT_comp ν k ((q + 1 : ℕ) + 1)
     simp only [lameUBasis_succ, Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false,
       Nat.add_sub_cancel, lameGamma_def, lameBeta_def,
       lameAlpha_of_ne_zero _ _ (Nat.succ_ne_zero q), key]
@@ -266,86 +393,14 @@ private theorem lameUSum_apply (n : ℕ) (A : Fin (n + 1) → ℝ) :
     lameUSum n A = ∑ i, A i • lameUBasis i :=
   Fintype.linearCombination_apply ℝ _ A
 
-private theorem injective_lameUSum (n : ℕ) : Function.Injective (lameUSum n) := by
-  rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-  intro A hA
-  have hli := lameUSeq.linearIndependent.comp ((↑) : Fin (n + 1) → ℕ) Fin.val_injective
-  refine funext (Fintype.linearIndependent_iff.1 hli A ?_)
-  simpa only [Function.comp_apply, lameUSeq_apply, lameUSum_apply] using hA
-
-/-- Every polynomial of degree at most `n` is `½A₀ + Σ_{p=1}^{n} A_{2p} T_p(2ξ − 1)`. -/
-private theorem exists_lameUSum_eq {n : ℕ} {P : ℝ[X]} (hP : P.natDegree ≤ n) :
-    ∃ A, lameUSum n A = P := by
-  have hspan := lameUSeq.span_degreeLT (m := n + 1)
-    fun i _ ↦ isUnit_iff_ne_zero.2 (leadingCoeff_lameUBasis_ne_zero i)
-  have hmem : P ∈ Submodule.span ℝ (Set.range fun i : Fin (n + 1) ↦ lameUBasis i) := by
-    have hrange :
-        (Set.range fun i : Fin (n + 1) ↦ lameUBasis i) = lameUSeq '' Set.Iio (n + 1) := by
-      rw [← Fin.range_val, ← Set.range_comp]
-      simp only [Function.comp_def, lameUSeq_apply]
-    rw [hrange, hspan]
-    exact mem_degreeLT_succ_iff_natDegree_le.2 hP
-  rw [← Fintype.range_linearCombination] at hmem
-  exact hmem
-
-/-- The column `q` of the matrix `M` lists the coordinates of the image of the `q`-th basis vector,
-provided `γ_{n+1} = 0`. -/
-private theorem sum_lameUMatrix_smul_lameUBasis {ν k : ℝ} {n : ℕ} (hγ : lameGamma ν k (n + 1) = 0)
-    (q : Fin (n + 1)) :
-    ∑ p, lameUMatrix ν k n p q • lameUBasis p = lameUOperator ν k (lameUBasis q) := by
-  rw [lameUOperator_lameUBasis, Finset.sum_fin_eq_sum_range]
-  -- Only the entries in rows `q - 1`, `q` and `q + 1` of column `q` survive.
-  trans ∑ p ∈ Finset.range (n + 1),
-    ((if p = (q : ℕ) then lameBeta k q • lameUBasis q else 0) +
-      (if p + 1 = (q : ℕ) then lameAlpha ν k p • lameUBasis p else 0) +
-      (if p = (q : ℕ) + 1 then lameGamma ν k ((q : ℕ) + 1) • lameUBasis ((q : ℕ) + 1) else 0))
-  · refine Finset.sum_congr rfl fun p hp ↦ ?_
-    rw [dite_eq_left (Finset.mem_range.1 hp), lameUMatrix_def]
-    obtain rfl | h | h | h : p = (q : ℕ) ∨ (q : ℕ) = p + 1 ∨ p = (q : ℕ) + 1 ∨
-        (p + 1 < (q : ℕ) ∨ (q : ℕ) + 1 < p) := by omega
-    · rw [Fin.eta, jacobiMatrix_apply_self]
-      simp
-    · rw [jacobiMatrix_apply_superdiag _ _ _ h]
-      have h₁ : p ≠ (q : ℕ) := by omega
-      have h₃ : p ≠ (q : ℕ) + 1 := by omega
-      rw [ite_eq_right h₁, ite_eq_left h.symm, ite_eq_right h₃, zero_add, add_zero]
-    · rw [jacobiMatrix_apply_subdiag _ _ _ h]
-      have h₁ : p ≠ (q : ℕ) := by omega
-      have h₂ : p + 1 ≠ (q : ℕ) := by omega
-      rw [ite_eq_right h₁, ite_eq_right h₂, ite_eq_left h, zero_add, zero_add]
-      subst h
-      rfl
-    · rw [jacobiMatrix_apply_eq_zero _ _ _ h]
-      have h₁ : p ≠ (q : ℕ) := by omega
-      have h₂ : p + 1 ≠ (q : ℕ) := by omega
-      have h₃ : p ≠ (q : ℕ) + 1 := by omega
-      simp [h₁, h₂, h₃]
-  simp only [Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_range, q.isLt, ite_true]
-  obtain ⟨q, hq⟩ := q
-  have hγ' : (if q + 1 < n + 1 then lameGamma ν k (q + 1) • lameUBasis (q + 1) else 0) =
-      lameGamma ν k (q + 1) • lameUBasis (q + 1) := by
-    split_ifs with h
-    · rfl
-    · rw [show q = n by omega, hγ, zero_smul]
-  rcases q with _ | q
-  · simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false, Finset.sum_const_zero,
-      ite_true] at hγ' ⊢
-    rw [hγ']
-    abel
-  · simp only [Nat.add_right_cancel_iff, Finset.sum_ite_eq', Finset.mem_range,
-      Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false, Nat.add_sub_cancel] at hγ' ⊢
-    rw [ite_eq_left (by omega), hγ']
-    abel
-
-/-- **`M` is the matrix of `2L − ν(ν + 1)k²` in the basis `½, T₁(2ξ − 1), …, T_n(2ξ − 1)`**,
-provided `γ_{n+1} = 0`. -/
-private theorem lameUOperator_lameUSum {ν k : ℝ} {n : ℕ} (hγ : lameGamma ν k (n + 1) = 0)
-    (A : Fin (n + 1) → ℝ) :
-    lameUOperator ν k (lameUSum n A) = lameUSum n (lameUMatrix ν k n *ᵥ A) := by
-  simp only [lameUSum_apply, map_sum, map_smul, Matrix.mulVec, dotProduct, Finset.sum_smul,
-    ← sum_lameUMatrix_smul_lameUBasis hγ, Finset.smul_sum, smul_smul]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by rw [mul_comm]
+private theorem lameUMatrix_represents (k : ℝ) (n : ℕ) :
+    (lameUMatrix (2 * n) k n).Represents (fun i : Fin (n + 1) ↦ lameUSeq i)
+      (shiftedLamePolynomialOperator ((2 * n : ℕ) : ℝ) k false false false) := by
+  rw [lameUMatrix_def]
+  push_cast
+  exact jacobiMatrix_represents _ _ _ (v := lameUSeq)
+    (fun j _ ↦ by simpa only [lameUSeq_apply] using lameUOperator_lameUBasis (2 * n) k j)
+    (by rw [lameGamma_two_mul_add_one, zero_smul])
 
 /-- The value at `ξ = sn²(z)` of `lameUSum n A`, in Chebyshev form (DLMF 29.15.43). -/
 private theorem eval_lameUSum (n : ℕ) (A : Fin (n + 1) → ℝ) (x : ℝ) :
@@ -398,29 +453,19 @@ theorem exists_isLamePolynomial_of_lameUMatrix_mulVec_eq_smul (hk₀ : k ≠ 0) 
           A 0 / 2 +
             ∑ p : Fin n, A p.succ * Real.cos (2 * ((p : ℕ) + 1) * (π / 2 - jacobiAm k z)) := by
   refine ⟨lameUSum n A, ?_, eval_lameUSum_jacobiSn n A k⟩
-  have hP : lameUSum n A ≠ 0 := fun h0 ↦ hA (injective_lameUSum n (h0.trans (map_zero _).symm))
-  have hE := lameUOperator_lameUSum (lameGamma_two_mul_add_one k n) A
-  rw [hMA, map_smul, lameUOperator] at hE
-  simp only [LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.id_apply] at hE
-  rw [isLamePolynomial_iff_hasEigenvector hk₀ hk, Module.End.hasEigenvector_iff]
-  refine ⟨Module.End.mem_eigenspace_iff.2 ?_, hP⟩
-  have h2 : (2 : ℝ) • lamePolynomialOperator (2 * n) k false false false (lameUSum n A) =
-      (H + 2 * n * (2 * n + 1) * k ^ 2) • lameUSum n A := by
-    rw [add_smul, ← hE]
-    abel
-  push_cast
-  rw [← inv_smul_smul₀ (two_ne_zero (α := ℝ))
-    (lamePolynomialOperator (2 * n) k false false false (lameUSum n A)), h2, smul_smul,
-    div_eq_inv_mul]
+  rw [lameUSum_apply]
+  simpa only [lameUSeq_apply, Nat.cast_mul, Nat.cast_ofNat] using
+    lameUSeq.isLamePolynomial_sum_of_mulVec_eq_smul
+      (lameUMatrix_represents k n) hk₀ hk hA hMA
 
 /-- **A Lamé polynomial of type `u` gives an eigenvector of `M`** (DLMF 29.15.1–29.15.7, 29.15.43),
-the converse of `exists_isLamePolynomial_of_lameUMatrix_mulVec_eq_smul`. Let `k² < 1` and let `P` be
-a Lamé polynomial of type `u` and order `2n` with eigenvalue `h`. Then there is a nonzero vector
-`(A₀, A₂, …, A_{2n})`, here `A p = A_{2p}`, with `M A = (2h − 2n(2n + 1)k²) A` for
+the converse of `exists_isLamePolynomial_of_lameUMatrix_mulVec_eq_smul`. Let `P` be a Lamé
+polynomial of type `u` and order `2n` with eigenvalue `h`, for any real `k`. Then there is a nonzero
+vector `(A₀, A₂, …, A_{2n})`, here `A p = A_{2p}`, with `M A = (2h − 2n(2n + 1)k²) A` for
 `M = lameUMatrix (2n) k n`, whose entries are the Fourier coefficients of `P`:
 `P(sn² z) = ½A₀ + Σ_{p=1}^{n} A_{2p} T_{2p}(sn z) = ½A₀ + Σ_{p=1}^{n} A_{2p} cos 2pφ`
 with `φ = π/2 − am z`. -/
-theorem exists_lameUMatrix_mulVec_eq_smul_of_isLamePolynomial (hk : k ^ 2 < 1) {n : ℕ} {h : ℝ}
+theorem exists_lameUMatrix_mulVec_eq_smul_of_isLamePolynomial {n : ℕ} {h : ℝ}
     {P : ℝ[X]} (hP : IsLamePolynomial (2 * n) k h false false false P) :
     ∃ A : Fin (n + 1) → ℝ, A ≠ 0 ∧
       lameUMatrix (2 * n) k n *ᵥ A = (2 * h - 2 * n * (2 * n + 1) * k ^ 2) • A ∧
@@ -429,18 +474,12 @@ theorem exists_lameUMatrix_mulVec_eq_smul_of_isLamePolynomial (hk : k ^ 2 < 1) {
         P.eval (jacobiSn k z ^ 2) =
           A 0 / 2 +
             ∑ p : Fin n, A p.succ * Real.cos (2 * ((p : ℕ) + 1) * (π / 2 - jacobiAm k z)) := by
-  have hdeg : P.natDegree ≤ n := by
-    have := hP.two_mul_natDegree_add_lameTypeDegree
-    simp only [lameTypeDegree_def, Bool.toNat_false, add_zero] at this
-    omega
-  obtain ⟨A, rfl⟩ := exists_lameUSum_eq hdeg
-  refine ⟨A, fun h0 ↦ hP.ne_zero (by rw [h0, map_zero]), injective_lameUSum n ?_,
-    eval_lameUSum_jacobiSn n A k⟩
-  have hL := Module.End.mem_eigenspace_iff.1 ((isLamePolynomial_iff hk).1 hP).2.1
-  rw [← lameUOperator_lameUSum (lameGamma_two_mul_add_one k n), map_smul, lameUOperator]
-  simp only [LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.id_apply]
-  push_cast at hL
-  rw [hL, smul_smul, ← sub_smul]
+  obtain ⟨A, hA, he, rfl⟩ :=
+    lameUSeq.exists_mulVec_eq_smul_of_isLamePolynomial
+      (lameUMatrix_represents k n) (by simp [lameTypeDegree_def]) hP
+  refine ⟨A, hA, ?_, ?_⟩
+  · simpa only [Nat.cast_mul, Nat.cast_ofNat] using he
+  · simpa only [lameUSum_apply, lameUSeq_apply] using eval_lameUSum_jacobiSn n A k
 
 /-- **The eigenvalues of `M` are the Lamé eigenvalues of type `u`** (DLMF 29.15.7): for `k ≠ 0` and
 `k² < 1`, a real `H` is a root of the characteristic polynomial of `lameUMatrix (2n) k n` exactly
@@ -449,16 +488,31 @@ theorem eval_charpoly_lameUMatrix_eq_zero_iff (hk₀ : k ≠ 0) (hk : k ^ 2 < 1)
     (lameUMatrix (2 * n) k n).charpoly.eval H = 0 ↔
       ∃ P, IsLamePolynomial (2 * n) k ((H + 2 * n * (2 * n + 1) * k ^ 2) / 2)
         false false false P := by
-  rw [← IsRoot.def, Matrix.isRoot_charpoly_iff_exists_mulVec_eq_smul]
-  constructor
-  · rintro ⟨A, hA, hMA⟩
-    obtain ⟨P, hP, -⟩ := exists_isLamePolynomial_of_lameUMatrix_mulVec_eq_smul hk₀ hk hA hMA
-    exact ⟨P, hP⟩
-  · rintro ⟨P, hP⟩
-    obtain ⟨A, hA, hMA, -⟩ := exists_lameUMatrix_mulVec_eq_smul_of_isLamePolynomial hk hP
-    refine ⟨A, hA, hMA.trans ?_⟩
-    congr 1
-    ring
+  simpa only [Nat.cast_mul, Nat.cast_ofNat] using
+    lameUSeq.eval_charpoly_eq_zero_iff_exists_isLamePolynomial
+      (lameUMatrix_represents k n) hk₀ hk H
+
+/-- Let `k ≠ 0`, `k² < 1` and `ν = 2n + s + c + d`. Suppose that for each Lamé eigenvalue
+`h` of order `ν` and type `(s, c, d)`, the number `2h − shift` is a characteristic root of the
+`(n + 1) × (n + 1)` matrix `M`. Then these eigenvalues have an increasing enumeration
+`e₀ < ⋯ < e_n` and the characteristic polynomial is `∏ₘ (X − (2eₘ − shift))`. -/
+theorem exists_strictMono_charpoly_eq_prod_of_isLamePolynomial (hk₀ : k ≠ 0) (hk : k ^ 2 < 1)
+    {s c d : Bool} {ν n : ℕ} (hm : 2 * n + lameTypeDegree s c d = ν)
+    (M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) (shift : ℝ)
+    (hroot : ∀ H, (∃ P, IsLamePolynomial ν k ((H + shift) / 2) s c d P) →
+      M.charpoly.eval H = 0) :
+    ∃ e : Fin (n + 1) → ℝ, StrictMono e ∧
+      Set.range e = {h : ℝ | ∃ P, IsLamePolynomial ν k h s c d P} ∧
+      M.charpoly = ∏ m, (X - C (2 * e m - shift)) := by
+  obtain ⟨e, he, hrange⟩ := exists_strictMono_range_eq_setOf_isLamePolynomial hk₀ hk hm
+  refine ⟨e, he, hrange, ?_⟩
+  -- A monic polynomial of degree `n + 1` with `n + 1` distinct roots `H_m` is `∏ (X - H_m)`.
+  refine eq_prod_X_sub_C_of_monic_of_isRoot (Matrix.charpoly_monic _)
+    (by simp [Matrix.charpoly_natDegree_eq_dim])
+    (fun i _ j _ hij ↦ he.injective (by simpa using hij)) fun m _ ↦ ?_
+  apply hroot
+  rw [show (2 * e m - shift + shift) / 2 = e m by ring]
+  exact hrange.subset (Set.mem_range_self m)
 
 /-- **The characteristic polynomial of `M`** (DLMF 29.15.3, 29.15.7): for `k ≠ 0` and `k² < 1`, if
 `e₀ < ⋯ < e_n` are the eigenvalues of the Lamé polynomials of type `u` and order `2n`, then the
@@ -468,16 +522,9 @@ theorem exists_strictMono_charpoly_lameUMatrix_eq_prod (hk₀ : k ≠ 0) (hk : k
     ∃ e : Fin (n + 1) → ℝ, StrictMono e ∧
       Set.range e = {h : ℝ | ∃ P, IsLamePolynomial (2 * n) k h false false false P} ∧
       (lameUMatrix (2 * n) k n).charpoly =
-        ∏ m, (X - C (2 * e m - 2 * n * (2 * n + 1) * k ^ 2)) := by
-  obtain ⟨e, he, hrange⟩ := exists_strictMono_range_eq_setOf_isLamePolynomial hk₀ hk
-    (s := false) (c := false) (d := false) (n := 2 * n) (m := n) (by simp [lameTypeDegree_def])
-  refine ⟨e, he, hrange, ?_⟩
-  -- A monic polynomial of degree `n + 1` with `n + 1` distinct roots `H_m` is `∏ (X - H_m)`.
-  refine eq_prod_X_sub_C_of_monic_of_isRoot (Matrix.charpoly_monic _)
-    (by simp [Matrix.charpoly_natDegree_eq_dim])
-    (fun i _ j _ hij ↦ he.injective (by simpa using hij)) fun m _ ↦ ?_
-  rw [IsRoot.def, eval_charpoly_lameUMatrix_eq_zero_iff hk₀ hk,
-    show (2 * e m - 2 * n * (2 * n + 1) * k ^ 2 + 2 * n * (2 * n + 1) * k ^ 2) / 2 = e m by ring]
-  exact hrange.subset (Set.mem_range_self m)
+        ∏ m, (X - C (2 * e m - 2 * n * (2 * n + 1) * k ^ 2)) :=
+  exists_strictMono_charpoly_eq_prod_of_isLamePolynomial hk₀ hk
+    (by simp [lameTypeDegree_def]) _ _
+    (fun H ↦ (eval_charpoly_lameUMatrix_eq_zero_iff hk₀ hk n H).2)
 
 end TauCeti

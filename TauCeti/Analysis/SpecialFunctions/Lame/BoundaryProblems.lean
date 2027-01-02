@@ -118,7 +118,7 @@ theorem deriv_hillWI_lamePotential_eq_zero (hk : k ^ 2 < 1)
     (hP : IsLamePolynomial n k h false false d P) :
     deriv (hillWI (lamePotential n k) h) (legendreK k) = 0 :=
   (deriv_hillWI_lamePotential_eq_zero_iff hk n h).2
-    ⟨_, hP.isHillSolution, ofReal_lameTypeFactor_mul_eval_ne_zero hk hP.ne_zero,
+    ⟨_, hP.isHillSolution, ofReal_lameTypeFactor_mul_eval_ne_zero hP.ne_zero,
       fun z ↦ by dsimp only; rw [lameTypeFactor_mul_eval_neg]; simp,
       fun z ↦ by dsimp only; rw [lameTypeFactor_mul_eval_add_two_mul_legendreK hk]; simp⟩
 
@@ -129,7 +129,7 @@ theorem hillWI_lamePotential_eq_zero (hk : k ^ 2 < 1)
     (hP : IsLamePolynomial n k h false true d P) :
     hillWI (lamePotential n k) h (legendreK k) = 0 :=
   (hillWI_lamePotential_eq_zero_iff hk n h).2
-    ⟨_, hP.isHillSolution, ofReal_lameTypeFactor_mul_eval_ne_zero hk hP.ne_zero,
+    ⟨_, hP.isHillSolution, ofReal_lameTypeFactor_mul_eval_ne_zero hP.ne_zero,
       fun z ↦ by dsimp only; rw [lameTypeFactor_mul_eval_neg]; simp,
       fun z ↦ by dsimp only; rw [lameTypeFactor_mul_eval_add_two_mul_legendreK hk]; simp⟩
 
@@ -140,7 +140,7 @@ theorem deriv_hillWII_lamePotential_eq_zero (hk : k ^ 2 < 1)
     (hP : IsLamePolynomial n k h true false d P) :
     deriv (hillWII (lamePotential n k) h) (legendreK k) = 0 :=
   (deriv_hillWII_lamePotential_eq_zero_iff hk n h).2
-    ⟨_, hP.isHillSolution, ofReal_lameTypeFactor_mul_eval_ne_zero hk hP.ne_zero,
+    ⟨_, hP.isHillSolution, ofReal_lameTypeFactor_mul_eval_ne_zero hP.ne_zero,
       fun z ↦ by dsimp only; rw [lameTypeFactor_mul_eval_neg]; simp,
       fun z ↦ by dsimp only; rw [lameTypeFactor_mul_eval_add_two_mul_legendreK hk]; simp⟩
 
@@ -151,7 +151,7 @@ theorem hillWII_lamePotential_eq_zero (hk : k ^ 2 < 1)
     (hP : IsLamePolynomial n k h true true d P) :
     hillWII (lamePotential n k) h (legendreK k) = 0 :=
   (hillWII_lamePotential_eq_zero_iff hk n h).2
-    ⟨_, hP.isHillSolution, ofReal_lameTypeFactor_mul_eval_ne_zero hk hP.ne_zero,
+    ⟨_, hP.isHillSolution, ofReal_lameTypeFactor_mul_eval_ne_zero hP.ne_zero,
       fun z ↦ by dsimp only; rw [lameTypeFactor_mul_eval_neg]; simp,
       fun z ↦ by dsimp only; rw [lameTypeFactor_mul_eval_add_two_mul_legendreK hk]; simp⟩
 
