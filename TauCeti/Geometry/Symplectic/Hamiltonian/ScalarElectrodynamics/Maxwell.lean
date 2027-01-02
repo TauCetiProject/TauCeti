@@ -129,12 +129,14 @@ theorem linearLegendreMap_coupledLagrangian_snd_apply (q v h : Q) :
   rw [linearLegendreMap_coupledLagrangian_snd_apply]
   simp
 
-/-- The scalar component of the coupled momentum is the scalar Legendre covector. -/
+/-- The scalar part of the coupled momentum is twice the real Riesz covector of the
+covariant time derivative. -/
 @[simp↓] theorem scalarPart_linearLegendreMap_coupledLagrangian_snd (q v : Q) :
     scalarPart (linearLegendreMap (coupledLagrangian e m u da dA) (q, v)).2 =
-      (linearLegendreMap (lagrangian e m q.2.1 q.2.2 u) (q.1, v.1)).2 := by
+      2 • innerSL ℝ (covariantDeriv e q.2.1 q.1 v.1) := by
   ext h
-  rw [scalarPart_apply, linearLegendreMap_coupledLagrangian_snd_apply]
+  rw [scalarPart_apply, linearLegendreMap_coupledLagrangian_snd_apply,
+    linearLegendreMap_snd, (hasFDerivAt_lagrangian e m q.2.1 q.2.2 u q.1 v.1).fderiv]
   simp
 
 /-- The electric component is the spatial velocity minus the temporal gradient. -/
@@ -154,7 +156,8 @@ theorem linearLegendreMap_coupledLagrangian_snd_eq_iff (q v : Q) (p : StrongDual
   · intro hp
     have hs : (linearLegendreMap (lagrangian e m q.2.1 q.2.2 u) (q.1, v.1)).2 =
         scalarPart p := by
-      rw [← hp, scalarPart_linearLegendreMap_coupledLagrangian_snd]
+      rw [← hp, scalarPart_linearLegendreMap_coupledLagrangian_snd, linearLegendreMap_snd,
+        (hasFDerivAt_lagrangian e m q.2.1 q.2.2 u q.1 v.1).fderiv]
     have he : v.2.2 - da = electricPart p := by
       rw [← hp, electricPart_linearLegendreMap_coupledLagrangian_snd]
     refine ⟨hp ▸ linearLegendreMap_coupledLagrangian_snd_apply_temporal_eq_zero e m u da dA q v,
@@ -171,7 +174,8 @@ theorem linearLegendreMap_coupledLagrangian_snd_eq_iff (q v : Q) (p : StrongDual
 
 /-- Every covector satisfying the primary constraint occurs at every prescribed
 value of the temporal velocity. -/
-theorem exists_velocity_iff (q : Q) (p : StrongDual ℝ Q) (r : ℝ) :
+theorem exists_linearLegendreMap_coupledLagrangian_eq_iff
+    (q : Q) (p : StrongDual ℝ Q) (r : ℝ) :
     (∃ v : Q, v.2.1 = r ∧
       linearLegendreMap (coupledLagrangian e m u da dA) (q, v) = (q, p)) ↔
       p (0, 1, 0) = 0 := by
@@ -189,8 +193,10 @@ derivative of the temporal potential have the same image. -/
 theorem not_injective_linearLegendreMap_coupledLagrangian :
     ¬Function.Injective (linearLegendreMap (coupledLagrangian e m u da dA)) := by
   intro hinj
-  obtain ⟨v, hv, h⟩ := (exists_velocity_iff e m u da dA 0 0 0).mpr (zero_apply _)
-  obtain ⟨w, hw, h'⟩ := (exists_velocity_iff e m u da dA 0 0 1).mpr (zero_apply _)
+  obtain ⟨v, hv, h⟩ :=
+    (exists_linearLegendreMap_coupledLagrangian_eq_iff e m u da dA 0 0 0).mpr (zero_apply _)
+  obtain ⟨w, hw, h'⟩ :=
+    (exists_linearLegendreMap_coupledLagrangian_eq_iff e m u da dA 0 0 1).mpr (zero_apply _)
   have : v = w := congrArg Prod.snd (hinj (h.trans h'.symm))
   exact zero_ne_one (hv.symm.trans ((congrArg (fun x : Q ↦ x.2.1) this).trans hw))
 

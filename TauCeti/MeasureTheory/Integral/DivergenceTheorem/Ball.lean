@@ -51,13 +51,21 @@ of the mean-value property for harmonic functions
 (`InnerProductSpace.HarmonicOnNhd.integral_toSphere_eq`), applied to the flux instead of the
 sphere average.
 
+If `div V` is integrable, the flux through expanding spheres tends to the integral of `div V`.
+In dimension `n`, a `C¹` field equal to `k x / ‖x‖ⁿ` outside a ball has total flux
+`k n μ(B₁)` for the additive Haar measure `μ`.
+
 ## Main results
 
 * `TauCeti.setIntegral_ball_sdiff_closedBall_trace_fderiv`: the divergence theorem on a spherical
   shell.
 * `TauCeti.flux_sphere_eq_of_trace_fderiv_eq_zero`: a divergence-free field on a punctured ball
   has the same flux through all spheres about the centre.
-* `TauCeti.setIntegral_ball_trace_fderiv`: the divergence theorem on a ball.
+* `TauCeti.setIntegral_ball_trace_fderiv` gives the divergence theorem on a ball.
+* `TauCeti.tendsto_flux_sphere_of_integrable_trace_fderiv` gives the flux limit at infinity.
+* `TauCeti.hasCompactSupport_trace_fderiv_of_coulomb` shows that a Coulomb tail gives
+  compactly supported divergence.
+* `TauCeti.integral_trace_fderiv_of_coulomb` computes its integral from the tail coefficient.
 
 ## References
 

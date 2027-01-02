@@ -48,6 +48,7 @@ private theorem momentum_eq_extend (p : StrongDual ℝ ℂ) :
     momentum p = (p.extendRCLike 1 : ℂ) / 2 := by
   simp [momentum, StrongDual.extendRCLikeₗ_apply, div_eq_mul_inv]
 
+/-- The real covector `p` has complex momentum `(p 1 − i p i) / 2`. -/
 theorem momentum_eq (p : StrongDual ℝ ℂ) :
     momentum p = ((p 1 : ℂ) - I * (p I : ℂ)) / 2 := by
   simp [momentum_eq_extend, StrongDual.extendRCLike_apply]
@@ -65,6 +66,11 @@ theorem apply_eq_two_mul_re (p : StrongDual ℝ ℂ) (h : ℂ) :
       _ = 2 * (L 1 / 2 * h) := by ring
   rw [hl] at hr
   simpa using hr.symm
+
+/-- A prescribed complex momentum `z` pairs with a variation `h` as `2 Re(z h)`. -/
+@[simp]
+theorem momentum_symm_apply (z h : ℂ) : momentum.symm z h = 2 * (z * h).re := by
+  rw [apply_eq_two_mul_re, LinearEquiv.apply_symm_apply]
 
 /-- Pairing the momentum with the field variation and its conjugate recovers
 the real covector without a factor of two. -/
@@ -85,6 +91,7 @@ def charge (φ π : ℂ) : ℝ := 2 * (φ * π).im
 theorem charge_def (φ π : ℂ) : charge φ π = 2 * (φ * π).im :=
   (rfl)
 
+/-- The charge `2 Im(φ π)` equals `i (conj φ conj π − φ π)` in complex coordinates. -/
 theorem charge_eq (φ π : ℂ) :
     (charge φ π : ℂ) = I * (conj φ * conj π - φ * π) := by
   rw [charge_def, ← map_mul]
@@ -99,7 +106,8 @@ theorem covariantDeriv_eq (e a : ℝ) (φ v : ℂ) :
     covariantDeriv e a φ v = v + I * e * a * φ :=
   (rfl)
 
-/-- The inverse of the scalar Legendre map recovers this velocity at a fixed potential. -/
+/-- At field value `φ` and temporal potential `a`, the inverse scalar Legendre map assigns
+the velocity `conj (momentum p) − i e a φ` to the real canonical covector `p`. -/
 def velocity (e a : ℝ) (z : ℂ × StrongDual ℝ ℂ) : ℂ :=
   conj (momentum z.2) - I * e * a * z.1
 

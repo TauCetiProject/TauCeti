@@ -88,7 +88,7 @@ theorem legendreHamiltonian_sub_free_eq_neg_iff (φ : ℂ) (p : StrongDual ℝ �
 
 /-- Varying the temporal potential at fixed canonical momentum extracts
 the charge density, including the coupling constant. -/
-theorem legendreHamiltonian_sub_temporal (φ : ℂ) (p : StrongDual ℝ ℂ) (s : ℝ) :
+theorem legendreHamiltonian_add_temporal_sub (φ : ℂ) (p : StrongDual ℝ ℂ) (s : ℝ) :
     legendreHamiltonian (lagrangian e m (a + s) A u) (velocity e (a + s)) (φ, p) -
         legendreHamiltonian (lagrangian e m a A u) (velocity e a) (φ, p) =
       s * (e * charge φ (momentum p)) := by
