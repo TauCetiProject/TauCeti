@@ -34,12 +34,12 @@ system matrix `A` to `σ⁻¹(A)⁻¹`: if `Φ` acts on coordinates by `v ↦ A�
 * `TauCeti.FrobeniusModuleCat.reverse σ`: reversal, a functor from difference modules over
   `(R, σ)` to difference modules over `(R, σ⁻¹)`, with `Functor.Monoidal` and
   `Functor.Braided` instances.
-* `TauCeti.FrobeniusModuleCat.reverseEquivalence σ`: reversal as an equivalence, with inverse
-  the reversal for `σ⁻¹`.
+* `TauCeti.FrobeniusModuleCat.reverseEquivalence σ`: reversal as a monoidal equivalence, with
+  inverse the reversal for `σ⁻¹`.
 * `TauCeti.FrobeniusModuleCat.reverseFiniteProjective σ` and
   `TauCeti.FrobeniusModuleCat.reverseFiniteProjectiveInverse σ`: the reversals for `σ` and `σ⁻¹`
-  restricted to finite projective modules. They are braided monoidal and mutually inverse
-  (`TauCeti.FrobeniusModuleCat.reverseFiniteProjectiveEquivalence σ`).
+  restricted to finite projective modules. They are braided monoidal, and mutually inverse through
+  a monoidal equivalence (`TauCeti.FrobeniusModuleCat.reverseFiniteProjectiveEquivalence σ`).
 * `TauCeti.FrobeniusModuleCat.reverseReverseIso`: reversing twice gives back the original module.
 * `TauCeti.FrobeniusModuleCat.extendScalarsCompReverseIso`: reversal commutes with base change.
 
@@ -362,6 +362,32 @@ instance : (reverse σ).Braided where
 instance : (reverseEquivalence σ).inverse.Braided :=
   inferInstanceAs (reverse σ.symm).Braided
 
+/-- The functor of `reverseEquivalence σ`, which is the reversal for `σ`, is braided monoidal. -/
+instance : (reverseEquivalence σ).functor.Braided :=
+  inferInstanceAs (reverse σ).Braided
+
+/-- Reversal is a monoidal equivalence: its unit and counit are compatible with the tensor
+comparisons of the reversals for `σ` and `σ⁻¹`. -/
+instance : (reverseEquivalence σ).IsMonoidal where
+  -- All maps in both conditions are identities on underlying modules. The functors, the unit and
+  -- the counit of `reverseEquivalence σ` are the reversals and the round-trip isomorphisms by
+  -- definition, and carriers of reversed modules agree with the original ones only after
+  -- unfolding. So the formulas are chained with `Eq.trans`, since `simp` cannot apply them.
+  leftAdjoint_ε := hom_ext <| (reverse_ε_hom_f (σ := σ.symm)).trans <| .symm <|
+    (congrArg₂ (· ≫ ·) (reverseReverseIso_inv_hom_f (𝟙_ (FrobeniusModuleCat (σ : R →+* R))))
+      (reverse_η_hom_f (σ := σ))).trans (Category.comp_id _)
+  leftAdjoint_μ M N := by
+    have hc : ((reverseEquivalence σ).counitIso.hom.app M ⊗ₘ
+        (reverseEquivalence σ).counitIso.hom.app N).hom.f = 𝟙 (M.carrier ⊗ N.carrier) := by
+      rw [tensorHom_hom_f]
+      exact (congrArg₂ (· ⊗ₘ ·) (reverseReverseIso_hom_hom_f (σ := σ.symm) M)
+        (reverseReverseIso_hom_hom_f (σ := σ.symm) N)).trans (id_tensorHom_id _ _)
+    refine hom_ext <| (reverse_μ_hom_f (σ := σ.symm) M N).trans <| .symm <|
+      (congrArg₂ (· ≫ ·) (reverseReverseIso_inv_hom_f
+        ((reverse σ.symm).obj M ⊗ (reverse σ.symm).obj N : FrobeniusModuleCat (σ : R →+* R)))
+        (congrArg₂ (· ≫ ·) (reverse_δ_hom_f (σ := σ) _ _) hc)).trans ?_
+    exact (Category.id_comp _).trans (Category.id_comp _)
+
 end Monoidal
 
 section FiniteProjective
@@ -470,6 +496,20 @@ theorem reverseFiniteProjectiveEquivalence_counitIso_inv_app_hom
       (reverseReverseIso (σ := σ.symm) M.obj).inv :=
   ((reverseEquivalence σ).congrFullSubcategory_counitIso_inv_app_hom _ M).trans
     (reverseEquivalence_counitIso_inv_app M.obj)
+
+/-- The functor of `reverseFiniteProjectiveEquivalence σ` is braided monoidal. -/
+instance : (reverseFiniteProjectiveEquivalence σ).functor.Braided :=
+  -- The functor is this one by `reverseFiniteProjectiveEquivalence_functor`.
+  inferInstanceAs (reverseFiniteProjective σ).Braided
+
+/-- The inverse of `reverseFiniteProjectiveEquivalence σ` is braided monoidal. -/
+instance : (reverseFiniteProjectiveEquivalence σ).inverse.Braided :=
+  -- The inverse is this functor by `reverseFiniteProjectiveEquivalence_inverse`.
+  inferInstanceAs (reverseFiniteProjectiveInverse σ).Braided
+
+/-- Reversal of finite projective difference modules is a monoidal equivalence. -/
+instance : (reverseFiniteProjectiveEquivalence σ).IsMonoidal :=
+  (reverseEquivalence σ).isMonoidal_congrFullSubcategory _
 
 instance : (reverseFiniteProjective σ).IsEquivalence :=
   reverseFiniteProjectiveEquivalence_functor (σ := σ) ▸ inferInstance

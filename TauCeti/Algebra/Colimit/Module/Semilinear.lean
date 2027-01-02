@@ -30,7 +30,8 @@ that scalar is regular on the perfection (`LinearMap.Perfection.isSMulRegular`).
 For Frobenius this follows from regularity of the scalar itself (`IsSMulRegular.perfection`).
 
 If `R → S` induces an isomorphism between the colimits of `R` along `σ` and of `S` along an
-endomorphism `τ`, then `S ⊗ M` maps to the perfection of `M`. So a vector `m` with `1 ⊗ m = 0` is
+endomorphism `τ`, then `S ⊗ M` maps to the perfection of `M`
+(`LinearMap.Perfection.exists_addMonoidHom_tmul_eq`). So a vector `m` with `1 ⊗ m = 0` is
 killed by an iterate of `F` (`Function.Semiconj.exists_iterate_eq_zero_of_one_tmul_eq_zero`).
 
 This is the Frobenius module perfection of Bhatt and Lurie, *A Riemann–Hilbert
@@ -422,11 +423,12 @@ public theorem isSMulRegular {w : R} (hw : ∀ n, IsSMulRegular M (σ^[n] w)) :
 
 /-- If `R → S` induces an isomorphism between the colimits of `R` along `σ` and of `S` along `τ`,
 then `S ⊗ M` maps to the perfection of a `σ`-semilinear endomorphism `F` of `M`, by
-`s ⊗ x ↦ F⁻ᵏ (t • Fᵏ x)` for every `t : R` that lifts `τᵏ s`. -/
-private theorem exists_addMonoidHom_tmul_eq {R S M : Type*} [CommSemiring R] [Semiring S]
+`s ⊗ x ↦ F⁻ᵏ (t • Fᵏ x)` for every `t : R` that lifts `τᵏ s`. In particular `1 ⊗ x` goes to the
+class of `x`. -/
+public theorem exists_addMonoidHom_tmul_eq {R S M : Type*} [CommSemiring R] [Semiring S]
     [Algebra R S] [AddCommMonoid M] [Module R M] {σ : R →+* R} {τ : S →+* S}
-    (h : Semiconj (algebraMap R S) σ τ)
-    (hbij : Bijective (RingHom.IterateColimit.map σ τ (algebraMap R S) h)) (F : M →ₛₗ[σ] M) :
+    (F : M →ₛₗ[σ] M) (h : Semiconj (algebraMap R S) σ τ)
+    (hbij : Bijective (RingHom.IterateColimit.map σ τ (algebraMap R S) h)) :
     ∃ Ψ : S ⊗[R] M →+ F.Perfection, ∀ {s : S} {k : ℕ} {t : R}, τ^[k] s = algebraMap R S t →
       ∀ x : M, Ψ (s ⊗ₜ x) = mk F k (t • F^[k] x) := by
   -- The value `F⁻ⁿ (r • Fⁿ x)` depends only on `x` and the element `τ⁻ⁿ r` of the colimit.
@@ -471,7 +473,7 @@ public theorem _root_.Function.Semiconj.exists_iterate_eq_zero_of_one_tmul_eq_ze
     (h : Semiconj (algebraMap R S) σ τ)
     (hbij : Bijective (RingHom.IterateColimit.map σ τ (algebraMap R S) h)) (F : M →ₛₗ[σ] M) {m : M}
     (hm : (1 : S) ⊗ₜ[R] m = 0) : ∃ n : ℕ, F^[n] m = 0 := by
-  obtain ⟨Ψ, hΨ⟩ := exists_addMonoidHom_tmul_eq h hbij F
+  obtain ⟨Ψ, hΨ⟩ := exists_addMonoidHom_tmul_eq F h hbij
   have h₀ := hΨ (s := 1) (k := 0) (t := 1) (by simp) m
   rw [hm, map_zero, iterate_zero_apply, one_smul, mk_zero] at h₀
   exact of_eq_zero_iff.1 h₀.symm

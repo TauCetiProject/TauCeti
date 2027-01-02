@@ -28,7 +28,9 @@ A strong (resp. braided) monoidal functor `F : D ⥤ C` whose values satisfy `P`
 comparison isomorphisms of `F` (`CategoryTheory.ObjectProperty.monoidalLift`,
 `CategoryTheory.ObjectProperty.braidedLift`).
 In particular, the restriction of a strong monoidal equivalence to monoidal full subcategories is
-strong monoidal (`CategoryTheory.Equivalence.congrFullSubcategoryFunctorMonoidal`).
+strong monoidal (`CategoryTheory.Equivalence.congrFullSubcategoryFunctorMonoidal`), and the
+restriction of a monoidal equivalence is a monoidal equivalence
+(`CategoryTheory.Equivalence.isMonoidal_congrFullSubcategory`).
 
 ## Main declarations
 
@@ -44,6 +46,9 @@ strong monoidal (`CategoryTheory.Equivalence.congrFullSubcategoryFunctorMonoidal
   lifts of monoidal and braided functors into the full monoidal subcategory;
 * `CategoryTheory.Equivalence.congrFullSubcategoryFunctorMonoidal`: the restriction of a strong
   monoidal equivalence to monoidal full subcategories is strong monoidal;
+* `CategoryTheory.Equivalence.congrFullSubcategoryInverseMonoidal` and
+  `CategoryTheory.Equivalence.isMonoidal_congrFullSubcategory`: if the inverse is also strong
+  monoidal, so is its restriction, and the restriction of a monoidal equivalence is monoidal;
 * `CategoryTheory.ObjectProperty.ihom_ev_app_hom` and
   `CategoryTheory.ObjectProperty.ihom_coev_app_hom`: evaluation and coevaluation;
 * `CategoryTheory.ObjectProperty.pre_app_hom`: precomposition with a morphism of the
@@ -378,6 +383,41 @@ lemma congrFullSubcategory_μ_hom (X Y : P.FullSubcategory) :
     (Functor.LaxMonoidal.μ (e.congrFullSubcategory h).functor X Y).hom =
       Functor.LaxMonoidal.μ e.functor X.obj Y.obj := by
   simp [congrFullSubcategory]
+
+omit [e.functor.Monoidal] in
+/-- The inverse of the restriction of an equivalence `e` with strong monoidal inverse to monoidal
+full subcategories is strong monoidal, with the comparison isomorphisms of `e.inverse`. -/
+instance congrFullSubcategoryInverseMonoidal [e.inverse.Monoidal] :
+    (e.congrFullSubcategory h).inverse.Monoidal :=
+  P.monoidalLift (Q.ι ⋙ e.inverse) _
+
+omit [e.functor.Monoidal] in
+/-- The unit comparison of the inverse of the restriction of `e` is that of `e.inverse`. -/
+@[simp]
+lemma congrFullSubcategory_inverse_ε_hom [e.inverse.Monoidal] :
+    (Functor.LaxMonoidal.ε (e.congrFullSubcategory h).inverse).hom =
+      Functor.LaxMonoidal.ε e.inverse := by
+  simp [congrFullSubcategory]
+
+omit [e.functor.Monoidal] in
+/-- The tensor comparison of the inverse of the restriction of `e` is that of `e.inverse`. -/
+@[simp]
+lemma congrFullSubcategory_inverse_μ_hom [e.inverse.Monoidal] (X Y : Q.FullSubcategory) :
+    (Functor.LaxMonoidal.μ (e.congrFullSubcategory h).inverse X Y).hom =
+      Functor.LaxMonoidal.μ e.inverse X.obj Y.obj := by
+  simp [congrFullSubcategory]
+
+/-- The restriction of a monoidal equivalence to monoidal full subcategories is a monoidal
+equivalence. -/
+instance isMonoidal_congrFullSubcategory [e.inverse.Monoidal] [e.IsMonoidal] :
+    (e.congrFullSubcategory h).IsMonoidal where
+  leftAdjoint_ε := by
+    ext
+    simpa [congrFullSubcategory] using e.unitIso_hom_app_comp_inverse_map_η_functor.symm
+  leftAdjoint_μ X Y := by
+    ext
+    simpa [congrFullSubcategory] using
+      Adjunction.IsMonoidal.leftAdjoint_μ (adj := e.toAdjunction) X.obj Y.obj
 
 end congrFullSubcategory
 

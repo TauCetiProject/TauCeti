@@ -18,9 +18,10 @@ Let `F : C ⥤ D` be a fully faithful functor out of a preadditive category `C`.
   `F.obj B'`, the involution of `B ⊞ B'` exchanging the two copies of `Q`
   (`CategoryTheory.Retract.i_map_inl_map_biprodSwapIso_hom`,
   `CategoryTheory.Retract.map_biprodSwapIso_hom_map_snd_r`).
-* `CategoryTheory.Retract.exists_map_biprod_iso`: for retracts `M` of `P` and `N` of `N'`, and an
-  additive functor `G`, not necessarily full or faithful, with `G P ≅ N'`, an isomorphism `G M ≅ N`
-  extends to an isomorphism `G (P ⊞ P) ≅ N' ⊞ N'`.
+* `CategoryTheory.Retract.exists_map_biprod_iso`: for retracts `M` of `P` and `N` of `N'`, and a
+  functor `G` that preserves zero morphisms and binary biproducts, not necessarily full or faithful,
+  with `G P ≅ N'`, an isomorphism `G M ≅ N` extends to an isomorphism `G (P ⊞ P) ≅ N' ⊞ N'`. Here
+  only the target of `G` has to be preadditive.
 * `CategoryTheory.RetractArrow.compBiprodPreimage`: if `i : P ⟶ Q` and `j : Q ⟶ R` are retracts
   of `F.map a` and `F.map b`, then `i ≫ j` is a retract of the image under `F` of
   `(a ⊞ 𝟙 B') ≫ θ ≫ (𝟙 B ⊞ b)`, where `θ` is `biprodSwapIso`.
@@ -119,10 +120,11 @@ theorem map_biprodSwapIso_hom_map_snd_r :
     congrArg (F.map · ≫ r₂.r) h
 
 /-- **Extension of an isomorphism from retracts to doubled objects.** Let `M` be a retract of `P`
-and `N` a retract of `N'`, and let `F` be an additive functor with `F P ≅ N'`. Then an isomorphism
-`F M ≅ N` extends to an isomorphism `F (P ⊞ P) ≅ N' ⊞ N'` that is compatible with the inclusions
-and the projections of the retracts in the first summands. -/
-theorem exists_map_biprod_iso {C D : Type*} [Category* C] [Category* D] [Preadditive C]
+and `N` a retract of `N'`, and let `F` be a functor to a preadditive category that preserves zero
+morphisms and binary biproducts, with `F P ≅ N'`. Then an isomorphism `F M ≅ N` extends to an
+isomorphism `F (P ⊞ P) ≅ N' ⊞ N'` that is compatible with the inclusions and the projections of the
+retracts in the first summands. -/
+theorem exists_map_biprod_iso {C D : Type*} [Category* C] [Category* D] [HasZeroMorphisms C]
     [Preadditive D] [HasBinaryBiproducts C] [HasBinaryBiproducts D] {F : C ⥤ D}
     [F.PreservesZeroMorphisms] [PreservesBinaryBiproducts F] {M P : C} {N N' : D}
     (r : Retract M P) (s : Retract N N') (l : F.obj M ≅ N) (e : F.obj P ≅ N') :

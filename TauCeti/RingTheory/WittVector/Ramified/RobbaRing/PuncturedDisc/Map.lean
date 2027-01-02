@@ -387,11 +387,12 @@ theorem puncturedDiscFrobeniusInv_apply (hr : 0 < r) (x : D r) :
 /-- The inverse Frobenius is given on each annulus by the inverse Frobenius of interval rings: the
 restriction of `φ⁻¹(x)` to `[q s, q t]` is the image of the restriction of `x` to `[s, t]`. -/
 @[simp]
-theorem puncturedDiscToInterval_puncturedDiscFrobeniusInv (hr : 0 < r) (hs : 0 < s) (hst : s ≤ t)
+theorem puncturedDiscToInterval_puncturedDiscFrobeniusInv (hs : 0 < s) (hst : s ≤ t)
     (htr : q * t ≤ r) (x : D r) :
     puncturedDiscToInterval (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs)
         (mul_le_mul_of_nonneg_left hst (Nat.cast_nonneg _)) htr
-        (puncturedDiscFrobeniusInv hpow hπ hc hr x) =
+        (puncturedDiscFrobeniusInv hpow hπ hc
+          ((mul_pos (Nat.cast_pos.2 Nat.card_pos) (hs.trans_le hst)).trans_le htr) x) =
       (intervalRingFrobeniusEquiv hpow hπ hc hs (hs.trans_le hst)).symm
         (puncturedDiscToInterval hs hst ((le_mul_of_one_le_left (hs.le.trans hst)
           (Nat.one_le_cast.2 Nat.card_pos)).trans htr) x) := by

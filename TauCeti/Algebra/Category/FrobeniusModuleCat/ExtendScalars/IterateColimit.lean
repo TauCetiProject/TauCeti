@@ -50,6 +50,8 @@ radius.
   `TauCeti.FrobeniusModuleCat.exists_iterate_frobenius_eq_zero`: descent of vectors.
 * `TauCeti.FrobeniusModuleCat.bijOn_oneTmul_fixedPoints`: the vectors of `M` and of `S' ⊗ M` fixed
   by the Frobenius agree.
+* `TauCeti.FrobeniusModuleCat.extendScalars_map_tensorUnit_bijective`: scalar extension along `f`
+  is bijective on morphisms from the unit object to any Frobenius module.
 * `TauCeti.FrobeniusModuleCat.exists_extendScalars_iso_of_free`: every finite free Frobenius module
   over `(S', τ)` descends to a finite free one.
 * `TauCeti.FrobeniusModuleCat.isEquivalence_extendScalarsFiniteProjective_of_bijective`: scalar
@@ -144,8 +146,9 @@ theorem bijOn_oneTmul_fixedPoints (M : FrobeniusModuleCat σ) :
 
 /-! ### The equivalence of categories -/
 
-/-- Scalar extension is bijective on morphisms from the unit object. -/
-private theorem extendScalars_map_tensorUnit_bijective (M : FrobeniusModuleCat σ) :
+/-- **Scalar extension is bijective on morphisms from the unit object** to an arbitrary linearized
+Frobenius module, if `f` induces an isomorphism of colimits along `σ` and `τ`. -/
+theorem extendScalars_map_tensorUnit_bijective (M : FrobeniusModuleCat σ) :
     Bijective ((extendScalars f h).map : (𝟙_ (FrobeniusModuleCat σ) ⟶ M) → _) := by
   let e := (extendScalarsεIso f h).symm.homFromEquiv (Z := (extendScalars f h).obj M) |>.trans
     (tensorUnitHomEquiv ((extendScalars f h).obj M))
@@ -196,7 +199,7 @@ theorem exists_extendScalars_iso_of_free (P : FrobeniusModuleCat τ)
     (fun X : Matrix (Fin k) (Fin k) S ↦ Matrix.ext fun i j ↦ RingHom.congr_fun h (X i j))
     ⟨RingHom.IterateColimit.map_mapMatrix_injective _ hf.injective,
       RingHom.IterateColimit.map_mapMatrix_surjective _ hf.surjective⟩ A
-  obtain ⟨e⟩ := MatrixDifferenceSystem.nonempty_iso_map_iterate (σ := τ) A n
+  obtain ⟨e⟩ := MatrixDifferenceSystem.nonempty_iso_map_iterate (σ := τ) ⟨k, A⟩ n
   rw [← hB, ← GeneralLinearGroup.map_eq_unitsMap] at e
   let M := (MatrixDifferenceSystem.realization σ).obj ⟨k, B⟩
   obtain ⟨hfin, hfree⟩ := (MatrixDifferenceSystem.essImage_realization_iff M).1

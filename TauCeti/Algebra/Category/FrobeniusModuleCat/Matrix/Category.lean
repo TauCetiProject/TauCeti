@@ -232,18 +232,17 @@ theorem gaugeIso_trans_gaugeIso (A : MatrixDifferenceSystem σ) (G H : GL (Fin A
   -- By definition, `A.gauge A.matrix` is the system with matrix `σ(A) * A * A⁻¹`.
   congrArg (MatrixDifferenceSystem.mk A.size) (mul_inv_cancel_right _ _)
 
-/-- A system with matrix `A` is isomorphic to the systems with matrices `σⁿ(A)`. -/
-theorem nonempty_iso_map_iterate {k : ℕ} (A : GL (Fin k) R) (n : ℕ) :
-    Nonempty ((⟨k, A⟩ : MatrixDifferenceSystem σ) ≅
-      ⟨k, (Units.map (RingHom.mapMatrix (m := Fin k) σ :
-        Matrix _ _ R →* Matrix _ _ R))^[n] A⟩) := by
+/-- A system with matrix `A` is isomorphic to the system with matrix `σⁿ(A)`, for every `n`. -/
+theorem nonempty_iso_map_iterate (A : MatrixDifferenceSystem σ) (n : ℕ) :
+    Nonempty (A ≅ ⟨A.size, (Units.map (RingHom.mapMatrix (m := Fin A.size) σ :
+      Matrix _ _ R →* Matrix _ _ R))^[n] A.matrix⟩) := by
   induction n generalizing A with
   | zero => exact ⟨Iso.refl _⟩
   | succ n ih =>
-    obtain ⟨e⟩ := ih (Units.map (RingHom.mapMatrix (m := Fin k) σ : Matrix _ _ R →* Matrix _ _ R) A)
+    obtain ⟨e⟩ := ih ⟨A.size, Units.map (RingHom.mapMatrix (m := Fin A.size) σ :
+      Matrix _ _ R →* Matrix _ _ R) A.matrix⟩
     rw [Function.iterate_succ_apply]
-    let X : MatrixDifferenceSystem σ := ⟨k, A⟩
-    exact ⟨X.gaugeIso A ≪≫ eqToIso (gauge_self X) ≪≫ e⟩
+    exact ⟨A.gaugeIso A.matrix ≪≫ eqToIso A.gauge_self ≪≫ e⟩
 
 /-- Independent gauges of the source and target carry a horizontal matrix to a horizontal
 matrix between the gauged systems. -/
