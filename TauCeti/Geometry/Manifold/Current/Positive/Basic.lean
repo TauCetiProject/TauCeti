@@ -156,9 +156,10 @@ theorem IsPositive.apply_mono (hT : IsPositive J T) {φ θ : TestForm I M 2}
     exact sub_nonneg.2 (h x v)
   rwa [map_sub, sub_nonneg] at hnonneg
 
-/-- **Superadditivity of a positive current over cutoffs.** Let `θ` be a test two-form which is
-nonnegative on complex lines, and let `f i` be finitely many smooth functions with `∑ i, f i ≤ 1`.
-Then `∑ i, T (f i θ) ≤ T θ`. -/
+/-- **The values of a positive current on cutoffs of a form add up to at most its value on the
+form.** Let `θ` be a test two-form which is nonnegative on complex lines, and let `f i` be finitely
+many smooth functions with `∑ i, f i ≤ 1`. Then `∑ i, T (f i θ) ≤ T θ`: by linearity the left side
+is `T ((∑ i, f i) θ)`, and by positivity this is at most `T θ`. -/
 theorem IsPositive.sum_apply_smulLeftCLM_le (hT : IsPositive J T) {κ : Type*} (t : Finset κ)
     {f : κ → C^∞⟮I, M; ℝ⟯} (hf : ∀ x, ∑ i ∈ t, f i x ≤ 1) {θ : TestForm I M 2}
     (hθ : ∀ x v, 0 ≤ TestForm.formEquiv θ x ![v, J x v]) :

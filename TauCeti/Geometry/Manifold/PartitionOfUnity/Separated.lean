@@ -11,9 +11,9 @@ public import Mathlib.Geometry.Manifold.PartitionOfUnity
 # Smooth cutoffs about separated points
 
 On a σ-compact finite-dimensional manifold with a metric, finitely many points at pairwise distance
-at least `2 R` have smooth cutoffs with values in `[0, 1]`, equal to `1` on the closed balls of
-radius `r < R` and vanishing off the open balls of radius `R`. These balls are disjoint, so the
-cutoffs add up to at most one
+at least `2 R` have smooth (or `C^n`) cutoffs with values in `[0, 1]`, equal to `1` on the closed
+balls of radius `r < R` and vanishing off the open balls of radius `R`. These balls are disjoint, so
+the cutoffs add up to at most one
 (`TauCeti.exists_contMDiffMap_cutoffs_sum_le_one_of_pairwise_le_dist`).
 -/
 
@@ -26,8 +26,9 @@ namespace TauCeti
 
 /-- **Smooth cutoffs about separated points.** Let `z a`, for `a` in a finite set `t`, be points at
 pairwise distance at least `2 R` of a σ-compact finite-dimensional manifold with a metric, and let
-`r < R`. There are smooth functions `f a` with values in `[0, 1]`, equal to `1` on the closed ball
-of radius `r` about `z a` and to `0` off the open ball of radius `R`, with `∑ a ∈ t, f a ≤ 1`. -/
+`r < R`. For every order `n` there are `C^n` functions `f a` with values in `[0, 1]`, equal to `1`
+on the closed ball of radius `r` about `z a` and to `0` off the open ball of radius `R`, with
+`∑ a ∈ t, f a ≤ 1`. The smooth case is `n = ∞`. -/
 theorem exists_contMDiffMap_cutoffs_sum_le_one_of_pairwise_le_dist
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)

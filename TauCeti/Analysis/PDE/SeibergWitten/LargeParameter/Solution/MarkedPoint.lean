@@ -8,12 +8,8 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.SupportLimit
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.ZeroChargeLimit
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.LimitCycle
-import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.PositiveLimit
-import TauCeti.Geometry.Manifold.Current.Positive.Basic
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Separated
 import TauCeti.Topology.MetricSpace.Closeds
-import TauCeti.Topology.MetricSpace.SetConvergence
-import TauCeti.Topology.VectorBundle.ZeroSection
 
 /-!
 # Limits of large-parameter solutions constrained at marked points
@@ -30,35 +26,45 @@ with a fixed `s < 1`.
 
 * **Support.** If the zero sets of solutions with `r → ∞` converge to `Z₀`, and `|α|² ≤ s` at points
   converging to `x`, then `x ∈ Z₀`, since the sets `{|α|² ≤ s}` have the same limit as the zero
-  sets. So the support of the limit current contains the marked points.
+  sets (`TauCeti.SeibergWitten.`
+  `mem_of_tendsto_of_frequently_norm_sq_le_of_isLargeParameterSolution`). So the support of the
+  limit current contains the marked points.
 * **Uniformity.** Compactness gives a statement about single solutions: for `r` large, a solution
   constrained at the marked points is close to a closed positive current whose support contains
   them, both as a curvature current on given test forms and in its zero set. The threshold for `r`
   does not depend on the solution, and no transversality of the zeros or of the constraint is used.
-* **Number of points.** The limit current takes a value at least `a σ²` on a cutoff of `ω` near each
-  point of its support, for `σ ≤ σ₀`. Cutoffs about separated points add up to at most one, and a
-  positive current is superadditive over them. So for `0 < σ ≤ σ₀`, and for `r` large depending on
-  `s` and `σ`, the degree of `L` is at least `N a σ²` if `|α|² ≤ s` at `N` points with pairwise
-  distances at least `8 σ`.
+* **Number of points.** For `0 < σ ≤ σ₀`, the limit current takes a value at least `a σ²` on `f ω`
+  for every smooth cutoff `f` with values in `[0, 1]` which is `1` on the closed ball of radius
+  `2 σ` about a point of its support and vanishes off the closed ball of radius `3 σ`
+  (`TauCeti.SeibergWitten.`
+  `exists_forall_mul_sq_le_apply_smulLeftCLM_of_mapClusterPt_formCurrent_lineCurvatureForm`).
+  Such cutoffs about separated points add up to at most one. By linearity the values of a positive
+  current on the cutoffs `f i ω` add up to its value on `(∑ i, f i) ω`, and by positivity this is at
+  most its value on `ω`. So for `0 < σ ≤ σ₀`, and for `r` large depending on `s` and `σ`, the degree
+  of `L` is at least `N a σ²` if `|α|² ≤ s` at `N` points with pairwise distances at least `8 σ`.
 * **Curves.** If the support of the limit current lies in a finite disjoint union of embedded
-  `j`-holomorphic curves, and the limit charges are positive on `j`-holomorphic discs, then the
-  support is the union of a configuration of embedded curves in the class Poincaré dual to `c₁(L)`
-  which pass through the marked points. These configurations are the ones over which
+  `j`-holomorphic curves, and the limit charges are positive on the nonconstant `j`-holomorphic
+  discs whose preimage of the support is nonempty and compact, then the support is the union of a
+  configuration of embedded curves in the class Poincaré dual to `c₁(L)` which pass through the
+  marked points. These configurations are the ones over which
   `TauCeti.SmoothAlmostComplexStructure.taubesCount` runs. The two hypotheses are not proved here.
 
 ## Main results
 
 * `TauCeti.SeibergWitten.`
-  `mem_of_tendsto_of_frequently_norm_sq_le_of_isLargeParameterSolution`: limits of points where `α`
-  stays small lie on the limit of the zero sets.
+  `exists_strictMono_isKuratowskiLimit_dsupport_and_mem_dsupport_of_isLargeParameterSolution`: a
+  subsequence of constrained solutions has a closed positive limit current whose support is the
+  limit of the zero sets and contains the marked points.
 * `TauCeti.SeibergWitten.exists_forall_exists_isPositive_dsupport_of_isLargeParameterSolution`: the
   uniform approximation of constrained solutions by closed positive currents.
 * `TauCeti.SeibergWitten.exists_forall_card_mul_sq_le_of_isLargeParameterSolution`: for
   small radii `σ`, and `r` large depending on `σ` and the bound `s` on `|α|²`, the degree bounds the
   number of `8 σ`-separated points where `α` is small.
 * `TauCeti.SeibergWitten.`
-  `exists_strictMono_exists_mem_pointConfigurations_of_isLargeParameterSolution`: the limit cycle of
-  a sequence of constrained solutions is a configuration of curves through the marked points.
+  `exists_strictMono_exists_mem_pointConfigurations_of_isLargeParameterSolution`: a subsequence of
+  constrained solutions has a closed positive limit current through the marked points. If its
+  support lies in a finite disjoint union of embedded curves and the limit charges are positive on
+  pseudoholomorphic discs, it is the union of a configuration of curves through the marked points.
 
 ## References
 
@@ -141,41 +147,17 @@ include hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hω h
 
 variable [ContMDiffCovariantDerivative covL ∞]
 
-/-! ### Marked points lie on the limit of the zero sets -/
-
-/-- **Limits of points where the canonical component stays small lie on the limit of the zeros.** On
-a closed symplectic four-manifold with a compatible metric, take solutions with forcing bounded by
-`Λ` along a filter with `r → ∞`, and let the zero sets of their canonical components `α n` converge
-to `Z₀` in the sense of Kuratowski. If `y n → x`, and `|α n (y n)|² ≤ s` frequently, for some
-`s < 1`, then `x ∈ Z₀`. For a constant sequence `y` this applies to solutions constrained to have
-`α n` small at a marked point. -/
-theorem mem_of_tendsto_of_frequently_norm_sq_le_of_isLargeParameterSolution {Λ s : ℝ} (hΛ : 0 ≤ Λ)
-    (hs : s < 1) {ι : Type*} {l : Filter ι} {r : ι → ℝ} (hr : Tendsto r l atTop)
-    {θ : ι → SmoothForm I M ℝ 1} {η : ι → SmoothForm I M ℝ 2} {χ : ι → Π y : M, V y}
-    (h : ∀ n, IsLargeParameterSolution o ρ oM cov c J κ
-      (j.kahlerTwoForm hjo.inner_apply_apply) (r n) Λ (θ n) (η n) (χ n))
-    {α : ι → Π y : M, L y} (hα : ∀ n, CMDiff ∞ (T% (α n)))
-    (hαχ : ∀ n y, ν y (α n y) = P y (χ n y)) {Z₀ : Set M}
-    (hZ : IsKuratowskiLimit l (fun n ↦ {x | α n x = 0}) Z₀) {y : ι → M} {x : M}
-    (hy : Tendsto y l (𝓝 x)) (hys : ∃ᶠ n in l, ‖α n (y n)‖ ^ 2 ≤ s) : x ∈ Z₀ := by
-  have hs₀ : 0 ≤ s := by
-    obtain ⟨n, hn⟩ := hys.exists
-    exact (sq_nonneg _).trans hn
-  have : (l ⊓ 𝓟 {n | ‖α n (y n)‖ ^ 2 ≤ s}).NeBot := frequently_mem_iff_neBot.1 hys
-  have hmem : ∀ᶠ n in l ⊓ 𝓟 {n | ‖α n (y n)‖ ^ 2 ≤ s}, y n ∈ {x | ‖α n x‖ ^ 2 ≤ s} :=
-    eventually_inf_principal.2 (.of_forall fun _ hn ↦ hn)
-  exact ((isKuratowskiLimit_setOf_norm_sq_le_of_isLargeParameterSolution o hQ hρ h₂ hcov hcomp hcd
-    hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hΛ hs₀ hs hr h hα hαχ hZ).comp
-      (tendsto_id.mono_left inf_le_left)).mem_of_tendsto hmem
-    (hy.mono_left inf_le_left)
-
 /-! ### Uniform extraction of the limit current -/
 
-/-- A sequence of solutions with `r → ∞` has a subsequence whose curvature currents converge to a
-closed positive current `T`, such that the sets `{|α|² ≤ σ}` with `0 ≤ σ < 1`, and so the zero sets,
-converge to the support of `T`, and such that this support contains every point where `|α n|² ≤ s`
-for all `n`. -/
-private theorem exists_strictMono_isKuratowskiLimit_dsupport_and_mem_dsupport {Λ s : ℝ}
+/-- **Extraction of a limit current through the marked points.** On a closed symplectic
+four-manifold with a compatible metric, let `(χ n, θ n)` be a sequence of solutions with forcing
+bounded by `Λ`, at parameters `r n → ∞`, with canonical components `α n`, and let `s < 1`. Then
+there are a subsequence `φ` and a closed positive current `T` such that the curvature currents
+`ζ ↦ ∫ (i F_a / 2π) ∧ ζ` converge weakly to `T` along `φ`, the sets `{|α (φ n)|² ≤ σ}` with
+`0 ≤ σ < 1`, and so the zero sets, converge to the support of `T` in the sense of Kuratowski, and
+this support contains every point `x` with `|α n x|² ≤ s` for all `n`. -/
+theorem exists_strictMono_isKuratowskiLimit_dsupport_and_mem_dsupport_of_isLargeParameterSolution
+    {Λ s : ℝ}
     (hΛ : 0 ≤ Λ) (hs : s < 1) {r : ℕ → ℝ} (hr : Tendsto r atTop atTop)
     {θ : ℕ → SmoothForm I M ℝ 1} {η : ℕ → SmoothForm I M ℝ 2} {χ : ℕ → Π y : M, V y}
     (h : ∀ n, IsLargeParameterSolution o ρ oM cov c J κ
@@ -199,10 +181,8 @@ private theorem exists_strictMono_isKuratowskiLimit_dsupport_and_mem_dsupport {�
   have hZ₀ : IsKuratowskiLimit atTop (fun n ↦ {x | α (φ n) x = 0}) (BundleTest.dsupport T) := by
     simpa [sq_nonpos_iff] using hZ 0 le_rfl one_pos
   refine ⟨φ, T, hφ, hlim, hT₀, hT₁, hZ, hZ₀, fun x hx ↦ ?_⟩
-  exact mem_of_tendsto_of_frequently_norm_sq_le_of_isLargeParameterSolution o hQ hρ h₂ hcov hcomp
-    hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hΛ hs (hr.comp hφ.tendsto_atTop)
-    (fun n ↦ h (φ n)) (fun n ↦ hα (φ n)) (fun n ↦ hαχ (φ n)) hZ₀ tendsto_const_nhds
-    (Eventually.of_forall fun n ↦ hx (φ n)).frequently
+  exact (hZ s ((sq_nonneg _).trans (hx 0)) hs).mem_of_tendsto
+    (.of_forall fun n ↦ hx (φ n)) tendsto_const_nhds
 
 variable [MeasurableSpace M] [BorelSpace M]
 
@@ -216,8 +196,9 @@ forcing bounded by `Λ`, at a parameter `r ≥ r₀`, whose canonical component 
 * the support of `T` contains every marked point;
 * `T(ω) = -(2π)⁻¹ ∫ f ∧ ω` for the curvature form `f` of the line `L`, and the mass of `T` is at
   most `C T(ω)`;
-* `T (f ω) ≥ a σ²` for the cutoffs `f` of the ball of radius `2 σ` about a point of the support of
-  `T`, if `σ ≤ σ₀`;
+* `T (f ω) ≥ a σ²` if `0 < σ ≤ σ₀`, for every smooth `f` with values in `[0, 1]` which is `1` on
+  the closed ball of radius `2 σ` about a point of the support of `T` and vanishes off the closed
+  ball of radius `3 σ`;
 * the curvature current `ζ ↦ ∫ (i F_a / 2π) ∧ ζ` is within `ε` of `T` on the given test forms;
 * `{|α|² ≤ s}` lies in the `ε`-neighbourhood of the support of `T`, which lies in the
   `ε`-neighbourhood of the zeros of `α`.
@@ -259,8 +240,9 @@ theorem exists_forall_exists_isPositive_dsupport_of_isLargeParameterSolution {Λ
   choose r hr θ η χ h α hα hαχ hy hT using fun n : ℕ ↦ H n
   have hr' : Tendsto r atTop atTop := tendsto_atTop_mono hr tendsto_natCast_atTop_atTop
   obtain ⟨φ, T, hφ, hlim, hT₀, hT₁, hZ, hZ₀, hmem⟩ :=
-    exists_strictMono_isKuratowskiLimit_dsupport_and_mem_dsupport o hQ hρ h₂ hcov hcomp
-      hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hΛ hs hr' h hα hαχ
+    exists_strictMono_isKuratowskiLimit_dsupport_and_mem_dsupport_of_isLargeParameterSolution o hQ
+      hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hΛ hs hr' h
+      hα hαχ
   have hrφ := hr'.comp hφ.tendsto_atTop
   have hTc := (tendsto_pi_nhds.2 hlim).mapClusterPt
   obtain ⟨-, -, hTω, hTm⟩ := hC hΛ hrφ (fun n ↦ h (φ n)) hTc
@@ -398,9 +380,9 @@ contains every marked point, such that
 * the zero sets of the `α n` converge to the support of `T` in the sense of Kuratowski, and the
   `α n` are a section zero-charge limit with this support;
 * if the support of `T` lies in a finite disjoint union of embedded `j`-holomorphic curves, and the
-  limit charges are positive on the nonconstant `j`-holomorphic discs which meet it in a compact
-  set, then it is the union of the curves of a configuration in the class Poincaré dual to `c₁(L)`
-  whose curves pass through all the marked points.
+  limit charges are positive on the nonconstant `j`-holomorphic discs whose preimage of the support
+  is nonempty and compact, then it is the union of the curves of a configuration in the class
+  Poincaré dual to `c₁(L)` whose curves pass through all the marked points.
 
 The configurations in the last item are those over which Taubes's count of embedded curves through
 the marked points runs (`TauCeti.SmoothAlmostComplexStructure.taubesCount`). The two hypotheses of
@@ -446,8 +428,9 @@ theorem exists_strictMono_exists_mem_pointConfigurations_of_isLargeParameterSolu
   have := fun n ↦ contMDiffCovariantDerivative_addOneForm_smulRightOneForm
     (inferInstance : ContMDiffCovariantDerivative covL ∞) (θ n) hL.contMDiff
   obtain ⟨φ, T, hφ, hlim, hT₀, hT₁, -, hZ₀, hmem⟩ :=
-    exists_strictMono_isKuratowskiLimit_dsupport_and_mem_dsupport o hQ hρ h₂ hcov hcomp
-      hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hΛ hs hr h hα hαχ
+    exists_strictMono_isKuratowskiLimit_dsupport_and_mem_dsupport_of_isLargeParameterSolution o hQ
+      hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hΛ hs hr h
+      hα hαχ
   have hrφ := hr.comp hφ.tendsto_atTop
   have hyT (i : p) : y i ∈ BundleTest.dsupport T := hmem _ fun n ↦ hy n i
   -- On a compact space Kuratowski convergence is convergence in the Hausdorff distance.
@@ -459,7 +442,7 @@ theorem exists_strictMono_exists_mem_pointConfigurations_of_isLargeParameterSolu
     (isKuratowskiLimit_iff_tendsto.1 hZ₀) hlim
   refine ⟨φ, T, hφ, hT₀, hT₁, hyT, hlim, hZ₀, hlimit, fun hC hCT hpos ↦ ?_⟩
   -- The general theorem reads `c₁(L)` with the real structures restricted from the complex ones.
-  rw [lineFirstChernClass_eq_complexToReal]
+  rw [lineFirstChernClass_def, complexEulerClass_eq_complexToReal, ← lineFirstChernClass_def]
   exact hlimit.exists_mem_pointConfigurations_biUnion_support_eq hE hC hCT
     (BundleTest.isClosed_dsupport T) hpos hyT
 

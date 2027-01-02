@@ -38,6 +38,10 @@ trivial bundles, the class inherits the laws of the Euler class of an oriented b
 
 Integral coefficients are `ULift ℤ`, as for the Euler class of an oriented bundle.
 
+The real structures of the fibres are instance arguments. They are determined by the complex
+structures, and `TauCeti.complexEulerClass_eq_complexToReal` replaces them by the restrictions
+`Module.complexToReal`.
+
 ## Main definitions
 
 * `TauCeti.complexEulerClass`: the Euler class of the underlying real bundle of a complex vector
@@ -89,6 +93,19 @@ theorem complexEulerClass_def :
         (VectorBundleOrientation.complex F E)).eulerClass
         (by rw [finrank_real_eq_two_mul_finrank_complex, hF]; ring) :=
   (rfl)
+
+/-- The Euler class of a complex vector bundle does not depend on how the real structures of the
+fibres are given: they are the restrictions `Module.complexToReal` of the complex structures. -/
+theorem complexEulerClass_eq_complexToReal :
+    complexEulerClass F E hF =
+      letI := fun b ↦ Module.complexToReal (E b)
+      complexEulerClass F E hF := by
+  -- The given real action and the restricted one both act by the complex scalar `(t : ℂ)`.
+  obtain h : ‹∀ b, Module ℝ (E b)› = fun b ↦ Module.complexToReal (E b) :=
+    funext fun b ↦ Module.ext' _ _ fun t v ↦
+      (algebraMap_smul ℂ t v).symm.trans (Complex.coe_smul t v)
+  subst h
+  rfl
 
 /-- **Naturality of the Euler class of a complex vector bundle.** The Euler class of the pullback
 `f*E` along a continuous map `f : B' → B` is the pull-back along `f` of the Euler class of `E`. -/

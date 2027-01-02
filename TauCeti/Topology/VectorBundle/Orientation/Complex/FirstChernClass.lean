@@ -66,8 +66,9 @@ coefficients are `ULift ℤ`, as for the Euler class.
 
 The definition takes the real structures of the fibres as instance arguments, so that it applies to
 bundles of real inner product spaces with a compatible complex structure. They are determined by the
-complex structures, and `TauCeti.lineFirstChernClass_eq_complexToReal` replaces them by the
-restrictions `Module.complexToReal`.
+complex structures: through `TauCeti.lineFirstChernClass_def`,
+`TauCeti.complexEulerClass_eq_complexToReal` replaces them by the restrictions
+`Module.complexToReal`.
 
 The determinant line `TauCeti.DetBundle ℂ F E` has model fibre `ℂ : Type`, while Euler classes ask
 for the base, the fibres and the model fibre to lie in a common universe. So
@@ -124,17 +125,6 @@ bundle with the complex orientation. -/
 theorem lineFirstChernClass_def :
     lineFirstChernClass F E hF = complexEulerClass F E (r := 0) hF :=
   (rfl)
-
-/-- The first Chern class of a complex line bundle does not depend on how the real structures of the
-fibres are given: they are the restrictions `Module.complexToReal` of the complex structures. -/
-theorem lineFirstChernClass_eq_complexToReal :
-    lineFirstChernClass F E hF =
-      letI := fun b ↦ Module.complexToReal (E b)
-      lineFirstChernClass F E hF := by
-  obtain h : ‹∀ b, Module ℝ (E b)› = fun b ↦ Module.complexToReal (E b) :=
-    funext fun b ↦ Module.ext' _ _ fun t v ↦ (algebraMap_smul ℂ t v).symm
-  subst h
-  rfl
 
 end Definition
 

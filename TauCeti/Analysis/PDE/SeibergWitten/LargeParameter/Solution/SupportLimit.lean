@@ -65,6 +65,9 @@ is supported on the limit of the zeros of the solutions.
   uniformly on compact sets disjoint from `Z₀`.
 * `TauCeti.SeibergWitten.isKuratowskiLimit_setOf_norm_sq_le_of_isLargeParameterSolution`: the sets
   `{|α n|² ≤ σ}` converge to `Z₀`.
+* `TauCeti.SeibergWitten.`
+  `mem_of_tendsto_of_frequently_norm_sq_le_of_isLargeParameterSolution`: limits of points where
+  `α n` stays small lie in `Z₀`.
 * `TauCeti.SeibergWitten.dsupport_eq_of_mapClusterPt_formCurrent_lineCurvatureForm`: the support of
   the weak limits is `Z₀`.
 * `TauCeti.SeibergWitten.`
@@ -304,6 +307,26 @@ theorem isKuratowskiLimit_setOf_norm_sq_le_of_isLargeParameterSolution {Λ σ : 
   simp only [hR']
   linarith
 
+/-- **Limits of points where the canonical component stays small lie on the limit of the zeros.** On
+a closed symplectic four-manifold with a compatible metric, take solutions with forcing bounded by
+`Λ` along a filter with `r → ∞`, and let the zero sets of their canonical components `α n` converge
+to `Z₀` in the sense of Kuratowski. If `y n → x`, and `|α n (y n)|² ≤ s` frequently, for some
+`s < 1`, then `x ∈ Z₀`. For a constant sequence `y` this applies to solutions constrained to have
+`α n` small at a marked point. -/
+theorem mem_of_tendsto_of_frequently_norm_sq_le_of_isLargeParameterSolution {Λ s : ℝ} (hΛ : 0 ≤ Λ)
+    (hs : s < 1) {ι : Type*} {l : Filter ι} {r : ι → ℝ} (hr : Tendsto r l atTop)
+    {θ : ι → SmoothForm I M ℝ 1} {η : ι → SmoothForm I M ℝ 2} {χ : ι → Π y : M, V y}
+    (h : ∀ n, IsLargeParameterSolution o ρ oM cov c J κ
+      (j.kahlerTwoForm hjo.inner_apply_apply) (r n) Λ (θ n) (η n) (χ n))
+    {α : ι → Π y : M, L y} (hα : ∀ n, CMDiff ∞ (T% (α n)))
+    (hαχ : ∀ n y, ν y (α n y) = P y (χ n y)) {Z₀ : Set M}
+    (hZ : IsKuratowskiLimit l (fun n ↦ {x | α n x = 0}) Z₀) {y : ι → M} {x : M}
+    (hy : Tendsto y l (𝓝 x)) (hys : ∃ᶠ n in l, ‖α n (y n)‖ ^ 2 ≤ s) : x ∈ Z₀ := by
+  obtain ⟨n, hn⟩ := hys.exists
+  exact (isKuratowskiLimit_setOf_norm_sq_le_of_isLargeParameterSolution o hQ hρ h₂ hcov hcomp hcd
+    hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hΛ ((sq_nonneg _).trans hn) hs hr h
+    hα hαχ hZ).mem_of_frequently_of_tendsto hys hy
+
 /-! ### The support of the limit current -/
 
 /-- A weak limit of the curvature currents vanishes off the limit of the zero sets, since it is also
@@ -424,7 +447,8 @@ following property. Let `(χ n, θ n)` be solutions with forcing bounded by `Λ`
 `r n → ∞`, let the zero sets of their canonical components `α n` converge to `Z₀` in the sense of
 Kuratowski, and let `T` be a weak limit of the curvature currents `ζ ↦ ∫ (i F_a / 2π) ∧ ζ`. If
 `x ∈ Z₀` and `0 < σ ≤ σ₀`, then `a σ² ≤ T (f ω)` for every smooth `f` with values in `[0, 1]` which
-is `1` on the ball of radius `2 σ` about `x` and vanishes off the ball of radius `3 σ`. -/
+is `1` on the closed ball of radius `2 σ` about `x` and vanishes off the closed ball of radius
+`3 σ`. -/
 theorem exists_forall_mul_sq_le_apply_smulLeftCLM_of_mapClusterPt_formCurrent_lineCurvatureForm
     {Λ : ℝ} (hΛ : 0 ≤ Λ) :
     ∃ a > 0, ∃ σ₀ > 0, ∀ {ι : Type*} {l : Filter ι} {r : ι → ℝ}, Tendsto r l atTop →
@@ -491,14 +515,17 @@ private theorem subset_dsupport_of_mapClusterPt {Λ : ℝ} (hΛ : 0 ≤ Λ) {ι 
     (s := (ball x (3 * min σ₀ (ε / 3)))ᶜ) (t := closedBall x (2 * min σ₀ (ε / 3)))
     isOpen_ball.isClosed_compl isClosed_closedBall
     (disjoint_compl_left_iff_subset.2 (closedBall_subset_ball (by linarith)))
+  -- The cutoff is supported in the closed ball of radius `3 σ ≤ ε`, so in `U`, where `T` vanishes.
+  have hfU : tsupport f ⊆ U :=
+    ((closure_mono (Function.support_subset_iff'.2 fun y hy ↦ hf₀ hy)).trans
+      closure_ball_subset_closedBall).trans ((closedBall_subset_closedBall hσε).trans hεU)
+  have hT₀ := BundleTest.isVanishingOn_iff.1 hTU (BundleTest.smulLeftCLM f (TestForm.ofSmoothForm
+    (j.kahlerTwoForm hjo.inner_apply_apply) (isClosed_tsupport _).isCompact))
+    ((BundleTest.tsupport_smulLeftCLM_subset f _).trans (inter_subset_left.trans hfU))
   have hle := hlow hr h hαχ hZ hT x hx _ hσ (min_le_left _ _) hf hf₁
     (hf₀.mono (compl_subset_compl.2 ball_subset_closedBall))
-  rw [BundleTest.isVanishingOn_iff.1 hTU _ ((BundleTest.tsupport_smulLeftCLM_subset f _).trans
-    (inter_subset_left.trans ((closure_minimal (fun y hy ↦ ?_) isClosed_closedBall).trans hεU)))]
-    at hle
-  · exact hle.not_gt (by positivity)
-  · by_contra hy'
-    exact hy (hf₀ fun hy'' ↦ hy' (closedBall_subset_closedBall hσε (ball_subset_closedBall hy'')))
+  rw [hT₀] at hle
+  exact hle.not_gt (by positivity)
 
 /-- **The support of the limit current is the limit of the zero sets.** On a closed symplectic
 four-manifold with a compatible metric, let `(χ n, θ n)` be solutions with forcing bounded by `Λ`,
