@@ -19,9 +19,14 @@ import TauCeti.Geometry.Manifold.DeRham.DegreeZero
 Let `M` be a Hausdorff `σ`-compact smooth manifold. The de Rham theorem (`TauCeti.deRhamEquiv`)
 identifies the de Rham cohomology `Hⁱ_dR(M)` with the singular cohomology `Hⁱ(M; ℝ)`, which is the
 dual of `Hᵢ(M; ℝ)` (`TopCat.finrank_singularCohomology`). So the de Rham Betti numbers are the real
-singular Betti numbers (`TauCeti.finrank_deRhamCohomology_eq_finrank_singularHomology`):
+singular Betti numbers, as values of `Module.finrank`
+(`ModelWithCorners.finrank_deRhamCohomology_eq_finrank_singularHomology`):
 
-`dim Hⁱ_dR(M) = dim Hᵢ(M; ℝ)`.
+`finrank Hⁱ_dR(M) = finrank Hᵢ(M; ℝ)`.
+
+If `Hᵢ(M; ℝ)` is finite-dimensional, this is an equality of dimensions. Otherwise `Hⁱ_dR(M)` is
+infinite-dimensional too, and both `finrank`s are `0`; the dimensions themselves then differ,
+since an infinite-dimensional space has smaller dimension than its dual.
 
 **Closed oriented manifolds.** Let `M` be a compact Hausdorff smooth manifold without
 boundary, of dimension `n + 1`, with a smooth orientation `o`. Poincaré duality over the field `ℝ`
@@ -52,8 +57,9 @@ over the surface, `H¹_dR(M) / 2π H¹(M; ℤ) ≅ (ℝ / 2πℤ)^(2g)`.
 
 ## Main results
 
-* `TauCeti.finrank_deRhamCohomology_eq_finrank_singularHomology`: on a Hausdorff `σ`-compact smooth
-  manifold, `dim Hⁱ_dR(M) = dim Hᵢ(M; ℝ)`.
+* `ModelWithCorners.finrank_deRhamCohomology_eq_finrank_singularHomology`: on a Hausdorff
+  `σ`-compact smooth manifold, `finrank Hⁱ_dR(M) = finrank Hᵢ(M; ℝ)`. Both are `0` when these spaces
+  are infinite-dimensional.
 * `TauCeti.Manifold.Orientation.finrank_deRhamCohomology_eq_finrank_singularHomology`: on a closed
   oriented manifold of dimension `n + 1`, `dim Hᵖ_dR(M) = dim H_q(M; ℝ)` for `p + q = n + 1`.
 * `TauCeti.Manifold.Orientation.finrank_deRhamCohomology_one_eq_two_mul_genus`: on a closed
@@ -84,10 +90,11 @@ variable {E H M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimens
 variable (I M) in
 /-- **De Rham Betti numbers are real singular Betti numbers.** On a Hausdorff `σ`-compact smooth
 manifold `M` modelled on a finite-dimensional real model with corners,
-`dim Hⁱ_dR(M) = dim Hᵢ(M; ℝ)`: the de Rham theorem identifies `Hⁱ_dR(M)` with `Hⁱ(M; ℝ)`, which by
-the universal coefficient theorem over a field is the dual of `Hᵢ(M; ℝ)`. Both sides are `finrank`s,
-so they are `0` when the cohomology is infinite-dimensional. -/
-theorem finrank_deRhamCohomology_eq_finrank_singularHomology [SigmaCompactSpace M] (i : ℕ) :
+`finrank Hⁱ_dR(M) = finrank Hᵢ(M; ℝ)`: the de Rham theorem identifies `Hⁱ_dR(M)` with `Hⁱ(M; ℝ)`,
+which by the universal coefficient theorem over a field is the dual of `Hᵢ(M; ℝ)`. Both sides are
+`0` when the cohomology is infinite-dimensional. -/
+theorem _root_.ModelWithCorners.finrank_deRhamCohomology_eq_finrank_singularHomology
+    [SigmaCompactSpace M] (i : ℕ) :
     finrank ℝ (deRhamCohomology I M i) =
       finrank ℝ (((singularHomologyFunctor (ModuleCat.{0} ℝ) i).obj (ModuleCat.of ℝ ℝ)).obj
         (TopCat.of M)) :=

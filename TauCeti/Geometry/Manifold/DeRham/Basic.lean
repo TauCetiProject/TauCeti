@@ -271,7 +271,7 @@ end deRhamCohomology
 
 variable (M) in
 /-- De Rham cohomology of the empty manifold vanishes in every degree. -/
-theorem subsingleton_deRhamCohomology_of_isEmpty [IsEmpty M] (k : ℕ) :
+theorem _root_.ModelWithCorners.subsingleton_deRhamCohomology_of_isEmpty [IsEmpty M] (k : ℕ) :
     Subsingleton (deRhamCohomology I M k) :=
   (deRhamCohomology.mk_surjective I k).subsingleton
 

@@ -22,8 +22,8 @@ of Morse index `i`. This file proves the weak Morse inequalities `bᵢ ≤ cᵢ`
 The manifold need not be orientable, and no Riemannian metric enters. The proof is topological: the
 de Rham theorem and the universal coefficient theorem over a field give
 `dim Hⁱ_dR(M) = dim Hᵢ(M; ℝ)`
-(`TauCeti.finrank_deRhamCohomology_eq_finrank_singularHomology`), and the Morse inequalities for
-singular homology come from the handles attached along the sublevel sets of `f`
+(`ModelWithCorners.finrank_deRhamCohomology_eq_finrank_singularHomology`), and the Morse
+inequalities for singular homology come from the handles attached along the sublevel sets of `f`
 (`TauCeti.IsMorse.finrank_singularHomology_le`,
 `TauCeti.IsMorse.sum_range_neg_one_pow_mul_finrank_singularHomology_le`).
 Witten's analytic proof, for oriented manifolds with a metric that is Euclidean near the critical
@@ -65,11 +65,11 @@ theorem IsMorse.finrank_deRhamCohomology_le (hf : IsMorse I f) (i : ℕ) :
     finrank ℝ (deRhamCohomology I M i) ≤
       {x ∈ criticalPoints I f | manifoldMorseIndex I f x = i}.ncard := by
   cases isEmpty_or_nonempty M
-  · have := subsingleton_deRhamCohomology_of_isEmpty I M i
+  · have := I.subsingleton_deRhamCohomology_of_isEmpty M i
     simp [finrank_zero_of_subsingleton]
   -- a nonempty compact manifold is modelled on a finite-dimensional space
   have := FiniteDimensional.of_locallyCompact_manifold (𝕜 := ℝ) M I
-  rw [finrank_deRhamCohomology_eq_finrank_singularHomology]
+  rw [I.finrank_deRhamCohomology_eq_finrank_singularHomology M]
   have h := hf.finrank_singularHomology_le (ModuleCat.of ℝ ℝ) i
   rwa [ModuleCat.finrank_of_self, mul_one, criticalCount_def, ← Set.ncard_def] at h
 
@@ -83,10 +83,10 @@ theorem IsMorse.sum_range_neg_one_pow_mul_finrank_deRhamCohomology_le (hf : IsMo
       ∑ i ∈ Finset.range (N + 1), (-1 : ℤ) ^ (N - i) *
         {x ∈ criticalPoints I f | manifoldMorseIndex I f x = i}.ncard := by
   cases isEmpty_or_nonempty M
-  · have (i : ℕ) := subsingleton_deRhamCohomology_of_isEmpty I M i
+  · have (i : ℕ) := I.subsingleton_deRhamCohomology_of_isEmpty M i
     simp [finrank_zero_of_subsingleton, Set.eq_empty_of_isEmpty]
   have := FiniteDimensional.of_locallyCompact_manifold (𝕜 := ℝ) M I
-  simp only [finrank_deRhamCohomology_eq_finrank_singularHomology]
+  simp only [I.finrank_deRhamCohomology_eq_finrank_singularHomology M]
   have h := hf.sum_range_neg_one_pow_mul_finrank_singularHomology_le (ModuleCat.of ℝ ℝ) N
   rw [ModuleCat.finrank_of_self, Nat.cast_one, one_mul] at h
   simpa only [criticalCount_def, ← Set.ncard_def] using h
