@@ -23,6 +23,8 @@ delete a column of the matrix `(v, A)` obtained by prepending a column `v` to `A
 left multiplier preserves the row labels.
 `Matrix.transpose_submatrix_id_mul` reads the columns of `A * B` at `f` as the images under `A` of
 the columns of `B` at `f`.
+`Matrix.mul_map_sub_map_eq_iff` writes a matrix equation `M * g(X) - h(X') = Y`, where `g` and `h`
+are applied to the entries, as the family of these equations for the columns.
 `Matrix.updateCol_zero_mul_updateRow_zero` computes the product of a matrix with one nonzero
 column `u` and a matrix with one nonzero row `v`, at the same index, as `vecMulVec u v`.
 For the matrix `R` whose only nonzero row is `v`, in row `i`,
@@ -249,5 +251,13 @@ theorem transpose_submatrix_id_mul (A : Matrix l m R) (B : Matrix m n R) (f : p 
   simp only [Matrix.mul_apply, mulVec, dotProduct]
 
 end Columns
+
+/-- A matrix equation `M * g(X) - h(X') = Y`, where `g` and `h` are applied to the entries, is the
+family of these equations for the columns of `X`, `X'` and `Y`. -/
+theorem mul_map_sub_map_eq_iff {m n J R S : Type*} [Fintype n] [NonUnitalNonAssocRing S]
+    {M : Matrix m n S} {X : Matrix n J R} {Y : Matrix m J S} {X' : Matrix m J R} {g h : R → S} :
+    M * X.map g - X'.map h = Y ↔ ∀ j, M *ᵥ (g ∘ X.col j) - h ∘ X'.col j = Y.col j := by
+  rw [← col_inj, funext_iff]
+  simp only [col_sub, Pi.sub_apply, col_mul_eq_mulVec_col, col_map]
 
 end Matrix

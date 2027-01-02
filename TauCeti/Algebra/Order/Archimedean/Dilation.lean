@@ -20,13 +20,17 @@ function `g` on `K` satisfies `g (C * x) ≤ g x` for every `x ≥ x₁` and `g 
 by the dilation.
 
 Similarly, a property of the elements of `(0, R]` that is invariant under `u ↦ u / C`, and that
-passes to the elements between two others, holds on all of `(0, R]` if it holds at one point.
+passes to the elements between two others, holds on all of `(0, R]` if it holds at one point. In
+particular, a property that holds at `R`, that passes to larger elements, and that passes from
+`C * v` to `v`, holds on all of `(0, R]`.
 
 ## Main statements
 
 * `TauCeti.le_of_mem_Ici_of_map_mul_le`: the bound on `[x₁, C * x₁)` extends to `[x₁, ∞)`.
 * `TauCeti.forall_mem_Ioc_of_div_iff`: a property invariant under `u ↦ u / C` spreads from one
   point to `(0, R]`.
+* `TauCeti.forall_mem_Ioc_of_mul`: a property that passes to larger elements and from `C * v` to `v`
+  spreads from `R` to `(0, R]`.
 -/
 
 public section
@@ -91,6 +95,21 @@ theorem forall_mem_Ioc_of_div_iff {P : K → Prop} {R t : K} (hC : 1 < C) (ht : 
   intro u hu
   obtain ⟨n, h⟩ := exists_div_pow_lt u hC ht.1
   exact (hpow hu n).1 (hsmall _ (hmem hu n).1 h.le)
+
+/-- Let `P` be a property of the elements of `(0, R]` that passes to larger elements, and that
+passes from `C * v` to `v`, for `C > 1`. If `P` holds at `R`, then it holds on all of `(0, R]`. -/
+theorem forall_mem_Ioc_of_mul {P : K → Prop} {R : K} (hC : 1 < C) (hR : P R)
+    (hmono : ∀ u v, 0 < u → u ≤ v → v ≤ R → P u → P v)
+    (hstep : ∀ v, 0 < v → C * v ≤ R → P (C * v) → P v) : ∀ u ∈ Ioc 0 R, P u := by
+  intro u hu
+  have hC0 : 0 < C := zero_lt_one.trans hC
+  refine forall_mem_Ioc_of_div_iff hC ⟨hu.1.trans_le hu.2, le_rfl⟩ hR (fun w hw ↦ ⟨?_, fun h ↦ ?_⟩)
+    ⟨fun v hv w hw z hz ↦ ?_⟩ u hu
+  · exact hmono _ _ (div_pos hw.1 hC0) (div_le_self hw.1.le hC.le) hw.2
+  · have hw' : C * (w / C) = w := mul_div_cancel₀ w hC0.ne'
+    exact hstep _ (div_pos hw.1 hC0) (hw'.trans_le hw.2) (hw'.symm ▸ h)
+  · have hzR := hz.2.trans hw.1.2
+    exact ⟨⟨hv.1.1.trans_le hz.1, hzR⟩, hmono _ _ hv.1.1 hz.1 hzR hv.2⟩
 
 end TauCeti
 

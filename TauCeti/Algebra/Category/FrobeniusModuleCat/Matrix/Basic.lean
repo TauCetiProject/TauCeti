@@ -92,6 +92,16 @@ theorem repr_frobenius (x : M.carrier) :
   rw [coe_systemMatrix_inv, ← hc, frobenius_apply]
   exact (LinearMap.toMatrix_mulVec_repr bσ b M.linearization.hom.hom t).symm
 
+/-- The Frobenius of the element with coordinates `v` has the coordinates `A⁻¹ σ(v)`, where `A` is
+the system matrix in the chosen basis.
+(Not `@[simp]`: simp rewrites the left side through `Module.Basis.equivFun_symm_apply` first.) -/
+theorem frobenius_equivFun_symm (v : ι → R) :
+    M.frobenius (b.equivFun.symm v) =
+      b.equivFun.symm (((M.systemMatrix b)⁻¹).val *ᵥ (σ ∘ v)) := by
+  have h := M.repr_frobenius b (b.equivFun.symm v)
+  rw [← b.equivFun_apply, ← b.equivFun_apply, LinearEquiv.apply_symm_apply] at h
+  rw [LinearEquiv.eq_symm_apply, h]
+
 /-- A family is fixed by Frobenius exactly when its coordinate matrix `X` satisfies
 `A⁻¹ * σ(X) = X`, where `A` is the system matrix in the chosen basis. -/
 theorem forall_frobenius_eq_self_iff {J : Type*} (v : J → M.carrier) :

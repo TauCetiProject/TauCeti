@@ -37,7 +37,9 @@ differences of the remaining columns.
 
 For a difference system `σY = AY` and an invertible matrix `G`, the substitution `Z = GY`
 changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is multiplied by
-`σ (det G) / det G`, so the determinant system undergoes a rank-one gauge change.
+`σ (det G) / det G`, so the determinant system undergoes a rank-one gauge change. If `M` is
+invertible and `M g(Q) = h(Q)` for two ring homomorphisms `g` and `h`, applied to the entries of a
+square matrix `Q`, then `g (det Q)` and `h (det Q)` are associated.
 
 ## Main results
 
@@ -64,6 +66,7 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
   by `x`.
 * `Matrix.det_mapMatrix_mul_mul_nonsing_inv`: the determinant under twisted gauge change, with
   the formula also valid for singular `G` using totalized inversion and division.
+* `Matrix.associated_map_det_of_mul_map_eq`: the determinant of a solution of `M g(Q) = h(Q)`.
 * `Matrix.det_mem_nonZeroDivisors_of_isUnit_map`: a matrix which becomes invertible under an
   injective ring homomorphism has a nonzerodivisor as determinant.
 * `Matrix.det_sum_unique`: the determinant of a matrix on `m ⊕ n`, for singletons `m` and `n`.
@@ -560,6 +563,14 @@ theorem det_mapMatrix_mul_mul_nonsing_inv {n K : Type*} [Fintype n] [DecidableEq
     (A G : Matrix n n K) (σ : K →+* K) :
     (σ.mapMatrix G * A * G⁻¹).det = σ G.det * A.det / G.det := by
   simp only [det_mul, ← σ.map_det, det_nonsing_inv, Ring.inverse_eq_inv, div_eq_mul_inv]
+
+/-- If a square matrix `Q` satisfies `M * g(Q) = h(Q)` for an invertible matrix `M` and two ring
+homomorphisms `g` and `h`, then `h (det Q)` and `g (det Q)` are associated. -/
+theorem associated_map_det_of_mul_map_eq {R S κ : Type*} [CommRing R] [CommRing S] [Fintype κ]
+    [DecidableEq κ] {g h : R →+* S} {M : Matrix κ κ S} (hM : IsUnit M) {Q : Matrix κ κ R}
+    (hQ : M * Q.map g = Q.map h) : Associated (h Q.det) (g Q.det) := by
+  rw [h.map_det, g.map_det, RingHom.mapMatrix_apply, RingHom.mapMatrix_apply, ← hQ, det_mul]
+  exact associated_unit_mul_left _ _ ((isUnit_iff_isUnit_det M).1 hM)
 
 /-- A matrix which becomes invertible under an injective ring homomorphism has a nonzerodivisor as
 determinant. -/
