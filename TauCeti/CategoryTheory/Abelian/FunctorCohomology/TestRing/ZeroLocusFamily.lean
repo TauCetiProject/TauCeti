@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.ZeroLocusFamily
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.TestRing.Continuity
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.TestRing.MayerVietoris
 public import TauCeti.CategoryTheory.ConcreteCategory.ChainInduction
 public import Mathlib.CategoryTheory.Limits.Preorder
+
+import TauCeti.Algebra.Category.Grp.FilteredColimits
 
 /-!
 # Cohomology of functors on rings over a family of zero loci
@@ -27,6 +30,9 @@ ideal `a` containing `e` or `1 - e` for each idempotent `e` is a `Λ`-equivalenc
 * `TauCeti.TestRingCat.bijective_cohomologyMap_prod_sup_span`: Mayer–Vietoris for the two pieces.
 * `TauCeti.TestRingCat.isCohomologyEquiv_of_forall_fromPreimage`: the local-to-global principle,
   for zero loci of idempotents with dense union and cohomology continuous along chains of ideals.
+* `TauCeti.TestRingCat.isCohomologyEquiv_of_forall_fromPreimage_of_isCohomologyContinuous`: the
+  same for functors over which cohomology is continuous
+  (`TauCeti.TestRingCat.IsCohomologyContinuous`), which gives continuity along chains of ideals.
 
 ## References
 
@@ -37,7 +43,11 @@ Adapted from `New.Variety.bijective_prod_map_sup_span_of_isCohomDense`,
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC). There `Z` and
 `Y` have continuous cohomology (`New.Variety.IsCohomContinuous`), of which only the continuity along
-chains of zero loci (`hZ`, `hY`) is used; here that continuity is the hypothesis.
+chains of zero loci (`hZ`, `hY`) is used; here that continuity is the hypothesis of
+`isCohomologyEquiv_of_forall_fromPreimage`, and
+`isCohomologyEquiv_of_forall_fromPreimage_of_isCohomologyContinuous` is the statement with
+continuous cohomology, as in `New.Variety.IsTestCohomEquiv.of_connected` at commit `72fead1` of
+https://github.com/lsernau/grh-lean.
 -/
 
 public section
@@ -174,5 +184,50 @@ theorem isCohomologyEquiv_of_forall_fromPreimage (hU : IsZeroLocusFamily.{max (u
         rw [← hK h, ← hK h, ← hzy, ← hz, ← hG h, NatTrans.naturality_apply]
       exact Prod.ext (h_eq (Submodule.lt_sup_iff_notMem.2 hea) congr($(hx).1) hx₁)
         (h_eq (Submodule.lt_sup_iff_notMem.2 hea') congr($(hx).2) hx₂)
+
+variable {Λ} in
+/-- Let `Λ`-cohomology be continuous over `Y` (`TauCeti.TestRingCat.IsCohomologyContinuous`) and
+let `U` be a zero-locus family in `Y`. For every nonempty chain `c` of ideals,
+`Hⁿ_Λ(U (sSup c))` is the colimit of the `Hⁿ_Λ(U a)`, `a ∈ c`: the zero locus of `sSup c` is the
+intersection of the `U a`, whose inclusions are affine. -/
+theorem IsCohomologyContinuous.nonempty_isColimit_sSup
+    (hY : IsCohomologyContinuous.{t} Λ Y) (hU : IsZeroLocusFamily.{max (u + 1) w} U)
+    {c : Set (Ideal R)} (hc : IsChain (· ≤ ·) c) (hne : c.Nonempty) (n : ℕ) :
+    Nonempty (IsColimit ((cohomologyFunctorOfAntitone.{t} Λ hU.antitone n).mapCocone
+      (Preorder.coconeOfUpperBound (Monotone.functor (Subtype.val_monotone (p := (· ∈ c))))
+        (x := sSup c) fun _ ⟨a, ha⟩ ↦ ha ▸ le_sSup a.property))) :=
+  have : IsDirectedOrder c := hc.directedOn.isDirectedOrder
+  have : Nonempty c := hne.to_subtype
+  hY.nonempty_isColimit_antitone hU.antitone (fun _ ↦ hU.relativelyRepresentable_ι _) _
+    (fun _ _ hy ↦ hU.mem_sSup_iff.2 fun a ha ↦ by
+      simp only [Subfunctor.iInf_obj, Set.mem_iInter] at hy
+      exact hy ⟨a, ha⟩) n
+
+/-- **The local-to-global principle for continuous cohomology.** Let `Λ`-cohomology be continuous
+over `Y` and over `Z` (`TauCeti.TestRingCat.IsCohomologyContinuous`), let `U` be a zero-locus family
+in `Y`, indexed by the ideals of `R`, such that the zero loci of `(e)` and `(1 - e)` together have
+dense image for every idempotent `e`, and let `u : Z ⟶ Y`. If pull-back along `u` is a
+`Λ`-equivalence over `U a` for every proper ideal `a` that contains `e` or `1 - e` for each
+idempotent `e`, then `u` is a `Λ`-equivalence. -/
+theorem isCohomologyEquiv_of_forall_fromPreimage_of_isCohomologyContinuous
+    (hU : IsZeroLocusFamily.{max (u + 1) w} U) (u : Z ⟶ Y) (hY : IsCohomologyContinuous.{t} Λ Y)
+    (hZ : IsCohomologyContinuous.{t} Λ Z)
+    (h_dense : ∀ e : R, IsIdempotentElem e →
+      HasDenseImage.{t} Λ (U (Ideal.span {e}) ⊔ U (Ideal.span {1 - e})).ι)
+    (h_conn : ∀ a : Ideal R, a ≠ ⊤ → (∀ e : R, IsIdempotentElem e → e ∈ a ∨ 1 - e ∈ a) →
+      IsCohomologyEquiv.{t} Λ ((U a).fromPreimage u)) :
+    IsCohomologyEquiv.{t} Λ u :=
+  isCohomologyEquiv_of_forall_fromPreimage Λ hU u
+    (fun _ hc hne n ↦
+      have : IsDirectedOrder _ := hc.directedOn.isDirectedOrder
+      have : Nonempty _ := hne.to_subtype
+      isColimitOfPreserves (forget AddCommGrpCat.{t})
+        (hY.nonempty_isColimit_sSup hU hc hne n).some)
+    (fun _ hc hne n ↦
+      have : IsDirectedOrder _ := hc.directedOn.isDirectedOrder
+      have : Nonempty _ := hne.to_subtype
+      isColimitOfPreserves (forget AddCommGrpCat.{t})
+        (hZ.nonempty_isColimit_sSup (hU.preimage u) hc hne n).some)
+    h_dense h_conn
 
 end TauCeti.TestRingCat
