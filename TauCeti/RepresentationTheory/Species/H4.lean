@@ -14,10 +14,10 @@ import TauCeti.Logic.Equiv.Fin.Arrow
 
 Every orientation of the path with edge exponents 3, 3 and 5 has sixty branches.
 The three directions and the rotation of the five-term dimension sequence give
-forty labeled graphs. For each graph we pull the successive simple vectors back
-along fifteen passes through a complete sink order. The lists contain all simples
-and are closed up to sign under pullback across every sink, so they account for
-arbitrary admissible lists.
+forty labeled graphs. Fifteen passes through any complete sink-admissible order
+give the same sixty pullbacks of successive simple vectors up to permutation.
+The lists contain all simples and are closed up to sign under pullback across
+every sink, so they account for arbitrary admissible lists.
 
 This adapts the argument in `TauCeti.RepresentationTheory.Species.H3` to H₄.
 The label on the edge of exponent five rotates at each of its endpoints.
@@ -96,7 +96,7 @@ theorem IsOrientation.exists_eq_h₄ {G : LabeledGraph (Fin 4)}
   · rintro ⟨rfl, rfl, rfl, rfl⟩
     rfl
 
-/-! ## A complete sink order and its successive pullbacks -/
+/-! ## Complete sink orders and their successive pullbacks -/
 
 private abbrev State := Bool × Bool × Bool × Fin 5
 
@@ -117,8 +117,6 @@ private def order : Bool → Bool → Bool → List (Fin 4)
   | false, true,  true  => [0, 3, 2, 1]
   | true,  true,  true  => [3, 2, 1, 0]
 
-private def word (s : State) := (List.replicate 15 (order s.1 s.2.1 s.2.2.1)).flatten
-
 private theorem order_perm (a b c : Bool) : (order a b c).Perm [0, 1, 2, 3] := by
   rw [← List.mem_permutations']
   decide +revert +kernel
@@ -127,13 +125,12 @@ private theorem admissible_order (s : State) :
     Quiver.IsSinkAdmissible (diagram s).toQuiver (order s.1 s.2.1 s.2.2.1) := by
   decide +revert +kernel
 
-private theorem admissible_word (s : State) :
-    Quiver.IsSinkAdmissible (diagram s).toQuiver (word s) := by
-  have hp := order_perm s.1 s.2.1 s.2.2.1
-  have hall : ∀ i, i ∈ order s.1 s.2.1 s.2.2.1 :=
+private theorem admissible_replicate {q : _root_.Quiver (Fin 4)} {l : List (Fin 4)}
+    (hp : l.Perm [0, 1, 2, 3]) (hl : Quiver.IsSinkAdmissible q l) (n : ℕ) :
+    Quiver.IsSinkAdmissible q (List.replicate n l).flatten := by
+  have hall : ∀ i, i ∈ l :=
     fun i => hp.mem_iff.mpr ((by decide : ∀ j : Fin 4, j ∈ [0, 1, 2, 3]) i)
-  exact (admissible_order s).flatten_replicate
-    (Quiver.reflectList_eq_self _ (hp.nodup_iff.mpr (by decide)) hall) 15
+  exact hl.flatten_replicate (Quiver.reflectList_eq_self _ (hp.nodup_iff.mpr (by decide)) hall) n
 
 -- Evaluate the four coordinates directly. This keeps the kernel calculation free
 -- of nested finite sums and linear equivalences. The state still changes at every step.
@@ -201,7 +198,8 @@ private theorem map_vector_rows (s : State) {l : List (Fin 4)}
     rw [List.map_map, List.map_map]
     exact congrArg (List.cons _) (List.map_congr_left fun x _ => vector_step s i hi x)
 
-private def candidates (s : State) := rows s (word s)
+private def candidates (s : State) :=
+  rows s (List.replicate 15 (order s.1 s.2.1 s.2.2.1)).flatten
 
 -- Partition the checks by the first two directions to bound the size of each kernel reduction.
 private theorem candidates_spec (s : State) :
@@ -215,62 +213,79 @@ private theorem candidates_closed (s : State) (i : Fin 4)
   obtain ⟨a, b, c, k⟩ := s
   cases a <;> cases b <;> decide +revert +kernel
 
--- Transfer all the finite checks through a single comparison with the abstract pullbacks.
-private theorem pullbacks_eq_map (s : State) :
-    (diagram s).pullbacks (word s) = (candidates s).map vector :=
-  (map_vector_rows s (admissible_word s)).symm
+-- Every admissible permutation gives the same rows up to order. Split by the three
+-- directions so the kernel only has to check the five rotations at a time.
+private theorem rows_perm_candidates (s : State) :
+    ∀ p ∈ ([0, 1, 2, 3] : List (Fin 4)).permutations',
+      Quiver.IsSinkAdmissible (diagram s).toQuiver p →
+        (rows s (List.replicate 15 p).flatten).Perm (candidates s) := by
+  obtain ⟨a, b, c, k⟩ := s
+  cases a <;> cases b <;> cases c <;> decide +revert +kernel
 
-private theorem pullbacks_nonneg (s : State) (x : Fin 4 → ℤ)
-    (hx : x ∈ (diagram s).pullbacks (word s)) : 0 ≤ x := by
-  rw [pullbacks_eq_map] at hx
+private theorem pullbacks_perm_candidates (s : State) {l : List (Fin 4)}
+    (hp : l.Perm [0, 1, 2, 3]) (hl : Quiver.IsSinkAdmissible (diagram s).toQuiver l) :
+    ((diagram s).pullbacks (List.replicate 15 l).flatten).Perm ((candidates s).map vector) := by
+  rw [← map_vector_rows s (admissible_replicate hp hl 15)]
+  exact (rows_perm_candidates s l (List.mem_permutations'.mpr hp) hl).map vector
+
+private theorem candidates_nonneg (s : State) (x : Fin 4 → ℤ)
+    (hx : x ∈ (candidates s).map vector) : 0 ≤ x := by
   obtain ⟨v, hv, rfl⟩ := List.mem_map.mp hx
   rw [vector, ← finFourArrowEquiv_symm_zero, finFourArrowEquiv_symm_le_symm]
   exact (candidates_spec s).1 v hv
 
-private theorem branchSystem_diagram (s : State) :
-    (diagram s).branchSystem = {x | x ∈ (diagram s).pullbacks (word s)} := by
-  refine Set.Subset.antisymm ?_ fun x hx =>
-    (diagram s).mem_branchSystem_of_mem_pullbacks (admissible_word s) hx (pullbacks_nonneg s x hx)
+private theorem branchSystem_subset_candidates (s : State) :
+    (diagram s).branchSystem ⊆ {x | x ∈ (candidates s).map vector} := by
   refine branchSystem_subset_of_reflection diagram
-    (fun t => {x | x ∈ (diagram t).pullbacks (word t)}) ?_ ?_ s (pullbacks_nonneg s)
+    (fun t => {x | x ∈ (candidates t).map vector}) ?_ ?_ s (candidates_nonneg s)
   · intro t i
-    rw [Set.mem_ofPred, pullbacks_eq_map]
+    rw [Set.mem_ofPred]
     exact List.mem_map.mpr ⟨coord i, (candidates_spec t).2.2 i, vector_coord i⟩
   · intro t i hi
     refine ⟨next t i, reflectAt_h₄ t.1 t.2.1 t.2.2.1 t.2.2.2 i, ?_⟩
     intro x hx
-    rw [Set.mem_ofPred, pullbacks_eq_map] at hx
+    rw [Set.mem_ofPred] at hx
     obtain ⟨v, hv, rfl⟩ := List.mem_map.mp hx
-    rw [Set.mem_ofPred, Set.mem_ofPred, pullbacks_eq_map, ← vector_step t i hi,
-      ← finFourArrowEquiv_symm_neg]
+    rw [Set.mem_ofPred, Set.mem_ofPred, ← vector_step t i hi, ← finFourArrowEquiv_symm_neg]
     exact (candidates_closed t i (((diagram t).isSink_iff i).mp hi) v hv).imp
       (List.mem_map_of_mem (f := vector)) (List.mem_map_of_mem (f := vector))
 
 variable {G : LabeledGraph (Fin 4)}
 
-/-- In type H₄ there is a complete sink order whose first fifteen passes give
-each branch exactly once as a pullback of a successive simple vector. -/
-theorem IsOrientation.exists_branchSystem_eq_pullbacks_H₄
-    (h : G.IsOrientation CoxeterMatrix.H₄) :
-    ∃ l : List (Fin 4), l.Perm [0, 1, 2, 3] ∧ Quiver.IsSinkAdmissible G.toQuiver l ∧
-      (G.pullbacks (List.replicate 15 l).flatten).Nodup ∧
-      G.branchSystem = {x | x ∈ G.pullbacks (List.replicate 15 l).flatten} := by
+/-- Fifteen passes through any complete sink-admissible order in type H₄ give all
+branches as pullbacks of successive simple vectors. -/
+theorem IsOrientation.branchSystem_H₄ (h : G.IsOrientation CoxeterMatrix.H₄)
+    {l : List (Fin 4)} (hp : l.Perm [0, 1, 2, 3]) (hl : Quiver.IsSinkAdmissible G.toQuiver l) :
+    G.branchSystem = {x | x ∈ G.pullbacks (List.replicate 15 l).flatten} := by
   obtain ⟨a, b, c, k, rfl⟩ := h.exists_eq_h₄
-  let s : State := (a, b, c, k)
-  refine ⟨order a b c, order_perm a b c, admissible_order s, ?_, branchSystem_diagram s⟩
-  have hn : ((diagram s).pullbacks (word s)).Nodup := by
-    rw [pullbacks_eq_map]
-    exact (candidates_spec s).2.1.map vector.injective
-  exact hn
+  have hperm := pullbacks_perm_candidates (a, b, c, k) hp hl
+  refine Set.Subset.antisymm (fun _ hx =>
+    hperm.mem_iff.mpr (branchSystem_subset_candidates (a, b, c, k) hx)) fun x hx => ?_
+  exact (h₄ a b c k).mem_branchSystem_of_mem_pullbacks (admissible_replicate hp hl 15)
+    hx (candidates_nonneg (a, b, c, k) x (hperm.mem_iff.mp hx))
+
+/-- The sixty pullbacks from fifteen passes through any complete sink-admissible
+order in type H₄ are pairwise distinct. -/
+theorem IsOrientation.nodup_pullbacks_H₄ (h : G.IsOrientation CoxeterMatrix.H₄)
+    {l : List (Fin 4)} (hp : l.Perm [0, 1, 2, 3]) (hl : Quiver.IsSinkAdmissible G.toQuiver l) :
+    (G.pullbacks (List.replicate 15 l).flatten).Nodup := by
+  obtain ⟨a, b, c, k, rfl⟩ := h.exists_eq_h₄
+  exact (pullbacks_perm_candidates (a, b, c, k) hp hl).nodup_iff.mpr
+    ((candidates_spec (a, b, c, k)).2.1.map vector.injective)
 
 /-- Every dimension-sequence orientation of H₄ has exactly sixty branches. -/
 theorem IsOrientation.ncard_branchSystem_H₄ (h : G.IsOrientation CoxeterMatrix.H₄) :
     G.branchSystem.ncard = 60 := by
-  obtain ⟨l, hp, _, hnd, he⟩ := h.exists_branchSystem_eq_pullbacks_H₄
-  have he' : G.branchSystem = ↑(G.pullbacks (List.replicate 15 l).flatten).toFinset := by
+  obtain ⟨a, b, c, k, rfl⟩ := h.exists_eq_h₄
+  have hp := order_perm a b c
+  have hl := admissible_order (a, b, c, k)
+  have he : (h₄ a b c k).branchSystem =
+      ↑((h₄ a b c k).pullbacks (List.replicate 15 (order a b c)).flatten).toFinset := by
+    rw [h.branchSystem_H₄ hp hl]
     ext x
-    rw [he, Set.mem_ofPred, Finset.mem_coe, List.mem_toFinset]
-  rw [he', Set.ncard_coe_finset, List.toFinset_card_of_nodup hnd, length_pullbacks]
+    rw [Set.mem_ofPred, Finset.mem_coe, List.mem_toFinset]
+  rw [he, Set.ncard_coe_finset, List.toFinset_card_of_nodup (h.nodup_pullbacks_H₄ hp hl),
+    length_pullbacks]
   simp [hp.length_eq]
 
 /-- The branch system of any dimension-sequence orientation of H₄ is finite. -/
