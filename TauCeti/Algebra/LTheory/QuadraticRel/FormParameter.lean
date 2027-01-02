@@ -21,7 +21,6 @@ is the symmetrization, `ρ(μ(x)) = x (ψ + ε ψᴴ) x*`.
 
 ## Main definitions
 
-* `TauCeti.ModuleWithInvolution.signStar`: `R` with the involution `a ↦ ε a*`.
 * `TauCeti.minFormParameterEquivCoinvariants`: the identification of `R ⧸ {a - ε a*}` with the
   coinvariants of `a ↦ ε a*`.
 
@@ -45,35 +44,6 @@ open Matrix
 namespace TauCeti
 
 variable (R : Type*) [Ring R] [StarRing R] (ε : ℤˣ)
-
-namespace ModuleWithInvolution
-
-/-- The module with involution `R` with the involution `a ↦ ε a*`, for a ring with involution `R`
-and a sign `ε`. Its second action is right multiplication by the conjugate, `s ⋆ a = a s*`. -/
-def signStar : ModuleWithInvolution R R where
-  toAddMonoidHom :=
-    { toFun a := (ε : ℤ) • star a
-      map_zero' := by rw [star_zero, smul_zero]
-      map_add' a b := by rw [star_add, smul_add] }
-  involutive' a := by
-    simp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk, star_zsmul, star_star, smul_smul,
-      Int.units_coe_mul_self, one_smul]
-  smul_comm' r s a := by
-    simp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk, smul_eq_mul, star_mul, star_zsmul, star_star,
-      mul_smul_comm, smul_smul, Int.units_coe_mul_self, one_smul, mul_assoc]
-
-variable {R ε}
-
-@[simp]
-theorem signStar_apply (a : R) : signStar R ε a = (ε : ℤ) • star a :=
-  (rfl)
-
-@[simp]
-theorem secondAction_signStar_apply (s a : R) : (signStar R ε).secondAction s a = a * star s := by
-  rw [secondAction_apply, signStar_apply, signStar_apply, smul_eq_mul, mul_smul_comm, star_zsmul,
-    star_mul, star_star, smul_smul, Int.units_coe_mul_self, one_smul]
-
-end ModuleWithInvolution
 
 open ModuleWithInvolution
 

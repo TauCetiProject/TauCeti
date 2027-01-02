@@ -52,6 +52,8 @@ and that the second action is a bijection `R → End_R(M)`
   antistructure `TauCeti.Antistructure R` in the sense of Wall, also called an `ε`-involution: a
   ring isomorphism `σ` from `R` to `Rᵐᵒᵖ` and a unit `ε` with `σ (σ r) = ε r ε⁻¹` and
   `σ ε = ε⁻¹`. It is `R` with `(r ⊗ s) • x = r x (σ s)` and `J x = ε⁻¹ (σ x)`.
+* `TauCeti.ModuleWithInvolution.signStar`: a ring with involution `R` with the involution
+  `a ↦ ε a*` for a sign `ε`, whose second action is `s ⋆ a = a s*`.
 * `TauCeti.ModuleWithInvolution.trivial`: a module over a commutative ring with the identity
   involution.
 
@@ -582,6 +584,39 @@ theorem isInvertible_trivial [Module.Invertible R M] : (trivial R M).IsInvertibl
     exact Module.Invertible.toModuleEnd_bijective R M
 
 end CommSemiring
+
+/-! ### Rings with involution and a sign -/
+
+section Ring
+
+variable (R : Type*) [Ring R] [StarRing R] (ε : ℤˣ)
+
+/-- The module with involution `R` with the involution `a ↦ ε a*`, for a ring with involution `R`
+and a sign `ε`. Its second action is right multiplication by the conjugate, `s ⋆ a = a s*`. -/
+def signStar : ModuleWithInvolution R R where
+  toAddMonoidHom :=
+    { toFun a := (ε : ℤ) • star a
+      map_zero' := by rw [star_zero, smul_zero]
+      map_add' a b := by rw [star_add, smul_add] }
+  involutive' a := by
+    simp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk, star_zsmul, star_star, smul_smul,
+      Int.units_coe_mul_self, one_smul]
+  smul_comm' r s a := by
+    simp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk, smul_eq_mul, star_mul, star_zsmul, star_star,
+      mul_smul_comm, smul_smul, Int.units_coe_mul_self, one_smul, mul_assoc]
+
+variable {R ε}
+
+@[simp]
+theorem signStar_apply (a : R) : signStar R ε a = (ε : ℤ) • star a :=
+  (rfl)
+
+@[simp]
+theorem secondAction_signStar_apply (s a : R) : (signStar R ε).secondAction s a = a * star s := by
+  rw [secondAction_apply, signStar_apply, signStar_apply, smul_eq_mul, mul_smul_comm, star_zsmul,
+    star_mul, star_star, smul_smul, Int.units_coe_mul_self, one_smul]
+
+end Ring
 
 end ModuleWithInvolution
 

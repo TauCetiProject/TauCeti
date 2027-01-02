@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose.Submatrix
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
@@ -178,8 +179,8 @@ theorem submatrix_mul_mul_conjTranspose [Star R] (f : p ≃ n) (M : GL n R) (A :
     ((M : Matrix n n R) * A * (M : Matrix n n R)ᴴ).submatrix f f =
       (f.symm.reindexGL R M : Matrix p p R) * A.submatrix f f *
         (f.symm.reindexGL R M : Matrix p p R)ᴴ := by
-  simp only [coe_reindexGL, Equiv.symm_symm, Matrix.conjTranspose_submatrix,
-    Matrix.submatrix_mul_equiv]
+  rw [coe_reindexGL, Equiv.symm_symm]
+  exact (Matrix.submatrix_mul_submatrix_mul_conjTranspose _ A f f).symm
 
 variable {e R} in
 /-- **Reindexing preserves the unitary group of a form**: reindexing an invertible matrix `M` along

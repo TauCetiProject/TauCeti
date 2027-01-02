@@ -436,10 +436,12 @@ section Semiring
 
 variable {n R : Type*} [Fintype n] [DecidableEq n] [Semiring R] [StarRing R]
 
-/-- **Cancelling a congruence**: if `B A = 1`, then `B (A χ Aᴴ) Bᴴ = χ`. For an invertible `A`
-and `B = A⁻¹`, the congruence by `A⁻¹` undoes the congruence by `A`. -/
-theorem mul_mul_mul_conjTranspose_mul_conjTranspose_of_mul_eq_one {A B : Matrix n n R}
-    (h : B * A = 1) (χ : Matrix n n R) : B * (A * χ * Aᴴ) * Bᴴ = χ := by
+/-- **Cancelling a congruence**: if `B A = 1`, then `B (A χ Aᴴ) Bᴴ = χ`. The matrices may be
+rectangular, as for a split injection `A` with a left inverse `B`; for an invertible `A` and
+`B = A⁻¹`, the congruence by `A⁻¹` undoes the congruence by `A`. -/
+theorem mul_mul_mul_conjTranspose_mul_conjTranspose_of_mul_eq_one {m : Type*} [Fintype m]
+    {A : Matrix m n R} {B : Matrix n m R} (h : B * A = 1) (χ : Matrix n n R) :
+    B * (A * χ * Aᴴ) * Bᴴ = χ := by
   simp only [Matrix.mul_assoc]
   rw [← conjTranspose_mul, h, conjTranspose_one, Matrix.mul_one, ← Matrix.mul_assoc, h,
     Matrix.one_mul]
