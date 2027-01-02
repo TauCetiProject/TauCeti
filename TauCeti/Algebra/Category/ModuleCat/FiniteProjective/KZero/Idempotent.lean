@@ -26,7 +26,8 @@ identifies the group completions of `V(R)` with split projective `K₀` for righ
 `toKZero_mk_eq_toKZero_mk_iff`, `toKZero_eq_toKZero_iff`, `exists_eq_toKZero_sub_toKZero`,
 `kZeroEquiv_sub_kZeroEquiv_eq_zero_iff`, `mem_mrange_toKZero_iff`,
 `toKZero_mk_sub_toKZero_mk_one_eq_classOf_of_linearEquiv`) and left modules via `opEquiv`
-(`splitK0Equiv`, `toSplitK0`, `splitK0Equiv_of_mk`), via `ofIdempotent` and
+(`splitK0Equiv`, `toSplitK0`, `splitK0Equiv_of_mk`, `map_toSplitK0`, `map_comp_splitK0Equiv`), via
+`ofIdempotent` and
 `extendScalarsOfIdempotentIso`. The principal right ideal `eR` of an idempotent `e`
 (`TauCeti.KZero.principalRightIdeal`) has the class of the `1 × 1` matrix `(e)`, the image of `e`
 under `Matrix.uniqueRingEquiv.symm` (`TauCeti.IdempotentMonoid.toKZero_mk_of_unique`).
@@ -588,6 +589,38 @@ theorem toSplitK0_mk {ι : Type*} [Fintype ι] {e : Matrix ι ι A} (he : IsIdem
     (X : (finiteProjectiveModules A).FullSubcategory) (θ : X.obj ≃ₗ[A] range e.vecMulLinear) :
     toSplitK0 (mk e he) = SplitK0.of.{u} X :=
   splitK0Equiv_of_mk he X θ
+
+variable {B : Type u} [Ring B]
+
+/-- **Naturality of `toSplitK0` under scalar extension.** The homomorphism `[P] ↦ [B ⊗_A P]` induced
+by `f : A →+* B` on classes of finitely generated projective left modules applies `f` to the entries
+of idempotent matrices. -/
+@[simp]
+theorem map_toSplitK0 (f : A →+* B) (x : IdempotentMonoid A) :
+    SplitK0.map.{u, u} f.finiteProjectiveModulesExtendScalars (toSplitK0 x) =
+      toSplitK0 (map f.toNonUnitalRingHom x) := by
+  induction x using ind with | mk n e he =>
+  let X : (finiteProjectiveModules A).FullSubcategory :=
+    ⟨ModuleCat.of A (range e.vecMulLinear),
+      finiteProjectiveModules_iff.2 ⟨inferInstance, he.projective_range_vecMulLinear⟩⟩
+  let Y : (finiteProjectiveModules B).FullSubcategory :=
+    ⟨ModuleCat.of B (range (e.map f).vecMulLinear),
+      finiteProjectiveModules_iff.2
+        ⟨inferInstance, (he.matrix_map f).projective_range_vecMulLinear⟩⟩
+  rw [map_mk, toSplitK0_mk he X (.refl _ _), SplitK0.map_of,
+    toSplitK0_mk (he.matrix_map f.toNonUnitalRingHom) Y (.refl _ _)]
+  exact SplitK0.of_extendScalars_obj (BalancedExtension.rangeVecMulLinearEquiv f he)
+
+/-- **Naturality of `splitK0Equiv` under scalar extension.** -/
+theorem map_comp_splitK0Equiv (f : A →+* B) :
+    (SplitK0.map.{u, u} f.finiteProjectiveModulesExtendScalars).comp
+        (splitK0Equiv A).toAddMonoidHom =
+      (splitK0Equiv B).toAddMonoidHom.comp
+        (GrothendieckAddGroup.lift (GrothendieckAddGroup.of.comp (map f.toNonUnitalRingHom))) := by
+  refine GrothendieckAddGroup.addHom_ext fun a ↦ ?_
+  simp only [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom]
+  rw [GrothendieckAddGroup.lift_of, AddMonoidHom.comp_apply, splitK0Equiv_of, splitK0Equiv_of,
+    map_toSplitK0]
 
 end IdempotentMonoid
 
