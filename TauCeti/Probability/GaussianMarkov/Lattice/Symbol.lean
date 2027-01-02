@@ -257,6 +257,19 @@ theorem latticePairing_sub_right (s : ι → ℤ) (u v : ι → ℝ) :
     latticePairing s (u - v) = latticePairing s u - latticePairing s v := by
   simp only [latticePairing_eq_dotProduct, dotProduct_sub]
 
+-- Match before zsmul_eq_mul rewrites the integer action on the function ring.
+/-- Scaling the lattice point by an integer scales the pairing by the same integer. -/
+@[simp↓]
+theorem latticePairing_smul_left (n : ℤ) (s : ι → ℤ) (u : ι → ℝ) :
+    latticePairing (n • s) u = n * latticePairing s u := by
+  simp [latticePairing_def, Finset.mul_sum, mul_assoc]
+
+/-- Scaling the frequency by a real number scales the pairing by the same factor. -/
+@[simp]
+theorem latticePairing_smul_right (s : ι → ℤ) (t : ℝ) (u : ι → ℝ) :
+    latticePairing s (t • u) = t * latticePairing s u := by
+  rw [latticePairing_eq_dotProduct, dotProduct_smul, smul_eq_mul, latticePairing_eq_dotProduct]
+
 /-- The pairing is continuous in the frequency. -/
 @[fun_prop]
 theorem continuous_latticePairing (s : ι → ℤ) : Continuous (latticePairing s) := by
@@ -428,8 +441,8 @@ theorem sarSymbol_add_two_pi_mul_intCast (b : (ι → ℤ) →₀ ℝ) (u : ι �
     have hn : (fun k ↦ 2 * Real.pi * (n k : ℝ)) = (2 * Real.pi) • fun k ↦ (n k : ℝ) := by
       ext k
       simp
-    rw [latticePairing_eq_dotProduct, hn, dotProduct_smul, Matrix.intCast_dotProduct,
-      smul_eq_mul, mul_comm]
+    rw [hn, latticePairing_smul_right, latticePairing_eq_dotProduct, Matrix.intCast_dotProduct,
+      mul_comm]
   rw [latticePairing_add_right, h, Complex.ofReal_add, add_mul, Complex.exp_add]
   simp only [Complex.ofReal_mul, Complex.ofReal_intCast, Complex.ofReal_ofNat]
   rw [mul_assoc, Complex.exp_int_mul_two_pi_mul_I, mul_one]
