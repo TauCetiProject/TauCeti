@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Subfunctor.Basic
+public import Mathlib.LinearAlgebra.Matrix.Defs
 public import Mathlib.RingTheory.AdicCompletion.RingHom
 public import TauCeti.RingTheory.Deformation.ArtinLocalAlg
 public import TauCeti.RingTheory.Length
@@ -51,6 +53,14 @@ at an object of `\hat{C}_Λ` through its truncations (Stacks, Section 90.7).
   compatible with composition and with the transition morphisms.
 * `TauCeti.Deformation.CompleteLocalAlg.truncationDiagram A`: the tower of truncations of `A`,
   and `TauCeti.Deformation.CompleteLocalAlg.truncationCone A`: the cone over it with vertex `A`.
+* `TauCeti.Deformation.CompleteLocalAlg.homEquivTruncations` identifies morphisms `R ⟶ A` with
+  compatible families of values on the truncations of `A` for an Artinian functor classified by `R`.
+* `TauCeti.Deformation.CompleteLocalAlg.subfunctorTruncationEquiv` restricts such an equivalence
+  to a condition detected on each truncation.
+* `TauCeti.Deformation.CompleteLocalAlg.corepresentableByOfArtinian` extends an Artinian
+  classification to a functor on complete algebras determined naturally by its truncations.
+* `TauCeti.Deformation.CompleteLocalAlg.subfunctorCorepresentableByOfArtinian` gives this
+  extension for a subfunctor whose membership is detected on truncations.
 
 ## Main results
 
@@ -62,6 +72,8 @@ at an object of `\hat{C}_Λ` through its truncations (Stacks, Section 90.7).
 * `TauCeti.Deformation.CompleteLocalAlg.exists_forall_toTruncation_eq`: every compatible family of
   elements of the truncations of `A` comes from an element of `A`, which is unique by
   `TauCeti.Deformation.CompleteLocalAlg.eq_of_forall_toTruncation_eq`.
+  For matrices, `TauCeti.Deformation.CompleteLocalAlg.exists_map_mk_eq` gives existence and
+  `TauCeti.Deformation.CompleteLocalAlg.matrix_eq_of_forall_map_mk_eq` gives uniqueness.
 * `TauCeti.Deformation.CompleteLocalAlg.exists_toTruncation_comp_eq`: a morphism from an object
   of `\hat{C}_Λ` to an object of `C_Λ` factors through a truncation.
 
@@ -75,7 +87,7 @@ public section
 
 open CategoryTheory Limits IsLocalRing
 
-universe u v
+universe u v w x
 
 namespace TauCeti.Deformation
 
@@ -591,7 +603,182 @@ theorem exists_forall_toTruncation_eq (x : ∀ n, (A.truncation n).obj.left)
   rw [toTruncation_hom_left_hom_apply, IsAdicComplete.mk_liftAlgHomSucc]
   exact Polynomial.aeval_X (x n)
 
+variable {n : Type*}
+
+-- The ring underlying `A.truncation m` is `A ⧸ 𝔪_A ^ (m + 1)` by definition of `truncation`. The
+-- steps below closed by `exact` or `rfl` across the two use only this identification.
+
+/-- Matrices over `A` with the same reductions modulo all powers `𝔪_A ^ (m + 1)` are equal. -/
+theorem matrix_eq_of_forall_map_mk_eq {M M' : Matrix n n A.obj.left}
+    (h : ∀ m, M.map (Ideal.Quotient.mk (maximalIdeal A.obj.left ^ (m + 1))) =
+      M'.map (Ideal.Quotient.mk (maximalIdeal A.obj.left ^ (m + 1)))) : M = M' :=
+  Matrix.ext fun i j ↦ CompleteLocalAlg.eq_of_forall_toTruncation_eq fun m ↦ by
+    rw [A.toTruncation_hom_left_hom_apply, A.toTruncation_hom_left_hom_apply]
+    exact congrFun₂ (h m) i j
+
+/-- A family of matrices over the truncations of `A` compatible with the transition morphisms
+consists of the reductions of a matrix over `A`. -/
+theorem exists_map_mk_eq (x : ∀ m, Matrix n n (A.truncation m).obj.left)
+    (hx : ∀ ⦃m m' : ℕ⦄ (h : m ≤ m'), (x m').map (A.truncationMap h).hom.left.hom = x m) :
+    ∃ M : Matrix n n A.obj.left,
+      ∀ m, M.map (Ideal.Quotient.mk (maximalIdeal A.obj.left ^ (m + 1))) = x m := by
+  choose a ha using fun i j ↦
+    A.exists_forall_toTruncation_eq (fun m ↦ x m i j) fun _ _ h ↦ congrFun₂ (hx h) i j
+  exact ⟨Matrix.of a, fun m ↦ Matrix.ext fun i j ↦
+    (A.toTruncation_hom_left_hom_apply m (a i j)).symm.trans (ha i j m)⟩
+
 end Limit
+
+section Corepresentation
+
+section Subfunctor
+
+variable {F : ArtinLocalAlg Λ k ⥤ Type*}
+    (P : Subfunctor F) {X : Type*} {A : CompleteLocalAlg Λ k}
+    (t : X ≃ {c : ∀ m, F.obj (A.truncation m) //
+      ∀ ⦃m l : ℕ⦄ (h : m ≤ l), F.map (A.truncationMap h) (c l) = c m})
+    {S : Set X} (hs : ∀ x, x ∈ S ↔ ∀ m, (t x).val m ∈ P.obj (A.truncation m))
+
+/-- Restrict an equivalence with compatible Artinian families to a condition detected
+on each truncation. -/
+noncomputable def subfunctorTruncationEquiv :
+    S ≃ {c : ∀ m, P.toFunctor.obj (A.truncation m) //
+      ∀ ⦃m l : ℕ⦄ (h : m ≤ l), P.toFunctor.map (A.truncationMap h) (c l) = c m} :=
+  (t.subtypeEquiv (q := fun c ↦ ∀ m, c.val m ∈ P.obj (A.truncation m)) hs).trans
+    { toFun := fun c ↦ ⟨fun m ↦ ⟨c.val.val m, c.property m⟩,
+        fun _ _ h ↦ Subtype.ext (c.val.property h)⟩
+      invFun := fun c ↦ ⟨⟨fun m ↦ (c.val m).val,
+        fun _ _ h ↦ congrArg Subtype.val (c.property h)⟩, fun m ↦ (c.val m).property⟩
+      left_inv := fun _ ↦ rfl
+      right_inv := fun _ ↦ rfl }
+
+@[simp]
+theorem subfunctorTruncationEquiv_apply (x : S) (m : ℕ) :
+    ((subfunctorTruncationEquiv P t hs x).val m).val = (t x.val).val m := (rfl)
+
+@[simp]
+theorem subfunctorTruncationEquiv_symm_apply
+    (c : {c : ∀ m, P.toFunctor.obj (A.truncation m) //
+      ∀ ⦃m l : ℕ⦄ (h : m ≤ l), P.toFunctor.map (A.truncationMap h) (c l) = c m}) (m : ℕ) :
+    (t ((subfunctorTruncationEquiv P t hs).symm c).val).val m = (c.val m).val := by
+  rw [← subfunctorTruncationEquiv_apply P t hs, Equiv.apply_symm_apply]
+
+end Subfunctor
+
+variable {A R : CompleteLocalAlg Λ k} (P : ArtinLocalAlg Λ k ⥤ Type w)
+  (e : ∀ C, (R ⟶ (toCompleteLocalAlg Λ k).obj C) ≃ P.obj C)
+  (he : ∀ ⦃C C'⦄ (f : C ⟶ C') (φ : R ⟶ (toCompleteLocalAlg Λ k).obj C),
+    e C' (φ ≫ (toCompleteLocalAlg Λ k).map f) = P.map f (e C φ))
+
+/-- A natural Artinian classification identifies maps into a complete algebra with
+compatible families of values on its truncations. -/
+noncomputable def homEquivTruncations (A : CompleteLocalAlg Λ k) :
+    (R ⟶ A) ≃ {c : ∀ m, P.obj (A.truncation m) //
+      ∀ ⦃m l : ℕ⦄ (h : m ≤ l), P.map (A.truncationMap h) (c l) = c m} where
+  toFun φ := ⟨fun m ↦ e _ (φ ≫ A.toTruncation m), fun _ _ h ↦ by
+    rw [← he, Category.assoc, toTruncation_comp_truncationMap]⟩
+  invFun c := A.isLimitTruncationCone.homEquiv.symm
+    { app m := (e _).symm (c.val m.unop)
+      naturality m l f := (Category.id_comp _).trans <| (Equiv.symm_apply_eq _).mpr <| by
+        rw [Functor.comp_map, he]
+        exact (c.property (leOfHom f.unop)).symm.trans
+          (congrArg (P.map (A.truncationMap (leOfHom f.unop)))
+            ((e _).apply_symm_apply (c.val m.unop)).symm) }
+  left_inv φ := A.hom_ext_of_toTruncation fun m ↦
+    (A.isLimitTruncationCone.homEquiv_symm_π_app _ (.op m)).trans ((e _).symm_apply_apply _)
+  right_inv c := Subtype.ext <| funext fun m ↦ (Equiv.eq_symm_apply _).mp
+    (A.isLimitTruncationCone.homEquiv_symm_π_app _ (.op m))
+
+@[simp]
+theorem homEquivTruncations_apply (φ : R ⟶ A) (m : ℕ) :
+    (homEquivTruncations P e he A φ).val m = e _ (φ ≫ A.toTruncation m) := (rfl)
+
+@[reassoc (attr := simp)]
+theorem homEquivTruncations_symm_apply_comp_toTruncation
+    (c : {c : ∀ m, P.obj (A.truncation m) //
+      ∀ ⦃m l : ℕ⦄ (h : m ≤ l), P.map (A.truncationMap h) (c l) = c m}) (m : ℕ) :
+    (homEquivTruncations P e he A).symm c ≫ A.toTruncation m = (e _).symm (c.val m) :=
+  A.isLimitTruncationCone.homEquiv_symm_π_app _ (.op m)
+
+variable (F : CompleteLocalAlg Λ k ⥤ Type x)
+  (t : ∀ A : CompleteLocalAlg Λ k, F.obj A ≃ {c : ∀ m, P.obj (A.truncation m) //
+    ∀ ⦃m l : ℕ⦄ (h : m ≤ l), P.map (A.truncationMap h) (c l) = c m})
+  (ht : ∀ ⦃A B⦄ (f : A ⟶ B) (c : F.obj A) (m : ℕ),
+    P.map (truncationHom f (le_refl m)) ((t A c).val m) = (t B (F.map f c)).val m)
+
+/-- Extend an Artinian classification to a functor naturally identified with compatible
+families over the truncations of each complete coefficient algebra. -/
+noncomputable def corepresentableByOfArtinian : F.CorepresentableBy R where
+  homEquiv {A} := (homEquivTruncations P e he A).trans (t A).symm
+  homEquiv_comp {A B} f φ := by
+    apply (t B).injective
+    refine Subtype.ext (funext fun m ↦ ?_)
+    rw [← ht]
+    simp only [Equiv.trans_apply, Equiv.apply_symm_apply, homEquivTruncations_apply]
+    rw [← he, Category.assoc, Category.assoc, toTruncation_comp_truncationHom]
+
+@[simp]
+theorem corepresentableByOfArtinian_homEquiv_apply (φ : R ⟶ A) (m : ℕ) :
+    (t A ((corepresentableByOfArtinian P e he F t ht).homEquiv φ)).val m =
+      e _ (φ ≫ A.toTruncation m) := by
+  rw [corepresentableByOfArtinian, Equiv.trans_apply, Equiv.apply_symm_apply,
+    homEquivTruncations_apply]
+
+@[reassoc (attr := simp)]
+theorem corepresentableByOfArtinian_homEquiv_symm_apply_comp_toTruncation
+    (c : F.obj A) (m : ℕ) :
+    (corepresentableByOfArtinian P e he F t ht).homEquiv.symm c ≫ A.toTruncation m =
+      (e _).symm ((t A c).val m) :=
+  homEquivTruncations_symm_apply_comp_toTruncation P e he (t A c) m
+
+end Corepresentation
+
+section SubfunctorCorepresentation
+
+variable {A R : CompleteLocalAlg Λ k} {P : ArtinLocalAlg Λ k ⥤ Type w}
+  {F : CompleteLocalAlg Λ k ⥤ Type x} (Q : Subfunctor P) (S : Subfunctor F)
+  (e : ∀ C, (R ⟶ (toCompleteLocalAlg Λ k).obj C) ≃ Q.obj C)
+  (he : ∀ ⦃C C'⦄ (f : C ⟶ C') (φ : R ⟶ (toCompleteLocalAlg Λ k).obj C),
+    (e C' (φ ≫ (toCompleteLocalAlg Λ k).map f)).val = P.map f (e C φ).val)
+  (t : ∀ A : CompleteLocalAlg Λ k, F.obj A ≃ {c : ∀ m, P.obj (A.truncation m) //
+    ∀ ⦃m l : ℕ⦄ (h : m ≤ l), P.map (A.truncationMap h) (c l) = c m})
+  (ht : ∀ ⦃A B⦄ (f : A ⟶ B) (c : F.obj A) (m : ℕ),
+    P.map (truncationHom f (le_refl m)) ((t A c).val m) = (t B (F.map f c)).val m)
+  (hs : ∀ A c, c ∈ S.obj A ↔ ∀ m, (t A c).val m ∈ Q.obj (A.truncation m))
+
+/-- If membership in `S` is detected by membership in `Q` at every truncation, a natural
+Artinian classification of `Q` extends to a corepresentation of `S`. -/
+noncomputable def subfunctorCorepresentableByOfArtinian : S.toFunctor.CorepresentableBy R :=
+  corepresentableByOfArtinian Q.toFunctor e (fun _ _ f φ ↦ Subtype.ext (he f φ)) S.toFunctor
+    (fun A ↦ subfunctorTruncationEquiv Q (t A) (hs A)) (fun _ _ f c m ↦ Subtype.ext (by
+      simp only [Subfunctor.toFunctor_map, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk]
+      -- The subfunctor object is the subtype on which the restricted equivalence acts.
+      erw [subfunctorTruncationEquiv_apply, subfunctorTruncationEquiv_apply]
+      exact ht f c.val m))
+
+-- Normalize the implicit subfunctor object in both rules so simp matches the subtype.
+@[simp]
+theorem subfunctorCorepresentableByOfArtinian_homEquiv_apply (φ : R ⟶ A) (m : ℕ) :
+    (t A (dsimp% only [Subfunctor.toFunctor_obj]
+      ((subfunctorCorepresentableByOfArtinian Q S e he t ht hs).homEquiv φ).val)).val m =
+      (e _ (φ ≫ A.toTruncation m)).val := by
+  rw [← subfunctorTruncationEquiv_apply Q (t A) (hs A),
+    subfunctorCorepresentableByOfArtinian]
+  exact congrArg Subtype.val (corepresentableByOfArtinian_homEquiv_apply Q.toFunctor e
+    (fun _ _ f ψ ↦ Subtype.ext (he f ψ)) S.toFunctor
+    (fun B ↦ subfunctorTruncationEquiv Q (t B) (hs B)) _ φ m)
+
+@[reassoc (attr := simp)]
+theorem subfunctorCorepresentableByOfArtinian_homEquiv_symm_apply_comp_toTruncation
+    (c : S.toFunctor.obj A) (m : ℕ) :
+    (dsimp% only [Subfunctor.toFunctor_obj]
+      (subfunctorCorepresentableByOfArtinian Q S e he t ht hs).homEquiv.symm c) ≫ A.toTruncation m =
+      (e _).symm ⟨(t A c.val).val m, (hs A c.val).mp c.property m⟩ := by
+  rw [subfunctorCorepresentableByOfArtinian,
+    corepresentableByOfArtinian_homEquiv_symm_apply_comp_toTruncation]
+  exact congrArg (e _).symm (Subtype.ext (subfunctorTruncationEquiv_apply Q (t A) (hs A) c m))
+
+end SubfunctorCorepresentation
 
 section Factorization
 

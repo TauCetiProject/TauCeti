@@ -76,7 +76,7 @@ theorem contMDiff_fiberwiseMap_frameFiber_extend (s : OrthonormalFrameLift F E m
         (F' := unitary (EuclideanSpace ℝ (Fin m) →L[ℝ] EuclideanSpace ℝ (Fin m)))
         (s.extend σ hσ hσρ hρ'n hρ'c).frameFiber) := by
   refine contMDiff_fiberwiseMap_of_comp hu' ((s.extend σ hσ hσρ hρ'n hρ'c).frameFiber_op_smul hu)
-    ((Extend.contMDiff_inl hσ hσ').congr (congrFun (ManifoldTotalSpace.fiberwiseMap_eq _))) ?_
+    (Extend.contMDiff_inl hσ hσ') ?_
   rwa [show (fun b ↦ (s.extend σ hσ hσρ hρ'n hρ'c).frameFiber b ∘ Extend.inl σ hσ) =
     s.frameFiber from funext fun b ↦ funext fun p ↦ s.frameFiber_extend_inl σ hσ hσρ hρ'n hρ'c p]
 

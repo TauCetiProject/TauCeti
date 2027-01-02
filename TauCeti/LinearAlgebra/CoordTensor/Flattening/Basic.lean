@@ -353,22 +353,21 @@ theorem flattening_eq_kroneckerPi_mul_mul_transpose [CommSemiring F] {s t : Coor
     s.flattening S = kroneckerPi (fun p : {p // p ∈ S} => A p) * t.flattening S *
       (kroneckerPi fun p : {p // p ∉ S} => A p)ᵀ := by
   ext x y
-  let e := Equiv.piEquivPiSubtypeProd (· ∈ S) (fun p => Fin (t.dim p))
-  simp only [Matrix.mul_apply, transpose_apply, kroneckerPi_apply, flattening_apply, h, mulVec,
-    dotProduct, Finset.sum_mul]
-  conv_lhs => rw [← e.symm.sum_comp, Fintype.sum_prod_type]
-  conv_rhs => rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun x' _ => Finset.sum_congr rfl fun y' _ => ?_
-  rw [← Fintype.prod_subtype_mul_prod_subtype (· ∈ S), mul_right_comm]
-  -- On each side of the cut, the glued index restricts to its own half.
-  congr 2
-  · -- The two sides use different `Fintype` instances on the subtype `S`.
-    congr 1
-    · exact congrArg _ (Subsingleton.elim _ _)
-    · funext q
-      simp [e, Equiv.piEquivPiSubtypeProd_symm_apply, q.property]
-  · funext q
-    simp [e, Equiv.piEquivPiSubtypeProd_symm_apply, q.property]
+  -- `v` is the index tuple glued from `x` and `y`.
+  set v := (Equiv.piEquivPiSubtypeProd (· ∈ S) fun p => Fin (s.dim p)).symm (x, y) with hv
+  have hx : (fun p : {p // p ∈ S} => v p) = x := by
+    funext p
+    simp [hv, Equiv.piEquivPiSubtypeProd_symm_apply, p.property]
+  have hy : (fun p : {p // p ∉ S} => v p) = y := by
+    funext p
+    simp [hv, Equiv.piEquivPiSubtypeProd_symm_apply, p.property]
+  have ht : t.coeff = fun u => t.flattening S (fun p => u p) fun p => u p :=
+    funext fun u => (flattening_apply_restrict t S u).symm
+  rw [flattening_apply, ← hv, h, ht]
+  -- `Equiv.sumCompl (· ∈ S)` sends both `.inl p` and `.inr p` to `p` by definition.
+  refine (kroneckerPi_mulVec_comp_sum A (Equiv.sumCompl (· ∈ S)) (t.flattening S) v).trans ?_
+  exact congrArg₂ (kroneckerPi (fun p : {p // p ∈ S} => A p) * t.flattening S *
+    (kroneckerPi fun p : {p // p ∉ S} => A p)ᵀ) hx hy
 
 /-- The flattening rank does not increase under restriction. -/
 theorem flatRank_le_of_coeff_eq_kroneckerPi_mulVec [CommSemiring F] [StrongRankCondition F]

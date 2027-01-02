@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Property
+public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.LeftEquiv
 public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.RightEquiv
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
+import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 
 /-!
 # Representability under equivalence of the source and target
@@ -69,11 +71,9 @@ replaced by an isomorphic morphism. -/
 lemma isRepresentableBySpace_twoFiberProduct_iff_of_iso {P Q R : SchPseudofunctor.{u}}
     {z z' : P ⟶ R} (e : z ≅ z') (f : Q ⟶ R) :
     IsRepresentableBySpace (twoFiberProduct.{u + 1, u} z f) ↔
-      IsRepresentableBySpace (twoFiberProduct.{u + 1, u} z' f) := by
-  rw [isRepresentableBySpace_iff_of_isEquivalence (twoFiberProduct.swap.{u + 1, u} z f),
-    isRepresentableBySpace_iff_of_isEquivalence (twoFiberProduct.swap.{u + 1, u} z' f)]
-  exact isRepresentableBySpace_iff_of_isEquivalence
-    (twoFiberProduct.mapRight.{u + 1, u} f (𝟙 P) (e ≪≫ (λ_ z').symm))
+      IsRepresentableBySpace (twoFiberProduct.{u + 1, u} z' f) :=
+  isRepresentableBySpace_iff_of_isEquivalence
+    (twoFiberProduct.mapLeft.{u + 1, u} f (𝟙 P) (e ≪≫ (λ_ z').symm))
 
 /-- Equivalences of source pseudofunctors over a fixed target preserve representable properties.
 Invariance holds for an arbitrary morphism property of scheme presheaves. Adapted from OpenAI
@@ -93,10 +93,10 @@ theorem representableProperty_iff_of_sourceEquiv {P : MorphismProperty SchemePre
     let E := m.equivalenceOfIsEquivalence
     apply hf'.2 y (φ ≫ E.inv) a (fun U ↦ have := hφ U; inferInstance)
     rw [← ha]
+    -- By definition, `E.hom` is `m`.
     exact Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete (α_ _ _ _ ≪≫
       whiskerLeftIso φ (whiskerLeftIso E.inv
-        (twoFiberProduct.mapRightCompFst.{u + 1, u} y κ e).symm ≪≫
-        (α_ _ _ _).symm ≪≫ whiskerRightIso E.counit _ ≪≫ λ_ _))
+        (twoFiberProduct.mapRightCompFst.{u + 1, u} y κ e).symm ≪≫ E.invCompCompIso _))
   · intro hf
     refine ⟨hrep.2 hf.1, fun T y H φ a hφ ha ↦ ?_⟩
     let m := twoFiberProduct.mapRight.{u + 1, u} y κ e
@@ -122,15 +122,10 @@ theorem isRepresentableBySpaces_iff_of_iso {f f' : X ⟶ Y} (e : f ≅ f') :
 `Z` to `Y` has the representable property `P` for `z` exactly when it has it for `z'`. -/
 theorem representableProperty_fst_iff_of_iso {z z' : Z ⟶ Y} (e : z ≅ z') (f : X ⟶ Y) :
     RepresentableProperty P (twoFiberProduct.fst.{u + 1, u} z f) ↔
-      RepresentableProperty P (twoFiberProduct.fst.{u + 1, u} z' f) := by
-  -- Through the swaps, this is the change of the right factor by `𝟙 Z` and `e`.
-  let m := twoFiberProduct.mapRight.{u + 1, u} f (𝟙 Z) (e ≪≫ (λ_ z').symm)
-  let κ := twoFiberProduct.swap.{u + 1, u} z f ≫ m ≫ twoFiberProduct.swap.{u + 1, u} f z'
-  refine representableProperty_iff_of_sourceEquiv κ (Iso.symm ?_)
-  exact α_ _ _ _ ≪≫ whiskerLeftIso _ (α_ _ _ _ ≪≫
-    whiskerLeftIso m (twoFiberProduct.swapCompFst.{u + 1, u} f z') ≪≫
-    twoFiberProduct.mapRightCompSnd.{u + 1, u} f (𝟙 Z) _ ≪≫ ρ_ _) ≪≫
-      twoFiberProduct.swapCompSnd.{u + 1, u} z f
+      RepresentableProperty P (twoFiberProduct.fst.{u + 1, u} z' f) :=
+  representableProperty_iff_of_sourceEquiv
+    (twoFiberProduct.mapLeft.{u + 1, u} f (𝟙 Z) (e ≪≫ (λ_ z').symm))
+    (twoFiberProduct.mapLeftCompFst.{u + 1, u} f (𝟙 Z) _ ≪≫ ρ_ _).symm
 
 /-- **Pasting.** For `g : Z' ⟶ Z` and `z : Z ⟶ Y`, the first projection of the iterated 2-fibre
 product `Z' ×_Z (Z ×_Y X)` has the representable property `P` exactly when that of `Z' ×_Y X`
@@ -153,14 +148,6 @@ theorem RepresentableProperty.fst_of_iso_comp {Z' : SchPseudofunctor.{u}} {a : Z
   (representableProperty_fst_iff_of_iso e f).2 ((representableProperty_fst_fst_iff r a f).1
     (h.baseChange r))
 
-/-- Composing with `ψ` and then with its inverse does not change `f`, up to isomorphism. -/
-private noncomputable def compCompInvIso (f : X ⟶ Y) (ψ : Y ⟶ Z)
-    [∀ S, (ψ.app S).toFunctor.IsEquivalence] :
-    (f ≫ ψ) ≫ ψ.equivalenceOfIsEquivalence.inv ≅ f :=
-  -- The unit concerns `ψ.equivalenceOfIsEquivalence.hom`, which is `ψ` by definition
-  -- (`equivalenceOfIsEquivalence_hom`).
-  α_ _ _ _ ≪≫ whiskerLeftIso f ψ.equivalenceOfIsEquivalence.unit.symm ≪≫ ρ_ f
-
 /-- If `f : X ⟶ Y` has the representable property `P` and the components of `ψ : Y ⟶ Y'` are
 equivalences, then `f ≫ ψ` has the representable property `P`. -/
 theorem RepresentableProperty.comp_of_isEquivalence {Y' : SchPseudofunctor.{u}} {f : X ⟶ Y}
@@ -168,10 +155,11 @@ theorem RepresentableProperty.comp_of_isEquivalence {Y' : SchPseudofunctor.{u}} 
     RepresentableProperty P (f ≫ ψ) := by
   -- `f ≫ ψ` is equivalent to the base change of `f` along an inverse of `ψ`.
   let E := ψ.equivalenceOfIsEquivalence
-  -- `κ : X ⟶ Y' ×_Y X` is a section of the second projection, which is an equivalence.
+  -- `κ : X ⟶ Y' ×_Y X` is a section of the second projection, which is an equivalence. By
+  -- definition, `E.hom` is `ψ`.
   let κ : X ⟶ twoFiberProduct.{u + 1, u} E.inv f :=
     twoFiberProduct.lift.{u + 1, u} E.inv f (f ≫ ψ) (𝟙 X)
-      (compCompInvIso f ψ ≪≫ (λ_ f).symm)
+      (E.compCompInvIso f ≪≫ (λ_ f).symm)
   have hE := E.isEquivalence_inv_app
   have hκ (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (κ.app S).toFunctor.IsEquivalence :=
     Pseudofunctor.StrongTrans.isEquivalence_app_of_comp_iso κ
@@ -187,7 +175,8 @@ theorem representableProperty_comp_iff_of_isEquivalence {Y' : SchPseudofunctor.{
   refine ⟨fun h ↦ ?_, fun h ↦ h.comp_of_isEquivalence ψ⟩
   let E := ψ.equivalenceOfIsEquivalence
   have hE := E.isEquivalence_inv_app
-  exact (representableProperty_iff_of_iso (compCompInvIso f ψ)).1 (h.comp_of_isEquivalence E.inv)
+  -- By definition, `E.hom` is `ψ`.
+  exact (representableProperty_iff_of_iso (E.compCompInvIso f)).1 (h.comp_of_isEquivalence E.inv)
 
 /-- The base change of a morphism with the representable property `P`, as the second projection of a
 2-fibre product: if `f : X ⟶ Z` has `P`, so does `X ×_Z Y ⟶ Y`. -/

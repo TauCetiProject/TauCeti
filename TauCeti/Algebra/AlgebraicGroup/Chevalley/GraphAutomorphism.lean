@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.SimplyConnected
+public import TauCeti.GroupTheory.FixedSubgroup
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.DiagramAutomorphism.Root.Subgroup
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.CharacterMap
 import TauCeti.Algebra.Group.End
@@ -18,9 +19,13 @@ Every numbered diagram symmetry acts on the points of the simply connected Cheva
 scheme over every commutative ring. The action preserves the positive and negative simple-root
 parameters, retains the Chevalley signs at general roots, and relabels fundamental-weight torus
 coordinates by the inverse permutation. It is natural in the value ring, so commutes with field
-maps and Frobenius. Consequently, for `σ ^ r = 1` the `r`-th power of the graph–Frobenius map
-`γ_σ ∘ Frob_{p ^ k}` is `Frob_{p ^ (k * r)}` (`chevalleyGraphAut_comp_frobenius_pow`), and the
-graph–Frobenius maps are natural in the value ring (`map_comp_chevalleyGraphAut_comp_frobenius`).
+maps and Frobenius. Consequently, for `σ ^ r = 1` the `r`-th iterate of `γ_σ ∘ G(φ)`, for an
+endomorphism `φ` of the value ring, is `G(φ ^ r)` (`iterate_chevalleyGraphAut_comp_map`). In
+particular the `r`-th power of the graph–Frobenius map `γ_σ ∘ Frob_{p ^ k}` is `Frob_{p ^ (k * r)}`
+(`chevalleyGraphAut_comp_frobenius_pow`). The graph–field maps, and in particular the
+graph–Frobenius maps, are natural in the value ring (`map_chevalleyGraphAut_comp_map`,
+`map_comp_chevalleyGraphAut_comp_frobenius`), so they carry fixed points to fixed points
+(`map_fixedSubgroup_chevalleyGraphAut_comp_map_le`).
 
 `chevalleyGraphAut` uses the independently constructed full-weight lattice symmetry
 `scToralDiagramAutPoints`. The proved equality
@@ -334,6 +339,114 @@ theorem chevalleyGraphAut_comp_frobenius (hσ : σ ∈ t.diagramSymmetry) (p k :
       ((t.scChevalleyDatum ht).frobenius p k A).comp (t.chevalleyGraphAut ht hσ A).toMonoidHom :=
   MonoidHom.ext (t.chevalleyGraphAut_frobenius ht hσ p k A)
 
+/-- **Graph–field maps on the torus.** The graph automorphism `γ_σ`, applied after the map induced
+by an endomorphism `φ` of the value ring, applies `φ` to the parameters of a torus point and
+relabels them by the inverse symmetry. -/
+theorem chevalleyGraphAut_map_torusPoints (hσ : σ ∈ t.diagramSymmetry) {A : Type v} [CommRing A]
+    (φ : A →+* A) (s : Fin t.rank → Aˣ) :
+    t.chevalleyGraphAut ht hσ A (((t.scChevalleyDatum ht).pointsPresentation A).map
+        ((t.scChevalleyDatum ht).pointsPresentation A) φ
+          ((t.scChevalleyDatum ht).torusPoints A s)) =
+      (t.scChevalleyDatum ht).torusPoints A
+        (((Units.map (φ : A →* A)).compLeft (Fin t.rank)).comp
+          (MulEquiv.arrowCongr σ (MulEquiv.refl Aˣ)).toMonoidHom s) := by
+  rw [ChevalleyDatum.map_torusPoints, chevalleyGraphAut_torusPoints]
+  exact congrArg _ (funext fun i ↦ by simp)
+
+/-- The graph–field map `γ_σ ∘ G(φ)` fixes the torus point `T(s)` exactly when `φ (s i) = s (σ i)`
+for every node `i`. -/
+theorem chevalleyGraphAut_map_torusPoints_eq_iff (hσ : σ ∈ t.diagramSymmetry) {A : Type v}
+    [CommRing A] (φ : A →+* A) (s : Fin t.rank → Aˣ) :
+    (t.chevalleyGraphAut ht hσ A).toMonoidHom.comp
+        (((t.scChevalleyDatum ht).pointsPresentation A).map
+          ((t.scChevalleyDatum ht).pointsPresentation A) φ)
+        ((t.scChevalleyDatum ht).torusPoints A s) = (t.scChevalleyDatum ht).torusPoints A s ↔
+      ∀ i, Units.map (φ : A →* A) (s i) = s (σ i) := by
+  rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, chevalleyGraphAut_map_torusPoints,
+    (ChevalleyDatum.torusPoints_injective _ A).eq_iff,
+    funext_iff, ← σ.forall_congr_right]
+  simp
+
+/-- Let `c` be a unit of infinite order fixed by `φ`. The graph–field map `γ_σ ∘ G(φ)` fixes
+`T(c^l)` exactly when the cocharacter `l` is invariant under `σ`. -/
+theorem chevalleyGraphAut_map_torusPoints_zpow_eq_iff (hσ : σ ∈ t.diagramSymmetry) {A : Type v}
+    [CommRing A] {φ : A →+* A} {c : Aˣ} (hφ : φ c = c) (hc : ¬IsOfFinOrder c)
+    (l : Fin t.rank → ℤ) :
+    (t.chevalleyGraphAut ht hσ A).toMonoidHom.comp
+        (((t.scChevalleyDatum ht).pointsPresentation A).map
+          ((t.scChevalleyDatum ht).pointsPresentation A) φ)
+        ((t.scChevalleyDatum ht).torusPoints A fun i ↦ c ^ l i) =
+          (t.scChevalleyDatum ht).torusPoints A (fun i ↦ c ^ l i) ↔
+      ∀ i, l (σ i) = l i := by
+  have hφ' : Units.map (φ : A →* A) c = c := Units.ext (by simpa using hφ)
+  rw [chevalleyGraphAut_map_torusPoints_eq_iff]
+  refine forall_congr' fun i ↦ ?_
+  rw [map_zpow, hφ', (injective_zpow_iff_not_isOfFinOrder.mpr hc).eq_iff, eq_comm]
+
+/-- **Graph–field maps are natural in the value ring.** A homomorphism `f` of value rings that
+intertwines the endomorphisms `φ` and `ψ` intertwines the maps `γ_σ ∘ G(φ)` and `γ_σ ∘ G(ψ)` of the
+two point groups. -/
+theorem map_chevalleyGraphAut_comp_map (hσ : σ ∈ t.diagramSymmetry) {A : Type v} {B : Type v'}
+    [CommRing A] [CommRing B] {f : A →+* B} {φ : A →+* A} {ψ : B →+* B}
+    (h : ∀ x, ψ (f x) = f (φ x)) (g : (t.scChevalleyDatum ht).points A) :
+    ((t.scChevalleyDatum ht).pointsPresentation A).map
+        ((t.scChevalleyDatum ht).pointsPresentation B) f
+        ((t.chevalleyGraphAut ht hσ A).toMonoidHom.comp
+          (((t.scChevalleyDatum ht).pointsPresentation A).map
+            ((t.scChevalleyDatum ht).pointsPresentation A) φ) g) =
+      (t.chevalleyGraphAut ht hσ B).toMonoidHom.comp
+        (((t.scChevalleyDatum ht).pointsPresentation B).map
+          ((t.scChevalleyDatum ht).pointsPresentation B) ψ)
+        (((t.scChevalleyDatum ht).pointsPresentation A).map
+          ((t.scChevalleyDatum ht).pointsPresentation B) f g) := by
+  have h' : f.comp φ = ψ.comp f := RingHom.ext fun x ↦ (h x).symm
+  simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
+  rw [map_chevalleyGraphAut, ← MonoidHom.comp_apply, ← MonoidHom.comp_apply (_ : _ →* _),
+    ← GeneralLinear.IntegralPointsPresentation.map_comp,
+    ← GeneralLinear.IntegralPointsPresentation.map_comp, h']
+
+/-- A homomorphism `f` of value rings that intertwines the endomorphisms `φ` and `ψ` carries the
+points fixed by `γ_σ ∘ G(φ)` to points fixed by `γ_σ ∘ G(ψ)`. -/
+theorem map_fixedSubgroup_chevalleyGraphAut_comp_map_le (hσ : σ ∈ t.diagramSymmetry) {A : Type v}
+    {B : Type v'} [CommRing A] [CommRing B] {f : A →+* B} {φ : A →+* A} {ψ : B →+* B}
+    (h : ∀ x, ψ (f x) = f (φ x)) :
+    (fixedSubgroup ((t.chevalleyGraphAut ht hσ A).toMonoidHom.comp
+        (((t.scChevalleyDatum ht).pointsPresentation A).map
+          ((t.scChevalleyDatum ht).pointsPresentation A) φ))).map
+        (((t.scChevalleyDatum ht).pointsPresentation A).map
+          ((t.scChevalleyDatum ht).pointsPresentation B) f) ≤
+      fixedSubgroup ((t.chevalleyGraphAut ht hσ B).toMonoidHom.comp
+        (((t.scChevalleyDatum ht).pointsPresentation B).map
+          ((t.scChevalleyDatum ht).pointsPresentation B) ψ)) :=
+  map_fixedSubgroup_le _ (MonoidHom.ext (t.map_chevalleyGraphAut_comp_map ht hσ h))
+
+/-- **An iterate of a graph–field map is a field map.** If `σ ^ n = 1`, the `n`-th iterate of
+`γ_σ ∘ G(φ)`, for an endomorphism `φ` of the value ring, is `G(φ ^ n)`, because the two factors
+commute. -/
+theorem iterate_chevalleyGraphAut_comp_map (hσ : σ ∈ t.diagramSymmetry) {A : Type v} [CommRing A]
+    (φ : A →+* A) {n : ℕ} (hn : σ ^ n = 1) :
+    (⇑((t.chevalleyGraphAut ht hσ A).toMonoidHom.comp
+        (((t.scChevalleyDatum ht).pointsPresentation A).map
+          ((t.scChevalleyDatum ht).pointsPresentation A) φ)))^[n] =
+      ((t.scChevalleyDatum ht).pointsPresentation A).map
+        ((t.scChevalleyDatum ht).pointsPresentation A) (φ ^ n) := by
+  have hγ : (⇑(t.chevalleyGraphAut ht hσ A))^[n] = id := by
+    rw [← FunLike.coe_pow_eq_iterate, t.chevalleyGraphAut_pow_eq_one ht hσ A hn, MulAut.coe_one]
+  have hmap (m : ℕ) : (((t.scChevalleyDatum ht).pointsPresentation A).map
+      ((t.scChevalleyDatum ht).pointsPresentation A) φ)^[m] =
+      ((t.scChevalleyDatum ht).pointsPresentation A).map
+        ((t.scChevalleyDatum ht).pointsPresentation A) (φ ^ m) := by
+    induction m with
+    | zero =>
+      rw [pow_zero, RingHom.one_def, GeneralLinear.IntegralPointsPresentation.map_id,
+        Function.iterate_zero, MonoidHom.coe_id]
+    | succ m ih =>
+      rw [Function.iterate_succ, ih, pow_succ, RingHom.mul_def,
+        GeneralLinear.IntegralPointsPresentation.map_comp _
+          ((t.scChevalleyDatum ht).pointsPresentation A), MonoidHom.coe_comp]
+  rw [MonoidHom.coe_comp, MulEquiv.coe_toMonoidHom, Function.Commute.comp_iterate
+    fun g ↦ (t.map_chevalleyGraphAut ht hσ φ g).symm, hγ, hmap, Function.id_comp]
+
 /-- **A power of the graph–Frobenius map is a Frobenius.** If `σ ^ r = 1`, the `r`-th power of
 `γ_σ ∘ Frob_{p ^ k}` is `Frob_{p ^ (k * r)}`, because the two factors commute. -/
 -- Select composition, rather than pointwise operations on bundled homomorphisms.
@@ -343,20 +456,13 @@ theorem chevalleyGraphAut_comp_frobenius_pow (hσ : σ ∈ t.diagramSymmetry) (p
         (t.chevalleyGraphAut ht hσ A : _ →* _).comp
           ((t.scChevalleyDatum ht).frobenius p k A)) ^ r =
       (t.scChevalleyDatum ht).frobenius p (k * r) A := by
-  have hγ : (⇑(t.chevalleyGraphAut ht hσ A))^[r] = id := by
-    rw [← FunLike.coe_pow_eq_iterate, t.chevalleyGraphAut_pow_eq_one ht hσ A hr, MulAut.coe_one]
-  refine MonoidHom.ext fun g => ?_
-  -- Powers in the endomorphism monoid are iterates, on both sides.
-  rw [← (t.scChevalleyDatum ht).frobenius_pow p k A r]
-  refine (congrFun (_root_.Monoid.End.coe_pow _ _ r) g).trans
-    (Eq.trans ?_ (congrFun (_root_.Monoid.End.coe_pow _ _ r) g).symm)
-  -- The one definitional step, forced by the statement: `Monoid.End G` unfolds to `G →* G`, so
-  -- the two endomorphisms coerce to the functions `γ_σ ∘ Frob` (by `MonoidHom.coe_comp` and
-  -- `MonoidHom.coe_coe`) and `Frob`.
-  change (⇑(t.chevalleyGraphAut ht hσ A) ∘ ⇑((t.scChevalleyDatum ht).frobenius p k A))^[r] g =
-    (⇑((t.scChevalleyDatum ht).frobenius p k A))^[r] g
-  rw [Function.Commute.comp_iterate (t.chevalleyGraphAut_frobenius ht hσ p k A), hγ,
-    Function.id_comp]
+  refine MonoidHom.ext fun g => (congrFun (_root_.Monoid.End.coe_pow _ _ r) g).trans ?_
+  have hφ : iterateFrobenius A p k ^ r = iterateFrobenius A p (k * r) := RingHom.ext fun a => by
+    rw [RingHom.coe_pow, coe_iterateFrobenius_mul]
+  simp only [ChevalleyDatum.frobenius_def, ← hφ]
+  -- The one definitional step, forced by the statement: `Monoid.End G` unfolds to `G →* G`, so the
+  -- iterated map, coerced as an element of `Monoid.End G`, is the one of the lemma below.
+  exact congrFun (t.iterate_chevalleyGraphAut_comp_map ht hσ (iterateFrobenius A p k) hr) g
 
 /-- A homomorphism of value rings intertwines the graph–Frobenius maps `γ_σ ∘ Frob_{p ^ k}` of
 the two point groups. -/
@@ -371,9 +477,9 @@ theorem map_comp_chevalleyGraphAut_comp_frobenius (hσ : σ ∈ t.diagramSymmetr
         ((t.scChevalleyDatum ht).frobenius p k B)).comp
       (((t.scChevalleyDatum ht).pointsPresentation A).map
         ((t.scChevalleyDatum ht).pointsPresentation B) f) := by
-  refine MonoidHom.ext fun g => ?_
-  simp only [MonoidHom.comp_apply, MonoidHom.coe_ofClass]
-  rw [map_chevalleyGraphAut, ChevalleyDatum.map_frobenius]
+  simp only [ChevalleyDatum.frobenius_def]
+  exact MonoidHom.ext (t.map_chevalleyGraphAut_comp_map ht hσ fun x ↦
+    (f.map_iterateFrobenius p x k).symm)
 
 end
 

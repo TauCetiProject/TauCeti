@@ -215,12 +215,12 @@ theorem isPWO_Ici [IsAddFG C] (x : ConeExponent hC) : (Set.Ici x).IsPWO := by
     rw [le_def]
     simp only [f, ofConeExponent_sub, sub_sub_sub_cancel_left, ← Finset.sum_sub_distrib]
     refine AddSubmonoid.sum_mem _ fun s _ ↦ ?_
-    rw [← Nat.sub_add_cancel (hab s), add_nsmul, add_sub_cancel_right]
+    rw [← sub_nsmul_nsmul_add _ (hab s), add_sub_cancel_right]
     exact AddSubmonoid.nsmul_mem _ (AddSubmonoid.subset_closure s.prop) _
-  refine ((Set.isPWO_univ_iff.mpr inferInstance).image_of_monotone hf).mono fun y hy ↦ ?_
+  refine hf.isPWO_range.mono fun y hy ↦ ?_
   rw [mem_Ici_iff, AddSubmonoid.mem_closure_finset'] at hy
   obtain ⟨a, ha⟩ := hy
-  refine ⟨a, Set.mem_univ _, ext ?_⟩
+  refine ⟨a, ext ?_⟩
   simp only [f, ofConeExponent_sub, ← ha, sub_sub_cancel]
 
 /-- For a finitely generated cone, a set of exponents is partially well-ordered exactly when it

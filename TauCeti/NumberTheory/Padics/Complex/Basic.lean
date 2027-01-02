@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.Padics.Complex
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
+public import TauCeti.Analysis.AbsoluteValue.ValuationSubring
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 public import TauCeti.Topology.Algebra.Valued.Integer
 
@@ -75,6 +76,9 @@ nilpotence of `ζ - 1` for `p`-th roots of unity, and packages the ring of integ
 * `PadicAlgCl.integerValuationSubring`: the ring of integers of `PadicAlgCl p` as a valuation
   subring, characterised by `PadicAlgCl.mem_integerValuationSubring` (norm at most `1`) and
   `PadicAlgCl.mem_nonunits_integerValuationSubring` (nonunits: norm less than `1`).
+* `AbsoluteValue.valuationSubring_eq_comap_integerValuationSubring`: the valuation subring of an
+  absolute value `x ↦ ‖e x‖`, for an embedding `e` in `PadicAlgCl p`, is the preimage of the ring
+  of integers.
 
 ## References
 
@@ -375,3 +379,13 @@ theorem integerValuationSubring_eq_normedField_valuationSubring :
   exact ⟨fun h ↦ by exact_mod_cast h, fun h ↦ by exact_mod_cast h⟩
 
 end PadicAlgCl
+
+/-- The valuation subring of a nonarchimedean absolute value `x ↦ ‖e x‖`, for an embedding `e` in
+`ℚ_pᵃˡᵍ`, is the preimage under `e` of the ring of integers of `ℚ_pᵃˡᵍ`. -/
+theorem AbsoluteValue.valuationSubring_eq_comap_integerValuationSubring {L : Type*} [Field L]
+    {p : ℕ} [Fact p.Prime] {w : AbsoluteValue L ℝ} (hw : IsNonarchimedean w)
+    {e : L →+* PadicAlgCl p} (he : ∀ x, w x = ‖e x‖) :
+    w.valuationSubring hw = (PadicAlgCl.integerValuationSubring p).comap e := by
+  ext x
+  rw [ValuationSubring.mem_comap, PadicAlgCl.mem_integerValuationSubring,
+    AbsoluteValue.mem_valuationSubring_iff, he]

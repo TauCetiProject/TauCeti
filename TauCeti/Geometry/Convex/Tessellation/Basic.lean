@@ -14,10 +14,12 @@ public import Mathlib.Topology.LocallyFinite
 public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.Analysis.Convex.Polyhedron.Basic
 
-import Mathlib.Topology.Algebra.Affine
 import TauCeti.Analysis.Convex.Exposed
 import TauCeti.Analysis.Convex.Polyhedron.Face
 import TauCeti.Analysis.Convex.Polyhedron.MinkowskiWeyl
+import TauCeti.Geometry.Convex.Polytope.FaceLattice
+import TauCeti.Topology.Algebra.Affine.Span
+import TauCeti.Topology.Algebra.Module.FiniteDimension.CompactNhds
 import TauCeti.Topology.Algebra.Module.SecondCountable
 
 /-!
@@ -53,6 +55,9 @@ compact set with nonempty interior, so `E` is locally compact (Riesz). The numbe
 * `TauCeti.faces_finrank` and `TauCeti.IsTessellation.tessFaces_finrank`: in a space of
   dimension `d`, a nonempty compact set with nonempty interior is its own unique `d`-face, so the
   `d`-faces of a tessellation are its cells.
+* `TauCeti.IsTessellation.faces_nonempty` and `TauCeti.IsTessellation.tessFaces_nonempty_iff`:
+  in a space of dimension `d`, every cell of a tessellation has a `k`-face for every `k ≤ d`, so a
+  tessellation has `k`-faces exactly for `k ≤ d`.
 * `TauCeti.IsTessellation.countable` and `TauCeti.IsTessellation.countable_tessFaces`: a
   tessellation of a Hausdorff real topological vector space has countably many cells, and so,
   each cell being a polyhedron with finitely many faces, countably many `k`-faces.
@@ -229,21 +234,10 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTop
 `d`-face. -/
 theorem faces_finrank {K : NonemptyCompacts E} (hK : (interior (K : Set E)).Nonempty) :
     faces (finrank ℝ E) K = {K} := by
+  have hspan := finrank_vectorSpan_of_interior_nonempty ℝ hK
   -- `K` is a compact neighbourhood of an interior point, so `E` is finite-dimensional (Riesz).
   obtain ⟨x, hx⟩ := hK
-  have := K.isCompact.locallyCompactSpace_of_mem_nhds_of_addGroup (mem_interior_iff_mem_nhds.1 hx)
-  have : FiniteDimensional ℝ E := .of_locallyCompactSpace ℝ
-  -- The differences `z - x` with `z` in the interior of `K` form a neighbourhood of `0` inside
-  -- `vectorSpan ℝ K`, which is therefore everything.
-  have htop : vectorSpan ℝ (K : Set E) = ⊤ := by
-    refine Submodule.eq_top_of_nonempty_interior' _ ⟨0, mem_interior_iff_mem_nhds.2 ?_⟩
-    have h := (isOpenMap_sub_right x).image_mem_nhds (isOpen_interior.mem_nhds hx)
-    rw [sub_self] at h
-    refine Filter.mem_of_superset h ?_
-    rintro _ ⟨z, hz, rfl⟩
-    exact vsub_mem_vectorSpan ℝ (interior_subset hz) (interior_subset hx)
-  have hspan : finrank ℝ (vectorSpan ℝ (K : Set E)) = finrank ℝ E := by
-    rw [htop, finrank_top]
+  have := K.isCompact.finiteDimensional_of_mem_nhds ℝ (mem_interior_iff_mem_nhds.1 hx)
   ext F
   simp only [mem_faces, mem_singleton_iff]
   constructor
@@ -451,6 +445,29 @@ theorem exists_finset_eq_convexHull (hT : IsTessellation T) (hK : K ∈ T) :
   obtain ⟨s, hs⟩ := isConvexPolyhedron_and_isBounded_iff_convexHull.1
     ⟨hT.isConvexPolyhedron hK, K.isCompact.isBounded⟩
   exact ⟨s, hs.symm⟩
+
+/-- In a space of dimension `d`, every cell of a tessellation has a `k`-face for every `k ≤ d`. -/
+theorem faces_nonempty (hT : IsTessellation T) (hK : K ∈ T) {k : ℕ} (hk : k ≤ finrank ℝ E) :
+    (faces k K).Nonempty := by
+  have := hT.finiteDimensional
+  obtain ⟨s, hs⟩ := hT.exists_finset_eq_convexHull hK
+  have hP : IsConvexPolytope (K : Set E) := hs ▸ s.finite_toSet.isConvexPolytope_convexHull
+  -- The cell is its own `d`-face, so its affine hull is the whole space.
+  have hdim : finrank ℝ (vectorSpan ℝ (K : Set E)) = finrank ℝ E :=
+    (mem_faces.1 ((faces_finrank (hT.interior_nonempty K hK)).symm ▸ mem_singleton K)).2
+  obtain ⟨F, hF, hFne, hFk⟩ :=
+    hP.exists_isExposed_finrank_vectorSpan_eq K.nonempty (hdim.symm ▸ hk)
+  exact ⟨⟨⟨F, hF.isCompact K.isCompact⟩, hFne⟩, hF, hFk⟩
+
+/-- A tessellation of a space of dimension `d` has `k`-faces exactly for `k ≤ d`. -/
+theorem tessFaces_nonempty_iff (hT : IsTessellation T) {k : ℕ} :
+    (tessFaces k T).Nonempty ↔ k ≤ finrank ℝ E := by
+  have := hT.finiteDimensional
+  refine ⟨fun h ↦ not_lt.1 fun hk ↦ ?_, fun hk ↦ ?_⟩
+  · simp [tessFaces_eq_empty_of_finrank_lt hk] at h
+  · obtain ⟨K, hK, -⟩ := hT.exists_mem 0
+    obtain ⟨F, hF⟩ := hT.faces_nonempty hK hk
+    exact ⟨F, mem_tessFaces.2 ⟨K, hK, hF⟩⟩
 
 end Normed
 

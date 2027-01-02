@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Topology.Algebra.Polynomial
-import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.CosPow
+import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Cos.Pow
 
 /-!
 # Weighted means of polynomials of a rotated cosine

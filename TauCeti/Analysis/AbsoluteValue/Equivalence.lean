@@ -153,6 +153,16 @@ theorem _root_.Rat.AbsoluteValue.IsStandard.isNontrivial {a : AbsoluteValue ℚ 
     rw [Rat.AbsoluteValue.padic_eq_padicNorm]
     exact_mod_cast padicNorm.padicNorm_p_lt_one_of_prime.ne
 
+-- This is the Ostrowski uniqueness argument from `Rat.AbsoluteValue.IsStandard.eq_of_isEquiv`,
+-- based on Mathlib's `Rat.AbsoluteValue.equiv_padic_of_bounded`.
+/-- Equivalent p-adic absolute values on `ℚ` have the same prime. -/
+theorem _root_.Rat.AbsoluteValue.eq_of_padic_isEquiv_padic {p q : ℕ} [Fact p.Prime]
+    [Fact q.Prime] (h : (Rat.AbsoluteValue.padic p).IsEquiv (Rat.AbsoluteValue.padic q)) :
+    p = q :=
+  (Rat.AbsoluteValue.equiv_padic_of_bounded
+    (Rat.AbsoluteValue.IsStandard.padic p).isNontrivial
+    fun n ↦ by exact_mod_cast Rat.AbsoluteValue.padic_le_one p n).unique ⟨‹_›, .rfl⟩ ⟨‹_›, h⟩
+
 /-- Two equivalent standard absolute values on `ℚ` are equal. -/
 theorem _root_.Rat.AbsoluteValue.IsStandard.eq_of_isEquiv {a b : AbsoluteValue ℚ ℝ}
     (ha : Rat.AbsoluteValue.IsStandard a) (hb : Rat.AbsoluteValue.IsStandard b) (h : a.IsEquiv b) :
@@ -161,10 +171,7 @@ theorem _root_.Rat.AbsoluteValue.IsStandard.eq_of_isEquiv {a b : AbsoluteValue �
   · rfl
   · exact absurd h (Rat.AbsoluteValue.not_real_isEquiv_padic q')
   · exact absurd h.symm (Rat.AbsoluteValue.not_real_isEquiv_padic q)
-  · -- The prime of a bounded nontrivial absolute value on `ℚ` is unique (Ostrowski).
-    obtain rfl := (Rat.AbsoluteValue.equiv_padic_of_bounded
-      (Rat.AbsoluteValue.IsStandard.padic q).isNontrivial
-      fun n ↦ by exact_mod_cast Rat.AbsoluteValue.padic_le_one q n).unique ⟨‹_›, .rfl⟩ ⟨‹_›, h⟩
+  · obtain rfl := Rat.AbsoluteValue.eq_of_padic_isEquiv_padic h
     rfl
 
 /-- A nontrivial absolute value on `ℚ` takes a value other than `1` at a nonzero natural number. -/

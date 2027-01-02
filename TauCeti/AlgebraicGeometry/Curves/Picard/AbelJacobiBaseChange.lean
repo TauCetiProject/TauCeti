@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.Picard.Albanese
-public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Jacobian
+public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Jacobian.Basic
 
 /-!
 # The Albanese property of the Jacobian and its base change
