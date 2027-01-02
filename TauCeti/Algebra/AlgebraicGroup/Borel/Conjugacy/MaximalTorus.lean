@@ -75,6 +75,10 @@ has a smaller ideal, and `I.conjugate g` cuts out `g T g⁻¹` when `I` cuts out
   exactly the conjugates of any one of them.
 * `TauCeti.HopfIdeal.IsMaximalTorus.exists_mem_stabilizer_conjugate_eq`: the normalizer of a
   maximal torus permutes transitively the Borel subgroups containing it.
+* `TauCeti.HopfIdeal.IsMaximalTorus.exists_isBorelCandidate_le_and_conjugate_eq`: two
+  smooth connected solvable subgroups containing `T` can be enlarged, inside a closed subgroup `Q`
+  containing both and in which `T` is a maximal torus, to subgroups conjugate by a point of `Q`
+  normalizing `T`.
 * `TauCeti.HopfIdeal.IsMaximalTorus.exists_mem_stabilizer_smul_mk_eq`: the normalizer of a
   maximal torus `T` permutes transitively the cosets of a closed subgroup fixed by `T`.
 * `TauCeti.HopfIdeal.IsMaximalTorus.exists_mem_stabilizer_forall_mul_mul_inv_eq`: conjugate sets of
@@ -192,6 +196,53 @@ theorem IsMaximalTorus.exists_mem_stabilizer_conjugate_eq (hI : IsMaximalTorus k
     hB.exists_mem_quotientPointsSubgroup_conjugate_eq_and_conjugate_eq hC bot_le bot_le hI hI hBI
       hCI
   exact ⟨n, by rw [MulAction.mem_stabilizer_iff, smul_eq_conjugate, hnI], hnB⟩
+
+/-- **Smooth connected solvable subgroups around a maximal torus are conjugate up to enlargement.**
+Over an algebraically closed field, let `T` be a maximal torus of the closed subgroup `Q` of `G`,
+and let `C₁` and `C₂` be two smooth connected solvable subgroups of `Q` containing `T`. They can be
+enlarged inside `Q` to such subgroups `B₁` and `B₂` which are conjugate by a rational point of `Q`
+normalizing `T`. The torus `T` need not be maximal in `G`; if it is, then it is maximal in `Q` by
+`IsMaximalTorus.map_of_le`. In Hopf ideal order, `Q ≤ B₁ ≤ C₁` says that `B₁` lies between `C₁` and
+`Q`. -/
+theorem IsMaximalTorus.exists_isBorelCandidate_le_and_conjugate_eq
+    {Q C₁ C₂ : HopfIdeal k H}
+    (hI : IsMaximalTorus k (FiniteTypeCommHopfAlgCat.quotient H Q).obj
+      (I.map (Bialgebra.Quotient.mkBialgHom Q.toIdeal)))
+    (h₁ : IsBorelCandidate k H C₁) (h₂ : IsBorelCandidate k H C₂)
+    (hQ₁ : Q ≤ C₁) (hQ₂ : Q ≤ C₂) (h₁I : C₁ ≤ I) (h₂I : C₂ ≤ I) :
+    ∃ B₁ B₂ : HopfIdeal k H, IsBorelCandidate k H B₁ ∧ IsBorelCandidate k H B₂ ∧
+      Q ≤ B₁ ∧ B₁ ≤ C₁ ∧ Q ≤ B₂ ∧ B₂ ≤ C₂ ∧ ∃ n ∈ MulAction.stabilizer (WithConv (H →ₐ[k] k)) I,
+        n ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj Q (CommAlgCat.of k k) ∧
+          B₁.conjugate n = B₂ := by
+  let q := FiniteTypeCommHopfAlgCat.mkQuotient H Q
+  let π := Bialgebra.Quotient.mkBialgHom (R := k) Q.toIdeal
+  have hq : Function.Surjective π := CommHopfAlgCat.mkQuotient_surjective _ _
+  -- Enlarge the images of `C₁` and `C₂` to Borel subgroups of `Q`.
+  have key {C : HopfIdeal k H} (hC : IsBorelCandidate k H C) (hQC : Q ≤ C) (hCI : C ≤ I) :
+      ∃ B : HopfIdeal k (FiniteTypeCommHopfAlgCat.quotient H Q),
+        IsBorelOverAlgClosed k _ B ∧ B ≤ I.map π ∧ B.comapOfSurjective π hq ≤ C ∧
+          IsBorelCandidate k H (B.comapOfSurjective π hq) := by
+    have hC' : IsBorelCandidate k (FiniteTypeCommHopfAlgCat.quotient H Q) (C.map π) := by
+      refine (isBorelCandidate_comapOfSurjective_iff q hq _).mp ?_
+      convert hC using 1
+      exact comapOfSurjective_map_mkBialgHom hQC
+    obtain ⟨B, hBC, hB⟩ := exists_minimal_isBorelCandidate_le _ hC'
+    refine ⟨B, (isBorelOverAlgClosed_iff ..).mpr ⟨inferInstance, hB⟩, hBC.trans (map_mono _ hCI),
+      ?_, (isBorelCandidate_comapOfSurjective_iff q hq B).mpr hB.prop⟩
+    exact (comapOfSurjective_mono π hq hBC).trans (comapOfSurjective_map_mkBialgHom hQC).le
+  obtain ⟨B₁, hB₁, hB₁I, hBC₁, hc₁⟩ := key h₁ hQ₁ h₁I
+  obtain ⟨B₂, hB₂, hB₂I, hBC₂, hc₂⟩ := key h₂ hQ₂ h₂I
+  obtain ⟨n, hn, hnB⟩ := hI.exists_mem_stabilizer_conjugate_eq hB₁ hB₂ hB₁I hB₂I
+  refine ⟨_, _, hc₁, hc₂, CommHopfAlgCat.le_comapOfSurjective_mkQuotient B₁, hBC₁,
+    CommHopfAlgCat.le_comapOfSurjective_mkQuotient B₂, hBC₂,
+    CommHopfAlgCat.quotientPointsHom H.obj Q (.of k k) n, ?_,
+    CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup H.obj Q (.of k k) n, ?_⟩
+  · rw [MulAction.mem_stabilizer_iff, smul_eq_conjugate] at hn ⊢
+    have h := congrArg (fun L ↦ comapOfSurjective L π hq) hn
+    rw [← conjugate_comapOfSurjective, comapOfSurjective_map_mkBialgHom (hQ₁.trans h₁I)] at h
+    rwa [CommHopfAlgCat.quotientPointsHom_apply]
+  · rw [← hnB, CommHopfAlgCat.quotientPointsHom_apply]
+    exact conjugate_comapOfSurjective ..
 
 /-- **The normalizer of a maximal torus permutes transitively the fixed cosets.** Over an
 algebraically closed field, let `I` cut out a maximal torus `T` of `G`, and

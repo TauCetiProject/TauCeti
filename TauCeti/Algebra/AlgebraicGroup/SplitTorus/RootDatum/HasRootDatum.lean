@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.WeylGroup
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange.Range
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
@@ -72,6 +73,11 @@ compose the inverse of the first isomorphism with the second.
   over a nonzero ring,
   if `T` has the root datum `P`, then its root data are exactly those isomorphic to `P` by the
   identity on characters.
+* `TauCeti.SplitMaximalTorus.HasRootDatum.coroot'_eq_of_mem_weylGroup`: over a ring with connected
+  spectrum, a reflection in a root which lies in the Weyl group of `T` determines the coroot.
+* `TauCeti.SplitMaximalTorus.HasRootDatum.weylGroup_le_map_weylGroup`: over a ring with connected
+  spectrum, if some fiber of `G` is smooth and connected and `P` is reduced, then the Weyl group of
+  `T` is contained in that of `P`.
 
 ## References
 
@@ -336,6 +342,45 @@ theorem iff_exists_equiv_weightEquiv_eq_refl [Nontrivial R] {ι' Y' : Type*} [Ad
     {P' : RootDatum ι' (ULift.{u} (Fin r) →₀ ℤ) Y'} (h : T.HasRootDatum P) :
     T.HasRootDatum P' ↔ ∃ e : P.Equiv P', e.weightEquiv = .refl ℤ _ :=
   ⟨h.exists_equiv_weightEquiv_eq_refl, fun ⟨e, he⟩ ↦ h.of_equiv_weightEquiv_eq_refl e he⟩
+
+/-- **The reflections in the Weyl group determine the coroots.** Let `T` have the root datum `P`
+over a ring with connected spectrum, and let `f` be a linear form on the characters with
+`f (P.root i) = 2`. If the reflection `χ ↦ χ - f χ • P.root i` lies in the Weyl group of `T`, then
+`f` is the coroot of `P.root i`. For a reflection in the Weyl group of a base change of `T`, apply
+this to `HasRootDatum.baseChange`. -/
+theorem coroot'_eq_of_mem_weylGroup [ConnectedSpace (PrimeSpectrum R)] (h : T.HasRootDatum P)
+    (i : ι) {f : Module.Dual ℤ (ULift.{u} (Fin r) →₀ ℤ)} (hf : f (P.root i) = 2)
+    {w : MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))}
+    (hw : w ∈ BialgHom.weylGroup T.coordinateMap.hom T.surjective)
+    (hwf : ∀ χ, (w (Multiplicative.ofAdd χ)).toAdd = χ - f χ • P.root i) : P.coroot' i = f := by
+  have : Nontrivial R := nontrivial_of_connectedSpace_primeSpectrum
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal R
+  let : Field (R ⧸ m) := Ideal.Quotient.field m
+  -- The finite geometric Weyl group at `m` contains both reflections.
+  refine Module.Dual.eq_of_reflection_mem (T.baseChange (R ⧸ m)).geometricWeylGroup
+    (P.coroot_root_two i) hf (mem_geometricWeylGroup.mpr ?_) (mem_geometricWeylGroup.mpr ?_)
+  · rw [P.reflection_coroot_root_two,
+      RootPairing.Equiv.mulAutMultiplicativeEquivIntLinearEquiv_symm_reflection]
+    exact ((h.baseChange (R ⧸ m)).baseChange _).reflection_mem_weylGroup i
+  · rw [(Module.mulAutMultiplicativeEquivIntLinearEquiv_symm_reflection_eq_iff hf).mpr hwf]
+    exact (T.baseChange (R ⧸ m)).weylGroup_le_weylGroup_baseChange _
+      (T.weylGroup_le_weylGroup_baseChange (R ⧸ m) hw)
+
+/-- **The Weyl group of `T` is contained in the Weyl group of its root datum**, if the root datum is
+reduced. Here the base ring `R` has connected spectrum and the fiber of `G` over some field `K`
+under `R` is smooth and connected. Over an algebraically closed field the two groups are equal, by
+`weylGroup_eq_map_weylGroup`. -/
+theorem weylGroup_le_map_weylGroup [ConnectedSpace (PrimeSpectrum R)] [P.IsReduced]
+    (h : T.HasRootDatum P) (K : Type u) [Field K] [Algebra R K] [Algebra.Smooth K (K ⊗[R] H)]
+    [ConnectedSpace (PrimeSpectrum (K ⊗[R] H))] :
+    BialgHom.weylGroup T.coordinateMap.hom T.surjective ≤ P.weylGroup.map
+      (MulDistribMulAction.toMulAut P.Aut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))) := by
+  -- A connected group over `K` stays connected over the algebraic closure.
+  have := (geometricallyConnectedCommHopfAlgProperty.of_connectedSpace K
+    (CommHopfAlgCat.baseChange (K := K) H)).connectedSpace_algebraicClosureBaseChange
+  exact (T.weylGroup_le_weylGroup_baseChange K).trans <|
+    ((T.baseChange K).weylGroup_le_weylGroup_baseChange (AlgebraicClosure K)).trans
+      ((h.baseChange K).baseChange (AlgebraicClosure K)).weylGroup_eq_map_weylGroup.le
 
 end HasRootDatum
 

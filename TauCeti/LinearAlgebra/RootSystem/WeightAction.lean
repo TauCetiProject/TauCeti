@@ -238,11 +238,9 @@ theorem exists_weightEquiv_eq_of_conj_mem {ι₂ M₂ N₂ : Type*} [AddCommGrou
   have hfW : Module.reflection hf = (g.symm.trans (P.reflection i)).trans g := by
     ext y
     simp [f, reflection_apply, Module.reflection_apply, he]
-  have hQW : Module.reflection (Q.coroot_root_two (e i)) = Q.reflection (e i) := by
-    ext y
-    simp [reflection_apply, Module.reflection_apply]
   have h := Dual.eq_of_reflection_mem (W.comap φ) (Q.coroot_root_two (e i)) hf
-    (Subgroup.mem_comap.mpr (hQW ▸ hQ (e i))) (Subgroup.mem_comap.mpr (hfW ▸ hP i))
+    (Subgroup.mem_comap.mpr (Q.reflection_coroot_root_two (e i) ▸ hQ (e i)))
+    (Subgroup.mem_comap.mpr (hfW ▸ hP i))
   simpa [f] using LinearMap.congr_fun h (g x)
 
 section Finite
