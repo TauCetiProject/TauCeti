@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Projective
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.DoubleCosetGL
+import TauCeti.Topology.Algebra.Algebra.Basic
 
 /-!
 # Integral projective right cosets
@@ -60,8 +61,7 @@ private noncomputable def integralRightCosetsToLocal :
     obtain ⟨G, rfl⟩ := mk_surjective g
     filter_upwards [eventually_map_proj_mem_range (R := R)
       (GeneralLinearGroup.map (algebraMap K A) G)] with v hv
-    -- Use the ring homomorphism underlying the continuous adelic projection.
-    erw [map_proj_map_algebraMap] at hv
+    rw [AlgHom.toRingHom_eq_coe, ContinuousAlgHom.toAlgHom_toRingHom, map_proj_map_algebraMap] at hv
     obtain ⟨B, hB⟩ := hv
     rw [Set.mem_singleton_iff, Quotient.eq'', rightRel_apply, one_mul, inv_mem_iff, map_mk, ← hB]
     exact (GeneralLinearGroup.map _).mk_mem_projectiveImage _)) (by

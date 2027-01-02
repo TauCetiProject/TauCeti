@@ -7,16 +7,15 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.ProjectiveImage
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Integral projective matrices over the finite adeles
 
 The projective image of the integral adelic general linear group is characterized by its
-local components. An adelic representative of an integral projective class at every place
-needs scalar corrections only at the finitely many places where it is not already integral.
-When the class group is trivial, a principal factor of the resulting finite idele gives a
-single scalar correction for a projective matrix over the fraction field.
+local components. Integral local representatives assemble into an integral adelic matrix
+with the same projective class. When the class group is trivial, the fraction-field factor
+of the scalar idele relating two representatives gives a scalar correction over the
+fraction field.
 -/
 
 public section
@@ -42,41 +41,23 @@ theorem mem_projectiveImage_integralGL_iff {g : PGL(ι, FiniteAdeleRing R L)} :
     rw [← hB, map_mk, ← map_subtype_map_integralProj]
     exact (GeneralLinearGroup.map _).mk_mem_projectiveImage _
   · intro h
-    classical
     simp only [map_mk] at h
-    let bad : Set (HeightOneSpectrum R) :=
-      {v | GeneralLinearGroup.map (proj L v : _ →+* v.adicCompletion L) G ∉
-        (GeneralLinearGroup.map (v.adicCompletionIntegers L).subtype).range}
-    have hbad : bad.Finite := Filter.eventually_cofinite.mp (eventually_map_proj_mem_range G)
-    have hu (v : bad) : ∃ t : (v.val.adicCompletion L)ˣ,
-        GeneralLinearGroup.map (proj L v.val : _ →+* v.val.adicCompletion L) G *
-          GeneralLinearGroup.scalar ι t ∈
-          (GeneralLinearGroup.map (v.val.adicCompletionIntegers L).subtype).range := by
-      obtain ⟨B, hB⟩ := (GeneralLinearGroup.map _).mem_projectiveImage.mp (h v)
-      obtain ⟨t, ht⟩ := mk_eq_mk_iff.mp hB.symm
-      exact ⟨t, B, ht.symm⟩
-    choose t ht using hu
-    let a := extendByOneUnits hbad (MulEquiv.piUnits.symm t)
-    have hG : G * GeneralLinearGroup.scalar ι a ∈ (integralGL L ι).range := by
-      rw [mem_range_integralGL_iff_forall_place]
-      intro v
-      rw [map_mul, GeneralLinearGroup.map_scalar]
-      have hproj : Units.map (proj L v : FiniteAdeleRing R L →+* v.adicCompletion L).toMonoidHom a =
-          unitsProj L v a :=
-        Units.ext ((proj_apply _ _).trans (coe_unitsProj_apply v a).symm)
-      -- The ring projection and the finite idele projection use different coercions.
-      erw [hproj]
-      by_cases hv : v ∈ bad
-      · have ha : unitsProj L v a = t ⟨v, hv⟩ := by
-          apply Units.ext
-          rw [coe_unitsProj_apply, extendByOneUnits_apply_of_mem hbad _ hv]
-          exact MulEquiv.val_piUnits_symm_apply _ _
-        rw [ha]
-        exact ht ⟨v, hv⟩
-      · have ha : unitsProj L v a = 1 := unitsProj_extendByOneUnits_of_notMem hbad _ hv
-        simpa only [ha, map_one, mul_one] using (not_not.mp hv)
-    obtain ⟨B, hB⟩ := hG
-    exact ⟨B, mk_eq_mk_iff.mpr ⟨a⁻¹, by simp [hB, mul_assoc]⟩⟩
+    choose B hB using fun v ↦ (GeneralLinearGroup.map _).mem_projectiveImage.mp (h v)
+    have hcenter :
+        (ofLocalIntegralGL L ι B)⁻¹ * G ∈ Subgroup.center (GL ι (FiniteAdeleRing R L)) := by
+      rw [Subgroup.mem_center_iff]
+      intro M
+      refine (commute_of_forall_commute_map_proj fun v ↦ ?_).eq
+      have hv : GeneralLinearGroup.map (proj L v : _ →+* v.adicCompletion L)
+          ((ofLocalIntegralGL L ι B)⁻¹ * G) ∈
+            Subgroup.center (GL ι (v.adicCompletion L)) := by
+        rw [← mk_eq_one, map_mul, map_inv, map_proj_ofLocalIntegralGL, map_mul, map_inv, hB v,
+          inv_mul_cancel]
+      exact Subgroup.mem_center_iff.mp hv _
+    obtain ⟨C, hC⟩ := ofLocalIntegralGL_mem_range_integralGL B
+    refine ⟨C, ?_⟩
+    rw [hC]
+    exact mk_eq_mk_iff'.mpr ⟨_, hcenter, by simp⟩
 
 end IsDedekindDomain.FiniteAdeleRing
 
