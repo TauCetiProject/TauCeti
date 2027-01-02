@@ -15,14 +15,18 @@ For `c > 0` the function `t ↦ log ((t⁺ + c) / 2)` is continuous and monotone
 reference value `c` therefore gives a logarithm that behaves well where `t` vanishes.
 
 The inequality between geometric and arithmetic mean, `√(a b) ≤ (a + b) / 2`, compares products: if
-`∏ b i ≤ exp R * ∏ a i`, then `∑ log (b i) ≤ ∑ log ((a i + b i) / 2) + R / 2`.
+every `a i` is nonnegative, every `b i` is positive and `∏ b i ≤ exp R * ∏ a i`, then
+`∑ log (b i) ≤ ∑ log ((a i + b i) / 2) + R / 2`.
 
 ## Main results
 
 * `Real.continuous_log_midpoint`, `Real.monotone_log_midpoint`: for `c > 0`, the function
   `t ↦ log ((max t 0 + c) / 2)` is continuous and monotone.
-* `Real.sum_log_le_sum_log_midpoint`: a bound of `∏ b i` by a multiple of `∏ a i` gives a bound of
-  `∑ log (b i)` by the sum of the logarithms of the midpoints.
+* `Real.log_midpoint_sub_log_eq`: for `0 ≤ a` and `0 < b`, the difference
+  `log ((a + b) / 2) - log b` is the value of that function with `c = 1` at the ratio `a / b`.
+* `Real.sum_log_le_sum_log_midpoint`: for nonnegative `a i` and positive `b i`, a bound of `∏ b i`
+  by a multiple of `∏ a i` gives a bound of `∑ log (b i)` by the sum of the logarithms of the
+  midpoints.
 -/
 
 public section
@@ -38,6 +42,14 @@ theorem continuous_log_midpoint {c : ℝ} (hc : 0 < c) :
 theorem monotone_log_midpoint {c : ℝ} (hc : 0 < c) :
     Monotone fun t : ℝ ↦ log ((max t 0 + c) / 2) :=
   fun _ _ h ↦ log_le_log (by positivity) (by gcongr)
+
+/-- For `0 ≤ a` and `0 < b`, the log-ratio of the midpoint `(a + b) / 2` to `b` is the function
+`t ↦ log ((t⁺ + 1) / 2)` at the ratio `a / b`. -/
+theorem log_midpoint_sub_log_eq {a b : ℝ} (ha : 0 ≤ a) (hb : 0 < b) :
+    log ((a + b) / 2) - log b = log ((max (a / b) 0 + 1) / 2) := by
+  rw [← log_div (by positivity) hb.ne', max_eq_left (by positivity)]
+  congr 1
+  field_simp
 
 /-- If `∏ b i ≤ exp R * ∏ a i` for nonnegative `a i` and positive `b i`, then the sum of the
 `log (b i)` is at most the sum of the logarithms of the midpoints `(a i + b i) / 2`, with half the

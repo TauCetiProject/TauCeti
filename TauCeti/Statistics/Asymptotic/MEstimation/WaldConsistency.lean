@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Integral.Log.Max
 import TauCeti.MeasureTheory.Integral.Log.Midpoint
 import TauCeti.MeasureTheory.Measure.LogLikelihoodRatio
 import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.MeasureTheory.OuterMeasure.AE
 import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 import TauCeti.Topology.Semicontinuity.Basic
 
@@ -46,17 +47,17 @@ condition. There the value `Real.log 0 = 0` does no harm, as the positive part o
 
 The proof follows Wald, applied to the midpoints `(p θ + p θ₀) / 2`, which are positive
 `P₀`-almost everywhere. By the inequality between geometric and arithmetic mean, an estimator that
-nearly maximizes the likelihood also nearly maximizes that of the midpoints. If the law of `p θ` is
-not `P₀`, the information inequality in the truncated form
-`MeasureTheory.integral_max_log_sub_neg_one_lt_zero_withDensity` gives
+nearly maximizes the likelihood also nearly maximizes that of the midpoints. Suppose first that `P₀`
+is a probability measure. If the law of `p θ` is not `P₀`, the information inequality in the
+truncated form `MeasureTheory.integral_max_log_sub_neg_one_lt_zero_withDensity` gives
 `∫ max (log (q / p θ₀)) (-1) dP₀ < 0` for the midpoint `q = (p θ + p θ₀) / 2`; this needs no
 integrability of `log q` or `log p θ₀`. Upper semicontinuity and monotone convergence carry the
 strict inequality to the supremum over a small ball about `θ`. Finitely many such balls cover the
 compact set `{θ | ε ≤ dist θ θ₀}`, and the weak law of large numbers
 `TauCeti.Probability.tendstoInProbability_sampleMean_pi` applied to the finitely many majorants
-shows that the likelihood ratio on each ball is eventually too small for `θhat n` to lie there. If
-`P₀` has mass less than `1`, the laws `Measure.pi fun _ : Fin n ↦ P₀` have total mass tending to `0`
-and the conclusion holds trivially.
+shows that, for each ball, the probability that `θhat n` lies in it tends to `0`. If instead `P₀`
+has mass less than `1`, the laws `Measure.pi fun _ : Fin n ↦ P₀` have total mass tending to `0` and
+the conclusion holds trivially.
 
 ## Main results
 
@@ -194,17 +195,9 @@ private theorem tendsto_measure_of_mem_ball [PseudoMetricSpace Θ] {P₀ : Measu
   simp only [Real.dist_eq, add_zero]
   exact le_trans (by linarith) (le_abs_self _)
 
-/-- If each `p θ` is nonnegative almost everywhere and `θ ↦ p θ x` is upper semicontinuous for
-almost every `x`, then almost every `x` satisfies `0 ≤ p θ x` for all `θ` at once. -/
-private theorem ae_forall_nonneg [TopologicalSpace Θ] [TopologicalSpace.SeparableSpace Θ]
-    (h0 : ∀ θ, ∀ᵐ x ∂ν, 0 ≤ p θ x) (husc : ∀ᵐ x ∂ν, UpperSemicontinuous fun θ ↦ p θ x) :
-    ∀ᵐ x ∂ν, ∀ θ, 0 ≤ p θ x := by
-  obtain ⟨D, hDc, hDd⟩ := TopologicalSpace.exists_countable_dense Θ
-  filter_upwards [(ae_ball_iff hDc).2 fun θ _ ↦ h0 θ, husc] with x hx hu θ
-  exact (hu.isClosed_preimage 0).closure_subset_iff.2 hx (hDd θ)
-
-/-- The local step of Wald's proof for densities that are nonnegative almost everywhere: if the law
-with density `p θ` differs from `P₀`, the differences
+/-- The local step of Wald's proof for densities that are nonnegative almost everywhere. Let `P₀`,
+the law with density `p θ₀`, be a probability measure. If the law with density `p θ` differs from
+`P₀`, the differences
 `log ((p θ' x + p θ₀ x) / 2) - log (p θ₀ x)` with `θ'` in some ball about `θ` are bounded
 `P₀`-a.e. by one `P₀`-integrable function of negative integral. -/
 private theorem exists_ball_log_midpoint_integral_lt_zero [PseudoMetricSpace Θ] [CompactSpace Θ]
@@ -225,7 +218,8 @@ private theorem exists_ball_log_midpoint_integral_lt_zero [PseudoMetricSpace Θ]
       ∀ᵐ x ∂(ν.withDensity fun x ↦ ENNReal.ofReal (p θ₀ x)), ∀ θ' ∈ Metric.ball θ r,
         Real.log ((p θ' x + p θ₀ x) / 2) - Real.log (p θ₀ x) ≤ W x := by
   have hpos := ae_pos_withDensity_ofReal (hp θ₀)
-  have h0' := ae_forall_nonneg (fun θ ↦ (withDensity_absolutelyContinuous ν _).ae_le (h0 θ)) husc
+  have h0' := ae_forall_nonneg_of_upperSemicontinuous
+    (fun θ ↦ (withDensity_absolutelyContinuous ν _).ae_le (h0 θ)) husc
   have hmid := withDensity_ofReal_midpoint (hp θ) (h0 θ) (h0 θ₀)
   refine exists_ball_integral_lt_zero (p := fun θ x ↦ (p θ x + p θ₀ x) / 2)
     (((hp θ).add (hp θ₀)).div_const 2) (hp θ₀) ?_ ?_ (fun h ↦ hne ?_) ?_ hr₀ fun r hr ↦ ?_
@@ -314,7 +308,8 @@ theorem tendstoInProbability_mle_of_isCompact_of_nonneg [PseudoMetricSpace Θ] [
   refine tendsto_measure_of_mem_ball (p := fun θ x ↦ (p θ x + p θ₀ x) / 2)
     (fun θ hθ ↦ hWi θ (ht θ hθ)) (fun θ hθ ↦ hWlt θ (ht θ hθ)) (fun θ hθ ↦ hWle θ (ht θ hθ)) hR'
     (hmax.mono fun n hn ↦ ?_) fun n y hy ↦ by simpa only [mem_iUnion, exists_prop] using hcover hy
-  have h0' := ae_forall_nonneg (fun θ ↦ (withDensity_absolutelyContinuous ν _).ae_le (h0 θ)) husc
+  have h0' := ae_forall_nonneg_of_upperSemicontinuous
+    (fun θ ↦ (withDensity_absolutelyContinuous ν _).ae_le (h0 θ)) husc
   filter_upwards [hn, Measure.ae_pi_of_ae fun _ : Fin n ↦ h0',
     Measure.ae_pi_of_ae fun _ : Fin n ↦ ae_pos_withDensity_ofReal (hp θ₀)] with x hx hx0 hxpos
   exact Real.sum_log_le_sum_log_midpoint (fun i _ ↦ hx0 i _) (fun i _ ↦ hxpos i) hx
@@ -322,13 +317,13 @@ theorem tendstoInProbability_mle_of_isCompact_of_nonneg [PseudoMetricSpace Θ] [
 /-- **Wald's consistency theorem for maximum likelihood, for densities positive under the true
 law.** Let `Θ` be a compact pseudometric space and `p θ` densities of mass at most `1`, `ν`-a.e.
 measurable and, for every `θ`, `P₀`-a.e. positive, with
-`ν.withDensity (p θ) ≠ ν.withDensity (p θ₀)` for every `θ ≠ θ₀` and `θ ↦ log p θ x` upper
-semicontinuous for `P₀`-almost every `x`. Each `θ ≠ θ₀` admits `r₀ > 0` such that for each ball
-about `θ` of radius `r ∈ (0, r₀]` the supremum of `log (p θ' x) - log (p θ₀ x)` over the ball
-is a.e. measurable and its positive part, computed in `ℝ≥0∞`, has finite integral under
-`P₀ = ν.withDensity (p θ₀)`.
-If the estimators `θhat n` of samples of size `n` almost surely satisfy
-`∑ᵢ log p θ₀ (xᵢ) ≤ ∑ᵢ log p (θhat n x) (xᵢ) + R n x` with `R n / n → 0` in probability, then
+`dist θ θ₀ = 0` for every `θ` with `ν.withDensity (p θ) = P₀`, and `θ ↦ log p θ x` upper
+semicontinuous for `P₀`-almost every `x`. Here `P₀ = ν.withDensity (p θ₀)`. Each `θ` with
+`0 < dist θ θ₀` admits `r₀ > 0` such that for each ball about `θ` of radius `r ∈ (0, r₀]` the
+supremum of `log (p θ' x) - log (p θ₀ x)` over the ball is a.e. measurable and its positive part,
+computed in `ℝ≥0∞`, has finite integral under `P₀`.
+If, for all large `n`, the estimators `θhat n` of samples of size `n` almost surely satisfy
+`∑ᵢ log p θ₀ (xᵢ) ≤ ∑ᵢ log p (θhat n x) (xᵢ) + R n x`, and `R n / n → 0` in probability, then
 `θhat n → θ₀` in probability under the laws `Measure.pi fun _ : Fin n ↦ P₀`. No measurability of
 `θhat n` or `R n` is assumed.
 
@@ -341,10 +336,10 @@ theorem tendstoInProbability_mle_of_isCompact [PseudoMetricSpace Θ] [CompactSpa
       ∀ᵐ x ∂(ν.withDensity fun x ↦ ENNReal.ofReal (p θ₀ x)), 0 < p θ x)
     (hnorm : ∀ θ, ν.withDensity (fun x ↦ ENNReal.ofReal (p θ x)) univ ≤ 1)
     (hident : ∀ θ, ν.withDensity (fun x ↦ ENNReal.ofReal (p θ x)) =
-      ν.withDensity (fun x ↦ ENNReal.ofReal (p θ₀ x)) → θ = θ₀)
+      ν.withDensity (fun x ↦ ENNReal.ofReal (p θ₀ x)) → dist θ θ₀ = 0)
     (husc : ∀ᵐ x ∂(ν.withDensity fun x ↦ ENNReal.ofReal (p θ₀ x)),
       UpperSemicontinuous fun θ ↦ Real.log (p θ x))
-    (hball : ∀ θ : Θ, θ ≠ θ₀ → ∃ r₀ > 0, ∀ r ∈ Ioc 0 r₀,
+    (hball : ∀ θ : Θ, 0 < dist θ θ₀ → ∃ r₀ > 0, ∀ r ∈ Ioc 0 r₀,
       AEMeasurable (fun x ↦ ⨆ θ' : Metric.ball θ r,
         Real.log (p (θ' : Θ) x) - Real.log (p θ₀ x))
         (ν.withDensity fun x ↦ ENNReal.ofReal (p θ₀ x)) ∧
@@ -354,7 +349,7 @@ theorem tendstoInProbability_mle_of_isCompact [PseudoMetricSpace Θ] [CompactSpa
     (hR : TendstoInProbability
       (fun n ↦ Measure.pi fun _ : Fin n ↦ ν.withDensity fun x ↦ ENNReal.ofReal (p θ₀ x))
       (fun (n : ℕ) x ↦ R n x / n) atTop 0)
-    (hmax : ∀ n, ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦
+    (hmax : ∀ᶠ n in atTop, ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦
         ν.withDensity fun x ↦ ENNReal.ofReal (p θ₀ x)),
       ∑ i, Real.log (p θ₀ (x i)) ≤ ∑ i, Real.log (p (θhat n x) (x i)) + R n x) :
     TendstoInProbability
@@ -378,14 +373,14 @@ theorem tendstoInProbability_mle_of_isCompact [PseudoMetricSpace Θ] [CompactSpa
   simp only [← hlaw] at hnorm hident husc hball hR hmax hpos ⊢
   refine tendstoInProbability_mle_of_isCompact_of_nonneg q θ₀
     (fun θ ↦ ((hp θ).1.max aemeasurable_const).congr (hqp θ)) (fun θ ↦ ae_of_all _ fun x ↦ ?_) hnorm
-    (fun θ h ↦ by rw [hident θ h, dist_self]) ?_ (fun θ hθ ↦ ?_) θhat R hR (.of_forall fun n ↦ ?_)
+    hident ?_ (fun θ hθ ↦ ?_) θhat R hR (hmax.mono fun n hn ↦ ?_)
   · by_cases h : 0 < p θ₀ x
     · exact (hq x h θ).symm ▸ (Real.exp_pos _).le
     · simp only [q, ite_eq_right h, le_max_right]
   · filter_upwards [hpos, husc] with x hx hu
     simpa only [hq x hx, Function.comp_def] using
       Real.continuous_exp.comp_upperSemicontinuous hu Real.exp_monotone
-  · obtain ⟨r₀, hr₀, hb⟩ := hball θ fun h ↦ by simp [h] at hθ
+  · obtain ⟨r₀, hr₀, hb⟩ := hball θ hθ
     refine ⟨r₀, hr₀, fun r hr ↦ ⟨(Real.measurable_exp.comp_aemeasurable (hb r hr).1).congr ?_, ?_⟩⟩
     · have : Nonempty (Metric.ball θ r) := ⟨⟨θ, Metric.mem_ball_self hr.1⟩⟩
       filter_upwards [hpos, husc] with x hx hu
@@ -396,7 +391,7 @@ theorem tendstoInProbability_mle_of_isCompact [PseudoMetricSpace Θ] [CompactSpa
     · refine (lintegral_congr_ae ?_).trans_lt (hb r hr).2
       filter_upwards [hpos] with x hx
       simp only [hq x hx, ← Real.exp_sub, Real.log_exp]
-  · filter_upwards [hmax n, Measure.ae_pi_of_ae fun _ : Fin n ↦ hpos] with x hx hx0
+  · filter_upwards [hn, Measure.ae_pi_of_ae fun _ : Fin n ↦ hpos] with x hx hx0
     simp only [hq _ (hx0 _), ← Real.exp_sum, ← Real.exp_add]
     exact Real.exp_le_exp.2 (by linarith)
 

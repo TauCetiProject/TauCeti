@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
-import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.Analysis.SpecialFunctions.Log.Midpoint
 
 /-!
@@ -20,8 +19,9 @@ the original ratios passes to the midpoints.
 
 ## Main results
 
-* `MeasureTheory.aemeasurable_iSup_log_midpoint_sub_log`: if `⨆ i, p i x / f x` is almost everywhere
-  measurable, so is `⨆ i, log ((p i x + f x) / 2) - log (f x)`.
+* `MeasureTheory.aemeasurable_iSup_log_midpoint_sub_log`: if `i ↦ p i x` is bounded above for almost
+  every `x` and `⨆ i, p i x / f x` is almost everywhere measurable, then
+  `⨆ i, log ((p i x + f x) / 2) - log (f x)` is almost everywhere measurable.
 * `MeasureTheory.lintegral_iSup_ofReal_log_midpoint_sub_log_le`: the positive part of
   `log ((p i x + f x) / 2) - log (f x)` has, after the supremum over `i`, at most the integral of
   the positive part of `log (p i x / f x)`.
@@ -35,13 +35,6 @@ open scoped ENNReal
 namespace MeasureTheory
 
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
-
-/-- The log-ratio of the midpoint `(a + b) / 2` to `b` as a function of the ratio `a / b`. -/
-private theorem log_midpoint_sub_log_eq {a b : ℝ} (ha : 0 ≤ a) (hb : 0 < b) :
-    Real.log ((a + b) / 2) - Real.log b = Real.log ((max (a / b) 0 + 1) / 2) := by
-  rw [← Real.log_div (by positivity) hb.ne', max_eq_left (by positivity)]
-  congr 1
-  field_simp
 
 /-- Let `p i` be nonnegative and `f` positive almost everywhere, with `i ↦ p i x` bounded above for
 almost every `x`. If the supremum of the ratios `p i x / f x` is almost everywhere measurable, so is
@@ -57,7 +50,7 @@ theorem aemeasurable_iSup_log_midpoint_sub_log {ι : Sort*} {p : ι → X → �
   have hφ := Real.continuous_log_midpoint one_pos
   refine (hφ.measurable.comp_aemeasurable hm).congr ?_
   filter_upwards [h0, hf, hbdd] with x hx hfx ⟨B, hB⟩
-  simp only [Function.comp_apply, log_midpoint_sub_log_eq (hx _) hfx]
+  simp only [Function.comp_apply, Real.log_midpoint_sub_log_eq (hx _) hfx]
   refine (Real.monotone_log_midpoint one_pos).map_ciSup_of_continuousAt hφ.continuousAt
     ⟨B / f x, ?_⟩
   rintro _ ⟨i, rfl⟩
@@ -74,7 +67,7 @@ theorem lintegral_iSup_ofReal_log_midpoint_sub_log_le {ι : Sort*} {p : ι → X
   filter_upwards [h0, hf] with x hx hfx
   refine iSup_mono fun i ↦ ?_
   have hs : 0 ≤ p i x / f x := div_nonneg (hx i) hfx.le
-  rw [log_midpoint_sub_log_eq (hx i) hfx, max_eq_left hs]
+  rw [Real.log_midpoint_sub_log_eq (hx i) hfx, max_eq_left hs]
   rcases le_total (p i x / f x) 1 with h | h
   · rw [ENNReal.ofReal_of_nonpos (Real.log_nonpos (by positivity) (by linarith))]
     exact zero_le
