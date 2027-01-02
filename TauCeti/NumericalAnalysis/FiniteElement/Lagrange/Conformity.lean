@@ -13,6 +13,7 @@ import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
 import TauCeti.Analysis.Sobolev.W1p.Extension
 import TauCeti.Analysis.Sobolev.WeakDeriv.LevelSet.FDeriv
+import TauCeti.LinearAlgebra.ExtendByZero
 
 /-!
 # Sobolev conformity of Lagrange finite element spaces
@@ -345,6 +346,40 @@ theorem coe_lagrangeEquivW1p_of_le {l : ℕ} (hkl : k ≤ l) (v : M.lagrangeSpac
     (M.lagrangeEquivW1p l p ⟨v, M.lagrangeSpace_mono hkl v.property⟩ :
         W1p volume M.domainOpens p) = M.lagrangeEquivW1p k p v :=
   (M.coe_lagrangeEquivW1p_eq_iff _ _).2 (M.value_lagrangeEquivW1p_ae v)
+
+section NodalLift
+
+variable {ι : Type*} (p) (hk : 0 < k) (e : ι ↪ M.globalNodes k)
+
+/-- Interpolate the coefficients at the selected nodes, setting all other nodal values to zero,
+and take the Sobolev representative of the resulting Lagrange function. -/
+def lagrangeNodalLift : (ι → ℝ) →ₗ[ℝ] M.lagrangeSubmoduleW1p k M.domainOpens p :=
+  (M.lagrangeEquivW1p k p).toLinearMap ∘ₗ (M.lagrangeNodesEquiv k hk).symm.toLinearMap ∘ₗ
+    Function.ExtendByZero.linearMap ℝ ℝ e
+
+theorem lagrangeNodalLift_apply (x : ι → ℝ) :
+    M.lagrangeNodalLift p hk e x =
+      M.lagrangeEquivW1p k p ((M.lagrangeNodesEquiv k hk).symm (Function.extend e x 0)) := by
+  simp only [lagrangeNodalLift, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+  exact congrArg (fun y ↦ M.lagrangeEquivW1p k p ((M.lagrangeNodesEquiv k hk).symm y))
+    (funext (Function.ExtendByZero.linearMap_apply ℝ ℝ e x))
+
+/-- Nodal coefficients are recovered by evaluation of the continuous representative. -/
+@[simp]
+theorem lagrangeEquivW1p_symm_lagrangeNodalLift_apply (x : ι → ℝ) (a : M.globalNodes k) :
+    ((M.lagrangeEquivW1p k p).symm (M.lagrangeNodalLift p hk e x)).val a =
+      Function.extend e x 0 a := by
+  rw [lagrangeNodalLift_apply, LinearEquiv.symm_apply_apply, lagrangeNodesEquiv_symm_apply]
+
+/-- A Sobolev Lagrange function comes from the selected coefficients exactly when its
+continuous representative vanishes at every omitted node. -/
+theorem mem_range_lagrangeNodalLift_iff (u : M.lagrangeSubmoduleW1p k M.domainOpens p) :
+    u ∈ LinearMap.range (M.lagrangeNodalLift p hk e) ↔
+      ∀ a : M.globalNodes k, a ∉ range e → ((M.lagrangeEquivW1p k p).symm u).val a = 0 := by
+  simp only [lagrangeNodalLift, LinearMap.range_comp, Submodule.mem_map_equiv,
+    LinearEquiv.symm_symm, Function.ExtendByZero.mem_range_linearMap_iff, lagrangeNodesEquiv_apply]
+
+end NodalLift
 
 /-- Restricting a Sobolev function represented by a Lagrange function to an open cell gives
 the cell polynomial almost everywhere. -/

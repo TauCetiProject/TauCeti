@@ -410,6 +410,43 @@ theorem abs_le_of_forall_abs_node_le {q : EuclideanSpace ℝ ι → ℝ}
           (hB0 α)
     _ = _ := by simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]; ring
 
+/-- On a closed simplex, the absolute value of a polynomial of degree at most one is bounded
+by its absolute value at some vertex. -/
+theorem exists_abs_le_abs_vertex {q : EuclideanSpace ℝ ι → ℝ}
+    (hq : q ∈ polynomialsDegLE ι 1) {x : EuclideanSpace ℝ ι} (hx : x ∈ K.closedInterior) :
+    ∃ a, |q x| ≤ |q (K.points a)| := by
+  -- On the reference simplex the ambient coordinate type is finite.
+  rw [← K.cellMap_image_fullSimplex, ← closedInterior_refSimplex, ← convexHull_eq_closedInterior]
+    at hx
+  obtain ⟨y, hy, rfl⟩ := hx
+  obtain ⟨A, hA⟩ := mem_polynomialsDegLE_one_iff.1
+    (comp_affineMap_mem_polynomialsDegLE hq K.cellMap)
+  obtain ⟨_, ⟨a, rfl⟩, ha⟩ :=
+    (convexOn_univ_norm.comp_affineMap A).exists_ge_of_mem_convexHull (by simp) hy
+  exact ⟨a, by simpa only [Function.comp_apply, Real.norm_eq_abs, hA, cellMap_refSimplex_points]
+    using ha⟩
+
+/-- On a closed simplex, the absolute value of a polynomial of degree at most `k` is bounded
+by a constant times its absolute value at some degree-`k` node. The constant depends only on
+the simplex dimension and degree and equals one for linear elements. -/
+theorem exists_abs_le_mul_abs_node {q : EuclideanSpace ℝ ι → ℝ}
+    (hq : q ∈ polynomialsDegLE ι k) {x : EuclideanSpace ℝ ι} (hx : x ∈ K.closedInterior) :
+    ∃ α, |q x| ≤ (if k = 1 then 1 else Fintype.card (LatticeIndex d k) * (k : ℝ) ^ k) *
+      |q (K.node k α)| := by
+  by_cases h : k = 1
+  · subst k
+    obtain ⟨a, ha⟩ := K.exists_abs_le_abs_vertex hq hx
+    have hn : K.points a ∈ Set.range (K.node 1) := by
+      rw [K.range_node_one]
+      exact Set.mem_range_self a
+    obtain ⟨α, hα⟩ := hn
+    exact ⟨α, by simpa only [ite_true, one_mul, hα] using ha⟩
+  obtain ⟨α, -, hα⟩ := Finset.exists_max_image Finset.univ
+    (fun β ↦ |q (K.node k β)|) Finset.univ_nonempty
+  refine ⟨α, ?_⟩
+  rw [ite_eq_right h]
+  exact K.abs_le_of_forall_abs_node_le hq (fun β ↦ hα β (Finset.mem_univ β)) hx
+
 section AffineEquivalence
 
 /-- **Affine equivalence of Lagrange interpolation**: for a positive degree `k` and an injective

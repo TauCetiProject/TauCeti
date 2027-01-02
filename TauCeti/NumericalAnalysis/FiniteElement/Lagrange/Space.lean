@@ -169,6 +169,20 @@ theorem eqOn_cellPolynomial (f : M.lagrangeSpace k) (i : Fin M.numCells) :
   by simpa only [cellPolynomial, LinearMap.coe_mk, AddHom.coe_mk] using
     (M.existsUnique_cellPolynomial k f i).exists.choose_spec
 
+variable {k} in
+/-- On a closed cell, the absolute value of a Lagrange function of positive degree is bounded
+by a constant times its absolute value at some node of the cell. The constant depends only on
+the dimension and degree and equals one for linear elements. -/
+theorem exists_abs_le_mul_abs_node (hk : 0 < k) (v : M.lagrangeSpace k) {i : Fin M.numCells}
+    {x : EuclideanSpace ℝ (Fin d)} (hx : x ∈ (M.cell i).closedInterior) :
+    ∃ α, |v.val x| ≤ (if k = 1 then 1 else Fintype.card (LatticeIndex d k) * (k : ℝ) ^ k) *
+      |v.val ((M.cell i).node k α)| := by
+  obtain ⟨α, hα⟩ := (M.cell i).exists_abs_le_mul_abs_node (M.cellPolynomial k i v).property hx
+  refine ⟨α, ?_⟩
+  rw [M.eqOn_cellPolynomial k v i hx,
+    M.eqOn_cellPolynomial k v i ((M.cell i).node_mem_closedInterior hk α)]
+  exact hα
+
 /-- The cell polynomial is characterized by agreement on the closed cell. -/
 theorem cellPolynomial_eq_iff (f : M.lagrangeSpace k) (i : Fin M.numCells)
     (q : polynomialsDegLE (Fin d) k) :
