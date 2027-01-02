@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.LocalField.RootsOfUnity.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Bockstein.Integral
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologicalDimension.IntegralCriterion
 public import TauCeti.Topology.Algebra.Group.ClosedSubgroup
-import TauCeti.FieldTheory.GaloisCohomology.ArtinSchreier
 
 /-!
 # The strict cohomological dimension of the absolute Galois group of a local field
@@ -24,10 +23,7 @@ scd_ℓ G_K = 2
 
 (`strictCohomologicalDimensionAt_absoluteGaloisGroup_eq_two_of_isUnit`), and in particular
 `scd_ℓ G_K = 2` for every prime `ℓ` when `K` has characteristic zero
-(`strictCohomologicalDimensionAt_absoluteGaloisGroup_eq_two`). If `ℓ` is the characteristic of `K`,
-then `cd_ℓ G_K ≤ 1`
-(`TauCeti.cohomologicalDimensionAt_absoluteGaloisGroup_le_one_of_charP`), so `scd_ℓ G_K ≤ 2` for
-every `ℓ`, and the cohomology of `G_K` vanishes above degree two for all coefficients.
+(`strictCohomologicalDimensionAt_absoluteGaloisGroup_eq_two`).
 
 The lower bound is `cd_ℓ G_K ≤ scd_ℓ G_K` with `cd_ℓ G_K = 2`. For the upper bound, the criterion
 `TauCeti.strictCohomologicalDimensionAt_le_iff_forall_openSubgroup` (NSW (3.3.4)) asks, besides
@@ -62,12 +58,8 @@ under `ℓ`-th powers, which vanishes because `μ_{ℓ^∞}(E)` is finite.
   **`scd_ℓ G_K = 2`** for a local field `K` of characteristic zero and every prime `ℓ`.
 * `TauCeti.ClassFieldTheory.strictCohomologicalDimensionAt_galSeparableClosure_eq_two`: the same
   on `AbsoluteGaloisGroup K = Gal(Kˢ/K)`.
-* `TauCeti.ClassFieldTheory.strictCohomologicalDimensionAt_absoluteGaloisGroup_le_two`:
-  `scd_ℓ G_K ≤ 2` for every local field `K` and every `ℓ`.
 * `TauCeti.ClassFieldTheory.subsingleton_continuousCohomology_of_two_lt`: `Hⁱ(G_K, M) = 0` for a
-  local field `K`, every `i > 2` and every discrete `G_K`-module `M`;
-  `TauCeti.ClassFieldTheory.subsingleton_continuousCohomology_galSeparableClosure_of_two_lt` is the
-  same on `AbsoluteGaloisGroup K`.
+  local field `K` of characteristic zero, every `i > 2` and every discrete `G_K`-module `M`.
 
 ## References
 
@@ -284,55 +276,15 @@ theorem strictCohomologicalDimensionAt_galSeparableClosure_eq_two [CharZero K] (
     strictCohomologicalDimensionAt_absoluteGaloisGroup_eq_two]
 
 variable (K) in
-/-- `scd_ℓ G_K ≤ 2` for a prime `ℓ`, including the characteristic of `K`, where it follows from
-`cd_ℓ G_K ≤ 1`. -/
-private theorem strictCohomologicalDimensionAt_le_two_of_prime (ℓ : ℕ) [Fact ℓ.Prime] :
-    strictCohomologicalDimensionAt.{0} ℓ (Field.absoluteGaloisGroup K) ≤ 2 := by
-  by_cases hℓ : (ℓ : K) = 0
-  · have := (CharP.charP_iff_prime_eq_zero Fact.out).2 hℓ
-    rw [strictCohomologicalDimensionAt_congr (absoluteGaloisGroupRestrictEquiv K)]
-    refine (strictCohomologicalDimensionAt_le_cohomologicalDimensionAt_add_one ℓ _).trans ?_
-    rw [← one_add_one_eq_two]
-    gcongr
-    exact cohomologicalDimensionAt_absoluteGaloisGroup_le_one_of_charP ℓ K
-  · exact (strictCohomologicalDimensionAt_absoluteGaloisGroup_eq_two_of_isUnit
-      (isUnit_iff_ne_zero.2 hℓ)).le
-
-variable (K) in
-/-- **Vanishing above degree two.** For a nonarchimedean local field `K`, `Hⁱ(G_K, M) = 0` for every
-`i > 2` and every discrete `G_K`-module `M` with continuous action, torsion or not. This is
-`scd_ℓ G_K ≤ 2` for all primes `ℓ` together. -/
-theorem subsingleton_continuousCohomology_of_two_lt (M : Type) [AddCommGroup M]
+/-- **Vanishing above degree two.** For a nonarchimedean local field `K` of characteristic zero,
+`Hⁱ(G_K, M) = 0` for every `i > 2` and every discrete `G_K`-module `M` with continuous action,
+torsion or not. This is `scd_ℓ G_K = 2` for all primes `ℓ` together. -/
+theorem subsingleton_continuousCohomology_of_two_lt [CharZero K] (M : Type) [AddCommGroup M]
     [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction (Field.absoluteGaloisGroup K) M]
     [ContinuousSMul (Field.absoluteGaloisGroup K) M] {i : ℕ} (hi : 2 < i) :
     Subsingleton (continuousCohomology i (ofDiscreteModule ℤ (Field.absoluteGaloisGroup K) M)) :=
   subsingleton_continuousCohomology_of_forall_strictCohomologicalDimensionLE.{0, 0}
     (fun ℓ hℓ ↦ have := Fact.mk hℓ; (strictCohomologicalDimensionAt_le_iff ℓ _ 2).1
-      (strictCohomologicalDimensionAt_le_two_of_prime K ℓ)) M hi
-
-variable (K) in
-/-- **`scd_ℓ G_K ≤ 2`** for every nonarchimedean local field `K` and every `ℓ`, not necessarily
-prime, as all cohomology vanishes above degree two. -/
-theorem strictCohomologicalDimensionAt_absoluteGaloisGroup_le_two (ℓ : ℕ) :
-    strictCohomologicalDimensionAt.{0} ℓ (Field.absoluteGaloisGroup K) ≤ 2 :=
-  (strictCohomologicalDimensionAt_le_iff ℓ _ 2).2 <| strictCohomologicalDimensionLE_iff.2
-    fun M _ _ _ _ _ _ hi ↦
-      have := subsingleton_continuousCohomology_of_two_lt K M hi
-      Subsingleton.elim _ _
-
-/-- **Vanishing above degree two**, on `AbsoluteGaloisGroup K = Gal(Kˢ/K)`: for a nonarchimedean
-local field `K`, `Hⁱ(Gal(Kˢ/K), M) = 0` for every `i > 2` and every discrete `Gal(Kˢ/K)`-module `M`
-with continuous action, torsion or not. -/
-theorem subsingleton_continuousCohomology_galSeparableClosure_of_two_lt (M : Type) [AddCommGroup M]
-    [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction (AbsoluteGaloisGroup K) M]
-    [ContinuousSMul (AbsoluteGaloisGroup K) M] {i : ℕ} (hi : 2 < i) :
-    Subsingleton (continuousCohomology i (ofDiscreteModule ℤ (AbsoluteGaloisGroup K) M)) := by
-  have h (ℓ : ℕ) :
-      StrictCohomologicalDimensionLE.{0} ℓ (AbsoluteGaloisGroup K) 2 := by
-    rw [← strictCohomologicalDimensionAt_le_iff,
-      ← strictCohomologicalDimensionAt_congr (absoluteGaloisGroupRestrictEquiv K)]
-    exact strictCohomologicalDimensionAt_absoluteGaloisGroup_le_two K ℓ
-  exact subsingleton_continuousCohomology_of_forall_strictCohomologicalDimensionLE.{0, 0}
-    (fun ℓ _ ↦ h ℓ) M hi
+      (strictCohomologicalDimensionAt_absoluteGaloisGroup_eq_two ℓ).le) M hi
 
 end TauCeti.ClassFieldTheory

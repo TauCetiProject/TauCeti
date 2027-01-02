@@ -62,7 +62,7 @@ open _root_.Representation (Coinvariants)
 
 universe u
 
-variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   (U : Subgroup G) [U.Normal] [U.FiniteIndex] (M : Type u) [AddCommGroup M] [TopologicalSpace M]
   [DiscreteTopology M] [DistribMulAction G M] [ContinuousSMul G M]
 
@@ -77,17 +77,6 @@ private noncomputable abbrev coindEvalHom (x : G ⧸ U) :
   ofDiscreteModuleMap (Pi.evalAddMonoidHom (fun _ => DiscreteCoind G U M) x).toIntLinearMap
     fun _ _ => rfl
 
-/-- Conjugation by `x.out⁻¹`, as an endomorphism of the coefficients `Coind_U^G M`. -/
-private noncomputable abbrev coindConjHom (x : G ⧸ U) :
-    ofDiscreteModule ℤ G (DiscreteCoind G U M) ⟶ ofDiscreteModule ℤ G (DiscreteCoind G U M) :=
-  ofDiscreteModuleMap (DiscreteCoind.conj U U M x.out⁻¹
-      (show U.map (MulAut.conj x.out⁻¹).toMonoidHom = U from
-        Subgroup.Normal.map_conj_eq U _).ge).toAddMonoidHom.toIntLinearMap
-    fun h F => _root_.map_smul (DiscreteCoind.conj U U M x.out⁻¹
-      (show U.map (MulAut.conj x.out⁻¹).toMonoidHom = U from
-        Subgroup.Normal.map_conj_eq U _).ge) h F
-
-omit [CompactSpace G] in
 /-- On coefficients, the cover followed by the inclusion of the kernel of the trace is the sum of
 the components followed by `conj σ - 1`. -/
 private theorem traceKerCover_comp_incl_eq_sum (hU : IsOpen (U : Set G)) :
@@ -95,7 +84,7 @@ private theorem traceKerCover_comp_incl_eq_sum (hU : IsOpen (U : Set G)) :
         (DiscreteCoind.traceKerCoverShortExact U M hU).proj_equivariant ≫
       ofDiscreteModuleMap (DiscreteCoind.traceShortExact G U M hU).incl.toIntLinearMap
         (DiscreteCoind.traceShortExact G U M hU).incl_equivariant =
-      ∑ x : G ⧸ U, (coindEvalHom U M x ≫ coindConjHom U M x - coindEvalHom U M x) := by
+      ∑ x : G ⧸ U, (coindEvalHom U M x ≫ conjCoind U M x.out⁻¹ - coindEvalHom U M x) := by
   refine TopRep.hom_ext (DFunLike.ext _ _ fun (φ : G ⧸ U → DiscreteCoind G U M) => ?_)
   -- Evaluation at `φ` is additive in the morphism.
   let E : (ofDiscreteModule ℤ G (G ⧸ U → DiscreteCoind G U M) ⟶
@@ -113,19 +102,19 @@ private theorem traceKerCover_comp_incl_eq_sum (hU : IsOpen (U : Set G)) :
     exact (TopRep.comp_apply (ofDiscreteModuleMap _ _) (ofDiscreteModuleMap _ _) φ).trans (by
       simp only [DiscreteCoind.traceShortExact_incl]
       rfl)
-  have h₂ (x : G ⧸ U) : E (coindEvalHom U M x ≫ coindConjHom U M x - coindEvalHom U M x) =
+  have h₂ (x : G ⧸ U) : E (coindEvalHom U M x ≫ conjCoind U M x.out⁻¹ - coindEvalHom U M x) =
       DiscreteCoind.conj U U M x.out⁻¹ (show U.map (MulAut.conj x.out⁻¹).toMonoidHom = U from
         Subgroup.Normal.map_conj_eq U _).ge (φ x) - φ x :=
     -- As above, the two morphisms evaluate as evaluation at `x` and conjugation, by `rfl`.
     (map_sub E _ _).trans
-      (congrArg₂ (· - ·) (TopRep.comp_apply (coindEvalHom U M x) (coindConjHom U M x) φ) rfl)
+      (congrArg₂ (· - ·) (TopRep.comp_apply (coindEvalHom U M x) (conjCoind U M x.out⁻¹) φ) rfl)
   exact h₁.trans ((DiscreteCoind.traceKerCover_apply U M φ).trans
     ((Finset.sum_congr rfl fun x _ => (h₂ x).symm).trans (map_sum E _ Finset.univ).symm))
 
 /-- **The cover on cohomology**: the coefficient map of the cover of the kernel of the trace,
 followed by Shapiro's map, is the sum over `σ ∈ G ⧸ U` of `(σ.out⁻¹)_* - 1` on the Shapiro images
 of the components. -/
-theorem shapiroMap_coeffMap_traceKerCover (hU : IsOpen (U : Set G)) (n : ℕ)
+theorem shapiroMap_coeffMap_traceKerCover [LocallyCompactSpace G] (hU : IsOpen (U : Set G)) (n : ℕ)
     (a : continuousCohomology n (ofDiscreteModule ℤ G (G ⧸ U → DiscreteCoind G U M))) :
     shapiroMap U M n
         ((continuousCohomologyFunctor _ _ n).map
@@ -159,7 +148,7 @@ theorem shapiroMap_coeffMap_traceKerCover (hU : IsOpen (U : Set G)) (n : ℕ)
 
 end Cover
 
-variable [TotallyDisconnectedSpace G] (hU : IsOpen (U : Set G)) (n : ℕ)
+variable [CompactSpace G] [TotallyDisconnectedSpace G] (hU : IsOpen (U : Set G)) (n : ℕ)
 
 /-- **Corestriction on the coinvariants**: the map `Hⁿ(U, M)_G → Hⁿ(G, M)` induced by corestriction
 from an open normal subgroup `U`, the coinvariants being those of the conjugation action. -/
@@ -233,7 +222,7 @@ theorem corestrictionCoinvariants_injective_of_subsingleton
 
 section Equiv
 
-variable {U M hU n} {Q : Type*} [Group Q]
+variable {U M hU n} {Q : Type*} [Monoid Q]
   {σ : Representation ℤ Q (continuousCohomology n (ofDiscreteModule ℤ U M))} (ψ : G →* Q)
 
 /-- **Corestriction as an isomorphism on coinvariants**, when the map `Hⁿ(U, M)_G → Hⁿ(G, M)` is

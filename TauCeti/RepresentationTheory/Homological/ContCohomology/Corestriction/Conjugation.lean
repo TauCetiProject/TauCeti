@@ -52,6 +52,8 @@ of the conjugation `f ↦ (x ↦ g • f (g⁻¹ x))` of `Coind_V^G M`.
 
 * `TauCeti.ContinuousCohomology.conjNormalMap`: the conjugation `(g)_*` on `Hⁿ(V, M)` for a normal
   subgroup `V`, in every degree.
+* `TauCeti.ContinuousCohomology.conjCoind`: the conjugation of `Coind_V^G M` by `g` for a normal
+  subgroup `V`, as a morphism of coefficients.
 
 ## Main results
 
@@ -277,18 +279,23 @@ theorem conjNormalMap_comp (g h : G) (n : ℕ) :
   change (conjNormalPair V M h).hom ((conjNormalPair V M g).hom m) = (h * g) • m
   rw [conjNormalPair_hom_apply, conjNormalPair_hom_apply, smul_smul]
 
+/-- The conjugation `f ↦ (x ↦ g • f (g⁻¹ x))` of `Coind_V^G M`, for normal `V`, as an endomorphism
+of its coefficient object. Shapiro's map carries its coefficient map to `(g)_*`
+(`shapiroMap_comp_conjNormalMap`). -/
+noncomputable abbrev conjCoind (g : G) :
+    ofDiscreteModule ℤ G (DiscreteCoind G V M) ⟶ ofDiscreteModule ℤ G (DiscreteCoind G V M) :=
+  ofDiscreteModuleMap
+    (DiscreteCoind.conj V V M g (show V.map (MulAut.conj g).toMonoidHom = V from
+      Subgroup.Normal.map_conj_eq V g).ge).toAddMonoidHom.toIntLinearMap
+    fun h F => _root_.map_smul (DiscreteCoind.conj V V M g
+      (show V.map (MulAut.conj g).toMonoidHom = V from Subgroup.Normal.map_conj_eq V g).ge) h F
+
 /-- **Shapiro's map intertwines conjugation**: for a normal subgroup `V`, Shapiro's map followed by
 `(g)_*` is the coefficient map of the conjugation of `Coind_V^G M` by `g`, followed by Shapiro's
 map. -/
 theorem shapiroMap_comp_conjNormalMap [LocallyCompactSpace G] (g : G) (n : ℕ) :
     shapiroMap V M n ≫ conjNormalMap V M g n =
-      (continuousCohomologyFunctor _ _ n).map (ofDiscreteModuleMap
-          (DiscreteCoind.conj V V M g (show V.map (MulAut.conj g).toMonoidHom = V from
-            Subgroup.Normal.map_conj_eq V g).ge).toAddMonoidHom.toIntLinearMap
-          fun h F => _root_.map_smul (DiscreteCoind.conj V V M g
-            (show V.map (MulAut.conj g).toMonoidHom = V from
-              Subgroup.Normal.map_conj_eq V g).ge) h F) ≫
-        shapiroMap V M n :=
+      (continuousCohomologyFunctor _ _ n).map (conjCoind V M g) ≫ shapiroMap V M n :=
   shapiroMap_comp_map_of_conj V V M g _ (fun v => by simp)
     (conjNormalPair V M g) (conjNormalPair_hom_apply V M g) n
 

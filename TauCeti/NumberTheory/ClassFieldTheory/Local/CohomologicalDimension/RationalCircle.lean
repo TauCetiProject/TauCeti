@@ -12,20 +12,19 @@ import TauCeti.NumberTheory.LocalField.RootsOfUnity.Torsion
 /-!
 # Second cohomology of a local field with coefficients in `ℚ/ℤ`
 
-Let `K` be a nonarchimedean local field and let `G_K` be its absolute Galois group. The
-coefficients `ℤ`, `ℚ`, `ℚ/ℤ` and `ℤ/n` carry the trivial action, and the levels `n` and `m` are
-positive. This file proves
+Let `K` be a nonarchimedean local field of characteristic zero, that is a finite extension of some
+`ℚ_p`, and let `G_K` be its absolute Galois group. The coefficients `ℤ`, `ℚ`, `ℚ/ℤ` and `ℤ/n` carry
+the trivial action, and the levels `n` and `m` are positive. This file proves
 
 ```text
 H²(G_K, ℚ/ℤ) = 0,
 ```
 
-and, for `K` of characteristic zero, that is a finite extension of some `ℚ_p`, the finite-level form
-of this statement: the coefficient map `ℤ/n → ℤ/m`, `a ↦ (m/n) a`,
+and the finite-level form of this statement: the coefficient map `ℤ/n → ℤ/m`, `a ↦ (m/n) a`,
 is zero on `H²(G_K, -)` for a suitable multiple `m` of `n`. This is the contribution of the
 nonarchimedean places to Tate's theorem that `H²(G_F, ℚ/ℤ) = 0` for a number field `F`.
 
-* **Vanishing.** `scd_ℓ G_K ≤ 2` for every prime `ℓ`, so `Hⁱ(G_K, M) = 0` for every `i > 2` and
+* **Vanishing.** `scd_ℓ G_K = 2` for every prime `ℓ`, so `Hⁱ(G_K, M) = 0` for every `i > 2` and
   every discrete module `M` with continuous action, trivial or not
   (`TauCeti.ClassFieldTheory.subsingleton_continuousCohomology_of_two_lt`). In particular
   `H³(G_K, ℤ) = 0`, and the connecting map of `0 → ℤ → ℚ → ℚ/ℤ → 0` identifies
@@ -96,10 +95,9 @@ theorem exists_forall_coeffMap_mulCastHom_two_eq_zero :
     (CommGroup.mem_torsion ζ).2 (isOfFinOrder_iff_pow_eq_one.2 ⟨_, Nat.pos_of_ne_zero hnk, hζ⟩)
   exact congrArg Subtype.val (pow_card_eq_one' (x := (⟨ζ, hmem⟩ : CommGroup.torsion Kˣ)))
 
-omit [CharZero K] in
-/-- **`H²(G_K, ℚ/ℤ) = 0`** for a nonarchimedean local field `K` of any characteristic. Here `C`
-is any discrete model of `ℚ/ℤ` with trivial action of `G_K`, given by an additive equivalence with
-`AddCircle (1 : ℚ)`. -/
+/-- **`H²(G_K, ℚ/ℤ) = 0`** for a nonarchimedean local field `K` of characteristic zero, that is a
+finite extension of some `ℚ_p`. Here `C` is any discrete model of `ℚ/ℤ` with trivial action of
+`G_K`, given by an additive equivalence with `AddCircle (1 : ℚ)`. -/
 theorem subsingleton_continuousCohomology_two_ratCircle (C : Type) [AddCommGroup C]
     [TopologicalSpace C] [DiscreteTopology C] [DistribMulAction (Field.absoluteGaloisGroup K) C]
     (e : C ≃+ AddCircle (1 : ℚ)) (hC : ∀ (g : Field.absoluteGaloisGroup K) (c : C), g • c = c) :

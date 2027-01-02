@@ -47,17 +47,17 @@ open _root_.Representation (Coinvariants)
 universe u v
 
 variable {F : Type v} {L : Type u} [Field F] [Field L] [Algebra F L] [Normal F L]
-  (E : IntermediateField F L) [Normal F E] [FiniteDimensional F E]
+  (E : IntermediateField F L) [Normal F E]
   (M : Type u) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
   [DistribMulAction Gal(L/F) M] (n : ℕ)
 
-/-- **The Galois action on the cohomology of a finite normal subextension**: the representation of
+/-- **The Galois action on the cohomology of a normal subextension**: the representation of
 `Gal(E/F)` on `Hⁿ(Gal(L/E), M)` in which `σ` acts as the conjugation by any extension of `σ` to an
 automorphism of `L` (`galoisConjRepresentation_restrictNormalHom`). -/
 noncomputable def galoisConjRepresentation :
     Representation ℤ Gal(E/F) (continuousCohomology n (ofDiscreteModule ℤ E.fixingSubgroup M)) :=
   haveI : LocallyCompactSpace E.fixingSubgroup :=
-    (E.fixingSubgroup.isClosed_of_isOpen E.fixingSubgroup_isOpen).locallyCompactSpace
+    E.fixingSubgroup_isClosed_of_isAlgebraic.locallyCompactSpace
   (quotientConjNormalRepresentation E.fixingSubgroup M n).comp
     (quotientFixingSubgroupEquiv F L E).symm.toMulEquiv.toMonoidHom
 
@@ -67,7 +67,7 @@ theorem galoisConjRepresentation_restrictNormalHom (σ : Gal(L/F)) :
     galoisConjRepresentation E M n (AlgEquiv.restrictNormalHom E σ) =
       conjNormalRepresentation E.fixingSubgroup M n σ := by
   have : LocallyCompactSpace E.fixingSubgroup :=
-    (E.fixingSubgroup.isClosed_of_isOpen E.fixingSubgroup_isOpen).locallyCompactSpace
+    E.fixingSubgroup_isClosed_of_isAlgebraic.locallyCompactSpace
   rw [← quotientConjNormalRepresentation_mk, ← quotientFixingSubgroupEquiv_symm_restrictNormalHom]
   -- `galoisConjRepresentation` is by definition a composite of monoid homomorphisms
   rfl
@@ -79,7 +79,7 @@ theorem galoisConjRepresentation_comp_restrictNormalHom :
       conjNormalRepresentation E.fixingSubgroup M n :=
   MonoidHom.ext (galoisConjRepresentation_restrictNormalHom E M n)
 
-variable {E M n} [ContinuousSMul Gal(L/F) M]
+variable {E M n} [FiniteDimensional F E] [ContinuousSMul Gal(L/F) M]
 
 /-- **Corestriction as an isomorphism on Galois coinvariants**
 `Hⁿ(Gal(L/E), M)_{Gal(E/F)} ≃ Hⁿ(Gal(L/F), M)`, for a finite normal subextension `E/F` of `L/F` for
