@@ -36,10 +36,6 @@ isometrically with `Lᵖ`. That filtration is σ-finite by the instance
 `MeasureTheory.Filtration.sigmaFiniteFiltration_const_self`, so `equivLpOfEqConst rfl` needs only
 `[SigmaFinite μ]`.
 
-A continuous linear map out of `Hᵖ` into a real normed space is bounded for every normed scalar
-field, including trivially normed ones, because it is real-linear
-(`MartingaleHardySpace.exists_forall_norm_map_le_of_continuous`).
-
 The normed-space instances follow the extended-norm construction used by
 `TauCeti.AtomicHardySpace` in `TauCeti.MeasureTheory.Function.HardySpace.Space`.
 
@@ -52,7 +48,7 @@ The normed-space instances follow the extended-norm construction used by
 public noncomputable section
 
 open Filter MeasureTheory
-open scoped ENNReal NNReal Topology
+open scoped ENNReal Topology
 
 namespace TauCeti
 
@@ -221,30 +217,6 @@ private theorem norm_toLpₗ_apply_le (f : MartingaleHardySpace 𝕜 E p ℱ μ)
 instance instNormedSpace : NormedSpace 𝕜 (MartingaleHardySpace 𝕜 E p ℱ μ) where
   norm_smul_le c f := by
     rw [norm_def, norm_def, map_smul, eMartingaleHardyNorm_smul, ENNReal.toReal_mul, toReal_eNorm]
-
-/-- **Continuous additive maps on `Hᵖ` are bounded.** Let the filtration be nonempty, countable and
-directed with σ-finite levels. A continuous additive map `T` from the martingale Hardy space `Hᵖ` to
-a real normed space satisfies `‖T f‖ ≤ C ‖f‖` for some constant `C`. The scalar field of `Hᵖ` may be
-any normed field: the elements and the norm of `Hᵖ` do not depend on it, so `T` is a continuous
-real-linear map on `Hᵖ` with real scalars. -/
-theorem exists_forall_norm_map_le_of_continuous {F G : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] [FunLike G (MartingaleHardySpace 𝕜 E p ℱ μ) F]
-    [AddMonoidHomClass G (MartingaleHardySpace 𝕜 E p ℱ μ) F] (T : G) (hT : Continuous T) :
-    ∃ C : ℝ≥0, ∀ f, ‖T f‖ ≤ C * ‖f‖ := by
-  let J : MartingaleHardySpace ℝ E p ℱ μ →+ MartingaleHardySpace 𝕜 E p ℱ μ :=
-    AddMonoidHom.mk' (fun f ↦ ⟨f, mem_martingaleHardySpace_iff.2
-      (mem_martingaleHardySpace_iff.1 f.property)⟩) fun _ _ ↦ rfl
-  have hJ (f : MartingaleHardySpace ℝ E p ℱ μ) : ‖J f‖ = ‖f‖ := by
-    rw [norm_def, norm_def]
-    exact congrArg (fun u ↦ (eMartingaleHardyNorm ℱ u).toReal) (Subtype.ext (by simp [J]))
-  let S : MartingaleHardySpace ℝ E p ℱ μ →L[ℝ] F :=
-    ((T : MartingaleHardySpace 𝕜 E p ℱ μ →+ F).comp J).toRealLinearMap
-      (hT.comp (AddMonoidHomClass.isometry_of_norm J hJ).continuous)
-  refine ⟨‖S‖₊, fun f ↦ ?_⟩
-  let g : MartingaleHardySpace ℝ E p ℱ μ := ⟨f, mem_martingaleHardySpace_iff.2
-    (mem_martingaleHardySpace_iff.1 f.property)⟩
-  have hg : J g = f := rfl
-  simpa [S, hg, ← hJ g] using S.le_opNorm g
 
 variable (𝕜 E p ℱ μ) in
 /-- The contractive inclusion of the martingale Hardy space `Hᵖ` into Bochner `Lᵖ`. -/
