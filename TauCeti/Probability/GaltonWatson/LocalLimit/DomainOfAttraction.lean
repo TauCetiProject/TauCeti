@@ -19,9 +19,9 @@ import TauCeti.Probability.Distributions.Stable.Support
 import TauCeti.Probability.GaltonWatson.GenerationSize
 import TauCeti.Probability.GaltonWatson.LocalLimit.Basic
 import TauCeti.Probability.GaltonWatson.SeveralAncestors
-import TauCeti.Probability.GaltonWatson.VertexCount
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Independence.IdenticallyDistributed
+import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Moments
 import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Norming
 import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Uncentered
 import TauCeti.Probability.LocalLimit.FirstHit
@@ -45,10 +45,11 @@ with `a n = n ^ (1 / α) L(n)`, where `L` is slowly varying,
 
 `P(|T| = n) ∼ d g(0) / (n ^ (1 + 1 / α) L(n))` along `n ≡ 1 (mod d)`.
 
-If moreover `ν` has mean at most `1`, the tree is finite almost surely, and summing these point
-probabilities gives the tail `a n · P(|T| ≥ n) → α g(0)` along all `n`. The factor `d` disappears,
-since only one size in `d` has positive probability. For the spectrally positive stable law with
-Laplace exponent `l ^ α`, `α g(0) = 1 / Γ(1 - 1/α)`.
+If moreover `ν` has a finite mean, then `ν` is critical, the tree is finite almost surely, and
+summing these point probabilities gives the tail `a n · P(|T| ≥ n) → α g(0)` along all `n`. The
+factor `d` disappears, since only one size in `d` has positive probability. For `r` trees the limit
+is `r α g(0)`. For the spectrally positive stable law with Laplace exponent `l ^ α`,
+`α g(0) = 1 / Γ(1 - 1/α)`, and the mean of `ν` is then automatically finite.
 
 The constant depends on the norming through `μ`. If `ν` has a finite mean, the hypotheses imply that
 `ν` is critical, that `1 < α ≤ 2`, and that `∫ e^{-l x} dμ(x) = e^{t l ^ α}` for some `t > 0` and
@@ -93,11 +94,14 @@ uniform estimate follows from Gnedenko's local limit theorem for the walk. If `�
 * `ProbabilityTheory.iIndepFun.exists_isEquivalent_bgwLaw_vertexCount_of_isInDomainOfAttraction`:
   for a critical offspring law in the domain of attraction of a stable law of index `α > 1`, a
   norming exists for which the constant is `d / (α Γ(1 - 1/α))`.
-* `iIndepFun.tendsto_mul_bgwLaw_real_setOf_le_vertexCount_of_tendstoInDistribution` (in the
-  namespace `ProbabilityTheory`): the tail `a n · P(|T| ≥ n) → α g(0)`, for offspring laws of mean
-  at most `1`.
+* `ProbabilityTheory.iIndepFun.offspringMean_eq_one_of_tendstoInDistribution`: an offspring law of
+  finite mean whose normalized sums converge, when `(b n - n) / a n` converges, is critical.
+* `iIndepFun.tendsto_mul_bgwForestLaw_real_setOf_le_sum_vertexCount_of_tendstoInDistribution` and
+  `iIndepFun.tendsto_mul_bgwLaw_real_setOf_le_vertexCount_of_tendstoInDistribution` (in the
+  namespace `ProbabilityTheory`): the tails `a n · P(|F_r| ≥ n) → r α g(0)` and
+  `a n · P(|T| ≥ n) → α g(0)`, for offspring laws of finite mean.
 * `ProbabilityTheory.iIndepFun.tendsto_mul_bgwLaw_real_setOf_le_vertexCount_of_eq_stableMeasure`:
-  the same limit, `1 / Γ(1 - 1/α)`, for the spectrally positive stable law.
+  the limit `1 / Γ(1 - 1/α)` of the tail for the spectrally positive stable law.
 
 ## References
 
@@ -131,32 +135,62 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasur
 
 /-! ### The steps of the walk -/
 
-/-- If the offspring numbers of law `ν` are almost surely equal to `c`, then every limit law of
-their normalized sums is a point mass. -/
-private theorem isDegenerate_of_tendstoInDistribution_of_ae_eq (hlaw : ∀ i, HasLaw (ξ i) ν P)
-    {c : ℕ} (hc : ∀ᵐ k ∂ν, k = c)
+/-- If the normalized sums of offspring numbers of law `ν` have a limit law which is not a point
+mass, then `ν` is not a point mass either. -/
+private theorem not_isDegenerate_of_tendstoInDistribution (hlaw : ∀ i, HasLaw (ξ i) ν P)
+    (hμ : ¬ IsDegenerate μ)
     (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, (ξ i ω : ℝ) - b n) / a n)
-      atTop id (fun _ ↦ P) μ) : IsDegenerate μ := by
-  have hξ : ∀ᵐ ω ∂P, ∀ i, ξ i ω = c :=
-    ae_all_iff.2 fun i ↦ ((hlaw i).ae_iff .of_discrete).2 hc
-  -- The normalized sums are constants, so their characteristic functions have modulus `1`.
-  refine isDegenerate_of_forall_norm_charFun_eq_one μ fun t ↦ ?_
-  have h := (hconv.tendsto_charFun t).norm
-  rw [Measure.map_id] at h
-  refine tendsto_nhds_unique h (tendsto_const_nhds.congr fun n ↦ ?_)
-  have hn : (fun ω ↦ (∑ i ∈ Finset.range n, (ξ i ω : ℝ) - b n) / a n) =ᵐ[P]
-      fun _ ↦ (n * c - b n) / a n := hξ.mono fun ω hω ↦ by simp [hω]
-  rw [Measure.map_congr hn, Measure.map_const, measure_univ, one_smul, charFun_dirac]
-  simp [Complex.norm_exp]
+      atTop id (fun _ ↦ P) μ) : ¬ IsDegenerate ν := fun hν ↦ by
+  have hcast : Measurable (Nat.cast : ℕ → ℝ) := .of_discrete
+  have hmap : P.map (fun ω ↦ (ξ 0 ω : ℝ)) = ν.map (Nat.cast : ℕ → ℝ) :=
+    ((HasLaw.mk hcast.aemeasurable rfl).comp (hlaw 0)).map_eq
+  exact hconv.not_isDegenerate_map (X := fun i ω ↦ (ξ i ω : ℝ))
+    (fun i ↦ ((hlaw i).identDistrib (hlaw 0)).comp hcast) hμ (hmap ▸ hν.map _)
 
 /-- If the normalized sums of offspring numbers of law `ν` have a limit law which is not a point
 mass, then `ν` is not `δ₀`, so its span is not `0`. -/
 theorem _root_.ProbabilityTheory.offspringSpan_ne_zero_of_tendstoInDistribution
     (hlaw : ∀ i, HasLaw (ξ i) ν P) (hμ : ¬ IsDegenerate μ)
     (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, (ξ i ω : ℝ) - b n) / a n)
-      atTop id (fun _ ↦ P) μ) : ν.offspringSpan ≠ 0 := fun hd ↦
-  hμ (isDegenerate_of_tendstoInDistribution_of_ae_eq hlaw
-    (ae_iff_of_countable.2 (offspringSpan_eq_zero_iff.1 hd)) hconv)
+      atTop id (fun _ ↦ P) μ) : ν.offspringSpan ≠ 0 := fun hd ↦ by
+  have : IsProbabilityMeasure ν := (hlaw 0).isProbabilityMeasure_iff.1 inferInstance
+  refine not_isDegenerate_of_tendstoInDistribution hlaw hμ hconv
+    (isDegenerate_iff.2 ⟨0, eq_dirac_of_measure_singleton_eq_one ?_⟩)
+  exact (prob_compl_eq_zero_iff (measurableSet_singleton 0)).1
+    (ae_iff.1 (ae_iff_of_countable.2 (offspringSpan_eq_zero_iff.1 hd)))
+
+/-- **Criticality in a stable domain of attraction.** Let `ν` be an offspring law of finite mean,
+let `ξ 0, ξ 1, …` be independent of law `ν`, and let `a n > 0` for large `n`. If
+`(ξ 0 + ⋯ + ξ (n - 1) - b n) / a n` converges in distribution to a law that is not a point mass,
+and `(b n - n) / a n` converges, then `ν` is critical. Indeed `b n / n` tends to the mean of `ν`,
+while `a n / n → 0`, so `(b n - n) / n → 0`. -/
+theorem offspringMean_eq_one_of_tendstoInDistribution (hindep : iIndepFun ξ P)
+    (hlaw : ∀ i, HasLaw (ξ i) ν P) (hmean : ν.offspringMean < ∞) (ha : ∀ᶠ n in atTop, 0 < a n)
+    (hμ : ¬ IsDegenerate μ)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, (ξ i ω : ℝ) - b n) / a n)
+      atTop id (fun _ ↦ P) μ) {y : ℝ} (hb : Tendsto (fun n ↦ (b n - n) / a n) atTop (𝓝 y)) :
+    ν.offspringMean = 1 := by
+  have hcast : Measurable (Nat.cast : ℕ → ℝ) := .of_discrete
+  have hident (i : ℕ) : IdentDistrib (fun ω ↦ (ξ i ω : ℝ)) (fun ω ↦ (ξ 0 ω : ℝ)) P P :=
+    ((hlaw i).identDistrib (hlaw 0)).comp hcast
+  have hνint := offspringMean_lt_top_iff.1 hmean
+  have hint : Integrable (fun ω ↦ (ξ 0 ω : ℝ)) P := (hlaw 0).integrable_comp hνint
+  have hpair : Pairwise fun i j ↦ IndepFun (fun ω ↦ (ξ i ω : ℝ)) (fun ω ↦ (ξ j ω : ℝ)) P :=
+    fun i j hij ↦ (hindep.comp _ fun _ ↦ hcast).indepFun hij
+  have h0 := (hb.mul (Pairwise.tendsto_norming_div_natCast_of_integrable hpair hident hint hμ
+    hconv)).add_const (1 : ℝ)
+  rw [mul_zero, zero_add] at h0
+  have h1 : Tendsto (fun n ↦ b n / n) atTop (𝓝 1) := by
+    refine h0.congr' ?_
+    filter_upwards [ha, eventually_ne_atTop 0] with n han hn
+    have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
+    field_simp
+    ring
+  have hE : ∫ k, (k : ℝ) ∂ν = 1 := by
+    rw [← (hlaw 0).integral_comp hcast.aestronglyMeasurable]
+    exact tendsto_nhds_unique
+      (Pairwise.tendsto_centering_div_natCast_of_integrable hpair hident hint hμ hconv) h1
+  rw [offspringMean_eq_ofReal_integral hνint, hE, ENNReal.ofReal_one]
 
 /-- Convergence in distribution of the normalized sums of independent offspring numbers `ξ i` of law
 `ν`, for the coordinates `x i` of `ν^ℕ` and in terms of the steps `x i - 1`. -/
@@ -245,6 +279,62 @@ theorem tendsto_mul_bgwForestLaw_sum_vertexCount_of_tendstoInDistribution (hinde
         (hindep.localLimit_bgwForestLaw_sum_vertexCount_of_tendstoInDistribution hlaw ha hμ hconv
           ε hε).mono fun _ hn ↦ hn r
 
+/-- **The tail of the size of a forest in a stable domain of attraction.** Let `ν` be an offspring
+law of finite mean, let `ξ 0, ξ 1, …` be independent of law `ν`, and let `a n > 0` for large `n`.
+Suppose that `(ξ 0 + ⋯ + ξ (n - 1) - b n) / a n` converges in distribution to a stable law `μ` of
+index `α`, with continuous density `g`, and that `(b n - n) / a n → y`. Then `ν` is critical, the
+trees are finite almost surely, and the total number of vertices of `r` independent BGW trees
+satisfies `a n · P(|F_r| ≥ n) → r α g(-y)` as `n → ∞`, along all `n`: the factor `d` of the point
+probabilities `n · a n · P(|F_r| = n) → d r g(-y)`, along `n ≡ r (mod d)`, is compensated by the
+density `1 / d` of this residue class. For the centering `b n = n`, `y = 0`. -/
+theorem tendsto_mul_bgwForestLaw_real_setOf_le_sum_vertexCount_of_tendstoInDistribution
+    (hindep : iIndepFun ξ P) (hlaw : ∀ i, HasLaw (ξ i) ν P) (hmean : ν.offspringMean < ∞)
+    (ha : ∀ᶠ n in atTop, 0 < a n) {α : ℝ} (hμ : IsStableLawWithIndex α μ)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, (ξ i ω : ℝ) - b n) / a n)
+      atTop id (fun _ ↦ P) μ) {y : ℝ} (hb : Tendsto (fun n ↦ (b n - n) / a n) atTop (𝓝 y))
+    (r : ℕ) :
+    Tendsto (fun n : ℕ ↦ a n * (bgwForestLaw ν r).real {F | (n : ℕ∞) ≤ ∑ i, (F i).vertexCount})
+      atTop (𝓝 (r * (α * μ.charFunDensity (-y)))) := by
+  have : IsProbabilityMeasure ν := (hlaw 0).isProbabilityMeasure_iff.1 inferInstance
+  have hcast : Measurable (Nat.cast : ℕ → ℝ) := .of_discrete
+  have hα : 0 < α := hμ.index_pos
+  have hd := offspringSpan_ne_zero_of_tendstoInDistribution hlaw hμ.not_isDegenerate hconv
+  -- The law `ν` is critical and not `δ₁`, so the trees are finite almost surely.
+  have hcrit := hindep.offspringMean_eq_one_of_tendstoInDistribution hlaw hmean ha
+    hμ.not_isDegenerate hconv hb
+  have h1 : ν {1} ≠ 1 := fun h1 ↦ not_isDegenerate_of_tendstoInDistribution hlaw
+    hμ.not_isDegenerate hconv (isDegenerate_iff.2 ⟨1, eq_dirac_of_measure_singleton_eq_one h1⟩)
+  have hfin : ∀ᵐ T ∂bgwLaw ν, T.vertexCount ≠ ⊤ :=
+    ((ae_isFinite_bgwLaw_iff ν).2 ⟨hcrit.le, h1⟩).mono fun _ hT ↦
+      LocallyFiniteTree.vertexCount_ne_top_iff.2 hT
+  -- The point probabilities are regularly varying along the residue class of `r` modulo `d`.
+  set e : ℕ → ℝ := fun k ↦ (k * a k)⁻¹
+  have he : IsRegularlyVarying (-(1 + α⁻¹)) fun x ↦ e ⌈x⌉₊ := by
+    simpa only [Real.rpow_one] using ((isRegularlyVarying_natCeil_rpow 1).mul
+      ((hindep.comp _ fun _ ↦ hcast).isRegularlyVarying_norming
+        (fun i ↦ ((hlaw i).identDistrib (hlaw 0)).comp hcast) ha hμ hconv)).inv
+  set p : ℕ → ℝ := fun k ↦ (bgwForestLaw ν r).real {F | ∑ i, (F i).vertexCount = k}
+  have hp0 (k : ℕ) (hk : ¬k ≡ r [MOD ν.offspringSpan]) : p k = 0 := by
+    simp only [p, measureReal_def]
+    rw [not_not.1 (mt modEq_offspringSpan_of_bgwForestLaw_sum_vertexCount_ne_zero hk),
+      ENNReal.toReal_zero]
+  have hpe : Tendsto (fun k ↦ p k / e k) (atTop ⊓ 𝓟 {k | k ≡ r [MOD ν.offspringSpan]})
+      (𝓝 (ν.offspringSpan * r * μ.charFunDensity (-y))) :=
+    (hindep.tendsto_mul_bgwForestLaw_sum_vertexCount_of_tendstoInDistribution hlaw ha
+      hμ.not_isDegenerate hconv hb r).congr fun k ↦ by simp only [p, e, div_inv_eq_mul, mul_comm]
+  -- Karamata's theorem along the residue class gives the tail.
+  have hlim := he.tendsto_tsum_nat_add_div_of_modEq_of_natCeil
+    (by linarith [inv_pos.2 hα]) hp0 hpe
+  rw [show (ν.offspringSpan * r * μ.charFunDensity (-y)) / ν.offspringSpan *
+      (-(-(1 + α⁻¹) + 1))⁻¹ = r * (α * μ.charFunDensity (-y)) by
+    field_simp [Nat.cast_ne_zero.2 hd]
+    ring] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [ha, eventually_ge_atTop 1] with n han hn
+  rw [bgwForestLaw_real_setOf_le_sum_vertexCount_eq_tsum ν hfin r n]
+  simp only [p, e]
+  field_simp
+
 /-! ### One tree -/
 
 /-- **The size of a BGW tree in a stable domain of attraction.** Let `ν` be an offspring law of span
@@ -318,74 +408,51 @@ theorem exists_isRegularlyVarying_zero_isEquivalent_bgwLaw_vertexCount (hindep :
   ring
 
 /-- **The tail of the size of a BGW tree in a stable domain of attraction.** Let `ν` be an
-offspring law of mean at most `1`, let `ξ 0, ξ 1, …` be independent of law `ν`, and let `a n > 0`
-for large `n`. Suppose that `(ξ 0 + ⋯ + ξ (n - 1) - b n) / a n` converges in distribution to a
-stable law `μ` of index `α`, with continuous density `g`, and that `(b n - n) / a n → y`. Then the
-number of vertices of the BGW tree satisfies `a n · P(|T| ≥ n) → α g(-y)` as `n → ∞`, along all
-`n`: the factor `d` of the point probabilities `n · a n · P(|T| = n) → d g(-y)`, along
-`n ≡ 1 (mod d)`, is compensated by the density `1 / d` of this residue class. For the centering
-`b n = n`, `y = 0`. -/
+offspring law of finite mean, let `ξ 0, ξ 1, …` be independent of law `ν`, and let `a n > 0` for
+large `n`. Suppose that `(ξ 0 + ⋯ + ξ (n - 1) - b n) / a n` converges in distribution to a stable
+law `μ` of index `α`, with continuous density `g`, and that `(b n - n) / a n → y`. Then `ν` is
+critical, and the number of vertices of the BGW tree satisfies `a n · P(|T| ≥ n) → α g(-y)` as
+`n → ∞`, along all `n`: the factor `d` of the point probabilities `n · a n · P(|T| = n) → d g(-y)`,
+along `n ≡ 1 (mod d)`, is compensated by the density `1 / d` of this residue class. For the
+centering `b n = n`, `y = 0`. -/
 theorem tendsto_mul_bgwLaw_real_setOf_le_vertexCount_of_tendstoInDistribution
-    (hindep : iIndepFun ξ P) (hlaw : ∀ i, HasLaw (ξ i) ν P) (hmean : ν.offspringMean ≤ 1)
+    (hindep : iIndepFun ξ P) (hlaw : ∀ i, HasLaw (ξ i) ν P) (hmean : ν.offspringMean < ∞)
     (ha : ∀ᶠ n in atTop, 0 < a n) {α : ℝ} (hμ : IsStableLawWithIndex α μ)
     (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, (ξ i ω : ℝ) - b n) / a n)
       atTop id (fun _ ↦ P) μ) {y : ℝ} (hb : Tendsto (fun n ↦ (b n - n) / a n) atTop (𝓝 y)) :
     Tendsto (fun n : ℕ ↦ a n * (bgwLaw ν).real {T | (n : ℕ∞) ≤ T.vertexCount}) atTop
       (𝓝 (α * μ.charFunDensity (-y))) := by
-  have : IsProbabilityMeasure ν := (hlaw 0).isProbabilityMeasure_iff.1 inferInstance
-  have hcast : Measurable (Nat.cast : ℕ → ℝ) := .of_discrete
-  have hα : 0 < α := hμ.index_pos
-  have hd := offspringSpan_ne_zero_of_tendstoInDistribution hlaw hμ.not_isDegenerate hconv
-  -- The tree is finite almost surely, as `ν` is not `δ₁`.
-  have h1 : ν {1} ≠ 1 := fun h1 ↦ hμ.not_isDegenerate
-    (isDegenerate_of_tendstoInDistribution_of_ae_eq hlaw (c := 1)
-      ((prob_compl_eq_zero_iff (measurableSet_singleton 1)).2 h1) hconv)
-  have hfin : ∀ᵐ T ∂bgwLaw ν, T.vertexCount ≠ ⊤ :=
-    ((ae_isFinite_bgwLaw_iff ν).2 ⟨hmean, h1⟩).mono fun _ hT ↦
-      LocallyFiniteTree.vertexCount_ne_top_iff.2 hT
-  -- The point probabilities are regularly varying along the residue class of `1` modulo `d`.
-  set e : ℕ → ℝ := fun k ↦ (k * a k)⁻¹
-  have he : IsRegularlyVarying (-(1 + α⁻¹)) fun x ↦ e ⌈x⌉₊ := by
-    simpa only [Real.rpow_one] using ((isRegularlyVarying_natCeil_rpow 1).mul
-      ((hindep.comp _ fun _ ↦ hcast).isRegularlyVarying_norming
-        (fun i ↦ ((hlaw i).identDistrib (hlaw 0)).comp hcast) ha hμ hconv)).inv
-  set p : ℕ → ℝ := fun k ↦ (bgwLaw ν).real {T | T.vertexCount = k}
-  have hp0 (k : ℕ) (hk : ¬k ≡ 1 [MOD ν.offspringSpan]) : p k = 0 := by
-    simp only [p, measureReal_def]
-    rw [not_not.1 (mt modEq_offspringSpan_of_bgwLaw_vertexCount_ne_zero hk), ENNReal.toReal_zero]
-  have hpe : Tendsto (fun k ↦ p k / e k) (atTop ⊓ 𝓟 {k | k ≡ 1 [MOD ν.offspringSpan]})
-      (𝓝 (ν.offspringSpan * μ.charFunDensity (-y))) :=
-    (hindep.tendsto_mul_bgwLaw_vertexCount_of_tendstoInDistribution hlaw ha hμ.not_isDegenerate
-      hconv hb).congr fun k ↦ by simp only [p, e, div_inv_eq_mul, mul_comm]
-  -- Karamata's theorem along the residue class gives the tail.
-  have hlim := he.tendsto_tsum_nat_add_div_of_modEq_of_natCeil
-    (by linarith [inv_pos.2 hα]) hp0 hpe
-  rw [show (ν.offspringSpan * μ.charFunDensity (-y)) / ν.offspringSpan *
-      (-(-(1 + α⁻¹) + 1))⁻¹ = α * μ.charFunDensity (-y) by
-    field_simp [Nat.cast_ne_zero.2 hd]
-    ring] at hlim
-  refine hlim.congr' ?_
-  filter_upwards [ha, eventually_ge_atTop 1] with n han hn
-  rw [bgwLaw_real_setOf_le_vertexCount_eq_tsum ν hfin n]
-  simp only [p, e]
-  field_simp
+  have h := hindep.tendsto_mul_bgwForestLaw_real_setOf_le_sum_vertexCount_of_tendstoInDistribution
+    hlaw hmean ha hμ hconv hb 1
+  rw [Nat.cast_one, one_mul] at h
+  refine h.congr fun n ↦ ?_
+  rw [measureReal_def, measureReal_def, ← bgwForestLaw_one_preimage]
+  simp
 
 /-- **The tail of the size of a BGW tree in the domain of the spectrally positive stable law.** Let
-`ν` be an offspring law of mean at most `1`, let `ξ 0, ξ 1, …` be independent of law `ν`, and let
-`a n > 0` for large `n`. Suppose that `(ξ 0 + ⋯ + ξ (n - 1) - n) / a n` converges in distribution
-to the spectrally positive stable law `μ = stableMeasure α 1 (stableScale α) (stableLocation α)`,
-`1 < α ≤ 2`, with Laplace exponent `l ^ α`. Then `a n · P(|T| ≥ n) → 1 / Γ(1 - 1/α)`, which is
-`α p₁(0)` for the density `p₁` of `μ`. -/
+`ξ 0, ξ 1, …` be independent of law `ν`, and let `a n > 0` for large `n`. Suppose that
+`(ξ 0 + ⋯ + ξ (n - 1) - n) / a n` converges in distribution to the spectrally positive stable law
+`μ = stableMeasure α 1 (stableScale α) (stableLocation α)`, `1 < α ≤ 2`, with Laplace exponent
+`l ^ α`. Then `a n · P(|T| ≥ n) → 1 / Γ(1 - 1/α)`, which is `α p₁(0)` for the density `p₁` of `μ`.
+No assumption on the mean of `ν` is needed: as `α > 1`, the convergence makes it finite, and then
+equal to `1`. -/
 theorem tendsto_mul_bgwLaw_real_setOf_le_vertexCount_of_eq_stableMeasure (hindep : iIndepFun ξ P)
-    (hlaw : ∀ i, HasLaw (ξ i) ν P) (hmean : ν.offspringMean ≤ 1) (ha : ∀ᶠ n in atTop, 0 < a n)
+    (hlaw : ∀ i, HasLaw (ξ i) ν P) (ha : ∀ᶠ n in atTop, 0 < a n)
     {α : ℝ} (hα : α ∈ Set.Ioc 1 2) (hμ : μ = stableMeasure α 1 (stableScale α) (stableLocation α))
     (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, (ξ i ω : ℝ) - n) / a n)
       atTop id (fun _ ↦ P) μ) :
     Tendsto (fun n : ℕ ↦ a n * (bgwLaw ν).real {T | (n : ℕ∞) ≤ T.vertexCount}) atTop
       (𝓝 (Real.Gamma (1 - 1 / α))⁻¹) := by
   subst hμ
+  have hcast : Measurable (Nat.cast : ℕ → ℝ) := .of_discrete
   have hstable : IsStableLawWithIndex α (stableMeasure α 1 (stableScale α) (stableLocation α)) :=
     isStableLawWithIndex_stableMeasure ⟨by linarith [hα.1], hα.2⟩ (by simp) (stableScale_pos hα) _
+  -- The offspring numbers have moments of every order below `α`, so a finite mean.
+  have hmean : ν.offspringMean < ∞ := by
+    have h := (hindep.comp _ fun _ ↦ hcast).memLp_of_tendstoInDistribution
+      (fun i ↦ ((hlaw i).identDistrib (hlaw 0)).comp hcast) hstable hconv hα.1 0
+    rw [ENNReal.ofReal_one, memLp_one_iff_integrable] at h
+    exact offspringMean_lt_top_iff.2 (((hlaw 0).integrable_comp_iff hcast.aestronglyMeasurable).1 h)
   have h := tendsto_mul_bgwLaw_real_setOf_le_vertexCount_of_tendstoInDistribution hindep hlaw
     hmean ha hstable hconv (y := 0) (by simp)
   have hα0 : α ≠ 0 := by linarith [hα.1]

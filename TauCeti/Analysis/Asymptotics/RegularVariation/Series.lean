@@ -31,10 +31,11 @@ mass `p k`: for `p k ∼ L k / k ^ (1 + θ)` with `θ > 0` and `L` slowly varyin
 `P(ξ ≥ k) ∼ k p k / θ`. Such comparisons between a tail and an individual mass are what local
 limit theorems and the analysis of a single large jump use.
 
-The comparison extends to sequences `f` with `f j / a j → c`, whose tails are
-`∼ c k a k / (-(ρ + 1))`.
-If instead `f` vanishes off a residue class modulo `d` and `f j / a j → c` along this class, the
-tails are `∼ (c / d) k a k / (-(ρ + 1))`. This is the form taken by the masses of a lattice law of
+The comparison extends to sequences `f` with `f j / a j → c`: the ratio of the tail
+`∑_{j ≥ k} f j` and `k a k` tends to `c / (-(ρ + 1))`. If instead `f` vanishes off a residue class
+modulo `d ≠ 0` and `f j / a j → c` along this class, the ratio tends to `(c / d) / (-(ρ + 1))`. For
+`c ≠ 0` these are asymptotic equivalences of the tails; for `c = 0` they say that the tails are
+`o(k a k)`. This is the form taken by the masses of a lattice law of
 span `d`, such as the size of a Bienaymé–Galton–Watson tree, when a local limit theorem gives their
 asymptotics on the lattice.
 
@@ -158,54 +159,43 @@ theorem IsRegularlyVarying.summable_of_tendsto_div_of_natCeil
     Asymptotics.isBigO_of_div_tendsto_nhds (hpos.mono fun _ hn h0 ↦ absurd h0 hn.ne') c hf
 
 /-- **Karamata's theorem for tails of series, against a comparison sequence.** If `a` is a
-regularly varying sequence with index `ρ < -1` and `f j / a j → c`, then
-`∑_{j ≥ k} f j ∼ c k a k / (-(ρ + 1))`: the ratio of the tail `∑' j, f (j + k)` and `k a k` tends
-to `c (-(ρ + 1))⁻¹`. -/
+regularly varying sequence with index `ρ < -1` and `f j / a j → c`, then the ratio of the tail
+`∑' j, f (j + k)` and `k a k` tends to `c (-(ρ + 1))⁻¹`. For `c ≠ 0` this is the asymptotic
+equivalence `∑_{j ≥ k} f j ∼ c k a k / (-(ρ + 1))`; for `c = 0` it says that the tail is
+`o(k a k)`. -/
 theorem IsRegularlyVarying.tendsto_tsum_nat_add_div_of_tendsto_div_of_natCeil
     (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) (hρ : ρ < -1) {f : ℕ → ℝ} {c : ℝ}
     (hf : Tendsto (fun j ↦ f j / a j) atTop (𝓝 c)) :
     Tendsto (fun k : ℕ ↦ (∑' j, f (j + k)) / (k * a k)) atTop (𝓝 (c * (-(ρ + 1))⁻¹)) := by
-  set κ := (-(ρ + 1))⁻¹
-  have hκ : 0 < κ := inv_pos.2 (by linarith)
+  -- `g = f + C a`, with `C = |c| + 1`, is asymptotic to the positive multiple `c + C` of `a`, so it
+  -- is regularly varying of index `ρ`, and Karamata's theorem applies to `g` and to `a`.
+  set C := |c| + 1
+  have hcC : 0 < c + C := by linarith [neg_abs_le c]
+  set g : ℕ → ℝ := fun j ↦ f j + C * a j
   have hpos : ∀ᶠ n : ℕ in atTop, 0 < a n := by
     simpa using tendsto_natCast_atTop_atTop.eventually h.eventually_pos
+  have hga : Tendsto (fun j ↦ g j / a j) atTop (𝓝 (c + C)) :=
+    (hf.add_const C).congr' (hpos.mono fun j hj ↦ by
+      simp only [g]
+      rw [add_div, mul_div_cancel_right₀ _ hj.ne'])
+  have hg : IsRegularlyVarying ρ fun x ↦ g ⌈x⌉₊ :=
+    h.of_tendsto_div (hga.comp tendsto_nat_ceil_atTop) hcC
+  have hgpos : ∀ᶠ n : ℕ in atTop, 0 < g n := by
+    simpa using tendsto_natCast_atTop_atTop.eventually hg.eventually_pos
   have hsa := h.summable_of_natCeil hρ
   have hsf := h.summable_of_tendsto_div_of_natCeil hρ hf
-  have hR := h.tendsto_tsum_nat_add_div_of_natCeil hρ
-  -- The tail of `f` is `c` times the tail of `a`, up to a small multiple of the tail of `a`.
-  have hU : Tendsto (fun k : ℕ ↦ (∑' j, f (j + k)) / (k * a k) - c * ((∑' j, a (j + k)) /
-      (k * a k))) atTop (𝓝 0) := by
-    refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
-    set δ := ε / (κ + 1)
-    have hδ : 0 < δ := div_pos hε (by linarith)
-    have hsmall : ∀ᶠ j : ℕ in atTop, |f j - c * a j| ≤ δ * a j := by
-      filter_upwards [Metric.tendsto_nhds.1 hf δ hδ, hpos] with j hj haj
-      rw [Real.dist_eq] at hj
-      rw [show f j - c * a j = (f j / a j - c) * a j by field_simp, abs_mul, abs_of_pos haj]
-      exact mul_le_mul_of_nonneg_right hj.le haj.le
-    filter_upwards [eventually_forall_ge_atTop.2 hsmall, eventually_forall_ge_atTop.2 hpos,
-      eventually_ge_atTop 1, (tendsto_order.1 hR).2 (κ + 1) (by linarith)] with k hk hak hk1 hRk
-    have hka : (0 : ℝ) < k * a k := mul_pos (Nat.cast_pos.2 hk1) (hak k le_rfl)
-    have hsum : Summable fun j ↦ a (j + k) := (summable_nat_add_iff k).2 hsa
-    have hbound : |∑' j, (f (j + k) - c * a (j + k))| ≤ δ * ∑' j, a (j + k) := by
-      refine tsum_of_norm_bounded (f := fun j ↦ f (j + k) - c * a (j + k))
-        (hsum.hasSum.mul_left δ) fun j ↦ ?_
-      simpa using hk (j + k) (Nat.le_add_left k j)
-    have heq : ∑' j, (f (j + k) - c * a (j + k)) = ∑' j, f (j + k) - c * ∑' j, a (j + k) := by
-      rw [((summable_nat_add_iff k).2 hsf).tsum_sub (hsum.mul_left c), hsum.tsum_mul_left]
-    rw [Real.dist_eq, sub_zero, mul_div_assoc', ← sub_div, ← heq, abs_div, abs_of_pos hka,
-      div_lt_iff₀ hka]
-    calc |∑' j, (f (j + k) - c * a (j + k))| ≤ δ * ∑' j, a (j + k) := hbound
-      _ = δ * ((∑' j, a (j + k)) / (k * a k)) * (k * a k) := by
-          rw [mul_assoc, div_mul_cancel₀ _ hka.ne']
-      _ < ε * (k * a k) := by
-          refine mul_lt_mul_of_pos_right ?_ hka
-          calc δ * ((∑' j, a (j + k)) / (k * a k)) < δ * (κ + 1) :=
-                mul_lt_mul_of_pos_left hRk hδ
-            _ = ε := div_mul_cancel₀ _ (by linarith)
-  have hlim := hU.add (hR.const_mul c)
-  rw [zero_add] at hlim
-  exact hlim.congr fun k ↦ sub_add_cancel _ _
+  have hlim := ((hg.tendsto_tsum_nat_add_div_of_natCeil hρ).mul hga).sub
+    ((h.tendsto_tsum_nat_add_div_of_natCeil hρ).const_mul C)
+  rw [show (-(ρ + 1))⁻¹ * (c + C) - C * (-(ρ + 1))⁻¹ = c * (-(ρ + 1))⁻¹ by ring] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [hpos, hgpos] with k hak hgk
+  -- The tail of `g` is the tail of `f` plus `C` times the tail of `a`.
+  have hsplit : ∑' j, g (j + k) = ∑' j, f (j + k) + C * ∑' j, a (j + k) := by
+    rw [← tsum_mul_left, ← ((summable_nat_add_iff k).2 hsf).tsum_add
+      (((summable_nat_add_iff k).2 hsa).mul_left C)]
+  rw [hsplit]
+  field_simp
+  ring
 
 /-- The block sums `F j = ∑_{i < d} f (j + i)` of a sequence `f` carried by a residue class modulo
 `d` satisfy `F j / a j → c` along all `j`, if `f j / a j → c` along the class, for a regularly
@@ -288,9 +278,11 @@ private theorem tendsto_mul_tsum_sub_tsum_sum_range_div {d : ℕ} {f : ℕ → �
 
 /-- **Karamata's theorem for tails of series supported on a residue class.** Let `a` be a regularly
 varying sequence with index `ρ < -1`. If `f` vanishes off the residue class of `m` modulo `d`, and
-`f j / a j → c` as `j → ∞` in this class, then `∑_{j ≥ k} f j ∼ (c / d) k a k / (-(ρ + 1))`: only
-one index in `d` carries mass, so the tail is `1 / d` times what it would be if `f j / a j → c`
-along all `j`. For `d = 0` both sides are eventually `0`, through `c / 0 = 0`. -/
+`f j / a j → c` as `j → ∞` in this class, then the ratio of the tail `∑' j, f (j + k)` and `k a k`
+tends to `(c / d) (-(ρ + 1))⁻¹`: only one index in `d` carries mass, so the tail is `1 / d` times
+what it would be if `f j / a j → c` along all `j`. For `c ≠ 0` and `d ≠ 0` this is the asymptotic
+equivalence `∑_{j ≥ k} f j ∼ (c / d) k a k / (-(ρ + 1))`; for `c = 0` it says that the tail is
+`o(k a k)`. For `d = 0` the tails are eventually `0`, and so is the limit, through `c / 0 = 0`. -/
 theorem IsRegularlyVarying.tendsto_tsum_nat_add_div_of_modEq_of_natCeil
     (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) (hρ : ρ < -1) {d m : ℕ}
     {f : ℕ → ℝ} {c : ℝ} (hf0 : ∀ j, ¬j ≡ m [MOD d] → f j = 0)
