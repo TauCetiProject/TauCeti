@@ -53,6 +53,9 @@ private noncomputable def doubleDualNatIso :
   NatIso.ofComponents
     (fun P ↦ ((functorExtension₂ C C).mapIso PivotalCategory.pivotalIso).app P) fun {P Q} f ↦ by
       ext
+      -- The extended functor sends `f` to a morphism over `f.fᘁᘁ` by definition, and `fᘁᘁ` lies
+      -- over `f.fᘁᘁ` by `Karoubi.rightAdjointMate_f`. The objects `P.Xᘁᘁ` and `Q.Xᘁᘁ` in the types
+      -- are those underlying `Pᘁᘁ` and `Qᘁᘁ` by definition (`Karoubi.rightDual_X`).
       refine (congrArg Hom.f (((functorExtension₂ C C).map
         (PivotalCategory.pivotalIso (C := C)).hom).naturality f)).trans ?_
       refine congrArg (fun g : ((P.Xᘁ : C)ᘁ : C) ⟶ ((Q.Xᘁ : C)ᘁ : C) ↦
@@ -61,6 +64,9 @@ private noncomputable def doubleDualNatIso :
         (congrArg (fun g : (Q.Xᘁ : C) ⟶ (P.Xᘁ : C) ↦ (gᘁ : ((P.Xᘁ : C)ᘁ : C) ⟶ ((Q.Xᘁ : C)ᘁ : C)))
           (rightAdjointMate_f f))).symm
 
+-- The component at `P` of the extension of a transformation `φ` of functors `F ⟶ G` is
+-- `F.map P.p ≫ φ.app P.X` by definition of `functorExtension₂`. Here `F` is the identity, or the
+-- double right dual functor for the inverse. The next two lemmas use this definition.
 private theorem doubleDualNatIso_hom_app_f (P : Karoubi C) :
     (doubleDualNatIso.hom.app P).f = P.p ≫ (pivotalIsoApp P.X).hom :=
   congrArg (fun g : P.X ⟶ ((P.Xᘁ : C)ᘁ : C) ↦ P.p ≫ g) (pivotalIso_hom_app P.X)

@@ -6,11 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.Classification
-public import TauCeti.Algebra.TemperleyLieb.Category.Pivotal.Spherical
-public import TauCeti.CategoryTheory.Monoidal.Envelope.Karoubi.Pivotal
-public import TauCeti.CategoryTheory.Monoidal.Envelope.Mat.Pivotal
-import TauCeti.Algebra.TemperleyLieb.Category.MarkovTrace
-import TauCeti.Algebra.TemperleyLieb.QuantumDimension
+public import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.Trace
+public import TauCeti.CategoryTheory.Monoidal.Envelope.Pivotal
 
 /-!
 # The quantum dimensions of the Jones–Wenzl objects
@@ -18,8 +15,9 @@ import TauCeti.Algebra.TemperleyLieb.QuantumDimension
 The Temperley–Lieb category with loop value `δ` is spherical, for the pivotal structure given by the
 identities, and so are its idempotent completion and its additive and idempotent envelope. This file
 computes the quantum dimension of the Jones–Wenzl object `X_n` as the quantum integer `[n + 1]`,
-normalized by `[2] = δ`. This only needs that `[1], …, [n]` are units. So `X_n` has dimension zero
-if moreover `[n + 1] = 0`, as happens at a root of unity.
+normalized by `[2] = δ`, which is the trace of the projection `f_n`
+(`TauCeti.TLCat.trace_jonesWenzlHom`). This only needs that `[1], …, [n]` are units. So `X_n` has
+dimension zero if moreover `[n + 1] = 0`, as happens at a root of unity.
 
 With the pivotal structure twisted by the parity of the number of points, the dimension of `of n`
 is multiplied by `(-1) ^ n` (`TauCeti.TLCat.quantumDim_parityAut_smul`); this file does not treat
@@ -27,7 +25,6 @@ that structure on the envelope.
 
 ## Main results
 
-* `TauCeti.TLCat.trace_jonesWenzlHom`: the trace of the Jones–Wenzl projection.
 * `TauCeti.TLCat.quantumDim_jonesWenzlObj`: the dimension of `X_n` in the idempotent completion.
 * `TauCeti.TLCat.quantumDim_toEnvelope_jonesWenzlObj`: the dimension of `X_n` in the envelope, and
   `TauCeti.TLCat.quantumDim_toEnvelope_jonesWenzlObj_eq_zero`: it is zero if `[n + 1] = 0`.
@@ -53,13 +50,6 @@ universe u
 
 variable {R : Type u} [CommRing R] {δ : R} {n : ℕ}
 
-/-- **The trace of the Jones–Wenzl projection `f_n` is `[n + 1]`**, when `[1], …, [n]` are units. -/
-@[simp]
-theorem trace_jonesWenzlHom (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) :
-    trace (jonesWenzlHom δ n) = qInt R δ (n + 1) • 𝟙 (𝟙_ (TLCat R δ)) := by
-  rw [← asHom_toTLAlg_jonesWenzl, trace_asHom]
-  exact congrArg (· • _) (isMarkovTrace_trace_comp_toTLAlg.map_jonesWenzl n h)
-
 /-- **The quantum dimension of the Jones–Wenzl object `X_n` is `[n + 1]`**, in the idempotent
 completion of the Temperley–Lieb category, when `[1], …, [n]` are units. -/
 @[simp]
@@ -78,13 +68,14 @@ theorem quantumDim_toEnvelope_jonesWenzlObj (h : ∀ k ∈ Finset.Icc 1 n, IsUni
     quantumDim ((Karoubi.toEnvelope (TLCat R δ)).obj (jonesWenzlObj n h)) =
       qInt R δ (n + 1) • 𝟙 (𝟙_ (Karoubi (Mat_ (TLCat R δ)))) := by
   refine Karoubi.hom_ext _ _ ?_
-  rw [Karoubi.quantumDim_f, Karoubi.smul_f, Karoubi.id_f, Karoubi.tensorUnit_p]
+  rw [Karoubi.smul_f, Karoubi.id_f, Karoubi.tensorUnit_p]
   apply Mat_.hom_ext
   intro u v
-  rw [Mat_.trace_apply, Mat_.smul_apply]
-  -- The idempotent of the object is the one-term matrix with the entry `f_n`.
-  refine Eq.trans (Fintype.sum_subsingleton _ PUnit.unit) ?_
-  refine ((congrArg trace (jonesWenzlObj_p h)).trans (trace_jonesWenzlHom h)).trans ?_
+  rw [Mat_.smul_apply]
+  -- The underlying object of the unit is the unit of `Mat_ (TLCat R δ)`, by definition.
+  obtain rfl : u = v := Subsingleton.elim (α := (𝟙_ (Mat_ (TLCat R δ))).ι) u v
+  refine ((Karoubi.quantumDim_toEnvelope_obj_f_apply _ u u).trans
+    ((congrArg trace (jonesWenzlObj_p h)).trans (trace_jonesWenzlHom h))).trans ?_
   exact congrArg (fun g : 𝟙_ (TLCat R δ) ⟶ 𝟙_ (TLCat R δ) ↦ qInt R δ (n + 1) • g)
     (Mat_.id_apply_self (𝟙_ (Mat_ (TLCat R δ))) u).symm
 

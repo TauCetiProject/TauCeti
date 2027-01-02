@@ -59,6 +59,8 @@ private theorem doubleDualIso_naturality {M N : Mat_ C} (f : M ⟶ N) :
     f ≫ (doubleDualIso N).hom = (doubleDualIso M).hom ≫ fᘁᘁ := by
   rw [← Iso.eq_comp_inv, Category.assoc]
   ext i j
+  -- The entry of `Mᘁᘁ` at `i` is `(M.X i)ᘁᘁ` by definition (`Mat_.rightDual_X`). It types the
+  -- diagonal entries, so the formulas for composites with diagonal matrices are applied as terms.
   refine Eq.trans ?_ (isoOfEquiv_hom_comp_apply (N := ((Mᘁ : Mat_ C)ᘁ : Mat_ C)) (Equiv.refl M.ι)
     (fun i ↦ pivotalIsoApp (M.X i)) _ i j).symm
   refine Eq.trans ?_ (congrArg (fun g ↦ (pivotalIsoApp (M.X i)).hom ≫ g)
@@ -75,6 +77,8 @@ private theorem doubleDualIso_embedding_obj (X : C) :
     (doubleDualIso ((embedding C).obj X)).hom =
       (embedding C).map (pivotalIsoApp X).hom ≫ ((embedding C).mapDoubleRightDualIso X).hom := by
   ext i j
+  -- The double dual of the one-term family on `X` is the one-term family on `Xᘁᘁ` by definition
+  -- (`Mat_.rightDual_embedding_obj`). It types both matrices, so rewriting does not apply.
   refine Eq.trans ?_ (comp_apply _ _ _ _).symm
   refine Eq.trans ?_ (Fintype.sum_subsingleton _ PUnit.unit).symm
   refine Eq.trans ?_ (congrArg (fun g ↦ (pivotalIsoApp X).hom ≫ g)
@@ -105,6 +109,7 @@ terms. -/
 theorem pivotalIsoApp_hom_apply_self (M : Mat_ C) (i : M.ι) :
     (pivotalIsoApp M).hom i i = (pivotalIsoApp (M.X i)).hom := by
   rw [pivotalIsoApp_eq]
+  -- The entry of `Mᘁᘁ` at `i` is `(M.X i)ᘁᘁ` by definition.
   exact isoOfEquiv_hom_apply_self (N := ((Mᘁ : Mat_ C)ᘁ : Mat_ C)) (Equiv.refl M.ι) _ i
 
 /-- The diagonal entries of the inverse pivotal isomorphism of a family are the inverse pivotal
@@ -113,6 +118,7 @@ isomorphisms of its terms. -/
 theorem pivotalIsoApp_inv_apply_self (M : Mat_ C) (i : M.ι) :
     (pivotalIsoApp M).inv i i = (pivotalIsoApp (M.X i)).inv := by
   rw [pivotalIsoApp_eq]
+  -- The entry of `Mᘁᘁ` at `i` is `(M.X i)ᘁᘁ` by definition.
   exact isoOfEquiv_inv_apply_self (N := ((Mᘁ : Mat_ C)ᘁ : Mat_ C)) (Equiv.refl M.ι) _ i
 
 /-- The embedding of a pivotal monoidal preadditive category in its matrix category is pivotal. -/
@@ -128,6 +134,7 @@ theorem leftTrace_apply {M : Mat_ C} (f : M ⟶ M) (u v : (𝟙_ (Mat_ C)).ι) :
   rw [← leftTrace_conj M.isoBiproductEmbedding, leftTrace_biproduct, sum_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Category.assoc, Category.assoc, ← Category.assoc, ι_isoBiproductEmbedding_inv_comp_hom_π]
+  -- The trace formula of the embedding is an equality of matrices; take its entry at `u` and `v`.
   exact (congrFun (congrFun ((embedding C).leftTrace_map (f i i)) u) v).trans
     (embedding_ε_comp_map_comp_η_apply _ u v)
 
@@ -138,6 +145,7 @@ theorem rightTrace_apply {M : Mat_ C} (f : M ⟶ M) (u v : (𝟙_ (Mat_ C)).ι) 
   rw [← rightTrace_conj M.isoBiproductEmbedding, rightTrace_biproduct, sum_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Category.assoc, Category.assoc, ← Category.assoc, ι_isoBiproductEmbedding_inv_comp_hom_π]
+  -- The trace formula of the embedding is an equality of matrices; take its entry at `u` and `v`.
   exact (congrFun (congrFun ((embedding C).rightTrace_map (f i i)) u) v).trans
     (embedding_ε_comp_map_comp_η_apply _ u v)
 

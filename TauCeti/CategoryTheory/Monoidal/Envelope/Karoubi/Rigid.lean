@@ -271,6 +271,8 @@ the identity on underlying objects. -/
 theorem mapRightDualIso_toKaroubi_inv_f : ((toKaroubi C).mapRightDualIso X).inv.f = 𝟙 Xᘁ := by
   have h := congrArg Hom.f ((toKaroubi C).mapRightDualIso X).hom_inv_id
   rw [comp_f, mapRightDualIso_toKaroubi_hom_f] at h
+  -- The idempotents of `((toKaroubi C).obj X)ᘁ` and of `(toKaroubi C).obj Xᘁ` are `𝟙 Xᘁ`, and the
+  -- identity `𝟙 Xᘁ` in `h` is typed by the first object, which lies over `Xᘁ` by definition.
   exact (Category.id_comp _).symm.trans h
 
 end HasRightDual
@@ -295,6 +297,8 @@ theorem mapLeftDualIso_toKaroubi_inv_f :
     ((toKaroubi C).mapLeftDualIso X).inv.f = 𝟙 (ᘁX : C) := by
   have h := congrArg Hom.f ((toKaroubi C).mapLeftDualIso X).hom_inv_id
   rw [comp_f, mapLeftDualIso_toKaroubi_hom_f] at h
+  -- As for right duals, `𝟙 (ᘁX)` in `h` is typed by `ᘁ((toKaroubi C).obj X)`, which lies over `ᘁX`
+  -- by definition.
   exact (Category.id_comp _).symm.trans h
 
 end HasLeftDual
