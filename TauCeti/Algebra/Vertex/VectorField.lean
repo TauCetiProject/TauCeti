@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Vertex.Subalgebra
 public import TauCeti.Algebra.Vertex.Borcherds.Field
 public import TauCeti.Algebra.Vertex.Smear
+import Mathlib.Algebra.Lie.OfAssociative
 import TauCeti.Algebra.BigOperators.NatAntidiagonal
 
 /-!
@@ -78,23 +79,8 @@ namespace FormalVertexAxioms
 
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
 
-/-- Reindexing a sum over the triples `α + β + γ = p` weighted by the multinomial coefficient
-`p! / (α! β! γ!)`, written once as `(p choose α + β) (α + β choose α)` and once as
-`(p choose α) (β + γ choose β)`. -/
-private theorem sum_antidiagonal_sum_antidiagonal_choose {M : Type*} [AddCommMonoid M] (p : ℕ)
-    (T : ℕ → ℕ → ℕ → M) :
-    ∑ P ∈ antidiagonal p, ∑ Q ∈ antidiagonal P.1, (p.choose P.1 * P.1.choose Q.1) • T Q.1 Q.2 P.2 =
-      ∑ P ∈ antidiagonal p, ∑ Q ∈ antidiagonal P.2,
-        (p.choose P.1 * P.2.choose Q.1) • T P.1 Q.1 Q.2 := by
-  have h := Finset.Nat.sum_antidiagonal_sum_antidiagonal_fst p
-    fun α β γ ↦ (p.choose (α + β) * (α + β).choose α) • T α β γ
-  refine (sum_congr rfl fun P _ ↦ sum_congr rfl fun Q hQ ↦ ?_).trans
-    (h.trans (sum_congr rfl fun P hP ↦ sum_congr rfl fun Q hQ ↦ ?_))
-  · rw [← mem_antidiagonal.1 hQ]
-  · have hP := mem_antidiagonal.1 hP
-    have hQ := mem_antidiagonal.1 hQ
-    rw [Nat.choose_mul (Nat.le_add_right _ _), Nat.add_sub_cancel_left,
-      show p - P.1 = P.2 by omega]
+-- The commutator Lie ring structure on `Module.End R V`, for `lie_add` and `lie_smul`.
+attribute [local instance 100] LieRing.ofAssociativeRing
 
 variable (A : FormalVertexAxioms R V) (D : ℕ → Module.End R V)
 
@@ -157,7 +143,7 @@ private theorem nthProduct_covariantField_add {a b : V}
       ∑ P ∈ antidiagonal p, p.choose P.1 • (HahnSeries.single (P.2 : ℤ) 1 : R⸨X⸩) •
         nthProduct n (A.field a) (A.field (D P.1 b)) := by
     simp only [covariantField, map_sum, map_nsmul, nthProduct_smul_right]
-  rw [hL, hM, hR, sum_antidiagonal_sum_antidiagonal_choose p
+  rw [hL, hM, hR, Finset.Nat.sum_antidiagonal_sum_antidiagonal_fst_choose_mul_choose_nsmul p
     fun α β γ ↦ (HahnSeries.single (γ : ℤ) 1 : R⸨X⸩) •
       nthProduct (n + β) (A.field (D α a)) (A.field b)]
 
@@ -172,16 +158,11 @@ def vectorFieldCovariantSubalgebra (hD : ∀ p, D p A.vacuum = 0) : A.VertexSuba
   carrier := {a | ∀ (p : ℕ) (k : ℤ), ⁅D p, (A.field a)[[k]]⁆ =
     ∑ ij ∈ antidiagonal p, p.choose ij.1 • (A.field (D ij.1 a))[[k + ij.2]]}
   add_mem' {a b} ha hb p k := by
-    have e (X Y : Module.End R V) : ⁅D p, X + Y⁆ = ⁅D p, X⁆ + ⁅D p, Y⁆ := by
-      simp only [Ring.lie_def, mul_add, add_mul]
-      abel
-    rw [map_add, map_add, Pi.add_apply, e, ha p k, hb p k, ← sum_add_distrib]
+    rw [map_add, map_add, Pi.add_apply, lie_add, ha p k, hb p k, ← sum_add_distrib]
     simp only [map_add, Pi.add_apply, nsmul_add]
-  zero_mem' p k := by simp [Ring.lie_def]
+  zero_mem' p k := by simp
   smul_mem' r a ha p k := by
-    have e (X : Module.End R V) : ⁅D p, r • X⁆ = r • ⁅D p, X⁆ := by
-      simp only [Ring.lie_def, mul_smul_comm, smul_mul_assoc, smul_sub]
-    rw [map_smul, map_smul, Pi.smul_apply, e, ha p k, smul_sum]
+    rw [map_smul, map_smul, Pi.smul_apply, lie_smul, ha p k, smul_sum]
     simp only [map_smul, Pi.smul_apply, smul_comm r]
   vacuum_mem' p k := by
     simp only [field_vacuum, hD, map_zero, Pi.zero_apply, nsmul_zero, sum_const_zero]

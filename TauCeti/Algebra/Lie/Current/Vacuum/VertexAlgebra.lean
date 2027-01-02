@@ -51,9 +51,9 @@ With `Φ = -κ` and `a = 1` these are the operator product expansion
 The vector fields `tᵖ d/dt` regular at the origin act on the vacuum module by operators `D_{tᵖ}`
 (`TauCeti.CurrentAlgebra.vacuumVectorField`), and these act compatibly with the vertex fields:
 `[D_{tᵖ}, Y(v, z)] = ∑_{i + j = p} (p choose i) zʲ Y(D_{tⁱ} v, z)` for every state `v`
-(`TauCeti.CurrentAlgebra.lie_vacuumVectorField_ncoeff_field`), at every central value, critical or
-not. It holds for the generating states because the current fields transform as one-forms, and
-the states satisfying it form a vertex subalgebra
+(`TauCeti.CurrentAlgebra.lie_vacuumVectorField_single_ncoeff_field`), at every central value,
+critical or not. It holds for the generating states because the current fields transform as
+one-forms, and the states satisfying it form a vertex subalgebra
 (`TauCeti.FormalVertexAxioms.vectorFieldCovariantSubalgebra`).
 
 ## Main definitions
@@ -69,8 +69,8 @@ the states satisfying it form a vertex subalgebra
   `Y(xₙ b, z) = J^x(z)₍ₙ₎ Y(b, z)`.
 * `TauCeti.CurrentAlgebra.eq_vacuumFormalVertexAxioms`: any formal vertex algebra on the vacuum
   module with vacuum `|0⟩`, translation `T` and `Y(x₋₁|0⟩, z) = J^x(z)` is the affine one.
-* `TauCeti.CurrentAlgebra.lie_vacuumVectorField_ncoeff_field`: vector fields act compatibly with
-  the vertex fields.
+* `TauCeti.CurrentAlgebra.lie_vacuumVectorField_single_ncoeff_field`: vector fields act compatibly
+  with the vertex fields.
 
 ## References
 
@@ -188,7 +188,7 @@ central value, critical or not. Let `D_{tⁱ}` be the action of the vector field
 in modes `[D_{tᵖ}, v₍ₖ₎] = ∑_{i + j = p} (p choose i) (D_{tⁱ} v)₍ₖ₊ⱼ₎`. For the operators
 `Lₙ = -D_{tⁿ⁺¹}` of the vector fields `-tⁿ⁺¹ d/dt`, `n ≥ -1`, this is
 `[Lₙ, Y(v, z)] = ∑_{m ≥ -1} (n + 1 choose m + 1) z^{n - m} Y(Lₘ v, z)`. -/
-theorem lie_vacuumVectorField_ncoeff_field (p : ℕ) (v : VacuumModule Φ hΦ hΦs a) (k : ℤ) :
+theorem lie_vacuumVectorField_single_ncoeff_field (p : ℕ) (v : VacuumModule Φ hΦ hΦs a) (k : ℤ) :
     ⁅vacuumVectorField Φ hΦ hΦs a (HahnSeries.single (p : ℤ) 1)
         (HahnSeries.zero_le_orderTop_single (Nat.cast_nonneg p) 1),
       ((vacuumFormalVertexAxioms Φ hΦ hΦs a).field v)[[k]]⁆ =

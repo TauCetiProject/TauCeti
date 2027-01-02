@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Algebra.BigOperators.NatAntidiagonal
 public import Mathlib.Algebra.Module.Defs
 public import Mathlib.Algebra.Group.Nat.Even
+public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Data.Nat.ModEq
 public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
@@ -24,7 +25,8 @@ Identities for sums and products over `Finset.antidiagonal k`, the pairs `(i, j)
 A product over the triples `(a, b, c)` with `a + b + c = n` can be computed by first splitting `n`
 as `(a + b) + c` and then `a + b`, or by first splitting `n` as `a + (b + c)` and then `b + c`.
 This associativity of the antidiagonal convolution is what makes a comultiplication
-`xₙ ↦ ∑_{i + j = n} xᵢ ⊗ xⱼ` coassociative.
+`xₙ ↦ ∑_{i + j = n} xᵢ ⊗ xⱼ` coassociative. Weighted by the multinomial coefficient
+`n! / (a! b! c!)`, it identifies the two iterated binomial sums over such triples.
 
 A sum over `i + j = n k` whose terms vanish unless `n` divides `i` (and hence `j`) is a sum over
 `i + j = k`, by the substitution `(i, j) ↦ (n i, n j)`. A sum over `i + j = n` whose terms vanish
@@ -67,6 +69,8 @@ Poincaré series of a sum of shifted pieces tensored with a fixed space.
   `a + b + c = n`.
 * `Finset.Nat.prod_antidiagonal_prod_antidiagonal_fst_swap`: commutativity of the last two indices
   of a product over the triples `(a + b) + c = n`.
+* `Finset.Nat.sum_antidiagonal_sum_antidiagonal_fst_choose_mul_choose_nsmul`: associativity of the
+  binomially weighted antidiagonal convolution.
 * `Finset.Nat.prod_Ioo_eq_prod_antidiagonal`: a product over `a < k < b` of terms in `k - a` and
   `b - k` as a product over an antidiagonal.
 * `Finset.Nat.sum_antidiagonal_mul`: a sum over `i + j = n k` supported on `n ∣ i` as a sum over
@@ -151,6 +155,25 @@ theorem prod_antidiagonal_prod_antidiagonal_fst_swap [CommMonoid M] (n : ℕ) (f
   rw [prod_antidiagonal_prod_antidiagonal_fst n f,
     prod_antidiagonal_prod_antidiagonal_fst n fun a b c ↦ f a c b]
   exact (prod_antidiagonal_prod_antidiagonal_swap n f).symm
+
+/-- **Associativity of the binomial convolution**: the sum over the triples `a + b + c = n` weighted
+by the multinomial coefficient `n! / (a! b! c!)`, written once as
+`(n choose a + b) (a + b choose a)` and once as `(n choose a) (b + c choose b)`. -/
+theorem sum_antidiagonal_sum_antidiagonal_fst_choose_mul_choose_nsmul [AddCommMonoid M] (n : ℕ)
+    (f : ℕ → ℕ → ℕ → M) :
+    ∑ p ∈ antidiagonal n, ∑ q ∈ antidiagonal p.1,
+        (n.choose p.1 * p.1.choose q.1) • f q.1 q.2 p.2 =
+      ∑ p ∈ antidiagonal n, ∑ q ∈ antidiagonal p.2,
+        (n.choose p.1 * p.2.choose q.1) • f p.1 q.1 q.2 := by
+  have h := sum_antidiagonal_sum_antidiagonal_fst n
+    fun a b c ↦ (n.choose (a + b) * (a + b).choose a) • f a b c
+  refine (sum_congr rfl fun p _ ↦ sum_congr rfl fun q hq ↦ ?_).trans
+    (h.trans (sum_congr rfl fun p hp ↦ sum_congr rfl fun q hq ↦ ?_))
+  · rw [← mem_antidiagonal.1 hq]
+  · have hp := mem_antidiagonal.1 hp
+    have hq := mem_antidiagonal.1 hq
+    rw [Nat.choose_mul (Nat.le_add_right _ _), Nat.add_sub_cancel_left,
+      show n - p.1 = p.2 by omega]
 
 /-- A product over the integers strictly between `a` and `b = a + m + 2`, of terms depending on the
 distances to `a` and to `b`, is a product over `i + j = m`, the distances being `i + 1` and
