@@ -339,14 +339,9 @@ theorem localAddChar_ne_one_of_forall_algebraMap_eq_one {ψ : AddChar 𝔸[K] Ci
     localAddChar (ψ.compAddMonoidHom (AddMonoidHom.inr _ _)) v ≠ 1 := by
   obtain ⟨a, ha, rfl⟩ := exists_ne_zero_eq_adeleAddChar_mulShift_algebraMap hψ h1 hK
   obtain ⟨x, hx⟩ := AddChar.ne_one_iff.1 (adicCompletionAddChar_ne_one (K := K) (v := v))
-  refine AddChar.ne_one_iff.2 ⟨(algebraMap K (v.adicCompletion K) a)⁻¹ * x, ?_⟩
-  have ha' : algebraMap K (v.adicCompletion K) a ≠ 0 := by simpa using ha
-  have h : algebraMap K (FiniteAdeleRing (𝓞 K) K) a *
-      single K v ((algebraMap K (v.adicCompletion K) a)⁻¹ * x) = single K v x := by
-    rw [mul_comm, ← single_mul, mul_comm]
-    exact congrArg _ (mul_inv_cancel_left₀ ha' x)
-  rw [localAddChar_apply, AddChar.compAddMonoidHom_apply, AddMonoidHom.inr_apply]
-  simpa [adeleAddChar_apply, h, ← adicCompletionAddChar_apply] using hx
+  refine AddChar.ne_one_iff.2 ⟨algebraMap K (FiniteAdeleRing (𝓞 K) K) a⁻¹ v * x, ?_⟩
+  rw [localAddChar_apply, mul_single, AddChar.compAddMonoidHom_apply, AddMonoidHom.inr_apply]
+  simpa [adeleAddChar_apply, ← mul_assoc, ← map_mul, ha, ← adicCompletionAddChar_apply] using hx
 
 /-- **Every continuous character of `𝔸` is `ψ' (a ·)`** for a nontrivial continuous character `ψ'`
 trivial on `K` in place of the standard character. -/
