@@ -240,16 +240,10 @@ theorem Wkp.exists_continuousOn_closure_ae_eq_and_eqOn_frontier_of_isLipschitzDo
     (hu0 : Wkp.firstOrder 1 u ∈ w1p0Submodule volume U p) :
     ∃ ū : F → ℝ, ContinuousOn ū (closure (U : Set F)) ∧
       Wkp.value 2 u =ᵐ[volume.restrict (U : Set F)] ū ∧ EqOn ū 0 (frontier (U : Set F)) := by
-  lift p to ℝ≥0 using hp_top
-  -- `W^{2,p}(U)` embeds in `W^{1,2p}(U)`.
-  obtain ⟨T, hT⟩ := Wkp.exists_sobolevEmbeddingL_two_mul_of_isLipschitzDomain hpn hU hb
-  -- Morrey's embedding for `W^{1,2p}(U)`, `n < 2 p`.
-  obtain ⟨ū, hcont, hTū⟩ := W1p.exists_continuousOn_closure_ae_eq_of_isLipschitzDomain
-    (by exact_mod_cast hpn) hU hb (Wkp.firstOrder 0 (T u))
-  rw [Wkp.value_firstOrder] at hTū
-  have huū : Wkp.value 2 u =ᵐ[volume.restrict (U : Set F)] ū := (hT u).1.symm.trans hTū
+  obtain ⟨ū, hcont, huū⟩ :=
+    Wkp.exists_continuousOn_closure_ae_eq_of_isLipschitzDomain (k := 2) (mod_cast hpn) hU hb u
   exact ⟨ū, hcont, huū, (W1p.mem_w1p0Submodule_iff_eqOn_frontier_of_isLipschitzDomain
-    ENNReal.coe_ne_top hU hb hcont (by rw [Wkp.value_firstOrder]; exact huū)).1 hu0⟩
+    hp_top hU hb hcont (by rw [Wkp.value_firstOrder]; exact huū)).1 hu0⟩
 
 end TauCeti
 
