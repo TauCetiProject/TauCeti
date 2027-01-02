@@ -77,20 +77,15 @@ theorem HasMellin.tsum_comp_nat_add_one_mul [CompleteSpace E] {m : E} (h : HasMe
   simpa only [one_smul, mul_comm] using
     h.tsum_smul_comp_mul_right (fun n : ℕ ↦ n.cast_add_one_pos) hsum
 
-/-- Let `S` be locally integrable on `(0, ∞)` and `O(x^{-b})` at infinity, and let `S(x) - x⁻¹ F(1)`
-be bounded near `0`. If `𝓜S = ζ F` on `1 < Re z < b`, with `F` holomorphic on `0 < Re z < b`, then
-`ζ F` is the continuation of `𝓜S` to `0 < Re z < b`, away from the pole at `1`. -/
-private theorem mellinContAtZero_eq_riemannZeta_smul [CompleteSpace E] {S : ℝ → E} {F : ℂ → E}
-    {b : ℝ} (hb : 1 < b) (hS : LocallyIntegrableOn S (Ioi 0))
-    (hS₀ : (fun x : ℝ ↦ S x - ∑ k ∈ Finset.range 1, (x : ℂ) ^ ((k : ℂ) - 1) • F 1)
-      =O[𝓝[>] 0] fun x : ℝ ↦ (x : ℂ) ^ (((1 : ℕ) : ℂ) - 1))
-    (hSb : S =O[atTop] fun x : ℝ ↦ x ^ (-b))
+/-- Agreement with `ζ F` to the right of `1` extends across the strip away from `1` if
+subtracting `F(1)/(z - 1)` from `G` leaves a holomorphic function. -/
+private theorem eq_riemannZeta_smul_of_eqOn {G F : ℂ → E} {b : ℝ} (hb : 1 < b)
+    (hG : DifferentiableOn ℂ (fun z ↦ G z - (z - 1)⁻¹ • F 1) {z | 0 < z.re ∧ z.re < b})
     (hF : DifferentiableOn ℂ F {z | 0 < z.re ∧ z.re < b})
-    (hSF : ∀ z : ℂ, 1 < z.re → z.re < b → HasMellin S z (riemannZeta z • F z))
+    (hright : ∀ z : ℂ, 1 < z.re → z.re < b → G z = riemannZeta z • F z)
     (hs₀ : 0 < s.re) (hsb : s.re < b) (hs : s ≠ 1) :
-    mellinContAtZero S (fun _ ↦ F 1) (fun k ↦ (k : ℂ) - 1) 1 s = riemannZeta s • F s := by
-  set G := mellinContAtZero S (fun _ ↦ F 1) (fun k ↦ (k : ℂ) - 1) 1 with hG
-  set U : Set ℂ := {z | 0 < z.re ∧ z.re < b} with hU
+    G s = riemannZeta s • F s := by
+  let U : Set ℂ := {z | 0 < z.re ∧ z.re < b}
   have hUo : IsOpen U := (isOpen_lt continuous_const continuous_re).inter
     (isOpen_lt continuous_re continuous_const)
   have hUc : IsPreconnected U := ((convex_halfSpace_re_gt 0).inter
@@ -98,23 +93,13 @@ private theorem mellinContAtZero_eq_riemannZeta_smul [CompleteSpace E] {S : ℝ 
   -- Multiplied by `z - 1`, both sides become holomorphic on the whole strip.
   let Φ : ℂ → E := fun z ↦ (z - 1) • (G z - (z - 1)⁻¹ • F 1) + F 1
   let Ψ : ℂ → E := fun z ↦ riemannZeta₁ z • F z
-  have hΦ : DifferentiableOn ℂ Φ U := by
-    have h := differentiableOn_mellinContAtZero_sub_sum (n := 1) hS hS₀ hSb
-    refine ((differentiableOn_id.sub_const 1).smul (h.congr fun z _ ↦ ?_)
-      |>.mono fun z hz ↦ ?_).add_const (F 1)
-    · simp [hG, sub_eq_add_neg]
-    · simpa [hU] using hz
+  have hΦ : DifferentiableOn ℂ Φ U :=
+    ((differentiableOn_id.sub_const 1).smul hG).add_const (F 1)
   have hΨ : DifferentiableOn ℂ Ψ U := differentiable_riemannZeta₁.differentiableOn.smul hF
   have hΦG {z : ℂ} (hz : z ≠ 1) : Φ z = (z - 1) • G z := by
     simp [Φ, smul_sub, smul_inv_smul₀ (sub_ne_zero.mpr hz)]
   have hΨF {z : ℂ} (hz : z ≠ 1) : Ψ z = (z - 1) • riemannZeta z • F z := by
     rw [riemannZeta_eq_inv_sub_mul hz, mul_smul, smul_inv_smul₀ (sub_ne_zero.mpr hz)]
-  -- To the right of `1` both sides are the Mellin transform of `S`.
-  have hright {z : ℂ} (h₀ : 1 < z.re) (h₁ : z.re < b) : G z = riemannZeta z • F z := by
-    obtain ⟨hconv, heq⟩ := hSF z h₀ h₁
-    rw [← heq, ← mellinContAtZero_zero_eq_mellin hconv]
-    exact mellinContAtZero_succ (by simpa using hconv.mono_set Ioc_subset_Ioi_self)
-      (.inr (by simpa using h₀))
   obtain ⟨σ, hσ₁, hσb⟩ := exists_between hb
   have hnear : Φ =ᶠ[𝓝 (σ : ℂ)] Ψ := by
     filter_upwards [((isOpen_lt continuous_const continuous_re).inter
@@ -122,10 +107,15 @@ private theorem mellinContAtZero_eq_riemannZeta_smul [CompleteSpace E] {S : ℝ 
       (show (σ : ℂ) ∈ {z : ℂ | 1 < z.re} ∩ {z : ℂ | z.re < b} from ⟨by simpa, by simpa⟩)]
       with z ⟨h₀, h₁⟩
     have hz : z ≠ 1 := by rintro rfl; simp at h₀
-    rw [hΦG hz, hΨF hz, hright h₀ h₁]
-  have h := AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq (hΦ.analyticOnNhd hUo)
-    (hΨ.analyticOnNhd hUo) hUc
-    (show (σ : ℂ) ∈ U from ⟨by simpa using one_pos.trans hσ₁, by simpa⟩) hnear ⟨hs₀, hsb⟩
+    rw [hΦG hz, hΨF hz, hright z h₀ h₁]
+  -- Test against the dual so the identity theorem needs no completeness of E.
+  have h : Φ s = Ψ s := by
+    refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℂ)).2 fun ℓ ↦ ?_
+    have hℓ := (ℓ.differentiable.comp_differentiableOn hΦ).analyticOnNhd hUo
+    exact hℓ.eqOn_of_preconnected_of_eventuallyEq
+        ((ℓ.differentiable.comp_differentiableOn hΨ).analyticOnNhd hUo) hUc
+        (show (σ : ℂ) ∈ U from ⟨by simpa using one_pos.trans hσ₁, by simpa⟩)
+        (hnear.fun_comp ℓ) ⟨hs₀, hsb⟩
   rw [hΦG hs, hΨF hs] at h
   exact smul_right_injective E (sub_ne_zero.mpr hs) h
 
@@ -194,8 +184,19 @@ theorem hasMellin_tsum_comp_nat_add_one_mul_sub [CompleteSpace E]
   have hdiff : DifferentiableOn ℂ (mellin f) {z | 0 < z.re ∧ z.re < b} :=
     differentiableOn_mellin fun σ hσ ↦ hF σ (by simpa using hσ.1) (by simpa using hσ.2)
   have hsb : s.re < b := hs₁.trans hb
-  have hcont := mellinContAtZero_eq_riemannZeta_smul hb hS (by simpa using hS₀.norm_right) hSb
-    hdiff hSF hs₀ hsb (by rintro rfl; simp at hs₁)
+  let G := mellinContAtZero S (fun _ ↦ mellin f 1) (fun k ↦ (k : ℂ) - 1) 1
+  have hG : DifferentiableOn ℂ (fun z ↦ G z - (z - 1)⁻¹ • mellin f 1)
+      {z | 0 < z.re ∧ z.re < b} := by
+    have h := differentiableOn_mellinContAtZero_sub_sum (n := 1)
+      (a := fun _ ↦ mellin f 1) (α := fun k ↦ (k : ℂ) - 1) (by simpa using hS₀.norm_right) hSb
+    simpa [G, sub_eq_add_neg] using h
+  have hcont := eq_riemannZeta_smul_of_eqOn (G := G) hb hG hdiff (by
+    intro z h₀ h₁
+    obtain ⟨hconv, heq⟩ := hSF z h₀ h₁
+    rw [← heq, ← mellinContAtZero_zero_eq_mellin (a := fun _ ↦ mellin f 1)
+      (α := fun k ↦ (k : ℂ) - 1) hconv]
+    exact mellinContAtZero_succ (by simpa using hconv.mono_set Ioc_subset_Ioi_self)
+      (.inr (by simpa using h₀))) hs₀ hsb (by rintro rfl; simp at hs₁)
   rw [← hcont]
   refine (hasMellin_congr fun x _ ↦ hrem x).mp (hasMellin_sub_sum_mellinContAtZero
     (integrableOn_Ioc_cpow_smul_of_isBigO (hS.sub (locallyIntegrableOn_sum_cpow_smul _ _ 1))

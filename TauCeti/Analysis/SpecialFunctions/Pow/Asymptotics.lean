@@ -323,6 +323,19 @@ theorem isTheta_ofReal_cpow_rpow {l : Filter ℝ} (hl : ∀ᶠ t in l, 0 < t) (w
     (fun t : ℝ ↦ (t : ℂ) ^ w) =Θ[l] fun t ↦ t ^ w.re :=
   IsTheta.of_norm_eventuallyEq <| hl.mono fun _ ht ↦ Complex.norm_cpow_eq_rpow_re_of_pos ht _
 
+/-- For `c < Re p`, `y ^ p * (log y) ^ k = o(y ^ c)` as `y → 0+`. -/
+theorem _root_.Complex.isLittleO_cpow_mul_log_pow_nhdsGT_zero {p : ℂ} {c : ℝ}
+    (hc : c < p.re) (k : ℕ) :
+    (fun y : ℝ ↦ (y : ℂ) ^ p * (Real.log y : ℂ) ^ k) =o[𝓝[>] 0] fun y ↦ y ^ c := by
+  have hlog : (fun y : ℝ ↦ (Real.log y : ℂ) ^ k) =o[𝓝[>] 0] fun y ↦ y ^ (c - p.re) := by
+    refine IsLittleO.of_norm_left
+      ((isLittleO_abs_log_rpow_rpow_nhdsGT_zero (k : ℝ) (sub_neg.mpr hc)).congr_left fun y ↦ ?_)
+    rw [Real.rpow_natCast, norm_pow, Complex.norm_real, Real.norm_eq_abs]
+  refine ((isTheta_ofReal_cpow_rpow self_mem_nhdsWithin p).isBigO.mul_isLittleO hlog).congr'
+    EventuallyEq.rfl ?_
+  filter_upwards [self_mem_nhdsWithin] with y (hy : 0 < y)
+  rw [← Real.rpow_add hy, add_sub_cancel]
+
 /-- For `t > 0`, `‖x‖ = t ^ Re ν * ‖t ^ (-ν) • x‖`: a vector is bounded by `C t ^ Re ν` exactly
 when its product with `t ^ (-ν)` is bounded by `C`. -/
 theorem _root_.Complex.norm_eq_rpow_mul_norm_ofReal_cpow_neg_smul {E : Type*}

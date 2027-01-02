@@ -28,7 +28,12 @@ On `(0, 1]` the substitution `y ↦ y⁻¹` turns the same integral, for `-1 < R
 this closed form by at most
 `ε ^ (Re p + 1) * k! * (1 + |log ε|) ^ k * max 1 ‖p + 1‖⁻¹ ^ k / ‖p + 1‖`, by integration by
 parts in `k`; the bound decays like `1 / ‖p + 1‖` as `‖p + 1‖ → ∞`. When `-1 < Re p` the closed
-form is the integral over `(0, 1]`, so this bounds the effect of the truncation.
+form is the integral over `(0, 1]`, so this bounds the effect of the truncation. In Mellin form,
+the integral of `t ^ (z - 1) * t ^ w * (log t) ^ k` over `(0, 1]` is
+`(-1) ^ k * k! / (z + w) ^ (k + 1)` for `0 < Re (z + w)`, also with a constant vector factor.
+
+* `TauCeti.locallyIntegrableOn_sum_cpow_mul_log_pow_smul`: finite sums of powers with logarithms
+  are locally integrable on `(0, ∞)`.
 
 The main-term application occurs in Levent Alpöge's `Deduction.mellin_Gchi_modOne`
 (<https://github.com/leanprover-community/riemann-hypothesis>). Here the evaluation uses the
@@ -40,6 +45,8 @@ public section
 open MeasureTheory Set TauCeti
 
 namespace Complex
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 private theorem powerLog_exp_pullback (p : ℂ) (k : ℕ) (u : ℝ) :
     Real.exp u • (((Real.exp u : ℝ) : ℂ) ^ p * (Real.log (Real.exp u) : ℂ) ^ k) =
@@ -148,12 +155,47 @@ theorem integral_cpow_mul_log_pow_Ioc_zero_one {p : ℂ} (hp : -1 < p.re) (k : �
   congr 3
   ring
 
+/-- For `0 < Re (z + w)`, the function `t ↦ t^{z-1} t^w (log t)^k c` is integrable on `(0, 1]`. -/
+theorem integrableOn_Ioc_cpow_smul_cpow_mul_log_pow_smul {z w : ℂ} (hzw : 0 < (z + w).re)
+    (k : ℕ) (c : E) :
+    IntegrableOn (fun t : ℝ ↦
+      (t : ℂ) ^ (z - 1) • (((t : ℂ) ^ w * (Real.log t : ℂ) ^ k) • c)) (Ioc 0 1) := by
+  have hp : -1 < (z - 1 + w).re := by
+    simp only [add_re, sub_re, one_re] at hzw ⊢
+    linarith
+  refine IntegrableOn.congr_fun
+    (Integrable.smul_const (integrableOn_cpow_mul_log_pow_Ioc_zero_one hp k) c)
+    (fun t ht ↦ ?_) measurableSet_Ioc
+  rw [cpow_add _ _ (ofReal_ne_zero.mpr ht.1.ne'), smul_smul, mul_assoc]
+
+/-- For `0 < Re (z + w)`, `∫₀¹ t^{z-1} t^w (log t)^k c dt = (-1)^k k! / (z + w)^{k+1} c`. -/
+theorem integral_Ioc_cpow_smul_cpow_mul_log_pow_smul [CompleteSpace E] {z w : ℂ}
+    (hzw : 0 < (z + w).re) (k : ℕ) (c : E) :
+    ∫ t : ℝ in Ioc 0 1, (t : ℂ) ^ (z - 1) • (((t : ℂ) ^ w * (Real.log t : ℂ) ^ k) • c) =
+      ((-1) ^ k * k.factorial / (z + w) ^ (k + 1)) • c := by
+  have hp : -1 < (z - 1 + w).re := by
+    simp only [add_re, sub_re, one_re] at hzw ⊢
+    linarith
+  rw [show z + w = z - 1 + w + 1 by ring, ← integral_cpow_mul_log_pow_Ioc_zero_one hp k,
+    ← integral_smul_const]
+  refine setIntegral_congr_fun measurableSet_Ioc fun t ht ↦ ?_
+  rw [cpow_add _ _ (ofReal_ne_zero.mpr ht.1.ne'), smul_smul, mul_assoc]
+
 /-- On a set avoiding `0`, `y ↦ y ^ p * (log y) ^ k` is continuous. -/
 theorem continuousOn_cpow_mul_log_pow (p : ℂ) (k : ℕ) {s : Set ℝ} (h : (0 : ℝ) ∉ s) :
     ContinuousOn (fun y : ℝ ↦ (y : ℂ) ^ p * (Real.log y : ℂ) ^ k) s := fun _ hy ↦
   ((continuousAt_ofReal_cpow_const _ _ (Or.inr (ne_of_mem_of_not_mem hy h))).mul
     ((continuous_ofReal.continuousAt.comp
       (Real.continuousAt_log (ne_of_mem_of_not_mem hy h))).pow k)).continuousWithinAt
+
+/-- A finite sum of terms `t^{a_i} (log t)^{n_i} A_i` is locally integrable on `(0, ∞)`. -/
+theorem _root_.TauCeti.locallyIntegrableOn_sum_cpow_mul_log_pow_smul {ι : Type*}
+    (S : Finset ι) (a : ι → ℂ) (n : ι → ℕ) (A : ι → E) :
+    LocallyIntegrableOn
+      (fun t : ℝ ↦ ∑ i ∈ S, ((t : ℂ) ^ a i * (Real.log t : ℂ) ^ n i) • A i) (Ioi 0) :=
+  (continuousOn_finsetSum S fun i _ ↦
+    (continuousOn_cpow_mul_log_pow (a i) (n i) self_notMem_Ioi).smul
+      continuousOn_const).locallyIntegrableOn measurableSet_Ioi
 
 /-- On an interval avoiding `0`, `y ↦ y ^ p * (log y) ^ k` is interval integrable. -/
 theorem intervalIntegrable_cpow_mul_log_pow (p : ℂ) (k : ℕ) {a b : ℝ}

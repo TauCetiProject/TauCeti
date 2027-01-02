@@ -839,6 +839,37 @@ end Asymptotics
 
 namespace TauCeti
 
+section
+
+open Asymptotics Set
+
+variable {V F G : Type*} [SeminormedAddCommGroup V] [Norm F] [Norm G] {g : ℝ → V}
+
+/-- Truncation to `(0, 1]` preserves any bound at `0+` and vanishes eventually at `+∞`. -/
+theorem isBigO_indicator_Ioc {u : ℝ → F} (hg0 : g =O[𝓝[>] 0] u) (v : ℝ → G) :
+    (Ioc 0 1).indicator g =O[atTop] v ∧ (Ioc 0 1).indicator g =O[𝓝[>] 0] u := by
+  constructor
+  · refine (isBigO_zero _ _).congr' ?_ EventuallyEq.rfl
+    filter_upwards [eventually_gt_atTop 1] with t ht
+    exact (indicator_of_notMem (fun (h : t ∈ Ioc 0 1) ↦ ht.not_ge h.2) g).symm
+  · refine hg0.congr' ?_ EventuallyEq.rfl
+    filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with t ht
+    exact (indicator_of_mem (Ioo_subset_Ioc_self ht) g).symm
+
+/-- Truncation to `(r, ∞)` for `0 < r` preserves bounds at `+∞` and vanishes at `0+`. -/
+theorem isBigO_indicator_Ioi {r : ℝ} (hr : 0 < r) {v : ℝ → G} (hg1 : g =O[atTop] v)
+    (u : ℝ → F) :
+    (Ioi r).indicator g =O[atTop] v ∧ (Ioi r).indicator g =O[𝓝[>] 0] u := by
+  constructor
+  · refine hg1.congr' ?_ EventuallyEq.rfl
+    filter_upwards [eventually_gt_atTop r] with t ht
+    exact (indicator_of_mem ht g).symm
+  · refine (isBigO_zero _ _).congr' ?_ EventuallyEq.rfl
+    filter_upwards [Ioo_mem_nhdsGT hr] with t ht
+    exact (indicator_of_notMem (fun (h : r < t) ↦ ht.2.not_gt h) g).symm
+
+end
+
 open Asymptotics in
 /-- When `‖p k‖` tends to infinity, every nonzero translate `a₀ + p k` has norm at least
 a fixed positive multiple of `1 + ‖p k‖`. -/

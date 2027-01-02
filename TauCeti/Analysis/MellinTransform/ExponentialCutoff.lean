@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.MellinTransform
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.MellinTransform.Growth
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
@@ -44,13 +45,8 @@ private theorem mellin_indicator_Ioi_bounds {f : ℝ → E} {r c : ℝ} (hr : 0 
     LocallyIntegrableOn ((Ioi r).indicator f) (Ioi 0) ∧
       (Ioi r).indicator f =O[atTop] (fun t ↦ Real.exp (-c * t)) ∧
       (Ioi r).indicator f =O[𝓝[>] 0] (· ^ (-b)) := by
-  refine ⟨(hf.mono_set (by rw [closure_Ioi]; exact inter_subset_right)).indicator_of_closure
-    measurableSet_Ioi.nullMeasurableSet, hdecay.congr' ?_ EventuallyEq.rfl, ?_⟩
-  · filter_upwards [eventually_gt_atTop r] with t ht
-    exact (indicator_of_mem ht f).symm
-  · refine (isBigO_zero _ _).congr' ?_ EventuallyEq.rfl
-    filter_upwards [Ioo_mem_nhdsGT hr] with t ht
-    exact (indicator_of_notMem ht.2.not_gt f).symm
+  exact ⟨(hf.mono_set (by rw [closure_Ioi]; exact inter_subset_right)).indicator_of_closure
+    measurableSet_Ioi.nullMeasurableSet, isBigO_indicator_Ioi hr hdecay (fun t ↦ t ^ (-b))⟩
 
 /-- The Mellin integral above a positive cutoff is absolutely convergent at every complex
 argument if the kernel is locally integrable up to the cutoff and decays exponentially. -/

@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Analytic.ExtractZeros
 public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.Analysis.Calculus.DSlope.Basic
 public import TauCeti.Analysis.Meromorphic.Germ
+import TauCeti.Analysis.Asymptotics.VectorPolynomial
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Meromorphic.Polynomial
 import Mathlib.Topology.Algebra.Polynomial
@@ -82,6 +83,39 @@ open Filter Function Polynomial Topology
 namespace TauCeti
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {a : 𝕜}
+
+/-- A finite sum of pure polar terms at `a` with vector coefficients can only have limit zero
+at `a`, even when several terms have the same order. -/
+theorem eq_zero_of_tendsto_sum_inv_pow_smul {ι E : Type*} [AddCommGroup E] [Module 𝕜 E]
+    [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E] [T2Space E]
+    {S : Finset ι} {n : ι → ℕ} {A : ι → E} {L : E}
+    (h : Tendsto (fun z ↦ ∑ i ∈ S, ((z - a) ^ (n i + 1))⁻¹ • A i) (𝓝[≠] a) (𝓝 L)) :
+    L = 0 := by
+  have ht : Tendsto (fun w : 𝕜 ↦ w⁻¹ + a) (Bornology.cobounded 𝕜) (𝓝[≠] a) := by
+    refine tendsto_nhdsWithin_iff.mpr ⟨?_, ?_⟩
+    · simpa using (tendsto_inv₀_cobounded (α := 𝕜)).add_const a
+    · filter_upwards [Bornology.eventually_ne_cobounded (0 : 𝕜)] with w hw
+      simp [hw]
+  -- Group equal orders after inversion. Subtracting the limit gives constant coefficient -L.
+  let b : ℕ → E := Nat.rec (-L) fun m _ ↦ ∑ i ∈ S with n i = m, A i
+  have hb0 : b 0 = -L := rfl
+  have hbs (m : ℕ) : b (m + 1) = ∑ i ∈ S with n i = m, A i := rfl
+  obtain ⟨N, hN⟩ := (S.image n).exists_le
+  have hn : ∀ i ∈ S, n i ∈ Finset.range (N + 1) := fun i hi ↦
+    Finset.mem_range.mpr (Nat.lt_succ_of_le (hN _ (Finset.mem_image_of_mem n hi)))
+  suffices b 0 = 0 from neg_eq_zero.mp (hb0.symm.trans this)
+  refine eq_zero_of_tendsto_sum_pow_smul (𝕜 := 𝕜) le_rfl (n := N + 1 + 1) (a := b) ?_
+    0 (Nat.zero_lt_succ _)
+  have hl := (h.comp ht).sub_const L
+  rw [sub_self] at hl
+  refine hl.congr fun w ↦ ?_
+  simp only [Function.comp_apply, add_sub_cancel_right, ← inv_pow, inv_inv]
+  rw [Finset.sum_range_succ', pow_zero, one_smul, hb0, sub_eq_add_neg]
+  rw [← Finset.sum_fiberwise_of_maps_to hn]
+  refine congrArg (· + -L) (Finset.sum_congr rfl fun m _ ↦ ?_)
+  rw [hbs, Finset.smul_sum]
+  exact Finset.sum_congr rfl fun i hi ↦ by rw [(Finset.mem_filter.mp hi).2]
+
 
 /-! ### Polynomials in the inverse coordinate -/
 

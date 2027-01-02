@@ -97,25 +97,12 @@ theorem differentiableOn_integral_cpow_smul_of_isBigO {E : Type*} [NormedAddComm
     (hO : g =O[atTop] fun t ↦ t ^ r) :
     DifferentiableOn ℂ (fun s : ℂ ↦ ∫ t in Set.Ioi a, (t : ℂ) ^ (-(s + 1)) • g t)
       {s | r < s.re} := by
-  by_cases hg : LocallyIntegrableOn g (Set.Ici a)
-  · intro s hs
-    have hmellin : DifferentiableAt ℂ (fun z : ℂ ↦ mellin ((Set.Ici a).indicator g) (-z)) s :=
-      (upperTail_mellin_regular ha hg hO hs).2.2.differentiableAt.comp s differentiableAt_id.neg
-    simpa only [mellin_indicator_Ici _ ha.le, neg_add'] using
-      hmellin.differentiableWithinAt
-  · have hzero (s : ℂ) :
-        (∫ t in Set.Ioi a, (t : ℂ) ^ (-(s + 1)) • g t) = 0 := by
-      apply integral_undef
-      intro hi
-      apply hg
-      have hi' : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (-(s + 1)) • g t) (Set.Ici a) :=
-        (integrableOn_Ici_iff_integrableOn_Ioi (by finiteness)).mpr hi
-      have hm := (mellinConvergent_indicator_iff_of_subset_Ioi (z := -s) (f := g) measurableSet_Ici
-        (Ici_subset_Ioi.mpr ha)).mpr (by simpa only [neg_add'] using hi')
-      exact (hm.locallyIntegrableOn.mono_set (Ici_subset_Ioi.mpr ha)).congr
-        (eqOn_indicator.eventuallyEq_of_mem (ae_restrict_mem measurableSet_Ici))
-    simp_rw [hzero]
-    exact differentiableOn_const 0
+  intro s hs
+  have hd := differentiableAt_integral_Ioi_cpow_smul_of_isBigO ha (a := -r)
+    (by simpa only [neg_neg] using hO : g =O[atTop] (· ^ (- -r)))
+    (z := -s) (by rw [neg_re]; exact neg_lt_neg hs)
+  simpa only [Function.comp_def, id, neg_add'] using
+    (hd.comp s differentiableAt_id.neg).differentiableWithinAt (s := {z : ℂ | r < z.re})
 
 /-- **Holomorphy of an integral against `t ^ (-(s + 1))`.** If `a > 0` and `g` is `O(t ^ r)` at
 infinity, then `s ↦ ∫ t in Set.Ioi a, g t * t ^ (-(s + 1))` is complex-differentiable on `r < Re s`.
