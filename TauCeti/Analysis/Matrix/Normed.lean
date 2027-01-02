@@ -74,7 +74,8 @@ absolute row sum, the maximum norm of `|A| *ᵥ 1`.
 * `Matrix.norm_mul_le_card_mul_norm`, `Matrix.norm_mul_le_two_mul_norm`: entrywise norm bounds on
   products, with a factor given by the inner dimension.
 * `Matrix.norm_map_le_mul_norm`: if `0 ≤ c` and `‖f x‖ ≤ c * ‖x‖` for all `x`, then
-  `‖A.map f‖ ≤ c * ‖A‖` in the entrywise norm.
+  `‖A.map f‖ ≤ c * ‖A‖` in the entrywise norm; `Matrix.norm_map_le_of_forall_norm_le`: the case
+  `c = 1`.
 * `Matrix.norm_adjugate_fin_two`, `Matrix.norm_inv_fin_two_of_det_eq_one`: adjugation and
   determinant-one inversion preserve the entrywise norm in dimension two. For this height on
   integral matrices, see Bakker and Tsimerman, *p-torsion monodromy representations of elliptic
@@ -148,6 +149,13 @@ theorem norm_map_le_mul_norm {α β m n : Type*} [SeminormedAddCommGroup α]
   refine (norm_le_iff (by positivity)).2 fun i j ↦ (hf (A i j)).trans ?_
   gcongr
   exact norm_apply_le_norm A
+
+/-- A map that does not increase norms does not increase the entrywise norm of matrices. -/
+theorem norm_map_le_of_forall_norm_le {α β m n : Type*} [SeminormedAddCommGroup α]
+    [SeminormedAddCommGroup β] [Fintype m] [Fintype n] (A : Matrix m n α) {f : α → β}
+    (hf : ∀ a, ‖f a‖ ≤ ‖a‖) : ‖A.map f‖ ≤ ‖A‖ := by
+  simpa only [one_mul] using
+    A.norm_map_le_mul_norm f zero_le_one (by simpa only [one_mul] using hf)
 
 /-- The adjugate of a two-by-two matrix has the same entrywise norm as the original matrix. -/
 theorem norm_adjugate_fin_two {R : Type*} [SeminormedCommRing R]

@@ -132,9 +132,9 @@ private theorem exists_intervalRingRestrict_eq {M : Matrix κ κ (D r)} {y : κ 
       boundaryRestrict hpow hπ hc hr ∘ x = res ∘ y) :
     ∃ X' : κ → IntervalRing hpow hπ hc hv (hqv.trans_le (hvr.trans r≤qr)), ∀ i,
       intervalRingRestrict hpow hπ hc _ _
-        (le_mul_of_one_le_left hv.le (Nat.one_le_cast.2 Nat.card_pos)) (hvr.trans r≤qr) le_rfl
+        (le_natCard_mul hv.le) (hvr.trans r≤qr) le_rfl
           (X' i) = X i := by
-  have hvqv : v ≤ q * v := le_mul_of_one_le_left hv.le (Nat.one_le_cast.2 Nat.card_pos)
+  have hvqv : v ≤ q * v := le_natCard_mul hv.le
   -- The equation determines the function on `[v, r]`.
   let Z : κ → IntervalRing hpow hπ hc hv hr :=
     M.map (puncturedDiscToInterval hv (hvqv.trans hvr) le_rfl) *ᵥ

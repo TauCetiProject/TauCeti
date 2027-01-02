@@ -179,8 +179,6 @@ private theorem norm_teichmullerMonomial_zpow_mul_pow_le {ha : 0 < a} {hb : 0 < 
       (((v ^ (-(k * q ^ 3) : ℤ) : Aˣ) : A) * ((v ^ k : Aˣ) : A) ^ q ^ i)‖ ≤ c ^ μ := by
   have hq : (1 : ℝ) < q := Nat.one_lt_cast.2 Finite.one_lt_card
   have hq0 : (0 : ℝ) < q := one_pos.trans hq
-  have _ : 0 ≤ (q : ℝ) - 1 := by linarith
-  have hq₂ : 0 ≤ 1 - (q : ℝ)⁻¹ := by have := inv_le_one_of_one_le₀ hq.le; linarith
   have hx : ((v ^ (-(k * q ^ 3) : ℤ) : Aˣ) : A) * ((v ^ k : Aˣ) : A) ^ q ^ i =
       ((v ^ (-(k * q ^ 3) + k * q ^ i : ℤ) : Aˣ) : A) := by
     rw [zpow_add, Units.val_mul]
@@ -193,13 +191,14 @@ private theorem norm_teichmullerMonomial_zpow_mul_pow_le {ha : 0 < a} {hb : 0 < 
     push_cast
     field_simp
     ring
-  have _ : 0 ≤ L * (k * (q : ℝ) ^ 3) := by positivity
   have hi' : (i - 3 : ℤ) ≠ 0 := by omega
   -- The estimate holds at every exponent `s` in `[a, b]`.
   have key (s : ℝ) (has : a ≤ s) (hsb : s ≤ b) :
       μ ≤ ((((3 - i) * n : ℤ)) : ℝ) + L * ((-(k * q ^ 3) + k * q ^ i : ℤ) : ℝ) * s := by
     have h₁' : n + μ ≤ L * (k * q ^ 3) * s * (q - 1) := h₁.trans (by gcongr)
-    have h₂' : L * (k * q ^ 3) * s * (1 - (q : ℝ)⁻¹) ≤ n - μ := h₂.trans' (by gcongr)
+    have h₂' : L * (k * q ^ 3) * s * (1 - (q : ℝ)⁻¹) ≤ n - μ := h₂.trans' (by
+      gcongr
+      exact sub_nonneg.2 (inv_le_one_of_one_le₀ hq.le))
     have := add_le_mul_zpow_sub_mul (T := L * (k * q ^ 3) * s) (n := n) hq0 hμ (by linarith)
       (by linarith) hi'
     rw [hexp]
@@ -224,27 +223,30 @@ private theorem norm_map_boundaryRestrict_sub_le (hb : 0 < b) (hL : 0 ≤ L)
       ‖(t₁ i y • G j).map ρ‖ ≤ c ^ (μ + L * (k * q ^ 3) * b) * ‖G‖ := by
     rw [Matrix.map_smul' _ _ _ (map_mul _), boundaryRestrict_teichmullerMonomial]
     refine (norm_smul_le _ _).trans (mul_le_mul hy ?_ (norm_nonneg _) (by positivity))
-    exact ((G j).norm_map_le_mul_norm ρ zero_le_one (by
-      simpa using norm_boundaryRestrict_le)).trans ((one_mul _).trans_le (norm_le_pi_norm G j))
+    exact ((G j).norm_map_le_of_forall_norm_le norm_boundaryRestrict_le).trans (norm_le_pi_norm G j)
   have hq : (2 : ℝ) ≤ q := by exact_mod_cast Finite.one_lt_card
-  have hq' : (q : ℝ)⁻¹ ≤ 1 / 2 := by rw [one_div]; exact inv_anti₀ two_pos hq
-  have hq1 : 0 ≤ (q : ℝ) - 1 := by linarith
-  have hkr : 0 ≤ L * k * r := by positivity
-  have _ : 0 ≤ L * (k * (q : ℝ) ^ 3) := by positivity
-  have hτb : 0 ≤ L * (k * q ^ 3) * b := by positivity
-  have hτb' : L * (k * q ^ 3) * b ≤ L * (k * q ^ 3) * (q * r) := by gcongr
+  have hτ : 0 ≤ L * (k * (q : ℝ) ^ 3) := by positivity
+  have hτb : 0 ≤ L * (k * q ^ 3) * b := mul_nonneg hτ hb.le
   refine (IsUltrametricDist.norm_sub_le_max _ _).trans (max_le ?_ ?_)
-  · have h₃ : μ ≤ 3 * n - L * (k * q ^ 3) * b := by nlinarith
-    refine hρ 0 (norm_teichmullerMonomial_le_rpow (by simpa using (hx 1).le) ?_ ?_) <;>
-    · push_cast
-      linarith
-  · have h₄ : 3 * (L * (k * q ^ 3) * a * (q - 1)) ≤
-        (q + 1) * (L * (k * q ^ 3) * (q * r) * (q - 1)) := by
-      calc _ ≤ 3 * (L * (k * q ^ 3) * (q * r) * (q - 1)) := by gcongr
-        _ ≤ _ := by gcongr; linarith
-    refine hρ 6 (norm_teichmullerMonomial_le_rpow (hx _).le ?_ ?_) <;>
-    · push_cast
-      linarith
+  · -- Since `1 - q⁻¹ ≥ 1 / 2`, the hypothesis `h₂` bounds the exponent of `[β]` at `b`
+    -- by `2 (n - μ)`.
+    have hq' : (q : ℝ)⁻¹ ≤ 1 / 2 := by rw [one_div]; exact inv_anti₀ two_pos hq
+    have h₃ : L * (k * q ^ 3) * b ≤ 2 * (n - μ) := by
+      linarith [mul_le_mul_of_nonneg_left hq' hτb]
+    have h₄ : μ + L * (k * q ^ 3) * b ≤ 3 * n + L * k * r := by
+      linarith [mul_nonneg (mul_nonneg hL k.cast_nonneg) hr.le]
+    exact hρ 0 (norm_teichmullerMonomial_le_rpow (by simpa using (hx 1).le)
+      (by simpa using h₄) (by simpa using h₄))
+  · -- By `h₁`, `3 (n + μ)` is at most `(q ^ 2 - 1)` times the exponent of `[β]` at `q r`.
+    have h₃ : 3 * (n + μ) ≤ (q + 1) * (L * (k * q ^ 3) * (q * r) * (q - 1)) := by
+      have hq1 : 0 ≤ (q : ℝ) - 1 := by linarith
+      have hS : 0 ≤ L * (k * q ^ 3) * (q * r) * (q - 1) := mul_nonneg (by positivity) hq1
+      have hS' := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left haq hτ) hq1
+      linarith [mul_le_mul_of_nonneg_right (by linarith : (3 : ℝ) ≤ q + 1) hS]
+    have h₄ : μ + L * (k * q ^ 3) * b ≤ -(3 * n) + L * (k * q ^ 6) * r := by
+      linarith [mul_le_mul_of_nonneg_left hbq hτ]
+    exact hρ 6 (norm_teichmullerMonomial_le_rpow (hx _).le (by simpa using h₄)
+      (by simpa using h₄))
 
 /-- If the norm of `X` is at most `K` times the inverse of the norm of `[β]⁻¹` on the annulus with
 exponents in `[a, b]`, for `β = v ^ (k q ^ 3)`, then the norm of `[β]⁻¹ X` there is at most `K`. -/
@@ -260,8 +262,7 @@ private theorem norm_teichmullerMonomial_zpow_smul_map_le {ha : 0 < a} {hb : 0 <
     refine norm_teichmullerMonomial_le_rpow (hv _).le ?_ ?_ <;>
     · push_cast
       linarith
-  have hX' := (X.norm_map_le_mul_norm (intervalRingRestrict hpow hπ hc hr _ hra hab hbq) zero_le_one
-    (by simpa using norm_intervalRingRestrict_le _ _ _)).trans ((one_mul _).trans_le hX)
+  have hX' := (X.norm_map_le_of_forall_norm_le (norm_intervalRingRestrict_le hra hab hbq)).trans hX
   refine (norm_smul_le _ _).trans ((mul_le_mul hβ hX' (norm_nonneg _) (by positivity)).trans_eq ?_)
   rw [← mul_assoc, ← Real.rpow_add hc0, neg_add_cancel, Real.rpow_zero, one_mul]
 
@@ -305,9 +306,8 @@ private theorem norm_smul_map_sum_add_sub_one_lt [DecidableEq κ] {ha : 0 < a} {
       refine (norm_smul_le _ _).trans (mul_le_mul
         (norm_teichmullerMonomial_zpow_mul_pow_le hL hv hab hμ h₁ h₂ hi3) ?_ (norm_nonneg _)
         (by positivity))
-      exact ((G i.castSucc).norm_map_le_mul_norm _ zero_le_one (by
-        simpa using norm_intervalRingRestrict_le _ _ _)).trans
-          ((one_mul _).trans_le (norm_le_pi_norm G _))
+      exact ((G i.castSucc).norm_map_le_of_forall_norm_le
+        (norm_intervalRingRestrict_le hra hab hbq)).trans (norm_le_pi_norm G _)
     · refine (norm_teichmullerMonomial_zpow_smul_map_le hL hv hra hab hbq
         (hX.trans ((mul_le_mul_of_nonneg_left (norm_map_boundaryRestrict_sub_le hb hL hv
           (hab.trans hbq) hbq hμ h₁ h₂ G) hC).trans_eq ?_))).trans_lt hCK
@@ -360,12 +360,13 @@ theorem exists_forall_norm_smul_map_intervalRingRestrict_sub_one_lt [DecidableEq
   rw [mul_comm, mul_max_of_nonneg _ _ (pow_nonneg hc.1.le m), max_lt_iff, ← Real.rpow_natCast] at hm
   -- For large `n`, the exponent `k` can be chosen such that all the estimates hold on `[a, b]`.
   have hq : (1 : ℝ) < q := Nat.one_lt_cast.2 Finite.one_lt_card
-  have _ : 0 < (q : ℝ) - 1 := sub_pos.2 hq
+  have hq1 : 0 < (q : ℝ) - 1 := sub_pos.2 hq
   have hba' : L * q ^ 3 * b * (1 - (q : ℝ)⁻¹) < L * q ^ 3 * a * (q - 1) := by
     rw [show L * q ^ 3 * b * (1 - (q : ℝ)⁻¹) = L * q ^ 3 * (b / q) * (q - 1) by field_simp]
     gcongr
     exact (div_lt_iff₀' (one_pos.trans hq)).2 hba
-  obtain ⟨T, hT⟩ := exists_forall_ge_exists_le_nsmul_and_nsmul_le_add (by positivity) hba'
+  obtain ⟨T, hT⟩ := exists_forall_ge_exists_le_nsmul_and_nsmul_le_add
+    (mul_pos (by positivity) hq1) hba'
     (-(2 * m))
   obtain ⟨N₂, hN₂⟩ := exists_nat_ge (T - m)
   refine ⟨max N₁ N₂, fun n hn ↦ ?_⟩

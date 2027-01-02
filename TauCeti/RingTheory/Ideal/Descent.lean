@@ -15,17 +15,17 @@ import Mathlib.Tactic.LinearCombination
 /-!
 # Descent of unit ideals
 
-This file shows that an ideal is the unit ideal if its extension along a ring homomorphism is, for
-two kinds of homomorphisms.
+This file contains two criteria for unit ideals.
 
-For a homomorphism into an arbitrary product of rings, a finitely generated ideal extends to the unit
-ideal if and only if it does so along every component.
+The first one concerns a homomorphism into an arbitrary product of rings. A finitely generated ideal
+extends to the unit ideal of the product if and only if it extends to the unit ideal of every
+factor.
 
-The second kind arises from covers. Let `P` be the product of the rings of functions on the members
-of a cover, `C` that of the overlaps, and `R` the ring of functions on the whole space, which is the
-equalizer of the two restriction maps `P → C`. If every element of `C` is a difference of the two
-restrictions, that is, if the first Čech cohomology vanishes, then an ideal of `R` is the unit ideal
-if and only if its extension to `P` is.
+The second one concerns an equalizer, and arises from covers. Let `P` be the product of the rings of
+functions on the members of a cover, `C` that of the overlaps, and `R` the ring of functions on the
+whole space, which is the equalizer of the two restriction maps `P → C`. If every element of `C` is
+a difference of the two restrictions, that is, if the first Čech cohomology vanishes, then an ideal
+of `R` is the unit ideal if and only if its extension to `P` is.
 
 ## Main results
 

@@ -93,8 +93,8 @@ theorem repr_frobenius (x : M.carrier) :
   exact (LinearMap.toMatrix_mulVec_repr bσ b M.linearization.hom.hom t).symm
 
 /-- The Frobenius of the element with coordinates `v` has the coordinates `A⁻¹ σ(v)`, where `A` is
-the system matrix in the chosen basis. -/
-@[simp]
+the system matrix in the chosen basis.
+(Not `@[simp]`: simp rewrites the left side through `Module.Basis.equivFun_symm_apply` first.) -/
 theorem frobenius_equivFun_symm (v : ι → R) :
     M.frobenius (b.equivFun.symm v) =
       b.equivFun.symm (((M.systemMatrix b)⁻¹).val *ᵥ (σ ∘ v)) := by

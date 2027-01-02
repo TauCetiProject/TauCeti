@@ -39,8 +39,8 @@ and the factor is `1`.
 ## Main results
 
 * `TauCeti.one_add_mul_sub_le_zpow`: for `0 < a` and `n : ℤ`, `1 + n (a - 1) ≤ a ^ n`.
-* `TauCeti.add_le_mul_zpow_sub_mul`: if `T + κ ≤ T Q ^ m - m n` holds for `m = 1` and `m = -1`, with
-  `0 ≤ κ`, then it holds for every integer `m ≠ 0`.
+* `TauCeti.add_le_mul_zpow_sub_mul`: for `0 < Q` and `0 ≤ κ`, if `T + κ ≤ T Q ^ m - m n` holds for
+  `m = 1` and `m = -1`, then it holds for every integer `m ≠ 0`.
 * `TauCeti.one_sub_le_pow_of_le`: if `-1 ≤ c` and `1 - p / (N + 1) ≤ c` with `0 ≤ p`, then
   `1 - p ≤ c ^ d` for every `d ≤ N + 1`.
 * `TauCeti.pow_mul_one_add_mul_one_sub_le_one`: for `0 ≤ a`, `a ^ d (1 + d (1 - a)) ≤ 1`.
@@ -103,8 +103,9 @@ theorem one_add_mul_sub_le_zpow {R : Type*} [Field R] [LinearOrder R] [IsStrictO
       ring
     rwa [hj, zpow_neg, zpow_natCast, ← mul_one (a ^ j)⁻¹, le_inv_mul_iff₀ (pow_pos ha j)]
 
-/-- **The minimum of `m ↦ T Q ^ m - m n` at zero.** If the two integers next to `0` exceed the value
-`T` at `m = 0` by at least `κ ≥ 0`, then so does every integer `m ≠ 0`. -/
+/-- **The minimum of `m ↦ T Q ^ m - m n` at zero.** Let `0 < Q` and `0 ≤ κ`. If the values at
+`m = 1` and `m = -1` exceed the value `T` at `m = 0` by at least `κ`, then so do the values at all
+integers `m ≠ 0`. -/
 theorem add_le_mul_zpow_sub_mul {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
     {Q T n κ : R} (hQ : 0 < Q) (hκ : 0 ≤ κ) (h₁ : T + κ ≤ T * Q - n) (h₂ : T + κ ≤ T * Q⁻¹ + n)
     {m : ℤ} (hm : m ≠ 0) : T + κ ≤ T * Q ^ m - m * n := by
@@ -116,12 +117,9 @@ theorem add_le_mul_zpow_sub_mul {R : Type*} [Field R] [LinearOrder R] [IsStrictO
     have hQ2 : Q + Q⁻¹ - 2 = (Q - 1) ^ 2 * Q⁻¹ := by
       field_simp
       ring
-    have _ : 0 < (Q - 1) ^ 2 := by
-      have := sub_ne_zero.2 hQ1
-      positivity
     refine nonneg_of_mul_nonneg_left (b := Q + Q⁻¹ - 2) (by linarith) ?_
     rw [hQ2]
-    positivity
+    exact mul_pos (sq_pos_of_ne_zero (sub_ne_zero.2 hQ1)) (inv_pos.2 hQ)
   -- Bernoulli's inequality for the bases `Q` and `Q⁻¹`.
   have hpos := mul_le_mul_of_nonneg_left (one_add_mul_sub_le_zpow hQ m) hT
   have hneg := mul_le_mul_of_nonneg_left (one_add_mul_sub_le_zpow (inv_pos.2 hQ) (-m)) hT
