@@ -9,8 +9,11 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 public import TauCeti.RingTheory.Polynomial.Jacobi.Basic
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Orthogonality
+import TauCeti.RingTheory.Polynomial.Jacobi.Derivative
 
 /-!
 # Orthogonality of the Legendre polynomials
@@ -41,6 +44,12 @@ endpoints and halves the squared norm to `1/(2n + 1)`.
 * `TauCeti.Real.integral_legP_mul_legP`: the orthogonality relation with the norms, for real values.
 * `Polynomial.integral_jacobi_zero_zero_mul_jacobi_zero_zero`: the same relation for
   `jacobi 0 0 n` on `[-1, 1]`.
+* `Polynomial.integral_eval_mul_jacobi_zero_zero_eq_zero`: `∫₋₁¹ q(x) Pₙ(x) dx = 0` for every real
+  polynomial `q` of degree `< n`, with `Pₙ = jacobi 0 0 n`.
+* `Polynomial.integral_eval_mul_derivative_jacobi_zero_zero`:
+  `∫₋₁¹ q(x) Pₙ'(x) dx = q(1) - (-1)ⁿ q(-1)` for every real polynomial `q` of degree `≤ n`.
+* `Polynomial.integral_derivative_jacobi_zero_zero_mul_derivative`: for `m ≤ n`, the integral
+  `∫₋₁¹ Pₘ'(x) Pₙ'(x) dx` is `m(m + 1)` if `m + n` is even and `0` otherwise.
 * `Polynomial.integral_shiftedLegendre_mul_shiftedLegendre`: orthogonality on `[0, 1]` with
   squared norms `1/(2n + 1)` for `shiftedLegendre n`.
 * `TauCeti.Complex.integral_legP_mul_legP`: the orthogonality relation for complex values,
@@ -133,6 +142,57 @@ theorem integral_jacobi_zero_zero_mul_jacobi_zero_zero (m n : ℕ) :
       if m = n then 2 / (2 * (n : ℝ) + 1) else 0 := by
   simpa [jacobi_zero_zero_eq_shiftedLegendre_comp, eval_comp, div_eq_inv_mul] using
     TauCeti.Real.integral_legP_mul_legP m n
+
+/-- **Orthogonality to lower degrees.** The Legendre polynomial `jacobi 0 0 n` is orthogonal on
+`[-1, 1]` to every real polynomial of degree `< n`. -/
+theorem integral_eval_mul_jacobi_zero_zero_eq_zero (q : ℝ[X]) {n : ℕ} (hq : q.degree < n) :
+    ∫ x in (-1 : ℝ)..1, q.eval x * (jacobi (0 : ℝ) 0 n).eval x = 0 := by
+  simpa [jacobi_zero_zero_eq_shiftedLegendre_comp, eval_comp, div_eq_inv_mul] using
+    integral_eval_mul_legP_eq_zero q hq
+
+/-- The integral over `[-1, 1]` of a polynomial `q` of degree at most `n` against the derivative of
+the Legendre polynomial `Pₙ = jacobi 0 0 n` is `q(1) - (-1)ⁿ q(-1)`. -/
+theorem integral_eval_mul_derivative_jacobi_zero_zero (q : ℝ[X]) {n : ℕ} (hq : q.natDegree ≤ n) :
+    ∫ x in (-1 : ℝ)..1, q.eval x * (derivative (jacobi (0 : ℝ) 0 n)).eval x =
+      q.eval 1 - (-1) ^ n * q.eval (-1) := by
+  have h0 : ∫ x in (-1 : ℝ)..1, (derivative q).eval x * (jacobi (0 : ℝ) 0 n).eval x = 0 := by
+    by_cases hq0 : q.natDegree = 0
+    · simp [derivative_of_natDegree_zero hq0]
+    · exact integral_eval_mul_jacobi_zero_zero_eq_zero _
+        ((degree_derivative_lt fun h ↦ hq0 (by simp [h])).trans_le (degree_le_of_natDegree_le hq))
+  rw [integral_mul_deriv_eq_deriv_mul (fun x _ ↦ q.hasDerivAt x)
+    (fun x _ ↦ (jacobi 0 0 n).hasDerivAt x)
+    ((Polynomial.continuous _).intervalIntegrable _ _)
+    ((Polynomial.continuous _).intervalIntegrable _ _), h0, eval_one_jacobi_zero_zero,
+    eval_neg_one_jacobi_zero_zero]
+  ring
+
+/-- The derivatives of the Legendre polynomials `Pₙ = jacobi 0 0 n` satisfy
+`∫₋₁¹ Pₘ' Pₙ' = m (m + 1)` for `m ≤ n` with `m + n` even, and the integral is `0` for `m + n`
+odd. -/
+theorem integral_derivative_jacobi_zero_zero_mul_derivative {m n : ℕ} (hmn : m ≤ n) :
+    ∫ x in (-1 : ℝ)..1, (derivative (jacobi (0 : ℝ) 0 m)).eval x *
+        (derivative (jacobi (0 : ℝ) 0 n)).eval x =
+      if Even (m + n) then (m : ℝ) * (m + 1) else 0 := by
+  rw [integral_eval_mul_derivative_jacobi_zero_zero _
+    ((natDegree_derivative_le _).trans (by grind [natDegree_jacobi_le (0 : ℝ) 0 m]))]
+  -- The endpoint values of `Pₘ'` come from the Legendre equation, whose leading coefficient
+  -- vanishes there.
+  have hode := one_sub_X_sq_mul_derivative_derivative_jacobi (0 : ℝ) 0 m
+  have h1 : (derivative (jacobi (0 : ℝ) 0 m)).eval 1 = m * (m + 1) / 2 := by
+    have h := congrArg (eval 1) hode
+    simp only [eval_add, eval_mul, eval_sub, eval_one, eval_pow, eval_X, eval_C, eval_zero,
+      eval_one_jacobi_zero_zero] at h
+    linarith
+  have h2 : (derivative (jacobi (0 : ℝ) 0 m)).eval (-1) = -((-1) ^ m * (m * (m + 1) / 2)) := by
+    have h := congrArg (eval (-1)) hode
+    simp only [eval_add, eval_mul, eval_sub, eval_one, eval_pow, eval_X, eval_C, eval_zero,
+      eval_neg_one_jacobi_zero_zero] at h
+    linarith
+  have hsign : ((-1 : ℝ) ^ n) * (-1) ^ m = if Even (m + n) then 1 else -1 := by
+    rw [← pow_add, add_comm, neg_one_pow_eq_ite]
+  rw [h1, h2, mul_neg, ← mul_assoc, hsign]
+  split_ifs <;> ring
 
 /-- The shifted Legendre polynomials are orthogonal on `[0, 1]` with squared norms
 `1/(2n + 1)` (DLMF Table 18.3.1). -/

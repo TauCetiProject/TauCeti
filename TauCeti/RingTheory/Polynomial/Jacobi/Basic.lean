@@ -66,7 +66,9 @@ orthogonality theory consumes.
   (`Polynomial.ascPochhammer_smeval_ne_zero_of_neg_two_lt_add`); then also the leading
   coefficient is nonzero, `Polynomial.leadingCoeff_jacobi_ne_zero_real`.
 * `Polynomial.jacobi_comp_neg_X`: the reflection symmetry `Pₙ^{(α,β)}(-X) = (-1)ⁿ Pₙ^{(β,α)}(X)`.
-* `Polynomial.eval_one_jacobi`, `Polynomial.eval_neg_one_jacobi`: the values at `±1`.
+* `Polynomial.eval_one_jacobi`, `Polynomial.eval_neg_one_jacobi`: the values at `±1`;
+  `Polynomial.eval_one_jacobi_zero_zero`, `Polynomial.eval_neg_one_jacobi_zero_zero`: the values
+  `1` and `(-1)ⁿ` for the Legendre polynomials.
 * `Polynomial.eval_one_add_two_mul_jacobi`: the expansion about `1`,
   `Pₙ^{(α,β)}(1 + 2u) = ∑ i ≤ n, jacobiCoeff α β i (n - i) uⁱ (1 + u)ⁿ⁻ⁱ`.
 
@@ -400,6 +402,17 @@ theorem eval_neg_one_jacobi (α β : R) (n : ℕ) :
     (jacobi α β n).eval (-1) =
       (-1) ^ n * ((1 : ℚ) / n.factorial) • (ascPochhammer R n).smeval (β + 1) := by
   simpa [eval_comp, eval_smul] using congrArg (eval 1) (jacobi_comp_neg_X α β n)
+
+/-- The Legendre polynomials `Pₙ = Pₙ^{(0,0)}` have the value `1` at `1`. -/
+theorem eval_one_jacobi_zero_zero (n : ℕ) : (jacobi (0 : R) 0 n).eval 1 = 1 := by
+  rw [eval_one_jacobi, zero_add, ← eval_eq_smeval, ascPochhammer_eval_one, Algebra.smul_def,
+    ← map_natCast (algebraMap ℚ R), ← map_mul, one_div,
+    inv_mul_cancel₀ (Nat.cast_ne_zero.2 n.factorial_ne_zero), map_one]
+
+/-- The Legendre polynomials `Pₙ = Pₙ^{(0,0)}` have the value `(-1)ⁿ` at `-1`. -/
+theorem eval_neg_one_jacobi_zero_zero (n : ℕ) :
+    (jacobi (0 : R) 0 n).eval (-1) = (-1) ^ n := by
+  rw [eval_neg_one_jacobi, ← eval_one_jacobi, eval_one_jacobi_zero_zero, mul_one]
 
 /-- The real Jacobi polynomial at `1` is the rising factorial `(α + 1)_n` divided by `n!`. -/
 theorem eval_one_jacobi_real (α β : ℝ) (n : ℕ) :
