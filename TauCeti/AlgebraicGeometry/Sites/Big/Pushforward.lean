@@ -17,7 +17,10 @@ Let `J` be a Grothendieck topology on schemes, such as the étale or the fppf to
 for the induced topologies on the big sites, so restriction along it is the direct image of big
 `J`-sheaves `f.bigPushforward J A`, sending a sheaf `F` on `Y`-schemes to `T ↦ F(T ×_X Y)`. The
 inverse image is Mathlib's `J.overMapPullback A f`, the restriction along `Over.map f`, left
-adjoint to the direct image (`f.bigAdjunction J A`) since `Over.map f ⊣ Over.pullback f`.
+adjoint to the direct image (`f.bigAdjunction J A`) since `Over.map f ⊣ Over.pullback f`. Direct
+images commute with restriction along every base change, by
+`CategoryTheory.GrothendieckTopology.overPushforwardBaseChangeIso`, which holds on the slices of any
+site with pullbacks.
 
 ## Main definitions
 
@@ -25,8 +28,6 @@ adjoint to the direct image (`f.bigAdjunction J A`) since `Over.map f ⊣ Over.p
   morphism of schemes.
 * `AlgebraicGeometry.Scheme.Hom.bigAdjunction`: the inverse image
   `GrothendieckTopology.overMapPullback` is left adjoint to the direct image.
-* `AlgebraicGeometry.Scheme.bigPushforwardBaseChangeIso`: direct images commute with restriction
-  along every base change.
 * `AlgebraicGeometry.Scheme.Hom.bigPullbackConstantSheafIso`: inverse image preserves constant
   sheaves whenever the sites admit weak sheafification.
 -/
@@ -57,45 +58,6 @@ noncomputable abbrev Hom.bigAdjunction : J.overMapPullback A f ⊣ f.bigPushforw
 
 instance bigPushforward_isRightAdjoint : (f.bigPushforward J A).IsRightAdjoint :=
   (f.bigAdjunction J A).isRightAdjoint
-
-section BaseChange
-
-variable {X' Y' : Scheme.{u}} {f} {f' : Y' ⟶ X'} {g' : Y' ⟶ Y} {g : X' ⟶ X}
-
-/-- **Base change for direct images on big sites.** For a cartesian square with sides
-`f : Y ⟶ X` and `g : X' ⟶ X`, the restriction to `X'` of the direct image along `f` is the direct
-image along the base change `f' : Y' ⟶ X'` of the restriction to `Y'`. No hypothesis on the
-morphisms is needed, as restriction to a big site over `X'` is evaluation at `X'`-schemes. -/
-noncomputable def bigPushforwardBaseChangeIso (sq : IsPullback f' g' g f) :
-    f.bigPushforward J A ⋙ J.overMapPullback A g ≅
-      J.overMapPullback A g' ⋙ f'.bigPushforward J A :=
-  letI := Functor.isContinuous_comp (Over.pullback f') (Over.map g') (J.over X') (J.over Y')
-    (J.over Y)
-  letI := Functor.isContinuous_comp (Over.map g) (Over.pullback f) (J.over X') (J.over X)
-    (J.over Y)
-  -- Both composites of pushforwards are the pushforwards along the composite functors, by
-  -- definition (`Functor.sheafPushforwardContinuousComp`).
-  Functor.sheafPushforwardContinuousIso sq.overPullbackCompMapIso.symm A (J.over X') (J.over Y)
-
-/-- Over `T`, the base change isomorphism restricts the sections of `F` along the identification
-`T ×_X' Y' ≅ T ×_X Y` of schemes over `Y`. -/
-@[simp]
-theorem bigPushforwardBaseChangeIso_hom_app_hom_app (sq : IsPullback f' g' g f)
-    (F : Sheaf (J.over Y) A) (T : (Over X')ᵒᵖ) :
-    ((bigPushforwardBaseChangeIso J A sq).hom.app F).hom.app T =
-      F.obj.map (sq.overPullbackCompMapIso.hom.app T.unop).op :=
-  (rfl)
-
-/-- Over `T`, the inverse of the base change isomorphism restricts the sections of `F` along the
-identification `T ×_X Y ≅ T ×_X' Y'` of schemes over `Y`. -/
-@[simp]
-theorem bigPushforwardBaseChangeIso_inv_app_hom_app (sq : IsPullback f' g' g f)
-    (F : Sheaf (J.over Y) A) (T : (Over X')ᵒᵖ) :
-    ((bigPushforwardBaseChangeIso J A sq).inv.app F).hom.app T =
-      F.obj.map (sq.overPullbackCompMapIso.inv.app T.unop).op :=
-  (rfl)
-
-end BaseChange
 
 variable [HasWeakSheafify (J.over X) A] [HasWeakSheafify (J.over Y) A]
 

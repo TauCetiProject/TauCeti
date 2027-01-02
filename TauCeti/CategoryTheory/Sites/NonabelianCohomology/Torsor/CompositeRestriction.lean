@@ -81,6 +81,7 @@ lemma restrictFunctorIso_hom_app_hom_hom_app (Q : Torsor G) (U : Cᵒᵖ) :
   let := Functor.isContinuous_of_iso e J K
   have h : ((restrictFunctorIso J e α hα).hom.app Q).hom =
       (Functor.sheafPushforwardContinuousIso e (Type w) J K).hom.app Q.sheaf :=
+    -- The components of `restrictFunctorIso` are built by `isoMk`.
     isoMk_hom_hom _ _
   exact congrArg (fun φ ↦ φ.hom.app U) h
 
@@ -93,6 +94,7 @@ lemma restrictFunctorIso_inv_app_hom_hom_app (Q : Torsor G) (U : Cᵒᵖ) :
   let := Functor.isContinuous_of_iso e J K
   have h : ((restrictFunctorIso J e α hα).inv.app Q).hom =
       (Functor.sheafPushforwardContinuousIso e (Type w) J K).inv.app Q.sheaf :=
+    -- The components of `restrictFunctorIso` are built by `isoMk`.
     isoMk_inv_hom _ _
   exact congrArg (fun φ ↦ φ.hom.app U) h
 
@@ -134,6 +136,7 @@ lemma restrictFunctorCompIso_hom_app_hom_hom_app (Q : Torsor G) (U : Cᵒᵖ) :
       Q.sheaf.obj.map (e.inv.app U.unop).op :=
   letI := Functor.isContinuous_comp u v J K L
   letI := Functor.PreservesLocallyNonempty.comp.{w} u v J K L
+  -- The components of `restrictFunctorCompIso` are those of `restrictFunctorIso`, by definition.
   restrictFunctorIso_hom_app_hom_hom_app J e _ (by ext; simp) Q U
 
 /-- Over `U`, the inverse of `restrictFunctorCompIso J K e G` restricts sections of `Q` along
@@ -144,6 +147,7 @@ lemma restrictFunctorCompIso_inv_app_hom_hom_app (Q : Torsor G) (U : Cᵒᵖ) :
       Q.sheaf.obj.map (e.hom.app U.unop).op :=
   letI := Functor.isContinuous_comp u v J K L
   letI := Functor.PreservesLocallyNonempty.comp.{w} u v J K L
+  -- The components of `restrictFunctorCompIso` are those of `restrictFunctorIso`, by definition.
   restrictFunctorIso_inv_app_hom_hom_app J e _ (by ext; simp) Q U
 
 end Comp
@@ -176,6 +180,7 @@ lemma restrictFunctorIdIso_hom_app_hom_hom_app (Q : Torsor H) (U : Cᵒᵖ) :
       Q.sheaf.obj.map (i.inv.app U.unop).op :=
   letI := Functor.isContinuous_of_iso i.symm J J
   letI := Functor.PreservesLocallyNonempty.of_natTrans.{w} (J := J) (K := J) i.hom
+  -- The components of `restrictFunctorIdIso` are those of `restrictFunctorIso`, by definition.
   restrictFunctorIso_hom_app_hom_hom_app J i _ (by ext; simp) Q U
 
 /-- Over `U`, the inverse of `restrictFunctorIdIso J i H` restricts sections of `Q` along
@@ -186,6 +191,7 @@ lemma restrictFunctorIdIso_inv_app_hom_hom_app (Q : Torsor H) (U : Cᵒᵖ) :
       Q.sheaf.obj.map (i.hom.app U.unop).op :=
   letI := Functor.isContinuous_of_iso i.symm J J
   letI := Functor.PreservesLocallyNonempty.of_natTrans.{w} (J := J) (K := J) i.hom
+  -- The components of `restrictFunctorIdIso` are those of `restrictFunctorIso`, by definition.
   restrictFunctorIso_inv_app_hom_hom_app J i _ (by ext; simp) Q U
 
 end Id

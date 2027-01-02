@@ -101,10 +101,9 @@ theorem Hom.exists_cofan_mem_sieve {T : Over X} {S : Sieve ((Over.pullback f).ob
   have hsm : s m ≫ ((Over.pullback f).map h).left = k ≫ σ t m ≫ pullback.fst p (g t) := by
     rw [← pullback.lift_fst (f := p) (g := g t) ((Over.pullback f).map h).left
       (pullback.fst W.hom f ≫ k) (by simp [p, hk]), sq'.lift_fst_assoc, Category.assoc]
-  rw [← (Sieve.overEquiv _).symm_apply_apply S, Sieve.overEquiv_symm_iff]
-  have hm := hbm m
-  rw [← hsm] at hm
-  exact hm
+  rw [← (Sieve.overEquiv _).symm_apply_apply S, Sieve.overEquiv_symm_iff, Over.comp_left,
+    show (c m).left = s m from Over.homMk_left _ _, hsm]
+  exact hbm m
 
 /-- The case of sheaves of sets of `isLocallySurjective_bigPushforward_map`. -/
 private theorem Hom.isLocallySurjective_bigPushforward_map_types

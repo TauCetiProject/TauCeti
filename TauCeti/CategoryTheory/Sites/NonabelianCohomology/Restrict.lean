@@ -92,6 +92,7 @@ lemma restrictPullbackIso_hom_hom
 `u_* G`, by the morphism induced by the identity of `u_* Q`. -/
 def pullbackRestrictIso (Q : Torsor G) :
     (Q.restrict J u).pullback (𝟙 ((u.sheafPushforwardContinuous GrpCat.{w} J K).obj G)) ≅ Q :=
+  -- The group `u_* G` acts on the sections of `u_* Q` by the action on those of `Q`, by definition.
   asIso (pullbackLift (𝟙 _) fun _ _ _ ↦ rfl)
 
 /-- The restriction of `pullbackRestrictIso J u Q` is inverse to the universal equivariant map from
@@ -100,8 +101,9 @@ def pullbackRestrictIso (Q : Torsor G) :
 lemma toPullback_pullbackRestrictIso_hom (Q : Torsor G) :
     (Q.restrict J u).toPullback (𝟙 _) ≫
       (u.sheafPushforwardContinuous (Type w) J K).map (pullbackRestrictIso J u Q).hom.hom =
-        𝟙 _ :=
-  toPullback_pullbackLift _ _
+        𝟙 _ := by
+  rw [pullbackRestrictIso, asIso_hom]
+  exact toPullback_pullbackLift _ _
 
 /-- **Torsors under a restricted sheaf of groups.** Let `u` be a continuous and representably flat
 functor that preserves locally nonempty sheaves, such as base change along a finite étale morphism

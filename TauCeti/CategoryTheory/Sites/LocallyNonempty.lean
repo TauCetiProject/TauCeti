@@ -20,7 +20,8 @@ functors for which it is, for all locally nonempty sheaves `F`. If `u` is contin
 
 Cocontinuous functors satisfy it. So do the continuous functors whose pushforward preserves locally
 surjective morphisms of sheaves of sets, since a sheaf is locally nonempty exactly when its morphism
-to the constant sheaf with value a point is locally surjective.
+to the constant sheaf with value a point is locally surjective
+(`CategoryTheory.GrothendieckTopology.coversTop_iff_isLocallySurjective`).
 This second criterion covers functors that are not cocontinuous, such as base change along a finite
 étale morphism of schemes on the big sites of a topology at least as fine as the étale topology.
 
@@ -34,9 +35,6 @@ This second criterion covers functors that are not cocontinuous, such as base ch
   under natural transformations to a functor in the class.
 * `CategoryTheory.Functor.PreservesLocallyNonempty.overPullback_comp`: on slice sites, if base
   change along `f` and along `g` are in the class, so is base change along `g ≫ f`.
-* `CategoryTheory.GrothendieckTopology.coversTop_iff_isLocallySurjective`: a presheaf of sets is
-  locally nonempty exactly when its morphism to the constant presheaf with value a point is locally
-  surjective.
 -/
 
 public section
@@ -49,19 +47,6 @@ namespace CategoryTheory
 
 variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
   {E : Type u₃} [Category.{v₃} E]
-
-/-- The objects over which a presheaf of sets `F` has a section cover the site if and only if the
-morphism from `F` to the constant presheaf with value a point is locally surjective. -/
-theorem GrothendieckTopology.coversTop_iff_isLocallySurjective (J : GrothendieckTopology C)
-    {F : Cᵒᵖ ⥤ Type w} (φ : F ⟶ (Functor.const _).obj PUnit) :
-    (J.CoversTop fun U : {U : C // Nonempty (F.obj (op U))} ↦ U.val) ↔
-      Presheaf.IsLocallySurjective J φ := by
-  have h (U : C) (s : PUnit) : Presheaf.imageSieve φ (U := U) s =
-      Sieve.ofObjects (fun V : {V : C // Nonempty (F.obj (op V))} ↦ V.val) U := by
-    ext V f
-    exact ⟨fun ⟨t, _⟩ ↦ ⟨⟨V, ⟨t⟩⟩, ⟨𝟙 V⟩⟩, fun ⟨⟨_, ⟨t⟩⟩, ⟨g⟩⟩ ↦ ⟨F.map g.op t, rfl⟩⟩
-  exact ⟨fun hF ↦ ⟨fun {U} s ↦ h U s ▸ hF U⟩,
-    fun _ U ↦ h U PUnit.unit ▸ Presheaf.imageSieve_mem J φ (U := op U) PUnit.unit⟩
 
 namespace Functor
 
