@@ -8,11 +8,11 @@ module
 public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Path
 public import TauCeti.Geometry.Symplectic.Flux.DiagonalChart.WeakWhitney
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
+import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Path.Induction
 import TauCeti.Geometry.Diffeomorphism.Diffeotopy.PathClass
 import TauCeti.Geometry.Diffeomorphism.FixingSubgroup.InductiveLimit
 import TauCeti.Geometry.Manifold.VectorBundle.FiberScaling
 import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.DiagonalChart.LocallyContractible
-import TauCeti.Topology.Algebra.Group.PathInduction
 import TauCeti.Topology.Homotopy.Path
 
 /-!
@@ -42,13 +42,10 @@ where the graph of `θ` is as close to the zero section as we like
 **Globally.** `Symp_K(M, σ)` is strongly locally contractible
 (`SmoothTwoForm.IsSymplectic.stronglyLocallyContractibleSpace_diffeomorphStabilizer_subgroupOf`),
 so the identity has a contractible, hence simply connected, neighbourhood `W₀`, and some smaller
-neighbourhood `W` consists of the endpoints of smooth symplectic isotopies staying in `W₀`. If
-`γ` from `1` to `g` is homotopic to the path of a smooth isotopy `φ`, and `q` is a path from `g`
-whose right translate `q g⁻¹` stays in `W`, then `q g⁻¹` and the path of a smooth isotopy `ψ` to
-its endpoint are homotopic in `W₀`, so `γ` followed by `q` is homotopic to the path of the
-concatenation of `φ` and `ψ` (`TauCeti.Diffeotopy.exists_path_concat_homotopic`), which is
-stationary near both time ends. Induction along the path (`TauCeti.path_induction_of_trans`) then
-gives the statement for every path.
+neighbourhood `W ⊆ W₀` consists of the endpoints of smooth symplectic isotopies staying in `W₀`.
+A path from `1` staying in `W` and the path of such an isotopy to its endpoint are homotopic in
+`W₀`. Path induction with collared concatenation
+(`TauCeti.Diffeotopy.exists_path_homotopic_of_nhds`) then gives the statement for every path.
 
 This treats paths only. The same replacement for homotopies between paths, which identifies the path
 classes of smooth symplectic isotopies with the homotopy classes of continuous paths of
@@ -250,31 +247,14 @@ theorem exists_diffeotopy_path_homotopic_of_isCompact [SecondCountableTopology M
   have hW₀s : IsSimplyConnected W₀ := @SimplyConnectedSpace.ofContractible _ _ hW₀c
   have hW := inter_mem hW₀ (φ.eventually_exists_diffeotopy_path_forall_mem
     (fun x ↦ (hφ₀ x).imp fun _ h ↦ h.1) hφσ hK hW₀)
-  refine path_induction_of_trans
-    (P := fun {g} γ ↦ ∃ (Φ : Diffeotopy I ∞ M) (p : Path (1 : S) g),
-      Φ.IsCollared ∧ (∀ t, ι (p t) = Φ.timeSlice t) ∧ γ.Homotopic p)
-    (fun hpq ⟨Φ, p, hΦ, hp, h⟩ ↦ ⟨Φ, p, hΦ, hp, hpq.symm.trans h⟩)
-    (fun p hp ↦ ⟨Diffeotopy.refl I ∞ M, p, Diffeotopy.isCollared_refl, fun t ↦ by
-      rw [hp, Diffeotopy.timeSlice_refl, map_one, Diffeomorph.one_def], .refl p⟩)
-    hW (fun {g g'} p q ⟨Φ, p', _, hp', hpp'⟩ hq ↦ ?_) γ
-  -- The right translate `q g⁻¹` of the extension ends at `k = q₁ g⁻¹`, the endpoint of a smooth
-  -- isotopy `Ψ` whose path stays in `W₀`.
-  obtain ⟨-, Ψ, pΨ, hpΨ, hpΨW⟩ := hq 1
-  have hk : q 1 * g⁻¹ * g = g' := by rw [inv_mul_cancel_right, q.target]
-  obtain ⟨r, hr, hrh⟩ := Diffeotopy.exists_path_concat_homotopic le_rfl ι hp' hpΨ hk
-  refine ⟨Φ.concat Ψ le_rfl, r, Φ.isCollared_concat Ψ le_rfl, hr,
-    (Path.Homotopic.hcomp hpp' ?_).trans hrh.symm⟩
-  -- Both `q g⁻¹` and the path of `Ψ` run in the simply connected `W₀` from `1` to `k`.
-  set q' : Path (1 : S) (q 1 * g⁻¹) :=
-    (q.map (continuous_mul_const g⁻¹)).cast (mul_inv_cancel g).symm (by rw [q.target])
-  obtain ⟨L, -⟩ := Path.exists_homotopy_forall_mem_of_isSimplyConnected hW₀s (p := q')
+  refine Diffeotopy.exists_path_homotopic_of_nhds le_rfl ι hW (fun q hq ↦ ?_) γ
+  have hg := hq 1
+  rw [q.target] at hg
+  obtain ⟨-, Ψ, pΨ, hpΨ, hpΨW⟩ := hg
+  -- Both paths run in the simply connected `W₀`.
+  obtain ⟨L, -⟩ := Path.exists_homotopy_forall_mem_of_isSimplyConnected hW₀s (p := q)
     (fun t ↦ (hq t).1) hpΨW
-  have hq' : q = (q'.map (continuous_mul_const g)).cast (one_mul g).symm hk.symm := by
-    ext t
-    simp [q']
-  have hqq : q.Homotopic ((q'.map (continuous_mul_const g)).cast (one_mul g).symm hk.symm) := by
-    rw [← hq']
-  exact hqq.trans ((Path.Homotopic.map ⟨L⟩ ⟨(· * g), continuous_mul_const g⟩).pathCast _ _)
+  exact ⟨Ψ, pΨ, hpΨ, ⟨L⟩⟩
 
 /-- **Continuous paths of symplectomorphisms are homotopic to smooth symplectic isotopies.** Let
 `σ` be a symplectic form on a compact manifold `M`. Every continuous path `γ` from the identity to

@@ -10,9 +10,10 @@ public import Mathlib.Topology.Homotopy.Contractible
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import Mathlib.Topology.Connected.LocallyPathConnected
 public import TauCeti.Topology.UnitInterval
--- Private: `Path.Homotopic.map_trans_evalAt` is used only in the proofs of
--- `exists_trans_homotopic_trans_of_homotopicWith` and `map_nullhomotopic_of_nullhomotopic` below,
--- so this import is not re-exported.
+-- Private import for `Path.Homotopic.map_trans_evalAt` in the proofs of
+-- `Path.exists_homotopic_evalAt`, `Path.exists_trans_homotopic_trans_of_homotopicWith`,
+-- `Path.Homotopic.map_nullhomotopic_of_nullhomotopic`, and
+-- `Path.Homotopic.Quotient.map_trans_evalAt`.
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.InducedMaps
 
 /-!
@@ -51,6 +52,10 @@ from `γ` to `γ.trans δ` fixing the starting point, whose endpoint at time `s`
 classification of nondegenerate symplectic paths in
 `Analysis/Matrix/SymplecticGroup/ConleyZehnder/Classification.lean` uses it to move the endpoint of
 a path within the nondegenerate matrices.
+
+`Path.exists_homotopic_evalAt` compares a path in a subset to the trace of its endpoint
+under a homotopy from a constant map to the inclusion, fixing the source of the path.
+It provides the local path replacement in `Geometry/Diffeomorphism/Diffeotopy/Path/Smoothing.lean`.
 
 `Path.homotopic_of_continuous_square` is likewise adapted from Kim Morrison's
 [#38292](https://github.com/leanprover-community/mathlib4/pull/38292). It is used by
@@ -1238,6 +1243,48 @@ theorem homotopic_refl_evalAt_of_mk_evalAt_eq {Y : Type*} [TopologicalSpace Y]
 
 end Quotient
 end Path.Homotopic
+
+namespace Path
+variable {X : Type*} [TopologicalSpace X]
+
+/-- A path `q` from `x` in a set `W` is homotopic with fixed endpoints to the trace of its
+endpoint under a homotopy `F` from the constant map at `x` to the inclusion of `W`, fixing `x`.
+The endpoint trace and the path homotopy take values in the ambient space. -/
+theorem exists_homotopic_evalAt {x y : X} {W : Set X} (q : Path x y)
+    (hq : ∀ t, q t ∈ W)
+    (F : (ContinuousMap.const W x).HomotopyRel (ContinuousMap.subtypeVal W) {w | w.val = x}) :
+    ∃ p : Path x y, (∀ t, p t = F (t, ⟨q 1, hq 1⟩)) ∧ q.Homotopic p := by
+  let xW : W := ⟨x, q.source ▸ hq 0⟩
+  let yW : W := ⟨y, q.target ▸ hq 1⟩
+  let qW : Path xW yW := q.codRestrict hq
+  let p : Path x y := (F.toHomotopy.evalAt yW).cast
+    (ContinuousMap.const_apply x yW).symm (ContinuousMap.subtypeVal_apply W yW).symm
+  have hp : ⇑p = ⇑(F.toHomotopy.evalAt yW) := cast_coe _ _ _
+  refine ⟨p, ?_, ?_⟩
+  · have hy : yW = ⟨q 1, hq 1⟩ := Subtype.ext q.target.symm
+    intro t
+    rw [hp, ContinuousMap.Homotopy.evalAt_apply, ContinuousMap.HomotopyWith.coe_toHomotopy, hy]
+  · have hconst : ⇑(refl x) = ⇑(qW.map (ContinuousMap.const W x).continuous) := by
+      funext t
+      rw [refl_apply, map_coe, Function.comp_apply, ContinuousMap.const_apply]
+    have hfixed : ⇑(refl x) = ⇑(F.toHomotopy.evalAt xW) := by
+      funext t
+      rw [refl_apply, ContinuousMap.Homotopy.evalAt_apply,
+        ContinuousMap.HomotopyWith.coe_toHomotopy, F.eq_fst t (x := xW) rfl,
+        ContinuousMap.const_apply]
+    have hmap : ⇑q = ⇑(qW.map (ContinuousMap.subtypeVal W).continuous) := by
+      calc
+        ⇑q = ⇑(qW.map continuous_subtypeVal) :=
+          congrArg DFunLike.coe (map_codRestrict (x := xW) (y := yW) q hq).symm
+        _ = _ := by
+          funext t
+          simp only [map_coe, Function.comp_apply, ContinuousMap.subtypeVal_apply]
+    have h : ((refl x).trans q).Homotopic ((refl x).trans p) :=
+      Homotopic.of_coe_eq (coe_trans_congr hfixed hmap) (coe_trans_congr hconst hp)
+        (Homotopic.map_trans_evalAt F.toHomotopy qW).symm
+    exact ((Homotopic.refl_trans q).symm.trans h).trans (Homotopic.refl_trans p)
+
+end Path
 
 section IsPathHomotopyTrivial
 
