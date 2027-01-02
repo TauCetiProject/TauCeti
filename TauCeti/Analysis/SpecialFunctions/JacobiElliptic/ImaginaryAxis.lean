@@ -37,15 +37,6 @@ namespace TauCeti
 
 open TauCeti.Real (jacobiSn jacobiCn jacobiDn legendreK)
 
-/-- For `0 < k² < 1` the real and imaginary quarter periods are independent over `ℝ`. -/
-theorem linearIndependent_legendreK_I_mul_legendreK_sqrt {k : ℝ} (hk₀ : k ≠ 0)
-    (hk : k ^ 2 < 1) :
-    LinearIndependent ℝ ![(legendreK k : ℂ), I * legendreK √(1 - k ^ 2)] := by
-  have hKpos := Real.legendreK_pos hk
-  have hK'pos := Real.legendreK_pos (Real.sq_sqrt_one_sub_sq_lt_one hk₀)
-  refine LinearIndependent.pair_iff.2 fun a b hab ↦ ?_
-  simpa [hKpos.ne', hK'pos.ne'] using And.intro (congrArg re hab) (congrArg im hab)
-
 /-- The quarter period at `it` is `K(k(it))` for positive `t` and zero otherwise. -/
 theorem jacobiK_I_mul_eq_ite (t : ℝ) :
     jacobiK (I * t) = if 0 < t then (legendreK (thetaModulus (I * t)).re : ℂ) else 0 := by
