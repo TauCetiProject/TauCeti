@@ -7,10 +7,11 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import TauCeti.Data.ZMod.ValMinAbs
 public import TauCeti.Probability.MarkovChain.Examples.LazyCycle
 public import TauCeti.Probability.MarkovChain.FundamentalMatrix
 public import TauCeti.Probability.MarkovChain.Lumpability
-import Mathlib.Data.ZMod.ValMinAbs
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Extremal
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
@@ -27,26 +28,25 @@ import TauCeti.Probability.MarkovChain.KemenyConstant.Lumping
 from an interior vertex it moves to each of the two neighbours with probability `1/2`, and from an
 end it moves to the only neighbour.
 
-Folding the cycle `ZMod (2m)` along the diameter through `0` and `m` identifies `x` with `-x`, and
-maps the cycle onto this path by `cycleFold m`, that is by `x ↦ min x (2m - x)`. The fold lumps the
-symmetric nearest-neighbour walk on the cycle onto the walk on the path: from `x` and from `-x` the
-walk enters each block `{y, -y}` with the same probability.
+Let `m ≥ 1`. Folding the cycle `ZMod (2m)` along the diameter through `0` and `m` identifies `x`
+with `-x`, and maps the cycle onto this path by `ZMod.cycleFold m`, that is by
+`x ↦ min x (2m - x)` for `x` represented in `{0, …, 2m - 1}`. The fold lumps the symmetric
+nearest-neighbour walk on the cycle onto the walk on the path: from `x` and from `-x` the walk
+enters each block `{y, -y}` with the same probability.
 
 The eigenvalues of the walk on the path are `cos (πj/m)` for `0 ≤ j ≤ m`, each with multiplicity
 one, and the eigenfunctions are `k ↦ cos (πjk/m)`. On the cycle the eigenvalues with `0 < j < m`
 have multiplicity two, so the characteristic polynomial of the path divides that of the cycle, with
 quotient `∏_{0 < j < m} (X - cos (πj/m))`. Comparing the eigenvalue formula for Kemeny's constant on
 both sides of the fold, the constant `((2m)² - 1) / 6` of the cycle gives `(2m² + 1) / 6` for the
-path.
+path, again for `m ≥ 1`. For `m = 0` the path is a single point.
 
 ## Main definitions
 
 * `TauCeti.Probability.pathStep`: the walk on `{0, …, m}` with reflection at both ends.
-* `TauCeti.Probability.cycleFold`: the map `x ↦ min x (2m - x)` from `ZMod (2m)` to `{0, …, m}`.
 
 ## Main statements
 
-* `TauCeti.Probability.cycleFold_eq_cycleFold_iff`: the blocks of the fold are the sets `{x, -x}`.
 * `TauCeti.Probability.isLumping_cycleStep_pathStep`: the fold lumps the symmetric walk on the cycle
   onto the walk on the path.
 * `TauCeti.Probability.transitionMatrix_pathStep_mulVec_cos`: the eigenfunctions.
@@ -54,7 +54,8 @@ path.
   `∏_{j ≤ m} (X - cos (πj/m))`.
 * `TauCeti.Probability.charpoly_transitionMatrix_cycleStep_eq_pathStep_mul`: its quotient in the
   characteristic polynomial of the cycle.
-* `TauCeti.Probability.trace_fundamentalMatrix_pathStep`: Kemeny's constant is `(2m² + 1) / 6`.
+* `TauCeti.Probability.trace_fundamentalMatrix_pathStep`: for `m ≥ 1`, Kemeny's constant is
+  `(2m² + 1) / 6`.
 
 ## References
 
@@ -99,11 +100,13 @@ theorem pathStep_apply_zero (m : ℕ) : pathStep m 0 = Measure.dirac 1 := by
 theorem pathStep_apply_last (m : ℕ) :
     pathStep m (Fin.last m) = Measure.dirac (Fin.last m - 1) := by
   rcases eq_or_ne (Fin.last m) 0 with h | h
-  · obtain rfl : m = 0 := by simpa using h
+  · rw [h, pathStep_apply_zero]
+    obtain rfl : m = 0 := by simpa using h
     exact congrArg Measure.dirac (Subsingleton.elim (α := Fin 1) _ _)
   · simp [pathStep_apply, h]
 
 /-- From an interior vertex, the walk on the path moves to each neighbour with probability `1/2`. -/
+@[simp]
 theorem pathStep_apply_of_ne {m : ℕ} {k : Fin (m + 1)} (h₀ : k ≠ 0) (h : k ≠ Fin.last m) :
     pathStep m k = bernoulliMeasure (k + 1) (k - 1) half := by
   rw [pathStep_apply, ite_eq_right h₀, ite_eq_right h]
@@ -114,76 +117,32 @@ instance (m : ℕ) : IsMarkovKernel (pathStep m) :=
 
 /-! ### Folding the cycle onto the path -/
 
-/-- The fold `x ↦ min x (2m - x)` of the cycle of length `2m` onto the path `{0, …, m}`, where `x`
-is represented in `{0, …, 2m - 1}`. It identifies `x` with `-x`. -/
-def cycleFold (m : ℕ) (x : ZMod (2 * m)) : Fin (m + 1) :=
-  ⟨min x.val (2 * m - x.val), by omega⟩
-
-/-- The value of the fold. -/
-@[simp]
-theorem val_cycleFold (m : ℕ) (x : ZMod (2 * m)) :
-    (cycleFold m x : ℕ) = min x.val (2 * m - x.val) := by
-  rw [cycleFold]
-
 variable {m : ℕ}
-
-/-- The fold maps the residue of `k ≤ m` to `k`. -/
-@[simp]
-theorem cycleFold_natCast (k : Fin (m + 1)) : cycleFold m (k : ℕ) = k := by
-  rcases Nat.eq_zero_or_pos m with rfl | hm
-  · exact Subsingleton.elim (α := Fin 1) _ _
-  · ext
-    rw [val_cycleFold, ZMod.val_natCast_of_lt (by omega)]
-    omega
-
-/-- The fold of the cycle maps onto the path. -/
-theorem cycleFold_surjective (m : ℕ) : Function.Surjective (cycleFold m) :=
-  fun k ↦ ⟨(k : ℕ), cycleFold_natCast k⟩
-
-/-- The fold identifies `x` with `-x`. -/
-@[simp]
-theorem cycleFold_neg (x : ZMod (2 * m)) : cycleFold m (-x) = cycleFold m x := by
-  rcases Nat.eq_zero_or_pos m with rfl | hm
-  · exact Subsingleton.elim (α := Fin 1) _ _
-  have : NeZero m := ⟨hm.ne'⟩
-  ext
-  rw [val_cycleFold, val_cycleFold, ZMod.neg_val]
-  have := x.val_lt
-  split_ifs with h
-  · simp [h]
-  · omega
-
-/-- **The blocks of the fold.** Two vertices of the cycle have the same image in the path exactly
-when they are equal or opposite. This needs `m ≥ 1`: for `m = 0` the cycle is `ℤ`, and the fold is
-constant. -/
-theorem cycleFold_eq_cycleFold_iff [NeZero m] {x y : ZMod (2 * m)} :
-    cycleFold m x = cycleFold m y ↔ x = y ∨ x = -y := by
-  rw [← ZMod.natAbs_valMinAbs_eq_natAbs_valMinAbs, ZMod.valMinAbs_natAbs_eq_min,
-    ZMod.valMinAbs_natAbs_eq_min, ← val_cycleFold, ← val_cycleFold, Fin.val_inj]
 
 /-- The image under the fold of the row of the walk on the cycle at the residue of a vertex `k` of
 the path is the row at `k` of the walk on the path. -/
 private theorem bernoulliMeasure_cycleFold_natCast [NeZero m] (k : Fin (m + 1)) :
-    bernoulliMeasure (cycleFold m ((k : ℕ) + 1)) (cycleFold m ((k : ℕ) - 1)) half =
+    bernoulliMeasure (ZMod.cycleFold m ((k : ℕ) + 1)) (ZMod.cycleFold m ((k : ℕ) - 1)) half =
       pathStep m k := by
-  have hadd (hk : k ≠ Fin.last m) : cycleFold m ((k : ℕ) + 1) = k + 1 := by
-    rw [← cycleFold_natCast (k + 1), Fin.val_add_one_of_lt (Fin.lt_last_iff_ne_last.2 hk),
+  have hadd (hk : k ≠ Fin.last m) : ZMod.cycleFold m ((k : ℕ) + 1) = k + 1 := by
+    rw [← ZMod.cycleFold_natCast (k + 1), Fin.val_add_one_of_lt (Fin.lt_last_iff_ne_last.2 hk),
       Nat.cast_add_one]
-  have hsub (hk : k ≠ 0) : cycleFold m ((k : ℕ) - 1) = k - 1 := by
+  have hsub (hk : k ≠ 0) : ZMod.cycleFold m ((k : ℕ) - 1) = k - 1 := by
     have hk' : 1 ≤ (k : ℕ) := Nat.one_le_iff_ne_zero.2 (Fin.val_ne_zero_iff.2 hk)
-    rw [← cycleFold_natCast (k - 1), Fin.val_sub_one_of_ne_zero hk, Nat.cast_sub hk', Nat.cast_one]
+    rw [← ZMod.cycleFold_natCast (k - 1), Fin.val_sub_one_of_ne_zero hk, Nat.cast_sub hk',
+      Nat.cast_one]
   rcases eq_or_ne k 0 with rfl | h₀
   · -- Both neighbours of `0` in the cycle are mapped to `1`.
     have h := hadd Fin.last_pos'.ne
-    have h' : cycleFold m (((0 : Fin (m + 1)) : ℕ) - 1) = 0 + 1 := by
-      rw [← h, ← cycleFold_neg]
+    have h' : ZMod.cycleFold m (((0 : Fin (m + 1)) : ℕ) - 1) = 0 + 1 := by
+      rw [← h, ← ZMod.cycleFold_neg]
       simp
     rw [h, h', bernoulliMeasure_self_eq_dirac, zero_add, pathStep_apply_zero]
   rcases eq_or_ne k (Fin.last m) with rfl | h
   · -- Both neighbours of `m` in the cycle are mapped to `m - 1`.
     have h := hsub h₀
-    have h' : cycleFold m (((Fin.last m : Fin (m + 1)) : ℕ) + 1) = Fin.last m - 1 := by
-      rw [← h, ← cycleFold_neg]
+    have h' : ZMod.cycleFold m (((Fin.last m : Fin (m + 1)) : ℕ) + 1) = Fin.last m - 1 := by
+      rw [← h, ← ZMod.cycleFold_neg]
       congr 1
       -- `-(m + 1) = m - 1` modulo `2m`.
       have h2m : ((2 * m : ℕ) : ZMod (2 * m)) = 0 := ZMod.natCast_self _
@@ -197,17 +156,18 @@ private theorem bernoulliMeasure_cycleFold_natCast [NeZero m] (k : Fin (m + 1)) 
 symmetric nearest-neighbour walk on the cycle onto the walk on the path `{0, …, m}` with reflection
 at both ends. -/
 theorem isLumping_cycleStep_pathStep (m : ℕ) [NeZero m] :
-    (cycleStep (2 * m) half).IsLumping (cycleFold m) (pathStep m) := by
+    (cycleStep (2 * m) half).IsLumping (ZMod.cycleFold m) (pathStep m) := by
   refine Kernel.isLumping_def.2 fun x t ↦ ?_
   rw [← Measure.map_apply .of_discrete (measurableSet_singleton t), cycleStep_apply,
     map_bernoulliMeasure' _ _ .of_discrete, ← bernoulliMeasure_cycleFold_natCast]
-  -- The vertex `x` is the residue of `k = cycleFold m x` or its opposite.
-  rcases cycleFold_eq_cycleFold_iff.1 (cycleFold_natCast (cycleFold m x)).symm with h | h
+  -- The vertex `x` is the residue of `k = ZMod.cycleFold m x` or its opposite.
+  rcases ZMod.cycleFold_eq_cycleFold_iff.1
+    (ZMod.cycleFold_natCast (ZMod.cycleFold m x)).symm with h | h
   · rw [← h]
   · rw [← bernoulliMeasure_symm, symm_half]
-    generalize ((cycleFold m x : ℕ) : ZMod (2 * m)) = y at h ⊢
+    generalize ((ZMod.cycleFold m x : ℕ) : ZMod (2 * m)) = y at h ⊢
     subst h
-    rw [← cycleFold_neg (-y + 1), ← cycleFold_neg (-y - 1)]
+    rw [← ZMod.cycleFold_neg (-y + 1), ← ZMod.cycleFold_neg (-y - 1)]
     congr 3 <;> ring
 
 /-- The walk on the path is irreducible. -/
@@ -218,7 +178,7 @@ instance isIrreducible_pathStep (m : ℕ) : Kernel.IsIrreducible Measure.count (
     simp
   · have : NeZero m := ⟨hm.ne'⟩
     exact (isLumping_cycleStep_pathStep m).isIrreducible .of_discrete (isIrreducible_cycleStep half)
-      (cycleFold_surjective m)
+      (ZMod.cycleFold_surjective m)
 
 /-! ### The spectrum -/
 
@@ -272,17 +232,10 @@ distinct numbers `cos (πj/m)` for `0 ≤ j ≤ m`. -/
 theorem charpoly_transitionMatrix_pathStep (m : ℕ) :
     (pathStep m).transitionMatrix.charpoly =
       ∏ j ∈ range (m + 1), (X - C (cos (Real.pi * j / m))) := by
-  have hmem (j : Fin (m + 1)) : Real.pi * (j : ℕ) / m ∈ Set.Icc 0 Real.pi := by
-    have hj : ((j : ℕ) : ℝ) ≤ m := Nat.cast_le.2 (Nat.le_of_lt_succ j.is_lt)
-    refine ⟨by positivity, ?_⟩
-    rw [mul_div_assoc]
-    exact mul_le_of_le_one_right Real.pi_pos.le (div_le_one_of_le₀ hj (by positivity))
-  have hinj : Function.Injective fun j : Fin (m + 1) ↦ cos (Real.pi * (j : ℕ) / m) := fun i j h ↦ by
-    have h' := Real.injOn_cos (hmem i) (hmem j) h
-    rcases Nat.eq_zero_or_pos m with rfl | hm
-    · exact Subsingleton.elim (α := Fin 1) _ _
-    · field_simp at h'
-      exact Fin.ext (by exact_mod_cast h')
+  -- The eigenvalues are the extremal points of the Chebyshev polynomial `T_m`, which are distinct.
+  have hinj : Function.Injective fun j : Fin (m + 1) ↦ cos (Real.pi * (j : ℕ) / m) := fun i j h ↦
+    Fin.ext ((Chebyshev.strictAntiOn_node m).injOn (mem_coe.2 (mem_range.2 i.is_lt))
+      (mem_coe.2 (mem_range.2 j.is_lt)) (by simpa only [Chebyshev.node, mul_comm] using h))
   obtain ⟨P, hP⟩ := (pathStep m).transitionMatrix.exists_mul_eq_mul_diagonal_of_isRoot_charpoly
     hinj fun j ↦ by
       rw [← Matrix.mem_spectrum_iff_isRoot_charpoly, Matrix.mem_spectrum_iff_exists_mulVec_eq_smul]
@@ -349,7 +302,7 @@ theorem trace_fundamentalMatrix_pathStep {m : ℕ} [NeZero m] (π : Measure (Fin
   -- `K = 1/2 + s` and `K' - K = s`, with `s` the sum of `1 / (1 - λ)` over the roots of `q`.
   have h₁ := Kernel.trace_fundamentalMatrix_eq_sum_roots (κ := pathStep m) (π := π)
   have h₂ := (isLumping_cycleStep_pathStep m).trace_fundamentalMatrix_sub_eq_sum_roots
-    (π := uniformOn Set.univ) (π' := π) (cycleFold_surjective m)
+    (π := uniformOn Set.univ) (π' := π) (ZMod.cycleFold_surjective m)
   rw [hpath', Multiset.erase_cons_head, Multiset.map_cons, Multiset.sum_cons] at h₁
   rw [hcycle, add_tsub_cancel_left, trace_fundamentalMatrix_cycleStep coe_half] at h₂
   have h : ((pathStep m).fundamentalMatrix π).trace =

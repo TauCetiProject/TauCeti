@@ -22,7 +22,7 @@ quotient of the two characteristic polynomials is `X² - 1/4`, and Kemeny's cons
 open MeasureTheory Polynomial ProbabilityTheory TauCeti.Probability unitInterval
 
 /-- The fold of the cycle of length `6` lumps the symmetric walk onto the walk on the path. -/
-example : (cycleStep 6 half).IsLumping (cycleFold 3) (pathStep 3) :=
+example : (cycleStep 6 half).IsLumping (ZMod.cycleFold 3) (pathStep 3) :=
   isLumping_cycleStep_pathStep 3
 
 /-- The transition matrix of the walk on the path `0 — 1 — 2 — 3`. -/

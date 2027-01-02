@@ -82,28 +82,6 @@ variable {n : ℕ} [NeZero n]
 
 /-! ### The spectrum -/
 
-/-- The discrete Fourier transform of the first column `p e₋₁ + (1 - p) e₁` of the transition matrix
-of the nearest-neighbour walk takes at `k` the value `cos θ + i (2p - 1) sin θ`, with
-`θ = 2πk/n`. -/
-private theorem dft_cycleStep (p : I) (k : ZMod n) :
-    ZMod.dft (Pi.single (-1) (p : ℂ) + Pi.single 1 (1 - p : ℂ)) k =
-      ((cos (2 * π * k.val / n) : ℝ) : ℂ) +
-        (((2 * p - 1) * sin (2 * π * k.val / n) : ℝ) : ℂ) * Complex.I := by
-  set θ : ℝ := 2 * π * k.val / n with hθ
-  -- The character of index `k` takes the value `exp (i θ)` at `1`.
-  have hexp : ZMod.stdAddChar k = Complex.exp (θ * Complex.I) := by
-    rw [ZMod.stdAddChar_apply, ZMod.toCircle_apply, hθ]
-    congr 1
-    push_cast
-    ring
-  have hexp' : ZMod.stdAddChar (-k) = Complex.cos θ - Complex.sin θ * Complex.I := by
-    rw [AddChar.map_neg_eq_inv, hexp, ← Complex.exp_neg, ← neg_mul, Complex.exp_mul_I,
-      Complex.cos_neg, Complex.sin_neg, neg_mul, sub_eq_add_neg]
-  rw [Complex.exp_mul_I] at hexp
-  simp only [map_add, dft_single, Pi.add_apply, neg_mul, one_mul, neg_neg, hexp, hexp', smul_eq_mul]
-  push_cast
-  ring
-
 /-- **The characteristic polynomial of the nearest-neighbour walk on the cycle.** Over `ℂ` it is
 `∏_{k < n} (X - (cos θ + i (2p - 1) sin θ))` with `θ = 2πk/n`. -/
 theorem charpoly_map_transitionMatrix_cycleStep (p : I) :
@@ -115,8 +93,14 @@ theorem charpoly_map_transitionMatrix_cycleStep (p : I) :
       Pi.single (-1) (p : ℂ) + Pi.single 1 (1 - p : ℂ) := by
     ext x
     simp [Pi.single_apply, apply_ite ((↑) : ℝ → ℂ)]
+  have hdft (k : ZMod n) : ZMod.dft (Pi.single (-1) (p : ℂ) + Pi.single 1 (1 - p : ℂ)) k =
+      ((cos (2 * π * k.val / n) : ℝ) : ℂ) +
+        (((2 * p - 1) * sin (2 * π * k.val / n) : ℝ) : ℂ) * Complex.I := by
+    rw [dft_single_neg_one_add_single_one]
+    push_cast
+    ring
   rw [transitionMatrix_cycleStep, map_circulant, hfun, charpoly_circulant]
-  simp_rw [dft_cycleStep]
+  simp_rw [hdft]
   exact ZMod.prod_val_eq_prod_range fun k : ℕ ↦ X - C (((cos (2 * π * k / n) : ℝ) : ℂ) +
     (((2 * p - 1) * sin (2 * π * k / n) : ℝ) : ℂ) * Complex.I)
 
@@ -144,7 +128,8 @@ theorem spectrum_map_transitionMatrix_cycleWalk (p : I) :
       (Pi.single 0 2⁻¹ + (2⁻¹ : ℂ) • (Pi.single (-1) (p : ℂ) + Pi.single 1 (1 - p : ℂ))) k =
       (((1 + cos (2 * π * k.val / n)) / 2 : ℝ) : ℂ) +
         (((2 * p - 1) * sin (2 * π * k.val / n) / 2 : ℝ) : ℂ) * Complex.I := by
-    rw [map_add, map_smul, Pi.add_apply, Pi.smul_apply, dft_cycleStep, dft_single]
+    rw [map_add, map_smul, Pi.add_apply, Pi.smul_apply, dft_single_neg_one_add_single_one,
+      dft_single]
     simp only [zero_mul, neg_zero, AddChar.map_zero_eq_one, smul_eq_mul]
     push_cast
     ring
