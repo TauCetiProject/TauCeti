@@ -37,6 +37,13 @@ laws, which is why it is used in lower bounds involving many independent observa
 
 ## Main results
 
+* `MeasureTheory.Measure.hellingerAffinity_eq_integral_sqrt_rnDeriv` expresses the affinity
+  as the integral of the square root of the Radon–Nikodym derivative.
+* `MeasureTheory.Measure.integral_two_mul_sqrt_rnDeriv_sub_one` identifies the mean of
+  `2 (√(dP/dQ) - 1)` under a probability law `Q` with `-sqHellinger P Q` for finite `P`.
+* `MeasureTheory.Measure.AbsolutelyContinuous.sqHellinger_eq_norm_sub_sq` expresses the
+  squared distance of probability laws as the squared norm of the difference in `L²(μ)`.
+
 * `TauCeti.hellingerAffinity_eq_toReal_hellingerIntegral`, `TauCeti.hellingerIntegral_one_half`:
   for σ-finite measures the affinity is the `toReal` value of the Hellinger integral of order `1/2`,
   and for finite measures that integral is the affinity.
@@ -172,6 +179,16 @@ theorem _root_.MeasureTheory.Measure.hellingerAffinity_eq_integral_sqrt_rnDeriv
   simpa using toReal_lintegral_rpow_half_mul (P.measurable_rnDeriv Q).aemeasurable
     (g := fun _ ↦ 1) aemeasurable_const (P.rnDeriv_lt_top Q)
     (ae_of_all _ fun _ ↦ ENNReal.one_lt_top)
+
+/-- For finite `P` and probability `Q`, the `Q`-mean of `2 (√(dP/dQ) - 1)` equals
+`-sqHellinger P Q`, even when `P` has a singular part relative to `Q`. -/
+theorem _root_.MeasureTheory.Measure.integral_two_mul_sqrt_rnDeriv_sub_one
+    (P Q : Measure X) [IsFiniteMeasure P] [IsProbabilityMeasure Q] :
+    ∫ x, 2 * (√(P.rnDeriv Q x).toReal - 1) ∂Q = -sqHellinger P Q := by
+  have hi := (P.memLp_two_sqrt_toReal_rnDeriv Q).integrable one_le_two
+  rw [integral_const_mul, integral_sub hi (integrable_const 1), sqHellinger_def,
+    P.hellingerAffinity_eq_integral_sqrt_rnDeriv, integral_const, probReal_univ, one_smul]
+  ring
 
 /-- At order `1/2`, the Hellinger integral of finite measures is the Hellinger affinity. -/
 theorem hellingerIntegral_one_half (P Q : Measure X) [IsFiniteMeasure P] [IsFiniteMeasure Q] :
@@ -331,6 +348,16 @@ theorem sqHellinger_eq_integral {μ : Measure X} [SigmaFinite μ] (hP : P ≪ μ
   simp only [probReal_univ]
   ring
 
+/-- For probability laws dominated by a σ-finite measure `μ`, the squared Hellinger distance
+is the squared `L²(μ)` norm of the difference of the square-root densities. -/
+theorem _root_.MeasureTheory.Measure.AbsolutelyContinuous.sqHellinger_eq_norm_sub_sq
+    {μ : Measure X} [SigmaFinite μ] (hP : P ≪ μ) (hQ : Q ≪ μ) :
+    sqHellinger P Q = ‖(P.memLp_two_sqrt_toReal_rnDeriv μ).toLp -
+      (Q.memLp_two_sqrt_toReal_rnDeriv μ).toLp‖ ^ 2 := by
+  rw [sqHellinger_eq_integral hP hQ, ← MemLp.toLp_sub,
+    L2.norm_sq_eq_integral_sq_of_ae_eq (MemLp.coeFn_toLp _)]
+  simp only [Pi.sub_apply]
+
 /-- For probability measures, the Hellinger distance `√(sqHellinger P Q)` is the `L²(μ)` seminorm
 of `√(dP/dμ) - √(dQ/dμ)` for every σ-finite measure `μ` dominating `P` and `Q`. -/
 theorem ofReal_sqrt_sqHellinger_eq_eLpNorm {μ : Measure X} [SigmaFinite μ] (hP : P ≪ μ)
@@ -357,22 +384,6 @@ theorem sqHellinger_eq_zero_iff : sqHellinger P Q = 0 ↔ P = Q := by
   rw [Pi.zero_apply, sq_eq_zero_iff, sub_eq_zero,
     Real.sqrt_inj ENNReal.toReal_nonneg ENNReal.toReal_nonneg] at hx
   exact (ENNReal.toReal_eq_toReal_iff' hPx hQx).mp hx
-
-/-- The mean square-root likelihood increment is the negative squared distance between
-the two square-root densities in `L²(μ)`, even if `P` has a singular part relative to `Q`. -/
-theorem _root_.MeasureTheory.Measure.AbsolutelyContinuous.integral_two_mul_sqrt_rnDeriv_sub_one
-    {μ : Measure X} [SigmaFinite μ] (hP : P ≪ μ) (hQ : Q ≪ μ) :
-    ∫ x, 2 * (√(P.rnDeriv Q x).toReal - 1) ∂Q =
-      -‖(P.memLp_two_sqrt_toReal_rnDeriv μ).toLp -
-        (Q.memLp_two_sqrt_toReal_rnDeriv μ).toLp‖ ^ 2 := by
-  have hi := (P.memLp_two_sqrt_toReal_rnDeriv Q).integrable one_le_two
-  rw [integral_const_mul, integral_sub hi (integrable_const 1), ← MemLp.toLp_sub,
-    L2.norm_sq_eq_integral_sq_of_ae_eq (MemLp.coeFn_toLp _)]
-  change _ = -(∫ x, (√(P.rnDeriv μ x).toReal - √(Q.rnDeriv μ x).toReal) ^ 2 ∂μ)
-  rw [← sqHellinger_eq_integral hP hQ, sqHellinger_def,
-    P.hellingerAffinity_eq_integral_sqrt_rnDeriv]
-  simp only [integral_const, probReal_univ, one_smul]
-  ring
 
 end Probability
 

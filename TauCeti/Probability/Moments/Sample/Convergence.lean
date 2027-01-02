@@ -10,8 +10,10 @@ public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.BoundedInProbability
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.SquaredNorm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 import TauCeti.Probability.Moments.Pi
 import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.Moments.Sample.Mean
@@ -106,10 +108,14 @@ theorem Integrable.tendstoInProbability_sum_sub {c : ℝ} (hg : Integrable g P)
     (hmean : Tendsto (fun n : ℕ ↦ n * ∫ x, W n x ∂P) atTop (𝓝 c)) :
     TendstoInProbability (fun n ↦ Measure.pi fun _ : Fin n ↦ P)
       (fun (n : ℕ) x ↦ ∑ i, W n (x i) - (√n)⁻¹ * ∑ i, g (x i)) atTop c := by
-  have hL1 : Tendsto (fun n : ℕ ↦ eLpNorm ((fun x ↦ √n * W n x) - g) 1 P) atTop (𝓝 0) :=
-    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le)
-      fun _ ↦ eLpNorm_le_eLpNorm_of_exponent_le one_le_two
-  have hg0 := hL1.integral_eq_zero_of_sqrt_mul hmean
+  have hL1 := tendsto_eLpNorm_zero_of_exponent_le (p := 1) one_le_two hlim
+  have ht : Tendsto (fun n : ℕ ↦ √(n : ℝ)) atTop atTop :=
+    Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
+  have hg0 := hL1.integral_eq_zero_of_tendsto_smul_integral ht (c := c) (by
+    simp only [integral_const_mul, smul_eq_mul, ← mul_assoc, Real.mul_self_sqrt (Nat.cast_nonneg _)]
+    exact hmean)
+  have hW := (memLp_one_iff_integrable.2 hg).eventually_memLp_of_tendsto_eLpNorm_smul_sub
+    (W := W) (a := fun n : ℕ ↦ √n) one_ne_zero (ht.eventually (eventually_ne_atTop 0)) hL1
   refine .of_tendsto_center hmean fun ε hε ↦ ?_
   have hb : Tendsto (fun n : ℕ ↦ eLpNorm ((fun x ↦ √n * W n x) - g) 2 P ^ 2 /
       ENNReal.ofReal ε ^ 2) atTop (𝓝 0) := by
@@ -118,13 +124,8 @@ theorem Integrable.tendstoInProbability_sum_sub {c : ℝ} (hg : Integrable g P)
     simpa using h
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hb
     (.of_forall fun _ ↦ zero_le) ?_
-  filter_upwards [hlim.eventually_lt_const ENNReal.zero_lt_top,
-    eventually_gt_atTop 0] with n hW h0
-  have hn : 0 < √(n : ℝ) := Real.sqrt_pos.2 (Nat.cast_pos.2 h0)
-  have hi : Integrable (W n) P := by
-    have hr := ((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 hW).integrable one_le_two
-    refine ((hr.add hg).const_mul (√(n : ℝ))⁻¹).congr (.of_forall fun x ↦ ?_)
-    simp [inv_mul_cancel_left₀ hn.ne']
+  filter_upwards [hW, ht.eventually (eventually_gt_atTop 0)] with n hw hn
+  have hi := memLp_one_iff_integrable.1 hw
   have hint : ∫ x, (W n x - (√n)⁻¹ * g x) ∂P = ∫ x, W n x ∂P := by
     rw [integral_sub hi (hg.const_mul _),
       integral_const_mul, hg0, mul_zero, sub_zero]
@@ -143,7 +144,8 @@ theorem Integrable.tendstoInProbability_sum_sub {c : ℝ} (hg : Integrable g P)
   simp only [Set.mem_ofPred_eq, Real.dist_eq, Finset.sum_sub_distrib, Finset.mul_sum,
     Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
 
-/-- The quadratic part of the expansion: `∑ i, W n (x i) ^ 2 → ∫ g ^ 2` in probability. -/
+/-- If `g ∈ L²(P)` and `√n W n → g` in `L²(P)`, then `∑ i, W n (x i) ^ 2 → ∫ g² dP`
+in probability under `P^n`. -/
 theorem MemLp.tendstoInProbability_sum_sq (hg : MemLp g 2 P)
     (hlim : Tendsto (fun n : ℕ ↦ eLpNorm ((fun x ↦ √n * W n x) - g) 2 P) atTop (𝓝 0)) :
     TendstoInProbability (fun n ↦ Measure.pi fun _ : Fin n ↦ P)

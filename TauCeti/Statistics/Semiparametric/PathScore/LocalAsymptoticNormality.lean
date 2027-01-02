@@ -11,7 +11,7 @@ import Mathlib.Analysis.Calculus.Deriv.Slope
 import TauCeti.InformationTheory.Hellinger.Basic
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
 import TauCeti.MeasureTheory.Function.Lp.Integral.L2NormSq
-import TauCeti.Probability.ProductMeasure.SumLogExpansion
+import TauCeti.Probability.Moments.Sample.SumLogExpansion
 
 /-!
 # Local asymptotic normality along a differentiable path
@@ -34,6 +34,10 @@ For the Gaussian shift `Q t = N(t, 1)`, with score `g x = x`, the expansion hold
 the log likelihood ratio of a sample is `n^{-1/2} ∑ i, x i - 1 / 2`.
 
 ## Main results
+
+* `HasPathScore.tendsto_eLpNorm_inv_mul_sqrt_rnDeriv_sub` and
+  `HasPathScore.tendsto_inv_sq_mul_integral_sqrt_rnDeriv` give the normalized increment
+  and mean limits as `t ↓ 0`.
 
 * `MeasureTheory.Measure.HasPathScore.tendstoInProbability_sum_log_rnDeriv_sub`: the expansion for
   a score given as a function.
@@ -58,24 +62,23 @@ namespace MeasureTheory.Measure
 
 variable {X : Type*} [MeasurableSpace X] {ν : Measure X} {Q : ℝ → Measure X} {g : X → ℝ}
 
-/-- The normalized increments `2 √n (√(dQ_t/dQ_0) - 1)`, `t = 1 / √n`, converge to the score in
-`L²(Q 0)`. -/
-theorem HasPathScore.tendsto_eLpNorm_sqrt_rnDeriv [SigmaFinite ν]
+/-- As `t ↓ 0`, the normalized increments `2 (√(dQ_t/dQ_0) - 1) / t` converge to the path
+score in `L²(Q 0)`. -/
+theorem HasPathScore.tendsto_eLpNorm_inv_mul_sqrt_rnDeriv_sub [SigmaFinite ν]
     [∀ t, SigmaFinite (Q t)] (h : HasPathScore ν Q g) :
-    Tendsto (fun n : ℕ ↦ eLpNorm ((fun x ↦ √n *
-      (2 * (√((Q (√n)⁻¹).rnDeriv (Q 0) x).toReal - 1))) - g) 2 (Q 0)) atTop (𝓝 0) := by
-  have ht : Tendsto (fun n : ℕ ↦ (√(n : ℝ))⁻¹) atTop (𝓝[>] 0) :=
-    tendsto_inv_atTop_nhdsGT_zero.comp (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
-  have hb := ENNReal.Tendsto.const_mul (a := 2) (h.tendsto.comp ht) (.inr ENNReal.ofNat_ne_top)
+    Tendsto (fun t : ℝ ↦ eLpNorm ((fun x ↦ t⁻¹ *
+      (2 * (√((Q t).rnDeriv (Q 0) x).toReal - 1))) - g) 2 (Q 0)) (𝓝[>] 0) (𝓝 0) := by
+  have hb := ENNReal.Tendsto.const_mul (a := 2) h.tendsto (.inr ENNReal.ofNat_ne_top)
   rw [mul_zero] at hb
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hb
     (.of_forall fun _ ↦ zero_le) ?_
-  filter_upwards [eventually_gt_atTop 0] with n h0
-  have hconst : 2 * (ENNReal.ofReal ((√(n : ℝ))⁻¹)⁻¹ * eLpNorm (pathRemainder ν Q g (√n)⁻¹) 2 ν) =
-      eLpNorm ((2 * √(n : ℝ)) • pathRemainder ν Q g (√n)⁻¹) 2 ν := by
-    rw [eLpNorm_const_smul, Real.eNorm_of_nonneg (by positivity), inv_inv,
+  filter_upwards [self_mem_nhdsWithin] with t ht
+  rw [mem_Ioi] at ht
+  have hconst : 2 * (ENNReal.ofReal t⁻¹ * eLpNorm (pathRemainder ν Q g t) 2 ν) =
+      eLpNorm ((2 * t⁻¹) • pathRemainder ν Q g t) 2 ν := by
+    rw [eLpNorm_const_smul, Real.eNorm_of_nonneg (by positivity),
       ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat, mul_assoc]
-  rw [Function.comp_apply, hconst, ← eLpNorm_sqrt_toReal_rnDeriv_smul (h.absolutelyContinuous 0)]
+  rw [hconst, ← eLpNorm_sqrt_toReal_rnDeriv_smul (h.absolutelyContinuous 0)]
   refine eLpNorm_mono_ae ?_ ?_
   · refine (aestronglyMeasurable_sqrt_toReal_rnDeriv_smul_iff (h.absolutelyContinuous 0)).2 ?_
     have hg : AEStronglyMeasurable g (Q 0) := by
@@ -84,26 +87,23 @@ theorem HasPathScore.tendsto_eLpNorm_sqrt_rnDeriv [SigmaFinite ν]
     exact (((measurable_sqrt_toReal_rnDeriv _ _).sub_const 1).const_mul 2 |>.const_mul
       _).aestronglyMeasurable.sub hg
   filter_upwards [ae_sqrt_toReal_rnDeriv_mul_sqrt_toReal_rnDeriv
-    (Q (√n)⁻¹) (Q 0) ν] with x hx
+    (Q t) (Q 0) ν] with x hx
   by_cases hx0 : (Q 0).rnDeriv ν x = 0
   · simp only [hx0, ENNReal.toReal_zero, Real.sqrt_zero, zero_smul, norm_zero, norm_nonneg]
   refine le_of_eq (congrArg _ ?_)
   simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, pathRemainder_apply, ← hx hx0]
   field_simp
 
-/-- The means of the increments `2 (√(dQ_t/dQ_0) - 1)`, `t = 1 / √n`, are `-‖g‖² / (4 n)` to first
-order. Mean zero of the score would only give `o(1 / √n)`. -/
-private theorem HasPathScore.tendsto_mul_integral_sqrt_rnDeriv [SigmaFinite ν]
+/-- As `t ↓ 0`, the mean of `2 (√(dQ_t/dQ_0) - 1)` is `-t² ‖g‖² / 4 + o(t²)`. -/
+theorem HasPathScore.tendsto_inv_sq_mul_integral_sqrt_rnDeriv [SigmaFinite ν]
     [∀ t, IsProbabilityMeasure (Q t)] (h : HasPathScore ν Q g) :
-    Tendsto (fun n : ℕ ↦ n * ∫ x, 2 * (√((Q (√n)⁻¹).rnDeriv (Q 0) x).toReal - 1) ∂Q 0) atTop
-      (𝓝 (-(∫ x, g x ^ 2 ∂Q 0) / 4)) := by
+    Tendsto (fun t : ℝ ↦ (t ^ 2)⁻¹ * ∫ x, 2 * (√((Q t).rnDeriv (Q 0) x).toReal - 1) ∂Q 0)
+      (𝓝[>] 0) (𝓝 (-(∫ x, g x ^ 2 ∂Q 0) / 4)) := by
   set G := h.memLp_mul_sqrt.toLp
-  have ht : Tendsto (fun n : ℕ ↦ (√(n : ℝ))⁻¹) atTop (𝓝[>] 0) :=
-    tendsto_inv_atTop_nhdsGT_zero.comp (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
   -- `‖(S t - S 0) / t‖² → ‖G / 2‖² = ‖g‖² / 4` as `t ↓ 0`
   have hd := h.hasDerivWithinAt_toLp_sqrt
   rw [← hasDerivWithinAt_Ioi_iff_Ici, hasDerivWithinAt_iff_tendsto_slope' (lt_irrefl 0)] at hd
-  have hlim := ((hd.comp ht).norm.pow 2).neg
+  have hlim := (hd.norm.pow 2).neg
   have hG : ‖G‖ ^ 2 = ∫ x, g x ^ 2 ∂Q 0 := by
     rw [← integral_toReal_rnDeriv_mul (h.absolutelyContinuous 0),
       L2.norm_sq_eq_integral_sq_of_ae_eq h.memLp_mul_sqrt.coeFn_toLp]
@@ -112,9 +112,10 @@ private theorem HasPathScore.tendsto_mul_integral_sqrt_rnDeriv [SigmaFinite ν]
     rw [norm_smul, mul_pow, hG, Real.norm_of_nonneg (by positivity)]
     ring
   rw [hlimit] at hlim
-  refine hlim.congr fun n ↦ ?_
-  rw [(h.absolutelyContinuous _).integral_two_mul_sqrt_rnDeriv_sub_one (h.absolutelyContinuous 0)]
-  simp [slope_def_module, norm_smul, mul_pow, Real.sq_sqrt n.cast_nonneg]
+  refine hlim.congr fun t ↦ ?_
+  rw [integral_two_mul_sqrt_rnDeriv_sub_one,
+    (h.absolutelyContinuous t).sqHellinger_eq_norm_sub_sq (h.absolutelyContinuous 0)]
+  simp [slope_def_module, norm_smul, mul_pow, inv_pow]
 
 /-- **Local asymptotic normality along a differentiable path** (van der Vaart, Theorem 7.2 and
 Lemma 25.14). Let `t ↦ Q t` be a path of probability measures with score `g`, and let `x` be a
@@ -130,8 +131,13 @@ theorem HasPathScore.tendstoInProbability_sum_log_rnDeriv_sub [SigmaFinite ν]
     TauCeti.TendstoInProbability (fun n ↦ Measure.pi fun _ : Fin n ↦ Q 0) (fun (n : ℕ) x ↦
       ∑ i, Real.log ((Q (√n)⁻¹).rnDeriv (Q 0) (x i)).toReal
         - ((√n)⁻¹ * ∑ i, g (x i) - (∫ x, g x ^ 2 ∂Q 0) / 2)) atTop (0 : ℝ) := by
+  have ht : Tendsto (fun n : ℕ ↦ (√(n : ℝ))⁻¹) atTop (𝓝[>] 0) :=
+    tendsto_inv_atTop_nhdsGT_zero.comp (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
+  have hlim := h.tendsto_eLpNorm_inv_mul_sqrt_rnDeriv_sub.comp ht
+  have hmean := h.tendsto_inv_sq_mul_integral_sqrt_rnDeriv.comp ht
+  simp only [Function.comp_def, inv_inv, inv_pow, Real.sq_sqrt (Nat.cast_nonneg _)] at hlim hmean
   have hmain := h.memLp.tendstoInProbability_sum_two_mul_log_one_add_sub
-    h.tendsto_eLpNorm_sqrt_rnDeriv h.tendsto_mul_integral_sqrt_rnDeriv
+    (W := fun n x ↦ 2 * (√((Q (√n)⁻¹).rnDeriv (Q 0) x).toReal - 1)) hlim hmean
   refine hmain.of_dist_le (.of_forall fun n ↦ .of_forall fun x ↦ le_of_eq ?_)
   have hlog (r : ℝ≥0∞) : 2 * Real.log (1 + 2 * (√r.toReal - 1) / 2) = Real.log r.toReal := by
     rw [mul_div_cancel_left₀ _ two_ne_zero, add_sub_cancel, Real.log_sqrt ENNReal.toReal_nonneg,

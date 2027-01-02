@@ -8,7 +8,8 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.Topology.UniformSpace.UniformConvergence
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
+import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
 import TauCeti.Topology.UniformSpace.HeineCantor
@@ -28,6 +29,10 @@ Conversely, a family tending to `0` in `L^∞` is eventually small almost everyw
 
 In particular, uniform convergence on a measurable set `K` is convergence in `L^∞` of the
 restricted measure (`TauCeti.tendsto_eLpNorm_top_sub_of_tendstoUniformlyOn`).
+
+For `p ≠ 0`, if `a i • W i` converges in `Lᵖ` to an `Lᵖ` function and `a i` is eventually nonzero,
+then `W i` eventually belongs to `Lᵖ`
+(`MeasureTheory.MemLp.eventually_memLp_of_tendsto_eLpNorm_smul_sub`).
 
 Convergence to zero of the `Lᵖ` seminorms passes to smaller measures, for instance to the
 restriction to a smaller set (`TauCeti.tendsto_eLpNorm_zero_of_measure_le`).
@@ -286,35 +291,14 @@ theorem MeasureTheory.MemLp.tendsto_eLpNorm_restrict_of_tendsto_measure {α E ι
     simpa [ENNReal.zero_rpow_of_pos (inv_pos.2 hp')] using
       (tendsto_setLIntegral_zero hfin h).ennrpow_const (1 / p.toReal)
 
-
-variable {X : Type*} [MeasurableSpace X] {P : Measure X} {W : ℕ → X → ℝ} {g : X → ℝ}
-
-/-- Eventually `√n W n - g`, hence `W n`, is square integrable. -/
-theorem MeasureTheory.MemLp.eventually_memLp_of_tendsto_eLpNorm_sqrt_mul (hg : MemLp g 2 P)
-    (hlim : Tendsto (fun n : ℕ ↦ eLpNorm ((fun x ↦ √n * W n x) - g) 2 P) atTop (𝓝 0)) :
-    ∀ᶠ n in atTop, MemLp (W n) 2 P := by
-  filter_upwards [hlim.eventually_lt_const ENNReal.zero_lt_top, eventually_gt_atTop 0] with n hn h0
-  have hn' : √(n : ℝ) ≠ 0 := (Real.sqrt_pos.2 (Nat.cast_pos.2 h0)).ne'
-  have h := (((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 hn).add hg).const_mul (√(n : ℝ))⁻¹
-  refine h.ae_eq (.of_forall fun x ↦ ?_)
-  simp [inv_mul_cancel_left₀ hn']
-
-/-- If `√n W n` converges to `g` in `L¹` and `n ∫ W n` converges to a finite limit,
-then `g` has integral zero. -/
-theorem Filter.Tendsto.integral_eq_zero_of_sqrt_mul {c : ℝ}
-    (hlim : Tendsto (fun n : ℕ ↦ eLpNorm ((fun x ↦ √n * W n x) - g) 1 P) atTop (𝓝 0))
-    (hmean : Tendsto (fun n : ℕ ↦ n * ∫ x, W n x ∂P) atTop (𝓝 c)) : ∫ x, g x ∂P = 0 := by
-  by_cases hg : Integrable g P
-  swap
-  · exact integral_undef hg
-  have hW : ∀ᶠ n : ℕ in atTop, Integrable (fun x ↦ √n * W n x) P := by
-    filter_upwards [hlim.eventually_lt_const ENNReal.zero_lt_top] with n hn
-    have hr := memLp_one_iff_integrable.1 ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 hn)
-    simpa using hr.add hg
-  have h0 := (tendsto_inv_atTop_zero.comp
-    (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)).mul hmean
-  rw [zero_mul] at h0
-  refine tendsto_nhds_unique (tendsto_integral_of_L1' g hW hlim)
-    (h0.congr fun n ↦ ?_)
-  rw [integral_const_mul, ← mul_assoc]
-  simp [← div_eq_inv_mul]
+/-- For `p ≠ 0`, if `a i • W i` converges in `Lᵖ` to `g ∈ Lᵖ` and the scalars are eventually
+nonzero, then `W i` eventually belongs to `Lᵖ`. -/
+theorem MeasureTheory.MemLp.eventually_memLp_of_tendsto_eLpNorm_smul_sub
+    {𝕜 E : Type*} [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {a : ι → 𝕜} {W : ι → α → E} {g : α → E} (hg : MemLp g p μ)
+    (hp : p ≠ 0) (ha : ∀ᶠ i in l, a i ≠ 0)
+    (hlim : Tendsto (fun i ↦ eLpNorm (a i • W i - g) p μ) l (𝓝 0)) :
+    ∀ᶠ i in l, MemLp (W i) p μ := by
+  filter_upwards [hlim.eventually_lt_const ENNReal.zero_lt_top, ha] with i hi hi'
+  have hr : MemLp (a i • W i - g) p μ := (memLp_iff_eLpNorm_of_ne_zero hp).2 hi
+  simpa only [sub_add_cancel, inv_smul_smul₀ hi'] using (hr.add hg).const_smul (a i)⁻¹

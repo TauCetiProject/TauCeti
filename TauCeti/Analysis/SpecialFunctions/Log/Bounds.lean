@@ -85,6 +85,9 @@ polynomial rate `x² / 2 - x³ / 3`.
 
 ## Main results
 
+* `Real.abs_two_mul_log_one_add_div_two_sub_le` bounds the quadratic approximation error
+  of `2 log (1 + w / 2)` by `δ w²` for `|w| ≤ δ ≤ 1`.
+
 * `Real.log_two_le_one`: `log 2 ≤ 1`.
 * `Real.one_lt_log_of_three_le`: `1 < log x` for `3 ≤ x`.
 * `Real.one_le_log_exp_one_mul_div`: `1 ≤ log (e N / s)` for `0 < s ≤ N`.
@@ -440,8 +443,8 @@ theorem geom_sum_le_pow_div_log {x : ℝ} (hx : 1 < x) (J : ℕ) :
   (TauCeti.geom_sum_le_pow_div_sub_one hx J).trans <| div_le_div_of_nonneg_left (by positivity)
     (log_pos hx) (log_le_sub_one_of_pos (zero_lt_one.trans hx))
 
-/-- The second-order Taylor bound for `2 log (1 + w / 2)` at `w = 0`. -/
-theorem abs_two_mul_log_sub_le {δ w : ℝ} (hδ : δ ≤ 1) (hw : |w| ≤ δ) :
+/-- For `|w| ≤ δ ≤ 1`, `2 log (1 + w / 2)` differs from `w - w² / 4` by at most `δ w²`. -/
+theorem abs_two_mul_log_one_add_div_two_sub_le {δ w : ℝ} (hδ : δ ≤ 1) (hw : |w| ≤ δ) :
     |2 * log (1 + w / 2) - w + w ^ 2 / 4| ≤ δ * w ^ 2 := by
   have h2 : |-(w / 2)| = |w| / 2 := by rw [abs_neg, abs_div, abs_two]
   have h := abs_neg_log_one_sub_sub_sum_Icc_le (x := -(w / 2)) (by rw [h2]; linarith) 2

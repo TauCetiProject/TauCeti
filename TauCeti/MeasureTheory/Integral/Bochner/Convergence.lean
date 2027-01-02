@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.WithDensity
+import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
@@ -16,6 +17,9 @@ import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 # Convergence estimates for Bochner integrals
 
 ## `L¹` convergence
+
+* `Filter.Tendsto.integral_eq_zero_of_tendsto_smul_integral` gives a zero integral for the
+  limit when the integrals converge after scaling by factors tending to infinity.
 
 `L¹` convergence is often produced in the Bochner form `∫ ω, ‖f i ω - g ω‖ ∂μ → 0` but consumed
 in the seminorm form `eLpNorm (f i - g) 1 μ → 0` (for instance by
@@ -514,3 +518,24 @@ theorem _root_.MeasureTheory.Integrable.tendsto_setIntegral_of_tendsto_setIntegr
     norm_integral_le_lintegral_norm (μ := P.restrict (B n)) g
 
 end TauCeti.MeasureTheory
+
+/-- If `F i → g` in `L¹` and `b i • ∫ F i` converges while `b i → +∞`, then `∫ g = 0`. -/
+theorem Filter.Tendsto.integral_eq_zero_of_tendsto_smul_integral
+    {ι X E : Type*} [MeasurableSpace X] {μ : Measure X} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {l : Filter ι} [l.NeBot] {F : ι → X → E} {g : X → E} {b : ι → ℝ} {c : E}
+    (hlim : Tendsto (fun i ↦ eLpNorm (F i - g) 1 μ) l (𝓝 0))
+    (hb : Tendsto b l atTop) (hmean : Tendsto (fun i ↦ b i • ∫ x, F i x ∂μ) l (𝓝 c)) :
+    ∫ x, g x ∂μ = 0 := by
+  by_cases hg : Integrable g μ
+  swap
+  · exact integral_undef hg
+  have hF : ∀ᶠ i in l, Integrable (F i) μ := by
+    have h := (memLp_one_iff_integrable.2 hg).eventually_memLp_of_tendsto_eLpNorm_smul_sub
+      (l := l) (W := F) (a := fun _ ↦ (1 : ℝ)) one_ne_zero (.of_forall fun _ ↦ one_ne_zero)
+      (by simpa using hlim)
+    simpa only [memLp_one_iff_integrable] using h
+  have h0 := (tendsto_inv_atTop_zero.comp hb).smul hmean
+  rw [zero_smul] at h0
+  refine tendsto_nhds_unique (tendsto_integral_of_L1' g hF hlim) (h0.congr' ?_)
+  filter_upwards [hb.eventually (eventually_gt_atTop 0)] with i hi
+  simp only [Function.comp_apply, inv_smul_smul₀ hi.ne']

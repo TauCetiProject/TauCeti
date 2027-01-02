@@ -260,12 +260,4 @@ theorem abs_mul_sub_mul_le_of_abs_sub_le {α : Type*} [CommRing α] [LinearOrder
         exact h.trans (by gcongr)
     _ = δ * (c * |a| + c * |b|) * E' := by ring
 
-/-- If `|x| ≥ 2d`, either `x` is at least `d` away from `y` or `y² > d²`. -/
-theorem le_abs_sub_or_lt_sq {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
-    {d x y : R} (hx : 2 * d ≤ |x|) : d ≤ |x - y| ∨ d ^ 2 < y ^ 2 := by
-  by_contra! h
-  have hy : |y| ≤ d := abs_le_of_sq_le_sq h.2 ((abs_nonneg _).trans h.1.le)
-  have ht : |x| ≤ |x - y| + |y| := by simpa using abs_add_le (x - y) y
-  linarith
-
 end TauCeti

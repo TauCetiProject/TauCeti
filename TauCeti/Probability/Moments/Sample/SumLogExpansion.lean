@@ -75,7 +75,10 @@ private theorem tendstoInProbability_sum_remainder (hg : MemLp g 2 P)
   rw [add_zero] at hb
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hb
     (.of_forall fun _ ↦ zero_le) ?_
-  filter_upwards [hg.eventually_memLp_of_tendsto_eLpNorm_sqrt_mul hlim] with n hW
+  have ha : ∀ᶠ n : ℕ in atTop, √(n : ℝ) ≠ 0 :=
+    (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop).eventually (eventually_ne_atTop 0)
+  filter_upwards [hg.eventually_memLp_of_tendsto_eLpNorm_smul_sub
+    (W := W) (a := fun n : ℕ ↦ √n) two_ne_zero ha hlim] with n hW
   have hunion : (Measure.pi fun _ : Fin n ↦ P) (⋃ i, {x | δ < |W n (x i)|}) ≤
       n * P {x | δ < |W n x|} := by
     refine (measure_iUnion_fintype_le _ _).trans_eq ?_
@@ -94,7 +97,8 @@ private theorem tendstoInProbability_sum_remainder (hg : MemLp g 2 P)
   have h2 : ε ≤ δ * ∑ i, W n (x i) ^ 2 := by
     refine hx.trans ((Finset.abs_sum_le_sum_abs _ _).trans ?_)
     rw [Finset.mul_sum]
-    exact Finset.sum_le_sum fun i _ ↦ Real.abs_two_mul_log_sub_le (min_le_left _ _) (hcon.1 i)
+    exact Finset.sum_le_sum fun i _ ↦
+      Real.abs_two_mul_log_one_add_div_two_sub_le (min_le_left _ _) (hcon.1 i)
   nlinarith
 
 /-- **Quadratic expansion of a sum of logarithms.** Let `x` be a sample of size `n` from `P`, let
