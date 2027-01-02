@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.BinaryProducts
 public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
 /-!
-# Preservation of binary biproducts
+# Preservation of biproducts
 
 This module provides binary biproduct preservation instances for composition and functors
 preserving biproducts of shape `WalkingPair`. The latter instance also supplies preservation for
@@ -18,6 +18,8 @@ identities and equivalences. Preservation can be checked on a single bilimit bic
 pair, and `Functor.mapBiprod` respects composition and identities.
 For two such functors with common codomain, `Functor.mapBiprodIso` combines isomorphisms
 between their values on the summands into one between their values on the biproducts.
+For a biproduct of a family, `Functor.map_ι_mapBiproduct_hom` computes `Functor.mapBiproduct` on
+the images of the inclusions.
 -/
 
 public section
@@ -186,5 +188,13 @@ theorem map_inl_mapBiprodIso_inv :
 theorem map_inr_mapBiprodIso_inv :
     G.map biprod.inr ≫ (mapBiprodIso g h).inv = h.inv ≫ F.map biprod.inr := by
   rw [← Iso.symm_hom, mapBiprodIso_symm, map_inr_mapBiprodIso_hom, Iso.symm_hom]
+
+/-- The comparison isomorphism `F.obj (⨁ f) ≅ ⨁ F.obj ∘ f` carries the image under `F` of the `i`-th
+biproduct inclusion to the `i`-th biproduct inclusion. -/
+@[reassoc]
+theorem map_ι_mapBiproduct_hom (F : C ⥤ D) [F.PreservesZeroMorphisms] {J : Type*} (f : J → C)
+    [HasBiproduct f] [PreservesBiproduct f F] (i : J) :
+    F.map (biproduct.ι f i) ≫ (F.mapBiproduct f).hom = biproduct.ι (F.obj ∘ f) i := by
+  rw [← Iso.eq_comp_inv, mapBiproduct_inv, biproduct.ι_desc]
 
 end CategoryTheory.Functor

@@ -11,7 +11,7 @@ public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.Probability.Moments.Basic
 public import Mathlib.Probability.Moments.IntegrableExpMul
 public import Mathlib.Probability.Moments.Variance
-import TauCeti.Analysis.Fourier.ExpNegAbs
+import TauCeti.Analysis.Fourier.Exp.NegAbs
 import TauCeti.MeasureTheory.Function.LpSeminorm.HalfLine
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals

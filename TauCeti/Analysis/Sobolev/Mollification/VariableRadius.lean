@@ -12,6 +12,7 @@ import TauCeti.Analysis.Sobolev.W1p.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.Leibniz
 import TauCeti.MeasureTheory.Function.Lp.AverageProduct
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
@@ -209,8 +210,8 @@ private theorem eventually_eLpNorm_comp_shift_sub_le {H : ℝ} (hL : LipschitzWi
   have : IsFiniteMeasure (μ.restrict (W : Set E)) := isFiniteMeasure_restrict.2 hW.measure_lt_top.ne
   have : IsFiniteMeasure (μ.restrict (closedBall (0 : E) 1)) :=
     isFiniteMeasure_restrict.2 measure_closedBall_lt_top.ne
-  obtain ⟨ε, hε, hεη⟩ := ENNReal.exists_nnreal_pos_mul_lt
-    (a := shiftMeasure μ W univ ^ p.toReal⁻¹) (by finiteness) hη
+  obtain ⟨ε, hε, hεη⟩ := exists_pos_forall_eLpNorm_lt_of_ae_eNorm_le (E := X)
+    (shiftMeasure μ W) p hη
   obtain ⟨ρ, hρ, hgρ⟩ := Metric.uniformContinuous_iff.1 (hgc.uniformContinuous_of_continuous
     hg) ε (NNReal.coe_pos.2 hε)
   have hlim : Tendsto (fun δ : ℝ => |δ| * H) (𝓝 0) (𝓝 0) := by
@@ -218,10 +219,9 @@ private theorem eventually_eLpNorm_comp_shift_sub_le {H : ℝ} (hL : LipschitzWi
   filter_upwards [hlim.eventually (gt_mem_nhds hρ)] with δ hδ
   have hm : AEStronglyMeasurable (fun z => g (shift h δ z) - g z.1) (shiftMeasure μ W) :=
     ((hg.comp (continuous_shift hL δ)).sub (hg.comp continuous_fst)).aestronglyMeasurable
-  refine (eLpNorm_le_of_ae_bound hm (C := ε) ?_).trans
-    (le_trans (by rw [mul_comm, ENNReal.ofReal_coe_nnreal]) hεη.le)
+  refine (hεη _ hm ?_).le
   filter_upwards [ae_shiftMeasure (μ := μ) (W := W)] with z hz
-  rw [← dist_eq_norm]
+  rw [eNorm_le_coe, ← NNReal.coe_le_coe, coe_nnNorm, ← dist_eq_norm]
   refine (hgρ ?_).le
   calc dist (shift h δ z) z.1 = |δ| * |h z.1| * ‖z.2‖ := by simp [shift, norm_smul]
     _ ≤ |δ| * H * 1 := by

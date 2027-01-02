@@ -20,21 +20,22 @@ import TauCeti.Topology.Homotopy.TubeNeighborhood
 # Limits of periodic orbits of a flow
 
 Let `ϕ` be a continuous flow by `ℝ` on a space `X`, and let `xᵢ` be points with return times
-`Tᵢ`, `ϕ Tᵢ xᵢ = xᵢ`, converging along a filter to `x₀` and `T₀`. This file proves the three facts
+`Tᵢ`, `ϕ Tᵢ xᵢ = xᵢ`, converging along a nontrivial filter to `x₀` and `T₀`. This file proves the
+three facts
 which turn such a family of periodic orbits into a periodic orbit through `x₀`:
 
 * `x₀` returns at time `T₀`, `ϕ T₀ x₀ = x₀`, when `X` is Hausdorff
   (`Flow.apply_eq_self_of_tendsto`), since the return condition is closed;
-* if the return times are positive and tend to `0`, then `x₀` is a rest point
-  (`Flow.apply_eq_self_of_tendsto_zero`): each `xᵢ` returns at every integer multiple of `Tᵢ`, and
-  these multiples approximate any given time;
-* if `T₀ > 0` and the loops `t ↦ ϕ t xᵢ` on the circles `ℝ/Tᵢℤ` become null-homotopic after a
-  continuous map `j : X → Y`, then so does the limit loop `t ↦ ϕ t x₀` on `ℝ/T₀ℤ`, when `X` is
-  locally path-connected and semilocally simply connected (`Flow.exists_nullhomotopic_of_tendsto`),
-  as for instance every manifold and every open subset of one is. Taking for `j` the identity gives
-  null-homotopy in `X`; taking for `X` an invariant open subset of a space and for `j` its inclusion
-  into a larger subset `Y` gives null-homotopy in `Y`, although the flow need not preserve `Y`
-  (`Flow.exists_nullhomotopic_of_tendsto_of_isInvariant`).
+* if the return times are positive and tend to `0`, then `x₀` is a rest point, again when `X` is
+  Hausdorff (`Flow.apply_eq_self_of_tendsto_zero`): each `xᵢ` returns at every integer multiple of
+  `Tᵢ`, and these multiples approximate any given time;
+* if `x₀` returns at time `T₀ > 0` and the loops `t ↦ ϕ t xᵢ` on the circles `ℝ/Tᵢℤ` become
+  null-homotopic after a continuous map `j : X → Y`, then so does the limit loop `t ↦ ϕ t x₀` on
+  `ℝ/T₀ℤ`, when `X` is locally path-connected and semilocally simply connected
+  (`Flow.exists_nullhomotopic_of_tendsto`), as for instance every manifold and every open subset of
+  one is. Taking for `j` the identity gives null-homotopy in `X`; taking for `X` an invariant open
+  subset of a space and for `j` its inclusion into a larger subset `Y` gives null-homotopy in `Y`,
+  although the flow need not preserve `Y` (`Flow.exists_nullhomotopic_of_tendsto_of_isInvariant`).
 
 For the last statement, the limit loop lies in a tube: a chain of open sets along a partition of
 the loop, in which any two paths with common ends are homotopic. Tubes are open in the
@@ -49,13 +50,16 @@ the Hofer–Zehnder–Struwe almost existence theorem.
 
 ## Main results
 
-* `Flow.apply_eq_self_of_tendsto`: limits of periodic points are periodic, with the limit period.
-* `Flow.apply_eq_self_of_tendsto_zero`: limits of periodic points with periods tending to `0` are
-  rest points.
-* `Flow.exists_nullhomotopic_of_tendsto`: limits of periodic orbits of positive limit period that
-  are contractible after a continuous map are contractible after that map.
-* `Flow.exists_nullhomotopic_of_tendsto_of_isInvariant`: limits of periodic orbits in an invariant
-  open set `U ⊆ W` that are contractible in `W` are contractible in `W`.
+* `Flow.apply_eq_self_of_tendsto`: in a Hausdorff space, limits of periodic points are periodic,
+  with the limit period.
+* `Flow.apply_eq_self_of_tendsto_zero`: in a Hausdorff space, limits of periodic points with
+  positive periods tending to `0` are rest points.
+* `Flow.exists_nullhomotopic_of_tendsto`: in a locally path-connected and semilocally simply
+  connected space, if periodic orbits that are contractible after a continuous map converge to a
+  periodic orbit of positive limit period, then this orbit is contractible after that map.
+* `Flow.exists_nullhomotopic_of_tendsto_of_isInvariant`: in a strongly locally contractible space,
+  if periodic orbits in an invariant open set `U ⊆ W` that are contractible in `W` converge to a
+  periodic orbit in `U` of positive limit period, then this orbit is contractible in `W`.
 
 ## References
 
@@ -75,18 +79,18 @@ namespace Flow
 variable {X : Type*} [TopologicalSpace X] (ϕ : Flow ℝ X) {ι : Type*} {l : Filter ι}
   {x : ι → X} {T : ι → ℝ} {x₀ : X} {T₀ : ℝ}
 
-/-- **Limits of periodic points are periodic.** If `xᵢ → x₀` and `Tᵢ → T₀` along a nontrivial
-filter, and eventually `xᵢ` returns to itself at time `Tᵢ`, then `x₀` returns to itself at time
-`T₀`. -/
+/-- **Limits of periodic points are periodic.** Let `X` be Hausdorff. If `xᵢ → x₀` and `Tᵢ → T₀`
+along a nontrivial filter, and eventually `xᵢ` returns to itself at time `Tᵢ`, then `x₀` returns to
+itself at time `T₀`. -/
 theorem apply_eq_self_of_tendsto [T2Space X] [l.NeBot] (hx : Tendsto x l (𝓝 x₀))
     (hT : Tendsto T l (𝓝 T₀)) (hper : ∀ᶠ i in l, ϕ (T i) (x i) = x i) : ϕ T₀ x₀ = x₀ :=
   tendsto_nhds_unique
     (((ϕ.continuous continuous_fst continuous_snd).tendsto (T₀, x₀)).comp (hT.prodMk_nhds hx))
     (hx.congr' (hper.mono fun _ h ↦ h.symm))
 
-/-- **Limits of fast periodic points are rest points.** If `xᵢ → x₀` along a nontrivial filter, and
-eventually `xᵢ` returns to itself at a positive time `Tᵢ`, where `Tᵢ → 0`, then `x₀` is fixed by
-the flow at every time. -/
+/-- **Limits of fast periodic points are rest points.** Let `X` be Hausdorff. If `xᵢ → x₀` along a
+nontrivial filter, and eventually `xᵢ` returns to itself at a positive time `Tᵢ`, where `Tᵢ → 0`,
+then `x₀` is fixed by the flow at every time. -/
 theorem apply_eq_self_of_tendsto_zero [T2Space X] [l.NeBot] (hx : Tendsto x l (𝓝 x₀))
     (hT : Tendsto T l (𝓝 0)) (hpos : ∀ᶠ i in l, 0 < T i)
     (hper : ∀ᶠ i in l, ϕ (T i) (x i) = x i) (t : ℝ) : ϕ t x₀ = x₀ := by

@@ -995,6 +995,38 @@ theorem tensorProductEquiv_symm_apply
     (D : HasseSchmidtDerivation R A B n × HasseSchmidtDerivation R A' B n) :
     (tensorProductEquiv).symm D = productMap D.1 D.2 := (rfl)
 
+/-- Restricting the order of a product Hasse–Schmidt derivation restricts both factors. -/
+@[simp]
+theorem restrict_productMap (D : HasseSchmidtDerivation R A B n)
+    (D' : HasseSchmidtDerivation R A' B n) {n' : ℕ∞} (h : n' ≤ n) :
+    (productMap D D').restrict h = productMap (D.restrict h) (D'.restrict h) := by
+  ext : 1
+  · ext k a
+    simp
+  · ext k a'
+    simp
+
+/-- The zeroth algebra homomorphism of a product Hasse–Schmidt derivation is the tensor product
+lift of the zeroth algebra homomorphisms of the two factors. -/
+@[simp]
+theorem zerothAlgHom_productMap (D : HasseSchmidtDerivation R A B n)
+    (D' : HasseSchmidtDerivation R A' B n) :
+    (productMap D D').zerothAlgHom =
+      Algebra.TensorProduct.lift D.zerothAlgHom D'.zerothAlgHom (fun _ _ ↦ Commute.all _ _) := by
+  ext : 2 <;> simp
+
+/-- The product of two constant Hasse–Schmidt derivations is the constant Hasse–Schmidt derivation
+of their tensor product lift. -/
+@[simp]
+theorem _root_.AlgHom.productMap_toHasseSchmidtDerivation (f : A →ₐ[R] B) (g : A' →ₐ[R] B) :
+    productMap (f.toHasseSchmidtDerivation n) (g.toHasseSchmidtDerivation n) =
+      (Algebra.TensorProduct.lift f g (fun _ _ ↦ Commute.all _ _)).toHasseSchmidtDerivation n := by
+  ext : 1
+  · ext k a
+    simp
+  · ext k a'
+    simp
+
 end TensorProduct
 
 /-! ### Quotients -/

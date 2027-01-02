@@ -20,8 +20,9 @@ socle dominates its socle label. Thus an arbitrary simple subquotient and the so
 have a common upper bound occurring in the module. For incomparable labels both
 inequalities are strict.
 
-The same maximal-label argument detects nonzero modules supported on a set of
-labels: some standard indexed by that set maps nontrivially to the module.
+If the covering projective at `i` maps nontrivially to a module, a standard at
+some label `k ≥ i` does too. In particular, a nonzero module supported on a set of
+labels receives a nonzero map from a standard indexed by that set.
 
 ## References
 
@@ -75,26 +76,31 @@ theorem IsAdapted.supportedOn_of_maximal (h : IsAdapted D) (f : D.P i ⟶ M)
     ⟨g', fun e ↦ hb' (hg'.symm.trans (by rw [e, zero_comp]))⟩
   exact hk.elim (himax k hk') (hl.not_gt hk')
 
+/-- For an adapted preorder, a nonzero map from the covering projective at `i`
+to `M` yields a nonzero map to `M` from a standard at some label `k ≥ i`. -/
+theorem IsAdapted.exists_le_standardQuotient_hom_ne_zero (h : IsAdapted D)
+    (f : D.P i ⟶ M) (hf : f ≠ 0) :
+    ∃ k, i ≤ k ∧ ∃ g : standardQuotient D.P k ⟶ M, g ≠ 0 := by
+  have : Finite I := D.finite
+  obtain ⟨k, hik, hk⟩ :=
+    Finite.exists_le_maximal (p := fun l ↦ ∃ g : D.P l ⟶ M, g ≠ 0) (a := i) ⟨f, hf⟩
+  obtain ⟨g, hg⟩ := hk.prop
+  obtain ⟨u, hu, -⟩ := (existsUnique_standardQuotientπ_comp_eq_iff_supportedOn_range D k g).mpr
+    (h.supportedOn_of_maximal g fun _ ↦ hk.not_gt)
+  exact ⟨k, hik, u, fun e ↦ hg (by rw [← hu, e, comp_zero])⟩
+
 /-- A nonzero module supported on a set receives a nonzero map from a standard
 at a label in that set. -/
 theorem IsAdapted.exists_standardQuotient_hom_ne_zero (h : IsAdapted D)
     {s : Set I} {X : ModuleCat.{v} R}
     (hX : D.supportedOn s X) (hne : ¬ IsZero X) :
     ∃ i ∈ s, ∃ f : standardQuotient D.P i ⟶ X, f ≠ 0 := by
-  have : Finite I := D.finite
-  let t := {i | ∃ f : D.P i ⟶ X, f ≠ 0}
-  have ht : t.Nonempty := by
-    by_contra ht
-    apply hne
-    rw [← D.supportedOn_empty]
-    exact (D.supportedOn_iff _ _).mpr fun i _ f ↦ by
-      by_contra hf
-      exact ht ⟨i, f, hf⟩
-  obtain ⟨i, hi⟩ := t.toFinite.exists_maximal ht
-  obtain ⟨g, hg⟩ := hi.prop
-  obtain ⟨f, hf, -⟩ := (existsUnique_standardQuotientπ_comp_eq_iff_supportedOn_range D i g).mpr
-    (h.supportedOn_of_maximal g fun _ ↦ hi.not_gt)
-  exact ⟨i, D.mem_of_supportedOn_of_ne_zero hX g hg, f, fun e ↦ hg (by rw [← hf, e, comp_zero])⟩
+  rw [← D.supportedOn_empty, D.supportedOn_iff] at hne
+  simp only [not_forall] at hne
+  obtain ⟨i, -, f, hf⟩ := hne
+  obtain ⟨k, -, g, hg⟩ := h.exists_le_standardQuotient_hom_ne_zero f hf
+  exact ⟨k, D.mem_of_supportedOn_of_ne_zero hX (standardQuotientπ D.P k ≫ g)
+    (fun e ↦ hg (zero_of_epi_comp _ e)), g, hg⟩
 
 /-- Adaptedness is equivalent to the lower support test on images of covering projectives
 at maximal labels. -/

@@ -32,6 +32,8 @@ continuous function `q ↦ f q.out` on the space `H \ G` of right cosets.
 * `Subgroup.continuous_apply_out_of_forall_mul_eq`,
   `Subgroup.continuous_uncurry_apply_out_of_forall_mul_eq`, with their additive forms: the analogues
   for left `H`-invariant functions and `H \ G`, where the parameter is the second variable.
+* `Subgroup.isCompact_range_of_forall_mul_eq`, with its additive form: a continuous left
+  `H`-invariant function has compact range if `H \ G` is compact.
 -/
 
 public section
@@ -101,5 +103,16 @@ theorem continuous_apply_out_of_forall_mul_eq {G X : Type*} [Group G] [Topologic
     Continuous fun q : orbitRel.Quotient H G ↦ f q.out :=
   isQuotientMap_quotient_mk'.continuous_iff.2
     (hc.congr fun g ↦ (QuotientGroup.apply_out_mk_rightRel (fun h hh ↦ hf ⟨h, hh⟩) g).symm)
+
+/-- A continuous left `H`-invariant function on `G` has compact range if `H \ G` is compact. -/
+@[to_additive /-- A continuous left `H`-invariant function on `G` has compact range if `H \ G` is
+compact. -/]
+theorem isCompact_range_of_forall_mul_eq {G X : Type*} [Group G] [TopologicalSpace G]
+    [TopologicalSpace X] (H : Subgroup G) [CompactSpace (orbitRel.Quotient H G)] {f : G → X}
+    (hf : ∀ (h : H) (g : G), f (h * g) = f g) (hc : Continuous f) : IsCompact (Set.range f) := by
+  convert isCompact_range (H.continuous_apply_out_of_forall_mul_eq hf hc) using 1
+  rw [← (Quotient.mk_surjective (s := orbitRel H G)).range_comp]
+  exact congrArg Set.range <| funext fun g ↦
+    (QuotientGroup.apply_out_mk_rightRel (fun h hh ↦ hf ⟨h, hh⟩) g).symm
 
 end Subgroup

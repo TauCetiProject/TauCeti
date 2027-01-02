@@ -9,7 +9,7 @@ public import Mathlib.Data.List.Rotate
 public import Mathlib.Data.List.FinRange
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
 public import TauCeti.GroupTheory.Perm.SumCongr
-import TauCeti.Data.List.Rotate
+import TauCeti.Data.List.Rotate.Basic
 
 /-!
 # Conway--Sloane glue-generator patterns

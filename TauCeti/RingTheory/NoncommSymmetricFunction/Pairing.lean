@@ -71,6 +71,8 @@ well, `⟨R_α, F_β⟩ = δ_(αβ)`.
 * `TauCeti.NoncommSymmetricFunction.pairing_ribbon`,
   `TauCeti.NoncommSymmetricFunction.pairing_of_stableFundamentalQuasisymmetric`: pairing with `R_α`
   is the coordinate at `F_α`, and pairing with `F_α` is the coordinate at `R_α`.
+* `TauCeti.NoncommSymmetricFunction.pairing_esymm`: pairing with `E_n` is the coordinate at
+  `F_(1, …, 1)`.
 * `TauCeti.NoncommSymmetricFunction.hallInner_toSymmetricFunction`: `⟨π(a), f⟩ = ⟨a, ι(f)⟩`.
 
 ## References
@@ -280,6 +282,14 @@ variable {R : Type*} [CommRing R] {n : ℕ}
 theorem pairing_ribbon (α : Composition n) (f : QuasisymmetricFunction R) :
     pairing R (ribbon R α) f = (QuasisymmetricFunction.fundamentalBasis R).repr f ⟨n, α⟩ := by
   simp [ribbon_def, stableFundamentalQuasisymmetricBasis_repr_apply]
+
+/-- **Pairing with `E_n` is the coordinate at `F_(1, …, 1)`** in the fundamental basis of
+`QSym_R`. -/
+@[simp]
+theorem pairing_esymm (n : ℕ) (f : QuasisymmetricFunction R) :
+    pairing R (esymm R n) f =
+      (QuasisymmetricFunction.fundamentalBasis R).repr f ⟨n, Composition.ones n⟩ := by
+  rw [← ribbon_ones, pairing_ribbon]
 
 /-- **The ribbon and the fundamental basis are dual**: `⟨R_α, F_β⟩ = δ_(αβ)`, for compositions `α`
 and `β` of any sizes. -/

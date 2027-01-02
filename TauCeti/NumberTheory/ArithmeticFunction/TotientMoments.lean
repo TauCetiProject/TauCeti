@@ -13,7 +13,7 @@ import Mathlib.NumberTheory.SumPrimeReciprocals
 import TauCeti.NumberTheory.ArithmeticFunction.DivisorBounds
 import TauCeti.NumberTheory.ArithmeticFunction.JordanTotient
 import TauCeti.NumberTheory.ArithmeticFunction.Misc
-import TauCeti.NumberTheory.ArithmeticFunction.Moebius
+import TauCeti.NumberTheory.ArithmeticFunction.Moebius.Basic
 import TauCeti.NumberTheory.EulerProduct.Summable
 
 /-!

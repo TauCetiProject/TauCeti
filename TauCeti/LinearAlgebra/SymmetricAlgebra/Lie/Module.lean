@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.Abelian
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.OfEnd
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.PDeriv
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
+public import TauCeti.RingTheory.GradedAlgebra.Subalgebra
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.RingTheory.Derivation.Basic
 
@@ -44,6 +45,8 @@ functions `S(L*)^L` with the Weyl-invariant polynomial functions on a Cartan sub
 * `TauCeti.SymmetricAlgebra.lieInvariants`: the subalgebra `S(M)^L` of Lie invariants.
 * `TauCeti.SymmetricAlgebra.homogeneousLieInvariant`: the homogeneous invariants `S^n(M)^L` of
   degree `n`.
+* `TauCeti.SymmetricAlgebra.gradedAlgebraLieInvariants`: the grading of the algebra `S(M)^L` by its
+  homogeneous parts.
 * `LieModuleEquiv.lieInvariantsEquiv`: `S(M)^L ≃ₐ S(N)^L` for a Lie module equivalence `M ≃ N`.
 * `TauCeti.SymmetricAlgebra.lieInvariantsCongr`: `S(L)^L ≃ₐ S(L')^{L'}` for a Lie algebra
   equivalence `L ≃ L'`.
@@ -261,6 +264,17 @@ theorem decompose_mem_lieInvariants_iff {p : S} :
 theorem decompose_mem_lieInvariants {p : S} (hp : p ∈ lieInvariants R L M) (n : ℕ) :
     (DirectSum.decompose (homogeneousSubmodule R M) p n : S) ∈ lieInvariants R L M :=
   decompose_mem_lieInvariants_iff.mpr hp n
+
+variable (R L M) in
+/-- The invariants are a homogeneous subalgebra of the symmetric algebra. -/
+theorem isHomogeneous_lieInvariants :
+    DirectSum.SetLike.IsHomogeneous (homogeneousSubmodule R M) (lieInvariants R L M) :=
+  fun n _ hp ↦ decompose_mem_lieInvariants hp n
+
+/-- The algebra of invariants is graded by its homogeneous parts. -/
+noncomputable instance gradedAlgebraLieInvariants :
+    GradedAlgebra ((lieInvariants R L M).grading (homogeneousSubmodule R M)) :=
+  Subalgebra.gradedAlgebra (isHomogeneous_lieInvariants R L M)
 
 variable (R L M) in
 /-- The **homogeneous Lie invariants** `S^n(M)^L` of degree `n`: the invariants that are

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import TauCeti.Dynamics.Entropy.Pressure.Flow.Equilibrium.Basic
-import TauCeti.Dynamics.Flow.OrbitIntegral
+import TauCeti.Dynamics.Flow.Orbit.Integral
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!

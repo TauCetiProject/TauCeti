@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Diagonal
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.ModularUnit
+public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 import Mathlib.NumberTheory.ZetaValues
 import TauCeti.Data.Int.MulPred
 import TauCeti.Data.Nat.GCD
@@ -82,6 +83,8 @@ With `g = gcd(6, N)`, the power `12N / g` turns the leading exponential into the
   function `g_{a/N}^{12N / gcd(6, N)}` is meromorphic at `∞`, and its Laurent expansion in
   `x = exp (2πiτ / N)` has its coefficients in every subring of `ℂ` containing the `N`-th roots
   of unity, such as `ℚ(ζ_N)` or the ring of algebraic integers.
+* `TauCeti.ModularForm.isWeakForm_siegelFunction_div_pow`: `g_{a/N}^{12N / gcd(6, N)}` is a weak
+  form of weight `0` on `Γ(N)`.
 * `TauCeti.ModularForm.siegelMeromorphicFunction_mem_coeffSubfield_of_pow_two_mul`: under the
   Kubert–Lang conditions, the Siegel modular unit `∏ g_{aᵢ/N}^{mᵢ}` has its coefficients in every
   subfield of `ℂ` containing the `2N`-th roots of unity.
@@ -119,7 +122,7 @@ With `g = gcd(6, N)`, the power `12N / g` turns the leading exponential into the
 public noncomputable section
 
 open Complex UpperHalfPlane Subgroup.CompactifiedQuotient
-open scoped Real
+open scoped Real MatrixGroups ModularForm
 
 namespace TauCeti.ModularForm
 
@@ -392,6 +395,28 @@ theorem meromorphicAt_cuspFunction_siegelFunction_pow [NeZero N] (a : Fin 2 → 
     MeromorphicAt (cuspFunction N fun τ : ℍ ↦
       siegelFunction (fun j ↦ (a j : ℝ) / N) τ ^ (12 * N / Nat.gcd 6 N)) 0 :=
   (laurentQExpansion_siegelFunction_pow_mem (S := ⊤) (fun _ _ ↦ Subring.mem_top _) a).1
+
+/-- `g_{a/N}^{12N / gcd(6, N)}` is a weak form of weight `0` on `Γ(N)`: it is holomorphic,
+invariant under `Γ(N)`, and at every cusp it is again a power of a Siegel function, which is
+meromorphic at `∞`. For the junk level `N = 0` it is the constant `1`. -/
+theorem isWeakForm_siegelFunction_div_pow (a : Fin 2 → ℤ) :
+    IsWeakForm (CongruenceSubgroup.Gamma N) 0
+      fun τ : ℍ ↦ siegelFunction (fun i ↦ (a i : ℝ) / N) τ ^ (12 * N / Nat.gcd 6 N) := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · simpa using isWeakForm_const (Γ := CongruenceSubgroup.Gamma 0) 1
+  have : NeZero N := ⟨hN⟩
+  have hinv (γ : SL(2, ℤ)) (hγ : γ ∈ CongruenceSubgroup.Gamma N) :
+      (fun τ : ℍ ↦ siegelFunction (fun i ↦ (a i : ℝ) / N) τ ^ (12 * N / Nat.gcd 6 N)) ∣[(0 : ℤ)]
+        γ = fun τ : ℍ ↦ siegelFunction (fun i ↦ (a i : ℝ) / N) τ ^ (12 * N / Nat.gcd 6 N) := by
+    rw [SL_slash_zero]
+    exact funext (siegelFunction_div_pow_smul_of_mem_Gamma a hγ)
+  refine isWeakForm_iff_meromorphicAt_cuspFunction.mpr
+    ⟨fun τ ↦ ((mdifferentiable_siegelFunction _).pow _) τ, hinv, fun γ ↦
+      ⟨N, NeZero.pos N, ?_, ?_⟩⟩
+  · simpa only [CongruenceSubgroup.strictLevel_Gamma] using
+      TauCeti.periodic_slash_comp_ofComplex hinv γ
+  · rw [siegelFunction_div_pow_slash]
+    exact meromorphicAt_cuspFunction_siegelFunction_pow _
 
 /-- **The Fourier coefficients of `g_{a/N}^{12N / gcd(6, N)}` lie in `ℤ[ζ_N]`** (Shin,
 Remark 2.2): for every `a ∈ ℤ²`, the Laurent expansion at `∞` in `x = exp (2πiτ / N)` has its

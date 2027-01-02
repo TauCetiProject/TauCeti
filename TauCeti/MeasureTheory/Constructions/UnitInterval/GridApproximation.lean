@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Constructions.UnitInterval
-import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import Mathlib.Topology.ContinuousMap.Bounded.Normed
+import TauCeti.MeasureTheory.Function.Lp.UniformApproximation
+import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 import TauCeti.Topology.MetricSpace.HausdorffDistance
 import TauCeti.Topology.MetricSpace.Kuratowski
 
@@ -97,24 +98,16 @@ private theorem exists_eLpNorm_sub_comp_prodMap_cellFin_lt_of_normedSpace {E : T
     {ε : ℝ≥0∞} (hε : 0 < ε) :
     ∃ (n : ℕ) (_ : NeZero n) (G : Fin n × Fin n → E),
       eLpNorm (fun q ↦ f q - G (cellFin n q.1, cellFin n q.2)) p volume < ε := by
-  obtain ⟨η, hη, hhalf⟩ := exists_Lp_half E (volume : Measure (I × I)) p hε.ne'
-  obtain ⟨r, -, hr₀, hrη⟩ := ENNReal.lt_iff_exists_real_btwn.1 hη
-  obtain ⟨F, hfF, -⟩ := hf.exists_boundedContinuous_eLpNorm_sub_le hp hη.ne'
-  obtain ⟨n, hn, G, hG⟩ :=
-    exists_dist_comp_prodMap_cellFin_lt F F.continuous (ENNReal.ofReal_pos.1 hr₀)
-  refine ⟨n, hn, G, ?_⟩
-  have hsplit : (fun q ↦ f q - G (cellFin n q.1, cellFin n q.2)) =
-      (f - F) + fun q ↦ F q - G (cellFin n q.1, cellFin n q.2) := by
-    ext q
-    simp
-  rw [hsplit]
-  refine hhalf _ _ hfF ?_
-  calc eLpNorm (fun q ↦ F q - G (cellFin n q.1, cellFin n q.2)) p volume
-      ≤ volume (univ : Set (I × I)) ^ p.toReal⁻¹ * ENNReal.ofReal r :=
-        eLpNorm_le_of_ae_bound (F.continuous.aestronglyMeasurable.sub
-          (stronglyMeasurable_comp_prodMap_cellFin n G).aestronglyMeasurable)
-          (ae_of_all _ fun q ↦ by rw [← dist_eq_norm]; exact (hG q).le)
-    _ ≤ η := by simpa using hrη.le
+  obtain ⟨-, ⟨n, hn, G, rfl⟩, hG⟩ := hf.exists_mem_eLpNorm_sub_lt_of_forall_ae_dist_lt
+    (S := {s | ∃ (n : ℕ) (_ : NeZero n) (G : Fin n × Fin n → E),
+      s = fun q ↦ G (cellFin n q.1, cellFin n q.2)})
+    (by
+      rintro _ ⟨n, hn, G, rfl⟩
+      exact (stronglyMeasurable_comp_prodMap_cellFin n G).aestronglyMeasurable)
+    (fun F δ hδ ↦ by
+      obtain ⟨n, hn, G, hG⟩ := exists_dist_comp_prodMap_cellFin_lt F F.continuous hδ
+      exact ⟨_, ⟨n, hn, G, rfl⟩, ae_of_all _ hG⟩) hp hε.ne'
+  exact ⟨n, hn, G, hG⟩
 
 /-- **Grid step approximation of metric-valued kernels.** Let `κ : I × I → Z` be almost everywhere
 strongly measurable with values in a pseudometric space, with finite `p`-th moment
@@ -143,11 +136,12 @@ theorem exists_eLpNorm_edist_comp_prodMap_cellFin_lt {Z : Type*} [PseudoMetricSp
       ((eLpNorm_mono_eNorm hfm fun q ↦ ?_).trans_lt hz₀.eLpNorm_lt_top)
     simp [← hι.edist_eq, hι₀]
   obtain ⟨η, hη, hhalf⟩ := exists_Lp_half ℝ (volume : Measure (I × I)) p hε.ne'
-  obtain ⟨r, -, hr₀, hrη⟩ := ENNReal.lt_iff_exists_real_btwn.1 hη
-  have hr : 0 < r := ENNReal.ofReal_pos.1 hr₀
+  obtain ⟨r, hr, hrη⟩ := exists_pos_forall_eLpNorm_lt_of_ae_eNorm_le (E := ℝ)
+    (volume : Measure (I × I)) p hη.ne'
   obtain ⟨n, hn, G, hG⟩ :=
     exists_eLpNorm_sub_comp_prodMap_cellFin_lt_of_normedSpace hp hf (ENNReal.half_pos hη.ne')
-  choose ω hωD hω using fun ij ↦ hι.exists_mem_dist_le_two_mul_dist_add hD (G ij) hr
+  choose ω hωD hω using fun ij ↦ hι.exists_mem_dist_le_two_mul_dist_add hD (G ij)
+    (NNReal.coe_pos.2 hr)
   refine ⟨n, hn, ω, hωD, ?_⟩
   -- Pointwise, `dist (κ q) (ω ij) ≤ 2 ‖g q‖ + r` on the cell `ij` of `q`.
   set g := fun q : I × I ↦ ι (κ q) - G (cellFin n q.1, cellFin n q.2)
@@ -163,11 +157,7 @@ theorem exists_eLpNorm_edist_comp_prodMap_cellFin_lt {Z : Type*} [PseudoMetricSp
       simpa using Real.eNorm_natCast 2]
     calc 2 * eLpNorm g p volume ≤ 2 * (η / 2) := by gcongr
       _ = η := ENNReal.mul_div_cancel two_ne_zero ENNReal.ofNat_ne_top
-  · calc eLpNorm (fun _ ↦ r) p volume
-        ≤ volume (univ : Set (I × I)) ^ p.toReal⁻¹ * ENNReal.ofReal r :=
-          eLpNorm_le_of_ae_bound aestronglyMeasurable_const
-            (ae_of_all _ fun _ ↦ (Real.norm_of_nonneg hr.le).le)
-      _ ≤ η := by simpa using hrη.le
+  · exact (hrη (fun _ ↦ (r : ℝ)) aestronglyMeasurable_const (ae_of_all _ fun _ ↦ by simp)).le
 
 /-- **Grid step functions are dense in `Lᵖ` of the unit square.** For a finite exponent `p`, every
 `f ∈ Lᵖ (I × I; E)` with values in a seminormed group is within any positive `ε` in `Lᵖ` of a grid

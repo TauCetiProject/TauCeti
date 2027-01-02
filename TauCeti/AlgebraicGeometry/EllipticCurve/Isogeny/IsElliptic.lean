@@ -8,8 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Genus
-import TauCeti.FieldTheory.FunctionField.Elliptic.Nonsingular
-import TauCeti.FieldTheory.FunctionField.Elliptic.Weierstrass.Model
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Singular
+import TauCeti.FieldTheory.FunctionField.Consequences.GenusZero
 
 /-!
 # The source of an isogeny to an elliptic curve is elliptic
@@ -21,7 +21,7 @@ curve, and a rational curve dominates no curve of genus one.
 
 Over a perfect field `F` the argument is Lüroth's theorem. If `Δ(W₁) = 0`, then `W₁` has a singular
 point `(x₀, y₀)` over `F`, and the slope `(y - y₀) / (x - x₀)` generates the function field `F(W₁)`
-(`TauCeti.Place.IsWeierstrassCoordinates.adjoin_div_eq_top_of_isSingular`), so `F(W₁)` is a
+(`WeierstrassCurve.Affine.ratFuncEquivFunctionFieldOfIsSingular`), so `F(W₁)` is a
 rational function field. The pullback `φ^*` embeds `F(W₂)` into it, and by Lüroth's theorem
 (`RatFunc.Luroth.algEquiv`) every subfield of a rational function field other than `F` is again
 rational. So `F(W₂)` would be rational, of genus zero (`TauCeti.genus_eq_zero_of_algHom_ratFunc`),
@@ -62,15 +62,8 @@ private theorem isElliptic_of_perfectField [PerfectField F] [W₂.IsElliptic]
   rw [WeierstrassCurve.isElliptic_iff, isUnit_iff_ne_zero]
   intro hΔ
   obtain ⟨x₀, y₀, hs⟩ := WeierstrassCurve.Affine.exists_isSingular_of_Δ_eq_zero W₁ hΔ
-  have hW := Place.isWeierstrassCoordinates_infinity (W₁ : WeierstrassCurve F)
-  set z : W₁.FunctionField := (W₁.genericY - algebraMap F W₁.FunctionField y₀) /
-    (W₁.genericX - algebraMap F W₁.FunctionField x₀)
   -- The slope at the singular point is a transcendental generator of `F(W₁)`.
-  let e : RatFunc F ≃ₐ[F] W₁.FunctionField :=
-    (RatFunc.algEquivOfTranscendental z
-      (hW.transcendental_div_of_isSingular hs)).trans
-      ((IntermediateField.equivOfEq (hW.adjoin_div_eq_top_of_isSingular W₁.isFunctionField
-        Place.degree_infinity hs)).trans IntermediateField.topEquiv)
+  let e := WeierstrassCurve.Affine.ratFuncEquivFunctionFieldOfIsSingular hs
   -- So `φ^*` embeds `F(W₂)` into a rational function field, and by Lüroth's theorem `F(W₂)` has
   -- genus zero, while the function field of an elliptic curve has genus one.
   have hgenus := genus_eq_zero_of_algHom_ratFunc (e.symm.toAlgHom.comp φ.fieldPullback)

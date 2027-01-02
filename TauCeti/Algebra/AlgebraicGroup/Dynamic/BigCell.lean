@@ -271,11 +271,8 @@ theorem toConv_comp_tripleBigCellCoordinateMap {A : Type*} [CommRing A] [Algebra
         toConv (((f.comp Algebra.TensorProduct.includeLeft).comp
           Algebra.TensorProduct.includeRight).comp (Ideal.Quotient.mkₐ R _)) *
         toConv ((f.comp Algebra.TensorProduct.includeRight).comp (Ideal.Quotient.mkₐ R _)) := by
-  rw [tripleBigCellCoordinateMap, ← AlgHom.comp_assoc, AlgHom.toConv_comp_comulAlgHom]
-  simp only [AlgHom.comp_assoc, Algebra.TensorProduct.map_comp_includeLeft,
-    Algebra.TensorProduct.map_comp_includeRight]
-  rw [← AlgHom.comp_assoc, Bialgebra.toConv_comp_productCoordinateMap]
-  simp only [AlgHom.comp_assoc]
+  rw [tripleBigCellCoordinateMap, AlgHom.toConv_comp_map_comp_comulAlgHom,
+    Bialgebra.toConv_comp_productCoordinateMap]
 
 /-- The Levi decomposition `U_G(-λ) × Z_G(λ) ≃ P_G(-λ)`, times `U_G(λ)`, on coordinate
 rings: the coordinate ring of `P_G(-λ) × U_G(λ)` is that of `U_G(-λ) × Z_G(λ) × U_G(λ)`. -/

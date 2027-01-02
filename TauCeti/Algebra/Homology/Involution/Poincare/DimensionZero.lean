@@ -163,10 +163,11 @@ of the form `⟨u⟩`, `(x, y) ↦ u x y`, on the module `S` is Poincaré exactl
 instance `⟨2⟩` gives a zero-dimensional symmetric class on `ℤ` which is not Poincaré. -/
 theorem isPoincare_singleFormClass_smul_mul_iff {S : Type u} [CommRing S] (u : S) :
     IsPoincare (singleFormClass (J := trivial S S) (P := .of S S)
-      ((formDualTrivialEquiv (S := S) S).symm.toLinearMap ∘ₗ (u • LinearMap.mul S S))
+      ((formDualEquivDual S (secondAction_trivial S S)).symm.toLinearMap ∘ₗ
+        (u • LinearMap.mul S S))
       (by ext; simp)) ↔ IsUnit u := by
   rw [isPoincare_singleFormClass_iff, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
-    (formDualTrivialEquiv (S := S) S).symm.bijective.of_comp_iff',
+    (formDualEquivDual S (secondAction_trivial S S)).symm.bijective.of_comp_iff',
     ← (LinearMap.ringLmapEquivSelf S S S).bijective.of_comp_iff',
     IsUnit.isUnit_iff_mulLeft_bijective]
   refine iff_of_eq (congrArg _ (funext fun x ↦ ?_))

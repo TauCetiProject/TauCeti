@@ -27,7 +27,8 @@ moved to the left past one from `L`: `x a = a x + ⁅x, a⁆`.
   step.
 * `TauCeti.LieRinehartAlgebra.EnvelopingAlgebra.filtration_zero`,
   `TauCeti.LieRinehartAlgebra.EnvelopingAlgebra.filtration_one`: the first two steps.
-* `TauCeti.LieRinehartAlgebra.EnvelopingAlgebra.iSup_filtration`: the filtration is exhaustive.
+* `TauCeti.LieRinehartAlgebra.EnvelopingAlgebra.exists_mem_filtration`,
+  `TauCeti.LieRinehartAlgebra.EnvelopingAlgebra.iSup_filtration`: the filtration is exhaustive.
 * `TauCeti.LieRinehartAlgebra.EnvelopingAlgebra.map_mem_filtration`: morphisms of Lie–Rinehart
   algebras preserve the filtration.
 
@@ -137,6 +138,14 @@ theorem ιAlg_mul_mem_filtration (a : A) {p : ℤ} {v : EnvelopingAlgebra R A L}
   rw [Submodule.mem_comap, LinearMap.mulLeft_apply, ← mul_assoc, ← map_mul]
   exact ιAlg_mul_prod_map_ιLie_mem_filtration _ hl
 
+/-- The steps of the filtration are stable under division by a natural number invertible in `A`. -/
+theorem nsmul_mem_filtration_iff {n : ℕ} (hn : IsUnit (n : A)) {p : ℤ}
+    {v : EnvelopingAlgebra R A L} : n • v ∈ filtration R A L p ↔ v ∈ filtration R A L p := by
+  refine ⟨fun hv ↦ ?_, fun hv ↦ nsmul_mem hv n⟩
+  obtain ⟨b, hb⟩ := hn.exists_left_inv
+  convert ιAlg_mul_mem_filtration b hv using 1
+  rw [nsmul_eq_mul, ← map_natCast (ιAlg R A L), ← mul_assoc, ← map_mul, hb, map_one, one_mul]
+
 /-- Left multiplication by an element of `L` raises the filtration by one. -/
 theorem ιLie_mul_mem_filtration (x : L) {p : ℤ} {v : EnvelopingAlgebra R A L}
     (hv : v ∈ filtration R A L p) : ιLie R A L x * v ∈ filtration R A L (p + 1) := by
@@ -171,25 +180,28 @@ requires. -/
 theorem one_mem_filtration_one : (1 : EnvelopingAlgebra R A L) ∈ filtration R A L 1 :=
   filtration_mono R A L zero_le_one SetLike.GradedOne.one_mem
 
+/-- Every element of `V(A, L)` lies in a step of the filtration. -/
+theorem exists_mem_filtration (v : EnvelopingAlgebra R A L) :
+    ∃ m : ℕ, v ∈ filtration R A L m := by
+  induction v using induction with
+  | ιAlg a => exact ⟨0, ιAlg_mem_filtration_zero a⟩
+  | ιLie x => exact ⟨1, ιLie_mem_filtration_one x⟩
+  | mul v w hv hw =>
+    obtain ⟨p, hv⟩ := hv
+    obtain ⟨q, hw⟩ := hw
+    exact ⟨p + q, Nat.cast_add (R := ℤ) p q ▸ SetLike.mul_mem_graded hv hw⟩
+  | add v w hv hw =>
+    obtain ⟨p, hv⟩ := hv
+    obtain ⟨q, hw⟩ := hw
+    exact ⟨max p q, add_mem (filtration_mono R A L (by simp) hv)
+      (filtration_mono R A L (by simp) hw)⟩
+
 variable (R A L) in
 /-- The filtration is exhaustive. -/
 theorem iSup_filtration : ⨆ p, filtration R A L p = ⊤ := by
-  have hmem (v : EnvelopingAlgebra R A L) : ∃ p, v ∈ filtration R A L p := by
-    induction v using induction with
-    | ιAlg a => exact ⟨0, ιAlg_mem_filtration_zero a⟩
-    | ιLie x => exact ⟨1, ιLie_mem_filtration_one x⟩
-    | mul v w hv hw =>
-      obtain ⟨p, hv⟩ := hv
-      obtain ⟨q, hw⟩ := hw
-      exact ⟨p + q, SetLike.mul_mem_graded hv hw⟩
-    | add v w hv hw =>
-      obtain ⟨p, hv⟩ := hv
-      obtain ⟨q, hw⟩ := hw
-      exact ⟨max p q, add_mem (filtration_mono R A L (le_max_left p q) hv)
-        (filtration_mono R A L (le_max_right p q) hw)⟩
   refine eq_top_iff.2 fun v _ ↦ ?_
-  obtain ⟨p, hp⟩ := hmem v
-  exact Submodule.mem_iSup_of_mem p hp
+  obtain ⟨m, hm⟩ := exists_mem_filtration v
+  exact Submodule.mem_iSup_of_mem (m : ℤ) hm
 
 /-- The map of enveloping algebras induced by a morphism of Lie–Rinehart algebras preserves the
 filtrations. -/

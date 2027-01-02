@@ -41,6 +41,9 @@ time-`t` map.
 * `Flow.dynamicalDistance_add`: the cocycle formula at a sum of horizons.
 * `Flow.dynamicalDistance_natCast_mul_lt`: closeness for the dynamical distance of the time-`t` map
   over `n ≥ 1` steps gives closeness for the flow over the time `n * t`.
+* `Flow.dist_apply_lt_of_forall_dynamicalDistance_lt`: closeness for the dynamical distance over
+  the horizon `t` along `n ≥ 1` steps of the time-`t` map gives closeness under the flow during
+  `[0, n * t]`.
 * `Flow.flowBowenEntourage_dist_le_eq`: for `0 ≤ r`, the closed flow Bowen entourage over `[0, r]`
   equals that of the dynamical distance.
 * `Flow.uniformity_eq_iInf_dynamicalDistance`: on a compact space, the dynamical distance over a
@@ -49,6 +52,9 @@ time-`t` map.
   `Flow.mem_twoSidedBowenBall_iff_forall_int`: two-sided Bowen balls by dynamical distances.
 * `Flow.coverEntropy_twoSidedBowenBall_eq_zero`: a two-sided Bowen ball inside a compact orbit
   segment carries no entropy.
+* `Flow.exists_forall_mem_of_twoSidedBowenBall_subset`: on a compact space, closeness during a long
+  enough time interval `[-m, m]` to a point of a compact set `K` puts a point into any open set
+  containing the two-sided Bowen balls about the points of `K`.
 
 ## References
 
@@ -229,6 +235,20 @@ theorem dynamicalDistance_natCast_mul_lt {δ : ℝ} {n : ℕ} (hn : 0 < n) (hε 
       Dynamics.mem_dynEntourage.2 <| (TauCeti.dynamicalDistance_lt_iff
         ((TauCeti.dynamicalDistance_nonneg _ _ _ _).trans_lt hxy)).1 hxy
 
+/-- Two points whose images under the time-`t` map stay less than `ε` apart for the dynamical
+distance over the horizon `t` during `n ≥ 1` steps stay less than `ε` apart under the flow during
+the time `[0, n * t]`. -/
+theorem dist_apply_lt_of_forall_dynamicalDistance_lt {n : ℕ} (hn : 0 < n)
+    (h : ∀ k < n, g.dynamicalDistance t ((g t)^[k] x) ((g t)^[k] y) < ε) :
+    ∀ s ∈ Icc 0 (n * t), dist (g s x) (g s y) < ε := by
+  have hε : 0 < ε := (g.dynamicalDistance_nonneg t _ _).trans_lt (h 0 hn)
+  have hxy :
+      (x, y) ∈ Dynamics.dynEntourage (g t) (g.flowBowenEntourage {p | dist p.1 p.2 < ε} t) n :=
+    Dynamics.mem_dynEntourage.2 fun k hk ↦
+      (g.mem_flowBowenEntourage_iff_dynamicalDistance_lt hε).2 (h k hk)
+  rw [g.dynEntourage_flowBowenEntourage_eq _ hn] at hxy
+  exact g.mem_flowBowenEntourage_iff.1 hxy
+
 /-- On a compact space, points close for the dynamical distance of the time-`t` map over `n ≥ 1`
 steps are close for that of the flow over the horizon `n * t`, uniformly in `n`. -/
 theorem exists_forall_dynamicalDistance_natCast_mul_lt [CompactSpace X] (t : ℝ) (hε : 0 < ε) :
@@ -347,6 +367,30 @@ theorem coverEntropy_twoSidedBowenBall_eq_zero [CompactSpace X] {K : Set ℝ} (h
   refine le_antisymm ?_ (Dynamics.coverEntropy_nonneg _ ⟨x, hx⟩)
   exact (Dynamics.coverEntropy_monotone _ hsub).trans
     (g.coverEntropy_image_eq_zero hK (image_nonempty.1 ⟨x, hsub hx⟩) x t).le
+
+/-- **Two-sided Bowen balls are uniform limits of finite-time ones.** On a compact space, let `K` be
+a compact set and `U` an open set containing the two-sided Bowen ball of radius `ε` about every
+point of `K`. Then some `m` has the property that every point whose orbit stays within `ε` of that
+of a point `x ∈ K` during the times `[-m, m]` lies in `U`. -/
+theorem exists_forall_mem_of_twoSidedBowenBall_subset [CompactSpace X] {K U : Set X}
+    (hK : IsCompact K) (hU : IsOpen U) (hKU : ∀ x ∈ K, g.twoSidedBowenBall x ε ⊆ U) :
+    ∃ m : ℕ, ∀ x ∈ K, ∀ y, (∀ s ∈ Icc (-(m : ℝ)) m, dist (g s x) (g s y) ≤ ε) → y ∈ U := by
+  -- The pairs that stay `ε`-close during `[-m, m]` form closed sets decreasing in `m`, and no pair
+  -- of the compact set `K ×ˢ Uᶜ` lies in all of them.
+  obtain ⟨m, hm⟩ := (hK.prod hU.isClosed_compl.isCompact).elim_directed_family_closed
+    (fun m : ℕ ↦ {p : X × X | ∀ s ∈ Icc (-(m : ℝ)) m, dist (g s p.1) (g s p.2) ≤ ε})
+    (fun m ↦ by
+      simp only [ofPred_forall]
+      exact isClosed_iInter fun s ↦ isClosed_iInter fun _ ↦ isClosed_le
+        (((g.continuous_toFun s).comp continuous_fst).dist
+          ((g.continuous_toFun s).comp continuous_snd)) continuous_const)
+    (disjoint_left.2 fun ⟨x, y⟩ ⟨hx, hy⟩ hxy ↦ hy <| hKU x hx <| g.mem_twoSidedBowenBall_iff.2
+      fun t ↦ by
+        obtain ⟨m, hm⟩ := exists_nat_ge |t|
+        exact mem_iInter.1 hxy m t ⟨by linarith [neg_abs_le t], (le_abs_self t).trans hm⟩)
+    (Antitone.directed_ge fun m n hmn p hp s hs ↦ hp s
+      ⟨le_trans (by gcongr) hs.1, hs.2.trans (by gcongr)⟩)
+  exact ⟨m, fun x hx y hxy ↦ by_contra fun hy ↦ disjoint_left.1 hm (mk_mem_prod hx hy) hxy⟩
 
 /-- The flow permutes the two-sided Bowen balls of a given radius. -/
 theorem apply_mem_twoSidedBowenBall_iff (s : ℝ) :

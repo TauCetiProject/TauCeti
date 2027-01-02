@@ -40,6 +40,8 @@ type, including the empty and the one-element ones.
   `Matrix.GeneralLinearGroup.exists_toGL_mul_scalar_eq`: when, in positive rank, units have roots
   of degree the matrix size, and over an algebraically closed field, an invertible matrix is a
   determinant-one matrix times a scalar matrix.
+* `Matrix.GeneralLinearGroup.finite_center_inf_ker_det`: over a ring without zero divisors, only
+  finitely many central elements of the general linear group have determinant one.
 * `Matrix.GeneralLinearGroup.orbit_conjAct_specialLinearGroup_eq_of_roots` and
   `Matrix.GeneralLinearGroup.orbit_conjAct_specialLinearGroup_eq`: when units have roots of degree
   the matrix size, and over an algebraically closed field, the `SL(n, K)`- and
@@ -128,6 +130,16 @@ theorem orbit_conjAct_specialLinearGroup_eq_of_roots [CommRing K]
   obtain ⟨z, hz⟩ := hK (det (ConjAct.ofConjAct g))
   rw [← ConjAct.toConjAct_ofConjAct g]
   exact toConjAct_smul_mem_orbit_specialLinearGroup_of_det_scalar _ z (by rw [det_scalar, hz]) X
+
+/-- Over a commutative ring without zero divisors, only finitely many central elements of the
+general linear group have determinant one. They are the images of the central elements of the
+special linear group. -/
+instance finite_center_inf_ker_det [CommRing K] [NoZeroDivisors K] :
+    Finite ↥(Subgroup.center (GL ι K) ⊓ det.ker) := by
+  refine Set.finite_coe_iff.mpr <| ((Set.finite_coe_iff.mp (SpecialLinearGroup.finite_center
+    (R := K) (n := ι))).image SpecialLinearGroup.toGL).subset fun g ⟨hg, hdet⟩ ↦ ?_
+  obtain ⟨s, rfl⟩ := SpecialLinearGroup.range_toGL_eq_ker_det.ge hdet
+  exact ⟨s, (SpecialLinearGroup.toGL_mem_center_iff s).mp hg, rfl⟩
 
 variable [Field K] [IsAlgClosed K]
 

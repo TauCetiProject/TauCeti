@@ -12,6 +12,9 @@ public import TauCeti.Algebra.Module.Trace.Basic
 /-!
 # Generation by a projective module
 
+The trace of a projective module in any target is the product of its trace ideal
+with that target (`Module.trace_eq_smul_top`).
+
 Generation by a projective module is preserved and reflected by a surjection with
 superfluous kernel. In particular this applies to a projective cover.
 The Loewy length argument in `ProjectiveCover/Loewy` combines this transfer of generation
@@ -19,6 +22,8 @@ with `Module.smul_trace_eq_bot` to control the radical powers that annihilate th
 -/
 
 public section
+
+open scoped Pointwise
 
 namespace TauCeti
 
@@ -35,6 +40,23 @@ theorem Module.map_trace_of_surjective [Module.Projective R U] {p : P →ₗ[R] 
   obtain ⟨g, rfl⟩ := Module.projective_lifting_property p f hp
   rw [LinearMap.range_comp]
   exact Submodule.map_mono (range_le_trace g)
+
+variable (R U M) in
+/-- The trace of a projective module in any target is the action of its trace ideal
+on that target. -/
+theorem Module.trace_eq_smul_top [Module.Projective R U] :
+    trace R U M = (trace R U R : Ideal R) • (⊤ : Submodule R M) := by
+  refine le_antisymm ((trace_le_iff _).mpr ?_) (Submodule.smul_le.mpr ?_)
+  · intro f
+    -- Lift to the free module on M. Each coordinate of the lift lands in the trace ideal.
+    obtain ⟨g, rfl⟩ := Module.projective_lifting_property (Finsupp.linearCombination R id) f
+      (Finsupp.linearCombination_id_surjective R M)
+    rintro _ ⟨x, rfl⟩
+    rw [LinearMap.comp_apply, Finsupp.linearCombination_apply, Finsupp.sum]
+    refine Submodule.sum_mem _ fun m _ ↦ Submodule.smul_mem_smul ?_ Submodule.mem_top
+    exact range_le_trace (FunLike.evalLinearMap R (M →₀ R) m ∘ₗ g) ⟨x, rfl⟩
+  · intro a ha m _
+    exact map_trace_le (LinearMap.toSpanSingleton R M m) ⟨a, ha, rfl⟩
 
 end
 

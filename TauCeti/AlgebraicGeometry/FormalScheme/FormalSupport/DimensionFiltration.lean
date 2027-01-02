@@ -120,10 +120,8 @@ theorem range_map_ιOfLE_le_cohSupportedK0DimFiltration
       AbelianK0.{w'} 𝒦.cohSupported.FullSubcategory →+
         AbelianK0.{w} 𝒥.cohSupported.FullSubcategory).range ≤
       cohSupportedK0DimFiltration 𝒥 i := by
-  rw [AddMonoidHom.range_eq_map, ← AbelianK0.closure_range_of, AddMonoidHom.map_closure,
-    AddSubgroup.closure_le]
-  rintro _ ⟨_, ⟨F, rfl⟩, rfl⟩
-  rw [AbelianK0.map_of]
+  simp only [AbelianK0.range_eq_closure, AbelianK0.map_of, AddSubgroup.closure_le]
+  rintro _ ⟨F, rfl⟩
   exact cohSupportedK0DimFiltration_le_iff.mp le_rfl 𝒦 h h𝒦 hi F.obj F.property
 
 /-- **The dimension filtration as a sum of images.** The subgroup `Fᵢ` is the sum of the images of

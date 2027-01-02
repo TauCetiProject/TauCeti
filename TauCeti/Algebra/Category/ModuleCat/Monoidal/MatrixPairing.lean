@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
-public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Rescale
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 import TauCeti.LinearAlgebra.Matrix.Module
 
 /-!
@@ -49,7 +51,8 @@ same action of the generators.
   `Module.Basis.finTwoPairingNeg_coevaluation_comp_evaluation`: in the two examples, the
   coevaluation followed by the evaluation is multiplication by `q + q⁻¹` and by `-A² - A⁻²`. At
   `A = 1` the latter is `-2` (`Module.Basis.finTwoPairingNeg_one_circle`).
-* `Module.Basis.finTwoPairing_evaluation_comp_coevaluation_eq`: the comparison of the two examples
+* `Module.Basis.finTwoPairingNeg_eq_rescale`,
+  `Module.Basis.finTwoPairing_evaluation_comp_coevaluation_eq`: the comparison of the two examples
   at `q = -A²`.
 
 ## References
@@ -105,6 +108,7 @@ private theorem matrixCap_rTensor_comp_matrixCup_lTensor (h : B * C = 1) :
         (matrixCup b C).lTensor M =
       (TensorProduct.lid R M).symm.toLinearMap ∘ₗ (TensorProduct.rid R M).toLinearMap := by
   refine TensorProduct.ext (b.ext fun k ↦ LinearMap.ext_ring ?_)
+  -- The first and the last term are the values of the two composites at `b k ⊗ₜ 1`, by definition.
   calc (matrixCap b B).rTensor M ((TensorProduct.assoc R M M M).symm (b k ⊗ₜ matrixCup b C 1))
       = ∑ i, B k i ⊗ₜ[R] ∑ j, C i j • b j := by
         simp only [matrixCup_one, TensorProduct.tmul_sum, TensorProduct.tmul_smul, map_sum,
@@ -126,6 +130,7 @@ private theorem matrixCap_lTensor_comp_matrixCup_rTensor (h : C * B = 1) :
   have h' : B.transpose * C.transpose = 1 := by
     rw [← Matrix.transpose_mul, h, Matrix.transpose_one]
   refine TensorProduct.ext (LinearMap.ext_ring (b.ext fun k ↦ ?_))
+  -- The first and the last term are the values of the two composites at `1 ⊗ₜ b k`, by definition.
   calc (matrixCap b B).lTensor M (TensorProduct.assoc R M M M (matrixCup b C 1 ⊗ₜ b k))
       = ∑ j, (∑ i, C.transpose j i • b i) ⊗ₜ[R] B.transpose k j := by
         simp only [matrixCup_one, TensorProduct.sum_tmul, ← TensorProduct.smul_tmul', map_sum,
@@ -150,10 +155,15 @@ noncomputable def matrixPairing (h : B * C = 1) :
     ExactPairing (ModuleCat.of R M) (ModuleCat.of R M) where
   coevaluation' := ModuleCat.ofHom (matrixCup b C)
   evaluation' := ModuleCat.ofHom (matrixCap b B)
+  -- The whiskerings, associators and unitors of `ModuleCat R` are the linear maps of the two lemmas
+  -- by definition.
   coevaluation_evaluation' :=
     ModuleCat.hom_ext (matrixCap_rTensor_comp_matrixCup_lTensor b h)
   evaluation_coevaluation' :=
     ModuleCat.hom_ext (matrixCap_lTensor_comp_matrixCup_rTensor b (mul_eq_one_comm.mp h))
+
+-- The coevaluation and the evaluation of `matrixPairing` are `matrixCup` and `matrixCap` by
+-- definition, so the lemmas below follow from those on the two linear maps.
 
 /-- The coevaluation of `matrixPairing`. -/
 @[simp]
@@ -232,7 +242,8 @@ noncomputable def finTwoPairingNeg (A : Rˣ) : ExactPairing (ModuleCat.of R M) (
     (C := !![0, -(A : R); ((A⁻¹ : Rˣ) : R), 0]) <| by simp [Matrix.one_fin_two]
 
 -- The `simp` lemmas on `finTwoPairing` and `finTwoPairingNeg` have high priority: where `simp` can
--- see through these definitions, it would otherwise use the lemmas on `matrixPairing`.
+-- see through these definitions, it would otherwise use the lemmas on `matrixPairing`. Both are
+-- given by `matrixPairing` by definition, so the proofs start from those lemmas.
 
 /-- The coevaluation of `finTwoPairing`. -/
 @[simp high]
@@ -299,6 +310,22 @@ theorem finTwoPairingNeg_one_circle :
   congr 1
   rw [inv_one, Units.val_one]
   ring
+
+/-- At `q = -A²` the second self-duality in rank two is the first one with its coevaluation
+multiplied by `-A` and its evaluation by `(-A)⁻¹`. -/
+theorem finTwoPairingNeg_eq_rescale (A : Rˣ) :
+    finTwoPairingNeg b A = (finTwoPairing b (-A ^ 2)).rescale (-A) := by
+  refine ExactPairing.ext_of_evaluation_eq _ _ ?_
+  rw [ExactPairing.rescale_evaluation]
+  refine ModuleCat.hom_ext (TensorProduct.ext' fun x y ↦ ?_)
+  rw [ModuleCat.hom_smul, LinearMap.smul_apply]
+  -- The evaluations are stated on `ModuleCat.of R M ⊗ ModuleCat.of R M`, whose carrier is
+  -- `M ⊗[R] M` by definition. The two lemmas are composed as terms up to this identification.
+  refine (finTwoPairingNeg_evaluation_apply_tmul b A x y).trans ?_
+  refine Eq.trans ?_ (congrArg (fun r : R ↦ (((-A)⁻¹ : Rˣ) : R) • r)
+    (finTwoPairing_evaluation_apply_tmul b (-A ^ 2) x y)).symm
+  simp only [smul_eq_mul, inv_neg, Units.val_neg, Units.val_pow_eq_pow_val]
+  linear_combination (-(A : R) * (b.repr x 0 * b.repr y 1)) * A.inv_mul
 
 /-- At `q = -A²` the evaluation followed by the coevaluation is the same for the two self-dualities
 in rank two. -/

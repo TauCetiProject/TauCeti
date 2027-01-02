@@ -34,9 +34,10 @@ After passing to a countable partition of unity `ρ 0, ρ 1, …`
 over the open sets where `ρ 0 + ⋯ + ρ n` is positive. In step `n`, over the points where `ρ n` is
 positive, the old lift is read in the chart `e n` as a function to `F` and moved along a
 contraction of `F`, for a time depending on the ratio of `ρ n` to the earlier sum: not at all
-where `ρ n` is small in comparison, and to the constant function where it dominates. The new lift is
-the old one near the points where `ρ n` vanishes, so that near every point the lift changes only
-finitely often.
+where `ρ n` is small in comparison, and to the constant function where it dominates. So where the
+earlier sum is positive and `ρ n` vanishes, the new lift agrees with the old one on a neighbourhood.
+As the supports of the `ρ n` are locally finite, near a point where one of the sums is positive the
+lift changes only finitely often.
 
 ## References
 
@@ -303,11 +304,7 @@ theorem exists_homotopyEquiv_of_contractible_fiber : ∃ h : E ≃ₕ B, ⇑h = 
   have hp : Continuous p :=
     (isHurewiczFibration_of_partitionOfUnity_trivialization.{0} e ρ he).continuous
   obtain ⟨Φ⟩ := nonempty_fiberHomotopyEquiv_id_of_contractible_fiber ρ (p := ⟨p, hp⟩) e he
-  refine ⟨Φ.toHomotopyEquiv, funext fun x ↦ ?_, fun b ↦ ?_⟩
-  · rw [FiberHomotopyEquiv.toHomotopyEquiv_apply]
-    exact congr($(Φ.comp_toFun) x)
-  · rw [FiberHomotopyEquiv.toHomotopyEquiv_symm_apply]
-    exact congr($(Φ.comp_invFun) b)
+  exact Φ.exists_homotopyEquiv_of_id
 
 end PartitionOfUnity
 
@@ -335,10 +332,6 @@ inverse. -/
 theorem exists_homotopyEquiv_proj :
     ∃ h : TotalSpace F E ≃ₕ B, ⇑h = π F E ∧ ∀ b, π F E (h.symm b) = b := by
   obtain ⟨Φ⟩ := nonempty_fiberHomotopyEquiv_proj_id F E
-  refine ⟨Φ.toHomotopyEquiv, funext fun x ↦ ?_, fun b ↦ ?_⟩
-  · rw [FiberHomotopyEquiv.toHomotopyEquiv_apply]
-    exact congr($(Φ.comp_toFun) x)
-  · rw [FiberHomotopyEquiv.toHomotopyEquiv_symm_apply]
-    exact congr($(Φ.comp_invFun) b)
+  exact Φ.exists_homotopyEquiv_of_id
 
 end FiberBundle

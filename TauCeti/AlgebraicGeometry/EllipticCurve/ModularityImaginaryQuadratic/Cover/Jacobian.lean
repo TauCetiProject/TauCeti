@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Curves.Picard.JacobianMap
+public import TauCeti.AlgebraicGeometry.Curves.Picard.JacobianMap.BaseChange
 public import TauCeti.AlgebraicGeometry.EllipticCurve.ModularityImaginaryQuadratic.Cover.Reflection.Rotation
 
 /-!
@@ -33,6 +33,8 @@ point.
 
 * `WeierstrassCurve.Affine.coverJacobian`: the Jacobian `J_m` of `C_m`.
 * `WeierstrassCurve.Affine.coverJacobianReflection`: the involution of `J_m` induced by `w`.
+* `WeierstrassCurve.Affine.coverJacobianBaseChangeRotation`: the endomorphism of `(J_m)_M` induced
+  by the rotation `u_ζ` of `C_m ⊗ M`.
 * `WeierstrassCurve.Affine.coverReflectionTwistJacobian`: the Jacobian `J_m^δ` of `C_m^δ`.
 * `WeierstrassCurve.Affine.coverReflectionTwistJacobianReflection`: the involution of `J_m^δ`
   induced by `w'`.
@@ -100,6 +102,14 @@ noncomputable def coverJacobianReflection :
   jacobianMap (coverCurveReflection hgen hy hS hR hnegR).hom (comp_over _ _)
     (coverCurveOrigin_over hgen hy hS hR hnegR)
 
+/-- The reflection of `J_m` is the homomorphism induced by `w`, for any rational point of `C_m`. -/
+theorem coverJacobianReflection_eq_jacobianMap
+    {x₀ : Spec (.of F) ⟶ (coverCurve hgen hy hS hR hnegR).toScheme}
+    (hx₀ : x₀ ≫ ((coverCurve hgen hy hS hR hnegR).toScheme ↘ Spec (.of F)) = 𝟙 _) :
+    coverJacobianReflection hgen hy hS hR hnegR =
+      jacobianMap (coverCurveReflection hgen hy hS hR hnegR).hom (comp_over _ _) hx₀ :=
+  jacobianMap_eq_jacobianMap ..
+
 /-- **The reflection of `J_m` is induced by `w`**: the Abel–Jacobi morphism of `C_m` based at
 `(O, 1)` carries `w` to the reflection of `J_m`. -/
 @[reassoc]
@@ -119,6 +129,58 @@ theorem coverJacobianReflection_comp_self :
     rw [← comp_hom, coverCurveReflection_comp_self, id_hom]
 
 end Cover
+
+section BaseChange
+
+variable {M : Type u} [Field M] [Algebra F M] [FiniteDimensional F M]
+
+/-- **The rotation of the Jacobian `J_m` over `M`**: the endomorphism of `(J_m)_M` induced by the
+rotation `u_ζ` of `C_m ⊗ M`, for an `m`-th root of unity `ζ` of `M`. -/
+noncomputable def coverJacobianBaseChangeRotation (ζ : rootsOfUnity m M) :
+    (coverJacobian hgen hy hS hR hnegR).baseChange M ⟶
+      (coverJacobian hgen hy hS hR hnegR).baseChange M :=
+  jacobianMapOfBaseChange (coverCurveOrigin_over hgen hy hS hR hnegR)
+    (coverCurveOrigin_over hgen hy hS hR hnegR) (coverCurveBaseChangeRotation hgen hy hS hR hnegR ζ)
+
+/-- The rotation of `J_m` over `M` is the homomorphism induced by `u_ζ`, for any rational points of
+`C_m`. -/
+theorem coverJacobianBaseChangeRotation_eq_jacobianMapOfBaseChange (ζ : rootsOfUnity m M)
+    {x₀ x₁ : Spec (.of F) ⟶ (coverCurve hgen hy hS hR hnegR).toScheme}
+    (hx₀ : x₀ ≫ ((coverCurve hgen hy hS hR hnegR).toScheme ↘ Spec (.of F)) = 𝟙 _)
+    (hx₁ : x₁ ≫ ((coverCurve hgen hy hS hR hnegR).toScheme ↘ Spec (.of F)) = 𝟙 _) :
+    coverJacobianBaseChangeRotation hgen hy hS hR hnegR ζ =
+      jacobianMapOfBaseChange hx₀ hx₁ (coverCurveBaseChangeRotation hgen hy hS hR hnegR ζ) :=
+  jacobianMapOfBaseChange_eq ..
+
+/-- The rotation of `J_m` by `1` is the identity. -/
+@[simp]
+theorem coverJacobianBaseChangeRotation_one :
+    coverJacobianBaseChangeRotation hgen hy hS hR hnegR (1 : rootsOfUnity m M) = 𝟙 _ := by
+  rw [coverJacobianBaseChangeRotation, coverCurveBaseChangeRotation_one, jacobianMapOfBaseChange_id]
+
+/-- The rotations of `J_m` compose as the roots of unity multiply. -/
+@[reassoc (attr := simp)]
+theorem coverJacobianBaseChangeRotation_comp (ζ η : rootsOfUnity m M) :
+    coverJacobianBaseChangeRotation hgen hy hS hR hnegR ζ ≫
+        coverJacobianBaseChangeRotation hgen hy hS hR hnegR η =
+      coverJacobianBaseChangeRotation hgen hy hS hR hnegR (ζ * η) := by
+  simp only [coverJacobianBaseChangeRotation, jacobianMapOfBaseChange_comp,
+    coverCurveBaseChangeRotation_comp]
+
+/-- The rotations of `J_m` over `M` are automorphisms: the inverse of the rotation by `ζ` is the
+rotation by `ζ⁻¹`. -/
+instance (ζ : rootsOfUnity m M) :
+    IsIso (coverJacobianBaseChangeRotation hgen hy hS hR hnegR ζ) :=
+  ⟨coverJacobianBaseChangeRotation hgen hy hS hR hnegR ζ⁻¹, by simp, by simp⟩
+
+/-- The inverse of the rotation of `J_m` over `M` by `ζ` is the rotation by `ζ⁻¹`. -/
+@[simp]
+theorem inv_coverJacobianBaseChangeRotation (ζ : rootsOfUnity m M) :
+    inv (coverJacobianBaseChangeRotation hgen hy hS hR hnegR ζ) =
+      coverJacobianBaseChangeRotation hgen hy hS hR hnegR ζ⁻¹ :=
+  IsIso.inv_eq_of_hom_inv_id (by simp)
+
+end BaseChange
 
 section Twist
 
@@ -143,6 +205,17 @@ noncomputable def coverReflectionTwistJacobianReflection :
       coverReflectionTwistJacobian hgen hy hS hR hnegR hξ hN htrace :=
   jacobianMap (coverReflectionTwistCurveReflection hgen hy hS hR hnegR hξ hN htrace).hom
     (comp_over _ _) (coverReflectionTwistCurveOrigin_over hgen hy hS hR hnegR hξ hN htrace)
+
+/-- The reflection of `J_m^δ` is the homomorphism induced by `w'`, for any rational point of
+`C_m^δ`. -/
+theorem coverReflectionTwistJacobianReflection_eq_jacobianMap
+    {x₀ : Spec (.of F) ⟶ (coverReflectionTwistCurve hgen hy hS hR hnegR hξ hN htrace).toScheme}
+    (hx₀ : x₀ ≫ ((coverReflectionTwistCurve hgen hy hS hR hnegR hξ hN htrace).toScheme ↘
+      Spec (.of F)) = 𝟙 _) :
+    coverReflectionTwistJacobianReflection hgen hy hS hR hnegR hξ hN htrace =
+      jacobianMap (coverReflectionTwistCurveReflection hgen hy hS hR hnegR hξ hN htrace).hom
+        (comp_over _ _) hx₀ :=
+  jacobianMap_eq_jacobianMap ..
 
 /-- **The reflection of `J_m^δ` is induced by `w'`**: the Abel–Jacobi morphism of `C_m^δ` based at
 `(O, 1)` carries `w'` to the reflection of `J_m^δ`. -/
@@ -178,6 +251,17 @@ noncomputable def coverReflectionTwistJacobianRotation (ζ : rootsOfUnity m M) :
   jacobianMap (coverReflectionTwistCurveRotation hgen hy hS hR hnegR hξ hN htrace hmN ζ).hom
     (comp_over _ _) (coverReflectionTwistCurveOrigin_over hgen hy hS hR hnegR hξ hN htrace)
 
+/-- The rotation of `J_m^δ` is the homomorphism induced by `u'_ζ`, for any rational point of
+`C_m^δ`. -/
+theorem coverReflectionTwistJacobianRotation_eq_jacobianMap (ζ : rootsOfUnity m M)
+    {x₀ : Spec (.of F) ⟶ (coverReflectionTwistCurve hgen hy hS hR hnegR hξ hN htrace).toScheme}
+    (hx₀ : x₀ ≫ ((coverReflectionTwistCurve hgen hy hS hR hnegR hξ hN htrace).toScheme ↘
+      Spec (.of F)) = 𝟙 _) :
+    coverReflectionTwistJacobianRotation hgen hy hS hR hnegR hξ hN htrace hmN ζ =
+      jacobianMap (coverReflectionTwistCurveRotation hgen hy hS hR hnegR hξ hN htrace hmN ζ).hom
+        (comp_over _ _) hx₀ :=
+  jacobianMap_eq_jacobianMap ..
+
 /-- **The rotation of `J_m^δ` is induced by `u'_ζ`**: for any rational point `x₀` of `C_m^δ`, the
 Abel–Jacobi morphism based at `x₀` followed by the rotation of `J_m^δ` is `u'_ζ` followed by the
 Abel–Jacobi morphism based at `u'_ζ(x₀)`. -/
@@ -196,7 +280,7 @@ theorem abelJacobi_comp_coverReflectionTwistJacobianRotation (ζ : rootsOfUnity 
           (coverReflectionTwistCurveRotation hgen hy hS hR hnegR hξ hN htrace hmN ζ).hom
           (Spec (.of F))) ≫
         abelJacobi _ hy₀ (jacobianRepresentableBy _) := by
-  rw [coverReflectionTwistJacobianRotation, jacobianMap_eq_jacobianMap _ _ _ hx₀]
+  rw [coverReflectionTwistJacobianRotation_eq_jacobianMap _ _ _ _ _ _ _ _ _ _ hx₀]
   exact abelJacobi_comp_jacobianMap _ _ _ _ hxy
 
 /-- **The rotation of `J_m^δ` by `1` is the identity.** -/

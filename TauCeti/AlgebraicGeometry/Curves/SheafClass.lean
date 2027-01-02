@@ -51,7 +51,8 @@ side of slope theory and of the Euler form on these classes, independently of an
 
 ## Main declarations
 
-* `TauCeti.CurveSheafClass`: the classes `(rank, degree)`, an additive commutative monoid.
+* `TauCeti.CurveSheafClass`: the classes `(rank, degree)`, a cancellative additive
+  commutative monoid.
 * `TauCeti.CurveSheafClass.slope`: the slope, with values in `WithTop ℚ`.
 * `TauCeti.CurveSheafClass.slope_le_slope_iff`: comparison of slopes by cross-multiplication.
 * `TauCeti.CurveSheafClass.coe_le_slope_iff` and `TauCeti.CurveSheafClass.slope_le_coe_iff`:
@@ -116,8 +117,8 @@ theorem rank_nsmul (n : ℕ) (c : CurveSheafClass) : (n • c).rank = n * c.rank
 @[simp]
 theorem degree_nsmul (n : ℕ) (c : CurveSheafClass) : (n • c).degree = n * c.degree := rfl
 
-instance : AddCommMonoid CurveSheafClass :=
-  Function.Injective.addCommMonoid (fun c ↦ (c.rank, c.degree))
+instance : AddCancelCommMonoid CurveSheafClass :=
+  Function.Injective.addCancelCommMonoid (fun c ↦ (c.rank, c.degree))
     (fun c c' h ↦ by ext <;> simp_all [Prod.ext_iff]) rfl (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
 
 /-- The rank of a sum of classes is the sum of the ranks. -/
@@ -295,6 +296,16 @@ theorem coe_le_slope_iff {μ : ℚ} :
   · have : (0 : ℚ) < c.rank := by positivity
     rw [slope_of_rank_ne_zero h, WithTop.coe_le_coe, le_div_iff₀ this]
     simp [h]
+
+/-- A rational number `μ` is at most the slope of a nonzero effective class exactly when
+`μ rk c ≤ deg c`, also in rank zero. -/
+theorem IsNonzeroEffective.coe_le_slope_iff (hc : c.IsNonzeroEffective) {μ : ℚ} :
+    (μ : WithTop ℚ) ≤ c.slope ↔ μ * c.rank ≤ c.degree := by
+  rw [CurveSheafClass.coe_le_slope_iff]
+  refine ⟨fun h ↦ ?_, fun h _ ↦ h⟩
+  by_cases h0 : c.rank = 0
+  · simpa [h0] using (hc.degree_pos_of_rank_eq_zero h0).le
+  · exact h h0
 
 /-- The slope of a class is at most a rational number `μ` exactly when the class has nonzero rank
 and `deg c ≤ μ rk c`. -/

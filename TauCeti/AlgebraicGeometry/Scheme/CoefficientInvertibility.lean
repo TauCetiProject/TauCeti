@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.RingTheory.Noetherian.ULift
 
 /-!
 # Invertible coefficient orders on schemes
@@ -20,7 +21,9 @@ over a field, invertibility is equivalent to the order being nonzero in that fie
 The local tests impose no Noetherian or quasi-compactness assumptions and apply also
 to the empty scheme. In general, `n` is invertible on the basic open set of the global
 function `n`, which consists of the points with `n` nonzero in the residue field, and it is
-invertible on `Spec R[1/n]` for every ring `R`.
+invertible on `Spec R[1/n]` for every ring `R`. Every ring in which `n ≠ 0` is
+invertible receives a ring map from a Noetherian domain of characteristic zero in which `n` is
+invertible (`AlgebraicGeometry.Scheme.exists_ringHom_of_forall_natCast_residueField_ne_zero`).
 
 Invertibility pulls back along every scheme morphism, also for an integer
 (`AlgebraicGeometry.Scheme.Hom.isUnit_intCast`). It is detected by surjective
@@ -312,5 +315,26 @@ theorem isInvertibleOn_iff_nonempty_hom_Spec_intLocalization :
     exact ⟨X.toSpecIntLocalization n⟩
   · rintro ⟨f⟩
     exact IsInvertibleOn.of_hom f
+
+variable {n} in
+/-- **Reduction to characteristic zero.** If `n ≠ 0` is invertible on `Spec R`, then there is a ring
+map to `R` from a Noetherian domain `R₀` of characteristic zero such that `n` is invertible on
+`Spec R₀`. So a statement on all such rings `R` which is stable under change of the ring can be
+proved for such domains only. -/
+theorem exists_ringHom_of_forall_natCast_residueField_ne_zero [NeZero n] {R : Type u} [CommRing R]
+    (hn : ∀ x : Spec (.of R), (n : (Spec (.of R)).residueField x) ≠ 0) :
+    ∃ (R₀ : Type u) (_ : CommRing R₀) (_ : IsNoetherianRing R₀) (_ : IsDomain R₀) (_ : CharZero R₀),
+      (∀ x : Spec (.of R₀), (n : (Spec (.of R₀)).residueField x) ≠ 0) ∧ Nonempty (R₀ →+* R) := by
+  have : IsInvertibleOn n (Spec (.of R)) :=
+    (isInvertibleOn_iff_forall_residueField_ne_zero _ _).mpr hn
+  have : CharZero (ULift.{u} ℤ) := CharP.charP_to_charZero _
+  have hle : Submonoid.powers (n : ULift.{u} ℤ) ≤ nonZeroDivisors _ :=
+    powers_le_nonZeroDivisors_of_noZeroDivisors (Nat.cast_ne_zero.mpr (NeZero.ne n))
+  exact ⟨Localization.Away (n : ULift.{u} ℤ), inferInstance,
+    IsLocalization.isNoetherianRing (.powers (n : ULift.{u} ℤ)) _ inferInstance,
+    IsLocalization.isDomain_localization hle,
+    charZero_of_injective_algebraMap (IsLocalization.injective _ hle),
+    natCast_residueField_Spec_localizationAway_ne_zero,
+    ⟨(Spec.preimage ((Spec (.of R)).toSpecIntLocalization n)).hom⟩⟩
 
 end AlgebraicGeometry.Scheme

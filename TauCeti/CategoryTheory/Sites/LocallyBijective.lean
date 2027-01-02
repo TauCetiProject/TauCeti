@@ -32,7 +32,9 @@ extended to its sheafification.
 
 The file also records that sections of a sheaf of sets are determined by their restrictions
 along the sieve on which a given section lifts through a locally surjective morphism
-(`CategoryTheory.Presheaf.ext_of_isLocallySurjective`), and that at an object whose only
+(`CategoryTheory.Presheaf.ext_of_isLocallySurjective`), that morphisms to a separated presheaf
+agree if they agree after composition with a locally surjective morphism
+(`CategoryTheory.Presheaf.hom_ext_of_isLocallySurjective`), and that at an object whose only
 covering sieve is the maximal one, such as the terminal object of a local site, a locally
 injective (resp. locally surjective) morphism is injective (resp. surjective) on sections.
 Under a locally injective map into a separated presheaf, sections have equal images exactly
@@ -160,6 +162,17 @@ lemma ext_of_isLocallySurjective {F Q : Cᵒᵖ ⥤ Type w} (η : F ⟶ Q)
     a = b :=
   (((isSheaf_iff_isSheaf_of_type J _).1 Z.property).isSeparated _
     (imageSieve_mem J η q)).ext fun _ f ⟨x, hx⟩ ↦ h f x hx
+
+/-- Two morphisms from `Q` to a separated presheaf of sets agree if they agree after composition
+with a locally surjective morphism `η : F ⟶ Q`. -/
+lemma hom_ext_of_isLocallySurjective {F Q G : Cᵒᵖ ⥤ Type w} (η : F ⟶ Q)
+    [IsLocallySurjective J η] (hG : Presieve.IsSeparated J G) {f g : Q ⟶ G}
+    (h : η ≫ f = η ≫ g) : f = g := by
+  ext U q
+  refine (hG _ (imageSieve_mem J η q)).ext fun V i ⟨x, hx⟩ ↦ ?_
+  have key (k : Q ⟶ G) : G.map i.op (k.app U q) = (η ≫ k).app (op V) x := by
+    rw [NatTrans.comp_app_apply, hx, NatTrans.naturality_apply]
+  exact (key f).trans (h ▸ (key g).symm)
 
 /-- At an object whose only covering sieve is the maximal sieve, a locally surjective morphism
 of presheaves of types is surjective on sections. -/

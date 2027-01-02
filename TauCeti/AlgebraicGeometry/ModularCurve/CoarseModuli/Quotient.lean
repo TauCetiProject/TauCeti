@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.CoefficientInvertibility
 import TauCeti.AlgebraicGeometry.ModularCurve.YFull
 import TauCeti.AlgebraicGeometry.Morphisms.Integral.FieldPoints
 import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.BaseChange
+import TauCeti.Data.Finite.Opposite
 
 /-!
 # Coarse moduli schemes as quotients of rigidified moduli schemes
@@ -132,12 +133,9 @@ theorem exists_isCoarseAtlas_of_actsTransitivelyOnGeometricPoints (D : P.RelRepD
         Flat i ∨ Scheme.IsInvertibleOn (Nat.card G) O → IsUniversalOver s q i := by
   let R := D.tensorRepresentableBy RQ
   have hB := simultaneousBaseAction_asIso_hom_comp_structureMap R ρ
-  have : IsAffineHom (U.baseChangeFunctor.obj (D.rep U)).structureMap := by
-    rw [EllObj.baseChangeFunctor_obj_structureMap]
-    let f : (D.rep U).left ⟶ U.base := (D.rep U).hom
-    have : IsAffineHom f := D.hasProperty_iff.mp hD U
-    -- the base of `U.baseChangeFunctor.obj T` is `T.left`, by definition of `baseChangeFunctor`
-    exact inferInstanceAs (IsAffineHom (f ≫ U.structureMap))
+  have : MorphismProperty.IsStableUnderComposition @IsAffineHom.{u} :=
+    MorphismProperty.IsMultiplicative.toIsStableUnderComposition
+  have := hD.baseChangeFunctor_obj_rep_structureMap U inferInstance
   have hσ := hasInvariantAffineCover_of_isAffineHom _ hB
   exact ⟨_, _, _, _, _, isCoarseAtlas_projection R DQ he hs hρ hσ, isAffineHom_desc _ hB,
     isUniversalOver_projection R hσ⟩
@@ -154,10 +152,6 @@ theorem exists_isCoarseAtlas_of_natCast_ne_zero {N : ℕ} (h3 : 3 ≤ N)
         Flat i ∨ Scheme.IsInvertibleOn (Nat.card (GL (Fin 2) (ZMod N))) O →
           IsUniversalOver s q i := by
   have : NeZero N := ⟨by omega⟩
-  have : Finite (GL (Fin 2) (ZMod N))ᵐᵒᵖ :=
-    have : Finite (GL (Fin 2) (ZMod N)) :=
-      inferInstanceAs (Finite (Matrix (Fin 2) (Fin 2) (ZMod N))ˣ)
-    .of_equiv _ MulOpposite.opEquiv
   rw [Nat.card_congr (MulOpposite.opEquiv (α := GL (Fin 2) (ZMod N)))]
   exact exists_isCoarseAtlas_of_actsTransitivelyOnGeometricPoints D hD
     (gammaNaiveRelRepData (B := B) (N := N)) hasProperty_etale_gammaNaiveRelRepData

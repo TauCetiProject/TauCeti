@@ -14,6 +14,7 @@ import TauCeti.Probability.GaltonWatson.HeightMaximum
 import TauCeti.Probability.GaltonWatson.HeightProcess
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.ProductMeasure
+import TauCeti.Probability.ProductMeasure.AlmostEverywhere
 import TauCeti.Probability.RandomWalk.Modulus
 
 /-!
@@ -179,9 +180,9 @@ private theorem infinitePi_real_exists_lt_abs_forestHeight_sub_le
   swap
   · simp [TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
       (μ := fun _ : ℕ ↦ ν) fun h ↦ hprob (h 0)]
-  have hone : ∀ᵐ x ∂infinitePi fun _ : ℕ ↦ ν, ∀ i, x i = 1 := ae_all_iff.2 fun i ↦
-    (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ ν) i).quasiMeasurePreserving.ae
-      (mem_ae_iff_prob_eq_one (measurableSet_singleton 1) |>.2 hν)
+  have hone : ∀ᵐ x ∂infinitePi fun _ : ℕ ↦ ν, ∀ i, x i = 1 :=
+    TauCeti.MeasureTheory.Measure.ae_forall_eval_infinitePi fun _ ↦
+      mem_ae_iff_prob_eq_one (measurableSet_singleton 1) |>.2 hν
   refine ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono_ae ?_)
   filter_upwards [hone] with x hx ⟨k, hkA, hk⟩
   have hH (l : ℕ) : forestHeight x l = l := forestHeight_eq_self_iff.2 fun i _ ↦ by simp [hx i]

@@ -44,6 +44,7 @@ is the kernel of `A ⊗[R] P → A ⊗[O] P`
 * `TauCeti.IsEisensteinPair.projective_quotient_range_baseChange` and
   `TauCeti.IsEisensteinPair.rankAtStalk_quotient_range_baseChange`: the cokernel of `u` on
   `A ⊗[R] P` is projective, and its rank is that of `P ⧸ u P`.
+* `TauCeti.IsEisensteinPair.of_algEquiv`: transport along an isomorphism of `R`-algebras.
 * `TauCeti.IsEisensteinPair.ker_baseChange_lsmul_le`: the kernel of `u` on `A ⊗[R] P` is contained
   in the image of `v`.
 
@@ -132,6 +133,22 @@ theorem ker_baseChange_lsmul_le [Module.Flat O P] :
     .of_linearEquiv (quotSpanTensorEquivQuotRangeLsmul R P u).symm
   rw [ker_baseChange_of_flat_quotient_range, range_baseChange]
   exact Submodule.baseChange_mono _ (ker_lsmul_le_range_lsmul R fun _ ↦ h.mem_span_of_mul_eq_zero)
+
+/-- **Transport of an Eisenstein pair** along an isomorphism of `R`-algebras which is compatible
+with the maps to `R`. -/
+theorem of_algEquiv {O' : Type*} [CommRing O'] [Algebra R O'] [Algebra O' R] (e : O ≃ₐ[R] O')
+    (he : ∀ x, algebraMap O' R (e x) = algebraMap O R x) : IsEisensteinPair R (e u) (e v) := by
+  have hspan (x y : O) : e y ∈ Ideal.span {e x} ↔ y ∈ Ideal.span {x} := by
+    rw [Ideal.mem_span_singleton, Ideal.mem_span_singleton, map_dvd_iff e]
+  let q : (O ⧸ Ideal.span {u}) ≃ₐ[R] (O' ⧸ Ideal.span {e u}) :=
+    Ideal.quotientEquivAlg _ _ e (by simp [Ideal.map_span])
+  have := h.finite_quotient
+  have := h.projective_quotient
+  refine ⟨?_, fun {y} hy ↦ ?_, .equiv q.toLinearEquiv, .of_equiv q.toLinearEquiv⟩ <;>
+    [ext y; skip] <;> obtain ⟨x, rfl⟩ := e.surjective y
+  · rw [RingHom.mem_ker, he, hspan, ← RingHom.mem_ker, h.ker_algebraMap]
+  · rw [hspan]
+    exact h.mem_span_of_mul_eq_zero (e.injective (by rw [map_mul, hy, map_zero]))
 
 end IsEisensteinPair
 

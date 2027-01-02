@@ -32,6 +32,8 @@ represented closed subgroup is canonical; its compatibility with base change is 
 * `TauCeti.CommHopfAlgCat.centerGroupScheme`: the center as a closed affine group scheme.
 * `TauCeti.CommHopfAlgCat.mem_centerPointsSubgroup_iff`: its points are exactly the universally
   central points.
+* `TauCeti.CommHopfAlgCat.centerPointsSubgroup_le_center`: its points are central in the group of
+  points, for every algebra of coefficients.
 * `CommHopfAlgCat.centerDefiningIdeal_eq_centralizerHopfIdeal`: the center is the centralizer of
   the identity homomorphism.
 * `TauCeti.CommHopfAlgCat.mem_centerDefiningIdeal_iff`: the center ideal consists of the elements
@@ -184,6 +186,13 @@ theorem centerPointsSubgroup_eq_center (H : _root_.CommHopfAlgCat.{v} k) [Module
     centerPointsSubgroup H A = HopfAlgebra.center k H A := by
   ext g
   rw [mem_centerPointsSubgroup_iff, HopfAlgebra.mem_center]
+
+/-- The points of the represented center with values in `A` are central in the group of points with
+values in `A`. The converse can fail, because central points need not be universally central. -/
+theorem centerPointsSubgroup_le_center (H : _root_.CommHopfAlgCat.{v} k) [Module.Projective k H]
+    (A : CommAlgCat.{w} k) :
+    centerPointsSubgroup H A ≤ Subgroup.center (HopfAlgebra.points (R := k) (H := H) A) :=
+  (centerPointsSubgroup_eq_center H A).trans_le HopfAlgebra.center_le_center
 
 section Scheme
 

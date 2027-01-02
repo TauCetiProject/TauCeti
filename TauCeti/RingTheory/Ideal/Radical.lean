@@ -37,6 +37,9 @@ hypothesis.
 * `Ideal.sup_eq_top_iff_of_le_radical` and `Ideal.sup_span_singleton_eq_top_iff_of_mem_radical`:
   taking the supremum with an ideal contained in `I.radical` (or adjoining an element of
   `I.radical`) does not change whether `I` is the unit ideal.
+* `Ideal.map_mem_radical_span_singleton` and `Ideal.radical_span_pair_map_eq_of_radical_eq`: a
+  monoid homomorphism `t : R →* S` carries the radical of `(b)` into the radical of `(t b)`, and the
+  radical of `(x, t a)` depends only on `x` and the radical of `(a)`.
 * `Ideal.squarefree_generator` and `Ideal.isRadical_of_mem_squarefree`: a principal ideal
   containing a squarefree element has squarefree generator and (in a decomposition monoid) is
   radical.
@@ -87,6 +90,31 @@ theorem sup_eq_top_iff_of_le_radical {I J : Ideal R} (hJ : J ≤ I.radical) :
 theorem sup_span_singleton_eq_top_iff_of_mem_radical {I : Ideal R} {x : R} (hx : x ∈ I.radical) :
     I ⊔ span {x} = ⊤ ↔ I = ⊤ :=
   sup_eq_top_iff_of_le_radical ((span_singleton_le_iff_mem _).mpr hx)
+
+section MonoidHom
+
+variable {S : Type*} [CommSemiring S] {a b : R}
+
+/-- A monoid homomorphism `t : R →* S` carries the radical of `(b)` into the radical of `(t b)`:
+`b ∣ a ^ n` gives `t b ∣ t a ^ n`. No compatibility of `t` with addition is needed. -/
+theorem map_mem_radical_span_singleton (t : R →* S) (h : a ∈ (span {b}).radical) :
+    t a ∈ (span {t b}).radical := by
+  obtain ⟨n, hn⟩ := h
+  rw [mem_span_singleton] at hn
+  exact ⟨n, mem_span_singleton.mpr (map_pow t a n ▸ map_dvd t hn)⟩
+
+/-- Let `t : R →* S` be a monoid homomorphism and `x : S`. If `a` and `b` generate ideals of `R`
+with the same radical, then `(x, t a)` and `(x, t b)` have the same radical in `S`. -/
+theorem radical_span_pair_map_eq_of_radical_eq (t : R →* S) (x : S)
+    (h : (span {a}).radical = (span {b}).radical) :
+    (span {x, t a}).radical = (span {x, t b}).radical := by
+  have key : (span {t a}).radical = (span {t b}).radical := by
+    simp only [le_antisymm_iff, radical_le_radical_iff, span_singleton_le_iff_mem]
+    exact ⟨map_mem_radical_span_singleton t (h.le (le_radical (mem_span_singleton_self a))),
+      map_mem_radical_span_singleton t (h.ge (le_radical (mem_span_singleton_self b)))⟩
+  rw [span_insert, span_insert, radical_sup, key, ← radical_sup]
+
+end MonoidHom
 
 /-- If a principal ideal `I` of a commutative semiring contains a squarefree element `s`, then
 its principal generator is squarefree. -/

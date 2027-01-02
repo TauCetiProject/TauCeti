@@ -33,6 +33,7 @@ sum is finite strictly below the radius and infinite strictly above it.
   times the series with coefficients `(k + 1) a_{k+2}`.
 * `ENNReal.tsum_mul_pow_ne_zero`: the sum does not vanish at `t ≠ 0` when some coefficient is
   nonzero.
+* `ENNReal.tsum_factorial_mul_pow_eq_top`: the factorial series diverges at every nonzero argument.
 * `ENNReal.tendsto_tsum_mul_pow_nhdsLT`: the sum is left-continuous.
 * `ENNReal.continuousOn_tsum_mul_pow`: the sum is continuous on `[0, T]` when it is finite at `T`.
 * `ENNReal.tsum_coe_mul_pow_ne_top_of_lt_radius`,
@@ -147,6 +148,15 @@ theorem le_radius_of_tsum_coe_mul_pow_ne_top {a : ℕ → ℝ≥0} {t : ℝ≥0�
   refine FormalMultilinearSeries.le_radius_of_summable_nnNorm _ ?_
   simpa only [← norm_toNNReal, FormalMultilinearSeries.ofScalars_norm, NNReal.norm_eq,
     Real.toNNReal_coe] using hsum
+
+/-- The generating series of the factorial weights is infinite at every nonzero argument. -/
+theorem tsum_factorial_mul_pow_eq_top {s : ℝ≥0∞} (hs : s ≠ 0) :
+    (∑' k : ℕ, (k.factorial : ℝ≥0∞) * s ^ k) = ∞ := by
+  by_contra h
+  have hr := le_radius_of_tsum_coe_mul_pow_ne_top (a := fun k ↦ (k.factorial : ℝ≥0))
+    (t := s) (by simpa only [ENNReal.coe_natCast] using h)
+  simp only [NNReal.coe_natCast, FormalMultilinearSeries.ofScalars_factorial_radius_eq_zero] at hr
+  exact hs (nonpos_iff_eq_zero.mp hr)
 
 /-- If the power series `∑ a_k t^k` with coefficients in `[0, ∞]` is finite at `T`, then
 `∑ k a_k s^k` is finite for every `s < T`. -/
