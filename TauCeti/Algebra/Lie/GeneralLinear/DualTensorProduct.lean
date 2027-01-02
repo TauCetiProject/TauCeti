@@ -100,21 +100,23 @@ theorem dualStandardCoeff_lie_single (i j s : Fin n) (x : Module.Dual K (Fin n �
     dualStandardCoeff M s ⁅(single i j 1 : Matrix (Fin n) (Fin n) K), x⁆ =
       ⁅(single i j 1 : Matrix (Fin n) (Fin n) K), dualStandardCoeff M s x⁆ -
         if j = s then dualStandardCoeff M i x else 0 := by
-  induction x using TensorProduct.inductionOn with
-  | tmul f m =>
+  have h : (dualStandardCoeff M s).comp (LieModule.toEnd K (Matrix (Fin n) (Fin n) K)
+      (Module.Dual K (Fin n → K) ⊗[K] M) (single i j 1)) =
+      (LieModule.toEnd K (Matrix (Fin n) (Fin n) K) M (single i j 1)).comp (dualStandardCoeff M s) -
+        if j = s then dualStandardCoeff M i else 0 := by
+    refine TensorProduct.ext' fun f m => ?_
+    simp only [LinearMap.comp_apply, LinearMap.sub_apply, LieModule.toEnd_apply_apply]
     simp only [LieModule.lie_tmul_right, map_add, dualStandardCoeff_tmul, Module.Dual.lie_apply,
       lie_single_one_pi, lie_smul]
     by_cases hjs : j = s <;> simp [hjs, neg_add_eq_sub]
-  | add x y hx hy =>
-    simp only [lie_add, map_add, hx, hy]
-    split_ifs <;> abel
+  by_cases hjs : j = s <;> simpa [hjs] using LinearMap.congr_fun h x
 
 /-- If `Eₖₖ` scales `x` by `μ`, it scales the coefficient at `s` by `μ + εₛ(k)`. -/
 theorem lie_single_self_dualStandardCoeff {k : Fin n} {mu : K}
     {x : Module.Dual K (Fin n → K) ⊗[K] M}
     (hx : ⁅(single k k 1 : Matrix (Fin n) (Fin n) K), x⁆ = mu • x) (s : Fin n) :
     ⁅(single k k 1 : Matrix (Fin n) (Fin n) K), dualStandardCoeff M s x⁆ =
-      (mu + Pi.single s (1 : K) k) • dualStandardCoeff M s x := by
+      (mu + (Pi.single s 1 : Fin n → K) k) • dualStandardCoeff M s x := by
   have h := dualStandardCoeff_lie_single k k s x
   rw [hx, map_smul, eq_sub_iff_add_eq] at h
   rw [← h]
@@ -127,9 +129,14 @@ acts on `V*` by `-1`. -/
 theorem one_lie_dual_tensorProduct {c : K} (hc : ∀ m : M,
     ⁅(1 : Matrix (Fin n) (Fin n) K), m⁆ = c • m) (x : Module.Dual K (Fin n → K) ⊗[K] M) :
     ⁅(1 : Matrix (Fin n) (Fin n) K), x⁆ = (c - 1) • x := by
-  induction x using TensorProduct.inductionOn with
-  | tmul f m => simp [hc, neg_tmul, sub_smul, neg_add_eq_sub]
-  | add x y hx hy => rw [lie_add, hx, hy, smul_add]
+  have h : LieModule.toEnd K (Matrix (Fin n) (Fin n) K) (Module.Dual K (Fin n → K) ⊗[K] M) 1 =
+      (c - 1) • LinearMap.id := by
+    refine TensorProduct.ext' fun f m => ?_
+    rw [LieModule.toEnd_apply_apply, LinearMap.smul_apply, LinearMap.id_apply]
+    simp only [LieModule.lie_tmul_right, Module.Dual.one_lie_pi, hc, neg_tmul, tmul_smul]
+    rw [sub_smul, one_smul]
+    abel
+  simpa using LinearMap.congr_fun h x
 
 end CommRing
 
