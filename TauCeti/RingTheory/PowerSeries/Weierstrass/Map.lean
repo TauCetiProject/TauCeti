@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Polynomial.Degree.IsMonicOfDegree
 public import TauCeti.RingTheory.PowerSeries.Restricted.Map
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.DivMod
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.Preparation
+import Mathlib.RingTheory.PowerSeries.Inverse
 
 /-!
 # Coefficient maps and Weierstrass theory
@@ -26,8 +27,11 @@ bounded homomorphism need not preserve multiplicative units in general.
 
 The comparison of given prepared factorizations uses only uniqueness and needs no completeness.
 Completeness of the target suffices to show that a mapped factorization has the preparation
-normalizations. These results apply in particular to isometric extensions of complete
-ultrametric fields: `IsMulDistinguished.map` supplies the image distinguishedness.
+normalizations. A series which is restricted and distinguished at a radius `r ≥ 0` also has a
+prepared factorization over any complete ultrametric normed field extension of its coefficient field
+(`TauCeti.PowerSeries.IsDistinguished.exists_isUnit_isMonicOfDegree_mul_eq_map`). These results
+apply in particular to isometric extensions of complete ultrametric fields:
+`IsMulDistinguished.map` supplies the image distinguishedness.
 
 ## References
 
@@ -121,14 +125,41 @@ theorem IsMulDistinguished.isNormMulUnit_restrictedMap_and_gaussNorm_map_eq_of_m
       (ω.map φ : PowerSeries S).gaussNorm norm c = c ^ s := by
   have : NormOneClass S := hg'.normOneClass
   have hgr : g.IsRestricted c := h ▸ e.property.mul (isRestricted_polynomial ω)
-  -- `MvPowerSeries.map φ g` is definitionally `fun t ↦ φ (coeff t g)`, the series that
-  -- `isRestricted_map` shows to be restricted.
   obtain ⟨u, p, hu, hp, hn, hmul⟩ :=
-    hg'.exists_isNormMulUnit_isMonicOfDegree_mul_eq (MvPowerSeries.isRestricted_map _ φ hφ hgr)
+    hg'.exists_isNormMulUnit_isMonicOfDegree_mul_eq (hgr.map φ hφ)
   have hp' := (isMulDistinguished_iff_gaussNorm_eq (Fact.out : 0 < c) hp).mpr hn
   obtain ⟨rfl, rfl⟩ := hp'.eq_and_eq_map_of_mul_eq_map_mul φ hφ Fact.out hp hωm he (by rw [h, hmul])
   exact ⟨hu, hn⟩
 
 end Preparation
+
+section Extension
+
+variable {K : Type*} [NormedField K] {L : Type*} [NormedField L] [NormedAlgebra K L]
+  [IsUltrametricDist L] [CompleteSpace L] {r : ℝ} {d : ℕ} {f : PowerSeries K}
+
+/-- **Weierstrass preparation over a complete extension.** Let `f` be a power series over a normed
+field `K`, restricted at `r ≥ 0` and distinguished of degree `d` there, and let `L` be a complete
+ultrametric normed field extension of `K`. Then `f`, read over `L`, is the product of a unit of the
+ring of series over `L` restricted at `r` and a monic polynomial of degree `d`. The field `K` need
+not be complete. -/
+theorem IsDistinguished.exists_isUnit_isMonicOfDegree_mul_eq_map
+    (hd : IsDistinguished r d f) (hr : 0 ≤ r) (hfr : f.IsRestricted r) :
+    ∃ (e : PowerSeries.IsRestricted.subring (R := L) r) (P : Polynomial L), IsUnit e ∧
+      P.IsMonicOfDegree d ∧ (e : PowerSeries L) * P =
+        _root_.PowerSeries.map (algebraMap K L) f := by
+  have hd' := hd.map (algebraMap K L) (norm_algebraMap' L)
+  rcases hr.eq_or_lt with rfl | hr
+  · -- At radius `0` every series is restricted, so the mapped series is itself a unit.
+    obtain rfl := hd.degree_eq_zero_of_radius_eq_zero
+    set g := _root_.PowerSeries.map (algebraMap K L) f
+    refine ⟨⟨g, _root_.PowerSeries.isRestricted_zero_radius g⟩, 1, IsUnit.of_mul_eq_one
+      ⟨g⁻¹, _root_.PowerSeries.isRestricted_zero_radius _⟩ (Subtype.ext
+      (_root_.PowerSeries.mul_inv_cancel g hd'.constantCoeff_ne_zero_of_radius_eq_zero)),
+      Polynomial.isMonicOfDegree_zero_iff.mpr rfl, by simp⟩
+  exact hd'.exists_isUnit_isMonicOfDegree_mul_eq (isUnit_iff_ne_zero.mpr hd'.coeff_ne_zero) hr
+    (hfr.map (algebraMap K L) (C := 1) fun a ↦ by rw [norm_algebraMap', one_mul])
+
+end Extension
 
 end TauCeti.PowerSeries

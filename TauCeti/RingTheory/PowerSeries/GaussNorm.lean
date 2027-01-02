@@ -392,6 +392,26 @@ theorem IsDistinguished.ne_zero (hf : IsDistinguished c s f) : f ≠ 0 := by
 theorem IsDistinguished.coeff_ne_zero (hf : IsDistinguished c s f) : f.coeff s ≠ 0 := fun h ↦ by
   simpa [← hf.norm_coeff_mul_pow_eq, h] using hf.gaussNorm_pos
 
+/-- At the radius `0` only the constant term counts: a series is distinguished there exactly when
+its constant term has positive norm, and its distinguished degree is then `0`. -/
+@[simp]
+theorem isDistinguished_zero_radius_iff :
+    IsDistinguished 0 s f ↔ s = 0 ∧ 0 < ‖_root_.PowerSeries.constantCoeff f‖ := by
+  refine ⟨fun hf ↦ ⟨?_, by simpa using hf.gaussNorm_pos⟩, ?_⟩
+  · by_contra hs
+    simpa [← hf.norm_coeff_mul_pow_eq, zero_pow hs] using hf.gaussNorm_pos
+  · rintro ⟨rfl, h⟩
+    exact ⟨by simp, fun m hm ↦ by simpa [zero_pow hm.ne'] using h⟩
+
+/-- At the radius `0` the distinguished degree is `0`. -/
+theorem IsDistinguished.degree_eq_zero_of_radius_eq_zero (hf : IsDistinguished 0 s f) : s = 0 :=
+  (isDistinguished_zero_radius_iff.mp hf).1
+
+/-- At the radius `0` a distinguished series has a nonzero constant term. -/
+theorem IsDistinguished.constantCoeff_ne_zero_of_radius_eq_zero (hf : IsDistinguished 0 s f) :
+    _root_.PowerSeries.constantCoeff f ≠ 0 :=
+  ne_zero_of_norm_ne_zero (isDistinguished_zero_radius_iff.mp hf).2.ne'
+
 /-- The weighted coefficient norms of a distinguished series are bounded above. -/
 theorem IsDistinguished.hasGaussNorm (hf : IsDistinguished c s f) :
     f.HasGaussNorm norm c := by
@@ -500,6 +520,21 @@ theorem IsLowestDominant.coeff_ne_zero (hf : IsLowestDominant c s f) : f.coeff s
 theorem IsLowestDominant.ne_zero (hf : IsLowestDominant c s f) : f ≠ 0 :=
   fun h ↦ hf.coeff_ne_zero (by rw [h, map_zero])
 
+/-- At the radius `0` only the constant term counts: a series has a lowest dominant degree there
+exactly when its constant term has positive norm, and that degree is then `0`. -/
+@[simp]
+theorem isLowestDominant_zero_radius_iff :
+    IsLowestDominant 0 s f ↔ s = 0 ∧ 0 < ‖_root_.PowerSeries.constantCoeff f‖ := by
+  refine ⟨fun hf ↦ ⟨?_, by simpa using hf.gaussNorm_pos⟩, ?_⟩
+  · by_contra hs
+    simpa [← hf.norm_coeff_mul_pow_eq, zero_pow hs] using hf.gaussNorm_pos
+  · rintro ⟨rfl, h⟩
+    exact ⟨by simpa using h, by simp, fun m hm ↦ absurd hm m.not_lt_zero⟩
+
+/-- At the radius `0` the lowest dominant degree is `0`. -/
+theorem IsLowestDominant.degree_eq_zero_of_radius_eq_zero (hf : IsLowestDominant 0 s f) : s = 0 :=
+  (isLowestDominant_zero_radius_iff.mp hf).1
+
 /-- The lowest dominant degree is unique. -/
 theorem IsLowestDominant.unique (hf : IsLowestDominant c s f) (hf' : IsLowestDominant c t f) :
     s = t := by
@@ -519,6 +554,15 @@ theorem IsDistinguished.isLowestDominant_zero (hf : IsDistinguished c 0 f) :
     IsLowestDominant c 0 f :=
   ⟨hf.gaussNorm_pos, hf.norm_coeff_mul_pow_eq, fun m hm ↦ absurd hm m.not_lt_zero⟩
 
+/-- A distinguished series has a lowest dominant degree, the first degree in which its Gauss norm
+is attained, and that degree is at most the distinguished degree. -/
+theorem IsDistinguished.exists_isLowestDominant_le (hf : IsDistinguished c s f) :
+    ∃ l ≤ s, IsLowestDominant c l f := by
+  classical
+  have hex : ∃ n, ‖f.coeff n‖ * c ^ n = f.gaussNorm norm c := ⟨s, hf.norm_coeff_mul_pow_eq⟩
+  exact ⟨Nat.find hex, Nat.find_le hf.norm_coeff_mul_pow_eq, hf.gaussNorm_pos, Nat.find_spec hex,
+    fun m hm ↦ (PowerSeries.le_gaussNorm norm c f hf.hasGaussNorm m).lt_of_ne (Nat.find_min hex hm)⟩
+
 end SeminormedRing
 
 section NormedRing
@@ -529,12 +573,9 @@ variable {R : Type*} [NormedRing R] {c : ℝ} {f : PowerSeries R}
 degree in which its Gauss norm is attained. -/
 theorem exists_isLowestDominant (hc : 0 < c) (hf : f.IsRestricted c) (hf0 : f ≠ 0) :
     ∃ s : ℕ, IsLowestDominant c s f := by
-  classical
   obtain ⟨k, hk⟩ := exists_isDistinguished hc hf hf0
-  have hex : ∃ n, ‖f.coeff n‖ * c ^ n = f.gaussNorm norm c := ⟨k, hk.norm_coeff_mul_pow_eq⟩
-  refine ⟨Nat.find hex, hk.gaussNorm_pos, Nat.find_spec hex, fun m hm ↦ ?_⟩
-  exact (PowerSeries.le_gaussNorm norm c f (hasGaussNorm_of_isRestricted hf) m).lt_of_ne
-      (Nat.find_min hex hm)
+  obtain ⟨l, -, hl⟩ := hk.exists_isLowestDominant_le
+  exact ⟨l, hl⟩
 
 /-- A monomial `a Xⁿ` with `a ≠ 0` is distinguished of degree `n` at a positive radius. -/
 theorem isDistinguished_monomial (hc : 0 < c) {a : R} (ha : a ≠ 0) (n : ℕ) :

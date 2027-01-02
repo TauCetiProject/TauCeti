@@ -124,6 +124,23 @@ theorem ne_zero (h : IsDiscPreparation r d f P U) : P ≠ 0 := by
   rintro rfl
   simpa using h.coeff_zero_eq_one
 
+omit [IsUltrametricDist K] in
+/-- A norm-preserving homomorphism of coefficient fields preserves normalised disc preparations. -/
+theorem map {L : Type*} [NormedField L] (h : IsDiscPreparation r d f P U) (φ : K →+* L)
+    (hφ : ∀ a, ‖φ a‖ = ‖a‖) :
+    IsDiscPreparation r d (_root_.PowerSeries.map φ f) (P.map φ) (_root_.PowerSeries.map φ U) where
+  isDistinguished := h.isDistinguished.map φ hφ
+  natDegree_eq := by rw [Polynomial.natDegree_map, h.natDegree_eq]
+  coeff_zero_eq_one := by rw [Polynomial.coeff_map, h.coeff_zero_eq_one, map_one]
+  isRestricted := h.isRestricted.map φ (C := 1) fun a ↦ by rw [hφ, one_mul]
+  constantCoeff_eq_one := by
+    rw [_root_.PowerSeries.constantCoeff_map, h.constantCoeff_eq_one, map_one]
+  gaussNorm_sub_one_lt := by
+    rw [← map_one (_root_.PowerSeries.map φ), ← map_sub,
+      _root_.PowerSeries.gaussNorm_map_of_norm_eq φ hφ]
+    exact h.gaussNorm_sub_one_lt
+  eq_mul := by rw [h.eq_mul, map_mul, Polynomial.polynomial_map_coe]
+
 /-- The series factor of a normalised disc preparation has Gauss norm `1`. -/
 theorem gaussNorm_eq_one (h : IsDiscPreparation r d f P U) : U.gaussNorm norm r = 1 :=
   gaussNorm_eq_one_of_gaussNorm_sub_one_lt h.isRestricted h.gaussNorm_sub_one_lt
@@ -358,15 +375,9 @@ omit [IsUltrametricDist K] in
 /-- At radius `0`, any series with constant coefficient `1` is its own normalised disc preparation
 in degree `0` with polynomial factor `1`. -/
 theorem isDiscPreparation_zero (hf0 : constantCoeff f = 1) :
-    IsDiscPreparation 0 0 f 1 f := by
-  have hf : f.IsRestricted 0 := by
-    rw [isRestricted_iff']
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [eventually_ge_atTop 1] with n hn
-    simp [zero_pow (by omega : n ≠ 0)]
-  refine ⟨⟨by simp [hf0], fun n hn ↦ by simp [zero_pow hn.ne', hf0]⟩,
-    Polynomial.natDegree_one, AddMonoidAlgebra.coeff_one_zero, hf, hf0,
-    by simp [hf0], by simp⟩
+    IsDiscPreparation 0 0 f 1 f :=
+  ⟨by simp [hf0], Polynomial.natDegree_one,
+    AddMonoidAlgebra.coeff_one_zero, isRestricted_zero_radius f, hf0, by simp [hf0], by simp⟩
 
 variable {ι : Type*} {l : Filter ι} {ρ : ι → ℝ} {D : ι → ℕ}
   {p : ι → Polynomial K} {u : ι → PowerSeries K}

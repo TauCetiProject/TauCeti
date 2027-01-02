@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NewtonPolygon.Multiplicity
-public import TauCeti.RingTheory.PowerSeries.Entire.Topology
+public import TauCeti.RingTheory.PowerSeries.Entire.Product
 import Mathlib.Order.Northcott
 import TauCeti.NumberTheory.NewtonPolygon.ZeroCount
+import TauCeti.RingTheory.Valuation.NormNormalization
 
 /-!
 # Newton polygons of entire Weierstrass products
@@ -28,15 +29,22 @@ over `‖a i‖ ≤ b ^ σ`, which splits over `K` into linear factors without a
 algebraically closed. Consequently the finite Newton face of `W` of slope `σ` runs from
 `{i | ‖a i‖ < b ^ σ}.ncard` to `{i | ‖a i‖ ≤ b ^ σ}.ncard`, and the multiplicity of the slope `σ`
 in the Newton polygon of `W` is `{i | ‖a i‖ = b ^ σ}.ncard`, equivalently
-`{i | v (a i) = -σ}.ncard`.
+`{i | v (a i) = -σ}.ncard`. The last count holds also when some `a i` vanish, since their
+factors are `1`.
 
 ## Main results
 
-* `TauCeti.PowerSeries.IsEntire.isFiniteFace_newtonPolygon_of_hasProd` and
+Here `W = ∏ (1 - (a i)⁻¹ X)` is a product converging unconditionally among the entire series; `K`
+need not be algebraically closed.
+
+* `TauCeti.PowerSeries.IsEntire.isFiniteFace_newtonPolygon_of_hasProd`: the finite faces of the
+  Newton polygon of `W`, when no `a i` vanishes.
+* `TauCeti.PowerSeries.IsEntire.newtonSlopeMultiplicity_eq_ncard_norm_of_hasProd` and
   `TauCeti.PowerSeries.IsEntire.newtonSlopeMultiplicity_eq_ncard_addValuation_of_hasProd`: the
-  finite faces and valuation-form slope multiplicities of an entire Weierstrass product, without
-  assuming `K` to be algebraically closed. The norm form of the slope multiplicities is
-  `TauCeti.PowerSeries.IsEntire.newtonSlopeMultiplicity_tprod_polynomialHom_one_sub_C_inv_mul_X`.
+  multiplicity of the slope `σ` is `{i | ‖a i‖ = b ^ σ}.ncard`, equivalently
+  `{i | v (a i) = -σ}.ncard`, also when some `a i` vanish.
+* `TauCeti.PowerSeries.IsEntire.newtonSlopeMultiplicity_tprod_polynomialHom_one_sub_C_inv_mul_X`:
+  the same count for the canonical product `∏' i, (1 - (a i)⁻¹ X)` with `‖a i‖ → ∞` cofinitely.
 
 ## References
 
@@ -47,8 +55,6 @@ in the Newton polygon of `W` is `{i | ‖a i‖ = b ^ σ}.ncard`, equivalently
 -/
 
 public section
-
-open Filter
 
 namespace TauCeti.PowerSeries.IsEntire
 
@@ -62,19 +68,20 @@ variable {K : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
 
 include hb hv
 
-/-- **Finite Newton faces of an entire Weierstrass product.** Let `a : ι → K` be a family of nonzero
-elements with `‖a i‖ → ∞` cofinitely, and let `W` be the product of `1 - (a i)⁻¹ X` in
-`PowerSeries.IsEntire.subring K`. For every real slope `σ`, the Newton polygon of `W` has a finite
-face of slope `σ` from `{i | ‖a i‖ < b ^ σ}.ncard` to `{i | ‖a i‖ ≤ b ^ σ}.ncard`. No
-algebraic-closure hypothesis on `K` is needed. -/
+/-- **Finite Newton faces of an entire Weierstrass product.** Let `a : ι → K` be a family of
+nonzero elements such that the product of `1 - (a i)⁻¹ X` converges unconditionally to `W` in
+`PowerSeries.IsEntire.subring K`, which forces `‖a i‖ → ∞` cofinitely. For every real slope `σ`,
+the Newton polygon of `W` has a finite face of slope `σ` from `{i | ‖a i‖ < b ^ σ}.ncard` to `{i |
+‖a i‖ ≤ b ^ σ}.ncard`. No algebraic-closure hypothesis on `K` is needed. -/
 theorem isFiniteFace_newtonPolygon_of_hasProd {ι : Type*} {a : ι → K} {W : IsEntire.subring K}
-    (ha0 : ∀ i, a i ≠ 0) (ha : Tendsto (fun i ↦ ‖a i‖) cofinite atTop)
+    (ha0 : ∀ i, a i ≠ 0)
     (hW : HasProd (fun i ↦ IsEntire.polynomialHom
       (1 - Polynomial.C (a i)⁻¹ * Polynomial.X)) W)
     (σ : ℝ) :
     IsFiniteFace ((W : K⟦X⟧).newtonPolygon v) σ
       {i : ι | ‖a i‖ < b ^ σ}.ncard {i : ι | ‖a i‖ ≤ b ^ σ}.ncard := by
   classical
+  have ha := (multipliable_polynomialHom_one_sub_C_inv_mul_X_iff ha0).mp hW.multipliable
   rw [← hW.tprod_eq]
   let r : ℝ := b ^ σ
   have hr : 0 < r := Real.rpow_pos_of_pos (zero_lt_one.trans hb) σ
@@ -96,14 +103,14 @@ theorem isFiniteFace_newtonPolygon_of_hasProd {ι : Type*} {a : ι → K} {W : I
     (F : K⟦X⟧) v hb hv hface
   have hu_eq : u = s.card := hu_dist.unique hprep.isDistinguished
   have hroots : P.roots = s.val.map a := by
-    have hz1 := hprep.zeroMultiset_eq_roots_map (L := K) hr
+    have hz1 := hprep.zeroMultiset_eq_roots_map (L := K) hr.le
     have hz2 := zeroMultiset_tprod_polynomialHom_one_sub_C_inv_mul_X (L := K) ha ha0 hs
     simpa [P] using hz1.symm.trans hz2
   have hsplits : P.Splits := Polynomial.splits_iff_card_roots.mpr (by
     rw [hroots, Multiset.card_map, ← Finset.card_def, hprep.natDegree_eq])
   have hl_eq : l = {i : ι | ‖a i‖ < r}.ncard := by
     have hlt := card_filter_roots_norm_lt_of_isUnit_mul v hb hv hface
-      (hprep.isUnit hr) (hprep.natDegree_eq.trans hu_eq.symm).le
+      (hprep.isUnit hr)
       ((mul_comm _ _).trans hprep.eq_mul.symm) hsplits
     rw [← hlt, hroots]
     have hset : {i : ι | ‖a i‖ < r} = ↑(s.filter fun i ↦ ‖a i‖ < r) := by
@@ -120,25 +127,64 @@ theorem isFiniteFace_newtonPolygon_of_hasProd {ι : Type*} {a : ι → K} {W : I
     rw [hset, Set.ncard_coe_finset]
   rwa [hl_eq, hu_eq, hs_ncard] at hface
 
-/-- **Slope multiplicities of an entire Weierstrass product, valuation form.** The multiplicity of
-each real slope `σ` in the Newton polygon of `W = ∏ (1 - (a i)⁻¹ X)` is the number of indices `i`
-with `v (a i) = -σ`. -/
+/-- **Slope multiplicities of an entire Weierstrass product.** Let `K` be a complete ultrametric
+normed field whose norm comes from a real additive valuation `v` with base `b > 1`, and let the
+product of `1 - (α i)⁻¹ X` converge unconditionally to `W` in `PowerSeries.IsEntire.subring K`. For
+every real slope `σ`, the multiplicity of `σ` in the Newton polygon of `W` is the number of indices
+`i` with `‖α i‖ = b ^ σ`. Entries `α i = 0` are allowed: their factor is `1`. -/
+theorem newtonSlopeMultiplicity_eq_ncard_norm_of_hasProd {ι : Type*} {α : ι → K}
+    {W : IsEntire.subring K}
+    (hW : HasProd (fun i ↦ IsEntire.polynomialHom
+      (1 - Polynomial.C (α i)⁻¹ * Polynomial.X)) W) (σ : ℝ) :
+    (W : K⟦X⟧).newtonSlopeMultiplicity v σ = {i : ι | ‖α i‖ = b ^ σ}.ncard := by
+  -- The indices with `α i = 0` contribute the factor `1`, so restrict the product to the others.
+  let S : Set ι := {i : ι | α i ≠ 0}
+  have hsupp : Function.mulSupport (fun i ↦ IsEntire.polynomialHom
+      (1 - Polynomial.C (α i)⁻¹ * Polynomial.X)) ⊆ S :=
+    fun i hi h ↦ hi (by simp [h])
+  have hW' := (hasProd_subtype_iff_of_mulSupport_subset hsupp).mpr hW
+  have hfin := ((northcott_iff_tendsto _).mpr ((multipliable_polynomialHom_one_sub_C_inv_mul_X_iff
+    (α := fun i : S ↦ α i) fun i ↦ i.property).mp hW'.multipliable)).finite_le (b ^ σ)
+  -- The multiplicity is the width of the finite face of slope `σ`.
+  have hsub : {i : S | ‖α i‖ < b ^ σ} ⊆ {i : S | ‖α i‖ ≤ b ^ σ} :=
+    fun _ h ↦ h.out.le
+  have hdiff : {i : S | ‖α i‖ ≤ b ^ σ} \ {i : S | ‖α i‖ < b ^ σ} =
+      {i : S | (i : ι) ∈ {i : ι | ‖α i‖ = b ^ σ}} := by
+    ext i
+    simp [le_antisymm_iff]
+  rw [newtonSlopeMultiplicity_eq_of_isFiniteFace (isFiniteFace_newtonPolygon_of_hasProd v hb hv
+      (fun i : S ↦ i.property) hW' σ),
+    ← Set.ncard_sdiff hsub (hfin.subset hsub), hdiff]
+  refine (Set.ncard_subtype _ _).trans (congrArg Set.ncard (Set.inter_eq_left.mpr fun i hi h0 ↦ ?_))
+  exact (Real.rpow_pos_of_pos (zero_lt_one.trans hb) σ).ne (by simpa [h0] using hi)
+
+/-- **Newton-polygon slope multiplicities of the canonical Weierstrass product.** Let `K` be a
+complete ultrametric normed field whose norm comes from a real additive valuation `v` with base
+`b > 1`, and let `α : ι → K` satisfy `‖α i‖ → ∞` cofinitely. For every real slope `σ`, the
+multiplicity of `σ` in the Newton polygon of `∏' i, (1 - αᵢ⁻¹ X)` is the number of indices `i` with
+`‖α i‖ = b ^ σ`, without assuming `K` is algebraically closed or that `α` avoids `0`. -/
+theorem newtonSlopeMultiplicity_tprod_polynomialHom_one_sub_C_inv_mul_X {ι : Type*} {α : ι → K}
+    (hα : Filter.Tendsto (fun i ↦ ‖α i‖) Filter.cofinite Filter.atTop) (σ : ℝ) :
+    (((∏' i, IsEntire.polynomialHom
+      (1 - Polynomial.C (α i)⁻¹ * Polynomial.X) :
+        IsEntire.subring K) : K⟦X⟧)).newtonSlopeMultiplicity v σ =
+      {i : ι | ‖α i‖ = b ^ σ}.ncard :=
+  newtonSlopeMultiplicity_eq_ncard_norm_of_hasProd v hb hv
+    (multipliable_polynomialHom_one_sub_C_inv_mul_X hα).hasProd σ
+
+/-- **Slope multiplicities of an entire Weierstrass product, valuation form.** Let the
+product of `1 - (a i)⁻¹ X` converge unconditionally to `W` in `PowerSeries.IsEntire.subring K`. The
+multiplicity of each real slope `σ` in the Newton polygon of `W` is the number of indices `i` with
+`v (a i) = -σ`. Entries `a i = 0` are allowed: their factor is `1` and `v 0 = ⊤`. -/
 theorem newtonSlopeMultiplicity_eq_ncard_addValuation_of_hasProd {ι : Type*} {a : ι → K}
-    {W : IsEntire.subring K} (ha0 : ∀ i, a i ≠ 0)
-    (ha : Tendsto (fun i ↦ ‖a i‖) cofinite atTop)
+    {W : IsEntire.subring K}
     (hW : HasProd (fun i ↦ IsEntire.polynomialHom
       (1 - Polynomial.C (a i)⁻¹ * Polynomial.X)) W)
     (σ : ℝ) :
     (W : K⟦X⟧).newtonSlopeMultiplicity v σ =
       {i : ι | v (a i) = ((-σ : ℝ) : WithTop ℝ)}.ncard := by
-  rw [← hW.tprod_eq, newtonSlopeMultiplicity_tprod_polynomialHom_one_sub_C_inv_mul_X v hb hv ha σ]
-  congr 1
-  ext i
-  have hne_top : v (a i) ≠ ⊤ := (v.ne_top_iff).mpr (ha0 i)
-  simp only [Set.mem_ofPred_eq]
-  rw [hv (a i) (ha0 i), Real.rpow_right_inj (zero_lt_one.trans hb) hb.ne',
-    ← WithTop.coe_untop₀_of_ne_top hne_top, WithTop.coe_eq_coe, WithTop.untop₀_coe]
-  exact ⟨fun h ↦ by linarith, fun h ↦ by linarith⟩
+  simpa only [v.norm_eq_rpow_iff hb hv] using
+    newtonSlopeMultiplicity_eq_ncard_norm_of_hasProd v hb hv hW σ
 
 end WeierstrassSlopes
 

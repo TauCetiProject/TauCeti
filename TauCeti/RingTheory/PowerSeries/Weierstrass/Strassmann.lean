@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Analysis.Normed.Algebra.Ultra
-public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.RingTheory.PowerSeries.EvalAt
 public import TauCeti.RingTheory.PowerSeries.Restricted.GoodZero
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.Preparation
@@ -35,9 +34,10 @@ normed `K`-algebra.
 When `K` is complete, at points of `K` and counting zeros with their multiplicities, the orders of
 the good zeros of `f` in the closed disc add up to at most `s`, since they are root multiplicities
 of `ω`. Every root of a polynomial `P` with `f = u * P`, `u` a unit of the ring of series
-restricted at `c` and `P` of degree at most `s`, lies in the closed disc, so over an algebraically
-closed `K` the bound is an equality: the zeros of `f` in the closed disc, counted with
-multiplicity, number exactly `s`.
+restricted at `c` and `P` of degree at most `s`, lies in the closed disc. Over an algebraically
+closed `K` the bound is an equality
+(`TauCeti.PowerSeries.IsDistinguished.exists_card_eq_isGoodZero`, proved with zero multisets in
+`TauCeti.RingTheory.PowerSeries.Weierstrass.ZeroCount`).
 
 As a consequence, a nonzero series restricted at `c` has only finitely many zeros in the closed disc
 of radius `c`, so a series restricted at `c` that vanishes on an infinite subset of that disc is
@@ -56,9 +56,6 @@ extensions of `K`: each `φⱼ` turns such a series into a restricted series ove
   multiplicities.
 * `TauCeti.PowerSeries.IsDistinguished.norm_le_of_mem_roots_of_isUnit_mul`: the prepared
   polynomial has its roots in the closed disc.
-* `TauCeti.PowerSeries.IsDistinguished.exists_card_eq_isGoodZero`: over an algebraically closed
-  field, a series distinguished of degree `s` at `c > 0` has exactly `s` zeros in the closed disc,
-  counted with multiplicity.
 * `PowerSeries.IsRestricted.finite_setOf_norm_le_and_evalAt_eq_zero`: a nonzero restricted
   series has finitely many zeros in the closed disc.
 * `PowerSeries.IsRestricted.eq_zero_of_infinite_of_evalAt_eq_zero`: the identity principle for
@@ -84,13 +81,18 @@ section RootBound
 variable {K : Type*} [NormedField K] [IsUltrametricDist K] {c : ℝ} {s : ℕ} {f : PowerSeries K}
 
 /-- **The prepared polynomial has its roots in the closed disc.** If `f` is distinguished of degree
-`s` at `c > 0` and `f = u * P` with `u` a unit of the ring of series restricted at `c` and `P` a
+`s` at `c ≥ 0` and `f = u * P` with `u` a unit of the ring of series restricted at `c` and `P` a
 polynomial of degree at most `s`, then every root of `P` has norm at most `c`. -/
 theorem IsDistinguished.norm_le_of_mem_roots_of_isUnit_mul (hf : IsDistinguished c s f)
-    (hc : 0 < c) {u : _root_.PowerSeries.IsRestricted.subring (R := K) c} (hu : IsUnit u)
+    (hc : 0 ≤ c) {u : _root_.PowerSeries.IsRestricted.subring (R := K) c} (hu : IsUnit u)
     {P : Polynomial K} (hPdeg : P.natDegree ≤ s)
     (hmul : (u : PowerSeries K) * (P : PowerSeries K) = f) {α : K}
     (hα : α ∈ P.roots) : ‖α‖ ≤ c := by
+  rcases hc.eq_or_lt with rfl | hc
+  · -- at radius `0` the degree `s` is `0`, so `P` is a constant and has no roots
+    obtain rfl := hf.degree_eq_zero_of_radius_eq_zero
+    rw [Polynomial.eq_C_of_natDegree_le_zero hPdeg, Polynomial.roots_C] at hα
+    exact absurd hα (Multiset.notMem_zero α)
   have ha : P.leadingCoeff ≠ 0 :=
     Polynomial.leadingCoeff_ne_zero.2 (Polynomial.ne_zero_of_mem_roots hα)
   -- normalise `P` to the monic `Q = P.leadingCoeff⁻¹ • P`, which is still distinguished
@@ -141,20 +143,13 @@ variable {K L : Type*} [NormedField K] [IsUltrametricDist K]
 
 omit [IsUltrametricDist K] [CompleteSpace L] in
 /-- At a radius `c ≤ 0` a distinguished series has no zero of norm at most `c`: such a point is
-`0` and the radius is `0`, where the distinguished degree is `0`, so the constant coefficient is
-nonzero. -/
+`0` and the radius is `0`, where the constant coefficient is nonzero. -/
 private theorem IsDistinguished.evalAt_ne_zero_of_nonpos (hf : IsDistinguished c s f)
     (hc : c ≤ 0) {x : L} (hx : ‖x‖ ≤ c) : f.evalAt x ≠ 0 := by
-  have hx0 : x = 0 := norm_le_zero_iff.mp (hx.trans hc)
-  have hc0 : c = 0 := le_antisymm hc ((norm_nonneg x).trans hx)
-  have hs : s = 0 := by
-    by_contra hs
-    have := hf.gaussNorm_pos
-    rw [← hf.norm_coeff_mul_pow_eq, hc0, zero_pow hs, mul_zero] at this
-    exact lt_irrefl _ this
-  rw [hx0, _root_.PowerSeries.evalAt_at_zero, map_ne_zero_iff _ (algebraMap K L).injective,
-    ← _root_.PowerSeries.coeff_zero_eq_constantCoeff_apply, ← hs]
-  exact hf.coeff_ne_zero
+  obtain rfl : x = 0 := norm_le_zero_iff.mp (hx.trans hc)
+  obtain rfl : c = 0 := le_antisymm hc ((norm_nonneg _).trans hx)
+  rw [_root_.PowerSeries.evalAt_at_zero, map_ne_zero_iff _ (algebraMap K L).injective]
+  exact hf.constantCoeff_ne_zero_of_radius_eq_zero
 
 /-- **Strassmann's theorem.** Let `f` be a power series over an ultrametric normed field
 `K`, restricted at a radius `c` and distinguished of degree `s` there, that is, `s` is the
@@ -171,8 +166,7 @@ theorem IsDistinguished.encard_setOf_evalAt_eq_zero_le (hf : IsDistinguished c s
   have : IsUltrametricDist L := .of_normedAlgebra K
   simpa using (hf.map (algebraMap K L) (norm_algebraMap' L)
     ).encard_setOf_evalAt_eq_zero_le_of_completeSpace hc
-    (MvPowerSeries.isRestricted_map _ (algebraMap K L) (C := 1)
-      (fun a ↦ by rw [norm_algebraMap', one_mul]) hfr)
+    (hfr.map (algebraMap K L) (C := 1) fun a ↦ by rw [norm_algebraMap', one_mul])
 
 variable [CompleteSpace K]
 
@@ -200,23 +194,6 @@ theorem IsDistinguished.sum_le_of_isGoodZero (hfd : IsDistinguished c s f)
     _ = Multiset.card P.roots :=
         Multiset.sum_count_eq_card fun a ha ↦ Finset.mem_union_right _ (Multiset.mem_toFinset.2 ha)
     _ ≤ P.natDegree := Polynomial.card_roots' P
-
-/-- **Zeros in a closed disc, with multiplicity.** Over an algebraically closed field, the zeros
-of a series `f` restricted at `c > 0` and distinguished of degree `s` there, in the closed disc of
-radius `c` and counted with multiplicity, form a multiset `Z` with exactly `s` elements: `f` has a
-good zero of order `Z.count a` at every `a` of norm at most `c`. -/
-theorem IsDistinguished.exists_card_eq_isGoodZero [IsAlgClosed K] [DecidableEq K]
-    (hfd : IsDistinguished c s f) (hc : 0 < c) (hfr : f.IsRestricted c) :
-    ∃ Z : Multiset K, Multiset.card Z = s ∧ (∀ a ∈ Z, ‖a‖ ≤ c) ∧
-      ∀ a, ‖a‖ ≤ c → f.IsGoodZero a (Z.count a) := by
-  obtain ⟨u, P, hu, hP, hmul⟩ :=
-    hfd.exists_isUnit_isMonicOfDegree_mul_eq hfd.coeff_ne_zero.isUnit hc hfr
-  refine ⟨P.roots, ?_, fun a ha ↦ (IsDistinguished.of_isUnit_mul (hmul ▸ hfd) hc hu
-      ).norm_le_of_eval_eq_zero (MulHomClass.isPowMul normHom) hc hP
-      (Polynomial.isRoot_of_mem_roots ha), fun a ha ↦ ?_⟩
-  · rw [← hP.natDegree_eq]
-    exact Polynomial.splits_iff_card_roots.1 (IsAlgClosed.splits P)
-  · exact _root_.PowerSeries.isGoodZero_count_roots_of_isUnit_mul hu hmul hfd.ne_zero ha
 
 end TauCeti.PowerSeries
 
