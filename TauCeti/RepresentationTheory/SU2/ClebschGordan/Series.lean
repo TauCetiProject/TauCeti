@@ -34,7 +34,8 @@ Legendre polynomials and, with Legendre orthogonality, the integral of three of 
   conj D^j_{m'm}` with 3-j symbols.
 * `TauCeti.SU2.matrixElement_eq_sum_mul_matrixElement`: the inverse Clebsch–Gordan series
   `D^j_{m'm} = Σ (j₁ m₁' j₂ m₂' | j m') (j₁ m₁ j₂ m₂ | j m) D^{j₁}_{m₁'m₁} D^{j₂}_{m₂'m₂}`.
-* `TauCeti.SU2.wignerSmallD_mul_wignerSmallD`: the same series for the functions `d^j_{m'm}`.
+* `TauCeti.SU2.wignerSmallD_mul_wignerSmallD`: the forward Clebsch–Gordan series for the
+  functions `d^j_{m'm}`.
 * `TauCeti.SU2.wignerSmallD_eq_sum_mul_wignerSmallD`: the inverse series for the functions
   `d^j_{m'm}`.
 * `TauCeti.SU2.character_mul_character`: `χ_{j₁} χ_{j₂} = Σ_j χ_j` over the admissible `j`
