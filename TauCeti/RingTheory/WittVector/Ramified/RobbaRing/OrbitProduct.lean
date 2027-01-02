@@ -131,8 +131,8 @@ theorem mul_frobeniusEquiv_robbaOrbitProduct (ht : f (algebraMap A' A t) < 1)
     ExtendedRobbaRing.of_orbitProduct _ ht hy, ExtendedRobbaRing.of_orbitProduct _ ht hy] at h
 
 /-- **The product over the Frobenius orbit is multiplicative** in the pair `(m, y)`: the product for
-`m + m'` and `y y'` is that for `m` and `y` times that for `m'` and `y'`. The congruences for the two
-factors can have different moduli. -/
+`m + m'` and `y y'` is that for `m` and `y` times that for `m'` and `y'`. The congruences for the
+two factors can have different moduli. -/
 theorem robbaOrbitProduct_mul (ht : f (algebraMap A' A t) < 1)
     (hy : teichmuller (π := π) t ∣ y - algebraMap O (W A') π ^ m) (ht' : f (algebraMap A' A t') < 1)
     (hy' : teichmuller (π := π) t' ∣ y' - algebraMap O (W A') π ^ m') :

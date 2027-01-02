@@ -199,8 +199,8 @@ theorem mul_puncturedDiscFrobenius_orbitProduct (ht : f (algebraMap A' A t) < 1)
   rw [pow_zero, AlgHom.one_apply]
 
 /-- **The product over the Frobenius orbit is multiplicative** in the pair `(m, y)`: the product for
-`m + m'` and `y y'` is that for `m` and `y` times that for `m'` and `y'`. The congruences for the two
-factors can have different moduli. -/
+`m + m'` and `y y'` is that for `m` and `y` times that for `m'` and `y'`. The congruences for the
+two factors can have different moduli. -/
 theorem orbitProduct_mul (ht : f (algebraMap A' A t) < 1)
     (hy : teichmuller (π := π) t ∣ y - algebraMap O (W A') π ^ m) (ht' : f (algebraMap A' A t') < 1)
     (hy' : teichmuller (π := π) t' ∣ y' - algebraMap O (W A') π ^ m') :
