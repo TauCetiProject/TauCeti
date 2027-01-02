@@ -9,6 +9,7 @@ public import Mathlib.Topology.PartitionOfUnity
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Basic
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Coordinates
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Restriction
+import TauCeti.Topology.PartitionOfUnity.StdSimplex
 
 /-!
 # Maps to a polyhedron from partitions of unity
@@ -38,14 +39,9 @@ namespace PartitionOfUnity
 variable {ι X : Type*} [TopologicalSpace X] {K : AbstractSimplicialComplex ι}
 
 private theorem mem_space (ρ : PartitionOfUnity ι X) (hρ : ∀ x, ρ.finsupport x ∈ K) (x : X) :
-    Finsupp.onFinset (ρ.finsupport x) (fun v ↦ ρ v x) (fun _ hv ↦ (ρ.mem_finsupport x).2 hv) ∈
-      (standardGeometricComplex K).space := by
-  refine TauCeti.mem_standardGeometricComplex_space_iff.2 ⟨fun v ↦ ρ.nonneg v x, ?_, ?_⟩
-  · rw [Finsupp.onFinset_sum _ fun _ ↦ rfl]
-    exact ρ.sum_finsupport (mem_univ x)
-  · convert hρ x
-    ext v
-    simp
+    (ρ.toStdSimplex x).weights ∈ (standardGeometricComplex K).space :=
+  TauCeti.mem_standardGeometricComplex_space_iff.2 ⟨(ρ.toStdSimplex x).nonneg,
+    (ρ.toStdSimplex x).total, by simpa only [support_weights_toStdSimplex] using hρ x⟩
 
 /-- The map `X → |K|` whose barycentric coordinates are the weights of a partition of unity `ρ`
 indexed by the vertices of `K`, if at each point the vertices of positive weight form a face. -/
@@ -60,13 +56,14 @@ def toRealization (ρ : PartitionOfUnity ι X) (hρ : ∀ x, ρ.finsupport x ∈
       (ρ.eventually_finsupport_subset x₀)
     refine continuousOn_iff_continuous_domRestrict.2 <|
       continuous_of_support_subset s.finite_toSet (fun x v hv ↦ x.property (by simpa using hv))
-        fun v ↦ (ρ v).continuous.comp continuous_subtypeVal
+        fun v ↦ ((ρ v).continuous.comp continuous_subtypeVal).congr
+          fun x ↦ (ρ.weights_toStdSimplex_apply x v).symm
 
 /-- The barycentric coordinates of `ρ.toRealization hρ x` are the weights of `ρ` at `x`. -/
 @[simp]
 theorem coe_toRealization_apply (ρ : PartitionOfUnity ι X) (hρ : ∀ x, ρ.finsupport x ∈ K) (x : X)
     (v : ι) : (ρ.toRealization hρ x).val v = ρ v x :=
-  (rfl)
+  ρ.weights_toStdSimplex_apply x v
 
 /-- The point `ρ.toRealization hρ x` lies in the open simplex of the face `ρ.finsupport x`. -/
 @[simp]

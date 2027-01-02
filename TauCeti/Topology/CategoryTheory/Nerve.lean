@@ -183,6 +183,15 @@ theorem topologicalNerve_map_apply {Δ Δ' : SimplexCategoryᵒᵖ} (f : Δ ⟶ 
     (F : ComposableArrows C Δ.unop.len) :
     (topologicalNerve C).map f F = (nerve C).map f F := (rfl)
 
+/-- The operator of the semi-simplicial part of the topological nerve given by a morphism `f`
+restricts strings of composable arrows along the order embedding `f`. -/
+theorem toSimplexCategory_op_comp_topologicalNerve_map_apply {m n : SemiSimplexCategory}
+    (f : m ⟶ n) (F : ComposableArrows C n.len) :
+    (SemiSimplexCategory.toSimplexCategory.op ⋙ topologicalNerve C).map f.op F =
+      (SemiSimplexCategory.homEquiv f).monotone.functor ⋙ F :=
+  -- The operators of the nerve are defined by whiskering with the functor of `f`.
+  (rfl)
+
 /-- The underlying simplicial set of the topological nerve is the nerve. -/
 theorem topologicalNerve_comp_forget : topologicalNerve C ⋙ forget TopCat = nerve C := (rfl)
 
