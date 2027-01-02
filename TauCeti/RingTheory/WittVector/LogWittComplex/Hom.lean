@@ -70,6 +70,12 @@ variable {E : LogWittComplex.{w₁} p α} {E' : LogWittComplex.{w₂} p α}
 
 attribute [simp] map_res map_frob map_ver map_witt map_dlog
 
+/-- A morphism `E → E'` sends the form `dλ(a)` of `E` to the form `dλ(a)` of `E'`. -/
+@[simp]
+theorem map_d_witt (φ : Hom E E') (n : ℕ) (a : TruncatedWittVector p n R) :
+    φ.toDGAlgHom n (E.d n (E.witt n a)) = E'.d n (E'.witt n a) := by
+  rw [← DGAlgHom.map_d, map_witt]
+
 /-- Two morphisms are equal if they agree at every level. -/
 @[ext]
 theorem ext {φ ψ : Hom E E'} (h : ∀ n x, φ.toDGAlgHom n x = ψ.toDGAlgHom n x) : φ = ψ := by
@@ -187,8 +193,33 @@ theorem comap_witt (E : LogWittComplex.{w} p β) (n : ℕ) (a : TruncatedWittVec
 
 /-- The logarithmic differential of `comap` is that of `E` composed with `g`. -/
 @[simp]
-theorem comap_dlog (E : LogWittComplex.{w} p β) (n : ℕ) (m : M) :
-    (E.comap f g h).dlog n (.ofMul m) = E.dlog n (.ofMul (g m)) := (rfl)
+theorem comap_dlog (E : LogWittComplex.{w} p β) (n : ℕ) (m : Additive M) :
+    (E.comap f g h).dlog n m = E.dlog n (.ofMul (g m.toMul)) := (rfl)
+
+/-- The homogeneous pieces of `comap` are those of `E`. -/
+@[simp]
+theorem comap_grading (E : LogWittComplex.{w} p β) (n : ℕ) :
+    (E.comap f g h).grading n = E.grading n := (rfl)
+
+/-- The differential of `comap` is that of `E`. -/
+@[simp]
+theorem comap_d (E : LogWittComplex.{w} p β) (n : ℕ) (x : E.carrier n) :
+    (E.comap f g h).d n x = E.d n x := (rfl)
+
+/-- The restriction of `comap` is that of `E`. -/
+@[simp]
+theorem comap_res (E : LogWittComplex.{w} p β) (n : ℕ) (x : E.carrier (n + 1)) :
+    (E.comap f g h).res n x = E.res n x := (rfl)
+
+/-- The Frobenius of `comap` is that of `E`. -/
+@[simp]
+theorem comap_frob (E : LogWittComplex.{w} p β) (n : ℕ) (x : E.carrier (n + 1)) :
+    (E.comap f g h).frob n x = E.frob n x := (rfl)
+
+/-- The Verschiebung of `comap` is that of `E`. -/
+@[simp]
+theorem comap_ver (E : LogWittComplex.{w} p β) (n : ℕ) (x : E.carrier n) :
+    (E.comap f g h).ver n x = E.ver n x := (rfl)
 
 end Comap
 

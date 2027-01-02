@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.WittVector.LogWittComplex.Hom
 
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.RingTheory.GradedAlgebra.Basic
 
 /-!
 # Generators of logarithmic Witt complexes
@@ -119,23 +120,20 @@ theorem range_witt (hE : E.IsGenerated n) :
       x ∈ S ↔ ∃ a, E.witt n a = DirectSum.decompose (E.grading n) x 0 := by
     simp only [S, Submodule.mem_comap, LinearMap.mem_range, AddMonoidHom.coe_toIntLinearMap,
       RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, GradedAlgebra.proj_apply]
-  -- Products with a form of degree one have no component of degree zero.
-  have hone {g : E.carrier n} (hg : g ∈ E.grading n 1) (x : E.carrier n) : g * x ∈ S := by
-    have h := DirectSum.coe_decompose_mul_add_of_left_mem (E.grading n) (j := -1) hg (b := x)
-    have h0 : (DirectSum.decompose (E.grading n) x (-1) : E.carrier n) = 0 := by
-      simpa [E.grading_of_neg n (i := -1) (by decide)] using
-        (DirectSum.decompose (E.grading n) x (-1)).property
-    rw [add_neg_cancel, h0, mul_zero] at h
-    exact mem_S.mpr ⟨0, by rw [h, map_zero]⟩
+  -- There are no negative degrees, so taking the component of degree zero is multiplicative.
+  have hmul := GradedAlgebra.coe_decompose_mul_zero_of_nonneg (𝒜 := E.grading n) fun i hi a ha ↦ by
+    simpa [E.grading_of_neg n (not_le.mp hi)] using ha
+  have hone {g : E.carrier n} (hg : g ∈ E.grading n 1) (x : E.carrier n) : g * x ∈ S :=
+    mem_S.mpr ⟨0, by
+      rw [hmul, DirectSum.decompose_of_mem_ne _ hg one_ne_zero, zero_mul, map_zero]⟩
   obtain ⟨a, ha⟩ := mem_S.mp <| by
     refine hE.mem_of_mul_mem (S := S) (mem_S.mpr ⟨1, ?_⟩) ?_ (fun a x _ ↦ hone (E.d_witt_mem n a) x)
       (fun m x _ ↦ hone (E.dlog_mem n m) x) x
     · rw [map_one, DirectSum.decompose_of_mem_same _ (SetLike.one_mem_graded (E.grading n))]
     · intro a x hx
       obtain ⟨b, hb⟩ := mem_S.mp hx
-      refine mem_S.mpr ⟨a * b, ?_⟩
-      rw [map_mul, hb, ← DirectSum.coe_decompose_mul_add_of_left_mem (E.grading n) (E.witt_mem n a),
-        add_zero]
+      exact mem_S.mpr ⟨a * b, by
+        rw [map_mul, hb, hmul, DirectSum.decompose_of_mem_same _ (E.witt_mem n a)]⟩
   exact ⟨a, by rw [ha, DirectSum.decompose_of_mem_same _ hx]⟩
 
 /-- Restriction to a generated level is surjective. -/
@@ -149,7 +147,7 @@ theorem res_surjective (hE : E.IsGenerated n) : Function.Surjective (E.res n) :=
     exact ⟨E.witt (n + 1) b * x, by simp⟩
   · rintro a _ ⟨x, rfl⟩
     obtain ⟨b, rfl⟩ := h a
-    exact ⟨E.d (n + 1) (E.witt (n + 1) b) * x, by simp [← DGAlgHom.map_d]⟩
+    exact ⟨E.d (n + 1) (E.witt (n + 1) b) * x, by simp⟩
   · rintro m _ ⟨x, rfl⟩
     exact ⟨E.dlog (n + 1) m * x, by simp⟩
 

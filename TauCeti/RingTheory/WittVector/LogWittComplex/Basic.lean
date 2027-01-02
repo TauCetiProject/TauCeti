@@ -36,9 +36,13 @@ fraction field `K`, with the prelog structure given by the inclusion of the nonz
 the homotopy groups of the fixed points of the *logarithmic* topological Hochschild spectrum
 `T(A|K)`. This is how the complexes enter the computation of the `K`-theory of local fields.
 
-This is the definition of Hesselholt and Madsen for odd `p`. The definition makes sense for `p = 2`,
-and the results of this file hold for it, but the notion in use for `p = 2` has the weaker
-requirements `d d = dlog[-1] d` and `F d V = d + dlog[-1]`, which are not treated here.
+These are the relations of Hesselholt and Madsen, in a formulation with a fixed monoid. In their
+definition `p` is odd, `R` is a `ℤ_(p)`-algebra, and a complex has a log structure `M_E` of its own,
+with a map `M → M_E`. Here `R` is any commutative ring and `M_E` is not part of the data: the
+logarithmic differential is taken along the map from the source monoid, so that a complex in their
+sense gives one in ours by composing `dlog : M_E → E_n¹` with `M → M_E`. The definition makes sense
+for `p = 2`, and the results of this file hold for it, but the notion in use for `p = 2` has the
+weaker requirements `d d = dlog[-1] d` and `F d V = d + dlog[-1]`, which are not treated here.
 
 ## Main definitions
 
@@ -59,7 +63,7 @@ requirements `d d = dlog[-1] d` and `F d V = d + dlog[-1]`, which are not treate
 ## References
 
 * L. Hesselholt and I. Madsen, *On the K-theory of local fields*, Ann. of Math. **158** (2003),
-  1–113, Definition 3.2.1 and Lemma 3.2.4.
+  1–113, Definition 3.2.1 and the relations stated after it.
 * L. Hesselholt and I. Madsen, *On the de Rham–Witt complex in mixed characteristic*,
   Ann. Sci. École Norm. Sup. **37** (2004), 1–43.
 -/
@@ -203,6 +207,18 @@ theorem d_mul_of_mem_one {n : ℕ} {x : E.carrier n} (hx : x ∈ E.grading n 1) 
 
 /-! ### Consequences of the relations -/
 
+/-- Restriction sends `dλ(a)` to `dλ(R a)`. -/
+@[simp]
+theorem res_d_witt (n : ℕ) (a : TruncatedWittVector p (n + 1) R) :
+    E.res n (E.d (n + 1) (E.witt (n + 1) a)) = E.d n (E.witt n (truncate n.le_succ a)) := by
+  rw [← DGAlgHom.map_d, res_witt]
+
+/-- The relation `F d V = d` on Witt vectors: `F dλ(V a) = dλ(a)`. -/
+@[simp]
+theorem frob_d_witt_verschiebung (n : ℕ) (a : TruncatedWittVector p n R) :
+    E.frob n (E.d (n + 1) (E.witt (n + 1) (verschiebung n a))) = E.d n (E.witt n a) := by
+  rw [← ver_witt, frob_d_ver]
+
 /-- The projection formula with the Frobenius on the left: `V (F(x) y) = x V(y)`. -/
 theorem ver_frob_mul (n : ℕ) (x : E.carrier (n + 1)) (y : E.carrier n) :
     E.ver n (E.frob n x * y) = x * E.ver n y := by
@@ -261,7 +277,7 @@ theorem frob_d_witt (n : ℕ) (a : R) (b : TruncatedWittVector p n R) :
     E.frob n (E.d (n + 1) (E.witt (n + 1) (teichmuller p (n + 1) a + verschiebung n b))) =
       E.witt n (teichmuller p n a) ^ (p - 1) * E.d n (E.witt n (teichmuller p n a)) +
         E.d n (E.witt n b) := by
-  simp only [map_add, frob_d_witt_teichmuller, ← ver_witt, frob_d_ver]
+  simp only [map_add, frob_d_witt_teichmuller, frob_d_witt_verschiebung]
 
 /-- `V(λ(a) dλ(b) x) = dλ(V b) V(λ(a) x)`. -/
 theorem ver_witt_mul_d_mul (n : ℕ) (a b : TruncatedWittVector p n R) (x : E.carrier n) :

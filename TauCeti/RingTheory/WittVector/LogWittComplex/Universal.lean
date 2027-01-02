@@ -150,6 +150,13 @@ theorem map_witt (n : ℕ) (a : TruncatedWittVector p n R) :
       (logDeRhamWitt p β).witt n (TruncatedWittVector.map n f a) :=
   (desc ((logDeRhamWitt p β).comap f g h)).map_witt n a
 
+/-- The map induced by `(f, g)` sends `dλ(a)` to `dλ(W_n(f) a)`. -/
+@[simp]
+theorem map_d_witt (n : ℕ) (a : TruncatedWittVector p n R) :
+    map f g h n ((logDeRhamWitt p α).d n ((logDeRhamWitt p α).witt n a)) =
+      (logDeRhamWitt p β).d n ((logDeRhamWitt p β).witt n (TruncatedWittVector.map n f a)) :=
+  (desc ((logDeRhamWitt p β).comap f g h)).map_d_witt n a
+
 /-- On logarithmic differentials the map induced by `(f, g)` is `g`. -/
 @[simp]
 theorem map_dlog (n : ℕ) (m : Additive M) :

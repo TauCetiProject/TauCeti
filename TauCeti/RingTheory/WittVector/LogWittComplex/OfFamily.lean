@@ -8,6 +8,8 @@ module
 public import TauCeti.RingTheory.WittVector.LogWittComplex.Generators
 
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.Algebra.Ring.Hom
+import TauCeti.RingTheory.GradedAlgebra.Generators
 
 /-!
 # The logarithmic Witt complex generated in a product
@@ -169,8 +171,7 @@ private theorem exists_proj_eq_res (n : ℕ) (x : FamilyCarrier X (n + 1)) :
   obtain ⟨y, hy⟩ := mem_liftable.mp hx
   obtain a | a | m := s
   · exact ⟨symb X n (.inl (truncate n.le_succ a)) * y, fun i ↦ by simp [hy]⟩
-  · exact ⟨symb X n (.inr (.inl (truncate n.le_succ a))) * y, fun i ↦ by
-      simp [hy, ← DGAlgHom.map_d]⟩
+  · exact ⟨symb X n (.inr (.inl (truncate n.le_succ a))) * y, fun i ↦ by simp [hy]⟩
   · exact ⟨symb X n (.inr (.inr m)) * y, fun i ↦ by simp [hy]⟩
 
 private theorem exists_proj_eq_frob (n : ℕ) (x : FamilyCarrier X (n + 1)) :
@@ -215,31 +216,32 @@ private theorem exists_proj_eq_ver (n : ℕ) (x : FamilyCarrier X n) :
 private noncomputable def liftLinear {n m : ℕ} (T : ∀ i, (X i).carrier n →ₗ[ℤ] (X i).carrier m)
     (hT : ∀ x, ∃ y, ∀ i, proj X i m y = T i (proj X i n x)) :
     FamilyCarrier X n →ₗ[ℤ] FamilyCarrier X m :=
-  (AddMonoidHom.mk' (fun x ↦ (hT x).choose) fun x y ↦ ext_proj fun i ↦ by
-    rw [map_add, (hT _).choose_spec, (hT _).choose_spec, (hT _).choose_spec, map_add,
-      map_add]).toIntLinearMap
+  LinearMap.codRestrictOfInjective
+    (LinearMap.pi fun i ↦ T i ∘ₗ (proj X i n).toAddMonoidHom.toIntLinearMap)
+    (LinearMap.pi fun i ↦ (proj X i m).toAddMonoidHom.toIntLinearMap)
+    (fun _ _ h ↦ ext_proj (congrFun h)) fun x ↦ (hT x).imp fun _ h ↦ funext h
 
 private theorem proj_liftLinear {n m : ℕ} (T : ∀ i, (X i).carrier n →ₗ[ℤ] (X i).carrier m)
     (hT : ∀ x, ∃ y, ∀ i, proj X i m y = T i (proj X i n x)) (x : FamilyCarrier X n) (i : ι) :
     proj X i m (liftLinear T hT x) = T i (proj X i n x) :=
-  (hT x).choose_spec i
+  -- Both sides are by definition the `i`-th coordinates of elements of the product.
+  congrFun (LinearMap.codRestrictOfInjective_comp_apply
+    (i := LinearMap.pi fun i ↦ (proj X i m).toAddMonoidHom.toIntLinearMap) _ _ _ x) i
 
 /-- The ring homomorphism on `ofFamily X` induced by a family of ring homomorphisms. -/
 private noncomputable def liftRingHom {n m : ℕ} (T : ∀ i, (X i).carrier n →+* (X i).carrier m)
     (hT : ∀ x, ∃ y, ∀ i, proj X i m y = T i (proj X i n x)) :
-    FamilyCarrier X n →+* FamilyCarrier X m where
-  toFun x := (hT x).choose
-  map_one' := ext_proj fun i ↦ by rw [(hT _).choose_spec, map_one, map_one, map_one]
-  map_mul' x y := ext_proj fun i ↦ by
-    rw [map_mul, (hT _).choose_spec, (hT _).choose_spec, (hT _).choose_spec, map_mul, map_mul]
-  map_zero' := ext_proj fun i ↦ by rw [(hT _).choose_spec, map_zero, map_zero, map_zero]
-  map_add' x y := ext_proj fun i ↦ by
-    rw [map_add, (hT _).choose_spec, (hT _).choose_spec, (hT _).choose_spec, map_add, map_add]
+    FamilyCarrier X n →+* FamilyCarrier X m :=
+  RingHom.codRestrictOfInjective (RingHom.pi fun i ↦ (T i).comp (proj X i n))
+    (RingHom.pi fun i ↦ proj X i m) (fun _ _ h ↦ ext_proj (congrFun h))
+    fun x ↦ (hT x).imp fun _ h ↦ funext h
 
 private theorem proj_liftRingHom {n m : ℕ} (T : ∀ i, (X i).carrier n →+* (X i).carrier m)
     (hT : ∀ x, ∃ y, ∀ i, proj X i m y = T i (proj X i n x)) (x : FamilyCarrier X n) (i : ι) :
     proj X i m (liftRingHom T hT x) = T i (proj X i n x) :=
-  (hT x).choose_spec i
+  -- Both sides are by definition the `i`-th coordinates of elements of the product.
+  congrFun (RingHom.codRestrictOfInjective_comp_apply
+    (ι := RingHom.pi fun i ↦ proj X i m) _ _ _ x) i
 
 /-! ### The grading -/
 
@@ -266,40 +268,22 @@ private theorem exists_symb_mem_piece (n : ℕ)
 
 variable (X) in
 private theorem iSup_piece (n : ℕ) : ⨆ k, piece X n k = ⊤ := by
-  refine Submodule.eq_top_iff'.mpr (mem_of_symb_mul_mem
-    (Submodule.mem_iSup_of_mem 0 (SetLike.one_mem_graded _)) fun s x hx ↦ ?_)
-  obtain ⟨k, hk⟩ := exists_symb_mem_piece (X := X) n s
-  induction hx using Submodule.iSup_induction' with
-  | mem j x hx => exact Submodule.mem_iSup_of_mem _ (SetLike.mul_mem_graded hk hx)
-  | zero => simp
-  | add x y _ _ hx hy => rw [mul_add]; exact add_mem hx hy
-
-private theorem proj_coeLinearMap (n : ℕ) (x : DirectSum ℤ fun k ↦ piece X n k) (i : ι) (k : ℤ) :
-    (DirectSum.decompose ((X i).grading n) (proj X i n (DirectSum.coeLinearMap (piece X n) x)) k :
-      (X i).carrier n) = proj X i n (x k) := by
-  induction x using DirectSum.induction_on with
-  | zero => simp
-  | add x y hx hy => simp [hx, hy]
-  | of j x =>
-    rw [DirectSum.coeLinearMap_of]
-    obtain rfl | hjk := eq_or_ne j k
-    · rw [DirectSum.decompose_of_mem_same _ (mem_piece.mp x.property i), DirectSum.of_eq_same]
-    · rw [DirectSum.decompose_of_mem_ne _ (mem_piece.mp x.property i) hjk,
-        DirectSum.of_eq_of_ne _ _ _ hjk.symm, Submodule.coe_zero, map_zero]
+  choose deg hdeg using exists_symb_mem_piece (X := X) n
+  rw [eq_top_iff, ← Algebra.top_toSubmodule, ← adjoin_range_symb,
+    ← GradedAlgebra.iSup_wordSpan (symb X n) deg]
+  exact iSup_mono fun k x hx ↦
+    GradedAlgebra.map_mem_of_mem_wordSpan (AlgHom.id ℤ _) (AddMonoidHom.id ℤ) hdeg hx
 
 variable (X) in
 private theorem isInternal_piece (n : ℕ) : DirectSum.IsInternal (piece X n) := by
-  have hcoe : DirectSum.coeAddMonoidHom (piece X n) =
-      (DirectSum.coeLinearMap (piece X n)).toAddMonoidHom :=
-    DirectSum.addHom_ext fun k x ↦ by simp [DirectSum.coeLinearMap_of]
-  rw [DirectSum.IsInternal, hcoe]
-  refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_, ?_⟩
-  · ext k
-    refine ext_proj fun i ↦ ?_
-    rw [← proj_coeLinearMap]
-    have hx' : DirectSum.coeLinearMap (piece X n) x = 0 := by simpa using hx
-    simp [hx']
-  · exact LinearMap.range_eq_top.mp (DirectSum.range_coeLinearMap.trans (iSup_piece X n))
+  refine DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
+    ((iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).mpr fun s v hv hs k hk ↦ ext_proj fun i ↦ ?_)
+    (iSup_piece X n)
+  have h := (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).mp
+    (DirectSum.Decomposition.isInternal ((X i).grading n)).submodule_iSupIndep s
+    (fun k ↦ proj X i n (v k)) (fun k hk ↦ mem_piece.mp (hv k hk) i)
+    (by rw [← map_sum, hs, map_zero]) k hk
+  rw [h, map_zero]
 
 private noncomputable instance (n : ℕ) : GradedAlgebra (piece X n) :=
   (isInternal_piece X n).gradedAlgebra
@@ -420,9 +404,7 @@ theorem isGenerated_ofFamily (n : ℕ) : (ofFamily X).IsGenerated n := by
   rintro (a | a | m)
   · exact (ofFamily X).witt_mem_generators n a
   · have hs : symb X n (.inr (.inl a)) = (ofFamily X).d n ((ofFamily X).witt n a) :=
-      ofFamily_ext X fun i ↦ by
-        rw [← DGAlgHom.map_d, Hom.map_witt]
-        exact proj_symb_d i n a
+      ofFamily_ext X fun i ↦ (proj_symb_d i n a).trans (Hom.map_d_witt _ n a).symm
     exact hs ▸ (ofFamily X).d_witt_mem_generators n a
   · exact (ofFamily X).dlog_mem_generators n m
 
