@@ -35,9 +35,9 @@ one null set and simultaneously for all times `t`,
 
 `f (X t) = f (X 0) + ∑ i, I i t + ∫_(0,t] (Df(X s)(b s) + 1/2 ∑ i, D²f(X s)(v i, v i)) ds`
 
-(`TauCeti.Probability.IsFilteredPreBrownianVector.ito_formula`). The time integrand is the
-generator of `X` applied to `f`. If the integrands `Df(X)(v i)` are predictable, such Itô integrals
-exist and are local martingales
+(`TauCeti.Probability.IsFilteredPreBrownianVector.ito_formula`). The time integrand is the density
+of the finite-variation part of `f (X)`. If the integrands `Df(X)(v i)` are predictable, such Itô
+integrals exist and are local martingales
 (`TauCeti.Probability.IsFilteredPreBrownianVector.exists_isItoIntegral_ito_formula`). No growth
 or moment condition on `f`, on its derivatives or on the drift is assumed, and `E` need not be
 finite-dimensional.
@@ -455,8 +455,9 @@ variable [CompleteSpace E] {Ω ι : Type*} {mΩ : MeasurableSpace Ω} {P : Measu
 
 /-- **Itô's formula at a fixed time**, with the drift and second-order terms as separate time
 integrals. -/
-private theorem ito_formula_ae_eq (hB : IsFilteredPreBrownianVector ℱ B P)
-    (hBc : ∀ᵐ ω ∂P, ∀ i, Continuous (B i · ω)) (hX : StronglyAdapted ℱ X)
+private theorem ito_formula_ae_eq [MeasurableSpace E] [OpensMeasurableSpace E]
+    (hB : IsFilteredPreBrownianVector ℱ B P)
+    (hBc : ∀ᵐ ω ∂P, ∀ i, Continuous (B i · ω)) (hX : Adapted ℱ X)
     (hXc : ∀ᵐ ω ∂P, Continuous (X · ω))
     (hb : ∀ᵐ ω ∂P, ∀ T, Integrable (b · ω) (timeMeasure T))
     (hXeq : ∀ᵐ ω ∂P, ∀ t, X t ω = X 0 ω + ∑ i, B i t ω • v i + ∫ s, b s ω ∂timeMeasure t)
@@ -493,7 +494,7 @@ private theorem ito_formula_ae_eq (hB : IsFilteredPreBrownianVector ℱ B P)
     TendstoInMeasure.finset_sum Finset.univ fun j (_ : j ∈ Finset.univ) ↦
       hB.tendstoInMeasure_sum_mul_sub_mul_sub_of_continuous i j
         (H := fun s ω ↦ fderiv ℝ (fderiv ℝ f) (X s ω) (v i) (v j))
-        (fun r ↦ ((hD2 i j).comp_stronglyMeasurable (hX r)).measurable)
+        (fun r ↦ (hD2 i j).measurable.comp (hX r))
         (hXc.mono fun ω hω ↦ (hD2 i j).comp hω) hgrid hzero hlast hmesh hδ
   -- The sums of squared increments of each coordinate converge to `t`.
   have hQ := TendstoInMeasure.finset_sum Finset.univ fun i (_ : i ∈ Finset.univ) ↦
@@ -529,8 +530,9 @@ and let `X` be an adapted process which outside a null set satisfies
 If `f` is `C²` and `I i` is an Itô integral of `Df (X) (v i)` against `B i`, then outside one null
 set, for all times `t`,
 `f (X t) = f (X 0) + ∑ i, I i t + ∫_(0,t] (Df (X s) (b s) + 1/2 ∑ i, D²f (X s) (v i) (v i)) ds`. -/
-theorem ito_formula (hB : IsFilteredPreBrownianVector ℱ B P)
-    (hBc : ∀ᵐ ω ∂P, ∀ i, Continuous (B i · ω)) (hX : StronglyAdapted ℱ X)
+theorem ito_formula [MeasurableSpace E] [OpensMeasurableSpace E]
+    (hB : IsFilteredPreBrownianVector ℱ B P)
+    (hBc : ∀ᵐ ω ∂P, ∀ i, Continuous (B i · ω)) (hX : Adapted ℱ X)
     (hb : ∀ᵐ ω ∂P, ∀ T, Integrable (b · ω) (timeMeasure T))
     (hXeq : ∀ᵐ ω ∂P, ∀ t, X t ω = X 0 ω + ∑ i, B i t ω • v i + ∫ s, b s ω ∂timeMeasure t)
     (hf : ContDiff ℝ 2 f)
@@ -568,8 +570,9 @@ theorem ito_formula (hB : IsFilteredPreBrownianVector ℱ B P)
 predictable, then it has a strongly progressive Itô integral `I i` against `B i` which is a local
 martingale, and outside one null set, for all times `t`,
 `f (X t) = f (X 0) + ∑ i, I i t + ∫_(0,t] (Df (X s) (b s) + 1/2 ∑ i, D²f (X s) (v i) (v i)) ds`. -/
-theorem exists_isItoIntegral_ito_formula (hB : IsFilteredPreBrownianVector ℱ B P)
-    (hBc : ∀ᵐ ω ∂P, ∀ i, Continuous (B i · ω)) (hX : StronglyAdapted ℱ X)
+theorem exists_isItoIntegral_ito_formula [MeasurableSpace E] [OpensMeasurableSpace E]
+    (hB : IsFilteredPreBrownianVector ℱ B P)
+    (hBc : ∀ᵐ ω ∂P, ∀ i, Continuous (B i · ω)) (hX : Adapted ℱ X)
     (hb : ∀ᵐ ω ∂P, ∀ T, Integrable (b · ω) (timeMeasure T))
     (hXeq : ∀ᵐ ω ∂P, ∀ t, X t ω = X 0 ω + ∑ i, B i t ω • v i + ∫ s, b s ω ∂timeMeasure t)
     (hf : ContDiff ℝ 2 f)
