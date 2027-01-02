@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.IterativeMethods.Galerkin
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 import TauCeti.Analysis.Matrix.PosSemidef.WeightedBound
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Matrix.PosSemidef.WeightedPower
 
 /-!
@@ -30,6 +31,11 @@ constant `C` bounds the coarse-grid correction `K` by `A K ≤ C A W⁻¹ A`.
 * `TauCeti.LevelHierarchy.IsSymmetricSmoother.posSemidef_mul_smoother` and
   `TauCeti.LevelHierarchy.IsSymmetricSmoother.conjTranspose_smoother_pow_mul`: `A S` is positive
   semidefinite if `A` is, and `(S ^ m)ᴴ A = A S ^ m`.
+* `TauCeti.LevelHierarchy.IsSymmetricSmoother.mul_inv_weight_mul` and
+  `TauCeti.LevelHierarchy.IsSymmetricSmoother.conjTranspose_smoother_pow_mul_mul`:
+  `A W⁻¹ A = A (1 - S)`, and `(S ^ m)ᴴ (A T) S ^ m = A S ^ (2 m) T` if `T` commutes with `S`.
+* `TauCeti.LevelHierarchy.isSymmetricSmoother_richardson`: Richardson's iteration with damping
+  `Λ⁻¹` is a symmetric smoother with weight `Λ I` if `A ≤ Λ I`.
 * `TauCeti.LevelHierarchy.approximationProperty_weighted`: the weighted approximation property.
 * `TauCeti.LevelHierarchy.IsGalerkinLevel.nonneg_of_posSemidef_smul_inv_sub`: its constant is
   nonnegative at a nonempty Galerkin fine level with a symmetric smoother.
@@ -92,6 +98,38 @@ theorem IsSymmetricSmoother.conjTranspose_smoother_pow_mul
       Matrix.mul_one, Matrix.one_mul, Matrix.mul_assoc]
   rw [conjTranspose_pow]
   exact (h.pow_right m).eq.symm
+
+/-- For a symmetric smoother `S = 1 - W⁻¹ A`, `A W⁻¹ A = A (1 - S)`. -/
+theorem IsSymmetricSmoother.mul_inv_weight_mul
+    {W : (ℓ : ℕ) → Matrix (Fin (H.size ℓ)) (Fin (H.size ℓ)) K} {ℓ : ℕ}
+    (hW : H.IsSymmetricSmoother W ℓ) :
+    H.A (ℓ + 1) * (W (ℓ + 1))⁻¹ * H.A (ℓ + 1) = H.A (ℓ + 1) * (1 - H.smoother (ℓ + 1)) := by
+  rw [smoother_def, hW.N_eq, sub_sub_cancel, Matrix.mul_assoc]
+
+/-- For a symmetric smoother `S` and a matrix `T` commuting with `S`,
+`(S ^ m)ᴴ (A T) S ^ m = A S ^ (2 m) T`. -/
+theorem IsSymmetricSmoother.conjTranspose_smoother_pow_mul_mul
+    {W : (ℓ : ℕ) → Matrix (Fin (H.size ℓ)) (Fin (H.size ℓ)) K} {ℓ : ℕ}
+    (hW : H.IsSymmetricSmoother W ℓ) {T : Matrix (Fin (H.size (ℓ + 1))) (Fin (H.size (ℓ + 1))) K}
+    (hT : Commute T (H.smoother (ℓ + 1))) (m : ℕ) :
+    (H.smoother (ℓ + 1) ^ m)ᴴ * (H.A (ℓ + 1) * T) * H.smoother (ℓ + 1) ^ m =
+      H.A (ℓ + 1) * H.smoother (ℓ + 1) ^ (2 * m) * T := by
+  rw [← Matrix.mul_assoc, hW.conjTranspose_smoother_pow_mul m, Matrix.mul_assoc _ T,
+    (hT.pow_right m).eq, two_mul, pow_add]
+  simp only [Matrix.mul_assoc]
+
+/-- **Richardson's iteration is a symmetric smoother**: if `A_{ℓ+1} ≤ Λ_{ℓ+1} I` in the Loewner
+order and `N_{ℓ+1} = Λ_{ℓ+1}⁻¹ I`, then the weight is `W = Λ I`. The damping may lie in a semifield
+`S` of self-adjoint scalars, such as `ℝ` for complex matrices. For Hermitian `A_{ℓ+1}` over `ℝ` or
+`ℂ`, the first condition follows from `‖A_{ℓ+1}‖ ≤ Λ_{ℓ+1}` in the Euclidean operator norm, by
+`Matrix.IsHermitian.le_smul_one_of_l2_opNorm_le`. -/
+theorem isSymmetricSmoother_richardson {S : Type*} [Semifield S] [Star S] [TrivialStar S]
+    [Algebra S K] [StarModule S K] {Λ : ℕ → S} {ℓ : ℕ}
+    (hΛ : (Λ (ℓ + 1) • 1 - H.A (ℓ + 1)).PosSemidef) (hN : H.N (ℓ + 1) = (Λ (ℓ + 1))⁻¹ • 1) :
+    H.IsSymmetricSmoother (fun ℓ ↦ Λ ℓ • 1) ℓ where
+  isHermitian_weight := isHermitian_one.smul (IsSelfAdjoint.all _)
+  posSemidef_sub := hΛ
+  N_eq := by rw [hN, Matrix.nonsing_inv_smul, inv_one]
 
 end Field
 

@@ -305,7 +305,7 @@ end LinearMap.IsIdempotentElem
 
 namespace LinearMap.IsIdempotentElem
 
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {e : Module.End R M}
+variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] {e : Module.End R M}
   {J : Ideal R} {e'' : Module.End R (M ⧸ (J • ⊤ : Submodule R M))}
 
 /-- **Reduction of the range of an idempotent modulo an ideal.** Let `e` be an idempotent

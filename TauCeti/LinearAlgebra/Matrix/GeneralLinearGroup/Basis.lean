@@ -53,11 +53,15 @@ It also describes bases of `ι → k` as translates of the standard basis by inv
   sends the column vector `x` to `e x`.
 * `Module.Basis.toGL_map`: mapping the basis by a linear automorphism conjugates the matrix,
   using `LinearMap.toMatrix_map_left` and `LinearMap.toMatrix_map_right`.
+* `Module.Basis.toLin'_map`: reading a matrix in the basis `b.map e` transports along `e` the
+  automorphism it gives in `b`.
 * `Module.Basis.toGL_eq_conj_toGL_equiv` and `Module.Basis.conj_toGL_equiv_apply`: a change of basis
   conjugates the matrix.
 * `Module.Basis.toGL_smulOfUnit`: multiplication by a unit has the scalar matrix of that unit.
 * `Module.Basis.finTwoProd_toGL_symm_apply`: in the standard basis of `R × R`, an invertible
   `2 × 2` matrix acts by multiplication of column vectors.
+* `Module.Basis.exists_toMatrix_eq`: every invertible matrix is the change of basis from a given
+  basis to another one.
 * `Module.Basis.fin_two_basis_generators`: an invertible two-by-two change of basis has
   nonzero first generator and generates the whole module.
 -/
@@ -159,6 +163,17 @@ theorem toGL_map (b : Module.Basis ι k V) (e f : V ≃ₗ[k] V) :
   apply Units.ext
   simp only [coe_toGL, LinearMap.toMatrix_map_left, LinearMap.toMatrix_map_right,
     LinearEquiv.symm_eq_inv, LinearEquiv.coe_toLinearMap_mul, Module.End.mul_eq_comp]
+
+/-- An invertible matrix read in the basis `b.map e` of `W` is the automorphism it gives in the
+basis `b` of `V`, transported along `e : V ≃ W`. -/
+theorem toLin'_map {W : Type*} [AddCommGroup W] [Module k W] (b : Module.Basis ι k V)
+    (e : V ≃ₗ[k] W) (M : GL ι k) :
+    Matrix.GeneralLinearGroup.toLin' (b.map e) M =
+      LinearMap.GeneralLinearGroup.congrLinearEquiv e (Matrix.GeneralLinearGroup.toLin' b M) := by
+  refine Units.ext (LinearMap.ext fun w ↦ ?_)
+  obtain ⟨v, rfl⟩ := e.surjective w
+  rw [← LinearMap.GeneralLinearGroup.coe_toLinearEquiv, Matrix.GeneralLinearGroup.toLin'_apply]
+  simp [Matrix.GeneralLinearGroup.toLin'_apply, Fintype.linearCombination_apply]
 
 /-- The matrices of `f` in two bases are conjugate by the matrix of the change of basis. -/
 theorem toGL_eq_conj_toGL_equiv (b b' : Module.Basis ι k V) (f : V ≃ₗ[k] V) :
@@ -314,6 +329,14 @@ theorem toMatrixGL_eq_toGL (b : Module.Basis ι k V) (e : V ≃ₗ[k] V) : e.toM
 end Ring
 
 end LinearEquiv
+
+/-- Every invertible matrix is the change of basis from a given basis to another one. -/
+theorem Module.Basis.exists_toMatrix_eq {k V ι : Type*} [CommSemiring k] [AddCommMonoid V]
+    [Module k V] [Fintype ι] [DecidableEq ι] (b : Module.Basis ι k V) (F : GL ι k) :
+    ∃ b' : Module.Basis ι k V, b'.toMatrix b = F.val := by
+  refine ⟨b.map (b.matrixLinearEquiv F).symm, ?_⟩
+  rw [b.toMatrix_map, LinearEquiv.symm_symm, ← b.toMatrix_matrixLinearEquiv F,
+    LinearMap.toMatrix_eq_basisToMatrix, LinearEquiv.coe_toLinearMap]
 
 namespace LinearMap
 

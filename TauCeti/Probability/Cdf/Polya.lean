@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Cdf
 public import TauCeti.Probability.Cdf.KolmogorovDist
 public import TauCeti.Probability.Quantile
@@ -32,6 +33,8 @@ argument of the distribution function.
 
 ## Main results
 
+* `ProbabilityTheory.kolmogorovDist_le_add_one_div_of_grid`: for a continuous `cdf ν`, control on
+  the quantile grid at the levels `j / K` controls the Kolmogorov distance to `ν` up to `1 / K`.
 * `ProbabilityTheory.exists_finset_kolmogorovDist_le_add`: for a continuous `cdf ν`, a finite grid
   controls the Kolmogorov distance to `ν` up to an arbitrary `ε > 0`.
 * `ProbabilityTheory.tendsto_kolmogorovDist_iff_forall_tendsto_cdf`: for a continuous `cdf ν`,
@@ -43,6 +46,9 @@ argument of the distribution function.
 * `MeasureTheory.ProbabilityMeasure.tendsto_of_tendsto_kolmogorovDist`: convergence in the
   Kolmogorov distance implies weak convergence along a countably generated filter.
 * `MeasureTheory.ProbabilityMeasure.tendsto_kolmogorovDist_iff_tendsto`: **Pólya's theorem**.
+* `MeasureTheory.TendstoInDistribution.tendsto_kolmogorovDist`: random variables converging in
+  distribution to one whose law has a continuous distribution function converge to it in the
+  Kolmogorov distance of their laws.
 
 ## References
 
@@ -135,6 +141,17 @@ private theorem cdf_sub_cdf_le_of_grid' {μ ν : Measure ℝ} (hν : Continuous 
   have hgrid := (abs_le.1 (h j (Finset.mem_Ioo.2 ⟨by omega, hjK⟩))).1
   linarith
 
+/-- **Quantile grid for the Kolmogorov distance.** If the distribution function of `ν` is
+continuous, then a discrepancy of at most `δ` between `cdf μ` and `cdf ν` at the quantiles
+`ν.quantile (j / K)`, `0 < j < K`, gives `kolmogorovDist μ ν ≤ δ + 1 / K`. -/
+theorem kolmogorovDist_le_add_one_div_of_grid {μ ν : Measure ℝ} (hν : Continuous (cdf ν))
+    {K : ℕ} (hK : 0 < K) {δ : ℝ} (hδ : 0 ≤ δ)
+    (h : ∀ j ∈ Finset.Ioo 0 K, |cdf μ (ν.quantile (j / K)) - cdf ν (ν.quantile (j / K))| ≤ δ) :
+    kolmogorovDist μ ν ≤ δ + 1 / K := by
+  refine kolmogorovDist_le fun t ↦ abs_sub_le_iff.2 ⟨?_, ?_⟩
+  · linarith [cdf_sub_cdf_le_of_grid hν hK hδ h t]
+  · linarith [cdf_sub_cdf_le_of_grid' hν hK hδ h t]
+
 /-- **Finite grid for the Kolmogorov distance.** If the distribution function of `ν` is
 continuous, then for every `ε > 0` there is a finite set of points such that, for every measure
 `μ`, a discrepancy of at most `δ` between `cdf μ` and `cdf ν` on that set forces
@@ -150,9 +167,8 @@ theorem exists_finset_kolmogorovDist_le_add {ν : Measure ℝ} (hν : Continuous
       |cdf μ (ν.quantile (j / (K + 1 : ℕ))) - cdf ν (ν.quantile (j / (K + 1 : ℕ)))| ≤ δ :=
     fun j hj ↦ h _ (Finset.mem_image_of_mem _ hj)
   have hKε' : 1 / ((K + 1 : ℕ) : ℝ) ≤ ε := by exact_mod_cast hKε.le
-  refine kolmogorovDist_le fun t ↦ abs_sub_le_iff.2 ⟨?_, ?_⟩
-  · linarith [cdf_sub_cdf_le_of_grid hν K.succ_pos hδ hgrid t]
-  · linarith [cdf_sub_cdf_le_of_grid' hν K.succ_pos hδ hgrid t]
+  exact (kolmogorovDist_le_add_one_div_of_grid hν K.succ_pos hδ hgrid).trans
+    (add_le_add le_rfl hKε')
 
 variable {ι : Type*} {l : Filter ι}
 
@@ -221,3 +237,22 @@ theorem tendsto_kolmogorovDist_iff_tendsto [l.IsCountablyGenerated]
   ⟨tendsto_of_tendsto_kolmogorovDist, tendsto_kolmogorovDist_of_tendsto hμ⟩
 
 end MeasureTheory.ProbabilityMeasure
+
+namespace MeasureTheory
+
+open ProbabilityTheory
+
+/-- If real random variables `X i` converge in distribution to `Z` and the law of `Z` has a
+continuous distribution function, then the Kolmogorov distance of the law of `X i` to the law of
+`Z` tends to `0`. The `X i` may live on different probability spaces. -/
+theorem TendstoInDistribution.tendsto_kolmogorovDist {ι Ω' : Type*} {l : Filter ι}
+    {Ω : ι → Type*} {mΩ : ∀ i, MeasurableSpace (Ω i)} {mΩ' : MeasurableSpace Ω'}
+    {μ : (i : ι) → Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)] {μ' : Measure Ω'}
+    [IsProbabilityMeasure μ'] {X : (i : ι) → Ω i → ℝ} {Z : Ω' → ℝ}
+    (h : TendstoInDistribution X l Z μ μ') (hZ : Continuous (cdf (μ'.map Z))) :
+    Tendsto (fun i ↦ kolmogorovDist ((μ i).map (X i)) (μ'.map Z)) l (𝓝 0) := by
+  have h' := ProbabilityMeasure.tendsto_kolmogorovDist_of_tendsto
+    (by simpa only [Measure.coe_toProbabilityMeasure] using hZ) h.tendsto
+  simpa only [Measure.coe_toProbabilityMeasure] using h'
+
+end MeasureTheory

@@ -24,7 +24,9 @@ import TauCeti.MeasureTheory.Group.Arithmetic
 `(0, ∞)` with density `t⁻¹`. It is the image of Lebesgue measure under `Real.exp`
 (`TauCeti.map_volume_exp`, and `TauCeti.lintegral_multHaar_eq_lintegral_exp` for lower
 integrals and `TauCeti.eLpNorm_comp_log_multHaar` for `Lᵖ` seminorms) and under `u ↦ e ^ (-u)`
-(`TauCeti.map_volume_exp_neg`, `TauCeti.measurePreserving_exp_neg`); in particular `Real.exp` is
+(`TauCeti.map_volume_exp_neg`, `TauCeti.measurePreserving_exp_neg`), and `Real.log` and
+`t ↦ -log t` carry it back to Lebesgue measure (`TauCeti.map_multHaar_log`,
+`TauCeti.measurePreserving_neg_log`); in particular `Real.exp` is
 quasi-measure-preserving from Lebesgue measure to Lebesgue measure on `(0, ∞)`
 (`TauCeti.quasiMeasurePreserving_exp`). It is invariant
 under every dilation `t ↦ c t` with `c > 0` (`TauCeti.map_multHaar_mul_left`,
@@ -61,8 +63,9 @@ radial coordinate is split off a multiplicative Haar measure, as in the decompos
 Integrating against `dt / t` is integrating `t⁻¹ f(t)` over `(0, ∞)`
 (`TauCeti.lintegral_multHaar_eq_setLIntegral`, `TauCeti.setLIntegral_multHaar_eq_setLIntegral`,
 `TauCeti.setLIntegral_eq_setLIntegral_multHaar`, `TauCeti.integral_multHaar_eq_setIntegral`,
-`TauCeti.integrable_multHaar_iff`); in particular `∫_a^b dt / t = log b - log a`
-(`TauCeti.setLIntegral_Icc_ofReal_inv`). `dt / t` and Lebesgue measure on `(0, ∞)` are mutually
+`TauCeti.integrable_multHaar_iff`); in particular `∫_a^b dt / t = log b - log a = log (b / a)`
+(`TauCeti.setLIntegral_Icc_ofReal_inv`, `TauCeti.setLIntegral_Icc_ofReal_inv_eq_log_div`).
+`dt / t` and Lebesgue measure on `(0, ∞)` are mutually
 absolutely continuous (`TauCeti.multHaar_absolutelyContinuous_volume_Ioi`,
 `TauCeti.volume_Ioi_absolutelyContinuous_multHaar`) and share the same almost-everywhere filter
 (`TauCeti.ae_multHaar_eq_ae_volume_Ioi`), converting `Lᵖ(0, ∞)` seminorms into weighted
@@ -73,9 +76,12 @@ integral over some `(0, s]` (`TauCeti.exists_setLIntegral_Ioc_multHaar_ne_zero`)
 with `t ↦ t ^ c ‖f(t)‖` in `Lᵖ(dt / t)` on `[a, b]` is integrable on it
 (`TauCeti.integrableOn_Icc_multHaar_of_memLp_rpow_mul_norm`), and integrable on all of `ℝ` if it
 vanishes outside `[a, b]`
-(`TauCeti.integrable_multHaar_of_support_subset_Icc_of_memLp_rpow_mul_norm`). The `p`-th power of an
-`Lᵖ(dt / t)` seminorm is an integral over `(0, ∞)`, with the weight `t ^ (a p - 1)` for
-`t ↦ t ^ a f(t)` (`TauCeti.eLpNorm_multHaar_rpow_eq_setLIntegral`,
+(`TauCeti.integrable_multHaar_of_support_subset_Icc_of_memLp_rpow_mul_norm`). Every compact subset
+of `(0, ∞)` has finite mass (`IsCompact.multHaar_lt_top`), so a function continuous on `(0, ∞)`
+with compact support there lies in every `Lᵖ(dt / t)`
+(`ContinuousOn.memLp_multHaar_of_hasCompactSupport`). The `p`-th power of an `Lᵖ(dt / t)`
+seminorm is an integral over `(0, ∞)`, with the weight `t ^ (a p - 1)` for `t ↦ t ^ a f(t)`
+(`TauCeti.eLpNorm_multHaar_rpow_eq_setLIntegral`,
 `TauCeti.eLpNorm_rpow_mul_multHaar_rpow_eq_setLIntegral`), so bounds between such seminorms become
 bounds between weighted integrals (`TauCeti.setLIntegral_rpow_weight_le_of_eLpNorm_multHaar_le`).
 A right-continuous function on `(0, ∞)` has `dt / t`-essential supremum equal to its pointwise
@@ -164,6 +170,11 @@ theorem map_volume_exp : volume.map Real.exp = multHaar := by
   rw [abs_of_pos (Real.exp_pos u), ← ENNReal.ofReal_mul (Real.exp_pos u).le,
     mul_inv_cancel₀ (Real.exp_ne_zero u), ENNReal.ofReal_one]
 
+/-- The logarithm carries `dt / t` back to Lebesgue measure; it inverts the exponential
+(`TauCeti.map_volume_exp`) on `(0, ∞)`. -/
+theorem map_multHaar_log : multHaar.map Real.log = volume := by
+  rw [← map_volume_exp, map_map Real.measurable_log Real.measurable_exp, Real.log_comp_exp, map_id]
+
 /-- `dt / t` is also the image of Lebesgue measure under `u ↦ e ^ (-u)`, since Lebesgue measure is
 invariant under `u ↦ -u`. -/
 theorem map_volume_exp_neg : volume.map (fun u : ℝ ↦ Real.exp (-u)) = multHaar := by
@@ -174,6 +185,15 @@ theorem map_volume_exp_neg : volume.map (fun u : ℝ ↦ Real.exp (-u)) = multHa
 theorem measurePreserving_exp_neg :
     MeasurePreserving (fun u : ℝ ↦ Real.exp (-u)) volume multHaar :=
   ⟨Real.measurable_exp.comp measurable_neg, map_volume_exp_neg⟩
+
+/-- The map `t ↦ -log t` is measure-preserving from `dt / t` to Lebesgue measure; it inverts
+`u ↦ e ^ (-u)` (`TauCeti.measurePreserving_exp_neg`) on `(0, ∞)`. -/
+theorem measurePreserving_neg_log :
+    MeasurePreserving (fun t : ℝ ↦ -Real.log t) multHaar volume := by
+  have hlog : Measurable fun t : ℝ ↦ -Real.log t := Real.measurable_log.neg
+  refine ⟨hlog, ?_⟩
+  rw [← map_volume_exp_neg, map_map hlog measurePreserving_exp_neg.measurable]
+  simp [Function.comp_def]
 
 /-- The substitution `t = e ^ u`: a lower integral against `dt / t` is the Lebesgue lower integral
 of the integrand composed with the exponential. -/
@@ -189,6 +209,15 @@ theorem eLpNorm_comp_log_multHaar {ε : Type*} [TopologicalSpace ε] [Continuous
   rw [← map_volume_exp,
     (Real.continuous_exp.measurableEmbedding Real.exp_injective).eLpNorm_map_measure]
   simp [Function.comp_def]
+
+/-- The substitution `x = e^{-u}` for `Lᵖ` norms, without measurability assumptions. -/
+theorem eLpNorm_comp_exp_neg {E : Type*} [TopologicalSpace E] [ContinuousENorm E]
+    (φ : ℝ → E) (p : ℝ≥0∞) :
+    eLpNorm (fun u ↦ φ (Real.exp (-u))) p volume = eLpNorm φ p multHaar := by
+  have he : MeasurableEmbedding fun u : ℝ ↦ Real.exp (-u) :=
+    (Real.continuous_exp.comp continuous_neg).measurableEmbedding
+      (Real.exp_injective.comp neg_injective)
+  rw [← map_volume_exp_neg, he.eLpNorm_map_measure, Function.comp_def]
 
 /-- The exponential is quasi-measure-preserving from Lebesgue measure to Lebesgue measure on
 `(0, ∞)`: preimages under `Real.exp` of null subsets of `(0, ∞)` are null. -/
@@ -210,6 +239,25 @@ theorem multHaar_Icc {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
 theorem multHaar_Icc_lt_top {a : ℝ} (ha : 0 < a) (b : ℝ) : multHaar (Icc a b) < ⊤ :=
   (measure_mono (Icc_subset_Icc_right (le_max_left b a))).trans_lt
     (by rw [multHaar_Icc ha (le_max_right b a)]; exact ENNReal.ofReal_lt_top)
+
+/-- `dt / t` gives every compact subset of `(0, ∞)` finite mass. -/
+theorem _root_.IsCompact.multHaar_lt_top {K : Set ℝ} (hK : IsCompact K) (hK0 : K ⊆ Ioi 0) :
+    multHaar K < ⊤ := by
+  rcases K.eq_empty_or_nonempty with rfl | hne
+  · simp
+  obtain ⟨a, haK, ha⟩ := hK.exists_isLeast hne
+  obtain ⟨b, hb⟩ := hK.bddAbove
+  have hKab : K ⊆ Icc a b := fun _ ht ↦ ⟨ha ht, hb ht⟩
+  exact (measure_mono hKab).trans_lt (multHaar_Icc_lt_top (hK0 haK) b)
+
+/-- A function continuous on `(0, ∞)` whose support has compact closure inside `(0, ∞)` lies in
+every `Lᵖ(dt / t)`. -/
+theorem _root_.ContinuousOn.memLp_multHaar_of_hasCompactSupport {E : Type*} [NormedAddCommGroup E]
+    {f : ℝ → E} (hf : ContinuousOn f (Ioi 0)) (hc : HasCompactSupport f) (hs : tsupport f ⊆ Ioi 0)
+    (p : ℝ≥0∞) : MemLp f p multHaar := by
+  have hcont : Continuous f := hf.continuous_of_tsupport_subset isOpen_Ioi hs
+  exact (hcont.memLp_top_of_hasCompactSupport hc multHaar).mono_exponent_of_measure_support_ne_top
+    (fun _ ↦ image_eq_zero_of_notMem_tsupport) (hc.isCompact.multHaar_lt_top hs).ne le_top
 
 /-- For `1 ≤ p` and an interval `[a, b]` with `0 < a`, a function `f` that is a.e. strongly
 measurable on `[a, b]` and whose power-weighted norm `t ^ c ‖f t‖` is in `L^p(dt / t)` on `[a, b]`
@@ -267,6 +315,13 @@ theorem multHaar_Ioo_zero {r : ℝ} (hr : 0 < r) : multHaar (Ioo 0 r) = ⊤ := b
     ext u
     simp [Real.exp_pos, Real.lt_log_iff_exp_lt hr]
   rw [← map_volume_exp, map_apply Real.measurable_exp measurableSet_Ioo, hpre, Real.volume_Iio]
+
+/-- Every right half-line has infinite mass for `dt / t`. -/
+@[simp] theorem multHaar_Ioi (r : ℝ) : multHaar (Ioi r) = ⊤ := by
+  rw [← map_volume_exp, map_apply Real.measurable_exp measurableSet_Ioi]
+  exact measure_mono_top (fun x hx ↦ lt_trans (mem_Ioi.mp hx)
+    ((lt_add_one x).trans_le (Real.add_one_le_exp x)))
+    (Real.volume_Ioi (a := r))
 
 /-- `dt / t` gives the interval `[1, e]` mass one. -/
 @[simp]
@@ -861,6 +916,11 @@ theorem setLIntegral_Icc_ofReal_inv {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
     setLIntegral_multHaar_eq_setLIntegral measurableSet_Icc,
     inter_eq_self_of_subset_left fun _ (ht : _ ∈ Icc a b) ↦ ha.trans_le ht.1]
   simp only [mul_one]
+
+/-- `∫_a^b dt / t = log (b / a)` for `0 < a ≤ b`, as a Lebesgue lower integral. -/
+theorem setLIntegral_Icc_ofReal_inv_eq_log_div {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
+    ∫⁻ t in Icc a b, ENNReal.ofReal t⁻¹ = ENNReal.ofReal (Real.log (b / a)) := by
+  rw [setLIntegral_Icc_ofReal_inv ha hab, Real.log_div (ha.trans_le hab).ne' ha.ne']
 
 /-- A function with values in `ℝ≥0∞` that is right continuous on `(0, ∞)` has essential supremum
 with respect to `dt / t` equal to its pointwise supremum on `(0, ∞)`. -/

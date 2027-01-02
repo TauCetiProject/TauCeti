@@ -9,12 +9,16 @@ public import Mathlib.Algebra.Group.Action.Prod
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 
 /-!
-# Independent product actions and their orbit spaces
+# Product actions and their orbits
 
 For actions of `G` on `X` and `K` on `Y`, the independent action of `G × K` on `X × Y` acts
 coordinatewise. It is scoped to avoid competing with the diagonal action when both are available.
 Use `open scoped TauCeti.IndependentProd` for this action. Its orbit space is canonically
 equivalent to the product of the two orbit spaces, using Mathlib's `Setoid.prodQuotientEquiv`.
+
+For commuting actions of `G` and `K` on one type `X`, Mathlib's `MulAction.prodOfSMulCommClass` is
+the action of `G × K` on `X`. Its orbit relation is the composite of the two orbit relations
+(`TauCeti.MulAction.orbitRel_prodOfSMulCommClass_iff`).
 -/
 
 public section
@@ -146,5 +150,23 @@ theorem MulAction.orbitRelQuotientLift_prodMap {Z W : Type*} (f : X → Z) (g : 
   induction q using Quotient.inductionOn with | h x =>
   rcases x with ⟨x, y⟩
   simp
+
+/-- Two points lie in one orbit of the product of two commuting actions exactly when some point
+lies in one orbit of the first action with one of them, and in one orbit of the second action with
+the other. -/
+@[to_additive AddAction.orbitRel_prodOfVAddCommClass_iff /-- Two points lie in one orbit of the
+product of two commuting additive actions exactly when some point lies in one orbit of the first
+action with one of them, and in one orbit of the second action with the other. -/]
+theorem MulAction.orbitRel_prodOfSMulCommClass_iff [MulAction K X] [SMulCommClass G K X]
+    {x y : X} :
+    letI := MulAction.prodOfSMulCommClass G K X
+    MulAction.orbitRel (G × K) X x y ↔
+      ∃ z, MulAction.orbitRel G X x z ∧ MulAction.orbitRel K X z y := by
+  -- By definition of the product action, `(g, k) • y = g • k • y`.
+  constructor
+  · rintro ⟨⟨g, k⟩, rfl⟩
+    exact ⟨k • y, ⟨g, rfl⟩, ⟨k, rfl⟩⟩
+  · rintro ⟨_, ⟨g, rfl⟩, ⟨k, rfl⟩⟩
+    exact ⟨(g, k), rfl⟩
 
 end TauCeti

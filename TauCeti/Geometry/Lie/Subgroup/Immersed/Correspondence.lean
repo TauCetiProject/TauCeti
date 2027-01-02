@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Lie.Subgroup.Immersed.Existence
 public import TauCeti.Geometry.Lie.Subgroup.Immersed.LieAlgebra
+public import TauCeti.Topology.Algebra.Group.Connected
+import TauCeti.Geometry.Lie.Subgroup.Image
 
 /-!
 # The subalgebra–immersed-subgroup correspondence as an order isomorphism
@@ -52,6 +54,8 @@ leaf subgroup of the Lie algebra of `Q` is the largest connected immersed subgro
   equality.
 * `TauCeti.Lie.integralLeafSubgroupOrderIso`: the order isomorphism between Lie subalgebras of
   `𝔤` and connected immersed Lie subgroups of `G`.
+* `LieSubalgebra.integralLeafSubgroup_top` and `LieSubalgebra.integralLeafSubgroup_bot`: the
+  subgroups of the whole Lie algebra and of zero are the identity component and the trivial group.
 * `LieSubalgebra.integralLeafSubgroup_iSup`, `LieSubalgebra.integralLeafSubgroup_sup` and
   `TauCeti.Lie.lieSubalgebraOfSubgroup_iInf`: joins and meets through the adjunction.
 * `TauCeti.Lie.isGreatest_integralLeafSubgroup_lieSubalgebraOfSubgroup`,
@@ -59,6 +63,8 @@ leaf subgroup of the Lie algebra of `Q` is the largest connected immersed subgro
   `LieSubalgebra.isGreatest_integralLeafSubgroup_inf`: the largest connected immersed subgroup
   inside a subgroup, the fixed points of the coinsertion, and the meet of two connected immersed
   subgroups.
+* `TauCeti.Lie.ambientConnectedComponentOfOne_eq_integralLeafSubgroup`: for a closed subgroup, the
+  largest connected immersed subgroup inside it is its identity component.
 
 ## References
 
@@ -227,6 +233,22 @@ theorem integralLeafSubgroup_sup (S T : LieSubalgebra ℝ (LeftInvariantDerivati
       S.integralLeafSubgroup (I := I) ⊔ T.integralLeafSubgroup (I := I) :=
   gc_integralLeafSubgroup_lieSubalgebraOfSubgroup.l_sup
 
+variable (I G) in
+/-- The integral leaf subgroup of the whole Lie algebra is the identity component. -/
+@[simp]
+theorem integralLeafSubgroup_top [IsTopologicalGroup G] :
+    (⊤ : LieSubalgebra ℝ (LeftInvariantDerivation I G)).integralLeafSubgroup (I := I) =
+      Subgroup.connectedComponentOfOne G := by
+  rw [integralLeafSubgroup_eq_closure_lieExp_image, LieSubalgebra.top_coe, Set.image_univ,
+    closure_range_lieExp_eq_connectedComponentOfOne]
+
+variable (I G) in
+/-- The integral leaf subgroup of the zero Lie subalgebra is trivial. -/
+@[simp]
+theorem integralLeafSubgroup_bot :
+    (⊥ : LieSubalgebra ℝ (LeftInvariantDerivation I G)).integralLeafSubgroup (I := I) = ⊥ :=
+  gc_integralLeafSubgroup_lieSubalgebraOfSubgroup.l_bot
+
 end LieSubalgebra
 
 namespace TauCeti.Lie
@@ -258,6 +280,23 @@ theorem integralLeafSubgroup_lieSubalgebraOfSubgroup_eq_iff {Q : Subgroup G} :
       IsImmersedLieSubgroup (I := I) Q :=
   ⟨fun h ↦ h ▸ LieSubalgebra.isImmersedLieSubgroup_integralLeafSubgroup _,
     IsImmersedLieSubgroup.integralLeafSubgroup_lieSubalgebraOfSubgroup⟩
+
+/-- **The identity component of a closed subgroup** is the connected immersed subgroup with the same
+Lie algebra. -/
+theorem ambientConnectedComponentOfOne_eq_integralLeafSubgroup [IsTopologicalGroup G]
+    {Q : Subgroup G} (hQ : IsClosed (Q : Set G)) :
+    Q.ambientConnectedComponentOfOne =
+      (lieSubalgebraOfSubgroup (I := I) Q).integralLeafSubgroup (I := I) := by
+  refine le_antisymm ?_ ?_
+  · refine (le_iff_forall_lieExp_mem (I := I) (Q.isClosed_ambientConnectedComponentOfOne hQ)
+      Q.isPreconnected_ambientConnectedComponentOfOne).mpr fun X hX ↦ ?_
+    exact LieSubalgebra.lieExp_mem_integralLeafSubgroup
+      (lieSubalgebraOfSubgroup_mono Q.ambientConnectedComponentOfOne_le hX)
+  · have : ConnectedSpace ((lieSubalgebraOfSubgroup (I := I) Q).integralLeafSubgroup (I := I)) :=
+      isConnected_iff_connectedSpace.mp
+        (LieSubalgebra.isPathConnected_integralLeafSubgroup _).isConnected
+    exact Subgroup.le_ambientConnectedComponentOfOne
+      (gc_integralLeafSubgroup_lieSubalgebraOfSubgroup.l_u_le Q)
 
 end TauCeti.Lie
 

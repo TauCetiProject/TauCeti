@@ -15,6 +15,7 @@ import TauCeti.Geometry.Symplectic.Complex.OrthonormalBasis
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Square
+import TauCeti.LinearAlgebra.Complex.Realification.Index
 import TauCeti.LinearAlgebra.Matrix.Determinant.FinFour
 
 /-!
@@ -71,6 +72,8 @@ In the namespace `TauCeti.AlmostComplexStructure`:
 * `norm_ιMulti_apply_sq`: `‖v ∧ J v‖² = ‖v‖⁴`.
 * `lieMap_kahlerForm`: `D_J ω = 0`.
 * `map_kahlerForm_of_isComplexLinearMap`: complex-linear isometries preserve `ω`.
+* `eq_kahlerForm_of_isComplexLinearMap`: a two-vector that a complex-linear isometry reads as the
+  Kähler form of an orthogonal `J` is the Kähler two-vector.
 * `lieMap_lieMap_lieMap`: `D_J³ = -4 D_J`, so `η + D_J² η / 4` is `J`-invariant
   (`lieMap_add_smul_lieMap_lieMap`).
 * `inner_lieMap_lieMap_ιMulti`: `⟪D_J² η, u ∧ w⟫ = 2 (η(J u, J w) - η(u, w))`.
@@ -81,9 +84,12 @@ In the namespace `TauCeti.AlmostComplexStructure`:
   contraction by `F`; it is orthogonal (`inner_apply_apply_of_inner_eq`) and `F` is its Kähler
   two-vector (`kahlerForm_eq_of_inner_eq`).
 * `contractLeft_kahlerForm`: `ι_u ω = J u` for an orthogonal `J`.
-* `repr_apply`: the coordinates of `J v` in a unitary frame.
-* `inner_apply_apply_of_orthonormalBasis`: a `J` with a unitary frame is orthogonal.
-* `kahlerForm_eq_ιMulti_add_ιMulti`: `ω = e₀ ∧ e₁ + e₂ ∧ e₃` in a unitary frame.
+* `kahlerForm_eq_sum_ιMulti_of_orthonormalBasis`: `ω = ∑ⱼ e_j ∧ J e_j` in a unitary frame
+  `(e_j, J e_j)_j`.
+* `repr_apply`: the coordinates of `J v` in a unitary frame `e₀, e₁ = J e₀, e₂, e₃ = J e₂`.
+* `inner_apply_apply_of_orthonormalBasis`, `kahlerForm_eq_ιMulti_add_ιMulti`: the dimension-four
+  cases of `inner_apply_apply_of_orthonormalBasis_sum` and of the previous result, for this frame,
+  where `ω = e₀ ∧ e₁ + e₂ ∧ e₃`.
 * `inner_ιMulti_of_antiinvariant`: the frame coordinates of an anti-`J`-invariant two-vector.
 * `hodgeStar_kahlerForm`: `⋆ω = ω` for the complex orientation.
 * `inner_kahlerForm_hodgeStar`: `⟪ω, ⋆F⟫ = ⟪ω, F⟫`.
@@ -93,6 +99,7 @@ In the namespace `TauCeti.AlmostComplexStructure`:
 * `lieMap_lieMap_of_hodgeStar_eq_self`:
   `D_J² η = 2 ⟪ω, η⟫ ω - 4 η` for self-dual `η`.
 * `lieMap_of_hodgeStar_eq_neg`: `D_J η = 0` for anti-self-dual `η`.
+* `norm_lieMap_lieMap_sq_eq`: `‖D_J² F‖² = 16 ‖F⁺‖² - 8 ⟪ω, F⟫²` for every two-form `F`.
 * `ιMulti_sub_ιMulti_add_hodgeStar`: the self-dual part of `ξ ∧ J a - J ξ ∧ a` is `⟪ξ, a⟫ ω`.
 * `hodgeStar_ιMulti_apply`: `⋆(x ∧ J x) = ‖x‖² ω - x ∧ J x` for the complex orientation.
 * `eq_smul_kahlerForm_add_of_lieMap_eq_zero`: a `J`-invariant `η` is
@@ -276,26 +283,33 @@ theorem norm_ιMulti_apply_sq (v : V) : ‖ιMulti ℝ 2 ![v, J v]‖ ^ 2 = ‖v
     real_inner_self_eq_norm_sq]
   ring
 
+omit [FiniteDimensional ℝ V] in
+/-- **The Kähler two-vector read through an isometry.** If a complex-linear linear isometry
+equivalence `f` from `(V, J)` to `(V', J')` reads a two-vector `Ω` of `V'` as the Kähler form of the
+orthogonal `J`, `⟪Ω, f u ∧ f w⟫ = ⟪J u, w⟫`, then `Ω` is the Kähler two-vector of `J'`. -/
+theorem eq_kahlerForm_of_isComplexLinearMap {V' : Type*} [NormedAddCommGroup V']
+    [InnerProductSpace ℝ V'] [FiniteDimensional ℝ V'] {J' : AlmostComplexStructure V'}
+    {f : V ≃ₗᵢ[ℝ] V'} (hfJ : IsComplexLinearMap J J' f.toLinearMap) {Ω : ⋀[ℝ]^2 V'}
+    (hΩ : ∀ u w, ⟪Ω, ιMulti ℝ 2 ![f u, f w]⟫ = ⟪J u, w⟫) : Ω = J'.kahlerForm := by
+  have hfJ' : ∀ v, f (J v) = J' (f v) := (isComplexLinearMap_iff_apply J J' f.toLinearMap).1 hfJ
+  refine ext_inner_ιMulti_two fun u w ↦ ?_
+  obtain ⟨u, rfl⟩ := f.surjective u
+  obtain ⟨w, rfl⟩ := f.surjective w
+  rw [hΩ, inner_kahlerForm_ιMulti (inner_apply_apply_of_isComplexLinearMap hJ hfJ), ← hfJ',
+    f.inner_map_map]
+
 /-- A complex-linear linear isometry equivalence between orthogonal almost complex inner product
 spaces transports the Kähler two-vector. -/
 theorem map_kahlerForm_of_isComplexLinearMap {V' : Type*} [NormedAddCommGroup V']
     [InnerProductSpace ℝ V'] [FiniteDimensional ℝ V'] {J' : AlmostComplexStructure V'}
     {f : V ≃ₗᵢ[ℝ] V'} (hfJ : IsComplexLinearMap J J' f.toLinearMap) :
     exteriorPower.map 2 f.toLinearMap J.kahlerForm = J'.kahlerForm := by
-  have hfJ' : ∀ v, f (J v) = J' (f v) := (isComplexLinearMap_iff_apply J J' f.toLinearMap).1 hfJ
-  have hJ' : ∀ u w, ⟪J' u, J' w⟫ = ⟪u, w⟫ := fun u w ↦ by
-    obtain ⟨u, rfl⟩ := f.surjective u
-    obtain ⟨w, rfl⟩ := f.surjective w
-    rw [← hfJ', ← hfJ', f.inner_map_map, f.inner_map_map, hJ]
-  refine ext_inner_ιMulti_two fun u' w' ↦ ?_
-  obtain ⟨u, rfl⟩ := f.surjective u'
-  obtain ⟨w, rfl⟩ := f.surjective w'
+  refine eq_kahlerForm_of_isComplexLinearMap hJ hfJ fun u w ↦ ?_
   have hmap : exteriorPower.map 2 f.toLinearMap (ιMulti ℝ 2 ![u, w]) = ιMulti ℝ 2 ![f u, f w] :=
     exteriorPower.map_apply_ιMulti_two f.toLinearMap u w
   rw [← hmap]
-  refine (exteriorPower.inner_map_map f.toLinearIsometry J.kahlerForm
-    (ιMulti ℝ 2 ![u, w])).trans ?_
-  rw [inner_kahlerForm_ιMulti hJ, hmap, inner_kahlerForm_ιMulti hJ', ← hfJ', f.inner_map_map]
+  exact (exteriorPower.inner_map_map f.toLinearIsometry J.kahlerForm (ιMulti ℝ 2 ![u, w])).trans
+    (inner_kahlerForm_ιMulti hJ u w)
 
 /-- `D_J² η` (minus four times the anti-`J`-invariant part of `η`), read on pairs of vectors:
 `⟪D_J² η, u ∧ w⟫ = 2 (η(J u, J w) - η(u, w))` for an orthogonal `J`. -/
@@ -415,6 +429,28 @@ theorem contractLeft_kahlerForm {J : AlmostComplexStructure V}
     ExteriorAlgebra.ι_ιInv_of_mem_exteriorPower_one
       (ExteriorAlgebra.contractLeft_mem_exteriorPower _ (n := 1) J.kahlerForm.property)]
 
+/-! ### Unitary frames -/
+
+section UnitaryFrame
+
+variable {κ : Type*} [Fintype κ] {J : AlmostComplexStructure V}
+  {e : OrthonormalBasis (κ ⊕ κ) ℝ V} (he : ∀ j, e (.inr j) = J (e (.inl j)))
+include he
+
+/-- **The Kähler two-vector in a unitary frame**: if `(e_j, J e_j)_j` is an orthonormal basis,
+`ω = ∑ⱼ e_j ∧ J e_j`. -/
+theorem kahlerForm_eq_sum_ιMulti_of_orthonormalBasis :
+    J.kahlerForm = ∑ j, ιMulti ℝ 2 ![e (.inl j), J (e (.inl j))] := by
+  -- `∑ᵢ eᵢ ∧ J eᵢ = 2 ω`, and `J e_j ∧ J (J e_j) = e_j ∧ J e_j`.
+  have h := J.sum_ιMulti_apply_eq_two_smul_kahlerForm e
+  have hj (j : κ) : ιMulti ℝ 2 ![J (e (.inl j)), J (J (e (.inl j)))] =
+      ιMulti ℝ 2 ![e (.inl j), J (e (.inl j))] := by
+    rw [J.apply_apply, ιMulti_two_neg_right, ιMulti_two_swap, neg_neg]
+  simp only [Fintype.sum_sum_type, he, hj, ← two_smul ℝ] at h
+  exact (smul_right_injective _ two_ne_zero h).symm
+
+end UnitaryFrame
+
 /-! ### Dimension four -/
 
 section Frame
@@ -438,26 +474,49 @@ theorem repr_apply (v : V) (i : Fin 4) :
   fin_cases i <;> simp [OrthonormalBasis.repr_self]
 
 omit [FiniteDimensional ℝ V] in
+/-- The frame `e₀, e₁, e₂, e₃` reindexed by `Fin 2 ⊕ Fin 2` along the interleaving
+`inl j ↦ 2 j`, `inr j ↦ 2 j + 1`: its vector at `s` is `e i` for the position `i` of `s`. -/
+private theorem reindex_apply_of_val_eq {s : Fin 2 ⊕ Fin 2} {i : Fin 4}
+    (h : Sum.elim (fun j : Fin 2 ↦ 2 * (j : ℕ)) (fun j ↦ 2 * (j : ℕ) + 1) s = i) :
+    e.reindex (complexRealSumIndexEquiv 2).symm s = e i := by
+  rw [OrthonormalBasis.reindex_apply, Equiv.symm_symm]
+  refine congrArg e (Fin.ext ?_)
+  rcases s with j | j
+  · rw [complexRealSumIndexEquiv_inl, complexRealIndexEquiv_apply_zero]
+    exact h
+  · rw [complexRealSumIndexEquiv_inr, complexRealIndexEquiv_apply_one]
+    exact h
+
+omit [FiniteDimensional ℝ V] in
+include h₀ h₂ in
+/-- The frame `e₀, e₁ = J e₀, e₂, e₃ = J e₂`, reindexed by `Fin 2 ⊕ Fin 2`, is a unitary frame
+`(e_j, J e_j)_j`. -/
+private theorem reindex_apply_inr (j : Fin 2) :
+    e.reindex (complexRealSumIndexEquiv 2).symm (.inr j) =
+      J (e.reindex (complexRealSumIndexEquiv 2).symm (.inl j)) := by
+  -- The positions `2 j` and `2 j + 1` of `inl j` and `inr j` are checked by `decide`.
+  fin_cases j
+  · rw [reindex_apply_of_val_eq (i := 1) (by decide), reindex_apply_of_val_eq (i := 0) (by decide),
+      h₀]
+  · rw [reindex_apply_of_val_eq (i := 3) (by decide), reindex_apply_of_val_eq (i := 2) (by decide),
+      h₂]
+
+omit [FiniteDimensional ℝ V] in
 include h₀ h₂ in
 /-- An almost complex structure with a unitary frame, `J e₀ = e₁` and `J e₂ = e₃` for an
-orthonormal basis `e`, is orthogonal. -/
-theorem inner_apply_apply_of_orthonormalBasis (v w : V) : ⟪J v, J w⟫ = ⟪v, w⟫ := by
-  simp only [e.inner_eq_sum_repr, conj_trivial, Fin.sum_univ_four, repr_apply h₀ h₂,
-    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three,
-    Matrix.head_cons, Matrix.tail_cons]
-  ring
+orthonormal basis `e`, is orthogonal: the dimension-four case of
+`TauCeti.AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis_sum`. -/
+theorem inner_apply_apply_of_orthonormalBasis (v w : V) : ⟪J v, J w⟫ = ⟪v, w⟫ :=
+  inner_apply_apply_of_orthonormalBasis_sum (reindex_apply_inr h₀ h₂) v w
 
 include h₀ h₂ in
-/-- In a unitary frame the Kähler two-vector is `ω = e₀ ∧ e₁ + e₂ ∧ e₃`. -/
+/-- In a unitary frame the Kähler two-vector is `ω = e₀ ∧ e₁ + e₂ ∧ e₃`: the dimension-four case
+of `TauCeti.AlmostComplexStructure.kahlerForm_eq_sum_ιMulti_of_orthonormalBasis`. -/
 theorem kahlerForm_eq_ιMulti_add_ιMulti :
     J.kahlerForm = ιMulti ℝ 2 ![e 0, e 1] + ιMulti ℝ 2 ![e 2, e 3] := by
-  refine ext_inner_ιMulti_two fun u w ↦ ?_
-  rw [inner_kahlerForm_ιMulti (inner_apply_apply_of_orthonormalBasis h₀ h₂), inner_add_left,
-    inner_ιMulti_two, inner_ιMulti_two]
-  simp only [← e.repr_apply_apply, e.inner_eq_sum_repr (J _), conj_trivial, Fin.sum_univ_four,
-    repr_apply h₀ h₂, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-    Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons]
-  ring
+  rw [kahlerForm_eq_sum_ιMulti_of_orthonormalBasis (reindex_apply_inr h₀ h₂), Fin.sum_univ_two,
+    reindex_apply_of_val_eq (i := 0) (by decide), reindex_apply_of_val_eq (i := 2) (by decide), h₀,
+    h₂]
 
 include h₀ h₂ in
 /-- **The frame coordinates of an anti-`J`-invariant two-vector.** If
@@ -597,6 +656,34 @@ theorem lieMap_of_hodgeStar_eq_neg {η : ⋀[ℝ]^2 V} (hη : o.hodgeStar hkl η
       hη,
     sub_neg_eq_add, map_add, LinearMap.zero_apply] at h
   rwa [← two_smul ℝ (D η), smul_eq_zero, or_iff_right two_ne_zero] at h
+
+include he h₀ h₂ in
+/-- **The anti-`J`-invariant part of a two-form is what its self-dual part has beside `ω`**:
+`‖D_J² F‖² = 16 ‖F⁺‖² - 8 ⟪ω, F⟫²`, where `-D_J² F / 4` is the anti-`J`-invariant part of `F` and
+`F⁺ = (F + ⋆F) / 2`. -/
+theorem norm_lieMap_lieMap_sq_eq (F : ⋀[ℝ]^2 V) :
+    ‖exteriorPower.lieMap 2 J.toLinearMap (exteriorPower.lieMap 2 J.toLinearMap F)‖ ^ 2 =
+      16 * ‖(2⁻¹ : ℝ) • (F + o.hodgeStar hkl F)‖ ^ 2 - 8 * ⟪J.kahlerForm, F⟫ ^ 2 := by
+  have hJ := inner_apply_apply_of_orthonormalBasis h₀ h₂
+  set Fp := (2⁻¹ : ℝ) • (F + o.hodgeStar hkl F)
+  set Fm := (2⁻¹ : ℝ) • (F - o.hodgeStar hkl F)
+  have hF : F = Fp + Fm := by
+    simp only [Fp, Fm]
+    module
+  have hω : ⟪J.kahlerForm, Fp⟫ = ⟪J.kahlerForm, F⟫ := by
+    rw [real_inner_smul_right, inner_add_right, inner_kahlerForm_hodgeStar h₀ h₂ hkl he]
+    ring
+  have hD : exteriorPower.lieMap 2 J.toLinearMap (exteriorPower.lieMap 2 J.toLinearMap F) =
+      (2 * ⟪J.kahlerForm, F⟫) • J.kahlerForm - (4 : ℝ) • Fp := by
+    conv_lhs => rw [hF]
+    rw [map_add, lieMap_of_hodgeStar_eq_neg h₀ h₂ hkl he
+      (o.hodgeStar_smul_sub_hodgeStar even_two hkl F), add_zero,
+      lieMap_lieMap_of_hodgeStar_eq_self h₀ h₂ hkl he
+        (o.hodgeStar_smul_add_hodgeStar even_two hkl F), hω]
+  rw [hD, norm_sub_sq_real, norm_smul, norm_smul, real_inner_smul_left, real_inner_smul_right, hω,
+    mul_pow, mul_pow, norm_kahlerForm_sq_eq_two hJ, Real.norm_eq_abs, sq_abs]
+  norm_num
+  ring
 
 include he h₀ h₂ in
 /-- **The self-dual part of `ξ ∧ J a - J ξ ∧ a` is `⟪ξ, a⟫ ω`**:

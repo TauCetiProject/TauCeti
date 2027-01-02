@@ -36,6 +36,9 @@ diagonal of the square by `TauCeti.PolynomialInterval.tensorDiagonal`, is a homo
   free graded-commutative algebra with triangular differential.
 * `TauCeti.IsSullivanAlgebra.equivalence_homotopic`: homotopy is an equivalence relation on the
   morphisms out of a Sullivan algebra.
+* `TauCeti.IsFreeGradedCommutative.homotopyClass_mk_eq_mk_iff`: so two morphisms out of a free
+  graded-commutative algebra with triangular differential have the same homotopy class
+  `TauCeti.DGAlgHom.HomotopyClass` exactly when they are homotopic.
 
 ## References
 
@@ -106,5 +109,17 @@ theorem IsSullivanAlgebra.equivalence_homotopic [CharZero K] (hM : IsDGAlgebra �
   refl := .refl
   symm := .symm
   trans := hx.toIsFreeGradedCommutative.homotopic_trans hx.d_mem_adjoin hAc
+
+/-- Over a field of characteristic zero, for `M` free graded-commutative on well-ordered generators
+with triangular differential and `A` graded-commutative, two morphisms `M → A` have the same
+homotopy class exactly when they are homotopic. -/
+theorem IsFreeGradedCommutative.homotopyClass_mk_eq_mk_iff [CharZero K]
+    (hx : IsFreeGradedCommutative ℳ x deg)
+    (hd : ∀ i, dM (x i) ∈ Algebra.adjoin K (x '' Set.Iio i))
+    (hAc : ∀ {p q : ℤ} {a b : A}, a ∈ 𝒜 p → b ∈ 𝒜 q → a * b = (p * q).negOnePow • (b * a))
+    {f₀ f₁ : DGAlgHom hM hA} :
+    DGAlgHom.HomotopyClass.mk f₀ = DGAlgHom.HomotopyClass.mk f₁ ↔ f₀.Homotopic f₁ :=
+  DGAlgHom.HomotopyClass.mk_eq_mk_iff_eqvGen.trans
+    (Equivalence.eqvGen_iff ⟨.refl, .symm, hx.homotopic_trans hd hAc⟩)
 
 end TauCeti

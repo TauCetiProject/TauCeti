@@ -48,6 +48,11 @@ times the volume of the cells on `I` (`Fintype.prod_card_eq_card_filter_piFinset
 cases of one, two and three coordinates are stated separately. The box of vectors
 `r : Fin n → ℕ` with `r i ≤ i` has `n!` elements (`Fintype.card_piFinset_range_add_one`).
 
+Prescribing the value `b` at a single coordinate `i`, a product `∏ j, f j (g j)` sums over a finite
+box (`Fintype.sum_filter_piFinset_apply_eq_prod`), or over all maps `g`
+(`Fintype.sum_filter_apply_eq_prod`), to `f i b` times the product of the sums of the other factors.
+For probability weights `f j` this computes the marginals of their product distribution.
+
 Splitting at a single coordinate `e` averages it out: if `G` does not see the value at `e`, the
 sum of `a (f e) * G f` over a finite box (`Fintype.sum_piFinset_apply_mul_eq_zero`) or over all
 maps `f` (`Fintype.sum_apply_mul_eq_zero`) vanishes as soon as `a` sums to zero. Second-moment
@@ -94,6 +99,9 @@ a finset `I` strictly below `j` to the unconstrained coefficient
 Repeating each index `i` of `ι` as often as `Fintype.card (κ i)` via an equivalence
 `e : (Σ i, κ i) ≃ α`, the elements whose index satisfies `P` number
 `∑ i with P i, Fintype.card (κ i)` (`Fintype.card_filter_equiv_sigma`).
+
+A product over `ι ⊕ ι` of powers of the doubled family `Sum.elim f f` collects the two exponents of
+each `f i` (`Fintype.prod_sumElim_pow`, `Fintype.sum_sumElim_nsmul`).
 -/
 
 public section
@@ -315,6 +323,33 @@ theorem prod_card_eq_card_filter_piFinset_mul_mul_mul {ι : Type*} {κ : ι → 
       #{h ∈ piFinset s | h i = a ∧ h j = b ∧ h l = c} * (#(s i) * #(s j) * #(s l)) := by
   simpa [card_piFinset, mul_assoc] using
     sum_piFinset_eq_sum_filter_sum_sum_sum_update hij hil hjl s ha hb hc fun _ ↦ (1 : ℕ)
+
+/-- Over the maps `g` in a finite box with the prescribed value `b ∈ s i` at `i`, the products
+`∏ j, f j (g j)` sum to `f i b` times the product of the sums of the other factors `f j` over their
+cells. -/
+theorem sum_filter_piFinset_apply_eq_prod {ι : Type*} {κ : ι → Type*} {R : Type*} [Fintype ι]
+    [DecidableEq ι] [CommSemiring R] (s : ∀ j, Finset (κ j)) (f : ∀ j, κ j → R) (i : ι)
+    [DecidableEq (κ i)] {b : κ i} (hb : b ∈ s i) :
+    ∑ g ∈ piFinset s with g i = b, ∏ j, f j (g j) =
+      f i b * ∏ j ∈ univ.erase i, ∑ c ∈ s j, f j c := by
+  -- The maps with the value `b` at `i` form the box with the cell `{b}` at `i`.
+  have hbox : piFinset (Function.update s i {b}) = {g ∈ piFinset s | g i = b} := by
+    classical
+    exact (piFinset_update_singleton_eq_filter_piFinset_eq s i hb).trans
+      (filter_congr_decidable _ _ _)
+  rw [← hbox, ← prod_univ_sum, ← mul_prod_erase univ _ (mem_univ i), Function.update_self,
+    Finset.sum_singleton]
+  exact congrArg _ (Finset.prod_congr rfl fun j hj ↦ by
+    rw [Function.update_of_ne (ne_of_mem_erase hj)])
+
+/-- Over all maps `g` with the prescribed value `b` at `i`, the products `∏ j, f j (g j)` sum to
+`f i b` times the product of the total sums of the other factors `f j`. -/
+theorem sum_filter_apply_eq_prod {ι : Type*} {κ : ι → Type*} {R : Type*} [Fintype ι]
+    [DecidableEq ι] [∀ j, Fintype (κ j)] [CommSemiring R] (f : ∀ j, κ j → R) (i : ι)
+    [DecidableEq (κ i)] (b : κ i) :
+    ∑ g : ∀ j, κ j with g i = b, ∏ j, f j (g j) = f i b * ∏ j ∈ univ.erase i, ∑ c, f j c := by
+  rw [← piFinset_univ]
+  exact sum_filter_piFinset_apply_eq_prod (fun _ ↦ univ) f i (mem_univ b)
 
 /-- **Averaging out one coordinate in a box.** If `a` sums to zero over `s e` and `G` does not
 depend on the value of its argument at `e`, then summing `a (f e) * G f` over `piFinset s` gives
@@ -688,5 +723,16 @@ theorem sum_mul_ite_eq {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
     split_ifs <;> ring
   simp only [h, mul_add, mul_ite, mul_zero, sum_add_distrib, ← sum_mul, sum_ite_eq']
   ring
+
+/-! ### Products over a doubled index type -/
+
+/-- A product over `ι ⊕ ι` of powers of the doubled family `Sum.elim f f` is the product over `ι`
+of `f i` raised to the sum of the two exponents at `Sum.inl i` and `Sum.inr i`. -/
+@[to_additive /-- A sum over `ι ⊕ ι` of multiples of the doubled family `Sum.elim f f` is the sum
+over `ι` of `f i` multiplied by the sum of the two coefficients at `Sum.inl i` and `Sum.inr i`. -/]
+theorem prod_sumElim_pow {ι M : Type*} [Fintype ι] [CommMonoid M] (f : ι → M)
+    (γ : ι ⊕ ι → ℕ) :
+    ∏ k, Sum.elim f f k ^ γ k = ∏ i, f i ^ (γ ∘ Sum.inl + γ ∘ Sum.inr) i := by
+  simp [Fintype.prod_sum_type, ← prod_mul_distrib, pow_add]
 
 end Fintype

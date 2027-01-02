@@ -24,7 +24,7 @@ as follows.
 
 * `d(ℤ_p × ℤ_p) = 2`, so `H¹(ℤ_p × ℤ_p, 𝔽_p)` is two-dimensional: this is the case `#X = 2` of
   `d(ℤ_p^X) = #X` (`TauCeti.topologicalGeneratorRankNat_multiplicative_pi_padicInt` in
-  `TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.CohomFp`).
+  `TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Character`).
 * `H²(ℤ_p × ℤ_p, 𝔽_p)` is one-dimensional. The upper bound is the relation-rank bound for the
   one-relator presentation `⟨x₁, x₂ ∣ (x₁, x₂)⟩`, whose presented group is identified with
   `ℤ_p × ℤ_p` by the exponent-sum map (`TauCeti.presentedProPEquivPiPadicInt`): its kernel is the

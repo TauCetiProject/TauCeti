@@ -38,7 +38,8 @@ The Kac–Moody `2`-categories of Rouquier and of Khovanov–Lauda are defined b
 ## Main results
 
 * `TauCeti.TwoComputad.Presented.map₂_eq_zero`, `TauCeti.TwoComputad.Presented.map₂_eq`: the
-  relations hold in the presented `2`-category.
+  relations hold in the presented `2`-category, and so do entrywise relations between matrices
+  of `2`-morphisms (`TauCeti.TwoComputad.Presented.mapMat_map_eq`).
 * `TauCeti.TwoComputad.Presented.strictPseudofunctor_ext`: locally linear strict pseudofunctors out
   of the presented `2`-category are determined by their values on the generators.
 
@@ -101,6 +102,16 @@ theorem map₂_eq_zero {x y : S.LinearFree R} {f g : x ⟶ y} {η : f ⟶ g} (h 
 theorem map₂_eq {x y : S.LinearFree R} {f g : x ⟶ y} {η θ : f ⟶ g} (h : η - θ ∈ rels f g) :
     (quotientFunctor rels).map₂ η = (quotientFunctor rels).map₂ θ :=
   (TwoIdeal.quotientFunctor_map₂_eq_iff _).2 (TwoIdeal.subset_span rels f g h)
+
+/-- Two matrices of `2`-morphisms whose difference has every entry a relation become equal in the
+presented `2`-category. -/
+theorem mapMat_map_eq {x y : S.LinearFree R} {M N : Mat_ (x ⟶ y)} {A B : M ⟶ N}
+    (h : ∀ i j, (A - B) i j ∈ rels _ _) :
+    ((quotientFunctor rels).toPrelaxFunctor.mapMat_ x y).map A =
+      ((quotientFunctor rels).toPrelaxFunctor.mapMat_ x y).map B := by
+  ext i j
+  -- The entries of the images are the images of the entries (`Functor.mapMatrix_map_apply`).
+  exact map₂_eq (Set.mem_of_eq_of_mem (Mat_.sub_apply A B i j).symm (h i j))
 
 variable {C : Type u₂} [Bicategory.{w₂, v₂} C] [∀ a b : C, Preadditive (a ⟶ b)]
   [∀ a b : C, Linear R (a ⟶ b)]
@@ -168,6 +179,20 @@ abbrev strictPresentedLift [Bicategory.Strict C] (h : I.Satisfies rels) :
     simpa only [Linearization.strictLift_toPseudofunctor, Interpretation.strictLift_toPseudofunctor]
       using I.satisfies_iff_span_le.1 h)
 
+/-- The strict pseudofunctor induced on the presented `2`-category takes the value of the one
+induced on the free linear `2`-category on the class of a `2`-morphism. -/
+theorem strictPresentedLift_map₂_quotientFunctor_map₂ [Bicategory.Strict C]
+    (h : I.Satisfies rels) {x y : S.LinearFree R} {f g : x ⟶ y} (η : f ⟶ g) :
+    (strictPresentedLift h).map₂ ((Presented.quotientFunctor rels).map₂ η) =
+      (I.linearLift R).map₂ η :=
+  TwoIdeal.lift_map₂ _ _ (I.satisfies_iff_span_le.1 h) η
+
+/-- The strict pseudofunctor induced on the presented `2`-category restricts to the one induced on
+the free linear `2`-category. -/
+theorem quotientFunctor_comp_strictPresentedLift [Bicategory.Strict C] (h : I.Satisfies rels) :
+    (Presented.quotientFunctor rels).comp (strictPresentedLift h) = I.strictLinearLift R :=
+  TwoIdeal.quotientFunctor_comp_strictLift _ _ _
+
 end Interpretation
 
 variable (C) in
@@ -219,5 +244,17 @@ theorem Interpretation.satisfies_ofStrictPseudofunctor [Bicategory.Strict C]
       ((Presented.quotientFunctor rels).comp F))).Satisfies rels := by
   simpa only [presentedInterpretationEquiv_symm_apply_val] using
     ((presentedInterpretationEquiv C rels).symm ⟨F, inferInstance⟩).property
+
+/-- A locally `R`-linear strict pseudofunctor out of the presented `2`-category is the one induced
+by its values on the generators. -/
+@[simp]
+theorem Interpretation.strictPresentedLift_ofStrictPseudofunctor [Bicategory.Strict C]
+    {rels : S.LinearRelations R} (F : StrictPseudofunctor (S.Presented rels) C)
+    [F.toPrelaxFunctor.LocallyLinear R] :
+    strictPresentedLift (satisfies_ofStrictPseudofunctor F) = F := by
+  have h := congrArg Subtype.val
+    ((presentedInterpretationEquiv C rels).apply_symm_apply ⟨F, inferInstance⟩)
+  simpa only [presentedInterpretationEquiv_apply_val,
+    presentedInterpretationEquiv_symm_apply_val] using h
 
 end TauCeti.TwoComputad

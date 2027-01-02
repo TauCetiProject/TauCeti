@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BaseChain
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Excision
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Cube.Free
+import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Triple
 import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
@@ -217,8 +218,8 @@ private def isColimitCofanCellCubeHomologyLeg :
     (Cofan.nonempty_isColimit_iff_isIso_sigmaDesc _).1
       ⟨TopPair.isColimitCofanCubicalHomologyOfIsColimit k
         (isColimitCofanCellCubeDiskPairHom C (m + 1)) (m + 1)⟩
-  have := TopPair.isIso_homologyMap_cubicalChainComplexMap_of_isIso (k := k)
-    (characteristicPairMap C (m + 1)) (m + 1)
+  have := (TopPair.isIso_homologyMap_cubicalChainComplexMap_iff k
+    (characteristicPairMap C (m + 1)) (m + 1)).2 inferInstance
   have : IsIso (Sigma.desc (cellCubeHomologyLeg C k m)) := by
     -- Each leg is the leg of additivity, precomposed with the generator of the cube pair and
     -- followed by the characteristic maps.
@@ -287,21 +288,6 @@ section CellularBoundary
 variable {X : Type u} [TopologicalSpace X] [T2Space X] {D : Set X} (C : Set X)
   [RelCWComplex C D] {k : Type u} [Ring k] {m : ℕ}
 
-/-- A chain `w₀` of `Xᵐ⁺¹` whose image in `Xᵐ⁺²` is the boundary of a chain `c` is a cycle. -/
-private theorem d_eq_zero_of_map_eq_boundary
-    {c : NormalizedCubicalChain (skeletonLT C ((m + 1 + 1 + 1 : ℕ) : ℕ∞) : Set X) k (m + 1 + 1)}
-    {w₀ : NormalizedCubicalChain (skeletonPair C (m + 1 + 1)).snd k (m + 1)}
-    (hw₀ : NormalizedCubicalChain.map k (skeletonPair C (m + 1 + 1)).map.hom (m + 1) w₀ =
-      NormalizedCubicalChain.boundary _ k (m + 1) c) :
-    ((normalizedCubicalChainComplex k).obj (skeletonPair C (m + 1 + 1)).snd).d (m + 1) m w₀ =
-      0 := by
-  rw [normalizedCubicalChainComplex_obj_d_apply]
-  refine NormalizedCubicalChain.map_injective k _
-    (skeletonPair C (m + 1 + 1)).isEmbedding_map.injective m ?_
-  rw [NormalizedCubicalChain.map_boundary_apply, hw₀]
-  exact (LinearMap.congr_fun (NormalizedCubicalChain.boundary_boundary (R := k) m) c).trans
-    (LinearMap.map_zero _).symm
-
 /-- Read in `X`, a chain `w₀` of `Xᵐ⁺¹` whose image in `Xᵐ⁺²` is the boundary of a chain `c` is the
 boundary of `c` read in `X`. -/
 private theorem map_subtypeVal_eq_boundary_of_map_eq_boundary
@@ -361,29 +347,11 @@ theorem homologyMap_cubicalHomologyδ_eq_of_isCubicalRepresentative
       (skeletonLT_subset_skeletonLT_succ C (m + 1 + 1)) _).2 ?_
     rw [NormalizedCubicalChain.map_boundary_apply]
     exact hbc
-  -- So it is a cycle `w` of `Xᵐ⁺¹`, the image of `μ` under the connecting morphism.
-  have hdw₀ := d_eq_zero_of_map_eq_boundary C hw₀
-  set w :=
-    ((normalizedCubicalChainComplex k).obj (skeletonPair C (m + 1 + 1)).snd).moduleCatCyclesMk w₀ m
-      (by simp) hdw₀
-  rw [hc.cubicalHomologyδ_eq w ((congrArg (NormalizedCubicalChain.map k _ (m + 1))
-    (HomologicalComplex.iCycles_moduleCatCyclesMk ..)).trans hw₀)]
-  -- Modulo `Xᵐ`, the cycle `w` is `s`.
-  refine TopPair.homologyMap_homologyπ_eq_of_isCubicalRepresentative k _ w hs ?_
-  refine TopPair.sub_mem_range_map_ofInclusion (skeletonLT_subset_skeletonLT_succ C (m + 1))
-    _ _ ?_
-  have hwX : NormalizedCubicalChain.map k
-      (ContinuousMap.subtypeVal (skeletonLT C ((m + 1 + 1 : ℕ) : ℕ∞) : Set X)) (m + 1)
-      (normalizedCubicalChainComplexXEquiv _ (m + 1)
-        ((((normalizedCubicalChainComplex k).obj (skeletonPair C (m + 1)).fst).iCycles
-          (m + 1)).hom w)) =
-      NormalizedCubicalChain.boundary X k (m + 1) (NormalizedCubicalChain.map k
-        (ContinuousMap.subtypeVal (skeletonLT C ((m + 1 + 1 + 1 : ℕ) : ℕ∞) : Set X))
-          (m + 1 + 1) c) :=
-    (congrArg (NormalizedCubicalChain.map k _ (m + 1))
-      (HomologicalComplex.iCycles_moduleCatCyclesMk ..)).trans
-      (map_subtypeVal_eq_boundary_of_map_eq_boundary C hw₀)
-  rw [hwX]
+  -- Modulo `Xᵐ`, the chain `w₀` of `Xᵐ⁺¹` with this boundary is `s`, so it represents `ν`.
+  refine (skeletonTriple C (m + 1)).homologyMap_cubicalHomologyδ_eq_of_isCubicalRepresentative hc
+    (hs.of_sub_mem_range (TopPair.sub_mem_range_map_ofInclusion
+      (skeletonLT_subset_skeletonLT_succ C (m + 1)) _ _ ?_)) hw₀
+  rw [map_subtypeVal_eq_boundary_of_map_eq_boundary C hw₀]
   exact hcs
 
 end CellularBoundary

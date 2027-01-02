@@ -74,6 +74,8 @@ of every global unit multiply to one, which fails for `i ∈ ℚ(i)`.
   part `a` and finite part `b` is the product of the phases of `a` and `υ_f(b)`.
 * `TauCeti.WeilData.traceOne_add_star`: `c₀ + conj c₀ = 1`.
 * `TauCeti.WeilData.toFractionalIdeal_scaleIdele`: `j α (conj α)` generates `𝔇⁻¹`.
+* `TauCeti.WeilData.valued_scaleIdele_mul_valuation_eq_one`: at every finite place, `j α (conj α)`
+  has the inverse valuation of a generator of `𝔇`.
 * `TauCeti.WeilData.genIndex_α_sq_mul_abs_norm_j`: `[α]² |N(j)| = |D_E|⁻¹`, from
   `j 𝔞 conj(𝔞) = 𝔇⁻¹` for the ideal `𝔞` of `α`.
 * `TauCeti.WeilData.toFractionalIdeal_mul_star_eq_dual` and
@@ -101,10 +103,12 @@ of every global unit multiply to one, which fails for `i ∈ ℚ(i)`.
   splitting `n₁ ⊕ n₂ ≃ n` of the coordinates.
 * `TauCeti.WeilData.finitePart_adelicChar_apply`,
   `TauCeti.WeilData.integralUnits_le_ker_finitePart_adelicChar`,
-  `TauCeti.WeilData.norm_finitePart_adelicChar_sq` and
-  `TauCeti.WeilData.finitePart_adelicChar_star`: at the idele with finite part `x` and infinite
-  part `1`, `χ_𝔸(x) = υ(x) [x]^{1/2}`, where `[x] = |x|⁻¹` is the generalised index; `χ_𝔸` is
-  trivial on `Ô^×`, `|χ_𝔸(x)|² = [x]` and `χ_𝔸(conj x) = conj χ_𝔸(x)`.
+  `TauCeti.WeilData.norm_finitePart_adelicChar_sq`,
+  `TauCeti.WeilData.finitePart_adelicChar_star` and
+  `TauCeti.WeilData.conj_finitePart_adelicChar_mul_finitePart`: at the idele with finite part `x`
+  and infinite part `1`, `χ_𝔸(x) = υ(x) [x]^{1/2}`, where `[x] = |x|⁻¹` is the generalised index;
+  `χ_𝔸` is trivial on `Ô^×`, `|χ_𝔸(x)|² = [x]`, `χ_𝔸(conj x) = conj χ_𝔸(x)` and
+  `conj χ_𝔸(x) · (υ |·|^{1/2})(x) = 1`.
 * `TauCeti.WeilData.vacuum_zero`, `TauCeti.WeilData.norm_vacuum_of_forall_mem`,
   `TauCeti.WeilData.vacuum_of_not_forall_mem`, `TauCeti.WeilData.continuous_vacuum`: the vacuum
   is `1` at `0`, a Gaussian in absolute value on `𝔸_∞^n × α Ô^n`, zero off it, and continuous.
@@ -254,6 +258,30 @@ theorem toFractionalIdeal_scaleIdele :
   refine Units.ext ?_
   rw [scaleIdele, map_mul, toFractionalIdeal_unitEmbedding, Units.val_mul, coe_toPrincipalIdeal,
     Units.val_mk0, Units.val_mk0, W.spanSingleton_mul_toFractionalIdeal]
+
+/-- If `δ` generates the different `𝔇`, then `t = j α (conj α)` has the valuation of `δ⁻¹` at every
+finite place. -/
+theorem valued_scaleIdele_mul_valuation_eq_one {δ : 𝓞 E}
+    (hδ : differentIdeal ℤ (𝓞 E) = Ideal.span {δ}) (w : HeightOneSpectrum (𝓞 E)) :
+    Valued.v ((W.scaleIdele : FiniteAdeleRing (𝓞 E) E) w) * w.valuation E (δ : E) = 1 := by
+  have hδ_ne : (δ : E) ≠ 0 := algebraMap_ne_zero_of_differentIdeal_eq_span (K := ℚ) (L := E) hδ
+  let uδ : (FiniteAdeleRing (𝓞 E) E)ˣ := unitEmbedding (𝓞 E) E (Units.mk0 (δ : E) hδ_ne)
+  have hprod : toFractionalIdeal (W.scaleIdele * uδ) = 1 := by
+    have hdiff : FractionalIdeal.spanSingleton (𝓞 E)⁰ (δ : E) =
+        (FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 E)⁰ E))⁻¹ := by
+      rw [← coeIdeal_differentIdeal (A := ℤ) (K := ℚ) (B := 𝓞 E) E, hδ,
+        FractionalIdeal.coeIdeal_span_singleton]
+    refine Units.ext ?_
+    calc
+      ((toFractionalIdeal (W.scaleIdele * uδ) : (FractionalIdeal (𝓞 E)⁰ E)ˣ) :
+          FractionalIdeal (𝓞 E)⁰ E)
+        = FractionalIdeal.dual ℤ ℚ 1 * FractionalIdeal.spanSingleton (𝓞 E)⁰ (δ : E) := by
+          simp [uδ, W.toFractionalIdeal_scaleIdele, toFractionalIdeal_unitEmbedding]
+      _ = 1 := by
+          rw [hdiff, mul_inv_cancel₀ (FractionalIdeal.dual_ne_zero ℤ ℚ one_ne_zero)]
+  simpa [uδ, FiniteAdeleRing.mul_apply, unitEmbedding_apply, FiniteAdeleRing.algebraMap_apply,
+    HeightOneSpectrum.valuedAdicCompletion_eq_valuation', -coe_scaleIdele]
+    using adicOrd_eq_zero_iff.mp (toFractionalIdeal_eq_one_iff.mp hprod w)
 
 open NumberField.FiniteAdeleRing in
 /-- Taking absolute norms in `j 𝔞 conj(𝔞) = 𝔇⁻¹`, where `𝔞` is the ideal of `α`: the index of `α`
@@ -513,6 +541,19 @@ side. -/
 theorem finitePart_adelicChar_star (x : 𝔸ᶠ[E]ˣ) :
     (W.adelicChar.finitePart (star x) : ℂ) = conj (W.adelicChar.finitePart x : ℂ) := by
   rw [adelicChar, W.isSplitting.finitePart_mul_normPow_star, map_neg, map_inv₀, map_ofNat]
+
+/-- `conj χ_𝔸(x) · (υ |·|^{1/2})(x) = 1` on finite ideles. -/
+theorem conj_finitePart_adelicChar_mul_finitePart (x : 𝔸ᶠ[E]ˣ) :
+    conj (W.adelicChar.finitePart x : ℂ) *
+      ((W.υ * HeckeCharacter.normPow E 2⁻¹).finitePart x : ℂ) = 1 := by
+  have hnorm : (HeckeCharacter.normPow E 2⁻¹).finitePart (star x) =
+      (HeckeCharacter.normPow E 2⁻¹).finitePart x :=
+    Units.ext (by rw [HeckeCharacter.finitePart_normPow_apply,
+      HeckeCharacter.finitePart_normPow_apply, Units.coe_star, IsCMField.genIndex_star])
+  rw [← W.finitePart_adelicChar_star, ← Units.val_mul, Units.val_eq_one]
+  simp only [adelicChar_def, map_mul, HeckeCharacter.normPow_neg, map_inv, _root_.mul_apply,
+    inv_apply, W.isSplitting.finitePart_star_eq_inv, hnorm]
+  rw [mul_mul_mul_comm, inv_mul_cancel, inv_mul_cancel, mul_one]
 
 /-! ### The adelic vacuum and the semicharacter -/
 

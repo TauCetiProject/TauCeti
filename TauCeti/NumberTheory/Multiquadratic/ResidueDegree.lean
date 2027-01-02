@@ -17,7 +17,9 @@ import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
 import TauCeti.NumberTheory.NumberField.Frobenius.Tower
 import TauCeti.NumberTheory.NumberField.AutomorphismAction
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.NumberField.Inertia
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
+import TauCeti.NumberTheory.RamificationInertia.SquareRoot
 import TauCeti.RingTheory.Ideal.LiesOver
 
 /-!
@@ -151,37 +153,26 @@ omit [Fact p.Prime] in
 /-- **Inertia at an odd prime fixes the square roots of integers prime to it.** Let `Q` be a
 prime of `𝓞 K` above an odd prime `p` (primality of `p` is not needed, only `p ≠ 2`), and let
 `x ∈ K` square to an integer `c` with `p ∤ c`. Then every element of the inertia group of `Q` in
-`Gal(K/ℚ)` fixes `x`. Indeed `τ x = ± x`, and `τ x = -x` would put `2 x` in `Q`, hence
-`p ∣ 2 c`. -/
+`Gal(K/ℚ)` fixes `x`. For `p` prime this is the case of valuation zero of
+`IsDedekindDomain.HeightOneSpectrum.apply_eq_self_of_mem_inertia_of_even_padicValRat`. -/
 theorem apply_eq_self_of_mem_inertia {x : K} {c : ℤ} (hx : x ^ 2 = algebraMap ℤ K c)
     (hodd : p ≠ 2) (hc : ¬ (p : ℤ) ∣ c) (Q : Ideal (𝓞 K)) [Q.IsPrime]
     [Q.LiesOver (span {(p : ℤ)})] {τ : K ≃ₐ[ℚ] K} (hτ : τ ∈ Q.inertia (K ≃ₐ[ℚ] K)) :
     τ x = x := by
-  -- `τ x` is a square root of `c`, hence `± x`; rule out the minus sign.
   have hx' : x ^ 2 = algebraMap ℚ K (c : ℚ) := by rw [hx]; simp
-  have hsq : τ x ^ 2 = x ^ 2 := by rw [← map_pow, hx', AlgEquiv.commutes]
-  refine (eq_or_eq_neg_of_sq_eq_sq _ _ hsq).resolve_right fun hneg => ?_
-  let R : 𝓞 K := integralSqrt hx
-  have hR : τ • R = -R := by
-    apply FaithfulSMul.algebraMap_injective (𝓞 K) K
-    rw [algebraMap_smul_eq_apply τ R, map_neg, algebraMap_integralSqrt, hneg]
-  -- `τ` acts trivially modulo `Q`, so `τ • R - R = -(2 * R)` lies in `Q`.
-  have h2R : (2 : 𝓞 K) * R ∈ Q := by
-    have h := (Ideal.mem_inertia.mp hτ) R
-    rw [hR, show -R - R = -((2 : 𝓞 K) * R) by ring] at h
-    exact Q.neg_mem_iff.mp h
-  rcases (‹Q.IsPrime›).mem_or_mem h2R with h2 | hRQ
-  · -- `2 ∈ Q` would force the odd prime `p` to divide `2`.
-    have h2' : algebraMap ℤ (𝓞 K) 2 ∈ Q := by simpa using h2
-    have hdvd : (p : ℤ) ∣ 2 := (Ideal.algebraMap_mem_iff_dvd_of_liesOver Q _).mp h2'
-    rcases (Nat.dvd_prime Nat.prime_two).mp (by exact_mod_cast hdvd) with h1 | h2
-    · exact hc (by simp [h1])
-    · exact hodd h2
-  · -- `R ∈ Q` would put `c = R ^ 2` in `Q`, so `p ∣ c`.
-    have hc' : algebraMap ℤ (𝓞 K) c ∈ Q := by
-      rw [← integralSqrt_sq hx, pow_two]
-      exact Q.mul_mem_left _ hRQ
-    exact hc ((Ideal.algebraMap_mem_iff_dvd_of_liesOver Q _).mp hc')
+  rcases eq_or_ne p 0 with rfl | hp0
+  · -- Over `(0)` the prime `Q` is zero, and its inertia group is trivial.
+    have hQ : Q.LiesOver (⊥ : Ideal ℤ) := by simpa using ‹Q.LiesOver (span {((0 : ℕ) : ℤ)})›
+    have hR := Ideal.mem_inertia.mp hτ (integralSqrt hx)
+    rw [Ideal.eq_bot_of_liesOver_bot ℤ Q, Ideal.mem_bot, sub_eq_zero] at hR
+    simpa [algebraMap_smul_eq_apply, algebraMap_integralSqrt] using
+      congrArg (algebraMap (𝓞 K) K) hR
+  have : Fact p.Prime := ⟨Q.prime_of_isPrime_of_liesOver hp0⟩
+  have hQ0 : Q ≠ ⊥ := Ideal.ne_bot_of_liesOver_of_ne_bot (p := span {(p : ℤ)}) (by simpa) Q
+  let w : IsDedekindDomain.HeightOneSpectrum (𝓞 K) := ⟨Q, inferInstance, hQ0⟩
+  have : w.asIdeal.LiesOver (span {(p : ℤ)}) := ‹Q.LiesOver _›
+  refine w.apply_eq_self_of_mem_inertia_of_even_padicValRat hodd hx' ?_ hτ
+  simp [padicValInt.eq_zero_of_not_dvd hc]
 
 omit [Fact p.Prime] in
 /-- **An odd prime dividing no radicand has trivial inertia.** Let `K` be generated over `ℚ` by
@@ -359,22 +350,12 @@ theorem apply_eq_self_of_mem_inertia_of_mod_four_eq_one {x : K} {c : ℤ}
     (hx : x ^ 2 = algebraMap ℤ K c) (hc : c % 4 = 1) (Q : Ideal (𝓞 K))
     [Q.LiesOver (span {(2 : ℤ)})] {τ : K ≃ₐ[ℚ] K} (hτ : τ ∈ Q.inertia (K ≃ₐ[ℚ] K)) :
     τ x = x := by
-  -- `τ x = ± x`; we rule out `τ x = -x`.
-  refine (AlgEquiv.apply_eq_or_eq_neg_of_sq_eq τ hx).resolve_right fun hneg => ?_
-  -- The half-generator `w = (1 + x) / 2` is integral, and `τ • w - w = -x`.
-  let w : 𝓞 K := ⟨(1 + x) / 2, isIntegral_one_add_div_two_of_sq_eq hx hc⟩
-  have hw : algebraMap (𝓞 K) K w = (1 + x) / 2 := RingOfIntegers.map_mk _ _
-  have hwsq : (τ • w - w) ^ 2 = algebraMap ℤ (𝓞 K) c := by
-    apply FaithfulSMul.algebraMap_injective (𝓞 K) K
-    rw [map_pow, map_sub, algebraMap_smul_eq_apply, hw,
-      ← IsScalarTower.algebraMap_apply ℤ (𝓞 K) K, ← hx]
-    simp only [map_div₀, map_add, map_one, map_ofNat, hneg]
-    ring
-  -- `τ` acts trivially modulo `Q`, so `c = (τ • w - w) ^ 2` lies in `Q`, and `2 ∣ c`.
-  have hmem : algebraMap ℤ (𝓞 K) c ∈ Q :=
-    hwsq ▸ Q.pow_mem_of_mem ((Ideal.mem_inertia.mp hτ) w) 2 two_pos
-  have h2 : (2 : ℤ) ∣ c := (Ideal.algebraMap_mem_iff_dvd_of_liesOver Q _).mp hmem
-  omega
+  refine TauCeti.NumberField.apply_eq_self_of_mem_inertia_of_isIntegral ?_ Q hτ (by simp [hx])
+  obtain ⟨m, rfl⟩ : ∃ m, c = 4 * m + 1 := ⟨c / 4, by omega⟩
+  convert isIntegral_algebraMap (R := ℤ) (A := K) (x := -m) using 1
+  rw [hx, eq_intCast, eq_intCast]
+  push_cast
+  ring
 
 /-- **`2` has trivial inertia when every radicand is `1` modulo `4`.** Let `K` be generated over
 `ℚ` by square roots `r i` of integers `d i ≡ 1 (mod 4)`, and let `Q` be a prime of `𝓞 K` above

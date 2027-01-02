@@ -102,13 +102,14 @@ variable (R m) in
 /-- The normalizer of the diagonal subgroup of `St_{m+3}(R)`. -/
 private abbrev diagNormalizer : Subgroup (IndexedSteinbergGroup (Fin (m + 3)) R) :=
   Subgroup.normalizer
-    (diagonalSubgroup (Fin (m + 3)) R : Set (IndexedSteinbergGroup (Fin (m + 3)) R))
+    (diagonalSubgroup (Fin (m + 3)) (⊤ : Subgroup Rˣ) : Set (IndexedSteinbergGroup (Fin (m + 3)) R))
 
 variable (R m) in
 /-- The quotient of the normalizer of the diagonal subgroup of `St_{m+3}(R)` by the diagonal
 subgroup. -/
 private abbrev WeylQuotient : Type _ :=
-  diagNormalizer R m ⧸ (diagonalSubgroup (Fin (m + 3)) R).subgroupOf (diagNormalizer R m)
+  diagNormalizer R m ⧸
+    (diagonalSubgroup (Fin (m + 3)) (⊤ : Subgroup Rˣ)).subgroupOf (diagNormalizer R m)
 
 private theorem card_fin_add_three : 3 ≤ Fintype.card (Fin (m + 3)) := by simp
 
@@ -137,13 +138,13 @@ private theorem cls_inv {g : IndexedSteinbergGroup (Fin (m + 3)) R}
 the diagonal subgroup. -/
 private theorem cls_eq_cls_iff {g k : IndexedSteinbergGroup (Fin (m + 3)) R}
     (hg : g ∈ monomialSubgroup (Fin (m + 3)) R) (hk : k ∈ monomialSubgroup (Fin (m + 3)) R) :
-    cls hg = cls hk ↔ g * k⁻¹ ∈ diagonalSubgroup (Fin (m + 3)) R := by
+    cls hg = cls hk ↔ g * k⁻¹ ∈ diagonalSubgroup (Fin (m + 3)) (⊤ : Subgroup Rˣ) := by
   rw [cls, cls, QuotientGroup.eq_iff_div_mem, Subgroup.mem_subgroupOf, div_eq_mul_inv,
     Subgroup.coe_mul, Subgroup.coe_inv]
 
 private theorem cls_eq_one_iff {g : IndexedSteinbergGroup (Fin (m + 3)) R}
     (hg : g ∈ monomialSubgroup (Fin (m + 3)) R) :
-    cls hg = 1 ↔ g ∈ diagonalSubgroup (Fin (m + 3)) R := by
+    cls hg = 1 ↔ g ∈ diagonalSubgroup (Fin (m + 3)) (⊤ : Subgroup Rˣ) := by
   rw [cls, QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf]
 
 /-- The class `t_{ab}` of the Weyl element `w_{ab}(1)` modulo the diagonal subgroup. -/
@@ -160,13 +161,13 @@ private theorem weylClass_congr {a b a' b' : Fin (m + 3)} {hab : a ≠ b} {hab' 
 private theorem cls_w {a b : Fin (m + 3)} (hab : a ≠ b) (u : Rˣ) :
     cls (w_mem_monomialSubgroup hab u) = weylClass hab := by
   rw [weylClass, cls_eq_cls_iff, w_inv, ← h_def]
-  exact h_mem_diagonalSubgroup hab u
+  exact h_mem_diagonalSubgroup hab (Subgroup.mem_top _)
 
 /-- Each `t_{ab}` is an involution, since `w_{ab}(1)² = h_{ab}(-1)⁻¹`. -/
 private theorem weylClass_mul_self {a b : Fin (m + 3)} (hab : a ≠ b) :
     weylClass (R := R) hab * weylClass hab = 1 := by
   rw [weylClass, ← cls_mul, cls_eq_one_iff, w_mul_w, h_one, one_mul]
-  exact inv_mem (h_mem_diagonalSubgroup hab _)
+  exact inv_mem (h_mem_diagonalSubgroup hab (Subgroup.mem_top _))
 
 /-- Conjugation by the class of an element of the monomial subgroup with image `P_σ diag(v)` sends
 `t_{ab}` to `t_{σa, σb}`. -/
@@ -317,8 +318,8 @@ diagonal subgroup. -/
 private theorem mem_diagonalSubgroup_of_toGL_eq_diagGL_fin
     {g : IndexedSteinbergGroup (Fin (m + 3)) R}
     (hg : g ∈ monomialSubgroup (Fin (m + 3)) R) {v : Fin (m + 3) → Rˣ}
-    (hgv : toGL g = Matrix.GeneralLinearGroup.diagonal v) : g ∈ diagonalSubgroup (Fin (m +
-        3)) R := by
+    (hgv : toGL g = Matrix.GeneralLinearGroup.diagonal v) : 
+    g ∈ diagonalSubgroup (Fin (m + 3)) (⊤ : Subgroup Rˣ) := by
   cases subsingleton_or_nontrivial R
   · rw [Subsingleton.elim g 1]
     exact one_mem _
@@ -339,7 +340,8 @@ is a diagonal matrix lies in the diagonal subgroup `H_ι(R)`. Equivalently, the 
 of `W_ι(R)` modulo `H_ι(R)` only depends on the permutation of its monomial image. -/
 theorem mem_diagonalSubgroup_of_toGL_eq_diagGL (hι : 3 ≤ Fintype.card ι)
     {g : IndexedSteinbergGroup ι R} (hg : g ∈ monomialSubgroup ι R) {v : ι → Rˣ}
-    (hgv : toGL g = Matrix.GeneralLinearGroup.diagonal v) : g ∈ diagonalSubgroup ι R := by
+    (hgv : toGL g = Matrix.GeneralLinearGroup.diagonal v) :
+    g ∈ diagonalSubgroup ι (⊤ : Subgroup Rˣ) := by
   obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le' hι
   -- Reindex along `ι ≃ Fin (m + 3)`, where the symmetric group is a Coxeter group.
   let e : ι ≃ Fin (m + 3) := (Fintype.equivFin ι).trans (finCongr hm)
@@ -356,16 +358,17 @@ theorem mem_diagonalSubgroup_of_toGL_eq_diagGL (hι : 3 ≤ Fintype.card ι)
 least three elements, an element of `St_ι(R)` lies in the diagonal subgroup `H_ι(R)` exactly when
 it lies in the monomial subgroup `W_ι(R)` and its image in `GL ι R` is a diagonal matrix. -/
 theorem mem_diagonalSubgroup_iff (hι : 3 ≤ Fintype.card ι) {g : IndexedSteinbergGroup ι R} :
-    g ∈ diagonalSubgroup ι R ↔ g ∈ monomialSubgroup ι R ∧ ∃ v : ι → Rˣ,
+    g ∈ diagonalSubgroup ι (⊤ : Subgroup Rˣ) ↔ g ∈ monomialSubgroup ι R ∧ ∃ v : ι → Rˣ,
         toGL g = Matrix.GeneralLinearGroup.diagonal v :=
-  ⟨fun hg ↦ ⟨diagonalSubgroup_le_monomialSubgroup hg, exists_toGL_eq_diagGL hg⟩,
+  ⟨fun hg ↦ ⟨diagonalSubgroup_le_monomialSubgroup hg,
+      (exists_toGL_eq_diagGL hg).elim fun _ hv ↦ ⟨_, hv⟩⟩,
     fun ⟨hg, _, hgv⟩ ↦ mem_diagonalSubgroup_of_toGL_eq_diagGL hι hg hgv⟩
 
 /-- **The monomial kernel lies in the diagonal subgroup** (Milnor, §9): when `ι` has at least
 three elements, an element of the monomial subgroup with trivial image in `GL ι R` lies in the
 subgroup generated by the diagonal elements `h_{ij}(u)`. -/
 theorem monomialKernel_le_diagonalSubgroup (hι : 3 ≤ Fintype.card ι) :
-    monomialKernel ι R ≤ diagonalSubgroup ι R := fun g hg ↦ by
+    monomialKernel ι R ≤ diagonalSubgroup ι (⊤ : Subgroup Rˣ) := fun g hg ↦ by
   rw [mem_monomialKernel_iff] at hg
   exact mem_diagonalSubgroup_of_toGL_eq_diagGL hι hg.1 (v := 1) (by rw [hg.2, map_one])
 
@@ -381,13 +384,13 @@ omit [DecidableEq ι] in
 /-- When `ι` has at least three elements, the diagonal subgroup `H_ι(R)` is normal in the monomial
 subgroup `W_ι(R)`. -/
 theorem normal_diagonalSubgroup_subgroupOf_monomialSubgroup (hι : 3 ≤ Fintype.card ι) :
-    ((diagonalSubgroup ι R).subgroupOf (monomialSubgroup ι R)).Normal :=
+    ((diagonalSubgroup ι (⊤ : Subgroup Rˣ)).subgroupOf (monomialSubgroup ι R)).Normal :=
   (Subgroup.normal_subgroupOf_iff_le_normalizer diagonalSubgroup_le_monomialSubgroup).2
     (monomialSubgroup_le_normalizer_diagonalSubgroup hι)
 
 omit [DecidableEq ι] in
 instance [Fact (3 ≤ Fintype.card ι)] :
-    ((diagonalSubgroup ι R).subgroupOf (monomialSubgroup ι R)).Normal :=
+    ((diagonalSubgroup ι (⊤ : Subgroup Rˣ)).subgroupOf (monomialSubgroup ι R)).Normal :=
   normal_diagonalSubgroup_subgroupOf_monomialSubgroup Fact.out
 
 /-- A choice of the permutation of the monomial image of an element of the monomial subgroup. -/
@@ -452,7 +455,8 @@ theorem monomialSubgroupPerm_surjective : Function.Surjective (monomialSubgroupP
 least three elements, an element of `W_ι(R)` has trivial permutation exactly when it lies in
 `H_ι(R)`. -/
 theorem ker_monomialSubgroupPerm (hι : 3 ≤ Fintype.card ι) :
-    (monomialSubgroupPerm ι R).ker = (diagonalSubgroup ι R).subgroupOf (monomialSubgroup ι R) := by
+    (monomialSubgroupPerm ι R).ker =
+      (diagonalSubgroup ι (⊤ : Subgroup Rˣ)).subgroupOf (monomialSubgroup ι R) := by
   ext g
   rw [MonoidHom.mem_ker, monomialSubgroupPerm_eq_iff, Subgroup.mem_subgroupOf,
     mem_diagonalSubgroup_iff hι]
@@ -466,7 +470,8 @@ Over a nontrivial ring and when `ι` has at least three elements, the permutatio
 `W_ι(R) / H_ι(R) ≃ Equiv.Perm ι`: the class of an element with image `P_σ diag(v)` goes to `σ`,
 and the transposition of `i` and `j` comes back to the class of `w_{ij}(1)`. -/
 noncomputable def monomialSubgroupQuotientMulEquivPerm :
-    monomialSubgroup ι R ⧸ (diagonalSubgroup ι R).subgroupOf (monomialSubgroup ι R) ≃*
+    monomialSubgroup ι R ⧸
+        (diagonalSubgroup ι (⊤ : Subgroup Rˣ)).subgroupOf (monomialSubgroup ι R) ≃*
       Equiv.Perm ι :=
   (QuotientGroup.quotientMulEquivOfEq (ker_monomialSubgroupPerm Fact.out).symm).trans
     (QuotientGroup.quotientKerEquivOfSurjective _ monomialSubgroupPerm_surjective)
@@ -514,7 +519,8 @@ theorem monomialSubgroupQuotientMulEquivPerm_symm_wordProd (ω : List (Fin (n - 
       (ω.map fun i ↦ ((⟨w (strand_ne_strandSucc i) 1, w_mem_monomialSubgroup _ 1⟩ :
         monomialSubgroup (Fin n) R) :
           monomialSubgroup (Fin n) R ⧸
-            (diagonalSubgroup (Fin n) R).subgroupOf (monomialSubgroup (Fin n) R))).prod := by
+            (diagonalSubgroup (Fin n) (⊤ : Subgroup Rˣ)).subgroupOf
+              (monomialSubgroup (Fin n) R))).prod := by
   rw [CoxeterSystem.wordProd, map_list_prod, List.map_map]
   simp only [Function.comp_def, monomialSubgroupQuotientMulEquivPerm_symm_simple]
 
@@ -553,7 +559,7 @@ subgroup of `St(R)`, generated by the Weyl elements `w_{ij}(u)`, lies in the sta
 subgroup, generated by the diagonal elements `h_{ij}(u)`. -/
 theorem mem_diagonalSubgroup_of_mem_monomialSubgroup {x : AlgebraicK2 R}
     (hx : (x : SteinbergGroup R) ∈ monomialSubgroup ℕ R) :
-    (x : SteinbergGroup R) ∈ diagonalSubgroup ℕ R := by
+    (x : SteinbergGroup R) ∈ diagonalSubgroup ℕ (⊤ : Subgroup Rˣ) := by
   obtain ⟨n, hn, g, hg, hgx⟩ := exists_ofFin_of_mem_iSup_map
     (fun _ _ _ ↦ map_mapIndex_monomialSubgroup_le _) 3 (monomialSubgroup_le_iSup_map_ofFin hx)
   have hg1 : toGL g = 1 := by

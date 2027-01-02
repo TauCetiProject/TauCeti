@@ -83,6 +83,15 @@ theorem coe_typeABoxTensorEquivBalancedTensor_symm_tmul (hidem : ∀ s, IsIdempo
   rw [typeABoxTensorEquivBalancedTensor, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm,
     LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply, coe_balancedTensorEquiv_tmul]
 
+/-- The inverse of the identification is `TauCeti.TypeDStructure.balancedTensorEquiv` on
+underlying row vectors. -/
+theorem coe_typeABoxTensorEquivBalancedTensor_symm (hidem : ∀ s, IsIdempotentElem (ι s))
+    (z : BalancedTensorProduct R A P N.inducedModule) :
+    ((N.typeABoxTensorEquivBalancedTensor hP hidem).symm z : X → P) =
+      balancedTensorEquiv N P hidem z := by
+  rw [typeABoxTensorEquivBalancedTensor, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm,
+    LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply]
+
 /-- The identification of `P ⊠ N` with `P ⊗_A (A ⊠ N)` is an isomorphism of complexes. -/
 theorem typeABoxTensorEquivBalancedTensor_comp_typeABoxTensorDifferential [DecidableEq X]
     (hd : IsUngradedDGAlgebra d) (hidem : ∀ s, IsIdempotentElem (ι s)) (hι : ∀ s, d (ι s) = 0) :

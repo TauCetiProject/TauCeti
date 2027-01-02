@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing
 public import TauCeti.Analysis.Sobolev.Strip.Jet
 import TauCeti.Analysis.Sobolev.Strip.ExpWeight
+import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -39,7 +40,8 @@ Let `w_k : ℝ × ℝ → V` be maps and `R_k → ∞` gluing parameters such th
   `C e^{κ (s + R_k)}` of the stationary cylinder over `x₋` in `C¹`, and for `s ≥ R_k + ρ` within
   `C e^{-κ (s - R_k)}` of that over `x₊`,
 
-with constants `C`, `κ`, `ρ` independent of `k`. Then the jet `(ξ, ∂s ξ, ∂t ξ)` of
+with constants `C`, `κ`, `ρ` independent of `k`; the constant `C` and the rate `κ` need not be those
+of the convergence of `u` and `v` to their ends. Then the jet `(ξ, ∂s ξ, ∂t ξ)` of
 `ξ_k = w_k - w_{R_k}` lies in `Lᵖ` of the strip `ℝ × [0, 1]` for all large `k`, and its `Lᵖ` norm
 tends to zero, for every exponent `p`
 (`TauCeti.Floer.eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue`). The maps `w_k` are not
@@ -308,17 +310,17 @@ Let `u` converge to the loop `x` as `s → +∞` and to `x₋` as `s → -∞`, 
 and to `x₊` as `s → +∞`, at the rate `e^{-κ |s|}` in `C¹`, measured against the stationary
 cylinders `(s, t) ↦ x(t)` with derivative `(σ, τ) ↦ τ x'(t)`. Let `w_k : ℝ × ℝ → V` be maps
 and `R_k → ∞` such that the translates `w_k(s - R_k, t)` converge to `u` and `w_k(s + R_k, t)`
-converge to `v` in `C¹` locally uniformly, and such that, with constants independent of `k`, the
-map `w_k` is within `C e^{-κ (R_k - |s|)}` of the stationary cylinder over `x` on the neck
-`|s| ≤ R_k - ρ`, within `C e^{κ (s + R_k)}` of that over `x₋` for `s ≤ -R_k - ρ` and within
-`C e^{-κ (s - R_k)}` of that over `x₊` for `s ≥ R_k + ρ`, in `C¹`. Then the jets
-`(ξ, ∂s ξ, ∂t ξ)` of `ξ_k = w_k - w_{R_k}`, for the pre-glued maps `w_{R_k} = preglue x u v R_k`,
-eventually lie in `Lᵖ(ℝ × [0, 1])` and their `Lᵖ` norms tend to zero. All bounds are only required
-for `t ∈ [0, 1]`. -/
+converge to `v` in `C¹` locally uniformly, and such that, with constants independent of `k` and a
+rate `κ'` that may differ from `κ`, the map `w_k` is within `C' e^{-κ' (R_k - |s|)}` of the
+stationary cylinder over `x` on the neck `|s| ≤ R_k - ρ`, within `C' e^{κ' (s + R_k)}` of that over
+`x₋` for `s ≤ -R_k - ρ` and within `C' e^{-κ' (s - R_k)}` of that over `x₊` for `s ≥ R_k + ρ`, in
+`C¹`. Then the jets `(ξ, ∂s ξ, ∂t ξ)` of `ξ_k = w_k - w_{R_k}`, for the pre-glued maps
+`w_{R_k} = preglue x u v R_k`, eventually lie in `Lᵖ(ℝ × [0, 1])` and their `Lᵖ` norms tend to zero.
+All bounds are only required for `t ∈ [0, 1]`. -/
 theorem eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue {ι : Type*} {l : Filter ι}
-    {x xm xp : ℝ → V} {u v : ℝ × ℝ → V} {w : ι → ℝ × ℝ → V} {R : ι → ℝ} {C κ ρ : ℝ}
-    (p : ℝ≥0∞) (hp : p ≠ 0) (hκ : 0 < κ) (hR : Tendsto R l atTop) (hx : ContDiff ℝ 1 x)
-    (hu : ContDiff ℝ 1 u) (hv : ContDiff ℝ 1 v) (hw : ∀ k, ContDiff ℝ 1 (w k))
+    {x xm xp : ℝ → V} {u v : ℝ × ℝ → V} {w : ι → ℝ × ℝ → V} {R : ι → ℝ} {C C' κ κ' ρ : ℝ}
+    (p : ℝ≥0∞) (hp : p ≠ 0) (hκ : 0 < κ) (hκ' : 0 < κ') (hR : Tendsto R l atTop)
+    (hx : ContDiff ℝ 1 x) (hu : ContDiff ℝ 1 u) (hv : ContDiff ℝ 1 v) (hw : ∀ k, ContDiff ℝ 1 (w k))
     (hwu : TendstoLocallyUniformly (fun k z ↦ w k (z - (R k, 0))) u l)
     (hdwu : TendstoLocallyUniformly (fun k z ↦ fderiv ℝ (w k) (z - (R k, 0))) (fderiv ℝ u) l)
     (hwv : TendstoLocallyUniformly (fun k z ↦ w k (z + (R k, 0))) v l)
@@ -333,46 +335,55 @@ theorem eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue {ι : Type*} {l : F
       ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv xp t)‖ ≤ C * exp (-(κ * s)))
     (hwx : ∀ᶠ k in l, ∀ s, |s| ≤ R k - ρ → ∀ t ∈ Icc (0 : ℝ) 1, ‖w k (s, t) - x t‖ +
       ‖fderiv ℝ (w k) (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv x t)‖ ≤
-        C * exp (-(κ * (R k - |s|))))
+        C' * exp (-(κ' * (R k - |s|))))
     (hwm : ∀ᶠ k in l, ∀ s ≤ -R k - ρ, ∀ t ∈ Icc (0 : ℝ) 1, ‖w k (s, t) - xm t‖ +
-      ‖fderiv ℝ (w k) (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv xm t)‖ ≤ C * exp (κ * (s + R k)))
+      ‖fderiv ℝ (w k) (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv xm t)‖ ≤ C' * exp (κ' * (s + R k)))
     (hwp : ∀ᶠ k in l, ∀ s, R k + ρ ≤ s → ∀ t ∈ Icc (0 : ℝ) 1, ‖w k (s, t) - xp t‖ +
       ‖fderiv ℝ (w k) (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv xp t)‖ ≤
-        C * exp (-(κ * (s - R k)))) :
+        C' * exp (-(κ' * (s - R k)))) :
     (∀ᶠ k in l, MemLp (jet (w k - preglue x u v (R k))) p stripMeasure) ∧
       Tendsto (fun k ↦ eLpNorm (jet (w k - preglue x u v (R k))) p stripMeasure) l (𝓝 0) := by
-  refine eventually_memLp_and_tendsto_eLpNorm_of_le (R := R) (half_pos hκ) p hp
+  -- The smaller rate `m` and the larger constant `A ≥ 0` serve all the bounds at once.
+  obtain ⟨m, hm, hmκ, hmκ'⟩ : ∃ m > 0, m ≤ κ ∧ m ≤ κ' :=
+    ⟨min κ κ', lt_min hκ hκ', min_le_left _ _, min_le_right _ _⟩
+  obtain ⟨A, hA, hCA, hCA'⟩ : ∃ A, 0 ≤ A ∧ C ≤ A ∧ C' ≤ A :=
+    ⟨max (max C C') 0, le_max_right _ _, le_max_of_le_left (le_max_left _ _),
+      le_max_of_le_left (le_max_right _ _)⟩
+  refine eventually_memLp_and_tendsto_eLpNorm_of_le (R := R) (half_pos hm) p hp
     (.of_forall fun k ↦
       (continuous_jet ((hw k).sub (contDiff_preglue hx hu hv))).aestronglyMeasurable)
     fun δ hδ ↦ ?_
   obtain ⟨B, hB⟩ := exists_abs_deriv_pregluingCutoff_le
-  -- The bounds with `C` hold with `C' = max C 0`, which is nonnegative.
-  set C' := max C 0
-  have hC (e : ℝ) : C * exp e ≤ C' * exp e :=
-    mul_le_mul_of_nonneg_right (le_max_left _ _) (exp_pos _).le
   obtain ⟨s₁, hs₁⟩ := eventually_atTop.1 hux
   obtain ⟨s₂, hs₂⟩ := eventually_atBot.1 hum
   obtain ⟨s₃, hs₃⟩ := eventually_atBot.1 hvx
   obtain ⟨s₄, hs₄⟩ := eventually_atTop.1 hvp
   -- Choose the window size `T` so large that the exponential tails contribute at most `δ / 2`,
   -- and then `k` so large that on the windows `w_k` is `ε`-close to the levels.
-  obtain ⟨T, hT, hTδ, ε, hε, hεT⟩ := exists_le_and_mul_exp_neg_le (half_pos hκ) (half_pos hδ)
-    ((2 + B) * C') (max (max ρ 1) (max (max s₁ s₄) (max (-s₂) (-s₃))))
+  obtain ⟨T, hT, hTδ, ε, hε, hεT⟩ := exists_le_and_mul_exp_neg_le (half_pos hm) (half_pos hδ)
+    ((2 + B) * A) (max (max ρ 1) (max (max s₁ s₄) (max (-s₂) (-s₃))))
   simp only [sup_le_iff] at hT
   have hK := (isCompact_Icc (a := -T) (b := T)).prod (isCompact_Icc (a := (0 : ℝ)) (b := 1))
   filter_upwards [hwu.eventually_forall_norm_sub_add_norm_sub_le hdwu hK hε,
     hwv.eventually_forall_norm_sub_add_norm_sub_le hdwv hK hε,
     hR.eventually (eventually_ge_atTop (T + 1)), hwx, hwm, hwp] with k hku hkv hRk hkx hkm hkp z hz
-  refine (norm_jet_sub_preglue_le (C := C') (hx.differentiable one_ne_zero)
+  refine (norm_jet_sub_preglue_le (C := A) (hx.differentiable one_ne_zero)
     (hu.differentiable one_ne_zero) (hv.differentiable one_ne_zero)
-    ((hw k).differentiable one_ne_zero) hB hκ.le (le_max_right _ _) hε.le (by linarith) hRk
-    (fun s hs t ht ↦ (hs₁ s (by linarith) t ht).trans (hC _))
-    (fun s hs t ht ↦ (hs₂ s (by linarith) t ht).trans (hC _))
-    (fun s hs t ht ↦ (hs₃ s (by linarith) t ht).trans (hC _))
-    (fun s hs t ht ↦ (hs₄ s (by linarith) t ht).trans (hC _))
-    (fun s hs t ht ↦ (hkx s (by linarith) t ht).trans (hC _))
-    (fun s hs t ht ↦ (hkm s (by linarith) t ht).trans (hC _))
-    (fun s hs t ht ↦ (hkp s (by linarith) t ht).trans (hC _)) hku hkv hz.2).trans ?_
+    ((hw k).differentiable one_ne_zero) hB hm.le hA hε.le (by linarith) hRk
+    (fun s hs t ht ↦ (hs₁ s (by linarith) t ht).trans
+      (mul_exp_neg_mul_le_mul_exp_neg_mul hCA hA hmκ (by linarith)))
+    (fun s hs t ht ↦ (hs₂ s (by linarith) t ht).trans
+      (mul_exp_mul_le_mul_exp_mul hCA hA hmκ (by linarith)))
+    (fun s hs t ht ↦ (hs₃ s (by linarith) t ht).trans
+      (mul_exp_mul_le_mul_exp_mul hCA hA hmκ (by linarith)))
+    (fun s hs t ht ↦ (hs₄ s (by linarith) t ht).trans
+      (mul_exp_neg_mul_le_mul_exp_neg_mul hCA hA hmκ (by linarith)))
+    (fun s hs t ht ↦ (hkx s (by linarith) t ht).trans
+      (mul_exp_neg_mul_le_mul_exp_neg_mul hCA' hA hmκ' (by linarith)))
+    (fun s hs t ht ↦ (hkm s (by linarith) t ht).trans
+      (mul_exp_mul_le_mul_exp_mul hCA' hA hmκ' (by linarith)))
+    (fun s hs t ht ↦ (hkp s (by linarith) t ht).trans
+      (mul_exp_neg_mul_le_mul_exp_neg_mul hCA' hA hmκ' (by linarith))) hku hkv hz.2).trans ?_
   exact mul_le_mul_of_nonneg_right (by linarith) (by positivity)
 
 /-! ### Maps broken along an end chart -/

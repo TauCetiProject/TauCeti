@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.Dynamics.Flow
 public import Mathlib.Dynamics.OmegaLimit
 public import Mathlib.Topology.Algebra.Ring.Real
@@ -55,6 +56,8 @@ positive and a later time is an earlier one plus a nonnegative time.
   `interior C`.
 * `Flow.IsMonotoneWrt.sub_mem_of_le`, `Flow.IsMonotoneWrt.sub_notMem_of_le`: under a monotone
   semiflow, being related is inherited by later times, and being unrelated by earlier times.
+* `Flow.IsMonotoneWrt.union_neg`: a flow that preserves the order given by a cone `K` is monotone
+  with respect to `K ∪ -K`.
 * `Flow.isMonotoneWrt_id_iff`, `Flow.isStronglyMonotoneWrt_id_iff`: for a flow on `G` whose time
   maps commute with subtraction, such as the flow of a linear vector field, (strong) monotonicity
   says that the time maps send `C` into `C` (send `C \ {0}` into `interior C` at positive times).
@@ -85,7 +88,7 @@ positive and a later time is an earlier one plus a nonnegative time.
 public section
 
 open Filter Function Set Topology
-open scoped omegaLimit
+open scoped omegaLimit Pointwise
 
 namespace Flow
 
@@ -151,6 +154,11 @@ theorem isMonotoneWrt_univ : IsMonotoneWrt φ e univ :=
 theorem isStronglyMonotoneWrt_univ [LT τ] [TopologicalSpace G] :
     IsStronglyMonotoneWrt φ e univ :=
   fun _ _ _ _ _ _ ↦ by rw [interior_univ]; exact mem_univ _
+
+/-- A flow that is monotone with respect to two sets is monotone with respect to their union. -/
+theorem IsMonotoneWrt.union {D : Set G} (hC : IsMonotoneWrt φ e C) (hD : IsMonotoneWrt φ e D) :
+    IsMonotoneWrt φ e (C ∪ D) :=
+  fun _ _ h t ↦ h.imp (hC · t) (hD · t)
 
 /-- Monotonicity pulls back along a map `f` that intertwines the time maps of `ψ` and `φ`. -/
 theorem IsMonotoneWrt.comp {ψ : Flow τ Y} (hφ : IsMonotoneWrt φ e C) {f : Y → X}
@@ -231,6 +239,18 @@ end Sub
 section AddGroup
 
 variable [AddGroup G]
+
+/-- A flow is monotone with respect to `-C` exactly when it is monotone with respect to `C`. -/
+@[simp]
+theorem isMonotoneWrt_neg : IsMonotoneWrt φ e (-C) ↔ IsMonotoneWrt φ e C := by
+  simp only [isMonotoneWrt_iff, Set.mem_neg, neg_sub]
+  exact forall_comm
+
+/-- A flow that preserves the relation `e x - e y ∈ C` preserves comparability for it. When `C` is
+the set of nonnegative elements of an order on `G`, this says that an order-preserving flow is
+monotone with respect to `C ∪ -C`. -/
+theorem IsMonotoneWrt.union_neg (hφ : IsMonotoneWrt φ e C) : IsMonotoneWrt φ e (C ∪ -C) :=
+  hφ.union (isMonotoneWrt_neg.2 hφ)
 
 /-- A map on `G` that commutes with subtraction fixes `0`; this is shared by the two `_id_iff`
 characterisations below. -/

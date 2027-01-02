@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.Immersion
+public import TauCeti.Geometry.Manifold.Boundary.Interior
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Gradient
 import TauCeti.Geometry.Manifold.Immersion.Basic
 import TauCeti.Geometry.Manifold.Immersion.DefiningFunction
@@ -20,10 +21,12 @@ Let `g` be a nondegenerate metric of any signature and any class `C^k`, continuo
 included, on a manifold `M`, and let `F : S → M` be a map from a manifold `S`. A *normal* of `F` on
 a set `s ⊆ S` is a section `L` of the ambient tangent bundle along `F` that is continuous on `s`,
 vanishes nowhere on `s`, and is orthogonal there to the tangent image `dF_y(T_y S)`. Normals
-restrict to subsets and can be rescaled by continuous nowhere vanishing functions. The metric
-gradient of a `C¹` function with nonzero differential that is locally constant along `F` is a
-normal of `F`. A codimension-one immersion has normals locally, and two of them differ by a
-continuous nowhere vanishing factor.
+restrict to subsets and to the interior of a manifold `S` with boundary or corners, and can be
+rescaled by continuous nowhere vanishing functions. The metric
+gradient of a `C¹` function with nonzero differential that is locally constant along a continuous
+`F` is a normal of `F`. A codimension-one immersion has normals locally, and two of them differ by a
+continuous nowhere vanishing factor. The results on gradients and on codimension one assume that `M`
+is finite-dimensional.
 
 For a null hypersurface the normals are its null normals; see
 `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNullHypersurface`.
@@ -38,8 +41,10 @@ For a null hypersurface the normals are its null normals; see
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.mem_orthogonal`: a normal lies in the
   orthogonal complement of the tangent image.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.smul`: rescaling a normal.
-* `TauCeti.Manifold.ContMDiffNondegenerateMetric.isNormalOn_gradient`: the gradient of a function
-  that is locally constant along a map is a normal.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.comp_subtypeVal_interior`: a normal of a
+  map restricts to a normal of its restriction to the interior.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.isNormalOn_gradient`: the gradient of a `C¹`
+  function with nonzero differential that is locally constant along a continuous map is a normal.
 * `Manifold.IsImmersion.exists_isNormalOn`: local existence of normals of a codimension-one
   immersion.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.orthogonal_eq_span` and
@@ -69,7 +74,9 @@ variable (J) in
 /-- A **normal** on `s` of a map `F : S → M`: a section `L` of the ambient tangent bundle along `F`
 that is continuous on `s`, vanishes nowhere on `s` and is orthogonal there to the tangent image of
 `F`. For a null hypersurface it is a *null normal*, a null vector tangent to `F`; see
-`IsNormalOn.isNull` and `IsNormalOn.mem_range_mfderiv`. -/
+`IsNormalOn.isNull` and `IsNormalOn.mem_range_mfderiv`. The notion is meant for `F` differentiable
+at every point of `s`: at a point where `F` is not differentiable, `mfderiv` is `0` by convention
+and the orthogonality condition is empty. -/
 structure IsNormalOn (F : S → M) (L : (y : S) → TangentSpace I (F y)) (s : Set S) : Prop where
   /-- The section is continuous on `s`. -/
   continuousOn : ContinuousOn (fun y ↦ TotalSpace.mk' E (E := TangentSpace I) (F y) (L y)) s
@@ -89,6 +96,11 @@ theorem mono {t : Set S} (hL : g.IsNormalOn J F L s) (hts : t ⊆ s) : g.IsNorma
   ⟨hL.continuousOn.mono hts, fun y hy ↦ hL.ne_zero y (hts hy),
     fun y hy ↦ hL.apply_mfderiv y (hts hy)⟩
 
+/-- A tangent vector whose image is the value of a normal is not zero. -/
+theorem ne_zero_of_mfderiv_eq (hL : g.IsNormalOn J F L s) {y : S} (hy : y ∈ s)
+    {x : TangentSpace J y} (hx : mfderiv J I F y x = L y) : x ≠ 0 := fun h ↦
+  hL.ne_zero y hy (by rw [← hx, h, map_zero])
+
 /-- A normal lies in the orthogonal complement of the tangent image. -/
 theorem mem_orthogonal (hL : g.IsNormalOn J F L s) {y : S} (hy : y ∈ s) :
     L y ∈ (g (F y)).toBilinForm.orthogonal (mfderiv J I F y).range := by
@@ -105,12 +117,24 @@ theorem smul {c : S → ℝ} (hL : g.IsNormalOn J F L s) (hc : ContinuousOn c s)
     fun y hy ↦ smul_ne_zero (hc0 y hy) (hL.ne_zero y hy), fun y hy v ↦ by
       rw [map_smul, smul_apply, hL.apply_mfderiv y hy v, smul_zero]⟩
 
+/-- A normal of a map restricts to a normal of its restriction to the interior. -/
+theorem comp_subtypeVal_interior [FiniteDimensional ℝ E'] (hL : g.IsNormalOn J F L s) :
+    g.IsNormalOn 𝓘(ℝ, E') (F ∘ (Subtype.val : J.interior S → S)) (fun y ↦ L y)
+      (Subtype.val ⁻¹' s) where
+  continuousOn := hL.continuousOn.comp continuous_subtypeVal.continuousOn fun _ hy ↦ hy
+  ne_zero y hy := hL.ne_zero y hy
+  apply_mfderiv y hy v := by
+    rw [J.mfderiv_comp_subtypeVal_interior]
+    -- The tangent spaces of the interior and of `S` at `y` are both `E'` by definition.
+    exact hL.apply_mfderiv y hy v
+
 end IsNormalOn
 
 variable [FiniteDimensional ℝ E]
 
-/-- **Gradients are normals.** If `u` is `C¹` with nonzero differential at the points of `F(s)` and
-is locally constant along `F` near each point of `s`, then `grad u` is a normal of `F` on `s`. -/
+/-- **Gradients are normals.** Let `F` be continuous on `s` and `M` finite-dimensional. If `u` is
+`C¹` with nonzero differential at the points of `F(s)` and is locally constant along `F` near each
+point of `s`, then `grad u` is a normal of `F` on `s`. -/
 theorem isNormalOn_gradient {u : M → ℝ} {s : Set S} (hF : ContinuousOn F s)
     (hu : ∀ y ∈ s, ContMDiffAt I 𝓘(ℝ) 1 u (F y)) (hdu : ∀ y ∈ s, mvfderiv I u (F y) ≠ 0)
     (hconst : ∀ y ∈ s, ∀ᶠ z in 𝓝 y, u (F z) = u (F y)) :
@@ -127,7 +151,8 @@ namespace IsNormalOn
 
 variable {L L' : (y : S) → TangentSpace I (F y)} {s : Set S}
 
-/-- The normal line of a codimension-one immersion is spanned by any normal. -/
+/-- Let `M` be finite-dimensional. At a point where the differential of `F` is injective with image
+of codimension one, the orthogonal complement of that image is the line spanned by any normal. -/
 theorem orthogonal_eq_span (hL : g.IsNormalOn J F L s) {y : S}
     (hinj : Injective (mfderiv J I F y)) (hdim : finrank ℝ E' + 1 = finrank ℝ E) (hy : y ∈ s) :
     (g (F y)).toBilinForm.orthogonal (mfderiv J I F y).range = Submodule.span ℝ {L y} := by
@@ -136,8 +161,8 @@ theorem orthogonal_eq_span (hL : g.IsNormalOn J F L s) {y : S}
     LinearMap.finrank_range_of_inj hinj, finrank_tangentSpace, finrank_tangentSpace, ← hdim,
     Nat.add_sub_cancel_left]
 
-/-- **Uniqueness of normals.** Two normals of a codimension-one immersion on a set differ there by a
-continuous nowhere vanishing factor. -/
+/-- **Uniqueness of normals.** Let `M` be finite-dimensional. Two normals of a codimension-one
+immersion into `M` on a set differ there by a continuous nowhere vanishing factor. -/
 theorem exists_continuousOn_eq_smul (hL : g.IsNormalOn J F L s)
     (hL' : g.IsNormalOn J F L' s) (hF : Manifold.IsImmersion J I 1 F)
     (hdim : finrank ℝ E' + 1 = finrank ℝ E) :
@@ -173,9 +198,8 @@ theorem exists_continuousOn_eq_smul (hL : g.IsNormalOn J F L s)
 
 end IsNormalOn
 
-/-- **Local existence of normals.** Every point of the source of a codimension-one immersion has an
-open neighbourhood on which the immersion has a normal, the gradient of a local defining
-function. -/
+/-- **Local existence of normals.** Let `M` be finite-dimensional. Every point of the source of a
+codimension-one immersion into `M` has an open neighbourhood on which the immersion has a normal. -/
 theorem _root_.Manifold.IsImmersion.exists_isNormalOn (hF : Manifold.IsImmersion J I 1 F)
     (hdim : finrank ℝ E' + 1 = finrank ℝ E) (y : S) :
     ∃ U, IsOpen U ∧ y ∈ U ∧ ∃ L : (z : S) → TangentSpace I (F z), g.IsNormalOn J F L U := by

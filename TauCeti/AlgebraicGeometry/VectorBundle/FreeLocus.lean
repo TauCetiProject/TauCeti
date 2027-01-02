@@ -5,15 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 public import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
 import Mathlib.LinearAlgebra.FreeModule.PID
-import TauCeti.AlgebraicGeometry.AffineScheme.Basic
-import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
-import TauCeti.AlgebraicGeometry.Modules.Localization
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.LocalBasis
+import TauCeti.AlgebraicGeometry.Modules.Biprod
+import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
+import TauCeti.AlgebraicGeometry.Modules.Stalk.Pullback
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 
 /-!
@@ -38,14 +40,20 @@ soon as they are of finite presentation.
   freeness on basic opens and near a point, in terms of the free locus.
 * `AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_iff_forall_free_stalk`: a module of finite
   presentation is finite locally free if and only if its stalks are free.
+* `AlgebraicGeometry.Scheme.Modules.exists_isFiniteLocallyFree_restrict_iff_free_stalk`: the version
+  near a point, and `AlgebraicGeometry.Scheme.Modules.eventually_free_stalk_and_finrank_stalk_eq`:
+  the stalks near a free stalk are free of the same rank.
+* `Scheme.Modules.isFiniteLocallyFree_of_isPushout_of_forall_isIso_stalkFunctor_map`: the pushout of
+  two maps to finite locally free sheaves, one of which is an isomorphism on each stalk.
 * `AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_of_mono`: submodules of finite locally free
   sheaves when the local rings are principal ideal domains.
 -/
 
 public section
 
-open CategoryTheory AlgebraicGeometry TopologicalSpace TensorProduct
+open CategoryTheory Limits AlgebraicGeometry TopologicalSpace TensorProduct
 open TauCeti.AlgebraicGeometry
+open scoped Topology
 
 universe u
 
@@ -126,24 +134,78 @@ end Affine
 
 variable {X : Scheme.{u}}
 
+/-- **Local freeness at a stalk.** A module of finite presentation on a scheme is finite locally
+free on some open neighbourhood of a point `x` if and only if its stalk at `x` is free. -/
+theorem exists_isFiniteLocallyFree_restrict_iff_free_stalk (M : X.Modules)
+    [M.IsFinitePresentation] (x : X) :
+    (∃ U : X.Opens, x ∈ U ∧ isFiniteLocallyFree U.toScheme (M.restrict U.ι)) ↔
+      Module.Free (X.presheaf.stalk x) (M.presheaf.stalk x) := by
+  obtain ⟨V, hV, hxV, -⟩ := exists_isAffineOpen_mem_and_subset (Opens.mem_top x)
+  let y : V := ⟨x, hxV⟩
+  have := M.finitePresentation_sections_of_isAffineOpen V hV
+  let := X.presheaf.algebra_section_stalk y
+  let := M.moduleSectionStalk y
+  have := M.isScalarTower_sectionStalk y
+  have := hV.isLocalization_stalk y
+  have := M.isLocalizedModule_germₗ y hV
+  have h := M.exists_isFiniteLocallyFree_restrict_iff_mem_freeLocus hV (hV.primeIdealOf y)
+  rw [hV.fromSpec_primeIdealOf] at h
+  exact h.trans (Module.mem_freeLocus_of_isLocalization _ (X.presheaf.stalk (y : X))
+    (M.presheaf.stalk (y : X)) (M.germₗ y))
+
+/-- If a module of finite presentation on a scheme has a free stalk at `x`, then near `x` all its
+stalks are free, of the same rank. -/
+theorem eventually_free_stalk_and_finrank_stalk_eq (M : X.Modules) [M.IsFinitePresentation] (x : X)
+    [Module.Free (X.presheaf.stalk x) (M.presheaf.stalk x)] :
+    ∀ᶠ y in 𝓝 x, Module.Free (X.presheaf.stalk y) (M.presheaf.stalk y) ∧
+      Module.finrank (X.presheaf.stalk y) (M.presheaf.stalk y) =
+        Module.finrank (X.presheaf.stalk x) (M.presheaf.stalk x) := by
+  obtain ⟨U, hxU, hU⟩ := (M.exists_isFiniteLocallyFree_restrict_iff_free_stalk x).2 ‹_›
+  -- `U.ι y` is by definition the point `y` of `X` (`Scheme.Opens.ι_apply`). The stalks at the two
+  -- are identified here and at the end of the proof.
+  have hfree (y : U) : Module.Free (X.presheaf.stalk (U.ι y)) (M.presheaf.stalk (U.ι y)) :=
+    (M.exists_isFiniteLocallyFree_restrict_iff_free_stalk (U.ι y)).1 ⟨U, y.property, hU⟩
+  let E : FiniteLocallyFreeSheaf U.toScheme := ⟨(pullback U.ι).obj M,
+    (isFiniteLocallyFree _).prop_of_iso ((restrictFunctorIsoPullback U.ι).app M) hU⟩
+  have hrank (y : U) : Module.finrank (X.presheaf.stalk (U.ι y)) (M.presheaf.stalk (U.ι y)) =
+      E.rank y :=
+    (finrank_stalk_pullback U.ι M y).symm.trans (E.finrank_stalk y)
+  have hev : ∀ᶠ y : U in 𝓝 ⟨x, hxU⟩, E.rank y = E.rank ⟨x, hxU⟩ :=
+    E.rank.isLocallyConstant.eventually_eq _
+  rw [← U.isOpen.isOpenEmbedding_subtypeVal.map_nhds_eq ⟨x, hxU⟩, Filter.eventually_map]
+  filter_upwards [hev] with y hy
+  exact ⟨hfree y, (hrank y).trans (hy.trans (hrank ⟨x, hxU⟩).symm)⟩
+
 /-- **Local freeness on stalks.** A module of finite presentation on a scheme is finite locally free
 if and only if all its stalks are free. -/
 theorem isFiniteLocallyFree_iff_forall_free_stalk (M : X.Modules) [M.IsFinitePresentation] :
-    isFiniteLocallyFree X M ↔ ∀ x : X, Module.Free (X.presheaf.stalk x) (M.presheaf.stalk x) := by
-  refine ⟨fun h x ↦ FiniteLocallyFreeSheaf.free_stalk ⟨M, h⟩ x, fun h ↦ ?_⟩
-  refine M.isFiniteLocallyFree_iff_forall_isAffineOpen.2 fun U hU ↦ ?_
-  have : Module.FinitePresentation Γ(X, U) Γ(M, U) :=
-    finitePresentation_sections_of_isAffineOpen M U hU
-  refine ⟨inferInstance, Module.freeLocus_eq_univ_iff.1 (Set.eq_univ_iff_forall.2 fun p ↦ ?_)⟩
-  -- The prime `p` corresponds to a point `x` of `U`, and `M_x` is the localization of `Γ(M, U)`.
-  let x : U := ⟨hU.fromSpec p, hU.fromSpec_mem p⟩
-  rw [← show hU.primeIdealOf x = p from hU.primeIdealOf_fromSpec p _]
-  let := X.presheaf.algebra_section_stalk x
-  let := M.moduleSectionStalk x
-  let := M.isScalarTower_sectionStalk x
-  have := hU.isLocalization_stalk x
-  have := M.isLocalizedModule_germₗ x hU
-  exact (Module.mem_freeLocus_of_isLocalization _ (X.presheaf.stalk x) _ (M.germₗ x)).2 (h x)
+    isFiniteLocallyFree X M ↔ ∀ x : X, Module.Free (X.presheaf.stalk x) (M.presheaf.stalk x) :=
+  ⟨fun h x ↦ FiniteLocallyFreeSheaf.free_stalk ⟨M, h⟩ x,
+    SheafOfModules.isFiniteLocallyFree_of_forall_free_stalk (R := X.sheaf) (M := M)⟩
+
+/-- **Pushouts of vector bundles.** The pushout of two morphisms `M₁ ⟶ E₂` and `M₁ ⟶ E₃` from a
+module of finite type to finite locally free sheaves is finite locally free if on the stalks at
+every point one of the two morphisms is an isomorphism. -/
+theorem isFiniteLocallyFree_of_isPushout_of_forall_isIso_stalkFunctor_map
+    {M₁ M₄ : X.Modules} [M₁.IsFiniteType] {E₂ E₃ : FiniteLocallyFreeSheaf X} {t : M₁ ⟶ E₂.obj}
+    {l : M₁ ⟶ E₃.obj} {r : E₂.obj ⟶ M₄} {b : E₃.obj ⟶ M₄} (sq : IsPushout t l r b)
+    (h : ∀ x : X, IsIso ((stalkFunctor x).map t) ∨ IsIso ((stalkFunctor x).map l)) :
+    isFiniteLocallyFree X M₄ := by
+  have : M₄.IsFinitePresentation :=
+    (SheafOfModules.isFinitePresentation X.ringCatSheaf).prop_of_iso
+      ((cokernelIsCokernel _).coconePointUniqueUpToIso sq.isColimitCokernelCofork)
+      (isFinitePresentation_cokernel (M := M₁) (N := E₂.obj ⊞ E₃.obj) sq.shortComplex.f)
+  -- On each stalk one of the two maps is an isomorphism, hence so is the opposite side.
+  have key {E : FiniteLocallyFreeSheaf X} (φ : E.obj ⟶ M₄) (x : X)
+      (hφ : IsIso ((stalkFunctor x).map φ)) :
+      Module.Free (X.presheaf.stalk x) (M₄.presheaf.stalk x) :=
+    .of_equiv (LinearEquiv.ofBijective (φ.stalkₗ x)
+      (φ.coe_stalkₗ x ▸ ConcreteCategory.bijective_of_isIso ((stalkFunctor x).map φ)))
+  refine (isFiniteLocallyFree_iff_forall_free_stalk M₄).2 fun x ↦ ?_
+  have sqx := sq.map (stalkFunctor x)
+  obtain _ | _ := h x
+  · exact key b x sqx.isIso_inr_of_isIso
+  · exact key r x sqx.isIso_inl_of_isIso
 
 /-- **Subsheaves of vector bundles over principal ideal local rings.** On a scheme whose local rings
 are principal ideal domains, for instance a regular curve, a submodule of finite presentation of a

@@ -8,8 +8,6 @@ module
 public import Mathlib.CategoryTheory.Groupoid
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois.Torsor
 
-import TauCeti.Algebra.Coalgebra.Comodule.Inverse
-
 /-!
 # Torsors with a Frobenius
 
@@ -39,6 +37,8 @@ a category, which is a groupoid.
 
 ## Main results
 
+* `TauCeti.FrobeniusTorsor.SemilinearHom.comp_eq_comp`: if there is a map over `θ`, then `θ`
+  intertwines the endomorphisms of the base rings.
 * `TauCeti.FrobeniusTorsor.SemilinearHom.bijective`: a map over the identity is bijective.
 
 ## References
@@ -151,15 +151,21 @@ def comp (ψ : SemilinearHom θ' Q S) (φ : SemilinearHom θ P Q) (h : θ'.comp 
     SemilinearHom θ'' P S where
   toAlgHom := ψ.toAlgHom.comp φ.toAlgHom
   map_algebraMap l := by simp [← h]
-  coact_map a := by
-    rw [AlgHom.comp_apply, ψ.coact_map, φ.coact_map, ← AlgHom.comp_apply,
-      ← Algebra.TensorProduct.map_comp, AlgHom.id_comp]
+  coact_map := ComoduleAlgebra.coact_comp_apply ψ.coact_map φ.coact_map
   map_frob a := by simp
 
 @[simp]
 theorem toAlgHom_comp (ψ : SemilinearHom θ' Q S) (φ : SemilinearHom θ P Q)
     (h : θ'.comp θ = θ'') : (ψ.comp φ h).toAlgHom = ψ.toAlgHom.comp φ.toAlgHom :=
   (rfl)
+
+/-- If there is a map over `θ` between torsors with Frobenii over `σ` and `σ'`, then `θ` intertwines
+`σ` with `σ'`: the base ring of a torsor embeds in its coordinate ring. -/
+theorem comp_eq_comp (φ : SemilinearHom θ P Q) : σ'.comp θ = θ.comp σ := by
+  have := Q.isTorsor.faithfullyFlat
+  refine AlgHom.ext fun l ↦ FaithfulSMul.algebraMap_injective L' Q.carrier ?_
+  rw [AlgHom.comp_apply, AlgHom.comp_apply, ← frob_algebraMap, ← φ.map_algebraMap, ← φ.map_frob,
+    frob_algebraMap, φ.map_algebraMap]
 
 /-- The algebra map over `L` underlying a map over the identity of `L`. -/
 def toAlgHomOver {P Q : FrobeniusTorsor H σ} (φ : SemilinearHom (AlgHom.id k L) P Q) :
@@ -183,14 +189,10 @@ theorem bijective {P Q : FrobeniusTorsor H σ} (φ : SemilinearHom (AlgHom.id k 
 noncomputable def symm {P Q : FrobeniusTorsor H σ} (φ : SemilinearHom (AlgHom.id k L) P Q) :
     SemilinearHom (AlgHom.id k L) Q P :=
   let e := AlgEquiv.ofBijective φ.toAlgHom φ.bijective
-  let ψ := ComoduleAlgebra.toComoduleHom φ.toAlgHom φ.coact_map
-  have hψe : ⇑ψ = e := funext (ComoduleAlgebra.toComoduleHom_apply φ.toAlgHom φ.coact_map)
-  have hψ : Function.Bijective ψ := hψe ▸ e.bijective
+  have he : (e : P.carrier →ₐ[k] Q.carrier) = φ.toAlgHom := AlgEquiv.toAlgHom_ofBijective _ _
   { toAlgHom := e.symm.toAlgHom
     map_algebraMap l := e.symm_apply_eq.2 (φ.map_algebraMap l).symm
-    coact_map := ComoduleAlgebra.coact_apply_of_toLinearMap_eq
-      (f := ψ.inverse hψ) <| LinearMap.ext fun a ↦ e.eq_symm_apply.2 <|
-        (congrFun hψe _).symm.trans (ψ.apply_inverse_apply hψ a)
+    coact_map := ComoduleAlgebra.coact_symm_apply (he ▸ φ.coact_map)
     map_frob a := by
       obtain ⟨a, rfl⟩ := e.surjective a
       refine e.symm_apply_eq.2 ((φ.map_frob a).symm.trans ?_)

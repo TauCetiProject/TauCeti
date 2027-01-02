@@ -6,13 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Dominance
+import TauCeti.RepresentationTheory.AsModule
 
 /-!
 # Distinctness of Specht modules
 
-The rational Specht modules of two partitions of the same integer are isomorphic only when their
-shapes agree.  This is the irredundancy half of the classification of the irreducible
-representations of the symmetric group.
+`Nat.Partition.spechtModule_iso_iff` states that Specht modules over a commutative ring with
+`2 ≠ 0` are isomorphic exactly when their partitions agree.
+`Nat.Partition.nonempty_linearEquiv_spechtModule_asModule_iff` gives the same criterion for
+the underlying group-algebra modules. Over `ℚ` this is the irredundancy half of the
+classification. In degrees zero and one the partition is unique over every ring; in degree two
+the sign and trivial lines become isomorphic when `2 = 0`.
+
+An isomorphism `S^μ ≅ S^ν` lets us test dominance on the inclusion `S^ν ↪ M^ν`. If `μ` did not
+dominate `ν`, twice this inclusion would vanish. But the coefficient of `{t}` in `2 • e_t` is
+`2`, so we only need `2 ≠ 0`, not injectivity of multiplication by `2`.
 
 ## References
 
@@ -24,246 +32,74 @@ public section
 
 namespace TauCeti
 
-open YoungDiagram (ofPartition card_ofPartition)
 open CategoryTheory
-open YoungTableau
-open scoped BigOperators
+open scoped MonoidAlgebra
 
-variable {lam m : YoungDiagram}
+variable {R : Type*} [CommRing R] {n : ℕ}
 
-/-- The column antisymmetrizer after relabelling its entries along `e`. -/
-private noncomputable def transportedColumnAntisymmetrizer
-    (e : Fin lam.card ≃ Fin m.card) (t : YoungTableau lam) :
-    MonoidAlgebra ℚ (Equiv.Perm (Fin m.card)) :=
-  MonoidAlgebra.mapDomainAlgHom ℚ ℚ e.permCongrHom.toMonoidHom (columnAntisymmetrizer (R := ℚ) t)
+/-- When `2 ≠ 0`, an isomorphism from `S^μ` to `S^ν` forces `μ` to dominate `ν`. -/
+private theorem dominates_of_spechtModule_iso {μ ν : n.Partition} (h2 : (2 : R) ≠ 0)
+    (i : spechtModule (R := R) μ ≅ spechtModule (R := R) ν) : μ.Dominates ν := by
+  let toDiagram (D : YoungDiagram) :
+      Representation.Equiv (spechtModule (R := R) (shapePartition D)).ρ
+        (spechtSubrepresentation (R := R) D).toRepresentation := by
+    have hid : (finCongr (rfl : D.card = D.card)).permCongrHom.toMonoidHom =
+        MonoidHom.id (Equiv.Perm (Fin D.card)) := by
+      ext σ x
+      simp only [MulEquiv.coe_toMonoidHom, Equiv.permCongrHom_coe, Equiv.permCongr_apply,
+        finCongr_refl, Equiv.refl_symm, Equiv.refl_apply, MonoidHom.id_apply]
+    simpa only [spechtModule, FDRep.of_ρ', hid, MonoidHom.comp_id] using
+      spechtSubrepresentationCongr (R := R) (ofPartition_shapePartition D)
+        (YoungDiagram.card_ofPartition (shapePartition D)).symm rfl
+  by_contra h
+  -- Transport the source to apply the diagram-indexed annihilation theorem.
+  have hzero (f : Representation.IntertwiningMap (spechtModule (R := R) μ).ρ
+      (permutationModule (R := R) ν).ρ) : (2 : R) • f = 0 := by
+    obtain ⟨⟨D, rfl⟩, hD⟩ := YoungDiagram.equivPartition.surjective μ
+    simp only [YoungDiagram.equivPartition, Equiv.coe_fn_mk, toPartition_eq_shapePartition] at hD
+    subst μ
+    let e := (toDiagram D).intertwiningMapCongr (.refl (permutationModule (R := R) ν).ρ)
+    apply e.injective
+    rw [map_smul, map_zero]
+    exact ν.two_smul_intertwiningMap_eq_zero_of_not_dominates h (e f)
+  -- Precomposition with the isomorphism reflects vanishing of twice the inclusion.
+  obtain ⟨⟨D, rfl⟩, hD⟩ := YoungDiagram.equivPartition.surjective ν
+  simp only [YoungDiagram.equivPartition, Equiv.coe_fn_mk, toPartition_eq_shapePartition] at hD
+  subst ν
+  let e := (FDRep.isoToEquiv i).trans (toDiagram D)
+  let precomp := (e.intertwiningMapCongr
+    (.refl (permutationModule (R := R) (shapePartition D)).ρ)).symm
+  have hsub := hzero (precomp (spechtSubrepresentation (R := R) D).subtype)
+  rw [← map_smul, precomp.map_eq_zero_iff] at hsub
+  apply h2
+  apply D.toSpanSingleton_spechtSubrepresentation_subtype_injective (R := R)
+  simpa only [LinearMap.toSpanSingleton_apply, zero_smul] using hsub
 
-private theorem asAlgebraHom_comp_apply (e : Fin lam.card ≃ Fin m.card)
-    (a : MonoidAlgebra ℚ (Equiv.Perm (Fin lam.card)))
-    (x : (permutationModule (R := ℚ) (shapePartition m)).V) :
-    Representation.asAlgebraHom
-        ((permutationModule (R := ℚ) (shapePartition m)).ρ.comp e.permCongrHom.toMonoidHom) a x =
-      (permutationModule (R := ℚ) (shapePartition m)).ρ.asAlgebraHom
-        (MonoidAlgebra.mapDomainAlgHom ℚ ℚ e.permCongrHom.toMonoidHom a) x := by
-  induction a using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add a b ha hb =>
-      simpa only [map_add, LinearMap.add_apply] using congrArg₂ (fun u v => u + v) ha hb
-  | single g r => simp [Representation.asAlgebraHom_single]
-
-/-- **A transposition of two entries in the same column negates the transported column
-antisymmetrizer.** -/
-private theorem transportedColumnAntisymmetrizer_mul_single_swap
-    (e : Fin lam.card ≃ Fin m.card) (t : YoungTableau lam) {x y : Fin m.card} (hxy : x ≠ y)
-    (hcol : colIndex t (e.symm x) = colIndex t (e.symm y)) :
-    transportedColumnAntisymmetrizer e t * MonoidAlgebra.single (Equiv.swap x y) (1 : ℚ) =
-      -transportedColumnAntisymmetrizer e t := by
-  -- Transport the untransported antisymmetry relation along `e`, then evaluate the sign of a
-  -- transposition.
-  have hp₀ : Equiv.swap (e.symm x) (e.symm y) ∈ colSubgroup t := swap_mem_colSubgroup hcol
-  have hp : e.permCongrHom (Equiv.swap (e.symm x) (e.symm y)) = Equiv.swap x y := by
-    -- `permCongrHom` is conjugation by `e`, which is what `Equiv.symm_trans_swap_trans` computes
-    change (e.symm.trans (Equiv.swap (e.symm x) (e.symm y))).trans e = _
-    rw [Equiv.symm_trans_swap_trans, e.apply_symm_apply, e.apply_symm_apply]
-  -- Transport along the bundled `MonoidAlgebra.domCongr`, not the bare `mapDomainAlgHom`: the two
-  -- are the same algebra map (`MonoidAlgebra.domCongr_toAlgHom`), but only the bundled one carries
-  -- the `single` computation `MonoidAlgebra.domCongr_single`.
-  have h := congrArg (MonoidAlgebra.domCongr ℚ ℚ e.permCongrHom)
-    (mul_columnAntisymmetrizer_right t ⟨Equiv.swap (e.symm x) (e.symm y), hp₀⟩)
-  rw [map_mul, map_smul] at h
-  have hsingle :
-      MonoidAlgebra.domCongr ℚ ℚ e.permCongrHom
-          (MonoidAlgebra.single (Equiv.swap (e.symm x) (e.symm y)) 1) =
-        MonoidAlgebra.single (Equiv.swap x y) 1 := by
-    rw [MonoidAlgebra.domCongr_single, hp]
-  rw [hsingle] at h
-  -- `h` is phrased in the unfolded `mapDomainAlgHom … (columnAntisymmetrizer t)`; fold it back
-  -- into `transportedColumnAntisymmetrizer`, which is that expression by definition. A `rw` cannot
-  -- do this: the definition is not an equation lemma.
-  change transportedColumnAntisymmetrizer e t * MonoidAlgebra.single (Equiv.swap x y) 1 =
-    ((Equiv.Perm.sign (Equiv.swap (e.symm x) (e.symm y)) : ℤ) : ℚ) •
-      transportedColumnAntisymmetrizer e t at h
-  rw [h, Equiv.Perm.sign_swap (e.symm.injective.ne hxy)]
-  simp
-
-private theorem transportedColumnAntisymmetrizer_single_eq_zero
-    (e : Fin lam.card ≃ Fin m.card) (t : YoungTableau lam)
-    (q : Equiv.Perm (Fin m.card) ⧸ youngSubgroup (shapePartition m))
-    {x y : Fin m.card} (hxy : x ≠ y)
-    (hcol : colIndex t (e.symm x) = colIndex t (e.symm y))
-    (hfix : Equiv.swap x y • q = q) :
-    (permutationModule (R := ℚ) (shapePartition m)).ρ.asAlgebraHom
-        (transportedColumnAntisymmetrizer e t) (MonoidAlgebra.single q 1) = 0 := by
-  have hfix' : (permutationModule (R := ℚ) (shapePartition m)).ρ (Equiv.swap x y)
-      (MonoidAlgebra.single q (1 : ℚ)) = MonoidAlgebra.single q 1 := by
-    rw [Representation.ofMulAction_single, hfix]
-  -- the permutation module is a `ℚ`-vector space, so doubling is injective on it
-  have : HasUniqueDiv (permutationModule (R := ℚ) (shapePartition m)) := .of_module_rat _
-  exact Representation.asAlgebraHom_eq_zero_of_mul_single_eq_neg
-    (nsmul_right_injective two_ne_zero) _ hfix'
-    (transportedColumnAntisymmetrizer_mul_single_swap e t hxy hcol)
-
-private theorem sum_take_rowLens_le_of_transportedColumnAntisymmetrizer_ne_zero
-    (e : Fin lam.card ≃ Fin m.card) (t : YoungTableau lam)
-    {v : (permutationModule (R := ℚ) (shapePartition m)).V}
-    (hv : (permutationModule (R := ℚ) (shapePartition m)).ρ.asAlgebraHom
-      (transportedColumnAntisymmetrizer e t) v ≠ 0) (k : ℕ) :
-    (m.rowLens.take k).sum ≤ (lam.rowLens.take k).sum := by
-  have hex : ∃ q : Equiv.Perm (Fin m.card) ⧸ youngSubgroup (shapePartition m),
-      (permutationModule (R := ℚ) (shapePartition m)).ρ.asAlgebraHom
-        (transportedColumnAntisymmetrizer e t) (MonoidAlgebra.single q 1) ≠ 0 := by
-    by_contra h
-    push Not at h
-    have hspan : v ∈ Submodule.span ℚ
-        (Set.range (permutationModuleBasis (R := ℚ) (shapePartition m))) := by
-      rw [Module.Basis.span_eq]
-      exact Submodule.mem_top
-    have hzero : ∀ w ∈ Submodule.span ℚ
-        (Set.range (permutationModuleBasis (R := ℚ) (shapePartition m))),
-        (permutationModule (R := ℚ) (shapePartition m)).ρ.asAlgebraHom
-          (transportedColumnAntisymmetrizer e t) w = 0 := by
-      intro w hw
-      induction hw using Submodule.span_induction with
-      | mem w hw =>
-          obtain ⟨q, rfl⟩ := hw
-          rw [MonoidAlgebra.basis_apply, h q]
-      | zero => rw [map_zero]
-      | add a b _ _ ha hb => rw [map_add, ha, hb, add_zero]
-      | smul r a _ ha => rw [map_smul, ha, smul_zero]
-    exact hv (hzero v hspan)
-  obtain ⟨q, hq⟩ := hex
-  obtain ⟨s, rfl⟩ := YoungTableau.tabloid_surjective (μ := m) q
-  refine YoungTableau.sum_take_rowLens_le_of_injective t s e.symm (fun x y hrow hcol => ?_) k
-  by_contra hxy
-  apply hq
-  exact transportedColumnAntisymmetrizer_single_eq_zero e t _ hxy hcol
-    ((YoungTableau.smul_tabloid_eq_self_iff).mpr (swap_mem_rowSubgroup hrow))
-
-private theorem sum_take_rowLens_le_of_intertwiningMap_ne_zero
-    (e : Fin lam.card ≃ Fin m.card)
-    {f : Representation.IntertwiningMap (spechtSubrepresentation (R := ℚ) lam).toRepresentation
-      ((permutationModule (R := ℚ) (shapePartition m)).ρ.comp e.permCongrHom.toMonoidHom)}
-    (hf : f ≠ 0) (k : ℕ) :
-    (m.rowLens.take k).sum ≤ (lam.rowLens.take k).sum := by
-  obtain ⟨t⟩ := YoungTableau.nonempty lam
-  obtain ⟨v, hv, hbv⟩ :=
-    YoungTableau.exists_mem_asAlgebraHom_columnAntisymmetrizer_eq_polytabloid t
-  let v' : (spechtSubrepresentation (R := ℚ) lam).toSubmodule := ⟨v, hv⟩
-  have : (spechtSubrepresentation (R := ℚ) lam).toRepresentation.IsIrreducible :=
-    isIrreducible_spechtSubrepresentation lam
-  have hinj : Function.Injective f :=
-    (Representation.IsIrreducible.injective_or_eq_zero f).resolve_right hf
-  have hmap : f
-      ((spechtSubrepresentation (R := ℚ) lam).toRepresentation.asAlgebraHom
-        (columnAntisymmetrizer (R := ℚ) t) v') =
-      (permutationModule (R := ℚ) (shapePartition m)).ρ.asAlgebraHom
-        (transportedColumnAntisymmetrizer e t) (f v') := by
-    rw [transportedColumnAntisymmetrizer, ← asAlgebraHom_comp_apply]
-    exact (Representation.IntertwiningMap.equivLinearMapAsModule _ _ f).map_smul'
-      (columnAntisymmetrizer (R := ℚ) t) v'
-  apply sum_take_rowLens_le_of_transportedColumnAntisymmetrizer_ne_zero e t (k := k)
-  rw [← hmap]
-  intro h
-  have hawne :
-      (spechtSubrepresentation (R := ℚ) lam).toRepresentation.asAlgebraHom
-        (columnAntisymmetrizer (R := ℚ) t) v' ≠ 0 := by
-    intro haw
-    apply YoungTableau.polytabloid_ne_zero (R := ℚ) t
-    rw [← hbv]
-    have haw' := congrArg Subtype.val haw
-    rw [Subrepresentation.coe_toRepresentation_asAlgebraHom_apply] at haw'
-    exact haw'
-  exact hawne (hinj (h.trans (map_zero f).symm))
-
-private noncomputable def spechtIntertwiningMapOfIso {n : ℕ} {μ ν : n.Partition}
-    (i : spechtModule (R := ℚ) μ ≅ spechtModule (R := ℚ) ν) :
-    Representation.IntertwiningMap (spechtSubrepresentation (R := ℚ) (ofPartition
-      μ)).toRepresentation
-      ((spechtSubrepresentation (R := ℚ) (ofPartition ν)).toRepresentation.comp
-        (finCongr
-          ((card_ofPartition μ).trans (card_ofPartition ν).symm)).permCongrHom.toMonoidHom) := by
-  let f : Representation.Equiv (spechtModule (R := ℚ) μ).ρ (spechtModule (R := ℚ) ν).ρ :=
-    Representation.equivOfIso
-    ((forget₂ (FDRep ℚ (Equiv.Perm (Fin n))) (Rep ℚ (Equiv.Perm (Fin n)))).mapIso i)
-  let eμ := (finCongr (card_ofPartition μ).symm).permCongrHom
-  let eν := (finCongr (card_ofPartition ν).symm).permCongrHom
-  let e := (finCongr ((card_ofPartition μ).trans (card_ofPartition ν).symm)).permCongrHom
-  refine ⟨f.toLinearMap, fun g => ?_⟩
-  have hf := f.toIntertwiningMap.isIntertwining' (eμ.symm g)
-  have he : eν (eμ.symm g) = e g := by
-    apply Equiv.Perm.ext
-    intro x
-    simp [eμ, eν, e, Equiv.permCongrHom_coe, Equiv.permCongr_apply, finCongr]
-  simpa only [spechtModule, FDRep.of_ρ', MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    eμ, eν, e, MulEquiv.apply_symm_apply, he] using hf
-
-private theorem spechtIntertwiningMapOfIso_injective {n : ℕ} {μ ν : n.Partition}
-    (i : spechtModule (R := ℚ) μ ≅ spechtModule (R := ℚ) ν) : Function.Injective
-      (spechtIntertwiningMapOfIso i) := by
-  let f : Representation.Equiv (spechtModule (R := ℚ) μ).ρ (spechtModule (R := ℚ) ν).ρ :=
-    Representation.equivOfIso
-      ((forget₂ (FDRep ℚ (Equiv.Perm (Fin n))) (Rep ℚ (Equiv.Perm (Fin n)))).mapIso i)
-  exact fun _ _ h => f.injective h
-
-private noncomputable def spechtToPermutationIntertwiningMapOfIso {n : ℕ}
-    {μ ν : n.Partition} (i : spechtModule (R := ℚ) μ ≅ spechtModule (R := ℚ) ν) :
-    Representation.IntertwiningMap (spechtSubrepresentation (R := ℚ) (ofPartition
-      μ)).toRepresentation
-      ((permutationModule (R := ℚ) (shapePartition (ofPartition ν))).ρ.comp
-        (finCongr ((card_ofPartition μ).trans
-          (card_ofPartition ν).symm)).permCongrHom.toMonoidHom) :=
-  { toLinearMap := (Submodule.subtype _).comp (spechtIntertwiningMapOfIso i).toLinearMap
-    isIntertwining' := fun g => by
-      apply LinearMap.ext
-      intro v
-      let f := spechtIntertwiningMapOfIso i
-      have h := congrArg Subtype.val (DFunLike.congr_fun (f.isIntertwining' g) v)
-      simp only [LinearMap.comp_apply, MonoidHom.comp_apply] at h
-      rw [Subrepresentation.coe_toRepresentation_apply] at h
-      simpa only [f, LinearMap.comp_apply, Submodule.coe_subtype, MonoidHom.comp_apply] using h }
-
-private theorem spechtToPermutationIntertwiningMapOfIso_apply {n : ℕ}
-    {μ ν : n.Partition} (i : spechtModule (R := ℚ) μ ≅ spechtModule (R := ℚ) ν)
-    (v : (spechtSubrepresentation (R := ℚ) (ofPartition μ)).toSubmodule) :
-    spechtToPermutationIntertwiningMapOfIso i v =
-      ((spechtIntertwiningMapOfIso i v :
-        (spechtSubrepresentation (R := ℚ) (ofPartition ν)).toSubmodule) :
-          (permutationModule (R := ℚ) (shapePartition (ofPartition ν))).V) :=
-  rfl
-
-/-- An isomorphism from `S^μ` to `S^ν` forces `μ` to dominate `ν`. -/
-private theorem dominates_of_spechtModule_iso {n : ℕ} {μ ν : n.Partition}
-    (i : spechtModule (R := ℚ) μ ≅ spechtModule (R := ℚ) ν) : μ.Dominates ν := by
-  refine Nat.Partition.dominates_iff.mpr fun k => ?_
-  simpa only [YoungDiagram.rowLens_ofPartition_eq_sort_parts] using
-    sum_take_rowLens_le_of_intertwiningMap_ne_zero
-      (finCongr ((card_ofPartition μ).trans (card_ofPartition ν).symm))
-      (f := spechtToPermutationIntertwiningMapOfIso i) (k := k) (by
-        intro hzero
-        obtain ⟨t⟩ := YoungTableau.nonempty (ofPartition μ)
-        let v : (spechtSubrepresentation (R := ℚ) (ofPartition μ)).toSubmodule :=
-          ⟨polytabloid (R := ℚ) t, polytabloid_mem_spechtSubrepresentation t⟩
-        have hv : v ≠ 0 := by
-          intro h
-          apply polytabloid_ne_zero (R := ℚ) t
-          simpa only [v, ZeroMemClass.coe_zero] using congrArg Subtype.val h
-        have heval := congrArg (fun f => f v) hzero
-        rw [spechtToPermutationIntertwiningMapOfIso_apply] at heval
-        have hinner : spechtIntertwiningMapOfIso i v = 0 := by
-          apply Subtype.val_injective
-          exact heval
-        exact hv (spechtIntertwiningMapOfIso_injective i
-          (hinner.trans (map_zero (spechtIntertwiningMapOfIso i)).symm)))
-
-/-- **Specht modules have distinct partition labels.** Two rational Specht modules for `Sₙ` are
-isomorphic if and only if their indexing partitions are equal. -/
+/-- **Specht modules have distinct partition labels.** Two Specht modules for `Sₙ` are
+isomorphic if and only if their partitions are equal, provided `2 ≠ 0` when `n ≥ 2`. -/
 @[simp]
-theorem spechtModule_iso_iff {n : ℕ} (μ ν : n.Partition) :
-    Nonempty (spechtModule (R := ℚ) μ ≅ spechtModule (R := ℚ) ν) ↔ μ = ν := by
+theorem _root_.Nat.Partition.spechtModule_iso_iff (μ ν : n.Partition) (h2 : 2 ≤ n → (2 : R) ≠ 0) :
+    Nonempty (spechtModule (R := R) μ ≅ spechtModule (R := R) ν) ↔ μ = ν := by
   constructor
   · rintro ⟨i⟩
-    exact (dominates_of_spechtModule_iso i).antisymm
-      (dominates_of_spechtModule_iso i.symm)
+    rcases n with _ | _ | n
+    · exact Subsingleton.elim _ _
+    · exact Subsingleton.elim (α := Nat.Partition 1) _ _
+    have h := h2 (Nat.le_add_left 2 n)
+    exact (dominates_of_spechtModule_iso h i).antisymm (dominates_of_spechtModule_iso h i.symm)
   · rintro rfl
     exact ⟨Iso.refl _⟩
+
+/-- **Specht modules with distinct shapes carry non-isomorphic `R[Sₙ]`-modules** when
+`2 ≠ 0` for `n ≥ 2`. This is `Nat.Partition.spechtModule_iso_iff` in the module language.
+
+Unlike the `FDRep` statement this is not a `simp` lemma: `FDRep.of_ρ'` unfolds
+`(spechtModule μ).ρ` before the simplifier can match the left-hand side. -/
+theorem _root_.Nat.Partition.nonempty_linearEquiv_spechtModule_asModule_iff (μ ν : n.Partition)
+    (h2 : 2 ≤ n → (2 : R) ≠ 0) :
+    Nonempty (_root_.Representation.asModule (spechtModule (R := R) μ).ρ ≃ₗ[R[Equiv.Perm (Fin n)]]
+      _root_.Representation.asModule (spechtModule (R := R) ν).ρ) ↔ μ = ν := by
+  simpa only [nonempty_fdRepIso_iff, Representation.nonempty_equiv_iff] using
+    μ.spechtModule_iso_iff ν h2
 
 end TauCeti

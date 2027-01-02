@@ -48,7 +48,7 @@ epimorphism.
 ## References
 
 * H. W. Lenstra, *Galois theory for schemes*, Definition 3.1 and Section 5.
-* The Stacks Project, Section 58.5 (tag 0BL8), *Finite étale covers of schemes*.
+* The Stacks Project, Section 58.5 (tag 0BL6), *Finite étale morphisms*.
 -/
 
 public section
@@ -103,9 +103,8 @@ theorem nonempty_fiber_obj_iff_nonempty [PreconnectedSpace S] (x : Spec (.of Ω)
   rw [nonempty_fiber_obj_iff_range_subset_range]
   obtain ⟨p⟩ : Nonempty (Spec (.of Ω)) := inferInstance
   refine ⟨fun h ↦ ⟨(h ⟨p, rfl⟩).choose⟩, fun ⟨z⟩ ↦ ?_⟩
-  have : IsClopen (Set.range Z.obj.hom) :=
-    ⟨Z.obj.hom.isClosedMap.isClosed_range, Z.obj.hom.isOpenMap.isOpen_range⟩
-  rw [this.eq_univ ⟨_, z, rfl⟩]
+  have : Nonempty Z.obj.left := ⟨z⟩
+  rw [(surjective_hom Z).surj.range_eq]
   exact Set.subset_univ _
 
 /-- If the image of a lift `s` of a geometric point lies in the range of a morphism `f` of finite
@@ -151,10 +150,10 @@ theorem iUnion_range_eq_univ_iff [PreconnectedSpace S] (x : Spec (.of Ω) ⟶ S)
   choose j hj using h
   -- The points of `X` missed by the finitely many maps `f (j s)` form an open and closed set.
   let C : Set X.obj.left := ⋂ s, (Set.range (f (j s)).hom.left)ᶜ
-  have hC : IsClosed C := isClosed_iInter fun s ↦
-    (f (j s)).hom.left.isOpenMap.isOpen_range.isClosed_compl
-  let U : X.obj.left.Opens := ⟨C, isOpen_iInter_of_finite fun s ↦
-    (f (j s)).hom.left.isClosedMap.isClosed_range.isOpen_compl⟩
+  have hC' : IsClopen C := isClopen_iInter_of_finite fun s ↦
+    (isClopen_range_hom_left (f (j s))).compl
+  have hC : IsClosed C := hC'.isClosed
+  let U : X.obj.left.Opens := ⟨C, hC'.isOpen⟩
   have hU : (U : Set X.obj.left) = C := rfl
   let v := clopenSubschemeι U hC
   refine Set.eq_univ_of_forall fun y ↦ by_contra fun hy ↦ ?_

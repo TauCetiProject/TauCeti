@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Completion
+import Mathlib.Analysis.Normed.Operator.Bilinear
+import Mathlib.Topology.Algebra.InfiniteSum.ContinuousEval
 import Mathlib.Algebra.Algebra.Bilinear
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Algebra.Order.Sub.Unbundled.Basic
@@ -26,6 +28,9 @@ import TauCeti.Topology.Algebra.InfiniteSum.Sigma
 
 /-!
 # Bounded bilinear maps and infinite sums in normed and ultrametric modules
+
+A series of rank-one operators `∑ᵢ fᵢ ⊗ yᵢ` into a complete space defines a continuous linear map
+when `∑ᵢ ‖fᵢ‖ ‖yᵢ‖ < ∞` (`Summable.exists_hasSum_smul`).
 
 A map bounded by a product of norms takes two cofinite-null families to a cofinite-null family
 on the product index. In a complete ultrametric target this gives summability; when the map is
@@ -75,6 +80,11 @@ Specializing the norm-summable bilinear Cauchy products to continuous-linear-map
 `HasSum.sum_clm_apply_antidiagonal_of_summable_norm` and
 `HasSum.sum_clm_apply_range_of_summable_norm` without any ultrametric or completeness hypothesis.
 
+Let the coefficients `c` be summable in norm, let the norm of one coefficient `c k₀` exceed the sum
+of the norms of the others, and let `σ k₀` be surjective. Then a bounded function `y` for which the
+series `∑ k, c k • y (σ k x)` converges to `0` at every `x` is zero
+(`Summable.eq_zero_of_hasSum_smul_comp_of_tsum_norm_lt`).
+
 For a sequence `g` in a real Banach space, convergence of `∑_d ‖g(d)‖ / √d` gives convergence of
 `∑_d g(d) / d` (`TauCeti.summable_inv_smul_of_summable_norm_div_sqrt`), by comparison of the
 weights `1 / d ≤ 1 / √d`. For real weights `w` and a family `h` in a real Banach space,
@@ -83,6 +93,17 @@ convergence of `∑ w` and of `∑ ‖h‖² w` gives convergence of `∑ w • 
 -/
 
 public section
+
+/-- A series `∑ᵢ fᵢ ⊗ yᵢ` of rank-one operators into a complete space with `∑ᵢ ‖fᵢ‖ ‖yᵢ‖ < ∞`
+defines a continuous linear map. -/
+theorem Summable.exists_hasSum_smul {𝕜 ι E F : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [CompleteSpace F] {f : ι → StrongDual 𝕜 E} {y : ι → F}
+    (h : Summable fun i ↦ ‖f i‖ * ‖y i‖) :
+    ∃ T : E →L[𝕜] F, ∀ x, HasSum (fun i ↦ f i x • y i) (T x) := by
+  have hsum : Summable fun i ↦ (f i).smulRight (y i) :=
+    h.of_norm_bounded fun i ↦ (ContinuousLinearMap.norm_smulRight_apply (f i) (y i)).le
+  exact ⟨_, fun x ↦ hasSum_apply hsum.hasSum x⟩
 
 namespace TauCeti
 
@@ -623,6 +644,36 @@ theorem summable_mul_of_norm_le_one {R ι : Type*} [SeminormedRing R] [IsUltrame
     Summable (fun i ↦ c i * f i) := by
   simpa only [smul_eq_mul] using
     summable_smul_of_tendsto_of_norm_le_one hf.tendsto_cofinite_zero hc
+
+/-- **Injectivity from a dominant coefficient.** Let `y` be a bounded function on `X` and let
+`σ k : X → X` be maps with `σ k₀` surjective. If `∑ k, ‖c k‖` converges and is less than
+`2 * ‖c k₀‖`, and the series `∑ k, c k • y (σ k x)` converges to `0` for every `x`, then `y = 0`.
+For right translations `σ k x = x * h k` on a group, every `σ k` is surjective. -/
+theorem _root_.Summable.eq_zero_of_hasSum_smul_comp_of_tsum_norm_lt {R F κ X : Type*}
+    [SeminormedRing R] [NormedAddCommGroup F] [Module R F] [NormSMulClass R F] {c : κ → R}
+    {σ : κ → X → X} {y : X → F} {C : ℝ} {k₀ : κ} (hc : Summable fun k ↦ ‖c k‖) (hy : ∀ x, ‖y x‖ ≤ C)
+    (hσ : Function.Surjective (σ k₀)) (hc_lt : ∑' k, ‖c k‖ < 2 * ‖c k₀‖)
+    (h_zero : ∀ x, HasSum (fun k ↦ c k • y (σ k x)) 0) : y = 0 := by
+  classical
+  have h_bdd : BddAbove (Set.range fun x ↦ ‖y x‖) := ⟨C, by rintro _ ⟨x, rfl⟩; exact hy x⟩
+  set M : ℝ := ⨆ x, ‖y x‖
+  have hM : 0 ≤ M := Real.iSup_nonneg fun x ↦ norm_nonneg (y x)
+  -- Removing the term at `k₀` from the series at `x` bounds that term by the remaining ones.
+  have h_le (x : X) : ‖c k₀‖ * ‖y (σ k₀ x)‖ ≤ (∑' k, ‖c k‖ - ‖c k₀‖) * M := by
+    have h := ((h_zero x).sub (hasSum_ite_eq k₀ (c k₀ • y (σ k₀ x)))).norm_le_of_bounded
+      ((hc.hasSum.sub (hasSum_ite_eq k₀ ‖c k₀‖)).mul_right M) fun k ↦ by
+        by_cases hk : k = k₀
+        · simp [hk]
+        · simpa [hk, norm_smul] using
+            mul_le_mul_of_nonneg_left (le_ciSup h_bdd (σ k x)) (norm_nonneg (c k))
+    rwa [zero_sub, norm_neg, norm_smul] at h
+  have hc_le : ‖c k₀‖ ≤ ∑' k, ‖c k‖ := hc.le_tsum k₀ fun _ _ ↦ norm_nonneg _
+  -- Taking the supremum over `x` gives `‖c k₀‖ * M ≤ (∑' k, ‖c k‖ - ‖c k₀‖) * M`, so `M = 0`.
+  have hM_le : ‖c k₀‖ * M ≤ (∑' k, ‖c k‖ - ‖c k₀‖) * M := by
+    rw [Real.mul_iSup_of_nonneg (norm_nonneg _)]
+    exact Real.iSup_le (hσ.forall.2 h_le) (mul_nonneg (sub_nonneg.2 hc_le) hM)
+  have hM_zero : M = 0 := by nlinarith
+  exact funext fun x ↦ norm_le_zero_iff.1 (hM_zero ▸ le_ciSup h_bdd x)
 
 /-- **Comparison with a square-root weight.** In a real Banach space, if `∑_d ‖g(d)‖ / √d`
 converges for a sequence `g`, then the series `∑_d g(d) / d` converges, because

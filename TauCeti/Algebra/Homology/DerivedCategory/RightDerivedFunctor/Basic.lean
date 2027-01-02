@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.ExactFunctor
 public import TauCeti.Algebra.Homology.DerivedCategory.KInjective
-public import TauCeti.CategoryTheory.Functor.Derived.RightDerived
+public import TauCeti.CategoryTheory.Functor.Derived.RightDerived.Basic
 
 /-!
 # Unbounded right derived functors
@@ -89,6 +89,18 @@ lemma rightDerivedFunctorUnith_app (K : HomotopyCategory C (.up ℤ)) :
       Qh.map ((F.mapHomotopyCategory _).map ((kInjectiveReplacementAdjunction C).unit.app K)) ≫
         F.rightDerivedFunctorIsoKInjectiveReplacement.inv.app (Qh.obj K) :=
   (Adjunction.whiskerRightUnit_app _ _ _).trans (Category.comp_id _).symm
+
+/-- The identification of `RF L` with `F(I(L))`, read backwards, is the comparison
+`F(I(L)) ⟶ RF(I(L))` followed by `RF` of the counit `I(L) ⟶ L`. -/
+lemma rightDerivedFunctorIsoKInjectiveReplacement_inv_app (L : DerivedCategory C) :
+    F.rightDerivedFunctorIsoKInjectiveReplacement.inv.app L =
+      F.rightDerivedFunctorUnith.app ((kInjectiveReplacement C).obj L) ≫
+        F.rightDerivedFunctor.map ((kInjectiveReplacementAdjunction C).counit.app L) := by
+  rw [rightDerivedFunctorUnith_app, Category.assoc,
+    ← F.rightDerivedFunctorIsoKInjectiveReplacement.inv.naturality, Functor.comp_map,
+    Functor.comp_map, ← Qh.map_comp_assoc, ← Functor.map_comp,
+    (kInjectiveReplacementAdjunction C).right_triangle_components]
+  simp only [CategoryTheory.Functor.map_id, Category.id_comp, Functor.id_obj]
 
 /-- Let `P` be a cochain complex such that `F` sends every quasi-isomorphism from `P` to a
 K-injective complex to a quasi-isomorphism. Then the comparison `F(P) ⟶ RF(P)` is an isomorphism
@@ -252,6 +264,14 @@ variable (C) in
 /-- The right derived functor of the identity functor is the identity functor. -/
 def rightDerivedFunctorIdIso : (𝟭 C).rightDerivedFunctor ≅ 𝟭 (DerivedCategory C) :=
   (𝟭 C).rightDerivedFunctorIsoMapDerivedCategory ≪≫ mapDerivedCategoryIdIso C
+
+variable (C) in
+/-- The identification of the right derived functor of the identity with the identity is the
+comparison with `(𝟭 C).mapDerivedCategory`, followed by Mathlib's `mapDerivedCategoryIdIso`. -/
+lemma rightDerivedFunctorIdIso_hom :
+    (rightDerivedFunctorIdIso C).hom =
+      (𝟭 C).rightDerivedFunctorIsoMapDerivedCategory.hom ≫ (mapDerivedCategoryIdIso C).hom :=
+  (rfl)
 
 end CategoryTheory.Functor
 

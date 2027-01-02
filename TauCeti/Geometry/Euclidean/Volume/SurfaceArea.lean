@@ -14,6 +14,7 @@ import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Topology.Algebra.Affine
 import TauCeti.Analysis.Calculus.FDeriv.InfDist
+import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Convex.Parallel
 import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
@@ -37,10 +38,10 @@ derivative at `t = 0` of its outer parallel volume:
 
 This is the classical definition of the surface area of a convex body as the first variation of
 its volume under outer parallel enlargement. The De Giorgi perimeter `P(K)` has the same right
-derivative (`Convex.hasDerivWithinAt_measureReal_add_smul_closedBall`), so uniqueness of the
-derivative identifies the perimeter of a convex body with the Hausdorff measure of its frontier
+derivative (`Convex.hasDerivWithinAt_measureReal_add_smul_closedBall`), in accordance with the
+identity of the perimeter of a convex set with the Hausdorff measure of its frontier
 (`Convex.perimeter_eq_euclideanHausdorffMeasure_frontier` in
-`TauCeti.Analysis.BoundedVariation.ParallelVolume`). Isoperimetric and Brunn–Minkowski arguments
+`TauCeti.Analysis.BoundedVariation.SurfaceArea`). Isoperimetric and Brunn–Minkowski arguments
 phrased with perimeter thus apply to Hausdorff surface area on convex bodies, and conversely.
 
 ## Main results
@@ -332,18 +333,9 @@ theorem _root_.Convex.hasDerivWithinAt_volume_real_add_smul_closedBall {K : Set 
     (hKc : Convex ℝ K) (hK : Bornology.IsBounded K) (hKi : (interior K).Nonempty) :
     HasDerivWithinAt (fun t : ℝ => volume.real (K + t • closedBall (0 : E) 1))
       (μHE[finrank ℝ E - 1] (frontier K)).toReal (Ici 0) 0 := by
-  -- The parallel sets of `K` and of its closure differ by subsets of null frontiers.
-  have hV (t : ℝ) : volume (K + t • closedBall (0 : E) 1) =
-      volume (closure K + t • closedBall (0 : E) 1) := by
-    have hS : Convex ℝ (K + t • closedBall (0 : E) 1) :=
-      hKc.add ((convex_closedBall 0 1).smul t)
-    refine le_antisymm (measure_mono (add_subset_add_right subset_closure)) ?_
-    rw [← measure_closure_of_null_frontier (hS.addHaar_frontier volume)]
-    refine measure_mono ?_
-    rintro _ ⟨k, hk, b, hb, rfl⟩
-    exact map_mem_closure₂ continuous_add hk (subset_closure hb) fun _ ha _ hb => add_mem_add ha hb
+  -- `K` and its closure have the same frontier and the same parallel volumes.
   rw [← hKc.frontier_closure]
-  simp only [measureReal_def, hV]
+  simp only [measureReal_def, ← hKc.addHaar_closure_add volume ((convex_closedBall 0 1).smul _)]
   exact hasDerivWithinAt_volume_real_add_smul_closedBall_of_isCompact hKc.closure
     hK.isCompact_closure (hKi.mono (interior_mono subset_closure))
 

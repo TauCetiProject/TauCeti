@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 import Mathlib.NumberTheory.LSeries.Dirichlet
 import TauCeti.Analysis.SpecialFunctions.Gamma.Taylor.Series
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Values
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 
 /-!
@@ -204,20 +205,9 @@ theorem gammaRadius_two : gammaRadius 2 = Real.Gamma (1 / 4) ^ 4 / (4 * Real.pi 
     have h := Real.Gamma_add_one (s := 1 / 2) (by norm_num)
     norm_num at h
     exact h
-  have hrefl := Real.Gamma_mul_Gamma_one_sub (1 / 4 : ℝ)
-  have hsin : Real.sin (Real.pi * (1 / 4)) = Real.sqrt 2 / 2 := by
-    rw [mul_one_div, Real.sin_pi_div_four]
-  have hsub : (1 : ℝ) - 1 / 4 = 3 / 4 := by norm_num
-  rw [hsub, hsin] at hrefl
   have hsq : Real.Gamma (1 / 4) ^ 2 * Real.Gamma (3 / 4) ^ 2 = 2 * Real.pi ^ 2 := by
-    have h2 : Real.sqrt 2 ≠ 0 := (Real.sqrt_pos.mpr two_pos).ne'
-    have hrefl' : Real.Gamma (1 / 4) * Real.Gamma (3 / 4) * Real.sqrt 2 = 2 * Real.pi := by
-      field_simp [h2] at hrefl ⊢
-      linarith
-    have hsq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
-    have hsq' : (Real.Gamma (1 / 4) * Real.Gamma (3 / 4) * Real.sqrt 2) ^ 2 =
-        (2 * Real.pi) ^ 2 := congrArg (· ^ 2) hrefl'
-    nlinarith [hsq2, hsq']
+    rw [← mul_pow, Real.Gamma_one_fourth_mul_Gamma_three_fourths, mul_pow,
+      Real.sq_sqrt zero_le_two, mul_comm]
   rw [h32, div_eq_div_iff (by positivity) (by positivity)]
   linear_combination -Real.Gamma (1 / 4) ^ 2 * Real.Gamma (1 / 2) * hsq
 

@@ -18,6 +18,9 @@ This applies to orders in finite-dimensional division `ℚ`-algebras, as used fo
 class-index bound in Masser and Wüstholz, *Factorization estimates for abelian varieties*, §3,
 last paragraph.
 
+In a basis `c` of the ambient algebra, the discriminant of an order with basis `b` is
+`det_c(b) ^ 2 * disc(c)` (`TauCeti.IntegralOrder.IsOrder.algebraMap_regularDiscr_eq_det_sq_mul`).
+
 For an `R`-order `Λ` in a simple algebra `E` over the ordered fraction field `K` of `R`, with an
 `R`-basis `b` of `m` elements, a `K`-linear involution `σ` of `E` and an `E`-module `V`,
 
@@ -48,7 +51,7 @@ theorem regularDiscr_op (hΛ : IsOrder K Λ)
   have := Module.Free.of_basis b
   have := Module.Finite.of_basis b
   have hspan : span K (Set.range Λ.val) = ⊤ := by simpa using hΛ.span_eq_top
-  let bK := b.ofFractionRingOfSpan Λ.val.toLinearMap Subtype.val_injective hspan
+  let bK := hΛ.ambientBasis b
   have := Module.Finite.of_basis bK
   let bop := b.map Λ.linearEquivOp
   have := Module.Free.of_basis bop
@@ -65,6 +68,20 @@ theorem regularDiscr_op (hΛ : IsOrder K Λ)
     simp only [Function.comp_apply, Basis.map_apply, Subalgebra.val_apply,
       Subalgebra.linearEquivOp_apply_coe]
   rw [heq, Algebra.regularDiscr_op hB]
+
+/-- **The discriminant of an order in a rational basis.** For an `R`-basis `b` of an order `Λ` and
+any `K`-basis `c` of `E`, the image of the regular discriminant of `b` is
+`det_c(b) ^ 2 * disc(c)`, where `b` is read as a `K`-basis of `E` (`IsOrder.ambientBasis`). -/
+theorem algebraMap_regularDiscr_eq_det_sq_mul (hΛ : IsOrder K Λ) (b : Basis ι R Λ)
+    (c : Basis ι K E) :
+    algebraMap R K (Algebra.regularDiscr R b) =
+      c.det (hΛ.ambientBasis b) ^ 2 * Algebra.regularDiscr K c := by
+  have := Module.Free.of_basis b
+  have := Module.Finite.of_basis b
+  have hspan : span K (Set.range Λ.val) = ⊤ := by simpa using hΛ.span_eq_top
+  rw [Algebra.algebraMap_regularDiscr Λ.val Subtype.val_injective hspan b,
+    show Λ.val ∘ b = hΛ.ambientBasis b from funext fun i => (hΛ.ambientBasis_apply b i).symm,
+    Algebra.regularDiscr_eq_det_toMatrix_sq_mul c, ← Basis.det_apply]
 
 section Trace
 
@@ -86,9 +103,8 @@ theorem card_pow_mul_abs_det_trace_lsmul_mul (hΛ : IsOrder K Λ) (b : Basis ι 
   have := Module.Free.of_basis b
   have := Module.Finite.of_basis b
   have hspan : span K (Set.range Λ.val) = ⊤ := by simpa using hΛ.span_eq_top
-  let bK := b.ofFractionRingOfSpan Λ.val.toLinearMap Subtype.val_injective hspan
-  have hb : ∀ i, bK i = b i := fun i ↦
-    Module.Basis.ofFractionRingOfSpan_apply b _ _ hspan i
+  let bK := hΛ.ambientBasis b
+  have hb : ∀ i, bK i = b i := hΛ.ambientBasis_apply b
   have hbK : (Λ.val ∘ b : ι → E) = bK := funext fun i ↦ (hb i).symm
   rw [Algebra.algebraMap_regularDiscr Λ.val Subtype.val_injective hspan, hbK,
     ← IsSimpleRing.card_pow_mul_abs_det_trace_lsmul_mul V bK hσ]

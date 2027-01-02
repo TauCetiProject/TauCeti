@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.Ring.Lemmas
 public import TauCeti.Topology.Algebra.InfiniteSum.ConvolutionRing
+public import TauCeti.Topology.Algebra.InfiniteSum.ConvolutionRing.Integer
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Basic.Real.Pointwise
@@ -21,6 +22,7 @@ import TauCeti.Algebra.Order.GroupWithZero.Pow
 import TauCeti.Analysis.Normed.Group.Pi
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecificLimits.DoublingGrowth
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # The Robba ring and its annular coefficient algebras
@@ -65,6 +67,8 @@ not constructed here.
 * `TauCeti.RobbaRing`: the Robba ring, with its `Ring`, `CommRing` and `Algebra` instances from
   `TauCeti.instIsConvolutionRingRobbaCoeff`.
 * `TauCeti.RobbaRing.annulus`, `TauCeti.RobbaRing.bounded`: the annular and bounded subrings.
+* `TauCeti.RobbaRing.integralEquiv`: for a complete nonarchimedean field `K`, the Robba ring over
+  `𝒪[K]` is the integral Robba ring `R^int` over `K`.
 
 ## Main results
 
@@ -90,7 +94,7 @@ not constructed here.
 public section
 
 open Filter Topology
-open scoped DiscreteConvolution
+open scoped DiscreteConvolution NormedField Valued
 
 namespace TauCeti
 
@@ -264,6 +268,24 @@ theorem LaurentConvergesAt.of_norm_le {S : Type*} [SeminormedAddGroup S] {ρ : �
   squeeze_zero_norm (a := fun n ↦ ‖‖a n‖ * ρ ^ n‖)
     (fun n ↦ by simpa using mul_le_mul_of_nonneg_right (h n) (abs_nonneg (ρ ^ n)))
     (by simpa using (laurentConvergesAt_iff.1 ha).norm)
+
+/-- **The Gauss norm of a convergent series is attained**: if `∑ aₙ tⁿ` converges on the circle
+`|t| = ρ`, then some weighted coefficient norm `‖aₙ‖ ρⁿ` equals `|a|_ρ`. -/
+theorem LaurentConvergesAt.exists_norm_mul_zpow_eq_laurentGaussNorm {ρ : ℝ} {a : ℤ → R}
+    (ha : LaurentConvergesAt ρ a) : ∃ n, ‖a n‖ * ρ ^ n = laurentGaussNorm ρ a := by
+  obtain ⟨n, hn⟩ := (laurentConvergesAt_iff.1 ha).exists_forall_le_of_le (a := 0) (by simp)
+  exact ⟨n, le_antisymm (le_laurentGaussNorm ha.bddAbove n) (laurentGaussNorm_le hn)⟩
+
+/-- **The Gauss norm detects zero**: at a radius `ρ > 0`, a family whose weighted norms are bounded
+above has Gauss norm `0` exactly when it is zero. -/
+theorem laurentGaussNorm_eq_zero_iff {R : Type*} [NormedAddGroup R] {ρ : ℝ} (hρ : 0 < ρ)
+    {a : ℤ → R} (ha : BddAbove (Set.range fun n ↦ ‖a n‖ * ρ ^ n)) :
+    laurentGaussNorm ρ a = 0 ↔ a = 0 := by
+  refine ⟨fun h ↦ funext fun n ↦ norm_eq_zero.1 <| le_antisymm ?_ (norm_nonneg _), fun h ↦ by
+    simp [h]⟩
+  have hn := le_laurentGaussNorm ha n
+  rw [h] at hn
+  exact nonpos_of_mul_nonpos_left hn (zpow_pos hρ n)
 
 end SeminormedAddGroup
 
@@ -861,6 +883,24 @@ theorem coe_algebraMap_integral (x : integral (robbaCoeff R)) :
   (rfl)
 
 end CommRing
+
+section Integer
+
+variable {K : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
+
+omit [CompleteSpace K] in
+/-- A family in `𝒪[K]` belongs to the Robba ring over `𝒪[K]` exactly when it does over `K`. -/
+theorem mem_robbaCoeff_integer_iff {a : ℤ → 𝒪[K]} :
+    a ∈ robbaCoeff 𝒪[K] ↔ (fun n ↦ (a n : K)) ∈ robbaCoeff K := by
+  simp only [mem_robbaCoeff, mem_annularCoeff, laurentConvergesAt_iff, AddSubgroupClass.coe_norm]
+
+variable (K) in
+/-- **The Robba ring over `𝒪[K]` is the integral Robba ring `R^int`**, the subring of the Robba ring
+over `K` of series with coefficients in the closed unit ball. -/
+noncomputable abbrev integralEquiv : RobbaRing 𝒪[K] ≃+* integral (robbaCoeff K) :=
+  IsConvolutionRing.integralEquiv fun _ ↦ mem_robbaCoeff_integer_iff
+
+end Integer
 
 end RobbaRing
 

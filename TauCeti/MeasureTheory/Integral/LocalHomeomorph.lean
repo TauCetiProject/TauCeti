@@ -9,9 +9,11 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.Topology.IsLocalHomeomorph
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Map
+import TauCeti.MeasureTheory.Covering.DisjointCover
 import TauCeti.MeasureTheory.Integral.FiberCardinality
 import TauCeti.MeasureTheory.Measure.Subtype
 import TauCeti.Topology.Algebra.InfiniteSum.Extend
+import TauCeti.Topology.Maps.IsOpenMap
 
 /-!
 # Integration along the fibres of a local homeomorphism
@@ -30,6 +32,8 @@ formulas glue by `MeasureTheory.tsum_fiber_comparison_of_forall_mem_exists_isOpe
 
 ## Main results
 
+* `IsLocalHomeomorph.lintegral_map`: integration against the pushforward of
+  any measure along a local homeomorphism, without a measurability assumption on the weight.
 * `IsLocalHomeomorph.lintegral_eq_lintegral_tsum_fiber`: the integral of `g` is the integral of its
   fibre sums.
 * `MeasurableEmbedding.setLIntegral_eq_lintegral_tsum_fiber_of_domRestrict`: the same over a
@@ -40,6 +44,32 @@ public section
 
 open Filter Function MeasureTheory Set Topology
 open scoped ENNReal
+
+/-- Change of variables for a local homeomorphism from a Lindelöf Borel space. The nonnegative
+integrand `f` need not be measurable. -/
+theorem IsLocalHomeomorph.lintegral_map {α β : Type*} [TopologicalSpace α]
+    [LindelofSpace α] [TopologicalSpace β] [MeasurableSpace α] [BorelSpace α]
+    [MeasurableSpace β] [BorelSpace β] {q : α → β} (hq : IsLocalHomeomorph q)
+    (μ : Measure α) (f : β → ℝ≥0∞) :
+    ∫⁻ y, f y ∂μ.map q = ∫⁻ x, f (q x) ∂μ := by
+  rcases isEmpty_or_nonempty α with hα | hα
+  · simp [μ.eq_zero_of_isEmpty]
+  choose U hU hmem hinj using hq.isLocallyInjective
+  obtain ⟨W, hw, hd, hcov, hsub⟩ := TauCeti.exists_disjoint_measurableSet_cover_of_mem_nhds
+    univ_nonempty isLindelof_univ U (fun x _ ↦ (hU x).mem_nhds (hmem x))
+    (fun x _ ↦ (hU x).measurableSet)
+  have hsum : Measure.sum (fun n ↦ μ.restrict (W n)) = μ := by
+    rw [← Measure.restrict_iUnion hd hw, univ_subset_iff.mp hcov, Measure.restrict_univ]
+  have hlocal (n : ℕ) : MeasurableEmbedding ((W n).domRestrict q) := by
+    obtain ⟨x, _, hx⟩ := hsub n
+    have he := hq.isOpenMap.isOpenEmbedding_domRestrict hq.continuous.continuousOn (hU x) (hinj x)
+    exact he.measurableEmbedding.comp ((hw n).measurableEmbedding_inclusion hx)
+  conv_lhs => rw [← hsum, Measure.map_sum hq.continuous.measurable.aemeasurable,
+    lintegral_sum_measure]
+  conv_rhs => rw [← hsum, lintegral_sum_measure]
+  congr 1
+  funext n
+  exact lintegral_map_of_measurableEmbedding_domRestrict (ae_restrict_mem (hw n)) (hlocal n) f
 
 variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
 
@@ -86,25 +116,11 @@ theorem IsLocalHomeomorph.lintegral_eq_lintegral_tsum_fiber [TopologicalSpace X]
   obtain ⟨U, hU, hUs⟩ := h x
   obtain ⟨e, hxe, rfl⟩ := hf x
   have hP : IsOpen (e.source ∩ interior U) := e.open_source.inter isOpen_interior
-  have hPs (s : Set X) (hs : s ⊆ e.source ∩ interior U) (hsm : MeasurableSet s) :
-      μ s = ν (e '' s) :=
-    hUs s (hs.trans (inter_subset_right.trans interior_subset)) hsm
-  refine ⟨_, hP, ⟨hxe, mem_interior_iff_mem_nhds.2 hU⟩, fun t ht htm ↦ ?_⟩
-  rw [univ_inter] at ht
-  -- So `f` maps null sets near `x` to null sets, and `t` may be replaced by a measurable subset.
-  have hN : TauCeti.HasLusinN e (e.source ∩ interior U) μ ν :=
-    TauCeti.hasLusinN_def.2 fun s hs hs0 ↦ by
-      refine measure_mono_null (image_mono (subset_inter (subset_toMeasurable μ s) hs)) ?_
-      rw [← hPs _ inter_subset_right ((measurableSet_toMeasurable μ s).inter hP.measurableSet)]
-      exact measure_mono_null inter_subset_left ((measure_toMeasurable s).trans hs0)
-  obtain ⟨t', ht', htm', hae⟩ := htm.exists_measurable_subset_ae_eq
-  have hemb : MeasurableEmbedding (t'.domRestrict e) :=
+  refine ⟨_, hP, ⟨hxe, mem_interior_iff_mem_nhds.2 hU⟩, fun D hDP hD ↦ ?_⟩
+  have hemb : MeasurableEmbedding (D.domRestrict e) :=
     e.isOpenEmbedding_restrict.measurableEmbedding.comp
-      (htm'.measurableEmbedding_inclusion (ht'.trans (ht.trans inter_subset_left)))
-  have hm := hemb.measurable_tsum_fiber_of_domRestrict hg
-  have hint := hemb.setLIntegral_eq_lintegral_tsum_fiber_of_domRestrict htm' (μ := μ) (ν := ν)
-    (fun s hs ↦ hPs s (hs.trans (ht'.trans ht))) g
-  have hcongr := hN.tsum_fiber_congr_ae_set (ht'.trans ht) ht hae g
-  have heq := (setLIntegral_congr hae).symm.trans (hint.trans (lintegral_congr_ae hcongr))
-  rw [one_mul, one_mul]
-  exact ⟨hm.aemeasurable.congr hcongr, heq.ge, heq.le⟩
+      (hD.measurableEmbedding_inclusion (hDP.trans inter_subset_left))
+  have heq := hemb.setLIntegral_eq_lintegral_tsum_fiber_of_domRestrict hD (μ := μ) (ν := ν)
+    (fun s hs ↦ hUs s (hs.trans (hDP.trans (inter_subset_right.trans interior_subset)))) g
+  rw [univ_inter, one_mul, one_mul]
+  exact ⟨(hemb.measurable_tsum_fiber_of_domRestrict hg).aemeasurable, heq.ge, heq.le⟩

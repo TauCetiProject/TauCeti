@@ -9,8 +9,8 @@ public import Mathlib.AlgebraicGeometry.Group.Affine
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Separated
 import TauCeti.AlgebraicGeometry.ValuativeCriterion
-import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 
 /-!
 # Reduction of monoid-scheme points over a valuation ring
@@ -71,12 +71,17 @@ theorem restrictIntegralPointsHom_injective [IsSeparated G.hom]
     (hRK : Function.Injective (algebraMap R B)) :
     Function.Injective (restrictIntegralPointsHom G B) := by
   intro P Q h
-  let i := Spec.map (CommRingCat.ofHom (algebraMap R B))
-  have : IsSchemeTheoreticallyDominant i :=
-    (isSchemeTheoreticallyDominant_SpecMap_iff _).mpr hRK
-  apply Over.OverMorphism.ext
-  refine TauCeti.ext_of_isSchemeTheoreticallyDominant i G.hom (P.w.trans Q.w.symm) ?_
-  simpa only [restrictIntegralPointsHom_apply_left] using congrArg Over.Hom.left h
+  -- a section is a point over the `R`-algebra `R`, whose structure morphism is the identity
+  have hw (P : 𝟙_ (Over (Spec (.of R))) ⟶ G) :
+      P.left ≫ G.hom = Spec.map (CommRingCat.ofHom (algebraMap R R)) := by
+    rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
+    exact Over.w P
+  have hPQ := G.specOverMap_comp_injective (IsScalarTower.toAlgHom R R B) hRK
+    (a₁ := Over.homMk P.left (hw P)) (a₂ := Over.homMk Q.left (hw Q)) <| Over.OverMorphism.ext <| by
+      simpa only [Over.comp_left, TauCeti.AlgebraicGeometry.specOverMap_left,
+        AlgHom.toRingHom_eq_coe, IsScalarTower.coe_toAlgHom, Over.homMk_left,
+        restrictIntegralPointsHom_apply_left] using congrArg Over.Hom.left h
+  exact Over.OverMorphism.ext (by simpa only [Over.homMk_left] using congrArg Over.Hom.left hPQ)
 
 end Restriction
 

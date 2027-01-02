@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.FiltrationParabolic
+public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.FiltrationParabolic.Lie
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
 public import TauCeti.Geometry.Shimura.ShimuraData.Cocharacter
 
@@ -27,6 +27,15 @@ stabilizer of the Hodge filtration in every faithful representation of `G_ℝ`
 (`TauCeti.DeligneTorus.toIdeal_filtrationParabolic_le_ker_iff_mapsTo_baseChange_hodgeFiltration`),
 and conjugating `h` by a real point conjugates it (`TauCeti.DeligneTorus.filtrationParabolic_smul`).
 
+Shimura's axiom SV1, which holds at every point of a pure datum, makes the Lie algebras of this
+real parabolic and of its Levi subgroup explicit. The following are in the namespace
+`TauCeti.DeligneTorus.HasShimuraAdjointHodgeTypes`. Identifying the Lie algebra of `G_ℂ` with
+`𝔤_ℂ`, the Lie algebra of the parabolic is `F⁰ 𝔤_ℂ = 𝔤^{0,0} ⊕ 𝔤^{1,-1}`
+(`lieSubalgebra_filtrationParabolic_toSubmodule`), that of the dynamic unipotent subgroup
+`U(μ_h⁻¹)`, its unipotent radical for the reductive group of a pure datum, is `𝔤^{1,-1}`, and that
+of the centralizer of `μ_h` is `𝔨_ℂ`, the complexification of the Lie subalgebra `𝔨 ⊆ 𝔤`
+centralizing `h` (`lieSubalgebra_leviDefiningHopfIdeal_cocharacter_toSubmodule`).
+
 See J. S. Milne, *Introduction to Shimura varieties*, §2, *Flag varieties*, pp. 23–24, and the
 proof of Theorem 2.14, p. 30.
 -/
@@ -35,6 +44,7 @@ public section
 
 open CategoryTheory
 open TauCeti.CommHopfAlgCat TauCeti.Cocharacter
+open scoped TensorProduct
 
 namespace TauCeti.Shimura.PureDatum
 
@@ -91,3 +101,45 @@ theorem filtrationParabolic_eq_bot [Coalgebra.IsCocomm ℚ D.G.obj.obj] (h : D.P
 end
 
 end TauCeti.Shimura.PureDatum
+
+namespace TauCeti.DeligneTorus.HasShimuraAdjointHodgeTypes
+
+variable {H : CommHopfAlgCat.{0} ℝ} [Module.Finite ℝ (Bialgebra.CotangentSpace ℝ H)]
+  {h : H ⟶ CommHopfAlgCat.of ℝ S} (hh : HasShimuraAdjointHodgeTypes h)
+include hh
+
+/-- **Under SV1 the Lie algebra of the filtration parabolic is `F⁰ 𝔤_ℂ = 𝔤^{0,0} ⊕ 𝔤^{1,-1}`.**
+Under the identification of the Lie algebra of `G_ℂ` with `ℂ ⊗[ℝ] 𝔤`, the Lie algebra of
+`P_h = P(μ_h⁻¹)` is the step `F⁰` of the Hodge structure of weight zero on `𝔤`. -/
+theorem lieSubalgebra_filtrationParabolic_toSubmodule :
+    ((filtrationParabolic h).lieSubalgebra (B := ℂ)).toSubmodule =
+      ((hh.hodgeStructure.F 0).map
+        (Derivation.cotangentDualBaseChangeEquiv ℝ ℂ H).toLinearMap).map
+          (Derivation.cotangentLinearEquiv (R := ℂ) (A := ℂ ⊗[ℝ] H) (B := ℂ)).toLinearMap := by
+  rw [DeligneTorus.lieSubalgebra_filtrationParabolic_toSubmodule,
+    hh.biSup_iSup_adjointHodgeComponent]
+
+/-- **Under SV1 the Lie algebra of the dynamic unipotent subgroup `U(μ_h⁻¹)` is `𝔤^{1,-1}`.** Under
+the identification of the Lie algebra of `G_ℂ` with `ℂ ⊗[ℝ] 𝔤`, the Lie algebra of `U(μ_h⁻¹)` is the
+adjoint Hodge component of type `(1, -1)`. -/
+theorem lieSubalgebra_unipotentDefiningHopfIdeal_oppositeCocharacter_toSubmodule :
+    ((cocharacter h).hom.oppositeCocharacter.unipotentDefiningHopfIdeal.lieSubalgebra
+        (B := ℂ)).toSubmodule =
+      ((adjointHodgeComponent h 1 (-1)).map
+        (Derivation.cotangentDualBaseChangeEquiv ℝ ℂ H).toLinearMap).map
+          (Derivation.cotangentLinearEquiv (R := ℂ) (A := ℂ ⊗[ℝ] H) (B := ℂ)).toLinearMap := by
+  rw [DeligneTorus.lieSubalgebra_unipotentDefiningHopfIdeal_oppositeCocharacter_toSubmodule,
+    hh.biSup_iSup_adjointHodgeComponent, hh.hodgeStructure_F_one]
+
+/-- **Under SV1 the Lie algebra of the Levi subgroup of the filtration parabolic is `𝔨_ℂ`.** Under
+the identification of the Lie algebra of `G_ℂ` with `ℂ ⊗[ℝ] 𝔤`, the Lie algebra of the centralizer
+`Z(μ_h)` of `μ_h` is the complexification of the Lie subalgebra `𝔨 ⊆ 𝔤` centralizing `h`. -/
+theorem lieSubalgebra_leviDefiningHopfIdeal_cocharacter_toSubmodule :
+    ((leviDefiningHopfIdeal (cocharacter h).hom).lieSubalgebra (B := ℂ)).toSubmodule =
+      (((centralizerLieSubalgebra h).toSubmodule.baseChange ℂ).map
+        (Derivation.cotangentDualBaseChangeEquiv ℝ ℂ H).toLinearMap).map
+          (Derivation.cotangentLinearEquiv (R := ℂ) (A := ℂ ⊗[ℝ] H) (B := ℂ)).toLinearMap := by
+  rw [DeligneTorus.lieSubalgebra_leviDefiningHopfIdeal_cocharacter_toSubmodule,
+    hh.iSup_adjointHodgeComponent, neg_zero, baseChange_centralizerLieSubalgebra]
+
+end TauCeti.DeligneTorus.HasShimuraAdjointHodgeTypes

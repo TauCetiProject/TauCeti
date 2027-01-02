@@ -8,6 +8,9 @@ module
 public import Mathlib.Data.Sym.Card
 public import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.GlobalSections
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.BaseChange
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.GlobalSections.BaseLinear
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTriviality
 
 /-!
 # Zeroth cohomology of the twisting sheaves on projective space
@@ -20,20 +23,23 @@ commutative ring `R`:
 * for `j : ℕ` and `κ` nonempty, `H⁰(Proj A, 𝒪(j)) ≅ A_j`, the forms of degree `j`, which is free
   with the basis of monomials of degree `j` in the coordinates, indexed by the degree-`j` multisets
   of `κ`;
-* for `n < 0` and `κ` with at least two elements, `H⁰(Proj A, 𝒪(n)) = 0`.
+* for `n < 0` and `κ` with at least two elements, `H⁰(Proj A, 𝒪(n)) = 0`;
+* for `κ` with one element, `H⁰(Proj A, 𝒪(n)) ≅ R` for every `n : ℤ`;
+* for `κ` empty, `Proj A` is empty and `H⁰(Proj A, 𝒪(n)) = 0` for every `n : ℤ`.
 
-So when `κ` has at least two elements, `H⁰(Proj A, 𝒪(n))` is a free `R`-module for every `n : ℤ`,
-finitely generated when `κ` is finite. If moreover `κ` is finite and `R` is nontrivial, its rank is
-`(card κ).multichoose j` for `n = j ≥ 0`. This is
-the `H⁰` part of Hartshorne, Theorem III.5.1, and follows from the computation of global sections
-(`TauCeti.SymmetricAlgebra.bijective_toTwistingSheaf_top`) through the identification of zeroth
-cohomology with global sections.
+So `H⁰(Proj A, 𝒪(n))` is a free `R`-module for every `n : ℤ`, finitely generated when `κ` is
+finite. If `κ` is finite and nonempty and `R` is nontrivial, its rank for `n = j ≥ 0` is
+`(card κ).multichoose j`. This is the `H⁰` part of Hartshorne, Theorem III.5.1, and follows
+from the computation of global sections (`TauCeti.SymmetricAlgebra.bijective_toTwistingSheaf_top`)
+through the identification of zeroth cohomology with global sections.
 
 Projective space of dimension zero, `M` free of rank one, is the exception to the vanishing for
 `n < 0`: the coordinate is invertible there, so if `R` is nontrivial, every twisting sheaf has a
 nonzero global section; in particular `H⁰(ℙ⁰_R, 𝒪(-1)) ≠ 0`.
 
 ## Main definitions
+
+Both constructions assume that `κ` is nonempty.
 
 * `TauCeti.SymmetricAlgebra.cohomologyZeroTwistingSheafLinearEquiv`:
   `H⁰(Proj A, 𝒪(j)) ≃ₗ[R] A_j`.
@@ -46,7 +52,9 @@ nonzero global section; in particular `H⁰(ℙ⁰_R, 𝒪(-1)) ≠ 0`.
   `H⁰(Proj A, 𝒪(n)) = 0` for `n < 0`, when `κ` has at least two elements.
 * `TauCeti.SymmetricAlgebra.free_cohomology_zero_twistingSheaf`,
   `TauCeti.SymmetricAlgebra.finite_cohomology_zero_twistingSheaf`: `H⁰(Proj A, 𝒪(n))` is free for
-  every `n` when `κ` has at least two elements, and finitely generated when `κ` is also finite.
+  every `n`, and finitely generated when `κ` is finite.
+* `Module.Basis.nonempty_linearEquiv_cohomology_zero_twistingSheaf_of_unique`: on
+  projective space of dimension zero, `H⁰(Proj A, 𝒪(m)) ≅ R` for every `m : ℤ`.
 * `TauCeti.SymmetricAlgebra.finrank_cohomology_zero_twistingSheaf`: the rank of
   `H⁰(Proj A, 𝒪(j))` is `(card κ).multichoose j` for `j : ℕ`, when `κ` is finite and nonempty and
   `R` is nontrivial.
@@ -67,7 +75,7 @@ open CategoryTheory AlgebraicGeometry Scheme.Modules TauCeti.AlgebraicGeometry.S
 
 namespace TauCeti.SymmetricAlgebra
 
-universe u
+universe u v
 
 variable {R : Type u} {M : Type u} [CommRing R] [AddCommMonoid M] [Module R M] {κ : Type*}
 
@@ -79,7 +87,8 @@ a form `r` to the class of the global section `r / 1`. -/
 def cohomologyZeroTwistingSheafLinearEquiv (j : ℕ) (b : Module.Basis κ R M) [Nonempty κ] :
     Cohomology (Proj.twistingSheaf 𝒜 j) 0 ≃ₗ[R] 𝒜 j :=
   (cohomologyZeroBaseLinearEquiv R _ _).trans
-    (homogeneousSubmoduleLinearEquivTwistingSheafTop j b).symm
+    (Proj.linearEquivTwistingSheafTop (Proj.over_eq_toSpecCoeff_homogeneousSubmodule R M)
+      (bijective_toTwistingSheaf_top j b)).symm
 
 @[simp]
 theorem cohomologyZeroTwistingSheafLinearEquiv_symm_apply (j : ℕ) (b : Module.Basis κ R M)
@@ -88,7 +97,7 @@ theorem cohomologyZeroTwistingSheafLinearEquiv_symm_apply (j : ℕ) (b : Module.
       (cohomologyZeroBaseLinearEquiv R _ _).symm
         (Proj.toTwistingSheaf 𝒜 (rfl : (j : ℤ) = j) ⊤ r) := by
   rw [cohomologyZeroTwistingSheafLinearEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
-    LinearEquiv.symm_symm, homogeneousSubmoduleLinearEquivTwistingSheafTop_apply]
+    LinearEquiv.symm_symm, Proj.linearEquivTwistingSheafTop_apply]
 
 /-- The basis of `H⁰(Proj A, 𝒪(j))` given by the monomials of degree `j` in the coordinates,
 indexed by the degree-`j` multisets of basis indices. -/
@@ -115,25 +124,61 @@ theorem subsingleton_cohomology_zero_twistingSheaf_of_neg {n : ℤ} (hn : n < 0)
       (twistingSheaf_top_eq_zero_of_neg hn b t).symm⟩
   (cohomologyZeroBaseLinearEquiv R _ _).toEquiv.subsingleton
 
-/-- The zeroth cohomology `H⁰(Proj A, 𝒪(n))` on projective space is a free `R`-module for every
-`n : ℤ`. -/
-theorem free_cohomology_zero_twistingSheaf (n : ℤ) (b : Module.Basis κ R M) [Nontrivial κ] :
-    Module.Free R (Cohomology (Proj.twistingSheaf 𝒜 n) 0) := by
+/-- **The twisting sheaves on projective space of dimension zero.** For `M` free of rank one over
+`R`, `H⁰(Proj (Sym M), 𝒪(m))` is isomorphic to `R` as an `R`-module for every `m : ℤ`. -/
+theorem _root_.Module.Basis.nonempty_linearEquiv_cohomology_zero_twistingSheaf_of_unique [Unique κ]
+    (b : Module.Basis κ R M) (m : ℤ) :
+    Nonempty (Cohomology (Proj.twistingSheaf 𝒜 m) 0 ≃ₗ[R] R) := by
+  have hspan : Submodule.span R {b default} = ⊤ := by simpa [Set.range_unique] using b.span_eq
+  -- The coordinate does not vanish anywhere on `Proj (Sym M)`, so its powers trivialize every
+  -- `𝒪(n)`. This reduces the claim to `𝒪(0)`, whose sections have the basis `{1}`.
+  let e (n : ℤ) := Proj.twistingSheaf.chartSectionsLinearEquiv n
+    (_root_.SymmetricAlgebra.ι R M (b default)) (ι_mem_homogeneousSubmodule R M _) ⊤
+    (basicOpen_ι_eq_top R M hspan).ge
+  let f : Γ(Proj.twistingSheaf 𝒜 m, ⊤) ≃ₗ[R] Γ(Proj.twistingSheaf 𝒜 (0 : ℕ), ⊤) :=
+    { (e m).symm.trans (e (0 : ℕ)) with
+      map_smul' r s := by
+        simp only [base_smul_globalSections]
+        exact ((e m).symm.trans (e (0 : ℕ))).map_smul _ s }
+  exact ⟨(cohomologyZeroBaseLinearEquiv R _ _).trans <| f.trans <|
+    (cohomologyZeroBaseLinearEquiv R _ _).symm.trans <|
+    (cohomologyZeroTwistingSheafBasis 0 b).repr.trans (Finsupp.uniqueLinearEquiv R R default)⟩
+
+/-- For `M` free on a basis indexed by `κ`, the zeroth cohomology `H⁰(Proj A, 𝒪(n))` has a basis for
+every `n : ℤ`, which is finite if `κ` is finite. -/
+private theorem exists_basis_cohomology_zero_twistingSheaf {κ : Type v} (n : ℤ)
+    (b : Module.Basis κ R M) :
+    ∃ (ι : Type v) (_ : Module.Basis ι R (Cohomology (Proj.twistingSheaf 𝒜 n) 0)),
+      Finite κ → Finite ι := by
+  rcases isEmpty_or_nonempty κ with _ | _
+  · -- `Proj A` is empty.
+    have : Subsingleton M := b.repr.toEquiv.subsingleton
+    have := subsingleton_cohomology_of_isEmpty (Proj.twistingSheaf 𝒜 n) 0
+    exact ⟨PEmpty, .empty _, fun _ ↦ inferInstance⟩
+  rcases subsingleton_or_nontrivial κ with _ | _
+  · obtain ⟨_⟩ := nonempty_unique κ
+    obtain ⟨e⟩ := b.nonempty_linearEquiv_cohomology_zero_twistingSheaf_of_unique n
+    exact ⟨PUnit, (Module.Basis.singleton PUnit R).map e.symm, fun _ ↦ inferInstance⟩
   rcases lt_or_ge n 0 with hn | hn
   · have := subsingleton_cohomology_zero_twistingSheaf_of_neg (R := R) hn b
-    exact .of_subsingleton _ _
+    exact ⟨PEmpty, .empty _, fun _ ↦ inferInstance⟩
   · lift n to ℕ using hn
-    exact .of_basis (cohomologyZeroTwistingSheafBasis n b)
+    exact ⟨Sym κ n, cohomologyZeroTwistingSheafBasis n b, fun _ ↦ inferInstance⟩
+
+/-- The zeroth cohomology `H⁰(Proj A, 𝒪(n))` on projective space is a free `R`-module for every
+`n : ℤ`. -/
+theorem free_cohomology_zero_twistingSheaf (n : ℤ) (b : Module.Basis κ R M) :
+    Module.Free R (Cohomology (Proj.twistingSheaf 𝒜 n) 0) :=
+  have ⟨_, c, _⟩ := exists_basis_cohomology_zero_twistingSheaf n b
+  .of_basis c
 
 /-- The zeroth cohomology `H⁰(Proj A, 𝒪(n))` on projective space of finite dimension is a finitely
 generated `R`-module for every `n : ℤ`. -/
-theorem finite_cohomology_zero_twistingSheaf (n : ℤ) (b : Module.Basis κ R M) [Nontrivial κ]
-    [Finite κ] : Module.Finite R (Cohomology (Proj.twistingSheaf 𝒜 n) 0) := by
-  rcases lt_or_ge n 0 with hn | hn
-  · have := subsingleton_cohomology_zero_twistingSheaf_of_neg (R := R) hn b
-    infer_instance
-  · lift n to ℕ using hn
-    exact .of_basis (cohomologyZeroTwistingSheafBasis n b)
+theorem finite_cohomology_zero_twistingSheaf (n : ℤ) (b : Module.Basis κ R M) [Finite κ] :
+    Module.Finite R (Cohomology (Proj.twistingSheaf 𝒜 n) 0) :=
+  have ⟨_, c, h⟩ := exists_basis_cohomology_zero_twistingSheaf n b
+  have := h inferInstance
+  .of_basis c
 
 /-- **The rank of `H⁰(Proj A, 𝒪(j))`** on projective space over a nontrivial ring `R`, with
 homogeneous coordinates indexed by a finite nonempty type `κ`, is the number
@@ -151,26 +196,7 @@ In particular `H⁰(ℙ⁰_R, 𝒪(-1)) ≠ 0`. -/
 theorem nontrivial_cohomology_zero_twistingSheaf_of_unique [Nontrivial R] [Unique κ]
     (b : Module.Basis κ R M) (m : ℤ) :
     Nontrivial (Cohomology (Proj.twistingSheaf 𝒜 m) 0) := by
-  set x := _root_.SymmetricAlgebra.ι R M (b default)
-  have hx : x ∈ 𝒜 1 := ι_mem_homogeneousSubmodule R M _
-  -- The coordinate `x` does not vanish anywhere on `Proj (Sym M) = D₊(x)`, so `xᵐ = xʲ / xᵏ`
-  -- with `j = k + m` is a global section; it is nonzero since `x` is a nonzerodivisor.
-  obtain ⟨k, j, hkj⟩ : ∃ k j : ℕ, (j : ℤ) = k + m := ⟨m.natAbs, (m.natAbs + m).toNat, by omega⟩
-  have hxk : x ^ k ∈ 𝒜 k := by simpa using SetLike.pow_mem_graded k hx
-  have hxj : x ^ j ∈ 𝒜 j := by simpa using SetLike.pow_mem_graded j hx
-  have hspan : Submodule.span R {b default} = ⊤ := by simpa [Set.range_unique] using b.span_eq
-  let s := Proj.twistingSheaf.const hkj (x ^ j) (x ^ k) hxj hxk ⊤
-    ((basicOpen_ι_eq_top R M hspan).ge.trans (Proj.le_basicOpen_pow 𝒜 x k))
-  have hs : s ≠ 0 := by
-    intro h0
-    have h := congrArg ((Proj.twistingSheaf 𝒜 m).presheaf.map
-      (homOfLE (le_top : Proj.basicOpen 𝒜 x ≤ ⊤)).op) h0
-    rw [map_zero, Proj.twistingSheaf.res_const, Proj.twistingSheaf.const_eq_zero_iff
-      (HomogeneousIdeal.mem_irrelevant_of_mem 𝒜 one_pos hx)] at h
-    obtain ⟨N, hN⟩ := h
-    rw [← pow_add] at hN
-    exact ((_root_.SymmetricAlgebra.isRegular_ι_basis b default).pow (N + j)).ne_zero hN
-  have : Nontrivial Γ(Proj.twistingSheaf 𝒜 m, ⊤) := nontrivial_of_ne s 0 hs
-  exact (cohomologyZeroBaseLinearEquiv R _ _).toEquiv.nontrivial
+  obtain ⟨e⟩ := b.nonempty_linearEquiv_cohomology_zero_twistingSheaf_of_unique m
+  exact e.toEquiv.nontrivial
 
 end TauCeti.SymmetricAlgebra

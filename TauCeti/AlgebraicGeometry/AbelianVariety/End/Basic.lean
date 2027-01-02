@@ -27,8 +27,9 @@ is the additive reindexing `Additive (A ⟶ A)` of that group rather than the ho
 keeps the multiplicative convention on all hom-sets intact while giving the endomorphism ring its
 additive notation. The multiplicative monoid transports Mathlib's `CategoryTheory.End A`, and
 conjugation by an isomorphism transports Mathlib's `CategoryTheory.Iso.conj`.
-`AbelianVariety.End.toHom` and `AbelianVariety.End.ofHom` translate between the two views, and the
-`toHom_*` lemmas turn every ring operation into a group or categorical operation on morphisms.
+`AbelianVariety.End.toHom` and `AbelianVariety.End.ofHom` translate between the two views,
+`AbelianVariety.End.ofHomAddEquiv` is the resulting additive equivalence, and the `toHom_*` lemmas
+turn every ring operation into a group or categorical operation on morphisms.
 
 * `AbelianVariety.End A`: the endomorphism ring, with `AbelianVariety.End.instRing`, and
   `AbelianVariety.End.instUnique` recognizing it as the zero ring when `A` has one endomorphism;
@@ -133,6 +134,21 @@ lemma toHom_nsmul (n : ℕ) (x : End A) : toHom (n • x) = toHom x ^ n :=
 lemma toHom_zsmul (n : ℤ) (x : End A) : toHom (n • x) = toHom x ^ n :=
   _root_.toMul_zsmul n x
 
+/-- The additive group of homomorphisms `A ⟶ A` is the additive group of the endomorphism ring
+`End A`. -/
+def ofHomAddEquiv (A : AbelianVariety K) : Additive (A ⟶ A) ≃+ End A where
+  toFun f := ofHom f.toMul
+  invFun x := .ofMul (toHom x)
+  left_inv f := by simp
+  right_inv x := by simp
+  map_add' f g := toHom_injective (by simp)
+
+@[simp] lemma ofHomAddEquiv_apply (f : Additive (A ⟶ A)) :
+    ofHomAddEquiv A f = ofHom f.toMul := (rfl)
+
+@[simp] lemma ofHomAddEquiv_symm_apply (x : End A) :
+    (ofHomAddEquiv A).symm x = .ofMul (toHom x) := (rfl)
+
 /-! ### The multiplicative monoid
 
 Multiplication in `End A` is composition, in the order of `Function.comp` rather than of
@@ -158,6 +174,15 @@ instance instMonoid (A : AbelianVariety K) : Monoid (End A) :=
 @[simp] lemma toHom_one : toHom (1 : End A) = 𝟙 A := toHom_ofHom _
 
 @[simp] lemma toHom_mul (x y : End A) : toHom (x * y) = toHom y ≫ toHom x := toHom_ofHom _
+
+/-- Forgetting to schemes over the base field preserves powers of endomorphisms. -/
+lemma toOverHom_pow (x : End A) (n : ℕ) :
+    Hom.toOverHom (x ^ n).toHom = (CategoryTheory.End.of (Hom.toOverHom x.toHom) ^ n).asHom := by
+  let F : End A →* CategoryTheory.End A.toOver :=
+    (Hom.toOverFunctor.mapEnd A).comp (categoryEndEquiv A).mulEquiv.toMonoidHom
+  -- The equivalence takes the categorical endomorphism of x.toHom, and mapEnd
+  -- applies the forgetful functor defining Hom.toOverHom to that morphism.
+  exact congrArg CategoryTheory.End.asHom (map_pow F x n)
 
 /-- Composing two endomorphisms is multiplying them in the endomorphism ring, in the reversed
 order. -/

@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Lie.Filtration.Eigenvalue
 import Mathlib.Algebra.DirectSum.Decomposition
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.BaseChange
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.Order.SupIndep
@@ -31,7 +32,9 @@ Over an arbitrary, not necessarily flat, coefficient algebra `B` the Lie algebra
 parabolic and unipotent subgroups are the scalar extensions of the corresponding steps of the weight
 filtration of the adjoint representation
 (`BialgHom.tangentScalarExtensionEquiv_mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff`,
-`BialgHom.tangentScalarExtensionEquiv_mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff`).
+`BialgHom.tangentScalarExtensionEquiv_mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff`). It
+follows that the cotangent space of the dynamic unipotent subgroup is projective
+(`BialgHom.projective_cotangentSpace_quotient_unipotentDefiningHopfIdeal`).
 
 Consequently the dynamic parabolic has the full Lie algebra exactly when the cocharacter has no
 negative adjoint weights (`BialgHom.lieSubalgebra_parabolicDefiningHopfIdeal_eq_top_iff`). The
@@ -44,6 +47,11 @@ has zero Lie algebra exactly when the cocharacter has no positive adjoint weight
 cocharacter has the opposite adjoint weights (`BialgHom.adjointWeightSpace_oppositeCocharacter`),
 so the Lie algebras of the dynamic unipotent subgroup and the opposite dynamic parabolic are
 complementary (`BialgHom.isCompl_lieSubalgebra_unipotent_parabolic_oppositeCocharacter`).
+
+A homomorphism whose differential is injective detects membership in the Lie algebras of the
+dynamic parabolic and unipotent subgroups
+(`BialgHom.derivationComp_mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff`,
+`BialgHom.derivationComp_mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff`).
 
 These statements use the existing adjoint comodule and its internal weight decomposition.
 They assume finite projectivity of the augmentation cotangent module, but impose no field,
@@ -240,6 +248,80 @@ theorem tangentScalarExtensionEquiv_mem_lieSubalgebra_unipotentDefiningHopfIdeal
   simp only [forall_comm (α := H), hlt,
     forall_tangentScalarExtensionEquiv_coeff_conjugationAlgHom_eq_zero_iff]
 
+/-- **The cotangent space of the dynamic unipotent subgroup is projective**, because the formation
+of its Lie algebra commutes with every extension of scalars. No smoothness is assumed. -/
+instance projective_cotangentSpace_quotient_unipotentDefiningHopfIdeal
+    (l : H →ₐc[R] LaurentPolynomial R) :
+    Module.Projective R
+      (Bialgebra.CotangentSpace R (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)) :=
+  HopfIdeal.projective_cotangentSpace_quotient_of_forall_mem_iff _ _ fun _ _ _ _ ↦
+    l.tangentScalarExtensionEquiv_mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff
+
+/-- A homomorphism with injective differential detects the vanishing of a weight component of a
+tangent vector. -/
+private theorem forall_derivationComp_coeff_conjugationAlgHom_eq_zero_iff {H' : Type*}
+    [CommRing H'] [HopfAlgebra R H'] {φ : H' →ₐc[R] H}
+    (hφ : Function.Injective (derivationComp (B := B) φ))
+    (l : H →ₐc[R] LaurentPolynomial R) {A : Derivation R H (Bialgebra.CounitAlgebra R H B)}
+    {n : ℤ} :
+    (∀ h, derivationComp (B := B) φ A ((conjugationAlgHom (l.comp φ) h).coeff n) = 0) ↔
+      ∀ h, A ((conjugationAlgHom l h).coeff n) = 0 := by
+  have hA (k : H') : Bialgebra.CounitAlgebra.algEquivSelf R H' B
+      (derivationComp (B := B) φ A ((conjugationAlgHom (l.comp φ) k).coeff n)) =
+        Bialgebra.CounitAlgebra.algEquivSelf R H B
+          (A ((conjugationAlgHom l (φ k)).coeff n)) := by
+    rw [algEquivSelf_derivationComp_apply, φ.coeff_conjugationAlgHom_map, BialgHom.coe_toAlgHom]
+  refine ⟨fun h ↦ ?_, fun h k ↦ ?_⟩
+  · obtain ⟨x, rfl⟩ := Derivation.tangentScalarExtensionEquiv.surjective A
+    -- The component `y` of weight `n` is a tangent vector killed by the differential.
+    let y := (l.cocharacterWeightProj
+      (Module.Dual R (Bialgebra.CotangentSpace R H)) n).baseChange B x
+    have hy : Derivation.tangentScalarExtensionEquiv (A := H) y = 0 := by
+      refine hφ (Derivation.ext fun k ↦ ?_)
+      apply (Bialgebra.CounitAlgebra.algEquivSelf R H' B).injective
+      rw [map_zero (derivationComp (B := B) φ), _root_.zero_apply, ← h k, hA,
+        algEquivSelf_derivationComp_apply, tangentScalarExtensionEquiv_coeff_conjugationAlgHom,
+        BialgHom.coe_toAlgHom]
+    intro k
+    rw [tangentScalarExtensionEquiv_coeff_conjugationAlgHom, hy, _root_.zero_apply]
+  · apply (Bialgebra.CounitAlgebra.algEquivSelf R H' B).injective
+    rw [hA, h, map_zero, map_zero]
+
+/-- **A homomorphism with injective differential detects the Lie algebra of a dynamic parabolic**:
+let `l` be a cocharacter of `Spec H`, and let `φ : H' →ₐc[R] H` represent a homomorphism
+`Spec H → Spec H'` whose differential is injective on `B`-valued tangent vectors. Then `A` lies in
+the Lie algebra of the dynamic parabolic of `l` exactly when its image lies in that of the dynamic
+parabolic of the image of `l`. -/
+theorem derivationComp_mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff {H' : Type*}
+    [CommRing H'] [HopfAlgebra R H'] {φ : H' →ₐc[R] H}
+    (hφ : Function.Injective (derivationComp (B := B) φ))
+    (l : H →ₐc[R] LaurentPolynomial R) {A : Derivation R H (Bialgebra.CounitAlgebra R H B)} :
+    derivationComp (B := B) φ A ∈
+        (parabolicDefiningHopfIdeal (l.comp φ)).lieSubalgebra (B := B) ↔
+      A ∈ (parabolicDefiningHopfIdeal l).lieSubalgebra (B := B) := by
+  rw [mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff,
+    mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff]
+  have hiff (n : ℤ) :=
+    forall_derivationComp_coeff_conjugationAlgHom_eq_zero_iff hφ l (A := A) (n := n)
+  exact ⟨fun h k n hn ↦ (hiff n).mp (fun k ↦ h k n hn) k,
+    fun h k n hn ↦ (hiff n).mpr (fun k ↦ h k n hn) k⟩
+
+/-- A homomorphism with injective differential detects the Lie algebra of the dynamic unipotent
+subgroup of a cocharacter. -/
+theorem derivationComp_mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff {H' : Type*}
+    [CommRing H'] [HopfAlgebra R H'] {φ : H' →ₐc[R] H}
+    (hφ : Function.Injective (derivationComp (B := B) φ))
+    (l : H →ₐc[R] LaurentPolynomial R) {A : Derivation R H (Bialgebra.CounitAlgebra R H B)} :
+    derivationComp (B := B) φ A ∈
+        (l.comp φ).unipotentDefiningHopfIdeal.lieSubalgebra (B := B) ↔
+      A ∈ l.unipotentDefiningHopfIdeal.lieSubalgebra (B := B) := by
+  rw [mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff,
+    mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff]
+  have hiff (n : ℤ) :=
+    forall_derivationComp_coeff_conjugationAlgHom_eq_zero_iff hφ l (A := A) (n := n)
+  exact ⟨fun h k n hn ↦ (hiff n).mp (fun k ↦ h k n hn) k,
+    fun h k n hn ↦ (hiff n).mpr (fun k ↦ h k n hn) k⟩
+
 end ScalarExtension
 
 /-- The sum of a set of adjoint weight spaces is characterized by vanishing of the
@@ -333,14 +415,6 @@ theorem lieSubalgebra_leviDefiningHopfIdeal_toSubmodule
         ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l)
         (Multiplicative.ofAdd (0 : ℤ))).map
         (Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R)).toLinearMap := by
-  have hopp (h : H) (n : ℤ) :
-      (Cocharacter.conjugationAlgHom l.oppositeCocharacter h).coeff n =
-        (Cocharacter.conjugationAlgHom l h).coeff (-n) := by
-    have hc := congrArg (fun p : WithConv (H →ₐ[R] LaurentPolynomial H) ↦ (p.ofConv h).coeff n)
-      (Cocharacter.conjugate_oppositeCocharacter l (toConv (AlgHom.id R H)))
-    simpa only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
-      AlgHom.restrictScalars_apply, AlgEquiv.coe_toAlgHom, LaurentPolynomial.invert_apply,
-      Cocharacter.coeff_conjugate, AlgHom.id_apply] using hc
   ext d
   obtain ⟨x, rfl⟩ := (Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R)).surjective d
   rw [Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply, LieSubalgebra.mem_toSubmodule,
@@ -354,10 +428,11 @@ theorem lieSubalgebra_leviDefiningHopfIdeal_toSubmodule
   · rintro ⟨h₁, h₂⟩ h n hn
     rcases lt_or_gt_of_ne hn with hlt | hgt
     · exact h₁ h n hlt
-    · simpa only [hopp, neg_neg] using h₂ h (-n) (neg_neg_of_pos hgt)
+    · simpa only [coeff_conjugationAlgHom_oppositeCocharacter, neg_neg] using
+        h₂ h (-n) (neg_neg_of_pos hgt)
   · intro h
     refine ⟨fun a n hn ↦ h a n hn.ne, fun a n hn ↦ ?_⟩
-    rw [hopp]
+    rw [coeff_conjugationAlgHom_oppositeCocharacter]
     exact h a (-n) (neg_pos.mpr hn).ne'
 
 /-- **The dynamic parabolic has the full Lie algebra exactly when the cocharacter has no negative

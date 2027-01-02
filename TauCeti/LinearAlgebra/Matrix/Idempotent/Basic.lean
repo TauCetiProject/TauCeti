@@ -13,12 +13,14 @@ public import TauCeti.Algebra.Module.Projective.Complement
 public import TauCeti.Data.Matrix.Block
 public import TauCeti.Data.Matrix.Mul
 public import TauCeti.LinearAlgebra.End.Idempotent
+public import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 public import TauCeti.LinearAlgebra.Matrix.Range
 public import TauCeti.LinearAlgebra.Matrix.ToLin
 public import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.Algebra.Ring.Pi
 import TauCeti.Data.Matrix.Composition
 import TauCeti.Data.Matrix.Basic
+import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart.Triangular
 
 /-!
 # Finitely generated projective modules from idempotent matrices

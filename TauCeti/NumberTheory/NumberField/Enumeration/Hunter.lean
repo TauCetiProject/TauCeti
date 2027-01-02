@@ -11,15 +11,17 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.Basic
 public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
-import Mathlib.NumberTheory.NumberField.Norm
+import Mathlib.RingTheory.IntegralClosure.IntegralRestrict
 import Mathlib.RingTheory.Localization.NormTrace
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 import TauCeti.Analysis.InnerProductSpace.Gram.Projection
+import TauCeti.Analysis.InnerProductSpace.OrthonormalSplitting
 import TauCeti.Data.Int.Round
-import TauCeti.LinearAlgebra.Unimodular.Basis
+import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.NumberTheory.NumberField.Discriminant.OfIntegralBasis
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
+import TauCeti.RingTheory.Trace.RingHom
 
 /-!
 # Hunter's theorem
@@ -41,20 +43,29 @@ matrix `A` of size `n - 1` has a nonzero integer vector `x` with `xᵀ A x ≤ �
 Then `K` has an algebraic integer `θ ∉ ℚ` with `0 ≤ Tr θ ≤ n / 2` and
 `T₂(θ) ≤ (Tr θ) ^ 2 / n + Γ (|discr K| / n) ^ (1/(n-1))`.
 
-The proof works in the lattice `𝓞 K / ℤ`, of rank `n - 1`. The quadratic form
-`Q(x) = T₂(x) - (Tr x) ^ 2 / n` is the squared norm of the projection of `t2Vector K x` away from
-`t2Vector K 1`, so it vanishes on `ℤ` and descends to `𝓞 K / ℤ`. Complete `1` to a `ℤ`-basis
-`(1, c₁, …, c_{n-1})` of `𝓞 K` (possible since `𝓞 K ∩ ℚ = ℤ` makes `𝓞 K / ℤ` torsion-free).
-The Gram matrix `A` of `Q` in the `cᵢ` is the Schur complement of the corner `n` in the `T₂` Gram
-matrix of the basis, so `n · det A = |discr K|`
-(`Matrix.det_gram_sumElim_eq_mul_det_gram_starProjection`), and `A` is
-positive definite. Admissibility gives `x ≠ 0` with `Q(∑ xᵢ cᵢ) ≤ Γ (|discr K| / n) ^ (1/(n-1))`.
-Finally `θ ↦ ±θ + k` with `k ∈ ℤ` changes `Tr θ` to `±Tr θ + n k` and leaves `Q` unchanged, which
-puts the trace in `[0, n/2]`.
+It is the case `F = ℚ` of **Martinet's relative form** (`TauCeti.NumberField.hunter_relative`),
+for a subfield `F` of `K` with `m = [F : ℚ]` and `m' = [K : F]`. Let `Γ` be admissible in rank
+`n - m` and let `R ⊆ 𝓞 F` meet every class of `𝓞 F` modulo `m'`. Then `K` has an algebraic
+integer `θ ∉ F` with `Tr_{K/F} θ ∈ R` and
+`T₂(θ) ≤ T₂_F (Tr_{K/F} θ) / m' + Γ (|discr K| / (m' ^ m |discr F|)) ^ (1/(n-m))`.
+For `F = ℚ`, take for `R` the integers `r` with `2 |r| ≤ n`, and replace `θ` by `-θ` if its trace
+is negative.
 
-The hypothesis on `Γ` is written out rather than named. In degree one it cannot hold: the empty
-matrix is positive definite and has no nonzero integer vector. So the theorem needs no separate
-hypothesis `2 ≤ n`.
+The proof works in the lattice `𝓞 K / 𝓞 F`, of rank `n - m`. On `F` the `T₂` form of `K` is `m'`
+times that of `F`, and the projection of `t2Vector K x` to the real span of `F` is the vector of
+`Tr_{K/F} x / m'` (`TauCeti.NumberField.inner_t2Vector_algebraMap`). So the quadratic form
+`Q(x) = T₂(x) - T₂_F (Tr_{K/F} x) / m'` is the squared norm of the projection of `t2Vector K x` away
+from `F`; it vanishes on `𝓞 F` and descends to `𝓞 K / 𝓞 F`. Since `𝓞 K ∩ F = 𝓞 F`, every `ℤ`-basis
+of `𝓞 F` extends to one of `𝓞 K` (`NumberField.RingOfIntegers.exists_basis_sum_algebraMap`). The
+`T₂` Gram determinant of `𝓞 F` inside `K` is `m' ^ m |discr F|`, so the Gram matrix `A` of `Q` on
+the complementary basis vectors has determinant `|discr K| / (m' ^ m |discr F|)`
+(`Matrix.det_gram_sumElim_eq_mul_det_gram_starProjection`), and `A` is positive definite.
+Admissibility gives `x ≠ 0` with `xᵀ A x ≤ Γ (det A) ^ (1/(n-m))`. Finally `θ ↦ θ - c` with
+`c ∈ 𝓞 F` changes `Tr_{K/F} θ` by `m' c` and leaves `Q` unchanged, which puts the trace in `R`.
+
+The hypothesis on `Γ` is written out rather than named. For `K = F` it cannot hold: the empty
+matrix is positive definite and has no nonzero integer vector. So the theorems need no separate
+hypothesis `2 ≤ [K : F]`.
 
 ## Main definitions
 
@@ -68,13 +79,19 @@ hypothesis `2 ≤ n`.
 * `TauCeti.NumberField.ofReal_inner_t2Vector`: `⟪t2Vector K x, t2Vector K y⟫ = ∑_σ conj (σ x) σ y`.
 * `TauCeti.NumberField.det_gram_t2Vector`: the `T₂` Gram determinant of a `ℤ`-basis of `𝓞 K` is
   `|discr K|`.
+* `TauCeti.NumberField.inner_t2Vector_algebraMap`: for `a ∈ F ⊆ K` and `x ∈ K`,
+  `⟪t2Vector K a, t2Vector K x⟫ = ⟪t2Vector F a, t2Vector F (Tr_{K/F} x)⟫`.
+* `TauCeti.NumberField.inner_t2Vector_algebraMap_algebraMap`: on `F`, the `T₂` form of `K` is
+  `[K : F]` times that of `F`.
+* `TauCeti.NumberField.hunter_relative`: Martinet's relative form of Hunter's theorem.
 * `TauCeti.NumberField.hunter`: Hunter's theorem.
 
 ## References
 
 * J. Martinet, *Méthodes géométriques dans la recherche des petits discriminants*, Séminaire de
   Théorie des Nombres, Paris 1983–84, Progr. Math. 59, Birkhäuser 1985, 147–179; corrected author
-  version, Proposition 2.3, Theorem 2.6 and Corollary 2.9, and the trace reduction on p. 9.
+  version, Proposition 2.3, Theorem 2.6, Theorem 2.8 and Corollary 2.9, and the trace reduction on
+  p. 9.
 * J. Hunter, *The minimum discriminants of quintic fields*, Proc. Glasgow Math. Assoc. 3 (1957),
   57–67, Theorem 1.
 * H. Cohen, *A Course in Computational Algebraic Number Theory*, GTM 138, Springer 1993, §6.4.1.
@@ -172,99 +189,203 @@ theorem det_gram_t2Vector {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Basis 
   rw [← hnorm]
   exact Complex.ofReal_injective (by simpa using h)
 
-variable (K) in
-/-- The projection `t2Vector K x - (Tr x / n) • t2Vector K 1` of the `T₂` vector of `x` away from
-the `T₂` vector of `1`, where `n = [K : ℚ]`. -/
-private noncomputable def projT2 : K →+ EuclideanSpace ℂ (K →+* ℂ) :=
-  AddMonoidHom.mk' (fun x ↦ t2Vector K x -
-      ((Algebra.trace ℚ K x : ℝ) / finrank ℚ K) • t2Vector K 1)
-    fun x y ↦ by simp only [map_add, Rat.cast_add, add_div, add_smul]; abel
+end TauCeti.NumberField
 
-private theorem projT2_apply (x : K) : projT2 K x =
-    t2Vector K x - ((Algebra.trace ℚ K x : ℝ) / finrank ℚ K) • t2Vector K 1 :=
-  (rfl)
+/-! ### Martinet's relative form -/
 
-/-- `T₂(x) = Q(x) + (Tr x) ^ 2 / n`, where `Q(x) = ‖projT2 K x‖ ^ 2`. -/
-private theorem sum_norm_sq_eq_norm_projT2_sq_add (x : K) :
-    ∑ σ : K →+* ℂ, ‖σ x‖ ^ 2 =
-      ‖projT2 K x‖ ^ 2 + (Algebra.trace ℚ K x : ℝ) ^ 2 / finrank ℚ K := by
-  have hn : (finrank ℚ K : ℝ) ≠ 0 := by exact_mod_cast finrank_pos.ne'
-  -- The scalar action on the Euclidean space is `WithLp`'s, which `rw` does not identify with
-  -- the inner-product-space action reducibly; the term `real_inner_smul_right` unifies them.
-  have hinner : ⟪t2Vector K x, ((Algebra.trace ℚ K x : ℝ) / finrank ℚ K) • t2Vector K 1⟫_ℝ =
-      (Algebra.trace ℚ K x : ℝ) / finrank ℚ K * Algebra.trace ℚ K x :=
-    (real_inner_smul_right (t2Vector K x) (t2Vector K 1) _).trans
-      (by rw [real_inner_comm, inner_t2Vector_one])
-  rw [projT2_apply, norm_sub_sq_real, norm_smul, mul_pow, norm_t2Vector_one_sq, hinner,
-    norm_t2Vector_sq, Real.norm_eq_abs, sq_abs]
-  field_simp
-  ring
+namespace TauCeti.NumberField
 
-/-- `Q` vanishes on the integers. -/
-private theorem projT2_intCast (k : ℤ) : projT2 K (k : K) = 0 := by
-  have hn : (finrank ℚ K : ℝ) ≠ 0 := by exact_mod_cast finrank_pos.ne'
-  have hk : (k : K) = algebraMap ℚ K k := (map_intCast _ k).symm
-  have ht : t2Vector K (k : K) = k • t2Vector K 1 := by rw [← map_zsmul, zsmul_one]
-  rw [projT2_apply, ht, hk, Algebra.trace_algebraMap]
-  simp [hn, ← Int.cast_smul_eq_zsmul ℝ]
+variable {F K : Type*} [Field F] [NumberField F] [Field K] [NumberField K] [Algebra F K]
 
-/-- The Gram matrix of `Q` in the basis `e (inr j)` of `𝓞 K / ℤ` has determinant `|discr K| / n`:
-it is the Schur complement of the corner `n` in the `T₂` Gram matrix of the basis `e`. -/
-private theorem det_gram_projT2 {e : Basis (Unit ⊕ Fin (finrank ℚ K - 1)) ℤ (𝓞 K)}
-    (he : e (Sum.inl ()) = 1) :
-    (gram ℝ fun j ↦ projT2 K (e (Sum.inr j) : K)).det = |(discr K : ℝ)| / finrank ℚ K := by
-  have hn : (finrank ℚ K : ℝ) ≠ 0 := by exact_mod_cast finrank_pos.ne'
-  have hdet := det_gram_t2Vector e
+/-- The `T₂` form of `K` pairs the image of `a ∈ F` with `x ∈ K` as the `T₂` form of `F` pairs `a`
+with the relative trace `Tr_{K/F} x`: each `τ (Tr_{K/F} x)` is the sum of the `σ x` over the
+embeddings `σ` of `K` above `τ : F →+* ℂ`. -/
+theorem inner_t2Vector_algebraMap (a : F) (x : K) :
+    ⟪t2Vector K (algebraMap F K a), t2Vector K x⟫_ℝ =
+      ⟪t2Vector F a, t2Vector F (Algebra.trace F K x)⟫_ℝ := by
+  classical
+  apply Complex.ofReal_injective
+  rw [ofReal_inner_t2Vector, ofReal_inner_t2Vector]
+  have hfib (τ : F →+* ℂ) : τ (Algebra.trace F K x) =
+      ∑ σ : K →+* ℂ with σ.comp (algebraMap F K) = τ, σ x := by
+    simp only [τ.apply_trace_eq_finsum, ← finsum_mem_coe_finset, Finset.coe_filter,
+      Finset.mem_univ, true_and]
+  simp_rw [hfib, Finset.mul_sum]
+  rw [← Finset.sum_fiberwise Finset.univ (fun σ : K →+* ℂ ↦ σ.comp (algebraMap F K))
+    (fun σ ↦ conj (σ (algebraMap F K a)) * σ x)]
+  refine Finset.sum_congr rfl fun τ _ ↦ Finset.sum_congr rfl fun σ hσ ↦ ?_
+  rw [← (Finset.mem_filter.1 hσ).2, RingHom.comp_apply]
+
+/-- On `F`, the `T₂` form of `K` is `[K : F]` times the `T₂` form of `F`. -/
+theorem inner_t2Vector_algebraMap_algebraMap (a b : F) :
+    ⟪t2Vector K (algebraMap F K a), t2Vector K (algebraMap F K b)⟫_ℝ =
+      finrank F K * ⟪t2Vector F a, t2Vector F b⟫_ℝ := by
+  rw [inner_t2Vector_algebraMap, Algebra.trace_algebraMap, map_nsmul, ← Nat.cast_smul_eq_nsmul ℝ]
+  -- `rw` does not apply here: the scalar action is that of `WithLp`, which agrees with the action
+  -- of the inner product space only after unfolding instances.
+  exact real_inner_smul_right (t2Vector F a) (t2Vector F b) _
+
+variable (F K) in
+/-- The real span of the `T₂` vectors of the algebraic integers of `F`, inside the `T₂` space
+of `K`. -/
+private noncomputable def spanT2 : Submodule ℝ (EuclideanSpace ℂ (K →+* ℂ)) :=
+  Submodule.span ℝ (Set.range fun a : 𝓞 F ↦ t2Vector K (algebraMap F K a))
+
+omit [NumberField F] in
+private theorem t2Vector_algebraMap_mem_spanT2 (a : 𝓞 F) :
+    t2Vector K (algebraMap F K a) ∈ spanT2 F K :=
+  Submodule.subset_span (Set.mem_range_self a)
+
+/-- `t2Vector K x - t2Vector K (Tr_{K/F} x) / [K : F]` is orthogonal to `spanT2 F K`. -/
+private theorem t2Vector_sub_mem_orthogonal_spanT2 (x : K) :
+    t2Vector K x - (1 / (finrank F K : ℝ)) • t2Vector K (algebraMap F K (Algebra.trace F K x)) ∈
+      (spanT2 F K)ᗮ := by
+  have hm : (finrank F K : ℝ) ≠ 0 := mod_cast finrank_pos.ne'
+  unfold spanT2
+  refine Submodule.mem_orthogonal_span_range_iff.2 fun a ↦ ?_
+  rw [inner_sub_right, sub_eq_zero]
+  symm
+  -- As above, `real_inner_smul_right` is applied as a term because `rw` does not find it.
+  calc
+    _ = (1 / (finrank F K : ℝ)) * ⟪t2Vector K (algebraMap F K a),
+        t2Vector K (algebraMap F K (Algebra.trace F K x))⟫_ℝ := real_inner_smul_right _ _ _
+    _ = ⟪t2Vector K (algebraMap F K a), t2Vector K x⟫_ℝ := by
+      rw [inner_t2Vector_algebraMap_algebraMap, inner_t2Vector_algebraMap]
+      field_simp
+
+/-- `T₂(y) = Q(y) + T₂_F (Tr_{K/F} y) / [K : F]`, where `Q(y)` is the squared norm of the
+projection of `t2Vector K y` away from `F`. -/
+private theorem sum_norm_sq_eq_norm_starProjection_sq_add (y : 𝓞 K) :
+    ∑ σ : K →+* ℂ, ‖σ y‖ ^ 2 = ‖(spanT2 F K)ᗮ.starProjection (t2Vector K y)‖ ^ 2 +
+      (1 / finrank F K : ℝ) * ∑ τ : F →+* ℂ, ‖τ (Algebra.trace F K (y : K))‖ ^ 2 := by
+  set v := (1 / (finrank F K : ℝ)) • t2Vector K (algebraMap F K (Algebra.trace F K (y : K)))
+  have horth := t2Vector_sub_mem_orthogonal_spanT2 (F := F) (y : K)
+  have hv : v ∈ spanT2 F K := by
+    have ht := t2Vector_algebraMap_mem_spanT2 (K := K) (Algebra.intTrace (𝓞 F) (𝓞 K) y)
+    rw [RingOfIntegers.coe_eq_algebraMap, Algebra.algebraMap_intTrace (L := K)] at ht
+    exact Submodule.smul_mem _ _ ht
+  have hvn : ‖v‖ ^ 2 =
+      (1 / finrank F K : ℝ) * ∑ τ : F →+* ℂ, ‖τ (Algebra.trace F K (y : K))‖ ^ 2 := by
+    rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, ← real_inner_self_eq_norm_sq,
+      inner_t2Vector_algebraMap_algebraMap, real_inner_self_eq_norm_sq, norm_t2Vector_sq]
+    field_simp
+  rw [← norm_t2Vector_sq, Submodule.norm_sq_eq_add_norm_sq_starProjection _ (spanT2 F K),
+    Submodule.eq_starProjection_of_mem_orthogonal hv horth, hvn, add_comm]
+
+/-- The Gram matrix of `Q` in the basis `e (inr j)` of `𝓞 K / 𝓞 F` has determinant
+`|discr K| / ([K : F] ^ [F : ℚ] · |discr F|)`: the `T₂` Gram determinant of `𝓞 K` is that of
+`𝓞 F` inside `K`, which is `[K : F] ^ [F : ℚ] · |discr F|`, times that of the projections. -/
+private theorem det_gram_starProjection_spanT2 {b : Basis (Fin (finrank ℚ F)) ℤ (𝓞 F)}
+    {e : Basis (Fin (finrank ℚ F) ⊕ Fin (finrank ℚ K - finrank ℚ F)) ℤ (𝓞 K)}
+    (he : ∀ i, e (.inl i) = algebraMap (𝓞 F) (𝓞 K) (b i)) :
+    (gram ℝ fun j ↦ (spanT2 F K)ᗮ.starProjection (t2Vector K (e (.inr j)))).det =
+      |(discr K : ℝ)| / ((finrank F K : ℝ) ^ finrank ℚ F * |(discr F : ℝ)|) := by
+  set u := fun i ↦ t2Vector K (algebraMap F K (b i))
+  -- The `T₂` vectors of the `b i` span the same real subspace as those of all of `𝓞 F`.
+  have hspan : Submodule.span ℝ (Set.range u) = spanT2 F K := by
+    let g : 𝓞 F →ₗ[ℤ] EuclideanSpace ℂ (K →+* ℂ) :=
+      ((t2Vector K).comp ((algebraMap F K).comp (algebraMap (𝓞 F) F) : 𝓞 F →+ K)).toIntLinearMap
+    have hg : ⇑g = fun a : 𝓞 F ↦ t2Vector K (algebraMap F K a) := by
+      funext a
+      simp [g]
+    have h := Submodule.span_range_eq_span_range_comp_of_span_eq_top (S := ℝ) b.span_eq g
+    simpa only [hg, u, Function.comp_def, spanT2] using h.symm
+  have hgu : gram ℝ u = (finrank F K : ℝ) • gram ℝ fun i ↦ t2Vector F (b i) := by
+    ext i j
+    simp only [u, Matrix.smul_apply, smul_eq_mul, gram_apply, inner_t2Vector_algebraMap_algebraMap]
   have hfam : (fun i ↦ t2Vector K (e i : K)) =
-      Sum.elim (fun _ : Unit ↦ t2Vector K 1) fun j ↦ t2Vector K (e (Sum.inr j) : K) := by
+      Sum.elim u fun j ↦ t2Vector K (e (.inr j) : K) := by
     funext i
-    rcases i with _ | j
-    · simp [he]
-    · rfl
-  have hspan : Submodule.span ℝ (Set.range fun _ : Unit ↦ t2Vector K 1) = ℝ ∙ t2Vector K 1 := by
-    rw [Set.range_const]
-  rw [hfam, det_gram_sumElim_eq_mul_det_gram_starProjection _ _ hspan, det_unique, gram_apply,
-    real_inner_self_eq_norm_sq, norm_t2Vector_one_sq] at hdet
-  simp only [Submodule.starProjection_orthogonal_val, Submodule.starProjection_singleton,
-    norm_t2Vector_one_sq, inner_t2Vector_one, RCLike.ofReal_real_eq_id, id_eq,
-    ← projT2_apply] at hdet
-  rw [eq_div_iff hn, mul_comm, hdet]
+    rcases i with i | j
+    · simp [u, he, ← IsScalarTower.algebraMap_apply]
+    · rw [Sum.elim_inr]
+  have hdet := det_gram_t2Vector e
+  rw [hfam, det_gram_sumElim_eq_mul_det_gram_starProjection _ _ hspan, hgu, det_smul,
+    Fintype.card_fin, det_gram_t2Vector b] at hdet
+  have := discr_ne_zero F
+  have : 0 < finrank F K := finrank_pos
+  rw [eq_div_iff (by positivity), mul_comm, ← hdet]
 
-/-- **The trace reduction.** Replacing `θ₀` by `±θ₀ + k` with `k ∈ ℤ` puts its trace in `[0, n/2]`,
-changes neither `Q` nor whether it is rational. -/
-private theorem exists_trace_mem_and_norm_projT2_eq (θ₀ : 𝓞 K) :
-    ∃ θ : 𝓞 K, 0 ≤ Algebra.trace ℚ K (θ : K) ∧
-      Algebra.trace ℚ K (θ : K) ≤ (finrank ℚ K : ℚ) / 2 ∧
-      ‖projT2 K (θ : K)‖ = ‖projT2 K (θ₀ : K)‖ ∧
-      ((θ : K) ∈ Set.range (algebraMap ℚ K) → (θ₀ : K) ∈ Set.range (algebraMap ℚ K)) := by
-  -- Take `k₀ n` nearest to `t = Tr θ₀`, then the sign `s` of `t - k₀ n`; set `k = -s k₀`.
-  obtain ⟨s, k, hs, h0, h2⟩ : ∃ s k : ℤ, (s = 1 ∨ s = -1) ∧
-      0 ≤ s * Algebra.trace ℤ (𝓞 K) θ₀ + k * finrank ℚ K ∧
-      2 * (s * Algebra.trace ℤ (𝓞 K) θ₀ + k * finrank ℚ K) ≤ finrank ℚ K := by
-    have hn : (0 : ℤ) < finrank ℚ K := by exact_mod_cast finrank_pos
-    obtain ⟨c, hc⟩ := Int.exists_two_mul_abs_sub_mul_le (Algebra.trace ℤ (𝓞 K) θ₀) hn.ne'
-    rw [abs_of_pos hn] at hc
-    rcases abs_cases (Algebra.trace ℤ (𝓞 K) θ₀ - c * finrank ℚ K) with ⟨h, h'⟩ | ⟨h, h'⟩
-    · exact ⟨1, -c, Or.inl rfl, by linarith, by linarith⟩
-    · exact ⟨-1, c, Or.inr rfl, by linarith, by linarith⟩
-  have hcoe : ((s • θ₀ + k : 𝓞 K) : K) = s • (θ₀ : K) + algebraMap ℚ K k := by simp
-  have htr : Algebra.trace ℚ K ((s • θ₀ + k : 𝓞 K) : K) =
-      ((s * Algebra.trace ℤ (𝓞 K) θ₀ + k * finrank ℚ K : ℤ) : ℚ) := by
-    rw [hcoe, map_add, map_zsmul, Algebra.trace_algebraMap, ← Algebra.coe_trace_int]
-    push_cast
-    ring
-  refine ⟨s • θ₀ + k, ?_, ?_, ?_, ?_⟩
-  · rw [htr]
-    exact_mod_cast h0
-  · rw [htr, le_div_iff₀ two_pos]
-    exact_mod_cast (by linarith : (s * Algebra.trace ℤ (𝓞 K) θ₀ + k * finrank ℚ K) * 2 ≤
-      (finrank ℚ K : ℤ))
-  · rw [hcoe, map_add, map_zsmul, map_intCast, projT2_intCast, add_zero]
-    rcases hs with rfl | rfl <;> simp
-  · rintro ⟨q, hq⟩
-    refine ⟨s * (q - k), ?_⟩
-    rw [map_mul, map_sub, hq, hcoe]
-    rcases hs with rfl | rfl <;> simp
+/-- **The trace reduction.** Let `R` meet every class of `𝓞 F` modulo `[K : F]`. Replacing `θ₀` by
+`θ₀ - c` for a suitable `c ∈ 𝓞 F` changes `Tr_{K/F} θ₀` by `[K : F] c`, which puts it in `R`, and
+changes neither the projection away from `F` nor whether `θ₀` lies in `F`. -/
+private theorem exists_trace_mem_and_starProjection_eq {R : Set (𝓞 F)}
+    (hR : ∀ a : 𝓞 F, ∃ r ∈ R, a - r ∈ Ideal.span {(finrank F K : 𝓞 F)}) (θ₀ : 𝓞 K) :
+    ∃ θ : 𝓞 K, (∃ r ∈ R, Algebra.trace F K (θ : K) = r) ∧
+      (spanT2 F K)ᗮ.starProjection (t2Vector K θ) =
+        (spanT2 F K)ᗮ.starProjection (t2Vector K θ₀) ∧
+      ((θ : K) ∈ Set.range (algebraMap F K) → (θ₀ : K) ∈ Set.range (algebraMap F K)) := by
+  obtain ⟨r, hr, hdiv⟩ := hR (Algebra.intTrace (𝓞 F) (𝓞 K) θ₀)
+  obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.1 hdiv
+  have hc' := congrArg (algebraMap (𝓞 F) F) hc
+  rw [map_mul, map_sub, map_natCast, Algebra.algebraMap_intTrace (L := K)] at hc'
+  have hθ : ((θ₀ - algebraMap (𝓞 F) (𝓞 K) c : 𝓞 K) : K) = θ₀ - algebraMap F K c := by
+    simp [← IsScalarTower.algebraMap_apply]
+  refine ⟨θ₀ - algebraMap (𝓞 F) (𝓞 K) c, ⟨r, hr, ?_⟩, ?_, fun ⟨a, ha⟩ ↦ ⟨a + c, ?_⟩⟩
+  · rw [hθ, map_sub, Algebra.trace_algebraMap, nsmul_eq_mul]
+    linear_combination -hc'
+  · have h0 : (spanT2 F K)ᗮ.starProjection (t2Vector K (algebraMap F K c)) = 0 :=
+      Submodule.starProjection_orthogonal_apply_eq_zero (t2Vector_algebraMap_mem_spanT2 c)
+    rw [hθ, map_sub, map_sub, h0, sub_zero]
+  · rw [map_add, ha, hθ, sub_add_cancel]
+
+variable (F K) in
+/-- **The relative Hunter theorem** (Martinet). Let `m = [F : ℚ]` and `n = [K : ℚ]`, and let `Γ`
+be admissible in rank `n - m`: every positive definite real symmetric matrix `A` of that size has a
+nonzero integer vector `x` with `xᵀ A x ≤ Γ (det A) ^ (1/(n-m))`. Let `R ⊆ 𝓞 F` meet every class
+of `𝓞 F` modulo `[K : F]`. Then `K` has an algebraic integer `θ ∉ F` with `Tr_{K/F} θ ∈ R` and
+`∑_σ ‖σ θ‖ ^ 2 ≤ (1/[K : F]) ∑_τ ‖τ (Tr_{K/F} θ)‖ ^ 2 +
+  Γ (|discr K| / ([K : F] ^ m |discr F|)) ^ (1/(n-m))`,
+with `σ` running over the complex embeddings of `K` and `τ` over those of `F`.
+
+For `K = F` the hypothesis on `Γ` fails (the empty matrix is positive definite and has no nonzero
+integer vector), so the statement needs no hypothesis `2 ≤ [K : F]`. -/
+theorem hunter_relative {Γ : ℝ}
+    (hΓ : ∀ A : Matrix (Fin (finrank ℚ K - finrank ℚ F)) (Fin (finrank ℚ K - finrank ℚ F)) ℝ,
+      A.PosDef → ∃ x : Fin (finrank ℚ K - finrank ℚ F) → ℤ, x ≠ 0 ∧
+        (fun i ↦ (x i : ℝ)) ⬝ᵥ A *ᵥ (fun i ↦ (x i : ℝ)) ≤
+          Γ * A.det ^ (1 / ((finrank ℚ K : ℝ) - finrank ℚ F)))
+    {R : Set (𝓞 F)} (hR : ∀ a : 𝓞 F, ∃ r ∈ R, a - r ∈ Ideal.span {(finrank F K : 𝓞 F)}) :
+    ∃ θ : 𝓞 K, (θ : K) ∉ Set.range (algebraMap F K) ∧
+      (∃ r ∈ R, Algebra.trace F K (θ : K) = r) ∧
+      ∑ σ : K →+* ℂ, ‖σ θ‖ ^ 2 ≤
+        (1 / finrank F K : ℝ) * ∑ τ : F →+* ℂ, ‖τ (Algebra.trace F K (θ : K))‖ ^ 2 +
+          Γ * (|(discr K : ℝ)| / ((finrank F K : ℝ) ^ finrank ℚ F * |(discr F : ℝ)|)) ^
+            (1 / ((finrank ℚ K : ℝ) - finrank ℚ F)) := by
+  -- In a basis `e` of `𝓞 K` adapted to `𝓞 F`, the `e (inr j)` form a basis of `𝓞 K / 𝓞 F`, in
+  -- which `Q` has a positive definite Gram matrix `A`.
+  obtain ⟨e, he, hrepr⟩ := RingOfIntegers.exists_basis_sum_algebraMap K
+    (finBasisOfFinrankEq ℤ (𝓞 F) (RingOfIntegers.rank F))
+  set A := gram ℝ fun j ↦ (spanT2 F K)ᗮ.starProjection (t2Vector K (e (.inr j)))
+  have hA := det_gram_starProjection_spanT2 he
+  have hApos : A.PosDef := by
+    rw [(posSemidef_gram ℝ _).posDef_iff_det_ne_zero, hA]
+    have := discr_ne_zero K
+    have := discr_ne_zero F
+    have : 0 < finrank F K := finrank_pos
+    positivity
+  obtain ⟨x, hx0, hxA⟩ := hΓ A hApos
+  -- The lattice vector `θ₀ = ∑ x j • e (inr j)` has `Q(θ₀) = xᵀ A x`.
+  set θ₀ : 𝓞 K := ∑ j, x j • e (.inr j)
+  have hQ : ‖(spanT2 F K)ᗮ.starProjection (t2Vector K θ₀)‖ ^ 2 =
+      (fun i ↦ (x i : ℝ)) ⬝ᵥ A *ᵥ (fun i ↦ (x i : ℝ)) := by
+    have h := star_dotProduct_gram_mulVec (𝕜 := ℝ)
+      (fun j ↦ (spanT2 F K)ᗮ.starProjection (t2Vector K (e (.inr j)))) (fun i ↦ (x i : ℝ))
+      (fun i ↦ (x i : ℝ))
+    rw [star_trivial, real_inner_self_eq_norm_sq] at h
+    rw [h]
+    simp only [θ₀, map_sum, map_zsmul, Int.cast_smul_eq_zsmul]
+  -- Shift `θ₀` by an element of `𝓞 F` to put its trace in `R`.
+  obtain ⟨θ, htr, hQθ, hmem⟩ := exists_trace_mem_and_starProjection_eq hR θ₀
+  refine ⟨θ, fun hθ ↦ hx0 (funext fun j ↦ ?_), htr, ?_⟩
+  · -- `θ₀` is not in `F`, since its coordinates `x` off `𝓞 F` do not vanish.
+    have h1 := hrepr θ₀ ((RingOfIntegers.mem_range_algebraMap_iff_coe_mem_range θ₀).2 (hmem hθ)) j
+    simp only [θ₀, map_sum, map_zsmul, Basis.repr_self] at h1
+    simpa [Finsupp.single_apply] using h1
+  · rw [sum_norm_sq_eq_norm_starProjection_sq_add (F := F), hQθ, hQ, ← hA]
+    linarith
+
+/-! ### Hunter's theorem -/
 
 variable (K) in
 /-- **Hunter's theorem.** Let `Γ` be admissible in rank `n - 1`, where `n = [K : ℚ]`: every
@@ -272,8 +393,9 @@ positive definite real symmetric matrix `A` of size `n - 1` has a nonzero intege
 `xᵀ A x ≤ Γ (det A) ^ (1/(n-1))`. Then `K` has an algebraic integer `θ ∉ ℚ` with
 `0 ≤ Tr θ ≤ n / 2` and `∑_σ ‖σ θ‖ ^ 2 ≤ (Tr θ) ^ 2 / n + Γ (|discr K| / n) ^ (1/(n-1))`.
 
-In degree one the hypothesis on `Γ` fails (the empty matrix is positive definite and has no
-nonzero integer vector), so the statement needs no hypothesis `2 ≤ n`. -/
+It is the case `F = ℚ` of `hunter_relative`. In degree one the hypothesis on `Γ` fails (the empty
+matrix is positive definite and has no nonzero integer vector), so the statement needs no hypothesis
+`2 ≤ n`. -/
 theorem hunter {Γ : ℝ} (hΓ : ∀ A : Matrix (Fin (finrank ℚ K - 1)) (Fin (finrank ℚ K - 1)) ℝ,
       A.PosDef → ∃ x : Fin (finrank ℚ K - 1) → ℤ, x ≠ 0 ∧
         (fun i ↦ (x i : ℝ)) ⬝ᵥ A *ᵥ (fun i ↦ (x i : ℝ)) ≤
@@ -282,45 +404,38 @@ theorem hunter {Γ : ℝ} (hΓ : ∀ A : Matrix (Fin (finrank ℚ K - 1)) (Fin (
       0 ≤ Algebra.trace ℚ K (θ : K) ∧ Algebra.trace ℚ K (θ : K) ≤ (finrank ℚ K : ℚ) / 2 ∧
       ∑ σ : K →+* ℂ, ‖σ θ‖ ^ 2 ≤ (Algebra.trace ℚ K (θ : K) : ℝ) ^ 2 / finrank ℚ K +
         Γ * (|(discr K : ℝ)| / finrank ℚ K) ^ (1 / ((finrank ℚ K : ℝ) - 1)) := by
-  -- Complete `1` to a basis `e` of `𝓞 K`; the `e (inr j)` form a basis of `𝓞 K / ℤ`, in which
-  -- `Q` has the positive definite Gram matrix `A` of determinant `|discr K| / n`.
-  have hrank : finrank ℤ (𝓞 K) = finrank ℚ K - 1 + 1 := by
-    have := finrank_pos (R := ℚ) (M := K)
-    rw [RingOfIntegers.rank]
-    omega
-  obtain ⟨b, hb⟩ := Module.Free.exists_basis_zero_eq_one hrank
-  set e := b.reindex ((finSuccEquiv _).trans
-    ((Equiv.optionEquivSumPUnit _).trans (Equiv.sumComm _ Unit)))
-  have he : e (Sum.inl ()) = 1 := by simp [e, hb]
-  set A := gram ℝ fun j ↦ projT2 K (e (Sum.inr j) : K)
-  have hA : A.det = |(discr K : ℝ)| / finrank ℚ K := det_gram_projT2 he
-  have hApos : A.PosDef := by
-    rw [(posSemidef_gram ℝ _).posDef_iff_det_ne_zero, hA]
-    have := discr_ne_zero K
-    have : 0 < finrank ℚ K := finrank_pos
-    positivity
-  obtain ⟨x, hx0, hxA⟩ := hΓ A hApos
-  -- The lattice vector `θ₀ = ∑ x j • e (inr j)` has `Q(θ₀) = xᵀ A x`.
-  set θ₀ : 𝓞 K := ∑ j, x j • e (Sum.inr j)
-  have hQ : ‖projT2 K (θ₀ : K)‖ ^ 2 =
-      (fun i ↦ (x i : ℝ)) ⬝ᵥ A *ᵥ (fun i ↦ (x i : ℝ)) := by
-    have h := star_dotProduct_gram_mulVec (𝕜 := ℝ) (fun j ↦ projT2 K (e (Sum.inr j) : K))
-      (fun i ↦ (x i : ℝ)) (fun i ↦ (x i : ℝ))
-    rw [star_trivial, real_inner_self_eq_norm_sq] at h
-    rw [h]
-    simp only [θ₀, map_sum, map_zsmul, Int.cast_smul_eq_zsmul]
-  -- Reduce the trace into `[0, n / 2]`.
-  obtain ⟨θ, h0, h2, hnorm, hrat⟩ := exists_trace_mem_and_norm_projT2_eq θ₀
-  refine ⟨θ, fun hθ ↦ ?_, h0, h2, ?_⟩
-  · -- `θ₀` is not an integer, since its coordinates `x` in the basis `e` do not vanish.
-    obtain ⟨m, hm⟩ := RingOfIntegers.exists_intCast_eq_of_coe_mem_range (hrat hθ)
-    refine hx0 (funext fun j ↦ ?_)
-    have h1 : e.repr θ₀ (Sum.inr j) = x j := by
-      simp only [θ₀, map_sum, map_zsmul, Basis.repr_self]
-      simp [Finsupp.single_apply]
-    rw [← hm, ← zsmul_one, ← he, map_zsmul, Basis.repr_self] at h1
-    simpa using h1.symm
-  · rw [sum_norm_sq_eq_norm_projT2_sq_add, hnorm, hQ, ← hA]
-    linarith
+  have hn : (0 : ℤ) < finrank ℚ K := mod_cast finrank_pos
+  -- The integers `r` with `2 |r| ≤ n` meet every class of `ℤ` modulo `n`.
+  have hR (a : 𝓞 ℚ) : ∃ r ∈ {r : 𝓞 ℚ | 2 * |(r : ℚ)| ≤ finrank ℚ K},
+      a - r ∈ Ideal.span {(finrank ℚ K : 𝓞 ℚ)} := by
+    obtain ⟨k, rfl⟩ := RingOfIntegers.exists_intCast_eq_of_coe_mem_range (y := a)
+      ⟨(a : ℚ), Algebra.algebraMap_self_apply _⟩
+    obtain ⟨c, hc⟩ := Int.exists_two_mul_abs_sub_mul_le k hn.ne'
+    rw [abs_of_pos hn] at hc
+    refine ⟨((k - c * finrank ℚ K : ℤ) : 𝓞 ℚ), ?_,
+      Ideal.mem_span_singleton'.2 ⟨c, by push_cast; ring⟩⟩
+    rw [Set.mem_ofPred_eq, RingOfIntegers.coe_eq_algebraMap, map_intCast]
+    exact_mod_cast hc
+  obtain ⟨θ, hθ, ⟨r, hr, htr⟩, hsum⟩ :=
+    hunter_relative ℚ K (by rw [finrank_self, Nat.cast_one]; exact hΓ) hR
+  -- Over `ℚ` the trace term is `(Tr θ) ^ 2 / n`, and `[K : ℚ] ^ 1 · |discr ℚ| = n`.
+  simp only [eq_ratCast, Complex.norm_ratCast, sq_abs, Finset.sum_const, Finset.card_univ,
+    Embeddings.card, finrank_self, one_smul, pow_one, Rat.numberField_discr, Int.cast_one,
+    abs_one, mul_one, Nat.cast_one, one_div_mul_eq_div] at hsum
+  have hle : 2 * |Algebra.trace ℚ K (θ : K)| ≤ finrank ℚ K := by
+    rw [htr]
+    exact Set.mem_ofPred_eq.mp hr
+  rcases le_total 0 (Algebra.trace ℚ K (θ : K)) with h0 | h0
+  · refine ⟨θ, hθ, h0, by rw [abs_of_nonneg h0] at hle; linarith, hsum⟩
+  · -- Replace `θ` by `-θ`: this negates the trace and leaves `T₂` unchanged.
+    have hneg : ((-θ : 𝓞 K) : K) = -(θ : K) := by simp only [map_neg]
+    refine ⟨-θ, fun ⟨q, hq⟩ ↦ hθ ⟨-q, by rw [map_neg, hq, hneg, neg_neg]⟩, ?_, ?_, ?_⟩
+    · rw [hneg, map_neg]
+      linarith
+    · rw [hneg, map_neg]
+      rw [abs_of_nonpos h0] at hle
+      linarith
+    · simp only [hneg, map_neg, norm_neg, Rat.cast_neg, neg_sq]
+      exact hsum
 
 end TauCeti.NumberField

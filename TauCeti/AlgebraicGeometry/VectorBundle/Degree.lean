@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Biproduct
 public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 public import TauCeti.AlgebraicGeometry.Curves.Cohomology.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
+public import TauCeti.AlgebraicGeometry.VectorBundle.LineBundleAction
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.Cohomology.Skyscraper
 public import TauCeti.AlgebraicGeometry.VectorBundle.EulerCharacteristic
@@ -22,6 +23,7 @@ import TauCeti.AlgebraicGeometry.VectorBundle.DimensionOne
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.DimensionOne
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Extension.Roof
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk
+import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Flat.Degree
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Cohomology.PushforwardAcyclic.Affine
@@ -42,6 +44,7 @@ import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Devissage
 import TauCeti.AlgebraicGeometry.IdealSheaf.EulerCharacteristic
 import TauCeti.AlgebraicGeometry.IdealSheaf.PushforwardSubscheme
+import TauCeti.CategoryTheory.Abelian.CommSq.ShortExact
 
 /-!
 # The degree of a vector bundle on a curve
@@ -74,8 +77,11 @@ closed subscheme finite over `k`, tensoring with a vector bundle `V` of rank `s`
 `deg (V ⊗ E) - s · deg E` is unchanged by such a modification of `E`. On a scheme locally of
 finite type over `k` this applies to every quotient `T` supported on finitely many points, which
 is the direct image of a sheaf on its scheme-theoretic support, a closed subscheme finite over `k`
-(`AlgebraicGeometry.Scheme.Modules.eulerCharBelow_tensor_of_finite_support`). On a curve every
-quotient whose stalk at the generic point vanishes has finite support.
+(`AlgebraicGeometry.Scheme.Modules.eulerCharBelow_tensor_of_finite_support`). On a proper scheme of
+dimension at most one, the quotient of a vector bundle by a subsheaf that is a vector bundle of the
+same rank vanishes at the generic points and so has finite support
+(`FiniteLocallyFreeSheaf.finite_setOf_nontrivial_stalk_cokernel`): there the formula holds for every
+such modification.
 
 Twisting by an effective Cartier divisor `D` changes the degree by `r · deg D`. The exact sequence
 `0 ⟶ E(-D) ⟶ E ⟶ E|_D ⟶ 0` and the triviality of `E|_D` on the finite scheme `D` give
@@ -174,23 +180,24 @@ Lemma 0AYZ).
   hypotheses are discharged on every proper scheme of dimension at most one, reducible and
   nonreduced ones included;
 * `FixedRank.vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact`: for a short exact sequence
-  `0 ⟶ E₁ ⟶ E₂ ⟶ T ⟶ 0` with `E₁` and `E₂` of the same rank, `deg E₂ = deg E₁ + χ(X, T)`, and
-  `FixedRank.vectorBundleDegree_elementaryModification`, its case `T = κ(x)ₓ`, where the degree
-  drops by `[κ(x) : k]`; the first holds on every proper scheme of dimension at most one
-  (`vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_topologicalKrullDim_le_one`), and
-  there are curve versions
-  `FixedRank.vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_isCurveOver` and
-  `FixedRank.vectorBundleDegree_elementaryModification_of_isCurveOver`;
+  `0 ⟶ E₁ ⟶ E₂ ⟶ T ⟶ 0` with `E₁` and `E₂` of the same rank, `deg E₂ = deg E₁ + χ(X, T)`, given
+  the finiteness and vanishing of cohomology it reads, and
+  `FixedRank.vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_topologicalKrullDim_le_one`,
+  where these hypotheses are discharged on every proper scheme of dimension at most one;
+* `FixedRank.vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_subsingleton_cohomology_one`:
+  the same formula if `H¹(X, T) = 0`, without a condition on `H²(X, E₁)`;
+* `FixedRank.vectorBundleDegree_elementaryModification`: its case `T = κ(x)ₓ`, where the degree
+  drops by `[κ(x) : k]`, given only finiteness of cohomology since `H¹(X, κ(x)ₓ) = 0`, and
+  `FixedRank.vectorBundleDegree_elementaryModification_of_isProper` on every proper scheme;
 * `FixedRank.vectorBundleDegree_tensor_eq_add_mul_eulerCharBelow_of_shortExact`: for such a
   sequence whose quotient `T = ι_* G` comes from an affine scheme with finitely many closed points,
-  and a vector bundle `V` of rank `s`, `deg (V ⊗ E₂) = deg (V ⊗ E₁) + s · χ(X, T)`, with curve
-  version
-  `FixedRank.vectorBundleDegree_tensor_eq_add_mul_eulerCharBelow_of_shortExact_of_isCurveOver`;
+  and a vector bundle `V` of rank `s`, `deg (V ⊗ E₂) = deg (V ⊗ E₁) + s · χ(X, T)`;
 * `FixedRank.vectorBundleDegree_tensor_eq_add_mul_eulerCharBelow_of_shortExact_of_finite_support`:
   the same formula for a quotient `T` supported on finitely many points of a scheme locally of
-  finite type over `k`, with curve version
-`vectorBundleDegree_tensor_eq_add_mul_eulerCharBelow_of_shortExact_of_finite_support_of_isCurveOver`
-  on proper integral curves;
+  finite type over `k`, and
+`vectorBundleDegree_tensor_eq_add_mul_eulerCharBelow_of_shortExact_of_topologicalKrullDim_le_one`
+  for every such sequence on a proper scheme of dimension at most one, where `T` has finite
+  support;
 * `FixedRank.vectorBundleDegree_baseChange`: the degree of the pullback of `E` to `X_K` for a
   field extension `K / k` is the degree of `E`;
 * `FixedRank.vectorBundleDegree_twist_toInvertibleSheaf`: `deg E(-D) = deg E - r · deg D` for an
@@ -212,6 +219,8 @@ Lemma 0AYZ).
   `FixedRank.vectorBundleDegree_twist`: `deg (V ⊗ 𝒪_X^r) = r · deg V`, and
   `deg (V ⊗ E) = r · deg V + s · deg E` and `deg (E ⊗ L) = deg E + r · deg L` for a line bundle `L`
   on a proper scheme of dimension at most one, reducible and nonreduced ones included;
+* `FixedRank.vectorBundleDegree_actionObj`: the last formula for the action `L ⊙ₗ E` of line bundles
+  on vector bundles;
 * `FixedRank.vectorBundleDegree_eq_mul_of_forall_isCurveOver`: on a proper scheme of dimension at
   most one, `deg V = c · deg W` as soon as `deg (V|_C) = c · deg (W|_C)` on every integral closed
   curve `C`;
@@ -425,7 +434,6 @@ theorem vectorBundleDegree_add_of_shortExact_of_topologicalKrullDim_le_one
   have := finite_cohomology_of_isProper k E₂.obj.obj 0
   have := finite_cohomology_of_isProper k E₂.obj.obj 1
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
-  have : X.IsSeparated := .of_isSeparated (X ↘ Spec (.of k))
   exact vectorBundleDegree_add_of_shortExact k hS hr
     (Scheme.Modules.subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one _ hX 2 le_rfl)
 
@@ -452,26 +460,60 @@ theorem vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact {g : E₂.obj.obj
   rw [vectorBundleDegree_def, vectorBundleDegree_def]
   linear_combination h
 
+/-- **The degree under a modification with acyclic quotient.** For a short exact sequence
+`0 ⟶ E₁ ⟶ E₂ ⟶ T ⟶ 0` of sheaves of modules in which `E₁` and `E₂` are vector bundles of the same
+constant rank, with `H¹(X, E₁)` and `H⁰(X, E₂)` finite-dimensional and `H¹(X, T) = 0`, the degrees
+differ by the Euler characteristic of the quotient: `deg E₂ = deg E₁ + χ(X, T)`. No vanishing of
+`H²(X, E₁)` is needed. -/
+theorem vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_subsingleton_cohomology_one
+    {g : E₂.obj.obj ⟶ T} {w : f ≫ g = 0} (hS : (ShortComplex.mk f g w).ShortExact)
+    [FiniteDimensional k (Scheme.Modules.Cohomology E₁.obj.obj 1)]
+    [FiniteDimensional k (Scheme.Modules.Cohomology E₂.obj.obj 0)]
+    (hT : Subsingleton (Scheme.Modules.Cohomology T 1)) :
+    vectorBundleDegree k E₂ = vectorBundleDegree k E₁ + eulerCharBelow k X T 2 := by
+  -- `H¹(X, E₂)` lies between `H¹(X, E₁)` and `H¹(X, T) = 0`.
+  have : FiniteDimensional k (Scheme.Modules.Cohomology E₂.obj.obj 1) :=
+    finite_cohomology_X₂ k X hS 1
+  -- The connecting map `H¹(X, T) ⟶ H²(X, E₁)`, which the truncation cuts off, vanishes.
+  have h := eulerCharBelow_eq_add_of_cohomologyδ_eq_zero k hS 1
+    (fun i hi hi₀ ↦ by obtain rfl : i = 1 := (by omega); infer_instance)
+    (fun i hi ↦ by interval_cases i <;> infer_instance)
+    (LinearMap.ext fun y ↦ by rw [hT.elim y 0, map_zero, LinearMap.zero_apply])
+  rw [vectorBundleDegree_def, vectorBundleDegree_def]
+  linear_combination h
+
 /-- **The degree of an elementary modification.** If `E₁` is the kernel of a surjection
 `E₂ ⟶ κ(x)ₓ` from a vector bundle onto the skyscraper sheaf of the residue field at a point `x`,
 and `E₁` is again a vector bundle of the same constant rank, then
-`deg E₂ = deg E₁ + [κ(x) : k]`, under the finiteness and vanishing hypotheses of
-`vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact`. -/
+`deg E₂ = deg E₁ + [κ(x) : k]`, given finite-dimensional `H¹(X, E₁)` and `H⁰(X, E₂)`. No vanishing
+of `H²(X, E₁)` is needed, as `H¹(X, κ(x)ₓ) = 0`. -/
 theorem vectorBundleDegree_elementaryModification {x : X}
     {g : E₂.obj.obj ⟶ Scheme.skyscraperResidueField x} {w : f ≫ g = 0}
     (hS : (ShortComplex.mk f g w).ShortExact)
     [FiniteDimensional k (Scheme.Modules.Cohomology E₁.obj.obj 1)]
-    [FiniteDimensional k (Scheme.Modules.Cohomology E₂.obj.obj 0)]
-    [FiniteDimensional k (Scheme.Modules.Cohomology E₂.obj.obj 1)]
-    (hvan : Subsingleton (Scheme.Modules.Cohomology E₁.obj.obj 2)) :
+    [FiniteDimensional k (Scheme.Modules.Cohomology E₂.obj.obj 0)] :
     vectorBundleDegree k E₂ = vectorBundleDegree k E₁ + (X ↘ Spec (.of k)).residueDegree x := by
-  rw [vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact k hS hvan,
-    Scheme.eulerCharBelow_skyscraperResidueField]
+  rw [← Scheme.eulerCharBelow_skyscraperResidueField k x]
+  exact vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_subsingleton_cohomology_one k hS
+    inferInstance
 
-/-- **The degree under a modification in dimension at most one.** On a scheme of dimension at most
-one, proper over `k`, reducible and nonreduced ones included, for every short exact sequence
-`0 ⟶ E₁ ⟶ E₂ ⟶ T ⟶ 0` of sheaves of modules in which `E₁` and `E₂` are vector bundles of the same
-constant rank, `deg E₂ = deg E₁ + χ(X, T)`. -/
+/-- **The degree of an elementary modification on a proper scheme.** On a scheme `X` proper over
+`k`, of any dimension and possibly reducible or nonreduced, if `E₁` is the kernel of a surjection
+`E₂ ⟶ κ(x)ₓ` from a vector bundle onto the skyscraper sheaf of the residue field at a point `x`,
+and `E₁` is again a vector bundle of the same constant rank, then
+`deg E₂ = deg E₁ + [κ(x) : k]`. -/
+theorem vectorBundleDegree_elementaryModification_of_isProper [IsProper (X ↘ Spec (.of k))]
+    {x : X} {g : E₂.obj.obj ⟶ Scheme.skyscraperResidueField x} {w : f ≫ g = 0}
+    (hS : (ShortComplex.mk f g w).ShortExact) :
+    vectorBundleDegree k E₂ = vectorBundleDegree k E₁ + (X ↘ Spec (.of k)).residueDegree x := by
+  have := finite_cohomology_of_isProper k E₁.obj.obj 1
+  have := finite_cohomology_of_isProper k E₂.obj.obj 0
+  exact vectorBundleDegree_elementaryModification k hS
+
+/-- **The degree under a modification** on a proper scheme `X` of dimension at most one over `k`,
+possibly reducible or nonreduced. For every short exact sequence `0 ⟶ E₁ ⟶ E₂ ⟶ T ⟶ 0` of sheaves
+of modules in which `E₁` and `E₂` are vector bundles of the same constant rank,
+`deg E₂ = deg E₁ + χ(X, T)`. -/
 theorem vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_topologicalKrullDim_le_one
     [IsProper (X ↘ Spec (.of k))] (hX : topologicalKrullDim X ≤ 1) {g : E₂.obj.obj ⟶ T}
     {w : f ≫ g = 0} (hS : (ShortComplex.mk f g w).ShortExact) :
@@ -480,29 +522,8 @@ theorem vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_topologicalKru
   have := finite_cohomology_of_isProper k E₂.obj.obj 0
   have := finite_cohomology_of_isProper k E₂.obj.obj 1
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
-  have : X.IsSeparated := .of_isSeparated (X ↘ Spec (.of k))
   exact vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact k hS
     (subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one _ hX 2 le_rfl)
-
-/-- **The degree under a modification on a curve.** On a proper integral curve over `k`, possibly
-singular, for every short exact sequence `0 ⟶ E₁ ⟶ E₂ ⟶ T ⟶ 0` of sheaves of modules in which
-`E₁` and `E₂` are vector bundles of the same constant rank, `deg E₂ = deg E₁ + χ(X, T)`. -/
-theorem vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_isCurveOver [X.IsCurveOver k]
-    {g : E₂.obj.obj ⟶ T} {w : f ≫ g = 0} (hS : (ShortComplex.mk f g w).ShortExact) :
-    vectorBundleDegree k E₂ = vectorBundleDegree k E₁ + eulerCharBelow k X T 2 :=
-  vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_topologicalKrullDim_le_one k
-    (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le hS
-
-/-- **The degree of an elementary modification on a curve.** On a proper integral curve over `k`,
-possibly singular, if `E₁` is the kernel of a surjection `E₂ ⟶ κ(x)ₓ` from a vector bundle onto the
-skyscraper sheaf of the residue field at a point `x`, and `E₁` is again a vector bundle of the same
-constant rank, then `deg E₂ = deg E₁ + [κ(x) : k]`. -/
-theorem vectorBundleDegree_elementaryModification_of_isCurveOver [X.IsCurveOver k] {x : X}
-    {g : E₂.obj.obj ⟶ Scheme.skyscraperResidueField x} {w : f ≫ g = 0}
-    (hS : (ShortComplex.mk f g w).ShortExact) :
-    vectorBundleDegree k E₂ = vectorBundleDegree k E₁ + (X ↘ Spec (.of k)).residueDegree x := by
-  rw [vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_isCurveOver k hS,
-    Scheme.eulerCharBelow_skyscraperResidueField]
 
 open MonoidalCategory in
 /-- Tensoring a modification `0 ⟶ E₁ ⟶ E₂ ⟶ T ⟶ 0` of vector bundles of the same constant rank
@@ -546,25 +567,6 @@ theorem vectorBundleDegree_tensor_eq_add_mul_eulerCharBelow_of_shortExact {Z : S
   rw [← Scheme.Hom.eulerCharBelow_tensor_pushforward ι k V G 2]
   exact vectorBundleDegree_tensor_eq_add_eulerCharBelow_tensor_of_shortExact k hS V hvan
 
-/-- **Tensoring a modification with a vector bundle on a curve.** On a proper integral curve over
-`k`, possibly singular, let `0 ⟶ E₁ ⟶ E₂ ⟶ ι_* G ⟶ 0` be a short exact sequence in which `E₁` and
-`E₂` are vector bundles of the same constant rank and the quotient is the direct image of a sheaf
-`G` along a morphism `ι : Z ⟶ X` from an affine scheme with finitely many closed points, for
-instance a closed subscheme finite over `k`. Then for every vector bundle `V` of constant rank `s`,
-`deg (V ⊗ E₂) = deg (V ⊗ E₁) + s · χ(X, ι_* G)`. Together with `deg E₂ = deg E₁ + χ(X, ι_* G)`, this
-says that `deg (V ⊗ E) - s · deg E` is unchanged by such a modification of `E`. -/
-theorem vectorBundleDegree_tensor_eq_add_mul_eulerCharBelow_of_shortExact_of_isCurveOver
-    [X.IsCurveOver k] {Z : Scheme.{u}} [IsAffine Z] [Finite (MaximalSpectrum Γ(Z, ⊤))] {ι : Z ⟶ X}
-    {G : Z.Modules} {g : E₂.obj.obj ⟶ (Scheme.Modules.pushforward ι).obj G} {w : f ≫ g = 0}
-    (hS : (ShortComplex.mk f g w).ShortExact) {s : ℕ} (V : FixedRank X s) :
-    vectorBundleDegree k (V.tensor E₂) = vectorBundleDegree k (V.tensor E₁) +
-      s * eulerCharBelow k X ((Scheme.Modules.pushforward ι).obj G) 2 := by
-  have := finite_cohomology_of_isProper k (V.tensor E₁).obj.obj 1
-  have := finite_cohomology_of_isProper k (V.tensor E₂).obj.obj 0
-  have := finite_cohomology_of_isProper k (V.tensor E₂).obj.obj 1
-  exact vectorBundleDegree_tensor_eq_add_mul_eulerCharBelow_of_shortExact k hS V
-    ((V.tensor E₁).subsingleton_cohomology_of_two_le_of_isCurveOver k 2 le_rfl)
-
 /-- **Tensoring a modification with finitely supported cokernel.** Let `X` be locally of finite
 type over `k` and `0 ⟶ E₁ ⟶ E₂ ⟶ T ⟶ 0` a short exact sequence in which `E₁` and `E₂` are vector
 bundles of the same constant rank and the quotient `T` is supported on finitely many points. Let
@@ -589,25 +591,33 @@ theorem vectorBundleDegree_tensor_eq_add_mul_eulerCharBelow_of_shortExact_of_fin
   rw [← Scheme.Modules.eulerCharBelow_tensor_of_finite_support k V T hT 2]
   exact vectorBundleDegree_tensor_eq_add_eulerCharBelow_tensor_of_shortExact k hS V hvan
 
-/-- **Tensoring a modification with finitely supported cokernel on a curve.** On a proper integral
-curve over `k`, possibly singular, let `0 ⟶ E₁ ⟶ E₂ ⟶ T ⟶ 0` be a short exact sequence in which `E₁`
-and `E₂` are vector bundles of the same constant rank and the quotient `T` is supported on finitely
-many points. Then for every vector bundle `V` of constant rank `s`,
-`deg (V ⊗ E₂) = deg (V ⊗ E₁) + s · χ(X, T)`. A quotient whose stalk at the generic point vanishes
-has finite support
-(`Scheme.Modules.finite_setOf_nontrivial_stalk_of_subsingleton_stalk_genericPoint`). -/
+/-- **Tensoring a modification with a vector bundle** on a proper scheme `X` of dimension at most
+one over `k`, possibly reducible or nonreduced. Let `0 ⟶ E₁ ⟶ E₂ ⟶ T ⟶ 0` be a short exact
+sequence in which `E₁` and `E₂` are vector bundles of the same constant rank. Then for every vector
+bundle `V` of constant rank `s`, `deg (V ⊗ E₂) = deg (V ⊗ E₁) + s · χ(X, T)`. The quotient `T` is
+supported on finitely many points, as it vanishes at the generic points of `X`
+(`FiniteLocallyFreeSheaf.finite_setOf_nontrivial_stalk_cokernel`). Together with
+`deg E₂ = deg E₁ + χ(X, T)`, this says that `deg (V ⊗ E) - s · deg E` is unchanged by such a
+modification of `E`. -/
 theorem
-  vectorBundleDegree_tensor_eq_add_mul_eulerCharBelow_of_shortExact_of_finite_support_of_isCurveOver
-    [X.IsCurveOver k]
-    {g : E₂.obj.obj ⟶ T} {w : f ≫ g = 0} (hS : (ShortComplex.mk f g w).ShortExact)
-    (hT : {x : X | Nontrivial (T.presheaf.stalk x)}.Finite) {s : ℕ} (V : FixedRank X s) :
+  vectorBundleDegree_tensor_eq_add_mul_eulerCharBelow_of_shortExact_of_topologicalKrullDim_le_one
+    [IsProper (X ↘ Spec (.of k))] (hX : topologicalKrullDim X ≤ 1) {g : E₂.obj.obj ⟶ T}
+    {w : f ≫ g = 0} (hS : (ShortComplex.mk f g w).ShortExact) {s : ℕ} (V : FixedRank X s) :
     vectorBundleDegree k (V.tensor E₂) = vectorBundleDegree k (V.tensor E₁) +
       s * eulerCharBelow k X T 2 := by
   have := finite_cohomology_of_isProper k (V.tensor E₁).obj.obj 1
   have := finite_cohomology_of_isProper k (V.tensor E₂).obj.obj 0
   have := finite_cohomology_of_isProper k (V.tensor E₂).obj.obj 1
-  exact vectorBundleDegree_tensor_eq_add_mul_eulerCharBelow_of_shortExact_of_finite_support k hS hT
-    V ((V.tensor E₁).subsingleton_cohomology_of_two_le_of_isCurveOver k 2 le_rfl)
+  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
+  -- `T` is the cokernel of the monomorphism `f` of vector bundles of the same rank, so it has
+  -- finite support.
+  have : Mono (ObjectProperty.homMk f : E₁.obj ⟶ E₂.obj).hom := hS.mono_f
+  have hf := FiniteLocallyFreeSheaf.finite_setOf_nontrivial_stalk_cokernel hX
+    (ObjectProperty.homMk f) fun x _ ↦ (E₁.rank_apply x).trans (E₂.rank_apply x).symm
+  let e : cokernel f ≅ T := colimit.isoColimitCocone ⟨_, hS.gIsCokernel⟩
+  exact vectorBundleDegree_tensor_eq_add_mul_eulerCharBelow_of_shortExact_of_finite_support k hS
+    (hf.subset (Scheme.Modules.Hom.setOf_nontrivial_stalk_subset_of_epi e.hom))
+    V (subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one _ hX 2 le_rfl)
 
 end Modification
 
@@ -915,6 +925,17 @@ theorem vectorBundleDegree_twist [IsProper (X ↘ Spec (.of k))] (hX : topologic
   push_cast at h
   linear_combination h
 
+open MonoidalCategory.MonoidalLeftAction in
+/-- **The degree under the action of a line bundle.** On a scheme `X` proper over `k` and of
+dimension at most one, acting on a vector bundle of rank `r` by a line bundle `L`, that is,
+tensoring it with `L` on the left, changes its degree by `r · deg L`. -/
+theorem vectorBundleDegree_actionObj [IsProper (X ↘ Spec (.of k))] (hX : topologicalKrullDim X ≤ 1)
+    (L : InvertibleSheaf X) (E : FixedRank X r) :
+    vectorBundleDegree k (L ⊙ₗ E) = vectorBundleDegree k E + r * L.eulerDegree k := by
+  rw [← vectorBundleDegree_twist k hX]
+  exact vectorBundleDegree_congr k
+    ((ObjectProperty.ι _).mapIso ((ObjectProperty.ι _).mapIso (actionObjIsoTwist L E)))
+
 end Tensor
 
 section CurveComponents
@@ -986,20 +1007,15 @@ private theorem eulerCharBelow_tensor_sub_mul_eq_of_forall_isCurveOver
   let δ (M : X.Modules) : ℤ :=
     (eulerCharBelow k X (V.obj.obj ⊗ M) 2 - s * eulerCharBelow k X M 2) -
       c * (eulerCharBelow k X (W.obj.obj ⊗ M) 2 - t * eulerCharBelow k X M 2)
-  have : X.IsSeparated := .of_isSeparated (X ↘ Spec (.of k))
   have hδ (S : ShortComplex X.Modules) (hS : S.ShortExact) [S.X₁.IsFinitePresentation]
       [S.X₂.IsFinitePresentation] : δ S.X₂ = δ S.X₁ + δ S.X₃ := by
-    -- The connecting maps `H¹ → H²` vanish, since `H²` of a quasi-coherent sheaf vanishes in
-    -- dimension at most one. The twisted sequences start with `E ⊗ S.X₁` (`tensorLeft_obj`),
-    -- which instance search does not see through, so their quasi-coherence is passed by hand.
-    have h₀ (T : ShortComplex X.Modules) (hT : T.ShortExact) (_ : T.X₁.IsQuasicoherent) :
+    -- The connecting maps `H¹ → H²` vanish, since `H²` vanishes in dimension at most one.
+    have h₀ (T : ShortComplex X.Modules) (hT : T.ShortExact) :
         Scheme.Modules.cohomologyδBaseLinear k X hT 1 2 rfl = 0 :=
       have := subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one T.X₁ hX 2 le_rfl
       LinearMap.ext fun _ ↦ Subsingleton.elim _ _
-    have hV := eulerCharBelow_tensor_sub_mul_add_of_shortExact k V hS 1 (h₀ S hS inferInstance)
-      (h₀ _ _ (inferInstanceAs (V.obj.obj ⊗ S.X₁).IsQuasicoherent))
-    have hW := eulerCharBelow_tensor_sub_mul_add_of_shortExact k W hS 1 (h₀ S hS inferInstance)
-      (h₀ _ _ (inferInstanceAs (W.obj.obj ⊗ S.X₁).IsQuasicoherent))
+    have hV := eulerCharBelow_tensor_sub_mul_add_of_shortExact k V hS 1 (h₀ S hS) (h₀ _ _)
+    have hW := eulerCharBelow_tensor_sub_mul_add_of_shortExact k W hS 1 (h₀ S hS) (h₀ _ _)
     simp only [δ]
     linear_combination hV - c * hW
   suffices δ F = 0 by simp only [δ] at this; linear_combination this
@@ -1307,18 +1323,11 @@ theorem degree_add_degree_eq_of_shortExact_shortComplex [IsProper (X ↘ Spec (.
     {t : E₁.obj ⟶ E₂.obj} {l : E₁.obj ⟶ E₃.obj} {r : E₂.obj ⟶ E₄.obj} {b : E₃.obj ⟶ E₄.obj}
     (sq : CommSq t l r b) (h : sq.shortComplex.ShortExact) :
     degree k E₁ + degree k E₄ = degree k E₂ + degree k E₃ := by
-  have := Limits.preservesBinaryBiproducts_of_preservesBinaryProducts
-    (Scheme.Modules.isFiniteLocallyFree X).ι
-  let e : (E₂ ⊞ E₃).obj ≅ E₂.obj ⊞ E₃.obj :=
-    (Scheme.Modules.isFiniteLocallyFree X).ι.mapBiprod E₂ E₃
-  let S : ShortComplex X.Modules := .mk (sq.shortComplex.f ≫ e.inv) (e.hom ≫ sq.shortComplex.g)
-    (by rw [Category.assoc, e.inv_hom_id_assoc, sq.shortComplex.zero])
-  have hS : S.ShortExact := ShortComplex.shortExact_of_iso
-    (ShortComplex.isoMk (S₁ := sq.shortComplex) (S₂ := S) (Iso.refl E₁.obj) e.symm (Iso.refl E₄.obj)
-      (Category.id_comp _)
-      ((e.inv_hom_id_assoc _).trans (Category.comp_id _).symm)) h
   rw [← degree_biprod k E₂ E₃]
-  exact (degree_add_of_shortExact k hX hS).symm
+  exact (degree_add_of_shortExact k hX (F := E₂ ⊞ E₃)
+    (shortExact_map_shortComplex_of_bicartesianSq_hom (t := ObjectProperty.homMk t)
+      (l := ObjectProperty.homMk l) (r := ObjectProperty.homMk r) (b := ObjectProperty.homMk b)
+      (.of_shortExact_shortComplex sq h))).symm
 
 /-- On an irreducible scheme of dimension at most one, proper over `k`, a morphism `E ⟶ F` of vector
 bundles of the same rank that is a monomorphism of sheaves gives `deg E ≤ deg F`. -/

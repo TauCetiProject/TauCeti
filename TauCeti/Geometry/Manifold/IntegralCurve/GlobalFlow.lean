@@ -32,7 +32,8 @@ use is a compact invariant region of a field that blows up elsewhere, such as th
 ## Main declarations
 
 * `TauCeti.globalFlow`: the flow of a complete `C¹` vector field;
-  `TauCeti.flowOf_eq_globalFlow`: it agrees with the maximal flow `flowOf`.
+  `TauCeti.flowOf_eq_globalFlow`: it agrees with the maximal flow `flowOf`;
+  `ContMDiff.globalFlow_neg`: the flow of `-v` is the reversed flow of `v`.
 * `TauCeti.isMIntegralCurve_globalFlow`: its orbits are integral curves of the field.
 * `TauCeti.apply_globalFlow_eq_sub`: a function `f` with `df(v) = -1` on a band decreases at unit
   speed along the flow while the flow stays in the band;
@@ -108,6 +109,14 @@ theorem globalFlow_apply (t : ℝ) (x : M) :
 theorem flowOf_eq_globalFlow : flowOf v = globalFlow v hv hcomplete := by
   funext t x
   rw [flowOf_apply, globalFlow_apply]
+
+/-- The global flow of the opposite of a complete `C¹` field is the reversed flow. The manifold is
+Hausdorff, boundaryless and `C¹`, modelled on a complete normed space. -/
+theorem _root_.ContMDiff.globalFlow_neg :
+    globalFlow (-v) hv.neg_section hcomplete.neg = (globalFlow v hv hcomplete).reverse := by
+  ext t x
+  rw [Flow.reverse_apply, globalFlow_apply, globalFlow_apply, ← flowOf_apply, ← flowOf_apply,
+    hv.flowOf_neg]
 
 /-- The orbits of the flow are integral curves of the field. -/
 theorem isMIntegralCurve_globalFlow (x : M) :
@@ -234,7 +243,7 @@ theorem eventually_apply_globalFlow_eq_sub {f : M → ℝ} {W : Set M}
 theorem globalFlow_eq_of_isMIntegralCurve {γ : ℝ → M} (hγ : IsMIntegralCurve γ v) (t : ℝ) :
     globalFlow v hv hcomplete t (γ 0) = γ t := by
   rw [← flowOf_eq_globalFlow hv hcomplete]
-  exact flowOf_eq_of_isMIntegralCurve hv hγ t
+  exact hγ.flowOf_eq (fun _ ↦ hv _) t
 
 /-- An integral curve of the field on a preconnected set `s` of times containing `0` agrees on `s`
 with the orbit of the flow through its value at `0`. -/

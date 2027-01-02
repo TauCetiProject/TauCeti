@@ -67,8 +67,8 @@ The Moore free loop space `MooreFreeLoopSpace X` is homotopy equivalent to `C(S�
   characters invariant under change of base point is constant on the path components of the
   Moore free loop space.
 * `TauCeti.MooreFreeLoopSpace.signExponent`: for a family of characters with values in `ℤˣ`, the
-  exponent `0` or `-1` of a free Moore loop, constant on path components
-  (`TauCeti.MooreFreeLoopSpace.signExponent_eq_of_joined`).
+  exponent `0` or `-1` of a free Moore loop. It is constant on path components when the family is
+  invariant under change of base point (`TauCeti.MooreFreeLoopSpace.signExponent_eq_of_joined`).
 * `TauCeti.MooreFreeLoopSpace.apply_fundamentalGroupHom_toMooreLoop_map`,
   `TauCeti.MooreFreeLoopSpace.signExponent_map`: characters of free Moore loops and their sign
   exponents are natural under free loop maps, for the family of characters pulled back along the

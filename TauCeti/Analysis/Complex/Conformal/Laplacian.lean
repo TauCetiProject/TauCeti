@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Harmonic.Basic
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
-import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import Mathlib.Analysis.Complex.Isometry
 import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 import TauCeti.Analysis.Calculus.FDeriv.RestrictScalars
-import TauCeti.Analysis.Complex.OperatorNorm
-import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Comp
 
 /-!
 # The planar Laplacian under holomorphic maps
@@ -21,19 +21,25 @@ and `f` is a real `C²` function near `m z`, then
 `Δ (f ∘ m) z = ‖m' z‖² • Δ f (m z)`.
 
 The real derivative of `m` is multiplication by `m' z`, a rotation followed by a dilation by
-`‖m' z‖`, and the trace of the Hessian of `f` over the orthogonal pair `m' z, i m' z` is
-`‖m' z‖²` times its trace over `1, i`. The second derivative of `m` contributes the term
-`Df (m z) (Δ m z)`, which vanishes because holomorphic functions are harmonic.
+`‖m' z‖`, so this is a case of the conformal change of variables
+`ContDiffAt.laplacian_fun_comp_of_fderiv_eq_smul`. The second derivative of `m` contributes the
+term `Df (m z) (Δ m z)`, which vanishes because holomorphic functions are harmonic.
 
 This is the rule by which Möbius transformations of the upper half-plane pass through the
 hyperbolic Laplacian; the automorphy factors of a slash action pass through it by the product rule
 with a holomorphic factor
 (`TauCeti.laplacian_fun_mul_eq_mul_laplacian_add_deriv_mul_conjWirtingerDeriv`).
 
+In particular harmonic functions pull back to harmonic functions under holomorphic maps, which is
+what makes harmonicity a notion on Riemann surfaces, independent of the chart.
+
 ## Main results
 
 * `TauCeti.laplacian_comp_eq_norm_deriv_sq_smul`: `Δ (f ∘ m) z = ‖m' z‖² • Δ f (m z)` for `m`
   holomorphic at `z`.
+* `InnerProductSpace.HarmonicAt.comp_analyticAt`,
+  `InnerProductSpace.HarmonicOnNhd.comp_analyticOnNhd`: a harmonic function composed with a
+  holomorphic map is harmonic.
 
 ## References
 
@@ -43,7 +49,7 @@ with a holomorphic factor
 
 public section
 
-open Complex Filter InnerProductSpace Laplacian Topology
+open Complex InnerProductSpace Laplacian
 
 namespace TauCeti
 
@@ -54,19 +60,32 @@ and `f` is real `C²` at `m z`, then `Δ (f ∘ m) z = ‖m' z‖² • Δ f (m 
 theorem laplacian_comp_eq_norm_deriv_sq_smul {f : ℂ → F} {m : ℂ → ℂ} {z : ℂ}
     (hf : ContDiffAt ℝ 2 f (m z)) (hm : ContDiffAt ℂ 2 m z) :
     Δ (f ∘ m) z = ‖deriv m z‖ ^ 2 • Δ f (m z) := by
-  have hmℝ : ContDiffAt ℝ 2 m z := hm.restrict_scalars ℝ
-  have hd (v : ℂ) : fderiv ℝ m z v = v * deriv m z :=
-    (hm.differentiableAt (by norm_num)).fderiv_restrictScalars_eq_smul_deriv ℝ v
+  -- The derivative of `m` is a rotation followed by the dilation by `‖m' z‖`.
+  have hd : fderiv ℝ m z = ‖deriv m z‖ •
+      (rotation (Circle.exp (arg (deriv m z))) : ℂ →L[ℝ] ℂ) := by
+    ext1 v
+    rw [(hm.differentiableAt (by norm_num)).fderiv_restrictScalars_eq_smul_deriv ℝ v]
+    conv_lhs => rw [← norm_mul_exp_arg_mul_I (deriv m z)]
+    simp [mul_comm, mul_assoc]
   -- The second derivative of `m` enters only through `Δ m z`, which is zero.
   have hΔm : Δ m z = 0 := hm.harmonicAt.2.self_of_nhds
-  have hsymm := (hf.isSymmSndFDerivAt (by simp)) 1 I
-  rw [laplacian_eq_iteratedFDeriv_complexPlane] at hΔm ⊢
-  rw [laplacian_eq_iteratedFDeriv_complexPlane]
-  simp only [iteratedFDeriv_two_apply, Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val_fin_one] at hΔm ⊢
-  rw [fderiv_fderiv_comp_apply hf hmℝ, fderiv_fderiv_comp_apply hf hmℝ, hd, hd,
-    add_add_add_comm, ← map_add, hΔm, map_zero, add_zero]
-  simpa [mul_comm] using
-    (fderiv ℝ (fderiv ℝ f) (m z)).apply_add_apply_I_mul_eq_norm_sq_smul hsymm (deriv m z)
+  simpa [hΔm] using! hf.laplacian_fun_comp_of_fderiv_eq_smul (hm.restrict_scalars ℝ) hd
+
+/-- **Harmonic functions pull back under holomorphic maps.** If `f` is harmonic at `m z` and `m` is
+holomorphic at `z`, then `f ∘ m` is harmonic at `z`. -/
+theorem _root_.InnerProductSpace.HarmonicAt.comp_analyticAt {f : ℂ → F} {m : ℂ → ℂ} {z : ℂ}
+    (hf : HarmonicAt f (m z)) (hm : AnalyticAt ℂ m z) : HarmonicAt (f ∘ m) z := by
+  refine ⟨hf.1.comp z (hm.contDiffAt.restrict_scalars ℝ), ?_⟩
+  filter_upwards [hm.continuousAt.eventually hf.eventually, hm.eventually_analyticAt]
+    with w hw hmw
+  rw [laplacian_comp_eq_norm_deriv_sq_smul hw.1 hmw.contDiffAt, hw.2.self_of_nhds, Pi.zero_apply,
+    smul_zero, Pi.zero_apply]
+
+/-- A function harmonic on `s`, composed with a map holomorphic on `t` that sends `t` into `s`, is
+harmonic on `t`. -/
+theorem _root_.InnerProductSpace.HarmonicOnNhd.comp_analyticOnNhd {f : ℂ → F} {m : ℂ → ℂ}
+    {s t : Set ℂ} (hf : HarmonicOnNhd f s) (hm : AnalyticOnNhd ℂ m t) (hmt : Set.MapsTo m t s) :
+    HarmonicOnNhd (f ∘ m) t :=
+  fun z hz ↦ (hf (m z) (hmt hz)).comp_analyticAt (hm z hz)
 
 end TauCeti

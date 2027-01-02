@@ -11,15 +11,18 @@ public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import Mathlib.Tactic.Group
+import TauCeti.Algebra.Group.Subgroup.ZPowers
 
 /-!
 # Trivial-intersection subgroups and Frobenius complements
 
-A subgroup `H` of `G` is a **trivial-intersection subgroup** when it meets each of its distinct
-conjugates trivially: `H ⊓ g H g⁻¹ = ⊥` whenever `g ∉ H`.  Equivalently `H` is *malnormal*: a
-nonidentity element of `H` is conjugated out of `H` by every `g ∉ H`.  A **Frobenius complement**
-is such a subgroup that is in addition proper and nontrivial, and `G` is then called a Frobenius
-group with complement `H`.
+A subgroup `H` of `G` is called a **trivial-intersection subgroup** here when `H ⊓ g H g⁻¹ = ⊥`
+whenever `g ∉ H`. This is the condition that `H` is *malnormal*: a nonidentity element of `H` is
+conjugated out of `H` by every `g ∉ H`. It is stronger than the usual trivial-intersection
+condition, which asks only that `H` meet each of its distinct conjugates trivially: a proper
+nontrivial normal subgroup satisfies the usual condition and not this one. A **Frobenius
+complement** is such a subgroup that is in addition proper and nontrivial, and `G` is then called a
+Frobenius group with complement `H`.
 
 The elementwise form is the definition taken here, because it is what every proof uses; the
 lattice form is `TauCeti.isTISubgroup_iff_inf_conj_smul_eq_bot`.
@@ -57,7 +60,7 @@ with the Frobenius kernel.
 
 ## Main definitions
 
-* `TauCeti.IsTISubgroup`: `H` meets each of its distinct conjugates trivially.
+* `TauCeti.IsTISubgroup`: `H` meets `g H g⁻¹` trivially for every `g ∉ H`.
 * `TauCeti.IsTISet`: `S` is a trivial-intersection set relative to `H`.
 * `TauCeti.IsFrobeniusComplement`: `H` is a proper nontrivial trivial-intersection subgroup.
 
@@ -75,6 +78,8 @@ with the Frobenius kernel.
   trivial-intersection subgroup is contained in that subgroup.
 * `TauCeti.IsTISubgroup.isTISet`: an `H`-invariant subset of `H` avoiding the identity is a
   trivial-intersection set, and in particular so is the nonidentity part of `H`.
+* `TauCeti.isTISet_normalizer_of_le_zpowers`: if a finite subgroup `U` lies in `⟨k⟩` for every `k`
+  in a set `S` normalized by `N_G(U)`, then `S` is a trivial-intersection set for `N_G(U)`.
 * `TauCeti.IsTISet.one_notMem`: conversely, a trivial-intersection set for a proper subgroup
   avoids the identity.
 * `TauCeti.IsTISet.normalizer_eq`: a nonempty trivial-intersection set has normalizer its
@@ -112,9 +117,11 @@ variable {G : Type*} [Group G] {H : Subgroup G} {S : Set G}
 
 /-! ### Trivial-intersection subgroups -/
 
-/-- **A trivial-intersection subgroup**: `H` meets each of its distinct conjugates trivially.
-Stated elementwise, as the malnormality condition that only the identity of `H` can be conjugated
-back into `H` by an element outside `H`; `TauCeti.isTISubgroup_iff_inf_conj_smul_eq_bot` is the
+/-- **A trivial-intersection subgroup**, in the strong sense of a malnormal subgroup: `H` meets
+`g H g⁻¹` trivially for every `g ∉ H`. The usual trivial-intersection condition asks this only when
+`g H g⁻¹ ≠ H`, so it is weaker: a proper nontrivial normal subgroup satisfies it and is not
+malnormal. The definition is stated elementwise: only the identity of `H` can be conjugated back
+into `H` by an element outside `H`; `TauCeti.isTISubgroup_iff_inf_conj_smul_eq_bot` is the
 equivalent statement `H ⊓ g H g⁻¹ = ⊥` about the subgroup lattice. -/
 def IsTISubgroup (H : Subgroup G) : Prop :=
   ∀ ⦃g x : G⦄, g ∉ H → x ∈ H → g * x * g⁻¹ ∈ H → x = 1
@@ -286,7 +293,7 @@ theorem index_eq_zero_or_one_of_infinite [Infinite G] (hH : IsTISubgroup H) :
 end IsTISubgroup
 
 /-- **The lattice form of the trivial-intersection condition**: `H` meets each conjugate
-`g H g⁻¹` with `g ∉ H` in the trivial subgroup.  This is how the condition is usually written; the
+`g H g⁻¹` with `g ∉ H` in the trivial subgroup.  This is the usual form of malnormality; the
 elementwise `TauCeti.IsTISubgroup` is the form the proofs use. -/
 theorem isTISubgroup_iff_inf_conj_smul_eq_bot :
     IsTISubgroup H ↔ ∀ g : G, g ∉ H → H ⊓ MulAut.conj g • H = ⊥ := by
@@ -400,6 +407,25 @@ theorem IsTISubgroup.isTISet_diff_one (hH : IsTISubgroup H) :
     intro hcon
     exact hx.2 (mul_eq_left.mp (mul_inv_eq_one.mp hcon))
 
+/-- **A set of elements whose cyclic subgroups all contain a fixed finite subgroup `U` is a
+trivial-intersection set for `N_G(U)`**, as soon as `N_G(U)` normalizes it. If `k` and `g k g⁻¹`
+both lie in the set, then `U` and `g U g⁻¹` are subgroups of the same finite order of the cyclic
+group `⟨g k g⁻¹⟩`, hence equal. The set lies in `N_G(U)` because `k` commutes with its powers. -/
+theorem isTISet_normalizer_of_le_zpowers {U : Subgroup G} [Finite U]
+    (hconj : ∀ h ∈ Subgroup.normalizer (U : Set G), ∀ x ∈ S, h * x * h⁻¹ ∈ S)
+    (hU : ∀ k ∈ S, U ≤ Subgroup.zpowers k) : IsTISet S (Subgroup.normalizer (U : Set G)) where
+  subset k hk := Subgroup.centralizer_le_normalizer _ <|
+    Subgroup.centralizer_le (hU k hk)
+      (Subgroup.le_centralizer (Subgroup.zpowers k) (Subgroup.mem_zpowers k))
+  conj_mem := hconj
+  disjoint_conj g hg k hk hgk := by
+    have h : U.map (MulAut.conj g).toMonoidHom ≤ Subgroup.zpowers (g * k * g⁻¹) := by
+      have h := Subgroup.map_mono (f := (MulAut.conj g).toMonoidHom) (hU k hk)
+      rwa [MonoidHom.map_zpowers, MulEquiv.coe_toMonoidHom, MulAut.conj_apply] at h
+    exact hg (Subgroup.mem_normalizer_iff_map_conj_eq.mpr
+      ((Subgroup.eq_iff_card_eq_of_le_zpowers (hU _ hgk) h).mpr
+        (Subgroup.card_map_of_injective (MulAut.conj g).injective).symm).symm)
+
 /-! ### Counting the conjugates of a trivial-intersection set -/
 
 /-- The parametrization of the conjugates of a subset `S` of `H` by a coset of `H` together with an
@@ -475,7 +501,7 @@ structure IsFrobeniusComplement (H : Subgroup G) : Prop where
   ne_bot : H ≠ ⊥
   /-- A Frobenius complement is proper. -/
   ne_top : H ≠ ⊤
-  /-- A Frobenius complement meets each of its distinct conjugates trivially. -/
+  /-- A Frobenius complement is malnormal: it meets `g H g⁻¹` trivially for every `g ∉ H`. -/
   isTISubgroup : IsTISubgroup H
 
 namespace IsFrobeniusComplement

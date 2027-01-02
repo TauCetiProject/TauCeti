@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Data.Finset.ProdSlice
+public import TauCeti.Order.Hom.Set
 public import TauCeti.Order.Partition.Equiv
 public import TauCeti.Order.Partition.Interval
 
@@ -257,18 +258,17 @@ coordinates is an isomorphism, for the refinement order, from the balanced parti
 those of `s`. It is the restriction of `Finpartition.comapOrderIso`. -/
 def balancedComapOrderIso {β : Type*} [DecidableEq β] {t : Finset (ι × β)} (f : ι × α → ι × β)
     (hf : Set.InjOn f s) (ht : s.image f = t) (hfst : ∀ p ∈ s, (f p).1 = p.1) :
-    {R : Finpartition t // R.IsBalanced} ≃o {Q : Finpartition s // Q.IsBalanced} where
-  toEquiv := (comapOrderIso f hf ht).toEquiv.subtypeEquiv fun R => by
+    {R : Finpartition t // R.IsBalanced} ≃o {Q : Finpartition s // Q.IsBalanced} :=
+  (comapOrderIso f hf ht).subtypeEquiv fun R => by
     subst ht
-    rw [OrderIso.coe_toEquiv, comapOrderIso_apply, copy_rfl, isBalanced_comap_iff hf hfst]
-  map_rel_iff' := (comapOrderIso f hf ht).le_iff_le
+    rw [comapOrderIso_apply, copy_rfl, isBalanced_comap_iff hf hfst]
 
 @[simp]
 theorem coe_balancedComapOrderIso_apply {β : Type*} [DecidableEq β] {t : Finset (ι × β)}
     (f : ι × α → ι × β) (hf : Set.InjOn f s) (ht : s.image f = t) (hfst : ∀ p ∈ s, (f p).1 = p.1)
     (R : {R : Finpartition t // R.IsBalanced}) :
     (balancedComapOrderIso f hf ht hfst R : Finpartition s) = (R.val.copy ht.symm).comap f :=
-  comapOrderIso_apply f hf ht R.val
+  ((comapOrderIso f hf ht).subtypeEquiv_apply_coe _ R).trans (comapOrderIso_apply f hf ht R.val)
 
 @[simp]
 theorem coe_balancedComapOrderIso_symm_apply {β : Type*} [DecidableEq β] {t : Finset (ι × β)}
@@ -276,7 +276,8 @@ theorem coe_balancedComapOrderIso_symm_apply {β : Type*} [DecidableEq β] {t : 
     (Q : {Q : Finpartition s // Q.IsBalanced}) :
     ((balancedComapOrderIso f hf ht hfst).symm Q : Finpartition t) =
       (Q.val.pushforward f ((comap_bot_eq_bot_iff.2 hf).trans_le bot_le)).copy ht :=
-  comapOrderIso_symm_apply f hf ht Q.val
+  ((comapOrderIso f hf ht).subtypeEquiv_symm_apply_coe _ Q).trans
+    (comapOrderIso_symm_apply f hf ht Q.val)
 
 /-- If every slice of `s` has as many elements as `β`, then the balanced partitions of `s`, ordered
 by refinement, are isomorphic to those of `ι × β`. -/
@@ -335,6 +336,17 @@ theorem injOn_prodSlice (hP : P.IsBalanced) (i : ι) :
 /-- Every slice partition of a balanced partition has as many parts as the partition. -/
 theorem card_parts_prodSlice (hP : P.IsBalanced) (i : ι) : #(P.prodSlice i).parts = #P.parts := by
   rw [hP.parts_prodSlice, card_image_of_injOn (hP.injOn_prodSlice i)]
+
+/-- If the common refinement of two partitions is balanced, refinement can be tested on
+any one slice. -/
+theorem prodSlice_le_prodSlice_iff (h : (P ⊓ Q).IsBalanced) (i : ι) :
+    P.prodSlice i ≤ Q.prodSlice i ↔ P ≤ Q := by
+  refine ⟨fun hs => ?_, fun hPQ => prodSlice_mono hPQ i⟩
+  -- Slicing preserves the part counts of both the common refinement and its coarsening.
+  apply inf_eq_left.mp
+  refine eq_of_le_of_card_parts_le inf_le_left ?_
+  rw [← h.card_parts_prodSlice i, prodSlice_inf, inf_eq_left.mpr hs,
+    (h.mono inf_le_left).card_parts_prodSlice]
 
 /-- The sizes of the parts of the slice partition of a balanced partition at `i` are the sizes of
 the slices of the parts at any `j`. In particular they do not depend on `i`. -/

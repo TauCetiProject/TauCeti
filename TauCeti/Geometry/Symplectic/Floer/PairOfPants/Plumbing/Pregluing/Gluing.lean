@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.W1p
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Metric
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Family
 import TauCeti.Analysis.Complex.EquivRealProd
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Domain
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 
 /-!
@@ -48,14 +49,16 @@ inputs, uniform in `R`, are the following; the first three are proved, together 
   `D_{w_R} : W^{1,p}_0 → Lᵖ(ρ_R ds dt)` (`TauCeti.SymplecticForm.floerConformalW1pOperator`),
   which are a hypothesis here, as in the conditional gluing theorems at the ends of the pair of
   pants (`TauCeti.SymplecticForm.exists_eventually_exists_floerOperator_eq_zero_preglueEnd`) and of
-  the associativity family.
+  the associativity family. For regular `u` and `u'` they are constructed in
+  `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Linearization`, which states
+  the resulting gluing theorem.
 
 **Classical glued solutions.** For data of class `C^ℓ`, `1 ≤ ℓ ≤ ∞`, with Hamiltonians of class
 `C^(ℓ+1)`, the weak solutions are classical: for every large `R` a map of class `C^ℓ` on the plumbed
 sphere solves the Floer equation of `K_R` and `J_R` at every point of it and lies within
 `C' e^{-κ R}` of `w_R` at every point. The plumbed perturbation is then of class `C^(ℓ+1)` on the
-plumbed sphere (`TauCeti.Floer.contDiffOn_uncurry_plumbedPerturbation`), and `w_R` is of class
-`C^ℓ` there (`TauCeti.Floer.contDiffOn_preglueComposition`).
+plumbed sphere (`TauCeti.Floer.contDiffOn_uncurry_plumbedPerturbation_movingEndsDomain`), and `w_R`
+is of class `C^ℓ` there (`TauCeti.Floer.contDiffOn_preglueComposition`).
 
 ## Main results
 
@@ -282,8 +285,6 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueComposition_ad
         Complex.I) z) (G' R z y) y)
     (hG'K : ∀ᶠ R in atTop, ∀ z y, ‖G' R z y‖ ≤ L)
     (hG'L : ∀ᶠ R in atTop, ∀ z, LipschitzWith N (G' R z))
-    (hKs : ∀ᶠ R in atTop, ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
-      (fun x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x 1)) y)
     (hKt : ∀ᶠ R in atTop, ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
       (fun x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x
         Complex.I)) y)
@@ -347,7 +348,7 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueComposition_ad
     (fun R ↦ hasBoundedGeometry_movingEndsWeight _)
     (.of_forall fun _ ↦ finite_compl_setOf_forall_equivRealProdCLM_symm_ne _) hκ hp hpt
     (.of_forall fun _ ↦ hE _) hw hB' hF hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG
-    hG'K hG'L hKs hKt hQ
+    hG'K hG'L hKt hQ
 
 /-- **Gluing two Floer pairs of pants broken at an orbit gives classical solutions.** Under the
 hypotheses of `TauCeti.SymplecticForm.`
@@ -429,8 +430,6 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueComposition
         Complex.I) z) (G' R z y) y)
     (hG'K : ∀ᶠ R in atTop, ∀ z y, ‖G' R z y‖ ≤ L)
     (hG'L : ∀ᶠ R in atTop, ∀ z, LipschitzWith N (G' R z))
-    (hKs : ∀ᶠ R in atTop, ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
-      (fun x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x 1)) y)
     (hKt : ∀ᶠ R in atTop, ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
       (fun x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x
         Complex.I)) y)
@@ -477,18 +476,14 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueComposition
   have hxℓ : ContDiff ℝ ℓ x :=
     (ω.contDiff_of_hasDerivAt_hamiltonianVectorField (hHbs q) hx).of_le le_self_add
   have hw := eventually_contDiffOn_preglueComposition hq hrq hr hxℓ hxp hu hu'
-  have hK (v : ℂ) : ∀ᶠ R in atTop, ContDiffOn ℝ (ℓ + 1)
-      (uncurry fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x v)
-      ({z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
-        ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i} ×ˢ univ) := by
-    filter_upwards [eventually_gt_atTop 2] with R hR
-    rw [← Puncture.plumbedCenters_def, setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr]
-    exact contDiffOn_uncurry_plumbedPerturbation hq hHa hHb hHas hHbs hab (by linarith) v
+  have hK (v : ℂ) := (eventually_gt_atTop (2 : ℝ)).mono fun R hR ↦
+    contDiffOn_uncurry_plumbedPerturbation_movingEndsDomain hq hrq hr hHa hHb hHas hHbs hab
+      (by linarith : 4 < 2 * R) v
   exact ω.exists_eventually_exists_floerOperator_eq_zero_of_forall_hasBoundedGeometry
     (w := fun R ↦ preglueComposition q x u u' R)
     (fun R ↦ hasBoundedGeometry_movingEndsWeight _)
     (.of_forall fun _ ↦ finite_compl_setOf_forall_equivRealProdCLM_symm_ne _) hℓ hκ hp hpt
     (.of_forall fun _ ↦ hE _) hw hB' hF hJℓ (hK 1) (hK Complex.I) hJ'c hG'c hJC
-    hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
+    hJ hJ'K hJ'L hG hG'K hG'L hKt hQ
 
 end TauCeti.SymplecticForm

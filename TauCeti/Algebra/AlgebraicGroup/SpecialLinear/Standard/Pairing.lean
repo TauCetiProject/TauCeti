@@ -72,6 +72,12 @@ theorem standardPairing_evaluation_tmul (v w : Fin 2 → R) :
   (FGComoduleCat.detPairing_evaluation_tmul (det_coefficientMatrix_basisFun R 2) v w).trans <| by
     rw [Pi.basisFun_repr, Pi.basisFun_repr, Pi.basisFun_repr, Pi.basisFun_repr]
 
+/-- The evaluation of the standard representation of `SL₂` with itself is surjective, over every
+commutative ring. -/
+theorem standardPairing_evaluation_surjective :
+    Function.Surjective (@ExactPairing.evaluation _ _ _ _ _ (standardPairing R)) :=
+  FGComoduleCat.detPairing_evaluation_surjective (det_coefficientMatrix_basisFun R 2)
+
 /-- The closed circle of the standard representation of `SL₂` is `-2`. -/
 theorem standardPairing_circle :
     @ExactPairing.coevaluation _ _ _ _ _ (standardPairing R) ≫

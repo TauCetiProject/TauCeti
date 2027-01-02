@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Perm.Fin
 
 import Mathlib.Data.Sym.Card
+import TauCeti.Logic.Equiv.Basic
 
 /-!
 # Grid diagrams and grid states
@@ -387,14 +388,9 @@ theorem eq_swapColumns_of_agree {x y : GridState n} {c₁ c₂ : Fin n} (hxc₂ 
     (hagree : ∀ c, c ≠ c₁ → c ≠ c₂ → x c = y c) :
     y = x.swapColumns c₁ c₂ := by
   -- The column of `y` occupying the row `x c₁` can only be `c₂`.
-  have hyc₂ : y c₂ = x c₁ := by
-    have hyd : y (y.toPerm.symm (x c₁)) = x c₁ := y.toPerm.apply_symm_apply _
-    by_cases hd₁ : y.toPerm.symm (x c₁) = c₁
-    · rw [hd₁] at hyd
-      rwa [x.toPerm.injective (hxc₂.trans hyd)]
-    by_cases hd₂ : y.toPerm.symm (x c₁) = c₂
-    · rwa [hd₂] at hyd
-    · exact absurd (x.toPerm.injective ((hagree _ hd₁ hd₂).trans hyd)) hd₁
+  have hyc₂ : y c₂ = x c₁ :=
+    Equiv.apply_eq_apply_of_forall_ne (e := y.toPerm) (f := x.toPerm)
+      (fun c h₁ h₂ => (hagree c h₁ h₂).symm) hxc₂
   refine GridState.ext fun c => ?_
   rw [GridState.swapColumns_apply]
   by_cases h₁ : c = c₁
@@ -903,6 +899,13 @@ theorem relabelRows_relabelColumns (ρ κ : Equiv.Perm (Fin n)) :
     (G.relabelRows ρ).relabelColumns κ = (G.relabelColumns κ).relabelRows ρ :=
   rfl
 
+/-- Relabeling the columns carries a column swap to the swap of the new labels. -/
+theorem swapColumns_relabelColumns (a b : Fin n) (κ : Equiv.Perm (Fin n)) :
+    (G.swapColumns a b).relabelColumns κ = (G.relabelColumns κ).swapColumns (κ a) (κ b) := by
+  rw [swapColumns, swapColumns, relabelColumns_relabelColumns, relabelColumns_relabelColumns]
+  congr 1
+  exact Equiv.ext fun c ↦ (κ.injective.swap_apply a b c).symm
+
 /-- The diagonal reflection of a grid diagram, reflecting both the `O` and `X` marking states.
 
 Reflection across the main diagonal is a bijection of squares, so it preserves the condition
@@ -945,6 +948,12 @@ theorem swapRows_transpose (a b : Fin n) :
 theorem swapColumns_transpose (a b : Fin n) :
     (G.swapColumns a b).transpose = G.transpose.swapRows a b :=
   rfl
+
+/-- Relabeling the rows carries a row swap to the swap of the new labels. -/
+theorem swapRows_relabelRows (a b : Fin n) (ρ : Equiv.Perm (Fin n)) :
+    (G.swapRows a b).relabelRows ρ = (G.relabelRows ρ).swapRows (ρ a) (ρ b) := by
+  simpa only [relabelColumns_transpose, swapColumns_transpose, transpose_transpose] using
+    congrArg transpose (G.transpose.swapColumns_relabelColumns a b ρ)
 
 /-- The `O`-marking set of the reflected diagram is the diagonal reflection of the original
 `O`-marking set. -/

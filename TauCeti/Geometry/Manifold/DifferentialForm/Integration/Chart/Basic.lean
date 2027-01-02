@@ -68,6 +68,18 @@ theorem signedInChartAt_one {j : ℕ} (ψ : RoughForm I M ℝ j)
   · rw [indicator_of_notMem hy]
     rfl
 
+/-- A chart coefficient with constant positive sign, as a function: the coefficient of the form on
+the basis, extended by zero outside the target. -/
+theorem signedInChartAt_one_eq_indicator {j : ℕ} (ψ : RoughForm I M ℝ j)
+    (b : Module.Basis (Fin j) ℝ E) (α : M) :
+    ψ.signedInChartAt b α (fun _ ↦ 1) =
+      (extChartAt I α).target.indicator fun y ↦ ψ.inChartAt α y b := by
+  funext y
+  rw [signedInChartAt_one]
+  by_cases hy : y ∈ (extChartAt I α).target
+  · rw [indicator_of_mem hy, indicator_of_mem hy]
+  · rw [indicator_of_notMem hy, indicator_of_notMem hy, zero_apply]
+
 /-- Within the chart source, the coefficient uses precisely the sign at the original point. -/
 theorem signedInChartAt_apply_of_mem_source (φ : RoughForm I M ℝ k)
     (b : Module.Basis (Fin k) ℝ E) (α : M)

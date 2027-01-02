@@ -13,6 +13,7 @@ public import Mathlib.Topology.KrullDimension
 public import TauCeti.AlgebraicGeometry.Scheme.IntegrallyClosed
 public import TauCeti.RingTheory.DiscreteValuationRing.IntegrallyClosed
 import Mathlib.RingTheory.Polynomial.RationalRoot
+import TauCeti.AlgebraicGeometry.AffineScheme.Height
 import TauCeti.RingTheory.Localization.Normal
 import TauCeti.RingTheory.Normal.SeparablyGenerated
 import TauCeti.RingTheory.TensorProduct.IsDomain
@@ -223,7 +224,8 @@ instance isNormalScheme_Spec (R : CommRingCat.{u}) [IsDomain R] [IsIntegrallyClo
   (isNormalScheme_Spec_iff R).mpr ‹_›
 
 /-- On a normal scheme, the domain of sections over an affine open is integrally closed.
-For an integral scheme, `IsIntegral.component_integral` supplies the domain instance. -/
+For an integral scheme and nonempty `U`, `IsIntegral.component_integral` supplies the domain
+instance. -/
 theorem IsNormalScheme.isIntegrallyClosed_of_isAffineOpen [IsNormalScheme X]
     {U : X.Opens} [IsDomain Γ(X, U)] (hU : IsAffineOpen U) :
     IsIntegrallyClosed Γ(X, U) :=
@@ -237,9 +239,8 @@ theorem IsNormalScheme.isDedekindDomain_of_isAffineOpen [IsIntegral X] [IsLocall
     (hU : IsAffineOpen U) : IsDedekindDomain Γ(X, U) := by
   have : IsNoetherianRing Γ(X, U) := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
   have : IsIntegrallyClosed Γ(X, U) := IsNormalScheme.isIntegrallyClosed_of_isAffineOpen hU
-  have hdim : Ring.KrullDimLE 1 Γ(X, U) := by
-    rw [Ring.krullDimLE_iff, ← PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim Γ(X, U)]
-    exact hU.fromSpec.isOpenEmbedding.isInducing.topologicalKrullDim_le.trans hX
+  have hdim : Ring.KrullDimLE 1 Γ(X, U) :=
+    Ring.krullDimLE_iff.2 (hU.ringKrullDim_le_topologicalKrullDim.trans hX)
   have : Ring.DimensionLEOne Γ(X, U) := ⟨fun hp h ↦ h.isMaximal_of_ne_bot hp⟩
   exact { }
 

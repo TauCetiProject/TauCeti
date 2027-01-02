@@ -33,6 +33,10 @@ F-symbols and R-symbols can be transported in two independent directions.
   and their groupoid laws.
 * `TauCeti.FusionRules.Equiv.instGroup`: the group of automorphisms of fusion rules, with `σ * τ`
   the relabeling by `τ` followed by `σ`.
+* `TauCeti.FusionRules.Equiv.mulEquivEquiv`: the isomorphisms between the group fusion rules
+  of two unital magmas are the isomorphisms between the magmas. As groups, the automorphisms of the
+  group fusion rules of one unital magma are its automorphisms
+  (`TauCeti.FusionRules.Equiv.mulAutEquiv`).
 * `TauCeti.FusionRules.Equiv.finCongr`, `TauCeti.FusionRules.Equiv.leftCongr` and
   `TauCeti.FusionRules.Equiv.rightCongr`: the identifications of index types induced by an
   isomorphism of fusion rules.
@@ -45,6 +49,8 @@ F-symbols and R-symbols can be transported in two independent directions.
 
 ## Main results
 
+* `TauCeti.FusionRules.Equiv.N_apply_unit_ne_zero_iff_eq`: isomorphisms of fusion rules preserve
+  duals.
 * `TauCeti.FSymbols.reindex_F_leftCongr`: the entry of the relabeled F-matrix at `σa, σb, σc, σd`
   is the original entry at `a, b, c, d`; `TauCeti.FSymbols.reindex_Finv_rightCongr`,
   `TauCeti.RSymbols.reindex_R_finCongr` and `TauCeti.RSymbols.reindex_Rinv_finCongr` are the same
@@ -219,6 +225,14 @@ theorem one_apply (a : ι) : (1 : N.Equiv N) a = a := by
 theorem inv_apply (σ : N.Equiv N) (a : ι) : σ⁻¹ a = σ.symm a := by
   rw [inv_def]
 
+/-- **Isomorphisms of fusion rules preserve duals.** If `a'` is the only label `b` with
+`N_{ab}^u ≠ 0`, then `σ a'` is the only label `b` with `N'_{σa,b}^u ≠ 0`. -/
+theorem N_apply_unit_ne_zero_iff_eq (σ : N.Equiv N') {a a' : ι}
+    (h : ∀ b, N.N a b N.unit ≠ 0 ↔ b = a') (b : ι') :
+    N'.N (σ a) b N'.unit ≠ 0 ↔ b = σ a' := by
+  obtain ⟨b, rfl⟩ := σ.toEquiv.surjective b
+  rw [coe_toEquiv, ← σ.map_unit, σ.map_N, h, σ.toEquiv.injective.eq_iff.symm, coe_toEquiv]
+
 /-- The identification `Fin N_{ab}^c ≃ Fin N'_{σa σb}^{σc}` of the index sets of the fusion
 spaces induced by an isomorphism of fusion rules. -/
 def finCongr (σ : N.Equiv N') (a b c : ι) : Fin (N.N a b c) ≃ Fin (N'.N (σ a) (σ b) (σ c)) :=
@@ -266,8 +280,8 @@ theorem coe_rightCongr (σ : N.Equiv N') (a b c d : ι) :
 
 section ofMul
 
-variable {M : Type u} {M' : Type u'} [MulOneClass M] [DecidableEq M] [MulOneClass M']
-  [DecidableEq M']
+variable {M : Type u} {M' : Type u'} {M'' : Type u''} [MulOneClass M] [DecidableEq M]
+  [MulOneClass M'] [DecidableEq M'] [MulOneClass M''] [DecidableEq M'']
 
 /-- A multiplicative isomorphism induces an isomorphism of the group fusion rules. -/
 def ofMulEquiv (e : M ≃* M') : (ofMul M).Equiv (ofMul M') where
@@ -276,7 +290,55 @@ def ofMulEquiv (e : M ≃* M') : (ofMul M).Equiv (ofMul M') where
   map_N' a b c := by simp [← map_mul, e.injective.eq_iff]
 
 @[simp]
-theorem ofMulEquiv_apply (e : M ≃* M') (a : M) : ofMulEquiv e a = e a := (rfl)
+theorem ofMulEquiv_apply {e : M ≃* M'} (a : M) : ofMulEquiv e a = e a := (rfl)
+
+@[simp]
+theorem ofMulEquiv_refl : ofMulEquiv (.refl M) = Equiv.refl (ofMul M) := (rfl)
+
+@[simp]
+theorem ofMulEquiv_symm {e : M ≃* M'} : (ofMulEquiv e).symm = ofMulEquiv e.symm := (rfl)
+
+@[simp]
+theorem ofMulEquiv_trans {e : M ≃* M'} {f : M' ≃* M''} :
+    (ofMulEquiv e).trans (ofMulEquiv f) = ofMulEquiv (e.trans f) := (rfl)
+
+/-- **The isomorphisms between the group fusion rules of two unital magmas** are the isomorphisms
+between the magmas, that is, the bijections that preserve the products. -/
+def mulEquivEquiv : (M ≃* M') ≃ (ofMul M).Equiv (ofMul M') where
+  toFun := ofMulEquiv
+  invFun σ := { σ.toEquiv with
+    map_mul' a b := (mul_eq_of_ofMul (σ.finCongr a b (a * b) ⟨0, by simp⟩)).symm }
+  left_inv _ := by ext a; simp
+  right_inv _ := by ext a; simp
+
+@[simp]
+theorem mulEquivEquiv_apply {e : M ≃* M'} : mulEquivEquiv e = ofMulEquiv e := (rfl)
+
+@[simp]
+theorem mulEquivEquiv_symm_apply (σ : (ofMul M).Equiv (ofMul M')) (a : M) :
+    mulEquivEquiv.symm σ a = σ a := (rfl)
+
+@[simp]
+theorem mulEquivEquiv_symm_ofMulEquiv {e : M ≃* M'} : mulEquivEquiv.symm (ofMulEquiv e) = e := by
+  rw [← mulEquivEquiv_apply, _root_.Equiv.symm_apply_apply]
+
+@[simp]
+theorem ofMulEquiv_mulEquivEquiv_symm (σ : (ofMul M).Equiv (ofMul M')) :
+    ofMulEquiv (mulEquivEquiv.symm σ) = σ := by
+  rw [← mulEquivEquiv_apply, _root_.Equiv.apply_symm_apply]
+
+/-- **The automorphisms of the group fusion rules of a unital magma** are the automorphisms of the
+magma, as a group. -/
+def mulAutEquiv : MulAut M ≃* (ofMul M).Equiv (ofMul M) where
+  toEquiv := mulEquivEquiv
+  map_mul' _ _ := by ext a; simp
+
+@[simp]
+theorem mulAutEquiv_apply {e : MulAut M} (a : M) : mulAutEquiv e a = e a := (rfl)
+
+@[simp]
+theorem mulAutEquiv_symm_apply (σ : (ofMul M).Equiv (ofMul M)) (a : M) :
+    mulAutEquiv.symm σ a = σ a := (rfl)
 
 end ofMul
 
@@ -335,30 +397,6 @@ private theorem F_eq_ite_of_eq_unit (P : FSymbols R N) {a b c d : ι} (hb : b = 
   subst hb
   rw [Subsingleton.elim i (N.unitRight a), Subsingleton.elim k (N.unitLeft c)]
   exact P.triangle a c d j l
-
-/-- Entries of the F-matrices agree when their outer indices are equal and their inner indices have
-equal values. -/
-private theorem F_congr (P : FSymbols R N) {a b c d e f a' b' c' d' e' f' : ι}
-    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d') (he : e = e') (hf : f = f')
-    {i : Fin (N.N a b e)} {j : Fin (N.N e c d)} {k : Fin (N.N b c f)} {l : Fin (N.N a f d)}
-    {i' : Fin (N.N a' b' e')} {j' : Fin (N.N e' c' d')} {k' : Fin (N.N b' c' f')}
-    {l' : Fin (N.N a' f' d')} (hi : (i : ℕ) = i') (hj : (j : ℕ) = j') (hk : (k : ℕ) = k')
-    (hl : (l : ℕ) = l') :
-    P.F a b c d ⟨e, i, j⟩ ⟨f, k, l⟩ = P.F a' b' c' d' ⟨e', i', j'⟩ ⟨f', k', l'⟩ := by
-  subst ha hb hc hd he hf
-  rw [Fin.ext hi, Fin.ext hj, Fin.ext hk, Fin.ext hl]
-
-/-- Entries of the inverse F-matrices agree when their outer indices are equal and their inner
-indices have equal values. -/
-private theorem Finv_congr (P : FSymbols R N) {a b c d e f a' b' c' d' e' f' : ι}
-    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d') (he : e = e') (hf : f = f')
-    {i : Fin (N.N a b e)} {j : Fin (N.N e c d)} {k : Fin (N.N b c f)} {l : Fin (N.N a f d)}
-    {i' : Fin (N.N a' b' e')} {j' : Fin (N.N e' c' d')} {k' : Fin (N.N b' c' f')}
-    {l' : Fin (N.N a' f' d')} (hi : (i : ℕ) = i') (hj : (j : ℕ) = j') (hk : (k : ℕ) = k')
-    (hl : (l : ℕ) = l') :
-    P.Finv a b c d ⟨f, k, l⟩ ⟨e, i, j⟩ = P.Finv a' b' c' d' ⟨f', k', l'⟩ ⟨e', i', j'⟩ := by
-  subst ha hb hc hd he hf
-  rw [Fin.ext hi, Fin.ext hj, Fin.ext hk, Fin.ext hl]
 
 /-- **Relabeling** of F-symbols along an isomorphism of fusion rules `σ : N.Equiv N'`: the entry
 of `F^{abc}_d` for `N'` is the entry of the original F-matrix at `σ⁻¹ a, σ⁻¹ b, σ⁻¹ c, σ⁻¹ d`. -/
@@ -462,7 +500,10 @@ instance instMulActionEquiv : MulAction (N.Equiv N) (FSymbols R N) where
 @[simp]
 theorem smul_eq_reindex (σ : N.Equiv N) (P : FSymbols R N) : σ • P = P.reindex σ := (rfl)
 
-/-- **Base change** of F-symbols along a ring homomorphism, applied entrywise. -/
+/-- **Base change** of F-symbols along a ring homomorphism, applied entrywise. The body is exposed
+because base change of the model needs that the pre-F-symbols of `P.map f` are the base change of
+those of `P` by definition. -/
+@[expose]
 def map (f : R →+* S) (P : FSymbols R N) : FSymbols S N where
   toPreFSymbols := P.toPreFSymbols.map f
   pentagon A B C D E := by

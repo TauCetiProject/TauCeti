@@ -28,8 +28,9 @@ are unique up to a unit, which does not change the affine coordinates, so one ch
 * `AlgebraicGeometry.Scheme.Hom.IsCutOutAt`: the ideals of a set are cut out at a point by linear
   systems.
 * `AlgebraicGeometry.Scheme.Hom.isCutOutAt_iff`,
+  `AlgebraicGeometry.Scheme.Hom.isCutOutAt_iff_forall_isCutOut`,
   `AlgebraicGeometry.Scheme.Hom.isCutOutAt_iff_exists`: it suffices to test one choice of
-  homogeneous coordinates.
+  homogeneous coordinates, and without dividing by a chart coordinate.
 * `AlgebraicGeometry.Scheme.Hom.IsCutOutAt.isCutOut`: base change along `φ : R → K`; at a `K`-point
   `Spec φ ≫ x`, the ideals are cut out by the images under `φ` of the affine coordinates at `x`.
 
@@ -108,6 +109,30 @@ theorem isCutOutAt_iff {w : ι → J → Γ(Spec (.of K), ⊤)}
       rw [hwe, hwe, mul_div_mul_left _ _ (he a)]
     rw [heq]
     exact h.2 l hl c
+
+/-- For homogeneous coordinates `w` of `t`, the ideals of `Z` are cut out at `t` by the linear
+systems iff `t` is not a base point of any of them and the ideal of `Z` in every chart `c` is cut
+out by the coordinates `w` directly (without dividing by a chart coordinate). -/
+theorem isCutOutAt_iff_forall_isCutOut {w : ι → J → Γ(Spec (.of K), ⊤)}
+    (hw : ∀ a, t.IsHomogeneousCoordinates (L a).obj (s a) (w a)) :
+    t.IsCutOutAt r i n L s Z ↔ (∀ a, ∃ j, (ΓSpecIso (.of K)).hom (w a j) ≠ 0) ∧
+      ∀ c, IsCutOut r i n c (fun a j ↦ (ΓSpecIso (.of K)).hom (w a j)) (chartIdeal Z c) := by
+  set ev := (ΓSpecIso (.of K)).hom
+  have hscale (l : ι → J) (hl : ∀ a, ev (w a (l a)) ≠ 0) (c : J) :
+      IsCutOut r i n c (fun a j ↦ ev (w a j) / ev (w a (l a))) (chartIdeal Z c) ↔
+        IsCutOut r i n c (fun a j ↦ ev (w a j)) (chartIdeal Z c) := by
+    have hfun : (fun a j ↦ ev (w a j) / ev (w a (l a))) =
+        fun a ↦ (ev (w a (l a)))⁻¹ • fun j ↦ ev (w a j) := by
+      ext a j
+      simp [div_eq_inv_mul]
+    rw [hfun, isCutOut_smul_iff (fun a ↦ inv_ne_zero (hl a))]
+  rw [isCutOutAt_iff hw]
+  constructor
+  · rintro ⟨⟨l, hl⟩, hcut⟩
+    exact ⟨fun a ↦ ⟨l a, hl a⟩, fun c ↦ (hscale l hl c).mp (hcut l hl c)⟩
+  · rintro ⟨hnon, hcut⟩
+    choose l hl using hnon
+    exact ⟨⟨l, hl⟩, fun l' hl' c ↦ (hscale l' hl' c).mpr (hcut c)⟩
 
 /-- The ideals of `Z` are cut out at `t` by linear systems iff they are so for some choice of
 homogeneous coordinates of `t`, which exist since `t` has values in a field. -/

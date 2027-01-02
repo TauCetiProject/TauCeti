@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Measure.AE
 public import TauCeti.Geometry.Manifold.Measure.Chart.Basic
 import Mathlib.MeasureTheory.Measure.Haar.Unique
-import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
+import TauCeti.MeasureTheory.Measure.WithDensity.ContinuousOn
 
 /-!
 # Positive continuous density measures on a manifold
@@ -22,12 +22,12 @@ and so is any such measure reweighted by a strictly positive continuous function
 and no orientation enters the definition.
 
 These measures are the integration measures of first-order analysis on manifolds without a
-preferred metric. Each is locally finite and positive on nonempty open sets. On a Lindelöf
-manifold they agree on every measure-zero question: their null sets are exactly the chartwise null
-sets `TauCeti.IsNullSet`, so their almost-everywhere filters all agree with
-`TauCeti.Manifold.ae I M`.
-Integrals do depend on the choice, but on a second countable manifold any two of them differ by a
-strictly positive continuous weight.
+preferred metric. For a finite-dimensional model and the Borel σ-algebras on the model and the
+manifold, each such measure is locally finite and positive on nonempty open sets. On a Lindelöf
+manifold they then agree on every measure-zero question: their null sets are exactly the chartwise
+null sets `TauCeti.IsNullSet`, so their almost-everywhere filters all agree with
+`TauCeti.Manifold.ae I M`. Integrals do depend on the choice, but on a second countable manifold any
+two of them differ by a strictly positive continuous weight.
 
 The general facts about chart pushforwards used here are in
 `TauCeti.Geometry.Manifold.Measure.Chart.Basic`.
@@ -87,7 +87,12 @@ variable (I) in
 chart it reads as every additive Haar measure `ν` on the model weighted by a strictly positive
 continuous function: the pushforward by `extChartAt I x` of `μ` restricted to the chart source is
 `ν` restricted to the chart target, with a density `y ↦ w y` that is continuous and positive on
-the target. -/
+the target.
+
+The notion is meant for a finite-dimensional model and Borel σ-algebras on `E` and `M`, which the
+results that need them assume separately. For other σ-algebras there may be no additive Haar measure
+on `E`, for instance for the σ-algebra of all subsets of `ℝ`, and then every measure on `M`
+satisfies the condition. -/
 def IsPositiveDensityMeasure (μ : Measure M) : Prop :=
   ∀ x : M, ∀ (ν : Measure E) [ν.IsAddHaarMeasure], ∃ w : E → ℝ,
     ContinuousOn w (extChartAt I x).target ∧ (∀ y ∈ (extChartAt I x).target, 0 < w y) ∧
@@ -323,21 +328,15 @@ theorem IsPositiveDensityMeasure.exists_eq_withDensity [FiniteDimensional ℝ E]
     intro x z
     let O := (extChartAt I x).source ∩ (extChartAt I z).source
     have hO : IsOpen O := (isOpen_extChartAt_source x).inter (isOpen_extChartAt_source z)
-    have hc : ∀ y, O ⊆ (extChartAt I y).source →
-        ContinuousOn (fun t ↦ ENNReal.ofReal (r y t)) O := fun y hy ↦
-      (ENNReal.continuous_ofReal.comp_continuousOn (hrc y)).mono hy
     have hO' : ∀ y, O ⊆ (extChartAt I y).source →
         μ'.restrict O = (μ.restrict O).withDensity fun t ↦ ENNReal.ofReal (r y t) := by
       intro y hy
       rw [← Measure.restrict_restrict_of_subset hy, hr y, restrict_withDensity hO.measurableSet,
         Measure.restrict_restrict_of_subset hy]
-    have hae := (withDensity_eq_iff_of_sigmaFinite
-      ((hc x inter_subset_left).aemeasurable hO.measurableSet)
-      ((hc z inter_subset_right).aemeasurable hO.measurableSet)).1
+    exact eqOn_of_withDensity_ofReal_eq hO ((hrc x).mono inter_subset_left)
+      ((hrc z).mono inter_subset_right) (fun t ht ↦ (hrpos x t ht.1).le)
+      (fun t ht ↦ (hrpos z t ht.2).le)
       ((hO' x inter_subset_left).symm.trans (hO' z inter_subset_right))
-    intro t ht
-    exact (ENNReal.ofReal_eq_ofReal_iff (hrpos x t ht.1).le (hrpos z t ht.2).le).1
-      (Measure.eqOn_open_of_ae_eq hae hO (hc x inter_subset_left) (hc z inter_subset_right) ht)
   have hρ : ∀ x, EqOn (fun t ↦ r t t) (r x) (extChartAt I x).source := fun x t ht ↦
     hagree t x ⟨mem_extChartAt_source t, ht⟩
   refine ⟨fun t ↦ r t t, continuous_iff_continuousAt.2 fun x ↦

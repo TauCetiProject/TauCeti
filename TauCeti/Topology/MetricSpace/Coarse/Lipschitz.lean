@@ -15,10 +15,10 @@ import Mathlib.Tactic.Linarith
 
 A coarse Lipschitz map controls distances by an affine function. The additive error
 allows jumps at small scales. Keeping both constants explicit gives quantitative
-bounds for composition and for the effect of postcomposition on close maps. A coarse
-Lipschitz map is bornologous. The floor map `ℝ → ℤ` is `(1, 1)`-coarse Lipschitz, while on a
-preconnected space every coarse Lipschitz map to `ℤ` with additive constant below `1` is
-constant.
+bounds for composition and for the effect of postcomposition on close maps. Lipschitz maps are
+coarse Lipschitz without additive error. A coarse Lipschitz map is bornologous. The floor map
+`ℝ → ℤ` is `(1, 1)`-coarse Lipschitz, while on a preconnected space every coarse Lipschitz map to
+`ℤ` with additive constant below `1` is constant.
 
 ## References
 
@@ -49,11 +49,25 @@ theorem coarseLipschitzWith_iff : CoarseLipschitzWith L C f ↔
     1 ≤ L ∧ 0 ≤ C ∧ ∀ x y, dist (f x) (f y) ≤ L * dist x y + C :=
   ⟨fun h ↦ ⟨h.one_le, h.nonneg, h.dist_le⟩, fun ⟨hL, hC, h⟩ ↦ ⟨hL, hC, h⟩⟩
 
+/-- A Lipschitz map is coarse Lipschitz without additive error. -/
+theorem _root_.LipschitzWith.coarseLipschitzWith {K : NNReal} (hf : LipschitzWith K f) :
+    CoarseLipschitzWith (max 1 K) 0 f :=
+  ⟨le_max_left _ _, le_rfl, fun x y ↦ by
+    rw [add_zero]
+    exact (hf.dist_le_mul x y).trans (by gcongr; exact le_max_right _ _)⟩
+
 /-- The constants of a coarse Lipschitz bound may be enlarged. -/
 theorem CoarseLipschitzWith.weaken (hf : CoarseLipschitzWith L C f) (hLM : L ≤ M)
     (hCD : C ≤ D) : CoarseLipschitzWith M D f :=
   ⟨hf.one_le.trans hLM, hf.nonneg.trans hCD, fun x y => (hf.dist_le x y).trans
     (add_le_add (mul_le_mul_of_nonneg_right hLM dist_nonneg) hCD)⟩
+
+/-- Moving each image point by at most `D ≥ 0` adds at most `2 * D` to the additive error. -/
+theorem CoarseLipschitzWith.of_closeWith {f' : X → Y} (hf : CoarseLipschitzWith L C f)
+    (hff' : CloseWith D f f') (hD : 0 ≤ D) : CoarseLipschitzWith L (C + 2 * D) f' := by
+  refine ⟨hf.one_le, by linarith [hf.nonneg], fun x y ↦ ?_⟩
+  linarith [hf.dist_le x y, dist_triangle4 (f' x) (f x) (f y) (f' y),
+    closeWith_iff.mp hff'.symm x, closeWith_iff.mp hff' y]
 
 /-- Composition of coarse Lipschitz maps composes their affine bounds. -/
 theorem CoarseLipschitzWith.comp (hg : CoarseLipschitzWith M D g)

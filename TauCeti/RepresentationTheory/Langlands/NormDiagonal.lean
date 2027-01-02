@@ -10,19 +10,21 @@ public import Mathlib.Topology.Algebra.Group.Matrix
 public import Mathlib.Algebra.Ring.Subring.Units
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Real.Sqrt
-import TauCeti.Analysis.Complex.Sqrt.OfReal
+public import TauCeti.Analysis.Complex.Sqrt.OfReal
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
+import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup
 
 /-!
 # The norm diagonal in the Langlands group
 
-A positive norm value acts via the determinant-one diagonal matrix with entries its positive
-square root and the reciprocal square root. Conjugation scales the upper matrix unit, and the
-parameter of an upper transvection, by the norm value. For any continuous positive norm on a
-group, its graph with this diagonal gives the norm-dependent embedding into the product with the
-complex special linear group.
+A positive norm value acts via the determinant-one diagonal matrix `normDiagonal` with entries its
+positive square root, given by `Complex.ofRealSqrtHom`, and the reciprocal square root. Conjugation
+scales the upper matrix unit, and the parameter of an upper transvection, by the norm value. For any
+continuous positive norm on a group, its graph with this diagonal gives the norm-dependent embedding
+into the product with the complex special linear group.
 
 ## References
 
@@ -38,52 +40,29 @@ namespace TauCeti.Langlands
 
 open scoped MatrixGroups
 
-open Matrix Matrix.SpecialLinearGroup
-
-/-- An element of the positive units is positive. -/
-private theorem pos (r : Units.posSubgroup ℝ) : 0 < (r.val : ℝ) :=
-  (Units.mem_posSubgroup _).mp r.property
+open _root_.Matrix _root_.Matrix.SpecialLinearGroup
 
 /-- The determinant-one diagonal of the positive square root of a norm value. -/
 def normDiagonal : Units.posSubgroup ℝ →ₜ* SL(2, ℂ) where
-  toFun r := diag2nUnit zero_ne_one (Complex.ofRealSqrtUnit (pos r))
-  map_one' := by
-    have h : Complex.ofRealSqrtUnit (pos 1) = 1 := by
-      apply Units.ext
-      simp
-    rw [h, diag2nUnit_one]
-  map_mul' r s := by
-    rw [← diag2nUnit_mul]
-    congr 1
-    apply Units.ext
-    simp [Real.sqrt_mul (pos r).le]
-  continuous_toFun := by
-    apply continuous_induced_rng.mpr
-    have h : Continuous (fun r : Units.posSubgroup ℝ ↦ (Complex.ofRealSqrtUnit (pos r) : ℂ)) := by
-      simpa [Function.comp_def] using
-        Complex.continuous_ofReal.comp (Real.continuous_sqrt.comp
-          (Units.continuous_val.comp (continuous_subtypeVal :
-            Continuous (Subtype.val : Units.posSubgroup ℝ → ℝˣ))))
-    have hi : Continuous (fun r : Units.posSubgroup ℝ ↦ (Complex.ofRealSqrtUnit (pos r) : ℂ)⁻¹) :=
-      h.inv₀ fun r ↦ (Complex.ofRealSqrtUnit (pos r)).ne_zero
-    -- Unfold the induced topology’s projection and the proposed bundle’s underlying function.
-    change Continuous fun r : Units.posSubgroup ℝ ↦
-      (diag2nUnit (zero_ne_one : (0 : Fin 2) ≠ 1) (Complex.ofRealSqrtUnit (pos r))).val
-    simp only [diag2nUnit_coe, Units.val_inv_eq_inv_val]
-    exact (continuous_pi fun i ↦ (h.if_const _ (hi.if_const _ continuous_const))).matrix_diagonal
+  toFun r := diag2nUnit zero_ne_one (Complex.ofRealSqrtHom r)
+  map_one' := by rw [map_one, diag2nUnit_one]
+  map_mul' r s := by rw [map_mul, diag2nUnit_mul]
+  continuous_toFun :=
+    (continuous_diag2nUnit zero_ne_one).comp (map_continuous Complex.ofRealSqrtHom)
 
-private theorem normDiagonal_apply (r : Units.posSubgroup ℝ) :
-    normDiagonal r = diag2nUnit zero_ne_one (Complex.ofRealSqrtUnit (pos r)) :=
-  rfl
+/-- The norm diagonal is the diagonal matrix of the unit `Complex.ofRealSqrtHom r`. -/
+theorem normDiagonal_apply (r : Units.posSubgroup ℝ) :
+    normDiagonal r = diag2nUnit zero_ne_one (Complex.ofRealSqrtHom r) :=
+  (rfl)
 
 /-- The matrix coordinates of the norm diagonal. -/
 @[simp]
 theorem normDiagonal_val (r : Units.posSubgroup ℝ) :
     (normDiagonal r).val =
       !![(Real.sqrt (r.val : ℝ) : ℂ), 0; 0, (Real.sqrt (r.val : ℝ) : ℂ)⁻¹] := by
-  rw [normDiagonal_apply, ← Units.mk0_val (Complex.ofRealSqrtUnit (pos r))
-    (Complex.ofRealSqrtUnit (pos r)).ne_zero, diag2nUnit_mk0]
-  simpa using diag2_coe' (Complex.ofRealSqrtUnit (pos r)).ne_zero
+  have h := (Complex.ofRealSqrtHom r).ne_zero
+  rw [normDiagonal_apply, ← Units.mk0_val (Complex.ofRealSqrtHom r) h, diag2nUnit_mk0]
+  simpa using diag2_coe' h
 
 /-- The norm diagonal is injective on positive real units. -/
 theorem normDiagonal_injective : Function.Injective normDiagonal := by
@@ -91,13 +70,21 @@ theorem normDiagonal_injective : Function.Injective normDiagonal := by
   have h := congrArg (fun A : SL(2, ℂ) ↦ A.val 0 0) hrs
   simp only [normDiagonal_val, Matrix.of_apply, Matrix.cons_val_zero,
     Complex.ofReal_inj] at h
-  exact Subtype.ext (Units.ext
-    ((Real.sqrt_inj (pos r).le (pos s).le).mp h))
+  exact Subtype.ext (Units.ext ((Real.sqrt_inj ((Units.mem_posSubgroup _).mp r.property).le
+    ((Units.mem_posSubgroup _).mp s.property).le).mp h))
 
 /-- The norm diagonal is the identity precisely at the positive unit one. -/
 @[simp]
 theorem normDiagonal_eq_one_iff (r : Units.posSubgroup ℝ) : normDiagonal r = 1 ↔ r = 1 :=
   map_eq_one_iff normDiagonal normDiagonal_injective
+
+/-- The Weyl representative exchanges the two diagonal entries of the norm diagonal. -/
+theorem modularGroup_S_conj_normDiagonal (r : Units.posSubgroup ℝ) :
+    (ModularGroup.S : SL(2, ℂ)) * normDiagonal r * (ModularGroup.S : SL(2, ℂ))⁻¹ =
+      (normDiagonal r)⁻¹ := by
+  apply Matrix.SpecialLinearGroup.S_mul_mul_S_inv_of_isSymm
+  rw [normDiagonal_apply, diag2nUnit_coe]
+  exact isSymm_diagonal _
 
 /-- Conjugation by the norm diagonal scales the upper matrix unit by the norm. -/
 theorem normDiagonal_conj_upper (r : Units.posSubgroup ℝ) :
@@ -108,7 +95,7 @@ theorem normDiagonal_conj_upper (r : Units.posSubgroup ℝ) :
     fin_cases i <;> fin_cases j <;> simp
   rw [hE, normDiagonal_apply, diag2nUnit_inv, diag2nUnit_coe, diag2nUnit_coe,
     diagonal_mul_single_mul_diagonal, Matrix.smul_single]
-  simp [Complex.mul_self_ofReal_sqrt (pos r).le]
+  simp [Complex.mul_self_ofReal_sqrt ((Units.mem_posSubgroup _).mp r.property).le]
 
 /-- Conjugation by the norm diagonal scales the parameter of an upper transvection by the norm. -/
 theorem normDiagonal_conj_transvection (r : Units.posSubgroup ℝ) (z : ℂ) :
@@ -119,7 +106,7 @@ theorem normDiagonal_conj_transvection (r : Units.posSubgroup ℝ) (z : ℂ) :
     exact isDiag_diagonal _
   rw [mul_inv_eq_iff_eq_mul, diagonal_mul_transvection zero_ne_one hdiag]
   congr 2
-  rw [normDiagonal_apply, diag2nUnit_inv, ← Complex.ofRealSqrtUnit_mul_self (pos r)]
+  rw [normDiagonal_apply, diag2nUnit_inv, ← Complex.ofRealSqrtHom_mul_self]
   simp [mul_right_comm]
 
 end TauCeti.Langlands

@@ -89,20 +89,13 @@ private theorem tricomiIncompleteGamma_ofReal_ne_zero_of_eq_neg_natCast {x : ℝ
   rw [ha, ofReal_neg, ofReal_natCast, tricomiIncompleteGamma_neg_natCast]
   exact pow_ne_zero _ (ofReal_ne_zero.2 hx)
 
-/-- `a ↦ Re γ*(a, x)` is continuous on `ℝ`. -/
-private theorem continuous_re_tricomi_left (x : ℝ) :
-    Continuous fun b : ℝ => (tricomiIncompleteGamma b x).re :=
-  Complex.continuous_re.comp
-    ((Complex.differentiable_tricomiIncompleteGamma_left x).continuous.comp
-      Complex.continuous_ofReal)
-
 /-- Existence of a zero of `γ*(·, x)` in `−(k + 1) < a < −k` for `x < 0`, by the intermediate
 value theorem: `γ*(−n, x) = xⁿ` has opposite signs at the two endpoints. -/
 private theorem exists_mem_Ioo_tricomiIncompleteGamma_eq_zero {x : ℝ} (hx : x < 0) (k : ℕ) :
     ∃ a ∈ Ioo (-(k + 1 : ℝ)) (-k), tricomiIncompleteGamma a x = 0 := by
   -- the real part of `γ*(·, x)` on the real line, which is `xⁿ` at `−n`
   set f : ℝ → ℝ := fun a => (tricomiIncompleteGamma a x).re with hf_def
-  have hf : Continuous f := continuous_re_tricomi_left x
+  have hf : Continuous f := Real.continuous_re_tricomiIncompleteGamma_ofReal_left x
   have hval : ∀ n : ℕ, f (-n) = x ^ n := fun n => by
     simp [hf_def, ← ofReal_pow]
   have hx0 : x ≠ 0 := hx.ne
@@ -562,12 +555,6 @@ private theorem re_tricomi_neg_iff {x : ℝ} (hx : 0 < x) {n : ℕ} {a : ℝ}
   rw [re_tricomi_eq hx ha, mul_neg_iff, sub_neg, Real.one_lt_exp_iff, neg_pos]
   simp [hp, hp.not_gt]
 
-/-- `x ↦ Re γ*(a, x)` is continuous on `ℝ`. -/
-private theorem continuous_re_tricomi_right (a : ℝ) :
-    Continuous fun y : ℝ => (tricomiIncompleteGamma a y).re :=
-  Complex.continuous_re.comp
-    ((Complex.differentiable_tricomiIncompleteGamma a).continuous.comp Complex.continuous_ofReal)
-
 /-- `γ*(-m, x) = xᵐ > 0` for `x > 0`. -/
 private theorem re_tricomi_neg_natCast (m : ℕ) {x : ℝ} (hx : 0 < x) :
     0 < (tricomiIncompleteGamma (-(m : ℝ)) x).re := by
@@ -650,8 +637,10 @@ private theorem exists_zeros_of_logGap_neg {x : ℝ} (hx : 0 < x) {n : ℕ} (hn 
       (∀ b ∈ Ioo (-2 * (n : ℝ)) (1 - 2 * n), logGap x b ≤ 0 → b ∈ Icc a₁ a₂) ∧
       (∀ b ∈ Ioo (-2 * (n : ℝ)) (1 - 2 * n), logGap x b = 0 → b = a₁ ∨ b = a₂) := by
   set I := Ioo (-2 * (n : ℝ)) (1 - 2 * n)
-  have hf := (Complex.continuous_re_tricomi_left x).continuousOn (s := Icc (-2 * (n : ℝ)) a)
-  have hf' := (Complex.continuous_re_tricomi_left x).continuousOn (s := Icc a (1 - 2 * (n : ℝ)))
+  have hf := (Real.continuous_re_tricomiIncompleteGamma_ofReal_left x).continuousOn
+    (s := Icc (-2 * (n : ℝ)) a)
+  have hf' := (Real.continuous_re_tricomiIncompleteGamma_ofReal_left x).continuousOn
+    (s := Icc a (1 - 2 * (n : ℝ)))
   have hfa := (re_tricomi_neg_iff hx ha).2 hneg
   obtain ⟨a₁, ha₁, hz₁⟩ := intermediate_value_Ioo' ha.1.le hf
     ⟨hfa, re_tricomi_left_endpoint_pos n hx⟩
@@ -717,12 +706,11 @@ private theorem exists_logGap_neg {n : ℕ} (hn : 1 ≤ n) :
   have ha : a ∈ Ioo (-2 * (n : ℝ)) (1 - 2 * n) := ⟨by simp only [a]; linarith,
     by simp only [a]; linarith⟩
   have h0 : (tricomiIncompleteGamma a (0 : ℝ)).re < 0 := by
-    rw [Complex.ofReal_zero, Complex.tricomiIncompleteGamma_zero_right,
-      show (a : ℂ) + 1 = ((a + 1 : ℝ) : ℂ) by push_cast; ring, Complex.Gamma_ofReal,
-      ← Complex.ofReal_inv, Complex.ofReal_re, inv_lt_zero]
+    rw [Complex.ofReal_zero, Real.re_tricomiIncompleteGamma_zero_right, inv_lt_zero]
     refine Real.Gamma_neg_of_mem_Ioo (n := n - 1) ⟨?_, ?_⟩ <;>
       · rw [Nat.cast_sub hn]; push_cast; simp only [a]; linarith
-  have hev := (continuous_re_tricomi_right a).continuousAt.eventually_lt continuousAt_const h0
+  have hev := (Real.continuous_re_tricomiIncompleteGamma_ofReal a).continuousAt.eventually_lt
+    continuousAt_const h0
   obtain ⟨x, hx, hx0⟩ := ((hev.filter_mono nhdsWithin_le_nhds).and
     (self_mem_nhdsWithin (s := Ioi (0 : ℝ)))).exists
   exact ⟨x, hx0, a, ha, (re_tricomi_neg_iff hx0 ha).1 hx⟩
@@ -775,7 +763,8 @@ private theorem logGap_sSup_nonneg {n : ℕ} (hn : 1 ≤ n) {a : ℝ}
   have hxs := sSup_negSet_pos hn
   by_contra h
   have hf := (re_tricomi_neg_iff hxs ha).2 (not_le.1 h)
-  have hev := (continuous_re_tricomi_right a).continuousAt.eventually_lt continuousAt_const hf
+  have hev := (Real.continuous_re_tricomiIncompleteGamma_ofReal a).continuousAt.eventually_lt
+    continuousAt_const hf
   obtain ⟨y, hy, hxy⟩ := ((hev.filter_mono nhdsWithin_le_nhds).and
     (self_mem_nhdsWithin (s := Ioi xs))).exists
   have hy0 : 0 < y := hxs.trans hxy
@@ -797,7 +786,8 @@ private theorem exists_logGap_sSup_eq_zero {n : ℕ} (hn : 1 ≤ n) :
     Icc a₁ a₂ ∩ (fun b : ℝ => (tricomiIncompleteGamma b (y : ℝ)).re) ⁻¹' Iic 0
   have hy0 : ∀ y : Ico s₀ xs, 0 < (y : ℝ) := fun y => hs₀.trans_le y.property.1
   have hKcl : ∀ y, IsClosed (K y) := fun y =>
-    isClosed_Icc.inter (isClosed_Iic.preimage (Complex.continuous_re_tricomi_left _))
+    isClosed_Icc.inter
+      (isClosed_Iic.preimage (Real.continuous_re_tricomiIncompleteGamma_ofReal_left _))
   have hKne : ∀ y, (K y).Nonempty := by
     intro y
     obtain ⟨s, ⟨-, b, hb, hDb⟩, hys⟩ := exists_lt_of_lt_csSup ⟨s₀, hmem₀⟩ y.property.2
@@ -810,13 +800,14 @@ private theorem exists_logGap_sSup_eq_zero {n : ℕ} (hn : 1 ≤ n) :
   have : Nonempty (Ico s₀ xs) := ⟨⟨s₀, le_rfl, hs₀xs⟩⟩
   obtain ⟨a₀, ha₀⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed K hKdir
     hKne (fun y => isCompact_Icc.inter_right
-      (isClosed_Iic.preimage (Complex.continuous_re_tricomi_left _))) hKcl
+      (isClosed_Iic.preimage (Real.continuous_re_tricomiIncompleteGamma_ofReal_left _))) hKcl
   rw [mem_iInter] at ha₀
   have ha₀I : a₀ ∈ I := hIcc (ha₀ ⟨s₀, le_rfl, hs₀xs⟩).1
   have hfxs : (tricomiIncompleteGamma a₀ xs).re ≤ 0 :=
-    le_of_tendsto ((continuous_re_tricomi_right a₀).continuousAt.tendsto.mono_left
-      nhdsWithin_le_nhds) (Filter.mem_of_superset (Ioo_mem_nhdsLT hs₀xs)
-        fun y hy => (ha₀ ⟨y, hy.1.le, hy.2⟩).2)
+    le_of_tendsto
+      ((Real.continuous_re_tricomiIncompleteGamma_ofReal a₀).continuousAt.tendsto.mono_left
+        nhdsWithin_le_nhds) (Filter.mem_of_superset (Ioo_mem_nhdsLT hs₀xs)
+          fun y hy => (ha₀ ⟨y, hy.1.le, hy.2⟩).2)
   exact ⟨a₀, ha₀I, le_antisymm ((re_tricomi_nonpos_iff (sSup_negSet_pos hn) ha₀I).1 hfxs)
     (logGap_sSup_nonneg hn ha₀I)⟩
 

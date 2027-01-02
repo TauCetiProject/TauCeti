@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.EulerCharacteristic
 public import TauCeti.AlgebraicTopology.Singular.BettiNumber
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Basic
-public import TauCeti.AlgebraicTopology.Singular.Twisted.Constant.Basic
+public import TauCeti.AlgebraicTopology.Singular.Twisted.Constant.Trivialization
 public import TauCeti.Topology.VectorBundle.Orientation.TwistedHomology.Basic
 
 /-!
@@ -93,8 +93,7 @@ def VectorBundleOrientation.twistedHomologySignLocalSystemIso (o : VectorBundleO
     twistedHomology.{u, uB, max uE uι u} (VectorBundleOrientationCover.signLocalSystem F E R hι) n ≅
       ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{max uB uE uι u} R) n).obj
         (ModuleCat.of R (ULift.{max uB uE uι} R))).obj (TopCat.of B) :=
-  asIso (twistedHomologyCoefficientMap (signLocalSystemIso hι o).hom n) ≪≫
-    twistedHomologyConstantIso (TopCat.of B) _ n
+  twistedHomologyIsoSingularHomology (signLocalSystemIso hι o) n
 
 /-- The identification of homology twisted by the orientation local system with singular homology
 given by `o` is the map induced by the trivialization given by `o`, followed by the comparison of
@@ -104,7 +103,7 @@ theorem VectorBundleOrientation.twistedHomologySignLocalSystemIso_hom
     (twistedHomologySignLocalSystemIso (R := R) hι o n).hom =
       twistedHomologyCoefficientMap (signLocalSystemIso hι o).hom n ≫
         (twistedHomologyConstantIso (TopCat.of B) _ n).hom :=
-  (rfl)
+  twistedHomologyIsoSingularHomology_hom (signLocalSystemIso hι o) n
 
 /-- If `2 = 0` in `R`, the homology of `B` with coefficients in the orientation local system is
 the singular homology of `B` with coefficients in `R`, for every bundle, through the
@@ -115,8 +114,7 @@ def VectorBundleOrientationCover.twistedHomologySignLocalSystemIsoOfTwoEqZero
     twistedHomology.{u, uB, max uE uι u} (signLocalSystem F E R hι) n ≅
       ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{max uB uE uι u} R) n).obj
         (ModuleCat.of R (ULift.{max uB uE uι} R))).obj (TopCat.of B) :=
-  asIso (twistedHomologyCoefficientMap (signLocalSystemIsoOfTwoEqZero hι h2).hom n) ≪≫
-    twistedHomologyConstantIso (TopCat.of B) _ n
+  twistedHomologyIsoSingularHomology (signLocalSystemIsoOfTwoEqZero hι h2) n
 
 /-- The identification in characteristic two of homology twisted by the orientation local system
 with singular homology is the map induced by the trivialization of the orientation local system,
@@ -127,7 +125,7 @@ theorem VectorBundleOrientationCover.twistedHomologySignLocalSystemIsoOfTwoEqZer
     (twistedHomologySignLocalSystemIsoOfTwoEqZero (F := F) (E := E) hι h2 n).hom =
       twistedHomologyCoefficientMap (signLocalSystemIsoOfTwoEqZero (F := F) (E := E) hι h2).hom n ≫
         (twistedHomologyConstantIso (TopCat.of B) _ n).hom :=
-  (rfl)
+  twistedHomologyIsoSingularHomology_hom (signLocalSystemIsoOfTwoEqZero hι h2) n
 
 open scoped Classical in
 /-- **The twist in degree zero.** Over a connected, locally path-connected base and a

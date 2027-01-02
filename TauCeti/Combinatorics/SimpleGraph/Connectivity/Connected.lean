@@ -49,6 +49,8 @@ every edge contains every vertex.
   reachability.
 * `SimpleGraph.Reachable.imp_of_adj`: a predicate preserved along the edges is preserved along
   reachability.
+* `SimpleGraph.reachable_iff_of_forall_adj_iff`: the vertices reachable from `v` depend only on
+  the edges at those vertices.
 * `SimpleGraph.Reachable.of_forall_adj_reachable`: reachability transfers from `G₁` to `G₂` when
   the ends of every edge of `G₁` are joined in `G₂`.
 * `SimpleGraph.reachable_of_reachable_of_adj`: if every edge of `H` away from `x` is an edge of
@@ -90,6 +92,7 @@ every edge contains every vertex.
   component of one of its points has another point in this component.
 * `SimpleGraph.nontrivial_supp_connectedComponentMk_iff`: the component of a vertex is nontrivial
   exactly when the vertex lies in the support of the graph.
+* `SimpleGraph.Dart.nontrivialComponent`: the component containing a dart, unchanged by reversal.
 * `SimpleGraph.ConnectedComponent.infinite_supp_map`: an injective homomorphism maps a component
   with infinite support to a component with infinite support.
 * `SimpleGraph.ConnectedComponent.sdiff_image_val_supp_nonempty_of_ne`: given distinct components
@@ -200,6 +203,27 @@ theorem nontrivial_supp_connectedComponentMk_iff {V : Type*} {G : SimpleGraph V}
   obtain ⟨w, hw⟩ := (G.connectedComponentMk v).exists_adj_toSimpleGraph ⟨v, rfl⟩
   exact ⟨w, (ConnectedComponent.toSimpleGraph_adj _ rfl w.property).mp hw⟩
 
+section
+
+variable {V : Type*} {G : SimpleGraph V}
+
+/-- The nontrivial component containing a dart. -/
+def Dart.nontrivialComponent (d : G.Dart) :
+    {C : G.ConnectedComponent // C.supp.Nontrivial} :=
+  ⟨G.connectedComponentMk d.fst, nontrivial_supp_connectedComponentMk_iff.mpr ⟨_, d.adj⟩⟩
+
+@[simp]
+theorem Dart.nontrivialComponent_val (d : G.Dart) :
+    d.nontrivialComponent.val = G.connectedComponentMk d.fst := (rfl)
+
+@[simp]
+theorem Dart.nontrivialComponent_symm (d : G.Dart) :
+    d.symm.nontrivialComponent = d.nontrivialComponent := by
+  apply Subtype.ext
+  exact ConnectedComponent.connectedComponentMk_eq_of_adj d.adj.symm
+
+end
+
 /-- A function that is constant along the edges of a graph is constant along reachability. -/
 theorem Reachable.apply_eq_apply {V β : Type*} {G : SimpleGraph V} {f : V → β}
     (hf : ∀ ⦃i j : V⦄, G.Adj i j → f i = f j) {i j : V} (h : G.Reachable i j) : f i = f j := by
@@ -212,6 +236,16 @@ theorem Reachable.apply_eq_apply {V β : Type*} {G : SimpleGraph V} {f : V → �
 theorem Reachable.imp_of_adj {V : Type*} {G : SimpleGraph V} {p : V → Prop}
     (hp : ∀ ⦃a b : V⦄, G.Adj a b → p a → p b) {u v : V} (h : G.Reachable u v) : p u → p v :=
   Eq.mp (h.apply_eq_apply (f := p) (fun _ _ hab ↦ propext ⟨hp hab, hp hab.symm⟩))
+
+/-- If `G` and `H` have the same edges at each vertex reachable from `v` in `G`, then the same
+vertices are reachable from `v` in both graphs. -/
+theorem reachable_iff_of_forall_adj_iff {V : Type*} {G H : SimpleGraph V} {v : V}
+    (h : ∀ x, G.Reachable v x → ∀ y, H.Adj x y ↔ G.Adj x y) (w : V) :
+    H.Reachable v w ↔ G.Reachable v w := by
+  refine ⟨fun hw ↦ hw.imp_of_adj (fun a b hab ha ↦ ha.trans ((h a ha b).1 hab).reachable) .rfl,
+    fun hw ↦ ?_⟩
+  exact (hw.imp_of_adj (p := fun x ↦ G.Reachable v x ∧ H.Reachable v x) (fun a b hab ha ↦
+    ⟨ha.1.trans hab.reachable, ha.2.trans ((h a ha.1 b).2 hab).reachable⟩) ⟨.rfl, .rfl⟩).2
 
 /-! ### Supports of components under graph homomorphisms -/
 
@@ -268,6 +302,29 @@ theorem ConnectedComponent.mem_image_val_supp_of_adj {V : Type*} {G : SimpleGrap
   obtain ⟨hus, rfl⟩ := mem_image_val_supp_iff.mp hu
   exact mem_image_val_supp_iff.mpr ⟨hv, ConnectedComponent.eq.mpr
     (Adj.reachable (G := G.induce s) (u := ⟨v, hv⟩) (v := ⟨u, hus⟩) huv.symm)⟩
+
+/-- An induced graph fails to be preconnected exactly when its vertices split into two
+nonempty sets with no edge between them. -/
+theorem not_preconnected_induce_iff_exists_split {V : Type*} {G : SimpleGraph V} {s : Set V} :
+    ¬(G.induce s).Preconnected ↔
+      ∃ L R : Set V, L.Nonempty ∧ R.Nonempty ∧ s = L ∪ R ∧ Gᶜ.IsCompleteBetween L R := by
+  constructor
+  · intro hd
+    rw [← subsingleton_connectedComponent_iff, not_subsingleton_iff_nontrivial] at hd
+    obtain ⟨C, D, hCD⟩ := nontrivial_iff.mp hd
+    let L := Subtype.val '' C.supp
+    refine ⟨L, s \ L, C.nonempty_supp.image _,
+      ConnectedComponent.sdiff_image_val_supp_nonempty_of_ne hCD, ?_, ?_⟩
+    · have : L ⊆ s := Subtype.coe_image_subset _ _
+      rw [Set.union_sdiff_self, Set.union_eq_self_of_subset_left this]
+    · intro u hu v hv
+      exact ⟨ne_of_mem_of_not_mem hu hv.2, fun ha ↦
+        hv.2 (ConnectedComponent.mem_image_val_supp_of_adj hu ha hv.1)⟩
+  · rintro ⟨L, R, ⟨x, hx⟩, ⟨y, hy⟩, rfl, hLR⟩ hp
+    have hr := hp ⟨x, .inl hx⟩ ⟨y, .inr hy⟩
+    apply Set.disjoint_right.mp hLR.disjoint hy
+    exact hr.imp_of_adj (p := fun v ↦ v.val ∈ L)
+      (fun _ v huv hu ↦ v.property.resolve_right fun hv ↦ (hLR hu hv).2 (induce_adj.mp huv)) hx
 
 /-- Every edge of `G` leaving a connected component of `G − U` ends in `U`. -/
 theorem ConnectedComponent.mem_of_mem_image_val_supp_of_adj {V : Type*} {G : SimpleGraph V}

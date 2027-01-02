@@ -1,0 +1,225 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Probability.InfinitelyDivisible.LogLaplace.RightInverse
+public import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Basic
+public import TauCeti.Probability.Process.SkorokhodSpace.Reflected
+import TauCeti.Analysis.CompletelyMonotone.Laplace.Kernel
+import TauCeti.Probability.LevyProcesses.SpectrallyPositive.LogLaplace
+import TauCeti.Probability.Martingale.ContinuousStopping
+
+/-!
+# First passage of a spectrally positive Lévy process below a level
+
+A spectrally positive Lévy process has no negative jumps, so it passes below a level only
+continuously. We consider the coordinate process on the space of real càdlàg paths under a law `Q`
+for which it is spectrally positive, and its first-passage time `T_a` strictly below `-a`, `a ≥ 0`.
+
+Almost surely, at every finite `T_a` with `a ≥ 0`, the path and its running infimum are equal to
+`-a` (`TauCeti.IsSpectrallyPositive.ae_apply_firstPassageBelow`). The exceptional null set does not
+depend on `a`, so the statement also applies at random levels.
+
+Consequently the Laplace transform of `T_a` is explicit. Let `ψ(s) = log E e^{-s X_1}` be the
+Laplace exponent and `Φ(q) = sup {s ≥ 0 | ψ(s) = q}` its right inverse
+(`TauCeti.logLaplaceRightInv`). Then `E[e^{-q T_a}; T_a < ∞] = e^{-a Φ(q)}` for `a, q ≥ 0`
+(`TauCeti.IsSpectrallyPositive.lintegral_exp_firstPassageBelow`). At `q = 0` this is the
+probability `e^{-a Φ(0)}` that the process ever passes below `-a`
+(`TauCeti.IsSpectrallyPositive.measure_firstPassageBelow_ne_top`). For `a = 0` the transform is
+`1`. For `q > 0` the formula follows by stopping the martingale `exp (-Φ(q) X_t - q t)` at `T_a`,
+and the case `q = 0` is the limit `q ↓ 0`.
+
+## References
+
+* A. E. Kyprianou, *Fluctuations of Lévy Processes with Applications*, second edition, Springer,
+  2014, Theorem 3.12, Corollary 3.13 and §8.1 (for the dual process `-X`).
+* J. Bertoin, *Lévy Processes*, Cambridge Tracts in Mathematics 121, Cambridge University Press,
+  1996, §VII.1, in particular Theorem VII.1 (for the dual process `-X`).
+-/
+
+public section
+
+open Filter MeasureTheory ProbabilityTheory Set
+open scoped ENNReal NNReal Topology
+
+namespace TauCeti
+
+/-- **Continuous passage of a spectrally positive Lévy process.** Almost surely, for every `a ≥ 0`
+whose level `-a` the path passes strictly below, the path and its running infimum are equal to `-a`
+at the first-passage time. For `a < 0` this fails, since the path starts at `0 < -a`, so that its
+first-passage time is `0`. -/
+theorem IsSpectrallyPositive.ae_apply_firstPassageBelow {Q : Measure (Cadlag ℝ)}
+    (hQ : IsSpectrallyPositive (fun t (x : Cadlag ℝ) ↦ x t) Q) :
+    ∀ᵐ x ∂Q, ∀ a : ℝ, 0 ≤ a → Cadlag.firstPassageBelow a x ≠ ⊤ →
+      x (Cadlag.firstPassageBelow a x).toNNReal = -a ∧
+        Cadlag.runningInf x (Cadlag.firstPassageBelow a x).toNNReal = -a := by
+  filter_upwards [hQ.ae_leftLim_le, hQ.isLevyProcess.ae_eval_zero] with x hx h0 a ha h
+  have hpass := Cadlag.apply_firstPassageBelow (hx _) (by simpa [h0] using ha) h
+  exact ⟨hpass, (Cadlag.runningInf_firstPassageBelow a x).trans hpass⟩
+
+/-- For a spectrally positive coordinate process and `a, q, s ≥ 0`, the exponential process
+`exp (-s x t - q t)` stopped at the first passage below `-a` is bounded by `exp (a s)` almost
+surely at every fixed time. -/
+private theorem ae_stoppedProcess_exp_le {Q : Measure (Cadlag ℝ)}
+    (hQ : IsSpectrallyPositive (fun t (x : Cadlag ℝ) ↦ x t) Q)
+    {a q s : ℝ} (ha : 0 ≤ a) (hq : 0 ≤ q) (hs : 0 ≤ s) :
+    ∀ t : ℝ≥0, ∀ᵐ x ∂Q,
+      ‖MeasureTheory.stoppedProcess (fun t (x : Cadlag ℝ) ↦ Real.exp (-s * x t - t * q))
+        (fun x ↦ Cadlag.firstPassageBelow a x) t x‖ ≤ Real.exp (a * s) := by
+  intro t
+  filter_upwards [hQ.ae_leftLim_le, hQ.isLevyProcess.ae_eval_zero] with x hx h0
+  refine stoppedProcess_mem (s := {y : ℝ | ‖y‖ ≤ Real.exp (a * s)}) (fun u hu ↦ ?_) t
+  have hxu : -a ≤ x u := Cadlag.le_apply_of_le_firstPassageBelow (hx u) (by rwa [h0, neg_nonpos]) hu
+  rw [Set.mem_ofPred_eq, Real.norm_eq_abs, Real.abs_exp]
+  refine Real.exp_le_exp.2 ?_
+  have hb := mul_le_mul_of_nonpos_left hxu (neg_nonpos.2 hs)
+  nlinarith [NNReal.coe_nonneg u]
+
+/-- For a spectrally positive coordinate process and `a ≥ 0`, almost surely on `{T_a < ∞}` the
+stopped exponential is `exp (a s) exp (-q T_a)`. -/
+private theorem ae_stoppedValue_exp_eq {Q : Measure (Cadlag ℝ)}
+    (hQ : IsSpectrallyPositive (fun t (x : Cadlag ℝ) ↦ x t) Q) {a q s : ℝ} (ha : 0 ≤ a) :
+    ∀ᵐ x ∂Q, x ∈ {x : Cadlag ℝ | Cadlag.firstPassageBelow a x ≠ ⊤} →
+      stoppedValue (fun t (x : Cadlag ℝ) ↦ Real.exp (-s * x t - t * q))
+        (fun x ↦ Cadlag.firstPassageBelow a x) x =
+        Real.exp (a * s) * Real.exp (-(q * (Cadlag.firstPassageBelow a x).toReal)) := by
+  filter_upwards [hQ.ae_apply_firstPassageBelow] with x hx hmem
+  let τ : Cadlag ℝ → ℝ≥0∞ := fun x => Cadlag.firstPassageBelow a x
+  have hmem' : Cadlag.firstPassageBelow a x ≠ ⊤ := hmem
+  have hτ : τ x = (ENNReal.toNNReal (τ x) : WithTop ℝ≥0) :=
+    (ENNReal.coe_toNNReal hmem').symm
+  have hxT : x (ENNReal.toNNReal (τ x)) = -a := (hx a ha hmem').1
+  have hexponent : -s * (-a) - (τ x).toReal * q = a * s + -(q * (τ x).toReal) := by ring
+  rw [stoppedValue_of_eq hτ, hxT, ENNReal.coe_toNNReal_eq_toReal, hexponent, Real.exp_add]
+
+/-- **Optional stopping at the passage time.** For a spectrally positive coordinate process and
+`a, s ≥ 0`, `q > 0`, if the exponential process is a martingale and `T_a` is a stopping time in
+the same filtration, then the stopped exponential integrates over `{T_a < ∞}` to `1`. -/
+private theorem setIntegral_exp_firstPassageBelow_eq_one {Q : Measure (Cadlag ℝ)}
+    (hQ : IsSpectrallyPositive (fun t (x : Cadlag ℝ) ↦ x t) Q)
+    {a q s : ℝ} (ha : 0 ≤ a) (hq : 0 < q) (hs : 0 ≤ s)
+    {ℱ : Filtration ℝ≥0 (inferInstance : MeasurableSpace (Cadlag ℝ))}
+    (hmart : Martingale (fun t (x : Cadlag ℝ) ↦ Real.exp (-s * x t - t * q)) ℱ Q)
+    (hstop : IsStoppingTime ℱ fun x ↦ Cadlag.firstPassageBelow a x) :
+    ∫ x in {x : Cadlag ℝ | Cadlag.firstPassageBelow a x ≠ ⊤},
+      Real.exp (a * s) * Real.exp (-(q * (Cadlag.firstPassageBelow a x).toReal)) ∂Q = 1 := by
+  have := hQ.isLevyProcess.isProbabilityMeasure
+  let M : ℝ≥0 → Cadlag ℝ → ℝ := fun t x => Real.exp (-s * x t - t * q)
+  let τ : Cadlag ℝ → WithTop ℝ≥0 := fun x => Cadlag.firstPassageBelow a x
+  have hM : Martingale M ℱ Q := hmart
+  have hcont : ∀ᵐ x ∂Q, IsRightContinuous (M · x) := by
+    refine .of_forall fun x => ?_
+    refine (x.isCadlag.isRightContinuous.continuous_comp₂ continuous_id.isRightContinuous
+      (φ := fun u : ℝ => fun v : ℝ≥0 => Real.exp (-s * u - (v : ℝ) * q)) ?_)
+    fun_prop
+  have htop : ∀ᵐ x ∂Q, τ x = ⊤ → Tendsto (M · x) atTop (𝓝 0) := by
+    refine .of_forall fun x hx => ?_
+    have hxa : ∀ t : ℝ≥0, -a ≤ x t := Cadlag.firstPassageBelow_eq_top_iff.1 hx
+    have ht := (NNReal.tendsto_coe_atTop.mpr tendsto_id).atTop_mul_const_of_neg (neg_lt_zero.mpr hq)
+    have hbound : Tendsto (fun t : ℝ≥0 ↦ a * s - (t : ℝ) * q) atTop atBot := by
+      simpa only [sub_eq_add_neg, mul_neg, id_eq] using
+        tendsto_atBot_add_const_left atTop (a * s) ht
+    refine Real.tendsto_exp_comp_nhds_zero.2 (tendsto_atBot_mono (fun t ↦ ?_) hbound)
+    have hxt := mul_le_mul_of_nonpos_left (hxa t) (neg_nonpos.mpr hs)
+    nlinarith only [hxt]
+  have hopt := hM.setIntegral_stoppedValue_eq_of_norm_stoppedProcess_le
+    hcont hstop htop (integrable_const (Real.exp (a * s))) (ae_stoppedProcess_exp_le hQ ha hq.le hs)
+  have hRHS : ∫ x, M ⊥ x ∂Q = 1 := by
+    have hfun : (fun x => M ⊥ x) =ᵐ[Q] fun _ => (1 : ℝ) :=
+      hQ.isLevyProcess.ae_eval_zero.mono fun x hx => by
+        dsimp only [M]
+        rw [bot_eq_zero, hx]
+        norm_num
+    rw [integral_congr_ae hfun]
+    simp
+  have hA_meas : MeasurableSet {x : Cadlag ℝ | Cadlag.firstPassageBelow a x ≠ ⊤} :=
+    hstop.measurableSet_eq_top.compl
+  have hmain := setIntegral_congr_ae hA_meas
+    (ae_stoppedValue_exp_eq (Q := Q) (q := q) (s := s) hQ ha)
+  rw [← hmain, ← hRHS]
+  exact hopt
+
+/-- The case `q > 0` of `TauCeti.IsSpectrallyPositive.lintegral_exp_firstPassageBelow`. The
+martingale `exp (-Φ(q) x t - q t)` stopped at the passage time is at most `exp (a Φ(q))`, and it
+tends to `0` on the paths that never pass below `-a`. -/
+private theorem IsSpectrallyPositive.lintegral_exp_firstPassageBelow_of_pos {Q : Measure (Cadlag ℝ)}
+    (hQ : IsSpectrallyPositive (fun t (x : Cadlag ℝ) ↦ x t) Q) {a q : ℝ} (ha : 0 ≤ a)
+    (hq : 0 < q) :
+    ∫⁻ x in {x | Cadlag.firstPassageBelow a x ≠ ⊤},
+        ENNReal.ofReal (Real.exp (-(q * (Cadlag.firstPassageBelow a x).toReal))) ∂Q =
+      ENNReal.ofReal (Real.exp (-(a * logLaplaceRightInv (Q.map fun x ↦ x 1) q))) := by
+  have := hQ.isLevyProcess.isProbabilityMeasure
+  let μ1 : Measure ℝ := Q.map fun x : Cadlag ℝ => x 1
+  let s : ℝ := logLaplaceRightInv μ1 q
+  have hs : 0 ≤ s := logLaplaceRightInv_nonneg μ1 q
+  obtain ⟨hℱ, hind, hstop⟩ :=
+    (Cadlag.canonicalFiltration ℝ).isStoppingTime_firstPassageBelow (Q := Q)
+      (Cadlag.adapted_canonicalFiltration ℝ).stronglyAdapted
+      fun s t hst ↦ hQ.isLevyProcess.hasIndepIncrements.indep_comap_sub_canonicalFiltration
+        hQ.isLevyProcess.ae_eval_zero hst
+  have hmart := hQ.martingale_exp_neg_logLaplaceRightInv_mul_sub_mul hℱ.adapted hind hq.le
+  have hInt := setIntegral_exp_firstPassageBelow_eq_one hQ ha hq hs hmart (hstop a)
+  have hInt' : ∫ x, Real.exp (-(q * (Cadlag.firstPassageBelow a x).toReal)) ∂(Q.restrict
+      {x : Cadlag ℝ | Cadlag.firstPassageBelow a x ≠ ⊤}) = Real.exp (-(a * s)) := by
+    have hconst : Real.exp (a * s) *
+        ∫ x, Real.exp (-(q * (Cadlag.firstPassageBelow a x).toReal)) ∂(Q.restrict
+          {x : Cadlag ℝ | Cadlag.firstPassageBelow a x ≠ ⊤}) = 1 := by
+      rw [← integral_const_mul]
+      exact hInt
+    rw [Real.exp_neg]
+    exact ((mul_eq_one_iff_inv_eq₀ (Real.exp_ne_zero _)).mp hconst).symm
+  have hlin := ofReal_integral_eq_lintegral_ofReal
+    (Integrable.of_integral_ne_zero (hInt'.trans_ne (Real.exp_ne_zero _)))
+    (.of_forall fun _ ↦ (Real.exp_pos _).le)
+  rw [hInt'] at hlin
+  simpa only [s, μ1] using hlin.symm
+
+/-- **Laplace transform of the first passage below a level.** Let the coordinate process be a
+spectrally positive Lévy process under `Q`, let `T_a` be its first-passage time strictly below `-a`,
+and let `Φ` be the right inverse of its Laplace exponent. Then
+`E[e^{-q T_a}; T_a < ∞] = e^{-a Φ(q)}` for all `a, q ≥ 0`. At `q = 0` the left side is the
+probability of finite passage. At `a = 0` the transform equals `1` for every `q ≥ 0`. -/
+theorem IsSpectrallyPositive.lintegral_exp_firstPassageBelow {Q : Measure (Cadlag ℝ)}
+    (hQ : IsSpectrallyPositive (fun t (x : Cadlag ℝ) ↦ x t) Q) {a q : ℝ} (ha : 0 ≤ a)
+    (hq : 0 ≤ q) :
+    ∫⁻ x in {x | Cadlag.firstPassageBelow a x ≠ ⊤},
+        ENNReal.ofReal (Real.exp (-(q * (Cadlag.firstPassageBelow a x).toReal))) ∂Q =
+      ENNReal.ofReal (Real.exp (-(a * logLaplaceRightInv (Q.map fun x ↦ x 1) q))) := by
+  rcases hq.eq_or_lt with rfl | hq
+  · -- Both sides are right-continuous at `q = 0`.
+    have hmono : 𝓝[>] (0 : ℝ) ≤ 𝓝[≥] 0 := nhdsWithin_mono _ Ioi_subset_Ici_self
+    have hΦ := (hQ.logLaplaceRightInv_spec.2.2.1 0 self_mem_Ici).tendsto.mono_left hmono
+    have hlim := (tendsto_setLIntegral_ofReal_exp_neg_mul_toReal_nhdsGE_zero
+      (Cadlag.measurable_firstPassageBelow a).aemeasurable (μ := Q)).mono_left hmono
+    have hval := tendsto_nhds_unique hlim
+      ((ENNReal.tendsto_ofReal (hΦ.const_mul a).neg.rexp).congr'
+        (eventually_nhdsWithin_of_forall fun q hq ↦
+          (hQ.lintegral_exp_firstPassageBelow_of_pos ha hq).symm))
+    simpa only [zero_mul, neg_zero, Real.exp_zero, ENNReal.ofReal_one, setLIntegral_one] using hval
+  · exact hQ.lintegral_exp_firstPassageBelow_of_pos ha hq
+
+/-- **Probability of passing below a level.** A spectrally positive Lévy process passes strictly
+below `-a`, `a ≥ 0`, with probability `e^{-a Φ(0)}`, where `Φ(0)` is the largest zero on `[0, ∞)` of
+its Laplace exponent. -/
+theorem IsSpectrallyPositive.measure_firstPassageBelow_ne_top {Q : Measure (Cadlag ℝ)}
+    (hQ : IsSpectrallyPositive (fun t (x : Cadlag ℝ) ↦ x t) Q) {a : ℝ} (ha : 0 ≤ a) :
+    Q {x | Cadlag.firstPassageBelow a x ≠ ⊤} =
+      ENNReal.ofReal (Real.exp (-(a * logLaplaceRightInv (Q.map fun x ↦ x 1) 0))) := by
+  simpa only [zero_mul, neg_zero, Real.exp_zero, ENNReal.ofReal_one, setLIntegral_one]
+    using hQ.lintegral_exp_firstPassageBelow ha le_rfl
+
+/-- For a spectrally positive coordinate process and `a > 0`, the probability of passing below
+`-a` is less than one exactly when the Laplace exponent of its time-one law is negative at some
+positive argument. At `a = 0` the passage probability is one. -/
+theorem IsSpectrallyPositive.measure_firstPassageBelow_ne_top_lt_one_iff {Q : Measure (Cadlag ℝ)}
+    (hQ : IsSpectrallyPositive (fun t (x : Cadlag ℝ) ↦ x t) Q) {a : ℝ} (ha : 0 < a) :
+    Q {x | Cadlag.firstPassageBelow a x ≠ ⊤} < 1 ↔
+      ∃ s, 0 < s ∧ logLaplace (Q.map fun x ↦ x 1) s < 0 := by
+  rw [hQ.measure_firstPassageBelow_ne_top ha.le, ENNReal.ofReal_lt_one, Real.exp_lt_one_iff]
+  rw [neg_lt_zero, mul_pos_iff_of_pos_left ha]
+  exact (hQ.logLaplaceRightInv_spec).2.2.2.2
+
+end TauCeti

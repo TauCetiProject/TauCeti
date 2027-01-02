@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Ray
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 import Mathlib.Order.Preorder.Finite
@@ -26,6 +27,10 @@ formalization, revision `24f32e4d600878bfaac6bc2f2f9324175571c321`, as used in
 `TauCeti/Geometry/Manifold/Riemannian/EDistComparison.lean`.
 
 Tensor products of vectors on the same rays lie on the same ray (`SameRay.tmul`).
+Two vectors on different rays are both nonzero (`TauCeti.ne_zero_and_ne_zero_of_not_sameRay`).
+If a point `(1 - t) • v + t • w` of the segment from `v` to `w`, with `t ∈ [0, 1]`, vanishes, then
+`v` and `-w` lie on the same ray (`TauCeti.sameRay_neg_of_one_sub_smul_add_smul_eq_zero`): this is
+how a zero of a straight-line homotopy is excluded.
 
 Negating a ray twice gives it back (`Module.Ray.neg_neg`), in a form that `rw` and `simp` find on
 orientations. Scaling a ray by a unit commutes with negating it (`Module.Ray.units_smul_neg`),
@@ -36,6 +41,8 @@ two signed copies `(-1) ^ m • x` and `(-1) ^ n • x` of a ray is `(-1) ^ m * 
 (`Module.Ray.ite_neg_one_pow_smul_eq`, `Module.Ray.ite_neg_one_pow_smul_eq_self`). Over a
 linearly ordered ring, any map of rays commuting with negation also commutes with scaling by units
 (`Module.Ray.units_smul_of_map_neg`).
+A module of rank one has only two rays: any two are equal or opposite (`Module.Ray.eq_or_eq_neg`),
+and are opposite exactly when they are different (`Module.Ray.eq_neg_iff_ne`).
 Over a linearly ordered field, the chosen vector of a ray is a positive multiple of any nonzero
 vector representing it (`Module.Ray.exists_pos_someVector_eq_smul`), and that of `-x` a positive
 multiple of minus that of `x` (`Module.Ray.exists_pos_someVector_neg_eq_smul`).
@@ -68,6 +75,10 @@ variable {R M : Type*} [CommSemiring R] [PartialOrder R] [IsStrictOrderedRing R]
 theorem SameRay.trans_of_ne_zero (hxy : SameRay R x y) (hyz : SameRay R y z) (hy : y ≠ 0) :
     SameRay R x z :=
   hxy.trans hyz fun h ↦ absurd h hy
+
+/-- If `x` and `y` lie on different rays, then both `x` and `y` are nonzero. -/
+theorem TauCeti.ne_zero_and_ne_zero_of_not_sameRay (h : ¬ SameRay R x y) : x ≠ 0 ∧ y ≠ 0 :=
+  ⟨fun hx ↦ h (hx ▸ .zero_left _), fun hy ↦ h (hy ▸ .zero_right _)⟩
 
 /-- Transporting a ray along a linear equivalence commutes with scaling it by a unit. -/
 @[simp]
@@ -203,6 +214,20 @@ theorem Module.Ray.ite_neg_one_pow_smul_eq_self [IsDomain R] [IsTorsionFree R M]
     (if (-1 : Rˣ) ^ n • x = x then (1 : ℤ) else -1) = (-1) ^ n := by
   simpa using ite_neg_one_pow_smul_eq x n 0
 
+/-- A vector `v` and the negative of a vector `w` lie on the same ray if the point
+`(1 - t) • v + t • w` of the segment from `v` to `w`, with `t ∈ [0, 1]`, vanishes. -/
+theorem TauCeti.sameRay_neg_of_one_sub_smul_add_smul_eq_zero {v w : M} {t : R}
+    (ht : t ∈ Set.Icc 0 1) (h : (1 - t) • v + t • w = 0) : SameRay R v (-w) := by
+  -- Both `-v` and `w` are nonnegative multiples of `w - v`, as in Mathlib's
+  -- `sameRay_of_mem_segment`.
+  have hv : t • (w - v) = -v := by
+    rw [smul_sub, ← add_eq_zero_iff_eq_neg, ← h, sub_smul, one_smul]; abel
+  have hw : (1 - t) • (w - v) = w := by rw [sub_smul, one_smul, hv, sub_neg_eq_add, sub_add_cancel]
+  have := (SameRay.sameRay_nonneg_smul_left (R := R) (w - v) ht.1).nonneg_smul_right
+    (sub_nonneg.2 ht.2)
+  rw [hv, hw] at this
+  exact sameRay_neg_swap.1 this
+
 end Neg
 
 section LinearOrder
@@ -217,6 +242,26 @@ theorem Module.Ray.units_smul_of_map_neg {F : Module.Ray R M → Module.Ray R N}
   rcases lt_or_gt_of_ne u.ne_zero with hu | hu
   · rw [units_smul_of_neg u hu, units_smul_of_neg u hu, hF]
   · rw [units_smul_of_pos u hu, units_smul_of_pos u hu]
+
+variable [IsTorsionFree R M]
+
+/-- **A module of rank one has only two rays**: any two are equal or opposite. -/
+theorem Module.Ray.eq_or_eq_neg (h : finrank R M = 1) (x y : Module.Ray R M) :
+    x = y ∨ x = -y := by
+  induction x using Module.Ray.ind with | h v hv => ?_
+  induction y using Module.Ray.ind with | h w hw => ?_
+  rw [neg_rayOfNeZero, ray_eq_iff, ray_eq_iff, sameRay_or_sameRay_neg_iff_not_linearIndependent]
+  intro hli
+  have hle := hli.cardinal_lift_le_rank
+  rw [rank_eq_one_iff_finrank_eq_one.2 h] at hle
+  simp at hle
+
+/-- In a module of rank one, a ray is the opposite of `y` exactly when it is not `y`. -/
+theorem Module.Ray.eq_neg_iff_ne (h : finrank R M = 1) {x y : Module.Ray R M} :
+    x = -y ↔ x ≠ y := by
+  refine ⟨?_, (eq_or_eq_neg h x y).resolve_left⟩
+  rintro rfl
+  exact (ne_neg_self y).symm
 
 end LinearOrder
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Invariant.Defs
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
@@ -23,14 +24,20 @@ an automorphism of `S` over `R`. Then `σ` acts on the points `G(S)` and on the 
   `u` of `S`;
 * `BialgHom.scalarConjCocharacter_powCocharacter` and
   `BialgHom.scalarConjCocharacter_conjCocharacter`: `σ` commutes with powers and with conjugation
-  of cocharacters.
+  of cocharacters;
+* `BialgHom.scalarConjCocharacter_trivialCocharacter`: `σ` fixes the trivial cocharacter.
 
 The compatibility with the weight projections on a representation is
 `BialgHom.smul_cocharacterWeightProj`, in
 `TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.BaseChange`.
 
 A cocharacter is fixed by `σ` if and only if it is defined over the subring of `S` fixed by `σ`
-(`BialgHom.scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter`).
+(`BialgHom.scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter`), and similarly for a set
+of automorphisms
+(`BialgHom.forall_mem_scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter`). If the
+automorphisms of `S` over `R` have the ring of invariants `R`, for instance for a Galois extension
+of fields, a cocharacter fixed by all of them is defined over `R`
+(`BialgHom.forall_scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter`).
 
 The main result is a rigidity statement for an automorphism `σ` of an algebra `L` and a unit `u` of
 `L` such that, for `n ≠ 0`, the equation `σ c = uⁿ c` has only the solution `c = 0` in `L`. This
@@ -98,9 +105,9 @@ theorem mapValue_baseChangePointsMulEquiv_symm_genericPoint (σ : S ≃ₐ[R] S)
 
 /-- The trivial cocharacter is fixed by the automorphisms of the coefficients. -/
 @[simp]
-theorem scalarConjCocharacter_convOne (σ : S ≃ₐ[R] S) :
-    (1 : WithConv (S ⊗[R] H →ₐc[S] LaurentPolynomial S)).ofConv.scalarConjCocharacter σ =
-      (1 : WithConv (S ⊗[R] H →ₐc[S] LaurentPolynomial S)).ofConv := by
+theorem scalarConjCocharacter_trivialCocharacter (σ : S ≃ₐ[R] S) :
+    (trivialCocharacter S (S ⊗[R] H)).scalarConjCocharacter σ =
+      trivialCocharacter S (S ⊗[R] H) := by
   apply genericPoint_injective
   apply (AlgHom.baseChangePointsMulEquiv (k := R)).symm.injective
   rw [← mapValue_baseChangePointsMulEquiv_symm_genericPoint]
@@ -119,6 +126,14 @@ theorem scalarConjCocharacter_powCocharacter (σ : S ≃ₐ[R] S)
       AddMonoidAlgebra.mapRingHom ℤ (σ.toRingEquiv : S →+* S) p :=
     DFunLike.congr_fun (AddMonoidAlgebra.toRingHom_mapRingEquiv σ.toRingEquiv) p
   rw [hσ, hσ, AddMonoidAlgebra.mapRingHom_mapDomain]
+
+/-- The action of `σ` on cocharacters commutes with passing to the opposite cocharacter. -/
+@[simp]
+theorem scalarConjCocharacter_oppositeCocharacter (σ : S ≃ₐ[R] S)
+    (l : S ⊗[R] H →ₐc[S] LaurentPolynomial S) :
+    l.oppositeCocharacter.scalarConjCocharacter σ =
+      (l.scalarConjCocharacter σ).oppositeCocharacter := by
+  rw [← powCocharacter_neg_one, scalarConjCocharacter_powCocharacter, powCocharacter_neg_one]
 
 /-- The automorphisms of the coefficients act on the cocharacters of a commutative group by
 homomorphisms. -/
@@ -162,6 +177,42 @@ section Descent
 variable [Semiring H] [Bialgebra R H]
 variable (K : Type*) [CommSemiring K] [Algebra R K] [Algebra K S] [IsScalarTower R K S]
 
+/-- **Descent of cocharacters to a ring of invariants.** Let `K` be the subring of `S` fixed by a
+set `Γ` of automorphisms. A cocharacter of `G_S` is fixed by all automorphisms in `Γ` if and only
+if it is the base change of a cocharacter of `G_K`. -/
+theorem forall_mem_scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter
+    {Γ : Set (S ≃ₐ[R] S)} (hK : Function.Injective (algebraMap K S))
+    (hΓ : {s | ∀ σ ∈ Γ, σ s = s} = Set.range (algebraMap K S))
+    (l : S ⊗[R] H →ₐc[S] LaurentPolynomial S) :
+    (∀ σ ∈ Γ, l.scalarConjCocharacter σ = l) ↔ ∃ l₀ : K ⊗[R] H →ₐc[K] LaurentPolynomial K,
+      (l₀.baseChangeCocharacter S).comp
+        (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K H S).symm.toBialgHom = l := by
+  constructor
+  · intro hl
+    let ι : LaurentPolynomial K →ₐ[R] LaurentPolynomial S :=
+      AddMonoidAlgebra.mapAlgHom ℤ (IsScalarTower.toAlgHom R K S)
+    have hfun : ⇑ι = AddMonoidAlgebra.map (algebraMap K S : K →+ S) := by
+      ext p n
+      simp [ι]
+    have hι : Function.Injective ι := hfun ▸ AddMonoidAlgebra.map_injective _ hK
+    -- The coefficients of `l` on `H` are fixed by `Γ`, so they come from `K`.
+    have hr (x : H) : l (1 ⊗ₜ x) ∈ ι.range := by
+      rw [← SetLike.mem_coe, AlgHom.coe_range, hfun, AddMonoidAlgebra.range_map]
+      refine fun n ↦ hΓ.le fun σ hσ ↦ ?_
+      have := congrArg (fun p ↦ p.coeff n) (scalarConjCocharacter_one_tmul σ l x)
+      simpa [hl σ hσ] using this.symm
+    obtain ⟨f, hf⟩ := (AlgHom.mem_mrange_mapValue_iff (H := H) hι (f := toConv
+      ((l.toAlgHom.restrictScalars R).comp Algebra.TensorProduct.includeRight))).mpr hr
+    refine exists_baseChangeCocharacter_comp_eq hK l f.ofConv fun x ↦ ?_
+    have hx : ι (f.ofConv x) = l (1 ⊗ₜ x) := by
+      simpa using DFunLike.congr_fun (congrArg ofConv hf) x
+    rw [← hx]
+    ext n
+    simp [ι, Algebra.ofId_apply]
+  · rintro ⟨l₀, rfl⟩ σ hσ
+    rw [scalarConjCocharacter_baseChangeCocharacter_tower K (τ := 1)
+      fun x ↦ hΓ.ge (Set.mem_range_self x) σ hσ, scalarConjCocharacter_one]
+
 /-- **Descent of cocharacters to a fixed ring.** Let `K` be the subring of `S` fixed by an
 automorphism `σ`. A cocharacter of `G_S` is fixed by `σ` if and only if it is the base change of a
 cocharacter of `G_K`. -/
@@ -171,30 +222,32 @@ theorem scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter {σ : S �
     l.scalarConjCocharacter σ = l ↔ ∃ l₀ : K ⊗[R] H →ₐc[K] LaurentPolynomial K,
       (l₀.baseChangeCocharacter S).comp
         (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K H S).symm.toBialgHom = l := by
-  constructor
-  · intro h
-    let ι : LaurentPolynomial K →ₐ[R] LaurentPolynomial S :=
-      AddMonoidAlgebra.mapAlgHom ℤ (IsScalarTower.toAlgHom R K S)
-    have hfun : ⇑ι = AddMonoidAlgebra.map (algebraMap K S : K →+ S) := by
-      ext p n
-      simp [ι]
-    have hι : Function.Injective ι := hfun ▸ AddMonoidAlgebra.map_injective _ hK
-    have hrange : {p | AddMonoidAlgebra.mapAlgHom ℤ (σ : S →ₐ[R] S) p = p} = Set.range ι := by
-      rw [hfun, AddMonoidAlgebra.range_map]
-      ext p
-      simp [← hσ, AddMonoidAlgebra.ext_iff, Finsupp.ext_iff]
-    -- The generic point of `l` is fixed by `σ`, so it has coefficients in `K`.
-    obtain ⟨f, hf⟩ := (AlgHom.mem_mrange_mapValue_iff_mapValue_eq hι hrange).2
-      ((mapValue_baseChangePointsMulEquiv_symm_genericPoint σ l).trans (by rw [h]))
-    refine exists_baseChangeCocharacter_comp_eq hK l f.ofConv fun x ↦ ?_
-    have hx : ι (f.ofConv x) = l (1 ⊗ₜ x) := by
-      simpa [genericPoint_ofConv] using DFunLike.congr_fun (congrArg ofConv hf) x
-    rw [← hx]
-    ext n
-    simp [ι, Algebra.ofId_apply]
-  · rintro ⟨l₀, rfl⟩
-    rw [scalarConjCocharacter_baseChangeCocharacter_tower K (τ := 1)
-      fun x ↦ hσ.ge (Set.mem_range_self x), scalarConjCocharacter_one]
+  simpa using forall_mem_scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter K
+    (Γ := {σ}) hK (by simpa using hσ) l
+
+/-- **Galois descent of cocharacters.** If the automorphisms of `S` over `R` have the ring of
+invariants `R`, a cocharacter of `G_S` is fixed by all of them if and only if it is the base change
+of a cocharacter of `G`. -/
+theorem forall_scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter
+    [Algebra.IsInvariant R S (S ≃ₐ[R] S)] (hR : Function.Injective (algebraMap R S))
+    (l : S ⊗[R] H →ₐc[S] LaurentPolynomial S) :
+    (∀ σ : S ≃ₐ[R] S, l.scalarConjCocharacter σ = l) ↔
+      ∃ l₀ : H →ₐc[R] LaurentPolynomial R, l₀.baseChangeCocharacter S = l := by
+  refine ⟨fun hl ↦ ?_, ?_⟩
+  · have hinv : {s : S | ∀ σ ∈ (Set.univ : Set (S ≃ₐ[R] S)), σ s = s} =
+        Set.range (algebraMap R S) :=
+      Set.Subset.antisymm
+        (fun s hs ↦ Algebra.IsInvariant.isInvariant (G := S ≃ₐ[R] S) s fun σ ↦
+          (AlgEquiv.smul_def σ s).trans (hs σ trivial))
+        (Set.range_subset_iff.mpr fun r σ _ ↦ σ.commutes r)
+    obtain ⟨l₁, rfl⟩ :=
+      (forall_mem_scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter R hR hinv l).mp
+        fun σ _ ↦ hl σ
+    refine ⟨l₁.comp (Bialgebra.TensorProduct.lid R H).symm.toBialgHom, ?_⟩
+    refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
+    simp
+  · rintro ⟨l₀, rfl⟩ σ
+    exact scalarConjCocharacter_baseChangeCocharacter σ l₀
 
 end Descent
 
@@ -264,7 +317,7 @@ private theorem baseChangePointsMulEquiv_symm_genericPoint_mul_constPoint_mul_eq
     have h := congrArg (fun x ↦ e₀ (pointsHom L l' u⁻¹ * x)) hg
     simpa [e₀, ← mul_assoc, ← map_mul (pointsHom L l')] using h
   have hopp : l'.oppositeCocharacter.scalarConjCocharacter σ = l'.oppositeCocharacter := by
-    rw [← BialgHom.powCocharacter_neg_one, BialgHom.scalarConjCocharacter_powCocharacter, hl']
+    rw [BialgHom.scalarConjCocharacter_oppositeCocharacter, hl']
   have hcomm := (l'.oppositeCocharacter.constPoint_pointsHom_commute_genericPoint u).map
     (AlgHom.baseChangePointsMulEquiv (k := E)).symm
   rw [baseChangePointsMulEquiv_symm_constPoint] at hcomm
@@ -309,10 +362,9 @@ theorem mapValue_eq_self_of_mul_mapValue_eq
       AlgHom.baseChangePointsMulEquiv g * pointsHom L l u) :
     AlgHom.mapValue (σ : L →ₐ[E] L) g = g := by
   -- Evaluate `g l(T) = l'(T) g` at `T = u`.
-  have h := congrArg (AlgHom.mapValue ((laurentEval (R := L) u).restrictScalars L))
-    (constPoint_mul_genericPoint_eq_of_mul_mapValue_eq hu hl hl' hg)
-  rw [map_mul, map_mul, BialgHom.mapValue_laurentEval_genericPoint,
-    BialgHom.mapValue_laurentEval_genericPoint, mapValue_laurentEval_constPoint, ← hg] at h
+  have h := BialgHom.mapValue_mul_pointsHom_of_constPoint_mul_genericPoint
+    (constPoint_mul_genericPoint_eq_of_mul_mapValue_eq hu hl hl' hg) (AlgHom.id L L) u
+  rw [AlgHom.mapValue_id, MonoidHom.id_apply, ← hg] at h
   exact AlgHom.baseChangePointsMulEquiv.injective
     (((Group.isUnit u).map (pointsHom L l')).mul_left_cancel h)
 

@@ -34,7 +34,7 @@ basepoints. This condition alone does not pass to the new diagram: a nonnegative
 index `-1` of the old diagram, together with one crescent, is a nonzero nonnegative domain of Maslov
 index zero of the new one. So this file assumes the stronger condition that the zero domain is the
 only nonnegative domain of nonpositive Maslov index between two generators avoiding the
-basepoints. It holds in a weakly admissible nice diagram
+basepoints. It holds in a nice diagram
 (`TauCeti.HeegaardRegionSystem.IsNice.eq_zero_of_maslovIndex_nonpos`) and in the genus-one diagram
 of a lens space
 (`TauCeti.HeegaardRegionSystem.eq_zero_of_isDomainBetween_of_maslovIndex_nonpos_lensSpace`), and
@@ -101,13 +101,13 @@ disks is not formalized here.
 ## References
 
 * P. Ozsváth, A. Stipsicz and Z. Szabó, *Combinatorial Heegaard Floer homology and nice Heegaard
-  diagrams*, Adv. Math. **231** (2012), [arXiv:0912.0830](https://arxiv.org/abs/0912.0830), §10
+  diagrams*, Adv. Math. **231** (2012), [arXiv:0912.0830](https://arxiv.org/abs/0912.0830), §9
   (twisted coefficients for diagrams with several basepoints, and the auxiliary connected sums
   `Y # (b - 1)(S¹ × S²)`).
 * P. Ozsváth and Z. Szabó, *Holomorphic disks and three-manifold invariants: properties and
   applications*, Ann. of Math. **159** (2004),
   [arXiv:math/0105202](https://arxiv.org/abs/math/0105202), §8 (Floer homology with twisted
-  coefficients, and the twisted Floer homology of connected sums with `S¹ × S²`).
+  coefficients).
 -/
 
 public section

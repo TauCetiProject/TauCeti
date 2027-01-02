@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.RimHook
+import Mathlib.Algebra.Group.Nat.Range
 import Mathlib.Data.Int.CardIntervalMod
 import TauCeti.Data.Finset.Card
 import TauCeti.Data.Finset.Range
+import TauCeti.Data.Finset.ResidueQuotients
 
 /-!
 # The abacus and cores of Young diagrams
@@ -24,6 +26,8 @@ For `p = 0` there are no moves and the core is the starting diagram. Each remova
 
 ## Main results
 
+* `YoungDiagram.terminal_iff_forall_mem_betaSet`: a diagram is terminal exactly when no bead can
+  slide down.
 * `YoungDiagram.terminal_iff_runnerLevels_eq_range`: terminal diagrams have exactly the
   packed displays.
 * `YoungDiagram.IsCoreOf.runnerLevels_eq_range`: the packed abacus of a core.
@@ -31,6 +35,8 @@ For `p = 0` there are no moves and the core is the starting diagram. Each remova
   `YoungDiagram.core`.
 * `YoungDiagram.core_eq_iff_card_runnerLevels_eq`: the runner-count criterion for equal cores.
 * `YoungDiagram.core_eq_self_iff`: the diagrams that are their own cores are the terminal ones.
+* `YoungDiagram.core_eq_self_iff_forall_mem_betaSet`: the same condition on the beads.
+* `YoungDiagram.core_eq_self_of_dvd`: a `p`-core has no rim hook of size divisible by `p`.
 * `YoungDiagram.card_eq_card_core_add_mul_weight`: a diagram has `p` times its `p`-weight
   `YoungDiagram.weight p μ` more cells than its `p`-core.
 * `YoungDiagram.RemovesHook.weight_eq_add_one`: each removal lowers the weight by one.
@@ -65,6 +71,90 @@ def runnerLevels (μ : YoungDiagram) (r : ℕ) (i : Fin p) : Finset ℕ :=
     obtain ⟨hdiv, hmod⟩ := (Nat.div_mod_unique (d := x) (Nat.zero_lt_of_lt i.isLt)).mpr
       ⟨rfl, i.isLt⟩
     exact ⟨_, ⟨hx, hmod⟩, hdiv⟩
+
+/-- On adding one bead, each runner except the last shifts to the next runner at the same levels. -/
+theorem runnerLevels_add_one_succ (hμ : μ.colLen 0 ≤ r) (i : Fin p) :
+    μ.runnerLevels (r + 1) i.succ = μ.runnerLevels r i.castSucc := by
+  ext x
+  simp only [mem_runnerLevels, betaSet_add hμ, mem_union, mem_range, mem_image, Fin.val_succ,
+    Fin.val_castSucc]
+  have hpos : i.val + 1 + (p + 1) * x = (i.val + (p + 1) * x) + 1 := by omega
+  rw [hpos]
+  simp
+
+/-- On adding one bead, the last runner moves to runner zero, with its levels shifted up by one
+and a new bead at level zero. -/
+theorem runnerLevels_add_one_zero (hμ : μ.colLen 0 ≤ r) :
+    μ.runnerLevels (r + 1) (0 : Fin (p + 1)) =
+      insert 0 ((μ.runnerLevels r (Fin.last p)).image (· + 1)) := by
+  ext x
+  cases x with
+  | zero => simp [mem_runnerLevels, betaSet_add hμ]
+  | succ x =>
+    simp only [mem_runnerLevels, betaSet_add hμ, mem_union, mem_range, mem_insert, mem_image,
+      Fin.val_zero, Fin.val_last, zero_add]
+    have hpos : (p + 1) * (x + 1) = (p + (p + 1) * x) + 1 := by
+      rw [Nat.mul_succ]
+      omega
+    rw [hpos]
+    simp
+
+/-- Adding `p * k` beads shifts levels on each runner by `k` and fills the first `k` levels. -/
+theorem runnerLevels_add_mul (hμ : μ.colLen 0 ≤ r) (k : ℕ) (i : Fin p) :
+    μ.runnerLevels (r + p * k) i = range k ∪ (μ.runnerLevels r i).image (· + k) := by
+  ext x
+  have hlt : i.val + p * x < p * k ↔ x < k := by
+    rw [Nat.mul_comm p k, ← Nat.div_lt_iff_lt_mul i.pos, Nat.add_mul_div_left _ _ i.pos,
+      Nat.div_eq_of_lt i.isLt, zero_add]
+  by_cases hx : x < k
+  · have hb := hlt.mpr hx
+    simp [mem_runnerLevels, betaSet_add hμ, hx, hb]
+  · obtain ⟨y, rfl⟩ := Nat.exists_eq_add_of_le (Nat.le_of_not_gt hx)
+    have hpos : i.val + p * (k + y) = (i.val + p * y) + p * k := by
+      rw [Nat.mul_add]
+      ac_rfl
+    simp only [mem_runnerLevels, betaSet_add hμ, mem_union, mem_range, hx, false_or,
+      mem_image, hpos, Nat.add_right_cancel_iff]
+    simp [Nat.add_comm k y]
+
+/-- Padding an abacus by `p * k` beads adds `k` beads to each runner. -/
+theorem card_runnerLevels_add_mul (hμ : μ.colLen 0 ≤ r) (k : ℕ) (i : Fin p) :
+    (μ.runnerLevels (r + p * k) i).card = (μ.runnerLevels r i).card + k := by
+  have hmap : (μ.runnerLevels r i).map (addRightEmbedding k) =
+      (μ.runnerLevels r i).image (· + k) := map_eq_image (addRightEmbedding k) _
+  rw [runnerLevels_add_mul hμ, ← hmap,
+    card_union_of_disjoint (disjoint_range_addRightEmbedding _ _), card_range, card_map,
+    Nat.add_comm]
+
+private theorem betaSet_eq_ofResidueQuotients (hp : 0 < p) (μ : YoungDiagram) (r : ℕ) :
+    μ.betaSet r = ofResidueQuotients (μ.runnerLevels r : Fin p → Finset ℕ) := by
+  ext x
+  let i : Fin p := ⟨x % p, Nat.mod_lt _ hp⟩
+  have hx : i.val + p * (x / p) = x := Nat.mod_add_div _ _
+  rw [← hx, mem_ofResidueQuotients, mem_runnerLevels]
+
+/-- A family of levels on the runners of an abacus with `r` beads encodes a diagram
+with at most `r` rows. -/
+theorem exists_runnerLevels_eq (levels : Fin p → Finset ℕ) (hr : ∑ i, (levels i).card = r) :
+    ∃ μ : YoungDiagram, μ.colLen 0 ≤ r ∧ ∀ i, μ.runnerLevels r i = levels i := by
+  let s := ofResidueQuotients levels
+  have hs : s.card = r := (card_ofResidueQuotients levels).trans hr
+  refine ⟨ofBetaSet s, hs ▸ colLen_zero_ofBetaSet_le s, fun i ↦ ?_⟩
+  ext x
+  rw [← hs, mem_runnerLevels, betaSet_ofBetaSet, mem_ofResidueQuotients]
+
+/-- Summing the bead positions is equivalent to summing their residue and level contributions
+runner by runner. -/
+theorem sum_betaSet_eq_sum_runnerLevels (hp : 0 < p) (μ : YoungDiagram) (r : ℕ) :
+    ∑ b ∈ μ.betaSet r, b =
+      ∑ i : Fin p, ((μ.runnerLevels r i).card * i.val + p * ∑ x ∈ μ.runnerLevels r i, x) := by
+  rw [betaSet_eq_ofResidueQuotients hp, ofResidueQuotients_eq_map, sum_map, sum_sigma]
+  simp [sum_add_distrib, mul_sum]
+
+/-- For a positive number of runners, their bead counts sum to the display's bead count. -/
+theorem sum_card_runnerLevels (hp : 0 < p) (μ : YoungDiagram) (r : ℕ) :
+    ∑ i : Fin p, (μ.runnerLevels r i).card = r := by
+  rw [← card_ofResidueQuotients, ← betaSet_eq_ofResidueQuotients hp, card_betaSet]
 
 /-- The number of levels on a runner counts the beta-numbers of that residue. -/
 theorem card_runnerLevels (μ : YoungDiagram) (r : ℕ) (i : Fin p) :
@@ -110,24 +200,31 @@ theorem _root_.Relation.ReflTransGen.card_runnerLevels_eq_of_removesHook
     exact (ih ((colLen_le_of_le step.isRimHook.le 0).trans hμ)).trans
       (step.card_runnerLevels_eq hμ i).symm
 
+/-- If `r` covers all rows of `κ`, no rim hook of size `p` can be removed exactly when every bead
+of the display has a bead `p` places below it, as long as there is such a place. For `p = 0` both
+conditions hold trivially. -/
+theorem terminal_iff_forall_mem_betaSet (hκ : κ.colLen 0 ≤ r) :
+    (∀ ν, ¬ RemovesHook p κ ν) ↔ ∀ x, x + p ∈ κ.betaSet r → x ∈ κ.betaSet r := by
+  refine ⟨fun h x hx ↦ ?_, fun h ν hν ↦ ?_⟩
+  · by_contra hgap
+    obtain ⟨ν, hν, -⟩ := exists_removesHook_of_mem_betaSet hκ hx hgap
+    exact h ν hν
+  · obtain ⟨-, x, hx, hfree, he⟩ := (removesHook_iff_betaSet hκ).mp hν
+    have := h x (he ▸ mem_insert_self ..)
+    grind
+
 /-- If `r` covers all rows of `κ`, no rim hook of size `p` can be removed exactly when
 all runners are packed from level zero. For `p = 0` both conditions are vacuous. -/
 theorem terminal_iff_runnerLevels_eq_range (hκ : κ.colLen 0 ≤ r) :
     (∀ ν, ¬ RemovesHook p κ ν) ↔
       ∀ i : Fin p, κ.runnerLevels r i = range (κ.runnerLevels r i).card := by
+  rw [terminal_iff_forall_mem_betaSet hκ]
   simp only [eq_range_card_iff, mem_runnerLevels, Nat.mul_succ, ← add_assoc]
-  constructor
-  · intro ht i k hk
-    by_contra hgap
-    obtain ⟨ν, step, _⟩ := exists_removesHook_of_mem_betaSet hκ hk hgap
-    exact ht ν step
-  · intro hdown ν step
-    rcases Nat.eq_zero_or_pos p with rfl | hp
-    · exact not_removesHook_zero step
-    obtain ⟨_, x, _, _, he⟩ := (removesHook_iff_betaSet hκ).mp step
-    have h := hdown ⟨x % p, Nat.mod_lt _ hp⟩ (x / p)
-    rw [Nat.mod_add_div, he] at h
-    simp [hp.ne'] at h
+  refine ⟨fun h i k ↦ h _, fun h x hx ↦ ?_⟩
+  rcases Nat.eq_zero_or_pos p with rfl | hp
+  · exact hx
+  · simpa only [Nat.mod_add_div] using
+      h ⟨x % p, Nat.mod_lt _ hp⟩ (x / p) (by rwa [Nat.mod_add_div])
 
 /-- A `p`-core of `μ` is a diagram reached by removing rim hooks of size `p` until none remain. -/
 structure IsCoreOf (p : ℕ) (κ μ : YoungDiagram) : Prop where
@@ -195,6 +292,22 @@ theorem IsCoreOf.eq_core (h : IsCoreOf p κ μ) : κ = core p μ :=
 /-- A diagram is its own `p`-core exactly when no rim hook of size `p` can be removed. -/
 theorem core_eq_self_iff : core p κ = κ ↔ ∀ ν, ¬ RemovesHook p κ ν :=
   ⟨fun h ↦ h ▸ (isCoreOf_core p κ).terminal, fun h ↦ (IsCoreOf.eq_core ⟨.refl, h⟩).symm⟩
+
+/-- **The abacus of a core**: if `r` covers all rows of `μ`, then `μ` is its own `p`-core exactly
+when every bead of its display has a bead `p` places below it, as long as there is such a place. -/
+theorem core_eq_self_iff_forall_mem_betaSet (hμ : μ.colLen 0 ≤ r) :
+    core p μ = μ ↔ ∀ x, x + p ∈ μ.betaSet r → x ∈ μ.betaSet r :=
+  core_eq_self_iff.trans (terminal_iff_forall_mem_betaSet hμ)
+
+/-- **A `p`-core has no rim hook of size divisible by `p`**: it is its own `q`-core for every
+multiple `q` of `p`. -/
+theorem core_eq_self_of_dvd {q : ℕ} (h : core p μ = μ) (hpq : p ∣ q) : core q μ = μ := by
+  obtain ⟨k, rfl⟩ := hpq
+  rw [core_eq_self_iff_forall_mem_betaSet le_rfl] at h ⊢
+  intro x hx
+  induction k with
+  | zero => simpa using hx
+  | succ k ih => exact ih (h _ (by rwa [mul_add_one, ← add_assoc] at hx))
 
 /-- The `p`-core of a `p`-core is itself. -/
 @[simp] theorem core_core (p : ℕ) (μ : YoungDiagram) : core p (core p μ) = core p μ :=

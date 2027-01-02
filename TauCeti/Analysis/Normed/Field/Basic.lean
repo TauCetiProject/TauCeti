@@ -8,18 +8,17 @@ module
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 
-import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
-import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.Algebra.Order.Archimedean.Basic
 
 /-!
 # Separating radii by norms of a nontrivially normed field, and solving norm equations
 
 In a nontrivially normed field `𝕜` the norms need not be dense, so two radii `0 < r < s` need not
 be separated by the norm of an element of `𝕜`. They are separated after raising to a power:
-`NormedField.exists_pow_lt_norm_lt_pow` gives `m : ℕ` and `c : 𝕜` with `rᵐ < ‖c‖ < sᵐ`, also for
+`NormedField.exists_pow_lt_norm_lt_pow` gives `m > 0` and `c : 𝕜` with `rᵐ < ‖c‖ < sᵐ`, also for
 `r = 0`. Compare `NormedField.exists_lt_norm_lt`, which separates the radii themselves in a densely
 normed field. Iterating, the norms of a sequence in a densely normed field decrease strictly inside
 any interval `(r, s)`: `NormedField.exists_strictAnti_norm_mem_Ioo`.
@@ -89,36 +88,24 @@ theorem iSup_eNorm_eq_top : (⨆ x : 𝕜, ‖x‖ₑ) = ⊤ := by
   obtain ⟨x, hx⟩ := exists_lt_nnNorm 𝕜 r
   exact (ENNReal.coe_le_coe.mpr hx.le).trans (le_iSup (fun y : 𝕜 ↦ ‖y‖ₑ) x)
 
-/-- **Two radii `0 ≤ r < s` are separated by a norm after raising to a power**: there are `m : ℕ`
+/-- **Two radii `0 ≤ r < s` are separated by a norm after raising to a power**: there are `m > 0`
 and `c : 𝕜` with `rᵐ < ‖c‖ < sᵐ`. -/
 theorem exists_pow_lt_norm_lt_pow {r s : ℝ} (hr₀ : 0 ≤ r) (hlt : r < s) :
-    ∃ (m : ℕ) (c : 𝕜), r ^ m < ‖c‖ ∧ ‖c‖ < s ^ m := by
-  rcases hr₀.eq_or_lt with rfl | hr₀
-  · obtain ⟨c, hc₀, hcs⟩ := exists_norm_lt 𝕜 hlt
-    exact ⟨1, c, by simpa using hc₀, by simpa using hcs⟩
-  -- choose `m` with `‖k‖ < (s / r)ᵐ` and `c` in the shell `sᵐ / ‖k‖ ≤ ‖c‖ < sᵐ`
-  obtain ⟨k, hk⟩ := exists_one_lt_norm 𝕜
-  obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt ‖k‖ ((one_lt_div hr₀).mpr hlt)
-  obtain ⟨c, -, hcs, hcr, -⟩ :=
-    rescale_to_shell hk (pow_pos (hr₀.trans hlt) m) (one_ne_zero' 𝕜)
-  rw [smul_eq_mul, mul_one] at hcs hcr
-  refine ⟨m, c, lt_of_lt_of_le ?_ hcr, hcs⟩
-  rw [lt_div_iff₀ (one_pos.trans hk), ← lt_div_iff₀' (pow_pos hr₀ m), ← div_pow]
-  exact hm
+    ∃ (m : ℕ) (c : 𝕜), 0 < m ∧ r ^ m < ‖c‖ ∧ ‖c‖ < s ^ m := by
+  obtain ⟨c, hc₀, hc₁⟩ := exists_norm_lt_one 𝕜
+  obtain ⟨n, m, hn, hl, hr⟩ := TauCeti.exists_pow_lt_zpow_lt_pow hr₀ hlt hc₀ hc₁
+  exact ⟨n, c ^ m, hn, by rwa [norm_zpow], by rwa [norm_zpow]⟩
 
 /-- **The norms of an algebraically closed nontrivially normed field are dense**: two radii
 `0 ≤ r < s` are separated by the norm of an element. This is the conclusion of
 `NormedField.exists_lt_norm_lt` without a `DenselyNormedField` instance. -/
 theorem exists_lt_norm_lt_of_isAlgClosed [IsAlgClosed 𝕜] {r s : ℝ} (hr₀ : 0 ≤ r) (hlt : r < s) :
     ∃ c : 𝕜, r < ‖c‖ ∧ ‖c‖ < s := by
-  obtain ⟨m, c, hm, hc⟩ := exists_pow_lt_norm_lt_pow 𝕜 hr₀ hlt
-  have hm₀ : m ≠ 0 := by
-    rintro rfl
-    exact (hm.trans hc).ne (by simp)
-  obtain ⟨d, rfl⟩ := IsAlgClosed.exists_pow_nat_eq c (Nat.pos_of_ne_zero hm₀)
+  obtain ⟨m, c, hm₀, hm, hc⟩ := exists_pow_lt_norm_lt_pow 𝕜 hr₀ hlt
+  obtain ⟨d, rfl⟩ := IsAlgClosed.exists_pow_nat_eq c hm₀
   rw [norm_pow] at hm hc
-  exact ⟨d, (pow_lt_pow_iff_left₀ hr₀ (norm_nonneg d) hm₀).mp hm,
-    (pow_lt_pow_iff_left₀ (norm_nonneg d) (hr₀.trans hlt.le) hm₀).mp hc⟩
+  exact ⟨d, (pow_lt_pow_iff_left₀ hr₀ (norm_nonneg d) hm₀.ne').mp hm,
+    (pow_lt_pow_iff_left₀ (norm_nonneg d) (hr₀.trans hlt.le) hm₀.ne').mp hc⟩
 
 /-- **The norms of a densely normed field contain a strictly decreasing sequence in any interval**
 `(r, s)` with `0 ≤ r < s`. -/
@@ -307,5 +294,22 @@ theorem norm_zpow_le_max_of_norm_le {K : Type*} [NormedDivisionRing K] {z₀ z z
   · refine le_max_of_le_left ?_
     have hle : ‖z₀‖ ^ (-m) ≤ ‖z‖ ^ (-m) := zpow_le_zpow_left₀ (by omega) hr.le hzr
     simpa [zpow_neg] using inv_anti₀ (zpow_pos hr (-m)) hle
+
+open Filter
+open scoped Topology
+
+/-- Division by a unit-norm scalar moves the distance to that scalar to the distance to one. -/
+theorem norm_one_sub_div_eq {K : Type*} [NormedDivisionRing K] {ζ : K} (hζ : ‖ζ‖ = 1)
+    (z : K) : ‖1 - z / ζ‖ = ‖z - ζ‖ := by
+  have h0 : ζ ≠ 0 := norm_ne_zero_iff.1 (by rw [hζ]; exact one_ne_zero)
+  rw [one_sub_div h0, norm_div, hζ, div_one, norm_sub_rev]
+
+/-- As `z → ζ` with `z ≠ ζ`, `1 / |1 - z/ζ|` tends to `∞`. -/
+theorem tendsto_inv_norm_one_sub_div_atTop {K : Type*} [NormedDivisionRing K] {ζ : K}
+    (hζ : ζ ≠ 0) :
+    Tendsto (fun z : K ↦ ‖1 - z / ζ‖⁻¹) (𝓝[≠] ζ) atTop := by
+  simp only [one_sub_div hζ, norm_div, inv_div, norm_sub_rev ζ, div_eq_mul_inv ‖ζ‖]
+  exact (tendsto_inv_nhdsGT_zero.comp (tendsto_norm_sub_self_nhdsNE ζ)).const_mul_atTop
+    (norm_pos_iff.mpr hζ)
 
 end TauCeti

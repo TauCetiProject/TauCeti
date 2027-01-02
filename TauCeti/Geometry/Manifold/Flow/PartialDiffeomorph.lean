@@ -8,12 +8,12 @@ module
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.Flow.Basic
 import TauCeti.Geometry.Manifold.Flow.Locality
+import TauCeti.Geometry.Manifold.Flow.NormedSpace
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Restriction
-import TauCeti.Topology.Order.Interval.Basic
-import TauCeti.Geometry.Manifold.VectorField.Chart.PartialDiffeomorph
 
 /-!
 # Flows through partial diffeomorphisms
@@ -42,9 +42,16 @@ This is how the flow of a vector field on a manifold is computed in a chart: nea
 the field does not vanish, a straightening chart carries it to a constant field, whose flow is
 translation, and a perturbation of the field supported in the chart is computed in the model
 space and carried to the manifold by `PartialDiffeomorph.exists_contMDiff_mfderiv_apply_eq`.
+If a chart carries the field to a constant field `u`, the lines in the direction of `u` are integral
+curves in the chart (`PartialDiffeomorph.isMIntegralCurveOn_symm_add_smul`). For `u = (1, 0)` in
+`ℝ × Q` these are the horizontal lines (`PartialDiffeomorph.isMIntegralCurveOn_symm_prodMk`).
 
 ## Main results
 
+* `PartialDiffeomorph.isMIntegralCurveOn_symm_add_smul`: if `Φ` carries `X` to a constant field `u`
+  on a normed space, the curves `t ↦ Φ⁻¹ (z + t • u)` are integral curves of `X`.
+* `PartialDiffeomorph.isMIntegralCurveOn_symm_prodMk`: if `Φ` carries `X` to the constant field
+  `(1, 0)` of `ℝ × Q`, the curves `t ↦ Φ⁻¹ (t, q)` are integral curves of `X`.
 * `PartialDiffeomorph.flowOf_eq_symm_flowOf`: the flow of `X` is read off the flow of `Y` while
   the trajectory of `Y` stays in the target.
 * `PartialDiffeomorph.eventually_flowOf_eq_symm_flowOf`: the same identity holds near the initial
@@ -75,7 +82,29 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M']
   (Φ : PartialDiffeomorph I I' M M' n) (hn : n ≠ 0)
   {X : (x : M) → TangentSpace I x} {Y : (y : M') → TangentSpace I' y}
-  [T2Space M] [T2Space M'] [IsManifold I' 1 M']
+
+/-- If the differential of a partial diffeomorphism `Φ : M → V` to a normed space carries the vector
+field `X` to the constant field `u`, then for every `z : V` the curve `t ↦ Φ⁻¹ (z + t • u)` is an
+integral curve of `X`, for the times at which the line lies in the target of `Φ`. -/
+theorem isMIntegralCurveOn_symm_add_smul {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V n) (hn : n ≠ 0) {u : V}
+    (hX : ∀ y ∈ Φ.source, mfderiv I 𝓘(ℝ, V) Φ y (X y) = u) (z : V) :
+    IsMIntegralCurveOn (fun t : ℝ ↦ Φ.symm (z + t • u)) X {t | z + t • u ∈ Φ.target} :=
+  ((isMIntegralCurve_translation u z).isMIntegralCurveOn _).map_of_mfderiv_eq
+    (fun _ ht ↦ Φ.symm.mdifferentiableAt hn ht)
+    fun _ ht ↦ Φ.mfderiv_symm_apply_eq_of_mfderiv_apply_eq hn (Y := fun _ ↦ u) hX ht
+
+/-- **Horizontal lines of a flow box are integral curves.** If the differential of a partial
+diffeomorphism `Φ : M → ℝ × Q` carries the vector field `X` to the constant field `(1, 0)`, then the
+curves `t ↦ Φ⁻¹ (t, q)` are integral curves of `X`, for the times at which they are defined. This is
+the case `z = (0, q)`, `u = (1, 0)` of `PartialDiffeomorph.isMIntegralCurveOn_symm_add_smul`. -/
+theorem isMIntegralCurveOn_symm_prodMk {Q : Type*} [NormedAddCommGroup Q] [NormedSpace ℝ Q]
+    (Φ : PartialDiffeomorph I 𝓘(ℝ, ℝ × Q) M (ℝ × Q) n) (hn : n ≠ 0)
+    (hX : ∀ y ∈ Φ.source, mfderiv I 𝓘(ℝ, ℝ × Q) Φ y (X y) = ((1, 0) : ℝ × Q)) (q : Q) :
+    IsMIntegralCurveOn (fun t ↦ Φ.symm (t, q)) X {t | (t, q) ∈ Φ.target} := by
+  simpa using Φ.isMIntegralCurveOn_symm_add_smul hn hX (0, q)
+
+variable [T2Space M] [T2Space M'] [IsManifold I' 1 M']
 
 include hn
 
@@ -90,28 +119,18 @@ theorem flowOf_eq_symm_flowOf
     (hx : x ∈ Φ.source) (ht : (t, Φ x) ∈ flowDomain Y)
     (htarget : ∀ s ∈ uIcc 0 t, flowOf Y s (Φ x) ∈ Φ.target) :
     (t, x) ∈ flowDomain X ∧ flowOf X t x = Φ.symm (flowOf Y t (Φ x)) := by
-  obtain ⟨η, a, b, hη, hη0, ha, hb, he⟩ :=
-    exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp ht)
-  have hseg := ordConnected_Ioo.uIcc_subset ha hb
-  have hstay := (hη.mono hseg).mapsTo_of_mapsTo_flowOf hη0 Φ.open_target hY ht
-    (fun s hs ↦ htarget s hs)
-  have hIcc : uIcc 0 t ⊆ Ioo a b ∩ η ⁻¹' Φ.target := fun _ hs ↦ ⟨hseg hs, hstay hs⟩
-  -- Pull the trajectory back on an open interval around the whole segment.
-  have hS := hη.continuousOn.isOpen_inter_preimage isOpen_Ioo Φ.open_target
-  obtain ⟨l, r, hlr, hsub⟩ := hS.exists_Ioo_subset_of_uIcc_subset hIcc
-  have h0 : (0 : ℝ) ∈ Ioo l r := hlr left_mem_uIcc
-  have ht' : t ∈ Ioo l r := hlr right_mem_uIcc
-  have hγ : IsMIntegralCurveOn (Φ.symm ∘ η) X (Ioo l r) :=
-    (hη.mono fun _ hs ↦ (hsub hs).1).map_of_mfderiv_eq
-      (fun s hs ↦ Φ.symm.mdifferentiableAt hn (hsub hs).2)
-      (fun s hs ↦ Φ.mfderiv_symm_apply_eq_of_mfderiv_apply_eq hn hXY (hsub hs).2)
-  have hγ0 : (Φ.symm ∘ η) 0 = x := (congrArg Φ.symm hη0).trans (Φ.left_inv hx)
-  rw [flowOf_apply Y, he]
+  obtain ⟨l, r, h0, ht', -, hη, hstay⟩ :=
+    hY.exists_Ioo_isMIntegralCurveOn_flowOf Φ.open_target ht (fun s hs ↦ htarget s hs)
+  have hseg := ordConnected_Ioo.uIcc_subset h0 ht'
+  have hγ : IsMIntegralCurveOn (fun s ↦ Φ.symm (flowOf Y s (Φ x))) X (Ioo l r) :=
+    hη.map_of_mfderiv_eq (fun s hs ↦ Φ.symm.mdifferentiableAt hn (hstay hs))
+      (fun s hs ↦ Φ.mfderiv_symm_apply_eq_of_mfderiv_apply_eq hn hXY (hstay hs))
+  have hγ0 := (congrArg Φ.symm (flowOf_zero Y (Φ x))).trans (Φ.left_inv hx)
   exact hγ.flowOf_eq_of_locallyInjective h0 hγ0 ht' Φ.open_source
-    (fun _ hw ↦ Φ.map_target (hIcc hw).2)
-    (fun _ hw ↦ ⟨_, Φ.open_source.mem_nhds (Φ.map_target (hIcc hw).2), Φ.injOn⟩)
+    (fun _ hw ↦ Φ.map_target (hstay (hseg hw)))
+    (fun _ hw ↦ ⟨_, Φ.open_source.mem_nhds (Φ.map_target (hstay (hseg hw))), Φ.injOn⟩)
     (fun _ hw ↦ Φ.mdifferentiableAt hn hw) hXY fun _ hs ↦
-      hY.contMDiffAt (Φ.open_target.mem_nhds (Φ.map_source (Φ.map_target (hstay hs))))
+      hY.contMDiffAt (Φ.open_target.mem_nhds (Φ.map_source (Φ.map_target (hstay (hseg hs)))))
 
 variable [CompleteSpace E']
 

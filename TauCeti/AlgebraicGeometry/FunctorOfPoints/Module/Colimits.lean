@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Colimits
 public import Mathlib.CategoryTheory.Adjunction.Limits
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Module.Preadditive
-import Mathlib.Algebra.Category.ModuleCat.Biproducts
+public import TauCeti.Algebra.Category.ModuleCat.Biproducts
 
 /-!
 # Colimits of modules over a functor
@@ -214,19 +214,15 @@ variable {M N : Module F} {A : CommAlgCat.{u} R} (x : F.obj (op (op A)))
 
 /-- The value of the biproduct `M ⊞ N` at a point is the product of the values of `M` and `N`. -/
 noncomputable def biprodObjLinearEquiv : (M.obj x × N.obj x) ≃ₗ[A] (M ⊞ N).obj x :=
-  ((evalAt x).mapBiprod M N ≪≫ ModuleCat.biprodIsoProd _ _).toLinearEquiv.symm
+  ((evalAt x).mapBiprodLinearEquiv M N).symm
 
 @[simp]
 lemma biprodObjLinearEquiv_symm_apply (y : (M ⊞ N).obj x) :
     (biprodObjLinearEquiv x).symm y =
       ((biprod.fst : M ⊞ N ⟶ M).app x y, (biprod.snd : M ⊞ N ⟶ N).app x y) := by
-  have h₁ := ConcreteCategory.congr_hom (((evalAt x).mapBiprod M N).hom ≫=
-    (ModuleCat.biprodIsoProd _ _).hom_inv_id_assoc biprod.fst) y
-  have h₂ := ConcreteCategory.congr_hom (((evalAt x).mapBiprod M N).hom ≫=
-    (ModuleCat.biprodIsoProd _ _).hom_inv_id_assoc biprod.snd) y
-  simp only [ModuleCat.biprodIsoProd_inv_comp_fst, ModuleCat.biprodIsoProd_inv_comp_snd,
-    Functor.mapBiprod_hom, biprod.lift_fst, biprod.lift_snd] at h₁ h₂
-  exact Prod.ext h₁ h₂
+  -- By definition biprodObjLinearEquiv is the inverse comparison for evalAt x,
+  -- and (evalAt x).map f is f.app x.
+  exact (evalAt x).mapBiprodLinearEquiv_apply M N y
 
 @[simp]
 lemma fst_app_biprodObjLinearEquiv (p : M.obj x × N.obj x) :

@@ -28,13 +28,13 @@ bilinear pairing `V × W → A` and as an intertwining map `W → V^∨`. Applie
 
 * `Representation.smoothDual ρ`: the smooth dual `V^∨`, the smooth vectors of `ρ.dual`.
 * `Representation.IntertwiningMap.smoothDualMap f`: for `f : V → W`, the transpose `W^∨ → V^∨`.
-* `Representation.intertwiningMapSmoothDualEquiv`: for smooth `V`, intertwining maps `V → W^∨` are
-  the intertwining maps `V → W^*`.
 * `Representation.smoothDualHomEquiv`: for smooth `V` and `W`, `Hom_G(V, W^∨) ≃ Hom_G(W, V^∨)`.
 * `Representation.smoothDualEval ρ`: for smooth `V`, the evaluation map `V → V^∨∨`.
 
 ## Main results
 
+* `Representation.mem_stabilizer_smoothDual_iff`: an element fixes a smooth linear form exactly when
+  the form is invariant under it.
 * `Representation.smoothVectors_dual_eq_top_of_le_stabilizer`: if an open subgroup fixes every
   vector, every linear form is smooth.
 * `Representation.smoothVectors_dual_eq_top`: the dual of a finitely generated smooth
@@ -77,6 +77,12 @@ abbrev smoothDual : Representation A G ρ.dual.smoothVectors.toSubmodule :=
 theorem smoothDual_apply_coe (g : G) (f : ρ.dual.smoothVectors.toSubmodule) (v : V) :
     (ρ.smoothDual g f : Dual A V) v = (f : Dual A V) (ρ g⁻¹ v) :=
   (rfl)
+
+/-- An element of the group fixes a smooth linear form in the smooth dual if and only if the linear
+form is invariant under that element. -/
+theorem mem_stabilizer_smoothDual_iff {l : ρ.dual.smoothVectors.toSubmodule} {g : G} :
+    g ∈ ρ.smoothDual.stabilizer l ↔ ∀ v, (l : Dual A V) (ρ g v) = (l : Dual A V) v := by
+  rw [Subrepresentation.stabilizer_toRepresentation, mem_stabilizer_dual_iff]
 
 /-- If an open subgroup `U` fixes every vector, it fixes every linear form, and every linear form
 is smooth. -/
@@ -153,35 +159,14 @@ end SmoothDualMap
 
 section Hom
 
-/-- For smooth `V`, an intertwining map `V → W^∨` is the same as an intertwining map `V → W^*`:
-the image of a smooth vector is smooth. -/
-def intertwiningMapSmoothDualEquiv [IsSmooth ρ] :
-    IntertwiningMap ρ σ.smoothDual ≃ₗ[A] IntertwiningMap ρ σ.dual where
-  toFun f := σ.dual.smoothVectors.subtype.comp f
-  invFun f := f.codRestrict σ.dual.smoothVectors fun v ↦
-    f.apply_mem_smoothVectors (IsSmooth.mem_smoothVectors v)
-  map_add' _ _ := IntertwiningMap.ext <| LinearMap.ext fun _ ↦ by simp
-  map_smul' _ _ := IntertwiningMap.ext <| LinearMap.ext fun _ ↦ by simp
-  left_inv _ := IntertwiningMap.ext <| LinearMap.ext fun _ ↦ Subtype.ext (by simp)
-  right_inv _ := IntertwiningMap.ext <| LinearMap.ext fun _ ↦ by simp
-
-@[simp]
-theorem intertwiningMapSmoothDualEquiv_apply [IsSmooth ρ] (f : IntertwiningMap ρ σ.smoothDual)
-    (v : V) : intertwiningMapSmoothDualEquiv f v = f v := by
-  simp [intertwiningMapSmoothDualEquiv]
-
-@[simp]
-theorem intertwiningMapSmoothDualEquiv_symm_apply_coe [IsSmooth ρ] (f : IntertwiningMap ρ σ.dual)
-    (v : V) : (intertwiningMapSmoothDualEquiv.symm f v : Dual A W) = f v := by
-  simp [intertwiningMapSmoothDualEquiv]
-
 variable (ρ σ) in
 /-- **Duality for intertwining maps into smooth duals.** For smooth representations `V` and `W`,
 `Hom_G(V, W^∨) ≃ Hom_G(W, V^∨)`, both sides being the `G`-invariant bilinear pairings `V × W → A`:
 `f` corresponds to `w ↦ (v ↦ f v w)`. -/
 def smoothDualHomEquiv [IsSmooth ρ] [IsSmooth σ] :
     IntertwiningMap ρ σ.smoothDual ≃ₗ[A] IntertwiningMap σ ρ.smoothDual :=
-  intertwiningMapSmoothDualEquiv ≪≫ₗ dualHomEquiv ρ σ ≪≫ₗ intertwiningMapSmoothDualEquiv.symm
+  (IntertwiningMap.liftSmoothVectorsEquiv ρ σ.dual).symm ≪≫ₗ dualHomEquiv ρ σ ≪≫ₗ
+    IntertwiningMap.liftSmoothVectorsEquiv σ ρ.dual
 
 @[simp]
 theorem smoothDualHomEquiv_apply_coe [IsSmooth ρ] [IsSmooth σ]

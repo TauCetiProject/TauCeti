@@ -91,8 +91,8 @@ private theorem exists_injective_map
       r C (AlgHom.mapValue (H := H) φ p)
         (AlgHom.mapValue (H := K) φ (toConv (p.ofConv.comp f))) := by
   obtain ⟨C, _, _, φ, ψ, hφ, hφψ⟩ :=
-    Module.FaithfullyFlat.exists_injective_comp_toAlgHom_eq_comp (B := B) p.ofConv
-  refine ⟨C, inferInstance, inferInstance, φ, hφ, ?_⟩
+    Module.FaithfullyFlat.exists_faithfullyFlat_comp_toAlgHom_eq_comp (B := B) p.ofConv
+  refine ⟨C, inferInstance, inferInstance, φ, hφ.injective, ?_⟩
   have h := map ψ hf
   rw [AlgHom.mapValue_apply, AlgHom.mapValue_apply, ofConv_toConv, ofConv_toConv, hφψ,
     ← AlgHom.comp_assoc, hφψ, AlgHom.comp_assoc] at h
@@ -159,14 +159,8 @@ theorem exists_forall_mapDomain_eq_of_local
   rw [← toConv_ofConv k₀, ← hf] at hk₀
   have hloc {A : Type u} [CommRing A] [Algebra R A] (p : WithConv (H →ₐ[R] A)) :=
     exists_injective_map map hk₀ p
-  let φ : K →ₐc[R] H := .ofAlgHom f
-    (by
-      -- the counit is the identity point, and composition with `f` is multiplicative on points
-      have h := toConv_mul_comp map unique mul hloc (1 : WithConv (H →ₐ[R] R)) 1
-      rw [mul_one] at h
-      simpa only [Bialgebra.ofConv_one_eq_counitAlgHom, toConv_ofConv] using
-        congrArg ofConv (mul_eq_left.mp h.symm))
-    (AlgHom.map_comp_comulAlgHom_of_mul f (toConv_mul_comp map unique mul hloc))
+  have hcomul := AlgHom.map_comp_comulAlgHom_of_mul f (toConv_mul_comp map unique mul hloc)
+  let φ : K →ₐc[R] H := .ofAlgHom f (f.counitAlgHom_comp_of_map_comp_comulAlgHom hcomul) hcomul
   refine ⟨_root_.CommHopfAlgCat.ofHom φ, fun A _ _ p k hpk ↦ ?_⟩
   obtain ⟨C, _, _, ψ, hψ, hC⟩ := hloc p
   rw [BialgHom.mapDomain_apply]

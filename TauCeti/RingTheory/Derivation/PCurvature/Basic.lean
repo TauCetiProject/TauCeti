@@ -6,6 +6,7 @@ Authors: Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Connection.Evaluation
+public import TauCeti.RingTheory.Derivation.LogDeriv
 public import TauCeti.RingTheory.Derivation.PPow
 
 /-!
@@ -28,8 +29,12 @@ linear over the algebra and kills horizontal sections, it vanishes as soon as th
 sections span the module, for instance when the module has a basis of horizontal sections
 (`pCurvature_eq_zero_of_span_eq_top`). For a connection on the algebra itself, it vanishes as soon
 as it kills a non-zero-divisor, for instance a horizontal unit `u` as for `d - du/u`
-(`pCurvature_eq_zero_of_mem_nonZeroDivisors_of_apply_eq_zero`), and in particular for the
-canonical connection `(A, d)` (`pCurvature_moduleConnection`).
+(`pCurvature_eq_zero_of_mem_nonZeroDivisors_of_apply_eq_zero`, specialized to
+`pCurvature_rankOneConnection_neg_logDeriv`), and in particular for the canonical connection
+`(A, d)` (`pCurvature_moduleConnection`).
+
+For a horizontal subquotient, `IsHorizontal.pCurvature_eq_zero_iff_of_subquotient` tests
+vanishing on the quotient by a shift condition on the ambient module.
 
 * N. M. Katz, *Nilpotent connections and the monodromy theorem*, (5.0.4)–(5.0.9) and
   Proposition 5.2.
@@ -129,6 +134,20 @@ theorem pCurvature_moduleConnection (p : ℕ) [ExpChar A p] (D : Derivation R A 
     (KaehlerDifferential.D R A).moduleConnection.pCurvature p D = 0 :=
   pCurvature_eq_zero_of_mem_nonZeroDivisors_of_apply_eq_zero _ p (one_mem _) (by simp) D
 
+/-- For a unit `u : Aˣ`, the logarithmic rank-one connection
+`(KaehlerDifferential.D R A).rankOneConnection (-(KaehlerDifferential.D R A).logDeriv (.ofMul u))`
+(with one-form `-du/u`) annihilates `u` and therefore has vanishing `p`-curvature along every
+derivation `D` (the global logarithmic-form direction of Katz 1972, Corollary 7.1.3). -/
+-- Not `@[simp]`: `Derivation.logDeriv_apply` simplifies the LHS first (fails `simpNF`).
+theorem pCurvature_rankOneConnection_neg_logDeriv (p : ℕ) [ExpChar A p] (u : Aˣ)
+    (D : Derivation R A A) :
+    ((KaehlerDifferential.D R A).rankOneConnection
+      (-(KaehlerDifferential.D R A).logDeriv (.ofMul u))).pCurvature p D = 0 := by
+  refine pCurvature_eq_zero_of_mem_nonZeroDivisors_of_apply_eq_zero _ p
+    u.isUnit.mem_nonZeroDivisors ?_ D
+  rw [Derivation.rankOneConnection_apply, TensorProduct.tmul_neg, Derivation.logDeriv_apply,
+    ← TensorProduct.smul_tmul, smul_eq_mul, Units.inv_mul, add_neg_cancel]
+
 variable {N : Type*} [AddCommGroup N] [Module A N] [Module R N] [IsScalarTower R A N]
 
 variable {c} in
@@ -153,5 +172,28 @@ theorem IsHorizontal.pCurvature_eq_zero_iff_of_surjective {N : Type*} [AddCommGr
     c'.pCurvature p D = 0 ↔ ∀ m : M, c.pCurvature p D m ∈ LinearMap.ker f := by
   rw [LinearMap.ext_iff, hs.forall]
   simp only [LinearMap.zero_apply, LinearMap.mem_ker, hf.pCurvature p D]
+
+/-- For a horizontal map `i` and a horizontal surjection `q` out of the same module,
+with `ker i ≤ ker q`, the `p`-curvature on the quotient vanishes exactly when the ambient
+`p`-curvature carries the image of `i` into the image of the kernel of `q`. For consecutive
+filtration steps this is the shift criterion of Katz, Corollary 5.5. -/
+theorem IsHorizontal.pCurvature_eq_zero_iff_of_subquotient
+    {N L : Type*} [AddCommGroup N] [Module A N] [Module R N] [IsScalarTower R A N]
+    [AddCommGroup L] [Module A L] [Module R L] [IsScalarTower R A L]
+    {c : ModuleConnection (KaehlerDifferential.D R A) M}
+    {cN : ModuleConnection (KaehlerDifferential.D R A) N}
+    {cL : ModuleConnection (KaehlerDifferential.D R A) L}
+    {i : M →ₗ[A] N} {q : M →ₗ[A] L} (hi : c.IsHorizontal cN i) (hq : c.IsHorizontal cL q)
+    (hker : LinearMap.ker i ≤ LinearMap.ker q) (hs : Function.Surjective q)
+    (p : ℕ) [ExpChar A p] (D : Derivation R A A) :
+    cL.pCurvature p D = 0 ↔
+      (LinearMap.range i).map (cN.pCurvature p D) ≤ (LinearMap.ker q).map i := by
+  rw [hq.pCurvature_eq_zero_iff_of_surjective hs, Submodule.map_le_iff_le_comap]
+  constructor
+  · rintro h _ ⟨m, rfl⟩
+    exact ⟨_, h m, (hi.pCurvature p D m).symm⟩
+  · intro h m
+    rw [← Submodule.comap_map_eq_self hker, Submodule.mem_comap, ← hi.pCurvature p D m]
+    exact h (LinearMap.mem_range_self i m)
 
 end TauCeti.ModuleConnection

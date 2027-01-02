@@ -36,7 +36,7 @@ ideal of the singular locus is unramified over `R`
 
 ## References
 
-* [Stacks Project, Lemma 53.20.1, Tag 0C58](https://stacks.math.columbia.edu/tag/0C58).
+* [Stacks Project, Lemma 53.20.1, Tag 0C59](https://stacks.math.columbia.edu/tag/0C59).
 -/
 
 public section
@@ -296,6 +296,13 @@ theorem AtWorstNodalOfRelativeDimensionOne.syntomic
   rw [← MorphismProperty.cancel_right_of_respectsIso
     (P := @SyntomicOfRelativeDimension 1) (f ∣_ U.val) e.hom]
   exact he.syntomic
+
+/-- A nodal relative curve over a locally Noetherian base is locally Noetherian. -/
+theorem AtWorstNodalOfRelativeDimensionOne.isLocallyNoetherian
+    {X Y : Scheme.{u}} {f : X ⟶ Y} [IsLocallyNoetherian Y]
+    (h : AtWorstNodalOfRelativeDimensionOne f) : IsLocallyNoetherian X :=
+  have := h.syntomic
+  LocallyOfFiniteType.isLocallyNoetherian f
 
 /-- The singular subscheme of a nodal relative curve over an affine base is unramified over it. -/
 theorem _root_.AlgebraicGeometry.Scheme.unramified_singularLocus_subschemeι_comp

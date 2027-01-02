@@ -12,7 +12,10 @@ import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.BigOperators.Ring.Finset
+import TauCeti.Algebra.Order.Antidiag.Finsupp.Equiv
+import TauCeti.Data.Nat.Choose.Multinomial
 import TauCeti.Data.List.Finite
+import TauCeti.RingTheory.PowerSeries.Order
 
 /-!
 # Coefficients of finite products of power series
@@ -75,6 +78,8 @@ commutative ring.
   `1 + X ^ d i` with `k < d i` does not change the `k`-th coefficient.
 * `PowerSeries.coeff_prod_sum_type`: the coefficients of a product over `σ ⊕ τ` of mapped factors
   are a convolution over the antidiagonal.
+* `PowerSeries.factorial_mul_coeff_prod`: over any commutative semiring, `n! [Xⁿ] ∏ᵢ gᵢ` is the
+  sum over the maps `f : Fin n → ι` of `∏ᵢ mᵢ! [X^mᵢ] gᵢ` with `mᵢ = #(f⁻¹ {i})`.
 * `PowerSeries.coeff_prod_eq_sum_sym`: the `n`-th coefficient of a finite product `∏ i ∈ s, f i`
   expressed as a sum over `s.sym n`.
 * `PowerSeries.coeff_pow_eq_finsum_prod_map`: the `m`-th coefficient of `φ ^ n` as a sum of
@@ -136,14 +141,11 @@ linear coefficients of the `f i`. -/
 theorem coeff_card_mul_prod_of_constantCoeff_eq_zero (s : Finset ι) {f : ι → R⟦X⟧}
     (hf : ∀ i ∈ s, constantCoeff (f i) = 0) (g : R⟦X⟧) :
     coeff s.card (g * ∏ i ∈ s, f i) = constantCoeff g * ∏ i ∈ s, coeff 1 (f i) := by
-  -- Each factor is `f i = X * q i`, so the product is `X ^ |s| * (g * ∏ q i)`.
-  choose! q hq using fun i hi ↦ X_dvd_iff.mpr (hf i hi)
-  rw [prod_congr rfl hq, prod_mul_distrib, prod_const, mul_left_comm, coeff_X_pow_mul']
-  simp only [le_rfl, ↓reduceIte, Nat.sub_self, coeff_zero_eq_constantCoeff_apply, map_mul,
-    map_prod]
-  -- The linear coefficient of `f i = X * q i` is the constant coefficient of `q i`.
-  exact congrArg _ <| prod_congr rfl fun i hi ↦ by
-    rw [hq i hi, coeff_succ_X_mul, coeff_zero_eq_constantCoeff_apply]
+  -- The factor `g` has order at least `0`, and each `f i` has order at least `1`.
+  have h := coeff_sum_prod_of_le_order (s := insertNone s) (f := fun o ↦ o.elim g f)
+    (n := fun o ↦ o.elim 0 fun _ ↦ 1) (forall_mem_insertNone.mpr
+      ⟨by simp, fun i hi ↦ by simpa [one_le_order_iff_constCoeff_eq_zero] using hf i hi⟩)
+  simpa [sum_insertNone, prod_insertNone] using h
 
 /-- **The linear coefficient of a finite product.** The coefficient of `X` in `∏_{i ∈ s} f i` is
 the sum over `i ∈ s` of the linear coefficient of `f i` times the constant coefficients of the
@@ -171,6 +173,25 @@ theorem coeff_prod_sum_type {A B : Type*} [CommSemiring A] [CommSemiring B] {σ 
     coeff n (∏ k, h k) = ∑ p ∈ antidiagonal n,
       φ (coeff p.1 (∏ i, f i)) * ψ (coeff p.2 (∏ j, g j)) := by
   simp only [Fintype.prod_sum_type, hf, hg, ← map_prod, coeff_mul, coeff_map]
+
+open scoped Nat in
+/-- **Labelled products of power series.** For a finite family `g` of power series, `n!` times
+the coefficient of `Xⁿ` in `∏ᵢ gᵢ` is the sum over all maps `f : Fin n → ι` of
+`∏ᵢ mᵢ! [X^mᵢ] gᵢ` with `mᵢ = #f⁻¹ {i}`: the maps `f` are the ordered partitions of `Fin n` into
+possibly empty blocks indexed by `ι`. -/
+theorem factorial_mul_coeff_prod [Fintype ι] [DecidableEq ι]
+    (g : ι → R⟦X⟧) (n : ℕ) :
+    (n ! : R) * coeff n (∏ i, g i) =
+      ∑ f : Fin n → ι, ∏ i, ((#{j | f j = i})! : R) * coeff #{j | f j = i} (g i) := by
+  -- Group maps by their fibre sizes and cancel the factorials against the multinomial count.
+  have h := sum_piFinset_prod_card_filter_eq_sum_piAntidiag univ
+    (fun i m => (m ! : R) * coeff m (g i)) n
+  rw [Fintype.piFinset_univ] at h
+  rw [h, coeff_prod, ← sum_piAntidiag_eq_sum_finsuppAntidiag univ n
+    (fun m => ∏ i, coeff (m i) (g i)), mul_sum]
+  refine sum_congr rfl fun m hm => ?_
+  rw [prod_mul_distrib, ← mul_assoc, mul_comm (Nat.multinomial univ m : R),
+    ← Nat.cast_prod, ← Nat.cast_mul, Nat.multinomial_spec, (mem_piAntidiag.mp hm).1]
 
 /-- **Symmetric-power expansion of a product coefficient.** The `n`-th coefficient of a finite
 product `∏ i ∈ s, f i` is the sum over `k ∈ s.sym n` of the product of the `Multiset.count i k`-th

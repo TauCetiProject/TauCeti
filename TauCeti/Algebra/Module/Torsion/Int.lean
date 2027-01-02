@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Module.ZMod
 public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.Algebra.Module.Torsion.Basic
 public import TauCeti.RingTheory.QuotSMulTop
+public import Mathlib.LinearAlgebra.FreeModule.ModN
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.ZMod.QuotientRing
 import Mathlib.FieldTheory.Finiteness
@@ -31,6 +32,8 @@ is zero.
 
 ## Main results
 
+* `TauCeti.ker_nsmulAddMonoidHom_eq_torsionBy`: the kernel of multiplication by `n` is the
+  `n`-torsion subgroup.
 * `TauCeti.natCard_ker_nsmulAddMonoidHom_eq_natCard_torsionBy`: the kernel of multiplication
   by `n` has the same order as the `n`-torsion submodule.
 * `TauCeti.subsingleton_torsionBy_int`: the `n`-torsion of a torsion-free abelian group is zero for
@@ -80,15 +83,21 @@ public section
 
 namespace TauCeti
 
+/-- The kernel of multiplication by `n` on an abelian group is its `n`-torsion subgroup. -/
+theorem ker_nsmulAddMonoidHom_eq_torsionBy (M : Type*) [AddCommGroup M] (n : ℕ) :
+    (nsmulAddMonoidHom (α := M) n).ker = AddSubgroup.torsionBy M (n : ℤ) := by
+  ext x
+  rw [AddMonoidHom.mem_ker, nsmulAddMonoidHom_apply, AddSubgroup.torsionBy.nsmul_iff]
+
 /-- The kernel of multiplication by `n` on an abelian group has the same order as its
 `n`-torsion submodule. No finiteness or nonzero hypothesis is needed. -/
 theorem natCard_ker_nsmulAddMonoidHom_eq_natCard_torsionBy (M : Type*) [AddCommGroup M]
     (n : ℕ) :
     Nat.card (nsmulAddMonoidHom (α := M) n).ker =
-      Nat.card (Submodule.torsionBy ℤ M n) :=
-  Nat.card_congr (Equiv.subtypeEquivRight fun x ↦ by
-    rw [AddMonoidHom.mem_ker, nsmulAddMonoidHom_apply, Submodule.mem_torsionBy_iff,
-      natCast_zsmul])
+      Nat.card (Submodule.torsionBy ℤ M n) := by
+  -- The additive torsion subgroup and the torsion submodule have the same elements by definition.
+  rw [ker_nsmulAddMonoidHom_eq_torsionBy]
+  rfl
 
 variable (n : ℤ) [NeZero n] (M : Type*) [AddCommGroup M]
 
@@ -124,6 +133,41 @@ theorem finrank_zmod_quotSMulTop_two [Module.Free ℤ M] [Module.Finite ℤ M] :
     simp
   rw [h2, Module.natCard_eq_pow_finrank (K := ZMod 2), Nat.card_zmod] at h
   exact Nat.pow_right_injective le_rfl h
+
+section ModTwo
+
+open Module
+open scoped Pointwise
+
+/-- The `ZMod 2`-linear equivalence between `ModN M 2` and `QuotSMulTop (2 : ℤ) M`, the two
+presentations of `M ⧸ 2M`, sending the class of `x` to the class of `x`. -/
+noncomputable def modTwoEquivQuotSMulTop :
+    ModN M 2 ≃ₗ[ZMod 2] QuotSMulTop (2 : ℤ) M :=
+  (Submodule.quotEquivOfEq (LinearMap.range (LinearMap.lsmul ℤ M (↑(2 : ℕ) : ℤ)))
+    ((2 : ℤ) • (⊤ : Submodule ℤ M)) (by
+      ext x
+      simp [Submodule.mem_smul_pointwise_iff_exists])).toAddEquiv.toLinearEquiv
+        (ZMod.map_smul _)
+
+variable {M} {ι : Type*}
+
+@[simp] theorem modTwoEquivQuotSMulTop_mkQ (x : M) :
+    modTwoEquivQuotSMulTop M (ModN.mkQ 2 x) = Submodule.Quotient.mk x := (rfl)
+
+@[simp] theorem modTwoEquivQuotSMulTop_symm_mk (x : M) :
+    (modTwoEquivQuotSMulTop M).symm (Submodule.Quotient.mk x) = ModN.mkQ 2 x :=
+  (modTwoEquivQuotSMulTop M).symm_apply_eq.mpr (modTwoEquivQuotSMulTop_mkQ x).symm
+
+/-- An integral basis descends to a basis of the quotient by twice the module. -/
+noncomputable def _root_.Module.Basis.modTwo (b : Basis ι ℤ M) :
+    Basis ι (ZMod 2) (QuotSMulTop (2 : ℤ) M) :=
+  (ModN.basis b).map (modTwoEquivQuotSMulTop M)
+
+@[simp] theorem _root_.Module.Basis.modTwo_apply (b : Basis ι ℤ M) (i : ι) :
+    b.modTwo i = Submodule.Quotient.mk (b i) := by
+  rw [Module.Basis.modTwo, Basis.map_apply, ModN.basis_apply_eq_mkQ, modTwoEquivQuotSMulTop_mkQ]
+
+end ModTwo
 
 /-- An element of an abelian group lies in its torsion submodule over `ℤ` exactly when it has
 finite additive order. -/

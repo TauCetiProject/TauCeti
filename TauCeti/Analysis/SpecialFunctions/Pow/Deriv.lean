@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
-# Derivatives of power-logarithm products
+# Derivatives of products with a power
 
 Away from zero, differentiating the product of a real or complex power with the real natural
 logarithm yields `(r * log x + 1) * x ^ (r - 1)`. Because both `Real.hasDerivAt_log` and
@@ -22,15 +24,28 @@ These identities arise directly as antiderivatives when integrating by parts aga
 weights, for instance in Abel summation of Dirichlet-series derivatives and in evaluating
 improper integrals of `t ^ a * log t`.
 
+Likewise, away from zero, the product `x ^ s * exp (b * x ^ 2)` of a real or complex power with a
+Gaussian exponential has derivative `(s + 2 * b * x ^ 2) * x ^ (s - 1) * exp (b * x ^ 2)`.
+
 We also differentiate a complex power `(a - x) ^ s` along the real line, for complex `a`, and the
 product `x ^ γ (b - x) ^ δ (c - x) ^ ε` of three such powers, a weight of Jacobi type.
 
+For a complex differentiable function `f`, we differentiate `e^{δw/2} w^p f(w)` on the slit plane
+and use the substitution `s = x²` to recover derivatives of scaled compositions.
+
 ## Main results
+
+* `Complex.hasDerivAt_exp_mul_cpow_mul` gives the product derivative on the slit plane.
+* `Complex.hasDerivAt_of_eq_mul_comp_sq_div` gives the derivative of `C F(x²)/x` for `x > 0`
+  from the derivative of `e^{δs/2} s^{-μ-1/2} F(s)` at `s = x²`.
 
 * `Real.hasDerivAt_rpow_mul_log`: derivative of `y ↦ y ^ r * Real.log y` for any `r : ℝ` and
   `x ≠ 0`.
 * `Complex.hasDerivAt_ofReal_cpow_mul_log`: derivative of `y ↦ (y : ℂ) ^ r * Real.log y` for any
   `r : ℂ` and `x ≠ 0`.
+* `Real.hasDerivAt_rpow_mul_exp_mul_sq`, `Complex.hasDerivAt_ofReal_cpow_mul_cexp_mul_sq`:
+  derivative of `y ↦ y ^ s * exp (b * y ^ 2)` in the real variable `y` at `x ≠ 0`, for real,
+  respectively complex, `s` and `b`.
 * `Complex.hasDerivAt_const_sub_ofReal_cpow_const`: derivative of `x ↦ (a - x) ^ s` in the real
   variable `x`, for `a s : ℂ`, at every real `t ≠ a`, also where `a - t` is on the branch cut;
   `Complex.continuousAt_const_sub_ofReal_cpow_const`: its continuity there.
@@ -44,6 +59,12 @@ public section
 
 namespace Real
 
+/-- The derivative of `x ↦ x ^ (s + 2)` at a nonzero point, with one factor of `x` split off. -/
+theorem hasDerivAt_rpow_add_two (s : ℝ) {x : ℝ} (hx : x ≠ 0) :
+    HasDerivAt (fun y : ℝ ↦ y ^ (s + 2)) ((s + 2) * (x * x ^ s)) x := by
+  refine (Real.hasDerivAt_rpow_const (.inl hx)).congr_deriv ?_
+  rw [show s + 2 - 1 = s + 1 by ring, Real.rpow_add_one hx, mul_comm x]
+
 /-- For any real exponent `r` and nonzero `x : ℝ`, the derivative of `y ↦ y ^ r * log y` at `x`
 is `(r * log x + 1) * x ^ (r - 1)`. -/
 theorem hasDerivAt_rpow_mul_log (r : ℝ) {x : ℝ} (hx : x ≠ 0) :
@@ -54,6 +75,18 @@ theorem hasDerivAt_rpow_mul_log (r : ℝ) {x : ℝ} (hx : x ≠ 0) :
   have hinv : x ^ r * x⁻¹ = x ^ (r - 1) := by
     rw [Real.rpow_sub_one hx, div_eq_mul_inv]
   rw [hinv]
+  ring
+
+/-- For real `s` and `b` and nonzero `x : ℝ`, the derivative of `y ↦ y ^ s * exp (b * y ^ 2)` at
+`x` is `(s + 2 * b * x ^ 2) * x ^ (s - 1) * exp (b * x ^ 2)`. -/
+theorem hasDerivAt_rpow_mul_exp_mul_sq (s b : ℝ) {x : ℝ} (hx : x ≠ 0) :
+    HasDerivAt (fun y : ℝ ↦ y ^ s * exp (b * y ^ 2))
+      ((s + 2 * b * x ^ 2) * x ^ (s - 1) * exp (b * x ^ 2)) x := by
+  refine ((Real.hasDerivAt_rpow_const (Or.inl hx)).mul
+    ((hasDerivAt_pow 2 x).const_mul b).exp).congr_deriv ?_
+  rw [Real.rpow_sub_one hx]
+  field_simp
+  push_cast
   ring
 
 end Real
@@ -77,6 +110,22 @@ theorem hasDerivAt_ofReal_cpow_mul_log (r : ℂ) {x : ℝ} (hx : x ≠ 0) :
         ← sub_eq_add_neg]
     rw [hinv]
     ring
+
+/-- For complex `s` and `b` and nonzero `x : ℝ`, the derivative of
+`y ↦ (y : ℂ) ^ s * exp (b * y ^ 2)` at `x` is
+`(s + 2 * b * x ^ 2) * (x : ℂ) ^ (s - 1) * exp (b * x ^ 2)`. -/
+theorem hasDerivAt_ofReal_cpow_mul_cexp_mul_sq (s b : ℂ) {x : ℝ} (hx : x ≠ 0) :
+    HasDerivAt (fun y : ℝ ↦ (y : ℂ) ^ s * exp (b * (y : ℂ) ^ 2))
+      ((s + 2 * b * (x : ℂ) ^ 2) * (x : ℂ) ^ (s - 1) * exp (b * (x : ℂ) ^ 2)) x := by
+  have hpow : HasDerivAt (fun y : ℝ ↦ (y : ℂ) ^ s) (s * (x : ℂ) ^ (s - 1)) x := by
+    rcases eq_or_ne s 0 with rfl | hs
+    · simpa using hasDerivAt_const x (1 : ℂ)
+    · exact hasDerivAt_ofReal_cpow_const hx hs
+  have hexp := (hasDerivAt_cexp_mul_sub_sq b 0 (x : ℂ)).comp_ofReal
+  simp only [sub_zero] at hexp
+  refine (hpow.mul hexp).congr_deriv ?_
+  rw [← mul_cpow_sub_one (ofReal_ne_zero.mpr hx) s]
+  ring
 
 /-- For a complex `a` and a real `t ≠ a`, the function `x ↦ (a - x) ^ s` of the real variable `x`
 has derivative `-s (a - t) ^ (s - 1)` at `t`. This includes the case that `a - t` is a negative
@@ -130,5 +179,55 @@ theorem continuousOn_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow {γ δ c : 
     (continuousAt_const_sub_ofReal_cpow_const (hc t ht) ε).continuousWithinAt
   simpa [Function.comp_def] using
     (continuous_ofReal_cpow_const hδ).comp (continuous_sub_left (1 : ℝ))
+
+/-- If `f` has derivative `f'` at a point `z` of the slit plane, then `w ↦ e^{δw/2} w^p f(w)`
+has derivative `e^{δz/2} z^p ((p/z + δ/2) f(z) + f')` at `z`. The case `δ = -1` is used to
+pass from Kummer's equation to Whittaker's equation. -/
+theorem hasDerivAt_exp_mul_cpow_mul (δ : ℂ) {f : ℂ → ℂ} {f' p z : ℂ} (hf : HasDerivAt f f' z)
+    (hz : z ∈ slitPlane) :
+    HasDerivAt (fun w => exp (δ * w / 2) * w ^ p * f w)
+      (exp (δ * z / 2) * z ^ p * ((p / z + δ / 2) * f z + f')) z := by
+  have hp := hasDerivAt_add_cpow_mul_exp_mul p 0 (δ / 2) (z := z) (by rwa [add_zero])
+  simp only [add_zero, div_mul_eq_mul_div, mul_comm _ (exp _)] at hp
+  refine (hp.fun_mul hf).congr_deriv ?_
+  ring
+
+open Filter Topology
+
+/-- Let `x > 0` and let `F` be differentiable at `x²`. If `K(t) = C F(t²)/t` near `x` and
+`s ↦ e^{δs/2} s^{-μ-1/2} F(s)` has the derivative
+`e^{δs/2} s^{-μ-1} G` at `s = x²`, then `K` has the derivative `(2μ/x - δx) K(x) + 2 C G/x` at
+`x`. -/
+theorem hasDerivAt_of_eq_mul_comp_sq_div {x : ℝ} {K : ℝ → ℂ} {F : ℂ → ℂ} {C G : ℂ} (δ μ : ℂ)
+    (hx : 0 < x) (hK : K =ᶠ[𝓝 x] fun t ↦ C * (F ((t : ℂ) ^ 2) / t))
+    (hF : DifferentiableAt ℂ F ((x : ℂ) ^ 2))
+    (h : deriv (fun s : ℂ ↦ cexp (δ * s / 2) * s ^ (-μ - 1 / 2) * F s) ((x : ℂ) ^ 2) =
+      cexp (δ * (x : ℂ) ^ 2 / 2) * ((x : ℂ) ^ 2) ^ (-μ - 1) * G) :
+    HasDerivAt K ((2 * μ / x - δ * x) * K x + 2 * (C * (G / x))) x := by
+  have hx₀ : (x : ℂ) ≠ 0 := ofReal_ne_zero.2 hx.ne'
+  have hz := ofReal_sq_mem_slitPlane_iff.mpr hx.ne'
+  have hx₂ : (x : ℂ) ^ 2 ≠ 0 := slitPlane_ne_zero hz
+  set F' := deriv F ((x : ℂ) ^ 2) with hF'_def
+  -- The derivative of `F` at `x²`, from that of its product with the elementary factor.
+  have hprod := (hasDerivAt_exp_mul_cpow_mul δ (p := -μ - 1 / 2) hF.hasDerivAt hz).deriv
+  have hpow : ((x : ℂ) ^ 2) ^ (-μ - 1) = ((x : ℂ) ^ 2) ^ (-μ - 1 / 2) / x := by
+    rw [show -μ - 1 = -μ - 1 / 2 - 2⁻¹ by ring, cpow_sub _ _ hx₂,
+      sq_cpow_two_inv (by simpa using hx)]
+  rw [hpow] at h
+  have hF' : F' = G / x - (δ / 2 + (-μ - 1 / 2) / (x : ℂ) ^ 2) * F ((x : ℂ) ^ 2) := by
+    refine mul_left_cancel₀ (a := cexp (δ * (x : ℂ) ^ 2 / 2) * ((x : ℂ) ^ 2) ^ (-μ - 1 / 2))
+      (mul_ne_zero (exp_ne_zero _)
+      fun h₀ ↦ hx₂ (cpow_eq_zero_iff _ _ |>.1 h₀).1) ?_
+    have key := hprod.symm.trans h
+    rw [← hF'_def] at key
+    linear_combination key
+  have hsq : HasDerivAt (fun t : ℝ ↦ (t : ℂ) ^ 2) (2 * x) x := by
+    simpa using (hasDerivAt_id x).ofReal_comp.fun_pow 2
+  have hmain := ((hF.hasDerivAt.comp x hsq).fun_div (hasDerivAt_id x).ofReal_comp hx₀).const_mul C
+  refine (hmain.congr_of_eventuallyEq hK).congr_deriv ?_
+  simp only [id_eq, ofReal_one, Function.comp_apply, ← hF'_def]
+  rw [hK.eq_of_nhds, hF']
+  field_simp
+  ring
 
 end Complex

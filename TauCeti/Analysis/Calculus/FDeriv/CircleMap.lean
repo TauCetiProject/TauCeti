@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 public import Mathlib.Topology.MetricSpace.Bounded
+public import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.MeasureTheory.Integral.CircleIntegral
@@ -60,6 +61,9 @@ by the derivative of `u` within that set.
   `TauCeti.tendsto_diam_image_inter_sphere_nhdsGT_zero_of_tendsto`: the same for the upper half
   of the circle about a point `z₀` of the real axis, for maps differentiable only within the
   closed upper half-plane. These are the half-circles about a boundary puncture of a half-disc.
+* `TauCeti.exists_pos_mapsTo_thickening_inter_of_tendsto`: if moreover `u` maps the real axis into
+  `L` and the punctured half-disc about `z₀` into `K`, then it maps small punctured half-discs into
+  any given thickening of `L ∩ K`.
 -/
 
 public section
@@ -331,5 +335,42 @@ theorem tendsto_diam_image_inter_sphere_nhdsGT_zero_of_tendsto (hz₀ : z₀.im 
     Tendsto (fun ρ ↦ diam (u '' ({z : ℂ | 0 ≤ z.im} ∩ sphere z₀ ρ))) (𝓝[>] 0) (𝓝 0) :=
   tendsto_diam_image_inter_sphere_nhdsGT_zero_of_diam_le
     (fun _ _ hρ ↦ diam_image_inter_sphere_le_of_norm_fderivWithin_le hz₀ hρ.le) hu hd
+
+/-- **Near a boundary puncture a map approaches its boundary condition.** Let `u : ℂ → E` be
+differentiable within the closed upper half-plane at the points of the punctured half-disc
+`{0 ≤ im z} ∩ B_R(z₀) \ {z₀}` about a point `z₀` of the real axis, mapping the real axis into `L`
+and the punctured half-disc into `K`. If `|z - z₀| ‖du(z)‖ → 0` as `z → z₀` in the closed upper
+half-plane, the images of the half-circles about `z₀` shrink, so `u` maps some smaller punctured
+half-disc into the `δ`-thickening of `L ∩ K`. -/
+theorem exists_pos_mapsTo_thickening_inter_of_tendsto {L K : Set E} {R δ : ℝ} (hz₀ : z₀.im = 0)
+    (hR : 0 < R)
+    (hu : ∀ z ∈ {z : ℂ | 0 ≤ z.im} ∩ (ball z₀ R \ {z₀}),
+      DifferentiableWithinAt ℝ u {z | 0 ≤ z.im} z)
+    (huL : ∀ z ∈ ball z₀ R \ {z₀}, z.im = 0 → u z ∈ L)
+    (huK : MapsTo u ({z | 0 ≤ z.im} ∩ (ball z₀ R \ {z₀})) K)
+    (hd : Tendsto (fun z ↦ ‖z - z₀‖ * ‖fderivWithin ℝ u {z | 0 ≤ z.im} z‖)
+      (𝓝[{z | 0 ≤ z.im} \ {z₀}] z₀) (𝓝 0)) (hδ : 0 < δ) :
+    ∃ r > 0, r ≤ R ∧ MapsTo u ({z | 0 ≤ z.im} ∩ (ball z₀ r \ {z₀})) (thickening δ (L ∩ K)) := by
+  have hdiam := tendsto_diam_image_inter_sphere_nhdsGT_zero_of_tendsto hz₀ (by
+    filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (ball_mem_nhds z₀ hR)] with z hz hzR
+    exact hu z ⟨hz.1, hzR, hz.2⟩) hd
+  obtain ⟨r, hr, hdiam⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 (hdiam.eventually (gt_mem_nhds hδ))
+  refine ⟨min r R, lt_min hr hR, min_le_right _ _, fun z hz ↦ ?_⟩
+  set ρ := ‖z - z₀‖
+  have hρ : 0 < ρ := norm_pos_iff.2 (sub_ne_zero.2 hz.2.2)
+  have hρr : ρ < min r R := by simpa only [mem_ball, dist_eq_norm] using hz.2.1
+  -- Compare `u z` with the value at the point `z₀ + ρ` of the axis on the same half-circle.
+  have hS : {z : ℂ | 0 ≤ z.im} ∩ sphere z₀ ρ ⊆ {z | 0 ≤ z.im} ∩ (ball z₀ R \ {z₀}) :=
+    fun y hy ↦ ⟨hy.1, sphere_subset_ball (hρr.trans_le (min_le_right _ _)) hy.2,
+      ne_of_mem_sphere hy.2 hρ.ne'⟩
+  have hx : z₀ + (ρ : ℂ) ∈ {z : ℂ | 0 ≤ z.im} ∩ sphere z₀ ρ :=
+    ⟨by simp [hz₀], by simp [abs_of_pos hρ]⟩
+  have hzS : z ∈ {z : ℂ | 0 ≤ z.im} ∩ sphere z₀ ρ := ⟨hz.1, by simp [ρ]⟩
+  have hcpt : IsCompact (u '' ({z : ℂ | 0 ≤ z.im} ∩ sphere z₀ ρ)) :=
+    ((isCompact_sphere z₀ ρ).inter_left (isClosed_le continuous_const continuous_im)
+      ).image_of_continuousOn fun y hy ↦ (hu y (hS hy)).continuousWithinAt.mono inter_subset_left
+  refine mem_thickening_iff.2 ⟨u (z₀ + ρ), ⟨huL _ (hS hx).2 (by simp [hz₀]), huK (hS hx)⟩, ?_⟩
+  exact (dist_le_diam_of_mem hcpt.isBounded (mem_image_of_mem u hzS)
+    (mem_image_of_mem u hx)).trans_lt (hdiam ⟨hρ, hρr.trans_le (min_le_left _ _)⟩)
 
 end TauCeti

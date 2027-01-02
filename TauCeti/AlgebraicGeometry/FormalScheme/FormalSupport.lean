@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Annihilator
 public import TauCeti.AlgebraicGeometry.FormalScheme.IdealSheaf
 public import TauCeti.AlgebraicGeometry.FormalScheme.Modules
+public import TauCeti.AlgebraicGeometry.FormalScheme.Morphisms.ClosedImmersion
 public import Mathlib.CategoryTheory.Abelian.SerreClass.Basic
 
 /-!
@@ -20,9 +21,10 @@ underlying space of `V(p)`. An `𝒪_X`-module `F` is therefore called *formally
 locally on `X` it is killed by a power of `𝒥`
 (`TauCeti.FormalScheme.IdealSheafData.formallySupported`).
 
-On a quasi-compact `X` a single power of `𝒥` kills `F`
-(`formallySupported_iff_exists_pow_le_annihilator`), and on any `X` finitely many modules formally
-supported on `Y` are killed by a common power of `𝒥` near each point
+If `X` is quasi-compact, or only `Y`, a single power of `𝒥` kills `F`
+(`formallySupported_iff_exists_pow_le_annihilator`,
+`formallySupported_iff_exists_pow_le_annihilator_of_isCompact`), and on any `X` finitely many
+modules formally supported on `Y` are killed by a common power of `𝒥` near each point
 (`exists_forall_ofOpen_mul_pow_le_annihilator`). The modules formally supported on `Y` form a
 Serre class of the abelian category of `𝒪_X`-modules, so they are closed under submodules,
 quotients and extensions, and the class depends only on the powers of `𝒥`: it grows with `Y`
@@ -42,7 +44,14 @@ The structure sheaf is formally supported on `Y` exactly when `𝒥` is locally 
   on `V(𝒥)` is formally supported on the inverse image `V(𝒥 · 𝒪_X)`
   (`formallySupported_extension_pullback`), and direct images along a morphism whose kernel
   contains a power of `𝒥`, such as the inclusion of `V(𝒥 ^ n)`, are formally supported on `V(𝒥)`
-  (`formallySupported_pushforward_of_pow_le_ker`).
+  (`formallySupported_pushforward_of_pow_le_ker`);
+* if `f` is a closed immersion and the direct image of a module is formally supported on `V(𝒥)`,
+  then the module is formally supported on `V(𝒥 · 𝒪_X)`
+  (`formallySupported_extension_of_pushforward`).
+
+Inclusions between classes of formally supported modules are preserved by inverse image of the
+closed formal subschemes (`formallySupported_extension_mono`), and by restriction to closed formal
+subschemes (`formallySupported_extension_ker_le_of_comp_eq`).
 
 No finiteness is assumed on the modules; for coherent modules on a noetherian formal scheme this is
 the notion of support used for `K`-theory with supports.
@@ -130,19 +139,35 @@ theorem formallySupported_of_annihilator_le
     let ⟨U, hx, n, hn⟩ := formallySupported_iff.mp hF x
     ⟨U, hx, n, hn.trans h⟩
 
-/-- **A uniform exponent.** On a quasi-compact formal scheme, in particular on a noetherian one, a
+/-- **A uniform exponent.** If `𝒥` is the unit ideal at the points outside a compact set `K`, a
 module is formally supported on `V(𝒥)` exactly when one power of `𝒥` kills it. -/
-theorem formallySupported_iff_exists_pow_le_annihilator [CompactSpace X] :
+theorem formallySupported_iff_exists_pow_le_annihilator_of_isCompact {K : Set X} (hK : IsCompact K)
+    (h𝒥 : ∀ x ∉ K, 𝒥.stalkIdeal (R := X.sheaf) x = ⊤) :
     𝒥.formallySupported F ↔ ∃ n, 𝒥 ^ n ≤ SheafOfModules.annihilator (R := X.sheaf) F := by
   refine ⟨fun h ↦ ?_, fun ⟨_, hn⟩ ↦ formallySupported_of_pow_le_annihilator hn⟩
   choose U hxU n hn using formallySupported_iff.mp h
-  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun x ↦ (U x : Set X))
+  have hU {x y : X} (hy : y ∈ U x) : 𝒥.stalkIdeal (R := X.sheaf) y ^ n x ≤
+      Module.annihilator ↑(X.presheaf.stalk y) ↑(TopCat.Presheaf.stalk F.val.presheaf y) := by
+    have h1 : (ofOpen X.sheaf (U x)).stalkIdeal y = ⊤ := (Ideal.eq_top_iff_one _).mpr <|
+      map_one (X.presheaf.germ (U x) y hy).hom ▸ germ_mem_stalkIdeal (R := X.sheaf)
+        ((ofOpen_sections_eq_top (R := X.sheaf) le_rfl).ge trivial) hy
+    have := SheafOfModules.le_annihilator_iff_forall_stalkIdeal_le.mp (hn x) y
+    rwa [stalkIdeal_mul, stalkIdeal_pow, h1, Ideal.top_mul] at this
+  obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun x ↦ (U x : Set X))
     (fun x ↦ (U x).isOpen) fun x _ ↦ Set.mem_iUnion.mpr ⟨x, hxU x⟩
-  refine ⟨t.sup n, le_of_forall_exists_ofOpen_mul_le (R := X.sheaf) fun y ↦ ?_⟩
-  obtain ⟨x, hxt, hyx⟩ := Set.mem_iUnion₂.mp (ht (Set.mem_univ y))
-  exact ⟨U x, hyx, (mul_mono (R := X.sheaf) _ _ le_rfl
-    (SheafOfModules.Submodule.pow_le_pow_right (R := X.sheaf) _
-      (Finset.le_sup (f := n) hxt))).trans (hn x)⟩
+  refine ⟨t.sup n, SheafOfModules.le_annihilator_iff_forall_stalkIdeal_le.mpr fun y ↦ ?_⟩
+  rw [stalkIdeal_pow]
+  by_cases hy : y ∈ K
+  · obtain ⟨x, hxt, hyx⟩ := Set.mem_iUnion₂.mp (ht hy)
+    exact (Ideal.pow_le_pow_right (Finset.le_sup (f := n) hxt)).trans (hU hyx)
+  · exact le_top.trans ((Ideal.top_pow _ (n y)).ge.trans (h𝒥 y hy ▸ hU (hxU y)))
+
+/-- **A uniform exponent.** On a quasi-compact formal scheme, in particular on a noetherian one, a
+module is formally supported on `V(𝒥)` exactly when one power of `𝒥` kills it. -/
+theorem formallySupported_iff_exists_pow_le_annihilator [CompactSpace X] :
+    𝒥.formallySupported F ↔ ∃ n, 𝒥 ^ n ≤ SheafOfModules.annihilator (R := X.sheaf) F :=
+  formallySupported_iff_exists_pow_le_annihilator_of_isCompact isCompact_univ
+    fun x hx ↦ (hx (Set.mem_univ x)).elim
 
 /-! ### The Serre class -/
 
@@ -309,6 +334,49 @@ theorem formallySupported_extension_pullback {𝒥 : Y.IdealSheafData} {F : Y.Mo
     refine ⟨(Opens.map f.hom.base).obj U, hxU, n, ?_⟩
     rw [← extension_ofOpen, ← extension_pow, ← extension_mul]
     exact (extension_mono hn f).trans (extension_annihilator_le f F)
+
+/-- If every module formally supported on the closed formal subscheme `V(𝒥)` of `Y` is formally
+supported on `V(𝒦)`, then the same holds for their inverse images along `f : X ⟶ Y`. -/
+theorem formallySupported_extension_mono {𝒥 𝒦 : Y.IdealSheafData}
+    (h : 𝒥.formallySupported ≤ 𝒦.formallySupported) (f : X ⟶ Y) :
+    (𝒥.extension f).formallySupported ≤ (𝒦.extension f).formallySupported :=
+  formallySupported_le_of_forall_exists_pow_le fun x ↦ by
+    -- a power of `𝒦` kills `𝒪_Y ⧸ 𝒥` near `f x`, so it lies in `𝒥`
+    have h𝒥 := formallySupported_cokernel_pow_ι 𝒥 1
+    rw [pow_one] at h𝒥
+    obtain ⟨U, hxU, n, hn⟩ := formallySupported_iff.mp (h _ h𝒥) (f.hom.base x)
+    rw [SheafOfModules.annihilator_cokernel_ι (R := Y.sheaf)] at hn
+    refine ⟨(Opens.map f.hom.base).obj U, hxU, n, (ofOpen_mul_le_iff (R := X.sheaf) _ _ _).mp ?_⟩
+    rw [← extension_ofOpen, ← extension_pow, ← extension_mul]
+    exact extension_mono hn f
+
+/-- Let `Z ⊆ X ⊆ Y` and `Z' ⊆ X' ⊆ Y'` be closed formal subschemes, and `g : Y' ⟶ Y` a morphism
+which restricts to `g' : X' ⟶ X`. If modules formally supported on the inverse image of `Z` along
+`g` are formally supported on `Z'`, then the same holds for the inverse image of `Z` along `g'`. Of
+the inclusions, only `X' ⟶ Y'` has to be a closed immersion. -/
+theorem formallySupported_extension_ker_le_of_comp_eq {X' Y' Z Z' : FormalScheme.{u}} {f : Z ⟶ X}
+    {i : X ⟶ Y} {k : Z ⟶ Y} {f' : Z' ⟶ X'} {i' : X' ⟶ Y'} {k' : Z' ⟶ Y'} {g : Y' ⟶ Y}
+    {g' : X' ⟶ X} [LocallyRingedSpace.IsClosedImmersion i'.hom] (h : i' ≫ g = g' ≫ i)
+    (hk : f ≫ i = k) (hk' : f' ≫ i' = k')
+    (hg : ((ker k).extension g).formallySupported ≤ (ker k').formallySupported) :
+    ((ker f).extension g').formallySupported ≤ (ker f').formallySupported := by
+  subst hk hk'
+  have hi : (ker (f ≫ i)).extension i ≤ ker f :=
+    (gc_extension_contraction i).l_le (contraction_ker f i).ge
+  refine (formallySupported_anti (extension_mono hi g')).trans ?_
+  rw [← extension_ker_comp f' i', ← extension_comp, ← h, extension_comp]
+  exact formallySupported_extension_mono hg i'
+
+/-- If direct image along `f : X ⟶ Y` is faithful, for instance if `f` is a closed immersion, and
+the direct image of `G` is formally supported on the closed formal subscheme `V(𝒥)` of `Y`, then `G`
+is formally supported on the inverse image `V(𝒥 · 𝒪_X)`. -/
+theorem formallySupported_extension_of_pushforward {𝒥 : Y.IdealSheafData} (f : X ⟶ Y)
+    [(Modules.pushforward f).Faithful] {G : X.Modules}
+    (h : 𝒥.formallySupported ((Modules.pushforward f).obj G)) :
+    (𝒥.extension f).formallySupported G :=
+  (𝒥.extension f).formallySupported.prop_of_epi
+    ((Modules.pullbackPushforwardAdjunction f).counit.app G)
+    (formallySupported_extension_pullback h f)
 
 /-- Direct images along a morphism `f : X ⟶ Y` whose kernel contains a power of `𝒥`, for instance
 the inclusion of the closed formal subscheme `V(𝒥 ^ n)`, are formally supported on `V(𝒥)`. -/

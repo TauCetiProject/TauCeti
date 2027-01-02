@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Transport
 public import TauCeti.CategoryTheory.Monoidal.Action.EquivariantObject.Basic
-public import TauCeti.CategoryTheory.Monoidal.Action.TensorAction
+public import TauCeti.CategoryTheory.Monoidal.Action.TensorAction.Basic
 
 /-!
 # The tensor product of equivariant objects

@@ -28,7 +28,9 @@ on the choice: for every uniformisation `e` of `A` by a finite-dimensional space
 morphisms with the Hodge structures of `e` are isomorphisms, natural in `A`.
 
 The Hodge structures are taken in any model `ιℂ : Λ → Λℂ` of the complexification of `Λ`. The
-identification of `Λ` with the first homology group of `A(ℂ)` is not proved here.
+identification of `Λ` with the first homology group of `A(ℂ)`, and of `Hom(Λ, ℤ)` with the first
+cohomology group, is `TauCeti.AlgebraicGeometry.AbelianScheme.firstHomologyEquivPeriodLattice` and
+`TauCeti.AlgebraicGeometry.AbelianScheme.firstCohomologyEquivDual`.
 
 ## Main definitions
 
@@ -83,6 +85,13 @@ theorem homologicalHodgeStructure_def :
       A.isUniformization_uniformization.homologicalHodgeStructure hℂ :=
   (rfl)
 
+/-- The homological Hodge structure of an abelian scheme is that of the complex torus `ℂᵍ / Λ`. -/
+theorem homologicalHodgeStructure_eq_homological :
+    A.homologicalHodgeStructure hℂ = AlmostComplexStructure.RiemannForm.homological
+      (ComplexTorus.almostComplexStructure A.periodLattice) hℂ := by
+  rw [homologicalHodgeStructure_def, IsUniformization.homologicalHodgeStructure_def,
+    IsUniformization.almostComplexStructure_def]
+
 /-- **The cohomological Hodge structure of a complex abelian scheme**: the Hodge structure of
 weight one and types `(1, 0)`, `(0, 1)` on the dual of the period lattice. -/
 noncomputable def cohomologicalHodgeStructure :
@@ -94,6 +103,14 @@ theorem cohomologicalHodgeStructure_def :
     A.cohomologicalHodgeStructure hℂ =
       A.isUniformization_uniformization.cohomologicalHodgeStructure hℂ :=
   (rfl)
+
+/-- The cohomological Hodge structure of an abelian scheme is that of the complex torus
+`ℂᵍ / Λ`. -/
+theorem cohomologicalHodgeStructure_eq_cohomological :
+    A.cohomologicalHodgeStructure hℂ = AlmostComplexStructure.RiemannForm.cohomological
+      (ComplexTorus.almostComplexStructure A.periodLattice) hℂ := by
+  rw [cohomologicalHodgeStructure_def, IsUniformization.cohomologicalHodgeStructure_def,
+    IsUniformization.almostComplexStructure_def]
 
 /-- The cohomological Hodge structure is the dual of the homological one. -/
 theorem cohomologicalHodgeStructure_eq_dual :

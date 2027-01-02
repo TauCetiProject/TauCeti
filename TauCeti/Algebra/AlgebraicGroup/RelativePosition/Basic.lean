@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
+public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+import TauCeti.Algebra.Algebra.Tower
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
 import TauCeti.GroupTheory.DoubleCoset.Identity
 import TauCeti.GroupTheory.DoubleCoset.Inv
 import TauCeti.GroupTheory.DoubleCoset.Map
@@ -32,12 +35,16 @@ Then `α(e₁) = e₂ g` for some `g ∈ G(K)`, and other trivializations replac
 opposite position, and the trivial position means that `α` extends to `O`.
 
 The cases of interest are `O = k⟦t⟧`, for which the double cosets are the Schubert cells of the
-affine Grassmannian, and `O = B_dR⁺`, for which they are the Schubert cells of the
-`B_dR⁺`-Grassmannian and bound the modifications of vector bundles on the Fargues–Fontaine curve.
+affine Grassmannian, `O = B_dR⁺`, for which they are the Schubert cells of the
+`B_dR⁺`-Grassmannian and bound the modifications of vector bundles on the Fargues–Fontaine curve,
+and the ring of integers `O` of a `p`-adic field `K` with `G` defined over `R = O`, for which they
+are the double cosets of the Cartan decomposition of `G(K)`.
 
 ## Main definitions
 
 * `TauCeti.Cocharacter.HasRelativePosition O l g`: the point `g ∈ G(K)` lies in `G(O) l(ϖ) G(O)`.
+* `TauCeti.Cocharacter.schubertCell O l`: the Schubert cell `G(O) l(ϖ) G(O) / G(O)`, the cosets of
+  the points of relative position `l`.
 
 ## Main results
 
@@ -48,6 +55,8 @@ affine Grassmannian, and `O = B_dR⁺`, for which they are the Schubert cells of
   define the same position, in particular those in one orbit of the Weyl group.
 * `BialgHom.hasRelativePosition_cocharacter_one_iff`: the points of trivial position are the points
   of `G(O)`.
+* `TauCeti.Cocharacter.hasRelativePosition_baseChangeCocharacter_iff`: independence of the base
+  ring.
 * `TauCeti.Cocharacter.HasRelativePosition.mapDomain`: a homomorphism `G → G'` maps the position `l`
   to its image.
 * `TauCeti.Cocharacter.HasRelativePosition.mapValue`: compatibility with unramified extensions
@@ -63,6 +72,7 @@ affine Grassmannian, and `O = B_dR⁺`, for which they are the Schubert cells of
 public section
 
 open DoubleCoset WithConv
+open scoped TensorProduct
 
 namespace TauCeti.Cocharacter
 
@@ -81,6 +91,12 @@ def HasRelativePosition (l : H →ₐc[R] LaurentPolynomial R) (g : WithConv (H 
     g ∈ doubleCoset (pointsHom K l u)
       (AlgHom.mapValue (H := H) (IsScalarTower.toAlgHom R O K)).range
       (AlgHom.mapValue (H := H) (IsScalarTower.toAlgHom R O K)).range
+
+/-- The **Schubert cell** `G(O) l(ϖ) G(O) / G(O)` of a cocharacter `l` of `G = Spec H`: the cosets
+`g G(O)` in `G(K) / G(O)` of the points `g` of relative position `l`. -/
+def schubertCell (l : H →ₐc[R] LaurentPolynomial R) :
+    Set (WithConv (H →ₐ[R] K) ⧸ (AlgHom.mapValue (H := H) (IsScalarTower.toAlgHom R O K)).range) :=
+  {x | ∃ g : WithConv (H →ₐ[R] K), HasRelativePosition O l g ∧ (g : _ ⧸ _) = x}
 
 variable {O} {l : H →ₐc[R] LaurentPolynomial R} {g : WithConv (H →ₐ[R] K)}
 
@@ -113,6 +129,25 @@ theorem hasRelativePosition_mul_mapValue_iff (a : WithConv (H →ₐ[R] O)) :
       HasRelativePosition O l g := by
   simp only [hasRelativePosition_iff,
     mul_mem_doubleCoset_iff_right (MonoidHom.mem_range.mpr ⟨a, rfl⟩)]
+
+/-- The defining condition of the Schubert cell: `x` is the coset of a point of relative position
+`l`. -/
+theorem mem_schubertCell_iff
+    {x : WithConv (H →ₐ[R] K) ⧸ (AlgHom.mapValue (H := H) (IsScalarTower.toAlgHom R O K)).range} :
+    x ∈ schubertCell O l ↔
+      ∃ g : WithConv (H →ₐ[R] K), HasRelativePosition O l g ∧ (g : _ ⧸ _) = x :=
+  Iff.rfl
+
+/-- The coset of `g` lies in the Schubert cell of `l` exactly when `g` has relative position `l`. -/
+@[simp]
+theorem mk_mem_schubertCell_iff :
+    (g : WithConv (H →ₐ[R] K) ⧸
+      (AlgHom.mapValue (H := H) (IsScalarTower.toAlgHom R O K)).range) ∈ schubertCell O l ↔
+        HasRelativePosition O l g := by
+  refine ⟨?_, fun h ↦ ⟨g, h, rfl⟩⟩
+  rintro ⟨g', hg', h⟩
+  obtain ⟨a, ha⟩ := QuotientGroup.eq.mp h
+  rwa [← mul_inv_cancel_left g' g, ← ha, hasRelativePosition_mul_mapValue_iff]
 
 /-- **The position of the inverse modification**: if `g` has relative position `l`, then `g⁻¹` has
 the relative position given by the opposite cocharacter `t ↦ l(t⁻¹)`. -/
@@ -170,6 +205,29 @@ theorem HasRelativePosition.mapValue (h : HasRelativePosition O l g) {O' K' : Ty
   · rw [← mapValue_pointsHom]
     exact map_mem_doubleCoset (AlgHom.mapValue f) hO hO h
 
+/-- **Relative positions do not depend on the base ring**: for an `R`-algebra `S` and an `S`-algebra
+`O`, a point of `G(K)` has relative position `l` exactly when the corresponding point of `G_S(K)`
+has as relative position the base change of `l` to `S`. -/
+@[simp]
+theorem hasRelativePosition_baseChangeCocharacter_iff (S : Type*) [CommRing S] [Algebra R S]
+    [Algebra S O] [Algebra S K] [IsScalarTower R S O] [IsScalarTower R S K] [IsScalarTower S O K] :
+    HasRelativePosition O (l.baseChangeCocharacter S)
+        (AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := H) g) ↔
+      HasRelativePosition O l g := by
+  let e := AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := H) (R := K)
+  have hO : ((AlgHom.mapValue (H := S ⊗[R] H) (IsScalarTower.toAlgHom S O K)).range : Set _) =
+      e '' (AlgHom.mapValue (H := H) (IsScalarTower.toAlgHom R O K)).range := by
+    have h (a : WithConv (H →ₐ[R] O)) :
+        AlgHom.mapValue (IsScalarTower.toAlgHom S O K) (AlgHom.baseChangePointsMulEquiv a) =
+          e (AlgHom.mapValue (IsScalarTower.toAlgHom R O K) a) := by
+      rw [AlgHom.mapValue_baseChangePointsMulEquiv, IsScalarTower.restrictScalars_toAlgHom]
+    rw [MonoidHom.coe_range, MonoidHom.coe_range, ← Set.range_comp,
+      ← (AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := H) (R := O)).surjective.range_comp]
+    exact congrArg Set.range (funext h)
+  simp only [hasRelativePosition_iff, hO, ← baseChangePointsMulEquiv_pointsHom]
+  exact exists₂_congr fun _ _ ↦ and_congr_right' <| and_congr_right' <|
+    mem_doubleCoset_image_iff e.injective _ _ _ _
+
 end Ring
 
 section DiscreteValuationRing
@@ -177,6 +235,16 @@ section DiscreteValuationRing
 variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] [Algebra R O]
   [Algebra O K] [IsScalarTower R O K]
   {l : H →ₐc[R] LaurentPolynomial R} {g : WithConv (H →ₐ[R] K)}
+
+/-- The values of a cocharacter at two uniformizers differ by a factor in `G(O)`. -/
+theorem exists_pointsHom_eq_mul_mapValue {ϖ ϖ' : O} {u u' : Kˣ} (hϖ : Irreducible ϖ)
+    (hu : algebraMap O K ϖ = u) (hϖ' : Irreducible ϖ') (hu' : algebraMap O K ϖ' = u') :
+    ∃ b : WithConv (H →ₐ[R] O), pointsHom K l u' =
+      pointsHom K l u * AlgHom.mapValue (IsScalarTower.toAlgHom R O K) b := by
+  obtain ⟨v, rfl⟩ := IsDiscreteValuationRing.associated_of_irreducible O hϖ hϖ'
+  refine ⟨pointsHom O l v, ?_⟩
+  rw [mapValue_pointsHom, ← map_mul]
+  exact congrArg _ (Units.ext (by simp [← hu, ← hu']))
 
 /-- **The relative position does not depend on the uniformizer**: it is membership in the double
 coset `G(O) l(ϖ) G(O)` for any given uniformizer `ϖ` of the discrete valuation ring `O`. -/
@@ -187,14 +255,10 @@ theorem hasRelativePosition_iff_mem_doubleCoset {ϖ : O} {u : Kˣ} (hϖ : Irredu
       (AlgHom.mapValue (H := H) (IsScalarTower.toAlgHom R O K)).range := by
   refine ⟨?_, fun h ↦ ⟨ϖ, u, hϖ, hu, h⟩⟩
   rintro ⟨ϖ', u', hϖ', hu', h⟩
-  obtain ⟨v, rfl⟩ := IsDiscreteValuationRing.associated_of_irreducible O hϖ hϖ'
-  -- The two values of `l` differ by the value at a unit `v` of `O`, which lies in `G(O)`.
-  have hv : u' = u * Units.map (IsScalarTower.toAlgHom R O K).toMonoidHom v :=
-    Units.ext (by simpa [hu] using hu'.symm)
-  have hO : pointsHom K l (Units.map (IsScalarTower.toAlgHom R O K).toMonoidHom v) ∈
-      (AlgHom.mapValue (H := H) (IsScalarTower.toAlgHom R O K)).range :=
-    ⟨pointsHom O l v, mapValue_pointsHom _ l v⟩
-  rwa [hv, map_mul, doubleCoset_eq_of_mem
+  obtain ⟨b, hb⟩ := exists_pointsHom_eq_mul_mapValue (l := l) hϖ hu hϖ' hu'
+  have hO : AlgHom.mapValue (IsScalarTower.toAlgHom R O K) b ∈
+      (AlgHom.mapValue (H := H) (IsScalarTower.toAlgHom R O K)).range := ⟨b, rfl⟩
+  rwa [hb, doubleCoset_eq_of_mem
     (mul_mem_doubleCoset_of_mem_right (mem_doubleCoset_self _ _ _) hO)] at h
 
 end DiscreteValuationRing

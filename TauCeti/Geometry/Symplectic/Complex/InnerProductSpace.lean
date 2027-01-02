@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import TauCeti.Geometry.Symplectic.Complex.Module.Basic
+import TauCeti.Analysis.CStarAlgebra.Basic
 
 /-!
 # The complex inner product of an orthogonal complex structure
@@ -19,7 +20,11 @@ structure rather than a global instance, since it depends on `J`.
 
 When the map in `TauCeti.AlmostComplexStructure.ofLinearMap` is a linear isometry, the resulting
 almost complex structure is orthogonal even on a seminormed space
-(`TauCeti.AlmostComplexStructure.real_inner_ofLinearMap_ofLinearMap`).
+(`TauCeti.AlmostComplexStructure.real_inner_ofLinearMap_ofLinearMap`). Orthogonality also
+passes along complex-linear isometric equivalences
+(`TauCeti.AlmostComplexStructure.inner_apply_apply_of_isComplexLinearMap`), and an almost complex
+structure with a unitary frame, an orthonormal basis `(e_j, J e_j)_j`, is orthogonal
+(`TauCeti.AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis_sum`).
 
 `TauCeti.AlmostComplexStructure.norm_apply` supplies norm preservation from preservation of the
 real inner product, and `TauCeti.AlmostComplexStructure.inner_apply_apply_of_norm_apply` the
@@ -38,7 +43,9 @@ Moving `J` across the trace of a bilinear form `β` over an orthonormal basis `f
 `∑ᵢ β(J fᵢ, fᵢ) = -∑ᵢ β(fᵢ, J fᵢ)` (`TauCeti.AlmostComplexStructure.sum_apply_apply_left_eq_neg`).
 
 In finite dimension, a linear map `S` preserving the form `⟪J u, v⟫` satisfies `S J S† = J`
-(`TauCeti.AlmostComplexStructure.apply_apply_adjoint_apply`).
+(`TauCeti.AlmostComplexStructure.apply_apply_adjoint_apply`), and on a complete space an orthogonal
+`J` moves little under a perturbation of `S†S`
+(`TauCeti.AlmostComplexStructure.norm_apply_adjoint_apply_sub_le`).
 
 Conversely, on a complex normed space whose norm comes from a real inner product, such as
 `Re ⟪·, ·⟫_ℂ` on a complex inner product space, multiplication by `i` preserves that inner product
@@ -83,9 +90,34 @@ theorem real_inner_ofLinearMap_ofLinearMap {F : Type*} [FunLike F V V]
   inner_apply_apply_of_norm_apply (fun u ↦ by
     rw [ofLinearMap_apply, SemilinearIsometryClass.norm_map]) v w
 
+/-- Orthogonality passes along a complex-linear linear isometry equivalence: if `J` is orthogonal
+and `f` intertwines `J` with `J'`, then `J'` is orthogonal. -/
+theorem inner_apply_apply_of_isComplexLinearMap {V' : Type*} [SeminormedAddCommGroup V']
+    [InnerProductSpace ℝ V'] {J : AlmostComplexStructure V} {J' : AlmostComplexStructure V'}
+    (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫) {f : V ≃ₗᵢ[ℝ] V'}
+    (hf : IsComplexLinearMap J J' f.toLinearMap) (v w : V') : ⟪J' v, J' w⟫ = ⟪v, w⟫ := by
+  have hfJ : ∀ v, f (J v) = J' (f v) := (isComplexLinearMap_iff_apply J J' f.toLinearMap).1 hf
+  obtain ⟨v, rfl⟩ := f.surjective v
+  obtain ⟨w, rfl⟩ := f.surjective w
+  rw [← hfJ, ← hfJ, f.inner_map_map, f.inner_map_map, hJ]
+
 end Orthogonality
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+
+/-- An almost complex structure with a **unitary frame**, an orthonormal basis of the form
+`(e_j, J e_j)_j`, is orthogonal. -/
+theorem inner_apply_apply_of_orthonormalBasis_sum {κ : Type*} [Fintype κ]
+    {J : AlmostComplexStructure V} {e : OrthonormalBasis (κ ⊕ κ) ℝ V}
+    (he : ∀ j, e (.inr j) = J (e (.inl j))) (v w : V) : ⟪J v, J w⟫ = ⟪v, w⟫ := by
+  classical
+  have hon := orthonormal_iff_ite.1 e.orthonormal
+  have hr (j : κ) : J (e (.inr j)) = -e (.inl j) := by rw [he, J.apply_apply]
+  -- `J` permutes the unitary frame up to sign, so it is an isometry.
+  have hf : Orthonormal ℝ (J.toLinearMap ∘ e.toBasis) := by
+    rw [orthonormal_iff_ite]
+    rintro (j | j) (j' | j') <;> simp [← he, hr, hon]
+  exact (J.toLinearMap.isometryOfOrthonormal (by simp) hf).inner_map_map v w
 
 /-- A map `C` commuting with an almost complex structure `J` and preserving the form `⟪J ·, ·⟫`
 is an isometry. -/
@@ -256,6 +288,16 @@ theorem apply_apply_adjoint_apply [FiniteDimensional ℝ V] {J : AlmostComplexSt
   have hsurj : Function.Surjective S :=
     (LinearMap.injective_iff_surjective (f := (S : V →ₗ[ℝ] V))).1 hleft.injective
   simpa [J.apply_apply] using hleft.rightInverse_of_surjective hsurj (J w)
+
+/-- **Perturbing the adjoint square moves an orthogonal complex structure little.** If
+`‖S - 1‖ ≤ ε`, then `J S†S` is within `(2 + ε) ε` of `J`. -/
+theorem norm_apply_adjoint_apply_sub_le [CompleteSpace V] {J : AlmostComplexStructure V}
+    (hJ : ∀ u v, ⟪J u, J v⟫ = ⟪u, v⟫) {S : V →L[ℝ] V} {ε : ℝ} (hS : ‖S - 1‖ ≤ ε) (v : V) :
+    ‖J (S.adjoint (S v)) - J v‖ ≤ (2 + ε) * ε * ‖v‖ := by
+  rw [← J.apply_sub, norm_apply hJ]
+  have hε : 0 ≤ ε := (norm_nonneg _).trans hS
+  exact (star S * S - 1).le_of_opNorm_le
+    ((TauCeti.norm_star_mul_self_sub_one_le S).trans (by rw [mul_comm]; gcongr)) v
 
 /-- Multiplication by `i` is an orthogonal complex structure on a complex normed space whose norm
 comes from a real inner product; for a complex inner product space this real inner product is

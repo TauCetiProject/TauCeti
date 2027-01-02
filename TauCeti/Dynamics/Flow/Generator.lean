@@ -7,11 +7,14 @@ module
 
 public import TauCeti.Dynamics.Flow.Basic
 public import Mathlib.Geometry.Manifold.IntegralCurve.Basic
+public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
+import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.Dynamics.Flow.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.MFDeriv.Translation
+import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
 # The infinitesimal generator of a real flow
@@ -19,6 +22,8 @@ import TauCeti.Geometry.Manifold.MFDeriv.Translation
 The generator is the velocity at zero of an orbit. Differentiating the flow law shows
 that orbits are integral curves of the generator. Its tangent section has one fewer
 derivative than the joint flow, and a differentiable semiconjugacy transports generators.
+For a function `a` and a map `f`, the map `y ↦ ϕ^(a y) (f y)` has differential
+`v ↦ Dϕ^(a y) (df v) + da(v) X` (`Flow.mfderiv_apply_comp`).
 
 See J. M. Lee, *Introduction to Smooth Manifolds*, second edition, Chapter 9.
 -/
@@ -162,9 +167,76 @@ theorem continuous_generator [IsManifold I 1 M] {ϕ : Flow ℝ M}
     Continuous (fun x ↦ (⟨x, ϕ.generator I x⟩ : TangentBundle I M)) :=
   (contMDiff_generator hϕ (m := 0) (by simp)).continuous
 
+/-- Differentiating a normed-space-valued function `ψ` along an orbit of `ϕ` at time `0` gives
+`mvfderiv I ψ x (ϕ.generator I x)`. -/
+theorem hasDerivAt_comp_orbit {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {ϕ : Flow ℝ M} {ψ : M → F} {x : M}
+    (hψ : MDifferentiableAt I 𝓘(ℝ, F) ψ x)
+    (hϕ : MDifferentiableAt 𝓘(ℝ) I (fun t : ℝ ↦ ϕ t x) 0) :
+    HasDerivAt (fun t : ℝ ↦ ψ (ϕ t x)) (mvfderiv I ψ x (ϕ.generator I x)) 0 := by
+  have h := TauCeti.Manifold.hasDerivAt_comp_curve (γ := fun t : ℝ ↦ ϕ t x) (t := 0)
+    (by simpa only [ϕ.map_zero_apply] using hψ) (TauCeti.Manifold.hasMFDerivAt_curveVelocity hϕ)
+  refine h.congr_deriv ?_
+  rw [TauCeti.Manifold.curveVelocity_apply, mfderiv_orbit_apply_one, ϕ.map_zero_apply]
+
+/-- The directional derivative of a `C^n` function along the generator of a `C^n` flow is `C^m`
+whenever `m + 1 ≤ n`. -/
+theorem contMDiff_mvfderiv_generator [IsManifold I 1 M]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {ϕ : Flow ℝ M} {ψ : M → F} {m n : ℕ∞ω}
+    (hϕ : ContMDiff (𝓘(ℝ).prod I) I n (uncurry ϕ.toFun))
+    (hψ : ContMDiff I 𝓘(ℝ, F) n ψ) (hmn : m + 1 ≤ n) :
+    ContMDiff I 𝓘(ℝ, F) m (fun x ↦ mvfderiv I ψ x (ϕ.generator I x)) :=
+  (hψ.contMDiff_mvfderiv_apply hmn).comp (contMDiff_generator hϕ hmn)
+
+/-- The directional derivative of a `C¹` function along the generator of a `C¹` flow is
+continuous. -/
+theorem continuous_mvfderiv_generator [IsManifold I 1 M]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {ϕ : Flow ℝ M} {ψ : M → F}
+    (hϕ : ContMDiff (𝓘(ℝ).prod I) I 1 (uncurry ϕ.toFun))
+    (hψ : ContMDiff I 𝓘(ℝ, F) 1 ψ) :
+    Continuous (fun x ↦ mvfderiv I ψ x (ϕ.generator I x)) :=
+  (contMDiff_mvfderiv_generator (m := 0) hϕ hψ (by simp)).continuous
+
 variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
   {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
   {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
+
+/-- **The chain rule for a flow at a variable time.** For a function `a : N → ℝ` and a map
+`f : N → M`, differentiable at `y`, and a flow `ϕ` jointly differentiable at `(a y, f y)`, the map
+`y ↦ ϕ^(a y) (f y)` has differential `v ↦ Dϕ^(a y) (df v) + da(v) X` at `y`, with the generator `X`
+of `ϕ` taken at `ϕ^(a y) (f y)`. -/
+theorem mfderiv_apply_comp_apply {ϕ : Flow ℝ M} {a : N → ℝ} {f : N → M} {y : N}
+    (hϕ : MDifferentiableAt (𝓘(ℝ).prod I) I (uncurry ϕ.toFun) (a y, f y))
+    (ha : MDifferentiableAt J 𝓘(ℝ) a y) (hf : MDifferentiableAt J I f y) (v : TangentSpace J y) :
+    mfderiv J I (fun y ↦ ϕ (a y) (f y)) y v =
+      mfderiv I I (ϕ (a y)) (f y) (mfderiv J I f y v) +
+        mvfderiv J a y v • ϕ.generator I (ϕ (a y) (f y)) := by
+  have h := mfderiv_comp_apply (I' := 𝓘(ℝ).prod I) y hϕ (ha.prodMk hf) v
+  have hs := TauCeti.Manifold.mfderiv_apply_eq_smul_curveVelocity (I := I)
+    (γ := fun t : ℝ ↦ ϕ t (f y)) (t := a y) (mvfderiv J a y v)
+  rw [TauCeti.Manifold.curveVelocity_apply, mfderiv_orbit_apply_one,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply] at hs
+  rw [mfderiv_prod_eq_add_apply hϕ, mfderiv_prodMk ha hf, add_comm] at h
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, ← hs]
+  -- It remains to evaluate the components of `(da).prod (df)` at `v`. The rewrite with
+  -- `ContinuousLinearMap.prod_apply` fails: the values lie in the tangent space of `ℝ × M`, which
+  -- is the product of the tangent spaces only after unfolding `TangentSpace`.
+  exact h
+
+/-- **The chain rule for a flow at a variable time**, as an identity of continuous linear maps: the
+differential of `y ↦ ϕ^(a y) (f y)` is `Dϕ^(a y) ∘ df + da ⊗ X`, with the generator `X` of `ϕ` taken
+at `ϕ^(a y) (f y)`. -/
+theorem mfderiv_apply_comp {ϕ : Flow ℝ M} {a : N → ℝ} {f : N → M} {y : N}
+    (hϕ : MDifferentiableAt (𝓘(ℝ).prod I) I (uncurry ϕ.toFun) (a y, f y))
+    (ha : MDifferentiableAt J 𝓘(ℝ) a y) (hf : MDifferentiableAt J I f y) :
+    mfderiv J I (fun y ↦ ϕ (a y) (f y)) y =
+      (mfderiv I I (ϕ (a y)) (f y)).comp (mfderiv J I f y) +
+        (mvfderiv J a y).smulRight (ϕ.generator I (ϕ (a y) (f y))) :=
+  ContinuousLinearMap.ext fun v ↦ by
+    rw [mfderiv_apply_comp_apply hϕ ha hf, add_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.smulRight_apply]
 
 /-- A differentiable map intertwining time maps sends the first generator to the second. -/
 theorem mfderiv_generator_of_semiconj {ϕ : Flow ℝ M} {ψ : Flow ℝ N} {f : M → N} {x : M}

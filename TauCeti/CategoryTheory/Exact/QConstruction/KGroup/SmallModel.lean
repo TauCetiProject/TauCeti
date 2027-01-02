@@ -53,13 +53,14 @@ are instances of the constructions for exact equivalences in
   `TauCeti.ExactStructure.SmallKGroup.kGroupMap_equivOfModel`: the cocycle law and naturality of
   the identifications with the K-groups of small exact models.
 * `TauCeti.ExactStructure.subsingleton_smallKGroup`: the K-groups of a zero exact category vanish.
+* `TauCeti.ExactStructure.SmallKGroup.map_eq_one_of_isZero`: a functor whose values are zero objects
+  induces the trivial maps.
 * `TauCeti.ExactStructure.SmallKGroup.map_exactK0MulEquiv`: naturality in degree zero.
 
 ## References
 
 * D. Quillen, *Higher algebraic K-theory: I*, Lecture Notes in Math. 341 (1973), §2.
-* C. A. Weibel, *The K-book*, Grad. Stud. Math. 145 (2013), Chapter IV, Definition 6.3.1 and the
-  surrounding remark, p. IV.55.
+* C. A. Weibel, *The K-book*, Grad. Stud. Math. 145 (2013), Chapter IV, Remark 6.3.1, p. IV.55.
 -/
 
 public section
@@ -144,6 +145,22 @@ theorem map_eq_of_iso (hF : E.IsConflationExact E' F) (hG : E.IsConflationExact 
     (n : ℕ) : map.{w} hF n = map hG n := by
   simp only [map_def]
   exact ExactEquiv.kGroupMap_eq_of_iso _ _ hF hG α n
+
+/-- Replacing the exact structures by equal ones does not change whether a functor induces
+bijections of K-groups. An equality of exact structures cannot be rewritten in `map hF n`, because
+the type of `hF` depends on them. -/
+theorem map_bijective_congr {E₁ : ExactStructure C} {E₁' : ExactStructure D} (h : E = E₁)
+    (h' : E' = E₁') (hF : E.IsConflationExact E' F) (hF₁ : E₁.IsConflationExact E₁' F) (n : ℕ) :
+    Function.Bijective (map.{w} hF n) ↔ Function.Bijective (map.{w} hF₁ n) := by
+  subst h h'
+  rfl
+
+/-- **A functor whose values are zero objects induces the trivial maps of K-groups.** -/
+theorem map_eq_one_of_isZero (hF : E.IsConflationExact E' F) (h : ∀ X, IsZero (F.obj X)) (n : ℕ) :
+    map.{w} hF n = 1 := by
+  rw [map_def, ExactEquiv.kGroupMap_def]
+  exact KGroup.map_eq_one_of_isZero _ (fun _ ↦
+    (SmallExactModel.ofEssentiallySmall.{w} E').exactEquiv.equiv.functor.map_isZero (h _)) n
 
 /-- **Commuting squares.** A square of conflation-exact functors that commutes up to a natural
 isomorphism gives a commuting square of maps of K-groups. -/

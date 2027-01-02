@@ -85,8 +85,8 @@ theorem vectorBundleDegree_dual_eq_add_eulerCharBelow_cokernel [X.IsCurveOver k]
   have hE : (ihom E.obj.obj).obj (𝟙_ X.Modules) = E.dual.obj.obj := by
     rw [dual_obj, FiniteLocallyFreeSheaf.dual_obj]
   have := mono_pre_hom_app φ.hom hr
-  rw [vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_isCurveOver k
-    (TauCeti.cokernelSequence_shortExact
+  rw [vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_topologicalKrullDim_le_one k
+    (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le (TauCeti.cokernelSequence_shortExact
       (eqToHom hF ≫ (pre φ.hom.hom).app (𝟙_ X.Modules) ≫ eqToHom hE))]
   -- Composing with transports along equalities of objects does not change a cokernel.
   have hcongr {A A' B B' : X.Modules} (h₁ : A' = A) (h₂ : B = B') (f : A ⟶ B) :
@@ -111,7 +111,8 @@ theorem vectorBundleDegree_dual [X.IsCurveOver k] (E : FixedRank X r) :
   have h := apply_eq_apply_free_of_forall_mono (Scheme.IsCurveOver.coheight_le_one (k := k))
     (fun E ↦ vectorBundleDegree k E.dual + vectorBundleDegree k E) (fun E F φ _ ↦ by
       rw [vectorBundleDegree_dual_eq_add_eulerCharBelow_cokernel k φ,
-        vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_isCurveOver k
+        vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_topologicalKrullDim_le_one k
+          (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le
           (TauCeti.cokernelSequence_shortExact φ.hom.hom)]
       ring) E
   -- The trivial bundle is self-dual.

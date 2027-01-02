@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Basic
+import TauCeti.LinearAlgebra.Matrix.Congruence.Conjugation
 
 /-!
 # The symplectic similitude group scheme `GSp₂ₘ`
@@ -47,10 +48,20 @@ The multiplier has a section: the Siegel cocharacter `μ(r) = diag(1, …, 1, r,
   `TauCeti.SymplecticSimilitude.groupScheme` and `TauCeti.SymplecticSimilitude.inclusion`: the
   Hopf ideal of `h Jₘ hᵀ - r Jₘ`, the coordinate Hopf algebra, and the group scheme `GSp₂ₘ` with
   its closed immersion into `GL (m + m) × 𝔾_m`.
+* `TauCeti.SymplecticSimilitude.finiteTypeCoordinateHopfAlgebra`: the coordinate Hopf algebra of
+  `GSp₂ₘ`, bundled with its finite-type property, with `finiteTypeCoordinateHopfAlgebra_obj`.
 * `TauCeti.SymplecticSimilitude.multiplier`: the multiplier character `ν : GSp₂ₘ → 𝔾_m`.
+* `TauCeti.SymplecticSimilitude.inl_comp_coordinateMap_surjective`: for `m ≠ 0` the matrix
+  projection `GSp₂ₘ → GL₂ₘ` is a closed immersion.
 * `TauCeti.SymplecticSimilitude.pointsSubgroup` and
   `TauCeti.SymplecticSimilitude.pointsMulEquiv`: the group of points, natural in the value
   algebra (`TauCeti.SymplecticSimilitude.pointsMulEquiv_mapValue`).
+* `TauCeti.SymplecticSimilitude.JFin_mul_conj` and
+  `TauCeti.SymplecticSimilitude.conj_mul_JFin_mul_transpose_conj`: conjugation of a matrix `M` by a
+  similitude changes the form `Jₘ M` by a congruence and the multiplier, and preserves the
+  condition `M Jₘ Mᵀ = Jₘ`.
+* `TauCeti.SymplecticSimilitude.mk_diagonal_mem_pointsSubgroup_iff`: `(diag(x), c)` is a point
+  exactly when the two entries of each hyperbolic pair multiply to `c`.
 * `TauCeti.SymplecticSimilitude.multiplierPoints` and
   `TauCeti.SymplecticSimilitude.mem_ker_multiplierPoints_iff`: the multiplier on points; a point
   is in its kernel exactly when it is a pair `(h, 1)` with `h` symplectic
@@ -90,6 +101,23 @@ noncomputable abbrev definingHopfIdeal :
 noncomputable abbrev coordinateHopfAlgebra : _root_.CommHopfAlgCat.{u} R :=
   ConstantFormSimilitude.coordinateHopfAlgebra R (m + m) (JFin m R)
 
+/-- The coordinate Hopf algebra of `GSp₂ₘ`, bundled with its finite-type property. -/
+noncomputable abbrev finiteTypeCoordinateHopfAlgebra : FiniteTypeCommHopfAlgCat R :=
+  ConstantFormSimilitude.finiteTypeCoordinateHopfAlgebra R (m + m) (JFin m R)
+
+/-- The finite-type package has the coordinate Hopf algebra of `GSp₂ₘ` as its underlying
+object. -/
+theorem finiteTypeCoordinateHopfAlgebra_obj :
+    (finiteTypeCoordinateHopfAlgebra R m).obj = coordinateHopfAlgebra R m :=
+  ConstantFormSimilitude.finiteTypeCoordinateHopfAlgebra_obj R (m + m) (JFin m R)
+
+/-- The finite-type object is `coordinateHopfAlgebra R m`, bundled by
+`FiniteTypeCommHopfAlgCat.of`. -/
+theorem finiteTypeCoordinateHopfAlgebra_eq_of :
+    finiteTypeCoordinateHopfAlgebra R m =
+      FiniteTypeCommHopfAlgCat.of R (coordinateHopfAlgebra R m) :=
+  ObjectProperty.FullSubcategory.ext (finiteTypeCoordinateHopfAlgebra_obj R m)
+
 /-- **The symplectic similitude group scheme `GSp₂ₘ`** over `R`. -/
 noncomputable abbrev groupScheme := ConstantFormSimilitude.groupScheme R (m + m) (JFin m R)
 
@@ -98,6 +126,20 @@ noncomputable abbrev inclusion := ConstantFormSimilitude.inclusion R (m + m) (JF
 
 /-- **The multiplier character** `ν : GSp₂ₘ → 𝔾_m`, `(h, r) ↦ r`. -/
 noncomputable abbrev multiplier := ConstantFormSimilitude.multiplier R (m + m) (JFin m R)
+
+/-- **The matrix projection `GSp₂ₘ → GL₂ₘ`, `(h, r) ↦ h`, is a closed immersion** for `m ≠ 0`: its
+coordinate morphism `O(GL₂ₘ) → O(GSp₂ₘ)` is surjective, because the multiplier `r` is the entry
+`(h Jₘ hᵀ)_{m, 0}` of `r Jₘ`. For `m = 0` and nontrivial `R` it fails: `O(GL₀) = R`, whereas
+`O(GSp₀) = R[T, T⁻¹]`. -/
+theorem inl_comp_coordinateMap_surjective (hm : m ≠ 0) :
+    Function.Surjective (ConstantFormSimilitude.inl R (m + m) ≫
+      ConstantFormSimilitude.coordinateMap R (m + m) (JFin m R)).hom := by
+  let i : Fin m := ⟨0, Nat.pos_of_ne_zero hm⟩
+  have hJ : JFin m R (i.addNat m) (Fin.castAdd m i) = 1 := by
+    have h := congrArg (fun M => M (Sum.inr i) (Sum.inl i)) (JFin_submatrix m (R := R))
+    simpa [Matrix.submatrix_apply, Fin.natAdd_eq_addNat, Matrix.J] using h
+  exact ConstantFormSimilitude.inl_comp_coordinateMap_surjective R (m + m) (JFin m R)
+    ((Ideal.eq_top_iff_one _).2 (hJ ▸ Ideal.subset_span ⟨(i.addNat m, Fin.castAdd m i), rfl⟩))
 
 /-! ### Algebra-valued points -/
 
@@ -129,6 +171,31 @@ theorem mem_pointsSubgroup_iff' (p : GL (Fin (m + m)) A × Aˣ) :
   have := transpose_mul_JFin_mul_eq_smul (M := (p.1 : Matrix _ _ A)ᵀ) p.2
     (by rwa [Matrix.transpose_transpose])
   rwa [Matrix.transpose_transpose] at this
+
+/-- **Conjugation by a similitude and the form `Jₘ M`**: for a similitude `g` with matrix `h`
+and multiplier `r`, the matrix `Jₘ (h M h⁻¹)` is the congruate of `Jₘ M` along `h⁻¹`, times `r`. -/
+theorem JFin_mul_conj (g : pointsSubgroup R m A) (M : Matrix (Fin (m + m)) (Fin (m + m)) A) :
+    JFin m A * (g.val.1.val * M * g.val.1⁻¹.val) =
+      (g.val.2 : A) • (g.val.1⁻¹.valᵀ * (JFin m A * M) * g.val.1⁻¹.val) :=
+  mul_conj_eq_smul_of_transpose_mul_mul_eq_smul g.val.1.mul_inv
+    ((mem_pointsSubgroup_iff' _).1 g.property) M
+
+/-- **Similitudes conjugate matrices preserving `Jₘ` to matrices preserving `Jₘ`.** -/
+theorem conj_mul_JFin_mul_transpose_conj (g : pointsSubgroup R m A)
+    {M : Matrix (Fin (m + m)) (Fin (m + m)) A} (hM : M * JFin m A * Mᵀ = JFin m A) :
+    g.val.1.val * M * g.val.1⁻¹.val * JFin m A * (g.val.1.val * M * g.val.1⁻¹.val)ᵀ = JFin m A :=
+  conj_mul_mul_transpose_conj g.val.1.mul_inv
+    (by simpa only [Subgroup.coe_inv, Prod.fst_inv] using
+      (mem_pointsSubgroup_iff _).1 (g⁻¹).property) hM
+
+/-- **Diagonal similitudes**: `(diag(x), c)` lies in `GSp₂ₘ(A)` exactly when the entries
+`x_i` and `x_(m+i)` of each hyperbolic pair multiply to `c`. This is the `JFin` counterpart of
+`TauCeti.ConstantFormSimilitude.mk_diagonal_mem_pointsSubgroup_JAntidiag_iff`. -/
+theorem mk_diagonal_mem_pointsSubgroup_iff {x : Fin (m + m) → Aˣ} {c : Aˣ} :
+    (GeneralLinearGroup.diagonal x, c) ∈ pointsSubgroup R m A ↔
+      ∀ i : Fin m, x (Fin.castAdd m i) * x (i.addNat m) = c := by
+  simp only [mem_pointsSubgroup_iff, GeneralLinearGroup.coe_diagonal_apply,
+    diagonal_mul_JFin_mul_transpose_eq_smul_iff, ← Units.val_mul, Units.val_inj]
 
 variable (R m A)
 

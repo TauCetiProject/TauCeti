@@ -9,6 +9,8 @@ public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import Mathlib.RingTheory.Noetherian.Basic
+import TauCeti.LinearAlgebra.Eigenspace.Commute
+import TauCeti.LinearAlgebra.Eigenspace.Separation
 
 /-!
 # Existence of joint eigenvectors for commuting endomorphisms
@@ -46,6 +48,12 @@ abelian base step for the fixed-line induction in the Lie--Kolchin theorem.
 * `MonoidHom.exists_jointEigenvector_mem_of_apply_eq_smul`: a commuting monoid homomorphism
   preserving a finite-dimensional submodule extends prescribed eigenvalues on a nonzero vector to
   a joint eigenvector and monoid character.
+* `Module.End.HasEigenvalue.exists_eigenspace_inf_ne_bot_of_commute`: over an algebraically closed
+  field, a nonzero finite-dimensional eigenspace of the product `f * g` of two commuting
+  endomorphisms contains a common eigenvector of `f` and `g`.
+* `Module.End.HasEigenvalue.exists_mul_eq_of_commute`: over an algebraically closed field, every
+  eigenvalue of the product `f * g` of two commuting endomorphisms of a finite-dimensional space is
+  the product of an eigenvalue of `f` and one of `g`.
 
 ## References
 
@@ -307,9 +315,8 @@ theorem exists_mem_ne_zero_forall_apply_eq_smul_of_linearMap {S : Submodule K V}
     (fun i j _ ↦ LinearMap.restrict_commute (hg_comm i j) (hM₀_stab i) (hM₀_stab j))
     (fun i ↦ eq_top_iff.mpr (hh_gen i ▸ le_iSup (fun μ ↦ (h i).maxGenEigenspace μ) (η i)))
   refine ⟨v.val.val, v.val.property, fun hv0 ↦ hv_ne (Subtype.ext (Subtype.ext hv0)), fun i ↦ ?_⟩
-  have hχ : χ i = η i := by_contra fun hne ↦ hv_ne (Submodule.disjoint_def.mp
-    ((h i).disjoint_genEigenspace hne ⊤ ⊤) v (Module.End.eigenspace_le_maxGenEigenspace (hv_eig i))
-    (by simpa only [← Module.End.genEigenspace_top, hh_gen i] using Submodule.mem_top))
+  have hχ : η i = χ i := Module.End.eq_of_mem_genEigenspace_of_apply_eq_smul (f := h i) (k := ⊤)
+    (by simp [hh_gen i]) hv_ne (Module.End.mem_eigenspace_iff.mp (hv_eig i))
   have hv_eq : h i v = η i • v := Module.End.mem_eigenspace_iff.mp (hχ ▸ hv_eig i)
   simpa only [h, g, LinearMap.coe_restrict_apply, SetLike.val_smul] using
     congrArg (fun u : M₀ ↦ (u.val : V)) hv_eq
@@ -363,3 +370,39 @@ theorem MonoidHom.exists_jointEigenvector_mem_of_apply_eq_smul
   exact smul_left_injective K hv_val_ne ((hv_apply (u i)).symm.trans hvi)
 
 end
+
+namespace Module.End
+
+variable {K V : Type*} [Field K] [IsAlgClosed K] [AddCommGroup V] [Module K V] {f g : End K V}
+  {γ : K}
+
+/-- Over an algebraically closed field, a nonzero finite-dimensional eigenspace of the product of
+two commuting endomorphisms contains a common eigenvector of the two. The space itself may be
+infinite-dimensional. -/
+theorem HasEigenvalue.exists_eigenspace_inf_ne_bot_of_commute (h : Commute f g)
+    [FiniteDimensional K ((f * g).eigenspace γ)] (hγ : (f * g).HasEigenvalue γ) :
+    ∃ α β, α * β = γ ∧ f.eigenspace α ⊓ g.eigenspace β ≠ ⊥ := by
+  have : Nontrivial ((f * g).eigenspace γ) := Submodule.nontrivial_iff_ne_bot.mpr hγ
+  have hf := mapsTo_genEigenspace_of_comm ((Commute.refl f).mul_left h.symm) γ 1
+  have hg := mapsTo_genEigenspace_of_comm (h.mul_left (.refl g)) γ 1
+  have hfg : Commute (f.restrict hf) (g.restrict hg) := LinearMap.restrict_commute h hf hg
+  obtain ⟨χ, v, hv, hχ⟩ := TauCeti.exists_jointEigenvector_of_pairwise_commute_of_isAlgClosed
+    (fun b : Bool ↦ cond b (f.restrict hf) (g.restrict hg))
+    (by rintro (_ | _) (_ | _) hij <;> first | exact absurd rfl hij | exact hfg | exact hfg.symm)
+  have hv0 : (v : V) ≠ 0 := Submodule.coe_eq_zero.not.mpr hv
+  have hvfg : (v : V) ∈ f.eigenspace (χ true) ⊓ g.eigenspace (χ false) :=
+    ⟨f.eigenspace_restrict_le_eigenspace hf _ (Submodule.mem_map_of_mem (hχ true)),
+      g.eigenspace_restrict_le_eigenspace hg _ (Submodule.mem_map_of_mem (hχ false))⟩
+  exact ⟨χ true, χ false, smul_left_injective K hv0 <|
+    (mem_eigenspace_iff.mp (eigenspace_inf_le_mul f g _ _ hvfg)).symm.trans
+      (mem_eigenspace_iff.mp v.property), (Submodule.ne_bot_iff _).2 ⟨v, hvfg, hv0⟩⟩
+
+/-- Over an algebraically closed field, every eigenvalue of the product of two commuting
+endomorphisms of a finite-dimensional space is the product of an eigenvalue of each of them. -/
+theorem HasEigenvalue.exists_mul_eq_of_commute [FiniteDimensional K V] (h : Commute f g)
+    (hγ : (f * g).HasEigenvalue γ) :
+    ∃ α β, f.HasEigenvalue α ∧ g.HasEigenvalue β ∧ α * β = γ := by
+  obtain ⟨α, β, hαβ, hne⟩ := hγ.exists_eigenspace_inf_ne_bot_of_commute h
+  exact ⟨α, β, ne_bot_of_le_ne_bot hne inf_le_left, ne_bot_of_le_ne_bot hne inf_le_right, hαβ⟩
+
+end Module.End
