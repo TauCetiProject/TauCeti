@@ -242,14 +242,6 @@ private theorem range_alpha_one (g : ZeroEmbedding E) : range (alpha g 1) = rang
     rw [alpha_one_eq g (mem_closedBall_zero_iff.mp hx), stages_succ, Stage.next_family_apply]
     exact h
 
-private theorem surjective_initial (g : ZeroEmbedding E) (hg : Surjective g.val) :
-    Surjective (initial E g) := by
-  cases subsingleton_or_nontrivial E
-  · exact fun y => ⟨y, Subsingleton.elim _ _⟩
-  rw [funext (initial_apply g)]
-  exact radialMap_surjective (stretch_zero g)
-    (continuous_stretch.comp (Continuous.prodMk_right g)).continuousOn (exists_le_stretch g hg)
-
 private theorem surjective_alpha (g : ZeroEmbedding E) (hg : Surjective g.val) {t : ℝ}
     (ht : t ≤ 1) : Surjective (alpha g t) := by
   rcases ht.lt_or_eq with h | rfl

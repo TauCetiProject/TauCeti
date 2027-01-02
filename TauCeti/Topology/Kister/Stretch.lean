@@ -404,6 +404,15 @@ theorem exists_le_stretch [Nontrivial E] (g : ZeroEmbedding E) (hg : Surjective 
     g.val.continuous.continuousOn g.property.1.injOn g.property.2).mp
     (hm.trans (image_mono ball_subset_closedBall))
 
+/-- The first family of a surjective embedding is surjective. -/
+theorem surjective_initial (g : ZeroEmbedding E) (hg : Surjective g.val) :
+    Surjective (initial E g) := by
+  cases subsingleton_or_nontrivial E
+  · exact fun y => ⟨y, Subsingleton.elim _ _⟩
+  rw [funext (initial_apply g)]
+  exact radialMap_surjective (stretch_zero g)
+    (continuous_stretch.comp (Continuous.prodMk_right g)).continuousOn (exists_le_stretch g hg)
+
 omit [FiniteDimensional ℝ E] in
 /-- Near the origin the radial map with profile `stretch g` is the dilation by
 `radiusAt g 1`. -/
