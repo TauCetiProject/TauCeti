@@ -145,6 +145,18 @@ def baumslagSolitarRelator : FreeGroup Bool :=
       f true * f false ^ n * (f true)⁻¹ * (f false ^ m)⁻¹ := by
   simp [baumslagSolitarRelator]
 
+/-- In the free group on `a = .of false` and `t = .of true`, the relator
+`r = t a ^ n t⁻¹ a ^ (-m)` satisfies `r * (a ^ m * t) = t * a ^ n`. -/
+theorem baumslagSolitarRelator_mul :
+    baumslagSolitarRelator m n * (.of false ^ m * .of true) = .of true * .of false ^ n := by
+  simp [baumslagSolitarRelator, mul_assoc]
+
+/-- The case of `TauCeti.GraphOfGroups.baumslagSolitarRelator_mul` for the tame relator
+`r = t a t⁻¹ a ^ (-q)`, with natural exponents: `r * (a ^ q * t) = t * a`. -/
+theorem baumslagSolitarRelator_natCast_one_mul (q : ℕ) :
+    baumslagSolitarRelator (q : ℤ) 1 * (.of false ^ q * .of true) = .of true * .of false := by
+  simpa only [zpow_natCast, zpow_one] using baumslagSolitarRelator_mul q 1
+
 /-- The defining relation `t a ^ n t⁻¹ = a ^ m` of the Baumslag–Solitar group. -/
 theorem baumslagSolitarRelator_relation :
     (PresentedGroup.of true * PresentedGroup.of false ^ n * (PresentedGroup.of true)⁻¹ :

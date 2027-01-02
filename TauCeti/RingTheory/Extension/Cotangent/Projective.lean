@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Smooth.Basic
+public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.RingTheory.Syntomic.Basic
 import Mathlib.RingTheory.Extension.ExtendScalars
 import Mathlib.RingTheory.RingHom.LocallyStandardSmooth
 import TauCeti.RingTheory.Extension.Cotangent.Basic
 import TauCeti.RingTheory.Extension.Cotangent.FlatLift
+import TauCeti.RingTheory.Extension.Cotangent.Rank
 import TauCeti.RingTheory.Extension.Cotangent.Smooth
 import TauCeti.RingTheory.Extension.Smooth
 import TauCeti.RingTheory.Finiteness.Projective
@@ -43,10 +45,14 @@ principal opens.
   by principal opens.
 * `Algebra.Extension.finite_and_projective_cotangent_of_isSyntomic`: the condition holds for a
   syntomic algebra.
+* `Algebra.Extension.rankAtStalk_cotangent_add_eq_of_locally_isStandardSyntomicOfRelativeDimension`:
+  the rank of the conormal module for a locally standard syntomic algebra.
 * `Algebra.Extension.projective_cotangent_of_hasFiniteProjectiveConormal`: the conormal module is
   then projective for every formally smooth presentation.
 * `Algebra.Extension.finite_cotangent_of_hasFiniteProjectiveConormal`: it is finite for every
   formally smooth presentation `Q → S` such that `S ⊗[Q] Ω[Q⁄R]` is finite.
+* `TauCeti.Algebra.HasFiniteProjectiveConormal.of_locally_isStandardSyntomicOfRelativeDimension`:
+  the condition holds for a locally standard syntomic algebra.
 * `TauCeti.Algebra.HasFiniteProjectiveConormal.of_smooth`: the condition passes to smooth algebras.
 * `TauCeti.Algebra.HasFiniteProjectiveConormal.of_formallySmooth`: the condition holds for a
   formally smooth algebra.
@@ -131,6 +137,57 @@ theorem finite_and_projective_cotangent_of_isSyntomic [TauCeti.Algebra.IsSyntomi
   let b := P.basisCotangent hP hn.ringKrullDim_fiber_le
   exact ⟨P.toExtension, inferInstance, .of_basis b, .of_basis b⟩
 
+section Rank
+
+universe u
+
+variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S] {n : ℕ}
+  (hn : RingHom.Locally (TauCeti.IsStandardSyntomicOfRelativeDimension n) (algebraMap R S))
+  (Q : Extension.{w} R S) [FormallySmooth R Q.Ring]
+
+include hn
+
+/-- Let `S` be locally standard syntomic of relative dimension `n`. At a field-valued point of `S`,
+the dimension of the fibre of the conormal module of a formally smooth presentation `Q` is `n` less
+than that of the fibre of `S ⊗[Q] Ω[Q⁄R]`, if the latter is finite-dimensional. -/
+theorem finrank_tensor_cotangent_add_eq_of_locally_isStandardSyntomicOfRelativeDimension
+    (F : Type*) [Field F] [Algebra S F] [Module.Finite F (F ⊗[S] Q.CotangentSpace)] :
+    finrank F (F ⊗[S] Q.Cotangent) + n = finrank F (F ⊗[S] Q.CotangentSpace) := by
+  -- Choose a standard syntomic principal open `S[1/g]` that contains the point.
+  obtain ⟨g, hdisj, hg⟩ :=
+    TauCeti.exists_disjoint_powers_isStandardSyntomicOfRelativeDimension_of_locally hn
+      (RingHom.ker (algebraMap S F)) (RingHom.ker_ne_top _)
+  have hgF : IsUnit (algebraMap S F g) := isUnit_iff_ne_zero.2 fun h ↦
+    Set.disjoint_left.1 hdisj h (Submonoid.mem_powers g)
+  let := (IsLocalization.Away.lift (S := Localization.Away g) g hgF).toAlgebra
+  have : IsScalarTower S (Localization.Away g) F :=
+    .of_algebraMap_eq fun x ↦ (IsLocalization.Away.lift_eq g hgF x).symm
+  have : Nontrivial (Localization.Away g) := (algebraMap (Localization.Away g) F).domain_nontrivial
+  obtain ⟨ι, σ, _, _, P, hP⟩ := hg.exists_presentation
+  have := Fintype.ofFinite ι
+  have := Fintype.ofFinite σ
+  let b := P.basisCotangent hP hg.ringKrullDim_fiber_le
+  let b' := P.cotangentSpaceBasis
+  have : Module.Finite (Localization.Away g) P.toExtension.Cotangent := .of_basis b
+  have h := Q.finrank_tensor_cotangent_add_finrank_tensor_cotangentSpace F P.toExtension
+  rw [finrank_eq_card_basis (b.baseChange F), finrank_eq_card_basis (b'.baseChange F),
+    ← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card, hP] at h
+  lia
+
+/-- **The rank of the conormal module.** Let `S` be locally standard syntomic over `R` of relative
+dimension `n`. For a formally smooth presentation `Q → S` with kernel `I` for which the `S`-module
+`S ⊗[Q] Ω[Q⁄R]` is finite, the rank of `I/I²` at each prime is `n` less than that of
+`S ⊗[Q] Ω[Q⁄R]`. -/
+theorem rankAtStalk_cotangent_add_eq_of_locally_isStandardSyntomicOfRelativeDimension
+    [Module.Finite S Q.CotangentSpace] (p : PrimeSpectrum S) :
+    rankAtStalk Q.Cotangent p + n = rankAtStalk Q.CotangentSpace p := by
+  have := TauCeti.Algebra.IsSyntomic.of_locally hn
+  obtain ⟨_, _⟩ := Q.finite_and_projective_cotangent_of_isSyntomic
+  rw [rankAtStalk_eq, rankAtStalk_eq]
+  exact Q.finrank_tensor_cotangent_add_eq_of_locally_isStandardSyntomicOfRelativeDimension hn _
+
+end Rank
+
 end Algebra.Extension
 
 namespace TauCeti.Algebra
@@ -197,6 +254,15 @@ theorem HasFiniteProjectiveConormal.shrink_of_essFiniteType [HasFiniteProjective
 instance [IsSyntomic R S] : HasFiniteProjectiveConormal.{u} R S := by
   obtain ⟨P, _, _⟩ := FiniteType.exists_extension_formallySmooth R S
   exact ⟨P, ‹_›, P.finite_and_projective_cotangent_of_isSyntomic⟩
+
+/-- An algebra that is locally standard syntomic of one relative dimension `n` has finite projective
+conormal module. -/
+theorem HasFiniteProjectiveConormal.of_locally_isStandardSyntomicOfRelativeDimension {R S : Type u}
+    [CommRing R] [CommRing S] [Algebra R S] {n : ℕ}
+    (h : RingHom.Locally (TauCeti.IsStandardSyntomicOfRelativeDimension n) (algebraMap R S)) :
+    HasFiniteProjectiveConormal.{u} R S :=
+  have := IsSyntomic.of_locally h
+  inferInstance
 
 /-- A formally smooth algebra has finite projective conormal module: its presentation by itself has
 kernel zero. This is not an instance, because for a syntomic algebra the presentation can be chosen

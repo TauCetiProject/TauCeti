@@ -68,10 +68,8 @@ private theorem ofFreeGroup_baumslagSolitarRelator_eq_one_iff {α : FreeGroup Bo
       x true * α (.of true) (x false) =
         (α (.of false) : H →* H).twistedNorm q (x false) * (α (.of false) ^ q) (x true) := by
   have hr : baumslagSolitarRelator (q : ℤ) 1 = FreeGroup.of true * FreeGroup.of false *
-      (FreeGroup.of false ^ q * FreeGroup.of true)⁻¹ := by
-    have h := lift_baumslagSolitarRelator (q : ℤ) 1 FreeGroup.of
-    rw [FreeGroup.lift_of_eq_id, MonoidHom.id_apply, zpow_one, zpow_natCast] at h
-    rw [h, mul_inv_rev, mul_assoc _ _ ((FreeGroup.of false ^ q)⁻¹)]
+      (FreeGroup.of false ^ q * FreeGroup.of true)⁻¹ :=
+    eq_mul_inv_of_mul_eq (baumslagSolitarRelator_natCast_one_mul q)
   rw [hr] at hα ⊢
   rw [apply_mul_inv_eq_one_iff _ (by rwa [map_mul, map_inv, mul_inv_eq_one] at hα)]
   simp [apply_mul, apply_pow_eq_twistedNorm]

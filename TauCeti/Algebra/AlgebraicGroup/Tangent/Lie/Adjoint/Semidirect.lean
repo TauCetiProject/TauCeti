@@ -39,9 +39,11 @@ representation of the L-group. Weil–Deligne parameters are defined with this r
   with the adjoint action.
 * `TauCeti.CommHopfAlgCat.semidirectAdjoint_eq_endOfPoint`: if `θ` acts trivially on `G`, then
   `(g, θ)` acts as `Ad(g)`.
-* `AlgHom.rTensor_semidirectAdjoint`: naturality in the coefficient algebra `A`.
 * `TauCeti.CommHopfAlgCat.semidirectAdjoint_congr`: the action of `(g, θ)` depends on `θ` only
   through its action on `G`.
+* `AlgHom.rTensor_semidirectAdjoint`: naturality in the coefficient algebra `A`.
+* `TauCeti.CommHopfAlgCat.dualNumberPoint_semidirectAdjoint`: the adjoint action is conjugation of
+  the points `1 + ε z` over the dual numbers.
 * `TauCeti.CommHopfAlgCat.semidirectAdjoint_baseChangeAction_cotangentDualTowerEquiv`:
   compatibility with base change.
 * `TauCeti.CommHopfAlgCat.semidirectAdjoint_mem_nilpotentConePoints_iff`: the nilpotent cone is
@@ -190,6 +192,25 @@ theorem _root_.AlgHom.rTensor_semidirectAdjoint {B : Type*} [CommRing B] [Algebr
     ((tangentAction ρ x.right).lTensor A z)
   simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply] at h
   rw [h, ← LinearMap.lTensor_rTensor_comm, AlgHom.mapValue_apply, WithConv.ofConv_toConv]
+
+open _root_.TrivSqZeroExt in
+/-- **The adjoint action is conjugation of dual-number points.** Let `(g, θ)` be an element of the
+semidirect product of `G(A)` by `Θ`. Then the point `1 + ε Ad(g) (θ • z)` of `G(A[ε])` is
+`g * θ • (1 + ε z) * g⁻¹`. -/
+theorem dualNumberPoint_semidirectAdjoint (ρ : Θ →* Aut H)
+    (x : WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Θ) (z : A ⊗[R] 𝔤) :
+    (tangentScalarExtensionEquiv (semidirectAdjoint ρ A x z)).dualNumberPoint =
+      AlgHom.mapValue (inlAlgHom R A A) x.left *
+        pointsAction ρ _ x.right (tangentScalarExtensionEquiv z).dualNumberPoint *
+          (AlgHom.mapValue (inlAlgHom R A A) x.left)⁻¹ := by
+  -- The element `θ` acts on the points `1 + ε z` through its action on the tangent vectors `z`.
+  have hθ : pointsAction ρ _ x.right (tangentScalarExtensionEquiv z).dualNumberPoint =
+      (tangentScalarExtensionEquiv ((tangentAction ρ x.right).baseChange A z)).dualNumberPoint := by
+    rw [pointsAction_apply, mapDomain_dualNumberPoint, tangentAction_apply,
+      LinearMap.baseChange_eq_lTensor, tangentScalarExtensionEquiv_lTensor_dualCotangentMap]
+  -- The point `g` acts on them by conjugation.
+  rw [eq_mul_inv_iff_mul_eq, hθ, WithConv.mapValue_inlAlgHom_mul_dualNumberPoint,
+    adDerivation_pointsMulEquiv_symm_tangentScalarExtensionEquiv, semidirectAdjoint_apply]
 
 end SemidirectAdjoint
 
