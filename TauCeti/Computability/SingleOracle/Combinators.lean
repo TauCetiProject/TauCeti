@@ -21,16 +21,20 @@ This file provides reusable, oracle-independent combinators and helper programs 
   `0`/`1`-valued programs (`encode false = 0`, `encode true = 1`). Their semantic equations hold
   relative to every partial oracle whenever the operand programs halt with Boolean outputs on the
   given input.
-* `TauCeti.Oracle.Single.Code.exists_boolGuardCode` and
-  `TauCeti.Oracle.Single.Code.exists_listHeadCode`: existence of query-free programs for
-  checking whether an input is Boolean (`< 2`) and for extracting the head of an encoded list of
-  naturals.
+* `TauCeti.Oracle.Single.Code.exists_boolGuardCode`,
+  `TauCeti.Oracle.Single.Code.exists_listHeadCode`,
+  `TauCeti.Oracle.Single.Code.appendListCode`, and
+  `TauCeti.Oracle.Single.Code.decodeGuardCode`: oracle-independent programs for checking whether an
+  input is Boolean (`< 2`), extracting the head of an encoded list of naturals, appending two
+  encoded lists, and returning a fixed value iff an input decodes to a given `Primcodable` type.
 * `TauCeti.Oracle.Single.Code.exists_code_eval_eq_oracle_inter` and
   `TauCeti.Oracle.Single.Code.exists_code_eval_eq_oracle_sdiff`: for a computable set `S`, one
   program computes `X ∩ S`, and one computes `X \ S`, from every set oracle `X`.
 * `TauCeti.Oracle.Single.Code.exists_parityJoin`: a primitive recursive combinator forming the
   parity join of two oracle programs, selecting the first on even inputs `2 k` and the second on
   odd inputs `2 k + 1`, each evaluated at `k = n / 2`.
+* `TauCeti.Oracle.Single.Code.boundedFold`, `TauCeti.Oracle.Single.Code.boundedAnd`, and
+  `TauCeti.Oracle.Single.Code.boundedOr`: bounded fold combinators over `List.range k`.
 -/
 
 public section
@@ -98,22 +102,43 @@ theorem eval_boolOr (O : ℕ →. ℕ) (c₁ c₂ : Code) (n : ℕ) (b₁ b₂ :
   have he₂ : eval O c₂ n = Part.some (encode b₂) := Part.eq_some_iff.2 h₂
   cases b₁ <;> cases b₂ <;> simp [boolOr, he₁, he₂, Seq.seq, eval_prec_one]
 
-/-! ### Auxiliary query-free programs -/
+/-! ### Auxiliary oracle-independent programs -/
+
+/-- There is an oracle-independent program that halts with output `v` exactly when its input
+decodes to an element of `α`. -/
+private theorem exists_decodeGuardCode (α : Type*) [Primcodable α] (v : ℕ) :
+    ∃ c : Code, ∀ (O : ℕ →. ℕ) (n : ℕ),
+      eval O c n = ((decode (α := α) n).map (fun _ => v) : Part ℕ) := by
+  have hp : Nat.Partrec fun n : ℕ => ((decode (α := α) n).map (fun _ => v) : Part ℕ) :=
+    Partrec.nat_iff.1 (Computable.ofOption
+      (Primrec.option_map (Primrec.decode (α := α)) (Primrec.const v).to₂).to_comp)
+  obtain ⟨c, hc⟩ := exists_forall_eval_eq_of_partrec hp
+  exact ⟨c, fun O n => congrFun (hc O) n⟩
+
+/-- Oracle-independent program halting with output `v` iff its input decodes to an element of
+`α`. -/
+noncomputable def decodeGuardCode (α : Type*) [Primcodable α] (v : ℕ) : Code :=
+  (exists_decodeGuardCode α v).choose
+
+/-- `decodeGuardCode α v` returns `v` when `decode (α := α) n` succeeds and diverges otherwise. -/
+@[simp]
+theorem eval_decodeGuardCode (α : Type*) [Primcodable α] (v : ℕ) (O : ℕ →. ℕ) (n : ℕ) :
+    eval O (decodeGuardCode α v) n = ((decode (α := α) n).map (fun _ => v) : Part ℕ) :=
+  (exists_decodeGuardCode α v).choose_spec O n
 
 /-- There is an oracle-independent program that halts exactly on inputs `0` or `1`, returning
 `0`. -/
 theorem exists_boolGuardCode :
     ∃ c : Code, ∀ (O : ℕ →. ℕ) (n : ℕ),
       eval O c n = Part.assert (n < 2) fun _ => Part.some 0 := by
-  have hopt : Computable fun n : ℕ => if n < 2 then some 0 else (none : Option ℕ) :=
-    (Primrec.ite (Primrec.nat_lt.comp Primrec.id (Primrec.const 2))
-      (Primrec.option_some.comp (Primrec.const 0)) (Primrec.const none)).to_comp
-  have hpart : Nat.Partrec fun n : ℕ => Part.assert (n < 2) fun _ => Part.some 0 := by
-    refine (Partrec.nat_iff.1 (Computable.ofOption hopt)).of_eq fun n => ?_
-    ext y
-    by_cases hn : n < 2 <;> simp [Part.assert, hn, eq_comm]
-  obtain ⟨c, hc⟩ := exists_forall_eval_eq_of_partrec hpart
-  exact ⟨c, fun O n => congrFun (hc O) n⟩
+  refine ⟨decodeGuardCode Bool 0, fun O n => ?_⟩
+  rw [eval_decodeGuardCode]
+  match n with
+  | 0 => ext y; simp [Part.assert, eq_comm]
+  | 1 => ext y; simp [Part.assert, eq_comm]
+  | n + 2 =>
+    rw [decode_ge_two (n + 2) (by omega)]
+    ext y; simp [Part.assert]
 
 /-- There is an oracle-independent program extracting the head of an encoded list of naturals. -/
 theorem exists_listHeadCode :
@@ -122,6 +147,17 @@ theorem exists_listHeadCode :
     Nat.Partrec.of_primrec (Primrec.nat_iff.1 (Primrec.list_headI.comp (Primrec.ofNat (List ℕ))))
   obtain ⟨c, hc⟩ := exists_forall_eval_eq_of_partrec hpart
   exact ⟨c, fun O n => by simpa using congrFun (hc O) n⟩
+
+/-- Oracle-independent program appending two encoded lists of elements of `α`. -/
+noncomputable def appendListCode (α : Type*) [Primcodable α] : Code :=
+  (exists_code_of_computable₂ (f := fun a b : List α => a ++ b) Primrec.list_append.to_comp).choose
+
+/-- `appendListCode α` computes list concatenation on encoded pairs, relative to every oracle. -/
+@[simp]
+theorem eval_appendListCode {α : Type*} [Primcodable α] (O : ℕ →. ℕ) (a b : List α) :
+    eval O (appendListCode α) (Nat.pair (encode a) (encode b)) = Part.some (encode (a ++ b)) :=
+  (exists_code_of_computable₂
+    (f := fun a b : List α => a ++ b) Primrec.list_append.to_comp).choose_spec O a b
 
 /-! ### Restricting a set oracle to a computable set -/
 
@@ -169,5 +205,120 @@ theorem exists_parityJoin :
       rw [eval_pair_of_left_eq_some he₁, he₂, Part.map_some]
     rw [eval_comp_pair (eval_pair_left_right n ▸ Part.mem_some n) (hp ▸ Part.mem_some _), hs]
     simp
+
+/-! ### Bounded folds -/
+
+/-- Bounded fold over `y < k` starting from `init` and combining the accumulator with `c` on
+`Nat.pair a y` via `op`. -/
+def boundedFold (init : Code) (op : Code → Code → Code) (c : Code) : Code :=
+  prec init (op (comp right right) (comp c (pair left (comp left right))))
+
+/-- Defining equation for `boundedFold`. -/
+theorem boundedFold_def (init : Code) (op : Code → Code → Code) (c : Code) :
+    boundedFold init op c =
+      prec init (op (comp right right) (comp c (pair left (comp left right)))) := (rfl)
+
+/-- Bounded folding is primitive recursive jointly in the initializer and body codes whenever the
+step combinator is primitive recursive in both operands. -/
+theorem primrec₂_boundedFold {op : Code → Code → Code} (hop : Primrec₂ op) :
+    Primrec₂ fun init c => boundedFold init op c :=
+  (primrec₂_prec.comp Primrec.fst <|
+    hop.comp (Primrec.const (comp right right)) <|
+      primrec₂_comp.comp Primrec.snd (Primrec.const (pair left (comp left right)))).to₂
+
+/-- At zero steps, `boundedFold init op c` evaluates to `init`, even if `init` diverges. -/
+@[simp]
+theorem eval_boundedFold_zero (O : ℕ →. ℕ) (init : Code) (op : Code → Code → Code)
+    (c : Code) (a : ℕ) :
+    eval O (boundedFold init op c) (Nat.pair a 0) = eval O init a := by
+  rw [boundedFold_def, eval_prec_zero]
+
+/-- Evaluating `boundedFold init op c` on `Nat.pair a k` computes the left fold of `f` over
+`(List.range k).map v` starting from `b₀`, provided `init` yields `encode b₀` on `a`, `op`
+realizes `f` on encoded outputs (`hop`), and `c` yields `encode (v y)` on `Nat.pair a y` for
+all `y < k`. -/
+theorem eval_boundedFold {O : ℕ →. ℕ} {A B : Type*} [Encodable A] [Encodable B]
+    {init c : Code} {op : Code → Code → Code}
+    {b₀ : A} {f : A → B → A} {a k : ℕ} {v : ℕ → B}
+    (hinit : encode b₀ ∈ eval O init a)
+    (hop : ∀ {c₁ c₂ : Code} {n : ℕ} {x : A} {y : B},
+      encode x ∈ eval O c₁ n → encode y ∈ eval O c₂ n →
+        eval O (op c₁ c₂) n = Part.some (encode (f x y)))
+    (hv : ∀ y < k, encode (v y) ∈ eval O c (Nat.pair a y)) :
+    eval O (boundedFold init op c) (Nat.pair a k) =
+      Part.some (encode (((List.range k).map v).foldl f b₀)) := by
+  induction k with
+  | zero =>
+    simpa only [eval_boundedFold_zero, List.range_zero, List.map_nil, List.foldl_nil] using
+      Part.eq_some_iff.2 hinit
+  | succ k ih =>
+    have hprev := ih fun y hy => hv y (Nat.lt_succ_of_lt hy)
+    let arg := Nat.pair a (Nat.pair k (encode (((List.range k).map v).foldl f b₀)))
+    have hacc : encode (((List.range k).map v).foldl f b₀) ∈
+        eval O (comp right right) arg := by
+      simp [arg, eval_comp, eval_right]
+    have hcur : encode (v k) ∈
+        eval O (comp c (pair left (comp left right))) arg := by
+      have hleft : a ∈ eval O left arg := by simp [arg, eval_left]
+      have hidx : k ∈ eval O (comp left right) arg := by
+        simp [arg, eval_comp, eval_right, eval_left]
+      rw [eval_comp_pair hleft hidx]
+      exact hv k (Nat.lt_succ_self k)
+    rw [boundedFold_def, eval_prec_succ]
+    rw [boundedFold_def] at hprev
+    rw [hprev]
+    simpa [arg, List.range_succ] using hop hacc hcur
+
+/-- Bounded Boolean conjunction over `y < k` for a Boolean-valued program `c` on `Nat.pair a y`. -/
+def boundedAnd (c : Code) : Code :=
+  boundedFold (comp succ zero) boolAnd c
+
+/-- Defining equation for `boundedAnd`. -/
+theorem boundedAnd_def (c : Code) :
+    boundedAnd c = boundedFold (comp succ zero) boolAnd c := (rfl)
+
+/-- Bounded Boolean conjunction is primitive recursive on codes. -/
+theorem primrec_boundedAnd : Primrec boundedAnd :=
+  (primrec₂_boundedFold primrec₂_boolAnd).comp (Primrec.const _) Primrec.id
+
+/-- Evaluating `boundedAnd c` on `Nat.pair a k` returns `encode ((List.range k).all v)`,
+provided `c` halts with output `encode (v y)` on `Nat.pair a y` for all `y < k`. -/
+theorem eval_boundedAnd {O : ℕ →. ℕ} {c : Code} {a k : ℕ} {v : ℕ → Bool}
+    (hv : ∀ y < k, encode (v y) ∈ eval O c (Nat.pair a y)) :
+    eval O (boundedAnd c) (Nat.pair a k) = Part.some (encode ((List.range k).all v)) := by
+  rw [boundedAnd_def, eval_boundedFold (b₀ := true) (f := and)
+    (by simp [eval_comp, eval_zero, eval_succ])
+    (fun h₁ h₂ => eval_boolAnd O _ _ _ _ _ h₁ h₂) hv]
+  congr 2
+  clear hv
+  induction k with
+  | zero => rfl
+  | succ k ih => simp [List.range_succ, ih]
+
+/-- Bounded Boolean disjunction over `y < k` for a Boolean-valued program `c` on `Nat.pair a y`. -/
+def boundedOr (c : Code) : Code :=
+  boundedFold zero boolOr c
+
+/-- Defining equation for `boundedOr`. -/
+theorem boundedOr_def (c : Code) :
+    boundedOr c = boundedFold zero boolOr c := (rfl)
+
+/-- Bounded Boolean disjunction is primitive recursive on codes. -/
+theorem primrec_boundedOr : Primrec boundedOr :=
+  (primrec₂_boundedFold primrec₂_boolOr).comp (Primrec.const _) Primrec.id
+
+/-- Evaluating `boundedOr c` on `Nat.pair a k` returns `encode ((List.range k).any v)`,
+provided `c` halts with output `encode (v y)` on `Nat.pair a y` for all `y < k`. -/
+theorem eval_boundedOr {O : ℕ →. ℕ} {c : Code} {a k : ℕ} {v : ℕ → Bool}
+    (hv : ∀ y < k, encode (v y) ∈ eval O c (Nat.pair a y)) :
+    eval O (boundedOr c) (Nat.pair a k) = Part.some (encode ((List.range k).any v)) := by
+  rw [boundedOr_def, eval_boundedFold (b₀ := false) (f := or)
+    (by simp [eval_zero])
+    (fun h₁ h₂ => eval_boolOr O _ _ _ _ _ h₁ h₂) hv]
+  congr 2
+  clear hv
+  induction k with
+  | zero => rfl
+  | succ k ih => simp [List.range_succ, ih]
 
 end TauCeti.Oracle.Single.Code

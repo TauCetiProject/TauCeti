@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.NoetherNormalization.Cone.Projection
 public import TauCeti.RingTheory.Ideal.Span.Basic
 public import Mathlib.FieldTheory.IntermediateField.Basic
 public import Mathlib.Algebra.CharZero.Infinite
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.RingHom.Etale
 
 /-!
@@ -214,7 +215,9 @@ theorem exists_etale_projection [CharZero k] [Fintype ι]
   have := c.finitePresentation_R
   have : Algebra.FinitePresentation S c.R := .of_restrict_scalars_finitePresentation k ..
   -- Inverting `δ` makes `c` étale over `S`; `U` is `c` on `D(δ)` with the coordinates of `Λ`.
-  obtain ⟨δ, hδ, hét⟩ := Algebra.exists_etale_away_of_isAlgebraic halg
+  obtain ⟨r, hr, hét⟩ := Algebra.exists_etale_away_of_isAlgebraic halg
+  let δ : c.R := algebraMap S c.R r
+  have hδ : δ ≠ 0 := (FaithfulSMul.algebraMap_eq_zero_iff S c.R).not.mpr hr
   let ι₀ := _root_.CommAlgCat.principalLocalizationMap c.R δ
   let w' : ι → Localization.Away δ := ι₀.hom ∘ w
   let z : Fin n → Localization.Away δ := fun l ↦ ∑ j, Λ l.succ j • w' j

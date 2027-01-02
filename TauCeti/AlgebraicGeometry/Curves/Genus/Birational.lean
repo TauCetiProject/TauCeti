@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.Curves.Genus.Normalization
 public import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
 import TauCeti.AlgebraicGeometry.Birational.AlgHom
+import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.Basic
+import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.Normalization
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.FunctionField
 import TauCeti.AlgebraicGeometry.Normalization.Finite
 import TauCeti.AlgebraicGeometry.Normalization.Modification
@@ -49,6 +51,8 @@ because on the regular curve `X^ν` the two genera agree
   normalization genus.
 * `AlgebraicGeometry.Scheme.normalizationGenus_eq_genus_functionField`: when `k` is integrally
   closed in `k(X)`, the normalization genus of `X` is the genus of the function field `k(X)`.
+* `AlgebraicGeometry.Scheme.normalizationGenus_eq_zero_of_algEquiv`: a curve over `k` with
+  rational function field has normalization genus zero.
 
 ## References
 
@@ -131,5 +135,13 @@ theorem normalizationGenus_eq_genus_functionField (hk : IsIntegrallyClosedIn k X
     (IsCurveOver.valuativeCriterion_existence k N) (IsCurveOver.coheight_le_one (k := k))
     IsCurveOver.isFunctionField (e.isIntegrallyClosedIn.mp hk)]
   exact TauCeti.genus_eq_of_ringEquiv (RingEquiv.refl k) e.toRingEquiv e.commutes
+
+/-- **A curve with rational function field has normalization genus zero.** Its normalization is
+isomorphic over `k` to the projective line, whose genus is zero. -/
+theorem normalizationGenus_eq_zero_of_algEquiv (e : RatFunc k ≃ₐ[k] X.functionField) :
+    X.normalizationGenus k = 0 := by
+  obtain ⟨i, hi⟩ := exists_normalization_iso_projectiveLine_of_algEquiv e
+  have := hi
+  rw [normalizationGenus_def, genus_eq_of_isIso k i.hom, projectiveLine.genus_eq_zero]
 
 end AlgebraicGeometry.Scheme

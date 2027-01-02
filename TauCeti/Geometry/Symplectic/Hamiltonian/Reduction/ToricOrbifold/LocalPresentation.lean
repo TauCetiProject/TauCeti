@@ -8,9 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.GroupAction.Slice.Along
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.OrbitSubmersion
 
-import TauCeti.Geometry.Manifold.GroupAction.EquivariantSlice
-import TauCeti.Geometry.Manifold.GroupAction.Restrict
-
 /-!
 # Local presentations of toric orbifolds by the torus and an isotropy group
 
@@ -208,28 +205,13 @@ theorem exists_prod_stabilizer (h : σ.IsToricOrbifoldPresentation I π μ) (x :
   let _ := d.chartedSpace
   have := d.lieGroup
   have := h.properSMul
-  have hK : IsCompact (stabilizer G x : Set G) := ProperSMul.isCompact_stabilizer x
-  have : CompactSpace (stabilizer G x) := isCompact_iff_compactSpace.mp hK
-  have := d.contMDiffSMul (I'' := IP) (M := P)
-  -- A smooth equivariant slice `ι` at `x`, on an invariant complement `V` of the orbit directions.
-  obtain ⟨V, _, _, hV, hVK⟩ :=
-    exists_contMDiffSMul_isCompl_orbitTangent_of_isCompact_stabilizer (I' := IP) I hK (F := F)
-  obtain ⟨ι, hι, hι0, hdι, hιK⟩ := exists_equivariant_contMDiff_mfderiv_eq (I' := IP) 𝓘(ℝ, F)
-    (K := stabilizer G x) (p := x) (fun k ↦ k.property) V.subtypeL hVK
-  have : ContinuousSMul (stabilizer G x) V :=
-    ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, V)) ∞
-  obtain ⟨W, hW⟩ := exists_isLinearSlice_of_finiteDimensional (I := I) (IM := IP)
-    (K := stabilizer G x) (σ := ι) (.of_forall hι) (.of_forall fun v k ↦ hιK k v)
-    (by rw [hι0]) (by rw [hdι]; exact V.subtype_injective)
-    (by rw [hdι, hι0]; exact hV)
-  let W' : Opens V := ⟨W, hW.isOpen⟩
-  -- The invariant open set `W` inherits the smooth action of `G_x`.
-  obtain ⟨_, _, hWK⟩ := (IsSmoothEmbedding.of_opens (I := 𝓘(ℝ, V)) (n := ∞) W')
-    |>.exists_mulAction_of_smul_mem_range (I := 𝓘(ℝ, F)) (G := stabilizer G x)
-      fun k w ↦ ⟨⟨k • (w : V), hW.smul_mem k w w.property⟩, rfl⟩
-  have : Nonempty W' := ⟨⟨0, hW.zero_mem⟩⟩
-  have hs := IsLinearSlice.isSliceAlong (W := W') hW d hWK
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : CompactSpace (stabilizer G x) :=
+    isCompact_iff_compactSpace.mp (ProperSMul.isCompact_stabilizer x)
+  obtain ⟨V, _, _, W, _, _, s, h0, hWK, -, hs, hs0⟩ :=
+    ProperSMul.exists_isSliceAlong_stabilizer (I := I) (IP := IP) x d
+  have : Nonempty W := ⟨⟨0, h0⟩⟩
   obtain ⟨Ω, φ, hΩ⟩ := h.exists_associatedProd_of_isSliceAlong hs
-  exact ⟨V, _, inferInstance, W', _, inferInstance, _, _, hW.zero_mem, Ω, φ, hWK, hs, hι0, hΩ⟩
+  exact ⟨V, _, inferInstance, W, _, inferInstance, _, s, h0, Ω, φ, hWK, hs, hs0, hΩ⟩
 
 end TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation

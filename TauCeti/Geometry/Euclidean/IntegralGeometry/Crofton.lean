@@ -28,7 +28,11 @@ and `eVariationOn.eq_iSup_finset` therefore give the formula without any regular
 on the parametrization.
 
 For a closed curve each projected variation is at least twice the width in that direction.
-Averaging bounds the mean width of the trace, equivalently of its convex hull.
+Averaging bounds the mean width of the trace, equivalently of its convex hull
+(`TauCeti.ofReal_two_mul_meanWidth_image_le`). In the plane, the length of a closed curve is at
+least `π` times the mean width of its trace (`TauCeti.ofReal_pi_mul_meanWidth_image_le`), and at
+least `π w` if the trace has width at least `w` in every direction
+(`TauCeti.ofReal_pi_mul_le_eVariationOn`).
 
 ## References
 
@@ -89,7 +93,7 @@ theorem ofReal_mul_eVariationOn_eq_lintegral (γ : α → E) (s : Set α) :
 
 /-- Twice the mean width of a closed curve's trace is at most its variation times the mean
 absolute coordinate on the unit sphere. By `Set.meanWidth_convexHull` the same bound holds
-for the convex hull. In the plane the length is thus at least `π` times the mean width. -/
+for the convex hull. The planar case is `TauCeti.ofReal_pi_mul_meanWidth_image_le`. -/
 theorem ofReal_two_mul_meanWidth_image_le {γ : α → E} {a b : α} (hγ : γ a = γ b) :
     ENNReal.ofReal (2 * meanWidth (γ '' Icc a b)) ≤
       ENNReal.ofReal (sphereAbsMean (finrank ℝ E)) * eVariationOn γ (Icc a b) := by
@@ -106,5 +110,45 @@ theorem ofReal_two_mul_meanWidth_image_le {γ : α → E} {a b : α} (hγ : γ a
   · exact (Real.ediam_eq hb).symm.le
   · rw [ediam_of_unbounded hb]
     exact le_top
+
+/-- In a two-dimensional real inner product space, the length of a closed curve is at least `π`
+times the mean width of its trace. By `Set.meanWidth_convexHull` the same bound holds for the convex
+hull of the trace. -/
+theorem ofReal_pi_mul_meanWidth_image_le (hE : finrank ℝ E = 2) {γ : α → E} {a b : α}
+    (hγ : γ a = γ b) :
+    ENNReal.ofReal (Real.pi * meanWidth (γ '' Icc a b)) ≤ eVariationOn γ (Icc a b) := by
+  have h := ofReal_two_mul_meanWidth_image_le hγ
+  rw [hE, sphereAbsMean_two] at h
+  have hpi : 0 ≤ Real.pi / 2 := by positivity
+  calc ENNReal.ofReal (Real.pi * meanWidth (γ '' Icc a b))
+      = ENNReal.ofReal (Real.pi / 2) * ENNReal.ofReal (2 * meanWidth (γ '' Icc a b)) := by
+        rw [← ENNReal.ofReal_mul hpi]
+        ring_nf
+    _ ≤ ENNReal.ofReal (Real.pi / 2) *
+          (ENNReal.ofReal (2 / Real.pi) * eVariationOn γ (Icc a b)) := by gcongr
+    _ = eVariationOn γ (Icc a b) := by
+        rw [← mul_assoc, ← ENNReal.ofReal_mul hpi, div_mul_div_cancel₀ two_ne_zero,
+          div_self Real.pi_ne_zero, ENNReal.ofReal_one, one_mul]
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- In a two-dimensional real inner product space, a closed curve whose trace has width at least `w`
+in every direction has length at least `π w`. -/
+theorem ofReal_pi_mul_le_eVariationOn (hE : finrank ℝ E = 2) {γ : α → E} {a b : α}
+    (hγ : γ a = γ b) {w : ℝ}
+    (hw : ∀ u ∈ sphere (0 : E) 1, w ≤ widthFunction (γ '' Icc a b) u) :
+    ENNReal.ofReal (Real.pi * w) ≤ eVariationOn γ (Icc a b) := by
+  by_cases hV : BoundedVariationOn γ (Icc a b)
+  · borelize E
+    have hb := hV.isBounded_image
+    have : FiniteDimensional ℝ E := .of_finrank_pos (by omega)
+    have : Nontrivial E := nontrivial_of_finrank_pos (R := ℝ) (by omega)
+    refine le_trans ?_ (ofReal_pi_mul_meanWidth_image_le hE hγ)
+    gcongr
+    calc w = ∫ _u : sphere (0 : E) 1, w ∂uniformSphereMeasure E := by simp
+      _ ≤ meanWidth (γ '' Icc a b) := by
+        rw [meanWidth_def]
+        exact integral_mono (integrable_const _)
+          (integrable_widthFunction_uniformSphereMeasure hb) fun u ↦ hw u u.property
+  · exact le_top.trans_eq (not_not.1 hV).symm
 
 end TauCeti

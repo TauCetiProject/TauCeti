@@ -90,6 +90,9 @@ taking invariants under it.
 * `Representation.IntertwiningMap.apply_asAlgebraHom`, `Representation.Equiv.apply_asAlgebraHom`:
   an intertwining map or equivalence commutes with the action of the monoid algebra, not only
   with that of the group elements.
+* `Representation.IntertwiningMap.algebraMap_end_asModule_surjective_iff`: the intertwining
+  endomorphisms of a representation are all scalars exactly when the endomorphisms of its module
+  over the monoid algebra are.
 * `Representation.IntertwiningMap.comp_centralAlgebraMul`: an intertwining map commutes with the
   action of a central monoid-algebra element, as intertwining maps.
 * `Representation.IntertwiningMap.centralMul_apply`: the intertwining map `centralMul ρ g hg`
@@ -327,6 +330,16 @@ the group elements. -/
 theorem apply_asAlgebraHom (f : IntertwiningMap ρ σ) (r : MonoidAlgebra A G) (v : V) :
     f (ρ.asAlgebraHom r v) = σ.asAlgebraHom r (f v) :=
   (equivLinearMapAsModule ρ σ f).map_smul r (ρ.asModuleEquiv.symm v)
+
+/-- **The intertwining endomorphisms of `ρ` are all scalars exactly when the endomorphisms of its
+module over the monoid algebra are.** The algebra isomorphism
+`Representation.IntertwiningMap.equivAlgEnd` between the two endomorphism algebras carries scalars
+to scalars. -/
+theorem algebraMap_end_asModule_surjective_iff {ρ : Representation A G V} :
+    Function.Surjective (algebraMap A (Module.End (MonoidAlgebra A G) ρ.asModule)) ↔
+      Function.Surjective (algebraMap A (IntertwiningMap ρ ρ)) := by
+  rw [← (equivAlgEnd ρ).toAlgHom.comp_algebraMap, RingHom.coe_comp]
+  exact EquivLike.comp_surjective _ (equivAlgEnd ρ)
 
 /-- An intertwining map commutes with the action of a central monoid-algebra element. -/
 theorem comp_centralAlgebraMul (f : IntertwiningMap ρ σ) {z : MonoidAlgebra A G}
