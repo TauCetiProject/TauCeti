@@ -40,9 +40,10 @@ compact intervals are treated together.
   compensator, then `compensator A 𝓕 P` is one.
 * `ProbabilityTheory.IsPredictableCompensator.continuousLinearMap_comp`,
   `ProbabilityTheory.IsPredictableCompensator.add`,
-  `ProbabilityTheory.IsPredictableCompensator.sub`: compensators of images by continuous linear
-  maps, of sums and of differences. For sums and differences, the filtration is σ-finite and the
-  order topology of the time index is second-countable.
+  `ProbabilityTheory.IsPredictableCompensator.sub`,
+  `ProbabilityTheory.IsPredictableCompensator.finsetSum`: compensators of images by continuous
+  linear maps, of sums, of differences and of finite sums. For all but the first, the filtration is
+  σ-finite and the order topology of the time index is second-countable.
 * `ProbabilityTheory.IsLocalMartingale.isPredictableCompensator_zero`: a local martingale has the
   compensator `0`.
 * `MeasureTheory.IsStronglyPredictable.isPredictableCompensator_sub_bot`: for a σ-finite filtration,
@@ -85,6 +86,10 @@ Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), c
   Press, 1992, Chapter V, §2.
 * J. Jacod, A. N. Shiryaev, *Limit theorems for stochastic processes*, second edition, Springer,
   2003, Chapter I, §3b.
+
+`IsPredictableCompensator.finsetSum` is adapted from `IsCompensator.finsetSum` of the same commit,
+Copyright (c) 2026 Rémy Degenne: file `BrownianMotion/HilbertSemimartingale/Decomposition.lean` by
+Rémy Degenne.
 -/
 
 public section
@@ -270,6 +275,19 @@ protected theorem add [SigmaFiniteFiltration P 𝓕] (hC : IsPredictableCompensa
 protected theorem sub [SigmaFiniteFiltration P 𝓕] (hC : IsPredictableCompensator A C 𝓕 P)
     (hD : IsPredictableCompensator B D 𝓕 P) : IsPredictableCompensator (A - B) (C - D) 𝓕 P := by
   simpa only [sub_eq_add_neg] using hC.add hD.neg
+
+/-- A finite sum of compensators of the processes `A k` is a compensator of the sum of the
+processes `A k`. -/
+protected theorem finsetSum [SigmaFiniteFiltration P 𝓕] {κ : Type*} {s : Finset κ}
+    {A C : κ → ι → Ω → E} (h : ∀ k ∈ s, IsPredictableCompensator (A k) (C k) 𝓕 P) :
+    IsPredictableCompensator (∑ k ∈ s, A k) (∑ k ∈ s, C k) 𝓕 P := by
+  induction s using Finset.cons_induction with
+  | empty =>
+    simpa only [Finset.sum_empty] using
+      (isLocalMartingale_zero (E := E) (𝓕 := 𝓕) (P := P)).isPredictableCompensator_zero
+  | cons k s hk ih =>
+    simp only [Finset.sum_cons]
+    exact (h k (Finset.mem_cons_self k s)).add (ih fun j hj ↦ h j (Finset.mem_cons_of_mem hj))
 
 /-- Adding a local martingale to a process does not change its compensators. -/
 theorem add_isLocalMartingale [SigmaFiniteFiltration P 𝓕] (hC : IsPredictableCompensator A C 𝓕 P)

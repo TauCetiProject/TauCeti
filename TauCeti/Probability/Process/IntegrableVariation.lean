@@ -12,6 +12,7 @@ import TauCeti.Probability.Process.FiniteVariation.Localization
 import TauCeti.Probability.Process.LocalProperty.Measurability
 import TauCeti.Probability.Process.LocalProperty.Path
 import TauCeti.Topology.EMetricSpace.BoundedVariation
+import TauCeti.Topology.EMetricSpace.BoundedVariation.Domination
 
 /-!
 # Processes of integrable and locally integrable variation
@@ -55,6 +56,12 @@ finite constants, up to random variables with finite integrals
   expectation.
 * `MeasureTheory.Filtration.isStable_hasIntegrableVariation` and
   `MeasureTheory.Filtration.isStable_hasLocallyIntegrableVariation`: stability under stopping.
+* `TauCeti.HasIntegrableVariation.of_edist_le` and
+  `TauCeti.HasLocallyIntegrableVariation.of_edist_le`: a process whose increments are dominated
+  by those of a process of (locally) integrable variation has (locally) integrable variation.
+* `TauCeti.HasLocallyIntegrableVariation.exists_monotone_ae_eq`: a process of locally integrable
+  variation with almost surely nondecreasing paths has a version all of whose paths are
+  nondecreasing and right-continuous.
 * `LipschitzWith.comp_hasIntegrableVariation` and
   `LipschitzWith.comp_hasLocallyIntegrableVariation`: images by Lipschitz maps, from which follow
   negation, scalar multiples and continuous linear maps.
@@ -273,6 +280,70 @@ theorem _root_.LipschitzWith.comp_hasLocallyIntegrableVariation [OrderBot ι] [O
 
 end Lipschitz
 
+section Domination
+
+variable [TopologicalSpace E] [WeakPseudoEMetricSpace E] [TopologicalSpace F]
+  [WeakPseudoEMetricSpace F] {X : ι → Ω → E} {Y : ι → Ω → F}
+
+/-- A process whose increments are at most those of a process of integrable variation has
+integrable variation. -/
+theorem HasIntegrableVariation.of_edist_le (hY : HasIntegrableVariation Y P)
+    (h : ∀ ω s t, s ≤ t → edist (X s ω) (X t ω) ≤ edist (Y s ω) (Y t ω)) :
+    HasIntegrableVariation X P where
+  hasFiniteVariation := hY.hasFiniteVariation.of_edist_le h
+  lintegral_eVariationOn_lt_top :=
+    (lintegral_mono fun ω ↦ eVariationOn.le_of_edist_le fun s _ t _ ↦ h ω s t).trans_lt
+      hY.lintegral_eVariationOn_lt_top
+
+/-- A process whose increments are at most those of a process of locally integrable variation has
+locally integrable variation. -/
+theorem HasLocallyIntegrableVariation.of_edist_le [OrderBot ι] [OrderTopology ι] [Zero E] [Zero F]
+    {𝓕 : Filtration ι mΩ} (hY : HasLocallyIntegrableVariation Y 𝓕 P)
+    (h : ∀ ω s t, s ≤ t → edist (X s ω) (X t ω) ≤ edist (Y s ω) (Y t ω)) :
+    HasLocallyIntegrableVariation X 𝓕 P := by
+  obtain ⟨τ, hτ, hτY⟩ := hasLocallyIntegrableVariation_iff.1 hY
+  refine hasLocallyIntegrableVariation_iff.2 ⟨τ, hτ, fun n ↦ (hτY n).of_edist_le fun ω s t hst ↦ ?_⟩
+  simp only [stopIndicator_apply]
+  split_ifs with hω
+  · exact h ω _ _ <| WithTop.untopA_mono
+      (ne_top_of_le_ne_top WithTop.coe_ne_top (min_le_left _ _))
+      (min_le_min_right _ (WithTop.coe_le_coe.2 hst))
+  · simp
+
+end Domination
+
+section Paths
+
+variable [OrderBot ι] [OrderTopology ι] {𝓕 : Filtration ι mΩ} [TopologicalSpace E]
+  [WeakPseudoEMetricSpace E] [Zero E] {X : ι → Ω → E}
+
+/-- Almost every path of a process of locally integrable variation is right-continuous. -/
+theorem HasLocallyIntegrableVariation.ae_isRightContinuous
+    (hX : HasLocallyIntegrableVariation X 𝓕 P) : ∀ᵐ ω ∂P, IsRightContinuous (X · ω) :=
+  ((hasLocallyIntegrableVariation_def.1 hX).mono
+    fun _ hY ↦ hY.hasFiniteVariation.isRightContinuous).ae_isRightContinuous
+
+/-- A process of locally integrable variation whose paths are almost surely nondecreasing agrees
+almost surely, at all times, with one whose paths are all nondecreasing and right-continuous, and
+which has locally integrable variation too. -/
+theorem HasLocallyIntegrableVariation.exists_monotone_ae_eq [Preorder E]
+    (hX : HasLocallyIntegrableVariation X 𝓕 P) (hmono : ∀ᵐ ω ∂P, Monotone (X · ω)) :
+    ∃ Y : ι → Ω → E, (∀ᵐ ω ∂P, ∀ t, Y t ω = X t ω) ∧ (∀ ω, Monotone (Y · ω)) ∧
+      (∀ ω, IsRightContinuous (Y · ω)) ∧ HasLocallyIntegrableVariation Y 𝓕 P := by
+  classical
+  set G : Set Ω := {ω | Monotone (X · ω) ∧ IsRightContinuous (X · ω)}
+  have hG : ∀ᵐ ω ∂P, ω ∈ G := hmono.and hX.ae_isRightContinuous
+  refine ⟨fun t ↦ G.indicator (X t), hG.mono fun ω hω t ↦ indicator_of_mem hω _, fun ω ↦ ?_,
+    fun ω ↦ ?_, hX.of_edist_le fun ω s t _ ↦ by by_cases hω : ω ∈ G <;> simp [hω]⟩
+  · by_cases hω : ω ∈ G
+    · simpa only [indicator_of_mem hω] using hω.1
+    · simpa only [indicator_of_notMem hω] using monotone_const
+  · by_cases hω : ω ∈ G
+    · simpa only [indicator_of_mem hω] using hω.2
+    · simpa only [indicator_of_notMem hω] using continuous_const.isRightContinuous
+
+end Paths
+
 section Algebra
 
 namespace HasIntegrableVariation
@@ -331,12 +402,6 @@ namespace HasLocallyIntegrableVariation
 
 variable [OrderBot ι] [OrderTopology ι] {𝓕 : Filtration ι mΩ} [PseudoEMetricSpace E]
   {X Y : ι → Ω → E}
-
-/-- Almost every path of a process of locally integrable variation is right-continuous. -/
-theorem ae_isRightContinuous [Zero E] (hX : HasLocallyIntegrableVariation X 𝓕 P) :
-    ∀ᵐ ω ∂P, IsRightContinuous (X · ω) :=
-  ((hasLocallyIntegrableVariation_def.1 hX).mono
-    fun _ hY ↦ hY.hasFiniteVariation.isRightContinuous).ae_isRightContinuous
 
 /-- The sum of two processes of locally integrable variation has locally integrable variation,
 provided that the values of the first one are almost everywhere strongly measurable. -/
