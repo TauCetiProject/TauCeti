@@ -92,13 +92,9 @@ theorem norm_timeInterp_transport_sub_le {K : ℝ≥0} (hu₀ : LipschitzWith K 
   have hm2 : t < (m + 1) * h := (div_lt_iff₀ hh).1 (Nat.lt_floor_add_one (t / h))
   have hTM : T ≤ ⌈T / h⌉₊ * h := le_ceil_div_mul hh
   have hy : |x 0 - y 0| ≤ h := by
-    have h1 := interpIndex_add_interpFrac h x 0
-    have h2 := interpFrac_nonneg h x 0
-    have h3 := interpFrac_lt_one h x 0
-    field_simp at h1
-    simp only [y]
-    rw [abs_le]
-    constructor <;> nlinarith
+    simp only [y, interpIndex_apply, mul_comm h]
+    rw [abs_of_nonneg (Int.sub_floor_div_mul_nonneg (x 0) hh)]
+    exact (Int.sub_floor_div_mul_lt (x 0) hh).le
   have hU := norm_timeInterp_sub_le (v := V) (L := K) (M := K) hh hh
     (fun m' _ i j ↦ by
       rw [hv, hv, Subsingleton.elim i 0]
