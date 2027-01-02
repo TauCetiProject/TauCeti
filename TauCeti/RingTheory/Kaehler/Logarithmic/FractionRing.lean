@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.Etale.Basic
 public import TauCeti.RingTheory.Kaehler.Logarithmic.Basic
 import Mathlib.RingTheory.Etale.Kaehler
 import TauCeti.Algebra.Module.LocalizedModule.Basic
+import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.LinearAlgebra.LinearMap.Comp
 
 /-!
 # Logarithmic differentials of a domain and differentials of its fraction field
@@ -67,22 +69,14 @@ variable (A) in
 private abbrev fractionRingPrelog : nonZeroDivisors A →* K :=
   (algebraMap A K : A →* K).comp (nonZeroDivisors A).subtype
 
-omit [IsFractionRing A K] in
-private theorem fractionRingPrelog_id (b : nonZeroDivisors A) :
-    fractionRingPrelog A K (MonoidHom.id _ b) = algebraMap A K ((nonZeroDivisors A).subtype b) := by
-  simp
-
-private theorem isUnit_fractionRingPrelog (b : nonZeroDivisors A) :
-    IsUnit (fractionRingPrelog A K b) :=
-  IsLocalization.map_units K b
-
 /-- The map `ω¹_{(A, A⁰)/k} → Ω¹_{K/k}` from the logarithmic differentials of a domain `A`, with its
 canonical prelog structure, to the differentials of its fraction field `K`: it sends `d a` to `d a`
 and `dlog b` to `b⁻¹ • d b`. -/
 def toFractionRing : LogKaehlerDifferential k (nonZeroDivisors A).subtype ⊥ →ₗ[A] Ω[K⁄k] :=
-  (ofKaehlerDifferentialEquiv k (fractionRingPrelog A K) ⊥ (isUnit_fractionRingPrelog K)
+  (ofKaehlerDifferentialEquiv k (fractionRingPrelog A K) ⊥
+    (fun b ↦ by simpa using IsLocalization.map_units K b)
     (fun t ht ↦ by rw [Submonoid.mem_bot.1 ht]; simp)).symm.toLinearMap.restrictScalars A ∘ₗ
-    map k k (.id _) (fractionRingPrelog_id K) bot_le
+    map k k (.id _) (fun _ ↦ rfl) bot_le
 
 @[simp]
 theorem toFractionRing_D (a : A) :
@@ -129,21 +123,15 @@ theorem ker_toFractionRing :
       Submodule.torsion A (LogKaehlerDifferential k (nonZeroDivisors A).subtype ⊥) := by
   refine le_antisymm (fun ω hω ↦ ?_) ?_
   · obtain ⟨b, η, hη⟩ := exists_smul_mem_range_ofKaehlerDifferential ω
-    have : Algebra.FormallyEtale A K := .of_isLocalization (nonZeroDivisors A)
-    have : IsLocalizedModule (nonZeroDivisors A) (KaehlerDifferential.map k k A K) :=
-      (isLocalizedModule_iff_isBaseChange _ K _).2
-        (KaehlerDifferential.isBaseChange_of_formallyEtale k A K)
-    have h : KaehlerDifferential.map k k A K η = KaehlerDifferential.map k k A K 0 := by
+    have h : KaehlerDifferential.map k k A K η = 0 := by
       rw [← toFractionRing_ofKaehlerDifferential, hη, Submonoid.smul_def, map_smul,
-        LinearMap.mem_ker.1 hω, smul_zero, map_zero]
-    obtain ⟨c, hc⟩ := IsLocalizedModule.exists_of_eq (S := nonZeroDivisors A) h
+        LinearMap.mem_ker.1 hω, smul_zero]
+    obtain ⟨c, hc⟩ := (IsLocalizedModule.eq_zero_iff (nonZeroDivisors A) _).1 h
     refine ⟨c * b, ?_⟩
-    rw [mul_smul, ← hη, Submonoid.smul_def, ← map_smul, ← Submonoid.smul_def, hc, smul_zero,
-      map_zero]
-  · rintro ω ⟨a, ha⟩
-    have h := congrArg (toFractionRing k K) ha
-    rw [Submonoid.smul_def, map_smul, map_zero, ← algebraMap_smul K] at h
-    exact (IsLocalization.map_units K a).smul_eq_zero.1 h
+    rw [mul_smul, ← hη, Submonoid.smul_def, ← map_smul, ← Submonoid.smul_def, hc, map_zero]
+  · have : Nontrivial A := (algebraMap A K).domain_nontrivial
+    have : Module.IsTorsionFree A Ω[K⁄k] := .trans_faithfulSMul A K _
+    exact LinearMap.torsion_le_ker _
 
 end ToFractionRing
 
@@ -180,11 +168,7 @@ theorem isCompl_range_mapBaseChange_torsion
     IsCompl (LinearMap.range (mapBaseChange k R (nonZeroDivisors A).subtype ⊥))
       (Submodule.torsion A (LogKaehlerDifferential k (nonZeroDivisors A).subtype ⊥)) := by
   rw [← ker_toFractionRing k K]
-  refine ⟨Submodule.disjoint_def.2 ?_, Submodule.codisjoint_iff_exists_add_eq.2 fun ω ↦ ?_⟩
-  · rintro _ ⟨x, rfl⟩ hx
-    rw [(map_eq_zero_iff _ h.injective).1 hx, map_zero]
-  · obtain ⟨x, hx⟩ := h.surjective (toFractionRing k K ω)
-    exact ⟨_, ω - mapBaseChange k R _ ⊥ x, ⟨x, rfl⟩, by simp [← hx], by simp⟩
+  exact (LinearMap.bijective_comp_iff.1 h).2.1
 
 end Splitting
 

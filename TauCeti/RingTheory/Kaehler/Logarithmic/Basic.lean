@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Kaehler.Basic
+import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.Derivation.LogDeriv
 
 /-!
@@ -560,16 +561,13 @@ theorem mapBaseChange_tmul (s : S) (ω : Ω[R⁄k]) :
 logarithmic derivation over `R`. -/
 private def quotientLogDerivation :
     LogDerivation R β T (LogKaehlerDifferential k β T ⧸ LinearMap.range (mapBaseChange k R β T)) :=
-  let q := (LinearMap.range (mapBaseChange k R β T)).mkQ
-  have hq (r : R) : q (D k β T (algebraMap R S r)) = 0 :=
+  let δ := (logD k β T).compLinearMap (LinearMap.range (mapBaseChange k R β T)).mkQ
+  have hδ (r : R) : δ.toDerivation (algebraMap R S r) = 0 :=
     (Submodule.Quotient.mk_eq_zero _).2 ⟨1 ⊗ₜ KaehlerDifferential.D k R r, by simp⟩
-  { toDerivation := Derivation.mk'
-      { toFun s := q (D k β T s)
-        map_add' := by simp
-        map_smul' r s := by simp [Algebra.smul_def, hq, Derivation.leibniz] } (by simp)
-    dlog := q.toAddMonoidHom.comp (dlog k β T)
-    apply_eq_smul_dlog n := by simp [D_apply_eq_smul_dlog]
-    dlog_of_mem ht := by simp [dlog_of_mem k β T ht] }
+  { toDerivation := δ.toDerivation.ofMapAlgebraMap hδ
+    dlog := δ.dlog
+    apply_eq_smul_dlog n := by rw [Derivation.coe_ofMapAlgebraMap, δ.apply_eq_smul_dlog]
+    dlog_of_mem := δ.dlog_of_mem }
 
 /-- **The first fundamental exact sequence for logarithmic differentials.** For ring homomorphisms
 `k → R → S`, the kernel of `ω¹_{(S, N)/k} → ω¹_{(S, N)/R}` is the image of `S ⊗[R] Ω¹_{R/k}`. -/

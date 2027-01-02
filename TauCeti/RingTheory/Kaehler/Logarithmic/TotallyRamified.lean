@@ -224,14 +224,15 @@ theorem torsionBy_logKaehlerDifferential :
   let b : nonZeroDivisors A := ⟨π, mem_nonZeroDivisors_of_ne_zero hπ.ne_zero⟩
   obtain ⟨u, s, -, hs, h⟩ := exists_isUnit_smul_dlog_eq hres hϖ hc (b := b) hπ
   refine le_antisymm (fun ω hω ↦ ?_) ?_
-  · obtain ⟨a, rfl⟩ := (logKaehlerDifferentialEquiv hres (b := b) hπ).symm.surjective ω
-    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
-    rw [Submodule.mem_torsionBy_iff, ← map_smul, LinearEquiv.map_eq_zero_iff,
-      Algebra.smul_def, Ideal.Quotient.algebraMap_eq, ← map_mul, Ideal.Quotient.eq_zero_iff_dvd,
-      hs, mul_dvd_mul_iff_left hϖA] at hω
-    obtain ⟨t, rfl⟩ := hω
-    rw [logKaehlerDifferentialEquiv_symm_mk, mul_comm, mul_smul, ← h, smul_smul]
-    exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
+  · let e := logKaehlerDifferentialEquiv hres (b := b) hπ
+    have htors := Ideal.Quotient.torsionBy_eq_span_singleton (algebraMap R A ϖ) s
+      (mem_nonZeroDivisors_of_ne_zero hϖA)
+    rw [← hs] at htors
+    have hmem : e ω ∈ Submodule.torsionBy A _ (algebraMap R A ϖ) := by
+      rw [Submodule.mem_torsionBy_iff, ← map_smul, (Submodule.mem_torsionBy_iff _ _).1 hω, map_zero]
+    obtain ⟨t, ht⟩ := Submodule.mem_span_singleton.1 (htors.le hmem)
+    rw [← e.symm_apply_eq, map_smul, logKaehlerDifferentialEquiv_symm_mk, ← h, smul_smul] at ht
+    exact Submodule.mem_span_singleton.2 ⟨_, ht⟩
   · rw [Submodule.span_singleton_le_iff_mem, Submodule.mem_torsionBy_iff]
     simpa [hc] using (D_apply_eq_smul_dlog R (nonZeroDivisors A).subtype ⊥ c).symm
 

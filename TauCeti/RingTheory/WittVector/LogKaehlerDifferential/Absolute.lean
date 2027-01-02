@@ -10,13 +10,16 @@ public import TauCeti.GroupTheory.Divisible.MaxDivisible
 public import TauCeti.RingTheory.Kaehler.Logarithmic.FractionRing
 public import TauCeti.RingTheory.WittVector.LogKaehlerDifferential.Basic
 import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
+import Mathlib.RingTheory.DiscreteValuationRing.TFAE
 import Mathlib.RingTheory.Etale.Field
+import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.LinearAlgebra.ExteriorPower.ExtensionFiltration
 import TauCeti.LinearAlgebra.ExteriorPower.Localization
+import TauCeti.LinearAlgebra.LinearMap.Comp
 import TauCeti.RingTheory.DeltaRing.Kaehler
 import TauCeti.RingTheory.DeltaRing.WittVector
-import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.Kaehler.Logarithmic.TotallyRamified
+import TauCeti.RingTheory.KrullDimension.LocalRing
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.WittVector.PadicInt
 import TauCeti.RingTheory.WittVector.ResidueField
@@ -102,11 +105,9 @@ private theorem exists_dvd_natCast_pow {a : A} (ha : a ≠ 0) : ∃ n : ℕ, a �
   have := _root_.WittVector.faithfulSMul_of_natCast_ne_zero (k := k) hp
   have : CharP (ResidueField A) p :=
     charP_of_injective_algebraMap (algebraMap (ResidueField (WittVector p k)) _).injective p
-  obtain ⟨π, hπ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible A
-  obtain ⟨n, hn⟩ := IsDiscreteValuationRing.associated_pow_irreducible ha hπ
-  have hπp : π ∣ (p : A) := by
-    rw [← hπ.residue_eq_zero_iff_dvd, map_natCast, CharP.cast_eq_zero]
-  exact ⟨n, hn.dvd.trans (pow_dvd_pow_of_dvd hπp n)⟩
+  exact IsLocalRing.exists_dvd_pow_of_ringKrullDim_le_one
+    (_root_.IsDiscreteValuationRing.ringKrullDim_eq_one A).le (mem_nonZeroDivisors_of_ne_zero ha)
+    ((_root_.IsLocalRing.charP_residueField_iff Fact.out).1 this)
 
 /-- Nonzero elements of `A` act invertibly on `A ⊗ Ω¹_{W(k)/ℤ}`, since `p` does. -/
 private theorem isUnit_algebraMap_end_tensorProduct (a : nonZeroDivisors A) :
@@ -161,9 +162,8 @@ differentials of `A`: the first fundamental exact sequence is exact on the left.
 theorem mapBaseChange_injective :
     Function.Injective (mapBaseChange ℤ (WittVector p k) (nonZeroDivisors A).subtype ⊥) := by
   obtain ⟨K, _, _, _⟩ := exists_fractionField A
-  have h := (bijective_toFractionRing_comp_mapBaseChange hres hp K).injective
-  rw [LinearMap.coe_comp] at h
-  exact h.of_comp
+  exact (LinearMap.bijective_comp_iff.1
+    (bijective_toFractionRing_comp_mapBaseChange hres hp K)).1
 
 /-- The relative logarithmic differentials of `A` over `W(k)` have a nonzero annihilator. -/
 theorem annihilator_logKaehlerDifferential_ne_bot :
@@ -216,24 +216,24 @@ theorem maxDivisible_logKaehlerDifferential :
     AddCommGroup.maxDivisible (LogKaehlerDifferential ℤ (nonZeroDivisors A).subtype ⊥) =
       (LinearMap.range
         (mapBaseChange ℤ (WittVector p k) (nonZeroDivisors A).subtype ⊥)).toAddSubgroup := by
-  refine le_antisymm (fun ω hω ↦ ?_) (AddSubgroup.IsDivisible.le_maxDivisible
-    (AddSubgroup.isDivisible_def.2 ?_))
-  · -- the image of `ω` in the relative differentials is divisible and killed by a power of `p`
-    obtain ⟨a, ha, ha0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
-      (annihilator_logKaehlerDifferential_ne_bot hres hp)
-    obtain ⟨n, b, hb⟩ := exists_dvd_natCast_pow hres hp ha0
-    obtain ⟨η, -, rfl⟩ := AddCommGroup.exists_mem_maxDivisible_nsmul_eq hω
-      (pow_ne_zero n (Fact.out : p.Prime).ne_zero)
-    rw [Submodule.mem_toAddSubgroup, ← LinearMap.exact_iff.1 exact_mapBaseChange_changeBase,
-      LinearMap.mem_ker, map_nsmul, ← Nat.cast_smul_eq_nsmul A, Nat.cast_pow, hb, mul_comm,
-      mul_smul, Module.mem_annihilator.1 ha, smul_zero]
-  · rintro n hn _ ⟨x, rfl⟩
+  have hdiv : (LinearMap.range (mapBaseChange ℤ (WittVector p k)
+      (nonZeroDivisors A).subtype ⊥)).toAddSubgroup.IsDivisible := by
     have := charZero hres hp
-    have hn' : (n : A) ∈ nonZeroDivisors A := mem_nonZeroDivisors_of_ne_zero (Nat.cast_ne_zero.2 hn)
-    obtain ⟨y, hy⟩ := ((Module.End.isUnit_iff _).1
-      (isUnit_algebraMap_end_tensorProduct hres hp ⟨n, hn'⟩)).surjective x
-    refine ⟨_, ⟨y, rfl⟩, ?_⟩
-    rw [← hy, Module.algebraMap_end_apply, map_smul, Nat.cast_smul_eq_nsmul]
+    rw [LinearMap.range_toAddSubgroup, AddMonoidHom.range_eq_map]
+    refine (AddSubgroup.isDivisible_top_iff.2 fun n hn x ↦ ?_).map _
+    obtain ⟨y, rfl⟩ := ((Module.End.isUnit_iff _).1 (isUnit_algebraMap_end_tensorProduct hres hp
+      ⟨n, mem_nonZeroDivisors_of_ne_zero (Nat.cast_ne_zero.2 hn)⟩)).surjective x
+    exact ⟨y, by rw [Module.algebraMap_end_apply, Nat.cast_smul_eq_nsmul]⟩
+  rw [← LinearMap.exact_iff.1 exact_mapBaseChange_changeBase, LinearMap.ker_toAddSubgroup] at hdiv ⊢
+  refine AddMonoidHom.maxDivisible_eq_ker _ ?_ hdiv
+  -- the relative differentials are killed by a power of `p`
+  obtain ⟨a, ha, ha0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
+    (annihilator_logKaehlerDifferential_ne_bot hres hp)
+  obtain ⟨n, b, hb⟩ := exists_dvd_natCast_pow hres hp ha0
+  refine AddCommGroup.maxDivisible_eq_bot_of_exponentExists
+    ⟨p ^ n, pow_pos (Fact.out : p.Prime).pos n, fun ω ↦ ?_⟩
+  rw [← Nat.cast_smul_eq_nsmul A, Nat.cast_pow, hb, mul_comm, mul_smul,
+    Module.mem_annihilator.1 ha, smul_zero]
 
 section dlog
 
@@ -333,10 +333,9 @@ isomorphically onto the one of the absolute differentials of the fraction field 
 theorem bijective_exteriorPower_map_toFractionRing (hn : n ≠ 1) (K : Type*) [Field K]
     [Algebra A K] [IsFractionRing A K] :
     Function.Bijective (exteriorPower.map n (toFractionRing ℤ (A := A) K)) := by
-  have hsurj : Function.Surjective (toFractionRing ℤ (A := A) K) := by
-    have h := (bijective_toFractionRing_comp_mapBaseChange hres hp K).surjective
-    rw [LinearMap.coe_comp] at h
-    exact h.of_comp
+  have hsurj : Function.Surjective (toFractionRing ℤ (A := A) K) :=
+    (LinearMap.bijective_comp_iff.1
+      (bijective_toFractionRing_comp_mapBaseChange hres hp K)).2.2
   refine ⟨?_, exteriorPower.map_surjective hsurj⟩
   -- the kernel is the torsion, which is generated by an element `t` killed by some `a ≠ 0`
   obtain ⟨π, hπ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible A
