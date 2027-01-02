@@ -17,7 +17,6 @@ import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
 import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
 import TauCeti.Algebra.Bialgebra.GroupLike.Descent
 import TauCeti.AlgebraicGeometry.Curves.StableReduction.DVRExtension.Henselian
-import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import TauCeti.RingTheory.TensorProduct.LocalRing
 
 /-!
@@ -69,10 +68,6 @@ theorem IsReductive.span_groupLike_eq_top [IsStrictlyHenselianLocalRing O]
     Submodule.span O (Set.range (GroupLike.val (R := O) (A := 𝒢.coord))) = ⊤ := by
   obtain ⟨E, hE⟩ := hT.exists_finiteDVRExtension_split O
   have hspan := h𝒢.groupLikeSetSpan_localRing_eq_top E hE
-  have := E.isIntegral_localRing
-  have := E.isPurelyInseparable_residueField
-  have : IsLocalRing (E.localRing ⊗[O] E.localRing) :=
-    Algebra.TensorProduct.isLocalRing_of_isPurelyInseparable_residueField
   have : Module.FaithfullyFlat O E.localRing := .of_flat_of_isLocalHom
   exact span_groupLike_eq_top_of_connectedSpace_tensorProduct
     (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.1 hspan)
@@ -89,12 +84,9 @@ theorem IsReductive.splitsOver {𝒢 : SmoothModel O K T}
   have h := (isReductive_baseChange O' L
     ((isReductive_iff_reductiveCommHopfAlgPropertyOver 𝒢).mp h𝒢)).span_groupLike_eq_top
       (hT.baseChange L)
-  have h' := span_one_tmul_eq_top (A := L) h
   let i := CommHopfAlgCat.ofIso ((ObjectProperty.ι _).mapIso (𝒢.baseChange O' L).genericFiberIso)
-  refine Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.1 <|
+  exact Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.1 <|
     (Subcoalgebra.groupLikeSetSpan_eq_top_iff_of_coalgEquiv i.toCoalgEquiv).1 <|
-      Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.2 <| eq_top_iff.2 <| h'.ge.trans ?_
-  exact Submodule.span_mono (Set.range_subset_iff.mpr fun g ↦
-    ⟨groupLikeBaseChange g, val_groupLikeBaseChange g⟩)
+      Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.2 (span_groupLike_baseChange_eq_top h)
 
 end TauCeti.IntegralModel.SmoothModel

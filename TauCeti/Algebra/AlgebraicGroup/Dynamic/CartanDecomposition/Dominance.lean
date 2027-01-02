@@ -94,7 +94,6 @@ theorem parabolicDefiningHopfIdeal_le_unipotentDefiningHopfIdeal_of_forall_conj_
     | succ j ih =>
       have := Subgroup.mem_inf.mpr ⟨h _ ih, conj_mem_unipotent hm ih.2⟩
       simpa [pow_succ', mul_assoc] using this
-  have := l.connectedSpace_baseChange_quotient_unipotentDefiningHopfIdeal (K := K)
   have hdens := HopfIdeal.vanishingIdeal_eq_bot_iff.mp
     (IntegralModel.vanishingIdeal_integralPoints_eq_bot (K := K) hR
       (H := H ⧸ l.unipotentDefiningHopfIdeal.toIdeal))

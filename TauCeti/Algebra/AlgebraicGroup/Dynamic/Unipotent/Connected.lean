@@ -153,7 +153,7 @@ theorem geometricallyConnectedCommHopfAlgProperty_quotient_unipotentDefiningHopf
 
 /-- For a cocharacter `l` of a finite-type affine group over a ring `R`, the fibre of `U(l)` over a
 field `K` is connected. -/
-theorem _root_.BialgHom.connectedSpace_baseChange_quotient_unipotentDefiningHopfIdeal
+instance _root_.BialgHom.connectedSpace_baseChange_quotient_unipotentDefiningHopfIdeal
     {R K H : Type u} [CommRing R] [Field K] [Algebra R K] [CommRing H] [HopfAlgebra R H]
     [Algebra.FiniteType R H] (l : H →ₐc[R] LaurentPolynomial R) :
     ConnectedSpace (PrimeSpectrum (K ⊗[R] (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal))) := by

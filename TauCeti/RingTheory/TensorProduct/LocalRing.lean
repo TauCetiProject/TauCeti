@@ -118,7 +118,7 @@ theorem isMaximal_map_maximalIdeal_sup_map_maximalIdeal :
 
 /-- An integral local algebra with purely inseparable residue extension stays local after any local
 base change. -/
-theorem isLocalRing_of_isPurelyInseparable_residueField [Algebra.IsIntegral R B]
+instance isLocalRing_of_isPurelyInseparable_residueField [Algebra.IsIntegral R B]
     [IsPurelyInseparable (ResidueField R) (ResidueField B)] : IsLocalRing (A ⊗[R] B) := by
   -- The closed fiber `κ(A) ⊗[R] κ(B)` is a local ring, and every maximal ideal contains the kernel
   -- of the surjection `f` onto it.
@@ -153,7 +153,7 @@ theorem isLocalRing_of_algebraMap_residueField_surjective [Algebra.IsIntegral R 
   have : IsPurelyInseparable (ResidueField R) (ResidueField B) :=
     (AlgEquiv.ofBijective (Algebra.ofId (ResidueField R) (ResidueField B))
       ⟨(algebraMap (ResidueField R) (ResidueField B)).injective, hres⟩).isPurelyInseparable
-  isLocalRing_of_isPurelyInseparable_residueField
+  inferInstance
 
 omit [IsLocalHom (algebraMap R A)]
 

@@ -12,9 +12,9 @@ public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Points
 import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Density
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.Kaehler
 import TauCeti.Algebra.AlgebraicGroup.Tangent.FirstOrderPoint
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
 import TauCeti.RingTheory.Henselian.Ideal
 import TauCeti.RingTheory.Henselian.SmoothSection
 
@@ -97,7 +97,6 @@ theorem vanishingIdeal_integralPoints_eq_bot {R K H : Type*} [CommRing R] [Hense
   replace hx := (HopfIdeal.mem_vanishingIdeal _ x).mp hx
   have hK := IsFractionRing.injective R K
   have := hK.isDomain (algebraMap R K)
-  have := HopfAlgebra.projective_cotangentSpace_of_projective_kaehlerDifferential R H
   -- Clear denominators in `x` and in `d`.
   obtain ⟨⟨h, a⟩, ha⟩ := IsLocalizedModule.surj R⁰ (TensorProduct.mk R K H 1) x
   replace ha : algebraMap R K a • x = 1 ⊗ₜ h := by simpa [Submonoid.smul_def] using ha

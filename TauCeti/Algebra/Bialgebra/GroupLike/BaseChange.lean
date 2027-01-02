@@ -35,6 +35,8 @@ characters. No finite-generation, smoothness, or characteristic hypothesis is ne
 
 * `TauCeti.groupLikeBaseChange`: the canonical scalar-extension map on characters.
 * `TauCeti.groupLikeBaseChange_injective`: injectivity along a faithfully flat extension.
+* `TauCeti.span_groupLike_baseChange_eq_top`: spanning by group-like elements is preserved by
+  extension of scalars.
 * `TauCeti.span_groupLike_eq_top_of_surjective`: spanning by group-like elements descends
   when every extended character descends.
 * `TauCeti.groupLikeBaseChange_bijective`: preservation of characters under the stated
@@ -69,6 +71,15 @@ noncomputable def groupLikeBaseChange :
 @[simp]
 theorem val_groupLikeBaseChange (g : _root_.GroupLike R A) :
     (groupLikeBaseChange (K := K) g).val = 1 ⊗ₜ[R] g.val := (rfl)
+
+/-- Spanning by group-like elements is preserved by extension of scalars: the extended characters
+span. -/
+theorem span_groupLike_baseChange_eq_top
+    (hspan : Submodule.span R (Set.range (_root_.GroupLike.val (R := R) (A := A))) = ⊤) :
+    Submodule.span K (Set.range (_root_.GroupLike.val (R := K) (A := K ⊗[R] A))) = ⊤ :=
+  top_unique <| (span_one_tmul_eq_top (A := K) hspan).ge.trans <|
+    Submodule.span_mono (Set.range_subset_iff.mpr fun g ↦
+      ⟨groupLikeBaseChange g, val_groupLikeBaseChange g⟩)
 
 /-- Extending a character commutes with a bialgebra morphism. -/
 @[simp]
@@ -118,9 +129,7 @@ theorem _root_.Bialgebra.IsPrimitiveElem.one_tmul_eq_zero_of_groupLikeSetSpan_eq
     (1 : F) ⊗ₜ[R] a = 0 := by
   have hF : Subcoalgebra.groupLikeSetSpan (R := F) (C := F ⊗[R] A) Set.univ = ⊤ := by
     rw [Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top] at h ⊢
-    rw [eq_top_iff, ← span_one_tmul_eq_top (A := F) h]
-    exact Submodule.span_mono (Set.range_subset_iff.mpr fun g ↦
-      ⟨groupLikeBaseChange g, val_groupLikeBaseChange g⟩)
+    exact span_groupLike_baseChange_eq_top h
   -- Over the semiring `R` the tensor product is only an additive monoid; the vanishing criterion
   -- below needs the subtraction which its `F`-module structure provides.
   let := Module.addCommMonoidToAddCommGroup F (M := F ⊗[R] A)

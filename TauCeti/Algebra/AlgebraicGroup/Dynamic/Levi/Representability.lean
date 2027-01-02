@@ -131,7 +131,7 @@ theorem leviDefiningHopfIdeal_le_ker_of_pointsHom_mem_levi {R K H : Type*} [Comm
     {l m : H →ₐc[R] LaurentPolynomial R} {ϖ : R} [IsHausdorff (Ideal.span {ϖ}) R] {u : Kˣ}
     (hu : algebraMap R K ϖ = u) (hm : pointsHom K m u ∈ levi K l) :
     (leviDefiningHopfIdeal l).toIdeal ≤ RingHom.ker m.toAlgHom.toRingHom := fun h hh ↦ by
-  refine LaurentPolynomial.eq_zero_of_forall_laurentEval_pow_eq_zero
+  refine eq_zero_of_forall_laurentEval_pow_eq_zero
     (fun _ ↦ IsHausdorff.eq_zero_of_forall_pow_dvd ϖ) hu fun n ↦ ?_
   have hn : pointsHom K m (u ^ n) ∈ levi K l := by
     rw [map_pow]

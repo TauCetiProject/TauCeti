@@ -11,7 +11,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.MixedPoint
 import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 import TauCeti.Algebra.Coalgebra.Comodule.Weight.PointsAction
-import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # Mixed points of diagonalizable groups
@@ -70,10 +69,8 @@ theorem DiagonalizableGroup.isMixedPoint_iff {X : Type v} [CommGroup X]
       Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mp
         (MonoidAlgebra.groupLikeSetSpan_eq_top k X)
     have hK : Submodule.span K
-        (Set.range (GroupLike.val (R := K) (A := K ⊗[k] MonoidAlgebra k X))) = ⊤ := by
-      refine eq_top_iff.mpr ((span_one_tmul_eq_top hk).ge.trans (Submodule.span_mono ?_))
-      rintro _ ⟨γ, rfl⟩
-      exact ⟨groupLikeBaseChange γ, val_groupLikeBaseChange γ⟩
+        (Set.range (GroupLike.val (R := K) (A := K ⊗[k] MonoidAlgebra k X))) = ⊤ :=
+      span_groupLike_baseChange_eq_top hk
     obtain ⟨ψ, rfl⟩ :=
       Comodule.exists_algebraMap_liftEquiv_eq_of_hasEigenvalue_endOfPoint hK g.ofConv hα
     obtain ⟨γ, rfl⟩ := (groupLikeBaseChangeEquiv hk).surjective ψ
