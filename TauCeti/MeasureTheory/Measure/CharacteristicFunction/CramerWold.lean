@@ -38,6 +38,9 @@ complex laws, such as rotation-invariant laws, from the scalar laws of their rea
   product space whose images under every projection `x ↦ ⟪x, t⟫_ℝ` agree are equal.
 * `MeasureTheory.Measure.ext_of_charFun_of_secondCountable`: two finite measures on a
   second-countable real semi-inner-product space with the same characteristic function are equal.
+* `MeasureTheory.Measure.ext_of_charFun_of_isSeparable`: two finite measures on a real inner
+  product space that are concentrated on a separable set and have the same characteristic function
+  are equal.
 * `MeasureTheory.Measure.ext_of_map_re_mul`: two finite measures on an `RCLike` field `𝕜` whose
   images under every real projection `z ↦ re (w * z)` agree are equal.
 * `MeasureTheory.Measure.ext_of_map_linearCombination`: two finite measures on `D → ℝ`, for an
@@ -105,6 +108,31 @@ theorem ext_of_charFun_of_secondCountable {E : Type*} [SeminormedAddCommGroup E]
     (h : charFun μ = charFun ν) : μ = ν := by
   refine ext_of_map_inner fun t ↦ ext_of_charFun (funext fun r ↦ ?_)
   rw [charFun_map_inner, charFun_map_inner, h]
+
+/-- **Uniqueness of characteristic functions for separably supported measures.** Two finite measures
+on a real inner product space that are concentrated on a separable set are equal if their
+characteristic functions agree. Neither completeness nor separability of the space is assumed. -/
+theorem ext_of_charFun_of_isSeparable {E : Type*} [SeminormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [MeasurableSpace E] [BorelSpace E] {μ ν : Measure E}
+    [IsFiniteMeasure μ] [IsFiniteMeasure ν] {S : Set E} (hS : TopologicalSpace.IsSeparable S)
+    (hμ : ∀ᵐ x ∂μ, x ∈ S) (hν : ∀ᵐ x ∂ν, x ∈ S) (h : charFun μ = charFun ν) : μ = ν := by
+  let V : Submodule ℝ E := (Submodule.span ℝ S).topologicalClosure
+  have : SecondCountableTopology V := (hS.span (R := ℝ)).closure.secondCountableTopology
+  have hV : MeasurableEmbedding ((↑) : V → E) :=
+    .subtypeVal (Submodule.span ℝ S).isClosed_topologicalClosure.measurableSet
+  have hfin (ρ : Measure E) [IsFiniteMeasure ρ] : IsFiniteMeasure (ρ.comap ((↑) : V → E)) :=
+    ⟨by rw [hV.comap_apply]; exact measure_lt_top ρ _⟩
+  have key {ρ : Measure E} (hρ : ∀ᵐ x ∂ρ, x ∈ S) : (ρ.comap ((↑) : V → E)).map (↑) = ρ :=
+    (hV.measurePreserving_comap (hρ.mono fun x hx ↦
+      ⟨⟨x, subset_closure (Submodule.subset_span hx)⟩, rfl⟩)).map_eq
+  have hchar {ρ : Measure E} (hρ : ∀ᵐ x ∂ρ, x ∈ S) (t : V) :
+      charFun (ρ.comap ((↑) : V → E)) t = charFun ρ (t : E) := by
+    conv_rhs => rw [← key hρ]
+    rw [charFun_apply, charFun_apply, hV.integral_map]
+    simp only [Submodule.coe_inner]
+  rw [← key hμ, ← key hν]
+  congr 1
+  exact ext_of_charFun_of_secondCountable (funext fun t ↦ by rw [hchar hμ, hchar hν, h])
 
 /-- **Cramér–Wold device on `ℝ` or `ℂ`.** Two finite measures on an `RCLike` field `𝕜` are equal
 if, for every `w : 𝕜`, their images under the real projection `z ↦ re (w * z)` agree. -/
