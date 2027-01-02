@@ -21,6 +21,8 @@ public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.LinearAlgebra.Determinant
 -- `Function.Exact` occurs in `Function.Exact.toMatrix_mulVecLin`.
 public import Mathlib.Algebra.Exact.Basic
+-- `CompleteOrthogonalIdempotents` occurs in `CompleteOrthogonalIdempotents.mulVecLin`.
+public import Mathlib.RingTheory.Idempotents
 
 public import TauCeti.LinearAlgebra.ExtendByZero
 import TauCeti.LinearAlgebra.Matrix.StdBasis
@@ -109,6 +111,8 @@ computation every matrix model of a Lie algebra performs on its root vectors.
 * `Matrix.mulVecBilin_mul` and `IsIdempotentElem.mulVecBilin`: over a possibly noncommutative
   semiring, the action of matrices on column vectors is multiplicative, so idempotent matrices act
   by idempotent endomorphisms.
+* `CompleteOrthogonalIdempotents.mulVecLin`: over a commutative semiring, a complete orthogonal
+  family of idempotent matrices acts on column vectors as one of idempotent endomorphisms.
 * `Algebra.toLin_leftMulMatrix`: the linear map of the left multiplication matrix of `x` is left
   multiplication by `x`.
 * `Algebra.leftMulMatrix_algebraMap`: the left multiplication matrix of an element of the base ring
@@ -718,6 +722,18 @@ theorem IsIdempotentElem.mulVecBilin {A n : Type*} (R S : Type*) [Semiring R] [S
     [IsScalarTower R A A] [Fintype n] {e : Matrix n n A} (he : IsIdempotentElem e) :
     IsIdempotentElem (Matrix.mulVecBilin R S e) := by
   rw [IsIdempotentElem, Module.End.mul_eq_comp, ← Matrix.mulVecBilin_mul, he.eq]
+
+/-- A complete orthogonal family of idempotent matrices acts on column vectors as a complete
+orthogonal family of idempotent endomorphisms. -/
+theorem CompleteOrthogonalIdempotents.mulVecLin {R ι n : Type*} [CommSemiring R] [Fintype ι]
+    [Fintype n] [DecidableEq n] {E : ι → Matrix n n R} (hE : CompleteOrthogonalIdempotents E) :
+    CompleteOrthogonalIdempotents fun i ↦ (E i).mulVecLin := by
+  -- Transport the family to endomorphisms along the algebra isomorphism `toLinAlgEquiv'`.
+  have hφ (A : Matrix n n R) : Matrix.toLinAlgEquiv' A = A.mulVecLin :=
+    LinearMap.ext fun v ↦ (Matrix.toLinAlgEquiv'_apply A v).trans (Matrix.mulVecLin_apply A v).symm
+  simpa [Function.comp_def, hφ] using
+    hE.map ((Matrix.toLinAlgEquiv' : Matrix n n R ≃ₐ[R] Module.End R (n → R)) :
+      Matrix n n R →+* Module.End R (n → R))
 
 namespace Algebra
 

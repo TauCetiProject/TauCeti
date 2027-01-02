@@ -62,7 +62,7 @@ theorem exists_posSemidef_classGraph_iff (h : IsAssocScheme rel)
         ⟨fun he ↦ hi0 (hxy.symm.trans ((h.rel_eq_zero_iff x y).2 he)), hxy.symm ▸ hi⟩
     · intro j
       rw [← vecMul_apply_eq_sum, inner_adjMat_eq_vecMul_eigenmatrix h hE,
-        vecMul_vecMul, eigenmatrix_mul_dualEigenmatrix_eq_card_smul_one h hE]
+        vecMul_vecMul, eigenmatrix_mul_dualEigenmatrix_eq_card_smul_one hE]
       simp only [vecMul_smul, vecMul_one, Pi.smul_apply, smul_eq_mul]
       refine mul_nonneg (Nat.cast_nonneg _) ?_
       simpa using (hE.posSemidef h j).trace_conjTranspose_mul_mul_mul_nonneg hB 1
@@ -72,7 +72,7 @@ theorem exists_posSemidef_classGraph_iff (h : IsAssocScheme rel)
       simp only [b, vecMul_smul, Pi.smul_apply, smul_eq_mul, vecMul_apply_eq_sum]
       exact mul_nonneg (by positivity) (hQ j)
     obtain ⟨B, hm, hB, ha⟩ := exists_posSemidef_inner_adjMat_eq_vecMul h hE hb
-    rw [vecMul_vecMul, inv_card_smul_dualEigenmatrix_mul_eigenmatrix h hE, vecMul_one] at ha
+    rw [vecMul_vecMul, inv_card_smul_dualEigenmatrix_mul_eigenmatrix hE, vecMul_one] at ha
     refine ⟨B, hB, ?_, ha⟩
     intro x y hxy
     obtain ⟨hne, hi⟩ := (h.classGraph_adj R x y).1 hxy

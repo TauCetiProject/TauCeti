@@ -58,6 +58,8 @@ a permutation of `E_1, …, E_d` (`TauCeti.IsPrimitiveIdempotents.exists_perm_eq
   of the indices fixing `0`.
 * `TauCeti.IsPrimitiveIdempotents.transpose_eq_self`, `TauCeti.IsPrimitiveIdempotents.posSemidef`:
   its members are symmetric and positive semidefinite.
+* `TauCeti.IsPrimitiveIdempotents.dotProduct_mulVec_mulVec_eq_zero`: the column spaces of distinct
+  members are orthogonal.
 * `TauCeti.IsPrimitiveIdempotents.trace_apply_zero`, `TauCeti.IsPrimitiveIdempotents.sum_trace`:
   the multiplicities `m_i = tr E_i` satisfy `m_0 = 1` and `∑ i, m_i = |X|`.
 
@@ -168,6 +170,14 @@ theorem posSemidef (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E)
   have hpsd := posSemidef_conjTranspose_mul_self (E i)
   rwa [conjTranspose_eq_transpose_of_trivial, hE.transpose_eq_self h,
     (hE.complete.idem i).eq] at hpsd
+
+/-- On a scheme, the column spaces of distinct primitive idempotents are orthogonal:
+`(E_i v) ⬝ (E_l w) = 0` for `i ≠ l`. -/
+theorem dotProduct_mulVec_mulVec_eq_zero (h : IsAssocScheme rel)
+    (hE : IsPrimitiveIdempotents rel E) {i l : Fin (d + 1)} (hil : i ≠ l) (v w : X → ℝ) :
+    (E i *ᵥ v) ⬝ᵥ (E l *ᵥ w) = 0 := by
+  rw [← hE.transpose_eq_self h i, mulVec_transpose, ← dotProduct_mulVec, mulVec_mulVec,
+    hE.complete.ortho hil, zero_mulVec, dotProduct_zero]
 
 /-- Every primitive idempotent has nonzero trace: its multiplicity is nonzero. -/
 theorem trace_ne_zero (hE : IsPrimitiveIdempotents rel E)
