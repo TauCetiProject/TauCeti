@@ -48,10 +48,15 @@ functoriality. It is a definition, and nothing is claimed about its truth.
   class of the L-homomorphism.
 * `TauCeti.Langlands.LHom.isWeakTransfer_conj_iff`: weak transfer does not depend on the choice of
   the homomorphisms `ι v` in their conjugacy classes.
+* `TauCeti.Langlands.LHom.isWeakTransfer_congr_iff` and
+  `TauCeti.Langlands.LHom.isWeaklyFunctorial_congr_iff`: weak transfer and weak functoriality do not
+  depend on the choice of the affine groups up to equivariant isomorphism.
 * `TauCeti.Langlands.LHom.isWeakTransfer_congr`: weak transfer depends on the classes at almost all
   places only. So it does not change if the maximal compact subgroups with respect to which
   representations are spherical are changed at finitely many places.
 * `TauCeti.Langlands.LHom.IsWeaklyFunctorial.of_eventually_eq`: the same for weak functoriality.
+* `TauCeti.Langlands.LHom.exists_isWeakTransfer_iff`: if almost all places are unramified, then
+  every system with classes at almost all places has a weak transfer as a system of classes.
 * `TauCeti.Langlands.LHom.isWeakTransfer_comap_iff`: compatibility with pull-back, for example from
   the Galois form to the Weil form.
 * `TauCeti.Langlands.LHom.IsWeakTransfer.eventually_exists_nonempty_inter`: two weak transfers of
@@ -76,7 +81,7 @@ universe u
 namespace LHom
 
 open LGroup (ConjClass LocalClasses unramifiedAction)
-open LGroup.ConjClass (unramifiedComapEquiv unramifiedConjEquiv)
+open LGroup.ConjClass (unramifiedComapEquiv unramifiedCongr unramifiedConjEquiv)
 
 variable {E : Type u} [CommRing E] [TopologicalSpace E] [IsTopologicalSemiring E]
   {A B C : _root_.CommHopfAlgCat.{u} E} {W : Type*} [Group W] [TopologicalSpace W]
@@ -184,7 +189,8 @@ maps `eσ` and `eτ` of classes, the second of them injective, intertwine the ma
 `φ'`, then transfer along `φ'` for the images of `c` and `d` is transfer along `φ` for `c` and `d`.
 -/
 private theorem isLocalTransfer_iff_of_image {Q : Type*} [Group Q] [TopologicalSpace Q]
-    {σ' : Q →* Aut A} {τ' : Q →* Aut B} {φ' : LHom σ' τ'} {ι' : W' →ₜ* Q}
+    {A' B' : _root_.CommHopfAlgCat.{u} E} {σ' : Q →* Aut A'} {τ' : Q →* Aut B'}
+    {φ' : LHom σ' τ'} {ι' : W' →ₜ* Q}
     {c' : LocalClasses σ' (ι' : W' →* Q) I E} {d' : LocalClasses τ' (ι' : W' →* Q) I E}
     (hσ : I ≤ (σ'.comp (ι' : W' →* Q)).ker ↔ I ≤ (σ.comp (ι : W' →* W)).ker)
     (hτ : I ≤ (τ'.comp (ι' : W' →* Q)).ker ↔ I ≤ (τ.comp (ι : W' →* W)).ker)
@@ -221,6 +227,29 @@ theorem isLocalTransfer_conj_iff {u : W} (hι : ∀ w, ι' w = u * ι w * u⁻¹
     (fun h h' ↦ unramifiedConjEquiv hι h h' E) (fun h h' ↦ unramifiedConjEquiv hι h h' E)
     (c.conj_apply hι) (d.conj_apply hι) (fun _ _ ↦ Equiv.injective _)
     fun hσ hτ h hσ' hτ' h' ↦ φ.mapConjClass_atPlace_unramifiedConjEquiv hσ hτ h hι hσ' hτ' h'
+
+/-- **Transfer at a place does not depend on the affine groups up to isomorphism**: equivariant
+isomorphisms of the sources and of the targets carry transfer along `φ` to transfer along the
+transport of `φ`. -/
+@[simp]
+theorem isLocalTransfer_congr_iff {A' B' : _root_.CommHopfAlgCat.{u} E} {σ' : W →* Aut A'}
+    {τ' : W →* Aut B'} (e : A ≅ A') (he : ∀ w, (σ w).asIso.hom ≫ e.hom = e.hom ≫ (σ' w).asIso.hom)
+    (f : B ≅ B') (hf : ∀ w, (τ w).asIso.hom ≫ f.hom = f.hom ≫ (τ' w).asIso.hom) :
+    (congr e he f hf φ).IsLocalTransfer ι I
+        (.congr (ι := (ι : W' →* W)) (κ := (ι : W' →* W)) e (fun w ↦ he (ι w)) c)
+        (.congr (ι := (ι : W' →* W)) (κ := (ι : W' →* W)) f (fun w ↦ hf (ι w)) d) ↔
+      φ.IsLocalTransfer ι I c d :=
+  isLocalTransfer_iff_of_image
+    (by rw [Aut.ker_eq_of_iso (ρ := σ.comp (ι : W' →* W))
+      (ρ' := σ'.comp (ι : W' →* W)) e fun w ↦ he (ι w)])
+    (by rw [Aut.ker_eq_of_iso (ρ := τ.comp (ι : W' →* W))
+      (ρ' := τ'.comp (ι : W' →* W)) f fun w ↦ hf (ι w)])
+    (fun _ ↦ φ.le_ker_comap_cocycle_congr_iff e he f hf)
+    (fun h h' ↦ unramifiedCongr e (fun w ↦ he (ι w)) h h' E)
+    (fun h h' ↦ unramifiedCongr f (fun w ↦ hf (ι w)) h h' E)
+    (LocalClasses.congr_apply _ _ c) (LocalClasses.congr_apply _ _ d)
+    (fun _ _ ↦ Equiv.injective _)
+    fun hσ hτ h hσ' hτ' h' ↦ φ.mapConjClass_atPlace_congr hσ hτ h e he f hf hσ' hτ' h'
 
 /-- **Transfer at a place and pull-back**: transfer along the pull-back of `φ` along `κ : W → Q` for
 `ι` is transfer along `φ` for `ι' = κ ∘ ι`. -/
@@ -306,6 +335,31 @@ theorem IsWeakTransfer.eventually_exists_nonempty (h : φ.IsWeakTransfer ι I c 
     ∀ᶠ v in cofinite, ∃ hτ, (d v hτ).Nonempty :=
   h.mono fun _ ↦ IsLocalTransfer.exists_nonempty
 
+/-- **Weak transfer if almost all places are unramified.** If `I v` acts trivially on both affine
+groups and `φ` is unramified at almost all places, then weak transfer is a condition on the classes
+only. -/
+theorem isWeakTransfer_iff_of_eventually
+    (hσ : ∀ᶠ v in cofinite, I v ≤ (σ.comp (ι v : Wl v →* W)).ker)
+    (hτ : ∀ᶠ v in cofinite, I v ≤ (τ.comp (ι v : Wl v →* W)).ker)
+    (hφ : ∀ᶠ v in cofinite, I v ≤ (φ.comap (ι v)).cocycle.ker) :
+    φ.IsWeakTransfer ι I c d ↔ ∀ᶠ v in cofinite, ∀ hσ hτ h, (c v hσ).Nonempty ∧
+      Set.MapsTo (φ.atPlace (ι := ι v) hσ hτ h).mapConjClass (c v hσ) (d v hτ) :=
+  eventually_congr <| by
+    filter_upwards [hσ, hτ, hφ] with v hσ hτ h
+    exact ⟨fun ⟨_, _, _, h⟩ _ _ _ ↦ h, fun H ↦ ⟨hσ, hτ, h, H hσ hτ h⟩⟩
+
+/-- **Existence of weak transfers of systems of classes.** If `I v` acts trivially on the target and
+`φ` is unramified at almost all places, then a system for the source has a weak transfer exactly if
+it has classes at almost all places. The transfer is a system of classes, and it need not come from
+an automorphic representation. -/
+theorem exists_isWeakTransfer_iff (hτ : ∀ᶠ v in cofinite, I v ≤ (τ.comp (ι v : Wl v →* W)).ker)
+    (hφ : ∀ᶠ v in cofinite, I v ≤ (φ.comap (ι v)).cocycle.ker) :
+    (∃ d, φ.IsWeakTransfer ι I c d) ↔ ∀ᶠ v in cofinite, ∃ hσ, (c v hσ).Nonempty := by
+  refine ⟨fun ⟨_, h⟩ ↦ h.eventually_exists_nonempty_source, fun hc ↦
+    ⟨fun v hτ ↦ {y | ∃ hσ h, ∃ x ∈ c v hσ, (φ.atPlace (ι := ι v) hσ hτ h).mapConjClass x = y}, ?_⟩⟩
+  filter_upwards [hc, hτ, hφ] with v ⟨hσ, hc⟩ hτ h
+  exact ⟨hσ, hτ, h, hc, fun x hx ↦ ⟨hσ, h, x, hx, rfl⟩⟩
+
 /-- **Uniqueness at almost all places**: two weak transfers of the same system have a common class
 at almost all places. If they have at most one class at each place, then they agree at almost all
 places. -/
@@ -339,6 +393,21 @@ theorem isWeakTransfer_conj_iff {u : P → W} (hι : ∀ v w, ι' v w = u v * ι
     φ.IsWeakTransfer ι' I (fun v ↦ (c v).conj (hι v)) (fun v ↦ (d v).conj (hι v)) ↔
       φ.IsWeakTransfer ι I c d := by
   simp only [isWeakTransfer_iff, isLocalTransfer_conj_iff]
+
+/-- **Weak transfer does not depend on the affine groups up to isomorphism.** Equivariant
+isomorphisms of the sources and of the targets carry weak transfer along `φ` to weak transfer along
+the transport of `φ`. For two choices of pinned dual groups, see
+`TauCeti.Langlands.LHom.isWeakTransfer_changeOfPinning_iff`. -/
+@[simp]
+theorem isWeakTransfer_congr_iff {A' B' : _root_.CommHopfAlgCat.{u} E} {σ' : W →* Aut A'}
+    {τ' : W →* Aut B'} (e : A ≅ A') (he : ∀ w, (σ w).asIso.hom ≫ e.hom = e.hom ≫ (σ' w).asIso.hom)
+    (f : B ≅ B') (hf : ∀ w, (τ w).asIso.hom ≫ f.hom = f.hom ≫ (τ' w).asIso.hom) :
+    (congr e he f hf φ).IsWeakTransfer ι I
+        (fun v ↦ .congr (ι := (ι v : Wl v →* W)) (κ := (ι v : Wl v →* W)) e
+          (fun w ↦ he (ι v w)) (c v))
+        (fun v ↦ .congr (ι := (ι v : Wl v →* W)) (κ := (ι v : Wl v →* W)) f
+          (fun w ↦ hf (ι v w)) (d v)) ↔ φ.IsWeakTransfer ι I c d := by
+  simp only [isWeakTransfer_iff, isLocalTransfer_congr_iff]
 
 /-- **Weak transfer and pull-back**: weak transfer along the pull-back of `φ` along `κ : W → Q` is
 weak transfer along `φ` for the homomorphisms `ι' v = κ ∘ ι v`. For the homomorphism `κ` from the
@@ -404,6 +473,22 @@ theorem isWeaklyFunctorial_conj_iff {u : P → W} (hι : ∀ v w, ι' v w = u v 
         ((fun d v ↦ (d v).conj (hι v)) '' ℬ) ↔ φ.IsWeaklyFunctorial ι I 𝒜 ℬ := by
   simp only [isWeaklyFunctorial_iff, Set.forall_mem_image, Set.exists_mem_image,
     isWeakTransfer_conj_iff]
+
+/-- **Weak functoriality does not depend on the affine groups up to isomorphism**: equivariant
+isomorphisms of the sources and of the targets carry weak functoriality along `φ` to weak
+functoriality along the transport of `φ`. -/
+@[simp]
+theorem isWeaklyFunctorial_congr_iff {A' B' : _root_.CommHopfAlgCat.{u} E} {σ' : W →* Aut A'}
+    {τ' : W →* Aut B'} (e : A ≅ A') (he : ∀ w, (σ w).asIso.hom ≫ e.hom = e.hom ≫ (σ' w).asIso.hom)
+    (f : B ≅ B') (hf : ∀ w, (τ w).asIso.hom ≫ f.hom = f.hom ≫ (τ' w).asIso.hom) :
+    (congr e he f hf φ).IsWeaklyFunctorial ι I
+        ((fun c v ↦ .congr (ι := (ι v : Wl v →* W)) (κ := (ι v : Wl v →* W)) e
+          (fun w ↦ he (ι v w)) (c v)) '' 𝒜)
+        ((fun d v ↦ .congr (ι := (ι v : Wl v →* W)) (κ := (ι v : Wl v →* W)) f
+          (fun w ↦ hf (ι v w)) (d v)) '' ℬ) ↔
+      φ.IsWeaklyFunctorial ι I 𝒜 ℬ := by
+  simp only [isWeaklyFunctorial_iff, Set.forall_mem_image, Set.exists_mem_image,
+    isWeakTransfer_congr_iff]
 
 /-- **Weak functoriality and pull-back**: weak functoriality along the pull-back of `φ` along
 `κ : W → Q` is weak functoriality along `φ`. -/
