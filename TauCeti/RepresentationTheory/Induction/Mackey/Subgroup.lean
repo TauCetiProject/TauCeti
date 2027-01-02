@@ -74,6 +74,8 @@ along which the restriction and induction in each summand of the Mackey decompos
 
 * `TauCeti.stabilizer_eq_mackeySubgroup_subgroupOf`: the stabilizer of `sH` in `K` is the Mackey
   subgroup.
+* `TauCeti.cardStabilizerOnOrbit_coset`: the stabilizer order of the `K`-orbit of the coset `xH`
+  is `Nat.card (mackeySubgroup x H K)`.
 * `TauCeti.mem_mackeySubgroup_subgroupOf_iff_inclusion_mem`,
   `TauCeti.surjective_mk_inclusion_mackeySubgroup`,
   `TauCeti.exists_inv_mul_mem_mackeySubgroup_of_le`: Mackey subgroups of smaller subgroups.
@@ -454,6 +456,14 @@ theorem stabilizer_eq_mackeySubgroup_subgroupOf (s : G) (H K : Subgroup G) :
     Subgroup.smul_def, ← mem_stabilizer_iff,
     stabilizer_quotientGroup_mk, mem_conj_smul]
   exact ⟨fun hg => ⟨g.property, hg⟩, fun hg => hg.2⟩
+
+/-- The order of the stabilizer of the `K`-orbit of the coset `xH` in `G ⧸ H` is the order of the
+Mackey subgroup `K ⊓ xHx⁻¹`. -/
+theorem cardStabilizerOnOrbit_coset (x : G) (H K : Subgroup G) :
+    cardStabilizerOnOrbit (Quotient.mk'' (x : G ⧸ H) :
+      MulAction.orbitRel.Quotient K (G ⧸ H)) = Nat.card (mackeySubgroup x H K) := by
+  rw [cardStabilizerOnOrbit_mk, stabilizer_eq_mackeySubgroup_subgroupOf]
+  exact Nat.card_congr (Subgroup.subgroupOfEquivOfLe (mackeySubgroup_le_right (s := x))).toEquiv
 
 /-- Conjugation by `g` identifies the stabiliser `J ∩ g⁻¹ Γ g` of the coset `g⁻¹ Γ` with
 `Γ ∩ g J g⁻¹`, the stabiliser of the coset `g J` in `Γ`. -/
