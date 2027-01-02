@@ -10,7 +10,10 @@ public import Mathlib.RepresentationTheory.Maschke
 public import Mathlib.RepresentationTheory.FDRep
 public import Mathlib.Algebra.Category.FGModuleCat.Abelian
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
+public import Mathlib.Algebra.Module.Injective
 import TauCeti.RepresentationTheory.AsModule
+import TauCeti.RepresentationTheory.Intertwining
+import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.Semisimple
 
 /-!
@@ -23,7 +26,9 @@ Mathlib's dictionary `Representation.IntertwiningMap.equivLinearMapAsModule` bet
 maps and `k[G]`-linear maps of the attached modules, so that it applies to representations as they
 are usually given, without passing to `Representation.asModule`. It also gives a splitting of every
 short exact sequence in `Rep k G` and `FDRep k G`, the categorical form used to compare split and
-exact Grothendieck rings.
+exact Grothendieck rings. Over a commutative ring in which the order of `G` is invertible, the same
+averaging argument extends intertwining maps to a representation whose underlying module is
+injective.
 
 The form recorded here is the one used to compare the two meanings of "a constituent of `ρ`": an
 irreducible `σ` that embeds in `ρ` is also a quotient of `ρ`, because the embedding splits.
@@ -32,6 +37,8 @@ irreducible `σ` that embeds in `ρ` is also a quotient of `ρ`, because the emb
 
 * `Representation.IntertwiningMap.exists_leftInverse_of_injective`: an injective intertwining map
   has an intertwining left inverse.
+* `Representation.IntertwiningMap.exists_comp_eq_of_injective`: an intertwining map to a
+  representation on an injective module extends along an injective intertwining map.
 * `TauCeti.Rep.nonempty_splitting_of_shortExact`: a short exact sequence in `Rep` splits.
 * `TauCeti.FDRep.nonempty_splitting_of_shortExact`: a short exact sequence in `FDRep` splits.
 * `Representation.finrank_intertwiningMap_comm`: intertwining-space dimension is symmetric for
@@ -88,6 +95,47 @@ theorem exists_leftInverse_of_injective (f : IntertwiningMap ρ σ) (hf : Functi
       simpa only [p, e'] using
         (IntertwiningMap.equivLinearMapAsModule_symm_apply q (f v))
     _ = v := hqv
+
+section Injective
+
+universe w
+
+variable {k G : Type*} [CommRing k] [Group G] {U V W : Type w} [AddCommGroup U] [Module k U]
+  [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
+  {ρ : Representation k G U} {σ : Representation k G V} {τ : Representation k G W}
+
+/-- **Maschke's theorem over a commutative ring, as an extension property.** If the order of `G` is
+invertible in `k` and `W` is an injective `k`-module, then every intertwining map `ρ → τ` to a
+representation on `W` extends along an injective intertwining map `f : ρ → σ`: the map
+`Hom(V, W) → Hom(U, W)` of restriction along `f` is surjective, hence so is the map it induces on
+invariants. -/
+theorem exists_comp_eq_of_injective (hG : IsUnit (Nat.card G : k)) [Module.Injective k W]
+    (f : IntertwiningMap ρ σ) (hf : Function.Injective f) (g : IntertwiningMap ρ τ) :
+    ∃ h : IntertwiningMap σ τ, h.comp f = g := by
+  cases subsingleton_or_nontrivial k
+  · have := Module.subsingleton k W
+    exact ⟨0, IntertwiningMap.ext (LinearMap.ext fun _ ↦ Subsingleton.elim _ _)⟩
+  have : Finite G := Nat.finite_of_card_ne_zero fun h ↦ hG.ne_zero (by simp [h])
+  have := Fintype.ofFinite G
+  rw [Nat.card_eq_fintype_card] at hG
+  have := hG.invertible
+  -- Precomposition with `f` is a surjective map of representations `Hom(V, W) → Hom(U, W)`, so the
+  -- invariant element `g` of the target lifts to an invariant element of the source.
+  have hs : Function.Surjective (f.lcomp τ) := fun l ↦
+    (Module.Injective.out f.toLinearMap hf l).imp fun h hh ↦
+      (f.lcomp_apply τ h).trans (LinearMap.ext hh)
+  obtain ⟨h, hh⟩ := Rep.invariantsFunctor_map_surjective (Rep.ofHom (f.lcomp τ)) hs
+    ((invariantsEquivIntertwiningMap ρ τ).symm g)
+  have key : h.val ∘ₗ f.toLinearMap = g.toLinearMap := by
+    rw [← f.lcomp_apply τ, ← Rep.hom_ofHom (f.lcomp τ), ← Rep.invariantsFunctor_map_hom_apply_coe,
+      hh]
+    -- The inverse of `invariantsEquivIntertwiningMap` keeps the linear map, by definition.
+    rfl
+  -- `invariantsEquivIntertwiningMap` also keeps the underlying linear map, by definition.
+  exact ⟨invariantsEquivIntertwiningMap σ τ h, IntertwiningMap.toLinearMap_injective _ _ <|
+    (IntertwiningMap.comp_toLinearMap _ _ _ _ f).trans key⟩
+
+end Injective
 
 end Representation.IntertwiningMap
 
