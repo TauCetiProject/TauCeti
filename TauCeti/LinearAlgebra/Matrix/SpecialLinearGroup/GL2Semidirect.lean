@@ -118,19 +118,18 @@ private noncomputable def conjD : MulAut (Matrix.SpecialLinearGroup (Fin 2) ℤ)
     rw [toGL_toSLOfDet, toGL_toSLOfDet]
     group
 
-private theorem toGL_conjD (A : Matrix.SpecialLinearGroup (Fin 2) ℤ) :
-    Matrix.SpecialLinearGroup.toGL (conjD A) =
-      glRefl * Matrix.SpecialLinearGroup.toGL A * glRefl⁻¹ := by
-  dsimp [conjD]
-  rw [toGL_toSLOfDet]
-
 private theorem conjD_mul_self : conjD * conjD = 1 := by
+  have htoGL_conjD : ∀ A : Matrix.SpecialLinearGroup (Fin 2) ℤ,
+      Matrix.SpecialLinearGroup.toGL (conjD A) =
+        glRefl * Matrix.SpecialLinearGroup.toGL A * glRefl⁻¹ := fun A => by
+    dsimp [conjD]
+    rw [toGL_toSLOfDet]
   apply MulEquiv.ext
   intro A
   apply Matrix.SpecialLinearGroup.toGL_injective
   rw [MulAut.mul_apply]
   rw [MulAut.one_apply]
-  rw [toGL_conjD, toGL_conjD]
+  rw [htoGL_conjD, htoGL_conjD]
   simp only [glRefl_inv]
   calc
     glRefl * (glRefl * Matrix.SpecialLinearGroup.toGL A * glRefl) * glRefl
@@ -172,12 +171,17 @@ private theorem glConjAction_compat :
     ∀ u : ℤˣ, (Matrix.SpecialLinearGroup.toGL).comp
         (glConjAction u).toMonoidHom =
       (MulAut.conj (glSignHom u)).toMonoidHom.comp Matrix.SpecialLinearGroup.toGL := by
+  have htoGL_conjD : ∀ A : Matrix.SpecialLinearGroup (Fin 2) ℤ,
+      Matrix.SpecialLinearGroup.toGL (conjD A) =
+        glRefl * Matrix.SpecialLinearGroup.toGL A * glRefl⁻¹ := fun A => by
+    dsimp [conjD]
+    rw [toGL_toSLOfDet]
   intro u
   apply MonoidHom.ext
   intro A
   rcases units_eq_one_or_neg_one u with rfl | rfl
   · simp [glConjAction, glSignHom]
-  · simp [glConjAction, glSignHom, MulAut.conj_apply, toGL_conjD]
+  · simp [glConjAction, glSignHom, MulAut.conj_apply, htoGL_conjD]
 
 /-- The semidirect-product homomorphism `SL₂(ℤ) ⋊[glConjAction] ℤˣ →* GL₂(ℤ)`. -/
 private noncomputable def glSemidirectHom :
@@ -185,22 +189,21 @@ private noncomputable def glSemidirectHom :
       Matrix.GeneralLinearGroup (Fin 2) ℤ :=
   SemidirectProduct.lift Matrix.SpecialLinearGroup.toGL glSignHom glConjAction_compat
 
-private theorem glSemidirectHom_apply (n : Matrix.SpecialLinearGroup (Fin 2) ℤ) (u : ℤˣ) :
-    glSemidirectHom (SemidirectProduct.inl n * SemidirectProduct.inr u) =
-      Matrix.SpecialLinearGroup.toGL n * glSignHom u := by
-  change SemidirectProduct.lift Matrix.SpecialLinearGroup.toGL glSignHom
-    glConjAction_compat (SemidirectProduct.inl n * SemidirectProduct.inr u) = _
-  rw [map_mul, SemidirectProduct.lift_inl, SemidirectProduct.lift_inr]
-
 private theorem glSemidirectHom_injective : Function.Injective glSemidirectHom := by
+  have hglSemidirectHom_apply : ∀ (n : Matrix.SpecialLinearGroup (Fin 2) ℤ) (u : ℤˣ),
+      glSemidirectHom (SemidirectProduct.inl n * SemidirectProduct.inr u) =
+        Matrix.SpecialLinearGroup.toGL n * glSignHom u := fun n u => by
+    change SemidirectProduct.lift Matrix.SpecialLinearGroup.toGL glSignHom
+      glConjAction_compat (SemidirectProduct.inl n * SemidirectProduct.inr u) = _
+    rw [map_mul, SemidirectProduct.lift_inl, SemidirectProduct.lift_inr]
   intro a b hab
   have hfa : glSemidirectHom a =
       Matrix.SpecialLinearGroup.toGL a.left * glSignHom a.right := by
-    rw [← inl_left_mul_inr_right a, glSemidirectHom_apply]
+    rw [← inl_left_mul_inr_right a, hglSemidirectHom_apply]
     simp
   have hfb : glSemidirectHom b =
       Matrix.SpecialLinearGroup.toGL b.left * glSignHom b.right := by
-    rw [← inl_left_mul_inr_right b, glSemidirectHom_apply]
+    rw [← inl_left_mul_inr_right b, hglSemidirectHom_apply]
     simp
   have hdet := congrArg Matrix.GeneralLinearGroup.det hab
   rw [hfa, hfb, map_mul, map_mul, Matrix.SpecialLinearGroup.coeToGL_det,
@@ -219,6 +222,12 @@ private theorem glSemidirectHom_injective : Function.Injective glSemidirectHom :
   rw [hleft', hright]
 
 private theorem glSemidirectHom_surjective : Function.Surjective glSemidirectHom := by
+  have hglSemidirectHom_apply : ∀ (n : Matrix.SpecialLinearGroup (Fin 2) ℤ) (u : ℤˣ),
+      glSemidirectHom (SemidirectProduct.inl n * SemidirectProduct.inr u) =
+        Matrix.SpecialLinearGroup.toGL n * glSignHom u := fun n u => by
+    change SemidirectProduct.lift Matrix.SpecialLinearGroup.toGL glSignHom
+      glConjAction_compat (SemidirectProduct.inl n * SemidirectProduct.inr u) = _
+    rw [map_mul, SemidirectProduct.lift_inl, SemidirectProduct.lift_inr]
   intro x
   rcases units_eq_one_or_neg_one (Matrix.GeneralLinearGroup.det x) with h1 | hneg
   · have hx : x ∈ (Matrix.SpecialLinearGroup.toGL :
@@ -240,7 +249,7 @@ private theorem glSemidirectHom_surjective : Function.Surjective glSemidirectHom
       exact hprod
     rcases hx with ⟨n, hn⟩
     refine ⟨SemidirectProduct.inl n * SemidirectProduct.inr (-1 : ℤˣ), ?_⟩
-    rw [glSemidirectHom_apply, hn, glSignHom_neg_one, mul_assoc, glRefl_mul_self, mul_one]
+    rw [hglSemidirectHom_apply, hn, glSignHom_neg_one, mul_assoc, glRefl_mul_self, mul_one]
 
 private theorem glSemidirectHom_bijective : Function.Bijective glSemidirectHom :=
   ⟨glSemidirectHom_injective, glSemidirectHom_surjective⟩
