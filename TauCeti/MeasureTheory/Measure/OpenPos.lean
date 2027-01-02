@@ -26,8 +26,9 @@ An almost-everywhere inclusion of an open set in another set implies inclusion i
 In particular, two almost-everywhere equal open sets have the same closure. Taking interiors
 then shows that regular open sets are determined by their almost-everywhere classes. Likewise a
 continuous function on the closure of an open set is determined by its values almost everywhere on
-the set, and two functions continuous on `closure U ∩ V`, for open `U` and `V`, which agree almost
-everywhere on `U ∩ V` agree on `closure U ∩ V`.
+the set, and more generally so is one on the closure of any set that every open set meeting it
+meets in positive measure; two functions continuous on `closure U ∩ V`, for open `U` and `V`,
+which agree almost everywhere on `U ∩ V` agree on `closure U ∩ V`.
 
 Every nonempty separable space carries a probability measure that is positive on nonempty open
 sets, whatever its σ-algebra: put positive masses on a dense sequence.
@@ -54,6 +55,9 @@ set whose closure contains the point, for any measure positive on nonempty open 
   closure of an open set `s` is nontrivial.
 * `IsOpen.frequently_ae_restrict_of_eventually_nhdsWithin`: a property of the points of an open set
   `s` near a point of its closure holds on a non-null part of `s`.
+* `MeasureTheory.ext_closure_of_forall_measure_inter_ne_zero`: a continuous function on the
+  closure of a set `s` is determined by its values at almost every point of `s`, when every open
+  set meeting `s` meets it in a set of positive measure.
 * `IsOpen.ext_closure_of_ae_eq`: a continuous function on the closure of an open set is determined
   by its values at almost every point of the set.
 * `MeasureTheory.NullMeasurableSet.ext_closure_of_ae_eq`: a continuous function on the closure of
@@ -162,12 +166,14 @@ theorem closure_eq_of_ae_eq (hs : IsOpen s) (ht : IsOpen t) (hst : s =ᵐ[μ] t)
     (closure_minimal (ht.subset_closure_of_ae_le (hst.mono fun _ h ↦ h.2)) isClosed_closure)
 
 omit [μ.IsOpenPosMeasure] in
-/-- The common core of `IsOpen.ext_closure_of_ae_eq` and
-`MeasureTheory.NullMeasurableSet.ext_closure_of_ae_eq`: a continuous function on the closure of a
-set `s` is determined by its values at almost every point of `s`, when every open set meeting `s`
-meets it in a set of positive measure. No measurability of `s` is needed. -/
-private theorem ext_closure_of_measure_inter_ne_zero {Y : Type*} [TopologicalSpace Y] [T2Space Y]
-    {s : Set X} (hpos : ∀ x ∈ s, ∀ V, IsOpen V → x ∈ V → μ (V ∩ s) ≠ 0) {f g : closure s → Y}
+/-- A continuous function on the closure of a set `s` is determined by its values at almost every
+point of `s`, when every open set meeting `s` meets it in a set of positive measure. No
+measurability of `s` is needed. `IsOpen.ext_closure_of_ae_eq` and
+`MeasureTheory.NullMeasurableSet.ext_closure_of_ae_eq` are the special cases of an open set and of
+a null-measurable set. -/
+theorem _root_.MeasureTheory.ext_closure_of_forall_measure_inter_ne_zero {Y : Type*}
+    [TopologicalSpace Y] [T2Space Y] {s : Set X}
+    (hpos : ∀ x ∈ s, ∀ V, IsOpen V → x ∈ V → μ (V ∩ s) ≠ 0) {f g : closure s → Y}
     (hf : Continuous f) (hg : Continuous g)
     (h : ∀ᵐ x ∂μ, ∀ hx : x ∈ s, f ⟨x, subset_closure hx⟩ = g ⟨x, subset_closure hx⟩) :
     f = g := by
@@ -187,7 +193,7 @@ theorem ext_closure_of_ae_eq {Y : Type*} [TopologicalSpace Y] [T2Space Y] {U : S
     (hU : IsOpen U) {f g : closure U → Y} (hf : Continuous f) (hg : Continuous g)
     (h : ∀ᵐ x ∂μ, ∀ hx : x ∈ U, f ⟨x, subset_closure hx⟩ = g ⟨x, subset_closure hx⟩) :
     f = g :=
-  ext_closure_of_measure_inter_ne_zero
+  ext_closure_of_forall_measure_inter_ne_zero
     (fun x hx _ hV hxV ↦ ((hV.inter hU).measure_pos μ ⟨x, hxV, hx⟩).ne') hf hg h
 
 omit [μ.IsOpenPosMeasure] in
@@ -201,7 +207,7 @@ theorem _root_.MeasureTheory.NullMeasurableSet.ext_closure_of_ae_eq {Y : Type*}
     (hpos : ∀ x ∈ s, ∀ U ∈ 𝓝 x, μ.restrict s U ≠ 0) {f g : closure s → Y} (hf : Continuous f)
     (hg : Continuous g) (h : ∀ᵐ x ∂μ.restrict s, ∀ hx : x ∈ closure s, f ⟨x, hx⟩ = g ⟨x, hx⟩) :
     f = g :=
-  ext_closure_of_measure_inter_ne_zero
+  ext_closure_of_forall_measure_inter_ne_zero
     (fun x hx V hV hxV ↦ Measure.restrict_apply₀' (t := V) hs ▸ hpos x hx V (hV.mem_nhds hxV))
     hf hg (((ae_restrict_iff'₀ hs).1 h).mono fun _ hx hxs ↦ hx hxs (subset_closure hxs))
 
