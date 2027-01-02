@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Boundary.LocalModels
-import all TauCeti.Geometry.Manifold.Boundary.OneDimensional
+import all TauCeti.Geometry.Manifold.Boundary.OneDimensional.Basic
 
 /-!
 # Compact one-manifolds oriented by local coordinates
@@ -14,12 +14,12 @@ import all TauCeti.Geometry.Manifold.Boundary.OneDimensional
 An orientation of a one-dimensional space is given here topologically, by local coordinates
 (`TauCeti.IsOrientingCoordinates`): functions `φ x`, continuous and injective near `x`, any two of
 which induce the same order near every point where both are defined. Unlike the orientations of
-the interior by charts in `TauCeti.Geometry.Manifold.Boundary.OneDimensional`, these coordinates
-are also defined at the boundary points. At a boundary point `x` the orientation points out of `M`
-when `x` is a local maximum of `φ x`, and into `M` when it is a local minimum; exactly one of the
-two holds, and which one can be read in any orienting coordinate defined at `x`. The oriented
-count says that these two kinds of boundary points of a compact Hausdorff one-manifold are equally
-many. No smoothness is assumed. It is the topological counterpart of
+the interior by charts in `TauCeti.Geometry.Manifold.Boundary.OneDimensional.Basic`, these
+coordinates are also defined at the boundary points. At a boundary point `x` the orientation
+points out of `M` when `x` is a local maximum of `φ x`, and into `M` when it is a local minimum;
+exactly one of the two holds, and which one can be read in any orienting coordinate defined at `x`.
+The oriented count says that these two kinds of boundary points of a compact Hausdorff
+one-manifold are equally many. No smoothness is assumed. It is the topological counterpart of
 `TauCeti.ncard_setOf_signBasis_eq_one_eq_ncard_setOf_signBasis_eq_neg_one`, which needs a smooth
 structure. It is a topological input to the proof that the integral Morse boundary squares to
 zero, where the broken trajectories at the two ends of an arc of index-two trajectories carry
@@ -28,13 +28,13 @@ opposite signs.
 ## Strategy
 
 The proof reuses the cut set of the parity proof in
-`TauCeti.Geometry.Manifold.Boundary.OneDimensional`: finitely many interior points `P` cut `M`
-into arcs, each lying in a single chart. Call an end of an arc a *tail* when the orientation leaves
-its point into the arc. Along an arc the coordinates `φ z` all increase, or all decrease, with the
-chart coordinate, so of its two ends exactly one is a tail. Of the two sides of a point of `P`
-exactly one is a tail as well. Counting tails with `1` and the other ends with `-1`, every arc and
-every point of `P` therefore contribute `0`, and so do the boundary points, which are tails exactly
-when they are incoming.
+`TauCeti.Geometry.Manifold.Boundary.OneDimensional.Basic`: finitely many interior points `P`
+cut `M` into arcs, each lying in a single chart. Call an end of an arc a *tail* when the
+orientation leaves its point into the arc. Along an arc the coordinates `φ z` all increase, or all
+decrease, with the chart coordinate, so of its two ends exactly one is a tail. Of the two sides of
+a point of `P` exactly one is a tail as well. Counting tails with `1` and the other ends with `-1`,
+every arc and every point of `P` therefore contribute `0`, and so do the boundary points, which
+are tails exactly when they are incoming.
 
 ## Main results
 

@@ -19,6 +19,13 @@ This file collects the elementary geometry of the one-dimensional closed half-li
   sending `r` to the point with zeroth coordinate `max r 0`, and its smoothness on `Ici 0`
   (`TauCeti.EuclideanHalfSpace.contMDiffOn_normalRay`) and along nonnegative `C^k` functions
   (`ContMDiff.normalRay`).
+* `TauCeti.EuclideanHalfSpace.symm_normalRay_coord`, `TauCeti.EuclideanHalfSpace.injOn_coord` and
+  `TauCeti.EuclideanHalfSpace.continuousOn_coord`: a point of a chart domain is recovered from its
+  normal coordinate, and the normal coordinate of a chart into `EuclideanHalfSpace 1` is injective
+  and continuous on the chart source.
+* `TauCeti.EuclideanHalfSpace.reflectChart`: reversal `s ↦ C - s` of the normal coordinate on the
+  open interval `(0, C)`, as an open partial homeomorphism of `EuclideanHalfSpace 1`, with its
+  action on points and coordinates.
 * `TauCeti.openHalfLineInclusion`, `TauCeti.contMDiff_openHalfLineInclusion`: the smooth inclusion
   of `(0, ∞)` into `EuclideanHalfSpace 1`.
 -/
@@ -119,6 +126,90 @@ theorem contMDiffOn_normalRay {k : WithTop ℕ∞} :
     fun r hr ↦ ?_).congr fun r _ ↦ normalRay_eq_symm r
   rw [mem_preimage, range_modelWithCornersEuclideanHalfSpace, mem_ofPred_eq]
   simpa using hr
+
+section Chart
+
+variable {M : Type*} [TopologicalSpace M] {e : OpenPartialHomeomorph M (EuclideanHalfSpace 1)}
+
+/-- A point of a chart domain is recovered from its normal coordinate. -/
+theorem symm_normalRay_coord {y : M} (hy : y ∈ e.source) :
+    e.symm (normalRay ((e y).val 0)) = y := by
+  rw [normalRay_normalCoord, e.left_inv hy]
+
+/-- The normal coordinate is injective on the source of a chart into `EuclideanHalfSpace 1`. -/
+theorem injOn_coord : InjOn (fun y ↦ (e y).val 0) e.source := fun y hy z hz h ↦ by
+  rw [← symm_normalRay_coord hy, ← symm_normalRay_coord hz]
+  exact congrArg (fun s ↦ e.symm (normalRay s)) h
+
+/-- The normal coordinate is continuous on the source of a chart into `EuclideanHalfSpace 1`. -/
+theorem continuousOn_coord : ContinuousOn (fun y ↦ (e y).val 0) e.source := by
+  have h : Continuous fun t : EuclideanHalfSpace 1 ↦ t.val 0 := by fun_prop
+  exact h.comp_continuousOn e.continuousOn
+
+end Chart
+
+/-- Reversal of the normal coordinate `s ↦ C - s` on the open interval `(0, C)`, as an open
+partial homeomorphism of the half-line `EuclideanHalfSpace 1`. -/
+noncomputable def reflectChart (C : ℝ) :
+    OpenPartialHomeomorph (EuclideanHalfSpace 1) (EuclideanHalfSpace 1) where
+  toFun := fun w => normalRay (C - w.val 0)
+  invFun := fun w => normalRay (C - w.val 0)
+  source := {w | 0 < w.val 0 ∧ w.val 0 < C}
+  target := {w | 0 < w.val 0 ∧ w.val 0 < C}
+  map_source' := fun w hw => by
+    simp only [Set.mem_ofPred_eq] at hw ⊢
+    rw [normalRay_coe_apply_of_nonneg (by linarith [hw.2])]
+    exact ⟨by linarith [hw.2], by linarith [hw.1]⟩
+  map_target' := fun w hw => by
+    simp only [Set.mem_ofPred_eq] at hw ⊢
+    rw [normalRay_coe_apply_of_nonneg (by linarith [hw.2])]
+    exact ⟨by linarith [hw.2], by linarith [hw.1]⟩
+  left_inv' := fun w hw => by
+    simp only [Set.mem_ofPred_eq] at hw
+    rw [normalRay_coe_apply_of_nonneg (by linarith [hw.2])]
+    rw [show C - (C - w.val 0) = w.val 0 by ring, normalRay_normalCoord]
+  right_inv' := fun w hw => by
+    simp only [Set.mem_ofPred_eq] at hw
+    rw [normalRay_coe_apply_of_nonneg (by linarith [hw.2])]
+    rw [show C - (C - w.val 0) = w.val 0 by ring, normalRay_normalCoord]
+  open_source := by
+    have hc : Continuous fun w : EuclideanHalfSpace 1 => w.val 0 := by fun_prop
+    exact isOpen_Ioo.preimage hc
+  open_target := by
+    have hc : Continuous fun w : EuclideanHalfSpace 1 => w.val 0 := by fun_prop
+    exact isOpen_Ioo.preimage hc
+  continuousOn_toFun := by
+    have hc : Continuous fun w : EuclideanHalfSpace 1 => w.val 0 := by fun_prop
+    exact (continuous_normalRay.comp (continuous_const.sub hc)).continuousOn
+  continuousOn_invFun := by
+    have hc : Continuous fun w : EuclideanHalfSpace 1 => w.val 0 := by fun_prop
+    exact (continuous_normalRay.comp (continuous_const.sub hc)).continuousOn
+
+/-- On a point `w` of the half-line with coordinate `s = w.val 0`, `reflectChart C` sends `w` to
+`normalRay (C - s)`; when `s ≤ C`, `reflectChart_coord` gives the coordinate `C - s`. -/
+lemma reflectChart_apply (C : ℝ) (w : EuclideanHalfSpace 1) :
+    reflectChart C w = normalRay (C - w.val 0) := (rfl)
+
+@[simp]
+lemma reflectChart_source (C : ℝ) :
+    (reflectChart C).source = {w : EuclideanHalfSpace 1 | 0 < w.val 0 ∧ w.val 0 < C} := (rfl)
+
+@[simp]
+lemma reflectChart_target (C : ℝ) :
+    (reflectChart C).target = {w : EuclideanHalfSpace 1 | 0 < w.val 0 ∧ w.val 0 < C} := (rfl)
+
+@[simp]
+lemma reflectChart_symm (C : ℝ) : (reflectChart C).symm = reflectChart C := (rfl)
+
+/-- On the half-line, the coordinate of the reflected point is `C - s` when `s ≤ C`. -/
+@[simp]
+lemma reflectChart_coord {C : ℝ} {w : EuclideanHalfSpace 1} (hw : w.val 0 ≤ C) :
+    (reflectChart C w).val 0 = C - w.val 0 := by
+  rw [reflectChart_apply, normalRay_coe_apply_of_nonneg (by linarith)]
+
+lemma reflectChart_apply_normalRay (C s : ℝ) (hs : 0 ≤ s) :
+    reflectChart C (normalRay s) = normalRay (C - s) := by
+  rw [reflectChart_apply, normalRay_coe_apply_of_nonneg hs]
 
 end EuclideanHalfSpace
 

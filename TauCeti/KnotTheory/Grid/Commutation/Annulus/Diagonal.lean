@@ -12,6 +12,7 @@ import Mathlib.Algebra.CharP.Two
 import Mathlib.RingTheory.MvPolynomial.Basic
 import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
 import TauCeti.KnotTheory.Grid.Rectangle.Swap
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # The diagonal coefficient of the commutation chain-map equation
@@ -231,7 +232,7 @@ private theorem sum_rectangleInitialPentagonSameSideOrder_eq (x : GridState n) :
     · rw [GridRectangleInitialPentagonDecomposition.pentagon_toGridRectangleBetween,
         GridRectangleBetween.bottom_def, ← hleft, D.first.map_left, hthin, h₁]
   have hne : finRotate n C.column ≠ finRotate n (finRotate n C.column) :=
-    (Grid.finRotate_ne_self (C.one_lt) _).symm
+    (Fin.finRotate_ne_self (C.one_lt) _).symm
   split
   next h =>
     obtain ⟨hs, hX⟩ := h
@@ -296,7 +297,7 @@ private theorem sum_initialPentagonRectangleSameSideOrder_eq (x : GridState n) :
     · rw [GridInitialPentagonRectangleDecomposition.pentagon_toGridRectangleBetween,
         GridRectangleBetween.top_def, h₂]
   have hne : finRotate n C.column ≠ finRotate n (finRotate n C.column) :=
-    (Grid.finRotate_ne_self (C.one_lt) _).symm
+    (Fin.finRotate_ne_self (C.one_lt) _).symm
   split
   next h =>
     obtain ⟨hs, hX⟩ := h
@@ -370,7 +371,7 @@ private theorem sum_rectanglePentagonOppositeSideOrder_eq (x : GridState n) :
     have hn := C.one_lt
     have hd := x.apply_transpose_apply (finRotate n C.turnRow)
     have hbd : finRotate n C.column ≠ x.transpose (finRotate n C.turnRow) :=
-      fun h => Grid.finRotate_ne_self hn _ (hd.symm.trans ((congrArg x.toPerm h).symm.trans hs))
+      fun h => Fin.finRotate_ne_self hn _ (hd.symm.trans ((congrArg x.toPerm h).symm.trans hs))
     let D₀ : GridRectanglePentagonDecomposition C.column C.turnRow x x :=
       ⟨x.swapColumns (finRotate n C.column) (x.transpose (finRotate n C.turnRow)),
         GridRectangleBetween.ofSwapColumns _ _ _ _ hbd rfl,
@@ -381,7 +382,7 @@ private theorem sum_rectanglePentagonOppositeSideOrder_eq (x : GridState n) :
             simp only [GridRectangleBetween.ofSwapColumns_bottom,
               GridRectangleBetween.ofSwapColumns_top, GridState.swapColumns_apply,
               Equiv.swap_apply_left, Equiv.swap_apply_right, hd, hs]
-            exact Grid.left_mem_cIco (Grid.finRotate_ne_self hn _).symm)⟩
+            exact Grid.left_mem_cIco (Fin.finRotate_ne_self hn _).symm)⟩
     have hD₀ : D₀ ∈ G.rectanglePentagonOppositeSideOrder C x := by
       refine (G.mem_rectanglePentagonOppositeSideOrder_iff_markings C x D₀).2 ⟨?_, ?_, hX⟩
       · simp [D₀, GridRectanglePentagonDecomposition.rectangle,
@@ -441,7 +442,7 @@ private theorem sum_initialPentagonRectangleOppositeSideOrder_eq (x : GridState 
     have hn := C.one_lt
     have hf := x.apply_transpose_apply (finRotate n C.turnRow)
     have hbf : finRotate n C.column ≠ x.transpose (finRotate n C.turnRow) :=
-      fun h => Grid.finRotate_ne_self hn _ (hf.symm.trans ((congrArg x.toPerm h).symm.trans hs))
+      fun h => Fin.finRotate_ne_self hn _ (hf.symm.trans ((congrArg x.toPerm h).symm.trans hs))
     let D₀ : GridInitialPentagonRectangleDecomposition C.column C.turnRow x x :=
       ⟨⟨x.swapColumns (finRotate n C.column)
             (x.transpose (finRotate n C.turnRow)),
@@ -451,7 +452,7 @@ private theorem sum_initialPentagonRectangleOppositeSideOrder_eq (x : GridState 
         GridRectangleBetween.ofSwapColumns_left .., by
           simp only [GridRectangleBetween.ofSwapColumns_bottom,
             GridRectangleBetween.ofSwapColumns_top, hf, hs]
-          exact Grid.left_mem_cIco (Grid.finRotate_ne_self hn _).symm⟩
+          exact Grid.left_mem_cIco (Fin.finRotate_ne_self hn _).symm⟩
     have hD₀ : D₀ ∈ G.initialPentagonRectangleOppositeSideOrder C x := by
       refine (G.mem_initialPentagonRectangleOppositeSideOrder_iff_markings C x D₀).2
         ⟨?_, ?_, hX⟩
@@ -511,7 +512,7 @@ private theorem sum_rectangleInitialPentagonOppositeSideOrder_eq (x : GridState 
     have hn := C.one_lt
     have hc := x.apply_transpose_apply C.turnRow
     have hcb : x.transpose C.turnRow ≠ finRotate n C.column := fun h =>
-      Grid.finRotate_ne_self hn C.turnRow (hs.symm.trans (h ▸ hc))
+      Fin.finRotate_ne_self hn C.turnRow (hs.symm.trans (h ▸ hc))
     let D₀ : GridRectangleInitialPentagonDecomposition C.column C.turnRow x x :=
       ⟨⟨x.swapColumns (x.transpose C.turnRow) (finRotate n C.column),
           GridRectangleBetween.ofSwapColumns _ _ _ _ hcb rfl,
@@ -521,7 +522,7 @@ private theorem sum_rectangleInitialPentagonOppositeSideOrder_eq (x : GridState 
           simp only [GridRectangleBetween.ofSwapColumns_bottom,
             GridRectangleBetween.ofSwapColumns_top, GridState.swapColumns_apply,
             Equiv.swap_apply_left, Equiv.swap_apply_right, hc, hs]
-          exact Grid.left_mem_cIco (Grid.finRotate_ne_self hn _).symm⟩
+          exact Grid.left_mem_cIco (Fin.finRotate_ne_self hn _).symm⟩
     have hD₀ : D₀ ∈ G.rectangleInitialPentagonOppositeSideOrder C x := by
       refine (G.mem_rectangleInitialPentagonOppositeSideOrder_iff_markings C x D₀).2
         ⟨?_, ?_, hX⟩
@@ -573,12 +574,12 @@ private theorem sum_pentagonRectangleOppositeSideOrder_eq (x : GridState n) :
     have hn := C.one_lt
     have hc := x.apply_transpose_apply C.turnRow
     have hcb : x.transpose C.turnRow ≠ finRotate n C.column := fun h =>
-      Grid.finRotate_ne_self hn C.turnRow (hs.symm.trans (h ▸ hc))
+      Fin.finRotate_ne_self hn C.turnRow (hs.symm.trans (h ▸ hc))
     let D₀ : GridPentagonRectangleDecomposition C.column C.turnRow x x :=
       ⟨x.swapColumns (x.transpose C.turnRow) (finRotate n C.column),
         GridPentagonBetween.ofSwapColumns x _ hcb (by
           rw [hc, hs]
-          exact Grid.left_mem_cIco (Grid.finRotate_ne_self hn _).symm),
+          exact Grid.left_mem_cIco (Fin.finRotate_ne_self hn _).symm),
         GridRectangleBetween.ofSwapColumns _ x _ _ hcb.symm
           (by rw [GridState.swapColumns_comm _ _ x, GridState.swapColumns_swapColumns])⟩
     have hD₀ : D₀ ∈ G.pentagonRectangleOppositeSideOrder C x := by
@@ -656,7 +657,7 @@ theorem sum_rectanglePentagonSameSideOrder_add_sum_rectangleInitialPentagonSameS
   have hab : x C.column ≠ x (finRotate n C.column) := fun h =>
     C.column_ne_next (x.toPerm.injective h)
   have hbb : x (finRotate n (finRotate n C.column)) ≠ x (finRotate n C.column) := fun h =>
-    Grid.finRotate_ne_self (C.one_lt) _ (x.toPerm.injective h)
+    Fin.finRotate_ne_self (C.one_lt) _ (x.toPerm.injective h)
   by_cases hp : x (finRotate n C.column) = C.turnRow
   · -- Only the terms whose pentagon starts in the turn row survive, one on each side.
     rw [hp] at hab hbb ⊢

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Global
-public import TauCeti.Geometry.Manifold.Boundary.OneDimensional
+public import TauCeti.Geometry.Manifold.Boundary.OneDimensional.Basic
 import TauCeti.Geometry.Manifold.Boundary.Collar.Topological
 import TauCeti.Topology.Instances.Real.IcoScale
 import TauCeti.Topology.OpenPartialHomeomorph.Constructions
@@ -22,7 +22,7 @@ trajectory a neighbourhood homeomorphic to an open subset of a line. This file a
 models into an atlas modelled on the half-line `EuclideanHalfSpace 1`
 (`TauCeti.exists_chartedSpace_euclideanHalfSpace_one_boundary_eq`), and transfers to these spaces
 the counts of boundary points of compact one-dimensional manifolds from
-`TauCeti.Geometry.Manifold.Boundary.OneDimensional`:
+`TauCeti.Geometry.Manifold.Boundary.OneDimensional.Basic`:
 
 * the points with a half-open model are finitely many
   (`TauCeti.finite_of_forall_exists_homeomorph_Ico`) and, in a Hausdorff space, even in number

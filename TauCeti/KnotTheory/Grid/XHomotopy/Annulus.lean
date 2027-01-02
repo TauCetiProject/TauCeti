@@ -7,6 +7,7 @@ module
 
 public import TauCeti.KnotTheory.Grid.XHomotopy.Basic
 import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # The diagonal of the `X`-marking anticommutator
@@ -177,8 +178,8 @@ private theorem univ_product_inter_XSet_eq_singleton_iff (k : Fin n) (s : Finset
 `∂⁻ ∘ H_k + H_k ∘ ∂⁻` are exactly the two thin annuli through `X_k`. -/
 private theorem XHomotopyDecompositions_self (hn : 1 < n) (k : Fin n) (x : GridState n) :
     G.XHomotopyDecompositions k x x =
-      {columnAnnulus x k (Grid.finRotate_ne_self hn k).symm,
-        rowAnnulus x (G.X k) (Grid.finRotate_ne_self hn (G.X k)).symm} := by
+      {columnAnnulus x k (Fin.finRotate_ne_self hn k).symm,
+        rowAnnulus x (G.X k) (Fin.finRotate_ne_self hn (G.X k)).symm} := by
   ext D
   rw [G.mem_XHomotopyDecompositions_iff_of_disjoint k D
     (D.first.disjoint_coveredSquares D.second), Finset.mem_insert, Finset.mem_singleton]

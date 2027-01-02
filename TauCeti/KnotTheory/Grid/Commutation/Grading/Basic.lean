@@ -13,6 +13,7 @@ public import TauCeti.KnotTheory.Grid.Grading.Unblocked.Chain
 public import TauCeti.KnotTheory.Grid.Rectangle.Swap
 import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
 import TauCeti.KnotTheory.Grid.CyclicInterval.Subdivision
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # Grading changes across grid commutation pentagons
@@ -329,7 +330,7 @@ private theorem maslovOℤ_swapColumns_of_isEmpty_aux {a s : Fin n} {x y : GridS
   have hn : 1 < n := by
     by_contra hn
     exact P.left_ne (Fin.ext (by have := P.left.isLt; have := (finRotate n a).isLt; omega))
-  have hab : a ≠ b := (Grid.finRotate_ne_self hn a).symm
+  have hab : a ≠ b := (Fin.finRotate_ne_self hn a).symm
   have hOab : G.O a ≠ G.O b := G.O.toPerm.injective.ne hab
   -- The underlying empty rectangle of `P` is a rectangle of the commuted diagram from `x` to `y`,
   -- so `M_O'(x) - M_O'(y) = 1 - 2 #(𝕆' ∩ r)`.
