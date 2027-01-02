@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Lower.Gr
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SourceForms
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.BesselPoincare
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GoodForms.Basic
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 
 /-!
 # The Poincaré map of an admissible datum
@@ -24,10 +23,11 @@ Petersson inner product.
 
 The archimedean type `(μ, k)` (as in `Good/Forms.lean`) and the grading constant `c` are
 parameters; finite-dimensionality of `Y₀.principalForms μ k …` is a typeclass hypothesis. Here `c`
-is the constant of the generic unipotent character `ψ_U(u) = ψ(½ W.j tr(𝔢 u))` (with `𝔢` the shift
-of `D.sourceGrading W c`), so it enters the Bessel period and the Poincaré map although the Bessel
-subgroup `R₀` does not depend on it. Once `k` is taken to be the discrete-series cusp kernel of
-`2ς`, `c` is fixed to the grading constant of the chain, and `(g, t)` is chosen from the Bessel
+is the parameter of the unipotent character `ψ_U(u) = ψ(½ W.j tr(𝔢 u))` (with `𝔢` the shift of
+`D.sourceGrading W c`; it becomes generic once `c` is fixed to the nonzero, conjugation-fixed
+grading constant of the chain), so it enters the Bessel period and the Poincaré map although the
+Bessel subgroup `R₀` does not depend on it. Once `k` is taken to be the discrete-series cusp kernel
+of `2ς`, `c` is fixed to the grading constant of the chain, and `(g, t)` is chosen from the Bessel
 unfolding, `poincareAt` becomes the Poincaré map `𝒫` entering the seesaw identity and the
 normalised Poincaré maps.
 
@@ -40,8 +40,6 @@ normalised Poincaré maps.
 
 ## Main results
 
-* `TauCeti.OneSidedBound.AdmissibleData.continuous_apply_sourceWeightRep`: `z ↦ t (ρ(z) v)` is
-  continuous for every linear form `t` on the source Weyl module.
 * `TauCeti.OneSidedBound.AdmissibleData.isBesselEquivariant_besselSourceFn`: `𝒲_φ` is equivariant
   on `R₀(𝔸)` for every source form `φ`.
 * `TauCeti.OneSidedBound.AdmissibleData.coe_poincareAt_apply`: the underlying function of
@@ -86,15 +84,6 @@ local notation "X₀" => FramedHermitianSpace.standard (P.hostField (22 * D.e)) 
 variable [DecidableEq (InfinitePlace (P.hostField (22 * D.e)))]
   [∀ τ : InfinitePlace (P.hostField (22 * D.e)),
     DecidableEq (BoundedSSYT (3 ^ D.e' + 1 - 2 ^ D.e) (D.sourceWeightDiagram τ))]
-
-/-- Matrix coefficients `z ↦ t (D.sourceWeightRep z v)` of the source weight representation are
-continuous for every linear form `t` on the source Weyl module. -/
-theorem continuous_apply_sourceWeightRep
-    (t : WeylCoord (fun _ : InfinitePlace E ↦ n₀) D.sourceWeightDiagram →ₗ[ℂ] ℂ)
-    (v : WeylCoord (fun _ : InfinitePlace E ↦ n₀) D.sourceWeightDiagram) :
-    Continuous fun z ↦ t (D.sourceWeightRep z v) :=
-  t.continuous_of_finiteDimensional.comp
-    ((P.hostCMType (22 * D.e)).continuous_schurWeightRep_apply n₀ D.sourceWeightDiagram 0 v)
 
 variable (W : WeilData (P.hostCMType (22 * D.e))) (c : P.hostField (22 * D.e))
 
@@ -266,21 +255,9 @@ theorem eq_poincareAt_iff
           D.besselPeriod W c η t g φ y.val.val := by
   let eP := (D.lowerChainSpace W 0).principalFormsEquiv μ k
     (fun w : D.auxiliaryPrimePlaces ↦ w.val)
-  refine (LinearMap.ext_iff.trans <| forall_congr' fun φ ↦ ?_)
-  have hP : eP (D.poincareAt W c η t g μ k ν φ) =
-      (D.lowerChainSpace W 0).besselPoincareMap (D.sourceGrading W c) η
-        D.odd_lowerChainStringLength_zero
-        (continuous_coeHom_compAddChar_adeleAddChar_mulShift (algebraMap E 𝔸[E] (W.j / 2)))
-        (coeHom_compAddChar_adeleAddChar_mulShift_algebraMap (W.j / 2))
-        (D.continuous_apply_sourceWeightRep t) g μ k
-        (residueLevel E (D.LowerChainIndex 0) (fun w : D.auxiliaryPrimePlaces ↦ w.val) ⊥) ν
-        (Submodule.inclusion
-          ((X₀).algebraicModularFormsOfLevel_le_algebraicModularForms
-            D.sourceWeightRep 1) φ) :=
-    Subtype.ext ((FramedHermitianSpace.coe_principalFormsEquiv_apply _).trans
-      (D.coe_poincareAt_apply W c η t g μ k ν φ))
-  refine eP.injective.eq_iff.symm.trans ?_
-  refine (congrArg (eP (Q φ) = ·) hP).to_iff.trans ?_
+  unfold poincareAt
+  refine (eP.eq_toLinearMap_symm_comp Q _).trans
+    (LinearMap.ext_iff.trans <| forall_congr' fun φ ↦ ?_)
   refine ((D.lowerChainSpace W 0).eq_besselPoincareMap_apply_iff (D.sourceGrading W c) η
     D.odd_lowerChainStringLength_zero
     (continuous_coeHom_compAddChar_adeleAddChar_mulShift (algebraMap E 𝔸[E] (W.j / 2)))
@@ -288,13 +265,12 @@ theorem eq_poincareAt_iff
     (D.continuous_apply_sourceWeightRep t) g μ k
     (residueLevel E (D.LowerChainIndex 0) (fun w : D.auxiliaryPrimePlaces ↦ w.val) ⊥) ν _ _).trans
     (eP.surjective.forall.trans (forall_congr' fun y ↦ ?_))
-  have hy : (eP y).val = y.val.val := FramedHermitianSpace.coe_principalFormsEquiv_apply y
-  have hQ : (eP (Q φ)).val = (Q φ).val.val :=
-    FramedHermitianSpace.coe_principalFormsEquiv_apply (Q φ)
-  rw [hy, hQ]
+  simp only [eP, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    FramedHermitianSpace.coe_principalFormsEquiv_apply]
   rfl
 
 /-- **Scaling the linear form scales the Poincaré map**: `𝒫_{g, a t} = a 𝒫_{g, t}`. -/
+@[simp]
 theorem poincareAt_smul (a : ℂ) :
     D.poincareAt W c η (a • t) g μ k ν = a • D.poincareAt W c η t g μ k ν := by
   unfold poincareAt

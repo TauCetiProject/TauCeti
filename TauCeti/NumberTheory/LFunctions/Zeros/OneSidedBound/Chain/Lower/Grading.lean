@@ -127,9 +127,10 @@ theorem besselGroup_lowerChainGrading_eq_top_of_le (W : WeilData (P.hostCMType (
 `D.lowerChainSpace W 0`, presented as the definite source block `Fin (3 ^ D.e' + 1 - 2 ^ D.e)`
 and the string of odd length `2 ^ D.e - 1`.
 
-The constant `c` is the parameter of the generic unipotent character `ψ_U(u) = ψ(½ W.j tr(𝔢 u))`
-of `Y₀` (where `𝔢` is the shift of the grading), so `c` enters the Bessel period and Poincaré map
-although the Bessel subgroup `R₀` does not depend on it (`besselGroup_sourceGrading_eq`). -/
+The constant `c` is the parameter of the unipotent character `ψ_U(u) = ψ(½ W.j tr(𝔢 u))` of `Y₀`
+(where `𝔢` is the shift of the grading; it is generic when `c` is the intended nonzero,
+conjugation-fixed chain constant), so `c` enters the Bessel period and Poincaré map although the
+Bessel subgroup `R₀` does not depend on it (`besselGroup_sourceGrading_eq`). -/
 noncomputable def sourceGrading (W : WeilData (P.hostCMType (22 * D.e))) (c : E) :
     (D.lowerChainSpace W 0).gram.Grading (Fin n₀) (D.lowerChainStringLength 0) (D.N : E) c where
   indexEquiv := Equiv.sumCongr (finCongr D.lowerChainDefiniteRank_zero) (Equiv.refl _)
@@ -149,8 +150,8 @@ theorem sourceGrading_indexEquiv (W : WeilData (P.hostCMType (22 * D.e))) (c : E
 `Y₀`. -/
 @[simp]
 theorem grade_sourceGrading (W : WeilData (P.hostCMType (22 * D.e))) (c : E) :
-    (D.sourceGrading W c).grade = (D.lowerChainGrading W 0 c).grade := by
-  ext (i | i) <;> simp [Matrix.Grading.grade_def]
+    (D.sourceGrading W c).grade = (D.lowerChainGrading W 0 c).grade :=
+  (D.sourceGrading W c).grade_eq_of_symm_inr (D.lowerChainGrading W 0 c) fun _ ↦ rfl
 
 /-- The Bessel subgroup `R₀` of `Y₀` for `sourceGrading` agrees with that of
 `lowerChainGrading W 0 c'`. -/

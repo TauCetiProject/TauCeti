@@ -141,6 +141,31 @@ theorem grade_def : Y.grade = gradedGrade X m ∘ Y.indexEquiv := (rfl)
     Y.grade (Y.indexEquiv.symm (.inr a)) = m - 1 - 2 * a := by
   simp [grade_def]
 
+/-- **The grade depends on the grading only through the string indices
+`indexEquiv.symm (.inr b)`.** Two gradings on the same index type that identify the string in the
+same way assign the same grade to every index. -/
+theorem grade_eq_of_symm_inr {X' : Type*} [DecidableEq X'] {J' : Matrix ι ι R} {N' c' : R}
+    (Y' : J'.Grading X' m N' c')
+    (h : ∀ b : Fin m, Y.indexEquiv.symm (.inr b) = Y'.indexEquiv.symm (.inr b)) :
+    Y.grade = Y'.grade := by
+  ext i
+  rw [grade_def, grade_def, Function.comp_apply, Function.comp_apply]
+  cases hi : Y.indexEquiv i with
+  | inl x =>
+    cases hi' : Y'.indexEquiv i with
+    | inl x' => simp
+    | inr b =>
+      have hbi : Y.indexEquiv.symm (.inr b) = i :=
+        (h b).trans ((Equiv.symm_apply_eq _).2 hi'.symm)
+      have := congrArg Y.indexEquiv hbi
+      simp [hi] at this
+  | inr b =>
+    have hbi : Y'.indexEquiv i = .inr b :=
+      (Equiv.apply_eq_iff_eq _).1 (by
+        rw [Equiv.symm_apply_apply]
+        exact (((Equiv.symm_apply_eq _).2 hi.symm).symm.trans (h b)))
+    simp [hbi, gradedGrade_inr]
+
 /-- **`J` pairs only opposite grades.** -/
 theorem gram_apply_eq_zero_of_grade_add_ne_zero {i j : ι} (h : Y.grade i + Y.grade j ≠ 0) :
     J i j = 0 := by

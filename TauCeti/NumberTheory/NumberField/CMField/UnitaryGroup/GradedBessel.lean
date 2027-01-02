@@ -226,59 +226,32 @@ theorem besselGroup_eq_top_of_eq_zero (hm : m = 0) : V.besselGroup Y = ⊤ :=
 /-- **The adelic Bessel group depends on the grading only through the string indices
 `indexEquiv.symm (.inr b)`.** Two gradings of the same Gram matrix that identify the string in the
 same way — in particular two gradings differing by reindexing the definite block or changing the
-constant `c` — have the same Bessel group. -/
-theorem besselGroup_congr_of_symm_inr {X' : Type*} [Fintype X'] [DecidableEq X'] {c' : E}
-    (Y' : V.gram.Grading X' m N c')
+parameters `N` or `c` — have the same Bessel group. -/
+theorem besselGroup_congr_of_symm_inr {X' : Type*} [Fintype X'] [DecidableEq X'] {N' c' : E}
+    (Y' : V.gram.Grading X' m N' c')
     (h : ∀ b : Fin m, Y.indexEquiv.symm (.inr b) = Y'.indexEquiv.symm (.inr b)) :
     V.besselGroup Y = V.besselGroup Y' := by
-  have hgrade (i : ι) : Y.grade i = Y'.grade i := by
-    rw [Matrix.Grading.grade_def, Matrix.Grading.grade_def]
-    simp only [Function.comp_apply]
-    cases hi : Y.indexEquiv i with
-    | inl x =>
-      cases hi' : Y'.indexEquiv i with
-      | inl x' => simp
-      | inr b =>
-        have hbi : Y.indexEquiv.symm (.inr b) = i :=
-          (h b).trans ((Equiv.symm_apply_eq _).2 hi'.symm)
-        have := congrArg Y.indexEquiv hbi
-        simp [hi] at this
-    | inr b =>
-      have hbi : Y'.indexEquiv i = .inr b :=
-        (Equiv.apply_eq_iff_eq _).1 (by
-          rw [Equiv.symm_apply_apply]
-          exact (((Equiv.symm_apply_eq _).2 hi.symm).symm.trans (h b)))
-      simp [hbi, gradedGrade_inr]
+  have hgrade : Y.grade = Y'.grade := Y.grade_eq_of_symm_inr Y' h
+  let e : X ⊕ Fin m ≃ X' ⊕ Fin m := Y.indexEquiv.symm.trans Y'.indexEquiv
   have hpart {R : Type u} [CommRing R] [StarRing R] [Algebra E R] (M : Matrix ι ι R)
       (u : unitaryGroupOf (gradedGram X m (algebraMap E R N)))
-      (u' : unitaryGroupOf (gradedGram X' m (algebraMap E R N)))
+      (u' : unitaryGroupOf (gradedGram X' m (algebraMap E R N')))
       (hu : ((u : GL (X ⊕ Fin m) R) : Matrix (X ⊕ Fin m) (X ⊕ Fin m) R) =
         M.submatrix Y.indexEquiv.symm Y.indexEquiv.symm)
       (hu' : ((u' : GL (X' ⊕ Fin m) R) : Matrix (X' ⊕ Fin m) (X' ⊕ Fin m) R) =
         M.submatrix Y'.indexEquiv.symm Y'.indexEquiv.symm) :
       u ∈ gradedBesselGroup X m _ ↔ u' ∈ gradedBesselGroup X' m _ := by
     simp only [mem_gradedBesselGroup_iff, hu, hu', Matrix.submatrix_apply]
-    constructor
-    · intro hM i b hb hib
-      have hg := hgrade (Y'.indexEquiv.symm i)
-      simp only [Matrix.Grading.grade_def, Function.comp_apply, Equiv.apply_symm_apply] at hg
-      have hbi := hM (Y.indexEquiv (Y'.indexEquiv.symm i)) b (by simpa [gradedGrade_inr] using hb)
-        (by simpa [hg, gradedGrade_inr] using hib)
-      rw [Equiv.symm_apply_apply, h b] at hbi
-      rw [hbi, Matrix.one_apply, Matrix.one_apply]
-      have : Y.indexEquiv (Y'.indexEquiv.symm i) = .inr b ↔ i = .inr b := by
-        rw [← Equiv.eq_symm_apply, h b, Equiv.symm_apply_eq, Equiv.apply_symm_apply]
-      simp [this]
-    · intro hM i b hb hib
-      have hg := hgrade (Y.indexEquiv.symm i)
-      simp only [Matrix.Grading.grade_def, Function.comp_apply, Equiv.apply_symm_apply] at hg
-      have hbi := hM (Y'.indexEquiv (Y.indexEquiv.symm i)) b (by simpa [gradedGrade_inr] using hb)
-        (by simpa [← hg, gradedGrade_inr] using hib)
-      rw [Equiv.symm_apply_apply, ← h b] at hbi
-      rw [hbi, Matrix.one_apply, Matrix.one_apply]
-      have : Y'.indexEquiv (Y.indexEquiv.symm i) = .inr b ↔ i = .inr b := by
-        rw [← Equiv.eq_symm_apply, ← h b, Equiv.symm_apply_eq, Equiv.apply_symm_apply]
-      simp [this]
+    refine Equiv.forall_congr e fun i ↦ forall_congr' fun b ↦ ?_
+    have he_inr : e (.inr b) = .inr b := by simp [e, h b]
+    have hg : gradedGrade X' m (e i) = gradedGrade X m i := by
+      simpa [e, Matrix.Grading.grade_def] using (congrFun hgrade (Y.indexEquiv.symm i)).symm
+    have hone : (1 : Matrix (X' ⊕ Fin m) (X' ⊕ Fin m) R) (e i) (.inr b) =
+        (1 : Matrix (X ⊕ Fin m) (X ⊕ Fin m) R) i (.inr b) := by
+      rw [← he_inr]
+      exact congrFun (congrFun (Matrix.submatrix_one_equiv e) i) (.inr b)
+    rw [hg, hone]
+    simp [e, h b]
   refine Subgroup.ext fun g ↦ ?_
   rw [mem_besselGroup_iff, mem_besselGroup_iff]
   exact and_congr
@@ -287,9 +260,9 @@ theorem besselGroup_congr_of_symm_inr {X' : Type*} [Fintype X'] [DecidableEq X']
 
 /-- **The adelic Bessel group depends on the grading only through its identification
 `indexEquiv`.** Two gradings of the same Gram matrix with the same `indexEquiv` — in particular
-two gradings differing only in the constant `c` — have the same Bessel group, because the graded
-coordinates and the graded Bessel group of the matrix do not see `c`. -/
-theorem besselGroup_congr {c' : E} (Y' : V.gram.Grading X m N c')
+two gradings differing only in the parameters `N` or `c` — have the same Bessel group, because the
+graded coordinates and the graded Bessel group of the matrix do not see `N` or `c`. -/
+theorem besselGroup_congr {N' c' : E} (Y' : V.gram.Grading X m N' c')
     (h : Y.indexEquiv = Y'.indexEquiv) : V.besselGroup Y = V.besselGroup Y' :=
   V.besselGroup_congr_of_symm_inr Y Y' fun b ↦ by rw [h]
 

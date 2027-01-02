@@ -79,6 +79,7 @@ theorem even_lowerChainStringLength_iff {j : ℕ} (hj : j < m) :
   rw [lowerChainStringLength_def, Nat.even_sub' (by omega : j ≤ m - 1), iff_true_left hm']
 
 /-- At the initial stage `0`, the string has odd length `m - 1`. -/
+@[simp]
 theorem odd_lowerChainStringLength_zero : Odd (D.lowerChainStringLength 0) := by
   rw [← Nat.not_even_iff_odd, D.even_lowerChainStringLength_iff (pow_pos two_pos D.e)]
   simp

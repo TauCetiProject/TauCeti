@@ -36,6 +36,8 @@ semistandard tableaux of the source diagrams.
 
 ## Main results
 
+* `TauCeti.OneSidedBound.AdmissibleData.continuous_apply_sourceWeightRep`: matrix coefficients of
+  the source weight representation are continuous.
 * `TauCeti.OneSidedBound.AdmissibleData.mem_sourceForms_iff`: a coinduced function is a source form
   exactly when it is invariant under right translation by the source level.
 * `TauCeti.OneSidedBound.AdmissibleData.mackeySubgroup_sourceLevel_eq_bot`: the source level is
@@ -127,6 +129,15 @@ abbrev sourceWeightRep :
     Representation ℂ (infiniteAdelicUnitaryGroup E (1 : Fin n₀ → ℤˣ))
       (WeylCoord (fun _ : InfinitePlace E ↦ n₀) D.sourceWeightDiagram) :=
   (P.hostCMType (22 * D.e)).schurWeightRep n₀ D.sourceWeightDiagram 0
+
+/-- Matrix coefficients `z ↦ t (D.sourceWeightRep z v)` of the source weight representation are
+continuous for every linear form `t` on the source Weyl module. -/
+theorem continuous_apply_sourceWeightRep
+    (t : WeylCoord (fun _ : InfinitePlace E ↦ n₀) D.sourceWeightDiagram →ₗ[ℂ] ℂ)
+    (v : WeylCoord (fun _ : InfinitePlace E ↦ n₀) D.sourceWeightDiagram) :
+    Continuous fun z ↦ t (D.sourceWeightRep z v) :=
+  t.continuous_of_finiteDimensional.comp
+    ((P.hostCMType (22 * D.e)).continuous_schurWeightRep_apply n₀ D.sourceWeightDiagram 0 v)
 
 /-- The **source forms**: the algebraic modular forms of the source weight on the standard definite
 space of the source rank that are invariant under the source level. -/
