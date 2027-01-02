@@ -413,7 +413,7 @@ theorem mapSubmonoidLiftAlgHom_mapSubmonoidRingHom (x : 𝕋 Δ₁ H R) :
   rw [coe_mapSubmonoidLiftAlgHom, mapSubmonoidLift_mapSubmonoidRingHom, AlgHom.coe_toRingHom]
 
 /-- `mapSubmonoidLiftAlgHom` restricts to the given homomorphism. -/
-@[simp]
+-- Not tagged `simp`: `toRingHom_mapSubmonoidLiftAlgHom` and the ring version already prove it.
 theorem mapSubmonoidLiftAlgHom_comp_mapSubmonoidRingHom :
     (mapSubmonoidLiftAlgHom R hΔ hz hzi hpow f hf : 𝕋 Δ₂ H R →+* A).comp
       (mapSubmonoidRingHom R hΔ) = f := by
