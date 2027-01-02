@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
+import TauCeti.LinearAlgebra.LinearMap.BaseChange
 
 /-!
 # The points action composed with a twisted intertwiner
@@ -62,10 +63,12 @@ theorem baseChange_comp_endOfPoint_eq_mapDomain (g : WithConv (H →ₐ[k] A)) :
 theorem endOfPoint_comp_baseChange_pow (g : WithConv (H →ₐ[k] A)) (n : ℕ) :
     (endOfPoint M g.ofConv ∘ₗ F.baseChange A) ^ n =
       endOfPoint M (σ.mapDomain.twistedNorm n g).ofConv ∘ₗ (F ^ n).baseChange A := by
-  rw [LinearMap.baseChange_pow, ← pointsRepresentation_apply, ← pointsRepresentation_apply]
+  rw [LinearMap.baseChange_pow, ← pointsRepresentation_apply, ← pointsRepresentation_apply,
+    ← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp]
   refine MonoidHom.map_mul_pow_eq_map_twistedNorm_mul_pow (f := pointsRepresentation M)
     (fun x ↦ ?_) g n
-  rw [pointsRepresentation_apply, pointsRepresentation_apply]
+  rw [pointsRepresentation_apply, pointsRepresentation_apply, Module.End.mul_eq_comp,
+    Module.End.mul_eq_comp]
   exact baseChange_comp_endOfPoint_eq_mapDomain hF x
 
 end Bialgebra
@@ -78,8 +81,8 @@ variable [HopfAlgebra k H] [Comodule k H M]
 theorem isUnit_endOfPoint_comp_baseChange {F : End k M} (hF : IsUnit F)
     (g : WithConv (H →ₐ[k] A)) : IsUnit (endOfPoint M g.ofConv ∘ₗ F.baseChange A) := by
   rw [← pointsRepresentation_apply, ← Module.End.mul_eq_comp]
-  -- `Module.End.baseChangeHom` is by definition the extension of scalars of endomorphisms.
-  have h : IsUnit (F.baseChange A) := hF.map (Module.End.baseChangeHom k A M)
+  have h : IsUnit (F.baseChange A) := by
+    simpa only [Module.End.baseChangeHom_apply] using hF.map (Module.End.baseChangeHom k A M)
   exact ((Group.isUnit g).map (pointsRepresentation M)).mul h
 
 /-- If `F g = σ(g) F` on `M` for all points `g`, then `g x σ(g)⁻¹ F` is the conjugate of `x F` by

@@ -15,8 +15,8 @@ public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.Transport
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
+public import TauCeti.LinearAlgebra.End.DualNumber
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
-import TauCeti.Algebra.DualNumber.Basic
 import TauCeti.Algebra.Lie.Faithful
 
 /-!
@@ -29,10 +29,11 @@ morphisms intertwine the differentiated actions, and subcomodules are stable und
 Restriction along a group morphism commutes with differentiation.
 Pairing the differentiated action with a functional recovers the tangent vector applied to the
 corresponding matrix coefficient.
-The point `1 + ε d` of a tangent vector `d` takes `m` to `m + ε d(m)`
-(`Derivation.endOfPoint_dualNumberPoint_one_tmul`). A morphism from a representation to the
-restriction of a representation along a group homomorphism intertwines the differentiated actions up
-to the differential of that homomorphism (`TauCeti.Comodule.comp_differential_eq_derivationComp`).
+The point `1 + ε d` of a tangent vector `d` acts by the first-order endomorphism of the
+differentiated action of `d` (`Derivation.endOfPoint_dualNumberPoint`). A morphism from a
+representation to the restriction of a representation along a group homomorphism intertwines the
+differentiated actions up to the differential of that homomorphism
+(`TauCeti.Comodule.comp_differential_eq_derivationComp`).
 Over a field, if the Lie algebra is finite-dimensional and the differentiated action is faithful, it
 is already faithful on a finite-dimensional subcomodule
 (`TauCeti.Subcomodule.exists_finite_subcomodule_differential_injective`).
@@ -282,12 +283,16 @@ theorem apply_matrixCoefficient (d : Derivation R H (Bialgebra.CounitAlgebra R H
 
 open Comodule DualNumber TensorProduct in
 /-- **The action of a tangent dual-number point.** The `R[ε]`-point `1 + ε d` given by a tangent
-vector `d` takes `m` to `m + ε d(m)`, where `d(m)` is the differentiated action. -/
-theorem endOfPoint_dualNumberPoint_one_tmul {R H M : Type*} [CommRing R] [CommRing H]
+vector `d` acts on the scalar extension of `M` by `1 + ε D`, where `D` is the differentiated action
+of `d`. -/
+theorem endOfPoint_dualNumberPoint {R H M : Type*} [CommRing R] [CommRing H]
     [HopfAlgebra R H] [AddCommGroup M] [Module R M] [Comodule R H M]
-    (d : Derivation R H (Bialgebra.CounitAlgebra R H R)) (m : M) :
-    endOfPoint M d.dualNumberPoint.ofConv (1 ⊗ₜ[R] m) =
-      1 ⊗ₜ m + (DualNumber.eps : R[ε]) ⊗ₜ differential (R := R) (H := H) (M := M) d m := by
+    (d : Derivation R H (Bialgebra.CounitAlgebra R H R)) :
+    endOfPoint M d.dualNumberPoint.ofConv =
+      Module.End.firstOrder ((differential (R := R) (H := H) (M := M) d).baseChange R) := by
+  refine LinearMap.ext_one_tmul fun m ↦ ?_
+  rw [Module.End.firstOrder_one_tmul, LinearMap.baseChange_tmul, LinearMap.rTensor_tmul,
+    AlgHom.toLinearMap_apply, map_one, smul_tmul', smul_eq_mul, mul_one]
   have h1 : (1 : R[ε]) ⊗ₜ[R] m = 1 ⊗ₜ TensorProduct.rid R M
       ((Coalgebra.counit (R := R) (A := H)).lTensor M (coact (R := R) (C := H) m)) := by
     rw [Comodule.lTensor_counit_coact, TensorProduct.rid_tmul, one_smul]

@@ -16,7 +16,9 @@ import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.Algebra.Polynomial.Identities
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.RigidOrbit
 import TauCeti.AlgebraicGeometry.Quotient.Character
+import TauCeti.LinearAlgebra.FixedSubmodule.WeaklySemisimple
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Semisimple
+import TauCeti.LinearAlgebra.LinearMap.BaseChange
 
 /-!
 # Closed orbits of twisted conjugation
@@ -68,6 +70,14 @@ section Field
 variable {k H V : Type*} [Field k] [CommRing H] [HopfAlgebra k H] [AddCommGroup V] [Module k V]
   [Comodule k H V] {F : End k V}
 
+/-- A polynomial that annihilates `g F`, for a point `g` with values in `A`, also annihilates the
+composite for the image of `g` under a homomorphism of value algebras. -/
+private theorem aeval_endOfPoint_comp_baseChange_eq_zero {A A' : Type*} [CommRing A] [Algebra k A]
+    [CommRing A'] [Algebra k A'] {g : H →ₐ[k] A} {m : k[X]}
+    (h : aeval (endOfPoint V g ∘ₗ F.baseChange A) m = 0) (φ : A →ₐ[k] A') :
+    aeval (endOfPoint V (φ.comp g) ∘ₗ F.baseChange A') m = 0 := by
+  rw [← mapValue_endOfPoint_comp_baseChange, ← End.mapValue_aeval_base, h, LinearMap.mapValue_zero]
+
 /-- A polynomial that annihilates `p F`, for a point `p` with values in the dual numbers, also
 annihilates `r F` for the rational point `r` below `p`. -/
 private theorem aeval_basePointsRepresentation_mapValue_fstHom_mul_eq_zero
@@ -76,7 +86,8 @@ private theorem aeval_basePointsRepresentation_mapValue_fstHom_mul_eq_zero
     aeval (basePointsRepresentation V (AlgHom.mapValue (TrivSqZeroExt.fstHom k k k) p) * F) m =
       0 := by
   rw [basePointsRepresentation_mul_eq_conj_endOfPoint_comp_baseChange, LinearEquiv.aeval_conj,
-    AlgHom.mapValue_apply, ofConv_toConv, aeval_endOfPoint_comp_eq_zero h, map_zero]
+    AlgHom.mapValue_apply, ofConv_toConv, aeval_endOfPoint_comp_baseChange_eq_zero h,
+    map_zero]
 
 /-- **Infinitesimal rigidity for a separable equation.** Let the separable polynomial `m` annihilate
 `(1 + ε c) r F`, where the tangent vector `c` commutes with `r F`. Then `c` acts as zero. -/
@@ -93,35 +104,27 @@ private theorem differential_eq_zero_of_aeval_eq_zero {r : WithConv (H →ₐ[k]
   set E := basePointsRepresentation V r * F with hE
   set C := differential (R := k) (H := H) (M := V) c
   let β := Module.End.baseChangeHom k k[ε] V
-  -- `β` is by definition the extension of scalars of endomorphisms.
-  have hβ (T : End k V) : β T = T.baseChange k[ε] := rfl
+  have hβ (T : End k V) : β T = T.baseChange k[ε] := Module.End.baseChangeHom_apply T
+  have hfirst (T : End k V) :
+      End.firstOrder (T.baseChange k) = 1 + (DualNumber.eps : k[ε]) • β T := by
+    rw [End.firstOrder_def, LinearMap.mapValue_baseChange, hβ]
   -- The endomorphism is `E + ε C E`, and so the value of `m` at it is `m(E) + ε m'(E) C E`.
   have h1 : endOfPoint V (c.dualNumberPoint * AlgHom.mapValue (Algebra.ofId k k[ε]) r).ofConv ∘ₗ
       F.baseChange k[ε] = β E + (DualNumber.eps : k[ε]) • β (C * E) := by
-    have h2 : endOfPoint V c.dualNumberPoint.ofConv = 1 + (DualNumber.eps : k[ε]) • β C := by
-      refine AlgebraTensorModule.curry_injective (LinearMap.ext_ring (LinearMap.ext fun v ↦ ?_))
-      simp only [AlgebraTensorModule.curry_apply, TensorProduct.curry_apply,
-        LinearMap.restrictScalars_apply, LinearMap.add_apply, LinearMap.smul_apply,
-        one_apply_eq_self, hβ, LinearMap.baseChange_tmul]
-      rw [c.endOfPoint_dualNumberPoint_one_tmul, smul_tmul', smul_eq_mul, mul_one]
-    have h3 : endOfPoint V (AlgHom.mapValue (Algebra.ofId k k[ε]) r).ofConv ∘ₗ
+    have h2 : endOfPoint V (AlgHom.mapValue (Algebra.ofId k k[ε]) r).ofConv ∘ₗ
         F.baseChange k[ε] = β E := by
       rw [endOfPoint_mapValue_algebraOfId, hβ, hE, Module.End.mul_eq_comp,
         LinearMap.baseChange_comp]
-    rw [endOfPoint_convMul, LinearMap.comp_assoc, h3, h2, ← Module.End.mul_eq_comp, add_mul,
-      one_mul, smul_mul_assoc, ← map_mul]
+    rw [endOfPoint_convMul, LinearMap.comp_assoc, h2, c.endOfPoint_dualNumberPoint, hfirst,
+      ← Module.End.mul_eq_comp, add_mul, one_mul, smul_mul_assoc, ← map_mul]
   have h2 := aeval_add_of_commute_of_sq_eq_zero (A := End k[ε] (k[ε] ⊗[k] V)) m
     (((hcomm.mul_right (Commute.refl E)).map β).smul_right (DualNumber.eps : k[ε]))
     (by rw [_root_.smul_pow, sq (DualNumber.eps : k[ε]), DualNumber.eps_mul_eps, zero_smul])
   rw [aeval_algHom_apply, aeval_algHom_apply, hr, map_zero, zero_add, mul_smul_comm, ← map_mul,
     ← h1, h] at h2
   have h3 : aeval E (derivative m) * (C * E) = 0 := by
-    ext v
-    have h4 := congrArg (TensorProduct.lid k V) (congrArg ((TrivSqZeroExt.sndHom k k).rTensor V)
-      (LinearMap.congr_fun h2.symm (1 ⊗ₜ v)))
-    rw [LinearMap.smul_apply, hβ, LinearMap.baseChange_tmul, smul_tmul', LinearMap.rTensor_tmul]
-      at h4
-    simpa using h4
+    refine (LinearMap.baseChange_inj k V k).mp (End.firstOrder_injective ?_)
+    rw [hfirst, ← h2, LinearMap.baseChange_zero, End.firstOrder_zero, add_zero]
   -- Since `m` is separable, `m'(E)` is invertible.
   exact hu.mul_left_eq_zero.mp ((isUnit_aeval_of_isCoprime hr hm).mul_right_eq_zero.mp h3)
 
@@ -186,10 +189,17 @@ private theorem exists_eq_mul_mapValue_mul_inv
       AlgHom.mapValue_id, MonoidHom.id_apply, mul_inv_cancel]
   obtain ⟨ψ, hψ, hRψ⟩ := exists_linearMap_differential_mul hF r
   rw [← hu] at hψ
-  obtain ⟨c, x, hc, hcx⟩ := LinearMap.GeneralLinearGroup.IsSemisimple.exists_eq_add_sub_of_conj
-    ((LinearMap.GeneralLinearGroup.isSemisimple_def u).mpr
-      (Module.End.isSemisimple_of_squarefree_aeval_eq_zero hm.squarefree (hu ▸ hr)))
-    (δ := (differential (R := k) (H := H) (M := V)).toLinearMap) hinj hψ y
+  have hψs : Module.End.IsSemisimple ψ :=
+    LinearMap.GeneralLinearGroup.IsSemisimple.isSemisimple_of_conj
+      ((LinearMap.GeneralLinearGroup.isSemisimple_def u).mpr
+        (Module.End.isSemisimple_of_squarefree_aeval_eq_zero hm.squarefree (hu ▸ hr)))
+      (δ := (differential (R := k) (H := H) (M := V)).toLinearMap) hinj hψ
+  -- So the tangent space is the sum of the fixed space of `ψ` and the image of `1 - ψ`.
+  obtain ⟨c, x, hc, hcx⟩ : ∃ c x, ψ c = c ∧ y = c + (x - ψ x) := by
+    obtain ⟨c, _, hc, ⟨x, rfl⟩, hcx⟩ := Submodule.codisjoint_iff_exists_add_eq.mp
+      ((End.isWeaklySemisimple_iff_isCompl ψ).mp hψs.isWeaklySemisimple).codisjoint y
+    refine ⟨c, -x, LinearMap.mem_fixedSubmodule_iff.mp hc, ?_⟩
+    rw [← hcx, LinearMap.sub_apply, one_apply_eq_self, map_neg, neg_sub_neg]
   -- Up to twisted conjugation by `1 + ε x`, the point `p` is `(1 + ε c) r`.
   have hpR : p = x.dualNumberPoint * (c.dualNumberPoint * R) *
       (σ.mapDomain x.dualNumberPoint)⁻¹ := by
@@ -225,21 +235,19 @@ private theorem aeval_endOfPoint_comp_eq_zero_of_ker_le {σ : H →ₐc[k] H}
     let γ : WithConv (H →ₐ[k] H) := toConv (.id k H)
     have h : o =
         (γ⁻¹ * toConv ((Algebra.ofId k H).comp q.ofConv) * (σ.mapDomain γ⁻¹)⁻¹).ofConv := by
-      have h := BialgHom.pointAct_twoSidedTranslationComoduleAlgebra (.id k H) σ
-        (toConv ((Algebra.ofId k H).comp q.ofConv)) γ
-      rw [BialgHom.mapDomain_id, MonoidHom.id_apply, ofConv_toConv] at h
-      rw [ho, orbitAlgHom_def, map_inv, inv_inv, h]
+      rw [← BialgHom.pointAct_inv_twoSidedTranslationComoduleAlgebra_id, inv_inv, ho,
+        orbitAlgHom_def, ofConv_toConv]
     rw [h, endOfPoint_mul_mul_mapDomain_inv_comp_baseChange hF, LinearEquiv.aeval_conj,
-      ofConv_toConv, aeval_endOfPoint_comp_eq_zero hq, map_zero]
+      ofConv_toConv, aeval_endOfPoint_comp_baseChange_eq_zero hq, map_zero]
   -- So `m` annihilates the universal point of the closure.
   let J := RingHom.ker (o : H →+* H)
   have hmk : aeval (endOfPoint V (Ideal.Quotient.mkₐ k J) ∘ₗ F.baseChange (H ⧸ J)) m = 0 := by
-    refine (aeval_endOfPoint_comp_eq_zero_iff (Ideal.kerLiftAlg_injective o)).mp ?_
-    rwa [show (Ideal.kerLiftAlg o).comp (Ideal.Quotient.mkₐ k J) = o from
+    refine LinearMap.mapValue_injective (Ideal.kerLiftAlg_injective o) ?_
+    rwa [End.mapValue_aeval_base, mapValue_endOfPoint_comp_baseChange, LinearMap.mapValue_zero,
+      show (Ideal.kerLiftAlg o).comp (Ideal.Quotient.mkₐ k J) = o from
       AlgHom.ext fun a ↦ Ideal.kerLiftAlg_mk o a]
-  have h := aeval_endOfPoint_comp_eq_zero hmk
-    (Ideal.Quotient.liftₐ J p fun a ha ↦ RingHom.mem_ker.mp (hp ha))
-  rwa [Ideal.Quotient.liftₐ_comp] at h
+  have h := Ideal.Quotient.liftₐ_comp J p fun a ha ↦ RingHom.mem_ker.mp (hp ha)
+  rw [← h, aeval_endOfPoint_comp_baseChange_eq_zero hmk]
 
 end Field
 
@@ -274,10 +282,8 @@ theorem IsFaithful.hasClosedOrbit_of_isSemisimple {k H V : Type u} [Field k] [Is
     hV.differential_injective hF hFu hm (by rw [AlgHom.mapValue_apply, ofConv_toConv, hp])
     (aeval_endOfPoint_comp_eq_zero_of_ker_le hF hq0 hpm)
   refine ⟨g⁻¹.ofConv, ?_⟩
-  have h := BialgHom.pointAct_twoSidedTranslationComoduleAlgebra (.id k H) σ
-    (toConv ((Algebra.ofId k k[ε]).comp r)) g⁻¹
-  rw [BialgHom.mapDomain_id, MonoidHom.id_apply, ofConv_toConv] at h
-  rw [comp_orbitAlgHom, toConv_ofConv, h, inv_inv, map_inv, ← ofConv_toConv p, hg,
+  rw [comp_orbitAlgHom, toConv_ofConv, ← ofConv_toConv ((Algebra.ofId k k[ε]).comp r),
+    BialgHom.pointAct_inv_twoSidedTranslationComoduleAlgebra_id, ← ofConv_toConv p, hg,
     AlgHom.mapValue_apply, ofConv_toConv]
 
 end TauCeti.Comodule
@@ -302,7 +308,6 @@ theorem twistedConjClasses_mk_eq_mk_iff_of_hasClosedOrbit {k H : Type u} [Field 
   obtain ⟨g, hg⟩ := hy.exists_pointAct_eq hH hx <| AlgHom.ext fun p ↦
     (h p ((twistedClassFunctions_eq_coinvariants σ).ge p.property)).symm
   refine MonoidHom.TwistedConjClasses.mk_eq_mk_iff.mpr ⟨g⁻¹, ofConv_injective ?_⟩
-  rw [← hg, pointAct_twoSidedTranslationComoduleAlgebra, mapDomain_id, MonoidHom.id_apply, map_inv,
-    inv_inv]
+  rw [← pointAct_inv_twoSidedTranslationComoduleAlgebra_id, inv_inv, hg]
 
 end BialgHom

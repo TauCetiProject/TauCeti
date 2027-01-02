@@ -76,7 +76,8 @@ theorem rTensor_basePointsRepresentation_inr_comp_coact (q : Q) :
       map_one' := by ext; simp
       map_mul' := fun _ _ ↦ by ext; simp }
   have hτ : ((ρ q)⁻¹).asIso.hom.hom.toCoalgHom.toLinearMap = τ q⁻¹ := by
-    rw [← map_inv]; rfl
+    -- The remaining `rfl` only unfolds the local definition `τ`, and so does the one below.
+    rw [← map_inv, BialgHom.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap]; rfl
   refine LinearMap.ext fun m ↦ ?_
   have h := (isSplitExtension_semidirectProduct ρ τ fun _ _ ↦ rfl)
     |>.corestrictCoact_basePointsRepresentation q m
@@ -93,8 +94,7 @@ end Ring
 /-- Let a finite group `Q` act on an affine group `G` of finite type over a field. For each element
 `q` of `Q` there are a faithful representation `V` of `G` and an endomorphism `F` of `V` with
 `F g = q(g) F` for all points `g` of `G`, such that the order of `F` divides that of `q`, and such
-that `g F` is semisimple if the point `(g, q)` of `G ⋊ Q` is. These are the restriction to `G` of a
-faithful representation of `G ⋊ Q` and the action of `q` on it. -/
+that `g F` is semisimple if the point `(g, q)` of `G ⋊ Q` is. -/
 theorem exists_isFaithful_intertwiner {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k}
     [Algebra.FiniteType k H] {Q : Type u} [Group Q] [Finite Q] (ρ : Q →* Aut H) (q : Q) :
     ∃ (V : Type u) (_ : AddCommGroup V) (_ : Module k V) (_ : Comodule k H V)
@@ -104,6 +104,7 @@ theorem exists_isFaithful_intertwiner {k : Type u} [Field k] {H : _root_.CommHop
         F ^ orderOf q = 1 ∧
         ∀ g : WithConv (H →ₐ[k] k), IsSemisimplePoint (semidirectPoint ρ k ⟨g, q⟩) →
           Module.End.IsSemisimple (basePointsRepresentation V g * F) := by
+  -- Restrict a faithful representation of `G ⋊ Q` to `G`, and take for `F` the action of `q`.
   obtain ⟨M, hM⟩ := exists_isFaithful (k := k) (H := (action ρ).coordinateHopfAlgebra)
   let _ : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
   let c : Comodule k H M := Corestrict (action ρ).coordinateInl.hom.toCoalgHom

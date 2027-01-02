@@ -360,5 +360,7 @@ may lie in a ring `R` over which the scalar ring `A` of the modules is an algebr
 theorem LinearEquiv.aeval_conj {R A M N : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
     [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M] [AddCommMonoid N]
     [Module R N] [Module A N] [IsScalarTower R A N] (e : M ≃ₗ[A] N) (f : Module.End A M)
-    (p : Polynomial R) : Polynomial.aeval (e.conj f) p = e.conj (Polynomial.aeval f p) :=
-  Polynomial.aeval_algHom_apply (e.conjAlgEquiv R).toAlgHom f p
+    (p : Polynomial R) : Polynomial.aeval (e.conj f) p = e.conj (Polynomial.aeval f p) := by
+  have h (g : Module.End A M) : e.conj g = e.conjAlgEquiv R g := by
+    rw [conjAlgEquiv_apply, conj_apply, LinearMap.comp_assoc]
+  rw [h, h, Polynomial.aeval_algHom_apply]

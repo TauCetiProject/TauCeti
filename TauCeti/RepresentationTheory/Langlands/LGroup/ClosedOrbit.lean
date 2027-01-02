@@ -95,6 +95,7 @@ theorem IsSemisimple.hasClosedOrbit [Finite σ.range] [IsAlgClosed k]
     HasClosedOrbit H x.left.ofConv := by
   obtain ⟨V, _, _, _, F, hV, hF, hFn, hs⟩ :=
     ConstantGroup.exists_isFaithful_intertwiner σ.range.subtype (σ.rangeRestrict x.right)
+  rw [Subgroup.subtype_apply, MonoidHom.coe_rangeRestrict] at hF
   refine hV.hasClosedOrbit_of_isSemisimple hF ?_ (hs _ ?_)
   · exact .of_pow_eq_one hFn (orderOf_pos _).ne'
   · rw [isSemisimple_def, toFiniteForm_apply] at hx
@@ -114,6 +115,7 @@ theorem isIntegral_twistedClassFunctionsRestrictFixed (hw : IsOfFinOrder (σ w))
   obtain ⟨V, _, _, _, F, hV, hF, hFn, -⟩ :=
     ConstantGroup.exists_isFaithful_intertwiner (Subgroup.zpowers (σ w)).subtype
       ⟨σ w, Subgroup.mem_zpowers _⟩
+  rw [Subgroup.subtype_apply] at hF
   have := hV.finite
   exact BialgHom.isIntegral_twistedClassFunctionsRestrictFixed π hF (orderOf_pos _).ne' hFn hσ
     (le_top.trans_eq (hV.closure_setOf_weightSpace_ne_bot_eq_top hπ).symm)
@@ -133,8 +135,10 @@ theorem hasClosedOrbit_mapDomain [IsAlgClosed k] [Algebra.IsGeometricallyReduced
   have : Finite Q := finite_zpowers.mpr <| orderOf_ne_zero_iff.mp fun h ↦ hw (by simp [h])
   have : Finite Q.subtype.range := .of_surjective _ Q.subtype.rangeRestrict_surjective
   let q : Q := ⟨σ w, Subgroup.mem_zpowers _⟩
+  have hq : Q.subtype q = σ w := Subgroup.subtype_apply q
+  rw [← hq] at hσ hw ⊢
   have h : IsSemisimple (⟨π.mapDomain t, q⟩ : LGroup Q.subtype k) :=
-    (isSemisimple_mk_mapDomain_iff (σ := Q.subtype) (w := q) hσ).mpr hw
+    (isSemisimple_mk_mapDomain_iff hσ).mpr hw
   exact h.hasClosedOrbit
 
 variable [IsAlgClosed k] [Algebra.IsGeometricallyReduced k H]

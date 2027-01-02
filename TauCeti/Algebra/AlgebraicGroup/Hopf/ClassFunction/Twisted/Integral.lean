@@ -100,10 +100,8 @@ private theorem exists_monic_map_eq_twistedCharpoly : ∃ Q : (twistedClassFunct
   refine ⟨Q, hmonic, isUnit_twistedClassFunctions_iff.mpr ?_, hQ⟩
   have h0 : (Q.coeff 0 : H) = (twistedCharpoly k H V F).coeff 0 := by
     rw [← hQ, coeff_map, Subalgebra.algebraMap_apply]
-  have hdet := LinearMap.isUnit_det _
-    (isUnit_endOfPoint_comp_baseChange (.of_pow_eq_one hFn hn) (toConv (AlgHom.id k H)))
-  rw [LinearMap.det_eq_sign_charpoly_coeff, ofConv_toConv, ← F.twistedCharpoly_def] at hdet
-  exact h0 ▸ isUnit_of_mul_isUnit_right hdet
+  rw [h0, F.isUnit_coeff_zero_twistedCharpoly_iff]
+  exact isUnit_endOfPoint_comp_baseChange (.of_pow_eq_one hFn hn) (toConv (AlgHom.id k H))
 
 variable (hσ : π.comp σ = (MonoidAlgebra.mapDomainBialgHom k f).comp π)
 
@@ -122,6 +120,10 @@ private theorem isIntegralElem_single_twistedNorm_of_weightSpace_ne_bot [IsDomai
   let _ : Algebra (twistedClassFunctions σ) (MonoidAlgebra k X) := φ.toRingHom.toAlgebra
   have : IsScalarTower k (twistedClassFunctions σ) (MonoidAlgebra k X) :=
     .of_algebraMap_eq fun r ↦ (φ.commutes r).symm
+  -- This is the definition of the local algebra.
+  have hφ : algebraMap (twistedClassFunctions σ) (MonoidAlgebra k X) =
+      ((π : H →ₐ[k] MonoidAlgebra k X) : H →+* MonoidAlgebra k X).comp
+        (algebraMap (twistedClassFunctions σ) H) := rfl
   obtain ⟨v, hv, hv0⟩ := (Submodule.ne_bot_iff _).mp hx
   obtain ⟨Q, hQ, hQ0, hQF⟩ := exists_monic_map_eq_twistedCharpoly hF hn hFn
   -- The product `t F`, for the universal point `t` of `D(X)`, satisfies the polynomial `Q`.
@@ -130,7 +132,8 @@ private theorem isIntegralElem_single_twistedNorm_of_weightSpace_ne_bot [IsDomai
   rw [ofConv_toConv] at hu
   have h := LinearMap.aeval_self_charpoly
     (endOfPoint V (π : H →ₐ[k] MonoidAlgebra k X) ∘ₗ F.baseChange (MonoidAlgebra k X))
-  rw [← AlgHom.map_twistedCharpoly, ← hQF, Polynomial.map_map] at h
+  rw [← AlgHom.map_twistedCharpoly, ← hQF, Polynomial.map_map, ← hφ,
+    aeval_map_algebraMap] at h
   -- Only `0` annihilates `1 ⊗ v`, because `k[X]` is flat and `V` is torsion-free over `k`.
   have hinj :
       Function.Injective fun c : MonoidAlgebra k X ↦ c • (1 : MonoidAlgebra k X) ⊗ₜ[k] v := by
@@ -142,7 +145,7 @@ private theorem isIntegralElem_single_twistedNorm_of_weightSpace_ne_bot [IsDomai
   have hy (z : X) : (y z : MonoidAlgebra k X) = .single z 1 := by
     rw [MonoidHom.coe_toHomUnits, MonoidAlgebra.of_apply]
   have hint := u.isIntegral_and_isIntegral_inv_of_pow_apply_eq_smul (y := y (f.twistedNorm n x))
-    hQ hQ0 (by rwa [hu, ← aeval_map_algebraMap (MonoidAlgebra k X)])
+    hQ hQ0 (by rwa [hu])
     (by rw [hu, hy, endOfPoint_comp_baseChange_pow_one_tmul hF hFn hσ hv]) hinj
   rw [← map_inv, hy, hy] at hint
   -- `IsIntegral` is by definition `IsIntegralElem` for the algebra map, here `φ`.
@@ -187,8 +190,13 @@ theorem isIntegral_twistedClassFunctionsRestrictFixed [IsDomain k]
     .of_algebraMap_eq fun r ↦ (ψ.commutes r).symm
   let ι : MonoidAlgebra k (fixedSubgroup f) →ₐ[twistedClassFunctions σ] MonoidAlgebra k X :=
     { toRingHom := (MonoidAlgebra.mapDomainAlgHom k k (fixedSubgroup f).subtype).toRingHom
+      -- Both algebra maps are by definition the homomorphisms that define the local algebras.
       commutes' := mapDomain_twistedClassFunctionsRestrictFixed π hσ }
-  have hι : Function.Injective ι := MonoidAlgebra.mapDomain_injective Subtype.val_injective
+  -- On elements `ι` is by definition `MonoidAlgebra.mapDomain`.
+  have hιapply (q : MonoidAlgebra k (fixedSubgroup f)) :
+      ι q = MonoidAlgebra.mapDomain Subtype.val q := rfl
+  have hι : Function.Injective ι := fun p q h ↦
+    MonoidAlgebra.mapDomain_injective Subtype.val_injective (by rwa [← hιapply, ← hιapply])
   rw [← RingHom.algebraMap_toAlgebra ψ.toRingHom, algebraMap_isIntegral_iff, Algebra.isIntegral_def]
   intro q
   induction q using MonoidAlgebra.induction_linear with
@@ -196,13 +204,15 @@ theorem isIntegral_twistedClassFunctionsRestrictFixed [IsDomain k]
   | add p q hp hq => exact hp.add hq
   | single x c =>
     -- On `X ^ f` the twisted norm is the `n`-th power.
-    have h := isIntegralElem_single_twistedNorm hF hn hFn hσ (hgen x.property)
+    -- `IsIntegral` is by definition `IsIntegralElem` for the local algebra map.
+    have h : IsIntegral (twistedClassFunctions σ)
+        (.single (f.twistedNorm n x) 1 : MonoidAlgebra k X) :=
+      isIntegralElem_single_twistedNorm hF hn hFn hσ (hgen x.property)
     rw [f.twistedNorm_eq_pow_of_apply_eq_self (mem_fixedSubgroup.mp x.property)] at h
     have hx : IsIntegral (twistedClassFunctions σ)
         (.single x 1 : MonoidAlgebra k (fixedSubgroup f)) := by
       refine (isIntegral_algHom_iff ι hι).mp (.of_pow (Nat.pos_of_ne_zero hn) ?_)
-      have hιx : ι (.single x 1) = .single (x : X) 1 := MonoidAlgebra.mapDomain_single
-      rwa [hιx, MonoidAlgebra.single_pow, one_pow]
+      rwa [hιapply, MonoidAlgebra.mapDomain_single, MonoidAlgebra.single_pow, one_pow]
     have h := hx.smul c
     rwa [MonoidAlgebra.smul_single, smul_eq_mul, mul_one] at h
 

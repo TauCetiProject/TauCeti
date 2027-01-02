@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
@@ -44,6 +45,8 @@ morphism of value algebras; the two are compatible in
   value algebra.
 * `LinearMap.mapValue_zero`, `LinearMap.mapValue_add`, `LinearMap.mapValue_smul`: the transport is
   additive and semilinear along the map of value algebras.
+* `LinearMap.mapValue_injective`: the transport along an injective map is injective, if the target
+  module is flat.
 * `LinearMap.mapValue_baseChange`: transport of the scalar extension of a linear map.
 * `LinearMap.baseChange_comp_mapValue`: transport preserves naturality in the modules.
 * `LinearMap.mapsTo_mapValue_baseChange`: if a linear map sends the scalar extension of `P` into
@@ -174,6 +177,13 @@ theorem mapValue_comp (f : A →ₐ[R] B) (g : B →ₐ[R] C) (φ : A ⊗[R] M �
   refine LinearMap.ext fun z ↦ ?_
   simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.restrictScalars_apply,
     AlgHom.comp_toLinearMap, LinearMap.rTensor_comp_apply, mapValue_rTensor_apply]
+
+/-- If `N` is flat, then base change of linear maps to `A ⊗[R] N` along an injective morphism of
+value algebras is injective. -/
+theorem mapValue_injective [Module.Flat R N] {f : A →ₐ[R] B} (hf : Function.Injective f) :
+    Function.Injective (mapValue f : (A ⊗[R] M →ₗ[A] A ⊗[R] N) → _) := fun φ ψ h ↦
+  LinearMap.ext fun x ↦ Module.Flat.rTensor_preserves_injective_linearMap f.toLinearMap hf <| by
+    rw [← mapValue_rTensor_apply, ← mapValue_rTensor_apply, h]
 
 /-- Base change of the scalar extension to `A` of an `R`-linear map `u : M → N` is its scalar
 extension to `B`. -/

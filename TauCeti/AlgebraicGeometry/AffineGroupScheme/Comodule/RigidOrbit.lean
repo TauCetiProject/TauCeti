@@ -199,6 +199,7 @@ theorem hasClosedOrbit_of_forall_exists_comp_orbitAlgHom_eq [IsAlgClosed k] [Alg
   -- The closure of the orbit of `q` contains a closed orbit, say of `r`.
   obtain ⟨y, hy, hyq⟩ := SchemeAction.exists_isClosed_orbit_subset_orbitClosure 𝐆[k, H] q.toSection
   obtain ⟨r, rfl⟩ := AlgHom.toSection_bijective.2 y
+  -- The scheme underlying the monoidal unit is by definition `Spec k`.
   let a : (𝟙_ (Over (Spec (CommRingCat.of k)))).left := IsLocalRing.closedPoint k
   have hr := (left_apply_mem_orbitClosure_iff_ker_le q.toUnit_comp_toSection
     r.toUnit_comp_toSection a).mp (hyq (SchemeAction.left_apply_mem_orbit 𝐆[k, H] r.toSection a))

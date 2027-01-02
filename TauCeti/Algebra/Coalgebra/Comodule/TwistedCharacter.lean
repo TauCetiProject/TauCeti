@@ -10,6 +10,8 @@ public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Charpoly.Inverse
+import TauCeti.LinearAlgebra.Charpoly.Trace
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.Trace.BaseChange
 import TauCeti.LinearAlgebra.Trace.Basic
@@ -25,12 +27,12 @@ For `F = 1` it is the character of `M` (`TauCeti.Comodule.twistedCharacter_one`)
 `M` is a free module with an action of `G ⋊ W` and `F` is the action of `w`, then the twisted
 character is the restriction of the character of `M` to the component `G × {w}`.
 
-The trace is zero by convention on a module without a finite basis. So the results need no
-finiteness assumption.
+The trace is zero by convention on a module without a finite basis. So the results on the
+twisted character alone need no finiteness assumption.
 
 If `M` is free of finite rank over `k`, then the *twisted characteristic polynomial* of `F` is the
 characteristic polynomial of `u F` on `H ⊗ M`. Its specialization at a point `g` is the
-characteristic polynomial of `g F`.
+characteristic polynomial of `g F`. All results on it assume that `M` is free of finite rank.
 
 ## Main definitions
 
@@ -49,6 +51,8 @@ characteristic polynomial of `g F`.
 * `Module.Basis.twistedCharpoly_eq_charpoly_coefficientMatrix_mul`: the twisted characteristic
   polynomial in a basis; `Module.End.natDegree_twistedCharpoly`: its degree is the rank;
   `Module.End.twistedCharacter_eq_neg_coeff_twistedCharpoly`: its subleading coefficient;
+  `Module.End.det_endOfPoint_comp_baseChange_eq_sign_mul_coeff_zero_twistedCharpoly` and
+  `Module.End.isUnit_coeff_zero_twistedCharpoly_iff`: its constant term;
   `BialgHom.twistedCharpoly_corestrict`: compatibility with bialgebra morphisms.
 * `AlgHom.map_twistedCharpoly`: the specialization of the twisted characteristic polynomial at a
   point.
@@ -107,7 +111,7 @@ theorem _root_.AlgHom.apply_twistedCharacter [Module.Free H (H ⊗[k] M)] {A : T
   have : IsScalarTower k H A := .of_algebraMap_eq fun r ↦ (g.commutes r).symm
   have hg : (IsScalarTower.toAlgHom k H A).comp (AlgHom.id k H) = g :=
     AlgHom.ext g.algebraMap_toAlgebra_apply
-  rw [← hg, ← conj_cancelBaseChange_baseChange_endOfPoint_comp, hg,
+  rw [← hg, ← mapValue_endOfPoint_comp_baseChange, ← End.conj_cancelBaseChange_baseChange, hg,
     LinearMap.trace_linearEquiv_conj, LinearMap.trace_baseChange_of_free,
     End.twistedCharacter_apply, g.algebraMap_toAlgebra_apply]
 
@@ -186,16 +190,31 @@ characteristic polynomial. -/
 theorem _root_.Module.End.twistedCharacter_eq_neg_coeff_twistedCharpoly (F : End k M)
     (h : 0 < finrank k M) :
     twistedCharacter k H M F = -(twistedCharpoly k H M F).coeff (finrank k M - 1) := by
-  classical
-  rcases subsingleton_or_nontrivial k with hk | hk
-  · have : Subsingleton H := Algebra.subsingleton k H
-    exact Subsingleton.elim _ _
-  let b := Free.chooseBasis k M
-  have : Nonempty (Free.ChooseBasisIndex k M) := by
-    rwa [← Fintype.card_pos_iff, ← finrank_eq_card_chooseBasisIndex]
-  rw [b.twistedCharacter_eq_trace_coefficientMatrix_mul,
-    b.twistedCharpoly_eq_charpoly_coefficientMatrix_mul, Matrix.trace_eq_neg_charpoly_coeff,
-    finrank_eq_card_chooseBasisIndex]
+  rcases subsingleton_or_nontrivial H with hH | hH
+  · exact Subsingleton.elim _ _
+  · have := (algebraMap k H).domain_nontrivial
+    rw [End.twistedCharacter_apply, End.twistedCharpoly_def,
+      LinearMap.trace_eq_neg_charpoly_coeff_finrank_sub_one (by rwa [finrank_baseChange]),
+      finrank_baseChange]
+
+/-- The constant term of the twisted characteristic polynomial is, up to sign, the determinant of
+the composite of `F` with the action of the universal point. -/
+theorem _root_.Module.End.det_endOfPoint_comp_baseChange_eq_sign_mul_coeff_zero_twistedCharpoly
+    (F : End k M) :
+    LinearMap.det (endOfPoint M (AlgHom.id k H) ∘ₗ F.baseChange H) =
+      (-1) ^ finrank k M * (twistedCharpoly k H M F).coeff 0 := by
+  rcases subsingleton_or_nontrivial H with hH | hH
+  · exact Subsingleton.elim _ _
+  · have := (algebraMap k H).domain_nontrivial
+    rw [LinearMap.det_eq_sign_charpoly_coeff, finrank_baseChange, End.twistedCharpoly_def]
+
+/-- The constant term of the twisted characteristic polynomial is a unit exactly when the composite
+of `F` with the action of the universal point is invertible. -/
+theorem _root_.Module.End.isUnit_coeff_zero_twistedCharpoly_iff (F : End k M) :
+    IsUnit ((twistedCharpoly k H M F).coeff 0) ↔
+      IsUnit (endOfPoint M (AlgHom.id k H) ∘ₗ F.baseChange H) := by
+  rw [End.twistedCharpoly_def, LinearMap.isUnit_coeff_zero_charpoly_iff,
+    LinearMap.isUnit_iff_isUnit_det]
 
 /-- The twisted characteristic polynomial specializes at a point `g` to the characteristic
 polynomial of `g ∘ F` on the scalar extension. -/
@@ -212,7 +231,7 @@ theorem _root_.AlgHom.map_twistedCharpoly {A : Type*} [CommRing A] [Algebra k A]
     RingHom.ext fun a ↦ (g.algebraMap_toAlgebra_apply a).symm
   rw [h, End.twistedCharpoly_def, ← LinearMap.charpoly_baseChange, ← LinearEquiv.charpoly_conj
     (AlgebraTensorModule.cancelBaseChange k H A A M),
-    conj_cancelBaseChange_baseChange_endOfPoint_comp, hg]
+    End.conj_cancelBaseChange_baseChange, mapValue_endOfPoint_comp_baseChange, hg]
 
 /-- The values of the coefficients of the twisted characteristic polynomial at a point `g` are the
 coefficients of the characteristic polynomial of `g ∘ F`. -/
@@ -230,8 +249,9 @@ theorem _root_.BialgHom.twistedCharpoly_corestrict {k H H' M : Type*} [CommSemir
     letI : Comodule k H' M := Corestrict φ.toCoalgHom
     twistedCharpoly k H' M F = (twistedCharpoly k H M F).map (φ : H →+* H') := by
   let _ : Comodule k H' M := Corestrict φ.toCoalgHom
-  rw [End.twistedCharpoly_def, endOfPoint_corestrict φ, AlgHom.id_comp]
-  exact ((φ : H →ₐ[k] H').map_twistedCharpoly F).symm
+  have h : ((φ : H →ₐ[k] H') : H →+* H') = φ := by ext; simp
+  rw [End.twistedCharpoly_def, endOfPoint_corestrict φ, AlgHom.id_comp, ← h,
+    AlgHom.map_twistedCharpoly]
 
 end Charpoly
 

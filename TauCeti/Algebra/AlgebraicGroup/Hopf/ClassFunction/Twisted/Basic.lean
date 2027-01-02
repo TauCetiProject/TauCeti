@@ -37,6 +37,8 @@ invariant functions on the Frobenius component of the L-group.
 * `BialgHom.mem_twistedClassFunctions_iff_forall`: the description by points;
   `BialgHom.mem_twistedClassFunctions_iff_forall_commRing` restricts to commutative rings when `H`
   is a ring.
+* `BialgHom.pointAct_inv_twoSidedTranslationComoduleAlgebra_id`: twisted conjugation by `g` is the
+  action of the point `g⁻¹` for the coaction whose coinvariants are the twisted class functions.
 * `BialgHom.twistedClassFunctions_id`: for `σ = 1` these are the class functions.
 * `BialgHom.isUnit_twistedClassFunctions_iff`: a twisted class function is invertible in the algebra
   of twisted class functions exactly when it is invertible on `G`.
@@ -78,6 +80,15 @@ theorem twistedClassFunctions_eq_coinvariants : twistedClassFunctions σ =
     letI := twoSidedTranslationComoduleAlgebra (.id k H) σ
     ComoduleAlgebra.coinvariants k H H :=
   (rfl)
+
+/-- **Twisted conjugation as an action on points.** For the action `(x, g) ↦ g⁻¹ x σ(g)`, the
+translate of a point `x` by `g⁻¹` is the twisted conjugate `g x σ(g)⁻¹`. -/
+theorem pointAct_inv_twoSidedTranslationComoduleAlgebra_id {A : Type w} [CommSemiring A]
+    [Algebra k A] (x g : WithConv (H →ₐ[k] A)) :
+    letI := twoSidedTranslationComoduleAlgebra (.id k H) σ
+    x.ofConv.pointAct g⁻¹ = (g * x * (σ.mapDomain g)⁻¹).ofConv := by
+  rw [pointAct_twoSidedTranslationComoduleAlgebra, mapDomain_id, MonoidHom.id_apply, map_inv,
+    inv_inv]
 
 variable {σ}
 
