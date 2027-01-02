@@ -29,9 +29,9 @@ The main results are:
 * `isIntegralKAnosov_iff_of_generators`: the integral `k`-Anosov condition does not depend on the
   finite generating family; the proof compares word lengths only.
 * `abs_prefixSum_cartanExponents_conj_sub_le` and `abs_cartanGap_conj_sub_le`: under conjugation by
-  `h`, prefix sums of the Cartan exponents change by at most `-(s_k(h) + s_k(h⁻¹))`, and each
-  integral gap changes by a constant depending on `h` only. The constant is explicit
-  (`cartanConjConstant`).
+  `h`, prefix sums of the Cartan exponents change by at most `-(s_k(h) + s_k(h⁻¹))`; summing
+  those bounds over `i ≤ d` gives the explicit nonnegative constant `cartanConjConstant h`, and
+  each integral Cartan gap changes by at most `4 * cartanConjConstant h`.
 * `isIntegralKAnosov_conj_iff` and `IsIntegralKAnosov.conj`: over the fraction field of a discrete
   valuation ring, being `k`-Anosov in integral form is invariant under conjugation by
   `GL_d(K)`, for every generating family.
@@ -197,8 +197,10 @@ theorem abs_prefixSum_cartanExponents_conj_sub_le (h g : GL (Fin d) K) (k : ℕ)
   rw [abs_le]
   constructor <;> linarith
 
-/-- A nonnegative integer bounding the change of every integral Cartan gap under conjugation by
-`h`: the sum over `i ≤ d` of `-(s_i(h) + s_i(h⁻¹))`. -/
+/-- A nonnegative integer bounding the change of every prefix sum of the Cartan exponents under
+conjugation by `h`: the sum over `i ≤ d` of `-(s_i(h) + s_i(h⁻¹))`. It is the constant in the
+prefix-sum bound; the corresponding bound for every integral Cartan gap is
+`4 * cartanConjConstant h` (`abs_cartanGap_conj_sub_le`). -/
 noncomputable def cartanConjConstant (h : GL (Fin d) K) : ℤ :=
   Finset.sum (Finset.range (d + 1)) fun i =>
     -(prefixSum i (h.cartanExponents R) + prefixSum i (h⁻¹.cartanExponents R))
