@@ -37,7 +37,9 @@ is interval integrability (`TauCeti.Probability.integrable_timeMeasure_iff`). A 
 `t ↦ ∫_(0,t] g s ds` of a function integrable on every finite horizon is continuous
 (`TauCeti.Probability.continuous_integral_timeMeasure`; on one horizon,
 `TauCeti.Probability.continuousOn_integral_timeMeasure`), and continuous functions lie
-in every `Lᵖ` space of a finite horizon (`Continuous.memLp_timeMeasure`). A function in `Lᵖ` on one
+in every `Lᵖ` space of a finite horizon (`Continuous.memLp_timeMeasure`). Integrability on a finite
+horizon is preserved by multiplication with a continuous function
+(`MeasureTheory.Integrable.mul_continuous_timeMeasure`). A function in `Lᵖ` on one
 horizon, cut off after it, is in `Lᵖ` on every horizon
 (`MeasureTheory.MemLp.indicator_Iic_timeMeasure`). The `L²` inner product with the indicator of an
 initial interval is the integral up to its endpoint clipped to the horizon
@@ -276,6 +278,11 @@ theorem ae_mem_Ioc_timeMeasure (T : ℝ≥0) : ∀ᵐ t ∂timeMeasure T, t ∈ 
   rw [timeMeasure_def]
   exact ae_restrict_mem measurableSet_Ioc
 
+/-- Almost every time of the horizon `T` lies strictly between `0` and `T`. -/
+theorem ae_mem_Ioo_timeMeasure (T : ℝ≥0) : ∀ᵐ t ∂timeMeasure T, t ∈ Ioo 0 T := by
+  filter_upwards [ae_mem_Ioc_timeMeasure T, (countable_singleton T).ae_notMem (timeMeasure T)]
+    with t h1 h2 using ⟨h1.1, h1.2.lt_of_ne h2⟩
+
 /-- The time integral `t ↦ ∫_(0,t] g s ds` of a function integrable on the horizon `T` is continuous
 in `t ≤ T`. -/
 theorem continuousOn_integral_timeMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -312,6 +319,23 @@ theorem _root_.Continuous.memLp_timeMeasure {E : Type*} [NormedAddCommGroup E] {
     hf.continuousOn
   refine MemLp.of_bound hf.aestronglyMeasurable C ?_
   filter_upwards [ae_mem_Ioc_timeMeasure T] with s hs using hC s ⟨bot_le, hs.2⟩
+
+/-- The product of a function integrable on a finite horizon and a continuous function is
+integrable on that horizon. -/
+theorem _root_.MeasureTheory.Integrable.mul_continuous_timeMeasure {A : Type*} [NormedRing A]
+    {f g : ℝ≥0 → A} {T : ℝ≥0} (hf : Integrable f (timeMeasure T)) (hg : Continuous g) :
+    Integrable (fun s ↦ f s * g s) (timeMeasure T) :=
+  integrable_timeMeasure_iff.2 <| (integrable_timeMeasure_iff.1 hf).mul_continuousOn
+    (hg.comp continuous_real_toNNReal).continuousOn
+
+/-- The time integral of a function that vanishes on `(s, t]` is the same up to `s` and up to
+`t`. -/
+theorem integral_timeMeasure_eq_of_forall_eq_zero {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {g : ℝ≥0 → E} {s t : ℝ≥0} (hst : s ≤ t) (hg : ∀ r ∈ Ioc s t, g r = 0) :
+    ∫ r, g r ∂timeMeasure t = ∫ r, g r ∂timeMeasure s := by
+  rw [timeMeasure_eq_nnvolume_restrict t, timeMeasure_eq_nnvolume_restrict s]
+  exact setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioc
+    (Ioc_subset_Ioc_right hst) fun r hr ↦ hg r ⟨not_le.1 fun h ↦ hr.2 ⟨hr.1.1, h⟩, hr.1.2⟩
 
 /-- A function bounded by `c` on `(0, T]` has integral at most `c T` for the time measure. -/
 theorem lintegral_timeMeasure_le {T : ℝ≥0} {f : ℝ≥0 → ℝ≥0∞} {c : ℝ≥0∞}

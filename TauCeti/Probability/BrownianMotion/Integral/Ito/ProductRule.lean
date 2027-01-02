@@ -106,10 +106,8 @@ theorem mul_sub_integral (hW : IsFilteredPreBrownianReal ℱ W P)
   refine hJ.congr (indist_of_forall_ae_eq hJ.ae_continuous ?_ fun t ↦
     ae_eq_mul_sub_integral hW hI ha hac hint heq hJ t)
   filter_upwards [hI.ae_continuous, hac, hint] with ω hω hacω hi
-  refine (hacω.mul hω).sub (continuous_integral_timeMeasure fun T ↦ ?_)
-  rw [integrable_timeMeasure_iff]
-  exact (integrable_timeMeasure_iff.1 (hi T)).mul_continuousOn
-    (hω.comp continuous_real_toNNReal).continuousOn
+  exact (hacω.mul hω).sub (continuous_integral_timeMeasure fun T ↦
+    (hi T).mul_continuous_timeMeasure hω)
 
 /-- **Product rule for an Itô process and a process with absolutely continuous paths.** Let almost
 surely `X t = X 0 + ∫₀ᵗ β s ds + I t` for all `t`, with an Itô integral `I` of `H` against a
@@ -144,17 +142,15 @@ theorem ae_mul_eq_add_integral_add {X β G L : ℝ≥0 → Ω → ℝ} (hW : IsF
     simpa only [← hω] using (continuous_integral_timeMeasure hi).const_add (a 0 ω)
   have hdc : Continuous fun t ↦ X 0 ω + ∫ s, β s ω ∂timeMeasure t :=
     (continuous_integral_timeMeasure hβω).const_add _
-  have hmul {f g : ℝ≥0 → ℝ} (hf : Integrable f (timeMeasure t)) (hg : Continuous g) :
-      Integrable (fun s ↦ f s * g s) (timeMeasure t) := by
-    rw [integrable_timeMeasure_iff] at hf ⊢
-    exact hf.mul_continuousOn (hg.comp continuous_real_toNNReal).continuousOn
   have h := mul_eq_add_integral_timeMeasure (d := fun t ↦ X 0 ω + ∫ s, β s ω ∂timeMeasure t) (hi t)
     (hβω t) (fun s _ ↦ hω s) (fun _ _ ↦ by simp)
   have hsplit : ∫ s, (a' s ω * X s ω + a s ω * β s ω) ∂timeMeasure t =
       (∫ s, (a' s ω * (X 0 ω + ∫ r, β r ω ∂timeMeasure s) + a s ω * β s ω) ∂timeMeasure t) +
         ∫ s, a' s ω * I s ω ∂timeMeasure t := by
-    have h1 := (hmul (hi t) hdc).add ((hmul (hβω t) hac).congr (.of_forall fun _ ↦ mul_comm _ _))
-    refine Eq.trans (integral_congr_ae (.of_forall fun s ↦ ?_)) (integral_add h1 (hmul (hi t) hc))
+    have h1 := ((hi t).mul_continuous_timeMeasure hdc).add
+      (((hβω t).mul_continuous_timeMeasure hac).congr (.of_forall fun _ ↦ mul_comm _ _))
+    refine Eq.trans (integral_congr_ae (.of_forall fun s ↦ ?_))
+      (integral_add h1 ((hi t).mul_continuous_timeMeasure hc))
     simp only [hXω s]
     ring
   rw [hsplit, hLω t, hXω t]

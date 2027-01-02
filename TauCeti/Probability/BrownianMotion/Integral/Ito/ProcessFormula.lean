@@ -79,14 +79,10 @@ private theorem integrable_ito_drift (hf : ContDiff ℝ 1 (Function.uncurry f))
       (timeMeasure T) ∧
     Integrable (fun s : ℝ≥0 ↦ iteratedDeriv 2 (f s) (x s) * h s ^ 2) (timeMeasure T) := by
   have hp : Continuous fun s : ℝ≥0 ↦ ((s : ℝ), x s) := NNReal.continuous_coe.prodMk hx
-  have hmul {u v : ℝ≥0 → ℝ} (hu : Integrable u (timeMeasure T)) (hv : Continuous v) :
-      Integrable (fun s ↦ u s * v s) (timeMeasure T) := by
-    rw [integrable_timeMeasure_iff] at hu ⊢
-    exact hu.mul_continuousOn (hv.comp continuous_real_toNNReal).continuousOn
   have h₁ := (memLp_one_iff_integrable.1
     (((continuous_deriv_slice_left hf).comp hp).memLp_timeMeasure 1 T)).add
-      (hmul hb ((continuous_deriv_slice_right hf).comp hp))
-  have h₂ := hmul hh (hf₂.comp hp)
+      (hb.mul_continuous_timeMeasure ((continuous_deriv_slice_right hf).comp hp))
+  have h₂ := hh.mul_continuous_timeMeasure (hf₂.comp hp)
   exact ⟨(h₁.add (h₂.const_mul (1 / 2))).congr (.of_forall fun s ↦ by
     simp only [Pi.add_apply, Function.comp_apply, Function.uncurry_apply_pair, mul_assoc]),
     h₁, h₂.congr (.of_forall fun _ ↦ mul_comm _ _)⟩
@@ -184,15 +180,6 @@ private theorem ito_formula_ae_eq (hW : IsFilteredPreBrownianReal ℱ W P)
   exact eq_add_integral_add_of_tendsto hf hf₂ hf₂c hIω hXcω (hβω t) (hHω t).integrable_sq hXω
     (fun k ↦ hgrid' (ns k)) (fun k ↦ hzero _) (fun k ↦ hlast _) (fun k ↦ hmesh' (ns k))
     (hδ.comp hns.tendsto_atTop) hω.fst_nhds hω.snd_nhds.fst_nhds hω.snd_nhds.snd_nhds
-
-/-- An Itô process has almost surely continuous paths. -/
-private theorem ae_continuous_of_eq_add_integral (hI : IsItoIntegral ℱ P W H I)
-    (hβ : ∀ᵐ ω ∂P, ∀ T, Integrable (β · ω) (timeMeasure T))
-    (hX : ∀ᵐ ω ∂P, ∀ t, X t ω = X 0 ω + ∫ s, β s ω ∂timeMeasure t + I t ω) :
-    ∀ᵐ ω ∂P, Continuous (X · ω) := by
-  filter_upwards [hX, hβ, hI.ae_continuous] with ω h1 h2 h3
-  exact (((continuous_integral_timeMeasure h2).const_add (X 0 ω)).add h3).congr
-    fun t ↦ (h1 t).symm
 
 /-- **Existence form of Itô's formula for an Itô process.** Let `X` be an adapted process with
 almost surely `X t = X 0 + ∫₀ᵗ β s ds + I t` for all `t`, where almost every path of `β` is
