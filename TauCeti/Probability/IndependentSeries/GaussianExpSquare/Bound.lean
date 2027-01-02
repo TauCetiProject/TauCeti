@@ -93,7 +93,7 @@ private theorem tendsto_eLpNorm_partialSum_smul_two (hi : iIndepFun a μ)
       atTop (𝓝 (2 * δ * (eLpNorm S 2 μ).toReal ^ 2)) := by
   obtain ⟨hS, hconv⟩ :=
   memLp_and_tendsto_eLpNorm_partialSum_sub_of_isUnitLaw_or_isStandardGaussianLaw_of_tendstoInMeasure
-    hi ha (.inr hν) hc two_ne_zero ENNReal.ofNat_ne_top
+    hi ha (.inr hν) hc (p := 2) ENNReal.ofNat_ne_top
   have h := TauCeti.tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub (U := S) (Y := 0)
     (by simpa only [eLpNorm_sub_comm S] using hconv)
   simp only [sub_zero] at h

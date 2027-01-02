@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Nat.Factorial.DoubleFactorial
 public import TauCeti.Probability.RandomSums.CoefficientLaw
+public import TauCeti.Probability.RandomSums.MomentBound.Basic
 import TauCeti.Probability.Distributions.Gaussian.Norm.SecondMoment
 import TauCeti.Probability.Distributions.Gaussian.Pi
 import TauCeti.Probability.RandomSums.CoefficientLaw.Gaussian
@@ -37,6 +38,8 @@ through `MeasureTheory.Measure.lawNorm`.
 
 * `ProbabilityTheory.iIndepFun.eLpNorm_sum_smul_two_mul_pow_le_of_isStandardGaussianLaw`: the
   sharp even moments.
+* `MeasureTheory.Measure.IsStandardGaussianLaw.momentBound_two_mul`: the same bound as a moment
+  multiplier `TauCeti.MomentBound` from the second to the `2k`-th moment.
 * `ProbabilityTheory.iIndepFun.integrable_exp_mul_norm_sq_sum_smul_of_isStandardGaussianLaw`,
   `ProbabilityTheory.iIndepFun.integral_exp_mul_norm_sq_sum_smul_le_of_isStandardGaussianLaw`: the
   sharp exponential square bound.
@@ -51,7 +54,7 @@ public section
 
 open MeasureTheory ProbabilityTheory Real
 open TauCeti (synthesisSeminorm synthesisSeminorm_apply)
-open scoped ENNReal Nat
+open scoped ENNReal NNReal Nat
 
 namespace ProbabilityTheory.iIndepFun
 
@@ -111,3 +114,25 @@ theorem integral_exp_mul_norm_sq_sum_smul_le_of_isStandardGaussianLaw (hi : iInd
     h.trans_le (IsGaussian.integral_exp_mul_seminorm_sq_le hν.integral_id_pi_eq_zero hc hδ hsmall)
 
 end ProbabilityTheory.iIndepFun
+
+/-- **Moment multipliers from the second to the even moments of Gaussian sums.** A standard Gaussian
+law over `ℝ` or `ℂ` admits the multiplier `((2k - 1)‼) ^ (1 / (2k))` from the second to the `2k`-th
+moment, uniformly over the number of summands and the seminormed space. Over `ℝ` and for `k ≠ 0` it
+is the `L^(2k)` norm of one coefficient, so it is optimal on every nonzero normed space. For `k = 0`
+the statement is trivial. -/
+theorem MeasureTheory.Measure.IsStandardGaussianLaw.momentBound_two_mul {𝕜 E : Type*} [RCLike 𝕜]
+    [MeasurableSpace 𝕜] [BorelSpace 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {ν : Measure 𝕜} (hν : ν.IsStandardGaussianLaw) (k : ℕ) :
+    TauCeti.MomentBound ν E (2 * k : ℕ) 2 (((2 * k - 1 : ℕ)‼ : ℝ≥0) ^ ((2 * k : ℕ) : ℝ)⁻¹) := by
+  have := hν.isProbabilityMeasure
+  refine TauCeti.momentBound_iff.2 fun n x ↦ ?_
+  rcases eq_or_ne k 0 with rfl | hk
+  · have hc : Continuous fun z : Fin n → 𝕜 ↦ ∑ i, z i • x i := by fun_prop
+    simp [eLpNorm_exponent_zero hc.aestronglyMeasurable]
+  -- Take `2k`-th roots in the bound for the coordinates of the product measure.
+  have h2k : 2 * k ≠ 0 := mul_ne_zero two_ne_zero hk
+  rw [← ENNReal.pow_le_pow_left_iff h2k, mul_pow, ← ENNReal.coe_pow,
+    NNReal.rpow_inv_natCast_pow _ h2k, ENNReal.coe_natCast]
+  exact (iIndepFun_pi (X := fun _ (z : 𝕜) ↦ z) fun _ : Fin n ↦ aemeasurable_id)
+    |>.eLpNorm_sum_smul_two_mul_pow_le_of_isStandardGaussianLaw
+      (fun i ↦ (measurePreserving_eval (fun _ ↦ ν) i).hasLaw) hν x k

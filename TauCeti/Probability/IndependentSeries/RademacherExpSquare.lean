@@ -49,7 +49,7 @@ theorem integrable_exp_mul_norm_sq_of_hasLaw_rademacherMeasure_of_tendsto_eLpNor
     Integrable (fun ω ↦ Real.exp (δ * ‖S ω‖ ^ 2)) μ := by
   obtain ⟨-, h2⟩ :=
     hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_isUnitLaw_or_isStandardGaussianLaw ha
-      (.inl Measure.isUnitLaw_rademacherMeasure) (ENNReal.ofReal_pos.2 hp).ne' h two_ne_zero
+      (q := 2) (.inl Measure.isUnitLaw_rademacherMeasure) (ENNReal.ofReal_pos.2 hp).ne' h
       ENNReal.ofNat_ne_top
   refine hi.integrable_exp_mul_norm_sq_of_momentBound_of_tendsto_eLpNorm_partialSum_sub ha
     (HasLaw.id.memLp_rademacherMeasure ∞) 1 (fun q hq ↦ ?_) x h2 δ

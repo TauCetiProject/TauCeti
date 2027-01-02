@@ -20,7 +20,8 @@ separability of the space are unnecessary, and no measurability of `S` is assume
 A comparison of two moments, uniform over the sums over intervals, transfers convergence from one
 moment to the other: passing to the limit in the terminal index gives convergence of the remaining
 tails. If the comparison goes from a smaller to a larger moment, convergence in measure suffices:
-it already implies convergence in the smaller moment.
+it already implies convergence in the smaller moment. In the same way, if almost every path of the
+partial sums is bounded, then they are bounded in the larger moment, even if they do not converge.
 
 For independent coefficients `aᵢ` with a common law and deterministic vectors `xᵢ`, a moment
 multiplier `TauCeti.MomentBound` of the law supplies the comparison for the series `∑ i, aᵢ xᵢ`.
@@ -91,6 +92,20 @@ theorem _root_.MeasureTheory.TendstoInMeasure.memLp_and_tendsto_eLpNorm_partialS
   exact ⟨hS, tendsto_eLpNorm_partialSum_sub_of_finsetSum_le_mul
     (fun i ↦ (hZ i).aestronglyMeasurable) hp C hcomp ht⟩
 
+/-- On a finite measure space, suppose the `Lᵖ` norms of the partial sums of a series in `Lᵖ`
+control their `Lᵠ` norms uniformly for some `q > p`. If almost every path of the partial sums is
+bounded, then the partial sums are bounded in `Lᵠ`. They need not converge, and independence is not
+needed. -/
+theorem iSup_eLpNorm_partialSum_lt_top_of_eLpNorm_le_mul_of_ae_bounded [IsFiniteMeasure μ]
+    (hZ : ∀ i, MemLp (Z i) p μ) (hpq : p < q) (C : ℝ≥0)
+    (hcomp : ∀ n, eLpNorm (partialSum Z n) q μ ≤ C * eLpNorm (partialSum Z n) p μ)
+    (hb : ∀ᵐ ω ∂μ, ∃ M : ℝ, ∀ n, ‖partialSum Z n ω‖ ≤ M) :
+    (⨆ n, eLpNorm (partialSum Z n) q μ) < ∞ := by
+  refine (iSup_mono hcomp).trans_lt ?_
+  rw [← ENNReal.mul_iSup]
+  exact ENNReal.mul_lt_top ENNReal.coe_lt_top (iSup_eLpNorm_lt_top_of_eLpNorm_le_mul_of_ae_bounded
+    hpq (fun n ↦ memLp_partialSum fun i _ ↦ hZ i) hcomp hb)
+
 end TauCeti.Probability
 
 namespace ProbabilityTheory.iIndepFun
@@ -130,5 +145,20 @@ theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_momentBound_of_tendstoInMeas
   exact h.memLp_and_tendsto_eLpNorm_partialSum_sub
     (fun i ↦ ((ha i).memLp hm).smul (memLp_top_const (x i))) hp hpq K
     fun n m ↦ hi.eLpNorm_finsetSum_smul_le_of_momentBound ha hb x (Finset.Ico n m)
+
+/-- Suppose a coefficient law with a finite moment of order `p` has a uniform multiplier to a
+larger moment `q`. If almost every path of the partial sums of an independent series with these
+coefficients is bounded, then the partial sums are bounded in `Lᵠ`. No symmetry of the law and no
+completeness of the normed target are assumed. -/
+theorem iSup_eLpNorm_partialSum_lt_top_of_momentBound_of_ae_bounded
+    (hi : iIndepFun a μ) (ha : ∀ i, HasLaw (a i) ν μ)
+    (hm : MemLp (id : 𝕜 → 𝕜) p ν) (hb : TauCeti.MomentBound ν E q p K) (hpq : p < q) {x : ℕ → E}
+    (h : ∀ᵐ ω ∂μ, ∃ M : ℝ, ∀ n, ‖partialSum (fun i ω ↦ a i ω • x i) n ω‖ ≤ M) :
+    (⨆ n, eLpNorm (partialSum (fun i ω ↦ a i ω • x i) n) q μ) < ∞ := by
+  have := hi.isProbabilityMeasure
+  refine TauCeti.Probability.iSup_eLpNorm_partialSum_lt_top_of_eLpNorm_le_mul_of_ae_bounded
+    (fun i ↦ ((ha i).memLp hm).smul (memLp_top_const (x i))) hpq K (fun n ↦ ?_) h
+  simpa only [funext (partialSum_apply (fun i ω ↦ a i ω • x i) n)] using
+    hi.eLpNorm_finsetSum_smul_le_of_momentBound ha hb x (Finset.range n)
 
 end ProbabilityTheory.iIndepFun

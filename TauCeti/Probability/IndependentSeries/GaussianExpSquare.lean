@@ -91,8 +91,8 @@ theorem eLpNorm_sub_partialSum_le_sqrt_mul_of_hasLaw_gaussianReal (hi : iIndepFu
     (hg i).aemeasurable.aestronglyMeasurable.smul_const (x i)
   have hp0 : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.2 (by linarith)).ne'
   have hconv := (hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_isUnitLaw_or_isStandardGaussianLaw
-    hg (.inr Measure.isStandardGaussianLaw_gaussianReal) (ENNReal.ofReal_pos.2 hr).ne' hS hp0
-    ENNReal.ofReal_ne_top).2
+    hg (.inr Measure.isStandardGaussianLaw_gaussianReal) (ENNReal.ofReal_pos.2 hr).ne' hS
+    (ENNReal.ofReal_ne_top (r := p))).2
   rw [← ENNReal.ofNNReal_toNNReal √((q - 1) / (p - 1))]
   simp only [eLpNorm_sub_comm S]
   refine eLpNorm_sub_le_mul_of_increment_le_mul (f := partialSum Z) (i := n)
@@ -122,7 +122,7 @@ theorem eventually_integrable_exp_mul_norm_sq_sub_partialSum_of_hasLaw_gaussianR
     ((hg i).memLp (memLp_id_gaussianReal' 2 ENNReal.ofNat_ne_top)).smul (memLp_top_const (x i))
   obtain ⟨hS2, hconv⟩ :=
     hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_isUnitLaw_or_isStandardGaussianLaw hg
-      (.inr Measure.isStandardGaussianLaw_gaussianReal) (ENNReal.ofReal_pos.2 hr).ne' hS two_ne_zero
+      (q := 2) (.inr Measure.isStandardGaussianLaw_gaussianReal) (ENNReal.ofReal_pos.2 hr).ne' hS
       ENNReal.ofNat_ne_top
   -- The second moments of the tails tend to zero.
   have ht : Tendsto (fun n ↦ 2 * exp 1 * δ * (eLpNorm (S - partialSum Z n) 2 μ).toReal ^ 2)
@@ -205,8 +205,8 @@ private theorem integrable_exp_mul_norm_sq_of_forall_le (hi : iIndepFun g μ)
     Integrable (fun ω ↦ exp (δ * ‖S ω‖ ^ 2)) μ := by
   have := hi.isProbabilityMeasure
   have hSm := (hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_isUnitLaw_or_isStandardGaussianLaw
-    hg (.inr Measure.isStandardGaussianLaw_gaussianReal) (ENNReal.ofReal_pos.2 hr).ne' hS
-    two_ne_zero ENNReal.ofNat_ne_top).1.aestronglyMeasurable
+    hg (q := 2) (.inr Measure.isStandardGaussianLaw_gaussianReal) (ENNReal.ofReal_pos.2 hr).ne' hS
+    ENNReal.ofNat_ne_top).1.aestronglyMeasurable
   rcases le_or_gt δ 0 with hδ | hδ
   · exact TauCeti.integrable_exp_mul_of_ge δ 0 hδ (hSm.norm.pow 2).aemeasurable
       (.of_forall fun _ ↦ sq_nonneg _)
@@ -269,8 +269,8 @@ theorem integrable_exp_mul_norm_sq_iff_of_hasLaw_gaussianReal (hi : iIndepFun g 
   have := hi.isProbabilityMeasure
   have : Nonempty {f : StrongDual ℝ E // ‖f‖ ≤ 1} := ⟨⟨0, by simp⟩⟩
   have hS2 := (hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_isUnitLaw_or_isStandardGaussianLaw
-    hg (.inr Measure.isStandardGaussianLaw_gaussianReal) (ENNReal.ofReal_pos.2 hr).ne' hS
-    two_ne_zero ENNReal.ofNat_ne_top).1
+    hg (q := 2) (.inr Measure.isStandardGaussianLaw_gaussianReal) (ENNReal.ofReal_pos.2 hr).ne' hS
+    ENNReal.ofNat_ne_top).1
   -- Pointwise, `f(S)² ≤ ‖S‖²` for `‖f‖ ≤ 1`.
   have hpt (f : StrongDual ℝ E) (hf : ‖f‖ ≤ 1) (ω : Ω) : f (S ω) ^ 2 ≤ ‖S ω‖ ^ 2 := by
     rw [← sq_abs, ← norm_eq_abs]
