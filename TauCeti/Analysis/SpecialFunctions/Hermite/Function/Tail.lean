@@ -74,6 +74,14 @@ theorem superexponentialDecay_dilatedHermiteFunction (k : ℕ) :
       (superexponentialDecay_hermiteFunction k).const_smul (0 : ℝ)
   · exact ((superexponentialDecay_hermiteFunction k).comp_const_mul hc).const_smul √c
 
+/-- The derivatives of the dilated Hermite functions decay superexponentially. -/
+theorem superexponentialDecay_deriv_dilatedHermiteFunction (k : ℕ) :
+    SuperexponentialDecay (deriv (dilatedHermiteFunction c k)) := by
+  have h (a : ℝ) (j : ℕ) : SuperexponentialDecay fun x ↦ a * dilatedHermiteFunction c j x :=
+    (superexponentialDecay_dilatedHermiteFunction c j).const_smul a
+  rw [funext (deriv_dilatedHermiteFunction c k)]
+  exact (h _ _).sub (h _ _)
+
 /-! ### Curves with the ladder relation of the Hermite functions -/
 
 /-- The ladder relation of the translates `t ↦ φₖ(· + t)` in `L²(0, ∞)`. -/

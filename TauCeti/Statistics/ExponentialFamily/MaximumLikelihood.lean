@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import TauCeti.Analysis.Convex.Separation
 import TauCeti.Analysis.Convex.Strong
+import TauCeti.MeasureTheory.Integral.Bochner.StrictMono
 import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
 
 /-!
@@ -216,12 +217,8 @@ theorem mem_interior_convexHull_support_of_isMaxOn_logLikelihood (hne : ν ≠ 0
       (by fun_prop : Continuous fun x : E ↦ exp ⟪η + u, id x⟫).aestronglyMeasurable
       (by filter_upwards [hgle] with x hx; rwa [Real.norm_of_nonneg (exp_pos _).le])
   have hlt : ∫ x, exp ⟪η + u, id x⟫ ∂ν < ∫ x, exp ⟪u, t⟫ * exp ⟪η, id x⟫ ∂ν := by
-    rw [← sub_pos, ← integral_sub (hη.const_mul _) hgi]
-    refine (integral_pos_iff_support_of_nonneg_ae (by
-      filter_upwards [hgle] with x hx; simpa using hx) ((hη.const_mul _).sub hgi)).2
-      (pos_iff_ne_zero.2 fun h0 ↦ hpos (measure_mono_null (fun x hx ↦ ?_) h0))
-    simp only [Function.mem_support, Pi.sub_apply]
-    refine (sub_pos.2 ?_).ne'
+    refine integral_strict_mono_of_ae_le_of_frequently_ae_lt hgi (hη.const_mul _) hgle
+      ((frequently_ae_iff.2 hpos).mono fun x hx ↦ ?_)
     rw [hg]
     exact mul_lt_mul_of_pos_right (exp_lt_exp.2 hx) (exp_pos _)
   have key : ⟪η + u, t⟫ - logPartition ν id (η + u) ≤ ⟪η, t⟫ - logPartition ν id η :=

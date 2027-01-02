@@ -34,10 +34,14 @@ For lattices in a vector space, chains of modifications along ideals are the sub
 * `TauCeti.AlgebraicGeometry.ModificationChain.hom_ext_of_app`: morphisms of chains are determined
   by their value on any one of the bundles;
 * `TauCeti.AlgebraicGeometry.ModificationChain.lift`: functors into the category of chains;
+* `TauCeti.AlgebraicGeometry.ModificationChain.globalModification`: a modification defined on all of
+  `X`, as an isomorphism of bundles;
 * `TauCeti.AlgebraicGeometry.ModificationChain.tail`: removal of the first bundle of a chain;
 * `TauCeti.AlgebraicGeometry.ModificationChain.const`: the constant chain of a bundle, and
   `TauCeti.AlgebraicGeometry.ModificationChain.exists_const_iso_of_modification_eq_map`: chains
   whose modifications are restrictions of isomorphisms of bundles are constant;
+* `TauCeti.AlgebraicGeometry.ModificationChain.isEquivalence_bundleFunctor_of_eq_top`: if the
+  modifications are defined on all of `X`, a chain is determined by any one of its bundles;
 * `TauCeti.AlgebraicGeometry.ModificationChain.restrict`: restriction to smaller opens;
 * `TauCeti.AlgebraicGeometry.ModificationChain.pullback`: pullback along a morphism of schemes;
 * `TauCeti.AlgebraicGeometry.ModificationChain.pullbackId`,
@@ -240,6 +244,50 @@ theorem app_eq_app_of_const (hU : ∀ j, (pullback (ι (U j))).Faithful) {E F : 
   -- All components of `(const n U).map φ` are the morphism underlying `φ`, by definition.
   rfl
 
+section GlobalModification
+
+variable (C : ModificationChain n U) (j : Fin k) (hU : U j = ⊤)
+
+/-- A modification `E_j ⤳ E_{j + 1}` that is defined on all of `X` is an isomorphism of the bundles
+`E_j` and `E_{j + 1}`. -/
+def globalModification : (C.bundle j.castSucc).obj ≅ (C.bundle j.succ).obj :=
+  haveI := isEquivalence_pullback_ι_of_eq_top hU
+  (FiniteLocallyFreeSheaf.pullback (ι (U j))).preimageIso (C.modification j)
+
+@[simp] lemma pullback_map_globalModification_hom :
+    (FiniteLocallyFreeSheaf.pullback (ι (U j))).map (C.globalModification j hU).hom =
+      (C.modification j).hom :=
+  haveI := isEquivalence_pullback_ι_of_eq_top hU
+  Functor.map_preimage _ _
+
+@[simp] lemma pullback_map_globalModification_inv :
+    (FiniteLocallyFreeSheaf.pullback (ι (U j))).map (C.globalModification j hU).inv =
+      (C.modification j).inv :=
+  haveI := isEquivalence_pullback_ι_of_eq_top hU
+  Functor.map_preimage _ _
+
+/-- A triangle containing a modification `E_j ⤳ E_{j + 1}` that is defined on all of `X` commutes if
+and only if it commutes on the open where the chain defines the modification. -/
+lemma globalModification_hom_comp_eq_iff {F : FiniteLocallyFreeSheaf X}
+    {u : (C.bundle j.succ).obj ⟶ F} {v : (C.bundle j.castSucc).obj ⟶ F} :
+    (C.globalModification j hU).hom ≫ u = v ↔
+      (C.modification j).hom ≫ (FiniteLocallyFreeSheaf.pullback (ι (U j))).map u =
+        (FiniteLocallyFreeSheaf.pullback (ι (U j))).map v := by
+  have := isEquivalence_pullback_ι_of_eq_top hU
+  rw [← Functor.map_injective_iff (FiniteLocallyFreeSheaf.pullback (ι (U j))), Functor.map_comp,
+    pullback_map_globalModification_hom]
+
+variable {C} in
+/-- Morphisms of chains commute with the modifications that are defined on all of `X`. -/
+@[reassoc]
+lemma globalModification_hom_naturality {D : ModificationChain n U} (f : C ⟶ D) :
+    (C.globalModification j hU).hom ≫ f.app j.succ =
+      f.app j.castSucc ≫ (D.globalModification j hU).hom := by
+  rw [globalModification_hom_comp_eq_iff]
+  simp
+
+end GlobalModification
+
 /-- **Chains of isomorphisms are constant.** If every modification of a chain is the restriction of
 an isomorphism of bundles on `X`, the chain is isomorphic to the constant chain of its last bundle,
 by an isomorphism which is the identity on the last bundle. -/
@@ -261,9 +309,54 @@ theorem exists_const_iso_of_modification_eq_map (C : ModificationChain n U)
 constant chain of its last bundle, by an isomorphism which is the identity on the last bundle. -/
 theorem exists_const_iso_of_eq_top (hU : ∀ j, U j = ⊤) (C : ModificationChain n U) :
     ∃ e : (const n U).obj (C.bundle (Fin.last k)) ≅ C, e.hom.app (Fin.last k) = 𝟙 _ :=
-  have (j : Fin k) := isEquivalence_pullback_ι_of_eq_top (hU j)
-  C.exists_const_iso_of_modification_eq_map
-    (fun j ↦ (FiniteLocallyFreeSheaf.pullback (ι (U j))).preimageIso (C.modification j)) (by simp)
+  C.exists_const_iso_of_modification_eq_map (fun j ↦ C.globalModification j (hU j)) (by simp)
+
+section EqTop
+
+variable (hU : ∀ j, U j = ⊤)
+
+include hU
+
+/-- If the modifications are defined on all of `X`, a chain is the same as a vector bundle: the
+functor sending a bundle to its constant chain is an equivalence. -/
+theorem isEquivalence_const_of_eq_top : (const n U).IsEquivalence where
+  -- All bundles of the constant chain of `E` are `E`, by definition.
+  faithful := ⟨fun h ↦ ObjectProperty.hom_ext _ congr(($h).app 0)⟩
+  full := full_const fun j ↦
+    have := isEquivalence_pullback_ι_of_eq_top (hU j)
+    inferInstance
+  essSurj := ⟨fun C ↦ ⟨_, ⟨(C.exists_const_iso_of_eq_top hU).choose⟩⟩⟩
+
+/-- If the modifications are defined on all of `X`, the functor sending a chain to its `i`-th bundle
+is an equivalence. -/
+theorem isEquivalence_bundleFunctor_of_eq_top (i : Fin (k + 1)) :
+    (bundleFunctor n U i).IsEquivalence :=
+  have := isEquivalence_const_of_eq_top (n := n) hU
+  -- The `i`-th bundle of the constant chain of `E` is `E`, by definition.
+  have : (const n U ⋙ bundleFunctor n U i).IsEquivalence :=
+    inferInstanceAs (𝟭 (FixedRank X n)).IsEquivalence
+  Functor.isEquivalence_of_comp_left (const n U) _
+
+/-- If the modifications are defined on all of `X`, every morphism of the `i`-th bundles extends to
+a morphism of chains. It is unique by `hom_ext_of_app`. -/
+theorem exists_hom_app_eq_of_eq_top {C D : ModificationChain n U} (i : Fin (k + 1))
+    (g : (C.bundle i).obj ⟶ (D.bundle i).obj) : ∃ u : C ⟶ D, u.app i = g :=
+  have := isEquivalence_bundleFunctor_of_eq_top (n := n) hU i
+  have ⟨u, hu⟩ := (bundleFunctor n U i).map_surjective (ObjectProperty.homMk g)
+  -- The morphism underlying `(bundleFunctor n U i).map u` is `u.app i`, by definition.
+  ⟨u, congr(($hu).hom)⟩
+
+/-- If the modifications are defined on all of `X`, every isomorphism of the `i`-th bundles extends
+to an isomorphism of chains. It is unique by `hom_ext_of_app`. -/
+theorem exists_iso_hom_app_eq_of_eq_top {C D : ModificationChain n U} (i : Fin (k + 1))
+    (g : (C.bundle i).obj ≅ (D.bundle i).obj) : ∃ u : C ≅ D, u.hom.app i = g.hom := by
+  have := isEquivalence_bundleFunctor_of_eq_top (n := n) hU i
+  let g' : (bundleFunctor n U i).obj C ≅ (bundleFunctor n U i).obj D := ObjectProperty.isoMk _ g
+  -- The morphism underlying `(bundleFunctor n U i).map u` is `u.app i`, by definition.
+  exact ⟨(bundleFunctor n U i).preimageIso g',
+    congr(($((bundleFunctor n U i).map_preimage g'.hom)).hom)⟩
+
+end EqTop
 
 variable (n U) in
 /-- The trivial chain: every bundle is `𝒪_X^n` and every modification is the identity. -/

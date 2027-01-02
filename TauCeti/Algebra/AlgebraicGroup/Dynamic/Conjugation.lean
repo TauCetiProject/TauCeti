@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Parabolic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
-public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.Bialgebra.Hom.Convolution
@@ -57,9 +56,6 @@ over a commutative base ring.
   for `ν` (`BialgHom.basePointsRepresentation_eq_cocharacterWeightProj_conjCocharacter`).
 * `BialgHom.existsUnique_mem_unipotent_conjCocharacter_eq_iff`: a unique rational point of `U(μ)`
   conjugates `μ` to `ν` exactly when `ν(T) μ(T)⁻¹` has no negative coefficients.
-* `BialgHom.conjCocharacter_eq_self_of_isCentralPoint` and
-  `BialgHom.isCentralPoint_conjCocharacter_iff`: conjugation fixes the central cocharacters, and a
-  conjugate of a cocharacter is central exactly when the cocharacter is.
 * `BialgHom.conjCocharacter_comp`: homomorphisms of groups are compatible with conjugation of
   cocharacters.
 * `BialgHom.existsUnique_mem_unipotent_conjCocharacter_eq_iff_comp_of_surjective` and
@@ -81,6 +77,8 @@ over a commutative base ring.
 * `BialgHom.parabolicDefiningHopfIdeal_conjCocharacter_of_mem_parabolic` and
   `BialgHom.unipotentDefiningHopfIdeal_conjCocharacter_of_mem_parabolic`: conjugating by a
   rational point of `P(λ)` does not change `P(λ)` or `U(λ)`.
+* `BialgHom.parabolic_le_stabilizer_unipotentDefiningHopfIdeal`: the rational points of `P(λ)`
+  normalize the closed subgroup `U(λ)`.
 * `BialgHom.conjugate_leviDefiningHopfIdeal_eq_self_iff` and
   `BialgHom.stabilizer_leviDefiningHopfIdeal_inf_parabolic`: the normalizer of `Z(λ)` in
   `P(λ)` is `Z(λ)`, on rational points.
@@ -508,30 +506,6 @@ theorem exists_subset_levi_conjCocharacter_iff {l : H →ₐc[R] LaurentPolynomi
 
 end Points
 
-section Central
-
-variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
-
-/-- Conjugation fixes the central cocharacters. -/
-theorem conjCocharacter_eq_self_of_isCentralPoint {l : H →ₐc[R] LaurentPolynomial R}
-    (hl : HopfAlgebra.IsCentralPoint (toConv l.toAlgHom)) (g : WithConv (H →ₐ[R] R)) :
-    l.conjCocharacter g = l := by
-  ext h : 1
-  rw [conjCocharacter_apply]
-  exact DFunLike.congr_fun (hl.comp_pointConjugationAlgHom_eq_self g) h
-
-/-- A conjugate of a cocharacter is central exactly when the cocharacter is. -/
-@[simp]
-theorem isCentralPoint_conjCocharacter_iff (l : H →ₐc[R] LaurentPolynomial R)
-    (g : WithConv (H →ₐ[R] R)) :
-    HopfAlgebra.IsCentralPoint (toConv (l.conjCocharacter g).toAlgHom) ↔
-      HopfAlgebra.IsCentralPoint (toConv l.toAlgHom) := by
-  rw [← HopfAlgebra.isCentralPoint_mapDomain_bialgEquiv_iff
-    (HopfAlgebra.pointConjugationBialgEquiv g) (toConv l.toAlgHom), mapDomain_apply,
-    conjCocharacter, comp_toAlgHom, ofConv_toConv]
-
-end Central
-
 /-! ### The closed subgroup schemes -/
 
 section HopfIdeal
@@ -606,6 +580,13 @@ theorem conjugate_unipotentDefiningHopfIdeal_eq_self_of_mem_parabolic
   rw [← unipotentDefiningHopfIdeal_conjCocharacter,
     unipotentDefiningHopfIdeal_conjCocharacter_of_mem_parabolic l hp]
 
+/-- The rational points of `P(λ)` lie in the stabilizer of the closed subgroup `U(λ)` under
+conjugation. -/
+theorem parabolic_le_stabilizer_unipotentDefiningHopfIdeal (l : H →ₐc[R] LaurentPolynomial R) :
+    parabolic R l ≤ MulAction.stabilizer (WithConv (H →ₐ[R] R)) l.unipotentDefiningHopfIdeal :=
+  fun _ hp ↦ HopfIdeal.mem_stabilizer_iff_conjugate_eq_self.mpr <|
+    l.conjugate_unipotentDefiningHopfIdeal_eq_self_of_mem_parabolic hp
+
 /-- **The normalizer of the dynamic Levi in the dynamic parabolic is the Levi.** A rational
 point `p` of `P(λ)` conjugates the closed subgroup `Z(λ)` to itself exactly when `p` lies in
 `Z(λ)`. -/
@@ -637,7 +618,7 @@ theorem stabilizer_leviDefiningHopfIdeal_inf_parabolic (l : H →ₐc[R] Laurent
     MulAction.stabilizer (WithConv (H →ₐ[R] R)) (leviDefiningHopfIdeal l) ⊓ parabolic R l =
       levi R l := by
   ext p
-  rw [Subgroup.mem_inf, MulAction.mem_stabilizer_iff, HopfIdeal.smul_eq_conjugate]
+  rw [Subgroup.mem_inf, HopfIdeal.mem_stabilizer_iff_conjugate_eq_self]
   exact ⟨fun h => (conjugate_leviDefiningHopfIdeal_eq_self_iff l h.2).mp h.1,
     fun h => ⟨(conjugate_leviDefiningHopfIdeal_eq_self_iff l (levi_le_parabolic h)).mpr h,
       levi_le_parabolic h⟩⟩

@@ -22,6 +22,8 @@ expression of the first in the basis `b.baseChange A`. Nothing assumes `2` inver
 
 * `QuadraticForm.basisRepr_scalarExtension`: the coordinate expression of `q_A` in the basis
   `b.baseChange A` is the form with the coefficients of the coordinate expression of `q`.
+* `QuadraticForm.scalarExtensionIsometryEquivBasisRepr`: the coordinates in the basis
+  `b.baseChange A` are an isometry between the two descriptions.
 -/
 
 public section
@@ -57,5 +59,31 @@ theorem scalarExtension_equivFun_symm (q : QuadraticForm R V) (b : Module.Basis 
       baseChangeForm (q.basisRepr b) A x := by
   rw [← basisRepr_scalarExtension, QuadraticMap.basisRepr, QuadraticMap.comp_apply,
     LinearEquiv.coe_toLinearMap]
+
+/-- **The coordinates in a basis are an isometry**: the coordinates in the basis `b.baseChange A` of
+`A ⊗[R] V`, as an isometry from the scalar extension of `q` to the form on `A^ι` with the
+coefficients of `q` in the basis `b`. -/
+noncomputable def scalarExtensionIsometryEquivBasisRepr (q : QuadraticForm R V)
+    (b : Module.Basis ι R V) (A : Type*) [CommRing A] [Algebra R A] :
+    (q.scalarExtension A).IsometryEquiv (baseChangeForm (q.basisRepr b) A) where
+  toLinearEquiv := (b.baseChange A).equivFun
+  map_app' x := by
+    rw [← scalarExtension_equivFun_symm, LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.symm_apply_apply]
+
+/-- `QuadraticForm.scalarExtensionIsometryEquivBasisRepr` takes a vector to its coordinates. -/
+@[simp]
+theorem scalarExtensionIsometryEquivBasisRepr_apply (q : QuadraticForm R V) (b : Module.Basis ι R V)
+    {A : Type*} [CommRing A] [Algebra R A] (x : A ⊗[R] V) :
+    q.scalarExtensionIsometryEquivBasisRepr b A x = (b.baseChange A).equivFun x :=
+  (rfl)
+
+/-- The inverse of `QuadraticForm.scalarExtensionIsometryEquivBasisRepr` takes coordinates to the
+vector with these coordinates. -/
+@[simp]
+theorem scalarExtensionIsometryEquivBasisRepr_symm_apply (q : QuadraticForm R V)
+    (b : Module.Basis ι R V) {A : Type*} [CommRing A] [Algebra R A] (x : ι → A) :
+    (q.scalarExtensionIsometryEquivBasisRepr b A).symm x = (b.baseChange A).equivFun.symm x :=
+  (rfl)
 
 end QuadraticForm

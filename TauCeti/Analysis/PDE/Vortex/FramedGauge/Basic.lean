@@ -49,8 +49,9 @@ connection forms and it carries the section of `x` to that of `y`
 (`TauCeti.Vortex.gaugeTransform_eq_iff`). Since `du = i u Im (u⁻¹ du)`, a differentiable gauge is
 one order smoother than its logarithmic derivative
 (`TauCeti.Vortex.contDiff_coe_of_contDiff_gaugeForm`). Two fields satisfying the holomorphicity
-rows `∂bar_a α = 0` whose sections differ by a real factor `g` have connection difference
-determined by `g`: where `g > 0` it is `i ⋆d log g`
+rows `∂bar_a α = 0` whose sections satisfy `α_x = g α_y` for a real function `g` have, where `g` is
+differentiable and `α_y ≠ 0`, connections with `g (a_x - a_y) = i (∂₁g dt - ∂₂g ds)`. So `g`
+determines `a_x - a_y` where moreover `g ≠ 0`, and where `g > 0` it is `i ⋆d log g`
 (`TauCeti.Vortex.smul_connectionDifferenceCLM_eq_of_sectionValue_eq_ofReal_mul`).
 
 ## References

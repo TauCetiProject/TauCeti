@@ -203,11 +203,10 @@ def mark (T : ContinuationChainSystem κ κ' S S') (η : S.MarkedHomotopy he)
     have h₆ (z : Q) (w : P) := cubicalChainSumPairing_assoc (R := R)
       (markedTarget_markedRight hp' hp hκκ' x w z y) (η.chain x w) (T.chain w z) (S'.chain z y)
     have hσ (w : P) : (ind x - ind w - 1).negOnePow = -(ind w - ind x).negOnePow :=
-      Int.negOnePow_eq_neg_of_odd_sub ⟨ind x - ind w - 1, by ring⟩
+      Int.negOnePow_sub_sub_one _ _
     have hτ (z : P) (w : Q) : (ind z - ind x).negOnePow * (ind z - indQ w - 1).negOnePow =
-        (ind x - indQ w - 1).negOnePow := by
-      rw [← Int.negOnePow_add]
-      exact Int.negOnePow_eq_iff _ _ |>.2 ⟨ind z - ind x, by ring⟩
+        (ind x - indQ w - 1).negOnePow :=
+      (Int.negOnePow_mul_negOnePow_eq_iff ..).2 ⟨ind z - ind x, by ring⟩
     simp only [map_add, map_sum, cubicalChainDifferential_cubicalChainSumMap, T.continuation,
       cubicalChainDifferential_cubicalChainSumPairing _ (η.mem_graded x _), η.homotopy,
       continuationChainSum_def, map_sub, LinearMap.add_apply, LinearMap.sub_apply,

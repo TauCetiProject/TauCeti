@@ -35,7 +35,8 @@ A morphism over `S` carries the base point of a section to that of its image
 (`basePoint_comp_homMk`).
 Swapping the factors of a paired map yields the graph of its first component followed by base
 change along its second component (`lift_left_comp_pullbackSymmetry_hom`).
-Postcomposing a point with a monomorphism over the base also makes its graph a pullback
+Postcomposing a point with a morphism `j` over the base composes its graph with `id_T × j`
+(`graphSection_comp_mapSnd`). If `j` is a monomorphism, this also makes the graph a pullback
 of the resulting graph (`isPullback_graphSection_comp_of_mono`).
 A morphism over `S` carrying one section to another carries their base-changed sections to each
 other (`baseChangeSection_comp_whiskerLeft_left`).
@@ -249,20 +250,25 @@ theorem disjoint_range_graphSection_of_comp_eq {T' T : Over S} (φ : T' ⟶ T)
       rw [← Scheme.Hom.comp_apply, ← graphSection_comp_baseChangeMap, Scheme.Hom.comp_apply]⟩
   exact (h.preimage _).mono (key x) (key y)
 
+/-- The graph of `j ∘ x`, for a `T`-point `x` of `Y` and a morphism `j : Y ⟶ X` over `S`, is the
+graph of `x` followed by `id_T × j`. -/
+@[reassoc]
+theorem graphSection_comp_mapSnd {T : Over S} {Y : Scheme.{u}} {g : Y ⟶ S}
+    (x : T ⟶ Over.mk g) (j : Over.mk g ⟶ Over.mk f) :
+    graphSection x ≫ pullback.mapSnd T.hom f g j.left (Over.w j) = graphSection (x ≫ j) := by
+  apply pullback.hom_ext (f := T.hom) (g := f)
+  · rw [Category.assoc, pullback.mapSnd_fst]
+    exact (graphSection_fst x).trans (graphSection_fst (x ≫ j)).symm
+  · rw [Category.assoc, pullback.mapSnd_snd, ← Category.assoc]
+    exact (congrArg (· ≫ j.left) (graphSection_snd x)).trans (graphSection_snd (x ≫ j)).symm
+
 /-- The graph of a point into a subscheme given by a monomorphism is the pullback of
 its graph in the ambient scheme along the induced map of fibre products. -/
 theorem isPullback_graphSection_comp_of_mono {T : Over S} {Y : Scheme.{u}} {g : Y ⟶ S}
     (x : T ⟶ Over.mk g) (j : Over.mk g ⟶ Over.mk f) [Mono j.left] :
     IsPullback (graphSection x) (𝟙 T.left)
-      (pullback.mapSnd T.hom f g j.left (Over.w j)) (graphSection (x ≫ j)) := by
-  have hgraph : graphSection x ≫ pullback.mapSnd T.hom f g j.left (Over.w j) =
-      graphSection (x ≫ j) := by
-    apply pullback.hom_ext (f := T.hom) (g := f)
-    · rw [Category.assoc, pullback.mapSnd_fst]
-      exact (graphSection_fst x).trans (graphSection_fst (x ≫ j)).symm
-    · rw [Category.assoc, pullback.mapSnd_snd, ← Category.assoc]
-      exact (congrArg (· ≫ j.left) (graphSection_snd x)).trans (graphSection_snd (x ≫ j)).symm
-  exact IsPullback.of_vert_isIso_mono ⟨hgraph.trans (Category.id_comp _).symm⟩
+      (pullback.mapSnd T.hom f g j.left (Over.w j)) (graphSection (x ≫ j)) :=
+  IsPullback.of_vert_isIso_mono ⟨(graphSection_comp_mapSnd x j).trans (Category.id_comp _).symm⟩
 
 /-- The `T`-point `T ⟶ S ⟶ X` of `X` over `S` given by a section `x₀` of `f`. -/
 def basePoint (T : Over S) : T ⟶ Over.mk f :=

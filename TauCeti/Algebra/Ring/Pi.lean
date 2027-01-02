@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Idempotent
+import Mathlib.Algebra.GroupWithZero.Idempotent
 public import Mathlib.Algebra.Ring.Equiv
 public import Mathlib.Algebra.Ring.Pi
 public import Mathlib.Algebra.Ring.Prod
@@ -41,6 +43,9 @@ zero factors, itself a zero ring (`RingEquiv.prodZeroRing`).
 * `Pi.exists_mul_self_eq_one_and_eq_mul_iff`: in a product of rings without zero divisors, `u`
   is `ε * v` for a square root `ε` of `1` exactly when `u i = ± v i` in each factor, the sign
   possibly depending on the factor.
+* `Pi.exists_isIdempotentElem_and_eq_mul_iff`: in a product of rings without zero divisors,
+  `y * y = a * y` exactly when `y` is `a * e` for an idempotent `e`, since each `y i` is `0` or
+  `a i`.
 -/
 
 public section
@@ -142,5 +147,38 @@ theorem exists_mul_self_eq_one_and_eq_mul_iff {ι : Type*} {R : ι → Type*}
       split_ifs with hi
       · simp [hi]
       · simp [(h i).resolve_left hi]
+
+/-- **Solutions of `y * y = a * y` in a product of domains.** In a product of rings without zero
+divisors, `y * y = a * y` holds exactly when `y = a * e` for an idempotent `e`: in each factor,
+`(y i - a i) * y i = 0` forces `y i = 0` or `y i = a i`, and an idempotent is `0` or `1`. In a ring
+that is not such a product the conclusion can fail even when the ring is reduced: in
+`ℤ[x] ⧸ (x² - 2x)`, `y = x` and `a = 2` satisfy `y * y = a * y`, but `x` is not a multiple of
+`2`. -/
+theorem exists_isIdempotentElem_and_eq_mul_iff {ι : Type*} {R : ι → Type*}
+    [∀ i, Ring (R i)] [∀ i, NoZeroDivisors (R i)] {a y : ∀ i, R i} :
+    (∃ e : ∀ i, R i, IsIdempotentElem e ∧ y = a * e) ↔ y * y = a * y := by
+  classical
+  constructor
+  · rintro ⟨e, he, rfl⟩
+    ext i
+    have hei : IsIdempotentElem (e i) := congr_fun he.eq i
+    simp only [Pi.mul_apply]
+    rcases IsIdempotentElem.eq_zero_or_one hei with h0 | h1
+    · simp [h0]
+    · simp [h1]
+  · intro h
+    refine ⟨fun i ↦ if y i = 0 then 0 else 1, ?_, funext fun i ↦ ?_⟩
+    · rw [isIdempotentElem_iff]
+      ext i
+      simp only [Pi.mul_apply]
+      split_ifs <;> simp
+    · have hi : (y i - a i) * y i = 0 := by
+        rw [sub_mul, sub_eq_zero]
+        exact congr_fun h i
+      simp only [Pi.mul_apply]
+      split_ifs with h0
+      · rw [h0, mul_zero]
+      · rw [mul_one, ← sub_eq_zero]
+        exact (mul_eq_zero.1 hi).resolve_right h0
 
 end Pi

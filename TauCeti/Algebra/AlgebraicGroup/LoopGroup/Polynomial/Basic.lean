@@ -72,9 +72,12 @@ the functor of left cosets `TauCeti.CategoryTheory.cosetPresheaf`, not a quotien
 
 * `TauCeti.HopfAlgebra.positivePolynomialLoopToPolynomialLoop_comp_polynomialLoopToLoop`: the
   square of inclusions commutes.
-* `TauCeti.HopfAlgebra.comap_range_positiveLoopToLoop_app`: the square is a pullback.
+* `TauCeti.HopfAlgebra.comap_range_positiveLoopToLoop_app`: the square is a pullback;
+  `TauCeti.HopfAlgebra.comap_range_mapValue_ofPowerSeriesAlg` states this for unbundled algebras.
 * `TauCeti.HopfAlgebra.polynomialLoopCosetToLoopCoset_app_injective`: the comparison of coset
   functors is injective.
+* `TauCeti.HopfAlgebra.polynomialLoopCosetToLoopCoset_app_bijective_iff`: it is bijective at `R`
+  exactly when every formal loop over `R` is a polynomial loop times a positive formal loop.
 * `TauCeti.HopfAlgebra.comap_congruenceSubgroup_span_X_pow`: `L_poly⁺G(R) ∩ K_N(R)` is the kernel
   of reduction modulo `t ^ N` on `G(R[t])`.
 * `TauCeti.HopfAlgebra.constantPositivePolynomialLoop_comp_positivePolynomialLoopEvalZero`:
@@ -229,28 +232,45 @@ theorem positivePolynomialLoopToPolynomialLoop_comp_polynomialLoopToLoop_app_app
   ConcreteCategory.congr_hom
     (NatTrans.congr_app (positivePolynomialLoopToPolynomialLoop_comp_polynomialLoopToLoop k H) R) g
 
+variable {k H} in
+/-- The square of inclusions of loop groups commutes, for unbundled algebras: reading a point over
+`R[t]` over `R[t, t⁻¹]` and then over `R⸨t⸩` is reading it over `R⟦t⟧` and then over `R⸨t⸩`. -/
+theorem mapValue_toLaurentSeriesAlgHom_ofPolyPoint {R : Type w} [CommRing R] [Algebra k R]
+    (p : WithConv (H →ₐ[k] R[X])) :
+    AlgHom.mapValue (LaurentPolynomial.toLaurentSeriesAlgHom k) (Cocharacter.ofPolyPoint R p) =
+      AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)
+        (AlgHom.mapValue ((Polynomial.coeToPowerSeries.algHom R).restrictScalars k) p) := by
+  rw [Cocharacter.ofPolyPoint_def, AlgHom.mapValue_mapValue, AlgHom.mapValue_mapValue,
+    LaurentPolynomial.toLaurentSeriesAlgHom_comp_toLaurentAlg]
+
+/-- **Polynomial loops meet positive formal loops in positive polynomial loops**, for unbundled
+algebras: a point over `R[t, t⁻¹]` is a point over `R⟦t⟧` exactly when it is a point over `R[t]`.
+This holds because `R[t, t⁻¹] ∩ R⟦t⟧ = R[t]` inside `R⸨t⸩`. -/
+theorem comap_range_mapValue_ofPowerSeriesAlg (R : Type w) [CommRing R] [Algebra k R] :
+    (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) :
+        WithConv (H →ₐ[k] PowerSeries R) →* WithConv (H →ₐ[k] R⸨X⸩)).range.comap
+        (AlgHom.mapValue (LaurentPolynomial.toLaurentSeriesAlgHom k)) =
+      (Cocharacter.ofPolyPoint R : WithConv (H →ₐ[k] R[X]) →* _).range := by
+  ext g
+  rw [Subgroup.mem_comap, MonoidHom.mem_range, MonoidHom.mem_range, ← MonoidHom.mem_mrange,
+    ← MonoidHom.mem_mrange, Cocharacter.ofPolyPoint_def,
+    AlgHom.mem_mrange_mapValue_iff
+      (by simpa only [HahnSeries.coe_ofPowerSeriesAlg] using HahnSeries.ofPowerSeries_injective),
+    AlgHom.mem_mrange_mapValue_iff
+      (by simpa only [AlgHom.coe_restrictScalars', Polynomial.coe_toLaurentAlg] using
+        Polynomial.toLaurent_injective)]
+  refine forall_congr' fun h ↦ ?_
+  simpa using LaurentPolynomial.toLaurentSeries_mem_range_ofPowerSeries_iff
+
 /-- **Polynomial loops meet positive formal loops in positive polynomial loops.** A polynomial loop
 `g ∈ G(R[t, t⁻¹])` is a positive formal loop, in `G(R⟦t⟧)`, exactly when it is a positive
-polynomial loop, in `G(R[t])`: the square of inclusions of loop groups is a pullback. This holds
-because `R[t, t⁻¹] ∩ R⟦t⟧ = R[t]` inside `R⸨t⸩`. -/
+polynomial loop, in `G(R[t])`: the square of inclusions of loop groups is a pullback. -/
 theorem comap_range_positiveLoopToLoop_app (R : CommAlgCat.{w} k) :
     ((positiveLoopToLoop k H).app R).hom.range.comap ((polynomialLoopToLoop k H).app R).hom =
       ((positivePolynomialLoopToPolynomialLoop k H).app R).hom.range := by
-  -- The statement for points valued in `R[t, t⁻¹]`, value by value.
-  have key (g : WithConv (H →ₐ[k] R[T;T⁻¹])) :
-      AlgHom.mapValue (LaurentPolynomial.toLaurentSeriesAlgHom k) g ∈
-          MonoidHom.mrange (AlgHom.mapValue (H := H) (HahnSeries.ofPowerSeriesAlg ℤ k)) ↔
-        g ∈ MonoidHom.mrange (Cocharacter.ofPolyPoint (R := k) (H := H) R) := by
-    rw [Cocharacter.ofPolyPoint_def,
-      AlgHom.mem_mrange_mapValue_iff HahnSeries.ofPowerSeries_injective,
-      AlgHom.mem_mrange_mapValue_iff Polynomial.toLaurent_injective]
-    refine forall_congr' fun h ↦ ?_
-    simpa using LaurentPolynomial.toLaurentSeries_mem_range_ofPowerSeries_iff
-  ext g
-  rw [Subgroup.mem_comap, MonoidHom.mem_range, MonoidHom.mem_range, ← MonoidHom.mem_mrange,
-    ← MonoidHom.mem_mrange, positiveLoopToLoop_app_hom, polynomialLoopToLoop_app_hom,
+  rw [positiveLoopToLoop_app_hom, polynomialLoopToLoop_app_hom,
     positivePolynomialLoopToPolynomialLoop_app_hom]
-  exact key g
+  exact comap_range_mapValue_ofPowerSeriesAlg k H R
 
 /-- **Positive polynomial loops in the congruence subgroups.** A positive polynomial loop lies in
 the congruence subgroup `K_N(R)` of `G(R⟦t⟧)` exactly when it reduces to `1` modulo `t ^ N`, that
@@ -345,6 +365,26 @@ theorem polynomialLoopCosetToLoopCoset_app_injective (R : CommAlgCat.{w} k) :
   (CategoryTheory.cosetPresheaf.map_app_injective_iff _ _ R).2 fun g hg ↦ by
     rw [← comap_range_positiveLoopToLoop_app]
     exact hg
+
+/-- **Bijectivity on cosets is loop factorization.** The comparison
+`G(R[t, t⁻¹]) / G(R[t]) → G(R⸨t⸩) / G(R⟦t⟧)` is bijective exactly when every formal loop over `R` is
+the product of a polynomial loop and a positive formal loop. -/
+theorem polynomialLoopCosetToLoopCoset_app_bijective_iff (R : CommAlgCat.{w} k) :
+    Function.Bijective ((polynomialLoopCosetToLoopCoset.{u, v, w, w'} k H).app R) ↔
+      ∀ g : (loopGroup k H).obj R, ∃ (p : (polynomialLoopGroup k H).obj R)
+        (q : (positiveLoopGroup k H).obj R),
+        (polynomialLoopToLoop k H).app R p * (positiveLoopToLoop k H).app R q = g := by
+  refine ⟨fun h g ↦ ?_, fun h ↦ ⟨polynomialLoopCosetToLoopCoset_app_injective _ _ _, fun x ↦ ?_⟩⟩
+  · obtain ⟨x, hx⟩ := h.2 (CategoryTheory.cosetPresheaf.mk _ R g)
+    induction x using CategoryTheory.cosetPresheaf.induction_on with | h p =>
+    rw [polynomialLoopCosetToLoopCoset_app_mk, CategoryTheory.cosetPresheaf.mk_eq_mk_iff] at hx
+    obtain ⟨q, hq⟩ := hx
+    exact ⟨p, q, eq_inv_mul_iff_mul_eq.1 hq⟩
+  · induction x using CategoryTheory.cosetPresheaf.induction_on with | h g =>
+    obtain ⟨p, q, rfl⟩ := h g
+    refine ⟨CategoryTheory.cosetPresheaf.mk _ _ p, ?_⟩
+    rw [polynomialLoopCosetToLoopCoset_app_mk, CategoryTheory.cosetPresheaf.mk_mul_of_mem]
+    exact ⟨q, rfl⟩
 
 end PolynomialLoopGroups
 

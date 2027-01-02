@@ -99,9 +99,7 @@ theorem wassersteinEDist_sq_le_klDiv_gibbsMeasure (hκ : 0 < κ) (hV : StrongCon
     congrArg ProbabilityMeasure.toMeasure (WassersteinSpace.coe_mk _ _)
   have hN : ((N : ProbabilityMeasure E) : Measure E) = ν :=
     congrArg ProbabilityMeasure.toMeasure (WassersteinSpace.coe_mk _ _)
-  -- Use the same laws for Brenier’s theorem and the metric cost identity.
-  have hfin := transportCost_norm_sub_sq_div_two_ne_top M N
-  simp only [hM, hN] at hfin
+  have hfin := hμ.transportCost_norm_sub_sq_div_two_ne_top hν
   obtain ⟨f, hf, -, hb, hd, hT, hπ, -⟩ := exists_isKantorovichOptimalTransportMap_gradient
     (gibbsMeasure_absolutelyContinuous V) hfin
   have ho := isOptimalCoupling_edist_rpow_two_of_norm_sub_sq_div_two ((hπ _).2 rfl)

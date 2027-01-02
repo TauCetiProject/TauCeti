@@ -7,6 +7,7 @@ module
 
 public import TauCeti.SecondOrderArithmetic.Coding.FiniteSet
 import TauCeti.ModelTheory.Semantics
+import TauCeti.SecondOrderArithmetic.Subsystems.Induction
 
 /-!
 # Bounded `Σ⁰₁` and `Π⁰₁` comprehension in models of `RCA₀`
@@ -246,8 +247,8 @@ private theorem exists_insert_pos {M : Model N}
       L2.ltFormula (&6) (&3) ⊓
         L2.exLtN (&4) (betaEntryFormula (&0) (&1) (&2) (&6) (&7) ⊓ L2.ltFormula (&5) (&7))
     obtain ⟨j₀, ⟨hj₀m, x₁, hx₁b, hE₁, hx₀x₁⟩, hmin⟩ :=
-      exists_least_of_models_sigma0kInd_zero hB hI0 φ (by simp [φ, isSigma00_betaEntryFormula])
-        ![k, p, q, m, b, x₀] Fin.elim0
+      exists_least_of_models_sigma0kInd hB hI0 φ
+        (.of_isSigma00 (by simp [φ, isSigma00_betaEntryFormula])) ![k, p, q, m, b, x₀] Fin.elim0
         (fun j => by simp [φ, realize_betaEntryFormula hB hI0]) hex
     refine ⟨j₀, L2.le_of_lt hj₀m, fun j x hjj₀ hxb hE => ?_, fun j x hj₀j hjm hxb hE => ?_⟩
     · rcases L2.lt_trichotomy hB hI0 x x₀ with hlt | rfl | hgt
