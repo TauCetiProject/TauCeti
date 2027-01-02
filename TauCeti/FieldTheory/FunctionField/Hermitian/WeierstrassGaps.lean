@@ -47,9 +47,10 @@ place, so it does not apply to the Hermitian function fields with `q ≥ 3` and 
   the pole numbers at the pole of `x` are the elements of `⟨q, q + 1⟩`.
 * `TauCeti.IsHermitianCoordinates.coe_weierstrassGaps_of_ord_x_neg`: when `q = 0` in `K`, the
   Weierstrass gaps there are the gaps of `⟨q, q + 1⟩`.
-* `TauCeti.IsHermitianCoordinates.mem_riemannRochSpace_iff` and
-  `TauCeti.IsHermitianCoordinates.mem_riemannRochSpace_succ_iff`: when `q = 0` in `K`,
-  `L(q P_∞)` consists of the `a x + b`, and `L((q + 1) P_∞)` of the `e y + d x + c`.
+* `TauCeti.IsHermitianCoordinates.mem_riemannRochSpace_zsmul_ofPoint_iff_of_ord_x_neg` and
+  `TauCeti.IsHermitianCoordinates.mem_riemannRochSpace_succ_zsmul_ofPoint_iff_of_ord_x_neg`: when
+  `q = 0` in `K`, `L(q P_∞)` consists of the `a x + b`, and `L((q + 1) P_∞)` of the
+  `e y + d x + c`.
 * `TauCeti.IsHermitianCoordinates.not_natCast_injOn_weierstrassGaps_of_ord_x_neg`: for `q ≥ 3`
   with `q = 0` in `K`, the gaps there are not pairwise distinct in `K`.
 * `TauCeti.IsHermitianCoordinates.weierstrassGaps_eq_of_three`: for `y ^ 3 + y = x ^ 4` in
@@ -149,8 +150,8 @@ private theorem dim_zsmul_ofPoint_eq (hq : 1 < q) (hchar : (q : K) = 0) {P : Pla
 /-- **Membership in `L(q P_∞)`**: when `q > 1` and `q = 0` in `K`, a function whose only
 possible pole is the pole `P_∞` of `x`, of order at most `q`, is exactly an `a x + b` for
 constants `a` and `b`. -/
-theorem mem_riemannRochSpace_iff (hq : 1 < q) (hchar : (q : K) = 0) {P : Place K F}
-    (hP : P.ord x < 0) {f : F} :
+theorem mem_riemannRochSpace_zsmul_ofPoint_iff_of_ord_x_neg (hq : 1 < q) (hchar : (q : K) = 0)
+    {P : Place K F} (hP : P.ord x < 0) {f : F} :
     f ∈ riemannRochSpace ((q : ℤ) • WeilDivisor.ofPoint P) ↔
       ∃ a b : K, f = algebraMap K F a * x + algebraMap K F b := by
   -- The numbers `1, …, q - 1` are not in `⟨q, q + 1⟩`, so they are gaps.
@@ -171,8 +172,8 @@ theorem mem_riemannRochSpace_iff (hq : 1 < q) (hchar : (q : K) = 0) {P : Place K
 /-- **Membership in `L((q + 1) P_∞)`**: when `q > 1` and `q = 0` in `K`, a function whose only
 possible pole is the pole `P_∞` of `x`, of order at most `q + 1`, is exactly an `e y + d x + c`
 for constants `c`, `d` and `e`. -/
-theorem mem_riemannRochSpace_succ_iff (hq : 1 < q) (hchar : (q : K) = 0)
-    {P : Place K F} (hP : P.ord x < 0) {f : F} :
+theorem mem_riemannRochSpace_succ_zsmul_ofPoint_iff_of_ord_x_neg (hq : 1 < q)
+    (hchar : (q : K) = 0) {P : Place K F} (hP : P.ord x < 0) {f : F} :
     f ∈ riemannRochSpace (((q + 1 : ℕ) : ℤ) • WeilDivisor.ofPoint P) ↔
       ∃ e d c : K, f = algebraMap K F e * y + algebraMap K F d * x + algebraMap K F c := by
   have hx0 := h.transcendental_x.ne_zero

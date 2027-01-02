@@ -34,13 +34,13 @@ closure of `𝔽₃` this is `216`.
 The proof reads off the Riemann–Roch spaces at `P_∞`. Its Weierstrass semigroup is `⟨q, q + 1⟩`
 (`TauCeti.IsHermitianCoordinates.isPoleNumber_iff_mem_closure_of_ord_x_neg`), so `1, …, q - 1` are
 gaps, `L(q P_∞)` is spanned by `1, x` and `L((q + 1) P_∞)` by `1, x, y`
-(`TauCeti.IsHermitianCoordinates.mem_riemannRochSpace_iff`,
-`TauCeti.IsHermitianCoordinates.mem_riemannRochSpace_succ_iff`). An automorphism fixing
-`P_∞` preserves these spaces, so `σ x = a x + b` and `σ y = e y + d x + c`. Substituting into the
-Hermitian equation and using `y ^ q = x ^ (q + 1) - y` gives a relation between
-`1, x, x ^ q, x ^ (q + 1), y`. These have the pairwise distinct orders `0, -q, -q², -q (q + 1),
--(q + 1)` at `P_∞`, so every coefficient vanishes, which determines `d` and `e` and gives the
-conditions on `a`, `b` and `c`.
+(`TauCeti.IsHermitianCoordinates.mem_riemannRochSpace_zsmul_ofPoint_iff_of_ord_x_neg`,
+`TauCeti.IsHermitianCoordinates.mem_riemannRochSpace_succ_zsmul_ofPoint_iff_of_ord_x_neg`). An
+automorphism fixing `P_∞` preserves these spaces, so `σ x = a x + b` and `σ y = e y + d x + c`.
+Substituting into the Hermitian equation and using `y ^ q = x ^ (q + 1) - y` gives a relation
+between `1, x, x ^ q, x ^ (q + 1), y`. These have the pairwise distinct orders
+`0, -q, -q², -q (q + 1), -(q + 1)` at `P_∞`, so every coefficient vanishes, which determines `d`
+and `e` and gives the conditions on `a`, `b` and `c`.
 
 ## Main results
 
@@ -137,8 +137,10 @@ private theorem exists_apply_eq_add_of_smul_eq {σ : F ≃ₐ[K] F} (hσ : σ �
     (mem_riemannRochSpace_zsmul_ofPoint_iff h.transcendental_y.ne_zero).mpr
       ⟨by rw [h.ord_y_eq_of_ord_x_neg hq hP]; push_cast; rfl,
         fun _ hQ ↦ h.ord_y_nonneg_of_ne hq hP hQ⟩
-  obtain ⟨a, b, hσx⟩ := (h.mem_riemannRochSpace_iff hq hchar hP).mp (hmem hx)
-  obtain ⟨e, d, c, hσy⟩ := (h.mem_riemannRochSpace_succ_iff hq hchar hP).mp (hmem hy)
+  obtain ⟨a, b, hσx⟩ :=
+    (h.mem_riemannRochSpace_zsmul_ofPoint_iff_of_ord_x_neg hq hchar hP).mp (hmem hx)
+  obtain ⟨e, d, c, hσy⟩ :=
+    (h.mem_riemannRochSpace_succ_zsmul_ofPoint_iff_of_ord_x_neg hq hchar hP).mp (hmem hy)
   exact ⟨a, b, e, d, c, hσx, hσy⟩
 
 /-- The relation between `1, x, x ^ q, x ^ (q + 1), y` obtained by substituting `σ x = a x + b` and
