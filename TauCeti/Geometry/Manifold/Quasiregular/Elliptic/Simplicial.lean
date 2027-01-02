@@ -19,10 +19,12 @@ import TauCeti.Geometry.Manifold.SmoothTriangulation.SimplicialMap.Nonconstant
 
 An orientation-preserving simplicial map with bounded distortion from a smooth triangulation of a
 flat torus gives a quasiregular map from Euclidean space to its target after composition with
-the flat covering projection. More generally the first factor can be a quasiregular local
-diffeomorphism from Euclidean space. Its open range meets the interior of a top-dimensional simplex,
-where the simplicial map has invertible differential. This gives a non-constant composition even
-when the first factor is not surjective.
+an orientation-preserving flat covering projection. If the projection reverses orientation, the
+composite is quasiregular for the opposite target orientation, and precomposition with a Euclidean
+reflection gives a witness for the original orientation. More generally the first factor can be a
+quasiregular local diffeomorphism from Euclidean space. Its open range meets the interior of a
+top-dimensional simplex, where the simplicial map has invertible differential. This gives a
+non-constant composition even when the first factor is not surjective.
 
 ## References
 
@@ -58,8 +60,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I 1 M] {oM : Manifold.Orientation I M (Fin n)} {κM : Realization A ≃ₜ M}
 
-variable [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
   [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
   [IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y)]
@@ -73,10 +74,14 @@ theorem isKQuasiregularlyElliptic_of_isLocalDiffeomorph
     (hK : oM.simplicialOuterDistortion oN κM κN s < ⊤)
     {q : (ℝ^n) → M} {K : ℝ} (hq : IsLocalDiffeomorph 𝓘(ℝ, ℝ^n) I 1 q)
     (hqK : IsKQuasiregularMap (euclideanSpace n) oM K q) :
-    IsKQuasiregularlyElliptic oN (K * max 1 (oM.simplicialOuterDistortion oN κM κN s).toReal) :=
-  isKQuasiregularlyElliptic_iff.mpr ⟨simplicialManifoldMap κM κN s ∘ q,
+    IsKQuasiregularlyElliptic oN (K * max 1 (oM.simplicialOuterDistortion oN κM κN s).toReal) := by
+  let : MeasurableSpace E := borel E
+  let : BorelSpace E := ⟨rfl⟩
+  let : MeasureSpace E := ⟨Measure.addHaar⟩
+  have : (volume : Measure E).IsAddHaarMeasure := inferInstanceAs (Measure.addHaar).IsAddHaarMeasure
+  exact isKQuasiregularlyElliptic_iff.mpr ⟨simplicialManifoldMap κM κN s ∘ q,
     (hM.isKQuasiregularMap_simplicialManifoldMap hN hK).comp_isLocalDiffeomorph hqK hq le_rfl,
-    h.exists_ne_comp_of_isOpen_range hM hq.isOpen_range⟩
+    h.exists_ne_comp_of_isOpen_range hq.isOpen_range⟩
 
 end Composition
 

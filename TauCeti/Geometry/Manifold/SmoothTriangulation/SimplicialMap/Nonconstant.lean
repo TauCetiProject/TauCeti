@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.SimplicialMap.Orientation
-import TauCeti.Geometry.Manifold.SmoothTriangulation.Null
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Manifold
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.OpenSimplex.Closure
 
 /-!
 # Non-constancy of orientation-preserving simplicial maps
 
-An orientation-preserving simplicial map on a smoothly triangulated manifold of positive dimension
+An orientation-preserving simplicial map on a triangulated manifold of positive dimension
 is non-constant on each nonempty open subset. Every such subset meets an open top simplex, where
 the map has invertible differential. This applies in particular to the range of an open map.
 -/
@@ -37,20 +38,20 @@ variable {α β : Type*} [DecidableEq β] {A : AbstractSimplicialComplex α}
   {oM : Manifold.Orientation I M ι} {oN : Manifold.Orientation J N ι}
 
 /-- A map with nonempty open range has non-constant composite with an orientation-preserving
-simplicial map out of a smoothly triangulated manifold of positive dimension. -/
-theorem exists_ne_comp_of_isOpen_range [MeasurableSpace E] [BorelSpace E]
+simplicial map out of a triangulated manifold of positive dimension. -/
+theorem exists_ne_comp_of_isOpen_range
     (h : IsOrientationPreservingSimplicialMap oM oN κM κN s)
-    (hM : IsSmoothTriangulation I 1 κM) {X : Type*} [Nonempty X]
+    {X : Type*} [Nonempty X]
     {q : X → M} (hq : IsOpen (range q)) :
     ∃ x y, (simplicialManifoldMap κM κN s ∘ q) x ≠ (simplicialManifoldMap κM κN s ∘ q) y := by
   let p := simplicialManifoldMap κM κN s
-  obtain ⟨z, hz, hzr⟩ :=
-    (Manifold.dense_of_mem_ae hM.ae_card_support_eq).exists_mem_open hq (range_nonempty q)
-  have hz' : (κM.symm z).val.support.card = finrank ℝ E + 1 := hz
-  have hp : IsOrientationPreservingAt oM oN p z := by
-    exact isOrientationPreservingSimplicialMap_iff.mp h
-      (carrier A (κM.symm z)) (by simpa only [carrier_val] using hz') z
-      ⟨κM.symm z, (carrier_val A (κM.symm z)).symm, κM.apply_symm_apply z⟩
+  obtain ⟨y, hyr⟩ := range_nonempty q
+  obtain ⟨σ, hσ, hyσ⟩ := exists_card_eq_and_mem_image_range_faceInclusion I κM y
+  have hy : y ∈ closure (κM '' {x : Realization A | x.val.support = σ.val}) := by
+    rwa [← κM.image_closure, closure_setOf_support_eq]
+  obtain ⟨z, hzr, hz⟩ := mem_closure_iff.mp hy (range q) hq hyr
+  have hp : IsOrientationPreservingAt oM oN p z :=
+    isOrientationPreservingSimplicialMap_iff.mp h σ hσ z hz
   have hinj := hp.isInvertible_mfderiv.injective
   have hrange := hq.mem_nhds hzr
   obtain ⟨x, _⟩ := hzr
