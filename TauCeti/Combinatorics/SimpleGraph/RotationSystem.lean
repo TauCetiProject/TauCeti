@@ -9,16 +9,18 @@ public import Mathlib.Combinatorics.Graph.Delete
 public import Mathlib.Combinatorics.Graph.Simple
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import TauCeti.Combinatorics.CombinatorialMap.Component
+public import TauCeti.Combinatorics.CombinatorialMap.Graph
 public import TauCeti.Combinatorics.CombinatorialMap.Relabelling
 public import TauCeti.Combinatorics.Graph.Isomorphism.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Dart.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Maps
 public import TauCeti.GroupTheory.Perm.OrbitCount.Basic
+import TauCeti.Combinatorics.CombinatorialMap.Connectivity
 import TauCeti.Combinatorics.Graph.Simple
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.ArrowWalk
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Finite
 import TauCeti.Data.Setoid.Basic
-import TauCeti.GroupTheory.GroupAction.Closure
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.GroupTheory.Perm.FiberSubgroup
 
@@ -44,8 +46,8 @@ through `Nat.card`; it is interpreted as a genus only when the graph is finite.
 * `SimpleGraph.rotationMapEdgeEquiv`, `SimpleGraph.IsRotationSystem.vertexEquiv`,
   `SimpleGraph.IsRotationSystem.connectedComponentEquiv`: the edges, vertices and components of
   the map in terms of the graph.
-* `SimpleGraph.IsRotationSystem.multigraphIso`: the multigraph of the map is the graph restricted
-  to its support.
+* `SimpleGraph.IsRotationSystem.graphIso`, `SimpleGraph.IsRotationSystem.multigraphIso`: the graph
+  and the multigraph of the map are the graph restricted to its support.
 * `SimpleGraph.twiceRotationGenus`: the integer `2 Γ(σ)`.
 * `SimpleGraph.HasRotationGenusLE`: the rotation genus of a graph is at most `g`.
 
@@ -100,6 +102,14 @@ theorem exists_isRotationSystem (G : SimpleGraph V) [∀ v, Countable (G.neighbo
 
 /-! ### The map of a rotation -/
 
+/-- A function whose fibres are described by a quotient map has the quotient relation as its
+kernel. -/
+private theorem ker_eq_of_eq_iff {α β : Type*} {r : Setoid α} {q : α → Quotient r} {f : α → β}
+    (hq : ∀ a, q a = Quotient.mk r a) (h : ∀ a b, q a = q b ↔ f a = f b) : Setoid.ker f = r := by
+  obtain rfl : q = Quotient.mk r := funext hq
+  conv_rhs => rw [← Setoid.ker_mk_eq r]
+  exact Setoid.ext fun a b ↦ (h a b).symm
+
 /-- The combinatorial map on the darts of a simple graph with rotation `σ`, whose edge involution
 is the reversal of darts. -/
 def rotationMap (G : SimpleGraph V) (σ : Perm G.Dart) : CombinatorialMap G.Dart where
@@ -125,13 +135,9 @@ theorem edgeOf_rotationMap_eq_iff :
 /-- The edges of the map of a rotation are the edges of the graph. -/
 noncomputable def rotationMapEdgeEquiv (G : SimpleGraph V) (σ : Perm G.Dart) :
     (G.rotationMap σ).Edge ≃ G.edgeSet :=
-  Setoid.surjectiveKerEqEquiv _ ⟨fun d : G.Dart ↦ ⟨d.edge, d.edge_mem⟩, by
-    rintro ⟨e, he⟩
-    induction e using Sym2.ind with
-    | _ u v => exact ⟨⟨(u, v), he⟩, rfl⟩,
-    Setoid.ext fun d d' ↦ by
-      rw [Setoid.ker_def, Subtype.mk_eq_mk, ← edgeOf_rotationMap_eq_iff (σ := σ),
-        CombinatorialMap.edgeOf_def, CombinatorialMap.edgeOf_def, Quotient.eq]⟩
+  Setoid.surjectiveKerEqEquiv _ ⟨fun d : G.Dart ↦ ⟨d.edge, d.edge_mem⟩, G.surjective_dartEdge,
+    ker_eq_of_eq_iff (G.rotationMap σ).edgeOf_def fun _ _ ↦ by
+      rw [edgeOf_rotationMap_eq_iff, Subtype.mk_eq_mk]⟩
 
 @[simp]
 theorem coe_rotationMapEdgeEquiv_edgeOf (d : G.Dart) :
@@ -167,9 +173,8 @@ noncomputable def vertexEquiv (h : G.IsRotationSystem σ) :
     rintro ⟨v, hv⟩
     obtain ⟨w, hw⟩ := G.mem_support.1 hv
     exact ⟨⟨(v, w), hw⟩, rfl⟩,
-    Setoid.ext fun d d' ↦ by
-      rw [Setoid.ker_def, Subtype.mk_eq_mk, ← h.vertexOf_rotationMap_eq_iff,
-        CombinatorialMap.vertexOf_def, CombinatorialMap.vertexOf_def, Quotient.eq]⟩
+    ker_eq_of_eq_iff (G.rotationMap σ).vertexOf_def fun _ _ ↦ by
+      rw [h.vertexOf_rotationMap_eq_iff, Subtype.mk_eq_mk]⟩
 
 @[simp]
 theorem coe_vertexEquiv_vertexOf (h : G.IsRotationSystem σ) (d : G.Dart) :
@@ -184,14 +189,36 @@ theorem vertexCount_rotationMap (h : G.IsRotationSystem σ) :
   rw [← CombinatorialMap.natCard_vertex, ← Nat.card_coe_set_eq]
   exact Nat.card_congr h.vertexEquiv
 
+/-- The graph of the map of a rotation system is the graph induced on the support. -/
+noncomputable def graphIso (h : G.IsRotationSystem σ) :
+    (G.rotationMap σ).graph ≃g G.induce G.support where
+  toEquiv := h.vertexEquiv
+  map_rel_iff' {x y} := by
+    obtain ⟨a, rfl⟩ := (G.rotationMap σ).vertexOf_surjective x
+    obtain ⟨b, rfl⟩ := (G.rotationMap σ).vertexOf_surjective y
+    rw [induce_adj, h.coe_vertexEquiv_vertexOf, h.coe_vertexEquiv_vertexOf,
+      CombinatorialMap.graph_adj_iff_exists_dart]
+    refine ⟨fun hab ↦ ⟨fun he ↦ hab.ne (h.vertexOf_rotationMap_eq_iff.1 he),
+      ⟨(a.fst, b.fst), hab⟩, h.vertexOf_rotationMap_eq_iff.2 rfl,
+      h.vertexOf_rotationMap_eq_iff.2 (by rw [rotationMap_α, dartReversal_apply, Dart.fst_symm])⟩,
+      ?_⟩
+    rintro ⟨-, d, hd, hd'⟩
+    rw [h.vertexOf_rotationMap_eq_iff] at hd hd'
+    rw [rotationMap_α, dartReversal_apply, Dart.fst_symm] at hd'
+    exact hd ▸ hd' ▸ d.adj
+
+@[simp]
+theorem coe_graphIso_vertexOf (h : G.IsRotationSystem σ) (d : G.Dart) :
+    (h.graphIso ((G.rotationMap σ).vertexOf d) : V) = d.fst :=
+  h.coe_vertexEquiv_vertexOf d
+
 /-- An edge of the map of a rotation system links two of its vertices iff the edge of the graph
 joins the corresponding vertices. -/
 theorem isLink_rotationMap_iff (h : G.IsRotationSystem σ) {a b : G.Dart} :
     (G.rotationMap σ).multigraph.IsLink ((G.rotationMap σ).edgeOf d)
       ((G.rotationMap σ).vertexOf a) ((G.rotationMap σ).vertexOf b) ↔ d.edge = s(a.fst, b.fst) := by
-  rw [((G.rotationMap σ).isLink_edgeOf d).isLink_iff, ← d.sym2Mk_fst_snd, Sym2.eq_iff]
-  simp only [h.vertexOf_rotationMap_eq_iff, rotationMap_α, dartReversal_apply, Dart.symm_toProd,
-    Prod.fst_swap]
+  rw [((G.rotationMap σ).isLink_edgeOf d).isLink_iff_sym2_eq, dart_edge_eq_mk'_iff', Sym2.eq_iff]
+  simp only [h.vertexOf_rotationMap_eq_iff, rotationMap_α, dartReversal_apply, Dart.fst_symm]
 
 /-- Through the vertex and edge equivalences, the links of the multigraph of a rotation system are
 those of the graph restricted to its support. -/
@@ -211,21 +238,28 @@ theorem isLink_induce_support_iff (h : G.IsRotationSystem σ) (e : (G.rotationMa
 support. -/
 noncomputable def multigraphIso (h : G.IsRotationSystem σ) :
     Graph.Iso (G.rotationMap σ).multigraph ((Graph.ofSimpleGraph G).induce G.support) where
-  vertexEquiv := (Equiv.subtypeUnivEquiv fun _ ↦ by simp).trans h.vertexEquiv
+  vertexEquiv := (Equiv.subtypeUnivEquiv fun _ ↦ by simp).trans <|
+    h.vertexEquiv.trans <| Equiv.subtypeEquivRight fun _ ↦ by rw [Graph.vertexSet_induce]
   edgeEquiv := (Equiv.subtypeUnivEquiv fun _ ↦ by simp).trans <|
     (G.rotationMapEdgeEquiv σ).trans <| Equiv.subtypeEquivRight fun e ↦
       (Set.ext_iff.1 (Graph.edgeSet_induce_support_ofSimpleGraph G) e).symm
-  map_isLink_iff e x y := h.isLink_induce_support_iff e.val x.val y.val
+  map_isLink_iff e x y := by
+    simp only [Equiv.trans_apply, Equiv.subtypeUnivEquiv_apply, Equiv.subtypeEquivRight_apply]
+    exact h.isLink_induce_support_iff e.val x.val y.val
 
 @[simp]
 theorem coe_multigraphIso_vertexEquiv (h : G.IsRotationSystem σ)
     (x : (G.rotationMap σ).multigraph.vertexSet) :
-    (h.multigraphIso.vertexEquiv x : V) = h.vertexEquiv x := (rfl)
+    (h.multigraphIso.vertexEquiv x : V) = h.vertexEquiv x := by
+  simp only [multigraphIso, Equiv.trans_apply, Equiv.subtypeUnivEquiv_apply,
+    Equiv.subtypeEquivRight_apply]
 
 @[simp]
 theorem coe_multigraphIso_edgeEquiv (h : G.IsRotationSystem σ)
     (e : (G.rotationMap σ).multigraph.edgeSet) :
-    (h.multigraphIso.edgeEquiv e : Sym2 V) = G.rotationMapEdgeEquiv σ e := (rfl)
+    (h.multigraphIso.edgeEquiv e : Sym2 V) = G.rotationMapEdgeEquiv σ e := by
+  simp only [multigraphIso, Equiv.trans_apply, Equiv.subtypeUnivEquiv_apply,
+    Equiv.subtypeEquivRight_apply]
 
 /-- Two darts lie in the same component of the map of a rotation system iff their vertices are
 joined by a walk. -/
@@ -233,30 +267,15 @@ joined by a walk. -/
 theorem componentOf_rotationMap_eq_iff (h : G.IsRotationSystem σ) :
     (G.rotationMap σ).componentOf d = (G.rotationMap σ).componentOf d' ↔
       G.Reachable d.fst d'.fst := by
-  constructor
-  · intro hdd'
-    obtain ⟨⟨g, hg⟩, rfl⟩ := (G.rotationMap σ).componentOf_eq_componentOf_iff.1 hdd'
-    rw [← CombinatorialMap.closure_pair_eq_cartographicGroup] at hg
-    refine ConnectedComponent.eq.1 <|
-      apply_eq_of_mem_closure (f := fun x : G.Dart ↦ G.connectedComponentMk x.fst) ?_ hg d'
-    rintro τ (hτ | hτ) x
-    · rw [hτ, rotationMap_σ, Perm.smul_def, h.fst_apply]
-    · rw [hτ, rotationMap_α, Perm.smul_def, dartReversal_apply, Dart.symm_toProd, Prod.fst_swap]
-      exact ConnectedComponent.sound x.adj.symm.reachable
-  · intro hdd'
-    refine hdd'.imp_of_adj (p := fun v ↦ ∀ y : G.Dart, y.fst = v →
-      (G.rotationMap σ).componentOf d = (G.rotationMap σ).componentOf y)
-      (fun u w huw hu y hy ↦ ?_) (fun y hy ↦ ?_) d' rfl
-    · let z : G.Dart := ⟨(u, w), huw⟩
-      calc (G.rotationMap σ).componentOf d = (G.rotationMap σ).componentOf z := hu z rfl
-        _ = (G.rotationMap σ).componentOf z.symm := by
-          simpa only [rotationMap_α, dartReversal_apply] using
-            ((G.rotationMap σ).componentOf_α z).symm
-        _ = (G.rotationMap σ).componentOf y :=
-          CombinatorialMap.componentOf_eq_of_vertexOf_eq _
-            (h.vertexOf_rotationMap_eq_iff.2 hy.symm)
-    · exact CombinatorialMap.componentOf_eq_of_vertexOf_eq _
-        (h.vertexOf_rotationMap_eq_iff.2 hy.symm)
+  rw [CombinatorialMap.componentOf_eq_componentOf_iff, ← CombinatorialMap.reachable_vertexOf_iff,
+    ← h.graphIso.reachable_iff, reachable_induce_iff, h.coe_graphIso_vertexOf,
+    h.coe_graphIso_vertexOf]
+  -- A walk from a vertex of the support stays in the support.
+  refine ⟨fun ⟨p, _⟩ ↦ p.reachable, fun ⟨p⟩ ↦ ⟨p, fun v hv ↦ ?_⟩⟩
+  by_cases hp : p.Nil
+  · rw [Walk.nil_iff_support_eq.1 hp, List.mem_singleton] at hv
+    exact hv ▸ G.mem_support.2 ⟨d.snd, d.adj⟩
+  · exact mem_support_of_mem_walk_support p hp hv
 
 /-- The components of the map of a rotation system are the components of the graph with at least
 two vertices. -/
@@ -269,10 +288,8 @@ noncomputable def connectedComponentEquiv (h : G.IsRotationSystem σ) :
     | _ v =>
       obtain ⟨w, hw⟩ := G.mem_support.1 (nontrivial_supp_connectedComponentMk_iff.1 hC)
       exact ⟨⟨(v, w), hw⟩, rfl⟩,
-    Setoid.ext fun d d' ↦ by
-      rw [Setoid.ker_def, Subtype.mk_eq_mk, ConnectedComponent.eq,
-        ← h.componentOf_rotationMap_eq_iff, CombinatorialMap.componentOf_def,
-        CombinatorialMap.componentOf_def, Quotient.eq'']⟩
+    ker_eq_of_eq_iff (fun d ↦ (G.rotationMap σ).componentOf_def d) fun _ _ ↦ by
+      rw [h.componentOf_rotationMap_eq_iff, Subtype.mk_eq_mk, ConnectedComponent.eq]⟩
 
 @[simp]
 theorem coe_connectedComponentEquiv_componentOf (h : G.IsRotationSystem σ) (d : G.Dart) :
@@ -297,10 +314,9 @@ theorem natCard_connectedComponent_rotationMap_add_ncard_isIsolated
 theorem isConnected_rotationMap (h : G.IsRotationSystem σ) (hG : G.Preconnected)
     (he : G.edgeSet.Nonempty) : (G.rotationMap σ).IsConnected := by
   obtain ⟨e, he⟩ := he
-  induction e using Sym2.ind with
-  | _ u v =>
-    exact (CombinatorialMap.isConnected_iff_componentOf_eq _).2
-      ⟨⟨⟨(u, v), he⟩⟩, fun d d' ↦ h.componentOf_rotationMap_eq_iff.2 (hG _ _)⟩
+  obtain ⟨z, -⟩ := G.surjective_dartEdge ⟨e, he⟩
+  exact (CombinatorialMap.isConnected_iff_componentOf_eq _).2
+    ⟨⟨z⟩, fun d d' ↦ h.componentOf_rotationMap_eq_iff.2 (hG _ _)⟩
 
 end IsRotationSystem
 
@@ -432,16 +448,14 @@ theorem isRotationSystem_permCongr {σ : Perm G.Dart} (h : G.IsRotationSystem σ
 theorem twiceRotationGenus_permCongr (σ : Perm G.Dart) :
     H.twiceRotationGenus (e.dartEquiv.permCongr σ) = G.twiceRotationGenus σ := by
   have hI : {v | H.IsIsolated v}.ncard = {v | G.IsIsolated v}.ncard := by
-    have hiso : {v | H.IsIsolated v} = e '' {v | G.IsIsolated v} := by
-      ext w
-      obtain ⟨v, rfl⟩ := e.surjective w
-      simp only [e.injective.mem_set_image, Set.mem_ofPred_eq, IsIsolated, e.surjective.forall,
-        e.map_adj_iff]
-    rw [hiso, Set.ncard_image_of_injective _ e.injective]
+    have hc : H.comap e = G := e.toEmbedding.comap_eq
+    refine (Set.ncard_congr' <| e.toEquiv.subtypeEquiv fun v ↦ ?_).symm
+    rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, RelIso.coe_fn_toEquiv,
+      ← isIsolated_comap_iff H e.surjective, hc]
   have hF : orbitCount (e.dartEquiv.permCongr σ * H.dartReversal) =
       orbitCount (σ * G.dartReversal) := by
-    rw [← e.permCongr_dartReversal, ← Equiv.permCongrHom_coe, ← map_mul, Equiv.permCongrHom_coe,
-      orbitCount_permCongr]
+    rw [← faceCount_rotationMap, ← faceCount_rotationMap, e.rotationMap_permCongr,
+      CombinatorialMap.faceCount_transport]
   have hC : Nat.card H.ConnectedComponent = Nat.card G.ConnectedComponent :=
     (Nat.card_congr e.connectedComponentEquiv).symm
   have hV : Nat.card W = Nat.card V := (Nat.card_congr e.toEquiv).symm

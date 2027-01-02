@@ -174,9 +174,12 @@ theorem edgeSet_induce_support_ofSimpleGraph {α : Type*} (H : SimpleGraph α) :
     E((ofSimpleGraph H).induce H.support) = H.edgeSet := by
   ext e
   rw [edgeSet_induce]
-  refine ⟨fun ⟨_, _, h, _⟩ ↦ h.2, fun he ↦ ?_⟩
+  refine ⟨fun ⟨_, _, h, _⟩ ↦ edgeSet_ofSimpleGraph H ▸ h.edge_mem, fun he ↦ ?_⟩
   induction e using Sym2.ind with
-  | _ u v => exact ⟨u, v, ⟨rfl, he⟩, ⟨v, he⟩, ⟨u, he.symm⟩⟩
+  | _ u v =>
+    have huv : H.Adj u v := H.mem_edgeSet.1 he
+    exact ⟨u, v, (ofSimpleGraph_isLink H _ _ _).mpr ⟨rfl, he⟩, H.mem_support.2 ⟨v, huv⟩,
+      H.mem_support.2 ⟨u, huv.symm⟩⟩
 
 /-- The edge equivalence `Graph.ofSimpleGraphEdgeSetEquiv` does not change the underlying
 unordered pair. -/

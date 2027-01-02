@@ -346,10 +346,20 @@ def toSerreGraphAut : (G ≃g G) →* G.toSerreGraph.Aut where
       map_rev := fun _ => by
         rw [toSerreGraph_rev, toSerreGraph_rev, Iso.dartEquiv_apply, Iso.dartEquiv_apply,
           Hom.mapDart_symm] }
-  map_one' := SerreGraph.Iso.ext (fun _ => rfl) fun e =>
-    DFunLike.congr_fun (Iso.dartEquiv_refl (G := G)) e
-  map_mul' φ ψ := SerreGraph.Iso.ext (fun _ => rfl) fun e =>
-    DFunLike.congr_fun (Iso.dartEquiv_comp ψ φ) e
+  map_one' := by
+    have h : (1 : G ≃g G) = Iso.refl := rfl
+    refine SerreGraph.Iso.ext (fun v => ?_) fun e => ?_
+    · rw [SerreGraph.Aut.one_equivV, h]
+      rfl
+    · rw [SerreGraph.Aut.one_equivE, h]
+      exact DFunLike.congr_fun Iso.dartEquiv_refl e
+  map_mul' φ ψ := by
+    have h : φ * ψ = φ.comp ψ := rfl
+    refine SerreGraph.Iso.ext (fun v => ?_) fun e => ?_
+    · rw [SerreGraph.Aut.mul_equivV, h]
+      rfl
+    · rw [SerreGraph.Aut.mul_equivE, h]
+      exact DFunLike.congr_fun (Iso.dartEquiv_comp ψ φ) e
 
 @[simp] theorem toSerreGraphAut_equivV (φ : G ≃g G) :
     (G.toSerreGraphAut φ).equivV = φ.toEquiv := (rfl)

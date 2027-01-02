@@ -38,6 +38,7 @@ summand. This turns quadratic forms of graph matrices into sums over edges.
   ordered adjacent pairs.
 * `SimpleGraph.sum_sum_ite_adj_div_two_eq_sum_edgeFinset`: half that double sum is a sum over the
   edges of a summand symmetric on adjacent pairs.
+* `SimpleGraph.surjective_dartEdge`: every edge is the edge of a dart.
 * `SimpleGraph.Dart.ne_symm`: no dart is its own reversal.
 * `SimpleGraph.Dart.eq_symm_comm`: `a` is the reversal of `b` exactly when `b` is the reversal
   of `a`.
@@ -85,6 +86,13 @@ theorem sum_dart_snd_eq_sum_neighborSet {M : Type*} [AddCommMonoid M] [Fintype G
     (fun w _ ↦ (G.dartOfNeighborSet v w).symm) (fun _ _ ↦ Finset.mem_univ _) (fun _ _ ↦ by simp)
     (fun d hd ↦ Dart.ext _ _ (Prod.ext rfl (Finset.mem_filter.1 hd).2.symm)) (fun _ _ ↦ rfl)
     (fun d hd ↦ congrArg f (Dart.ext _ _ (Prod.ext rfl (Finset.mem_filter.1 hd).2)))
+
+/-- Every edge of a simple graph is the edge of a dart. -/
+theorem surjective_dartEdge (G : SimpleGraph V) :
+    Function.Surjective fun d : G.Dart ↦ (⟨d.edge, d.edge_mem⟩ : G.edgeSet) := by
+  rintro ⟨e, he⟩
+  induction e using Sym2.ind with
+  | _ u v => exact ⟨⟨(u, v), G.mem_edgeSet.mp he⟩, rfl⟩
 
 /-- No dart is its own reversal. -/
 @[simp]

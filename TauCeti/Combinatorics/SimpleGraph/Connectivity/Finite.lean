@@ -145,7 +145,8 @@ noncomputable def complSupportEquivConnectedComponent (G : SimpleGraph V) :
     (fun v ↦ ⟨G.connectedComponentMk v,
       mt nontrivial_supp_connectedComponentMk_iff.mp v.property⟩) ⟨fun v w h ↦ by
         have hv := not_nontrivial_iff.mp (mt nontrivial_supp_connectedComponentMk_iff.mp w.property)
-        exact Subtype.ext (hv (congrArg Subtype.val h) rfl), by
+        exact Subtype.ext (hv ((ConnectedComponent.mem_supp_iff _ _).2 (congrArg Subtype.val h))
+          ((ConnectedComponent.mem_supp_iff _ _).2 rfl)), by
         rintro ⟨C, hC⟩
         induction C using ConnectedComponent.ind with | h v =>
         exact ⟨⟨v, mt nontrivial_supp_connectedComponentMk_iff.mpr hC⟩, rfl⟩⟩

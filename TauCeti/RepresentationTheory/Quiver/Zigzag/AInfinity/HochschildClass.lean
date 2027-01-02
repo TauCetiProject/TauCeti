@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import TauCeti.Algebra.Homology.AInfinity.Algebra.IntrinsicFormality.Criterion
 public import TauCeti.RepresentationTheory.Quiver.Zigzag.AInfinity.Backtrack
 public import TauCeti.RepresentationTheory.Quiver.Zigzag.Trace
+import TauCeti.Combinatorics.SimpleGraph.Dart.Basic
 
 /-!
 # Nonzero quartic Hochschild classes of zigzag algebras
@@ -721,9 +722,8 @@ private theorem sum_balanced_cancel [DecidableEq G.Dart] {a : Matrix G.Dart G.Da
   have hcol (f : G.Dart → k) : ∑ d, ∑ e, a d e * f e = ∑ d, a d d * f d.symm := by
     rw [Finset.sum_comm]
     simp_rw [← Finset.sum_mul, hbal]
-    rw [← Equiv.sum_comp (Function.Involutive.toPerm (SimpleGraph.Dart.symm (G := G))
-      SimpleGraph.Dart.symm_involutive) fun e ↦ a e.symm e.symm * f e]
-    simp only [Function.Involutive.coe_toPerm, SimpleGraph.Dart.symm_symm]
+    rw [← Equiv.sum_comp G.dartReversal fun e ↦ a e.symm e.symm * f e]
+    simp only [SimpleGraph.dartReversal_apply, SimpleGraph.Dart.symm_symm]
   have hrow (f : G.Dart → k) : ∑ d, ∑ e, a d e * f d = ∑ d, a d d * f d.symm := by
     rw [Finset.sum_comm, ← hcol f]
     exact Finset.sum_congr rfl fun d _ ↦ Finset.sum_congr rfl fun e _ ↦ by rw [ha.apply d e]

@@ -429,14 +429,17 @@ the points of each fiber in one cycle. -/
 theorem exists_mem_fiberSubgroup_sameCycle_iff {f : α → ι} (hf : ∀ i, (f ⁻¹' {i}).Countable) :
     ∃ σ ∈ fiberSubgroup f, ∀ a b, σ.SameCycle a b ↔ f a = f b := by
   choose g hg _ using fun i ↦ (hf i).exists_cycleOn
-  have hp (i : ι) (x : α) : f (g i x) = i ↔ f x = i := (hg i).apply_mem_iff
+  have hp (i : ι) (x : α) : f (g i x) = i ↔ f x = i := by
+    simpa only [Set.mem_preimage, Set.mem_singleton_iff] using (hg i).apply_mem_iff (x := x)
   let σ := (fiberSubgroupMulEquivPiPerm f).symm fun i ↦ (g i).subtypePerm (hp i)
   refine ⟨σ, σ.property, fun a b ↦
     ⟨fun hs ↦ hs.apply_eq_of_apply_eq (mem_fiberSubgroup.1 σ.property), fun h ↦ ?_⟩⟩
   let x : {z // f z = f a} := ⟨a, rfl⟩
   let y : {z // f z = f a} := ⟨b, h.symm⟩
   have hxy : ((g (f a)).subtypePerm (hp (f a))).SameCycle x y :=
-    Equiv.Perm.sameCycle_subtypePerm.2 ((hg (f a)).2 x.property y.property)
+    Equiv.Perm.sameCycle_subtypePerm.2 <| (hg (f a)).2
+      (Set.mem_preimage.2 (Set.mem_singleton_iff.2 x.property))
+      (Set.mem_preimage.2 (Set.mem_singleton_iff.2 y.property))
   refine (sameCycle_fiberSubgroupMulEquivPiPerm_iff f σ (f a) (x := x) (y := y)).1 ?_
   rwa [MulEquiv.apply_symm_apply]
 

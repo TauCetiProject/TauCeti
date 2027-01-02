@@ -253,8 +253,8 @@ theorem sum_col_hashimotoMatrix [AddCommMonoidWithOne R] (b : G.Dart) :
     ∑ a, G.hashimotoMatrix R a b = (G.degree b.fst - 1 : ℕ) := by
   have h (a : G.Dart) : G.hashimotoMatrix R a.symm b = G.hashimotoMatrix R b.symm a := by
     rw [← hashimotoMatrix_apply_symm_symm, Dart.symm_symm]
-  rw [← Equiv.sum_comp (Dart.symm_involutive.toPerm _)]
-  simp only [Function.Involutive.coe_toPerm, h, sum_row_hashimotoMatrix]
+  rw [← Equiv.sum_comp G.dartReversal]
+  simp only [dartReversal_apply, h, sum_row_hashimotoMatrix]
   rw [← Dart.fst_symm b.symm, Dart.symm_symm]
 
 omit [DecidableEq V] [Fintype V] [DecidableRel G.Adj] in
