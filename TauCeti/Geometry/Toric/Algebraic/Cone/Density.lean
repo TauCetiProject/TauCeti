@@ -23,7 +23,7 @@ open Set
 
 namespace TauCeti.Toric
 
-variable {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
+variable {N V : Type*} [AddZeroClass N] [AddCommMonoid V] [Module ℝ V]
   [TopologicalSpace V] [ContinuousAdd V] [ContinuousSMul ℝ V]
   {i : N →+ V} {C : PointedCone ℝ V}
 
@@ -33,8 +33,8 @@ theorem IsLatticeRational.subset_closure_inter_nsmulSaturation (hC : IsLatticeRa
     (C : Set V) ⊆ closure ((C : Set V) ∩ (AddMonoidHom.mrange i).nsmulSaturation) := by
   let : Module ℚ V := Module.restrictScalars ℚ ℝ V
   obtain ⟨s, rfl⟩ := isLatticeRational_iff.1 hC
-  refine (PointedCone.subset_closure_hull_rat _).trans (closure_mono fun x hx => ⟨
-    PointedCone.hull_rat_subset_hull_real _ hx, ?_⟩)
+  refine (Set.pointedConeHull_real_subset_closure_pointedConeHull_rat _).trans
+    (closure_mono fun x hx => ⟨Set.pointedConeHull_rat_subset_pointedConeHull_real _ hx, ?_⟩)
   apply (PointedCone.mem_hull_rat_iff_mem_nsmulSaturation _).1
   have hsub : i '' (s : Set N) ⊆ (AddMonoidHom.mrange i : Set V) := by
     rintro _ ⟨a, _, rfl⟩

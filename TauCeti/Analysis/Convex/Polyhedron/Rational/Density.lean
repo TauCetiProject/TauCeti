@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Intrinsic
 public import TauCeti.Analysis.Convex.Polyhedron.Rational.Basic
+import TauCeti.Analysis.Convex.Intrinsic
 import TauCeti.Analysis.Convex.Intrinsic.Closure
 import TauCeti.Analysis.Convex.Polyhedron.Rational.MinkowskiWeyl
 import TauCeti.Geometry.Toric.Algebraic.Cone.Density
@@ -29,7 +30,26 @@ namespace TauCeti.IsRationalPolyhedron
 
 open Toric
 
-variable {N V : Type*} [AddCommGroup N]
+variable {N V : Type*}
+
+/-- Dividing by the positive height makes its integral multiple the new denominator. -/
+private theorem inv_height_smul_mem_nsmulSaturation [AddZeroClass N] [AddCommMonoid V] [Module ℝ V]
+    {i : N →+ V} {y : V} {t : ℝ} (ht : 0 < t)
+    (hy : (y, t) ∈ (AddMonoidHom.mrange (i.prodMap (Int.castAddHom ℝ))).nsmulSaturation) :
+    t⁻¹ • y ∈ (AddMonoidHom.mrange i).nsmulSaturation := by
+  obtain ⟨k, hk, ⟨a, l⟩, hkl⟩ := AddSubmonoid.mem_nsmulSaturation.1 hy
+  have ha : i a = (k : ℝ) • y := by
+    simpa [← Nat.cast_smul_eq_nsmul ℝ] using congrArg Prod.fst hkl
+  have hl : (l : ℝ) = (k : ℝ) * t := by
+    simpa [← Nat.cast_smul_eq_nsmul ℝ, smul_eq_mul] using congrArg Prod.snd hkl
+  have hlpos : 0 < (l : ℝ) := hl.symm ▸ mul_pos (Nat.cast_pos.2 hk) ht
+  lift l to ℕ using (by exact_mod_cast hlpos.le : 0 ≤ l)
+  have hl' : (l : ℝ) = (k : ℝ) * t := by exact_mod_cast hl
+  refine AddSubmonoid.mem_nsmulSaturation.2 ⟨l, by exact_mod_cast hlpos, a, ?_⟩
+  rw [ha, ← Nat.cast_smul_eq_nsmul ℝ, hl']
+  simp [smul_smul, ht.ne']
+
+variable [AddCommGroup N]
 
 /-- Every point of a rational polyhedron can be approximated by rational points of the
 same polyhedron. -/
@@ -57,24 +77,12 @@ theorem closure_inter_nsmulSaturation [AddCommGroup V] [Module ℝ V] [Topologic
   have hxU : (x, (1 : ℝ)) ∈ U := by simp [U]
   refine closure_mono ?_ (mem_closure_image hf (hU.inter_closure ⟨hxU, hxD⟩))
   rintro _ ⟨⟨y, t⟩, ⟨ht, hyC, hyD⟩, rfl⟩
-  refine ⟨(hc.mem_homogenization_pos_iff hs ht).1 hyC, ?_⟩
-  -- Dividing by the positive height makes its integral multiple the new denominator.
-  obtain ⟨k, hk, ⟨a, l⟩, hkl⟩ := AddSubmonoid.mem_nsmulSaturation.1 hyD
-  have ha : i a = (k : ℝ) • y := by
-    simpa [← Nat.cast_smul_eq_nsmul ℝ] using congrArg Prod.fst hkl
-  have hl : (l : ℝ) = (k : ℝ) * t := by
-    simpa [← Nat.cast_smul_eq_nsmul ℝ, smul_eq_mul] using congrArg Prod.snd hkl
-  have htpos : 0 < t := ht
-  have hlpos : 0 < (l : ℝ) := hl.symm ▸ mul_pos (Nat.cast_pos.2 hk) htpos
-  lift l to ℕ using (by exact_mod_cast hlpos.le : 0 ≤ l)
-  have hl' : (l : ℝ) = (k : ℝ) * t := by exact_mod_cast hl
-  refine AddSubmonoid.mem_nsmulSaturation.2 ⟨l, by exact_mod_cast hlpos, a, ?_⟩
-  rw [ha, ← Nat.cast_smul_eq_nsmul ℝ, hl']
-  simp [f, smul_smul, htpos.ne']
+  exact ⟨(hc.mem_homogenization_pos_iff hs ht).1 hyC, inv_height_smul_mem_nsmulSaturation ht hyD⟩
 
 /-- Rational points in the relative interior of a rational polyhedron are dense in the
 whole polyhedron, including its boundary. -/
-theorem closure_intrinsicInterior_inter_nsmulSaturation [NormedAddCommGroup V] [NormedSpace ℝ V]
+theorem closure_intrinsicInterior_inter_nsmulSaturation [AddCommGroup V] [Module ℝ V]
+    [TopologicalSpace V] [IsTopologicalAddGroup V] [ContinuousSMul ℝ V] [T2Space V]
     {i : N →+ V} {h : IsIntegralLattice i} {P : Set V} (hP : IsRationalPolyhedron h P) :
     closure (intrinsicInterior ℝ P ∩ (AddMonoidHom.mrange i).nsmulSaturation) = P := by
   let : FiniteDimensional ℝ V := h.finiteDimensional
@@ -84,23 +92,16 @@ theorem closure_intrinsicInterior_inter_nsmulSaturation [NormedAddCommGroup V] [
   refine (closure_minimal (inter_subset_left.trans intrinsicInterior_subset) hs).antisymm ?_
   rcases P.eq_empty_or_nonempty with rfl | hne
   · exact empty_subset _
-  refine (hc.subset_closure_intrinsicInterior (hne.intrinsicInterior hc)).trans
-    (closure_minimal ?_ isClosed_closure)
-  rintro x ⟨y, hy, rfl⟩
-  let A := affineSpan ℝ P
-  let j : A → V := Subtype.val
-  have hR : j '' (j ⁻¹' (P ∩ R)) = P ∩ R :=
-    image_preimage_eq_of_subset (by
-      rw [Subtype.range_coe_subtype]
-      exact inter_subset_left.trans (subset_affineSpan ℝ P))
-  have hj : Topology.IsInducing j := .subtypeVal
-  have hyR : y ∈ closure (j ⁻¹' (P ∩ R)) := by
-    rw [hj.closure_eq_preimage_closure_image, hR,
-      hP.closure_inter_nsmulSaturation]
-    exact interior_subset hy
-  refine closure_mono ?_ (mem_closure_image continuous_subtypeVal.continuousAt
-    (isOpen_interior.inter_closure ⟨hy, hyR⟩))
-  rintro _ ⟨z, ⟨hz, _, hzR⟩, rfl⟩
-  exact ⟨⟨z, hz, rfl⟩, hzR⟩
+  have hDense : intrinsicInterior ℝ P ⊆ closure (intrinsicInterior ℝ P ∩ R) := by
+    intro x hx
+    obtain ⟨U, hU, hxU, hsub⟩ := mem_nhdsWithin.mp (intrinsicInterior_mem_nhdsWithin_affineSpan hx)
+    have hxR : x ∈ closure (P ∩ R) := by
+      rw [hP.closure_inter_nsmulSaturation]
+      exact intrinsicInterior_subset hx
+    refine closure_mono (s := U ∩ (P ∩ R)) ?_ (hU.inter_closure ⟨hxU, hxR⟩)
+    rintro y ⟨hyU, hyP, hyR⟩
+    exact ⟨hsub ⟨hyU, subset_affineSpan ℝ P hyP⟩, hyR⟩
+  exact (hc.subset_closure_intrinsicInterior (hc.intrinsicInterior_nonempty.2 hne)).trans
+    (closure_minimal hDense isClosed_closure)
 
 end TauCeti.IsRationalPolyhedron
