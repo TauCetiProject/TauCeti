@@ -67,11 +67,7 @@ theorem FourierMultiplierBound.eLpNorm_steinhausMoment_cube_biUnion_dyadicWhitne
     (fun _ ↦ (Real.uniformContinuous_fourierInv _).continuous.aestronglyMeasurable)).trans ?_
   simp only [Q, Fin.cons_zero, Fin.cons_succ, ENNReal.coe_add, add_mul]
   refine add_le_add ?_ (h.eLpNorm_steinhausMoment_biUnion_dyadicWhitney_le hB hp k S hS hk hg hgp)
-  have he : (WithLp.ofLp ⁻¹' dyadicFrequencyCube l).indicator g =
-      fun ξ ↦ dyadicFrequencyCubeProjectionSymbol X l ξ (g ξ) := by
-    funext ξ
-    by_cases hξ : WithLp.ofLp ξ ∈ dyadicFrequencyCube l <;> simp [hξ]
-  rw [he]
+  rw [← dyadicFrequencyCubeProjectionSymbol_apply_eq_indicator l g]
   exact ((h.dyadicFrequencyCubeProjection_of_hilbert
     (ENNReal.one_le_ofReal.mpr hp) l).memLp_and_eLpNorm_le hg hgp).2
 
