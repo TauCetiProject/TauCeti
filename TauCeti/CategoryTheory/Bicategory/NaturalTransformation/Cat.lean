@@ -40,8 +40,12 @@ packages the components of a naturality isomorphism at an object
 (`Pseudofunctor.StrongTrans.naturalityObjIso`), with their naturality and their composition
 law along a composite (`Pseudofunctor.StrongTrans.naturalityObjIso_hom_comp'`), and the naturality
 square of a modification on objects
-(`Pseudofunctor.StrongTrans.app_comp_naturalityObjIso_hom`). On objects, it also evaluates the
-naturality cells of identity transformations (`Pseudofunctor.StrongTrans.id_naturality_hom_app`)
+(`Pseudofunctor.StrongTrans.app_comp_naturalityObjIso_hom`). The same isomorphisms are compatible
+with `2`-morphisms, identities and composition
+(`Pseudofunctor.StrongTrans.map_map₂_comp_naturalityObjIso_hom`,
+`Pseudofunctor.StrongTrans.naturalityObjIso_id_hom_comp_mapId`,
+`Pseudofunctor.StrongTrans.naturalityObjIso_comp_hom_comp_mapComp`). On objects, it also evaluates
+the naturality cells of identity transformations (`Pseudofunctor.StrongTrans.id_naturality_hom_app`)
 and the unit condition of a strong transformation at a `1`-morphism equal to an identity
 (`Pseudofunctor.StrongTrans.naturality_id'_hom_app_comp_mapId'_hom_app`). It also shows stability
 of essential images under the target functors (`Pseudofunctor.StrongTrans.map_obj_mem_essImage`),
@@ -361,6 +365,45 @@ lemma naturalityObjIso_hom_comp' {B : Type u₁} [Bicategory.{w₁, v₁} B]
   subst h
   rw [mapComp'_eq_mapComp, mapComp'_eq_mapComp, naturalityObjIso_hom,
     naturality_comp_hom_app]
+  simp
+
+/-- The naturality isomorphisms of a strong transformation into `Cat`, on an object, are compatible
+with the images of `2`-morphisms. -/
+@[reassoc]
+lemma map_map₂_comp_naturalityObjIso_hom {B : Type u₁} [Bicategory.{w₁, v₁} B]
+    {F G : B ⥤ᵖ Cat.{v, w}} (η : F ⟶ G) {a b : B} {f g : a ⟶ b} (α : f ⟶ g) (X : F.obj a) :
+    (η.app b).toFunctor.map ((F.map₂ α).toNatTrans.app X) ≫ (η.naturalityObjIso g X).hom =
+      (η.naturalityObjIso f X).hom ≫ (G.map₂ α).toNatTrans.app ((η.app a).toFunctor.obj X) := by
+  have h := congrArg (fun t ↦ t.toNatTrans.app X) (η.naturality_naturality α)
+  simp only [Cat.Hom₂.comp_app, Cat.whiskerLeft_app, Cat.whiskerRight_app] at h
+  rw [naturalityObjIso_hom, naturalityObjIso_hom]
+  -- `h` matches the goal after unfolding the composite functors in `Cat`.
+  exact h
+
+/-- The unit coherence of the naturality isomorphisms of a strong transformation into `Cat`, on an
+object. -/
+@[reassoc]
+lemma naturalityObjIso_id_hom_comp_mapId {B : Type u₁} [Bicategory.{w₁, v₁} B]
+    {F G : B ⥤ᵖ Cat.{v, w}} (η : F ⟶ G) (a : B) (X : F.obj a) :
+    (η.naturalityObjIso (𝟙 a) X).hom ≫
+        (G.mapId a).hom.toNatTrans.app ((η.app a).toFunctor.obj X) =
+      (η.app a).toFunctor.map ((F.mapId a).hom.toNatTrans.app X) := by
+  have h := naturality_id'_hom_app_comp_mapId'_hom_app η (𝟙 a) rfl X
+  rwa [mapId'_eq_mapId, mapId'_eq_mapId, ← naturalityObjIso_hom] at h
+
+/-- The composition coherence of the naturality isomorphisms of a strong transformation into `Cat`,
+on an object. -/
+@[reassoc]
+lemma naturalityObjIso_comp_hom_comp_mapComp {B : Type u₁} [Bicategory.{w₁, v₁} B]
+    {F G : B ⥤ᵖ Cat.{v, w}} (η : F ⟶ G) {a b c : B} (f : a ⟶ b) (g : b ⟶ c) (X : F.obj a) :
+    (η.naturalityObjIso (f ≫ g) X).hom ≫
+        (G.mapComp f g).hom.toNatTrans.app ((η.app a).toFunctor.obj X) =
+      (η.app c).toFunctor.map ((F.mapComp f g).hom.toNatTrans.app X) ≫
+        (η.naturalityObjIso g ((F.map f).toFunctor.obj X)).hom ≫
+          (G.map g).toFunctor.map (η.naturalityObjIso f X).hom := by
+  have h := η.naturalityObjIso_hom_comp' f g _ rfl X
+  rw [mapComp'_eq_mapComp, mapComp'_eq_mapComp] at h
+  rw [h]
   simp
 
 /-- Naturality of the components of the naturality isomorphism of a strong transformation into
