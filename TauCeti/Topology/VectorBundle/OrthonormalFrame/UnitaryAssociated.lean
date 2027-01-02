@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Complex.OrthonormalBasis
-public import TauCeti.Topology.VectorBundle.Associated.Basic
 public import TauCeti.Topology.VectorBundle.Associated.Unitary
 public import TauCeti.Topology.VectorBundle.Complex.Structure
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.ComplexStructure
@@ -32,12 +31,14 @@ as complex vector bundles (`TauCeti.OrthonormalFrameBundle.unitaryAssociatedEqui
 (`OrthonormalBasis.complexCoords`). The map is complex linear because unitary frames carry `J₀` to
 `J`, it is well defined because `U(ℝ⁴, J₀)` acts on the complex coordinates by its unitary
 matrices, and it is continuous on total spaces because the total space of the associated bundle is
-a quotient of `P × ℂ²` (`TauCeti.AssociatedBundle.isOpenQuotientMap_totalSpaceMk_mk`). Hence the
+a quotient of `P × ℂ²`
+(`TauCeti.UnitaryAssociatedBundle.isOpenQuotientMap_totalSpaceMk_mk`). Hence the
 two bundles have the same first Chern class
-(`TauCeti.OrthonormalFrameBundle.firstChernClass_associatedBundle_unitaryFrameModel`).
+(`TauCeti.OrthonormalFrameBundle.firstChernClass_unitaryAssociatedBundle`).
 
-The model `ℂ²`, on which `U(2)` acts by its unitary matrices, is `TauCeti.UnitaryModel ρ` for
-`ρ = OrthonormalBasis.centralizerToUnitaryGroupContinuousMonoidHom`.
+The associated bundle is `TauCeti.UnitaryAssociatedBundle P ρ` for
+`ρ = OrthonormalBasis.centralizerToUnitaryGroupContinuousMonoidHom`, the representation of
+`U(ℝ⁴, J₀)` on `ℂ²` by the unitary matrices of its elements in the frame `e`.
 
 ## Main definitions
 
@@ -54,8 +55,8 @@ The model `ℂ²`, on which `U(2)` acts by its unitary matrices, is `TauCeti.Uni
   of `E` with complex coordinates `z` in the frame `p`.
 * `TauCeti.OrthonormalFrameBundle.continuous_unitaryAssociatedEquiv`: it is continuous on total
   spaces.
-* `TauCeti.OrthonormalFrameBundle.firstChernClass_associatedBundle_unitaryFrameModel`: the
-  associated bundle and `(E, J)` have the same first Chern class.
+* `TauCeti.OrthonormalFrameBundle.firstChernClass_unitaryAssociatedBundle`: the associated
+  bundle and `(E, J)` have the same first Chern class.
 
 ## References
 
@@ -69,6 +70,7 @@ public section
 noncomputable section
 
 open Bundle Module MulOpposite
+open scoped Matrix
 
 namespace TauCeti
 
@@ -117,41 +119,28 @@ theorem frame_complexCoords_symm_I_smul {x : X}
   rw [hI]
   exact mk_mem_unitaryFrames_iff.1 p.property _
 
-/-- The model `ℂ²` of the unitary frames: `U(ℝ⁴, J₀)` acts on it by the unitary matrices of its
-elements in the complex coordinates of the frame `e` (`OrthonormalBasis.centralizerToUnitaryGroup`).
--/
-abbrev unitaryFrameModel : Type :=
-  UnitaryModel (e.centralizerToUnitaryGroupContinuousMonoidHom hJ₀ h₀ h₂)
-
 /-- The real linear isomorphism `z ↦ p (z₀ e₀ + z₁ e₂)` of a unitary frame `p`. -/
 private def unitaryFrameModelEquivReal {x : X} (p : (unitaryFrameLift hJ hJ₂ hJ₀ Fact.out).P x) :
-    unitaryFrameModel hJ₀ e h₀ h₂ ≃L[ℝ] (unitaryComplexStructure hJ hJ₂).Fiber x :=
-  ((UnitaryModel.coords.restrictScalars ℝ).trans
-    (e.complexCoords 2).symm.toContinuousLinearEquiv).trans
-      (p.val.frame.toContinuousLinearEquiv.trans
-        ((unitaryComplexStructure hJ hJ₂).fiberEquiv x).symm)
+    (Fin 2 → ℂ) ≃L[ℝ] (unitaryComplexStructure hJ hJ₂).Fiber x :=
+  (e.complexCoords 2).symm.toContinuousLinearEquiv.trans
+    (p.val.frame.toContinuousLinearEquiv.trans
+      ((unitaryComplexStructure hJ hJ₂).fiberEquiv x).symm)
 
 private theorem fiberEquiv_unitaryFrameModelEquivReal {x : X}
-    (p : (unitaryFrameLift hJ hJ₂ hJ₀ Fact.out).P x) (z : unitaryFrameModel hJ₀ e h₀ h₂) :
+    (p : (unitaryFrameLift hJ hJ₂ hJ₀ Fact.out).P x) (z : Fin 2 → ℂ) :
     (unitaryComplexStructure hJ hJ₂).fiberEquiv x
-        (unitaryFrameModelEquivReal hJ hJ₂ hJ₀ e h₀ h₂ p z) =
-      p.val.frame ((e.complexCoords 2).symm (UnitaryModel.coords z)) := by
-  simp only [unitaryFrameModelEquivReal, ContinuousLinearEquiv.trans_apply,
-    ContinuousLinearEquiv.apply_symm_apply]
-  -- The remaining composite `coords.restrictScalars ℝ ≫ (e.complexCoords 2).symm` applied to `z`
-  -- is `(e.complexCoords 2).symm (coords z)` by definition of `ContinuousLinearEquiv.trans`,
-  -- `ContinuousLinearEquiv.restrictScalars` and `LinearEquiv.toContinuousLinearEquiv`. It is only
-  -- well typed up to unfolding the type synonym `UnitaryModel`, so the coercion lemmas of these
-  -- wrappers do not rewrite it.
-  rfl
+        (unitaryFrameModelEquivReal hJ hJ₂ hJ₀ e p z) =
+      p.val.frame ((e.complexCoords 2).symm z) := by
+  simp [unitaryFrameModelEquivReal]
 
+include h₀ h₂ in
 private theorem unitaryFrameModelEquivReal_I_smul {x : X}
-    (p : (unitaryFrameLift hJ hJ₂ hJ₀ Fact.out).P x) (z : unitaryFrameModel hJ₀ e h₀ h₂) :
-    unitaryFrameModelEquivReal hJ hJ₂ hJ₀ e h₀ h₂ p (Complex.I • z) =
-      Complex.I • unitaryFrameModelEquivReal hJ hJ₂ hJ₀ e h₀ h₂ p z := by
+    (p : (unitaryFrameLift hJ hJ₂ hJ₀ Fact.out).P x) (z : Fin 2 → ℂ) :
+    unitaryFrameModelEquivReal hJ hJ₂ hJ₀ e p (Complex.I • z) =
+      Complex.I • unitaryFrameModelEquivReal hJ hJ₂ hJ₀ e p z := by
   apply ((unitaryComplexStructure hJ hJ₂).fiberEquiv x).injective
   rw [Bundle.ContinuousComplexStructure.fiberEquiv_I_smul, fiberEquiv_unitaryFrameModelEquivReal,
-    fiberEquiv_unitaryFrameModelEquivReal, unitaryComplexStructure_apply, _root_.map_smul,
+    fiberEquiv_unitaryFrameModelEquivReal, unitaryComplexStructure_apply,
     frame_complexCoords_symm_I_smul hJ hJ₂ hJ₀ e h₀ h₂]
 
 /-- **The complex coordinates of a unitary frame.** A unitary frame `p` of `J` over `x` identifies
@@ -160,38 +149,32 @@ private theorem unitaryFrameModelEquivReal_I_smul {x : X}
 (`TauCeti.OrthonormalFrameBundle.fiberEquiv_unitaryFrameModelEquiv`). It is complex linear because
 `p` carries `J₀` to `J`. -/
 def unitaryFrameModelEquiv {x : X} (p : (unitaryFrameLift hJ hJ₂ hJ₀ Fact.out).P x) :
-    unitaryFrameModel hJ₀ e h₀ h₂ ≃L[ℂ] (unitaryComplexStructure hJ hJ₂).Fiber x where
-  toFun := unitaryFrameModelEquivReal hJ hJ₂ hJ₀ e h₀ h₂ p
-  map_add' := map_add _
-  map_smul' := (unitaryFrameModelEquivReal hJ hJ₂ hJ₀ e h₀ h₂ p).toLinearMap.map_smul_of_map_I_smul
+    (Fin 2 → ℂ) ≃L[ℂ] (unitaryComplexStructure hJ hJ₂).Fiber x :=
+  (unitaryFrameModelEquivReal hJ hJ₂ hJ₀ e p).complexOfMapISmul
     (unitaryFrameModelEquivReal_I_smul hJ hJ₂ hJ₀ e h₀ h₂ p)
-  invFun := (unitaryFrameModelEquivReal hJ hJ₂ hJ₀ e h₀ h₂ p).symm
-  left_inv := (unitaryFrameModelEquivReal hJ hJ₂ hJ₀ e h₀ h₂ p).symm_apply_apply
-  right_inv := (unitaryFrameModelEquivReal hJ hJ₂ hJ₀ e h₀ h₂ p).apply_symm_apply
-  continuous_toFun := (unitaryFrameModelEquivReal hJ hJ₂ hJ₀ e h₀ h₂ p).continuous
-  continuous_invFun := (unitaryFrameModelEquivReal hJ hJ₂ hJ₀ e h₀ h₂ p).symm.continuous
 
 /-- The unitary frame `p` sends `z` to the vector `p (z₀ e₀ + z₁ e₂)` of `E`. -/
 @[simp]
 theorem fiberEquiv_unitaryFrameModelEquiv {x : X} (p : (unitaryFrameLift hJ hJ₂ hJ₀ Fact.out).P x)
-    (z : unitaryFrameModel hJ₀ e h₀ h₂) :
+    (z : Fin 2 → ℂ) :
     (unitaryComplexStructure hJ hJ₂).fiberEquiv x (unitaryFrameModelEquiv hJ hJ₂ hJ₀ e h₀ h₂ p z) =
-      p.val.frame ((e.complexCoords 2).symm (UnitaryModel.coords z)) :=
-  fiberEquiv_unitaryFrameModelEquivReal hJ hJ₂ hJ₀ e h₀ h₂ p z
+      p.val.frame ((e.complexCoords 2).symm z) := by
+  rw [unitaryFrameModelEquiv, ContinuousLinearEquiv.complexOfMapISmul_apply,
+    fiberEquiv_unitaryFrameModelEquivReal]
 
 /-- **Equivariance of the complex coordinates.** The frame `p • g` sends `z` where `p` sends
-`g • z`, the unitary matrix of `g` applied to `z`. -/
+the unitary matrix of `g` applied to `z`. -/
 theorem unitaryFrameModelEquiv_smul {x : X} (p : (unitaryFrameLift hJ hJ₂ hJ₀ Fact.out).P x)
-    (g : Subgroup.centralizer {J₀}) (z : unitaryFrameModel hJ₀ e h₀ h₂) :
+    (g : Subgroup.centralizer {J₀}) (z : Fin 2 → ℂ) :
     unitaryFrameModelEquiv hJ hJ₂ hJ₀ e h₀ h₂ (op g • p) z =
-      unitaryFrameModelEquiv hJ hJ₂ hJ₀ e h₀ h₂ p (g • z) := by
+      unitaryFrameModelEquiv hJ hJ₂ hJ₀ e h₀ h₂ p
+        ((e.centralizerToUnitaryGroup hJ₀ h₀ h₂ g : Matrix (Fin 2) (Fin 2) ℂ) *ᵥ z) := by
   apply ((unitaryComplexStructure hJ hJ₂).fiberEquiv x).injective
-  rw [fiberEquiv_unitaryFrameModelEquiv, fiberEquiv_unitaryFrameModelEquiv,
-    UnitaryModel.coords_smul, OrthonormalBasis.centralizerToUnitaryGroupContinuousMonoidHom_apply]
+  rw [fiberEquiv_unitaryFrameModelEquiv, fiberEquiv_unitaryFrameModelEquiv]
   -- The action of `g` on frames precomposes with `g`, which acts on the complex coordinates of
   -- `e` by its unitary matrix.
   have hg := e.complexCoords_centralizerToUnitaryGroup_apply hJ₀ h₀ h₂ g
-    ((e.complexCoords 2).symm (UnitaryModel.coords z))
+    ((e.complexCoords 2).symm z)
   rw [LinearEquiv.apply_symm_apply, ← LinearEquiv.eq_symm_apply] at hg
   rw [← hg]
   -- `g` acts on a unitary frame as an orthogonal transformation on the underlying frame
@@ -206,53 +189,52 @@ private def refFrame (x : X) : (unitaryFrameLift hJ hJ₂ hJ₀ Fact.out).P x :=
 linear isomorphism from the fibre of `P ×_{U(2)} ℂ²` over `x` to the fibre of `(E, J)` sending
 `[p, z]` to `p (z₀ e₀ + z₁ e₂)` (`TauCeti.OrthonormalFrameBundle.unitaryAssociatedEquiv_mk`). -/
 def unitaryAssociatedEquiv (x : X) :
-    AssociatedBundle (Subgroup.centralizer {J₀}) (unitaryFrameLift hJ hJ₂ hJ₀ Fact.out).P
-        (unitaryFrameModel hJ₀ e h₀ h₂) x ≃L[ℂ]
+    UnitaryAssociatedBundle (unitaryFrameLift hJ hJ₂ hJ₀ Fact.out).P
+        (e.centralizerToUnitaryGroupContinuousMonoidHom hJ₀ h₀ h₂) x ≃L[ℂ]
       (unitaryComplexStructure hJ hJ₂).Fiber x :=
-  (AssociatedBundle.mkContinuousLinearEquiv ℂ _ (refFrame hJ hJ₂ hJ₀ x)).symm.trans
+  (UnitaryAssociatedBundle.mkContinuousLinearEquiv _ (refFrame hJ hJ₂ hJ₀ x)).symm.trans
     (unitaryFrameModelEquiv hJ hJ₂ hJ₀ e h₀ h₂ (refFrame hJ hJ₂ hJ₀ x))
 
 /-- The identification of the associated bundle with `(E, J)` sends `[p, z]` to
 `p (z₀ e₀ + z₁ e₂)`. -/
 @[simp]
 theorem unitaryAssociatedEquiv_mk {x : X} (p : (unitaryFrameLift hJ hJ₂ hJ₀ Fact.out).P x)
-    (z : unitaryFrameModel hJ₀ e h₀ h₂) :
-    unitaryAssociatedEquiv hJ hJ₂ hJ₀ e h₀ h₂ x (AssociatedBundle.mk _ p z) =
+    (z : Fin 2 → ℂ) :
+    unitaryAssociatedEquiv hJ hJ₂ hJ₀ e h₀ h₂ x (UnitaryAssociatedBundle.mk _ p z) =
       unitaryFrameModelEquiv hJ hJ₂ hJ₀ e h₀ h₂ p z := by
   rw [unitaryAssociatedEquiv, ContinuousLinearEquiv.trans_apply,
-    AssociatedBundle.mkContinuousLinearEquiv_symm_apply_mk, ← unitaryFrameModelEquiv_smul,
-    PrincipalBundle.smul_division]
+    UnitaryAssociatedBundle.mkContinuousLinearEquiv_symm_apply_mk,
+    OrthonormalBasis.centralizerToUnitaryGroupContinuousMonoidHom_apply,
+    ← unitaryFrameModelEquiv_smul, PrincipalBundle.smul_division]
 
 /-- The inverse identification of `(E, J)` with the associated bundle sends `p (z₀ e₀ + z₁ e₂)` to
 `[p, z]`. -/
 @[simp]
 theorem unitaryAssociatedEquiv_symm_unitaryFrameModelEquiv {x : X}
-    (p : (unitaryFrameLift hJ hJ₂ hJ₀ Fact.out).P x) (z : unitaryFrameModel hJ₀ e h₀ h₂) :
+    (p : (unitaryFrameLift hJ hJ₂ hJ₀ Fact.out).P x) (z : Fin 2 → ℂ) :
     (unitaryAssociatedEquiv hJ hJ₂ hJ₀ e h₀ h₂ x).symm
         (unitaryFrameModelEquiv hJ hJ₂ hJ₀ e h₀ h₂ p z) =
-      AssociatedBundle.mk _ p z :=
+      UnitaryAssociatedBundle.mk _ p z :=
   (ContinuousLinearEquiv.symm_apply_eq _).2 (unitaryAssociatedEquiv_mk hJ hJ₂ hJ₀ e h₀ h₂ p z).symm
 
 /-- **The identification of the associated bundle with `(E, J)` is continuous** on total spaces.
 -/
 theorem continuous_unitaryAssociatedEquiv :
-    Continuous fun v : TotalSpace (unitaryFrameModel hJ₀ e h₀ h₂)
-        (AssociatedBundle (Subgroup.centralizer {J₀}) (unitaryFrameLift hJ hJ₂ hJ₀ Fact.out).P
-          (unitaryFrameModel hJ₀ e h₀ h₂)) ↦
-      TotalSpace.mk' (unitaryFrameModel hJ₀ e h₀ h₂) (E := (unitaryComplexStructure hJ hJ₂).Fiber)
+    Continuous fun v : TotalSpace (Fin 2 → ℂ)
+        (UnitaryAssociatedBundle (unitaryFrameLift hJ hJ₂ hJ₀ Fact.out).P
+          (e.centralizerToUnitaryGroupContinuousMonoidHom hJ₀ h₀ h₂)) ↦
+      TotalSpace.mk' (Fin 2 → ℂ) (E := (unitaryComplexStructure hJ hJ₂).Fiber)
         v.proj (unitaryAssociatedEquiv hJ hJ₂ hJ₀ e h₀ h₂ v.proj v.snd) := by
   -- The total space of the associated bundle is the quotient of `P × ℂ²`, on which the map is
   -- `(p, z) ↦ p (z₀ e₀ + z₁ e₂)`, continuous because applying frames to vectors is.
-  rw [(AssociatedBundle.isOpenQuotientMap_totalSpaceMk_mk _ _ _).isQuotientMap.continuous_iff]
-  have hι : Continuous fun z : unitaryFrameModel hJ₀ e h₀ h₂ ↦
-      (e.complexCoords 2).symm (UnitaryModel.coords z) :=
-    (e.complexCoords 2).symm.toLinearMap.continuous_of_finiteDimensional.comp
-      UnitaryModel.coords.continuous
+  rw [(UnitaryAssociatedBundle.isOpenQuotientMap_totalSpaceMk_mk _ _).isQuotientMap.continuous_iff]
+  have hι : Continuous fun z : Fin 2 → ℂ ↦ (e.complexCoords 2).symm z :=
+    (e.complexCoords 2).symm.toLinearMap.continuous_of_finiteDimensional
   have h := continuous_totalSpaceMk_frame_apply.comp
     (((unitaryFrameLift hJ hJ₂ hJ₀ Fact.out).continuous_toFrame.comp continuous_fst).prodMk
       (hι.comp continuous_snd))
   refine (((unitaryComplexStructure hJ hJ₂).totalSpaceHomeomorph
-    (unitaryFrameModel hJ₀ e h₀ h₂)).symm.continuous.comp h).congr fun ⟨⟨y, p⟩, z⟩ ↦ ?_
+    (Fin 2 → ℂ)).symm.continuous.comp h).congr fun ⟨⟨y, p⟩, z⟩ ↦ ?_
   simp only [Function.comp_apply,
     Bundle.ContinuousComplexStructure.totalSpaceHomeomorph_symm_apply, unitaryAssociatedEquiv_mk]
   -- The frame of the point `⟨y, p⟩` of the unitary frame bundle is `p` itself.
@@ -264,17 +246,13 @@ theorem continuous_unitaryAssociatedEquiv :
 
 /-- **The first Chern class of the unitary frames' associated bundle.** The bundle associated to
 the unitary frames of `J` by `ℂ²` and the complex vector bundle `(E, J)` have the same first Chern
-class. The class of `(E, J)` is taken with the model `ℂ² = Fin 2 → ℂ`, which does not depend on the
-frame `e`. -/
-theorem firstChernClass_associatedBundle_unitaryFrameModel :
-    firstChernClass (unitaryFrameModel hJ₀ e h₀ h₂)
-        (AssociatedBundle (Subgroup.centralizer {J₀}) (unitaryFrameLift hJ hJ₂ hJ₀ Fact.out).P
-          (unitaryFrameModel hJ₀ e h₀ h₂)) =
+class. -/
+theorem firstChernClass_unitaryAssociatedBundle :
+    firstChernClass (Fin 2 → ℂ)
+        (UnitaryAssociatedBundle (unitaryFrameLift hJ hJ₂ hJ₀ Fact.out).P
+          (e.centralizerToUnitaryGroupContinuousMonoidHom hJ₀ h₀ h₂)) =
       firstChernClass (Fin 2 → ℂ) (unitaryComplexStructure hJ hJ₂).Fiber :=
-  -- `unitaryFrameModel` is the type synonym `UnitaryModel` of `Fin 2 → ℂ`, with the same normed
-  -- space structure, so `(E, J)` is the same complex vector bundle for either model.
-  (firstChernClass_eq_of_fiberwise (continuous_unitaryAssociatedEquiv hJ hJ₂ hJ₀ e h₀ h₂)).trans
-    (rfl)
+  firstChernClass_eq_of_fiberwise (continuous_unitaryAssociatedEquiv hJ hJ₂ hJ₀ e h₀ h₂)
 
 end OrthonormalFrameBundle
 
