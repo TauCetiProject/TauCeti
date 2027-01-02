@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 public import Mathlib.FieldTheory.Perfect
 
+import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.RingTheory.Perfect.Basic
 
 /-!
@@ -60,14 +61,11 @@ preserves `f`. Here `u` need not be a unit. -/
 theorem IsNonarchimedean.apply_mul_eq_of_apply_sub_one_lt_one {A F : Type*} [Ring A] [FunLike F A ℝ]
     [RingSeminormClass F A ℝ] {f : F} (hf : IsNonarchimedean f) {u : A} (hu : f (u - 1) < 1)
     (a : A) : f (u * a) = f a := by
-  have hle : f ((u - 1) * a) ≤ f (u - 1) * f a := map_mul_le_mul f _ _
-  have h : u * a = (u - 1) * a + a := by rw [sub_mul, one_mul, sub_add_cancel]
-  rw [h]
-  rcases (apply_nonneg f a).eq_or_lt with h0 | h0
-  · rw [← h0, mul_zero] at hle
-    exact (((hf _ _).trans (max_le hle h0.ge)).antisymm (apply_nonneg f _)).trans h0
-  · have hlt := hle.trans_lt (mul_lt_of_lt_one_left h0 hu)
-    rw [hf.add_eq_max_of_ne (map_neg_eq_map f) hlt.ne, max_eq_right hlt.le]
+  -- Regard `A` as a seminormed ring. Its norm is `f` by definition.
+  let : SeminormedRing A := (RingSeminorm.ofClass f).toSeminormedRing
+  have : IsUltrametricDist A := IsUltrametricDist.isUltrametricDist_of_isNonarchimedean_norm hf
+  have h : f ((1 + (u - 1)) * a) = f a := TauCeti.norm_one_add_mul_of_norm_lt_one hu a
+  rwa [add_sub_cancel] at h
 
 variable {O A F : Type*} [CommSemiring O] [Semiring A] [Algebra O A] [FunLike F A ℝ]
   [NonnegHomClass F A ℝ] [SubmultiplicativeHomClass F A ℝ] {f : F}

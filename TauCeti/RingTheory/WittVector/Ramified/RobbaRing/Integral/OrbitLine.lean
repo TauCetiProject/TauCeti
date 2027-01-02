@@ -26,17 +26,19 @@ the untilt. The convergent product
 `π⁻¹ y φ(u) = u`, so `1 ↦ u v` is a morphism `ℛ → M(1)` of Frobenius modules. It is a monomorphism,
 and its divisor on the punctured discs is the Frobenius orbit of the divisor of `ξ`.
 
-Nothing depends on `y` being of this form: the file treats elements `y` of `W(A⁺)` that are
-congruent to `π ^ m` modulo `[t]`, for some `t` with `f(t) < 1`, and the modules `M(m)`. Let
-`m = 1`. If the `q`-power map of `A⁺` is surjective, every distinguished `ξ` has a decomposition
+Nothing depends on `y` being of this form. The file treats elements `y` of `W(A⁺)` whose zeroth
+coordinate `y₀` is a unit of `A`, and the modules `M(m)`. This condition makes `y` a unit of
+`ℛ^int`, and it is all that the line needs. The section and the comparison of the lines for
+different `y` also need that `y` is congruent to `π ^ m` modulo `[t]`, for some `t ∈ A⁺` with
+`f(t) < 1`. Let `m = 1`. If the `q`-power map of `A⁺` is surjective, every distinguished `ξ` has a decomposition
 `ξ = [ξ₀] + π z₁` as above (`TauCeti.RamifiedWittVector.isDistinguished_iff_exists_unit`), and
 `TauCeti.RamifiedWittVector.IsDistinguished.exists_unit_teichmuller_dvd_inv_mul_sub` provides a unit
-`u` of `W(A⁺)` such that `u⁻¹ ξ` is congruent to `π` modulo `[ξ₀]`. If `f(ξ₀) < 1`, one can take
-`y = u⁻¹ ξ` and `t = ξ₀`.
+`u` of `W(A⁺)` such that `u⁻¹ ξ` is congruent to `π` modulo `[ξ₀]`. If `ξ₀` is a unit of `A` with
+`f(ξ₀) < 1`, one can take `y = u⁻¹ ξ` and `t = ξ₀`.
 
 The line and its section do not depend on the choice of the generator, up to isomorphism: if `y` and
-`y'` are associated and both are congruent to `π ^ m` modulo `[t]`, then there is an isomorphism of
-their lines that is compatible with the sections. In this sense they depend only on the ideal `(ξ)`.
+`y'` are associated, `y₀` is a unit of `A`, and both are congruent to `π ^ m` modulo `[t]` with
+`f(t) < 1`, then there is an isomorphism of their lines that is compatible with the sections. In this sense they depend only on the ideal `(ξ)`.
 
 ## Main definitions
 
@@ -135,6 +137,7 @@ theorem orbitLine_frobenius_apply (h : IsUnit (y.coeff 0 : A)) (x : R) :
     (orbitLine hpow hπ hc hA' m y h).obj.frobenius x =
       (((ExtendedRobbaRing.uniformizer hpow hπ hc)⁻¹ : Rˣ) : R) ^ m *
         toExtendedRobba hpow hπ hc hA' y * ExtendedRobbaRing.frobeniusEquiv hpow hπ hc x :=
+  -- The carrier of the line is `ℛ` after unfolding the unit object, so `rw` cannot be used.
   (twist_tensorUnit_frobenius_apply _ x).trans <| congrArg (fun z : R ↦ z * _)
     (coe_orbitMultiplier m y h)
 
@@ -161,6 +164,8 @@ noncomputable def orbitSection (h : IsUnit (y.coeff 0 : A)) (ht : f t < 1)
   ObjectProperty.homMk <| homMkOfFrobenius
     (ModuleCat.ofHom (LinearMap.toSpanSingleton R R (robbaOrbitProduct hpow hπ hc hA' m y)))
     fun x : R ↦ by
+      -- The carriers of the unit object and of the line are `ℛ` only after unfolding the monoidal
+      -- structure, so the equations for their Frobenius are composed by hand instead of with `rw`.
       refine (congrArg (fun z : R ↦ z * robbaOrbitProduct hpow hπ hc hA' m y)
         (tensorUnit_frobenius_apply x)).trans ?_
       refine Eq.trans ?_
@@ -182,6 +187,7 @@ theorem orbitSection_apply (h : IsUnit (y.coeff 0 : A)) (ht : f t < 1)
     (hy : teichmuller (π := π) t ∣ y - algebraMap O (W A') π ^ m) (x : R) :
     (orbitSection (hpow := hpow) (hπ := hπ) (hc := hc) (hA' := hA') h ht hy).hom.hom.f x =
       x * robbaOrbitProduct hpow hπ hc hA' m y :=
+  -- Both modules have the carrier `ℛ` after unfolding the unit object, so `rw` cannot be used.
   congrArg (fun g : ModuleCat.of R R ⟶ ModuleCat.of R R ↦ g x) (orbitSection_hom_hom_f h ht hy)
 
 /-- **The canonical section is a monomorphism**, because the product over the Frobenius orbit is a
@@ -189,34 +195,54 @@ nonzerodivisor. -/
 theorem mono_orbitSection (h : IsUnit (y.coeff 0 : A)) (ht : f t < 1)
     (hy : teichmuller (π := π) t ∣ y - algebraMap O (W A') π ^ m) :
     Mono (orbitSection (hpow := hpow) (hπ := hπ) (hc := hc) (hA' := hA') h ht hy) := by
-  refine (ObjectProperty.ι _ ⋙ FrobeniusModuleCat.forget _).mono_of_mono_map
-    ((ModuleCat.mono_iff_injective _).2 ?_)
-  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
-  exact mem_nonZeroDivisors_iff_right.1 (robbaOrbitProduct_mem_nonZeroDivisors ht hy) x
-    ((orbitSection_apply h ht hy x).symm.trans hx)
+  have hinj : Function.Injective
+      (LinearMap.toSpanSingleton R R (robbaOrbitProduct hpow hπ hc hA' m y)) :=
+    (injective_iff_map_eq_zero _).2 fun x hx ↦
+      mem_nonZeroDivisors_iff_right.1 (robbaOrbitProduct_mem_nonZeroDivisors ht hy) x
+        (by simpa using hx)
+  refine (ObjectProperty.ι _ ⋙ FrobeniusModuleCat.forget _).mono_of_mono_map ?_
+  rw [Functor.comp_map, ObjectProperty.ι_map, forget_map, orbitSection_hom_hom_f]
+  exact (ModuleCat.mono_iff_injective (ModuleCat.ofHom _)).2 hinj
 
 /-! ### Changing the generator -/
 
 variable {k : ℕ}
 
+/-- The case of exponent `0` of `robbaOrbitProduct_algebraMap_pow_mul`. -/
+private theorem robbaOrbitProduct_algebraMap_pow_mul_zero (k : ℕ) (z : W A') :
+    robbaOrbitProduct hpow hπ hc hA' k (algebraMap O (W A') π ^ k * z) =
+      robbaOrbitProduct hpow hπ hc hA' 0 z := by
+  have h := robbaOrbitProduct_algebraMap_pow_mul (hpow := hpow) (hπ := hπ) (hc := hc)
+    (hA' := hA') k 0 z
+  rwa [add_zero] at h
+
+/-- The product `∏ₙ φⁿ(g)` is a unit of `ℛ` if `g` is a unit of `W(A⁺)` with `π ^ k g ≡ π ^ k`
+modulo `[t]`. -/
+private theorem isUnit_robbaOrbitProduct_zero (g : (W A')ˣ) (ht : f t < 1)
+    (hg : teichmuller (π := π) t ∣ algebraMap O (W A') π ^ k * g - algebraMap O (W A') π ^ k) :
+    IsUnit (robbaOrbitProduct hpow hπ hc hA' 0 (g : W A')) := by
+  rw [← robbaOrbitProduct_algebraMap_pow_mul_zero k]
+  exact isUnit_robbaOrbitProduct ht hg ⟨g, rfl⟩
+
 /-- **Changing `y` by a unit.** If `g` is a unit of `W(A⁺)` with `π ^ k g ≡ π ^ k` modulo `[t]`, for
 some `k` and some `t` with `f(t) < 1`, then the lines of `y` and `g y` are isomorphic. The
-isomorphism is multiplication by the convergent product `∏ₙ φⁿ(g)`, which is the product over the
-Frobenius orbit of `π⁻ᵏ (π ^ k g)`. -/
+isomorphism is multiplication by the convergent product `∏ₙ φⁿ(g)`, the product over the Frobenius
+orbit of `g` with exponent `0`. It does not depend on `k` or `t`. -/
 noncomputable def orbitLineIso (h : IsUnit (y.coeff 0 : A)) (g : (W A')ˣ) (ht : f t < 1)
     (hg : teichmuller (π := π) t ∣ algebraMap O (W A') π ^ k * g - algebraMap O (W A') π ^ k) :
     orbitLine hpow hπ hc hA' m y h ≅ orbitLine hpow hπ hc hA' m (g * y)
       (isUnit_coeff_zero_of_associated (associated_unit_mul_right y _ g.isUnit) h) :=
-  ObjectProperty.isoMk _ <| twistIso _ (isUnit_robbaOrbitProduct (hpow := hpow) (hπ := hπ)
-    (hc := hc) (hA' := hA') ht hg ⟨g, rfl⟩).unit <| by
+  ObjectProperty.isoMk _ <| twistIso _ (isUnit_robbaOrbitProduct_zero (hpow := hpow) (hπ := hπ)
+    (hc := hc) (hA' := hA') g ht hg).unit <| by
+      -- The Frobenius equation for `π ^ k g`, in which the powers of `π` cancel.
       have h₀ := mul_frobeniusEquiv_robbaOrbitProduct (hpow := hpow) (hπ := hπ) (hc := hc)
         (hA' := hA') ht hg
-      rw [map_mul, map_pow, AlgHom.commutes, ← ExtendedRobbaRing.coe_uniformizer (hpow := hpow),
-        ← mul_assoc, ← mul_pow, Units.inv_mul, one_pow, one_mul] at h₀
-      rw [IsUnit.unit_spec, coe_orbitMultiplier, coe_orbitMultiplier, map_mul]
-      refine (congrArg (· * _) h₀.symm).trans ?_
-      simp only [RingHom.coe_coe]
-      ring
+      rw [robbaOrbitProduct_algebraMap_pow_mul_zero, map_mul, map_pow,
+        AlgHom.commutes, ← ExtendedRobbaRing.coe_uniformizer (hpow := hpow), ← mul_assoc,
+        ← mul_pow, Units.inv_mul, one_pow, one_mul] at h₀
+      rw [IsUnit.unit_spec, coe_orbitMultiplier, coe_orbitMultiplier, map_mul, RingHom.coe_coe]
+      linear_combination -(((ExtendedRobbaRing.uniformizer hpow hπ hc)⁻¹ : Rˣ) : R) ^ m *
+        toExtendedRobba hpow hπ hc hA' y * h₀
 
 /-- The isomorphism of lines is multiplication by `∏ₙ φⁿ(g)`. -/
 @[simp]
@@ -225,7 +251,8 @@ theorem orbitLineIso_hom_apply (h : IsUnit (y.coeff 0 : A)) (g : (W A')ˣ) (ht :
     (x : R) :
     (orbitLineIso (hpow := hpow) (hπ := hπ) (hc := hc) (hA' := hA') (m := m)
       h g ht hg).hom.hom.hom.f x =
-        robbaOrbitProduct hpow hπ hc hA' k (algebraMap O (W A') π ^ k * g) * x :=
+        robbaOrbitProduct hpow hπ hc hA' 0 (g : W A') * x :=
+  -- The scalar action on the carrier of the line is the multiplication of `ℛ` by definition.
   twistIso_hom_hom_f_apply ..
 
 /-- The inverse of the isomorphism of lines is multiplication by the inverse of `∏ₙ φⁿ(g)`. -/
@@ -235,9 +262,10 @@ theorem orbitLineIso_inv_apply (h : IsUnit (y.coeff 0 : A)) (g : (W A')ˣ) (ht :
     (x : R) :
     (orbitLineIso (hpow := hpow) (hπ := hπ) (hc := hc) (hA' := hA') (m := m)
       h g ht hg).inv.hom.hom.f x =
-        Ring.inverse (robbaOrbitProduct hpow hπ hc hA' k (algebraMap O (W A') π ^ k * g)) * x :=
+        Ring.inverse (robbaOrbitProduct hpow hπ hc hA' 0 (g : W A')) * x :=
+  -- The scalar action on the carrier of the line is the multiplication of `ℛ` by definition.
   (twistIso_inv_hom_f_apply ..).trans <| congrArg (· * x)
-    (Ring.inverse_of_isUnit (isUnit_robbaOrbitProduct ht hg ⟨g, rfl⟩)).symm
+    (Ring.inverse_of_isUnit (isUnit_robbaOrbitProduct_zero g ht hg)).symm
 
 /-- The isomorphism of lines is compatible with the canonical sections. -/
 theorem orbitSection_comp_orbitLineIso_hom {t₁ t₂ : A'} (h : IsUnit (y.coeff 0 : A))
@@ -248,16 +276,16 @@ theorem orbitSection_comp_orbitLineIso_hom {t₁ t₂ : A'} (h : IsUnit (y.coeff
     orbitSection (hpow := hpow) (hπ := hπ) (hc := hc) (hA' := hA') h ht₁ hy ≫
       (orbitLineIso h g ht hg).hom = orbitSection _ ht₂ hy' := by
   refine ObjectProperty.hom_ext _ <| hom_ext <| ModuleCat.hom_ext <| LinearMap.ext fun x : R ↦ ?_
+  have h₁ := robbaOrbitProduct_mul (hpow := hpow) (hπ := hπ) (hc := hc) (hA' := hA') ht hg ht₁ hy
+  rw [mul_assoc, robbaOrbitProduct_algebraMap_pow_mul,
+    robbaOrbitProduct_algebraMap_pow_mul_zero] at h₁
+  -- The carriers are `ℛ` only after unfolding the unit object, so `rw` cannot be used for the values
+  -- of the two morphisms.
   refine (congrArg (orbitLineIso h g ht hg).hom.hom.hom.f
     (orbitSection_apply h ht₁ hy x)).trans ?_
   refine (orbitLineIso_hom_apply h g ht hg _).trans ?_
   refine Eq.trans ?_ (orbitSection_apply _ ht₂ hy' x).symm
-  -- Both sides are `x` times the product over the orbit of `π ^ k g y`, normalized by `π⁻ᵏ⁻ᵐ`.
-  have h₁ := robbaOrbitProduct_mul (hpow := hpow) (hπ := hπ) (hc := hc) (hA' := hA') ht hg ht₁ hy
-  have h₂ := robbaOrbitProduct_mul (hpow := hpow) (hπ := hπ) (hc := hc) (hA' := hA')
-    (m := k) (y := algebraMap O (W A') π ^ k) ht (by simp) ht₂ hy'
-  rw [robbaOrbitProduct_algebraMap_pow, one_mul, ← mul_assoc, h₁] at h₂
-  rw [← h₂, mul_left_comm]
+  rw [h₁, mul_left_comm]
 
 /-- **The line and its canonical section do not depend on the generator.** If `y` and `y'` are
 associated in `W(A⁺)` and both are congruent to `π ^ m` modulo `[t]`, for some `t` with `f(t) < 1`,

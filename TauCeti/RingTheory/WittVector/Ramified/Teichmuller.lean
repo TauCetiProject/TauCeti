@@ -38,6 +38,8 @@ is not injective.
   comparison with Mathlib's Witt vectors sends `[a]` to `[a]`.
 * `TauCeti.RamifiedWittVector.coeff_teichmuller_mul`: the coordinates of `[a] x` are
   `a ^ (q ^ n) x_n`.
+* `TauCeti.RamifiedWittVector.dvd_coeff_sub_coeff_of_teichmuller_dvd_sub`: vectors that are
+  congruent modulo `[a]` have congruent coordinates modulo `a`.
 * `TauCeti.RamifiedWittVector.teichmuller_coeff_zero_add`: `x = [x_0] + V (x_1, x_2, …)`.
 * `TauCeti.RamifiedWittVector.sum_verschiebung_pow_teichmuller_add`: the expansion
   `x = ∑_{i < n} V ^ i [x_i] + V ^ n (x_n, x_{n+1}, …)`.
@@ -194,6 +196,15 @@ theorem coeff_teichmuller_mul (a : A) (x : W A) (n : ℕ) :
   have hx : map (aeval fun k ↦ k.elim a x.coeff) (mk (fun k ↦ X (some k)) : W _) = x := by
     ext k; simp
   simpa [hx] using h
+
+/-- If `x` and `y` are congruent modulo `[a]`, then their coordinates are congruent modulo `a`. -/
+theorem dvd_coeff_sub_coeff_of_teichmuller_dvd_sub {a : A} {x y : W A}
+    (h : teichmuller a ∣ x - y) (n : ℕ) : a ∣ x.coeff n - y.coeff n := by
+  obtain ⟨b, hb⟩ := h
+  refine Ideal.mem_span_singleton.1 <| (forall_coeff_sub_mem_iff x y _ (n + 1)).1
+    (fun i _ ↦ Ideal.mem_span_singleton.2 ?_) n n.lt_succ_self
+  rw [hb, coeff_teichmuller_mul]
+  exact (dvd_pow_self a (pow_pos Nat.card_pos i).ne').mul_right _
 
 /-- A ramified Witt vector is the sum of `[x_0]` and `V (x_1, x_2, …) = (0, x_1, x_2, …)`. -/
 theorem teichmuller_coeff_zero_add (x : W A) :

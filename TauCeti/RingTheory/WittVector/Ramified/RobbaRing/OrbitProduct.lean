@@ -27,6 +27,8 @@ The topology of `ℛ` plays no role here: the product is defined on punctured di
 
 * `TauCeti.RamifiedWittVector.mul_frobeniusEquiv_robbaOrbitProduct`: `π⁻ᵐ y φ(u) = u`.
 * `TauCeti.RamifiedWittVector.robbaOrbitProduct_mul`: the product is multiplicative in `y`.
+* `TauCeti.RamifiedWittVector.robbaOrbitProduct_algebraMap_pow_mul`: `u` does not change if `y` is
+  replaced by `π ^ k y` and `m` by `k + m`.
 * `TauCeti.RamifiedWittVector.isUnit_robbaOrbitProduct`: the product is a unit if `y` is associated
   to `π ^ m`.
 * `TauCeti.RamifiedWittVector.robbaOrbitProduct_mem_nonZeroDivisors`: the product is a
@@ -77,6 +79,14 @@ theorem of_orbitProduct {r : ℝ} (hr : 0 < r) (ht : f t < 1)
       robbaOrbitProduct hpow hπ hc hA' m y := by
   rw [robbaOrbitProduct_def, ExtendedRobbaRing.of_eq_of_iff,
     puncturedDiscRestrict_orbitProduct ht hy, puncturedDiscRestrict_orbitProduct ht hy]
+
+/-- **A common power of `π` cancels**: the product for `π ^ k y` and the exponent `k + m` is the
+product for `y` and the exponent `m`. -/
+@[simp]
+theorem robbaOrbitProduct_algebraMap_pow_mul (k m : ℕ) (y : W A') :
+    robbaOrbitProduct hpow hπ hc hA' (k + m) (algebraMap O (W A') π ^ k * y) =
+      robbaOrbitProduct hpow hπ hc hA' m y := by
+  rw [robbaOrbitProduct_def, robbaOrbitProduct_def, orbitProduct_algebraMap_pow_mul]
 
 /-- The product for `y = π ^ m` is `1`. -/
 @[simp]

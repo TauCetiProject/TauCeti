@@ -256,8 +256,8 @@ theorem isDistinguished_iff_exists_unit (hA : Function.Surjective fun a : A ↦ 
     exact u.isUnit
 
 /-- **Normalizing a distinguished element.** If `π` vanishes in `A`, the `q`-power map of `A` is
-surjective and `ξ` is distinguished, then `u⁻¹ ξ` is congruent to `π` modulo `[ξ_0]` for a unit
-`u`, namely for the unit with `ξ = [ξ_0] + π u`. -/
+surjective and `ξ` is distinguished, then `u⁻¹ ξ` is congruent to `π` modulo `[ξ_0]` for some unit
+`u` of `W(A)`. -/
 theorem IsDistinguished.exists_unit_teichmuller_dvd_inv_mul_sub
     (hA : Function.Surjective fun a : A ↦ a ^ q) {ξ : W A} (h : ξ.IsDistinguished) :
     ∃ u : (W A)ˣ, teichmuller (ξ.coeff 0) ∣ (↑u⁻¹ : W A) * ξ - algebraMap O (W A) π := by

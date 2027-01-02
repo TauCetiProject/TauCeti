@@ -46,6 +46,8 @@ associated to `ξ` on annuli with exponents larger than `ρ / q`.
 * `TauCeti.RamifiedWittVector.multipliable_orbitProduct`: the product converges.
 * `TauCeti.RamifiedWittVector.mul_puncturedDiscFrobenius_orbitProduct`: `π⁻ᵐ y φ(u) = u`.
 * `TauCeti.RamifiedWittVector.orbitProduct_mul`: the product is multiplicative in `y`.
+* `TauCeti.RamifiedWittVector.orbitProduct_algebraMap_pow_mul`: `u` does not change if `y` is
+  replaced by `π ^ k y` and `m` by `k + m`.
 * `TauCeti.RamifiedWittVector.associated_prod_puncturedDiscToInterval_orbitProduct`: on an annulus,
   `u` is associated to the product of the finitely many `φⁿ(y)` that are not units.
 * `TauCeti.RamifiedWittVector.IsDistinguishedAt.isUnit_puncturedDiscToInterval_orbitProduct`,
@@ -121,15 +123,29 @@ theorem puncturedDiscToInterval_orbitProduct (ht : f t < 1)
     (multipliable_orbitProduct ht hy).map_tprod _ (continuous_puncturedDiscToInterval ..)]
   simp
 
+/-- **A common power of `π` cancels**: the product for `π ^ k y` and the exponent `k + m` is the
+product for `y` and the exponent `m`. The factors are equal, so this does not need convergence. -/
+@[simp]
+theorem orbitProduct_algebraMap_pow_mul (k m : ℕ) (y : W A') :
+    orbitProduct hpow hπ hc r hA' (k + m) (algebraMap O (W A') π ^ k * y) =
+      orbitProduct hpow hπ hc r hA' m y := by
+  rw [orbitProduct_def, orbitProduct_def]
+  refine tprod_congr fun n ↦ ?_
+  have h : (((puncturedDiscUniformizer hpow hπ hc r)⁻¹ : (D r)ˣ) : D r) ^ k *
+      algebraMap O (D r) π ^ k = 1 := by
+    rw [← coe_puncturedDiscUniformizer, ← mul_pow, Units.inv_mul, one_pow]
+  rw [map_mul, map_mul, map_pow, map_pow, AlgHom.commutes, AlgHom.commutes, pow_add]
+  linear_combination (((puncturedDiscUniformizer hpow hπ hc r)⁻¹ : (D r)ˣ) : D r) ^ m *
+    toPuncturedDisc hpow hπ hc r hA' ((frobenius ^ n) y) * h
+
 /-- The product for `y = π ^ m` is `1`. -/
 @[simp]
 theorem orbitProduct_algebraMap_pow (m : ℕ) :
     orbitProduct hpow hπ hc r hA' m (algebraMap O (W A') π ^ m) = 1 := by
-  have h (n : ℕ) : (((puncturedDiscUniformizer hpow hπ hc r)⁻¹ : (D r)ˣ) : D r) ^ m *
-      toPuncturedDisc hpow hπ hc r hA' ((frobenius ^ n) (algebraMap O (W A') π ^ m)) = 1 := by
-    rw [map_pow, map_pow, AlgHom.commutes, AlgHom.commutes, ← coe_puncturedDiscUniformizer,
-      ← mul_pow, Units.inv_mul, one_pow]
-  simp only [orbitProduct_def, h, tprod_one]
+  have h := orbitProduct_algebraMap_pow_mul (hpow := hpow) (hπ := hπ) (hc := hc) (r := r)
+    (hA' := hA') m 0 1
+  rw [add_zero, mul_one] at h
+  simp [h, orbitProduct_def]
 
 /-- The products on punctured discs of different sizes are compatible with restriction. -/
 theorem puncturedDiscRestrict_orbitProduct (ht : f t < 1)

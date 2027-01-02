@@ -755,23 +755,13 @@ theorem toIntervalRing_mem_nonZeroDivisors_of_teichmuller_dvd_sub {A' : Subalgeb
     (hA' : ∀ a ∈ A', f a ≤ 1) {t : A'} (ht : f t < 1) {m : ℕ} {y : W A'}
     (hy : teichmuller t ∣ y - algebraMap O (W A') π ^ m) :
     toIntervalRing hpow hπ hc hr hs hA' y ∈ nonZeroDivisors B := by
-  -- Modulo `t`, the vector `y` is `π ^ m`, and its `m`-th coordinate is `1`.
-  have hmod : Ideal.Quotient.mk (Ideal.span {t}) (y.coeff m - 1) = 0 := by
-    have hπ' : algebraMap O (A' ⧸ Ideal.span {t}) π = 0 := by
-      rw [IsScalarTower.algebraMap_apply O A', show algebraMap O A' π = 0 from
-        Subtype.ext (by simpa using hπ), map_zero]
-    have h := map_dvd (map (Ideal.Quotient.mkₐ O (Ideal.span {t}))) hy
-    rw [map_teichmuller, Ideal.Quotient.mkₐ_eq_mk,
-      Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.mem_span_singleton_self t), teichmuller_zero,
-      zero_dvd_iff, map_sub, map_pow, AlgHom.commutes, sub_eq_zero] at h
-    have hm := congrArg (fun z ↦ z.coeff m) h
-    rw [coeff_map, ← mul_one (algebraMap _ _ π ^ m), coeff_algebraMap_pow_mul hπ',
-      ite_eq_right (lt_irrefl m), Nat.sub_self, one_coeff, Pi.single_eq_same, one_pow,
-      Ideal.Quotient.mkₐ_eq_mk] at hm
-    rw [map_sub, hm, map_one, sub_self]
-  obtain ⟨b, hb⟩ := Ideal.mem_span_singleton.1 (Ideal.Quotient.eq_zero_iff_mem.1 hmod)
+  -- The `m`-th coordinate of `π ^ m` is `1`, so that of `y` is congruent to `1` modulo `t`.
+  have h1 : (algebraMap O (W A') π ^ m).coeff m = 1 := by
+    simpa using coeff_algebraMap_pow_mul (π := π) (A := A') (Subtype.ext (by simpa using hπ)) m 1 m
+  obtain ⟨b, hb⟩ := dvd_coeff_sub_coeff_of_teichmuller_dvd_sub hy m
   have hm : f ((y.coeff m : A) - 1) < 1 := by
-    rw [show (y.coeff m : A) - 1 = t * b from congrArg Subtype.val hb]
+    have hb' : (y.coeff m : A) - 1 = t * b := by simpa [h1] using congrArg Subtype.val hb
+    rw [hb']
     exact (map_mul_le_mul f _ _).trans_lt <|
       (mul_le_of_le_one_right (apply_nonneg f _) (hA' _ b.property)).trans_lt ht
   exact isRegular_iff_mem_nonZeroDivisors.1 <| isRegular_of_bound (pow_pos hc.1 m) <|
