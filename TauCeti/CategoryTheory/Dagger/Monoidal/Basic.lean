@@ -249,6 +249,14 @@ tensor comparison morphism. -/
 @[simp, grind =] theorem dagger_δ (X Y : C) : dagger (δ F X Y) = μ F X Y := by
   rw [← dagger_μ, dagger_dagger]
 
+/-- The oplax unit comparison of a unitary monoidal functor is unitary. -/
+@[simp] theorem isUnitary_η : IsUnitary (η F) := by
+  simpa using (isUnitary_ε F).dagger
+
+/-- The oplax tensor comparison of a unitary monoidal functor is unitary. -/
+@[simp] theorem isUnitary_δ (X Y : C) : IsUnitary (δ F X Y) := by
+  simpa using (isUnitary_μ F X Y).dagger
+
 end Monoidal
 
 end CategoryTheory.Functor
