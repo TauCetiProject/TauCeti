@@ -11,6 +11,7 @@ import Mathlib.Probability.Kernel.CompProdEqIff
 import TauCeti.InformationTheory.Hellinger.CompProd
 import TauCeti.InformationTheory.KullbackLeibler.ChainRule
 import TauCeti.InformationTheory.RenyiDivergence.DataProcessing
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 import TauCeti.Probability.Kernel.Composition.LebesgueDecomposition
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
@@ -140,10 +141,9 @@ theorem condRenyiDiv_const (α : ℝ) (P Q : Measure Y) [SFinite P] (μ : Measur
   have : IsProbabilityMeasure (c • μ) := h ▸ inferInstance
   rw [← condRenyiDiv_smul α _ _ μ hc₀ hc]
   generalize c • μ = ν at this ⊢
-  have hcoe : ⇑(MeasurableEquiv.prodComm : Y × X ≃ᵐ X × Y) = Prod.swap := rfl
   have hswap (R : Measure Y) [SFinite R] :
       ν ⊗ₘ Kernel.const X R = (R.prod ν).map MeasurableEquiv.prodComm := by
-    rw [Measure.compProd_const, hcoe]
+    rw [Measure.compProd_const, MeasurableEquiv.coe_prodComm]
     exact Measure.prod_swap.symm
   rw [condRenyiDiv_def, hswap P, hswap Q,
     MeasurableEquiv.prodComm.measurableEmbedding.renyiDiv_map, ← Measure.compProd_const,
