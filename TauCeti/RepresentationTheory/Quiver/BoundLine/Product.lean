@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
 public import TauCeti.RepresentationTheory.Quiver.BoundLine.Projective
 public import TauCeti.Algebra.Homology.Ext.Presentation
 import TauCeti.Algebra.Homology.Ext.Realization
+import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Truncation.Two.Projective
 
 /-!
 # A nonzero shifted Yoneda product for the bound line
@@ -102,7 +103,7 @@ private theorem image_evaluate (x : (P middle).shiftObj 1) :
 theorem exact_firstHeadIso_inv_arrowMap_factorThruImage :
     Function.Exact ((F).map (a₀)).hom (q).hom := by
   have hi := (GradedModuleCat.mono_iff_injective i₀).mp inferInstance
-  have h := exact_arrowMap_firstArrow_arrowMap_lastArrow k
+  have h := exact_arrowMap_arrowMap k firstArrow lastArrow
   rw [← Limits.image.fac b₁, GradedModuleCat.hom_comp] at h
   rw [Functor.map_comp, GradedModuleCat.hom_comp]
   have hpre :=
@@ -125,15 +126,15 @@ local notation "U" => ShortComplex.map (firstSequence k) (F)
 local notation "D" => arrowSequence k
 
 /-- The image of the last arrow is the middle head shifted by one. -/
-def middleHeadIso : (D).X₃ ≅ (U).X₃ :=
+def imageLastArrowIso : (D).X₃ ≅ (U).X₃ :=
   (arrowSequence_shortExact k).gIsCokernel.coconePointUniqueUpToIso
     ((firstSequence_shortExact k).map_of_exact (F)).gIsCokernel
 
 /-- The identification carries the projection onto the arrow image to the shifted
 quotient projection. -/
 @[reassoc (attr := simp)]
-theorem middleHeadIso_fac : (D).g ≫ (middleHeadIso k).hom = (U).g := by
-  unfold middleHeadIso
+theorem imageLastArrowIso_fac : (D).g ≫ (imageLastArrowIso k).hom = (U).g := by
+  unfold imageLastArrowIso
   exact Limits.IsColimit.comp_coconePointUniqueUpToIso_hom
     (arrowSequence_shortExact k).gIsCokernel
     ((firstSequence_shortExact k).map_of_exact (F)).gIsCokernel
@@ -163,7 +164,7 @@ private theorem middleSequence_no_section [Nontrivial k]
   have hz : arrowClass k 2 lastArrow * (s.hom y).val.unop = arrowClass k 2 lastArrow :=
     (arrowMap_val k 2 _ _).symm.trans ((congrArg (fun x : P last => x.val.unop)
       ((image_evaluate k _).symm.trans (congrArg (i₀).hom hs'))).trans hb)
-  have h := mul_arrowClass_of_arrowClass_mul k firstArrow lastArrow _ hz
+  have h := mul_arrowClass_eq_self_of_arrowClass_mul_eq_self k firstArrow lastArrow _ hz
   have hs₀ : firstScalar • s.hom y = 0 :=
     (s.hom.map_smul firstScalar y).symm.trans ((congrArg s.hom ha).trans (map_zero _))
   have hz' := congrArg (fun x : P middle => x.val.unop) hs₀
@@ -175,13 +176,13 @@ variable [h : HasExt.{w} (rightModuleCat k)]
 
 /-- The last arrow defines an extension of the last head by the shifted middle head. -/
 def lastArrowExtClass : Ext.{w} (S last) ((S middle).shiftObj 1) 1 :=
-  (lastSequence_shortExact k).extClass.comp (Ext.mk₀ (middleHeadIso k).hom) (add_zero 1)
+  (lastSequence_shortExact k).extClass.comp (Ext.mk₀ (imageLastArrowIso k).hom) (add_zero 1)
 
 /-- The last arrow class transports the extension of the last head along the canonical
 cokernel identification of its kernel with the shifted middle head. -/
 theorem lastArrowExtClass_def :
     lastArrowExtClass k =
-      (lastSequence_shortExact k).extClass.comp (Ext.mk₀ (middleHeadIso k).hom) (add_zero 1) :=
+      (lastSequence_shortExact k).extClass.comp (Ext.mk₀ (imageLastArrowIso k).hom) (add_zero 1) :=
   (rfl)
 
 /-- The first arrow defines an extension of the middle head by the shifted first head. -/
@@ -194,11 +195,12 @@ theorem firstArrowExtClass_def :
   (rfl)
 
 private theorem shifted_first :
-    (Ext.mk₀ (middleHeadIso k).hom).comp ((firstArrowExtClass k).mapExactFunctor (F)) (zero_add 1) =
+    (Ext.mk₀ (imageLastArrowIso k).hom).comp
+      ((firstArrowExtClass k).mapExactFunctor (F)) (zero_add 1) =
       (arrowSequence_shortExact k).extClass := by
-  let f : D ⟶ U := ⟨𝟙 _, 𝟙 _, (middleHeadIso k).hom,
+  let f : D ⟶ U := ⟨𝟙 _, 𝟙 _, (imageLastArrowIso k).hom,
     (Category.id_comp _).trans (Category.comp_id _).symm,
-    (Category.id_comp _).trans (middleHeadIso_fac k).symm⟩
+    (Category.id_comp _).trans (imageLastArrowIso_fac k).symm⟩
   have e := (arrowSequence_shortExact k).extClass_naturality
     ((firstSequence_shortExact k).map_of_exact (F)) f
   rw [firstArrowExtClass_def, Ext.mapExactFunctor_extClass]
@@ -215,7 +217,7 @@ theorem lastArrowExtClass_comp_mapExactFunctor_ne_zero [Nontrivial k] :
   have he := (congrArg (fun x => Ext.comp x ((firstArrowExtClass k).mapExactFunctor (F))
     (rfl : 1 + 1 = 2)) (lastArrowExtClass_def k)).symm.trans hz
   have hcomp := Ext.comp_assoc_of_second_deg_zero (lastSequence_shortExact k).extClass
-    (Ext.mk₀ (middleHeadIso k).hom) ((firstArrowExtClass k).mapExactFunctor (F))
+    (Ext.mk₀ (imageLastArrowIso k).hom) ((firstArrowExtClass k).mapExactFunctor (F))
     (rfl : 1 + 1 = 2)
   have hz' := (congrArg (fun x => (lastSequence_shortExact k).extClass.comp x
     (rfl : 1 + 1 = 2)) (shifted_first k)).symm.trans (hcomp.symm.trans he)
