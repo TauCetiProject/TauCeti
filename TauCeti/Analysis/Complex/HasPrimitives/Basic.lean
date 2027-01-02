@@ -27,8 +27,16 @@ primitive there, built from `Complex.wedgeIntegral`. This file records:
   `Complex.wedgeIntegral z w f` from constant or linear bounds on `Complex.Rectangle z w`.
 * `TauCeti.isConservativeOn_iff_wedgeIntegral_add_eq_zero` -- test conservativity on
   rectangles with strictly increasing real and imaginary coordinates.
+* `ContinuousOn.wedgeIntegral_add_wedgeIntegral_eq_add_re` and
+  `ContinuousOn.wedgeIntegral_add_wedgeIntegral_eq_add_im` -- the boundary integral of a continuous
+  function is additive when a rectangle is cut by a vertical or by a horizontal line.
 * `Complex.isConservativeOn_of_continuousOn_of_differentiableOn_interior` -- Cauchy–Goursat
   conservativity on any set `S` for functions continuous on `S` and holomorphic on `interior S`.
+* `ContinuousOn.wedgeIntegral_add_wedgeIntegral_eq_zero` and
+  `ContinuousOn.wedgeIntegral_add_wedgeIntegral_eq_of_differentiableOn_sdiff` -- the boundary
+  integral of a function continuous on a rectangle vanishes if the function is holomorphic inside,
+  and equals that over a smaller rectangle contained in it if the function is holomorphic inside and
+  off the smaller one.
 * `Complex.IsConservativeOn.wedgeIntegral_sub_wedgeIntegral_eq_of_mem_reProdIm`,
   `Complex.IsConservativeOn.continuousOn_wedgeIntegral_of_mem_reProdIm`, and
   `Complex.IsConservativeOn.hasDerivAt_wedgeIntegral_of_mem_reProdIm` -- path additivity (adapting
@@ -167,6 +175,44 @@ theorem isConservativeOn_iff_wedgeIntegral_add_eq_zero
 
 end TauCeti
 
+/-- **Cutting a rectangle by a vertical line.** The integral of a continuous function along the
+boundary of a rectangle is the sum of its integrals along the boundaries of the two parts into which
+the line `re = t` cuts the rectangle. -/
+theorem ContinuousOn.wedgeIntegral_add_wedgeIntegral_eq_add_re {z w : ℂ}
+    (hf : ContinuousOn f (Rectangle z w)) {t : ℝ} (ht : t ∈ [[z.re, w.re]]) :
+    wedgeIntegral z w f + wedgeIntegral w z f =
+      (wedgeIntegral z ⟨t, w.im⟩ f + wedgeIntegral ⟨t, w.im⟩ z f) +
+        (wedgeIntegral ⟨t, z.im⟩ w f + wedgeIntegral w ⟨t, z.im⟩ f) := by
+  have hint {y : ℝ} (hy : y ∈ [[z.im, w.im]]) {a b : ℝ} (ha : a ∈ [[z.re, w.re]])
+      (hb : b ∈ [[z.re, w.re]]) :
+      IntervalIntegrable (fun x : ℝ ↦ f (x + y * I)) volume a b :=
+    hf.intervalIntegrable_horizontal ordConnected_uIcc ha hb hy
+  simp only [wedgeIntegral_add_wedgeIntegral_eq]
+  rw [← intervalIntegral.integral_add_adjacent_intervals (hint left_mem_uIcc left_mem_uIcc ht)
+      (hint left_mem_uIcc ht right_mem_uIcc),
+    ← intervalIntegral.integral_add_adjacent_intervals (hint right_mem_uIcc left_mem_uIcc ht)
+      (hint right_mem_uIcc ht right_mem_uIcc)]
+  abel
+
+/-- **Cutting a rectangle by a horizontal line.** The integral of a continuous function along the
+boundary of a rectangle is the sum of its integrals along the boundaries of the two parts into which
+the line `im = t` cuts the rectangle. -/
+theorem ContinuousOn.wedgeIntegral_add_wedgeIntegral_eq_add_im {z w : ℂ}
+    (hf : ContinuousOn f (Rectangle z w)) {t : ℝ} (ht : t ∈ [[z.im, w.im]]) :
+    wedgeIntegral z w f + wedgeIntegral w z f =
+      (wedgeIntegral z ⟨w.re, t⟩ f + wedgeIntegral ⟨w.re, t⟩ z f) +
+        (wedgeIntegral ⟨z.re, t⟩ w f + wedgeIntegral w ⟨z.re, t⟩ f) := by
+  have hint {x : ℝ} (hx : x ∈ [[z.re, w.re]]) {a b : ℝ} (ha : a ∈ [[z.im, w.im]])
+      (hb : b ∈ [[z.im, w.im]]) :
+      IntervalIntegrable (fun y : ℝ ↦ f (x + y * I)) volume a b :=
+    hf.intervalIntegrable_vertical ordConnected_uIcc hx ha hb
+  simp only [wedgeIntegral_add_wedgeIntegral_eq]
+  rw [← intervalIntegral.integral_add_adjacent_intervals (hint left_mem_uIcc left_mem_uIcc ht)
+      (hint left_mem_uIcc ht right_mem_uIcc),
+    ← intervalIntegral.integral_add_adjacent_intervals (hint right_mem_uIcc left_mem_uIcc ht)
+      (hint right_mem_uIcc ht right_mem_uIcc), smul_add, smul_add]
+  abel
+
 /-- Cauchy–Goursat conservativity up to the boundary: a function continuous on `S` and holomorphic
 on `interior S` has zero integral around every closed axis-aligned rectangle contained in `S`. -/
 theorem Complex.isConservativeOn_of_continuousOn_of_differentiableOn_interior {S : Set ℂ}
@@ -177,6 +223,63 @@ theorem Complex.isConservativeOn_of_continuousOn_of_differentiableOn_interior {S
     (hdiff.mono <| interior_maximal
       (fun _ hp ↦ hzw ⟨Ioo_subset_Icc_self hp.1, Ioo_subset_Icc_self hp.2⟩)
       (isOpen_Ioo.reProdIm isOpen_Ioo))
+
+/-- **Cauchy's theorem for a rectangle.** The boundary integral of a function continuous on a closed
+rectangle and holomorphic in its interior is zero. -/
+theorem ContinuousOn.wedgeIntegral_add_wedgeIntegral_eq_zero {z w : ℂ}
+    (hf : ContinuousOn f (Rectangle z w)) (hd : DifferentiableOn ℂ f (interior (Rectangle z w))) :
+    wedgeIntegral z w f + wedgeIntegral w z f = 0 :=
+  add_eq_zero_iff_eq_neg.mpr
+    (isConservativeOn_of_continuousOn_of_differentiableOn_interior hf hd z w Subset.rfl)
+
+/-- **Shrinking a rectangle.** Let `f` be continuous on the rectangle with lower left corner `z` and
+upper right corner `w`, and holomorphic in its interior outside a smaller rectangle contained in it,
+with lower left corner `u` and upper right corner `v`. Then the boundary integrals of `f` over the
+two rectangles are equal. -/
+theorem ContinuousOn.wedgeIntegral_add_wedgeIntegral_eq_of_differentiableOn_sdiff {z w u v : ℂ}
+    (hf : ContinuousOn f (Rectangle z w))
+    (hd : DifferentiableOn ℂ f (interior (Rectangle z w) \ Rectangle u v))
+    (hzu : z.re ≤ u.re) (huv : u.re ≤ v.re) (hvw : v.re ≤ w.re)
+    (hzu' : z.im ≤ u.im) (huv' : u.im ≤ v.im) (hvw' : v.im ≤ w.im) :
+    wedgeIntegral z w f + wedgeIntegral w z f = wedgeIntegral u v f + wedgeIntegral v u f := by
+  obtain ⟨x₀, y₀⟩ := z
+  obtain ⟨x₁, y₁⟩ := w
+  obtain ⟨a, α⟩ := u
+  obtain ⟨b, β⟩ := v
+  dsimp only at hzu huv hvw hzu' huv' hvw'
+  -- Rectangles inside the large one, and those whose interior misses the small one.
+  have hsub {p q r s : ℝ} (hp : x₀ ≤ p) (hpq : p ≤ q) (hq : q ≤ x₁) (hr : y₀ ≤ r) (hrs : r ≤ s)
+      (hs : s ≤ y₁) : Rectangle ⟨p, r⟩ ⟨q, s⟩ ⊆ Rectangle ⟨x₀, y₀⟩ ⟨x₁, y₁⟩ :=
+    rectangle_subset_rectangle
+      ⟨Icc_subset_uIcc ⟨hp, hpq.trans hq⟩, Icc_subset_uIcc ⟨hr, hrs.trans hs⟩⟩
+      ⟨Icc_subset_uIcc ⟨hp.trans hpq, hq⟩, Icc_subset_uIcc ⟨hr.trans hrs, hs⟩⟩
+  have hzero {p q r s : ℝ} (hp : x₀ ≤ p) (hpq : p ≤ q) (hq : q ≤ x₁) (hr : y₀ ≤ r) (hrs : r ≤ s)
+      (hs : s ≤ y₁) (hout : q ≤ a ∨ b ≤ p ∨ s ≤ α ∨ β ≤ r) :
+      wedgeIntegral ⟨p, r⟩ ⟨q, s⟩ f + wedgeIntegral ⟨q, s⟩ ⟨p, r⟩ f = 0 := by
+    have hpqrs := hsub hp hpq hq hr hrs hs
+    refine (hf.mono hpqrs).wedgeIntegral_add_wedgeIntegral_eq_zero
+      (hd.mono fun t ht ↦ ⟨interior_mono hpqrs ht, fun hmem ↦ ?_⟩)
+    rw [mem_rectangle_iff huv huv'] at hmem
+    rw [interior_rectangle hpq hrs] at ht
+    obtain ⟨⟨h₁, h₂⟩, h₃, h₄⟩ := ht
+    obtain ⟨⟨h₅, h₆⟩, h₇, h₈⟩ := hmem
+    dsimp only at h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈
+    rcases hout with h | h | h | h <;> linarith
+  have hax : a ≤ x₁ := huv.trans hvw
+  have hαy : α ≤ y₁ := huv'.trans hvw'
+  have hy : y₀ ≤ y₁ := hzu'.trans hαy
+  -- Cut off the left, right, bottom and top strips in turn.
+  rw [hf.wedgeIntegral_add_wedgeIntegral_eq_add_re (Icc_subset_uIcc ⟨hzu, hax⟩),
+    hzero le_rfl hzu hax le_rfl hy le_rfl (.inl le_rfl), zero_add,
+    (hf.mono (hsub hzu hax le_rfl le_rfl hy le_rfl)).wedgeIntegral_add_wedgeIntegral_eq_add_re
+      (Icc_subset_uIcc ⟨huv, hvw⟩),
+    hzero (hzu.trans huv) hvw le_rfl le_rfl hy le_rfl (.inr (.inl le_rfl)), add_zero,
+    (hf.mono (hsub hzu huv hvw le_rfl hy le_rfl)).wedgeIntegral_add_wedgeIntegral_eq_add_im
+      (Icc_subset_uIcc ⟨hzu', hαy⟩),
+    hzero hzu huv hvw le_rfl hzu' hαy (.inr (.inr (.inl le_rfl))), zero_add,
+    (hf.mono (hsub hzu huv hvw hzu' hαy le_rfl)).wedgeIntegral_add_wedgeIntegral_eq_add_im
+      (Icc_subset_uIcc ⟨huv', hvw'⟩),
+    hzero hzu huv hvw (hzu'.trans huv') hvw' le_rfl (.inr (.inr (.inr le_rfl))), add_zero]
 
 -- This proof adapts `Complex.IsConservativeOn.eventually_nhds_wedgeIntegral_sub_wedgeIntegral`
 -- from `Mathlib.Analysis.Complex.HasPrimitives` from a ball to `A ×ℂ B`.
@@ -190,19 +293,13 @@ theorem Complex.IsConservativeOn.wedgeIntegral_sub_wedgeIntegral_eq_of_mem_rePro
   set I₃ := ∫ x in b.re..z.re, f (x + b.im * I); set I₄ := I • ∫ y in b.im..z.im, f (z.re + y * I)
   set I₅ := ∫ x in z.re..w.re, f (x + z.im * I); set I₆ := I • ∫ y in z.im..w.im, f (w.re + y * I)
   set I₇ := ∫ x in z.re..w.re, f (x + b.im * I); set I₈ := I • ∫ y in b.im..z.im, f (w.re + y * I)
-  have intH {x₁ x₂ y : ℝ} (hx₁ : x₁ ∈ A) (hx₂ : x₂ ∈ A) (hy : y ∈ B) :
-      IntervalIntegrable (fun x : ℝ ↦ f (x + y * I)) volume x₁ x₂ :=
-    (hcont.comp (by fun_prop) fun _ hx ↦
-      ⟨by simpa using hA.uIcc_subset hx₁ hx₂ hx, by simpa using hy⟩).intervalIntegrable
-  have intV {x y₁ y₂ : ℝ} (hx : x ∈ A) (hy₁ : y₁ ∈ B) (hy₂ : y₂ ∈ B) :
-      IntervalIntegrable (fun y : ℝ ↦ f (x + y * I)) volume y₁ y₂ :=
-    (hcont.comp (by fun_prop) fun _ hy ↦
-      ⟨by simpa using hx, by simpa using hB.uIcc_subset hy₁ hy₂ hy⟩).intervalIntegrable
   have hI₁ : I₁ = I₃ + I₇ := (intervalIntegral.integral_add_adjacent_intervals
-    (intH hb.1 hz.1 hb.2) (intH hz.1 hw.1 hb.2)).symm
+    (hcont.intervalIntegrable_horizontal hA hb.1 hz.1 hb.2)
+    (hcont.intervalIntegrable_horizontal hA hz.1 hw.1 hb.2)).symm
   have hI₂ : I₂ = I₈ + I₆ := by
-    rw [← smul_add, intervalIntegral.integral_add_adjacent_intervals (intV hw.1 hb.2 hz.2)
-      (intV hw.1 hz.2 hw.2)]
+    rw [← smul_add, intervalIntegral.integral_add_adjacent_intervals
+      (hcont.intervalIntegrable_vertical hB hw.1 hb.2 hz.2)
+      (hcont.intervalIntegrable_vertical hB hw.1 hz.2 hw.2)]
   have hI₀ : I₇ - I₅ + I₈ - I₄ = 0 := by
     simpa [← add_eq_zero_iff_eq_neg, wedgeIntegral_add_wedgeIntegral_eq] using
       hf (z.re + b.im * I) (w.re + z.im * I) fun _ hp ↦
