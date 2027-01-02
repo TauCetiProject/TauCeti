@@ -158,18 +158,8 @@ private theorem IsSkorokhodIntegral.integral_mul_comp_wVec (hS : IsSkorokhodInte
     (hf : ContDiff ℝ 1 f) {C D : ℝ} (hC : ∀ x, |f x| ≤ C) (hD : ∀ x, ‖fderiv ℝ f x‖ ≤ D) :
     ∫ ω, S ω * f (wVec W k ω) ∂P = ∫ ω, ⟪cylinderGrad W k f ω, u ω⟫ ∂P := by
   obtain ⟨m, c, hc⟩ := Submodule.exists_forall_eq_sum_fin_smul_of_forall_mem_span_range hk
-  -- The linear map taking the coordinates along the basis to the coordinates along `k`.
-  let A : EuclideanSpace ℝ (Fin m) →L[ℝ] EuclideanSpace ℝ (Fin n) :=
-    (EuclideanSpace.equiv (Fin n) ℝ).symm.toContinuousLinearMap.comp
-      (ContinuousLinearMap.pi fun i ↦ ∑ j, c i j • EuclideanSpace.proj j)
-  have hA (v : EuclideanSpace ℝ (Fin m)) (i : Fin n) : A v i = ∑ j, c i j * v j := by
-    simp [A]
-  have hAW : ∀ᵐ ω ∂P, A (wVec W (fun j : Fin m ↦ e j) ω) = wVec W k ω := by
-    filter_upwards [ae_all_iff.2 fun i ↦
-      hW.isLinearRandomField.apply_sum_smul Finset.univ (c i) fun j : Fin m ↦ e j] with ω hω
-    ext i
-    rw [hA, wVec_apply, hc i, hω i]
-    simp
+  obtain ⟨A, hAk, hAW⟩ := hW.isLinearRandomField.exists_continuousLinearMap_wVec
+    (e := fun j : Fin m ↦ e j) c hc
   have h := hS.integral_mul m (f ∘ A) (hf.comp A.contDiff) ⟨C, fun x ↦ hC _⟩
     ⟨D * ‖A‖, fun x ↦ by
       rw [fderiv_comp _ (hf.differentiable one_ne_zero _) A.differentiableAt, A.fderiv]
@@ -179,11 +169,7 @@ private theorem IsSkorokhodIntegral.integral_mul_comp_wVec (hS : IsSkorokhodInte
     rw [Function.comp_apply, hω]
   · filter_upwards [hAW, ae_all_iff.2 hg] with ω hω hgω
     simp only [hgω, sum_inner_mul_fderiv]
-    rw [cylinderGrad_comp_continuousLinearMap W k _ A (fun v ↦ ?_) hω
-      (hf.differentiable one_ne_zero _)]
-    ext i
-    rw [hA]
-    simp [hc i, sum_inner, real_inner_smul_left]
+    rw [cylinderGrad_comp_continuousLinearMap W k _ A hAk hω (hf.differentiable one_ne_zero _)]
 
 /-- **A square-integrable Skorokhod integral in `L¹` form is a divergence.** Let `u ∈ L²(P; H)`. If
 the sequence of the coordinates `⟪eₙ, u⟫` is Skorokhod integrable and its integral is in `L²(P)`,

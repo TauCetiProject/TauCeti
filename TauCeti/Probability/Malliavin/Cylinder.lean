@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Distribution.TemperateGrowth
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Probability.Malliavin.Isonormal
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
+import Mathlib.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Probability.Distributions.Gaussian.Integrable
@@ -161,6 +162,17 @@ theorem norm_cylinderGrad_le [NormedAddCommGroup H] [NormedSpace ℝ H] [Fintype
   gcongr
   simpa using (fderiv ℝ f (wVec W h ω)).le_opNorm (EuclideanSpace.single i 1)
 
+/-- Along orthonormal directions `e`, the gradient of the cylinder functional `f (W e₁, …, W eₙ)`
+has the norm of the derivative of `f` at `(W e₁, …, W eₙ)`. -/
+theorem norm_cylinderGrad_of_orthonormal [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+    [Fintype ι] [DecidableEq ι]
+    (W : H → Ω → ℝ) {e : ι → H} (he : Orthonormal ℝ e) (f : EuclideanSpace ℝ ι → ℝ) (ω : Ω) :
+    ‖cylinderGrad W e f ω‖ = ‖fderiv ℝ f (wVec W e ω)‖ := by
+  refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
+  rw [(EuclideanSpace.basisFun ι ℝ).norm_dual, ← real_inner_self_eq_norm_sq, inner_cylinderGrad]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [cylinderGrad_def, he.inner_right_fintype, EuclideanSpace.basisFun_apply, sq]
+
 /-- A continuous compactly supported profile, evaluated on the coordinates `W kᵢ`, is bounded. -/
 theorem exists_bound_comp_wVec (W : H → Ω → ℝ) (k : ι → H) {f : EuclideanSpace ℝ ι → ℝ}
     (hf : Continuous f) (hfc : HasCompactSupport f) : ∃ C, ∀ ω, |f (wVec W k ω)| ≤ C := by
@@ -243,6 +255,30 @@ theorem cylinderGrad_comp_continuousLinearMap [NormedAddCommGroup H] [InnerProdu
   refine ext_inner_right ℝ fun g ↦ ?_
   rw [inner_cylinderGrad_eq_fderiv, inner_cylinderGrad_eq_fderiv,
     fderiv_comp _ (hω ▸ hf) A.differentiableAt, A.fderiv, ContinuousLinearMap.comp_apply, hA, hω]
+
+-- Extracted from IsSkorokhodIntegral.integral_mul_comp_wVec in Skorokhod/Divergence.lean.
+/-- A linear combination of directions induces a continuous linear map taking both the
+covariance vectors and, almost surely, the random coordinates to the new coordinates. -/
+theorem IsLinearRandomField.exists_continuousLinearMap_wVec [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] {W : H → Ω → ℝ} (hW : IsLinearRandomField W P)
+    {κ : Type*} [Finite ι] [Fintype κ] {e : κ → H} {k : ι → H}
+    (c : ι → κ → ℝ) (hc : ∀ i, k i = ∑ j, c i j • e j) :
+    ∃ A : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ ι,
+      (∀ g, A (WithLp.toLp 2 fun j ↦ ⟪e j, g⟫) = WithLp.toLp 2 fun i ↦ ⟪k i, g⟫) ∧
+      ∀ᵐ ω ∂P, A (wVec W e ω) = wVec W k ω := by
+  classical
+  let := Fintype.ofFinite ι
+  let A := (Matrix.toEuclideanLin (Matrix.of c)).toContinuousLinearMap
+  have hA (v : EuclideanSpace ℝ κ) (i : ι) : A v i = ∑ j, c i j * v j := by
+    simp [A, Matrix.toLpLin_apply, Matrix.mulVec, dotProduct]
+  refine ⟨A, fun g ↦ ?_, ?_⟩
+  · ext i
+    rw [hA]
+    simp [hc i, sum_inner, real_inner_smul_left]
+  · filter_upwards [ae_all_iff.2 fun i ↦ hW.apply_sum_smul Finset.univ (c i) e] with ω hω
+    ext i
+    rw [hA, wVec_apply, hc i, hω i]
+    simp
 
 namespace IsIsonormal
 
