@@ -6,15 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
-import TauCeti.LinearAlgebra.RootSystem.Base.PairingInvariance
+import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
+import TauCeti.LinearAlgebra.RootSystem.Flip
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
+import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Bases
 
 /-!
-# The based part of a morphism of root data
+# The based part of a morphism of root pairings
 
-Let `f : P → Q` be a morphism of root data, and let `b` and `c` be bases of `P` and `Q`. The
+Let `f : P → Q` be a morphism of root pairings with finitely many roots over a domain of
+characteristic zero, for example of root data, and let `b` and `c` be bases of `P` and `Q`. The
 morphism matches the roots of `P` with those of `Q`, but it need not carry the simple roots of `b`
 to those of `c`. The Weyl group of `Q` permutes the bases of `Q` simply transitively, so exactly one
 morphism of the form `w ∘ f`, with `w` in this Weyl group, matches the bases. This is the *based
@@ -57,20 +60,44 @@ public section
 
 namespace RootPairing.Hom
 
-variable {ι X Y ι₂ X₂ Y₂ ι₃ X₃ Y₃ : Type*} [AddCommGroup X] [AddCommGroup Y] [AddCommGroup X₂]
-  [AddCommGroup Y₂] [AddCommGroup X₃] [AddCommGroup Y₃] {P : RootDatum ι X Y}
-  {Q : RootDatum ι₂ X₂ Y₂} {S : RootDatum ι₃ X₃ Y₃}
+variable {ι ι₂ ι₃ R M N M₂ N₂ M₃ N₃ : Type*} [CommRing R] [IsDomain R] [CharZero R]
+  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
+  [AddCommGroup M₃] [Module R M₃] [AddCommGroup N₃] [Module R N₃]
+  {P : RootPairing ι R M N} {Q : RootPairing ι₂ R M₂ N₂} {S : RootPairing ι₃ R M₃ N₃}
   [Finite ι₂] (f : P.Hom Q) (b : P.Base) (c : Q.Base)
 
-/-- Exactly one element of the Weyl group of the target moves a morphism of root data to one which
-maps the simple roots of `b` to simple roots of `c`. -/
+/-- Exactly one element of the Weyl group of the target moves a morphism of root pairings to one
+which maps the simple roots of `b` to simple roots of `c`. -/
 private theorem existsUnique_weylGroup_indexEquiv_mem_support :
     ∃! w : Q.weylGroup, ∀ i ∈ b.support,
       ((w : Q.Aut).toHom.comp f).indexEquiv i ∈ c.support := by
   classical
+  cases nonempty_fintype ι₂
+  have := b.isCrystallographic
+  have := c.isCrystallographic
   have := c.isReduced
   have : Finite ι := .of_equiv _ f.indexEquiv.symm
-  let b' : Q.Base := b.mapOfPairingIn f.indexEquiv fun i j ↦ f.pairingIn_indexEquiv ℤ i j
+  have he := f.pairingIn_indexEquiv ℤ
+  have he' (i j : ι) : Q.flip.pairingIn ℤ (f.indexEquiv i) (f.indexEquiv j) =
+      P.flip.pairingIn ℤ i j := by
+    rw [pairingIn_flip, pairingIn_flip, he]
+  -- The coweight map carries the coroots of the image of `b` to the simple coroots of `b`.
+  have hcoroot : LinearIndepOn R Q.coroot (f.indexEquiv '' b.support) := by
+    rw [← linearIndepOn_equiv]
+    exact .of_comp f.coweightMap (by
+      simpa [Function.comp_def, coroot_coweightMap_apply] using b.linearIndepOn_coroot)
+  -- The image of `b`. Here `RootPairing.Base.mapOfPairingIn` only applies for `R = ℤ`.
+  let b' : Q.Base :=
+    { support := b.support.map f.indexEquiv.toEmbedding
+      linearIndepOn_root := by simpa using Q.linearIndepOn_coroot_iff.mp hcoroot
+      linearIndepOn_coroot := by simpa using hcoroot
+      root_mem_or_neg_mem := by
+        simpa using
+          (root_mem_or_neg_mem_closure_iff_of_pairingIn _ he).mpr b.root_mem_or_neg_mem
+      coroot_mem_or_neg_mem := by
+        simpa using
+          (root_mem_or_neg_mem_closure_iff_of_pairingIn _ he').mpr b.coroot_mem_or_neg_mem }
   have h (w : Q.weylGroup) : b'.map (w : Q.Aut) = c ↔
       ∀ i ∈ b.support, ((w : Q.Aut).toHom.comp f).indexEquiv i ∈ c.support := by
     refine ⟨fun h i hi ↦ ?_, fun h ↦ Base.ext ?_⟩
@@ -82,9 +109,9 @@ private theorem existsUnique_weylGroup_indexEquiv_mem_support :
       simp [b']
   simpa only [h] using b'.existsUnique_map_eq c
 
-/-- **The based part** of a morphism `f` of root data, for bases `b` and `c` of the source and the
-target: the morphism which maps the simple roots of `b` to those of `c` and agrees with `f` up to
-the Weyl group of the target. -/
+/-- **The based part** of a morphism `f` of root pairings, for bases `b` and `c` of the source
+and the target: the morphism which maps the simple roots of `b` to those of `c` and agrees with `f`
+up to the Weyl group of the target. -/
 noncomputable def basedPart : P.Hom Q :=
   ((f.existsUnique_weylGroup_indexEquiv_mem_support b c).choose : Q.Aut).toHom.comp f
 
@@ -161,7 +188,7 @@ theorem basedPart_comp [Finite ι₃] (g : Q.Hom S) (d : S.Base) :
 /-- The based part of an automorphism, as a morphism, for one base `c` is its based part
 `RootPairing.Base.basedPart` as an automorphism. -/
 @[simp]
-theorem basedPart_toHom [Q.IsReduced] (g : Q.Aut) :
+theorem basedPart_toHom [Q.IsCrystallographic] [Q.IsReduced] (g : Q.Aut) :
     g.toHom.basedPart c c = (c.basedPart g : Q.Aut).toHom := by
   obtain ⟨w, hw, h⟩ := c.exists_weylGroup_mul_eq_basedPart g
   refine (basedPart_eq_iff (Base.mem_basedAut_iff_forall_mem_support.mp
@@ -171,8 +198,8 @@ variable {f} in
 /-- **Equivariance of the based part.** The based part of `f` intertwines the based parts of an
 automorphism `g` of the source and an automorphism `g'` of the target exactly when `f` intertwines
 `g` and `g'` up to the Weyl group of the target. -/
-theorem basedPart_toHom_comp_basedPart_iff [Finite ι] [P.IsReduced] [Q.IsReduced] {g : P.Aut}
-    {g' : Q.Aut} :
+theorem basedPart_toHom_comp_basedPart_iff [Finite ι] [P.IsCrystallographic] [P.IsReduced]
+    [Q.IsCrystallographic] [Q.IsReduced] {g : P.Aut} {g' : Q.Aut} :
     (c.basedPart g' : Q.Aut).toHom.comp (f.basedPart b c) =
         (f.basedPart b c).comp (b.basedPart g : P.Aut).toHom ↔
       ∃ w ∈ Q.weylGroup, w.toHom.comp (g'.toHom.comp f) = f.comp g.toHom := by
