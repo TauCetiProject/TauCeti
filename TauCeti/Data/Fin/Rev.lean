@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.End
 public import Mathlib.Algebra.Group.Fin.Basic
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Fin.Rev
@@ -26,7 +27,8 @@ Cast into an additive commutative group with one, the reversal of `i : Fin n` is
 `Fin.neg_sub_one`.
 
 The transposition of an index `a` and its reverse commutes with the reversal:
-`Fin.rev_swap_rev_apply`.
+`Fin.rev_swap_rev_apply`. In general a permutation `σ` commutes with the reversal if and only if
+`σ i.rev = (σ i).rev` for all `i`: `Fin.commute_revPerm_iff`.
 
 The reversal of `Fin (p + q)` exchanges its two blocks, each reversed:
 `Fin.rev_castAdd_eq_cast_natAdd`, `Fin.rev_natAdd_eq_cast_castAdd`. On values, `rev k` is at least
@@ -86,6 +88,12 @@ including the middle index when `n` is odd. -/
 theorem le_rev_iff_val_lt {n : ℕ} (i : Fin n) : i ≤ i.rev ↔ (i : ℕ) < (n + 1) / 2 := by
   simp only [le_iff_val_le_val, val_rev]
   omega
+
+/-- A permutation of `Fin n` commutes with the reversal if and only if it maps the reverse of each
+index to the reverse of its image. -/
+theorem commute_revPerm_iff {n : ℕ} {σ : Equiv.Perm (Fin n)} :
+    Commute σ revPerm ↔ ∀ i, σ i.rev = (σ i).rev := by
+  simp [commute_iff_eq, Equiv.ext_iff]
 
 /-- The transposition of `a` and `rev a` commutes with `rev`. -/
 theorem rev_swap_rev_apply {n : ℕ} (a i : Fin n) :

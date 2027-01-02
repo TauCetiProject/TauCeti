@@ -39,6 +39,8 @@ the dimension.
 * `Matrix.coeff_charpolyRev`: the `k`-th coefficient is `(-1) ^ k` times the sum of the `k × k`
   principal minors. In particular the constant coefficient is `1` and the coefficient in degree
   `Fintype.card ι` is `(-1) ^ Fintype.card ι * det A`.
+* `Matrix.reverse_charpoly_of_charpoly_inv_eq`: if `det A = 1` and `A⁻¹` has the same
+  characteristic polynomial as `A`, then this polynomial is self-reciprocal up to sign.
 * `Matrix.natDegree_charpolyRev_of_det_ne_zero`: if `det A ≠ 0`, then `det (1 - X A)` has degree
   exactly `Fintype.card ι`.
 * `Matrix.coeff_charpolyRev_card_sub`: the coefficient in degree `Fintype.card ι - k` is the
@@ -124,6 +126,15 @@ theorem charpolyRev_eq_reflect (A : Matrix ι ι R) :
     A.charpolyRev = A.charpoly.reflect (Fintype.card ι) := by
   nontriviality R
   rw [← reverse_charpoly, reverse, charpoly_natDegree_eq_dim]
+
+/-- If a matrix of determinant `1` has the same characteristic polynomial as its inverse, then this
+polynomial is self-reciprocal up to the sign `(-1) ^ Fintype.card ι`. -/
+theorem reverse_charpoly_of_charpoly_inv_eq {A : Matrix ι ι R} (hdet : A.det = 1)
+    (hinv : A⁻¹.charpoly = A.charpoly) :
+    A.charpoly.reverse = (-1) ^ Fintype.card ι * A.charpoly := by
+  have h := A.charpoly_inv ((isUnit_iff_isUnit_det A).2 (hdet ▸ isUnit_one))
+  rw [hinv, hdet, Ring.inverse_one, C_1, mul_one] at h
+  rw [reverse_charpoly, h, ← mul_assoc, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]
 
 /-- The degree of `det (1 - X A)` is at most the dimension. -/
 theorem natDegree_charpolyRev_le (A : Matrix ι ι R) :

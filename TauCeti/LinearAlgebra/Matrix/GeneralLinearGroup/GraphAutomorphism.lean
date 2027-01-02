@@ -10,7 +10,7 @@ public import TauCeti.GroupTheory.GroupAction.Involution
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 import TauCeti.Data.Fin.Rev
 import Mathlib.Tactic.FinCases
 
@@ -55,6 +55,10 @@ carrier.
 * `TauCeti.typeAGraphAutomorphism_diagGL`: the automorphism reverses and inverts diagonal entries.
 * `TauCeti.typeAGraphAutomorphism_apply_apply`: the signed entrywise formula on the inverse matrix.
 * `TauCeti.transpose_typeAGraphConjugator`: `Qᵀ = (-1) ^ r • Q`.
+* `TauCeti.det_typeAGraphAutomorphism`, `TauCeti.charpoly_typeAGraphAutomorphism`: the image of `g`
+  has the determinant and the characteristic polynomial of `g⁻¹`.
+* `TauCeti.typeAGraphAutomorphism_permutationGL`: the image of the matrix of a permutation that
+  commutes with the reversal.
 * `TauCeti.typeAGraphAutomorphism_mem_upperTriangularGroup_iff`: preservation of
   upper triangularity.
 * `TauCeti.typeAGraphAutomorphism_mul_self`: the automorphism has order dividing two.
@@ -418,6 +422,33 @@ theorem typeAGraphAutomorphism_typeAGraphAutomorphism (r : ℕ)
     _ = g := by
       rw [Matrix.GeneralLinearGroup.scalar_commute]
       group
+
+/-- The graph automorphism inverts the determinant. -/
+@[simp]
+theorem det_typeAGraphAutomorphism (r : ℕ) (g : GL (Fin (r + 1)) A) :
+    (typeAGraphAutomorphism r A g).det = g.det⁻¹ := by
+  rw [typeAGraphAutomorphism_apply, map_mul, map_mul, map_inv, mul_inv_cancel_comm,
+    GeneralLinearGroup.det_inverseTranspose]
+
+/-- The image of `g` under the graph automorphism has the characteristic polynomial of `g⁻¹`. -/
+theorem charpoly_typeAGraphAutomorphism (r : ℕ) (g : GL (Fin (r + 1)) A) :
+    (typeAGraphAutomorphism r A g).val.charpoly = (g⁻¹).val.charpoly := by
+  rw [typeAGraphAutomorphism_apply, Units.val_mul, Units.val_mul, GeneralLinearGroup.coe_inv,
+    charpoly_units_conj, GeneralLinearGroup.coe_inverseTranspose, charpoly_transpose]
+
+/-- On the permutation matrix of a permutation that commutes with the reversal, the graph
+automorphism is conjugation by the diagonal matrix with alternating signs. -/
+theorem typeAGraphAutomorphism_permutationGL (r : ℕ) {σ : Equiv.Perm (Fin (r + 1))}
+    (hσ : Commute σ Fin.revPerm) :
+    typeAGraphAutomorphism r A (permutationGL σ) =
+      GeneralLinearGroup.diagonal (fun i : Fin (r + 1) ↦ (-1) ^ (i : ℕ)) * permutationGL σ *
+        (GeneralLinearGroup.diagonal fun i : Fin (r + 1) ↦ (-1) ^ (i : ℕ))⁻¹ := by
+  have h := Fin.commute_revPerm_iff.1 hσ
+  ext i j
+  rw [typeAGraphAutomorphism_apply_apply, diagGL_mul_mul_inv_apply, ← map_inv, permutationGL_coe,
+    permutationGL_coe, inv_inv]
+  simp [Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, h, Equiv.Perm.inv_def, ← inv_pow,
+    Equiv.symm_apply_eq, eq_comm (a := i)]
 
 /-- Signed reverse inverse transpose preserves the upper-triangular subgroup over every
 commutative ring. -/
