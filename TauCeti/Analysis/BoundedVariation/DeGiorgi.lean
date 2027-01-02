@@ -487,6 +487,14 @@ theorem restrict_reducedBoundary_apply {A : Set E}
   ext y
   exact ⟨fun h ↦ ⟨⟨h.1, reducedBoundary_subset h.2⟩, h.2⟩, fun h ↦ ⟨h.1.1, h.2⟩⟩
 
+/-- The pushforward of the perimeter measure to the ambient space is Hausdorff measure
+restricted to the reduced boundary. -/
+theorem map_variationMeasure_eq_restrict_reducedBoundary :
+    (variationMeasure volume Ω (s.indicator 1)).map ((↑) : Ω → E) =
+      μHE[finrank ℝ E - 1].restrict (reducedBoundary volume Ω s) := by
+  ext A hA
+  rw [Measure.map_apply measurable_subtypeVal hA, restrict_reducedBoundary_apply hA]
+
 /-- **The perimeter is the Hausdorff measure of the reduced boundary.** A set `s` of locally
 finite perimeter in `Ω` has `P(s; Ω) = Hⁿ⁻¹(∂*s)`. -/
 theorem perimeter_eq_euclideanHausdorffMeasure_reducedBoundary

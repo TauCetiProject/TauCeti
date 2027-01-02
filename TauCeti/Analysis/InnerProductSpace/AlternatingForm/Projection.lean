@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Covector
+import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Adjoint
 import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Covector
 
 /-!
@@ -13,8 +14,9 @@ import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Covector
 
 For nonzero `ν`, pullback by orthogonal projection onto `νᗮ` retains exactly the part of a form
 detected by wedging with `ν♭`. For unit `ν`, the pullback is exterior multiplication by `ν♭`
-followed by contraction with `ν`. For every `ν`, the pullback is an orthogonal projection for
-the Gram inner product and hence does not increase the Gram norm.
+followed by contraction with `ν`. More generally, pullback by orthogonal projection onto any
+subspace is an orthogonal projection for the Gram inner product and hence does not increase
+the Gram norm.
 -/
 
 public section
@@ -65,28 +67,29 @@ theorem curryLeft_wedgeCovector_self (ν : V) (α : V [⋀^Fin k]→L[ℝ] ℝ) 
 
 namespace Covector
 
-/-- Pullback by projection onto a hyperplane discards a Gram-orthogonal component. -/
+/-- Pullback by orthogonal projection onto a subspace discards a Gram-orthogonal component. -/
 @[simp]
-theorem inner_sub_compContinuousLinearMap_starProjection (α β : Covector V k) (ν : V) :
-    ⟪α - toCovector (α.ofCovector.compContinuousLinearMap (ℝ ∙ ν)ᗮ.starProjection),
-      toCovector (β.ofCovector.compContinuousLinearMap (ℝ ∙ ν)ᗮ.starProjection)⟫ = 0 := by
-  by_cases hn : ν = 0
-  · simp [hn, Submodule.span_zero_singleton, Submodule.starProjection_top]
-  have hw := alternatingFormInner_wedgeCovector ν
-    (α.ofCovector - α.ofCovector.compContinuousLinearMap (ℝ ∙ ν)ᗮ.starProjection)
-    (wedgeCovector ν k β.ofCovector)
-  rw [curryLeft_wedgeCovector_self, map_smul, smul_eq_mul] at hw
-  rw [map_sub, wedgeCovector_compContinuousLinearMap_starProjection, sub_self,
-    _root_.map_zero, LinearMap.zero_apply] at hw
-  simp only [inner_eq_alternatingFormInner, ofCovector_sub]
-  exact (mul_eq_zero.mp hw.symm).resolve_left (pow_ne_zero _ (norm_ne_zero_iff.mpr hn))
+theorem inner_sub_compContinuousLinearMap_starProjection (α β : Covector V k) (K : Submodule ℝ V) :
+    ⟪α - toCovector (α.ofCovector.compContinuousLinearMap K.starProjection),
+      toCovector (β.ofCovector.compContinuousLinearMap K.starProjection)⟫ = 0 := by
+  have hsymm := K.starProjection_isSymmetric.exteriorPower_map k
+  have hp (γ : Covector V k) :
+      toExteriorPower V k (toCovector (γ.ofCovector.compContinuousLinearMap K.starProjection)) =
+        exteriorPower.map k K.starProjection.toLinearMap (toExteriorPower V k γ) := by
+    apply exteriorPower.ext_inner_ιMulti
+    intro v
+    simp [hsymm _ _]
+  rw [← (toExteriorPower V k).inner_map_map, map_sub, hp, hp, inner_sub_left]
+  rw [hsymm _ _, ← LinearMap.comp_apply, ← exteriorPower.map_comp,
+    ← ContinuousLinearMap.toLinearMap_comp,
+    Submodule.starProjection_comp_starProjection_of_le le_rfl, sub_self]
 
-/-- Pullback by projection onto a hyperplane is contractive in the Gram norm. -/
-theorem norm_compContinuousLinearMap_starProjection_le (α : Covector V k) (ν : V) :
-    ‖toCovector (α.ofCovector.compContinuousLinearMap (ℝ ∙ ν)ᗮ.starProjection)‖ ≤ ‖α‖ := by
-  let p := toCovector (α.ofCovector.compContinuousLinearMap (ℝ ∙ ν)ᗮ.starProjection)
+/-- Pullback by orthogonal projection onto a subspace is contractive in the Gram norm. -/
+theorem norm_compContinuousLinearMap_starProjection_le (α : Covector V k) (K : Submodule ℝ V) :
+    ‖toCovector (α.ofCovector.compContinuousLinearMap K.starProjection)‖ ≤ ‖α‖ := by
+  let p := toCovector (α.ofCovector.compContinuousLinearMap K.starProjection)
   have h := norm_sub_sq_real α p
-  rw [inner_eq_norm_sq_right_iff.mpr (α.inner_sub_compContinuousLinearMap_starProjection α ν)] at h
+  rw [inner_eq_norm_sq_right_iff.mpr (α.inner_sub_compContinuousLinearMap_starProjection α K)] at h
   nlinarith [sq_nonneg ‖α - p‖, norm_nonneg α]
 
 end Covector

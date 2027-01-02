@@ -35,10 +35,6 @@ theorem ae_hasApproxTangentSpace_frontier (hΩ : Ω.IsLipschitzDomain E) (U : Op
   rw [Measure.restrict_congr_set (hΩ.frontier_inter_ae_eq_reducedBoundary (μ := volume) U)]
   refine ae_restrict_of_forall_mem measurableSet_reducedBoundary fun x hx ↦ ?_
   have h := hasApproxTangentSpace_map_variationMeasure hx
-  have heq : (variationMeasure volume U (Ω.indicator 1)).map ((↑) : U → V) =
-      μHE[finrank ℝ V - 1].restrict (reducedBoundary volume U Ω) := by
-    ext A hA
-    rw [Measure.map_apply measurable_subtypeVal hA, restrict_reducedBoundary_apply hA]
-  rwa [heq] at h
+  rwa [map_variationMeasure_eq_restrict_reducedBoundary] at h
 
 end Set.IsLipschitzDomain
