@@ -67,9 +67,6 @@ theorem exists_mem_rtFamilies_polyDivergence_eq {q : Fin M.numCells → P}
     (hq : q ∈ M.brokenPoly k) :
     ∃ τ ∈ M.rtFamilies k, (fun i ↦ polyDivergence (τ i)) = q := by
   let D := (M.rtDivergenceGraph k).map (LinearMap.snd ℝ _ _)
-  have : Module.Finite ℝ (M.rtDivergenceGraph k) := by
-    rw [rtDivergenceGraph_def]
-    infer_instance
   have hD : M.brokenPolyLp 2 k ≤ D := by
     rw [← Submodule.orthogonal_le_orthogonal_iff]
     intro p hp

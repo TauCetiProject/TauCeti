@@ -93,9 +93,6 @@ theorem existsUnique_isMixedPoissonSolution (k : ℕ)
     {g : E → ℝ} (hg : MemLp g 2 μ) :
     ∃! z : (X) × (Y), M.IsMixedPoissonSolution k C g z.1 z.2 := by
   let S := M.rtDivergenceGraph k
-  have : Module.Finite ℝ (M.rtDivergenceGraph k) := by
-    rw [rtDivergenceGraph_def]
-    infer_instance
   let F := (fst ℝ V W).comp S.subtypeL
   let D := (snd ℝ V W).comp S.subtypeL
   let A := (energyFormL2 hmeas hb).bilinearComp F F
