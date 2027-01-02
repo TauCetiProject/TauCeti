@@ -15,12 +15,13 @@ import TauCeti.Geometry.Manifold.Morse.DG.Pullback
 # The DG Floer complex of a small autonomous Hamiltonian is the DG Morse complex
 
 Let `(M, ω)` be a closed weakly exact symplectic manifold of dimension `2n`, `J₀` a smooth almost
-complex structure tamed by `ω`, and `H : M → ℝ` a smooth function such that all Floer trajectories
-of the autonomous Hamiltonian `H` for `J₀` are time-independent, as for a small multiple of a fixed
-function. Let `X` be a pseudo-gradient adapted to the Morse function `-H` with `J₀ X_H = ε X`,
-`ε > 0`. The contractible orbits of `H` are then the critical points of `-H`, the compactified Floer
-moduli spaces are the spaces of broken trajectories of `X`, and the Barraud–Cornea cocycle of Floer
-theory is the image of that of Morse theory under the constant loops
+complex structure tamed by `ω`, and `H : M → ℝ` a smooth function whose contractible one-periodic
+orbits are nondegenerate, such that all Floer trajectories of the autonomous Hamiltonian `H` for
+`J₀` are time-independent, as for a small multiple of a fixed function. Let `X` be a pseudo-gradient
+adapted to the Morse function `-H` with `J₀ X_H = ε X`, `ε > 0`. The contractible orbits of `H` are
+then the critical points of `-H`, the compactified Floer moduli spaces are the spaces of broken
+trajectories of `X`, and the Barraud–Cornea cocycle of Floer theory is the image of that of Morse
+theory under the constant loops
 (`TauCeti.Geometry.Symplectic.Floer.TimeIndependent.ClosedManifold.BarraudCornea`). This file draws
 the conclusion for the complexes: for every DG local system `𝓕`, the DG Floer complex is the DG
 Morse complex of `-H` with coefficients in the restriction of `𝓕` to the constant loops, shifted,
@@ -32,7 +33,8 @@ plus a constant `d`. For `d = -n` this is the grading of Floer theory, by the Co
 and since `C^k = C_{-k}` in the cohomological grading of Tau Ceti, the isomorphism is
 `FC_k(H; 𝓕) ≅ CM_{k + n}(-H; i^* 𝓕)` in homological grading. This is the isomorphism
 `FH_*(M; 𝓕) ≅ H_{* + n}(M; i^* 𝓕)` of Barraud, Damian, Humilière and Oancea (their Theorem 3.37)
-for these Hamiltonians, on the level of complexes.
+for these Hamiltonians, on the level of complexes. The trajectories are parametrized through
+levels `c`, which are assumed to avoid the critical values of `-H` and to be dense between them.
 
 ## The constant loops
 
@@ -109,9 +111,11 @@ variable [CompactSpace M] {ι : Type*} {c : ι → ℝ}
 
 /-- **The DG Floer complex of a small autonomous Hamiltonian**, as a functor of the coefficients:
 the DG Floer complex of `H` and `J₀` for the image `floerChainSystem` of a chain system `S` on the
-trajectory spaces of the pseudo-gradient `X` of `-H`. The orbits are graded by the Morse index plus
-a constant `d`, and the trajectories are evaluated through a map `θ` of the free loop space which is
-`ψ ∘ θ₀` on the constant loops, for a map `θ₀` collapsing the critical points. -/
+trajectory spaces of the pseudo-gradient `X` of `-H`. The contractible one-periodic orbits of `H`
+are nondegenerate, and the levels `c` avoid the critical values of `-H` and are dense between them.
+The orbits are graded by the Morse index plus a constant `d`, and the trajectories are evaluated
+through a map `θ` of the free loop space which is `ψ ∘ θ₀` on the constant loops, for a map `θ₀`
+collapsing the critical points. -/
 abbrev dgFloerComplexFunctorOfMorse :
     DGLocalSystem.{uM} Y y₀ R ⥤ CochainComplex (ModuleCat R) ℤ :=
   hJ.autonomousDGFloerComplexFunctor hωe (isMorse_neg_iff.1 hf).contMDiff
@@ -124,11 +128,13 @@ abbrev dgFloerComplexFunctorOfMorse :
 
 /-- **The DG Floer complex of a small autonomous Hamiltonian is the shifted DG Morse complex**
 (Barraud–Damian–Humilière–Oancea, Theorem 3.37, for these Hamiltonians and on the level of
-complexes). Let all Floer trajectories of `H` for `J₀` be time-independent, and let `X` be a
-pseudo-gradient adapted to the Morse function `-H` with `J₀ X_H = ε X`, `ε > 0`. If the orbits are
-graded by the Morse index plus `d`, then `FC(H; 𝓕) ≅ CM(-H; ψ^* 𝓕)[d]`, naturally in the DG local
-system `𝓕`. For `ψ` the inclusion of the constant loops and `d = -n`, where `2n` is the dimension of
-`M`, this is `FC_k(H; 𝓕) ≅ CM_{k + n}(-H; i^* 𝓕)` in homological grading. -/
+complexes). Let the contractible one-periodic orbits of `H` be nondegenerate, let all Floer
+trajectories of `H` for `J₀` be time-independent, and let `X` be a pseudo-gradient adapted to the
+Morse function `-H` with `J₀ X_H = ε X`, `ε > 0`. Let the levels `c` avoid the critical values of
+`-H` and be dense between them. If the orbits are graded by the Morse index plus `d`, then
+`FC(H; 𝓕) ≅ CM(-H; ψ^* 𝓕)[d]`, naturally in the DG local system `𝓕`. For `ψ` the inclusion of the
+constant loops and `d = -n`, where `2n` is the dimension of `M`, this is
+`FC_k(H; 𝓕) ≅ CM_{k + n}(-H; i^* 𝓕)` in homological grading. -/
 def dgFloerComplexFunctorOfMorseIso :
     hti.dgFloerComplexFunctorOfMorse.{uM} hJ hωe hε hXH hX hf hnd hc hdense hind hθ₀ hψ hcomp S ≅
       DGLocalSystem.pullback R ψ hψ ⋙ hX.dgMorseComplexFunctor hf hdense hθ₀ hc S ⋙
@@ -186,8 +192,9 @@ theorem twistedCochainComplexXEquiv_dgFloerComplexFunctorOfMorseIso_hom_app_f
       _ d hind _ 𝓕 k a) p
 
 /-- **The DG Floer homology of a small autonomous Hamiltonian is DG Morse homology**, with the
-degree moved by the constant `d` between the gradings. For `d = -n` and `ψ` the inclusion of the
-constant loops this is `FH_j(H; 𝓕) ≅ H_{j + n}(M; i^* 𝓕)`, for `k = -j` and `k' = -(j + n)`. -/
+degree moved by the constant `d` between the gradings, under the hypotheses of
+`dgFloerComplexFunctorOfMorseIso`. For `d = -n` and `ψ` the inclusion of the constant loops this is
+`FH_j(H; 𝓕) ≅ H_{j + n}(M; i^* 𝓕)`, for `k = -j` and `k' = -(j + n)`. -/
 def dgFloerHomologyOfMorseIso (𝓕 : DGLocalSystem.{uM} Y y₀ R) (k k' : ℤ) (hk : d + k = k') :
     ((hti.dgFloerComplexFunctorOfMorse hJ hωe hε hXH hX hf hnd hc hdense hind hθ₀ hψ hcomp S).obj
       𝓕).homology k ≅
