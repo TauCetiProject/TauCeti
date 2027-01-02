@@ -23,15 +23,15 @@ the rescaled basis `S.basisScale Φ` at the infinite places
   `(a, b)` entry by `S.basisScale Φ v (besselFrame a) / S.basisScale Φ v (besselFrame b)`. The rows
   and columns are indexed by the frame `f₀, …, f_ϱ`, and the matrix is upper unitriangular.
 * `TauCeti.SecondMoment.Filling.reducedPoints Φ D` is the set of tuples `y = (y_v)` whose
-  `ratTriangle` entries strictly above the diagonal all lie in an arbitrary set `D` of tuples over
-  the infinite places; when `D` is a residue domain, these are the points reduced modulo the level.
+  `ratTriangle` entries strictly above the diagonal all lie in a set `D` of tuples over the
+  infinite places. The definition itself assumes nothing about `D`; in the intended application,
+  `D` is a measurable set of tuples containing exactly one translate of each tuple by the diagonal
+  image of `M𝒪_E`, where `M = p₀p₁` is the level.
 
-These are the geometric objects behind the class cutoff of the unfolded second moment: the reduced
-indicator `1_{reducedPoints}` is one factor of `classCutoff`, and the frame-fixing invariance proved
-here (`mul_mem_reducedPoints_iff`) makes this reduced-indicator factor constant on each coset of the
-frame-fixing unipotent subgroup. Consequently, a normalized cutoff retains its sum of one on a coset
-whose translates are reduced (while vanishing on cosets that are not reduced); the existence and
-uniqueness of the reduced coset come from the separate residue-domain result.
+By `mul_mem_reducedPoints_iff`, `reducedPoints Φ D` is left invariant under isometries that fix
+the frame at every infinite place. The indicator of the reduced points is therefore constant on
+cosets of the frame-fixing subgroup, so it can multiply a cutoff for a group of frame-fixing
+isometries without changing the orbit sums at reduced points.
 
 ## Main definitions
 
@@ -152,7 +152,9 @@ theorem continuous_ratTriangle (a b : Fin (ϱ + 1)) :
 
 /-- For any set `D` of tuples over the infinite places, `S.reducedPoints Φ D` is the set of real
 points `y = (y_v)` for which every entry of `S.ratTriangle Φ y` strictly above the diagonal lies in
-`D`. For a residue domain `D` these are the points reduced modulo the level. -/
+`D`. The definition assumes nothing about `D`; in applications `D` is taken to be a measurable set
+of representatives for translation by the diagonal image of `M𝒪_E`, where `M = p₀p₁` is the
+level. -/
 def reducedPoints (D : Set (InfinitePlace E → ℂ)) :
     Set (InfinitePlace E → unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ)))) :=
   {y | ∀ a b : Fin (ϱ + 1), a < b → S.ratTriangle Φ y a b ∈ D}
@@ -202,10 +204,7 @@ theorem ratTriangle_mul_of_mem_frameFixingSubgroup
 
 /-- `S.reducedPoints Φ D` is left invariant by the isometries that fix the frame at every infinite
 place (`frameFixingSubgroup`): if every component `s v` fixes the frame, then `s * y` is reduced for
-`D` if and only if `y` is. This makes the reduced-indicator factor of the class cutoff constant on
-each coset of the frame-fixing unipotent subgroup, so a normalized cutoff retains its sum of one on
-a coset whose translates are reduced (while the existence and uniqueness of that coset come from the
-separate residue-domain result). -/
+`D` if and only if `y` is. -/
 @[simp]
 theorem mul_mem_reducedPoints_iff {D : Set (InfinitePlace E → ℂ)}
     {s y : InfinitePlace E → unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ)))}
