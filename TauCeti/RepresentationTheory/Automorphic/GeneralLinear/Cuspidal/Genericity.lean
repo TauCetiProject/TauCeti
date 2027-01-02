@@ -7,7 +7,11 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralLinearGroup
 public import TauCeti.RepresentationTheory.Automorphic.GeneralLinear.Cuspidal.Functions
+public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Whittaker.RestrictedTensor
+import TauCeti.NumberTheory.NumberField.Global.Adeles.PontryaginDual
+import TauCeti.RepresentationTheory.Whittaker.Uniqueness
+import TauCeti.Topology.Algebra.AddChar
 
 /-!
 # Genericity of local components and factorization of Whittaker functions
@@ -21,10 +25,13 @@ coefficient of a cuspidal function `φ`.
 
 * *Genericity.* If `f ≠ 0`, then every `ρ v` is generic. This assumes no uniqueness of Whittaker
   functionals.
+* *Uniqueness.* The Whittaker functionals of an irreducible admissible representation of
+  `GLₙ₊₁(K_v)`, for the local component of `ψ` at `v`, are unique up to scalars. This uses that the
+  local components of `ψ` are nontrivial.
 * *Factorization.* Suppose that the Whittaker functionals of each `ρ v` are unique up to scalars.
   Then `W_{f(⨂ₜ t)}(g) = W_∞(g_∞) ∏_v W_{t v}(g_v)`. Here `W_{t v}` is the Whittaker function of
   `t v` for a fixed Whittaker functional `l v` of `ρ v`, and `W_∞(x) = W_{f(⨂ₜ t₀)}(x, 1)` for a
-  fixed pure tensor `⨂ₜ t₀` with `l v (t₀ v) = 1` for all `v`.
+  fixed pure tensor `⨂ₜ t₀` with `l v (t₀ v) = 1` for all `v`. In particular `W_∞` determines `f`.
 
 ## Main definitions
 
@@ -35,6 +42,10 @@ coefficient of a cuspidal function `φ`.
 
 * `isWhittakerGeneric_localAddChar_of_intertwiningMap_mirabolicCuspidalFunctions_ne_zero`, in the
   namespace `TauCeti.GlobalNumberFields`: genericity of the local components.
+* `TauCeti.GlobalNumberFields.rank_whittakerFunctionals_localAddChar_le_one`: uniqueness of the
+  local Whittaker functionals, the hypothesis of the following results.
+* `TauCeti.GlobalNumberFields.eq_of_forall_whittakerCoefficient_tprod_ofInfiniteGL_eq`: an
+  equivariant map `f` is determined by the factor `W_∞`.
 * `TauCeti.GlobalNumberFields.whittakerCoefficient_tprod_eq_mul_finprod`,
   `TauCeti.GlobalNumberFields.exists_whittakerCoefficient_tprod_eq_mul_finprod`: factorization.
 
@@ -56,6 +67,19 @@ open scoped NumberField.AdeleRing
 namespace TauCeti.GlobalNumberFields
 
 variable {K : Type*} [Field K] [NumberField K] {n : ℕ} {ψ : AddChar 𝔸[K] Circle}
+
+/-- **Uniqueness of Whittaker functionals at the finite places of a number field.** Let `σ` be an
+irreducible admissible representation of `GLₙ₊₁(K_v)`, and `ψ_v` the local component of a nontrivial
+continuous character `ψ` of `𝔸` trivial on `K`. Then the `ψ_v`-Whittaker functionals of `σ` form a
+space of dimension at most one. -/
+theorem rank_whittakerFunctionals_localAddChar_le_one {V : Type*} [AddCommGroup V] [Module ℂ V]
+    {v : HeightOneSpectrum (𝓞 K)} {σ : Representation ℂ (GL (Fin (n + 1)) (v.adicCompletion K)) V}
+    [IsAdmissible σ] (hσ : σ.IsIrreducible) (hψ : Continuous ψ) (h1 : ψ ≠ 1)
+    (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) :
+    Module.rank ℂ (σ.whittakerFunctionals (Circle.toUnits.compAddChar
+      (localAddChar (ψ.compAddMonoidHom (AddMonoidHom.inr _ _)) v))) ≤ 1 :=
+  hσ.rank_whittakerFunctionals_le_one (AddChar.circleToUnits_compAddChar_eq_one_iff.not.2
+    (localAddChar_ne_one_of_forall_algebraMap_eq_one hψ h1 hK v))
 
 /-! ### Representations of `GLₙ₊₁(𝔸_f)` -/
 
@@ -178,6 +202,37 @@ theorem whittakerCoefficient_tprod_eq_mul_finprod (hψ : Continuous ψ)
     ofInfiniteGL_map_fst_mul_ofFiniteGL_map_snd] at h
   simpa only [finiteWhittakerFunctional_apply, whittakerMap_apply_apply] using h
 
+/-- **Reduction of multiplicity one to the infinite places.** Suppose that the Whittaker functionals
+of each `ρ v` are unique up to scalars, and let `⨂ₜ t₀` be a pure tensor with `l v (t₀ v) = 1` for
+all `v`, for Whittaker functionals `l v` of `ρ v`. Then an equivariant map `f` from `⨂'_v ρ v` to
+the cuspidal functions is determined by the function `x ↦ W_{f(⨂ₜ t₀)}(x, 1)` on `GLₙ₊₁(K_∞)`. -/
+theorem eq_of_forall_whittakerCoefficient_tprod_ofInfiniteGL_eq (hψ : Continuous ψ) (h1 : ψ ≠ 1)
+    (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
+    (hρ : ∀ v, Module.rank ℂ ((ρ v).whittakerFunctionals
+      (Circle.toUnits.compAddChar
+        (localAddChar (ψ.compAddMonoidHom (AddMonoidHom.inr _ _)) v))) ≤ 1)
+    (l : ∀ v, (ρ v).whittakerFunctionals
+      (Circle.toUnits.compAddChar
+        (localAddChar (ψ.compAddMonoidHom (AddMonoidHom.inr _ _)) v)))
+    {t₀ : ∀ v, W v} (ht₀ : {v | t₀ v ≠ w v}.Finite) (h₀ : ∀ v, (l v : Dual ℂ (W v)) (t₀ v) = 1)
+    {f' : IntertwiningMap (restrictedTensorGL ρ w hw)
+      ((mirabolicCuspidalFunctions K n).toRepresentation.comp ofFiniteGL)}
+    (h : ∀ x, whittakerCoefficient ψ (f (RestrictedTensor.tprod ℂ w t₀ ht₀)).val
+        (ofInfiniteGL (𝓞 K) x) =
+      whittakerCoefficient ψ (f' (RestrictedTensor.tprod ℂ w t₀ ht₀)).val
+        (ofInfiniteGL (𝓞 K) x)) : f = f' := by
+  rw [← sub_eq_zero]
+  by_contra hne
+  obtain ⟨x, hx⟩ := exists_finiteWhittakerFunctional_ne_zero hψ h1 hK hne
+  have h0 : whittakerCoefficient ψ ((f - f') (RestrictedTensor.tprod ℂ w t₀ ht₀)).val
+      (ofInfiniteGL (𝓞 K) x) = 0 := by
+    rw [← whittakerCoefficientAt_apply hψ, IntertwiningMap.coe_sub, Pi.sub_apply, map_sub,
+      whittakerCoefficientAt_apply, whittakerCoefficientAt_apply, h, sub_self]
+  refine hx (Subtype.ext (RestrictedTensor.hom_ext_tprod fun t ht ↦ ?_))
+  rw [finiteWhittakerFunctional_apply,
+    whittakerCoefficient_tprod_eq_mul_finprod hψ hK hρ l ht₀ h₀, map_fst_ofInfiniteGL, h0, zero_mul]
+  simp
+
 /-- **Existence of a factorization.** If `f ≠ 0` and the Whittaker functionals of each `ρ v` are
 unique up to scalars, there are `l v` and `t₀` as in `whittakerCoefficient_tprod_eq_mul_finprod`,
 and the factor `x ↦ W_{f(⨂ₜ t₀)}(x, 1)` at the infinite places is not identically zero. -/
@@ -205,11 +260,10 @@ theorem exists_whittakerCoefficient_tprod_eq_mul_finprod (hψ : Continuous ψ) (
       (Circle.toUnits.compAddChar
         (localAddChar (ψ.compAddMonoidHom (AddMonoidHom.inr _ _)) v)) :=
     ⟨l' v, by rw [← localAddChar_compAddChar]; exact (l' v).property⟩
-  have hfac := whittakerCoefficient_tprod_eq_mul_finprod (f := f) hψ hK hρ l ht₀ h₀
-  refine ⟨l, t₀, ht₀, h₀, ⟨x, fun h ↦ hx (Subtype.ext (RestrictedTensor.hom_ext_tprod
-    fun t ht ↦ ?_))⟩, hfac⟩
-  rw [finiteWhittakerFunctional_apply, hfac, map_fst_ofInfiniteGL, h, zero_mul]
-  simp
+  refine ⟨l, t₀, ht₀, h₀, not_forall.1 fun h ↦ hf ?_,
+    whittakerCoefficient_tprod_eq_mul_finprod hψ hK hρ l ht₀ h₀⟩
+  refine eq_of_forall_whittakerCoefficient_tprod_ofInfiniteGL_eq hψ h1 hK hρ l ht₀ h₀ fun x ↦ ?_
+  simp [h x]
 
 end RestrictedTensor
 

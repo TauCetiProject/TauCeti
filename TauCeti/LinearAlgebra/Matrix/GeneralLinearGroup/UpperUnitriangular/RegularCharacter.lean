@@ -165,6 +165,14 @@ theorem adjacentChar_inv {R : Type u} [Ring R] {n : ℕ} {M : Type v} [CommGroup
     (ψ : AddChar R M) (a : Fin n → R) : adjacentChar ψ⁻¹ a = (adjacentChar ψ a)⁻¹ :=
   MonoidHom.ext fun u ↦ eq_inv_of_mul_eq_one_right (adjacentChar_mul_adjacentChar_inv ψ a u)
 
+/-- The character attached to `ψ`, evaluated at `u⁻¹`, is the character attached to the inverse of
+`ψ`, evaluated at `u`. The values of `ψ` need not be invertible in a group. -/
+theorem adjacentChar_apply_inv {R : Type u} [Ring R] {n : ℕ} {M : Type v} [CommMonoid M]
+    (ψ : AddChar R M) (a : Fin n → R) (u : upperUnitriangularGroup (Fin (n + 1)) R) :
+    adjacentChar ψ a u⁻¹ = adjacentChar ψ⁻¹ a u :=
+  left_inv_eq_right_inv (by rw [← map_mul, inv_mul_cancel, map_one])
+    (adjacentChar_mul_adjacentChar_inv ψ a u)
+
 /-! ### Regular characters -/
 
 section

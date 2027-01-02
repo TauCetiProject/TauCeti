@@ -73,6 +73,10 @@ character `ψ`.
   the same `Module.finrank` as the vectors of `ρ` with this property.
 * `Representation.whittakerModel_eq_of_rank_le_one`: if the Whittaker functionals form a space of
   dimension at most one, all nonzero functionals have the same Whittaker model.
+* `Representation.whittakerModel_whittakerFunctionalsComap`: pulling a functional back along a
+  surjective intertwining map does not change the Whittaker model.
+* `Representation.nonempty_equiv_of_whittakerModel_eq`: irreducible representations with the same
+  Whittaker model for nonzero functionals are equivalent.
 * `Representation.whittakerFunctionals_apply_eq_zero`: a Whittaker functional vanishes on the
   vectors fixed by a unitriangular matrix `u` with `ψ_N(u) ≠ 1`.
 * `Representation.whittakerFunctionals_eq_bot_of_forall_apply_eq_self`: for `n ≥ 1` and `ψ ≠ 1`,
@@ -417,6 +421,16 @@ theorem whittakerModel_eq_bot_iff {ℓ : ρ.whittakerFunctionals ψ} :
     whittakerModel ℓ = ⊥ ↔ ℓ = 0 := by
   rw [whittakerModel_eq_range, ← IntertwiningMap.eq_zero_iff_range_eq_bot, whittakerMap_eq_zero_iff]
 
+/-- Pulling back a Whittaker functional along a surjective intertwining map, for instance along an
+equivalence, does not change the Whittaker model. -/
+theorem whittakerModel_whittakerFunctionalsComap
+    {ρ' : Representation k (GL (Fin (n + 1)) R) V'} (f : IntertwiningMap ρ' ρ)
+    (hf : Function.Surjective f) (ℓ : ρ.whittakerFunctionals ψ) :
+    whittakerModel (whittakerFunctionalsComap f ℓ) = whittakerModel ℓ := by
+  ext W
+  refine mem_whittakerModel_iff.trans (Iff.trans ?_ mem_whittakerModel_iff.symm)
+  simp [hf.exists, f.isIntertwining]
+
 /-- Rescaling the functional can only make the Whittaker model smaller. -/
 theorem whittakerModel_smul_le (c : k) (ℓ : ρ.whittakerFunctionals ψ) :
     whittakerModel (c • ℓ) ≤ whittakerModel ℓ := fun _ hW ↦
@@ -702,6 +716,16 @@ theorem isIrreducible_whittakerModel [hρ : ρ.IsIrreducible] {ℓ : ρ.whittake
     (hℓ : ℓ ≠ 0) : IsIrreducible (V := (whittakerModel ℓ).toSubmodule)
       (whittakerModel ℓ).toRepresentation :=
   (whittakerModelEquiv ℓ hℓ).isIrreducible hρ
+
+/-- Two irreducible representations with the same Whittaker model, for nonzero functionals, are
+equivalent. -/
+theorem nonempty_equiv_of_whittakerModel_eq [ρ.IsIrreducible] {V' : Type*} [AddCommGroup V']
+    [Module k V'] {ρ' : Representation k (GL (Fin (n + 1)) R) V'} [ρ'.IsIrreducible]
+    {ℓ : ρ.whittakerFunctionals ψ} {ℓ' : ρ'.whittakerFunctionals ψ} (hℓ : ℓ ≠ 0) (hℓ' : ℓ' ≠ 0)
+    (h : whittakerModel ℓ = whittakerModel ℓ') : Nonempty (ρ.Equiv ρ') := by
+  have e := whittakerModelEquiv ℓ hℓ
+  rw [h] at e
+  exact ⟨e.trans (whittakerModelEquiv ℓ' hℓ').symm⟩
 
 /-- Let `ρ` be irreducible and `ℓ ≠ 0`. The functions in the Whittaker model on which a subgroup `H`
 acts through a character `χ` by right translation form a space with the same `Module.finrank` as the
