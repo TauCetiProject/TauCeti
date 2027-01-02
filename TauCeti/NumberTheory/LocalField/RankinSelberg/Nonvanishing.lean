@@ -180,13 +180,15 @@ private theorem exists_whittakerMap_blockEmbedding_succ_eq [IsSmooth ρ]
   by_cases hx : x.row (Fin.last j) ∈ d
   swap
   · rw [indicator_of_notMem (mt hmem.1 hx), indicator_of_notMem hx, zero_mul, zero_mul]
-  have hinit : (x.updateRow (Fin.last j) 0).submatrix Fin.castSucc id =
+  have hinit : (x.updateRow (Fin.last j) 0).submatrix (Fin.castLE j.le_succ) id =
       x.submatrix Fin.castSucc id := by
     ext a b
-    simp
+    have ha : Fin.castLE j.le_succ a = a.castSucc := Fin.ext (by simp)
+    simp [ha]
   have hW : blockEmbedding h.le g x = blockEmbedding (Nat.le_of_succ_le h.le) g
       (x.submatrix Fin.castSucc id) * blockEmbedding h.le 1 (E (x.row (Fin.last j))) := by
-    rw [← hinit, ← blockEmbedding_of_last_eq_zero h.le _ updateRow_self]
+    rw [← hinit, ← blockEmbedding_of_forall_eq_zero h.le j.le_succ g fun i hi ↦ by
+      rw [Fin.last_le_iff.1 (Fin.le_def.2 hi), updateRow_self]]
     exact blockEmbedding_eq_updateRow_mul h.le g x _
   rw [indicator_of_mem (hmem.2 hx), indicator_of_mem hx, hW, whittakerMap_apply_mul_right,
     (hdU hx).1, Pi.one_apply, Pi.one_apply]

@@ -11,10 +11,11 @@ public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.NumberTheory.LocalField.RankinSelberg.Basic
 public import TauCeti.RepresentationTheory.Whittaker.Model
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
+import TauCeti.NumberTheory.LocalField.CoordinateBox
 import TauCeti.Order.Fin.Antitone
 import TauCeti.RepresentationTheory.Whittaker.Growth
+import TauCeti.RepresentationTheory.Whittaker.Kirillov
 import TauCeti.RepresentationTheory.Whittaker.LocalField
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Elementary
 import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
@@ -28,9 +29,10 @@ vanishes unless `x` lies in a compact set that does not depend on `g`, and bound
 `g = diag(t₁, …, t_m) k` with `k ∈ GLₘ(𝒪[F])`.
 
 The entries of `x` are bounded one row after the other, from below. If only the rows of `x` up to
-`r` are nonzero, a transvection by `y`, on the right of the block matrix, multiplies the value by
-`ψ (x r a * y)`. It fixes `v` if `y` is small, so that `x r a` is bounded. The row `r` can then be
-removed: the rows that occur form a compact set, so they move `v` to finitely many vectors.
+`r` are nonzero, the block matrix is `diag(g', I)` for a matrix `g'` whose last row starts with the
+row `r` of `x`, and the last row of `g'` is bounded on the support of `g' ↦ W_v(diag(g', I))`
+(`Representation.exists_isCompact_row_mem_of_whittakerMap_stabilizeGL_ne_zero`). The row `r` can
+then be removed: the rows that occur form a compact set, so they move `v` to finitely many vectors.
 
 ## Main results
 
@@ -70,26 +72,20 @@ private theorem exists_forall_valuation_le_of_forall_row_eq_zero (h : m + j < n 
     (v : V) (r : Fin j) : ∃ γ : ValueGroupWithZero F, ∀ (ℓ : ρ.whittakerFunctionals ψ)
       (g : GL (Fin m) F) (x : Matrix (Fin j) (Fin m) F), (∀ i, r < i → x i = 0) →
         (whittakerMap ℓ v).val (blockEmbedding h.le g x) ≠ 0 → ∀ a, valuation F (x r a) ≤ γ := by
-  have hac (a : Fin m) : (⟨a, by omega⟩ : Fin (n + 1)) ≠ (⟨m + r, by omega⟩ : Fin n).succ :=
-    Fin.ne_of_val_ne (by simp only [Fin.val_succ]; omega)
-  have hU (a : Fin m) : ∀ᶠ y in 𝓝 (0 : F), ρ (transvectionUnit (hac a) y) v = v :=
-    ((IsSmooth.isOpen_stabilizer v).preimage
-      (continuous_transvectionUnit (hac a))).mem_nhds (by simp)
-  obtain ⟨δ, hδ⟩ := IsValuativeTopology.mem_nhds_zero_iff _ |>.1 (Filter.eventually_all.2 hU)
-  obtain ⟨z, hz⟩ := AddChar.ne_one_iff.1 hψ
-  refine ⟨valuation F z / δ, fun ℓ g x hx hW a ↦ ?_⟩
-  -- Otherwise `y = z / x r a` is so small that the transvection of `y` fixes `v`, and `ψ z ≠ 1`.
-  by_contra! hlt
-  have hx0 : 0 < valuation F (x r a) := zero_le.trans_lt hlt
-  have hy : z / x r a ∈ {y | valuation F y < δ} := by
-    rw [Set.mem_ofPred_eq, map_div₀, div_lt_iff₀ hx0, mul_comm]
-    exact (div_lt_iff₀ δ.zero_lt).1 hlt
-  obtain ⟨u, hu, hmul, hsum⟩ :=
-    exists_mul_blockEmbedding_eq_mul_transvectionUnit h g hx (a := a) rfl rfl (hac a) (z / x r a)
-  have hconj : blockEmbedding h.le g x * transvectionUnit (hac a) (z / x r a) *
-      (blockEmbedding h.le g x)⁻¹ = u := by rw [← hmul, mul_inv_cancel_right]
-  refine hW (whittakerMap_apply_eq_zero ℓ (hδ hy a) (by rwa [hconj]) ?_)
-  rwa [hconj, hsum, mul_div_cancel₀ _ ((valuation F).ne_zero_iff.1 hx0.ne')]
+  have hr : m + (r + 1) < n + 1 := by omega
+  obtain ⟨S, hS, hSW⟩ :=
+    exists_isCompact_row_mem_of_whittakerMap_stabilizeGL_ne_zero (ρ := ρ) (m := m + r) hr hψ v
+  obtain ⟨c, hc⟩ := hS.exists_subset_valuationBox
+  refine ⟨uniformizer F ^ c, fun ℓ g x hx hW a ↦ ?_⟩
+  -- The block matrix is `diag(g', I)`, and the last row of `g'` starts with the row `r` of `x`.
+  rw [blockEmbedding_of_forall_eq_zero h.le (Nat.succ_le_of_lt r.isLt) g
+    fun i hi ↦ hx i (Fin.lt_def.2 hi), ← stabilizeGL_blockEmbedding le_rfl hr.le] at hW
+  have hrow := mem_valuationBox.1 (hc (hSW ℓ _ hW)) (Fin.castLE (by omega) a)
+  have hent := coe_blockEmbedding_natAdd_castLE le_rfl g
+    (x.submatrix (Fin.castLE (Nat.succ_le_of_lt r.isLt)) id) (Fin.last r) a
+  have hlast : Fin.castLE (Nat.succ_le_of_lt r.isLt) (Fin.last r) = r := Fin.ext (by simp)
+  rw [submatrix_apply, hlast, Fin.natAdd_last, Fin.castLE_rfl, id, id] at hent
+  rwa [row_apply, hent] at hrow
 
 /-- **Compact support in the auxiliary variable.** Let `v` be a vector of a smooth representation
 and `ψ` a nontrivial additive character. On the support of
