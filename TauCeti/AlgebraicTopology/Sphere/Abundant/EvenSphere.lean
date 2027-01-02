@@ -6,11 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Sphere.Abundant.FiberedFamily
-public import TauCeti.Geometry.Manifold.Instances.Stiefel
-import TauCeti.AlgebraicTopology.Singular.Fibration.FiberInclusion
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Noncompact
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Stiefel
-import TauCeti.AlgebraicTopology.Sphere.Puncture
 import TauCeti.AlgebraicTopology.Sphere.Stiefel.EvenSphere
 import TauCeti.AlgebraicTopology.Sphere.Stiefel.SphereFamily
 import TauCeti.Geometry.Manifold.Instances.Stiefel.Projection
@@ -28,13 +25,14 @@ with fiber over `x` the Stiefel manifold `V₂(x^⊥)` of dimension `2n - 3`. Th
 fiber send an integral fundamental class `μ` of `V₂(x^⊥)` to a nonzero class of
 `H_{2n-3}(Ω²Sⁿ; ℤ)` (Proposition 6.17, `TauCeti.singularHomologyMap_stiefelDoubleLoop_ne_zero`).
 
-No fundamental class of `V₃(E)` is needed. The part of `V₃(E)` off the fiber over `x` lies over the
-contractible punctured sphere, so it has the homology of a fiber, which vanishes above the
-dimension `2n - 3` of the fiber. By the exact sequence of the pair, every class of the local
-homology `H_{3n-3}(V₃(E), V₃(E) ∖ V₂(x^⊥); ℤ) ≅ H_{2n-3}(V₂(x^⊥); ℤ)` is then the localization of
-a class of `V₃(E)`, and the criterion for fibered families
-(`TauCeti.isAbundantWithTwoSpheres_of_fiberedFamily`, Proposition 6.15) applies to a class whose
-localization is `μ`.
+No fundamental class of `V₃(E)` is needed. The homology of the fiber over `-x` vanishes above its
+dimension `2n - 3`, in particular in degree `3n - 4`, so every class of the local homology
+`H_{3n-3}(V₃(E), V₃(E) ∖ V₂(x^⊥); ℤ) ≅ H_{2n-3}(V₂(x^⊥); ℤ)` is the localization of a class of
+`V₃(E)`. Thus a class of `V₃(E)` of degree `3n - 3` whose localization is `μ` witnesses the
+abundance. This localization step is shared with the family of two-spheres of two tangent fields:
+both apply `TauCeti.isAbundantWithTwoSpheres_sphere_of_fiberedFamily` of
+`TauCeti.AlgebraicTopology.Sphere.Abundant.FiberedFamily`, the criterion for a family of two-spheres
+over a sphere.
 
 ## Main results
 
@@ -76,19 +74,10 @@ private theorem exists_map_stiefelDoubleLoop_ne_zero {m : ℕ} (hE : finrank ℝ
   obtain ⟨μ, hμ⟩ := exists_isFundamentalClass_stiefel_two (W := (ℝ ∙ (p : E))ᗮ) (n := 2 * m)
     (d := 4 * m + 1)
     (Submodule.finrank_orthogonal_span_singleton (ne_zero_of_mem_unit_sphere p)) (by omega)
-  refine ⟨((singularHomologyFunctor (ModuleCat.{0} ℤ) (4 * m + 1)).map uliftIntIso.inv).app
-    (TopCat.of (stiefel (ℝ ∙ (p : E))ᗮ 2)) μ, fun h0 ↦
-      singularHomologyMap_stiefelDoubleLoop_ne_zero p hE hm hμ ?_⟩
-  -- Change of coefficients commutes with the map induced by the double loops.
-  have hnat := ConcreteCategory.congr_hom
-    (((singularHomologyFunctor (ModuleCat.{0} ℤ) (4 * m + 1)).map uliftIntIso.inv).naturality
-      (TopCat.ofHom ⟨stiefelDoubleLoop p, continuous_stiefelDoubleLoop p⟩ :
-        TopCat.of (stiefel (ℝ ∙ (p : E))ᗮ 2) ⟶
-          TopCat.of
-            ((⟨sphere (0 : E) 1, p⟩ : BasedTopologicalSpace).iteratedLoopSpace 2).carrier)) μ
-  exact (ConcreteCategory.bijective_of_isIso
-    (((singularHomologyFunctor (ModuleCat.{0} ℤ) (4 * m + 1)).map uliftIntIso.inv).app _)).1
-      ((hnat.trans h0).trans (map_zero _).symm)
+  obtain ⟨c, rfl⟩ := (uliftIntHomologyIso (TopCat.of (stiefel (ℝ ∙ (p : E))ᗮ 2))
+    (4 * m + 1)).toLinearEquiv.surjective μ
+  exact ⟨c, fun h0 ↦ singularHomologyMap_stiefelDoubleLoop_ne_zero p hE hm hμ
+    ((homologyMap_apply_eq_zero_iff_uliftIntHomologyIso_hom _ _ c).1 h0)⟩
 
 /-- The fiber of `V₃(E) → Sⁿ` over `x` is the Stiefel manifold `V₂(x^⊥)`, as objects of
 `TopCat`. -/
@@ -103,51 +92,21 @@ private abbrev stiefelThreeProj :
     TopCat.of (stiefel E 3) ⟶ TopCat.of (sphere (0 : E) 1) :=
   TopCat.ofHom ⟨stiefelProj E 3 0, continuous_stiefelProj 0⟩
 
-/-- Off the fiber over `x`, the space `V₃(E)` of orthonormal triples has no homology in degree
-`3n - 4`, `n = 2m + 2`: it lies over the contractible punctured sphere, so it has the homology of
-the fiber over `-x`, a manifold of dimension `2n - 3`. -/
-private theorem isZero_singularHomology_stiefelThreeProj_compl {m : ℕ}
-    (hE : finrank ℝ E = 2 * m + 3) (x : sphere (0 : E) 1) :
-    IsZero (((singularHomologyFunctor (ModuleCat.{0} ℤ) (6 * m + 2)).obj
-      (ModuleCat.of ℤ (ULift.{0} ℤ))).obj
-        (TopCat.of ((stiefelThreeProj E ⁻¹' {x})ᶜ : Set (TopCat.of (stiefel E 3))))) := by
+/-- The fiber of `V₃(E) → S^{n+2}` over `x`, a manifold of dimension `2n + 1`, has no homology
+above that dimension. -/
+private theorem isZero_singularHomology_stiefelThreeProj_fiber {n q : ℕ}
+    (hE : finrank ℝ E = n + 3) (x : sphere (0 : E) 1) (hq : 2 * n + 1 < q) :
+    IsZero (((singularHomologyFunctor (ModuleCat.{0} ℤ) q).obj (ModuleCat.of ℤ ℤ)).obj
+      (TopCat.of (stiefelProj E 3 0 ⁻¹' {x}))) := by
   have : FiniteDimensional ℝ E := Module.finite_of_finrank_eq_succ hE
-  have : Fact (finrank ℝ E = 2 * m + 2 + 1) := ⟨hE⟩
-  have hx : -x ∈ ({x}ᶜ : Set (sphere (0 : E) 1)) := by
-    simpa [eq_comm] using ne_neg_of_mem_unit_sphere ℝ x
-  have : ContractibleSpace ({x}ᶜ : Set (sphere (0 : E) 1)) :=
-    contractibleSpace_sphere_compl_singleton x
-  -- Over the contractible punctured sphere, the fiber over `-x` carries the homology.
-  have := TopCat.isIso_singularHomologyMap_preimageInclusion ℤ (n := 6 * m + 3)
-    (p := ⟨stiefelProj E 3 0, continuous_stiefelProj 0⟩)
-    (TopCat.mem_serreFibrations_restrictPreimage
-      (TopCat.mem_serreFibrations_stiefelProj_zero E 2) _) hx (fun _ _ ↦ inferInstance)
-    (m := 6 * m + 2) (by omega)
-  -- That fiber is `V₂((-x)^⊥)`, of dimension `4m + 1 < 6m + 2`.
-  have : Fact (finrank ℝ (ℝ ∙ ((-x : sphere (0 : E) 1) : E))ᗮ = 2 * m + 1 + 1) :=
-    ⟨Submodule.finrank_orthogonal_span_singleton (ne_zero_of_mem_unit_sphere (-x))⟩
-  have hF := (isZero_singularHomology_of_lt (ModuleCat.of ℤ ℤ)
-    (M := stiefel (ℝ ∙ ((-x : sphere (0 : E) 1) : E))ᗮ 2) (k := 6 * m + 2)
-    (finrank_stiefelTwoModel (E := (ℝ ∙ ((-x : sphere (0 : E) 1) : E))ᗮ) (n := 2 * m))
-    (by omega)).of_iso
-      (((singularHomologyFunctor (ModuleCat.{0} ℤ) (6 * m + 2)).obj (ModuleCat.of ℤ ℤ)).mapIso
-        (stiefelThreeFiberIso (-x))).symm
-  have hZ := hF.of_iso (asIso (((singularHomologyFunctor (ModuleCat.{0} ℤ) (6 * m + 2)).obj
-    (ModuleCat.of ℤ ℤ)).map (ContinuousMap.preimageInclusion
-      ⟨stiefelProj E 3 0, continuous_stiefelProj 0⟩ hx))).symm
-  -- Pass to the coefficients `ULift ℤ`, and to the complement of the fiber over `x`.
-  exact (hZ.of_iso (((singularHomologyFunctor (ModuleCat.{0} ℤ) (6 * m + 2)).mapIso
-    uliftIntIso).app _)).of_iso (((singularHomologyFunctor (ModuleCat.{0} ℤ)
-      (6 * m + 2)).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).mapIso
-        (TopCat.isoOfHomeo (Homeomorph.setCongr (preimage_compl (s := {x})))))
-
-/-- In degree `3n - 3`, `n = 2m + 2`, every class of the local homology of `V₃(E)` along the fiber
-over `x` is the localization of a class of `V₃(E)`. -/
-private theorem epi_fiberLocalization_stiefelThreeProj {m : ℕ} (hE : finrank ℝ E = 2 * m + 3)
-    (x : sphere (0 : E) 1) :
-    Epi (fiberLocalization (ModuleCat.of ℤ (ULift.{0} ℤ)) (stiefelThreeProj E) x (6 * m + 3)) :=
-  (TopPair.singularHomology_exact_relative _ _ (6 * m + 3) (6 * m + 2)).epi_f
-    ((isZero_singularHomology_stiefelThreeProj_compl hE x).eq_of_tgt _ _)
+  have : Fact (finrank ℝ E = n + 2 + 1) := ⟨hE⟩
+  have : Fact (finrank ℝ (ℝ ∙ (x : E))ᗮ = n + 1 + 1) :=
+    ⟨Submodule.finrank_orthogonal_span_singleton (ne_zero_of_mem_unit_sphere x)⟩
+  exact (isZero_singularHomology_of_lt (ModuleCat.of ℤ ℤ)
+    (M := stiefel (ℝ ∙ (x : E))ᗮ 2) (k := q)
+    (finrank_stiefelTwoModel (E := (ℝ ∙ (x : E))ᗮ) (n := n)) hq).of_iso
+      (((singularHomologyFunctor (ModuleCat.{0} ℤ) q).obj (ModuleCat.of ℤ ℤ)).mapIso
+        (stiefelThreeFiberIso x)).symm
 
 variable (E) in
 /-- The family of two-spheres `TauCeti.stiefelSphereFamily`, as a morphism of `TopCat`. -/
@@ -218,40 +177,16 @@ private theorem exists_map_preimageMap_stiefelSphereFamilyHom_ne_zero {m : ℕ}
 /-- **Even-dimensional spheres are abundant with 2-spheres** (Barraud–Damian–Humilière–Oancea,
 Propositions 6.15 and 6.17). Let `Sⁿ` be the unit sphere of a real inner product space of dimension
 `n + 1 = 2m + 3`, so that `n = 2m + 2` is even, with `m ≠ 0`. Then `Sⁿ` is abundant with 2-spheres
-at every point, witnessed by a class of degree `3n - 3` of the two-spheres
-`TauCeti.stiefelSphereFamily` of all orthonormal triples. -/
+at every point. -/
 theorem isAbundantWithTwoSpheres_sphere_of_even {m : ℕ} (hE : finrank ℝ E = 2 * m + 3)
     (hm : m ≠ 0) (x : sphere (0 : E) 1) :
     IsAbundantWithTwoSpheres (sphere (0 : E) 1) (2 * m + 2) x := by
   have : FiniteDimensional ℝ E := Module.finite_of_finrank_eq_succ hE
-  have : Fact (finrank ℝ E = 2 * m + 2 + 1) := ⟨hE⟩
-  -- A chart of the sphere at `x`: stereographic projection from `-x`.
-  obtain ⟨e, hb⟩ : ∃ e : OpenPartialHomeomorph (sphere (0 : E) 1)
-      (EuclideanSpace ℝ (Fin (2 * m + 2))), x ∈ e.source :=
-    ⟨stereographic' (2 * m + 2) (-x), by
-      rw [stereographic'_source]
-      simpa using ne_neg_of_mem_unit_sphere ℝ x⟩
-  obtain ⟨ε, hε₀, hε⟩ := Metric.isOpen_iff.1 e.open_target (e x) (e.map_source hb)
-  have hπ : TopCat.serreFibrations (stiefelThreeProj E) :=
-    TopCat.mem_serreFibrations_stiefelProj_zero E 2
-  have hdim : 4 * m + 1 + finrank ℝ (EuclideanSpace ℝ (Fin (2 * m + 2))) = 6 * m + 3 := by
-    rw [finrank_euclideanSpace_fin]
-    omega
-  -- A class of `V₃(E)` whose shriek is a class of the fiber not killed by the family.
+  -- A class of the fiber over `x` not killed by the family.
   obtain ⟨c, hc⟩ := exists_map_preimageMap_stiefelSphereFamilyHom_ne_zero hE hm x
-  let R := ModuleCat.of ℤ (ULift.{0} ℤ)
-  let j := TopCat.singularHomologyComplFiberIso (E := TopCat.of (stiefel E 3))
-    (B := TopCat.of (sphere (0 : E) 1)) (p := stiefelThreeProj E) R e hb hε hε₀ hπ (4 * m + 1)
-      (6 * m + 3) hdim
-  have := epi_fiberLocalization_stiefelThreeProj hE x
-  have hs : Function.Surjective fun A ↦
-      j.hom.hom ((fiberLocalization R (stiefelThreeProj E) x (6 * m + 3)).hom A) :=
-    ((ModuleCat.epi_iff_surjective j.hom).1 inferInstance).comp
-      ((ModuleCat.epi_iff_surjective _).1 inferInstance)
-  obtain ⟨A, rfl⟩ := hs c
-  have hab := isAbundantWithTwoSpheres_of_fiberedFamily (S := TopCat.of (stiefel E 3))
-    (π := stiefelThreeProj E) e hb hε hε₀ hπ (stiefelSphereFamilyHom_comp E) (by omega) hdim
-      (A := A) hc
-  rwa [finrank_euclideanSpace_fin] at hab
+  exact isAbundantWithTwoSpheres_sphere_of_fiberedFamily (S := TopCat.of (stiefel E 3))
+    (π := stiefelThreeProj E) (TopCat.mem_serreFibrations_stiefelProj_zero E 2) (k := 4 * m + 1)
+    (q := 6 * m + 2) hE (by omega) (by omega) (stiefelSphereFamilyHom_comp E) x
+    (isZero_singularHomology_stiefelThreeProj_fiber (n := 2 * m) hE (-x) (by omega)) hc
 
 end TauCeti

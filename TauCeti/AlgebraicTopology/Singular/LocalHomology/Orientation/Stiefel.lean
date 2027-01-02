@@ -32,8 +32,7 @@ open Module
 namespace TauCeti
 
 /-- **Stiefel manifolds of two-frames have integral fundamental classes.** If `W` has dimension
-`n + 2`, the Stiefel manifold `V₂(W)`, of dimension `d = 2n + 1`, has an integral fundamental class,
-that of its normal orientation `Orientation.stiefelTwoOrientation`. -/
+`n + 2`, the Stiefel manifold `V₂(W)` has an integral fundamental class in degree `d = 2n + 1`. -/
 theorem exists_isFundamentalClass_stiefel_two {W : Type} [NormedAddCommGroup W]
     [InnerProductSpace ℝ W] {n d : ℕ} (hW : finrank ℝ W = n + 2) (hd : d = 2 * n + 1) :
     ∃ μ : ((TopCat.toSSet.obj (TopCat.of (stiefel W 2))).homology (ModuleCat.of ℤ ℤ) d :
