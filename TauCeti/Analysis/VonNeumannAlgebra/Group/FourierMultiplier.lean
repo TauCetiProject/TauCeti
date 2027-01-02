@@ -38,7 +38,8 @@ the group to that of its von Neumann algebra.
 * `TauCeti.gnsMap_groupVonNeumannFourierMultiplier`: its `L²` implementer is the diagonal operator
   with entries `φ`, so it is compact exactly when `φ` vanishes at infinity.
 * `TauCeti.tendsto_toGNS_groupVonNeumannFourierMultiplier`: multipliers of positive-definite
-  functions converging pointwise to `1` converge to the identity on `L²(L(Γ), τ)`.
+  functions converging pointwise to `1` converge to the identity pointwise on `L(Γ)` in the `L²`
+  norm of the trace.
 * `TauCeti.isHaagerupApproximant_groupVonNeumannFourierMultiplier`: for `φ(1) ≤ 1` and `φ`
   vanishing at infinity, it is a Haagerup approximant.
 
@@ -247,8 +248,8 @@ theorem isCompactOperator_gnsMap_groupVonNeumannFourierMultiplier_iff :
     lp.coe_mk]
 
 /-- **Fourier multipliers approximating the identity.** If positive-definite functions `φᵢ`
-converge pointwise to `1`, their Fourier multipliers converge to the identity pointwise on the GNS
-space of the canonical trace. -/
+converge pointwise to `1`, then for every `a ∈ L(Γ)` the classes of `m_{φᵢ} a` converge to the
+class of `a` in the GNS space `L²(L(Γ), τ)` of the canonical trace. -/
 theorem tendsto_toGNS_groupVonNeumannFourierMultiplier {ι : Type*} {l : Filter ι}
     {φ : ι → Γ → ℂ} (hφ : ∀ i, (Matrix.of fun g h : Γ ↦ φ i (g⁻¹ * h)).PosSemidef)
     (hlim : ∀ g, Tendsto (fun i ↦ φ i g) l (𝓝 1))

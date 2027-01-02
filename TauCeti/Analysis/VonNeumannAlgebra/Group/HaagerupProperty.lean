@@ -11,7 +11,6 @@ public import TauCeti.GroupTheory.HaagerupProperty.Basic
 import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.PositiveDefinite
 import TauCeti.Analysis.VonNeumannAlgebra.Group.FourierMultiplier
 import TauCeti.GroupTheory.HaagerupProperty.FreeGroup
-import TauCeti.GroupTheory.PositiveDefinite.Basic
 import TauCeti.Topology.MetricSpace.SimultaneousApproximation
 
 /-!

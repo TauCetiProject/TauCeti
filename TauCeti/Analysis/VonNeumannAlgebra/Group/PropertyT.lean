@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.VonNeumannAlgebra.Group.Subgroup.Basic
 public import TauCeti.Analysis.VonNeumannAlgebra.PropertyT
 public import TauCeti.GroupTheory.PropertyT.Basic
+import TauCeti.Algebra.Star.Subalgebra
 import TauCeti.Analysis.VonNeumannAlgebra.Group.FourierMultiplier
 import TauCeti.GroupTheory.PropertyT.Int
 import TauCeti.GroupTheory.PropertyT.PositiveDefinite
@@ -99,10 +100,9 @@ theorem relativePropertyT_of_relativePropertyT_range_vonNeumannInclusion
       Λ.vonNeumannInclusion.range) :
     Λ.RelativePropertyT.{u} :=
   relativePropertyT_of_relativePropertyT_groupVonNeumannAlgebra (fun h hh ↦ by
-    have hu : Λ.vonNeumannInclusion ⟨_, leftRegular_mem_vonNeumannSubalgebra hh⟩ =
-        ⟨_, leftRegular_mem_groupVonNeumannAlgebra h⟩ :=
-      Subtype.ext (Λ.coe_vonNeumannInclusion _)
-    exact hu ▸ AlgHom.mem_range_self Λ.vonNeumannInclusion.toAlgHom _) hΛ
+    rw [← SetLike.mem_coe, StarAlgHom.coe_range]
+    exact ⟨⟨_, leftRegular_mem_vonNeumannSubalgebra hh⟩,
+      Subtype.ext (Λ.coe_vonNeumannInclusion _)⟩) hΛ
 
 /-- **Property (T) of `Γ` from property (T) of `L(Γ)`.** If the group von Neumann algebra `L(Γ)`
 has property (T) for the canonical trace, then `Γ` has property (T), in every universe of
@@ -113,12 +113,16 @@ theorem relativePropertyT_top_of_relativePropertyT_top_groupVonNeumannAlgebra
     (⊤ : Subgroup Γ).RelativePropertyT.{u} :=
   relativePropertyT_of_relativePropertyT_groupVonNeumannAlgebra (fun _ _ ↦ trivial) hΓ
 
+end Subgroup
+
+namespace TauCeti
+
 /-- The von Neumann algebra `L(ℤ)` of the integers does not have property (T) for its canonical
 trace. -/
 theorem not_relativePropertyT_top_groupVonNeumannAlgebra_multiplicative_int :
     ¬ (groupVonNeumannAlgebra (Multiplicative ℤ)).RelativePropertyT
       (groupVonNeumannPositiveTracialFunctional (Multiplicative ℤ)).toPositiveLinearMap ⊤ :=
-  fun h ↦ not_relativePropertyT_top_multiplicative_int.{0}
-    (relativePropertyT_top_of_relativePropertyT_top_groupVonNeumannAlgebra h)
+  fun h ↦ Subgroup.not_relativePropertyT_top_multiplicative_int.{0}
+    (Subgroup.relativePropertyT_top_of_relativePropertyT_top_groupVonNeumannAlgebra h)
 
-end Subgroup
+end TauCeti
