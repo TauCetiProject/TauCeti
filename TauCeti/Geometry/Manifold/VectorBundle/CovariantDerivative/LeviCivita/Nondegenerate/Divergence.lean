@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Leibniz
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.SMul
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Endomorphism
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Musical
 import TauCeti.Topology.Algebra.Module.BilinearForm.Trace
 
@@ -42,6 +43,8 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 * `divergenceBilinearTensor_const_smul`, `divergenceBilinearTensor_add`,
   `divergenceBilinearTensor_sub`: compatibility with constant scaling, and with sums and differences
   of differentiable fields.
+* `contMDiff_divergenceBilinearTensor`: the divergence of a `C^(n + 1)` field is a `C^n` covector
+  field.
 * `divergenceBilinearTensor_eq_of_apply_eq_inner`, `divergenceBilinearTensor_ofRiemannianBundle`:
   agreement with the Riemannian divergence.
 * `IsMetricCompatible.mvfderiv_traceOf`: `d (tr_g b) = tr_g (∇b)`.
@@ -185,6 +188,41 @@ theorem divergenceBilinearTensor_sub
   ext w
   simp [g.divergenceBilinearTensor_apply_eq_sum_dualBasis cov _ (finBasis ℝ (TangentSpace I x)),
     cov.derivBilinearTensor_sub_apply hb hb']
+
+variable {b} in
+/-- The divergence of a `C^(n + 1)` field of bilinear forms, for a `C^n` connection and a `C^k`
+metric with `n ≤ k` and `n ≤ ∞`, is a `C^n` covector field. -/
+theorem contMDiff_divergenceBilinearTensor [T2Space M] {n : ℕ∞ω} (hnk : n ≤ k) (hn : n ≤ ∞)
+    [CovariantDerivative.ContMDiffCovariantDerivative cov n]
+    (hb : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) (n + 1)
+      (fun x ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ) x (b x))) :
+    ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) n
+      (fun x ↦ TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x
+        (g.divergenceBilinearTensor cov b x)) := by
+  have hn' : n + 1 ≤ ∞ := (add_le_add_left hn 1).trans (by simp)
+  have : ContMDiffVectorBundle n E (fun x : M ↦ TangentSpace I x) I := .of_le hn
+  -- It suffices to test on smooth vector fields.
+  refine contMDiffOn_univ.1 (contMDiffOn_hom_of_forall_contMDiff (W := Bundle.Trivial M ℝ) hn
+    le_rfl fun W hW ↦ (Bundle.Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, ?_⟩).contMDiffOn)
+  simp only [divergenceBilinearTensor_apply]
+  -- The contracted form `(u, v) ↦ (∇_v b)(u, W)` is `C^n` because its values on smooth fields are.
+  let C (y : M) : LinearMap.BilinForm ℝ (TangentSpace I y) :=
+    ContinuousLinearMap.coeLM ℝ ∘ₗ
+      (ContinuousLinearMap.toLinearMap₁₂ (cov.derivBilinearTensor b y)).flip (W y)
+  have hC : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) n
+      (fun x ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ) x
+        (C x).toContinuousBilinearMap) := by
+    refine contMDiffOn_univ.1 (contMDiffOn_hom_of_forall_contMDiff hn le_rfl fun U hU ↦
+      contMDiffOn_hom_of_forall_contMDiff (W := Bundle.Trivial M ℝ) hn le_rfl fun X hX ↦
+        (Bundle.Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, ?_⟩).contMDiffOn)
+    simpa only [C, LinearMap.toContinuousBilinearMap_apply, LinearMap.comp_apply,
+      LinearMap.flip_apply, ContinuousLinearMap.coeLM_apply, ContinuousLinearMap.coe_coe,
+      ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply] using
+      cov.contMDiff_derivBilinearTensor_apply hb (hU.of_le hn') (hW.of_le hn') (hX.of_le hn)
+  simpa only [LinearMap.BilinForm.toBilinForm_toContinuousBilinearMap] using
+    g.contMDiff_traceOf hnk hC
 
 /-- With respect to the inner product of a Riemannian bundle, the divergence is
 `CovariantDerivative.divergenceBilinearTensor`. -/
