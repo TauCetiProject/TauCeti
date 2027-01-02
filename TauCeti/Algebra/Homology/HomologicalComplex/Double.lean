@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.Additive
 public import Mathlib.Algebra.Homology.Double
-public import Mathlib.Algebra.Homology.Homotopy
-public import Mathlib.Algebra.Homology.ShortComplex.Exact
-public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
-public import Mathlib.CategoryTheory.Linear.Basic
+public import Mathlib.Algebra.Homology.QuasiIso
+public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
+import Mathlib.Algebra.Homology.SingleHomology
 
 /-!
 # Maps of two-term complexes
@@ -40,8 +38,11 @@ isomorphism, need a preadditive category with a zero object.
   `doubleMap_comp`, and naturality of `doubleι₁` and `doubleπ₀`. It is an isomorphism exactly when
   both its components are (`HomologicalComplex.isIso_doubleMap_iff`).
 * `HomologicalComplex.doubleToMapHomologicalComplex`: the comparison `(F X₀ ⟶ F X₁) ⟶ F (X₀ ⟶ X₁)`
-  for a functor `F`, compatible with `doubleι₁` and Mathlib's `singleMapHomologicalComplex`
-  (`HomologicalComplex.doubleι₁_comp_doubleToMapHomologicalComplex`).
+  for a functor `F`, an isomorphism compatible with `doubleι₁` and Mathlib's
+  `singleMapHomologicalComplex` (`HomologicalComplex.doubleι₁_comp_doubleToMapHomologicalComplex`).
+* `HomologicalComplex.doubleToSingle`: the map `(X₀ ⟶ X₁) ⟶ Z[i₁]` given by a morphism `X₁ ⟶ Z`
+  which vanishes on `X₀`. It is a quasi-isomorphism for a short exact sequence `X₀ ⟶ X₁ ⟶ Z` in an
+  abelian category (`HomologicalComplex.quasiIso_doubleToSingle`).
 * `HomologicalComplex.doubleHomologyIso₀` and `HomologicalComplex.doubleHomologyIso₁`: the
   homology of `X₀ ⟶ X₁` in degree `i₀` is the point of any limit kernel fork of `g`, and in degree
   `i₁` the point of any colimit cokernel cofork of `g`, compatibly with the inclusion into `X₀`
@@ -321,6 +322,22 @@ theorem doubleToMapHomologicalComplex_f₁ : (doubleToMapHomologicalComplex F g 
     (doubleXIso₁ (F.map g) hi₀₁ h).hom ≫ F.map (doubleXIso₁ g hi₀₁ h).inv :=
   mkHomFromDouble_f₁ _ _ _ _ _ _
 
+/-- The two-term complex of `F.map g` is isomorphic to the termwise image under `F` of the two-term
+complex of `g`. -/
+instance isIso_doubleToMapHomologicalComplex :
+    IsIso (doubleToMapHomologicalComplex F g hi₀₁ h) := by
+  have (k : ι) : IsIso ((doubleToMapHomologicalComplex F g hi₀₁ h).f k) := by
+    by_cases h₀ : k = i₀
+    · subst h₀
+      rw [doubleToMapHomologicalComplex_f₀]
+      infer_instance
+    by_cases h₁ : k = i₁
+    · subst h₁
+      rw [doubleToMapHomologicalComplex_f₁]
+      infer_instance
+    exact (isZero_double_X _ _ k h₀ h₁).isIso (F.map_isZero (isZero_double_X _ _ k h₀ h₁)) _
+  exact Hom.isIso_of_components _
+
 /-- The comparison `doubleToMapHomologicalComplex` is compatible with the inclusions of the
 degree-`i₁` terms, through Mathlib's comparison `singleMapHomologicalComplex` of single
 complexes. -/
@@ -335,6 +352,58 @@ theorem doubleι₁_comp_doubleToMapHomologicalComplex [DecidableEq ι] :
   simp only [Category.assoc, Iso.inv_hom_id_assoc, ← F.map_comp]
 
 end Functor
+
+section Augmentation
+
+variable {ι : Type*} [DecidableEq ι] {c : ComplexShape ι} {i₀ i₁ : ι} (hi₀₁ : c.Rel i₀ i₁)
+  (h : i₀ ≠ i₁)
+
+section
+
+variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] [HasZeroObject C] {X₀ X₁ Z : C}
+  (g : X₀ ⟶ X₁) (π : X₁ ⟶ Z) (w : g ≫ π = 0)
+
+/-- The map from the two-term complex `X₀ ⟶ X₁` to `Z`, in degree `i₁`, given by a morphism
+`π : X₁ ⟶ Z` which vanishes on `X₀`. -/
+noncomputable def doubleToSingle : double g hi₀₁ ⟶ (single C c i₁).obj Z :=
+  mkHomToSingle ((doubleXIso₁ g hi₀₁ h).hom ≫ π) fun k hk ↦ by
+    obtain rfl := c.prev_eq hk hi₀₁
+    simp [double_d g hi₀₁ h, w]
+
+@[simp]
+theorem doubleToSingle_f₁ : (doubleToSingle hi₀₁ h g π w).f i₁ =
+    ((doubleXIso₁ g hi₀₁ h).hom ≫ π) ≫ (singleObjXSelf c i₁ Z).inv :=
+  mkHomToSingle_f _ _
+
+end
+
+/-- **A short exact sequence `X ⟶ Y ⟶ Z` gives a two-term resolution of `Z`**: the map from the
+two-term complex `X ⟶ Y` to `Z` in degree `i₁` is a quasi-isomorphism. -/
+theorem quasiIso_doubleToSingle {C : Type u} [Category.{v} C] [Abelian C] {S : ShortComplex C}
+    (hS : S.ShortExact) : QuasiIso (doubleToSingle hi₀₁ h S.f S.g S.zero) where
+  quasiIsoAt k := by
+    have := hS.mono_f
+    by_cases h₁ : k = i₁
+    · subst h₁
+      -- in degree `i₁` the homology of `X ⟶ Y` is its cokernel, which is `Z`
+      let e : (double S.f hi₀₁).homology k ≅ S.X₃ := doubleHomologyIso₁ h hS.gIsCokernel
+      have he : homologyMap (doubleToSingle hi₀₁ h S.f S.g S.zero) k ≫
+          (singleObjHomologySelfIso c k S.X₃).hom = e.hom := by
+        rw [← cancel_epi ((double S.f hi₀₁).homologyπ k)]
+        refine Eq.trans ?_ (homologyπ_doubleHomologyIso₁_hom h hS.gIsCokernel).symm
+        simp [singleObjCyclesSelfIso_hom]
+      have : IsIso (homologyMap (doubleToSingle hi₀₁ h S.f S.g S.zero) k ≫
+        (singleObjHomologySelfIso c k S.X₃).hom) := he ▸ inferInstance
+      rw [quasiIsoAt_iff_isIso_homologyMap]
+      exact IsIso.of_isIso_comp_right _ (singleObjHomologySelfIso c k S.X₃).hom
+    · rw [quasiIsoAt_iff_exactAt' _ _ (exactAt_single_obj _ _ _ _ h₁)]
+      by_cases h₀ : k = i₀
+      · subst h₀
+        exact (exactAt_iff_isZero_homology _ _).mpr <| (isZero_kernel_of_mono S.f).of_iso
+          (doubleHomologyIso₀ h (limit.isLimit _))
+      · exact .of_isZero (isZero_double_X _ _ k h₀ h₁)
+
+end Augmentation
 
 section Preadditive
 

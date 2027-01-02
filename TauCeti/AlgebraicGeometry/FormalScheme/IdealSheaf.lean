@@ -558,6 +558,31 @@ theorem stalkIdeal_ker_ofSpfMap_quotientMk_eq_span {𝔞 : Ideal A} {s : Set A}
   exact congrArg Ideal.span <| (Set.image_congr fun a _ ↦
     (Spf.germ_topSectionsIso_inv p a).symm).trans (Set.image_image _ _ _).symm
 
+/-- **Inverse images of closed formal subschemes of formal spectra.** For a continuous homomorphism
+`φ : A → B` of noetherian adic rings, the inverse image of `Spf (A ⧸ 𝔞)` along `Spf φ` is
+`Spf (B ⧸ 𝔞 B)`. -/
+@[simp]
+theorem extension_ker_ofSpfMap_quotientMk {B : Type u} [CommRing B] [TopologicalSpace B]
+    [IsTopologicalRing B] [IsAdicRing B] [IsNoetherianRing B] (𝔞 : Ideal A) (φ : A →+* B)
+    (hφ : Continuous φ) :
+    (ker (ofSpfMap (Ideal.Quotient.mk 𝔞)
+        (QuotientRing.isOpenQuotientMap_mk 𝔞).continuous)).extension (ofSpfMap φ hφ) =
+      ker (ofSpfMap (Ideal.Quotient.mk (𝔞.map φ))
+        (QuotientRing.isOpenQuotientMap_mk _).continuous) := by
+  refine ext_stalkIdeal (R := (ofSpf B).sheaf) fun q ↦ ?_
+  refine (stalkIdeal_extension _ _ q).trans <|
+    (congrArg _ (stalkIdeal_ker_ofSpfMap_quotientMk_eq_span 𝔞.span_eq _)).trans <|
+      (Ideal.map_span _ _).trans <| Eq.trans (congrArg Ideal.span ?_)
+        (stalkIdeal_ker_ofSpfMap_quotientMk_eq_span (s := φ '' 𝔞) rfl q).symm
+  -- both sets consist of the germs at `q` of the functions `φ a` for `a ∈ 𝔞`
+  refine ((Set.image_image _ _ _).trans <| (Set.image_image _ _ _).trans <|
+    Set.image_congr fun a _ ↦ ?_).trans <|
+      ((Set.image_image _ _ _).trans (Set.image_image _ _ _)).symm
+  have h := sectionsHom_ofSpfMap_apply φ hφ a
+  rw [sectionsHom_apply, forgetToLocallyRingedSpace_map] at h
+  exact (LocallyRingedSpace.stalkMap_germ_apply (ofSpfMap φ hφ).hom ⊤ q trivial _).trans
+    (congrArg _ h)
+
 /-- Passing from ideals to the kernel sheaves cutting out their formal spectra preserves
 and reflects inclusion. -/
 @[simp]

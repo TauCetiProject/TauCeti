@@ -85,6 +85,14 @@ theorem cohSupported_unit :
     (⊥ : X.IdealSheafData).cohSupported (SheafOfModules.unit X.ringCatSheaf) :=
   cohSupported_iff.mpr ⟨inferInstance, by simp⟩
 
+/-- If `𝒥` is of finite type, the structure sheaf `𝒪_X ⧸ 𝒥` of `V(𝒥)`, as an `𝒪_X`-module, lies in
+`Coh_Y(X)`. -/
+theorem cohSupported_cokernel_ι [𝒥.toSheafOfModules.IsFiniteType] :
+    𝒥.cohSupported (cokernel 𝒥.ι) := by
+  have h := formallySupported_cokernel_pow_ι 𝒥 1
+  rw [pow_one] at h
+  exact cohSupported_iff.mpr ⟨inferInstance, h⟩
+
 /-- The tensor product of a module in `Coh_Y(X)` and one in `Coh_Z(X)` lies in `Coh_{Y ∩ Z}(X)`,
 where `Y ∩ Z = V(𝒥 ⊔ 𝒦)`. -/
 theorem cohSupported_sup_tensorObj {F G : X.Modules} (hF : 𝒥.cohSupported F)

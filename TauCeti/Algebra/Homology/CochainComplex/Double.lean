@@ -49,6 +49,9 @@ universe v u
 /-- Degrees `0` and `1` are adjacent for the cohomological complex shape on `ℤ`. -/
 theorem ComplexShape.up_rel_zero_one : (ComplexShape.up ℤ).Rel 0 1 := by simp
 
+/-- Degrees `-1` and `0` are adjacent for the cohomological complex shape on `ℤ`. -/
+theorem ComplexShape.up_rel_neg_one_zero : (ComplexShape.up ℤ).Rel (-1) 0 := by simp
+
 /-- Adjacent degrees of the cohomological complex shape are distinct. -/
 theorem ComplexShape.ne_of_up_rel {α : Type*} [AddCancelMonoid α] [One α] [NeZero (1 : α)]
     {i j : α} (h : (ComplexShape.up α).Rel i j) : i ≠ j := by

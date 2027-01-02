@@ -163,6 +163,12 @@ lemma toSubmodule_bot : (⊥ : M.Submodule).toSubmodule = ⊥ := by
         exact (Submodule.mem_bot (R.obj.obj (op V))).mp hf }
   exact le_bot_iff.mp (le_iff.mp (bot_le (a := Z)))
 
+/-- The inclusion of the zero submodule is zero. -/
+@[simp]
+lemma ι_bot : (⊥ : M.Submodule).ι = 0 := by
+  ext U x
+  exact (Submodule.mem_bot _).mp ((toSubmodule_bot (M := M)).le U x.property)
+
 end SheafOfModules.Submodule
 
 namespace PresheafOfModules.Submodule

@@ -35,6 +35,8 @@ from a group built from locally perfect complexes.
 ## Main results
 
 * `subsingleton_strictK0_top`: `K₀^∅(X) = 0`.
+* `strictK0Enlarge_of_double`: the class of a two-term complex `E ⟶ F` becomes the difference
+  `[F] - [E]` in `K₀(X)`.
 * `strictK0Enlarge_of_double_self_eq_zero`: the class of a two-term complex `φ : E ⟶ E` becomes
   zero in `K₀(X)`, although it need not be zero with smaller support.
 
@@ -137,20 +139,36 @@ instance subsingleton_strictK0_top
     Subsingleton (StrictK0 (⊤ : X.IdealSheafData)) :=
   QuasiIsoK0.subsingleton_of_forall_acyclic fun _ hE ↦ (strictComplexes_top_iff.mp hE).2.2
 
-variable {E : X.Modules} {i j : ℤ}
+variable [EssentiallySmall.{w'} (⊥ : X.IdealSheafData).strictComplexes.FullSubcategory]
+  {E F : X.Modules} {i j : ℤ}
 
-/-- The class of a two-term complex `φ : E ⟶ E` with support in `V(𝒥)` becomes zero in the group
-`K₀(X)` with full support. For example, this applies to multiplication by a function on `𝒪_X`. -/
-theorem strictK0Enlarge_of_double_self_eq_zero
-    [EssentiallySmall.{w'} (⊥ : X.IdealSheafData).strictComplexes.FullSubcategory] (φ : E ⟶ E)
-    (hij : (ComplexShape.up ℤ).Rel i j) (hφ : 𝒥.strictComplexes (double φ hij)) :
-    strictK0Enlarge (bot_le : ⊥ ≤ 𝒥) (.of ⟨_, hφ⟩) = 0 := by
+/-- **Two-term complexes with full support.** In the group `K₀(X)` with full support, the class of a
+two-term complex `φ : E ⟶ F` with support in `V(𝒥)`, in the degrees `i` and `j = i + 1`, is the
+difference `[F] - [E]` of the classes of its terms, both placed in degree `j`. -/
+theorem strictK0Enlarge_of_double (φ : E ⟶ F) (hij : (ComplexShape.up ℤ).Rel i j)
+    (hφ : 𝒥.strictComplexes (double φ hij)) :
+    strictK0Enlarge (bot_le : ⊥ ≤ 𝒥) (.of ⟨_, hφ⟩) =
+      .of ⟨(single X.Modules (.up ℤ) j).obj F, strictComplexes_single_iff.mpr
+        ⟨((strictComplexes_double_iff φ hij).mp hφ).1.2, by simp⟩⟩ -
+      .of ⟨(single X.Modules (.up ℤ) j).obj E, strictComplexes_single_iff.mpr
+        ⟨((strictComplexes_double_iff φ hij).mp hφ).1.1, by simp⟩⟩ := by
   have hE := ((strictComplexes_double_iff φ hij).mp hφ).1.1
   have hsingle (n : ℤ) :
       (⊥ : X.IdealSheafData).strictComplexes ((single X.Modules (.up ℤ) n).obj E) :=
     strictComplexes_single_iff.mpr ⟨hE, by simp⟩
-  rw [strictK0Enlarge_of]
-  exact QuasiIsoK0.of_double_self_eq_zero φ hij (ComplexShape.ne_of_up_rel hij) _
-    (strictComplexes_double_of_isIso (𝟙 E) hij hE) (hsingle j) (hsingle i)
+  have hne := ComplexShape.ne_of_up_rel hij
+  -- the two-term complex of the identity shows that `E` in degree `i` has the class `-[E]`
+  have hid := QuasiIsoK0.of_double (𝟙 E) hij hne (strictComplexes_double_of_isIso _ hij hE)
+    (hsingle j) (hsingle i)
+  rw [QuasiIsoK0.of_double_eq_zero_of_isIso _ hij hne] at hid
+  rw [strictK0Enlarge_of, QuasiIsoK0.of_double φ hij hne _ _ (hsingle i),
+    eq_neg_of_add_eq_zero_right hid.symm, sub_eq_add_neg]
+
+/-- The class of a two-term complex `φ : E ⟶ E` with support in `V(𝒥)` becomes zero in the group
+`K₀(X)` with full support. For example, this applies to multiplication by a function on `𝒪_X`. -/
+theorem strictK0Enlarge_of_double_self_eq_zero (φ : E ⟶ E) (hij : (ComplexShape.up ℤ).Rel i j)
+    (hφ : 𝒥.strictComplexes (double φ hij)) :
+    strictK0Enlarge (bot_le : ⊥ ≤ 𝒥) (.of ⟨_, hφ⟩) = 0 := by
+  rw [strictK0Enlarge_of_double, sub_self]
 
 end TauCeti.FormalScheme.IdealSheafData
