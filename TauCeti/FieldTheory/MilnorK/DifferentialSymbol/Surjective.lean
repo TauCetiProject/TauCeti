@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MilnorK.DifferentialSymbol
-import Mathlib.RingTheory.Etale.Field
 import TauCeti.FieldTheory.MilnorK.DifferentialSymbol.LeadingTerm
-import TauCeti.RingTheory.Kaehler.DeRham.FormallySmooth
-import TauCeti.RingTheory.MilnorK.Transfer.Splits
 
 /-!
 # Logarithmic forms of a field are differential symbols
@@ -30,14 +27,8 @@ One subtracts differential symbols from a logarithmic form to lower its leading 
 exact differentials. This is `TauCeti.MilnorK.exists_dlog_eq_and_mem_span_principalUnitGroup`, for
 the empty set of valuation rings.
 
-If a differential form of `F` becomes a differential symbol over a finite extension `L`, a norm
-argument shows that its multiple by `[L : F]` is a differential symbol over `F`. This holds in every
-characteristic (`TauCeti.MilnorK.exists_dlog_eq_finrank_nsmul`).
-
 ## Main results
 
-* `TauCeti.MilnorK.exists_dlog_eq_finrank_nsmul`: if a form `ω` of `F` becomes a differential symbol
-  over an extension `L`, then `[L : F] ω` is a differential symbol.
 * `TauCeti.MilnorK.mem_logarithmicForms_iff_exists_dlog_eq`: the logarithmic `n`-forms of a field
   are the differential symbols of the classes of `K_nᴹ`.
 * `TauCeti.MilnorK.surjective_dlogModP`: `K_nᴹ(k)/p → ν(n)` is surjective.
@@ -60,75 +51,6 @@ public section
 open KaehlerDifferential
 
 namespace TauCeti.MilnorK
-
-section Norm
-
-open IntermediateField Module
-
-variable {A F L : Type*} [CommRing A] [Field F] [Algebra A F] [Field L] [Algebra F L]
-  [Algebra A L] [IsScalarTower A F L]
-
-/-- The norm argument for a finite separable extension `L / F`; see
-`exists_dlog_eq_finrank_nsmul`. -/
-private theorem exists_dlog_eq_finrank_nsmul_of_isSeparable [FiniteDimensional F L]
-    [Algebra.IsSeparable F L] {n : ℕ} {ω : ExteriorAlgebra F Ω[F⁄A]} {x : MilnorK L}
-    (hx : x ∈ degree L n) (h : dlog A x = KaehlerDeRham.map (IsScalarTower.toAlgHom A F L) ω) :
-    ∃ y ∈ degree F n, dlog A y = finrank F L • ω := by
-  classical
-  obtain ⟨a, ha⟩ := Field.exists_primitive_element F L
-  have hint : IsIntegral F a := .of_finite F a
-  -- Transport `x` to the simple extension `F⟮a⟯ = L`, and take its norm.
-  let e : L ≃ₐ[F] F⟮a⟯ := topEquiv.symm.trans (equivOfEq ha.symm)
-  have hx' : map (e.toAlgHom.restrictScalars A : L →+* F⟮a⟯) x ∈ degree F⟮a⟯ n :=
-    map_mem_degree _ hx
-  have h' : dlog A (map (e.toAlgHom.restrictScalars A : L →+* F⟮a⟯) x) =
-      KaehlerDeRham.map (IsScalarTower.toAlgHom A F F⟮a⟯) ω := by
-    rw [← map_dlog, h, KaehlerDeRham.map_restrictScalars_map_toAlgHom]
-  refine ⟨simpleTransfer hint n ⟨_, hx'⟩, (simpleTransfer hint n ⟨_, hx'⟩).property, ?_⟩
-  -- Compare both sides over a separable closure `M`, where the norm is the sum of the conjugates.
-  let M := SeparableClosure F
-  let : Algebra A M := ((algebraMap F M).comp (algebraMap A F)).toAlgebra
-  have : IsScalarTower A F M := .of_algebraMap_eq fun _ ↦ rfl
-  have hsplits (y : F⟮a⟯) : ((minpoly F y).map (algebraMap F M)).Splits :=
-    IsSepClosed.splits_codomain _ (Algebra.IsSeparable.isSeparable F y)
-  have key := congrArg Subtype.val (degreeMap_algebraMap_simpleTransfer_of_splits hint
-    (L := M) (IsSepClosed.splits_codomain _ (Algebra.IsSeparable.isSeparable F a)) ⟨_, hx'⟩)
-  simp only [Algebra.IsSeparable.finInsepDegree_eq, one_smul, finsum_eq_sum_of_fintype,
-    AddSubmonoidClass.coe_finsetSum, coe_degreeMap] at key
-  have : Algebra.FormallyEtale F M := .of_isSeparable F M
-  apply KaehlerDeRham.map_toAlgHom_injective_of_formallySmooth (R := A) (A := F) (B := M)
-  have hσ (σ : F⟮a⟯ →ₐ[F] M) : dlog A (map (σ : F⟮a⟯ →+* M)
-      (map (e.toAlgHom.restrictScalars A : L →+* F⟮a⟯) x)) =
-      KaehlerDeRham.map (IsScalarTower.toAlgHom A F M) ω := by
-    rw [← AlgHom.coe_restrictScalars A σ, ← map_dlog, h',
-      KaehlerDeRham.map_restrictScalars_map_toAlgHom]
-  have hsum : dlog A (map (algebraMap F M) (simpleTransfer hint n ⟨_, hx'⟩ : MilnorK F)) =
-      Fintype.card (F⟮a⟯ →ₐ[F] M) • KaehlerDeRham.map (IsScalarTower.toAlgHom A F M) ω := by
-    simp only [key, map_sum, hσ, Finset.sum_const, Finset.card_univ]
-  have hcard : Fintype.card (F⟮a⟯ →ₐ[F] M) = finrank F L :=
-    (AlgHom.card_of_splits F F⟮a⟯ M hsplits).trans e.toLinearEquiv.finrank_eq.symm
-  rw [map_dlog, IsScalarTower.coe_toAlgHom, hsum, hcard, map_nsmul]
-
-/-- **The norm argument for differential symbols.** Let `L / F` be a field extension and let `ω` be
-a differential form of `F` over `A`. If the pullback of `ω` to `L` is the differential symbol of a
-class of `K_nᴹ(L)`, then `[L : F] ω` is the differential symbol of a class of `K_nᴹ(F)`. Here
-`[L : F]` is `finrank F L`, which is `0` for an infinite extension. The statement has content only
-when `L / F` is finite separable, since otherwise `[L : F]` vanishes in `F`. -/
-theorem exists_dlog_eq_finrank_nsmul {n : ℕ} {ω : ExteriorAlgebra F Ω[F⁄A]} {x : MilnorK L}
-    (hx : x ∈ degree L n) (h : dlog A x = KaehlerDeRham.map (IsScalarTower.toAlgHom A F L) ω) :
-    ∃ y ∈ degree F n, dlog A y = finrank F L • ω := by
-  by_cases hfin : FiniteDimensional F L
-  swap
-  · exact ⟨0, zero_mem _, by rw [map_zero, finrank_of_not_finite hfin, zero_smul]⟩
-  by_cases hsep : Algebra.IsSeparable F L
-  · exact exists_dlog_eq_finrank_nsmul_of_isSeparable hx h
-  · have h0 : (finrank F L : F) = 0 := by
-      have h1 := Algebra.trace_algebraMap (S := L) (1 : F)
-      rwa [Algebra.trace_eq_zero_of_not_isSeparable hsep, LinearMap.zero_apply, eq_comm,
-        nsmul_one] at h1
-    exact ⟨0, zero_mem _, by rw [map_zero, ← Nat.cast_smul_eq_nsmul F, h0, zero_smul]⟩
-
-end Norm
 
 variable (p : ℕ) [Fact p.Prime] {A F : Type*} [CommRing A] [Field F] [CharP F p] [Algebra A F]
 

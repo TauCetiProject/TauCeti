@@ -691,13 +691,15 @@ variable (p : ℕ) [hp : Fact p.Prime] [CharP k p]
 omit hp in
 /-- Logarithmic bases ascend along cyclic extensions of degree prime to `p` with enough roots of
 unity. -/
-private theorem IsLogBasis.baseChange [FiniteDimensional k E] [IsGalois k E] [IsCyclic (E ≃ₐ[k] E)]
-    {ζ : k} (hζ : IsPrimitiveRoot ζ (Module.finrank k E)) (hcop : (Module.finrank k E).Coprime p)
+private theorem IsLogBasis.baseChange [IsGalois k E] [IsCyclic (E ≃ₐ[k] E)] {ζ : k}
+    (hζ : IsPrimitiveRoot ζ (Module.finrank k E)) (hcop : (Module.finrank k E).Coprime p)
     {V : Set (ValuationSubring k)} (h : IsLogBasis B b V)
     (hB' : ∀ i, D A E (algebraMap k E (b i)) = B' i) :
     IsLogBasis B' (algebraMap k E ∘ b) {W | W.comap (algebraMap k E) ∈ V} where
   D_eq := hB'
   isDiscreteValuationRing W hW :=
+    have : FiniteDimensional k E := .of_finrank_pos <| Nat.pos_of_ne_zero fun h0 ↦
+      CharP.char_ne_one k p (by simpa [h0] using hcop)
     have := h.isDiscreteValuationRing _ hW
     W.isDiscreteValuationRing_of_isDiscreteValuationRing_comap k
   valuation_le W hW i x := by
@@ -712,12 +714,13 @@ private theorem IsLogBasis.baseChange [FiniteDimensional k E] [IsGalois k E] [Is
 
 /-- The leading-term lemma descends along Galois extensions of prime degree `≠ p`, by the
 transfer. -/
-private theorem HasLeadingSymbol.of_algebraMap [LinearOrder ι] [FiniteDimensional k E]
-    [IsGalois k E] (hE : (Module.finrank k E).Prime) (hcop : (Module.finrank k E).Coprime p)
+private theorem HasLeadingSymbol.of_algebraMap [LinearOrder ι] [IsGalois k E]
+    (hE : (Module.finrank k E).Prime) (hcop : (Module.finrank k E).Coprime p)
     {V : Set (ValuationSubring k)} (hV : IsLogBasis B b V)
     (hB' : ∀ i, D A E (algebraMap k E (b i)) = B' i) {s : Finset ι} {a : k}
     (h : HasLeadingSymbol {W | W.comap (algebraMap k E) ∈ V} B' s (algebraMap k E a)) :
     HasLeadingSymbol V B s a := by
+  have : FiniteDimensional k E := .of_finrank_pos hE.pos
   obtain ⟨y, hy, hys, hyV⟩ := h
   obtain ⟨c, -, hc⟩ := Nat.exists_mul_mod_eq_one_of_coprime hcop hp.out.one_lt
   have hc' : (c : E) * Module.finrank k E = 1 := by
@@ -757,7 +760,6 @@ private theorem hasLeadingSymbol_of_forall_root [LinearOrder ι] {ℓ : ℕ} (h�
   have : IsGalois k E := isGalois_of_isSplittingField_X_pow_sub_C hζ' hirr E
   have : IsCyclic (E ≃ₐ[k] E) := isCyclic_of_isSplittingField_X_pow_sub_C hζ' hirr E
   have hrank : Module.finrank k E = ℓ := finrank_of_isSplittingField_X_pow_sub_C hζ' hirr E
-  have : FiniteDimensional k E := .of_finrank_pos (by rw [hrank]; exact hℓ.pos)
   have := Algebra.FormallyEtale.of_isSeparable k E
   have : CharP E p := charP_of_injective_algebraMap (algebraMap k E).injective p
   have hB' (i : ι) : D A E (algebraMap k E (b i)) = kaehlerBasisOfFormallyEtale A k E B i := by

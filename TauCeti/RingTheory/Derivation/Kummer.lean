@@ -51,7 +51,7 @@ open Module Polynomial
 namespace Derivation
 
 variable {R F E Γ₀ : Type*} [CommSemiring R] [Field F] [Field E] [Algebra F E] [Algebra R E]
-  [FiniteDimensional F E] [IsGalois F E] [IsCyclic (E ≃ₐ[F] E)] [LinearOrderedCommGroupWithZero Γ₀]
+  [IsGalois F E] [IsCyclic (E ≃ₐ[F] E)] [LinearOrderedCommGroupWithZero Γ₀]
   {w : Valuation E Γ₀} {ζ : F}
 
 /-- The case of `Derivation.valuation_apply_le_of_isPrimitiveRoot` where `z` has the largest value
@@ -61,6 +61,8 @@ private theorem valuation_apply_le_of_forall_algEquiv_le (δ : Derivation R E E)
     (h : ∀ x : F, w (δ (algebraMap F E x)) ≤ w (algebraMap F E x)) {z : E}
     (hz : ∀ σ : E ≃ₐ[F] E, w (σ z) ≤ w z) :
     w (δ z) ≤ w z := by
+  have hn0 : finrank F E ≠ 0 := fun h0 ↦ by simp [h0] at hn
+  have : FiniteDimensional F E := .of_finrank_pos hn0.bot_lt
   obtain ⟨σ, hσ⟩ := IsCyclic.exists_generator (α := E ≃ₐ[F] E)
   have hσn : σ ^ finrank F E = 1 := by
     rw [← IsGalois.card_aut_eq_finrank, pow_card_eq_one']
@@ -88,6 +90,8 @@ theorem valuation_apply_le_of_isPrimitiveRoot (δ : Derivation R E E)
     (hζ : IsPrimitiveRoot ζ (finrank F E)) (hn : w (finrank F E : E) = 1)
     (h : ∀ x : F, w (δ (algebraMap F E x)) ≤ w (algebraMap F E x)) (x : E) : w (δ x) ≤ w x := by
   classical
+  have hn0 : finrank F E ≠ 0 := fun h0 ↦ by simp [h0] at hn
+  have : FiniteDimensional F E := .of_finrank_pos hn0.bot_lt
   rcases eq_or_ne x 0 with rfl | hx0
   · simp
   -- Separate `w` from its other conjugates, relative to `1` and `x`.
