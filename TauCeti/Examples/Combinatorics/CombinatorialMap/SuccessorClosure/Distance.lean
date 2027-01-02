@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.CombinatorialMap.Mobile
 public import TauCeti.Combinatorics.CombinatorialMap.SuccessorClosure.Distance
+public import TauCeti.Combinatorics.CombinatorialMap.SuccessorClosure.Mobile
 public import TauCeti.Examples.Combinatorics.CombinatorialMap.SuccessorClosure.Successor
 import TauCeti.Combinatorics.SimpleGraph.Metric
 
@@ -118,7 +118,6 @@ example : threeLeaves.closureSucc threeLeavesLabel univ 1 = some 2 ∧
 example {D : Type*} [Finite D] {T : CombinatorialMap D} {c : D → Bool} {ℓ : D → ℤ} {r : D}
     (hT : T.IsMobileMap c ℓ r) (h : Bijective (T.closureRotation ℓ {d | c d = true})) :
     (T.closureMap ℓ {d | c d = true} h).IsBipartite :=
-  hT.isUnitDrop.isBipartite_closureMap (fun d _ ↦ T.facePerm.injective.mem_periodicPts d)
-    (fun d hd _ ↦ hT.apply_σ d hd) h
+  hT.isBipartite_closureMap h
 
 end TauCeti.Examples.SuccessorClosure

@@ -8,6 +8,8 @@ module
 public import TauCeti.Combinatorics.CombinatorialMap.SuccessorClosure.Vertex
 public import TauCeti.Combinatorics.CombinatorialMap.Bipartite
 public import TauCeti.Combinatorics.CombinatorialMap.LabelledTree
+import TauCeti.Combinatorics.CombinatorialMap.SuccessorClosure.Face
+import TauCeti.Dynamics.PeriodicPts.Basic
 
 /-!
 # The closure of a labelled map is a quadrangulation
@@ -73,18 +75,12 @@ label goes up by `1` along the dart `d`, then the boundary of a face of the clos
 theorem facePerm_closureMap_false_of_label_eq_add_one {d : D} (hd : ℓ (T.α d) = ℓ d + 1) :
     (T.closureMap ℓ univ h).facePerm (⟨d, mem_univ d⟩, false) = (⟨T.α d, mem_univ _⟩, false) := by
   have hφ : T.facePerm (T.α d) = T.σ d := by simp
-  have hψ : T.facePerm.symm (T.σ d) = T.α d := T.facePerm.symm_apply_eq.2 hφ.symm
   have hs : T.closureSucc ℓ univ (T.α d) = some (T.σ d) := by
     rw [← hφ]
     exact closureSucc_eq_some_facePerm (mem_univ _) (by rw [hφ, hσ]; omega)
-  have hret : inducedMap T.facePerm.symm (T.closureCornerSet ℓ univ (T.σ d)) (T.σ d) = T.α d :=
-    (inducedMap_of_apply_mem
-      (hψ ▸ T.mem_closureCornerSet_of_closureSucc ℓ univ (mem_univ _) hs)).trans hψ
-  have hne : T.α d ≠ T.σ d := fun h ↦ closureSucc_ne_some_self (hs.trans (by rw [h]))
   rw [facePerm_closureMap_apply, Bool.not_false,
-    closureRotation_true_of_mem T ℓ univ (mem_univ _),
-    closureTarget_of_ne T ℓ univ _ _ (hret.trans_ne hne)]
-  exact Prod.ext (Subtype.ext hret) rfl
+    closureRotation_true_of_mem T ℓ univ (mem_univ _)]
+  exact closureTarget_of_closureSucc_eq_some _ one_pos hφ hs (by omega)
 
 omit [Finite D] in
 /-- Suppose that all corners are active and that the labels are constant around the vertices and
@@ -120,36 +116,29 @@ theorem exists_facePerm_closureMap_true_of_label_eq_add_one {d : D} (hd : ℓ (T
       (T.closureMap ℓ univ h).facePerm (⟨j, mem_univ j⟩, true) = (⟨d, mem_univ d⟩, false) := by
   have hT := isUnitDrop_univ_of_abs_sub_le_one hσ hα
   have hℓ : ℓ (T.facePerm d) = ℓ d + 1 := by rw [facePerm_apply, hσ, hd]
-  -- The face comes back to `d`, which has the label `ℓ (φ d) - 1`.
-  obtain ⟨j, hj⟩ : ∃ j, T.closureSucc ℓ univ (T.facePerm d) = some j :=
-    Option.ne_none_iff_exists'.1 fun hnone ↦
-      (closureSucc_eq_none_iff_forall_faceOf (T.facePerm.injective.mem_periodicPts _)).1 hnone d
-        (mem_univ _) (T.faceOf_facePerm d).symm (by omega)
-  refine ⟨j, hj, ?_, ?_⟩
-  · rw [facePerm_closureMap_apply, Bool.not_true,
-      closureRotation_false_of_closureSucc_eq_some T ℓ univ hj]
-    refine hT.closureTarget_of_label_le (mem_univ _)
-      (fun _ ↦ T.facePerm.injective.mem_periodicPts _) (mem_univ _) ?_
-    rw [symm_apply_apply, label_eq_of_closureSucc_eq_some hj]
-    omega
-  · have hℓj := label_eq_of_closureSucc_eq_some hj
-    -- By the unit-drop condition, `j` is the first corner after `φ d` with a smaller label.
-    obtain ⟨n, -, hnj, -, hfirst⟩ :=
-      nextVisit_eq_some_iff.1 ((hT.closureSucc_eq_nextVisit_lt (mem_univ _)).symm.trans hj)
-    rw [← iterate_succ_apply] at hnj
-    -- Strictly between `d` and `j`, the labels are greater than `ℓ d`.
-    have hlt (k : ℕ) (hk : 0 < k) (hkn : k < n + 1) : ℓ j < ℓ (T.facePerm^[k] d) := by
-      obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hk.ne'
-      rw [iterate_succ_apply]
-      obtain rfl | hk0 := k.eq_zero_or_pos
-      · rw [iterate_zero_apply]
-        omega
-      · by_contra! hle
-        exact hfirst k hk0 (by omega) ⟨mem_univ _, by omega⟩
-    rw [facePerm_closureMap_apply, Bool.not_true]
-    have hjd : ℓ j = ℓ d := by omega
-    exact hT.closureRotation_false_of_iterate_facePerm_eq n.succ_pos hnj hjd
-      fun k hk hkn _ ↦ hlt k hk hkn
+  obtain ⟨⟨j, _⟩, hj, hstep⟩ := hT.exists_facePerm_closureMap_true h (y := ⟨d, mem_univ d⟩)
+    (z := ⟨T.facePerm d, mem_univ _⟩) (T.facePerm.injective.mem_periodicPts d) one_pos rfl
+    (by simp only; omega) (by omega)
+  replace hj : T.closureSucc ℓ univ (T.facePerm d) = some j := hj
+  refine ⟨j, hj, hstep, ?_⟩
+  have hℓj := label_eq_of_closureSucc_eq_some hj
+  -- By the unit-drop condition, `j` is the first corner after `φ d` with a smaller label.
+  obtain ⟨n, -, hnj, -, hfirst⟩ :=
+    nextVisit_eq_some_iff.1 ((hT.closureSucc_eq_nextVisit_lt (mem_univ _)).symm.trans hj)
+  rw [← iterate_succ_apply] at hnj
+  -- Strictly between `d` and `j`, the labels are greater than `ℓ d`.
+  have hlt (k : ℕ) (hk : 0 < k) (hkn : k < n + 1) : ℓ j < ℓ (T.facePerm^[k] d) := by
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hk.ne'
+    rw [iterate_succ_apply]
+    obtain rfl | hk0 := k.eq_zero_or_pos
+    · rw [iterate_zero_apply]
+      omega
+    · by_contra! hle
+      exact hfirst k hk0 (by omega) ⟨mem_univ _, by omega⟩
+  rw [facePerm_closureMap_apply, Bool.not_true]
+  have hjd : ℓ j = ℓ d := by omega
+  exact hT.closureRotation_false_of_iterate_facePerm_eq n.succ_pos hnj hjd
+    fun k hk hkn _ ↦ hlt k hk hkn
 
 omit [Finite D] in
 /-- **The two corners of an edge of `T` give one face.** If all corners are active and the labels
@@ -174,35 +163,14 @@ theorem faceOf_closureMap_false_α (d : D) :
 vertices of `T` and change by at most `1` along its edges, then every face of the closed map with
 all corners active has degree `4`. -/
 theorem isQuadrangulation_closureMap : (T.closureMap ℓ univ h).IsQuadrangulation := by
-  set Q := T.closureMap ℓ univ h
-  -- It is enough to go around the face from the arriving end of a corner `d` where the label does
-  -- not go down.
-  have key (d : D) (hd : ℓ d ≤ ℓ (T.α d)) : Q.faceDegree (⟨d, mem_univ d⟩, false) = 4 := by
-    have hback := facePerm_closureMap_false_of_label_le h hσ hα (d := T.α d) (by simpa using hd)
-    rw [← facePerm_apply] at hback
-    obtain hd | hd : ℓ (T.α d) = ℓ d ∨ ℓ (T.α d) = ℓ d + 1 := by
-      have := abs_le.1 (hα d)
-      omega
-    · have htwo (d : D) (hd : ℓ (T.α d) = ℓ d) :
-          Q.facePerm^[2] (⟨d, mem_univ d⟩, false) = (⟨T.α d, mem_univ _⟩, false) := by
-        have h₁ := facePerm_closureMap_false_of_label_le h hσ hα hd.le
-        have h₂ := facePerm_closureMap_true_of_label_eq h hσ (d := T.α d) (by simp [hd])
-        simp only [facePerm_apply T, α_α] at h₂
-        rw [iterate_succ_apply', iterate_one, h₁, h₂]
-      exact faceDegree_eq_four (htwo d hd) ((htwo _ (by simp [hd])).trans (by simp))
-        (by simp [T.α_free])
-    · obtain ⟨j, -, h₃, h₄⟩ := exists_facePerm_closureMap_true_of_label_eq_add_one h hσ hα hd
-      refine faceDegree_eq_four (y := (⟨T.facePerm d, mem_univ _⟩, true)) ?_ ?_ (by simp)
-      · rw [iterate_succ_apply', iterate_one,
-          facePerm_closureMap_false_of_label_eq_add_one h hσ hd, hback]
-      · rw [iterate_succ_apply', iterate_one, h₃, h₄]
   refine isQuadrangulation_iff.2 fun x ↦ ?_
-  obtain ⟨⟨d, _⟩, hd⟩ := exists_faceOf_closureMap_false_eq h (Q.faceOf x)
-  rw [← faceDegree_eq_of_faceOf_eq _ hd]
-  obtain hd | hd := le_total (ℓ d) (ℓ (T.α d))
-  · exact key d hd
-  · rw [← faceDegree_eq_of_faceOf_eq _ (faceOf_closureMap_false_α h hσ hα d)]
-    exact key _ (by simpa using hd)
+  obtain ⟨d, hd⟩ := exists_faceOf_closureMap_false_eq h ((T.closureMap ℓ univ h).faceOf x)
+  rw [← faceDegree_eq_of_faceOf_eq _ hd,
+    (isUnitDrop_univ_of_abs_sub_le_one hσ hα).faceDegree_closureMap_false h (fun d _ _ ↦ hσ d)
+      (g := T.α.subtypePerm (p := (· ∈ univ)) (by simp)) (by simp),
+    ← Semiconj.minimalPeriod_eq_of_injective (f := Subtype.val) (fb := T.α) (fun _ ↦ by simp)
+      Subtype.val_injective,
+    T.isPerfectMatching_α.minimalPeriod_eq_two]
 
 /-- If the labels are constant around the vertices of `T` and change by at most `1` along its edges,
 then the closed map with all corners active has as many faces as `T` has edges. -/

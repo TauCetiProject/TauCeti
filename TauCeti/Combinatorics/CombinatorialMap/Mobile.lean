@@ -36,6 +36,10 @@ condition of `TauCeti.CombinatorialMap.IsUnitDrop` for the white corners
 
 ## Main statements
 
+* `TauCeti.CombinatorialMap.nextVisit_facePerm_of_color`: in a map with coloured vertices, the next
+  white corner after a white corner on its face is that corner advanced by two face steps.
+* `TauCeti.CombinatorialMap.isUnitDrop_setOf_color_iff`: in such a map, the unit-drop condition for
+  the white corners is a condition on consecutive neighbours of the black vertices.
 * `TauCeti.CombinatorialMap.isMobileMap_transport_iff`: being a labelled mobile is preserved by
   transport along a bijection of the dart types.
 * `TauCeti.CombinatorialMap.IsMobileMap.color_α_eq_not`: the two ends of an edge have opposite
@@ -68,6 +72,49 @@ namespace TauCeti
 namespace CombinatorialMap
 
 variable {D : Type*} [Finite D]
+
+omit [Finite D] in
+/-- **The next white corner of a coloured map.** Colour the darts of a map so that the colour is
+constant around each vertex and changes along every edge, and let `d` be a dart of colour `true`.
+Then the next dart of colour `true` along the face of `d` is two steps of the face permutation
+away. It is `d` itself if the face of `d` has degree `2`. -/
+theorem nextVisit_facePerm_of_color (T : CombinatorialMap D) {c : D → Bool}
+    (hσ : ∀ d, c (T.σ d) = c d) (hα : ∀ d, c (T.α d) ≠ c d) {d : D} (hd : c d = true) :
+    nextVisit T.facePerm {x | c x = true} d = some (T.facePerm (T.facePerm d)) := by
+  have h₁ : c (T.facePerm d) = false := by rw [T.color_facePerm hσ hα, hd, Bool.not_true]
+  have h₂ : c (T.facePerm (T.facePerm d)) = true := by
+    rw [T.color_facePerm hσ hα, h₁, Bool.not_false]
+  have h := nextVisit_iterate (T := T.facePerm) (A := {x | c x = true}) (x := d) (n := 1)
+    fun i hi hi1 ↦ by
+      rw [Nat.le_antisymm hi1 hi, Function.iterate_one]
+      exact Bool.ne_true_of_eq_false h₁
+  rw [← h, Function.iterate_one]
+  exact nextVisit_of_apply_mem h₂
+
+omit [Finite D] in
+/-- **The unit-drop condition of a coloured map.** Colour the darts of a map so that the colour is
+constant around each vertex and changes along every edge, and let the labels be constant around the
+vertices of colour `true`. Then the darts of colour `true` satisfy the unit-drop condition iff,
+around every vertex of colour `false`, the label of the neighbour goes down by at most `1` from one
+dart to the next in the rotation. -/
+theorem isUnitDrop_setOf_color_iff (T : CombinatorialMap D) {c : D → Bool} {ℓ : D → ℤ}
+    (hσ : ∀ d, c (T.σ d) = c d) (hα : ∀ d, c (T.α d) ≠ c d)
+    (hℓ : ∀ d, c d = true → ℓ (T.σ d) = ℓ d) :
+    T.IsUnitDrop ℓ {d | c d = true} ↔ ∀ b, c b = false → ℓ (T.α b) - 1 ≤ ℓ (T.α (T.σ b)) := by
+  have hnext {b : D} (hb : c b = false) :
+      c (T.α b) = true ∧ ℓ (T.facePerm (T.facePerm (T.α b))) = ℓ (T.α (T.σ b)) := by
+    have h₁ : c (T.α (T.σ b)) = true := by simpa [hσ, hb] using hα (T.σ b)
+    exact ⟨by simpa [hb] using hα b, by simpa using hℓ _ h₁⟩
+  rw [isUnitDrop_iff]
+  refine ⟨fun h b hb ↦ ?_, fun h d hd d' hd' ↦ ?_⟩
+  · rw [← (hnext hb).2]
+    exact h _ (hnext hb).1 _ (T.nextVisit_facePerm_of_color hσ hα (hnext hb).1)
+  · rw [T.nextVisit_facePerm_of_color hσ hα hd, Option.some.injEq] at hd'
+    have hb : c (T.α d) = false := by simpa [show c d = true from hd] using hα d
+    have := (hnext hb).2
+    rw [T.α_α] at this
+    rw [← hd', this]
+    simpa using h _ hb
 
 /-- A *labelled mobile map* on a finite dart type: the map is a tree, the function `c` is a proper
 2-colouring of the vertices, with `true` for white and `false` for black: it is constant around
@@ -143,23 +190,8 @@ which `T.facePerm (T.facePerm d) = d`, since a return to `d` at time `2` is the 
 white corners. -/
 theorem nextVisit_white (h : IsMobileMap T c ℓ r) (d : D) (hd : c d = true) :
     nextVisit T.facePerm {x | c x = true} d =
-      some (T.facePerm (T.facePerm d)) := by
-  have hφ : c (T.facePerm d) = false := by
-    rw [h.color_facePerm d, hd]
-    rfl
-  have hφ₂ : c (T.facePerm (T.facePerm d)) = true := by
-    rw [h.color_facePerm, hφ]
-    rfl
-  have hstep : nextVisit T.facePerm {x | c x = true} (T.facePerm d) =
       some (T.facePerm (T.facePerm d)) :=
-    nextVisit_of_apply_mem (by simpa using hφ₂)
-  have hno : ∀ i, 0 < i → i ≤ 1 → T.facePerm^[i] d ∉ {x | c x = true} := by
-    intro i hi hi1
-    obtain rfl : i = 1 := by omega
-    simpa [Function.iterate_one, facePerm_apply] using hφ
-  have hiter := nextVisit_iterate (T := T.facePerm) (A := {x | c x = true})
-    (x := d) (n := 1) hno
-  simpa only [Function.iterate_one] using hiter.symm.trans hstep
+  T.nextVisit_facePerm_of_color h.color_σ h.color_α hd
 
 /-- **The mobile constraint along the contour.** For every dart `d`, the label of
 `T.facePerm (T.facePerm d)` is at least `ℓ d - 1`. For a white dart `d`, this compares consecutive
@@ -185,12 +217,8 @@ theorem sub_one_le_facePerm_facePerm (h : IsMobileMap T c ℓ r) (d : D) :
 /-- **The mobile constraint is the unit-drop condition for the white corners.** A labelled
 mobile satisfies the unit-drop condition of `TauCeti.CombinatorialMap.IsUnitDrop` for the set of
 white darts. -/
-theorem isUnitDrop (h : IsMobileMap T c ℓ r) : T.IsUnitDrop ℓ {d | c d = true} := by
-  rw [isUnitDrop_iff]
-  intro d hd d' hnext
-  rw [h.nextVisit_white d (by simpa using hd)] at hnext
-  obtain rfl := Option.some.inj hnext
-  exact h.sub_one_le_facePerm_facePerm d
+theorem isUnitDrop (h : IsMobileMap T c ℓ r) : T.IsUnitDrop ℓ {d | c d = true} :=
+  (T.isUnitDrop_setOf_color_iff h.color_σ h.color_α h.apply_σ).2 h.sub_one_le
 
 end IsMobileMap
 
