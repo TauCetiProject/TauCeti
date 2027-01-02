@@ -15,6 +15,7 @@ import TauCeti.Analysis.Convex.ContinuousFDeriv
 import TauCeti.Analysis.Convex.ENNReal
 import TauCeti.Analysis.Convex.Strong
 import TauCeti.Data.ENNReal.Operations
+import TauCeti.Data.EReal.PosNegPart
 import TauCeti.Topology.Instances.ENNReal.Dense
 import TauCeti.Topology.Instances.EReal
 import TauCeti.Topology.Instances.EReal.Affine
@@ -50,6 +51,12 @@ e-variable to maximize an expected utility.
 * `TauCeti.EVarUtility.le_add_deriv_mul_sub`: the tangent inequality
   `U x ≤ U y + U.deriv y * (x - y)`, for all `x` and `y` in `[0, ∞]` for which the two terms of
   the right side are not opposite infinities.
+* `TauCeti.EVarUtility.deriv_mul_sub_eq`: the first-order term `U.deriv x * (y - x)` as the
+  difference in `EReal` of two elements of `[0, ∞]`, with its positive and negative parts in
+  `TauCeti.EVarUtility.toENNReal_deriv_mul_sub` and
+  `TauCeti.EVarUtility.toENNReal_neg_deriv_mul_sub`.
+* `TauCeti.EVarUtility.deriv_mul_self_le`: a bound on `U.deriv x * x` by the positive and negative
+  parts of `U.deriv x * (1 - x)` and a constant.
 * `TauCeti.EVarUtility.deriv_mul_sub_add_deriv_mul_sub_nonneg`,
   `TauCeti.EVarUtility.deriv_mul_sub_add_deriv_mul_sub_pos`: the monotonicity of the derivative, as
   the sign of `U.deriv x * (y - x) + U.deriv y * (x - y)`.
@@ -442,6 +449,58 @@ theorem le_add_deriv_mul_sub {x y : ℝ≥0∞}
           rw [sub_zero]
           exact_mod_cast this) x
   · exact U.le_add_deriv_mul_sub_of_ne h0 htop
+
+/-- The first-order term `U'(x) (y - x)` is the difference of `U'(x) y` and `U'(x) x`. The two
+products are computed in `[0, ∞]`, and their difference in `EReal`, after coercion, so it may be
+negative. This holds for all `x` and `y` in `[0, ∞]`; if the two products are `∞`, both sides are
+`-∞`. -/
+theorem deriv_mul_sub_eq (x y : ℝ≥0∞) :
+    U.deriv x * ((y : EReal) - x) =
+      (((U.deriv x).toENNReal * y : ℝ≥0∞) : EReal) - ((U.deriv x).toENNReal * x : ℝ≥0∞) := by
+  rw [EReal.coe_ennreal_mul, EReal.coe_ennreal_mul, EReal.coe_toENNReal (U.deriv_nonneg x)]
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  · exact EReal.mul_sub_of_nonneg_of_ne_top (U.deriv_nonneg x) (U.deriv_ne_top hx)
+
+/-- The positive part of the first-order term `U'(x) (y - x)` is the truncated difference in
+`[0, ∞]` of `U'(x) y` and `U'(x) x`. -/
+theorem toENNReal_deriv_mul_sub (x y : ℝ≥0∞) :
+    (U.deriv x * ((y : EReal) - x)).toENNReal =
+      (U.deriv x).toENNReal * y - (U.deriv x).toENNReal * x := by
+  rw [U.deriv_mul_sub_eq, EReal.toENNReal_sub (EReal.coe_ennreal_nonneg _), EReal.toENNReal_coe,
+    EReal.toENNReal_coe]
+
+/-- The negative part of the first-order term `U'(x) (y - x)` is the truncated difference in
+`[0, ∞]` of `U'(x) x` and `U'(x) y`, unless both products are `∞`. -/
+theorem toENNReal_neg_deriv_mul_sub {x y : ℝ≥0∞}
+    (h : (U.deriv x).toENNReal * y ≠ ∞ ∨ (U.deriv x).toENNReal * x ≠ ∞) :
+    (-(U.deriv x * ((y : EReal) - x))).toENNReal =
+      (U.deriv x).toENNReal * x - (U.deriv x).toENNReal * y := by
+  rw [U.deriv_mul_sub_eq, EReal.neg_coe_ennreal_sub_coe_ennreal h,
+    EReal.toENNReal_sub (EReal.coe_ennreal_nonneg _), EReal.toENNReal_coe, EReal.toENNReal_coe]
+
+/-- The product `U'(x) x` is at most the absolute value of the first-order term `U'(x) (1 - x)`, up
+to a constant: this is a bound by the positive part for `x ≤ 1 / 2`, and by the negative part and
+`U'(1 / 2)` for `x ≥ 1 / 2`. -/
+theorem deriv_mul_self_le (x : ℝ≥0∞) :
+    (U.deriv x).toENNReal * x ≤ (U.deriv x * (((1 : ℝ≥0∞) : EReal) - x)).toENNReal +
+      (-(U.deriv x * (((1 : ℝ≥0∞) : EReal) - x))).toENNReal + (U.deriv 2⁻¹).toENNReal := by
+  rcases le_total x 2⁻¹ with hx | hx
+  · rcases eq_or_ne x 0 with rfl | hx0
+    · simp
+    have hu : (U.deriv x).toENNReal ≠ ∞ := by simpa using U.deriv_ne_top hx0
+    rw [add_assoc, toENNReal_deriv_mul_sub]
+    refine le_add_right (ENNReal.le_sub_of_add_le_right
+      (ENNReal.mul_ne_top hu (ne_top_of_le_ne_top (by simp) hx)) ?_)
+    rw [← mul_add, ← ENNReal.inv_two_add_inv_two]
+    gcongr
+  · by_cases h : (U.deriv x).toENNReal * x = ∞
+    · rw [U.deriv_mul_sub_eq, h]
+      simp
+    rw [U.toENNReal_neg_deriv_mul_sub (.inr h), mul_one, add_assoc]
+    refine le_add_left ((le_tsub_add (a := (U.deriv x).toENNReal)).trans ?_)
+    gcongr
+    exact EReal.toENNReal_le_toENNReal (U.antitone_deriv hx)
 
 /-- The derivative of a utility vanishes at the points `x < ∞` where the utility has already
 reached its greatest value `U ∞`. -/
