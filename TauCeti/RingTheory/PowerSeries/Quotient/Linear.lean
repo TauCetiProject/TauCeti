@@ -62,12 +62,9 @@ noncomputable def ofAway : Localization.Away p →ₐ[A] B :=
 /-- The localized coefficient map sends the fraction `ξ / p` to the series variable. -/
 @[simp]
 theorem ofAway_divBy : ofAway p ξ (Localization.divBy ξ p) = ι T := by
-  have hp : IsUnit (ι (algebraMap A S p)) := IsLocalization.Away.algebraMap_isUnit _
-  apply hp.mul_left_cancel
-  rw [← map_mul ι, ← algebraMap_eq_mul_mk_X]
-  rw [← IsScalarTower.algebraMap_apply A S B p, ← (ofAway p ξ).commutes p,
-    ← map_mul, Localization.algebraMap_mul_divBy]
-  rw [AlgHom.commutes, IsScalarTower.algebraMap_apply A S B]
+  -- The underlying ring homomorphism of `awayMapₐ` is `IsLocalization.Away.map`.
+  refine (RingHom.awayMap_divBy (V := Localization.Away p) (W := B) (algebraMap A S) p ξ).trans ?_
+  rw [algebraMap_eq_mul_mk_X, Localization.divBy_mul_cancel_left]
 
 /-- After inverting `p`, the images of `ξ` and the variable generate the same ideal. -/
 theorem span_ofAway_eq_span_mk_X :

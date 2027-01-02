@@ -12,9 +12,8 @@ import Mathlib.RingTheory.AdicCompletion.Completeness
 import TauCeti.RingTheory.AdicCompletion.Quotient
 import TauCeti.RingTheory.AdicCompletion.Regular.Pair
 import TauCeti.RingTheory.PowerSeries.Adic.Complete
-import TauCeti.RingTheory.PowerSeries.Basic
-import TauCeti.RingTheory.PowerSeries.Dvd
 import TauCeti.RingTheory.PowerSeries.Quotient.DiscreteValuationRing
+import TauCeti.RingTheory.PowerSeries.RegularSequence
 import TauCeti.RingTheory.Regular.Pair
 import TauCeti.RingTheory.Regular.PrimePair
 
@@ -37,13 +36,6 @@ open Ideal RingTheory.Sequence
 namespace PowerSeries
 
 variable {A : Type*} [CommRing A] {f : A⟦X⟧} {p ξ : A}
-
-/-- A series with regular constant coefficient forms a weakly regular pair with `X`. -/
-theorem isWeaklyRegular_X_of_constantCoeff (hf : IsSMulRegular A (constantCoeff f)) :
-    IsWeaklyRegular A⟦X⟧ [X, f] := by
-  refine isWeaklyRegular_pair_of_dvd_mul_left X_mul_injective fun g hg ↦ ?_
-  rw [X_dvd_iff, map_mul] at hg
-  exact X_dvd_iff.mpr (hf.right_eq_zero_of_smul hg)
 
 /-- The quotient by a series with regular constant coefficient is complete and separated for
 the image of the variable. -/
@@ -70,23 +62,6 @@ theorem isWeaklyRegular_mk_X_algebraMap (hf : constantCoeff f = ξ)
     have hr := h.mem_span_singleton_pow_of_pow_mul_mem 1 1 (x := constantCoeff g)
     rw [pow_one, pow_one] at hr
     exact hr hg
-
-/-- If `[p, constantCoeff f]` is weakly regular in `A`, then `[C p, f]` is weakly regular
-in `A⟦X⟧`. -/
-theorem isWeaklyRegular_C_of_constantCoeff (hf : constantCoeff f = ξ)
-    (h : IsWeaklyRegular A [p, ξ]) : IsWeaklyRegular A⟦X⟧ [C p, f] := by
-  refine isWeaklyRegular_pair_of_dvd_mul_left
-    (isSMulRegular_C_iff.mpr ((isWeaklyRegular_cons_iff A p [ξ]).mp h).1) fun g hg ↦ ?_
-  rw [C_dvd_iff_map_mk_eq_zero, map_mul] at hg
-  rw [C_dvd_iff_map_mk_eq_zero]
-  have hξ : IsSMulRegular (A ⧸ span {p}) ξ := by
-    have hr := h.isSMulRegular_quotient_pow_smul_top_left 1
-    rwa [pow_one, smul_eq_mul, mul_top] at hr
-  have hr : IsRegular (constantCoeff (map (Ideal.Quotient.mk (span {p})) f)) := by
-    rw [constantCoeff_map, hf, ← isLeftRegular_iff_isRegular, isLeftRegular_iff,
-      ← Ideal.Quotient.algebraMap_eq, isSMulRegular_algebraMap_iff]
-    exact hξ
-  exact (isRegular_of_isRegular_constantCoeff hr).left.isSMulRegular.right_eq_zero_of_smul hg
 
 /-- Completeness for a regular coefficient passes to a power series quotient when the
 constant term of the relation is regular modulo that coefficient. -/

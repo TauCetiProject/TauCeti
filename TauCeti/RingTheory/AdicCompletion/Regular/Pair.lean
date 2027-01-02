@@ -96,8 +96,7 @@ element. No Noetherian hypothesis is needed. -/
 theorem swap_of_isHausdorff [IsHausdorff (Ideal.span {a}) M] :
     IsWeaklyRegular M [b, a] := by
   rw [isWeaklyRegular_cons_iff, isWeaklyRegular_singleton_iff]
-  have hb := (isWeaklyRegular_cons_iff _ b [a]).mp h.adicCompletion_span_left_swap |>.1
-  refine ⟨hb.of_injective _ (of_injective (Ideal.span {a}) M), ?_⟩
+  refine ⟨h.isSMulRegular_right, ?_⟩
   have ha := h.isSMulRegular_quotSMulTop_pow_swap 1 1
   rwa [pow_one, pow_one] at ha
 
