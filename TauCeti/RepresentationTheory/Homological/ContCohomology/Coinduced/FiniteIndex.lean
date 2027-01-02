@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.PGroup
 public import Mathlib.RepresentationTheory.FiniteIndex
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.Functor
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.RepresentationTheory.FiniteIndex
 
 /-!
@@ -34,6 +36,8 @@ of left cosets. This is the permutation module `A[G ⧸ U]`, of order `|A| ^ [G 
   composed with `discreteCoindAddEquivAlgebraic`, equals `DiscreteCoind.trace`.
 * `TauCeti.DiscreteCoind.instFinite`: `Coind_U^G A` is finite for finite `A` and finite-index
   `U`, since restriction to a right transversal is injective.
+* `TauCeti.DiscreteCoind.isAddPGroup_of_finiteIndex`: for finite-index `U`, `Coind_U^G A` is
+  `p`-primary torsion if `A` is, with no compactness assumption on `G`.
 * `TauCeti.DiscreteCoind.sum_single`: for an open finite-index `U`, a coinduced function is the
   sum of its singles `TauCeti.DiscreteCoind.single` over a right transversal, so `Coind_U^G A` is
   the direct sum of `[G : U]` copies of `A`. Consequently additive homomorphisms out of
@@ -89,6 +93,14 @@ private theorem apply_out_inv_injective :
 /-- `Coind_U^G A` is finite when `A` is finite and `U` has finite index. -/
 instance instFinite [Finite A] [U.FiniteIndex] : Finite (DiscreteCoind G U A) :=
   Finite.of_injective _ apply_out_inv_injective
+
+variable (G U) in
+/-- `Coind_U^G A` is `p`-primary torsion when `A` is and `U` has finite index. Over a compact group
+no finiteness of the index is needed (`TauCeti.isAddPGroup_discreteCoind`). -/
+theorem isAddPGroup_of_finiteIndex [U.FiniteIndex] {p : ℕ} (hA : IsAddPGroup p A) :
+    IsAddPGroup p (DiscreteCoind G U A) :=
+  (IsAddPGroup.pi fun _ : G ⧸ U ↦ hA).of_injective
+    (AddMonoidHom.mk' (fun f x ↦ f (Quotient.out x)⁻¹) fun _ _ ↦ rfl) apply_out_inv_injective
 
 omit [TopologicalSpace G] in
 /-- A coset `x : G ⧸ U` is the class of `h⁻¹` exactly when `h * x.out ∈ U`: the right coset
