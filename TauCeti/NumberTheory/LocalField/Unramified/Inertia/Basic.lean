@@ -105,6 +105,8 @@ of `I_K`, and each of them generates `G_K` topologically together with `I_K`.
   and `I_K` generate `G_K` topologically.
 * `TauCeti.IsArithFrobeniusLift.smul_eq_self_of_forall_mem_inertiaSubgroup`: a point with closed
   stabilizer fixed by inertia and by one arithmetic Frobenius lift is fixed by `G_K`.
+  `TauCeti.IsArithFrobeniusLift.apply_eq_self_of_forall_mem_inertiaSubgroup` is the same for a
+  linear action.
 * `TauCeti.unramifiedZHatHom_surjective`, `TauCeti.ker_unramifiedZHatHom`,
   `TauCeti.unramifiedZHatHom_eq_gen_iff`: the projection `G_K → ℤ̂` is surjective with kernel
   `I_K`, and sends `σ` to `zHat.gen` exactly when `σ` is an arithmetic Frobenius lift.
@@ -625,6 +627,26 @@ theorem smul_eq_self_of_forall_mem_inertiaSubgroup {X : Type*}
   have htop := Subgroup.topologicalClosure_minimal _ hle hx
   rw [hσ.topologicalClosure_zpowers_sup_inertiaSubgroup] at htop
   exact MulAction.mem_stabilizer_iff.1 (htop (Subgroup.mem_top g))
+
+/-- **A vector fixed by inertia and by a Frobenius lift is fixed by `G_K`**, for a linear action
+`r` of `G_K` on `V`. If the set of elements of `G_K` fixing `v` is closed, for instance because `r`
+is locally constant, and `v` is fixed by inertia and by one arithmetic Frobenius lift, then it is
+fixed by all of `G_K`. -/
+theorem apply_eq_self_of_forall_mem_inertiaSubgroup {R V : Type*} [Semiring R] [AddCommMonoid V]
+    [Module R V] {r : Field.absoluteGaloisGroup K →* Module.End R V} {v : V}
+    (hσ : IsArithFrobeniusLift K σ) (hv : IsClosed {g | r g v = v})
+    (hI : ∀ g ∈ inertiaSubgroup K, r g v = v) (hσv : r σ v = v) (g : Field.absoluteGaloisGroup K) :
+    r g v = v := by
+  let := MulAction.compHom V r
+  have hs (g : Field.absoluteGaloisGroup K) : g • v = r g v := by
+    rw [MulAction.compHom_smul_def, Module.End.smul_def]
+  have hv' : IsClosed (MulAction.stabilizer (Field.absoluteGaloisGroup K) v :
+      Set (Field.absoluteGaloisGroup K)) := by
+    convert hv using 1
+    ext g
+    rw [SetLike.mem_coe, MulAction.mem_stabilizer_iff, hs, Set.mem_ofPred_eq]
+  simp only [← hs] at hI hσv ⊢
+  exact hσ.smul_eq_self_of_forall_mem_inertiaSubgroup hv' hI hσv g
 
 end IsArithFrobeniusLift
 

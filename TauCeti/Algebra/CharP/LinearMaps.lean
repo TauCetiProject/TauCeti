@@ -57,6 +57,8 @@ The same holds for an `R`-algebra `A` acting on itself: left multiplication `Alg
   a prime `ℓ` have characteristic `ℓ`.
 * `Module.nsmul_eq_zero_of_natCast_eq_zero`: every element of a module over a semiring `A` in which
   `(p : A) = 0` is killed by `p`.
+* `Module.nsmul_eq_zero_of_natCast_eq_zero_of_injective`: so is every element of an additive monoid
+  embedding into such a module.
 * `Module.eq_zero_of_nsmul_eq_zero_of_coprime`: a submonoid of such a module has no `n`-torsion for
   `n` prime to `p`.
 * `Module.zsmul_eq_zsmul_of_modEq`: integers which are congruent modulo `p` act in the same way on a
@@ -134,13 +136,20 @@ theorem Module.nsmul_eq_zero_of_natCast_eq_zero {A M : Type*} [Semiring A] [AddC
     [Module A M] {p : ℕ} (hp : (p : A) = 0) (m : M) : p • m = 0 := by
   rw [← Nat.cast_smul_eq_nsmul A, hp, zero_smul]
 
+/-- If `(p : A) = 0`, then every element of an additive monoid that embeds into a module over the
+semiring `A` is killed by `p`. -/
+theorem Module.nsmul_eq_zero_of_natCast_eq_zero_of_injective {A M V : Type*} [Semiring A]
+    [AddMonoid M] [AddCommMonoid V] [Module A V] {p : ℕ} (hp : (p : A) = 0) {f : M →+ V}
+    (hf : Function.Injective f) (m : M) : p • m = 0 :=
+  hf <| by rw [map_nsmul, Module.nsmul_eq_zero_of_natCast_eq_zero hp, map_zero]
+
 /-- If `(p : A) = 0` and `n` is prime to `p`, then an additive monoid that embeds into a module over
 the semiring `A` has no `n`-torsion. -/
 theorem Module.eq_zero_of_nsmul_eq_zero_of_coprime {A M V : Type*} [Semiring A] [AddMonoid M]
     [AddCommMonoid V] [Module A V] {p n : ℕ} (hp : (p : A) = 0) (hpn : p.Coprime n) {f : M →+ V}
     (hf : Function.Injective f) (m : M) (hm : n • m = 0) : m = 0 :=
-  (nsmul_eq_zero_iff_of_coprime hpn).1 ⟨hf <| by
-    rw [map_nsmul, Module.nsmul_eq_zero_of_natCast_eq_zero hp, map_zero], hm⟩
+  (nsmul_eq_zero_iff_of_coprime hpn).1
+    ⟨Module.nsmul_eq_zero_of_natCast_eq_zero_of_injective hp hf m, hm⟩
 
 /-- An integer multiple of an element of a module over a semiring `A` in which `(p : A) = 0`
 only depends on the residue of the integer modulo `p`. -/
