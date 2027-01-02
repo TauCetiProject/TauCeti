@@ -14,7 +14,7 @@ public import TauCeti.RingTheory.Norm.Units
 import TauCeti.FieldTheory.Galois.FiniteIndex
 import TauCeti.FieldTheory.GaloisCohomology.Kummer.RelativeTrace
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.Trace.Vanishing
-import TauCeti.RepresentationTheory.Homological.ContCohomology.InverseLimit.DegreeOne
+import TauCeti.RepresentationTheory.Homological.ContCohomology.InverseLimit.Degree.One
 
 /-!
 # A criterion for the vanishing of the first cohomology of Kaletha's group

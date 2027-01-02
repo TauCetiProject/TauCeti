@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.TateModule
 public import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist
 import TauCeti.Algebra.Algebra.Units.Action
 import TauCeti.Algebra.Group.Action.Pow
-import TauCeti.RepresentationTheory.Homological.ContCohomology.InverseLimit.DegreeOne
+import TauCeti.RepresentationTheory.Homological.ContCohomology.InverseLimit.Degree.One
 import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
