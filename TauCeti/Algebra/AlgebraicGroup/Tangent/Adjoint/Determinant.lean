@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Adjoint
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Basic
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Smooth
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tangent
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.FormallySmooth
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
 import TauCeti.LinearAlgebra.Determinant.Quotient
 
@@ -23,7 +27,8 @@ When the cotangent space of `G` at the identity is finite free, `g ↦ det (Ad g
 `G`: it is evaluation of the determinant of the coefficient matrix of the adjoint comodule, which is
 group-like. The determinant is multiplicative along a homomorphism `G → Q` with surjective
 differential and kernel `N`: `det (Ad g)` is the product of the determinant of `g` on `Lie N` and of
-the determinant of the adjoint action of the image of `g` on `Lie Q`.
+the determinant of the adjoint action of the image of `g` on `Lie Q`. Over a field the differential
+is surjective if `G → Q` is a quotient homomorphism with smooth kernel.
 
 ## Main declarations
 
@@ -31,6 +36,8 @@ the determinant of the adjoint action of the image of `g` on `Lie Q`.
   coefficient matrix of the adjoint comodule.
 * `TauCeti.CommHopfAlgCat.det_adjointRepresentation_eq_mul`: multiplicativity along a homomorphism
   with surjective differential.
+* `CommHopfAlgCat.Hom.det_adjointRepresentation_eq_mul_of_kernelHopfIdeal_eq`: multiplicativity
+  along a quotient homomorphism over a field with smooth kernel.
 
 ## References
 
@@ -111,5 +118,24 @@ theorem det_adjointRepresentation_eq_mul (f : H ⟶ K)
   · refine LinearMap.ext fun d ↦ ?_
     simp only [D, LinearMap.comp_apply, LieHom.coe_toLinearMap, derivationCompLieHom_apply]
     exact Derivation.derivationComp_adjointRepresentation f.hom g d
+
+/-- **The adjoint determinant of an extension.** Let `f` be the coordinate map of a quotient
+homomorphism `P → M` of affine groups over a field with smooth kernel `N` cut out by `I`, and
+suppose that the cotangent space of `M` at the identity is finite-dimensional, as it is if `M` is of
+finite type. For every point `p` of `P` with image `m` in `M`,
+`det (Ad p | Lie P) = det (Ad p | Lie N) * det (Ad m | Lie M)`. -/
+theorem _root_.CommHopfAlgCat.Hom.det_adjointRepresentation_eq_mul_of_kernelHopfIdeal_eq
+    {k : Type u} [Field k] {A : Type w} [CommRing A] [Algebra k A]
+    {M P : _root_.CommHopfAlgCat.{u} k} [Module.Finite k (Bialgebra.CotangentSpace k M)] (f : M ⟶ P)
+    (hf : Function.Injective f.hom) {I : HopfIdeal k P} (hker : kernelHopfIdeal f = I)
+    (hI : I.IsNormal) [Algebra.Smooth k (P ⧸ I.toIdeal)] (p : WithConv (P →ₐ[k] A)) :
+    LinearMap.det (Derivation.adjointRepresentation k P A p) =
+      LinearMap.det (hI.adjointRepresentation A p) *
+        LinearMap.det (Derivation.adjointRepresentation k M A (BialgHom.mapDomain f.hom p)) := by
+  subst hker
+  have hsmooth := (_root_.CommHopfAlgCat.smooth_iff_algebraSmooth_quotient_kernelHopfIdeal f
+    ((CommHopfAlgCat.Hom.faithfullyFlat_iff_injective f).mpr hf)).mpr inferInstance
+  exact det_adjointRepresentation_eq_mul f
+    (derivationCompLieHom_surjective_of_formallySmooth _ hsmooth.formallySmooth) p
 
 end TauCeti.CommHopfAlgCat

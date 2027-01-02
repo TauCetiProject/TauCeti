@@ -53,6 +53,7 @@ the translation `T`. The cusps `∞` and `0` are regular, since `Γ₁(4)` conta
   exactly when one has the label of the other or of its negative.
 * `TauCeti.card_cuspOrbit_Gamma1`: the cusp count `2 ε∞ = ∑_{g ∣ N} φ(g) φ(N / g)` for
   `N ∉ {1, 2, 4}`.
+* `TauCeti.isRegular_cuspOrbit_Gamma1`: every cusp is regular when `N ≠ 4`.
 * `TauCeti.card_cuspOrbit_Gamma1_of_prime`: `Γ₁(p)` has `p - 1` cusps for an odd prime `p`.
 * `TauCeti.cuspOrbitOfSL2Z_Gamma1_one`, `TauCeti.cuspOrbitOfSL2Z_Gamma1_two`,
   `TauCeti.cuspOrbitOfSL2Z_Gamma1_four`: cusp representatives at the levels `1`, `2` and `4`.
@@ -553,5 +554,39 @@ theorem card_isRegular_cuspOrbit_Gamma1_four :
     (Γ := (Gamma1 4).map sl2zToPSL2R) ((Gamma1 4).map (SpecialLinearGroup.map (Int.castRingHom ℝ)))
   rw [card_not_isRegular_cuspOrbit_Gamma1_four, card_cuspOrbit_Gamma1_four] at h
   omega
+
+/-! ### Regularity at the other levels -/
+
+omit [NeZero N] in
+/-- Every cusp of `Γ₁(N)` is regular away from level four. This includes levels
+`1` and `2`, where `-1 ∈ Γ₁(N)`. -/
+@[simp]
+theorem isRegular_cuspOrbit_Gamma1 (hN : N ≠ 4) (C : ((Gamma1 N).map sl2zToPSL2R).CuspOrbit) :
+    C.IsRegular ((Gamma1 N).map (SpecialLinearGroup.map (Int.castRingHom ℝ))) := by
+  by_cases h : -1 ∈ Gamma1 N
+  · exact Subgroup.isRegular_cuspOrbit_of_neg_one_mem h C
+  refine Subgroup.isRegular_cuspOrbit_of_forall_trace_ne_neg_two (fun γ hγ htr ↦ ?_) C
+  have hd := dvd_two_sub_trace_of_mem_Gamma1 hγ
+  rw [htr] at hd
+  norm_num at hd
+  rw [neg_one_mem_Gamma1_iff] at h
+  have hd : N ∣ 4 := by exact_mod_cast hd
+  have hle := Nat.le_of_dvd (by decide : 0 < 4) hd
+  interval_cases N <;> norm_num at *
+
+omit [NeZero N] in
+/-- Away from level four the regular cusp count of `Γ₁(N)` is the full cusp count. -/
+theorem card_isRegular_cuspOrbit_Gamma1 (hN : N ≠ 4) :
+    Nat.card {C : ((Gamma1 N).map sl2zToPSL2R).CuspOrbit //
+        C.IsRegular ((Gamma1 N).map (SpecialLinearGroup.map (Int.castRingHom ℝ)))} =
+      Nat.card ((Gamma1 N).map sl2zToPSL2R).CuspOrbit :=
+  Nat.card_congr (Equiv.subtypeUnivEquiv (isRegular_cuspOrbit_Gamma1 hN))
+
+omit [NeZero N] in
+/-- There are no irregular cusps of `Γ₁(N)` away from level four. -/
+theorem card_not_isRegular_cuspOrbit_Gamma1 (hN : N ≠ 4) :
+    Nat.card {C : ((Gamma1 N).map sl2zToPSL2R).CuspOrbit //
+      ¬C.IsRegular ((Gamma1 N).map (SpecialLinearGroup.map (Int.castRingHom ℝ)))} = 0 :=
+  Nat.card_eq_zero.mpr (.inl ⟨fun C ↦ C.property (isRegular_cuspOrbit_Gamma1 hN C.val)⟩)
 
 end TauCeti
