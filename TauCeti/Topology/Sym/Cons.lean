@@ -37,7 +37,8 @@ elementary symmetric chart it meets, as shown by
 
 * P. Ozsváth and Z. Szabó, *Holomorphic disks and topological invariants for closed
   three-manifolds*, Ann. of Math. **159** (2004), [arXiv:math/0101206](
-  https://arxiv.org/abs/math/0101206), §2.1 and §2.4.
+  https://arxiv.org/abs/math/0101206), §2.2 (symmetric products) and §2.4 (the multiplicity
+  `n_z(u)`, the intersection number of `u` with `{z} × Sym^{g-1}(Σ)`).
 -/
 
 public section

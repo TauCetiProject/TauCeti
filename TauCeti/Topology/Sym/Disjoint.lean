@@ -22,9 +22,9 @@ Splitting over the distinct points of a tuple, with the multiplicities as the de
 symmetric power of a surface is charted: a neighbourhood of a tuple with distinct points
 `z₁, …, z_k` of multiplicities `n₁, …, n_k` is a product of the symmetric powers `Sym^{n_j}` of
 disjoint coordinate discs, each of which is an open subspace of affine space by
-`Sym.isOpenEmbedding_coeffEquiv_comp_map`. This is how `Sym^g(Σ)` gets its complex structure,
-after Ozsváth--Szabó ([arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §2.1). The
-coefficient homeomorphism
+`Sym.isOpenEmbedding_coeffEquiv_comp_map`. This is the local form of the complex structure on
+`Sym^g(Σ)`, which Ozsváth--Szabó ([arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §2.2)
+characterize by the quotient map `Σ^g → Sym^g(Σ)` being holomorphic. The coefficient homeomorphism
 is in `TauCeti/Analysis/Polynomial/SymmetricPower.lean`, while the charts and charted structure are
 in `TauCeti/Geometry/Manifold/SymmetricPower.lean`. Family-level concatenation along disjoint open
 sets, and the Hausdorff separation producing the family that a given tuple needs, are in
