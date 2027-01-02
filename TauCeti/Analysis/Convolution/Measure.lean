@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Convolution
 public import Mathlib.Topology.Sets.Opens
+import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Normed.Group.Pointwise
@@ -31,6 +33,9 @@ No symmetry or smoothness of the kernels is assumed, so the results apply to nor
 (`ContDiffBump.normed`) and to radial kernels alike. Radial kernels are the ones that mollify
 subharmonic functions from above.
 
+Mollifying a locally finite measure with a smooth compactly supported kernel gives a smooth
+function, whose support is compact when the measure is carried by a compact set.
+
 For a finite measure on the whole space, dilating an integrable real or complex kernel
 gives weak convergence against bounded continuous tests, with the mass of the kernel as factor.
 This applies even to kernels with full support, such as Poisson kernels.
@@ -45,6 +50,9 @@ This applies even to kernels with full support, such as Poisson kernels.
 * `MeasureTheory.integral_integral_sub_smul_swap`:
   `∫ (∫ φ (x - t) dν(t)) • g x dx = ∫ ∫ φ (x - t) • g x dx dν(t)`.
 * `MeasureTheory.tendsto_integral_integral_sub_smul`: the mollified measures converge vaguely.
+* `HasCompactSupport.contDiff_integral_sub`, `HasCompactSupport.integral_sub_of_ae_mem`: the
+  mollified measure `x ↦ ∫ φ (x - t) dν(t)` is smooth, and compactly supported when `ν` is carried
+  by a compact set.
 * `MeasureTheory.tendsto_integral_integral_sub_smul_of_dilation`: dilations of an integrable
   kernel recover a finite measure up to the mass of the kernel.
 -/
@@ -62,6 +70,27 @@ variable {G F : Type*} [MeasurableSpace G] {μ : Measure G} [NormedAddCommGroup 
 section FiniteMeasure
 
 variable {E : Type*} [MeasurableSpace E] {ρ : Measure E}
+
+/-- **Mollified measures are smooth.** For a locally finite measure `ν` and a `C^n` function `φ`
+with compact support, the function `x ↦ ∫ t, φ (x - t) ∂ν` is `C^n`. -/
+theorem _root_.HasCompactSupport.contDiff_integral_sub {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] {φ : E → F} {n : ℕ∞}
+    (hφc : HasCompactSupport φ) (hφ : ContDiff ℝ n φ) (ν : Measure E) [IsLocallyFiniteMeasure ν] :
+    ContDiff ℝ n fun x ↦ ∫ t, φ (x - t) ∂ν := by
+  have h : (fun x ↦ ∫ t, φ (x - t) ∂ν) = (fun _ ↦ (1 : ℝ)) ⋆[lsmul ℝ ℝ, ν] φ := by
+    ext x
+    simp only [convolution_lsmul, one_smul]
+  rw [h]
+  exact hφc.contDiff_convolution_right (lsmul ℝ ℝ) (locallyIntegrable_const 1) hφ
+
+/-- If a measure `ν` is carried by a compact set and `φ` has compact support, then the function
+`x ↦ ∫ t, φ (x - t) ∂ν` has compact support. -/
+theorem _root_.HasCompactSupport.integral_sub_of_ae_mem {E : Type*} [AddGroup E]
+    [TopologicalSpace E] [IsTopologicalAddGroup E] [MeasurableSpace E] {φ : E → F}
+    (hφc : HasCompactSupport φ) {ν : Measure E} {K : Set E} (hK : IsCompact K)
+    (hν : ∀ᵐ t ∂ν, t ∈ K) : HasCompactSupport fun x ↦ ∫ t, φ (x - t) ∂ν := by
+  refine .intro (hφc.isCompact.add hK) fun x hx ↦ integral_eq_zero_of_ae (hν.mono fun t ht ↦ ?_)
+  exact image_eq_zero_of_notMem_tsupport fun h ↦ hx ⟨x - t, h, t, ht, sub_add_cancel x t⟩
 
 /-- Convolving an integrable vector-valued kernel with a finite measure gives an
 integrable function for any s-finite right-invariant reference measure. -/

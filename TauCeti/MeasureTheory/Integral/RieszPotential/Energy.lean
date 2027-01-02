@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Group.Convolution
 public import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
 public import TauCeti.MeasureTheory.Measure.RieszCapacity
 
 import Mathlib.MeasureTheory.Integral.Lebesgue.Add
+import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 
 /-!
 # Mutual Riesz energies
@@ -27,10 +29,14 @@ Taking `μ = ν` recovers the existing Riesz `s`-energy `TauCeti.energy s μ` wi
 * `TauCeti.rieszMutualEnergy_comm`: mutual energy is symmetric for s-finite measures on a
   second-countable space with a Borel-compatible σ-algebra (`OpensMeasurableSpace`).
 * `TauCeti.rieszMutualEnergy_self`: the self-interaction is the corresponding Riesz energy.
+* `TauCeti.rieszMutualEnergy_conv_left`: the mutual energy of a convolution, as an integral of
+  mutual energies of translates.
 * `TauCeti.rieszEnergyDiff`: the energy of the difference `μ₁ - μ₂` of two measures, as a real
   number.
 * `TauCeti.rieszEnergyDiff_add_right_cancel`: that energy is unchanged when a common measure is
   added to both arguments.
+* `TauCeti.rieszEnergyDiff_restrict_left`: the energy of `μ.restrict A - μ` is the energy of `μ`
+  outside `A`.
 
 ## References
 
@@ -44,7 +50,7 @@ noncomputable section
 namespace TauCeti
 
 open MeasureTheory Module
-open scoped ENNReal
+open scoped ENNReal MeasureTheory
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
 
@@ -123,6 +129,17 @@ theorem rieszMutualEnergy_add_right [OpensMeasurableSpace E] (α : ℝ) (μ ν�
   rw [← lintegral_add_left (measurable_rieszPotential aemeasurable_const)]
   simp only [rieszPotential_def, lintegral_add_measure]
 
+/-- The mutual energy of a convolution `μ ∗ m` with `ν` is the integral against `m` of the mutual
+energies of the translates of `μ` with `ν`. -/
+theorem rieszMutualEnergy_conv_left [BorelSpace E] [SecondCountableTopology E] (α : ℝ)
+    (μ m ν : Measure E) [SFinite μ] [SFinite m] :
+    rieszMutualEnergy α (μ ∗ m) ν = ∫⁻ y, rieszMutualEnergy α (μ.map (· + y)) ν ∂m := by
+  have hU : Measurable (rieszPotential ν α fun _ : E ↦ (1 : ℝ)) :=
+    measurable_rieszPotential aemeasurable_const
+  simp only [rieszMutualEnergy_eq_lintegral_rieszPotential]
+  rw [Measure.lintegral_conv_symm hU.aemeasurable]
+  exact lintegral_congr fun y ↦ (lintegral_map hU (measurable_add_const y)).symm
+
 /-- The mutual energy of a measure with itself is its Riesz `(n - α)`-energy. -/
 theorem rieszMutualEnergy_self (α : ℝ) (μ : Measure E) :
     rieszMutualEnergy α μ μ = energy ((finrank ℝ E : ℝ) - α) μ := by
@@ -194,5 +211,25 @@ theorem rieszEnergyDiff_add_right_cancel [OpensMeasurableSpace E] [SecondCountab
     rieszMutualEnergy_comm α ν μ₁, rieszMutualEnergy_comm α ν μ₂]
   repeat rw [ENNReal.toReal_add (by finiteness) (by finiteness)]
   ring
+
+/-- The energy of the difference between a restriction `μ.restrict A` and `μ` is the energy of `μ`
+outside `A`, for an s-finite measure `μ` of finite energy. -/
+theorem rieszEnergyDiff_restrict_left [OpensMeasurableSpace E] [SecondCountableTopology E]
+    {α : ℝ} {μ : Measure E} [SFinite μ] (h : energy ((finrank ℝ E : ℝ) - α) μ ≠ ∞) {A : Set E}
+    (hA : MeasurableSet A) :
+    rieszEnergyDiff α (μ.restrict A) μ =
+      (energy ((finrank ℝ E : ℝ) - α) (μ.restrict Aᶜ)).toReal := by
+  rw [← rieszMutualEnergy_self] at h
+  have hfin {ν₁ ν₂ : Measure E} (h₁ : ν₁ ≤ μ) (h₂ : ν₂ ≤ μ) : rieszMutualEnergy α ν₁ ν₂ ≠ ∞ :=
+    ne_top_of_le_ne_top h (rieszMutualEnergy_mono α h₁ h₂)
+  have hA₁ : μ.restrict A ≤ μ := Measure.restrict_le_self
+  have hA₂ : μ.restrict Aᶜ ≤ μ := Measure.restrict_le_self
+  calc rieszEnergyDiff α (μ.restrict A) μ
+      = rieszEnergyDiff α (0 + μ.restrict A) (μ.restrict Aᶜ + μ.restrict A) := by
+        rw [zero_add, add_comm, Measure.restrict_add_restrict_compl hA]
+    _ = rieszEnergyDiff α 0 (μ.restrict Aᶜ) :=
+        rieszEnergyDiff_add_right_cancel (by simp) (hfin hA₂ hA₂) (hfin hA₁ hA₁) (by simp)
+          (by simp) (hfin hA₂ hA₁)
+    _ = _ := rieszEnergyDiff_zero_left α _
 
 end TauCeti
