@@ -46,6 +46,7 @@ All in the namespace `TauCeti.ClassFieldTheory`:
 * `continuousRelativeGlobalWeilAbsNorm K L`: the norm as a continuous homomorphism.
 * `relativeGlobalWeilNormPow K L s`: the norm quasicharacter `‖·‖ ^ s : W_{L/K} →ₜ* ℂˣ`.
 * `globalWeilAbsNorm K`, `globalWeilNormPow K s`: the norm and the norm quasicharacters of `W_K`.
+* `continuousGlobalWeilAbsNorm K`: the norm of `W_K` as a continuous homomorphism.
 
 ## Main results
 
@@ -405,6 +406,17 @@ variable (K) in
 @[fun_prop]
 theorem continuous_globalWeilAbsNorm : Continuous (globalWeilAbsNorm K) :=
   (isProperMap_globalWeilAbsNorm K).continuous
+
+variable (K) in
+/-- The norm of the global Weil group, as a continuous homomorphism. -/
+def continuousGlobalWeilAbsNorm : GlobalWeilGroup K →ₜ* ℝ≥0ˣ :=
+  ⟨globalWeilAbsNorm K, continuous_globalWeilAbsNorm K⟩
+
+/-- The bundled continuous norm of the global Weil group takes the values of the norm. -/
+@[simp]
+theorem continuousGlobalWeilAbsNorm_apply (w : GlobalWeilGroup K) :
+    continuousGlobalWeilAbsNorm K w = globalWeilAbsNorm K w :=
+  (rfl)
 
 variable (K) in
 /-- The norm of the global Weil group is an open quotient map; in particular it is surjective. -/

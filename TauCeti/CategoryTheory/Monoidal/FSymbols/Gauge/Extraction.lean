@@ -50,10 +50,14 @@ unit, because changing it amounts to an automorphism of the family.
   the tensor unit.
 * `TauCeti.FusionBasis.exists_congrIso_eq_smul`: any two fusion bases of a family differ by
   automorphisms of its members and a normalized gauge.
+* `TauCeti.FusionBasis.exists_congrIso_eq_smul_comap`: over a commutative semiring with the strong
+  rank condition, any two split simple families with fusion bases are isomorphic after a relabeling,
+  by isomorphisms that carry one fusion basis to a gauge transform of the other.
 * `TauCeti.FusionBasis.exists_fSymbols_eq_smul`: the F-symbols extracted in any two fusion bases of
   a split simple family differ by a normalized gauge.
 * `TauCeti.FusionBasis.exists_fSymbols_eq_smul_reindex`: the F-symbols extracted in fusion bases of
-  any two split simple families of a category differ by a relabeling and a normalized gauge.
+  any two split simple families of a category, indexed by finite types, differ by a relabeling and a
+  normalized gauge, over a commutative semiring with the strong rank condition.
 
 ## References
 
@@ -246,6 +250,29 @@ theorem exists_congrIso_eq_smul (ψ : FusionBasis R S N) :
   obtain ⟨g, hg, -⟩ := (ψ.existsUnique_smul_eq_iff _).2 he
   exact ⟨e, g, hg.symm⟩
 
+/-- **Comparison of fusion bases of two families.** Over a commutative semiring with the strong
+rank condition, any two split simple families `S` and `T` with fusion bases are related by an
+isomorphism of fusion rules `σ` with `S a ≅ T (σ a)`. Along suitable such isomorphisms, the fusion
+basis of `S` is a gauge transform of the relabeled fusion basis of `T`. The families may be
+infinite. -/
+theorem exists_congrIso_eq_smul_comap [HasFiniteBiproducts C] [StrongRankCondition R]
+    {ι' : Type u''} {T : ι' → C} {N' : FusionRules ι'} (hS : IsSplitSimpleFamily R S)
+    (ψ : FusionBasis R T N') (hT : IsSplitSimpleFamily R T) :
+    ∃ (σ : N.Equiv N') (g : N.gaugeGroup R) (e : ∀ a, S a ≅ T (σ a)),
+      φ.congrIso e = g • ψ.comap σ := by
+  obtain ⟨s, hs⟩ := hS.exists_equiv_nonempty_iso hT
+  -- The fusion basis of `S`, transported to the family `a ↦ T (s a)`, shows that `s` preserves the
+  -- unit and the multiplicities.
+  let χ := φ.congrIso fun a ↦ (hs a).some
+  obtain ⟨σ, hσ⟩ : ∃ σ : N.Equiv N', ∀ a, Nonempty (S a ≅ T (σ a)) :=
+    ⟨{ s with
+        map_unit' := hT.eq_of_iso (χ.unitIso.symm ≪≫ ψ.unitIso)
+        map_N' := fun a b c ↦
+          (ψ.finrank_hom (s a) (s b) (s c)).symm.trans (χ.finrank_hom a b c) }, hs⟩
+  obtain ⟨u, g, hg⟩ :=
+    (φ.congrIso fun a ↦ (hσ a).some).exists_congrIso_eq_smul (ψ.comap σ)
+  exact ⟨σ, g, fun a ↦ (hσ a).some ≪≫ u a, by rw [← congrIso_congrIso, hg]⟩
+
 variable [Fintype ι] [DecidableEq ι] [MonoidalPreadditive C] [MonoidalLinear R C]
   [HasFiniteBiproducts C]
 
@@ -257,29 +284,20 @@ theorem exists_fSymbols_eq_smul (hS : IsSplitSimpleFamily R S) (ψ : FusionBasis
   obtain ⟨e, g, hg⟩ := ψ.exists_congrIso_eq_smul φ
   exact ⟨g, by rw [← smul_fSymbols, ← hg, congrIso_fSymbols ψ e hS hS]⟩
 
-/-- **Comparison of fusion bases.** The F-symbols extracted in fusion bases of any two split simple
-families `S` and `T` of a linear monoidal category differ by a relabeling and a normalized gauge.
+/-- **Comparison of extracted F-symbols.** Over a commutative semiring with the strong rank
+condition, the F-symbols extracted in fusion bases of any two split simple families `S` and `T` of a
+linear monoidal category, indexed by finite types, differ by a relabeling and a normalized gauge.
 The relabeling `σ` is the bijection of the labels for which `S a` is isomorphic to `T (σ a)`. -/
 theorem exists_fSymbols_eq_smul_reindex [StrongRankCondition R] {ι' : Type u''} [Fintype ι']
     [DecidableEq ι'] {T : ι' → C} {N' : FusionRules ι'} (hS : IsSplitSimpleFamily R S)
     (ψ : FusionBasis R T N') (hT : IsSplitSimpleFamily R T) :
     ∃ (σ : N.Equiv N') (g : N'.gaugeGroup R), (∀ a, Nonempty (S a ≅ T (σ a))) ∧
       ψ.fSymbols hT = g • (φ.fSymbols hS).reindex σ := by
-  obtain ⟨s, hs⟩ := hS.exists_equiv_nonempty_iso hT
-  -- Transport `φ` to the family `a ↦ T (s a)`.
-  let χ := φ.congrIso fun a ↦ (hs a).some
-  let σ : N.Equiv N' :=
-    { s with
-      map_unit' := hT.eq_of_iso (χ.unitIso.symm ≪≫ ψ.unitIso)
-      map_N' := fun a b c ↦ (ψ.finrank_hom (s a) (s b) (s c)).symm.trans (χ.finrank_hom a b c) }
-  have hTσ : IsSplitSimpleFamily R fun a ↦ T (σ a) := hT.comp_equiv σ.toEquiv
-  -- Relabel it to a fusion basis of `T`, and compare that with `ψ`.
-  let ω := (χ.comap σ.symm).congrIso fun b ↦ eqToIso (congrArg T (σ.apply_symm_apply b))
-  have hω : ω.fSymbols hT = (φ.fSymbols hS).reindex σ := by
-    rw [congrIso_fSymbols _ _ (hTσ.comp_equiv σ.symm.toEquiv) hT, comap_fSymbols _ _ hTσ,
-      congrIso_fSymbols _ _ hS hTσ, FusionRules.Equiv.symm_symm]
-  obtain ⟨g, hg⟩ := ω.exists_fSymbols_eq_smul hT ψ
-  exact ⟨σ, g, hs, by rw [hg, hω]⟩
+  obtain ⟨τ, g, e, h⟩ := ψ.exists_congrIso_eq_smul_comap hT φ hS
+  refine ⟨τ.symm, g, fun a ↦ ⟨eqToIso (congrArg S (τ.apply_symm_apply a).symm) ≪≫
+    (e (τ.symm a)).symm⟩, ?_⟩
+  rw [← ψ.congrIso_fSymbols e hT (hS.comp_equiv τ.toEquiv), h, smul_fSymbols,
+    comap_fSymbols _ _ hS]
 
 end Transitive
 

@@ -56,6 +56,11 @@ the orthogonal group of an isotropic nondegenerate form is not compact.
   `u, v`.
 * `TauCeti.QuadraticMap.hyperbolicPairSpecialTorus_mem_stabilizer`: the torus in `SO(Q)` fixes
   every vector orthogonal to the pair.
+* `QuadraticMap.IsHyperbolicFamily.polar_left_left_eq_zero`,
+  `QuadraticMap.IsHyperbolicFamily.polar_left_right_eq_ite`: the pairings of the `e i` with each
+  other and with the `f j`.
+* `QuadraticMap.IsHyperbolicFamily.polar_right_sum_smul_left`: the coefficients of a linear
+  combination of the `e i` are its pairings with the `f i`.
 * `QuadraticMap.IsHyperbolicFamily.specialTorus_apply_left`,
   `QuadraticMap.IsHyperbolicFamily.specialTorus_apply_right`,
   `QuadraticMap.IsHyperbolicFamily.specialTorus_injective`: the torus of a hyperbolic family scales
@@ -309,10 +314,40 @@ structure IsHyperbolicFamily (Q : QuadraticForm R M) (e f : ι → M) : Prop whe
   polar_left_right_of_ne : Pairwise fun i j => polar Q (e i) (f j) = 0
   polar_right_right : Pairwise fun i j => polar Q (f i) (f j) = 0
 
+/-- In a hyperbolic family, `f i` pairs to `1` with `e i`. -/
+theorem IsHyperbolicFamily.polar_right_left {Q : QuadraticForm R M} {e f : ι → M}
+    (h : IsHyperbolicFamily Q e f) (i : ι) : polar Q (f i) (e i) = 1 :=
+  (polar_comm _ _ _).trans (h.polar_left_right i)
+
 /-- In a hyperbolic family, `f i` is orthogonal to `e j` for `i ≠ j`. -/
 theorem IsHyperbolicFamily.polar_right_left_of_ne {Q : QuadraticForm R M} {e f : ι → M}
     (h : IsHyperbolicFamily Q e f) : Pairwise fun i j => polar Q (f i) (e j) = 0 :=
   fun _ _ hij => (polar_comm _ _ _).trans (h.polar_left_right_of_ne hij.symm)
+
+/-- The first vectors of a hyperbolic family are pairwise orthogonal, each one to itself included.
+-/
+theorem IsHyperbolicFamily.polar_left_left_eq_zero {Q : QuadraticForm R M} {e f : ι → M}
+    (h : IsHyperbolicFamily Q e f) (i j : ι) : polar Q (e i) (e j) = 0 := by
+  rcases eq_or_ne i j with rfl | hij
+  · rw [polar_self, h.left_isotropic, smul_zero]
+  · exact h.polar_left_left hij
+
+/-- The two halves of a hyperbolic family are dual to each other. -/
+theorem IsHyperbolicFamily.polar_left_right_eq_ite [DecidableEq ι] {Q : QuadraticForm R M}
+    {e f : ι → M} (h : IsHyperbolicFamily Q e f) (i j : ι) :
+    polar Q (e i) (f j) = if i = j then 1 else 0 := by
+  split_ifs with hij
+  · rw [hij, h.polar_left_right]
+  · exact h.polar_left_right_of_ne hij
+
+/-- The coefficients of a linear combination of the first vectors of a finite hyperbolic family are
+its pairings with the second vectors. -/
+theorem IsHyperbolicFamily.polar_right_sum_smul_left [Fintype ι] {Q : QuadraticForm R M}
+    {e f : ι → M} (h : IsHyperbolicFamily Q e f) (c : ι → R) (k : ι) :
+    polar Q (f k) (∑ i, c i • e i) = c k := by
+  classical
+  rw [← polarBilin_apply_apply, map_sum]
+  simp [polar_comm Q (f k), h.polar_left_right_eq_ite]
 
 namespace IsHyperbolicFamily
 

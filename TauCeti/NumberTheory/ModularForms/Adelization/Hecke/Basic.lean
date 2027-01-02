@@ -47,6 +47,8 @@ finite places, where it lies in `K₁(N)`.
 
 ## Main definitions
 
+* `TauCeti.AdelicGL2.finiteRightTranslation`: the representation of `GL₂(𝔸ᶠ)` on functions on
+  `GL₂(𝔸)` by right translation.
 * `TauCeti.AdelicGL2.rightTranslationAt v`: the representation of `GL₂(ℚ_v)` on functions on
   `GL₂(𝔸)` by right translation.
 * `TauCeti.AdelicGL2.heckeOperator hp`: the operator `R_p`.
@@ -84,14 +86,32 @@ namespace TauCeti
 
 namespace AdelicGL2
 
-/-! ### Right translation at one place -/
+/-! ### Right translation by finite adelic matrices -/
+
+/-- The representation of `GL₂(𝔸ᶠ)` on the functions on `GL₂(𝔸)` by right translation: `g` acts by
+`φ ↦ (x ↦ φ(x g))`. -/
+def finiteRightTranslation :
+    Representation ℂ (GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) (GL (Fin 2) (AdeleRing ℤ ℚ) → ℂ) :=
+  (TannakaDuality.FiniteGroup.rightRegular (k := ℂ) (G := GL (Fin 2) (AdeleRing ℤ ℚ))).comp ofFinite
+
+/-- The value of a right translate. -/
+@[simp]
+theorem finiteRightTranslation_apply (g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ))
+    (φ : GL (Fin 2) (AdeleRing ℤ ℚ) → ℂ) (x : GL (Fin 2) (AdeleRing ℤ ℚ)) :
+    finiteRightTranslation g φ x = φ (x * ofFinite g) :=
+  (rfl)
 
 /-- The representation of `GL₂(ℚ_v)` on the functions on `GL₂(𝔸)` by right translation: `g` acts by
 `φ ↦ (x ↦ φ(x g_v))`, with `g_v` the matrix `g` placed at `v`. -/
 def rightTranslationAt (v : HeightOneSpectrum ℤ) :
     Representation ℂ (GL (Fin 2) (v.adicCompletion ℚ)) (GL (Fin 2) (AdeleRing ℤ ℚ) → ℂ) :=
-  (TannakaDuality.FiniteGroup.rightRegular (k := ℂ) (G := GL (Fin 2) (AdeleRing ℤ ℚ))).comp
-    (ofFinite.comp (ofAdicCompletionGL ℚ v))
+  finiteRightTranslation.comp (ofAdicCompletionGL ℚ v)
+
+/-- The restriction of `finiteRightTranslation` to `GL₂(ℚ_v)` is `rightTranslationAt v`. -/
+@[simp]
+theorem finiteRightTranslation_comp_ofAdicCompletionGL (v : HeightOneSpectrum ℤ) :
+    MonoidHom.comp finiteRightTranslation (ofAdicCompletionGL ℚ v) = rightTranslationAt v :=
+  (rfl)
 
 /-- The value of a right translate. -/
 @[simp]

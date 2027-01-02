@@ -237,6 +237,13 @@ theorem norm_exp_ofReal_mul_I_sub_sq_mul_div_two (A B θ : ℝ) :
   simp only [Complex.add_re, Complex.ofReal_re, Complex.re_ofReal_mul, Complex.I_re, mul_zero,
     add_zero]
 
+/-- Modulus of the Gaussian with a linear phase and a real amplitude `g ≥ 0`,
+`g exp (i θ A - θ² B / 2)`. -/
+theorem norm_ofReal_mul_exp_ofReal_mul_I_sub_sq_mul_div_two {g : ℝ} (hg : 0 ≤ g) (A B θ : ℝ) :
+    ‖(g : ℂ) * Complex.exp (θ * A * Complex.I - θ ^ 2 * B / 2)‖ =
+      g * Real.exp (-(θ ^ 2 * B / 2)) := by
+  rw [norm_mul, Complex.norm_of_nonneg hg, norm_exp_ofReal_mul_I_sub_sq_mul_div_two]
+
 /-- Completing the square for the complex Gaussian (`δ ≠ 0`). -/
 theorem exp_mul_sq_add_mul {δ : ℂ} (hδ : δ ≠ 0) (ω z : ℂ) :
     Complex.exp (δ * z ^ 2 + ω * z) =

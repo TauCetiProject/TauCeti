@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.CommAlgCat.Perfect.AffineLine
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Demazure.BaseChange
-public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.FilteredColimit
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Connected
 import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 import Mathlib.RingTheory.WittVector.Teichmuller
 import TauCeti.Algebra.Category.CommAlgCat.Perfect.WittVector
@@ -437,8 +437,7 @@ values in a set `T` is constant, with a unique value `t : T`. For a set `T` with
 says that `Dem_μ(Q)` is not the disjoint union of two nonempty open subfunctors. -/
 theorem existsUnique_wittDemazureFunctor_app_eq_const {T : Type u}
     (hQ : Nonempty ((wittDemazureFunctor p μ Q).obj k₀))
-    (g : wittDemazureFunctor p μ Q ⟶ ObjectProperty.ι _ ⋙ forget₂ (CommAlgCat k) CommRingCat ⋙
-      PrimeSpectrum.locallyConstantFunctor T) :
+    (g : wittDemazureFunctor p μ Q ⟶ FunctorOfPoints.Perfect.locallyConstantFunctor p k T) :
     ∃! t : T, ∀ (S : PerfectFpAlgCat.{u} p k) (x : (wittDemazureFunctor p μ Q).obj S),
       g.app S x = LocallyConstant.const _ t := by
   classical

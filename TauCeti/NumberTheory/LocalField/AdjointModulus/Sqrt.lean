@@ -57,7 +57,7 @@ theorem adjointModulusSqrt_eq_one_of_isCocomm [Coalgebra.IsCocomm R H] :
   simp
 
 /-- The square root of the adjoint modulus is trivial on any compact subgroup. -/
-theorem _root_.IsCompact.adjointModulusSqrt_eq_one_of_mem_of_isCompact
+theorem _root_.IsCompact.adjointModulusSqrt_eq_one_of_mem
     {U : Subgroup (WithConv (H →ₐ[R] k))}
     (hU : IsCompact (U : Set (WithConv (H →ₐ[R] k)))) {g : WithConv (H →ₐ[R] k)} (hg : g ∈ U) :
     adjointModulusSqrt R H k g = 1 := by
@@ -74,7 +74,7 @@ variable {k H T : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
 attribute [local instance] Derivation.adjointComodule in
 /-- For a homomorphism to a commutative group we may take the adjoint determinant
 on the Lie algebra of its kernel. -/
-theorem _root_.BialgHom.coe_adjointModulusSqrt_apply_ker [CommRing T] [HopfAlgebra k T]
+theorem _root_.BialgHom.coe_adjointModulusSqrt_eq_sqrt_det_ker [CommRing T] [HopfAlgebra k T]
     [Module.Finite k (Bialgebra.CotangentSpace k T)] [Coalgebra.IsCocomm k T]
     (φ : T →ₐc[k] H) (g : WithConv (H →ₐ[k] k)) :
     (adjointModulusSqrt k H k g : ℂ) =

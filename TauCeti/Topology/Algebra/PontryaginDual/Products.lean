@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.PontryaginDual.Functoriality
+public import TauCeti.Topology.Algebra.RestrictedProduct.Finsupp
 public import TauCeti.Topology.Algebra.RestrictedProduct.PontryaginDual
 import TauCeti.Topology.Algebra.RestrictedProduct.Congr.Basic
 
@@ -20,7 +21,8 @@ of arbitrary groups has as its dual the full product of their duals.
 These are the extreme cases of `PontryaginDual.restrictedProductMulEquiv` and
 `PontryaginDual.restrictedProductContinuousMulEquiv`, with reference subgroups the whole group
 and the trivial subgroup respectively. We realize a direct sum as a restricted product with
-trivial reference subgroups for arbitrary index types.
+trivial reference subgroups for arbitrary index types. For powers of one group,
+`PontryaginDual.piAddEquivFinsupp` gives the additive direct sum as a `Finsupp`.
 -/
 
 public section
@@ -168,5 +170,35 @@ theorem restrictedProductBotContinuousMulEquivPi_symm_apply_apply
     (ψ : ∀ i, PontryaginDual (G i)) (x : Πʳ i, [G i, (⊥ : Subgroup (G i))]) :
     restrictedProductBotContinuousMulEquivPi.symm ψ x = ∏ᶠ i, ψ i (x i) := by
   simp [restrictedProductBotContinuousMulEquivPi]
+
+section Constant
+
+variable (ι A : Type*) [Group A] [TopologicalSpace A]
+
+/-- Characters of a power of a group, written as finitely supported families of characters
+in additive notation. -/
+noncomputable def piAddEquivFinsupp :
+    Additive (PontryaginDual (ι → A)) ≃+ (ι →₀ Additive (PontryaginDual A)) :=
+  (piMulEquivRestrictedProduct (G := fun _ : ι ↦ A)).toAdditive.trans
+    (RestrictedProduct.addEquivFinsupp ι (PontryaginDual A))
+
+/-- The finitely supported family attached to a character consists of its restrictions
+to the individual factors. -/
+@[simp]
+theorem piAddEquivFinsupp_apply_apply [DecidableEq ι]
+    (χ : Additive (PontryaginDual (ι → A))) (i : ι) (x : A) :
+    (piAddEquivFinsupp ι A χ i).toMul x = χ.toMul (Pi.mulSingle i x) := by
+  rw [piAddEquivFinsupp, AddEquiv.trans_apply, RestrictedProduct.addEquivFinsupp_apply_apply,
+    MulEquiv.toAdditive_apply_apply, toMul_ofMul, piMulEquivRestrictedProduct_apply_apply]
+
+/-- A finitely supported family of characters evaluates by multiplying the local values. -/
+@[simp]
+theorem piAddEquivFinsupp_symm_apply_apply (ψ : ι →₀ Additive (PontryaginDual A)) (x : ι → A) :
+    ((piAddEquivFinsupp ι A).symm ψ).toMul x = ∏ᶠ i, (ψ i).toMul (x i) := by
+  simp only [piAddEquivFinsupp, AddEquiv.symm_trans_apply, MulEquiv.toAdditive_apply_symm_apply,
+    toMul_ofMul, RestrictedProduct.piMulEquivRestrictedProduct_symm_apply_apply,
+    RestrictedProduct.addEquivFinsupp_symm_apply_apply]
+
+end Constant
 
 end PontryaginDual

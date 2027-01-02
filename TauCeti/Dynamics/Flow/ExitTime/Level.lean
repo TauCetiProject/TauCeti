@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Flow.ExitTime
+import Mathlib.Topology.Semicontinuity.Basic
 
 /-!
 # Exit times from a band of a function decreasing along a flow
@@ -24,12 +25,13 @@ a pseudo-gradient through a regular level do. This file describes the exit times
   finite exit time the orbit lies on `g⁻¹(a)` (`Flow.apply_exitTime_preimage_Icc`). The exit time
   is infinite exactly when the orbit stays above `a` forever
   (`Flow.exitTime_preimage_Icc_eq_top_iff`).
-* **Continuity.** If the orbits through the upper level `g⁻¹(b)` also strictly decrease, the
-  orbit of a point of the band lies in the open band `g⁻¹(a, b)` at every positive time before its
-  exit (`Flow.apply_mem_preimage_Ioo_of_lt_exitTime`), and the exit time is continuous on the band
-  as a map to `[0, ∞]` (`Flow.continuousOn_exitTime_preimage_Icc`). Without the strict decrease
-  at the upper level continuity can fail: a rest point on `g⁻¹(b)` never leaves the band, while
-  the points of the band near it may leave it in bounded time.
+* **Continuity.** The exit time is continuous on the band as a map to `[0, ∞]`
+  (`Flow.continuousOn_exitTime_preimage_Icc`). At a time before its exit, the orbit of a point of
+  the band is strictly above the lower level, so the orbits of the nearby points of the band are
+  too, and they are still in the band. Nothing is assumed at the upper level `g⁻¹(b)`, which may
+  contain rest points. If the orbits through it also strictly decrease, the orbit of a point of the
+  band lies in the open band `g⁻¹(a, b)` at every positive time before its exit
+  (`Flow.apply_mem_preimage_Ioo_of_lt_exitTime`).
 * **The stopped flow.** Hence the flow stopped at the exit from the band
   (`Flow.stopAtExitMap`) is a continuous self-map of the band, homotopic to the identity relative
   to the lower level (`Flow.homotopicRel_stopAtExitMap_preimage_Icc`), which carries every point
@@ -50,8 +52,9 @@ through `W₀`. The Morse-theoretic specialization is
 * `Flow.exitTime_preimage_Icc_eq_top_iff`: the orbits that never exit are those staying above the
   lower level.
 * `Flow.continuousOn_exitTime_preimage_Icc`: the exit time is continuous on the band.
-* `Flow.homotopicRel_stopAtExitMap_preimage_Icc`, `Flow.mapsTo_stopAtExit_preimage_Icc`: the
-  stopped flow is a deformation of the band relative to the lower level, ending on it.
+* `Flow.homotopicRel_stopAtExitMap_preimage_Icc`, `Flow.mapsTo_stopAtExit_preimage_Icc`: the flow
+  stopped at the exit is homotopic to the identity of the band relative to the lower level, and at
+  time `t` it sends the points that exit by time `t` to the lower level.
 
 ## References
 
@@ -166,11 +169,42 @@ theorem mapsTo_stopAtExit_preimage_Icc (t : ℝ≥0) :
   obtain ⟨hy, hy0⟩ := mapsTo_stopAtExit_setOf_exitTime_le (isClosed_Icc.preimage hg) t hx
   exact (exitTime_preimage_Icc_eq_zero_iff hg hanti ha hy).1 hy0
 
+/-- **Continuity of the exit time from a band.** If `g` is continuous and antitone along orbits,
+and the orbits through the lower level `g⁻¹(a)` strictly decrease below it, the exit time from the
+band `g⁻¹[a, b]` is continuous on the band as a map to `[0, ∞]`. -/
+theorem continuousOn_exitTime_preimage_Icc :
+    ContinuousOn (ϕ.exitTime (g ⁻¹' Icc a b)) (g ⁻¹' Icc a b) := by
+  refine continuousOn_iff_lower_upperSemicontinuousOn.2 ⟨fun x _ r hr ↦ ?_,
+    (upperSemicontinuous_exitTime (isClosed_Icc.preimage hg)).semicontinuousOn _⟩
+  -- at a time `s` between `r` and the exit time of `x`, the orbit of `x` is strictly above `a`, and
+  -- so are the orbits of the points near `x`, which then stay in the band until time `s`
+  obtain ⟨s, hs, hrs, hsx⟩ := ENNReal.lt_iff_exists_real_btwn.1 hr
+  have hlt : a < g (ϕ s x) := lt_of_le_of_ne (apply_mem_of_lt_exitTime hs hsx).1
+    (apply_ne_of_ofReal_lt_exitTime ha hs hsx).symm
+  filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds
+    (((hg.comp (ϕ.continuous_toFun s)).tendsto x).eventually (lt_mem_nhds hlt))] with y hyP hy
+  exact hrs.trans_le (ofReal_le_exitTime fun q hq ↦
+    apply_mem_preimage_Icc (hanti y) hyP hq hy.le)
+
+/-- **The stopped flow is a deformation of the band relative to its lower level.** If `g` is
+continuous and antitone along orbits, and the orbits through the lower level `g⁻¹(a)` strictly
+decrease below it, the flow stopped at the exit from the band `g⁻¹[a, b]` is homotopic to the
+identity of the band relative to the lower level. -/
+theorem homotopicRel_stopAtExitMap_preimage_Icc (t : ℝ≥0) :
+    (ContinuousMap.id (g ⁻¹' Icc a b)).HomotopicRel
+      (ϕ.stopAtExitMap (isClosed_Icc.preimage hg)
+        (continuousOn_exitTime_preimage_Icc hg hanti ha) t)
+      {x | g x = a} :=
+  homotopicRel_stopAtExitMap ϕ _ _ t (L := g ⁻¹' {a}) fun x hx ↦ by
+    by_cases hxP : x ∈ g ⁻¹' Icc a b
+    · exact (exitTime_preimage_Icc_eq_zero_iff hg hanti ha hxP).2 hx
+    · exact exitTime_eq_zero_of_notMem hxP
+
 end LowerLevel
 
-section Continuity
+section BothLevels
 
-variable (hg : Continuous g) (hanti : ∀ y, Antitone fun t ↦ g (ϕ t y))
+variable (hanti : ∀ y, Antitone fun t ↦ g (ϕ t y))
   (ha : ∀ y, g y = a → ∀ t, 0 < t → g (ϕ t y) < a)
   (hb : ∀ y, g y = b → ∀ t, 0 < t → g (ϕ t y) < b)
 include hanti ha hb
@@ -186,40 +220,6 @@ theorem apply_mem_preimage_Ioo_of_lt_exitTime (hx : x ∈ g ⁻¹' Icc a b) {s :
   · exact (apply_le_of_nonneg (hanti x) hs.le).trans_lt hxb
   · exact hb x hxb s hs
 
-include hg
-
-/-- **Continuity of the exit time from a band.** If `g` is continuous and antitone along orbits,
-and the orbits through both levels `g⁻¹(a)` and `g⁻¹(b)` strictly decrease, the exit time from the
-band `g⁻¹[a, b]` is continuous on the band as a map to `[0, ∞]`. -/
-theorem continuousOn_exitTime_preimage_Icc :
-    ContinuousOn (ϕ.exitTime (g ⁻¹' Icc a b)) (g ⁻¹' Icc a b) := by
-  refine continuousOn_exitTime (isClosed_Icc.preimage hg) (fun x hx h0 ↦ ?_)
-    fun x hx s hs hlt ↦ interior_maximal (preimage_mono Ioo_subset_Icc_self)
-      (isOpen_Ioo.preimage hg) (apply_mem_preimage_Ioo_of_lt_exitTime hanti ha hb hx hs hlt)
-  -- a point of positive exit time is strictly above `a`, and so are, at a fixed small time, the
-  -- orbits of the points near it, which then stay in the band until that time
-  have hxa : a < g x :=
-    lt_of_le_of_ne hx.1 fun h ↦ h0 ((exitTime_preimage_Icc_eq_zero_iff hg hanti ha hx).2 h.symm)
-  obtain ⟨δ, hδ, hδx⟩ := exists_pos_lt_apply (ϕ := ϕ) hg hxa
-  refine ⟨δ, hδ, eventually_nhdsWithin_iff.2 ?_⟩
-  filter_upwards [((hg.comp (ϕ.continuous_toFun δ)).tendsto x).eventually (lt_mem_nhds hδx)]
-    with y hy hyP s hs
-  exact apply_mem_preimage_Icc (hanti y) hyP hs hy.le
-
-/-- **The stopped flow is a deformation of the band relative to its lower level.** If `g` is
-continuous and antitone along orbits, and the orbits through both levels `g⁻¹(a)` and `g⁻¹(b)`
-strictly decrease, the flow stopped at the exit from the band `g⁻¹[a, b]` is homotopic to the
-identity of the band relative to the lower level `g⁻¹(a)`. -/
-theorem homotopicRel_stopAtExitMap_preimage_Icc (t : ℝ≥0) :
-    (ContinuousMap.id (g ⁻¹' Icc a b)).HomotopicRel
-      (ϕ.stopAtExitMap (isClosed_Icc.preimage hg)
-        (continuousOn_exitTime_preimage_Icc hg hanti ha hb) t)
-      {x | g x = a} :=
-  homotopicRel_stopAtExitMap ϕ _ _ t (L := g ⁻¹' {a}) fun x hx ↦ by
-    by_cases hxP : x ∈ g ⁻¹' Icc a b
-    · exact (exitTime_preimage_Icc_eq_zero_iff hg hanti ha hxP).2 hx
-    · exact exitTime_eq_zero_of_notMem hxP
-
-end Continuity
+end BothLevels
 
 end Flow
