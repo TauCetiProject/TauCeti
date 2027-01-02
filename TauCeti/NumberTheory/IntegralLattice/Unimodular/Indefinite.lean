@@ -9,49 +9,62 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Sum
 public import TauCeti.LinearAlgebra.IntegralLattice.Scaling
 public import TauCeti.LinearAlgebra.IntegralLattice.Unimodular
 public import TauCeti.LinearAlgebra.IntegralLattice.Unit
-import TauCeti.LinearAlgebra.IntegralLattice.Examples
-import TauCeti.LinearAlgebra.IntegralLattice.Milgram
+import TauCeti.LinearAlgebra.IntegralLattice.Characteristic.EvenSublattice
+import TauCeti.LinearAlgebra.IntegralLattice.OddPlane
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isotropic.Basic
-import TauCeti.LinearAlgebra.IntegralLattice.PosDef.EvenUnimodular
-import TauCeti.LinearAlgebra.IntegralLattice.Signature
+import TauCeti.LinearAlgebra.IntegralLattice.Overlattice.Basic
+import TauCeti.LinearAlgebra.IntegralLattice.RankOne.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Witt.Cancellation
 import TauCeti.NumberTheory.IntegralLattice.RationalForm
 import TauCeti.NumberTheory.IntegralLattice.Unimodular.Genus
 
 /-!
 # Indefinite unimodular lattices
 
-An indefinite unimodular lattice is isotropic over `ℚ`. Two odd unimodular lattices of the same
-signature `(t₊, 0, t₋)` with `t₊ > 0` and `t₋ > 0` are isometric, and each of them is isometric to
-the standard lattice `I_{t₊,t₋} = ⟨1⟩ ^ t₊ ⊕ ⟨-1⟩ ^ t₋`, here the orthogonal sum of the unit
-lattice of rank `t₊` and the negated unit lattice of rank `t₋`.
+Two unimodular lattices of the same signature `(t₊, 0, t₋)` with `t₊ > 0` and `t₋ > 0` and of the
+same parity are isometric. An odd one is isometric to the standard lattice
+`I_{t₊,t₋} = ⟨1⟩ ^ t₊ ⊕ ⟨-1⟩ ^ t₋`, here the orthogonal sum of the unit lattice of rank `t₊` and
+the negated unit lattice of rank `t₋`.
 
-The proof follows Serre. An odd unimodular lattice lies in the genus of the standard lattice of
-its signature (`TauCeti.IntegralLattice.sameGenus_iff_of_isUnimodular`), so the Hasse–Minkowski
-theorem makes their rational forms isometric
-(`TauCeti.IntegralLattice.SameGenus.form_equivalent`). In the indefinite case the standard
-lattice contains the isotropic vector `e₊ + e₋`, so the rational form of the lattice is isotropic.
+The odd case follows Serre. For a unimodular lattice `L` of either parity, `L ⊕ ⟨1⟩` lies in the
+genus of `I_{t₊,t₋} ⊕ ⟨1⟩` (`TauCeti.IntegralLattice.sameGenus_iff_of_isUnimodular`), so the
+Hasse–Minkowski theorem makes their rational forms isometric
+(`TauCeti.IntegralLattice.SameGenus.form_equivalent`), and Witt cancellation of `⟨1⟩` makes the
+rational forms of `L` and `I_{t₊,t₋}` isometric. In the indefinite case the standard lattice
+contains the isotropic vector `e₊ + e₋`, so the rational form of `L` is isotropic.
 An odd unimodular lattice with isotropic rational form splits as `⟨ε⟩ ⊕ Y` for either sign
 `ε = ±1`, with `Y` unimodular and representing `-ε`
 (`TauCeti.IntegralLattice.IsUnimodular.exists_isometry_rankOne_orthogonalSum`), so `Y` is odd
 again. Choosing `ε` so that `Y` stays indefinite as long as its rank is at least two, induction
 on the rank reduces the comparison to rank one, where a unimodular lattice is `⟨1⟩` or `⟨-1⟩`.
-An even indefinite unimodular lattice is isotropic over `ℚ` as well: by Milgram's theorem its
-indices satisfy `8 ∣ t₊ - t₋`, so it lies in the genus of an orthogonal sum of hyperbolic planes
-and `E₈ ^ k` or its negative.
 
-In the classification, both oddness and indefiniteness are needed. The hyperbolic plane `U` and
-`⟨1⟩ ⊕ ⟨-1⟩` are unimodular of signature `(1, 0, 1)`, and only the second is odd. Positive definite
-odd unimodular lattices of one rank need not be isometric: from rank `9` on there are others
-besides the unit lattice, the first being `E₈ ⊕ ⟨1⟩`.
+The even case reduces to the odd one through neighbours. An even indefinite unimodular lattice
+splits as `U ⊕ Y` with `U` the hyperbolic plane and `Y` even unimodular
+(`TauCeti.IntegralLattice.IsUnimodular.exists_isometry_hyperbolicPlane_orthogonalSum`). Replacing
+`U` by `W = ⟨1⟩ ⊕ ⟨-1⟩` gives the odd lattice `W ⊕ Y` of the same signature, and `U ⊕ Y` is an even
+neighbour of it: an even unimodular lattice containing the even sublattice of `W ⊕ Y`. Realising
+`U` and `W` with the same form on `ℚ²` (`TauCeti.IntegralLattice.oddPlane`), `W ⊕ Y` has
+exactly two even neighbours, `U ⊕ Y` and its image under a reflection of `W`
+(`TauCeti.IntegralLattice.oddPlaneSwap`). An isometry `W ⊕ Y ≅ W ⊕ Y'` from the odd classification
+therefore carries `U ⊕ Y` onto an even neighbour of `W ⊕ Y'`, isometric to `U ⊕ Y'`.
+
+The hypotheses are needed. The hyperbolic plane `U` and `⟨1⟩ ⊕ ⟨-1⟩` are unimodular of signature
+`(1, 0, 1)`, and only the second is odd. Positive definite unimodular lattices of one rank and
+parity need not be isometric: `E₈ ⊕ ⟨1⟩` and `I₉` are odd of rank `9`, and `E₈ ⊕ E₈` and `D₁₆⁺` are
+even of rank `16`.
 
 ## Main results
 
-* `TauCeti.IntegralLattice.IsUnimodular.not_anisotropic_norm`: an indefinite unimodular lattice is
-  isotropic over `ℚ`.
+* `TauCeti.IntegralLattice.IsUnimodular.norm_equivalent_unitLattice_orthogonalSum_neg`: a
+  unimodular lattice of signature `(t₊, 0, t₋)` has the rational norm form of `I_{t₊,t₋}`.
+* `TauCeti.IntegralLattice.IsUnimodular.not_anisotropic_norm`: an indefinite unimodular lattice
+  is isotropic over `ℚ`.
 * `TauCeti.IntegralLattice.nonempty_isometry_of_isUnimodular_of_not_isEven_of_isIndefinite`: odd
   unimodular lattices with equal signatures, one of them indefinite, are isometric.
 * `TauCeti.IntegralLattice.IsUnimodular.nonempty_isometry_unitLattice_orthogonalSum_neg`: an odd
   indefinite unimodular lattice of signature `(t₊, 0, t₋)` is isometric to `I_{t₊,t₋}`.
+* `TauCeti.IntegralLattice.nonempty_isometry_of_isUnimodular_of_isEven_of_isIndefinite`: even
+  unimodular lattices with equal signatures, one of them indefinite, are isometric.
 
 ## References
 
@@ -69,93 +82,44 @@ universe u v
 
 variable {V : Type u} {W : Type v} [AddCommGroup V] [Module ℚ V] [AddCommGroup W] [Module ℚ W]
 
-/-- An odd indefinite unimodular lattice is isotropic over `ℚ`: it lies in the genus of the
-standard lattice `I_{t₊,t₋}`, which contains the isotropic vector `e₊ + e₋`. -/
-private theorem not_anisotropic_norm_of_not_isEven {L : IntegralLattice V} (hL : L.IsUnimodular)
-    (hodd : ¬L.IsEven) (hind : L.IsIndefinite) : ¬L.norm.Anisotropic := by
+/-- **The rational form of a unimodular lattice is standard.** A unimodular lattice `L` of
+signature `(t₊, 0, t₋)`, of either parity and not necessarily indefinite, has rational norm form
+isometric to that of `I_{t₊,t₋} = ⟨1⟩ ^ t₊ ⊕ ⟨-1⟩ ^ t₋`. -/
+theorem IsUnimodular.norm_equivalent_unitLattice_orthogonalSum_neg {L : IntegralLattice V}
+    (hL : L.IsUnimodular) :
+    L.norm.Equivalent
+      ((unitLattice (Fin L.sigPos)).orthogonalSum (-unitLattice (Fin L.sigNeg))).norm := by
+  set I := (unitLattice (Fin L.sigPos)).orthogonalSum (-unitLattice (Fin L.sigNeg))
+  have hR : (rankOne 1).IsUnimodular := (isUnimodular_rankOne_iff 1).mpr isUnit_one
+  have hRo : ¬(rankOne 1).IsEven := by rw [isEven_rankOne_iff]; decide
+  have hLR : (L.orthogonalSum (rankOne 1)).IsUnimodular :=
+    (isUnimodular_orthogonalSum_iff _ _).mpr ⟨hL, hR⟩
+  have : (L.orthogonalSum (rankOne 1)).IsNondegenerate := ⟨hLR.nondegenerate⟩
+  have hgenus : (L.orthogonalSum (rankOne 1)).SameGenus (I.orthogonalSum (rankOne 1)) :=
+    (sameGenus_iff_of_isUnimodular hLR ((isUnimodular_orthogonalSum_iff _ _).mpr
+      ⟨isUnimodular_unitLattice_orthogonalSum_neg _ _, hR⟩)).mpr
+      ⟨by
+        have hI := signature_unitLattice_orthogonalSum_neg (Fin L.sigPos) (Fin L.sigNeg)
+        simp only [signature, Prod.mk.injEq, Fintype.card_fin] at hI
+        rw [signature_orthogonalSum, signature_orthogonalSum, hI.1, hI.2.1, hI.2.2,
+          hL.sigNull_eq_zero],
+        iff_of_false (by simp [hRo]) (by simp [hRo])⟩
+  have hequiv := hgenus.form_equivalent.toQuadraticMap
+  rw [orthogonalSum_form, orthogonalSum_form, LinearMap.BilinForm.toQuadraticMap_prod,
+    LinearMap.BilinForm.toQuadraticMap_prod, ← norm_def, ← norm_def, ← norm_def] at hequiv
+  have : (rankOne 1).IsNondegenerate := ⟨hR.nondegenerate⟩
+  have := (rankOne 1).finiteDimensional
+  exact equivalent_of_equivalent_prod_right (nondegenerate_norm _) hequiv
+
+/-- **An indefinite unimodular lattice is isotropic over `ℚ`**: its rational norm form vanishes
+at some nonzero vector. -/
+theorem IsUnimodular.not_anisotropic_norm {L : IntegralLattice V} (hL : L.IsUnimodular)
+    (hind : L.IsIndefinite) : ¬L.norm.Anisotropic := by
   obtain ⟨hpos, hneg⟩ := L.isIndefinite_iff_sigPos_pos_and_sigNeg_pos.mp hind
   have : Nonempty (Fin L.sigPos) := ⟨⟨0, hpos⟩⟩
   have : Nonempty (Fin L.sigNeg) := ⟨⟨0, hneg⟩⟩
-  set I := (unitLattice (Fin L.sigPos)).orthogonalSum (-unitLattice (Fin L.sigNeg))
-  have : I.IsNondegenerate := ⟨(isUnimodular_unitLattice_orthogonalSum_neg _ _).nondegenerate⟩
-  have hsig : I.signature = L.signature := by
-    rw [signature_unitLattice_orthogonalSum_neg, Fintype.card_fin, Fintype.card_fin, signature,
-      hL.sigNull_eq_zero]
-  have hgenus : I.SameGenus L :=
-    (sameGenus_iff_of_isUnimodular (isUnimodular_unitLattice_orthogonalSum_neg _ _) hL).mpr
-      ⟨hsig, iff_of_false (not_isEven_unitLattice_orthogonalSum_neg _ _) hodd⟩
-  -- The vector `e₊ + e₋` of `I` is isotropic and nonzero.
-  let x : (Fin L.sigPos → ℚ) × (Fin L.sigNeg → ℚ) := (Pi.single ⟨0, hpos⟩ 1, Pi.single ⟨0, hneg⟩ 1)
-  have hx : I.form x x = 0 := by
-    simp [I, x, orthogonalSum_form, neg_form, unitLattice_form_apply, Pi.single_apply]
-  have hx₀ : x ≠ 0 := fun h ↦ by
-    simpa [x] using congrArg (fun p ↦ p.1 ⟨0, hpos⟩) h
-  rw [norm_def]
-  exact fun ha ↦ hx₀ (hgenus.anisotropic_iff.mpr ha x hx)
-
-/-- The orthogonal sum of `m` hyperbolic planes and `E₈ ^ k`: an even unimodular lattice of
-signature `(m + 8 * k, 0, m)`. -/
-private theorem exists_isEven_isUnimodular_signature (m k : ℕ) :
-    ∃ (X : Type) (_ : AddCommGroup X) (_ : Module ℚ X) (H : IntegralLattice X), H.IsEven ∧
-      H.IsUnimodular ∧ H.signature = (m + 8 * k, 0, m) := by
-  induction m with
-  | zero =>
-    refine ⟨_, _, _, e8PowLattice k, isEven_e8PowLattice k, isUnimodular_e8PowLattice k, ?_⟩
-    rw [(isPosDef_e8PowLattice k).signature_eq, finrank_e8PowLattice, zero_add]
-  | succ m ih =>
-    obtain ⟨X, _, _, H, hHe, hHu, hHs⟩ := ih
-    refine ⟨_, _, _, hyperbolicPlane.orthogonalSum H,
-      (isEven_orthogonalSum_iff _ _).2 ⟨isEven_hyperbolicPlane, hHe⟩,
-      (isUnimodular_orthogonalSum_iff _ _).2 ⟨isUnimodular_hyperbolicPlane, hHu⟩, ?_⟩
-    have h1 := hyperbolicPlane_signature
-    simp only [signature, Prod.mk.injEq] at h1 hHs
-    rw [signature_orthogonalSum, Prod.mk.injEq, Prod.mk.injEq]
-    refine ⟨?_, ?_, ?_⟩ <;> omega
-
-/-- An even indefinite unimodular lattice is isotropic over `ℚ`: its signature `(t₊, 0, t₋)` has
-`8 ∣ t₊ - t₋`, so it lies in the genus of the sum of a hyperbolic plane and an even unimodular
-lattice of signature `(t₊ - 1, 0, t₋ - 1)`. -/
-private theorem not_anisotropic_norm_of_isEven {L : IntegralLattice V} (hL : L.IsUnimodular)
-    (he : L.IsEven) (hind : L.IsIndefinite) : ¬L.norm.Anisotropic := by
-  obtain ⟨hpos, hneg⟩ := L.isIndefinite_iff_sigPos_pos_and_sigNeg_pos.mp hind
-  have h8 := L.eight_dvd_sigPos_sub_sigNeg_of_isUnimodular he hL
-  obtain ⟨Y, _, _, K, hKe, hKu, hKs⟩ : ∃ (Y : Type) (_ : AddCommGroup Y) (_ : Module ℚ Y)
-      (K : IntegralLattice Y), K.IsEven ∧ K.IsUnimodular ∧
-        K.signature = (L.sigPos - 1, 0, L.sigNeg - 1) := by
-    rcases le_total L.sigNeg L.sigPos with h | h
-    · obtain ⟨Y, _, _, K, hKe, hKu, hKs⟩ :=
-        exists_isEven_isUnimodular_signature (L.sigNeg - 1) ((L.sigPos - L.sigNeg) / 8)
-      refine ⟨Y, _, _, K, hKe, hKu, ?_⟩
-      rw [hKs, Prod.mk.injEq, Prod.mk.injEq]
-      refine ⟨?_, ?_, ?_⟩ <;> omega
-    · obtain ⟨Y, _, _, K, hKe, hKu, hKs⟩ :=
-        exists_isEven_isUnimodular_signature (L.sigPos - 1) ((L.sigNeg - L.sigPos) / 8)
-      refine ⟨Y, _, _, -K, (isEven_neg_iff K).2 hKe, (isUnimodular_neg_iff K).2 hKu, ?_⟩
-      simp only [signature, Prod.mk.injEq] at hKs
-      rw [signature_neg, hKs.1, hKs.2.1, hKs.2.2, Prod.mk.injEq, Prod.mk.injEq]
-      refine ⟨?_, ?_, ?_⟩ <;> omega
-  have hHu := (isUnimodular_orthogonalSum_iff hyperbolicPlane K).2
-    ⟨isUnimodular_hyperbolicPlane, hKu⟩
-  have hHe := (isEven_orthogonalSum_iff hyperbolicPlane K).2 ⟨isEven_hyperbolicPlane, hKe⟩
-  have hsig : L.signature = (hyperbolicPlane.orthogonalSum K).signature := by
-    have h1 := hyperbolicPlane_signature
-    simp only [signature, Prod.mk.injEq] at h1 hKs
-    rw [signature_orthogonalSum, signature, hL.sigNull_eq_zero, Prod.mk.injEq, Prod.mk.injEq]
-    refine ⟨?_, ?_, ?_⟩ <;> omega
-  have hH : ¬(hyperbolicPlane.orthogonalSum K).form.toQuadraticMap.Anisotropic := fun h ↦ by
-    have h0 := h (![1, 0], 0) (by simp)
-    simpa using congrFun (congrArg Prod.fst h0) 0
-  rw [norm_def]
-  exact fun ha ↦ hH
-    (((sameGenus_iff_of_isUnimodular hL hHu).mpr ⟨hsig, iff_of_true he hHe⟩).anisotropic_iff.mp ha)
-
-/-- **An indefinite unimodular lattice is isotropic over `ℚ`**: some nonzero rational vector has
-norm zero. -/
-theorem IsUnimodular.not_anisotropic_norm {L : IntegralLattice V} (hL : L.IsUnimodular)
-    (hind : L.IsIndefinite) : ¬L.norm.Anisotropic := by
-  by_cases he : L.IsEven
-  · exact not_anisotropic_norm_of_isEven hL he hind
-  · exact not_anisotropic_norm_of_not_isEven hL he hind
+  rw [hL.norm_equivalent_unitLattice_orthogonalSum_neg.anisotropic_iff]
+  exact not_anisotropic_norm_unitLattice_orthogonalSum_neg _ _
 
 /-- The sign `ε` of the line split off in the induction: `ε = 1` when `t₊ ≥ 2`, and `ε = -1`
 otherwise. -/
@@ -254,5 +218,214 @@ theorem IsUnimodular.nonempty_isometry_unitLattice_orthogonalSum_neg {L : Integr
     (not_isEven_unitLattice_orthogonalSum_neg _ _) hind ?_
   rw [signature_unitLattice_orthogonalSum_neg, Fintype.card_fin, Fintype.card_fin, signature,
     hL.sigNull_eq_zero]
+
+/-! ### The even case
+
+Write `U` for the hyperbolic plane on `ℚ²`, with form `x₀y₁ + x₁y₀`, and `W` for the odd plane
+`⟨1⟩ ⊕ ⟨-1⟩` realised on the same space with the same form, spanned by `(1, 1/2)` and `(1, -1/2)`.
+In the coordinates `a = x₀` and `b = 2x₁`, both are lattices of integral pairs `(a, b)`: `U` is
+cut out by `b` even and `W` by `a + b` even. For an even unimodular `Y`, the even sublattice of
+the odd lattice `W ⊕ Y` consists of the vectors with `a` and `b` even, and the even lattices
+with the same form properly containing it are `U ⊕ Y` and its image under the swap
+`(a, b) ↦ (b, a)` of `W`, the reflection of `W` in `(1, -1/2)`.
+-/
+
+section Even
+
+/-- An even lattice `N` with the form of `W ⊕ Y` which contains the even sublattice of `W ⊕ Y`.
+When `Y` is even and unimodular, these are the even sublattice itself and the even unimodular
+neighbours of the odd lattice `W ⊕ Y`. -/
+private def IsEvenOverlatticeOfEvenSublattice (Y : IntegralLattice V)
+    (N : IntegralLattice ((Fin 2 → ℚ) × V)) : Prop :=
+  N.IsEven ∧ N.form = (oddPlane.orthogonalSum Y).form ∧
+    (oddPlane.orthogonalSum Y).evenSublattice.carrier ≤ N.carrier
+
+/-- For `Y` even, a lattice as in `IsEvenOverlatticeOfEvenSublattice` contains `(h, y)` whenever
+`y ∈ Y` and `h` has even first and integral second coordinate. -/
+private theorem IsEvenOverlatticeOfEvenSublattice.mem {Y : IntegralLattice V} (hY : Y.IsEven)
+    {N : IntegralLattice ((Fin 2 → ℚ) × V)} (hN : IsEvenOverlatticeOfEvenSublattice Y N)
+    {h : Fin 2 → ℚ} {y : V} {s t : ℤ} (hs : h 0 = 2 * s) (ht : h 1 = t) (hy : y ∈ Y.carrier) :
+    (h, y) ∈ N.carrier := by
+  have hmem : (h, y) ∈ (oddPlane.orthogonalSum Y).carrier := by
+    rw [orthogonalSum_carrier]
+    exact Submodule.mem_prod.mpr ⟨(mem_oddPlane_carrier_iff _).mpr
+      ⟨2 * s, 2 * t, by simp [hs], by simp [ht], ⟨s + t, by ring⟩⟩, hy⟩
+  refine hN.2.2 <| (mem_evenSublattice_carrier_iff _ ⟨_, hmem⟩).mpr <|
+    (even_integralNorm_iff _ _).mpr ?_
+  obtain ⟨w, hw⟩ := hY.exists_norm_eq_two_mul ⟨y, hy⟩
+  refine ⟨2 * s * t + w, ?_⟩
+  rw [norm_orthogonalSum, oddPlane_norm_apply]
+  simp only [hs, ht] at hw ⊢
+  rw [hw]
+  push_cast
+  ring
+
+/-- For `Y` even and unimodular, the vectors of a lattice `N` as in
+`IsEvenOverlatticeOfEvenSublattice` have integral plane coordinates `a = x₀` and `b = 2x₁` with
+`ab` even, and their second component lies in `Y`. -/
+private theorem IsEvenOverlatticeOfEvenSublattice.exists_coord {Y : IntegralLattice V}
+    (hY : Y.IsUnimodular) (hYe : Y.IsEven) {N : IntegralLattice ((Fin 2 → ℚ) × V)}
+    (hN : IsEvenOverlatticeOfEvenSublattice Y N) {q : (Fin 2 → ℚ) × V} (hq : q ∈ N.carrier) :
+    ∃ a b : ℤ, q.1 0 = a ∧ 2 * q.1 1 = b ∧ q.2 ∈ Y.carrier ∧ Even (a * b) := by
+  have hint : ∀ x ∈ N.carrier, N.form q x ∈ (1 : Submodule ℤ ℚ) := fun x hx ↦
+    (LinearMap.BilinForm.mem_dualSubmodule _).mp (N.le_dual hq) x hx
+  have happ : ∀ x, N.form q x = q.1 0 * x.1 1 + q.1 1 * x.1 0 + Y.form q.2 x.2 := fun x ↦ by
+    rw [hN.2.1, orthogonalSum_form, LinearMap.BilinForm.prod_apply, oddPlane_form,
+      hyperbolicPlane_form_apply]
+  have hq₂ : q.2 ∈ Y.carrier := (isUnimodular_iff_dualCarrier_le _).mp hY <|
+    (LinearMap.BilinForm.mem_dualSubmodule _).mpr fun y hy ↦ by
+      simpa [happ] using hint (0, y) (hN.mem hYe (s := 0) (t := 0) (by simp) (by simp) hy)
+  obtain ⟨a, ha₀⟩ := Submodule.mem_one.mp
+    (hint (![0, 1], 0) (hN.mem hYe (s := 0) (t := 1) (by simp) (by simp) Y.carrier.zero_mem))
+  obtain ⟨b, hb₀⟩ := Submodule.mem_one.mp
+    (hint (![2, 0], 0) (hN.mem hYe (s := 1) (t := 0) (by simp) (by simp) Y.carrier.zero_mem))
+  have ha : q.1 0 = a := by simpa [happ] using ha₀.symm
+  have hb : 2 * q.1 1 = b := by
+    have : (b : ℚ) = q.1 1 * 2 := by simpa [happ] using hb₀
+    rw [this]; ring
+  refine ⟨a, b, ha, hb, hq₂, ?_⟩
+  obtain ⟨z, hz⟩ := hN.1.exists_norm_eq_two_mul ⟨q, hq⟩
+  rw [norm_def, hN.2.1, ← norm_def] at hz
+  exact even_mul_of_norm_oddPlane_orthogonalSum_eq_two_mul hYe hq₂ ha hb hz
+
+/-- **The even unimodular neighbour through a vector with `b` even is `U ⊕ Y`.** If a lattice `N`
+as in `IsEvenOverlatticeOfEvenSublattice`, for `Y` even and unimodular, contains a vector
+`p ∉ W ⊕ Y` whose plane coordinate `b = 2x₁` is even, then `N = U ⊕ Y`. -/
+private theorem IsEvenOverlatticeOfEvenSublattice.eq_hyperbolicPlane_orthogonalSum
+    {Y : IntegralLattice V} (hY : Y.IsUnimodular) (hYe : Y.IsEven)
+    {N : IntegralLattice ((Fin 2 → ℚ) × V)} (hN : IsEvenOverlatticeOfEvenSublattice Y N)
+    {p : (Fin 2 → ℚ) × V} (hp : p ∈ N.carrier) (hpJ : p ∉ (oddPlane.orthogonalSum Y).carrier)
+    {k : ℤ} (hk : p.1 1 = k) :
+    N = hyperbolicPlane.orthogonalSum Y := by
+  obtain ⟨ap, bp, hap, hbp, hp₂, -⟩ := hN.exists_coord hY hYe hp
+  have hbp' : bp = 2 * k := by
+    have : (bp : ℚ) = 2 * k := by rw [← hbp, hk]
+    exact_mod_cast this
+  have hap' : Odd ap := by
+    refine Int.not_even_iff_odd.mp fun h ↦ hpJ ?_
+    rw [orthogonalSum_carrier]
+    refine Submodule.mem_prod.mpr ⟨?_, hp₂⟩
+    exact (mem_oddPlane_carrier_iff _).mpr ⟨ap, bp, hap, hbp, h.add ⟨k, by omega⟩⟩
+  have hform : N.form = (hyperbolicPlane.orthogonalSum Y).form := by
+    rw [hN.2.1, orthogonalSum_form, orthogonalSum_form, oddPlane_form]
+  -- A vector of `U ⊕ Y` is an even vector of `W ⊕ Y`, or one plus `p`.
+  have hle : (hyperbolicPlane.orthogonalSum Y).carrier ≤ N.carrier := fun x hx ↦ by
+    rw [orthogonalSum_carrier, Submodule.mem_prod] at hx
+    obtain ⟨hx₁, hx₂⟩ := hx
+    obtain ⟨c, hc⟩ := (mem_hyperbolicPlane_carrier_iff _).mp hx₁ 0
+    obtain ⟨d, hd⟩ := (mem_hyperbolicPlane_carrier_iff _).mp hx₁ 1
+    rcases Int.even_or_odd c with ⟨s, hs⟩ | ⟨s, hs⟩
+    · exact hN.mem hYe (s := s) (t := d) (by rw [← hc, hs]; push_cast; ring) hd.symm hx₂
+    · obtain ⟨t, ht⟩ := hap'
+      have hmem : x - p ∈ N.carrier := hN.mem hYe (s := s - t) (t := d - k)
+        (by simp only [Pi.sub_apply]; rw [← hc, hap, hs, ht]; push_cast; ring)
+        (by simp only [Pi.sub_apply]; rw [← hd, hk]; push_cast; ring)
+        (Y.carrier.sub_mem hx₂ hp₂)
+      simpa using N.carrier.add_mem hmem hp
+  -- `N` is integral and contains the unimodular lattice `U ⊕ Y`, so it lies in its dual.
+  have hdual := (N.toIntermediateCarrier hform hle).property.2
+  rw [coe_toIntermediateCarrier] at hdual
+  refine IntegralLattice.ext (le_antisymm ?_ hle) hform
+  exact hdual.trans
+    ((isUnimodular_iff_dualCarrier_le _).mp
+      ((isUnimodular_orthogonalSum_iff _ _).mpr ⟨isUnimodular_hyperbolicPlane, hY⟩))
+
+/-- For `Y` even, the image of `U ⊕ Y` under an isometry `W ⊕ Y ≅ W ⊕ Y'` is an even lattice with
+the form of `W ⊕ Y'` containing the even sublattice of `W ⊕ Y'`. -/
+private theorem isEvenOverlatticeOfEvenSublattice_transport {Y : IntegralLattice V}
+    {Y' : IntegralLattice W} (hY : Y.IsEven)
+    (φ : Isometry (oddPlane.orthogonalSum Y) (oddPlane.orthogonalSum Y')) :
+    IsEvenOverlatticeOfEvenSublattice Y'
+      ((hyperbolicPlane.orthogonalSum Y).transport φ.toLinearEquiv) := by
+  have hform : (hyperbolicPlane.orthogonalSum Y).form = (oddPlane.orthogonalSum Y).form := by
+    rw [orthogonalSum_form, orthogonalSum_form, oddPlane_form]
+  refine ⟨((hyperbolicPlane.orthogonalSum Y).transportIsometry _).isEven_iff.mp
+    ((isEven_orthogonalSum_iff _ _).mpr ⟨isEven_hyperbolicPlane, hY⟩), ?_, fun x hx ↦ ?_⟩
+  · rw [transport_form, hform, ← transport_form, φ.transport_eq]
+  · have hxJ := evenSublattice_carrier_le _ hx
+    have he := (mem_evenSublattice_carrier_iff _ (φ.symm.carrierEquiv ⟨x, hxJ⟩)).mpr <| by
+      rw [Isometry.integralNorm_carrierEquiv]
+      exact (mem_evenSublattice_carrier_iff _ ⟨x, hxJ⟩).mp hx
+    rw [Isometry.coe_carrierEquiv_apply] at he
+    rw [transport_carrier]
+    exact Submodule.mem_map.mpr ⟨_, evenSublattice_carrier_le_hyperbolicPlane_orthogonalSum hY he,
+      by simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply,
+        Isometry.coe_toLinearEquiv, Isometry.apply_symm_apply]⟩
+
+/-- **The neighbour step.** If `W ⊕ Y` and `W ⊕ Y'` are isometric, for `Y` and `Y'` even and `Y'`
+unimodular, then so are `U ⊕ Y` and `U ⊕ Y'`. -/
+private theorem nonempty_isometry_hyperbolicPlane_orthogonalSum {Y : IntegralLattice V}
+    {Y' : IntegralLattice W} (hY : Y.IsEven) (hY' : Y'.IsUnimodular) (hY'e : Y'.IsEven)
+    (φ : Isometry (oddPlane.orthogonalSum Y) (oddPlane.orthogonalSum Y')) :
+    Nonempty (Isometry (hyperbolicPlane.orthogonalSum Y) (hyperbolicPlane.orthogonalSum Y')) := by
+  -- The image of `U ⊕ Y` under `φ` is an even neighbour of `W ⊕ Y'`, hence `U ⊕ Y'` or its image
+  -- under the swap of `W`. The vector `u = ((1, 0), 0)` lies in `U ⊕ Y` but not in `W ⊕ Y`.
+  set u : (Fin 2 → ℚ) × V := (![1, 0], 0)
+  have hu : u ∈ (hyperbolicPlane.orthogonalSum Y).carrier := by
+    rw [orthogonalSum_carrier]
+    refine Submodule.mem_prod.mpr ⟨(mem_hyperbolicPlane_carrier_iff _).mpr fun i ↦ ?_,
+      Y.carrier.zero_mem⟩
+    fin_cases i
+    exacts [⟨1, by simp [u]⟩, ⟨0, by simp [u]⟩]
+  have hnu : u ∉ (oddPlane.orthogonalSum Y).carrier := by
+    rw [orthogonalSum_carrier, Submodule.mem_prod, mem_oddPlane_carrier_iff]
+    rintro ⟨⟨a, b, ha, hb, hab⟩, -⟩
+    have ha' : a = 1 := by exact_mod_cast (show (1 : ℚ) = a by simpa [u] using ha).symm
+    have hb' : b = 0 := by exact_mod_cast (show (0 : ℚ) = b by simpa [u] using hb).symm
+    subst ha' hb'
+    exact absurd hab (by decide)
+  -- For any isometry `ψ`, the image of `U ⊕ Y` is `U ⊕ Y'` once `(ψ u)₁` is integral.
+  have hmem : ∀ ψ : Isometry (oddPlane.orthogonalSum Y) (oddPlane.orthogonalSum Y'),
+      ψ u ∈ ((hyperbolicPlane.orthogonalSum Y).transport ψ.toLinearEquiv).carrier := fun ψ ↦ by
+    rw [transport_carrier]
+    exact Submodule.mem_map.mpr ⟨u, hu, by
+      simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply,
+        Isometry.coe_toLinearEquiv]⟩
+  have key : ∀ ψ : Isometry (oddPlane.orthogonalSum Y) (oddPlane.orthogonalSum Y'), ∀ k : ℤ,
+      (ψ u).1 1 = k →
+        Nonempty (Isometry (hyperbolicPlane.orthogonalSum Y) (hyperbolicPlane.orthogonalSum Y')) :=
+    fun ψ k hk ↦ ⟨(transportIsometry _ _).trans <| Isometry.ofEq <|
+      (isEvenOverlatticeOfEvenSublattice_transport hY ψ).eq_hyperbolicPlane_orthogonalSum hY'
+        hY'e (hmem ψ) (by rwa [ψ.apply_mem_carrier_iff]) hk⟩
+  obtain ⟨a, b, ha, hb, -, hab⟩ :=
+    (isEvenOverlatticeOfEvenSublattice_transport hY φ).exists_coord hY' hY'e (hmem φ)
+  rcases Int.even_or_odd b with ⟨k, rfl⟩ | hb'
+  · exact key φ k (by push_cast at hb; linarith)
+  · -- Otherwise `a` is even, and composing with the swap of `W` exchanges `a` and `b`.
+    obtain ⟨s, hs⟩ := (Int.even_mul.mp hab).resolve_right (Int.not_even_iff_odd.mpr hb')
+    refine key (φ.trans (oddPlaneSwap.orthogonalSum (Isometry.refl Y'))) s ?_
+    simp only [Isometry.trans_apply, Isometry.orthogonalSum_apply, oddPlaneSwap_apply]
+    simp [ha, hs]
+
+end Even
+
+/-- **Even indefinite unimodular lattices are classified by their signature.** Two even
+unimodular lattices with equal signatures, one of them indefinite, are isometric. -/
+theorem nonempty_isometry_of_isUnimodular_of_isEven_of_isIndefinite {L : IntegralLattice V}
+    {M : IntegralLattice W} (hL : L.IsUnimodular) (hM : M.IsUnimodular) (hLe : L.IsEven)
+    (hMe : M.IsEven) (hind : L.IsIndefinite) (hsig : L.signature = M.signature) :
+    Nonempty (Isometry L M) := by
+  have hind' := L.isIndefinite_iff_sigPos_pos_and_sigNeg_pos.mp hind
+  have hsig' := hsig
+  simp only [signature, Prod.mk.injEq] at hsig'
+  have hMind : M.IsIndefinite :=
+    M.isIndefinite_iff_sigPos_pos_and_sigNeg_pos.mpr ⟨hsig'.1 ▸ hind'.1, hsig'.2.2 ▸ hind'.2⟩
+  -- Both lattices split as `U ⊕ Y` with `Y` even and unimodular.
+  obtain ⟨S, hSe, hSu, ⟨e⟩⟩ :=
+    hL.exists_isometry_hyperbolicPlane_orthogonalSum hLe (hL.not_anisotropic_norm hind)
+  obtain ⟨T, hTe, hTu, ⟨f⟩⟩ :=
+    hM.exists_isometry_hyperbolicPlane_orthogonalSum hMe (hM.not_anisotropic_norm hMind)
+  -- Replacing `U` by `W` gives odd indefinite unimodular lattices of equal signatures.
+  have hW := oddPlane_signature
+  simp only [signature, Prod.mk.injEq] at hW
+  obtain ⟨φ⟩ := nonempty_isometry_of_isUnimodular_of_not_isEven_of_isIndefinite
+    ((isUnimodular_orthogonalSum_iff _ _).mpr ⟨isUnimodular_oddPlane, hSu⟩)
+    ((isUnimodular_orthogonalSum_iff _ _).mpr ⟨isUnimodular_oddPlane, hTu⟩)
+    (by simp [not_isEven_oddPlane]) (by simp [not_isEven_oddPlane])
+    ((isIndefinite_iff_sigPos_pos_and_sigNeg_pos _).mpr ⟨by simp [hW.1], by simp [hW.2.2]⟩)
+    (by simpa only [signature_orthogonalSum, Prod.mk.injEq, Nat.add_left_cancel_iff] using
+      e.signature_eq.trans (hsig.trans f.signature_eq.symm))
+  obtain ⟨g⟩ := nonempty_isometry_hyperbolicPlane_orthogonalSum hSe hTu hTe φ
+  exact ⟨e.symm.trans (g.trans f)⟩
 
 end TauCeti.IntegralLattice
