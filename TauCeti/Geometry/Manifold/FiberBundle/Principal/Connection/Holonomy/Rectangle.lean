@@ -76,7 +76,8 @@ origin is `∂ₜ a_t (0) = -∂ₜ (A (∂ₛ σ))`, which is `dA (∂ₛ σ, �
 ## References
 
 * S. Kobayashi and K. Nomizu, *Foundations of Differential Geometry*, Vol. I, Interscience, 1963,
-  Chapter II, §§3–5 and §7 (parallel displacement, curvature, and the holonomy theorem).
+  Chapter II, §§3–5 and §8 (parallel displacement, holonomy groups, curvature, and the holonomy
+  theorem).
 * I. Kolář, P. W. Michor, J. Slovák, *Natural Operations in Differential Geometry*, Springer, 1993,
   §11 (principal connections, their curvature and parallel transport).
 -/
@@ -172,7 +173,29 @@ private theorem cornerCoeff_zero : cornerCoeff A c p 0 = fun _ ↦ 0 := by
   have hmem := mem_horizontalDistribution.1
     ((isHorizontalMap_horizontalLift A (fun u ↦ c u 0) 0 p).mfderiv_mem u 1)
   rw [← funext (cornerLift_zero_right A c p)] at hmem
+  rw [cornerCoeff]
   exact neg_eq_zero.2 hmem
+
+/-- The form on the velocity `∂ₛ σ` is the negative of the coefficient. -/
+private theorem apply_mfderiv_cornerLift_fst (t u : ℝ) :
+    A.val (cornerLift A c p u t)
+      ![mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) (fun u ↦ cornerLift A c p u t) u 1] =
+      -cornerCoeff A c p t u := by
+  rw [cornerCoeff, neg_neg]
+
+/-- The form vanishes on the velocity `∂ₜ σ`, as the transport along the second edge is
+horizontal. -/
+private theorem apply_mfderiv_cornerLift_snd (s t : ℝ) :
+    A.val (cornerLift A c p s t) ![mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) (cornerLift A c p s) t 1] = 0 := by
+  have h : cornerLift A c p s = horizontalLift A (c s) 0 (horizontalLift A (fun u ↦ c u 0) 0 p s) :=
+    funext fun t ↦ by rw [cornerLift]
+  rw [h]
+  exact mem_horizontalDistribution.1 ((isHorizontalMap_horizontalLift A (c s) 0 _).mfderiv_mem t 1)
+
+/-! The next two lemmas restate the formulas for `Manifold.curveVelocity`, the derivative in the
+direction `1`. Here and below the directions `(1, 0)` and `(0, 1)` of the plane are used as tangent
+vectors, as `TangentSpace 𝓘(ℝ, ℝ × ℝ) y` is by definition `ℝ × ℝ`. Since `rw` does not see through
+this definition, equations between such derivatives are composed with `Eq.trans`. -/
 
 /-- The velocity of `u ↦ σ (u, b)` is the partial derivative of `σ` in the first direction. -/
 private theorem mfderiv_cornerLift_fst
@@ -180,7 +203,7 @@ private theorem mfderiv_cornerLift_fst
     (a b : ℝ) :
     mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) (fun u ↦ cornerLift A c p u b) a 1 =
       mfderiv 𝓘(ℝ, ℝ × ℝ) (IB.prod IG) (fun y : ℝ × ℝ ↦ cornerLift A c p y.1 y.2) (a, b) (1, 0) :=
-  (Manifold.curveVelocity_apply).symm.trans (Manifold.curveVelocity_eq_mfderiv_fst
+  Manifold.curveVelocity_apply.symm.trans (Manifold.curveVelocity_eq_mfderiv_fst
     (f := cornerLift A c p) ((hσ (a, b)).mdifferentiableAt (by simp)))
 
 /-- The velocity of `u ↦ σ (a, u)` is the partial derivative of `σ` in the second direction. -/
@@ -189,7 +212,7 @@ private theorem mfderiv_cornerLift_snd
     (a b : ℝ) :
     mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) (cornerLift A c p a) b 1 =
       mfderiv 𝓘(ℝ, ℝ × ℝ) (IB.prod IG) (fun y : ℝ × ℝ ↦ cornerLift A c p y.1 y.2) (a, b) (0, 1) :=
-  (Manifold.curveVelocity_apply).symm.trans (Manifold.curveVelocity_eq_mfderiv_snd
+  Manifold.curveVelocity_apply.symm.trans (Manifold.curveVelocity_eq_mfderiv_snd
     (f := cornerLift A c p) ((hσ (a, b)).mdifferentiableAt (by simp)))
 
 /-- The exterior derivative of `A` on the partial derivatives of `σ` at the origin is the derivative
@@ -202,37 +225,35 @@ private theorem deriv_cornerCoeff_eq_mextDeriv
         mfderiv 𝓘(ℝ, ℝ × ℝ) (IB.prod IG) (fun y : ℝ × ℝ ↦ cornerLift A c p y.1 y.2) (0, 0)
           (0, 1)] := by
   set σ : ℝ × ℝ → ManifoldTotalSpace G P := fun y ↦ cornerLift A c p y.1 y.2
+  -- `A (∂ₜ σ) = 0`.
   have hAt : (fun y : ℝ × ℝ ↦ A.val (σ y) ![mfderiv 𝓘(ℝ, ℝ × ℝ) (IB.prod IG) σ y (0, 1)]) =
-      fun _ ↦ 0 := funext fun y ↦ by
-    have h := mem_horizontalDistribution.1 ((isHorizontalMap_horizontalLift A (c y.1) 0
-      (horizontalLift A (fun u ↦ c u 0) 0 p y.1)).mfderiv_mem y.2 1)
-    exact (congrArg (fun a ↦ A.val (σ y) ![a]) (mfderiv_cornerLift_snd hσ y.1 y.2)).symm.trans h
+      fun _ ↦ 0 := by
+    funext y
+    have h := apply_mfderiv_cornerLift_snd (A := A) (c := c) (p := p) y.1 y.2
+    rw [mfderiv_cornerLift_snd hσ] at h
+    exact h
+  -- `A (∂ₛ σ) = -a`, where `a` is the coefficient.
   have hAs : (fun y : ℝ × ℝ ↦ A.val (σ y) ![mfderiv 𝓘(ℝ, ℝ × ℝ) (IB.prod IG) σ y (1, 0)]) =
-      fun y ↦ -cornerCoeff A c p y.2 y.1 := funext fun y ↦
-    (congrArg (fun a ↦ A.val (σ y) ![a]) (mfderiv_cornerLift_fst hσ y.1 y.2)).symm.trans
-      (neg_neg _).symm
-  have hd : mextDeriv A.val (σ (0, 0)) ![mfderiv 𝓘(ℝ, ℝ × ℝ) (IB.prod IG) σ (0, 0) (1, 0),
-      mfderiv 𝓘(ℝ, ℝ × ℝ) (IB.prod IG) σ (0, 0) (0, 1)] =
-      fderiv ℝ (fun y ↦ A.val (σ y) ![mfderiv 𝓘(ℝ, ℝ × ℝ) (IB.prod IG) σ y (0, 1)]) (0, 0) (1, 0) -
-        fderiv ℝ (fun y ↦ A.val (σ y) ![mfderiv 𝓘(ℝ, ℝ × ℝ) (IB.prod IG) σ y (1, 0)]) (0, 0)
-          (0, 1) :=
-    hσ.mextDeriv_apply_mfderiv_pair A (0, 0) (1, 0) (0, 1)
+      fun y ↦ -cornerCoeff A c p y.2 y.1 := by
+    funext y
+    have h := apply_mfderiv_cornerLift_fst (A := A) (c := c) (p := p) y.2 y.1
+    rw [mfderiv_cornerLift_fst hσ] at h
+    exact h
+  -- The exterior derivative is `∂ₛ (A (∂ₜ σ)) - ∂ₜ (A (∂ₛ σ))`.
+  have hd := hσ.mextDeriv_apply_mfderiv_pair A (0, 0) (1, 0) (0, 1)
   rw [hAt, hAs] at hd
-  have hd₀ : fderiv ℝ (fun _ : ℝ × ℝ ↦ (0 : EG)) (0, 0) (1, 0) = 0 := by
-    rw [fderiv_const_apply, zero_apply]
-  have hd' := hd.trans ((congrArg (fun a : EG ↦
-    a - fderiv ℝ (fun y : ℝ × ℝ ↦ -cornerCoeff A c p y.2 y.1) (0, 0) (0, 1)) hd₀).trans
-      (zero_sub _))
-  have hg : Differentiable ℝ fun y : ℝ × ℝ ↦ -cornerCoeff A c p y.2 y.1 :=
-    (ha.comp (contDiff_snd.prodMk contDiff_fst)).neg.differentiable (by simp)
-  have hgt : HasDerivAt (fun t ↦ -cornerCoeff A c p t 0)
-      (fderiv ℝ (fun y : ℝ × ℝ ↦ -cornerCoeff A c p y.2 y.1) (0, 0) (0, 1)) 0 :=
-    hasDerivAt_slice_right (u := fun y : ℝ × ℝ ↦ -cornerCoeff A c p y.2 y.1) (hg (0, 0))
-  have hcoeff : HasDerivAt (fun t ↦ cornerCoeff A c p t 0)
-      (-fderiv ℝ (fun y : ℝ × ℝ ↦ -cornerCoeff A c p y.2 y.1) (0, 0) (0, 1)) 0 :=
-    hgt.neg.congr_of_eventuallyEq
-      (Eventually.of_forall fun t ↦ (neg_neg (cornerCoeff A c p t 0)).symm)
-  exact hcoeff.deriv.trans hd'.symm
+  -- This difference is `∂ₜ a`. It is computed apart from `hd`, where the directions `(1, 0)` and
+  -- `(0, 1)` are also used as tangent vectors, which blocks `rw`.
+  have hdiff : fderiv ℝ (fun _ : ℝ × ℝ ↦ (0 : EG)) (0, 0) (1, 0) -
+      fderiv ℝ (fun y : ℝ × ℝ ↦ -cornerCoeff A c p y.2 y.1) (0, 0) (0, 1) =
+        fderiv ℝ (fun y : ℝ × ℝ ↦ cornerCoeff A c p y.2 y.1) (0, 0) (0, 1) := by
+    rw [fderiv_const_apply, zero_apply, zero_sub, fderiv_fun_neg, neg_apply, neg_neg]
+  -- The partial derivative `∂ₜ a` is the derivative along the slice `s = 0`.
+  have ha' : Differentiable ℝ fun y : ℝ × ℝ ↦ cornerCoeff A c p y.2 y.1 :=
+    (ha.comp (contDiff_snd.prodMk contDiff_fst)).differentiable (by simp)
+  have hslice := hasDerivAt_slice_right (u := fun y : ℝ × ℝ ↦ cornerCoeff A c p y.2 y.1)
+    (ha' (0, 0))
+  exact hslice.deriv.trans (hd.trans hdiff).symm
 
 end Corner
 
@@ -318,14 +339,17 @@ private theorem holonomy_rectangleLoop_eq_inv (hA : IsConnectionForm A)
         op (rightEvolution IG G (cornerCoeff A c p t) 0 s * 1) • cornerLift A c p s t :=
       congrFun (hA.horizontalLift_op_smul_eq_op_rightEvolution_smul (γ := fun u ↦ c u t)
         (σ := fun u ↦ cornerLift A c p u t) (hσ.mdifferentiable one_ne_zero)
-        (fun u ↦ hA.proj_cornerLift hc₂ hp u t) ha (fun _ ↦ rfl) 0 1) s
-    rw [op_one, one_smul, cornerLift_zero_left, mul_one] at h
-    exact h
-  have h₁ : horizontalLift A (twoEdgePath c s t) 0 p 1 = cornerLift A c p s t :=
-    hA.horizontalLift_twoEdgePath hc₂ hp s t
+        (fun u ↦ hA.proj_cornerLift hc₂ hp u t) ha (fun _ ↦ by rw [cornerCoeff]) 0 1) s
+    have hswap : cornerLift A (fun b a ↦ c a b) p t s =
+        horizontalLift A (fun u ↦ c u t) 0 (horizontalLift A (c 0) 0 p t) s := by rw [cornerLift]
+    rw [hswap, ← cornerLift_zero_left]
+    rwa [op_one, one_smul, mul_one] at h
+  have h₁ : horizontalLift A (twoEdgePath c s t) 0 p 1 = cornerLift A c p s t := by
+    rw [cornerLift, hA.horizontalLift_twoEdgePath hc₂ hp s t]
   have h₂ : horizontalLift A (twoEdgePath (fun b a ↦ c a b) t s) 0 p 1 =
-      cornerLift A (fun b a ↦ c a b) p t s :=
-    hA.horizontalLift_twoEdgePath (c := fun b a ↦ c a b) (hc'.of_le (by norm_cast)) hp t s
+      cornerLift A (fun b a ↦ c a b) p t s := by
+    rw [cornerLift, hA.horizontalLift_twoEdgePath (c := fun b a ↦ c a b)
+      (hc'.of_le (by norm_cast)) hp t s]
   have key := hA.horizontalLift_eq_op_holonomy_curveConcat_smul (x₀ := p) hγ hγ' (b := c s t)
     (twoEdgePath_zero c s t) (fun _ hτ ↦ twoEdgePath_of_one_le c s t hτ)
     (twoEdgePath_zero (fun b a ↦ c a b) t s)
@@ -411,6 +435,7 @@ private theorem contMDiff_cornerLift (hA : IsConnectionForm A)
   have hπ : ContDiff ℝ ∞ fun x : (F × ℝ) × ℝ ↦ ((x.1.1, x.2), x.1.2) :=
     ((contDiff_fst.comp contDiff_fst).prodMk contDiff_snd).prodMk
       (contDiff_snd.comp contDiff_fst)
+  simp only [cornerLift]
   exact hL.comp hπ.contMDiff
 
 /-- The coefficient of the group equation is smooth in the rectangle and in parameters. -/
@@ -421,6 +446,7 @@ private theorem contDiff_cornerCoeff (hA : IsConnectionForm A)
   have hle : ((⊤ : ℕ∞) : ℕ∞ω) + 1 ≤ ∞ := by exact_mod_cast le_top
   have h := (A.contDiffOn_apply_mfderiv_param (n := ⊤) isOpen_univ
     ((hA.contMDiff_cornerLift hc hp hpc).of_le hle).contMDiffOn).neg
+  simp only [cornerCoeff]
   exact contDiffOn_univ.1 h
 
 /-- The right evolution which gives the holonomy is smooth in the rectangle and in parameters. -/
@@ -453,6 +479,7 @@ omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
 private theorem cornerLog_zero_right (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
     (c : ℝ → ℝ → B) (p : ManifoldTotalSpace G P) (s : ℝ) : cornerLog A c p s 0 = 0 := by
   rw [cornerLog, cornerCoeff_zero]
+  -- The zero of `EG` is that of `GroupLieAlgebra IG G`, see `cornerLog`.
   have hone : rightEvolution IG G (fun _ ↦ (0 : EG)) 0 s = 1 := by
     have h := rightEvolution_const (I := IG) (G := G) (0 : GroupLieAlgebra IG G) 0 s
     rw [smul_zero, mulInvariantExp_zero] at h
@@ -465,6 +492,7 @@ omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
 private theorem cornerLog_zero_left (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
     (c : ℝ → ℝ → B) (p : ManifoldTotalSpace G P) (t : ℝ) : cornerLog A c p 0 t = 0 := by
   rw [cornerLog, rightEvolution_self]
+  -- The zero of `EG` is that of `GroupLieAlgebra IG G`, see `cornerLog`.
   exact mulInvariantLog_one
 
 /-- **The logarithm to second order.** The logarithm of the right evolution is `s t F_A (v, w)`, up
@@ -497,8 +525,9 @@ private theorem exists_norm_cornerLog_sub_le (hA : IsConnectionForm A)
     rw [rightEvolution_self]
     exact contMDiffAt_mulInvariantLog_one
   have hf : ContDiffAt ℝ 3
-      (fun x : F × ℝ × ℝ ↦ cornerLog A (c x.1) (p x.1) x.2.1 x.2.2) (z₀, 0, 0) :=
-    (contMDiffAt_iff_contDiffAt.1
+      (fun x : F × ℝ × ℝ ↦ cornerLog A (c x.1) (p x.1) x.2.1 x.2.2) (z₀, 0, 0) := by
+    unfold cornerLog
+    exact (contMDiffAt_iff_contDiffAt.1
       (hlog.comp (z₀, (0 : ℝ), (0 : ℝ)) (hE (z₀, 0, 0)))).of_le (by norm_cast)
   obtain ⟨C, hC⟩ := hf.exists_norm_sub_smul_deriv_deriv_le
     (Eventually.of_forall fun x ↦ cornerLog_zero_right A (c x.1) (p x.1) x.2.1)
@@ -514,8 +543,10 @@ private theorem exists_norm_cornerLog_sub_le (hA : IsConnectionForm A)
     have hat (t : ℝ) : ContDiff ℝ 1 (cornerCoeff A (c z) (p z) t) :=
       ((ha z).comp ((contDiff_const (c := t)).prodMk contDiff_id)).of_le (by norm_cast)
     have h : (fun t ↦ deriv (fun s ↦ cornerLog A (c z) (p z) s t) 0) =
-        fun t ↦ cornerCoeff A (c z) (p z) t 0 := funext fun t ↦
-      ((hat t).contDiffAt.hasDerivAt_mulInvariantLog_rightEvolution (I := IG) (G := G)).deriv
+        fun t ↦ cornerCoeff A (c z) (p z) t 0 := by
+      funext t
+      unfold cornerLog
+      exact ((hat t).contDiffAt.hasDerivAt_mulInvariantLog_rightEvolution (I := IG) (G := G)).deriv
     rw [h]
     exact hA.deriv_cornerCoeff_zero β (contMDiff_member hc z) (hpc z) hv hw hcv hcw (hσ z) (ha z)
   refine ⟨C, hC.mono fun x hx v w hv hw hcv hcw ↦ ?_⟩
@@ -564,7 +595,8 @@ private theorem exists_eventually_holonomy_rectangleLoop_eq (hA : IsConnectionFo
     abel
   refine ⟨-(cornerLog A (c x.1) (p x.1) x.2.1 x.2.2 - (x.2.1 * x.2.2) • K),
     by rwa [norm_neg], ?_⟩
-  -- `GroupLieAlgebra IG G` is definitionally the model space `EG`, where `he` is stated.
+  -- `GroupLieAlgebra IG G` is by definition the model space `EG`. The argument of the exponential
+  -- is the negative of the logarithm, which `cornerLog` reads in `EG`, where `he` is stated.
   rw [hA.holonomy_rectangleLoop_eq_inv (contMDiff_member hc x.1) (hpc x.1) _ _ hσ ha, ← hxe,
     ← mulInvariantExp_neg]
   exact congrArg (fun a : EG ↦ mulInvariantExp (I := IG) (G := G) (a : GroupLieAlgebra IG G)) he
@@ -690,8 +722,11 @@ theorem gaugeCurvature_apply_eq_zero_of_frequently_holonomy_eq_one (hA : IsConne
     rw [norm_smul, norm_neg, Real.norm_of_nonneg hδ2.le]
   have hmem : -δ ^ 2 • K + r ∈ U := hρU <| mem_ball_zero_iff.2 <|
     ((norm_add_le _ _).trans (add_le_add hnorm.le hr)).trans_lt hδρ
-  have hzero : -δ ^ 2 • K + r = 0 := hinj hmem (mem_of_mem_nhds hU)
-    ((hexp.symm.trans hδ).trans (mulInvariantExp_zero (I := IG) (G := G)).symm)
+  -- `hinj` is about the exponential on `EG`, which `GroupLieAlgebra IG G` is by definition.
+  have hone : mulInvariantExp (I := IG) (G := G) ((-δ ^ 2 • K + r : EG) : GroupLieAlgebra IG G) =
+      mulInvariantExp (I := IG) (G := G) (0 : GroupLieAlgebra IG G) := by
+    rw [← hexp, hδ, mulInvariantExp_zero]
+  have hzero : -δ ^ 2 • K + r = 0 := hinj hmem (mem_of_mem_nhds hU) hone
   have hKr : δ ^ 2 * ‖K‖ ≤ δ ^ 2 * (C * |δ|) := by
     rw [← hnorm, eq_neg_of_add_eq_zero_left hzero, norm_neg]
     refine hr.trans_eq ?_
@@ -726,25 +761,35 @@ theorem gaugeCurvature_eq_zero_of_holonomy_rectangleLoop [IB.Boundaryless] [IG.B
       (proj G P x) BoundarylessManifold.isInteriorPoint L
     have hfd : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) IB f (0, 0) :=
       (hf (0, 0)).mdifferentiableAt (by simp)
+    -- The velocities of `f` along the axes are its partial derivatives, which are `L (1, 0)` and
+    -- `L (0, 1)`. The points `f (0, 0)` and `proj G P x` are only propositionally equal, so tangent
+    -- vectors at them are compared in the model space `EB`, which both tangent spaces are by
+    -- definition. Hence the equations are composed with `Eq.trans` and not by `rw`.
     have h₁ : mfderiv 𝓘(ℝ, ℝ) IB (fun u ↦ f (u, 0)) 0 1 =
         mfderiv (IB.prod IG) IB (proj G P) x v :=
-      ((Manifold.curveVelocity_apply).symm.trans
+      (Manifold.curveVelocity_apply.symm.trans
         (Manifold.curveVelocity_eq_mfderiv_fst (f := fun a b ↦ f (a, b)) hfd)).trans
         ((hfL (1, 0)).trans hL₁)
     have h₂ : mfderiv 𝓘(ℝ, ℝ) IB (fun u ↦ f (0, u)) 0 1 =
         mfderiv (IB.prod IG) IB (proj G P) x w :=
-      ((Manifold.curveVelocity_apply).symm.trans
+      (Manifold.curveVelocity_apply.symm.trans
         (Manifold.curveVelocity_eq_mfderiv_snd (f := fun a b ↦ f (a, b)) hfd)).trans
         ((hfL (0, 1)).trans hL₂)
     exact hA.gaugeCurvature_apply_eq_zero_of_frequently_holonomy_eq_one β
       (c := fun a b ↦ f (a, b)) hf hf₀.symm hv hw h₁ h₂ (hhol (fun a b ↦ f (a, b)) hf x hf₀.symm)
   refine SmoothBundleForm.ext_eval₂ fun x v w ↦ ?_
   rw [SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_zero]
-  have h := hhor x _ _
+  -- Subtracting their vertical parts makes `v` and `w` horizontal and does not change the
+  -- curvature. The vertical parts are given by the values of `A`, which are in `EG`, as elements of
+  -- `GroupLieAlgebra IG G`, which is `EG` by definition.
+  let ξ : GroupLieAlgebra IG G := A.val x ![v]
+  let ζ : GroupLieAlgebra IG G := A.val x ![w]
+  have h : (gaugeCurvature β A).val x ![v - rightFundamentalVectorField (IB.prod IG) ξ x,
+      w - rightFundamentalVectorField (IB.prod IG) ζ x] = 0 := hhor x _ _
     (mem_horizontalDistribution.2 (hA.apply_sub_rightFundamentalVectorField_eq_zero x v))
     (mem_horizontalDistribution.2 (hA.apply_sub_rightFundamentalVectorField_eq_zero x w))
-  exact ((gaugeCurvature_apply_sub_rightFundamentalVectorField_right hβ hA x _ _ w).trans
-    (gaugeCurvature_apply_sub_rightFundamentalVectorField hβ hA x _ v w)).symm.trans h
+  rwa [gaugeCurvature_apply_sub_rightFundamentalVectorField_right hβ hA,
+    gaugeCurvature_apply_sub_rightFundamentalVectorField hβ hA] at h
 
 end Square
 

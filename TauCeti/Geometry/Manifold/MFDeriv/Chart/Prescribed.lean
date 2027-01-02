@@ -91,8 +91,11 @@ theorem exists_contMDiff_mfderiv_eq [HasContDiffBump V] {n : ℕ∞} [IsManifold
   have h₁ := hfd.hasMFDerivAt.hasFDerivAt_extChartAt_comp_of_eq hf0
   have h₂ : HasFDerivAt (c ∘ (c.symm ∘ l)) L' 0 :=
     hl'.congr_of_eventuallyEq (Filter.Eventually.of_forall fun v ↦ c.right_inv (hlT v))
+  -- The tangent spaces are by definition the model spaces, so the derivative of `c.symm ∘ l` is
+  -- compared with `L` as a continuous linear map from `V` to `E`.
+  have hderiv : (mfderiv 𝓘(ℝ, V) I (c.symm ∘ l) 0 : V →L[ℝ] E) = L' :=
+    HasFDerivAt.unique (𝕜 := ℝ) (E := V) (F := E) h₁ h₂
   exact ⟨c.symm ∘ l, hf0, (contMDiffOn_extChartAt_symm p).comp_contMDiff hl.contMDiff hlT,
-    fun v ↦ congrArg (fun T : V →L[ℝ] E ↦ T v)
-      (HasFDerivAt.unique (𝕜 := ℝ) (E := V) (F := E) h₁ h₂)⟩
+    fun v ↦ DFunLike.congr_fun hderiv v⟩
 
 end TauCeti.Manifold

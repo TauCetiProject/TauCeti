@@ -60,18 +60,32 @@ theorem _root_.ContMDiffAt.mextDeriv_apply_mfderiv_pair {φ : RoughForm I M F 1}
     mextDeriv φ (f x) ![mfderiv 𝓘(ℝ, V) I f x v, mfderiv 𝓘(ℝ, V) I f x w] =
       fderiv ℝ (fun y ↦ φ (f y) ![mfderiv 𝓘(ℝ, V) I f y w]) x v -
         fderiv ℝ (fun y ↦ φ (f y) ![mfderiv 𝓘(ℝ, V) I f y v]) x w := by
-  set η : RoughForm 𝓘(ℝ, V) V F 1 := mpullback 𝓘(ℝ, V) I f φ
-  have hη : DifferentiableAt ℝ (E := V) (F := V [⋀^Fin 1]→L[ℝ] F) η x :=
+  -- The fibre of the pullback `f^* φ` at `y` consists of alternating maps on
+  -- `TangentSpace 𝓘(ℝ, V) y`, which is by definition `V`. So `f^* φ` is also a function `η` from
+  -- `V` to the fixed normed space `V [⋀^Fin 1]→L[ℝ] F`, and only in this form does the calculus on
+  -- `V` apply to it.
+  let η : V → V [⋀^Fin 1]→L[ℝ] F := mpullback 𝓘(ℝ, V) I f φ
+  have hη : DifferentiableAt ℝ η x :=
     (hφ.contDiffAt_mpullback hf one_add_one_eq_two.le).differentiableAt one_ne_zero
-  -- The coefficient of the pullback `f^* φ` in the direction `u` is `φ(∂_u f)`.
-  have hval (u : V) : (fun y : V ↦ (η : V → V [⋀^Fin 1]→L[ℝ] F) y fun _ ↦ u) =
-      fun y ↦ φ (f y) ![mfderiv 𝓘(ℝ, V) I f y u] := funext fun y ↦
-    (congrArg (η y) (Matrix.vec_single_eq_const u).symm).trans (mpullback_apply_one f φ y u)
-  have hflat := (extDeriv_apply_pair_of_differentiableAt hη v w).trans
-    (congrArg₂ (· - ·) (congrArg (fun g : V → F ↦ fderiv ℝ g x v) (hval w))
-      (congrArg (fun g : V → F ↦ fderiv ℝ g x w) (hval v)))
-  exact (mpullback_apply_pair f (mextDeriv φ) x v w).symm.trans ((congrArg (· ![v, w])
-    ((mpullback_mextDeriv_at hf hφ).trans (mextDeriv_eq_extDeriv η x))).trans hflat)
+  -- The coefficient of the pullback in the direction `u` is `φ(∂_u f)`.
+  have hval (u y : V) : η y (fun _ ↦ u) = φ (f y) ![mfderiv 𝓘(ℝ, V) I f y u] := by
+    rw [← Matrix.vec_single_eq_const]
+    exact mpullback_apply_one f φ y u
+  -- Evaluate the pullback of `dφ` on the pair, and use naturality of the exterior derivative.
+  have h₁ : mextDeriv φ (f x) ![mfderiv 𝓘(ℝ, V) I f x v, mfderiv 𝓘(ℝ, V) I f x w] =
+      mextDeriv (mpullback 𝓘(ℝ, V) I f φ) x ![v, w] := by
+    rw [← mpullback_mextDeriv_at hf hφ]
+    exact (mpullback_apply_pair f (mextDeriv φ) x v w).symm
+  -- On `V` the exterior derivative of `f^* φ` is that of `η`. The two sides are alternating maps on
+  -- `TangentSpace 𝓘(ℝ, V) x` and on `V`, so they are compared after evaluation.
+  have h₂ : mextDeriv (mpullback 𝓘(ℝ, V) I f φ) x ![v, w] = extDeriv η x ![v, w] :=
+    congrArg (· ![v, w]) (mextDeriv_eq_extDeriv (mpullback 𝓘(ℝ, V) I f φ) x)
+  -- The formula on `V`, with the coefficients of `η`.
+  have h₃ : extDeriv η x ![v, w] =
+      fderiv ℝ (fun y ↦ φ (f y) ![mfderiv 𝓘(ℝ, V) I f y w]) x v -
+        fderiv ℝ (fun y ↦ φ (f y) ![mfderiv 𝓘(ℝ, V) I f y v]) x w := by
+    simp only [extDeriv_apply_pair_of_differentiableAt hη, hval]
+  exact h₁.trans (h₂.trans h₃)
 
 /-- The exterior derivative of a smooth one-form on two partial derivatives of a smooth map from a
 normed space: `dφ(∂_v f, ∂_w f) = ∂_v (φ(∂_w f)) - ∂_w (φ(∂_v f))`. -/
