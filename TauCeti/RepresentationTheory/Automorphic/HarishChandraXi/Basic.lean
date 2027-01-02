@@ -8,16 +8,16 @@ module
 public import Mathlib.MeasureTheory.Group.ModularCharacter
 public import TauCeti.MeasureTheory.Group.Convolution.SphericalFunction
 public import TauCeti.RepresentationTheory.Compact.Haar
+public import TauCeti.RepresentationTheory.EquivariantExtension
+public import TauCeti.RepresentationTheory.LinearCharacter.Basic
+public import TauCeti.Topology.Algebra.Group.Subgroup
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.MeasureTheory.Group.ModularCharacter
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Subgroup
-import TauCeti.RepresentationTheory.EquivariantExtension
-import TauCeti.RepresentationTheory.LinearCharacter.Basic
 import TauCeti.Topology.Algebra.Group.Pointwise
-import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Group.Subgroup.LocallyCompact
 
 /-!
@@ -56,8 +56,9 @@ For `G = P K`:
 
 For `G = P K` Hausdorff and second countable:
 
-* `Subgroup.harishChandraXi_eq_modularCharacter_mul_inv`: `Ξ(g) = δ_G(g) Ξ(g⁻¹)`. If `G` is
-  unimodular, then `Ξ(g⁻¹) = Ξ(g)` (`Subgroup.harishChandraXi_inv`) and `Ξ(g) ≤ 1`
+* `Subgroup.harishChandraXi_eq_modularCharacter_mul_inv`: `Ξ(g) = δ_G(g) Ξ(g⁻¹)`, and
+  `Subgroup.harishChandraXi_le_sqrt_modularCharacter`: `Ξ(g) ≤ δ_G(g)^{1/2}`. If `G` is unimodular,
+  then `Ξ(g⁻¹) = Ξ(g)` (`Subgroup.harishChandraXi_inv`) and `Ξ(g) ≤ 1`
   (`Subgroup.harishChandraXi_le_one`).
 * `Subgroup.exists_harishChandraXi_mul_mul_le`: `Ξ(s₁ g s₂) ≤ C Ξ(g)` for `s₁` and `s₂` in compact
   sets.
@@ -108,15 +109,16 @@ def harishChandraRho (P K : Subgroup G) [LocallyCompactSpace ↥P] : G → ℝ :
 
 variable (P K : Subgroup G) [LocallyCompactSpace ↥P]
 
-/-- The modular character of `P` agrees on elements that differ by an element of the closure of the
-compact subgroup `K`. -/
-private theorem modularCharacter_eq_of_inv_mul_mem [CompactSpace ↥K] {p q : ↥P}
-    (h : (q : G)⁻¹ * p ∈ K.topologicalClosure) : modularCharacter p = modularCharacter q := by
-  have hK : IsCompact (K : Set G) := isCompact_iff_compactSpace.mpr inferInstance
-  have hPK : IsCompact ((K.topologicalClosure.subgroupOf P : Subgroup ↥P) : Set ↥P) :=
-    P.isCompact_preimage_coe hK.closure isClosed_closure
-  have h1 := TauCeti.modularCharacter_eq_one_of_mem_of_isCompact (k := q⁻¹ * p) hPK h
-  rw [← mul_inv_cancel_left q p, map_mul, h1, mul_one]
+/-- The definition of `ρ` as the extension by `0` of the function `p K ↦ δ_P(p)` on the image of `P`
+in `G ⧸ K`, with `δ_P` as a one-dimensional real representation of `P`. It holds for every `K`; if
+`K` is not compact, a coset can contain elements of `P` with different `δ_P`, and
+`Representation.cosetExtension_def` says which value is taken. -/
+theorem harishChandraRho_def (g : G) :
+    P.harishChandraRho K g =
+      (Representation.ofLinearCharacter
+        (NNReal.toRealHom.toMonoidHom.comp (modularCharacter (G := ↥P))).toHomUnits).cosetExtension
+          P.subtype (fun _ : Unit ↦ 1) K (fun _ ↦ 1) g := by
+  rw [harishChandraRho, modularRepresentation]
 
 omit [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace ↥P] in
 private theorem mk_mul_one_eq_mk_iff {p : ↥P} {g : G} :
@@ -156,9 +158,10 @@ variable [CompactSpace ↥K]
 private theorem cosetCompatible_modularRepresentation :
     (modularRepresentation P).CosetCompatible P.subtype (fun _ : Unit ↦ 1) K fun _ ↦ 1 :=
   (Representation.cosetCompatible_iff _ _ _ _ _).mpr fun p _ _ hp ↦ by
-    have h := P.modularCharacter_eq_of_inv_mul_mem K (p := p) (q := 1)
+    have h := modularCharacter_eq_one_of_coe_mem_topologicalClosure (a := p)
+      (isCompact_iff_compactSpace.mpr ‹CompactSpace ↥K›)
       (K.le_topologicalClosure (by simpa using hp))
-    rw [modularRepresentation_apply, h, map_one, NNReal.coe_one, one_mul]
+    rw [modularRepresentation_apply, h, NNReal.coe_one, one_mul]
 
 /-- `ρ(p g) = δ_P(p) ρ(g)` for `p ∈ P`. -/
 theorem harishChandraRho_mul_left (p : ↥P) (g : G) :
@@ -178,6 +181,7 @@ theorem harishChandraRho_mul (p : ↥P) {k : G} (hk : k ∈ K) :
     P.harishChandraRho_one K, mul_one]
 
 /-- `ρ(p) = δ_P(p)` for `p ∈ P`. -/
+@[simp]
 theorem harishChandraRho_coe (p : ↥P) : P.harishChandraRho K p = (modularCharacter p : ℝ) := by
   simpa using P.harishChandraRho_mul K p K.one_mem
 
@@ -215,7 +219,8 @@ theorem continuous_harishChandraRho (hPK : (P : Set G) * (K : Set G) = univ) :
     refine h.mpr (K.le_topologicalClosure ?_)
     rw [eq_mul_inv_of_mul_eq (hpk g)]
     simpa [mul_assoc] using K.mul_mem l.property (K.inv_mem (k g).property)
-  rw [hρ g, P.modularCharacter_eq_of_inv_mul_mem K hmem, funext hρ]
+  rw [hρ g, modularCharacter_eq_of_inv_mul_mem_topologicalClosure
+    (isCompact_iff_compactSpace.mpr ‹CompactSpace ↥K›) hmem, funext hρ]
   exact ((NNReal.continuous_coe.comp TauCeti.continuous_modularCharacter).tendsto q).comp hq
 
 /-- If `G = P K'`, then `ρ_K ≤ C ρ_{K'}` for a positive constant `C`. -/
@@ -361,9 +366,11 @@ theorem harishChandraXi_eq_one_of_modularCharacter_eq_one
 
 omit P [LocallyCompactSpace ↥P] in
 /-- If `G` is unimodular (for instance compact), then `Ξ = 1` for `P = G`. -/
-theorem harishChandraXi_top_eq_one [LocallyCompactSpace G] [LocallyCompactSpace ↥(⊤ : Subgroup G)]
+theorem harishChandraXi_top_eq_one [LocallyCompactSpace G]
     (hG : (modularCharacter : G →* ℝ≥0) = 1) (g : G) :
+    haveI := (topContinuousMulEquiv (G := G)).toHomeomorph.locallyCompactSpace_iff.2 inferInstance
     (⊤ : Subgroup G).harishChandraXi K g = 1 := by
+  have := (topContinuousMulEquiv (G := G)).toHomeomorph.locallyCompactSpace_iff.2 inferInstance
   refine harishChandraXi_eq_one_of_modularCharacter_eq_one ⊤ K
     (by rw [coe_top, univ_mul_of_one_mem K.one_mem]) (MonoidHom.ext fun p ↦ ?_) g
   rw [← (topContinuousMulEquiv (G := G)).modularCharacter_apply p, hG, one_apply, one_apply]
@@ -434,11 +441,13 @@ theorem harishChandraXi_inv [LocallyCompactSpace G] (hG : (modularCharacter : G 
     P.harishChandraXi K g⁻¹ = P.harishChandraXi K g := by
   rw [P.harishChandraXi_eq_modularCharacter_mul_inv K hPK g, hG, one_apply, NNReal.coe_one, one_mul]
 
-/-- If `G = P K` is unimodular, then `Ξ(g) ≤ 1`. -/
-theorem harishChandraXi_le_one [LocallyCompactSpace G] (hG : (modularCharacter : G →* ℝ≥0) = 1)
-    (hPK : (P : Set G) * (K : Set G) = univ) (g : G) : P.harishChandraXi K g ≤ 1 := by
-  have hρ : ∫ k : ↥K, P.harishChandraRho K ((k : G) * g) ∂TauCeti.haarProb ↥K = 1 := by
-    rw [P.integral_mul_right_eq_of_modularCharacter_smul K hG hPK (TauCeti.haarProb ↥K)
+/-- If `G = P K`, then `Ξ(g) ≤ δ_G(g)^{1/2}`. -/
+theorem harishChandraXi_le_sqrt_modularCharacter [LocallyCompactSpace G]
+    (hPK : (P : Set G) * (K : Set G) = univ) (g : G) :
+    P.harishChandraXi K g ≤ √(modularCharacter g : ℝ) := by
+  have hρ : ∫ k : ↥K, P.harishChandraRho K ((k : G) * g) ∂TauCeti.haarProb ↥K =
+      modularCharacter g := by
+    rw [P.integral_mul_right_eq_modularCharacter_smul K hPK (TauCeti.haarProb ↥K)
       (P.continuous_harishChandraRho K hPK) (P.harishChandraRho_mul_left K) g]
     simp [fun k : ↥K ↦ P.harishChandraRho_eq_one_of_mem K k.property]
   have hint : Integrable (fun k : ↥K ↦ P.harishChandraRho K ((k : G) * g))
@@ -448,7 +457,12 @@ theorem harishChandraXi_le_one [LocallyCompactSpace G] (hG : (modularCharacter :
     Real.continuous_sqrt.continuousOn isClosed_Ici
     (.of_forall fun k : ↥K ↦ P.harishChandraRho_nonneg K ((k : G) * g)) hint
     (P.continuous_sqrt_harishChandraRho_mul K hPK g).integrable_of_compactSpace
-  rwa [← harishChandraXi_def, hρ, Real.sqrt_one] at h
+  rwa [← harishChandraXi_def, hρ] at h
+
+/-- If `G = P K` is unimodular, then `Ξ(g) ≤ 1`. -/
+theorem harishChandraXi_le_one [LocallyCompactSpace G] (hG : (modularCharacter : G →* ℝ≥0) = 1)
+    (hPK : (P : Set G) * (K : Set G) = univ) (g : G) : P.harishChandraXi K g ≤ 1 := by
+  simpa [hG] using P.harishChandraXi_le_sqrt_modularCharacter K hPK g
 
 /-- **Two-sided translates of `Ξ` by compact sets**: if `G = P K` and `S₁, S₂ ⊆ G` are compact,
 there is `C > 0` such that `Ξ(s₁ g s₂) ≤ C Ξ(g)` for all `g ∈ G`, `s₁ ∈ S₁` and `s₂ ∈ S₂`. -/
