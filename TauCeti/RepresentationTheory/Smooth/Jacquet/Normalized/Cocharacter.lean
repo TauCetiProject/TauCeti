@@ -81,7 +81,7 @@ theorem normalizedJacquetFunctor_obj_obj_ρ_apply_mk {A : Type u} [CommRing A]
         Coinvariants.mk (((resFunctor A (⟨(parabolic F l).subtype, continuous_subtypeVal⟩ :
           parabolic F l →ₜ* WithConv (H →ₐ[F] F))).obj V).obj.ρ.comp
             ((unipotent F l).subgroupOf (parabolic F l)).subtype) (V.obj.ρ m v) := by
-  rw [parabolicModulusChar_def]
+  rw [parabolicModulusChar_def, ← subgroupInclusion_apply]
   -- The restriction of `V` to `P(λ)(F)` is by definition `V.obj.ρ` composed with the inclusion.
   exact SmoothRep.normalizedJacquetFunctor_obj_obj_ρ_apply_mk parabolic_le_normalizer_unipotent
     (one_lt_natCard_residueField (K := F) (R := ℕ))

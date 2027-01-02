@@ -347,6 +347,8 @@ theorem eq_normalizedJacquetSmoothDualIso_hom_of_forall_exists
           f.val (V.obj.ρ (pointsHom F l t) v)) :
     g = (l.normalizedJacquetSmoothDualIso.{w} hA hG hZ r V).hom := by
   rw [normalizedJacquetSmoothDualIso]
+  -- The contracting element is `λ(ϖ)` for the uniformizer chosen in the definition, which is the
+  -- one obtained from `h` below.
   refine SmoothRep.eq_normalizedJacquetSmoothDualIso_hom_of_forall_eventually.{w} _ _ _ _ _ _ _ _ _
     _ _ _ _ V fun f v ↦ ?_
   have h := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit 𝒪[F] F

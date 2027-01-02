@@ -9,7 +9,6 @@ public import TauCeti.RepresentationTheory.Smooth.Dual.Functor
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.Normalized
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.CasselmanPairing.Basic
 import Mathlib.RingTheory.HopkinsLevitzki
-import TauCeti.RepresentationTheory.Intertwining.Restriction
 import TauCeti.RepresentationTheory.Smooth.Dual.Twist
 
 /-!
