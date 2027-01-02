@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Smooth
 public import TauCeti.Geometry.Manifold.Boundary.Diffeomorph
+public import TauCeti.Geometry.Diffeomorphism.FixingSubgroup.Basic
 
 /-!
 # Transport of smooth collars along diffeomorphisms
@@ -106,6 +107,23 @@ theorem symm_apply_collar {c : SmoothCollar n k M} {c' : SmoothCollar n k M'}
   rw [← φ.symm_apply_apply (c _), hc, Diffeomorph.restrictBoundary_symm,
     Diffeomorph.apply_symm_apply]
 
+/-- A diffeomorphism fixing the collar image restricts to the identity on the boundary. -/
+theorem restrictBoundary_apply_eq_self_of_mem_fixingSubgroup (c : SmoothCollar n k M)
+    {g : M ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ M}
+    (hg : g ∈ Diffeomorph.fixingSubgroup (range c)) (x : (𝓡∂ (n + 1)).boundary M) :
+    g.restrictBoundary x = x :=
+  Diffeomorph.restrictBoundary_apply_eq_self
+    (fun _ hx ↦ Diffeomorph.apply_eq_of_mem_fixingSubgroup hg (c.boundary_subset_range hx)) x
+
+/-- A diffeomorphism fixing the collar image carries the collar to itself. -/
+theorem apply_collar_of_mem_fixingSubgroup (c : SmoothCollar n k M)
+    {g : M ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ M}
+    (hg : g ∈ Diffeomorph.fixingSubgroup (range c))
+    (p : (𝓡∂ (n + 1)).boundary M × normalIioOpens 1) :
+    g (c p) = c (g.restrictBoundary p.1, p.2) := by
+  rw [c.restrictBoundary_apply_eq_self_of_mem_fixingSubgroup hg, Prod.eta]
+  exact Diffeomorph.apply_eq_of_mem_fixingSubgroup hg (mem_range_self p)
+
 /-- **Germs of collars and inverses.** If a diffeomorphism `φ` carries the collar `c` to the collar
 `c'` near the boundary, then `φ⁻¹` carries `c'` to `c` near the boundary. -/
 theorem eventually_symm_apply_collar {c : SmoothCollar n k M} {c' : SmoothCollar n k M'}
@@ -126,6 +144,15 @@ section Composition
 variable {M'' : Type*} [TopologicalSpace M''] [ChartedSpace (EuclideanHalfSpace (n + 1)) M'']
   {c : SmoothCollar n k M} {c' : SmoothCollar n k M'} {c'' : SmoothCollar n k M''}
   {φ : M ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ M'} {ψ : M' ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ M''}
+
+/-- Pointwise collar compatibility is preserved by composition. -/
+theorem trans_apply_collar
+    (hc : ∀ p, φ (c p) = c' (φ.restrictBoundary p.1, p.2))
+    (hc' : ∀ p, ψ (c' p) = c'' (ψ.restrictBoundary p.1, p.2))
+    (p : (𝓡∂ (n + 1)).boundary M × normalIioOpens 1) :
+    (φ.trans ψ) (c p) = c'' ((φ.trans ψ).restrictBoundary p.1, p.2) := by
+  simp only [Diffeomorph.coe_trans, Function.comp_apply, Diffeomorph.restrictBoundary_trans,
+    hc p, hc' (φ.restrictBoundary p.1, p.2)]
 
 /-- Collar compatibility near the boundary is preserved by composition. -/
 theorem eventually_trans_apply_collar
