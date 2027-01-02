@@ -35,7 +35,10 @@ a leafwise path shows that the holonomy groups at two points of a leaf are conju
 of a path joining them. Taking `f` the identity of `x` shows that the holonomy groups of one leaf
 at one point, on two transversals, are conjugate by the holonomy germ of the constant path, the
 plaque projection from one transversal to the other
-(`TauCeti.Foliation.holonomyGerm_const_eq_of_snd_eq`).
+(`TauCeti.Foliation.holonomyGerm_const_eq_of_snd_eq`). Like `TauCeti.Isotropy.conj`, conjugation
+is functorial in the arrow (`TauCeti.Foliation.HolonomyGroupoid.holonomyGroupConj_id`,
+`TauCeti.Foliation.HolonomyGroupoid.holonomyGroupConj_comp` and
+`TauCeti.Foliation.HolonomyGroupoid.holonomyGroupConj_symm`).
 
 A foliation with a global foliation chart has trivial holonomy groups
 (`TauCeti.Foliation.holonomyGroup_eq_bot_of_isFoliationChart_source_eq_univ`).
@@ -70,12 +73,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] {n : ℕ∞ω}
   {M : Type u} [TopologicalSpace M] [ChartedSpace H M] {k : ℕ} [IsManifold I (n + 1) M]
   {F : Foliation I n M k}
-  {G₀ H₀ N₀ G₁ H₁ N₁ : Type*}
+  {G₀ H₀ N₀ G₁ H₁ N₁ G₂ H₂ N₂ : Type*}
   [NormedAddCommGroup G₀] [NormedSpace ℝ G₀] [TopologicalSpace H₀]
   {J₀ : ModelWithCorners ℝ G₀ H₀} [TopologicalSpace N₀] [ChartedSpace H₀ N₀] [IsManifold J₀ 1 N₀]
   [NormedAddCommGroup G₁] [NormedSpace ℝ G₁] [TopologicalSpace H₁]
   {J₁ : ModelWithCorners ℝ G₁ H₁} [TopologicalSpace N₁] [ChartedSpace H₁ N₁] [IsManifold J₁ 1 N₁]
-  {ι₀ : N₀ → M} {ι₁ : N₁ → M} {z₀ : N₀} {z₁ : N₁}
+  [NormedAddCommGroup G₂] [NormedSpace ℝ G₂] [TopologicalSpace H₂]
+  {J₂ : ModelWithCorners ℝ G₂ H₂} [TopologicalSpace N₂] [ChartedSpace H₂ N₂] [IsManifold J₂ 1 N₂]
+  {ι₀ : N₀ → M} {ι₁ : N₁ → M} {ι₂ : N₂ → M} {z₀ : N₀} {z₁ : N₁} {z₂ : N₂}
 
 /-! ### The holonomy group -/
 
@@ -95,8 +100,9 @@ def holonomyGroup (hι₀ : F.IsTransversal J₀ 1 ι₀) (hz₀ : J₀.IsInteri
     Subgroup (Germ.End (𝓝 z₀))ˣ where
   carrier := {u | ∃ γ : ℝ → M, F.IsLeafwisePath γ ∧ γ 0 = ι₀ z₀ ∧ γ 1 = ι₀ z₀ ∧
     F.holonomyGerm ι₀ ι₀ γ z₀ z₀ = (u : Germ.End (𝓝 z₀)).germ}
-  one_mem' := ⟨fun _ ↦ ι₀ z₀, isLeafwisePath_const F _, rfl, rfl,
-    holonomyGerm_const F.one_le hι₀ one_ne_zero z₀⟩
+  one_mem' := ⟨fun _ ↦ ι₀ z₀, isLeafwisePath_const F _, rfl, rfl, by
+    rw [Units.val_one, Germ.End.germ_one]
+    exact holonomyGerm_const F.one_le hι₀ one_ne_zero z₀⟩
   mul_mem' := by
     rintro u v ⟨γ, hγ, hγ₀, hγ₁, hu⟩ ⟨δ, hδ, hδ₀, hδ₁, hv⟩
     have hu' : (⟨_, tendsto_holonomyGerm hι₀.isSmoothEmbedding.isEmbedding.isInducing⟩ :
@@ -247,15 +253,59 @@ theorem germ_holonomyGroupConj_compTendsto' (f : x ⟶ y) (hι₀ : F.IsTransver
   induction g using Isotropy.induction_on with | hom h => ?_
   simp only [holonomyGroupConj, MulEquiv.trans_apply, MulEquiv.symm_apply_apply, Isotropy.conj_mk,
     coe_isotropyMulEquivHolonomyGroup_apply, germ_holonomyHom_mk]
-  -- `hol(inv f) ∘ hol(f)` is the holonomy germ of `f ≫ inv f = 𝟙 x`, the identity germ.
-  have hinv : (holonomyGerm (inv f) hc₁ hy hι₀ hx hz₀).compTendsto'
-      (holonomyGerm f hc₀ hx hι₁ hy hz₁) (tendsto_holonomyGerm _ _ _ _ _ _) =
-        ((id : N₀ → N₀) : Germ (𝓝 z₀) N₀) := by
-    rw [← holonomyGerm_comp f (inv f) hc₀ hx hι₁ hy hz₁ hι₀ hx hz₀, IsIso.hom_inv_id,
-      holonomyGerm_id]
   rw [holonomyGerm_comp (inv f) (h ≫ f) hc₁ hy hι₀ hx hz₀ hι₁ hy hz₁, Germ.compTendsto'_assoc,
-    Germ.compTendsto'_congr_right _ hinv, Germ.compTendsto'_id,
+    Germ.compTendsto'_congr_right _
+      (holonomyGerm_inv_compTendsto'_holonomyGerm f hι₀ hx hz₀ hι₁ hy hz₁), Germ.compTendsto'_id,
     holonomyGerm_comp h f hc₀ hx hι₀ hx hz₀ hι₁ hy hz₁]
+
+/-- Conjugation of holonomy groups along `f` is conjugation of isotropy groups along `f`,
+`TauCeti.Isotropy.conj`, read through
+`TauCeti.Foliation.HolonomyGroupoid.isotropyMulEquivHolonomyGroup`. -/
+@[simp]
+theorem holonomyGroupConj_isotropyMulEquivHolonomyGroup (f : x ⟶ y)
+    (hι₀ : F.IsTransversal J₀ 1 ι₀) (hx : x.as = ι₀ z₀) (hz₀ : J₀.IsInteriorPoint z₀)
+    (hι₁ : F.IsTransversal J₁ 1 ι₁) (hy : y.as = ι₁ z₁) (hz₁ : J₁.IsInteriorPoint z₁)
+    (g : Isotropy F.HolonomyGroupoid x) :
+    holonomyGroupConj f hι₀ hx hz₀ hι₁ hy hz₁ (isotropyMulEquivHolonomyGroup hι₀ hx hz₀ g) =
+      isotropyMulEquivHolonomyGroup hι₁ hy hz₁ (Isotropy.conj f g) := by
+  rw [holonomyGroupConj, MulEquiv.trans_apply, MulEquiv.trans_apply, MulEquiv.symm_apply_apply]
+
+/-- Conjugation of holonomy groups along an identity arrow, on one transversal, is the identity. -/
+@[simp]
+theorem holonomyGroupConj_id (hι₀ : F.IsTransversal J₀ 1 ι₀) (hx : x.as = ι₀ z₀)
+    (hz₀ : J₀.IsInteriorPoint z₀) :
+    holonomyGroupConj (𝟙 x) hι₀ hx hz₀ hι₀ hx hz₀ = MulEquiv.refl (F.holonomyGroup hι₀ hz₀) :=
+  MulEquiv.ext fun u ↦ by
+    rw [holonomyGroupConj, Isotropy.conj_id, MulEquiv.trans_apply, MulEquiv.trans_apply,
+      MulEquiv.refl_apply, MulEquiv.apply_symm_apply, MulEquiv.refl_apply]
+
+/-- Conjugation of holonomy groups along a composite is the composite of the conjugations, through
+any transversal at the intermediate point. -/
+theorem holonomyGroupConj_comp {w : F.HolonomyGroupoid} (f : x ⟶ y) (g : y ⟶ w)
+    (hι₀ : F.IsTransversal J₀ 1 ι₀) (hx : x.as = ι₀ z₀) (hz₀ : J₀.IsInteriorPoint z₀)
+    (hι₁ : F.IsTransversal J₁ 1 ι₁) (hy : y.as = ι₁ z₁) (hz₁ : J₁.IsInteriorPoint z₁)
+    (hι₂ : F.IsTransversal J₂ 1 ι₂) (hw : w.as = ι₂ z₂) (hz₂ : J₂.IsInteriorPoint z₂) :
+    holonomyGroupConj (f ≫ g) hι₀ hx hz₀ hι₂ hw hz₂ =
+      (holonomyGroupConj f hι₀ hx hz₀ hι₁ hy hz₁).trans
+        (holonomyGroupConj g hι₁ hy hz₁ hι₂ hw hz₂) :=
+  MulEquiv.ext fun u ↦ by
+    obtain ⟨k, rfl⟩ := (isotropyMulEquivHolonomyGroup hι₀ hx hz₀).surjective u
+    rw [MulEquiv.trans_apply, holonomyGroupConj_isotropyMulEquivHolonomyGroup,
+      holonomyGroupConj_isotropyMulEquivHolonomyGroup,
+      holonomyGroupConj_isotropyMulEquivHolonomyGroup, Isotropy.conj_comp, MulEquiv.trans_apply]
+
+/-- Conjugation of holonomy groups along `f` is inverse to conjugation along `inv f`. -/
+@[simp]
+theorem holonomyGroupConj_symm (f : x ⟶ y)
+    (hι₀ : F.IsTransversal J₀ 1 ι₀) (hx : x.as = ι₀ z₀) (hz₀ : J₀.IsInteriorPoint z₀)
+    (hι₁ : F.IsTransversal J₁ 1 ι₁) (hy : y.as = ι₁ z₁) (hz₁ : J₁.IsInteriorPoint z₁) :
+    (holonomyGroupConj f hι₀ hx hz₀ hι₁ hy hz₁).symm =
+      holonomyGroupConj (inv f) hι₁ hy hz₁ hι₀ hx hz₀ :=
+  MulEquiv.ext fun u ↦ by
+    obtain ⟨k, rfl⟩ := (isotropyMulEquivHolonomyGroup hι₁ hy hz₁).surjective u
+    rw [MulEquiv.symm_apply_eq, holonomyGroupConj_isotropyMulEquivHolonomyGroup,
+      holonomyGroupConj_isotropyMulEquivHolonomyGroup, ← Isotropy.conj_symm,
+      MulEquiv.apply_symm_apply]
 
 end HolonomyGroupoid
 
@@ -274,7 +324,9 @@ theorem holonomyGroup_eq_bot_of_isFoliationChart_source_eq_univ
   rw [← HolonomyGroupoid.range_holonomyHom hι₀ (x := x) rfl hz₀, MonoidHom.range_eq_bot_iff]
   ext g : 1
   induction g using Isotropy.induction_on with | hom h => ?_
-  rw [Subsingleton.elim h (𝟙 x)]
-  exact map_one _
+  rw [Subsingleton.elim h (𝟙 x), one_apply]
+  exact Units.ext (Germ.End.ext (by
+    rw [HolonomyGroupoid.germ_holonomyHom_mk, HolonomyGroupoid.holonomyGerm_id, Units.val_one,
+      Germ.End.germ_one]))
 
 end TauCeti.Foliation
