@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Data.Set.Card
 public import Mathlib.Order.Filter.AtTopBot.Defs
-import Mathlib.Order.Filter.AtTopBot.Tendsto
 import TauCeti.Data.Set.Card
 import TauCeti.Order.Northcott.Enumeration
 
@@ -56,14 +55,16 @@ variable [Preorder α] [InfSet α]
 
 /-- The `n`-th smallest element of a set, counted from `0`: the infimum of the set for `n = 0`, and
 then the infimum of the elements larger than the previous one. For a set with at most `n` elements,
-or one that is not discrete, the value need not lie in the set. -/
+or one with infinitely many elements below some member, the value need not lie in the set. -/
 noncomputable def nthLeast (S : Set α) : ℕ → α
   | 0 => sInf S
   | n + 1 => sInf (S ∩ Ioi (nthLeast S n))
 
+/-- The initial term is the infimum of the set. -/
 theorem nthLeast_zero (S : Set α) : nthLeast S 0 = sInf S := by
   rw [nthLeast]
 
+/-- The next term is the infimum of the elements above the current term. -/
 theorem nthLeast_succ (S : Set α) (n : ℕ) :
     nthLeast S (n + 1) = sInf (S ∩ Ioi (nthLeast S n)) := by
   rw [nthLeast]
@@ -117,29 +118,33 @@ private theorem strictMono_and_range_nthLeast :
   rw [← hr, show nthLeast (range e) = e from funext hs.nthLeast_range]
   exact ⟨hs, rfl⟩
 
-/-- The enumeration is strictly increasing. -/
+/-- For an infinite set with finitely many elements below each member,
+the enumeration is strictly increasing. -/
 theorem strictMono_nthLeast : StrictMono (nthLeast S) :=
   (hinf.strictMono_and_range_nthLeast hfin).1
 
-/-- The enumeration exhausts the set. -/
+/-- For an infinite set with finitely many elements below each member,
+the enumeration exhausts the set. -/
 theorem range_nthLeast : range (nthLeast S) = S :=
   (hinf.strictMono_and_range_nthLeast hfin).2
 
-/-- Every term belongs to the set. -/
+/-- For an infinite set with finitely many elements below each member,
+every term belongs to the set. -/
 theorem nthLeast_mem (n : ℕ) : nthLeast S n ∈ S :=
   (hinf.range_nthLeast hfin).subset (mem_range_self n)
 
-/-- Exactly `n` members precede the term of index `n`. -/
+/-- For an infinite set with finitely many elements below each member,
+exactly `n` members precede the term of index `n`. -/
 theorem ncard_inter_Iio_nthLeast (n : ℕ) : (S ∩ Iio (nthLeast S n)).ncard = n := by
-  -- Express the intersection as the separation used by the counting theorem.
-  change {x ∈ S | x < nthLeast S n}.ncard = n
-  simpa only [id_eq, ncard_empty, zero_add] using ncard_sep_lt_eq_ncard_add (f := id)
-    finite_empty (empty_subset _) (hinf.nthLeast_mem hfin) (hinf.strictMono_nthLeast hfin)
-    (by simp) (fun x hx ↦ Or.inr (by
-      obtain ⟨k, rfl⟩ := (hinf.range_nthLeast hfin).symm.subset hx
-      exact ⟨k, rfl⟩)) n
+  simpa only [inter_def, mem_Iio, id_eq, ncard_empty, zero_add] using
+    ncard_sep_lt_eq_ncard_add (f := id)
+      finite_empty (empty_subset _) (hinf.nthLeast_mem hfin) (hinf.strictMono_nthLeast hfin)
+      (by simp) (fun x hx ↦ Or.inr (by
+        obtain ⟨k, rfl⟩ := (hinf.range_nthLeast hfin).symm.subset hx
+        exact ⟨k, rfl⟩)) n
 
-/-- Membership and the number of smaller elements characterize each term. -/
+/-- For an infinite set with finitely many elements below each member,
+membership and the number of smaller elements characterize each term. -/
 theorem nthLeast_eq_iff {n : ℕ} {x : α} :
     nthLeast S n = x ↔ x ∈ S ∧ (S ∩ Iio x).ncard = n := by
   constructor
@@ -152,13 +157,14 @@ theorem nthLeast_eq_iff {n : ℕ} {x : α} :
 
 end
 
-/-- With finite lower sections at every ambient point the enumeration tends to infinity. -/
+/-- For an infinite set with finite lower sections at every ambient point,
+the enumeration tends to infinity. -/
 theorem tendsto_nthLeast_atTop (hfin : ∀ x, (S ∩ Iio x).Finite) :
     Tendsto (nthLeast S) atTop atTop := by
   have hf := fun x (_ : x ∈ S) ↦ hfin x
-  rw [← Nat.cofinite_eq_atTop]
-  refine tendsto_atTop.2 fun x ↦ eventually_cofinite.2 ?_
-  exact ((hfin x).preimage (hinf.strictMono_nthLeast hf).injective.injOn).subset
-    fun n hn ↦ ⟨hinf.nthLeast_mem hf n, not_le.1 hn⟩
+  refine TauCeti.tendsto_comp_atTop_of_finite_setOf_le (f := nthLeast S) ?_ Function.injective_id
+  intro a
+  exact (((hfin a).insert a).preimage (hinf.strictMono_nthLeast hf).injective.injOn).subset
+    fun n hn ↦ (le_iff_eq_or_lt.1 hn).imp id fun h ↦ ⟨hinf.nthLeast_mem hf n, h⟩
 
 end Set.Infinite

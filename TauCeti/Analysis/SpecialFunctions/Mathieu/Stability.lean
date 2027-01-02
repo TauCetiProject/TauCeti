@@ -165,10 +165,6 @@ theorem periodic_mathieuPotential (q : ℝ) :
     Function.Periodic (fun x : ℝ ↦ -2 * q * Real.cos (2 * x)) π := fun x ↦ by
   simp only [mul_add, Real.cos_add_two_pi]
 
-/-- The real Mathieu potential is even. -/
-theorem even_mathieuPotential (q x : ℝ) :
-    -2 * q * Real.cos (2 * -x) = -2 * q * Real.cos (2 * x) := by simp
-
 /-- For real `q`, the restriction to `ℝ` of a solution of Mathieu's equation solves Hill's equation
 `w'' + (a + Q(x)) w = 0` with `Q(x) = -2q cos 2x`. -/
 theorem IsMathieuSolution.isHillSolution {a : ℂ} {q : ℝ} {w : ℂ → ℂ}

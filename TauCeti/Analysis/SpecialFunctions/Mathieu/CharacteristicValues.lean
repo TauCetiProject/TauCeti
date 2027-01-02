@@ -11,7 +11,7 @@ public import TauCeti.Order.NthLeast
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 import TauCeti.Analysis.Calculus.FDeriv.OfReal
 import TauCeti.Analysis.Complex.Sqrt
-import TauCeti.Analysis.ODE.Hill.HalfPeriodRoots
+import TauCeti.Analysis.ODE.Hill.BoundaryRoots
 import TauCeti.Analysis.ODE.Hill.Roots
 import TauCeti.Analysis.SpecialFunctions.Mathieu.Ince
 import TauCeti.Analysis.SpecialFunctions.Mathieu.Stability
@@ -68,9 +68,8 @@ the characteristic values are the parameters `a` for which there is a nonzero so
 
 The four boundary functions are entire in `a` and real for real `a`. For large `a > 0` they are
 close to `cos (√a π/2)` or `sin (√a π/2)`, up to a factor (`TauCeti.norm_hillWI_sub_cos_le` and its
-companions), so they change sign infinitely often. By the half-period identities
-`w_I(π) - 1 = 2 w_I'(π/2) w_II(π/2)` and `w_I(π) + 1 = 2 w_I(π/2) w_II'(π/2)`, their roots satisfy
-`w_I(π; a, q)² = 1`, and so they are discrete and bounded below. No oscillation theorem is used.
+companions), so they change sign infinitely often. For large negative `a` the same
+estimates exclude zeros, so analyticity gives finite lower sections. No oscillation theorem is used.
 
 ## References
 
@@ -149,14 +148,15 @@ private theorem ofReal_pi_div_two : ((π / 2 : ℝ) : ℂ) = π / 2 := by
 theorem infinite_setOf_mathieuWI_pi_div_two_eq_zero (q : ℝ) :
     {a : ℝ | mathieuWI a q (π / 2) = 0}.Infinite := by
   simpa only [hillWI_mathieu, ofReal_pi_div_two] using
-    infinite_setOf_hillWI_pi_div_two_eq_zero (continuous_mathieuPotential q)
+    infinite_setOf_hillWI_eq_zero (continuous_mathieuPotential q)
+      (half_pos Real.pi_pos)
 
 /-- Only finitely many real roots of `mathieuWI a q (π / 2)` lie below `x`. -/
 theorem finite_setOf_mathieuWI_pi_div_two_eq_zero_inter_Iio (x : ℝ) :
     ({a : ℝ | mathieuWI a q (π / 2) = 0} ∩ Iio x).Finite := by
   simpa only [hillWI_mathieu, ofReal_pi_div_two] using
-    finite_setOf_hillWI_pi_div_two_eq_zero_inter_Iio (continuous_mathieuPotential q)
-      (periodic_mathieuPotential q) (even_mathieuPotential q) x
+    finite_setOf_hillWI_eq_zero_inter_Iio (continuous_mathieuPotential q)
+      (half_pos Real.pi_pos) x
 
 /-- The real roots of `mathieuWI a q (π / 2)` form a closed discrete set bounded below. -/
 theorem isClosed_isDiscrete_bddBelow_setOf_mathieuWI_pi_div_two_eq_zero (q : ℝ) :
@@ -170,14 +170,15 @@ theorem isClosed_isDiscrete_bddBelow_setOf_mathieuWI_pi_div_two_eq_zero (q : ℝ
 theorem infinite_setOf_mathieuWII_pi_div_two_eq_zero (q : ℝ) :
     {a : ℝ | mathieuWII a q (π / 2) = 0}.Infinite := by
   simpa only [hillWII_mathieu, ofReal_pi_div_two] using
-    infinite_setOf_hillWII_pi_div_two_eq_zero (continuous_mathieuPotential q)
+    infinite_setOf_hillWII_eq_zero (continuous_mathieuPotential q)
+      (half_pos Real.pi_pos)
 
 /-- Only finitely many real roots of `mathieuWII a q (π / 2)` lie below `x`. -/
 theorem finite_setOf_mathieuWII_pi_div_two_eq_zero_inter_Iio (x : ℝ) :
     ({a : ℝ | mathieuWII a q (π / 2) = 0} ∩ Iio x).Finite := by
   simpa only [hillWII_mathieu, ofReal_pi_div_two] using
-    finite_setOf_hillWII_pi_div_two_eq_zero_inter_Iio (continuous_mathieuPotential q)
-      (periodic_mathieuPotential q) (even_mathieuPotential q) x
+    finite_setOf_hillWII_eq_zero_inter_Iio (continuous_mathieuPotential q)
+      (half_pos Real.pi_pos) x
 
 /-- The real roots of `mathieuWII a q (π / 2)` form a closed discrete set bounded below. -/
 theorem isClosed_isDiscrete_bddBelow_setOf_mathieuWII_pi_div_two_eq_zero (q : ℝ) :
@@ -193,7 +194,8 @@ theorem infinite_setOf_deriv_mathieuWI_pi_div_two_eq_zero (q : ℝ) :
   simpa only [hillWI_mathieu,
     ((isMathieuSolution_mathieuWI _ _).differentiable _).deriv_comp_ofReal,
     ofReal_pi_div_two] using
-    infinite_setOf_deriv_hillWI_pi_div_two_eq_zero (continuous_mathieuPotential q)
+    infinite_setOf_deriv_hillWI_eq_zero (continuous_mathieuPotential q)
+      (half_pos Real.pi_pos)
 
 /-- Only finitely many real roots of `deriv (mathieuWI a q) (π / 2)` lie below `x`. -/
 theorem finite_setOf_deriv_mathieuWI_pi_div_two_eq_zero_inter_Iio (x : ℝ) :
@@ -201,8 +203,8 @@ theorem finite_setOf_deriv_mathieuWI_pi_div_two_eq_zero_inter_Iio (x : ℝ) :
   simpa only [hillWI_mathieu,
     ((isMathieuSolution_mathieuWI _ _).differentiable _).deriv_comp_ofReal,
     ofReal_pi_div_two] using
-    finite_setOf_deriv_hillWI_pi_div_two_eq_zero_inter_Iio (continuous_mathieuPotential q)
-      (periodic_mathieuPotential q) (even_mathieuPotential q) x
+    finite_setOf_deriv_hillWI_eq_zero_inter_Iio (continuous_mathieuPotential q)
+      (half_pos Real.pi_pos) x
 
 /-- The real roots of `deriv (mathieuWI a q) (π / 2)` form a closed discrete set bounded below. -/
 theorem isClosed_isDiscrete_bddBelow_setOf_deriv_mathieuWI_pi_div_two_eq_zero (q : ℝ) :
@@ -218,7 +220,8 @@ theorem infinite_setOf_deriv_mathieuWII_pi_div_two_eq_zero (q : ℝ) :
   simpa only [hillWII_mathieu,
     ((isMathieuSolution_mathieuWII _ _).differentiable _).deriv_comp_ofReal,
     ofReal_pi_div_two] using
-    infinite_setOf_deriv_hillWII_pi_div_two_eq_zero (continuous_mathieuPotential q)
+    infinite_setOf_deriv_hillWII_eq_zero (continuous_mathieuPotential q)
+      (half_pos Real.pi_pos)
 
 /-- Only finitely many real roots of `deriv (mathieuWII a q) (π / 2)` lie below `x`. -/
 theorem finite_setOf_deriv_mathieuWII_pi_div_two_eq_zero_inter_Iio (x : ℝ) :
@@ -226,8 +229,8 @@ theorem finite_setOf_deriv_mathieuWII_pi_div_two_eq_zero_inter_Iio (x : ℝ) :
   simpa only [hillWII_mathieu,
     ((isMathieuSolution_mathieuWII _ _).differentiable _).deriv_comp_ofReal,
     ofReal_pi_div_two] using
-    finite_setOf_deriv_hillWII_pi_div_two_eq_zero_inter_Iio (continuous_mathieuPotential q)
-      (periodic_mathieuPotential q) (even_mathieuPotential q) x
+    finite_setOf_deriv_hillWII_eq_zero_inter_Iio (continuous_mathieuPotential q)
+      (half_pos Real.pi_pos) x
 
 /-- The real roots of `deriv (mathieuWII a q) (π / 2)` form a closed discrete set bounded below. -/
 theorem isClosed_isDiscrete_bddBelow_setOf_deriv_mathieuWII_pi_div_two_eq_zero (q : ℝ) :

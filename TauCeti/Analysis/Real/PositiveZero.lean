@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.Real.Basic
-public import Mathlib.Data.Set.Card
-public import Mathlib.Order.Filter.AtTopBot.Defs
+public import Mathlib.Algebra.Order.Archimedean.Real.Basic
+public import TauCeti.Order.NthLeast
+import Mathlib.Order.Filter.AtTopBot.Basic
 import TauCeti.Data.Set.Card
-import TauCeti.Order.Northcott.Enumeration
 
 /-!
 # The enumeration of the positive zeros of a real function
@@ -33,6 +32,7 @@ each exactly once, and tends to infinity.
 
 * `Real.positiveZero`: choice by `Set.ncard`, with `Real.positiveZero_def`,
   `Real.positiveZero_spec`, `Real.positiveZero_zero` and `Real.positiveZero_congr`.
+* `Real.positiveZero_add_one_eq_nthLeast` relates the two index conventions.
 * `Real.positiveZero_add_one_eq`: a strictly increasing list of all positive zeros is
   `n ↦ positiveZero f (n + 1)`.
 * `Real.positiveZero_eq_of_ncard_eq`, `Real.exists_eq_positiveZero`: uniqueness of the `m`th
@@ -141,6 +141,10 @@ theorem exists_eq_positiveZero {x : ℝ} (hx : 0 < x) (hfx : f x = 0) :
   ⟨_, Nat.le_add_left 1 _,
     (positiveZero_eq_of_ncard_eq hfin hx hfx (Nat.add_sub_cancel ..).symm).symm⟩
 
+private theorem finite_positiveZeros_inter_Iio (R : ℝ) :
+    ({x | 0 < x ∧ f x = 0} ∩ Iio R).Finite :=
+  (hfin R).subset fun _ hx => ⟨hx.1.1, le_of_lt hx.2, hx.1.2⟩
+
 variable (hinf : {x | 0 < x ∧ f x = 0}.Infinite)
 
 include hinf
@@ -149,31 +153,32 @@ include hinf
 strictly increasing sequence lists them all. -/
 theorem exists_strictMono_range_eq_setOf_pos_and_eq_zero :
     ∃ e : ℕ → ℝ, StrictMono e ∧ range e = {x | 0 < x ∧ f x = 0} := by
-  obtain ⟨e, hinj, he, hr⟩ :=
-    hinf.exists_injective_monotone_comp_range_eq_of_finite_sep_le id fun R =>
-      (hfin R).subset fun x hx => ⟨hx.1.1, hx.2, hx.1.2⟩
-  exact ⟨e, he.strictMono_of_injective hinj, hr⟩
+  have hf := fun R (_ : R ∈ {x | 0 < x ∧ f x = 0}) => finite_positiveZeros_inter_Iio hfin R
+  exact ⟨_, hinf.strictMono_nthLeast hf, hinf.range_nthLeast hf⟩
 
-/-- The positive zeros of `f` are listed in strictly increasing order. -/
+/-- For infinitely many positive zeros with finite lower sections, the one-based choice
+agrees with the zero-based enumeration by infima. -/
+theorem positiveZero_add_one_eq_nthLeast (n : ℕ) :
+    positiveZero f (n + 1) = nthLeast {x | 0 < x ∧ f x = 0} n := by
+  have hf := fun R (_ : R ∈ {x | 0 < x ∧ f x = 0}) => finite_positiveZeros_inter_Iio hfin R
+  exact positiveZero_add_one_eq (hinf.strictMono_nthLeast hf) (hinf.range_nthLeast hf) n
+
+/-- Infinitely many positive zeros with finite lower sections are listed in increasing order. -/
 theorem strictMono_positiveZero_add_one : StrictMono fun n => positiveZero f (n + 1) := by
-  obtain ⟨e, he, hr⟩ := exists_strictMono_range_eq_setOf_pos_and_eq_zero hfin hinf
-  simpa only [positiveZero_add_one_eq he hr] using he
+  simp only [positiveZero_add_one_eq_nthLeast hfin hinf]
+  exact hinf.strictMono_nthLeast fun R _ => finite_positiveZeros_inter_Iio hfin R
 
-/-- Every positive zero of `f` is listed, and nothing else is. -/
+/-- With infinitely many positive zeros and finite lower sections, the list exhausts them. -/
 theorem range_positiveZero_add_one :
     (range fun n => positiveZero f (n + 1)) = {x | 0 < x ∧ f x = 0} := by
-  obtain ⟨e, he, hr⟩ := exists_strictMono_range_eq_setOf_pos_and_eq_zero hfin hinf
-  simpa only [positiveZero_add_one_eq he hr] using hr
+  simp only [positiveZero_add_one_eq_nthLeast hfin hinf]
+  exact hinf.range_nthLeast fun R _ => finite_positiveZeros_inter_Iio hfin R
 
-/-- The `m`th positive zero of `f` tends to infinity with `m`. -/
+/-- Infinitely many positive zeros with finite lower sections tend to infinity in order. -/
 theorem tendsto_positiveZero_atTop : Tendsto (positiveZero f) atTop atTop := by
-  have hmono := strictMono_positiveZero_add_one hfin hinf
-  have hmem (n : ℕ) : positiveZero f (n + 1) ∈ {x | 0 < x ∧ f x = 0} :=
-    range_positiveZero_add_one hfin hinf ▸ mem_range_self n
-  exact (tendsto_add_atTop_iff_nat 1).1
-    (TauCeti.tendsto_comp_atTop_of_finite_setOf_le (f := fun n => positiveZero f (n + 1))
-      (fun R => ((hfin R).preimage hmono.injective.injOn).subset fun n hn =>
-        ⟨(hmem n).1, hn, (hmem n).2⟩) Function.injective_id)
+  apply (tendsto_add_atTop_iff_nat 1).1
+  simpa only [positiveZero_add_one_eq_nthLeast hfin hinf] using
+    hinf.tendsto_nthLeast_atTop (finite_positiveZeros_inter_Iio hfin)
 
 /-- For every index `m`, `positiveZero f m` is positive and a zero of `f`. -/
 theorem positiveZero_mem (m : ℕ) : positiveZero f m ∈ {x | 0 < x ∧ f x = 0} := by
@@ -182,14 +187,15 @@ theorem positiveZero_mem (m : ℕ) : positiveZero f m ∈ {x | 0 < x ∧ f x = 0
   | zero => exact ⟨0, (positiveZero_zero f).symm⟩
   | succ n => exact mem_range_self n
 
-/-- Exactly `m - 1` positive zeros of `f` lie below `positiveZero f m`. -/
+/-- For infinitely many positive zeros with finite lower sections, exactly `m - 1` of them
+lie below `positiveZero f m`. -/
 theorem ncard_setOf_lt_positiveZero (m : ℕ) :
     {y | 0 < y ∧ y < positiveZero f m ∧ f y = 0}.ncard = m - 1 := by
-  have h := ncard_setOf_pos_and_lt_and_eq_zero (strictMono_positiveZero_add_one hfin hinf)
-    (range_positiveZero_add_one hfin hinf)
-  cases m with
-  | zero => simpa using h 0
-  | succ n => exact h n
+  have h := hinf.ncard_inter_Iio_nthLeast (fun R _ => finite_positiveZeros_inter_Iio hfin R)
+    (m - 1)
+  rw [← positiveZero_add_one_eq_nthLeast hfin hinf] at h
+  have he : positiveZero f (m - 1 + 1) = positiveZero f m := by cases m <;> simp
+  simpa only [he, inter_def, mem_Iio, mem_ofPred_eq, and_assoc, and_left_comm, and_comm] using h
 
 /-- Consecutive positive zeros are in increasing order. -/
 theorem positiveZero_lt_positiveZero_add_one {m : ℕ} (hm : 1 ≤ m) :
