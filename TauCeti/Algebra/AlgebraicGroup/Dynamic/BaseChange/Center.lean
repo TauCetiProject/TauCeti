@@ -77,11 +77,8 @@ theorem exists_comp_map_mkQuotient_centerDefiningIdeal_eq {M : HopfIdeal k H}
   have hgc : leviDefiningHopfIdeal g.hom = ⊥ := by
     rw [BialgHom.leviDefiningHopfIdeal_eq_map_of_surjective p.hom hp,
       map_eq_bot_iff_le_ker _ _ hp, ← CommHopfAlgCat.hom_comp, hg, CommHopfAlgCat.hom_ofHom]
-    refine hf.trans fun x hx ↦ (mem_kerOfSurjective _ _).mpr <|
-      BialgHom.mem_ker_toAlgHom_toRingHom.mp <|
-        CommHopfAlgCat.baseChangeHopfIdeal_toIdeal_le_ker_baseChangeMap M _ (fun y hy ↦ ?_) hx
-    exact BialgHom.mem_ker_toAlgHom_toRingHom.mpr
-      ((CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ _).mpr hy)
+    exact hf.trans fun x hx ↦
+      (mem_kerOfSurjective _ _).mpr ((CommHopfAlgCat.mem_baseChangeHopfIdeal_iff M x).mp hx)
   rw [BialgHom.leviDefiningHopfIdeal_eq_bot_iff_isCentralPoint,
     CommHopfAlgCat.isCentralPoint_iff_forall_mem_centerDefiningIdeal] at hgc
   -- So `g` factors through the base change of the center `Z` of `M`.

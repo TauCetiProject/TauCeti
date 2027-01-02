@@ -38,6 +38,7 @@ import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.Reductive.WeylInvariant
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.Algebra.AlgebraicGroup.Torus.Reductive
+import TauCeti.Algebra.BigOperators.Group.Finset.Equiv
 
 /-!
 # Parabolic subgroups over a field and rational cocharacters
@@ -182,7 +183,7 @@ private theorem IsLeviDecomposition.exists_cocharacter_eq_of_isAlgClosed [CharZe
       conjugate_eq_self_of_mem_quotientPointsSubgroup P hg]
   · rw [← hπM]
     refine h.reductive.leviDefiningHopfIdeal_cocharacter_le_of_forall_comp_eq πM hπMs ?_
-      fun _ ↦ DiagonalizableGroup.prod_comp_toMonoidHom_comp_eq_self _ ψ
+      fun _ ↦ ψ.prod_comp_toMonoidHom_comp_eq_self _
     exact T.kerOfSurjective_coordinateMapOfLe hMT ▸ T.isMaximalTorus_definingIdeal.map_of_le hMT
 
 /-- **Levi decompositions whose Levi factor contains a split maximal torus are dynamic.** Let
