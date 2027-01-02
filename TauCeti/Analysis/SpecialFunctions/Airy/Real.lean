@@ -182,6 +182,13 @@ theorem _root_.Real.ofReal_deriv_real_airyBi (x : ℝ) :
   rw [(Real.hasDerivAt_airyBi x).deriv]
   exact ofReal_re_apply_of_forall_conj deriv_airyBi_conj x
 
+/-- On the real line `Gi′` is the cast of the derivative of `Real.scorerGi`. -/
+@[simp, norm_cast]
+theorem _root_.Real.ofReal_deriv_real_scorerGi (x : ℝ) :
+    ((deriv Real.scorerGi x : ℝ) : ℂ) = deriv scorerGi x := by
+  simp only [(Real.hasDerivAt_scorerGi x).deriv, deriv_scorerGi, ← Real.ofReal_deriv_real_airyBi,
+    Real.deriv_scorerHi_ofReal, ← ofReal_sub, ofReal_re]
+
 /-- **The inhomogeneous Airy equation for `Gi` on the real line**, as a derivative witness:
 the derivative of the real restriction `Real.scorerGi` has derivative `x Gi(x) − 1/π` at `x`
 (DLMF 9.12.3). -/

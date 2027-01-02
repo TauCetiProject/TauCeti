@@ -101,10 +101,10 @@ theorem Real.isEquivalent_integral_exp_sq_atTop :
   have hequiv : (fun t : ℝ => (1 - 1 / 2 * (t ^ 2)⁻¹) * Real.exp (t ^ 2)) ~[atTop]
       fun t => Real.exp (t ^ 2) :=
     isEquivalent_iff_exists_eq_mul.2 ⟨_, hlim, .rfl⟩
-  exact isLittleO_atTop_of_hasDerivAt (hf.mp (hg.mono fun _ h h' => h'.sub h)) hg
+  exact isEquivalent_atTop_of_hasDerivAt hf hg
     ((hlim.eventually_const_le one_pos).mono fun t h => mul_nonneg h (Real.exp_pos _).le)
     ((Real.tendsto_rpow_mul_exp_mul_sq_atTop (-1) one_pos).const_mul_atTop one_half_pos)
-    hequiv.symm.isLittleO
+    hequiv.symm
 
 /-- `F(t) ∼ 1/(2t)` as `t → +∞` along the real axis, for Dawson's integral `F`. -/
 theorem isEquivalent_dawson_atTop :
