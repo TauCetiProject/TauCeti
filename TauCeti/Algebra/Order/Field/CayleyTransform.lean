@@ -18,8 +18,11 @@ In a linearly ordered field, `x ≥ 1` gives `0 ≤ (x - 1) / (x + 1)`
 `(1 + k) / (1 - k) = x ↔ k = (x - 1) / (x + 1)` is `TauCeti.one_add_div_one_sub_eq_iff`, in
 `TauCeti/Algebra/Field/LinearFractional.lean`.
 
-This is the conversion between a distortion constant `K ≥ 1` of a planar quasiregular map and the
+The Cayley transform converts a distortion constant `K ≥ 1` of a planar quasiregular map to the
 bound `k = (K - 1) / (K + 1) ∈ [0, 1)` on its Beltrami coefficient, with `K = (1 + k) / (1 - k)`.
+
+For positive `a` and `b`, `TauCeti.sq_sub_div_add_lt_one` gives `((a - b) / (a + b)) ^ 2 < 1`,
+regardless of which input is larger.
 -/
 
 public section
@@ -35,6 +38,12 @@ theorem sub_one_div_add_one_nonneg (hx : 1 ≤ x) : 0 ≤ (x - 1) / (x + 1) :=
 /-- For `-1 < x`, `(x - 1) / (x + 1)` is less than `1`. -/
 theorem sub_one_div_add_one_lt_one (hx : -1 < x) : (x - 1) / (x + 1) < 1 :=
   (div_lt_one (by linarith)).2 (by linarith)
+
+/-- The squared ratio of the difference to the sum of two positive elements is less than one. -/
+theorem sq_sub_div_add_lt_one {a b : α} (ha : 0 < a) (hb : 0 < b) :
+    ((a - b) / (a + b)) ^ 2 < 1 := by
+  rw [div_pow, div_lt_one (pow_pos (add_pos ha hb) 2)]
+  nlinarith only [mul_pos ha hb]
 
 /-- For `0 ≤ k < 1`, `(1 + k) / (1 - k)` is at least `1`. -/
 theorem one_le_one_add_div_one_sub {k : α} (hk₀ : 0 ≤ k) (hk₁ : k < 1) : 1 ≤ (1 + k) / (1 - k) :=

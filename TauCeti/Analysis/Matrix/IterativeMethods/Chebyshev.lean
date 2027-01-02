@@ -70,7 +70,7 @@ theorem chebyshevIterate_def (A : Matrix ι ι R) (b : ι → R) (α β : ℝ) (
 @[simp]
 theorem chebyshevIterate_zero (A : Matrix ι ι R) (b : ι → R) (α β : ℝ) (x₀ : ι → R) :
     chebyshevIterate A b α β 0 x₀ = x₀ := by
-  simp [chebyshevIterate_def, chebyshevResidual_def]
+  simp [chebyshevIterate_def]
 
 /-- Chebyshev iteration leaves a solution fixed. -/
 @[simp]

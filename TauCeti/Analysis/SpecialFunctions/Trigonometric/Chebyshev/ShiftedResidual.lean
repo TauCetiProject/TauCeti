@@ -14,7 +14,7 @@ import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Topology.Order.Compact
 import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Analysis.Real.Sqrt
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Growth
+import TauCeti.RingTheory.Polynomial.Chebyshev.Growth
 
 /-!
 # The Chebyshev residual polynomial of an interval and its min-max property
@@ -71,12 +71,35 @@ theorem chebyshevResidual_def (α β : ℝ) (k : ℕ) :
       (Chebyshev.T ℝ k).comp (C ((β + α) / (β - α)) - C (2 / (β - α)) * X) :=
   (rfl)
 
+/-- The initial residual polynomial is constant, even for a degenerate interval. -/
+@[simp]
+theorem chebyshevResidual_zero (α β : ℝ) : chebyshevResidual α β 0 = 1 := by
+  simp [chebyshevResidual_def]
+
+/-- When the endpoints sum to zero, normalization at degree one gives the zero polynomial. -/
+@[simp]
+theorem chebyshevResidual_one_of_add_eq_zero {α β : ℝ} (hs : α + β = 0) :
+    chebyshevResidual α β 1 = 0 := by
+  simp [chebyshevResidual_def, add_comm β α, hs]
+
 /-- The value of the Chebyshev residual polynomial at `t`. -/
 @[simp]
 theorem eval_chebyshevResidual (α β : ℝ) (k : ℕ) (t : ℝ) :
     (chebyshevResidual α β k).eval t = ((Chebyshev.T ℝ k).eval ((β + α) / (β - α)))⁻¹ *
       (Chebyshev.T ℝ k).eval ((β + α) / (β - α) - 2 / (β - α) * t) := by
   simp [chebyshevResidual_def, eval_comp]
+
+/-- For distinct endpoints with nonzero sum, the first residual is the Richardson polynomial. -/
+@[simp]
+theorem chebyshevResidual_one {α β : ℝ} (hαβ : α ≠ β) (hs : α + β ≠ 0) :
+    chebyshevResidual α β 1 = 1 - C (2 / (α + β)) * X := by
+  have hd : β - α ≠ 0 := sub_ne_zero.mpr hαβ.symm
+  rw [add_comm α β] at hs ⊢
+  apply Polynomial.funext
+  intro t
+  simp only [eval_chebyshevResidual, Nat.cast_one, Chebyshev.T_one, eval_X, eval_sub,
+    eval_one, eval_mul, eval_C]
+  field_simp
 
 /-- The Chebyshev residual polynomial `chebyshevResidual α β k` has degree at most `k`. -/
 theorem natDegree_chebyshevResidual_le (α β : ℝ) (k : ℕ) :
@@ -207,7 +230,7 @@ theorem inv_eval_T_le_two_mul_pow {α β : ℝ} (hα : 0 < α) (hαβ : α < β)
   have hρ := one_lt_sqrt_add_one_div_sqrt_sub_one ((one_lt_div hα).2 hαβ)
   have hμ := add_div_sub_eq_add_inv_div_two hα (hα.trans hαβ).le
   have hρ₀ := one_pos.trans hρ
-  have h := Chebyshev.pow_div_two_le_eval_T_real k hρ₀
+  have h := Chebyshev.pow_div_two_le_eval_T_add_inv_div_two k hρ₀
   rw [← hμ] at h
   refine (inv_anti₀ (by positivity) h).trans_eq ?_
   rw [inv_div, div_eq_mul_inv, ← inv_pow, inv_div]
@@ -220,7 +243,7 @@ theorem pow_le_inv_eval_T {α β : ℝ} (hα : 0 < α) (hαβ : α < β) (k : �
       ((Chebyshev.T ℝ k).eval ((β + α) / (β - α)))⁻¹ := by
   have hρ := one_lt_sqrt_add_one_div_sqrt_sub_one ((one_lt_div hα).2 hαβ)
   have hμ := add_div_sub_eq_add_inv_div_two hα (hα.trans hαβ).le
-  have h := Chebyshev.eval_T_real_le_pow k hρ.le
+  have h := Chebyshev.eval_T_add_inv_div_two_le_pow k hρ.le
   rw [← hμ] at h
   rw [← inv_div (√(β / α) + 1), inv_pow]
   exact inv_anti₀ (one_pos.trans_le (one_le_eval_T_add_div_sub hα.le hαβ k)) h
