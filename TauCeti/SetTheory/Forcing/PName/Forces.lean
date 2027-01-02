@@ -32,8 +32,9 @@ The relation satisfies the laws on which the forcing theorem rests:
 * substitution of names forced to be equal.
 
 Forcing also commutes with Mathlib's syntactic operations on bounded formulas: relabelling of
-variables (`BoundedFormula.relabel`), lifting of bound variables (`BoundedFormula.liftAt`) and
-capture-avoiding substitution of terms for free variables (`BoundedFormula.subst`).
+variables (`BoundedFormula.relabel`), lifting of bound variables (`BoundedFormula.liftAt`),
+capture-avoiding substitution of terms for free variables (`BoundedFormula.subst`) and restriction
+to the free variables that occur (`BoundedFormula.restrictFreeVar`).
 
 The comparison with the Boolean values of formulas over the relabelled names in a completion is
 `TauCeti.Forcing.CompletionMap.forces_iff_le_truth`, and the truth lemma, relating forcing to
@@ -46,8 +47,9 @@ truth in the extension by a filter meeting suitable dense sets, is
   variables assigned by `v` and its bound variables by `xs`, the quantifiers ranging over `N`.
 * `TauCeti.Forcing.PName.Forces.mono`, `TauCeti.Forcing.PName.forces_iff_dense`: persistence and
   density regularity.
-* `TauCeti.Forcing.PName.forces_relabel`, `TauCeti.Forcing.PName.forces_liftAt` and
-  `TauCeti.Forcing.PName.forces_subst`: forcing under relabelling, lifting and substitution.
+* `TauCeti.Forcing.PName.forces_relabel`, `TauCeti.Forcing.PName.forces_liftAt`,
+  `TauCeti.Forcing.PName.forces_subst` and `TauCeti.Forcing.PName.forces_restrictFreeVar`: forcing
+  under relabelling, lifting, substitution and restriction of the free variables.
 * `TauCeti.Forcing.PName.forces_not`, `TauCeti.Forcing.PName.forces_inf`,
   `TauCeti.Forcing.PName.forces_sup`, `TauCeti.Forcing.PName.forces_iff`,
   `TauCeti.Forcing.PName.forces_ex`: the rules for the derived connectives.
@@ -248,6 +250,32 @@ theorem forces_subst (φ : Language.set.BoundedFormula α n) (tf : α → Langua
   forces_mapTermRel_id φ xs fun n t xs ↦ by
     rw [Term.toVar_subst]
     rcases t.toVar with a | i <;> simp
+
+/-- Forcing of a formula restricted to its free variables, renamed by `f`
+(`BoundedFormula.restrictFreeVar`), at an assignment `v` agreeing through `f` with the assignment
+`v'` of the original formula. -/
+theorem forces_restrictFreeVar [DecidableEq α] {φ : Language.set.BoundedFormula α n}
+    {f : φ.freeVarFinset → β} {v : β → N} (v' : α → N) (hv : ∀ a, v (f a) = v' a)
+    (xs : Fin n → N) :
+    Forces N (φ.restrictFreeVar f) v xs p ↔ Forces N φ v' xs p := by
+  induction φ generalizing p with
+  | falsum => simp only [restrictFreeVar, not_forces_falsum]
+  | equal =>
+    simp only [restrictFreeVar, forces_equal]
+    rw [Term.sumElim_toVar_restrictVarLeft v' (by exact fun _ ↦ hv _),
+      Term.sumElim_toVar_restrictVarLeft v' (by exact fun _ ↦ hv _)]
+  | @rel _ l R _ =>
+    obtain rfl : l = 2 := by cases R; rfl
+    simp only [restrictFreeVar, forces_rel]
+    rw [Term.sumElim_toVar_restrictVarLeft v' (by exact fun _ ↦ hv _),
+      Term.sumElim_toVar_restrictVarLeft v' (by exact fun _ ↦ hv _)]
+  | imp _ _ ih₁ ih₂ =>
+    simp only [restrictFreeVar, forces_imp]
+    exact forall₂_congr fun q _ ↦
+      imp_congr (ih₁ (by exact fun _ ↦ hv _) xs) (ih₂ (by exact fun _ ↦ hv _) xs)
+  | all _ ih =>
+    simp only [restrictFreeVar, forces_all]
+    exact forall_congr' fun τ ↦ ih hv _
 
 /-! ### Persistence and density -/
 

@@ -36,6 +36,8 @@ variables by `BoundedFormula.liftAt` commutes with adding a bound variable.
   is a variable.
 * `FirstOrder.Language.Term.exists_eq_var_inr_of_isRelational`: in a relational language, a term
   over `α ⊕ β` with `α` empty is a variable `Sum.inr b`.
+* `FirstOrder.Language.Term.sumElim_toVar_restrictVarLeft`: in a relational language, restricting
+  a term to its left variables keeps its value under corresponding assignments.
 * `FirstOrder.Language.LHom.onTerm_relabel`, `FirstOrder.Language.LHom.varFinset_onTerm` and
   `FirstOrder.Language.LHom.varFinsetLeft_onTerm`: a language map commutes with relabelling the
   variables of a term and preserves its occurring variables and left variables.
@@ -162,6 +164,17 @@ theorem exists_eq_var_inr_of_isRelational [L.IsRelational] [IsEmpty α] (t : L.T
     ∃ b, t = var (Sum.inr b) := by
   obtain ⟨a | b, rfl⟩ := t.exists_eq_var_of_isRelational
   exacts [isEmptyElim a, ⟨b, rfl⟩]
+
+/-- In a relational language, restricting a term over `α ⊕ γ` to its left variables, renamed by
+`f`, does not change the value it takes: an assignment `v` of the renamed variables agreeing with
+`v'` through `f` gives it the value that `v'` gives the original term. -/
+theorem sumElim_toVar_restrictVarLeft [L.IsRelational] [DecidableEq α]
+    {t : L.Term (α ⊕ γ)} {f : t.varFinsetLeft → β} {v : β → δ} (v' : α → δ)
+    (hv : ∀ a, v (f a) = v' a) (xs : γ → δ) :
+    Sum.elim v xs (t.restrictVarLeft f).toVar = Sum.elim v' xs t.toVar := by
+  obtain ⟨a | c, rfl⟩ := t.exists_eq_var_of_isRelational
+  · exact hv ⟨a, Finset.mem_singleton_self a⟩
+  · rfl
 
 end Term
 
