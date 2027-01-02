@@ -15,9 +15,10 @@ public import TauCeti.RingTheory.Huber.TensorProduct.Completion
 Let `A → B` be an adic homomorphism of Huber rings and `A⟨T/s⟩` a completed rational localisation
 of `A`. This file identifies the completed tensor ring `A⟨T/s⟩ ⊗̂_A B` with the completed rational
 localisation `B⟨T'/s⟩`, where the numerators `T'` are the images of those in `T`. Both rings have
-the same universal property: a continuous homomorphism to a complete Hausdorff ring is determined
-by its restriction to `B`, and a continuous homomorphism from `B` extends when `s` becomes a unit
-and the fractions `t / s` become power-bounded.
+the same universal property for targets that are complete Hausdorff nonarchimedean commutative
+rings: a continuous homomorphism to such a ring is determined by its restriction to `B`, and a
+continuous homomorphism from `B` extends when `s` becomes a unit and the fractions `t / s` become
+power-bounded.
 
 ## Main definitions
 
