@@ -28,7 +28,10 @@ This file builds the rational and archimedean identifications between `V` and `S
 and unfold the Poincaré series of a fitting space:
 
 * `TauCeti.SecondMoment.Filling.ratEquiv`: the group isomorphism from the rational unitary group
-  `U(splitGram ϱ (middleGram N))(E)` onto the discrete subgroup `V.rationalPoints` of `G(ε)`.
+  `U(splitGram ϱ (middleGram N))(E)` onto the discrete subgroup `V.rationalPoints` of `G(ε)`,
+  together with `ratEquiv_mem_besselGroup_iff` and `ratEquiv_mem_besselGroup_of_mem_besselU`
+  characterizing membership in the adelic Bessel group `V.besselGroup Y` for a standardly indexed
+  grading `Y`.
 * `TauCeti.SecondMoment.Filling.realHomeomorph`: given a sign frame `p ∈ GL(BesselIndex ϱ κ, ℂ)`
   with `pᴴ · splitGram ϱ (middleGram 1) · p = diag(ε)`, the homeomorphism
   `G_∞(ε) ≃ₜ ∏_v G₁` sending `g` at each infinite place `v` to `d_v⁻¹ x_v g_v p⁻¹`, where
@@ -92,6 +95,33 @@ theorem coe_ratEquiv (hJ : V.gram = splitGram ϱ (middleGram (κ := κ) (S.N : E
     (S.ratEquiv V hJ γ : adelicUnitaryGroup E ε) =
       V.rationalEmbedding (MulEquiv.subgroupCongr (congrArg unitaryGroupOf hJ.symm) γ) := by
   rw [ratEquiv, MulEquiv.trans_apply, V.coe_rationalPointsEquiv]
+
+/-- For a standardly indexed grading `Y` and a rational element `γ` of the split unitary group,
+`S.ratEquiv γ` lies in `R(𝔸)` iff `γ ∈ besselS`. -/
+theorem ratEquiv_mem_besselGroup_iff {c₀ : E}
+    (Y : V.gram.Grading κ (2 * ϱ + 1) (S.N : E) c₀)
+    (hY : Y.indexEquiv = (gradedSplitEquiv κ ϱ).symm)
+    {γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))} :
+    (S.ratEquiv V (Y.eq_splitGram hY) γ : adelicUnitaryGroup E ε) ∈ V.besselGroup Y ↔
+      γ ∈ besselS ϱ (middleGram (κ := κ) (S.N : E)) := by
+  rw [coe_ratEquiv, V.rationalEmbedding_mem_besselGroup_iff Y,
+    ← splitGramGrading_unitaryGroupEquiv_mem_gradedBesselGroup_iff]
+  have h_eq : Y.unitaryGroupEquiv
+      (MulEquiv.subgroupCongr (congrArg unitaryGroupOf (Y.eq_splitGram hY).symm) γ) =
+      (splitGramGrading κ ϱ (S.N : E)).unitaryGroupEquiv γ := by
+    ext i j
+    simp [Matrix.Grading.coe_unitaryGroupEquiv, hY]
+  rw [h_eq]
+
+/-- For a standardly indexed grading `Y` and a rational element `u ∈ besselU`, `S.ratEquiv u` lies
+in `V.besselGroup Y`. -/
+theorem ratEquiv_mem_besselGroup_of_mem_besselU {c₀ : E}
+    (Y : V.gram.Grading κ (2 * ϱ + 1) (S.N : E) c₀)
+    (hY : Y.indexEquiv = (gradedSplitEquiv κ ϱ).symm)
+    {u : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))}
+    (hu : u ∈ besselU ϱ (middleGram (κ := κ) (S.N : E))) :
+    (S.ratEquiv V (Y.eq_splitGram hY) u : adelicUnitaryGroup E ε) ∈ V.besselGroup Y :=
+  (S.ratEquiv_mem_besselGroup_iff V Y hY).2 (besselU_le_partialUnitriangularSubgroup _ hu)
 
 /-! ### Archimedean frame equation and `realHomeomorph` -/
 

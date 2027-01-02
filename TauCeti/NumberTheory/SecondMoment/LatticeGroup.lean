@@ -10,7 +10,9 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Lattice
 public import TauCeti.NumberTheory.SecondMoment.ResidueGL
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Congruence
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
+import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 
 /-!
 # The lattice-basis finite adelic unitary group and principal level of filling data
@@ -62,6 +64,12 @@ into the lattice-basis unitary group.
   `K(M)`.
 * `TauCeti.SecondMoment.Filling.inclHFin_injective`, `ratToFin_injective`: injectivity of the
   embeddings of `U(X₀)(𝔸_f)` and `G(E)`.
+* `TauCeti.SecondMoment.Filling.toLatticeBasis_mem_besselU_iff`,
+  `TauCeti.SecondMoment.Filling.mem_principalLevel_of_besselU_mul`,
+  `TauCeti.SecondMoment.Filling.inclHFin_mem_besselH`,
+  `TauCeti.SecondMoment.Filling.ratToFin_mem_besselU`,
+  `TauCeti.SecondMoment.Filling.ratToFin_splitInclusion`: Bessel subgroup compatibility and level
+  factorization in the lattice basis.
 
 ## References
 
@@ -120,6 +128,24 @@ theorem coe_toLatticeBasis_symm (k₀ : κ) (g : S.latticeUnitaryGroup k₀) :
       besselLatticeBasis κ k₀ ϱ S.π * (g : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) *
         (besselLatticeBasis κ k₀ ϱ S.π)⁻¹ :=
   unitaryGroupOf.coe_frameEquiv_symm _ g
+
+/-- The change of basis `S.toLatticeBasis k₀` is continuous. -/
+@[fun_prop]
+theorem continuous_toLatticeBasis (k₀ : κ) : Continuous (S.toLatticeBasis k₀) :=
+  unitaryGroupOf.continuous_frameEquiv _
+
+/-- The change of basis `S.toLatticeBasis k₀` preserves the unipotent Bessel subgroup `besselU`,
+because `besselLatticeBasis` is block upper triangular for `splitLevel`. -/
+@[simp high]
+theorem toLatticeBasis_mem_besselU_iff (k₀ : κ)
+    {g : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : 𝔸ᶠ[E])))} :
+    S.toLatticeBasis k₀ g ∈ besselU ϱ (latticeMiddleGram κ k₀ (S.N : 𝔸ᶠ[E])) ↔
+      g ∈ besselU ϱ (middleGram (κ := κ) (S.N : 𝔸ᶠ[E])) := by
+  have hb := besselLatticeBasis_mem_blockTriangularGroup (κ := κ) (k₀ := k₀) ϱ S.π
+  simp only [mem_besselU, ← mem_unitriangularSubgroup, coe_toLatticeBasis]
+  refine ⟨fun h ↦ ?_, fun h ↦ conj_mem_unitriangularSubgroup hb h⟩
+  have h' := conj_mem_unitriangularSubgroup (inv_mem hb) h
+  simpa [mul_assoc] using h'
 
 /-! ### The lattice stabiliser `K` -/
 
@@ -320,6 +346,22 @@ theorem isOpen_principalLevel (k₀ : κ) :
   exact (FiniteAdeleRing.isOpen_map_ker_integralGLResiduePi E (BesselIndex ϱ κ) w
     (Set.finite_range w)).preimage continuous_subtypeVal
 
+/-- If `u * h ∈ S.principalLevel k₀` with `u ∈ besselU` and `h ∈ besselH` in the lattice-basis
+unitary group, then `h ∈ S.principalLevel k₀`. -/
+theorem mem_principalLevel_of_besselU_mul {k₀ : κ} {u h : S.latticeUnitaryGroup k₀}
+    (hu : u ∈ besselU ϱ (latticeMiddleGram κ k₀ (S.N : 𝔸ᶠ[E])))
+    (hh : h ∈ besselH ϱ (latticeMiddleGram κ k₀ (S.N : 𝔸ᶠ[E])))
+    (huh : u * h ∈ S.principalLevel k₀) : h ∈ S.principalLevel k₀ := by
+  obtain ⟨hint, hval⟩ := S.mem_principalLevel_iff_entries.1 huh
+  rw [S.mem_principalLevel_iff_entries]
+  refine ⟨fun a b ↦ ?_, fun i w hw a b ↦ ?_⟩
+  · rcases apply_eq_or_of_mem_besselH hu hh a b with e | e <;> rw [e]
+    · exact hint a b
+    · by_cases hab : a = b <;> simp [Matrix.one_apply, hab, zero_mem, one_mem]
+  · rcases apply_eq_or_of_mem_besselH hu hh a b with e | e <;> rw [e]
+    · exact hval i w hw a b
+    · simp
+
 /-- For a subgroup `A` of `GFin`, its reduced image `Ā` in `ResidueGL`: the image of `A ∩ K`
 under `reduction`. -/
 def reducedImage (k₀ : κ) (A : Subgroup (S.latticeUnitaryGroup k₀)) :
@@ -384,6 +426,24 @@ theorem inclHFin_injective (k₀ : κ) : Function.Injective (S.inclHFin k₀) :=
   (S.toLatticeBasis k₀).injective.comp <|
     (splitInclusion_injective (S.N : 𝔸ᶠ[E])).comp unitarySubgroupUnitsEquiv.injective
 
+/-- The image of `U(X₀)(𝔸_f)` under `S.inclHFin k₀` lies in `besselH` of the lattice-basis unitary
+group: `besselLatticeBasis` fixes `e_a`, `z`, and `e*_a`. -/
+@[simp high]
+theorem inclHFin_mem_besselH (k₀ : κ) (h : finiteAdelicUnitaryGroup E κ) :
+    S.inclHFin k₀ h ∈ besselH ϱ (latticeMiddleGram κ k₀ (S.N : 𝔸ᶠ[E])) := by
+  have hb := besselLatticeBasis_mem_columnRowFixingSubgroup (κ := κ) (k₀ := k₀) ϱ S.π
+  have hs : (splitInclusion ϱ (S.N : 𝔸ᶠ[E]) (unitarySubgroupUnitsEquiv h) :
+      GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) ∈
+      columnRowFixingSubgroup 𝔸ᶠ[E] {j : BesselIndex ϱ κ | besselFloor j < ϱ + 1} ∅ :=
+    mem_columnRowFixingSubgroup_iff.2 ⟨fun j hj i ↦
+      (mem_floorFixingSubgroup ϱ _).1
+        (splitInclusion_mem_floorFixingSubgroup (S.N : 𝔸ᶠ[E]) (unitarySubgroupUnitsEquiv h)) i j hj,
+      by simp⟩
+  have hconj := mul_mem (mul_mem (inv_mem hb) hs) hb
+  rw [besselH, mem_floorFixingSubgroup]
+  intro i j hj
+  simpa only [coe_inclHFin] using (mem_columnRowFixingSubgroup_iff.1 hconj).1 j hj i
+
 /-- The embedding `G(E) →* GFin` of the rational unitary group into the lattice-basis finite
 adelic unitary group: map entries via `algebraMap E 𝔸ᶠ[E]`, then change to the lattice basis. -/
 def ratToFin (k₀ : κ) :
@@ -417,5 +477,29 @@ theorem ratToFin_injective (k₀ : κ) : Function.Injective (S.ratToFin k₀) :=
   exact Subtype.ext <|
     GeneralLinearGroup.map_injective
       (FiniteAdeleRing.algebraMap_injective E (RingOfIntegers.not_isField E)) hgl
+
+/-- `S.ratToFin k₀` carries `besselU` over `E` into `besselU` in the lattice-basis unitary group. -/
+theorem ratToFin_mem_besselU (k₀ : κ)
+    {u : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))}
+    (hu : u ∈ besselU ϱ (middleGram (κ := κ) (S.N : E))) :
+    S.ratToFin k₀ u ∈ besselU ϱ (latticeMiddleGram κ k₀ (S.N : 𝔸ᶠ[E])) := by
+  rw [ratToFin, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, toLatticeBasis_mem_besselU_iff,
+    mem_besselU, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.subgroupCongr_apply,
+    unitaryGroupOf.coe_map, GeneralLinearGroup.val_map_apply]
+  exact ((mem_besselU ϱ _).1 hu).map (algebraMap E 𝔸ᶠ[E])
+
+/-- `S.ratToFin k₀` carries `splitInclusion ϱ N a` to `S.inclHFin k₀` of the finite rational
+embedding of `a` in the standard space `I_κ`. -/
+theorem ratToFin_splitInclusion (k₀ : κ) (a : unitaryGroup κ E) :
+    S.ratToFin k₀ (splitInclusion ϱ (S.N : E) a) =
+      S.inclHFin k₀ ((FramedHermitianSpace.standard E κ).finiteRationalEmbedding
+        ((unitaryEquivOfEq (by
+          rw [FramedHermitianSpace.gram_standard]; exact unitaryGroupOf_one)).symm a)) := by
+  apply Subtype.ext
+  simp only [coe_ratToFin, coe_inclHFin]
+  congr 2
+  apply Units.ext
+  simp [GeneralLinearGroup.val_map_apply, coe_splitInclusion, Matrix.fromBlocks_map,
+    Matrix.map_one, Matrix.map_zero]
 
 end TauCeti.SecondMoment.Filling
