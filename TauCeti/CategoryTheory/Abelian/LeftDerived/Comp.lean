@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Homology.Opposite
 import TauCeti.Algebra.Homology.Additive
 import TauCeti.Algebra.Homology.HomotopyCategory.Functor
 import TauCeti.CategoryTheory.Abelian.LeftDerived
+import TauCeti.CategoryTheory.Abelian.Projective.Resolution
 
 /-!
 # Left derived functors commute with homology-preserving functors
@@ -231,11 +232,8 @@ theorem mapHomologicalComplex_map_f_zero_comp_mapProjectiveResolution_π_f_zero
     (φ : P.complex ⟶ Q.complex) (comm : φ.f 0 ≫ Q.π.f 0 = P.π.f 0 ≫ f) :
     ((V.mapHomologicalComplex _).map φ).f 0 ≫ (V.mapProjectiveResolution Q).π.f 0 =
       (V.mapProjectiveResolution P).π.f 0 ≫ V.map f := by
-  simp only [Functor.mapProjectiveResolution_π, HomologicalComplex.comp_f,
-    Functor.mapHomologicalComplex_map_f,
-    HomologicalComplex.singleMapHomologicalComplex_hom_app_self,
-    Functor.mapHomologicalComplex_obj_X, ChainComplex.single₀_obj_zero,
-    ChainComplex.single₀ObjXSelf, Iso.refl_hom, Functor.map_id, Iso.refl_inv, comp_id]
+  rw [mapProjectiveResolution_π_f_zero, mapProjectiveResolution_π_f_zero,
+    mapHomologicalComplex_map_f]
   exact (V.map_comp _ _).symm.trans ((congrArg V.map comm).trans (V.map_comp _ _))
 
 variable [Abelian B] [HasProjectiveResolutions B] [Abelian C] [HasProjectiveResolutions C]
@@ -349,12 +347,7 @@ theorem leftDerivedPrecompIso_zero_hom_comp_fromLeftDerivedZero (e : V ⋙ F ≅
   have h : (leftDerivedPrecompIso V e 0).hom.app X ≫ (P.isoLeftDerivedObj G 0).hom =
       (Q.isoLeftDerivedObj F 0).hom ≫ HomologicalComplex.homologyMap ψ 0 :=
     leftDerivedPrecompIso_hom_app_projectiveResolution e 0 P
-  have hπ : Q.π.f 0 = V.map (P.π.f 0) := by
-    simp only [Q, mapProjectiveResolution_π, HomologicalComplex.comp_f,
-      mapHomologicalComplex_map_f, HomologicalComplex.singleMapHomologicalComplex_hom_app_self,
-      ChainComplex.single₀ObjXSelf, Iso.refl_hom, Functor.map_id, Iso.refl_inv]
-    -- The remaining factors are identities of `V X`, written as a degree of a single complex.
-    exact (congrArg (V.map (P.π.f 0) ≫ ·) (comp_id (𝟙 (V.obj X)))).trans (comp_id _)
+  have hπ : Q.π.f 0 = V.map (P.π.f 0) := V.mapProjectiveResolution_π_f_zero P
   rw [← Iso.eq_comp_inv] at h
   rw [← cancel_epi (((F.mapHomologicalComplex _).obj Q.complex).homologyπ 0 ≫
     (Q.isoLeftDerivedObj F 0).inv)]

@@ -20,9 +20,16 @@ in `N` or in `f(H)`.
 This is the algebraic content of the transitivity of Jacquet modules
 (`TauCeti.SmoothRep.jacquetFunctorTransIso`).
 
+When `N` is normal, `G ⧸ N` acts on `V_N`, and `(V_N)_(G ⧸ N) = V_G`, naturally in the
+representation. This is the form used for the homology of a group extension.
+
 ## Main definitions
 
 * `Representation.Coinvariants.transEquiv`: the equivalence `(V_N)_H ≃ V_K`, `[[v]] ↦ [v]`.
+* `Representation.Coinvariants.quotientToCoinvariantsEquiv`: the equivalence `(V_N)_(G ⧸ N) ≃ V_G`
+  for a normal subgroup `N`, `[[v]] ↦ [v]`.
+* `Rep.quotientToCoinvariantsCompCoinvariantsIso`: the same identification as an isomorphism of
+  functors of the representation.
 -/
 
 public section
@@ -75,4 +82,73 @@ theorem transEquiv_mk_mk (hg : g.range = N ⊔ f.range) (hτ : τ = ρ.comp g)
     transEquiv hg hτ hσ (mk σ (mk (ρ.comp N.subtype) v)) = mk τ v :=
   (LinearEquiv.symm_apply_eq _).1 (transEquiv_symm_mk hg hτ hσ v) |>.symm
 
+section Quotient
+
+variable {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V]
+  (ρ : Representation k G V) (N : Subgroup G) [N.Normal]
+
+/-- **Coinvariants in stages for a normal subgroup.** For a representation `ρ` of `G` on `V` and a
+normal subgroup `N`, the coinvariants of `G ⧸ N` on `V_N` are the coinvariants of `G` on `V`, by
+`[[v]] ↦ [v]`. -/
+noncomputable def quotientToCoinvariantsEquiv :
+    Coinvariants (ρ.quotientToCoinvariants N) ≃ₗ[k] Coinvariants ρ :=
+  LinearEquiv.ofLinearMap
+    (lift _ (lift _ (mk ρ) fun n ↦ LinearMap.ext fun v ↦ mk_self_apply ρ (n : G) v)
+      fun q ↦ q.induction_on fun g ↦ hom_ext <| LinearMap.ext fun v ↦ mk_self_apply ρ g v)
+    (lift _ (mk _ ∘ₗ mk _) fun g ↦ LinearMap.ext fun v ↦
+      mk_self_apply (ρ.quotientToCoinvariants N) (g : G ⧸ N) (mk _ v))
+    -- Both composites fix the class of a representative `v`, by evaluating the lifts.
+    (by ext; rfl) (by ext; rfl)
+
+/-- Coinvariants in stages identify the class of the class of `v` with the class of `v`. -/
+@[simp]
+theorem quotientToCoinvariantsEquiv_mk_mk (v : V) :
+    quotientToCoinvariantsEquiv ρ N (mk _ (mk _ v)) = mk ρ v :=
+  (rfl)
+
+/-- The inverse of `Representation.Coinvariants.quotientToCoinvariantsEquiv` sends the class of `v`
+to the class of its class. -/
+@[simp]
+theorem quotientToCoinvariantsEquiv_symm_mk (v : V) :
+    (quotientToCoinvariantsEquiv ρ N).symm (mk ρ v) = mk _ (mk _ v) :=
+  (rfl)
+
+end Quotient
+
 end Representation.Coinvariants
+
+namespace Rep
+
+open CategoryTheory Representation
+
+universe u v w
+
+variable (k : Type u) {G : Type v} [CommRing k] [Group G] (N : Subgroup G) [N.Normal]
+
+/-- **Coinvariants in stages for a normal subgroup**, naturally in the representation: taking the
+coinvariants of `N` and then those of `G ⧸ N` is taking the coinvariants of `G`. -/
+noncomputable def quotientToCoinvariantsCompCoinvariantsIso :
+    quotientToCoinvariantsFunctor.{w} k N ⋙ coinvariantsFunctor k (G ⧸ N) ≅
+      coinvariantsFunctor k G :=
+  NatIso.ofComponents (fun A ↦ (Coinvariants.quotientToCoinvariantsEquiv A.ρ N).toModuleIso)
+    -- Both composites send the class of the class of `v` to the class of `f v`.
+    fun _ ↦ ModuleCat.hom_ext <| Coinvariants.hom_ext <| Coinvariants.hom_ext <|
+      LinearMap.ext fun _ ↦ rfl
+
+/-- The components of `Rep.quotientToCoinvariantsCompCoinvariantsIso` are the equivalences
+`Representation.Coinvariants.quotientToCoinvariantsEquiv`, `[[v]] ↦ [v]`. -/
+@[simp]
+theorem quotientToCoinvariantsCompCoinvariantsIso_hom_app (A : Rep.{w} k G) :
+    (quotientToCoinvariantsCompCoinvariantsIso k N).hom.app A =
+      ModuleCat.ofHom (Coinvariants.quotientToCoinvariantsEquiv A.ρ N).toLinearMap :=
+  (rfl)
+
+/-- The components of the inverse of `Rep.quotientToCoinvariantsCompCoinvariantsIso` are the
+inverses of `Representation.Coinvariants.quotientToCoinvariantsEquiv`, `[v] ↦ [[v]]`. -/
+@[simp]
+theorem quotientToCoinvariantsCompCoinvariantsIso_inv_app (A : Rep.{w} k G) :
+    (quotientToCoinvariantsCompCoinvariantsIso k N).inv.app A =
+      ModuleCat.ofHom (Coinvariants.quotientToCoinvariantsEquiv A.ρ N).symm.toLinearMap :=
+  (rfl)
+
+end Rep

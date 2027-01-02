@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Homological.GroupHomology.Functoriality
 public import TauCeti.RepresentationTheory.Induction.DimensionShift
 import Mathlib.RepresentationTheory.Homological.GroupHomology.LongExactSequence
+import TauCeti.RepresentationTheory.Coinvariants.Stages
 import TauCeti.RepresentationTheory.Homological.GroupHomology.DimensionShift
 import TauCeti.RepresentationTheory.Homological.GroupHomology.Induced.Basic
 import TauCeti.RepresentationTheory.Homological.GroupHomology.LongExactSequence
@@ -75,17 +76,12 @@ representation `A`: both sides are the `G`-coinvariants of `A`. -/
 theorem isIso_coinfNatTrans_app_zero (S : Subgroup G) [S.Normal] (A : Rep k G) :
     IsIso ((coinfNatTrans k S 0).app A) := by
   -- The inverse on coinvariants, `⟦⟦a⟧⟧ ↦ ⟦a⟧`.
-  let L : (A.quotientToCoinvariants S).ρ.Coinvariants →ₗ[k] A.ρ.Coinvariants :=
-    Coinvariants.lift _ (Coinvariants.lift _ (Coinvariants.mk A.ρ)
-        fun s => LinearMap.ext fun a => Coinvariants.mk_self_apply A.ρ (s : G) a)
-      fun q => by
-        induction q using QuotientGroup.induction_on with | H g => ?_
-        exact Coinvariants.hom_ext (LinearMap.ext fun a => Coinvariants.mk_self_apply A.ρ g a)
+  let L := (Coinvariants.quotientToCoinvariantsEquiv A.ρ S).toLinearMap
   have hL : (toCoinvariantsMkQ A S).toModuleCatHom ≫
       (coinvariantsMk k (G ⧸ S)).app (A.quotientToCoinvariants S) ≫ ModuleCat.ofHom L =
       (coinvariantsMk k G).app A :=
-    -- Both lifts evaluate on classes of representatives by definition.
-    ModuleCat.hom_ext (LinearMap.ext fun _ => rfl)
+    -- On `a` the two sides are by definition the image of `⟦⟦a⟧⟧` under `L` and `⟦a⟧`.
+    ModuleCat.hom_ext (LinearMap.ext (Coinvariants.quotientToCoinvariantsEquiv_mk_mk A.ρ S))
   have h : H0π A ≫ (coinfNatTrans k S 0).app A =
       (Rep.toCoinvariantsMkQ A S).toModuleCatHom ≫ H0π (A.quotientToCoinvariants S) :=
     H0π_comp_map (QuotientGroup.mk' S) (B := A.quotientToCoinvariants S)

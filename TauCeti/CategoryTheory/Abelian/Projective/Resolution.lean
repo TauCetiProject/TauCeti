@@ -45,6 +45,10 @@ augmentation `P.π.f 0`; its complex is Mathlib's `ChainComplex.truncate` of `P.
 augmentation is the corestriction of `P.complex.d 1 0` to the kernel. A projective resolution of
 `X` is also one of any object isomorphic to `X`
 (`CategoryTheory.ProjectiveResolution.ofIso`).
+
+The augmentation of the image of a projective resolution under a functor preserving homology and
+projective objects is the image of its augmentation
+(`CategoryTheory.Functor.mapProjectiveResolution_π_f_zero`).
 -/
 
 public section
@@ -284,3 +288,24 @@ theorem truncate_π_f_zero_comp_kernel_ι :
 end Truncate
 
 end CategoryTheory.ProjectiveResolution
+
+namespace CategoryTheory.Functor
+
+open Category Limits
+
+/-- The augmentation of the image of a projective resolution `P` under a functor `V` preserving
+homology and projective objects is the image of the augmentation of `P`. -/
+-- The two sides have the same type because `(single₀ C).obj (V.obj X)` and `V` applied to
+-- `(single₀ B).obj X` are both `V.obj X` in degree `0`, by definition.
+theorem mapProjectiveResolution_π_f_zero {B C : Type*} [Category* B] [Category* C]
+    [HasZeroObject B] [Preadditive B] [HasZeroObject C] [Preadditive C]
+    [CategoryWithHomology C] (V : B ⥤ C) [V.Additive] [V.PreservesHomology]
+    [V.PreservesProjectiveObjects] {X : B} (P : ProjectiveResolution X) :
+    (V.mapProjectiveResolution P).π.f 0 = V.map (P.π.f 0) := by
+  simp only [mapProjectiveResolution_π, HomologicalComplex.comp_f,
+    mapHomologicalComplex_map_f, HomologicalComplex.singleMapHomologicalComplex_hom_app_self,
+    ChainComplex.single₀ObjXSelf, Iso.refl_hom, Functor.map_id, Iso.refl_inv]
+  -- The remaining factors are identities of `V X`, written as a degree of a single complex.
+  exact (congrArg (V.map (P.π.f 0) ≫ ·) (comp_id (𝟙 (V.obj X)))).trans (comp_id _)
+
+end CategoryTheory.Functor

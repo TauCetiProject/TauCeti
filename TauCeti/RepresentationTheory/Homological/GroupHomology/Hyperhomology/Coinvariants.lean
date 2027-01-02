@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.Algebra.Homology.TotalComplex.RowAugmentation
+import TauCeti.Algebra.Homology.ChainComplex.Exact
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Algebra.Homology.TotalComplex.RowAugmentation.ModuleCat
 public import TauCeti.RepresentationTheory.Coinvariants
@@ -28,6 +29,10 @@ homomorphisms `f : G →* H` and chain maps `C ⟶ res f D`
 The normalization is that of group homology: for a representation `A` placed in degree `0`, the map
 in degree `0` is the canonical isomorphism `H_0(G, A) ≅ A_G`
 (`Rep.groupHyperhomologyToCoinvariants_single_zero`).
+
+If every `C_p` is acyclic for the homology of `G`, that is `H_q(G, C_p) = 0` for `q > 0`, then the
+map is an isomorphism (`HomologicalComplex.isIso_groupHyperhomologyToCoinvariants_of_isZero`):
+complexes of acyclic representations compute hyperhomology by their coinvariants.
 
 The image of this map in degrees `n + 1` is described by zigzags of inhomogeneous chains
 (`HomologicalComplex.mem_range_groupHyperhomologyToCoinvariants_iff`).
@@ -263,6 +268,28 @@ theorem mem_range_groupHyperhomologyToCoinvariants_iff (n : ℕ)
         ModuleCat.hom_comp, LinearMap.comp_apply]
 
 end Zigzag
+
+/-- **Complexes of acyclic representations compute group hyperhomology by their coinvariants.** If
+`H_q(G, C_p) = 0` for all `p` and all `q > 0`, then the map `H_n(G; C) ⟶ H_n(C_G)` is an isomorphism
+in every degree `n`. -/
+theorem isIso_groupHyperhomologyToCoinvariants_of_isZero
+    (hC : ∀ p q, IsZero (groupHomology (C.X p) (q + 1))) (n : ℕ) :
+    IsIso (C.groupHyperhomologyToCoinvariants n) := by
+  have : QuasiIso (C.groupHyperhomologyBicomplex.totalRowAugmentation
+      C.groupHyperhomologyRowAugmentation C.flip_d_comp_groupHyperhomologyRowAugmentation) := by
+    rw [HomologicalComplex₂.quasiIso_totalRowAugmentation_iff]
+    -- It suffices that each column `(C_p ⊗ P_•)_G` resolves the coinvariants of `C_p`.
+    refine HomologicalComplex₂.quasiIso_totalAugmentation_of_quasiIso_rows _ _ _ fun p ↦ ?_
+    have : Epi (C.groupHyperhomologyRowAugmentation.f p) :=
+      (ModuleCat.epi_iff_surjective _).2 (C.groupHyperhomologyRowAugmentation_f_surjective p)
+    refine ChainComplex.quasiIso_toSingle₀Equiv_symm _ _ _ ?_ fun n ↦ ?_
+    · exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).2
+        (C.exact_d_groupHyperhomologyRowAugmentation p)
+    · exact (exactAt_iff_isZero_homology _ _).2 ((hC p n).of_iso
+        (homologyMapIso (C.groupHyperhomologyBicomplex.flipRowIso p) (n + 1) ≪≫
+          C.groupHyperhomologyBicomplexColumnHomologyIso p (n + 1)))
+  rw [groupHyperhomologyToCoinvariants_def]
+  infer_instance
 
 end HomologicalComplex
 
