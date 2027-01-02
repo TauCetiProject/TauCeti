@@ -57,6 +57,12 @@ real `f` and `r ≥ 1` the sum of the squared deviations from the sample mean ha
   independent sample from one law.
 * `TauCeti.lintegral_sum_comp_eval_div_card`: the lower-integral form of the unbiasedness of the
   sample mean, for almost everywhere measurable functions valued in `ℝ≥0∞`.
+* `TauCeti.lintegral_sum_comp_eval_div_card_le`: the inequality `≤` there holds without
+  measurability.
+* `TauCeti.lintegral_eNorm_finiteMean_pi_sub_integral_le` and
+  `TauCeti.lintegral_eNorm_finiteMean_pi_sub_integral_le_rpow`: for an independent sample
+  from `ν`, the mean absolute deviation of the sample mean of `f` from `∫ f dν` is at most
+  `2 ∫ ‖f‖ dν`, and at most `(r⁻¹ ∫ f² dν) ^ (1 / 2)` for a real `f`.
 * `TauCeti.integral_sum_sub_finiteMean_sq_pi`: the expected sum of squared deviations of a
   nonempty sample, `(r - 1) Var_ν(f)`; for `r ≥ 2` the sample variance is unbiased.
 * `TauCeti.integral_inv_mul_sum_comp` and `TauCeti.integral_inv_mul_sum_comp_le`: the average
@@ -249,6 +255,48 @@ theorem lintegral_sum_comp_eval_div_card {g : M → ℝ≥0∞} (hg : AEMeasurab
     ENNReal.inv_mul_cancel hn (ENNReal.natCast_ne_top _), one_mul]
 
 omit [Nonempty ι] in
+/-- For every `g : M → ℝ≥0∞`, measurable or not, the average `(∑ i, g (z i)) / r` over a sample of
+size `r` drawn independently from `ν` has lower integral at most `∫⁻ g ∂ν`. For `r = 0` the average
+is `0`. -/
+theorem lintegral_sum_comp_eval_div_card_le (g : M → ℝ≥0∞) :
+    ∫⁻ z : ι → M, (∑ i, g (z i)) / Fintype.card ι ∂(Measure.pi fun _ : ι ↦ ν) ≤
+      ∫⁻ x, g x ∂ν := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · simp
+  refine ENNReal.le_of_forall_pos_le_add fun ε hε hfin ↦ ?_
+  obtain ⟨m, hm, hmg, hgm⟩ := exists_measurable_le_lintegral_eq (μ := ν) g
+  -- `m` is a largest measurable minorant of `g`, so the set where `g ≤ m + ε` has outer measure `1`
+  set B : Set M := {x | g x ≤ m x + ε}
+  have hT : MeasurableSet (toMeasurable ν B)ᶜ := (measurableSet_toMeasurable ν B).compl
+  have hT0 : ν (toMeasurable ν B)ᶜ = 0 := by
+    have h : ∫⁻ x, m x ∂ν + ε * ν (toMeasurable ν B)ᶜ ≤ ∫⁻ x, m x ∂ν + 0 := by
+      rw [← lintegral_indicator_const hT, ← lintegral_add_left hm, add_zero, ← hgm]
+      refine lintegral_mono fun x ↦ ?_
+      by_cases hx : x ∈ toMeasurable ν B
+      · simpa [hx] using hmg x
+      · have : ¬ g x ≤ m x + ε := fun h ↦ hx (subset_toMeasurable ν B h)
+        simpa [hx] using (not_le.1 this).le
+    have h0 := ENNReal.le_of_add_le_add_left (hgm ▸ hfin.ne) h
+    simpa [hε.ne'] using h0
+  have hB : ν B = 1 := by
+    rw [← measure_toMeasurable, ← prob_compl_eq_zero_iff (measurableSet_toMeasurable ν B), hT0]
+  -- hence `B ^ ι` has outer measure `1`, and a measurable minorant of the average of `g` is almost
+  -- everywhere at most the average of `m + ε`
+  obtain ⟨φ, hφ, hφg, hgφ⟩ := exists_measurable_le_lintegral_eq (μ := Measure.pi fun _ : ι ↦ ν)
+    fun z ↦ (∑ i, g (z i)) / Fintype.card ι
+  have hS : MeasurableSet {z : ι → M | φ z ≤ (∑ i, (m (z i) + ε)) / Fintype.card ι} :=
+    measurableSet_le hφ (by fun_prop)
+  have hae : φ ≤ᵐ[Measure.pi fun _ : ι ↦ ν] fun z ↦ (∑ i, (m (z i) + ε)) / Fintype.card ι := by
+    refine (prob_compl_eq_zero_iff hS).2 (le_antisymm prob_le_one ?_)
+    calc 1 = (Measure.pi fun _ : ι ↦ ν) (Set.univ.pi fun _ ↦ B) := by simp [Measure.pi_pi, hB]
+      _ ≤ _ := measure_mono fun z hz ↦ (hφg z).trans <| ENNReal.div_le_div_right
+          (sum_le_sum fun i _ ↦ hz i (Set.mem_univ i)) _
+  rw [hgφ, hgm]
+  refine (lintegral_mono_ae hae).trans_eq ?_
+  rw [lintegral_sum_comp_eval_div_card (hm.add_const _).aemeasurable, lintegral_add_right _
+    measurable_const, lintegral_const, measure_univ, mul_one]
+
+omit [Nonempty ι] in
 /-- The sample mean of a square-integrable real `f` over a sample of size `r` drawn independently
 from `ν` has variance `r⁻¹ Var_ν(f)`. For `r = 0` both sides are `0`. -/
 theorem variance_finiteMean_pi {f : M → ℝ} (hf : MemLp f 2 ν) :
@@ -263,6 +311,76 @@ theorem variance_finiteMean_pi {f : M → ℝ} (hf : MemLp f 2 ν) :
   rcases eq_or_ne (Fintype.card ι : ℝ) 0 with hr | hr
   · simp [hr]
   · field_simp
+
+omit [Nonempty ι] [InnerProductSpace ℝ E] [CompleteSpace E] [MeasurableSpace E]
+  [BorelSpace E] in
+/-- **The mean absolute deviation of a sample mean, crude bound.** Over a sample drawn
+independently from `ν`, the sample mean of `f` deviates from `∫ f dν` in mean by at most
+`2 ∫ ‖f‖ dν`. Neither integrability nor measurability of `f` is needed, and the sample may be
+empty. -/
+theorem lintegral_eNorm_finiteMean_pi_sub_integral_le [NormedSpace ℝ E] (f : M → E) :
+    ∫⁻ z, ‖finiteMean ℝ (fun i ↦ f (z i)) - ∫ x, f x ∂ν‖ₑ ∂(Measure.pi fun _ : ι ↦ ν) ≤
+      2 * ∫⁻ x, ‖f x‖ₑ ∂ν := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · simp only [finiteMean_eq_inv_smul_sum, univ_eq_empty, sum_empty, smul_zero, zero_sub,
+      eNorm_neg, lintegral_const, measure_univ, mul_one, two_mul]
+    exact le_add_right (eNorm_integral_le_lintegral_eNorm f)
+  calc ∫⁻ z, ‖finiteMean ℝ (fun i ↦ f (z i)) - ∫ x, f x ∂ν‖ₑ ∂(Measure.pi fun _ : ι ↦ ν)
+      ≤ ∫⁻ z, ((∑ i, ‖f (z i)‖ₑ) / Fintype.card ι + ∫⁻ x, ‖f x‖ₑ ∂ν)
+          ∂(Measure.pi fun _ : ι ↦ ν) := by
+        refine lintegral_mono fun z ↦ (eNorm_sub_le).trans
+          (add_le_add ?_ (eNorm_integral_le_lintegral_eNorm f))
+        rw [finiteMean_eq_inv_smul_sum, eNorm_smul, eNorm_inv (by simp), Real.eNorm_natCast,
+          ENNReal.div_eq_inv_mul]
+        gcongr
+        exact eNorm_sum_le _ _
+    _ ≤ 2 * ∫⁻ x, ‖f x‖ₑ ∂ν := by
+        rw [lintegral_add_right _ measurable_const, lintegral_const, measure_univ, mul_one, two_mul]
+        gcongr
+        exact lintegral_sum_comp_eval_div_card_le (ν := ν) fun x ↦ ‖f x‖ₑ
+
+omit [Nonempty ι] in
+/-- **The mean absolute deviation of a sample mean, variance bound.** Over a sample of size `r`
+drawn independently from `ν`, the sample mean of a real `f` deviates from `∫ f dν` in mean by at
+most `(r⁻¹ ∫ f² dν) ^ (1 / 2)`. The bound is an extended real number: it is infinite if `f` is not
+square-integrable, or if `r = 0` and `f` does not vanish almost everywhere. -/
+theorem lintegral_eNorm_finiteMean_pi_sub_integral_le_rpow {f : M → ℝ}
+    (hf : AEStronglyMeasurable f ν) :
+    ∫⁻ z, ‖finiteMean ℝ (fun i ↦ f (z i)) - ∫ x, f x ∂ν‖ₑ ∂(Measure.pi fun _ : ι ↦ ν) ≤
+      ((Fintype.card ι : ℝ≥0∞)⁻¹ * ∫⁻ x, ‖f x‖ₑ ^ 2 ∂ν) ^ (1 / 2 : ℝ) := by
+  by_cases h2 : ∫⁻ x, ‖f x‖ₑ ^ 2 ∂ν = ∞
+  · rw [h2, ENNReal.mul_top (by simp), ENNReal.top_rpow_of_pos (by norm_num)]
+    exact le_top
+  replace hf : MemLp f 2 ν := (memLp_iff_lintegral_rpow_eNorm_lt_top
+    two_ne_zero ENNReal.ofNat_ne_top hf).2 (by simpa using lt_top_iff_ne_top.2 h2)
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · -- for an empty sample the bound is infinite unless `f` vanishes almost everywhere
+    rcases eq_or_ne (∫⁻ x, ‖f x‖ₑ ^ 2 ∂ν) 0 with h0 | h0
+    · have hf0 : f =ᵐ[ν] 0 := by
+        filter_upwards [(lintegral_eq_zero_iff' (hf.aestronglyMeasurable.eNorm.pow_const 2)).1 h0]
+          with x hx using by simpa using hx
+      simp [integral_congr_ae hf0]
+    · simp [ENNReal.top_mul h0]
+  have hm := hf.finiteMean_pi (ι := ι)
+  have hsq : ∫⁻ z, ‖finiteMean ℝ (fun i ↦ f (z i)) - ∫ x, f x ∂ν‖ₑ ^ 2
+      ∂(Measure.pi fun _ : ι ↦ ν) ≤ (Fintype.card ι : ℝ≥0∞)⁻¹ * ∫⁻ x, ‖f x‖ₑ ^ 2 ∂ν := by
+    have h := hm.ofReal_variance_eq
+    rw [evariance, integral_finiteMean_pi (hf.integrable one_le_two)] at h
+    rw [← h, variance_finiteMean_pi hf, ENNReal.ofReal_mul (by positivity),
+      ENNReal.ofReal_inv_of_pos (by simp [Fintype.card_pos]), ENNReal.ofReal_natCast,
+      hf.ofReal_variance_eq]
+    gcongr
+    exact (evariance_def' hf.aestronglyMeasurable).trans_le tsub_le_self
+  have hd : AEStronglyMeasurable (fun z : ι → M ↦ finiteMean ℝ (fun i ↦ f (z i)) - ∫ x, f x ∂ν)
+      (Measure.pi fun _ ↦ ν) := hm.aestronglyMeasurable.sub aestronglyMeasurable_const
+  calc _ = eLpNorm (fun z : ι → M ↦ finiteMean ℝ (fun i ↦ f (z i)) - ∫ x, f x ∂ν) 1
+          (Measure.pi fun _ ↦ ν) := (eLpNorm_one_eq_lintegral_eNorm hd).symm
+    _ ≤ eLpNorm (fun z : ι → M ↦ finiteMean ℝ (fun i ↦ f (z i)) - ∫ x, f x ∂ν) 2
+          (Measure.pi fun _ ↦ ν) := eLpNorm_le_eLpNorm_of_exponent_le one_le_two
+    _ ≤ _ := by
+        rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hd]
+        simp only [ENNReal.toReal_ofNat, ENNReal.rpow_ofNat]
+        gcongr
 
 /-- **Unbiasedness of the sample variance.** For a square-integrable real `f` and a sample of
 size `r ≥ 1` drawn independently from `ν`, the sum of the squared deviations of the `f (z i)` from
