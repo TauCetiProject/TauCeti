@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.MeasureTheory.Measure.Prod
+import Mathlib.Analysis.MeanInequalitiesPow
 import TauCeti.Analysis.SpecialFunctions.Pow.ENorm
 
 /-!
-# Square energies on product measures
+# Moment bounds on product measures
 
 If `‖f‖ ≤ L ‖g‖` almost everywhere for a product measure, then the lower integral of `‖f‖²` is at
 most `L²` times the iterated lower integral of `‖g‖²`. No measurability is needed, and the integrals
@@ -44,5 +46,30 @@ theorem lintegral_prod_eNorm_sq_le_of_norm_le_mul {α β E F : Type*} [Measurabl
     _ ≤ _ := by
         gcongr
         exact lintegral_prod_le _
+
+/-- An affine bound by an arbitrary nonnegative majorant controls the product integral
+of the `p`-th power by the iterated moment of the majorant, without measurability assumptions. -/
+theorem lintegral_prod_rpow_le_of_le_add_mul {α β : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] {μ : Measure α} {ν : Measure β} {f : α × β → ℝ≥0∞}
+    {g : α → β → ℝ≥0∞} {a L : ℝ≥0} {p : ℝ} (hp : 1 ≤ p)
+    (hH : ∀ᵐ q ∂μ.prod ν, f q ≤ a + L * g q.1 q.2) :
+    ∫⁻ q, f q ^ p ∂μ.prod ν ≤
+      2 ^ (p - 1) * ((a : ℝ≥0∞) ^ p * ν Set.univ * μ Set.univ + (L : ℝ≥0∞) ^ p *
+        ∫⁻ s, ∫⁻ ω, g s ω ^ p ∂ν ∂μ) := by
+  have hp0 : 0 ≤ p := by linarith
+  have h2 : (2 : ℝ≥0∞) ^ (p - 1) ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg (by linarith) (by simp)
+  have hL : (L : ℝ≥0∞) ^ p ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hp0 ENNReal.coe_ne_top
+  calc ∫⁻ q, f q ^ p ∂μ.prod ν
+      ≤ ∫⁻ q, 2 ^ (p - 1) * ((a : ℝ≥0∞) ^ p +
+          (L : ℝ≥0∞) ^ p * g q.1 q.2 ^ p) ∂μ.prod ν := by
+        refine lintegral_mono_ae ?_
+        filter_upwards [hH] with q hq
+        rw [← ENNReal.mul_rpow_of_nonneg _ _ hp0]
+        exact (ENNReal.rpow_le_rpow hq hp0).trans (ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ hp)
+    _ ≤ ∫⁻ s, ∫⁻ ω, 2 ^ (p - 1) * ((a : ℝ≥0∞) ^ p +
+          (L : ℝ≥0∞) ^ p * g s ω ^ p) ∂ν ∂μ := lintegral_prod_le _
+    _ = _ := by
+        simp only [lintegral_const_mul' _ _ h2, lintegral_const_mul' _ _ hL,
+          lintegral_add_left measurable_const, lintegral_const]
 
 end TauCeti

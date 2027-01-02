@@ -13,6 +13,7 @@ public import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 public import TauCeti.MeasureTheory.Measure.NNReal
 public import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.SpecialFunctions.Pow.ENorm
 import TauCeti.MeasureTheory.Group.LIntegral
 import TauCeti.MeasureTheory.Integral.Bochner.Cumulative
 import TauCeti.MeasureTheory.Integral.Bochner.Holder
@@ -59,6 +60,8 @@ Lower integrals over `(0, T]` may be computed with the time reversed
 (`TauCeti.Probability.lintegral_sub_coe_timeMeasure`).
 For a function on real time, the integral along the coercion is its interval integral
 (`TauCeti.Probability.integral_coe_timeMeasure`).
+Without any integrability, the time integral `t ↦ ∫_(0,t] g s ds` is still measurable
+(`TauCeti.Probability.measurable_integral_timeMeasure`).
 Multiplying the times by `c > 0` stretches the horizon to `c T` and divides the measure by `c`
 (`TauCeti.Probability.map_const_mul_timeMeasure`,
 `TauCeti.Probability.lintegral_const_mul_timeMeasure`).
@@ -284,6 +287,30 @@ theorem continuousOn_integral_timeMeasure {E : Type*} [NormedAddCommGroup E] [No
   simp only [timeMeasure_eq_nnvolume_restrict] at hg ⊢
   exact IntegrableOn.continuousOn_integral_Ioc hg
 
+/-- The time integral `t ↦ ∫_(0,t] g s ds` of an arbitrary function is measurable. It is `0` at the
+horizons `t` on which `g` is not integrable. -/
+theorem measurable_integral_timeMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [MeasurableSpace E] [BorelSpace E] (g : ℝ≥0 → E) :
+    Measurable fun t ↦ ∫ s, g s ∂timeMeasure t := by
+  classical
+  set U := {t | Integrable g (timeMeasure t)}
+  have hU : IsLowerSet U := fun t s hst ht ↦ ht.mono_measure (by
+    simpa only [timeMeasure_eq_nnvolume_restrict] using
+      Measure.restrict_mono (Ioc_subset_Ioc_right hst) le_rfl)
+  have hc : ContinuousOn (fun t ↦ ∫ s, g s ∂timeMeasure t) U := fun t ht ↦ by
+    by_cases h : ∃ T ∈ U, t < T
+    · obtain ⟨T, hT, htT⟩ := h
+      exact ((continuousOn_integral_timeMeasure hT t htT.le).continuousAt
+        (Iic_mem_nhds htT)).continuousWithinAt
+    · exact (continuousOn_integral_timeMeasure ht t le_rfl).mono fun s hs ↦
+        not_lt.1 fun hts ↦ h ⟨s, hs, hts⟩
+  have h := hc.measurable_piecewise (g := 0) continuousOn_const hU.ordConnected.measurableSet
+  convert h using 1
+  ext t
+  by_cases ht : t ∈ U
+  · rw [piecewise_eq_of_mem _ _ _ ht]
+  · rw [piecewise_eq_of_notMem _ _ _ ht, integral_undef ht, Pi.zero_apply]
+
 /-- Almost every time-outcome pair has its time coordinate in the finite horizon, excluding the
 origin. -/
 theorem ae_mem_Ioc_timeMeasure_prod {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω) (T : ℝ≥0) :
@@ -304,6 +331,35 @@ theorem lintegral_timeMeasure_prod_le {Ω : Type*} [MeasurableSpace Ω] {P : Mea
         filter_upwards [ae_mem_Ioc_timeMeasure t, hf] with s hs h
         exact h.trans (by gcongr; exact_mod_cast hs.2)
     _ = c * (t : ℝ≥0∞) ^ (k + 1) := by rw [lintegral_const, timeMeasure_univ, pow_succ, mul_assoc]
+
+/-- The mean square of the drift remainder `∫₀ᵗ (f (X) - f x₀) ds` is of third order in time. -/
+theorem lintegral_eNorm_integral_sub_sq_le_timeMeasure {Ω E F : Type*} [MeasurableSpace Ω]
+    [SeminormedAddGroup E] [NormedAddCommGroup F] [NormedSpace ℝ F] {P : Measure Ω}
+    {X : ℝ≥0 → Ω → E} {f : E → F} {x₀ : E} {L C : ℝ≥0}
+    (hfL : ∀ x, ‖f x - f x₀‖ ≤ L * ‖x - x₀‖)
+    {t : ℝ≥0} (hC : ∫⁻ ω, (⨆ s ≤ t, ‖X s ω - x₀‖ₑ) ^ 2 ∂P ≤ C * t) :
+    ∫⁻ ω, ‖∫ s, (f (X s ω) - f x₀) ∂timeMeasure t‖ₑ ^ 2 ∂P ≤
+      (L ^ 2 * C : ℝ≥0) * (t : ℝ≥0∞) ^ 3 := by
+  calc ∫⁻ ω, ‖∫ s, (f (X s ω) - f x₀) ∂timeMeasure t‖ₑ ^ 2 ∂P
+      ≤ ∫⁻ ω, ((t : ℝ≥0∞) * L) ^ 2 * (⨆ s ≤ t, ‖X s ω - x₀‖ₑ) ^ 2 ∂P := by
+        refine lintegral_mono fun ω ↦ ?_
+        rw [← mul_pow]
+        gcongr
+        calc ‖∫ s, (f (X s ω) - f x₀) ∂timeMeasure t‖ₑ
+            ≤ ∫⁻ s, ‖f (X s ω) - f x₀‖ₑ ∂timeMeasure t := eNorm_integral_le_lintegral_eNorm _
+          _ ≤ ∫⁻ _, L * (⨆ s ≤ t, ‖X s ω - x₀‖ₑ) ∂timeMeasure t := by
+              refine lintegral_mono_ae ((ae_mem_Ioc_timeMeasure t).mono fun s hs ↦ ?_)
+              refine le_trans ?_ (mul_le_mul_right
+                (le_iSup₂ (f := fun r (_ : r ≤ t) ↦ ‖X r ω - x₀‖ₑ) s hs.2) _)
+              apply (enorm_le_coe_mul_enorm_iff _ _ _).2
+              exact hfL (X s ω)
+          _ = _ := by rw [lintegral_const, timeMeasure_univ]; ring
+    _ ≤ ((t : ℝ≥0∞) * L) ^ 2 * (C * t) := by
+        rw [lintegral_const_mul' _ _ (by finiteness)]
+        gcongr
+    _ = _ := by
+        push_cast
+        ring
 
 /-- A continuous function on time lies in every `Lᵖ` space of a finite horizon. -/
 theorem _root_.Continuous.memLp_timeMeasure {E : Type*} [NormedAddCommGroup E] {f : ℝ≥0 → E}

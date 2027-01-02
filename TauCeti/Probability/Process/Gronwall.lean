@@ -6,24 +6,30 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.TimeMeasure
+import TauCeti.Analysis.Normed.Group.ENorm
 import TauCeti.Analysis.ODE.Gronwall.Integrable
 
 /-!
 # Grönwall inequalities for time measure
 
-Consequences of Grönwall's inequality for integrals against `TauCeti.Probability.timeMeasure`,
-stated for lower integrals so that measurability of the data is not a separate hypothesis. The first
-one is for monotone functions and applies to second moments of stochastic integrals. The other two
+The three Grönwall bounds for `TauCeti.Probability.timeMeasure` are stated for lower integrals
+so that measurability of the data is not a separate hypothesis. The first
+one is for monotone functions and applies to second moments of stochastic integrals. The next two
 are for a single path of a process with an absolutely continuous part, and do not assume finiteness.
+
+The final result gives Bochner integrability of a measurable drift of linear growth along a
+solution path with integrable forcing, allowing the drift integral to be split.
 
 ## Main results
 
 * `MonotoneOn.le_mul_exp_of_le_add_mul_lintegral_timeMeasure`: if `E` is monotone on `[0, T]` and
   finite at `T`, and `E t ≤ A + C ∫₀ᵗ E s ds` for `t ≤ T`, then `E T ≤ A exp (C T)`.
 * `TauCeti.Probability.eNorm_le_add_mul_lintegral_timeMeasure`: if `z t = ∫₀ᵗ β s ds + j t` with
-  `‖β‖ ≤ L ‖z‖`, then `‖z t‖` is bounded in terms of `‖j‖` alone.
+  `‖β‖ ≤ a + L ‖z‖`, then `‖z t‖` is bounded in terms of `a` and `‖j‖`.
 * `TauCeti.Probability.eNorm_le_mul_iSup_eNorm_timeMeasure`: under the same assumptions on `[0, T]`,
-  `‖z t‖ ≤ (1 + exp (L T) L T) sup_(s ≤ T) ‖j s‖` for all `t ≤ T`.
+  `‖z t‖ ≤ (1 + exp (L T) L T) sup_(s ≤ T) ‖j s‖ + exp (L T) a T` for all `t ≤ T`.
+* `TauCeti.Probability.integrable_comp_timeMeasure_of_eq_integral_add`: a measurable drift
+  of linear growth is integrable along a solution path with integrable forcing.
 
 ## References
 
@@ -81,19 +87,21 @@ theorem _root_.MonotoneOn.le_mul_exp_of_le_add_mul_lintegral_timeMeasure {E : �
     ← ENNReal.ofReal_mul ENNReal.toReal_nonneg]
   exact ENNReal.ofReal_le_ofReal this
 
-/-- **Grönwall's inequality with a forcing term.** If `z s = ∫₀ˢ β r dr + j s` for all `s ≤ t`, with
-`‖β‖ ≤ L ‖z‖` almost everywhere on `(0, t]`, then `‖z t‖` is bounded in terms of `‖j‖` on `[0, t]`.
-No regularity of `j` is needed, and `β` is not assumed integrable. -/
+/-- **Grönwall's inequality with a forcing term.** If
+`z s = ∫₀ˢ β r dr + j s` for all `s ≤ t`, with `‖β‖ ≤ a + L ‖z‖` almost everywhere on `(0, t]`, then
+`‖z t‖ ≤ ‖j t‖ + exp (L t) (a t + L ∫₀ᵗ ‖j‖)`. No regularity of `j` is needed, and `β` is not
+assumed integrable. -/
 theorem eNorm_le_add_mul_lintegral_timeMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {z j β : ℝ≥0 → E} {L t : ℝ≥0} (heq : ∀ s ≤ t, z s = (∫ r, β r ∂timeMeasure s) + j s)
-    (hβ : ∀ᵐ s ∂timeMeasure t, ‖β s‖ ≤ L * ‖z s‖) :
+    {z j β : ℝ≥0 → E} {a L t : ℝ≥0}
+    (heq : ∀ s ≤ t, z s = (∫ r, β r ∂timeMeasure s) + j s)
+    (hβ : ∀ᵐ s ∂timeMeasure t, ‖β s‖ ≤ a + L * ‖z s‖) :
     ‖z t‖ₑ ≤ ‖j t‖ₑ +
-      ENNReal.ofReal (Real.exp (L * t)) * (L * ∫⁻ s, ‖j s‖ₑ ∂timeMeasure t) := by
+      ENNReal.ofReal (Real.exp (L * t)) * (a * t + L * ∫⁻ s, ‖j s‖ₑ ∂timeMeasure t) := by
   by_cases hi : Integrable β (timeMeasure t)
   swap
   · rw [heq t le_rfl, integral_undef hi, zero_add]
     exact le_self_add
-  set c := L * ∫⁻ s, ‖j s‖ₑ ∂timeMeasure t with hc
+  set c := a * t + L * ∫⁻ s, ‖j s‖ₑ ∂timeMeasure t with hc
   rcases eq_or_ne c ∞ with htop | hfin
   · simp [htop, Real.exp_pos]
   let B : ℝ≥0 → E := fun s ↦ ∫ r, β r ∂timeMeasure (min s t)
@@ -108,16 +116,17 @@ theorem eNorm_le_add_mul_lintegral_timeMeasure {E : Type*} [NormedAddCommGroup E
     rw [← integral_timeMeasure s fun r ↦ ‖B r‖, ← ENNReal.ofReal_le_ofReal_iff (by positivity),
       ENNReal.ofReal_add ENNReal.toReal_nonneg (by positivity), ENNReal.ofReal_toReal hfin,
       ENNReal.ofReal_mul L.coe_nonneg, ENNReal.ofReal_coe_nnreal,
-      ofReal_integral_norm_eq_lintegral_eNorm hBi, ofReal_norm, hc, ← mul_add]
-    calc ‖B s‖ₑ ≤ ∫⁻ r, L * (‖j r‖ₑ + ‖B r‖ₑ) ∂timeMeasure s := by
+      ofReal_integral_norm_eq_lintegral_eNorm hBi, ofReal_norm, hc, add_assoc, ← mul_add]
+    calc ‖B s‖ₑ ≤ ∫⁻ r, (a + L * (‖j r‖ₑ + ‖B r‖ₑ)) ∂timeMeasure s := by
           rw [hBeq hs]
           refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono_ae ?_)
           filter_upwards [ae_mono (timeMeasure_mono hs) hβ, ae_mem_Ioc_timeMeasure s] with r hr hrs
-          refine le_trans ?_ (mul_le_mul_right (eNorm_add_le _ _) _)
+          refine le_trans ?_ (add_le_add_right (mul_le_mul_right (eNorm_add_le _ _) _) _)
           rw [← hzB (hrs.2.trans hs)]
-          simpa [eNorm_eq_nnNorm, ← ENNReal.coe_mul, ← NNReal.coe_le_coe] using hr
-      _ = L * (∫⁻ r, ‖j r‖ₑ ∂timeMeasure s + ∫⁻ r, ‖B r‖ₑ ∂timeMeasure s) := by
-          rw [lintegral_const_mul' _ _ ENNReal.coe_ne_top,
+          exact eNorm_le_add_mul_eNorm hr
+      _ = a * s + L * (∫⁻ r, ‖j r‖ₑ ∂timeMeasure s + ∫⁻ r, ‖B r‖ₑ ∂timeMeasure s) := by
+          rw [lintegral_add_left measurable_const, lintegral_const, timeMeasure_univ,
+            lintegral_const_mul' _ _ ENNReal.coe_ne_top,
             lintegral_add_right _ hB.eNorm.measurable]
       _ ≤ _ := by
           gcongr
@@ -134,13 +143,16 @@ theorem eNorm_le_add_mul_lintegral_timeMeasure {E : Type*} [NormedAddCommGroup E
   rw [← ofReal_norm, ← ENNReal.ofReal_toReal hfin, ← ENNReal.ofReal_mul (by positivity)]
   exact ENNReal.ofReal_le_ofReal h
 
-/-- **Grönwall's inequality for a bounded forcing term.** If `z s = ∫₀ˢ β r dr + j s` for all
-`s ≤ T`, with `‖β‖ ≤ L ‖z‖` almost everywhere on `(0, T]`, then
-`‖z t‖ ≤ (1 + exp (L T) L T) sup_(s ≤ T) ‖j s‖` for all `t ≤ T`. The supremum may be infinite. -/
+/-- **Grönwall's inequality for a bounded forcing term.** If
+`z s = ∫₀ˢ β r dr + j s` for all `s ≤ T`, with `‖β‖ ≤ a + L ‖z‖` almost everywhere on `(0, T]`, then
+`‖z t‖ ≤ (1 + exp (L T) L T) sup_(s ≤ T) ‖j s‖ + exp (L T) a T` for all `t ≤ T`. The supremum may be
+infinite. -/
 theorem eNorm_le_mul_iSup_eNorm_timeMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {z j β : ℝ≥0 → E} {L T : ℝ≥0} (heq : ∀ s ≤ T, z s = (∫ r, β r ∂timeMeasure s) + j s)
-    (hβ : ∀ᵐ s ∂timeMeasure T, ‖β s‖ ≤ L * ‖z s‖) {t : ℝ≥0} (ht : t ≤ T) :
-    ‖z t‖ₑ ≤ (1 + ENNReal.ofReal (Real.exp (L * T)) * (L * T)) * ⨆ s ≤ T, ‖j s‖ₑ := by
+    {z j β : ℝ≥0 → E} {a L T : ℝ≥0}
+    (heq : ∀ s ≤ T, z s = (∫ r, β r ∂timeMeasure s) + j s)
+    (hβ : ∀ᵐ s ∂timeMeasure T, ‖β s‖ ≤ a + L * ‖z s‖) {t : ℝ≥0} (ht : t ≤ T) :
+    ‖z t‖ₑ ≤ (1 + ENNReal.ofReal (Real.exp (L * T)) * (L * T)) * (⨆ s ≤ T, ‖j s‖ₑ) +
+      ENNReal.ofReal (Real.exp (L * T)) * (a * T) := by
   set M := ⨆ s ≤ T, ‖j s‖ₑ
   have hM {s : ℝ≥0} (hs : s ≤ T) : ‖j s‖ₑ ≤ M := le_iSup₂ (f := fun s (_ : s ≤ T) ↦ ‖j s‖ₑ) s hs
   have hint : ∫⁻ s, ‖j s‖ₑ ∂timeMeasure t ≤ M * T :=
@@ -150,12 +162,50 @@ theorem eNorm_le_mul_iSup_eNorm_timeMeasure {E : Type*} [NormedAddCommGroup E] [
           rw [lintegral_const, timeMeasure_univ]
           gcongr
   calc ‖z t‖ₑ ≤ ‖j t‖ₑ +
-        ENNReal.ofReal (Real.exp (L * t)) * (L * ∫⁻ s, ‖j s‖ₑ ∂timeMeasure t) :=
+        ENNReal.ofReal (Real.exp (L * t)) * (a * t + L * ∫⁻ s, ‖j s‖ₑ ∂timeMeasure t) :=
         eNorm_le_add_mul_lintegral_timeMeasure (fun s hs ↦ heq s (hs.trans ht))
           (ae_mono (timeMeasure_mono ht) hβ)
-    _ ≤ M + ENNReal.ofReal (Real.exp (L * T)) * (L * (M * T)) := by
+    _ ≤ M + ENNReal.ofReal (Real.exp (L * T)) * (a * T + L * (M * T)) := by
         gcongr
         exact hM ht
     _ = _ := by ring
+
+/-- A solution path `x t = x₀ + ∫₀ᵗ f (x s) ds + j t` with integrable `j` and a measurable drift
+coefficient of linear growth has an integrable drift. -/
+theorem integrable_comp_timeMeasure_of_eq_integral_add {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [SecondCountableTopology E] {f : E → E} {x j : ℝ≥0 → E} {x₀ c : E}
+    {a L T : ℝ≥0} (hf : Measurable f)
+    (hgrow : ∀ y, ‖f y‖ ≤ a + L * ‖y - c‖) (hj : Integrable j (timeMeasure T))
+    (hx : ∀ t ≤ T, x t = x₀ + (∫ s, f (x s) ∂timeMeasure t) + j t) :
+    Integrable (fun s ↦ f (x s)) (timeMeasure T) := by
+  -- The path is measurable, because every cumulative integral is.
+  have hF := measurable_integral_timeMeasure fun s ↦ f (x s)
+  have hxm : AEMeasurable x (timeMeasure T) :=
+    ((hF.const_add x₀).aemeasurable.add hj.aemeasurable).congr
+      ((ae_mem_Ioc_timeMeasure T).mono fun t ht ↦ (hx t ht.2).symm)
+  -- Grönwall bounds the displacement by the shifted forcing plus a finite constant.
+  let k := fun t ↦ x₀ - c + j t
+  have hk : Integrable k (timeMeasure T) := (integrable_const _).add hj
+  let B := ENNReal.ofReal (Real.exp (L * T)) * (a * T + L * ∫⁻ s, ‖k s‖ₑ ∂timeMeasure T)
+  have hB : B ≠ ∞ := by
+    have := hk.hasFiniteIntegral.ne
+    unfold B
+    finiteness
+  refine Integrable.mono' ((integrable_const (a : ℝ)).add
+    ((hk.norm.add (integrable_const B.toReal)).const_mul (L : ℝ)))
+    (hf.comp_aemeasurable hxm).aestronglyMeasurable ?_
+  filter_upwards [ae_mem_Ioc_timeMeasure T] with t ht
+  have hb := eNorm_le_add_mul_lintegral_timeMeasure (j := k) (t := t)
+    (z := fun s ↦ x s - c) (β := fun s ↦ f (x s))
+    (fun s hs ↦ by dsimp [k]; rw [hx s (hs.trans ht.2)]; abel)
+    (.of_forall fun s ↦ hgrow (x s))
+  have hle : ‖x t - c‖ₑ ≤ ‖k t‖ₑ + B := by
+    refine hb.trans ?_
+    unfold B
+    gcongr <;> first | exact ht.2 | exact timeMeasure_mono ht.2
+  have h := ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨eNorm_ne_top, hB⟩) hle
+  rw [ENNReal.toReal_add eNorm_ne_top hB, toReal_eNorm, toReal_eNorm] at h
+  exact (hgrow (x t)).trans (add_le_add le_rfl (mul_le_mul_of_nonneg_left h L.coe_nonneg))
 
 end TauCeti.Probability

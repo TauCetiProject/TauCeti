@@ -84,6 +84,13 @@ theorem milsteinScheme_succ (n : ℕ) (ω : Ω) : milsteinScheme f g h B x₀ (n
         ((B ((n + 1 : ℕ) * h) ω - B (n * h) ω) ^ 2 - h) :=
   (rfl)
 
+/-- The first Milstein step in terms of the driving increment over the initial interval. -/
+theorem milsteinScheme_one (ω : Ω) : milsteinScheme f g h B x₀ 1 ω =
+    x₀ + f x₀ * h + g x₀ * (B h ω - B 0 ω) +
+      deriv g x₀ * g x₀ / 2 * ((B h ω - B 0 ω) ^ 2 - h) := by
+  rw [milsteinScheme_succ, milsteinScheme_zero]
+  simp
+
 /-- Without noise the Milstein scheme is the explicit Euler method for `u' = f(u)` with constant
 step `h`, as a one-step method (`TauCeti.oneStepSeq` of `TauCeti.explicitEuler`). -/
 theorem milsteinScheme_zero_diffusion (n : ℕ) (ω : Ω) :
@@ -128,14 +135,13 @@ theorem _root_.ProbabilityTheory.IsPreBrownianReal.integral_milsteinScheme_one
     (hB : IsPreBrownianReal B P) (f g : ℝ → ℝ) (h : ℝ≥0) (x₀ : ℝ) :
     ∫ ω, milsteinScheme f g h B x₀ 1 ω ∂P = x₀ + f x₀ * h := by
   have := (hB.hasLaw_eval 0).isProbabilityMeasure
-  have hD (ω : Ω) : B ((0 + 1 : ℕ) * h) ω - B ((0 : ℕ) * h) ω = B h ω - B 0 ω := by simp
   have hi (k : ℕ) : Integrable (fun ω ↦ (B h ω - B 0 ω) ^ k) P := hB.integrable_pow_sub _ _ k
   have hi1 : Integrable (fun ω ↦ B h ω - B 0 ω) P := by simpa using hi 1
   have m1 : ∫ ω, (B h ω - B 0 ω) ∂P = 0 := by
     simpa using (hB.hasLaw_sub_of_le (zero_le (a := h))).integral_eq
   have m2 : ∫ ω, (B h ω - B 0 ω) ^ 2 ∂P = h := by
     rw [hB.integral_sq_sub_of_le (zero_le (a := h)), NNReal.coe_zero, sub_zero]
-  simp only [milsteinScheme_succ, milsteinScheme_zero, hD]
+  simp only [milsteinScheme_one]
   -- The step is `a + b ΔB + c ΔB²` with deterministic `a`, `b`, `c`.
   rw [integral_congr_ae (.of_forall fun ω ↦ show _ = (x₀ + f x₀ * h - deriv g x₀ * g x₀ / 2 * h) +
       g x₀ * (B h ω - B 0 ω) + deriv g x₀ * g x₀ / 2 * (B h ω - B 0 ω) ^ 2 by ring),
