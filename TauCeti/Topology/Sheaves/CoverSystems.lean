@@ -13,6 +13,8 @@ public import Mathlib.Topology.Category.TopCat.Opens
 public import Mathlib.Topology.Sets.Compacts
 public import Mathlib.Topology.Sets.OpenCover
 public import Mathlib.Topology.ShrinkingLemma
+public import Mathlib.Topology.Compactness.Paracompact
+public import Mathlib.CategoryTheory.Sites.Spaces
 public import TauCeti.Topology.Maps.IsInducing
 public import TauCeti.Topology.Sets.OpenCover
 public import TauCeti.Topology.Sets.Opens.Prod
@@ -730,3 +732,19 @@ theorem exists_rectangleOpens_refinement [CompactSpace X₁] [CompactSpace X₂]
 end Rectangles
 
 end TauCeti.Topology
+
+namespace TopCat.Presheaf
+
+/-- An indexed open cover of a paracompact normal space admits a locally finite open
+shrinking whose closures lie in the corresponding members. -/
+theorem openCover_shrinking {X : TopCat.{u}} [ParacompactSpace X] [NormalSpace X]
+    {ι : Type*} (A : ι → Opens X) (hA : IsOpenCover A) :
+    ∃ V : ι → Opens X, IsOpenCover V ∧ LocallyFinite (fun i ↦ (V i : Set X)) ∧
+      ∀ i, closure (V i : Set X) ⊆ A i := by
+  obtain ⟨V, ho, hc, hf, hv⟩ := precise_refinement (fun i ↦ (A i : Set X))
+    (fun i ↦ (A i).isOpen) hA.iSup_set_eq_univ
+  obtain ⟨W, hw, hwo, hsub⟩ := exists_iUnion_eq_closure_subset ho hf.point_finite hc
+  exact ⟨fun i ↦ ⟨W i, hwo i⟩, IsOpenCover.of_sets hwo hw,
+    hf.subset (fun i ↦ subset_closure.trans (hsub i)), fun i ↦ (hsub i).trans (hv i)⟩
+
+end TopCat.Presheaf
