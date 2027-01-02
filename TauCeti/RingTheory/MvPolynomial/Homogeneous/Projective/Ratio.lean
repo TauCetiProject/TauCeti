@@ -28,6 +28,7 @@ because `P(c v) / Q(c v) = P(v) / Q(v)` for `c ≠ 0`.
   representative.
 * `MvPolynomial.projectiveRatio_C_mul_self`, `MvPolynomial.projectiveRatio_self`: where `Q` does not
   vanish, `(c Q) / Q = c` and `Q / Q = 1`.
+* `MvPolynomial.projectiveRatio_eq_zero_of_notMem`: outside `U_Q` the value of `P / Q` is `0`.
 -/
 
 public section
@@ -49,7 +50,8 @@ def projectiveNonvanishingLocus (Q : MvPolynomial σ K) : Set (ℙ K (σ → K))
 
 /-- The function `[v] ↦ P(v) / Q(v)` on projective space. For homogeneous `P` and `Q` of the same
 degree it does not depend on the chosen representative (`MvPolynomial.projectiveRatio_mk`). Where
-`Q` vanishes the value is `0`, by the convention for division by zero. -/
+`Q` vanishes the value is `0`, by the convention for division by zero
+(`MvPolynomial.projectiveRatio_eq_zero_of_notMem`). -/
 def projectiveRatio (P Q : MvPolynomial σ K) (x : ℙ K (σ → K)) : K :=
   eval x.rep P / eval x.rep Q
 
@@ -83,6 +85,15 @@ theorem projectiveRatio_mk (hP : P.IsHomogeneous d) (hQ : Q.IsHomogeneous d) {v 
   obtain ⟨a, ha⟩ := Projectivization.exists_smul_eq_mk_rep K v hv
   rw [projectiveRatio_def, ← ha, Units.smul_def, hP.eval_smul, hQ.eval_smul,
     mul_div_mul_left _ _ (pow_ne_zero d a.ne_zero)]
+
+/-- Outside the set `{Q ≠ 0}` the quotient `P / Q` has the value `0`. -/
+theorem projectiveRatio_eq_zero_of_notMem {x : ℙ K (σ → K)}
+    (hx : x ∉ Q.projectiveNonvanishingLocus) : P.projectiveRatio Q x = 0 := by
+  rw [projectiveNonvanishingLocus_def, notMem_compl_iff, TauCeti.projectiveZeroLocus_span] at hx
+  have h : eval x.rep Q = 0 := hx Q rfl x.rep (by
+    rw [x.submodule_eq]
+    exact Submodule.mem_span_singleton_self _)
+  rw [projectiveRatio_def, h, div_zero]
 
 /-- The quotient of a constant multiple `c Q` by `Q` has the value `c` where `Q` does not vanish. -/
 theorem projectiveRatio_C_mul_self (hQ : Q.IsHomogeneous d) {x : ℙ K (σ → K)}

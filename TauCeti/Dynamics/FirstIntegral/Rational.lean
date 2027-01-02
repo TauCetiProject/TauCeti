@@ -42,7 +42,7 @@ open scoped LinearAlgebra.Projectivization
 namespace TauCeti
 
 variable {K σ : Type*} [Field K] {P Q : MvPolynomial σ K} {d : ℕ} {W : Set (ℙ K (σ → K))}
-  {R : ℙ K (σ → K) → ℙ K (σ → K) → Prop}
+  {R R' : ℙ K (σ → K) → ℙ K (σ → K) → Prop}
 
 /-- A **rational first integral** of a relation `R` on a subset `W` of projective space: the
 quotient `P / Q` of two homogeneous polynomials of the same degree, with `Q ≠ 0`, which is a first
@@ -57,6 +57,12 @@ structure IsRationalFirstIntegral (R : ℙ K (σ → K) → ℙ K (σ → K) →
   isFirstIntegral : IsFirstIntegral R (W ∩ Q.projectiveNonvanishingLocus) (P.projectiveRatio Q)
   /-- `P / Q` is not constant. -/
   not_exists_forall_eq : ¬ ∃ c, ∀ x ∈ W ∩ Q.projectiveNonvanishingLocus, P.projectiveRatio Q x = c
+
+/-- A rational first integral of a relation is one of every relation that it contains. -/
+theorem IsRationalFirstIntegral.mono_rel (h : IsRationalFirstIntegral R W P Q)
+    (hR : ∀ x ∈ W ∩ Q.projectiveNonvanishingLocus, ∀ y ∈ W ∩ Q.projectiveNonvanishingLocus,
+      R' x y → R x y) : IsRationalFirstIntegral R' W P Q :=
+  ⟨h.exists_isHomogeneous, h.ne_zero, h.isFirstIntegral.mono_rel hR, h.not_exists_forall_eq⟩
 
 section Topology
 

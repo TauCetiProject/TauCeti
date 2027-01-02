@@ -21,9 +21,10 @@ region `{0 < δ < ψ(s)}` below it and the region `{ψ(s) < δ < π}` above it, 
 onto itself (`TauCeti.ConvexTable.image_billiardMap_setOf_lt_graph`,
 `TauCeti.ConvexTable.image_billiardMap_setOf_graph_lt`). So `T` also maps the region
 `{ψ₁(s) < δ < ψ₂(s)}` between two such curves onto itself
-(`TauCeti.ConvexTable.image_billiardMap_setOf_graph_lt_lt_graph`), and the region `{0 < δ ≤ ψ(s)}`
-below a curve together with the curve
-(`TauCeti.ConvexTable.image_billiardMap_setOf_le_graph`).
+(`TauCeti.ConvexTable.image_billiardMap_setOf_graph_lt_lt_graph`), and the regions `{0 < δ ≤ ψ(s)}`
+and `{ψ(s) ≤ δ < π}` below and above a curve together with the curve
+(`TauCeti.ConvexTable.image_billiardMap_setOf_le_graph`,
+`TauCeti.ConvexTable.image_billiardMap_setOf_graph_le`).
 
 The regions below a curve, above a curve and between two curves are the regions between the graphs
 of two continuous functions, one of which can be the constant `0` or `π`, so they are open by
@@ -165,5 +166,23 @@ theorem image_billiardMap_setOf_graph_lt
       fun h ↦ ⟨h.2, h.1.2.2⟩⟩
   rw [h]
   exact T.image_billiardMap_inter_setOf_graph_lt Subset.rfl T.image_billiardMap_univ_prod_Ioo hC
+
+/-- **The region above an invariant curve, together with the curve, is invariant**: the billiard
+ball map maps `{ψ(s) ≤ δ < π}` onto itself. -/
+theorem image_billiardMap_setOf_graph_le
+    (hC : IsRotationalInvariantCurve T.billiardMap {z | z.2 = (ψ z.1 : ℝ)}) :
+    T.billiardMap '' {z | (ψ z.1 : ℝ) ≤ z.2 ∧ z.2 < Real.pi} =
+      {z | (ψ z.1 : ℝ) ≤ z.2 ∧ z.2 < Real.pi} := by
+  have h : {z : AddCircle ℓ × ℝ | (ψ z.1 : ℝ) ≤ z.2 ∧ z.2 < Real.pi} =
+      {z | (ψ z.1 : ℝ) < z.2 ∧ z.2 < Real.pi} ∪ {z | z.2 = (ψ z.1 : ℝ)} := by
+    ext z
+    have := (ψ z.1).property.2
+    simp only [mem_ofPred_eq, mem_union, le_iff_lt_or_eq]
+    constructor
+    · rintro ⟨h | h, hπ⟩
+      exacts [.inl ⟨h, hπ⟩, .inr h.symm]
+    · rintro (⟨h, hπ⟩ | h)
+      exacts [⟨.inl h, hπ⟩, ⟨.inr h.symm, h ▸ this⟩]
+  rw [h, image_union, T.image_billiardMap_setOf_graph_lt hC, hC.image_eq]
 
 end TauCeti.ConvexTable

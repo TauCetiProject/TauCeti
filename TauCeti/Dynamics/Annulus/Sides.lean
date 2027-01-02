@@ -12,7 +12,6 @@ import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import TauCeti.AlgebraicTopology.UniversalCover.Circle.NotSimplyConnected
 import TauCeti.Analysis.Complex.Conformal.Jordan.Annulus
 import TauCeti.Analysis.Complex.PlaneSeparation.Basic
 import TauCeti.Analysis.Complex.PlaneSeparation.Sides
@@ -20,6 +19,7 @@ import TauCeti.Analysis.Convex.Contractible
 import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.Analysis.Normed.Module.FilledHull
 import TauCeti.LinearAlgebra.Complex.Finrank
+import TauCeti.Topology.Connected.Prod
 import TauCeti.Topology.Instances.AddCircle.PolarMap
 import TauCeti.Topology.Order.OrderEmbedding
 
@@ -60,15 +60,14 @@ the boundary is the hypothesis that no point of `C` has minimal or maximal heigh
 * `TauCeti.IsRotationalInvariantCurve.image_lowerSide_eq`,
   `TauCeti.IsRotationalInvariantCurve.image_upperSide_eq`: a homeomorphism that preserves `C` and
   the lower end preserves both sides.
-* `TauCeti.isRotationalInvariantCurve_graph`, `TauCeti.lowerSide_graph`,
-  `TauCeti.upperSide_graph`: the graph `{y = ψ(x)}` of a continuous function that a map sends onto
-  itself is a rotational invariant curve, with lower side `{y < ψ(x)}` and upper side `{ψ(x) < y}`.
-  The sides are computed over any compact space in place of `AddCircle ℓ`, and each needs only that
-  the graph does not meet the boundary on that side.
-* `TauCeti.isRotationalInvariantCurve_horizontal`, `TauCeti.lowerSide_horizontal`,
-  `TauCeti.upperSide_horizontal`: in particular a horizontal circle `{y = c}` that a map sends
-  onto itself is a rotational invariant curve, with lower side `{y < c}` and upper side `{c < y}`.
-  The sides are computed for every `c`, over any space in place of `AddCircle ℓ`.
+* `TauCeti.lowerSide_graph`, `TauCeti.upperSide_graph`: the graph `{y = ψ(x)}` of a continuous
+  function has lower side `{y < ψ(x)}` and upper side `{ψ(x) < y}`. This holds over any compact
+  space in place of `AddCircle ℓ`, and each side needs only that the graph does not meet the
+  boundary on that side. If a map sends the graph onto itself, it is a rotational invariant curve
+  (`TauCeti.isRotationalInvariantCurve_graph`).
+* `TauCeti.lowerSide_horizontal`, `TauCeti.upperSide_horizontal`: in particular a horizontal circle
+  `{y = c}` has lower side `{y < c}` and upper side `{c < y}`, for every `c` and over any space in
+  place of `AddCircle ℓ`.
 
 ## Implementation notes
 
@@ -478,29 +477,6 @@ theorem image_upperSide_eq {H : AddCircle ℓ × Y ≃ₜ AddCircle ℓ × Y}
 
 end IsRotationalInvariantCurve
 
-section Graph
-
-variable {ψ : AddCircle ℓ → Y}
-
-/-- The graph of a continuous function that is mapped onto itself is a rotational invariant
-curve. -/
-theorem isRotationalInvariantCurve_graph (hℓ : ℓ ≠ 0) (hψ : Continuous ψ)
-    (hf : f '' {z | z.2 = ψ z.1} = {z | z.2 = ψ z.1}) :
-    IsRotationalInvariantCurve f {z : AddCircle ℓ × Y | z.2 = ψ z.1} := by
-  let e := (AddCircle.homeomorphCircle hℓ).symm
-  refine .of_injective hf ⟨fun u ↦ (e u, ψ (e u)), by fun_prop⟩
-    (fun u v h ↦ e.injective (congrArg Prod.fst h)) ?_ fun h ↦ ?_
-  · ext z
-    refine ⟨by rintro ⟨u, rfl⟩; rfl, fun hz ↦ ⟨e.symm z.1, Prod.ext (e.apply_symm_apply _) ?_⟩⟩
-    exact (congrArg ψ (e.apply_symm_apply _)).trans (Eq.symm hz)
-  · -- composing with the projection to the circle factor would make the circle contractible
-    refine Circle.not_contractibleSpace ((contractible_iff_id_nullhomotopic _).2 ?_)
-    convert h.comp_right (⟨fun z ↦ e.symm z.1, by fun_prop⟩ : C(AddCircle ℓ × Y, Circle)) using 1
-    ext1 u
-    exact (e.symm_apply_apply u).symm
-
-end Graph
-
 section GraphSides
 
 variable {X Y : Type*} [TopologicalSpace X] [LinearOrder Y] [TopologicalSpace Y] {ψ : X → Y}
@@ -543,8 +519,9 @@ theorem lowerSide_graph (hj : (range j).OrdConnected) (hψ : Continuous ψ)
   refine (lowerSide_graph_subset hψ).antisymm fun z (hz : z.2 < ψ z.1) ↦ ?_
   obtain ⟨p, -, hp⟩ := isCompact_univ.exists_isMinOn ⟨z.1, mem_univ _⟩ hψ.continuousOn
   obtain ⟨a, ha⟩ := not_isMin_iff.1 (hlow p)
-  refine ⟨(z.1, min a z.2), j.mk_mem_connectedComponentIn hj ordConnected_Iic
-    (self_mem_Iic (a := z.2)) (min_le_right _ _) fun t ht ↦ (lt_of_le_of_lt ht hz).ne, ?_⟩
+  have hI := j.isPreconnected_of_ordConnected hj (ordConnected_Iic (a := z.2))
+  refine ⟨(z.1, min a z.2), hI.mk_mem_connectedComponentIn
+    self_mem_Iic (min_le_right _ _) fun t ht ↦ (lt_of_le_of_lt ht hz).ne, ?_⟩
   exact fun c hc ↦ (min_le_left _ _).trans_lt
     ((ha.trans_le (hp (mem_univ c.1))).trans_eq (Eq.symm hc))
 
@@ -555,8 +532,9 @@ theorem upperSide_graph (hj : (range j).OrdConnected) (hψ : Continuous ψ)
   refine (upperSide_graph_subset hψ).antisymm fun z (hz : ψ z.1 < z.2) ↦ ?_
   obtain ⟨p, -, hp⟩ := isCompact_univ.exists_isMaxOn ⟨z.1, mem_univ _⟩ hψ.continuousOn
   obtain ⟨b, hb⟩ := not_isMax_iff.1 (hup p)
-  refine ⟨(z.1, max b z.2), j.mk_mem_connectedComponentIn hj ordConnected_Ici
-    (self_mem_Ici (a := z.2)) (le_max_right _ _) fun t ht ↦ (lt_of_lt_of_le hz ht).ne', ?_⟩
+  have hI := j.isPreconnected_of_ordConnected hj (ordConnected_Ici (a := z.2))
+  refine ⟨(z.1, max b z.2), hI.mk_mem_connectedComponentIn
+    self_mem_Ici (le_max_right _ _) fun t ht ↦ (lt_of_lt_of_le hz ht).ne', ?_⟩
   exact fun c hc ↦ (Eq.trans_lt hc ((hp (mem_univ c.1)).trans_lt hb)).trans_le (le_max_left _ _)
 
 end Compact
@@ -564,12 +542,6 @@ end Compact
 end GraphSides
 
 section Horizontal
-
-/-- A horizontal circle that is mapped onto itself is a rotational invariant curve. -/
-theorem isRotationalInvariantCurve_horizontal {c : Y} (hℓ : ℓ ≠ 0)
-    (hf : f '' {z | z.2 = c} = {z | z.2 = c}) :
-    IsRotationalInvariantCurve f {z : AddCircle ℓ × Y | z.2 = c} :=
-  isRotationalInvariantCurve_graph (ψ := fun _ ↦ c) hℓ continuous_const hf
 
 variable {X Y : Type*} [TopologicalSpace X] [LinearOrder Y] [TopologicalSpace Y]
   [OrderClosedTopology Y]

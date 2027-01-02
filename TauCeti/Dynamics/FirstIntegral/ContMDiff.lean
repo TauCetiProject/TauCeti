@@ -21,7 +21,9 @@ real valued function this says that its differential vanishes at no point of `S`
 
 Regularity of `F` at a point is surjectivity of `mfderiv I J F`, the differential of `F` as a map on
 all of `M`. If `U` is open, as in the applications, this is the differential of the restriction of
-`F` to `U`; otherwise it depends on `F` outside `U` too. The set `S` need not be open: at a point of
+`F` to `U`; otherwise it depends on `F` outside `U` too. More generally, regularity on `S` depends
+only on `F` restricted to `U` when `S` lies in the interior of `U`
+(`TauCeti.IsRegularFirstIntegral.congr`). The set `S` need not be open: at a point of
 `S` which is not interior to `S`, regularity is not about a derivative within `S`.
 
 ## Main results
@@ -49,7 +51,7 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace 𝕜 E'']
   {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners 𝕜 E'' H''}
   {P : Type*} [TopologicalSpace P] [ChartedSpace H'' P]
-  {R : M → M → Prop} {U V S S' : Set M} {r r' : ℕ∞ω} {F : M → N}
+  {R R' : M → M → Prop} {U V S S' : Set M} {r r' : ℕ∞ω} {F : M → N}
 
 variable (I J) in
 /-- A **first integral of class `C^r`** of the relation `R` on `U`: a first integral which is a
@@ -76,6 +78,11 @@ namespace IsContMDiffFirstIntegral
 theorem mono (h : IsContMDiffFirstIntegral I J r R U F) (hVU : V ⊆ U) :
     IsContMDiffFirstIntegral I J r R V F :=
   ⟨h.isFirstIntegral.mono hVU, h.contMDiffOn.mono hVU⟩
+
+/-- A first integral of class `C^r` of a relation is one of every relation that it contains. -/
+theorem mono_rel (h : IsContMDiffFirstIntegral I J r R U F)
+    (hR : ∀ x ∈ U, ∀ y ∈ U, R' x y → R x y) : IsContMDiffFirstIntegral I J r R' U F :=
+  ⟨h.isFirstIntegral.mono_rel hR, h.contMDiffOn⟩
 
 theorem of_le (h : IsContMDiffFirstIntegral I J r R U F) (hr : r' ≤ r) :
     IsContMDiffFirstIntegral I J r' R U F :=
@@ -110,6 +117,19 @@ theorem mono (h : IsRegularFirstIntegral I J R U S F) (hVU : V ⊆ U) (hSV : S �
 theorem mono_right (h : IsRegularFirstIntegral I J R U S F) (hS : S' ⊆ S) :
     IsRegularFirstIntegral I J R U S' F :=
   ⟨h.toIsContMDiffFirstIntegral, hS.trans h.subset, fun x hx ↦ h.isRegularPoint x (hS hx)⟩
+
+/-- A regular first integral of a relation is one of every relation that it contains. -/
+theorem mono_rel (h : IsRegularFirstIntegral I J R U S F)
+    (hR : ∀ x ∈ U, ∀ y ∈ U, R' x y → R x y) : IsRegularFirstIntegral I J R' U S F :=
+  ⟨h.toIsContMDiffFirstIntegral.mono_rel hR, h.subset, h.isRegularPoint⟩
+
+/-- If `S` lies in the interior of `U`, for instance if `U` is open, then only the values on `U`
+matter. -/
+theorem congr (h : IsRegularFirstIntegral I J R U S F) {G : M → N} (hG : EqOn F G U)
+    (hS : S ⊆ interior U) : IsRegularFirstIntegral I J R U S G :=
+  ⟨h.toIsContMDiffFirstIntegral.congr hG, h.subset, fun x hx ↦
+    (h.isRegularPoint x hx).congr_of_eventuallyEq
+      (hG.symm.eventuallyEq_of_mem (mem_interior_iff_mem_nhds.1 (hS hx)))⟩
 
 /-- A `C¹` function `g` of a regular first integral `F` is regular wherever `F` takes regular points
 of `g` as values. -/
