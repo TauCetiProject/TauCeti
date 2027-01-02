@@ -11,11 +11,12 @@ import TauCeti.Geometry.Convex.Polytope.Basic
 /-!
 # The denominator of a rational polytope
 
-Let `L` be a subgroup of a module over a partially ordered semiring `𝕜`. The denominator of a
-rational point `x` is the least positive integer `n` with `n • x ∈ L` (`Submodule.den`). The
-denominator of a rational polytope `P` is the least common multiple of the denominators of its
-vertices. Over the real numbers it is also the least positive integer `n` for which the dilate
-`n • P` is a lattice polytope, and the natural numbers with this property are its multiples.
+Let `L` be a subgroup of an additive group on which a partially ordered semiring `𝕜` acts. The
+denominator of a rational point `x` is the least positive integer `n` with `n • x ∈ L`
+(`Submodule.den`). The denominator of a rational polytope `P` is the least common multiple of the
+denominators of its vertices. Over the real numbers it is also the least positive integer `n` for
+which the dilate `n • P` is a lattice polytope, and the natural numbers with this property are its
+multiples.
 
 When `L` is a lattice, Ehrhart's theorem says that the number of points of `L` in `n • P` is a
 quasipolynomial in `n`, and that the denominator of `P` is a period of this quasipolynomial.
@@ -53,26 +54,26 @@ variable {𝕜 E : Type*} [AddCommGroup E] {L : Submodule ℤ E} {P : Set E}
 
 section Semiring
 
-variable [Semiring 𝕜] [PartialOrder 𝕜] [Module 𝕜 E]
+variable [Semiring 𝕜] [PartialOrder 𝕜] [SMul 𝕜 E]
 
 variable (𝕜) in
 /-- The denominator of a set `P` with respect to `L`: the least common multiple of the denominators
 of the extreme points of `P`, that is, the least positive `n` such that `n • v ∈ L` for every
 extreme point `v` of `P`. It is `0` if there is no such `n`. -/
 noncomputable def polytopeDen (L : Submodule ℤ E) (P : Set E) : ℕ :=
-  (pi Set.univ fun _ : P.extremePoints 𝕜 => L).den Subtype.val
+  (pi (P.extremePoints 𝕜) fun _ => L).den id
 
-/-- The denominator of `P` is the denominator of the family of its extreme points with respect to
-the product of copies of `L`. -/
+/-- The denominator of `P` is the denominator of the identity family with respect to the product of
+copies of `L` indexed by the extreme points of `P`. -/
 theorem polytopeDen_def (L : Submodule ℤ E) (P : Set E) : L.polytopeDen 𝕜 P =
-    (pi Set.univ fun _ : P.extremePoints 𝕜 => L).den Subtype.val :=
+    (pi (P.extremePoints 𝕜) fun _ => L).den id :=
   (rfl)
 
 /-- The multiples of the denominator of `P` are the common multiples of the denominators of its
 extreme points. -/
 theorem polytopeDen_dvd_iff {n : ℕ} :
     L.polytopeDen 𝕜 P ∣ n ↔ ∀ v ∈ P.extremePoints 𝕜, L.den v ∣ n := by
-  simp only [polytopeDen_def, den_pi_dvd_iff, Subtype.forall]
+  simp only [polytopeDen_def, den_pi_dvd_iff, id_eq]
 
 /-- The denominator of an extreme point of `P` divides the denominator of `P`. -/
 theorem den_dvd_polytopeDen {v : E} (hv : v ∈ P.extremePoints 𝕜) :

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Group.Submonoid.NSMulSaturation
 public import TauCeti.Algebra.Module.Submodule.Saturation
-public import Mathlib.GroupTheory.OrderOfElement
 
 /-!
 # Subgroups as `ℤ`-submodules
@@ -127,17 +126,6 @@ theorem den_add_of_mem_right {y : M} (hy : y ∈ L) (x : M) : L.den (x + y) = L.
 theorem den_neg (L : Submodule ℤ M) (x : M) : L.den (-x) = L.den x :=
   eq_of_forall_dvd fun _ => by simp [den_dvd_iff]
 
-/-- The denominator of a sum divides the least common multiple of the denominators. -/
-theorem den_add_dvd_lcm (L : Submodule ℤ M) (x y : M) :
-    L.den (x + y) ∣ (L.den x).lcm (L.den y) := by
-  rw [den_dvd_iff, nsmul_add]
-  exact L.add_mem (den_dvd_iff.1 (Nat.dvd_lcm_left _ _)) (den_dvd_iff.1 (Nat.dvd_lcm_right _ _))
-
-/-- The denominator of a multiple of a vector divides the denominator of the vector. -/
-theorem den_nsmul_dvd (L : Submodule ℤ M) (n : ℕ) (x : M) : L.den (n • x) ∣ L.den x := by
-  rw [den_dvd_iff, nsmul_left_comm]
-  exact L.nsmul_mem (L.den_nsmul_mem x) n
-
 /-- Enlarging the submodule replaces the denominator of a vector by a divisor. -/
 theorem den_dvd_den_of_le {L' : Submodule ℤ M} (h : L ≤ L') (x : M) : L'.den x ∣ L.den x :=
   den_dvd_iff.2 (h (L.den_nsmul_mem x))
@@ -149,18 +137,18 @@ theorem den_comap (L : Submodule ℤ N) (f : M →ₗ[ℤ] N) (x : M) :
     (L.comap f).den x = L.den (f x) :=
   eq_of_forall_dvd fun _ => by simp only [den_dvd_iff, mem_comap, map_nsmul]
 
-/-- The multiples of the denominator with respect to a product of submodules are the common
-multiples of the denominators of the components. -/
-theorem den_pi_dvd_iff {ι : Type*} {M : ι → Type*} [∀ i, AddCommGroup (M i)]
+/-- The multiples of the denominator with respect to the product of the submodules `L i` over
+`i ∈ I` are the common multiples of the denominators of the components in `I`. -/
+theorem den_pi_dvd_iff {ι : Type*} {M : ι → Type*} [∀ i, AddCommGroup (M i)] {I : Set ι}
     {L : ∀ i, Submodule ℤ (M i)} {x : ∀ i, M i} {n : ℕ} :
-    (pi Set.univ L).den x ∣ n ↔ ∀ i, (L i).den (x i) ∣ n := by
+    (pi I L).den x ∣ n ↔ ∀ i ∈ I, (L i).den (x i) ∣ n := by
   simp [den_dvd_iff]
 
-/-- The denominator with respect to a finite product of submodules is the least common multiple of
-the denominators of the components. -/
-theorem den_pi {ι : Type*} [Fintype ι] {M : ι → Type*} [∀ i, AddCommGroup (M i)]
+/-- The denominator with respect to the product of the submodules `L i` over a finite set `s` of
+indices is the least common multiple of the denominators of the components in `s`. -/
+theorem den_pi {ι : Type*} {M : ι → Type*} [∀ i, AddCommGroup (M i)] (s : Finset ι)
     (L : ∀ i, Submodule ℤ (M i)) (x : ∀ i, M i) :
-    (pi Set.univ L).den x = Finset.univ.lcm fun i => (L i).den (x i) :=
+    (pi (s : Set ι) L).den x = s.lcm fun i => (L i).den (x i) :=
   eq_of_forall_dvd fun _ => by simp [den_pi_dvd_iff]
 
 end Den

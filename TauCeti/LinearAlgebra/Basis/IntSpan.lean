@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.StdBasis
-public import TauCeti.Algebra.Group.Submonoid.NSMulSaturation
 public import TauCeti.Algebra.Module.Submodule.Int
 import Mathlib.Algebra.Algebra.Rat
 import TauCeti.Algebra.Group.AddSubgroup.RationalSpan
@@ -76,6 +74,8 @@ theorem mem_nsmulSaturation_mrange_intCast_compLeft_iff {K ι : Type*} [Division
 
 /-- Over a division ring `K` of characteristic zero, the denominator of a rational number with
 respect to the integers is its denominator in lowest terms. -/
+-- `simp↓`, because `simp` would otherwise first rewrite the range of `toIntLinearMap` inside `den`.
+@[simp↓]
 theorem _root_.Rat.den_range_intCast {K : Type*} [DivisionRing K] [CharZero K] (q : ℚ) :
     (LinearMap.range (Int.castAddHom K).toIntLinearMap).den (q : K) = q.den := by
   refine eq_of_forall_dvd fun n => ?_
@@ -87,6 +87,8 @@ theorem _root_.Rat.den_range_intCast {K : Type*} [DivisionRing K] [CharZero K] (
 /-- Over a division ring `K` of characteristic zero, the denominator of a vector with rational
 coordinates with respect to the vectors with integer coordinates is the least common multiple of the
 denominators of its coordinates. -/
+-- `simp↓`, because `simp` would otherwise first rewrite the range of `toIntLinearMap` inside `den`.
+@[simp↓]
 theorem den_range_intCast_compLeft {K ι : Type*} [DivisionRing K] [CharZero K] [Fintype ι]
     (q : ι → ℚ) :
     (LinearMap.range ((Int.castAddHom K).compLeft ι).toIntLinearMap).den (fun j => (q j : K)) =
@@ -95,6 +97,7 @@ theorem den_range_intCast_compLeft {K ι : Type*} [DivisionRing K] [CharZero K] 
       (Int.castAddHom K).toIntLinearMap.compLeft ι := by
     ext
     simp
-  simp only [h, LinearMap.range_compLeft, Submodule.den_pi, Rat.den_range_intCast]
+  simp only [h, LinearMap.range_compLeft, ← Finset.coe_univ, Submodule.den_pi,
+    Rat.den_range_intCast]
 
 end TauCeti

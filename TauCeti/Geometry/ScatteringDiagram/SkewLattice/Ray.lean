@@ -445,9 +445,11 @@ variable {N₁ N₂ : Type*}
 
 private theorem Equiv.den_dualSublattice_map {d₁ : SkewLatticeDatum N₁} {d₂ : SkewLatticeDatum N₂}
     (e : d₁.Equiv d₂) (p : N₁) :
-    d₂.dualSublattice.den (e p) = d₁.dualSublattice.den p :=
-  eq_of_forall_dvd fun _ ↦ by
-    rw [Submodule.den_dvd_iff, Submodule.den_dvd_iff, ← map_nsmul, e.apply_mem_dualSublattice_iff]
+    d₂.dualSublattice.den (e p) = d₁.dualSublattice.den p := by
+  have h : d₂.dualSublattice.comap e.toLinearEquiv.toLinearMap = d₁.dualSublattice := by
+    ext x
+    simp
+  rw [← h, Submodule.den_comap, LinearEquiv.coe_toLinearMap, e.toLinearEquiv_apply]
 
 private theorem Equiv.ray_map {d₁ : SkewLatticeDatum N₁} {d₂ : SkewLatticeDatum N₂}
     (e : d₁.Equiv d₂) (n : N₁) :
