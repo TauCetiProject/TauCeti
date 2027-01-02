@@ -204,7 +204,7 @@ theorem exists_monotone_map_stdWord_eq [Nonempty α] (w : List α) :
   have hg {k : ℕ} (hk : k < w.length) : (w.mergeSort (· ≤ ·))[k]? = some (g k) := by
     simp [g, hk]
   have hmono : MonotoneOn g (Set.Iio w.length) := fun k hk l hl hkl => by
-    have h := (pairwise_mergeSort' (· ≤ ·) w).sortedLE.getElem_le_getElem_of_le
+    have h := (sortedLE_mergeSort (l := w)).getElem_le_getElem_of_le
       (hi := by simpa using hk) (hj := by simpa using hl) hkl
     simpa [g, Set.mem_Iio.mp hk, Set.mem_Iio.mp hl] using h
   obtain ⟨f, hf, h⟩ := hmono.exists_monotone_eqOn_Iio

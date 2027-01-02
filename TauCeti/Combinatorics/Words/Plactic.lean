@@ -196,17 +196,6 @@ theorem KnuthEquiv.filter_le [DecidableLE α] (k : α) (h : KnuthEquiv u v) :
     KnuthEquiv (u.filter (k ≤ ·)) (v.filter (k ≤ ·)) :=
   h.filter (by simpa only [decide_eq_true_eq, Set.Ici_def] using Set.ordConnected_Ici)
 
-/-- **Knuth equivalence preserves whether a word has inversions**: of two Knuth equivalent words,
-either both or neither contain a letter with a smaller letter somewhere to its right. -/
-theorem KnuthEquiv.pairwise_not_gt_iff (h : KnuthEquiv u v) :
-    u.Pairwise (fun x y => ¬ y < x) ↔ v.Pairwise (fun x y => ¬ y < x) := by
-  refine Relation.eqvGen_le (r' := InvImage Iff fun w : List α => w.Pairwise fun x y => ¬ y < x)
-    (fun u v h => ?_) _ _ (knuthEquiv_iff_eqvGen.mp h)
-  -- Both sides of a Knuth relation have an inversion.
-  cases h with
-  | xzy u v hxy hyz => simp [InvImage, pairwise_append, hyz, hxy.trans_lt hyz]
-  | yxz u v hxy hyz => simp [InvImage, pairwise_append, hxy, hxy.trans_le hyz]
-
 end Preorder
 
 section Map
@@ -233,6 +222,13 @@ theorem KnuthEquiv.pairwise_gt_imp_map_gt_iff (hf : Monotone f) (h : KnuthEquiv 
     have hxz : f x < f y → f x < f z := fun h => h.trans_le (hf hyz)
     simp only [pairwise_append, pairwise_cons, mem_append, mem_cons]
     grind
+
+/-- **Knuth equivalence preserves whether a word has inversions**: of two Knuth equivalent words,
+either both or neither contain a letter with a smaller letter somewhere to its right. -/
+theorem KnuthEquiv.pairwise_not_gt_iff (h : KnuthEquiv u v) :
+    u.Pairwise (fun x y => ¬ y < x) ↔ v.Pairwise (fun x y => ¬ y < x) := by
+  -- A constant map is strictly monotone on the inversions of a word only if there are none.
+  simpa using h.pairwise_gt_imp_map_gt_iff (f := fun _ => ()) monotone_const
 
 /-- **Knuth equivalence is preserved by a monotone relabelling of the letters that is strictly
 monotone on the inversions** of the words. -/
