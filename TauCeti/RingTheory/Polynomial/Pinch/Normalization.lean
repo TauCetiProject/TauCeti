@@ -16,7 +16,8 @@ along `q` (`Polynomial.pinch`). Since `q` multiplies all of `R[X]` into `A_q`, i
 conductor of `R[X]` over `A_q`, and so `A_q` and `R[X]` agree away from `q`:
 
 * `A_q` and `R[X]` have the same localization away from `q`
-  (`Polynomial.isLocalization_away_pinch`). Geometrically, `Spec R[X] → Spec A_q` is an
+  (`Polynomial.isLocalization_away_pinch`), and more generally away from any multiple `h q`
+  (`Polynomial.isLocalization_away_mul_pinch`). Geometrically, `Spec R[X] → Spec A_q` is an
   isomorphism over the complement of the pinched locus `V(q)`. In the localization, the missing
   coordinate `X` is the fraction `(X q) / q` of two elements of `A_q`.
 * When `q` is a non-zero-divisor, `A_q` and `R[X]` have the same total ring of fractions
@@ -35,9 +36,11 @@ points, and the cusp `R[X ^ 2, X ^ 3]` pinched from `q = X ^ 2`.
 
 ## Main results
 
-* `Polynomial.self_mem_conductor_pinch`: `q` lies in the conductor of `R[X]` over `A_q`.
-* `Polynomial.isLocalization_away_pinch`: a localization of `R[X]` away from `q` is one of `A_q`
-  away from `q`.
+* `Polynomial.mul_mem_conductor_pinch`, `Polynomial.self_mem_conductor_pinch`: every multiple
+  `h q` of `q`, and `q` itself, lies in the conductor of `R[X]` over `A_q`.
+* `Polynomial.isLocalization_away_mul_pinch`, `Polynomial.isLocalization_away_pinch`: a
+  localization of `R[X]` away from `h q`, or from `q`, is one of `A_q` away from the same
+  element.
 * `Polynomial.isFractionRing_pinch`: for `q` a non-zero-divisor, a total ring of fractions of
   `R[X]` is one of `A_q`.
 * `Polynomial.isIntegralClosure_pinch`: for monic `q` and integrally closed `R[X]`, `R[X]` is
@@ -63,23 +66,42 @@ namespace Polynomial
 
 variable {R : Type*} [CommRing R] {q : R[X]}
 
+/-- Every multiple `h q` of `q` lies in the conductor of `R[X]` over the pinch along `q`: it
+multiplies every polynomial into `R + q R[X]`. -/
+theorem mul_mem_conductor_pinch (h : R[X]) :
+    (⟨h * q, mul_mem_pinch' h⟩ : pinch q) ∈ TauCeti.Algebra.conductor (pinch q) R[X] :=
+  TauCeti.Algebra.mem_conductor_iff.mpr fun g ↦ ⟨⟨q * (h * g), mul_mem_pinch _⟩, by
+    simp only [Subalgebra.algebraMap_mk, Algebra.algebraMap_self, RingHom.id_apply]
+    ring⟩
+
 variable (q) in
 /-- The polynomial `q` lies in the conductor of `R[X]` over the pinch along `q`: it multiplies
 every polynomial into `R + q R[X]`. -/
 theorem self_mem_conductor_pinch :
-    (⟨q, self_mem_pinch⟩ : pinch q) ∈ TauCeti.Algebra.conductor (pinch q) R[X] :=
-  TauCeti.Algebra.mem_conductor_iff.mpr fun h ↦ ⟨⟨q * h, mul_mem_pinch h⟩, by simp⟩
+    (⟨q, self_mem_pinch⟩ : pinch q) ∈ TauCeti.Algebra.conductor (pinch q) R[X] := by
+  simpa only [one_mul] using mul_mem_conductor_pinch (q := q) 1
+
+/-- **The pinch agrees with the polynomial ring away from a multiple of `q`.** For every
+polynomial `h`, a localization `Q` of `R[X]` away from `h q` is also a localization of the pinch
+`R + q R[X]` away from `h q`, through the inclusion. So the inclusion becomes an isomorphism after
+inverting `h q`. For `h = X` this is the overlap of the pinched chart with the chart at infinity of
+the pinching cubic, where both `t` and `q(t)` are inverted. -/
+theorem isLocalization_away_mul_pinch (h : R[X]) (Q : Type*) [CommRing Q] [Algebra R[X] Q]
+    [IsLocalization.Away (h * q) Q] :
+    IsLocalization.Away (⟨h * q, mul_mem_pinch' h⟩ : pinch q) Q :=
+  have : IsLocalization.Away (algebraMap (pinch q) R[X] ⟨h * q, mul_mem_pinch' h⟩) Q := by
+    rwa [Subalgebra.algebraMap_mk]
+  TauCeti.Algebra.isLocalization_away_of_mem_conductor Subtype.val_injective
+    (mul_mem_conductor_pinch h) Q
 
 variable (q) in
 /-- **The pinch agrees with the polynomial ring away from `q`.** A localization `Q` of `R[X]`
 away from `q` is also a localization of the pinch `R + q R[X]` away from `q`, through the
 inclusion. So the inclusion becomes an isomorphism after inverting `q`. -/
 theorem isLocalization_away_pinch (Q : Type*) [CommRing Q] [Algebra R[X] Q]
-    [IsLocalization.Away q Q] : IsLocalization.Away (⟨q, self_mem_pinch⟩ : pinch q) Q :=
-  have : IsLocalization.Away (algebraMap (pinch q) R[X] ⟨q, self_mem_pinch⟩) Q := by
-    rwa [Subalgebra.algebraMap_mk]
-  TauCeti.Algebra.isLocalization_away_of_mem_conductor Subtype.val_injective
-    (self_mem_conductor_pinch q) Q
+    [IsLocalization.Away q Q] : IsLocalization.Away (⟨q, self_mem_pinch⟩ : pinch q) Q := by
+  have : IsLocalization.Away (1 * q) Q := by rwa [one_mul]
+  simpa only [one_mul] using isLocalization_away_mul_pinch (q := q) 1 Q
 
 /-- **The pinch has the fraction field of the polynomial ring.** If `q` is a non-zero-divisor,
 a total ring of fractions `K` of `R[X]` is also one of the pinch `R + q R[X]`, through the
