@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Concentration.Poincare.Constant
 public import TauCeti.Probability.Concentration.Poincare.Linear
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Probability.Concentration.Poincare.CompactSupport
-import TauCeti.Probability.Concentration.Poincare.Tensorization
 import TauCeti.Probability.Concentration.Poincare.Transport
 import TauCeti.Probability.Distributions.Gaussian.Poincare
 
@@ -18,7 +18,7 @@ import TauCeti.Probability.Distributions.Gaussian.Poincare
 The standard Gaussian satisfies `MeasureTheory.Measure.PoincareInequality` with constant `1`.
 This uses the full smooth, square-integrable, finite-energy test class; the function and its
 derivative need not be bounded. On a nontrivial finite-dimensional real inner product space,
-the admissible constants are exactly those at least `1`.
+the admissible constants are exactly those at least `1`, so that the optimal constant is `1`.
 
 The scalar bounded-test inequality is proved in
 `TauCeti.Probability.Distributions.Gaussian.Poincare`. The compact-test criterion extends it to
@@ -74,5 +74,13 @@ theorem poincareInequality_stdGaussian_iff [Nontrivial E] {C : ℝ} :
   intro v
   rw [covarianceBilin_stdGaussian, innerSL_apply_apply]
   exact real_inner_self_eq_norm_sq v
+
+/-- The optimal Poincaré constant of the standard Gaussian on a nontrivial space is `1`. -/
+@[simp]
+theorem poincareConstant_stdGaussian [Nontrivial E] : (stdGaussian E).poincareConstant = 1 := by
+  refine le_antisymm ?_ (Measure.le_poincareConstant fun C hC ↦ ?_)
+  · exact_mod_cast Measure.poincareConstant_le_iff.2
+      (by simpa using poincareInequality_stdGaussian E)
+  · exact_mod_cast (poincareInequality_stdGaussian_iff E).1 hC
 
 end TauCeti.Probability

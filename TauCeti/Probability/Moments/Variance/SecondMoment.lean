@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Moments.Variance
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.MeasureTheory.Integral.Bochner.Holder
 
 /-!
@@ -19,6 +20,9 @@ of its mean; this also holds, trivially, for the zero measure. With the extended
   integral, equal to `0` when the function is not integrable.
 * `AEMeasurable.lintegral_coe_sq_eq_evariance_add`: for an almost everywhere measurable function
   with values in `ℝ≥0`, whose mean is the lower integral, which may be infinite.
+
+In particular the variance is at most the mean square deviation from any constant
+(`MeasureTheory.AEStronglyMeasurable.evariance_le_lintegral_eNorm_sub_sq`).
 -/
 
 public section
@@ -42,6 +46,24 @@ theorem TauCeti.lintegral_eNorm_sq_eq_evariance_add (X : Ω → ℝ) :
     simpa using TauCeti.enorm_integral_rpow_le_measure_univ_rpow_mul (μ := μ) X one_le_two
   rw [evariance_def' hX, ← Real.eNorm_of_nonneg (sq_nonneg _), eNorm_pow,
     tsub_add_cancel_of_le hle]
+
+/-- The mean minimizes the mean square deviation: the variance of `X` is at most the mean square
+deviation of `X` from any constant `c`, in `[0, ∞]`. -/
+theorem MeasureTheory.AEStronglyMeasurable.evariance_le_lintegral_eNorm_sub_sq {X : Ω → ℝ}
+    (hX : AEStronglyMeasurable X μ) (c : ℝ) : eVar[X; μ] ≤ ∫⁻ ω, ‖X ω - c‖ₑ ^ 2 ∂μ := by
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
+  · simp
+  by_cases hint : Integrable X μ
+  · have h : eVar[fun ω ↦ X ω - c; μ] = eVar[X; μ] := by
+      simp [evariance, integral_sub hint (integrable_const c)]
+    rw [TauCeti.lintegral_eNorm_sq_eq_evariance_add, h]
+    exact le_self_add
+  · have hL : ¬ MemLp (fun ω ↦ X ω - c) 2 μ := fun h ↦
+      hint (((memLp_sub_iff_memLp_left' (memLp_const c)).1 h).integrable one_le_two)
+    have htop : eVar[fun ω ↦ X ω - c; μ] = ∞ :=
+      evariance_eq_top (hX.sub aestronglyMeasurable_const) hL
+    rw [TauCeti.lintegral_eNorm_sq_eq_evariance_add, htop, top_add]
+    exact le_top
 
 /-- **The second moment is the variance plus the square of the mean**, for a variable with values
 in `ℝ≥0`. All three terms take values in `[0, ∞]`, and neither the mean nor the second moment is
