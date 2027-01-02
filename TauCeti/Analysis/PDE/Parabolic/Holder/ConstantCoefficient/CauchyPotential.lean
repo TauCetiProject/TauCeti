@@ -124,10 +124,7 @@ theorem exists_solutionOperator_euclideanParabolicOperatorL_const [DecidableEq �
   refine eq_of_euclideanParabolicOperatorL_eq hα
     (a := fun i j ↦ HolderSpace.const (A i j)) (b := 0) (c := 0)
     (fun p ξ ↦ ?_) (hu.1.trans hP.symm) fun x ↦ ?_
-  · have hmatrix : (Matrix.of fun i j ↦ HolderSpace.const (α := α) (A i j) p) = A := by
-      ext i j
-      simp
-    rw [hmatrix]
+  · rw [Matrix.of_holderSpaceConst_apply]
     exact (mul_nonneg hlam.le (sq_nonneg ‖ξ‖)).trans (hA ξ)
   · have hx := congrArg (fun f : CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ ↦ f x)
       (hu.2.trans (spatialTraceL_transportedCauchyL hT e g).symm)

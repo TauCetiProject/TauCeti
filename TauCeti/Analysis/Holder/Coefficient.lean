@@ -30,6 +30,7 @@ matrix with a Hölder field `H` of bilinear maps, such as a Hessian.
 * `TauCeti.HolderSpace.norm_sum_apply_smul_single_le_sum_norm`: `‖∑ᵢ bⁱ(p) eᵢ‖ ≤ ∑ᵢ ‖bⁱ‖`.
 * `TauCeti.HolderSpace.abs_apply_le_sum_sum_norm`, `TauCeti.HolderSpace.abs_apply_le_sum_norm`:
   the entrywise bounds `|aⁱʲ(p)| ≤ ∑ᵢ ∑ⱼ ‖aⁱʲ‖` and `|bⁱ(p)| ≤ ∑ᵢ ‖bⁱ‖`.
+* `Matrix.of_holderSpaceConst_apply`: the matrix at `p` of constant coefficients `M` is `M`.
 * `TauCeti.HolderSpace.of_lineMap_const_apply`: the matrix of `(1 - t) M + t a` at `p` is
   `(1 - t) M + t (aⁱʲ(p))`.
 * `TauCeti.holderOnWith_sum_sum_mul_apply_single`: the Hölder bound for `∑ᵢⱼ aⁱʲ H(eᵢ, eⱼ)` on a
@@ -70,6 +71,14 @@ theorem abs_apply_le_sum_sum_norm (a : ι → ι → HolderSpace α X ℝ) (p : 
     (Finset.single_le_sum (f := fun i ↦ ∑ j, ‖a i j‖)
       (fun i _ ↦ Finset.sum_nonneg fun j _ ↦ norm_nonneg (a i j))
       (Finset.mem_univ i))
+
+omit [Fintype ι] in
+/-- The matrix at `p` of the constant coefficients with values `M` is `M`. -/
+theorem _root_.Matrix.of_holderSpaceConst_apply {κ Y : Type*} [NormedAddCommGroup Y]
+    [NormedSpace ℝ Y] (M : Matrix ι κ Y) (p : X) :
+    (Matrix.of fun i j ↦ const (α := α) (M i j) p) = M := by
+  ext i j
+  simp
 
 omit [Fintype ι] in
 /-- Along the segment from the constant coefficients `M` to `a`, the coefficient matrix at `p` is

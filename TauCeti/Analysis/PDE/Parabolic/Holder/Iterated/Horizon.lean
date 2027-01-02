@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.Parabolic.Holder.Iterated.LowOrder
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Iterated.SpaceIndependent
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Operator
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Trace
+import TauCeti.Analysis.PDE.Ellipticity.Holder
 import TauCeti.Analysis.PDE.Ellipticity.BilinearForm
 
 /-!
@@ -73,12 +74,6 @@ private theorem nonneg_of_sub_le_mul {K x : ℝ} (hab : a < b) (hx : 0 ≤ x) (h
 section Matrix
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- A matrix with the entries of `μ • 1` has quadratic form `μ ‖ξ‖²`. -/
-private theorem toQuadraticForm'_of_apply_eq_smul_one {μ : ℝ} {M : Matrix ι ι ℝ}
-    (hM : ∀ i j, M i j = (μ • (1 : Matrix ι ι ℝ)) i j) (ξ : EuclideanSpace ℝ ι) :
-    M.toQuadraticForm' ξ = μ * ‖ξ‖ ^ 2 := by
-  rw [Matrix.ext hM, PDE.toQuadraticForm'_smul_one]
 
 omit [Fintype ι] in
 /-- For `μ ≥ 0`, the entries of `μ • 1` have norm at most `μ`. -/
@@ -189,8 +184,9 @@ theorem not_exists_forall_norm_le_parabolicOperatorL (hα : α ≤ 1) {lam : ℝ
   set I : ι → ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT :=
     fun i j ↦ const ((lam • (1 : Matrix ι ι ℝ)) i j)
   have hI : ∀ p (ξ : EuclideanSpace ℝ ι),
-      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ I i j p).toQuadraticForm' ξ := fun p ξ ↦
-    (toQuadraticForm'_of_apply_eq_smul_one (fun i j ↦ by simp [I]) ξ).ge
+      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ I i j p).toQuadraticForm' ξ := fun p ξ ↦ by
+    have hM : (Matrix.of fun i j ↦ I i j p) = lam • 1 := Matrix.ext fun i j ↦ by simp [I]
+    rw [hM, PDE.toQuadraticForm'_smul_one]
   have hIK : ∀ i j, ‖I i j‖ ≤ K := fun i j ↦
     ((norm_const_le _).trans (mul_le_mul_of_nonneg_left (norm_smul_one_apply_le hlam i j)
       zero_le_two)).trans hK
@@ -316,8 +312,8 @@ theorem not_exists_forall_norm_le_euclideanParabolicOperatorL (hα : α ≤ 1) {
   set I : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ :=
     fun i j ↦ HolderSpace.const ((lam • (1 : Matrix ι ι ℝ)) i j)
   have hI1 : ∀ p (ξ : EuclideanSpace ℝ ι),
-      (Matrix.of fun i j ↦ I i j p).toQuadraticForm' ξ = lam * ‖ξ‖ ^ 2 := fun p ξ ↦
-    toQuadraticForm'_of_apply_eq_smul_one (fun i j ↦ by simp [I]) ξ
+      (Matrix.of fun i j ↦ I i j p).toQuadraticForm' ξ = lam * ‖ξ‖ ^ 2 :=
+    HolderSpace.toQuadraticForm'_const_smul_one lam
   have hI : ∀ p (ξ : EuclideanSpace ℝ ι),
       lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ I i j p).toQuadraticForm' ξ := fun p ξ ↦
     (hI1 p ξ).ge

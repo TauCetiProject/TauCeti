@@ -121,11 +121,7 @@ private theorem one_mul_norm_sq_le_toQuadraticForm'_const_one (x : Ω)
     1 * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦
       HolderSpace.const (α := α) ((1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) i j)
         x).toQuadraticForm' ξ := by
-  have hI : (Matrix.of fun i j ↦
-      HolderSpace.const (α := α) ((1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) i j) x) = 1 := by
-    ext i j
-    simp [HolderSpace.const_apply]
-  rw [hI, PDE.toQuadraticForm'_one, one_mul]
+  rw [Matrix.of_holderSpaceConst_apply, PDE.toQuadraticForm'_one, one_mul]
 
 /-- Ellipticity passes to `closure Ω` for continuous extensions of the coefficients. -/
 private theorem mul_norm_sq_le_toQuadraticForm'_of_mem_closure
