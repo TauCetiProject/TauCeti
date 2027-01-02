@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.Normed.Operator.NNNorm
 public import TauCeti.Probability.Process.LocalProperty
 public import TauCeti.Probability.Process.Variation
+import TauCeti.Topology.EMetricSpace.Basic
 import TauCeti.Topology.EMetricSpace.BoundedVariation
+import TauCeti.Topology.EMetricSpace.BoundedVariation.Domination
 import TauCeti.Topology.EMetricSpace.BoundedVariation.RightContinuous
 import TauCeti.Topology.Order.Cadlag
 
@@ -48,6 +50,8 @@ a `WeakPseudoEMetricSpace` and any topology on the index order.
   `TauCeti.HasFiniteVariation.neg`, `TauCeti.HasFiniteVariation.sub`,
   `TauCeti.HasFiniteVariation.sub_const`); this covers every seminormed commutative group
   (`SeminormedAddCommGroup`).
+* *Domination.* A process whose increments are at most those of a process of finite variation has
+  finite variation (`TauCeti.HasFiniteVariation.of_edist_le`).
 * *Stopping.* For an order-closed topology on an index with a least element, stopping at any random
   time and killing the paths where the time is `⊥` preserves finite variation
   (`TauCeti.HasFiniteVariation.stopIndicator`), so the class is stable in the sense of
@@ -81,6 +85,7 @@ top of Tau Ceti's path-level results on locally bounded variation.
 public section
 
 open MeasureTheory ProbabilityTheory Set
+open scoped ENNReal Topology
 
 namespace TauCeti
 
@@ -177,6 +182,34 @@ theorem _root_.LipschitzWith.comp_hasFiniteVariation {f : E → F} {C : NNReal}
   locallyBoundedVariationOn ω := hf.comp_locallyBoundedVariationOn (hX.locallyBoundedVariationOn ω)
 
 end Lipschitz
+
+section Domination
+
+variable {ι Ω E F : Type*} [LinearOrder ι] [TopologicalSpace ι] [TopologicalSpace E]
+  [WeakPseudoEMetricSpace E] [TopologicalSpace F] [WeakPseudoEMetricSpace F]
+  {X : ι → Ω → E} {Y : ι → Ω → F}
+
+/-- A process whose increments are at most those of a process of finite variation has finite
+variation. -/
+theorem HasFiniteVariation.of_edist_le (hY : HasFiniteVariation Y)
+    (h : ∀ ω s t, s ≤ t → edist (X s ω) (X t ω) ≤ edist (Y s ω) (Y t ω)) :
+    HasFiniteVariation X where
+  isRightContinuous ω t := by
+    -- Locally bounded variation keeps `Y` at finite distance from its value at `t`.
+    have hfin : ∀ᶠ s in 𝓝[>] t, edist (Y s ω) (Y t ω) ≠ ∞ := by
+      filter_upwards [self_mem_nhdsWithin] with s (hs : t < s)
+      exact ne_top_of_le_ne_top (hY.locallyBoundedVariationOn ω t s (mem_univ _) (mem_univ _))
+        (eVariationOn.edist_le (Y · ω) ⟨mem_univ s, hs.le, le_rfl⟩ ⟨mem_univ t, le_rfl, hs.le⟩)
+    refine Filter.Tendsto.of_edist_zero <| tendsto_of_tendsto_of_tendsto_of_le_of_le'
+      tendsto_const_nhds
+      (Filter.Tendsto.edist_self_of_eventually_ne_top (hY.isRightContinuous ω t) hfin)
+      (.of_forall fun _ ↦ zero_le) ?_
+    filter_upwards [self_mem_nhdsWithin] with s (hs : t < s)
+    simpa only [edist_comm] using h ω t s hs.le
+  locallyBoundedVariationOn ω :=
+    (hY.locallyBoundedVariationOn ω).of_edist_le fun s _ t _ ↦ h ω s t
+
+end Domination
 
 section Normed
 

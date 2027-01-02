@@ -26,6 +26,10 @@ in pseudometric spaces, and criteria for uniform convergence through extended di
   common center `p` have extended distance strictly less than `r₁ + r₂` (and strictly less than
   `2 * r` when `r₁ = r₂ = r`).
 * A closed extended ball lies in every open extended ball of larger radius about the same center.
+* The topology of a weak extended pseudometric space is coarser than that of its extended distance,
+  and the two agree on points at finite distance from each other. So a filter tends to `x` if the
+  distance to `x` tends to `0`, and the converse holds if it is eventually at finite distance
+  from `x`.
 * In pseudometric spaces, the extended distance between two `edist` values equals the extended
   distance between the corresponding real `dist` values.
 
@@ -51,6 +55,9 @@ in pseudometric spaces, and criteria for uniform convergence through extended di
 * `TauCeti.edist_lt_two_mul_of_mem_eball`: any two points in `Metric.eball p r` lie at extended
   distance strictly less than `2 * r`.
 * `Metric.closedEBall_subset_eball`: `Metric.closedEBall x ε₁ ⊆ Metric.eball x ε₂` for `ε₁ < ε₂`.
+* `Filter.Tendsto.of_edist_zero`: convergence of the distance to `0` gives convergence.
+* `Filter.Tendsto.edist_self_of_eventually_ne_top`: convergence at finite distance gives convergence
+  of the distance to `0`.
 -/
 
 public section
@@ -90,6 +97,30 @@ theorem tendstoUniformlyOn_iff_tendsto_iSup_edist {ι α Y : Type*} [PseudoEMetr
   exact iSup₂_le fun x hx ↦ (edist_comm _ _).trans_le (hi x hx).le
 
 variable {X : Type*} [TopologicalSpace X] [WeakPseudoEMetricSpace X]
+
+/-- In a weak extended pseudometric space, a function whose distance to `x` tends to `0` tends
+to `x`. -/
+theorem _root_.Filter.Tendsto.of_edist_zero {ι : Type*} {l : Filter ι} {f : ι → X} {x : X}
+    (h : Tendsto (fun i ↦ edist (f i) x) l (𝓝 0)) : Tendsto f l (𝓝 x) := by
+  refine Tendsto.mono_right ?_ (nhds_mono WeakPseudoEMetricSpace.topology_le)
+  let : PseudoEMetricSpace X :=
+    PseudoEMetricSpace.ofEDist edist edist_self edist_comm edist_triangle
+  exact tendsto_iff_edist_tendsto_0.2 h
+
+/-- In a weak extended pseudometric space, if a function tends to `x` and is eventually at finite
+distance from `x`, then its distance to `x` tends to `0`. -/
+theorem _root_.Filter.Tendsto.edist_self_of_eventually_ne_top {ι : Type*} {l : Filter ι}
+    {f : ι → X} {x : X} (h : Tendsto f l (𝓝 x)) (hfin : ∀ᶠ i in l, edist (f i) x ≠ ∞) :
+    Tendsto (fun i ↦ edist (f i) x) l (𝓝 0) := by
+  refine ENNReal.nhds_zero_basis.tendsto_right_iff.2 fun ε hε ↦ ?_
+  obtain ⟨u, hu, huε⟩ :=
+    isOpen_induced_iff.1 (WeakPseudoEMetricSpace.topology_eq_on_restrict x ε)
+  have hx : (⟨x, Metric.mem_eball.2 (by simp)⟩ : Metric.eball x ∞) ∈ Subtype.val ⁻¹' u :=
+    huε ▸ Metric.mem_eball.2 (by simpa using hε)
+  filter_upwards [hfin, h.eventually (hu.mem_nhds hx)] with i hi hiu
+  have hmem : (⟨f i, Metric.mem_eball.2 hi.lt_top⟩ : Metric.eball x ∞) ∈ Subtype.val ⁻¹' u := hiu
+  rw [huε] at hmem
+  exact Metric.mem_eball.1 hmem
 
 /-- **The polygon inequality for two indices in either order.** The distance between two terms of
 a sequence is at most the sum of the steps taken between them. -/

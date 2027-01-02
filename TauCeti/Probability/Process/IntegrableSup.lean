@@ -58,6 +58,9 @@ increasing process of the Doob–Meyer decomposition of a local submartingale.
   `MeasureTheory.IsStronglyProgressive.stronglyMeasurable_uncurry_biSup_eNorm_le`. It is not
   automatic: if `Y t ω` is `1` for `ω` in a non-measurable set `N` and `-1` otherwise, then `Y` has
   the constant running supremum `1`, but that of `1 + Y` is `2 * 1_N`.
+* `TauCeti.HasIntegrableSup.of_eNorm_eq`, `TauCeti.HasLocallyIntegrableSup.of_eNorm_eq`: a process
+  whose norm agrees with that of a process with (locally) integrable supremum has (locally)
+  integrable supremum, even with values in another space.
 * `TauCeti.SigmaIntegrable.hasLocallyIntegrableSup_const`: a process constant in time, whose running
   supremum is locally strongly measurable and whose value is σ-integrable with respect to the
   initial σ-algebra, has locally integrable supremum. If the measure is σ-finite on the initial
@@ -355,6 +358,15 @@ theorem hasLocallyIntegrableSup [OrderBot ι] [TopologicalSpace ι] [OrderTopolo
     (hX : HasIntegrableSup X P) (ℱ : Filtration ι mΩ) : HasLocallyIntegrableSup X ℱ P :=
   Locally.of_prop hX
 
+/-- A process whose norm agrees with that of a process with integrable supremum has integrable
+supremum. The two processes may take values in different spaces. -/
+theorem of_eNorm_eq {F : Type*} [NormedAddCommGroup F] {Z : ι → Ω → F} (hX : HasIntegrableSup X P)
+    (h : ∀ t ω, ‖Z t ω‖ₑ = ‖X t ω‖ₑ) : HasIntegrableSup Z P :=
+  .of_lintegral_biSup_lt_top (by
+    simpa only [hasStronglyMeasurableSupProcess_iff, h] using
+      hX.hasStronglyMeasurableSupProcess) fun t ↦ by
+    simpa only [h] using hX.lintegral_biSup_lt_top t
+
 end HasIntegrableSup
 
 namespace HasLocallyIntegrableSup
@@ -398,6 +410,17 @@ initial value. -/
 theorem const_bot (hX : HasLocallyIntegrableSup X ℱ P) :
     HasLocallyIntegrableSup (fun _ : ι ↦ X ⊥) ℱ P :=
   Locally.const_bot hX fun _ h ↦ h.const_bot
+
+/-- A process whose norm agrees with that of a process with locally integrable supremum has locally
+integrable supremum. The two processes may take values in different spaces. -/
+theorem of_eNorm_eq {F : Type*} [NormedAddCommGroup F] {Z : ι → Ω → F}
+    (hX : HasLocallyIntegrableSup X ℱ P) (h : ∀ t ω, ‖Z t ω‖ₑ = ‖X t ω‖ₑ) :
+    HasLocallyIntegrableSup Z ℱ P := by
+  obtain ⟨τ, hτ, hτX⟩ := locally_iff_stopIndicator.1 (hasLocallyIntegrableSup_iff.1 hX)
+  refine hasLocallyIntegrableSup_iff.2 (locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ ?_⟩)
+  refine (hτX n).of_eNorm_eq fun t ω ↦ ?_
+  simp only [stopIndicator_apply]
+  split_ifs <;> simp [h]
 
 /-- The opposite of a process with locally integrable supremum has locally integrable supremum. -/
 protected theorem neg (hX : HasLocallyIntegrableSup X ℱ P) :
