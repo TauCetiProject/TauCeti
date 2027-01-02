@@ -37,7 +37,7 @@ namespace TauCeti
 
 /-- The Kolmogorov numbers of the real coordinate inclusion from ℓᵖ into ℓ∞ equal the Gelfand
 widths of the ℓ¹ ball measured in the conjugate ℓᵖ′ norm. -/
-theorem kolmogorovNumber_matrixCLM_id_top_eq_gelfandWidth_l1Ball
+theorem kolmogorovNumber_matrixCLM_one_top_eq_gelfandWidth_l1Ball
     {ι : Type*} [Fintype ι] [DecidableEq ι] (p : ℝ≥0∞) {q : ℝ≥0∞}
     [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q] (m : ℕ) :
     ((matrixCLM p ∞ (1 : Matrix ι ι ℝ)).kolmogorovNumber m : ℝ≥0∞) =
@@ -56,7 +56,7 @@ theorem kolmogorovNumber_matrixCLM_id_top_eq_gelfandWidth_l1Ball
 Kolmogorov number of the real coordinate inclusion from ℓᵖ to ℓ∞ lies between
 `min(1, log(eN/m)/m) ^ (1/p) / 50` and `128 * min(1, log(eN/m)/m) ^ (1/p)`.
 The constants are uniform in the exponent, dimension and index. -/
-theorem kolmogorovNumber_matrixCLM_id_top_bounds {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 ≤ p)
+theorem kolmogorovNumber_matrixCLM_one_top_bounds {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 ≤ p)
     {m N : ℕ} (hm : 0 < m) (hmN : m < N) :
     min 1 (Real.log (Real.exp 1 * N / m) / m) ^ (1 / p.toReal) / 50 ≤
         ((matrixCLM p ∞ (1 : Matrix (Fin N) (Fin N) ℝ)).kolmogorovNumber m : ℝ) ∧
@@ -71,7 +71,7 @@ theorem kolmogorovNumber_matrixCLM_id_top_bounds {p : ℝ≥0∞} [Fact (1 ≤ p
       one_div]
   have hlower := PiLp.le_gelfandWidth_l1Ball p.conjExponent hmN
   have hupper := PiLp.gelfandWidth_l1Ball_le p.conjExponent hp' hm (N := N)
-  rw [← kolmogorovNumber_matrixCLM_id_top_eq_gelfandWidth_l1Ball p, hexp] at hlower hupper
+  rw [← kolmogorovNumber_matrixCLM_one_top_eq_gelfandWidth_l1Ball p, hexp] at hlower hupper
   have hlog : 0 ≤ Real.log (Real.exp 1 * N / m) :=
     zero_le_one.trans (Real.one_le_log_exp_one_mul_div (by exact_mod_cast hm)
       (by exact_mod_cast hmN.le))
