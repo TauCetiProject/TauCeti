@@ -173,28 +173,6 @@ theorem rTensor_rankOne_op_smul_of_eq_rankOne {b : B} {y y' : F} (hb : φ b = ra
     rw [rTensor_rankOne_op_smul_tmul]
     simp [AdjointableMap.rankOne_apply, hb]
 
-omit [CompleteSpace F] in
-/-- A closed submodule of operators on `E ⊗_B F` that contains every `θ_{x b, x'} ⊗ 1` contains
-all module-compact operators when the image of `φ` contains `K_A(F)`. -/
-private theorem compactOperator_le_of_compactOperator_subset_range
-    (hφ : ∀ T ∈ compactOperator A F F, ∃ b, φ b = T)
-    (R : Submodule ℂ
-      (AdjointableMap A (InteriorTensorProduct E φ) (InteriorTensorProduct E φ)))
-    (hR : IsClosed (R : Set (AdjointableMap A (InteriorTensorProduct E φ)
-      (InteriorTensorProduct E φ))))
-    (hmem : ∀ (x x' : E) (b : B), rTensor φ (rankOne Bᵐᵒᵖ (op b • x) x') ∈ R) :
-    compactOperator A (InteriorTensorProduct E φ) (InteriorTensorProduct E φ) ≤ R := by
-  have hdense : Dense (Submodule.span ℂ (Set.range fun p : E × F ↦ tmul E φ p.1 p.2) :
-      Set (InteriorTensorProduct E φ)) :=
-    Submodule.dense_iff_topologicalClosure_eq_top.2 (topologicalClosure_span_range_tmul E φ)
-  -- Elementary tensors span a dense subspace, and `θ_{x ⊗ y, x' ⊗ y'} = θ_{x b, x'} ⊗ 1` for any
-  -- `b` with `φ b = θ_{y, y'}`.
-  refine compactOperator_le_of_dense_span hR hdense hdense ?_
-  rintro _ ⟨⟨x, y⟩, rfl⟩ _ ⟨⟨x', y'⟩, rfl⟩
-  obtain ⟨b, hb⟩ := hφ _ (rankOne_mem_compactOperator (A := A) y y')
-  rw [← rTensor_rankOne_op_smul_of_eq_rankOne hb]
-  exact hmem x x' b
-
 /-- A shortcut instance, which keeps instance search on compact operator ideals fast. -/
 noncomputable local instance : NonUnitalCStarAlgebra (compactOperatorIdeal Bᵐᵒᵖ E) :=
   TwoSidedIdeal.nonUnitalCStarAlgebra _
@@ -211,20 +189,18 @@ private theorem exists_rTensor_eq_of_mem_compactOperator_self
       (compactOperatorIdeal Bᵐᵒᵖ E).starAlgHom.rTensorAction φ S =
         rTensor φ (S : AdjointableMap Bᵐᵒᵖ E E) := by
     rw [NonUnitalStarAlgHom.rTensorAction_apply, TwoSidedIdeal.starAlgHom_apply]
-  have hle := compactOperator_le_of_compactOperator_subset_range hφ
-    (LinearMap.ofClass ((compactOperatorIdeal Bᵐᵒᵖ E).starAlgHom.rTensorAction φ)).range
-    (by
-      rw [LinearMap.coe_range, LinearMap.coe_ofClass]
-      exact ((compactOperatorIdeal Bᵐᵒᵖ E).starAlgHom.rTensorAction φ).isClosed_setRange)
-    fun x x' b ↦ by
-      rw [LinearMap.mem_range', LinearMap.coe_ofClass]
-      exact ⟨rankOneIdeal Bᵐᵒᵖ (op b • x) x', by rw [hf, coe_rankOneIdeal]⟩
-  have h := hle hT
-  rw [LinearMap.mem_range', LinearMap.coe_ofClass] at h
-  obtain ⟨S, hS⟩ := h
-  refine ⟨S, mem_compactOperatorIdeal.mp S.property, ?_⟩
-  rw [← hf]
-  exact hS
+  have hdense : Dense (Submodule.span ℂ (Set.range fun p : E × F ↦ tmul E φ p.1 p.2) :
+      Set (InteriorTensorProduct E φ)) :=
+    Submodule.dense_iff_topologicalClosure_eq_top.2 (topologicalClosure_span_range_tmul E φ)
+  -- Elementary tensors span a dense subspace, and `θ_{x ⊗ y, x' ⊗ y'} = θ_{x b, x'} ⊗ 1` for any
+  -- `b` with `φ b = θ_{y, y'}`.
+  obtain ⟨S, hS⟩ := ((compactOperatorIdeal Bᵐᵒᵖ E).starAlgHom.rTensorAction
+    φ).exists_apply_eq_of_mem_compactOperator_of_dense_span hdense hdense (by
+      rintro _ ⟨⟨x, y⟩, rfl⟩ _ ⟨⟨x', y'⟩, rfl⟩
+      obtain ⟨b, hb⟩ := hφ _ (rankOne_mem_compactOperator (A := A) y y')
+      exact ⟨rankOneIdeal Bᵐᵒᵖ (op b • x) x', by
+        rw [hf, coe_rankOneIdeal, rTensor_rankOne_op_smul_of_eq_rankOne hb]⟩) hT
+  exact ⟨S, mem_compactOperatorIdeal.mp S.property, (hf S).symm.trans hS⟩
 
 omit [CompleteSpace F] in
 /-- **Module-compact operators between interior tensor products are of the form `T ⊗ 1`.** If the
