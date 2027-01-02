@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Functor
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.Algebra.Group.Subgroup.Ker
 
 /-!
 # Presented matrix points over the integers
@@ -304,6 +305,20 @@ theorem mulEquiv_toConv_comp {B : CommAlgCat.{w} ℤ} (P : IntegralPointsPresent
   rw [coe_map, coe_mulEquiv_apply, coe_mulEquiv_apply,
     ← coe_hopfIdealPointsSubgroupMulEquiv_apply, ← coe_hopfIdealPointsSubgroupMulEquiv_apply]
   exact hopfIdealPointsSubgroupMulEquiv_comp n I φ f
+
+/-- The image of the presented points over `A` in those over `B` is the image of the points of the
+quotient coordinate algebra, read as matrices. -/
+theorem range_map {A : Type v} {B : Type w} [CommRing A] [CommRing B] [Algebra ℤ A] [Algebra ℤ B]
+    (P : IntegralPointsPresentation n I A) (Q : IntegralPointsPresentation n I B) (φ : A →ₐ[ℤ] B) :
+    (P.map Q φ.toRingHom).range =
+      (AlgHom.mapValue (H := CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I) φ).range.map
+        (Q.mulEquiv (A := CommAlgCat.of ℤ B)).toMonoidHom := by
+  rw [← MonoidHom.range_comp,
+    ← MonoidHom.range_comp_of_surjective _ (P.mulEquiv (A := CommAlgCat.of ℤ A)).toMonoidHom
+      (MulEquiv.surjective _)]
+  refine congrArg MonoidHom.range (MonoidHom.ext fun q ↦ ?_)
+  rw [MonoidHom.comp_apply, MonoidHom.comp_apply, AlgHom.mapValue_apply]
+  exact (P.mulEquiv_toConv_comp (A := CommAlgCat.of ℤ A) (B := CommAlgCat.of ℤ B) Q φ q.ofConv).symm
 
 /-- The generic matrix, read in the quotient coordinate algebra and evaluated at a quotient point,
 is the matrix of that point. -/

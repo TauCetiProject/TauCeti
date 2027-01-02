@@ -44,6 +44,9 @@ over the index of the other factor alone.
   `Matrix.blockDiagonal'_one_kronecker_mul_apply` and
   `Matrix.blockDiagonal'_kronecker_one_mul_apply`: entries of products with block-diagonal
   matrices of Kronecker products with an identity matrix.
+* `Matrix.mul_blockDiagonal'_one_kronecker_one_kronecker_apply` and
+  `Matrix.blockDiagonal'_one_kronecker_one_kronecker_mul_apply`: entries of products with a
+  block-diagonal matrix whose blocks are block-diagonal with blocks `1 ⊗ₖ (1 ⊗ₖ M i j)`.
 * `Matrix.mul_blockDiagonal'_one_kronecker_mul_apply` and
   `Matrix.blockDiagonal'_kronecker_one_mul_mul_blockDiagonal'_kronecker_one_apply`: entries of
   products of three matrices whose middle factor, or whose two outer factors, are of this form.
@@ -234,6 +237,45 @@ theorem blockDiagonal'_kronecker_one_mul_apply [∀ i, Fintype (q i)]
   simp
 
 end Blocks
+
+section NestedBlocks
+
+variable {R : Type*} [NonAssocSemiring R] {ι l : Type*} [Fintype ι] [DecidableEq ι]
+  {κ : ι → Type*} [∀ i, Fintype (κ i)] [∀ i, DecidableEq (κ i)] {m : ι → Type*} [∀ i, Fintype (m i)]
+  [∀ i, DecidableEq (m i)] {n p q : ∀ i, κ i → Type*} [∀ i j, Fintype (n i j)]
+  [∀ i j, DecidableEq (n i j)]
+
+/-- Multiplying on the right by a block diagonal matrix whose blocks are themselves block diagonal,
+with blocks `1 ⊗ (1 ⊗ M i j)`. -/
+theorem mul_blockDiagonal'_one_kronecker_one_kronecker_apply [∀ i j, Fintype (p i j)]
+    (A : Matrix l (Σ i, Σ j, m i × n i j × p i j) R) (M : ∀ i j, Matrix (p i j) (q i j) R) (x : l)
+    (i : ι) (j : κ i) (k : m i) (k' : n i j) (s : q i j) :
+    (A * blockDiagonal' fun i ↦ blockDiagonal' fun j ↦ (1 : Matrix (m i) (m i) R) ⊗ₖ
+      ((1 : Matrix (n i j) (n i j) R) ⊗ₖ M i j)) x ⟨i, j, k, k', s⟩ =
+      ∑ r, A x ⟨i, j, k, k', r⟩ * M i j r s := by
+  refine (congr_fun₂ (submatrix_mul_blockDiagonal' A (fun i ↦ blockDiagonal' fun j ↦
+    (1 : Matrix (m i) (m i) R) ⊗ₖ ((1 : Matrix (n i j) (n i j) R) ⊗ₖ M i j)) id i)
+    x ⟨j, k, k', s⟩).trans ?_
+  rw [mul_blockDiagonal'_one_kronecker_apply, Fintype.sum_prod_type,
+    Fintype.sum_eq_single k' fun y hy ↦ by simp [hy]]
+  simp
+
+/-- Multiplying on the left by a block diagonal matrix whose blocks are themselves block diagonal,
+with blocks `1 ⊗ (1 ⊗ M i j)`. -/
+theorem blockDiagonal'_one_kronecker_one_kronecker_mul_apply [∀ i j, Fintype (q i j)]
+    (M : ∀ i j, Matrix (p i j) (q i j) R) (A : Matrix (Σ i, Σ j, m i × n i j × q i j) l R) (i : ι)
+    (j : κ i) (k : m i) (k' : n i j) (r : p i j) (y : l) :
+    ((blockDiagonal' fun i ↦ blockDiagonal' fun j ↦ (1 : Matrix (m i) (m i) R) ⊗ₖ
+      ((1 : Matrix (n i j) (n i j) R) ⊗ₖ M i j)) * A) ⟨i, j, k, k', r⟩ y =
+      ∑ s, M i j r s * A ⟨i, j, k, k', s⟩ y := by
+  refine (congr_fun₂ (submatrix_blockDiagonal'_mul (fun i ↦ blockDiagonal' fun j ↦
+    (1 : Matrix (m i) (m i) R) ⊗ₖ ((1 : Matrix (n i j) (n i j) R) ⊗ₖ M i j)) A i id)
+    ⟨j, k, k', r⟩ y).trans ?_
+  rw [blockDiagonal'_one_kronecker_mul_apply, Fintype.sum_prod_type,
+    Fintype.sum_eq_single k' fun z hz ↦ by simp [hz.symm]]
+  simp
+
+end NestedBlocks
 
 /-- The entries of a product of three matrices whose middle factor is block diagonal with blocks
 `1 ⊗ M i`. -/

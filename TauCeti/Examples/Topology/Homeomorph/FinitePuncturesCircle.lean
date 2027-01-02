@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.Analysis.Complex.Circle.Basic
-public import TauCeti.Topology.Homeomorph.FinitePunctures
+public import TauCeti.Topology.Homeomorph.FinitePunctures.Basic
 
 /-!
 # The circle with two punctures: homeomorphisms need not extend
