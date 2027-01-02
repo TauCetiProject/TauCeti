@@ -19,6 +19,9 @@ onto the cycle of `f x`, going round it a whole number of times. This file recor
 relations between the cycle data of `σ` and of `τ`. The length of the cycle of `f x` divides the
 length of the cycle of `x` (`Function.Semiconj.minimalPeriod_dvd`), and moreover:
 
+* `Function.Semiconj.sameCycle_iff_of_injective`: if `f` is injective, then it carries distinct
+  cycles to distinct cycles. In particular a restriction of a permutation to an invariant set keeps
+  the minimal periods (`Equiv.Perm.minimalPeriod_subtypePerm`).
 * `Function.Semiconj.ncard_sameCycle_and_eq_mul_minimalPeriod`: the length of the
   cycle of `x` is the length of the cycle of `f x` times the number of points of the cycle of `x`
   that lie in the fibre of `f` through `x`.
@@ -43,6 +46,19 @@ variable {α β : Type*}
 namespace Function.Semiconj
 
 variable {f : α → β} {σ : Perm α} {τ : Perm β}
+
+/-- An injective map intertwining two permutations carries distinct cycles to distinct cycles: two
+points lie in one cycle iff their images do. -/
+theorem sameCycle_iff_of_injective (h : Semiconj f σ τ) (hf : Injective f) {x y : α} :
+    τ.SameCycle (f x) (f y) ↔ σ.SameCycle x y :=
+  ⟨fun ⟨k, hk⟩ ↦ ⟨k, hf ((h.perm_zpow_right k x).trans hk)⟩, fun hxy ↦ hxy.map h⟩
+
+/-- The restriction of a permutation to an invariant set keeps the minimal periods. -/
+@[simp]
+theorem _root_.Equiv.Perm.minimalPeriod_subtypePerm {p : α → Prop} (hp : ∀ x, p (σ x) ↔ p x)
+    (x : {x // p x}) : minimalPeriod (σ.subtypePerm hp) x = minimalPeriod σ x := by
+  have hval : Semiconj Subtype.val (σ.subtypePerm hp) σ := fun x ↦ by rw [subtypePerm_apply]
+  exact (hval.minimalPeriod_eq_of_injective Subtype.val_injective x).symm
 
 /-- If `f` intertwines the permutations `σ` and `τ`, the points of the cycle of `x` that `f`
 sends to `f x` form a single cycle of `σ ^ k`, where `k` is the length of the cycle of `f x`. -/
@@ -104,9 +120,7 @@ private theorem sameCycle_fibrePerm_iff (h : Semiconj f σ τ) {y : β} {x x' : 
 below. -/
 private theorem minimalPeriod_fibrePerm_mul (h : Semiconj f σ τ) {y : β} (x : {x // f x = y}) :
     minimalPeriod (h.fibrePerm y) x * minimalPeriod τ y = minimalPeriod σ x.val := by
-  have hval : Semiconj Subtype.val (h.fibrePerm y) ⇑(σ ^ minimalPeriod τ y) := fun _ ↦ by
-    rw [subtypePerm_apply]
-  rw [← hval.minimalPeriod_eq_of_injective Subtype.val_injective, coe_pow,
+  rw [fibrePerm, minimalPeriod_subtypePerm, coe_pow,
     ← h.minimalPeriod_iterate_mul_minimalPeriod x.val, x.property]
 
 /-- The cycles of `σ` are the cycles of the return maps to the fibres over one representative of
