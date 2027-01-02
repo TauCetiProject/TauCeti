@@ -448,18 +448,36 @@ end DelzantQuotient
 /-- **The residual torus acts effectively.** For a Delzant polytope, an element of
 `(ℝ / 2πℤ)^ι / N_Δ` that fixes every point of the Delzant quotient is trivial; indeed it already
 acts freely over the interior of `Δ`. Equivalently, an element of `(ℝ / 2πℤ)^ι` acts trivially on
-`M_Δ` exactly when it lies in the kernel torus `N_Δ`. -/
-theorem IsDelzant.faithfulVAdd_delzantQuotient [FiniteDimensional ℝ V] (hΔ : IsDelzant i u c)
-    (hi : IsIntegralLattice i) :
+`M_Δ` exactly when it lies in the kernel torus `N_Δ`. The map `i` need not be injective: if some
+facet normal maps to zero in `V`, then `V` and the residual torus are trivial. -/
+theorem IsDelzant.faithfulVAdd_delzantQuotient (hΔ : IsDelzant i u c) :
     FaithfulVAdd ((ι → AddCircle (2 * π)) ⧸ (facetTorusHom i u (2 * π)).ker)
       (DelzantQuotient i u c) := by
-  have hβ := surjective_linearCombination_real hi.span_range_eq_top hΔ.surjective_linearCombination
-  -- A point of `M_Δ` over an interior point of `Δ`.
-  obtain ⟨y, hy, hy₀⟩ := hΔ.exists_activeSet_eq_empty hi.injective
-  rw [← DelzantQuotient.range_reducedMomentMap hβ] at hy
-  obtain ⟨q, rfl⟩ := hy
-  refine ⟨fun {θ θ'} h ↦ sub_eq_zero.1 ?_⟩
-  rw [← DelzantQuotient.vadd_eq_self_iff_of_activeSet_eq_empty hβ hy₀, sub_eq_neg_add, ← vadd_vadd,
-    h q, neg_vadd_vadd]
+  have hβ := surjective_linearCombination_real_of_isBounded hΔ.isBounded hΔ.nonempty
+  have := hΔ.finiteDimensional
+  by_cases hu : ∀ j, facetPairing i u j ≠ 0
+  · -- A point of `M_Δ` over an interior point of `Δ`.
+    obtain ⟨y, hy, hy₀⟩ := exists_activeSet_eq_empty_of_irredundant hΔ.irredundant hu
+    rw [← DelzantQuotient.range_reducedMomentMap hβ] at hy
+    obtain ⟨q, rfl⟩ := hy
+    refine ⟨fun {θ θ'} h ↦ sub_eq_zero.1 ?_⟩
+    rw [← DelzantQuotient.vadd_eq_self_iff_of_activeSet_eq_empty hβ hy₀, sub_eq_neg_add,
+      ← vadd_vadd, h q, neg_vadd_vadd]
+  · -- If `i (u j) = 0`, the constraint `j` is active on all of `Δ`, so it is the only one.
+    push Not at hu
+    obtain ⟨j, hj⟩ := hu
+    rw [facetPairing_eq_zero_iff] at hj
+    obtain ⟨x, -, hx⟩ := hΔ.irredundant j
+    have hc : x (i (u j)) = c j := mem_activeSet_facetPairing.1 (hx ▸ mem_singleton j)
+    have hall (k : ι) : j = k := by
+      obtain ⟨y, -, hy⟩ := hΔ.irredundant k
+      exact mem_singleton_iff.1 (hy ▸ mem_activeSet_facetPairing.2 (by simpa [hj] using hc))
+    -- So the real normals, which span `V`, all vanish.
+    have : Subsingleton V := subsingleton_of_forall_eq 0 fun v ↦ by
+      obtain ⟨t, rfl⟩ := hβ v
+      simp [Fintype.linearCombination_apply, ← hall, hj]
+    have := (QuotientAddGroup.mk_surjective (s := ((2 * π) • i).range)).subsingleton
+    have := (QuotientAddGroup.kerLift_injective (facetTorusHom i u (2 * π))).subsingleton
+    exact ⟨fun _ ↦ Subsingleton.elim _ _⟩
 
 end TauCeti.Toric

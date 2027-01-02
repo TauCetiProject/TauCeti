@@ -287,7 +287,7 @@ theorem toSubmodule_isotropy_eq_span_image_of_mem_intrinsicInterior_facetFace
     ((InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x).toSubmodule =
       Submodule.span ℝ ((fun j ↦ i (u j)) '' s) := by
   rw [h.toSubmodule_isotropy_eq_span_image_activeSet hσ hG hdim hΔ x,
-    ((hD.mem_intrinsicInterior_facetFace_iff hi ⟨_, intrinsicInterior_subset hx⟩).1 hx).2]
+    ((hD.mem_intrinsicInterior_facetFace_iff hi).1 hx).2]
 
 /-- **Isotropy subtori over the relative interior of a face.** Let a compact commutative Lie group
 `G` act smoothly and effectively on a compact connected symplectic manifold `(M, σ)` without
@@ -524,7 +524,7 @@ theorem exists_coe_stabilizer_eq_image_mulInvariantExp_span_image [I.Boundaryles
       Toric.facetPolyhedron i u c := hΔ ▸ subset_convexHull ℝ _ (mem_range_self y)
   exact ⟨y, hy ▸ Toric.mem_facetFace_activeSet hyΔ,
     h.coe_stabilizer_eq_image_mulInvariantExp_span_image_of_mem_intrinsicInterior_facetFace hσ hG
-      hdim hi hD hΔ ((hD.mem_intrinsicInterior_facetFace_iff hi hs).2 ⟨hyΔ, hy⟩)⟩
+      hdim hi hD hΔ ((hD.mem_intrinsicInterior_facetFace_iff hi).2 ⟨hyΔ, hy⟩)⟩
 
 omit [T2Space G] [IsTopologicalGroup G] in
 /-- **The moment image of the preimage of a face is the face.** Let a compact commutative Lie group

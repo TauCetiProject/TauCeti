@@ -484,9 +484,7 @@ theorem index_fderiv_delzantMomentMap_comp
     ContinuousLinearMap.index (𝕜 := ℝ) (fderiv ℝ (fun y ↦ (delzantMomentMap c y).comp
       (LinearMap.ker (Fintype.linearCombination ℝ fun j ↦ i (u j))).subtypeL) x) =
         (Fintype.card ι + finrank ℝ V : ℕ) := by
-  have h := LinearMap.finrank_range_add_finrank_ker
-    (Fintype.linearCombination ℝ fun j ↦ i (u j))
-  rw [LinearMap.range_eq_top.2 hβ, finrank_top, finrank_fintype_fun_eq_card] at h
+  have h := finrank_ker_linearCombination_real_add_finrank hβ
   rw [ContinuousLinearMap.index_eq_of_finiteDimensional, finrank_prod, finrank_euclideanSpace,
     ← LinearMap.toContinuousLinearMap.finrank_eq, Subspace.dual_finrank_eq]
   push_cast

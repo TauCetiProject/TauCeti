@@ -294,7 +294,7 @@ theorem existsUnique_isDelzant_facetPolyhedron_eq_convexHull_range [Nonempty M]
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
     (hdim : finrank ℝ E' = 2 * finrank ℝ E) (hi : Toric.IsIntegralLattice i)
     (hperiod : ∀ ξ : E, mulInvariantExp (I := I) (G := G) ((2 * π) • ξ) = 1 ↔ ξ ∈ range i) :
-    ∃! F : Set (N × ℝ), F.Finite ∧
+    ∃! F : Finset (N × ℝ),
       Toric.IsDelzant i (fun j : F ↦ (j : N × ℝ).1) (fun j : F ↦ (j : N × ℝ).2) ∧
       Toric.facetPolyhedron i (fun j : F ↦ (j : N × ℝ).1) (fun j : F ↦ (j : N × ℝ).2) =
         convexHull ℝ (range fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) := by
@@ -331,7 +331,7 @@ theorem existsUnique_isDelzant_facetPolyhedron_eq_convexHull_range_periodLattice
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
     (hdim : finrank ℝ E' = 2 * finrank ℝ E) :
-    ∃! F : Set (periodLattice I G × ℝ), F.Finite ∧
+    ∃! F : Finset (periodLattice I G × ℝ),
       Toric.IsDelzant (periodLatticeMap I G) (fun j : F ↦ (j : periodLattice I G × ℝ).1)
         (fun j : F ↦ (j : periodLattice I G × ℝ).2) ∧
       Toric.facetPolyhedron (periodLatticeMap I G) (fun j : F ↦ (j : periodLattice I G × ℝ).1)
@@ -355,9 +355,8 @@ theorem closure_interior_convexHull_range
       convexHull ℝ (range fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) := by
   rcases isEmpty_or_nonempty M with hM | hM
   · simp [range_eq_empty]
-  obtain ⟨F, ⟨hF, hΔ, hFΔ⟩, -⟩ :=
+  obtain ⟨F, ⟨hΔ, hFΔ⟩, -⟩ :=
     h.existsUnique_isDelzant_facetPolyhedron_eq_convexHull_range_periodLattice hσ hG hdim
-  have : Finite F := hF.to_subtype
   rw [← hFΔ]
   exact hΔ.closure_interior_facetPolyhedron (isIntegralLattice_periodLatticeMap I G).injective
 

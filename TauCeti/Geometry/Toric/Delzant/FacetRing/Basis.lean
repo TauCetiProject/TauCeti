@@ -423,10 +423,10 @@ theorem apply_lt_apply_of_card_descendingFacets_eq_finrank
   · rwa [map_neg, map_neg, neg_lt_neg_iff] at h
 
 omit [Fintype ι] in
-variable (hΔ hi) in
 /-- At a vertex `v` at which `⟨·, x⟩` is maximal among the vertices, every edge on which `x` does
 not vanish descends. -/
-theorem edgeBasis_apply_neg_of_forall_apply_le [Finite ι]
+theorem edgeBasis_apply_neg_of_forall_apply_le [Finite ι] (hΔ : IsDelzant i u c)
+    (hi : IsIntegralLattice i)
     {v : (facetPolyhedron i u c).extremePoints ℝ}
     (hmax : ∀ w : (facetPolyhedron i u c).extremePoints ℝ,
       (w : StrongDual ℝ V) x ≤ (v : StrongDual ℝ V) x)
