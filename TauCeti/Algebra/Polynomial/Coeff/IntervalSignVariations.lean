@@ -39,6 +39,8 @@ Bernstein coefficients of `f` on `[a, b]` is
   `V_{a,b}(f)`.
 * `Polynomial.intervalSignVariations_comm`: `V_{a,b}(f) = V_{b,a}(f)`, so the order of the
   endpoints does not matter; `Polynomial.intervalSignVariations_self`: `V_{a,a}(f) = 0`.
+* `Polynomial.intervalSignVariations_C`, `Polynomial.intervalSignVariations_one`: a constant
+  polynomial has `V_{a,b} = 0`.
 * `Polynomial.intervalSignVariations_X_sub_C_mul_left`,
   `Polynomial.intervalSignVariations_X_sub_C_mul_right`: a root at an endpoint is not seen by
   `V_{a,b}`, so removing the factor `X - a` or `X - b` keeps it.
@@ -98,6 +100,18 @@ theorem intervalSignVariations_comm (f : R[X]) (a b : R) :
     intervalSignVariations f a b = intervalSignVariations f b a := by
   rw [intervalSignVariations_def, intervalSignVariations_def, ← reflect_homogSubst f _ a b 1 1,
     signVariations_reflect (natDegree_homogSubst_le _ _ _)]
+
+/-- A constant polynomial has Descartes bound `0`: its transform is a constant. -/
+@[simp]
+theorem intervalSignVariations_C (r a b : R) : intervalSignVariations (C r) a b = 0 := by
+  rw [intervalSignVariations_def, natDegree_C,
+    signVariations_eq_signVariations_map_coeff_range (natDegree_homogSubst_le _ _ _)]
+  simp
+
+/-- The polynomial `1` has Descartes bound `0`. -/
+@[simp]
+theorem intervalSignVariations_one (a b : R) : intervalSignVariations (1 : R[X]) a b = 0 := by
+  simpa using intervalSignVariations_C 1 a b
 
 end CommSemiring
 
