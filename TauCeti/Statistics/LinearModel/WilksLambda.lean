@@ -110,6 +110,13 @@ theorem coe_projectedSSCP (K : Submodule ℝ (EuclideanSpace ℝ ι))
       Matrix.gram ℝ fun j ↦ K.starProjection (WithLp.toLp 2 fun r ↦ Y r j) :=
   (rfl)
 
+/-- The projected SSCP matrix is positive semidefinite. -/
+theorem posSemidef_coe_projectedSSCP (K : Submodule ℝ (EuclideanSpace ℝ ι))
+    (Y : ι → EuclideanSpace ℝ (Fin p)) :
+    (projectedSSCP K Y : Matrix (Fin p) (Fin p) ℝ).PosSemidef := by
+  rw [coe_projectedSSCP]
+  exact Matrix.posSemidef_gram ℝ _
+
 end Submodule
 
 namespace TauCeti
