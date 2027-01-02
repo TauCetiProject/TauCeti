@@ -51,8 +51,8 @@ Cauchy identity for Schur polynomials.
 
 ## Main results
 
-* `TauCeti.PlanePartition.traceSizeSeries_mul_prod`: the trace generating function of the plane
-  partitions with bounded numbers of rows and columns.
+* `TauCeti.PlanePartition.traceSizeSeries_numRows_le_numCols_le_mul_prod`: the trace generating
+  function of the plane partitions with bounded numbers of rows and columns.
 * `TauCeti.PlanePartition.powerSeriesMk_natCard_numRows_le_numCols_le_mul_prod`: their generating
   function by size.
 * `TauCeti.PlanePartition.trunc_powerSeriesMk_natCard_numRows_le_mul_prod`: the generating function
@@ -72,7 +72,8 @@ Cauchy identity for Schur polynomials.
 * C. Defant (AxiomProver), the repository `AxiomMath/EnumerativeCombinatorics`, commit
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, Apache-2.0, file
   `EnumerativeCombinatorics/PlanePartition/GeneratingFunction.lean`. The theorems
-  `traceSizeSeries_mul_prod`, `trunc_powerSeriesMk_natCard_numRows_le_mul_prod` and
+  `traceSizeSeries_numRows_le_numCols_le_mul_prod`,
+  `trunc_powerSeriesMk_natCard_numRows_le_mul_prod` and
   `trunc_powerSeriesMk_natCard_size_mul_prod` are its `hasSum_trace_size_planePartitionsRC`,
   `hasSum_size_planePartitionsR` and `hasSum_size_planePartition`, and the derivation of the last
   two from the first follows it. Its proof of the first applies the Robinson–Schensted–Knuth
@@ -200,7 +201,7 @@ variable (R : Type*) [CommRing R]
 /-- **The trace generating function of plane partitions**: for all `r` and `c`,
 `(∑_π q^(tr π) x^|π|) · ∏_(i < r) ∏_(j < c) (1 - q x^(i + j + 1)) = 1`, where `π` runs over the
 plane partitions with at most `r` rows and at most `c` columns. -/
-theorem traceSizeSeries_mul_prod (r c : ℕ) :
+theorem traceSizeSeries_numRows_le_numCols_le_mul_prod (r c : ℕ) :
     traceSizeSeries R (fun π => π.numRows ≤ r ∧ π.numCols ≤ c) *
       ∏ i ∈ range r, ∏ j ∈ range c,
         (1 - PowerSeries.C (Polynomial.X : R[X]) * PowerSeries.X ^ (i + j + 1)) = 1 := by
@@ -223,7 +224,8 @@ theorem powerSeriesMk_natCard_numRows_le_numCols_le_mul_prod (r c : ℕ) :
         π.numRows ≤ r ∧ π.numCols ≤ c ∧ π.size = n} : R)) *
       ∏ i ∈ range r, ∏ j ∈ range c, (1 - PowerSeries.X ^ (i + j + 1)) = 1 := by
   simpa [map_evalRingHom_one_traceSizeSeries, and_assoc] using
-    congrArg (PowerSeries.map (Polynomial.evalRingHom 1)) (traceSizeSeries_mul_prod R r c)
+    congrArg (PowerSeries.map (Polynomial.evalRingHom 1))
+      (traceSizeSeries_numRows_le_numCols_le_mul_prod R r c)
 
 /-- **The generating function of plane partitions with at most `r` rows**,
 `∑_π x^|π| = ∏_(k ≥ 1) (1 - x^k)^(-min(k, r))`, up to degree `N`: only the factors with `k ≤ N`
