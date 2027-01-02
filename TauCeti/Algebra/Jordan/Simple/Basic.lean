@@ -20,7 +20,10 @@ import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 
 A Jordan algebra is simple (`TauCeti.Jordan.IsSimpleJordan`) when it is nontrivial and its only
 Jordan ideals are `⊥` and `⊤`, equivalently when the whole algebra is a minimal nonzero ideal.
-A field is simple over itself.
+A field is simple over itself. Isomorphisms preserve simplicity
+(`TauCeti.Jordan.IsSimpleJordan.of_linearEquiv`). The range of a nonzero multiplicative linear
+map out of a simple algebra is a minimal nonzero ideal whenever it is an ideal
+(`TauCeti.Jordan.IsSimpleJordan.isMinimalNonzeroIdeal_range`).
 
 A Jordan ideal with a complementary Jordan ideal annihilates that complement, so its Jordan
 ideals as an algebra are Jordan ideals of the whole algebra
@@ -78,6 +81,28 @@ theorem isSimpleJordan_iff_isMinimalNonzeroIdeal_top :
   · obtain ⟨x, -, hx⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h.ne_bot
     exact ⟨x, 0, hx⟩
 
+/-- Simplicity is invariant under isomorphisms. -/
+theorem IsSimpleJordan.of_linearEquiv {J' : Type*} [AddCommMonoid J'] [Module R J'] [CommMagma J']
+    (hs : IsSimpleJordan R J) (e : J ≃ₗ[R] J') (he : ∀ x y, e (x * y) = e x * e y) :
+    IsSimpleJordan R J' := by
+  rw [isSimpleJordan_iff_isMinimalNonzeroIdeal_top] at hs ⊢
+  simpa only [Submodule.comap_top] using
+    hs.comap_equiv e.symm (MulEquiv.mk e.toEquiv he).symm_map_mul
+
+/-- If the range of a nonzero multiplicative linear map from a simple algebra is a Jordan ideal,
+then it is a minimal nonzero Jordan ideal. -/
+theorem IsSimpleJordan.isMinimalNonzeroIdeal_range {J' : Type*} [AddCommMonoid J'] [Module R J']
+    [CommMagma J'] (hs : IsSimpleJordan R J) {f : J →ₗ[R] J'} (hf : ∀ x y, f (x * y) = f x * f y)
+    (hf0 : f ≠ 0) (hI : (LinearMap.range f).IsJordanIdeal) :
+    (LinearMap.range f).IsMinimalNonzeroIdeal where
+  isJordanIdeal := hI
+  ne_bot := mt LinearMap.range_eq_bot.1 hf0
+  eq_bot_or_eq {L} hL hLf := by
+    rw [← Submodule.map_comap_eq_of_le hLf]
+    refine (hs.eq_bot_or_eq_top (hL.comap f hf)).imp (fun h ↦ ?_) fun h ↦ ?_
+    · rw [h, Submodule.map_bot]
+    · rw [h, Submodule.map_top]
+
 end Basic
 
 /-- A field is a simple Jordan algebra over itself. -/
@@ -97,25 +122,15 @@ variable {R J : Type*} [CommSemiring R] [NonUnitalNonAssocCommSemiring J] [Modul
 in its own right, is a minimal nonzero Jordan ideal. -/
 theorem isMinimalNonzeroIdeal_of_isSimpleJordan {S : NonUnitalSubalgebra R J}
     (hS : S.toSubmodule.IsJordanIdeal) (h : IsSimpleJordan R S) :
-    S.toSubmodule.IsMinimalNonzeroIdeal where
-  isJordanIdeal := hS
-  ne_bot := by
-    have := h.nontrivial
-    obtain ⟨y, hy⟩ := exists_ne (0 : S)
-    exact (Submodule.ne_bot_iff _).mpr
-      ⟨y, S.mem_toSubmodule.mpr y.property, fun h0 ↦ hy (Subtype.ext h0)⟩
-  eq_bot_or_eq {L} hL hLS := by
-    -- Pull `L` back to a Jordan ideal of `S`.
-    let f := (NonUnitalSubalgebraClass.subtype S).toLinearMap
-    have hL' : (L.comap f).IsJordanIdeal :=
-      ⟨fun x y hy ↦ by simpa [f] using hL.mul_mem_left (x : J) hy⟩
-    refine (h.eq_bot_or_eq_top hL').imp (fun h0 ↦ ?_) (fun h1 ↦ ?_)
-    · refine (Submodule.eq_bot_iff _).mpr fun z hz ↦ ?_
-      have hz' : (⟨z, S.mem_toSubmodule.mp (hLS hz)⟩ : S) ∈ L.comap f := by simpa [f] using hz
-      simpa using congrArg Subtype.val ((Submodule.eq_bot_iff _).mp h0 _ hz')
-    · refine le_antisymm hLS fun z hz ↦ ?_
-      have hz' : (⟨z, S.mem_toSubmodule.mp hz⟩ : S) ∈ L.comap f := h1 ▸ Submodule.mem_top
-      simpa [f] using hz'
+    S.toSubmodule.IsMinimalNonzeroIdeal := by
+  have := h.nontrivial
+  have hr : LinearMap.range S.toSubmodule.subtype = S.toSubmodule := S.toSubmodule.range_subtype
+  rw [← hr] at hS ⊢
+  refine h.isMinimalNonzeroIdeal_range (f := S.toSubmodule.subtype) ?_
+    (LinearMap.ne_zero_of_injective S.toSubmodule.subtype_injective) hS
+  intro x y
+  simp only [S.toSubmodule.subtype_apply]
+  exact S.coe_mul x y
 
 /-- A subalgebra whose underlying submodule is a minimal nonzero Jordan ideal with a
 complementary Jordan ideal is simple as an algebra in its own right. -/
