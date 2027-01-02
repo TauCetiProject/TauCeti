@@ -65,6 +65,10 @@ does not use truncated moments.
 
 * `ProbabilityTheory.iIndepFun.memLp_of_tendstoInDistribution`: `X i` has a finite moment of every
   order `q < α`.
+* `ProbabilityTheory.iIndepFun.integrable_of_tendstoInDistribution`: for `α > 1`, each `X i` is
+  integrable.
+* `Pairwise.integral_eq_zero_of_tendstoInDistribution`: uncentered sums of pairwise independent
+  i.i.d. summands with nondegenerate limit have `∫ ω, X 0 ω ∂P = 0`, also when not integrable.
 * `ProbabilityTheory.iIndepFun.exists_eLpNorm_le_of_tendstoInDistribution`: the moments of order
   `q < α` of `(S n - b n) / a n` are bounded in `n`.
 * `ProbabilityTheory.iIndepFun.tendsto_mul_integral_sub_div_of_tendstoInDistribution`: for `α > 1`,

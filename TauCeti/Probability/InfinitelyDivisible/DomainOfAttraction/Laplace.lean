@@ -10,8 +10,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.TruncatedMoments
 import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.ScaledRoot
 import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Uncentered
-public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Moments
-public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Norming
+import TauCeti.Probability.Distributions.Stable.SmallJump.Basic
 /-!
 # Laplace asymptotics for normalized i.i.d. sums
 For `y > 0`, `1 < α < 2`, i.i.d. summands bounded below, and a norming `B n` such that
@@ -30,8 +29,8 @@ private theorem neg_le_div_of_lower_bound {x b m M : ℝ} (hlow : m ≤ x)
   have hMb : (-M) * b ≤ -M := by
     simpa only [mul_one] using mul_le_mul_of_nonpos_left hb1 (neg_nonpos.mpr hMpos.le)
   exact (le_div_iff₀ hb0).2 (hMb.trans (hMlow.trans hlow))
-/-- If `X 0 ≥ m ≥ -M` a.e., `M > 0` and `B n ≥ 1`, then a.e. the part of `X 0 / B n` above `M`
-equals `X 0 / B n` minus the truncation of `X 0` at `M * B n` divided by `B n`. -/
+/-- If `m ≤ X 0` a.e., `M > 0`, `B n ≥ 1` and `-M ≤ m / B n`, then a.e. the part of `X 0 / B n`
+above `M` equals `X 0 / B n` minus the truncation of `X 0` at `M * B n` divided by `B n`. -/
 private theorem ae_div_mul_indicator_eq_sub_truncate_div {Ω : Type*} [MeasurableSpace Ω] {P :
   Measure Ω} {X : ℕ → Ω → ℝ} {B : ℕ → ℝ} {m M : ℝ} (hlower : ∀ᵐ ω ∂P, m ≤ X 0 ω) {n : ℕ} (hn : 1 ≤ B
   n) (hMpos : 0 < M) (hmM : -M ≤ m / B n) : (fun ω => (X 0 ω / B n) * ((Ioi M).indicator (fun _ =>
@@ -61,7 +60,8 @@ private theorem tendsto_natCast_mul_integral_div_mul_indicator_Ioi {Ω : Type*} 
       ((Ioi M).indicator (fun _ => (1 : ℝ)) (X 0 ω / B n)) ∂P) atTop
       (𝓝 (∫ r in Ioi M, r ∂(spectrallyPositiveStableTriplet α hα).levyMeasure)) := by
   obtain ⟨hB, hBtop, hX0int, hmean⟩ :=
-    iIndepFun.norming_consequences_of_tendstoInDistribution hindep hident hlower hα hconv
+    iIndepFun.eventually_pos_and_tendsto_atTop_and_integrable_and_mean_zero_of_tendstoInDistribution
+      hindep hident hlower hα hconv
   have hX : AEMeasurable (X 0) P := (hident 0).aemeasurable_fst
   have hB1 : ∀ᶠ n : ℕ in atTop, 1 ≤ B n := hBtop.eventually (eventually_ge_atTop 1)
   have hmM : ∀ᶠ n : ℕ in atTop, -M ≤ m / B n :=
@@ -215,27 +215,20 @@ private theorem abs_integral_expNegRemainder_sub_mul_cutoff_le_levyMeasure {α :
     refine hφ_int.mul_bdd (c := 1) χ.continuous.measurable.aestronglyMeasurable ?_
     filter_upwards with r; rw [Real.norm_eq_abs, abs_of_nonneg (hχ r).1]; exact (hχ r).2
   have hN_int : Integrable Nδ T.levyMeasure := by
-    have hmeas : AEStronglyMeasurable Nδ T.levyMeasure := by
-      have h : Measurable (fun r : ℝ => (Icc (-δ) δ).indicator (fun r : ℝ => r ^ 2) r) :=
-        (measurable_id.pow_const 2).indicator measurableSet_Icc
-      simpa only [Nδ, id_eq] using h.aestronglyMeasurable
-    refine (T.integrable_min_one_sq.const_mul (max 1 (δ ^ 2))).mono' hmeas ?_
-    filter_upwards with r
-    have hN_le : |Nδ r| ≤ max 1 (δ ^ 2) * min 1 (r ^ 2) := by
-      by_cases hr : r ∈ Icc (-δ) δ
-      · have hNr : Nδ r = r ^ 2 := by dsimp only [Nδ]; exact indicator_of_mem hr _
-        rw [hNr, abs_of_nonneg (sq_nonneg r)]
-        by_cases h1 : r ^ 2 ≤ 1
-        · rw [min_eq_right h1]; exact le_mul_of_one_le_left (sq_nonneg r) (le_max_left _ _)
-        · have hr2 : r ^ 2 ≤ δ ^ 2 := by
-            have hrabs : |r| ≤ δ := abs_le.mpr hr
-            nlinarith [sq_abs r, hrabs, abs_nonneg r]
-          rw [min_eq_left (le_of_not_ge h1), mul_one]
-          exact hr2.trans (le_max_right _ _)
-      · have hNr : Nδ r = 0 := by dsimp only [Nδ]; exact indicator_of_notMem hr _
-        rw [hNr, abs_zero]
-        exact mul_nonneg (zero_le_one.trans (le_max_left _ _)) (le_min zero_le_one (sq_nonneg r))
-    exact hN_le
+    have hbase : IntegrableOn (fun r : ℝ => r ^ 2) (Icc (-δ) δ) (stableLevyMeasure α 1) := by
+      refine (integrableOn_sq_stableLevyMeasure α 1 (δ + 1)).mono_set ?_
+      intro r hr
+      by_cases hδ : 0 ≤ δ
+      · have habs : |r| ≤ δ := abs_le.mpr hr
+        simpa [Metric.mem_ball, Real.dist_eq] using (show |r| < δ + 1 by linarith)
+      · exfalso; linarith [hr.1, hr.2, not_le.mp hδ]
+    have hscaled : IntegrableOn (fun r : ℝ => r ^ 2) (Icc (-δ) δ) T.levyMeasure := by
+      have hTmeasure : T.levyMeasure =
+          ENNReal.ofReal ((stableScale α : ℝ) ^ α) • stableLevyMeasure α 1 := by
+        simpa only [T] using spectrallyPositiveStableTriplet_levyMeasure hα
+      rw [IntegrableOn, hTmeasure, Measure.restrict_smul]
+      exact hbase.smul_measure ENNReal.ofReal_ne_top
+    simpa only [Nδ] using (integrable_indicator_iff measurableSet_Icc).2 hscaled
   have hFtail_int : Integrable Ftail T.levyMeasure := by
     have hI : IntegrableOn (fun r : ℝ => r) (Ioi M) T.levyMeasure :=
       integrableOn_id_spectrallyPositiveStableTriplet_Ioi hα hMpos
@@ -412,8 +405,10 @@ theorem tendsto_natCast_mul_integral_expNegRemainder {Ω : Type*} [MeasurableSpa
         (fun _ : ℕ => P) (stableMeasure α 1 (stableScale α) (stableLocation α))))
     {y : ℝ} (hy : 0 < y) :
     Tendsto (fun n : ℕ => n * ∫ ω, Real.expNegRemainder y (X 0 ω / B n) ∂P) atTop (𝓝 (y ^ α)) := by
+  -- Stage 1: consequences of convergence in distribution for the norming and integrability.
   obtain ⟨hB, hBtop, hX0int, _⟩ :=
-    norming_consequences_of_tendstoInDistribution hindep hident hlower hα hconv
+    eventually_pos_and_tendsto_atTop_and_integrable_and_mean_zero_of_tendstoInDistribution
+      hindep hident hlower hα hconv
   let : IsProbabilityMeasure (stableMeasure α 1 (stableScale α) (stableLocation α)) :=
     (isStableLawWithIndex_stableMeasure_stableScale ⟨hα.1, hα.2.le⟩).isProbabilityMeasure
   have hT := hasLevyTriplet_spectrallyPositiveStableTriplet hα

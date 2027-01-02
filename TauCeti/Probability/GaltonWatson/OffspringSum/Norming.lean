@@ -8,8 +8,8 @@ public import TauCeti.Probability.GaltonWatson.OffspringSum.Basic
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Norming
 /-!
 # Norming consequences for shifted offspring sums
-For the shifted coordinates `ω i - 1`, convergence to a nondegenerate law forces the law not to be
-the point mass at `1` and, when `B n > 0` eventually, forces `B n → ∞`. -/
+If the shifted sums `∑ i < n, (ω i - 1)` divided by `B n` converge to a nondegenerate law, then
+the offspring law `ν` is not `δ₁`; if also `B n > 0` eventually, then `B n → ∞`. -/
 public section
 noncomputable section
 open MeasureTheory ProbabilityTheory Filter Set Topology
@@ -42,7 +42,7 @@ theorem tendsto_norming_atTop_of_forall_integral_tendsto {ν : Measure ℕ} [IsP
     ν) (Q := Q) hconv
   exact ProbabilityTheory.iIndepFun.tendsto_norming_atTop hhiid.iIndepFun
     (b := fun _ : ℕ => (0 : ℝ)) (fun i => hhiid.identDistrib i 0) hB hQ hconvQ
-/-- If the shifted sums of `ν` have a nondegenerate limit, then `ν ≠ δ₁`. -/
+/-- If the shifted sums of `ν` divided by `B n` have a nondegenerate limit, then `ν ≠ δ₁`. -/
 theorem measure_singleton_one_ne_one_of_forall_integral_tendsto {ν : Measure ℕ}
   [IsProbabilityMeasure ν] {Q : Measure ℝ} {B : ℕ → ℝ}
   (hQ : ¬ IsDegenerate Q) (hconv : ∀ F : ℝ →ᵇ ℝ, Tendsto (fun n : ℕ ↦

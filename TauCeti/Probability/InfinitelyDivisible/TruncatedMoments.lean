@@ -28,7 +28,7 @@ are often the centred laws of `(X - b n / k n) / a n`. With `δ n = b n / (k n a
 variable is `Y n + δ n = X / a n`, and truncating it at `1` is truncating `X` at `|a n|`. No bound
 on `k n δ n` is needed. This is why the second limit is stated for a variance:
 `k n E[(Y n + δ n)²; |Y n + δ n| ≤ 1]` differs from its value at `δ n = 0` by about `k n δ n ²`,
-which need not tend to `0`.
+which need not tend to `0`. The raw unshifted second moment `k n E[Y n²; |Y n| ≤ 1]` is treated.
 
 The proof compares the sums with the compound Poisson laws with jump measures `k n • ρ n`. Their
 triplets have drift `k n E[Y n; |Y n| ≤ 1]`, no Gaussian part, and truncated second moment
@@ -43,6 +43,8 @@ truncated second moments converge to those of `T`.
 * `MeasureTheory.TendstoInDistribution.tendsto_natCast_mul_integral_truncate_add_sub_of_iid`,
   `MeasureTheory.TendstoInDistribution.tendsto_natCast_mul_variance_truncate_add_of_iid`: the two
   limits above.
+* `MeasureTheory.TendstoInDistribution.tendsto_natCast_mul_integral_truncate_sq_of_iid`: the raw
+  truncated second moment `k n E[Y n²; |Y n| ≤ 1] → T.truncVar`.
 
 ## References
 

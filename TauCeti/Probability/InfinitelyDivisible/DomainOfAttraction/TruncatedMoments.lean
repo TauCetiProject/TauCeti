@@ -9,7 +9,6 @@ public import TauCeti.Probability.InfinitelyDivisible.Convergence
 public import TauCeti.Probability.InfinitelyDivisible.Stable
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Slutsky
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
-import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ConvergenceOfTypes
 import TauCeti.Probability.Distributions.Stable.Classification
 import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Norming

@@ -84,7 +84,8 @@ theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasu
   have hlower : ∀ᵐ ω ∂P, -1 ≤ X 0 ω := ae_of_all _ fun ω => by
       simp only [X]; have : (0 : ℝ) ≤ (ω 0 : ℝ) := Nat.cast_nonneg _; linarith
   obtain ⟨hB, hBtop, hX0int, _⟩ :=
-    iIndepFun.norming_consequences_of_tendstoInDistribution hindep hident hlower hα
+    iIndepFun.eventually_pos_and_tendsto_atTop_and_integrable_and_mean_zero_of_tendstoInDistribution
+      hindep hident hlower hα
       (by simpa only [P, X, Q, sub_zero] using hconvQ)
   have hcrit : ν.offspringMean = 1 :=
     offspringMean_eq_one_of_forall_integral_tendsto hQstable hα.1 hconv

@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Moments.Basic
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
 public import TauCeti.Probability.InfinitelyDivisible.LaplaceExponent
+public import TauCeti.Analysis.SpecialFunctions.Exp.ExpNegRemainder
 import TauCeti.Algebra.Order.Interval.Set.Group
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.UniformIntegrable
@@ -86,6 +87,8 @@ Poisson with exponential jumps of mean `1`, the law of `1 - C` has `∫ e^{-s x}
   every Lévy measure such that the Laplace integrand at `s` is `ν`-integrable.
 * `TauCeti.HasLevyTriplet.mgf_id_neg`, `TauCeti.HasLevyTriplet.logLaplace_eq`: if `ν` is carried by
   `[0, ∞)`, then `∫ e^{-s x} μ(dx) = exp ψ_T(s)` and `ψ_μ(s) = ψ_T(s)` for `s ≥ 0`.
+* `TauCeti.expNegRemainder_eq_levyLaplaceIntegrand_add`,
+  `TauCeti.LevyTriplet.integral_expNegRemainder_eq`: the `Real.expNegRemainder` integral identity.
 
 ## References
 
@@ -509,4 +512,43 @@ theorem HasLevyTriplet.logLaplace_eq (h : HasLevyTriplet μ T)
     (hν : ∀ᵐ x ∂T.levyMeasure, 0 ≤ x) (hs : 0 ≤ s) : logLaplace μ s = tripletLogLaplace T s :=
   h.logLaplace_eq_of_integrable (T.integrable_levyLaplaceIntegrand hν hs)
 
+/-- For `r ≥ 0`, `Real.expNegRemainder y r = levyLaplaceIntegrand y r + y r 1_{r > 1}`. -/
+theorem expNegRemainder_eq_levyLaplaceIntegrand_add {r : ℝ} (hr : 0 ≤ r) (y : ℝ) :
+    Real.expNegRemainder y r = levyLaplaceIntegrand y r +
+      y * ((Ioi (1 : ℝ)).indicator (fun r : ℝ => r) r) := by
+  have h := Real.truncate_add_indicator_Ioi_eq_self_of_nonneg 1 hr
+  have hy : y * r = y * Real.truncate 1 r + y * ((Ioi (1 : ℝ)).indicator (fun r : ℝ => r) r) := by
+    calc y * r = y * (Real.truncate 1 r + (Ioi (1 : ℝ)).indicator (fun r : ℝ => r) r) := by rw [h]
+      _ = _ := by ring
+  rw [Real.expNegRemainder_def, levyLaplaceIntegrand_def, hy]; ring
+namespace LevyTriplet
+private theorem expNegRemainder_ae_eq_levyLaplaceIntegrand_add (T : LevyTriplet) (hν : ∀ᵐ r
+  ∂T.levyMeasure, 0 ≤ r) (y : ℝ) : (fun r => Real.expNegRemainder y r) =ᵐ[T.levyMeasure] fun r =>
+  levyLaplaceIntegrand y r + y * ((Ioi (1 : ℝ)).indicator (fun r : ℝ => r) r) := hν.mono fun _ hr =>
+  expNegRemainder_eq_levyLaplaceIntegrand_add hr y
+/-- For `y ≥ 0`, the exponential remainder is integrable for `ν` on `[0, ∞)` with `∫_{>1} x < ∞`. -/
+theorem integrable_expNegRemainder (T : LevyTriplet) (hν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r)
+    (hint : IntegrableOn (fun r : ℝ => r) (Ioi (1 : ℝ)) T.levyMeasure) {y : ℝ} (hy : 0 ≤ y) :
+    Integrable (fun r : ℝ => Real.expNegRemainder y r) T.levyMeasure := by
+  have hLK : Integrable (levyLaplaceIntegrand y) T.levyMeasure :=
+    T.integrable_levyLaplaceIntegrand hν hy
+  have hI : Integrable ((Ioi (1 : ℝ)).indicator (fun r : ℝ => r)) T.levyMeasure :=
+    (integrable_indicator_iff measurableSet_Ioi).2 hint
+  exact (hLK.add (hI.const_mul y)).congr
+    (LevyTriplet.expNegRemainder_ae_eq_levyLaplaceIntegrand_add T hν y).symm
+/-- If `ν` is carried by `[0, ∞)` with `∫_{>1} x dν < ∞`, then for `y ≥ 0`,
+`∫ expNegRemainder y dν = ψ_T(y) + (b + ∫_{>1} x dν) y - σ² y² / 2`. -/
+theorem integral_expNegRemainder_eq (T : LevyTriplet) (hν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r) (hint :
+  IntegrableOn (fun r : ℝ => r) (Ioi (1 : ℝ)) T.levyMeasure) {y : ℝ} (hy : 0 ≤ y) : (∫ r,
+  Real.expNegRemainder y r ∂T.levyMeasure) = tripletLogLaplace T y + (T.drift + ∫ r in Ioi (1 : ℝ),
+  r ∂T.levyMeasure) * y - (T.gaussVar : ℝ) * y ^ 2 / 2 := by
+  have hLK : Integrable (levyLaplaceIntegrand y) T.levyMeasure :=
+    T.integrable_levyLaplaceIntegrand hν hy
+  have hI : Integrable ((Ioi (1 : ℝ)).indicator (fun r : ℝ => r)) T.levyMeasure :=
+    (integrable_indicator_iff measurableSet_Ioi).2 hint
+  have hae := LevyTriplet.expNegRemainder_ae_eq_levyLaplaceIntegrand_add T hν y
+  rw [integral_congr_ae hae, integral_add hLK (hI.const_mul y), integral_const_mul,
+    integral_indicator measurableSet_Ioi]
+  rw [tripletLogLaplace_def]; ring
+end LevyTriplet
 end TauCeti

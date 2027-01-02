@@ -17,7 +17,7 @@ import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.Distributions.Stable.LevyMeasure.SpectrallyPositiveStableTriplet
 import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Moments
 import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Norming
-import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.ScaledRoot
+import TauCeti.Probability.InfinitelyDivisible.ScaledRoot
 import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Tails
 
 /-!
@@ -43,6 +43,10 @@ Conversely, if `μ` lies in the domain of attraction of a stable law of index `�
 negligible left tail or `α = 2`, the norming constants can be chosen so that the sums centered at
 their means converge to the law with `t = 1`.
 
+For i.i.d. summands bounded below whose uncentered sums divided by `B n` converge in distribution
+to `S₀(α, 1, s_α, m_α)` with `1 < α < 2`, eventual positivity and divergence of the norming,
+integrability of the summands and mean zero are consequences of convergence.
+
 ## Main results
 
 * `ProbabilityTheory.iIndepFun.iidSumLaw_eq_map_of_tendstoInDistribution`: the limit of `S n / a n`
@@ -56,6 +60,11 @@ their means converge to the law with `t = 1`.
   of attraction of a stable law of index `α > 1`, with a negligible left tail if `α ≠ 2`, there are
   norming constants for which the sums centered at their means have a limit with Laplace exponent
   `l ^ α`.
+* `ProbabilityTheory.iIndepFun.eventually_norming_pos_of_tendstoInDistribution`: for i.i.d.
+  summands bounded below with limit `S₀(α, 1, s_α, m_α)`, `B n > 0` eventually.
+* `ProbabilityTheory.iIndepFun.eventually_pos_and_tendsto_atTop_and_integrable_and_mean_zero_of_tendstoInDistribution`:
+  for the same limit, the norming is eventually positive and tends to infinity, and the summands
+  are integrable with mean zero.
 
 ## References
 
@@ -75,19 +84,24 @@ open MeasureTheory ProbabilityTheory Filter Set TauCeti TauCeti.Probability
 open scoped ENNReal NNReal Topology
 
 namespace ProbabilityTheory.iIndepFun
-private theorem measure_Ioi_one_pos_spectrallyPositiveStableTriplet {α : ℝ} (hα : α ∈ Ioo 1 2) :
-    0 < (spectrallyPositiveStableTriplet α hα).levyMeasure (Set.Ioi (1 : ℝ)) := by
-  let T := spectrallyPositiveStableTriplet α hα
-  have hT := hasLevyTriplet_spectrallyPositiveStableTriplet hα
-  have hfin : T.levyMeasure (Set.Ioi (1 : ℝ)) < ∞ := T.measure_Ioi_lt_top one_pos
-  have hpos : 0 < T.levyMeasure.real (Set.Ioi (1 : ℝ)) := by
-    rw [hT.measureReal_levyMeasure_Ioi_of_stableMeasure (x := (1 : ℝ)) one_pos]
-    have hscale : 0 < (stableScale α : ℝ) := coe_stableScale_pos ⟨hα.1, hα.2.le⟩
-    have hpow : 0 < ((stableScale α : ℝ) / 1) ^ α := by
-      rw [div_one]; exact Real.rpow_pos_of_pos hscale α
-    exact mul_pos (mul_pos (stableTailConstant_pos ⟨by linarith [hα.1], hα.2⟩) (by norm_num)) hpow
-  exact pos_iff_ne_zero.2 ((measureReal_ne_zero_iff hfin.ne).1 hpos.ne')
-
+private theorem map_div_Ioi_eq_zero_of_lower_bound {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {Y : Ω → ℝ} (hY : AEMeasurable Y P) {m b : ℝ} (hlower : ∀ᵐ ω ∂P, m ≤ Y ω) (hb : b ≤ 0)
+    (hmb : |m| < |b|) : P.map (fun ω => Y ω / b) (Set.Ioi (1 : ℝ)) = 0 := by
+  have hbne : b ≠ 0 := fun h0 => by
+    rw [h0, abs_zero] at hmb; exact not_lt_of_ge (abs_nonneg m) hmb
+  have hbneg : b < 0 := lt_of_le_of_ne hb hbne
+  have hbm : b < m := by
+    rw [show b = -|b| by rw [abs_of_neg hbneg]; ring]
+    linarith [neg_abs_le m, neg_lt_neg hmb]
+  have hmdiv : m / b ≤ 1 := (div_le_one_of_neg hbneg).2 hbm.le
+  rw [Measure.map_apply_of_aemeasurable (hY.div_const b) measurableSet_Ioi]
+  have hsub : (fun ω : Ω => Y ω / b) ⁻¹' Set.Ioi (1 : ℝ) ⊆ {ω | ¬ m ≤ Y ω} := by
+    intro ω hω hmem
+    have hratio_le : Y ω / b ≤ m / b := by
+      rw [div_eq_mul_inv, div_eq_mul_inv]
+      exact mul_le_mul_of_nonpos_right hmem (inv_nonpos.mpr hbneg.le)
+    exact not_lt_of_ge (hratio_le.trans hmdiv) (mem_Ioi.mp hω)
+  exact measure_mono_null hsub (ae_iff.1 hlower)
 /-- For i.i.d. summands bounded below, convergence of uncentered sums divided by `B n` to
 `S₀(α, 1, s_α, m_α)` (`1 < α < 2`) forces `B n > 0` eventually. -/
 theorem eventually_norming_pos_of_tendstoInDistribution {Ω : Type*} [MeasurableSpace Ω] {P : Measure
@@ -128,34 +142,21 @@ theorem eventually_norming_pos_of_tendstoInDistribution {Ω : Type*} [Measurable
   have hfreq_zero : ∃ᶠ n : ℕ in atTop, ((n : ℝ≥0∞) • ρ n) (Set.Ioi (1 : ℝ)) = 0 := by
     refine (hnot.and_eventually (habs.eventually_gt_atTop |m|)).mono ?_
     rintro n ⟨hBnle, hBabs⟩
-    have hBneg : B n < 0 := by
-      have hBne : B n ≠ 0 := fun h0 => by
-        rw [h0, abs_zero] at hBabs; exact not_lt_of_ge (abs_nonneg m) hBabs
-      exact lt_of_le_of_ne (le_of_not_gt hBnle) hBne
-    have hBm : B n < m := by
-      rw [show B n = -|B n| by rw [abs_of_neg hBneg]; ring]
-      linarith [neg_abs_le m, neg_lt_neg hBabs]
-    have hmdiv : m / B n ≤ 1 := (div_le_one_of_neg hBneg).2 hBm.le
-    have hρzero : ρ n (Set.Ioi (1 : ℝ)) = 0 := by
-      rw [hρ_eq n, Measure.map_apply_of_aemeasurable
-        ((hident 0).aemeasurable_fst.div_const (B n)) measurableSet_Ioi]
-      have hsub : (fun ω : Ω => X 0 ω / B n) ⁻¹' Set.Ioi (1 : ℝ) ⊆ {ω | ¬ m ≤ X 0 ω} := by
-        intro ω hω hmem
-        have hratio_le : X 0 ω / B n ≤ m / B n := by
-          rw [div_eq_mul_inv, div_eq_mul_inv]
-          exact mul_le_mul_of_nonpos_right hmem (inv_nonpos.mpr hBneg.le)
-        exact not_lt_of_ge (hratio_le.trans hmdiv) (mem_Ioi.mp hω)
-      exact measure_mono_null hsub (ae_iff.1 hlower)
-    rw [smul_apply, hρzero, smul_zero]
+    have hρzero := map_div_Ioi_eq_zero_of_lower_bound (hident 0).aemeasurable_fst hlower
+      (le_of_not_gt hBnle) hBabs
+    rw [hρ_eq n, smul_apply, hρzero, smul_zero]
+  -- The Lévy measure charges `(1, ∞)`, but the rows vanish there frequently.
   have htail_zero : T.levyMeasure (Set.Ioi (1 : ℝ) \ {0}) = 0 :=
     hav.measure_sdiff_singleton_eq_zero_of_isOpen
       (fun r hr => (T.measure_abs_ge_lt_top hr).ne) isOpen_Ioi hfreq_zero
   rw [Set.sdiff_singleton_eq_self (by norm_num : (0 : ℝ) ∉ Set.Ioi (1 : ℝ))] at htail_zero
   exact htail_pos.ne' htail_zero
-/-- **Consequences of stable convergence of uncentered sums.** For i.i.d. summands bounded below
-whose sums divided by `B n` converge in distribution to `S₀(α, 1, s_α, m_α)` (`1 < α < 2`), the
-norming is eventually positive and tends to infinity, the summands are integrable with mean zero. -/
-theorem norming_consequences_of_tendstoInDistribution {Ω : Type*} [MeasurableSpace Ω]
+/-- **Norming and moment consequences of stable convergence of uncentered sums.** For i.i.d.
+summands bounded below whose sums divided by `B n` converge in distribution to
+`S₀(α, 1, s_α, m_α)` (`1 < α < 2`), the norming is eventually positive and tends to infinity, and
+the summands are integrable with mean zero. -/
+theorem eventually_pos_and_tendsto_atTop_and_integrable_and_mean_zero_of_tendstoInDistribution
+    {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ} (hindep : iIndepFun X P)
     (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {m : ℝ} (hlower : ∀ᵐ ω ∂P, m ≤ X 0 ω)
     {α : ℝ} (hα : α ∈ Ioo 1 2) {B : ℕ → ℝ}

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
-public import TauCeti.Probability.GaltonWatson.OffspringSum.Norming
+public import TauCeti.Probability.GaltonWatson.OffspringSum.Basic
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Moments
 public import TauCeti.Probability.GaltonWatson.Kernel
 /-! # Shifted offspring sums with a stable limit
@@ -16,7 +16,8 @@ open MeasureTheory ProbabilityTheory ProbabilityTheory.iIndepFun Filter Set Topo
 open TauCeti TauCeti.Probability
 open scoped NNReal ENNReal Topology BoundedContinuousFunction
 namespace TauCeti.Probability
-/-- For shifted sums with stable limit of index `α > 1` and `B > 0` eventually, `n / B n → ∞`. -/
+/-- For shifted sums divided by `B n` with stable limit of index `α > 1` and `B n > 0` eventually,
+`n / B n → ∞`. -/
 theorem tendsto_natCast_div_norming_atTop_of_forall_integral_tendsto {ν : Measure ℕ}
   [IsProbabilityMeasure ν] {α : ℝ} {Q : Measure ℝ} {B : ℕ → ℝ} (hQ : IsStableLawWithIndex α Q) (hα :
   1 < α) (hB : ∀ᶠ n : ℕ in atTop, 0 < B n) (hconv : ∀ F : ℝ →ᵇ ℝ, Tendsto (fun n : ℕ ↦ ∫ x, F ((∑ i

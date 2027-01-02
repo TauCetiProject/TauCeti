@@ -50,6 +50,19 @@ theorem ae_nonneg_levyMeasure_spectrallyPositiveStableTriplet {α : ℝ} (hα : 
   refine (Measure.ae_ennreal_smul_measure_iff ?_).2 hsupp
   have hpos : 0 < (stableScale α : ℝ) ^ α := Real.rpow_pos_of_pos (coe_stableScale_pos hα1) α
   exact (ENNReal.ofReal_pos.mpr hpos).ne'
+/-- The Lévy measure of `spectrallyPositiveStableTriplet α hα` has positive mass on `(1, ∞)`. -/
+theorem measure_Ioi_one_pos_spectrallyPositiveStableTriplet {α : ℝ} (hα : α ∈ Ioo 1 2) :
+    0 < (spectrallyPositiveStableTriplet α hα).levyMeasure (Set.Ioi (1 : ℝ)) := by
+  let T := spectrallyPositiveStableTriplet α hα
+  have hT := hasLevyTriplet_spectrallyPositiveStableTriplet hα
+  have hfin : T.levyMeasure (Set.Ioi (1 : ℝ)) < ∞ := T.measure_Ioi_lt_top one_pos
+  have hpos : 0 < T.levyMeasure.real (Set.Ioi (1 : ℝ)) := by
+    rw [hT.measureReal_levyMeasure_Ioi_of_stableMeasure (x := (1 : ℝ)) one_pos]
+    have hscale : 0 < (stableScale α : ℝ) := coe_stableScale_pos ⟨hα.1, hα.2.le⟩
+    have hpow : 0 < ((stableScale α : ℝ) / 1) ^ α := by
+      rw [div_one]; exact Real.rpow_pos_of_pos hscale α
+    exact mul_pos (mul_pos (stableTailConstant_pos ⟨by linarith [hα.1], hα.2⟩) (by norm_num)) hpow
+  exact pos_iff_ne_zero.2 ((measureReal_ne_zero_iff hfin.ne).1 hpos.ne')
 /-- The Gaussian variance of `spectrallyPositiveStableTriplet α hα` vanishes. -/
 @[simp]
 theorem spectrallyPositiveStableTriplet_gaussVar {α : ℝ} (hα : α ∈ Ioo 1 2) :

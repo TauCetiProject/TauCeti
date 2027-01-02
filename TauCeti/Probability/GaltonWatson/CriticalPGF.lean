@@ -21,6 +21,9 @@ tends to one in the closed unit disc of `ℝ` or `ℂ`
 A mean-one law with a second moment, other than the point mass at one, has positive variance
 (`TauCeti.Probability.variance_pos_of_offspringMean_eq_one`).
 
+For an offspring law of mean at most one, the generating function lies above the identity on
+`[-1, 1]`, and for nonzero mean at most one, `(1 - f s)⁻¹ - (1 - s)⁻¹ ≥ 0` on `(-1, 1]`.
+
 The comparison of the factorial moment with the extended variance adapts the algebra in
 [Axiom Math's variance formula][variance]. The reciprocal difference
 `(1 - f(s))⁻¹ - (1 - s)⁻¹` is used in the classical generating-function proof of
