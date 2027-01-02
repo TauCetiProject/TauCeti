@@ -111,19 +111,6 @@ theorem permutationGL_coe {ι : Type*} [Fintype ι] [DecidableEq ι] (σ : Equiv
     rw [permutationGL, MonoidHom.coe_toHomUnits]
     rfl
 
-/-- Left multiplication by `permutationGL σ` permutes the rows: row `i` of `permutationGL σ * M`
-is row `σ⁻¹ i` of `M`. -/
-theorem coe_permutationGL_mul {ι κ : Type*} [Fintype ι] [DecidableEq ι] (σ : Equiv.Perm ι)
-    (M : Matrix ι κ k) : (permutationGL (k := k) σ : Matrix ι ι k) * M = M.submatrix ⇑σ⁻¹ id := by
-  rw [permutationGL_coe, Equiv.Perm.permMatrix, PEquiv.toMatrix_toPEquiv_mul]
-
-/-- Right multiplication by `permutationGL σ` permutes the columns: column `j` of
-`M * permutationGL σ` is column `σ j` of `M`. -/
-theorem mul_coe_permutationGL {ι κ : Type*} [Fintype ι] [DecidableEq ι] (σ : Equiv.Perm ι)
-    (M : Matrix κ ι k) : M * (permutationGL (k := k) σ : Matrix ι ι k) = M.submatrix id ⇑σ := by
-  rw [permutationGL_coe, Equiv.Perm.permMatrix, PEquiv.mul_toMatrix_toPEquiv, Equiv.Perm.inv_def,
-    Equiv.symm_symm]
-
 /-- The conjugate transpose of `permutationGL σ` is `permutationGL σ⁻¹`. -/
 theorem conjTranspose_coe_permutationGL [StarRing k] {ι : Type*} [Fintype ι] [DecidableEq ι]
     (σ : Equiv.Perm ι) :

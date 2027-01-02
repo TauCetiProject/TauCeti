@@ -35,26 +35,26 @@ variable {R : Type*} [Ring R] [StarRing R] {ε : ℤˣ} {X : Decoration R} {r s 
 /-- Two forms, of possibly different ranks, are **stably isometric** when they become simply
 isometric after adding hyperbolic forms. -/
 def IsStablyIsometric (F : SplitQuadraticForm R ε X r) (G : SplitQuadraticForm R ε X s) : Prop :=
-  ∃ m n : ℕ, IsSimpleIsometric X ε (F.sum (hyperbolic R ε X m)).ψ (G.sum (hyperbolic R ε X n)).ψ
+  ∃ m n : ℕ, IsSimplyIsometric X ε (F.sum (hyperbolic R ε X m)).ψ (G.sum (hyperbolic R ε X n)).ψ
 
 /-- The defining property of `TauCeti.SplitQuadraticForm.IsStablyIsometric`. -/
 theorem isStablyIsometric_def {F : SplitQuadraticForm R ε X r}
     {G : SplitQuadraticForm R ε X s} :
     F.IsStablyIsometric G ↔ ∃ m n : ℕ,
-      IsSimpleIsometric X ε (F.sum (hyperbolic R ε X m)).ψ (G.sum (hyperbolic R ε X n)).ψ :=
+      IsSimplyIsometric X ε (F.sum (hyperbolic R ε X m)).ψ (G.sum (hyperbolic R ε X n)).ψ :=
   Iff.rfl
 
 /-- Forms with simply isometric matrices are stably isometric. -/
-theorem IsStablyIsometric.of_isSimpleIsometric {F : SplitQuadraticForm R ε X r}
-    {G : SplitQuadraticForm R ε X s} (h : IsSimpleIsometric X ε F.ψ G.ψ) :
+theorem IsStablyIsometric.of_isSimplyIsometric {F : SplitQuadraticForm R ε X r}
+    {G : SplitQuadraticForm R ε X s} (h : IsSimplyIsometric X ε F.ψ G.ψ) :
     F.IsStablyIsometric G :=
-  ⟨0, 0, (isSimpleIsometric_sum F _).trans <|
-    (h.fromBlocks (.refl _)).trans (isSimpleIsometric_sum G _).symm⟩
+  ⟨0, 0, (isSimplyIsometric_sum F _).trans <|
+    (h.fromBlocks (.refl _)).trans (isSimplyIsometric_sum G _).symm⟩
 
 /-- Stable isometry is reflexive. -/
 @[refl]
 theorem IsStablyIsometric.refl (F : SplitQuadraticForm R ε X r) : F.IsStablyIsometric F :=
-  .of_isSimpleIsometric (.refl _)
+  .of_isSimplyIsometric (.refl _)
 
 /-- Stable isometry is symmetric. -/
 @[symm]

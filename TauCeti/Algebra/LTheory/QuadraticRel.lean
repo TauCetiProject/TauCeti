@@ -42,8 +42,11 @@ For an additive group `M` with involution, `TauCeti.minFormParameter M ε` is th
   symmetrization and the same quadratic refinement.
 * `TauCeti.quadraticRel_mul_mul_conjTranspose_iff`: an invertible change of basis can be moved to
   the other side of the relation as its inverse.
-* `Matrix.mul_add_zsmul_conjTranspose_mul_conjTranspose`: the pullback `ψ ↦ A ψ Aᴴ` along a matrix
-  commutes with the symmetrization.
+* `Matrix.splitQuadraticRefinement_add`, `Matrix.splitQuadraticRefinement_smul`: the quadratic
+  refinement is a quadratic refinement of the symmetrization `λ = ψ + ε ψᴴ`,
+  `μ(x + y) = μ(x) + μ(y) + [λ(x, y)]` and `μ(r x) = [r (x ψ x*) r*]`.
+* `Matrix.dotProduct_add_zsmul_conjTranspose_mulVec_star_self`: `λ(x, x) = a + ε a*` for the
+  representative `a = x ψ x*` of `μ(x)`.
 
 ## References
 
@@ -133,7 +136,7 @@ protected theorem fromBlocks {φ φ' : Matrix m m R} (h : QuadraticRel ε ψ ψ'
   rcases i with i | i <;> rcases j with j | j <;> simp
 
 /-- Related matrices have the same symmetrization `ψ + ε ψᴴ`. -/
-theorem add_smul_conjTranspose_eq (h : QuadraticRel ε ψ ψ') :
+theorem add_zsmul_conjTranspose_eq (h : QuadraticRel ε ψ ψ') :
     ψ + (ε : ℤ) • ψᴴ = ψ' + (ε : ℤ) • ψ'ᴴ := by
   obtain ⟨χ, rfl⟩ := quadraticRel_def.1 h
   have hε : (ε : ℤ) * (ε : ℤ) = 1 := by rcases Int.units_eq_one_or ε with rfl | rfl <;> simp
@@ -208,12 +211,40 @@ theorem splitQuadraticRefinement_mul_mul_conjTranspose [Fintype m] (ψ : Matrix 
   rw [splitQuadraticRefinement_apply, splitQuadraticRefinement_apply, star_vecMul, ← mulVec_mulVec,
     ← mulVec_mulVec, dotProduct_mulVec]
 
-/-- The pullback along a matrix `A` commutes with the symmetrization:
-`A (ψ + z ψᴴ) Aᴴ = A ψ Aᴴ + z (A ψ Aᴴ)ᴴ`. -/
-theorem mul_add_zsmul_conjTranspose_mul_conjTranspose (ψ : Matrix n n R) (z : ℤ)
-    (A : Matrix m n R) : A * (ψ + z • ψᴴ) * Aᴴ = A * ψ * Aᴴ + z • (A * ψ * Aᴴ)ᴴ := by
-  simp only [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_add, Matrix.add_mul,
-    Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc]
+private theorem star_dotProduct_mulVec_star (ψ : Matrix n n R) (x y : n → R) :
+    star (y ⬝ᵥ ψ *ᵥ star x) = x ⬝ᵥ ψᴴ *ᵥ star y := by
+  rw [← star_dotProduct_star, star_mulVec, star_star, ← dotProduct_mulVec]
+
+/-- The symmetrization `λ = ψ + ε ψᴴ` on the diagonal: `λ(x, x) = a + ε a*` for the representative
+`a = x ψ x*` of the quadratic refinement `μ(x)`. -/
+theorem dotProduct_add_zsmul_conjTranspose_mulVec_star_self (ψ : Matrix n n R) (x : n → R) :
+    x ⬝ᵥ (ψ + (ε : ℤ) • ψᴴ) *ᵥ star x =
+      x ⬝ᵥ ψ *ᵥ star x + (ε : ℤ) • star (x ⬝ᵥ ψ *ᵥ star x) := by
+  rw [star_dotProduct_mulVec_star, add_mulVec, smul_mulVec, dotProduct_add, dotProduct_smul]
+
+/-- **The quadratic refinement refines the symmetrization**:
+`μ(x + y) = μ(x) + μ(y) + [λ(x, y)]` for `λ = ψ + ε ψᴴ`. -/
+theorem splitQuadraticRefinement_add (ψ : Matrix n n R) (x y : n → R) :
+    ψ.splitQuadraticRefinement ε (x + y) =
+      ψ.splitQuadraticRefinement ε x + ψ.splitQuadraticRefinement ε y +
+        QuotientAddGroup.mk (x ⬝ᵥ (ψ + (ε : ℤ) • ψᴴ) *ᵥ star y) := by
+  simp only [splitQuadraticRefinement_apply, ← QuotientAddGroup.mk_add]
+  rw [QuotientAddGroup.eq_iff_sub_mem, mem_minFormParameter]
+  refine ⟨y ⬝ᵥ ψ *ᵥ star x, ?_⟩
+  rw [star_dotProduct_mulVec_star]
+  simp only [star_add, mulVec_add, add_mulVec, smul_mulVec, dotProduct_add, add_dotProduct,
+    dotProduct_smul]
+  abel
+
+/-- The quadratic refinement is quadratic for the left scalar action on row vectors:
+`μ(r x) = [r (x ψ x*) r*]`. -/
+theorem splitQuadraticRefinement_smul (ψ : Matrix n n R) (r : R) (x : n → R) :
+    ψ.splitQuadraticRefinement ε (r • x) =
+      QuotientAddGroup.mk (r * (x ⬝ᵥ ψ *ᵥ star x) * star r) := by
+  rw [splitQuadraticRefinement_apply]
+  congr 1
+  simp only [dotProduct, mulVec, Pi.star_apply, Pi.smul_apply, smul_eq_mul, star_mul,
+    Finset.mul_sum, Finset.sum_mul, mul_assoc]
 
 end NonUnitalRing
 
@@ -234,8 +265,7 @@ theorem QuadraticRel.splitQuadraticRefinement_eq {R : Type*} [NonUnitalRing R] [
     {ε : ℤˣ} {n : Type*} [Fintype n] {ψ ψ' : Matrix n n R} (h : QuadraticRel ε ψ ψ')
     (x : n → R) : ψ.splitQuadraticRefinement ε x = ψ'.splitQuadraticRefinement ε x := by
   obtain ⟨χ, rfl⟩ := quadraticRel_def.1 h
-  have hstar : star (x ⬝ᵥ χ *ᵥ star x) = x ⬝ᵥ χᴴ *ᵥ star x := by
-    rw [← star_dotProduct_star, star_mulVec, star_star, ← dotProduct_mulVec]
+  have hstar : star (x ⬝ᵥ χ *ᵥ star x) = x ⬝ᵥ χᴴ *ᵥ star x := star_dotProduct_mulVec_star χ x x
   rw [splitQuadraticRefinement_apply, splitQuadraticRefinement_apply, eq_comm,
     QuotientAddGroup.eq_iff_sub_mem, mem_minFormParameter]
   refine ⟨x ⬝ᵥ χ *ᵥ star x, ?_⟩
@@ -251,7 +281,8 @@ same quadratic refinement. -/
 theorem quadraticRel_iff {ψ ψ' : Matrix n n R} :
     QuadraticRel ε ψ ψ' ↔ ψ + (ε : ℤ) • ψᴴ = ψ' + (ε : ℤ) • ψ'ᴴ ∧
       ∀ x, ψ.splitQuadraticRefinement ε x = ψ'.splitQuadraticRefinement ε x := by
-  refine ⟨fun h => ⟨h.add_smul_conjTranspose_eq, h.splitQuadraticRefinement_eq⟩, fun ⟨hs, hq⟩ => ?_⟩
+  refine ⟨fun h => ⟨h.add_zsmul_conjTranspose_eq, h.splitQuadraticRefinement_eq⟩,
+    fun ⟨hs, hq⟩ => ?_⟩
   classical
   have hdiag (i : n) : ∃ a : R, a - (ε : ℤ) • star a = ψ' i i - ψ i i := by
     have h := hq (Pi.single i 1)

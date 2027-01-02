@@ -15,7 +15,7 @@ public import TauCeti.RepresentationTheory.Quiver.E8.EulerForm
 Examples of nonsingular split forms over `ℤ` with `ε = +1`, showing what nonsingularity of a split
 form asks: the form `ψ = (1)` is not nonsingular, since its symmetrization is `(2)`, while the
 Euler matrix `I - A` of the `E₈` quiver, the upper triangular half of the `E₈` Cartan matrix, is a
-nonsingular form with symmetrization `E₈`. The hyperbolic form of rank two has signature zero.
+nonsingular form with symmetrization `E₈`. The hyperbolic forms have signature zero.
 
 ## Main definitions
 
@@ -23,10 +23,9 @@ nonsingular form with symmetrization `E₈`. The hyperbolic form of rank two has
 
 ## Main results
 
-* `TauCeti.SplitQuadraticForm.ψ_ne_of_one`: `(1)` is not the matrix of a nonsingular form.
+* `TauCeti.SplitQuadraticForm.ψ_ne_one`: `(1)` is not the matrix of a nonsingular form.
 * `TauCeti.SplitQuadraticForm.e8_ψ_apply`: the entries of the `E₈` form.
-* `TauCeti.SplitQuadraticForm.signature_hyperbolic_one`: the hyperbolic form of rank two has
-  signature zero.
+* `TauCeti.SplitQuadraticForm.signature_hyperbolic`: the hyperbolic forms have signature zero.
 
 ## References
 
@@ -43,7 +42,7 @@ namespace TauCeti.SplitQuadraticForm
 
 /-- The matrix `(1)` is not the matrix of a nonsingular split `(+1)`-quadratic form over `ℤ`: its
 symmetrization `(2)` is not invertible. -/
-theorem ψ_ne_of_one {X : Decoration ℤ} (F : SplitQuadraticForm ℤ 1 X 1) : F.ψ ≠ !![1] := by
+theorem ψ_ne_one {X : Decoration ℤ} (F : SplitQuadraticForm ℤ 1 X 1) : F.ψ ≠ !![1] := by
   intro h
   have hdet := Matrix.isUnits_det_units F.symmetrization
   rw [F.coe_symmetrization, h, det_fin_one] at hdet
@@ -85,24 +84,27 @@ theorem blockTriangular_e8_ψ : e8.ψ.BlockTriangular id := by
 
 /-- The symmetrization of the `E₈` form is the Cartan matrix of type `E₈`. -/
 @[simp]
-theorem coe_symmetrization_e8 :
+theorem coe_e8_symmetrization :
     (e8.symmetrization : Matrix (Fin 8) (Fin 8) ℤ) = CartanMatrix.E 8 :=
   IsUnit.unit_spec _
 
-/-- The hyperbolic form of rank two has signature zero. -/
-theorem signature_hyperbolic_one (X : Decoration ℤ) :
-    Matrix.signature (((hyperbolic ℤ 1 X 1).symmetrization : Matrix (Fin 2) (Fin 2) ℤ).map
-      (Int.cast : ℤ → ℚ)) = 0 := by
-  have h : ((hyperbolic ℤ 1 X 1).symmetrization : Matrix (Fin 2) (Fin 2) ℤ) = !![0, 1; 1, 0] := by
-    refine ((hyperbolic ℤ 1 X 1).coe_symmetrization).trans ?_
-    rw [hyperbolic_ψ, hyperbolicMatrix_eq_submatrix]
-    refine Matrix.ext fun i j => ?_
-    fin_cases i <;> fin_cases j <;> rfl
-  have h' : (!![0, 1; 1, 0] : Matrix (Fin 2) (Fin 2) ℤ).map (Int.cast : ℤ → ℚ) =
-      !![0, 1; 1, 0] := by
-    refine Matrix.ext fun i j => ?_
-    fin_cases i <;> fin_cases j <;> simp
-  rw [h, h']
-  exact Matrix.signature_hyperbolicGram
+/-- The hyperbolic form of rank `2r` has signature zero. -/
+theorem signature_hyperbolic (X : Decoration ℤ) (r : ℕ) :
+    Matrix.signature (((hyperbolic ℤ 1 X r).symmetrization :
+      Matrix (Fin (r + r)) (Fin (r + r)) ℤ).map (Int.cast : ℤ → ℚ)) = 0 := by
+  let N : Matrix (Fin r ⊕ Fin r) (Fin r ⊕ Fin r) ℚ := fromBlocks 0 1 1 0
+  have hN : ((hyperbolic ℤ 1 X r).symmetrization : Matrix (Fin (r + r)) (Fin (r + r)) ℤ).map
+      (Int.cast : ℤ → ℚ) = N.submatrix finSumFinEquiv.symm finSumFinEquiv.symm := by
+    rw [coe_hyperbolic_symmetrization, ← submatrix_map, fromBlocks_map]
+    congr 1
+    simp [N]
+  -- Congruence by `P = (1 0; 0 -1)` negates `N = (0 1; 1 0)`, so `σ(N) = σ(-N) = -σ(N)`.
+  let P : Matrix (Fin r ⊕ Fin r) (Fin r ⊕ Fin r) ℚ := fromBlocks 1 0 0 (-1)
+  have hP : IsUnit P.det := isUnit_det_of_right_inverse (B := P) (by simp [P, fromBlocks_multiply])
+  have h := signature_congr hP N
+  rw [show P * N * Pᵀ = -N by simp [P, N, fromBlocks_transpose, fromBlocks_multiply,
+    fromBlocks_neg], signature_neg] at h
+  rw [hN, signature_submatrix_equiv_self]
+  omega
 
 end TauCeti.SplitQuadraticForm

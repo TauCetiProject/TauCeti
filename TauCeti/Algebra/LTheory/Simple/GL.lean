@@ -133,8 +133,7 @@ theorem scalar_intUnit_mem_simpleGL (ε : ℤˣ) :
     rw [h]
     exact X.ofUnits_neg_one_mem
 
-/-- Permutation matrices are simple: the signed Weyl word of a transposition is elementary, and it
-is the permutation matrix of the transposition times a diagonal matrix with entries `±1`. -/
+/-- Permutation matrices are `X`-simple for every decoration `X`. -/
 theorem permutationGL_mem_simpleGL (σ : Equiv.Perm ι) :
     permutationGL (k := R) σ ∈ X.simpleGL ι := by
   induction σ using Equiv.Perm.swap_induction_on with
@@ -142,6 +141,8 @@ theorem permutationGL_mem_simpleGL (σ : Equiv.Perm ι) :
     rw [map_one]
     exact one_mem _
   | swap_mul σ a b hab ih =>
+    -- The signed Weyl word of a transposition is elementary, and it is the permutation matrix of
+    -- the transposition times a diagonal matrix with entries `±1`.
     rw [map_mul]
     refine mul_mem ?_ ih
     have hdiag : GeneralLinearGroup.diagonal (Pi.mulSingle b (-1 : Rˣ)) ∈ X.simpleGL ι := by

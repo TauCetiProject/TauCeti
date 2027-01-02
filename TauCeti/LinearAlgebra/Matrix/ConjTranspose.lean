@@ -82,6 +82,8 @@ a commutative star semiring keeps `F * F.map star` scalar.
   product `(R * L * T₂)ᴴ * (R * L * T₁)`, where `Rᴴ * R = Q`.
 * `Matrix.conjTranspose_mul_mul_mul_of_star_mul_mul_eq`: if `star x * A * x = B`, then
   `(x F)ᴴ A (x F') = Fᴴ B F'`.
+* `Matrix.mul_add_zsmul_conjTranspose_mul_conjTranspose`: the pullback `ψ ↦ A ψ Aᴴ` commutes with
+  `ψ ↦ ψ + z ψᴴ`.
 * `Matrix.conjTranspose_inv_mul_mul_mul_inv_mul`: for invertible `x` with `star x * A * x = B`,
   `(x⁻¹ F)ᴴ B (x⁻¹ G) = Fᴴ A G`.
 * `Matrix.conjTranspose_inv_mul_mul`: for invertible `x` with `star x * A * x = B`,
@@ -414,6 +416,19 @@ theorem conjTranspose_mul_mul_mul_of_star_mul_mul_eq {m' : Type*} {B x : Matrix 
   simp only [conjTranspose_mul, star_eq_conjTranspose, Matrix.mul_assoc]
 
 end NonUnitalSemiring
+
+section NonUnitalRing
+
+variable {m n R : Type*} [Fintype n] [NonUnitalRing R] [StarRing R]
+
+/-- The pullback `ψ ↦ A ψ Aᴴ` along a matrix `A` commutes with `ψ ↦ ψ + z ψᴴ`:
+`A (ψ + z ψᴴ) Aᴴ = A ψ Aᴴ + z (A ψ Aᴴ)ᴴ`. -/
+theorem mul_add_zsmul_conjTranspose_mul_conjTranspose (ψ : Matrix n n R) (z : ℤ)
+    (A : Matrix m n R) : A * (ψ + z • ψᴴ) * Aᴴ = A * ψ * Aᴴ + z • (A * ψ * Aᴴ)ᴴ := by
+  simp only [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_add, Matrix.add_mul,
+    Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc]
+
+end NonUnitalRing
 
 section CommRing
 

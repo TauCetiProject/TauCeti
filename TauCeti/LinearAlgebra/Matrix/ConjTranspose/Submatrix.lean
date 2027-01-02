@@ -13,8 +13,9 @@ public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 The Gram equation `Xᴴ * G * X = B` says that `X` represents the form with Gram matrix `B` in the
 form with Gram matrix `G`. It is unchanged by relabelling the two bases.
 
-Restricting the symmetrization `ψ + n ψᴴ` of a square matrix to some rows and columns gives the
-restriction of `ψ` plus `n` times the conjugate transpose of the transposed restriction.
+Restricting the symmetrization `ψ + n ψᴴ` of a square matrix to the rows `e` and the columns `f`
+gives `ψ.submatrix e f + n (ψ.submatrix f e)ᴴ`: the second term restricts `ψ` to the rows `f` and
+the columns `e`.
 
 ## Main results
 
