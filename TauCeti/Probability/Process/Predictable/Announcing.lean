@@ -14,16 +14,18 @@ import TauCeti.Probability.Process.Stopping
 # Announcing sequences of stopping times
 
 A sequence of stopping times `σ n` *announces* a random time `τ` if, at every `ω`, the times `σ n ω`
-announce `τ ω` in the order-theoretic sense of `TauCeti.Announces`: they are nondecreasing, at most
-`τ ω`, strictly smaller than `τ ω` if `τ ω ≠ ⊥`, and eventually reach every time `v < τ ω`. No
-measure, completion or right continuity of the filtration is involved. This is the pointwise notion;
-times announced only almost surely are the foretellable times `TauCeti.IsForetellable`.
+announce `τ ω` in the order-theoretic sense of `TauCeti.Announces`: the times are nondecreasing, at
+most `τ ω`, strictly smaller than `τ ω` if `⊥ < τ ω`, and eventually reach every time `v < τ ω`. No
+measure, completion or right continuity of the filtration is involved. This is the pointwise notion.
+A stopping time which stopping times announce only almost surely is foretellable
+(`TauCeti.IsForetellable`).
 
 The time set is any preorder with a least element, and the results which use more say so. In
-particular the notion makes sense on `ℕ`, where strict convergence `σ n ↑ τ` is impossible: the
-constant sequence `t` announces `t + 1`. On a densely ordered index without greatest element, such
-as `ℝ≥0`, announcing a time means converging to it from strictly below
-(`TauCeti.isAnnouncingSequence_iff_tendsto`).
+particular the notion makes sense on `ℕ`, where no sequence converges to a finite time from strictly
+below: the constant sequence `t` announces `t + 1`. On a densely and linearly ordered index without
+greatest element and with the order topology, such as `ℝ≥0`, a sequence of stopping times announces
+`τ` if and only if at every `ω` it is nondecreasing and converges to `τ ω`, strictly from below if
+`⊥ < τ ω` (`TauCeti.isAnnouncingSequence_iff_tendsto`).
 
 ## Main definitions
 
@@ -32,9 +34,11 @@ as `ℝ≥0`, announcing a time means converging to it from strictly below
 
 ## Main statements
 
-* `TauCeti.IsAnnouncingSequence.isPredictableTime`: an announced stopping time is predictable.
-* `TauCeti.IsAnnouncingSequence.isStoppingTime_limit`: if the least time is a limit from the right,
-  an announced random time is automatically a stopping time.
+* `TauCeti.IsAnnouncingSequence.isPredictableTime`: on a second-countable linear order with the
+  order topology, an announced stopping time is predictable.
+* `TauCeti.IsAnnouncingSequence.isStoppingTime_limit`: on a first-countable linear order with the
+  order topology whose least element is a limit from the right, an announced random time is
+  automatically a stopping time.
 * `MeasureTheory.IsPredictableTime.isAnnouncingSequence_nat`: on `ℕ`, a predictable time `τ` is
   announced by the stopping times `min (τ - 1) n`.
 * Times with announcing sequences are stable under minima, maxima, countable suprema and pasting
@@ -108,7 +112,7 @@ theorem monotone (h : IsAnnouncingSequence 𝓕 σ τ) (ω : Ω) : Monotone (σ 
 theorem le (h : IsAnnouncingSequence 𝓕 σ τ) (n : ℕ) (ω : Ω) : σ n ω ≤ τ ω :=
   (h.announces ω).le n
 
-/-- An announcing sequence stays strictly below the announced time where the latter is not `⊥`. -/
+/-- An announcing sequence stays strictly below the announced time `τ ω` where `⊥ < τ ω`. -/
 theorem lt (h : IsAnnouncingSequence 𝓕 σ τ) (n : ℕ) (ω : Ω) (hω : ⊥ < τ ω) : σ n ω < τ ω :=
   (h.announces ω).lt hω n
 

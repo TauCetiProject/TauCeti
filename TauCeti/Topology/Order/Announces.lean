@@ -73,7 +73,7 @@ structure Announces [Preorder α] [OrderBot α] (u : ℕ → α) (t : α) : Prop
   monotone : Monotone u
   /-- An announcing sequence stays below the announced point. -/
   le : ∀ n, u n ≤ t
-  /-- An announcing sequence stays strictly below an announced point other than `⊥`. -/
+  /-- An announcing sequence stays strictly below an announced point `t` with `⊥ < t`. -/
   lt : ⊥ < t → ∀ n, u n < t
   /-- An announcing sequence reaches every point strictly below the announced one. -/
   exists_le : ∀ v < t, ∃ n, v ≤ u n
