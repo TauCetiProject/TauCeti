@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Tangent
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.WeightSpace
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Points
 
 /-!
 # Central homomorphisms from diagonalizable groups and the adjoint representation
@@ -31,6 +32,8 @@ finite type. For example, `D(X)` may be the protorus with character group `ℚ`.
   `Lie G` if and only if `D(X)` has no nontrivial adjoint weights.
 * `BialgHom.nontrivialAdjointWeights_eq_empty_of_isCentralPoint`: a central homomorphism has no
   nontrivial adjoint weights, over any commutative ring.
+* `BialgHom.adjointWeightSpace_eq_of_toConv_eq_mul`: multiplying a homomorphism `D(X) → G` by a
+  central one does not change the adjoint weight spaces.
 * `BialgHom.isCentralPoint_iff_nontrivialAdjointWeights_eq_empty`: the coordinate map is a central
   point of `G` if and only if `D(X)` has no nontrivial adjoint weights.
 * `BialgHom.isCentralPoint_of_comp`: a homomorphism `D(X) → G` is central if its composite with a
@@ -49,6 +52,20 @@ open CategoryTheory TauCeti WithConv
 namespace BialgHom
 
 universe u w
+
+/-- **Multiplying a homomorphism `D(X) → G` by a central one does not change the adjoint weight
+spaces.** The central factor `ζ` is a point of `G` with values in `R[X]`, and need not be given as a
+homomorphism. -/
+theorem adjointWeightSpace_eq_of_toConv_eq_mul {R H X : Type*} [CommRing R] [CommRing H]
+    [HopfAlgebra R H] [CommGroup X] [Module.Finite R (Bialgebra.CotangentSpace R H)]
+    [Module.Projective R (Bialgebra.CotangentSpace R H)] {π π' : H →ₐc[R] MonoidAlgebra R X}
+    {ζ : WithConv (H →ₐ[R] MonoidAlgebra R X)} (hζ : HopfAlgebra.IsCentralPoint ζ)
+    (h : toConv π.toAlgHom = toConv π'.toAlgHom * ζ) (x : X) :
+    Derivation.adjointWeightSpace π x = Derivation.adjointWeightSpace π' x := by
+  ext v
+  rw [π.mem_adjointWeightSpace_iff_adDerivation, π'.mem_adjointWeightSpace_iff_adDerivation,
+    ← Derivation.adjointRepresentation_apply, ← Derivation.adjointRepresentation_apply, h, map_mul,
+    Derivation.adjointRepresentation_eq_one_of_isCentralPoint hζ, mul_one]
 
 section CommRing
 

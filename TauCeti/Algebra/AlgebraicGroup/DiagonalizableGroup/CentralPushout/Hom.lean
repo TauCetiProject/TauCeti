@@ -9,6 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CentralPushout.
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.ComoduleAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Regular
 import TauCeti.Algebra.Bialgebra.Hom.Basic
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
+import TauCeti.Algebra.MonoidAlgebra.MapDomain
 
 /-!
 # Homomorphisms into and out of `(G × D(Y)) / D(X)`
@@ -45,6 +47,9 @@ For `D(X) = μ₂` and `D(Y) = 𝔾ₘ` and `j` the multiplication by `2` on `�
   `(G × D(Y)) / D(X)`.
 * `TauCeti.DiagonalizableGroup.CentralPushout.mapDomainBialgHom_comp_inr`: the homomorphisms from
   `G` and `D(Y)` agree on `D(X)`.
+* `TauCeti.DiagonalizableGroup.CentralPushout.comp_ι_apply_mem_range_mapDomainBialgHom`: for a
+  homomorphism `D(W) → G × D(Y)` under `D(X)`, the composite with the projection pulls functions
+  back into the image of `R[V]`, if the image of `V → W` contains the characters trivial on `D(X)`.
 
 ## References
 
@@ -124,6 +129,26 @@ theorem mapDomainBialgHom_comp_inr :
     (MonoidAlgebra.mapDomainBialgHom R p).comp (inr hε hp) = ε.comp (inl hε hp) :=
   bialgHom_ext hε hp fun y h ↦ by
     simpa using (map_eq_counit_smul_single_of_mem_weightSpace ε.toCoalgHom h.property).symm
+
+/-! ### Homomorphisms from diagonalizable groups -/
+
+/-- Let `D(W) → G × D(Y)` be a homomorphism under `D(X)`, where `D(X) → D(W)` is given by
+`r : W → X`, and let `f` be its coordinate map. If the image of `l : V → W` contains the kernel of
+`r`, then the composite `D(W) → (G × D(Y)) / D(X)` pulls functions back into the image of
+`R[V] → R[W]`. So it factors through the quotient `D(V)` of `D(W)` if `l` is injective. -/
+theorem comp_ι_apply_mem_range_mapDomainBialgHom {W V : Type*} [CommGroup W] [CommGroup V]
+    {f : H ⊗[R] MonoidAlgebra R Y →ₐc[R] MonoidAlgebra R W} {r : W →* X}
+    (hf : (MonoidAlgebra.mapDomainBialgHom R r).comp f = antidiagonal ε p) {l : V →* W}
+    (hl : r.ker ≤ l.range) (q : centralPushout hε hp) :
+    f.comp (ι hε hp) q ∈
+      (MonoidAlgebra.mapDomainBialgHom R l : MonoidAlgebra R V →ₐ[R] MonoidAlgebra R W).range := by
+  have hq : f (ι hε hp q) ∈ weightSpace (MonoidAlgebra R W)
+      (MonoidAlgebra.mapDomainBialgHom R r).toCoalgHom 1 :=
+    coalgHom_apply_mem_weightSpace f.toCoalgHom (by rw [← BialgHom.comp_toCoalgHom, hf])
+      ((mem_range_ι_iff hε hp).mp ⟨q, rfl⟩)
+  rw [weightSpace_mapDomainBialgHom, MonoidAlgebra.mem_supported] at hq
+  obtain ⟨a, ha⟩ := (MonoidAlgebra.mem_range_mapDomain_iff (f := l) _).mpr fun w hw ↦ hl (hq hw)
+  exact ⟨a, (congrFun (MonoidAlgebra.coe_mapDomainBialgHom R l) a).trans ha⟩
 
 /-! ### Restriction of homomorphisms out of the quotient -/
 

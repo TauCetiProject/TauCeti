@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Divisible
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CentralPushout.Hom
 public import TauCeti.Algebra.AlgebraicGroup.Product
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.ComoduleAlgebra
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Points
+import TauCeti.Algebra.AlgebraicGroup.Product.CentralPoint
 import TauCeti.Algebra.DirectSum.HomogeneousExtend
+import TauCeti.GroupTheory.Divisible.Extension
 import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
@@ -23,7 +26,8 @@ coordinate ring `TauCeti.DiagonalizableGroup.centralPushout`. For a commutative 
 the base ring, a point `g ∈ G(A)` and a character `χ : Y → Aˣ`, that is, a point of `D(Y)`, have a
 class `[(g, χ)]` in the `A`-points of the quotient. This file determines when a class is trivial,
 which points are classes, and the kernel of the homomorphism to `D(Z)` given by an exact sequence
-`Z → Y → X → 1`. No assumption is made on `A`: not every point of the quotient is a class.
+`Z → Y → X → 1`. Not every point of the quotient is a class for general `A`, but every point is if
+the group `Aˣ` is divisible, for example if `A` is an algebraically closed field.
 
 ## Main definitions
 
@@ -33,10 +37,15 @@ which points are classes, and the kernel of the homomorphism to `D(Z)` given by 
 
 * `TauCeti.DiagonalizableGroup.CentralPushout.mk_eq_one_iff`: `[(g, χ)]` is trivial exactly when
   `(g, χ)` is the image of a point of `D(X)`.
+* `TauCeti.DiagonalizableGroup.CentralPushout.isCentralPoint_inr` and
+  `TauCeti.DiagonalizableGroup.CentralPushout.isCentralPoint_mk_one_mk`: `D(Y)` is central in the
+  quotient.
 * `TauCeti.DiagonalizableGroup.CentralPushout.range_mapDomain_inl`: `G(A)` is the kernel of the
   homomorphism from the points of the quotient to `D(Z)(A)`.
 * `TauCeti.DiagonalizableGroup.CentralPushout.exists_mk_eq_iff`: a point of the quotient is a class
   `[(g, χ)]` exactly when its image in `D(Z)(A)` lifts to `D(Y)(A)`.
+* `TauCeti.DiagonalizableGroup.CentralPushout.mk_surjective`: if `Aˣ` is divisible, every point is a
+  class.
 * `TauCeti.DiagonalizableGroup.CentralPushout.mapValue_mk`: classes are natural in the value
   algebra.
 * `TauCeti.DiagonalizableGroup.CentralPushout.mapDomain_map_mk`: a homomorphism `f : G' → G` under
@@ -124,6 +133,35 @@ theorem mapDomain_inr (t : WithConv (MonoidAlgebra R Y →ₐ[R] A)) :
     BialgHom.mapDomain (inr hε hp) t = mk hε hp (1, pointsMulEquiv t) := by
   rw [inr_def, AffineGroup.Product.mapDomain_projectRight_comp, mk_apply,
     MulEquiv.symm_apply_apply]
+
+/-- The homomorphism `D(Y) → (G × D(Y)) / D(X)` is central. -/
+theorem isCentralPoint_inr : HopfAlgebra.IsCentralPoint (toConv (inr hε hp).toAlgHom) := by
+  have h : HopfAlgebra.IsCentralPoint
+      (toConv (TauCeti.Bialgebra.TensorProduct.projectRight
+        (R := R) (H₁ := H) (H₂ := MonoidAlgebra R Y)).toAlgHom) := by
+    rw [HopfAlgebra.isCentralPoint_tensorProduct_iff]
+    refine ⟨?_, HopfAlgebra.isCentralPoint_of_isCocomm _⟩
+    convert HopfAlgebra.isCentralPoint_one using 1
+    exact ofConv_injective (AlgHom.ext fun h ↦ by
+      simp [BialgHom.mapDomain_apply, Algebra.algebraMap_eq_smul_one])
+  convert h.mapDomain_of_injective (ι_injective hε hp) using 1
+  rw [BialgHom.mapDomain_apply, inr_def, BialgHom.comp_toAlgHom, ofConv_toConv]
+
+/-- The class of `(1, χ)` is central. -/
+theorem isCentralPoint_mk_one_mk (χ : Y →* Aˣ) :
+    HopfAlgebra.IsCentralPoint (mk hε hp (1, χ)) := by
+  have h := (isCentralPoint_inr hε hp).mapValue (point χ)
+  convert h using 1
+  obtain ⟨t, rfl⟩ := (pointsMulEquiv (R := R)).surjective χ
+  rw [← mapDomain_inr, BialgHom.mapDomain_apply, AlgHom.mapValue_apply, ofConv_toConv,
+    pointsMulEquiv_apply, point_charOfPoint]
+
+/-- The class of `(g, χ)` is the product of the classes of `(g, 1)` and `(1, χ)`. -/
+theorem mk_eq_mk_mk_one_mul_mk_one_mk (g : WithConv (H →ₐ[R] A)) (χ : Y →* Aˣ) :
+    mk hε hp (g, χ) = mk hε hp (g, 1) * mk hε hp (1, χ) := by
+  rw [← map_mul, Prod.mk_mul_mk, mul_one]
+  congr 2
+  ext; simp
 
 /-- The class of `(g, χ)` is natural in the value algebra. -/
 @[simp high]
@@ -248,6 +286,16 @@ theorem exists_mk_eq_iff (hjp : p.ker ≤ j.range) {q : WithConv (centralPushout
         MulEquiv.apply_symm_apply, mul_inv_cancel]
     refine ⟨(g, 1) * (1, χ), ?_⟩
     rw [map_mul, ← mapDomain_inl, hg, inv_mul_cancel_right]
+
+/-- **Every point of `(G × D(Y)) / D(X)` with values in `A` is the class of a pair if the group `Aˣ`
+is divisible**, for example if `A` is an algebraically closed field. -/
+theorem mk_surjective [IsRootableBy Aˣ ℕ] : Function.Surjective (mk (A := A) hε hp) := by
+  intro q
+  have hj : p.comp p.ker.subtype = 1 := MonoidHom.ext fun z ↦ z.property
+  obtain ⟨χ, hχ⟩ := MonoidHom.exists_comp_eq_of_injective_of_isRootableBy
+    p.ker.subtype_injective
+    (pointsMulEquiv (BialgHom.mapDomain (toDiagonalizable hε hp hj) q))
+  exact (exists_mk_eq_iff hε hp hj p.ker.range_subtype.ge).mpr ⟨χ, hχ.symm⟩
 
 end Points
 
