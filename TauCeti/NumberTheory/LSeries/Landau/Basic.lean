@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.Analysis.Meromorphic.NormalForm
 import Mathlib.Analysis.SpecialFunctions.Exponential
@@ -43,6 +44,8 @@ its own analytic continuation.
   actual abscissa has negative order there, so the singularity is a pole rather than removable.
 * `TauCeti.LSeries.abscissaOfAbsConv_le_of_differentiableOn`: the half-plane form. A nonnegative
   Dirichlet series with finite abscissa converges as far to the left as it continues analytically.
+* `TauCeti.LSeries.abscissaOfAbsConv_le_of_differentiableOn_exp`: the half-plane form when it is
+  the exponential of the Dirichlet series that continues, as for Euler products.
 * `TauCeti.LSeries.abscissaOfAbsConv_eq_bot_of_hasEntireExtension`: the same conclusion phrased
   through the repository's `LSeries.HasEntireExtension` predicate, which is what a nonvanishing
   argument applies once a positive combination of L-series has been shown entire.
@@ -74,8 +77,8 @@ public section
 
 namespace TauCeti.LSeries
 
-open Complex Filter Metric
-open scoped ComplexOrder
+open Complex Filter Metric Set
+open scoped ComplexOrder Topology
 
 variable {a : ℕ → ℂ}
 
@@ -348,6 +351,13 @@ theorem meromorphicOrderAt_lt_zero_of_eq_LSeries (ha : 0 ≤ a) {σ r : ℝ}
     exact (hF.eqOn_compl_singleton_toMeromorphicNFAt (by simpa using hsne)).symm.trans
       (hFeq s (ball_subset_ball (min_le_left r r') hs) hσs)
 
+/-- A finite abscissa of absolute convergence above a real number `σ₁` is a real number `σ > σ₁`. -/
+private lemma exists_lt_abscissaOfAbsConv_eq_coe (hfin : LSeries.abscissaOfAbsConv a ≠ ⊤) {σ₁ : ℝ}
+    (hlt : (σ₁ : EReal) < LSeries.abscissaOfAbsConv a) :
+    ∃ σ : ℝ, σ₁ < σ ∧ LSeries.abscissaOfAbsConv a = σ := by
+  have habs := (EReal.coe_toReal hfin (ne_bot_of_gt hlt)).symm
+  exact ⟨_, by rw [habs] at hlt; exact_mod_cast hlt, habs⟩
+
 /-- **Landau's theorem, half-plane form.** A Dirichlet series with nonnegative coefficients and
 finite abscissa of absolute convergence converges as far to the left as it continues
 analytically: if some function differentiable on `Re s > σ₁` agrees with `LSeries a` on the
@@ -363,17 +373,79 @@ theorem abscissaOfAbsConv_le_of_differentiableOn (ha : 0 ≤ a)
     (hFeq : ∀ s : ℂ, σ₁ < s.re → LSeries.abscissaOfAbsConv a < s.re → F s = LSeries a s) :
     LSeries.abscissaOfAbsConv a ≤ σ₁ := by
   by_contra hcon
-  have hlt : (σ₁ : EReal) < LSeries.abscissaOfAbsConv a := not_le.mp hcon
-  have hbot : LSeries.abscissaOfAbsConv a ≠ ⊥ := fun h ↦ by simp [h] at hlt
-  set σ : ℝ := (LSeries.abscissaOfAbsConv a).toReal with hσdef
-  have habs : LSeries.abscissaOfAbsConv a = (σ : EReal) := (EReal.coe_toReal hfin hbot).symm
-  have hσ₁σ : σ₁ < σ := by rw [habs] at hlt; exact_mod_cast hlt
+  obtain ⟨σ, hσ₁σ, habs⟩ := exists_lt_abscissaOfAbsConv_eq_coe hfin (not_le.mp hcon)
   refine landau ha habs ⟨σ - σ₁, by linarith, F, ?_, ?_⟩
   · exact hF.mono fun s hs ↦ Complex.ball_subset_setOfPred_lt_re (by simp) hs
   · intro s _ hs
     refine hFeq s (hσ₁σ.trans hs) ?_
     rw [habs]
     exact_mod_cast hs
+
+/-- If a function holomorphic on `Re s > σ` is `exp (LSeries a s)` for large `Re s`, and
+`LSeries a` converges absolutely on `Re s > σ`, then it is `exp (LSeries a s)` on `Re s > σ`. -/
+theorem eqOn_exp_LSeries {σ x : ℝ} (habs : LSeries.abscissaOfAbsConv a ≤ σ) {F : ℂ → ℂ}
+    (hF : DifferentiableOn ℂ F {s : ℂ | σ < s.re})
+    (hFeq : ∀ s : ℂ, x < s.re → F s = exp (LSeries a s)) :
+    EqOn F (fun s ↦ exp (LSeries a s)) {s : ℂ | σ < s.re} := by
+  have hopen (c : ℝ) : IsOpen {s : ℂ | c < s.re} := isOpen_lt continuous_const continuous_re
+  have hL : DifferentiableOn ℂ (fun s ↦ exp (LSeries a s)) {s : ℂ | σ < s.re} :=
+    ((LSeries_differentiableOn a).mono fun s hs ↦
+      habs.trans_lt (EReal.coe_lt_coe_iff.2 hs)).cexp
+  have hmem : ((max σ x + 1 : ℝ) : ℂ) ∈ {s : ℂ | σ < s.re} ∩ {s : ℂ | x < s.re} := by
+    constructor <;> simp only [mem_ofPred_eq, ofReal_re] <;>
+      linarith [le_max_left σ x, le_max_right σ x]
+  exact (hF.analyticOnNhd (hopen σ)).eqOn_of_preconnected_of_eventuallyEq
+    (hL.analyticOnNhd (hopen σ)) (convex_halfSpace_re_gt σ).isPreconnected hmem.1
+    (Filter.eventually_of_mem ((hopen x).mem_nhds hmem.2) hFeq)
+
+/-- **Landau's theorem for the exponential of a Dirichlet series.** Let `LSeries a` have
+nonnegative coefficients and finite abscissa of absolute convergence. If `exp (LSeries a)`
+continues holomorphically from some half-plane to `Re s > σ₁`, then `LSeries a` converges
+absolutely on `Re s > σ₁`.
+
+The continuation is not assumed to be free of zeros, so a holomorphic continuation of `LSeries a`
+itself is part of the conclusion. This is the form for Euler products: `exp (LSeries a)` is the
+product and `LSeries a` its logarithm. -/
+theorem abscissaOfAbsConv_le_of_differentiableOn_exp (ha : 0 ≤ a)
+    (hfin : LSeries.abscissaOfAbsConv a ≠ ⊤) {σ₁ x : ℝ} {F : ℂ → ℂ}
+    (hF : DifferentiableOn ℂ F {s : ℂ | σ₁ < s.re})
+    (hFeq : ∀ s : ℂ, x < s.re → F s = exp (LSeries a s)) :
+    LSeries.abscissaOfAbsConv a ≤ σ₁ := by
+  by_contra hcon
+  obtain ⟨σ, hσ₁σ, habs⟩ := exists_lt_abscissaOfAbsConv_eq_coe hfin (not_le.mp hcon)
+  have hσF : DifferentiableOn ℂ F {s : ℂ | σ < s.re} := hF.mono fun s hs ↦ hσ₁σ.trans hs
+  have hexp : EqOn F (fun s ↦ exp (LSeries a s)) {s : ℂ | σ < s.re} :=
+    eqOn_exp_LSeries habs.le hσF hFeq
+  have hopen (c : ℝ) : IsOpen {s : ℂ | c < s.re} := isOpen_lt continuous_const continuous_re
+  have hmem : {s : ℂ | σ₁ < s.re} ∈ 𝓝 (σ : ℂ) := (hopen σ₁).mem_nhds (by simpa using hσ₁σ)
+  have hFσ : DifferentiableAt ℂ F σ := hF.differentiableAt hmem
+  -- `‖F‖ ≥ 1` on the real points to the right of `σ`, so `F` does not vanish at `σ`
+  have hne : F σ ≠ 0 := by
+    have hlim : Tendsto (fun y : ℝ ↦ ‖F y‖) (𝓝[>] σ) (𝓝 ‖F σ‖) :=
+      ((hFσ.continuousAt.comp continuous_ofReal.continuousAt).norm).tendsto.mono_left
+        nhdsWithin_le_nhds
+    refine norm_pos_iff.1 (one_pos.trans_le (ge_of_tendsto hlim ?_))
+    filter_upwards [self_mem_nhdsWithin] with y hy
+    rw [hexp (show σ < (y : ℂ).re by simpa using hy), norm_exp]
+    exact Real.one_le_exp
+      (nonneg_iff.1 (tsum_nonneg fun n ↦ _root_.LSeries.term_nonneg (ha n) y)).1
+  -- so `-F' / F` continues the series `∑ a n log n n ^ (-s)` across `σ`
+  have hnhds : ∀ᶠ s in 𝓝 (σ : ℂ), σ₁ < s.re ∧ F s ≠ 0 :=
+    Filter.Eventually.and hmem (hFσ.continuousAt.eventually_ne hne)
+  obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff_ball.1 hnhds
+  refine landau (a := LSeries.logMul a) (σ := σ) (fun n ↦ ?_)
+    (by rw [LSeries.abscissaOfAbsConv_logMul, habs]) ⟨r, hr, fun s ↦ -deriv F s / F s, ?_, ?_⟩
+  · refine mul_nonneg ?_ (ha n)
+    rw [← natCast_log]
+    exact zero_le_real.2 (Real.log_natCast_nonneg n)
+  · refine DifferentiableOn.div ?_ (hF.mono fun s hs ↦ (hball s hs).1) fun s hs ↦ (hball s hs).2
+    exact ((hF.deriv (hopen σ₁)).mono fun s hs ↦ (hball s hs).1).neg
+  · intro s _ hσs
+    have hd : HasDerivAt F (exp (LSeries a s) * -LSeries (LSeries.logMul a) s) s :=
+      ((LSeries_hasDerivAt (by rw [habs]; exact_mod_cast hσs)).cexp).congr_of_eventuallyEq
+        (hexp.eventuallyEq_of_mem ((hopen σ).mem_nhds hσs))
+    simp only [hd.deriv, hexp hσs]
+    field_simp [exp_ne_zero]
 
 /-- A Dirichlet series with nonnegative coefficients that has an entire extension in the sense of
 `LSeries.HasEntireExtension` converges absolutely at every point of the plane. -/
