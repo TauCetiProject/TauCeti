@@ -61,7 +61,7 @@ theorem IsFloerTrajectory.isMIntegralCurve_of_forall_apply_eq {x₀ x₁ : ℝ �
   exact (isComplexLinearMap_perturbedMFDeriv_comp_fst_iff.1 (hu.isComplexLinearMap (s, 0))).trans
     (J₀.almostComplexStructureAt_apply _ _)
 
-variable [FiniteDimensional ℝ E] [I.Boundaryless]
+variable [FiniteDimensional ℝ E]
 
 /-- **Connecting integral curves are Floer trajectories.** Let `ω` tame `J₀`, `H` be `C¹`, and let
 `γ` be an integral curve of `J₀ X_H` running from `p` to `q`. Then `(s, t) ↦ γ(s)` is a Floer
@@ -74,7 +74,6 @@ theorem Tames.isFloerTrajectory_comp_fst (hJ : ω.Tames J₀) (hH : ContMDiff I 
       fun z ↦ γ z.1 := by
   have hω := hJ.isNondegenerate
   have hγ₁ : ContMDiff 𝓘(ℝ) I 1 γ := by
-    have : IsManifold I (0 + 1 : ℕ) M := .of_le (n := (⊤ : ℕ∞)) (by simp)
     exact_mod_cast Manifold.contMDiff_succ_of_isMIntegralCurve 0 hγ
       (hω.contMDiff_apply_hamiltonianVectorField J₀ (n := 0) (by simp) hH)
   have hv := Manifold.isMIntegralCurve_iff_curveVelocity_eq.1 hγ
