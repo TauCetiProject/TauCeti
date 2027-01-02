@@ -21,6 +21,9 @@ valuative relation and the topology of a local field.
 
 ## Main results
 
+* `IsNonarchimedeanLocalField.injective_restrictNormalHom_comp_restrictScalarsHom_of_denseRange`:
+  an automorphism of an algebraic extension of `F` is determined by its restriction along an
+  embedding of a separably closed normal extension of a dense subfield.
 * `AlgHom.injective_restrictAbsoluteGaloisGroup_of_denseRange`: restriction along an embedding of a
   separably closed normal extension of a dense subfield is injective.
 * `TauCeti.injective_absoluteGaloisGroup_mapOfAlgebra_of_denseRange`: Mathlib's homomorphism
@@ -36,22 +39,34 @@ variable {K F E : Type*} [Field K] [Field F] [Algebra K F] [Field E] [Algebra K 
   [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
 
 open TauCeti in
-/-- **The absolute Galois group of a local field embeds into that of a dense subfield.** Let `K` be
-a dense subfield of a nonarchimedean local field `F`, and `j` an embedding over `K` of a separably
-closed normal extension `E` of `K` into an algebraic closure of `F`. Restriction along `j` is an
-injective homomorphism `G_F → Gal(E/K)`. -/
-theorem AlgHom.injective_restrictAbsoluteGaloisGroup_of_denseRange [IsSepClosed E]
-    (j : E →ₐ[K] AlgebraicClosure F) (hK : DenseRange (algebraMap K F)) :
-    Function.Injective j.restrictAbsoluteGaloisGroup := by
+/-- **Restriction to a dense subfield is injective.** Let `K` be a dense subfield of a
+nonarchimedean local field `F`, let `Ω` be an algebraic extension of `F`, and let `j` be an
+embedding over `K` of a separably closed normal extension `E` of `K` into `Ω`. An automorphism of
+`Ω` over `F` is determined by its restriction to `E` along `j`. -/
+theorem IsNonarchimedeanLocalField.injective_restrictNormalHom_comp_restrictScalarsHom_of_denseRange
+    [IsSepClosed E] {Ω : Type*} [Field Ω] [Algebra F Ω] [Algebra K Ω] [IsScalarTower K F Ω]
+    [Algebra.IsAlgebraic F Ω] (hK : DenseRange (algebraMap K F)) (j : E →ₐ[K] Ω) :
+    Function.Injective (j.restrictNormalHom.comp
+      (AlgEquiv.restrictScalarsHom K : (Ω ≃ₐ[F] Ω) →* (Ω ≃ₐ[K] Ω))) := by
   -- The normalized absolute value of `F` induces the given topology.
   let := normalizedNormedField F
   have := normalizedNormedField_isUltrametricDist F
   have := normalizedNormedField_completeSpace F
   have hK' : @DenseRange F (normalizedNormedFieldTopology F) K (algebraMap K F) := by
     rwa [normalizedNormedField_topology_eq]
-  intro σ τ h
+  exact j.injective_restrictNormalHom_comp_restrictScalarsHom_of_denseRange (L := F) hK'
+
+/-- **The absolute Galois group of a local field embeds into that of a dense subfield.** Let `K` be
+a dense subfield of a nonarchimedean local field `F`, and `j` an embedding over `K` of a separably
+closed normal extension `E` of `K` into an algebraic closure of `F`. Restriction along `j` is an
+injective homomorphism `G_F → Gal(E/K)`. -/
+theorem AlgHom.injective_restrictAbsoluteGaloisGroup_of_denseRange [IsSepClosed E]
+    (j : E →ₐ[K] AlgebraicClosure F) (hK : DenseRange (algebraMap K F)) :
+    Function.Injective j.restrictAbsoluteGaloisGroup := fun σ τ h ↦ by
   rw [j.restrictAbsoluteGaloisGroup_apply, j.restrictAbsoluteGaloisGroup_apply] at h
-  exact j.injective_restrictNormalHom_comp_restrictScalarsHom_of_denseRange (L := F) hK' h
+  exact
+    IsNonarchimedeanLocalField.injective_restrictNormalHom_comp_restrictScalarsHom_of_denseRange
+      hK j h
 
 /-- Mathlib's homomorphism `Field.absoluteGaloisGroup.mapOfAlgebra K F : G_F → G_K` is injective for
 a dense subfield `K` of a nonarchimedean local field `F`. -/
@@ -69,12 +84,8 @@ open TauCeti in
 separable closures, the homomorphism `G_F → G_K` given by restriction along `j` is injective. -/
 theorem AlgHom.absoluteGaloisGroupMap_injective_of_denseRange
     (j : SeparableClosure K →ₐ[K] SeparableClosure F) (hK : DenseRange (algebraMap K F)) :
-    Function.Injective (absoluteGaloisGroupMap j) := by
-  -- The normalized absolute value of `F` induces the given topology.
-  let := normalizedNormedField F
-  have := normalizedNormedField_isUltrametricDist F
-  have := normalizedNormedField_completeSpace F
-  have hK' : @DenseRange F (normalizedNormedFieldTopology F) K (algebraMap K F) := by
-    rwa [normalizedNormedField_topology_eq]
-  exact j.absoluteGaloisGroupMap_injective_of_adjoin_range_eq_top
-    (IntermediateField.adjoin_range_eq_top_of_denseRange (L := F) hK' j)
+    Function.Injective (absoluteGaloisGroupMap j) := fun σ τ h ↦ by
+  refine
+    IsNonarchimedeanLocalField.injective_restrictNormalHom_comp_restrictScalarsHom_of_denseRange
+      hK j (AlgEquiv.ext fun x ↦ j.injective ?_)
+  simpa using congr(j ($h x))
