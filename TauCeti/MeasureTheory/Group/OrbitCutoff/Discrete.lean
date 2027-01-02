@@ -39,15 +39,15 @@ of the action of `Γ`, the integral over `Γ \ G` of an invariant function is it
 (`MeasureTheory.IsOrbitCutoff.lintegral_withDensity_eq_setLIntegral`), so the cutoff measure has the
 mass `MeasureTheory.covolume Γ G μ` (`MeasureTheory.cutoffMeasure_univ_eq_covolume`), and a
 measurable invariant function has the same distribution under the cutoff measure as over `s`
-(`MeasureTheory.identDistrib_cutoffMeasure_restrict`). If the
-covolume is finite, `μ` is also right invariant
-(`Subgroup.isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure`), and the covolume is finite when
-some compact set meets every orbit (`Subgroup.isFiniteMeasure_cutoffMeasure_of_isCompact`) or when
-the quotient `G ⧸ Γ` is compact (`Subgroup.instIsFiniteMeasureCutoffMeasure`); then
-continuous left `Γ`-invariant functions are integrable over `Γ \ G`
-(`Subgroup.integrable_cutoffMeasure_of_isCompact`), with integrals that depend continuously on
-parameters (`Subgroup.continuous_integral_cutoffMeasure_of_isCompact`), and closed subgroups
-containing `Γ` are unimodular (`Subgroup.isMulRightInvariant_of_le_of_isCompact`).
+(`MeasureTheory.identDistrib_cutoffMeasure_restrict`). If the covolume is finite, `μ` is also right
+invariant (`Subgroup.isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure`). The image of a compact
+set in `Γ \ G` has finite measure (`Subgroup.cutoffMeasure_coe_mul_lt_top_of_isCompact`). So the
+covolume is finite when some compact set meets every orbit
+(`Subgroup.isFiniteMeasure_cutoffMeasure_of_isCompact`) or when the quotient `G ⧸ Γ` is compact
+(`Subgroup.instIsFiniteMeasureCutoffMeasure`); then continuous left `Γ`-invariant functions are
+integrable over `Γ \ G` (`Subgroup.integrable_cutoffMeasure_of_isCompact`), with integrals that
+depend continuously on parameters (`Subgroup.continuous_integral_cutoffMeasure_of_isCompact`), and
+closed subgroups containing `Γ` are unimodular (`Subgroup.isMulRightInvariant_of_le_of_isCompact`).
 
 Finally, the integral over a quotient by a countable group acting diagonally on a product of a
 subgroup `R ⊂ G` and `G` may be taken over either factor
@@ -345,30 +345,41 @@ theorem isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure
       h_scale
   rw [h_mod, h_one, one_smul]
 
+/-- **The image of a compact set in the quotient by a discrete subgroup has finite measure**: for a
+compact set `C`, the measure computing integrals over `Γ \ G` is finite on `Γ C`. -/
+@[to_additive _root_.MeasureTheory.AddSubgroup.cutoffMeasure_coe_add_lt_top_of_isCompact /-- **The
+image of a compact set in the quotient by a discrete additive subgroup has finite measure**: for a
+compact set `C`, the measure computing integrals over `Γ \ G` is finite on `Γ + C`. -/]
+theorem cutoffMeasure_coe_mul_lt_top_of_isCompact {C : Set G} (hC : IsCompact C) :
+    Γ.cutoffMeasure μ ((Γ : Set G) * C) < ∞ := by
+  -- The number of `γ` with `γ x ∈ C` is at least one on `Γ C`; by unfolding its integral over
+  -- `Γ \ G` is `μ C < ∞`.
+  have : Countable Γ := Γ.countable_of_discreteTopology
+  have : MeasurableSMul₂ Γ G := measurableSMul₂_of_countable
+  set σ : Measure G := Γ.cutoffMeasure μ
+  let E : Set (G × Γ) := (fun p : G × Γ ↦ p.2 • p.1) ⁻¹' C
+  have hE : MeasurableSet E := hC.measurableSet.preimage (by fun_prop)
+  have h_sub : (Γ : Set G) * C ⊆ {x | 1 ≤ count (Prod.mk x ⁻¹' E)} := by
+    rintro _ ⟨γ, hγ, c, hc, rfl⟩
+    have h_mem : (⟨γ⁻¹, Γ.inv_mem hγ⟩ : Γ) ∈ Prod.mk (γ * c) ⁻¹' E := by
+      simpa [E, Subgroup.smul_def] using hc
+    exact (le_tsum (fun _ ↦ 1) (⟨_, h_mem⟩ : Prod.mk (γ * c) ⁻¹' E)).trans le_count_apply
+  calc σ ((Γ : Set G) * C) ≤ 1 * σ {x | 1 ≤ count (Prod.mk x ⁻¹' E)} := by
+        rw [one_mul]; exact measure_mono h_sub
+    _ ≤ ∫⁻ x, count (Prod.mk x ⁻¹' E) ∂σ :=
+        mul_meas_ge_le_lintegral (measurable_measure_prodMk_left hE) 1
+    _ = σ.prod count E := (prod_apply hE).symm
+    _ ≤ μ C := measurePreserving_cutoffMeasure.measure_preimage_le C
+    _ < ∞ := hC.measure_lt_top
+
 /-- **A cocompact discrete subgroup has finite covolume**: if `Γ C = G` for a compact set `C`, the
 measure computing integrals over `Γ \ G` is finite. -/
 @[to_additive _root_.MeasureTheory.AddSubgroup.isFiniteMeasure_cutoffMeasure_of_isCompact /-- **A
 cocompact discrete additive subgroup has finite covolume**: if `Γ + C = G` for a compact set `C`,
 the measure computing integrals over `Γ \ G` is finite. -/]
 theorem isFiniteMeasure_cutoffMeasure_of_isCompact {C : Set G} (hC : IsCompact C)
-    (hΓC : (Γ : Set G) * C = univ) : IsFiniteMeasure (Γ.cutoffMeasure μ) := by
-  -- The number of `γ` with `γ x ∈ C` is at least one; by unfolding its integral over `Γ \ G` is
-  -- `μ C < ∞`.
-  have : Countable Γ := Γ.countable_of_discreteTopology
-  have : MeasurableSMul₂ Γ G := measurableSMul₂_of_countable
-  set σ : Measure G := Γ.cutoffMeasure μ
-  let E : Set (G × Γ) := (fun p : G × Γ ↦ p.2 • p.1) ⁻¹' C
-  have h_one_le (x : G) : 1 ≤ count (Prod.mk x ⁻¹' E) := by
-    obtain ⟨γ, hγ, c, hc, rfl⟩ : x ∈ (Γ : Set G) * C := hΓC ▸ mem_univ _
-    have h_mem : (⟨γ⁻¹, Γ.inv_mem hγ⟩ : Γ) ∈ Prod.mk (γ * c) ⁻¹' E := by
-      simpa [E, Subgroup.smul_def] using hc
-    exact (le_tsum (fun _ ↦ 1) (⟨_, h_mem⟩ : Prod.mk (γ * c) ⁻¹' E)).trans le_count_apply
-  constructor
-  calc σ univ = ∫⁻ _, 1 ∂σ := lintegral_one.symm
-    _ ≤ ∫⁻ x, count (Prod.mk x ⁻¹' E) ∂σ := lintegral_mono h_one_le
-    _ = σ.prod count E := (prod_apply (hC.measurableSet.preimage (by fun_prop))).symm
-    _ ≤ μ C := measurePreserving_cutoffMeasure.measure_preimage_le C
-    _ < ∞ := hC.measure_lt_top
+    (hΓC : (Γ : Set G) * C = univ) : IsFiniteMeasure (Γ.cutoffMeasure μ) :=
+  ⟨hΓC ▸ Γ.cutoffMeasure_coe_mul_lt_top_of_isCompact hC⟩
 
 /-- **A discrete subgroup with compact quotient has finite cutoff measure.** -/
 @[to_additive _root_.MeasureTheory.AddSubgroup.instIsFiniteMeasureCutoffMeasure /--

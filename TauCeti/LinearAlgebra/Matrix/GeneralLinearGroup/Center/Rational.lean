@@ -34,6 +34,8 @@ and the maximal compact subgroup `GLₙ(R)`.
 ## Main definitions
 
 * `Matrix.GeneralLinearGroup.centerMulRange`: the subgroup `Z(A) GLₙ(R)`.
+* `Matrix.GeneralLinearGroup.mapModCenter`: the homomorphism from `GLₙ(R)` to the quotient of
+  `GLₙ(A)` by its centre, whose range is the image of `Z(A) GLₙ(R)`.
 * `Matrix.GeneralLinearGroup.centerMulRangeCharacter`: if `R → A` is injective, a homomorphism `ω`
   on `Aˣ` that is trivial on `Rˣ` defines the homomorphism `z γ ↦ ω z` on `Z(A) GLₙ(R)`.
 
@@ -47,6 +49,8 @@ and the maximal compact subgroup `GLₙ(R)`.
   these values.
 * `Matrix.GeneralLinearGroup.mem_centerMulRange_iff`: the characterization of `Z(A) GLₙ(R)` by
   equations, for a local ring `R`.
+* `Matrix.GeneralLinearGroup.mapModCenter_eq_mapModCenter_iff`: two matrices over `R` have the same
+  image modulo the centre of `GLₙ(A)` exactly when they differ by a scalar over `R`.
 * `Matrix.GeneralLinearGroup.centerMulRange_hom_eq_one_of_forall_mem_center`: for a semilocal
   ring `R`, a homomorphism from `Z(A) GLₙ(R)` to a torsion-free commutative group that is trivial on
   `Z(A)` is trivial.
@@ -171,6 +175,55 @@ theorem centerMulRange_hom_eq_one_of_forall_mem_center [Finite (MaximalSpectrum 
     (TauCeti.elementarySubgroup_eq_ker_det_of_finite_maximalSpectrum n) fun u ↦
       hφ _ (map_center_le (algebraMap R A) (TauCeti.scalar_mem_center u))
   exact centerMulRange_hom_ext (fun u ↦ hφ _ (TauCeti.scalar_mem_center u)) (DFunLike.congr_fun hj)
+
+section ModCenter
+
+variable (n R A) in
+/-- The homomorphism from `GLₙ(R)` to the quotient of `GLₙ(A)` by its centre, for an `R`-algebra
+`A`. -/
+def mapModCenter : GL n R →* GL n A ⧸ Subgroup.center (GL n A) :=
+  (QuotientGroup.mk' _).comp (map (algebraMap R A))
+
+/-- The image of `γ` in the quotient is the class of `γ`, viewed as a matrix over `A`. -/
+@[simp]
+theorem mapModCenter_apply (γ : GL n R) :
+    mapModCenter n R A γ = (map (algebraMap R A) γ : GL n A ⧸ Subgroup.center (GL n A)) :=
+  (rfl)
+
+/-- The image of `GLₙ(R)` in the quotient of `GLₙ(A)` by its centre is also the image of
+`Z(A) GLₙ(R)`. -/
+theorem map_mk'_centerMulRange :
+    (centerMulRange n R A).map (QuotientGroup.mk' (Subgroup.center (GL n A))) =
+      (mapModCenter n R A).range := by
+  ext x
+  constructor
+  · rintro ⟨_, hg, rfl⟩
+    obtain ⟨u, γ, rfl⟩ := mem_centerMulRange_iff_exists.1 hg
+    have hu : QuotientGroup.mk' (Subgroup.center (GL n A)) (scalar n u) = 1 :=
+      (QuotientGroup.eq_one_iff _).2 (TauCeti.scalar_mem_center u)
+    exact ⟨γ, by rw [map_mul, hu, one_mul]; rfl⟩
+  · rintro ⟨γ, rfl⟩
+    exact ⟨_, map_mem_centerMulRange γ, rfl⟩
+
+/-- Two invertible matrices over `R` have the same image in the quotient of `GLₙ(A)` by its centre
+exactly when they differ by an invertible scalar over `R`, if `R → A` is injective. -/
+theorem mapModCenter_eq_mapModCenter_iff [FaithfulSMul R A] {γ γ' : GL n R} :
+    mapModCenter n R A γ = mapModCenter n R A γ' ↔ ∃ u : Rˣ, γ' = γ * scalar n u := by
+  rw [mapModCenter_apply, mapModCenter_apply, QuotientGroup.eq, ← map_inv, ← map_mul]
+  have hinj := FaithfulSMul.algebraMap_injective R A
+  constructor
+  · intro h
+    rcases isEmpty_or_nonempty n with hn | hn
+    · exact ⟨1, Subsingleton.elim _ _⟩
+    obtain ⟨w, hw⟩ := center_eq_range_scalar.le h
+    obtain ⟨u, rfl⟩ := (scalar_mem_range_map_iff_of_injective hinj).1 ⟨_, hw.symm⟩
+    refine ⟨u, inv_mul_eq_iff_eq_mul.1 (map_injective hinj ?_)⟩
+    rw [← hw, map_scalar]
+  · rintro ⟨u, rfl⟩
+    rw [inv_mul_cancel_left]
+    exact map_center_le _ (TauCeti.scalar_mem_center u)
+
+end ModCenter
 
 section Character
 

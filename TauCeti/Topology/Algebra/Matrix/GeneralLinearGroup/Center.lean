@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.Rational
+public import Mathlib.Topology.Algebra.Group.Quotient
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.Basic
 
 /-!
 # The topology of the group of matrices that are rational up to a scalar
@@ -17,9 +19,15 @@ centre and the image of `GLₙ(R)` is cut out by the condition that the products
 and an entry of `g⁻¹` lie in the image of `R`. These products are continuous in `g`. So the group is
 closed if the image of `R` is closed in `A`, as for a number field in its adele ring.
 
+The same products are functions on the quotient of `GLₙ(A)` by its centre, and they separate its
+points. So the image of `GLₙ(R)` in this quotient is discrete if the image of `R` in `A` is
+discrete. Here `R` may be any commutative ring.
+
 ## Main results
 
 * `Matrix.GeneralLinearGroup.isClosed_centerMulRange`: `Z(A) GLₙ(R)` is closed.
+* `Matrix.GeneralLinearGroup.discreteTopology_range_mapModCenter`: the image of `GLₙ(R)` in the
+  quotient of `GLₙ(A)` by its centre is discrete.
 -/
 
 public section
@@ -48,5 +56,40 @@ theorem isClosed_centerMulRange [IsLocalRing R] (hR : IsClosed ((algebraMap R A)
   rw [h]
   exact isClosed_iInter fun a ↦ isClosed_iInter fun i ↦ isClosed_iInter fun j ↦
     isClosed_iInter fun b ↦ hR.preimage (continuous_apply_mul_inv_apply a i j b)
+
+/-- If the image of the commutative ring `R` is discrete in the algebra `A`, whose multiplication is
+continuous, then the image of `GLₙ(R)` in the quotient of `GLₙ(A)` by its centre is discrete. -/
+theorem discreteTopology_range_mapModCenter [DiscreteTopology (algebraMap R A).range] :
+    DiscreteTopology (mapModCenter n R A).range := by
+  -- The products of an entry of `g` and an entry of `g⁻¹` form an injective continuous map on the
+  -- quotient, whose values on the image of `GLₙ(R)` lie in the image of `R`.
+  let F : GL n A ⧸ Subgroup.center (GL n A) → n → n → n → n → A :=
+    Quotient.lift (fun g a i j b ↦ g.val a i * (g⁻¹).val j b) fun g h hgh ↦ by
+      funext a i j b
+      have := mul_apply_mul_inv_apply_of_mem_center g (QuotientGroup.leftRel_apply.1 hgh) a i j b
+      rw [mul_inv_cancel_left] at this
+      exact this.symm
+  have hF : Continuous F := Continuous.quotient_lift (by
+    exact continuous_pi fun a ↦ continuous_pi fun i ↦ continuous_pi fun j ↦ continuous_pi fun b ↦
+      continuous_apply_mul_inv_apply a i j b) _
+  have hinj : Function.Injective F := by
+    rintro ⟨g⟩ ⟨h⟩ hgh
+    exact QuotientGroup.eq.2 (inv_mul_mem_center_of_forall_apply_mul_inv_apply_eq fun a i j b ↦
+      congrFun (congrFun (congrFun (congrFun hgh a) i) j) b)
+  have hmem (x : (mapModCenter n R A).range) (a i j b : n) :
+      F x a i j b ∈ (algebraMap R A).range := by
+    obtain ⟨_, γ, rfl⟩ := x
+    have hF_map : F (mapModCenter n R A γ) a i j b =
+        (map (algebraMap R A) γ).val a i * ((map (algebraMap R A) γ)⁻¹).val j b := by
+      rw [mapModCenter_apply]
+      -- the value of a lifted function on the class of a representative
+      rfl
+    exact ⟨γ.val a i * (γ⁻¹).val j b, by
+      rw [hF_map, map_mul, ← GeneralLinearGroup.map_apply, ← GeneralLinearGroup.map_apply, map_inv]⟩
+  exact DiscreteTopology.of_continuous_injective
+    (f := fun x a i j b ↦ (⟨F x a i j b, hmem x a i j b⟩ : (algebraMap R A).range))
+    (by fun_prop) fun x y hxy ↦ Subtype.ext (hinj <| by
+      funext a i j b
+      exact congrArg Subtype.val (congrFun (congrFun (congrFun (congrFun hxy a) i) j) b))
 
 end Matrix.GeneralLinearGroup

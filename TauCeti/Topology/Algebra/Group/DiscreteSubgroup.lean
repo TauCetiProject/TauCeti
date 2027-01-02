@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Conj
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import Mathlib.Data.Set.Card
 public import Mathlib.GroupTheory.Nilpotent
@@ -24,7 +25,9 @@ instance search finds discreteness of `Γ ∩ N` for statements about the action
 The points of a discrete subgroup of a topological group form a locally finite family
 (`Subgroup.locallyFinite_singleton`), so a compact set meets only finitely many of them
 (`Subgroup.finite_preimage_coe_of_isCompact`), and it contains boundedly many points of each coset
-(`Subgroup.exists_forall_encard_smul_mem_le`).
+(`Subgroup.exists_forall_encard_smul_mem_le`). Conjugating by elements of `G`, it also meets only
+finitely many conjugacy classes of `Γ`, if the conjugating elements can be taken from a compact set
+modulo `Γ` (`Subgroup.finite_setOf_conjClasses_exists_conj_mem`).
 In a σ-compact `T₁` topological group, every discrete subgroup is countable
 (`Subgroup.countable_of_discreteTopology`).
 
@@ -108,6 +111,24 @@ theorem countable_of_discreteTopology [IsTopologicalGroup G] [SigmaCompactSpace 
     Countable Γ :=
   have : SigmaCompactSpace Γ := Γ.isClosed_of_discreteTopology.sigmaCompactSpace
   countable_of_Lindelof_of_discrete
+
+/-- **Only finitely many conjugacy classes of a discrete subgroup meet a compact set.** Let `C` be a
+set of conjugacy classes of a discrete subgroup `Γ` of `G`, and let `K` and `D` be compact sets such
+that `x⁻¹ δ x ∈ K`, for `δ` in a class of `C`, is only possible for `x ∈ Γ D`. Then only finitely
+many classes in `C` have an element with a conjugate in `G` that lies in `K`. If `Γ \ G` is compact,
+there is such a set `D` for every `C` and `K`. -/
+theorem finite_setOf_conjClasses_exists_conj_mem [IsTopologicalGroup G]
+    {C : Set (ConjClasses Γ)} {K D : Set G} (hK : IsCompact K) (hD : IsCompact D)
+    (hCD : ∀ δ : Γ, ConjClasses.mk δ ∈ C → ∀ x : G, x⁻¹ * δ * x ∈ K → x ∈ (Γ : Set G) * D) :
+    {c ∈ C | ∃ δ : Γ, ConjClasses.mk δ = c ∧ ∃ x : G, x⁻¹ * δ * x ∈ K}.Finite := by
+  have hT := Γ.finite_preimage_coe_of_isCompact ((hD.mul hK).mul hD.inv)
+  refine (hT.image ConjClasses.mk).subset ?_
+  rintro _ ⟨hδC, δ, rfl, x, hx⟩
+  obtain ⟨β, hβ, d, hd, rfl⟩ := hCD δ hδC x hx
+  refine ⟨⟨β, hβ⟩⁻¹ * δ * ⟨β, hβ⟩, ?_, ConjClasses.mk_eq_mk_iff_isConj.2
+    (isConj_iff.2 ⟨⟨β, hβ⟩, by group⟩)⟩
+  refine ⟨d * ((β * d)⁻¹ * δ * (β * d)), Set.mul_mem_mul hd hx, d⁻¹, Set.inv_mem_inv.2 hd, ?_⟩
+  simp [mul_assoc]
 
 end Trace
 

@@ -24,6 +24,8 @@ integral identity also yields `χ(c M) = cⁿ χ(M)(c⁻¹ X)`.
 
 * `Matrix.charpoly_smul_comp_C_mul_X`: `χ(c • M)(c X) = cⁿ χ(M)`.
 * `Matrix.charpoly_smul_eq_scaleRoots`: `χ(c • M) = χ(M).scaleRoots c` for every `c : R`.
+* `Matrix.irreducible_charpoly_units_smul_iff`: scaling by a unit preserves irreducibility of the
+  characteristic polynomial.
 * `Matrix.charpoly_coeff_smul_mem_submodule`: if the `i`-th coefficients of the `χ(M_x)`, for a
   family of matrices `M_x`, lie in a given `R`-module of functions of `x`, so do those of the
   `χ(c • M_x)`, `c : R`.
@@ -96,6 +98,20 @@ theorem charpoly_coeff_smul_mem_submodule {R A S : Type*} [CommSemiring R] [Comm
   funext x
   rw [← algebraMap_smul A c (M x), charpoly_smul_eq_scaleRoots, coeff_scaleRoots,
     charpoly_natDegree_eq_dim, Pi.smul_apply, Algebra.smul_def, map_pow, mul_comm]
+
+/-- Scaling a matrix by a unit does not change whether its characteristic polynomial is
+irreducible. -/
+@[simp]
+theorem irreducible_charpoly_units_smul_iff (c : Rˣ) {M : Matrix n n R} :
+    Irreducible ((c : R) • M).charpoly ↔ Irreducible M.charpoly := by
+  -- Up to a unit, the polynomials correspond under the automorphism `X ↦ c X` of `R[X]`.
+  let := c.invertible
+  have he : algEquivCMulXAddC (c : R) 0 ((c : R) • M).charpoly =
+      C ((c : R) ^ Fintype.card n) * M.charpoly := by
+    rw [← charpoly_smul_comp_C_mul_X]
+    simp [comp_eq_aeval]
+  rw [← MulEquiv.irreducible_iff (algEquivCMulXAddC (c : R) 0), he,
+    irreducible_isUnit_mul (isUnit_C.2 (c.isUnit.pow _))]
 
 /-- Scaling matrices with the same characteristic polynomial by a common scalar preserves
 the equality of their characteristic polynomials. -/

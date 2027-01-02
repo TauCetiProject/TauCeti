@@ -86,6 +86,10 @@ element of an arithmetic subgroup of a reductive group.
   set `S`, the union of the conjugates of `S` is closed.
 * `Subgroup.exists_isOpen_isCompact_forall_exists_mul_mem`: an open neighbourhood of `1` inside a
   compact set, meeting every coset `g Γ`.
+* `Subgroup.compactSpace_quotient_subgroupOf_of_le_centralizer_of_subset_mul`: for a closed
+  subgroup `H` of the centralizer of an element of `Γ`, whose trace on `Γ` has finite index in that
+  of the centralizer, `H ⧸ (Γ ∩ H)` is compact if `H ⊆ Γ C` for a compact set `C`. Here `G ⧸ Γ` need
+  not be compact.
 * `Subgroup.compactSpace_quotient_subgroupOf_of_le_centralizer`: centralizers of elements of a
   discrete cocompact subgroup are cocompact.
 * `Subgroup.fg_of_compactSpace_quotient`: a discrete subgroup with compact coset space of a
@@ -228,15 +232,16 @@ theorem exists_isOpen_isCompact_forall_exists_mul_mem :
   rw [mul_inv_cancel_left]
   exact ⟨l, hl, 1, hV1, mul_one l⟩
 
-/-- **Centralizers in a discrete cocompact subgroup are cocompact.** Let `Γ` be a discrete subgroup
-of `G` with `G ⧸ Γ` compact and let `γ ∈ Γ`. For every closed subgroup `H` of the centralizer of `γ`
-in `G` whose trace on `Γ` has finite index in the centralizer of `γ` in `Γ`, the quotient of `H` by
-`Γ ∩ H` is compact. This applies to the centralizer itself, with index one. -/
-theorem compactSpace_quotient_subgroupOf_of_le_centralizer [DiscreteTopology Γ] {γ : G}
-    (hγ : γ ∈ Γ) {H : Subgroup G} (hH : IsClosed (H : Set G)) (hHγ : H ≤ centralizer {γ})
-    [H.IsFiniteRelIndex (Γ ⊓ centralizer {γ})] : CompactSpace (H ⧸ Γ.subgroupOf H) := by
-  obtain ⟨C, hC, hΓC⟩ :=
-    QuotientGroup.compactSpace_iff_exists_isCompact_coe_mul_eq_univ.1 ‹CompactSpace (G ⧸ Γ)›
+omit [LocallyCompactSpace G] [CompactSpace (G ⧸ Γ)] in
+/-- **Centralizers in a discrete subgroup, relative to a compact set.** Let `Γ` be a discrete
+subgroup of `G` and let `γ ∈ Γ`. Let `H` be a closed subgroup of the centralizer of `γ` in `G` whose
+trace on `Γ` has finite index in the centralizer of `γ` in `Γ`. If `H ⊆ Γ C` for a compact set `C`,
+then the quotient of `H` by `Γ ∩ H` is compact. The quotient `G ⧸ Γ` need not be compact: it is
+enough that the image of `H` in `Γ \ G` lies in a compact set. -/
+theorem compactSpace_quotient_subgroupOf_of_le_centralizer_of_subset_mul [DiscreteTopology Γ]
+    {γ : G} (hγ : γ ∈ Γ) {H : Subgroup G} (hH : IsClosed (H : Set G)) (hHγ : H ≤ centralizer {γ})
+    [H.IsFiniteRelIndex (Γ ⊓ centralizer {γ})] {C : Set G} (hC : IsCompact C)
+    (hHC : (H : Set G) ⊆ (Γ : Set G) * C) : CompactSpace (H ⧸ Γ.subgroupOf H) := by
   let S := Γ ⊓ centralizer {γ}
   have : (H.subgroupOf S).FiniteIndex := IsFiniteRelIndex.to_finiteIndex_subgroupOf
   -- only finitely many conjugates of `γ` by elements of `Γ` lie in the compact set `C γ C⁻¹`
@@ -254,7 +259,7 @@ theorem compactSpace_quotient_subgroupOf_of_le_centralizer [DiscreteTopology Γ]
     hH.isClosedEmbedding_subtypeVal.isCompact_preimage ((finite_range t).isCompact.mul hC)
   refine QuotientGroup.compactSpace_of_isCompact_subgroup_mul_eq_univ hD
     (eq_univ_of_forall fun h ↦ ?_)
-  obtain ⟨δ, hδ, c, hc, hh : δ * c = h⟩ := hΓC.ge (mem_univ (h : G))
+  obtain ⟨δ, hδ, c, hc, hh : δ * c = h⟩ := hHC h.property
   have hconj : δ⁻¹ * γ * δ = c * γ * c⁻¹ :=
     mul_mem_centralizer_singleton_iff.1 (hh ▸ hHγ h.property)
   let z : Z := ⟨δ⁻¹ * γ * δ, ⟨⟨δ, hδ⟩, rfl⟩,
@@ -267,6 +272,18 @@ theorem compactSpace_quotient_subgroupOf_of_le_centralizer [DiscreteTopology Γ]
     mul_inv_cancel_left _ _⟩
   refine ⟨t (_, z), mem_range_self (QuotientGroup.mk ⟨_, hs⟩, z), c, hc, ?_⟩
   simp [t, hη, ← hh, mul_assoc]
+
+/-- **Centralizers in a discrete cocompact subgroup are cocompact.** Let `Γ` be a discrete subgroup
+of `G` with `G ⧸ Γ` compact and let `γ ∈ Γ`. For every closed subgroup `H` of the centralizer of `γ`
+in `G` whose trace on `Γ` has finite index in the centralizer of `γ` in `Γ`, the quotient of `H` by
+`Γ ∩ H` is compact. This applies to the centralizer itself, with index one. -/
+theorem compactSpace_quotient_subgroupOf_of_le_centralizer [DiscreteTopology Γ] {γ : G}
+    (hγ : γ ∈ Γ) {H : Subgroup G} (hH : IsClosed (H : Set G)) (hHγ : H ≤ centralizer {γ})
+    [H.IsFiniteRelIndex (Γ ⊓ centralizer {γ})] : CompactSpace (H ⧸ Γ.subgroupOf H) := by
+  obtain ⟨C, hC, hΓC⟩ :=
+    QuotientGroup.compactSpace_iff_exists_isCompact_coe_mul_eq_univ.1 ‹CompactSpace (G ⧸ Γ)›
+  exact Γ.compactSpace_quotient_subgroupOf_of_le_centralizer_of_subset_mul hγ hH hHγ hC
+    (hΓC ▸ subset_univ _)
 
 /-- **A discrete subgroup with compact coset space of a connected group is finitely generated.**
 Let `G` be a connected locally compact group and `Γ` a discrete subgroup with `G ⧸ Γ` compact.

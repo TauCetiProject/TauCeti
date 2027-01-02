@@ -17,7 +17,8 @@ central exactly when it multiplies every vector by one unit scalar. This is the 
 kernel of an action of `GL n R` through its action on `n → R` is identified with the centre.
 
 The product of an entry of `g` and an entry of `g⁻¹` does not change when `g` is multiplied by a
-central matrix, so it is a function on `GL n R` modulo its centre.
+central matrix, so it is a function on `GL n R` modulo its centre. These functions separate the
+points of this quotient.
 
 For nonempty `n` the scalar matrix determines its entry, so the centre is isomorphic to `Rˣ`.
 
@@ -32,6 +33,8 @@ For nonempty `n` the scalar matrix determines its entry, so the centre is isomor
   is central exactly when it acts on `n → R` as a unit scalar.
 * `Matrix.GeneralLinearGroup.mul_apply_mul_inv_apply_of_mem_center`: the products of an entry of `g`
   and an entry of `g⁻¹` are invariant under multiplication of `g` by central matrices.
+* `Matrix.GeneralLinearGroup.inv_mul_mem_center_of_forall_apply_mul_inv_apply_eq`: conversely, two
+  matrices for which all these products agree differ by a central matrix.
 -/
 
 public section
@@ -63,6 +66,19 @@ theorem mul_apply_mul_inv_apply_of_mem_center (g : GL n R) {z : GL n R}
   rw [_root_.mul_inv_rev, ← map_inv]
   simp only [Units.val_mul, coe_scalar, scalar_apply, mul_diagonal, diagonal_mul]
   rw [mul_assoc, Units.mul_inv_cancel_left]
+
+/-- If all products of an entry of `g` and an entry of `g⁻¹` agree with those for `h`, then `g` and
+`h` differ by a central matrix. The products are the entries of the matrices of `x ↦ g x g⁻¹`. -/
+theorem inv_mul_mem_center_of_forall_apply_mul_inv_apply_eq {g h : GL n R}
+    (H : ∀ a i j b, g.val a i * (g⁻¹).val j b = h.val a i * (h⁻¹).val j b) :
+    g⁻¹ * h ∈ Subgroup.center (GL n R) := by
+  rw [mem_center_iff_val_mem_range_scalar, mem_range_scalar_iff_commute_single']
+  intro i j
+  have h1 : g.val * single i j 1 * (g⁻¹).val = h.val * single i j 1 * (h⁻¹).val := by
+    ext a b
+    simpa [Matrix.mul_apply, Matrix.single_apply, ite_and] using H a i j b
+  have h2 := congr((g⁻¹).val * $h1 * h.val)
+  simpa [mul_assoc, commute_iff_eq, SemiconjBy] using h2
 
 section Nonempty
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Charpoly.Quotient
+public import TauCeti.LinearAlgebra.Matrix.Krylov
 import Mathlib.Algebra.Star.Pi
 
 /-!
@@ -14,7 +15,10 @@ import Mathlib.Algebra.Star.Pi
 Let `g` be a square matrix over a field `K` that preserves a subspace of `K^n` other than `⊥` and
 `⊤`. Its characteristic polynomial, the product of those of `g` on the subspace and on the quotient
 (`LinearMap.not_irreducible_charpoly_of_le_comap`), is not irreducible. This file applies this to
-two kinds of subspaces.
+three kinds of subspaces.
+
+The span of `v, g v, g² v, …` is preserved by `g`. So if the characteristic polynomial of `g` is
+irreducible and `v ≠ 0`, then the vectors `v, g v, …, g ^ (n - 1) v` form a basis of `K^n`.
 
 If `g x = x ω` for square matrices `x ≠ 0` and `ω`, then `g` preserves the range of `x`. So if the
 characteristic polynomial of `g` is irreducible, then `x` is invertible.
@@ -25,6 +29,10 @@ defines on `K^n`. A nonzero subspace `W` on which this form vanishes is not all 
 
 ## Main results
 
+* `Matrix.krylov_eq_top_of_irreducible_charpoly` and
+  `Matrix.linearIndependent_pow_mulVec_of_irreducible_charpoly`: if `g` has irreducible
+  characteristic polynomial and `v ≠ 0`, the vectors `v, g v, …, g ^ (n - 1) v` span `K^n` and are
+  linearly independent.
 * `Matrix.det_ne_zero_of_irreducible_charpoly_of_mul_eq_mul`: if `g` has irreducible characteristic
   polynomial and `g x = x ω` with `x ≠ 0`, then `x` is invertible.
 * `Matrix.not_irreducible_charpoly_of_isotropic`: for a nonzero `J`, a matrix `g` with
@@ -58,6 +66,32 @@ theorem det_ne_zero_of_irreducible_charpoly_of_mul_eq_mul {g x ω : Matrix n n K
     exact g.mulVecLin.not_irreducible_charpoly_of_le_comap hle hbot htop (by simpa using hg)
   rw [← det_mulVecLin]
   exact (LinearMap.isUnit_det _ ((LinearMap.isUnit_iff_range_eq_top _).2 htop)).ne_zero
+
+/-- **Every nonzero vector is cyclic for a matrix with irreducible characteristic polynomial**: the
+vectors `v, A v, …, A ^ (n - 1) v` span `K^n` if `v ≠ 0`. -/
+theorem krylov_eq_top_of_irreducible_charpoly {A : Matrix n n K} (hA : Irreducible A.charpoly)
+    {v : n → K} (hv : v ≠ 0) : krylov A v (Fintype.card n) = ⊤ := by
+  have : Nonempty n := by
+    by_contra h
+    exact hv (have := not_nonempty_iff.1 h; Subsingleton.elim _ _)
+  have hmem := self_mem_krylov (A := A) (r := v) (Fintype.card_pos (α := n))
+  have hsucc : krylov A v (Fintype.card n + 1) = krylov A v (Fintype.card n) :=
+    (Submodule.eq_of_le_of_finrank_eq (krylov_mono A v (Nat.le_succ _)) (by
+      rw [finrank_krylov A v (Fintype.card n + 1),
+        min_eq_right ((finrank_krylov_le A v _).trans (Nat.le_succ _))])).symm
+  by_contra htop
+  refine A.mulVecLin.not_irreducible_charpoly_of_le_comap (W := krylov A v (Fintype.card n))
+    (fun w hw ↦ mulVec_mem_krylov_of_krylov_succ_eq hsucc hw) (fun h ↦ hv ?_) htop
+    (by simpa using hA)
+  simpa [h] using hmem
+
+/-- If `A` has irreducible characteristic polynomial and `v ≠ 0`, then the vectors
+`v, A v, …, A ^ (n - 1) v` are linearly independent. -/
+theorem linearIndependent_pow_mulVec_of_irreducible_charpoly {A : Matrix n n K}
+    (hA : Irreducible A.charpoly) {v : n → K} (hv : v ≠ 0) :
+    LinearIndependent K fun i : Fin (Fintype.card n) ↦ A ^ (i : ℕ) *ᵥ v := by
+  rw [linearIndependent_pow_mulVec_iff, krylov_eq_top_of_irreducible_charpoly hA hv]
+  simp
 
 variable [StarRing K]
 

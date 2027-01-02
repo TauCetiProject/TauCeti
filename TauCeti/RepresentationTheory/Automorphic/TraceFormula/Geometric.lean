@@ -11,10 +11,11 @@ public import TauCeti.RepresentationTheory.Automorphic.Kernel
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Discrete
 import TauCeti.Topology.Algebra.Group.Cocompact
 import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 import TauCeti.Topology.Algebra.Group.Quotient.RightRel
 
 /-!
-# The geometric side of the trace formula for a compact quotient
+# The geometric side of the trace formula
 
 Let `Γ` be a discrete subgroup of a second countable locally compact Hausdorff group `G` with
 `Γ \ G` compact, and let `f` be a continuous function of compact support on `G`, with automorphic
@@ -32,8 +33,17 @@ The sum of `‖f (x⁻¹ δ x)‖` over `δ ∈ Γ` has finite integral over `Γ
 bounded on the compact space `(Γ \ G) × (Γ \ G)`. This justifies integrating the kernel term by term
 and grouping the terms by conjugacy class.
 
+If `Γ \ G` is not compact, the same expansion holds for the part of the kernel given by a set `C` of
+conjugacy classes of `Γ`, as soon as the elements `x` for which `x⁻¹ δ x`, with `δ` in a class of
+`C`, lies in the support of `f` are contained in `Γ D` for a compact set `D`. This is proved first,
+and the case of a compact quotient follows from it. For `GLₙ` over a number field it applies to the
+classes of the matrices with irreducible characteristic polynomial.
+
 ## Main results
 
+* `Subgroup.lintegral_tsum_enorm_conj_lt_top_of_forall_mem_mul` and
+  `Subgroup.hasSum_orbitalIntegral_integral_tsum_conj_of_forall_mem_mul`: absolute convergence and
+  the expansion for a set of conjugacy classes, when `Γ \ G` need not be compact.
 * `Subgroup.lintegral_tsum_enorm_conj_lt_top`: the sum of `‖f (x⁻¹ δ x)‖` over `δ ∈ Γ` has finite
   integral over `Γ \ G`.
 * `Subgroup.hasSum_orbitalIntegral_integral_automorphicKernel_diag`: the displayed formula.
@@ -58,32 +68,143 @@ public section
 
 open MeasureTheory Measure MulAction Set
 
-open scoped ENNReal
+open scoped ENNReal Pointwise
 
 namespace Subgroup
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
   [SecondCountableTopology G] [T2Space G] [MeasurableSpace G] [BorelSpace G]
-  (Γ : Subgroup G) [DiscreteTopology Γ] [CompactSpace (orbitRel.Quotient Γ G)]
-  (μ : Measure G) [μ.IsHaarMeasure] {E : Type*} [NormedAddCommGroup E] {f : G → E}
+  (Γ : Subgroup G) [DiscreteTopology Γ] (μ : Measure G) [μ.IsHaarMeasure]
+  {E : Type*} [NormedAddCommGroup E] {f : G → E}
 
+/-- **Absolute convergence of a part of the trace formula.** Let `S` be a set of elements of `Γ`,
+and let `D` be a compact set such that `f (x⁻¹ δ x) ≠ 0` with `δ ∈ S` is only possible for
+`x ∈ Γ D`. Then the sum of `‖f (x⁻¹ δ x)‖` over `δ ∈ S` has finite integral over `Γ \ G`, for `f`
+continuous of compact support. The quotient `Γ \ G` need not be compact. -/
+theorem lintegral_tsum_enorm_conj_lt_top_of_forall_mem_mul {S : Set Γ} {D : Set G}
+    (hD : IsCompact D) (hSD : ∀ δ ∈ S, ∀ x, f (x⁻¹ * δ * x) ≠ 0 → x ∈ (Γ : Set G) * D)
+    (hf : Continuous f) (hc : HasCompactSupport f) :
+    ∫⁻ x, ∑' δ : S, ‖f (x⁻¹ * (δ : Γ) * x)‖ₑ ∂Γ.cutoffMeasure μ < ∞ := by
+  -- On `Γ D` the sum is at most the value on the diagonal of the kernel of `‖f‖`, which is bounded
+  -- on the image of `D`. Off `Γ D` the sum is zero.
+  have hK : Continuous fun x : G ↦ Γ.automorphicKernel (fun z ↦ ‖f z‖) ⟦x⟧ ⟦x⟧ :=
+    (Γ.continuous_automorphicKernel hf.norm hc.norm).comp
+      (continuous_quot_mk.prodMk continuous_quot_mk)
+  obtain ⟨C, hC⟩ := (hD.image hK).bddAbove
+  refine (lintegral_mono (g := ((Γ : Set G) * D).indicator fun _ ↦ ENNReal.ofReal C)
+    fun x ↦ ?_).trans_lt ((lintegral_indicator_const_le _ _).trans_lt
+      (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
+        (Γ.cutoffMeasure_coe_mul_lt_top_of_isCompact hD)))
+  by_cases hx : x ∈ (Γ : Set G) * D
+  swap
+  · rw [indicator_of_notMem hx, nonpos_iff_eq_zero, tsum_eq_zero_iff]
+    exact fun δ ↦ eNorm_eq_zero.2 (by_contra fun h ↦ hx (hSD δ δ.property x h))
+  rw [indicator_of_mem hx]
+  refine (tsum_comp_le_tsum_of_injective Subtype.val_injective
+    fun δ : Γ ↦ ‖f (x⁻¹ * δ * x)‖ₑ).trans ?_
+  have h := Γ.hasSum_automorphicKernel hc.norm x x
+  simp only [← ofReal_norm]
+  rw [← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ norm_nonneg _) h.summable, h.tsum_eq]
+  refine ENNReal.ofReal_le_ofReal ?_
+  obtain ⟨γ, hγ, d, hd, rfl⟩ := hx
+  have hq : (⟦γ * d⟧ : orbitRel.Quotient Γ G) = ⟦d⟧ := Quotient.sound ⟨⟨γ, hγ⟩, rfl⟩
+  exact hq ▸ hC ⟨d, hd, rfl⟩
+
+variable [NormedSpace ℝ E] [SecondCountableTopology E]
+
+/-- **The geometric expansion of a part of the trace formula.** Let `C` be a set of conjugacy
+classes of `Γ`, and let `f` be continuous of compact support. Suppose that there is a compact set
+`D` such that `f (x⁻¹ δ x) ≠ 0`, for `δ` in a class of `C`, is only possible for `x ∈ Γ D`. Choose a
+representative `γ c` of each class `c ∈ C`, a closed subgroup `H c` of its centralizer in `G` whose
+trace on `Γ` has finite index in the centralizer of `γ c` in `Γ`, and a Haar measure `η c` on `H c`.
+The integral over `Γ \ G` of the sum of `f (x⁻¹ δ x)` over the elements `δ` of the classes in `C` is
+the unconditionally convergent sum over `c ∈ C` of the inverse of this index, times the volume of
+`(Γ ∩ H c) \ H c`, times the integral of `f` against the orbital measure of `γ c` for `H c`.
+
+The quotient `Γ \ G` need not be compact. If some conjugate of `γ c` meets the support of `f`, then
+`(Γ ∩ H c) \ H c` is compact; otherwise the term of `c` is zero. -/
+theorem hasSum_orbitalIntegral_integral_tsum_conj_of_forall_mem_mul
+    {C : Set (ConjClasses Γ)} {D : Set G} (hD : IsCompact D)
+    (hCD : ∀ δ : Γ, ConjClasses.mk δ ∈ C → ∀ x, f (x⁻¹ * δ * x) ≠ 0 → x ∈ (Γ : Set G) * D)
+    (hf : Continuous f) (hc : HasCompactSupport f)
+    {γ : C → Γ} (hγ : ∀ c, ConjClasses.mk (γ c) = c) {H : C → Subgroup G}
+    (hH : ∀ c, IsClosed (H c : Set G)) (hHγ : ∀ c, H c ≤ centralizer {(γ c : G)})
+    [∀ c, (H c).IsFiniteRelIndex (Γ ⊓ centralizer {(γ c : G)})]
+    (η : ∀ c, Measure (H c)) [∀ c, (η c).IsHaarMeasure] :
+    HasSum (fun c ↦ ((H c).relIndex (Γ ⊓ centralizer {(γ c : G)}) : ℝ)⁻¹ •
+        (covolume (Γ.subgroupOf (H c)) (H c) (η c)).toReal •
+          ∫ z, f z ∂μ.orbitalMeasure (η c) (hHγ c))
+      (∫ x, ∑' δ : ConjClasses.mk ⁻¹' C, f (x⁻¹ * (δ : Γ) * x) ∂Γ.cutoffMeasure μ) := by
+  by_cases hE : CompleteSpace E
+  swap
+  · simp [integral_of_not_completeSpace hE]
+  borelize E
+  have : Countable Γ := Γ.countable_of_discreteTopology
+  have h_fin := Γ.lintegral_tsum_enorm_conj_lt_top_of_forall_mem_mul μ
+    (S := ConjClasses.mk ⁻¹' C) hD hCD hf hc
+  have h_sum := hasSum_integral_tsum_conjugatesOf (μ := Γ.cutoffMeasure μ) (C := C)
+    (F := fun (δ : Γ) x ↦ f (x⁻¹ * δ * x)) (γ := γ) hγ
+    (fun δ _ ↦ Continuous.aestronglyMeasurable (by fun_prop)) h_fin.ne
+  refine h_sum.congr_fun fun c ↦ ?_
+  have hcC {δ : Γ} (hδ : δ ∈ conjugatesOf (γ c)) : ConjClasses.mk δ ∈ C := by
+    rw [← ConjClasses.mk_eq_mk_iff_isConj.2 hδ, hγ]; exact c.property
+  have : IsClosed (H c : Set G) := hH c
+  have := (hH c).isClosedEmbedding_subtypeVal.locallyCompactSpace
+  by_cases h0 : ∃ x, f (x⁻¹ * γ c * x) ≠ 0
+  swap
+  · -- no conjugate of `γ c` meets the support of `f`, and both sides are zero
+    push Not at h0
+    have h0' (x : G) (δ : conjugatesOf (γ c)) : f (x⁻¹ * (δ : Γ) * x) = 0 := by
+      obtain ⟨y, hy⟩ := isConj_iff.1 δ.property
+      have := h0 (y⁻¹ * x)
+      rw [← hy]
+      simpa [mul_assoc] using this
+    rw [Measure.integral_orbitalMeasure μ (η c) (hHγ c) hf.aestronglyMeasurable]
+    simp [h0, h0']
+  -- the quotient of `H c` by its trace on `Γ` is compact, so `H c` is unimodular
+  obtain ⟨y, hy⟩ := h0
+  have hHD : (H c : Set G) ⊆ (Γ : Set G) * (D * {y⁻¹}) := fun h hh ↦ by
+    have hcomm : h * γ c = γ c * h := mem_centralizer_singleton_iff.1 (hHγ c hh)
+    have hconj : (h * y)⁻¹ * γ c * (h * y) = y⁻¹ * γ c * y := by
+      simp only [mul_inv_rev, mul_assoc]
+      rw [← mul_assoc _ h, ← hcomm]
+      simp [mul_assoc]
+    rw [← mul_assoc]
+    exact ⟨h * y, hCD (γ c) (hcC (mem_conjugatesOf_self)) _ (hconj ▸ hy), y⁻¹, rfl, by simp⟩
+  have := Γ.compactSpace_quotient_subgroupOf_of_le_centralizer_of_subset_mul (γ c).property
+    (hH c) (hHγ c) (hD.mul isCompact_singleton) hHD
+  have := (Γ.subgroupOf (H c)).isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure (μ := η c)
+  have h_fin_class :
+      ∫⁻ x, ∑' δ : conjugatesOf (γ c), ‖f (x⁻¹ * δ * x)‖ₑ ∂Γ.cutoffMeasure μ < ∞ :=
+    (lintegral_mono fun x ↦ tsum_comp_le_tsum_of_injective
+      (Set.inclusion_injective fun δ hδ ↦ hcC hδ)
+      fun δ : ConjClasses.mk ⁻¹' C ↦ ‖f (x⁻¹ * (δ : Γ) * x)‖ₑ).trans_lt h_fin
+  exact (Γ.integral_tsum_conjugatesOf_eq_smul_integral_orbitalMeasure μ hf.measurable (γ c)
+    h_fin_class (hH c) (hHγ c) (η c)).symm
+
+section Compact
+
+variable [CompactSpace (orbitRel.Quotient Γ G)]
+
+omit [SecondCountableTopology G] [T2Space G] [MeasurableSpace G] [BorelSpace G]
+  [DiscreteTopology Γ] in
+private theorem exists_isCompact_coe_mul_eq_univ : ∃ D : Set G, IsCompact D ∧
+    (Γ : Set G) * D = univ := by
+  have : CompactSpace (G ⧸ Γ) :=
+    (QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel Γ).compactSpace
+  exact QuotientGroup.compactSpace_iff_exists_isCompact_coe_mul_eq_univ.1 this
+
+omit [NormedSpace ℝ E] [SecondCountableTopology E] in
 /-- **Absolute convergence on the diagonal.** For `Γ \ G` compact and `f` continuous of compact
 support, the sum of `‖f (x⁻¹ δ x)‖` over `δ ∈ Γ` has finite integral over `Γ \ G`. -/
 theorem lintegral_tsum_enorm_conj_lt_top (hf : Continuous f) (hc : HasCompactSupport f) :
     ∫⁻ x, ∑' δ : Γ, ‖f (x⁻¹ * δ * x)‖ₑ ∂Γ.cutoffMeasure μ < ∞ := by
-  have : CompactSpace (G ⧸ Γ) :=
-    (QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel Γ).compactSpace
-  have hK := Γ.continuous_automorphicKernel hf.norm hc.norm
-  obtain ⟨C, hC⟩ := (isCompact_range hK).bddAbove
-  refine (lintegral_mono (g := fun _ ↦ ENNReal.ofReal C) fun x ↦ ?_).trans_lt
-    (lintegral_const_lt_top ENNReal.ofReal_ne_top)
-  have h := Γ.hasSum_automorphicKernel hc.norm x x
-  simp only [← ofReal_norm]
-  rw [← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ norm_nonneg _) h.summable, h.tsum_eq]
-  exact ENNReal.ofReal_le_ofReal (hC ⟨(⟦x⟧, ⟦x⟧), rfl⟩)
+  obtain ⟨D, hD, hΓD⟩ := Γ.exists_isCompact_coe_mul_eq_univ
+  simpa only [fun x ↦ tsum_univ fun δ : Γ ↦ ‖f (x⁻¹ * δ * x)‖ₑ] using
+    Γ.lintegral_tsum_enorm_conj_lt_top_of_forall_mem_mul μ (S := univ) hD
+      (fun _ _ x _ ↦ hΓD ▸ mem_univ x) hf hc
 
-variable [NormedSpace ℝ E] [SecondCountableTopology E]
-  (ν : Measure (orbitRel.Quotient Γ G)) [QuotientMeasureEqMeasurePreimage μ ν]
+variable (ν : Measure (orbitRel.Quotient Γ G)) [QuotientMeasureEqMeasurePreimage μ ν]
 
 /-- **The geometric side of the trace formula for a compact quotient.** Let `Γ` be discrete with
 `Γ \ G` compact, and let `f` be continuous of compact support. Choose a representative `γ c` of each
@@ -102,14 +223,7 @@ theorem hasSum_orbitalIntegral_integral_automorphicKernel_diag (hf : Continuous 
         (covolume (Γ.subgroupOf (H c)) (H c) (η c)).toReal •
           ∫ z, f z ∂μ.orbitalMeasure (η c) (hHγ c))
       (∫ x, Γ.automorphicKernel f x x ∂ν) := by
-  by_cases hE : CompleteSpace E
-  swap
-  · simp [integral_of_not_completeSpace hE]
-  borelize E
-  have : CompactSpace (G ⧸ Γ) :=
-    (QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel Γ).compactSpace
   have : Countable Γ := Γ.countable_of_discreteTopology
-  have h_fin := Γ.lintegral_tsum_enorm_conj_lt_top μ hf hc
   -- the diagonal integral of the kernel, on representatives
   have h_diag : ∫ x, Γ.automorphicKernel f x x ∂ν =
       ∫ x, ∑' δ : Γ, f (x⁻¹ * δ * x) ∂Γ.cutoffMeasure μ := by
@@ -118,26 +232,13 @@ theorem hasSum_orbitalIntegral_integral_automorphicKernel_diag (hf : Continuous 
     rw [← Γ.quotientMeasure_count_eq μ ν,
       integral_quotientMeasure h_cont.aestronglyMeasurable]
     simp only [automorphicKernel_mk]
-  -- group the elements of `Γ` by conjugacy class
-  have h_sum := hasSum_integral_tsum_conjugatesOf (μ := Γ.cutoffMeasure μ) (C := univ)
-    (F := fun (δ : Γ) x ↦ f (x⁻¹ * δ * x)) (γ := fun c ↦ γ c) (fun c ↦ hγ c)
-    (fun δ _ ↦ Continuous.aestronglyMeasurable (by fun_prop))
-    (by simpa only [preimage_univ, fun x ↦ tsum_univ fun δ : Γ ↦ ‖f (x⁻¹ * δ * x)‖ₑ]
-      using h_fin.ne)
+  obtain ⟨D, hD, hΓD⟩ := Γ.exists_isCompact_coe_mul_eq_univ
+  have h_sum := Γ.hasSum_orbitalIntegral_integral_tsum_conj_of_forall_mem_mul μ (C := univ) hD
+    (fun _ _ x _ ↦ hΓD ▸ mem_univ x) hf hc (γ := fun c ↦ γ c) (fun c ↦ hγ c)
+    (H := fun c ↦ H c) (fun c ↦ hH c) (fun c ↦ hHγ c) (fun c ↦ η c)
   simp only [preimage_univ, fun x ↦ tsum_univ fun δ : Γ ↦ f (x⁻¹ * δ * x)] at h_sum
   rw [h_diag]
-  refine ((Equiv.Set.univ _).symm.hasSum_iff.2 h_sum).congr_fun fun c ↦ ?_
-  have h_fin_class :
-      ∫⁻ x, ∑' δ : conjugatesOf (γ c), ‖f (x⁻¹ * δ * x)‖ₑ ∂Γ.cutoffMeasure μ < ∞ :=
-    (lintegral_mono fun x ↦ tsum_comp_le_tsum_of_injective Subtype.val_injective
-      fun δ : Γ ↦ ‖f (x⁻¹ * δ * x)‖ₑ).trans_lt h_fin
-  -- the quotient of `H c` by its trace on `Γ` is compact, so `H c` is unimodular
-  have : IsClosed (H c : Set G) := hH c
-  have := (hH c).isClosedEmbedding_subtypeVal.locallyCompactSpace
-  have := Γ.compactSpace_quotient_subgroupOf_of_le_centralizer (γ c).property (hH c) (hHγ c)
-  have := (Γ.subgroupOf (H c)).isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure (μ := η c)
-  exact (Γ.integral_tsum_conjugatesOf_eq_smul_integral_orbitalMeasure μ hf.measurable (γ c)
-    h_fin_class (hH c) (hHγ c) (η c)).symm
+  exact (Equiv.Set.univ _).symm.hasSum_iff.2 h_sum
 
 /-- **The geometric side, for full centralizers.** The integral of the automorphic kernel of `f`
 over the diagonal of the compact space `Γ \ G` is the unconditionally convergent sum over the
@@ -156,5 +257,7 @@ theorem hasSum_orbitalIntegral_centralizer_integral_automorphicKernel_diag (hf :
     ⟨by simp [h_index]⟩
   simpa [h_index] using Γ.hasSum_orbitalIntegral_integral_automorphicKernel_diag μ ν hf hc hγ
     (H := fun c ↦ centralizer {(γ c : G)}) (fun _ ↦ isClosed_centralizer _) (fun _ ↦ le_rfl) η
+
+end Compact
 
 end Subgroup
