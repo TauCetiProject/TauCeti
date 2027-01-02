@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Algebra
+public import Mathlib.Algebra.Category.ModuleCat.Algebra
 public import TauCeti.RepresentationTheory.GKModule.Category
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Archimedean.Action
 public import TauCeti.RingTheory.Idempotented.NondegMod
@@ -162,19 +162,20 @@ def homOfMapSMul (hM : M.IsCompatible (complexLieSubtype I J K : GroupLieAlgebra
       map_add' v w := by rw [GKCarrier.val_add, map_add]
       map_smul' c v := by
         obtain ⟨T, -, hT⟩ := hX' v
-        rw [← hT, ← smul_assoc, ← Unitization.inr_smul, hf', hf', map_smul, LinearMap.smul_apply,
-          RingHom.id_apply] }
+        rw [← hT, ← smul_assoc]
+        simp only [← Unitization.inr_smul, hf', map_smul, LinearMap.smul_apply, RingHom.id_apply] }
   have hg (v : GKCarrier hX) : g v = f v.val := by simp [g]
   { toLinearMap := g
     map_lie' {x v} := by
       obtain ⟨T, -, hT⟩ := hX' v
-      rw [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, hg, hg,
-        ← UniversalEnvelopingAlgebra.representation_ι_apply ℂ,
-        ← UniversalEnvelopingAlgebra.representation_ι_apply ℂ, ← hT, representation_smul, hf', hf',
+      rw [← hT]
+      simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, hg,
+        ← UniversalEnvelopingAlgebra.representation_ι_apply ℂ, representation_smul, hf',
         heckeAlgebraAction_ofEnvelopingAlgebra_mul]
     map_ρ k v := by
       obtain ⟨T, -, hT⟩ := hX' v
-      rw [LieModuleHom.coe_mk, hg, hg, ← hT, gkModule_ρ_apply_smul, hf', hf',
+      rw [← hT]
+      simp only [LieModuleHom.coe_mk, hg, gkModule_ρ_apply_smul, hf',
         heckeAlgebraAction_delta_mul] }
 
 @[simp]
@@ -317,31 +318,30 @@ variable {N : Type*} [AddCommGroup N] [Module (Unitization ℂ (archimedeanHecke
   {hM : IsNondegenerate ℂ (archimedeanHeckeAlgebra I K) M}
   {hN : IsNondegenerate ℂ (archimedeanHeckeAlgebra I K) N}
 
-omit [I.Boundaryless] in
-/-- The element `u * (a · dk)` acts by first integrating the action of `K` against `a` and then
-applying `u`. -/
-theorem ofTensor_tmul_smul [IsTopologicalGroup G] [MeasurableSpace K] [BorelSpace K]
-    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
-    (a : representativeSubmodule ℂ K) (v : GKCarrier hM) :
-    ((ofTensor I K (u ⊗ₜ a) : archimedeanHeckeAlgebra I K) :
-        Unitization ℂ (archimedeanHeckeAlgebra I K)) • v =
-      UniversalEnvelopingAlgebra.representation ℂ _ _ u
-        ((isContinuousGFinite_gkModule hM).heckeAction (.toConv a) v) := by
-  rw [heckeAction_gkModule, representation_smul]
-  congr 2
-  exact Subtype.ext (by simp)
+/-- To prove a statement about all elements of `H(𝔤, K)`, it is enough to prove it for the products
+`u * (a · dk)` and for sums. The measurable structure on `K`, which is needed to write `a · dk`, is
+chosen here. -/
+private theorem induction_ofTensor {p : archimedeanHeckeAlgebra I K → Prop}
+    (add : ∀ S T, p S → p T → p (S + T))
+    (tmul : ∀ [IsTopologicalGroup G] [MeasurableSpace K] [BorelSpace K]
+      (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
+      (a : representativeSubmodule ℂ K), p (ofTensor I K (u ⊗ₜ a)))
+    (T : archimedeanHeckeAlgebra I K) : p T := by
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  let _ : MeasurableSpace K := borel K
+  have : BorelSpace K := ⟨rfl⟩
+  obtain ⟨z, rfl⟩ := ofTensor_surjective I K T
+  induction z using TensorProduct.inductionOn with
+  | add y z hy hz => exact map_add (ofTensor I K) y z ▸ add _ _ hy hz
+  | tmul u a => exact tmul u a
 
 /-- **A morphism of `(𝔤, K)`-modules between nondegenerate modules is linear over `H(𝔤, K)`.** -/
 theorem map_inr_smul (φ : (gkModule hM).Hom (gkModule hN)) (T : archimedeanHeckeAlgebra I K)
     (v : GKCarrier hM) :
     φ ((T : Unitization ℂ (archimedeanHeckeAlgebra I K)) • v) =
       (T : Unitization ℂ (archimedeanHeckeAlgebra I K)) • φ v := by
-  have := topologicalGroup_of_lieGroup I ∞ (G := G)
-  let _ : MeasurableSpace K := borel K
-  have : BorelSpace K := ⟨rfl⟩
-  obtain ⟨z, rfl⟩ := ofTensor_surjective I K T
-  induction z using TensorProduct.inductionOn with
-  | add y z hy hz => simp only [map_add, Unitization.inr_add, add_smul, hy, hz]
+  induction T using induction_ofTensor with
+  | add S T hS hT => simp only [Unitization.inr_add, add_smul, map_add, hS, hT]
   | tmul u a =>
     have h := (isContinuousGFinite_gkModule hM).map_heckeAction (isContinuousGFinite_gkModule hN)
       φ.toIntertwiningMap (.toConv a) v
@@ -353,14 +353,10 @@ theorem map_inr_smul (φ : (gkModule hM).Hom (gkModule hN)) (T : archimedeanHeck
 theorem inr_smul_mem_gkSubmodule (P : GKSubmodule (gkModule hM)) (T : archimedeanHeckeAlgebra I K)
     {v : GKCarrier hM} (hv : v ∈ P) :
     (T : Unitization ℂ (archimedeanHeckeAlgebra I K)) • v ∈ P := by
-  have := topologicalGroup_of_lieGroup I ∞ (G := G)
-  let _ : MeasurableSpace K := borel K
-  have : BorelSpace K := ⟨rfl⟩
-  obtain ⟨z, rfl⟩ := ofTensor_surjective I K T
-  induction z using TensorProduct.inductionOn with
-  | add y z hy hz =>
-    rw [map_add, Unitization.inr_add, add_smul]
-    exact P.toLieSubmodule.add_mem hy hz
+  induction T using induction_ofTensor with
+  | add S T hS hT =>
+    rw [Unitization.inr_add, add_smul]
+    exact P.toLieSubmodule.add_mem hS hT
   | tmul u a =>
     have h : (isContinuousGFinite_gkModule hM).heckeAction (.toConv a) v ∈ P :=
       GKSubmodule.mem_toSubrepresentation.1 <| (isContinuousGFinite_gkModule hM).heckeAction_mem
@@ -439,8 +435,8 @@ section Equivalence
 
 open scoped ModuleCat.Algebra
 
--- The bodies of the two functors are exposed, so that the statements about the components of the
--- unit and the counit can identify the carriers of the composites.
+-- The bodies of the two functors and of the equivalence are exposed, so that the statements about
+-- the unit and the counit can identify the composites of the functors and their carriers.
 
 variable (I J K) in
 omit [I.Boundaryless] in
@@ -549,6 +545,13 @@ theorem moduleEquivUnitIso_hom_app_apply (M : NondegMod.{v} ℂ (archimedeanHeck
       toGKCarrier M.isNondegenerate m :=
   (rfl)
 
+/-- The inverse of the unit is the identity map of the module. -/
+@[simp↓]
+theorem moduleEquivUnitIso_inv_app_apply (M : NondegMod.{v} ℂ (archimedeanHeckeAlgebra I K))
+    (v : GKCarrier M.isNondegenerate) :
+    ((moduleEquivUnitIso I J K).inv.app M).hom.hom v = v.val :=
+  toGKCarrier_symm_apply M.isNondegenerate v
+
 variable (N) in
 /-- The identity map to a compatible `(𝔤, K)`-module from the `(𝔤, K)`-module of its module. This is
 not an instance of `TauCeti.GKModule.IsCompatible.ofGKModuleHeckeModule`: there the scalars `ℂ` act
@@ -603,10 +606,27 @@ theorem moduleEquivCounitIso_hom_app_apply
         (hM := ((ofCompatibleGKMod I J K).obj N).isNondegenerate) v :=
   counitObjIso_hom_apply N v
 
+variable (N) in
+/-- The inverse of the counit is the identity map of the `(𝔤, K)`-module. -/
+@[simp↓]
+theorem moduleEquivCounitIso_inv_app_apply (v : N.obj) :
+    ((moduleEquivCounitIso I J K).inv.app N).hom.hom v =
+      toGKCarrier (M := ((ofCompatibleGKMod I J K).obj N).obj)
+        ((ofCompatibleGKMod I J K).obj N).isNondegenerate v := by
+  have h := (ConcreteCategory.comp_apply ((moduleEquivCounitIso I J K).inv.app N).hom
+    ((moduleEquivCounitIso I J K).hom.app N).hom v).symm.trans
+      (congr(($((moduleEquivCounitIso I J K).inv_hom_id_app N)).hom.hom v).trans
+        (ConcreteCategory.id_apply v))
+  exact GKCarrier.ext <|
+    ((moduleEquivCounitIso_hom_app_apply N _).symm.trans h).trans
+      (val_toGKCarrier (M := ((ofCompatibleGKMod I J K).obj N).obj)
+        ((ofCompatibleGKMod I J K).obj N).isNondegenerate v).symm
+
 variable (I J K) in
 /-- **Nondegenerate modules over the archimedean Hecke algebra are compatible `(𝔤, K)`-modules**:
 the equivalence between the category of nondegenerate modules over `H(𝔤, K)` and the category of
 compatible `(𝔤, K)`-modules. -/
+@[expose]
 def moduleEquiv : NondegMod.{v} ℂ (archimedeanHeckeAlgebra I K) ≌
     CompatibleGKMod.{v} ((Lie.complexAd I G).comp K.subtype)
       (complexLieSubtype I J K : GroupLieAlgebra J K →ₗ[ℝ] _) where
@@ -632,6 +652,17 @@ theorem moduleEquiv_functor : (moduleEquiv I J K).functor = toCompatibleGKMod.{v
 /-- The inverse of the equivalence sends a `(𝔤, K)`-module to its module. -/
 @[simp]
 theorem moduleEquiv_inverse : (moduleEquiv I J K).inverse = ofCompatibleGKMod.{v} I J K :=
+  (rfl)
+
+/-- The unit of the equivalence is `TauCeti.archimedeanHeckeAlgebra.moduleEquivUnitIso`. -/
+@[simp]
+theorem moduleEquiv_unitIso : (moduleEquiv I J K).unitIso = moduleEquivUnitIso.{v} I J K :=
+  (rfl)
+
+/-- The counit of the equivalence is `TauCeti.archimedeanHeckeAlgebra.moduleEquivCounitIso`. -/
+@[simp]
+theorem moduleEquiv_counitIso :
+    (moduleEquiv I J K).counitIso = moduleEquivCounitIso.{v} I J K :=
   (rfl)
 
 end Equivalence

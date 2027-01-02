@@ -148,33 +148,24 @@ variable {R : Type*} [AddCommGroup R] [Module (Unitization ℂ (archimedeanHecke
   {hR : IsNondegenerate ℂ (archimedeanHeckeAlgebra I K) R}
   {f : GKCarrier hR →ₗ[ℂ] archimedeanHeckeAlgebra I K}
 
-omit [I.Boundaryless] [IsTopologicalGroup G] [MeasurableSpace K] [BorelSpace K] in
-private theorem map_representation_eq
+omit [I.Boundaryless] [IsTopologicalGroup G] [MeasurableSpace K] [BorelSpace K]
+  [IsScalarTower ℂ (Unitization ℂ (archimedeanHeckeAlgebra I K)) R] in
+/-- If an operator `F` on `R` is given by `F (T r) = (D * T) r` for a distribution `D`, then
+`f (F r) = D * f r`. -/
+private theorem map_eq_mul
     (hf : ∀ (T : archimedeanHeckeAlgebra I K) (r : GKCarrier hR),
       f ((T : Unitization ℂ (archimedeanHeckeAlgebra I K)) • r) = T * f r)
-    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) (r : GKCarrier hR) :
-    f (UniversalEnvelopingAlgebra.representation ℂ _ _ u r) =
-      ⟨ofEnvelopingAlgebra u * (f r : CompactlySupportedDistribution I G),
-        ofEnvelopingAlgebra_mul_mem_archimedeanHeckeAlgebra u (f r).property⟩ := by
+    {D : CompactlySupportedDistribution I G} {F : GKCarrier hR → GKCarrier hR}
+    (hD : ∀ T : archimedeanHeckeAlgebra I K,
+      D * (T : CompactlySupportedDistribution I G) ∈ archimedeanHeckeAlgebra I K)
+    (hF : ∀ (T : archimedeanHeckeAlgebra I K) (r : GKCarrier hR),
+      F ((T : Unitization ℂ (archimedeanHeckeAlgebra I K)) • r) =
+        ((⟨D * (T : CompactlySupportedDistribution I G), hD T⟩ : archimedeanHeckeAlgebra I K) :
+          Unitization ℂ (archimedeanHeckeAlgebra I K)) • r) (r : GKCarrier hR) :
+    f (F r) = ⟨D * (f r : CompactlySupportedDistribution I G), hD (f r)⟩ := by
   obtain ⟨S, -, hS⟩ := isNondegenerate_iff.1 (isNondegenerate_gkCarrier hR) r
-  refine Subtype.ext ?_
-  rw [← hS, representation_smul, hf, hf, NonUnitalSubalgebra.coe_mul]
-  dsimp only
-  rw [NonUnitalSubalgebra.coe_mul, mul_assoc]
-
-omit [I.Boundaryless] [IsTopologicalGroup G] [MeasurableSpace K] [BorelSpace K] in
-private theorem map_gkModule_ρ_eq
-    (hf : ∀ (T : archimedeanHeckeAlgebra I K) (r : GKCarrier hR),
-      f ((T : Unitization ℂ (archimedeanHeckeAlgebra I K)) • r) = T * f r)
-    (k : K) (r : GKCarrier hR) :
-    f ((gkModule hR).ρ k r) =
-      ⟨delta (I := I) (k : G) * (f r : CompactlySupportedDistribution I G),
-        delta_mul_mem_archimedeanHeckeAlgebra k.property (f r).property⟩ := by
-  obtain ⟨S, -, hS⟩ := isNondegenerate_iff.1 (isNondegenerate_gkCarrier hR) r
-  refine Subtype.ext ?_
-  rw [← hS, gkModule_ρ_apply_smul, hf, hf, NonUnitalSubalgebra.coe_mul]
-  dsimp only
-  rw [NonUnitalSubalgebra.coe_mul, mul_assoc]
+  rw [← hS, hF, hf, hf]
+  exact Subtype.ext <| by simp only [NonUnitalSubalgebra.coe_mul, mul_assoc]
 
 /-- The map `r ↦ f(r) v` to a compatible module, as a morphism of `(𝔤, K)`-modules. -/
 private def orbitHom
@@ -185,12 +176,13 @@ private def orbitHom
   toLinearMap := hM.linearAction.flip v ∘ₗ f
   map_lie' {x r} := by
     have h := hM.linearAction_ofEnvelopingAlgebra_mul (UniversalEnvelopingAlgebra.ι ℂ x) (f r) v
-    rw [← map_representation_eq hf, UniversalEnvelopingAlgebra.representation_ι_apply,
+    rw [← map_eq_mul hf _ (representation_smul hR _),
+      UniversalEnvelopingAlgebra.representation_ι_apply,
       UniversalEnvelopingAlgebra.representation_ι_apply] at h
     simpa using h
   map_ρ k r := by
     have h := hM.linearAction_delta_mul k (f r) v
-    rw [← map_gkModule_ρ_eq hf] at h
+    rw [← map_eq_mul hf _ (gkModule_ρ_apply_smul hR k)] at h
     simpa using h
 
 private theorem orbitHom_apply

@@ -25,9 +25,9 @@ distributions on `G`. This file constructs the comparison map
 
 out of the balanced tensor product of `TauCeti.HeckeTensor`, and proves that it is injective. So the
 only relations between the distributions `u * (a · dk)` are the balancing relations
-`u * ι X ⊗ a = u ⊗ X · a` for `X` in `𝔨`. When `G` has no boundary these distributions span
-`H(𝔤, K)` (`TauCeti.archimedeanHeckeAlgebra.ofTensor_surjective`), and the comparison map is an
-isomorphism.
+`u * ι X ⊗ a = u ⊗ X · a` for `X` in `𝔨`. When the model with corners `I` of `G` is boundaryless,
+these distributions span `H(𝔤, K)` (`TauCeti.archimedeanHeckeAlgebra.ofTensor_surjective`), and the
+comparison map is an isomorphism.
 
 The map is linear over `U(𝔤_ℂ)` and equivariant for right multiplication by `R(K)`. Left
 multiplication by the point mass at `k ∈ K` corresponds to `u ⊗ a ↦ Ad(k) u ⊗ k · a`. The map
