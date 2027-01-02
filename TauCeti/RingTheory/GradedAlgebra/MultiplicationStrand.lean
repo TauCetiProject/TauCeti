@@ -140,11 +140,16 @@ local notation "V" => G.piece 1
 local notation "C" => congrAlong G.opGradeZeroRingEquiv.toEquiv (G.oppositePieceEquiv 1)
   (G.oppositePieceEquiv 1) (G.oppositePieceEquiv_op_smul 1) (G.oppositePieceEquiv_smul 1)
 
-/-- Reversal followed by transport from the opposite base to the base of the opposite. -/
+/-- Reverse the two letters into the balanced tensor square of the opposite degree-one
+bimodule over the opposite degree-zero ring. Then `C` transports the base ring via
+`G.opGradeZeroRingEquiv` and both factors via `G.oppositePieceEquiv 1` to obtain the
+length-two strand of the opposite grading. -/
 def firstLetterStrandOppositeEquiv : G.firstLetterStrand 1 ≃ₗ[k] G.opposite.firstLetterStrand 1 :=
   (OppositeBimodule.tensorEquiv k S₀ V V).trans C
 
-/-- Reversal factors through the opposite bimodule and transport of the base ring. -/
+/-- On any sum of words, reversal first lands in the balanced tensor square of
+`OppositeBimodule k S₀ V` over `S₀ᵐᵒᵖ`. The map `C` applies `G.opGradeZeroRingEquiv` to
+the base and `G.oppositePieceEquiv 1` to each factor. -/
 theorem firstLetterStrandOppositeEquiv_apply (z : G.firstLetterStrand 1) :
     G.firstLetterStrandOppositeEquiv z = C (OppositeBimodule.tensorEquiv k S₀ V V z) := by
   rw [firstLetterStrandOppositeEquiv, LinearEquiv.trans_apply]

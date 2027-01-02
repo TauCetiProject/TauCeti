@@ -53,7 +53,10 @@ local notation "C" => congrAlong G.opGradeZeroRingEquiv.toEquiv (G.oppositePiece
     ← Submodule.coe_eq_zero, firstLetterMul_firstLetterStrandOppositeEquiv]
   simp
 
-/-- The quadratic relations of the opposite grading are the transported opposite relations. -/
+/-- The opposite relations lie in the balanced tensor square of the opposite degree-one
+bimodule over the opposite degree-zero ring. The map `C` transports the base ring via
+`G.opGradeZeroRingEquiv` and both factors via `G.oppositePieceEquiv 1`. It identifies these
+relations with the quadratic relations of the opposite grading. -/
 @[simp↓] theorem congrAlong_mem_opposite_degreeTwoRelations_iff
     (z : BalancedTensorProduct k S₀ᵐᵒᵖ (O V) (O V)) :
     C z ∈ G.opposite.degreeTwoRelations ↔ z ∈ oppositeRelations G.degreeTwoRelations := by
