@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 public import Mathlib.Topology.LocallyFinite
 public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.Analysis.Convex.Polyhedron.Basic
+public import TauCeti.Geometry.Convex.Polytope.Defs
 
 import TauCeti.Analysis.Convex.Exposed
 import TauCeti.Analysis.Convex.Polyhedron.Face
@@ -58,6 +59,12 @@ compact set with nonempty interior, so `E` is locally compact (Riesz). The numbe
 * `TauCeti.IsTessellation.faces_nonempty` and `TauCeti.IsTessellation.tessFaces_nonempty_iff`:
   in a space of dimension `d`, every cell of a tessellation has a `k`-face for every `k ≤ d`, so a
   tessellation has `k`-faces exactly for `k ≤ d`.
+* `TauCeti.self_mem_faces`: a nonempty compact set is its own face at the finrank of its
+  vector span.
+* `Set.Finite.faces`: finitely many exposed subsets imply
+  finitely many `k`-faces.
+* `TauCeti.IsConvexPolyhedron.finite_faces` and `Set.IsConvexPolytope.finite_faces`: nonempty
+  compact convex polyhedra and convex polytopes have finitely many `k`-faces.
 * `TauCeti.IsTessellation.countable` and `TauCeti.IsTessellation.countable_tessFaces`: a
   tessellation of a Hausdorff real topological vector space has countably many cells, and so,
   each cell being a polyhedron with finitely many faces, countably many `k`-faces.
@@ -116,6 +123,42 @@ def faces (k : ℕ) (K : NonemptyCompacts E) : Set (NonemptyCompacts E) :=
 theorem mem_faces {k : ℕ} {K F : NonemptyCompacts E} :
     F ∈ faces k K ↔ IsExposed ℝ (K : Set E) F ∧ finrank ℝ (vectorSpan ℝ (F : Set E)) = k :=
   Iff.rfl
+
+/-- Every nonempty compact set `K` is a `k`-face of itself when `k` is the finrank
+of its vector span. -/
+theorem self_mem_faces (K : NonemptyCompacts E) :
+    K ∈ faces (finrank ℝ (vectorSpan ℝ (K : Set E))) K :=
+  mem_faces.2 ⟨IsExposed.refl _, rfl⟩
+
+/-- If the exposed subsets of a nonempty compact set `K` form a finite set, then `K` has
+finitely many `k`-faces. -/
+theorem _root_.Set.Finite.faces {K : NonemptyCompacts E}
+    (h : {F | IsExposed ℝ (K : Set E) F}.Finite) (k : ℕ) : (faces k K).Finite :=
+  (h.preimage SetLike.coe_injective.injOn).subset fun _ hF => (mem_faces.1 hF).1
+
+/-- A nonempty compact convex polyhedron `K` has finitely many `k`-faces. -/
+theorem IsConvexPolyhedron.finite_faces {K : NonemptyCompacts E}
+    (hK : IsConvexPolyhedron (K : Set E)) (k : ℕ) : (faces k K).Finite :=
+  hK.finite_setOf_isExposed.faces k
+
+/-- A nonempty compact convex polytope `K` has finitely many `k`-faces in a real module
+equipped with a topology, including when the module is infinite-dimensional. -/
+theorem _root_.Set.IsConvexPolytope.finite_faces {K : NonemptyCompacts E}
+    (hK : IsConvexPolytope (K : Set E)) (k : ℕ) : (faces k K).Finite :=
+  hK.finite_setOf_isExposed.faces k
+
+/-- Forgetting the compact-set bundling identifies the `k`-faces of `K` with its nonempty
+exposed subsets whose vector spans have finrank `k`. -/
+@[simp]
+theorem image_coe_faces (k : ℕ) (K : NonemptyCompacts E) :
+    ((↑) : NonemptyCompacts E → Set E) '' faces k K =
+      {F | IsExposed ℝ (K : Set E) F ∧ F.Nonempty ∧ finrank ℝ (vectorSpan ℝ F) = k} := by
+  ext F
+  constructor
+  · rintro ⟨G, hG, rfl⟩
+    exact ⟨(mem_faces.mp hG).1, G.nonempty, (mem_faces.mp hG).2⟩
+  · rintro ⟨hF, hne, hdim⟩
+    exact ⟨⟨⟨F, hF.isCompact_of_isCompact K.isCompact⟩, hne⟩, mem_faces.mpr ⟨hF, hdim⟩, rfl⟩
 
 /-- The **`k`-faces of a set of cells** `T`: the `k`-faces of its cells. -/
 def tessFaces (k : ℕ) (T : Set (NonemptyCompacts E)) : Set (NonemptyCompacts E) :=
@@ -427,8 +470,7 @@ theorem finiteDimensional (hT : IsTessellation T) : FiniteDimensional ℝ E := b
 /-- A tessellation of a Hausdorff real topological vector space has countably many `k`-faces:
 it has countably many cells, each a polyhedron with finitely many faces. -/
 theorem countable_tessFaces (hT : IsTessellation T) (k : ℕ) : (tessFaces k T).Countable :=
-  hT.countable.biUnion fun _ hK ↦ (((hT.isConvexPolyhedron hK).finite_setOf_isExposed.preimage
-    fun _ _ _ _ h ↦ NonemptyCompacts.ext h).countable).mono fun _ hF ↦ (mem_faces.1 hF).1
+  hT.countable.biUnion fun _ hK ↦ ((hT.isConvexPolyhedron hK).finite_faces k).countable
 
 end TopologicalVectorSpace
 

@@ -320,6 +320,61 @@ theorem image_continuousAffineEquiv (hF : IsExposed 𝕜 P F) (e : V ≃ᴬ[𝕜
 
 end ContinuousAffineEquiv
 
+section Projection
+
+variable {𝕜 E : Type*} [Semiring 𝕜] [AddCommMonoid E]
+  [TopologicalSpace E] [Module 𝕜 E]
+
+variable [TopologicalSpace 𝕜] [Preorder 𝕜]
+
+/-- A function `f` with a continuous linear left inverse `g` on `K`
+maps exposed subsets `F` of `K` to exposed subsets of its image. -/
+theorem image_of_leftInvOn {W : Type*} [AddCommMonoid W] [TopologicalSpace W] [Module 𝕜 W]
+    {K F : Set E} (hF : IsExposed 𝕜 K F) {f : E → W} {g : W →L[𝕜] E}
+    (hgf : Set.LeftInvOn g f K) : IsExposed 𝕜 (f '' K) (f '' F) := by
+  intro hne
+  obtain ⟨l, hl⟩ := hF hne.of_image
+  refine ⟨l.comp g, ?_⟩
+  ext y
+  simp only [Set.mem_ofPred_eq, ContinuousLinearMap.comp_apply]
+  constructor
+  · rintro ⟨x, hx, rfl⟩
+    obtain ⟨hxK, hxmax⟩ := hl ▸ hx
+    refine ⟨⟨x, hxK, rfl⟩, ?_⟩
+    rintro _ ⟨z, hz, rfl⟩
+    rw [hgf hz, hgf hxK]
+    exact hxmax z hz
+  · rintro ⟨⟨x, hxK, rfl⟩, hmax⟩
+    refine ⟨x, ?_, rfl⟩
+    rw [hl]
+    refine ⟨hxK, fun z hz => ?_⟩
+    simpa only [hgf hz, hgf hxK] using hmax (f z) ⟨z, hz, rfl⟩
+
+end Projection
+
+section Compact
+
+variable {𝕜 E : Type*} [Semiring 𝕜] [Preorder 𝕜] [TopologicalSpace 𝕜]
+  [ClosedIciTopology 𝕜] [AddCommMonoid E] [TopologicalSpace E] [Module 𝕜 E]
+
+/-- An exposed subset `F` of a compact set `K` is compact when principal upper sets in the
+scalar space are closed. -/
+theorem isCompact_of_isCompact {K F : Set E} (hF : IsExposed 𝕜 K F) (hK : IsCompact K) :
+    IsCompact F := by
+  rcases F.eq_empty_or_nonempty with rfl | hne
+  · exact isCompact_empty
+  obtain ⟨l, hl⟩ := hF hne
+  have hc : IsClosed (⋂ z : K, l ⁻¹' Set.Ici (l z)) :=
+    isClosed_iInter fun _ => isClosed_Ici.preimage l.continuous
+  have heq : F = K ∩ ⋂ z : K, l ⁻¹' Set.Ici (l z) := by
+    rw [hl]
+    ext y
+    simp
+  rw [heq]
+  exact hK.inter_right hc
+
+end Compact
+
 end IsExposed
 
 namespace ContinuousLinearMap

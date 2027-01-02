@@ -25,6 +25,7 @@ The *rank* of a face is its dimension plus one, and the rank of the empty face i
 
 * `Set.Face P`: the poset of faces of `P`.
 * `Set.faceRank F`: the rank of a face, `0` for `∅` and `dim F + 1` otherwise.
+* `K.minExposedFace 𝕜 x`: the intersection of all exposed subsets of `K` containing `x`.
 
 ## Main results
 
@@ -140,5 +141,84 @@ theorem faceRank_strictMono [FiniteDimensional ℝ (vectorSpan ℝ P)] :
   (F.property.mono G.property.subset h.le).faceRank_lt fun he => h.ne (Subtype.ext he)
 
 end Face
+
+section MinExposedFace
+
+variable (𝕜 : Type*) [Semiring 𝕜] [Preorder 𝕜] [TopologicalSpace 𝕜]
+variable {X : Type*} [AddCommMonoid X] [Module 𝕜 X] [TopologicalSpace X]
+
+/-- The *minimal exposed face* of `K` at `x`: the intersection of all exposed subsets of `K`
+that contain `x`. If no such subset exists then it is the entire space. The intersection
+can fail to be exposed even at a point of `K`. For a point of a real convex polyhedron
+with continuous addition and scalar multiplication, it is the
+unique exposed face whose relative interior contains the point
+(`TauCeti.IsConvexPolyhedron.isExposed_and_mem_intrinsicInterior_iff_eq_minExposedFace`). -/
+def minExposedFace
+    (K : Set X) (x : X) : Set X :=
+  ⋂ F ∈ {F | IsExposed 𝕜 K F ∧ x ∈ F}, F
+
+/-- The minimal exposed face of `K` at `x` is the intersection of the exposed subsets of `K`
+containing `x`. -/
+theorem minExposedFace_def
+    (K : Set X) (x : X) :
+    K.minExposedFace 𝕜 x = ⋂ F ∈ {F | IsExposed 𝕜 K F ∧ x ∈ F}, F := (rfl)
+
+/-- A point lies in the minimal exposed face of `K` at `x` iff it lies in every exposed
+subset of `K` containing `x`. -/
+theorem mem_minExposedFace_iff
+    {K : Set X} {x y : X} :
+    y ∈ K.minExposedFace 𝕜 x ↔ ∀ F, IsExposed 𝕜 K F → x ∈ F → y ∈ F := by
+  rw [minExposedFace_def, mem_iInter₂]
+  exact ⟨fun h F hF hx => h F ⟨hF, hx⟩, fun h F hF => h F hF.1 hF.2⟩
+
+/-- The point `x` belongs to its minimal exposed face in `K`. -/
+@[simp]
+theorem mem_minExposedFace_self
+    (K : Set X) (x : X) : x ∈ K.minExposedFace 𝕜 x :=
+  (mem_minExposedFace_iff 𝕜).2 fun _ _ hx => hx
+
+variable {𝕜} in
+/-- The minimal exposed face at `x` is contained in every exposed face containing `x`. -/
+theorem _root_.IsExposed.minExposedFace_subset {K F : Set X} {x : X} (hF : IsExposed 𝕜 K F)
+    (hxF : x ∈ F) : K.minExposedFace 𝕜 x ⊆ F :=
+  fun _ hy => (mem_minExposedFace_iff 𝕜).mp hy F hF hxF
+
+/-- At a point outside `K`, no exposed subset of `K` contains the point, so the intersection
+defining the minimal exposed face is `univ`. -/
+@[simp]
+theorem minExposedFace_eq_univ_of_notMem {K : Set X} {x : X} (hx : x ∉ K) :
+    K.minExposedFace 𝕜 x = univ := by
+  refine eq_univ_of_forall fun _ => (mem_minExposedFace_iff 𝕜).mpr fun F hF hxF => ?_
+  obtain ⟨l, hl⟩ := hF ⟨x, hxF⟩
+  exact (hx (hl ▸ hxF).1).elim
+
+/-- If only finitely many exposed subsets of `P` contain a point `x` of `P`, its minimal
+exposed face is itself exposed. Ordered cancellation and continuity of scalar addition
+allow finite nonempty intersections of exposed sets. -/
+theorem Finite.isExposed_minExposedFace {𝕜 X : Type*} [Semiring 𝕜] [Preorder 𝕜]
+    [IsOrderedCancelAddMonoid 𝕜] [TopologicalSpace 𝕜] [ContinuousAdd 𝕜] [AddCommMonoid X]
+    [Module 𝕜 X] [TopologicalSpace X] {P : Set X} {x : X}
+    (hfin : {F | IsExposed 𝕜 P F ∧ x ∈ F}.Finite) (hx : x ∈ P) :
+    IsExposed 𝕜 P (P.minExposedFace 𝕜 x) := by
+  classical
+  have hP : IsExposed 𝕜 P P := by
+    intro _
+    exact ⟨0, by ext x; simp⟩
+  have hPmem : P ∈ (↑hfin.toFinset : Set (Set X)) :=
+    hfin.mem_toFinset.mpr ⟨hP, hx⟩
+  rw [minExposedFace_def, ← hfin.coe_toFinset, ← sInter_eq_biInter]
+  suffices h : IsExposed 𝕜 P (P ∩ ⋂₀ (hfin.toFinset : Set (Set X))) by
+    simpa only [inter_eq_right.mpr (sInter_subset_of_mem hPmem)] using h
+  have hs : ∀ F ∈ hfin.toFinset, IsExposed 𝕜 P F := fun _ hF => (hfin.mem_toFinset.mp hF).1
+  generalize hfin.toFinset = s at hs ⊢
+  induction s using Finset.induction_on with
+  | empty => simpa using hP
+  | insert F s _ ih =>
+    have hF := hs F (Finset.mem_insert_self _ _)
+    have hi := ih fun G hG => hs G (Finset.mem_insert_of_mem hG)
+    rw [Finset.coe_insert, Set.sInter_insert, Set.inter_left_comm P F]
+    simpa only [inter_self] using hF.inter_inter hi
+
+end MinExposedFace
 
 end Set
