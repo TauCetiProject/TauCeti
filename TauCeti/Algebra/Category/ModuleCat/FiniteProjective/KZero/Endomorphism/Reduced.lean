@@ -88,7 +88,7 @@ theorem of_zero_mul (x : EndKZero R) :
   suffices h : (AddMonoidHom.mulLeft (of (0 : Module.End R R)) : EndKZero R →+ EndKZero R) =
       (scalar 0).comp toSplitK0.toAddMonoidHom from DFunLike.congr_fun h x
   exact hom_ext fun M _ _ _ _ f ↦ by
-    simpa [scalar_one_right, -of_mul_of] using scalar_one_mul_of 0 f
+    simpa [scalar_one_right, -of_mul_of, -scalar_one_mul_of] using scalar_one_mul_of 0 f
 
 /-- Classes of zero endomorphisms lie in the ideal `EndKZero.zeroEndIdeal R`. -/
 theorem scalar_zero_mem_zeroEndIdeal (x : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory) :

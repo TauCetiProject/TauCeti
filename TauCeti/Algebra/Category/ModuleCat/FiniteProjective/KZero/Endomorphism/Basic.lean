@@ -361,6 +361,7 @@ theorem scalar_one_one : scalar (1 : R) 1 = 1 := by
   rw [scalar_one_right, one_smul, one_def]
 
 /-- Classes of homotheties multiply by multiplying the scalars and the module classes. -/
+@[simp]
 theorem scalar_mul_scalar (r s : R)
     (x y : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory) :
     scalar r x * scalar s y = scalar (r * s) (x * y) := by
@@ -376,6 +377,7 @@ theorem scalar_mul_scalar (r s : R)
   simp [smul_smul, TensorProduct.smul_tmul', mul_comm]
 
 /-- Multiplication by `[R, r]` scales endomorphisms by `r`. -/
+@[simp]
 theorem scalar_one_mul_of (r : R) {M : Type u} [AddCommGroup M] [Module R M] [Module.Finite R M]
     [Module.Projective R M] (f : Module.End R M) : scalar r 1 * of f = of (r • f) := by
   rw [scalar_one_right, of_mul_of]
