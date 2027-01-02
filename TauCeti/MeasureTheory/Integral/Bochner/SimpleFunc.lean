@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
-import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.MeasureTheory.Integral.Bochner.Fintype
 
 /-!
@@ -45,18 +44,6 @@ namespace MeasureTheory.SimpleFunc
 
 variable {X Z E : Type*} [MeasurableSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E]
   {μ : Measure X}
-
-/-- A scalar-weighted integral of a simple function lies in any submodule containing
-its values almost everywhere. The submodule need not be closed. -/
-theorem integral_smul_mem {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 E] (f : SimpleFunc X E)
-    {P : Submodule 𝕜 E} (hP : ∀ᵐ x ∂μ, f x ∈ P) (c : X → 𝕜) :
-    ∫ x, c x • f x ∂μ ∈ P := by
-  let S := Submodule.span 𝕜 (Set.range f ∩ P)
-  have : FiniteDimensional 𝕜 S :=
-    FiniteDimensional.span_of_finite 𝕜 (f.finite_range.subset Set.inter_subset_left)
-  refine (Submodule.span_le (p := P)).2 Set.inter_subset_right
-    (integral_mem_of_isClosed S.isClosed_of_finiteDimensional ?_)
-  exact hP.mono fun x hx ↦ S.smul_mem _ (Submodule.subset_span ⟨Set.mem_range_self x, hx⟩)
 
 /-- Integrating any function of a simple function against a finite measure gives the sum of its
 values weighted by the real measures of the original fibres. No regularity of `g` is required. -/

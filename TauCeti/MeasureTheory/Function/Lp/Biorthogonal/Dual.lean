@@ -10,11 +10,13 @@ public import TauCeti.Probability.Independence.Biorthogonal
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
+import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Normed.Operator.HomogeneousBound
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Atom
 import TauCeti.MeasureTheory.Function.Lp.Linfty.Approximation
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
 # The dual norm of a finite coefficient space
@@ -160,6 +162,25 @@ theorem enorm_sum_apply_le_jointDualNorm_mul_jointSumNorm (hf : jointDualNorm a 
     exact (hn.trans_le h).false
   · -- Normalize `x` to have joint sum norm one.
     exact ENNReal.le_mul_of_forall_enorm_mul_le 𝕜 h0 hx fun c hc ↦ key c hc.le
+
+/-- Precomposing a tuple of functionals with a continuous linear map increases its joint
+dual norm by at most the operator norm as a factor. -/
+theorem _root_.ContinuousLinearMap.jointDualNorm_comp_le {Z : Type*}
+    [NormedAddCommGroup Z] [NormedSpace 𝕜 Z] (T : X →L[𝕜] Z) (g : ι → StrongDual 𝕜 Z) :
+    jointDualNorm a p μ (fun i ↦ (g i).comp T) ≤ ‖T‖ₑ * jointDualNorm a p μ g := by
+  refine jointDualNorm_le_iff.2 fun x hx ↦ ?_
+  rcases eq_or_ne T 0 with rfl | hT
+  · simp
+  have hle : jointSumNorm a p μ (T ∘ x) ≤ ‖T‖ₑ := by
+    simp only [jointSumNorm_def, Function.comp_apply, ← map_smul, ← map_sum]
+    exact T.eLpNorm_comp_le.trans (mul_le_of_le_one_right' hx)
+  rw [mul_comm]
+  have hT₀ : ‖T‖ₑ ≠ 0 := mt T.opENorm_eq_zero_iff.mp hT
+  refine ENNReal.le_mul_of_forall_enorm_mul_le 𝕜 hT₀ eNorm_ne_top fun c hc ↦ ?_
+  have hcx : jointSumNorm a p μ (c • (T ∘ x)) ≤ 1 := by
+    rw [jointSumNorm_smul]
+    exact (mul_le_mul' le_rfl hle).trans_eq hc
+  simpa [← Finset.mul_sum] using enorm_sum_apply_le_jointDualNorm (f := g) hcx
 
 /-- **Comparison of joint dual norms.** Suppose that the coefficient sums with the coordinates `a'`
 have finite norms, and that each is at most `B` times the norm of the sum with the coordinates `a`

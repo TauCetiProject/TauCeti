@@ -73,12 +73,6 @@ variable {Ω ι κ 𝕜 E : Type*} [MeasurableSpace Ω] [RCLike 𝕜] [Fintype �
   [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {μ : Measure Ω} {p : ℝ≥0∞} [Fact (1 ≤ p)] {a b : ι → Ω → 𝕜} {t : Finset ι}
 
-omit [Fintype κ] [Fact (1 ≤ p)] in
-/-- The coordinates and tests with indices in `t`, reindexed by `e`, are biorthogonal. -/
-theorem comp_coe_equiv (h : BiorthogonalAt a b p μ) (e : κ ≃ t) :
-    BiorthogonalAt (fun k ↦ a (e k)) (fun k ↦ b (e k)) p μ :=
-  h.comp_injective (Subtype.val_injective.comp e.injective)
-
 variable [NormedSpace ℝ E] [CompleteSpace E]
 
 /-- The norm of the truncation of `f` is the norm of the coefficient sum of the coefficients

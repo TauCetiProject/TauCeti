@@ -175,6 +175,23 @@ theorem Submodule.exists_finset_strongDual_norming (F : Submodule 𝕜 E) [Finit
 
 end Finite
 
+/-- For a contractive pairing `J`, evaluation embeds `X` isometrically in the dual of `Y`
+exactly when testing against the unit ball of `Y` recovers the norm of every `x : X`. -/
+theorem ContinuousLinearMap.isometry_flip_iff_norming {𝕜 X Y : Type*} [DenselyNormedField 𝕜]
+    [SeminormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+    (J : Y →L[𝕜] StrongDual 𝕜 X) (hJ : ‖J‖ ≤ 1) :
+    Isometry J.flip ↔ ∀ x : X, ∀ r < ‖x‖, ∃ y : Y, ‖y‖ ≤ 1 ∧ r < ‖J y x‖ := by
+  rw [AddMonoidHomClass.isometry_iff_norm]
+  constructor
+  · intro h x r hr
+    obtain ⟨y, hy, hry⟩ := (J.flip x).exists_lt_apply_of_lt_opNorm (hr.trans_eq (h x).symm)
+    exact ⟨y, hy.le, hry⟩
+  intro h x
+  refine le_antisymm ?_ (le_of_forall_lt_imp_le_of_dense fun r hr ↦ ?_)
+  · simpa only [one_mul] using J.flip.le_of_opNorm_le (J.opNorm_flip.trans_le hJ) x
+  obtain ⟨y, hy, hry⟩ := h x r hr
+  exact hry.le.trans ((J.flip x).unit_le_opNorm y hy)
+
 section Selection
 
 namespace TauCeti

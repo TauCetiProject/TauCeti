@@ -14,7 +14,7 @@ import TauCeti.MeasureTheory.Function.Lp.BochnerDual
 import TauCeti.MeasureTheory.Function.Lp.Duality.Norming
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.SimpleFunc.Lp
-import TauCeti.MeasureTheory.Integral.Bochner.SimpleFunc
+import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
 /-!
 # The bidual norm of a finite coefficient space
@@ -47,9 +47,10 @@ canonical embedding of `X`
 
 For biorthogonal systems, a coefficient bound on `Y` gives the transposed bound on `Y⋆`
 using only the canonical image of `Y` for testing. Here the measure need only be semifinite
-at the exponent `∞`. The simple-function argument adapts
-`TauCeti.BiorthogonalAt.jointSumNorm_le_enorm_truncation_mul` and the canonical norming
-subspace argument of
+at the exponent `∞`. The norming-subspace test
+`TauCeti.jointSumNorm_le_of_forall_enorm_sum_apply_le` bounds a coefficient sum by testing
+its pairings against tuples from a norming subspace. Applied to the canonical copy of `Y`
+in its bidual, it uses the same norming argument as
 `MeasureTheory.AEStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_simpleFunc_le`.
 
 ## Main results
@@ -192,23 +193,6 @@ open NormedSpace
 
 variable {Y : Type*} [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
 
-/-- For a contractive pairing, the joint dual norm of the image of a tuple under `J`
-is at most that of its canonical image in the bidual. -/
-theorem _root_.ContinuousLinearMap.jointDualNorm_comp_le_of_opNorm_le_one
-    (J : Y →L[𝕜] StrongDual 𝕜 X)
-    (hJ : ‖J‖ ≤ 1) (y : ι → Y) :
-    jointDualNorm a p μ (J ∘ y) ≤
-      jointDualNorm a p μ (fun i ↦ inclusionInDoubleDual 𝕜 Y (y i)) := by
-  refine jointDualNorm_le_iff.2 fun x hx ↦ ?_
-  have hle : jointSumNorm a p μ (J.flip ∘ x) ≤ 1 := by
-    refine le_trans ?_ hx
-    simp only [jointSumNorm_def, Function.comp_apply, ← map_smul, ← map_sum]
-    refine J.flip.eLpNorm_comp_le.trans (mul_le_of_le_one_left' ?_)
-    rw [ContinuousLinearMap.opENorm_flip, ← ofReal_norm]
-    exact ENNReal.ofReal_le_one.2 hJ
-  simpa only [Function.comp_apply, dual_def, ContinuousLinearMap.flip_apply] using
-    enorm_sum_apply_le_jointDualNorm (f := fun i ↦ inclusionInDoubleDual 𝕜 Y (y i)) hle
-
 variable [Fact (1 ≤ p)] {b : ι → Ω → 𝕜}
 
 /-- To bound a coefficient sum it suffices to bound its pairings with tuples in a
@@ -227,7 +211,8 @@ theorem jointSumNorm_le_of_forall_enorm_sum_apply_le (ha : ∀ i, MemLp (a i) p 
       ‖∫ ω, g ω (∑ i, a i ω • x i) ∂μ‖ₑ ≤ C * eLpNorm g p.conjExponent μ := by
     have hg' := SimpleFunc.memLp_of_integrable hg p.conjExponent
     rw [← sum_integral_smul_apply ha hg']
-    exact (hC _ fun i ↦ g.integral_smul_mem (.of_forall hgV) (a i)).trans
+    exact (hC _ fun i ↦
+      integral_smul_mem_of_finite_range g.finite_range (.of_forall hgV) (a i)).trans
       (mul_le_mul' le_rfl (jointDualNorm_le_eLpNorm ha hg' fun _ ↦ rfl))
   rcases eq_or_ne p ∞ with rfl | hp
   · have h1 : (∞ : ℝ≥0∞).conjExponent = 1 := ENNReal.HolderConjugate.conjExponent_eq
@@ -261,8 +246,9 @@ theorem BiorthogonalAt.jointSumNorm_le_mul_jointDualNorm_of_forall
   exact (enorm_sum_apply_le_jointDualNorm_mul_jointSumNorm (h.jointDualNorm_conj_ne_top z)
     (jointSumNorm_ne_top (fun i ↦ (h.memLp_right i).star) y)).trans (mul_le_mul' le_rfl (hK y))
 
-/-- If evaluation embeds `X` isometrically into `Y⋆`, a coefficient bound on `Y` controls
-the dual test restricted to the image of `J`. At `p = ∞` the measure is assumed semifinite. -/
+/-- Suppose evaluation embeds `X` isometrically into `Y⋆` and the conjugated coefficient sums
+on `Y` satisfy the dual test with constant `K`. Then the coefficient norm of `x` is at most `K`
+times its dual test restricted to the image of `J`. At `p = ∞` the measure is assumed semifinite. -/
 theorem BiorthogonalAt.jointSumNorm_le_mul_jointDualNorm_of_norming
     (h : BiorthogonalAt a b p μ)
     (hμ : p ≠ ∞ ∨ ∀ s, MeasurableSet s → μ s ≠ 0 → ∃ u ⊆ s, MeasurableSet u ∧ μ u ≠ 0 ∧ μ u < ∞)
