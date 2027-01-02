@@ -12,6 +12,7 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Fourier.FourierCharDeriv
 import TauCeti.Analysis.Normed.Ring.InfiniteProd.Basic
 import TauCeti.Analysis.SpecificLimits.HalfPowSucc
+import TauCeti.Analysis.Wavelet.RefinementEquation
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Topology.MetricSpace.Thickening
 
@@ -369,21 +370,8 @@ theorem ae_eq_zero_of_notMem_Icc_of_eq_sum_smul_waveletAtom {h : ℤ → ℝ} {�
     (hs : ∀ n ∈ s, (n : ℝ) ∈ Icc a b) (hsum : |∑ n ∈ s, h n| ≤ 2)
     (hφ : φ = ∑ n ∈ s, (h n / √2) • waveletAtom 1 n φ) (hint : Integrable φ) :
     ∀ᵐ x, x ∉ Icc a b → φ x = 0 := by
-  have hatom : ∀ᵐ x : ℝ, ∀ n ∈ s,
-      ((h n / √2) • waveletAtom 1 n φ : L2R) x = h n * φ (2 * x - n) := by
-    refine (ae_ball_iff s.countable_toSet).2 fun n _ ↦ ?_
-    filter_upwards [Lp.coeFn_smul (h n / √2) (waveletAtom 1 n φ), coeFn_waveletAtom 1 n φ]
-      with x h₁ h₂
-    rw [h₁, Pi.smul_apply, h₂, smul_eq_mul, Int.cast_one, zpow_one, ← Real.sqrt_eq_rpow,
-      ← mul_assoc, div_mul_cancel₀ _ (by positivity)]
-  have href : (fun x ↦ (φ x : ℂ)) =ᵐ[volume]
-      fun x ↦ ∑ n ∈ s, (h n : ℂ) • ((φ (2 * x - n) : ℝ) : ℂ) := by
-    filter_upwards [Lp.ext_iff.1 hφ, Lp.coeFn_finsetSum s fun n ↦ (h n / √2) • waveletAtom 1 n φ,
-      hatom] with x h₁ h₂ h₃
-    rw [h₁, h₂, Finset.sum_apply, sum_congr rfl h₃]
-    push_cast
-    rfl
-  refine (ae_eq_zero_of_notMem_Icc_of_ae_eq_sum_smul hs ?_ href hint.ofReal).mono
+  refine (ae_eq_zero_of_notMem_Icc_of_ae_eq_sum_smul hs ?_
+    (isRefinable_iff.1 (isRefinable_coeFn_iff.2 hφ).ofReal) hint.ofReal).mono
     fun x hx hxab ↦ Complex.ofReal_eq_zero.1 (hx hxab)
   rwa [← Complex.ofReal_sum, Complex.norm_real]
 

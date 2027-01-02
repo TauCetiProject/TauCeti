@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Wavelet.Multiresolution
+public import TauCeti.Analysis.Wavelet.RefinementEquation
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Average
 import Mathlib.MeasureTheory.Measure.Haar.Unique
@@ -56,6 +56,7 @@ refinement equation, but the Fourier transforms of the functions of all its spac
 
 ## Main results
 
+* `TauCeti.IsRefinable.mem_scalingSpace_one`: a refinable `φ` lies in `scalingSpace φ 1`.
 * `TauCeti.isOrthonormalMRA_scalingSpace`: an integrable `φ` with orthonormal integer translates and
   `φ ∈ scalingSpace φ 1` is the scaling function of the multiresolution analysis `scalingSpace φ`.
 * `TauCeti.exists_isOrthonormalMRA_iff`: an integrable `φ` is the scaling function of an orthonormal
@@ -119,6 +120,14 @@ theorem waveletAtom_mem_scalingSpace (φ : L2R) (j k : ℤ) :
 @[simp]
 theorem mem_scalingSpace_zero (φ : L2R) : φ ∈ scalingSpace φ 0 := by
   simpa only [waveletAtom_zero_zero] using waveletAtom_mem_scalingSpace φ 0 0
+
+/-- A function of `L²(ℝ)` that is refinable for a finite mask lies in its scaling space of
+level `1`. -/
+theorem IsRefinable.mem_scalingSpace_one {s : Finset ℤ} {h : ℤ → ℝ} (hφ : IsRefinable s h φ) :
+    φ ∈ scalingSpace φ 1 := by
+  have hsum : ∑ n ∈ s, (h n / √2) • waveletAtom 1 n φ ∈ scalingSpace φ 1 :=
+    Submodule.sum_smul_mem _ (fun n ↦ h n / √2) fun n _ ↦ waveletAtom_mem_scalingSpace φ 1 n
+  rwa [← isRefinable_coeFn_iff.1 hφ] at hsum
 
 /-- A closed subspace contains the scaling space of level `j` if and only if it contains the atoms
 of level `j`. -/
@@ -398,7 +407,7 @@ theorem exists_isOrthonormalMRA_iff (hi : Integrable φ) :
   refine ⟨fun ⟨V, hV⟩ ↦ ⟨hV.orthonormal, _, hV.hasSum_refinementMask⟩, fun ⟨ho, h, hh⟩ ↦
     ⟨_, isOrthonormalMRA_scalingSpace ho hi ?_⟩⟩
   exact (isClosed_scalingSpace φ 1).mem_of_tendsto hh (.of_forall fun s ↦
-    Submodule.sum_mem _ fun n _ ↦ Submodule.smul_mem _ _ (waveletAtom_mem_scalingSpace φ 1 n))
+    Submodule.sum_smul_mem _ (fun n ↦ h n / √2) fun n _ ↦ waveletAtom_mem_scalingSpace φ 1 n)
 
 /-- An integrable scaling function of an orthonormal multiresolution analysis has integral `1` or
 `-1`. -/
@@ -438,21 +447,6 @@ theorem isOrthonormalMRA_indicatorConstLp_Ico :
   have hcoe : χ =ᵐ[volume] (Ico (0 : ℝ) 1).indicator fun _ ↦ 1 := indicatorConstLp_coeFn
   refine isOrthonormalMRA_scalingSpace orthonormal_waveletAtom_indicatorConstLp_Ico
     ((integrable_indicator_iff measurableSet_Ico).2 (by simp) |>.congr hcoe.symm) ?_
-  -- the refinement equation: `[0, 1)` is the union of its two halves
-  have href : χ = (√2)⁻¹ • waveletAtom 1 0 χ + (√2)⁻¹ • waveletAtom 1 1 χ := by
-    refine Lp.ext ?_
-    filter_upwards [hcoe, coeFn_waveletAtom_of_ae_eq 1 0 hcoe, coeFn_waveletAtom_of_ae_eq 1 1 hcoe,
-      Lp.coeFn_add ((√2)⁻¹ • waveletAtom 1 0 χ) ((√2)⁻¹ • waveletAtom 1 1 χ),
-      Lp.coeFn_smul (√2)⁻¹ (waveletAtom 1 0 χ), Lp.coeFn_smul (√2)⁻¹ (waveletAtom 1 1 χ)]
-      with x h h₀ h₁ hadd hs₀ hs₁
-    have h2 : (√2)⁻¹ * (2 : ℝ) ^ (((1 : ℤ) : ℝ) / 2) = 1 := by
-      rw [Int.cast_one, ← Real.sqrt_eq_rpow, inv_mul_cancel₀ (by positivity)]
-    simp only [hadd, hs₀, hs₁, h, h₀, h₁, Pi.add_apply, Pi.smul_apply, smul_eq_mul, ← mul_assoc, h2]
-    simp only [indicator_apply, mem_Ico, zpow_one, Int.cast_zero, Int.cast_one, one_mul]
-    split_ifs <;> grind
-  have hmem : (√2)⁻¹ • waveletAtom 1 0 χ + (√2)⁻¹ • waveletAtom 1 1 χ ∈ scalingSpace χ 1 :=
-    add_mem (Submodule.smul_mem _ _ (waveletAtom_mem_scalingSpace χ 1 0))
-      (Submodule.smul_mem _ _ (waveletAtom_mem_scalingSpace χ 1 1))
-  rwa [← href] at hmem
+  exact ((isRefinable_indicator_Ico (𝕜 := ℝ) (1 : ℝ)).congr_ae hcoe.symm).mem_scalingSpace_one
 
 end TauCeti
