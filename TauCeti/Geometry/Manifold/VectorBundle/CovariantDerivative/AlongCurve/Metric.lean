@@ -411,6 +411,25 @@ theorem IsMetricCompatible.hasDerivAt_inner_alongCurve
     hcov.hasDerivWithinAt_inner_alongCurveWithin (s := Set.univ)
       hγ.mdifferentiableWithinAt hV.differentiableWithinAt hW.differentiableWithinAt
 
+/-- If the ambient field is parallel in the velocity direction, the derivative of its pairing
+with a field along the curve comes entirely from the latter field. -/
+theorem IsMetricCompatible.hasDerivAt_inner_of_parallel
+    (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : M ↦ TangentSpace I x) cov)
+    {B : ∀ p : M, TangentSpace I p}
+    (hγ : MDifferentiableAt 𝓘(ℝ, ℝ) I γ t)
+    (hB : MDifferentiableAt I I.tangent (T% B) (γ t))
+    (hpar : cov B (γ t) (curveVelocity I γ t) = 0)
+    {V : ∀ y, TangentSpace I (γ y)}
+    (hV : DifferentiableAt ℝ (sectionCoord ℝ (F := E) γ V (γ t)) t) :
+    HasDerivAt (fun y ↦ inner ℝ (V y) (B (γ y)))
+      (inner ℝ (alongCurve cov γ V t) (B (γ t))) t := by
+  have hcoord := differentiableAt_sectionCoord γ (fun y ↦ B (γ y)) (hB.comp t hγ)
+    (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t))
+  have h := hcov.hasDerivAt_inner_alongCurve hγ hV hcoord
+  rw [alongCurve_pullback _ _ B (hasMFDerivAt_curveVelocity hγ) hB, hpar,
+    inner_zero_right, add_zero] at h
+  exact h
+
 /-- The fibrewise inner product of two differentiable tangent fields along a differentiable curve
 is differentiable. -/
 theorem IsMetricCompatible.differentiableAt_inner

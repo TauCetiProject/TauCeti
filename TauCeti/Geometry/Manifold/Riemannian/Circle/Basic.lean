@@ -102,6 +102,16 @@ theorem norm_curveVelocity_circleExp (t : ℝ) : ‖Manifold.curveVelocity (𝓡
   rw [hexp] at h
   exact h
 
+namespace Manifold
+
+/-- The radius-scaled metric, written on `Circle` with its usual manifold structure. -/
+noncomputable abbrev roundCircleMetricOfRadius {r : ℝ} (hr : 0 < r) :
+    ContMDiffRiemannianMetric (𝓡 1) ∞ (EuclideanSpace ℝ (Fin 1))
+      (TangentSpace (𝓡 1) : Circle → Type _) :=
+  sphereRoundMetricOfRadius (E := ℂ) (n := 1) r hr
+
+end Manifold
+
 /-- In the radius-scaled round metric, the angular velocity has squared norm `r²`. -/
 theorem sphereRoundMetricOfRadius_inner_curveVelocity_circleExp {r : ℝ} (hr : 0 < r) (t : ℝ) :
     (sphereRoundMetricOfRadius (E := ℂ) (n := 1) r hr).inner (Circle.exp t)

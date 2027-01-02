@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Topology.CompactOpen
 public import Mathlib.Topology.Instances.AddCircle.Defs
+import TauCeti.Topology.ContinuousOn.Prod
 
 /-!
 # Functions on an additive circle read on the underlying group
@@ -42,6 +43,8 @@ every point, itself included, by adding an element of `(0, p]`.
   continuous lift `𝕜 × Y → 𝕜 × Y'` is continuous.
 * `AddCircle.liftProd`: a jointly continuous family on `𝕜 × Y`, `p`-periodic in the first
   variable, as a continuous map on `AddCircle p × Y`.
+* `AddCircle.exists_continuousOn_periodic_lift`: a periodic family continuous on a parameter
+  set times `𝕜` descends to a family continuous on that set times `AddCircle p`.
 * `AddCircle.liftCurry`: a jointly continuous map on `Y × 𝕜`, `p`-periodic in the second
   variable, as a continuous path `Y → C(AddCircle p, Z)` of loops.
 * `AddCircle.exists_eq_comp_prodMap_id_coe`: a map on `Y × 𝕜`, `p`-periodic in the second
@@ -172,6 +175,30 @@ theorem liftProd_coe [TopologicalSpace 𝕜] [SeparatelyContinuousAdd 𝕜] [Top
     (hper : ∀ y, Function.Periodic (f · y) p) (x : 𝕜) (y : Y) :
     liftProd f hf hper ((x : AddCircle p), y) = f x y :=
   (hper y).lift_coe x
+
+/-- A family continuous on `s ×ˢ univ` and periodic in the second variable for parameters
+in `s` descends to a family on the circle with the same joint continuity there. -/
+theorem exists_continuousOn_periodic_lift [TopologicalSpace 𝕜] [SeparatelyContinuousAdd 𝕜]
+    [TopologicalSpace Y] {Z : Type*} [TopologicalSpace Z] {s : Set Y} {u : Y → 𝕜 → Z}
+    (hu : ContinuousOn (Function.uncurry u) (s ×ˢ Set.univ))
+    (hperiodic : ∀ t ∈ s, Function.Periodic (u t) p) :
+    ∃ v : Y → AddCircle p → Z, ContinuousOn (Function.uncurry v) (s ×ˢ Set.univ) ∧
+      ∀ t ∈ s, ∀ x : 𝕜, v t (x : AddCircle p) = u t x := by
+  have hc : Continuous (fun z : 𝕜 × s ↦ u z.2 z.1) :=
+    (TauCeti.continuousOn_prod_univ_iff.mp hu).comp continuous_swap
+  let f := liftProd (fun x (t : s) ↦ u t x) hc (fun t ↦ hperiodic t t.property)
+  let v (t : Y) (x : AddCircle p) := u t (Quotient.out x)
+  have hv (t : Y) (ht : t ∈ s) (x : 𝕜) : v t (x : AddCircle p) = u t x := by
+    have h : QuotientAddGroup.mk (Quotient.out (x : AddCircle p)) = (x : AddCircle p) :=
+      Quotient.out_eq (x : AddCircle p)
+    exact ((hperiodic t ht).lift_coe _).symm.trans
+      ((congrArg (hperiodic t ht).lift h).trans ((hperiodic t ht).lift_coe x))
+  refine ⟨v, TauCeti.continuousOn_prod_univ_iff.mpr ?_, hv⟩
+  refine (f.continuous.comp continuous_swap).congr ?_
+  rintro ⟨t, x⟩
+  obtain ⟨r, rfl⟩ := QuotientAddGroup.mk_surjective x
+  exact (liftProd_coe (fun x (t : s) ↦ u t x) hc
+    (fun t ↦ hperiodic t t.property) r t).trans (hv t t.property r).symm
 
 /-- **A periodic family as a path of loops.** A jointly continuous map `g` on `Y × 𝕜`, `p`-periodic
 in the second variable, gives the continuous path `y ↦ (x ↦ g (y, x))` of continuous maps on

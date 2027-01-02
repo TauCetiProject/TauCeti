@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.RicciFlow.Equation
 public import TauCeti.Geometry.Manifold.Riemannian.Prod.Basic
+import TauCeti.Geometry.RicciFlow.Einstein
 import TauCeti.Geometry.RicciFlow.Product.Basic
 import TauCeti.Geometry.RicciFlow.Pullback
 import TauCeti.Geometry.Manifold.Riemannian.Pullback.Family
@@ -15,8 +16,9 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 /-!
 # Ricci flow on a fixed product factor
 
-A product Ricci flow induces Ricci flow on its factors. A fixed smooth identification
-with a product gives the same conclusion for the identified factors.
+A product of two Ricci flows satisfies the Ricci flow equation at a time. In the other
+direction, a product Ricci flow induces Ricci flow on its factors, also after a fixed
+smooth identification with a product.
 
 ## References
 
@@ -40,6 +42,34 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {g₁ : ℝ → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)}
   {g₂ : ℝ → ContMDiffRiemannianMetric J ∞ F (TangentSpace J : N → Type _)}
   {s : Set ℝ}
+
+/-- If both factors satisfy the Ricci flow equation at `t`, so does their product. -/
+theorem IsRicciFlowAt.prodTangentSpace {t : ℝ} (h₁ : IsRicciFlowAt g₁ t)
+    (h₂ : IsRicciFlowAt g₂ t) :
+    IsRicciFlowAt (fun s ↦ (g₁ s).prodTangentSpace (g₂ s)) t := by
+  apply (isRicciFlowAt_iff _).mpr
+  intro q u v
+  rw [ContMDiffRiemannianMetric.ricciTensor_def, ← hasDerivWithinAt_univ]
+  apply ContMDiffRiemannianMetric.hasDerivWithinAt_inner_prodTangentSpace_of_ricciFlow g₁ g₂ q u v
+  · simpa only [ContMDiffRiemannianMetric.ricciTensor_def] using
+      (h₁.hasDerivAt q.1 (Manifold.tangentSpaceProdEquiv q u).1
+        (Manifold.tangentSpaceProdEquiv q v).1).hasDerivWithinAt (s := univ)
+  · simpa only [ContMDiffRiemannianMetric.ricciTensor_def] using
+      (h₂.hasDerivAt q.2 (Manifold.tangentSpaceProdEquiv q u).2
+        (Manifold.tangentSpaceProdEquiv q v).2).hasDerivWithinAt (s := univ)
+
+/-- A fixed first factor of dimension at most one preserves the Ricci flow equation. -/
+theorem IsRicciFlowAt.const_prodTangentSpace_of_finrank_le_one
+    {t : ℝ} (h : IsRicciFlowAt g₂ t)
+    (g₀ : ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _))
+    (hE : Module.finrank ℝ E ≤ 1) :
+    IsRicciFlowAt (fun s ↦ g₀.prodTangentSpace (g₂ s)) t := by
+  have h₀ : IsRicciFlowAt (fun _ ↦ g₀) t := by
+    apply (isRicciFlowAt_iff _).mpr
+    intro q u v
+    rw [ContMDiffRiemannianMetric.ricciTensor_def, ← hasDerivWithinAt_univ]
+    exact hasDerivWithinAt_const_inner_neg_two_mul_ricciTensor_of_finrank_le_one hE u v
+  exact h₀.prodTangentSpace h
 
 /-- The metric family of the second factor of a product Ricci flow is a Ricci flow. -/
 theorem IsRicciFlowOn.snd_of_prod
