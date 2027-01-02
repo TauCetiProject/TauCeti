@@ -22,6 +22,8 @@ spatial `L^q` norm of a tail integral under any probability on the countable ind
 joint tail integral. This permits function-coefficient estimates without a σ-finiteness
 assumption on the spatial measure.
 
+The joint integral dominates every individual spatial norm, with constant one
+(`TauCeti.iSup_eLpNorm_le_setLIntegral_iSup_measure`).
 Indicators of sets of measure at most `b` with a common value `a` have joint tail integral at most
 `‖a‖ₑ * b ^ (1 / q)` (`TauCeti.setLIntegral_iSup_measure_indicator_le`).
 -/
@@ -183,3 +185,34 @@ theorem eLpNorm_setLIntegral_measure_le [Countable ι]
       (fun i ↦ (measurableSet_lt measurable_const (hv i)).nullMeasurableSet)
 
 end MeasureTheory.Measure
+
+namespace TauCeti
+
+/-- The joint tail integral dominates each individual `L^q` norm, with constant one.
+The coefficient family and the spatial measure are arbitrary. -/
+theorem iSup_eLpNorm_le_setLIntegral_iSup_measure {ι Ω ε : Type*} [MeasurableSpace Ω]
+    [TopologicalSpace ε] [ContinuousENorm ε] {μ : Measure Ω} {q : ℝ} (hq : 1 ≤ q)
+    {g : ι → Ω → ε} (hg : ∀ i, AEStronglyMeasurable (g i) μ) :
+    ⨆ i, eLpNorm (g i) (.ofReal q) μ ≤
+      ∫⁻ t in Ioi (0 : ℝ), (⨆ i, μ {w | ENNReal.ofReal t < ‖g i w‖ₑ}) ^ (1 / q) := by
+  refine iSup_le fun i ↦ ?_
+  have hq0 := zero_lt_one.trans_le hq
+  -- Apply the joint tail inequality to one coordinate with unit mass.
+  have h := Measure.eLpNorm_setLIntegral_measure_le (μ := μ) (Measure.dirac ()) hq
+    (g := fun _ ↦ g i) (fun _ ↦ (hg i).eNorm)
+  have heq (w : Ω) : ∫⁻ t in Ioi (0 : ℝ),
+      Measure.dirac () {_j : Unit | ENNReal.ofReal t < ‖g i w‖ₑ} ^ (1 / q) = ‖g i w‖ₑ := by
+    have hm : MeasurableSet {t : ℝ | ENNReal.ofReal t < ‖g i w‖ₑ} :=
+      measurableSet_lt ENNReal.measurable_ofReal measurable_const
+    refine Eq.trans ?_ (ENNReal.volume_restrict_Ioi_setOf_ofReal_lt ‖g i w‖ₑ)
+    rw [← lintegral_indicator_one hm]
+    apply lintegral_congr
+    intro t
+    by_cases ht : ENNReal.ofReal t < ‖g i w‖ₑ
+    · simp [ht]
+    · simp [ht, ENNReal.zero_rpow_of_pos (inv_pos.mpr hq0)]
+  simp only [heq, eLpNorm_eNorm _ (hg i), iSup_const] at h
+  exact h.trans (lintegral_mono fun t ↦ ENNReal.rpow_le_rpow
+    (le_iSup (fun j ↦ μ {w | ENNReal.ofReal t < ‖g j w‖ₑ}) i) (by positivity))
+
+end TauCeti
