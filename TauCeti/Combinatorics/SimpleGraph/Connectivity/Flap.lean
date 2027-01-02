@@ -80,9 +80,7 @@ theorem natCard_connectedComponent_exists_eq_ncard_isFlap (p : V → Prop) :
   have hinj : Function.Injective fun c : (G.induce Xᶜ).ConnectedComponent ↦
       Subtype.val '' c.supp :=
     Subtype.val_injective.image_injective.comp ConnectedComponent.supp_injective
-  refine (Nat.card_coe_set_eq {c : (G.induce Xᶜ).ConnectedComponent |
-    ∃ x : ↥Xᶜ, (G.induce Xᶜ).connectedComponentMk x = c ∧ p x}).trans ?_
-  rw [← ncard_image_of_injective _ hinj]
+  rw [← ncard_ofPred, ← ncard_image_of_injective _ hinj]
   congr 1
   ext C
   simp only [mem_image, mem_ofPred_eq, isFlap_iff_exists_connectedComponent]
