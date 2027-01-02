@@ -35,9 +35,6 @@ For `p = 2` and scalar values, `MeasureTheory.Measure.leftRegular` is `TauCeti.l
 
 ## Main results
 
-* `TauCeti.mem_invariants_restrict_leftRegularLp_iff`: an element `v` of `L²(G)` lies in `L²(G)^H`
-  if and only if, for every `h ∈ H`, `v (h * x) = v x` for almost every `x`. The criterion for
-  `Lᵖ(G, E)` is `MeasureTheory.Measure.mem_invariants_restrict_leftRegular_iff`.
 * `TauCeti.denseRange_invariantsToLp`: the image of `C(G, E)^H` is dense in `Lᵖ(G, E)^H`.
 -/
 
@@ -50,15 +47,6 @@ namespace TauCeti
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
   [MeasurableSpace G] [BorelSpace G]
-
-/-- An element of `L²(G)` is fixed by left translation by a subgroup `H` if and only if it is almost
-everywhere invariant under left multiplication by each element of `H`. -/
-theorem mem_invariants_restrict_leftRegularLp_iff {𝕜 : Type*} [RCLike 𝕜] (H : Subgroup G)
-    (v : Lp 𝕜 2 (haarProb G)) :
-    v ∈ ((leftRegularLp 𝕜 G).restrict H.subtype).invariants ↔
-      ∀ h : H, (fun x ↦ v ((h : G) * x)) =ᵐ[haarProb G] v := by
-  rw [leftRegularLp_eq_leftRegular]
-  exact (haarProb G).mem_invariants_restrict_leftRegular_iff 2 H.subtype
 
 variable {𝕜 E : Type*} [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
   [SecondCountableTopologyEither G E] (p : ℝ≥0∞) [Fact (1 ≤ p)]
