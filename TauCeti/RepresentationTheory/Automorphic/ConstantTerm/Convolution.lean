@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import TauCeti.MeasureTheory.Group.AveragedConstantTerm
-public import TauCeti.RepresentationTheory.Automorphic.ConstantTerm.LocallyIntegrable
+public import TauCeti.RepresentationTheory.Automorphic.ConstantTerm.Basic
 import TauCeti.MeasureTheory.Group.LIntegral
 import TauCeti.MeasureTheory.Measure.QuasiMeasurePreserving
 
@@ -45,12 +46,12 @@ namespace Subgroup
 variable {𝒢 : Type*} [Group 𝒢] [TopologicalSpace 𝒢] [IsTopologicalGroup 𝒢] [LocallyCompactSpace 𝒢]
   [SecondCountableTopology 𝒢] [T2Space 𝒢] [MeasurableSpace 𝒢] [BorelSpace 𝒢] (Γ N : Subgroup 𝒢)
   [LocallyCompactSpace N] [DiscreteTopology (Γ.subgroupOf N)]
-  [CompactSpace (N ⧸ Γ.subgroupOf N)] (μ : Measure 𝒢) [μ.IsHaarMeasure]
+  [CompactSpace (N ⧸ Γ.subgroupOf N)] (μ : Measure 𝒢) [SFinite μ] [μ.IsMulLeftInvariant]
   {lam : Measure N} [lam.IsHaarMeasure]
   {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedSpace 𝕜 V]
   {f : 𝒢 → 𝕜} {φ : 𝒢 → V}
 
-omit [T2Space 𝒢] [LocallyCompactSpace N] [NormedSpace ℝ V] in
+omit [LocallyCompactSpace 𝒢] [T2Space 𝒢] [LocallyCompactSpace N] [NormedSpace ℝ V] in
 /-- If `ρ` is a probability measure on `N` carried by a compact set `C`, then `(n, y) ↦ f y • φ (n *
 x * y)` is integrable for `f` continuous of compact support and `φ` strongly measurable and locally
 integrable: only the values of `φ` on the compact set `C * x * tsupport f` matter. -/

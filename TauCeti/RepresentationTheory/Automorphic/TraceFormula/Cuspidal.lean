@@ -32,9 +32,11 @@ then `f₁ ⋆ f₂` acts on the cuspidal subspace by a trace-class operator
 
 ## Main results
 
-* `Subgroup.integratedOperatorCc_lpRightTranslation_mem_traceClass_iff_cuspidal`: for `f` strongly
-  cuspidal, `R(f)` is trace class on `L²(Γ \ 𝒢)` exactly when it is on the cuspidal subspace.
-* `Subgroup.trace_integratedOperatorCc_lpRightTranslation_eq_cuspidal`: the two traces agree.
+* `Subgroup.integratedOperatorCc_lpRightTranslation_mem_traceClass_iff_cuspidalLpRightTranslation`:
+  for `f` strongly cuspidal, `R(f)` is trace class on `L²(Γ \ 𝒢)` exactly when it is on the
+  cuspidal subspace.
+* `Subgroup.trace_integratedOperatorCc_lpRightTranslation_eq_cuspidalLpRightTranslation`: the two
+  traces agree.
 * `integratedOperatorCc_lpRightTranslation_mem_traceClass_of_isStronglyCuspidal_of_ae_norm_le`,
   in the namespace `Subgroup`: `R(f)` is trace class if `f = f₁ ⋆ f₂` is strongly cuspidal and
   `R(f₁) u`, `R(f₂) u` are bounded by a multiple of `‖u‖₂` outside a compact set, for `u` cuspidal
@@ -78,7 +80,7 @@ variable [IsFiniteMeasureOnCompacts ν] {V : Type*} [NormedAddCommGroup V] [Inne
 
 /-- With `T = R(f)` on `L²(Γ \ 𝒢)` for `f` strongly cuspidal, `T` maps into the cuspidal subspace,
 vanishes on its orthogonal complement, and restricts on it to the operator of `f`. -/
-private theorem exists_restrict_eq_integratedOperatorCc_cuspidal :
+private theorem exists_restrict_eq_integratedOperatorCc_cuspidalLpRightTranslation :
     ∃ hTW : ∀ u, integratedOperatorCc (lpRightTranslation 𝒢 𝕜 V 2 ν)
         (Γ.continuous_lpRightTranslation_apply ENNReal.ofNat_ne_top) μ f u ∈ Γ.cuspidalLp V 2 ν N 𝕜,
       (∀ u ∈ (Γ.cuspidalLp V 2 ν N 𝕜)ᗮ, integratedOperatorCc (lpRightTranslation 𝒢 𝕜 V 2 ν)
@@ -103,15 +105,15 @@ private theorem exists_restrict_eq_integratedOperatorCc_cuspidal :
 
 /-- Let `μ` be invariant under inversion. For `f` strongly cuspidal, `R(f)` is trace class on `L²(Γ
 \ 𝒢)` exactly when `f` acts on the cuspidal subspace by a trace-class operator. -/
-theorem integratedOperatorCc_lpRightTranslation_mem_traceClass_iff_cuspidal :
+theorem integratedOperatorCc_lpRightTranslation_mem_traceClass_iff_cuspidalLpRightTranslation :
     integratedOperatorCc (lpRightTranslation 𝒢 𝕜 V 2 ν)
         (Γ.continuous_lpRightTranslation_apply ENNReal.ofNat_ne_top) μ f ∈
         ((OperatorIdealFamily.traceClass 𝕜).operatorGauge _ _).finiteSubmodule ↔
       integratedOperatorCc (Γ.cuspidalLpRightTranslation V 2 ν N 𝕜)
         (Γ.continuous_cuspidalLpRightTranslation_apply ENNReal.ofNat_ne_top) μ f ∈
         ((OperatorIdealFamily.traceClass 𝕜).operatorGauge _ _).finiteSubmodule := by
-  obtain ⟨hTW, h0, h⟩ := Γ.exists_restrict_eq_integratedOperatorCc_cuspidal (V := V) (ν := ν)
-    (N := N) μ hcusp
+  obtain ⟨hTW, h0, h⟩ := Γ.exists_restrict_eq_integratedOperatorCc_cuspidalLpRightTranslation
+    (V := V) (ν := ν) (N := N) μ hcusp
   rw [← h]
   exact ContinuousLinearMap.restrict_mem_traceClass_iff hTW h0 |>.symm
 
@@ -119,13 +121,13 @@ theorem integratedOperatorCc_lpRightTranslation_mem_traceClass_iff_cuspidal :
 invariant under inversion. For `f` strongly cuspidal, the trace of `R(f)` on `L²(Γ \ 𝒢)` is the
 trace of `f` on the cuspidal subspace. By the convention for the trace, both sides are zero if the
 operators are not trace class. -/
-theorem trace_integratedOperatorCc_lpRightTranslation_eq_cuspidal :
+theorem trace_integratedOperatorCc_lpRightTranslation_eq_cuspidalLpRightTranslation :
     (integratedOperatorCc (lpRightTranslation 𝒢 𝕜 V 2 ν)
         (Γ.continuous_lpRightTranslation_apply ENNReal.ofNat_ne_top) μ f).trace =
       (integratedOperatorCc (Γ.cuspidalLpRightTranslation V 2 ν N 𝕜)
         (Γ.continuous_cuspidalLpRightTranslation_apply ENNReal.ofNat_ne_top) μ f).trace := by
-  obtain ⟨hTW, h0, h⟩ := Γ.exists_restrict_eq_integratedOperatorCc_cuspidal (V := V) (ν := ν)
-    (N := N) μ hcusp
+  obtain ⟨hTW, h0, h⟩ := Γ.exists_restrict_eq_integratedOperatorCc_cuspidalLpRightTranslation
+    (V := V) (ν := ν) (N := N) μ hcusp
   rw [← h]
   by_cases hT : integratedOperatorCc (lpRightTranslation 𝒢 𝕜 V 2 ν)
       (Γ.continuous_lpRightTranslation_apply ENNReal.ofNat_ne_top) μ f ∈
@@ -151,7 +153,8 @@ theorem hasSum_trace_integratedOperatorCc_lpRightTranslation_of_isStronglyCuspid
           (p := 2) ENNReal.ofNat_ne_top)) μ f))
       (integratedOperatorCc (lpRightTranslation 𝒢 𝕜 V 2 ν)
         (Γ.continuous_lpRightTranslation_apply ENNReal.ofNat_ne_top) μ f).trace := by
-  rw [Γ.trace_integratedOperatorCc_lpRightTranslation_eq_cuspidal μ hcusp (N := N)]
+  rw [Γ.trace_integratedOperatorCc_lpRightTranslation_eq_cuspidalLpRightTranslation μ hcusp
+    (N := N)]
   exact hasSum_trace_integratedOperatorCc _ μ hsum hW hf
 
 end Trace
@@ -171,7 +174,8 @@ theorem integratedOperatorCc_lpRightTranslation_mem_traceClass_of_isStronglyCusp
     integratedOperatorCc (lpRightTranslation 𝒢 𝕜 𝕜 2 ν)
       (Γ.continuous_lpRightTranslation_apply ENNReal.ofNat_ne_top) μ f ∈
       ((OperatorIdealFamily.traceClass 𝕜).operatorGauge _ _).finiteSubmodule := by
-  rw [Γ.integratedOperatorCc_lpRightTranslation_mem_traceClass_iff_cuspidal μ hcusp]
+  rw [Γ.integratedOperatorCc_lpRightTranslation_mem_traceClass_iff_cuspidalLpRightTranslation μ
+    hcusp]
   simp only [cuspidalLpRightTranslation_eq_subrepresentation]
   exact Γ.integratedOperatorCc_subrepresentation_mem_traceClass_of_ae_norm_le μ _ hf hΩ₁ hΩ₂ h₁ h₂
 

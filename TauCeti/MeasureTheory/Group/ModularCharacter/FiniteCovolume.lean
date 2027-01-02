@@ -8,7 +8,7 @@ module
 public import TauCeti.MeasureTheory.Group.ModularCharacter
 public import TauCeti.MeasureTheory.Group.Action
 public import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
-import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
+public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 
 /-!
@@ -47,8 +47,9 @@ gives unimodularity of `T`, even when `Λ \ T` is not compact.
   hypotheses the Haar measure is right invariant.
 * `Subgroup.modularCharacter_eq_one_of_compactSpace`: a second countable locally compact
   Hausdorff group with a discrete subgroup of compact quotient is unimodular.
-* `Subgroup.isInvInvariant_of_compactSpace`: every Haar measure on such a group is invariant under
-  inversion.
+* `Subgroup.isInvInvariant_of_isFiniteMeasure_cutoffMeasure`: a Haar measure on a second countable
+  locally compact Hausdorff group for which a discrete subgroup has finite covolume is invariant
+  under inversion.
 * `MonoidHom.eq_one_of_le_ker_of_isFiniteMeasure`: if `Λ \ T` has a nonzero finite right invariant
   measure, then a measurable character `T →* ℝ≥0` that is trivial on `Λ` is trivial.
 
@@ -176,11 +177,13 @@ theorem modularCharacter_eq_one_of_compactSpace [CompactSpace (MulAction.orbitRe
   obtain ⟨D, -, hD, hDμ⟩ := Λ.exists_isFundamentalDomain_measure_lt_top (haar : Measure T)
   exact hD.modularCharacter_eq_one_of_measure_ne_top hDμ.ne
 
-/-- **Haar measures on a group with a cocompact discrete subgroup are inversion invariant.** Let `Λ`
-be a discrete subgroup of a second countable locally compact Hausdorff group `T`. If the space
-`T ⧸ Λ` of left cosets is compact, then every Haar measure on `T` is invariant under inversion. -/
-theorem isInvInvariant_of_compactSpace [CompactSpace (T ⧸ Λ)] [MeasurableSpace T] [BorelSpace T]
-    (μ : Measure T) [μ.IsHaarMeasure] : μ.IsInvInvariant := by
+/-- **Haar measures on a group with a lattice are inversion invariant.** Let `Λ` be a discrete
+subgroup of a second countable locally compact Hausdorff group `T`, and `μ` a Haar measure on `T`.
+If `Λ \ T` has finite volume for `μ`, then `μ` is invariant under inversion. This applies if the
+space `T ⧸ Λ` of left cosets is compact, by `Subgroup.instIsFiniteMeasureCutoffMeasure`. -/
+theorem isInvInvariant_of_isFiniteMeasure_cutoffMeasure [MeasurableSpace T] [BorelSpace T]
+    (μ : Measure T) [μ.IsHaarMeasure] [IsFiniteMeasure (Λ.cutoffMeasure μ)] :
+    μ.IsInvInvariant := by
   have := Λ.isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure (μ := μ)
   exact isInvInvariant_of_isMulRightInvariant μ
 

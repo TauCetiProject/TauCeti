@@ -126,7 +126,7 @@ theorem integral_smul_lpRightTranslation_eq_zero_of_mem_orthogonal {f : 𝒢 →
     ENNReal.ofNat_ne_top
   have hinv (i) : (lam i).IsInvInvariant := by
     have : SecondCountableTopology (N i) := TopologicalSpace.Subtype.secondCountableTopology _
-    exact (Γ.subgroupOf (N i)).isInvInvariant_of_compactSpace (lam i)
+    exact (Γ.subgroupOf (N i)).isInvInvariant_of_isFiniteMeasure_cutoffMeasure (lam i)
   let F : C_c(𝒢, 𝕜) := ⟨⟨f, hf⟩, hc⟩
   let F' : C_c(𝒢, 𝕜) := star (F.comp (Homeomorph.inv 𝒢).toCocompactMap)
   have hF' (g : 𝒢) : F' g = starRingEnd 𝕜 (F g⁻¹) := by simp [F']
