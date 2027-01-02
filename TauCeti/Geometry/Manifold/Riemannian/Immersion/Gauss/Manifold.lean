@@ -219,7 +219,7 @@ theorem inner_curvatureTensor_eq_inner_codazzi (h : covM.IsLeviCivitaConnection)
     rw [normalConnection_eq_immersionNormalConnection (hgN (f x)) hinv.self_of_nhds,
       immersionNormalConnection_def, immersionNormalConnection_def, cov.alongMap_congr f _ hev]
   have hξ' : ξ ∈ gN.orthogonalNormalSpace I f x := by
-    rwa [orthogonalNormalSpace_eq_orthogonalNormalSpace (hgN (f x))]
+    rwa [orthogonalNormalSpace_eq_of_apply_eq_inner (hgN (f x))]
   rw [← hgN, ← apply_normalPart_of_mem hξ',
     hM.normalPart_curvatureTensor_mfderiv hN one_ne_zero hf3 hind
       ((hsm hX).mdifferentiableAt (by simp)) ((hsm hY).mdifferentiableAt (by simp))

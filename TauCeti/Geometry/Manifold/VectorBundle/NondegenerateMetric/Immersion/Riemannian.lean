@@ -23,7 +23,7 @@ theory are those of the Riemannian theory. The Riemannian shape operator takes v
 In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`, for `g y v w = ⟪v, w⟫`:
 
 * `isInvertible_inducedFormL_of_apply_eq_inner`: the induced form of an immersion is strong.
-* `orthogonalNormalSpace_eq_orthogonalNormalSpace`, `normalPart_eq_starProjection`,
+* `orthogonalNormalSpace_eq_of_apply_eq_inner`, `normalPart_eq_starProjection`,
   `mfderiv_tangentialPart_eq_starProjection`: the two splittings agree.
 * `normalConnection_eq_immersionNormalConnection`,
   `mfderiv_shapeOperator_eq_immersionShapeOperator`,
@@ -66,7 +66,7 @@ theorem isInvertible_inducedFormL_of_apply_eq_inner [FiniteDimensional ℝ E]
 
 /-- For a Riemannian metric, the normal space is the orthogonal complement of the range of the
 differential. -/
-theorem orthogonalNormalSpace_eq_orthogonalNormalSpace
+theorem orthogonalNormalSpace_eq_of_apply_eq_inner
     (hg : ∀ v w : TangentSpace J (f x), g (f x) v w = inner ℝ v w) :
     g.orthogonalNormalSpace I f x = TauCeti.orthogonalNormalSpace I J f x := by
   ext w
@@ -96,9 +96,9 @@ theorem normalPart_eq_starProjection
     (hx : (g.inducedFormL I f x).IsInvertible) (w : TangentSpace J (f x)) :
     g.normalPart I f x w = (TauCeti.orthogonalNormalSpace I J f x).starProjection w := by
   refine (Submodule.eq_starProjection_of_mem_of_inner_eq_zero
-    (orthogonalNormalSpace_eq_orthogonalNormalSpace (I := I) hg ▸ normalPart_mem hx w)
+    (orthogonalNormalSpace_eq_of_apply_eq_inner (I := I) hg ▸ normalPart_mem hx w)
     fun n hn ↦ ?_).symm
-  rw [← orthogonalNormalSpace_eq_orthogonalNormalSpace (I := I) hg] at hn
+  rw [← orthogonalNormalSpace_eq_of_apply_eq_inner (I := I) hg] at hn
   rw [inner_sub_left, ← hg, ← hg, apply_normalPart_of_mem hn, sub_self]
 
 variable {cov : CovariantDerivative J F (fun y : N ↦ TangentSpace J y)}

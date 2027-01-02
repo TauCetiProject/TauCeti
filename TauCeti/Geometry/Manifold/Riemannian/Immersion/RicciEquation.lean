@@ -118,7 +118,7 @@ theorem inner_immersionNormalConnection_sub_sub_eq_inner_curvatureTensor_add
   have hξd : MDifferentiableAt I J.tangent (fun y ↦ TotalSpace.mk' F (f y) (ξ y)) x :=
     (mdifferentiableAt_sectionCoord_iff f ξ (hf.mdifferentiableAt two_ne_zero) hbase).1 hξ
   have hξg : ∀ᶠ y in 𝓝 x, ξ y ∈ g.orthogonalNormalSpace I f y := hξn.mono fun y hy ↦ by
-    rwa [orthogonalNormalSpace_eq_orthogonalNormalSpace (hg (f y))]
+    rwa [orthogonalNormalSpace_eq_of_apply_eq_inner (hg (f y))]
   -- The two normal connections agree near `x`, hence so do their derivatives at `x`.
   have hN (Z W : Π y : M, TangentSpace I y) :
       g.normalConnection I cov f (fun y ↦ g.normalConnection I cov f η y (Z y)) x (W x) =
