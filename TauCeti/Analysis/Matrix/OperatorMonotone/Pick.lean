@@ -28,15 +28,17 @@ operator monotone on any interval with more than one point.
 
 ## Main results
 
-* `TauCeti.isOperatorMonotoneOn_of_pick`: the restriction of a Pick function to a real interval on
-  which it is real and complex differentiable from the closed upper half-plane is operator monotone.
+* `DifferentiableOn.isOperatorMonotoneOn_of_pick`: a Pick function restricts to an operator monotone
+  function on a real interval where it is real and complex differentiable from the closed upper
+  half-plane.
 
 ## The argument
 
 At points `z i` of the upper half-plane the matrix `[(F (z i) - conj F (z j)) / (z i - conj (z j))]`
-is positive semidefinite (`TauCeti.posSemidef_sub_conj_div_sub_conj`). For `z i = x i + i ε` and
-`ε → 0+` it tends to the Loewner matrix of the restriction at the points `x i`, which is therefore
-positive semidefinite, and Loewner's criterion
+is positive semidefinite (`DifferentiableOn.posSemidef_sub_conj_div_sub_conj`).
+For `z i = x i + i ε`
+and `ε → 0+` it tends to the Loewner matrix of the restriction at the points `x i`, which is
+therefore positive semidefinite, and Loewner's criterion
 (`TauCeti.isMatrixMonotoneOn_of_posSemidef_loewnerMatrix`) applies at every matrix order. This
 route needs neither the integral representation of Pick functions nor a passage to other intervals.
 
@@ -57,59 +59,11 @@ namespace TauCeti
 
 variable {F : ℂ → ℂ}
 
-/-- The vertical line through a real point `x` enters the closed upper half-plane without `x`. -/
-private lemma tendsto_ofReal_add_mul_I (x : ℝ) :
-    Tendsto (fun ε : ℝ ↦ (x + ε * I : ℂ)) (𝓝[>] 0) (𝓝[{z | 0 ≤ z.im} \ {(x : ℂ)}] (x : ℂ)) := by
-  refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-  · have h : Continuous fun ε : ℝ ↦ (x + ε * I : ℂ) := by fun_prop
-    simpa using (h.tendsto 0).mono_left nhdsWithin_le_nhds
-  · filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
-    simp [hε.le, hε.ne']
-
-/-- For distinct real points `x` and `y` at which `F` is continuous from the closed upper
-half-plane, the Pick kernel `(F z - conj F w) / (z - conj w)` at `z = x + i ε` and `w = y + i ε`
-tends to `(F x - conj F y) / (x - y)` as `ε → 0+`. -/
-private lemma tendsto_sub_conj_div_sub_conj_of_ne {x y : ℝ}
-    (hx : ContinuousWithinAt F {z | 0 ≤ z.im} x) (hy : ContinuousWithinAt F {z | 0 ≤ z.im} y)
-    (hxy : x ≠ y) :
-    Tendsto (fun ε : ℝ ↦ (F (x + ε * I) - conj (F (y + ε * I))) /
-      ((x + ε * I : ℂ) - conj (y + ε * I : ℂ))) (𝓝[>] 0)
-      (𝓝 ((F x - conj (F y)) / (x - y))) := by
-  have hcont {t : ℝ} (ht : ContinuousWithinAt F {z | 0 ≤ z.im} t) :
-      Tendsto (fun ε : ℝ ↦ F (t + ε * I)) (𝓝[>] 0) (𝓝 (F t)) :=
-    ht.tendsto.comp ((tendsto_ofReal_add_mul_I t).mono_right (nhdsWithin_mono _ sdiff_subset))
-  have hpt (t : ℝ) : Tendsto (fun ε : ℝ ↦ (t + ε * I : ℂ)) (𝓝[>] 0) (𝓝 (t : ℂ)) :=
-    (tendsto_ofReal_add_mul_I t).mono_right nhdsWithin_le_nhds
-  have hconj {u : ℝ → ℂ} {w : ℂ} (h : Tendsto u (𝓝[>] 0) (𝓝 w)) :
-      Tendsto (fun ε ↦ conj (u ε)) (𝓝[>] 0) (𝓝 (conj w)) := (continuous_conj.tendsto w).comp h
-  have hden : (x : ℂ) - conj (y : ℂ) ≠ 0 := by
-    rw [conj_ofReal]
-    exact sub_ne_zero.2 (ofReal_injective.ne hxy)
-  have hlim := ((hcont hx).sub (hconj (hcont hy))).div ((hpt x).sub (hconj (hpt y))) hden
-  rwa [conj_ofReal] at hlim
-
-/-- If `F` is real at the real point `x` and has derivative `F'` there from the closed upper
-half-plane, then the Pick kernel `(F z - conj F z) / (z - conj z)` at `z = x + i ε` tends to the
-real part of `F'` as `ε → 0+`. -/
-private lemma tendsto_sub_conj_div_sub_conj_self {x : ℝ} {F' : ℂ}
-    (hx : HasDerivWithinAt F F' {z | 0 ≤ z.im} x) (hx0 : (F x).im = 0) :
-    Tendsto (fun ε : ℝ ↦ (F (x + ε * I) - conj (F (x + ε * I))) /
-      ((x + ε * I : ℂ) - conj (x + ε * I : ℂ))) (𝓝[>] 0) (𝓝 (F'.re : ℂ)) := by
-  refine ((continuous_ofReal.comp continuous_re).continuousAt.tendsto.comp
-    ((hasDerivWithinAt_iff_tendsto_slope.1 hx).comp (tendsto_ofReal_add_mul_I x))).congr fun ε ↦ ?_
-  -- Both sides are `Im F z / ε`.
-  have hslope : (slope F x (x + ε * I)).re = (F (x + ε * I)).im / ε := by
-    rw [slope_def_field, add_sub_cancel_left, ← div_div, div_I, neg_re, mul_I_re, neg_neg,
-      div_ofReal_im, sub_im, hx0, sub_zero]
-  have hz : (x + ε * I : ℂ).im = ε := by simp
-  rw [Function.comp_apply, Function.comp_apply, Function.comp_apply, hslope, sub_conj, sub_conj, hz,
-    mul_div_mul_right _ _ I_ne_zero, ← ofReal_div, mul_div_mul_left _ _ two_ne_zero]
-
 /-- **Pick functions are operator monotone.** Let `F` be holomorphic on the open upper half-plane
 with nonnegative imaginary part there, and let `J` be a real interval of any kind. If `F` is complex
 differentiable at every point of `J` as a function on the closed upper half-plane, and `F` agrees on
 `J` with the real function `f`, then `f` is operator monotone on `J`. -/
-theorem isOperatorMonotoneOn_of_pick {f : ℝ → ℝ} {J : Set ℝ}
+theorem _root_.DifferentiableOn.isOperatorMonotoneOn_of_pick {f : ℝ → ℝ} {J : Set ℝ}
     (hF : DifferentiableOn ℂ F upperHalfPlaneSet) (him : ∀ z ∈ upperHalfPlaneSet, 0 ≤ (F z).im)
     (hI : J.OrdConnected) (hd : ∀ x ∈ J, DifferentiableWithinAt ℂ F {z | 0 ≤ z.im} x)
     (hf : ∀ x ∈ J, F x = f x) : IsOperatorMonotoneOn f J := by
@@ -130,14 +84,14 @@ theorem isOperatorMonotoneOn_of_pick {f : ℝ → ℝ} {J : Set ℝ}
     simp only [Matrix.of_apply, loewnerMatrix_apply]
     rcases eq_or_ne (x i) (x j) with hij | hij
     · rw [hij, dslope_same, (hre (hx j)).deriv]
-      exact tendsto_sub_conj_div_sub_conj_self (hd _ (hx j)).hasDerivWithinAt
+      exact (hd _ (hx j)).hasDerivWithinAt.tendsto_sub_conj_div_sub_conj_self
         (by rw [hf _ (hx j), ofReal_im])
-    · convert tendsto_sub_conj_div_sub_conj_of_ne (hd _ (hx i)).continuousWithinAt
+    · convert (hd _ (hx i)).continuousWithinAt.tendsto_sub_conj_div_sub_conj_of_ne
         (hd _ (hx j)).continuousWithinAt hij using 2
       rw [dslope_of_ne _ hij.symm, slope_comm, slope_def_field, hf _ (hx i), hf _ (hx j),
         conj_ofReal]
       simp
   · filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
-    exact posSemidef_sub_conj_div_sub_conj hF him fun i ↦ by simpa using hε
+    exact hF.posSemidef_sub_conj_div_sub_conj him fun i ↦ by simpa using hε
 
 end TauCeti
