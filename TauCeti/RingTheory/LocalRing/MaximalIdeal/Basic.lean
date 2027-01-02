@@ -26,6 +26,9 @@ In a commutative local ring, `1 - xⁿ` is a unit for every `x` in the maximal i
 commutative local ring to a nontrivial semiring sends no element of the maximal ideal to `1`
 (`RingHom.map_ne_one_of_mem_maximalIdeal`).
 
+The positive powers of the maximal ideal of a commutative local ring lie in the Jacobson radical
+(`TauCeti.IsLocalRing.maximalIdeal_pow_le_ringJacobson`).
+
 In a commutative local ring, a minimal nonzero ideal is annihilated by the maximal ideal
 (`IsAtom.maximalIdeal_mul_eq_bot`).
 
@@ -120,6 +123,11 @@ theorem _root_.RingHom.map_ne_one_of_mem_maximalIdeal {R S : Type*} [CommRing R]
   ((_root_.IsLocalRing.isUnit_one_sub_self_of_mem_nonunits a
     ((_root_.IsLocalRing.mem_maximalIdeal a).mp ha)).map f).ne_zero
     (by rw [sub_eq_add_neg, map_add, map_one, ← h, ← map_add, add_neg_cancel, map_zero])
+
+/-- The positive powers of the maximal ideal lie in the Jacobson radical. -/
+theorem maximalIdeal_pow_le_ringJacobson {R : Type*} [CommRing R] [IsLocalRing R] {r : ℕ}
+    (hr : r ≠ 0) : maximalIdeal R ^ r ≤ Ring.jacobson R :=
+  (Ideal.pow_le_self hr).trans (ringJacobson_eq_maximalIdeal R).ge
 
 end TauCeti.IsLocalRing
 

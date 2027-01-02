@@ -65,7 +65,9 @@ increase the norm (`TauCeti.norm_mul_le_of_norm_le_one_left`,
 In a seminormed commutative ring, `Finset.prod_mul_norm_le_norm_prod_mul` multiplies
 lower bounds for multiplication. If `0 ≤ b i` and `b i * ‖x‖ ≤ ‖f i * x‖`
 for all `x` and each `i ∈ s`, the product of the constants gives the corresponding bound for
-multiplication by the product of the factors.
+multiplication by the product of the factors. In a seminormed ring, commutative or not, a
+homomorphism `Φ` from the free commutative monoid `J → ℕ` with `T_j = Φ (Pi.single j 1)` satisfies
+`‖Φ m‖ ≤ ‖1‖ * ∏ j, ‖T_j ^ m j‖` (`MonoidHom.norm_map_ofAdd_le`).
 
 Powers of two elements of norm at most `M` differ by at most `n * M ^ (n - 1)` times their
 distance: `‖xⁿ - yⁿ‖ ≤ n * M ^ (n - 1) * ‖x - y‖` (`TauCeti.norm_pow_sub_pow_le`), which bounds the
@@ -393,6 +395,24 @@ theorem _root_.Finset.norm_mul_prod_pow_le {ι R : Type*} [SeminormedCommRing R]
   | insert t S ht ih =>
     rw [Finset.prod_insert ht, Finset.prod_insert ht, ← mul_assoc, ← mul_assoc]
     exact (ih _).trans (by gcongr; exact norm_mul_pow_le _ _ _)
+
+/-- A homomorphism from the free commutative monoid `J → ℕ` to a seminormed ring is bounded by `‖1‖`
+times the product of the norms of the powers of the images of the generators. -/
+theorem _root_.MonoidHom.norm_map_ofAdd_le {A J : Type*} [SeminormedRing A] [Fintype J]
+    [DecidableEq J] (Φ : Multiplicative (J → ℕ) →* A) (m : J → ℕ) :
+    ‖Φ (.ofAdd m)‖ ≤ ‖(1 : A)‖ * ∏ j, ‖Φ (.ofAdd (Pi.single j 1)) ^ m j‖ := by
+  have key (s : Finset J) : ‖Φ (.ofAdd (∑ j ∈ s, Pi.single j (m j)))‖ ≤
+      ‖(1 : A)‖ * ∏ j ∈ s, ‖Φ (.ofAdd (Pi.single j 1)) ^ m j‖ := by
+    induction s using Finset.induction_on with
+    | empty => simp
+    | insert j s hj ih =>
+      have hsingle : Pi.single j (m j) = m j • (Pi.single j 1 : J → ℕ) := by
+        ext; simp [Pi.single_apply]
+      rw [Finset.sum_insert hj, Finset.prod_insert hj, ofAdd_add, hsingle, ofAdd_nsmul, map_mul,
+        map_pow, mul_left_comm]
+      exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left ih (norm_nonneg _))
+  have h := key Finset.univ
+  rwa [Finset.univ_sum_single] at h
 
 /-- Without the normalisation `‖1‖ = 1`, a multiplicative norm has `‖(1 : M)‖ = 0` or
 `‖(1 : M)‖ = 1`, since `‖1‖ * ‖1‖ = ‖1‖`. -/

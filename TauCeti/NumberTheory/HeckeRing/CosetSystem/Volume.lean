@@ -7,6 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Group.Measure
 public import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
+import TauCeti.Algebra.Group.Subgroup.Conjugates
+import TauCeti.GroupTheory.DoubleCoset.Map
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
 /-!
 # The volume of a double coset
@@ -35,6 +39,9 @@ Hecke triple the count is the degree of the double coset (`HeckeCoset.measure_to
 * `Subgroup.measure_le_measure_doubleCoset` and `Subgroup.measure_doubleCoset_pos`: a double coset
   is at least as large as `K`, so it has positive measure when `K` is open.
 * `HeckeCoset.measure_toSet`: for a Hecke triple, `μ (HδK) = deg(HδK) · μ K`.
+* `QuotientGroup.measure_image_mk_doubleCoset`: for a compact subgroup `H`, an open subgroup `K`
+  and a normal subgroup `Z` of `G`, the image of `H g K` in `G ⧸ Z` has measure
+  `[H : H ∩ g K g⁻¹ Z]` times that of `K`.
 
 The proof of `Subgroup.IsCosetSystem.measure_doubleCoset` follows that of Mathlib's
 `Subgroup.index_mul_measure`: countable additivity over the disjoint translates, and
@@ -119,3 +126,36 @@ theorem measure_toSet (D : HeckeCoset Δ H K) (hK : MeasurableSet (K : Set G)) (
   rw [toSet_eq_doubleCoset_rep, h.measure_doubleCoset hK μ, Nat.card_fin]
 
 end HeckeCoset
+
+namespace QuotientGroup
+
+variable {G : Type*} [Group G] {Z : Subgroup G} [Z.Normal]
+
+/-- **The volume of a double coset in a quotient group.** Let `Z` be a normal subgroup of `G`, let
+`H` be a compact and `K` an open subgroup. For a left-invariant measure on `G ⧸ Z`, the volume of
+the image of `H g K` is `[H : H ∩ g K g⁻¹ Z]` times that of the image of `K`. -/
+theorem measure_image_mk_doubleCoset [TopologicalSpace G] [SeparatelyContinuousMul G]
+    [MeasurableSpace (G ⧸ Z)] [BorelSpace (G ⧸ Z)] {H K : Subgroup G} (hH : IsCompact (H : Set G))
+    (hK : IsOpen (K : Set G)) (μ : Measure (G ⧸ Z)) [μ.IsMulLeftInvariant] (g : G) :
+    μ (mk '' doubleCoset g H K) =
+      (ConjAct.toConjAct g • K ⊔ Z).relIndex H * μ (mk '' (K : Set G)) := by
+  have hHc : IsCompact (H.map (mk' Z) : Set (G ⧸ Z)) := by
+    rw [Subgroup.coe_map, coe_mk']
+    exact hH.image continuous_mk
+  have hKo : IsOpen (K.map (mk' Z) : Set (G ⧸ Z)) := by
+    rw [Subgroup.coe_map, coe_mk']
+    exact isOpenMap_coe _ hK
+  have hmap : (ConjAct.toConjAct g • K).map (mk' Z) =
+      ConjAct.toConjAct (mk' Z g) • K.map (mk' Z) := by
+    rw [Subgroup.toConjAct_smul_eq_mulAut_conj_smul, Subgroup.toConjAct_smul_eq_mulAut_conj_smul,
+      Subgroup.map_conj_smul, coe_mk']
+  have h := Subgroup.isCosetSystem_out_mul (H.map (mk' Z)) (K.map (mk' Z)) (mk' Z g)
+  have : (ConjAct.toConjAct (mk' Z g) • K.map (mk' Z)).IsFiniteRelIndex (H.map (mk' Z)) :=
+    Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact
+      (by rw [Subgroup.coe_pointwise_smul]; exact hKo.smul _) hHc
+  have := h.finite_of_isFiniteRelIndex
+  rw [← coe_mk', image_doubleCoset, ← Subgroup.coe_map, ← Subgroup.coe_map,
+    h.measure_doubleCoset hKo.measurableSet μ, h.natCard_eq_relIndex, ← hmap,
+    ← Subgroup.relIndex_comap, Subgroup.comap_map_eq, ker_mk']
+
+end QuotientGroup

@@ -18,6 +18,8 @@ public import TauCeti.GroupTheory.DoubleCoset.ContractingSubmonoid
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 -- `Finset.prod_zpow_eq_zpow_sum`.
 import TauCeti.Algebra.BigOperators.ZPow
+-- `TauCeti.map_pow_toNat_eq_val_zpow`.
+import TauCeti.Algebra.Group.Units.Basic
 -- `AddSubmonoid.fg_iInf_comap_nonneg`, Gordan's lemma for integral inequalities.
 import TauCeti.Algebra.Group.Submonoid.Finiteness
 -- `TauCeti.exists_antitone_comp_eq_iff`.
@@ -232,11 +234,8 @@ variable {γ : Type*} [LinearOrder γ] {lev : I → γ} [Algebra O L] {J : Ideal
 theorem blockCocharacter_mul_mul_inv_mem_unitriangularSubgroup (ϖ : Lˣ) (a : β → ℤ) {u : GL I L}
     (hu : u ∈ unitriangularSubgroup lev L) :
     blockCocharacter b ϖ a * u * (blockCocharacter b ϖ a)⁻¹ ∈ unitriangularSubgroup lev L := by
-  have h : blockCocharacter b ϖ a ∈ leviSubgroup lev L := by
-    rw [blockCocharacter_def]
-    exact diagGL_mem_leviSubgroup lev _
-  exact (Subgroup.mem_normalizer_iff.1
-    (leviSubgroup_le_normalizer_unitriangularSubgroup L lev h) u).1 hu
+  rw [blockCocharacter_def]
+  exact diagGL_mul_mul_inv_mem_unitriangularSubgroup _ hu
 
 /-- Let `ϖ` be the image of `π`, and suppose that `a` drops by at least `k` between any two blocks
 of `lev`. Then conjugation by `ν_a(ϖ)` maps the block unitriangular matrices of level `J` to
@@ -249,21 +248,12 @@ theorem blockCocharacter_mul_mul_inv_mem_map_ker {π : O} {ϖ : Lˣ} (hπ : alge
     blockCocharacter b ϖ a * u * (blockCocharacter b ϖ a)⁻¹ ∈
       (GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (Ideal.span {π ^ k} * J))).ker.map
         (GeneralLinearGroup.map (algebraMap O L)) := by
-  rw [mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup hu] at huJ
-  rw [mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup
-    (blockCocharacter_mul_mul_inv_mem_unitriangularSubgroup ϖ a hu)]
-  intro i j hij
-  obtain ⟨x, hx, hxu⟩ := huJ hij
-  obtain ⟨n, hn⟩ := Int.le.dest (hk hij)
-  have hpow : ((ϖ ^ (a (b i) - a (b j)) : Lˣ) : L) = algebraMap O L (π ^ k * π ^ n) := by
-    have he : ϖ ^ (a (b i) - a (b j)) = ϖ ^ (k + n) := by
-      rw [← hn, ← Nat.cast_add, zpow_natCast]
-    simp only [he, pow_add, Units.val_mul, Units.val_pow_eq_pow_val, map_mul, map_pow, hπ]
-  refine ⟨π ^ k * (π ^ n * x),
-    Ideal.mul_mem_mul (Ideal.mem_span_singleton_self _) (J.mul_mem_left _ hx), ?_⟩
-  calc algebraMap O L (π ^ k * (π ^ n * x)) = ((ϖ ^ (a (b i) - a (b j)) : Lˣ) : L) * u i j := by
-        rw [hpow, ← hxu, ← map_mul, mul_assoc]
-    _ = _ := by rw [Units.val_mul, Units.val_mul, blockCocharacter_mul_mul_inv_apply]
+  rw [blockCocharacter_def]
+  refine diagGL_mul_mul_inv_mem_map_ker (fun i j hij ↦ ?_) hu huJ
+  rw [← Units.val_mul, ← _root_.zpow_sub]
+  have h0 := (Int.natCast_nonneg k).trans (hk hij)
+  exact ⟨_, Ideal.mem_span_singleton.2 (pow_dvd_pow π ((Int.le_toNat h0).2 (hk hij))),
+    map_pow_toNat_eq_val_zpow (algebraMap O L) hπ h0⟩
 
 /-- Let `ϖ` be the image of `π`, and suppose that `a` drops by at least `k` between any two blocks
 of `lev`. Then conjugation by `ν_a(ϖ)⁻¹` maps the block lower unitriangular matrices of level `J` to

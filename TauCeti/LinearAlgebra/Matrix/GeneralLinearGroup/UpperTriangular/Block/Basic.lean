@@ -494,6 +494,13 @@ theorem BlockTriangularGroup.ker_diagBlocks (b : m → α) :
   simp only [mem_ker_diagBlocks_iff, Subgroup.mem_subgroupOf, mem_unitriangularSubgroup,
     blockUnitriangular_iff, mem_blockTriangularGroup_iff.mp g.property, true_and]
 
+/-- The image in `GL m R` of the kernel of the projection to the diagonal blocks is the block
+unitriangular subgroup. -/
+theorem BlockTriangularGroup.map_ker_diagBlocks (b : m → α) :
+    (diagBlocks R b).ker.map (blockTriangularGroup R b).subtype = unitriangularSubgroup b R := by
+  rw [BlockTriangularGroup.ker_diagBlocks, Subgroup.map_subgroupOf_eq_of_le
+    (unitriangularSubgroup_le_blockTriangularGroup b)]
+
 /-- The order of the block upper unitriangular subgroup: each entry strictly above the
 block diagonal is free. This count does not need the type of block labels to be finite.
 For an infinite ring, `Nat.card` is zero unless there are no free entries.

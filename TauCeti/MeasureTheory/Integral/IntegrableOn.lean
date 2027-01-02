@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import TauCeti.Algebra.Order.Interval.Set.Group
 import TauCeti.Analysis.MeanInequalities.Pow
+import TauCeti.MeasureTheory.Integral.Lebesgue.BiUnion
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 
 /-!
@@ -30,6 +31,10 @@ integrable on each piece of a countable measurable partition of a set off which 
 everywhere (`MeasureTheory.AEFinStronglyMeasurable.exists_pairwise_disjoint_integrableOn`). This
 reduces statements about such functions to statements about integrable ones, piece by piece.
 
+A function which is at most `B i` in norm on the `i`-th member of a countable cover is integrable if
+`∑ i, B i * w i` converges for upper bounds `w i` of the measures of the members
+(`MeasureTheory.integrable_of_summable_mul_measure`).
+
 A map into a Borel space that is continuous at almost every point is almost everywhere measurable,
 with no measurability hypothesis (`TauCeti.aemeasurable_of_ae_continuousAt`): its continuity set has
 full measure, hence is null-measurable, and Mathlib's `ContinuousOn.aemeasurable₀` applies. This is
@@ -47,6 +52,24 @@ public section
 open Function Set
 
 namespace MeasureTheory
+
+/-- **Integrability by a countable cover.** Let `S i` be a countable cover on which an almost
+everywhere strongly measurable function `f` satisfies `‖f x‖ ≤ B i`, and let `w i` be real
+upper bounds of the measures of the `S i`. If `∑ i, B i * w i` converges, then `f` is integrable. -/
+theorem integrable_of_summable_mul_measure {X ι : Type*} [MeasurableSpace X] [Countable ι]
+    {μ : Measure X} {E : Type*} [NormedAddCommGroup E] {f : X → E} (hf : AEStronglyMeasurable f μ)
+    {S : ι → Set X} (hcov : ⋃ i, S i = Set.univ) {B w : ι → ℝ}
+    (hB : ∀ i, ∀ x ∈ S i, ‖f x‖ ≤ B i) (hw : ∀ i, μ (S i) ≤ ENNReal.ofReal (w i))
+    (hsum : Summable fun i ↦ B i * w i) :
+    Integrable f μ := by
+  refine ⟨hf, (hasFiniteIntegral_iff_norm f).2 (lt_of_le_of_lt ?_ hsum.tsum_ofReal_lt_top)⟩
+  rw [← setLIntegral_univ]
+  refine TauCeti.setLIntegral_le_tsum_of_ae_exists_mul_measure_le (S := S)
+    (Filter.Eventually.of_forall fun x hx ↦ ?_)
+  obtain ⟨i, hi⟩ := Set.mem_iUnion.1 (hcov.ge hx)
+  refine ⟨i, hi, ?_⟩
+  rw [ENNReal.ofReal_mul ((norm_nonneg _).trans (hB i x hi))]
+  exact mul_le_mul' (ENNReal.ofReal_le_ofReal (hB i x hi)) (hw i)
 
 /-- Weighting a zero extension is integrable exactly when the weighted function is
 integrable on the null-measurable set. The weight need not be measurable. -/

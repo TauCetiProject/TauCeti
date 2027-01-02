@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.RepresentationTheory.MatrixCoefficients
 public import TauCeti.RepresentationTheory.Smooth.Averaging.FinitelyGenerated
 public import TauCeti.RepresentationTheory.Smooth.Dual.Basic
@@ -51,6 +52,9 @@ with compact open subgroups still have invertible pro-order.
 
 * `Representation.isLocallyConstant_matrixCoefficient`: matrix coefficients of smooth
   representations are locally constant.
+* `Representation.exists_finset_forall_mem_doubleCoset_matrixCoefficient_eq`: on a double coset
+  `K₀ t K₀` of a compact subgroup, a smooth matrix coefficient only takes values at `t` of finitely
+  many smooth matrix coefficients, which do not depend on `t`.
 * `Representation.hasCompactMatrixCoefficients_iff_hasCompactSupport_smoothAverage`: the
   description by the functions `g ↦ e_K (ρ(g) v)`.
 * `Representation.HasCompactMatrixCoefficients.finiteDimensional_span_smoothAverage`: the values of
@@ -114,7 +118,7 @@ with compact open subgroups still have invertible pro-order.
 
 public section
 
-open Function Module Set
+open DoubleCoset Function Module Set
 open scoped MonoidAlgebra Pointwise
 
 namespace Representation
@@ -126,6 +130,28 @@ theorem isLocallyConstant_matrixCoefficient {A G V : Type*} [CommSemiring A] [Gr
     (ρ : Representation A G V) [IsSmooth ρ] (l : Dual A V) (v : V) :
     IsLocallyConstant (ρ.matrixCoefficient l v) := by
   simpa only [comp_def, ← matrixCoefficient_apply] using (ρ.isLocallyConstant_orbit v).comp l
+
+/-- **Coefficients on a double coset of a compact subgroup.** For a compact subgroup `K₀`, a smooth
+linear form `l` and a smooth vector `v` there are finite sets `L` of smooth linear forms and `W` of
+smooth vectors such that, for all `t` and all `x ∈ K₀ t K₀`, the value `l (ρ(x) v)` is equal to
+`l' (ρ(t) v')` for some `l' ∈ L` and `v' ∈ W`. -/
+theorem exists_finset_forall_mem_doubleCoset_matrixCoefficient_eq {A G V : Type*} [CommSemiring A]
+    [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G] [AddCommMonoid V] [Module A V]
+    {ρ : Representation A G V} {K₀ : Subgroup G} (hK₀ : IsCompact (K₀ : Set G))
+    {l : Dual A V} (hl : l ∈ ρ.dual.smoothVectors) {v : V} (hv : v ∈ ρ.smoothVectors) :
+    ∃ (L : Finset (Dual A V)) (W : Finset V), (∀ l' ∈ L, l' ∈ ρ.dual.smoothVectors) ∧
+      (∀ v' ∈ W, v' ∈ ρ.smoothVectors) ∧ ∀ t, ∀ x ∈ doubleCoset t (K₀ : Set G) K₀,
+        ∃ l' ∈ L, ∃ v' ∈ W, ρ.matrixCoefficient l v x = ρ.matrixCoefficient l' v' t := by
+  have hL := finite_image_apply_of_mem_smoothVectors hK₀ hl
+  have hW := finite_image_apply_of_mem_smoothVectors hK₀ hv
+  refine ⟨hL.toFinset, hW.toFinset, fun l' hl' ↦ ?_, fun v' hv' ↦ ?_, fun t x hx ↦ ?_⟩
+  · obtain ⟨g, -, rfl⟩ := hL.mem_toFinset.1 hl'
+    exact apply_mem_smoothVectors hl g
+  · obtain ⟨g, -, rfl⟩ := hW.mem_toFinset.1 hv'
+    exact apply_mem_smoothVectors hv g
+  · obtain ⟨k, hk, k', hk', rfl⟩ := mem_doubleCoset.1 hx
+    exact ⟨_, hL.mem_toFinset.2 ⟨k⁻¹, inv_mem hk, rfl⟩, _, hW.mem_toFinset.2 ⟨k', hk', rfl⟩,
+      by simp [matrixCoefficient_apply, dual_apply, Module.Dual.transpose_apply]⟩
 
 section Defs
 

@@ -8,9 +8,12 @@ module
 public import Mathlib.Data.Int.WithZero
 public import Mathlib.Order.Cover
 public import Mathlib.RingTheory.Valuation.ValuationSubring
+public import TauCeti.Data.Fin.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus.Basic
 import Mathlib.Algebra.Group.Subgroup.Finite
 import Mathlib.Algebra.Notation.Indicator
+import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -20,7 +23,11 @@ For an index `j : m`, the **step cocharacter** `TauCeti.stepTorus u j : m → G`
 `a < j` and `1` elsewhere. Over a ring `R` with a valuation `v : Valuation R Γ₀`, `stepTorus u j`
 belongs to `TauCeti.dominantTorus m v` whenever `v u ≤ 1` (`Valuation.stepTorus_mem_dominantTorus`),
 and over a field `K` its `v.valuationSubring.valuation` is monotone
-(`Valuation.monotone_valuationSubring_valuation_stepTorus`).
+(`Valuation.monotone_valuationSubring_valuation_stepTorus`). On `Fin n`, `stepTorus u j` is constant
+on the two blocks of `TauCeti.twoBlockPartition n j`
+(`TauCeti.stepTorus_eq_comp_twoBlockPartition`). For an antitone `b : Fin (n + 1) → ℤ`, the tuple
+`u ^ b k` is a product of natural powers of step cocharacters and a constant tuple
+(`TauCeti.prod_stepTorus_pow_toNat_apply_mul_zpow_last`).
 
 On a linear order `m`, the adjacent-pair ratios of `stepTorus u j` are dual to the simple roots:
 for `a ⋖ b`, `stepTorus u j b / stepTorus u j a` is `u⁻¹` when `b = j` and `1` otherwise
@@ -102,6 +109,41 @@ theorem stepTorus_pow [Monoid G] (u : G) (j : m) (k : ℕ) :
   by_cases h : a < j <;> simp [h]
 
 end Basic
+
+/-- On `Fin n`, the step torus tuple is constant on the two blocks `{k < j}` and `{j ≤ k}`. -/
+theorem stepTorus_eq_comp_twoBlockPartition {n : ℕ} {G : Type*} [One G] (u : G) (j : Fin n) :
+    stepTorus u j = ![u, 1] ∘ twoBlockPartition n j := by
+  ext k
+  rw [Function.comp_apply, twoBlockPartition_apply]
+  by_cases h : k < j
+  · simp [h]
+  · simp [h]
+
+/-- **Antitone cocharacters are products of step cocharacters and a constant.** For an antitone
+`b : Fin (n + 1) → ℤ`, the tuple `u ^ b k` is the product of the powers of `stepTorus u (j + 1)`
+with exponents `b j - b (j + 1)` and the constant tuple `u ^ b n`. -/
+theorem prod_stepTorus_pow_toNat_apply_mul_zpow_last {n : ℕ} {G : Type*} [CommGroup G] (u : G)
+    {b : Fin (n + 1) → ℤ} (hb : Antitone b) (k : Fin (n + 1)) :
+    (∏ j : Fin n, stepTorus u j.succ ^ (b j.castSucc - b j.succ).toNat) k * u ^ b (Fin.last n) =
+      u ^ b k := by
+  -- The differences of consecutive values of `b` from `k` onwards add up to `b k - b n`.
+  have hsum : ∑ j : Fin n, (if k ≤ j.castSucc then b j.castSucc - b j.succ else 0) =
+      b k - b (Fin.last n) := by
+    have h := Fin.sum_univ_castSucc_sub_succ fun i ↦ b (max k i)
+    rw [max_eq_left (Fin.zero_le k), max_eq_right (Fin.le_last k)] at h
+    rw [← h]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    split_ifs with hj
+    · rw [max_eq_right hj, max_eq_right (hj.trans (Fin.castSucc_le_succ j))]
+    · rw [max_eq_left (not_le.1 hj).le, max_eq_left (Fin.castSucc_lt_iff_succ_le.1 (not_le.1 hj)),
+        sub_self]
+  simp only [Finset.prod_apply, Pi.pow_apply, stepTorus_apply, ← Fin.le_castSucc_iff]
+  rw [← sub_add_cancel (b k) (b (Fin.last n)), zpow_add, ← hsum, ← Finset.prod_zpow_eq_zpow_sum]
+  congr 1
+  refine Finset.prod_congr rfl fun j _ ↦ ?_
+  split_ifs
+  · rw [← zpow_natCast, Int.toNat_of_nonneg (sub_nonneg.2 (hb (Fin.castSucc_le_succ j)))]
+  · rw [one_pow, zpow_zero]
 
 /-- The adjacent-pair ratios of `stepTorus u j` are dual to the simple roots: for `a ⋖ b`,
 `stepTorus u j b / stepTorus u j a` equals `u⁻¹` when `b = j` and `1` otherwise. -/
