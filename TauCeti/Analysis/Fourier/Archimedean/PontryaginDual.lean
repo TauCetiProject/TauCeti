@@ -157,12 +157,7 @@ theorem complexTraceCharContinuousMulEquiv_apply_apply (w z : ℂ) :
 character of `ℂ` is `ψ_ℂ (w ·)` for exactly one `w`. -/
 theorem existsUnique_eq_mulShift_complexTraceChar {χ : AddChar ℂ Circle} (hχ : Continuous χ) :
     ∃! w, χ = complexTraceChar.mulShift w := by
-  have hne : complexTraceChar ≠ 1 := by
-    obtain ⟨t, ht⟩ := DFunLike.ne_iff.1 fourierChar_ne_one
-    refine fun h ↦ ht ?_
-    have := DFunLike.congr_fun h ((t / 2 : ℝ) : ℂ)
-    simpa [complexTraceChar_apply, mul_div_cancel₀] using this
-  refine existsUnique_eq_mulShift_of_exists hne ?_
+  refine existsUnique_eq_mulShift_of_exists complexTraceChar_ne_one ?_
   obtain ⟨w, hw⟩ := complexTraceCharContinuousMulEquiv.surjective ⟨χ.toMonoidHom, hχ⟩
   refine ⟨w.toAdd, DFunLike.ext _ _ fun z ↦ ?_⟩
   have := DFunLike.congr_fun hw (.ofAdd z)
