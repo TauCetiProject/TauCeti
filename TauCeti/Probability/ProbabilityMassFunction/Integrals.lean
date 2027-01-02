@@ -25,9 +25,8 @@ countable support of `p`.
 
 ## Main results
 
-* `PMF.toMeasure_eq_sum_smul_dirac` and `PMF.toMeasure_eq_sum_support_smul_dirac`: the measure of
-  `p` is the sum of the point masses at `a` with weight `p a`, over all points `a` and over the
-  support of `p`.
+* `PMF.toMeasure_eq_sum_support_smul_dirac`: the measure of `p` is the sum of the point masses at
+  the points `a` of its support, with weights `p a`.
 * `PMF.toMeasure_eq_withDensity_count`: if singletons are measurable, the measure of `p` has the
   density `p` with respect to counting measure.
 * `PMF.integral_eq_tsum_of_finiteDimensional`: the integral of a function with values in a
@@ -39,12 +38,6 @@ public section
 open MeasureTheory
 
 namespace PMF
-
-/-- On every measurable space, the measure of a probability mass function `p` is the sum of the
-point masses at all points `a`, with weights `p a`. -/
-theorem toMeasure_eq_sum_smul_dirac {α : Type*} [MeasurableSpace α] (p : PMF α) :
-    p.toMeasure = Measure.sum fun a => p a • Measure.dirac a := by
-  simpa only [PMF.bind_pure, PMF.toMeasure_pure] using p.toMeasure_bind_eq_sum PMF.pure
 
 /-- The measure of a probability mass function `p` is the sum of the point masses at the points `a`
 of its support, with weights `p a`. The support is countable (`PMF.support_countable`), so this is a

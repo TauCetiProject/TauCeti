@@ -20,9 +20,10 @@ operations are inverse when the source is discrete and the target is countable w
 singletons. Even for uncountable targets with measurable singletons, normalized transition
 weights determine a unique Markov kernel by `Kernel.existsUnique_isMarkovKernel_of_tsum_eq_one`.
 
-Propagating a PMF through an arbitrary kernel yields the weighted sum of its rows
-(`Kernel.comp_toMeasure_eq_sum`). Consequently, kernel composition and propagation of an initial
-law agree with `PMF.bind`. Mapping the target agrees with `PMF.map`.
+The measure of a PMF is the sum of the point masses at all points, weighted by the PMF
+(`PMF.toMeasure_eq_sum_smul_dirac`), so propagating a PMF through an arbitrary kernel yields the
+weighted sum of its rows (`Kernel.comp_toMeasure_eq_sum`). Consequently, kernel composition and
+propagation of an initial law agree with `PMF.bind`. Mapping the target agrees with `PMF.map`.
 
 The constructions use Mathlib's `PMF.toMeasure` and `Measure.toPMF`.
 For the transition-weight interpretation, see J. R. Norris, *Markov Chains* (1997), §1.1.
@@ -151,6 +152,12 @@ theorem toMeasure_bind_eq_sum {α β : Type*} [MeasurableSpace β] (p : PMF α) 
   rw [PMF.toMeasure_bind_apply _ _ _ hs, Measure.sum_apply _ hs]
   simp only [smul_apply, smul_eq_mul]
 
+/-- On every measurable space, the measure of a probability mass function `p` is the sum of the
+point masses at all points `a`, with weights `p a`. -/
+theorem toMeasure_eq_sum_smul_dirac {α : Type*} [MeasurableSpace α] (p : PMF α) :
+    p.toMeasure = Measure.sum fun a => p a • Measure.dirac a := by
+  simpa only [PMF.bind_pure, PMF.toMeasure_pure] using p.toMeasure_bind_eq_sum PMF.pure
+
 end PMF
 
 namespace ProbabilityTheory.Kernel
@@ -159,9 +166,7 @@ namespace ProbabilityTheory.Kernel
 theorem comp_toMeasure_eq_sum {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
     (κ : Kernel α β) (p : PMF α) :
     κ ∘ₘ p.toMeasure = Measure.sum fun a ↦ p a • κ a := by
-  have hp : p.toMeasure = Measure.sum fun a ↦ p a • Measure.dirac a := by
-    simpa only [PMF.bind_pure, PMF.toMeasure_pure] using p.toMeasure_bind_eq_sum PMF.pure
-  rw [hp, Measure.bind_sum _ _ κ.aemeasurable]
+  rw [p.toMeasure_eq_sum_smul_dirac, Measure.bind_sum _ _ κ.aemeasurable]
   simp_rw [Measure.bind_smul _ _ κ.aemeasurable, Measure.dirac_bind κ.measurable]
 
 end ProbabilityTheory.Kernel

@@ -375,10 +375,8 @@ finite, since an infinite mass becomes `0` on both sides. -/
 theorem IsReversible.measureReal_mul_transitionMatrix {κ : Kernel S S} {π : Measure S}
     (h : κ.IsReversible π) (x y : S) :
     π.real {x} * κ.transitionMatrix x y = π.real {y} * κ.transitionMatrix y x := by
-  have hxy := h (measurableSet_singleton x) (measurableSet_singleton y)
-  simp only [Measure.restrict_singleton, lintegral_smul_measure, lintegral_dirac,
-    smul_eq_mul] at hxy
-  simp only [transitionMatrix_apply, measureReal_def, ← ENNReal.toReal_mul, hxy]
+  simp only [transitionMatrix_apply, measureReal_def, ← ENNReal.toReal_mul,
+    h.measure_singleton_mul_apply_singleton x y]
 
 /-- A finite kernel on a countable space is reversible for a finite measure exactly when the real
 detailed balance equations `π {x} · P x y = π {y} · P y x` hold for all states. -/
