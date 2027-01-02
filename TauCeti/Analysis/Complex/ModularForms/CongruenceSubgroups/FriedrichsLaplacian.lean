@@ -8,7 +8,10 @@ module
 public import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.PeriodizedLaplacian
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Friedrichs.SemiboundedForm
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
+public import TauCeti.NumberTheory.Modular.OrbitHeight
 import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
+import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.CompactSupport
+import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.CuspCutoff
 
 /-!
 # The self-adjoint hyperbolic Laplacian of `Γ \ ℍ`
@@ -48,6 +51,9 @@ of `z₀` the value `-2 (im z₀)²` multiplied by the order of the stabilizer o
 * `Subgroup.re_inner_friedrichsLaplacian_self_pos_iff`: `0 < re ⟪Δ u, u⟫` exactly when `Δ u ≠ 0`.
 * `Subgroup.exists_seq_tendsto_inner_friedrichsLaplacian`: every `u` in its domain is a limit of
   periodized test functions, together with the energies.
+* `Subgroup.exists_friedrichsLaplacian_ae_eq_comp_quotientOrbitHeight`: for `Γ` of finite index and
+  `H` the height on `Γ \ ℍ`, a function `f ∘ H` with `f` smooth on `(0, ∞)`, constant below some
+  `a > 1` and zero above some `b` lies in the domain, with `Δ (f ∘ H) = -H² f''(H)`.
 * `Subgroup.dirichletForm`: the closed Dirichlet form of `Γ \ ℍ`, the closure of `⟪Δ u, v⟫` on the
   periodized test functions; it is closed and nonnegative, represents `Δ`
   (`Subgroup.operator_dirichletForm`) and equals `⟪Δ u, v⟫` on the domain of `Δ`
@@ -69,9 +75,10 @@ public section
 
 noncomputable section
 
-open MeasureTheory MulAction Set Filter Topology TopologicalSpace TauCeti.UpperHalfPlane
+open MeasureTheory MulAction Set Filter Topology TopologicalSpace TauCeti.ModularGroup
+open TauCeti.UpperHalfPlane
 open UpperHalfPlane hiding I
-open scoped MatrixGroups ComplexConjugate InnerProductSpace Distributions
+open scoped ContDiff MatrixGroups ComplexConjugate InnerProductSpace Distributions
 
 namespace Subgroup
 
@@ -172,6 +179,39 @@ theorem re_inner_friedrichsLaplacian_self_pos_iff {u : Γ.friedrichsLaplacian.do
   rw [(Γ.re_inner_friedrichsLaplacian_self_nonneg u).lt_iff_ne', ne_eq,
     Γ.isSelfAdjoint_friedrichsLaplacian.isFormalAdjoint.re_inner_apply_eq_zero_iff_apply_eq_zero
       Γ.dense_domain_friedrichsLaplacian Γ.re_inner_friedrichsLaplacian_self_nonneg]
+
+/-! ### Functions of the height in the domain of the Laplacian -/
+
+/-- **The hyperbolic Laplacian of a function of the height.** Let `f` be smooth on `(0, ∞)` and
+constant below some `a > 1`, and let it vanish above some `b`. Then `f ∘ H`, for `H` the orbit
+height on `Γ \ ℍ` with `Γ` of finite index, represents a vector of the domain of the hyperbolic
+Laplacian `Δ`, and `Δ (f ∘ H) = -H² f''(H)`. -/
+theorem exists_friedrichsLaplacian_ae_eq_comp_quotientOrbitHeight [Γ.FiniteIndex] {f : ℝ → ℂ}
+    (hf : ContDiffOn ℝ ∞ f (Ioi 0)) {a b : ℝ} (ha : 1 < a) {c : ℂ}
+    (hc : ∀ t, 0 < t → t < a → f t = c) (hb : ∀ t, b < t → f t = 0) :
+    ∃ u : Γ.friedrichsLaplacian.domain,
+      (u : Lp ℂ 2 Γ.quotientVolume) =ᵐ[Γ.quotientVolume] (fun x ↦ f (Γ.quotientOrbitHeight x)) ∧
+      Γ.friedrichsLaplacian u =ᵐ[Γ.quotientVolume] fun x ↦
+        -(Γ.quotientOrbitHeight x : ℂ) ^ 2 * deriv (deriv f) (Γ.quotientOrbitHeight x) := by
+  have hsmooth : IsSmoothOnUpperHalfPlane fun z ↦
+      f (Γ.quotientOrbitHeight (Quotient.mk (orbitRel Γ ℍ) z)) := by
+    simpa only [quotientOrbitHeight_mk] using
+      isSmoothOnUpperHalfPlane_of_contDiffAt (contDiffAt_comp_orbitHeight hf ha hc)
+  have hcompact : HasCompactSupport fun x ↦ f (Γ.quotientOrbitHeight x) :=
+    .of_support_subset_isCompact (Γ.isCompact_setOf_quotientOrbitHeight_le b) fun x hx ↦
+      not_lt.1 fun h ↦ hx (hb _ h)
+  obtain ⟨φ, hφ, -⟩ := exists_periodize_restrictTestFunction_eq hsmooth hcompact
+  refine ⟨⟨_, Γ.periodizeLp_restrictTestFunction_mem_domain_friedrichsLaplacian φ⟩,
+    hφ ▸ Γ.coeFn_periodizeLp _, ?_⟩
+  rw [friedrichsLaplacian_periodizeLp_restrictTestFunction]
+  refine (Γ.coeFn_periodizeLp _).trans (.of_eq (funext fun x ↦ ?_))
+  induction x using Quotient.inductionOn with | _ z =>
+  have h := congrFun (hyperbolicLaplacian_periodize (Γ := Γ)
+    (restrictTestFunction φ).hasCompactSupport
+    (contDiffOn_two_restrictTestFunction_comp_ofComplex φ)) z
+  simp only [hφ, quotientOrbitHeight_mk] at h
+  rw [coe_hyperbolicLaplacianTestFunction, ← h, quotientOrbitHeight_mk]
+  exact hyperbolicLaplacian_comp_orbitHeight (hf.of_le (by simp)) ha hc z
 
 /-! ### The closed Dirichlet form -/
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.MeanZero
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm.RayleighQuotients
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.ReducedBottom
 
 /-!
 # The positive spectral bottom of `Γ \ ℍ`
@@ -22,16 +23,18 @@ Removing the constants, which span the kernel of `Δ`, makes this the bottom of 
 on the orthogonal complement of its kernel: the Rayleigh infimum over all nonzero vectors is `0`,
 attained by the constant `1`. For congruence subgroups `Γ`, this is the number that Selberg's
 eigenvalue conjecture bounds below by `1/4` and that Luo, Rudnick and Sarnak bound below by
-`21/100`; neither bound is asserted for general finite-index `Γ`.
+`21/100`; neither bound is asserted for general finite-index `Γ`. The upper bound `λ′₁(Γ) ≤ 1/4`
+holds for every `Γ` of finite index (`Subgroup.positiveSpectralBottom_le_quarter`, in
+`TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.EssentialSpectrum`).
 
 The set of Rayleigh quotients is nonempty, since `H⁰` contains a vector of the domain of `Δ` on
 which `Δ` does not vanish (`Subgroup.exists_mem_meanZeroL2_friedrichsLaplacian_ne_zero`), and it is
 bounded below by `0`, so `λ′₁(Γ)` is its greatest lower bound
 (`Subgroup.isGLB_positiveSpectralBottom`) and `0 ≤ λ′₁(Γ)`. Equivalently, `λ′₁(Γ)` is the largest
 constant `c` with `c ‖u‖² ≤ re ⟪Δ u, u⟫` for every mean-zero `u` in the domain
-(`Subgroup.le_positiveSpectralBottom_iff`). A nonzero eigenvector for a real eigenvalue `μ ≠ 0` is
-mean-zero, being orthogonal to the kernel, so `λ′₁(Γ) ≤ μ`; when moreover `μ` bounds the form below
-on `H⁰`, `λ′₁(Γ) = μ`.
+(`Subgroup.le_positiveSpectralBottom_iff`). Every real `μ ≠ 0` in the spectrum of `Δ` satisfies
+`λ′₁(Γ) ≤ μ`: approximate eigenvectors for `μ` have kernel components tending to `0`. When moreover
+`μ` is an eigenvalue and bounds the form below on `H⁰`, `λ′₁(Γ) = μ`.
 
 The infimum is the same over the domain of the closed Dirichlet form `q = Subgroup.dirichletForm Γ`,
 that is over the mean-zero vectors of finite energy
@@ -59,6 +62,8 @@ lower bound for `λ′₁(Γ)` becomes an inequality for the Dirichlet energy.
   of every nonzero mean-zero vector of the domain.
 * `Subgroup.le_positiveSpectralBottom_iff`: `c ≤ λ′₁(Γ)` iff `c ‖u‖² ≤ re ⟪Δ u, u⟫` on
   `dom Δ ∩ H⁰`.
+* `Subgroup.positiveSpectralBottom_le_of_mem_spectrum`: `λ′₁(Γ) ≤ μ` for every real `μ ≠ 0` in the
+  spectrum of `Δ`.
 * `Subgroup.positiveSpectralBottom_le_of_apply_eq_smul`,
   `Subgroup.positiveSpectralBottom_eq_of_apply_eq_smul`: comparison with an eigenvalue.
 * `Subgroup.isGLB_positiveSpectralBottom_dirichletForm`,
@@ -171,7 +176,17 @@ theorem le_positiveSpectralBottom_iff {c : ℝ} :
             RCLike.re ⟪Γ.friedrichsLaplacian u, (u : Lp ℂ 2 Γ.quotientVolume)⟫_ℂ :=
   LinearPMap.le_rayleighBottom_iff Γ.zero_mul_norm_sq_le_re_inner Γ.exists_mem_meanZeroL2_ne_zero
 
-/-! ### Comparison with eigenvalues -/
+/-! ### Comparison with the spectrum -/
+
+/-- **Nonzero spectral values bound the positive spectral bottom.** If a real `μ ≠ 0` lies in the
+spectrum of the hyperbolic Laplacian of `Γ \ ℍ`, whether or not it is an eigenvalue, then
+`λ′₁(Γ) ≤ μ`. -/
+theorem positiveSpectralBottom_le_of_mem_spectrum {μ : ℝ} (hμ : μ ≠ 0)
+    (h : (μ : ℂ) ∈ Γ.friedrichsLaplacian.spectrum) : Γ.positiveSpectralBottom ≤ μ := by
+  rw [positiveSpectralBottom_eq_rayleighBottom, meanZeroL2_eq_orthogonal_ker_friedrichsLaplacian]
+  refine Γ.isSelfAdjoint_friedrichsLaplacian.rayleighBottom_orthogonal_ker_le_of_mem_spectrum
+    (fun u hu ↦ Γ.zero_mul_norm_sq_le_re_inner u ?_) hμ h
+  rwa [meanZeroL2_eq_orthogonal_ker_friedrichsLaplacian]
 
 /-- **An eigenvalue bounds the positive spectral bottom.** If a nonzero vector `u` of the domain of
 the hyperbolic Laplacian of `Γ \ ℍ` satisfies `Δ u = μ u` for a real `μ ≠ 0`, then
@@ -179,12 +194,9 @@ the hyperbolic Laplacian of `Γ \ ℍ` satisfies `Δ u = μ u` for a real `μ �
 theorem positiveSpectralBottom_le_of_apply_eq_smul {u : Γ.friedrichsLaplacian.domain} {μ : ℝ}
     (hu0 : (u : Lp ℂ 2 Γ.quotientVolume) ≠ 0) (hμ : μ ≠ 0)
     (h : Γ.friedrichsLaplacian u = (μ : ℂ) • (u : Lp ℂ 2 Γ.quotientVolume)) :
-    Γ.positiveSpectralBottom ≤ μ := by
-  have hu : (u : Lp ℂ 2 Γ.quotientVolume) ∈ Γ.quotientVolume.meanZeroL2 ℂ := by
-    rw [meanZeroL2_eq_orthogonal_ker_friedrichsLaplacian]
-    exact Γ.isSelfAdjoint_friedrichsLaplacian.isFormalAdjoint.mem_orthogonal_ker_of_apply_eq_smul u
-      (Complex.ofReal_ne_zero.2 hμ) h
-  exact LinearPMap.rayleighBottom_le_of_apply_eq_smul Γ.zero_mul_norm_sq_le_re_inner hu hu0 h
+    Γ.positiveSpectralBottom ≤ μ :=
+  Γ.positiveSpectralBottom_le_of_mem_spectrum hμ <| LinearPMap.pointSpectrum_subset_spectrum <|
+    LinearPMap.mem_pointSpectrum_iff_exists.2 ⟨u, hu0, h⟩
 
 /-- **An eigenvalue that bounds the form is the positive spectral bottom.** If a nonzero vector
 `u` of the domain of the hyperbolic Laplacian of `Γ \ ℍ` satisfies `Δ u = μ u` for a real `μ ≠ 0`,

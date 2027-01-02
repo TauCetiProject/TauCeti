@@ -67,6 +67,9 @@ translates overlap only within the translates of a fixed null set.
   covered by the translates of a set has measure at most that of the set.
 * `MeasureTheory.IsFundamentalDomain.measure_le_of_subset_iUnion_smul`: a fundamental domain has
   measure at most that of any set whose translates cover it.
+* `MeasureTheory.IsFundamentalDomain.setLIntegral_eq_card_mul_of_le`: for `Δ ≤ Γ`, the integral of a
+  `Γ`-invariant function over a fundamental domain of `Δ` is `[Γ : Δ]` times its integral over one
+  of `Γ`.
 * `MeasureTheory.covolume_pos`, `MeasureTheory.covolume_conjAct_smul`,
   `MeasureTheory.covolume_eq_card_mul_covolume`: for an invariant measure the covolume is
   positive, invariant under conjugation, and multiplied by the index on passing to a subgroup.
@@ -476,6 +479,32 @@ theorem covolume_conjAct_smul {G α : Type*} [Group G] [MulAction G α] [Measura
     (measurePreserving_smul g⁻¹ μ).quasiMeasurePreserving rfl).covolume_eq_volume,
     measure_smul]
 
+/-- **Integrals over fundamental domains of a subgroup.** Let `Δ ≤ Γ` with `Γ` countable, let the
+measure be invariant under `Γ`, and let `s` and `t` be fundamental domains of `Γ` and `Δ`. The
+integral over `t` of a `Γ`-invariant function is the index `[Γ : Δ]`, counted in `ℕ∞`, times its
+integral over `s`. -/
+theorem IsFundamentalDomain.setLIntegral_eq_card_mul_of_le {G α : Type*} [Group G] [MulAction G α]
+    [MeasurableSpace α] {μ : Measure α} {Γ Δ : Subgroup G} [MeasurableConstSMul Γ α]
+    [SMulInvariantMeasure Γ α μ] [Countable Γ] {s t : Set α} (hs : IsFundamentalDomain Γ s μ)
+    (ht : IsFundamentalDomain Δ t μ) (h : Δ ≤ Γ) {f : α → ℝ≥0∞}
+    (hf : ∀ (g : Γ) (x : α), f (g • x) = f x) :
+    ∫⁻ x in t, f x ∂μ = ENat.card (Γ ⧸ Δ.subgroupOf Γ) * ∫⁻ x in s, f x ∂μ := by
+  have : MeasurableConstSMul Δ α := ⟨fun d ↦ measurable_const_smul (⟨d, h d.property⟩ : Γ)⟩
+  have : SMulInvariantMeasure Δ α μ :=
+    ⟨fun d ↦ SMulInvariantMeasure.measure_preimage_smul (⟨d, h d.property⟩ : Γ)⟩
+  have : Countable Δ := (Subgroup.inclusion_injective h).countable
+  have : Countable (Γ ⧸ Δ.subgroupOf Γ) := QuotientGroup.mk_surjective.countable
+  have ht' := isFundamentalDomain_subgroupOf_iff.1
+    (hs.subgroup_iUnion_out_inv_smul (Δ.subgroupOf Γ))
+  rw [inf_of_le_left h] at ht'
+  rw [ht.setLIntegral_eq ht' f fun d x ↦ hf ⟨d, h d.property⟩ x,
+    lintegral_iUnion₀ (fun q ↦ hs.nullMeasurableSet_smul _) ?_]
+  · simp_rw [(hs.smul _).setLIntegral_eq hs f hf]
+    exact ENNReal.tsum_const _
+  · intro q q' hqq'
+    refine hs.aedisjoint fun heq ↦ hqq' ?_
+    rw [← q.out_eq', ← q'.out_eq', inv_inj.mp heq]
+
 /-- **Covolume is multiplicative in the index**: for a measure invariant under subgroups `Δ ≤ Γ`
 with `Γ` countable and having a fundamental domain, the covolume of `Δ` is the index `[Γ : Δ]`,
 counted in `ℕ∞`, times the covolume of `Γ`. -/
@@ -491,13 +520,8 @@ theorem covolume_eq_card_mul_covolume {G α : Type*} [Group G] [MulAction G α]
   obtain ⟨s, hs⟩ := HasFundamentalDomain.ExistsIsFundamentalDomain (G := Γ) (ν := μ)
   have ht := isFundamentalDomain_subgroupOf_iff.1 (hs.subgroup_iUnion_out_inv_smul (Δ.subgroupOf Γ))
   rw [inf_of_le_left h] at ht
-  rw [ht.covolume_eq_volume, hs.covolume_eq_volume, measure_iUnion₀ ?_
-    fun q ↦ hs.nullMeasurableSet_smul _]
-  · simp_rw [measure_smul]
-    exact ENNReal.tsum_const _
-  · intro q q' hqq'
-    refine hs.aedisjoint fun heq ↦ hqq' ?_
-    rw [← q.out_eq', ← q'.out_eq', inv_inj.mp heq]
+  rw [ht.covolume_eq_volume, hs.covolume_eq_volume, ← setLIntegral_one, ← setLIntegral_one]
+  exact hs.setLIntegral_eq_card_mul_of_le ht h fun _ _ ↦ rfl
 
 /-- **Covolume is multiplicative in a finite index**: the form of
 `MeasureTheory.covolume_eq_card_mul_covolume` for `Δ` of finite index in `Γ`, with the index

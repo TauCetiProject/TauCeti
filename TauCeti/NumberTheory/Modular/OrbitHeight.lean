@@ -11,6 +11,7 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.ProperAction
 import TauCeti.NumberTheory.Modular.Height
 import TauCeti.NumberTheory.Modular.Orbits
 import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # The height of an orbit of the modular group
@@ -39,8 +40,11 @@ the maximum passes from one translate to another.
   is `w ↦ Im (g • w)` for a fixed `g`.
 * `TauCeti.ModularGroup.exists_smul_mem_truncatedFundamentalDomain`: every orbit of height at most
   `T` meets the standard fundamental domain truncated at height `T`.
+* `Subgroup.quotientOrbitHeight`: the height as a continuous function on `Γ \ ℍ`, for
+  `Γ ≤ SL(2, ℤ)`.
 * `Subgroup.isCompact_image_orbitHeight_le`: for `Γ ≤ SL(2, ℤ)` of finite index, a bound on the
-  height defines a compact part of `Γ \ ℍ`.
+  height defines a compact part of `Γ \ ℍ`; `Subgroup.isCompact_setOf_quotientOrbitHeight_le` is the
+  same statement on `Γ \ ℍ`.
 -/
 
 public section
@@ -186,5 +190,41 @@ theorem isCompact_image_orbitHeight_le (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteInde
     refine mem_iUnion.2 ⟨(g : SL(2, ℤ) ⧸ Γ), _, ⟨g • z, hg, rfl⟩, Quotient.sound ⟨γ⁻¹, ?_⟩⟩
     simp only [hγ, mul_inv_rev, Subgroup.smul_def, smul_smul]
     simp
+
+variable (Γ : Subgroup SL(2, ℤ))
+
+/-- **The height on `Γ \ ℍ`**: the function on `Γ \ ℍ` whose lift to `ℍ` is the height
+`TauCeti.ModularGroup.orbitHeight` of the `SL(2, ℤ)`-orbit. -/
+def quotientOrbitHeight : orbitRel.Quotient Γ ℍ → ℝ :=
+  TauCeti.MulAction.orbitRelQuotientLift orbitHeight fun (γ : Γ) z ↦
+    orbitHeight_smul (γ : SL(2, ℤ)) z
+
+/-- The height at the image in `Γ \ ℍ` of a point of `ℍ` is the height of its
+`SL(2, ℤ)`-orbit. -/
+@[simp]
+theorem quotientOrbitHeight_mk (z : ℍ) :
+    Γ.quotientOrbitHeight (Quotient.mk (orbitRel Γ ℍ) z) = orbitHeight z :=
+  TauCeti.MulAction.orbitRelQuotientLift_mk z
+
+/-- The height on `Γ \ ℍ` is positive. -/
+theorem quotientOrbitHeight_pos (x : orbitRel.Quotient Γ ℍ) : 0 < Γ.quotientOrbitHeight x := by
+  induction x using Quotient.inductionOn with | _ z =>
+  rw [quotientOrbitHeight_mk]
+  exact orbitHeight_pos z
+
+/-- The height on `Γ \ ℍ` is continuous. -/
+@[fun_prop]
+theorem continuous_quotientOrbitHeight : Continuous Γ.quotientOrbitHeight :=
+  TauCeti.continuous_orbitRelQuotientLift_iff.2 continuous_orbitHeight
+
+/-- The height on `Γ \ ℍ` is proper for `Γ` of finite index: its sublevel sets are compact. -/
+theorem isCompact_setOf_quotientOrbitHeight_le [Γ.FiniteIndex] (T : ℝ) :
+    IsCompact {x | Γ.quotientOrbitHeight x ≤ T} := by
+  have h : {x | Γ.quotientOrbitHeight x ≤ T} =
+      Quotient.mk (orbitRel Γ ℍ) '' {z | orbitHeight z ≤ T} := by
+    simpa only [preimage_ofPred_eq, quotientOrbitHeight_mk] using
+      (image_preimage_eq {x | Γ.quotientOrbitHeight x ≤ T} Quotient.mk_surjective).symm
+  rw [h]
+  exact Γ.isCompact_image_orbitHeight_le T
 
 end Subgroup
