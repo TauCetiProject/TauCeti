@@ -6,12 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Analysis.ODE.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+import Mathlib.Analysis.ODE.Transform
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Contour.Winding.Return
+import TauCeti.Analysis.Convex.Function.Along
 import TauCeti.Analysis.ODE.APrioriBound
 import TauCeti.Analysis.ODE.ExistUnique
 import TauCeti.Analysis.ODE.ScalarLinear
@@ -35,12 +41,14 @@ ends of the set of times that belong to it) enter every statement as hypotheses,
 * for positive parameters this first integral has its strict minimum on the open quadrant at the
   equilibrium `(γ / δ, α / β)`, and its sublevel sets in the open quadrant are compact;
 * consequently, for positive parameters, from every point of the open quadrant there is exactly
-  one solution defined for all times;
+  one solution defined for all times. It is periodic: off the equilibrium, the angular speed is
+  bounded below by a positive constant and strict convexity makes the initial ray meet the
+  energy level only once;
 * Volterra's principle: if a solution whose coordinates are both nonzero at time `0` returns to its
   starting point at a time `T ≠ 0`, the averages of `x` and `y` over `[0, T]` are the equilibrium
   values `γ / δ` and `α / β`.
 
-The statements about a single solution hold for all real parameters (Volterra's principle needs
+The coordinate and conservation formulas hold for all real parameters (Volterra's principle needs
 `β ≠ 0` and `δ ≠ 0`), and on every order-connected set of times, such as `[0, ∞)`, `[0, T)` or
 `(-T, 0]`; this is what lets the a priori bound `ContDiff.exists_isIntegralCurve_of_isCompact`
 produce the global solutions.
@@ -65,6 +73,8 @@ produce the global solutions.
   the open quadrant are compact.
 * `TauCeti.existsUnique_isIntegralCurve_lotkaVolterraField`: global existence and uniqueness from
   every point of the open quadrant.
+* `TauCeti.strictConvexOn_lotkaVolterraIntegral`: strict convexity on the open quadrant.
+* `TauCeti.exists_periodic_lotkaVolterra`: periodicity of every positive global solution.
 * `TauCeti.integral_lotkaVolterra_of_eq`: Volterra's principle.
 
 ## References
@@ -359,5 +369,107 @@ theorem integral_lotkaVolterra_of_eq (hβ : β ≠ 0) (hδ : δ ≠ 0) {T : ℝ}
     linarith
   · field_simp
     linarith
+
+/-- The first integral is strictly convex throughout the open quadrant. Only the coefficients
+of the logarithms matter for strict convexity. -/
+theorem strictConvexOn_lotkaVolterraIntegral (hα : 0 < α) (hγ : 0 < γ) :
+    StrictConvexOn ℝ (Ioi 0 ×ˢ Ioi 0) (lotkaVolterraIntegral α β γ δ) := by
+  refine ⟨(convex_Ioi _).prod (convex_Ioi _), ?_⟩
+  intro x hx y hy hxy a b ha hb hab
+  simp only [lotkaVolterraIntegral_def, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd,
+    smul_eq_mul]
+  by_cases he : x.1 = y.1
+  · have h₁ := mul_le_mul_of_nonneg_left
+      (strictConcaveOn_log_Ioi.concaveOn.2 hx.1 hy.1 ha.le hb.le hab) hγ.le
+    have h₂ := mul_lt_mul_of_pos_left
+      (strictConcaveOn_log_Ioi.2 hx.2 hy.2 (fun h ↦ hxy (Prod.ext he h)) ha hb hab) hα
+    simp only [smul_eq_mul] at h₁ h₂
+    linarith only [h₁, h₂]
+  · have h₁ := mul_lt_mul_of_pos_left (strictConcaveOn_log_Ioi.2 hx.1 hy.1 he ha hb hab) hγ
+    have h₂ := mul_le_mul_of_nonneg_left
+      (strictConcaveOn_log_Ioi.concaveOn.2 hx.2 hy.2 ha.le hb.le hab) hα.le
+    simp only [smul_eq_mul] at h₁ h₂
+    linarith only [h₁, h₂]
+
+open Contour in
+/-- Away from the equilibrium the angular speed is a weighted average of the two interaction
+rates. Writing the field in terms of the equilibrium avoids division by its parameters. -/
+private theorem min_le_lotkaVolterra_angular_speed {p e : ℝ × ℝ} (hp : p ≠ e) :
+    min (δ * p.2) (β * p.1) ≤
+      realWindingIntegrand (Complex.equivRealProdCLM.symm (p - e))
+        (Complex.equivRealProdCLM.symm (lotkaVolterraField (β * e.2) β (δ * e.1) δ p)) := by
+  have hn : Complex.equivRealProdCLM.symm (p - e) ≠ 0 := by
+    rw [map_sub, sub_ne_zero]
+    exact Complex.equivRealProdCLM.symm.injective.ne hp
+  rw [realWindingIntegrand_eq_div, le_div_iff₀ (Complex.normSq_pos.mpr hn)]
+  simp only [Complex.normSq_apply, Complex.equivRealProdCLM_symm_apply_re,
+    Complex.equivRealProdCLM_symm_apply_im, Prod.fst_sub, Prod.snd_sub, lotkaVolterraField_fst,
+    lotkaVolterraField_snd]
+  nlinarith only [
+    mul_le_mul_of_nonneg_right (min_le_left (δ * p.2) (β * p.1)) (sq_nonneg (p.1 - e.1)),
+    mul_le_mul_of_nonneg_right (min_le_right (δ * p.2) (β * p.1)) (sq_nonneg (p.2 - e.2))]
+
+open Contour in
+/-- The angular speed has a uniform positive lower bound on a nonequilibrium orbit. After a
+full turn, conservation and strict increase along the initial ray fix the radius. -/
+private theorem exists_pos_lotkaVolterra_eq (hα : 0 < α) (hβ : 0 < β) (hγ : 0 < γ)
+    (hδ : 0 < δ) (hz : IsIntegralCurve z (fun _ ↦ lotkaVolterraField α β γ δ))
+    (h1 : 0 < (z 0).1) (h2 : 0 < (z 0).2) : ∃ T : ℝ, 0 < T ∧ z T = z 0 := by
+  let e := (γ / δ, α / β)
+  have h := hz.isIntegralCurveOn univ
+  have hx t := lotkaVolterra_fst_pos ordConnected_univ h (mem_univ 0) h1 (mem_univ t)
+  have hy t := lotkaVolterra_snd_pos ordConnected_univ h (mem_univ 0) h2 (mem_univ t)
+  have hF t := lotkaVolterraIntegral_eq ordConnected_univ h (mem_univ 0) h1.ne' h2.ne' (mem_univ t)
+  by_cases he : z 0 = e
+  · refine ⟨1, one_pos, ?_⟩
+    rw [he]
+    by_contra hn
+    have hl := lotkaVolterraIntegral_div_div_lt hα.le hβ hγ.le hδ (hx 1) (hy 1) hn
+    exact hl.ne ((hF 1).trans (congrArg _ he)).symm
+  have hn (t) : z t ≠ e := fun ht ↦
+    (lotkaVolterraIntegral_div_div_lt hα.le hβ hγ.le hδ h1 h2 he).ne
+      ((congrArg _ ht.symm).trans (hF t))
+  obtain ⟨m, hm, hmin⟩ := (isCompact_setOf_lotkaVolterraIntegral_le hα hβ hγ hδ
+    (lotkaVolterraIntegral α β γ δ (z 0))).exists_forall_le'
+      (f := fun p ↦ min (δ * p.2) (β * p.1)) (by fun_prop)
+      (fun _ hp ↦ lt_min (mul_pos hδ hp.2.1) (mul_pos hβ hp.1))
+  let C := Complex.equivRealProdCLM.symm
+  let w := fun t ↦ C (z t - e)
+  let v := fun t ↦ C (lotkaVolterraField α β γ δ (z t))
+  have hw (t) : HasDerivAt w (v t) t := C.hasFDerivAt.comp_hasDerivAt t ((hz t).sub_const e)
+  have hv : Continuous v :=
+    C.continuous.comp ((contDiff_lotkaVolterraField (n := 1)).continuous.comp hz.continuous)
+  have hwne (t) : w t ≠ 0 := (map_sub C (z t) e).trans_ne
+    (sub_ne_zero.mpr (C.injective.ne (hn t)))
+  have hc := ((continuous_iff_continuousAt.mpr fun t ↦ (hw t).continuousAt).inv₀ hwne).mul hv
+  have hA (t) := intervalIntegral.integral_hasDerivAt_right (hc.intervalIntegrable 0 t)
+    hc.aestronglyMeasurable.stronglyMeasurableAtFilter hc.continuousAt
+  obtain ⟨T, hT, -, hr⟩ := exists_pos_eq_smul_of_le_realWindingIntegrand hm hw hA (fun t ↦ by
+    refine (hmin (z t) ⟨hx t, hy t, (hF t).le⟩).trans ?_
+    simpa only [e, mul_div_cancel₀ _ hβ.ne', mul_div_cancel₀ _ hδ.ne'] using
+      min_le_lotkaVolterra_angular_speed (β := β) (δ := δ) (hn t))
+  obtain ⟨r, hrpos, hs⟩ : ∃ r : ℝ, 0 < r ∧ w T = r • w 0 := ⟨_, Real.exp_pos _, hr⟩
+  have hray : e + r • (z 0 - e) = z T := by
+    rw [← eq_sub_iff_add_eq', ← C.injective.eq_iff, map_smul]
+    exact hs.symm
+  have hsc := strictConvexOn_lotkaVolterraIntegral (β := β) (δ := δ) hα hγ
+  have hmono := hsc.strictMonoOn_add_smul_of_isMinOn (x := e) ⟨div_pos hγ hδ, div_pos hα hβ⟩
+      (fun _ hp ↦ lotkaVolterraIntegral_div_div_le hα.le hβ hγ.le hδ hp.1 hp.2)
+      (sub_ne_zero.mpr he)
+  have hstart : e + (1 : ℝ) • (z 0 - e) = z 0 := by rw [one_smul, add_sub_cancel]
+  have hr1 : r = 1 := hmono.injOn ⟨hrpos.le, hray.symm ▸ ⟨hx T, hy T⟩⟩
+    ⟨zero_le_one, hstart.symm ▸ ⟨h1, h2⟩⟩
+    ((congrArg _ hray).trans ((hF T).trans (congrArg _ hstart.symm)))
+  exact ⟨T, hT, hray.symm.trans (hr1.symm ▸ hstart)⟩
+
+/-- **Periodicity of positive Lotka–Volterra solutions** (Teschl, Theorem 7.1).
+The equilibrium solution is included. -/
+theorem exists_periodic_lotkaVolterra (hα : 0 < α) (hβ : 0 < β) (hγ : 0 < γ) (hδ : 0 < δ)
+    (hz : IsIntegralCurve z (fun _ ↦ lotkaVolterraField α β γ δ))
+    (h1 : 0 < (z 0).1) (h2 : 0 < (z 0).2) : ∃ T : ℝ, 0 < T ∧ Function.Periodic z T := by
+  obtain ⟨T, hT, hr⟩ := exists_pos_lotkaVolterra_eq hα hβ hγ hδ hz h1 h2
+  have hu := existsUnique_isIntegralCurve_lotkaVolterraField hα hβ hγ hδ h1 h2
+  have heq : (z ∘ (· + T)) = z := hu.unique ⟨hz.comp_add T, by simpa using hr⟩ ⟨hz, rfl⟩
+  exact ⟨T, hT, fun t ↦ congrFun heq t⟩
 
 end TauCeti
