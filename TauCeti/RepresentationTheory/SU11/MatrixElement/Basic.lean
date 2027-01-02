@@ -40,6 +40,9 @@ gives the Euler factorization.
   `D_{m'm}(g(α, t, γ)) = e^{im'α} D_{m'm}(b_t) e^{imγ}`.
 * `TauCeti.SU11.principalSeries_matrixElement_euler_eq`:
   `D_{m'm}(g(α, t, γ)) = e^{i(m'α + mγ)} 𝔓^τ_{m'm}(cosh t)`.
+* `TauCeti.SU11.principalSeries_matrixElement_mul_left`,
+  `TauCeti.SU11.principalSeries_matrixElement_mul_right`: the diagonal subgroup acts on the first
+  and on the second index by the weights `m'` and `m`.
 
 ## References
 
@@ -200,5 +203,43 @@ theorem principalSeries_matrixElement_euler_eq (τ : ℂ) (e : Fin 2) (n' n : �
   congr 2
   push_cast
   ring
+
+/-- Left and right diagonal multiplication act by the characters of the two weights
+`n' - e/2` and `n - e/2` of a principal-series matrix element. -/
+theorem principalSeries_matrixElement_mul_left_right (τ : ℂ) (e : Fin 2) (n' n : ℤ)
+    {a b : SU11} (ha : a ∈ diagonalSubgroup) (hb : b ∈ diagonalSubgroup) (g : SU11) :
+    matrixElement (principalSeries τ e) (AddCircle.fourierBasis (T := 2 * π)) n' n (a * g * b) =
+      a.entryA ^ (2 * n' - (e : ℕ)) * b.entryA ^ (2 * n - (e : ℕ)) *
+        matrixElement (principalSeries τ e) (AddCircle.fourierBasis (T := 2 * π)) n' n g := by
+  obtain ⟨β, rfl⟩ := mem_diagonalSubgroup_iff_exists_rotation.1 ha
+  obtain ⟨δ, rfl⟩ := mem_diagonalSubgroup_iff_exists_rotation.1 hb
+  obtain ⟨α, t, γ, -, -, -, rfl⟩ := exists_euler_eq g
+  have h : rotation β * euler α t γ * rotation δ = euler (β + α) t (γ + δ) := by
+    simp only [euler_def, rotation_add, mul_assoc]
+  rw [h, principalSeries_matrixElement_euler_eq, principalSeries_matrixElement_euler_eq,
+    entryA_rotation_zpow, entryA_rotation_zpow, ← exp_add, ← mul_assoc, ← exp_add]
+  congr 2
+  push_cast
+  ring
+
+/-- The first index of a matrix element of the principal series is a weight for the left
+multiplication by `k ∈ K`: with `a` the upper-left entry of `k`, `D_{m'm}(kg) = a^{2m'} D_{m'm}(g)`,
+where `2m' = 2n' - e`. -/
+theorem principalSeries_matrixElement_mul_left (τ : ℂ) (e : Fin 2) (n' n : ℤ) {k : SU11}
+    (hk : k ∈ diagonalSubgroup) (g : SU11) :
+    matrixElement (principalSeries τ e) (AddCircle.fourierBasis (T := 2 * π)) n' n (k * g) =
+      k.entryA ^ (2 * n' - (e : ℕ)) *
+        matrixElement (principalSeries τ e) (AddCircle.fourierBasis (T := 2 * π)) n' n g := by
+  simpa using principalSeries_matrixElement_mul_left_right τ e n' n hk diagonalSubgroup.one_mem g
+
+/-- The second index of a matrix element of the principal series is a weight for the right
+multiplication by `k ∈ K`: with `a` the upper-left entry of `k`, `D_{m'm}(gk) = a^{2m} D_{m'm}(g)`,
+where `2m = 2n - e`. -/
+theorem principalSeries_matrixElement_mul_right (τ : ℂ) (e : Fin 2) (n' n : ℤ) {k : SU11}
+    (hk : k ∈ diagonalSubgroup) (g : SU11) :
+    matrixElement (principalSeries τ e) (AddCircle.fourierBasis (T := 2 * π)) n' n (g * k) =
+      k.entryA ^ (2 * n - (e : ℕ)) *
+        matrixElement (principalSeries τ e) (AddCircle.fourierBasis (T := 2 * π)) n' n g := by
+  simpa using principalSeries_matrixElement_mul_left_right τ e n' n diagonalSubgroup.one_mem hk g
 
 end TauCeti.SU11

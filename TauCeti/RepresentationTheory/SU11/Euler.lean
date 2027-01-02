@@ -48,6 +48,11 @@ noncomputable def rotation (α : ℝ) : SU11 :=
 theorem entryA_rotation (α : ℝ) : (rotation α).entryA = (Circle.exp (α / 2) : ℂ) := by
   simp [rotation]
 
+/-- The character of exponent `m` evaluated on a rotation of angle `α`. -/
+theorem entryA_rotation_zpow (α : ℝ) (m : ℤ) :
+    (rotation α).entryA ^ m = Complex.exp (m * ((α / 2 : ℝ) : ℂ) * Complex.I) := by
+  rw [entryA_rotation, Circle.coe_exp, ← Complex.exp_intCast_mul, mul_assoc]
+
 @[simp]
 theorem entryB_rotation (α : ℝ) : (rotation α).entryB = 0 := by simp [rotation]
 
@@ -294,5 +299,11 @@ theorem mem_diagonalSubgroup_iff_exists_rotation {g : SU11} :
   obtain ⟨α, t, γ, -, -, -, rfl⟩ := exists_euler_eq g
   rw [mem_diagonalSubgroup_iff, entryB_euler_eq_zero_iff] at hg
   exact ⟨α + γ, by rw [euler_def, hg, boost_zero, mul_one, rotation_add]⟩
+
+/-- The upper-left entry of an element of the diagonal subgroup has norm `1`. -/
+theorem norm_entryA_of_mem_diagonalSubgroup {k : SU11} (hk : k ∈ diagonalSubgroup) :
+    ‖k.entryA‖ = 1 := by
+  obtain ⟨β, rfl⟩ := mem_diagonalSubgroup_iff_exists_rotation.1 hk
+  rw [entryA_rotation, Circle.norm_coe]
 
 end TauCeti.SU11
