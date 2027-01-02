@@ -40,6 +40,7 @@ For `0 < τ.im`, under the doubling `τ ↦ 2τ` the moduli change by Landen's r
   and `1 + k′ ≠ 0` for every `τ`.
 * `TauCeti.thetaModulus_ne_zero`, `TauCeti.thetaComplModulus_ne_zero`: `k ≠ 0` and `k′ ≠ 0` for
   `0 < τ.im`.
+* `TauCeti.thetaModulus_sq_ne_one`: `k² ≠ 1` for every `τ`.
 * `TauCeti.thetaModulus_neg_inv`, `TauCeti.thetaComplModulus_neg_inv`: inversion interchanges
   the modulus and complementary modulus.
 * `TauCeti.thetaModulus_two_mul`, `TauCeti.thetaComplModulus_div_two`: the moduli at `2τ` and at
@@ -106,6 +107,14 @@ theorem thetaModulus_sq_add_thetaComplModulus_sq {τ : ℂ} (hτ : 0 < τ.im) :
   rw [thetaModulus_def, thetaComplModulus_def]
   field_simp
   linear_combination -(jacobiThetaThree_zero_pow_four τ)
+
+/-- `k² ≠ 1` for every `τ`: for `0 < τ.im`, `k² = 1 - k′²` with `k′ ≠ 0`, and for `τ.im ≤ 0` one
+has `k = 0`. -/
+theorem thetaModulus_sq_ne_one (τ : ℂ) : thetaModulus τ ^ 2 ≠ 1 := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [thetaModulus_undef hτ]
+  · exact fun h ↦ pow_ne_zero 2 (thetaComplModulus_ne_zero hτ)
+      (by linear_combination thetaModulus_sq_add_thetaComplModulus_sq hτ - h)
 
 /-- `1 + k′ ≠ 0` for every `τ`: for `0 < τ.im`, `k′ = -1` would give `k² = 1 - k′² = 0`, and for
 `τ.im ≤ 0` one has `k′ = 0`. -/
