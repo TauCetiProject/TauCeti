@@ -199,20 +199,21 @@ theorem quasiIso_rowZeroι_of_quasiIso_σ_zero (Y : SimplicialObject (ChainCompl
     (h : ∀ n : ℕ, QuasiIso (Y.σ (0 : Fin (n + 1)))) :
     QuasiIso (HomologicalComplex₂.rowZeroι
       (HomologicalComplex₂.flip ((alternatingFaceMapComplex (ChainComplex C ℕ)).obj Y))) := by
-  let φ : (SimplicialObject.const _).obj (Y _⦋0⦌) ⟶ Y :=
-    (coneOfDiagramInitial (initialOpOfTerminal SimplexCategory.isTerminalZero) Y).π
-  have h₀ : φ.app (op ⦋0⦌) = 𝟙 (Y _⦋0⦌) :=
-    (congrArg Y.map ((initialOpOfTerminal SimplexCategory.isTerminalZero).hom_ext _ _)).trans
-      (Y.map_id _)
+  let t := initialOpOfTerminal SimplexCategory.isTerminalZero
+  let φ : (SimplicialObject.const _).obj (Y _⦋0⦌) ⟶ Y := (coneOfDiagramInitial t Y).π
+  -- The terms of the constant simplicial object are `Y _⦋0⦌` by definition.
+  have hφ' (n : ℕ) : φ.app (op ⦋n⦌) = Y.map (t.to (op ⦋n⦌)) := coneOfDiagramInitial_π_app t Y _
+  have h₀ : φ.app (op ⦋0⦌) = 𝟙 (Y _⦋0⦌) := by
+    rw [hφ', t.hom_ext (t.to _) (𝟙 _), Y.map_id]
   have hφ (n : ℕ) : QuasiIso (φ.app (op ⦋n⦌)) := by
     induction n with
     | zero =>
       rw [h₀]
       exact (inferInstance : QuasiIso (𝟙 (Y _⦋0⦌)))
     | succ n ih =>
-      have hσ : φ.app (op ⦋n + 1⦌) = φ.app (op ⦋n⦌) ≫ Y.σ 0 :=
-        (congrArg Y.map ((initialOpOfTerminal SimplexCategory.isTerminalZero).hom_ext _ _)).trans
-          (Y.map_comp _ _)
+      have hσ : φ.app (op ⦋n + 1⦌) = φ.app (op ⦋n⦌) ≫ Y.σ 0 := by
+        rw [hφ', hφ', SimplicialObject.σ, ← Y.map_comp,
+          t.hom_ext (t.to _) (t.to _ ≫ (SimplexCategory.σ 0).op)]
       have := h n
       rw [hσ]
       exact quasiIso_comp _ _

@@ -313,6 +313,9 @@ instance quasiIso_cubicalAxisι : QuasiIso (cubicalAxisι k X j) := by
       ((mixedCycleModule k X j).σ (0 : Fin (m + 1)))) := by
     rw [← mixedCycleModuleHomotopyEquiv_hom]
     exact (mixedCycleModuleHomotopyEquiv k X j m).quasiIso_hom
+  -- The bicomplex is, by definition, the flipped bicomplex of this whiskered simplicial object,
+  -- and the degeneracies of that object are the maps in `hσ`, also by definition
+  -- (`SimplicialObject.whiskering_obj_obj_σ`).
   have h : QuasiIso (mixedCycleBicomplex k X j).rowZeroι :=
     SimplicialObject.quasiIso_rowZeroι_of_quasiIso_σ_zero
       (((SimplicialObject.whiskering _ _).obj CubicalModule.normalizedComplexFunctor).obj

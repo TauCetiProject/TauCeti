@@ -507,19 +507,6 @@ theorem height_eq_height_cubeForget_add_one [IsLocallyNoetherian S] (i : Fin (n 
   exact Order.height_add_one_le (lt_of_le_not_ge (Scheme.le_iff_specializes.mpr hsp)
     fun h ↦ hne (hsp.antisymm (Scheme.le_iff_specializes.mp h)).eq.symm)
 
-/-- Over a locally Noetherian base, a point `y` which is not generic in its fibre under a cubical
-coordinate projection `π` satisfies `dim {y}⁻ ≤ dim {π y}⁻`. -/
-theorem height_le_height_cubeForget_of_not_isFiberGenericPoint [IsLocallyNoetherian S]
-    (i : Fin (n + 1)) {y : 𝔸(ULift.{u} (Fin (n + 1)); S)}
-    (hy : ¬ (cubeForget S i).IsFiberGenericPoint y) :
-    Order.height y ≤ Order.height (cubeForget S i y) := by
-  obtain ⟨z, hz, hzy, hπ⟩ := (cubeForget S i).exists_isFiberGenericPoint_specializes y
-  have hlt : y < z := lt_of_le_not_ge (Scheme.le_iff_specializes.mpr hzy) fun h ↦
-    hy ((hzy.antisymm (Scheme.le_iff_specializes.mp h)).eq ▸ hz)
-  have h := Order.height_add_one_le hlt
-  rw [height_eq_height_cubeForget_add_one i hz, hπ] at h
-  exact (ENat.add_le_add_iff_right ENat.one_ne_top).mp h
-
 /-- The exchange of the two affine factors identifies the map induced by a coordinate projection on
 affine spaces over the cubes with the coordinate projection of the cubes over an affine space. -/
 lemma isPullback_commIso_hom_map_cubeForget (σ : Type u) (i : Fin (n + 1)) :

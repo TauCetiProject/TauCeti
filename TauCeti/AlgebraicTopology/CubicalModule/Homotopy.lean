@@ -93,6 +93,15 @@ def refl (φ : A ⟶ B) : CubicalHomotopy φ φ where
 theorem refl_h_apply (φ : A ⟶ B) (n : ℕ) (x : A.X n) : (refl φ).h n x = B.degen 0 (φ.f n x) :=
   (rfl)
 
+/-- The correction of the homotopy by a degenerate cube also commutes with the faces in the other
+coordinates. -/
+private theorem face_succ_h_sub_degen {n : ℕ} (i : Fin (n + 1)) (ε : Bool) (x : A.X (n + 1)) :
+    B.face i.succ ε (H.h (n + 1) x - B.degen 0 (ψ.f (n + 1) x)) =
+      H.h n (A.face i ε x) - B.degen 0 (ψ.f n (A.face i ε x)) := by
+  have h := B.face_succAbove_degen 0 i ε (ψ.f (n + 1) x)
+  rw [Fin.succAbove_zero, Fin.predAbove_right_zero] at h
+  rw [map_sub, face_succ_h, h, Hom.face_f]
+
 /-- The image of a normalized cube under the homotopy, corrected by a degenerate cube, is
 normalized. -/
 private theorem h_sub_degen_mem_normalized {n : ℕ} {x : A.X n} (hx : x ∈ A.normalized n) :
@@ -104,9 +113,7 @@ private theorem h_sub_degen_mem_normalized {n : ℕ} {x : A.X n} (hx : x ∈ A.n
     cases n with
     | zero => exact i.elim0
     | succ n =>
-      have h := B.face_succAbove_degen 0 i true (ψ.f (n + 1) x)
-      rw [Fin.succAbove_zero] at h
-      rw [map_sub, face_succ_h, h, Hom.face_f, A.mem_normalized_succ_iff.mp hx i]
+      rw [face_succ_h_sub_degen, A.mem_normalized_succ_iff.mp hx i]
       simp
 
 /-- The chain homotopy attached to a cubical homotopy, on the normalized `n`-cubes: it sends `x` to
@@ -131,18 +138,12 @@ difference of the two morphisms. -/
 theorem normalizedBoundary_normalizedHomotopy_succ (n : ℕ) (x : A.normalized (n + 1)) :
     (B.normalizedBoundary (n + 1) (H.normalizedHomotopy (n + 1) x) : B.X (n + 1)) +
       H.normalizedHomotopy n (A.normalizedBoundary n x) = φ.f (n + 1) x - ψ.f (n + 1) x := by
-  have h (i : Fin (n + 1)) :
-      B.face i.succ false (H.h (n + 1) x - B.degen 0 (ψ.f (n + 1) x)) =
-        H.h n (A.face i false x) - B.degen 0 (ψ.f n (A.face i false x)) := by
-    have := B.face_succAbove_degen 0 i false (ψ.f (n + 1) x)
-    rw [Fin.succAbove_zero] at this
-    rw [map_sub, face_succ_h, this, Hom.face_f]
-    rfl
   rw [coe_normalizedBoundary_apply,
     B.boundary_apply_of_mem_normalized (H.normalizedHomotopy (n + 1) x).property,
     coe_normalizedHomotopy_apply, coe_normalizedHomotopy_apply, coe_normalizedBoundary_apply,
     A.boundary_apply_of_mem_normalized x.property, Fin.sum_univ_succ]
-  simp only [h, Fin.val_succ, pow_succ, mul_neg_one, neg_smul, Finset.sum_neg_distrib, smul_sub,
+  simp only [face_succ_h_sub_degen]
+  simp only [Fin.val_succ, pow_succ, mul_neg_one, neg_smul, Finset.sum_neg_distrib, smul_sub,
     Finset.sum_sub_distrib, map_sum, map_zsmul, map_sub, face_zero_false_h, face_degen_self,
     Fin.val_zero, pow_zero, one_smul]
   abel
@@ -156,8 +157,9 @@ private def normalizedHomotopyHom (n : ℕ) :
 /-- A cubical homotopy induces a **chain homotopy** between the maps of normalized complexes. -/
 def normalizedComplexHomotopy :
     Homotopy (normalizedComplexFunctor.map φ) (normalizedComplexFunctor.map ψ) :=
-  -- In both identities `ModuleCat.hom_comp` does not rewrite the composites of `ofHom`s: their terms
-  -- are `A.normalizedComplex.X _`, equal to `ModuleCat.of R (A.normalized _)` only by unfolding.
+  -- In both identities `ModuleCat.hom_comp` does not rewrite the composites of `ofHom`s: their
+  -- terms are `A.normalizedComplex.X _`, equal to `ModuleCat.of R (A.normalized _)` only by
+  -- unfolding.
   Homotopy.equivSubZero.symm <| Homotopy.mkChainComplex _ H.normalizedHomotopyHom
     (by
       rw [show (normalizedComplexFunctor.obj B).d 1 0 = _ from B.normalizedComplex_d 0]

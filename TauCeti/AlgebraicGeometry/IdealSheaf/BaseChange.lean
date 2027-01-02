@@ -164,10 +164,7 @@ theorem _root_.AlgebraicGeometry.isPullback_morphismRestrict_of_associated_mul
     (h : Associated (g.appTop f) (a * b)) :
     IsPullback (i' ∣_ Y.basicOpen b) ((i' ⁻¹ᵁ Y.basicOpen b).ι ≫ g') ((Y.basicOpen b).ι ≫ g) i := by
   have H := isPullback_morphismRestrict i' (Y.basicOpen b)
-  have hu : IsUnit ((Y.basicOpen b).ι.appTop b) := by
-    rw [Scheme.Hom.appTop, Scheme.Hom.app_eq_appLE]
-    exact ((Y.basicOpen b).ι.isUnit_appLE_iff_le_preimage_basicOpen le_rfl _).mpr
-      (Y.basicOpen b).ι_preimage_self.ge
+  have hu := Scheme.isUnit_basicOpen_ι_appTop b
   refine isPullback_of_isClosedImmersion _ _ _ _ (by rw [H.w_assoc, w, Category.assoc]) ?_
   rw [ker_eq_comap_of_isPullback _ H, comap_comp, hi, hi']
   simp only [comap_ofIdealTop, Ideal.map_span, Set.image_singleton]

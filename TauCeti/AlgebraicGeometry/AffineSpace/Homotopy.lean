@@ -9,8 +9,10 @@ public import TauCeti.AlgebraicGeometry.AffineSpace.Simplex
 public import TauCeti.AlgebraicGeometry.Morphisms.PureRelativeDimension
 import TauCeti.Algebra.Order.BigOperators.Group.LocallyFinite
 import TauCeti.AlgebraicGeometry.AffineSpace.Basic
+import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 
 /-!
@@ -235,6 +237,7 @@ lemma lineHomotopy_over :
   homOfVector_over _ _
 
 /-- The coordinates pull back along the straight-line homotopy to `(1 - s) f + s g`. -/
+@[simp]
 lemma lineHomotopy_appTop_coord (j : σ) : (lineHomotopy f g).appTop (coord S j) =
     (1 - coord X (ULift.up 0)) * (𝔸(ULift.{u} (Fin 1); X) ↘ X).appTop (f.appTop (coord S j)) +
       coord X (ULift.up 0) * (𝔸(ULift.{u} (Fin 1); X) ↘ X).appTop (g.appTop (coord S j)) :=
@@ -285,6 +288,7 @@ end lineHomotopy
 
 /-- The barycentric coordinates of a simplex pull back along a straight-line homotopy to
 `(1 - s) f + s g`. -/
+@[simp]
 lemma lineHomotopy_appTop_simplexCoord (f g : X ⟶ 𝔸(ULift.{u} (Fin n); S)) (i : Fin (n + 1)) :
     (lineHomotopy f g).appTop (simplexCoord S n i) =
       (1 - coord X (ULift.up 0)) *
@@ -346,6 +350,7 @@ lemma homOfVector_one_mergeHomotopy :
   homOfVector_one_lineHomotopy (by simp)
 
 /-- The barycentric coordinate `t₀` pulls back to `(1 - s) t₀`. -/
+@[simp]
 lemma mergeHomotopy_appTop_simplexCoord_zero :
     (mergeHomotopy S n).appTop (simplexCoord S (n + 1) 0) =
       (1 - coord _ (ULift.up 0)) * mixedSimplexCoord (ULift.{u} (Fin 1)) S (n + 1) 0 := by
@@ -356,6 +361,7 @@ lemma mergeHomotopy_appTop_simplexCoord_zero :
 /-- The equation of the face opposite to the vertex `0` pulls back along the homotopy of cubes given
 by `AlgebraicGeometry.AffineSpace.mergeHomotopy` to minus the product of `s - 1`, for `s` the
 homotopy parameter, and of the equation itself. -/
+@[simp]
 lemma cubeHomotopy_mergeHomotopy_appTop_mixedSimplexCoord_zero :
     (cubeHomotopy m (mergeHomotopy S n)).appTop (mixedSimplexCoord _ S (n + 1) 0) =
       -(cubeFaceEquation _ 0 1 * mixedSimplexCoord _ S (n + 1) 0) := by
@@ -483,7 +489,10 @@ theorem height_le_height_cubeHomotopy_faceHomotopy_or [IsLocallyNoetherian S]
   swap
   · left
     rw [← b.height_apply_eq_height]
-    exact (height_le_height_cubeForget_of_not_isFiberGenericPoint 0 hy).trans_eq (by rw [hbH'])
+    have h :=
+      TauCeti.AlgebraicGeometry.height_add_one_le_height_add_of_not_isFiberGenericPoint _ 1 hy
+    rw [hbH', Nat.cast_one] at h
+    exact (ENat.add_le_add_iff_right ENat.one_ne_top).mp h
   refine .inr ⟨?_, ?_⟩
   · rw [← b.height_apply_eq_height, height_eq_height_cubeForget_add_one 0 hy, hbH']
   -- The closed image of `b` contains the whole fibre through `b y`, and so its points with
