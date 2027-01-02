@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Hermitian
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.RestrictScalars
+import TauCeti.Geometry.Manifold.Complex.HolomorphicTangentBundle
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.FiberBundle.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
@@ -116,20 +117,14 @@ private theorem hermitianRieszReal_smul_I (x : M) (v : V x) :
   simp only [hermitianRieszReal_smul, conj_I, smul_apply, smul_eq_mul,
     _root_.neg_apply, neg_mul]
 
-private theorem complexToRealEquiv_smul_I (x : M) (v : TangentSpace 𝓘(ℂ) x) :
-    complexToRealEquiv x (I • v) = (J) x (complexToRealEquiv x v) := by
-  rw [TangentSpace.complexToRealEquiv_apply, TangentSpace.complexToRealEquiv_apply]
-  -- The model identifications `tangentSpaceCastModel` are the identity of `ℂ` by definition, so
-  -- both sides are `I • v` read in the model; `ofComplexManifold_apply` says `J x` acts by `I`.
-  exact (ofComplexManifold_apply x ((tangentSpaceCastModel 𝓘(ℂ) x) v)).symm
-
 private def zeroOneToDualValued (x : M) (η : ZeroOne x) :
     DualValuedCanonicalCovectors V x :=
   ((hermitianRieszReal g hI x).toContinuousLinearMap.comp
     (η.val.comp (complexToRealEquiv x).toContinuousLinearMap)).complexOfMapISmul fun v ↦ by
     have hη := isZeroOneForm_iff.mp (((J).mem_zeroOneFormSubmodule_iff x η.val).mp η.property)
     simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-      complexToRealEquiv_smul_I, hη, map_neg, hermitianRieszReal_smul_I, _root_.neg_neg]
+      TangentSpace.complexToRealEquiv_I_smul, hη, map_neg, hermitianRieszReal_smul_I,
+      _root_.neg_neg]
 
 private theorem zeroOneToDualValued_apply (x : M) (η : ZeroOne x)
     (v : TangentSpace 𝓘(ℂ) x) :
@@ -145,14 +140,10 @@ private def dualValuedToZeroOne (x : M) (η : DualValuedCanonicalCovectors V x) 
     apply isZeroOneForm_iff.mpr
     intro v
     apply (hermitianRieszReal g hI x).injective
-    have hv :
-        (complexToRealEquiv x).symm ((J) x v) = I • (complexToRealEquiv x).symm v := by
-      apply (complexToRealEquiv x).injective
-      rw [complexToRealEquiv_smul_I, ContinuousLinearEquiv.apply_symm_apply,
-        ContinuousLinearEquiv.apply_symm_apply]
     simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
-      ContinuousLinearEquiv.coe_coe, hv, map_smul, map_neg, hermitianRieszReal_smul_I,
-      _root_.neg_neg, ContinuousLinearEquiv.apply_symm_apply]⟩
+      ContinuousLinearEquiv.coe_coe, TangentSpace.complexToRealEquiv_symm_ofComplexManifold,
+      map_smul, map_neg, hermitianRieszReal_smul_I, _root_.neg_neg,
+      ContinuousLinearEquiv.apply_symm_apply]⟩
 
 private theorem dualValuedToZeroOne_apply (x : M) (η : DualValuedCanonicalCovectors V x)
     (v : TangentSpace 𝓘(ℝ, ℂ) x) :

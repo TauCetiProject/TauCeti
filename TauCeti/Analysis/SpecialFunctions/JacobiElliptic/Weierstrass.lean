@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
 public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Epsilon
-public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Modulus
+public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Inversion
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.EvenFunctions
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.HalfPeriod
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Legendre
@@ -54,6 +54,8 @@ the law at `u = K` gives the quasi-period `η(1) = 2ζ(1/2) = 4K(E − (2 − k�
 * `TauCeti.weierstrassP_div_two_mul_jacobiK` gives the same law at `z = u/(2K)` when `θ_s(u|τ) ≠ 0`.
 * `TauCeti.weierstrassP_one_half`, `TauCeti.weierstrassP_one_add_tau_div_two`,
   `TauCeti.weierstrassP_tau_div_two`: the values of `(2K)⁻² ℘` at the half-periods.
+* `TauCeti.weierstrassP_half_periods_of_modulus` gives the half-period values `e₁, e₂, e₃` of `℘`
+  for a real modulus `0 < |k| < 1`, with `τ = iK(k′)/K(k)` and `K(k) = legendreK k`.
 * `TauCeti.weierstrassP_jacobiK` combines the law at `u/(2K)` with the three half-period values.
 * `TauCeti.weierstrassP_add_one_half_sub`, `TauCeti.weierstrassP_add_one_add_tau_div_two_sub`,
   `TauCeti.weierstrassP_add_tau_div_two_sub`: the translates `℘(z + ωⱼ) − eⱼ` by the half-periods in
@@ -250,6 +252,26 @@ theorem weierstrassP_tau_div_two :
   rw [weierstrassP_eq_jacobiGlaisherTau_n_s_sq hτ (half_notMem_lattice hτ).2.2,
     (jacobiGlaisherTau_n_s_sq_quarterPeriods hτ).2.2]
   ring
+
+open TauCeti.Real (legendreK) in
+open scoped PeriodPair in
+/-- The values of `℘` at the half-periods `1/2`, `(1 + τ)/2` and `τ/2` of the lattice `ℤτ + ℤ`
+for a real modulus `0 < |k| < 1` and `τ = iK(k′)/K(k)`. -/
+theorem weierstrassP_half_periods_of_modulus {k : ℝ} (hk₀ : k ≠ 0) (hk : k ^ 2 < 1) :
+    let τ : ℍ := mk _ (im_I_mul_legendreK_div_pos hk₀ hk)
+    ℘[τ.periodPair] (1 / 2) = ((2 * legendreK k) ^ 2 * (2 - k ^ 2) / 3 : ℝ) ∧
+      ℘[τ.periodPair] ((1 + τ) / 2) = ((2 * legendreK k) ^ 2 * (2 * k ^ 2 - 1) / 3 : ℝ) ∧
+      ℘[τ.periodPair] (τ / 2) = (-((2 * legendreK k) ^ 2 * (1 + k ^ 2) / 3) : ℝ) := by
+  intro τ
+  have hK2 := pow_ne_zero 2 (mul_ne_zero two_ne_zero (jacobiK_ne_zero τ.im_pos))
+  obtain ⟨hm, hK⟩ : thetaModulus τ = (|k| : ℝ) ∧ jacobiK τ = legendreK k :=
+    thetaModulus_jacobiK_I_mul_legendreK_div hk₀ hk
+  refine ⟨((div_eq_iff hK2).1 (weierstrassP_one_half τ.im_pos)).trans ?_,
+    ((div_eq_iff hK2).1 (weierstrassP_one_add_tau_div_two τ.im_pos)).trans ?_,
+    ((div_eq_iff hK2).1 (weierstrassP_tau_div_two τ.im_pos)).trans ?_⟩ <;>
+  · rw [hK, hm, ← ofReal_pow, sq_abs]
+    push_cast
+    ring
 
 /-- **`℘` in terms of the Jacobian elliptic functions** (Lawden (6.9.10)–(6.9.11)): the law
 `(2K)⁻² ℘(u/(2K)) = ns²(u|τ) − (1 + k²)/3` for the lattice `ℤτ + ℤ`, where `θ_s(u|τ) ≠ 0`, together
