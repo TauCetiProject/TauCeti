@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Preserves.Finite
+import Mathlib.CategoryTheory.Limits.Constructions.LimitsOfProductsAndEqualizers
 public import TauCeti.CategoryTheory.Bicategory.Functor.FilteredTwoColimit
 import Mathlib.Data.Fintype.Sigma
 import TauCeti.CategoryTheory.Filtered.Basic
@@ -22,7 +23,11 @@ works for cocones. Neither argument uses additive structure.
 
 A filtered 2-colimit has finite products if each stage has finite products and each stage
 functor preserves them. Move a finite family to a common stage and take its product there.
-Filteredness supplies a stage even for the empty family.
+Filteredness supplies a stage even for the empty family. Finite coproducts are dual.
+
+Parallel pairs also lift to one stage. So if the stages have finite limits and the transitions
+preserve them, then the 2-colimit has finite limits; the dual statement holds for finite
+colimits.
 -/
 
 public section
@@ -228,6 +233,20 @@ instance preservesFiniteColimits_ι (j : J)
 
 end Preservation
 
+/-- A finite family of objects of the 2-colimit, as a discrete diagram, is isomorphic to the image
+of a discrete diagram of one stage. -/
+theorem exists_discreteFunctor_comp_ι_iso {J : Type u} [Category.{v} J] [IsFiltered J]
+    {F : LocallyDiscrete J ⥤ᵖ Cat.{v', u'}} {I : Type*} [Finite I]
+    (K : Discrete I ⥤ FilteredTwoColimit F) :
+    ∃ (k : J) (X : I → F.obj (.mk k)), Nonempty (Discrete.functor X ⋙ ι F k ≅ K) := by
+  classical
+  cases nonempty_fintype I
+  let j (i : I) := (K.obj ⟨i⟩).stage
+  obtain ⟨k, hk⟩ := IsFiltered.sup_objs_exists (Finset.univ.image j)
+  let a (i : I) : j i ⟶ k := (hk (Finset.mem_image_of_mem j (Finset.mem_univ i))).some
+  exact ⟨k, fun i ↦ (F.map (a i).toLoc).toFunctor.obj (K.obj ⟨i⟩).obj,
+    ⟨Discrete.natIso fun i ↦ (ιCompIso (F := F) (a i.as)).app (K.obj i).obj⟩⟩
+
 /-- The filtered 2-colimit has finite products if each stage has finite products and each
 stage functor preserves them. -/
 instance hasFiniteProducts {I : Type u} [Category.{v} I] [IsFiltered I]
@@ -235,14 +254,55 @@ instance hasFiniteProducts {I : Type u} [Category.{v} I] [IsFiltered I]
     [∀ i : I, PreservesFiniteProducts (ι G i)] :
     HasFiniteProducts (FilteredTwoColimit G) where
   out n := by
-    classical
     constructor
     intro K
-    let j (i : Fin n) := (K.obj ⟨i⟩).stage
-    obtain ⟨k, hk⟩ := IsFiltered.sup_objs_exists (Finset.univ.image j)
-    let a (i : Fin n) : j i ⟶ k := (hk (Finset.mem_image_of_mem j (Finset.mem_univ i))).some
-    let X (i : Fin n) := (G.map (a i).toLoc).toFunctor.obj (K.obj ⟨i⟩).obj
-    exact hasLimit_of_iso (F := Discrete.functor X ⋙ ι G k)
-      (Discrete.natIso (fun i ↦ (ιCompIso (F := G) (a i.as)).app (K.obj i).obj))
+    obtain ⟨k, X, ⟨e⟩⟩ := exists_discreteFunctor_comp_ι_iso K
+    exact hasLimit_of_iso e
+
+/-- The filtered 2-colimit has finite coproducts if each stage has finite coproducts and each
+stage functor preserves them. -/
+instance hasFiniteCoproducts {I : Type u} [Category.{v} I] [IsFiltered I]
+    {G : LocallyDiscrete I ⥤ᵖ Cat.{v', u'}} [∀ i : I, HasFiniteCoproducts (G.obj (.mk i))]
+    [∀ i : I, PreservesFiniteCoproducts (ι G i)] :
+    HasFiniteCoproducts (FilteredTwoColimit G) where
+  out n := by
+    constructor
+    intro K
+    obtain ⟨k, X, ⟨e⟩⟩ := exists_discreteFunctor_comp_ι_iso K
+    exact hasColimit_of_iso e.symm
+
+/-- A parallel pair in the filtered 2-colimit is isomorphic to the image of a parallel pair of one
+stage. -/
+theorem exists_parallelPair_comp_ι_iso {J : Type u} [Category.{v} J] [IsFiltered J]
+    {F : LocallyDiscrete J ⥤ᵖ Cat.{v', u'}}
+    (K : WalkingParallelPair ⥤ FilteredTwoColimit F) :
+    ∃ (k : J) (L : WalkingParallelPair ⥤ F.obj (.mk k)), Nonempty (L ⋙ ι F k ≅ K) := by
+  obtain ⟨k, a, b, φ, ψ, hφ, hψ⟩ := exists_homMk₂ (K.map .left) (K.map .right)
+  refine ⟨k, parallelPair φ ψ, ⟨parallelPair.ext ((ιCompIso (F := F) a).app (K.obj .zero).obj)
+    ((ιCompIso (F := F) b).app (K.obj .one).obj) ?_ ?_⟩⟩
+  · simp [← hφ, homMk_eq_ιCompIso_comp]
+  · simp [← hψ, homMk_eq_ιCompIso_comp]
+
+/-- The filtered 2-colimit has finite limits if each stage has finite limits and each transition
+preserves them. -/
+instance hasFiniteLimits {J : Type u} [Category.{v} J] [IsFiltered J]
+    {F : LocallyDiscrete J ⥤ᵖ Cat.{v', u'}} [∀ i : J, HasFiniteLimits (F.obj (.mk i))]
+    [∀ {i k : J} (a : i ⟶ k), PreservesFiniteLimits (F.map a.toLoc).toFunctor] :
+    HasFiniteLimits (FilteredTwoColimit F) := by
+  have : HasEqualizers (FilteredTwoColimit F) := ⟨fun K ↦ by
+    obtain ⟨k, L, ⟨e⟩⟩ := exists_parallelPair_comp_ι_iso K
+    exact hasLimit_of_iso e⟩
+  exact hasFiniteLimits_of_hasEqualizers_and_finite_products
+
+/-- The filtered 2-colimit has finite colimits if each stage has finite colimits and each
+transition preserves them. -/
+instance hasFiniteColimits {J : Type u} [Category.{v} J] [IsFiltered J]
+    {F : LocallyDiscrete J ⥤ᵖ Cat.{v', u'}} [∀ i : J, HasFiniteColimits (F.obj (.mk i))]
+    [∀ {i k : J} (a : i ⟶ k), PreservesFiniteColimits (F.map a.toLoc).toFunctor] :
+    HasFiniteColimits (FilteredTwoColimit F) := by
+  have : HasCoequalizers (FilteredTwoColimit F) := ⟨fun K ↦ by
+    obtain ⟨k, L, ⟨e⟩⟩ := exists_parallelPair_comp_ι_iso K
+    exact hasColimit_of_iso e.symm⟩
+  exact hasFiniteColimits_of_hasCoequalizers_and_finite_coproducts
 
 end TauCeti.CategoryTheory.FilteredTwoColimit
