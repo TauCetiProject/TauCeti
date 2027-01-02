@@ -94,12 +94,6 @@ theorem isClosed_characterAnnihilator {M : Type*} [Monoid M] [TopologicalSpace M
 
 variable {U : AddSubgroup V} {ψ : AddChar R Circle} {L : V →ₗ[R] W →ₗ[R] R}
 
-/-- A circle-valued character pairing turns a difference in the second variable into a
-quotient. -/
-private lemma map_sub_right_eq_div (u : V) (w w₀ : W) :
-    ψ (L u (w - w₀)) = ψ (L u w) / ψ (L u w₀) :=
-  by rw [eq_div_iff_mul_eq', ← AddChar.map_add_eq_mul, ← map_add, sub_add_cancel]
-
 variable [TopologicalSpace V] [TopologicalSpace W]
 
 /-- For a compact subgroup `U` and a jointly continuous circle-valued pairing, every coset
@@ -108,6 +102,8 @@ the addition of `W` is needed. -/
 theorem isOpen_setOf_sub_mem_characterAnnihilator (hU : IsCompact (U : Set V))
     (hψL : Continuous fun p : V × W ↦ ψ (L p.1 p.2)) (w₀ : W) :
     IsOpen {w | w - w₀ ∈ U.characterAnnihilator ψ L} := by
+  have hdiv (u : V) (w : W) : ψ (L u (w - w₀)) = ψ (L u w) / ψ (L u w₀) := by
+    simpa using DFunLike.congr_fun (L.pairingChar_sub ψ w w₀) (Multiplicative.ofAdd u)
   -- The pairs whose quotient phase against `w₀` lies in the right half of the circle.
   set S : Set (V × W) :=
     (fun p : V × W ↦ ψ (L p.1 p.2) / ψ (L p.1 w₀)) ⁻¹' Circle.centeredArc (π / 2) with hS
@@ -117,7 +113,7 @@ theorem isOpen_setOf_sub_mem_characterAnnihilator (hU : IsCompact (U : Set V))
   refine isOpen_iff_forall_mem_open.mpr fun w₁ hw₁ ↦ ?_
   have hsub : (U : Set V) ×ˢ ({w₁} : Set W) ⊆ S := by
     rintro ⟨u, w⟩ ⟨hu, rfl⟩
-    simpa [hS, ← map_sub_right_eq_div, (mem_characterAnnihilator.mp hw₁) u hu] using
+    simpa [hS, ← hdiv, (mem_characterAnnihilator.mp hw₁) u hu] using
       Circle.one_mem_centeredArc (by positivity)
   obtain ⟨A, B, -, hBo, hUA, hw₁B, hAB⟩ :=
     generalized_tube_lemma hU isCompact_singleton hSo hsub
@@ -127,7 +123,7 @@ theorem isOpen_setOf_sub_mem_characterAnnihilator (hU : IsCompact (U : Set V))
   -- them lie in the right half of the circle.
   refine Circle.eq_one_of_forall_pow_mem_centeredArc_pi_div_two fun n _ ↦ ?_
   have hn := hAB (mk_mem_prod (hUA (U.nsmul_mem hu n)) hw)
-  rwa [mem_preimage, ← map_sub_right_eq_div, map_nsmul, LinearMap.smul_apply,
+  rwa [mem_preimage, ← hdiv, map_nsmul, LinearMap.smul_apply,
     AddChar.map_nsmul_eq_pow] at hn
 
 /-- For a compact subgroup `U` and a jointly continuous circle-valued pairing, the annihilator
@@ -259,8 +255,7 @@ theorem HasCharacterReflexiveSubgroups.isSmoothCharacter_pairingChar [Separately
   obtain ⟨U, hU, hw⟩ := hL.exists_subset_characterAnnihilator_of_isCompact
     (isCompact_singleton (x := w))
   refine TauCeti.isSmoothCharacter_iff.2 <| Subgroup.isOpen_mono (H₁ := U.toSubgroup)
-    (fun v hv ↦ MonoidHom.mem_ker.2 ?_) (AddSubgroup.isOpen_toSubgroup_iff.2 hU.isOpen)
-  rw [pairingChar_apply]
-  exact AddSubgroup.mem_characterAnnihilator.1 (hw rfl) _ ((Multiplicative.mem_toSubgroup _ _).1 hv)
+    (AddSubgroup.mem_characterAnnihilator_iff_toSubgroup_le_ker.1 (hw rfl))
+    (AddSubgroup.isOpen_toSubgroup_iff.2 hU.isOpen)
 
 end LinearMap

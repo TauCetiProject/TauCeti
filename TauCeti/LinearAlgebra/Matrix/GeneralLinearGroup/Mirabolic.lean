@@ -82,6 +82,8 @@ orbit. For `n = 1` it is the subgroup above.
   rows.
 * `TauCeti.mirabolicGL.unipotentChar_conjNormal`: conjugation by `[[a, x], [0, 1]]` replaces the row
   `y` of a character of the unipotent radical by `y a`.
+* `TauCeti.mirabolicGL.rowStabilizer_single_last`: the stabilizer of the last standard row consists
+  of the matrices whose block `a` is mirabolic.
 * `TauCeti.mirabolicGL.rowStabilizer_fin_one_eq_ker_block`: for `n = 1`, the stabilizer of a nonzero
   row is the unipotent radical.
 
@@ -428,6 +430,14 @@ theorem mem_rowStabilizer_iff {y : Fin n → F} {g : mirabolicGL F n} :
     g ∈ rowStabilizer y ↔ y ᵥ* (block F n g : Matrix (Fin n) (Fin n) F) = y := by
   rw [rowStabilizer, Subgroup.mem_comap, mem_embRowStabilizer_iff]
   simp [mem_columnRowFixingSubgroup_iff, ← replicateRow_vecMul, replicateRow_inj]
+
+/-- The stabilizer of the last standard row in the mirabolic subgroup of `GL (n + 2)` consists of the
+matrices `[[a, x], [0, 1]]` whose block `a` lies in the mirabolic subgroup of `GL (n + 1)`. -/
+theorem rowStabilizer_single_last :
+    rowStabilizer (Pi.single (Fin.last n) (1 : F)) = (mirabolicGL F n).comap (block F (n + 1)) := by
+  ext g
+  rw [mem_rowStabilizer_iff, Subgroup.mem_comap, mem_mirabolicGL_iff, single_one_vecMul, funext_iff]
+  simp [Matrix.one_apply, Pi.single_apply, eq_comm]
 
 end mirabolicGL
 

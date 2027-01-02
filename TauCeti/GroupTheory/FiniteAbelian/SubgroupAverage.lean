@@ -102,13 +102,16 @@ theorem sum_quotient_subgroupOf_out {G 𝕜 : Type*} [CommGroup G] [CommRing �
   · push Not at hK
     obtain ⟨g, hg, hg1⟩ := hK
     -- Written additively, `χ` is an additive character of `K / N`, and its sum vanishes.
-    have h := AddChar.sum_eq_zero_of_isLeftRegular_sub_one
-      (ψ := AddChar.toAddMonoidHomEquiv.symm (QuotientGroup.lift _ _ hN').toAdditive)
-      (b := Additive.ofMul ((⟨g, hg⟩ : K) : K ⧸ N.subgroupOf K)) (by
-        simpa using (isRegular_iff_mem_nonZeroDivisors.2 (hχ g hg hg1)).left)
-    simp_rw [← hχ']
-    rw [← Additive.toMul.sum_comp]
-    simpa using h
+    let ψ : AddChar (Additive (K ⧸ N.subgroupOf K)) 𝕜 :=
+      AddChar.toAddMonoidHomEquiv.symm (QuotientGroup.lift _ _ hN').toAdditive
+    have hψ (b) : ψ b = QuotientGroup.lift _ _ hN' b.toMul := by simp [ψ]
+    have hψg : ψ (.ofMul ((⟨g, hg⟩ : K) : K ⧸ N.subgroupOf K)) = χ g := by
+      rw [hψ, toMul_ofMul, QuotientGroup.lift_mk, MonoidHom.comp_apply, Subgroup.coe_subtype]
+    have h : ∑ b, ψ b = 0 := AddChar.sum_eq_zero_of_isLeftRegular_sub_one <| by
+      rw [hψg]
+      exact (isRegular_iff_mem_nonZeroDivisors.2 (hχ g hg hg1)).left
+    simp_rw [← hχ', ← h, hψ]
+    exact (Additive.toMul.sum_comp _).symm
 
 end MonoidHom
 

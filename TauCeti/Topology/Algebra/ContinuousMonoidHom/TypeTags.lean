@@ -260,6 +260,7 @@ theorem toAdd_toSubgroupContinuousMulEquiv_symm_apply {A : Type*} [AddGroup A]
 
 /-- The subgroup of `Multiplicative A` corresponding to an additive subgroup `H` of `A` is open
 exactly when `H` is. -/
+@[simp]
 theorem isOpen_toSubgroup_iff {A : Type*} [AddGroup A] [TopologicalSpace A] {H : AddSubgroup A} :
     IsOpen (H.toSubgroup : Set (Multiplicative A)) ↔ IsOpen (H : Set A) := by
   have h : Homeomorph.ofAdd ⁻¹' (H.toSubgroup : Set (Multiplicative A)) = H := by ext; simp
@@ -267,6 +268,7 @@ theorem isOpen_toSubgroup_iff {A : Type*} [AddGroup A] [TopologicalSpace A] {H :
 
 /-- The subgroup of `Multiplicative A` corresponding to an additive subgroup `H` of `A` is compact
 exactly when `H` is. -/
+@[simp]
 theorem isCompact_toSubgroup_iff {A : Type*} [AddGroup A] [TopologicalSpace A]
     {H : AddSubgroup A} :
     IsCompact (H.toSubgroup : Set (Multiplicative A)) ↔ IsCompact (H : Set A) := by

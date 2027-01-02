@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Rep.Basic
 public import TauCeti.RepresentationTheory.Coinvariants.CharTwist
-public import TauCeti.RepresentationTheory.Smooth.Coinvariants.CharacterFibres.Basic
+public import TauCeti.RepresentationTheory.Smooth.Coinvariants.CharacterFibers.Basic
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction
 import Mathlib.Topology.Maps.Strict.Basic
 import TauCeti.RepresentationTheory.Coinduced.Reciprocity
@@ -33,7 +33,7 @@ the coinvariants `V_N`, and we obtain the exact sequence
 of Bernstein and Zelevinsky. No finiteness condition is imposed on `V`.
 
 The class of `ρ g v` in `V_{N,θ}` vanishes exactly when `v` dies in the fibre of `V` at `q g`, so
-the results of `TauCeti.RepresentationTheory.Smooth.Coinvariants.CharacterFibres.Basic` apply: the
+the results of `TauCeti.RepresentationTheory.Smooth.Coinvariants.CharacterFibers.Basic` apply: the
 support of a vector is compact, a vector is determined by its fibres, and a function in the compact
 induction defines a locally constant family of classes with compact support, which comes from a
 vector.
@@ -56,6 +56,8 @@ The mirabolic subgroup of `GL (n + 1)` over a nonarchimedean local field is trea
   `LinearMap.IsOpenCharacterOrbit.eq_zero_of_toCoind_apply_eq_zero`,
   `LinearMap.IsOpenCharacterOrbit.exists_toCoind_apply_eq`: the vectors supported on the orbit
   map injectively into the compact induction, and onto it.
+* `LinearMap.IsOpenCharacterOrbit.compactInductionInclusion_eq_iff`: the vector attached to a
+  function of the compact induction.
 * `LinearMap.IsOpenCharacterOrbit.compactInductionInclusion_injective`,
   `LinearMap.IsOpenCharacterOrbit.exact_compactInductionInclusion_toCoinvariantsMkQ`: the exact
   sequence.
@@ -127,7 +129,8 @@ theorem apply_mem_coinvariantsKer_iff (h : IsOpenCharacterOrbit L ψ θ e H q)
 private theorem exists_isOpenEmbedding [IsTopologicalGroup G]
     (h : IsOpenCharacterOrbit L ψ θ e H q) :
     ∃ r : G ⧸ H → Y, IsOpenEmbedding r ∧ ∀ g : G, r (g⁻¹ : G) = q g := by
-  -- `G ⧸ H` is the quotient of `G` by the kernel of the continuous open map `g ↦ q g⁻¹`.
+  -- By definition `G ⧸ H` is `Quotient (QuotientGroup.leftRel H)` with the quotient topology. The
+  -- relation is the kernel of the continuous open map `g ↦ q g⁻¹`, so we argue for that kernel.
   have hker : QuotientGroup.leftRel H = Setoid.ker fun g ↦ q g⁻¹ := Setoid.ext fun a b ↦ by
     rw [QuotientGroup.leftRel_apply, Setoid.ker_def, h.orbit_eq_iff, inv_inv]
   have ho : IsOpenMap fun g ↦ q g⁻¹ := h.isOpenMap_orbit.comp (Homeomorph.inv G).isOpenMap
@@ -362,7 +365,7 @@ theorem compactInductionInclusion_coinvariantsKerEquivCompactInduction
 
 /-- The function `f` in the compact induction is `g ↦ [ρ g v]` for its image `v` in `V`. -/
 @[simp]
-theorem mk_apply_compactInductionInclusion
+theorem coinvariantsMk_apply_compactInductionInclusion
     (f : (ρ.toTwistedCoinvariants h.apply_conjNormal_of_mem).compactInduction.toSubmodule) (g : G) :
     Coinvariants.mk (charTwist θ⁻¹ (ρ.comp N.subtype))
       (ρ g (h.compactInductionInclusion ρ hL hq f)) = f.val.val g := by
@@ -370,11 +373,28 @@ theorem mk_apply_compactInductionInclusion
   rw [compactInductionInclusion_coinvariantsKerEquivCompactInduction,
     coinvariantsKerEquivCompactInduction_apply_apply]
 
+/-- The image of `f` in `V` is the only vector `v` with zero class in `V_N` and `[ρ g v] = f g` for
+all `g`. -/
+theorem compactInductionInclusion_eq_iff
+    {f : (ρ.toTwistedCoinvariants h.apply_conjNormal_of_mem).compactInduction.toSubmodule} {v : V} :
+    h.compactInductionInclusion ρ hL hq f = v ↔ v ∈ Coinvariants.ker (ρ.comp N.subtype) ∧
+      ∀ g, Coinvariants.mk (charTwist θ⁻¹ (ρ.comp N.subtype)) (ρ g v) = f.val.val g := by
+  refine ⟨?_, fun ⟨hv, hf⟩ ↦ ?_⟩
+  · rintro rfl
+    refine ⟨?_, h.coinvariantsMk_apply_compactInductionInclusion ρ hL hq f⟩
+    obtain ⟨v, rfl⟩ := EquivLike.surjective (h.coinvariantsKerEquivCompactInduction ρ hL hq) f
+    rw [compactInductionInclusion_coinvariantsKerEquivCompactInduction]
+    exact v.property
+  · obtain rfl : h.coinvariantsKerEquivCompactInduction ρ hL hq ⟨v, hv⟩ = f :=
+      Subtype.ext <| Subtype.ext <| funext fun g ↦ by
+        rw [coinvariantsKerEquivCompactInduction_apply_apply, hf]
+    rw [compactInductionInclusion_coinvariantsKerEquivCompactInduction]
+
 /-- The map from the compact induction `c-Ind_H^G V_{N,θ}` to `V` is injective. -/
 theorem compactInductionInclusion_injective :
     Injective (h.compactInductionInclusion ρ hL hq) := fun f f' hf ↦
   Subtype.ext <| Subtype.ext <| funext fun g ↦ by
-    rw [← h.mk_apply_compactInductionInclusion ρ hL hq, hf, mk_apply_compactInductionInclusion]
+    rw [← h.coinvariantsMk_apply_compactInductionInclusion ρ hL hq, hf, coinvariantsMk_apply_compactInductionInclusion]
 
 /-- **The Bernstein–Zelevinsky exact sequence**: if the orbit of `θ` consists of the nonzero points
 of `Y`, then the image of `c-Ind_H^G V_{N,θ}` in `V` is the kernel of `V → V_N`. -/

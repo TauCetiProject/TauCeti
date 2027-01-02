@@ -48,7 +48,8 @@ separated by these characters has order invertible in `A`.
 * `TauCeti.isUnit_natCard_quotient_of_forall_notMem`: a finite subquotient whose points are
   separated by the characters `v ↦ ψ (L v w)` has order invertible in `A`, if distinct values of
   `ψ` differ by units of `A`.
-* `AddSubgroup.mem_characterAnnihilator`: the membership criterion.
+* `AddSubgroup.mem_characterAnnihilator`, `AddSubgroup.mem_characterAnnihilator_iff_toSubgroup_le_ker`:
+  the membership criterion, by values and by the kernel of `LinearMap.pairingChar`.
 * `AddSubgroup.characterAnnihilator_bot`, `AddSubgroup.characterAnnihilator_zero`,
   `AddSubgroup.characterAnnihilator_one`: the trivial subgroup, the zero pairing and the trivial
   character have the whole group as annihilator.
@@ -97,6 +98,7 @@ theorem pairingChar_add {M : Type*} [CommMonoid M] (L : V →ₗ[R] W →ₗ[R] 
   ext v
   simp [AddChar.map_add_eq_mul]
 
+/-- The character attached to a difference is the quotient of the characters. -/
 theorem pairingChar_sub {M : Type*} [CommGroup M] (L : V →ₗ[R] W →ₗ[R] R) (ψ : AddChar R M)
     (w w' : W) : L.pairingChar ψ (w - w') = L.pairingChar ψ w / L.pairingChar ψ w' := by
   rw [eq_div_iff_mul_eq', ← pairingChar_add, sub_add_cancel]
@@ -147,6 +149,11 @@ variable {U U' : AddSubgroup V} {ψ : AddChar R M} {L : V →ₗ[R] W →ₗ[R] 
 theorem mem_characterAnnihilator :
     w ∈ U.characterAnnihilator ψ L ↔ ∀ u ∈ U, ψ (L u w) = 1 :=
   Iff.rfl
+
+/-- The annihilator of `U` consists of the `w` whose character `v ↦ ψ (L v w)` is trivial on `U`. -/
+theorem mem_characterAnnihilator_iff_toSubgroup_le_ker :
+    w ∈ U.characterAnnihilator ψ L ↔ U.toSubgroup ≤ (L.pairingChar ψ w).ker := by
+  simp [IsMemLE.le_iff_mem_imp_mem, MonoidHom.mem_ker, Multiplicative.forall]
 
 theorem coe_characterAnnihilator :
     (U.characterAnnihilator ψ L : Set W) = {w | ∀ u ∈ U, ψ (L u w) = 1} :=

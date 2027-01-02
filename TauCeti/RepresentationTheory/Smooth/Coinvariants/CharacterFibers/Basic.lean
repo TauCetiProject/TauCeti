@@ -108,8 +108,9 @@ private theorem charTwist_comp_subtype_congr (τ : Representation A (Multiplicat
     (charTwist (L.pairingChar ψ y)⁻¹ τ).comp C.toSubgroup.subtype =
       (charTwist (L.pairingChar ψ t)⁻¹ τ).comp C.toSubgroup.subtype := by
   ext x v
-  have hx := AddSubgroup.mem_characterAnnihilator.1 h _
-    ((Multiplicative.mem_toSubgroup _ _).1 x.property)
+  have hx := MonoidHom.mem_ker.1 <|
+    AddSubgroup.mem_characterAnnihilator_iff_toSubgroup_le_ker.1 h x.property
+  rw [L.pairingChar_apply] at hx
   simp [L.addChar_apply_eq_apply_sub_mul ψ _ y t, hx]
 
 omit [TopologicalSpace X] [TopologicalSpace Y] in
@@ -277,11 +278,11 @@ private theorem sum_inv_smul_apply_out_eq_zero (hL : L.HasCharacterReflexiveSubg
     (AddSubgroup.isCompact_toSubgroup_iff.2 hC.isCompact) hCA
     (fun x hx ↦ mem_stabilizer.2 ?_) hv
   · simpa [relNorm_apply] using h
-  · have hx' := (Multiplicative.mem_toSubgroup _ _).1 hx
-    have h1 := AddSubgroup.mem_characterAnnihilator.1 hy _ hx'
-    have h2 := hUv _ hx'
+  · have h1 := MonoidHom.mem_ker.1 <|
+      AddSubgroup.mem_characterAnnihilator_iff_toSubgroup_le_ker.1 hy hx
+    have h2 := hUv _ ((Multiplicative.mem_toSubgroup _ _).1 hx)
     rw [ofAdd_toAdd] at h2
-    simp [h1, h2]
+    rw [charTwist_apply_apply, inv_apply, h1, h2, inv_one, Units.val_one, one_smul]
 
 include hL hLψ hψ in
 /-- **A vector is determined by its fibres**: a vector of a smooth representation which dies in
