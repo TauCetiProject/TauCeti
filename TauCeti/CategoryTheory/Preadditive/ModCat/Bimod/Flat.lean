@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.Tor
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Basic
 import TauCeti.Algebra.Category.Grp.Preadditive
+import TauCeti.CategoryTheory.Linear.Basic
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Colimits
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Tor
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
@@ -124,11 +125,8 @@ theorem flat_sliceLeft_of_flat (M : LinearBimod.{w} R C E) [M.Flat] (e : E)
       (fun _ _ ↦ IsTrivialRelation.add) ?_ fun i _ ↦ ?_
     · exact IsTrivialRelation.zero β
     · let t := (Z i).snd.unop
-      let l : (t ⟶ e) ≃ₗ[R] (op e ⟶ op t) :=
-        { (opEquiv (op e) (op t)).symm with
-          map_add' := fun _ _ ↦ op_add _ _ _
-          map_smul' := fun _ _ ↦ Linear.op_smul _ _ }
-      have : Module.Flat R (op e ⟶ op t) := Module.Flat.of_linearEquiv l.symm
+      have : Module.Flat R (op e ⟶ op t) :=
+        Module.Flat.of_linearEquiv (Linear.opLinearEquiv R t e).symm
       exact trivial_of_row M (t := t) (Z := (Z i).fst) β (γ i) (hγ i) (z i)
 
 /-- For an essentially small tensor category, evaluation at `e` sends projective bimodules to

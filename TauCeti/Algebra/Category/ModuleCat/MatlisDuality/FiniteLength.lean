@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Category.ModuleCat.MatlisDuality.Basic
 public import TauCeti.CategoryTheory.ObjectProperty.Equivalence
 public import TauCeti.RingTheory.Length.Algebra
 public import TauCeti.CategoryTheory.Preadditive.Indecomposable
+import TauCeti.CategoryTheory.Linear.Basic
 
 /-!
 # Matlis duality on modules of finite length
@@ -387,6 +388,14 @@ theorem bijective_matlisDualOpMap (hN' : IsFiniteLength R N') :
     ext x
     simpa using congrArg (fun k ↦ equivLinearMap R E N (k (matlisDualOpObjEquiv R E N' ψ)) x) hg
 
+omit [Module.Injective R E] [Small.{v, u} R] in
+/-- The linear map underlying `matlisDualOpHomLinearEquiv` sends a morphism to its Matlis dual. -/
+private theorem coe_mapLinearMap_comp_opLinearEquiv :
+    ⇑(((matlisDualOp R E).mapLinearMap (R := R)).comp
+      (Linear.opLinearEquiv R N N').toLinearMap) = matlisDualOpMap R E :=
+  funext fun f ↦ congrArg ((matlisDualOp R E).mapLinearMap (R := R))
+    (Linear.opLinearEquiv_apply R f)
+
 include hE in
 /-- Matlis duality is linear and bijective on morphisms of right modules into a module of
 finite length over the scalar ring, provided the coefficients `E` are injective and
@@ -395,18 +404,15 @@ noncomputable def matlisDualOpHomLinearEquiv
     (hN' : IsFiniteLength R N') :
     (N ⟶ N') ≃ₗ[R] (matlisDualOpObj R E N' ⟶ matlisDualOpObj R E N) :=
   LinearEquiv.ofBijective
-    (((matlisDualOp R E).mapLinearMap (R := R)).comp
-      ({ toFun := fun f ↦ f.op
-         map_add' := fun _ _ ↦ rfl
-         map_smul' := fun _ _ ↦ rfl } : (N ⟶ N') →ₗ[R] (Opposite.op N' ⟶ Opposite.op N)))
-    (bijective_matlisDualOpMap hE hN')
+    (((matlisDualOp R E).mapLinearMap (R := R)).comp (Linear.opLinearEquiv R N N').toLinearMap)
+    (by rw [coe_mapLinearMap_comp_opLinearEquiv]; exact bijective_matlisDualOpMap hE hN')
 
 /-- The Hom equivalence sends a morphism to its Matlis dual. -/
 @[simp]
 theorem matlisDualOpHomLinearEquiv_apply
     (hN' : IsFiniteLength R N') (f : N ⟶ N') :
     matlisDualOpHomLinearEquiv hE hN' f = matlisDualOpMap R E f :=
-  (rfl)
+  congrFun coe_mapLinearMap_comp_opLinearEquiv f
 
 include hE in
 /-- **Matlis duality reflects isomorphisms** of right modules, one of which has finite length over
