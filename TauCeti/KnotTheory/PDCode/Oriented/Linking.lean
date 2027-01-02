@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Matrix.Block
+public import TauCeti.KnotTheory.PDCode.Oriented.DisjointUnion
 public import TauCeti.KnotTheory.PDCode.Oriented.Reidemeister.One.Component
+public import TauCeti.KnotTheory.PDCode.Oriented.ReverseComponents
 
 /-!
 # Over-linking numbers of oriented PD-codes
@@ -26,6 +29,14 @@ transports over-linking numbers along the induced component bijection, and mirro
 them and exchanges the two components. A first Reidemeister move adds a crossing of one
 component with itself, so it keeps the over-linking number of any two distinct components.
 
+Reversing every component keeps every crossing sign, hence every over-linking number. Reversing
+only some components changes the sign of exactly the crossings between a reversed and a kept
+component, so it negates the over-linking numbers of such pairs and keeps all others, including
+the self-over-linking numbers. In a disjoint union no crossing involves both summands, so the
+matrix of over-linking numbers, indexed by the components of the two summands, is the block
+diagonal sum of the matrices of the summands: the diagrammatic form of the fact that a split
+union of links has the orthogonal sum of the linking matrices of its parts.
+
 ## Main definitions
 
 * `TauCeti.OrientedPDCode.overComponent`, `TauCeti.OrientedPDCode.underComponent`: the components
@@ -43,6 +54,17 @@ component with itself, so it keeps the over-linking number of any two distinct c
   Reidemeister move, including the self-crossing case.
 * `TauCeti.OrientedPDCode.overLinkingNumber_reidemeisterOne`: invariance for two distinct
   components.
+* `TauCeti.OrientedPDCode.overLinkingNumber_reverse`: invariance under reversing every
+  component.
+* `TauCeti.OrientedPDCode.overLinkingNumber_reverseComponents`: reversing some components negates
+  the over-linking numbers of a reversed and a kept component and keeps the others.
+* `TauCeti.OrientedPDCode.overLinkingNumber_disjointUnion_inl_inl`,
+  `TauCeti.OrientedPDCode.overLinkingNumber_disjointUnion_inr_inr`,
+  `TauCeti.OrientedPDCode.overLinkingNumber_disjointUnion_inl_inr`,
+  `TauCeti.OrientedPDCode.overLinkingNumber_disjointUnion_inr_inl`: over-linking numbers in a
+  disjoint union.
+* `TauCeti.OrientedPDCode.reindex_overLinkingNumber_disjointUnion_eq_fromBlocks`: the
+  over-linking matrix of a disjoint union is block diagonal.
 
 ## References
 
@@ -249,5 +271,179 @@ theorem overLinkingNumber_reidemeisterOne {a c : D.Component} (hac : a ≠ c) :
   rw [D.overLinkingNumber_reidemeisterOne_eq h b, ite_eq_right hlast, add_zero]
 
 end ReidemeisterOne
+
+section Reverse
+
+variable (D : OrientedPDCode n)
+
+/-- Reversing every component keeps the over-strand of each crossing on its component. -/
+@[simp]
+theorem overComponent_reverse (i : Fin n) :
+    D.reverse.overComponent i = D.reverseComponentEquiv (D.overComponent i) := by
+  simp [overComponent]
+
+/-- Reversing every component keeps the under-strand of each crossing on its component. -/
+@[simp]
+theorem underComponent_reverse (i : Fin n) :
+    D.reverse.underComponent i = D.reverseComponentEquiv (D.underComponent i) := by
+  simp [underComponent]
+
+open Classical in
+/-- Reversing every component keeps all over-linking numbers. -/
+@[simp]
+theorem overLinkingNumber_reverse (a b : D.Component) :
+    D.reverse.overLinkingNumber (D.reverseComponentEquiv a) (D.reverseComponentEquiv b) =
+      D.overLinkingNumber a b := by
+  simp only [overLinkingNumber, overComponent_reverse, underComponent_reverse,
+    crossingSign_reverse, Equiv.apply_eq_iff_eq]
+
+end Reverse
+
+section ReverseComponents
+
+variable (D : OrientedPDCode n) (S : D.CrossingComponent → Bool)
+
+/-- Reversing the selected components keeps the over-strand of each crossing on its
+component. -/
+@[simp]
+theorem overComponent_reverseComponents (i : Fin n) :
+    (D.reverseComponents S).overComponent i =
+      D.reverseComponentsComponentEquiv S (D.overComponent i) := by
+  simp [overComponent]
+
+/-- Reversing the selected components keeps the under-strand of each crossing on its
+component. -/
+@[simp]
+theorem underComponent_reverseComponents (i : Fin n) :
+    (D.reverseComponents S).underComponent i =
+      D.reverseComponentsComponentEquiv S (D.underComponent i) := by
+  simp [underComponent]
+
+/-- The strands at slots `0` and `1` of a crossing are its over- and under-strand, in some order,
+so a function of crossing-bearing components takes equal values on them exactly when it takes
+equal values on the over- and under-strand components. -/
+private theorem apply_crossing_zero_eq_apply_crossing_one_iff {α : Type*}
+    (f : D.CrossingComponent → α) {i : Fin n} {a b : D.CrossingComponent}
+    (ha : D.overComponent i = .inl a) (hb : D.underComponent i = .inl b) :
+    f (D.crossingComponentOfHalfEdge (D.crossing i 0)) =
+        f (D.crossingComponentOfHalfEdge (D.crossing i 1)) ↔ f a = f b := by
+  cases h : D.overPair i <;>
+    simp only [overComponent, underComponent, h, Bool.false_eq_true, ↓reduceIte,
+      Sum.inl.injEq] at ha hb <;>
+    simp only [ha, hb, eq_comm]
+
+open Classical in
+/-- **Reversing components changes the sign of mixed over-linking numbers.** After reversing the
+components selected by `S`, the over-linking number of two crossing-bearing components is kept
+when both or neither are selected, and negated when exactly one is. In particular the
+self-over-linking numbers are kept. -/
+@[simp]
+theorem overLinkingNumber_reverseComponents (a b : D.CrossingComponent) :
+    (D.reverseComponents S).overLinkingNumber
+        (.inl (D.reverseComponentsCrossingComponentEquiv S a))
+        (.inl (D.reverseComponentsCrossingComponentEquiv S b)) =
+      if S a = S b then D.overLinkingNumber (.inl a) (.inl b)
+      else -D.overLinkingNumber (.inl a) (.inl b) := by
+  rw [← reverseComponentsComponentEquiv_inl, ← reverseComponentsComponentEquiv_inl,
+    overLinkingNumber, overLinkingNumber]
+  simp only [overComponent_reverseComponents, underComponent_reverseComponents,
+    Equiv.apply_eq_iff_eq]
+  split_ifs with hab
+  · refine sum_congr rfl fun i hi ↦ ?_
+    obtain ⟨ha, hb⟩ := (mem_filter.1 hi).2
+    simp only [crossingSign_reverseComponents,
+      (D.apply_crossing_zero_eq_apply_crossing_one_iff S ha hb).2 hab, ↓reduceIte]
+  · rw [← sum_neg_distrib]
+    refine sum_congr rfl fun i hi ↦ ?_
+    obtain ⟨ha, hb⟩ := (mem_filter.1 hi).2
+    simp only [crossingSign_reverseComponents,
+      mt (D.apply_crossing_zero_eq_apply_crossing_one_iff S ha hb).1 hab, ↓reduceIte]
+
+end ReverseComponents
+
+section DisjointUnion
+
+variable (D : OrientedPDCode n) (E : OrientedPDCode m)
+
+/-- The over-strand of a crossing of the first summand lies on the included component of `D`. -/
+@[simp]
+theorem overComponent_disjointUnion_castAdd (i : Fin n) :
+    (D.disjointUnion E).overComponent (Fin.castAdd m i) =
+      (D.disjointUnionComponentEquiv E).symm (.inl (D.overComponent i)) := by
+  simp [overComponent]
+
+/-- The under-strand of a crossing of the first summand lies on the included component of `D`. -/
+@[simp]
+theorem underComponent_disjointUnion_castAdd (i : Fin n) :
+    (D.disjointUnion E).underComponent (Fin.castAdd m i) =
+      (D.disjointUnionComponentEquiv E).symm (.inl (D.underComponent i)) := by
+  simp [underComponent]
+
+/-- The over-strand of a crossing of the second summand lies on the included component of
+`E`. -/
+@[simp]
+theorem overComponent_disjointUnion_natAdd (i : Fin m) :
+    (D.disjointUnion E).overComponent (Fin.natAdd n i) =
+      (D.disjointUnionComponentEquiv E).symm (.inr (E.overComponent i)) := by
+  simp [overComponent]
+
+/-- The under-strand of a crossing of the second summand lies on the included component of
+`E`. -/
+@[simp]
+theorem underComponent_disjointUnion_natAdd (i : Fin m) :
+    (D.disjointUnion E).underComponent (Fin.natAdd n i) =
+      (D.disjointUnionComponentEquiv E).symm (.inr (E.underComponent i)) := by
+  simp [underComponent]
+
+open Classical in
+/-- Over-linking numbers of two components of the first summand are those computed in `D`. -/
+@[simp]
+theorem overLinkingNumber_disjointUnion_inl_inl (a b : D.Component) :
+    (D.disjointUnion E).overLinkingNumber ((D.disjointUnionComponentEquiv E).symm (.inl a))
+        ((D.disjointUnionComponentEquiv E).symm (.inl b)) =
+      D.overLinkingNumber a b := by
+  rw [overLinkingNumber, overLinkingNumber, sum_filter, sum_filter, Fin.sum_univ_add]
+  simp
+
+open Classical in
+/-- Over-linking numbers of two components of the second summand are those computed in `E`. -/
+@[simp]
+theorem overLinkingNumber_disjointUnion_inr_inr (a b : E.Component) :
+    (D.disjointUnion E).overLinkingNumber ((D.disjointUnionComponentEquiv E).symm (.inr a))
+        ((D.disjointUnionComponentEquiv E).symm (.inr b)) =
+      E.overLinkingNumber a b := by
+  rw [overLinkingNumber, overLinkingNumber, sum_filter, sum_filter, Fin.sum_univ_add]
+  simp
+
+open Classical in
+/-- The over-linking number of a component of the first summand over a component of the second
+is zero, as no crossing involves both summands. -/
+@[simp]
+theorem overLinkingNumber_disjointUnion_inl_inr (a : D.Component) (b : E.Component) :
+    (D.disjointUnion E).overLinkingNumber ((D.disjointUnionComponentEquiv E).symm (.inl a))
+        ((D.disjointUnionComponentEquiv E).symm (.inr b)) = 0 := by
+  rw [overLinkingNumber, sum_filter, Fin.sum_univ_add]
+  simp
+
+open Classical in
+/-- The over-linking number of a component of the second summand over a component of the first
+is zero, as no crossing involves both summands. -/
+@[simp]
+theorem overLinkingNumber_disjointUnion_inr_inl (a : E.Component) (b : D.Component) :
+    (D.disjointUnion E).overLinkingNumber ((D.disjointUnionComponentEquiv E).symm (.inr a))
+        ((D.disjointUnionComponentEquiv E).symm (.inl b)) = 0 := by
+  rw [overLinkingNumber, sum_filter, Fin.sum_univ_add]
+  simp
+
+/-- **The over-linking matrix of a disjoint union is block diagonal.** Indexed by the components
+of the two summands, the matrix of over-linking numbers of `D.disjointUnion E` is the orthogonal
+sum of those of `D` and `E`. -/
+theorem reindex_overLinkingNumber_disjointUnion_eq_fromBlocks :
+    Matrix.reindex (D.disjointUnionComponentEquiv E) (D.disjointUnionComponentEquiv E)
+        (Matrix.of (D.disjointUnion E).overLinkingNumber) =
+      Matrix.fromBlocks (Matrix.of D.overLinkingNumber) 0 0 (Matrix.of E.overLinkingNumber) := by
+  ext (a | a) (b | b) <;> simp
+
+end DisjointUnion
 
 end TauCeti.OrientedPDCode
