@@ -41,7 +41,8 @@ Here `Tor₁(𝒪_D, 𝒪_Z)` is the homology in degree `-1` of the derived inve
 the kernel of `f^* 𝒥 ⟶ f^* 𝒪_X`
 (`TauCeti.FormalScheme.IdealSheafData.homologyDerivedPullbackCokernelιIso`), and it vanishes exactly
 when `f⁻¹ D` is an effective Cartier divisor. For example, if `f` is the inclusion of a nonempty
-`D`, then `f⁻¹ D` is all of `D`, so it is not a divisor, and `f^* [K(D)] = 1 - [f^* 𝒪_X(-D)]` in `K₀(D)`.
+`D`, then `f⁻¹ D` is all of `D`, so it is not a divisor, and
+`f^* [K(D)] = 1 - [f^* 𝒪_X(-D)]` in `K₀(D)`.
 
 ## Main definitions
 
@@ -59,7 +60,7 @@ All names are in the namespace `TauCeti.FormalScheme.IdealSheafData.IsEffectiveC
 * `homologyClass_strictK0Pullback_strictK0Class`: the homology class of `f^* [K(D)]`, for every `f`,
   and `homologyClass_strictK0Pullback_strictK0Class_of_isEffectiveCartier` if `f⁻¹ D` is an
   effective Cartier divisor.
-* `isZero_homology_derivedPullback_cokernel_ι_iff`: `Tor₁(𝒪_D, 𝒪_Z) = 0` exactly when `f⁻¹ D` is an
+* `isZero_homology_neg_one_derivedPullback_cokernel_ι_iff`: `Tor₁(𝒪_D, 𝒪_Z) = 0` exactly when `f⁻¹ D` is an
   effective Cartier divisor.
 * `cohK0EquivCohSupported_symm_homologyClass_strictK0Pullback` and
   `cohK0EquivCohSupported_symm_homologyClass_strictK0Pullback_of_isEffectiveCartier`: the homology
@@ -140,7 +141,7 @@ variable [HasDerivedCategory.{w} X.Modules] [HasDerivedCategory.{w'} Z.Modules]
 /-- **Vanishing of `Tor₁`.** For an effective Cartier divisor `D` on `X` and a morphism `f : Z ⟶ X`,
 the sheaf `Tor₁(𝒪_D, 𝒪_Z)`, the homology in degree `-1` of `Lf^* 𝒪_D`, vanishes exactly when `f⁻¹ D`
 is an effective Cartier divisor. -/
-theorem IsEffectiveCartier.isZero_homology_derivedPullback_cokernel_ι_iff
+theorem IsEffectiveCartier.isZero_homology_neg_one_derivedPullback_cokernel_ι_iff
     (h : 𝒥.IsEffectiveCartier) :
     IsZero ((DerivedCategory.homologyFunctor Z.Modules (-1)).obj
         ((derivedPullback (𝒪X := X.sheaf) (𝒪Y := Z.sheaf) (toRingCatSheafHom f)).obj

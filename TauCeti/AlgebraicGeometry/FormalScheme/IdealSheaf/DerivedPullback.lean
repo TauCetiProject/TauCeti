@@ -34,7 +34,7 @@ divisor, the derived inverse image `Lf^* (𝒪_X ⧸ 𝒥)` is therefore represe
 
 ## Main results
 
-* `TauCeti.FormalScheme.IdealSheafData.isZero_homology_derivedPullback_cokernel_ι`: the homology
+* `TauCeti.FormalScheme.IdealSheafData.isZero_homology_derivedPullback_cokernel_ι_of_ne`: the homology
   vanishes in the degrees other than `-1` and `0`.
 -/
 
@@ -155,7 +155,7 @@ theorem homologyπ_homologyDerivedPullbackCokernelιIso_hom_ι
 
 /-- If the complex `𝒥 ⟶ 𝒪_X` is K-flat, for instance if `𝒥` is the ideal sheaf of an effective
 Cartier divisor, the sheaves `Torₙ(𝒪_X ⧸ 𝒥, 𝒪_Z)` vanish for `n ≠ 0, 1`. -/
-theorem isZero_homology_derivedPullback_cokernel_ι [CochainComplex.IsKFlat 𝒥.inclusionComplex]
+theorem isZero_homology_derivedPullback_cokernel_ι_of_ne [CochainComplex.IsKFlat 𝒥.inclusionComplex]
     {n : ℤ} (hn₁ : n ≠ -1) (hn₀ : n ≠ 0) :
     IsZero ((DerivedCategory.homologyFunctor Z.Modules n).obj
       ((derivedPullback (𝒪X := X.sheaf) (𝒪Y := Z.sheaf) (toRingCatSheafHom f)).obj
