@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Huber.AdicHom.Localization
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Plus
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Restriction
 public import Mathlib.Topology.Algebra.Algebra
@@ -40,6 +41,7 @@ localisation uniformity applies to it unchanged; for instance
 * `TauCeti.Huber.algebraMap_ratLoc`: the structure map `A → A⟨T/s⟩` is
   `TauCeti.Huber.PairOfDefinition.toCompletionLoc`.
 * `TauCeti.Huber.continuous_algebraMap_ratLoc`: it is continuous.
+* `TauCeti.Huber.isAdicHom_algebraMap_ratLoc`: it is adic.
 * `TauCeti.Huber.isUnit_algebraMap_ratLoc`: the denominator `s` becomes a unit in `A⟨T/s⟩`.
 * The instances: `A⟨T/s⟩` is a complete Hausdorff uniform topological ring, a topological
   `A`-algebra and a Huber ring, and it is Tate when `A` is.
@@ -133,6 +135,11 @@ theorem algebraMap_ratLoc :
 theorem continuous_algebraMap_ratLoc : Continuous (algebraMap A (ratLoc P T s hden)) := by
   rw [algebraMap_ratLoc]
   exact P.continuous_toCompletionLoc T s (Localization.Away s) hden
+
+/-- The structure map `A → A⟨T/s⟩` is adic. -/
+instance isAdicHom_algebraMap_ratLoc : IsAdicHom (algebraMap A (ratLoc P T s hden)) := by
+  rw [algebraMap_ratLoc]
+  exact P.isAdicHom_toCompletionLoc T s (Localization.Away s) hden
 
 instance : ContinuousSMul A (ratLoc P T s hden) :=
   continuousSMul_of_algebraMap A _ (continuous_algebraMap_ratLoc P T s hden)
