@@ -30,8 +30,8 @@ These analytic extensions prove the converse of Fuchs' partial-fraction theorem;
 some of the possible singularities can be removable.
 
 The extensions and their values are provided by
-`TauCeti.exists_analyticAt_fuchsian_regularization` at finite points and
-`TauCeti.exists_analyticAt_fuchsian_regularization_infty` at infinity.
+`Finset.exists_analyticAt_fuchsian_regularization` at finite points and
+`Finset.exists_analyticAt_fuchsian_regularization_infty` at infinity.
 
 ## References
 
@@ -46,7 +46,7 @@ open scoped Topology
 
 public section
 
-namespace TauCeti
+namespace Finset
 
 /-- At a finite pole, the scaled coefficients of an equation in partial fractions have
 analytic extensions. Their values give the coefficients of the indicial polynomial
@@ -142,4 +142,4 @@ theorem exists_analyticAt_fuchsian_regularization_infty (S : Finset ℂ) (A B C 
     rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib, ← Finset.sum_div, hC,
       zero_div, add_zero]
 
-end TauCeti
+end Finset
