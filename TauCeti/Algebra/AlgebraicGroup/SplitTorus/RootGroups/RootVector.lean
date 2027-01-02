@@ -38,6 +38,8 @@ expresses `H_i` through root vectors and one conjugate of a root vector.
   the value of `X_i` at a function on `G` is the linear coefficient of its restriction along `x_i`.
 * `TauCeti.SplitMaximalTorus.RootGroups.exists_forall_coeff_one_rootHom_eq_single`: there are
   functions on `G` whose linear coefficients along the root groups are dual to the root vectors.
+* `TauCeti.SplitMaximalTorus.RootGroups.linearIndependent_rootVector`: the root vectors are linearly
+  independent.
 * `TauCeti.SplitMaximalTorus.RootGroups.forall_mem_lieSubalgebra_iff`: the root space of `α_i` lies
   in the Lie algebra of a closed subgroup exactly when `X_i` does.
 * `TauCeti.SplitMaximalTorus.RootGroups.adDerivation_opposite_rootPoints_rootVector`: the adjoint
@@ -154,6 +156,15 @@ theorem exists_forall_coeff_one_rootHom_eq_single [DecidableEq ι] (i : ι) :
   · rw [hh, ← pow_one (SymmetricAlgebra.ι R R 1), coeff_pow]
     simp
   · simp [hij]
+
+/-- **The root vectors `X_i` are linearly independent** over the base ring. -/
+theorem linearIndependent_rootVector : LinearIndependent R D.rootVector := by
+  classical
+  refine linearIndependent_iff'.mpr fun s f hf i hi ↦ ?_
+  obtain ⟨h, hh⟩ := D.exists_forall_coeff_one_rootHom_eq_single i
+  have := congr(Derivation.cotangentLinearEquiv.symm $hf (Bialgebra.cotangentMap R H h))
+  simpa [map_sum, cotangentLinearEquiv_symm_rootVector_apply_cotangentMap, hh, Pi.single_apply, hi]
+    using this
 
 variable [Module.Projective R (Bialgebra.CotangentSpace R H)]
 

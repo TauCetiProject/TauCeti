@@ -28,6 +28,7 @@ pullback of a function `h` is given by the values of the root vectors `X_{e_k}` 
 ## Main declarations
 
 * `TauCeti.SplitMaximalTorus.RootGroups.rootProd`: the ordered product of root group points.
+* `TauCeti.SplitMaximalTorus.RootGroups.rootProd_inr`: the differential of the ordered product.
 * `TauCeti.SplitMaximalTorus.RootGroups.mapDomain_mul_rootProd`: the torus acts on an ordered
   product through the roots.
 * `TauCeti.SplitMaximalTorus.RootGroups.rootProdCoordinateMap`: the homomorphism of coordinate rings
@@ -85,6 +86,14 @@ theorem rootProd_append {m : ℕ} (e : Fin m → ι) (f : Fin n → ι) (a : Fin
         fun k ↦ D.rootPoints (f k) (.ofAdd (b k)) :=
     funext <| Fin.addCases (by simp) (by simp)
   rw [rootProd_def, h, List.ofFn_fin_append, List.prod_append, rootProd_def, rootProd_def]
+
+/-- **The differential of the ordered product**: with parameters `ε v_k` the ordered product is the
+dual-number point `1 + ε ∑ v_k X_{e k}`. -/
+theorem rootProd_inr (v : Fin n → R) :
+    D.rootProd e (fun k ↦ (TrivSqZeroExt.inr (v k) : DualNumber R)) =
+      (∑ k, v k • D.rootVector (e k)).dualNumberPoint := by
+  rw [← List.sum_ofFn, List.dualNumberPoint_sum, List.map_ofFn, rootProd_def]
+  simp only [Function.comp_def, dualNumberPoint_smul_rootVector]
 
 /-- **The torus acts on an ordered product of root groups through the roots**:
 `t x_{e 0}(a_0) x_{e 1}(a_1) ⋯ = x_{e 0}(α_{e 0}(t) a_0) x_{e 1}(α_{e 1}(t) a_1) ⋯ t`. -/

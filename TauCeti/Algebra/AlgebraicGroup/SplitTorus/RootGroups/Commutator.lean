@@ -101,16 +101,17 @@ theorem commutatorElement_rootPoints_eq_of_X {p : Fin N → MvPolynomial (Fin 2)
     Matrix.cons_val_zero, Matrix.cons_val_one, Function.comp_def] using this
 
 /-- **The commutator formula determines the Lie bracket of the root vectors.** If the commutator
-formula holds for a sequence `e` of roots with constants `c_k` and positive exponents `m_k`, `n_k`,
-then `⁅X_i, X_j⁆` is the sum of the vectors `c_k X_{e k}` over the factors with `m_k = n_k = 1`.
+formula holds for a sequence `e` of roots with constants `c_k` and exponents `m_k`, `n_k`, and all
+factors with `m_k + n_k ≤ 1` have the constant `0`, then `⁅X_i, X_j⁆` is the sum of the vectors
+`c_k X_{e k}` over the factors with `m_k = n_k = 1`.
 
 The sequence may repeat a root, and the exponents need not be related to the roots, so in general
 the single constants are not structure constants. If `e` is injective and
 `α_{e k} = m_k α_i + n_k α_j` for all `k`, as in `existsUnique_commutatorElement_rootPoints_X_eq`,
 then at most one factor has `m_k = n_k = 1`, and its constant is the structure constant, by
 `lie_rootVector_eq_smul`. If there is no such factor, the bracket is zero. -/
-theorem lie_rootVector_eq_sum {m n : Fin N → ℕ} {c : Fin N → R} (hm : ∀ k, m k ≠ 0)
-    (hn : ∀ k, n k ≠ 0)
+theorem lie_rootVector_eq_sum {m n : Fin N → ℕ} {c : Fin N → R}
+    (hmn : ∀ k, c k ≠ 0 → 2 ≤ m k + n k)
     (h : ⁅D.rootPoints i (.ofAdd (X 0 : MvPolynomial (Fin 2) R)),
         D.rootPoints j (.ofAdd (X 1 : MvPolynomial (Fin 2) R))⁆ =
       D.rootProd e fun k ↦ c k • (X 0 ^ m k * X 1 ^ n k)) :
@@ -118,42 +119,82 @@ theorem lie_rootVector_eq_sum {m n : Fin N → ℕ} {c : Fin N → R} (hm : ∀ 
       ∑ k, if m k = 1 ∧ n k = 1 then c k • D.rootVector (e k) else 0 := by
   have hv (j : ι) := D.dualNumberPoint_smul_rootVector j 1
   simp only [one_smul] at hv
+  have hs : ∑ k, (if m k = 1 ∧ n k = 1 then c k • D.rootVector (e k) else 0) =
+      ∑ k, (if m k = 1 ∧ n k = 1 then c k else 0) • D.rootVector (e k) :=
+    Finset.sum_congr rfl fun k _ ↦ by
+      split_ifs
+      · rfl
+      -- Compare the dual-number points: `rw [zero_smul]` finds the other action of `R`.
+      · refine Derivation.dualNumberPoint_injective ?_
+        rw [dualNumberPoint_smul_rootVector, inr_zero, ofAdd_zero, map_one,
+          Derivation.dualNumberPoint_zero]
   refine (Derivation.eq_lie_iff_commutatorElement_dualNumberPoint.mpr ?_).symm
   simp only [hv, mapValue_rootPoints]
-  rw [D.commutatorElement_rootPoints_eq_of_X h]
-  simp only [map_smul, map_mul, map_pow, aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one]
-  rw [← List.sum_ofFn, List.dualNumberPoint_sum, map_list_prod, List.map_ofFn, List.map_ofFn,
-    rootProd_def]
-  refine congrArg (fun f ↦ (List.ofFn f).prod) (funext fun k ↦ ?_)
-  rw [Function.comp_apply, Function.comp_apply]
+  rw [D.commutatorElement_rootPoints_eq_of_X h, hs, ← rootProd_inr, mapValue_rootProd]
+  refine congrArg (D.rootProd e) (funext fun k ↦ Eq.symm ?_)
+  simp only [map_smul, map_mul, map_pow, aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Function.comp_apply]
   split_ifs with h₁
-  · rw [dualNumberPoint_smul_rootVector, mapValue_rootPoints, h₁.1, h₁.2, pow_one, pow_one]
-    congr 2
+  · rw [h₁.1, h₁.2, pow_one, pow_one]
     ext <;> simp
-  · -- One of the exponents is at least `2`, and both infinitesimals have square zero.
-    have hmn : 2 ≤ m k ∨ 2 ≤ n k := by
-      have := hm k
-      have := hn k
+  · obtain hc | hc := eq_or_ne (c k) 0
+    · rw [hc, zero_smul, inr_zero, map_zero]
+    -- One of the exponents is at least `2`, and both infinitesimals have square zero.
+    obtain hm | hn : 2 ≤ m k ∨ 2 ≤ n k := by
+      have := hmn k hc
       lia
-    rw [Derivation.dualNumberPoint_zero, map_one]
-    obtain hm | hn := hmn
     · rw [pow_eq_zero_of_le hm (by rw [← map_pow, sq, inr_mul_inr, map_zero]), zero_mul,
-        smul_zero, ofAdd_zero, map_one]
+        smul_zero, inr_zero, map_zero]
     · rw [pow_eq_zero_of_le hn (by rw [← map_pow, sq, inr_mul_inr, map_zero]), mul_zero,
-        smul_zero, ofAdd_zero, map_one]
+        smul_zero, inr_zero, map_zero]
+
+/-- In a commutator formula for distinct roots in which no factor has the exponents `m_k = n_k = 0`,
+the factors with `m_k + n_k = 1` have the constant `0`. -/
+private theorem eq_zero_of_add_eq_one (he : Function.Injective e) {m n : Fin N → ℕ}
+    {c : Fin N → R} (hmn : ∀ k, m k + n k ≠ 0)
+    (h : ⁅D.rootPoints i (.ofAdd (X 0 : MvPolynomial (Fin 2) R)),
+        D.rootPoints j (.ofAdd (X 1 : MvPolynomial (Fin 2) R))⁆ =
+      D.rootProd e fun k ↦ c k • (X 0 ^ m k * X 1 ^ n k))
+    {k : Fin N} (hk : m k + n k = 1) : c k = 0 := by
+  -- The elements `x_i(ε)` and `x_j(ε)` commute, since tangent vectors add up commutatively.
+  have h₁ := D.commutatorElement_rootPoints_eq_of_X h (inr 1 : DualNumber R) (inr 1)
+  rw [commutatorElement_eq_one_iff_mul_comm.mpr (by
+    rw [← dualNumberPoint_smul_rootVector, ← dualNumberPoint_smul_rootVector,
+      ← Derivation.dualNumberPoint_add, ← Derivation.dualNumberPoint_add, add_comm])] at h₁
+  have h₂ : (fun k ↦ aeval (R := R) ![(inr 1 : DualNumber R), inr 1]
+      (c k • (X 0 ^ m k * X 1 ^ n k))) =
+      fun k ↦ inr (if m k + n k = 1 then c k else 0) := by
+    funext l
+    simp only [map_smul, map_mul, map_pow, aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one,
+      ← pow_add]
+    split_ifs with hl
+    · rw [hl, pow_one, ← inr_smul, smul_eq_mul, mul_one]
+    · have := hmn l
+      rw [pow_eq_zero_of_le (show 2 ≤ m l + n l by lia) (by rw [sq, inr_mul_inr]), smul_zero,
+        inr_zero]
+  rw [h₂, rootProd_inr, eq_comm, Derivation.dualNumberPoint_eq_one_iff] at h₁
+  simpa [hk] using
+    Fintype.linearIndependent_iff.mp (D.linearIndependent_rootVector.comp e he) _ h₁ k
 
 /-- **The constant of the factor `x_{e k}(c_k a b)` in the commutator formula is a structure
 constant of the Lie algebra**: `⁅X_i, X_j⁆ = c_k X_{e k}`. Here `e` is a sequence of distinct roots
-`α_{e l} = m_l α_i + n_l α_j` with `m_l, n_l ≥ 1`, and `m_k = n_k = 1`, so `α_{e k} = α_i + α_j`. -/
+`α_{e l} = m_l α_i + n_l α_j`, and `m_k = n_k = 1`, so `α_{e k} = α_i + α_j`. As in
+`existsUnique_commutatorElement_rootPoints_X_eq`, the sequence may contain `α_i` and `α_j`. -/
 theorem lie_rootVector_eq_smul (he : Function.Injective e) {m n : Fin N → ℕ} {c : Fin N → R}
     (hroot : ∀ k, P.root (e k) = m k • P.root i + n k • P.root j)
-    (hm : ∀ k, m k ≠ 0) (hn : ∀ k, n k ≠ 0)
     (h : ⁅D.rootPoints i (.ofAdd (X 0 : MvPolynomial (Fin 2) R)),
         D.rootPoints j (.ofAdd (X 1 : MvPolynomial (Fin 2) R))⁆ =
       D.rootProd e fun k ↦ c k • (X 0 ^ m k * X 1 ^ n k))
     {k : Fin N} (hmk : m k = 1) (hnk : n k = 1) :
     ⁅D.rootVector i, D.rootVector j⁆ = c k • D.rootVector (e k) := by
-  rw [D.lie_rootVector_eq_sum hm hn h, Finset.sum_eq_single k, ite_eq_left ⟨hmk, hnk⟩]
+  have hne (l : Fin N) : m l + n l ≠ 0 := fun hl ↦ P.ne_zero (e l) <| by
+    rw [hroot, (Nat.add_eq_zero_iff.mp hl).1, (Nat.add_eq_zero_iff.mp hl).2, zero_smul, zero_smul,
+      add_zero]
+  have hmn (l : Fin N) (hl : c l ≠ 0) : 2 ≤ m l + n l := by
+    have := hne l
+    have := mt (D.eq_zero_of_add_eq_one he hne h) hl
+    lia
+  rw [D.lie_rootVector_eq_sum hmn h, Finset.sum_eq_single k, ite_eq_left ⟨hmk, hnk⟩]
   · refine fun l _ hl ↦ ite_eq_right fun ⟨hml, hnl⟩ ↦ hl (he (P.root.injective ?_))
     rw [hroot, hroot, hml, hnl, hmk, hnk]
   · exact fun hk ↦ absurd (Finset.mem_univ k) hk
@@ -238,9 +279,10 @@ private theorem exists_forall_pairing_pos
 
 variable [Module.Projective R (Bialgebra.CotangentSpace R H)]
 
-/-- **The commutator formula for two roots on which some cocharacter is positive.** If the
-sequence `e` of distinct roots contains all roots of the form `m α_i + n α_j` with `m, n ≥ 1`, then
-the commutator of the universal elements is an ordered product over `e`. The coordinate at `α_{e k}`
+/-- **The commutator formula for two roots on which some cocharacter is positive.** Let
+`e` be a sequence of distinct roots on which the cocharacter is positive. If it contains all roots
+of the form `m α_i + n α_j` with `m, n ≥ 1`, then the commutator of the universal elements is an
+ordered product over `e`. The coordinate at `α_{e k}`
 is a linear combination of the monomials `X_0 ^ m X_1 ^ n` with `m, n ≥ 1` and
 `α_{e k} = m α_i + n α_j`. -/
 private theorem exists_rootProd_eq_commutatorElement_rootPoints_X
