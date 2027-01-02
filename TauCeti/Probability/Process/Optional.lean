@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Process.Filtration.Optional
 import Mathlib.MeasureTheory.Function.Piecewise
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
@@ -37,6 +38,10 @@ measurable for the σ-algebra of `τ`
 (`MeasureTheory.IsStronglyOptional.stronglyMeasurable_indicator_stoppedValue`), for values in an
 arbitrary topological space with a zero. The filtration need be neither complete nor right
 continuous.
+
+Conversely, for a variable `ξ` which is strongly measurable for the σ-algebra of `τ`, the process
+equal to `ξ` on the graph of `τ` and to `0` elsewhere is optional
+(`MeasureTheory.IsStoppingTime.isStronglyOptional_indicator_stochGraph`).
 
 ## References
 
@@ -247,6 +252,17 @@ theorem IsStronglyPredictable.isStronglyOptional [TopologicalSpace E] {X : ι �
   hX.mono F.predictable_le_optional
 
 end Predictable
+
+/-- For a stopping time `τ` and a variable `ξ` which is strongly measurable for the σ-algebra of
+`τ`, the process equal to `ξ` on the graph of `τ` and to `0` elsewhere is optional. -/
+theorem IsStoppingTime.isStronglyOptional_indicator_stochGraph [LinearOrder ι] [TopologicalSpace ι]
+    [OrderTopology ι] [SecondCountableTopology ι] [TopologicalSpace E] [Zero E] {F : Filtration ι m}
+    {τ : Ω → WithTop ι} (hτ : IsStoppingTime F τ) {ξ : Ω → E}
+    (hξ : StronglyMeasurable[hτ.measurableSpace] ξ) :
+    IsStronglyOptional F fun t ω ↦ (stochGraph τ).indicator (fun p ↦ ξ p.2) (t, ω) := by
+  let : MeasurableSpace (ι × Ω) := F.optional
+  exact isStronglyOptional_iff.2 <| hξ.indicator_comp_snd fun _ hA ↦
+    hτ.measurableSet_optional_stochGraph_inter hA
 
 section StoppedValue
 

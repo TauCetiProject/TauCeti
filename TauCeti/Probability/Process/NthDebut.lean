@@ -22,16 +22,17 @@ section may accumulate at a time outside the section, as the times `1 - 1 / (n +
 If `E` is progressive and the filtration satisfies the usual conditions, the successive debuts are
 stopping times by the debut theorem. Hence a *thin* set, that is a countable union of progressive
 sets whose sections have finitely many points before each of their points, is the disjoint union of
-the graphs of countably many stopping times. If the sets are predictable, so are the graphs. The set
+the graphs of countably many stopping times. If the sets are predictable, the times are predictable,
+and right continuity of the filtration is then not needed: complete trims suffice. The set
 of jump times of an adapted càdlàg real-valued process indexed by `ℝ≥0` is the typical thin set: the
 jumps whose size lies in a given compact subset of `(0, ∞)` do not accumulate at a finite time. A
 consequence is that a thin set is evanescent as soon as it meets the graph of every stopping time in
 an evanescent set.
 
 The pathwise results hold when time is any conditionally complete linear order with a least element.
-The stopping time, predictability, exhaustion and evanescence results also assume that time is a
-standard Borel space with measurable open sets and a second-countable order topology. No density of
-the order is assumed.
+The stopping time, predictability, exhaustion and evanescence results also assume a second-countable
+order topology on time. Those about progressive sets further assume that time is a standard Borel
+space with measurable open sets. No density of the order is assumed.
 
 ## Main definitions and results
 
@@ -43,12 +44,12 @@ the order is assumed.
   their points.
 * `MeasurableSet.isStoppingTime_nthDebut`: the successive debuts of a progressive set are stopping
   times.
-* `MeasurableSet.measurableSet_predictable_stochGraph_nthDebut`: for a predictable set with
-  well-founded sections, their graphs are predictable.
+* `MeasurableSet.isPredictableTime_nthDebut`: the successive debuts of a predictable set with
+  well-founded sections are predictable times.
 * `MeasureTheory.Measure.exists_isStoppingTime_iUnion_stochGraph_eq`: exhaustion of thin sets by
   stopping times.
-* `MeasureTheory.Measure.exists_isStoppingTime_predictable_iUnion_stochGraph_eq`: exhaustion of
-  predictable thin sets by stopping times with predictable graphs.
+* `MeasureTheory.Measure.exists_isPredictableTime_iUnion_stochGraph_eq`: exhaustion of
+  predictable thin sets by predictable times.
 * `MeasureTheory.Measure.measure_snd_image_iUnion_eq_zero_iff`: a thin set is evanescent if and only
   if its intersection with the graph of every stopping time is.
 
@@ -63,7 +64,7 @@ the order is assumed.
 Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
 `BrownianMotion/GeneralTheory/JumpTimes.lean` by Rémy Degenne, section on successive débuts and
-declarations `isStoppingTime_nthDebut`, `stochGraph_debut_bot_eq`,
+declarations `isStoppingTime_nthDebut`, `isPredictableTime_nthDebut`, `stochGraph_debut_bot_eq`,
 `pairwise_disjoint_stochGraph_nthDebut_prod`, `iUnion_stochGraph_nthDebut_prod`,
 `exists_isStoppingTime_iUnion_eq` and `exists_isPredictableTime_iUnion_eq`.
 -/
@@ -324,22 +325,22 @@ theorem isStoppingTime_nthDebut (hE : MeasurableSet[ℱ.progressive] E) (P : Mea
     exact (hE.inter (ℱ.predictable_le_progressive _
       ih.measurableSet_predictable_lt)).isStoppingTime_debut P
 
-/-- The successive debuts of a predictable set with well-founded sections have predictable graphs,
-for a right-continuous filtration with complete trims of an s-finite measure `P`, in particular
-under `ℱ.IsComplete P`. -/
-theorem measurableSet_predictable_stochGraph_nthDebut (hE : MeasurableSet[ℱ.predictable] E)
-    (hE_wf : ∀ ω, {s | (s, ω) ∈ E}.IsWF) (P : Measure Ω) [SFinite P] [ℱ.IsRightContinuous]
+omit [MeasurableSpace ι] [OpensMeasurableSpace ι] [StandardBorelSpace ι] in
+/-- The successive debuts of a predictable set with well-founded sections are predictable times,
+for a filtration with complete trims of an s-finite measure `P`, in particular under
+`ℱ.IsComplete P`. No right continuity is needed. -/
+theorem isPredictableTime_nthDebut (hE : MeasurableSet[ℱ.predictable] E)
+    (hE_wf : ∀ ω, {s | (s, ω) ∈ E}.IsWF) (P : Measure Ω) [SFinite P]
     [∀ t, (P.trim (ℱ.le t)).IsComplete] (n : ℕ) :
-    MeasurableSet[ℱ.predictable] (stochGraph (nthDebut E n)) := by
-  cases n with
-  | zero => exact hE.measurableSet_predictable_stochGraph_debut (stochGraph_debut_subset hE_wf) P
-  | succ n =>
+    IsPredictableTime ℱ (nthDebut E n) := by
+  induction n with
+  | zero => exact hE.isPredictableTime_debut (stochGraph_debut_subset hE_wf) P
+  | succ n ih =>
     have hray : MeasurableSet[ℱ.predictable] (stochIoo (nthDebut E n) fun _ ↦ ⊤) := by
       rw [stochIoo_top_eq]
-      exact ((ℱ.predictable_le_progressive _ hE).isStoppingTime_nthDebut P n)
-        |>.measurableSet_predictable_lt
+      exact ih.isStoppingTime.measurableSet_predictable_lt
     rw [nthDebut_succ]
-    exact (hE.inter hray).measurableSet_predictable_stochGraph_debut
+    exact (hE.inter hray).isPredictableTime_debut
       (stochGraph_debut_subset fun ω ↦ (hE_wf ω).mono fun _ hs ↦ hs.1) P
 
 end MeasurableSet
@@ -367,22 +368,19 @@ theorem exists_isStoppingTime_iUnion_stochGraph_eq (P : Measure Ω) [SFinite P]
       Pairwise (Disjoint on fun n ↦ stochGraph (T n)) ∧ ⋃ n, stochGraph (T n) = ⋃ k, F k :=
   exists_seq_iUnion_stochGraph_eq (fun _ hG _ ↦ hG.isStoppingTime_nthDebut P) hF hF_fin
 
+omit [MeasurableSpace ι] [OpensMeasurableSpace ι] [StandardBorelSpace ι] in
 /-- **Exhaustion of a predictable thin set.** A countable union of predictable sets whose
 sections have finitely many points before each of their points is the disjoint union of the graphs
-of countably many stopping times whose graphs are predictable, for a right-continuous filtration
-with complete trims of an s-finite measure `P`, in particular under `ℱ.IsComplete P`. -/
-theorem exists_isStoppingTime_predictable_iUnion_stochGraph_eq (P : Measure Ω) [SFinite P]
-    [ℱ.IsRightContinuous] [∀ t, (P.trim (ℱ.le t)).IsComplete]
+of countably many predictable times, for a filtration with complete trims of an s-finite measure
+`P`, in particular under `ℱ.IsComplete P`. No right continuity is needed. -/
+theorem exists_isPredictableTime_iUnion_stochGraph_eq (P : Measure Ω) [SFinite P]
+    [∀ t, (P.trim (ℱ.le t)).IsComplete]
     (hF : ∀ k, MeasurableSet[ℱ.predictable] (F k))
     (hF_fin : ∀ k ω b, (b, ω) ∈ F k → ({s | (s, ω) ∈ F k} ∩ Iic b).Finite) :
-    ∃ T : ℕ → Ω → WithTop ι,
-      (∀ n, IsStoppingTime ℱ (T n) ∧ MeasurableSet[ℱ.predictable] (stochGraph (T n))) ∧
+    ∃ T : ℕ → Ω → WithTop ι, (∀ n, IsPredictableTime ℱ (T n)) ∧
       Pairwise (Disjoint on fun n ↦ stochGraph (T n)) ∧ ⋃ n, stochGraph (T n) = ⋃ k, F k :=
-  exists_seq_iUnion_stochGraph_eq
-    (p := fun τ ↦ IsStoppingTime ℱ τ ∧ MeasurableSet[ℱ.predictable] (stochGraph τ))
-    (fun _ hG hG_fin n ↦ ⟨(ℱ.predictable_le_progressive _ hG).isStoppingTime_nthDebut P n,
-      hG.measurableSet_predictable_stochGraph_nthDebut
-        (fun ω ↦ (IsPWO.of_finite_inter_Iic (hG_fin ω)).isWF) P n⟩) hF hF_fin
+  exists_seq_iUnion_stochGraph_eq (fun _ hG hG_fin ↦
+    hG.isPredictableTime_nthDebut (fun ω ↦ (IsPWO.of_finite_inter_Iic (hG_fin ω)).isWF) P) hF hF_fin
 
 /-- **Thin sets are determined by stopping times.** A countable union of progressive sets whose
 sections have finitely many points before each of their points is evanescent (its projection on the

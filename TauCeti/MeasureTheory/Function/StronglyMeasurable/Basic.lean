@@ -17,9 +17,9 @@ the range is then separable. No countability assumption on the domain is needed.
 
 Strong measurability also descends along a surjective local homeomorphism out of a Lindelöf
 space: a function on its codomain is strongly measurable exactly when its composite with the local
-homeomorphism is. Extending an `mΩ`-strongly measurable function by zero outside a set `T` gives
-an `mProd`-strongly measurable function on `ι × Ω` whenever `T ×ˢ A` is `mProd`-measurable for all
-`mΩ`-measurable `A`.
+homeomorphism is. An `mΩ`-strongly measurable function of the second coordinate, extended by zero
+outside a set `S ⊆ ι × Ω`, is `mProd`-strongly measurable whenever `S ∩ univ ×ˢ A` is
+`mProd`-measurable for all `mΩ`-measurable `A`. This applies for instance to `S = T ×ˢ univ`.
 
 Finite-support approximation transfers between strongly measurable functions whenever
 convergence of the constant zero sequence to the first implies convergence to the second. A
@@ -45,6 +45,9 @@ each of them, if the codomain is pseudo-metrizable.
   space is strongly measurable.
 * `IsLocalHomeomorph.stronglyMeasurable_comp_iff`: `g ∘ f` is strongly measurable exactly when
   `g` is, for a surjective local homeomorphism `f` out of a Lindelöf space.
+* `MeasureTheory.StronglyMeasurable.indicator_comp_snd`: extending an `mΩ`-strongly measurable
+  function of the second coordinate by zero outside a set `S ⊆ ι × Ω` preserves strong
+  measurability when the sets `S ∩ univ ×ˢ A` are `mProd`-measurable.
 * `MeasureTheory.StronglyMeasurable.indicator_prod`: extending an `mΩ`-strongly measurable
   function by zero outside a set `T` preserves strong measurability on `ι × Ω` when measurable
   rectangles `T ×ˢ A` are `mProd`-measurable.
@@ -111,6 +114,23 @@ theorem IsLocalHomeomorph.stronglyMeasurable_comp_iff {α β γ : Type*} [Topolo
   simp only [stronglyMeasurable_iff_measurable_separable, hf.measurable_comp_iff hsurj,
     hsurj.range_comp]
 
+/-- Extending `p ↦ a p.2`, for an `mΩ`-strongly measurable function `a`, by zero outside a set
+`S ⊆ ι × Ω` yields an `mProd`-strongly measurable function, provided `S ∩ univ ×ˢ A` is
+`mProd`-measurable for every `mΩ`-measurable set `A`. -/
+theorem MeasureTheory.StronglyMeasurable.indicator_comp_snd
+    {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} {mProd : MeasurableSpace (ι × Ω)}
+    [TopologicalSpace E] [Zero E] {a : Ω → E} (ha : StronglyMeasurable[mΩ] a)
+    {S : Set (ι × Ω)}
+    (hS : ∀ ⦃A : Set Ω⦄, MeasurableSet[mΩ] A → MeasurableSet[mProd] (S ∩ Set.univ ×ˢ A)) :
+    StronglyMeasurable[mProd] (S.indicator fun p ↦ a p.2) := by
+  classical
+  have hSm : MeasurableSet[mProd] S := by simpa using hS MeasurableSet.univ
+  have hsnd : @Measurable S Ω inferInstance mΩ (fun p : S ↦ p.val.2) := fun A hA ↦ by
+    have h : MeasurableSet ((↑) ⁻¹' (S ∩ Set.univ ×ˢ A) : Set S) :=
+      measurable_subtypeVal (hS hA)
+    rwa [Set.preimage_inter, Subtype.coe_preimage_self, Set.univ_inter, Set.univ_prod] at h
+  exact (ha.comp_measurable hsnd).dite (stronglyMeasurable_const (b := (0 : E))) hSm
+
 /-- Extending an `mΩ`-strongly measurable function `a` by zero outside a set `T` yields an
 `mProd`-strongly measurable function on `ι × Ω`, provided every `mΩ`-measurable rectangle `T ×ˢ A`
 is `mProd`-measurable. -/
@@ -120,15 +140,10 @@ theorem MeasureTheory.StronglyMeasurable.indicator_prod
     {T : Set ι} (hT : ∀ ⦃A : Set Ω⦄, MeasurableSet[mΩ] A → MeasurableSet[mProd] (T ×ˢ A)) :
     StronglyMeasurable[mProd] (fun p : ι × Ω ↦ T.indicator (fun _ ↦ a p.2) p.1) := by
   classical
-  let S : Set (ι × Ω) := T ×ˢ Set.univ
-  have hS : MeasurableSet[mProd] S := hT MeasurableSet.univ
-  have hproj : @Measurable S Ω inferInstance mΩ (fun p : S ↦ p.val.2) := by
-    intro A hA
-    refine ⟨T ×ˢ A, hT hA, ?_⟩
-    ext p
-    simp [S, p.property.1]
-  simpa [S, Set.indicator_apply] using
-    (ha.comp_measurable hproj).dite (stronglyMeasurable_const (b := (0 : E))) hS
+  convert ha.indicator_comp_snd (mProd := mProd) (S := T ×ˢ Set.univ) fun A hA ↦ by
+    simpa [Set.prod_inter_prod] using hT hA using 1
+  ext p
+  simp [Set.indicator_apply]
 
 namespace MeasureTheory
 
