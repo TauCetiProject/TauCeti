@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import Mathlib.Analysis.Normed.Module.RCLike.Basic
+public import Mathlib.Analysis.RCLike.Lemmas
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Operator.Banach
@@ -20,7 +22,9 @@ Bounded operators out of a finite-dimensional space are determined by the images
 with operator norm controlled by the norms of those images. Hence such operators into `E` are
 approximated in operator norm by operators factoring through any operator `g : F →L[𝕜] E` of
 dense range. On a finite-dimensional domain over a locally compact field, such as `ℝ`, `ℂ` or a
-`p`-adic field, strict pointwise norm bounds are equivalent to strict operator-norm bounds.
+`p`-adic field, strict pointwise norm bounds are equivalent to strict operator-norm bounds. Over
+`ℝ` or `ℂ` the operator norm of a map out of a nontrivial finite-dimensional space is attained at
+a unit vector.
 
 ## Main results
 
@@ -44,6 +48,8 @@ dense range. On a finite-dimensional domain over a locally compact field, such a
   a normed space onto the dual of a finite-dimensional space is invertible.
 * `ContinuousLinearMap.opNorm_eq_norm_apply_of_finrank_eq_one`: on a space of dimension one, the
   operator norm is the norm of the value at a unit vector.
+* `ContinuousLinearMap.exists_norm_eq_one_and_norm_apply_eq_opNorm`: over `ℝ` or `ℂ`, the
+  operator norm of a map out of a nontrivial finite-dimensional space is attained at a unit vector.
 * `ContinuousLinearMap.opNorm_lt_iff`: a strict norm bound can be checked on
   every nonzero vector of a finite-dimensional domain over a locally compact field.
 * `IsCompact.isCompact_setOfPred_mapsTo`: out of a finite-dimensional space over a complete field,
@@ -188,6 +194,30 @@ theorem opNorm_eq_norm_apply_of_finrank_eq_one {𝕜 E F : Type*} [NontriviallyN
   refine T.opNorm_eq_of_bounds (norm_nonneg _) (fun v ↦ ?_) fun N _ hN ↦ by simpa [he] using hN e
   obtain ⟨c, rfl⟩ := hspan v
   rw [map_smul, norm_smul, norm_smul, he, mul_one, mul_comm]
+
+/-- **The operator norm is attained in finite dimension.** A continuous linear map `T` out of a
+nontrivial finite-dimensional normed space over `ℝ` or `ℂ` has a unit vector `x` with
+`‖T x‖ = ‖T‖`: the unit sphere is compact and nonempty, and `x ↦ ‖T x‖` attains its supremum on
+it. -/
+theorem exists_norm_eq_one_and_norm_apply_eq_opNorm {𝕜 E F : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E] [Nontrivial E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] (T : E →L[𝕜] F) :
+    ∃ x, ‖x‖ = 1 ∧ ‖T x‖ = ‖T‖ := by
+  have := FiniteDimensional.proper_rclike 𝕜 E
+  have hsphere : ∀ y : E, y ≠ 0 → (‖y‖⁻¹ : 𝕜) • y ∈ Metric.sphere (0 : E) 1 := fun y hy ↦
+    mem_sphere_zero_iff_norm.2 (norm_smul_inv_norm hy)
+  obtain ⟨v, hv⟩ := exists_ne (0 : E)
+  obtain ⟨x, hx, hmax⟩ := (isCompact_sphere (0 : E) 1).exists_isMaxOn ⟨_, hsphere v hv⟩
+    (continuous_norm.comp T.continuous).continuousOn
+  rw [mem_sphere_zero_iff_norm] at hx
+  refine ⟨x, hx, le_antisymm (by simpa [hx] using T.le_opNorm x) ?_⟩
+  refine T.opNorm_le_bound (norm_nonneg _) fun y ↦ ?_
+  rcases eq_or_ne y 0 with rfl | hy
+  · simp
+  -- The normalized vector `y / ‖y‖` lies on the sphere, where `x` maximizes `‖T ·‖`.
+  have hle : ‖T ((‖y‖⁻¹ : 𝕜) • y)‖ ≤ ‖T x‖ := hmax (hsphere y hy)
+  rwa [map_smul, norm_smul, norm_inv, RCLike.norm_ofReal, abs_norm, inv_mul_le_iff₀
+    (norm_pos_iff.2 hy), mul_comm] at hle
 
 variable {𝕜 V : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [NormedAddCommGroup V] [NormedSpace 𝕜 V] [FiniteDimensional 𝕜 V]

@@ -8,9 +8,8 @@ module
 public import TauCeti.Analysis.Normed.Lp.PiLp.Matrix.CLM
 public import TauCeti.Analysis.Normed.Operator.SNumbers.Gelfand
 public import TauCeti.Analysis.Normed.Operator.SNumbers.Kolmogorov
-import Mathlib.Algebra.Order.Chebyshev
-import TauCeti.Analysis.Normed.Group.Pi
-import TauCeti.Analysis.Normed.Module.FiniteDimension.OpNormAttained
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 import TauCeti.Analysis.Normed.Operator.SNumbers.Diagonal.OneTwo
 import TauCeti.Analysis.Normed.Operator.SNumbers.Duality
 
@@ -70,48 +69,25 @@ theorem gelfandNumber_matrixCLM_one_two_top (n : ℕ) :
     Matrix.transpose_one, kolmogorovNumber_matrixCLM_one_one_two]
 
 omit [DecidableEq ι] in
-/-- Separating a coordinate of largest modulus and applying the Cauchy–Schwarz inequality to the
-other `N - 1` coordinates: if `γ > 0` and `γ ‖x‖₂ ≤ ‖x‖∞`, then
-`‖x‖₁ ≤ (1 + ((N - 1) (γ⁻² - 1))^(1/2)) ‖x‖∞`. -/
+/-- If `γ > 0` and `γ ‖x‖₂ ≤ ‖x‖∞`, then `‖x‖₁ ≤ (1 + ((N - 1) (γ⁻² - 1))^(1/2)) ‖x‖∞`: bound
+`‖x‖₂² - ‖x‖∞²` by `(γ⁻² - 1) ‖x‖∞²` in `PiLp.norm_toLp_one_le_norm_add_sqrt`. -/
 private lemma norm_toLp_one_le (x : ι → 𝕜) {γ : ℝ} (hγ : 0 < γ) (h : γ * ‖toLp 2 x‖ ≤ ‖x‖) :
     ‖toLp 1 x‖ ≤ (1 + √((Fintype.card ι - 1) * (γ⁻¹ ^ 2 - 1))) * ‖x‖ := by
-  classical
   rcases isEmpty_or_nonempty ι with hι | hι
   · simp [Subsingleton.elim x 0]
-  obtain ⟨k, hk⟩ := Pi.exists_norm_apply_eq_norm x
-  have hone : ‖toLp 1 x‖ = ‖x k‖ + ∑ i ∈ univ.erase k, ‖x i‖ := by
-    simp only [PiLp.norm_eq_of_L1]
-    exact (add_sum_erase _ (fun i ↦ ‖x i‖) (mem_univ k)).symm
-  have htwo : ‖toLp 2 x‖ ^ 2 = ‖x k‖ ^ 2 + ∑ i ∈ univ.erase k, ‖x i‖ ^ 2 := by
-    simp only [PiLp.norm_sq_eq_of_L2]
-    exact (add_sum_erase _ (fun i ↦ ‖x i‖ ^ 2) (mem_univ k)).symm
-  have hcs := sq_sum_le_card_mul_sum_sq (s := univ.erase k) (f := fun i ↦ ‖x i‖)
-  rw [card_erase_of_mem (mem_univ k), card_univ,
-    Nat.cast_sub (Fintype.card_pos_iff.2 hι), Nat.cast_one] at hcs
-  rw [← hk] at h ⊢
-  set a := ‖x k‖
-  set s := ∑ i ∈ univ.erase k, ‖x i‖
-  set q := ∑ i ∈ univ.erase k, ‖x i‖ ^ 2
-  -- The squared hypothesis `γ² (a² + q) ≤ a²` bounds the off-coordinate mass `q`.
-  have hq : q ≤ a ^ 2 * (γ⁻¹ ^ 2 - 1) := by
-    have h2 : γ ^ 2 * (a ^ 2 + q) ≤ a ^ 2 := by
-      rw [← htwo, ← mul_pow]
-      exact pow_le_pow_left₀ (by positivity) h 2
-    have hγ2 : γ⁻¹ ^ 2 * γ ^ 2 = 1 := by rw [← mul_pow, inv_mul_cancel₀ hγ.ne', one_pow]
-    nlinarith [sq_nonneg γ⁻¹]
-  have hs : s ≤ a * √((Fintype.card ι - 1) * (γ⁻¹ ^ 2 - 1)) := by
-    have hs0 : 0 ≤ s := sum_nonneg fun i _ ↦ norm_nonneg _
-    have hN : (0 : ℝ) ≤ Fintype.card ι - 1 := by
-      have : (1 : ℝ) ≤ Fintype.card ι := by exact_mod_cast Fintype.card_pos_iff.2 hι
-      linarith
-    calc s = √(s ^ 2) := (Real.sqrt_sq hs0).symm
-      _ ≤ √(a ^ 2 * ((Fintype.card ι - 1) * (γ⁻¹ ^ 2 - 1))) := by
-        refine Real.sqrt_le_sqrt (hcs.trans ?_)
-        nlinarith [mul_le_mul_of_nonneg_left hq hN]
-      _ = a * √((Fintype.card ι - 1) * (γ⁻¹ ^ 2 - 1)) := by
-        rw [Real.sqrt_mul (sq_nonneg a), Real.sqrt_sq (norm_nonneg _)]
-  rw [hone]
-  linarith
+  have hN : (0 : ℝ) ≤ Fintype.card ι - 1 := sub_nonneg.2 (Nat.one_le_cast.2 Fintype.card_pos)
+  have h2 : ‖toLp 2 x‖ ^ 2 ≤ γ⁻¹ ^ 2 * ‖x‖ ^ 2 := by
+    rw [← mul_pow]
+    refine pow_le_pow_left₀ (norm_nonneg _) ?_ 2
+    rwa [inv_mul_eq_div, le_div_iff₀ hγ, mul_comm]
+  calc ‖toLp 1 x‖ ≤ ‖x‖ + √((Fintype.card ι - 1) * (‖toLp 2 x‖ ^ 2 - ‖x‖ ^ 2)) :=
+        PiLp.norm_toLp_one_le_norm_add_sqrt x
+    _ ≤ ‖x‖ + √(‖x‖ ^ 2 * ((Fintype.card ι - 1) * (γ⁻¹ ^ 2 - 1))) := by
+        gcongr ‖x‖ + √?_
+        nlinarith [mul_le_mul_of_nonneg_left h2 hN]
+    _ = (1 + √((Fintype.card ι - 1) * (γ⁻¹ ^ 2 - 1))) * ‖x‖ := by
+        rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (norm_nonneg _)]
+        ring
 
 omit [DecidableEq ι] in
 /-- Every subspace of `ℓ₂^N` of codimension at most `n < N` contains a unit vector `y` with
@@ -130,9 +106,8 @@ private lemma exists_mem_norm_eq_one_sqrt_le_norm_ofLp {n : ℕ} (hn : n < Finty
     have h := ContinuousLinearMap.le_gelfandNumber_iff.1
       (le_refl ((matrixCLM 2 ∞ (1 : Matrix ι ι 𝕜)).gelfandNumber n)) L
       (Submodule.isClosed_of_finiteDimensional L) hL
-    rw [gelfandNumber_matrixCLM_one_two_top, ← NNReal.coe_le_coe, Real.coe_sqrt, NNReal.coe_div,
-      NNReal.coe_sub (Nat.cast_le.2 hn.le), NNReal.coe_natCast, NNReal.coe_natCast,
-      coe_nnNorm] at h
+    rw [gelfandNumber_matrixCLM_one_two_top, ← NNReal.coe_le_coe] at h
+    push_cast [NNReal.coe_sub (Nat.cast_le.2 hn.le)] at h
     exact h
   -- A restriction of positive norm lives on a nontrivial subspace.
   have : Nontrivial L := by
@@ -185,11 +160,9 @@ theorem le_gelfandNumber_matrixCLM_one_one_top {n : ℕ} (hn : n < Fintype.card 
     have := hle'.trans (mul_le_mul_of_nonneg_left hone (norm_nonneg _))
     rw [← mul_assoc] at this
     exact (le_mul_iff_one_le_left hvpos).1 this
-  rw [← NNReal.coe_le_coe, NNReal.coe_inv, NNReal.coe_add, NNReal.coe_one, Real.coe_sqrt,
-    NNReal.coe_div, NNReal.coe_mul, NNReal.coe_sub (Nat.cast_le.2 hn.le),
-    NNReal.coe_sub (Nat.one_le_cast.2 ((Nat.zero_le n).trans_lt hn)), coe_nnNorm]
-  push_cast
-  rw [mul_div_assoc]
+  rw [← NNReal.coe_le_coe]
+  push_cast [NNReal.coe_sub (Nat.cast_le.2 hn.le),
+    NNReal.coe_sub (Nat.one_le_cast.2 ((Nat.zero_le n).trans_lt hn)), mul_div_assoc]
   exact (inv_le_iff_one_le_mul₀ (by positivity)).2 hK
 
 /-- **Pinkus's lower bound for the Kolmogorov numbers from `ℓ₁` to `ℓ∞`.** On an `N`-element
