@@ -31,10 +31,11 @@ the Hilbert-space case `C = ℂ` every completely positive map is strict, which 
 ## Main declarations
 
 * `CompletelyPositiveMap.ksgnsEval`: the bounded map `a ⊗ x ↦ φ a x`, for every `φ`.
-* `CompletelyPositiveMap.IsStrict`: strictness of `φ`. It holds for every `φ` on a unital C⋆-algebra
-  (`CompletelyPositiveMap.isStrict`), and follows from a dilation through a nondegenerate
-  representation (`CompletelyPositiveMap.IsStrict.of_isNondegenerateAction`) or from a minimal
-  dilation (`CompletelyPositiveMap.IsStrict.of_dense_span`).
+* `CompletelyPositiveMap.IsStrict`: strictness of `φ`. It can be tested on any increasing approximate
+  unit (`CompletelyPositiveMap.isStrict_iff_exists_tendsto_apply`). It holds for every `φ` on a
+  unital C⋆-algebra (`CompletelyPositiveMap.isStrict`), and follows from a dilation through a
+  nondegenerate representation (`CompletelyPositiveMap.IsStrict.of_isNondegenerateAction`) or from a
+  minimal dilation (`CompletelyPositiveMap.IsStrict.of_dense_span`).
 * `CompletelyPositiveMap.IsStrict.ksgnsOp`: the operator `V`, with the dilation identity `ksgns_eq`,
   minimality `dense_span_range_ksgnsHom_ksgnsOp` and the norm identity `norm_ksgnsOp_sq`.
 * `CompletelyPositiveMap.IsStrict.tendsto_apply`: `V⋆ V` is the pointwise limit of `φ e` along every
@@ -136,40 +137,44 @@ theorem norm_ksgnsEval_le : ‖φ.ksgnsEval‖ ≤ √‖φ.toContinuousLinearMa
 /-- A completely positive map `φ : A →CP L(E)` is *strict* when `φ e x` converges for every `x : E`
 along the canonical approximate unit of `A`. This is convergence of `φ e` in the strict topology
 (`isStrict_iff_exists_tendsto_multiplierStrictStarAlgEquiv`), and `IsStrict.tendsto_apply` shows
-that `φ e x` then converges along every left approximate unit. -/
+that `φ e x` then converges along every left approximate unit. It is enough to check convergence
+along one increasing approximate unit (`isStrict_iff_exists_tendsto_apply`). -/
 def IsStrict : Prop :=
   ∀ x : E, ∃ y, Tendsto (fun e ↦ φ e x) (CStarAlgebra.approximateUnit A) (𝓝 y)
 
 variable {φ}
 
-theorem isStrict_iff_exists_tendsto_apply :
-    φ.IsStrict ↔ ∀ x : E, ∃ y, Tendsto (fun e ↦ φ e x) (CStarAlgebra.approximateUnit A) (𝓝 y) :=
-  Iff.rfl
-
 private theorem norm_toKSGNS_sub_sq_le (x : E) {e₀ e : A} (he₀ : 0 ≤ e₀) (hle : e₀ ≤ e)
-    (he : ‖e‖ ≤ 1) : ‖φ.toKSGNS e x - φ.toKSGNS e₀ x‖ ^ 2 ≤ ‖x‖ * ‖φ e x - φ e₀ x‖ := by
-  have hd₀ : 0 ≤ e - e₀ := sub_nonneg.mpr hle
-  have hd_sq : star (e - e₀) * (e - e₀) ≤ e - e₀ := by
-    rw [(IsSelfAdjoint.of_nonneg hd₀).star_eq]
-    exact CStarAlgebra.mul_self_le_of_nonneg_of_norm_le_one hd₀
-      ((CStarAlgebra.norm_le_norm_of_le_of_nonneg (sub_le_self e he₀) hd₀).trans he)
-  rw [← sub_apply, ← map_sub, CStarModule.norm_sq_eq C, inner_toKSGNS]
-  calc ‖inner C x (φ (star (e - e₀) * (e - e₀)) x)‖ ≤ ‖inner C x (φ (e - e₀) x)‖ :=
-        CStarAlgebra.norm_le_norm_of_le_of_nonneg
-          (AdjointableMap.le_iff_forall_inner_le.mp (OrderHomClass.mono φ hd_sq) x)
-          (AdjointableMap.nonneg_iff_forall_inner_nonneg.mp
-            (map_nonneg φ (star_mul_self_nonneg _)) x)
-    _ ≤ ‖x‖ * ‖φ (e - e₀) x‖ := CStarModule.norm_inner_le E
-    _ = ‖x‖ * ‖φ e x - φ e₀ x‖ := by rw [map_sub, sub_apply]
+    (he : ‖e‖ ≤ 1) : ‖φ.toKSGNS e x - φ.toKSGNS e₀ x‖ ^ 2 ≤
+      ‖inner C x (φ e x) - inner C x (φ e₀ x)‖ := by
+  rw [← sub_apply, ← map_sub, CStarModule.norm_sq_eq C, inner_toKSGNS,
+    ← CStarModule.inner_sub_right, ← sub_apply, ← map_sub]
+  exact CStarAlgebra.norm_le_norm_of_le_of_nonneg
+    (AdjointableMap.le_iff_forall_inner_le.mp
+      (OrderHomClass.mono φ (CStarAlgebra.star_sub_mul_sub_le_sub he₀ hle he)) x)
+    (AdjointableMap.nonneg_iff_forall_inner_nonneg.mp (map_nonneg φ (star_mul_self_nonneg _)) x)
+
+/-- If `⟨x, φ e x⟩` converges along some increasing approximate unit, then the vectors `e ⊗ x`
+converge along the canonical one. -/
+private theorem exists_tendsto_toKSGNS_of_inner {l : Filter A} (hl : l.IsIncreasingApproximateUnit)
+    {x : E} {c : C} (h : Tendsto (fun e ↦ inner C x (φ e x)) l (𝓝 c)) :
+    ∃ z, Tendsto (fun e ↦ φ.toKSGNS e x) (CStarAlgebra.approximateUnit A) (𝓝 z) := by
+  have hl' := CStarAlgebra.increasingApproximateUnit A
+  have := hl'.neBot
+  have hc : Continuous fun e ↦ inner C x (φ e x) :=
+    (CStarModule.continuous_inner_right x).comp (φ.continuous_apply_apply x)
+  have hmono : Monotone fun e ↦ inner C x (φ e x) := fun _ _ hab ↦
+    AdjointableMap.le_iff_forall_inner_le.mp (OrderHomClass.mono φ hab) x
+  refine cauchy_map_iff_exists_tendsto.mp (CStarAlgebra.cauchy_map_approximateUnit (K := 1)
+    (hl.tendsto_of_monotone hc hmono hl' h).cauchy_map fun e₀ e he₀ hle he ↦ ?_)
+  simpa only [dist_eq_norm, one_mul] using norm_toKSGNS_sub_sq_le x he₀ hle he
 
 /-- For a strict map `φ` the vectors `e ⊗ x` converge along the approximate unit. -/
 theorem IsStrict.exists_tendsto_toKSGNS (hφ : φ.IsStrict) (x : E) :
-    ∃ z, Tendsto (fun e ↦ φ.toKSGNS e x) (CStarAlgebra.approximateUnit A) (𝓝 z) := by
-  have := (CStarAlgebra.increasingApproximateUnit A).neBot
-  obtain ⟨y, hy⟩ := hφ x
-  refine cauchy_map_iff_exists_tendsto.mp (TauCeti.CStarAlgebra.cauchy_map_approximateUnit
-    (g := fun e ↦ φ e x) (K := ‖x‖) hy.cauchy_map fun e₀ e he₀ hle he ↦ ?_)
-  simpa only [dist_eq_norm] using norm_toKSGNS_sub_sq_le x he₀ hle he
+    ∃ z, Tendsto (fun e ↦ φ.toKSGNS e x) (CStarAlgebra.approximateUnit A) (𝓝 z) :=
+  have ⟨y, hy⟩ := hφ x
+  exists_tendsto_toKSGNS_of_inner (CStarAlgebra.increasingApproximateUnit A)
+    (((CStarModule.continuous_inner_right x).tendsto y).comp hy)
 
 /-- The Kasparov–Stinespring operator `V : E → φ.KSGNS` of a strict completely positive map:
 `V x` is the limit of `e ⊗ x` along the approximate unit of `A` (`IsStrict.tendsto_toKSGNS`), and
@@ -290,6 +295,16 @@ theorem ksgnsOp_apply_eq_starProjection (hV : hφ.ksgnsOp.adjoint.comp hφ.ksgns
   simp [AdjointableMap.starProjection_rangeSubmodule_of_adjoint_comp_self_eq_id hV]
 
 end IsStrict
+
+/-- Strictness can be tested on any increasing approximate unit `l` of `A`: the map `φ` is strict
+exactly when `φ e x` converges along `l` for every `x`. -/
+theorem isStrict_iff_exists_tendsto_apply {l : Filter A} (hl : l.IsIncreasingApproximateUnit) :
+    φ.IsStrict ↔ ∀ x : E, ∃ y, Tendsto (fun e ↦ φ e x) l (𝓝 y) := by
+  refine ⟨fun hφ x ↦ ⟨_, hφ.tendsto_apply hl.tendsto_mul_right x⟩, fun h x ↦ ?_⟩
+  obtain ⟨y, hy⟩ := h x
+  obtain ⟨z, hz⟩ := exists_tendsto_toKSGNS_of_inner hl
+    (((CStarModule.continuous_inner_right x).tendsto y).comp hy)
+  exact ⟨_, by simpa [Function.comp_def] using (φ.ksgnsEval.continuous.tendsto z).comp hz⟩
 
 /-- A completely positive map `φ` is strict exactly when `φ e` converges in the strict topology of
 `L(E) ≅ M(K(E))` along the approximate unit. -/

@@ -344,12 +344,6 @@ private noncomputable def diagFunctional (ξ : H) : A →P[ℂ] ℂ where
 private theorem norm_toStinespring_sub_sq_le (ξ : H) {e₀ e : A}
     (he₀ : 0 ≤ e₀) (hle : e₀ ≤ e) (he : ‖e‖ ≤ 1) :
     ‖φ.toStinespring e ξ - φ.toStinespring e₀ ξ‖ ^ 2 ≤ (diagFunctional φ ξ (e - e₀)).re := by
-  have hd₀ : 0 ≤ e - e₀ := sub_nonneg.mpr hle
-  have hd₁ : ‖e - e₀‖ ≤ 1 :=
-    (CStarAlgebra.norm_le_norm_of_le_of_nonneg (sub_le_self e he₀) hd₀).trans he
-  have hd_sq : star (e - e₀) * (e - e₀) ≤ e - e₀ := by
-    rw [(IsSelfAdjoint.of_nonneg hd₀).star_eq]
-    exact CStarAlgebra.mul_self_le_of_nonneg_of_norm_le_one hd₀ hd₁
   have hsub : φ.toStinespring e ξ - φ.toStinespring e₀ ξ = φ.toStinespring (e - e₀) ξ := by
     rw [map_sub, sub_apply]
   have hre : ‖φ.toStinespring (e - e₀) ξ‖ ^ 2 =
@@ -358,7 +352,8 @@ private theorem norm_toStinespring_sub_sq_le (ξ : H) {e₀ e : A}
     simpa [← Complex.ofReal_pow] using
       congrArg Complex.re (φ.norm_toPreStinespring_tmul_sq (e - e₀) ξ)
   rw [hsub, hre]
-  exact (RCLike.le_iff_re_im.mp ((diagFunctional φ ξ).mono hd_sq)).1
+  exact (RCLike.le_iff_re_im.mp ((diagFunctional φ ξ).mono
+    (TauCeti.CStarAlgebra.star_sub_mul_sub_le_sub he₀ hle he))).1
 
 private theorem cauchy_map_toStinespring (ξ : H) :
     Cauchy (Filter.map (fun e => φ.toStinespring e ξ) (CStarAlgebra.approximateUnit A)) := by
