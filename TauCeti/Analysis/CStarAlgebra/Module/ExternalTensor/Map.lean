@@ -10,6 +10,7 @@ public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Linking
 public import TauCeti.Analysis.CStarAlgebra.Module.ExternalTensor.Basic
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Extension
 import TauCeti.Algebra.TensorProduct.Module
+import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Compact.Range
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.CStarAlgebra.Quotient
 import TauCeti.Analysis.CStarAlgebra.TensorProduct.Order
@@ -652,15 +653,9 @@ variable (B B' E E') in
 noncomputable def compactStarAlgEquiv :
     MinTensorProduct (compactOperatorIdeal Bᵐᵒᵖ E) (compactOperatorIdeal B'ᵐᵒᵖ E') ≃⋆ₐ[ℂ]
       compactOperatorIdeal (MinTensorProduct B B')ᵐᵒᵖ (ExternalTensorProduct B B' E E') :=
-  (compactOperatorIdeal (MinTensorProduct B B')ᵐᵒᵖ
-      (ExternalTensorProduct B B' E E')).equivOfInjective (compactHom B B' E E')
-    compactHom_injective fun T => by
-      rw [mem_compactOperatorIdeal]
-      constructor
-      · exact fun h => (compactOperator_le_iff
-          (compactHom B B' E E').isClosed_setRange).mpr rankOne_mem_range_compactHom h
-      · rintro ⟨a, rfl⟩
-        exact compactHom_mem_compactOperator a
+  (compactHom B B' E E').compactOperatorIdealEquivOfInjective compactHom_injective
+    compactHom_mem_compactOperator fun u v ↦
+      Set.mem_range.mpr (LinearMap.mem_range.mp (rankOne_mem_range_compactHom u v))
 
 /-- The compact-operator isomorphism is the restriction of the endomorphism homomorphism. -/
 theorem coe_compactStarAlgEquiv_apply
@@ -670,8 +665,9 @@ theorem coe_compactStarAlgEquiv_apply
         (ExternalTensorProduct B B' E E')) =
       endStarHom B B' E E' (MinTensorProduct.map (compactOperatorIdeal Bᵐᵒᵖ E).starAlgHom
         (compactOperatorIdeal B'ᵐᵒᵖ E').starAlgHom a) := by
-  rw [compactStarAlgEquiv, TwoSidedIdeal.coe_equivOfInjective_apply, compactHom,
-    NonUnitalStarAlgHom.comp_apply]
+  rw [compactStarAlgEquiv]
+  refine (NonUnitalStarAlgHom.coe_compactOperatorIdealEquivOfInjective_apply _ _ _ _ a).trans ?_
+  rw [compactHom, NonUnitalStarAlgHom.comp_apply]
 
 /-- The compact-operator isomorphism sends `k ⊗ k’` to the tensor of the two operators. -/
 @[simp] theorem coe_compactStarAlgEquiv_of_tmul (k : compactOperatorIdeal Bᵐᵒᵖ E)

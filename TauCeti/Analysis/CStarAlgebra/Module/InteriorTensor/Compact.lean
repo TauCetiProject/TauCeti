@@ -115,13 +115,8 @@ private theorem compactOperator_subset_of_surjective
   -- Both arguments of `θ_{z, w}` are reached from elementary tensors by continuity.
   refine (compactOperator_le_iff hR).mpr fun z w ↦ ?_
   have hz (z : InteriorTensorProduct E φ) (x' : E) (y' : F) :
-      rankOne A z (tmul E φ x' y') ∈ R := by
-    have h := ((rankOneSL A _ _).flip (tmul E φ x' y')).continuous.apply_mem_of_dense_span
-      hdense hR (by
-        rintro _ ⟨⟨x, y⟩, rfl⟩
-        rw [ContinuousLinearMap.flip_apply, rankOneSL_apply]
-        exact helem x x' y y') z
-    rwa [ContinuousLinearMap.flip_apply, rankOneSL_apply] at h
+      rankOne A z (tmul E φ x' y') ∈ R :=
+    rankOne_mem_of_dense_span hR hdense _ (by rintro _ ⟨⟨x, y⟩, rfl⟩; exact helem x x' y y') z
   have h := (rankOneSL A _ _ z).continuous.apply_mem_of_dense_span hdense hR (by
     rintro _ ⟨⟨x', y'⟩, rfl⟩
     rw [rankOneSL_apply]
@@ -182,7 +177,7 @@ with image `K_A(F)`, then `T ↦ T ⊗ 1` is a `⋆`-isomorphism `K_B(E) ≅ K_A
 noncomputable def _root_.NonUnitalStarAlgHom.compactOperatorStarAlgEquiv
     (hφ : Function.Injective φ) (hrange : Set.range φ = compactOperator A F F) :
     compactOperatorIdeal Bᵐᵒᵖ E ≃⋆ₐ[ℂ] compactOperatorIdeal A (InteriorTensorProduct E φ) :=
-  compactOperatorIdealEquivOfInjective rTensorIdealHom
+  rTensorIdealHom.compactOperatorIdealEquivOfInjective
     (fun S S' h ↦ Subtype.ext <| rTensor_injective hφ <| by
       rwa [rTensorIdealHom_apply, rTensorIdealHom_apply] at h)
     (fun S ↦ by
@@ -202,6 +197,7 @@ theorem _root_.NonUnitalStarAlgHom.coe_compactOperatorStarAlgEquiv_apply
     (φ.compactOperatorStarAlgEquiv hφ hrange T :
         AdjointableMap A (InteriorTensorProduct E φ) (InteriorTensorProduct E φ)) =
       rTensor φ (T : AdjointableMap Bᵐᵒᵖ E E) :=
-  (coe_compactOperatorIdealEquivOfInjective_apply _ _ _ _ T).trans (rTensorIdealHom_apply T)
+  (NonUnitalStarAlgHom.coe_compactOperatorIdealEquivOfInjective_apply _ _ _ _ T).trans
+    (rTensorIdealHom_apply T)
 
 end TauCeti

@@ -331,13 +331,13 @@ faithful left action of `A` by module-compact operators, such that every rank-on
 action of some element of `A`, is an `A`–`B` imprimitivity bimodule. -/
 noncomputable def ofAction : ImprimitivityBimodule A B E where
   isFull := hE
-  compactEquiv := AdjointableMap.compactOperatorIdealEquivOfInjective φ hφ hK hθ
+  compactEquiv := φ.compactOperatorIdealEquivOfInjective hφ hK hθ
 
 @[simp]
 theorem action_ofAction : (ofAction φ hφ hE hK hθ).action = φ :=
   NonUnitalStarAlgHom.ext fun a ↦ by
     rw [← coe_compactEquiv, ofAction,
-      AdjointableMap.coe_compactOperatorIdealEquivOfInjective_apply]
+      NonUnitalStarAlgHom.coe_compactOperatorIdealEquivOfInjective_apply]
 
 end OfAction
 
