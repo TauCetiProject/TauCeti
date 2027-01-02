@@ -36,6 +36,9 @@ which are compared with parametrices only through such estimates.
 
 * `TauCeti.mem_weakParameterPseudodifferentialOperators_of_forall_exists_norm_chartReading_sub_le`:
   the criterion.
+* `TauCeti.mem_weakParameterPseudodifferentialOperators_of_forall_exists_norm_chartReading_le`: a
+  weakly parametric pseudodifferential operator which is smoothing, uniformly in `r`, has every
+  frequency order.
 
 ## Implementation notes
 
@@ -113,6 +116,18 @@ private theorem exists_norm_schwartzCompression_le_of_quantize_eq
     rw [Symbol.quantizeUniformCLM_apply, hb]
   exact h ▸ hC u
 
+/-- If the quantization of a weakly parameter-dependent symbol at the parameter `r` is a chart
+compression, then its coefficient at `r` is the wave packet symbol of the compression. -/
+private theorem coefficient_eq_wavePacketSymbol_schwartzCompression {R : Opens ℂ} {d : ℝ}
+    {θ : 𝓢(CoordinateSpace n, ℂ)} (hθ : ∀ y ∈ tsupport χ, θ y = 1)
+    {a : WeakParameterSymbol n R ℂ ℂ d m} {r : ℂ} (hr : r ∈ R)
+    (ha : ∀ u x, quantizeSchwartzValue (a.toSymbol hr).coefficient u x =
+      c.schwartzCompression hc φ χ P u x) :
+    (a.coefficient · r) = (c.schwartzCompression hc φ χ P).wavePacketSymbol θ :=
+  (funext fun p ↦ (a.coefficient_toSymbol hr p).symm).trans
+    (coefficient_eq_wavePacketSymbol (exists_norm_schwartzCompression_le_of_quantize_eq ha)
+      fun u x ↦ by rw [ha, schwartzCompression_smulLeftCLM_of_eq_one hc φ χ _ hθ])
+
 variable (hc φ χ)
 
 variable {R : Opens ℂ} {ι : Type*} [Fintype ι] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
@@ -184,11 +199,8 @@ private theorem exists_norm_mixedDeriv_wavePacketSymbol_sub_le {θ : 𝓢(Coordi
       c.schwartzCompression hc φ χ (G ⟨r, hr⟩) u x := fun u x ↦ by
     rw [schwartzCompression_apply]; exact hb ⟨r, hr⟩ u x
   have hGT := exists_norm_schwartzCompression_le_of_quantize_eq hbr
-  have hσ : (b.coefficient · r) = (c.schwartzCompression hc φ χ (G ⟨r, hr⟩)).wavePacketSymbol θ :=
-    (funext fun p ↦ (b.coefficient_toSymbol hr p).symm).trans
-      (coefficient_eq_wavePacketSymbol hGT fun u x ↦ by
-        rw [hbr, schwartzCompression_smulLeftCLM_of_eq_one hc φ χ _ hθ])
-  rw [hσ, ← mixedDeriv_sub (contDiff_wavePacketSymbol (hA r hr)) (contDiff_wavePacketSymbol hGT),
+  rw [coefficient_eq_wavePacketSymbol_schwartzCompression hθ hr hbr,
+    ← mixedDeriv_sub (contDiff_wavePacketSymbol (hA r hr)) (contDiff_wavePacketSymbol hGT),
     ← LinearMap.wavePacketSymbol_sub]
   refine (hD _ (fun s ↦ exists_norm_toBesselPotentialSpaceCLM_sub_le (hA r hr s) (hGT s))
     (D₁ * |C|) (by positivity) ?_ x hx ξ).trans ?_
@@ -263,5 +275,58 @@ theorem mem_weakParameterPseudodifferentialOperators_of_forall_exists_norm_chart
     funext fun p ↦ by rw [WeakParameterSymbol.coefficient_toSymbol, ha r r.property],
     quantizeSchwartzValue_wavePacketSymbol (hT' 0 r r.property),
     schwartzCompression_smulLeftCLM_of_eq_one hc φ χ _ hθ, schwartzCompression_apply]
+
+/-- **Uniformly smoothing families have every frequency order.** Let `(P(r))` be a weakly parametric
+pseudodifferential operator on a manifold with a finite chart partition `ψᵢ`, for `r` in an open set
+`R` that contains from each of its points a segment of a fixed length `δ`. If
+
+`‖P(r) u‖_{H^s} ≤ C ‖u‖_{H^{-s}}`
+
+for every `s`, uniformly in `r`, then `(P(r))` has every frequency order `m'`, with the same
+anisotropy. In particular its parameter derivatives satisfy the corresponding estimates, although
+only `P(r)` itself is assumed to be smoothing. -/
+theorem mem_weakParameterPseudodifferentialOperators_of_forall_exists_norm_chartReading_le
+    {R : Opens ℂ} {d m δ : ℝ} (hδ : 0 < δ)
+    (hR : ∀ r ∈ R, ∃ v : ℂ, ‖v‖ = 1 ∧ ∀ t ∈ Icc (0 : ℝ) δ, r + t * v ∈ R)
+    {ι : Type*} [Fintype ι] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+    {he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
+    {ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    {P : R → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hP : P ∈ weakParameterPseudodifferentialOperators R d m)
+    (h : ∀ s : ℝ, ∃ C : ℝ, ∀ (r : R) u,
+      ‖chartReading he ψ s (P r u)‖ ≤ C * ‖chartReading he ψ (-s) u‖) (m' : ℝ) :
+    P ∈ weakParameterPseudodifferentialOperators R d m' := by
+  rw [mem_weakParameterPseudodifferentialOperators_iff] at hP ⊢
+  refine ⟨hP.1, fun c hc φ χ ↦ ?_⟩
+  obtain ⟨a, ha⟩ := hP.2 c hc φ χ
+  obtain ⟨θ, -, -, hθ⟩ :=
+    χ.hasCompactSupport.isCompact.exists_schwartzMap_cutoff isOpen_univ (subset_univ _)
+  replace hθ : ∀ y ∈ tsupport χ, θ y = 1 := fun y hy ↦ hθ.self_of_nhdsSet y hy
+  -- Extend the family to all parameters, to apply the estimates of the wave packet symbols.
+  set A := Function.extend Subtype.val P 0
+  have hA (r : ℂ) (hr : r ∈ R) : A r = P ⟨r, hr⟩ :=
+    Subtype.val_injective.extend_apply P 0 ⟨r, hr⟩
+  have har (r : ℂ) (hr : r ∈ R) : ∀ u x, quantizeSchwartzValue (a.toSymbol hr).coefficient u x =
+      c.schwartzCompression hc φ χ (A r) u x := fun u x ↦ by
+    rw [schwartzCompression_apply, hA r hr]; exact ha ⟨r, hr⟩ u x
+  have hT (r : ℂ) (hr : r ∈ R) := exists_norm_schwartzCompression_le_of_quantize_eq (har r hr)
+  have hσ (r : ℂ) (hr : r ∈ R) :=
+    coefficient_eq_wavePacketSymbol_schwartzCompression hθ hr (har r hr)
+  obtain ⟨b, hb⟩ := exists_weakParameterSymbol_of_forall_exists_norm_sub_le (d := d) (m := m')
+    (σ := fun j r p ↦ iteratedDeriv j (a.coefficient p) r) hδ hR a.contDiff_iteratedDeriv
+    (fun j α β x ξ r hr ↦ a.hasDerivAt_mixedDeriv_iteratedDeriv_coefficient j α β x ξ hr)
+    (fun j α β K hK ↦ let ⟨C, _, hC⟩ := a.exists_bound K hK j α β
+      ⟨_, C, fun r hr x hx ξ ↦ hC x hx ξ r hr⟩)
+    fun α β K hK N ↦ by
+      obtain ⟨b, C, hC⟩ := exists_norm_mixedDeriv_wavePacketSymbol_sub_le (d := d) (m := m')
+        hc φ χ hψ hθ hT (fun s ↦ ⟨0, zero_mem _, (h s).imp fun C hC r u ↦ by
+          simpa [hA r r.property] using hC r u⟩) α β hK N
+      exact ⟨b, C, fun r hr x hx ξ ↦ by
+        simpa only [iteratedDeriv_zero, hσ r hr] using hC r hr x hx ξ⟩
+  refine ⟨b, fun r u x ↦ ?_⟩
+  rw [← ha, show (b.toSymbol r.property).coefficient = (a.toSymbol r.property).coefficient from
+    funext fun p ↦ by simpa using hb r r.property p]
 
 end TauCeti
