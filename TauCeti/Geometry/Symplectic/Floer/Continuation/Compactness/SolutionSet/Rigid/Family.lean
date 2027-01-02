@@ -18,6 +18,7 @@ import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.En
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Family
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Rigid
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Rigid.Index
+import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Family.ParameterTerm
 import TauCeti.MeasureTheory.Function.Lp.Indicator.NormBound
 
 /-!
@@ -181,18 +182,6 @@ theorem coeFn_floerCylinderExtendedOperator {p : P} {u : ℝ × ℝ → V}
     ω.coeFn_floerSobolevOperator hM ξ, ω.coeFn_floerParameterOperator hS μ] with z h₁ h₂ h₃
   rw [h₁, Pi.add_apply, h₂, h₃]
 
-/-- On the ends the parameter derivative of the family vanishes, since there the data do not depend
-on the parameter. -/
-private theorem floerParameterDeriv_eq_zero_of_notMem_Icc (hO : IsOpen O)
-    (hcyl : ∀ p ∈ O, IsCylindricalNearEnds (J p) (Ks p) (Kt p) Jm Jp Hm Hp R u₀) {p₀ : P}
-    (hp₀ : p₀ ∈ O) (u : ℝ × ℝ → V) {z : ℝ × ℝ} (hz : z.1 ∉ Icc (-|R|) |R|) :
-    ω.floerParameterDeriv (fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap) Ks Kt u p₀ z =
-      0 :=
-  ω.floerParameterDeriv_eq_zero u (Filter.mem_of_superset (hO.mem_nhds hp₀) fun q hq ↦ by
-    obtain ⟨hJq, hKsq, hKtq⟩ := (hcyl q hq).eq_of_notMem_Ioo (hcyl p₀ hp₀) fun h ↦
-      hz ⟨(neg_le_neg (le_abs_self R)).trans h.1.le, h.2.le.trans (le_abs_self R)⟩
-    exact ⟨by simp only [hJq], hKsq, hKtq⟩)
-
 omit [NormedAddCommGroup P] [NormedSpace ℝ P] in
 /-- On the ends a cylinder for the data at `p` solves the Floer equation of the data at `p'`. -/
 private theorem floerOperator_eq_zero_of_notMem_Icc
@@ -222,26 +211,8 @@ variable (hO : IsOpen O)
   (hJper : ∀ p ∈ O, ∀ s t, J p (s, t + 1) = J p (s, t)) (hB : IsCompact B)
   (hJt : ∀ p ∈ O, ∀ z, ∀ x ∈ B, ω.Tames (J p z x))
   {p₀ : P} (hp₀ : p₀ ∈ O) {v : ℝ × ℝ → V}
-include hO hcyl hKs hKt hJ hp₀
-
-/-- Let the Floer data `(J_p, K_{s,p}, K_{t,p})` be smooth in `(p, z, x)` for `p` in an open set `O`
-of parameters, and cylindrical near the ends, with end data and radius independent of `p`. Then the
-parameter derivative of the family at `p₀ ∈ O` along a `C¹` map `v` is in every `Lʳ` of the
-cylinder, since the data depend on the parameter over a compact part of the cylinder only. -/
-theorem memLp_floerParameterDeriv_of_isCylindricalNearEnds (hv : ContDiff ℝ 1 v) (r : ℝ≥0∞) :
-    MemLp (ω.floerParameterDeriv (fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap) Ks Kt v
-      p₀) r stripMeasure :=
-  ω.memLp_floerParameterDeriv (L := Icc (-|R|) |R| ×ˢ Icc 0 1)
-    (MeasurableSet.univ.prod measurableSet_Icc) (isCompact_Icc.prod isCompact_Icc)
-    (fun z _ ↦ hJ.contDiffAt_prod_prod_univ hO isOpen_univ hp₀ (mem_univ z) _ (by simp))
-    (fun z _ ↦ hKs.contDiffAt_prod_prod_univ hO isOpen_univ hp₀ (mem_univ z) _ (by simp))
-    (fun z _ ↦ hKt.contDiffAt_prod_prod_univ hO isOpen_univ hp₀ (mem_univ z) _ (by simp))
-    (fun _ _ ↦ hv.contDiffAt)
-    (fun _ hz hzL ↦ floerParameterDeriv_eq_zero_of_notMem_Icc hO hcyl hp₀ v
-      fun h ↦ hzL ⟨h, hz.2⟩) r
-
-variable (hv : v ∈ ω.floerCylinderSet (J p₀) (Ks p₀) (Kt p₀) B E)
-include hv hKsper hKtper hJper hB hJt
+  (hv : v ∈ ω.floerCylinderSet (J p₀) (Ks p₀) (Kt p₀) B E)
+include hO hcyl hKs hKt hJ hp₀ hv hKsper hKtper hJper hB hJt
 
 /-- **The linearized equation of the family, globally on the cylinder.** Let `w_k` be Floer
 cylinders at parameters `p_k → p₀` that converge uniformly to a Floer cylinder `v` at `p₀`, with
@@ -470,7 +441,8 @@ theorem eventually_eq_and_eq_of_injective_floerCylinderExtendedOperator [Complet
   -- The extended operator is bounded below, so the pointwise bound makes `(ξ, p - p₀)` vanish.
   obtain ⟨hx, hpk⟩ := hker x (p k - p₀) (by
     filter_upwards [coeFn_floerCylinderExtendedOperator hM
-        (memLp_floerParameterDeriv_of_isCylindricalNearEnds hO hcyl hKs hKt hJ hp₀
+        (memLp_floerParameterDeriv_of_isCylindricalNearEnds hO hcyl (hKs.of_le (by simp))
+          (hKt.of_le (by simp)) (hJ.of_le (by simp)) hp₀
           (contDiff_of_mem_floerCylinderSet hv) 2) x (p k - p₀),
       hxz, ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)] with z h₁ h₂ hz
     rw [h₁, h₂, floerJetCoeff_jet]

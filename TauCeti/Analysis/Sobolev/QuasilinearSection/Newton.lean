@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ApproximatesLinearOn
 public import TauCeti.Analysis.Calculus.QuadraticCorrection
 public import TauCeti.Analysis.Sobolev.QuasilinearSection
 import Mathlib.Topology.MetricSpace.UniformConvergence
@@ -50,7 +51,8 @@ remainder `S x - D₀ x` into a quadratic one, which is what the contraction arg
 coefficients that are moreover `C¹` in `y`, so that `D_x` is the derivative of `S`
 (`TauCeti.hasStrictFDerivAt_quasilinearSection`) and `A` is `K`-Lipschitz because its derivative
 `A'` is bounded by `K' = K`, let `Q` be a right inverse of `D₀` and write
-`Λ = ‖e‖ (2 K + M B + N)`.
+`Λ = ‖e‖ (2 K + M B + N)`. On the ball of radius `r` the difference `S - D₀` is Lipschitz with
+constant `Λ r` (`TauCeti.approximatesLinearOn_quasilinearSection`).
 
 * **Existence.** If `X` is complete and `2 ‖Q‖² Λ ‖c‖ < 1`, there is a zero `x` of `c + S` in the
   range of `Q` with `‖x‖ ≤ 2 ‖Q‖ ‖c‖`
@@ -257,6 +259,35 @@ private theorem hasFDerivAt_add_quasilinearSection_and_norm_sub_le
   refine ⟨fun x ↦ (hS x).hasFDerivAt.const_add c, fun x ↦ ?_⟩
   simpa [two_mul] using norm_quasilinearLinearization_sub_le hU hAc hA'c hG'c hw hb hbB hAC hAL hA'K
     hA'L hG'K hG'L x 0
+
+/-- **A quasilinear section is close to its linearization.** Let the coefficients `A` and `G` be
+continuous in `(z, y)` on `U × V`, with `A` bounded, and differentiable in the value `y` with
+derivatives `A'` and `G'` continuous in `(z, y)` on `U × V`, `A'` bounded by `K` and `M`-Lipschitz
+in `y`, `G'` bounded and `N`-Lipschitz in `y`, uniformly in `z`, and let `b` be bounded by `B`. Then
+on the ball of radius `r` the quasilinear section `S` approximates its linearization `D₀` at `0`, in
+the sense that `S - D₀` is Lipschitz there with constant `‖e‖ (2 K + M B + N) r`. -/
+theorem approximatesLinearOn_quasilinearSection
+    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
+    (hU : ∀ᵐ z ∂μ, z ∈ U) (hAc : ContinuousOn (Function.uncurry A) (U ×ˢ univ))
+    (hGc : ContinuousOn (Function.uncurry G) (U ×ˢ univ))
+    (hA'c : ContinuousOn (Function.uncurry A') (U ×ˢ univ))
+    (hG'c : ContinuousOn (Function.uncurry G') (U ×ˢ univ))
+    (hw : AEStronglyMeasurable w μ) (hb : AEStronglyMeasurable b μ) (hbB : ∀ z, ‖b z‖ ≤ B)
+    (hAC : ∀ z y, ‖A z y‖ ≤ C) (hA : ∀ z y, HasFDerivAt (A z) (A' z y) y)
+    (hA'K : ∀ z y, ‖A' z y‖ ≤ K) (hA'L : ∀ z, LipschitzWith M (A' z))
+    (hG : ∀ z y, HasFDerivAt (G z) (G' z y) y) (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
+    (hG'L : ∀ z, LipschitzWith N (G' z)) {r : ℝ} {c : ℝ≥0}
+    (hc : ‖e‖ * (2 * K + M * B + N) * r ≤ c) :
+    ApproximatesLinearOn (quasilinearSection e A G w b)
+      (quasilinearLinearization e A A' G' w b 0) (closedBall 0 r) c := by
+  have hB : 0 ≤ B := (norm_nonneg _).trans (hbB 0)
+  obtain ⟨hf, hf'⟩ := hasFDerivAt_add_quasilinearSection_and_norm_sub_le he hU hAc hGc hA'c hG'c hw
+    hb hbB hAC hA hA'K hA'L hG hG'K hG'L 0
+  simp only [zero_add] at hf
+  refine fun x hx y hy ↦ (convex_closedBall 0 r).norm_image_sub_le_of_norm_hasFDerivWithin_le'
+    (fun z _ ↦ (hf z).hasFDerivWithinAt) (fun z hz ↦ (hf' z).trans (le_trans ?_ hc)) hy hx
+  gcongr
+  exact mem_closedBall_zero_iff.1 hz
 
 /-- **Zeros of a quasilinear section near an approximate solution.** Let `e` give continuous
 representatives of the values of the elements of a complete space `X` of jets, and let `b` be
