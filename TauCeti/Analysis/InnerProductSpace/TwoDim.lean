@@ -182,6 +182,15 @@ theorem rightAngleRotation_basis_one (hb : b.toBasis.orientation = o) :
     o.rightAngleRotation (b 1) = -b 0 := by
   rw [← o.rightAngleRotation_basis_zero hb, rightAngleRotation_rightAngleRotation]
 
+/-- A nonzero vector followed by its positive quarter turn gives the original orientation. -/
+@[simp]
+theorem basisRightAngleRotation_orientation (v : E) (hv : v ≠ 0) :
+    (o.basisRightAngleRotation v hv).orientation = o := by
+  apply Orientation.volumeForm_apply_pos_iff.mp
+  -- The volume form on the pair `(v, J v)` is the area form `ω v (J v) = ⟪v, v⟫`.
+  simpa only [Orientation.coe_basisRightAngleRotation, ← Orientation.areaForm_to_volumeForm,
+    Orientation.areaForm_rightAngleRotation_right] using real_inner_self_pos.2 hv
+
 /-- In a positively oriented orthonormal basis `(e₀, e₁)`, the quarter turn of an oriented plane
 is `z ↦ ⟪z, e₀⟫ e₁ - ⟪z, e₁⟫ e₀`. -/
 theorem rightAngleRotation_eq_inner_smul_sub_inner_smul (hb : b.toBasis.orientation = o)
