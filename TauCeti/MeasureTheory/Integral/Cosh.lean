@@ -38,6 +38,10 @@ has the elementary half-line integral `∫ₐ^∞ dx / cosh x = π - 2 arctan (e
 (`TauCeti.integral_Ioi_inv_cosh`). Rescaled to the kernel `(2 cosh (x / 2))⁻¹`
 (`TauCeti.integral_Ioi_inv_two_mul_cosh_half`), it evaluates the tail of the archimedean integral
 over the real places in explicit formulae for discriminant bounds.
+
+Since `0 ≤ log cosh x ≤ |x|`, `log cosh` of an integrable function is integrable
+(`MeasureTheory.Integrable.log_cosh`). For an almost everywhere strongly measurable function and a
+finite measure the converse holds too (`MeasureTheory.integrable_log_cosh_iff`).
 -/
 
 public section
@@ -111,6 +115,23 @@ theorem integral_one_div_cosh_sq : ∫ x : ℝ, 1 / Real.cosh x ^ 2 = 2 := by
 theorem memLp_inv_cosh : MemLp (fun x : ℝ ↦ (Real.cosh x)⁻¹) 2 :=
   (memLp_two_iff_integrable_sq (by fun_prop)).2 <| by
     simpa [inv_pow, one_div] using integrable_one_div_cosh_sq
+
+/-- `log cosh` of an integrable function is integrable, since `0 ≤ log cosh y ≤ |y|`. -/
+theorem _root_.MeasureTheory.Integrable.log_cosh {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {f : α → ℝ} (hf : Integrable f μ) :
+    Integrable (fun x ↦ Real.log (Real.cosh (f x))) μ :=
+  hf.abs.mono' ((Real.continuous_cosh.log fun y ↦ (Real.cosh_pos y).ne').comp_aestronglyMeasurable
+    hf.aestronglyMeasurable) (ae_of_all _ fun x ↦ by
+      rw [Real.norm_eq_abs, abs_of_nonneg (Real.log_nonneg (Real.one_le_cosh _))]
+      exact Real.log_cosh_le_abs _)
+
+/-- For a finite measure and an almost everywhere strongly measurable function `f`, `log cosh f` is
+integrable exactly when `f` is, since `|y| - log 2 ≤ log cosh y ≤ |y|`. -/
+theorem _root_.MeasureTheory.integrable_log_cosh_iff {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} [IsFiniteMeasure μ] {f : α → ℝ} (hf : AEStronglyMeasurable f μ) :
+    Integrable (fun x ↦ Real.log (Real.cosh (f x))) μ ↔ Integrable f μ :=
+  ⟨fun h ↦ (h.add (integrable_const (Real.log 2))).mono' hf (.of_forall fun x ↦
+    sub_le_iff_le_add.1 (Real.abs_sub_log_two_le_log_cosh (f x))), fun h ↦ h.log_cosh⟩
 
 section AddMulCosh
 
