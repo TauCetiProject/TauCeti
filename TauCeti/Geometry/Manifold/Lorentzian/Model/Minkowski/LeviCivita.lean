@@ -54,9 +54,7 @@ theorem leviCivita_minkowskiMetric_eq_fderiv
     {V : Π p : ℝ × E, TangentSpace 𝓘(ℝ, ℝ × E) p} {p : ℝ × E} (hV : DifferentiableAt ℝ V p)
     (v : TangentSpace 𝓘(ℝ, ℝ × E) p) : cov V p v = fderiv ℝ V p v :=
   hcov.isMetricCompatible.eq_fderiv_of_forall_apply_eq hcov.isTorsionFree (B := lorentzForm)
-    (fun q v w ↦ by
-      rw [val_apply, minkowskiMetric_apply, ← toBilinForm_lorentzForm]
-      exact ContinuousLinearMap.toBilinForm_apply lorentzForm v w) hV v
+    minkowskiMetric_apply_eq_lorentzForm hV v
 
 /-- The curvature tensor of Minkowski space vanishes. -/
 theorem curvatureTensor_minkowskiMetric [ContMDiffCovariantDerivative cov ∞]

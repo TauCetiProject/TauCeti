@@ -9,8 +9,8 @@ public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.MeanCurvature
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.SecondFundamentalForm.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Curvature
-import TauCeti.Geometry.Manifold.Riemannian.Immersion.SecondFundamentalForm.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Metric
+import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Immersion.Gauss
+import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Immersion.Riemannian
 
 /-!
 # The Ricci equation of an immersion
@@ -30,15 +30,13 @@ fields `X`, `Y`,
 at `x`, with Lee's sign convention `R(X, Y) Z = ∇_X ∇_Y Z - ∇_Y ∇_X Z - ∇_[X, Y] Z`. Neither a
 metric on `M` nor a torsion hypothesis on `∇` is used, and `η` need not be normal.
 
-The proof applies the commutator identity for covariant differentiation along `f`
-(`CovariantDerivative.alongMap_alongMap_sub_alongMap_alongMap`) to `η`, and splits
-`∇_Y η = ∇^⊥_Y η - A_η Y` by the Weingarten decomposition
-(`TauCeti.neg_immersionShapeOperator_add_immersionNormalConnection`). Both pieces are
-differentiable at `x` (`TauCeti.mdifferentiableAt_immersionNormalConnection` and
-`TauCeti.mdifferentiableAt_immersionShapeOperator`). Paired with `ξ`, the derivative of
-`∇^⊥_Y η` gives the normal connection term, and the derivative of the tangent field `A_η Y` gives
-`-⟪A_η Y, ∇_X ξ⟫ = ⟪A_η Y, A_ξ X⟫` by the metric product rule along `f`, since `⟪A_η Y, ξ⟫`
-vanishes near `x`.
+It is the positive-definite case of the Ricci equation
+`TauCeti.Manifold.ContMDiffNondegenerateMetric.normalPart_curvatureTensor` of a nondegenerate metric
+of any signature, where the normal part of `R^N(df X, df Y) η` contains the second fundamental form
+at `(X, A_η Y)` and `(Y, A_η X)`. Paired with `ξ`, these terms are expressed by the shape operator
+of `ξ` through the Weingarten equation, which uses that `∇` is compatible with the metric. The
+normal connections and shape operators of the two theories agree by
+`TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Immersion.Riemannian`.
 
 When `M` carries a metric for which `df_x` is isometric and `∇` is torsion-free, the shape-operator
 terms combine into the commutator `⁅S_η, S_ξ⁆ = S_η S_ξ - S_ξ S_η` of the pointwise shape operators
@@ -52,8 +50,6 @@ with `R^⊥(X, Y) η = ∇^⊥_X ∇^⊥_Y η - ∇^⊥_Y ∇^⊥_X η - ∇^⊥
 
 ## Main results
 
-* `TauCeti.inner_alongMap_alongMap_eq_inner_immersionNormalConnection_sub`: the normal part of
-  `∇_X ∇_Y η` is `∇^⊥_X ∇^⊥_Y η` plus a shape operator term.
 * `TauCeti.inner_immersionNormalConnection_sub_sub_eq_inner_curvatureTensor_add`: the Ricci
   equation.
 * `TauCeti.inner_immersionNormalConnection_sub_sub_eq_inner_curvatureTensor_add_lie`: the Ricci
@@ -73,7 +69,7 @@ open scoped ContDiff InnerProductSpace Manifold Topology
 
 namespace TauCeti
 
-open TauCeti.Manifold
+open CovariantDerivative TauCeti.Manifold TauCeti.Manifold.ContMDiffNondegenerateMetric
 
 variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -86,55 +82,6 @@ variable
   [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
   {cov : CovariantDerivative J F (fun y : N ↦ TangentSpace J y)}
   [CovariantDerivative.ContMDiffCovariantDerivative cov ∞] {f : M → N} {x : M}
-
-/-- **The normal part of a second covariant derivative along an immersion.** Let `∇` be a smooth
-metric-compatible connection on `TN`, `f` a map with injective differential at `x`, `η` a
-field along `f` which is `C²` at `x` (so `f` is `C²` there too), `ξ` a field along `f` with a
-differentiable reading at `x` which is normal near `x`, and `Y` a vector field differentiable at
-`x`. Then for every vector field `X`, `⟪∇_X ∇_Y η, ξ⟫ = ⟪∇^⊥_X ∇^⊥_Y η, ξ⟫ - ⟪A_η Y, A_ξ X⟫`
-at `x`. -/
-theorem inner_alongMap_alongMap_eq_inner_immersionNormalConnection_sub
-    (hcov : CovariantDerivative.IsMetricCompatible (I := J) (V := fun y : N ↦ TangentSpace J y) cov)
-    (hinj : Function.Injective (mfderiv I J f x))
-    {η ξ : Π y : M, TangentSpace J (f y)}
-    (hη : ContMDiffAt I J.tangent 2 (fun y ↦ TotalSpace.mk' F (f y) (η y)) x)
-    (hξ : MDifferentiableAt I 𝓘(ℝ, F) (sectionCoord ℝ (F := F) f ξ (f x)) x)
-    (hξn : ∀ᶠ y in 𝓝 x, ξ y ∈ orthogonalNormalSpace I J f y)
-    (X : Π y : M, TangentSpace I y) {Y : Π y : M, TangentSpace I y}
-    (hY : MDifferentiableAt I I.tangent (fun y ↦ (Y y : TangentBundle I M)) x) :
-    inner ℝ (cov.alongMap I f (fun y ↦ cov.alongMap I f η y (Y y)) x (X x)) (ξ x) =
-      inner ℝ (immersionNormalConnection cov f (fun y ↦ immersionNormalConnection cov f η Y y) X x)
-          (ξ x) -
-        inner ℝ (immersionShapeOperator cov f η Y x) (immersionShapeOperator cov f ξ X x) := by
-  have hξx : ξ x ∈ orthogonalNormalSpace I J f x := hξn.self_of_nhds
-  have hf1 : MDifferentiableAt I J f x :=
-    ((contMDiffAt_proj (TangentSpace J)).comp x hη).mdifferentiableAt (by simp)
-  have hbase := FiberBundle.mem_baseSet_trivializationAt F (TangentSpace J) (f x)
-  have hNd := mdifferentiableAt_sectionCoord f _ (mdifferentiableAt_immersionNormalConnection
-    (cov := cov) (n := ∞) (by simp) hinj hη hY) hbase
-  have hAd := mdifferentiableAt_sectionCoord f _ (mdifferentiableAt_immersionShapeOperator
-    (cov := cov) (n := ∞) (by simp) hinj hη hY) hbase
-  -- The Weingarten decomposition `∇_Y η = ∇^⊥_Y η - A_η Y`.
-  have hsplit : (fun y ↦ cov.alongMap I f η y (Y y)) =
-      (fun y ↦ immersionNormalConnection cov f η Y y) -
-        fun y ↦ immersionShapeOperator cov f η Y y := by
-    funext y
-    rw [Pi.sub_apply, ← neg_immersionShapeOperator_add_immersionNormalConnection η Y y]
-    abel
-  rw [hsplit, cov.alongMap_sub f _ _ hNd hAd, sub_apply, inner_sub_left,
-    ← inner_immersionNormalConnection_of_mem _ X hξx]
-  -- The tangent field `A_η Y` is orthogonal to `ξ` near `x`.
-  have h0 : (fun y ↦ inner ℝ (immersionShapeOperator cov f η Y y) (ξ y)) =ᶠ[𝓝 x]
-      fun _ ↦ (0 : ℝ) := by
-    filter_upwards [hξn] with y hy
-    exact inner_immersionShapeOperator_eq_zero_of_mem η Y hy
-  have hd := hcov.mvfderiv_inner_alongMap hf1 hAd hξ (X x)
-  rw [h0.mvfderiv_eq, mvfderiv_const, zero_apply] at hd
-  -- The tangent vector `A_η Y` pairs with `∇_X ξ` only through its tangential part `-A_ξ X`.
-  rw [← neg_immersionShapeOperator_add_immersionNormalConnection ξ X x, inner_add_right,
-    inner_neg_right,
-    inner_immersionShapeOperator_eq_zero_of_mem η Y (immersionNormalConnection_mem ξ X x)] at hd
-  linarith
 
 /-- **The Ricci equation.** Let `∇` be a smooth metric-compatible connection on `TN`, `f` a map
 with injective differential at `x`, `η` a field along `f` which is `C²` at `x` (so `f` is
@@ -160,12 +107,41 @@ theorem inner_immersionNormalConnection_sub_sub_eq_inner_curvatureTensor_add
           (ξ x) +
         inner ℝ (immersionShapeOperator cov f η Y x) (immersionShapeOperator cov f ξ X x) -
         inner ℝ (immersionShapeOperator cov f η X x) (immersionShapeOperator cov f ξ Y x) := by
-  have hξx : ξ x ∈ orthogonalNormalSpace I J f x := hξn.self_of_nhds
-  rw [← cov.alongMap_alongMap_sub_alongMap_alongMap hη hX hY,
-    inner_sub_left, inner_sub_left, inner_sub_left, inner_sub_left,
-    inner_alongMap_alongMap_eq_inner_immersionNormalConnection_sub hcov hinj hη hξ hξn X hY,
-    inner_alongMap_alongMap_eq_inner_immersionNormalConnection_sub hcov hinj hη hξ hξn Y hX,
-    inner_immersionNormalConnection_of_mem η (mlieBracket I X Y) hξx]
+  let g := ofRiemannianBundle J N 1
+  have hg : ∀ y (v w : TangentSpace J y), g y v w = inner ℝ v w := ofRiemannianBundle_apply J N
+  have : IsManifold I 1 M := .of_le one_le_two
+  have : ContMDiffCovariantDerivative cov 1 :=
+    (inferInstance : ContMDiffCovariantDerivative cov ∞).one_of_contMDiff
+  have hf : ContMDiffAt I J 2 f x := (contMDiffAt_proj (TangentSpace J)).comp x hη
+  have hx := isInvertible_inducedFormL_of_apply_eq_inner (I := I) (hg (f x)) hinj
+  have hbase := FiberBundle.mem_baseSet_trivializationAt F (TangentSpace J) (f x)
+  have hξd : MDifferentiableAt I J.tangent (fun y ↦ TotalSpace.mk' F (f y) (ξ y)) x :=
+    (mdifferentiableAt_sectionCoord_iff f ξ (hf.mdifferentiableAt two_ne_zero) hbase).1 hξ
+  have hξg : ∀ᶠ y in 𝓝 x, ξ y ∈ g.orthogonalNormalSpace I f y := hξn.mono fun y hy ↦ by
+    rwa [orthogonalNormalSpace_eq_of_apply_eq_inner (hg (f y))]
+  -- The two normal connections agree near `x`, hence so do their derivatives at `x`.
+  have hN (Z W : Π y : M, TangentSpace I y) :
+      g.normalConnection I cov f (fun y ↦ g.normalConnection I cov f η y (Z y)) x (W x) =
+        immersionNormalConnection cov f (fun y ↦ immersionNormalConnection cov f η Z y) W x := by
+    rw [← normalConnection_eq_immersionNormalConnection (hg (f x)) hx, normalConnection_apply,
+      normalConnection_apply, cov.alongMap_congr f _ ?_]
+    filter_upwards [eventually_isInvertible_inducedFormL (hf.of_le one_le_two) hx] with y hy
+    exact normalConnection_eq_immersionNormalConnection (hg (f y)) hy η Z
+  -- The Weingarten equation turns the second fundamental form into the shape operator of `ξ`.
+  have hS (Z W : Π y : M, TangentSpace I y) :
+      g (f x) (g.secondFundamentalForm I cov f x (Z x) (g.shapeOperator I cov f η x (W x))) (ξ x) =
+        inner ℝ (immersionShapeOperator cov f η W x) (immersionShapeOperator cov f ξ Z x) := by
+    rw [← apply_mfderiv_shapeOperator ((isMetricCompatible_iff_of_apply_eq_inner hg).2 hcov)
+        one_ne_zero hf hx hξd hξg, hg, real_inner_comm,
+      mfderiv_shapeOperator_eq_immersionShapeOperator (hg (f x)) hx,
+      mfderiv_shapeOperator_eq_immersionShapeOperator (hg (f x)) hx]
+  have h := congrArg (fun w ↦ g (f x) w (ξ x))
+    (normalPart_curvatureTensor (cov := cov) one_ne_zero hx hη hX hY)
+  simp only [apply_normalPart_of_mem hξg.self_of_nhds, map_add, map_sub, add_apply, sub_apply,
+    hN, hS] at h
+  rw [hg, hg, hg, hg, normalConnection_eq_immersionNormalConnection (hg (f x)) hx η
+    (mlieBracket I X Y)] at h
+  rw [inner_sub_left, inner_sub_left, h]
   ring
 
 variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)] in

@@ -187,10 +187,6 @@ theorem immersionSecondFundamentalFormAt_cyl (x v w : ℝ²) :
     funext fun y ↦ mfderiv_cyl y w
   have hD : HasFDerivAt (fun y ↦ w 0 • τ y + w 1 • e 2) (w 0 • (π₀).smulRight (-ν x)) x :=
     ((hasFDerivAt_τ x).const_smul (w 0)).add_const _
-  have hdY : MDifferentiableAt 𝓘(ℝ, ℝ²) 𝓘(ℝ, ℝ³)
-      (fun y ↦ (mfderiv 𝓘(ℝ, ℝ²) 𝓘(ℝ, ℝ³) cyl y w : ℝ³)) x := by
-    rw [hY]
-    exact hD.differentiableAt.mdifferentiableAt
   have hval : mfderiv 𝓘(ℝ, ℝ²) 𝓘(ℝ, ℝ³) (fun y ↦ (mfderiv 𝓘(ℝ, ℝ²) 𝓘(ℝ, ℝ³) cyl y w : ℝ³)) x v =
       -(v 0 * w 0) • ν x := by
     have h : (w 0 • (π₀).smulRight (-ν x)) v = -(v 0 * w 0) • ν x := by
@@ -200,7 +196,7 @@ theorem immersionSecondFundamentalFormAt_cyl (x v w : ℝ²) :
     exact (DFunLike.congr_fun hD.hasMFDerivAt.mfderiv v).trans h
   rw [immersionSecondFundamentalFormAt_apply (X := fun _ ↦ v) (Y := fun _ ↦ w) hf (hc v) (hc w),
     immersionSecondFundamentalForm_model_space (I := 𝓘(ℝ, ℝ²)) (X := fun _ ↦ v)
-      (Y := fun _ ↦ w) (hf.mdifferentiableAt (by norm_num)) hdY, hval]
+      (Y := fun _ ↦ w), hval]
   exact (Submodule.starProjection_eq_self_iff).2
     (Submodule.smul_mem _ _ (ν_mem_orthogonalNormalSpace x))
 
