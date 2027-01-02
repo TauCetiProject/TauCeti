@@ -54,8 +54,10 @@ tensor product pairings: in string diagrams, the loop of `f` sits inside the loo
   left duals of a zero object are zero objects;
 * `TauCeti.ExactPairing.homUnitEquiv`: for an exact pairing of `X` and `Y`, morphisms `X ⟶ 𝟙_ C`
   correspond to morphisms `𝟙_ C ⟶ Y`;
-* `TauCeti.tensorRightHomEquiv_symm_apply`: the inverse of `CategoryTheory.tensorRightHomEquiv`,
-  written out;
+* `TauCeti.tensorRightHomEquiv_symm_apply` and `TauCeti.tensorLeftHomEquiv_symm_apply`: the inverses
+  of `CategoryTheory.tensorRightHomEquiv` and `CategoryTheory.tensorLeftHomEquiv`, written out;
+* `TauCeti.tensorLeftHomEquiv_symm_comp`: naturality of the inverse of
+  `CategoryTheory.tensorLeftHomEquiv` in the target;
 * `TauCeti.tensorRightHomEquiv_whiskerRight_comp`, `TauCeti.tensorRightHomEquiv_symm_comp`, and
   `TauCeti.tensorRightHomEquiv_whiskerLeft_comp`: naturality and dinaturality of
   `CategoryTheory.tensorRightHomEquiv`;
@@ -387,6 +389,22 @@ theorem tensorRightHomEquiv_symm_apply {X Y Y' Z : C} [ExactPairing Y Y'] (f : X
     (tensorRightHomEquiv X Y Y' Z).symm f =
       f ▷ Y ≫ (α_ _ _ _).hom ≫ Z ◁ ε_ Y Y' ≫ (ρ_ Z).hom :=
   rfl
+
+/-- The inverse of `CategoryTheory.tensorLeftHomEquiv`, written out: whisker with `Y'` and evaluate
+`Y' ⊗ Y`. -/
+theorem tensorLeftHomEquiv_symm_apply {X Y Y' Z : C} [ExactPairing Y Y'] (f : X ⟶ Y ⊗ Z) :
+    (tensorLeftHomEquiv X Y Y' Z).symm f =
+      Y' ◁ f ≫ (α_ _ _ _).inv ≫ ε_ Y Y' ▷ Z ≫ (λ_ Z).hom :=
+  rfl
+
+/-- Naturality of `(CategoryTheory.tensorLeftHomEquiv _ _ _ _).symm` in its target argument. -/
+@[reassoc]
+theorem tensorLeftHomEquiv_symm_comp {X Y Y' Z Z' : C} [ExactPairing Y Y']
+    (f : X ⟶ Y ⊗ Z) (g : Z ⟶ Z') :
+    (tensorLeftHomEquiv X Y Y' Z).symm f ≫ g =
+      (tensorLeftHomEquiv X Y Y' Z').symm (f ≫ Y ◁ g) := by
+  apply (tensorLeftHomEquiv X Y Y' Z').injective
+  rw [tensorLeftHomEquiv_naturality, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
 
 /-- Naturality of `CategoryTheory.tensorRightHomEquiv` in its first argument. -/
 @[reassoc]

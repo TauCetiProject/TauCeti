@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.BilinearMap
 public import TauCeti.CategoryTheory.Monoidal.Center.Relative.OfHom
 public import TauCeti.CategoryTheory.Monoidal.Center.Relative.Preadditive
 public import TauCeti.CategoryTheory.Monoidal.Preadditive
-public import TauCeti.CategoryTheory.Monoidal.Rigid.Preadditive
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Rotation
 public import TauCeti.CategoryTheory.Semisimple.DualBasis
+import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.Bending
 
 /-!
 # Coinduction into the centre of a tensor functor
@@ -18,8 +20,8 @@ Let `C` be a rigid, `k`-linear, finite semisimple abelian monoidal category over
 closed field `k`, with finitely many simple classes and finite-dimensional morphism spaces, as a
 fusion category is (simplicity of the unit is not needed). Let `D` be a `k`-linear monoidal
 category with bilinear tensor product and finite biproducts, which need be neither rigid nor
-abelian, and let `F : C ⥤ D` be a strong monoidal, additive, `k`-linear functor. For `V : D` the
-object
+abelian, and let `F : C ⥤ D` be a strong monoidal, additive, `k`-linear functor. The tensor product
+of `C` is not assumed to be `k`-bilinear. For `V : D` the object
 
 `L_F V = ⨁ S, F S ⊗ V ⊗ F (ᘁS)`,
 
@@ -42,9 +44,9 @@ associators,
 `∑ i, (μ ≫ F bᵢ*) ▷ V ▷ F (ᘁT) ≫ F S ◁ V ◁ (F m(bᵢ) ≫ δ)`,
 
 where `bᵢ` runs over a basis of `S ⟶ U ⊗ T` in `C`, `bᵢ*` over the dual basis of `U ⊗ T ⟶ S`,
-`m(f) : ᘁT ⟶ ᘁS ⊗ U` is the mate `coinductionMate` of `f`, obtained by inserting the
-coevaluation of `ᘁS` and evaluating against `ᘁT`, and `μ` and `δ` are the tensor comparisons of
-`F`. As for induction, naturality in `U` is the naturality of the canonical element
+`m(f) : ᘁT ⟶ ᘁS ⊗ U` is the mate `CategoryTheory.ExactPairing.uncorotateEquiv` of `f`, obtained by
+inserting the coevaluation of `ᘁS` and evaluating against `ᘁT`, and `μ` and `δ` are the tensor
+comparisons of `F`. As for induction, naturality in `U` is the naturality of the canonical element
 `∑ i, bᵢ* ⊗ bᵢ`, and compatibility with the tensorator of `F` follows from the computation of the
 canonical element of `S ⟶ U ⊗ U' ⊗ R` through the simple constituents of `U' ⊗ R`. At the unit
 of `C` the components are the unitors conjugated by the unit of `F`. Since `C` is right rigid, the
@@ -53,11 +55,8 @@ the half-braiding.
 
 ## Main declarations
 
-* `CategoryTheory.Functor.RelativeCenter.coinductionMate` and
-  `CategoryTheory.Functor.RelativeCenter.coinductionTerm`: the mate `m(f)` and the `k`-bilinear
-  building block of the half-braiding, with their naturality, tensor and unit identities, and
-  the evaluation of the mate against `A`
-  (`CategoryTheory.Functor.RelativeCenter.whiskerLeft_coinductionMate_comp_evaluation`);
+* `CategoryTheory.Functor.RelativeCenter.coinductionTerm`: the `k`-bilinear building block of the
+  half-braiding, with its naturality, tensor and unit identities;
 * `CategoryTheory.Functor.RelativeCenter.coinductionβComponent`: the components of the inverse
   half-braiding, independent of the chosen basis by
   `CategoryTheory.Functor.RelativeCenter.coinductionβComponent_eq`;
@@ -85,104 +84,11 @@ noncomputable section
 
 open CategoryTheory MonoidalCategory Limits Module TauCeti Functor.LaxMonoidal
   Functor.OplaxMonoidal Functor.Monoidal
+open ExactPairing (uncorotateEquiv)
 
 universe w v₁ v₂ u₁ u₂
 
 namespace CategoryTheory.Functor.RelativeCenter
-
-section Mate
-
-variable (k : Type w) [Field k]
-variable {C : Type u₁} [Category.{v₁} C] [Preadditive C] [CategoryTheory.Linear k C]
-  [MonoidalCategory C] [MonoidalPreadditive C] [MonoidalLinear k C] [LeftRigidCategory C]
-
-/-- The mate `ᘁB ⟶ ᘁA ⊗ Y` of a morphism `f : A ⟶ Y ⊗ B`: insert the coevaluation of `ᘁA`, apply
-`f`, and evaluate against `ᘁB`. It is the composite of the two Frobenius reciprocities
-`(A ⟶ Y ⊗ B) ≃ (A ⊗ ᘁB ⟶ Y) ≃ (ᘁB ⟶ ᘁA ⊗ Y)`. -/
-def coinductionMate (Y : C) {A B : C} : (A ⟶ Y ⊗ B) →ₗ[k] ((ᘁB : C) ⟶ (ᘁA : C) ⊗ Y) :=
-  ((tensorRightHomLinearEquiv k A (ᘁB : C) B Y).symm.trans
-    (tensorLeftHomLinearEquiv k (ᘁB : C) (ᘁA : C) A Y)).toLinearMap
-
-/-- The mate of `f : A ⟶ Y ⊗ B` inserts the coevaluation of `ᘁA`, applies `f`, and evaluates
-against `ᘁB`. -/
-theorem coinductionMate_apply {Y A B : C} (f : A ⟶ Y ⊗ B) :
-    coinductionMate k Y f =
-      𝟙 _ ⊗≫ η_ (ᘁA : C) A ▷ (ᘁB : C) ⊗≫ ((ᘁA : C) ◁ f) ▷ (ᘁB : C) ⊗≫
-        (ᘁA : C) ◁ Y ◁ ε_ (ᘁB : C) B ⊗≫ 𝟙 _ := by
-  simp only [coinductionMate, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
-    tensorRightHomLinearEquiv_symm_apply, tensorLeftHomLinearEquiv_apply, tensorRightHomEquiv,
-    tensorLeftHomEquiv, Equiv.coe_fn_mk, Equiv.coe_fn_symm_mk]
-  monoidal
-
-/-- The mate is natural in `Y`. -/
-theorem coinductionMate_comp_whiskerLeft {Y Y' A B : C} (f : A ⟶ Y ⊗ B) (h : Y ⟶ Y') :
-    coinductionMate k Y f ≫ (ᘁA : C) ◁ h = coinductionMate k Y' (f ≫ h ▷ B) := by
-  rw [coinductionMate_apply, coinductionMate_apply]
-  calc
-    _ = 𝟙 _ ⊗≫ η_ (ᘁA : C) A ▷ (ᘁB : C) ⊗≫ ((ᘁA : C) ◁ f) ▷ (ᘁB : C) ⊗≫
-          (ᘁA : C) ◁ (Y ◁ ε_ (ᘁB : C) B ≫ h ▷ 𝟙_ C) ⊗≫ 𝟙 _ := by
-      monoidal
-    _ = _ := by rw [whisker_exchange]; monoidal
-
-/-- Inserting the coevaluation of `ᘁB` and applying the mate of `f` is inserting the coevaluation
-of `ᘁA` and applying `f`. -/
-theorem coevaluation_comp_coinductionMate_whiskerRight {Y A B : C} (f : A ⟶ Y ⊗ B) :
-    η_ (ᘁB : C) B ≫ coinductionMate k Y f ▷ B =
-      η_ (ᘁA : C) A ≫ (ᘁA : C) ◁ f ≫ (α_ _ _ _).inv := by
-  rw [coinductionMate_apply]
-  calc
-    _ = 𝟙 _ ⊗≫ (𝟙_ C ◁ η_ (ᘁB : C) B ≫ η_ (ᘁA : C) A ▷ ((ᘁB : C) ⊗ B)) ⊗≫
-          ((ᘁA : C) ◁ f) ▷ ((ᘁB : C) ⊗ B) ⊗≫ (ᘁA : C) ◁ Y ◁ ε_ (ᘁB : C) B ▷ B ⊗≫ 𝟙 _ := by
-      monoidal
-    _ = 𝟙 _ ⊗≫ η_ (ᘁA : C) A ⊗≫
-          (((ᘁA : C) ⊗ A) ◁ η_ (ᘁB : C) B ≫ ((ᘁA : C) ◁ f) ▷ ((ᘁB : C) ⊗ B)) ⊗≫
-          (ᘁA : C) ◁ Y ◁ ε_ (ᘁB : C) B ▷ B ⊗≫ 𝟙 _ := by
-      rw [whisker_exchange]; monoidal
-    _ = 𝟙 _ ⊗≫ η_ (ᘁA : C) A ⊗≫ (ᘁA : C) ◁ f ⊗≫
-          (ᘁA : C) ◁ Y ◁ (B ◁ η_ (ᘁB : C) B ⊗≫ ε_ (ᘁB : C) B ▷ B) ⊗≫ 𝟙 _ := by
-      rw [whisker_exchange]; monoidal
-    _ = _ := by rw [ExactPairing.coevaluation_evaluation'']; monoidal
-
-/-- Evaluating the mate of `f : A ⟶ Y ⊗ B` against `A` is evaluating `f` against `ᘁB`. -/
-theorem whiskerLeft_coinductionMate_comp_evaluation {Y A B : C} (f : A ⟶ Y ⊗ B) :
-    A ◁ coinductionMate k Y f ≫ (α_ _ _ _).inv ≫ ε_ (ᘁA : C) A ▷ Y ≫ (λ_ Y).hom =
-      f ▷ (ᘁB : C) ≫ (α_ _ _ _).hom ≫ Y ◁ ε_ (ᘁB : C) B ≫ (ρ_ Y).hom := by
-  simp only [coinductionMate, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
-    tensorRightHomLinearEquiv_symm_apply, tensorLeftHomLinearEquiv_apply]
-  exact (tensorLeftHomEquiv (ᘁB : C) (ᘁA : C) A Y).symm_apply_apply
-    ((tensorRightHomEquiv A (ᘁB : C) B Y).symm f)
-
-/-- The mate of a composite `S ⟶ Y ⊗ T ⟶ (Y ⊗ Z) ⊗ R` is the composite of the mates. -/
-theorem coinductionMate_tensor {Y Z S T R : C} (f : S ⟶ Y ⊗ T) (f' : T ⟶ Z ⊗ R) :
-    coinductionMate k (Y ⊗ Z) (f ≫ Y ◁ f' ≫ (α_ Y Z R).inv) =
-      coinductionMate k Z f' ≫ coinductionMate k Y f ▷ Z ≫ (α_ _ _ _).hom := by
-  symm
-  rw [coinductionMate_apply k f']
-  calc
-    _ = 𝟙 _ ⊗≫ η_ (ᘁT : C) T ▷ (ᘁR : C) ⊗≫ (ᘁT : C) ◁ f' ▷ (ᘁR : C) ⊗≫
-          ((ᘁT : C) ◁ Z ◁ ε_ (ᘁR : C) R ≫ coinductionMate k Y f ▷ (Z ⊗ 𝟙_ C)) ⊗≫ 𝟙 _ := by
-      monoidal
-    _ = 𝟙 _ ⊗≫ η_ (ᘁT : C) T ▷ (ᘁR : C) ⊗≫
-          ((ᘁT : C) ◁ f' ▷ (ᘁR : C) ≫ coinductionMate k Y f ▷ ((Z ⊗ R) ⊗ (ᘁR : C))) ⊗≫
-          ((ᘁS : C) ⊗ Y) ◁ Z ◁ ε_ (ᘁR : C) R ⊗≫ 𝟙 _ := by
-      rw [whisker_exchange]; monoidal
-    _ = 𝟙 _ ⊗≫ (η_ (ᘁT : C) T ≫ coinductionMate k Y f ▷ T) ▷ (ᘁR : C) ⊗≫
-          ((ᘁS : C) ⊗ Y) ◁ f' ▷ (ᘁR : C) ⊗≫ ((ᘁS : C) ⊗ Y) ◁ Z ◁ ε_ (ᘁR : C) R ⊗≫ 𝟙 _ := by
-      rw [whisker_exchange]; monoidal
-    _ = _ := by
-      rw [coevaluation_comp_coinductionMate_whiskerRight, coinductionMate_apply]; monoidal
-
-/-- The mate of the inverse of the left unitor `A ⟶ 𝟙_ C ⊗ A` is the inverse of the right unitor
-of `ᘁA`. -/
-@[simp]
-theorem coinductionMate_leftUnitor_inv (A : C) :
-    coinductionMate k (𝟙_ C) (λ_ A).inv = (ρ_ (ᘁA : C)).inv := by
-  rw [coinductionMate_apply]
-  calc
-    _ = 𝟙 _ ⊗≫ (η_ (ᘁA : C) A ▷ (ᘁA : C) ⊗≫ (ᘁA : C) ◁ ε_ (ᘁA : C) A) ⊗≫ 𝟙 _ := by monoidal
-    _ = _ := by rw [ExactPairing.evaluation_coevaluation'']; monoidal
-
-end Mate
 
 /-!
 ### A string-diagram identity
@@ -221,9 +127,9 @@ end Coherence
 
 section Term
 
-variable (k : Type w) [Field k]
+variable (k : Type w) [CommSemiring k]
 variable {C : Type u₁} [Category.{v₁} C] [Preadditive C] [CategoryTheory.Linear k C]
-  [MonoidalCategory C] [MonoidalPreadditive C] [MonoidalLinear k C] [LeftRigidCategory C]
+  [MonoidalCategory C]
 variable {D : Type u₂} [Category.{v₂} D] [Preadditive D] [CategoryTheory.Linear k D]
   [MonoidalCategory D] [MonoidalPreadditive D] [MonoidalLinear k D]
 variable (F : C ⥤ D) [F.Monoidal] [F.Additive] [F.Linear k] (V : D)
@@ -231,63 +137,68 @@ variable (F : C ⥤ D) [F.Monoidal] [F.Additive] [F.Linear k] (V : D)
 /-- The building block of the inverse half-braiding of the coinduced object: for `g : Y ⊗ B ⟶ A`
 and `f : A ⟶ Y' ⊗ B` in `C`, the morphism `F Y ⊗ F B ⊗ V ⊗ F (ᘁB) ⟶ (F A ⊗ V ⊗ F (ᘁA)) ⊗ F Y'`
 of `D` which applies the image of `g` to `F Y ⊗ F B` and the image of the mate
-`ᘁB ⟶ ᘁA ⊗ Y'` of `f` (`coinductionMate`) to `F (ᘁB)`, through the tensor comparisons of `F`.
-It is `k`-bilinear in `g` and `f`. -/
-def coinductionTerm {A B Y Y' : C} :
+`ᘁB ⟶ ᘁA ⊗ Y'` of `f` (`CategoryTheory.ExactPairing.uncorotateEquiv`) to `F (ᘁB)`, through the
+tensor comparisons of `F`. It is `k`-bilinear in `g` and `f`; the tensor product of `C` need not be
+bilinear. -/
+def coinductionTerm {A B Y Y' : C} [HasLeftDual A] [HasLeftDual B] :
     (Y ⊗ B ⟶ A) →ₗ[k] (A ⟶ Y' ⊗ B) →ₗ[k]
       (F.obj Y ⊗ F.obj B ⊗ V ⊗ F.obj (ᘁB : C) ⟶ (F.obj A ⊗ V ⊗ F.obj (ᘁA : C)) ⊗ F.obj Y') :=
   LinearMap.mk₂ k (fun g f ↦ 𝟙 _ ⊗≫ (μ F Y B ≫ F.map g) ▷ V ▷ F.obj (ᘁB : C) ⊗≫
-      F.obj A ◁ V ◁ (F.map (coinductionMate k Y' f) ≫ δ F (ᘁA : C) Y') ⊗≫ 𝟙 _)
+      F.obj A ◁ V ◁ (F.map (uncorotateEquiv HasLeftDual.exact HasLeftDual.exact f) ≫
+        δ F (ᘁA : C) Y') ⊗≫ 𝟙 _)
     (fun g₁ g₂ f ↦ by simp [monoidalComp])
     (fun c g f ↦ by simp [monoidalComp])
-    (fun g f₁ f₂ ↦ by simp [monoidalComp])
-    (fun c g f ↦ by simp [monoidalComp])
+    -- The image of the mate of `f` is the mate of the image of `f` in `D`, where it is linear.
+    (fun g f₁ f₂ ↦ by simp [monoidalComp, map_uncorotateEquiv])
+    (fun c g f ↦ by simp [monoidalComp, map_uncorotateEquiv])
 
 /-- `coinductionTerm` applies the image of `g` to `F Y ⊗ F B` and the image of the mate of `f` to
 `F (ᘁB)`. -/
-theorem coinductionTerm_apply {A B Y Y' : C} (g : Y ⊗ B ⟶ A) (f : A ⟶ Y' ⊗ B) :
+theorem coinductionTerm_apply {A B Y Y' : C} [HasLeftDual A] [HasLeftDual B] (g : Y ⊗ B ⟶ A)
+    (f : A ⟶ Y' ⊗ B) :
     coinductionTerm k F V g f = 𝟙 _ ⊗≫ (μ F Y B ≫ F.map g) ▷ V ▷ F.obj (ᘁB : C) ⊗≫
-      F.obj A ◁ V ◁ (F.map (coinductionMate k Y' f) ≫ δ F (ᘁA : C) Y') ⊗≫ 𝟙 _ :=
+      F.obj A ◁ V ◁ (F.map (uncorotateEquiv HasLeftDual.exact HasLeftDual.exact f) ≫
+        δ F (ᘁA : C) Y') ⊗≫ 𝟙 _ :=
   (rfl)
 
 /-- `coinductionTerm` is natural in the object braided past from the left. -/
-theorem whiskerRight_comp_coinductionTerm {A B Y₀ Y Y' : C} (h : Y₀ ⟶ Y) (g : Y ⊗ B ⟶ A)
-    (f : A ⟶ Y' ⊗ B) :
+theorem whiskerRight_comp_coinductionTerm {A B Y₀ Y Y' : C} [HasLeftDual A] [HasLeftDual B]
+    (h : Y₀ ⟶ Y) (g : Y ⊗ B ⟶ A) (f : A ⟶ Y' ⊗ B) :
     F.map h ▷ (F.obj B ⊗ V ⊗ F.obj (ᘁB : C)) ≫ coinductionTerm k F V g f =
       coinductionTerm k F V (h ▷ B ≫ g) f := by
   rw [coinductionTerm_apply, coinductionTerm_apply, F.map_comp, ← μ_natural_left_assoc]
   monoidal
 
 /-- `coinductionTerm` is natural in the object braided past to the right. -/
-theorem coinductionTerm_comp_whiskerLeft {A B Y Y' Y'' : C} (g : Y ⊗ B ⟶ A) (f : A ⟶ Y' ⊗ B)
-    (h : Y' ⟶ Y'') :
+theorem coinductionTerm_comp_whiskerLeft {A B Y Y' Y'' : C} [HasLeftDual A] [HasLeftDual B]
+    (g : Y ⊗ B ⟶ A) (f : A ⟶ Y' ⊗ B) (h : Y' ⟶ Y'') :
     coinductionTerm k F V g f ≫ (F.obj A ⊗ V ⊗ F.obj (ᘁA : C)) ◁ F.map h =
       coinductionTerm k F V g (f ≫ h ▷ B) := by
-  rw [coinductionTerm_apply, coinductionTerm_apply, ← coinductionMate_comp_whiskerLeft,
-    F.map_comp, Category.assoc, ← δ_natural_right]
+  rw [coinductionTerm_apply, coinductionTerm_apply,
+    ← ExactPairing.uncorotateEquiv_comp_whiskerLeft, F.map_comp, Category.assoc, ← δ_natural_right]
   monoidal
 
 /-- `coinductionTerm` is natural in `V`. -/
-theorem whiskerLeft_comp_coinductionTerm {V' : D} (h : V ⟶ V') {A B Y Y' : C} (g : Y ⊗ B ⟶ A)
-    (f : A ⟶ Y' ⊗ B) :
+theorem whiskerLeft_comp_coinductionTerm {V' : D} (h : V ⟶ V') {A B Y Y' : C} [HasLeftDual A]
+    [HasLeftDual B] (g : Y ⊗ B ⟶ A) (f : A ⟶ Y' ⊗ B) :
     F.obj Y ◁ F.obj B ◁ h ▷ F.obj (ᘁB : C) ≫ coinductionTerm k F V' g f =
       coinductionTerm k F V g f ≫ (F.obj A ◁ h ▷ F.obj (ᘁA : C)) ▷ F.obj Y' := by
   rw [coinductionTerm_apply, coinductionTerm_apply]
+  generalize F.map (uncorotateEquiv HasLeftDual.exact HasLeftDual.exact f) ≫ δ F (ᘁA : C) Y' = q
   calc
     _ = 𝟙 _ ⊗≫ ((F.obj Y ⊗ F.obj B) ◁ h ▷ F.obj (ᘁB : C) ≫
           (μ F Y B ≫ F.map g) ▷ (V' ⊗ F.obj (ᘁB : C))) ⊗≫
-          F.obj A ◁ V' ◁ (F.map (coinductionMate k Y' f) ≫ δ F (ᘁA : C) Y') ⊗≫ 𝟙 _ := by
+          F.obj A ◁ V' ◁ q ⊗≫ 𝟙 _ := by
       monoidal
     _ = 𝟙 _ ⊗≫ (μ F Y B ≫ F.map g) ▷ V ▷ F.obj (ᘁB : C) ⊗≫
-          F.obj A ◁ (h ▷ F.obj (ᘁB : C) ≫
-            V' ◁ (F.map (coinductionMate k Y' f) ≫ δ F (ᘁA : C) Y')) ⊗≫ 𝟙 _ := by
+          F.obj A ◁ (h ▷ F.obj (ᘁB : C) ≫ V' ◁ q) ⊗≫ 𝟙 _ := by
       rw [whisker_exchange]; monoidal
     _ = _ := by rw [← whisker_exchange]; monoidal
 
 /-- `coinductionTerm` of composites through `Y ⊗ T` and `Z ⊗ R` is the composite of the terms for
 `Z` and for `Y`, through the tensorator of `F`. -/
-theorem whiskerRight_μ_comp_coinductionTerm_tensor {Y Z S T R : C} (g : Y ⊗ T ⟶ S)
-    (f : S ⟶ Y ⊗ T) (g' : Z ⊗ R ⟶ T) (f' : T ⟶ Z ⊗ R) :
+theorem whiskerRight_μ_comp_coinductionTerm_tensor {Y Z S T R : C} [HasLeftDual S] [HasLeftDual T]
+    [HasLeftDual R] (g : Y ⊗ T ⟶ S) (f : S ⟶ Y ⊗ T) (g' : Z ⊗ R ⟶ T) (f' : T ⟶ Z ⊗ R) :
     μ F Y Z ▷ (F.obj R ⊗ V ⊗ F.obj (ᘁR : C)) ≫
         coinductionTerm k F V ((α_ Y Z R).hom ≫ Y ◁ g' ≫ g) (f ≫ Y ◁ f' ≫ (α_ Y Z R).inv) =
       (α_ _ _ _).hom ≫ F.obj Y ◁ coinductionTerm k F V g' f' ≫ (α_ _ _ _).inv ≫
@@ -297,27 +208,28 @@ theorem whiskerRight_μ_comp_coinductionTerm_tensor {Y Z S T R : C} (g : Y ⊗ T
       (α_ _ _ _).hom ≫ F.obj Y ◁ (μ F Z R ≫ F.map g') ≫ (μ F Y T ≫ F.map g) := by
     rw [F.map_comp, F.map_comp, LaxMonoidal.associativity_assoc, MonoidalCategory.whiskerLeft_comp,
       Category.assoc, μ_natural_right_assoc]
-  have hr : F.map (coinductionMate k (Y ⊗ Z) (f ≫ Y ◁ f' ≫ (α_ Y Z R).inv)) ≫
-      δ F (ᘁS : C) (Y ⊗ Z) = (F.map (coinductionMate k Z f') ≫ δ F (ᘁT : C) Z) ≫
-        (F.map (coinductionMate k Y f) ≫ δ F (ᘁS : C) Y) ▷ F.obj Z ≫ (α_ _ _ _).hom ≫
-          F.obj (ᘁS : C) ◁ μ F Y Z := by
-    rw [coinductionMate_tensor, F.map_comp, F.map_comp, Category.assoc, Category.assoc,
-      map_associator]
+  have hr : F.map (uncorotateEquiv HasLeftDual.exact HasLeftDual.exact
+      (f ≫ Y ◁ f' ≫ (α_ Y Z R).inv)) ≫ δ F (ᘁS : C) (Y ⊗ Z) =
+        (F.map (uncorotateEquiv HasLeftDual.exact HasLeftDual.exact f') ≫ δ F (ᘁT : C) Z) ≫
+          (F.map (uncorotateEquiv HasLeftDual.exact HasLeftDual.exact f) ≫ δ F (ᘁS : C) Y) ▷
+            F.obj Z ≫ (α_ _ _ _).hom ≫ F.obj (ᘁS : C) ◁ μ F Y Z := by
+    rw [ExactPairing.uncorotateEquiv_tensor _ HasLeftDual.exact, F.map_comp, F.map_comp,
+      Category.assoc, Category.assoc, map_associator]
     simp
   rw [coinductionTerm_apply, coinductionTerm_apply, coinductionTerm_apply, hr]
   exact coinductionTerm_tensor_aux _ _ _ _ _ _ hl
 
 /-- At the unit object, `coinductionTerm` of the left unitor and its inverse is the composite of
 the unitors, conjugated by the unit of `F`. -/
-theorem whiskerRight_ε_comp_coinductionTerm_leftUnitor (A : C) :
+theorem whiskerRight_ε_comp_coinductionTerm_leftUnitor (A : C) [HasLeftDual A] :
     ε F ▷ (F.obj A ⊗ V ⊗ F.obj (ᘁA : C)) ≫ coinductionTerm k F V (λ_ A).hom (λ_ A).inv =
       (λ_ _).hom ≫ (ρ_ _).inv ≫ (F.obj A ⊗ V ⊗ F.obj (ᘁA : C)) ◁ ε F := by
   have hl : ε F ▷ F.obj A ≫ μ F (𝟙_ C) A ≫ F.map (λ_ A).hom = (λ_ (F.obj A)).hom :=
     (LaxMonoidal.left_unitality F A).symm
-  have hr : F.map (coinductionMate k (𝟙_ C) (λ_ A).inv) ≫ δ F (ᘁA : C) (𝟙_ C) =
-      (ρ_ (F.obj (ᘁA : C))).inv ≫ F.obj (ᘁA : C) ◁ ε F := by
-    rw [coinductionMate_leftUnitor_inv, map_rightUnitor_inv, Category.assoc, Category.assoc, μ_δ,
-      Category.comp_id]
+  have hr : F.map (uncorotateEquiv HasLeftDual.exact HasLeftDual.exact (λ_ A).inv) ≫
+      δ F (ᘁA : C) (𝟙_ C) = (ρ_ (F.obj (ᘁA : C))).inv ≫ F.obj (ᘁA : C) ◁ ε F := by
+    rw [ExactPairing.uncorotateEquiv_leftUnitor_inv, map_rightUnitor_inv, Category.assoc,
+      Category.assoc, μ_δ, Category.comp_id]
   rw [coinductionTerm_apply, hr]
   calc
     _ = 𝟙 _ ⊗≫ (ε F ▷ F.obj A ≫ μ F (𝟙_ C) A ≫ F.map (λ_ A).hom) ▷ V ▷ F.obj (ᘁA : C) ⊗≫
@@ -331,8 +243,8 @@ section Fusion
 
 variable (k : Type w) [Field k] [IsAlgClosed k]
 variable {C : Type u₁} [Category.{v₁} C] [Abelian C] [CategoryTheory.Linear k C]
-  [MonoidalCategory C] [MonoidalPreadditive C] [MonoidalLinear k C] [LeftRigidCategory C]
-  [IsFiniteSemisimpleCategory C] [∀ X Y : C, FiniteDimensional k (X ⟶ Y)]
+  [MonoidalCategory C] [LeftRigidCategory C] [IsFiniteSemisimpleCategory C]
+  [∀ X Y : C, FiniteDimensional k (X ⟶ Y)]
 variable {D : Type u₂} [Category.{v₂} D] [Preadditive D] [CategoryTheory.Linear k D]
   [MonoidalCategory D] [MonoidalPreadditive D] [MonoidalLinear k D]
 variable (F : C ⥤ D) [F.Monoidal] [F.Additive] [F.Linear k] (V : D)
@@ -387,7 +299,8 @@ variable [Fintype (SimpleClasses C)]
 
 /-- The components of the inverse half-braiding at `Y ⊗ Z`, after the tensorator of `F`, are
 composites of those at `Z` and at `Y`, summed over the intermediate simple class. -/
-theorem whiskerRight_μ_comp_coinductionβComponent_tensor (Y Z : C) (S R : SimpleClasses C) :
+theorem whiskerRight_μ_comp_coinductionβComponent_tensor [MonoidalPreadditive C] (Y Z : C)
+    (S R : SimpleClasses C) :
     μ F Y Z ▷ (F.obj R.repr ⊗ V ⊗ F.obj (ᘁR.repr : C)) ≫ coinductionβComponent k F V (Y ⊗ Z) S R =
       ∑ T, (α_ _ _ _).hom ≫ F.obj Y ◁ coinductionβComponent k F V Z T R ≫ (α_ _ _ _).inv ≫
         coinductionβComponent k F V Y S T ▷ F.obj Z ≫ (α_ _ _ _).hom ≫
@@ -424,7 +337,7 @@ theorem whiskerLeft_ι_coinductionβInv_whiskerRight_π (U : C) (S T : SimpleCla
   biproduct.whiskerLeft_ι_sum_sum_whiskerRight_π
     (fun T S ↦ coinductionβComponent k F V U S T) T S
 
-omit [IsAlgClosed k] [MonoidalPreadditive C] [MonoidalLinear k C] [IsFiniteSemisimpleCategory C]
+omit [IsAlgClosed k] [IsFiniteSemisimpleCategory C]
   [∀ X Y : C, FiniteDimensional k (X ⟶ Y)] [CategoryTheory.Linear k D] [MonoidalLinear k D]
   [F.Monoidal] [F.Additive] [F.Linear k] in
 /-- Morphisms `Y ⊗ coinductionObj F V ⟶ coinductionObj F V' ⊗ Y'` are determined by their
@@ -450,7 +363,7 @@ theorem coinductionβInv_naturality {U U' : C} (f : U ⟶ U') :
 
 /-- The inverse half-braiding of `coinductionObj F V` is compatible with the tensorator of
 `F`. -/
-theorem coinductionβInv_tensor (Y Z : C) :
+theorem coinductionβInv_tensor [MonoidalPreadditive C] (Y Z : C) :
     μ F Y Z ▷ coinductionObj F V ≫ coinductionβInv k F V (Y ⊗ Z) =
       (α_ _ _ _).hom ≫ F.obj Y ◁ coinductionβInv k F V Z ≫ (α_ _ _ _).inv ≫
         coinductionβInv k F V Y ▷ F.obj Z ≫ (α_ _ _ _).hom ≫
@@ -496,7 +409,7 @@ theorem whiskerLeft_coinductionMap_comp_coinductionβInv {V' : D} (h : V ⟶ V')
     MonoidalCategory.comp_whiskerRight, whiskerLeft_ι_coinductionβInv_whiskerRight_π_assoc,
     whiskerLeft_comp_coinductionβComponent]
 
-variable [RightRigidCategory C]
+variable [RightRigidCategory C] [MonoidalPreadditive C]
 
 /-- The half-braiding relative to `F` of `coinductionObj F V = ⨁ S, F S ⊗ V ⊗ F (ᘁS)`. Its inverse
 components are `coinductionβInv k F V`, and its components are obtained from them using right

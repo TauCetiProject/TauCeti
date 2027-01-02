@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.Center.Induction.Basic
+public import TauCeti.CategoryTheory.Monoidal.Center.Relative.Induction.Term
 public import TauCeti.CategoryTheory.Monoidal.Center.Relative.OfHom
 public import TauCeti.CategoryTheory.Monoidal.Center.Relative.Preadditive
+public import TauCeti.CategoryTheory.Semisimple.DualBasis
 
 /-!
 # Induction into the centre of a tensor functor
@@ -16,8 +17,8 @@ Let `C` be a rigid, `k`-linear, finite semisimple abelian monoidal category over
 closed field `k`, with finitely many simple classes and finite-dimensional morphism spaces, as a
 fusion category is (simplicity of the unit is not needed). Let `D` be a `k`-linear monoidal
 category with bilinear tensor product and finite biproducts, which need be neither rigid nor
-abelian, and let
-`F : C ⥤ D` be a strong monoidal, additive, `k`-linear functor. For `V : D` the object
+abelian, and let `F : C ⥤ D` be a strong monoidal, additive, `k`-linear functor. The tensor product
+of `C` is not assumed to be `k`-bilinear. For `V : D` the object
 
 `I_F V = ⨁ S, F S ⊗ V ⊗ F Sᘁ`,
 
@@ -37,7 +38,7 @@ of `T` is, up to associators,
 `∑ i, (F bᵢ ≫ δ) ▷ V ▷ F Sᘁ ▷ F U ≫ F U ◁ F T ◁ V ◁ (μ ≫ F m(bᵢ*))`,
 
 where `bᵢ` runs over a basis of `S ⟶ U ⊗ T` in `C`, `bᵢ*` over the dual basis of `U ⊗ T ⟶ S`,
-`m(g) : Sᘁ ⊗ U ⟶ Tᘁ` is the mate `CategoryTheory.Center.inductionMate` of `g`, and `μ` and `δ`
+`m(g) : Sᘁ ⊗ U ⟶ Tᘁ` is the mate `CategoryTheory.ExactPairing.unrotateEquiv` of `g`, and `μ` and `δ`
 are the tensor comparisons of `F`. The dual bases live in `C`, so the arguments for the Drinfeld
 centre apply: naturality in `U` is the naturality of the canonical element `∑ i, bᵢ* ⊗ bᵢ`, and
 compatibility with the tensorator of `F` follows from the computation of the canonical element of
@@ -47,8 +48,9 @@ invertible (`CategoryTheory.Functor.RelativeHalfBraiding.ofHom`).
 
 ## Main declarations
 
-* `CategoryTheory.Functor.RelativeCenter.inductionTerm`: the `k`-bilinear building block of the
-  half-braiding, with its naturality, tensor and unit identities;
+The summands `CategoryTheory.Functor.RelativeCenter.inductionTerm` of the half-braiding and their
+laws are in `TauCeti.CategoryTheory.Monoidal.Center.Relative.Induction.Term`.
+
 * `CategoryTheory.Functor.RelativeCenter.inductionβComponent`: the components of the
   half-braiding, independent of the chosen basis by
   `CategoryTheory.Functor.RelativeCenter.inductionβComponent_eq`;
@@ -80,174 +82,12 @@ universe w v₁ v₂ u₁ u₂
 
 namespace CategoryTheory.Functor.RelativeCenter
 
-/-!
-### A string-diagram identity
-
-The compatibility of `inductionTerm` with the tensorator of `F` reduces to the following identity
-in `D`, stated for arbitrary morphisms standing for the images of the basis elements and of their
-mates, and for the tensorator.
--/
-
-section Coherence
-
-variable {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D]
-
-private theorem inductionTerm_tensor_aux {V A A' B B' R R' Y Z M : D} (p : A ⟶ Y ⊗ B)
-    (p' : B ⟶ Z ⊗ R) (q : A' ⊗ Y ⟶ B') (q' : B' ⊗ Z ⟶ R') (m : Y ⊗ Z ⟶ M) (q'' : A' ⊗ M ⟶ R')
-    (hq : A' ◁ m ≫ q'' = (α_ _ _ _).inv ≫ q ▷ Z ≫ q') :
-    (A ⊗ V ⊗ A') ◁ m ≫ (𝟙 _ ⊗≫ (p ≫ Y ◁ p' ≫ (α_ Y Z R).inv ≫ m ▷ R) ▷ V ▷ A' ▷ M ⊗≫
-        M ◁ R ◁ V ◁ q'') =
-      (α_ _ _ _).inv ≫ (𝟙 _ ⊗≫ p ▷ V ▷ A' ▷ Y ⊗≫ Y ◁ B ◁ V ◁ q) ▷ Z ≫ (α_ _ _ _).hom ≫
-        Y ◁ (𝟙 _ ⊗≫ p' ▷ V ▷ B' ▷ Z ⊗≫ Z ◁ R ◁ V ◁ q') ≫ (α_ _ _ _).inv ≫
-        m ▷ (R ⊗ V ⊗ R') := by
-  calc
-    _ = 𝟙 _ ⊗≫ (A ◁ ((V ⊗ A') ◁ m) ≫ (p ≫ Y ◁ p' ≫ (α_ Y Z R).inv) ▷ ((V ⊗ A') ⊗ M)) ⊗≫
-          (m ▷ (R ⊗ V ⊗ A' ⊗ M) ≫ M ◁ R ◁ V ◁ q'') := by
-      monoidal
-    _ = 𝟙 _ ⊗≫ (p ≫ Y ◁ p' ≫ (α_ Y Z R).inv) ▷ ((V ⊗ A') ⊗ (Y ⊗ Z)) ⊗≫
-          ((Y ⊗ Z) ⊗ R) ◁ ((V ⊗ A') ◁ m) ⊗≫ (m ▷ (R ⊗ V ⊗ A' ⊗ M) ≫ M ◁ R ◁ V ◁ q'') := by
-      rw [whisker_exchange]; monoidal
-    _ = 𝟙 _ ⊗≫ (p ≫ Y ◁ p' ≫ (α_ Y Z R).inv) ▷ ((V ⊗ A') ⊗ (Y ⊗ Z)) ⊗≫
-          (Y ⊗ Z) ◁ R ◁ V ◁ (A' ◁ m ≫ q'') ⊗≫ m ▷ (R ⊗ V ⊗ R') := by
-      rw [← whisker_exchange]; monoidal
-    _ = 𝟙 _ ⊗≫ p ▷ V ▷ A' ▷ Y ▷ Z ⊗≫
-          Y ◁ (p' ▷ (V ⊗ (A' ⊗ Y) ⊗ Z) ≫ (Z ⊗ R) ◁ (V ◁ (q ▷ Z))) ⊗≫ Y ◁ Z ◁ R ◁ V ◁ q' ⊗≫
-          m ▷ (R ⊗ V ⊗ R') := by
-      rw [hq]; monoidal
-    _ = _ := by rw [← whisker_exchange]; monoidal
-
-end Coherence
-
-section Term
-
-variable (k : Type w) [Field k]
-variable {C : Type u₁} [Category.{v₁} C] [Preadditive C] [CategoryTheory.Linear k C]
-  [MonoidalCategory C] [MonoidalPreadditive C] [MonoidalLinear k C] [RightRigidCategory C]
-variable {D : Type u₂} [Category.{v₂} D] [Preadditive D] [CategoryTheory.Linear k D]
-  [MonoidalCategory D] [MonoidalPreadditive D] [MonoidalLinear k D]
-variable (F : C ⥤ D) [F.Monoidal] [F.Additive] [F.Linear k] (V : D)
-
-/-- The building block of the half-braiding of the induced object: for `g : Y ⊗ B ⟶ A` and
-`f : A ⟶ Y' ⊗ B` in `C`, the morphism `(F A ⊗ V ⊗ F Aᘁ) ⊗ F Y ⟶ F Y' ⊗ F B ⊗ V ⊗ F Bᘁ` of `D`
-which applies the image of `f` to `F A` and the image of the mate `Aᘁ ⊗ Y ⟶ Bᘁ` of `g`
-(`CategoryTheory.Center.inductionMate`) to the remaining factors, through the tensor comparisons
-of `F`. It is `k`-bilinear in `g` and `f`. -/
-def inductionTerm {A B Y Y' : C} :
-    (Y ⊗ B ⟶ A) →ₗ[k] (A ⟶ Y' ⊗ B) →ₗ[k]
-      ((F.obj A ⊗ V ⊗ F.obj Aᘁ) ⊗ F.obj Y ⟶ F.obj Y' ⊗ F.obj B ⊗ V ⊗ F.obj Bᘁ) :=
-  LinearMap.mk₂ k (fun g f ↦ 𝟙 _ ⊗≫ (F.map f ≫ δ F Y' B) ▷ V ▷ F.obj Aᘁ ▷ F.obj Y ⊗≫
-      F.obj Y' ◁ F.obj B ◁ V ◁ (μ F Aᘁ Y ≫ F.map (Center.inductionMate k Y g)))
-    (fun g₁ g₂ f ↦ by simp [monoidalComp])
-    (fun c g f ↦ by simp [monoidalComp])
-    (fun g f₁ f₂ ↦ by simp [monoidalComp])
-    (fun c g f ↦ by simp [monoidalComp])
-
-/-- `inductionTerm` applies the image of `f` to `F A` and the image of the mate of `g` to
-`F Aᘁ ⊗ F Y`. -/
-theorem inductionTerm_apply {A B Y Y' : C} (g : Y ⊗ B ⟶ A) (f : A ⟶ Y' ⊗ B) :
-    inductionTerm k F V g f = 𝟙 _ ⊗≫ (F.map f ≫ δ F Y' B) ▷ V ▷ F.obj Aᘁ ▷ F.obj Y ⊗≫
-      F.obj Y' ◁ F.obj B ◁ V ◁ (μ F Aᘁ Y ≫ F.map (Center.inductionMate k Y g)) :=
-  (rfl)
-
-/-- `inductionTerm` is natural in the object braided past from the left. -/
-theorem whiskerLeft_comp_inductionTerm {A B Y Y₁ Y' : C} (h : Y ⟶ Y₁) (g : Y₁ ⊗ B ⟶ A)
-    (f : A ⟶ Y' ⊗ B) :
-    (F.obj A ⊗ V ⊗ F.obj Aᘁ) ◁ F.map h ≫ inductionTerm k F V g f =
-      inductionTerm k F V (h ▷ B ≫ g) f := by
-  rw [inductionTerm_apply, inductionTerm_apply, ← Center.whiskerLeft_comp_inductionMate,
-    F.map_comp, ← μ_natural_right_assoc]
-  calc
-    _ = 𝟙 _ ⊗≫ ((F.obj A ⊗ V ⊗ F.obj Aᘁ) ◁ F.map h ≫
-          ((F.map f ≫ δ F Y' B) ▷ (V ⊗ F.obj Aᘁ)) ▷ F.obj Y₁) ⊗≫
-          F.obj Y' ◁ F.obj B ◁ V ◁ (μ F Aᘁ Y₁ ≫ F.map (Center.inductionMate k Y₁ g)) := by
-      monoidal
-    _ = _ := by rw [whisker_exchange]; monoidal
-
-/-- `inductionTerm` is natural in the object braided past to the right. -/
-theorem inductionTerm_comp_whiskerRight {A B Y Y' Y'' : C} (g : Y ⊗ B ⟶ A) (f : A ⟶ Y' ⊗ B)
-    (h : Y' ⟶ Y'') :
-    inductionTerm k F V g f ≫ F.map h ▷ (F.obj B ⊗ V ⊗ F.obj Bᘁ) =
-      inductionTerm k F V g (f ≫ h ▷ B) := by
-  rw [inductionTerm_apply, inductionTerm_apply, F.map_comp, Category.assoc, ← δ_natural_left]
-  calc
-    _ = 𝟙 _ ⊗≫ (F.map f ≫ δ F Y' B) ▷ V ▷ F.obj Aᘁ ▷ F.obj Y ⊗≫
-          (F.obj Y' ◁ (F.obj B ◁ V ◁ (μ F Aᘁ Y ≫ F.map (Center.inductionMate k Y g))) ≫
-            F.map h ▷ (F.obj B ⊗ V ⊗ F.obj Bᘁ)) := by
-      monoidal
-    _ = _ := by rw [whisker_exchange]; monoidal
-
-/-- `inductionTerm` is natural in `V`. -/
-theorem whiskerRight_comp_inductionTerm {V' : D} (h : V ⟶ V') {A B Y Y' : C} (g : Y ⊗ B ⟶ A)
-    (f : A ⟶ Y' ⊗ B) :
-    (F.obj A ◁ h ▷ F.obj Aᘁ) ▷ F.obj Y ≫ inductionTerm k F V' g f =
-      inductionTerm k F V g f ≫ F.obj Y' ◁ F.obj B ◁ h ▷ F.obj Bᘁ := by
-  rw [inductionTerm_apply, inductionTerm_apply]
-  calc
-    _ = 𝟙 _ ⊗≫ (F.obj A ◁ (h ▷ (F.obj Aᘁ ⊗ F.obj Y)) ≫
-          (F.map f ≫ δ F Y' B) ▷ (V' ⊗ F.obj Aᘁ ⊗ F.obj Y)) ⊗≫
-          F.obj Y' ◁ F.obj B ◁ V' ◁ (μ F Aᘁ Y ≫ F.map (Center.inductionMate k Y g)) ⊗≫ 𝟙 _ := by
-      monoidal
-    _ = 𝟙 _ ⊗≫ (F.map f ≫ δ F Y' B) ▷ V ▷ F.obj Aᘁ ▷ F.obj Y ⊗≫
-          F.obj Y' ◁ F.obj B ◁ (h ▷ (F.obj Aᘁ ⊗ F.obj Y) ≫
-            V' ◁ (μ F Aᘁ Y ≫ F.map (Center.inductionMate k Y g))) ⊗≫ 𝟙 _ := by
-      rw [whisker_exchange]; monoidal
-    _ = _ := by rw [← whisker_exchange]; monoidal
-
-/-- `inductionTerm` of composites through `Y ⊗ T` and `Z ⊗ R` is the composite of the terms for
-`Y` and for `Z`, through the tensorator of `F`. -/
-theorem whiskerLeft_μ_comp_inductionTerm_tensor {Y Z S T R : C} (g : Y ⊗ T ⟶ S) (f : S ⟶ Y ⊗ T)
-    (g' : Z ⊗ R ⟶ T) (f' : T ⟶ Z ⊗ R) :
-    (F.obj S ⊗ V ⊗ F.obj Sᘁ) ◁ μ F Y Z ≫
-        inductionTerm k F V ((α_ Y Z R).hom ≫ Y ◁ g' ≫ g) (f ≫ Y ◁ f' ≫ (α_ Y Z R).inv) =
-      (α_ _ _ _).inv ≫ inductionTerm k F V g f ▷ F.obj Z ≫ (α_ _ _ _).hom ≫
-        F.obj Y ◁ inductionTerm k F V g' f' ≫ (α_ _ _ _).inv ≫
-        μ F Y Z ▷ (F.obj R ⊗ V ⊗ F.obj Rᘁ) := by
-  have hl : F.map (f ≫ Y ◁ f' ≫ (α_ Y Z R).inv) ≫ δ F (Y ⊗ Z) R =
-      (F.map f ≫ δ F Y T) ≫ F.obj Y ◁ (F.map f' ≫ δ F Z R) ≫ (α_ _ _ _).inv ≫
-        μ F Y Z ▷ F.obj R := by
-    simp only [Functor.map_comp, map_whiskerLeft, map_associator_inv, Category.assoc, μ_δ,
-      μ_δ_assoc, Category.comp_id, MonoidalCategory.whiskerLeft_comp]
-  have hr : F.obj Sᘁ ◁ μ F Y Z ≫ μ F Sᘁ (Y ⊗ Z) ≫
-      F.map (Center.inductionMate k (Y ⊗ Z) ((α_ Y Z R).hom ≫ Y ◁ g' ≫ g)) =
-      (α_ _ _ _).inv ≫ (μ F Sᘁ Y ≫ F.map (Center.inductionMate k Y g)) ▷ F.obj Z ≫
-        μ F Tᘁ Z ≫ F.map (Center.inductionMate k Z g') := by
-    rw [Center.inductionMate_tensor, F.map_comp, F.map_comp, LaxMonoidal.associativity_inv_assoc,
-      ← μ_natural_left_assoc]
-    simp
-  rw [inductionTerm_apply, inductionTerm_apply, inductionTerm_apply, hl]
-  exact inductionTerm_tensor_aux _ _ _ _ _ _ hr
-
-/-- At the unit object, `inductionTerm` of the left unitor and its inverse is the composite of the
-unitors, conjugated by the unit of `F`. -/
-theorem whiskerLeft_ε_comp_inductionTerm_leftUnitor (A : C) :
-    (F.obj A ⊗ V ⊗ F.obj Aᘁ) ◁ ε F ≫ inductionTerm k F V (λ_ A).hom (λ_ A).inv =
-      (ρ_ _).hom ≫ (λ_ _).inv ≫ ε F ▷ (F.obj A ⊗ V ⊗ F.obj Aᘁ) := by
-  have hl : F.map (λ_ A).inv ≫ δ F (𝟙_ C) A = (λ_ (F.obj A)).inv ≫ ε F ▷ F.obj A := by
-    simp only [map_leftUnitor_inv, Category.assoc, μ_δ, Category.comp_id]
-  have hr : F.obj Aᘁ ◁ ε F ≫ μ F Aᘁ (𝟙_ C) ≫ F.map (Center.inductionMate k (𝟙_ C) (λ_ A).hom) =
-      (ρ_ (F.obj Aᘁ)).hom := by
-    rw [Center.inductionMate_leftUnitor, LaxMonoidal.right_unitality]
-  rw [inductionTerm_apply, hl]
-  calc
-    _ = 𝟙 _ ⊗≫ (𝟙_ D ◁ (F.obj A ⊗ V ⊗ F.obj Aᘁ) ◁ ε F ≫
-          ε F ▷ ((F.obj A ⊗ V ⊗ F.obj Aᘁ) ⊗ F.obj (𝟙_ C))) ⊗≫
-          F.obj (𝟙_ C) ◁ F.obj A ◁ V ◁ (μ F Aᘁ (𝟙_ C) ≫
-            F.map (Center.inductionMate k (𝟙_ C) (λ_ A).hom)) := by
-      monoidal
-    _ = 𝟙 _ ⊗≫ ε F ▷ (F.obj A ⊗ V ⊗ F.obj Aᘁ) ⊗≫
-          F.obj (𝟙_ C) ◁ F.obj A ◁ V ◁ (F.obj Aᘁ ◁ ε F ≫ μ F Aᘁ (𝟙_ C) ≫
-            F.map (Center.inductionMate k (𝟙_ C) (λ_ A).hom)) := by
-      rw [whisker_exchange]; monoidal
-    _ = _ := by rw [hr]; monoidal
-
-end Term
-
 section Fusion
 
 variable (k : Type w) [Field k] [IsAlgClosed k]
 variable {C : Type u₁} [Category.{v₁} C] [Abelian C] [CategoryTheory.Linear k C]
-  [MonoidalCategory C] [MonoidalPreadditive C] [MonoidalLinear k C] [RightRigidCategory C]
-  [IsFiniteSemisimpleCategory C] [∀ X Y : C, FiniteDimensional k (X ⟶ Y)]
+  [MonoidalCategory C] [RightRigidCategory C] [IsFiniteSemisimpleCategory C]
+  [∀ X Y : C, FiniteDimensional k (X ⟶ Y)]
 variable {D : Type u₂} [Category.{v₂} D] [Preadditive D] [CategoryTheory.Linear k D]
   [MonoidalCategory D] [MonoidalPreadditive D] [MonoidalLinear k D]
 variable (F : C ⥤ D) [F.Monoidal] [F.Additive] [F.Linear k] (V : D)
@@ -300,7 +140,8 @@ variable [Fintype (SimpleClasses C)]
 
 /-- The components of the half-braiding at `Y ⊗ Z`, after the tensorator of `F`, are composites of
 those at `Y` and at `Z`, summed over the intermediate simple class. -/
-theorem whiskerLeft_μ_comp_inductionβComponent_tensor (Y Z : C) (S R : SimpleClasses C) :
+theorem whiskerLeft_μ_comp_inductionβComponent_tensor [MonoidalPreadditive C] (Y Z : C)
+    (S R : SimpleClasses C) :
     (F.obj S.repr ⊗ V ⊗ F.obj S.reprᘁ) ◁ μ F Y Z ≫ inductionβComponent k F V (Y ⊗ Z) S R =
       ∑ T, (α_ _ _ _).inv ≫ inductionβComponent k F V Y S T ▷ F.obj Z ≫ (α_ _ _ _).hom ≫
         F.obj Y ◁ inductionβComponent k F V Z T R ≫ (α_ _ _ _).inv ≫
@@ -335,7 +176,7 @@ theorem ι_whiskerRight_inductionβHom_whiskerLeft_π (U : C) (S T : SimpleClass
       F.obj U ◁ biproduct.π (inductionSummand F V) T = inductionβComponent k F V U S T :=
   biproduct.ι_whiskerRight_sum_sum_whiskerLeft_π _ S T
 
-omit [IsAlgClosed k] [MonoidalPreadditive C] [MonoidalLinear k C] [IsFiniteSemisimpleCategory C]
+omit [IsAlgClosed k] [IsFiniteSemisimpleCategory C]
   [∀ X Y : C, FiniteDimensional k (X ⟶ Y)] [CategoryTheory.Linear k D] [MonoidalLinear k D]
   [F.Monoidal] [F.Additive] [F.Linear k] in
 /-- Morphisms `inductionObj F V ⊗ Y ⟶ Y' ⊗ inductionObj F V'` are determined by their
@@ -360,7 +201,7 @@ theorem inductionβHom_naturality {U U' : C} (f : U ⟶ U') :
     whiskerLeft_comp_inductionβComponent]
 
 /-- The half-braiding of `inductionObj F V` is compatible with the tensorator of `F`. -/
-theorem inductionβHom_tensor (Y Z : C) :
+theorem inductionβHom_tensor [MonoidalPreadditive C] (Y Z : C) :
     inductionObj F V ◁ μ F Y Z ≫ inductionβHom k F V (Y ⊗ Z) =
       (α_ _ _ _).inv ≫ inductionβHom k F V Y ▷ F.obj Z ≫ (α_ _ _ _).hom ≫
         F.obj Y ◁ inductionβHom k F V Z ≫ (α_ _ _ _).inv ≫ μ F Y Z ▷ inductionObj F V := by
@@ -405,7 +246,7 @@ theorem inductionMap_whiskerRight_comp_inductionβHom {V' : D} (h : V ⟶ V') (U
     MonoidalCategory.whiskerLeft_comp, ι_whiskerRight_inductionβHom_whiskerLeft_π_assoc,
     whiskerRight_comp_inductionβComponent]
 
-variable [LeftRigidCategory C]
+variable [LeftRigidCategory C] [MonoidalPreadditive C]
 
 /-- The half-braiding relative to `F` of `inductionObj F V = ⨁ S, F S ⊗ V ⊗ F Sᘁ`. Its components
 are `inductionβHom k F V`, and its inverse components are obtained from them using left duals

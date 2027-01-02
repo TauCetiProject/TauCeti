@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Center.Relative.Coinduction.Basic
+import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.Bending
 
 /-!
 # The left adjunction for coinduction into the centre of a tensor functor
@@ -13,7 +14,8 @@ public import TauCeti.CategoryTheory.Monoidal.Center.Relative.Coinduction.Basic
 Let `C` be a fusion category over an algebraically closed field `k`: a rigid, `k`-linear, finite
 semisimple abelian monoidal category with simple unit, finitely many simple classes and
 finite-dimensional morphism spaces. Let `D` be a `k`-linear monoidal category with bilinear tensor
-product and finite biproducts, and `F : C ⥤ D` a strong monoidal, additive, `k`-linear functor. In
+product and finite biproducts, and `F : C ⥤ D` a strong monoidal, additive, `k`-linear functor. The
+tensor product of `C` need only be additive in each variable. In
 `TauCeti.CategoryTheory.Monoidal.Center.Relative.Coinduction.Basic` the coinduction functor
 `Functor.RelativeCenter.coinduction k F : D ⥤ Z(F)` sends `V` to `⨁ S, F S ⊗ V ⊗ F (ᘁS)` with a
 half-braiding built from dual bases of the spaces `S ⟶ U ⊗ T` of `C`. This file shows that it is
@@ -35,7 +37,7 @@ the left rigid structure, so, unlike for the left adjunction of induction into t
 counit commutes with the half-braidings because of the completeness relation
 `∑ bᵢ* ≫ bᵢ = 𝟙 (U ⊗ T)`, summed over the simple classes `S` and dual bases `bᵢ` of `S ⟶ U ⊗ T`:
 evaluating the mate `ᘁT ⟶ ᘁS ⊗ U` of `bᵢ` against `S`
-(`CategoryTheory.Functor.RelativeCenter.whiskerLeft_coinductionMate_comp_evaluation`) contracts
+(`CategoryTheory.ExactPairing.whiskerLeft_uncorotateEquiv_comp_evaluation`) contracts
 each summand of the inverse half-braiding of the coinduced object to the image of `bᵢ* ≫ bᵢ`. The
 triangle identities are zigzag identities: at `X` that of the pairing of `ᘁR` and `R ≅ 𝟙_ C`, and
 at coinduced objects that of the image pairing of `F (ᘁS)` and `F S`, since the component of the
@@ -68,6 +70,7 @@ noncomputable section
 
 open CategoryTheory MonoidalCategory Limits Module TauCeti Functor.LaxMonoidal
   Functor.OplaxMonoidal Functor.Monoidal
+open ExactPairing (uncorotateEquiv)
 
 universe w v₁ v₂ u₁ u₂
 
@@ -174,54 +177,31 @@ end Summand
 
 section Term
 
-variable (k : Type w) [Field k]
-variable {C : Type u₁} [Category.{v₁} C] [Preadditive C] [CategoryTheory.Linear k C]
-  [MonoidalCategory C] [MonoidalPreadditive C] [MonoidalLinear k C] [LeftRigidCategory C]
+variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
 variable {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D]
 variable {F : C ⥤ D} [F.Monoidal]
 
 /-- The left adjoint mate `ᘁu.hom : 𝟙_ C ⟶ ᘁR`, followed by the mate of `S ≅ S ⊗ R`, is the
 coevaluation of `(ᘁS, S)`. -/
-private theorem leftAdjointMate_comp_coinductionMate {R : C} (u : R ≅ 𝟙_ C) (S : C) :
-    (ᘁu.hom) ≫ coinductionMate k S ((ρ_ S).inv ≫ S ◁ u.inv) = η_ (ᘁS : C) S := by
-  -- The chosen left dual of the unit is the unit itself, with coevaluation `(ρ_ _).inv`.
-  have h : (ρ_ (ᘁ(𝟙_ C) : C)).inv ≫ (ᘁu.hom) ▷ 𝟙_ C = η_ (ᘁR : C) R ≫ (ᘁR : C) ◁ u.hom :=
-    coevaluation_comp_leftAdjointMate u.hom
-  rw [← cancel_mono (ρ_ _).inv, rightUnitor_inv_naturality, comp_whiskerRight, reassoc_of% h,
-    whisker_exchange, reassoc_of% coevaluation_comp_coinductionMate_whiskerRight k]
-  simp
+private theorem leftAdjointMate_comp_uncorotateEquiv {R : C} [HasLeftDual R] (u : R ≅ 𝟙_ C) (S : C)
+    [HasLeftDual S] :
+    (ᘁu.hom) ≫ uncorotateEquiv HasLeftDual.exact HasLeftDual.exact ((ρ_ S).inv ≫ S ◁ u.inv) =
+      η_ (ᘁS : C) S := by
+  -- The chosen left dual of the unit is the unit itself, with the self-pairing of the unit.
+  have h : ExactPairing.leftMate HasLeftDual.exact exactPairingUnit u.hom ≫
+      uncorotateEquiv HasLeftDual.exact HasLeftDual.exact ((ρ_ S).inv ≫ S ◁ u.inv) =
+        η_ (ᘁS : C) S := by
+    rw [ExactPairing.leftMate_comp_uncorotateEquiv, Category.assoc, whiskerLeft_inv_hom,
+      Category.comp_id, ExactPairing.uncorotateEquiv_rightUnitor_inv]
+  rw [leftAdjointMate_eq_leftMate]
+  exact h
 
-/-- The image under `F` of `whiskerLeft_coinductionMate_comp_evaluation`, after `g`. -/
-private theorem map_whiskerRight_comp_whiskerLeft_map_coinductionMate {U S T : C}
-    (g : U ⊗ T ⟶ S) (f : S ⟶ U ⊗ T) :
-    F.map g ▷ F.obj (ᘁT : C) ⊗≫
-        F.obj S ◁ (F.map (coinductionMate k U f) ≫ δ F (ᘁS : C) U) ⊗≫
-        (μ F S (ᘁS : C) ≫ F.map (ε_ (ᘁS : C) S) ≫ η F) ▷ F.obj U ⊗≫ 𝟙 (F.obj U) =
-      F.map (g ≫ f) ▷ F.obj (ᘁT : C) ⊗≫ δ F U T ▷ F.obj (ᘁT : C) ⊗≫
-        F.obj U ◁ (μ F T (ᘁT : C) ≫ F.map (ε_ (ᘁT : C) T) ≫ η F) ⊗≫ 𝟙 (F.obj U) := by
-  have hC : g ▷ (ᘁT : C) ≫ S ◁ coinductionMate k U f ≫ (α_ _ _ _).inv ≫
-      ε_ (ᘁS : C) S ▷ U ≫ (λ_ U).hom =
-        (g ≫ f) ▷ (ᘁT : C) ≫ (α_ _ _ _).hom ≫ U ◁ ε_ (ᘁT : C) T ≫ (ρ_ U).hom := by
-    rw [whiskerLeft_coinductionMate_comp_evaluation, comp_whiskerRight_assoc]
-  calc
-    _ = μ F (U ⊗ T) (ᘁT : C) ≫ F.map (g ▷ (ᘁT : C) ≫ S ◁ coinductionMate k U f ≫
-          (α_ _ _ _).inv ≫ ε_ (ᘁS : C) S ▷ U ≫ (λ_ U).hom) := by
-      simp only [Functor.map_comp, map_whiskerRight, map_whiskerLeft, map_associator_inv,
-        map_leftUnitor, Category.assoc, μ_δ_assoc]
-      monoidal
-    _ = μ F (U ⊗ T) (ᘁT : C) ≫ F.map ((g ≫ f) ▷ (ᘁT : C) ≫ (α_ _ _ _).hom ≫
-          U ◁ ε_ (ᘁT : C) T ≫ (ρ_ U).hom) := by
-      rw [hC]
-    _ = _ := by
-      simp only [Functor.map_comp, map_whiskerRight, map_whiskerLeft, map_associator,
-        map_rightUnitor, Category.assoc, μ_δ_assoc]
-      monoidal
-
+variable (k : Type w) [CommSemiring k]
+variable [Preadditive C] [CategoryTheory.Linear k C] [LeftRigidCategory C]
 variable [Preadditive D] [CategoryTheory.Linear k D] [MonoidalPreadditive D] [MonoidalLinear k D]
   [F.Additive] [F.Linear k]
 
-omit [CategoryTheory.Linear k C] [MonoidalPreadditive C] [MonoidalLinear k C]
-  [CategoryTheory.Linear k D] [MonoidalLinear k D] in
+omit [CategoryTheory.Linear k C] [CategoryTheory.Linear k D] [MonoidalLinear k D] [F.Linear k] in
 /-- `counitTerm` is additive in the endomorphism of `U ⊗ T`. -/
 private theorem counitTerm_sum {X : D} (b : F.RelativeHalfBraiding X) (U T : C) {ι : Type*}
     (s : Finset ι) (h : ι → (U ⊗ T ⟶ U ⊗ T)) :
@@ -234,26 +214,34 @@ followed by the `S`-component of the counit, is `counitTerm b U T (g ≫ f)`. -/
 private theorem coinductionTerm_comp_counitSummand {X : D} (b : F.RelativeHalfBraiding X)
     {U S T : C} (g : U ⊗ T ⟶ S) (f : S ⟶ U ⊗ T) :
     coinductionTerm k F X g f ≫ counitSummand b S ▷ F.obj U = counitTerm b U T (g ≫ f) := by
+  have hq := ExactPairing.whiskerLeft_uncorotateEquiv_comp_evaluation
+    (F.mapExactPairing (ᘁS : C) S) (F.mapExactPairing (ᘁT : C) T) (F.map f ≫ δ F U T)
+  have hm : F.map (uncorotateEquiv HasLeftDual.exact HasLeftDual.exact f) ≫ δ F (ᘁS : C) U =
+      uncorotateEquiv (F.mapExactPairing (ᘁS : C) S) (F.mapExactPairing (ᘁT : C) T)
+        (F.map f ≫ δ F U T) := by
+    rw [F.map_uncorotateEquiv, Category.assoc, μ_δ, Category.comp_id]
+  rw [← hm, mapExactPairing_evaluation, mapExactPairing_evaluation] at hq
   rw [coinductionTerm_apply]
+  generalize F.map (uncorotateEquiv HasLeftDual.exact HasLeftDual.exact f) ≫
+    δ F (ᘁS : C) U = q at hq ⊢
   calc
     _ = 𝟙 _ ⊗≫ (μ F U T ≫ F.map g) ▷ X ▷ F.obj (ᘁT : C) ⊗≫
-          ((F.obj S ⊗ X) ◁ (F.map (coinductionMate k U f) ≫ δ F (ᘁS : C) U) ≫
-            (b.β S).inv ▷ (F.obj (ᘁS : C) ⊗ F.obj U)) ⊗≫
+          ((F.obj S ⊗ X) ◁ q ≫ (b.β S).inv ▷ (F.obj (ᘁS : C) ⊗ F.obj U)) ⊗≫
           X ◁ (μ F S (ᘁS : C) ≫ F.map (ε_ (ᘁS : C) S) ≫ η F) ▷ F.obj U ⊗≫ 𝟙 _ := by
       simp only [counitSummand]; monoidal
     _ = 𝟙 _ ⊗≫ (μ F U T ▷ X ≫ F.map g ▷ X ≫ (b.β S).inv) ▷ F.obj (ᘁT : C) ⊗≫
-          X ◁ F.obj S ◁ (F.map (coinductionMate k U f) ≫ δ F (ᘁS : C) U) ⊗≫
+          X ◁ F.obj S ◁ q ⊗≫
           X ◁ (μ F S (ᘁS : C) ≫ F.map (ε_ (ᘁS : C) S) ≫ η F) ▷ F.obj U ⊗≫ 𝟙 _ := by
       rw [whisker_exchange]; monoidal
     _ = 𝟙 _ ⊗≫ (μ F U T ▷ X ≫ (b.β (U ⊗ T)).inv) ▷ F.obj (ᘁT : C) ⊗≫
-          X ◁ (F.map g ▷ F.obj (ᘁT : C) ⊗≫
-            F.obj S ◁ (F.map (coinductionMate k U f) ≫ δ F (ᘁS : C) U) ⊗≫
-            (μ F S (ᘁS : C) ≫ F.map (ε_ (ᘁS : C) S) ≫ η F) ▷ F.obj U ⊗≫ 𝟙 (F.obj U)) ⊗≫
-          𝟙 _ := by
+          X ◁ F.map g ▷ F.obj (ᘁT : C) ⊗≫
+          X ◁ (F.obj S ◁ q ≫ (α_ _ _ _).inv ≫
+            (μ F S (ᘁS : C) ≫ F.map (ε_ (ᘁS : C) S) ≫ η F) ▷ F.obj U) ⊗≫ 𝟙 _ := by
       rw [b.naturality_inv]; monoidal
     _ = _ := by
-      rw [map_whiskerRight_comp_whiskerLeft_map_coinductionMate]
-      simp only [counitTerm]; monoidal
+      rw [hq]
+      simp only [counitTerm, Functor.map_comp, comp_whiskerRight, MonoidalCategory.whiskerLeft_comp]
+      monoidal
 
 /-- At a coinduced object, the unit followed by the counit on the summand of `S` is the identity:
 `coinductionTerm` of `S ⊗ R ≅ S` and its inverse, after the unit summand of `R ≅ 𝟙_ C` and before
@@ -268,9 +256,10 @@ private theorem unitSummand_comp_coinductionTerm_comp_evaluation {R : C} (u : R 
   have hP : F.obj S ◁ (ε F ≫ F.map u.inv) ≫ μ F S R ≫ F.map (S ◁ u.hom ≫ (ρ_ S).hom) =
       (ρ_ (F.obj S)).hom := by
     simp
-  have hQ : (ε F ≫ F.map (ᘁu.hom)) ≫ F.map (coinductionMate k S ((ρ_ S).inv ≫ S ◁ u.inv)) ≫
-      δ F (ᘁS : C) S = ε F ≫ F.map (η_ (ᘁS : C) S) ≫ δ F (ᘁS : C) S := by
-    rw [Category.assoc, ← F.map_comp_assoc, leftAdjointMate_comp_coinductionMate]
+  have hQ : (ε F ≫ F.map (ᘁu.hom)) ≫
+      F.map (uncorotateEquiv HasLeftDual.exact HasLeftDual.exact ((ρ_ S).inv ≫ S ◁ u.inv)) ≫
+        δ F (ᘁS : C) S = ε F ≫ F.map (η_ (ᘁS : C) S) ≫ δ F (ᘁS : C) S := by
+    rw [Category.assoc, ← F.map_comp_assoc, leftAdjointMate_comp_uncorotateEquiv]
   -- The zigzag identity of the image pairing `(F (ᘁS), F S)`, with its coevaluation and
   -- evaluation unfolded to the comparisons of `F`.
   have hZ : (ε F ≫ F.map (η_ (ᘁS : C) S) ≫ δ F (ᘁS : C) S) ▷ F.obj (ᘁS : C) ≫ (α_ _ _ _).hom ≫
@@ -279,21 +268,21 @@ private theorem unitSummand_comp_coinductionTerm_comp_evaluation {R : C} (u : R 
     let := F.mapExactPairing (ᘁS : C) S
     have h := ExactPairing.evaluation_coevaluation (F.obj (ᘁS : C)) (F.obj S)
     rwa [Functor.mapExactPairing_coevaluation, Functor.mapExactPairing_evaluation] at h
+  simp only [unitSummand, coinductionTerm_apply]
+  generalize F.map (uncorotateEquiv HasLeftDual.exact HasLeftDual.exact ((ρ_ S).inv ≫ S ◁ u.inv)) ≫
+    δ F (ᘁS : C) S = q at hQ ⊢
   calc
     _ = 𝟙 _ ⊗≫ F.obj S ◁ (ε F ≫ F.map u.inv) ▷ V ▷ F.obj (ᘁS : C) ⊗≫
           ((F.obj S ⊗ F.obj R) ◁ V ◁ ((ε F ≫ F.map (ᘁu.hom)) ▷ F.obj (ᘁS : C)) ≫
             (μ F S R ≫ F.map (S ◁ u.hom ≫ (ρ_ S).hom)) ▷
               (V ⊗ F.obj (ᘁR : C) ⊗ F.obj (ᘁS : C))) ⊗≫
-          F.obj S ◁ V ◁ (F.map (coinductionMate k S ((ρ_ S).inv ≫ S ◁ u.inv)) ≫
-            δ F (ᘁS : C) S) ▷ F.obj (ᘁS : C) ⊗≫
+          F.obj S ◁ V ◁ q ▷ F.obj (ᘁS : C) ⊗≫
           F.obj S ◁ V ◁ F.obj (ᘁS : C) ◁ (μ F S (ᘁS : C) ≫ F.map (ε_ (ᘁS : C) S) ≫ η F) ⊗≫
           𝟙 _ := by
-      simp only [unitSummand, coinductionTerm_apply]; monoidal
+      monoidal
     _ = 𝟙 _ ⊗≫ (F.obj S ◁ (ε F ≫ F.map u.inv) ≫ μ F S R ≫ F.map (S ◁ u.hom ≫ (ρ_ S).hom)) ▷ V ▷
             F.obj (ᘁS : C) ⊗≫
-          F.obj S ◁ V ◁ (((ε F ≫ F.map (ᘁu.hom)) ≫
-            F.map (coinductionMate k S ((ρ_ S).inv ≫ S ◁ u.inv)) ≫ δ F (ᘁS : C) S) ▷
-              F.obj (ᘁS : C) ≫ (α_ _ _ _).hom ≫
+          F.obj S ◁ V ◁ (((ε F ≫ F.map (ᘁu.hom)) ≫ q) ▷ F.obj (ᘁS : C) ≫ (α_ _ _ _).hom ≫
             F.obj (ᘁS : C) ◁ (μ F S (ᘁS : C) ≫ F.map (ε_ (ᘁS : C) S) ≫ η F)) ⊗≫ 𝟙 _ := by
       rw [whisker_exchange]; monoidal
     _ = _ := by rw [hP, hQ, hZ]; monoidal
@@ -304,9 +293,8 @@ section Fusion
 
 variable (k : Type w) [Field k] [IsAlgClosed k]
 variable {C : Type u₁} [Category.{v₁} C] [Abelian C] [CategoryTheory.Linear k C]
-  [MonoidalCategory C] [MonoidalPreadditive C] [MonoidalLinear k C] [LeftRigidCategory C]
-  [IsFiniteSemisimpleCategory C] [∀ X Y : C, FiniteDimensional k (X ⟶ Y)]
-  [Fintype (SimpleClasses C)]
+  [MonoidalCategory C] [LeftRigidCategory C] [IsFiniteSemisimpleCategory C]
+  [∀ X Y : C, FiniteDimensional k (X ⟶ Y)] [Fintype (SimpleClasses C)]
 variable {D : Type u₂} [Category.{v₂} D] [Preadditive D] [CategoryTheory.Linear k D]
   [MonoidalCategory D] [MonoidalPreadditive D] [MonoidalLinear k D] [HasFiniteBiproducts D]
 variable {F : C ⥤ D} [F.Monoidal] [F.Additive] [F.Linear k]
@@ -316,8 +304,7 @@ variable {F : C ⥤ D} [F.Monoidal] [F.Additive] [F.Linear k]
 private def counitF {X : D} (b : F.RelativeHalfBraiding X) : coinductionObj F X ⟶ X :=
   biproduct.desc fun S ↦ counitSummand b S.repr
 
-omit [MonoidalPreadditive C] [IsFiniteSemisimpleCategory C] [MonoidalPreadditive D]
-  [F.Additive] in
+omit [IsFiniteSemisimpleCategory C] [MonoidalPreadditive D] [F.Additive] in
 @[reassoc]
 private theorem ι_counitF {X : D} (b : F.RelativeHalfBraiding X) (S : SimpleClasses C) :
     biproduct.ι (coinductionSummand F X) S ≫ counitF b = counitSummand b S.repr :=
@@ -336,8 +323,7 @@ private theorem whiskerLeft_counitF_comp_β_inv {X : D} (b : F.RelativeHalfBraid
   simp only [← counitTerm_sum]
   rw [sum_sum_homDual_comp_eq_id]
 
-omit [MonoidalPreadditive C] [IsFiniteSemisimpleCategory C] [MonoidalPreadditive D]
-  [F.Additive] in
+omit [IsFiniteSemisimpleCategory C] [MonoidalPreadditive D] [F.Additive] in
 /-- The counit is natural in morphisms commuting with the half-braidings. -/
 private theorem counitF_naturality {X X' : D} {b : F.RelativeHalfBraiding X}
     {b' : F.RelativeHalfBraiding X'} (f : X ⟶ X')
@@ -354,14 +340,12 @@ private def unitF (V : D) : V ⟶ coinductionObj F V :=
   unitSummand F (SimpleClasses.classOfReprIso (𝟙_ C)) V ≫
     biproduct.ι (coinductionSummand F V) (SimpleClasses.classOf (𝟙_ C))
 
-omit [MonoidalPreadditive C] [IsFiniteSemisimpleCategory C] [MonoidalPreadditive D]
-  [F.Additive] in
+omit [IsFiniteSemisimpleCategory C] [MonoidalPreadditive D] [F.Additive] in
 private theorem unitF_naturality {V V' : D} (h : V ⟶ V') :
     h ≫ unitF V' = unitF V ≫ coinductionMap F h := by
   rw [unitF, unitF, Category.assoc, biproduct.ι_map, unitSummand_naturality_assoc]
 
-omit [MonoidalPreadditive C] [IsFiniteSemisimpleCategory C] [MonoidalPreadditive D]
-  [F.Additive] in
+omit [IsFiniteSemisimpleCategory C] [MonoidalPreadditive D] [F.Additive] in
 private theorem unitF_comp_counitF {X : D} (b : F.RelativeHalfBraiding X) :
     unitF X ≫ counitF b = 𝟙 X := by
   rw [unitF, Category.assoc, ι_counitF, unitSummand_comp_counitSummand]
@@ -388,7 +372,7 @@ private theorem coinductionβComponent_classOf_tensorUnit_self (V : D) (S : Simp
     ((ρ_ S.repr).symm ≪≫ whiskerLeftIso S.repr (SimpleClasses.classOfReprIso (𝟙_ C)).symm)]
   simp
 
-variable [RightRigidCategory C]
+variable [RightRigidCategory C] [MonoidalPreadditive C]
 
 omit [Simple (𝟙_ C)] in
 /-- The counit commutes with the half-braidings. -/

@@ -68,6 +68,7 @@ public section
 noncomputable section
 
 open CategoryTheory CategoryTheory.Limits MonoidalCategory Module TauCeti
+open ExactPairing (unrotateEquiv)
 
 universe w v u
 
@@ -75,40 +76,20 @@ namespace CategoryTheory.Center
 
 attribute [local instance] Abelian.hasFiniteBiproducts
 
-section String
-
-variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
-variable (k : Type w) [Field k] [Preadditive C] [Linear k C] [MonoidalPreadditive C]
-  [MonoidalLinear k C]
-
-/-- **The string identity behind the normalization of the counit.** Closing up the composite of
-the Frobenius reciprocity `(S ⟶ U ⊗ T) → (Tᘁ ⟶ Sᘁ ⊗ U)` of `b` with the mate of `g` by the
-pairing of `Tᘁ` and `T` is closing up `b ≫ g` by the pairing of `Sᘁ` and `S`. -/
-private theorem coevaluation_comp_whiskerRight_evaluation {S T U : C} [ExactPairing Sᘁ S]
-    [ExactPairing Tᘁ T] (b : S ⟶ U ⊗ T) (g : U ⊗ T ⟶ S) :
-    η_ (Tᘁ : C) T ≫ (tensorLeftHomEquiv Tᘁ Sᘁ S U ((tensorRightHomEquiv S Tᘁ T U).symm b) ≫
-        inductionMate k U g) ▷ T ≫ ε_ T Tᘁ =
-      η_ (Sᘁ : C) S ≫ (Sᘁ : C) ◁ (b ≫ g) ≫ ε_ S Sᘁ := by
-  rw [comp_whiskerRight, Category.assoc, inductionMate_whiskerRight_evaluation,
-    coevaluation_whiskerRight_tensorLeftHomEquiv_assoc, Equiv.apply_symm_apply, whiskerLeft_comp,
-    Category.assoc]
-
-end String
-
 section Counit
 
-variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
 
 /-- The common prefix of the two sides of the compatibility of the counit with half-braidings:
 move `A` out of `S ⊗ A ⊗ Sᘁ` to the right of `Sᘁ`, then past `U`, with the half-braiding `b`. -/
-private def counitPrefix {A : C} (b : HalfBraiding A) (S U : C) :
+private def counitPrefix {A : C} (b : HalfBraiding A) (S U : C) [HasRightDual S] :
     (S ⊗ A ⊗ Sᘁ) ⊗ U ⟶ (S ⊗ Sᘁ ⊗ U) ⊗ A :=
   𝟙 _ ⊗≫ S ◁ (b.β Sᘁ).hom ▷ U ⊗≫ S ◁ (Sᘁ : C) ◁ (b.β U).hom ⊗≫ 𝟙 _
 
 /-- The contraction of `S` with `Sᘁ`, followed by the half-braiding at `U`, factors through
 `counitPrefix`. -/
 private theorem contract_whiskerRight_comp {A : C} (b : HalfBraiding A) {S : C}
-    [P : ExactPairing Sᘁ S] (U : C) :
+    [HasRightDual S] [P : ExactPairing Sᘁ S] (U : C) :
     (S ◁ (b.β Sᘁ).hom ≫ (α_ _ _ _).inv ≫ ε_ (Sᘁ : C) S ▷ A ≫ (λ_ A).hom) ▷ U ≫ (b.β U).hom =
       counitPrefix b S U ≫ ((α_ _ _ _).inv ≫ ε_ (Sᘁ : C) S ▷ U ≫ (λ_ U).hom) ▷ A := by
   calc
@@ -123,21 +104,15 @@ private theorem contract_whiskerRight_comp {A : C} (b : HalfBraiding A) {S : C}
 
 /-- A morphism `p` applied after the contraction of `S` with `Sᘁ` past `β` can be applied before
 the contraction instead, on the strand of `A` after `β`. -/
-private theorem contract_comp {A A' S : C} [P : ExactPairing Sᘁ S] (β : A ⊗ Sᘁ ⟶ Sᘁ ⊗ A)
-    (p : A ⟶ A') :
+private theorem contract_comp {A A' S : C} [HasRightDual S] [P : ExactPairing Sᘁ S]
+    (β : A ⊗ Sᘁ ⟶ Sᘁ ⊗ A) (p : A ⟶ A') :
     S ◁ β ≫ (α_ _ _ _).inv ≫ ε_ (Sᘁ : C) S ▷ A ≫ (λ_ A).hom ≫ p =
       S ◁ (β ≫ (Sᘁ : C) ◁ p) ≫ (α_ _ _ _).inv ≫ ε_ (Sᘁ : C) S ▷ A' ≫ (λ_ A').hom := by
-  calc
-    _ = S ◁ β ⊗≫ (ε_ (Sᘁ : C) S ▷ A ≫ 𝟙_ C ◁ p) ⊗≫ 𝟙 _ := by
-      monoidal
-    _ = _ := by
-      rw [← whisker_exchange]
-      simp only [whiskerLeft_comp]
-      monoidal
+  simpa only [tensorLeftHomEquiv_symm_apply, Category.assoc] using tensorLeftHomEquiv_symm_comp β p
 
 section UnitSummand
 
-variable {R : C} [P : ExactPairing Rᘁ R] (φ : R ≅ 𝟙_ C)
+variable {R : C} [HasRightDual R] [P : ExactPairing Rᘁ R] (φ : R ≅ 𝟙_ C)
 
 /-- The inclusion `X ⟶ R ⊗ X ⊗ Rᘁ` through `φ⁻¹ : 𝟙_ C ⟶ R` and `φ.homᘁ : 𝟙_ C ⟶ Rᘁ` (the inverse
 of `Center.inductionUnitSummandIso` when `R` represents the class of the unit), followed by the
@@ -209,36 +184,37 @@ private theorem whiskerLeft_comp_contract_eq_id {X : C} {m : 𝟙_ C ⟶ Rᘁ} {
 
 end UnitSummand
 
-variable (k : Type w) [Field k] [Preadditive C] [Linear k C] [MonoidalPreadditive C]
+variable (k : Type w) [CommSemiring k] [Preadditive C] [Linear k C] [MonoidalPreadditive C]
   [MonoidalLinear k C]
 
 /-- A term of the half-braiding of the induced object, followed by the contraction of `T` with
 `Tᘁ` through a pairing of `Tᘁ` and `T`, factors through `counitPrefix`. -/
 private theorem inductionTerm_comp_whiskerLeft_contract {A : C} (b : HalfBraiding A) {S T U : C}
-    [P : ExactPairing Tᘁ T] (g : U ⊗ T ⟶ S) (f : S ⟶ U ⊗ T) :
+    [HasRightDual S] [HasRightDual T] [P : ExactPairing Tᘁ T] (g : U ⊗ T ⟶ S) (f : S ⟶ U ⊗ T) :
     inductionTerm k A g f ≫
         U ◁ (T ◁ (b.β Tᘁ).hom ≫ (α_ _ _ _).inv ≫ ε_ (Tᘁ : C) T ▷ A ≫ (λ_ A).hom) =
       counitPrefix b S U ≫
-        (S ◁ inductionMate k U g ≫ (tensorRightHomEquiv S Tᘁ T U).symm f) ▷ A := by
-  have hnat : A ◁ inductionMate k U g ≫ (b.β Tᘁ).hom =
+        (S ◁ unrotateEquiv HasRightDual.exact HasRightDual.exact g ≫
+          (tensorRightHomEquiv S Tᘁ T U).symm f) ▷ A := by
+  rw [inductionTerm_apply]
+  generalize unrotateEquiv HasRightDual.exact HasRightDual.exact g = m
+  have hnat : A ◁ m ≫ (b.β Tᘁ).hom =
       (α_ _ _ _).inv ≫ (b.β Sᘁ).hom ▷ U ≫ (α_ _ _ _).hom ≫ (Sᘁ : C) ◁ (b.β U).hom ≫
-        (α_ _ _ _).inv ≫ inductionMate k U g ▷ A := by
+        (α_ _ _ _).inv ≫ m ▷ A := by
     rw [b.naturality, b.monoidal]
     simp only [Category.assoc]
   calc
-    _ = 𝟙 _ ⊗≫ f ▷ A ▷ Sᘁ ▷ U ⊗≫ U ◁ T ◁ (A ◁ inductionMate k U g ≫ (b.β Tᘁ).hom) ⊗≫
+    _ = 𝟙 _ ⊗≫ f ▷ A ▷ Sᘁ ▷ U ⊗≫ U ◁ T ◁ (A ◁ m ≫ (b.β Tᘁ).hom) ⊗≫
           U ◁ ε_ (Tᘁ : C) T ▷ A ⊗≫ 𝟙 _ := by
-      rw [inductionTerm_apply]
       simp only [whiskerLeft_comp]
       monoidal
     _ = 𝟙 _ ⊗≫ (f ▷ ((A ⊗ Sᘁ) ⊗ U) ≫ (U ⊗ T) ◁ ((b.β Sᘁ).hom ▷ U ⊗≫
-          (Sᘁ : C) ◁ (b.β U).hom ⊗≫ inductionMate k U g ▷ A)) ⊗≫ U ◁ ε_ (Tᘁ : C) T ▷ A ⊗≫
-          𝟙 _ := by
+          (Sᘁ : C) ◁ (b.β U).hom ⊗≫ m ▷ A)) ⊗≫ U ◁ ε_ (Tᘁ : C) T ▷ A ⊗≫ 𝟙 _ := by
       rw [hnat]
       simp only [whiskerLeft_comp]
       monoidal
-    _ = 𝟙 _ ⊗≫ (S ◁ ((b.β Sᘁ).hom ▷ U ⊗≫ (Sᘁ : C) ◁ (b.β U).hom ⊗≫
-          inductionMate k U g ▷ A) ≫ f ▷ (Tᘁ ⊗ A)) ⊗≫ U ◁ ε_ (Tᘁ : C) T ▷ A ⊗≫ 𝟙 _ := by
+    _ = 𝟙 _ ⊗≫ (S ◁ ((b.β Sᘁ).hom ▷ U ⊗≫ (Sᘁ : C) ◁ (b.β U).hom ⊗≫ m ▷ A) ≫
+          f ▷ (Tᘁ ⊗ A)) ⊗≫ U ◁ ε_ (Tᘁ : C) T ▷ A ⊗≫ 𝟙 _ := by
       rw [whisker_exchange]
     _ = _ := by
       simp only [counitPrefix, tensorRightHomEquiv, Equiv.coe_fn_symm_mk, comp_whiskerRight]
@@ -250,36 +226,41 @@ section Fusion
 
 variable (k : Type w) [Field k] [IsAlgClosed k]
 variable {C : Type u} [Category.{v} C] [Abelian C] [Linear k C] [MonoidalCategory C]
-  [MonoidalPreadditive C] [MonoidalLinear k C] [RigidCategory C] [IsFiniteSemisimpleCategory C]
-  [Simple (𝟙_ C)] [∀ X Y : C, FiniteDimensional k (X ⟶ Y)]
+  [MonoidalPreadditive C] [MonoidalLinear k C] [IsFiniteSemisimpleCategory C]
 
 /-- **Comparison of canonical elements.** For simple `S` and `T` with normalized pairings, the
 canonical element of `S ⟶ U ⊗ T`, transported to `(Sᘁ ⊗ U ⟶ Tᘁ) × (S ⊗ Tᘁ ⟶ U)` by the mate and
 by Frobenius reciprocity, is the canonical element of `Tᘁ ⟶ Sᘁ ⊗ U` contracted with the evaluation
-of `S`. The normalizations make the two pairings agree, by the string identity
-`coevaluation_comp_whiskerRight_evaluation`. -/
-private theorem sum_whiskerLeft_inductionMate_comp {S T U : C} [Simple S] [Simple T]
-    [PS : ExactPairing Sᘁ S] [PT : ExactPairing Tᘁ T] (hS : η_ (Sᘁ : C) S ≫ ε_ S Sᘁ = 𝟙 (𝟙_ C))
+of `S`. The normalizations make the two pairings agree, by
+`CategoryTheory.ExactPairing.coevaluation_comp_uncorotateEquiv_comp_unrotateEquiv_evaluation`. -/
+private theorem sum_whiskerLeft_mate_comp {S T U : C} [HasRightDual S]
+    [HasRightDual T] [Simple S] [Simple (Tᘁ : C)] [FiniteDimensional k (S ⟶ S)]
+    [FiniteDimensional k ((Tᘁ : C) ⟶ Tᘁ)] [PS : ExactPairing Sᘁ S] [PT : ExactPairing Tᘁ T]
+    (hS : η_ (Sᘁ : C) S ≫ ε_ S Sᘁ = 𝟙 (𝟙_ C))
     (hT : η_ (Tᘁ : C) T ≫ ε_ T Tᘁ = 𝟙 (𝟙_ C))
     {ι : Type*} [Fintype ι] [DecidableEq ι] (B : Basis ι k (S ⟶ U ⊗ T))
     {ι' : Type*} [Fintype ι'] [DecidableEq ι'] (P : Basis ι' k (Tᘁ ⟶ Sᘁ ⊗ U)) :
-    ∑ i, S ◁ inductionMate k U (B.homDual i) ≫ (tensorRightHomEquiv S Tᘁ T U).symm (B i) =
+    ∑ i, S ◁ unrotateEquiv HasRightDual.exact HasRightDual.exact (B.homDual i) ≫
+        (tensorRightHomEquiv S Tᘁ T U).symm (B i) =
       ∑ j, S ◁ (P.homDual j ≫ P j) ≫ (α_ _ _ _).inv ≫ ε_ (Sᘁ : C) S ▷ U ≫ (λ_ U).hom := by
-  have h1 : (𝟙 (𝟙_ C)) ≠ 0 := id_ne_zero (𝟙_ C)
+  have h1 : 𝟙 (𝟙_ C) ≠ 0 := fun h ↦ id_ne_zero S <| by
+    have hl : 𝟙 S = (λ_ S).inv ≫ 𝟙 (𝟙_ C) ▷ S ≫ (λ_ S).hom := by simp
+    rw [hl, h, MonoidalPreadditive.zero_whiskerRight, zero_comp, comp_zero]
   -- Frobenius reciprocity `(S ⟶ U ⊗ T) ≃ (S ⊗ Tᘁ ⟶ U) ≃ (Tᘁ ⟶ Sᘁ ⊗ U)`.
   let q : (S ⟶ U ⊗ T) ≃ₗ[k] (Tᘁ ⟶ Sᘁ ⊗ U) :=
-    (tensorRightHomLinearEquiv k S Tᘁ T U).symm.trans (tensorLeftHomLinearEquiv k Tᘁ Sᘁ S U)
+    ExactPairing.uncorotateLinearEquiv k PS PT
   -- The mates of the dual basis of `B` are the dual basis of the transported basis.
-  have hQ (i : ι) : (B.map q).homDual i = inductionMate k U (B.homDual i) := by
+  have hQ (i : ι) : (B.map q).homDual i =
+      unrotateEquiv HasRightDual.exact HasRightDual.exact (B.homDual i) := by
     symm
     rw [Basis.eq_homDual_iff]
     intro j
     obtain ⟨c, hc⟩ :=
-      endomorphism_simple_eq_smul_id k ((B.map q) j ≫ inductionMate k U (B.homDual i))
-    have key := coevaluation_comp_whiskerRight_evaluation k (B j) (B.homDual i)
-    have hq : (B.map q) j =
-        tensorLeftHomEquiv Tᘁ Sᘁ S U ((tensorRightHomEquiv S Tᘁ T U).symm (B j)) := by
-      simp [q]
+      endomorphism_simple_eq_smul_id k
+        ((B.map q) j ≫ unrotateEquiv HasRightDual.exact HasRightDual.exact (B.homDual i))
+    have key := ExactPairing.coevaluation_comp_uncorotateEquiv_comp_unrotateEquiv_evaluation
+      PS HasRightDual.exact PT HasRightDual.exact (B j) (B.homDual i)
+    have hq : (B.map q) j = ExactPairing.uncorotateEquiv PS PT (B j) := by simp [q]
     rw [← hq, ← hc, B.apply_comp_homDual, MonoidalLinear.smul_whiskerRight, id_whiskerRight,
       Linear.smul_comp, Linear.comp_smul, Category.id_comp, hT] at key
     rw [← hc]
@@ -305,9 +286,9 @@ private theorem sum_whiskerLeft_inductionMate_comp {S T U : C} [Simple S] [Simpl
   have hq : (tensorLeftHomEquiv Tᘁ Sᘁ S U).symm (q (B i)) =
       (tensorRightHomEquiv S Tᘁ T U).symm (B i) := by
     simp [q]
-  rw [← hq, Basis.map_apply]
-  dsimp only [tensorLeftHomEquiv, Equiv.coe_fn_symm_mk]
+  rw [← hq, Basis.map_apply, tensorLeftHomEquiv_symm_apply]
 
+variable [RigidCategory C] [Simple (𝟙_ C)] [∀ X Y : C, FiniteDimensional k (X ⟶ Y)]
 variable [Fintype (SimpleClasses C)]
 
 /-- The component on the summand `S ⊗ A ⊗ Sᘁ` of the counit `inductionObj A ⟶ A` at an object
@@ -358,7 +339,7 @@ private theorem counitF_comm {A : C} (b : HalfBraiding A) (U : C) :
     rw [inductionβComponent_eq k A U S T (Module.finBasis k _), Preadditive.sum_comp]
     simp only [counitSummand, inductionTerm_comp_whiskerLeft_contract k b
       (P := normalizedExactPairing k T.repr)]
-    rw [← sum_whiskerLeft_inductionMate_comp k (PS := PS)
+    rw [← sum_whiskerLeft_mate_comp k (PS := PS)
       (PT := normalizedExactPairing k T.repr) hS
       (normalizedExactPairing_coevaluation_comp_evaluation k T.repr)
       (Module.finBasis k (S.repr ⟶ U ⊗ T.repr))

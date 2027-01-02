@@ -65,6 +65,7 @@ noncomputable section
 
 open CategoryTheory MonoidalCategory Limits TauCeti Functor.LaxMonoidal Functor.OplaxMonoidal
   Functor.Monoidal
+open ExactPairing (unrotateEquiv)
 
 universe w v₁ v₂ u₁ u₂
 
@@ -72,26 +73,28 @@ namespace CategoryTheory.Functor.RelativeCenter
 
 section Term
 
-variable (k : Type w) [Field k]
+variable (k : Type w) [CommSemiring k]
 variable {C : Type u₁} [Category.{v₁} C] [Preadditive C] [CategoryTheory.Linear k C]
-  [MonoidalCategory C] [MonoidalPreadditive C] [MonoidalLinear k C] [RightRigidCategory C]
+  [MonoidalCategory C] [MonoidalPreadditive C] [MonoidalLinear k C]
 variable {D : Type u₂} [Category.{v₂} D] [Preadditive D] [CategoryTheory.Linear k D]
   [MonoidalCategory D] [MonoidalPreadditive D] [MonoidalLinear k D]
 variable (F : C ⥤ D) [F.Monoidal] [F.Additive] [F.Linear k]
 
 /-- The building block `inductionTerm` of the relative half-braiding is the image under `F` of the
 building block of the absolute one, conjugated by the tensorator of `F`. -/
-theorem δ_whiskerRight_comp_inductionTerm (X : C) {A B Y Y' : C} (g : Y ⊗ B ⟶ A)
-    (f : A ⟶ Y' ⊗ B) :
+theorem δ_whiskerRight_comp_inductionTerm (X : C) {A B Y Y' : C} [HasRightDual A]
+    [HasRightDual B] (g : Y ⊗ B ⟶ A) (f : A ⟶ Y' ⊗ B) :
     (δ F A (X ⊗ Aᘁ) ≫ F.obj A ◁ δ F X Aᘁ) ▷ F.obj Y ≫ inductionTerm k F (F.obj X) g f =
       μ F (A ⊗ X ⊗ Aᘁ) Y ≫ F.map (Center.inductionTerm k X g f) ≫
         δ F Y' (B ⊗ X ⊗ Bᘁ) ≫ F.obj Y' ◁ (δ F B (X ⊗ Bᘁ) ≫ F.obj B ◁ δ F X Bᘁ) := by
   have h₁ : Center.inductionTerm k X g f = (α_ _ _ _).hom ≫ A ◁ (α_ _ _ _).hom ≫
-      f ▷ (X ⊗ Aᘁ ⊗ Y) ≫ (α_ _ _ _).hom ≫ Y' ◁ B ◁ X ◁ Center.inductionMate k Y g := by
+      f ▷ (X ⊗ Aᘁ ⊗ Y) ≫ (α_ _ _ _).hom ≫ Y' ◁ B ◁ X ◁
+        unrotateEquiv HasRightDual.exact HasRightDual.exact g := by
     rw [Center.inductionTerm_apply]; monoidal
   have h₂ : inductionTerm k F (F.obj X) g f = (α_ _ _ _).hom ≫ F.obj A ◁ (α_ _ _ _).hom ≫
       (F.map f ≫ δ F Y' B) ▷ (F.obj X ⊗ F.obj Aᘁ ⊗ F.obj Y) ≫ (α_ _ _ _).hom ≫
-        F.obj Y' ◁ F.obj B ◁ F.obj X ◁ (μ F Aᘁ Y ≫ F.map (Center.inductionMate k Y g)) := by
+        F.obj Y' ◁ F.obj B ◁ F.obj X ◁
+          (μ F Aᘁ Y ≫ F.map (unrotateEquiv HasRightDual.exact HasRightDual.exact g)) := by
     rw [inductionTerm_apply]; monoidal
   rw [h₁, h₂]
   simp only [Functor.map_comp, Functor.Monoidal.map_whiskerRight,
