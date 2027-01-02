@@ -79,21 +79,19 @@ Both halves are elementary, but neither is formal:
   polynomial to every point induces an analytic map in coefficient coordinates, including at
   tuples where points collide.
 
-In Heegaard Floer theory the symmetric product `Sym^g(Σ)` of a surface carries the complex
-structure given by elementary symmetric functions, after Ozsváth--Szabó
-([arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §2.1): a holomorphic coordinate on the
-surface identifies a neighbourhood in `Sym^g(Σ)` with an open subset of `Sym^g(ℂ)`, and the chart
-below is what makes that a chart on a topological manifold; the charted structure is assembled
-from it in `TauCeti/Geometry/Manifold/SymmetricPower.lean`. Away from the diagonal the continuity
-proved here is upgraded to analyticity in
-`TauCeti/Analysis/Polynomial/SimpleRoots/Basic.lean`, and its assembly across the blocks of an
-elementary-symmetric chart, including colliding points over `ℂ`, is in
+In Heegaard Floer theory the symmetric product `Sym^g(Σ)` of a surface carries the complex structure
+induced by the one of `Σ` (Ozsváth--Szabó, [arXiv:math/0101206](https://arxiv.org/abs/math/0101206),
+§2.2). Elementary symmetric functions give its charts: a holomorphic coordinate on the surface
+identifies a neighbourhood in `Sym^g(Σ)` with an open subset of `Sym^g(ℂ)`, and the chart below is
+what makes that a chart on a topological manifold; the charted structure is assembled from it in
+`TauCeti/Geometry/Manifold/SymmetricPower.lean`. Away from the diagonal the continuity proved here
+is upgraded to analyticity in `TauCeti/Analysis/Polynomial/SimpleRoots/Basic.lean`, and its assembly
+across the blocks of an elementary-symmetric chart, including colliding points over `ℂ`, is in
 `TauCeti/Analysis/Polynomial/RootSum/Family.lean`. The complex atlas is
 `TauCeti.isManifold_symChartedSpace`; the tangent-space criterion for products of locally
-parametrized immersed curves is `TauCeti.isMaximalTotallyReal_range_fderiv_symChartAt_ofFn`.
-For transition maps at colliding
-tuples, this file also handles the case induced by a univariate polynomial; the general
-holomorphic case over `ℂ` is
+parametrized immersed curves is `TauCeti.isMaximalTotallyReal_range_fderiv_symChartAt_ofFn`. For
+transition maps at colliding tuples, this file also handles the case induced by a univariate
+polynomial; the general holomorphic case over `ℂ` is
 `Sym.analyticAt_coeffEquiv_map_coeffEquiv_symm_of_analyticAt` in
 `TauCeti/Analysis/Polynomial/RootSum.lean`.
 -/
