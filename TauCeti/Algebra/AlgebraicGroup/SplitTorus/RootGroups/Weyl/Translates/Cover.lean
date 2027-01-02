@@ -56,37 +56,6 @@ universe u v w
 
 namespace TauCeti.SplitMaximalTorus.RootGroups
 
-/-- A point `g v z u` of `G`, for a rational point `g`, factors through the translate by `g` of the
-open cell of a cocharacter. -/
-private theorem exists_comp_bigCell_leftTranslation_eq {R H K : Type u} [CommRing R] [CommRing H]
-    [HopfAlgebra R H] [CommRing K] [Algebra R K] (l : H →ₐc[R] LaurentPolynomial R)
-    (g : WithConv (H →ₐ[R] R)) (y : WithConv (H →ₐ[R] K))
-    (h : ∃ v ∈ Cocharacter.unipotent K l.oppositeCocharacter, ∃ z ∈ Cocharacter.levi K l,
-      ∃ u ∈ Cocharacter.unipotent K l, AlgHom.mapValue (Algebra.ofId R K) g * (v * z * u) = y) :
-    ∃ q : Spec (.of K) ⟶ Spec (.of l.TripleBigCellRing),
-      q ≫ Spec.map (CommRingCat.ofHom (S := l.TripleBigCellRing)
-          l.tripleBigCellCoordinateMap.toRingHom) ≫
-        (leftTranslation (G := (Spec (.of H)).asOver (Spec (.of R)))
-          g.toGroupSection).hom.left = (Spec.mapMulEquiv y).left := by
-  refine (exists_comp_leftTranslation_hom_left_eq_iff _ _ (Spec.mapMulEquiv y)).mpr ?_
-  -- The section `g` restricts to the spectrum point of the image of `g` in `G(K)`.
-  have hg : toUnit ((Spec (.of K)).asOver (Spec (.of R))) ≫ g.toGroupSection =
-      Spec.mapMulEquiv (AlgHom.mapValue (Algebra.ofId R K) g) := by
-    rw [← CommHopfAlgCat.specMap_comp_mapMulEquiv, ← toUnit_comp_toGroupSection_eq_mapMulEquiv,
-      comp_toUnit_assoc]
-  obtain ⟨f, hf⟩ := l.exists_comp_tripleBigCellCoordinateMap_eq_iff
-    (g := ((AlgHom.mapValue (Algebra.ofId R K) g)⁻¹ * y).ofConv) |>.mpr (by
-      simpa only [toConv_ofConv, eq_inv_mul_iff_mul_eq] using h)
-  have hcomp : Spec.map (CommRingCat.ofHom (R := l.TripleBigCellRing) f.toRingHom) ≫
-      Spec.map (CommRingCat.ofHom (S := l.TripleBigCellRing)
-        l.tripleBigCellCoordinateMap.toRingHom) =
-      Spec.map (CommRingCat.ofHom (f.comp l.tripleBigCellCoordinateMap : H →+* K)) := by
-    rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, AlgHom.comp_toRingHom,
-      AlgHom.toRingHom_eq_coe, AlgHom.toRingHom_eq_coe]
-  refine ⟨Spec.map (CommRingCat.ofHom (R := l.TripleBigCellRing) f.toRingHom), ?_⟩
-  rw [hg, ← map_inv, ← map_mul, CommHopfAlgCat.mapMulEquiv_left, ← hf]
-  exact hcomp
-
 variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.Smooth R H] {r : ℕ}
   {J : Type v} {Y : Type w} [AddCommGroup Y] {T : SplitMaximalTorus R H r}
   {P : RootDatum J (ULift.{u} (Fin r) →₀ ℤ) Y} [P.IsReduced] (D : T.RootGroups P)
@@ -114,8 +83,12 @@ theorem exists_mem_range_bigCell_leftTranslation (x : Spec (.of H)) :
   let y : H →ₐ[R] K := { p.hom with commutes' := fun _ ↦ rfl }
   have := hconn (AlgebraicClosure (IsLocalRing.ResidueField K))
   obtain ⟨w, h⟩ := D.exists_mapValue_mul_mul_mul_eq_of_isLocalRing hrep ψ (toConv y)
-  obtain ⟨q, hq⟩ := exists_comp_bigCell_leftTranslation_eq _ (rep w) (toConv y) h
-  exact ⟨w, q, hq.trans (CommHopfAlgCat.mapMulEquiv_left _)⟩
+  obtain ⟨q, hq⟩ :=
+    (BialgHom.exists_comp_specMap_tripleBigCellCoordinateMap_leftTranslation_eq_iff _ (rep w)
+      (toConv y)).mpr h
+  -- The ring homomorphism underlying `y` is `p` by construction.
+  have hy : Spec.map (CommRingCat.ofHom (y : H →+* K)) = Spec.map p := rfl
+  exact ⟨w, q, hq.trans ((CommHopfAlgCat.mapMulEquiv_left _).trans hy)⟩
 
 /-- **The open cover of a group scheme by the Weyl translates of the open cell.** It is indexed by
 the Weyl group of the root datum, and the member at `w` is the open immersion

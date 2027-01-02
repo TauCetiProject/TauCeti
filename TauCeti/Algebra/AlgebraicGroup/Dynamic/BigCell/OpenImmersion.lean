@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.FormallyEtale
+public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Points
+public import TauCeti.AlgebraicGeometry.GroupScheme.Translation
 import Mathlib.AlgebraicGeometry.Morphisms.FlatMono
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
 import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.AlgebraicGeometry.AffineScheme.OpenImmersion
@@ -42,8 +45,11 @@ is étale, and an étale monomorphism is an open immersion.
   `TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell`.
 * `BialgHom.isOpenImmersion_specMap_tripleBigCellCoordinateMap`: so is multiplication
   `U_G(-λ) × Z_G(λ) × U_G(λ) → G`, whose coordinate morphism is also defined there.
+* `BialgHom.exists_comp_specMap_tripleBigCellCoordinateMap_leftTranslation_eq_iff`: a point of `G`
+  factors through the translate of the last map by a rational point `g` exactly when it is a product
+  `g v z u`.
 * `BialgHom.isDominant_specMap_tripleBigCellCoordinateMap`: for a smooth connected affine group over
-  a field, the last map is dominant.
+  a field, the map `U_G(-λ) × Z_G(λ) × U_G(λ) → G` is dominant.
 * `BialgHom.eq_bot_of_le_leviDefiningHopfIdeal_of_le_unipotentDefiningHopfIdeal`: hence a closed
   subgroup of such a group that contains `Z_G(λ)`, `U_G(λ)` and `U_G(-λ)` is the whole group.
 
@@ -181,6 +187,51 @@ theorem etale_tripleBigCellCoordinateMap [Algebra.Smooth R H] :
       l.tripleBigCellCoordinateMap.toRingHom)) :=
     inferInstance
   simpa only [CommRingCat.hom_ofHom] using (HasRingHomProperty.Spec_iff (P := @Etale)).mp h
+
+open MonoidalCategory CartesianMonoidalCategory in
+open scoped CategoryTheory.MonObj in
+/-- **The points of a translate of the big cell.** Let `g` be a rational point of `G`. A point `y`
+of `G` with values in a commutative `R`-algebra factors through the big cell
+`U_G(-λ) × Z_G(λ) × U_G(λ) → G` followed by left translation by `g` exactly when it is a product
+`g v z u` with `v ∈ U_G(-λ)`, `z ∈ Z_G(λ)` and `u ∈ U_G(λ)`. -/
+theorem exists_comp_specMap_tripleBigCellCoordinateMap_leftTranslation_eq_iff
+    {R H K : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommRing K] [Algebra R K]
+    (l : H →ₐc[R] LaurentPolynomial R) (g : WithConv (H →ₐ[R] R)) (y : WithConv (H →ₐ[R] K)) :
+    (∃ q : Spec (.of K) ⟶ Spec (.of l.TripleBigCellRing),
+      q ≫ Spec.map (CommRingCat.ofHom (S := l.TripleBigCellRing)
+          l.tripleBigCellCoordinateMap.toRingHom) ≫
+        (leftTranslation (G := (Spec (.of H)).asOver (Spec (.of R)))
+          g.toGroupSection).hom.left = (Spec.mapMulEquiv y).left) ↔
+      ∃ v ∈ unipotent K l.oppositeCocharacter, ∃ z ∈ levi K l, ∃ u ∈ unipotent K l,
+        AlgHom.mapValue (Algebra.ofId R K) g * (v * z * u) = y := by
+  -- The section `g` restricts to the spectrum point of the image of `g` in `G(K)`.
+  have hg : toUnit ((Spec (.of K)).asOver (Spec (.of R))) ≫ g.toGroupSection =
+      Spec.mapMulEquiv (AlgHom.mapValue (Algebra.ofId R K) g) := by
+    rw [← CommHopfAlgCat.specMap_comp_mapMulEquiv, ← toUnit_comp_toGroupSection_eq_mapMulEquiv,
+      comp_toUnit_assoc]
+  obtain ⟨x, hx⟩ : ∃ x : H →ₐ[R] K, x = ((AlgHom.mapValue (Algebra.ofId R K) g)⁻¹ * y).ofConv :=
+    ⟨_, rfl⟩
+  have hpoints : (∃ f : l.TripleBigCellRing →ₐ[R] K, f.comp l.tripleBigCellCoordinateMap = x) ↔
+      ∃ q : Spec (.of K) ⟶ Spec (.of l.TripleBigCellRing),
+        q ≫ Spec.map (CommRingCat.ofHom (S := l.TripleBigCellRing)
+          l.tripleBigCellCoordinateMap.toRingHom) = Spec.map (CommRingCat.ofHom (x : H →+* K)) := by
+    constructor
+    · rintro ⟨f, rfl⟩
+      refine ⟨Spec.map (CommRingCat.ofHom f.toRingHom), ?_⟩
+      rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, AlgHom.comp_toRingHom,
+        AlgHom.toRingHom_eq_coe, AlgHom.toRingHom_eq_coe]
+    · rintro ⟨q, hq⟩
+      obtain ⟨q, rfl⟩ := Spec.map_surjective q
+      rw [← Spec.map_comp] at hq
+      have h (a : H) : q.hom (l.tripleBigCellCoordinateMap a) = x a :=
+        ConcreteCategory.congr_hom (Spec.map_injective hq) a
+      exact ⟨{ q.hom with commutes' := fun r ↦ by simpa using h (algebraMap R H r) },
+        AlgHom.ext h⟩
+  -- The scheme underlying `(Spec A).asOver (Spec R)` is `Spec A` by definition.
+  refine (exists_comp_leftTranslation_hom_left_eq_iff _ _ (Spec.mapMulEquiv y)).trans ?_
+  rw [hg, ← map_inv, ← map_mul, CommHopfAlgCat.mapMulEquiv_left, ← hx]
+  refine hpoints.symm.trans (l.exists_comp_tripleBigCellCoordinateMap_eq_iff.trans ?_)
+  simp only [hx, toConv_ofConv, eq_inv_mul_iff_mul_eq]
 
 section Field
 

@@ -10,6 +10,7 @@ public import TauCeti.Algebra.GroupAction.TypeTags
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.CoweightCocharacter
 import TauCeti.LinearAlgebra.RootSystem.Base.RankOne
+import TauCeti.LinearAlgebra.RootSystem.Dominance
 import TauCeti.LinearAlgebra.RootSystem.StandardCoweight
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi.Pairing
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.FixedWeylGroup
@@ -29,6 +30,9 @@ those of the wall.
   there is a dominant cocharacter that vanishes, among the roots, exactly on `±α_i`.
 * `RootPairing.exists_forall_mem_posRoots_pairing_comp_nonneg`: every cocharacter becomes dominant
   after composition with an element of the Weyl group.
+* `RootPairing.pairing_ofAdd_root_nonneg_of_forall_mem_posRoots` and
+  `RootPairing.pairing_ofAdd_root_nonpos_of_forall_mem_posRoots`: if `ψ` is positive on the simple
+  roots and `ψ'` is dominant, then `ψ'` is nonnegative where `ψ` is, and nonpositive where `ψ` is.
 
 ## References
 
@@ -89,5 +93,34 @@ theorem exists_forall_mem_posRoots_pairing_comp_nonneg (b : P.Base)
       (MulDistribMulAction.toMulAut P.Aut (Multiplicative M) w).toMonoidHom))
     (fun i hi ↦ by simpa [Subgroup.smul_def] using hw i hi)
     (root_mem_posRootCone_of_mem_posRoots P b hj)
+
+section Sign
+
+omit [Finite ι]
+
+variable {ψ ψ' : Multiplicative M →* Multiplicative ℤ} {b : P.Base} {j : ι}
+
+/-- If `ψ` is positive on the simple roots and `ψ'` is nonnegative on the positive roots, then `ψ'`
+is nonnegative on every root on which `ψ` is nonnegative. -/
+theorem pairing_ofAdd_root_nonneg_of_forall_mem_posRoots
+    (hψ : ∀ i ∈ b.support, 0 < DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ)
+    (hψ' : ∀ i ∈ posRoots P b, 0 ≤ DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ')
+    (hj : 0 ≤ DiagonalizableGroup.pairing (.ofAdd (P.root j)) ψ) :
+    0 ≤ DiagonalizableGroup.pairing (.ofAdd (P.root j)) ψ' :=
+  hψ' j <| P.mem_posRoots_of_map_root_nonneg b (f := AddMonoidHom.toMultiplicative.symm ψ)
+    (by simpa [DiagonalizableGroup.pairing_def] using hψ)
+    (by simpa [DiagonalizableGroup.pairing_def] using hj)
+
+/-- If `ψ` is positive on the simple roots and `ψ'` is nonnegative on the positive roots, then `ψ'`
+is nonpositive on every root on which `ψ` is nonpositive. -/
+theorem pairing_ofAdd_root_nonpos_of_forall_mem_posRoots
+    (hψ : ∀ i ∈ b.support, 0 < DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ)
+    (hψ' : ∀ i ∈ posRoots P b, 0 ≤ DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ')
+    (hj : DiagonalizableGroup.pairing (.ofAdd (P.root j)) ψ ≤ 0) :
+    DiagonalizableGroup.pairing (.ofAdd (P.root j)) ψ' ≤ 0 := by
+  rw [← neg_nonneg, ← P.pairing_ofAdd_root_reflectionPerm_self] at hj ⊢
+  exact P.pairing_ofAdd_root_nonneg_of_forall_mem_posRoots hψ hψ' hj
+
+end Sign
 
 end RootPairing
