@@ -11,6 +11,8 @@ public import TauCeti.Topology.Algebra.ContinuousAffineMap
 public import Mathlib.Topology.Algebra.Module.Basic
 public import Mathlib.Topology.Algebra.Order.Module
 public import TauCeti.Analysis.Convex.Recession.Basic
+import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.LinearAlgebra.AffineSpace.FiniteDimensional
 
 /-!
 # Carrier-defined homogenization
@@ -23,6 +25,13 @@ the height-zero directions of an unbounded base. Conversely, a closed cone in
 nonnegative heights meeting height one is the homogenization of that slice.
 Pulling back its lineality to height zero recovers the lineality of the
 recession cone.
+
+The homogenization of a nonempty closed convex set is salient exactly when the recession cone is
+(`Convex.salient_homogenization_iff`). If the set is moreover bounded, no height-zero directions
+are left, and the homogenization is the cone of the pairs `(x, t)` with `0 ≤ t` and `x ∈ t • P`
+(`Convex.mem_homogenization_iff_mem_smul`). The linear span of the homogenization of a nonempty set
+has one more dimension than the affine span of the set, if that is finite-dimensional
+(`Set.finrank_span_homogenization`).
 
 `ContinuousAffineMap.homogenize` sends an affine map `g : V →ᴬ[R] W` to the linear map
 `(x, t) ↦ g.contLinear x + t • g 0`. For real-valued maps, `TauCeti.homogeneousInequalityCone g`
@@ -43,7 +52,7 @@ Adapted from `Mei/Geometry/Convex/Homogenization.lean` at Mei commit
 public section
 
 open Set Filter
-open scoped Topology
+open scoped Pointwise Topology
 
 namespace Set
 
@@ -253,6 +262,64 @@ theorem _root_.Convex.lineal_recessionCone_eq_comap {P : Set V}
   ext v
   simp only [Submodule.mem_comap, LinearMap.inl_apply, PointedCone.mem_lineal,
     Prod.neg_mk, neg_zero, hconvex.mem_homogenization_zero_iff hne hclosed]
+
+/-- **The cone over a bounded set.** The homogenization of a nonempty bounded closed convex set `P`
+consists of the pairs `(x, t)` with `0 ≤ t` and `x ∈ t • P`. -/
+theorem _root_.Convex.mem_homogenization_iff_mem_smul [T2Space V] {P : Set V}
+    (hconvex : _root_.Convex ℝ P) (hne : P.Nonempty) (hclosed : IsClosed P)
+    (hb : Bornology.IsVonNBounded ℝ P) {x : V} {t : ℝ} :
+    (x, t) ∈ homogenization P ↔ 0 ≤ t ∧ x ∈ t • P := by
+  refine ⟨fun h => ⟨homogenization_height_nonneg h, ?_⟩, fun ⟨ht, hx⟩ => ?_⟩
+  · obtain rfl | ht := (homogenization_height_nonneg h).eq_or_lt
+    · rw [hconvex.mem_homogenization_zero_iff hne hclosed, hb.recessionCone_eq_bot hne,
+        Submodule.mem_bot] at h
+      simpa [zero_smul_set hne] using h
+    · rwa [mem_smul_set_iff_inv_smul_mem₀ ht.ne', ← hconvex.mem_homogenization_pos_iff hclosed ht]
+  · obtain ⟨p, hp, rfl⟩ := hx
+    simpa using (homogenization P).smul_mem ht (mem_homogenization_one hp)
+
+/-- The homogenization of a nonempty closed convex set contains no line exactly when the recession
+cone of the set contains none. -/
+theorem _root_.Convex.salient_homogenization_iff {P : Set V} (hconvex : _root_.Convex ℝ P)
+    (hne : P.Nonempty) (hclosed : IsClosed P) :
+    (homogenization P : ConvexCone ℝ (V × ℝ)).Salient ↔
+      (recessionCone ℝ P : ConvexCone ℝ V).Salient := by
+  have h0 (v : V) := hconvex.mem_homogenization_zero_iff hne hclosed (v := v)
+  refine ⟨fun h v hv hv0 hnv => h (v, 0) ((h0 v).2 hv) (by simpa using hv0) ?_, ?_⟩
+  · simpa using (h0 (-v)).2 hnv
+  · rintro h ⟨v, t⟩ hz hz0 hnz
+    obtain rfl : t = 0 := le_antisymm (by simpa using homogenization_height_nonneg hnz)
+      (homogenization_height_nonneg hz)
+    exact h v ((h0 v).1 hz) (by simpa using hz0) ((h0 (-v)).1 (by simpa using hnz))
+
+/-- The linear span of the homogenization of a nonempty set has one more dimension than the affine
+span of the set, if that is finite-dimensional. -/
+theorem finrank_span_homogenization [T2Space V] {P : Set V} [FiniteDimensional ℝ (vectorSpan ℝ P)]
+    (hne : P.Nonempty) :
+    Module.finrank ℝ (Submodule.span ℝ (homogenization P : Set (V × ℝ))) =
+      Module.finrank ℝ (vectorSpan ℝ P) + 1 := by
+  have := ContinuousNeg.of_continuousConstSMul ℝ V
+  have : IsTopologicalAddGroup V := {}
+  let f : V →ᵃ[ℝ] V × ℝ := (AffineMap.id ℝ V).prod (AffineMap.const ℝ V 1)
+  have hf : Function.Injective f.linear := fun v w h => by simpa [f] using congrArg Prod.fst h
+  have hspan : vectorSpan ℝ (f '' P) = (vectorSpan ℝ P).map f.linear := f.map_vectorSpan.symm
+  have : FiniteDimensional ℝ (vectorSpan ℝ (f '' P)) := hspan ▸ inferInstance
+  have h0 : (0 : V × ℝ) ∉ affineSpan ℝ (f '' P) := by
+    rw [← AffineSubspace.map_span, AffineSubspace.mem_map]
+    rintro ⟨x, -, hx⟩
+    simpa [f] using congrArg Prod.snd hx
+  have hdim := (hne.image f).finrank_span_eq_finrank_vectorSpan_add_one h0
+  have : FiniteDimensional ℝ (Submodule.span ℝ (f '' P)) :=
+    Module.finite_of_finrank_pos (by lia)
+  -- The span of the height-one embedding is closed, so it contains the homogenization.
+  have heq : Submodule.span ℝ (homogenization P : Set (V × ℝ)) = Submodule.span ℝ (f '' P) := by
+    refine le_antisymm (Submodule.span_le.2 ?_) (Submodule.span_mono ?_)
+    · exact (homogenization_le_iff (C := .ofSubmodule (Submodule.span ℝ (f '' P)))
+        (Submodule.isClosed_of_finiteDimensional _)).2
+          fun p hp => Submodule.subset_span ⟨p, hp, rfl⟩
+    · rintro _ ⟨p, hp, rfl⟩
+      exact mem_homogenization_one hp
+  rw [heq, hdim, hspan, (Submodule.equivMapOfInjective _ hf _).finrank_eq]
 
 end Topology
 
