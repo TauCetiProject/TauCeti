@@ -79,6 +79,8 @@ A function `G` of the word of a forest is integrated in the form
   of `n` vertices when a forest is split into two.
 * `MeasureTheory.Measure.tsum_bgwForestLaw_real_sum_vertexCount_eq_one`: when the BGW tree is finite
   almost surely, the probabilities that a forest has `n` vertices add up to `1`.
+  `MeasureTheory.Measure.bgwLaw_real_setOf_le_vertexCount_eq_tsum` writes the probability that the
+  tree has at least `n` vertices as the sum of the probabilities of exactly `j + n` vertices.
 * `MeasureTheory.Measure.lintegral_bgwForestLaw_degrees`: a function of the word of a forest and the
   same function of the first-passage word have the same integral.
 * `MeasureTheory.Measure.setLIntegral_bgwForestLaw_degrees`: the word of a forest of `r` trees with
@@ -448,6 +450,24 @@ theorem tsum_bgwForestLaw_real_sum_vertexCount_eq_one
   rw [← measureReal_iUnion hdisj fun n ↦ hm (measurableSet_singleton _)]
   exact (measureReal_congr (Filter.eventuallyEqSet_univ.2 <|
     hae.mono fun F hF ↦ Set.mem_iUnion.2 hF)).trans probReal_univ
+
+omit [IsProbabilityMeasure ν] in
+/-- If the BGW tree is finite almost surely, then the probability that it has at least `n` vertices
+is the sum over `j` of the probabilities that it has exactly `j + n` vertices. -/
+theorem bgwLaw_real_setOf_le_vertexCount_eq_tsum (hfin : ∀ᵐ T ∂bgwLaw ν, T.vertexCount ≠ ⊤)
+    (n : ℕ) :
+    (bgwLaw ν).real {T | (n : ℕ∞) ≤ T.vertexCount} =
+      ∑' j : ℕ, (bgwLaw ν).real {T | T.vertexCount = ((j + n : ℕ) : ℕ∞)} := by
+  have hdisj : Pairwise (Function.onFun Disjoint fun j : ℕ ↦
+      {T : LocallyFiniteTree | T.vertexCount = ((j + n : ℕ) : ℕ∞)}) :=
+    (pairwise_disjoint_fiber LocallyFiniteTree.vertexCount).comp_of_injective fun i j hij ↦ by
+      simpa using hij
+  rw [← measureReal_iUnion hdisj fun j ↦
+    LocallyFiniteTree.measurable_vertexCount (measurableSet_singleton _)]
+  refine measureReal_congr (hfin.mono fun T hT ↦ ?_)
+  obtain ⟨k, hk⟩ := ENat.ne_top_iff_exists.1 hT
+  simp only [← hk, Set.mem_ofPred_eq, Set.mem_iUnion, Nat.cast_le, Nat.cast_inj]
+  exact ⟨fun h ↦ ⟨k - n, by omega⟩, fun ⟨j, hj⟩ ↦ by omega⟩
 
 /-- The number of vertices of the BGW tree has the law of the first time at which the walk with
 steps `x i - 1` equals `-1`. -/

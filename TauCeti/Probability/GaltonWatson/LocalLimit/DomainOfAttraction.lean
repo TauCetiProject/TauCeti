@@ -10,12 +10,16 @@ public import TauCeti.Probability.Distributions.Stable.SpectrallyPositive
 public import TauCeti.Probability.GaltonWatson.Forest
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Basic
 import Mathlib.MeasureTheory.Measure.LevyConvergence
+import TauCeti.Analysis.Asymptotics.RegularVariation.Sequence
+import TauCeti.Analysis.Asymptotics.RegularVariation.Series
 import TauCeti.Analysis.Bochner.CharFun.Support
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ConvergenceOfTypes
 import TauCeti.Probability.Distributions.Stable.Classification
 import TauCeti.Probability.Distributions.Stable.Support
+import TauCeti.Probability.GaltonWatson.GenerationSize
 import TauCeti.Probability.GaltonWatson.LocalLimit.Basic
 import TauCeti.Probability.GaltonWatson.SeveralAncestors
+import TauCeti.Probability.GaltonWatson.VertexCount
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Norming
@@ -40,6 +44,11 @@ of some index `0 < α ≤ 2`, as a consequence of the convergence. If `α ≥ 1`
 with `a n = n ^ (1 / α) L(n)`, where `L` is slowly varying,
 
 `P(|T| = n) ∼ d g(0) / (n ^ (1 + 1 / α) L(n))` along `n ≡ 1 (mod d)`.
+
+If moreover `ν` has mean at most `1`, the tree is finite almost surely, and summing these point
+probabilities gives the tail `a n · P(|T| ≥ n) → α g(0)` along all `n`. The factor `d` disappears,
+since only one size in `d` has positive probability. For the spectrally positive stable law with
+Laplace exponent `l ^ α`, `α g(0) = 1 / Γ(1 - 1/α)`.
 
 The constant depends on the norming through `μ`. If `ν` has a finite mean, the hypotheses imply that
 `ν` is critical, that `1 < α ≤ 2`, and that `∫ e^{-l x} dμ(x) = e^{t l ^ α}` for some `t > 0` and
@@ -84,6 +93,11 @@ uniform estimate follows from Gnedenko's local limit theorem for the walk. If `�
 * `ProbabilityTheory.iIndepFun.exists_isEquivalent_bgwLaw_vertexCount_of_isInDomainOfAttraction`:
   for a critical offspring law in the domain of attraction of a stable law of index `α > 1`, a
   norming exists for which the constant is `d / (α Γ(1 - 1/α))`.
+* `iIndepFun.tendsto_mul_bgwLaw_real_setOf_le_vertexCount_of_tendstoInDistribution` (in the
+  namespace `ProbabilityTheory`): the tail `a n · P(|T| ≥ n) → α g(0)`, for offspring laws of mean
+  at most `1`.
+* `ProbabilityTheory.iIndepFun.tendsto_mul_bgwLaw_real_setOf_le_vertexCount_of_eq_stableMeasure`:
+  the same limit, `1 / Γ(1 - 1/α)`, for the spectrally positive stable law.
 
 ## References
 
@@ -92,7 +106,8 @@ uniform estimate follows from Gnedenko's local limit theorem for the walk. If `�
 * I. Kortchemski, *A simple proof of Duquesne's theorem on contour processes of conditioned
   Galton–Watson trees*, Séminaire de Probabilités XLV (2013), Lemma 1 (i), p. 544, for one tree,
   and Lemma 3 (i), p. 550, for forests; both for critical offspring laws of span one in the domain
-  of attraction of a stable law of index in `(1, 2]`.
+  of attraction of a stable law of index in `(1, 2]`. Lemma 1, p. 544, also gives the tail
+  `a n · P(|T| ≥ n) → α g(0)` in this setting.
 * I. Kortchemski, *random-trees-lean* v1.0.1, github.com/igor-kortchemski/random-trees-lean, module
   `BGW.StableTrees.Attraction.SizeProbability`: an earlier Lean formalization of the asymptotics of
   `P(|T| = n)` for offspring laws in a stable domain
@@ -116,25 +131,32 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasur
 
 /-! ### The steps of the walk -/
 
+/-- If the offspring numbers of law `ν` are almost surely equal to `c`, then every limit law of
+their normalized sums is a point mass. -/
+private theorem isDegenerate_of_tendstoInDistribution_of_ae_eq (hlaw : ∀ i, HasLaw (ξ i) ν P)
+    {c : ℕ} (hc : ∀ᵐ k ∂ν, k = c)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, (ξ i ω : ℝ) - b n) / a n)
+      atTop id (fun _ ↦ P) μ) : IsDegenerate μ := by
+  have hξ : ∀ᵐ ω ∂P, ∀ i, ξ i ω = c :=
+    ae_all_iff.2 fun i ↦ ((hlaw i).ae_iff .of_discrete).2 hc
+  -- The normalized sums are constants, so their characteristic functions have modulus `1`.
+  refine isDegenerate_of_forall_norm_charFun_eq_one μ fun t ↦ ?_
+  have h := (hconv.tendsto_charFun t).norm
+  rw [Measure.map_id] at h
+  refine tendsto_nhds_unique h (tendsto_const_nhds.congr fun n ↦ ?_)
+  have hn : (fun ω ↦ (∑ i ∈ Finset.range n, (ξ i ω : ℝ) - b n) / a n) =ᵐ[P]
+      fun _ ↦ (n * c - b n) / a n := hξ.mono fun ω hω ↦ by simp [hω]
+  rw [Measure.map_congr hn, Measure.map_const, measure_univ, one_smul, charFun_dirac]
+  simp [Complex.norm_exp]
+
 /-- If the normalized sums of offspring numbers of law `ν` have a limit law which is not a point
 mass, then `ν` is not `δ₀`, so its span is not `0`. -/
 theorem _root_.ProbabilityTheory.offspringSpan_ne_zero_of_tendstoInDistribution
     (hlaw : ∀ i, HasLaw (ξ i) ν P) (hμ : ¬ IsDegenerate μ)
     (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, (ξ i ω : ℝ) - b n) / a n)
-      atTop id (fun _ ↦ P) μ) : ν.offspringSpan ≠ 0 := by
-  intro hd
-  have hae : ∀ᵐ k ∂ν, k = 0 := ae_iff_of_countable.2 (offspringSpan_eq_zero_iff.1 hd)
-  have hξ : ∀ᵐ ω ∂P, ∀ i, ξ i ω = 0 :=
-    ae_all_iff.2 fun i ↦ ((hlaw i).ae_iff .of_discrete).2 hae
-  -- The normalized sums are constants, so their characteristic functions have modulus `1`.
-  refine hμ (isDegenerate_of_forall_norm_charFun_eq_one μ fun t ↦ ?_)
-  have h := (hconv.tendsto_charFun t).norm
-  rw [Measure.map_id] at h
-  refine tendsto_nhds_unique h (tendsto_const_nhds.congr fun n ↦ ?_)
-  have hn : (fun ω ↦ (∑ i ∈ Finset.range n, (ξ i ω : ℝ) - b n) / a n) =ᵐ[P]
-      fun _ ↦ -b n / a n := hξ.mono fun ω hω ↦ by simp [hω]
-  rw [Measure.map_congr hn, Measure.map_const, measure_univ, one_smul, charFun_dirac]
-  simp [Complex.norm_exp]
+      atTop id (fun _ ↦ P) μ) : ν.offspringSpan ≠ 0 := fun hd ↦
+  hμ (isDegenerate_of_tendstoInDistribution_of_ae_eq hlaw
+    (ae_iff_of_countable.2 (offspringSpan_eq_zero_iff.1 hd)) hconv)
 
 /-- Convergence in distribution of the normalized sums of independent offspring numbers `ξ i` of law
 `ν`, for the coordinates `x i` of `ν^ℕ` and in terms of the steps `x i - 1`. -/
@@ -294,6 +316,81 @@ theorem exists_isRegularlyVarying_zero_isEquivalent_bgwLaw_vertexCount (hindep :
   filter_upwards [eventually_ge_atTop 1] with n hn
   rw [haL n hn, add_comm 1, Real.rpow_add_one (by positivity)]
   ring
+
+/-- **The tail of the size of a BGW tree in a stable domain of attraction.** Let `ν` be an
+offspring law of mean at most `1`, let `ξ 0, ξ 1, …` be independent of law `ν`, and let `a n > 0`
+for large `n`. Suppose that `(ξ 0 + ⋯ + ξ (n - 1) - b n) / a n` converges in distribution to a
+stable law `μ` of index `α`, with continuous density `g`, and that `(b n - n) / a n → y`. Then the
+number of vertices of the BGW tree satisfies `a n · P(|T| ≥ n) → α g(-y)` as `n → ∞`, along all
+`n`: the factor `d` of the point probabilities `n · a n · P(|T| = n) → d g(-y)`, along
+`n ≡ 1 (mod d)`, is compensated by the density `1 / d` of this residue class. For the centering
+`b n = n`, `y = 0`. -/
+theorem tendsto_mul_bgwLaw_real_setOf_le_vertexCount_of_tendstoInDistribution
+    (hindep : iIndepFun ξ P) (hlaw : ∀ i, HasLaw (ξ i) ν P) (hmean : ν.offspringMean ≤ 1)
+    (ha : ∀ᶠ n in atTop, 0 < a n) {α : ℝ} (hμ : IsStableLawWithIndex α μ)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, (ξ i ω : ℝ) - b n) / a n)
+      atTop id (fun _ ↦ P) μ) {y : ℝ} (hb : Tendsto (fun n ↦ (b n - n) / a n) atTop (𝓝 y)) :
+    Tendsto (fun n : ℕ ↦ a n * (bgwLaw ν).real {T | (n : ℕ∞) ≤ T.vertexCount}) atTop
+      (𝓝 (α * μ.charFunDensity (-y))) := by
+  have : IsProbabilityMeasure ν := (hlaw 0).isProbabilityMeasure_iff.1 inferInstance
+  have hcast : Measurable (Nat.cast : ℕ → ℝ) := .of_discrete
+  have hα : 0 < α := hμ.index_pos
+  have hd := offspringSpan_ne_zero_of_tendstoInDistribution hlaw hμ.not_isDegenerate hconv
+  -- The tree is finite almost surely, as `ν` is not `δ₁`.
+  have h1 : ν {1} ≠ 1 := fun h1 ↦ hμ.not_isDegenerate
+    (isDegenerate_of_tendstoInDistribution_of_ae_eq hlaw (c := 1)
+      ((prob_compl_eq_zero_iff (measurableSet_singleton 1)).2 h1) hconv)
+  have hfin : ∀ᵐ T ∂bgwLaw ν, T.vertexCount ≠ ⊤ :=
+    ((ae_isFinite_bgwLaw_iff ν).2 ⟨hmean, h1⟩).mono fun _ hT ↦
+      LocallyFiniteTree.vertexCount_ne_top_iff.2 hT
+  -- The point probabilities are regularly varying along the residue class of `1` modulo `d`.
+  set e : ℕ → ℝ := fun k ↦ (k * a k)⁻¹
+  have he : IsRegularlyVarying (-(1 + α⁻¹)) fun x ↦ e ⌈x⌉₊ := by
+    simpa only [Real.rpow_one] using ((isRegularlyVarying_natCeil_rpow 1).mul
+      ((hindep.comp _ fun _ ↦ hcast).isRegularlyVarying_norming
+        (fun i ↦ ((hlaw i).identDistrib (hlaw 0)).comp hcast) ha hμ hconv)).inv
+  set p : ℕ → ℝ := fun k ↦ (bgwLaw ν).real {T | T.vertexCount = k}
+  have hp0 (k : ℕ) (hk : ¬k ≡ 1 [MOD ν.offspringSpan]) : p k = 0 := by
+    simp only [p, measureReal_def]
+    rw [not_not.1 (mt modEq_offspringSpan_of_bgwLaw_vertexCount_ne_zero hk), ENNReal.toReal_zero]
+  have hpe : Tendsto (fun k ↦ p k / e k) (atTop ⊓ 𝓟 {k | k ≡ 1 [MOD ν.offspringSpan]})
+      (𝓝 (ν.offspringSpan * μ.charFunDensity (-y))) :=
+    (hindep.tendsto_mul_bgwLaw_vertexCount_of_tendstoInDistribution hlaw ha hμ.not_isDegenerate
+      hconv hb).congr fun k ↦ by simp only [p, e, div_inv_eq_mul, mul_comm]
+  -- Karamata's theorem along the residue class gives the tail.
+  have hlim := he.tendsto_tsum_nat_add_div_of_modEq_of_natCeil
+    (by linarith [inv_pos.2 hα]) hp0 hpe
+  rw [show (ν.offspringSpan * μ.charFunDensity (-y)) / ν.offspringSpan *
+      (-(-(1 + α⁻¹) + 1))⁻¹ = α * μ.charFunDensity (-y) by
+    field_simp [Nat.cast_ne_zero.2 hd]
+    ring] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [ha, eventually_ge_atTop 1] with n han hn
+  rw [bgwLaw_real_setOf_le_vertexCount_eq_tsum ν hfin n]
+  simp only [p, e]
+  field_simp
+
+/-- **The tail of the size of a BGW tree in the domain of the spectrally positive stable law.** Let
+`ν` be an offspring law of mean at most `1`, let `ξ 0, ξ 1, …` be independent of law `ν`, and let
+`a n > 0` for large `n`. Suppose that `(ξ 0 + ⋯ + ξ (n - 1) - n) / a n` converges in distribution
+to the spectrally positive stable law `μ = stableMeasure α 1 (stableScale α) (stableLocation α)`,
+`1 < α ≤ 2`, with Laplace exponent `l ^ α`. Then `a n · P(|T| ≥ n) → 1 / Γ(1 - 1/α)`, which is
+`α p₁(0)` for the density `p₁` of `μ`. -/
+theorem tendsto_mul_bgwLaw_real_setOf_le_vertexCount_of_eq_stableMeasure (hindep : iIndepFun ξ P)
+    (hlaw : ∀ i, HasLaw (ξ i) ν P) (hmean : ν.offspringMean ≤ 1) (ha : ∀ᶠ n in atTop, 0 < a n)
+    {α : ℝ} (hα : α ∈ Set.Ioc 1 2) (hμ : μ = stableMeasure α 1 (stableScale α) (stableLocation α))
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, (ξ i ω : ℝ) - n) / a n)
+      atTop id (fun _ ↦ P) μ) :
+    Tendsto (fun n : ℕ ↦ a n * (bgwLaw ν).real {T | (n : ℕ∞) ≤ T.vertexCount}) atTop
+      (𝓝 (Real.Gamma (1 - 1 / α))⁻¹) := by
+  subst hμ
+  have hstable : IsStableLawWithIndex α (stableMeasure α 1 (stableScale α) (stableLocation α)) :=
+    isStableLawWithIndex_stableMeasure ⟨by linarith [hα.1], hα.2⟩ (by simp) (stableScale_pos hα) _
+  have h := tendsto_mul_bgwLaw_real_setOf_le_vertexCount_of_tendstoInDistribution hindep hlaw
+    hmean ha hstable hconv (y := 0) (by simp)
+  have hα0 : α ≠ 0 := by linarith [hα.1]
+  rwa [neg_zero, ← stablePDFReal_def, ← stableDensity_one, stableDensity_one_zero hα,
+    mul_one_div, div_mul_cancel_left₀ hα0] at h
 
 /-! ### Critical laws -/
 
