@@ -15,9 +15,10 @@ import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 
 The inclusion `h : 𝔾_m = Spec K[t, t⁻¹] → 𝔸¹_K = Spec K[t]` has scheme-theoretic image all of
 `𝔸¹_K`: its kernel is the zero ideal sheaf, because `K[t] → K[t, t⁻¹]` is injective. Base change
-along the origin `z : Spec K → 𝔸¹_K`, which is not flat, makes the source empty, since `t` is a
-unit of `K[t, t⁻¹]` and maps to `0` in `K`. So the base-changed morphism has kernel the unit ideal
-sheaf and empty image, while the inverse image of the image of `h` is all of `Spec K`, which is
+along the origin `z : Spec K → 𝔸¹_K`, which is not flat when `K` is nontrivial, makes the source
+empty, since `t` is a unit of `K[t, t⁻¹]` and maps to `0` in `K`. So the base-changed morphism has
+kernel the unit ideal sheaf and empty image, while the inverse image of the image of `h` is all of
+`Spec K`, which is
 nonempty when `K` is nontrivial (for instance a field). When `K` is a field, field extensions of
 `K` are flat, so this failure does not occur when the base is changed along a field extension.
 -/

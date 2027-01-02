@@ -63,6 +63,17 @@ theorem hasGaussianLaw_sub_affineMap (hXY : HasGaussianLaw (fun ω ↦ (X ω, Y 
 
 end General
 
+/-- Subtracting a constant and a finite weighted sum of the observations from a jointly
+Gaussian target preserves joint Gaussianity with the observations. -/
+theorem hasGaussianLaw_sub_sum {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] {P : Measure Ω}
+    {ψ : Ω → ℝ} {Y : ι → Ω → ℝ} (hG : HasGaussianLaw (fun ω ↦ (ψ ω, fun i ↦ Y i ω)) P)
+    (c : ℝ) (w : ι → ℝ) :
+    HasGaussianLaw (fun ω ↦ (ψ ω - c - ∑ i, w i * Y i ω, fun i ↦ Y i ω)) P := by
+  let g : (ι → ℝ) →ᵃ[ℝ] ℝ :=
+    AffineMap.const ℝ _ c + (∑ i, w i • LinearMap.proj i : (ι → ℝ) →ₗ[ℝ] ℝ).toAffineMap
+  have hg (y : ι → ℝ) : g y = c + ∑ i, w i * y i := by simp [g]
+  simpa only [hg, sub_add_eq_sub_sub] using hG.hasGaussianLaw_sub_affineMap g
+
 variable {Ω ι κ σ : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [Fintype ι] [DecidableEq ι]
   [Fintype κ] [DecidableEq κ] [Finite σ] {X : Ω → EuclideanSpace ℝ ι}
   {Y : Ω → σ → EuclideanSpace ℝ κ}

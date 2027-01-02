@@ -59,6 +59,9 @@ The other fibres of that map are described by twisting in
 * `TauCeti.NonabelianH1.IsGroupExtension.apply_eq_one_iff_exists_mem_fixedPoints`: exactness at
   `Aᴳ`.
 * `TauCeti.NonabelianH1.IsGroupExtension.connecting_eq_one_iff`: exactness at `A''ᴳ`.
+* `TauCeti.NonabelianH1.IsGroupExtension.exists_mem_fixedPoints_apply_eq`: if `H¹(G, A')` is
+  trivial, a fixed point of `A''` lifts to a fixed point of `A` as soon as some lift `b` has
+  continuous orbit map `g ↦ g • b`; the action on `A` need not be continuous.
 * `TauCeti.NonabelianH1.IsGroupExtension.connecting_eq_connecting_iff`: the fibres of the
   connecting map are the `Aᴳ`-orbits.
 * `TauCeti.NonabelianH1.IsGroupExtension.map_eq_map_iff`: the fibres of
@@ -120,6 +123,17 @@ namespace IsGroupExtension
 variable {i : A' →ₜ* A} {p : A →ₜ* A''} (hE : IsGroupExtension G i p)
 
 include hE
+
+/-- The kernel of a group extension may be replaced by an equivariantly and topologically isomorphic
+group. -/
+theorem comp_continuousMulEquiv {B' : Type*} [Group B'] [TopologicalSpace B']
+    [MulDistribMulAction G B'] (e : B' ≃ₜ* A') (he : ∀ (g : G) (b : B'), e (g • b) = g • e b) :
+    IsGroupExtension G (i.comp e.toContinuousMonoidHom) p where
+  map_smul_left g b := by simp [he, hE.map_smul_left]
+  map_smul_right := hE.map_smul_right
+  isEmbedding := hE.isEmbedding.comp e.toHomeomorph.isEmbedding
+  surjective := hE.surjective
+  mulExact a := (hE.mulExact a).trans <| by simp [e.surjective.exists]
 
 /-- **Exactness at `Aᴳ`**: a fixed point of `A` maps to `1` in `A''` exactly when it comes from a
 fixed point of `A'`. Since `i` is injective, `A'ᴳ → Aᴳ` is injective as well. -/
@@ -321,6 +335,23 @@ theorem connecting_eq_one_iff {c : FixedPoints.subgroup G A''} :
     rintro ⟨a, ha, hac⟩
     obtain ⟨x, hx⟩ := (hE.mulExact (b⁻¹ * a)).mp (by simp [hac, hb])
     exact ⟨x, by rwa [hx, mul_inv_cancel_left]⟩
+
+omit [ContinuousSMul G A] in
+/-- **Lifting fixed points**: if `H¹(G, A')` is trivial and `b : A` lies above a fixed point of
+`A''`, then some fixed point of `A` lies above the same point. The action on `A` need not be
+continuous: only the orbit map of `b` has to be. -/
+theorem exists_mem_fixedPoints_apply_eq [Subsingleton (NonabelianH1 G A')] {b : A}
+    (hb : p b ∈ FixedPoints.subgroup G A'') (hcont : Continuous fun g : G ↦ g • b) :
+    ∃ a ∈ FixedPoints.subgroup G A, p a = p b := by
+  let c : Cocycle G A := ⟨fun g ↦ b⁻¹ * g • b, hcont.const_mul _, fun g g' ↦ by
+    simp only [smul_mul', smul_inv', mul_smul]
+    group⟩
+  have hmem (g : G) : c g ∈ Set.range i :=
+    (hE.mulExact _).mp <| by simp [c, hE.map_smul_right, hb g]
+  obtain ⟨a, ha⟩ := (mk_eq_one_iff_exists_mul_mem_fixedPoints hE.compatible_left
+    hE.isEmbedding.injective (c.apply_liftOfMemRange i hE.isEmbedding hE.compatible_left hmem)).mp
+    (Subsingleton.elim _ _)
+  exact ⟨b * i a, ha, by simp [hE.mulExact.apply_apply_eq_one]⟩
 
 /-- **The fibres of the connecting map** are the orbits of `Aᴳ`, acting on `A''ᴳ` by left
 multiplication through `p`. -/

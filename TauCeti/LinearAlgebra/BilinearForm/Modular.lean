@@ -63,7 +63,10 @@ This file proves the facts about modular forms that hold over every commutative 
 
 A form whose Gram matrix in a basis is `a` times a matrix of unit determinant is `a`-modular
 (`Module.Basis.isModular_of_isUnit_det`), so a family with such a Gram matrix spans an
-`a`-modular submodule (`LinearMap.BilinForm.isModular_restrict_span_range`). Over a local ring,
+`a`-modular submodule (`LinearMap.BilinForm.isModular_restrict_span_range`). In particular a
+vector `x` with `B x x = 0` and `B x y` and `B y x` units is linearly independent from `y`, and
+`B` is perfect on their span
+(`LinearMap.BilinForm.linearIndependent_and_isPerfPair_restrict_span_pair`). Over a local ring,
 a pairing `B u w` which is a non-zero-divisor dividing every value of a symmetric form therefore
 gives a `B u w`-modular orthogonal summand inside the span of `u` and `w`
 (`LinearMap.BilinForm.IsSymm.exists_isModular_restrict_isCompl_orthogonal`): either `B u u` or
@@ -303,10 +306,9 @@ theorem IsModular.exists_eq_smul_of_forall_dvd (h : B.IsModular a) (ha : a ∈ n
   have hdvd : ∀ y, r ∣ C x y := fun y ↦ by
     obtain ⟨c, hc⟩ := hx y
     exact ⟨c, (mul_cancel_left_mem_nonZeroDivisors ha).mp (by simpa [mul_assoc] using hc)⟩
-  obtain ⟨f, hf⟩ := LinearMap.exists_smul_eq_of_forall_dvd
-    (isRegular_iff_mem_nonZeroDivisors.mpr hr).left hdvd
-  obtain ⟨z, rfl⟩ := hC.bijective_left.2 f
-  exact ⟨z, hC.bijective_left.1 (by rw [map_smul, hf])⟩
+  obtain ⟨z, hz⟩ := (C.forall_dvd_apply_iff_exists_smul_eq hC.bijective_left
+    (isRegular_iff_mem_nonZeroDivisors.mpr hr).left).mp hdvd
+  exact ⟨z, hz.symm⟩
 
 /-- **Orthogonal sums of modular forms are modular.** If two orthogonal submodules carry
 `a`-modular restrictions of a symmetric form, with `a` a non-zero-divisor, so does their sum. -/
@@ -394,6 +396,21 @@ theorem isModular_restrict_span_range {ι : Type*} [Fintype ι] [DecidableEq ι]
     (hdet : IsUnit G.det) : (B.restrict (Submodule.span R (Set.range v))).IsModular a :=
   (Basis.span (linearIndependent_of_isUnit_det ha hG hdet)).isModular_of_isUnit_det
     (fun i j ↦ by simp [Basis.span_apply, hG]) hdet
+
+/-- **A vector orthogonal to itself and a partner span a perfect plane.** If `B x x = 0` and
+`B x y` and `B y x` are units, then `x` and `y` are linearly independent and `B` is a perfect
+pairing on their span. -/
+theorem linearIndependent_and_isPerfPair_restrict_span_pair {x y : M} (hx : B x x = 0)
+    (hxy : IsUnit (B x y)) (hyx : IsUnit (B y x)) :
+    LinearIndependent R ![x, y] ∧
+      (B.restrict (Submodule.span R (Set.range ![x, y]))).IsPerfPair := by
+  let G : Matrix (Fin 2) (Fin 2) R := !![0, B x y; B y x, B y y]
+  have hG : ∀ i j, B (![x, y] i) (![x, y] j) = 1 * G i j := by
+    intro i j
+    fin_cases i <;> fin_cases j <;> simp [G, hx]
+  have hdet : IsUnit G.det := by simpa [G, det_fin_two] using hxy.mul hyx
+  exact ⟨linearIndependent_of_isUnit_det (one_mem _) hG hdet,
+    isModular_one_iff.mp (isModular_restrict_span_range (one_mem _) hG hdet)⟩
 
 /-- A symmetric binary Gram block scaled by a non-zero-divisor is linearly independent and
 spans a modular submodule when the product of its normalized diagonal entries is a nonunit.

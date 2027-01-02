@@ -8,9 +8,6 @@ module
 public import Mathlib.Topology.Algebra.InfiniteSum.NatInt
 public import TauCeti.Algebra.Homology.AInfinity.Algebra.MaurerCartan
 public import TauCeti.Topology.Algebra.Nonarchimedean.EnergyFiltration
-import Mathlib.Algebra.Order.Archimedean.Real.Basic
-import Mathlib.Order.Filter.AtTopBot.Archimedean
-import Mathlib.Order.Filter.AtTopBot.Field
 
 /-!
 # The convergent Maurer–Cartan series of a filtered `A∞` algebra
@@ -140,9 +137,8 @@ satisfy the nonnegative energy bound, for `α` of positive energy. -/
 theorem hasSum_maurerCartanSeries :
     HasSum (fun n ↦ negOnePowCast R (n.choose 2) • 𝒜.m n fun _ ↦ α)
       (𝒜.maurerCartanSeries α) := by
-  refine (hF.summable_of_mem (maurerCartanTerm_mem hm hα) ?_).hasSum
-  rw [Nat.cofinite_eq_atTop]
-  exact Tendsto.atTop_mul_const hδ tendsto_natCast_atTop_atTop
+  refine (hF.summable_of_mem_add_nat_mul (c := 0) hδ ?_).hasSum
+  simpa only [zero_add] using maurerCartanTerm_mem hm hα
 
 /-- **The truncated Maurer–Cartan sums converge to the series** on a complete filtered `A∞`
 algebra, for `α` of positive energy. -/

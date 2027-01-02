@@ -189,7 +189,8 @@ private theorem jonesWenzlHom_comp_mem {I J : MonoidalIdeal (TLCat K δ)}
     obtain hlt | rfl | hlt := lt_trichotomy c d
     · rw [comp_jonesWenzlHom_eq_zero hd hlt, Limits.comp_zero]
       exact zero_mem _
-    · rw [comp_jonesWenzlHom hcu, Linear.comp_smul, jonesWenzlHom_comp_self hcu]
+    · rw [comp_jonesWenzlHom hcu, Linear.comp_smul,
+        jonesWenzlHom_comp_self (isUnit_qInt_of_le (Nat.sub_le _ _) hcu)]
       -- `f_c ≫ x` is the multiple `r • f_c`; if `r ≠ 0` then `f_c` is in `J`, so in `I`.
       obtain hr | hr := eq_or_ne (aug ((presentedTLEquiv K δ c).symm (End.of x))) 0
       · simp [hr]
