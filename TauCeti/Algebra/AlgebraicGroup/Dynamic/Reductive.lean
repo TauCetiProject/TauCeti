@@ -12,8 +12,12 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Unipotent
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Connected
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.LeviDecomposition.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Reductive.Basic
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Radical
+import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Centralizer
 
 /-!
 # Dynamic subgroups of reductive groups
@@ -53,6 +57,13 @@ this reads: if `⟨χ, ψ⟩ ≥ 0` for every nontrivial adjoint weight `χ` of 
 all of them. Thus no cocharacter is positive on some root without being negative on another, and
 `U(λ)` is trivial exactly when `⟨χ, ψ⟩ = 0` for every nontrivial adjoint weight `χ`.
 
+In characteristic zero the dynamic Levi subgroup `Z(λ)` of a reductive group is again reductive. It
+is the centralizer of `λ`, so this is the case of a cocharacter in
+`TauCeti.SlopeProtorus.reductive_quotient_centralizerHopfIdeal`. Hence `P(λ) = U(λ) ⋊ Z(λ)` is a
+Levi decomposition in the sense of `TauCeti.HopfIdeal.IsLeviDecomposition`. Since the unipotent
+radical of `Z(λ)` is trivial, `U(λ)` is the unipotent radical of `P(λ)`, by
+`BialgHom.unipotentRadical_parabolicDefiningHopfIdeal_eq_iff`.
+
 ## Main declarations
 
 * `BialgHom.isUnipotentRadicalCandidate_unipotentDefiningHopfIdeal`: in a smooth group, if
@@ -84,6 +95,12 @@ all of them. Thus no cocharacter is positive on some root without being negative
   `TauCeti.reductiveCommHopfAlgProperty.exists_pairing_neg_iff_exists_pairing_pos`: the same
   statements for a cocharacter of a diagonalizable subgroup, in terms of its pairing with the
   adjoint weights of that subgroup.
+* `TauCeti.reductiveCommHopfAlgProperty.quotient_leviDefiningHopfIdeal`: in characteristic zero,
+  `Z(λ)` is reductive.
+* `TauCeti.reductiveCommHopfAlgProperty.isLeviDecomposition_parabolicDefiningHopfIdeal`: in
+  characteristic zero, `U(λ)` and `Z(λ)` form a Levi decomposition of `P(λ)`.
+* `TauCeti.reductiveCommHopfAlgProperty.unipotentRadical_parabolicDefiningHopfIdeal`: in
+  characteristic zero, `U(λ)` is the unipotent radical of `P(λ)`, as a closed subgroup of `G`.
 
 ## References
 
@@ -313,5 +330,43 @@ theorem exists_pairing_neg_iff_exists_pairing_pos (hH : reductiveCommHopfAlgProp
   exact h
 
 end Lie
+
+section LeviDecomposition
+
+variable [CharZero k] (hH : reductiveCommHopfAlgProperty k H) (l : H →ₐc[k] LaurentPolynomial k)
+include hH
+
+/-- **The centralizer of a cocharacter of a reductive group is reductive**, over a field of
+characteristic zero. -/
+theorem quotient_leviDefiningHopfIdeal :
+    reductiveCommHopfAlgProperty k
+      (FiniteTypeCommHopfAlgCat.quotient H (leviDefiningHopfIdeal l)) := by
+  rw [← SlopeProtorus.centralizerHopfIdeal_character_comp l one_ne_zero]
+  exact SlopeProtorus.reductive_quotient_centralizerHopfIdeal hH _
+
+/-- **The dynamic Levi decomposition `P(λ) = U(λ) ⋊ Z(λ)`** of a reductive group over a field of
+characteristic zero: `U(λ)` is a smooth unipotent normal subgroup of `P(λ)`, and the reductive group
+`Z(λ)` is a complement of it. -/
+theorem isLeviDecomposition_parabolicDefiningHopfIdeal :
+    (parabolicDefiningHopfIdeal l).IsLeviDecomposition l.unipotentDefiningHopfIdeal
+      (leviDefiningHopfIdeal l) :=
+  have := hH.smooth
+  HopfIdeal.isLeviDecomposition_iff_isComplement.mpr
+    ⟨BialgHom.parabolicDefiningHopfIdeal_le_unipotentDefiningHopfIdeal l,
+      parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l,
+      BialgHom.smoothUnipotentCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal l,
+      hH.quotient_leviDefiningHopfIdeal l,
+      BialgHom.isNormal_unipotentDefiningHopfIdeal_map_parabolic l,
+      BialgHom.isComplement_unipotentDefiningHopfIdeal_map_leviDefiningHopfIdeal_map_parabolic l⟩
+
+/-- **The unipotent radical of the dynamic parabolic subgroup `P(λ)` of a reductive group is
+`U(λ)`**, as a closed subgroup of the ambient group, over a field of characteristic zero. -/
+theorem unipotentRadical_parabolicDefiningHopfIdeal :
+    HopfIdeal.unipotentRadical (parabolicDefiningHopfIdeal l) = l.unipotentDefiningHopfIdeal :=
+  have := hH.smooth
+  (BialgHom.unipotentRadical_parabolicDefiningHopfIdeal_eq_iff l).mpr
+    (hH.quotient_leviDefiningHopfIdeal l).unipotentRadicalDefiningIdeal_eq_augmentation
+
+end LeviDecomposition
 
 end TauCeti.reductiveCommHopfAlgProperty
