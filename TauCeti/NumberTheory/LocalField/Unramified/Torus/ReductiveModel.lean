@@ -108,8 +108,8 @@ theorem reductiveCommHopfAlgPropertyOver.exists_pointsHom_mul_mapValue_eq
     ⟨A, hA.smooth, Iso.refl _⟩
   have h𝒢 : 𝒢.IsReductive :=
     IntegralModel.SmoothModel.isReductive_of_reductiveCommHopfAlgPropertyOver hA
-  -- The coordinate algebra of `baseChange A` is by definition `E ⊗[𝒪[E]] A`, but instance search does
-  -- not unfold `baseChange`.
+  -- The coordinate algebra of `baseChange A` is by definition `E ⊗[𝒪[E]] A`, but instance search
+  -- does not unfold `baseChange`.
   have : Coalgebra.IsCocomm E (FiniteTypeCommHopfAlgCat.baseChange (K := E) A) :=
     inferInstanceAs (Coalgebra.IsCocomm E (E ⊗[𝒪[E]] A))
   have hT := h𝒢.genericFiber.torus_of_geometricallySolvable

@@ -34,7 +34,7 @@ does not prove that different dominant `ν` give different double cosets.
 
 ## Main results
 
-* `TauCeti.Cocharacter.exists_hasRelativePosition_of_isCocomm_levi`: every point of `G(E)` has the
+* `TauCeti.Cocharacter.exists_hasRelativePosition_of_isParabolicOver`: every point of `G(E)` has the
   relative position of a dominant cocharacter of `Z(λ)`.
 
 ## References
@@ -62,7 +62,7 @@ of integers of a nonarchimedean local field `E`, and let `l` be a cocharacter of
 `P(l)` and `P(-l)` are parabolic subgroups and the centralizer `Z(l)` is a torus, not necessarily
 split. Every point `g` of `G(E)` lies in `G(𝒪[E]) ν(ϖ) G(𝒪[E])` for a cocharacter `ν` of `Z(l)` over
 `𝒪[E]` which is dominant for `P(l)`: `P(l) ≤ P(ν)` and `P(-l) ≤ P(-ν)`. -/
-theorem exists_hasRelativePosition_of_isCocomm_levi
+theorem exists_hasRelativePosition_of_isParabolicOver
     [ConnectedSpace (PrimeSpectrum (ResidueField 𝒪[E] ⊗[𝒪[E]] H))]
     [ConnectedSpace (PrimeSpectrum (E ⊗[𝒪[E]] H))]
     (hl : HopfIdeal.IsParabolicOver 𝒪[E] (.of 𝒪[E] H) (parabolicDefiningHopfIdeal l))

@@ -47,8 +47,8 @@ are not proved here.
   `U(λ)` is geometrically connected when `G` is of finite type.
 * `geometricallyConnectedCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal_sup`: so is
   `U(λ) ∩ U(μ)` when `λ` factors through `P(μ)`.
-* `BialgHom.connectedSpace_baseChange_quotient_unipotentDefiningHopfIdeal`: the fibres of `U(λ)` over
-  fields are connected, for a cocharacter `λ` of a finite-type affine group over a ring.
+* `BialgHom.connectedSpace_baseChange_quotient_unipotentDefiningHopfIdeal`: the fibres of `U(λ)`
+  over fields are connected, for a cocharacter `λ` of a finite-type affine group over a ring.
 
 ## References
 
@@ -154,8 +154,8 @@ theorem geometricallyConnectedCommHopfAlgProperty_quotient_unipotentDefiningHopf
 /-- For a cocharacter `l` of a finite-type affine group over a ring `R`, the fibre of `U(l)` over a
 field `K` is connected. -/
 theorem _root_.BialgHom.connectedSpace_baseChange_quotient_unipotentDefiningHopfIdeal
-    {R K H : Type u} [CommRing R] [Field K] [Algebra R K] [CommRing H] [HopfAlgebra R H] [Algebra.FiniteType R H]
-    (l : H →ₐc[R] LaurentPolynomial R) :
+    {R K H : Type u} [CommRing R] [Field K] [Algebra R K] [CommRing H] [HopfAlgebra R H]
+    [Algebra.FiniteType R H] (l : H →ₐc[R] LaurentPolynomial R) :
     ConnectedSpace (PrimeSpectrum (K ⊗[R] (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal))) := by
   have h := geometricallyConnectedCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal
     (l.baseChangeCocharacter K)

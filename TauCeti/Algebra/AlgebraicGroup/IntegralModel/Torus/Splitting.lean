@@ -24,10 +24,10 @@ import TauCeti.RingTheory.TensorProduct.LocalRing
 # Tori with a reductive model split over an unramified extension
 
 Let `O` be a discrete valuation ring with fraction field `K` and let `T` be a torus over `K` with a
-reductive model over `O`. If `O` is strictly henselian, such as the ring of integers of the completed
-maximal unramified extension of a local field, then the model is diagonalizable over `O`, and so `T`
-is split. In general `T` splits over the fraction field of every strictly henselian discrete
-valuation ring `O'` over `O`.
+reductive model over `O`. If `O` is strictly henselian, such as the ring of integers of the
+completed maximal unramified extension of a local field, then the model is diagonalizable over `O`,
+and so `T` is split. In general `T` splits over the fraction field of every strictly henselian
+discrete valuation ring `O'` over `O`.
 
 The model splits over the local ring `S` of a finite separable extension of `K`
 (`TauCeti.IntegralModel.SmoothModel.IsReductive.groupLikeSetSpan_localRing_eq_top`). If `O` is
@@ -62,8 +62,8 @@ variable {O K : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] [F
   [Algebra O K] [IsFractionRing O K] {T : FiniteTypeCommHopfAlgCat.{u, u} K}
 
 /-- **A reductive model of a torus over a strictly henselian base is diagonalizable.** Let `O` be a
-strictly henselian discrete valuation ring. The coordinate ring of a reductive model over `O` of a torus is spanned over `O` by its group-like
-elements, the characters. -/
+strictly henselian discrete valuation ring. The coordinate ring of a reductive model over
+`O` of a torus is spanned over `O` by its group-like elements, the characters. -/
 theorem IsReductive.span_groupLike_eq_top [IsStrictlyHenselianLocalRing O]
     {𝒢 : SmoothModel O K T} (h𝒢 : 𝒢.IsReductive) (hT : torusCommHopfAlgProperty K T) :
     Submodule.span O (Set.range (GroupLike.val (R := O) (A := 𝒢.coord))) = ⊤ := by

@@ -146,7 +146,8 @@ private theorem map_includeLeft_val_eq_map_includeRight_val
 
 /-- **Characters descend along a faithfully flat extension with connected tensor square.** Let
 `R → S` be faithfully flat, `S` a domain, `Spec (S ⊗[R] S)` connected and `S ⊗[R] A` torsion-free
-over `S`. If the group-like elements of `S ⊗[R] A` span it, then each of them comes from a unique group-like element of `A`. -/
+over `S`. If the group-like elements of `S ⊗[R] A` span it, then each of them comes from
+a unique group-like element of `A`. -/
 theorem groupLikeBaseChange_bijective_of_connectedSpace_tensorProduct [Module.FaithfullyFlat R S]
     (hspan : Submodule.span S
       (Set.range (_root_.GroupLike.val (R := S) (A := S ⊗[R] A))) = ⊤) :

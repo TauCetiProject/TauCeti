@@ -18,7 +18,6 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Coordinate
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Connected
 import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Density
-import TauCeti.Algebra.Polynomial.Laurent.Detection
 import TauCeti.RingTheory.AdicCompletion.Basic
 
 /-!
@@ -34,18 +33,14 @@ cocharacter `ν` of `Z(λ)`, positivity says that `ν` is dominant: `P(λ)` is c
 chamber attached to `P(λ)`.
 
 If `ν(ϖ)` is positive, all the conjugates `ν(ϖ)ʲ g ν(ϖ)⁻ʲ` of a point `g` of `U(λ)(R)` are
-integral. So the coefficients of `ν(T) g ν(T)⁻¹` at the negative powers of `T` are divisible by all
-the powers of `ϖ`, and `g` lies in `P(ν)`. Since the points of `U(λ)(R)` are Zariski dense in the
-generic fibre of `U(λ)`, it follows that `U(λ) ≤ P(ν)`.
+integral, so `g` lies in `P(ν)` (`TauCeti.Cocharacter.mem_parabolic_of_forall_pow`). Since the
+points of `U(λ)(R)` are Zariski dense in the generic fibre of `U(λ)`, it follows that
+`U(λ) ≤ P(ν)`.
 
 ## Main results
 
-* `TauCeti.Cocharacter.mem_parabolic_of_forall_pow`: if all the conjugates `l(ϖ)ʲ g l(ϖ)⁻ʲ` are
-  integral, then `g` lies in `P(l)`.
 * `TauCeti.Cocharacter.parabolicDefiningHopfIdeal_le_unipotentDefiningHopfIdeal_of_forall_conj_mem_range`:
   the criterion for `U(l) ≤ P(m)`.
-* `TauCeti.Cocharacter.leviDefiningHopfIdeal_le_ker_of_pointsHom_mem_levi`: if `m(ϖ)` lies in
-  `Z(l)`, then `m` factors through `Z(l)`.
 * `TauCeti.Cocharacter.parabolicDefiningHopfIdeal_le_of_mem_positiveSubmonoid`: if `m(ϖ)` is
   positive for `l`, then `P(l) ≤ P(m)` and `P(-l) ≤ P(-m)`.
 
@@ -64,52 +59,6 @@ open scoped TensorProduct
 universe u
 
 namespace TauCeti.Cocharacter
-
-/-- Let `l` be a cocharacter of `G` over a ring `R` which is separated for the powers of `ϖ`, and
-let `ϖ` be invertible in an extension `K` of `R`, for instance the fraction field. If all the
-conjugates `l(ϖ)ʲ g l(ϖ)⁻ʲ` of a point `g` of `G(K)`, for `j ≥ 0`, lie in `G(R)`, then `g` lies in
-`P(l)(K)`. -/
-theorem mem_parabolic_of_forall_pow {R K H : Type*} [CommRing R] [CommRing K] [Algebra R K]
-    [FaithfulSMul R K] [CommRing H] [HopfAlgebra R H]
-    {l : H →ₐc[R] LaurentPolynomial R} {ϖ : R} [IsHausdorff (Ideal.span {ϖ}) R] {u : Kˣ}
-    (hu : algebraMap R K ϖ = u) {g : WithConv (H →ₐ[R] K)}
-    (hg : ∀ j : ℕ, pointsHom K l (u ^ j) * g * (pointsHom K l (u ^ j))⁻¹ ∈
-      (AlgHom.mapValue (H := H) (Algebra.ofId R K)).range) : g ∈ parabolic K l := by
-  have hK := FaithfulSMul.algebraMap_injective R K
-  have key (j : ℕ) (h : H) (n : ℤ) :
-      ∃ s, algebraMap R K s = g.ofConv ((conjugationAlgHom l h).coeff n) * ↑((u ^ j) ^ n) := by
-    simpa only [AlgHom.mem_range, Algebra.ofId_apply] using
-      (l.pointsHom_mul_mul_inv_mem_range_mapValue_iff hK (u ^ j) g).mp (hg j) h n
-  refine mem_parabolic_iff_forall_coeff_conjugate_eq_zero.mpr fun h n hn ↦ ?_
-  rw [coeff_conjugate]
-  obtain ⟨m, rfl⟩ := Int.exists_eq_neg_ofNat hn.le
-  obtain ⟨r, hr⟩ : ∃ r, algebraMap R K r = g.ofConv ((conjugationAlgHom l h).coeff (-m)) := by
-    simpa using key 0 h (-m)
-  have hr0 : r = 0 := IsHausdorff.eq_zero_of_forall_pow_dvd ϖ fun j ↦ by
-    obtain ⟨s, hs⟩ := key j h (-m)
-    have hunit : (u : K) ^ (j * m) * ↑((u ^ j) ^ (-m : ℤ)) = 1 := by
-      rw [← Units.val_pow_eq_pow_val, ← Units.val_mul, pow_mul, zpow_neg, zpow_natCast,
-        mul_inv_cancel, Units.val_one]
-    have hs' : r = ϖ ^ (j * m) * s := hK <| by
-      rw [hr, map_mul, hs, map_pow, hu, mul_left_comm, hunit, mul_one]
-    exact (pow_dvd_pow ϖ (Nat.le_mul_of_pos_right j (by omega))).trans ⟨s, hs'⟩
-  rw [← hr, hr0, map_zero]
-
-/-- **A cocharacter is contained in `Z(l)` if one value is.** Let `R` be separated for the powers of
-`ϖ`, and let `ϖ` be invertible in an extension `K` of `R`. If `m(ϖ)` lies in `Z(l)(K)`, then `m`
-factors through `Z(l)`. -/
-theorem leviDefiningHopfIdeal_le_ker_of_pointsHom_mem_levi {R K H : Type*} [CommRing R] [CommRing K]
-    [Algebra R K] [FaithfulSMul R K] [CommRing H] [HopfAlgebra R H]
-    {l m : H →ₐc[R] LaurentPolynomial R} {ϖ : R} [IsHausdorff (Ideal.span {ϖ}) R] {u : Kˣ}
-    (hu : algebraMap R K ϖ = u) (hm : pointsHom K m u ∈ levi K l) :
-    (leviDefiningHopfIdeal l).toIdeal ≤ RingHom.ker m.toAlgHom.toRingHom := fun h hh ↦ by
-  refine LaurentPolynomial.eq_zero_of_forall_laurentEval_pow_eq_zero
-    (fun _ ↦ IsHausdorff.eq_zero_of_forall_pow_dvd ϖ) hu fun n ↦ ?_
-  have hn : pointsHom K m (u ^ n) ∈ levi K l := by
-    rw [map_pow]
-    exact pow_mem hm n
-  simpa [pointsHom_apply, BialgHom.mapDomain_apply, RingHom.mem_ker] using
-    (l.mem_levi_iff_toIdeal_le_ker _).mp hn hh
 
 variable {R K H : Type u} [CommRing R] [Field K] [Algebra R K] [IsFractionRing R K] [CommRing H]
   [HopfAlgebra R H] {l m : H →ₐc[R] LaurentPolynomial R}
@@ -158,11 +107,11 @@ theorem parabolicDefiningHopfIdeal_le_unipotentDefiningHopfIdeal_of_forall_conj_
   have h0 := (m.mem_parabolic_iff_toIdeal_le_ker _).mp hP (HopfIdeal.mem_toIdeal.mpr hx)
   simpa [RingHom.mem_ker] using h0
 
-/-- **Positive values of a cocharacter are values of a dominant cocharacter.** Let `R` be a henselian
-local domain with fraction field `K`, separated for a nonzero nonunit `ϖ`. Let `l` be a cocharacter
-of a smooth affine group `G` over `R` whose centralizer `Z(l)` is commutative, and let `m` be a
-cocharacter of `G`. If `m(ϖ)` is a positive element of `Z(l)(K)`, that is, if conjugation by `m(ϖ)`
-maps `U(l)(R)` into itself and conjugation by `m(ϖ)⁻¹` maps `U(-l)(R)` into itself, then
+/-- **Positive values of a cocharacter are values of a dominant cocharacter.** Let `R` be a
+henselian local domain with fraction field `K`, separated for a nonzero nonunit `ϖ`. Let `l` be a
+cocharacter of a smooth affine group `G` over `R` whose centralizer `Z(l)` is commutative, and let
+`m` be a cocharacter of `G`. If `m(ϖ)` is a positive element of `Z(l)(K)`, that is, if conjugation
+by `m(ϖ)` maps `U(l)(R)` into itself and conjugation by `m(ϖ)⁻¹` maps `U(-l)(R)` into itself, then
 `P(l) ≤ P(m)` and `P(-l) ≤ P(-m)`. -/
 theorem parabolicDefiningHopfIdeal_le_of_mem_positiveSubmonoid
     [HenselianLocalRing R] [Algebra.Smooth R H]

@@ -182,8 +182,9 @@ theorem IsReductive.exists_one_tmul_eq_apply_one_tmul (hT : torusCommHopfAlgProp
   rw [hr, hr, hc]
   simp [φL]
 
-/-- **Cocharacters of a torus are integral.** Let `𝒢` be a reductive model over `O` of a torus. Every
-cocharacter of the generic fibre of `𝒢` is the base change of a cocharacter of `𝒢` over `O`. -/
+/-- **Cocharacters of a torus are integral.** Let `𝒢` be a reductive model over `O` of a torus.
+Every cocharacter of the generic fibre of `𝒢` is the base change of a cocharacter of `𝒢`
+over `O`. -/
 theorem IsReductive.exists_baseChangeCocharacter_eq (hT : torusCommHopfAlgProperty K T)
     {𝒢 : SmoothModel O K T} (h𝒢 : 𝒢.IsReductive)
     (ν : K ⊗[O] 𝒢.coord →ₐc[K] LaurentPolynomial K) :

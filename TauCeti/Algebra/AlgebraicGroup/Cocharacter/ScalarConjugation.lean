@@ -35,9 +35,9 @@ A cocharacter is fixed by `σ` if and only if it is defined over the subring of 
 (`BialgHom.scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter`), and similarly for a set
 of automorphisms
 (`BialgHom.forall_mem_scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter`, and
-`BialgHom.forall_mem_scalarConjCocharacter_eq_self_iff_exists_base` if this ring is `R`). If the
-automorphisms of `S` over `R` have the ring of invariants `R`, for instance for a Galois extension
-of fields, a cocharacter fixed by all of them is defined over `R`
+`BialgHom.forall_mem_scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter'` if this
+ring is `R`). If the automorphisms of `S` over `R` have the ring of invariants `R`, for instance for
+a Galois extension of fields, a cocharacter fixed by all of them is defined over `R`
 (`BialgHom.forall_scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter`).
 
 The main result is a rigidity statement for an automorphism `σ` of an algebra `L` and a unit `u` of
@@ -229,8 +229,8 @@ theorem scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter {σ : S �
 /-- **Descent of cocharacters to the base ring.** Let `R` be the subring of `S` fixed by a set `Γ`
 of automorphisms. A cocharacter of `G_S` is fixed by all automorphisms in `Γ` if and only if it is
 the base change of a cocharacter of `G`. -/
-theorem forall_mem_scalarConjCocharacter_eq_self_iff_exists_base {Γ : Set (S ≃ₐ[R] S)}
-    (hR : Function.Injective (algebraMap R S))
+theorem forall_mem_scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter'
+    {Γ : Set (S ≃ₐ[R] S)} (hR : Function.Injective (algebraMap R S))
     (hΓ : {s | ∀ σ ∈ Γ, σ s = s} = Set.range (algebraMap R S))
     (l : S ⊗[R] H →ₐc[S] LaurentPolynomial S) :
     (∀ σ ∈ Γ, l.scalarConjCocharacter σ = l) ↔
@@ -258,7 +258,7 @@ theorem forall_scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter
       (fun s hs ↦ Algebra.IsInvariant.isInvariant (G := S ≃ₐ[R] S) s fun σ ↦
         (AlgEquiv.smul_def σ s).trans (hs σ trivial))
       (Set.range_subset_iff.mpr fun r σ _ ↦ σ.commutes r)
-  simpa using forall_mem_scalarConjCocharacter_eq_self_iff_exists_base hR hinv l
+  simpa using forall_mem_scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter' hR hinv l
 
 end Descent
 

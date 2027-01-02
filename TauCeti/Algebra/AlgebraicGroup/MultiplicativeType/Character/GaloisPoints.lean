@@ -97,7 +97,8 @@ theorem mem_fixedCocharacters_iff_exists [CommSemiring k] [CommRing L] [IsDomain
   obtain ⟨ν, hν⟩ := cocharacterOfBialgHom_surjective (K := L) hsplit c.toAdd
   rw [mem_fixedCocharacters_iff, ← hν, ← cocharacterOfBialgHom_scalarConjCocharacter]
   simpa only [(cocharacterOfBialgHom_injective hsplit).eq_iff, Set.mem_singleton_iff,
-    forall_eq] using BialgHom.forall_mem_scalarConjCocharacter_eq_self_iff_exists_base
+    forall_eq] using
+    BialgHom.forall_mem_scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter'
       (Γ := {σ}) hk (by simpa using hσ) ν
 
 /-- **The values of a cocharacter in the two descriptions.** If `Spec H` splits over `L`, the point

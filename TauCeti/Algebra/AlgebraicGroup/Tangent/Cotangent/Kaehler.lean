@@ -44,6 +44,8 @@ over `R`. For a finite locally free group `G = Spec H` this is Fargues's identit
   `Ω[H⁄R] ≃ₗ[H] H ⊗[R] ω`.
 * The instances `Module.Finite H Ω[H⁄R]` and `Module.Free H Ω[H⁄R]` when `ω` is finite, respectively
   free, over `R`.
+* `TauCeti.HopfAlgebra.projective_cotangentSpace_of_projective_kaehlerDifferential`: `ω` is
+  projective over `R` if `Ω[H⁄R]` is projective over `H`, for instance if `H` is smooth.
 * `TauCeti.HopfAlgebra.D_eq_zero_iff_cotangentMap_eq_zero_of_isPrimitiveElem`: the differential of a
   homomorphism to the additive group vanishes exactly when it vanishes at the identity.
 * `TauCeti.HopfAlgebra.fittingIdeal_kaehlerDifferential`: `Fitt_k(Ω[H⁄R]) = Fitt_k(ω) H`.
@@ -287,6 +289,18 @@ theorem D_eq_zero_iff_cotangentMap_eq_zero_of_isPrimitiveElem {x : H}
 finite over `H`. -/
 instance [Module.Finite R (CotangentSpace R H)] : Module.Finite H Ω[H⁄R] :=
   Module.Finite.equiv (kaehlerDifferentialEquivTensorCotangentSpace R H).symm
+
+variable (R H) in
+/-- If the Kähler differentials are projective over `H`, for instance if `H` is smooth over `R`, the
+cotangent space at the identity is projective over `R`: it is their base change along the counit. -/
+theorem projective_cotangentSpace_of_projective_kaehlerDifferential
+    [Module.Projective H Ω[H⁄R]] : Module.Projective R (CotangentSpace R H) := by
+  let _ : Algebra H R := (_root_.Bialgebra.counitAlgHom R H).toAlgebra
+  have : IsScalarTower R H R := .of_algHom (_root_.Bialgebra.counitAlgHom R H)
+  have : Module.Projective H (H ⊗[R] CotangentSpace R H) :=
+    .of_equiv (kaehlerDifferentialEquivTensorCotangentSpace R H)
+  exact .of_equiv ((AlgebraTensorModule.cancelBaseChange R H R R (CotangentSpace R H)).trans
+    (TensorProduct.lid R _))
 
 /-- If the cotangent space at the identity is free over `R`, the Kähler differentials are free
 over `H`. -/
