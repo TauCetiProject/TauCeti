@@ -47,6 +47,8 @@ algebras, as in Kedlaya's Lemma 4.9 for the interval rings of the Fargues–Font
 * `MvPowerSeries.restrictedEval₂_monomial`, `MvPowerSeries.restrictedEval₂_algebraMap` and
   `MvPowerSeries.restrictedEval₂_X`: the values on monomials, constants and variables.
 * `MvPowerSeries.restrictedEval₂_polynomial`: on polynomials, evaluation is `MvPolynomial.eval₂`.
+* `MvPowerSeries.restrictedEval₂_renameAlgHom`: evaluating a series renamed along an embedding
+  only reads the argument at the renamed variables.
 * `MvPowerSeries.norm_restrictedEval₂_le`: evaluation does not increase the Gauss norm.
 * `MvPowerSeries.norm_restrictedEval₂_sub_le`: ultrametric Lipschitz bound for `a ↦ f(a)`.
 * `MvPowerSeries.lipschitzWith_restrictedEval₂_arg` and
@@ -164,6 +166,30 @@ theorem restrictedEval₂_polynomial (p : MvPolynomial (Fin k) R) :
     (fun b ↦ ?_) fun i ↦ ?_) p
   · simp [← MvPolynomial.algebraMap_eq, restrictedEval₂_algebraMap]
   · simp [restrictedEval₂_X]
+
+/-- **Evaluating a renamed series** only reads the argument at the renamed variables: for an
+embedding `e`, the value of `f(X_{e 1}, …, X_{e n})` at `a` is the value of `f` at
+`(a_{e 1}, …, a_{e n})`. -/
+@[simp]
+theorem restrictedEval₂_renameAlgHom {n : ℕ} (e : Fin n ↪ Fin k)
+    (f : IsRestricted.subring (R := R) (c ∘ e)) :
+    restrictedEval₂ φ a hφ ha (IsRestricted.renameAlgHom e c f) =
+      restrictedEval₂ φ (a ∘ e) hφ (fun i ↦ ha (e i)) f := by
+  -- the monomials of `f(X_{e 1}, …, X_{e n})` are those of `f`, reindexed along `e`
+  have hrange : ∀ u ∉ Set.range (Finsupp.embDomain e),
+      weightedEvalTerm φ a (IsRestricted.renameAlgHom e c f : MvPowerSeries (Fin k) R) u = 0 := by
+    intro u hu
+    rw [weightedEvalTerm_def, IsRestricted.coe_renameAlgHom, coeff_rename_eq_zero _ _
+      fun ⟨v, hv⟩ ↦ hu ⟨v, (Finsupp.embDomain_eq_mapDomain _ _).trans hv⟩, map_zero, zero_mul]
+  refine (hasSum_restrictedEval₂ φ a hφ ha _).unique
+    (((Finsupp.embDomain_injective e).hasSum_iff hrange).mp ?_)
+  convert hasSum_restrictedEval₂ φ (a ∘ e) hφ (fun i ↦ ha (e i)) f using 1
+  funext t
+  have hprod : ∏ l, a l ^ Finsupp.embDomain e t l = ∏ i, a (e i) ^ t i := by
+    rw [← Finsupp.prod_fintype _ (a · ^ ·) fun _ ↦ pow_zero _, Finsupp.prod_embDomain,
+      Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _]
+  simp only [Function.comp_apply, weightedEvalTerm_def, IsRestricted.coe_renameAlgHom,
+    coeff_embDomain_rename, hprod]
 
 variable [∀ i, Fact (0 < c i)]
 

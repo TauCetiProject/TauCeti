@@ -8,6 +8,7 @@ module
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Map
 
+import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Finsupp.Fin
 import TauCeti.RingTheory.MvPowerSeries.Rename
 import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Polynomial
@@ -31,6 +32,12 @@ This file computes their coefficients across `finSumFinEquiv`, by comparing with
 construction that reindexes `Fin (k + m)` to `Fin m ⊕ Fin k` via
 `finSumFinEquiv.symm.trans (Equiv.sumComm _ _)` and then applies `restrictedSumEquiv`.
 
+It also shows that the products `f(X₁, …, Xₖ) · g(X_{k+1}, …, X_{k+m})` of a series in the first
+block of variables and a series in the last block determine continuous additive maps out of
+`R{X/r}`: they include the monomials, whose additive span is dense. This density statement is
+all that is proved here; it does not by itself identify `R{X/r}` with a completed tensor product
+of the restricted series in the two blocks.
+
 ## Main results
 
 * `TauCeti.MvPowerSeries.coeff_coeff_restrictedFinAddEquiv` and
@@ -42,6 +49,22 @@ construction that reindexes `Fin (k + m)` to `Fin m ⊕ Fin k` via
   multivariate polynomial inclusions.
 * `TauCeti.MvPowerSeries.restrictedFinAddEquiv_restrictedMap`: compatibility with bounded
   coefficient maps.
+* `TauCeti.MvPowerSeries.restrictedFinAddEquiv_restrictedFinAddLastBlockAlgHom`: splitting a series
+  in the last block of variables views its coefficients as constant inner series.
+* `TauCeti.MvPowerSeries.restrictedFinAdd_ext_of_continuous`: continuous additive maps agreeing
+  on the products of a series in the first block and a series in the last block are equal.
+* `TauCeti.MvPowerSeries.renameAlgEquiv_finAddFlip_firstBlock`,
+  `TauCeti.MvPowerSeries.renameAlgEquiv_finAddFlip_lastBlock` and
+  `TauCeti.MvPowerSeries.renameAlgEquiv_finAddFlip_mul`: at unit radii, exchanging the two blocks
+  of variables exchanges the two block inclusions and swaps the factors of such a product.
+* `TauCeti.MvPowerSeries.renameAlgEquiv_finCongr_add_assoc_firstBlock_firstBlock`,
+  `TauCeti.MvPowerSeries.renameAlgEquiv_finCongr_add_assoc_firstBlock_lastBlock`,
+  `TauCeti.MvPowerSeries.renameAlgEquiv_finCongr_add_assoc_lastBlock` and
+  `TauCeti.MvPowerSeries.renameAlgEquiv_finCongr_add_assoc_mul`: at unit radii, reassociating three
+  blocks of variables carries each block inclusion to the reassociated one and reassociates a
+  product of three factors. All of these follow from the composition laws
+  `MvPowerSeries.IsRestricted.renameAlgHom_renameAlgHom` and
+  `MvPowerSeries.IsRestricted.renameAlgEquiv_renameAlgHom`.
 
 ## References
 
@@ -236,6 +259,173 @@ theorem restrictedFinAddEquiv_restrictedMap (f : IsRestricted.subring (R := R) r
   refine Subtype.ext <| MvPowerSeries.ext fun a ↦ Subtype.ext <| MvPowerSeries.ext fun b ↦ ?_
   simp only [coeff_restrictedMap, coeff_coeff_restrictedFinAddEquiv]
 
+/-- Splitting after including the last block of variables views the coefficients as constant
+series in the inner variables. -/
+@[simp]
+theorem restrictedFinAddEquiv_restrictedFinAddLastBlockAlgHom
+    (g : IsRestricted.subring (R := R) (r ∘ Fin.natAdd k)) :
+    restrictedFinAddEquiv (restrictedFinAddLastBlockAlgHom g) =
+      restrictedMap (algebraMap R (IsRestricted.subring (R := R) (r ∘ Fin.castAdd m))) (C := 1)
+        (fun a ↦ by rw [norm_algebraMap_isRestrictedSubring, one_mul]) g := by
+  refine Subtype.ext <| MvPowerSeries.ext fun a ↦ Subtype.ext <| MvPowerSeries.ext fun b ↦ ?_
+  rw [coeff_coeff_restrictedFinAddEquiv, coeff_restrictedMap, coe_algebraMap_isRestrictedSubring,
+    coeff_C, coe_restrictedFinAddLastBlockAlgHom]
+  split_ifs with hb
+  · subst hb
+    have hexp : ((0 : Fin k →₀ ℕ).sumElim a).equivMapDomain finSumFinEquiv =
+        Finsupp.embDomain (Fin.natAddEmb k) a :=
+      (Finsupp.blockExponent_apply (0, a)).symm.trans (Finsupp.blockExponent_zero_left a)
+    rw [hexp, coeff_embDomain_rename]
+  · obtain ⟨i, hi⟩ := Finsupp.ne_iff.mp hb
+    exact coeff_rename_eq_zero_of_apply_ne_zero (Fin.natAddEmb k) _ (j := Fin.castAdd m i)
+      (fun ⟨j, h⟩ ↦ Fin.castAdd_ne_natAdd i j h.symm)
+      (by simpa [Finsupp.equivMapDomain_apply] using hi)
+
 end Map
+
+section Ext
+
+variable {k m : ℕ} {R : Type*} [NormedCommRing R] [IsUltrametricDist R]
+  {r : Fin (k + m) → ℝ} [∀ l, Fact (0 < r l)]
+
+/-- **Products of the two blocks of variables determine continuous additive maps.** Two continuous
+additive maps out of the restricted series in `k + m` variables are equal once they agree on every
+product `f(X₁, …, Xₖ) · g(X_{k+1}, …, X_{k+m})` of a series in the first `k` variables and a series
+in the last `m` variables. -/
+theorem restrictedFinAdd_ext_of_continuous {E : Type*} [AddMonoid E] [TopologicalSpace E]
+    [T2Space E] {φ ψ : IsRestricted.subring (R := R) r →+ E} (hφ : Continuous φ)
+    (hψ : Continuous ψ)
+    (h : ∀ (f : IsRestricted.subring (R := R) (r ∘ Fin.castAdd m))
+      (g : IsRestricted.subring (R := R) (r ∘ Fin.natAdd k)),
+      φ (restrictedFinAddFirstBlockAlgHom f * restrictedFinAddLastBlockAlgHom g) =
+        ψ (restrictedFinAddFirstBlockAlgHom f * restrictedFinAddLastBlockAlgHom g)) :
+    φ = ψ := by
+  refine DFunLike.coe_injective (hφ.ext_on (dense_closure_monomial dense_univ) hψ
+    (AddMonoidHom.eqOn_closure ?_))
+  rintro _ ⟨⟨t, a⟩, -, rfl⟩
+  -- a monomial `a Xᵗ` is `a X₁^t₁ ⋯ Xₖ^tₖ` times `X_{k+1}^t_{k+1} ⋯ X_{k+m}^t_{k+m}`
+  have hsplit : (⟨monomial t a, isRestricted_monomial r t a⟩ : IsRestricted.subring (R := R) r) =
+      restrictedFinAddFirstBlockAlgHom (algebraMap R _ a *
+        ∏ i, (⟨X i, isRestricted_X (r ∘ Fin.castAdd m) i⟩ :
+          IsRestricted.subring (R := R) (r ∘ Fin.castAdd m)) ^ t (Fin.castAdd m i)) *
+      restrictedFinAddLastBlockAlgHom (∏ j, (⟨X j, isRestricted_X (r ∘ Fin.natAdd k) j⟩ :
+          IsRestricted.subring (R := R) (r ∘ Fin.natAdd k)) ^ t (Fin.natAdd k j)) := by
+    rw [mk_monomial_eq_algebraMap_mul_prod, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _,
+      Fin.prod_univ_add, map_mul, AlgHom.commutes, map_prod, map_prod, mul_assoc]
+    simp only [map_pow, restrictedFinAddFirstBlockAlgHom_X, restrictedFinAddLastBlockAlgHom_X]
+  exact (congrArg φ hsplit).trans ((h _ _).trans (congrArg ψ hsplit).symm)
+
+end Ext
+
+section Rename
+
+/-! ### Reordering the blocks of variables at unit radii -/
+
+variable {k m n : ℕ} {R : Type*} [NormedCommRing R] [IsUltrametricDist R]
+
+/-- The inclusion of the first `a` of `a + b` variables at unit radii. -/
+local notation "ι₁[" a ", " b "]" =>
+  restrictedFinAddFirstBlockAlgHom (R := R) (r := fun _ : Fin (a + b) ↦ (1 : ℝ)) (m := b)
+
+/-- The inclusion of the last `b` of `a + b` variables at unit radii. -/
+local notation "ι₂[" a ", " b "]" =>
+  restrictedFinAddLastBlockAlgHom (R := R) (r := fun _ : Fin (a + b) ↦ (1 : ℝ)) (k := a)
+
+/-- Renaming the variables along `finAddFlip`, which exchanges the first `k` variables with the last
+`m`, as an isometric algebra isomorphism of unit Tate algebras. -/
+local notation "flip" => IsRestricted.renameAlgEquiv (R := R) (finAddFlip (m := k) (n := m))
+  fun _ ↦ (1 : ℝ)
+
+/-- Reassociating the variables, `Fin (k + m + n) ≃ Fin (k + (m + n))`, as an isometric algebra
+isomorphism of unit Tate algebras. -/
+local notation "assoc" =>
+  IsRestricted.renameAlgEquiv (R := R) (finCongr (Nat.add_assoc k m n)) fun _ ↦ (1 : ℝ)
+
+/-- Renaming at unit radii depends only on the underlying map of the embedding. -/
+private theorem renameAlgHom_one_congr {a b : ℕ} {e e' : Fin a ↪ Fin b} (h : ∀ i, e i = e' i)
+    (f : IsRestricted.subring (R := R) fun _ : Fin a ↦ (1 : ℝ)) :
+    IsRestricted.renameAlgHom e (fun _ ↦ (1 : ℝ)) f =
+      IsRestricted.renameAlgHom e' (fun _ ↦ (1 : ℝ)) f := by
+  obtain rfl : e = e' := Function.Embedding.ext h
+  rfl
+
+/-- **Exchanging the two blocks of variables moves the first block to the last**: at unit radii,
+renaming along `finAddFlip` sends `f(X₁, …, Xₖ)` to `f(X_{m+1}, …, X_{m+k})`. -/
+@[simp]
+theorem renameAlgEquiv_finAddFlip_firstBlock
+    (f : IsRestricted.subring (R := R) fun _ : Fin k ↦ (1 : ℝ)) :
+    flip (ι₁[k, m] f) = ι₂[m, k] f := by
+  rw [restrictedFinAddFirstBlockAlgHom_apply, restrictedFinAddLastBlockAlgHom_apply,
+    IsRestricted.renameAlgEquiv_renameAlgHom_const]
+  exact renameAlgHom_one_congr (fun i ↦ by simp) f
+
+/-- **Exchanging the two blocks of variables moves the last block to the first**: at unit radii,
+renaming along `finAddFlip` sends `g(X_{k+1}, …, X_{k+m})` to `g(X₁, …, Xₘ)`. -/
+@[simp]
+theorem renameAlgEquiv_finAddFlip_lastBlock
+    (g : IsRestricted.subring (R := R) fun _ : Fin m ↦ (1 : ℝ)) :
+    flip (ι₂[k, m] g) = ι₁[m, k] g := by
+  rw [restrictedFinAddFirstBlockAlgHom_apply, restrictedFinAddLastBlockAlgHom_apply,
+    IsRestricted.renameAlgEquiv_renameAlgHom_const]
+  exact renameAlgHom_one_congr (fun j ↦ by simp) g
+
+/-- **Exchanging the two blocks of variables swaps the factors of a product**: at unit radii,
+renaming along `finAddFlip` sends `f(X₁, …, Xₖ) · g(X_{k+1}, …, X_{k+m})` to
+`g(X₁, …, Xₘ) · f(X_{m+1}, …, X_{m+k})`. -/
+theorem renameAlgEquiv_finAddFlip_mul (f : IsRestricted.subring (R := R) fun _ : Fin k ↦ (1 : ℝ))
+    (g : IsRestricted.subring (R := R) fun _ : Fin m ↦ (1 : ℝ)) :
+    flip (ι₁[k, m] f * ι₂[k, m] g) = ι₁[m, k] g * ι₂[m, k] f := by
+  rw [map_mul, renameAlgEquiv_finAddFlip_firstBlock, renameAlgEquiv_finAddFlip_lastBlock,
+    mul_comm]
+
+/-- **Reassociating the variables keeps the first block first**: at unit radii, renaming along
+`finCongr (Nat.add_assoc k m n)` sends `f(x)`, included through `k + m` into `(k + m) + n`
+variables, to `f(x)` included into `k + (m + n)` variables. -/
+@[simp]
+theorem renameAlgEquiv_finCongr_add_assoc_firstBlock_firstBlock
+    (f : IsRestricted.subring (R := R) fun _ : Fin k ↦ (1 : ℝ)) :
+    assoc (ι₁[k + m, n] (ι₁[k, m] f)) = ι₁[k, m + n] f := by
+  simp only [restrictedFinAddFirstBlockAlgHom_apply, IsRestricted.renameAlgHom_renameAlgHom_const,
+    IsRestricted.renameAlgEquiv_renameAlgHom_const]
+  exact renameAlgHom_one_congr (fun i ↦ Fin.ext (by simp)) f
+
+/-- **Reassociating the variables moves the middle block into the last**: at unit radii, renaming
+along `finCongr (Nat.add_assoc k m n)` sends `g(y)`, the last block of `k + m` variables included
+into `(k + m) + n`, to the first block of `m + n` variables included as the last block of
+`k + (m + n)`. -/
+@[simp]
+theorem renameAlgEquiv_finCongr_add_assoc_firstBlock_lastBlock
+    (g : IsRestricted.subring (R := R) fun _ : Fin m ↦ (1 : ℝ)) :
+    assoc (ι₁[k + m, n] (ι₂[k, m] g)) = ι₂[k, m + n] (ι₁[m, n] g) := by
+  simp only [restrictedFinAddFirstBlockAlgHom_apply, restrictedFinAddLastBlockAlgHom_apply,
+    IsRestricted.renameAlgHom_renameAlgHom_const, IsRestricted.renameAlgEquiv_renameAlgHom_const]
+  exact renameAlgHom_one_congr (fun j ↦ Fin.ext (by simp)) g
+
+/-- **Reassociating the variables keeps the last block last**: at unit radii, renaming along
+`finCongr (Nat.add_assoc k m n)` sends the last block `h(z)` of `(k + m) + n` variables to the last
+block of `m + n` variables included as the last block of `k + (m + n)`. -/
+@[simp]
+theorem renameAlgEquiv_finCongr_add_assoc_lastBlock
+    (h : IsRestricted.subring (R := R) fun _ : Fin n ↦ (1 : ℝ)) :
+    assoc (ι₂[k + m, n] h) = ι₂[k, m + n] (ι₂[m, n] h) := by
+  simp only [restrictedFinAddLastBlockAlgHom_apply, IsRestricted.renameAlgHom_renameAlgHom_const,
+    IsRestricted.renameAlgEquiv_renameAlgHom_const]
+  exact renameAlgHom_one_congr (fun j ↦ Fin.ext (by simp [Nat.add_assoc])) h
+
+/-- **Reassociating the variables reassociates a product of three blocks**: at unit radii,
+renaming along `finCongr (Nat.add_assoc k m n)` sends `(f(x) · g(y)) · h(z)` to
+`f(x) · (g(y) · h(z))`. -/
+theorem renameAlgEquiv_finCongr_add_assoc_mul
+    (f : IsRestricted.subring (R := R) fun _ : Fin k ↦ (1 : ℝ))
+    (g : IsRestricted.subring (R := R) fun _ : Fin m ↦ (1 : ℝ))
+    (h : IsRestricted.subring (R := R) fun _ : Fin n ↦ (1 : ℝ)) :
+    assoc (ι₁[k + m, n] (ι₁[k, m] f * ι₂[k, m] g) * ι₂[k + m, n] h) =
+      ι₁[k, m + n] f * ι₂[k, m + n] (ι₁[m, n] g * ι₂[m, n] h) := by
+  rw [map_mul, map_mul, map_mul, map_mul (ι₂[k, m + n]),
+    renameAlgEquiv_finCongr_add_assoc_firstBlock_firstBlock,
+    renameAlgEquiv_finCongr_add_assoc_firstBlock_lastBlock,
+    renameAlgEquiv_finCongr_add_assoc_lastBlock, mul_assoc]
+
+end Rename
 
 end TauCeti.MvPowerSeries

@@ -50,10 +50,11 @@ interval rings of the Fargues–Fontaine curve are strongly noetherian.
 * `TauCeti.MvPowerSeries.restrictedSumCongr` and
   `TauCeti.MvPowerSeries.coe_restrictedSumEquiv_restrictedSumCongr`: renaming each family of
   variables, and the compatibility of iteration with these renamings.
-* `TauCeti.MvPowerSeries.restrictedFinAddEquiv` and
-  `TauCeti.MvPowerSeries.restrictedFinAddFirstBlockAlgHom`: separating a block `Fin (k + m)` into
-  `Fin k` inner variables and `Fin m` outer variables, and the isometric inclusion of the first
-  block.
+* `TauCeti.MvPowerSeries.restrictedFinAddEquiv`,
+  `TauCeti.MvPowerSeries.restrictedFinAddFirstBlockAlgHom` and
+  `TauCeti.MvPowerSeries.restrictedFinAddLastBlockAlgHom`: separating a block `Fin (k + m)` into
+  `Fin k` inner variables and `Fin m` outer variables, and the isometric inclusions of the first
+  and of the last block, both given by `MvPowerSeries.IsRestricted.renameAlgHom`.
 
 Its compatibility with bounded coefficient maps is
 `TauCeti.MvPowerSeries.coe_restrictedSumEquiv_restrictedMap`, in
@@ -392,14 +393,19 @@ variable {k m : ℕ} {r : Fin (k + m) → ℝ} [∀ l, Fact (0 < r l)]
 
 omit [∀ l, Fact (0 < r l)] in
 /-- **Inclusion of the first `k` variables** into restricted series in `k + m` variables,
-sending `X i` to `X (Fin.castAdd m i)`. -/
+sending `X i` to `X (Fin.castAdd m i)`: renaming along the embedding `Fin.castAddEmb m`. -/
 noncomputable def restrictedFinAddFirstBlockAlgHom :
     IsRestricted.subring (R := R) (r ∘ Fin.castAdd m) →ₐ[R]
-      IsRestricted.subring (R := R) r where
-  __ := ((rename (Fin.castAddEmb m)).toRingHom.comp
-    (IsRestricted.subring (R := R) (r ∘ Fin.castAdd m)).subtype).codRestrict _
-    fun f ↦ f.property.rename_of_injective (Fin.castAddEmb m)
-  commutes' a := Subtype.ext (rename_C _ a)
+      IsRestricted.subring (R := R) r :=
+  IsRestricted.renameAlgHom (Fin.castAddEmb m) r
+
+omit [∀ l, Fact (0 < r l)] in
+/-- `restrictedFinAddFirstBlockAlgHom` is renaming along `Fin.castAddEmb m`. -/
+theorem restrictedFinAddFirstBlockAlgHom_apply
+    (f : IsRestricted.subring (R := R) (r ∘ Fin.castAdd m)) :
+    restrictedFinAddFirstBlockAlgHom (m := m) f =
+      IsRestricted.renameAlgHom (Fin.castAddEmb m) r f :=
+  (rfl)
 
 omit [∀ l, Fact (0 < r l)] in
 /-- `restrictedFinAddFirstBlockAlgHom` acts as `MvPowerSeries.rename (Fin.castAddEmb m)` on the
@@ -408,7 +414,8 @@ underlying series. -/
 theorem coe_restrictedFinAddFirstBlockAlgHom
     (f : IsRestricted.subring (R := R) (r ∘ Fin.castAdd m)) :
     (restrictedFinAddFirstBlockAlgHom (m := m) f : MvPowerSeries (Fin (k + m)) R) =
-      rename (Fin.castAddEmb m) (f : MvPowerSeries (Fin k) R) := (rfl)
+      rename (Fin.castAddEmb m) (f : MvPowerSeries (Fin k) R) :=
+  IsRestricted.coe_renameAlgHom (Fin.castAddEmb m) r f
 
 omit [∀ l, Fact (0 < r l)] in
 /-- `restrictedFinAddFirstBlockAlgHom` sends `X i` to `X (Fin.castAdd m i)`. -/
@@ -417,7 +424,42 @@ theorem restrictedFinAddFirstBlockAlgHom_X (i : Fin k) :
     restrictedFinAddFirstBlockAlgHom (m := m) ⟨X i, isRestricted_X (r ∘ Fin.castAdd m) i⟩ =
       (⟨X (Fin.castAdd m i), isRestricted_X r (Fin.castAdd m i)⟩ :
         IsRestricted.subring (R := R) r) :=
-  Subtype.ext (rename_X _ i)
+  IsRestricted.renameAlgHom_X (Fin.castAddEmb m) r i
+
+omit [∀ l, Fact (0 < r l)] in
+/-- **Inclusion of the last `m` variables** into restricted series in `k + m` variables,
+sending `X j` to `X (Fin.natAdd k j)`: renaming along the embedding `Fin.natAddEmb k`. -/
+noncomputable def restrictedFinAddLastBlockAlgHom :
+    IsRestricted.subring (R := R) (r ∘ Fin.natAdd k) →ₐ[R]
+      IsRestricted.subring (R := R) r :=
+  IsRestricted.renameAlgHom (Fin.natAddEmb k) r
+
+omit [∀ l, Fact (0 < r l)] in
+/-- `restrictedFinAddLastBlockAlgHom` is renaming along `Fin.natAddEmb k`. -/
+theorem restrictedFinAddLastBlockAlgHom_apply
+    (f : IsRestricted.subring (R := R) (r ∘ Fin.natAdd k)) :
+    restrictedFinAddLastBlockAlgHom (k := k) f =
+      IsRestricted.renameAlgHom (Fin.natAddEmb k) r f :=
+  (rfl)
+
+omit [∀ l, Fact (0 < r l)] in
+/-- `restrictedFinAddLastBlockAlgHom` acts as `MvPowerSeries.rename (Fin.natAddEmb k)` on the
+underlying series. -/
+@[simp]
+theorem coe_restrictedFinAddLastBlockAlgHom
+    (f : IsRestricted.subring (R := R) (r ∘ Fin.natAdd k)) :
+    (restrictedFinAddLastBlockAlgHom (k := k) f : MvPowerSeries (Fin (k + m)) R) =
+      rename (Fin.natAddEmb k) (f : MvPowerSeries (Fin m) R) :=
+  IsRestricted.coe_renameAlgHom (Fin.natAddEmb k) r f
+
+omit [∀ l, Fact (0 < r l)] in
+/-- `restrictedFinAddLastBlockAlgHom` sends `X j` to `X (Fin.natAdd k j)`. -/
+@[simp]
+theorem restrictedFinAddLastBlockAlgHom_X (j : Fin m) :
+    restrictedFinAddLastBlockAlgHom (k := k) ⟨X j, isRestricted_X (r ∘ Fin.natAdd k) j⟩ =
+      (⟨X (Fin.natAdd k j), isRestricted_X r (Fin.natAdd k j)⟩ :
+        IsRestricted.subring (R := R) r) :=
+  IsRestricted.renameAlgHom_X (Fin.natAddEmb k) r j
 
 /-- **Restricted series in `k + m` variables are restricted series in the last `m` variables over
 restricted series in the first `k` variables.** Reindexing `Fin (k + m)` into `Fin m ⊕ Fin k` and
@@ -564,14 +606,25 @@ theorem restrictedFinAddEquiv_restrictedFinAddFirstBlockAlgHom
 @[simp]
 theorem norm_restrictedFinAddFirstBlockAlgHom
     (f : IsRestricted.subring (R := R) (r ∘ Fin.castAdd m)) :
-    ‖restrictedFinAddFirstBlockAlgHom (m := m) f‖ = ‖f‖ := by
-  rw [← norm_restrictedFinAddEquiv, restrictedFinAddEquiv_restrictedFinAddFirstBlockAlgHom,
-    norm_algebraMap_isRestrictedSubring]
+    ‖restrictedFinAddFirstBlockAlgHom (m := m) f‖ = ‖f‖ :=
+  IsRestricted.norm_renameAlgHom (Fin.castAddEmb m) r f
 
 /-- Including the first block of variables is an isometry for the Gauss norms. -/
 theorem isometry_restrictedFinAddFirstBlockAlgHom :
     Isometry (restrictedFinAddFirstBlockAlgHom (k := k) (m := m) (R := R) (r := r)) :=
-  AddMonoidHomClass.isometry_iff_norm _ |>.mpr norm_restrictedFinAddFirstBlockAlgHom
+  IsRestricted.isometry_renameAlgHom (Fin.castAddEmb m) r
+
+/-- Including the last block of variables preserves the Gauss norm. -/
+@[simp]
+theorem norm_restrictedFinAddLastBlockAlgHom
+    (f : IsRestricted.subring (R := R) (r ∘ Fin.natAdd k)) :
+    ‖restrictedFinAddLastBlockAlgHom (k := k) f‖ = ‖f‖ :=
+  IsRestricted.norm_renameAlgHom (Fin.natAddEmb k) r f
+
+/-- Including the last block of variables is an isometry for the Gauss norms. -/
+theorem isometry_restrictedFinAddLastBlockAlgHom :
+    Isometry (restrictedFinAddLastBlockAlgHom (k := k) (m := m) (R := R) (r := r)) :=
+  IsRestricted.isometry_renameAlgHom (Fin.natAddEmb k) r
 
 end FinAdd
 

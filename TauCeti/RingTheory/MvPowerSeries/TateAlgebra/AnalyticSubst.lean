@@ -67,6 +67,14 @@ here allows radii that are not norms of elements of `R`, which no weight family 
   coefficient maps.
 * `TauCeti.MvPowerSeries.coe_restrictedAnalyticSubst_eq_subst`: agreement with Mathlib's formal
   substitution whenever the latter is defined.
+* `TauCeti.MvPowerSeries.map_restrictedAnalyticSubst`: continuous algebra homomorphisms commute
+  with substitution.
+* `TauCeti.MvPowerSeries.restrictedAnalyticSubst_renameAlgHom`: substituting into a series renamed
+  along an embedding only reads the substituted series at the renamed variables.
+* `TauCeti.MvPowerSeries.restrictedAnalyticSubst_restrictedFinAddFirstBlockAlgHom`,
+  `TauCeti.MvPowerSeries.restrictedFinAddFirstBlockAlgHom_restrictedAnalyticSubst` and their
+  analogues for the last block: including one block of the variables of `Fin (k + m)` commutes
+  with substitution, and substituting into it only reads that block.
 * `TauCeti.MvPowerSeries.norm_restrictedTranslate`: translation preserves the Gauss norm.
 
 ## References
@@ -195,6 +203,29 @@ theorem restrictedAnalyticSubst_zero_apply
   rw [coe_restrictedAnalyticSubst_eq_subst _ _ HasSubst.zero, coe_algebraMap_isRestrictedSubring]
   exact subst_zero_eq_C_constantCoeff.trans (by simp)
 
+/-- **Continuous algebra homomorphisms commute with analytic substitution**: for a continuous
+`R`-algebra homomorphism `ψ` such that the series `ψ(gᵢ)` still satisfy `‖ψ(gᵢ)‖ ≤ rᵢ`, applying
+`ψ` to `f(g)` gives `f(ψ(g))`. -/
+theorem map_restrictedAnalyticSubst {τ' : Type*} {s' : τ' → ℝ} [∀ j, Fact (0 < s' j)]
+    (ψ : IsRestricted.subring (R := R) s →ₐ[R] IsRestricted.subring (R := R) s')
+    (hψ : Continuous ψ) (hψg : ∀ i, ‖ψ (g i)‖ ≤ r i) (f : IsRestricted.subring (R := R) r) :
+    ψ (restrictedAnalyticSubst g hg f) = restrictedAnalyticSubst (fun i ↦ ψ (g i)) hψg f := by
+  refine ((hasSum_restrictedAnalyticSubst g hg f).map ψ hψ).unique ?_
+  convert hasSum_restrictedAnalyticSubst (fun i ↦ ψ (g i)) hψg f using 1
+  funext t
+  simp [map_prod]
+
+/-- **Substituting into a renamed series** only reads the substituted series at the renamed
+variables: for an embedding `e`, substituting `g` into `f(X_{e 1}, …, X_{e a})` gives
+`f(g_{e 1}, …, g_{e a})`. -/
+@[simp]
+theorem restrictedAnalyticSubst_renameAlgHom {a : ℕ} (e : Fin a ↪ Fin k)
+    (f : IsRestricted.subring (R := R) (r ∘ e)) :
+    restrictedAnalyticSubst g hg (IsRestricted.renameAlgHom e r f) =
+      restrictedAnalyticSubst (fun i ↦ g (e i)) (fun i ↦ hg (e i)) f := by
+  rw [restrictedAnalyticSubst_apply, restrictedAnalyticSubst_apply]
+  exact restrictedEval₂_renameAlgHom _ g _ hg e f
+
 variable [∀ i, Fact (0 < r i)]
 
 /-- **Analytic substitution does not increase the Gauss norm**: `‖f(g)‖_s ≤ ‖f‖_r`. -/
@@ -313,6 +344,58 @@ theorem restrictedEval₂_restrictedAnalyticSubst {m : ℕ} {s' : Fin m → ℝ}
   exact DFunLike.congr_fun h f
 
 end AnalyticSubst
+
+section FinAddBlocks
+
+/-! ### The two blocks of variables of `Fin (k + m)` -/
+
+variable {m : ℕ} {ρ : Fin (k + m) → ℝ}
+
+/-- **Substituting into the first block of variables** only reads the substituted series of
+that block: substituting `g` into `f(X₁, …, Xₖ)` gives `f(g₁, …, gₖ)`. -/
+@[simp]
+theorem restrictedAnalyticSubst_restrictedFinAddFirstBlockAlgHom
+    (g : Fin (k + m) → IsRestricted.subring (R := R) s) (hg : ∀ l, ‖g l‖ ≤ ρ l)
+    (f : IsRestricted.subring (R := R) (ρ ∘ Fin.castAdd m)) :
+    restrictedAnalyticSubst g hg (restrictedFinAddFirstBlockAlgHom f) =
+      restrictedAnalyticSubst (fun i ↦ g (Fin.castAdd m i)) (fun i ↦ hg (Fin.castAdd m i)) f :=
+  restrictedFinAddFirstBlockAlgHom_apply f ▸
+    restrictedAnalyticSubst_renameAlgHom g hg (Fin.castAddEmb m) f
+
+/-- **Substituting into the last block of variables** only reads the substituted series of
+that block: substituting `g` into `f(X_{k+1}, …, X_{k+m})` gives `f(g_{k+1}, …, g_{k+m})`. -/
+@[simp]
+theorem restrictedAnalyticSubst_restrictedFinAddLastBlockAlgHom
+    (g : Fin (k + m) → IsRestricted.subring (R := R) s) (hg : ∀ l, ‖g l‖ ≤ ρ l)
+    (f : IsRestricted.subring (R := R) (ρ ∘ Fin.natAdd k)) :
+    restrictedAnalyticSubst g hg (restrictedFinAddLastBlockAlgHom f) =
+      restrictedAnalyticSubst (fun j ↦ g (Fin.natAdd k j)) (fun j ↦ hg (Fin.natAdd k j)) f :=
+  restrictedFinAddLastBlockAlgHom_apply f ▸
+    restrictedAnalyticSubst_renameAlgHom g hg (Fin.natAddEmb k) f
+
+variable [∀ l, Fact (0 < ρ l)]
+
+/-- **Including the first block of variables commutes with analytic substitution**: including
+`f(g)` is substituting the included series `g` into `f`. -/
+theorem restrictedFinAddFirstBlockAlgHom_restrictedAnalyticSubst {n : ℕ} {r' : Fin n → ℝ}
+    (g : Fin n → IsRestricted.subring (R := R) (ρ ∘ Fin.castAdd m))
+    (hg : ∀ i, ‖g i‖ ≤ r' i) (f : IsRestricted.subring (R := R) r') :
+    restrictedFinAddFirstBlockAlgHom (restrictedAnalyticSubst g hg f) =
+      restrictedAnalyticSubst (fun i ↦ restrictedFinAddFirstBlockAlgHom (g i))
+        (fun i ↦ (norm_restrictedFinAddFirstBlockAlgHom (g i)).trans_le (hg i)) f :=
+  map_restrictedAnalyticSubst g hg _ isometry_restrictedFinAddFirstBlockAlgHom.continuous _ f
+
+/-- **Including the last block of variables commutes with analytic substitution**: including
+`f(g)` is substituting the included series `g` into `f`. -/
+theorem restrictedFinAddLastBlockAlgHom_restrictedAnalyticSubst {n : ℕ} {r' : Fin n → ℝ}
+    (g : Fin n → IsRestricted.subring (R := R) (ρ ∘ Fin.natAdd k))
+    (hg : ∀ i, ‖g i‖ ≤ r' i) (f : IsRestricted.subring (R := R) r') :
+    restrictedFinAddLastBlockAlgHom (restrictedAnalyticSubst g hg f) =
+      restrictedAnalyticSubst (fun i ↦ restrictedFinAddLastBlockAlgHom (g i))
+        (fun i ↦ (norm_restrictedFinAddLastBlockAlgHom (g i)).trans_le (hg i)) f :=
+  map_restrictedAnalyticSubst g hg _ isometry_restrictedFinAddLastBlockAlgHom.continuous _ f
+
+end FinAddBlocks
 
 section Translate
 
