@@ -108,7 +108,8 @@ theorem chartIteratedFDeriv_eq_iteratedFDerivWithin_coordChange_inter_open
     exact inter_subset_left.trans (extChartAt_target_subset_range x)
   rw [PartialEquiv.trans_source] at hzy
   rw [chartIteratedFDeriv_eq_iteratedFDerivWithin_coordChange f x y m hm z hzy.2]
-  exact (TauCeti.iteratedFDerivWithin_inter_open_of_subset hsub hUs hU hz m).symm
+  exact (TauCeti.iteratedFDerivWithin_inter_congr_set_of_mem_nhdsWithin
+    (inter_subset_left.trans hsub) hUs (mem_nhdsWithin_of_mem_nhds (hU.mem_nhds hz)) m).symm
 
 omit [IsManifold I n M] in
 /-- On a compact subset of the overlap of two charts of the maximal atlas, the coordinate

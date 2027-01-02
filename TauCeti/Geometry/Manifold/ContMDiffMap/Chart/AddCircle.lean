@@ -348,17 +348,13 @@ theorem tendsto_addCircle_addCircle_iff_lift (hn : 1 ≤ n) (hF : ∀ i, Continu
     Tendsto f l (𝓝 g) ↔ Tendsto (fun i ↦ f i 0) l (𝓝 (g 0)) ∧ ∀ m : ℕ, m ≤ n →
       TendstoLocallyUniformly (fun i ↦ iteratedFDeriv ℝ m (fun x ↦ F i x - F i 0))
         (iteratedFDeriv ℝ m (fun x ↦ G x - G 0)) l := by
-  have hsub (Φ : ℝ → ℝ) (m : ℕ) : iteratedFDeriv ℝ (m + 1) (fun x ↦ Φ x - Φ 0) =
-      iteratedFDeriv ℝ (m + 1) Φ := by
-    simp_rw [sub_eq_add_neg]
-    exact TauCeti.iteratedFDeriv_succ_add_const Φ _ m
   constructor
   · refine fun hfg ↦ ⟨((continuous_eval_const_manifoldWeakWhitney (0 : AddCircle p)).tendsto g).comp
       hfg, fun m hm ↦ ?_⟩
     rcases m with _ | m
     · exact TauCeti.tendstoLocallyUniformly_iteratedFDeriv_zero_iff.2
         (tendstoLocallyUniformly_lift_sub_lift_zero hn hF hG hfF hgG hfg)
-    · simp only [hsub]
+    · simp only [iteratedFDeriv_sub_const (Nat.succ_pos m)]
       exact tendstoLocallyUniformly_iteratedFDeriv_lift hF hG hfF hgG hfg hm (Nat.succ_ne_zero m)
   · rintro ⟨h₀, h⟩
     -- Shift the lifts so that their values at `0` converge to `G 0`, through the representatives
@@ -388,8 +384,8 @@ theorem tendsto_addCircle_addCircle_iff_lift (hn : 1 ≤ n) (hF : ∀ i, Continu
         convert h0.add hc using 1
         funext x
         simp only [Pi.add_apply, add_zero, sub_add_cancel]
-      · simp only [TauCeti.iteratedFDeriv_succ_add_const, ← hsub G m]
-        simpa only [hsub] using h (m + 1) hm
+      · simpa only [iteratedFDeriv_add_const (Nat.succ_pos m),
+          iteratedFDeriv_sub_const (Nat.succ_pos m)] using h (m + 1) hm
 
 end CircleMaps
 

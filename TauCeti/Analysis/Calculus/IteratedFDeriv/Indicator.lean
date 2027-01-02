@@ -8,7 +8,10 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
 
 /-!
-# Iterated derivatives of the indicator of a half-line
+# Iterated derivatives of indicators
+
+At a point of which `s` is a neighbourhood, every iterated derivative of `s.indicator g` is that of
+`g` (`TauCeti.iteratedFDeriv_indicator_of_mem_nhds`).
 
 Away from its endpoint `a`, the indicator of `(a, ∞)` times a constant is locally constant
 (`TauCeti.indicator_Ioi_const_eventuallyEq`). On the real line it is therefore smooth off `a`
@@ -32,6 +35,15 @@ theorem indicator_Ioi_const_eventuallyEq {α M : Type*} [TopologicalSpace α] [L
     rw [indicator_of_notMem (notMem_Ioi.2 hy.le), indicator_of_notMem (notMem_Ioi.2 hx.le)]
   · filter_upwards [Ioi_mem_nhds hx] with y hy
     rw [indicator_of_mem hy, indicator_of_mem (mem_Ioi.2 hx)]
+
+/-- At a point of which `s` is a neighbourhood, every iterated derivative of `s.indicator g` is
+that of `g`. -/
+theorem iteratedFDeriv_indicator_of_mem_nhds {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {s : Set E} {g : E → F} {x : E} (hs : s ∈ 𝓝 x) (k : ℕ) :
+    iteratedFDeriv 𝕜 k (s.indicator g) x = iteratedFDeriv 𝕜 k g x :=
+  (EventuallyEq.iteratedFDeriv 𝕜 (eventually_of_mem hs
+    fun _ hy ↦ indicator_of_mem hy g) k).eq_of_nhds
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 

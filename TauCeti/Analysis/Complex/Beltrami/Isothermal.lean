@@ -12,7 +12,6 @@ import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Complex.Beltrami.HigherHolder
 import TauCeti.Analysis.Holder.CompLinear
@@ -447,16 +446,16 @@ private theorem exists_holderOnWith_iteratedFDeriv_normalizer {n : ℕ} {α C : 
     exact ContinuousLinearMap.isInvertible_mul_apply h0
   have hHc : ContDiffOn ℝ n H s := (T.contDiff.comp_contDiffOn hb).add contDiffOn_const
   obtain ⟨r, hr, hrs, -, hIc, K₂, hK₂⟩ := hHc.exists_holderOnWith_iteratedFDeriv_clm_inverse
-      (hs.mem_nhds ha) hα (holderOnWith_iteratedFDeriv_add_const _
-        (T.holderOnWith_iteratedFDeriv_comp_left hs hb hbH)) hinv
+      (hs.mem_nhds ha) hα ((T.holderOnWith_iteratedFDeriv_comp_left hs hb
+        hbH).iteratedFDeriv_add_const _) hinv
   -- The numerator `i - b`.
   set N : ℂ → ℂ := fun u ↦ (-ContinuousLinearMap.id ℝ ℂ) (b u) + I
   have hN : ContDiffOn ℝ n N s :=
     ((-ContinuousLinearMap.id ℝ ℂ).contDiff.comp_contDiffOn hb).add contDiffOn_const
   obtain ⟨ρ, hρ, hρr, hC, K, hK⟩ := ContinuousLinearMap.exists_holderOnWith_iteratedFDeriv_comp₂
     (ContinuousLinearMap.apply ℝ ℂ) (ball_mem_nhds a hr) hα (hN.mono hrs) hIc
-    ((holderOnWith_iteratedFDeriv_add_const I
-      ((-ContinuousLinearMap.id ℝ ℂ).holderOnWith_iteratedFDeriv_comp_left hs hb hbH)).mono hrs)
+    ((((-ContinuousLinearMap.id ℝ ℂ).holderOnWith_iteratedFDeriv_comp_left hs hb
+      hbH).iteratedFDeriv_add_const I).mono hrs)
     hK₂
   have heq : (fun u ↦ ContinuousLinearMap.apply ℝ ℂ (N u) (H u).inverse) =
       fun u ↦ (I - b u) / (conj (b u) - I) := by
@@ -536,8 +535,7 @@ private theorem exists_ckHolder_isothermal_chart (k : ℕ) {α : ℝ≥0} (hα0 
     rw [he, fderiv_sub_const]
   have hdk : iteratedFDeriv ℝ (k + 1) e = iteratedFDeriv ℝ (k + 1) ψ := by
     rw [he]
-    simp only [sub_eq_add_neg]
-    exact iteratedFDeriv_succ_add_const ψ (-ψ 0) k
+    exact iteratedFDeriv_sub_const (Nat.succ_pos k) (ψ 0)
   refine ⟨e, he0, by rw [he]; exact sub_self _, by rw [he]; exact hshift.contDiffOn,
     hec, ⟨_, hdk ▸ hψH.mono ((hes.trans ball_subset_closedBall).trans
       (closedBall_subset_closedBall one_le_two))⟩, hes, fun z J hJ hJf v ↦ ?_⟩

@@ -166,8 +166,8 @@ theorem ContDiffOn.exists_contDiff_norm_sub_lt_and_norm_fderiv_sub_lt {U K : Set
       iteratedFDeriv ℝ 0 u x = (continuousMultilinearCurryFin0 ℝ E F).symm (u x) := by
     ext; simp
   have h1 (u : E → F) (x : E) :
-      iteratedFDeriv ℝ 1 u x = (continuousMultilinearCurryFin1 ℝ E F).symm (fderiv ℝ u x) := by
-    ext m; simp
+      iteratedFDeriv ℝ 1 u x = (continuousMultilinearCurryFin1 ℝ E F).symm (fderiv ℝ u x) :=
+    (TauCeti.continuousMultilinearCurryFin1_symm_fderiv u x).symm
   obtain ⟨n, hn0, hn1⟩ := ((Metric.tendstoUniformlyOn_iff.1 (hlim 0 (by simp)) ε hε).and
     (Metric.tendstoUniformlyOn_iff.1 (hlim 1 (by simp)) ε hε)).exists
   refine ⟨g n, (hg n).1, fun x hx ↦ ⟨?_, ?_⟩⟩

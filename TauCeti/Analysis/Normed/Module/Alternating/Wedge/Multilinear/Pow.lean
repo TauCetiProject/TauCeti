@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Multilinear.Curry
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Multilinear.Basic
 public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Basic
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.Normed.Module.Multilinear.Curry
 import TauCeti.Analysis.Normed.Module.Alternating.Basic
 import TauCeti.Data.Nat.Choose.Multinomial
 import TauCeti.Topology.Algebra.Module.Alternating.Wedge.TwoForm

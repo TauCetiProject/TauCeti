@@ -243,8 +243,8 @@ private theorem isBigO_iteratedFDeriv_inv (hf : IsPuncturedSymbol ℓ f) {c : �
           hg hg (by exact_mod_cast le_top) (fun j hj ↦ ih j (hj.trans (hi.trans hk)))
           (fun j hj ↦ ih j (hj.trans (hi.trans hk))))
         (fun i _ ↦ hDf.isBigO_iteratedFDeriv i)
-      exact isBigO_iteratedFDeriv_succ_rpow_of_eventuallyEq
-        (eventually_fderiv_inv_eventuallyEq hne) hprod (by ring)
+      exact (eventually_fderiv_inv_eventuallyEq hne).isBigO_iteratedFDeriv_succ_rpow_of_eventuallyEq
+        hprod (by ring)
 
 /-- **The inverse of a punctured symbol.** If `f` has order `ℓ`, with values in a normed
 division algebra, and `‖f z‖ ≥ c ‖z‖ ^ ℓ` near `0` for some `c > 0`, then `z ↦ (f z)⁻¹` is a
@@ -339,8 +339,9 @@ private theorem isBigO_iteratedFDeriv_comp_of_isBigO {p : ℝ} {a : ℕ → ℝ}
             G).toContinuousLinearEquiv.toContinuousLinearMap) hDj hDφ.eventually_contDiffAt (n := k)
         (ℓ := a (j + 1)) (m := p - 1) (by exact_mod_cast le_top)
         (fun i hi ↦ ih (j + 1) i (hi.trans hk)) (fun i _ ↦ hDφ.isBigO_iteratedFDeriv i)
-      exact (isBigO_iteratedFDeriv_succ_rpow_of_eventuallyEq
-        (eventually_fderiv_comp_eventuallyEq hs j) hprod (b := a (j + 1) + p) (by ring)).trans
+      have hfd := eventually_fderiv_comp_eventuallyEq hs j
+      exact (hfd.isBigO_iteratedFDeriv_succ_rpow_of_eventuallyEq hprod
+        (b := a (j + 1) + p) (by ring)).trans
         (isBigO_rpow_of_le (by linarith [ha j]))
 
 /-- A bound on the derivatives of `(D^0 g) ∘ φ` is one on those of `g ∘ φ`, since their norms
@@ -484,7 +485,7 @@ theorem isPuncturedSymbol_log_norm {E : Type*} [NormedAddCommGroup E] [InnerProd
     simpa [Function.comp_def] using (isLittleO_log_rpow_nhdsGT_zero hℓ).isBigO.comp_tendsto
       (tendsto_norm_nhdsNE_zero (E := E))
   | succ j =>
-    exact isBigO_iteratedFDeriv_succ_rpow_of_eventuallyEq hfd
+    exact hfd.isBigO_iteratedFDeriv_succ_rpow_of_eventuallyEq
       ((hD.mono (by linarith)).isBigO_iteratedFDeriv j) (sub_add_cancel ℓ 1)
 
 end Examples

@@ -15,7 +15,6 @@ public import TauCeti.Geometry.Manifold.Instances.Quotient
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 public import TauCeti.Geometry.Manifold.PullbackGroupoid
 import TauCeti.Algebra.Ring.Periodic
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Geometry.Manifold.IsManifold.Pi
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.OfCompLeft
@@ -722,10 +721,9 @@ theorem iteratedFDerivWithin_extChartAt_comp_of_lift {f : AddCircle p → AddCir
     iteratedFDerivWithin ℝ m (extChartAt 𝓘(ℝ) y ∘ f ∘ (extChartAt 𝓘(ℝ) x).symm)
       (extChartAt 𝓘(ℝ) x).target z = iteratedFDeriv ℝ m F z := by
   obtain ⟨k, hk⟩ := exists_extChartAt_comp_eventuallyEq_add_zsmul hF hfF hz hy
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
   rw [iteratedFDerivWithin_of_isOpen _ (isOpen_extChartAt_target x) hz,
     (Filter.EventuallyEq.iteratedFDeriv ℝ hk _).eq_of_nhds,
-    TauCeti.iteratedFDeriv_succ_add_const]
+    iteratedFDeriv_add_const (Nat.one_le_iff_ne_zero.2 hm)]
 
 /-- A map `g : AddCircle p → AddCircle q` lifting a `C^n` map `f : ℝ → ℝ`, in the sense that
 `g ∘ (↑) = (↑) ∘ f`, is `C^n`. -/

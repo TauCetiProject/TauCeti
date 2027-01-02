@@ -75,7 +75,8 @@ private theorem radialJacobiFamily_initialJet_le {l r : ℝ} (hlr : l ≤ r) (q 
     rw [Prod.norm_def]
     exact max_le (ContinuousLinearMap.opNorm_zero.trans_le zero_le_one)
       (ContinuousLinearMap.norm_id_le (𝕜 := ℝ))
-  refine (norm_iteratedFDeriv_le_of_finite_range hfin j q).trans ?_
+  have hle : ‖iteratedFDeriv ℝ j g q‖ ≤ ‖g q‖ := hfin.isDiscrete.norm_iteratedFDeriv_le j q
+  refine hle.trans ?_
   rcases hg q with hq | hq
   · rwa [hq]
   · rw [hq, Prod.norm_def]

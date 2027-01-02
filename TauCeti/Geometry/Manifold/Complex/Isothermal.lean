@@ -394,8 +394,10 @@ theorem ContMDiffAlmostComplexStructure.exists_isothermal_chart_ckHolder (ℓ : 
   change t.source ⊆ U ∧ _
   rw [← htw.source_eq, ← htw.target_eq]
   exact ⟨hwU.trans inter_subset_left, hw.congr htw.eqOn.symm, hws.congr htw.symm_eqOn_target.symm,
-    ⟨K, hK.iteratedFDeriv_congr_of_isOpen w.open_source htw.eqOn⟩,
-    ⟨L, hL.iteratedFDeriv_congr_of_isOpen w.open_target htw.symm_eqOn_target⟩,
+    ⟨K, hK.iteratedFDeriv_congr (Filter.eventuallyEq_of_mem
+      (w.open_source.mem_nhdsSet.2 Subset.rfl) htw.eqOn)⟩,
+    ⟨L, hL.iteratedFDeriv_congr (Filter.eventuallyEq_of_mem
+      (w.open_target.mem_nhdsSet.2 Subset.rfl) htw.symm_eqOn_target)⟩,
     fun _ hy ↦ J.mfderiv_trans_apply_of_fderiv_comp hq₁ hw₁ hlin hy⟩
 
 /-- The surface `M` with the complex charted space structure given by the isothermal charts of

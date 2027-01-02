@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Topology.MetricSpace.Holder
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Normed.Module.Ball.Rescale.Basic
 import TauCeti.Topology.MetricSpace.Holder
@@ -319,21 +320,9 @@ theorem norm_iteratedFDeriv_sub_comp
       ‖iteratedFDeriv 𝕜 j f (e x) - iteratedFDeriv 𝕜 j f (e y)‖ := by
   have hr (z : E') : iteratedFDeriv 𝕜 j (f ∘ e) z =
       (iteratedFDeriv 𝕜 j f (e z)).compContinuousLinearMap fun _ => (e : E' →L[𝕜] E) := by
-    simpa only [← iteratedFDerivWithin_univ, Set.preimage_univ, LinearIsometryEquiv.coe_coe] using
-      e.toContinuousLinearEquiv.iteratedFDerivWithin_comp_right f uniqueDiffOn_univ
-        (Set.mem_univ z) j
-  have htjet (z : E') : iteratedFDeriv 𝕜 j (t ∘ f ∘ e) z =
-      (t : F →L[𝕜] F').compContinuousMultilinearMap (iteratedFDeriv 𝕜 j (f ∘ e) z) := by
-    simpa only [LinearIsometryEquiv.coe_coe, Function.comp_assoc] using
-      t.toContinuousLinearEquiv.iteratedFDeriv_comp_left (f := f ∘ e) (x := z) (i := j)
-  rw [htjet, htjet]
-  have ht : (t : F →L[𝕜] F').compContinuousMultilinearMap
-      (iteratedFDeriv 𝕜 j (f ∘ e) x) -
-      (t : F →L[𝕜] F').compContinuousMultilinearMap (iteratedFDeriv 𝕜 j (f ∘ e) y) =
-      (t : F →L[𝕜] F').compContinuousMultilinearMap
-        (iteratedFDeriv 𝕜 j (f ∘ e) x - iteratedFDeriv 𝕜 j (f ∘ e) y) := by ext; simp
-  rw [ht, ← t.toContinuousLinearMap_toLinearIsometry,
-    t.toLinearIsometry.norm_compContinuousMultilinearMap, hr, hr]
+    simpa only [LinearIsometryEquiv.coe_coe] using
+      e.toContinuousLinearEquiv.iteratedFDeriv_comp_right f z j
+  rw [t.norm_iteratedFDeriv_comp_left_sub (f ∘ e) (f ∘ e), hr, hr]
   have he : (iteratedFDeriv 𝕜 j f (e x)).compContinuousLinearMap (fun _ => (e : E' →L[𝕜] E)) -
       (iteratedFDeriv 𝕜 j f (e y)).compContinuousLinearMap (fun _ => (e : E' →L[𝕜] E)) =
       (iteratedFDeriv 𝕜 j f (e x) - iteratedFDeriv 𝕜 j f (e y)).compContinuousLinearMap

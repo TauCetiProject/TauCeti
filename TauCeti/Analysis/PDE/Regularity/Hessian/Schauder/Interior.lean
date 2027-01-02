@@ -197,9 +197,7 @@ theorem exists_holderOnWith_iteratedFDeriv_two_closedBall_of_sum_smul_fderiv_fde
   have key := hCS hlam hEll hEll' (L := L) (K := Z * K + N * B₂) (r := R) hR.le hR hsmall' hL hw
     hmem hsupp hLw
   -- `ζ x₀` is one near `closedBall x₀ ρ`, so `D²(ζ x₀ u) = D²u` there.
-  have h := TauCeti.holderOnWith_iteratedFDeriv_inter_of_mul_of_subset_interior
-    ((holderOnWith_univ.2 key).mono_const (cutoff_constant_le hlam (by positivity) (by positivity)
-      ENNReal.toReal_nonneg hL2)) hζ1
-  rwa [inter_univ] at h
+  exact ((key.holderOnWith _).mono_const (cutoff_constant_le hlam (by positivity) (by positivity)
+      ENNReal.toReal_nonneg hL2)).iteratedFDeriv_of_mul_of_subset_interior hζ1
 
 end TauCeti.PDE

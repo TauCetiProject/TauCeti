@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Embedding
 public import TauCeti.Analysis.Holder.Iterated
 public import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.FDerivApply
 import TauCeti.Analysis.Convolution.Holder
 import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley.SmoothRepresentative

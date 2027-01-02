@@ -50,7 +50,7 @@ theorem holderWith_laplacian (f : CkHolderSpace 2 α E F) :
   rw [← holderOnWith_univ]
   refine HolderOnWith.of_dist_le fun x _ y _ ↦ ?_
   rw [dist_eq_norm]
-  refine (norm_laplacian_sub_laplacian_le _ x y).trans ?_
+  refine (norm_laplacian_sub_laplacian_le _ _ x y).trans ?_
   rw [NNReal.coe_mul, NNReal.coe_natCast, mul_assoc]
   exact mul_le_mul_of_nonneg_left
     (by simpa [dist_eq_norm] using f.holderWith_fderiv_fderiv.dist_le x y) (Nat.cast_nonneg _)

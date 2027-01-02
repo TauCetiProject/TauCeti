@@ -101,8 +101,9 @@ theorem chartIteratedFDeriv_eq_iteratedFDerivWithin_inter_open
     (hy : (y : E) ∈ u) :
     chartIteratedFDeriv f x m hm y =
       iteratedFDerivWithin 𝕜 m (writtenInExtChartAt I 𝓘(𝕜, F) x f) (range I ∩ u) y := by
-  rw [TauCeti.iteratedFDerivWithin_inter_open_of_subset (extChartAt_target_subset_range x) hsub
-    hu hy]
+  rw [TauCeti.iteratedFDerivWithin_inter_congr_set_of_mem_nhdsWithin
+    (inter_subset_left.trans (extChartAt_target_subset_range x)) hsub
+    (mem_nhdsWithin_of_mem_nhds (hu.mem_nhds hy))]
   exact chartIteratedFDeriv_apply f x m hm y
 
 /-- Order zero of the chart jet recovers the map in source coordinates. -/

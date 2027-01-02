@@ -84,7 +84,7 @@ theorem exists_holderOnWith_fderiv_pi_inv_smul_integral_sub_inv_smul_real
       _ ≤ ‖newtonianToCauchy‖ * ‖fderiv ℝ (fderiv ℝ u) x - fderiv ℝ (fderiv ℝ u) y‖ :=
         opNorm_comp_le _ _
       _ ≤ 4 * ‖iteratedFDeriv ℝ 2 u x - iteratedFDeriv ℝ 2 u y‖ :=
-        mul_le_mul norm_newtonianToCauchy_le (norm_fderiv_fderiv_sub (𝕜 := ℝ) u x y).le
+        mul_le_mul norm_newtonianToCauchy_le (norm_fderiv_fderiv_sub (𝕜 := ℝ) u u x y).le
           (norm_nonneg (fderiv ℝ (fderiv ℝ u) x - fderiv ℝ (fderiv ℝ u) y)) (by norm_num)
       _ ≤ 4 * ((C * (H + M) : ℝ≥0) * dist x y ^ (α : ℝ)) := by
         apply mul_le_mul_of_nonneg_left _ (by norm_num : (0 : ℝ) ≤ 4)

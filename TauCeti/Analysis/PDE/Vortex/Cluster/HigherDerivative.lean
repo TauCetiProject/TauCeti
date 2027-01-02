@@ -150,7 +150,7 @@ private theorem norm_iteratedFDeriv_sq_norm_sectionValue_le_max_one {n : ℕ} {B
   · refine ⟨(hB (j + 1) (by omega) hj z).trans (le_max_right 1 B), ?_⟩
     have hfun : (fun w ↦ 1 - ‖sectionValue y w‖ ^ 2) = fun w ↦ -‖sectionValue y w‖ ^ 2 + 1 :=
       funext fun w ↦ by ring
-    rw [hfun, TauCeti.iteratedFDeriv_succ_add_const, TauCeti.norm_iteratedFDeriv_fun_neg]
+    rw [hfun, iteratedFDeriv_add_const (Nat.succ_pos _), TauCeti.norm_iteratedFDeriv_fun_neg]
     exact (hB (j + 1) (by omega) hj z).trans (le_max_right 1 B)
 
 /-! ### Overlap of the defects of separated clusters -/

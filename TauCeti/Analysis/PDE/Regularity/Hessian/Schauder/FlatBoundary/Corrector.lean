@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.PoissonIntegral.HalfSpace
 public import TauCeti.Analysis.Holder.HalfSpace.Basic
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.CoordinateHyperplane
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Analytic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Projection
 
@@ -194,9 +193,7 @@ private theorem norm_iteratedFDeriv_halfSq_mul_sub_le {s : Set E} (hs : IsOpen s
   have hfj : ∀ j : ℕ, 1 ≤ j → j ≤ 3 →
       ‖iteratedFDeriv ℝ j (fun z ↦ f z - c) y‖ ≤ B * t ^ (α - j) := by
     intro j hj1 hj3
-    obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le' hj1
-    simp_rw [sub_eq_add_neg]
-    rw [iteratedFDeriv_succ_add_const]
+    rw [iteratedFDeriv_sub_const hj1]
     exact hB _ hj1 hj3
   have hf0 : ‖iteratedFDeriv ℝ 0 (fun z ↦ f z - c) y‖ ≤ B₀ * t ^ α := by
     rwa [norm_iteratedFDeriv_zero, Real.norm_eq_abs]

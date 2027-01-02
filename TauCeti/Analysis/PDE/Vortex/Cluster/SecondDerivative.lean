@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.Vortex.Cluster.UnitaryGauge
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.PDE.Regularity.PlanarGradientEstimate
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 
@@ -143,10 +142,9 @@ private theorem norm_iteratedFDeriv_one_sub_sq_norm_sectionValue_le
     rw [norm_iteratedFDeriv_zero, Real.norm_eq_abs, abs_of_nonneg (by linarith)]
     exact (sub_le_self 1 (by positivity)).trans (le_max_left _ _)
   -- At positive order, `1 - |α|²` and `-|α|²` have the same derivatives.
-  obtain ⟨k, rfl⟩ : ∃ k, j = k + 1 := ⟨j - 1, by omega⟩
   rw [show (fun w ↦ 1 - ‖sectionValue y w‖ ^ 2) = fun w ↦ (-fun w ↦ ‖sectionValue y w‖ ^ 2) w + 1
-    from funext fun w ↦ by simp; ring, iteratedFDeriv_succ_add_const, iteratedFDeriv_neg_apply,
-    norm_neg]
+    from funext fun w ↦ by simp; ring, iteratedFDeriv_add_const (by omega),
+    iteratedFDeriv_neg_apply, norm_neg]
   exact (norm_iteratedFDeriv_sq_norm_sectionValue_le hy hysol hframe hB₁ hB₂ z hj).trans
     (le_max_right _ _)
 

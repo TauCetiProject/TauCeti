@@ -675,8 +675,11 @@ theorem bddAbove_norm_iteratedFDeriv_add_two {f : E → F} {k : ℕ} {H α : ℝ
     BddAbove (range fun y => ‖iteratedFDeriv ℝ (k + 2) f y‖) :=
   ⟨2 * M + 3 * H, by
     rintro _ ⟨x, rfl⟩
-    have h := ((TauCeti.holderOnWith_iteratedFDeriv_two_iteratedFDeriv_iff f k).2
-      (hH.holderOnWith univ)).norm_iteratedFDeriv_two_le_of_contDiffOn isOpen_univ
+    have hH' : HolderOnWith H α (iteratedFDeriv ℝ (2 + k) f) univ := by
+      rw [Nat.add_comm 2 k]
+      exact hH.holderOnWith univ
+    have h := ((TauCeti.holderOnWith_iteratedFDeriv_iteratedFDeriv_iff f 2 k).2
+      hH').norm_iteratedFDeriv_two_le_of_contDiffOn isOpen_univ
       (hf.iteratedFDeriv_right (by norm_cast; omega)).contDiffOn (subset_univ _)
       (fun y _ => hM y) one_pos (subset_univ _) (x := x)
     rw [TauCeti.norm_iteratedFDeriv_iteratedFDeriv, add_comm] at h

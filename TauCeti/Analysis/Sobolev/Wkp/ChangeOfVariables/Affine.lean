@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Bounds
 public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
 public import TauCeti.Analysis.Calculus.IteratedGradient.Pullback
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -47,10 +46,9 @@ theorem IsChangeOfVariables.continuousLinearEquiv_add (B : E ≃L[ℝ] E) (b : E
   injOn := ((add_left_injective b).comp B.injective).injOn
   mapsTo := hmaps
   norm_iteratedFDeriv_le i hi hik x hx := by
-    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hi
-    rw [iteratedFDeriv_succ_add_const]
+    rw [iteratedFDeriv_add_const hi]
     exact (continuousLinearEquiv (k := k) B (V := ⊤) (fun _ _ => trivial)).norm_iteratedFDeriv_le
-      (n + 1) (Nat.succ_pos _) hik x hx
+      i hi hik x hx
   pos := abs_pos.2 (LinearEquiv.isUnit_det' B.toLinearEquiv).ne_zero
   le_abs_det x _ := by rw [fderiv_add_const, B.fderiv]
 

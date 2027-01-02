@@ -12,12 +12,11 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Normed.Group.AddCircle
 public import Mathlib.Topology.ContinuousMap.Defs
 
-import Mathlib.Analysis.Calculus.ContDiff.Comp
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Topology.Instances.Real.Lemmas
 import TauCeti.Analysis.Calculus.Deriv.Inverse
 import TauCeti.Analysis.Calculus.Deriv.LevelCrossing
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Normed.Group.AddCircle
 import TauCeti.Topology.Instances.AddCircle.Lift
@@ -83,7 +82,7 @@ theorem iteratedFDeriv_lift_add_zsmul {p q : ℝ} {f : AddCircle p → AddCircle
   have hshift : (fun v ↦ F (v + j • p)) = fun v ↦ F v + j * (d * q) := by
     funext x
     rw [zsmul_eq_mul, lift_add_int_mul hd]
-  rw [← iteratedFDeriv_comp_add_right, hshift, TauCeti.iteratedFDeriv_succ_add_const]
+  rw [← iteratedFDeriv_comp_add_right, hshift, iteratedFDeriv_add_const (Nat.succ_pos _)]
 
 /-- The derivative `F'` of a lift `F`, `F (x + T) = F x + T`, regarded as a continuous complex
 function on the circle; it is well defined since `F'` is `T`-periodic

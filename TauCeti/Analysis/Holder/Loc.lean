@@ -16,7 +16,7 @@ public import TauCeti.Analysis.Holder.Normed
 public import TauCeti.Analysis.Holder.OpenSet.Basic
 import TauCeti.Analysis.Calculus.ContDiff.FTaylorSeries
 import TauCeti.Analysis.LocallyConvex.WithSeminorms
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Indicator
 import TauCeti.Analysis.Holder.Jet.Bounds
 import TauCeti.Topology.MetricSpace.Holder
 

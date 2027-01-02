@@ -268,7 +268,7 @@ private theorem isBigO_iteratedFDeriv_comp_succ (hf : IsSymbolAtInfinity k ℓ f
       (hf.of_le (n' := (n + 1 : ℕ)) (by exact_mod_cast (by omega : n + 1 ≤ k)))
     have hd : fderiv ℝ (fun x ↦ f x - c) = fderiv ℝ f := funext fun _ ↦ fderiv_sub_const c
     rwa [hd] at h
-  refine isBigO_iteratedFDeriv_succ_rpow_of_eventuallyEq ?_
+  refine Filter.Eventually.isBigO_iteratedFDeriv_succ_rpow_of_eventuallyEq ?_
     (ContinuousLinearMap.isBigO_iteratedFDeriv_of_bilinear_rpow (ℓ := 0) (m := ℓ - 1)
       ((ContinuousLinearMap.compL ℝ E F (ContinuousMultilinearMap ℝ (fun _ : Fin j ↦ F) G)).comp
         (continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (j + 1) ↦ F)
@@ -347,7 +347,7 @@ theorem comp_sub (hf : IsSymbolAtInfinity k ℓ fun x ↦ f x - c) (hℓ : ℓ <
       fun i hi ↦ isBigO_iteratedFDeriv_comp hf hℓ hgk j 1 i hi (by omega)).norm_left
     simp_rw [norm_iteratedFDeriv_iteratedFDeriv_zero_comp] at h
     refine h.of_norm_left.congr' (Eventually.of_forall fun x ↦ ?_) EventuallyEq.rfl
-    simp_rw [sub_eq_add_neg, iteratedFDeriv_succ_add_const]
+    rw [iteratedFDeriv_sub_const (Nat.succ_pos _)]
 
 end IsSymbolAtInfinity
 

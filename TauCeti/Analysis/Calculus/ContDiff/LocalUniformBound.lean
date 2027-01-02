@@ -65,6 +65,6 @@ theorem ContDiffOn.exists_nonneg_bound_iteratedFDeriv_uncurry_of_forall_notMem
   refine ⟨B, hB0, fun p hp j hj x ↦ ?_⟩
   by_cases hx : x ∈ K
   · exact (hB p hp x hx).2 j hj
-  · rw [continuous_id.iteratedFDeriv_eq_zero_of_forall_notMem hK.isClosed (hfK p hp) j hx,
-      norm_zero]
+  · rw [continuousAt_id.iteratedFDeriv_eq_zero_of_eventually_of_notMem_closure
+      (.of_forall (hfK p hp)) j (by simpa only [id, hK.isClosed.closure_eq] using hx), norm_zero]
     exact hB0

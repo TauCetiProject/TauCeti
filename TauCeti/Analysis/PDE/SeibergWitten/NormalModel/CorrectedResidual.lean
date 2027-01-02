@@ -405,8 +405,9 @@ theorem memLp_iteratedFDeriv_normalizedVortexKernelEquiv_symm_of_hasCompactSuppo
     simp [g, P, image_eq_zero_of_notMem_tsupport hy]
   exact memLp_two_of_norm_le_mul_exp_normalCoord
     (hgc.continuous_iteratedFDeriv (by exact_mod_cast hj)).aestronglyMeasurable hσc
-    (by norm_num) (fun y ↦ (baseCoord e).continuous.iteratedFDeriv_eq_zero_of_forall_notMem
-      (isClosed_tsupport δ) hzero j) (hK j hj)
+    (by norm_num) (fun y hy ↦
+      (baseCoord e).continuous.continuousAt.iteratedFDeriv_eq_zero_of_eventually_of_notMem_closure
+        (.of_forall hzero) j (by rwa [(isClosed_tsupport δ).closure_eq])) (hK j hj)
 
 /-- Precomposing the gauge velocity `((c, v), z) ↦ u_c(v)(z)` with a continuous linear map `π`
 that does not increase the norm of the parameters and keeps the point keeps its decay: over
@@ -545,14 +546,15 @@ theorem memLp_iteratedFDeriv_normalBaseCoupling_gaugeVelocityCorrection_of_hasCo
     ext i
     fin_cases i <;> simp [Η, image_eq_zero_of_notMem_tsupport hp]
   have hN0 (y : V) (hy : baseCoord e y ∉ tsupport (fderiv ℝ σ)) : Lin (fderiv ℝ Η (Lc y)) = 0 := by
-    have h := continuous_fst.iteratedFDeriv_eq_zero_of_forall_notMem (isClosed_tsupport _) hΗ0 1
-      (𝕜 := ℝ) (y := Lc y) hy
+    have h := continuous_fst.continuousAt.iteratedFDeriv_eq_zero_of_eventually_of_notMem_closure
+      (.of_forall hΗ0) 1 (𝕜 := ℝ) (y := Lc y) (by rwa [(isClosed_tsupport _).closure_eq])
     rw [← norm_eq_zero, norm_iteratedFDeriv_one, norm_eq_zero] at h
     rw [h, map_zero]
   refine memLp_two_of_norm_le_mul_exp_normalCoord (K := ‖Lin‖ * (K * max 1 ‖Lc‖ ^ s))
     ((Lin.contDiff.comp (hDΗ.comp Lc.contDiff)).continuous_iteratedFDeriv hjs).aestronglyMeasurable
-    hσc (κ := 1 / 4) (by norm_num) (fun y ↦
-      (baseCoord e).continuous.iteratedFDeriv_eq_zero_of_forall_notMem (isClosed_tsupport _) hN0 j)
+    hσc (κ := 1 / 4) (by norm_num) (fun y hy ↦
+      (baseCoord e).continuous.continuousAt.iteratedFDeriv_eq_zero_of_eventually_of_notMem_closure
+        (.of_forall hN0) j (by rwa [(isClosed_tsupport _).closure_eq]))
     fun y hy ↦ ?_
   have hΗK : ‖iteratedFDeriv ℝ (j + 1) Η (Lc y)‖ ≤
       K * Real.exp (-(1 / 4 * ‖normalCoord e y‖)) := by

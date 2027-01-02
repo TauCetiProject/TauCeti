@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.Vortex.DerivativeDecay
 public import TauCeti.Analysis.PDE.Vortex.ModulusBound
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Analysis.PDE.Regularity.PlanarGradientEstimate
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
@@ -182,7 +181,7 @@ private theorem norm_iteratedFDeriv_le_of_eventuallyEq_smul_exp_log_normSq_add
     exact mul_le_mul (pow_le_pow_left₀ hK (le_max_right 1 K) n)
       (pow_le_of_le_one hE₀ hE₁ (by omega)) (pow_nonneg hE₀ n) (by positivity)
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-  rw [(hf.iteratedFDeriv ℝ (k + 1)).self_of_nhds, iteratedFDeriv_succ_add_const,
+  rw [(hf.iteratedFDeriv ℝ (k + 1)).self_of_nhds, iteratedFDeriv_add_const (Nat.succ_pos _),
     iteratedFDeriv_const_smul_apply' hexp, norm_smul, Real.norm_eq_abs]
   calc _ ≤ |a| * ((k + 1)! * (4 * (x y 2 ^ 2 + x y 3 ^ 2)) * max (K * E) ((K * E) ^ (k + 1))) :=
         mul_le_mul_of_nonneg_left hB (abs_nonneg a)

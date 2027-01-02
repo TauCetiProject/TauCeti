@@ -6,12 +6,12 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen, The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.MetricSpace.Holder
-public import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 public import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 public import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.ContDiff.IsOpen
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import Mathlib.Tactic.Ring
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
@@ -49,7 +49,7 @@ derivative or finite-dimensional parameter assumption. Constant maps have zero H
 every derivative order (`TauCeti.holderWith_iteratedFDeriv_const`), every derivative field of a
 continuous linear map within a bounded set is Hölder
 (`ContinuousLinearMap.exists_holderOnWith_iteratedFDerivWithin`), and adding a constant keeps
-the Hölder constant (`TauCeti.holderOnWith_iteratedFDeriv_add_const`).
+the Hölder constant (`HolderOnWith.iteratedFDeriv_add_const`).
 -/
 
 public section
@@ -339,15 +339,13 @@ theorem _root_.ContDiffOn.exists_ball_bounds_and_holderOnWith_iteratedFDeriv
          _ ≤ max C (3 * A.toNNReal) := le_max_right _ _
   · exact (hH.mono hrs).mono_const (le_max_left _ _)
 
-/-- Adding a constant keeps a Hölder bound on a derivative field: at order zero the distances are
-unchanged, and at positive order the derivative field itself is unchanged. -/
-theorem holderOnWith_iteratedFDeriv_add_const {f : E → F} {s : Set E} {n : ℕ} {C α : ℝ≥0}
-    (y : F) (h : HolderOnWith C α (iteratedFDeriv ℝ n f) s) :
-    HolderOnWith C α (iteratedFDeriv ℝ n fun x ↦ f x + y) s := by
-  rcases n with _ | n
-  · rw [holderOnWith_iteratedFDeriv_zero_iff] at h ⊢
-    intro a ha b hb
-    simpa only [edist_add_right] using h a ha b hb
-  · rwa [iteratedFDeriv_succ_add_const]
+omit [NormedSpace ℝ E] [NormedSpace ℝ F] in
+/-- Adding a constant keeps a Hölder bound on a derivative field, since it leaves the distances
+between values of the field unchanged. -/
+protected theorem _root_.HolderOnWith.iteratedFDeriv_add_const {𝕜 : Type*}
+    [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E] [NormedSpace 𝕜 F] {f : E → F} {s : Set E}
+    {n : ℕ} {C α : ℝ≥0} (h : HolderOnWith C α (iteratedFDeriv 𝕜 n f) s) (y : F) :
+    HolderOnWith C α (iteratedFDeriv 𝕜 n fun x ↦ f x + y) s := by
+  simpa only [holderOnWith_iff_dist_le, dist_iteratedFDeriv_add_const] using h
 
 end TauCeti

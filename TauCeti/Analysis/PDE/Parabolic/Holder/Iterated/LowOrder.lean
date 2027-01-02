@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Iterated.Basic
 public import TauCeti.Analysis.PDE.Parabolic.Holder.One
-public import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+public import TauCeti.Analysis.Normed.Module.Multilinear.Curry
 import Mathlib.Analysis.Calculus.Deriv.Comp
 
 /-!
@@ -109,9 +109,8 @@ private theorem hasFDerivAt_uncurry0_slabMk {u : slab (E := E) a b →ᵇ F}
   have hfun : (L ∘ fun y ↦ u (slabMk y t)) = fun y ↦ uncurry0BCF u (slabMk y t) :=
     funext fun y ↦ by simp [L, uncurry0BCF]
   have hlin : L.comp (ux (slabMk x t)) =
-      ((continuousMultilinearCurryFin1 ℝ E F).symm (ux (slabMk x t))).curryLeft := by
-    ext v w
-    simp [L, ContinuousMultilinearMap.curryLeft_apply, Subsingleton.elim w 0]
+      ((continuousMultilinearCurryFin1 ℝ E F).symm (ux (slabMk x t))).curryLeft :=
+    (ContinuousLinearMap.curryLeft_continuousMultilinearCurryFin1_symm _).symm
   rwa [hfun, hlin] at hd
 
 private theorem timeEHolderNorm_eq_mixedDerivL_zero_zero {k : ℕ}
@@ -629,9 +628,10 @@ private theorem hasFDerivAt_uncurry1_slabMk (g : ParabolicC2HolderSpace α E F h
     funext fun y ↦ by simp [L, uncurry1BCF]
   have hlin : L.comp (ParabolicC2HolderSpace.spatialSecondFDerivL g (slabMk x t)) =
       (ofParabolicC2HolderSpaceFields g 0 2 (slabMk x t)).curryLeft := by
-    ext v w
-    simp [L, ofParabolicC2HolderSpaceFields, uncurry2Holder,
-      ContinuousMultilinearMap.curryLeft_apply]
+    simp only [L, ofParabolicC2HolderSpaceFields, uncurry2Holder,
+      HolderSpace.toBoundedContinuousFunction_apply, HolderSpace.compLeftL_apply,
+      LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
+      ContinuousLinearMap.curryLeft_continuousMultilinearCurryFin2_symm]
   rwa [hfun, hlin] at hd
 
 private theorem holderWith_ofParabolicC2HolderSpaceFields_zero_one

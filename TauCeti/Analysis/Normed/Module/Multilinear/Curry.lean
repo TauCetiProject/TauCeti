@@ -49,6 +49,13 @@ derivative of a map into the `m`-th derivative of its directional derivative in 
 * `ContinuousLinearMap.compContinuousMultilinearMapL_comp_continuousMultilinearCurryFin0_symm`:
   postcomposition by a continuous linear map commutes with the identification of `0`-multilinear
   maps with constants, as an identity of continuous linear maps.
+* `TauCeti.continuousMultilinearCurryFin2`: the currying linear isometry from continuous
+  `2`-multilinear maps to curried continuous bilinear maps, together with its evaluation lemmas
+  (`TauCeti.continuousMultilinearCurryFin2_apply`,
+  `TauCeti.continuousMultilinearCurryFin2_symm_apply`) and the left currying of the `1`- and
+  `2`-variable inverse curryings
+  (`ContinuousLinearMap.curryLeft_continuousMultilinearCurryFin1_symm`,
+  `ContinuousLinearMap.curryLeft_continuousMultilinearCurryFin2_symm`).
 * `ContinuousMultilinearMap.applyLastL`: evaluation with `h` in the last argument, as a
   continuous linear map; `ContinuousMultilinearMap.norm_applyLastL_le` bounds its operator norm
   by `‖h‖`, so it is `‖h‖`-Lipschitz (`ContinuousMultilinearMap.lipschitzWith_applyLastL`), and
@@ -185,6 +192,56 @@ theorem ContinuousLinearMap.continuousMultilinearCurryFin1_symm_comp_compL (g : 
   simp
 
 end CurryFin
+
+namespace TauCeti
+
+section CurryFin2
+
+variable (𝕜 E F : Type*) [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- The currying linear isometry from continuous multilinear maps on `Fin 2` to
+continuous bilinear maps in curried form. -/
+noncomputable def continuousMultilinearCurryFin2 :
+    (E [×2]→L[𝕜] F) ≃ₗᵢ[𝕜] E →L[𝕜] E →L[𝕜] F :=
+  (continuousMultilinearCurryRightEquiv' 𝕜 1 E F).trans
+    (continuousMultilinearCurryFin1 𝕜 E (E →L[𝕜] F))
+
+/-- The currying isometry evaluates a multilinear map on its two arguments in order. -/
+@[simp]
+theorem continuousMultilinearCurryFin2_apply (f : E [×2]→L[𝕜] F) (x y : E) :
+    continuousMultilinearCurryFin2 𝕜 E F f x y = f ![x, y] := by
+  simp [continuousMultilinearCurryFin2]
+
+/-- The inverse currying isometry evaluates its arguments in their original order. -/
+@[simp]
+theorem continuousMultilinearCurryFin2_symm_apply
+    (g : E →L[𝕜] E →L[𝕜] F) (m : Fin 2 → E) :
+    (continuousMultilinearCurryFin2 𝕜 E F).symm g m = g (m 0) (m 1) := by
+  simp [continuousMultilinearCurryFin2, Fin.init]
+
+variable {𝕜 E F} in
+/-- Left currying the `1`-multilinear map of a continuous linear map `L` gives back `L`, with its
+values read as `0`-multilinear maps. -/
+@[simp]
+theorem _root_.ContinuousLinearMap.curryLeft_continuousMultilinearCurryFin1_symm (L : E →L[𝕜] F) :
+    ((continuousMultilinearCurryFin1 𝕜 E F).symm L).curryLeft =
+      (continuousMultilinearCurryFin0 𝕜 E F).symm.toLinearIsometry.toContinuousLinearMap.comp L :=
+  ContinuousLinearMap.ext fun v ↦ ContinuousMultilinearMap.ext fun w ↦ by simp
+
+variable {𝕜 E F} in
+/-- Left currying the `2`-multilinear map of a curried bilinear map `B` gives back `B`, with its
+values read as `1`-multilinear maps. -/
+@[simp]
+theorem _root_.ContinuousLinearMap.curryLeft_continuousMultilinearCurryFin2_symm
+    (B : E →L[𝕜] E →L[𝕜] F) :
+    ((continuousMultilinearCurryFin2 𝕜 E F).symm B).curryLeft =
+      (continuousMultilinearCurryFin1 𝕜 E F).symm.toLinearIsometry.toContinuousLinearMap.comp B :=
+  ContinuousLinearMap.ext fun v ↦ ContinuousMultilinearMap.ext fun w ↦ by simp
+
+end CurryFin2
+
+end TauCeti
 
 noncomputable section applyLast
 

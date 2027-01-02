@@ -166,7 +166,8 @@ theorem contMDiffHolder_iff_maximalAtlas {n : ℕ∞ω} [IsManifold I n M] [IsMa
     obtain ⟨r₁, hr₁, C, hC⟩ := exists_holderOnWith_inter_ball_of_forall_isCompact hS hxS hK
     refine contMDiffHolderAt_of_holderOnWith_inter_ball hc.continuousAt hr₀ hr₁ (fun y hy ↦ ?_)
       (hd.mono hsub) ((hC.mono (inter_subset_inter_left _ inter_subset_left)).congr fun y hy ↦
-        (iteratedFDerivWithin_inter_open_of_subset hrange hsub Metric.isOpen_ball hy.1.2 k).symm)
+        (iteratedFDerivWithin_inter_congr_set_of_mem_nhdsWithin (inter_subset_left.trans hrange)
+          hsub (mem_nhdsWithin_of_mem_nhds (Metric.isOpen_ball.mem_nhds hy.1.2)) k).symm)
     obtain ⟨p, hp, rfl⟩ := hsub hy
     have hpx : p ∈ (extChartAt I x).source := by simpa only [extChartAt_source] using hp.1
     refine ⟨(extChartAt I x).map_source hpx, ?_⟩

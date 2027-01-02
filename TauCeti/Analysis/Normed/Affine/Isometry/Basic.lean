@@ -9,9 +9,7 @@ public import Mathlib.Analysis.Normed.Affine.Isometry
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Topology.MetricSpace.Holder
-import Mathlib.Analysis.Calculus.ContDiff.Basic
-import Mathlib.Analysis.Calculus.FDeriv.Affine
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 import TauCeti.Topology.MetricSpace.Holder
 
@@ -209,7 +207,7 @@ theorem norm_iteratedFDeriv_comp_left (g : F ≃ᵃⁱ[𝕜] G) (f : E → F) (x
   have hg : g ∘ f = fun y ↦ (g.linearIsometryEquiv ∘ f) y + g 0 := by
     funext y
     simpa using g.map_vadd 0 (f y)
-  rw [hg, TauCeti.iteratedFDeriv_succ_add_const,
+  rw [hg, iteratedFDeriv_add_const (Nat.succ_pos _),
     LinearIsometryEquiv.norm_iteratedFDeriv_comp_left]
 
 /-- Precomposition with an affine isometry equivalence preserves the norms of the iterated
