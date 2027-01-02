@@ -31,6 +31,8 @@ values on the variables.
   `MvPolynomial.pderiv i`.
 * `Derivation.liftKaehlerDifferential_mem_of_forall_X_mem`: if `D (X i) ∈ N` for all `i`, then the
   contraction of every one-form with `D` lies in `N`.
+* `KaehlerDifferential.mvPolynomial_D_eq_zero_iff`: `D R (MvPolynomial σ R) p = 0` if and only
+  if every partial derivative of `p` vanishes.
 -/
 
 public section
@@ -68,6 +70,13 @@ theorem dualDerivation_mvPolynomialBasis (i : σ) :
     (mvPolynomialBasis R σ).dualDerivation i = MvPolynomial.pderiv i :=
   Derivation.ext fun p ↦ by
     rw [Module.Basis.dualDerivation_apply, mvPolynomialBasis_repr_apply]
+
+/-- The universal Kähler differential of a multivariate polynomial vanishes if and only if all
+of its formal partial derivatives vanish. -/
+theorem mvPolynomial_D_eq_zero_iff (p : MvPolynomial σ R) :
+    KaehlerDifferential.D R (MvPolynomial σ R) p = 0 ↔ ∀ i, MvPolynomial.pderiv i p = 0 := by
+  simpa only [dualDerivation_mvPolynomialBasis] using
+    (mvPolynomialBasis R σ).kaehlerD_eq_zero_iff_dualDerivation p
 
 end KaehlerDifferential
 

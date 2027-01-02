@@ -14,19 +14,28 @@ import TauCeti.RepresentationTheory.Langlands.LHom.Unramified.Basic
 
 Let `(f, a)` be an L-homomorphism over the global Weil group `W_F` of a number field `F`, with
 coefficients such as `ℂ`, with target of finite type and admissible or not. Suppose that a
-neighbourhood of `1` in `W_F` acts trivially on the target. This file proves that there is a finite
-Galois extension `L/F`, depending on `(f, a)`, such that for all but finitely many finite places `v`
-of `F` and all places `w` of `L` above `v` the crossed cocycle `a` is trivial on the inverse image
-under `W_F → W_{L/F}` of the image of the inertia subgroup `relativeLocalWeilInertia` of
-`W_{L_w/F_v}`.
+neighbourhood of `1` in `W_F` acts trivially on the target. This file proves that `(f, a)` is
+unramified at almost all places, in two forms.
 
-Homomorphisms `W_{F_v} → W_F` are not constructed here, so there is no statement about the images of
-the inertia groups of the groups `W_{F_v}`.
+* There is a finite Galois extension `L/F`, depending on `(f, a)`, such that for all but finitely
+  many finite places `v` of `F` and all places `w` of `L` above `v` the crossed cocycle `a` is
+  trivial on the inverse image under `W_F → W_{L/F}` of the image of the inertia subgroup
+  `relativeLocalWeilInertia` of `W_{L_w/F_v}`.
+* An embedding `j` of `Fˢ` in `(F_v)ˢ` gives the local Weil map `j.localWeilMap : W_{F_v} → W_F`.
+  The pull-back of `(f, a)` along this map is the *restriction* of `(f, a)` to the place `v`. For
+  all but finitely many `v` and every `j`, its crossed cocycle is trivial on the inertia group of
+  `W_{F_v}`.
+
+If inertia acts trivially on both groups, the restriction then comes from an L-homomorphism over the
+quotient of `W_{F_v}` by inertia, which maps classes over Frobenius to classes over Frobenius. This
+is how `(f, a)` acts on the Satake parameters at `v`.
 
 ## Main results
 
 * `TauCeti.Langlands.LHom.exists_eventually_comap_relativeLocalWeilInertia_le_ker_cocycle`: the
-  statement above.
+  first statement.
+* `TauCeti.Langlands.LHom.eventually_range_inertiaToWeil_le_ker_cocycle_comap_localWeilMap`: the
+  second statement.
 
 ## References
 
@@ -66,5 +75,26 @@ theorem exists_eventually_comap_relativeLocalWeilInertia_le_ker_cocycle {F : Typ
   simpa only [isUnramifiedOn_pointHom_iff] using
     LGroup.exists_eventually_isUnramifiedOn_comap_relativeLocalWeilInertia φ.rightHom_comp_pointHom
       (φ.pointHom.continuous_toFun.comp SemidirectProduct.continuous_inr).continuousAt hτ
+
+/-- **The restrictions of an L-homomorphism to almost all places are unramified.** Let `(f, a)` be
+an L-homomorphism over the global Weil group `W_F` of a number field, with coefficients in a normed
+ring `E` such as `ℂ` (`NormSMulClass ℤ E`) and with target of finite type, admissible or not. Let a
+neighbourhood of `1` in `W_F` act trivially on the target. Then for all but finitely many finite
+places `v` of `F` and every embedding `j` of `Fˢ` in `(F_v)ˢ`, the crossed cocycle of the pull-back
+of `(f, a)` along the local Weil map of `j` is trivial on the inertia group of `W_{F_v}`. -/
+theorem eventually_range_inertiaToWeil_le_ker_cocycle_comap_localWeilMap {F : Type} [Field F]
+    [NumberField F] {E : Type u} [NormedCommRing E] [NormSMulClass ℤ E]
+    {A B : _root_.CommHopfAlgCat.{u} E} [Algebra.FiniteType E B] {σ : GlobalWeilGroup F →* Aut A}
+    {τ : GlobalWeilGroup F →* Aut B} (φ : LHom σ τ)
+    (hτ : (τ.ker : Set (GlobalWeilGroup F)) ∈ 𝓝 1) :
+    ∀ᶠ v : HeightOneSpectrum (𝓞 F) in cofinite,
+      ∀ j : SeparableClosure F →ₐ[F] SeparableClosure (v.adicCompletion F),
+        (inertiaToWeil (v.adicCompletion F)).range ≤ (φ.comap j.localWeilMap).cocycle.ker := by
+  filter_upwards [LGroup.eventually_isUnramifiedOn_map_range_inertiaToWeil
+    φ.rightHom_comp_pointHom
+    (φ.pointHom.continuous_toFun.comp SemidirectProduct.continuous_inr).continuousAt hτ]
+    with v hv j g hg
+  rw [CrossedCocycle.mem_ker, comap_cocycle_apply, ← CrossedCocycle.mem_ker]
+  exact (φ.isUnramifiedOn_pointHom_iff.1 (hv j)) ⟨g, hg, rfl⟩
 
 end TauCeti.Langlands.LHom

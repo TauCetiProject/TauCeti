@@ -12,10 +12,15 @@ import TauCeti.RepresentationTheory.GKModule.Tensor.Trivial
 /-!
 # Admissibility of the factors of a joint action
 
-Fixing a nonzero vector at a finite level embeds the archimedean module
-in the joint module at that level. Conversely, fixing an irreducible
-compact type at infinity embeds each space of finite level vectors
-in the corresponding multiplicity space.
+Suppose the external tensor product of a `(𝔤, K)`-module `M` and a representation `σ` of `D`
+is admissible. If `M` is nonzero, then `σ` is admissible
+(`CommutingAction.IsAdmissible.of_externalTensor_right`).
+
+Assume also that every open subgroup of `D` contains a compact open subgroup.
+If `σ` is nonzero, the `K`-action on `M` has finite multiplicities
+(`CommutingAction.IsAdmissible.hasFiniteMultiplicities_of_externalTensor_left`).
+If the external tensor product is irreducible, then `M` is a Harish-Chandra module
+(`CommutingAction.IsIrreducible.isHarishChandraModule_of_externalTensor`).
 -/
 
 public section
@@ -113,8 +118,9 @@ theorem CommutingAction.IsAdmissible.of_externalTensor_right [Nontrivial V]
   have hzero := invariantsTmulRight_injective hn (hxu.trans (map_zero _).symm)
   exact P.subtype_injective (hzero.trans (map_zero _).symm)
 
-/-- A nonzero finite-place factor detects finite multiplicities on the first factor
-when compact open subgroups are coinitial among open subgroups. -/
+/-- If the external tensor product is admissible, the second factor is nonzero and every
+open subgroup of `D` contains a compact open subgroup, then the `K`-action on the first factor
+has finite multiplicities. -/
 theorem CommutingAction.IsAdmissible.hasFiniteMultiplicities_of_externalTensor_left
     [Nontrivial U] (ha : (M.externalTensor σ).IsAdmissible)
     (hD : IsCoinitial {J : OpenSubgroup D | IsCompact (J : Set D)}) :

@@ -104,7 +104,8 @@ instance instIsSmoothExternalTensor [Group D] [TopologicalSpace D]
   exact Representation.IsSmooth.trivial_tprod _
 
 variable {M} in
-/-- Smoothness can be read on the second factor if the first factor is nonzero. -/
+/-- If `D` acts smoothly on the external tensor product and the first factor is nonzero,
+then `σ` is smooth. -/
 theorem isSmooth_right_of_externalTensor [Group D] [TopologicalSpace D]
     {σ : Representation k D U} [Nontrivial V] [(M.externalTensor σ).ρ.IsSmooth] :
     σ.IsSmooth := by

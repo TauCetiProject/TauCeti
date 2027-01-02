@@ -92,14 +92,11 @@ private theorem exists_isCompl_stabilizerHopfIdeal_le_algebraicHullHopfIdeal
       (𝔪 : Set (Derivation k H (Bialgebra.CounitAlgebra k H k))).algebraicHullHopfIdeal) :
     ∃ W' : Submodule k V, IsCompl W W' ∧ W'.stabilizerHopfIdeal H ≤
       (𝔪 : Set (Derivation k H (Bialgebra.CounitAlgebra k H k))).algebraicHullHopfIdeal := by
-  let ρ : 𝔪 →ₗ⁅k⁆ Module.End k V :=
-    (Comodule.differential (R := k) (H := H) (M := V)).comp 𝔪.incl
-  let _ : LieRingModule 𝔪 V := LieRingModule.compLieHom V ρ
-  let _ : LieModule k 𝔪 V := LieModule.compLieHom V ρ
+  let _ := Comodule.differentialLieRingModule k H V
+  have _ := Comodule.differentialLieModule k H V
   have hρ (d : 𝔪) (v : V) :
       ⁅d, v⁆ = Comodule.differential (R := k) (H := H) (M := V) d v := by
-    rw [LieRingModule.compLieHom_apply, Module.End.lie_apply, LieHom.comp_apply,
-      LieSubalgebra.coe_incl]
+    rw [LieSubalgebra.coe_bracket_of_module, Comodule.lie_eq_differential]
   -- The centre acts on the weight spaces of the torus through the differentials of the weights.
   have hsup : ⨆ χ : LieAlgebra.center k 𝔪 → k,
       (LieModule.weightSpace V χ).toSubmodule = ⊤ := by
