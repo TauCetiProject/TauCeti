@@ -459,6 +459,57 @@ theorem IsNondegenerate.exists_forall_floerEnergyDensity_le_of_mextDeriv_eq
     (fun q hq ↦ hJt q.2 hq.2) (fun _ _ ↦ hJs) he he_inj hD hDU
   exact ⟨A, hA () (mem_univ _)⟩
 
+/-- **Compactness of families of Floer solutions in a compact subset of an exact manifold.** In the
+setting of
+`TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_floerEnergyDensity_le_of_mextDeriv_eq_parametric`,
+let `uₙ` be smooth solutions on `U`, with values in `Q`, of the Floer equation for the data of
+parameters `pₙ → p₀` in `C`. Then there are a subsequence `φ` and a map `v` such that
+
+* `v` is `C¹` on `U` with values in `Q`, and along `φ` the solutions converge to `v` on `U`, locally
+  uniformly after applying `e` and pointwise in `M`;
+* the convergence holds in `C¹` in the charts at the points of `Q`;
+* `v` solves the Floer equation on `U` for the data of `p₀`;
+* no energy is created: if the `uₙ` have integrable Floer energy density on a measurable set
+  `S ⊆ U`, such as a strip, and Floer energy over it at most `E₀`, so does `v`.
+
+No bubbling occurs, and no bound on the energies of the `uₙ` is needed. -/
+theorem IsNondegenerate.exists_tendstoLocallyUniformlyOn_comp_subseq_of_mextDeriv_eq_parametric
+    (hω : ω.IsNondegenerate) (hα : mextDeriv α.val = ω.val) (hQ : IsCompact Q)
+    (hW : IsOpen W) (hU : IsOpen U) {C : Set P} (hC : IsCompact C) (hCW : C ×ˢ U ⊆ W)
+    (hJ : ∀ x, ContDiffOn ℝ 1 (Floer.almostComplexInChartAt I x (uncurry Jp))
+      (W ×ˢ (extChartAt I x).target))
+    (hXs : ∀ x, ContDiffOn ℝ 1 (ω.hamiltonianVectorFieldInChartAt x (uncurry Ksp))
+      (W ×ˢ (extChartAt I x).target))
+    (hXt : ∀ x, ContDiffOn ℝ 1 (ω.hamiltonianVectorFieldInChartAt x (uncurry Ktp))
+      (W ×ˢ (extChartAt I x).target))
+    (hJt : ∀ q ∈ W, ∀ x, (hω.symplecticFormAt x).Tames (Jp q.1 q.2 x))
+    (hJs : ∀ p ∈ C, ∀ z ∈ U, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, Jp p z x v = J₀ x v)
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : InjOn e Q) {p : ℕ → P} {p₀ : P} (hp : ∀ n, p n ∈ C)
+    (hp₀ : Tendsto p atTop (𝓝 p₀)) {u : ℕ → ℝ × ℝ → M}
+    (hu : ∀ n, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u n) U) (huQ : ∀ n, MapsTo (u n) U Q)
+    (hfl : ∀ n, ∀ y ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (Jp (p n) y (u n y)) (ω.perturbedMFDeriv (Ksp (p n)) (Ktp (p n)) (u n) y).toLinearMap) :
+    ∃ (φ : ℕ → ℕ) (v : ℝ × ℝ → M), StrictMono φ ∧ ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v U ∧
+      MapsTo v U Q ∧ TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop U ∧
+      (∀ z ∈ U, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z))) ∧
+      (∀ x ∈ Q, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I x ∘ u (φ n)))
+        (fderiv ℝ (extChartAt I x ∘ v)) atTop (U ∩ v ⁻¹' (extChartAt I x).source)) ∧
+      (∀ y ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jp p₀ y (v y))
+        (ω.perturbedMFDeriv (Ksp p₀) (Ktp p₀) v y).toLinearMap) ∧
+      ∀ ⦃S : Set (ℝ × ℝ)⦄ ⦃E₀ : ℝ⦄, MeasurableSet S → S ⊆ U →
+        (∀ n, IntegrableOn (ω.floerEnergyDensity (Ksp (p n)) (Ktp (p n)) (u n)) S) →
+        (∀ n, ∫ y in S, ω.floerEnergyDensity (Ksp (p n)) (Ktp (p n)) (u n) y ≤ E₀) →
+        IntegrableOn (ω.floerEnergyDensity (Ksp p₀) (Ktp p₀) v) S ∧
+          ∫ y in S, ω.floerEnergyDensity (Ksp p₀) (Ktp p₀) v y ≤ E₀ := by
+  have hbd (D : Set (ℝ × ℝ)) (hD : IsCompact D) (hDU : D ⊆ U) :
+      ∃ A, ∀ n, ∀ z ∈ D, ω.floerEnergyDensity (Ksp (p n)) (Ktp (p n)) (u n) z ≤ A := by
+    obtain ⟨A, hA⟩ := hω.exists_forall_floerEnergyDensity_le_of_mextDeriv_eq_parametric hα hQ hW hU
+      hC hCW hJ hXs hXt hJt hJs he he_inj hD hDU
+    exact ⟨A, fun n ↦ hA (p n) (hp n) (hu n) (huQ n) (hfl n)⟩
+  exact hω.exists_tendstoLocallyUniformlyOn_comp_subseq_of_floerEnergyDensity_le_parametric hQ hW
+    hU hC hCW (fun x _ ↦ hJ x) (fun x _ ↦ hXs x) (fun x _ ↦ hXt x) hJt he he_inj hp hp₀ hu huQ hfl
+    hbd
+
 /-- **Compactness of Floer solutions in a compact subset of an exact manifold.**
 Let `ω = dα` be a nondegenerate exact two-form on `M` and let `Q ⊆ M` be compact.
 Let `K = K_s ds + K_t dt` be a perturbation on an open set `U ⊆ ℝ × ℝ` whose Hamiltonian vector
@@ -478,7 +529,8 @@ Then there are a subsequence `φ` and a map `v` such that
 * no energy is created: if the `uₙ` have integrable Floer energy density on a measurable set
   `S ⊆ U`, such as a strip, and Floer energy over it at most `E₀`, so does `v`.
 
-No bubbling occurs, and no bound on the energies of the `uₙ` is needed. -/
+No bubbling occurs, and no bound on the energies of the `uₙ` is needed. This is the case of a
+one-point parameter space of the version followed by `_parametric`. -/
 theorem IsNondegenerate.exists_tendstoLocallyUniformlyOn_comp_subseq_of_mextDeriv_eq
     (hω : ω.IsNondegenerate) (hα : mextDeriv α.val = ω.val) (hQ : IsCompact Q)
     (hU : IsOpen U)
@@ -505,81 +557,18 @@ theorem IsNondegenerate.exists_tendstoLocallyUniformlyOn_comp_subseq_of_mextDeri
         (∀ n, ∫ y in S, ω.floerEnergyDensity Ks Kt (u n) y ≤ E₀) →
         IntegrableOn (ω.floerEnergyDensity Ks Kt v) S ∧
           ∫ y in S, ω.floerEnergyDensity Ks Kt v y ≤ E₀ := by
-  have hbd (C : Set (ℝ × ℝ)) (hC : IsCompact C) (hCU : C ⊆ U) :
-      ∃ A, ∀ n, ∀ z ∈ C, ω.floerEnergyDensity Ks Kt (u n) z ≤ A := by
-    obtain ⟨A, hA⟩ := hω.exists_forall_floerEnergyDensity_le_of_mextDeriv_eq hα hQ hU hJ hXs hXt
-      hJt hJs he he_inj hC hCU
-    exact ⟨A, fun n ↦ hA (hu n) (huQ n) (hfl n)⟩
-  exact hω.exists_tendstoLocallyUniformlyOn_comp_subseq_of_floerEnergyDensity_le hQ
-    hU (fun x _ ↦ hJ x) (fun x _ ↦ hXs x) (fun x _ ↦ hXt x) hJt he he_inj hu huQ hfl hbd
-
-/-- **Compactness of families of Floer solutions in a compact subset of an exact manifold.** In the
-setting of
-`TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_floerEnergyDensity_le_of_mextDeriv_eq_parametric`,
-let `uₙ` be smooth solutions on `U`, with values in `Q`, of the Floer equation for the data of
-parameters `pₙ → p₀` in `C`. Then there are a subsequence `φ` and a map `v` such that
-
-* `v` is `C¹` on `U` with values in `Q`, and along `φ` the solutions converge to `v` on `U`, locally
-  uniformly after applying `e` and pointwise in `M`;
-* the convergence holds in `C¹` in the charts at the points of `Q`;
-* `v` solves the Floer equation on `U` for the data of `p₀`.
-
-No bubbling occurs, and no bound on the energies of the `uₙ` is needed. -/
-theorem IsNondegenerate.exists_tendstoLocallyUniformlyOn_comp_subseq_of_mextDeriv_eq_parametric
-    (hω : ω.IsNondegenerate) (hα : mextDeriv α.val = ω.val) (hQ : IsCompact Q)
-    (hW : IsOpen W) (hU : IsOpen U) {C : Set P} (hC : IsCompact C) (hCW : C ×ˢ U ⊆ W)
-    (hJ : ∀ x, ContDiffOn ℝ 1 (Floer.almostComplexInChartAt I x (uncurry Jp))
-      (W ×ˢ (extChartAt I x).target))
-    (hXs : ∀ x, ContDiffOn ℝ 1 (ω.hamiltonianVectorFieldInChartAt x (uncurry Ksp))
-      (W ×ˢ (extChartAt I x).target))
-    (hXt : ∀ x, ContDiffOn ℝ 1 (ω.hamiltonianVectorFieldInChartAt x (uncurry Ktp))
-      (W ×ˢ (extChartAt I x).target))
-    (hJt : ∀ q ∈ W, ∀ x, (hω.symplecticFormAt x).Tames (Jp q.1 q.2 x))
-    (hJs : ∀ p ∈ C, ∀ z ∈ U, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, Jp p z x v = J₀ x v)
-    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : InjOn e Q) {p : ℕ → P} {p₀ : P} (hp : ∀ n, p n ∈ C)
-    (hp₀ : Tendsto p atTop (𝓝 p₀)) {u : ℕ → ℝ × ℝ → M}
-    (hu : ∀ n, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u n) U) (huQ : ∀ n, MapsTo (u n) U Q)
-    (hfl : ∀ n, ∀ y ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (Jp (p n) y (u n y)) (ω.perturbedMFDeriv (Ksp (p n)) (Ktp (p n)) (u n) y).toLinearMap) :
-    ∃ (φ : ℕ → ℕ) (v : ℝ × ℝ → M), StrictMono φ ∧ ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v U ∧
-      MapsTo v U Q ∧ TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop U ∧
-      (∀ z ∈ U, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z))) ∧
-      (∀ x ∈ Q, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I x ∘ u (φ n)))
-        (fderiv ℝ (extChartAt I x ∘ v)) atTop (U ∩ v ⁻¹' (extChartAt I x).source)) ∧
-      ∀ y ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jp p₀ y (v y))
-        (ω.perturbedMFDeriv (Ksp p₀) (Ktp p₀) v y).toLinearMap := by
-  have hp₀C : p₀ ∈ C := hC.isClosed.mem_of_tendsto hp₀ (.of_forall hp)
-  have hbd (D : Set (ℝ × ℝ)) (hD : IsCompact D) (hDU : D ⊆ U) :
-      ∃ A, ∀ n, ∀ z ∈ D, ω.floerEnergyDensity (Ksp (p n)) (Ktp (p n)) (u n) z ≤ A := by
-    obtain ⟨A, hA⟩ := hω.exists_forall_floerEnergyDensity_le_of_mextDeriv_eq_parametric hα hQ hW hU
-      hC hCW hJ hXs hXt hJt hJs he he_inj hD hDU
-    exact ⟨A, fun n ↦ hA (p n) (hp n) (hu n) (huQ n) (hfl n)⟩
-  -- On each compact subset of `U` the data satisfy uniform bounds at the points of `Q`.
-  obtain ⟨φ, hφ, v, hv, hvQ, hconv, hpt⟩ := hω.exists_strictMono_tendstoLocallyUniformlyOn_comp hQ
-    (fun x _ ↦ he.mdifferentiable one_ne_zero x) he_inj hU (Ks := fun n ↦ Ksp (p n))
-    (Kt := fun n ↦ Ktp (p n)) (fun n y ↦ Jp (p n) y (u n y))
-    (fun n z hz ↦ ((hu n).contMDiffAt (hU.mem_nhds hz)).mdifferentiableAt (by simp)) huQ hfl
-    fun D hD hDU ↦ by
-      have hsub : C ×ˢ D ⊆ W := (prod_mono subset_rfl hDU).trans hCW
-      have hmono (x : M) : (C ×ˢ D) ×ˢ (extChartAt I x).target ⊆ W ×ˢ (extChartAt I x).target :=
-        prod_mono hsub subset_rfl
-      obtain ⟨A, hA⟩ := hbd D hD hDU
-      obtain ⟨c, hc, B, hJc, hB⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le
-        (hC.prod hD) hQ (fun x _ ↦ (hJ x).continuousOn.mono (hmono x))
-        (fun x _ ↦ (hXs x).continuousOn.mono (hmono x))
-        (fun x _ ↦ (hXt x).continuousOn.mono (hmono x)) (fun y hy x _ ↦ hJt y (hsub hy) x) he
-      exact ⟨c, hc, B, A, fun n z hz ↦
-        have hzQ := huQ n (hDU hz)
-        have hpz : (p n, z) ∈ C ×ˢ D := ⟨hp n, hz⟩
-        ⟨hJc _ hpz _ hzQ, (hB _ hpz _ hzQ).1, (hB _ hpz _ hzQ).2, hA n z hz⟩⟩
-  obtain ⟨hv1, hdconv, hvfl⟩ :=
-    hω.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn_parametric hW hU hQ
-      (fun x _ ↦ hJ x) (fun x _ ↦ hXs x) (fun x _ ↦ hXt x) he.continuous.continuousOn he_inj
-      (hp₀.comp hφ.tendsto_atTop) (fun z hz ↦ hCW ⟨hp₀C, hz⟩)
-      (fun n z hz ↦ hJt (p (φ n), z) (hCW ⟨hp _, hz⟩)) (fun z hz ↦ hJt (p₀, z) (hCW ⟨hp₀C, hz⟩))
-      (fun n ↦ hu (φ n)) (fun n ↦ huQ (φ n)) (fun n ↦ hfl (φ n))
-      (fun D hD hDU ↦ (hbd D hD hDU).imp fun _ hA n ↦ hA (φ n)) hv hvQ hconv hpt
-  exact ⟨φ, v, hφ, hv1, hvQ, hconv, hpt, hdconv, hvfl⟩
+  -- The constant family over a one-point parameter space.
+  have hπ (x : M) : MapsTo (fun q : (Unit × (ℝ × ℝ)) × E ↦ (q.1.2, q.2))
+      ((univ ×ˢ U) ×ˢ (extChartAt I x).target) (U ×ˢ (extChartAt I x).target) :=
+    fun q hq ↦ ⟨hq.1.2, hq.2⟩
+  exact hω.exists_tendstoLocallyUniformlyOn_comp_subseq_of_mextDeriv_eq_parametric hα hQ
+    (isOpen_univ.prod hU) hU isCompact_univ subset_rfl (Jp := fun _ : Unit ↦ J)
+    (Ksp := fun _ ↦ Ks) (Ktp := fun _ ↦ Kt)
+    (fun x ↦ Floer.contDiffOn_almostComplexInChartAt_uncurry_const (hJ x) (hπ x))
+    (fun x ↦ contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const (hXs x) (hπ x))
+    (fun x ↦ contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const (hXt x) (hπ x))
+    (fun q hq ↦ hJt q.2 hq.2) (fun _ _ ↦ hJs) he he_inj (p := fun _ ↦ ()) (fun _ ↦ mem_univ _)
+    tendsto_const_nhds hu huQ hfl
 
 end Floer
 

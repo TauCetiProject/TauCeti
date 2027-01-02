@@ -114,27 +114,7 @@ private theorem exists_level {ℓ : ℕ} {g : Fin (ℓ + 1) → shiftedCylinderS
         · exact absurd hs (hne j s)
         · exact absurd (ih.symm.trans h.2.1) bot_ne_top
     exact bot_ne_top ((hbot _).symm.trans hy₁)
-  have hmono : Monotone fun i ↦ (y i).val.1 := Fin.monotone_iff_le_succ.2 fun j ↦ by
-    rcases hcases j with h | h | h <;> simp [h.2.1, h.2.2]
-  have hj₀' : (y j₀.castSucc).val.1 = ⊥ ∧ (y j₀.succ).val.1 = ⊤ := by
-    obtain ⟨s, hs⟩ := hj₀
-    rcases hcases j₀ with h | h | h
-    · exact absurd (hs.symm.trans h.1) (EReal.coe_ne_bot s)
-    · exact h.2
-    · exact absurd (hs.symm.trans h.1) (EReal.coe_ne_top s)
-  have hle (i) (hi : i ≤ j₀.castSucc) : (y i).val.1 = ⊥ := le_bot_iff.1 (hj₀'.1 ▸ hmono hi)
-  have hgt (i) (hi : i > j₀.castSucc) : (y i).val.1 = ⊤ :=
-    top_le_iff.1 (hj₀'.2 ▸ hmono (Fin.castSucc_lt_iff_succ_le.1 hi))
-  refine ⟨j₀, hj₀, hle, hgt, fun j hj ↦ ?_, fun j hj ↦ ?_⟩
-  · have h' := hle j.succ (Fin.succ_le_castSucc_iff.2 hj)
-    rcases hcases j with h | h | h
-    · exact h.1
-    all_goals exact absurd (h'.symm.trans h.2.2) bot_ne_top
-  · have h' := hgt j.castSucc (Fin.castSucc_lt_castSucc_iff.2 hj)
-    rcases hcases j with h | h | h
-    · exact absurd (h.2.1.symm.trans h') bot_ne_top
-    · exact absurd (h.2.1.symm.trans h') bot_ne_top
-    · exact h.1
+  exact ⟨j₀, hj₀, EReal.forall_le_eq_bot_and_forall_gt_eq_top_of_eq_coe hcases hj₀⟩
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- **A cylinder at shift `0` runs between two rest points**: the stationary cylinders at `∓∞` over

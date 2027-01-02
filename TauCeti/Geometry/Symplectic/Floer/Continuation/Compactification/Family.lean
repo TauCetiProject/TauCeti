@@ -48,7 +48,7 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 * `IsTiltedFloerHomotopyFamily`: the data of a family, the levels at its ends, and a large tilt.
 * `IsTiltedFloerHomotopyFamily.brokenContinuationSpace`: the compactified parametrized moduli space,
   and `IsTiltedFloerHomotopyFamily.brokenContinuationSpaceBoundary`: its boundary.
-* `IsTiltedFloerHomotopyFamily.brokenContinuationSpaceFiber`: the inclusion of the compactified
+* `IsTiltedFloerHomotopyFamily.brokenContinuationSpaceIncl`: the inclusion of the compactified
   moduli space of one parameter.
 * `IsTiltedFloerHomotopyFamily.brokenContinuationSpaceParameter`: the map to the parameters.
 * `IsTiltedFloerHomotopyFamily.brokenContinuationSpaceSourceComp`,
@@ -64,11 +64,14 @@ In the same namespace:
 * `IsTiltedFloerHomotopyFamily.isCompact_brokenContinuationSpace`: the compactified space is
   compact, if both ends have finitely many one-periodic orbits in `Q` and there are countably many
   levels.
-* `IsTiltedFloerHomotopyFamily.range_brokenContinuationSpaceFiber`,
-  `IsTiltedFloerHomotopyFamily.isClosedEmbedding_brokenContinuationSpaceFiber`: the moduli space of
+* `IsTiltedFloerHomotopyFamily.isClosedEmbedding_brokenContinuationSpaceSourceComp`,
+  `IsTiltedFloerHomotopyFamily.isClosedEmbedding_brokenContinuationSpaceTargetComp`: under the same
+  conditions, the composition maps are closed embeddings.
+* `IsTiltedFloerHomotopyFamily.range_brokenContinuationSpaceIncl`,
+  `IsTiltedFloerHomotopyFamily.isClosedEmbedding_brokenContinuationSpaceIncl`: the moduli space of
   a parameter `p` is embedded as the fiber of the parameter map over `p`.
-* `IsTiltedFloerHomotopyFamily.brokenContinuationSpaceFiber_sourceComp`,
-  `IsTiltedFloerHomotopyFamily.brokenContinuationSpaceFiber_targetComp`: the inclusions of the
+* `IsTiltedFloerHomotopyFamily.brokenContinuationSpaceIncl_sourceComp`,
+  `IsTiltedFloerHomotopyFamily.brokenContinuationSpaceIncl_targetComp`: the inclusions of the
   fibers commute with the composition maps.
 * `IsTiltedFloerHomotopyFamily.brokenContinuationSpaceSourceComp_assoc`,
   `IsTiltedFloerHomotopyFamily.brokenContinuationSpaceTargetComp_sourceComp`,
@@ -133,7 +136,10 @@ homotopies of Floer data from `(H₀, J₀)` to `(H₁, J₁)` for the exact for
 of parameters and the set `Q` be compact, and let `c₀` and `c₁` be bounded families of levels that
 contain no action of a one-periodic orbit in `Q` of the respective end. Then one bound serves all
 parameters: the conditions of
-`TauCeti.SmoothTwoForm.IsNondegenerate.IsTiltedFloerHomotopyFamily` hold for all large `m`. -/
+`TauCeti.SmoothTwoForm.IsNondegenerate.IsTiltedFloerHomotopyFamily` hold for all large `m`. For the
+homotopy of each parameter these conditions are
+`TauCeti.SmoothTwoForm.IsNondegenerate.IsFloerHomotopyFamily.exists_forall_isTiltedFloerHomotopy`.
+-/
 theorem IsNondegenerate.IsFloerHomotopyFamily.exists_forall_isTiltedFloerHomotopyFamily [T2Space M]
     [FiniteDimensional ℝ P] (h : hω.IsFloerHomotopyFamily r G J)
     (h₀ : ∀ p, IsFloerEnd r (G p) (J p) ⊥ H₀ J₀) (h₁ : ∀ p, IsFloerEnd r (G p) (J p) ⊤ H₁ J₁)
@@ -144,22 +150,8 @@ theorem IsNondegenerate.IsFloerHomotopyFamily.exists_forall_isTiltedFloerHomotop
       (∀ t, x t ∈ Q) → ∀ i, c₁ i ≠ exactLoopAction α.val H₁ x)
     (hb₀ : Bornology.IsBounded (range c₀)) (hb₁ : Bornology.IsBounded (range c₁)) :
     ∃ m₀, ∀ m > m₀, hω.IsTiltedFloerHomotopyFamily α r G J K Q H₀ J₀ H₁ J₁ c₀ c₁ m := by
-  have := h.compactSpace_shiftedCylinderFamilySpace hα hK hQ
-  obtain ⟨m₀, hm₀⟩ := h.exists_forall_tiltedAction_lt hα hQ hK
-  -- The tilted action for the tilt `0` is the action.
-  obtain ⟨A, hA⟩ := isCompact_univ.exists_bound_of_continuousOn
-    (h.continuous_familyTiltedAction h₀ h₁ hα hK hQ 0).continuousOn
-  obtain ⟨B₀, hB₀⟩ := hb₀.exists_norm_le
-  obtain ⟨B₁, hB₁⟩ := hb₁.exists_norm_le
-  refine ⟨max m₀ (max A (max B₀ B₁)), fun m hm ↦ ?_⟩
-  simp only [gt_iff_lt, max_lt_iff] at hm
-  refine ⟨h, h₀, h₁, hK, hKne, fun p hp ↦ ⟨h.isFloerHomotopy p, h₀ p, h₁ p, hα, hQ, hc₀, hc₁,
-    hm₀ m hm.1 p hp, fun x ↦ ?_, fun i ↦ (hB₀ _ (mem_range_self i)).trans_lt hm.2.2.1,
-    fun i ↦ (hB₁ _ (mem_range_self i)).trans_lt hm.2.2.2⟩⟩
-  have hx := hA (shiftedCylinderFamilyFiber hp x) (mem_univ _)
-  rw [familyTiltedAction_shiftedCylinderFamilyFiber h₀ h₁, tiltedAction_def, zero_mul,
-    sub_zero] at hx
-  exact hx.trans_lt hm.2.1
+  obtain ⟨m₀, hm₀⟩ := h.exists_forall_isTiltedFloerHomotopy h₀ h₁ hα hK hQ hc₀ hc₁ hb₀ hb₁
+  exact ⟨m₀, fun m hm ↦ ⟨h, h₀, h₁, hK, hKne, hm₀ m hm⟩⟩
 
 namespace IsNondegenerate.IsTiltedFloerHomotopyFamily
 
@@ -171,14 +163,14 @@ omit [I.Boundaryless] in
 include h in
 /-- **The shifted cylinders of one parameter inside those of the family.** The inclusion commutes
 with the translations and preserves the tilted action and its levels. -/
-theorem isLevelEmbedding_fiber (hp : p ∈ K) :
+theorem isLevelEmbedding_incl (hp : p ∈ K) :
     Flow.IsLevelEmbedding (shiftedCylinderFlow ω r (G p) (J p) Q)
       (fun x ↦ tiltedAction α r (G p) m x.val) (tiltedLevels c₀ c₁ m)
       (shiftedCylinderFamilyFlow ω r G J K Q) (fun x ↦ familyTiltedAction α r G m x.val)
-      (tiltedLevels c₀ c₁ m) (shiftedCylinderFamilyFiber hp) id 0 where
-  isEmbedding := isEmbedding_shiftedCylinderFamilyFiber hp
-  map_flow := shiftedCylinderFamilyFiber_flow hp
-  apply_eq y := by rw [familyTiltedAction_shiftedCylinderFamilyFiber h.left h.right, add_zero]
+      (tiltedLevels c₀ c₁ m) (shiftedCylinderFamilyIncl hp) id 0 where
+  isEmbedding := isEmbedding_shiftedCylinderFamilyIncl hp
+  map_flow := shiftedCylinderFamilyIncl_shiftedCylinderFlow hp
+  apply_eq y := by rw [familyTiltedAction_shiftedCylinderFamilyIncl h.left h.right, add_zero]
   injective_levelIndex := injective_id
   level_eq _ := (add_zero _).symm
   mem_range_of_level_mem_Ioo _ := mem_range_self _
@@ -195,14 +187,15 @@ private theorem forall_fst_snd_eq {k : ℕ}
   rcases fst_snd_eq_bot_or_eq_coe_or_eq_top_of_mem_unstableSet_inter_stableSet hx with h | h | h <;>
     simp [h]
 
-/-- The tilted action of a cylinder of an end is the one for the data of any parameter. -/
-private theorem familyTiltedAction_endCylinder {σ : EReal} {H' : ℝ → M → ℝ}
+/-- The tilted action of the family on a cylinder of an end `σ`, whose data do not depend on the
+parameter, is the tilted action for the data of any parameter `p ∈ K`. -/
+theorem familyTiltedAction_endCylinder_eq_tiltedAction {σ : EReal} {H' : ℝ → M → ℝ}
     {J' : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     (hE : ∀ p, IsFloerEnd r (G p) (J p) σ H' J') (hp : p ∈ K) (u : floerCylinderSpace ω H' J' Q) :
     familyTiltedAction α r G m (h.endCylinder hE h.nonempty_parameters u).val =
       tiltedAction α r (G p) m ((h.isFloerHomotopy p).endCylinder (hE p) u).val := by
-  rw [← h.shiftedCylinderFamilyFiber_endCylinder hE h.nonempty_parameters hp,
-    familyTiltedAction_shiftedCylinderFamilyFiber h.left h.right]
+  rw [← h.shiftedCylinderFamilyIncl_endCylinder hE h.nonempty_parameters hp,
+    familyTiltedAction_shiftedCylinderFamilyIncl h.left h.right]
 
 /-- **The embedding of an end into the shifted cylinders of a family preserves broken orbits** if
 the embedding into the shifted cylinders of one parameter does. -/
@@ -218,7 +211,7 @@ private theorem isBrokenOrbitEmbedding_endCylinder {σ : EReal} {H' : ℝ → M 
       (fun u ↦ exactLoopAction α.val H' fun t ↦ u.val (0, t)) c
       (shiftedCylinderFamilyFlow ω r G J K Q) (fun x ↦ familyTiltedAction α r G m x.val)
       (tiltedLevels c₀ c₁ m) (h.endCylinder hE h.nonempty_parameters) j a := by
-  have hval := h.familyTiltedAction_endCylinder hE hp
+  have hval := h.familyTiltedAction_endCylinder_eq_tiltedAction hE hp
   exact
     { isEmbedding := h.isEmbedding_endCylinder hE _
       map_flow := h.endCylinder_floerCylinderFlow hE _
@@ -253,18 +246,18 @@ theorem isBrokenOrbitEmbedding_right : Flow.IsBrokenOrbitEmbedding (floerCylinde
 
 include h in
 /-- Every parameter sees all rest points: these are rest points among its shifted cylinders. -/
-private theorem exists_fiber_eq_of_forall_eq (hp : p ∈ K)
+private theorem exists_incl_eq_of_forall_eq (hp : p ∈ K)
     {x : shiftedCylinderFamilySpace ω r G J K Q}
     (hx : ∀ c, shiftedCylinderFamilyFlow ω r G J K Q c x = x) :
     ∃ y : shiftedCylinderSpace ω r (G p) (J p) Q,
       (∀ c, shiftedCylinderFlow ω r (G p) (J p) Q c y = y) ∧
-        shiftedCylinderFamilyFiber hp y = x := by
-  suffices ∃ y, shiftedCylinderFamilyFiber (G := G) (J := J) hp y = x by
+        shiftedCylinderFamilyIncl hp y = x := by
+  suffices ∃ y, shiftedCylinderFamilyIncl (G := G) (J := J) hp y = x by
     obtain ⟨y, rfl⟩ := this
-    exact ⟨y, (forall_shiftedCylinderFamilyFlow_fiber_eq_iff hp).1 hx, rfl⟩
+    exact ⟨y, (forall_shiftedCylinderFamilyFlow_incl_eq_iff hp).1 hx, rfl⟩
   rcases h.exists_endCylinder_eq_of_forall_eq h.left h.right h.nonempty_parameters hx with
     ⟨z, rfl⟩ | ⟨z, rfl⟩ <;>
-  exact ⟨_, h.shiftedCylinderFamilyFiber_endCylinder _ _ hp _⟩
+  exact ⟨_, h.shiftedCylinderFamilyIncl_endCylinder _ _ hp _⟩
 
 include h in
 /-- No level is the tilted action of a rest point. -/
@@ -272,8 +265,8 @@ theorem tiltedLevels_ne (x : shiftedCylinderFamilySpace ω r G J K Q)
     (hx : ∀ c, shiftedCylinderFamilyFlow ω r G J K Q c x = x) (i : ι₀ ⊕ Unit ⊕ ι₁) :
     tiltedLevels c₀ c₁ m i ≠ familyTiltedAction α r G m x.val := by
   obtain ⟨p, hp⟩ := h.nonempty_parameters
-  obtain ⟨y, hy, rfl⟩ := h.exists_fiber_eq_of_forall_eq hp hx
-  rw [familyTiltedAction_shiftedCylinderFamilyFiber h.left h.right]
+  obtain ⟨y, hy, rfl⟩ := h.exists_incl_eq_of_forall_eq hp hx
+  rw [familyTiltedAction_shiftedCylinderFamilyIncl h.left h.right]
   exact (h.isTiltedFloerHomotopy p hp).tiltedLevels_ne y hy i
 
 omit [I.Boundaryless] in
@@ -338,16 +331,16 @@ theorem mem_brokenContinuationSpaceBoundary {w : h.brokenContinuationSpace u v} 
 /-- **The compactified moduli space of one parameter** `p ∈ K` inside the compactified parametrized
 moduli space. For the two ends of an interval `K` of parameters, these are the maps `j₀` and `j₁` of
 a parametrized chain system (`TauCeti.ParametrizedChainSystem`). -/
-noncomputable def brokenContinuationSpaceFiber (hp : p ∈ K) (u : floerCylinderSpace ω H₀ J₀ Q)
+noncomputable def brokenContinuationSpaceIncl (hp : p ∈ K) (u : floerCylinderSpace ω H₀ J₀ Q)
     (v : floerCylinderSpace ω H₁ J₁ Q) :
     C((h.isTiltedFloerHomotopy p hp).brokenContinuationSpace u v, h.brokenContinuationSpace u v) :=
-  (h.isLevelEmbedding_fiber hp).brokenOrbitSpaceMap
-    (h.shiftedCylinderFamilyFiber_endCylinder h.left h.nonempty_parameters hp u)
-    (h.shiftedCylinderFamilyFiber_endCylinder h.right h.nonempty_parameters hp v)
+  (h.isLevelEmbedding_incl hp).brokenOrbitSpaceMap
+    (h.shiftedCylinderFamilyIncl_endCylinder h.left h.nonempty_parameters hp u)
+    (h.shiftedCylinderFamilyIncl_endCylinder h.right h.nonempty_parameters hp v)
 
 /-- The record of a broken cylinder of the parameter `p` in the parametrized moduli space has the
 same points, as shifted cylinders of the family. -/
-theorem coe_brokenContinuationSpaceFiber_apply (hp : p ∈ K)
+theorem coe_brokenContinuationSpaceIncl_apply (hp : p ∈ K)
     (w : (h.isTiltedFloerHomotopy p hp).brokenContinuationSpace u v) {i : ι₀ ⊕ Unit ⊕ ι₁}
     (hi : tiltedLevels c₀ c₁ m i ∈
       Ioo (familyTiltedAction α r G m (h.endCylinder h.right h.nonempty_parameters v).val)
@@ -355,9 +348,9 @@ theorem coe_brokenContinuationSpaceFiber_apply (hp : p ∈ K)
     (hi' : tiltedLevels c₀ c₁ m i ∈
       Ioo (tiltedAction α r (G p) m ((h.isFloerHomotopy p).endCylinder (h.right p) v).val)
         (tiltedAction α r (G p) m ((h.isFloerHomotopy p).endCylinder (h.left p) u).val)) :
-    (h.brokenContinuationSpaceFiber hp u v w).val ⟨i, hi⟩ =
-      shiftedCylinderFamilyFiber hp (w.val ⟨i, hi'⟩) :=
-  (h.isLevelEmbedding_fiber hp).coe_brokenOrbitSpaceMap_apply _ _ w (k := i) hi
+    (h.brokenContinuationSpaceIncl hp u v w).val ⟨i, hi⟩ =
+      shiftedCylinderFamilyIncl hp (w.val ⟨i, hi'⟩) :=
+  (h.isLevelEmbedding_incl hp).coe_brokenOrbitSpaceMap_apply _ _ w (k := i) hi
 
 /-- **The level `0` lies between the tilted actions over the two ends**, so it indexes a point of
 every record in the compactified space. -/
@@ -366,7 +359,8 @@ theorem zero_mem_Ioo_familyTiltedAction_endCylinder (u : floerCylinderSpace ω H
     (0 : ℝ) ∈ Ioo (familyTiltedAction α r G m (h.endCylinder h.right h.nonempty_parameters v).val)
       (familyTiltedAction α r G m (h.endCylinder h.left h.nonempty_parameters u).val) := by
   obtain ⟨p, hp⟩ := h.nonempty_parameters
-  rw [h.familyTiltedAction_endCylinder h.left hp, h.familyTiltedAction_endCylinder h.right hp]
+  rw [h.familyTiltedAction_endCylinder_eq_tiltedAction h.left hp,
+    h.familyTiltedAction_endCylinder_eq_tiltedAction h.right hp]
   exact (h.isTiltedFloerHomotopy p hp).zero_mem_Ioo_tiltedAction_endCylinder u v
 
 /-- The point on the level `0` of a broken cylinder. -/
@@ -410,16 +404,16 @@ private theorem coe_brokenContinuationSpaceParameter (w : h.brokenContinuationSp
 
 /-- The broken cylinders of the parameter `p` have the parameter `p`. -/
 @[simp]
-theorem brokenContinuationSpaceParameter_fiber (hp : p ∈ K)
+theorem brokenContinuationSpaceParameter_incl (hp : p ∈ K)
     (w : (h.isTiltedFloerHomotopy p hp).brokenContinuationSpace u v) :
-    h.brokenContinuationSpaceParameter u v (h.brokenContinuationSpaceFiber hp u v w) = ⟨p, hp⟩ := by
-  obtain ⟨y, hy⟩ : ∃ y, h.zeroPoint (h.brokenContinuationSpaceFiber hp u v w) =
-      shiftedCylinderFamilyFiber hp y := ⟨_, h.coe_brokenContinuationSpaceFiber_apply hp w _ (by
+    h.brokenContinuationSpaceParameter u v (h.brokenContinuationSpaceIncl hp u v w) = ⟨p, hp⟩ := by
+  obtain ⟨y, hy⟩ : ∃ y, h.zeroPoint (h.brokenContinuationSpaceIncl hp u v w) =
+      shiftedCylinderFamilyIncl hp y := ⟨_, h.coe_brokenContinuationSpaceIncl_apply hp w _ (by
       simpa using (h.isTiltedFloerHomotopy p hp).zero_mem_Ioo_tiltedAction_endCylinder u v)⟩
-  have hne := h.fst_snd_zeroPoint_ne (h.brokenContinuationSpaceFiber hp u v w)
+  have hne := h.fst_snd_zeroPoint_ne (h.brokenContinuationSpaceIncl hp u v w)
   refine Subtype.ext ?_
-  rw [hy, coe_shiftedCylinderFamilyFiber] at hne
-  rw [coe_brokenContinuationSpaceParameter, hy, coe_shiftedCylinderFamilyFiber]
+  rw [hy, coe_shiftedCylinderFamilyIncl] at hne
+  rw [coe_brokenContinuationSpaceParameter, hy, coe_shiftedCylinderFamilyIncl]
   exact curveParameter_parameterCurve p hne
 
 section Fiber
@@ -429,69 +423,63 @@ variable [T2Space M]
 include h in
 /-- All points of a broken orbit from `-∞` to `+∞` belong to one parameter, since only one of its
 components has finite shifts. -/
-private theorem exists_forall_mem_range_fiber {k : ℕ}
+private theorem exists_forall_mem_range_incl {k : ℕ}
     {y : Fin (k + 1) → shiftedCylinderFamilySpace ω r G J K Q}
     {z : Fin k → shiftedCylinderFamilySpace ω r G J K Q}
     (hb : Flow.IsBrokenOrbit (shiftedCylinderFamilyFlow ω r G J K Q) y z) (hk : k ≠ 0) :
-    ∃ (p : P) (hp : p ∈ K), (∀ i, y i ∈ range (shiftedCylinderFamilyFiber (G := G) (J := J) hp)) ∧
-      ∀ i, z i ∈ range (shiftedCylinderFamilyFiber (G := G) (J := J) hp) := by
-  have hy {p : P} (hp : p ∈ K) (i) : y i ∈ range (shiftedCylinderFamilyFiber hp) :=
-    have ⟨y', _, hy'⟩ := h.exists_fiber_eq_of_forall_eq hp (hb.fixed hk i)
+    ∃ (p : P) (hp : p ∈ K), (∀ i, y i ∈ range (shiftedCylinderFamilyIncl (G := G) (J := J) hp)) ∧
+      ∀ i, z i ∈ range (shiftedCylinderFamilyIncl (G := G) (J := J) hp) := by
+  have hy {p : P} (hp : p ∈ K) (i) : y i ∈ range (shiftedCylinderFamilyIncl hp) :=
+    have ⟨y', _, hy'⟩ := h.exists_incl_eq_of_forall_eq hp (hb.fixed hk i)
     ⟨y', hy'⟩
   have hend {p : P} (hp : p ∈ K) {x : shiftedCylinderFamilySpace ω r G J K Q}
-      (hx : x.val.2.1 = ⊥ ∨ x.val.2.1 = ⊤) : x ∈ range (shiftedCylinderFamilyFiber hp) := by
+      (hx : x.val.2.1 = ⊥ ∨ x.val.2.1 = ⊤) : x ∈ range (shiftedCylinderFamilyIncl hp) := by
     rcases hx with hx | hx
     · obtain ⟨u, rfl⟩ := (h.mem_range_endCylinder_iff h.left h.nonempty_parameters).2 hx
-      exact ⟨_, h.shiftedCylinderFamilyFiber_endCylinder _ _ hp u⟩
+      exact ⟨_, h.shiftedCylinderFamilyIncl_endCylinder _ _ hp u⟩
     · obtain ⟨u, rfl⟩ := (h.mem_range_endCylinder_iff h.right h.nonempty_parameters).2 hx
-      exact ⟨_, h.shiftedCylinderFamilyFiber_endCylinder _ _ hp u⟩
+      exact ⟨_, h.shiftedCylinderFamilyIncl_endCylinder _ _ hp u⟩
   have hσ i := fst_snd_eq_bot_or_eq_coe_or_eq_top_of_mem_unstableSet_inter_stableSet (hb.rel i)
   by_cases hz : ∀ i, (z i).val.2.1 = ⊥ ∨ (z i).val.2.1 = ⊤
   · obtain ⟨p, hp⟩ := h.nonempty_parameters
     exact ⟨p, hp, hy hp, fun i ↦ hend hp (hz i)⟩
   obtain ⟨j, hj⟩ := not_forall.1 hz
-  obtain ⟨p, hp, x, hx⟩ := exists_shiftedCylinderFamilyFiber_eq (z j)
-  refine ⟨p, hp, hy hp, fun i ↦ ?_⟩
-  -- The shifts do not decrease along the broken orbit, and they run from `-∞` to `+∞` at `z j`.
-  have hmono : Monotone fun i ↦ (y i).val.2.1 := Fin.monotone_iff_le_succ.2 fun i ↦ by
-    rcases hσ i with h' | h' | h' <;> simp [h']
-  have hj' : (y j.castSucc).val.2.1 = ⊥ ∧ (y j.succ).val.2.1 = ⊤ := by
+  obtain ⟨p, hp, x, hx⟩ := exists_shiftedCylinderFamilyIncl_eq (z j)
+  -- The shifts lie over `-∞` before `z j` and over `+∞` after it.
+  have hj' : ∃ s : ℝ, (z j).val.2.1 = s := by
     rcases hσ j with h' | h' | h'
-    exacts [(hj (.inl h'.1)).elim, h'.2, (hj (.inr h'.1)).elim]
+    exacts [(hj (.inl h'.1)).elim, h'.1, (hj (.inr h'.1)).elim]
+  obtain ⟨-, -, hlt, hgt⟩ := EReal.forall_le_eq_bot_and_forall_gt_eq_top_of_eq_coe
+    (a := fun i ↦ (y i).val.2.1) (b := fun i ↦ (z i).val.2.1) hσ hj'
+  refine ⟨p, hp, hy hp, fun i ↦ ?_⟩
   rcases lt_trichotomy i j with hij | rfl | hij
-  · have hle := hmono (Fin.succ_le_castSucc_iff.2 hij)
-    rcases hσ i with h' | h' | h'
-    exacts [hend hp (.inl h'.1), by simp [h', hj'] at hle, hend hp (.inr h'.1)]
-  · exact ⟨x, hx⟩
-  · have hle := hmono (Fin.succ_le_castSucc_iff.2 hij)
-    rcases hσ i with h' | h' | h'
-    exacts [hend hp (.inl h'.1), by simp [h', hj'] at hle, hend hp (.inr h'.1)]
+  exacts [hend hp (.inl (hlt i hij)), ⟨x, hx⟩, hend hp (.inr (hgt i hij))]
 
 /-- **The compactified parametrized moduli space is the union of the compactified moduli spaces of
 the parameters**, which are disjoint: the image of the space of one parameter `p` is the fiber over
 `p` of the parameter map. -/
-theorem range_brokenContinuationSpaceFiber (hp : p ∈ K) :
-    range (h.brokenContinuationSpaceFiber hp u v) =
+theorem range_brokenContinuationSpaceIncl (hp : p ∈ K) :
+    range (h.brokenContinuationSpaceIncl hp u v) =
       h.brokenContinuationSpaceParameter u v ⁻¹' {⟨p, hp⟩} := by
-  refine subset_antisymm (range_subset_iff.2 (h.brokenContinuationSpaceParameter_fiber hp))
+  refine subset_antisymm (range_subset_iff.2 (h.brokenContinuationSpaceParameter_incl hp))
     fun w hw ↦ ?_
   obtain ⟨hne, k, y, z, hb, hy0, hyl, hrec⟩ := Flow.mem_brokenOrbitSpace.1 w.property
   have hk : k ≠ 0 := by
     rintro rfl
     exact hne (hy0.symm.trans hyl)
-  obtain ⟨p', hp', hy, hz⟩ := h.exists_forall_mem_range_fiber hb hk
-  obtain ⟨w', rfl⟩ : w ∈ range (h.brokenContinuationSpaceFiber hp' u v) :=
-    (h.isLevelEmbedding_fiber hp').mem_range_brokenOrbitSpaceMap _ _ hb hy0 hyl
+  obtain ⟨p', hp', hy, hz⟩ := h.exists_forall_mem_range_incl hb hk
+  obtain ⟨w', rfl⟩ : w ∈ range (h.brokenContinuationSpaceIncl hp' u v) :=
+    (h.isLevelEmbedding_incl hp').mem_range_brokenOrbitSpaceMap _ _ hb hy0 hyl
       (fun i ↦ (hrec i).2) hy hz
   obtain rfl : p' = p := by simpa using hw
   exact mem_range_self w'
 
 /-- **The compactified moduli space of one parameter is a closed subspace** of the compactified
 parametrized moduli space. -/
-theorem isClosedEmbedding_brokenContinuationSpaceFiber (hp : p ∈ K) :
-    IsClosedEmbedding (h.brokenContinuationSpaceFiber hp u v) :=
-  ⟨(h.isLevelEmbedding_fiber hp).isEmbedding_brokenOrbitSpaceMap _ _,
-    h.range_brokenContinuationSpaceFiber hp ▸ isClosed_singleton.preimage (map_continuous _)⟩
+theorem isClosedEmbedding_brokenContinuationSpaceIncl (hp : p ∈ K) :
+    IsClosedEmbedding (h.brokenContinuationSpaceIncl hp u v) :=
+  ⟨(h.isLevelEmbedding_incl hp).isEmbedding_brokenOrbitSpaceMap _ _,
+    h.range_brokenContinuationSpaceIncl hp ▸ isClosed_singleton.preimage (map_continuous _)⟩
 
 end Fiber
 
@@ -555,42 +543,70 @@ theorem coe_brokenContinuationSpaceTargetComp_apply
 /-- **The inclusions of the moduli spaces of the parameters are compatible with the composition maps
 breaking over `-∞`**, in the form of the hypotheses `hj₀κ` and `hj₁κ` of
 `TauCeti.cubicalChainDifferential_parametrizedChainSum`. -/
-theorem brokenContinuationSpaceFiber_sourceComp (hp : p ∈ K)
+theorem brokenContinuationSpaceIncl_sourceComp (hp : p ∈ K)
     (z : {z | ∀ c, floerCylinderFlow ω H₀ J₀ Q c z = z})
     (a : floerBrokenCylinderSpace ω α H₀ J₀ Q c₀ u z.val)
     (b : (h.isTiltedFloerHomotopy p hp).brokenContinuationSpace z.val v) :
-    h.brokenContinuationSpaceFiber hp u v
+    h.brokenContinuationSpaceIncl hp u v
         ((h.isTiltedFloerHomotopy p hp).brokenContinuationSpaceSourceComp u z v (a, b)) =
       h.brokenContinuationSpaceSourceComp u z v
-        (a, h.brokenContinuationSpaceFiber hp z.val v b) := by
+        (a, h.brokenContinuationSpaceIncl hp z.val v b) := by
   have hm := h.isTiltedFloerHomotopy p hp
   have hz := hm.isBrokenOrbitEmbedding_left.forall_flow_apply_eq_iff.2 z.property
   rw [hm.brokenContinuationSpaceSourceComp_eq_concatLeft
     (hm.continuous_tiltedAction hm.mextDeriv_eq hm.isCompact m) z (hm.tiltedLevels_ne _ hz)]
   exact hm.isBrokenOrbitEmbedding_left.brokenOrbitSpaceMap_concatLeft _ _
-    (h.isLevelEmbedding_fiber hp) h.isBrokenOrbitEmbedding_left
-    (h.shiftedCylinderFamilyFiber_endCylinder h.left h.nonempty_parameters hp) (fun _ ↦ rfl) _ _ _ _
+    (h.isLevelEmbedding_incl hp) h.isBrokenOrbitEmbedding_left
+    (h.shiftedCylinderFamilyIncl_endCylinder h.left h.nonempty_parameters hp) (fun _ ↦ rfl) _ _ _ _
     _ a b
 
 /-- **The inclusions of the moduli spaces of the parameters are compatible with the composition maps
 breaking over `+∞`**, in the form of the hypotheses `hj₀κ'` and `hj₁κ'` of
 `TauCeti.cubicalChainDifferential_parametrizedChainSum`. -/
-theorem brokenContinuationSpaceFiber_targetComp (hp : p ∈ K)
+theorem brokenContinuationSpaceIncl_targetComp (hp : p ∈ K)
     (z : {z | ∀ c, floerCylinderFlow ω H₁ J₁ Q c z = z})
     (a : (h.isTiltedFloerHomotopy p hp).brokenContinuationSpace u z.val)
     (b : floerBrokenCylinderSpace ω α H₁ J₁ Q c₁ z.val v) :
-    h.brokenContinuationSpaceFiber hp u v
+    h.brokenContinuationSpaceIncl hp u v
         ((h.isTiltedFloerHomotopy p hp).brokenContinuationSpaceTargetComp u z v (a, b)) =
       h.brokenContinuationSpaceTargetComp u z v
-        (h.brokenContinuationSpaceFiber hp u z.val a, b) := by
+        (h.brokenContinuationSpaceIncl hp u z.val a, b) := by
   have hm := h.isTiltedFloerHomotopy p hp
   have hz := hm.isBrokenOrbitEmbedding_right.forall_flow_apply_eq_iff.2 z.property
   rw [hm.brokenContinuationSpaceTargetComp_eq_concatRight
     (hm.continuous_tiltedAction hm.mextDeriv_eq hm.isCompact m) z (hm.tiltedLevels_ne _ hz)]
   exact hm.isBrokenOrbitEmbedding_right.brokenOrbitSpaceMap_concatRight _ _
-    (h.isLevelEmbedding_fiber hp) h.isBrokenOrbitEmbedding_right
-    (h.shiftedCylinderFamilyFiber_endCylinder h.right h.nonempty_parameters hp) (fun _ ↦ rfl) _ _ _
+    (h.isLevelEmbedding_incl hp) h.isBrokenOrbitEmbedding_right
+    (h.shiftedCylinderFamilyIncl_endCylinder h.right h.nonempty_parameters hp) (fun _ ↦ rfl) _ _ _
     _ _ a b
+
+/-- Breaking off Floer trajectories over `-∞` does not change the parameter. -/
+@[simp]
+theorem brokenContinuationSpaceParameter_sourceComp
+    (z : {z | ∀ c, floerCylinderFlow ω H₀ J₀ Q c z = z})
+    (a : floerBrokenCylinderSpace ω α H₀ J₀ Q c₀ u z.val) (b : h.brokenContinuationSpace z.val v) :
+    h.brokenContinuationSpaceParameter u v (h.brokenContinuationSpaceSourceComp u z v (a, b)) =
+      h.brokenContinuationSpaceParameter z.val v b := by
+  obtain ⟨⟨p, hp⟩, hb⟩ : ∃ q, h.brokenContinuationSpaceParameter z.val v b = q := ⟨_, rfl⟩
+  obtain ⟨b, rfl⟩ : b ∈ range (h.brokenContinuationSpaceIncl hp z.val v) := by
+    rw [h.range_brokenContinuationSpaceIncl hp]
+    exact hb
+  rw [← h.brokenContinuationSpaceIncl_sourceComp hp z a b, brokenContinuationSpaceParameter_incl,
+    brokenContinuationSpaceParameter_incl]
+
+/-- Breaking off Floer trajectories over `+∞` does not change the parameter. -/
+@[simp]
+theorem brokenContinuationSpaceParameter_targetComp
+    (z : {z | ∀ c, floerCylinderFlow ω H₁ J₁ Q c z = z}) (a : h.brokenContinuationSpace u z.val)
+    (b : floerBrokenCylinderSpace ω α H₁ J₁ Q c₁ z.val v) :
+    h.brokenContinuationSpaceParameter u v (h.brokenContinuationSpaceTargetComp u z v (a, b)) =
+      h.brokenContinuationSpaceParameter u z.val a := by
+  obtain ⟨⟨p, hp⟩, ha⟩ : ∃ q, h.brokenContinuationSpaceParameter u z.val a = q := ⟨_, rfl⟩
+  obtain ⟨a, rfl⟩ : a ∈ range (h.brokenContinuationSpaceIncl hp u z.val) := by
+    rw [h.range_brokenContinuationSpaceIncl hp]
+    exact ha
+  rw [← h.brokenContinuationSpaceIncl_targetComp hp z a b, brokenContinuationSpaceParameter_incl,
+    brokenContinuationSpaceParameter_incl]
 
 /-- **The composition maps breaking over `-∞` are associative** with the concatenation of broken
 Floer trajectories of `(H₀, J₀)`. That concatenation is defined from the data `(H₀, J₀)` only, for
@@ -685,7 +701,8 @@ theorem isCompact_brokenContinuationSpace : IsCompact (h.brokenContinuationSpace
     h.tiltedLevels_ne
     (h.finite_setOf_forall_shiftedCylinderFamilyFlow_eq h.left h.right hfin₀ hfin₁)
 
-/-- **The composition maps breaking over `-∞` are closed embeddings.** -/
+/-- **The composition maps breaking over `-∞` are closed embeddings**, if both ends have finitely
+many one-periodic orbits in `Q` and there are countably many levels. -/
 theorem isClosedEmbedding_brokenContinuationSpaceSourceComp
     (z : {z | ∀ c, floerCylinderFlow ω H₀ J₀ Q c z = z}) :
     IsClosedEmbedding (h.brokenContinuationSpaceSourceComp u z v) := by
@@ -694,7 +711,8 @@ theorem isClosedEmbedding_brokenContinuationSpaceSourceComp
     h.continuous_tilted h.tiltedLevels_ne
     (h.finite_setOf_forall_shiftedCylinderFamilyFlow_eq h.left h.right hfin₀ hfin₁) _ u _
 
-/-- **The composition maps breaking over `+∞` are closed embeddings.** -/
+/-- **The composition maps breaking over `+∞` are closed embeddings**, if both ends have finitely
+many one-periodic orbits in `Q` and there are countably many levels. -/
 theorem isClosedEmbedding_brokenContinuationSpaceTargetComp
     (z : {z | ∀ c, floerCylinderFlow ω H₁ J₁ Q c z = z}) :
     IsClosedEmbedding (h.brokenContinuationSpaceTargetComp u z v) := by
@@ -731,9 +749,9 @@ theorem exists_tiltedLevels_mem_Ioo (x y : shiftedCylinderFamilySpace ω r G J K
     ∃ i, tiltedLevels c₀ c₁ m i ∈
       Ioo (familyTiltedAction α r G m x.val) (familyTiltedAction α r G m y.val) := by
   obtain ⟨p, hp⟩ := h.nonempty_parameters
-  obtain ⟨x, hx', rfl⟩ := h.exists_fiber_eq_of_forall_eq hp hx
-  obtain ⟨y, hy', rfl⟩ := h.exists_fiber_eq_of_forall_eq hp hy
-  simp only [familyTiltedAction_shiftedCylinderFamilyFiber h.left h.right] at hxy ⊢
+  obtain ⟨x, hx', rfl⟩ := h.exists_incl_eq_of_forall_eq hp hx
+  obtain ⟨y, hy', rfl⟩ := h.exists_incl_eq_of_forall_eq hp hy
+  simp only [familyTiltedAction_shiftedCylinderFamilyIncl h.left h.right] at hxy ⊢
   exact (h.isTiltedFloerHomotopy p hp).exists_tiltedLevels_mem_Ioo hsep₀ hsep₁ x y hx' hy' hxy
 
 /-- **The boundary of the compactified space is the union of its product faces.** Let the levels

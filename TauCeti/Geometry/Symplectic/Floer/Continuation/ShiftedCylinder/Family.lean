@@ -13,7 +13,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Continuation.ShiftedCylinder
 Let `ω` be a nondegenerate two-form on a manifold `M`. A chain homotopy between the continuation
 maps of two homotopies `(G₀, J₀)` and `(G₁, J₁)` of Floer data is defined by counting the solutions
 of the Floer equations of a family `(G_p, J_p)` of homotopies that joins them. This file defines
-such families, over a finite-dimensional space of parameters `p`
+such families, over a real normed space of parameters `p`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.IsFloerHomotopyFamily`). All homotopies of the family are
 constant in `s` for `s ≤ -r` and for `s ≥ r`, with the same `r`. A homotopy is the constant family.
 

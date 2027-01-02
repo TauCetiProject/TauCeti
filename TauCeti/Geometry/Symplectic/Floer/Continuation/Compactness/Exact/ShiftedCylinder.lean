@@ -181,7 +181,7 @@ private theorem IsNondegenerate.exists_subseq_convergesOn (hω : ω.IsNondegener
       fun x hx ↦ (hv.tendsto_fderiv x hx).mono' hl subset_rfl, hv.isComplexLinearMap⟩)
     fun j ψ hψ ↦ by
       obtain ⟨N, hN⟩ := eventually_atTop.1 (hψ.tendsto_atTop.eventually (hfl j))
-      obtain ⟨θ, v, hθ, hv, hvQ, hconv, hlim, hd, hvfl⟩ :=
+      obtain ⟨θ, v, hθ, hv, hvQ, hconv, hlim, hd, hvfl, -⟩ :=
         hω.exists_tendstoLocallyUniformlyOn_comp_subseq_of_mextDeriv_eq_parametric hα hQ isOpen_univ
           (hW j) hp.isCompact_insert_range (subset_univ _) (Ksp := fun _ _ _ ↦ 0) (Ktp := K)
           (fun β ↦ (hJ β).of_le (by simp)) h0 (fun β ↦ (hX β).of_le (by simp))

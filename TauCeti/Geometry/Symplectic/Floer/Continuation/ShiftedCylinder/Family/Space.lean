@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Exact.Action
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.ShiftedCylinder.End
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Action.Exact
 import Mathlib.Topology.Metrizable.ContinuousMap
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Euclidean
 import TauCeti.Topology.CompactOpen
@@ -30,8 +31,9 @@ for finite `σ`. Translating this curve shifts `σ`, so the translations act on 
 (`TauCeti.SmoothTwoForm.shiftedCylinderFamilySpace`).
 
 For an exact form `ω = dα`, compact `K` and cylinders with values in a compact set, this space is
-compact, the tilted action `A(σ, u) - m tanh σ` is a continuous function on it, and its rest points
-are those of the two ends, each counted once.
+compact. If moreover the data of the two ends do not depend on the parameter, the tilted action
+`A(σ, u) - m tanh σ` is a continuous function on it, and its rest points are those of the two ends,
+each counted once.
 
 ## Main definitions
 
@@ -40,7 +42,7 @@ are those of the two ends, each counted once.
 * `TauCeti.SmoothTwoForm.shiftedCylinderFamilySpace`,
   `TauCeti.SmoothTwoForm.shiftedCylinderFamilyFlow`: the space of shifted cylinders of a family, and
   its translation flow.
-* `TauCeti.SmoothTwoForm.shiftedCylinderFamilyFiber`: the inclusion of the shifted cylinders of one
+* `TauCeti.SmoothTwoForm.shiftedCylinderFamilyIncl`: the inclusion of the shifted cylinders of one
   parameter.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.IsFloerHomotopyFamily.endCylinder`: the embedding of the
   Floer cylinders of an end.
@@ -51,12 +53,15 @@ are those of the two ends, each counted once.
 In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate.IsFloerHomotopyFamily`:
 
 * `compactSpace_shiftedCylinderFamilySpace`: the space is compact.
+
+The following results assume that the data of the two ends do not depend on the parameter.
+
 * `exists_endCylinder_eq_of_forall_eq`, `finite_setOf_forall_shiftedCylinderFamilyFlow_eq`: the rest
   points are those of the two ends, and there are finitely many of them if both ends have finitely
   many one-periodic orbits.
 * `continuous_familyTiltedAction`: the tilted action is continuous.
 
-In the namespace `TauCeti.SmoothTwoForm`:
+In the namespace `TauCeti.SmoothTwoForm`, with the same assumption on the ends:
 
 * `familyTiltedAction_shiftedCylinderFamilyFlow_lt`: the tilted action decreases strictly along the
   orbits that are not rest points, if it does for every parameter.
@@ -116,6 +121,7 @@ theorem parameterCurve_apply (p : P) (σ : EReal) (s : ℝ) :
   (rfl)
 
 /-- Over `±∞` the curve of a parameter is zero. -/
+@[simp]
 theorem parameterCurve_of_eq_bot_or_eq_top (p : P) {σ : EReal} (hσ : σ = ⊥ ∨ σ = ⊤) :
     parameterCurve p σ = 0 := by
   ext s
@@ -149,6 +155,7 @@ theorem curveParameter_def (e : C(ℝ, P)) (σ : EReal) :
   (rfl)
 
 /-- Over a finite shift, the parameter of the curve of `p` is `p`. -/
+@[simp]
 theorem curveParameter_parameterCurve (p : P) {σ : EReal} (hσ : ¬(σ = ⊥ ∨ σ = ⊤)) :
     curveParameter (parameterCurve p σ) σ = p := by
   rw [curveParameter_def, parameterCurve_apply, EReal.coe_zero, add_zero,
@@ -195,6 +202,7 @@ def shiftedCylinderFamilySpace (ω : SmoothTwoForm I M) (r : ℝ≥0) (G : P →
     Set (C(ℝ, P) × (EReal × C(ℝ × ℝ, M))) :=
   {x | ∃ p ∈ K, x.1 = parameterCurve p x.2.1 ∧ x.2 ∈ shiftedCylinderSpace ω r (G p) (J p) Q}
 
+@[simp]
 theorem mem_shiftedCylinderFamilySpace {x : C(ℝ, P) × (EReal × C(ℝ × ℝ, M))} :
     x ∈ shiftedCylinderFamilySpace ω r G J K Q ↔
       ∃ p ∈ K, x.1 = parameterCurve p x.2.1 ∧ x.2 ∈ shiftedCylinderSpace ω r (G p) (J p) Q :=
@@ -226,6 +234,25 @@ theorem fst_snd_shiftedCylinderFamilyFlow (c : ℝ) (x : shiftedCylinderFamilySp
     (shiftedCylinderFamilyFlow ω r G J K Q c x).val.2.1 = x.val.2.1 + c := by
   simp [shiftedCylinderFamilyFlow]
 
+/-- Translating by `c` translates the curve of the parameter by `c`. -/
+@[simp]
+theorem fst_shiftedCylinderFamilyFlow (c : ℝ) (x : shiftedCylinderFamilySpace ω r G J K Q) :
+    (shiftedCylinderFamilyFlow ω r G J K Q c x).val.1 = translationFlow (1 : ℝ) c x.val.1 := by
+  rw [shiftedCylinderFamilyFlow, Flow.coe_restrict_apply, Flow.prod_apply]
+
+/-- Translating by `c` replaces the cylinder `u` by `u(· + c, ·)`. -/
+@[simp]
+theorem snd_snd_shiftedCylinderFamilyFlow_apply (c : ℝ)
+    (x : shiftedCylinderFamilySpace ω r G J K Q) (z : ℝ × ℝ) :
+    (shiftedCylinderFamilyFlow ω r G J K Q c x).val.2.2 z = x.val.2.2 (z + (c, 0)) := by
+  simp [shiftedCylinderFamilyFlow]
+
+/-- The translation flow acts on the cylinders by the translation flow of `C(ℝ × ℝ, M)`. -/
+theorem snd_snd_shiftedCylinderFamilyFlow (c : ℝ) (x : shiftedCylinderFamilySpace ω r G J K Q) :
+    (shiftedCylinderFamilyFlow ω r G J K Q c x).val.2.2 =
+      translationFlow ((1, 0) : ℝ × ℝ) c x.val.2.2 := by
+  rw [shiftedCylinderFamilyFlow, Flow.coe_restrict_apply, Flow.prod_apply, Flow.prod_apply]
+
 /-- The rest points between which a cylinder runs lie over the same end as the cylinder, except for
 the cylinders at a finite shift, which run from `-∞` to `+∞`. -/
 theorem fst_snd_eq_bot_or_eq_coe_or_eq_top_of_mem_unstableSet_inter_stableSet
@@ -246,47 +273,47 @@ theorem fst_snd_eq_bot_or_eq_coe_or_eq_top_of_mem_unstableSet_inter_stableSet
 
 /-- **The inclusion of the shifted cylinders for the data of one parameter** `p ∈ K` into the space
 of shifted cylinders of the family. -/
-noncomputable def shiftedCylinderFamilyFiber (hp : p ∈ K)
+noncomputable def shiftedCylinderFamilyIncl (hp : p ∈ K)
     (x : shiftedCylinderSpace ω r (G p) (J p) Q) : shiftedCylinderFamilySpace ω r G J K Q :=
   ⟨(parameterCurve p x.val.1, x.val), p, hp, rfl, x.property⟩
 
 @[simp]
-theorem coe_shiftedCylinderFamilyFiber (hp : p ∈ K) (x : shiftedCylinderSpace ω r (G p) (J p) Q) :
-    (shiftedCylinderFamilyFiber (G := G) (J := J) hp x).val =
+theorem coe_shiftedCylinderFamilyIncl (hp : p ∈ K) (x : shiftedCylinderSpace ω r (G p) (J p) Q) :
+    (shiftedCylinderFamilyIncl (G := G) (J := J) hp x).val =
       (parameterCurve p x.val.1, x.val) :=
   (rfl)
 
 /-- Every shifted cylinder of a family is a shifted cylinder for the data of some parameter. -/
-theorem exists_shiftedCylinderFamilyFiber_eq (x : shiftedCylinderFamilySpace ω r G J K Q) :
+theorem exists_shiftedCylinderFamilyIncl_eq (x : shiftedCylinderFamilySpace ω r G J K Q) :
     ∃ (p : P) (hp : p ∈ K) (y : shiftedCylinderSpace ω r (G p) (J p) Q),
-      shiftedCylinderFamilyFiber hp y = x := by
+      shiftedCylinderFamilyIncl hp y = x := by
   obtain ⟨⟨e, x⟩, p, hp, he, hx⟩ := x
   exact ⟨p, hp, ⟨x, hx⟩, Subtype.ext (Prod.ext he.symm rfl)⟩
 
 /-- The inclusion of the cylinders of one parameter is an embedding. -/
-theorem isEmbedding_shiftedCylinderFamilyFiber (hp : p ∈ K) :
-    IsEmbedding (shiftedCylinderFamilyFiber (ω := ω) (r := r) (G := G) (J := J) (Q := Q) hp) := by
+theorem isEmbedding_shiftedCylinderFamilyIncl (hp : p ∈ K) :
+    IsEmbedding (shiftedCylinderFamilyIncl (ω := ω) (r := r) (G := G) (J := J) (Q := Q) hp) := by
   refine .of_comp (g := fun x ↦ x.val.2) ?_ (continuous_snd.comp continuous_subtypeVal)
     IsEmbedding.subtypeVal
   exact ((continuous_parameterCurve.comp (continuous_const.prodMk
     (continuous_fst.comp continuous_subtypeVal))).prodMk continuous_subtypeVal).subtype_mk _
 
 /-- The inclusion of the cylinders of one parameter commutes with the translations. -/
-theorem shiftedCylinderFamilyFiber_flow (hp : p ∈ K) (c : ℝ)
+theorem shiftedCylinderFamilyIncl_shiftedCylinderFlow (hp : p ∈ K) (c : ℝ)
     (x : shiftedCylinderSpace ω r (G p) (J p) Q) :
-    shiftedCylinderFamilyFiber hp (shiftedCylinderFlow ω r (G p) (J p) Q c x) =
-      shiftedCylinderFamilyFlow ω r G J K Q c (shiftedCylinderFamilyFiber hp x) := by
+    shiftedCylinderFamilyIncl hp (shiftedCylinderFlow ω r (G p) (J p) Q c x) =
+      shiftedCylinderFamilyFlow ω r G J K Q c (shiftedCylinderFamilyIncl hp x) := by
   refine Subtype.ext (Prod.ext ?_ (Prod.ext ?_ (ContinuousMap.ext fun z ↦ ?_))) <;>
     simp [shiftedCylinderFamilyFlow, Flow.prod_apply]
 
 /-- The rest points among the cylinders of one parameter are those of its translation flow. -/
-theorem forall_shiftedCylinderFamilyFlow_fiber_eq_iff (hp : p ∈ K)
+theorem forall_shiftedCylinderFamilyFlow_incl_eq_iff (hp : p ∈ K)
     {x : shiftedCylinderSpace ω r (G p) (J p) Q} :
-    (∀ c, shiftedCylinderFamilyFlow ω r G J K Q c (shiftedCylinderFamilyFiber hp x) =
-      shiftedCylinderFamilyFiber hp x) ↔ ∀ c, shiftedCylinderFlow ω r (G p) (J p) Q c x = x :=
+    (∀ c, shiftedCylinderFamilyFlow ω r G J K Q c (shiftedCylinderFamilyIncl hp x) =
+      shiftedCylinderFamilyIncl hp x) ↔ ∀ c, shiftedCylinderFlow ω r (G p) (J p) Q c x = x :=
   forall_congr' fun c ↦ by
-    rw [← shiftedCylinderFamilyFiber_flow,
-      (isEmbedding_shiftedCylinderFamilyFiber hp).injective.eq_iff]
+    rw [← shiftedCylinderFamilyIncl_shiftedCylinderFlow,
+      (isEmbedding_shiftedCylinderFamilyIncl hp).injective.eq_iff]
 
 /-! ### Topology -/
 
@@ -319,20 +346,20 @@ include h
 
 /-- Every sequence of shifted cylinders of a family with parameters in a compact set has a
 subsequence that converges together with its parameters. -/
-private theorem exists_subseq_tendsto_fiber (hα : mextDeriv α.val = ω.val) (hK : IsCompact K)
+private theorem exists_subseq_tendsto_incl (hα : mextDeriv α.val = ω.val) (hK : IsCompact K)
     (hQ : IsCompact Q) (x : ℕ → shiftedCylinderFamilySpace ω r G J K Q) :
     ∃ (p : ℕ → P) (hp : ∀ n, p n ∈ K) (y : ∀ n, shiftedCylinderSpace ω r (G (p n)) (J (p n)) Q)
       (p₀ : P) (hp₀ : p₀ ∈ K) (y₀ : shiftedCylinderSpace ω r (G p₀) (J p₀) Q) (φ : ℕ → ℕ),
-      (∀ n, shiftedCylinderFamilyFiber (hp n) (y n) = x n) ∧ StrictMono φ ∧
+      (∀ n, shiftedCylinderFamilyIncl (hp n) (y n) = x n) ∧ StrictMono φ ∧
         Tendsto (p ∘ φ) atTop (𝓝 p₀) ∧
-          Tendsto (x ∘ φ) atTop (𝓝 (shiftedCylinderFamilyFiber hp₀ y₀)) := by
-  choose p hp y hy using fun n ↦ exists_shiftedCylinderFamilyFiber_eq (x n)
+          Tendsto (x ∘ φ) atTop (𝓝 (shiftedCylinderFamilyIncl hp₀ y₀)) := by
+  choose p hp y hy using fun n ↦ exists_shiftedCylinderFamilyIncl_eq (x n)
   obtain ⟨p₀, hp₀, ψ, hψ, hlim⟩ := hK.tendsto_subseq hp
   obtain ⟨φ, y₀, hφ, hyS, hlim', -⟩ := h.exists_subseq_tendsto hα hQ hlim
     (x := fun n ↦ (y (ψ n)).val) fun n ↦ (y (ψ n)).property
   have hlim₀ := hlim.comp hφ.tendsto_atTop
   refine ⟨p, hp, y, p₀, hp₀, ⟨y₀, hyS⟩, ψ ∘ φ, hy, hψ.comp hφ, hlim₀, tendsto_subtype_rng.2 ?_⟩
-  simp only [comp_def, ← hy, coe_shiftedCylinderFamilyFiber]
+  simp only [comp_def, ← hy, coe_shiftedCylinderFamilyIncl]
   exact ((continuous_parameterCurve.tendsto (p₀, y₀.1)).comp
     (hlim₀.prodMk_nhds ((continuous_fst.tendsto y₀).comp hlim'))).prodMk_nhds hlim'
 
@@ -342,7 +369,7 @@ theorem compactSpace_shiftedCylinderFamilySpace (hα : mextDeriv α.val = ω.val
     (hQ : IsCompact Q) : CompactSpace (shiftedCylinderFamilySpace ω r G J K Q) := by
   have := metrizableSpace_shiftedCylinderFamilySpace (ω := ω) (r := r) (G := G) (J := J) (K := K) hQ
   refine compactSpace_iff_seqCompactSpace.2 ⟨fun x _ ↦ ?_⟩
-  obtain ⟨_, _, _, _, _, y₀, φ, -, hφ, -, hlim⟩ := h.exists_subseq_tendsto_fiber hα hK hQ x
+  obtain ⟨_, _, _, _, _, y₀, φ, -, hφ, -, hlim⟩ := h.exists_subseq_tendsto_incl hα hK hQ x
   exact ⟨_, mem_univ _, φ, hφ, hlim⟩
 
 end Compact
@@ -359,41 +386,49 @@ variable {σ : EReal} {H' : ℝ → M → ℝ}
 do not depend on the parameter: a Floer cylinder `u` is sent to the point `(0, σ, u)`. -/
 noncomputable def endCylinder (u : floerCylinderSpace ω H' J' Q) :
     shiftedCylinderFamilySpace ω r G J K Q :=
-  shiftedCylinderFamilyFiber hK.some_mem ((h.isFloerHomotopy hK.some).endCylinder (hE hK.some) u)
+  shiftedCylinderFamilyIncl hK.some_mem ((h.isFloerHomotopy hK.some).endCylinder (hE hK.some) u)
 
 @[simp]
 theorem coe_endCylinder (u : floerCylinderSpace ω H' J' Q) :
     (h.endCylinder hE hK u).val = (0, σ, u.val) := by
-  rw [endCylinder, coe_shiftedCylinderFamilyFiber, IsFloerHomotopy.coe_endCylinder,
+  rw [endCylinder, coe_shiftedCylinderFamilyIncl, IsFloerHomotopy.coe_endCylinder,
     parameterCurve_of_eq_bot_or_eq_top _ (hE hK.some).eq_bot_or_eq_top]
 
 /-- The Floer cylinders of an end are included through the cylinders of any parameter `p ∈ K`. -/
-theorem shiftedCylinderFamilyFiber_endCylinder (hp : p ∈ K) (u : floerCylinderSpace ω H' J' Q) :
-    shiftedCylinderFamilyFiber hp ((h.isFloerHomotopy p).endCylinder (hE p) u) =
+theorem shiftedCylinderFamilyIncl_endCylinder (hp : p ∈ K) (u : floerCylinderSpace ω H' J' Q) :
+    shiftedCylinderFamilyIncl hp ((h.isFloerHomotopy p).endCylinder (hE p) u) =
       h.endCylinder hE hK u :=
   Subtype.ext <| by
-    rw [coe_endCylinder, coe_shiftedCylinderFamilyFiber, IsFloerHomotopy.coe_endCylinder,
+    rw [coe_endCylinder, coe_shiftedCylinderFamilyIncl, IsFloerHomotopy.coe_endCylinder,
       parameterCurve_of_eq_bot_or_eq_top _ (hE p).eq_bot_or_eq_top]
 
 /-- The Floer cylinders of an end form a subspace. -/
 theorem isEmbedding_endCylinder : IsEmbedding (h.endCylinder (Q := Q) hE hK) :=
-  (isEmbedding_shiftedCylinderFamilyFiber hK.some_mem).comp
+  (isEmbedding_shiftedCylinderFamilyIncl hK.some_mem).comp
     ((h.isFloerHomotopy hK.some).isEmbedding_endCylinder (hE hK.some))
 
 /-- The embedding of an end commutes with the translations in `s`. -/
 theorem endCylinder_floerCylinderFlow (c : ℝ) (u : floerCylinderSpace ω H' J' Q) :
     h.endCylinder hE hK (floerCylinderFlow ω H' J' Q c u) =
       shiftedCylinderFamilyFlow ω r G J K Q c (h.endCylinder hE hK u) := by
-  rw [endCylinder, IsFloerHomotopy.endCylinder_floerCylinderFlow, shiftedCylinderFamilyFiber_flow,
-    endCylinder]
+  rw [endCylinder, IsFloerHomotopy.endCylinder_floerCylinderFlow,
+    shiftedCylinderFamilyIncl_shiftedCylinderFlow, endCylinder]
+
+/-- **The tilted action over an end** `σ` is the action of the end, minus `m tanh σ`. -/
+theorem familyTiltedAction_endCylinder {m : ℝ} (u : floerCylinderSpace ω H' J' Q) :
+    familyTiltedAction α r G m (h.endCylinder hE hK u).val =
+      exactLoopAction α.val H' (fun t ↦ u.val (0, t)) - m * EReal.tanh σ := by
+  rw [familyTiltedAction_def, coe_endCylinder, tiltedAction_def, shiftedAction_def,
+    exactLoopAction_def]
+  simp only [(hE _).hamiltonian_eq]
 
 /-- The image of the embedding of an end consists of the shifted cylinders over this end. -/
 theorem mem_range_endCylinder_iff {x : shiftedCylinderFamilySpace ω r G J K Q} :
     x ∈ range (h.endCylinder (Q := Q) hE hK) ↔ x.val.2.1 = σ := by
   refine ⟨fun ⟨u, hu⟩ ↦ by simp [← hu], fun hx ↦ ?_⟩
-  obtain ⟨p, hp, y, rfl⟩ := exists_shiftedCylinderFamilyFiber_eq x
+  obtain ⟨p, hp, y, rfl⟩ := exists_shiftedCylinderFamilyIncl_eq x
   obtain ⟨u, rfl⟩ := ((h.isFloerHomotopy p).mem_range_endCylinder_iff (hE p)).2 hx
-  exact ⟨u, (h.shiftedCylinderFamilyFiber_endCylinder hE hK hp u).symm⟩
+  exact ⟨u, (h.shiftedCylinderFamilyIncl_endCylinder hE hK hp u).symm⟩
 
 end End
 
@@ -404,20 +439,22 @@ variable {H₀ H₁ : ℝ → M → ℝ} {J₀ J₁ : ℝ → (x : M) → Almost
   (hK : K.Nonempty)
 
 /-- **The rest points of the translation flow of a family** are the images of the rest points of the
-translation flows of the two ends. They do not depend on a parameter. -/
+translation flows of the two ends, if the data of the two ends do not depend on the parameter. They
+do not depend on a parameter. -/
 theorem exists_endCylinder_eq_of_forall_eq {x : shiftedCylinderFamilySpace ω r G J K Q}
     (hx : ∀ c, shiftedCylinderFamilyFlow ω r G J K Q c x = x) :
     (∃ z : {z | ∀ c, floerCylinderFlow ω H₀ J₀ Q c z = z}, h.endCylinder h₀ hK z.val = x) ∨
       ∃ z : {z | ∀ c, floerCylinderFlow ω H₁ J₁ Q c z = z}, h.endCylinder h₁ hK z.val = x := by
-  obtain ⟨p, hp, y, rfl⟩ := exists_shiftedCylinderFamilyFiber_eq x
+  obtain ⟨p, hp, y, rfl⟩ := exists_shiftedCylinderFamilyIncl_eq x
   refine ((h.isFloerHomotopy p).exists_endCylinder_eq_of_forall_eq (h₀ p) (h₁ p)
-    ((forall_shiftedCylinderFamilyFlow_fiber_eq_iff hp).1 hx)).imp ?_ ?_ <;>
+    ((forall_shiftedCylinderFamilyFlow_incl_eq_iff hp).1 hx)).imp ?_ ?_ <;>
   · rintro ⟨z, rfl⟩
-    exact ⟨z, (h.shiftedCylinderFamilyFiber_endCylinder _ hK hp z.val).symm⟩
+    exact ⟨z, (h.shiftedCylinderFamilyIncl_endCylinder _ hK hp z.val).symm⟩
 
 include h h₀ h₁ in
-/-- **There are finitely many rest points** of the translation flow of a family if there are
-finitely many one-periodic orbits in `Q` at both ends. -/
+/-- **There are finitely many rest points** of the translation flow of a family if the data of the
+two ends do not depend on the parameter and there are finitely many one-periodic orbits in `Q` at
+both ends. -/
 theorem finite_setOf_forall_shiftedCylinderFamilyFlow_eq
     (hfin₀ :
       {x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H₀ t)) 1 | ∀ t, x t ∈ Q}.Finite)
@@ -430,10 +467,10 @@ theorem finite_setOf_forall_shiftedCylinderFamilyFlow_eq
       obtain ⟨_, hp, -⟩ := x.property
       exact hp
   refine (((h.isFloerHomotopy p).finite_setOf_forall_shiftedCylinderFlow_eq (h₀ p) (h₁ p) hfin₀
-    hfin₁).image (shiftedCylinderFamilyFiber hp)).subset fun x hx ↦ ?_
+    hfin₁).image (shiftedCylinderFamilyIncl hp)).subset fun x hx ↦ ?_
   rcases h.exists_endCylinder_eq_of_forall_eq h₀ h₁ ⟨p, hp⟩ hx with ⟨z, rfl⟩ | ⟨z, rfl⟩ <;>
-  · rw [← h.shiftedCylinderFamilyFiber_endCylinder _ ⟨p, hp⟩ hp] at hx ⊢
-    exact mem_image_of_mem _ ((forall_shiftedCylinderFamilyFlow_fiber_eq_iff hp).1 hx)
+  · rw [← h.shiftedCylinderFamilyIncl_endCylinder _ ⟨p, hp⟩ hp] at hx ⊢
+    exact mem_image_of_mem _ ((forall_shiftedCylinderFamilyFlow_incl_eq_iff hp).1 hx)
 
 end Ends
 
@@ -450,11 +487,11 @@ include h₀ h₁
 
 /-- **The tilted action of a family on the cylinders of one parameter** `p` is the tilted action for
 the data of `p`, if the data of the two ends do not depend on the parameter. -/
-theorem familyTiltedAction_shiftedCylinderFamilyFiber (hp : p ∈ K)
+theorem familyTiltedAction_shiftedCylinderFamilyIncl (hp : p ∈ K)
     (y : shiftedCylinderSpace ω r (G p) (J p) Q) :
-    familyTiltedAction α r G m (shiftedCylinderFamilyFiber (G := G) (J := J) hp y).val =
+    familyTiltedAction α r G m (shiftedCylinderFamilyIncl (G := G) (J := J) hp y).val =
       tiltedAction α r (G p) m y.val := by
-  rw [familyTiltedAction_def, coe_shiftedCylinderFamilyFiber]
+  rw [familyTiltedAction_def, coe_shiftedCylinderFamilyIncl]
   by_cases hσ : y.val.1 = ⊥ ∨ y.val.1 = ⊤
   · -- Over an end, the Hamiltonians in the action are those of the end for every parameter.
     simp only [tiltedAction_def, shiftedAction_def]
@@ -463,7 +500,8 @@ theorem familyTiltedAction_shiftedCylinderFamilyFiber (hp : p ∈ K)
   · rw [curveParameter_parameterCurve p hσ]
 
 /-- **The tilted action of a family decreases strictly** along the orbits that are not rest points,
-if the tilted action for the data of every parameter in `K` does. -/
+if the data of the two ends do not depend on the parameter and the tilted action for the data of
+every parameter in `K` does. -/
 theorem familyTiltedAction_shiftedCylinderFamilyFlow_lt
     (hlt : ∀ p ∈ K, ∀ (x : shiftedCylinderSpace ω r (G p) (J p) Q) (c : ℝ), 0 < c →
       shiftedCylinderFlow ω r (G p) (J p) Q c x ≠ x →
@@ -473,13 +511,14 @@ theorem familyTiltedAction_shiftedCylinderFamilyFlow_lt
     (hx : shiftedCylinderFamilyFlow ω r G J K Q c x ≠ x) :
     familyTiltedAction α r G m (shiftedCylinderFamilyFlow ω r G J K Q c x).val <
       familyTiltedAction α r G m x.val := by
-  obtain ⟨p, hp, y, rfl⟩ := exists_shiftedCylinderFamilyFiber_eq x
-  rw [← shiftedCylinderFamilyFiber_flow] at hx ⊢
-  simpa only [familyTiltedAction_shiftedCylinderFamilyFiber h₀ h₁] using
+  obtain ⟨p, hp, y, rfl⟩ := exists_shiftedCylinderFamilyIncl_eq x
+  rw [← shiftedCylinderFamilyIncl_shiftedCylinderFlow] at hx ⊢
+  simpa only [familyTiltedAction_shiftedCylinderFamilyIncl h₀ h₁] using
     hlt p hp y c hc (ne_of_apply_ne _ hx)
 
 /-- **The tilted action of a family is continuous** on the space of shifted cylinders, for an exact
-form, a compact set of parameters, and values in a compact set. -/
+form, a compact set of parameters, values in a compact set, and data of the two ends that do not
+depend on the parameter. -/
 theorem IsNondegenerate.IsFloerHomotopyFamily.continuous_familyTiltedAction
     [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [FiniteDimensional ℝ P]
     {hω : ω.IsNondegenerate} (h : hω.IsFloerHomotopyFamily r G J) (hα : mextDeriv α.val = ω.val)
@@ -489,14 +528,14 @@ theorem IsNondegenerate.IsFloerHomotopyFamily.continuous_familyTiltedAction
   have := metrizableSpace_shiftedCylinderFamilySpace (ω := ω) (r := r) (G := G) (J := J) (K := K) hQ
   refine continuous_iff_seqContinuous.2 fun x y hxy ↦ tendsto_of_subseq_tendsto fun ns hns ↦ ?_
   obtain ⟨p, hp, z, p₀, hp₀, z₀, φ, hz, hφ, hlim, hlim'⟩ :=
-    h.exists_subseq_tendsto_fiber hα hK hQ (x ∘ ns)
+    h.exists_subseq_tendsto_incl hα hK hQ (x ∘ ns)
   obtain rfl := tendsto_nhds_unique hlim' ((hxy.comp hns).comp hφ.tendsto_atTop)
   have hzlim : Tendsto (fun n ↦ (z (φ n)).val) atTop (𝓝 z₀.val) :=
     (((continuous_snd.comp continuous_subtypeVal).tendsto _).comp hlim').congr fun n ↦
       (congrArg (fun w ↦ w.val.2) (hz (φ n))).symm
   refine ⟨φ, ?_⟩
   simp only [comp_def] at hz
-  simp only [← hz, comp_def, familyTiltedAction_shiftedCylinderFamilyFiber h₀ h₁, tiltedAction_def]
+  simp only [← hz, comp_def, familyTiltedAction_shiftedCylinderFamilyIncl h₀ h₁, tiltedAction_def]
   exact (h.tendsto_shiftedAction hα hQ hlim (fun n ↦ (z (φ n)).property) z₀.property hzlim).sub
     (tendsto_const_nhds.mul (((EReal.continuous_tanh.comp continuous_fst).tendsto _).comp hzlim))
 
