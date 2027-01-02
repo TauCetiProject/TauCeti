@@ -407,8 +407,8 @@ theorem exists_forall_mulVec_eq [HasGeneralPositionVector R (Fin n)]
       ext i j
       cases j using Fin.lastCases <;> simp
     refine ⟨generalPositionCoord ⟨_, hsnoc⟩, fun _ ↦ ?_⟩
-    have h := generalPositionCoord_eq_iff.1 (rfl : generalPositionCoord ⟨_, hsnoc⟩ = _)
-    simpa [snocCol_submatrix_castSucc] using h
+    simpa [snocCol_submatrix_castSucc] using
+      submatrix_castSucc_mulVec_generalPositionCoord ⟨_, hsnoc⟩
   · exact ⟨1, fun h ↦ (hA h).elim⟩
 
 /-- Every `(n + 1)`-tuple in general position is a translate of the standard one with the same

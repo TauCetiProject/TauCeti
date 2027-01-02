@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.DirectSum.Ring
+public import Mathlib.Algebra.DirectSum.Algebra
 public import Mathlib.Algebra.Module.Equiv.Defs
 
 /-!
-# Graded rings from bi-additive products
+# Graded rings and algebras from bi-additive products
 
 Let `A : ι → Type*` be a family of additive groups indexed by an additive monoid, with bi-additive
 products `mul i j : A i →+ A j →+ A (i + j)` and an element `one : A 0` satisfying the graded unit
@@ -31,12 +31,18 @@ Transporting a homogeneous element along an equality of degrees changes neither 
 graded monoid (`TauCeti.DirectSum.gradedMonoid_mk_cast`) nor that of the direct sum
 (`TauCeti.DirectSum.of_cast`).
 
+If the `A i` are modules over a commutative semiring `R` and the homogeneous products are
+`R`-bilinear, then `A` is a graded `R`-algebra (`TauCeti.DirectSum.gAlgebraOfModule`), as for
+Mathlib's `Algebra.ofModule`.
+
 ## Main definitions
 
 * `TauCeti.DirectSum.gRingOfOne`: the `DirectSum.GRing` structure extending an associative graded
   multiplication on `A` with a two-sided unit `one`.
 * `TauCeti.DirectSum.gRingOfMul`: the `DirectSum.GRing` structure on `A` with homogeneous product
   `mul` and unit `one`.
+* `TauCeti.DirectSum.gAlgebraOfModule`: the `DirectSum.GAlgebra` structure on a graded semiring with
+  bilinear homogeneous products.
 
 ## Main results
 
@@ -47,8 +53,8 @@ graded monoid (`TauCeti.DirectSum.gradedMonoid_mk_cast`) nor that of the direct 
 * `TauCeti.DirectSum.map_mul_of_forall_gMul`: `DirectSum.map` preserves products if its components
   do.
 
-Neither structure is an instance, since the product and the unit are data that are not determined by
-`A`.
+None of these structures is an instance: the product and the unit are data that are not determined
+by `A`, and bilinearity is not a class.
 -/
 
 public section
@@ -183,6 +189,59 @@ theorem gRingOfMul_congr {mul' : ∀ i j, A i →+ A j →+ A (i + j)} {one' : A
   rfl
 
 end
+
+section OfModule
+
+variable {R ι : Type*} [CommSemiring R] [AddMonoid ι] {A : ι → Type*} [∀ i, AddCommMonoid (A i)]
+  [∀ i, Module R (A i)] [_root_.DirectSum.GSemiring A]
+
+private theorem gradedMonoid_smul_one_mul
+    (smul_mul : ∀ (r : R) {i j : ι} (a : A i) (b : A j),
+      GradedMonoid.GMul.mul (r • a) b = r • GradedMonoid.GMul.mul a b) (r : R) :
+    ∀ x : GradedMonoid A, GradedMonoid.mk 0 (r • GradedMonoid.GOne.one) * x = r • x
+  | .mk i a => by
+    rw [GradedMonoid.mk_mul_mk, smul_mul, ← GradedMonoid.smul_mk, ← GradedMonoid.mk_mul_mk]
+    exact congrArg (r • ·) (one_mul (GradedMonoid.mk i a))
+
+private theorem gradedMonoid_mul_smul_one
+    (mul_smul : ∀ (r : R) {i j : ι} (a : A i) (b : A j),
+      GradedMonoid.GMul.mul a (r • b) = r • GradedMonoid.GMul.mul a b) (r : R) :
+    ∀ x : GradedMonoid A, x * GradedMonoid.mk 0 (r • GradedMonoid.GOne.one) = r • x
+  | .mk i a => by
+    rw [GradedMonoid.mk_mul_mk, mul_smul, ← GradedMonoid.smul_mk, ← GradedMonoid.mk_mul_mk]
+    exact congrArg (r • ·) (mul_one (GradedMonoid.mk i a))
+
+/-- **The graded algebra of a bilinear product.** A graded semiring whose homogeneous products are
+bilinear over `R` is a graded `R`-algebra, with structure map `r ↦ r • 1` into degree zero. This is
+the graded version of `Algebra.ofModule`. -/
+@[expose, instance_reducible]
+def gAlgebraOfModule
+    (smul_mul : ∀ (r : R) {i j : ι} (a : A i) (b : A j),
+      GradedMonoid.GMul.mul (r • a) b = r • GradedMonoid.GMul.mul a b)
+    (mul_smul : ∀ (r : R) {i j : ι} (a : A i) (b : A j),
+      GradedMonoid.GMul.mul a (r • b) = r • GradedMonoid.GMul.mul a b) :
+    _root_.DirectSum.GAlgebra R A where
+  toFun := (LinearMap.toSpanSingleton R (A 0) GradedMonoid.GOne.one).toAddMonoidHom
+  map_one := by rw [LinearMap.toAddMonoidHom_coe, LinearMap.toSpanSingleton_apply_one]
+  map_mul r s := by
+    simp only [LinearMap.toAddMonoidHom_coe, LinearMap.toSpanSingleton_apply]
+    rw [← GradedMonoid.mk_mul_mk, gradedMonoid_smul_one_mul smul_mul, GradedMonoid.smul_mk,
+      SemigroupAction.mul_smul]
+  commutes r x := by
+    rw [LinearMap.toAddMonoidHom_coe, LinearMap.toSpanSingleton_apply,
+      gradedMonoid_smul_one_mul smul_mul, gradedMonoid_mul_smul_one mul_smul]
+  smul_def r x := by
+    rw [LinearMap.toAddMonoidHom_coe, LinearMap.toSpanSingleton_apply,
+      gradedMonoid_smul_one_mul smul_mul]
+
+/-- The structure map of `TauCeti.DirectSum.gAlgebraOfModule` is `r ↦ r • 1`. -/
+-- Not `@[simp]`, like `TauCeti.DirectSum.gRingOfMul_gMul`: the graded algebras built from it state
+-- their own simp lemmas in terms of their unit.
+theorem gAlgebraOfModule_toFun {smul_mul mul_smul} (r : R) :
+    (gAlgebraOfModule (A := A) smul_mul mul_smul).toFun r = r • GradedMonoid.GOne.one :=
+  LinearMap.toSpanSingleton_apply ..
+
+end OfModule
 
 section NonUnital
 

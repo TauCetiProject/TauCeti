@@ -120,6 +120,11 @@ theorem wordBoundary_wordBoundary (z : List V →₀ k) :
       rw [wordBoundary_single_cons, map_sub, wordBoundary_mapDomain_cons, ih, mapDomain_zero,
         sub_zero, sub_self]
 
+/-- Changing the letters of words by a map which fixes every letter does not change a chain. -/
+theorem mapDomain_map_eq_self {M : Type*} [AddCommMonoid M] {φ : V → V} (hφ : ∀ v, φ v = v)
+    (z : List V →₀ M) : mapDomain (List.map φ) z = z :=
+  (mapDomain_congr rfl fun l _ ↦ List.map_id'' hφ l).trans mapDomain_id
+
 /-- The boundary commutes with changing the letters of words. -/
 theorem wordBoundary_mapDomain_map (φ : V → W) (z : List V →₀ k) :
     wordBoundary k W (mapDomain (List.map φ) z) =
@@ -186,13 +191,15 @@ theorem wordConcat_single_single (l l' : List V) (r s : K) :
     wordConcat K V (single l r) (single l' s) = single (l ++ l') (r * s) := by
   simp [wordConcat, mapDomain_single]
 
+/-- The product of a word and a chain prepends the word to those of the chain. -/
+theorem wordConcat_single_left (l : List V) (r : K) (z : List V →₀ K) :
+    wordConcat K V (single l r) z = r • mapDomain (l ++ ·) z := by
+  simp [wordConcat]
+
 /-- The empty word is a left unit for concatenation. -/
 @[simp]
 theorem wordConcat_single_nil_left (z : List V →₀ K) : wordConcat K V (single [] 1) z = z := by
-  induction z using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy => rw [map_add, hx, hy]
-  | single l r => simp
+  simp [wordConcat_single_left]
 
 /-- The product of a chain and a word appends the word to those of the chain. -/
 theorem wordConcat_single_right (z : List V →₀ K) (w : List V) (r : K) :
