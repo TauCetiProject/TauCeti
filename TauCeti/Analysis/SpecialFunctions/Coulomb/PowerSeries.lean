@@ -142,7 +142,8 @@ theorem hasSum_coulombSeriesCoeff_of_ode {ℓ : ℕ} {η : ℝ} {u : ℂ → ℂ
 /-! ### The reduced regular wave -/
 
 /-- The entire function `φ(z) = (2ℓ + 1)! e^{iz} 𝐌(ℓ + 1 + iη, 2ℓ + 2, −2iz)`, so that
-`F_ℓ(η, z) = C_ℓ(η) z^{ℓ+1} φ(z)` (`TauCeti.coulombFComplex_eq_mul_coulombFReduced`). -/
+`F_ℓ(η, z) = C_ℓ(η) z^{ℓ+1} φ(z)` (`TauCeti.coulombFComplex_eq_mul_coulombFReduced`, and
+`TauCeti.coulombF_eq_mul_coulombFReduced` at real radius). -/
 def coulombFReduced (ℓ : ℕ) (η : ℝ) (z : ℂ) : ℂ :=
   cexp (z * I) *
     (((2 * ℓ + 1)! : ℂ) *
@@ -158,6 +159,11 @@ theorem coulombFReduced_def (ℓ : ℕ) (η : ℝ) (z : ℂ) :
 theorem coulombFComplex_eq_mul_coulombFReduced (ℓ : ℕ) (η : ℝ) (z : ℂ) :
     coulombFComplex ℓ η z = coulombC ℓ η * z ^ (ℓ + 1) * coulombFReduced ℓ η z := by
   rw [coulombFComplex_def, coulombFReduced_def, mul_assoc]
+
+/-- At real radius the regular wave is `F_ℓ(η, ρ) = C_ℓ(η) ρ^{ℓ+1} φ(ρ)`. -/
+theorem coulombF_eq_mul_coulombFReduced (ℓ : ℕ) (η ρ : ℝ) :
+    coulombF ℓ η ρ = coulombC ℓ η * (ρ : ℂ) ^ (ℓ + 1) * coulombFReduced ℓ η ρ := by
+  rw [← coulombFComplex_ofReal, coulombFComplex_eq_mul_coulombFReduced]
 
 /-- The reduced wave is entire. -/
 theorem differentiable_coulombFReduced (ℓ : ℕ) (η : ℝ) :
@@ -265,7 +271,7 @@ theorem isEquivalent_coulombF_nhds_zero (ℓ : ℕ) (η : ℝ) :
     (u := fun ρ : ℝ ↦ ((coulombC ℓ η * ρ ^ (ℓ + 1) : ℝ) : ℂ))).mul
     (isEquivalent_coulombFReduced_nhds_zero ℓ η)
   convert h using 1 <;> funext ρ
-  · rw [← coulombFComplex_ofReal, coulombFComplex_eq_mul_coulombFReduced, Pi.mul_apply]
+  · rw [coulombF_eq_mul_coulombFReduced, Pi.mul_apply]
     push_cast
     ring
   · simp
@@ -288,7 +294,7 @@ theorem isEquivalent_deriv_coulombF_nhds_zero (ℓ : ℕ) (η : ℝ) :
       ((((hasDerivAt_id (ρ : ℂ)).pow (ℓ + 1)).comp_ofReal.const_mul _).mul
         (hu (ρ : ℂ)).hasDerivAt.comp_ofReal).congr_deriv (by simp [u])
     have he : coulombF ℓ η = fun x : ℝ ↦ (coulombC ℓ η : ℂ) * (x : ℂ) ^ (ℓ + 1) * u x :=
-      funext fun x ↦ by rw [← coulombFComplex_ofReal, coulombFComplex_eq_mul_coulombFReduced]
+      funext fun x ↦ coulombF_eq_mul_coulombFReduced ℓ η x
     rw [he, hc.deriv]
     simp only [g]
     push_cast

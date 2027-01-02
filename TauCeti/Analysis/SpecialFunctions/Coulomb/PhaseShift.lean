@@ -48,6 +48,8 @@ and the Coulomb normalising constant by `C_ℓ(η) = 2^ℓ e^{−πη/2} |Γ(ℓ
   (DLMF 33.4.1 with 33.13.2).
 * `TauCeti.coulombC_pos`, `TauCeti.coulombC_zero_right`: `C_ℓ(η) > 0` and
   `C_ℓ(0) = 1/(2ℓ + 1)!!` (DLMF 33.5.6).
+* `TauCeti.isEquivalent_coulombC_atTop`, `TauCeti.isEquivalent_coulombC_succ_div_atTop`:
+  the large-order asymptotics of the normalising constant and its successive ratio.
 
 The phase is identified through Euler's limit `Complex.GammaSeq_tendsto_Gamma`: the phase of
 `GammaSeq (1 + iη) n` is `η log n − ∑_{j ≤ n} arctan(η/(j + 1))`, which tends to `σ_0(η)`;
@@ -58,6 +60,10 @@ Adapted from `DLMF/Coulomb/RhoEtaEquation.lean` (`phaseShift_spec`) and
 `norm_Gamma_nat_add_one_add_I_mul_sq`) in lean-DLMF (<https://github.com/bjbraams/lean-DLMF>).
 
 ## References
+
+The large-order estimate follows B. Braams, `lean-DLMF`,
+`DLMF/Coulomb/RhoEtaLimits/SmallParameterAndLargeOrder.lean` (`coulombC_isEquivalent_large_ell`).
+
 
 * *NIST Digital Library of Mathematical Functions*, §§33.2, 33.4, 33.5,
   <https://dlmf.nist.gov/33.2>.
@@ -314,6 +320,14 @@ theorem coulombC_succ (ℓ : ℕ) (η : ℝ) :
   field_simp
   ring
 
+/-- The factor in the consecutive-order cross-product in terms of normalising constants. -/
+theorem coulombC_div_mul_succ (ℓ : ℕ) (η : ℝ) :
+    coulombC ℓ η / ((2 * ℓ + 3) * coulombC (ℓ + 1) η) =
+      (ℓ + 1) / Real.sqrt (((ℓ : ℝ) + 1) ^ 2 + η ^ 2) := by
+  rw [coulombC_succ]
+  have := coulombC_pos ℓ η
+  field_simp
+
 /-- The value at `η = 0` (DLMF 33.5.6): `C_ℓ(0) = 2^ℓ ℓ!/(2ℓ + 1)! = 1/(2ℓ + 1)!!`. -/
 @[simp]
 theorem coulombC_zero_right (ℓ : ℕ) : coulombC ℓ 0 = ((2 * ℓ + 1)‼ : ℝ)⁻¹ := by
@@ -327,5 +341,47 @@ theorem coulombC_zero_right (ℓ : ℕ) : coulombC ℓ 0 = ((2 * ℓ + 1)‼ : �
   simp only [ofReal_zero, zero_mul, add_zero, mul_zero, neg_zero, zero_div, Real.exp_zero,
     mul_one, Gamma_nat_eq_factorial, norm_natCast]
   field_simp
+
+/-! ### The normalising constant -/
+
+/-- **The normalising constant for large order** (DLMF 33.5.9): for every real `η`,
+`C_ℓ(η) ∼ e^{-πη/2}/(2ℓ + 1)!!` as `ℓ → ∞`. -/
+theorem isEquivalent_coulombC_atTop (η : ℝ) :
+    (fun ℓ : ℕ ↦ coulombC ℓ η) ~[atTop] fun ℓ ↦ Real.exp (-(π * η) / 2) / ((2 * ℓ + 1)‼ : ℝ) := by
+  -- `|Γ(ℓ + 1 + iη)|/ℓ! → 1` by Euler's limit formula.
+  have hΓ : Tendsto (fun ℓ : ℕ ↦ ‖Gamma ((ℓ : ℂ) + 1 + η * I)‖ / ℓ !) atTop (𝓝 1) := by
+    have h := (tendsto_inv_Gamma_add_natCast_mul_factorial_mul_cpow (1 + η * I)).norm.inv₀
+      (by simp)
+    rw [norm_one, inv_one] at h
+    refine h.congr' ((eventually_gt_atTop 0).mono fun ℓ hℓ ↦ ?_)
+    rw [norm_mul, norm_mul, norm_inv, norm_natCast, norm_natCast_cpow_of_pos hℓ,
+      show (1 : ℂ) + η * I + ℓ = ℓ + 1 + η * I by ring]
+    simp [div_eq_inv_mul]
+  refine isEquivalent_of_tendsto_one (hΓ.congr fun ℓ ↦ ?_)
+  -- Compare with the value at `η = 0`.
+  have h0 := coulombC_def ℓ 0
+  rw [coulombC_zero_right] at h0
+  simp only [ofReal_zero, zero_mul, add_zero, mul_zero, neg_zero, zero_div, Real.exp_zero, mul_one,
+    Gamma_nat_eq_factorial, Complex.norm_natCast] at h0
+  have hf : (ℓ ! : ℝ) ≠ 0 := Nat.cast_ne_zero.2 ℓ.factorial_ne_zero
+  rw [Pi.div_apply, div_eq_mul_inv (Real.exp _), h0, coulombC_def]
+  field_simp
+
+/-- The ratio of consecutive normalising constants for large order: for every real `η`,
+`C_{ℓ+1}(η)/C_ℓ(η) ∼ 1/(2ℓ)` as `ℓ → ∞`. -/
+theorem isEquivalent_coulombC_succ_div_atTop (η : ℝ) :
+    (fun ℓ : ℕ ↦ coulombC (ℓ + 1) η / coulombC ℓ η) ~[atTop] fun ℓ ↦ 1 / (2 * (ℓ : ℝ)) := by
+  have h := isEquivalent_coulombC_atTop η
+  have h3 : (fun ℓ : ℕ ↦ 2 * (ℓ : ℝ) + 3) ~[atTop] fun ℓ ↦ 2 * (ℓ : ℝ) :=
+    IsEquivalent.refl.add_isLittleO (isLittleO_const_left.2 (.inr (tendsto_norm_atTop_atTop.comp
+      (tendsto_natCast_atTop_atTop.const_mul_atTop two_pos))))
+  refine (((h.comp_tendsto (tendsto_add_atTop_nat 1)).div h).congr_right
+    (.of_forall fun ℓ ↦ ?_)).trans (IsEquivalent.refl.div h3)
+  have hd : ((2 * ℓ + 1)‼ : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.doubleFactorial_pos _).ne'
+  simp only [Function.comp_apply, Pi.div_apply]
+  rw [show 2 * (ℓ + 1) + 1 = 2 * ℓ + 1 + 2 by ring, Nat.doubleFactorial_add_two]
+  push_cast
+  field_simp
+  ring
 
 end TauCeti
