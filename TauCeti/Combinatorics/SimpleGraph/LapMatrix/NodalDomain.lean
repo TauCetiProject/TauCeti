@@ -74,7 +74,7 @@ positive and the components of the subgraph induced on `{ψ ≤ 0}` that contain
 negative. On a finite graph these are the weak nodal domains of `ψ` that contain a vertex where `ψ`
 does not vanish (`SimpleGraph.weakNodalDomainCount_eq_ncard`), and if the graph is connected and
 `ψ ≠ 0` they are all the weak nodal domains
-(`SimpleGraph.weakNodalDomainCount_eq_ncard_of_connected`).
+(`SimpleGraph.Connected.weakNodalDomainCount_eq_ncard`).
 
 The weak nodal domain theorem of Davies, Gladwell, Leydold and Stadler says that if `M ψ = θ ψ` for
 a generalized Laplacian `M` of `G`, then this count is at most `m + c`, where `m` is the number of
@@ -724,9 +724,9 @@ theorem weakNodalDomainCount_eq_ncard [Finite V] :
 
 /-- On a finite connected graph, `G.weakNodalDomainCount ψ` is the number of weak nodal domains of a
 nonzero `ψ`. -/
-theorem weakNodalDomainCount_eq_ncard_of_connected [Finite V] (hG : G.Connected) (hψ : ψ ≠ 0) :
+theorem Connected.weakNodalDomainCount_eq_ncard [Finite V] (hG : G.Connected) (hψ : ψ ≠ 0) :
     G.weakNodalDomainCount ψ = {D | G.IsWeakNodalDomain ψ D}.ncard := by
-  rw [weakNodalDomainCount_eq_ncard]
+  rw [SimpleGraph.weakNodalDomainCount_eq_ncard]
   congr 1
   ext D
   exact and_iff_left_of_imp fun hD ↦ hD.exists_ne_zero hG hψ
@@ -929,7 +929,7 @@ theorem ncard_weakNodalDomains_le [DecidableRel G.Adj] (hG : G.Connected)
   have h := G.isGeneralizedLaplacian_lapMatrix.weakNodalDomainCount_le hψ
   have := hG.preconnected.subsingleton_connectedComponent
   have := hG.nonempty
-  rwa [weakNodalDomainCount_eq_ncard_of_connected hG hψ0, Nat.card_unique, add_comm,
+  rwa [hG.weakNodalDomainCount_eq_ncard hψ0, Nat.card_unique, add_comm,
     ← Fintype.card_subtype, IsHermitian.card_eigenvalues_eq_card_eigenvalues₀ _ (· < θ),
     ← lapEigenvalues_def] at h
 
