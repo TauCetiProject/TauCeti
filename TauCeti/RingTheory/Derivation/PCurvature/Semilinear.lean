@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.CharP.Frobenius
 public import TauCeti.RingTheory.Derivation.PCurvature.Flat
 import Mathlib.LinearAlgebra.TensorProduct.Basis
+import TauCeti.LinearAlgebra.Multilinear.Span
 
 /-!
 # The `p`-curvature of a flat connection as a Frobenius-semilinear map
@@ -24,6 +25,10 @@ vanishes exactly when `(∇_{∂_i}) ^ p = 0` for every dual derivation `∂_i`.
   as a Frobenius-semilinear map.
 * `TauCeti.ModuleConnection.IsFlat.pCurvature_eq_zero_of_span_derivation_eq_top`: vanishing of the
   `p`-curvature is detected on a spanning set of derivations.
+* `LinearMap.prod_map_mem_of_span_eq_top`: submodule membership of `ν`-fold products of values of a
+  semilinear map into an algebra is detected on a spanning set.
+* `TauCeti.ModuleConnection.IsFlat.prod_pCurvature_eq_zero_of_span_derivation_eq_top`: vanishing of
+  all `ν`-fold products of `p`-curvatures is detected on a spanning set of derivations.
 * `TauCeti.ModuleConnection.IsFlat.forall_pCurvature_eq_zero_iff`: the criterion in coordinates.
 
 ## References
@@ -62,6 +67,40 @@ theorem IsFlat.pCurvature_eq_zero_of_span_derivation_eq_top (hc : c.IsFlat) (p :
     (h : ∀ D ∈ s, c.pCurvature p D = 0) (D : Derivation R A A) : c.pCurvature p D = 0 := by
   have h0 : hc.pCurvatureSemilinear p = 0 := LinearMap.ext_on hs fun E hE ↦ by simpa using h E hE
   simpa using LinearMap.congr_fun h0 D
+
+/-- If `f : V →ₛₗ[σ] B` is a semilinear map into an `A`-algebra `B` and every `ν`-fold product
+of values of `f` on a spanning set `s` lies in an `A`-submodule `T` of `B`, then every `ν`-fold
+product of values of `f` lies in `T`. -/
+theorem _root_.LinearMap.prod_map_mem_of_span_eq_top {S A V B : Type*} [Semiring S]
+    [CommSemiring A] [AddCommMonoid V] [Module S V] [Semiring B] [Algebra A B] {σ : S →+* A}
+    (f : V →ₛₗ[σ] B) {s : Set V} (hs : Submodule.span S s = ⊤) {ν : ℕ} (T : Submodule A B)
+    (h : ∀ L : List V, L.length = ν → (∀ v ∈ L, v ∈ s) → (L.map f).prod ∈ T)
+    (L : List V) (hlen : L.length = ν) : (L.map f).prod ∈ T := by
+  subst hlen
+  let g := (MultilinearMap.mkPiAlgebraFin A L.length B).compLinearMap fun _ ↦ f
+  have hg (w : Fin L.length → V) : g w = ((List.ofFn w).map f).prod := by
+    simp [g, List.map_ofFn, Function.comp_def]
+  have hmem := g.map_mem_span_image_pi (fun _ ↦ s) (m := L.get)
+    fun i ↦ hs.symm ▸ Submodule.mem_top
+  rw [hg, List.ofFn_get] at hmem
+  refine Submodule.span_le.2 ?_ hmem
+  rintro _ ⟨w, hw, rfl⟩
+  rw [hg]
+  exact h _ (List.length_ofFn) (List.forall_mem_ofFn_iff.2 fun i ↦ hw i trivial)
+
+/-- For a flat connection, if every `ν`-fold product of `p`-curvatures along derivations in a
+spanning set `s` vanishes, then every `ν`-fold product of `p`-curvatures vanishes. -/
+theorem IsFlat.prod_pCurvature_eq_zero_of_span_derivation_eq_top (hc : c.IsFlat) (p : ℕ)
+    [ExpChar A p] {s : Set (Derivation R A A)} (hs : Submodule.span A s = ⊤) {ν : ℕ}
+    (h : ∀ L : List (Derivation R A A), L.length = ν → (∀ D ∈ L, D ∈ s) →
+      (L.map (c.pCurvature p)).prod = 0)
+    (L : List (Derivation R A A)) (hlen : L.length = ν) :
+    (L.map (c.pCurvature p)).prod = 0 := by
+  have hfun : c.pCurvature p = hc.pCurvatureSemilinear p :=
+    funext fun D ↦ (hc.pCurvatureSemilinear_apply p D).symm
+  rw [hfun] at h ⊢
+  exact (Submodule.mem_bot A).mp <| (hc.pCurvatureSemilinear p).prod_map_mem_of_span_eq_top hs ⊥
+    (fun L₁ hL₁ hL₁s ↦ (Submodule.mem_bot A).mpr (h L₁ hL₁ hL₁s)) L hlen
 
 /-- If `Ω[A⁄R]` has a basis of exact differentials, possibly infinite, with dual derivations `∂_i`,
 the `p`-curvature of a flat connection vanishes if and only if `(∇_{∂_i}) ^ p = 0` for all `i`. -/
