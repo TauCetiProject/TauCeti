@@ -5,13 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central.Conjugation
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Automorphism
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.SimpleRoots
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.CentralPoint
+import TauCeti.Algebra.AlgebraicGroup.BaseChange.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.PointsHom
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central.Quotient
+import TauCeti.Algebra.Module.LinearMap.End
 import TauCeti.LinearAlgebra.Basis.IntegralCharacter
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 
@@ -40,9 +45,12 @@ a unique point of `(T / Z)(R)`
 reductive groups this is the uniqueness part of the isomorphism theorem: an isomorphism which
 induces a given isomorphism of root data is unique up to the action of `(T / Z)(R)`.
 
-Over a field of characteristic zero, `TauCeti.SplitMaximalTorus.RootModel.fixingAutEquiv` is the
-inverse description for a reductive group with a root model. Its proof uses that homomorphisms are
-determined by their differentials, which fails in positive characteristic.
+Over a field of characteristic zero, `TauCeti.SplitMaximalTorus.RootModel.fixingAutEquiv` describes
+the same group for a reductive group with a root model and a Borel subgroup containing `T`. It goes
+in the opposite direction, from automorphisms to characters, and sends an automorphism to the
+character by which it scales the root spaces. After the identification of the root lattices this is
+the inverse of the character `χ` of this file (see the conventions below). Its proof uses that
+homomorphisms are determined by their differentials, which fails in positive characteristic.
 
 ## Outline of the proof
 
@@ -68,6 +76,9 @@ and the root vector `X_i` by `χ(α_i)⁻¹`.
 
 ## Main results
 
+* `TauCeti.SplitMaximalTorus.RootGroups.isCentralPoint_mapDomain_of_forall_mem_support` and
+  `TauCeti.SplitMaximalTorus.RootGroups.isCentral_diagonalizableKernel_rootSpan`: points of `T` at
+  which the simple roots are trivial are central, and the kernel `Z` of `T → D(ℤΦ)` is central.
 * `TauCeti.SplitMaximalTorus.RootGroups.mapValue_mapDomain_adjointTorusAut`: the action on points,
   in terms of a lift to `T` over an extension.
 * `TauCeti.SplitMaximalTorus.RootGroups.adjointTorusAut_comp_subtype`: characters which extend to
@@ -109,35 +120,9 @@ variable (D : T.RootGroups P)
 
 section Central
 
-omit [Algebra.FiniteType R H] in
-/-- Let `z` be a point of `G` over `S` which commutes with the points of a homomorphism
-`Spec K ⟶ G` over every `S`-algebra. Then conjugation by `z`, as an automorphism of `G_S`, restricts
-to the identity on `Spec K` over `S`. -/
-private theorem map_comp_pointConjugationBialgEquiv {K : Type u} [CommRing K] [HopfAlgebra R K]
-    (φ : H →ₐc[R] K) {S : Type u} [CommRing S] [Algebra R S] (z : WithConv (H →ₐ[R] S))
-    (hz : ∀ (A : Type u) [CommRing A] [Algebra R A] (i : S →ₐ[R] A) (y : WithConv (K →ₐ[R] A)),
-      Commute (AlgHom.mapValue i z) (φ.mapDomain y)) :
-    (Bialgebra.TensorProduct.map (.id S S) φ).comp (HopfAlgebra.pointConjugationBialgEquiv
-        (AlgHom.baseChangePointsMulEquiv (k := R) (K := S) z)).toBialgHom =
-      Bialgebra.TensorProduct.map (.id S S) φ := by
-  -- Compare the images of the universal point of `Spec K` over `S`.
-  obtain ⟨y, hy⟩ := (AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := K)).surjective
-    (toConv (.id S (S ⊗[R] K)))
-  have key : ((Bialgebra.TensorProduct.map (.id S S) φ).comp
-        (HopfAlgebra.pointConjugationBialgEquiv
-          (AlgHom.baseChangePointsMulEquiv (k := R) (K := S) z)).toBialgHom).mapDomain
-            (toConv (.id S (S ⊗[R] K))) =
-      (Bialgebra.TensorProduct.map (.id S S) φ).mapDomain (toConv (.id S (S ⊗[R] K))) := by
-    rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply,
-      HopfAlgebra.mapDomain_pointConjugationBialgEquiv, ← hy,
-      ← BialgHom.baseChangePointsMulEquiv_mapDomain, AlgHom.mapValue_baseChangePointsMulEquiv,
-      ← map_mul, ← map_inv, ← map_mul, (hz _ _ y).eq, mul_inv_cancel_right]
-  apply BialgHom.coe_toAlgHom_injective
-  simpa only [BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.id_comp] using congrArg ofConv key
-
 include D in
 /-- A point `t` of `T` is central in `G` if `α_i(t) = 1` for all `i` in a base of the root datum. -/
-private theorem isCentralPoint_mapDomain_of_forall_mem_support [IsNoetherianRing R]
+theorem isCentralPoint_mapDomain_of_forall_mem_support [IsNoetherianRing R]
     [Module.Flat R H] [Module.Projective R (Bialgebra.CotangentSpace R H)] (b : P.Base)
     (hconn : ∀ (E : Type u) [Field E] [IsAlgClosed E] [Algebra R E],
       ConnectedSpace (PrimeSpectrum (E ⊗[R] H)))
@@ -153,16 +138,17 @@ private theorem isCentralPoint_mapDomain_of_forall_mem_support [IsNoetherianRing
   refine Iso.ext (_root_.CommHopfAlgCat.hom_ext ?_)
   rw [_root_.CommHopfAlgCat.innerConjugationIso_hom_hom]
   refine D.bialgHom_ext_baseChange_of_base b hconn ?_ fun i hi ↦ ?_
-  · refine (map_comp_pointConjugationBialgEquiv _ _ fun A _ _ j y ↦ ?_).trans
+  · refine ((BialgHom.map_comp_pointConjugationBialgEquiv_eq_iff _ _).mpr ?_).trans
       (BialgHom.comp_id _).symm
     rw [← BialgHom.mapDomain_mapValue_apply]
-    exact (Commute.all (AlgHom.mapValue j t) y).map T.coordinateMap.hom.mapDomain
-  · refine (map_comp_pointConjugationBialgEquiv _ _ fun A _ _ j y ↦ ?_).trans
+    exact (Commute.all (AlgHom.mapValue _ t) _).map T.coordinateMap.hom.mapDomain
+  · refine ((BialgHom.map_comp_pointConjugationBialgEquiv_eq_iff _ _).mpr ?_).trans
       (BialgHom.comp_id _).symm
-    obtain ⟨a, ha⟩ := (D.range_rootPoints (A := A) i).ge ⟨y, rfl⟩
+    obtain ⟨a, ha⟩ := (D.range_rootPoints i).ge
+      ⟨toConv (Algebra.TensorProduct.includeRight : _ →ₐ[R] S ⊗[R] _), rfl⟩
     rw [← BialgHom.mapDomain_mapValue_apply, ← ha, ← ofAdd_toAdd a, commute_iff_eq,
       D.mapDomain_mul_rootPoints]
-    simp [h i hi]
+    simp [h i hi, ← Algebra.TensorProduct.one_def]
 
 end Central
 
@@ -177,25 +163,17 @@ theorem exists_dualCotangentMap_rootVector_eq_smul {σ : Aut H} (hσ : σ ∈ T.
     ∃ c : Rˣ, Derivation.dualCotangentMap σ.asIso.hom.hom
         (Derivation.cotangentLinearEquiv.symm (D.rootVector i)) =
       c • Derivation.cotangentLinearEquiv.symm (D.rootVector i) := by
-  have key {τ : Aut H} (hτ : τ ∈ T.fixingAut) :
-      ∃ c : R, Derivation.dualCotangentMap τ.asIso.hom.hom
-        (Derivation.cotangentLinearEquiv.symm (D.rootVector i)) =
-          c • Derivation.cotangentLinearEquiv.symm (D.rootVector i) := by
-    obtain ⟨c, hc⟩ := (D.rootSpaceEquiv i).surjective
-      ⟨_, dualCotangentMap_mem_adjointWeightSpace_of_mem_fixingAut hτ
-        (D.cotangentLinearEquiv_symm_rootVector_mem i)⟩
-    exact ⟨c, by rw [← D.coe_rootSpaceEquiv_apply, hc]⟩
-  obtain ⟨c, hc⟩ := key hσ
-  obtain ⟨d, hd⟩ := key (inv_mem hσ)
-  have hcd : d * c = 1 := by
-    have h := Derivation.dualCotangentMap_dualCotangentMap_of_comp_eq_id
-      (φ := σ⁻¹.asIso.hom.hom) (ψ := σ.asIso.hom.hom)
-      (congrArg (·.hom) σ.asIso.inv_hom_id) (Derivation.cotangentLinearEquiv.symm (D.rootVector i))
-    rw [hc, map_smul, hd, smul_smul] at h
-    apply (D.rootSpaceEquiv i).injective
-    ext1
-    rw [D.coe_rootSpaceEquiv_apply, D.coe_rootSpaceEquiv_apply, mul_comm, h, one_smul]
-  exact ⟨.mkOfMulEqOne c d (by rw [mul_comm, hcd]), hc⟩
+  -- On the root space, which is free of rank one, the differential is an automorphism.
+  let e : R ≃ₗ[R] R := D.rootSpaceEquiv i ≪≫ₗ
+    Derivation.adjointWeightSpaceEquiv (_root_.CommHopfAlgCat.ofIso σ.asIso)
+      T.coordinateMap.hom _ ≪≫ₗ
+    LinearEquiv.ofEq _ _ (by rw [CommHopfAlgCat.coe_ofIso,
+      T.mem_fixingAut_iff_coordinateMap_comp_eq.mp hσ]) ≪≫ₗ (D.rootSpaceEquiv i).symm
+  refine ⟨e.isUnit_apply_one.unit, ?_⟩
+  rw [Units.smul_def, IsUnit.unit_spec, ← D.coe_rootSpaceEquiv_apply]
+  simp only [e, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply, LinearEquiv.coe_ofEq_apply]
+  refine .trans ?_ (Derivation.coe_adjointWeightSpaceEquiv_apply _ _ _ _).symm
+  rw [CommHopfAlgCat.coe_ofIso, D.coe_rootSpaceEquiv_apply, one_smul]
 
 end RootVector
 
@@ -215,9 +193,11 @@ variable [IsNoetherianRing R] [Module.Flat R H]
     ConnectedSpace (PrimeSpectrum (E ⊗[R] H)))
 
 include D b hconn in
-/-- The kernel of `T → D(ℤΦ)` is central in `G`. -/
-private theorem isCentral_diagonalizableKernel_rootLatticeHom :
-    (T.coordinateMap.hom.diagonalizableKernel T.surjective (rootLatticeHom P)).IsCentral := by
+/-- **The kernel of `T → D(ℤΦ)` is central in `G`**: the intersection of the kernels of the roots is
+contained in the centre. -/
+theorem isCentral_diagonalizableKernel_rootSpan :
+    (T.coordinateMap.hom.diagonalizableKernel T.surjective
+      (P.rootSpan ℤ).subtype.toAddMonoidHom.toMultiplicative).IsCentral := by
   refine (isCentral_iff_forall_isCentralPoint H _).mpr fun A g hg ↦ ?_
   rw [BialgHom.quotientPointsSubgroup_diagonalizableKernel, BialgHom.diagonalizableKernelMap_def,
     BialgHom.mapDomain_comp] at hg
@@ -231,7 +211,7 @@ include D b hconn in
 /-- The sequence `1 → Z → G → G / Z → 1` is exact, for `Z` the kernel of `T → D(ℤΦ)`. -/
 private theorem isShortExact_coinvariantsι_rootLatticeHom :
     IsShortExact (coinvariantsι
-        (D.isCentral_diagonalizableKernel_rootLatticeHom b hconn).isNormal)
+        (D.isCentral_diagonalizableKernel_rootSpan b hconn).isNormal)
       (_root_.CommHopfAlgCat.ofHom
         (T.coordinateMap.hom.diagonalizableKernelMap (rootLatticeHom P))) :=
   T.coordinateMap.hom.isShortExact_coinvariantsι_diagonalizableKernelMap T.surjective _ _
@@ -240,9 +220,9 @@ include D b hconn in
 /-- The kernel of `G → G / Z` is central, for `Z` the kernel of `T → D(ℤΦ)`. -/
 private theorem isCentral_kernelHopfIdeal_coinvariantsι_rootLatticeHom :
     (kernelHopfIdeal (coinvariantsι
-      (D.isCentral_diagonalizableKernel_rootLatticeHom b hconn).isNormal)).IsCentral := by
+      (D.isCentral_diagonalizableKernel_rootSpan b hconn).isNormal)).IsCentral := by
   rw [← (D.isShortExact_coinvariantsι_rootLatticeHom b hconn).kerOfSurjective_eq_kernelHopfIdeal]
-  have h := D.isCentral_diagonalizableKernel_rootLatticeHom b hconn
+  have h := D.isCentral_diagonalizableKernel_rootSpan b hconn
   rwa [BialgHom.diagonalizableKernel_def] at h
 
 /-- The composites `T → D(ℤΦ) → G / Z` and `T → G → G / Z` are equal, for `Z` the kernel of
@@ -251,14 +231,14 @@ private theorem mapDomainBialgHom_comp_quotientDiagonalizableMap :
     (MonoidAlgebra.mapDomainBialgHom R (rootLatticeHom P)).comp
         (T.coordinateMap.hom.quotientDiagonalizableMap T.surjective (rootLatticeHom P)
           (P.rootSpan ℤ).injective_subtype
-          (D.isCentral_diagonalizableKernel_rootLatticeHom b hconn).isNormal).hom =
+          (D.isCentral_diagonalizableKernel_rootSpan b hconn).isNormal).hom =
       T.coordinateMap.hom.comp (coinvariantsι
-        (D.isCentral_diagonalizableKernel_rootLatticeHom b hconn).isNormal).hom :=
+        (D.isCentral_diagonalizableKernel_rootSpan b hconn).isNormal).hom :=
   congrArg (fun f : _ ⟶ _root_.CommHopfAlgCat.of R
       (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))) ↦ f.hom)
     (T.coordinateMap.hom.quotientDiagonalizableMap_comp_mapDomainBialgHom T.surjective
       (rootLatticeHom P) (P.rootSpan ℤ).injective_subtype
-      (D.isCentral_diagonalizableKernel_rootLatticeHom b hconn).isNormal)
+      (D.isCentral_diagonalizableKernel_rootSpan b hconn).isNormal)
 
 /-- **The action of the adjoint torus.** Let `G` be a flat affine group of finite type over a
 Noetherian ring `R`, with projective cotangent space and connected geometric fibres, with a split
@@ -276,7 +256,7 @@ noncomputable def adjointTorusAut : (Multiplicative (P.rootSpan ℤ) →* Rˣ) �
     (D.isCentral_kernelHopfIdeal_coinvariantsι_rootLatticeHom b hconn)
     (T.coordinateMap.hom.quotientDiagonalizableMap T.surjective (rootLatticeHom P)
       (P.rootSpan ℤ).injective_subtype
-      (D.isCentral_diagonalizableKernel_rootLatticeHom b hconn).isNormal).hom
+      (D.isCentral_diagonalizableKernel_rootSpan b hconn).isNormal).hom
 
 /-- The action of the adjoint torus does not depend on the root groups or on the base. -/
 theorem adjointTorusAut_eq_adjointTorusAut (D' : T.RootGroups P) (b' : P.Base) :
@@ -316,10 +296,14 @@ theorem adjointTorusAut_mem_fixingAut : D.adjointTorusAut b hconn χ ∈ T.fixin
   T.mem_fixingAut_iff_coordinateMap_comp_eq.mpr <| comp_centralQuotientCharacterAut _ _
     (D.mapDomainBialgHom_comp_quotientDiagonalizableMap b hconn) (P.rootSpan ℤ).injective_subtype χ
 
+-- The target of the coordinate map is given explicitly: `simp` rewrites the carrier of
+-- `coordinateHopfAlgebra R` to `SymmetricAlgebra R R`, and only then matches this left side.
 /-- The automorphism given by `χ` preserves the root group `x_i`, and scales its parameter by
 `χ(α_i)⁻¹`. -/
+@[simp]
 theorem rootHom_comp_adjointTorusAut (i : ι) :
-    (D.rootHom i).hom.comp (D.adjointTorusAut b hconn χ).asIso.hom.hom =
+    BialgHom.comp (C := SymmetricAlgebra R R) (D.rootHom i).hom
+        (D.adjointTorusAut b hconn χ).asIso.hom.hom =
       (AdditiveGroup.scaleBialgHom (↑(χ (.ofAdd (P.rootSpanMem ℤ i)))⁻¹ : R)).comp
         (D.rootHom i).hom :=
   BialgHom.HasConjugationWeight.comp_centralQuotientCharacterAut _ _
@@ -327,7 +311,9 @@ theorem rootHom_comp_adjointTorusAut (i : ι) :
       (β := .ofAdd (P.rootSpanMem ℤ i)) (D.hasConjugationWeight i)
 
 /-- **The action of the adjoint torus on the root groups**: the automorphism given by `χ` maps
-`x_i(a)` to `x_i(χ(α_i)⁻¹ a)`. -/
+`x_i(a)` to `x_i(χ(α_i)⁻¹ a)`. The attribute is `simp↓` so that `simp` applies it before it expands
+`BialgHom.mapDomain`. -/
+@[simp↓]
 theorem mapDomain_adjointTorusAut_rootPoints {A : Type*} [CommRing A] [Algebra R A] (i : ι)
     (a : A) :
     BialgHom.mapDomain (D.adjointTorusAut b hconn χ).asIso.hom.hom (D.rootPoints i (.ofAdd a)) =
@@ -443,16 +429,13 @@ theorem comapOfIso_eq_comapOfIso_iff_existsUnique {L : CommHopfAlgCat.{u} R}
 section BaseChange
 
 variable (S : Type u) [CommRing S] [Algebra R S] [IsNoetherianRing S]
-  (hconn' : ∀ (E : Type u) [Field E] [IsAlgClosed E] [Algebra S E],
-    ConnectedSpace (PrimeSpectrum (E ⊗[S] CommHopfAlgCat.baseChange (K := S) H)))
 
 /-- **The action of the adjoint torus commutes with base change**: for a Noetherian `R`-algebra `S`,
 the base change to `S` of the automorphism given by `χ : ℤΦ → Rˣ` is given by the composite
-`ℤΦ → Rˣ → Sˣ`. The hypothesis `hconn'` only serves to state this; it follows from `hconn`, since
-the geometric fibres of `G_S` are geometric fibres of `G`. -/
+`ℤΦ → Rˣ → Sˣ`. -/
 theorem baseChangeAction_adjointTorusAut :
     baseChangeAction S (D.adjointTorusAut b hconn) χ =
-      (D.baseChange S).adjointTorusAut b hconn'
+      (D.baseChange S).adjointTorusAut b (connectedSpace_baseChange_baseChange hconn S)
         ((Units.map (algebraMap R S : R →* S)).comp χ) := by
   refine aut_ext_of_mapDomain fun A _ _ g ↦ ?_
   let _ : Algebra R A := Algebra.compHom A (algebraMap R S)
@@ -466,30 +449,26 @@ theorem baseChangeAction_adjointTorusAut :
   have : IsScalarTower R S B := .of_algebraMap_eq fun x ↦ (i.commutes x).symm
   let j : A →ₐ[S] B := { toRingHom := i, commutes' := fun _ ↦ rfl }
   have hj : j.restrictScalars R = i := AlgHom.ext fun _ ↦ rfl
-  obtain ⟨t', ht'⟩ := (MonoidAlgebra.scalarTensorBialgEquiv R S).mapDomainMulEquiv.surjective
-    (AlgHom.baseChangePointsMulEquiv (k := R) (K := S) t)
-  rw [BialgEquiv.mapDomainMulEquiv_apply] at ht'
+  have hinj : Function.Injective j := by
+    rw [← AlgHom.coe_restrictScalars' R, hj]
+    exact hi.injective
+  -- The point `t'` of the torus over `S` with the character of `t` lifts the character over `S`.
+  let t' : WithConv (MonoidAlgebra S (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[S] B) :=
+    (pointsMulEquiv (R := S)).symm (pointsMulEquiv (R := R) t)
+  have ht' (x : P.rootSpan ℤ) : t'.ofConv (.single (.ofAdd x) 1) =
+      algebraMap S B (((Units.map (algebraMap R S : R →* S)).comp χ) (.ofAdd x)) := by
+    refine (point_single_one _ _).trans ((ht (.ofAdd x)).trans ?_)
+    exact IsScalarTower.algebraMap_apply R S B _
   have hπ : (T.baseChange S).coordinateMap.hom.mapDomain t' =
       AlgHom.baseChangePointsMulEquiv (T.coordinateMap.hom.mapDomain t) := by
-    rw [hom_baseChange_coordinateMap, BialgHom.monoidAlgebraBaseChange_def,
-      BialgHom.mapDomain_comp, MonoidHom.comp_apply, ht',
-      BialgHom.baseChangePointsMulEquiv_mapDomain]
-  apply AlgHom.mapValue_injective (show Function.Injective j from hi.injective)
-  rw [baseChangeAction_asIso_hom, hom_baseChangeMap, ← BialgHom.baseChangePointsMulEquiv_mapDomain,
-    (D.baseChange S).mapValue_mapDomain_adjointTorusAut b hconn' _ j (t := t') fun x ↦ ?_, hπ,
-    AlgHom.mapValue_baseChangePointsMulEquiv, AlgHom.mapValue_baseChangePointsMulEquiv,
-    hj, ← map_inv, ← map_mul, ← map_mul]
-  · exact congrArg _ (D.mapValue_mapDomain_adjointTorusAut b hconn χ i (fun x ↦ ht (.ofAdd x)) g)
-  · have h := congr(($ht').ofConv
-      (1 ⊗ₜ MonoidAlgebra.single (.ofAdd (x : ULift.{u} (Fin r) →₀ ℤ)) 1))
-    have hx := ht (.ofAdd x)
-    simp only [BialgHom.mapDomain_apply, AlgHom.coe_comp, BialgHom.coe_toAlgHom,
-      BialgEquiv.coe_toBialgHom, Function.comp_apply, MonoidAlgebra.scalarTensorBialgEquiv_tmul,
-      MonoidAlgebra.mapAlgHom_single, map_one, one_smul,
-      AlgHom.baseChangePointsMulEquiv_apply_ofConv, AlgHom.liftEquiv_tmul,
-      AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd, LinearMap.toAddMonoidHom_coe,
-      Submodule.subtype_apply, MonoidHom.coe_comp, Units.coe_map, MonoidHom.coe_ofClass] at h hx ⊢
-    rw [h, hx, IsScalarTower.algebraMap_apply R S B]
+    rw [hom_baseChange_coordinateMap, ← MulEquiv.symm_apply_eq, ← pointsHomOfBaseChange_toAlgHom,
+      pointsHomOfBaseChange_monoidAlgebraBaseChange]
+  apply AlgHom.mapValue_injective hinj
+  rw [(D.baseChange S).mapValue_mapDomain_adjointTorusAut b _ _ j ht', hπ,
+    baseChangeAction_asIso_hom, hom_baseChangeMap, ← BialgHom.baseChangePointsMulEquiv_mapDomain,
+    AlgHom.mapValue_baseChangePointsMulEquiv, AlgHom.mapValue_baseChangePointsMulEquiv, hj,
+    D.mapValue_mapDomain_adjointTorusAut b hconn χ i fun x ↦ ht (.ofAdd x)]
+  simp only [map_mul, map_inv]
 
 end BaseChange
 

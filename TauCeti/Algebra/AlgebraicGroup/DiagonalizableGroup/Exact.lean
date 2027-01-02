@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.FaithfullyFlatPoints
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Kernel
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.MonoidAlgebra.Exactness
@@ -40,6 +41,8 @@ group algebras (`TauCeti.MonoidAlgebra.map_ker_augmentation_eq_ker_mapDomainRing
   short exact sequences of diagonalizable groups.
 * `TauCeti.DiagonalizableGroup.isShortExact_mapDomainBialgHom_iff`: the converse over a nonzero
   base ring.
+* `TauCeti.DiagonalizableGroup.exists_faithfullyFlat_forall_ofConv_single_eq`: characters extend
+  after a faithfully flat extension of the ring of values.
 
 ## References
 
@@ -48,9 +51,11 @@ group algebras (`TauCeti.MonoidAlgebra.map_ker_augmentation_eq_ker_mapDomainRing
 
 public section
 
+open WithConv
+
 namespace TauCeti.DiagonalizableGroup
 
-universe u v
+universe u v w
 
 variable (R : Type u) [CommRing R]
 variable {L M N : Type v} [CommGroup L] [CommGroup M] [CommGroup N] (p : L →* M) (q : M →* N)
@@ -106,5 +111,22 @@ theorem isShortExact_mapDomainBialgHom_iff [Nontrivial R] :
     rw [MonoidHom.mem_ker, ← MonoidAlgebra.single_sub_one_mem_ker_mapDomainRingHom_iff R, hker,
       MonoidAlgebra.single_sub_one_mem_ker_mapDomainRingHom_iff, QuotientGroup.mk'_apply,
       QuotientGroup.eq_one_iff]
+
+/-- **Characters extend after a faithfully flat extension.** Let `p : Y →* X` be an injective
+homomorphism of commutative groups. A character `χ : Y →* Rˣ`, that is, a rational point of `D(Y)`,
+need not extend to `X`. It extends to a point `t` of `D(X)` with values in a faithfully flat
+extension of `R`, or of a given `R`-algebra `A`. -/
+theorem exists_faithfullyFlat_forall_ofConv_single_eq {R : Type u} [CommRing R] {X Y : Type v}
+    [CommGroup X] [CommGroup Y] {p : Y →* X} (hp : Function.Injective p) (χ : Y →* Rˣ)
+    (A : Type w) [CommRing A] [Algebra R A] :
+    ∃ (B : Type (max u v w)) (_ : CommRing B) (_ : Algebra R B) (i : A →ₐ[R] B)
+      (t : WithConv (MonoidAlgebra R X →ₐ[R] B)), i.toRingHom.FaithfullyFlat ∧
+        ∀ y, t.ofConv (.single (p y) 1) = algebraMap R B (χ y) := by
+  have hf := (isShortExact_mapDomainBialgHom R p (QuotientGroup.mk' p.range) hp
+      (QuotientGroup.mk'_surjective _) (QuotientGroup.ker_mk' _).symm).faithfullyFlat
+  obtain ⟨B, _, _, i, t, hi, ht⟩ := CommHopfAlgCat.exists_faithfullyFlat_mapDomain_eq_mapValue _ hf
+    (AlgHom.mapValue (Algebra.ofId R A) ((pointsMulEquiv (R := R)).symm χ))
+  refine ⟨B, inferInstance, inferInstance, i, t, hi, fun y ↦ ?_⟩
+  simpa using congr(($ht).ofConv (.single y 1))
 
 end TauCeti.DiagonalizableGroup

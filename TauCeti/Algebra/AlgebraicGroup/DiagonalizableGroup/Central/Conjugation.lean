@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Scale
 public import TauCeti.Algebra.AlgebraicGroup.Center.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Map
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Exact
+import TauCeti.Algebra.AlgebraicGroup.OneParameter.Basic
 
 /-!
 # Conjugation by characters of a diagonalizable subgroup modulo a central subgroup
@@ -24,7 +25,8 @@ by `p : Y → X`, with `D(Y) → Q`. The main example is a torus `T = D(X)` of `
 `Z ⊆ T` central in `G`, and the quotient `D(Y) = T / Z ⊆ G / Z = Q`. If `χ` extends to a character
 of `X`, then it acts by an inner automorphism. In general `χ` does not extend. But `D(X) → D(Y)` is
 faithfully flat if `p` is injective, so `χ` extends to a point `t` of `D(X)` over a faithfully flat
-extension, and `χ` acts as conjugation by `t`. It follows that the action of `χ` is the identity on
+extension (`TauCeti.DiagonalizableGroup.exists_faithfullyFlat_forall_ofConv_single_eq`), and `χ`
+acts as conjugation by `t`. It follows that the action of `χ` is the identity on
 `D(X)`, and that it scales a homomorphism `𝔾ₐ → G` which `D(X)` normalizes through the character
 `p β` by `χ(β)⁻¹`.
 
@@ -34,8 +36,6 @@ on the points of `G` as `g ↦ t⁻¹ g t`.
 
 ## Main declarations
 
-* `TauCeti.DiagonalizableGroup.exists_faithfullyFlat_forall_ofConv_single_eq`: a character of `Y`
-  extends to a point of `D(X)` over a faithfully flat extension.
 * `TauCeti.CommHopfAlgCat.centralQuotientCharacterAut`: the action of the characters `Y → Rˣ` on
   `G`.
 * `TauCeti.CommHopfAlgCat.mapValue_mapDomain_centralQuotientCharacterAut`: its effect on points.
@@ -58,27 +58,6 @@ open CategoryTheory WithConv
 namespace TauCeti
 
 universe u v w
-
-namespace DiagonalizableGroup
-
-/-- **Characters extend after a faithfully flat extension.** Let `p : Y →* X` be an injective
-homomorphism of commutative groups. A character `χ : Y →* Rˣ`, that is, a rational point of `D(Y)`,
-need not extend to `X`. It extends to a point `t` of `D(X)` with values in a faithfully flat
-extension of `R`, or of a given `R`-algebra `A`. -/
-theorem exists_faithfullyFlat_forall_ofConv_single_eq {R : Type u} [CommRing R] {X Y : Type v}
-    [CommGroup X] [CommGroup Y] {p : Y →* X} (hp : Function.Injective p) (χ : Y →* Rˣ)
-    (A : Type w) [CommRing A] [Algebra R A] :
-    ∃ (B : Type (max u v w)) (_ : CommRing B) (_ : Algebra R B) (i : A →ₐ[R] B)
-      (t : WithConv (MonoidAlgebra R X →ₐ[R] B)), i.toRingHom.FaithfullyFlat ∧
-        ∀ y, t.ofConv (.single (p y) 1) = algebraMap R B (χ y) := by
-  have hf := (isShortExact_mapDomainBialgHom R p (QuotientGroup.mk' p.range) hp
-      (QuotientGroup.mk'_surjective _) (QuotientGroup.ker_mk' _).symm).faithfullyFlat
-  obtain ⟨B, _, _, i, t, hi, ht⟩ := CommHopfAlgCat.exists_faithfullyFlat_mapDomain_eq_mapValue _ hf
-    (AlgHom.mapValue (Algebra.ofId R A) ((pointsMulEquiv (R := R)).symm χ))
-  refine ⟨B, inferInstance, inferInstance, i, t, hi, fun y ↦ ?_⟩
-  simpa using congr(($ht).ofConv (.single y 1))
-
-end DiagonalizableGroup
 
 namespace CommHopfAlgCat
 
@@ -154,21 +133,33 @@ theorem centralQuotientCharacterAut_comp (ψ : X →* Rˣ) :
     mapDomain_mapDomain_eq h (χ := ψ.comp p) fun y ↦ by simp]
   rw [Subsingleton.elim (Algebra.ofId R R) (.id R R), AlgHom.mapValue_id, MonoidHom.id_apply]
 
+/-- Points of an affine monoid over `A` are equal if they become equal over every extension of `A`
+over which the character `χ` of `Y` extends to a point of `D(X)`. -/
+private theorem point_eq_of_forall_lift (hp : Function.Injective p) (χ : Y →* Rˣ) {K : Type*}
+    [Semiring K] [Bialgebra R K] {A : Type w} [CommRing A] [Algebra R A]
+    {g g' : WithConv (K →ₐ[R] A)}
+    (hg : ∀ (B : Type max u v w) [CommRing B] [Algebra R B] (i : A →ₐ[R] B)
+      (t : WithConv (MonoidAlgebra R X →ₐ[R] B)),
+      (∀ y, t.ofConv (.single (p y) 1) = algebraMap R B (χ y)) →
+        AlgHom.mapValue i g = AlgHom.mapValue i g') : g = g' := by
+  obtain ⟨B, _, _, i, t, hi, ht⟩ := exists_faithfullyFlat_forall_ofConv_single_eq hp χ A
+  exact AlgHom.mapValue_injective hi.injective (hg B i t ht)
+
 include h in
 /-- The characters of `Y` act by automorphisms which are the identity on `D(X)`. -/
 theorem comp_centralQuotientCharacterAut (hp : Function.Injective p) (χ : Y →* Rˣ) :
     π.comp (centralQuotientCharacterAut hf hker τ χ).asIso.hom.hom = π := by
-  -- Compare the images of the universal point `s` of `D(X)`, after an extension where `χ` lifts.
+  -- Compare the images of the universal point `s` of `D(X)`.
   let s : WithConv (MonoidAlgebra R X →ₐ[R] MonoidAlgebra R X) := toConv (.id R _)
-  obtain ⟨B, _, _, i, t, hi, ht⟩ := exists_faithfullyFlat_forall_ofConv_single_eq hp χ
-    (MonoidAlgebra R X)
   have key : (π.comp (centralQuotientCharacterAut hf hker τ χ).asIso.hom.hom).mapDomain s =
       π.mapDomain s := by
-    apply AlgHom.mapValue_injective hi.injective
+    refine point_eq_of_forall_lift hp χ fun B _ _ i t ht ↦ ?_
+    -- The points `s` and `t` of `D(X)` commute.
+    have hst : Commute (π.mapDomain t) (AlgHom.mapValue i (π.mapDomain s)) := by
+      rw [← BialgHom.mapDomain_mapValue_apply]
+      exact (Commute.all t _).map π.mapDomain
     rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply,
-      mapValue_mapDomain_centralQuotientCharacterAut hf hker h i ht,
-      ← BialgHom.mapDomain_mapValue_apply, ← map_inv, ← map_mul, ← map_mul, mul_right_comm,
-      inv_mul_cancel, one_mul]
+      mapValue_mapDomain_centralQuotientCharacterAut hf hker h i ht, hst.inv_mul_cancel]
   exact BialgHom.ext fun a ↦ by simpa [s] using congr(($key).ofConv a)
 
 include h in
@@ -179,21 +170,19 @@ theorem _root_.BialgHom.HasConjugationWeight.comp_centralQuotientCharacterAut
     (hx : x.HasConjugationWeight π (p β)) :
     x.comp (centralQuotientCharacterAut hf hker τ χ).asIso.hom.hom =
       (AdditiveGroup.scaleBialgHom (↑(χ β)⁻¹ : R)).comp x := by
-  -- Compare the images of the universal point `s` of `𝔾ₐ`, after an extension where `χ` lifts.
-  let s : WithConv (SymmetricAlgebra R R →ₐ[R] SymmetricAlgebra R R) := toConv (.id R _)
-  obtain ⟨a, ha⟩ := (AdditiveGroup.gaPointsMulEquiv (R := R)).symm.surjective s
-  obtain ⟨B, _, _, i, t, hi, ht⟩ := exists_faithfullyFlat_forall_ofConv_single_eq hp χ
-    (SymmetricAlgebra R R)
-  have key : (x.comp (centralQuotientCharacterAut hf hker τ χ).asIso.hom.hom).mapDomain s =
-      ((AdditiveGroup.scaleBialgHom (↑(χ β)⁻¹ : R)).comp x).mapDomain s := by
-    apply AlgHom.mapValue_injective hi.injective
-    rw [← ha, ← ofAdd_toAdd a, AdditiveGroup.mapDomain_scaleBialgHom_comp, BialgHom.mapDomain_comp,
-      MonoidHom.comp_apply, mapValue_mapDomain_centralQuotientCharacterAut hf hker h i ht,
-      BialgHom.mapValue_mapDomain_gaPointsMulEquiv_symm,
-      BialgHom.mapValue_mapDomain_gaPointsMulEquiv_symm, mul_assoc, inv_mul_eq_iff_eq_mul,
-      hx.mapDomain_mul_mapDomain, ht, map_mul i, AlgHom.commutes, ← mul_assoc (algebraMap R B _),
-      ← map_mul (algebraMap R B), Units.mul_inv, map_one, one_mul]
-  exact BialgHom.ext fun a ↦ by simpa [s] using congr(($key).ofConv a)
+  refine BialgHom.eq_of_mapDomain_gaPointsMulEquiv_symm_X_eq ?_
+  refine point_eq_of_forall_lift hp χ fun B _ _ i t ht ↦ ?_
+  -- The value of `β` at `t` cancels the scalar `χ(β)⁻¹`.
+  have hβ : t.ofConv (.single (p β) 1) * i (algebraMap R _ ↑(χ β)⁻¹ * Polynomial.X) =
+      i Polynomial.X := by
+    rw [ht, map_mul i, AlgHom.commutes, ← mul_assoc, ← map_mul, Units.mul_inv, map_one, one_mul]
+  -- So `x(i X) t = t x(χ(β)⁻¹ i X)`.
+  have hcomm := hx.mapDomain_mul_mapDomain t (i (algebraMap R _ ↑(χ β)⁻¹ * Polynomial.X))
+  rw [hβ] at hcomm
+  rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply,
+    mapValue_mapDomain_centralQuotientCharacterAut hf hker h i ht,
+    AdditiveGroup.mapDomain_scaleBialgHom_comp, BialgHom.mapValue_mapDomain_gaPointsMulEquiv_symm,
+    BialgHom.mapValue_mapDomain_gaPointsMulEquiv_symm, mul_assoc, inv_mul_eq_iff_eq_mul, hcomm]
 
 end CommHopfAlgCat
 

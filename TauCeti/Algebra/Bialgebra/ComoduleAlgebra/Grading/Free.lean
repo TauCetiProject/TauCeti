@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois.Basic
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.WeightSpace
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Free actions of diagonalizable groups are torsors over their invariants
@@ -55,7 +56,9 @@ namespace TauCeti.ComoduleAlgebra
 
 open Comodule
 
-variable {R M A : Type*} [CommSemiring R] [Group M] [CommSemiring A] [Algebra R A]
+section Coefficients
+
+variable {R M A : Type*} [CommSemiring R] [Monoid M] [CommSemiring A] [Algebra R A]
   [ComoduleAlgebra R (MonoidAlgebra R M) A]
 
 /-- The coefficients of the Galois map of a comodule algebra over `R[M]` are the products with the
@@ -71,6 +74,11 @@ theorem tensorCoeffEquiv_galoisMap_tmul {B : Type*} [CommSemiring B] [Algebra R 
     | tmul c x => simp
   rw [galoisMap_tmul, h, coact_eq_symm_weightDecomposition, LinearEquiv.apply_symm_apply,
     weightDecomposition_apply]
+
+end Coefficients
+
+variable {R M A : Type*} [CommSemiring R] [Group M] [CommSemiring A] [Algebra R A]
+  [ComoduleAlgebra R (MonoidAlgebra R M) A]
 
 /-- **Free actions of diagonalizable groups are strong gradings.** The Galois map
 `A ⊗[R] A → A ⊗[R] R[M]` is surjective if and only if `1` is a sum of products of functions of
@@ -113,25 +121,6 @@ theorem surjective_galoisMap_iff_forall_one_mem :
         have := γ.range.smul_mem (key m (h m)) (r • a)
         simpa [TensorProduct.smul_tmul', TensorProduct.smul_tmul] using this
 
-/-- The weight decomposition of `A` is linear over the coinvariants. -/
-private noncomputable def weightDecompositionOver :
-    A →ₗ[coinvariants R (MonoidAlgebra R M) A] (M →₀ A) where
-  toFun := weightDecomposition R M A
-  map_add' := map_add _
-  map_smul' b a := by
-    ext m
-    simp [Subalgebra.smul_def,
-      weightProj_mul_of_mem (mem_coinvariants_iff_mem_weightSpace_one.mp b.property)]
-
-private theorem weightDecompositionOver_apply (a : A) (m : M) :
-    weightDecompositionOver (R := R) a m = weightProj R M A m a :=
-  weightDecomposition_apply a m
-
-private theorem mul_mem_coinvariants {m : M} {a b : A} (ha : a ∈ weightSpace R M A m)
-    (hb : b ∈ weightSpace R M A m⁻¹) : a * b ∈ coinvariants R (MonoidAlgebra R M) A := by
-  rw [mem_coinvariants_iff_mem_weightSpace_one, ← mul_inv_cancel m]
-  exact mul_mem_weightSpace ha hb
-
 section Strong
 
 variable (hfree : Function.Surjective
@@ -166,12 +155,13 @@ theorem projective_coinvariants_monoidAlgebra :
       obtain ⟨t, ht⟩ := hy
       exact ⟨s + t, fun a ha ↦ by simp [hs a ha, ht a ha, mul_add]⟩
   choose s hs using fun m ↦ key m (surjective_galoisMap_iff_forall_one_mem.mp hfree m)
-  refine ⟨Finsupp.lsum B s ∘ₗ weightDecompositionOver, fun a ↦ ?_⟩
+  refine ⟨Finsupp.lsum B s ∘ₗ weightDecompositionOver R M A, fun a ↦ ?_⟩
+  have hw : weightDecompositionOver R M A a = weightDecomposition R M A a :=
+    Finsupp.ext fun m ↦ by simp
   conv_rhs => rw [← weightDecomposition_sum (R := R) (G := M) a]
-  simp only [LinearMap.comp_apply, Finsupp.lsum_apply, Finsupp.sum, map_sum]
-  refine Finset.sum_congr rfl fun m _ ↦ (hs m _ ?_).trans (mul_one _)
-  rw [weightDecompositionOver_apply]
-  exact weightProj_mem_weightSpace m a
+  simp only [LinearMap.comp_apply, hw, Finsupp.lsum_apply, Finsupp.sum, map_sum]
+  refine Finset.sum_congr rfl fun m _ ↦ ?_
+  rw [weightDecomposition_apply, hs m _ (weightProj_mem_weightSpace m a), mul_one]
 
 /-- **A free action of `D(M)` is a torsor over the invariants: the Galois isomorphism.** Let `A`
 be a commutative comodule algebra over `R[M]` such that the Galois map `A ⊗[R] A → A ⊗[R] R[M]` is
@@ -242,22 +232,21 @@ theorem faithfullyFlat_coinvariants_monoidAlgebra
   have := projective_coinvariants_monoidAlgebra hfree
   refine (Module.FaithfullyFlat.iff_flat_and_ideal_smul_eq_top _ _).mpr
     ⟨inferInstance, fun I hI ↦ (Ideal.eq_top_iff_one I).mpr ?_⟩
-  -- The projection to weight `1` is linear over the coinvariants and maps `I A` to `I`.
-  have key {a : A} (ha : a ∈ I • (⊤ : Submodule (coinvariants R (MonoidAlgebra R M) A) A)) :
-      ∃ b ∈ I, (b : A) = weightProj R M A 1 a := by
-    induction ha using Submodule.smul_induction_on' with
-    | smul b hb a _ =>
-      have ha := mem_coinvariants_iff_mem_weightSpace_one.mpr
-        (weightProj_mem_weightSpace (R := R) (1 : M) a)
-      exact ⟨b * ⟨_, ha⟩, I.mul_mem_right _ hb, by simp [Subalgebra.smul_def,
-        weightProj_mul_of_mem (mem_coinvariants_iff_mem_weightSpace_one.mp b.property)]⟩
-    | add a _ a' _ ha ha' =>
-      obtain ⟨b, hb, h⟩ := ha
-      obtain ⟨b', hb', h'⟩ := ha'
-      exact ⟨b + b', add_mem hb hb', by simp [h, h']⟩
-  obtain ⟨b, hb, h⟩ := key (a := 1) (by rw [hI]; exact Submodule.mem_top)
-  rw [weightProj_of_mem (mem_coinvariants_iff_mem_weightSpace_one.mp (one_mem _))] at h
-  rwa [show b = 1 from Subtype.ext h] at hb
+  -- The projection to weight `1` is a linear functional over the coinvariants, and `1 ↦ 1`.
+  let f : A →ₗ[coinvariants R (MonoidAlgebra R M) A] coinvariants R (MonoidAlgebra R M) A :=
+    { toFun a := ⟨weightDecompositionOver R M A a 1, by
+        rw [mem_coinvariants_iff_mem_weightSpace_one, weightDecompositionOver_apply]
+        exact weightProj_mem_weightSpace 1 a⟩
+      map_add' a b := Subtype.ext (by simp)
+      map_smul' c a := Subtype.ext (by
+        simp [Subalgebra.smul_def,
+          weightProj_mul_of_mem (mem_coinvariants_iff_mem_weightSpace_one.mp c.property)]) }
+  have hf : f 1 = 1 := Subtype.ext <| (weightDecompositionOver_apply 1 1).trans <|
+    weightProj_of_mem (mem_coinvariants_iff_mem_weightSpace_one.mp (one_mem _))
+  have h1 : (1 : A) ∈ I • (⊤ : Submodule (coinvariants R (MonoidAlgebra R M) A) A) := by
+    rw [hI]
+    exact Submodule.mem_top
+  exact hf ▸ f.apply_mem_of_mem_smul_top h1
 
 /-- **The Hopf–Galois criterion for diagonalizable groups.** Let `A` be a commutative comodule
 algebra over `R[M]`. The Galois map `A ⊗[R] A → A ⊗[R] R[M]` is surjective if and only if `A` is
