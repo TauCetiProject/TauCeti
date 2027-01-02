@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Martingale.Local.SquareIntegrable
 public import TauCeti.Probability.Martingale.SquareIntegrable.Basic
 public import TauCeti.Probability.Process.SimpleProcess.ElementaryPredictableSet
 import Mathlib.MeasureTheory.Function.Holder
@@ -35,6 +36,8 @@ All the main statements assume that the measure `P` is σ-finite on each σ-alge
   a martingale.
 * `TauCeti.SimpleProcess.isSquareIntegrable_integral`: the elementary integral of a simple process
   against a square-integrable martingale is a square-integrable martingale.
+* `TauCeti.SimpleProcess.isLocallySquareIntegrable_integral`: the elementary integral of a simple
+  process against a locally square-integrable martingale is a locally square-integrable martingale.
 * `TauCeti.SimpleProcess.submartingale_integral`: the elementary integral of a real simple process
   with nonnegative heights against a real submartingale is a submartingale.
 * `TauCeti.SimpleProcess.integral_integral_eq_zero_of_martingale`: the elementary integral of a
@@ -68,6 +71,10 @@ brownian-motion (https://github.com/RemyDegenne/brownian-motion, commit
 `BrownianMotion/StochasticIntegral/ElementaryIntegral.lean` and
 `BrownianMotion/StochasticIntegral/MartingaleTransform.lean`. The proofs here were written
 independently of those files, by comparing integrals over events known at the earlier time.
+
+`isLocallySquareIntegrable_integral` has a prior formalization by Rémy Degenne in the same
+repository, at the same commit, file `BrownianMotion/SemimartingaleIntegral/MartingaleControl.lean`.
+The proof here was written independently of that file.
 
 `Submartingale.integral_elementaryPredictableSet_indicator_le` has a prior formalization by Rémy
 Degenne in the same repository, at the same commit, file
@@ -150,6 +157,18 @@ theorem isSquareIntegrable_integral [CompleteSpace G] [TopologicalSpace ι] [Ord
   rw [hT]
   exact (V.martingale_integral hM.martingale).isSquareIntegrable_const_min
     (fun ω ↦ V.isCadlag_integral (hM.isCadlag ω)) (V.memLp_integral_apply fun u _ ↦ hM.memLp_two u)
+
+/-- **The elementary integral of a locally square-integrable martingale is a locally
+square-integrable martingale**, for values in Banach spaces. -/
+theorem isLocallySquareIntegrable_integral [CompleteSpace G] [TopologicalSpace ι] [OrderTopology ι]
+    {B : E →L[ℝ] F →L[ℝ] G} {M : ι → Ω → F} (V : SimpleProcess E 𝓕)
+    (hM : IsLocallySquareIntegrable M 𝓕 P) : IsLocallySquareIntegrable (V ●[B] M) 𝓕 P := by
+  obtain ⟨τ, hτ, hτM⟩ := ProbabilityTheory.locally_iff_stopIndicator.1
+    (isLocallySquareIntegrable_iff.1 hM)
+  refine isLocallySquareIntegrable_iff.2
+    (ProbabilityTheory.locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ ?_⟩)
+  rw [V.stopIndicator_integral]
+  exact V.isSquareIntegrable_integral (hτM n)
 
 /-- **The elementary integral of a nonnegative simple process against a submartingale is a
 submartingale**: if the heights of the real simple process `V` are almost surely nonnegative and

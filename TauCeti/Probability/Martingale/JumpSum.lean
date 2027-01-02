@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Topology.Order.Cadlag
 public import Mathlib.Topology.Order.LeftRightLim
+public import TauCeti.Probability.Martingale.Local.SquareIntegrable
 public import TauCeti.Probability.Process.Jump.SqSum
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
@@ -50,6 +51,9 @@ moreover conditionally complete, `jumpSqSum M t` is almost everywhere measurable
 (`MeasureTheory.aemeasurable_jumpSqSum`), and the real-valued sum `(jumpSqSum M t).toReal` is
 integrable if `M t - M ⊥` is square integrable
 (`MeasureTheory.Martingale.integrable_toReal_jumpSqSum`).
+
+By localization, the sums of the squared jumps of a locally square-integrable martingale are also
+almost surely finite at all times (`TauCeti.IsLocallySquareIntegrable.ae_forall_jumpSqSum_lt_top`).
 
 ## References
 
@@ -273,3 +277,28 @@ theorem integrable_toReal_jumpSqSum {ι : Type*} [ConditionallyCompleteLinearOrd
 end JumpSqSum
 
 end MeasureTheory.Martingale
+
+open MeasureTheory ProbabilityTheory
+
+namespace TauCeti.IsLocallySquareIntegrable
+
+variable {ι Ω H : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
+  [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ι mΩ}
+  [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] {M : ι → Ω → H}
+
+/-- For a locally square-integrable martingale with values in a Hilbert space, almost surely the sum
+of the squared jumps up to time `t` is finite for every `t`. -/
+theorem ae_forall_jumpSqSum_lt_top (hM : IsLocallySquareIntegrable M ℱ P) :
+    ∀ᵐ ω ∂P, ∀ t, jumpSqSum M t ω < ∞ := by
+  obtain ⟨τ, hτ, hτM⟩ := locally_iff_stopIndicator.1 (isLocallySquareIntegrable_iff.1 hM)
+  have h (n : ℕ) : ∀ᵐ ω ∂P, ∀ t, jumpSqSum (stopIndicator (τ n) M) t ω < ∞ :=
+    (hτM n).martingale.ae_forall_jumpSqSum_lt_top ℝ
+      (fun t ↦ ((hτM n).memLp_two t).sub ((hτM n).memLp_two ⊥)) (ae_of_all _ (hτM n).isCadlag)
+  filter_upwards [ae_all_iff.2 h, hτ.tendsto_top] with ω hω htop t
+  obtain ⟨n, hn⟩ := (htop.eventually_const_lt (WithTop.coe_lt_top t)).exists
+  have hbot : ω ∈ {ω | ⊥ < τ n ω} := (WithTop.coe_le_coe.2 bot_le).trans_lt hn
+  have := hω n t
+  rwa [jumpSqSum_stopIndicator, stopIndicator_eq_indicator, indicator_of_mem hbot,
+    stoppedProcess_eq_of_le hn.le] at this
+
+end TauCeti.IsLocallySquareIntegrable

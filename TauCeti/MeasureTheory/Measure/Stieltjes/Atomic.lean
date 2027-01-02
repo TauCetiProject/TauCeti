@@ -31,8 +31,11 @@ vanishes at a bottom element.
   `∑ s, φ s • δ_s` if `φ` vanishes at a bottom element.
 * `TauCeti.stieltjesMeasureOfMono_toReal_tsum_Iic_singleton`: it gives mass `φ s` to `{s}` if
   `s` is not a bottom element.
-* `TauCeti.setLIntegral_Ioc_stieltjesMeasureOfMono_toReal_tsum_Iic`: the integral of any function
-  `f` over `(a, b]` against it is `∑' s : Ioc a b, φ s * f s`.
+* `TauCeti.setLIntegral_stieltjesMeasureOfMono_toReal_tsum_Iic`: the integral of any function `f`
+  over a set `S` against it is the sum of `φ s * f s` over the points of `S` which are not bottom
+  elements.
+* `TauCeti.setLIntegral_Ioc_stieltjesMeasureOfMono_toReal_tsum_Iic`: over `(a, b]` it is
+  `∑' s : Ioc a b, φ s * f s`.
 
 ## Provenance
 
@@ -97,14 +100,54 @@ theorem stieltjesMeasureOfMono_toReal_tsum_Iic_singleton (hφ : ∀ T : ι, ∑'
   rw [stieltjesMeasureOfMono_toReal_tsum_Iic hφ, Measure.restrict_apply (measurableSet_singleton s),
     inter_eq_left.2 (singleton_subset_iff.2 hs'), Measure.sum_smul_dirac_singleton]
 
+/-- The integral of `f` over a set `S` against the Stieltjes measure of the cumulative sum of `φ`
+is the sum of `φ s * f s` over the points `s` of `S` which are not bottom elements. Neither `S` nor
+`f` needs to be measurable, since the measure is atomic. -/
+theorem setLIntegral_stieltjesMeasureOfMono_toReal_tsum_Iic
+    (hφ : ∀ T : ι, ∑' s : Iic T, φ s ≠ ∞) (f : ι → ℝ≥0∞) (S : Set ι) :
+    ∫⁻ s in S, f s ∂stieltjesMeasureOfMono (fun t : ι ↦ (∑' s : Iic t, φ s).toReal) =
+      ∑' s : (S \ botSet : Set ι), φ s * f s := by
+  set μ := stieltjesMeasureOfMono (fun t : ι ↦ (∑' s : Iic t, φ s).toReal) with hμ
+  have hμ' : μ = (Measure.sum fun s ↦ φ s • Measure.dirac s).restrict botSetᶜ :=
+    stieltjesMeasureOfMono_toReal_tsum_Iic hφ
+  -- The atoms of the measure are countably many, and it is concentrated on them.
+  set D : Set ι := Function.support φ \ botSet
+  have hD : D.Countable := by
+    refine (Measure.countable_meas_pos_of_disjoint_iUnion (μ := μ)
+      (fun s : ι ↦ measurableSet_singleton s) fun _ _ h ↦ disjoint_singleton.2 h).mono
+      fun s (hs : s ∈ Function.support φ \ botSet) ↦ ?_
+    rw [mem_ofPred_eq, hμ, stieltjesMeasureOfMono_toReal_tsum_Iic_singleton hφ hs.2]
+    exact pos_iff_ne_zero.2 hs.1
+  have hae : D ∈ ae μ := by
+    rw [mem_ae_iff, hμ', Measure.restrict_apply hD.measurableSet.compl,
+      Measure.sum_apply _ (hD.measurableSet.compl.inter measurableSet_botSet.compl),
+      tsum_eq_zero_iff]
+    intro s
+    rw [smul_apply, smul_eq_mul, mul_eq_zero, or_iff_not_imp_left,
+      Measure.dirac_apply' _ (hD.measurableSet.compl.inter measurableSet_botSet.compl)]
+    exact fun hs ↦ indicator_of_notMem (fun h : s ∈ Dᶜ ∩ botSetᶜ ↦ h.1 ⟨hs, h.2⟩) _
+  have hS : (S ∩ D : Set ι) =ᵐ[μ] S := by
+    filter_upwards [hae] with s hs
+    exact and_iff_left (a := s ∈ S) hs
+  have hSD : MeasurableSet (S ∩ D) := (hD.mono inter_subset_right).measurableSet
+  have hbot : S ∩ D ⊆ botSetᶜ := fun s hs ↦ hs.2.2
+  rw [← Measure.restrict_congr_set hS, hμ', Measure.restrict_restrict hSD, inter_eq_left.2 hbot,
+    setLIntegral_sum_smul_dirac _ _ _ hSD, preimage_id',
+    tsum_subtype (S ∩ D) fun s ↦ φ s * f s, tsum_subtype (S \ botSet) fun s ↦ φ s * f s]
+  refine tsum_congr fun s ↦ ?_
+  by_cases hs : φ s = 0
+  · have h0 (T : Set ι) : T.indicator (fun s ↦ φ s * f s) s = 0 :=
+      indicator_apply_eq_zero.2 fun _ ↦ by simp [hs]
+    rw [h0, h0]
+  · have : s ∈ S ∩ D ↔ s ∈ S \ botSet := and_congr_right fun _ ↦ and_iff_right hs
+    classical simp only [indicator_apply, this]
+
 /-- The integral over `(a, b]` of any function `f` against the Stieltjes measure of the cumulative
 sum of `φ` is the sum of `φ s * f s` over `(a, b]`. -/
 theorem setLIntegral_Ioc_stieltjesMeasureOfMono_toReal_tsum_Iic
     (hφ : ∀ T : ι, ∑' s : Iic T, φ s ≠ ∞) (f : ι → ℝ≥0∞) (a b : ι) :
     ∫⁻ s in Ioc a b, f s ∂stieltjesMeasureOfMono (fun t : ι ↦ (∑' s : Iic t, φ s).toReal) =
       ∑' s : Ioc a b, φ s * f s := by
-  rw [stieltjesMeasureOfMono_toReal_tsum_Iic hφ, Measure.restrict_restrict measurableSet_Ioc,
-    ← sdiff_eq, Ioc_sdiff_botSet, setLIntegral_sum_smul_dirac _ _ _ measurableSet_Ioc]
-  simp
+  rw [setLIntegral_stieltjesMeasureOfMono_toReal_tsum_Iic hφ, Ioc_sdiff_botSet]
 
 end TauCeti
