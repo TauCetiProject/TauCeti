@@ -94,11 +94,9 @@ theorem eLpNorm_sub_partialSum_le_sqrt_mul_of_hasLaw_gaussianReal (hi : iIndepFu
     hg (.inr Measure.isStandardGaussianLaw_gaussianReal) (ENNReal.ofReal_pos.2 hr).ne' hS hp0
     ENNReal.ofReal_ne_top).2
   rw [← ENNReal.ofNNReal_toNNReal √((q - 1) / (p - 1))]
-  refine eLpNorm_le_mul_of_tendsto_eLpNorm_sub (f := fun m ↦ partialSum Z m - partialSum Z n)
-    (fun m ↦ (aestronglyMeasurable_partialSum fun i _ ↦ hZ i).sub
-      (aestronglyMeasurable_partialSum fun i _ ↦ hZ i))
-    hp0 _
-    (by simpa only [sub_sub_sub_cancel_right] using hconv) ?_
+  simp only [eLpNorm_sub_comm S]
+  refine eLpNorm_sub_le_mul_of_increment_le_mul (f := partialSum Z) (i := n)
+    (fun m ↦ aestronglyMeasurable_partialSum fun i _ ↦ hZ i) hp0 _ ?_ hconv
   filter_upwards [eventually_ge_atTop n] with m hnm
   have heq : partialSum Z m - partialSum Z n = fun ω ↦ ∑ i ∈ Finset.Ico n m, g i ω • x i := by
     ext ω
@@ -120,10 +118,8 @@ theorem eventually_integrable_exp_mul_norm_sq_sub_partialSum_of_hasLaw_gaussianR
       (fun ω ↦ exp (δ * ‖S ω - partialSum (fun i ω ↦ g i ω • x i) n ω‖ ^ 2)) μ := by
   have := hi.isProbabilityMeasure
   set Z : ℕ → Ω → E := fun i ω ↦ g i ω • x i
-  have hZ (i : ℕ) : MemLp (Z i) 2 μ := by
-    simpa only [Function.comp_def, ContinuousLinearMap.toSpanSingleton_apply] using
-      (ContinuousLinearMap.toSpanSingleton ℝ (x i)).comp_memLp'
-        ((hg i).memLp (memLp_id_gaussianReal' 2 ENNReal.ofNat_ne_top))
+  have hZ (i : ℕ) : MemLp (Z i) 2 μ :=
+    ((hg i).memLp (memLp_id_gaussianReal' 2 ENNReal.ofNat_ne_top)).smul (memLp_top_const (x i))
   obtain ⟨hS2, hconv⟩ :=
     hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_isUnitLaw_or_isStandardGaussianLaw hg
       (.inr Measure.isStandardGaussianLaw_gaussianReal) (ENNReal.ofReal_pos.2 hr).ne' hS two_ne_zero

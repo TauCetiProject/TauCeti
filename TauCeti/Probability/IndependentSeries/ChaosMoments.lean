@@ -110,12 +110,10 @@ theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_momentBound
     (h : Tendsto (fun n ↦ eLpNorm
       (partialSum (fun i ω ↦ a i ω • x i) n - S) p μ) atTop (𝓝 0)) :
     MemLp S q μ ∧ Tendsto (fun n ↦ eLpNorm
-      (partialSum (fun i ω ↦ a i ω • x i) n - S) q μ) atTop (𝓝 0) := by
-  have hZ (i : ℕ) : MemLp (fun ω ↦ a i ω • x i) q μ := by
-    simpa only [Function.comp_def, ContinuousLinearMap.toSpanSingleton_apply] using
-      (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).comp_memLp' ((ha i).memLp hm)
-  exact TauCeti.Probability.memLp_and_tendsto_eLpNorm_partialSum_sub_of_finsetSum_le_mul
-    hZ hp hq K (fun n m ↦ hi.eLpNorm_finsetSum_smul_le_of_momentBound ha hb x (Finset.Ico n m)) h
+      (partialSum (fun i ω ↦ a i ω • x i) n - S) q μ) atTop (𝓝 0) :=
+  TauCeti.Probability.memLp_and_tendsto_eLpNorm_partialSum_sub_of_finsetSum_le_mul
+    (fun i ↦ ((ha i).memLp hm).smul (memLp_top_const (x i))) hp hq K
+    (fun n m ↦ hi.eLpNorm_finsetSum_smul_le_of_momentBound ha hb x (Finset.Ico n m)) h
 
 /-- Suppose a coefficient law with a finite moment of order `p > 0` has a uniform multiplier to a
 larger moment `q`. If an independent series with these coefficients converges in probability, then
@@ -129,9 +127,8 @@ theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_momentBound_of_tendstoInMeas
     MemLp S q μ ∧ Tendsto (fun n ↦ eLpNorm
       (partialSum (fun i ω ↦ a i ω • x i) n - S) q μ) atTop (𝓝 0) := by
   have := hi.isProbabilityMeasure
-  refine h.memLp_and_tendsto_eLpNorm_partialSum_sub (fun i ↦ ?_) hp hpq K
+  exact h.memLp_and_tendsto_eLpNorm_partialSum_sub
+    (fun i ↦ ((ha i).memLp hm).smul (memLp_top_const (x i))) hp hpq K
     fun n m ↦ hi.eLpNorm_finsetSum_smul_le_of_momentBound ha hb x (Finset.Ico n m)
-  simpa only [Function.comp_def, ContinuousLinearMap.toSpanSingleton_apply] using
-    (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).comp_memLp' ((ha i).memLp hm)
 
 end ProbabilityTheory.iIndepFun

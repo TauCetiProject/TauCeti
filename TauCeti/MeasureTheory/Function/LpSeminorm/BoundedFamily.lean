@@ -138,9 +138,9 @@ theorem MeasureTheory.TendstoInMeasure.memLp_and_tendsto_eLpNorm_sub_of_eLpNorm_
       exact ⟨M, fun n ↦ hM (Set.mem_range_self n)⟩
     have hq (n : ℕ) : eLpNorm (f (u (v n + N))) q μ ≤ C :=
       (hw n).2.trans (mul_le_mul' le_rfl (le_iSup (fun n ↦ eLpNorm (f (u (v n + N))) p μ) n))
-    have hg : eLpNorm g q μ ≤ C := eLpNorm_le_of_tendstoInMeasure (.of_forall hq)
-      (tendstoInMeasure_of_tendsto_ae (fun n ↦ (hw n).1.aestronglyMeasurable) hv)
-      fun n ↦ (hw n).1.aestronglyMeasurable
+    have hm (n : ℕ) := (hw n).1.aestronglyMeasurable
+    have hg : eLpNorm g q μ ≤ C := Lp.eLpNorm_le_of_ae_tendsto (.of_forall hq) hm
+      (aestronglyMeasurable_of_tendsto_ae atTop hm hv) hv
     refine ⟨fun n ↦ v n + N,
       (memLp_iff_eLpNorm_of_ne_zero (bot_le.trans_lt hpq).ne').2 (hg.trans_lt hC.lt_top),
       tendsto_eLpNorm_zero_of_eLpNorm_le_of_ae_tendsto hpq
