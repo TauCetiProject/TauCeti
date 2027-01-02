@@ -47,6 +47,8 @@ character `ψ`.
   `N`-equivariant maps from `ρ` to the line of `ψ_N`.
 * `Representation.IsWhittakerGeneric ρ ψ`: there is a nonzero Whittaker functional.
 * `Representation.whittakerMap ℓ`: the map `v ↦ W_v` to the coinduced representation of `ψ_N`.
+* `Representation.coindWhittakerFunctional ψ`: evaluation at `1`, a Whittaker functional on the
+  coinduced representation of `ψ_N`, whose Whittaker map is the identity.
 * `Representation.whittakerModel ℓ`: the space of the functions `W_v`.
 * `Representation.whittakerModelEquiv`: for `ρ` irreducible and `ℓ ≠ 0`, the isomorphism of `ρ`
   with its Whittaker model.
@@ -266,6 +268,32 @@ theorem coe_whittakerFunctionalsEquiv_symm_apply
 theorem whittakerMap_apply_apply (ℓ : ρ.whittakerFunctionals ψ) (v : V)
     (g : GL (Fin (n + 1)) R) : (whittakerMap ℓ v).val g = (ℓ : Dual k V) (ρ g v) := by
   simp [whittakerMap, whittakerFunctionalsEquiv]
+
+variable (ψ) in
+/-- **Evaluation at `1`**, as a Whittaker functional on the space of Whittaker functions, the
+functions `W` on `GLₙ₊₁(R)` with `W (u g) = ψ (∑ᵢ uᵢ,ᵢ₊₁) W(g)` for `u` upper unitriangular. Its
+Whittaker map is the identity (`Representation.whittakerMap_coindWhittakerFunctional`). -/
+def coindWhittakerFunctional :
+    ((ofLinearCharacter (adjacentChar ψ 1)).coind
+      (upperUnitriangularGroup (Fin (n + 1)) R).subtype).whittakerFunctionals ψ :=
+  (whittakerFunctionalsEquiv _ ψ).symm (IntertwiningMap.id _)
+
+/-- The Whittaker function of a Whittaker function `W` for evaluation at `1` is `W` itself. -/
+@[simp]
+theorem whittakerMap_coindWhittakerFunctional
+    (W : coindV (upperUnitriangularGroup (Fin (n + 1)) R).subtype
+      (ofLinearCharacter (adjacentChar ψ 1))) :
+    whittakerMap (coindWhittakerFunctional ψ) W = W := by
+  rw [← whittakerFunctionalsEquiv_apply, coindWhittakerFunctional, LinearEquiv.apply_symm_apply,
+    IntertwiningMap.id_apply]
+
+/-- The functional `Representation.coindWhittakerFunctional` is evaluation at `1`. -/
+@[simp]
+theorem coindWhittakerFunctional_apply
+    (W : coindV (upperUnitriangularGroup (Fin (n + 1)) R).subtype
+      (ofLinearCharacter (adjacentChar ψ 1))) :
+    (coindWhittakerFunctional (n := n) ψ : Dual k _) W = W 1 := by
+  rw [coindWhittakerFunctional, coe_whittakerFunctionalsEquiv_symm_apply, IntertwiningMap.id_apply]
 
 /-- Whittaker functions transform on the left under a unitriangular matrix `u` by
 `ψ (∑ᵢ uᵢ,ᵢ₊₁)`. -/
