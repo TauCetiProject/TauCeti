@@ -44,7 +44,7 @@ with the square root of the trace discriminant for lattices containing `1` as a 
 
 * `TauCeti.QuaternionAlgebra.latticeCubic I`: the cubic ideal of an `R`-submodule `I`.
 * `TauCeti.QuaternionAlgebra.discrdNat O`: the reduced discriminant of a `ℤ`-order `O` as a natural
-  number, the positive generator of `discrd O`.
+  number, the nonnegative generator of `discrd O`.
 
 ## Main results
 
@@ -66,9 +66,10 @@ with the square root of the trace discriminant for lattices containing `1` as a 
   contained in an order with the same nonzero reduced discriminant is equal to it.
 * `TauCeti.QuaternionAlgebra.latticeCubic_eq_relIndex_smul_of_isOrder`: over `ℤ`,
   `discrd O' = [O : O'] discrd O` for orders `O' ⊆ O`.
-* `TauCeti.QuaternionAlgebra.latticeCubic_eq_span_discrdNat`,
-  `TauCeti.QuaternionAlgebra.discrdNat_pos` and `TauCeti.QuaternionAlgebra.discrdNat_eq_iff`: over
-  `ℤ`, `discrdNat O` is the positive generator of `discrd O`. It satisfies the index law
+* `TauCeti.QuaternionAlgebra.latticeCubic_eq_span_discrdNat` and
+  `TauCeti.QuaternionAlgebra.discrdNat_eq_iff`: over `ℤ`, `discrdNat O` is the nonnegative
+  generator of `discrd O`. It is positive when `c₃ (c₂² + 4 c₁) ≠ 0`
+  (`TauCeti.QuaternionAlgebra.discrdNat_pos`), satisfies the index law
   (`TauCeti.QuaternionAlgebra.discrdNat_eq_relIndex_mul`) and is invariant under algebra
   equivalences (`TauCeti.QuaternionAlgebra.discrdNat_map_algEquiv`).
 * `TauCeti.QuaternionAlgebra.latticeCubic_standardOrder`: the cubic ideal of `R⟨i, j⟩` is
