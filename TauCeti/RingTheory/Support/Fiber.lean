@@ -18,6 +18,7 @@ import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.Finiteness.Nakayama.Basic
 import TauCeti.RingTheory.Ideal.Quotient.AlgHom
+import TauCeti.RingTheory.Ideal.Quotient.FiniteType
 
 /-!
 # The support of a finite module and the rank of its reductions
@@ -98,8 +99,7 @@ theorem exists_algHom_linearMap_ne_zero {k : Type*} [Field k] [IsAlgClosed k] [A
       ∃ ℓ : M →ₗ[k] k, ℓ ≠ 0 ∧ ∀ (r : R) (m : M), ℓ (r • m) = χ r * ℓ m := by
   obtain ⟨𝔪, h𝔪, hle⟩ := Ideal.exists_le_maximal _ <|
     (Ideal.torsionOf_eq_top_iff (R := R) s).not.2 hs
-  have : Algebra.FiniteType k (R ⧸ 𝔪) :=
-    .of_surjective (Ideal.Quotient.factorₐ k hle) (Ideal.Quotient.factor_surjective hle)
+  have : Algebra.FiniteType k (R ⧸ 𝔪) := Ideal.finiteType_quotient_of_le hle
   let : Field (R ⧸ 𝔪) := Ideal.Quotient.field 𝔪
   have : Module.Finite k (R ⧸ 𝔪) := finite_of_finite_type_of_isJacobsonRing k (R ⧸ 𝔪)
   obtain ⟨χ, hker⟩ := h𝔪.exists_algHom_ker_eq k k

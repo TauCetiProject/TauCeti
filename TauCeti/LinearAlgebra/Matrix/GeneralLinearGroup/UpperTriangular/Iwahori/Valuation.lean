@@ -710,17 +710,20 @@ theorem _root_.ValuationSubring.unitDiag_mem_normalizer_map_iwahoriOne (d : m �
   intro i j
   simp
 
-/-- Every element of the Iwahori subgroup of `GL_m(K)` is the product of an integral unit diagonal
-matrix `A.unitDiag d` and an element of the pro-`p` Iwahori subgroup `I₁`. -/
+/-- Every element `g` of the Iwahori subgroup of `GL_m(K)` is the product of the integral unit
+diagonal matrix `A.unitDiag d` with the same diagonal as `g` and an element of the pro-`p` Iwahori
+subgroup `I₁`. -/
 theorem exists_eq_unitDiag_mul_of_mem_map_iwahori {A : ValuationSubring K} {g : GL m K}
     (hg : g ∈ (iwahori m A).map (GeneralLinearGroup.map (algebraMap A K))) :
-    ∃ d : m → Aˣ, ∃ u ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)),
-      g = (A.unitDiag d : GL m K) * u := by
+    ∃ d : m → Aˣ, (∀ i, ((d i : A) : K) = (g : Matrix m m K) i i) ∧
+      ∃ u ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)),
+        g = (A.unitDiag d : GL m K) * u := by
   obtain ⟨g, hg, rfl⟩ := hg
   have hunit := isUnit_diag_of_mem_upperTriangularCongruenceSubgroup
     (IsLocalRing.ringJacobson_eq_maximalIdeal A).ge hg
-  refine ⟨fun i ↦ (hunit i).unit, _, ⟨(GeneralLinearGroup.diagonal fun i ↦ (hunit i).unit)⁻¹ * g,
-    (inv_diagGL_mul_mem_upperUnitriangularCongruenceSubgroup_iff hg).2 fun i ↦ by simp, rfl⟩, ?_⟩
+  refine ⟨fun i ↦ (hunit i).unit, fun i ↦ by simp [GeneralLinearGroup.map_apply], _,
+    ⟨(GeneralLinearGroup.diagonal fun i ↦ (hunit i).unit)⁻¹ * g,
+      (inv_diagGL_mul_mem_upperUnitriangularCongruenceSubgroup_iff hg).2 fun i ↦ by simp, rfl⟩, ?_⟩
   rw [ValuationSubring.unitDiag_coe, ← map_diagGL (algebraMap A K), ← map_mul, mul_inv_cancel_left]
 
 /-- Iwahori factorization of an element `c ∈ I₁` into upper-unitriangular, diagonal, and

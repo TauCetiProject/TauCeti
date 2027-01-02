@@ -16,7 +16,6 @@ import TauCeti.NumberTheory.HeckeRing.GL2.CoinducedCharacter
 import TauCeti.NumberTheory.HeckeRing.GLn.Topology
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Basic
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Inversion
-import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Coinduced
 import TauCeti.RepresentationTheory.Smooth.Induction.LocalFactor
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.NhdsBasis

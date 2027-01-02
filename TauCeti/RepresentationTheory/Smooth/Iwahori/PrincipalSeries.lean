@@ -7,19 +7,16 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
-public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
+public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.Character
-public import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Character
+public import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Coinduced
 public import TauCeti.RepresentationTheory.Jacquet
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
-import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Basic
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
-import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.NumberTheory.LocalField.MultiplicativeGroup
 import TauCeti.RepresentationTheory.FinitelyGenerated
-import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Coinduced
 import TauCeti.RepresentationTheory.LinearCharacter.Intertwining
 import TauCeti.RepresentationTheory.Smooth.Hecke.Spherical.Basic
 import TauCeti.RepresentationTheory.Smooth.Iwahori.Jacquet
@@ -72,6 +69,8 @@ nonzero vector of `V_N` fixed by the compact group `T(𝒪)`, which lifts to an 
   intertwining map to an unramified principal series.
 * `Representation.IsIrreducible.invariants_iwahori_ne_bot_iff_exists_injective_coind`:
   for an irreducible representation, this map is an embedding.
+* `Representation.hasSphericalCharacter_coind_unramifiedTorusCharacter`: the unramified principal
+  series of every `a` has a spherical character, namely `Representation.coindHeckeCharacter`.
 * `Representation.HasSphericalCharacter.exists_coind_unramifiedTorusCharacter`: a spherical
   character of a representation is that of an unramified principal series.
 * `Representation.exists_hasSphericalCharacter_coind_unramifiedTorusCharacter`: if the pro-order of
@@ -200,6 +199,35 @@ theorem IsIrreducible.invariants_iwahori_ne_bot_iff_exists_injective_coind
 
 end Iwahori
 
+section Coinduced
+
+variable {k m : Type*} [CommSemiring k] [Fintype m] [LinearOrder m]
+
+/-- The character of the upper triangular matrices attached to an unramified character of the
+diagonal torus is trivial on the integral matrices. -/
+theorem ofLinearCharacter_unramifiedTorusCharacter_comp_diag_of_mem_integralGL (a : m → kˣ)
+    (b : upperTriangularGroup m F) (hb : (b : GL m F) ∈ integralGL 𝒪[F] F m) :
+    (ofLinearCharacter (unramifiedTorusCharacter F a)).comp UpperTriangularGroup.diag b = 1 := by
+  have hb' (i : m) : valuation F (UpperTriangularGroup.diag b i : F) = 1 := by
+    obtain ⟨u, hu⟩ := diag_mem_range_unitsMap_of_mem_integralGL (R := 𝒪[F]) hb i
+    exact (normalizedValuation_eq_one_iff _).1 (hu ▸ normalizedValuation_integerUnits u)
+  rw [MonoidHom.comp_apply, ofLinearCharacter_eq_smul_one,
+    unramifiedTorusCharacter_apply_of_valuation_eq_one a hb', Units.val_one, one_smul]
+
+/-- **The spherical character of an unramified principal series.** For every `a : m → kˣ`, the
+spherical Hecke algebra of `GL_m(F)` acts on the `GL_m(𝒪[F])`-fixed vectors of the unramified
+principal series of `a` through the character `Representation.coindHeckeCharacter`. The coefficients
+`k` can be any nontrivial commutative semiring. -/
+theorem hasSphericalCharacter_coind_unramifiedTorusCharacter [Nontrivial k] (a : m → kˣ) :
+    (coind (upperTriangularGroup m F).subtype
+      ((ofLinearCharacter (unramifiedTorusCharacter F a)).comp
+        UpperTriangularGroup.diag)).HasSphericalCharacter (integralGL 𝒪[F] F m)
+      (coindHeckeCharacter _ (exists_eq_upperTriangular_mul 𝒪[F])
+        (ofLinearCharacter_unramifiedTorusCharacter_comp_diag_of_mem_integralGL a)) :=
+  hasSphericalCharacter_coind _ _ _
+
+end Coinduced
+
 section Spherical
 
 variable {k : Type*} [Field k] [IsAlgClosed k] {n : ℕ}
@@ -238,15 +266,7 @@ theorem HasSphericalCharacter.exists_coind_unramifiedTorusCharacter {V : Type*} 
   obtain ⟨a, Φ, hΦ⟩ := σ.exists_intertwiningMap_coind_ne_zero_of_mem_invariants_iwahori hI (v := w)
     (mem_invariants_comp_subtype_iff.2 fun u hu ↦ mem_stabilizer.2 <|
       Subtype.ext (hvK u (Subgroup.map_le_range _ _ hu))) hw0
-  have hcoind := hasSphericalCharacter_coind
-    ((ofLinearCharacter (unramifiedTorusCharacter F a)).comp UpperTriangularGroup.diag)
-    (exists_eq_upperTriangular_mul 𝒪[F])
-    fun b hb ↦ by
-      have hb' (i : Fin n) : valuation F (UpperTriangularGroup.diag b i : F) = 1 := by
-        obtain ⟨u, hu⟩ := diag_mem_range_unitsMap_of_mem_integralGL (R := 𝒪[F]) hb i
-        exact (normalizedValuation_eq_one_iff _).1 (hu ▸ normalizedValuation_integerUnits u)
-      rw [MonoidHom.comp_apply, ofLinearCharacter_eq_smul_one,
-        unramifiedTorusCharacter_apply_of_valuation_eq_one a hb', Units.val_one, one_smul]
+  have hcoind := hasSphericalCharacter_coind_unramifiedTorusCharacter (F := F) a
   -- The image of `v` is nonzero, as `v` generates the source of `Φ`.
   have hΦw : Φ w ≠ 0 := fun h0 ↦ hΦ <| IntertwiningMap.ext <| LinearMap.ext fun x ↦ by
     have h (g) : ρ g v ∈ (LinearMap.ker Φ.toLinearMap).map (Submodule.subtype _) :=

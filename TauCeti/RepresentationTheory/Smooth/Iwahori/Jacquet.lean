@@ -387,7 +387,7 @@ theorem bijOn_coinvariantsMk_invariants_iwahori {N : ℕ} [MulArchimedean Γ₀�
   · obtain ⟨⟨x, hx⟩, hxw⟩ := hbij.2 ⟨w, fun t ↦ hw ⟨t, hle t.property⟩⟩
     replace hxw : Coinvariants.mk _ x = w := by simpa using congrArg Subtype.val hxw
     refine ⟨x, fun g ↦ ?_, hxw⟩
-    obtain ⟨d, u, hu, hg⟩ := TauCeti.exists_eq_unitDiag_mul_of_mem_map_iwahori g.property
+    obtain ⟨d, -, u, hu, hg⟩ := TauCeti.exists_eq_unitDiag_mul_of_mem_map_iwahori g.property
     have hd : (𝒪.unitDiag d : GL (Fin N) K) ∈ (TauCeti.iwahori (Fin N) 𝒪).map φ := by
       simpa [hg] using mul_mem g.property (inv_mem (hle hu))
     have hN := 𝒪.unitDiag_mem_normalizer_map_iwahoriOne d
