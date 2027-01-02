@@ -62,8 +62,6 @@ ring is a regular ring in Mathlib's sense.
 * `TauCeti.isRegularLocalRing_tfae`: Serre's characterization of regular local rings by the
   residue field, by the global dimension, and by the equalities
   `gl dim R = dim R` and `pd κ = dim_κ 𝔪 / 𝔪²`.
-* `TauCeti.finrank_cotangentSpace_le_projectiveDimension_quotient_maximalIdeal`: the residue
-  field of a Noetherian local ring has projective dimension at least `dim_κ 𝔪 / 𝔪²`.
 * `TauCeti.isRegularRing_of_globalDimension_lt_top`: a Noetherian ring of finite global dimension
   is a regular ring.
 * `TauCeti.isRegularRing_of_isRegularLocalRing`: a regular local ring is a regular ring, so its
@@ -107,8 +105,8 @@ dimension from which Serre's characterization of regular local rings deduces tha
 ## References
 
 * [Stacks Project, Section 10.110](https://stacks.math.columbia.edu/tag/00O7), Rings of finite
-  global dimension: Proposition 10.110.1 (00O7), Lemma 10.110.3 (00OA), Proposition 10.110.5 (00OC),
-  Lemma 10.110.6 (0AFS) and Lemma 10.110.8 (00OE).
+  global dimension: Proposition 10.110.1 (00O7), Proposition 10.110.5 (00OC), Lemma 10.110.6 (0AFS)
+  and Lemma 10.110.8 (00OE).
 * [Stacks Project, Lemma 10.109.12](https://stacks.math.columbia.edu/tag/065T), reducing the
   global dimension to cyclic modules.
 * H. Matsumura, *Commutative Ring Theory*, Section 19 (Regular rings), Theorem 19.2 for the
@@ -428,19 +426,6 @@ theorem isRegularLocalRing_tfae {R : Type u} [CommRing R] [IsLocalRing R] [IsNoe
     rw [h, ← WithBot.coe_natCast, ne_eq, WithBot.coe_eq_top]
     exact ENat.natCast_ne_top _
   tfae_finish
-
-/-- **The residue field of a Noetherian local ring has projective dimension at least
-`dim_κ 𝔪 / 𝔪²`.** When this projective dimension is finite, the ring is regular and the two are
-equal (`TauCeti.isRegularLocalRing_tfae`). -/
-@[stacks 00OA]
-theorem finrank_cotangentSpace_le_projectiveDimension_quotient_maximalIdeal {R : Type u}
-    [CommRing R] [IsLocalRing R] [IsNoetherianRing R] [Small.{v} R] :
-    (Module.finrank (ResidueField R) (CotangentSpace R) : WithBot ℕ∞) ≤
-      projectiveDimension (ModuleCat.of R (Shrink.{v} (R ⧸ maximalIdeal R))) := by
-  by_cases h : projectiveDimension (ModuleCat.of R (Shrink.{v} (R ⧸ maximalIdeal R))) = ⊤
-  · exact h ▸ le_top
-  · have h15 := isRegularLocalRing_tfae.{v} (R := R) |>.out 1 5
-    rw [h15.mp h]
 
 /-- **A Noetherian ring of finite global dimension is a regular ring.** Its localizations at
 primes have global dimension at most that of the ring, so they are regular local rings. -/
