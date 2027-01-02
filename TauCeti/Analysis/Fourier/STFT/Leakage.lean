@@ -71,7 +71,7 @@ theorem integrable_norm_stft_sq_mul_measureReal_symmDiff (g f : H) (hΩ : Measur
     (hfin : volume Ω ≠ ∞) (c : ℝ) :
     Integrable fun u ↦ ‖stft g f u‖ ^ 2 * volume.real (Ω ∆ ((c • u) +ᵥ Ω)) := by
   simpa only [smul_eq_mul, mul_comm (volume.real _)] using
-    (memLp_stft g f).norm.integrable_sq.measureReal_symmDiff_vadd_smul hΩ hfin
+    (memLp_stft g f).norm.integrable_sq.measureReal_symmDiff_vadd_smul hΩ.nullMeasurableSet hfin
       (measurable_const_smul c).aemeasurable
 
 /-- Twice the leakage is the integral of the symmetric difference volume against
@@ -79,7 +79,8 @@ the squared modulus of the self-STFT. -/
 theorem two_mul_leakage_eq_integral (g : H) (hΩ : MeasurableSet Ω) (hfin : volume Ω ≠ ∞) :
     2 * leakage g Ω = ∫ u, ‖stft g g u‖ ^ 2 * volume.real (Ω ∆ (u +ᵥ Ω)) := by
   simpa only [leakage_def, smul_eq_mul, mul_comm (volume.real _)] using
-    (memLp_stft g g).norm.integrable_sq.two_smul_setIntegral_setIntegral_compl_comp_sub hΩ hfin
+    (memLp_stft g g).norm.integrable_sq.two_smul_setIntegral_setIntegral_compl_comp_sub
+      hΩ.nullMeasurableSet hfin
 
 /-- In dimension zero every phase region is empty or full, so leakage vanishes. -/
 @[simp] theorem leakage_of_subsingleton [Subsingleton E] (g : H) (Ω : Set (E × E)) :
@@ -95,7 +96,7 @@ theorem two_mul_leakage_smul_div (g : H) (hΩ : MeasurableSet Ω) (hfin : volume
     2 * leakage g (R • Ω) / R ^ (2 * Module.finrank ℝ E) =
       ∫ u, ‖stft g g u‖ ^ 2 * volume.real (Ω ∆ ((R⁻¹ • u) +ᵥ Ω)) := by
   have h := (memLp_stft g g).norm.integrable_sq
-    |>.inv_abs_pow_smul_two_smul_setIntegral_setIntegral_compl_comp_sub hΩ hfin R
+    |>.inv_abs_pow_smul_two_smul_setIntegral_setIntegral_compl_comp_sub hΩ.nullMeasurableSet hfin R
   rw [Module.finrank_prod, ← two_mul, abs_of_nonneg ((even_two_mul _).pow_nonneg R)] at h
   simpa only [leakage_def, smul_eq_mul, mul_comm (volume.real _), div_eq_inv_mul] using h
 
@@ -105,7 +106,7 @@ theorem tendsto_leakage_div (g : H) (hΩ : MeasurableSet Ω) (hfin : volume Ω �
     Tendsto (fun R : ℝ ↦ leakage g (R • Ω) / R ^ (2 * Module.finrank ℝ E)) atTop (𝓝 0) := by
   simpa only [leakage_def, Module.finrank_prod, ← two_mul, smul_eq_mul, div_eq_inv_mul] using
     (memLp_stft g g).norm.integrable_sq
-      |>.tendsto_inv_pow_smul_setIntegral_setIntegral_compl_comp_sub hΩ hfin
+      |>.tendsto_inv_pow_smul_setIntegral_setIntegral_compl_comp_sub hΩ.nullMeasurableSet hfin
 
 /-- The trace defect of concentration with a unit window is sublinear in the
 volume scaling factor. Compare the compact-region trace formulas (21)–(22)

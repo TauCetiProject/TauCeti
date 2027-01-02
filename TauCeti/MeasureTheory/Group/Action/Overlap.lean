@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Group.Action
 public import Mathlib.MeasureTheory.Measure.ContinuousPreimage
-import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.Topology.ContinuousMap.Algebra
 
 /-!
@@ -18,8 +17,9 @@ inner regular measure, each null measurable set of positive finite measure
 overlaps all sufficiently small translates in positive measure.
 For a null measurable set `A` of finite measure, `tendsto_measure_symmDiff_preimage_smul`
 gives continuity in measure of the preimage `g ↦ (g • ·) ⁻¹' A` at every parameter.
-For a group action, `NullMeasurableSet.continuous_measureReal_symmDiff_smul` deduces continuity
-of `g ↦ μ.real (B ∆ (g • A))` for every set `B`.
+For a group action, `NullMeasurableSet.continuous_measure_symmDiff_smul` deduces continuity of
+`g ↦ μ (B ∆ (g • A))` for every set `B`, and
+`NullMeasurableSet.continuous_measureReal_symmDiff_smul` is the version for the real measure.
 -/
 
 public section
@@ -52,10 +52,37 @@ end
 
 section
 
-variable {G X : Type*} [Group G] [MulAction G X] [TopologicalSpace G] [ContinuousInv G]
+variable {G X : Type*} [Group G] [MulAction G X] [TopologicalSpace G]
   [TopologicalSpace X] [ContinuousSMul G X] [R1Space X] [MeasurableSpace X] [BorelSpace X]
   {μ : Measure X} [SMulInvariantMeasure G X μ] [μ.InnerRegularCompactLTTop]
   [IsLocallyFiniteMeasure μ]
+
+/-- For a null measurable set `A` of finite measure and any set `B`, the measure of the symmetric
+difference of `B` and the translate `g • A` is a continuous function of `g`. -/
+@[to_additive
+  /-- For a null measurable set `A` of finite measure and any set `B`, the measure of the symmetric
+  difference of `B` and the translate `g +ᵥ A` is a continuous function of `g`. -/]
+theorem NullMeasurableSet.continuous_measure_symmDiff_smul {A : Set X}
+    (hA : NullMeasurableSet A μ) (hf : μ A ≠ ⊤) (B : Set X) :
+    Continuous fun g : G ↦ μ (B ∆ (g • A)) := by
+  have hg (g : G) : μ (g • A) ≠ ⊤ := by rwa [measure_smul]
+  rcases eq_or_ne (μ B) ⊤ with hB | hB
+  · simp only [symmDiff_comm B, measure_symmDiff_eq_top (hg _) hB, continuous_const]
+  refine continuous_iff_continuousAt.2 fun b ↦
+    (ENNReal.tendsto_nhds (measure_symmDiff_ne_top hB (hg b))).2 fun ε hε ↦ ?_
+  have ht := (hA.smul b).tendsto_measure_symmDiff_preimage_smul (hg b) (tendsto_id (x := 𝓝 b))
+  -- Translation by `g` carries the preimages of `b • A` under `g` and `b` to `b • A` and `g • A`.
+  have he (g : G) : μ (((g • ·) ⁻¹' (b • A)) ∆ ((b • ·) ⁻¹' (b • A))) = μ ((g • A) ∆ (b • A)) := by
+    rw [← measure_smul μ g, Set.smul_set_symmDiff, Set.preimage_smul, Set.preimage_smul,
+      smul_inv_smul, inv_smul_smul, symmDiff_comm]
+  simp only [id, he] at ht
+  filter_upwards [ht.eventually (gt_mem_nhds hε)] with g h
+  constructor
+  · rw [tsub_le_iff_right]
+    exact (measure_symmDiff_le B (g • A) (b • A)).trans (by gcongr)
+  · refine (measure_symmDiff_le B (b • A) (g • A)).trans ?_
+    rw [symmDiff_comm (b • A)]
+    gcongr
 
 /-- For a null measurable set `A` of finite measure and any set `B`, the real measure of the
 symmetric difference of `B` and the translate `g • A` is a continuous function of `g`. -/
@@ -69,16 +96,8 @@ theorem NullMeasurableSet.continuous_measureReal_symmDiff_smul {A : Set X}
   rcases eq_or_ne (μ B) ⊤ with hB | hB
   · simp only [measureReal_def, symmDiff_comm B, measure_symmDiff_eq_top (hg _) hB,
       continuous_const]
-  refine continuous_iff_continuousAt.2 fun b ↦ tendsto_iff_dist_tendsto_zero.2 ?_
-  have ht := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp
-    (hA.tendsto_measure_symmDiff_preimage_smul hf (continuous_inv.tendsto b))
-  simp only [Set.preimage_smul_inv, Function.comp_def, ENNReal.toReal_zero, ← measureReal_def] at ht
-  refine squeeze_zero (fun _ ↦ dist_nonneg) (fun g ↦ ?_) ht
-  rw [Real.dist_eq, abs_sub_le_iff]
-  have h₁ := measureReal_symmDiff_le (μ := μ) (g • A) hB (hg b)
-  have h₂ := measureReal_symmDiff_le (μ := μ) (b • A) hB (hg g)
-  rw [symmDiff_comm (b • A)] at h₁
-  constructor <;> linarith
+  exact ENNReal.continuousOn_toReal.comp_continuous (hA.continuous_measure_symmDiff_smul hf B)
+    fun g ↦ measure_symmDiff_ne_top hB (hg g)
 
 end
 

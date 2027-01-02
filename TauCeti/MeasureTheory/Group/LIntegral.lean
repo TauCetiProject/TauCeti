@@ -55,8 +55,14 @@ the sets of representations `x = a * b` with `a ∈ A`, `b ∈ B` depend measura
 (`MeasureTheory.lintegral_measure_inter_smul_inv`), with no finiteness assumption and for `A` and
 `B` only null-measurable, for `ν` and `μ` respectively. More generally, their
 integral over a measurable set `P` is the measure of the set of pairs `(a, b) ∈ A ×ˢ B` with
-`a * b ∈ P` (`MeasureTheory.setLIntegral_measure_inter_smul_inv`). The measures `ν (A ∆ (x • B))`
-also depend measurably on `x` (`MeasureTheory.measurable_measure_symmDiff_smul`).
+`a * b ∈ P` (`MeasureTheory.setLIntegral_measure_inter_smul_inv`).
+
+For a measurable action, an s-finite measure `ν`, any set `A` and a measurable set `B`, the measures
+`ν (A ∆ ((c • ·) ⁻¹' B))` depend measurably on `c`
+(`MeasureTheory.measurable_measure_symmDiff_preimage_smul`, additive form
+`MeasureTheory.measurable_measure_symmDiff_preimage_vadd`). For a group with measurable inversion
+so do the measures `ν (A ∆ (x • B))` (`MeasureTheory.measurable_measure_symmDiff_smul`, additive
+form `MeasureTheory.measurable_measure_symmDiff_vadd`).
 
 This file also records `MeasureTheory.lintegral_inv_eq_self_of_aemeasurable` and
 `MeasureTheory.lintegral_neg_eq_self_of_aemeasurable`: on a `MeasurableSingletonClass`, an
@@ -232,7 +238,7 @@ theorem lintegral_measure_preimage_mul_right_inter {G : Type*} [Group G] [Measur
 section InterSmulInv
 
 open Set
-open scoped Pointwise symmDiff
+open scoped Pointwise
 
 variable {G : Type*} {mG : MeasurableSpace G} [Group G] {μ ν : Measure G} {A B : Set G}
   [MeasurableMul₂ G] [MeasurableInv G] [SFinite μ] [SFinite ν] [μ.IsMulLeftInvariant]
@@ -260,19 +266,6 @@ theorem measurable_measure_inter_smul_inv (hA : MeasurableSet A) (hB : Measurabl
     Measurable fun x : G ↦ ν (A ∩ x • B⁻¹) := by
   simpa only [preimage_prodMk_setOf_mem_and_inv_mul_mem] using
     measurable_measure_prodMk_left (ν := ν) (measurableSet_setOf_mem_and_inv_mul_mem hA hB)
-
-omit [SFinite μ] [μ.IsMulLeftInvariant] in
-/-- For measurable `A` and `B`, the measure of the symmetric difference of `A` and the translate
-`x • B` depends measurably on `x`. -/
-@[to_additive /-- For measurable `A` and `B`, the measure of the symmetric difference of `A` and
-the translate `x +ᵥ B` depends measurably on `x`. -/]
-theorem measurable_measure_symmDiff_smul (hA : MeasurableSet A) (hB : MeasurableSet B) :
-    Measurable fun x : G ↦ ν (A ∆ (x • B)) := by
-  have h (x : G) : ν (A ∆ (x • B)) = ν (A ∩ x • (Bᶜ⁻¹)⁻¹) + ν (Aᶜ ∩ x • (B⁻¹)⁻¹) := by
-    rw [measure_symmDiff_eq hA.nullMeasurableSet (hB.const_smul x).nullMeasurableSet, inv_inv,
-      inv_inv, smul_set_compl, ← Set.sdiff_eq, inter_comm Aᶜ, ← Set.sdiff_eq]
-  simpa only [h, Pi.add_def] using (measurable_measure_inter_smul_inv hA hB.compl.inv).add
-    (measurable_measure_inter_smul_inv hA.compl hB.inv)
 
 /-- For s-finite measures `μ` and `ν` with `μ` left invariant, and sets `A` and `B`,
 null-measurable for `ν` and `μ` respectively, the measures `ν (A ∩ x • B⁻¹)` of the sets of
@@ -317,6 +310,52 @@ theorem lintegral_measure_inter_smul_inv (hA : NullMeasurableSet A ν)
   simpa using setLIntegral_measure_inter_smul_inv hA hB .univ
 
 end InterSmulInv
+
+section SymmDiffSmul
+
+open Set
+open scoped Pointwise symmDiff
+
+/-- For a measurable scalar multiplication of `M` on `X`, an s-finite measure `ν`, any set `A` and a
+measurable set `B`, the measure of the symmetric difference of `A` and the preimage of `B` under
+`c • ·` depends measurably on `c`. -/
+@[to_additive /-- For a measurable additive action of `M` on `X`, an s-finite measure `ν`, any set
+`A` and a measurable set `B`, the measure of the symmetric difference of `A` and the preimage of
+`B` under `c +ᵥ ·` depends measurably on `c`. -/]
+theorem measurable_measure_symmDiff_preimage_smul {M X : Type*} [MeasurableSpace M]
+    [MeasurableSpace X] [SMul M X] [MeasurableSMul₂ M X] {ν : Measure X} [SFinite ν] (A : Set X)
+    {B : Set X} (hB : MeasurableSet B) :
+    Measurable fun c : M ↦ ν (A ∆ ((c • ·) ⁻¹' B)) := by
+  -- For measurable `T` and `D`, the sets `T ∩ (c • ·) ⁻¹' D` are the sections of a measurable set.
+  have hS {T D : Set X} (hT : MeasurableSet T) (hD : MeasurableSet D) :
+      Measurable fun c : M ↦ ν (T ∩ (c • ·) ⁻¹' D) := by
+    simpa only [preimage_inter, preimage_preimage, preimage_id', Function.uncurry_apply_pair] using
+      measurable_measure_prodMk_left (ν := ν) ((measurable_snd hT).inter (measurable_smul hD))
+  -- On each side of the measurable preimage, replace `Aᶜ` and `A` by measurable hulls.
+  have h (c : M) : ν (A ∆ ((c • ·) ⁻¹' B)) =
+      ν (toMeasurable ν Aᶜ ∩ (c • ·) ⁻¹' B) + ν (toMeasurable ν A ∩ (c • ·) ⁻¹' Bᶜ) := by
+    have hc : MeasurableSet ((c • ·) ⁻¹' B : Set X) := measurable_const_smul c hB
+    rw [preimage_compl, Measure.measure_toMeasurable_inter_of_sfinite hc,
+      Measure.measure_toMeasurable_inter_of_sfinite hc.compl, ← measure_inter_add_sdiff _ hc]
+    congr 2 <;> ext y <;> simp only [mem_inter_iff, mem_sdiff, mem_symmDiff, mem_compl_iff] <;>
+      tauto
+  simpa only [h, Pi.add_def] using (hS (measurableSet_toMeasurable ν Aᶜ) hB).add
+    (hS (measurableSet_toMeasurable ν A) hB.compl)
+
+/-- For a measurable action of a group `G`, an s-finite measure `ν`, any set `A` and a measurable
+set `B`, the measure of the symmetric difference of `A` and the translate `x • B` depends
+measurably on `x`. -/
+@[to_additive /-- For a measurable additive action of a group `G`, an s-finite measure `ν`, any
+set `A` and a measurable set `B`, the measure of the symmetric difference of `A` and the translate
+`x +ᵥ B` depends measurably on `x`. -/]
+theorem measurable_measure_symmDiff_smul {G X : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableInv G] [MeasurableSpace X] [MulAction G X] [MeasurableSMul₂ G X] {ν : Measure X}
+    [SFinite ν] (A : Set X) {B : Set X} (hB : MeasurableSet B) :
+    Measurable fun x : G ↦ ν (A ∆ (x • B)) := by
+  simpa only [Function.comp_def, preimage_smul, inv_inv] using
+    (measurable_measure_symmDiff_preimage_smul (ν := ν) A hB).comp (measurable_inv (G := G))
+
+end SymmDiffSmul
 
 end MeasureTheory
 
