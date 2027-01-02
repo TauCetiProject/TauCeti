@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Finsupp.Pointwise
 public import Mathlib.RingTheory.MvPowerSeries.Derivative
 public import Mathlib.RingTheory.MvPowerSeries.Expand
+public import Mathlib.RingTheory.MvPowerSeries.Rename
 public import Mathlib.RingTheory.MvPowerSeries.Restricted
 public import TauCeti.Data.Nat.ModEq
 -- Proof-only: entrywise division of exponents by the exponents of an expansion.
@@ -20,6 +21,8 @@ import Mathlib.Algebra.CharP.Quotient
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 -- Proof-only: divisibility by a constant is coefficientwise divisibility.
 import TauCeti.RingTheory.MvPowerSeries.Dvd
+-- Proof-only: renaming commutes with substitution.
+import TauCeti.RingTheory.MvPowerSeries.Rename
 
 /-!
 # Expanding multivariate power series
@@ -75,6 +78,7 @@ power series defined by functional equations, as in Hazewinkel's functional equa
 * `MvPowerSeries.prod_pow_nsmul`, `MvPowerSeries.isRestricted_expand_iff`,
   `MvPowerSeries.IsRestricted.coeff_nsmul_add` and `MvPowerSeries.coeff_sum_monomial_mul_expand`:
   the same facts for Mathlib's `expand` with a common exponent `p`.
+* `MvPowerSeries.rename_expand`: the expansion commutes with renaming the variables.
 * `MvPowerSeries.natCast_dvd_pow_sub_expand_map`: if `φ(a) ≡ a ^ (p ^ i)` modulo the prime `p`,
   then `p` divides `ψ ^ (p ^ i) - (φ ψ)(X ^ (p ^ i))`.
 -/
@@ -85,7 +89,7 @@ namespace MvPowerSeries
 
 open Filter
 
-variable {σ : Type*}
+variable {σ τ : Type*}
 
 section ExpandPi
 
@@ -289,6 +293,15 @@ theorem prod_pow_nsmul {M : Type*} [CommMonoid M] {r t : σ → M} (ht : ∀ i, 
   exact prod_pow_pointwise_smul _ ht μ
 
 variable (hp : p ≠ 0)
+
+/-- Renaming the variables commutes with the expansion `f(X) ↦ f(X^p)`. -/
+theorem rename_expand {R : Type*} [CommRing R] (e : σ → τ) [TendstoCofinite e]
+    (f : MvPowerSeries σ R) : rename e (expand p hp f) = expand p hp (rename e f) := by
+  rw [rename_eq_subst, rename_eq_subst, expand_subst p hp (.X_comp e), expand, substAlgHom_apply,
+    subst_comp_subst_apply (.X_pow hp) (.X_comp e)]
+  congr 1
+  ext i : 1
+  simp [subst_pow (HasSubst.X_comp e), subst_X (HasSubst.X_comp e)]
 
 /-- A power series is of the form `g(X^p)` exactly when `p` divides all its exponents. -/
 theorem exists_expand_eq_iff {R : Type*} [CommRing R] {f : MvPowerSeries σ R} :

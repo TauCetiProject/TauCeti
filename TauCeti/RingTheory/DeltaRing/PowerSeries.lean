@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Ring.QInteger
 public import TauCeti.NumberTheory.Padics.CyclotomicPowerSeries
 public import TauCeti.RingTheory.DeltaRing.Basic
 public import TauCeti.RingTheory.DeltaRing.Distinguished
+public import TauCeti.RingTheory.DeltaRing.MvPowerSeries
 public import TauCeti.RingTheory.PowerSeries.Frobenius.Basis
 import Mathlib.RingTheory.AdicCompletion.Completeness
 import TauCeti.RingTheory.DeltaRing.QDividedPower
@@ -49,9 +50,10 @@ Frobenius `TauCeti.cyclotomicFrobenius p σ`
 
 When `A` is a `δ`-ring on which `p` is a nonzerodivisor, so is `A⟦X⟧`, and the Frobenius lift
 built from the Frobenius of `A` is the Frobenius of a `δ`-structure on `A⟦X⟧`
-(`TauCeti.DeltaRing.powerSeries`). For it the constants `A → A⟦X⟧` and the constant coefficient
-`A⟦X⟧ → A` are `δ`-maps and `δ X = 0`. Since a power series is a unit exactly when its constant
-coefficient is, a power series is distinguished exactly when its constant coefficient is
+(`TauCeti.DeltaRing.powerSeries`), the case of one variable of `TauCeti.DeltaRing.mvPowerSeries`.
+For it the constants `A → A⟦X⟧` and the constant coefficient `A⟦X⟧ → A` are `δ`-maps and `δ X = 0`.
+Since a power series is a unit exactly when its constant coefficient is, a power series is
+distinguished exactly when its constant coefficient is
 (`TauCeti.DeltaRing.isDistinguished_powerSeries_iff`). In particular, if moreover `p` lies in the
 Jacobson radical of `A`, a power series whose constant coefficient is a unit multiple of `p` is
 distinguished (`TauCeti.DeltaRing.isDistinguished_of_constantCoeff_eq_mul`).
@@ -128,11 +130,10 @@ variable [hp : Fact p.Prime]
 `A⟦X⟧`. -/
 theorem IsFrobeniusLift.powerSeries {σ : A →+* A} (hσ : IsFrobeniusLift p σ) :
     IsFrobeniusLift p
-      ((PowerSeries.map σ).comp (PowerSeries.expand p hp.out.ne_zero : A⟦X⟧ →ₐ[A] A⟦X⟧)) := by
-  refine (isFrobeniusLift_iff _).mpr fun f ↦ ?_
-  simpa [← PowerSeries.expand_apply p hp.out.ne_zero, PowerSeries.map_expand, dvd_sub_comm] using
-    PowerSeries.natCast_dvd_pow_sub_subst_map p ((isFrobeniusLift_iff σ).mp hσ)
-      (PowerSeries.HasSubst.X_pow hp.out.ne_zero) (by simp) f
+      ((PowerSeries.map σ).comp (PowerSeries.expand p hp.out.ne_zero : A⟦X⟧ →ₐ[A] A⟦X⟧)) :=
+  -- `PowerSeries.map` and `PowerSeries.expand` are the operations of `MvPowerSeries Unit A` by
+  -- definition.
+  hσ.mvPowerSeries
 
 /-- If `σ` is a Frobenius lift on `A`, then `f ↦ f^σ((1 + X) ^ p - 1)` is a Frobenius lift on
 `A⟦X⟧`. -/
@@ -190,8 +191,7 @@ its Frobenius applies the Frobenius of `A` to the coefficients and sends `X` to 
 `∑ aₙ Xⁿ ↦ ∑ φ(aₙ) X ^ (p n)`. -/
 @[instance_reducible]
 noncomputable def powerSeries (hA : IsRegular (p : A)) : DeltaRing p A⟦X⟧ :=
-  ofFrobeniusLift (PowerSeries.isRegular_natCast_iff.mpr hA) _
-    (isFrobeniusLift_frobenius p A).powerSeries
+  mvPowerSeries p Unit A hA
 
 variable (hA : IsRegular (p : A))
 
@@ -202,7 +202,9 @@ theorem frobenius_powerSeries :
     frobenius p A⟦X⟧ =
       (PowerSeries.map (frobenius p A)).comp
         (PowerSeries.expand p hp.out.ne_zero : A⟦X⟧ →ₐ[A] A⟦X⟧) :=
-  frobenius_ofFrobeniusLift _ _ _
+  -- `PowerSeries.map` and `PowerSeries.expand` are the operations of `MvPowerSeries Unit A` by
+  -- definition.
+  frobenius_mvPowerSeries hA
 
 /-- The Frobenius of `TauCeti.DeltaRing.powerSeries` sends `X` to `X ^ p`. -/
 theorem frobenius_X_powerSeries :
@@ -214,30 +216,23 @@ theorem frobenius_X_powerSeries :
 /-- For `TauCeti.DeltaRing.powerSeries`, `δ X = 0`. -/
 theorem delta_X_powerSeries :
     letI := powerSeries p A hA
-    delta p (PowerSeries.X : A⟦X⟧) = 0 := by
-  apply (PowerSeries.isRegular_natCast_iff.mpr hA).left
-  dsimp only
-  rw [mul_zero, natCast_mul_delta_ofFrobeniusLift, ← frobenius_powerSeries hA,
-    frobenius_X_powerSeries, sub_self]
+    delta p (PowerSeries.X : A⟦X⟧) = 0 :=
+  -- `PowerSeries.X` is the variable of `MvPowerSeries Unit A` by definition.
+  delta_X_mvPowerSeries hA ()
 
 /-- The constants `A → A⟦X⟧` form a `δ`-map for `TauCeti.DeltaRing.powerSeries`. -/
 theorem isDeltaMap_C_powerSeries :
     letI := powerSeries p A hA
-    IsDeltaMap p (PowerSeries.C (R := A)) := by
-  let := powerSeries p A hA
-  rw [isDeltaMap_iff_comp_frobenius (PowerSeries.isRegular_natCast_iff.mpr hA),
-    frobenius_powerSeries]
-  ext a : 1
-  simp [PowerSeries.expand_C]
+    IsDeltaMap p (PowerSeries.C (R := A)) :=
+  -- `PowerSeries.C` is the constant map of `MvPowerSeries Unit A` by definition.
+  isDeltaMap_C_mvPowerSeries hA
 
 /-- The constant coefficient `A⟦X⟧ → A` is a `δ`-map for `TauCeti.DeltaRing.powerSeries`. -/
 theorem isDeltaMap_constantCoeff_powerSeries :
     letI := powerSeries p A hA
-    IsDeltaMap p (PowerSeries.constantCoeff (R := A)) := by
-  let := powerSeries p A hA
-  rw [isDeltaMap_iff_comp_frobenius hA, frobenius_powerSeries]
-  ext f : 1
-  simp
+    IsDeltaMap p (PowerSeries.constantCoeff (R := A)) :=
+  -- `PowerSeries.constantCoeff` is `MvPowerSeries.constantCoeff` by definition.
+  isDeltaMap_constantCoeff_mvPowerSeries hA
 
 /-- For `TauCeti.DeltaRing.powerSeries`, the constant coefficient of `δ f` is `δ` of the constant
 coefficient of `f`. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.MvPowerSeries.Basic
+import Mathlib.RingTheory.MvPowerSeries.Inverse
 
 /-!
 # Units of power series rings with constant coefficient one
@@ -16,6 +17,7 @@ properties in terms of `MvPowerSeries.constantCoeff`.
 
 ## Main results
 
+* `MvPowerSeries.isLocalHom_constantCoeff`: the constant coefficient is a local homomorphism.
 * `MvPowerSeries.constantCoeff_val_inv_eq_one`: closure under inverses.
 * `MvPowerSeries.constantCoeff_val_prod_zpow_eq_one`: closure under finite products of integer
   powers.
@@ -24,6 +26,12 @@ properties in terms of `MvPowerSeries.constantCoeff`.
 public section
 
 namespace MvPowerSeries
+
+/-- The constant coefficient is a local homomorphism: a power series is a unit exactly when its
+constant coefficient is. -/
+instance isLocalHom_constantCoeff {σ R : Type*} [Ring R] :
+    IsLocalHom (constantCoeff (σ := σ) (R := R)) :=
+  ⟨fun _ ↦ isUnit_iff_constantCoeff.mpr⟩
 
 /-- The inverse of a unit with constant coefficient `1` has constant coefficient `1`. -/
 theorem constantCoeff_val_inv_eq_one {σ R : Type*} [Semiring R] {u : (MvPowerSeries σ R)ˣ}

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.MvPowerSeries.Evaluation
+public import Mathlib.RingTheory.MvPowerSeries.Rename
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 import Mathlib.RingTheory.AdicCompletion.Completeness
 import Mathlib.RingTheory.AdicCompletion.Functoriality
@@ -113,6 +114,11 @@ an adic topology hypothesis.
   by their values on constants and variables.
 * `MvPowerSeries.algHom_ext_of_mem` : the same for `O`-algebra maps out of `O⟦X_i⟧`, which are
   determined by their values on the variables.
+* `MvPowerSeries.adicEval₂Hom` : evaluation at finitely many elements of `I` in an `I`-adically
+  complete ring, as a ring homomorphism whose statement involves no topology. It is the only ring
+  homomorphism with its values on constants and variables (`MvPowerSeries.eq_adicEval₂Hom`), and it
+  is compatible with ring homomorphisms of the target (`MvPowerSeries.comp_adicEval₂Hom`) and with
+  renaming the variables (`MvPowerSeries.adicEval₂Hom_comp_rename`).
 * `MvPowerSeries.exists_ringHom_of_isAdicComplete` : a ring homomorphism `A →+* R` into an
   `I`-adically complete ring and finitely many elements of `I` extend to a ring homomorphism
   `MvPowerSeries σ A →+* R` sending the variables to them.
@@ -452,24 +458,79 @@ theorem algHom_ext_of_mem {σ O B : Type*} [Finite σ] [CommRing O] [CommRing B]
     rw [algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
   simp only [RingHom.comp_apply, AlgHom.coe_toRingHom, hr, AlgHom.commutes]
 
+section AdicComplete
+
+variable {σ A R S : Type*} [Finite σ] [CommRing A] [CommRing R] [CommRing S]
+
+/-- **Evaluation of power series in an adically complete ring.** For `R` complete for the `I`-adic
+filtration, `φ : A →+* R` and a finite family `x` of elements of `I`, the ring homomorphism
+`MvPowerSeries σ A →+* R` sending a power series to the `I`-adically convergent sum of its values
+at `x`, along `φ`. It is characterized by `C a ↦ φ a` and `X i ↦ x i`
+(`MvPowerSeries.eq_adicEval₂Hom`). It is `MvPowerSeries.eval₂Hom` for the discrete topology on `A`
+and the `I`-adic topology on `R`; no topology appears in its statement. -/
+noncomputable def adicEval₂Hom (φ : A →+* R) (I : Ideal R) [IsAdicComplete I R] {x : σ → R}
+    (hx : ∀ i, x i ∈ I) : MvPowerSeries σ A →+* R :=
+  letI : WithIdeal R := ⟨I⟩
+  letI : UniformSpace A := ⊥
+  haveI : CompleteSpace R := ((IsAdic.isAdicComplete_iff (I := I) rfl).mp ‹_›).1
+  haveI : T2Space R := ((IsAdic.isAdicComplete_iff (I := I) rfl).mp ‹_›).2
+  eval₂Hom (φ := φ) continuous_of_discreteTopology (hasEval_of_mem (I := I) rfl hx)
+
+variable (φ : A →+* R) (I : Ideal R) [IsAdicComplete I R] {x : σ → R} (hx : ∀ i, x i ∈ I)
+
+/-- Evaluation in an adically complete ring sends `C a` to `φ a`. -/
+@[simp]
+theorem adicEval₂Hom_C (a : A) : adicEval₂Hom φ I hx (C a) = φ a := by
+  simp [adicEval₂Hom, coe_eval₂Hom, eval₂_C]
+
+/-- Evaluation in an adically complete ring restricts to `φ` on the constants. -/
+theorem adicEval₂Hom_comp_C : (adicEval₂Hom φ I hx).comp C = φ :=
+  RingHom.ext (adicEval₂Hom_C φ I hx)
+
+/-- Evaluation in an adically complete ring at `x` sends `X i` to `x i`. -/
+@[simp]
+theorem adicEval₂Hom_X (i : σ) : adicEval₂Hom φ I hx (X i) = x i := by
+  simp [adicEval₂Hom, coe_eval₂Hom, eval₂_X]
+
+/-- On polynomials, evaluation in an adically complete ring is polynomial evaluation. -/
+@[simp]
+theorem adicEval₂Hom_coe (f : MvPolynomial σ A) :
+    adicEval₂Hom φ I hx (f : MvPowerSeries σ A) = f.eval₂ φ x := by
+  simp [adicEval₂Hom, coe_eval₂Hom]
+
+/-- **Uniqueness of evaluation.** A ring homomorphism `MvPowerSeries σ A →+* R` restricting to `φ`
+on the constants and sending each `X i` to `x i ∈ I` is evaluation at `x`. No continuity is
+assumed. -/
+theorem eq_adicEval₂Hom {ψ : MvPowerSeries σ A →+* R} (hC : ψ.comp C = φ)
+    (hX : ∀ i, ψ (X i) = x i) : ψ = adicEval₂Hom φ I hx :=
+  ringHom_ext_of_mem (J := I) (by rw [hC, adicEval₂Hom_comp_C])
+    (fun i ↦ by rw [hX, adicEval₂Hom_X]) fun i ↦ hX i ▸ hx i
+
+/-- Evaluation commutes with ring homomorphisms: for `ψ : R →+* S` with `S` complete for the
+`J`-adic filtration and `ψ (x i) ∈ J`, applying `ψ` to the value at `x` along `φ` is the value at
+`ψ ∘ x` along `ψ.comp φ`. No compatibility of `ψ` with `I` and `J` is needed. -/
+theorem comp_adicEval₂Hom (ψ : R →+* S) (J : Ideal S) [IsAdicComplete J S]
+    (hψ : ∀ i, (ψ ∘ x) i ∈ J) :
+    ψ.comp (adicEval₂Hom φ I hx) = adicEval₂Hom (ψ.comp φ) J hψ :=
+  eq_adicEval₂Hom _ J hψ (by rw [RingHom.comp_assoc, adicEval₂Hom_comp_C])
+    fun i ↦ by rw [RingHom.comp_apply, adicEval₂Hom_X, Function.comp_apply]
+
+/-- Renaming the variables along `e` and then evaluating at `x` is evaluating at `x ∘ e`. -/
+theorem adicEval₂Hom_comp_rename {τ : Type*} [Finite τ] (e : τ → σ) :
+    (adicEval₂Hom φ I hx).comp (rename e : MvPowerSeries τ A →ₐ[A] MvPowerSeries σ A).toRingHom =
+      adicEval₂Hom (x := x ∘ e) φ I fun i ↦ hx (e i) :=
+  eq_adicEval₂Hom _ _ _ (by ext a; simp) fun i ↦ by simp
+
+end AdicComplete
+
 /-- **Power series rings map to adically complete rings.** Let `R` be `I`-adically complete, let
 `s : A →+* R` be a ring homomorphism, and let `x` be a finite family of elements of `I`. Then there
 is a ring homomorphism `MvPowerSeries σ A →+* R` that restricts to `s` on constants and sends each
 variable `X i` to `x i`. -/
 theorem exists_ringHom_of_isAdicComplete {σ A R : Type*} [Finite σ] [CommRing A] [CommRing R]
     {I : Ideal R} [IsAdicComplete I R] (s : A →+* R) {x : σ → R} (hx : ∀ i, x i ∈ I) :
-    ∃ φ : MvPowerSeries σ A →+* R, φ.comp C = s ∧ ∀ i, φ (X i) = x i := by
-  -- Evaluate with the `I`-adic topology on `R` and the discrete topology on `A`.
-  let : WithIdeal R := ⟨I⟩
-  let : UniformSpace A := ⊥
-  -- The topology that `WithIdeal` puts on `R` is by definition `I.adicTopology`.
-  have hI : IsAdic I := rfl
-  obtain ⟨_, _⟩ := hI.isAdicComplete_iff.mp ‹_›
-  have hs : Continuous s := continuous_of_discreteTopology
-  refine ⟨eval₂Hom hs (hasEval_of_mem hI hx), ?_, fun i ↦ ?_⟩
-  · ext a
-    simp [coe_eval₂Hom, eval₂_C]
-  · simp [coe_eval₂Hom, eval₂_X]
+    ∃ φ : MvPowerSeries σ A →+* R, φ.comp C = s ∧ ∀ i, φ (X i) = x i :=
+  ⟨adicEval₂Hom s I hx, adicEval₂Hom_comp_C s I hx, adicEval₂Hom_X s I hx⟩
 
 /-- **Power series rings map to adically complete algebras.** Let `R` be an `O`-algebra that is
 `I`-adically complete and let `x` be a finite family of elements of `I`. Then there is an

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.CharP.Defs
+public import Mathlib.Algebra.Regular.SMul
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.Ideal.Span
 public import Mathlib.RingTheory.MvPowerSeries.Basic
@@ -38,6 +39,10 @@ so `C r` is a prime element exactly when `r` is, as in one variable (`PowerSerie
   `C π ∣ f` by showing that `f` vanishes modulo `π` in characteristic `p`.
 * `MvPowerSeries.prime_C_iff`: `C r` is prime in `MvPowerSeries σ R` if and only if `r` is prime
   in `R`.
+* `MvPowerSeries.isSMulRegular_C_iff`: multiplication by `C r` is injective if and only if
+  multiplication by `r` is.
+* `MvPowerSeries.isRegular_C_iff`, `MvPowerSeries.isRegular_natCast_iff`: `C r` and a natural
+  number `n` are regular exactly when they are in `R`.
 * `MvPowerSeries.X_dvd_C_iff`: a variable divides a constant `C r` only when `r = 0`.
 * `MvPowerSeries.isUnit_C_add_X_iff`: `C r + X i` is a unit if and only if `r` is.
 -/
@@ -95,6 +100,28 @@ theorem prime_C_iff {R : Type*} [CommRing R] {r : R} :
       Ideal.map_span, Set.image_singleton]
   refine (Ideal.span_singleton_prime ((map_ne_zero_iff C C_injective).2 hr.ne_zero)).1 ?_
   exact hker ▸ RingHom.ker_isPrime _
+
+/-- Multiplication by a constant power series `C r` is injective if and only if multiplication by
+`r` is. -/
+@[simp]
+theorem isSMulRegular_C_iff {r : R} :
+    IsSMulRegular (MvPowerSeries σ R) (C r : MvPowerSeries σ R) ↔ IsSMulRegular R r := by
+  refine ⟨fun h a b hab ↦ C_injective (σ := σ) (h ?_), fun h f g hfg ↦ ext fun n ↦ h ?_⟩
+  · simpa only [smul_eq_mul, ← map_mul] using congrArg C hab
+  · simpa only [smul_eq_mul, coeff_C_mul] using congrArg (coeff n) hfg
+
+/-- A constant power series `C r` is regular if and only if `r` is. -/
+theorem isRegular_C_iff {r : R} : IsRegular (C r : MvPowerSeries σ R) ↔ IsRegular r := by
+  rw [isRegular_iff, isRegular_iff, isLeftRegular_iff, isLeftRegular_iff, isSMulRegular_C_iff]
+  refine and_congr_right fun _ ↦ ⟨fun h a b hab ↦ C_injective (σ := σ) (h ?_),
+    fun h f g hfg ↦ ext fun n ↦ h ?_⟩
+  · simpa only [← map_mul] using congrArg C hab
+  · simpa only [coeff_mul_C] using congrArg (coeff n) hfg
+
+/-- A natural number `n` is regular in `MvPowerSeries σ R` if and only if it is regular in `R`. -/
+theorem isRegular_natCast_iff {n : ℕ} :
+    IsRegular (n : MvPowerSeries σ R) ↔ IsRegular (n : R) := by
+  rw [← map_natCast C, isRegular_C_iff]
 
 /-- A variable divides a constant power series `C r` only when `r = 0`. -/
 @[simp] theorem X_dvd_C_iff {i : σ} {r : R} : (X i : MvPowerSeries σ R) ∣ C r ↔ r = 0 :=

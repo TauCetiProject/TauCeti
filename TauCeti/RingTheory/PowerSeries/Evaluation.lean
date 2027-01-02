@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.RingTheory.PowerSeries.Evaluation
 public import TauCeti.RingTheory.MvPowerSeries.Evaluation.Basic
 import Mathlib.Algebra.Polynomial.Div
-import Mathlib.RingTheory.AdicCompletion.Topology
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Trunc
 
@@ -368,24 +367,15 @@ discrete topology on `R` and the `I`-adic topology on `S`; no topology appears i
 statement. -/
 noncomputable def adicEval₂Hom (φ : R →+* S) (I : Ideal S) [IsAdicComplete I S] {a : S}
     (ha : a ∈ I) : R⟦X⟧ →+* S :=
-  letI : WithIdeal S := ⟨I⟩
-  letI : UniformSpace R := ⊥
-  haveI : CompleteSpace S := ((IsAdic.isAdicComplete_iff (I := I) rfl).mp ‹_›).1
-  haveI : T2Space S := ((IsAdic.isAdicComplete_iff (I := I) rfl).mp ‹_›).2
-  eval₂Hom (φ := φ) continuous_of_discreteTopology
-    (WithIdeal.isTopologicallyNilpotent_of_mem ha)
+  MvPowerSeries.adicEval₂Hom (σ := Unit) φ I fun _ ↦ ha
 
 variable (φ : R →+* S) (I : Ideal S) [IsAdicComplete I S] {a : S} (ha : a ∈ I)
 
-/-- On polynomials, evaluation in an adically complete ring is polynomial evaluation. -/
-@[simp]
-theorem adicEval₂Hom_coe (f : Polynomial R) : adicEval₂Hom φ I ha (f : R⟦X⟧) = f.eval₂ φ a := by
-  simp [adicEval₂Hom, coe_eval₂Hom]
-
 /-- Evaluation in an adically complete ring sends `C r` to `φ r`. -/
 @[simp]
-theorem adicEval₂Hom_C (r : R) : adicEval₂Hom φ I ha (C r) = φ r := by
-  simpa using adicEval₂Hom_coe φ I ha (Polynomial.C r)
+theorem adicEval₂Hom_C (r : R) : adicEval₂Hom φ I ha (C r) = φ r :=
+  -- `PowerSeries.C` is the constant map of `MvPowerSeries Unit R` by definition.
+  MvPowerSeries.adicEval₂Hom_C φ I (fun _ ↦ ha) r
 
 /-- Evaluation in an adically complete ring restricts to `φ` on the constants. -/
 theorem adicEval₂Hom_comp_C : (adicEval₂Hom φ I ha).comp C = φ :=
@@ -393,8 +383,14 @@ theorem adicEval₂Hom_comp_C : (adicEval₂Hom φ I ha).comp C = φ :=
 
 /-- Evaluation in an adically complete ring at `a` sends `X` to `a`. -/
 @[simp]
-theorem adicEval₂Hom_X : adicEval₂Hom φ I ha X = a := by
-  simpa using adicEval₂Hom_coe φ I ha Polynomial.X
+theorem adicEval₂Hom_X : adicEval₂Hom φ I ha X = a :=
+  -- `PowerSeries.X` is the variable of `MvPowerSeries Unit R` by definition.
+  MvPowerSeries.adicEval₂Hom_X φ I (fun _ ↦ ha) ()
+
+/-- On polynomials, evaluation in an adically complete ring is polynomial evaluation. -/
+@[simp]
+theorem adicEval₂Hom_coe (f : Polynomial R) : adicEval₂Hom φ I ha (f : R⟦X⟧) = f.eval₂ φ a := by
+  rw [ringHom_coe_eq_eval₂, adicEval₂Hom_comp_C, adicEval₂Hom_X]
 
 /-- **Uniqueness of evaluation.** A ring homomorphism `R⟦X⟧ →+* S` restricting to `φ` on the
 constants and sending `X` to `a ∈ I` is evaluation at `a`. No continuity is assumed. -/
