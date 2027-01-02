@@ -84,12 +84,9 @@ theorem reflected_descendingPath : reflected descendingPath = const 0 :=
 real `a`. -/
 theorem firstPassageBelow_descendingPath (a : ℝ) :
     firstPassageBelow a descendingPath = ENNReal.ofReal (max a 0) := by
-  rcases lt_or_ge a 0 with ha | ha
-  · rw [max_eq_right ha.le, ENNReal.ofReal_zero]
-    exact firstPassageBelow_eq_zero_of_apply_zero_lt (by simpa using ha)
-  · rw [max_eq_left ha, ← ENNReal.ofNNReal_toNNReal]
-    refine firstPassageBelow_eq_coe_of_forall_apply_lt_iff fun s ↦ ?_
-    rw [descendingPath_apply, neg_lt_neg_iff, Real.toNNReal_lt_iff_lt_coe ha]
+  simpa [ENNReal.ofReal_max] using
+    firstPassageBelow_eq_ofReal_div_of_forall_eq_neg_mul (a := a) one_pos
+      fun t ↦ by simp [descendingPath_apply]
 
 /-- For `a ≥ 0`, the path `t ↦ -t` equals `-a` when it passes below `-a`, since it is continuous and
 starts at `0`. -/

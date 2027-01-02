@@ -41,6 +41,7 @@ condition `p ∈ I + φ(I) A` on the ideal `I = (E)` of the Breuil–Kisin prism
 
 * `TauCeti.frobenius_powerSeries_wittVector`, `TauCeti.frobenius_X_powerSeries_wittVector`: its
   Frobenius `∑ aₙ uⁿ ↦ ∑ σ(aₙ) u ^ (p n)` and `φ(u) = u ^ p`.
+* `TauCeti.not_isPerfect_powerSeries_wittVector`: for `k ≠ 0` it is not perfect.
 * `TauCeti.BreuilKisin.deltaLogStructure_deltaLog_apply` computes the logarithmic delta as zero;
   `TauCeti.BreuilKisin.isRankOne_deltaLogStructure` shows that the structure is rank one.
 * `TauCeti.BreuilKisin.prelogChart_comp_powMonoidHom` applies
@@ -112,6 +113,12 @@ theorem constantCoeff_delta_powerSeries_wittVector (f : (WittVector p k)⟦X⟧)
 theorem isDistinguished_powerSeries_wittVector_iff (f : (WittVector p k)⟦X⟧) :
     IsDistinguished p f ↔ IsDistinguished p (PowerSeries.constantCoeff f) :=
   isDistinguished_powerSeries_iff WittVector.isRegular_natCast f
+
+/-- **The Breuil–Kisin `δ`-ring is not perfect**: `u` is not in the image of the Frobenius of
+`W(k)⟦u⟧`. -/
+theorem not_isPerfect_powerSeries_wittVector [Nontrivial k] :
+    ¬ IsPerfect p (WittVector p k)⟦X⟧ :=
+  not_isPerfect_powerSeries WittVector.isRegular_natCast
 
 /-- **The Kisin map is a map of `δ`-rings** `W(k)⟦u⟧ → W(R)`, `u ↦ [ϖ]`: it intertwines the
 Frobenius of `W(k)⟦u⟧`, which sends `u` to `u ^ p`, with the Witt vector Frobenius of `W(R)`, and

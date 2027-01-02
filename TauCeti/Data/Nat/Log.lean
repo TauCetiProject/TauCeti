@@ -23,6 +23,8 @@ a positive value below `K ≥ 2` within `log₂ n` steps.
 * `TauCeti.Nat.log_mul_add`: `Nat.log b (b * n + e) = Nat.log b n + 1` for `n ≠ 0` and `e < b`.
 * `Nat.pow_clog_lt_mul_self`: rounding a positive natural number up to a power of `b > 1`
   increases it by a factor strictly less than `b`.
+* `Nat.exists_lt_pow_and_pow_le_max`: for `b > 1`, some power `b ^ k` is above `n` and at most
+  `max 1 (b * n)`.
 * `Nat.add_log_le_log_mul`: `Nat.log b m + Nat.log b n ≤ Nat.log b (m * n)` for `m, n ≠ 0`.
 * `Nat.sum_map_log_le_log_prod`: the integer logarithms of the members of a list of positive
   natural numbers add up to at most the integer logarithm of their product.
@@ -59,6 +61,15 @@ theorem pow_clog_lt_mul_self {b n : ℕ} (hb : 1 < b) (hn : 0 < n) :
     _ < b * n := by
       simpa only [Nat.mul_comm] using
         Nat.mul_lt_mul_of_pos_right (pow_pred_clog_lt_self b h) (by omega : 0 < b)
+
+/-- The least power of `b > 1` strictly above `n` is at most `max 1 (b * n)`. -/
+theorem exists_lt_pow_and_pow_le_max {b : ℕ} (hb : 1 < b) (n : ℕ) :
+    ∃ k, n < b ^ k ∧ b ^ k ≤ max 1 (b * n) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · exact ⟨0, by simp, by simp⟩
+  refine ⟨log b n + 1, lt_pow_succ_log_self hb _, Nat.le_trans ?_ (Nat.le_max_right _ _)⟩
+  rw [pow_succ']
+  exact Nat.mul_le_mul_left b (pow_log_le_self b hn.ne')
 
 /-- The integer logarithm of a product of positive numbers is at least the sum of their integer
 logarithms. -/

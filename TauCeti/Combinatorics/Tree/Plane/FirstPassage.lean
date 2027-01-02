@@ -96,11 +96,11 @@ theorem isForestCode_iff_forestWalk (hx : x ∈ PiNat.wordCylinder w) :
 `-r`, it is above `-r`. -/
 theorem neg_lt_forestWalk {n : ℕ} (h : ∀ j ≤ n, forestWalk x j ≠ -r) :
     -(r : ℤ) < forestWalk x n := by
-  by_contra! hn
-  obtain ⟨j, hj, hjr⟩ := Nat.exists_mem_Icc_eq_of_le_succ (f := fun i ↦ -forestWalk x i)
-    (y := (r : ℤ)) n.zero_le (fun i _ _ ↦ by rw [forestWalk_succ, Order.succ_eq_add_one]; omega)
-    (by simp) (by omega)
-  exact h j hj.2 (by omega)
+  have hlt := n.zero_le.lt_of_le_succ_of_forall_ne (f := fun i ↦ -forestWalk x i)
+    (y := r)
+    (fun i _ _ ↦ by rw [Order.succ_eq_add_one, forestWalk_succ, Order.succ_eq_add_one]; omega)
+    (by simp) fun j hj hjr ↦ h j hj.2 (by omega)
+  omega
 
 /-- The walk first equals `-r` at the finite time `n` exactly when it is above `-r` before time `n`
 and equals `-r` at time `n`. -/
@@ -112,8 +112,8 @@ theorem hittingAfter_forestWalk_eq_natCast_iff_forestWalk {n : ℕ} :
       Function.hittingAfter (forestWalk x) {-(r : ℤ)} 0 := by
     simpa only [neg_neg] using congrFun
       (neg_injective.hittingAfter_singleton (fun i (_ : Unit) ↦ forestWalk x i) (-(r : ℤ)) 0) ()
-  rw [← hneg, Function.hittingAfter_singleton_eq_iff_of_le_succ (by simp)
-    fun i _ ↦ by rw [forestWalk_succ, Order.succ_eq_add_one]; omega]
+  rw [← hneg, Nat.cast_withTop, Function.hittingAfter_singleton_eq_iff_of_le_succ (by simp)
+    fun i _ ↦ by rw [Order.succ_eq_add_one, forestWalk_succ, Order.succ_eq_add_one]; omega]
   simp only [Nat.zero_le, true_and, Set.mem_Ico, neg_eq_iff_eq_neg, neg_lt, and_comm]
 
 /-- The walk is above `-r` before time `n` exactly when it does not equal `-r` before time `n`. -/

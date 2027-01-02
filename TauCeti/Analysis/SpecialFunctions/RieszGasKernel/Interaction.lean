@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.RieszGasKernel.Basic
 public import TauCeti.MeasureTheory.Integral.EReal.Truncation
+import TauCeti.Analysis.PositiveDefinite.Kernel.Logarithmic
 import TauCeti.Analysis.PositiveDefinite.Kernel.NormRpow.Integral
+import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 
 /-!
 # Extended-real interactions of Coulomb and Riesz gases
@@ -22,6 +24,12 @@ For `s < 0`, finite measures with moments of order `-s` have finite real interac
 On a finite-dimensional real inner product space, the extended-real interaction of the difference
 of two such measures of equal mass is nonnegative for `-2 < s < 0`, by conditional positive
 definiteness of the gas kernel. This is the convexity input for growing Riesz kernels.
+
+For the logarithmic exponent `s = 0`, finite measures with no atoms whose pair logarithm is
+integrable against their square have finite real interactions. On a finite-dimensional real inner
+product space, the interaction of the difference of two such measures of equal mass is
+nonnegative, and it vanishes only when the measures agree, by conditional strict positive
+definiteness of the logarithmic kernel.
 
 ## Main definitions
 
@@ -38,6 +46,11 @@ definiteness of the gas kernel. This is the convexity input for growing Riesz ke
   combination.
 * `TauCeti.gasInteractionDiff_nonneg_of_neg`: conditional positive definiteness for `-2 < s < 0`
   on finite-dimensional real inner product spaces.
+* `TauCeti.gasMutualInteraction_zero_eq_integral`, `TauCeti.gasInteraction_zero_eq_integral` and
+  `TauCeti.gasInteractionDiff_zero_eq_integral`: the logarithmic interactions as Bochner integrals.
+* `TauCeti.gasInteractionDiff_zero_nonneg` and `TauCeti.gasInteractionDiff_zero_eq_zero_iff`:
+  conditional strict positive definiteness for `s = 0` on finite-dimensional real inner product
+  spaces.
 
 ## References
 
@@ -295,6 +308,33 @@ theorem gasInteractionDiff_eq_integral_of_neg [SecondCountableTopology E] (hs0 :
 
 end NegativeExponent
 
+section LogarithmicExponent
+
+variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E]
+  [SecondCountableTopology E]
+
+/-- For finite measures `μ` and `ν`, with `ν` giving no mass to points and the pair logarithm
+integrable against `μ ⊗ ν`, the truncated logarithmic mutual interaction is the Bochner integral
+of `-log ‖x - y‖`. -/
+theorem gasMutualInteraction_zero_eq_integral (μ ν : Measure E) [IsFiniteMeasure μ]
+    [IsFiniteMeasure ν] [NullSingletonClass ν]
+    (h : Integrable (fun z : E × E ↦ Real.log ‖z.1 - z.2‖) (μ.prod ν)) :
+    gasMutualInteraction 0 μ ν = ((-∫ z, Real.log ‖z.1 - z.2‖ ∂μ.prod ν : ℝ) : EReal) := by
+  rw [gasMutualInteraction_def, ← integral_neg]
+  refine truncatedIntegral_eq_integral h.neg ?_
+  filter_upwards [Measure.ae_fst_ne_snd_prod μ ν] with z hz
+  rw [gasKernel_zero_apply_of_ne_zero (sub_ne_zero.2 hz)]
+
+/-- For a finite measure `μ` giving no mass to points, with the pair logarithm integrable against
+`μ ⊗ μ`, the truncated logarithmic self-interaction is the Bochner integral of
+`-log ‖x - y‖`. -/
+theorem gasInteraction_zero_eq_integral (μ : Measure E) [IsFiniteMeasure μ]
+    [NullSingletonClass μ] (h : Integrable (fun z : E × E ↦ Real.log ‖z.1 - z.2‖) (μ.prod μ)) :
+    gasInteraction 0 μ = ((-∫ z, Real.log ‖z.1 - z.2‖ ∂μ.prod μ : ℝ) : EReal) := by
+  simpa only [gasMutualInteraction_self] using gasMutualInteraction_zero_eq_integral μ μ h
+
+end LogarithmicExponent
+
 section PositiveDefinite
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -320,6 +360,53 @@ theorem HasGasMoment.gasInteractionDiff_nonneg_of_neg {μ ν : Measure E}
   have : IsProbabilityMeasure ν := hν.isProbabilityMeasure
   exact TauCeti.gasInteractionDiff_nonneg_of_neg hs hs0 (by simp)
     ((hasGasMoment_iff_of_neg hs0).mp hμ).2 ((hasGasMoment_iff_of_neg hs0).mp hν).2
+
+variable {μ ν : Measure E}
+
+/-- For finite measures `μ` and `ν` on a finite-dimensional real inner product space, giving no
+mass to points and with pair logarithms integrable against `μ ⊗ μ` and `ν ⊗ ν`, the logarithmic
+difference interaction is the real combination
+`2 ∫∫ log ‖x - y‖ dμ dν - ∫∫ log ‖x - y‖ dμ dμ - ∫∫ log ‖x - y‖ dν dν`. -/
+theorem gasInteractionDiff_zero_eq_integral [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    [NullSingletonClass μ] [NullSingletonClass ν]
+    (hμ : Integrable (fun z : E × E ↦ Real.log ‖z.1 - z.2‖) (μ.prod μ))
+    (hν : Integrable (fun z : E × E ↦ Real.log ‖z.1 - z.2‖) (ν.prod ν)) :
+    gasInteractionDiff 0 μ ν =
+      ((2 * (∫ z, Real.log ‖z.1 - z.2‖ ∂μ.prod ν) - (∫ z, Real.log ‖z.1 - z.2‖ ∂μ.prod μ) -
+        ∫ z, Real.log ‖z.1 - z.2‖ ∂ν.prod ν : ℝ) : EReal) := by
+  rw [gasInteractionDiff_def, gasInteraction_zero_eq_integral μ hμ,
+    gasInteraction_zero_eq_integral ν hν,
+    gasMutualInteraction_zero_eq_integral μ ν (integrable_log_norm_sub_prod hμ hν),
+    ← EReal.coe_add, (by norm_cast : (2 : EReal) = ((2 : ℝ) : EReal)), ← EReal.coe_mul,
+    ← EReal.coe_sub]
+  congr 1
+  ring
+
+/-- **Conditional positive definiteness for `s = 0`.** On a finite-dimensional real inner product
+space, the logarithmic difference interaction of two finite measures of equal mass, giving no mass
+to points and with pair logarithms integrable against `μ ⊗ μ` and `ν ⊗ ν`, is nonnegative. -/
+theorem gasInteractionDiff_zero_nonneg [IsFiniteMeasure μ] [NullSingletonClass μ]
+    [NullSingletonClass ν] (hmass : μ univ = ν univ)
+    (hμ : Integrable (fun z : E × E ↦ Real.log ‖z.1 - z.2‖) (μ.prod μ))
+    (hν : Integrable (fun z : E × E ↦ Real.log ‖z.1 - z.2‖) (ν.prod ν)) :
+    0 ≤ gasInteractionDiff 0 μ ν := by
+  have : IsFiniteMeasure ν := ⟨hmass ▸ measure_lt_top μ univ⟩
+  rw [gasInteractionDiff_zero_eq_integral hμ hν, EReal.coe_nonneg]
+  linarith [integral_log_norm_sub_add_le hmass hμ hν]
+
+/-- **Conditional strict positive definiteness for `s = 0`.** On a finite-dimensional real inner
+product space, the logarithmic difference interaction of two finite measures of equal mass, giving
+no mass to points and with pair logarithms integrable against `μ ⊗ μ` and `ν ⊗ ν`, vanishes only
+when `μ = ν`. -/
+theorem gasInteractionDiff_zero_eq_zero_iff [IsFiniteMeasure μ] [NullSingletonClass μ]
+    [NullSingletonClass ν] (hmass : μ univ = ν univ)
+    (hμ : Integrable (fun z : E × E ↦ Real.log ‖z.1 - z.2‖) (μ.prod μ))
+    (hν : Integrable (fun z : E × E ↦ Real.log ‖z.1 - z.2‖) (ν.prod ν)) :
+    gasInteractionDiff 0 μ ν = 0 ↔ μ = ν := by
+  have : IsFiniteMeasure ν := ⟨hmass ▸ measure_lt_top μ univ⟩
+  rw [gasInteractionDiff_zero_eq_integral hμ hν, ← EReal.coe_zero, EReal.coe_eq_coe_iff,
+    ← integral_log_norm_sub_add_eq_iff hmass hμ hν]
+  constructor <;> intro h <;> linarith
 
 end PositiveDefinite
 

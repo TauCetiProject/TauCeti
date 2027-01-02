@@ -65,6 +65,13 @@ theorem coeff_lie_eq_sum {M N : ℤ} {u v : currentAlgebra R L}
   | smul_right r u v _ _ h =>
     simp only [lie_smul, map_smul, h, Finset.smul_sum]
 
+/-- The constant term of a bracket of currents of nonnegative order is the bracket of the constant
+terms. -/
+theorem coeff_zero_lie_of_mem_orderSubmodule_zero {u v : currentAlgebra R L}
+    (hu : u ∈ orderSubmodule R L 0) (hv : v ∈ orderSubmodule R L 0) :
+    coeff R L 0 ⁅u, v⁆ = ⁅coeff R L 0 u, coeff R L 0 v⁆ := by
+  simp [coeff_lie_eq_sum R L hu hv]
+
 /-- Truncating both inputs preserves their bracket modulo currents of order at least `T`,
 provided the input cutoffs account for the other input's lower order. -/
 theorem lie_ofLoop_trunc_sub_mem_orderSubmodule {M N P Q T : ℤ}

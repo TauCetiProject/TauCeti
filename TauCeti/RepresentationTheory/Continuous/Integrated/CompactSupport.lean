@@ -5,14 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Operator.Compact.Basic
+public import Mathlib.Analysis.VonNeumannAlgebra.Basic
 public import Mathlib.RepresentationTheory.Continuous.Basic
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
+public import TauCeti.Analysis.VonNeumannAlgebra.Adjoin
 public import TauCeti.MeasureTheory.Group.Convolution.Basic
+public import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Group.Integral
+import TauCeti.Analysis.VonNeumannAlgebra.Integral
 import TauCeti.MeasureTheory.Integral.Bochner.Orbit
 import TauCeti.MeasureTheory.Integral.CompactlySupported
+import TauCeti.MeasureTheory.Integral.PeakFunction
 
 /-!
 # Compactly supported functions acting on a Banach representation
@@ -52,9 +58,21 @@ operator is `ContRepresentation.integratedOperatorL1`.
   by `h` preserves both `f` and `μ`.
 * `ContRepresentation.integratedOperatorCc_eq_comp_of_mconvolution`: `π(f ⋆ f') = π(f) ∘ π(f')` for
   a topological group and a left-invariant measure.
+* `ContRepresentation.continuous_comp_integratedOperatorCc`: `h ↦ π h ∘ π(f)` is continuous in the
+  operator norm for a left-invariant measure.
+* `ContRepresentation.isCompactOperator_integratedOperatorCc_of_forall_nhds`: if `π(f)` is compact
+  for some nonzero `f ≥ 0` supported in each neighbourhood of `1`, formed with a measure that is
+  positive on nonempty open sets, then it is compact for every `f`, formed with any left-invariant
+  measure.
 * `ContRepresentation.IsUnitary.adjoint_integratedOperatorCc`: `π(f)† = π(f^*)` for a unitary
   representation and an inversion-invariant measure.
+* `ContRepresentation.integratedOperatorCc_mem`,
+  `ContRepresentation.integratedOperatorCc_mem_adjoin_range`:
+  on a Hilbert space, `π(f)` lies in every von Neumann algebra that contains the operators `π g`, in
+  particular in the one that they generate.
 * `ContIntertwiningMap.comp_integratedOperatorCc`: intertwining maps commute with the operators.
+* `ContRepresentation.coe_integratedOperatorCc_subrepresentation`: on a closed invariant subspace,
+  the integrated operator is the restriction of `π(f)`.
 
 ## References
 
@@ -65,8 +83,8 @@ public section
 
 noncomputable section
 
-open MeasureTheory Set TauCeti
-open scoped CompactlySupported InnerProductSpace
+open MeasureTheory Set TauCeti Topology
+open scoped CompactlySupported InnerProductSpace Pointwise
 
 namespace ContRepresentation
 
@@ -153,6 +171,20 @@ theorem exists_integratedOperatorCc_apply_ne_zero [RegularSpace G] [LocallyCompa
     (integrable_compactlySupported_smul π hπ μ f v), map_zero] at h0
   simpa using h0
 
+/-- **Invariant subspaces.** On a closed subspace `W` invariant under `π`, the integrated operator
+of the subrepresentation is the restriction of `π(f)`. -/
+@[simp]
+theorem coe_integratedOperatorCc_subrepresentation {W : Submodule 𝕜 V} [CompleteSpace W]
+    (hW : ∀ g, ∀ v ∈ W, π g v ∈ W) (f : C_c(G, 𝕜)) (w : W) :
+    (integratedOperatorCc (π.subrepresentation W hW) (continuous_subrepresentation_apply hπ) μ f w :
+      V) = integratedOperatorCc π hπ μ f w := by
+  let ι : π.subrepresentation W hW →ⁱL π :=
+    π.subrepresentationInclusion ⟨W, fun g v ↦ hW g v⟩
+  have hι (w : W) : ι w = w := π.subrepresentationInclusion_apply ⟨W, fun g v ↦ hW g v⟩ w
+  simpa only [ContinuousLinearMap.comp_apply, ContIntertwiningMap.toContinuousLinearMap_apply, hι]
+    using DFunLike.congr_fun
+      (ι.comp_integratedOperatorCc μ (continuous_subrepresentation_apply hπ) hπ f) w
+
 end Monoid
 
 section Group
@@ -212,6 +244,95 @@ theorem integratedOperatorCc_eq_comp_of_mconvolution [IsTopologicalGroup G] [Mea
 
 end Group
 
+section Compactness
+
+variable {𝕜 G V : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [MeasurableSpace G] [BorelSpace G] [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedSpace ℝ V]
+  [CompleteSpace V] (π : ContRepresentation 𝕜 G V) (hπ : ∀ v, Continuous fun g ↦ π g v)
+
+/-- **Norm continuity of translates.** For a left-invariant measure `m`, the operators
+`π h ∘ π(f)` depend continuously on `h` in the operator norm, although `h ↦ π h` is only strongly
+continuous. -/
+theorem continuous_comp_integratedOperatorCc (m : Measure G)
+    [IsFiniteMeasureOnCompacts m] [m.IsMulLeftInvariant] (f : C_c(G, 𝕜)) :
+    Continuous fun h ↦ (π h : V →L[𝕜] V) ∘L integratedOperatorCc π hπ m f := by
+  obtain hf | _ := f.hasCompactSupport.eq_zero_or_locallyCompactSpace_of_group f.continuous
+  · obtain rfl : f = 0 := DFunLike.coe_injective hf
+    simp [continuous_const]
+  let t (h : G) : C_c(G, 𝕜) := ⟨⟨fun g ↦ f (h⁻¹ * g), by fun_prop⟩,
+    f.hasCompactSupport.comp_homeomorph (Homeomorph.mulLeft h⁻¹)⟩
+  have ht (h g : G) : t h g = f (h⁻¹ * g) := rfl
+  refine continuous_iff_continuousAt.2 fun h₀ ↦ ?_
+  obtain ⟨N, hN, hhN⟩ := exists_compact_mem_nhds h₀
+  -- For `h` near `h₀`, all translates of `f` are supported in one compact set `K`.
+  have hK : IsCompact (N * tsupport f) := hN.mul f.hasCompactSupport
+  have hsupp {h g : G} (hh : h ∈ N) (hg : g ∉ N * tsupport f) : f (h⁻¹ * g) = 0 :=
+    image_eq_zero_of_notMem_tsupport fun h' ↦ hg ⟨h, hh, _, h', mul_inv_cancel_left h g⟩
+  obtain ⟨C, hC⟩ := exists_norm_le_of_isCompact hπ hK.closure
+  have hcont : ContinuousOn (fun h ↦ C * ∫ g, ‖f (h⁻¹ * g) - f (h₀⁻¹ * g)‖ ∂m) N :=
+    continuousOn_const.mul <| continuousOn_integral_of_compact_support hK
+      (by fun_prop) fun h g hh hg ↦ by simp [hsupp hh hg, hsupp (mem_of_mem_nhds hhN) hg]
+  refine tendsto_iff_norm_sub_tendsto_zero.2 <| squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _)
+    ?_ (by simpa using (hcont.continuousAt hhN).tendsto)
+  filter_upwards [hhN] with h hh
+  rw [comp_integratedOperatorCc π hπ m (measurePreserving_mul_left m h) (ht h),
+    comp_integratedOperatorCc π hπ m (measurePreserving_mul_left m h₀) (ht h₀), ← map_sub]
+  refine norm_integratedOperatorCc_le π hπ m (t h - t h₀) (closure_mono fun g hg ↦ ?_) hC
+  by_contra hg'
+  exact hg (by simp [ht, hsupp hh hg', hsupp (mem_of_mem_nhds hhN) hg'])
+
+/-- **Compactness of all integrated operators from compactness near `1`.** Let the measure `μ` be
+finite on compact sets and positive on nonempty open sets. Suppose that every neighbourhood of `1`
+contains the support of some nonzero continuous `f ≥ 0` of compact support for which
+`v ↦ ∫ g, f g • π g v ∂μ` is a compact operator. Then `π(φ)` is a compact operator for every
+continuous `φ` of compact support: it is a norm limit of operators `(∫ f)⁻¹ • π(f) ∘ π(φ)`. The
+measure `m` defining `π(φ)` is left invariant, and need not be `μ`. -/
+theorem isCompactOperator_integratedOperatorCc_of_forall_nhds (μ : Measure G)
+    [IsFiniteMeasureOnCompacts μ] [μ.IsOpenPosMeasure]
+    (h : ∀ U ∈ 𝓝 (1 : G), ∃ f : G → ℝ, Continuous f ∧ HasCompactSupport f ∧ 0 ≤ f ∧ f ≠ 0 ∧
+      Function.support f ⊆ U ∧ IsCompactOperator fun v ↦ ∫ g, (f g : 𝕜) • π g v ∂μ)
+    (m : Measure G) [IsFiniteMeasureOnCompacts m] [m.IsMulLeftInvariant] (φ : C_c(G, 𝕜)) :
+    IsCompactOperator (integratedOperatorCc π hπ m φ) := by
+  set A := integratedOperatorCc π hπ m φ
+  refine isClosed_setOfPred_isCompactOperator.closure_subset
+    (Metric.mem_closure_iff.2 fun ε hε ↦ ?_)
+  have hcont := continuous_comp_integratedOperatorCc π hπ m φ
+  obtain ⟨f, hf, hfc, hf0, hfne, hfU, hT⟩ := h _ <| hcont.continuousAt.preimage_mem_nhds
+    (x := 1) (Metric.closedBall_mem_nhds _ (half_pos hε))
+  have hpos : 0 < ∫ g, f g ∂μ := by
+    obtain ⟨g₀, hg₀⟩ := Function.ne_iff.1 hfne
+    exact hf.integral_pos_of_hasCompactSupport_nonneg_ne_zero hfc hf0 hg₀
+  set c := ∫ g, f g ∂μ
+  let f' : C_c(G, 𝕜) := ⟨⟨fun g ↦ (f g : 𝕜), by fun_prop⟩, hfc.comp_left RCLike.ofReal_zero⟩
+  have hB (v : V) : integratedOperatorCc π hπ μ f' v = ∫ g, (f g : 𝕜) • π g v ∂μ :=
+    integratedOperatorCc_apply π hπ μ f' v
+  refine ⟨((c⁻¹ : ℝ) : 𝕜) • (integratedOperatorCc π hπ μ f' ∘L A), ?_, ?_⟩
+  · refine IsCompactOperator.smul ?_ _
+    refine IsCompactOperator.comp_clm (f := integratedOperatorCc π hπ μ f') ?_ A
+    rwa [funext hB]
+  rw [dist_eq_norm, norm_sub_rev]
+  refine (ContinuousLinearMap.opNorm_le_bound _ (half_pos hε).le fun v ↦ ?_).trans_lt
+    (half_lt_self hε)
+  -- The operator is the average of the operators `π g ∘ A` over the weight `f / ∫ f`.
+  let f₀ : C_c(G, ℝ) := ⟨⟨fun g ↦ c⁻¹ * f g, by fun_prop⟩, hfc.mul_left⟩
+  have hf₀ : 0 ≤ f₀ := CompactlySupportedContinuousMap.le_def.2 fun g ↦
+    mul_nonneg (inv_nonneg.2 hpos.le) (hf0 g)
+  have hf₀1 : ∫ g, f₀ g ∂μ = 1 :=
+    (integral_const_mul _ _).trans (inv_mul_cancel₀ hpos.ne')
+  have hf₀U : tsupport f₀ ⊆ {g | ‖(π g : V →L[𝕜] V) ∘L A - A‖ ≤ ε / 2} := by
+    refine closure_minimal (fun g hg ↦ ?_) (isClosed_le (by fun_prop) continuous_const)
+    simpa [dist_eq_norm, A, ContinuousLinearMap.one_def] using hfU (right_ne_zero_of_mul hg)
+  have h := CompactlySupportedContinuousMap.norm_integral_smul_sub_le hf₀ hf₀1 (hπ (A v))
+    (y := A v) (ε := ε / 2 * ‖v‖) fun g hg ↦ ContinuousLinearMap.le_of_opNorm_le _ (hf₀U hg) v
+  have hint : ∫ g, f₀ g • π g (A v) ∂μ =
+      (((c⁻¹ : ℝ) : 𝕜) • (integratedOperatorCc π hπ μ f' ∘L A)) v := by
+    rw [smul_apply, ContinuousLinearMap.comp_apply, hB]
+    simp only [f₀, CompactlySupportedContinuousMap.coe_mk, ContinuousMap.coe_mk, mul_smul,
+      integral_smul, ← RCLike.real_smul_eq_coe_smul]
+  rwa [hint] at h
+
+end Compactness
+
 section Unitary
 
 variable {𝕜 G V : Type*} [RCLike 𝕜] [TopologicalSpace G] [MeasurableSpace G]
@@ -238,6 +359,24 @@ theorem IsUnitary.adjoint_integratedOperatorCc [Group G] [MeasurableInv G] [μ.I
   rw [← inner_conj_symm, inner_integratedOperatorCc_apply, inner_integratedOperatorCc_apply,
     ← integral_conj, ← integral_inv_eq_self (fun g ↦ f g * ⟪w, π g v⟫_𝕜)]
   simp [hf', hu.inner_map_left]
+
+/-- A von Neumann algebra that contains the operators of a strongly continuous representation on a
+Hilbert space contains its integrated operators. -/
+theorem integratedOperatorCc_mem {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+    [CompleteSpace H] [Monoid G] {π : ContRepresentation ℂ G H}
+    (hπ : ∀ v, Continuous fun g ↦ π g v) (f : C_c(G, ℂ)) {M : VonNeumannAlgebra H}
+    (hM : ∀ g, π g ∈ M) : integratedOperatorCc π hπ μ f ∈ M :=
+  M.orbitIntegralCLM_mem _ (integrable_compactlySupported_smul π hπ μ f)
+    (.of_forall fun g ↦ M.toStarSubalgebra.smul_mem (hM g) _)
+
+/-- The integrated operators of a representation on a Hilbert space lie in the von Neumann algebra
+that its operators generate. -/
+theorem integratedOperatorCc_mem_adjoin_range {G V : Type*} [Monoid G] [TopologicalSpace G]
+    [MeasurableSpace G] [OpensMeasurableSpace G] [NormedAddCommGroup V] [InnerProductSpace ℂ V]
+    [CompleteSpace V] (π : ContRepresentation ℂ G V) (hπ : ∀ v, Continuous fun g ↦ π g v)
+    (μ : Measure G) [IsFiniteMeasureOnCompacts μ] (f : C_c(G, ℂ)) :
+    integratedOperatorCc π hπ μ f ∈ VonNeumannAlgebra.adjoin (Set.range π) :=
+  integratedOperatorCc_mem μ hπ f fun g ↦ VonNeumannAlgebra.subset_adjoin _ ⟨g, rfl⟩
 
 end Unitary
 

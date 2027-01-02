@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.Geometry.Lie.Subgroup.Units.InnerLimit
-import TauCeti.Algebra.Algebra.Unipotent
-import TauCeti.Analysis.Polynomial.Matrix.Flow
+import TauCeti.Analysis.Polynomial.Matrix.Adjoint
 import TauCeti.Analysis.Polynomial.Selection
 
 /-!
@@ -52,15 +51,11 @@ theorem finrank_linearLieSubalgebra_le_connectedConjugateLimit
       (fun t ↦ U.map (MulAut.conj (u t)).toMonoidHom)))
   apply TauCeti.le_finrank_innerLimitOfSelections_of_polynomial (f := f)
   · intro k i j
-    have hpoly := TauCeti.Polynomial.isPolynomialPath_uncurry_conj_of_unipotent_flow
+    have hpoly := TauCeti.Polynomial.isPolynomialPath_conjLinear_of_unipotent_flow
       (ρ := MonoidHom.id _) (u := u) hu hm hn (b k).val
     obtain ⟨p, -, hp⟩ := hpoly.exists_polynomial (i, j)
-    let φ : Multiplicative ℝ →* GeneralLinearGroup ι ℝ :=
-      MonoidHom.mk' (fun s ↦ u s.toAdd) fun _ _ ↦ hm _ _
     refine ⟨p, fun t ↦ ?_⟩
-    have hinv : (u t)⁻¹ = u (-t) := (map_inv φ (Multiplicative.ofAdd t)).symm
-    simpa only [f, Units.conjLinear_apply, Units.inv_eq_val_inv, hinv,
-      Function.uncurry, MonoidHom.id_apply] using hp t
+    simpa only [f, Function.uncurry, MonoidHom.id_apply] using hp t
   · apply Frequently.of_forall
     intro t
     apply (b.linearIndependent.map' W.subtype W.ker_subtype).map' (Units.conjLinear ℝ (u t))

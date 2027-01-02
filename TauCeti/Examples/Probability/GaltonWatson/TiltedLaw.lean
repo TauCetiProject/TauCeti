@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.GaltonWatson.ConditionedTree
 public import TauCeti.Probability.GaltonWatson.TiltedLaw.Critical
+import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.PSeries
 import TauCeti.Probability.GaltonWatson.GeometricOffspring
 
@@ -38,8 +39,8 @@ Worked cases of `TauCeti.Probability.tiltedLaw` and of the criterion for a criti
 
 public section
 
-open Filter MeasureTheory ProbabilityTheory TauCeti.Probability
-open scoped ENNReal NNReal Nat Topology
+open MeasureTheory ProbabilityTheory TauCeti.Probability
+open scoped ENNReal NNReal Nat
 
 namespace TauCeti.Examples.TiltedLaw
 
@@ -133,10 +134,7 @@ example : ∃! τ, (tiltedLaw (fun k ↦ ((((k : ℝ≥0) + 1) ^ 2)⁻¹ : ℝ�
 theorem iSup_offspringMean_tiltedLaw_factorial :
     ⨆ t, (tiltedLaw (fun k ↦ ((k ! : ℝ≥0) : ℝ≥0∞)) t).offspringMean = 0 := by
   refine iSup_offspringMean_tiltedLaw_eq_zero_iff.2 (Or.inl ?_)
-  refine FormalMultilinearSeries.ofScalars_radius_eq_zero_of_tendsto _ _ ?_
-  refine (tendsto_natCast_atTop_atTop.comp (tendsto_add_atTop_nat 1)).congr fun n ↦ ?_
-  have hn : (n ! : ℝ) ≠ 0 := by positivity
-  simp [Nat.factorial_succ, hn, abs_of_nonneg (by positivity : (0 : ℝ) ≤ n + 1)]
+  simp only [NNReal.coe_natCast, FormalMultilinearSeries.ofScalars_factorial_radius_eq_zero]
 
 /-! ### The hypotheses of the criterion -/
 
