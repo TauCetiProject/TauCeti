@@ -20,6 +20,9 @@ import Mathlib.Tactic.Group
 * `TauCeti.inv_mul_eq_inv_mul_iff_mul_inv_eq_mul_inv`: in a group, `b⁻¹ * a = d⁻¹ * c` if and only
   if `a * c⁻¹ = b * d⁻¹`. In a commutative group, Mathlib's
   `inv_mul_eq_inv_mul_iff_mul_eq_mul` gives the equivalent `a * d = c * b`.
+* `TauCeti.div_eq_div_of_div_eq_div_right` and `TauCeti.sub_eq_sub_of_sub_eq_sub_right`: two
+  quotients (differences) are equal if their terms have equal quotients (differences) by a common
+  right term on each side.
 * `TauCeti.eq_of_mul_mul_self`: in a semigroup, an `x` with `x * f * x = x` is determined by
   `x * f` and `f * x`; this gives uniqueness of generalized inverses such as antipodes.
 * `TauCeti.apply_iterate_eq_pow_mul`: a monoid-valued function that scales by `a` along a self-map
@@ -67,6 +70,12 @@ variable {G : Type*} [Group G] {a b c d : G}
 differences `a + -c` and `b + -d` are. -/]
 theorem inv_mul_eq_inv_mul_iff_mul_inv_eq_mul_inv : b⁻¹ * a = d⁻¹ * c ↔ a * c⁻¹ = b * d⁻¹ := by
   rw [inv_mul_eq_iff_eq_mul, mul_inv_eq_iff_eq_mul, mul_assoc]
+
+/-- If `a / c = a' / c'` and `b / c = b' / c'`, then `a / b = a' / b'`. -/
+@[to_additive /-- If `a - c = a' - c'` and `b - c = b' - c'`, then `a - b = a' - b'`. -/]
+theorem div_eq_div_of_div_eq_div_right {a' b' c' : G} (ha : a / c = a' / c')
+    (hb : b / c = b' / c') : a / b = a' / b' := by
+  simpa only [div_div_div_cancel_right] using congrArg₂ (· / ·) ha hb
 
 end
 
