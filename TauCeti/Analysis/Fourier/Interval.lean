@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.NonIntegrable
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 
 /-!
@@ -26,8 +27,9 @@ extended by zero outside a closed interval. Pairing opposite frequencies gives
 an interval integral against a cosine. The transform of the indicator of `[α, β]` itself is
 `(β - α) exp (-π i (α + β) w) sinc (π (β - α) w)` (`TauCeti.fourier_indicator_Icc_one`).
 For `α ≤ β`, its modulus is `(β - α) |sinc (π (β - α) w)|`
-(`TauCeti.norm_fourier_indicator_Icc_one`). Multiplied by `2πi w`, the transform is the difference
-`𝐞 (-α w) - 𝐞 (-β w)` of the characters at the end points
+(`TauCeti.norm_fourier_indicator_Icc_one`), and for `α < β` its square is not integrable against
+the weight `|w|` (`TauCeti.not_integrable_abs_mul_norm_fourier_indicator_Icc_sq`). Multiplied by
+`2πi w`, the transform is the difference `𝐞 (-α w) - 𝐞 (-β w)` of the characters at the end points
 (`TauCeti.two_pi_mul_I_mul_fourier_indicator_Icc_one`). The transform of the indicator of `(-r, r]`
 has modulus at least `r` on the band `2π |t| r ≤ 1/2` (`Real.le_norm_fourier_indicator_Ioc`).
 -/
@@ -160,6 +162,17 @@ theorem norm_fourier_indicator_Icc_one {α β : ℝ} (hαβ : α ≤ β) (w : �
   rw [fourier_indicator_Icc_one hαβ, ← Complex.ofReal_sub, ← Complex.ofReal_neg]
   simp only [norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul, Complex.norm_real,
     Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr hαβ)]
+
+/-- For `α < β`, the squared modulus of the Fourier transform of the indicator of `[α, β]` is not
+integrable against the weight `|w|`. -/
+theorem not_integrable_abs_mul_norm_fourier_indicator_Icc_sq {α β : ℝ} (hαβ : α < β) :
+    ¬ Integrable fun w : ℝ ↦ |w| * ‖𝓕 ((Icc α β).indicator (1 : ℝ → ℂ)) w‖ ^ 2 := by
+  intro h
+  refine not_integrableOn_Ioi_mul_sq_sinc_mul (a := 0) (b := π * (β - α)) <|
+    (h.const_mul ((β - α) ^ 2)⁻¹).integrableOn.congr_fun (fun w hw ↦ ?_) measurableSet_Ioi
+  have hlen := (sub_pos.2 hαβ).ne'
+  simp only [norm_fourier_indicator_Icc_one hαβ.le, mul_pow, sq_abs, abs_of_pos (mem_Ioi.1 hw)]
+  field_simp
 
 /-- Multiplying the Fourier transform of the indicator of `[α, β]` by `2πi w` gives the difference
 `𝐞 (-α w) - 𝐞 (-β w)` of the characters at the end points, for every `w`. -/
