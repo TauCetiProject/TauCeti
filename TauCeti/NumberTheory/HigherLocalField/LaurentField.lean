@@ -104,6 +104,12 @@ variable {K}
 theorem algebraMap_apply (a : K) :
     algebraMap K (LaurentField K) a = ofLaurentSeries K (HahnSeries.C a) := (rfl)
 
+/-- The Laurent series of a constant `a : K` is the constant series `a`. -/
+@[simp]
+theorem ofLaurentSeries_symm_algebraMap (a : K) :
+    (ofLaurentSeries K).symm (algebraMap K (LaurentField K) a) = HahnSeries.C a :=
+  (ofLaurentSeries K).symm_apply_apply _
+
 /-- The variable of `LaurentField K` is the degree-one monomial. -/
 @[simp]
 theorem ofLaurentSeries_symm_X : (ofLaurentSeries K).symm (X K) = HahnSeries.single 1 1 :=
@@ -143,8 +149,7 @@ theorem xAdicValuation_X : xAdicValuation K (X K) = WithZero.exp (-1) := by
 instance : (xAdicValuation K).IsTrivialOn K := .of_le_one _ fun a ↦ by
   rw [← WithZero.exp_zero, ← neg_zero, xAdicValuation_le_exp_neg_iff]
   intro i hi
-  rw [algebraMap_apply, AlgEquiv.symm_apply_apply, HahnSeries.C_apply,
-    HahnSeries.coeff_single_of_ne hi.ne]
+  rw [ofLaurentSeries_symm_algebraMap, HahnSeries.C_apply, HahnSeries.coeff_single_of_ne hi.ne]
 
 theorem xAdicValuation_surjective : Function.Surjective (xAdicValuation K) :=
   (LaurentSeries.valuation_surjective K).comp (ofLaurentSeries K).symm.surjective
@@ -216,6 +221,7 @@ theorem residueFieldEquiv_residue (x : 𝒪[LaurentField K]) :
   rfl
 
 /-- The inverse of `residueFieldEquiv` sends `a` to the residue of the constant series `a`. -/
+@[simp]
 theorem residueFieldEquiv_symm_apply (a : K) :
     (residueFieldEquiv K).symm a = residue _ (integerEquiv K (PowerSeries.C a)) := by
   rw [RingEquiv.symm_apply_eq]

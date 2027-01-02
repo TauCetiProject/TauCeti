@@ -50,6 +50,8 @@ Chapter II, Proposition (3.3), for absolute values.
   `TauCeti.isClosedEmbedding_algebraMap_of_coinitial`: coinitiality of nonzero base-field values
   implies that the algebra map of a compatible extension is continuous, a topological and uniform
   embedding, and a closed embedding when the base field is complete.
+* `RingEquiv.isInducing_of_vle_iff`: a ring isomorphism that preserves and reflects the valuative
+  relations is inducing for the valuative topologies.
 * `RingEquiv.completeSpace_congr_of_vle_iff`: completeness passes along ring isomorphisms that
   preserve and reflect the valuative relations.
 * `TauCeti.continuous_algebraMap_of_valuativeExtension`,
@@ -130,23 +132,27 @@ end TopologicalSpace
 
 section RingEquiv
 
-variable {R S : Type*} [Ring R] [ValuativeRel R] [UniformSpace R] [IsUniformAddGroup R]
-  [IsValuativeTopology R] [Ring S] [ValuativeRel S] [UniformSpace S] [IsUniformAddGroup S]
-  [IsValuativeTopology S]
+variable {R S : Type*} [Ring R] [ValuativeRel R] [Ring S] [ValuativeRel S]
+
+/-- A ring isomorphism that preserves and reflects the valuative relations is inducing for the
+valuative topologies. -/
+theorem _root_.RingEquiv.isInducing_of_vle_iff [TopologicalSpace R] [IsValuativeTopology R]
+    [TopologicalSpace S] [IsValuativeTopology S] (e : R ≃+* S)
+    (he : ∀ x y, e x ≤ᵥ e y ↔ x ≤ᵥ y) : IsInducing e := by
+  -- The topology induced by `e` is valuative, so it is the topology of `R`.
+  refine ⟨TopologicalSpace.ext_nhds fun x ↦ ?_⟩
+  have := @IsValuativeTopology.of_isInducing R _ _ (.induced e inferInstance) S _ _ _ _ _ _ _ e
+    e.surjective (@IsInducing.mk _ _ (_) _ _ rfl) he
+  exact (IsValuativeTopology.hasBasis_nhds x).eq_of_same_basis
+    (@IsValuativeTopology.hasBasis_nhds R _ _ (.induced e inferInstance) this x)
 
 /-- Completeness of a ring for the uniform structure of its valuation passes along ring
 isomorphisms that preserve and reflect the valuative relations. -/
-theorem _root_.RingEquiv.completeSpace_congr_of_vle_iff (e : R ≃+* S)
-    (he : ∀ x y, e x ≤ᵥ e y ↔ x ≤ᵥ y) : CompleteSpace R ↔ CompleteSpace S := by
-  have hind : IsInducing e := by
-    -- The topology induced by `e` is valuative, so it is the topology of `R`.
-    refine ⟨TopologicalSpace.ext_nhds fun x ↦ ?_⟩
-    have := @IsValuativeTopology.of_isInducing R _ _ (.induced e inferInstance) S _ _ _ _ _ _ _ e
-      e.surjective (@IsInducing.mk _ _ (_) _ _ rfl) he
-    exact (IsValuativeTopology.hasBasis_nhds x).eq_of_same_basis
-      (@IsValuativeTopology.hasBasis_nhds R _ _ (.induced e inferInstance) this x)
-  exact (AddMonoidHom.isUniformInducing_of_isInducing (f := (e : R →+ S)) hind).completeSpace_congr
-    e.surjective
+theorem _root_.RingEquiv.completeSpace_congr_of_vle_iff [UniformSpace R] [IsUniformAddGroup R]
+    [IsValuativeTopology R] [UniformSpace S] [IsUniformAddGroup S] [IsValuativeTopology S]
+    (e : R ≃+* S) (he : ∀ x y, e x ≤ᵥ e y ↔ x ≤ᵥ y) : CompleteSpace R ↔ CompleteSpace S :=
+  (AddMonoidHom.isUniformInducing_of_isInducing (f := (e : R →+ S))
+    (e.isInducing_of_vle_iff he)).completeSpace_congr e.surjective
 
 end RingEquiv
 
