@@ -18,12 +18,12 @@ import TauCeti.AlgebraicGeometry.Geometrically.Connected
 /-!
 # Integrality of `{v, w} + {-1, h}` on `y² = x (x + 1) (x + u²)`
 
-Let `E_u` be the elliptic curve `y² = x (x + 1) (x + u²)` over the fraction field `F` of a Dedekind
-domain `O`, and let `α = {v, w} + {-1, h}` be the symbol candidate of
-`TauCeti.FreySymbol.candidate`, carried to the function field of the projective model. It has a
-certificate over `F`: its tame values at all places of the function field are one. Whether it is
-integral, that is, whether its class lies in the tame kernel of a regular proper model `M` of `E_u`
-over `O`, depends on the closed fibres, and up to a factor two only on `4 u`:
+Let `E_u` be the curve `y² = x (x + 1) (x + u²)` over the fraction field `F` of a Dedekind domain
+`O`, and let `α = {v, w} + {-1, h}` be the symbol candidate of `TauCeti.FreySymbol.candidate`,
+carried to the function field of the projective model. If `E_u` is elliptic, `α` has a certificate
+over `F`: its tame values at all places of the function field are one. Whether it is integral, that
+is, whether its class lies in the tame kernel of a regular proper model `M` of `E_u` over `O`,
+depends on the closed fibres, and up to a factor two only on `4 u`:
 
 * if `4 u ∈ O`, then `2 α` is integral;
 * if `4 u ∉ O`, and the unit groups of the residue fields of `O` are torsion, then `m α` is integral
@@ -123,10 +123,9 @@ variable {u} {O : Type v} [CommRing O] [Algebra O F] [IsFractionRing O F]
 
 /-- **`2 α` is integral when `4 u` is**: if `4 u ∈ O`, then twice the class of `{v, w} + {-1, h}`
 lies in the tame kernel of every regular proper model of `y² = x (x + 1) (x + u²)` over `O`. -/
-theorem two_nsmul_toK2_projCandidate_mem_tameKernel [(curve u).IsElliptic]
-    (h : IsLocalization.IsInteger O (4 * u)) : 2 • toK2 (projCandidate u) ∈ M.tameKernel := by
-  refine RegularProperModel.mem_tameKernel_of_mem_tameKernel_functionField_of_forall_tameHom_eq_zero
-    (nsmul_mem (projCertificate u).toK2_mem_tameKernel 2) fun p y _ ↦ ?_
+theorem two_nsmul_toK2_projCandidate_mem_tameKernel (h : IsLocalization.IsInteger O (4 * u)) :
+    2 • toK2 (projCandidate u) ∈ M.tameKernel := by
+  refine M.mem_tameKernel_iff.2 fun y ↦ ?_
   have := CodimensionOnePoint.isDiscreteValuationRing_stalk y
   obtain ⟨a, ha⟩ := h
   let φ : (curve u).FunctionField →+* M.X.functionField :=
@@ -151,7 +150,7 @@ variable [IsDedekindDomain O]
 whose residue fields have torsion unit groups, and `M` a regular proper model of
 `y² = x (x + 1) (x + u²)` over `O`. Then a nonzero multiple of the class of `{v, w} + {-1, h}` lies
 in the tame kernel of `M` if and only if `4 u ∈ O`. -/
-theorem toK2_projCandidate_mem_divisionHull_tameKernel_iff [(curve u).IsElliptic]
+theorem toK2_projCandidate_mem_divisionHull_tameKernel_iff
     (hO : ∀ p : HeightOneSpectrum O, IsMulTorsion (O ⧸ p.asIdeal)ˣ) :
     toK2 (projCandidate u) ∈ M.tameKernel.divisionHull ↔ IsLocalization.IsInteger O (4 * u) := by
   refine ⟨fun h ↦ ?_, fun h ↦ AddSubgroup.mem_divisionHull.2
@@ -182,7 +181,7 @@ theorem nonempty_integralCertificate_two_nsmul_projCandidate [(curve u).IsEllipt
 /-- If `4 u ∉ O`, and the residue fields of `O` have torsion unit groups, then no nonzero multiple
 of `α` has an integral certificate, relative to any regular proper model of
 `y² = x (x + 1) (x + u²)` over `O`. -/
-theorem isEmpty_integralCertificate_zsmul_projCandidate [(curve u).IsElliptic]
+theorem isEmpty_integralCertificate_zsmul_projCandidate
     (hO : ∀ p : HeightOneSpectrum O, IsMulTorsion (O ⧸ p.asIdeal)ˣ)
     (h : ¬ IsLocalization.IsInteger O (4 * u)) {m : ℤ} (hm : m ≠ 0) :
     IsEmpty (IntegralCertificate M (m • projCandidate u)) where
