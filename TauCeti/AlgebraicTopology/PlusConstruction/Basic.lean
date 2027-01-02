@@ -41,7 +41,9 @@ A smaller family of loops that generates `P` as a normal subgroup gives a space 
 cells.
 
 The predicate `ContinuousMap.IsPlusConstruction` requires, besides the kernel `P` on fundamental
-groups, that the map is acyclic. That `X → X⁺` is acyclic is not proved here.
+groups, that the map is acyclic. For a Hausdorff space `X` of CW type this is
+`TauCeti.PlusConstruction.isPlusConstruction_incl` in
+`TauCeti.AlgebraicTopology.PlusConstruction.Acyclic`.
 
 ## Main definitions
 

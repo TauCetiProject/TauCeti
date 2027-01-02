@@ -22,6 +22,8 @@ A commutative square of topological spaces whose top horizontal map is an embedd
 bottom horizontal map is injective is a pullback when the range of the top map is the preimage of
 the range of the bottom one. This range criterion is useful for geometric constructions presented
 as embedded open subspaces.
+Conversely, in a pullback square over an embedding the top horizontal map is an embedding
+(`CategoryTheory.IsPullback.isEmbedding_fst`).
 The restriction of a pullback square to subsets of its bases is a pullback square
 (`CategoryTheory.IsPullback.restrictPreimage`).
 The inverse image of a subset gives the pullback of its inclusion along a continuous map
@@ -120,6 +122,12 @@ namespace CategoryTheory.IsPullback
 universe u
 
 variable {E E' B B' : TopCat.{u}} {f : E ⟶ E'} {p : E ⟶ B} {p' : E' ⟶ B'} {g : B ⟶ B'}
+
+/-- **Embeddings are stable under base change**: in a pullback square of spaces over an embedding
+`g : B ⟶ B'`, the map `E ⟶ E'` is an embedding. -/
+theorem isEmbedding_fst (sq : IsPullback f p p' g) (hg : IsEmbedding g) : IsEmbedding f := by
+  rw [← sq.isoPullback_hom_fst]
+  exact (TopCat.fst_isEmbedding_of_right p' hg).comp (TopCat.homeoOfIso sq.isoPullback).isEmbedding
 
 /-- The restriction of a pullback square of spaces to subsets `S` and `S'` of the bases, where the
 map of bases carries `S` into `S'`, is a pullback square. -/

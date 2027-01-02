@@ -138,6 +138,14 @@ lemma toCubeBoundaryPairHom_fst_apply (p : RelGenLoop (Fin n) X)
     TopPair.Hom.fst (toCubeBoundaryPairHom p) z = p (z.down 0, Fin.tail z.down) :=
   (cubeBoundaryPairHom_fst_apply _ _ z).trans (congrArg p (cubeSplitHomeomorph_apply z.down))
 
+/-- A relative cube read on the disk `Dⁿ⁺¹` through `TauCeti.diskBoundaryPairToCube`. -/
+lemma diskBoundaryPairToCube_comp_toCubeBoundaryPairHom_fst_apply (p : RelGenLoop (Fin n) X)
+    (z : (diskBoundaryPair.{w} (n + 1)).fst) :
+    TopPair.Hom.fst (diskBoundaryPairToCube (n + 1) ≫ toCubeBoundaryPairHom p) z =
+      p (diskHomeomorphCube (n + 1) z 0, Fin.tail (diskHomeomorphCube (n + 1) z)) := by
+  rw [TopPair.Hom.fst_comp, ConcreteCategory.comp_apply, toCubeBoundaryPairHom_fst_apply,
+    diskBoundaryPairToCube_fst_apply_down]
+
 variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] (R : C)
 
 /-- **Maps of pairs out of the cube that are homotopic through maps of pairs induce the same map
@@ -198,6 +206,15 @@ lemma hurewicz_def (p : RelGenLoop (Fin n) X) :
     hurewicz R p = (singularHomologyCubeBoundaryPairIso R (n + 1)).inv ≫
       TopPair.singularHomologyMap (toCubeBoundaryPairHom p) R (n + 1) :=
   (rfl)
+
+/-- The relative Hurewicz class of a relative cube, in terms of the generator of
+`Hₙ₊₁(Dⁿ⁺¹, Sⁿ; R)`: the cube is read on the disk through `TauCeti.diskBoundaryPairToCube`. -/
+lemma hurewicz_eq_singularHomologyDiskBoundaryPairIso_inv_comp (p : RelGenLoop (Fin n) X) :
+    hurewicz R p = (singularHomologyDiskBoundaryPairIso R (n + 1)).inv ≫
+      TopPair.singularHomologyMap (diskBoundaryPairToCube (n + 1) ≫ toCubeBoundaryPairHom p) R
+        (n + 1) := by
+  rw [hurewicz_def, singularHomologyCubeBoundaryPairIso_inv, TopPair.singularHomologyMap_comp,
+    Category.assoc]
 
 /-- Homotopies through maps of the same pair preserve the relative Hurewicz class,
 without any condition on the basepoint followed during the homotopy. -/

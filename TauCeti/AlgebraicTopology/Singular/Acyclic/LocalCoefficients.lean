@@ -7,12 +7,14 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Acyclic.Map
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Basic
+public import TauCeti.Topology.CWComplex.Classical.CWType
 import TauCeti.AlgebraicTopology.FundamentalGroup.WeakHomotopyEquivalence
 import TauCeti.AlgebraicTopology.LocalCoefficient.UniversalCover
 import TauCeti.AlgebraicTopology.SemilocallySimplyConnected.CWComplex
 import TauCeti.AlgebraicTopology.Singular.Fibration.SimplyConnectedBase
 import TauCeti.AlgebraicTopology.Singular.Twisted.MapCoefficients
 import TauCeti.AlgebraicTopology.Singular.Twisted.QuotientCovering.QuasiIso
+import TauCeti.AlgebraicTopology.UniversalCover.PathComponent
 import TauCeti.Topology.Covering.Quotient.Pullback
 import TauCeti.Topology.CWComplex.Classical.DeltaGenerated
 
@@ -24,6 +26,9 @@ A map `f : X → Y` is acyclic if its homotopy fibres are acyclic spaces
 
 * If `Y` is simply connected, `f` is acyclic exactly when it induces isomorphisms on integral
   homology (`ContinuousMap.isAcyclicMap_iff_isIso_singularHomologyMap`).
+* If `Y` has CW type, `f` is acyclic exactly when its base change to every simply connected covering
+  `E → Y` induces isomorphisms on integral homology
+  (`ContinuousMap.isAcyclicMap_iff_forall_isCoveringMap`).
 * If `Y` is path-connected, `f` is acyclic exactly when it induces isomorphisms
   `Hₙ(X; f⁎L) ≅ Hₙ(Y; L)` for every ring `R`, every local coefficient system `L` of `R`-modules on
   `Y` and every `n` (`ContinuousMap.isAcyclicMap_iff_isIso_twistedHomologyMap`). It is enough to
@@ -103,6 +108,26 @@ theorem isAcyclicMap_iff_isIso_singularHomologyMap [SimplyConnectedSpace Y] (f :
   -- subspace of the points `p` with `endpoint f p = y`.
   exact (MappingPathFiber.endpointHomeomorph f y).toHomotopyEquiv.isAcyclicSpace_iff.2
     ((ContinuousMap.isAcyclicSpace_iff_of_isIso_singularHomologyMap _ key).2 inferInstance)
+
+/-- **Acyclicity is detected on simply connected coverings.** A map `f : X → Y` to a space of CW
+type is acyclic exactly when, for every covering `q : E → Y` with `E` simply connected, the
+projection `X ×_Y E → E` is an integral homology isomorphism. -/
+theorem isAcyclicMap_iff_forall_isCoveringMap [CWType Y] (f : C(X, Y)) :
+    f.IsAcyclicMap ↔ ∀ (E : TopCat.{u}) (q : E ⟶ TopCat.of Y) [SimplyConnectedSpace E],
+      IsCoveringMap q → ∀ n,
+        IsIso (((singularHomologyFunctor (ModuleCat.{u} (ULift.{u} ℤ)) n).obj
+          (ModuleCat.of (ULift.{u} ℤ) (ULift.{u} ℤ))).map
+            (TopCat.pullbackSnd (TopCat.ofHom f) q)) := by
+  have hsq (E : TopCat.{u}) (q : E ⟶ TopCat.of Y) (hq : IsCoveringMap q) :=
+    (CommSq.isHomotopyCartesian_iff _).1 <|
+      (TopCat.isPullback_pullbackSnd_pullbackFst (TopCat.ofHom f) q).flip.isHomotopyCartesian_of_bot
+        hq.mem_serreFibrations
+  refine ⟨fun hf E q _ hq ↦ (isAcyclicMap_iff_isIso_singularHomologyMap _).1
+    (hf.of_isHomotopyCartesian (hsq E q hq)), fun h ↦ isAcyclicMap_iff.2 fun y ↦ ?_⟩
+  obtain ⟨E, q, _, hq, e, rfl⟩ := CWType.exists_isCoveringMap_simplyConnectedSpace y
+  -- The homotopy fibre of `f` over `q e` is weakly equivalent to that of the projection over `e`.
+  exact ((isHomotopyCartesian_iff_forall_mappingPathFiber _).1 (hsq E q hq) e).isAcyclicSpace_iff.1
+    (isAcyclicMap_iff.1 ((isAcyclicMap_iff_isIso_singularHomologyMap _).2 (h E q hq)) e)
 
 /-- The characterization of acyclic maps by local coefficients over a path-connected CW complex, by
 passage to the universal cover. -/

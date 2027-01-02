@@ -9,7 +9,7 @@ public import Mathlib.CategoryTheory.Limits.HasExactLimitsOfShape
 public import TauCeti.AlgebraicTopology.Homotopy.Relative.Hurewicz
 public import TauCeti.AlgebraicTopology.Homotopy.Relative.TwoCellAttachment
 public import TauCeti.Topology.CWComplex.Abstract.TwoCellAttachment
-import TauCeti.AlgebraicTopology.Cellular.AttachCells
+import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.AttachCells
 
 /-!
 # The relative Hurewicz classes of attached 2-cells
@@ -54,18 +54,21 @@ variable {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A] (R : A)
 def cellPairMap (i : ι) : diskBoundaryPair.{w} 2 ⟶ (basedPair γ).pair :=
   diskBoundaryPairToCube 2 ≫ RelGenLoop.toCubeBoundaryPairHom (cellRelGenLoop γ i)
 
+/-- The definition of `cellPairMap`: the `i`-th 2-cell, as a relative cube, read on the disk. -/
+lemma cellPairMap_def (i : ι) :
+    cellPairMap γ i =
+      diskBoundaryPairToCube 2 ≫ RelGenLoop.toCubeBoundaryPairHom (cellRelGenLoop γ i) :=
+  (rfl)
+
 /-- On the disk, `cellPairMap γ i` is the characteristic map of the cell. -/
 @[simp]
 lemma cellPairMap_fst (i : ι) : TopPair.Hom.fst (cellPairMap γ i) = diskCell γ i := by
   ext z
-  rw [cellPairMap, TopPair.Hom.fst_comp]
+  rw [cellPairMap]
   -- The ambient space of the disk pair is `TopCat.disk 2`, and the coordinate `Fin.tail _ 0` of the
   -- square is the coordinate `1`, only up to unfolding, so the equations are composed as terms.
-  refine (RelGenLoop.toCubeBoundaryPairHom_fst_apply _ _).trans ?_
-  have hz := diskBoundaryPairToCube_fst_apply_down z
-  refine (cellRelGenLoop_apply γ i _).trans ?_
-  exact (congrArg (cell γ i) (Prod.ext (congrFun hz 0) (congrFun hz 1))).trans
-    (diskCell_apply γ i z).symm
+  exact (RelGenLoop.diskBoundaryPairToCube_comp_toCubeBoundaryPairHom_fst_apply _ z).trans <|
+    (cellRelGenLoop_apply γ i _).trans (diskCell_apply γ i z).symm
 
 /-- On the boundary circle, `cellPairMap γ i` is the attaching map of the cell. -/
 @[simp]
@@ -84,27 +87,18 @@ under the characteristic map of the cell. -/
 lemma hurewicz_cellRelGenLoop (i : ι) :
     RelGenLoop.hurewicz R (cellRelGenLoop γ i) =
       (singularHomologyDiskBoundaryPairIso R 2).inv ≫
-        TopPair.singularHomologyMap (cellPairMap γ i) R 2 := by
-  rw [RelGenLoop.hurewicz_def, singularHomologyCubeBoundaryPairIso_inv, cellPairMap,
-    TopPair.singularHomologyMap_comp, Category.assoc]
+        TopPair.singularHomologyMap (cellPairMap γ i) R 2 :=
+  RelGenLoop.hurewicz_eq_singularHomologyDiskBoundaryPairIso_inv_comp R _
 
 /-- **The attached 2-cells form a basis of the relative homology.** If `X` is Hausdorff and
 coproducts indexed by the cells are exact in the coefficient category, the relative Hurewicz
 classes `R ⟶ H₂(Y, X; R)` of the attached cells induce an isomorphism `∐ᵢ R ≅ H₂(Y, X; R)`. -/
 theorem isIso_sigmaDesc_hurewicz_cellRelGenLoop [T2Space X]
     [HasExactColimitsOfShape (Discrete ι) A] :
-    IsIso (Sigma.desc fun i ↦ RelGenLoop.hurewicz R (cellRelGenLoop γ i)) := by
-  -- By definition, the pair of `basedPair γ` is the pair of the cell attachment. So the general
-  -- theorem applies to `cellPairMap γ`, and at the end its conclusion is supplied as a term.
-  have := (attachCells γ).isIso_sigmaDesc_singularHomologyMap
-    isClosedEmbedding_incl.isEmbedding R (attachCellsEquiv γ).symm (cellPairMap γ)
+    IsIso (Sigma.desc fun i ↦ RelGenLoop.hurewicz R (cellRelGenLoop γ i)) :=
+  -- By definition, the pair of `basedPair γ` is the pair of the cell attachment.
+  (attachCells γ).isIso_sigmaDesc_hurewicz R isClosedEmbedding_incl.isEmbedding
+    (attachCellsEquiv γ).symm (b := fun _ ↦ x) (cellRelGenLoop γ)
     fun i ↦ (cellPairMap_fst γ i).trans (attachCells_cell γ i).symm
-  have h : (Sigma.desc fun i ↦ RelGenLoop.hurewicz R (cellRelGenLoop γ i)) =
-      Limits.Sigma.map (fun _ ↦ (singularHomologyDiskBoundaryPairIso R 2).inv) ≫
-        Sigma.desc fun i ↦ TopPair.singularHomologyMap (cellPairMap γ i) R 2 := by
-    ext i
-    simp [hurewicz_cellRelGenLoop]
-  rw [h]
-  exact IsIso.comp_isIso' inferInstance this
 
 end TauCeti.TwoCellAttachment
