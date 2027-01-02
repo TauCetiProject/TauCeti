@@ -85,6 +85,8 @@ basis `b` of `U`, and hence by `‖A‖ ^ Module.finrank 𝕜 U`. Equality holds
   `IsConformalMap.normDet_eq_norm_pow`, `ContinuousLinearMap.norm_apply_eq_of_normDet_eq_norm_pow`,
   `ContinuousLinearMap.normDet_eq_norm_pow_iff`: Hadamard's inequality for `normDet` and its
   conformality equality characterization.
+* `IsConformalMap.norm_det_eq_norm_pow`, `IsConformalMap.det_ne_zero`: the determinant of a
+  conformal endomorphism `A` has norm `‖A‖ ^ dim E`, and is nonzero.
 * `LinearMap.normDet_le_norm_apply_mul_of_norm_eq_one`: the directional Hadamard bound uses
   the norm of the image of one unit vector times a uniform unit-vector bound to the power
   `finrank - 1`.
@@ -483,6 +485,18 @@ theorem IsConformalMap.normDet_eq_norm_pow {A : E →L[𝕜] F} (hA : IsConforma
   nontriviality E
   obtain ⟨c, _, li, rfl⟩ := hA
   simp [norm_smul]
+
+/-- The determinant of a conformal endomorphism `A` has norm `‖A‖ ^ Module.finrank 𝕜 E`. -/
+theorem IsConformalMap.norm_det_eq_norm_pow {A : E →L[𝕜] E} (hA : IsConformalMap A) :
+    ‖A.det‖ = ‖A‖ ^ Module.finrank 𝕜 E := by
+  rw [← hA.normDet_eq_norm_pow, LinearMap.normDet_eq_norm_det]
+
+/-- A conformal endomorphism has nonzero determinant. -/
+theorem IsConformalMap.det_ne_zero {A : E →L[𝕜] E} (hA : IsConformalMap A) : A.det ≠ 0 := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · simp [ContinuousLinearMap.det, LinearMap.det_eq_one_of_subsingleton]
+  · rw [← norm_pos_iff, hA.norm_det_eq_norm_pow]
+    exact pow_pos (norm_pos_iff.2 hA.ne_zero) _
 
 /-- Equality `A.normDet = ‖A‖ ^ Module.finrank 𝕜 E` in Hadamard's inequality forces `A` to scale
 the norm of every vector by `‖A‖`. -/

@@ -27,8 +27,8 @@ on `X` is invariant under `τ` if two conditions hold.
 * The orbits are separated by a bounded lower semicontinuous integer function `r`, invariant under
   `H` and `τ`, together with an `H`-invariant map `q` to a zero-dimensional Hausdorff space which is
   continuous on each level set of `r`.
-* Each orbit contains a fixed point of `τ`, or a point at which `χ` is nontrivial on a compact
-  element of the stabilizer.
+* For each point `x`, either `τ` maps `x` to `s • x` with `χ s = 1`, or `χ` is nontrivial on a
+  compact element of the stabilizer of `x`.
 
 An orbit of the second kind carries no equivariant distribution. Neither condition says that `τ`
 preserves every orbit.
@@ -37,6 +37,8 @@ preserves every orbit.
 
 * `TauCeti.sub_congrLeftₗ_mem_eigendistributionKer`: under these conditions `f - f ∘ τ` lies in
   `TauCeti.eigendistributionKer X χ` for every test function `f`.
+* `TauCeti.sub_congrLeftₗ_mem_eigendistributionKer_of_forall_fiber`: this may be checked on the
+  fibres of a continuous map to a zero-dimensional Hausdorff space, invariant under `H` and `τ`.
 
 ## References
 
@@ -51,6 +53,33 @@ public section
 open Function LocallyConstant MulAction Representation Set TopologicalSpace
 
 namespace TauCeti
+
+section Restrict
+
+variable {k H X : Type*} [CommRing k] [Group H] [TopologicalSpace X] [MulAction H X]
+  [ContinuousConstSMul H X]
+
+/-- **Localization for an involution.** Let `q : X → Y` be a continuous map from an l-space to a
+zero-dimensional Hausdorff space, invariant under `H` and under a homeomorphism `τ` of `X`. If
+`f - f ∘ τ` lies in the eigendistribution kernel of each fibre of `q`, for every test function `f`
+on the fibre, then the same holds on `X`. The fibres are given as the `H`-stable subsets `F` with
+`x ∈ F ↔ q x = y`, together with the restriction `τF` of `τ` to `F`. -/
+theorem sub_congrLeftₗ_mem_eigendistributionKer_of_forall_fiber [T2Space X]
+    [WeaklyLocallyCompactSpace X] [TotallyDisconnectedSpace X] {χ : H →* kˣ} {τ : X ≃ₜ X}
+    {Y : Type*} [TopologicalSpace Y] [T2Space Y] [ZeroDimensionalSpace Y] {q : X → Y}
+    (hq : Continuous q) (hqH : ∀ (h : H) x, q (h • x) = q x) (hqτ : ∀ x, q (τ x) = q x)
+    (h : ∀ (y : Y) (F : SubMulAction H X) (τF : F ≃ₜ F), IsClosed (F : Set X) →
+      (∀ x, x ∈ F ↔ q x = y) → (∀ z, (τF z : X) = τ z) → ∀ f : compactlySupported k F k,
+        f - compactlySupported.congrLeftₗ k k τF f ∈ eigendistributionKer F χ)
+    (f : compactlySupported k X k) :
+    f - compactlySupported.congrLeftₗ k k τ f ∈ eigendistributionKer X χ := by
+  refine mem_eigendistributionKer_of_forall_restrict hq hqH fun y F hF hFm ↦ ?_
+  let τF : F ≃ₜ F := τ.subtype fun x ↦ by rw [hFm, hFm, hqτ]
+  rw [map_sub, coe_compactlySupportedRestrict,
+    compactlySupported.restrict_congrLeftₗ hF hF (τZ := τF) fun _ ↦ rfl]
+  exact h y F τF hF hFm (fun _ ↦ rfl) _
+
+end Restrict
 
 section Stratum
 
@@ -138,46 +167,30 @@ private theorem sub_congrLeftₗ_mem_of_forall_orbit {τ : X ≃ₜ X} {θ : H �
     {Y : Type*} [TopologicalSpace Y] [T2Space Y] [ZeroDimensionalSpace Y] {q : X → Y}
     (hq : Continuous q) (hqH : ∀ (h : H) x, q (h • x) = q x)
     (horb : ∀ x y, q x = q y → y ∈ orbit H x)
-    (h : ∀ x, (∃ y ∈ orbit H x, τ y = y) ∨
+    (h : ∀ x, (∃ s, χ s = 1 ∧ s • x = τ x) ∨
       ∃ L : CompactOpenSubgroup H, ∃ s ∈ L, s • x = x ∧ χ s ≠ 1)
     (f : compactlySupported k X k) :
     f - compactlySupported.congrLeftₗ k k τ f ∈ eigendistributionKer X χ := by
-  refine mem_eigendistributionKer_of_forall_fiber hq hqH fun y ↦ ?_
-  let F : SubMulAction H X := ⟨q ⁻¹' {y}, fun h x hx ↦ (hqH h x).trans hx⟩
-  have hFm {x : X} : x ∈ F ↔ q x = y := Iff.rfl
-  have hF : IsClosed (F : Set X) := isClosed_singleton.preimage hq
-  let ρ := compactlySupportedRestrict (R := k) (M := k) F hF
-  have hρ (f : compactlySupported k X k) (a : F) : (ρ f).val a = f.val a := by
-    rw [coe_compactlySupportedRestrict]
-    exact compactlySupported.restrict_apply hF f a
-  suffices H' : ρ (f - compactlySupported.congrLeftₗ k k τ f) ∈
-      eigendistributionKer F χ by
-    have hρs : Surjective ρ := compactlySupportedRestrict_surjective F hF
-    obtain ⟨d, hd, h'⟩ :=
-      (map_coinvariantsKer_charTwist_inv_eq_eigendistributionKer hρs).ge H'
-    rw [IntertwiningMap.toLinearMap_apply] at h'
-    refine ⟨d, eigendistributionKer_def X χ ▸ hd, fun x hx ↦ ?_⟩
-    have := congrArg (fun g ↦ g.val (⟨x, hFm.2 hx⟩ : F)) h'
-    exact (hρ _ _).symm.trans (this.symm.trans (hρ _ _))
+  refine mem_eigendistributionKer_of_forall_restrict hq hqH fun y F hF hFm ↦ ?_
   rcases (F : Set X).eq_empty_or_nonempty with he | ⟨x, hx⟩
   · convert zero_mem (eigendistributionKer F χ)
     exact compactlySupported.ext fun z ↦ (he.subset z.property).elim
   have : LocallyCompactSpace F := hF.isClosedEmbedding_subtypeVal.locallyCompactSpace
+  have hxy : q x = y := (hFm x).1 hx
+  have horbF {a : X} (ha : a ∈ F) : a ∈ orbit H x := horb x a (hxy.trans ((hFm a).1 ha).symm)
   have : IsPretransitive H F := ⟨fun a b ↦ by
-    obtain ⟨g, hg⟩ := horb a b ((hFm.1 a.property).trans (hFm.1 b.property).symm)
+    obtain ⟨g, hg⟩ := horb a b (((hFm _).1 a.property).trans ((hFm _).1 b.property).symm)
     exact ⟨g, Subtype.ext hg⟩⟩
-  rcases h x with ⟨z, ⟨g, rfl⟩, hz⟩ | ⟨L, s, hs, hsx, hχs⟩
-  · have hzF : g • x ∈ F := F.smul_mem g hx
-    have hτF (a : X) (ha : a ∈ F) : τ a ∈ F := by
-      obtain ⟨b, rfl⟩ := horb _ a ((hFm.1 hzF).trans (hFm.1 ha).symm)
-      exact (hτ b _).trans (congrArg _ hz) ▸ F.smul_mem (θ b) hzF
+  rcases h x with ⟨s, hs, hsx⟩ | ⟨L, s, hs, hsx, hχs⟩
+  · have hτF (a : X) (ha : a ∈ F) : τ a ∈ F := by
+      obtain ⟨b, rfl⟩ := horbF ha
+      exact (hτ b x).trans (congrArg _ hsx.symm) ▸ F.smul_mem (θ b) (F.smul_mem s hx)
     let τF : F ≃ₜ F := τ.subtype fun a ↦ ⟨hτF a, fun ha ↦ hττ a ▸ hτF _ ha⟩
-    have := sub_congrLeftₗ_mem_eigendistributionKer_of_isPretransitive (k := k) (τ := τF)
-      (fun a ↦ Subtype.ext (hττ a)) (fun h a ↦ Subtype.ext (hτ h a)) hθ (x := ⟨g • x, hzF⟩)
-      (Subtype.ext hz) (ρ f)
-    convert this using 1
-    rw [map_sub, sub_right_inj]
-    exact compactlySupported.ext fun a ↦ by simp [hρ, τF]
+    rw [map_sub, coe_compactlySupportedRestrict,
+      compactlySupported.restrict_congrLeftₗ hF hF (τZ := τF) fun _ ↦ rfl]
+    exact sub_congrLeftₗ_mem_eigendistributionKer_of_isPretransitive (k := k) (τ := τF)
+      (fun a ↦ Subtype.ext (hττ a)) (fun h a ↦ Subtype.ext (hτ h a)) hθ hs (x := ⟨x, hx⟩)
+      (Subtype.ext hsx) _
   · rw [eigendistributionKer_eq_top_of_smul_eq_of_ne_one hs (x := (⟨x, hx⟩ : F))
       (Subtype.ext hsx) hχs]
     trivial
@@ -189,8 +202,11 @@ involution of `X` with `τ (h • x) = θ h • τ x`, where `θ` preserves `χ`
 * `r : X → ℕ` is bounded, lower semicontinuous, and invariant under `H` and `τ`;
 * `q : X → Y` is `H`-invariant, and continuous on each level set of `r`;
 * two points with the same values of `r` and `q` lie in one orbit;
-* each `x` either has a fixed point of `τ` in its orbit, or is fixed by an element `s` of a compact
-  open subgroup with `χ s ≠ 1`.
+* for each `x`, either `τ x = s • x` for an element `s` with `χ s = 1`, or `x` is fixed by an
+  element `s` of a compact open subgroup with `χ s ≠ 1`.
+
+The first alternative holds if the orbit of `x` contains a fixed point `g • x` of `τ`, with
+`s = (θ g)⁻¹ * g`.
 
 Then `f - f ∘ τ` lies in the eigendistribution kernel for every test function `f`, so that every
 `χ`-equivariant distribution on `X` is invariant under `τ`. -/
@@ -201,7 +217,7 @@ theorem sub_congrLeftₗ_mem_eigendistributionKer {τ : X ≃ₜ X} {θ : H → 
     {Y : Type*} [TopologicalSpace Y] [T2Space Y] [ZeroDimensionalSpace Y] {q : X → Y}
     (hq : ∀ m, ContinuousOn q (r ⁻¹' {m})) (hqH : ∀ (h : H) x, q (h • x) = q x)
     (horb : ∀ x y, r x = r y → q x = q y → y ∈ orbit H x)
-    (h : ∀ x, (∃ y ∈ orbit H x, τ y = y) ∨
+    (h : ∀ x, (∃ s, χ s = 1 ∧ s • x = τ x) ∨
       ∃ L : CompactOpenSubgroup H, ∃ s ∈ L, s • x = x ∧ χ s ≠ 1)
     (f : compactlySupported k X k) :
     f - compactlySupported.congrLeftₗ k k τ f ∈ eigendistributionKer X χ := by
@@ -242,8 +258,7 @@ theorem sub_congrLeftₗ_mem_eigendistributionKer {τ : X ≃ₜ X} {θ : H → 
       (fun h a ↦ hqH h a) (fun a b hab ↦ ?_) (fun a ↦ (h a).imp ?_ ?_) f
     · obtain ⟨g, hg⟩ := horb a b ((hZ.1 a.property).trans (hZ.1 b.property).symm) hab
       exact ⟨g, Subtype.ext hg⟩
-    · rintro ⟨_, ⟨g, rfl⟩, hy⟩
-      exact ⟨g • a, ⟨g, rfl⟩, Subtype.ext hy⟩
+    · exact fun ⟨s, hs, hsa⟩ ↦ ⟨s, hs, Subtype.ext hsa⟩
     · rintro ⟨L, s, hs, hsa, hχs⟩
       exact ⟨L, s, hs, Subtype.ext hsa, hχs⟩
 

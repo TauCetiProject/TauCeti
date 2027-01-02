@@ -128,6 +128,12 @@ theorem coeff_laguerre_self_ne_zero [Nontrivial R] (α : R) (n : ℕ) :
   rw [coeff_laguerre_self, map_ne_zero_iff _ (algebraMap ℚ R).injective]
   exact div_ne_zero (pow_ne_zero _ (neg_ne_zero.2 one_ne_zero)) (by positivity)
 
+/-- Every generalized Laguerre polynomial over a nontrivial ring is nonzero. -/
+theorem laguerre_ne_zero [Nontrivial R] (α : R) (n : ℕ) : laguerre α n ≠ 0 := by
+  intro h
+  apply coeff_laguerre_self_ne_zero α n
+  rw [h, coeff_zero]
+
 /-- `Lₙ^{(α)}` has natural degree `n` for every value of the parameter `α`. -/
 @[simp]
 theorem natDegree_laguerre [Nontrivial R] (α : R) (n : ℕ) : (laguerre α n).natDegree = n :=

@@ -48,18 +48,21 @@ For any conservative map `T`, Poincaré recurrence also implies that any null-me
 satisfying `h ≤ᵐ[μ] h ∘ T` is almost everywhere `T`-invariant
 (`MeasureTheory.Conservative.comp_ae_eq_of_ae_le_comp`).
 
-The inverse of a conservative automorphism is conservative when it is nonsingular
-(`MeasureTheory.Conservative.symm`), and the Birkhoff sums of a function that is positive almost
-everywhere diverge almost everywhere under a conservative map
-(`MeasureTheory.Conservative.ae_tendsto_birkhoffSum_atTop`).
+The inverse of a conservative automorphism is conservative
+(`MeasureTheory.Conservative.symm`), and the Birkhoff sums of a real function that is almost
+everywhere measurable and almost everywhere positive tend to `∞` almost everywhere under a
+conservative map (`MeasureTheory.Conservative.ae_tendsto_birkhoffSum_atTop`).
 
-For a projection from a second-countable subspace, `Conservative.ae_exists_lift_return`
-gives recurrent lifts near every point of almost every fiber. The proof adapts
-Mathlib's `Conservative.ae_frequently_mem_of_mem_nhds` to images of basis elements.
+For a projection from a second-countable subspace that maps relatively open sets to null-measurable
+sets, `Conservative.ae_exists_lift_return` gives recurrent lifts near every point of almost every
+fiber. The proof adapts Mathlib's `Conservative.ae_frequently_mem_of_mem_nhds` to images of basis
+elements.
 
-For almost every starting point, `Conservative.ae_innerLimit_subset_closure` puts the
-inner limit of a measurable family of sets along the orbit in the closure of its initial
-value. Suppose the linear endomorphism `F` maps `D x` into `D (T x)` for almost every `x`,
+Let `T` be conservative. For almost every starting point,
+`Conservative.ae_innerLimit_subset_closure` puts the inner limit along the orbit of a measurable
+family of subsets of a second-countable space in the closure of its initial value. Measurability
+of a family `D` means here that for each open set `U` the set of `x` for which `D x` meets `U` is
+null-measurable. Suppose the linear endomorphism `F` maps `D x` into `D (T x)` for almost every `x`,
 where `T` is conservative and `D` is a measurable family of submodules. If almost every
 `D x` is closed, `Conservative.ae_innerLimit_map_pow_subset` gives an inclusion for almost
 every `x`. The inner limit of the images of `D x` under `F ^ n` lies in `D x`.
@@ -81,31 +84,6 @@ open Filter Set
 
 namespace MeasureTheory.Conservative
 
-section Neighborhoods
-
-open TopologicalSpace
-open scoped Topology
-
-variable {Y : Type*} [TopologicalSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y]
-  [SecondCountableTopology Y] {ν : Measure Y} {T : Y → Y}
-
-/-- Almost every point of a null-measurable set returns to that set in every
-neighborhood of the point. -/
-theorem ae_frequently_mem_inter (hT : Conservative T ν) {Q : Set Y}
-    (hQ : NullMeasurableSet Q ν) :
-    ∀ᵐ y ∂ν, y ∈ Q → ∀ V ∈ 𝓝 y, ∃ᶠ n in atTop, T^[n] y ∈ Q ∩ V := by
-  -- Apply the argument of Mathlib’s `Conservative.ae_frequently_mem_of_mem_nhds` to `Q ∩ W`.
-  have h : ∀ᵐ y ∂ν, ∀ W ∈ countableBasis Y, y ∈ Q ∩ W →
-      ∃ᶠ n in atTop, T^[n] y ∈ Q ∩ W := by
-    rw [ae_ball_iff (countable_countableBasis Y)]
-    exact fun W hW ↦ hT.ae_mem_imp_frequently_image_mem
-      (hQ.inter (isOpen_of_mem_countableBasis hW).measurableSet.nullMeasurableSet)
-  filter_upwards [h] with y hy hyQ V hV
-  obtain ⟨W, hW, hyW, hWV⟩ := (isBasis_countableBasis Y).mem_nhds_iff.mp hV
-  exact (hy W hW ⟨hyQ, hyW⟩).mono fun _ hn ↦ ⟨hn.1, hWV hn.2⟩
-
-end Neighborhoods
-
 section OpenPos
 
 variable {α : Type*} [MeasurableSpace α] [TopologicalSpace α] [OpensMeasurableSpace α]
@@ -121,17 +99,28 @@ theorem exists_mem_frequently_iterate_mem_of_isOpen (hf : Conservative f μ) (hU
 
 end OpenPos
 
-/-- The inverse of a conservative automorphism is conservative, provided that it maps no set of
-positive measure into a null set. -/
-theorem symm {α : Type*} [MeasurableSpace α] {μ : Measure α} {e : α ≃ᵐ α} (he : Conservative e μ)
-    (hq : QuasiMeasurePreserving e.symm μ μ) : Conservative e.symm μ := by
+/-- The inverse of a conservative automorphism is conservative. In particular the inverse maps no
+set of positive measure into a null set. -/
+theorem symm {α : Type*} [MeasurableSpace α] {μ : Measure α} {e : α ≃ᵐ α}
+    (he : Conservative e μ) : Conservative e.symm μ := by
+  have hq : QuasiMeasurePreserving e.symm μ μ := by
+    refine ⟨e.symm.measurable.aemeasurable, .mk fun s hs h0 ↦ ?_⟩
+    rw [Measure.map_apply e.symm.measurable hs]
+    by_contra hne
+    -- the returns of `e.symm ⁻¹' s` to itself pass through the null set `s`
+    obtain ⟨m, hm, h⟩ := he.exists_gt_measure_inter_ne_zero
+      (e.symm.measurable hs).nullMeasurableSet hne 0
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm.ne'
+    refine h (measure_mono_null (fun x hx ↦ ?_)
+      ((he.toQuasiMeasurePreserving.iterate k).preimage_null h0))
+    simpa only [mem_preimage, Function.iterate_succ_apply', e.symm_apply_apply] using hx.2
   refine ⟨hq, fun s hs h0 ↦ ?_⟩
   obtain ⟨x, hx, m, hm, hmx⟩ := he.exists_mem_iterate_mem' hs h0
   refine ⟨e^[m] x, hmx, m, hm, ?_⟩
   rwa [Function.LeftInverse.iterate e.symm_apply_apply m x]
 
-/-- The Birkhoff sums of an almost everywhere positive function under a conservative map diverge
-almost everywhere. -/
+/-- The Birkhoff sums of a real function that is almost everywhere measurable and almost everywhere
+positive tend to `∞` almost everywhere under a conservative map. -/
 theorem ae_tendsto_birkhoffSum_atTop {α : Type*} [MeasurableSpace α] {μ : Measure α} {f : α → α}
     (hf : Conservative f μ) {g : α → ℝ} (hg : AEMeasurable g μ) (hpos : ∀ᵐ x ∂μ, 0 < g x) :
     ∀ᵐ x ∂μ, Tendsto (fun n ↦ birkhoffSum f g n x) atTop atTop := by
@@ -175,8 +164,9 @@ theorem comp_ae_eq_of_ae_le_comp {α β : Type*} [MeasurableSpace α] {μ : Meas
 open TopologicalSpace
 open scoped Topology
 
-/-- For almost every base point, each of its lifts in `M` is a limit of lifts
-of returns at times tending to infinity. Only the subspace `M` needs a countable basis. -/
+/-- Let `T` be conservative, and let `π` map every relatively open subset of `M` to a
+null-measurable set. For almost every base point, each of its lifts in `M` is a limit of lifts in
+`M` of returns at times tending to infinity. Only the subspace `M` needs a countable basis. -/
 theorem ae_exists_lift_return {G X : Type*} [TopologicalSpace G] [MeasurableSpace X]
     {π : G → X} {M : Set G} [SecondCountableTopology M] {ν : Measure X}
     (hπ : ∀ V, IsOpen V → NullMeasurableSet (π '' (M ∩ V)) ν)
@@ -205,6 +195,20 @@ theorem ae_exists_lift_return {G X : Type*} [TopologicalSpace G] [MeasurableSpac
   obtain ⟨n, hn, b, hb, ht⟩ := TauCeti.mem_outerLimit_iff_exists_seq.mp ho
   exact ⟨n, Subtype.val ∘ b, hn.tendsto_atTop, (continuous_subtypeVal.tendsto _).comp ht,
     fun i ↦ ⟨(b i).property, hb i⟩⟩
+
+/-- On a space with measurable open sets, let `Q` be a null-measurable set whose subspace topology
+has a countable basis. Almost every point of `Q` returns under a conservative map infinitely often
+to `Q` in every neighborhood of the point. -/
+theorem ae_frequently_mem_inter {Y : Type*} [TopologicalSpace Y] [MeasurableSpace Y]
+    [OpensMeasurableSpace Y] {ν : Measure Y} {T : Y → Y} (hT : Conservative T ν) {Q : Set Y}
+    [SecondCountableTopology Q] (hQ : NullMeasurableSet Q ν) :
+    ∀ᵐ y ∂ν, y ∈ Q → ∀ V ∈ 𝓝 y, ∃ᶠ n in atTop, T^[n] y ∈ Q ∩ V := by
+  have hπ (V : Set Y) (hV : IsOpen V) : NullMeasurableSet (id '' (Q ∩ V)) ν := by
+    simpa only [image_id] using hQ.inter hV.measurableSet.nullMeasurableSet
+  filter_upwards [hT.ae_exists_lift_return hπ] with y hy hyQ V hV
+  obtain ⟨n, b, hn, hb, h⟩ := hy y hyQ rfl
+  exact hn.frequently ((hb.eventually_mem hV).mono fun i hi ↦
+    (h i).2 ▸ ⟨(h i).1, hi⟩).frequently
 
 end MeasureTheory.Conservative
 
@@ -271,7 +275,8 @@ theorem ae_innerLimit_subset_closure (ht : Conservative T μ) {D : X → Set E}
   obtain ⟨n, h₁, w, hw, hU'⟩ := ((hrx U hu hmiss).and_eventually hit).exists
   exact h₁ ⟨w, hU', hw⟩
 
-/-- Let `T` be conservative. Suppose that the linear endomorphism `F` maps `D x` into
+/-- Let `T` be conservative, and let `D` be a family of submodules of a module with a
+second-countable topology. Suppose that the linear endomorphism `F` maps `D x` into
 `D (T x)` for almost every `x`. Assume that the family `D` has measurable hitting sets
 up to null sets and that almost every `D x` is closed. Then for almost every `x`,
 the inner limit of the images of `D x` under `F ^ n` lies in `D x`. -/

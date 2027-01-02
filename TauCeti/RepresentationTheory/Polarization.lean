@@ -65,6 +65,8 @@ nondegenerate form on a finite-dimensional space, by `LinearMap.BilinForm.toDual
 * `Representation.IsPolarization.flip`: the transpose of a polarization is a polarization.
 * `Representation.IsPolarization.smul` and `Representation.IsPolarization.congr`: unit multiples
   of a polarization, and its transport along an equivalence of representations, are polarizations.
+* `Representation.IsPolarization.exists_intertwiningMap_forall_apply_eq`: a form satisfying the
+  polarization identity differs from a perfect polarization by an endomorphism commuting with `ρ`.
 * `Representation.IsPolarization.exists_eq_smul_of_isIntertwiningMap`: uniqueness of polarizations
   up to a scalar.
 * `Representation.IsPolarization.exists_mul_self_eq_one_and_flip_eq_smul` and
@@ -274,19 +276,16 @@ variable {A H V : Type*} [CommRing A] [Group H] {G : Subgroup H} [G.Normal]
 
 namespace IsPolarization
 
-/-- **Uniqueness of polarizations up to a scalar.** Suppose every endomorphism of `V` commuting
-with `ρ` is a scalar, and `Φ` is a `ψ`-polarization of `ρ` whose right map `V → V^∨` is
-surjective. Then every bilinear form `Φ'` whose right map intertwines `ρᶜ` with `ψ ⊗ ρ^∨` is a
-scalar multiple of `Φ` (Skinner–Urban, §4.2.2). -/
-theorem exists_eq_smul_of_isIntertwiningMap (h : IsPolarization ρ c ψ Φ)
-    (hΦ : Function.Surjective Φ.flip)
-    (hρ : Function.Surjective (algebraMap A (IntertwiningMap ρ ρ))) {Φ' : BilinForm A V}
+/-- **Comparison of two forms.** Suppose `Φ` is a `ψ`-polarization of `ρ` whose right map
+`V → V^∨` is surjective. Then every bilinear form `Φ'` whose right map intertwines `ρᶜ` with
+`ψ ⊗ ρ^∨` is `Φ'(v, w) = Φ(v, f w)` for an endomorphism `f` commuting with `ρ`. -/
+theorem exists_intertwiningMap_forall_apply_eq (h : IsPolarization ρ c ψ Φ)
+    (hΦ : Function.Surjective Φ.flip) {Φ' : BilinForm A V}
     (h' : IsIntertwiningMap (ρ.comp (MulAut.conjNormal c).toMonoidHom)
       (charTwist (ψ.comp G.subtype) ρ.dual) Φ'.flip) :
-    ∃ a : A, Φ' = a • Φ := by
+    ∃ f : IntertwiningMap ρ ρ, ∀ v w, Φ' v w = Φ v (f w) := by
   have hinj : Function.Injective Φ.flip :=
     LinearMap.ker_eq_bot.mp (LinearMap.separatingRight_iff_flip_ker_eq_bot.mp h.nondegenerate.2)
-  -- The endomorphism `f = Φ^♭⁻¹ ∘ Φ'^♭` satisfies `Φ'(v, w) = Φ(v, f w)` and commutes with `ρ`.
   obtain ⟨f, hf⟩ : ∃ f : V →ₗ[A] V, ∀ w, Φ.flip (f w) = Φ'.flip w :=
     let e := LinearEquiv.ofBijective Φ.flip ⟨hinj, hΦ⟩
     ⟨e.symm.toLinearMap ∘ₗ Φ'.flip, fun _ ↦ e.apply_symm_apply _⟩
@@ -297,14 +296,21 @@ theorem exists_eq_smul_of_isIntertwiningMap (h : IsPolarization ρ c ψ Φ)
     have h₂ := h.isIntertwiningMap.isIntertwining g (f w)
     simp only [MonoidHom.coe_comp, Function.comp_apply, MulEquiv.coe_toMonoidHom] at h₁ h₂
     rw [LinearMap.comp_apply, LinearMap.comp_apply, h₂, hf, hf, h₁]
-  obtain ⟨a, ha⟩ := hρ ⟨f, hcomm⟩
-  have hfa : ∀ w, f w = a • w := fun w ↦ by
-    simpa using (congr_arg (fun F : IntertwiningMap ρ ρ ↦ F w) ha).symm
-  refine ⟨a, LinearMap.ext₂ fun v w ↦ ?_⟩
-  have := LinearMap.congr_fun (hf w) v
-  rw [LinearMap.BilinForm.flip_apply, LinearMap.BilinForm.flip_apply, hfa, map_smul,
-    smul_eq_mul] at this
-  simp [← this]
+  exact ⟨⟨f, hcomm⟩, fun v w ↦ (LinearMap.congr_fun (hf w) v).symm⟩
+
+/-- **Uniqueness of polarizations up to a scalar.** Suppose every endomorphism of `V` commuting
+with `ρ` is a scalar, and `Φ` is a `ψ`-polarization of `ρ` whose right map `V → V^∨` is
+surjective. Then every bilinear form `Φ'` whose right map intertwines `ρᶜ` with `ψ ⊗ ρ^∨` is a
+scalar multiple of `Φ` (Skinner–Urban, §4.2.2). -/
+theorem exists_eq_smul_of_isIntertwiningMap (h : IsPolarization ρ c ψ Φ)
+    (hΦ : Function.Surjective Φ.flip)
+    (hρ : Function.Surjective (algebraMap A (IntertwiningMap ρ ρ))) {Φ' : BilinForm A V}
+    (h' : IsIntertwiningMap (ρ.comp (MulAut.conjNormal c).toMonoidHom)
+      (charTwist (ψ.comp G.subtype) ρ.dual) Φ'.flip) :
+    ∃ a : A, Φ' = a • Φ := by
+  obtain ⟨f, hf⟩ := h.exists_intertwiningMap_forall_apply_eq hΦ h'
+  obtain ⟨a, rfl⟩ := hρ f
+  exact ⟨a, LinearMap.ext₂ fun v w ↦ by simp [hf]⟩
 
 /-- **The sign of a polarization.** If every endomorphism commuting with `ρ` is a scalar and `Φ` is
 a perfect `ψ`-polarization of `ρ` on a nonzero free module, with `c * c = 1`, then `Φᵗ = a Φ` for

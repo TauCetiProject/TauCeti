@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.ConstantExtension.LinearDisjoint
 public import TauCeti.FieldTheory.Separable.Regular
+public import TauCeti.RingTheory.TensorProduct.Basic
 public import TauCeti.RingTheory.TensorProduct.FractionRing
 
 /-!

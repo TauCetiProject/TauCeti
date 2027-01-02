@@ -16,13 +16,14 @@ import TauCeti.Analysis.Normed.Ring.Basic
 This file defines when a continuous representation preserves a real or complex inner product. It
 characterizes unitarity through norm preservation, isometries, and Mathlib's `unitary` submonoid of
 continuous linear operators, and records the basic inner-product identities, the coefficient bound,
-and that unitarity passes to restrictions. For a group, each action map of a unitary representation
-is bundled as a linear isometric equivalence, `IsUnitary.toLinearIsometryEquiv`, and the adjoint of
-an intertwining map between unitary representations intertwines them in the reverse direction,
-`ContIntertwiningMap.adjoint`. The product of a word whose letters each move a vector by at most
-`m` moves it by at most the length of the word times `m` (`IsUnitary.norm_map_list_prod_sub_le`),
-and a unitary group representation moves a vector by `g⁻¹` as much as by `g`
-(`IsUnitary.norm_map_inv_sub`).
+and that unitarity passes to restrictions. Pairing with an invariant vector is constant along
+orbits (`IsUnitary.inner_apply_of_mem_invariants`). For a group, each action map of a unitary
+representation is bundled as a linear isometric equivalence, `IsUnitary.toLinearIsometryEquiv`, and
+the adjoint of an intertwining map between unitary representations intertwines them in the reverse
+direction, `ContIntertwiningMap.adjoint`. The product of a word whose letters each move a vector by
+at most `m` moves it by at most the length of the word times `m`
+(`IsUnitary.norm_map_list_prod_sub_le`), and a unitary group representation moves a vector by `g⁻¹`
+as much as by `g` (`IsUnitary.norm_map_inv_sub`).
 
 The operator-norm displacement `‖π g - 1‖` of a unitary representation is subadditive
 (`IsUnitary.norm_map_mul_sub_one_le`). For a group it satisfies `‖π (a⁻¹ * b) - 1‖ = ‖π b - π a‖`
@@ -84,6 +85,13 @@ variable {π : ContRepresentation 𝕜 G V}
 theorem inner_map_map (hπ : IsUnitary π) (g : G) (v w : V) :
     ⟪π g v, π g w⟫_𝕜 = ⟪v, w⟫_𝕜 :=
   hπ g v w
+
+/-- The inner product with an invariant vector is constant along the orbits of a unitary
+representation. -/
+theorem inner_apply_of_mem_invariants (hπ : IsUnitary π) {w : V} (hw : w ∈ π.invariants) (g : G)
+    (v : V) : ⟪w, π g v⟫_𝕜 = ⟪w, v⟫_𝕜 := by
+  conv_lhs => rw [← hw g]
+  exact hπ.inner_map_map g w v
 
 /-- Every action map of a unitary representation preserves norms. -/
 @[simp]

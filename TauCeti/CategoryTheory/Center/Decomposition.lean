@@ -376,6 +376,19 @@ lemma imageι_imageπ_of_ne {i j : I} (hij : i ≠ j) (X : C) :
   (isIdentityOn_image (he.idem i) X).eq_zero_of_mul_eq_zero (isIdentityOn_image (he.idem j) X)
     (he.ortho hij) _
 
+/-- The object `X` with the projections to the images of the idempotents and the inclusions of these
+images, as a bicone. -/
+@[expose, simps]
+noncomputable def imageBicone (X : C) : Bicone fun i ↦ image (he.idem i) X where
+  pt := X
+  π i := imageπ (he.idem i) X
+  ι i := imageι (he.idem i) X
+  ι_π i j := by
+    split_ifs with hij
+    · subst hij
+      simp
+    · exact imageι_imageπ_of_ne he hij X
+
 /-- The components of a sum of morphisms between the images of the idempotents. -/
 private lemma imageι_comp_sum_comp_imageπ [Fintype I] {X Y : C}
     (g : ∀ i, image (he.idem i) X ⟶ image (he.idem i) Y) (j : I) :
@@ -457,31 +470,19 @@ instance faithful_decompositionFunctor :
       ← sum_imageπ_imageFunctor_map_hom_imageι he g]
     simp only [h]
 
-/-- The object `X` with the projections to the images of the idempotents and the inclusions of these
-images, as a bicone. -/
-@[expose, simps]
-noncomputable def imageBicone (X : C) : Bicone fun i ↦ image (he.idem i) X where
-  pt := X
-  π i := imageπ (he.idem i) X
-  ι i := imageι (he.idem i) X
-  ι_π i j := by
-    split_ifs with hij
-    · subst hij
-      simp
-    · exact imageι_imageπ_of_ne he.toOrthogonalIdempotents hij X
-
 /-- An object is a biproduct of the images of the idempotents on it. -/
-noncomputable def isBilimitImageBicone (X : C) : (imageBicone he X).IsBilimit :=
+noncomputable def isBilimitImageBicone (X : C) :
+    (imageBicone he.toOrthogonalIdempotents X).IsBilimit :=
   have h : ∑ i, imageπ (he.idem i) X ≫ imageι (he.idem i) X = 𝟙 X := by
     simp only [imageπ_imageι]
     rw [← app_sum, he.complete, app_one]
-  -- The point of `imageBicone he X` is `X`, so `h` is the condition on the bicone.
+  -- The point of the bicone is `X`, so `h` is the condition on the bicone.
   isBilimitOfTotal _ h
 
 /-- The images of the idempotents on an object have a biproduct. This is not an instance, because
 instance search cannot find the hypothesis `he`. -/
 lemma hasBiproduct_image (X : C) : HasBiproduct fun i ↦ image (he.idem i) X :=
-  .mk ⟨imageBicone he X, isBilimitImageBicone he X⟩
+  .mk ⟨imageBicone he.toOrthogonalIdempotents X, isBilimitImageBicone he X⟩
 
 /-- An object is isomorphic to the biproduct of the images of the idempotents on it. -/
 noncomputable def isoBiproductImage (X : C) :

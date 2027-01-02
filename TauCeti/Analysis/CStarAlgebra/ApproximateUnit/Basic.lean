@@ -30,6 +30,10 @@ the convergence `e * a → a` is uniform for `a` in a compact set
 `e * α_r(b) → α_r(b)` uniformly along a compact set of group elements `r` for a continuous action
 `α`, as needed for approximate units of twisted convolution algebras.
 
+`IsClosed.mem_of_forall_mem_mul_mul_mem` tests membership in a closed subspace on
+two-sided products with factors from sets of dense span, applying
+`IsClosed.mem_of_forall_mem_mul_mul_mem_of_isApproximateUnit` to the increasing approximate unit.
+
 `TauCeti.CStarAlgebra.norm_mul_star_sub_star_sq_le` is the estimate for a positive contraction `e`
 that drives the approximate-unit argument showing that closed two-sided ideals are self-adjoint and
 that `x * e → x` along an increasing approximate unit of a closed `⋆`-subalgebra `B` containing
@@ -173,6 +177,18 @@ theorem map {l : Filter A} (hl : l.IsIncreasingApproximateUnit) (f : F)
 end Map
 
 end Filter.IsIncreasingApproximateUnit
+
+variable {A : Type*} [NonUnitalCStarAlgebra A] in
+/-- In a C⋆-algebra, testing two-sided products on sets of dense linear span suffices
+to detect membership in a closed subspace. -/
+theorem IsClosed.mem_of_forall_mem_mul_mul_mem {K : Submodule ℂ A} (hK : IsClosed (K : Set A))
+    {s t : Set A} (hs : Dense (Submodule.span ℂ s : Set A))
+    (ht : Dense (Submodule.span ℂ t : Set A)) {a : A}
+    (h : ∀ c ∈ s, ∀ d ∈ t, c * a * d ∈ K) : a ∈ K := by
+  let := CStarAlgebra.spectralOrder A
+  have := CStarAlgebra.spectralOrderedRing A
+  exact hK.mem_of_forall_mem_mul_mul_mem_of_isApproximateUnit
+    (CStarAlgebra.increasingApproximateUnit A).toIsApproximateUnit hs ht h
 
 namespace TauCeti.CStarAlgebra
 

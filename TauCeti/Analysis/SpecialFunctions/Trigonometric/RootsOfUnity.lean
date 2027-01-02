@@ -21,7 +21,8 @@ the discrete orthogonality relations
 which diagonalize real circulant matrices such as the adjacency matrix of a cycle graph. It
 also records the extreme real parts of the `n`-th roots of unity: `cos (2π / n)` is the largest
 one for a root other than `1` and is less than `1` for `n ≥ 2`, and for odd `n` every
-`cos (2π k / n)` is at least `-cos (π / n)`, the value at `k = (n ± 1) / 2`.
+`cos (2π k / n)` is at least `-cos (π / n)`, the value at `k = (n ± 1) / 2`. For `n = 7` the number
+`cos (π / n)` is a root of an explicit cubic.
 
 ## Main results
 
@@ -31,6 +32,7 @@ one for a root other than `1` and is less than `1` for `n ≥ 2`, and for odd `n
 * `Real.cos_two_pi_div_lt_one`: `cos (2π / n) < 1` for `n ≥ 2`.
 * `Real.cos_two_pi_mul_div_le_cos_two_pi_div`: `cos (2π k / n) ≤ cos (2π / n)` unless `n ∣ k`.
 * `Real.neg_cos_pi_div_le_cos_two_pi_mul_div`: for odd `n`, `-cos (π / n) ≤ cos (2π k / n)`.
+* `Real.cubic_root_cos_pi_div_seven`: `cos (π / 7)` is a root of `8 x ^ 3 - 4 x ^ 2 - 4 x + 1`.
 * `Real.sum_range_ite_mul_cos_mul_pi_div`: the weighted cosine sum over a half period,
   `∑_{k=0}^{n} c_k cos (r k π / n) = 2n · [2n ∣ r]` with `c_0 = c_n = 1` and `c_k = 2` otherwise.
 -/
@@ -134,6 +136,21 @@ theorem neg_cos_pi_div_le_cos_two_pi_mul_div {n : ℕ} (hn : Odd n) (k : ℤ) :
       nlinarith [pi_pos]
     · rw [le_sub_iff_add_le, div_add' _ _ _ hnR.ne', div_le_div_iff_of_pos_right hnR]
       nlinarith [pi_pos]
+
+/-- `cos (π / 7)` is a root of `8 x ^ 3 - 4 x ^ 2 - 4 x + 1`. This is the analogue for `7` of
+`Real.quadratic_root_cos_pi_div_five`. -/
+theorem cubic_root_cos_pi_div_seven :
+    8 * cos (π / 7) ^ 3 - 4 * cos (π / 7) ^ 2 - 4 * cos (π / 7) + 1 = 0 := by
+  have hpos : 0 < cos (π / 7) :=
+    cos_pos_of_mem_Ioo ⟨by linarith [pi_pos], by linarith [pi_pos]⟩
+  -- With `θ = π / 7`, `cos (4 θ) = -cos (3 θ)`, a quartic equation with the factor `x + 1`.
+  have h : cos (2 * (2 * (π / 7))) = -cos (3 * (π / 7)) := by
+    rw [← cos_pi_sub]
+    congr 1
+    ring
+  rw [cos_two_mul, cos_two_mul, cos_three_mul] at h
+  refine (mul_eq_zero.1 ?_).resolve_left (by positivity : cos (π / 7) + 1 ≠ 0)
+  linear_combination h
 
 /-- For `n ≥ 2`, the primitive `n`-th root of unity `exp (2πi / n)` has real part less than `1`. -/
 theorem cos_two_pi_div_lt_one {n : ℕ} (hn : 2 ≤ n) : cos (2 * π / n) < 1 := by

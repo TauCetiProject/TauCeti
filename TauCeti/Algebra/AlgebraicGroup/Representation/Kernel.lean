@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tangent
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
+import TauCeti.Algebra.Lie.Faithful
 
 /-!
 # The Lie algebra of a representation kernel
@@ -19,9 +20,10 @@ For a finite free representation of an affine group, the differential of its coo
 morphism is the differentiated comodule action. Consequently the Lie algebra of its
 scheme-theoretic kernel consists exactly of the tangent vectors acting by zero. In particular
 the differential of a faithful representation over a field is injective
-(`TauCeti.Comodule.IsFaithful.differential_injective`). Without a faithful representation, a tangent
-vector is still zero as soon as it acts by zero on every finite-dimensional representation
-(`Derivation.eq_zero_iff_forall_differential_eq_zero`).
+(`TauCeti.Comodule.IsFaithful.differential_injective`), so the representation is also faithful as a
+Lie module (`TauCeti.Comodule.IsFaithful.isFaithful_differentialLieModule`). Without a faithful
+representation, a tangent vector is still zero as soon as it acts by zero on every
+finite-dimensional representation (`Derivation.eq_zero_iff_forall_differential_eq_zero`).
 
 The statements work over an arbitrary commutative base ring. A basis describes the coordinate
 morphism to the general linear group; the vanishing criterion is intrinsic to the comodule.
@@ -121,5 +123,13 @@ theorem IsFaithful.differential_injective (hV : IsFaithful (k := k) (H := H) (V 
   rwa [← Derivation.mem_lieSubalgebra_kernel_coordinateBialgHom_iff d b,
     CommHopfAlgCat.lieSubalgebra_kernelHopfIdeal, LieIdeal.mem_toLieSubalgebra,
     LieHom.mem_ker] at hd
+
+/-- A faithful representation of an affine group over a field is a faithful Lie module over the Lie
+algebra of the group. -/
+theorem IsFaithful.isFaithful_differentialLieModule (hV : IsFaithful (k := k) (H := H) (V := V)) :
+    letI := differentialLieRingModule k H V
+    haveI := differentialLieModule k H V
+    LieModule.IsFaithful k (Derivation k H (Bialgebra.CounitAlgebra k H k)) V :=
+  (LieModule.isFaithful_compLieHom_moduleEnd_iff _).mpr hV.differential_injective
 
 end TauCeti.Comodule

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ArithmeticFunction.Moebius
+public import TauCeti.NumberTheory.ArithmeticFunction.Moebius.Basic
 
 /-!
 # Removing the prime factors of a modulus from a weighted diagonal sum

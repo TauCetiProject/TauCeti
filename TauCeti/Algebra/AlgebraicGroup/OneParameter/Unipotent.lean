@@ -7,11 +7,13 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
 public import TauCeti.RingTheory.Nilpotent.BinomialPow
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Unipotent
 import TauCeti.Algebra.AlgebraicGroup.OneParameter.Basic
 import TauCeti.Algebra.AlgebraicGroup.OneParameter.Exponential
 import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Translation
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Logarithm
 import TauCeti.Algebra.Group.ForwardDiff.Basic
 import TauCeti.LinearAlgebra.SymmetricAlgebra.RankOne
 import TauCeti.RingTheory.Nilpotent.NewtonPolyPow
@@ -37,6 +39,9 @@ value of `c_u` at a natural number `n` is `u ^ n`, by
   existence and uniqueness of `c_u`.
 * `TauCeti.HopfAlgebra.oneParameterEquiv`: the homomorphisms `𝔾ₐ → G` are in bijection with the
   unipotent points of `G`, by the value at `1`.
+* `TauCeti.HopfAlgebra.forall_isUnipotentPoint_eq_one_iff`: `G` has no unipotent point other than
+  `1` exactly when it has no nonzero tangent vector at the identity with locally nilpotent
+  left-invariant derivation.
 * `TauCeti.Comodule.basePointsRepresentation_mapDomain_gaPointsMulEquiv_symm`: the binomial formula
   for the action of `c_u(t)`.
 
@@ -116,6 +121,30 @@ theorem oneParameterEquiv_symm_comp {H' : Type w} [CommRing H'] [_root_.HopfAlge
       oneParameterEquiv.symm ⟨BialgHom.mapDomain f u, u.property.mapDomain f⟩ := by
   simp only [Equiv.eq_symm_apply, Subtype.ext_iff, coe_oneParameterEquiv_apply,
     BialgHom.mapDomain_comp, MonoidHom.comp_apply, mapDomain_oneParameterEquiv_symm]
+
+/-- **Groups without unipotent points.** An affine group over a commutative `ℚ`-algebra, with
+projective coordinate algebra, has no unipotent point other than `1` exactly when `0` is the only
+tangent vector at the identity whose left-invariant derivation is locally nilpotent. -/
+theorem forall_isUnipotentPoint_eq_one_iff :
+    (∀ u : WithConv (H →ₐ[k] k), IsUnipotentPoint u → u = 1) ↔
+      ∀ d : Derivation k H (Bialgebra.CounitAlgebra k H k),
+        (∀ x, ∃ n, (Bialgebra.leftInvariantDerivation d)^[n] x = 0) → d = 0 := by
+  -- The exponential bijection needs `H` to be a `ℚ`-algebra, which it is through `k`.
+  let : Algebra ℚ H := ((algebraMap k H).comp (algebraMap ℚ k)).toAlgebra
+  let E := expPointEquiv (R := k) (H := H)
+  have hu (u : WithConv (H →ₐ[k] k)) :=
+    isUnipotentPoint_iff_forall_exists_pow_rightTranslationAlgHom_sub_one_apply_eq_zero (g := u)
+  constructor
+  · intro h d hd
+    -- All exponentials are `1`, in particular those of `d` and of `0`.
+    have h1 e : (E e).val = 1 := h _ ((hu _).2 (E e).property)
+    exact congrArg Subtype.val (E.injective (a₁ := ⟨d, hd⟩) (a₂ := ⟨0, fun _ ↦ ⟨1, by simp⟩⟩)
+      (Subtype.ext ((h1 _).trans (h1 _).symm)))
+  · intro h u hu'
+    -- All logarithms are `0`, in particular those of `u` and of `1`.
+    have h0 g : (E.symm g).val = 0 := h _ (E.symm g).property
+    exact congrArg Subtype.val (E.symm.injective (a₁ := ⟨u, (hu u).1 hu'⟩)
+      (a₂ := ⟨1, (hu 1).1 (isUnipotentPoint_one ..)⟩) (Subtype.ext ((h0 _).trans (h0 _).symm)))
 
 end OneParameter
 

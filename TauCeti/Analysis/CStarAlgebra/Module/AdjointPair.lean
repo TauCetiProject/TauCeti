@@ -32,7 +32,9 @@ complex linearity, and coefficient compatibility of adjointable functions
 
 For bounded adjoint pairs, `LinearMap.IsAdjointPair.norm_adjoint_comp_self_cstarModule` proves
 the C⋆-identity `‖S ∘ T‖ = ‖T‖ ^ 2`, and `LinearMap.IsAdjointPair.norm_eq_cstarModule` proves
-`‖S‖ = ‖T‖`.
+`‖S‖ = ‖T‖`. For plain functions `f`, `g` forming a formal adjoint pair along maps `ι`, `κ` into
+positive semidefinite modules, `CStarModule.exists_bound_of_inner_eq` bounds `g` whenever `f` is
+bounded.
 
 ## References
 
@@ -275,6 +277,45 @@ theorem norm_adjoint_comp_self_cstarModule
 end Norm
 
 end LinearMap.IsAdjointPair
+
+/-! ### Bounds for formal adjoint pairs of functions -/
+
+namespace CStarModule
+
+open TauCeti (PosSemidefCStarModule IsPosSemidefCStarModuleAlong)
+
+section Bound
+
+variable {A X Y : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+  [AddCommGroup X] [Module ℂ X] [Norm X] [SMul A X] [PosSemidefCStarModule A X]
+  [AddCommGroup Y] [Module ℂ Y] [Norm Y] [SMul A Y] [PosSemidefCStarModule A Y]
+
+/-- For a formal adjoint pair `f`, `g` along `ι` and `κ`, a bound `‖κ (f v)‖ ≤ c * ‖ι v‖`
+for all `v` implies a bound `‖ι (g w)‖ ≤ d * ‖κ w‖` for some `d` and all `w`. No linearity is
+needed, and the modules may be positive semidefinite. -/
+theorem exists_bound_of_inner_eq {V W : Type*} {ι : V → X} {κ : W → Y} {f : V → W} {g : W → V}
+    (hfg : ∀ v w, inner A (κ (f v)) (κ w) = inner A (ι v) (ι (g w)))
+    (hf : ∃ c : ℝ, ∀ v, ‖κ (f v)‖ ≤ c * ‖ι v‖) :
+    ∃ c : ℝ, ∀ w, ‖ι (g w)‖ ≤ c * ‖κ w‖ := by
+  let j := NonUnitalStarAlgHom.id ℂ A
+  obtain ⟨c, hc⟩ := hf
+  refine ⟨max c 0, fun w => ?_⟩
+  have hX := IsPosSemidefCStarModuleAlong.norm_nonneg j (ι (g w))
+  have hY := IsPosSemidefCStarModuleAlong.norm_nonneg j (κ w)
+  by_cases hz : ‖ι (g w)‖ = 0
+  · rw [hz]
+    exact mul_nonneg (le_max_right ..) hY
+  apply le_of_mul_le_mul_right _ (lt_of_le_of_ne hX (Ne.symm hz))
+  -- Apply Cauchy–Schwarz to the inner product of κ (f (g w)) and κ w.
+  rw [← sq, IsPosSemidefCStarModuleAlong.norm_sq_eq j, ← hfg]
+  refine (IsPosSemidefCStarModuleAlong.norm_inner_le (ι := j) denseRange_id _ _).trans ?_
+  rw [mul_right_comm (max c 0)]
+  exact mul_le_mul_of_nonneg_right ((hc _).trans (mul_le_mul_of_nonneg_right (le_max_left _ _)
+    (IsPosSemidefCStarModuleAlong.norm_nonneg j _))) hY
+
+end Bound
+
+end CStarModule
 
 /-! ### The adjointability predicate on functions -/
 

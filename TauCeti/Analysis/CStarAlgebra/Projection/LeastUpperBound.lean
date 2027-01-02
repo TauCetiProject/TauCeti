@@ -12,11 +12,11 @@ import Mathlib.Analysis.CStarAlgebra.ApproximateUnit
 # Least upper bounds which are projections
 
 Let `p` be a least upper bound, of norm at most `1`, of a sequence of nonnegative elements `e n` of
-a C⋆-algebra. If `e (n + 1)` acts as a unit on `e n`, in the sense that `e n * e (n + 1) * e n = e n
-* e n`, then `p` is a projection (`IsLUB.isStarProjection_of_mul_mul_eq`). This applies to an
-increasing sequence of projections, and to continuous functions of a selfadjoint element that
-increase to the indicator function of an open set, each of them equal to `1` where the preceding one
-is not `0`.
+a C⋆-algebra. If `e (n + 1)` acts as a unit on `e n`, in the sense that
+`e n * e (n + 1) * e n = e n * e n`, then `p` is a projection
+(`IsLUB.isStarProjection_of_mul_mul_eq`). This applies to an increasing sequence of projections, and
+to continuous functions of a selfadjoint element that increase to the indicator function of an open
+set, each of them equal to `1` where the preceding one is not `0`.
 -/
 
 public section

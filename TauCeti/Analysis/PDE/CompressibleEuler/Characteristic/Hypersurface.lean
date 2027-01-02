@@ -10,6 +10,7 @@ import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.TangentCone.Deriv
 import TauCeti.Analysis.Calculus.Deriv.Slope
+import TauCeti.Analysis.Calculus.FDeriv.LevelSet
 import TauCeti.Analysis.Calculus.TangentCone.LevelSet
 
 /-!
@@ -35,6 +36,8 @@ with an open set on one side of it.
   `TauCeti.CompressibleEuler.characteristicWedge`: the sets `𝓔`, `C` and the wedge.
 * `TauCeti.CompressibleEuler.apply_eq_of_hasFDerivWithinAt_characteristicHypersurface`: derivatives
   within `C` are unique on `ker dφ`, also at points of the edge.
+* `TauCeti.CompressibleEuler.hasFDerivWithinAt_characteristicHypersurface_of_apply_eq`: conversely,
+  a derivative within `C` may be replaced by every linear map with the same values on `ker dφ`.
 * `TauCeti.CompressibleEuler.EquationOfState.innerExpression_fderivWithin_eq`:
   the inner expression on `C` can be computed from any derivative within `C`.
 * `TauCeti.CompressibleEuler.EquationOfState.IsSolution.innerExpression_characteristicHypersurface`:
@@ -90,6 +93,12 @@ theorem characteristicWedge_eq_sdiff :
   ext p
   simp only [mem_characteristicWedge, Set.mem_sdiff, mem_ofPred_eq, not_and, not_lt]
 
+/-- The wedge is closed if the region `W` is open and `φ` is continuous on it. -/
+theorem isClosed_characteristicWedge [TopologicalSpace E] (hW : IsOpen W) (hφ : ContinuousOn φ W) :
+    IsClosed (characteristicWedge t₀ W φ) := by
+  rw [characteristicWedge_eq_sdiff]
+  exact (isClosed_le continuous_const continuous_fst).sdiff (hφ.isOpen_inter_preimage hW isOpen_Iio)
+
 /-- The hypersurface lies in the wedge. -/
 theorem characteristicHypersurface_subset_characteristicWedge :
     characteristicHypersurface t₀ W φ ⊆ characteristicWedge t₀ W φ :=
@@ -99,6 +108,25 @@ theorem characteristicHypersurface_subset_characteristicWedge :
 theorem mk_mem_characteristicHypersurface_iff {x : E} :
     (t₀, x) ∈ characteristicHypersurface t₀ W φ ↔ x ∈ characteristicEdge t₀ W φ :=
   ⟨fun h ↦ ⟨h.1, h.2.2⟩, fun h ↦ ⟨h.1, le_rfl, h.2⟩⟩
+
+/-- For the empty region the edge is empty. -/
+@[simp]
+theorem characteristicEdge_empty_region : characteristicEdge t₀ ∅ φ = ∅ := by
+  ext x
+  simp
+
+/-- For the empty region the hypersurface is empty. -/
+@[simp]
+theorem characteristicHypersurface_empty_region : characteristicHypersurface t₀ ∅ φ = ∅ := by
+  ext p
+  simp
+
+/-- For the empty region nothing is removed from the half-space. -/
+@[simp]
+theorem characteristicWedge_empty_region :
+    characteristicWedge t₀ ∅ φ = Ici t₀ ×ˢ (univ : Set E) := by
+  ext p
+  simp
 
 /-- The hypersurface in the smaller region `W ∩ V`. -/
 theorem characteristicHypersurface_inter :
@@ -191,6 +219,21 @@ theorem apply_eq_of_hasFDerivWithinAt_characteristicHypersurface (hW : IsOpen W)
     linarith [neg_abs_le w.1]
   rw [map_add, map_add, map_smul, map_smul, hLA] at hwA
   exact add_right_cancel hwA
+
+/-- **Only the values on the tangent space matter for derivatives along the hypersurface.** If `B`
+is a derivative of a map within the hypersurface at `p`, so is every linear map `A` which agrees
+with `B` on `ker dφ(p)`. -/
+theorem hasFDerivWithinAt_characteristicHypersurface_of_apply_eq {U : ℝ × E → F}
+    {A B : (ℝ × E) →L[ℝ] F} (hB : HasFDerivWithinAt U B (characteristicHypersurface t₀ W φ) p)
+    (hp : φ p = 0) (hAB : ∀ w, fderiv ℝ φ p w = 0 → A w = B w) :
+    HasFDerivWithinAt U A (characteristicHypersurface t₀ W φ) p := by
+  by_cases hφ : DifferentiableAt ℝ φ p
+  swap
+  · have h : A = B := ContinuousLinearMap.ext fun w ↦
+      hAB w (by rw [fderiv_zero_of_not_differentiableAt hφ, zero_apply])
+    rwa [h]
+  exact hB.of_apply_eq_on_ker hφ.hasFDerivAt.hasFDerivWithinAt
+    (fun q hq ↦ (mem_characteristicHypersurface.1 hq).2.2.trans hp.symm) hAB
 
 end Tangent
 

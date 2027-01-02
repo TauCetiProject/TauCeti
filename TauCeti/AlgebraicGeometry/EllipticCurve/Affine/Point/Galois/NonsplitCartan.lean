@@ -67,8 +67,7 @@ theorem imageInNonsplitCartanNormalizer_torsionGaloisRepresentation_iff_exists_b
     (W.torsionGaloisRepresentation K p).ImageInNonsplitCartanNormalizer ↔
       ∃ b : Module.Basis (Fin 2) (ZMod p) (AddSubgroup.torsionBy (W⁄K).toAffine.Point (p : ℤ)),
         ∀ σ : K ≃ₐ[F] K,
-          (Matrix.GeneralLinearGroup.toLin' b).symm
-              ((W.torsionGaloisRepresentation K p).asGroupHom σ) ∈
+          (W.torsionGaloisRepresentation K p).matrixHom b σ ∈
             Subgroup.normalizer (TauCeti.GL2NonSplitTorus (ZMod p) E : Set (GL (Fin 2) (ZMod p))) :=
   Representation.imageInNonsplitCartanNormalizer_iff_exists_basis
     ((W⁄K).finrank_torsionBy (Fact.out : p.Prime).ne_one hp) E

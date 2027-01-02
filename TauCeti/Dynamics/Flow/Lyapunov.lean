@@ -30,9 +30,11 @@ pseudo-gradient field adapted to a Morse function `f`, the function is `f` and `
 critical points. No continuity of `g` is needed on `C`, provided that `C` is invariant under the
 flow.
 
-Along an orbit converging to `x`, a function antitone along orbits stays above its value at `x`
-in forward time and below it in backward time. Hence a strict maximum of the function is a fixed
-point with trivial stable set, and a strict minimum is a fixed point with trivial unstable set.
+Along an orbit converging to `x` in forward time, a function antitone along orbits and continuous
+at `x` is at least its value at `x`; along an orbit converging to `x` in backward time it is at most
+this value. A strict global maximum or minimum of a function antitone along orbits is a fixed point.
+If the function is continuous there, the stable set of the maximum and the unstable set of the
+minimum are trivial.
 A stable set with an injective parametrization by a locally compact space, such as the one of the
 stable manifold theorem, can return close to its limit `x`. It does not if a continuous function is
 antitone along its orbits, with a strict minimum on it at `x`, and if the orbits also converge in
@@ -45,33 +47,38 @@ the parameter space: the parametrization is then a homeomorphism onto the stable
 * `Flow.apply_lt_of_not_forall_eq`: such a function decreases strictly at every positive time along
   the orbit of a point which is not a rest point;
   `Flow.strictAnti_apply_of_not_forall_eq`: so it decreases strictly along this orbit.
-* `Flow.exists_tendsto_atTop_of_antitone` and `Flow.exists_tendsto_atBot_of_antitone`: an orbit
-  trapped in a compact set converges forward, and backward, in time to a point of `C`.
+* `Flow.exists_tendsto_atTop_of_antitone` and `Flow.exists_tendsto_atBot_of_antitone`: under the
+  hypotheses above, an orbit trapped in a compact set converges forward, and backward, in time to a
+  point of `C`.
 * `Flow.exists_tendsto_atTop_of_finite` and `Flow.exists_tendsto_atBot_of_finite`: on a compact
-  space with finitely many rest points, an orbit converges forward, and backward, in time to a rest
-  point.
+  Hausdorff space with finitely many rest points, let `g` be a continuous function which is constant
+  only along the orbits of the rest points. An orbit along which `g` is antitone converges forward,
+  and backward, in time to a rest point.
 * `Flow.exists_mem_unstableSet_inter_stableSet_of_finite`: so such a point lies in the unstable set
   of a rest point and in the stable set of a rest point, which may be the same one.
 * `Flow.apply_le_apply_of_neck`: a continuous function antitone along orbits does not increase from
   one limit of a family of orbits to a later one, when the times between them tend to infinity.
 * `Flow.isGLB_of_mapClusterPt_of_antitone` and `Flow.apply_flow_eq_of_mapClusterPt_of_antitone`:
-  at a cluster point of the forward orbit, the function takes the infimum of its values along the
-  orbit, and it is constant along the orbit of this cluster point.
-* `Flow.le_of_mem_stableSet_of_antitone` and `Flow.le_of_mem_unstableSet_of_antitone`: the value
-  at the limit bounds the values along the orbit;
+  at a cluster point of the forward orbit at which it is continuous, the function takes the infimum
+  of its values along the orbit; if it is continuous along the orbit of this cluster point, it is
+  constant along that orbit.
+* `Flow.le_of_mem_stableSet_of_antitone` and `Flow.le_of_mem_unstableSet_of_antitone`: for a
+  function continuous at the limit, the value there bounds the values along the orbit;
   `Flow.le_of_mem_closure_stableSet_of_antitone` and
   `Flow.le_of_mem_closure_unstableSet_of_antitone`: the same bounds on the closures, for a
   continuous function.
 * `Flow.lt_of_mem_closure_stableSet` and `Flow.lt_of_mem_closure_unstableSet`: for a continuous
   strict Lyapunov function the closure bounds are strict away from rest points.
 * `Flow.strictAnti_apply_of_mem_unstableSet_inter_stableSet` and
-  `Flow.apply_mem_Ioo_of_mem_unstableSet_inter_stableSet`: a strict Lyapunov function decreases
+  `Flow.apply_mem_Ioo_of_mem_unstableSet_inter_stableSet`: in a T₁ space, a strict Lyapunov function
+  decreases
   strictly along an orbit between different points, and if it is continuous its values there lie
   strictly between those at the ends.
-* `Flow.fixed_of_antitone_of_strictMax` and `Flow.fixed_of_antitone_of_strictMin`: a strict
+* `Flow.fixed_of_antitone_of_strictMax` and `Flow.fixed_of_antitone_of_strictMin`: a strict global
   maximum or minimum of a function antitone along orbits is a fixed point.
 * `Flow.stableSet_eq_singleton_of_antitone` and `Flow.unstableSet_eq_singleton_of_antitone`:
-  the stable set of a strict maximum, and the unstable set of a strict minimum, is a point.
+  the stable set of a strict global maximum, and the unstable set of a strict global minimum, is a
+  point if the function is continuous there.
 * `Flow.mem_stableSet_of_eventually_mem`, `Flow.mem_unstableSet_of_eventually_mem` and
   `Flow.eq_of_forall_apply_mem`: for a continuous strict Lyapunov function and a compact set `K`
   with at most one rest point `x`, orbits that are finally in `K` converge to `x`, and only `x` has
@@ -170,7 +177,7 @@ theorem le_of_mem_closure_unstableSet_of_antitone (hg : Continuous g)
   ((isClosed_le hg continuous_const).closure_subset_iff.2 fun z hz ↦
     le_of_mem_unstableSet_of_antitone hz hg.continuousAt (hanti z hz)) hy
 
-/-- A strict Lyapunov function is strictly larger than its limiting level on the closure
+/-- A continuous strict Lyapunov function is strictly larger than its limiting level on the closure
 of the stable set away from rest points. -/
 theorem lt_of_mem_closure_stableSet {f : α → ℝ} (hf : Continuous f)
     (hlt : ∀ y t, 0 < t → φ t y ≠ y → f (φ t y) < f y)
@@ -184,7 +191,7 @@ theorem lt_of_mem_closure_stableSet {f : α → ℝ} (hf : Continuous f)
   exact (le_of_mem_closure_stableSet_of_antitone hf
     (fun z _ ↦ antitone_apply_of_lt hlt z) hy').trans_lt (hlt y t ht hty)
 
-/-- A strict Lyapunov function is strictly smaller than its limiting level on the closure
+/-- A continuous strict Lyapunov function is strictly smaller than its limiting level on the closure
 of the unstable set away from rest points. -/
 theorem lt_of_mem_closure_unstableSet {f : α → ℝ} (hf : Continuous f)
     (hlt : ∀ y t, 0 < t → φ t y ≠ y → f (φ t y) < f y)
@@ -199,15 +206,16 @@ section Connecting
 
 variable [T1Space α] {p q : α}
 
-/-- **A strict Lyapunov function decreases strictly along an orbit between different points.** -/
+/-- **A strict Lyapunov function decreases strictly along an orbit between different points** of a
+T₁ space. -/
 theorem strictAnti_apply_of_mem_unstableSet_inter_stableSet
     (hlt : ∀ x t, 0 < t → φ t x ≠ x → g (φ t x) < g x) (hpq : p ≠ q)
     (hx : x ∈ φ.unstableSet p ∩ φ.stableSet q) : StrictAnti fun t ↦ g (φ t x) :=
   strictAnti_apply_of_not_forall_eq hlt
     (not_forall_eq_of_ne_of_mem_unstableSet_inter_stableSet hpq hx)
 
-/-- The values of a continuous strict Lyapunov function along an orbit between different points lie
-strictly between its values at these points. -/
+/-- In a T₁ space, the values of a continuous strict Lyapunov function along an orbit between
+different points lie strictly between its values at these points. -/
 theorem apply_mem_Ioo_of_mem_unstableSet_inter_stableSet
     (hlt : ∀ x t, 0 < t → φ t x ≠ x → g (φ t x) < g x) (hg : Continuous g) (hpq : p ≠ q)
     (hx : x ∈ φ.unstableSet p ∩ φ.stableSet q) : g x ∈ Ioo (g q) (g p) :=
@@ -444,8 +452,9 @@ continuous injective map from a locally compact space to a Hausdorff space, whic
 `θ`, all of whose orbits converge to `a` in forward time, with a flow `φ`. If a continuous function
 `g` is antitone along the orbits of the points of the image of `f`, and its values at the points of
 the image other than `f a` are greater than `g (f a)`, then `f` is a homeomorphism onto its image.
-Without such a function an orbit of the image can return to `f a` in backward time, and then `f` is
-not an embedding. -/
+Without such a function an orbit of the image can return to `f a` in backward time. If the
+corresponding orbit of `θ` does not converge to `a` in backward time, `f` is then not an
+embedding. -/
 theorem isEmbedding_of_semiconj_of_antitone {α β : Type*} [TopologicalSpace α] [T2Space α]
     [TopologicalSpace β] [WeaklyLocallyCompactSpace β] {φ : Flow ℝ α} {θ : Flow ℝ β} {f : β → α}
     {g : α → ℝ} {a : β} (hf : Continuous f) (hinj : Function.Injective f)

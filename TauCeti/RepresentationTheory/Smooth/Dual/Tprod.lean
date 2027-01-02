@@ -35,7 +35,7 @@ noncomputable def currySmoothDualEquiv :
     IntertwiningMap (ρ.tprod σ) (trivial k G k) ≃ₗ[k] IntertwiningMap ρ σ.smoothDual :=
   curryEquiv ρ σ (trivial k G k) ≪≫ₗ
     (Equiv.refl ρ).intertwiningMapCongr (Equiv.ofEq σ.linHom_trivial_eq_dual) ≪≫ₗ
-    intertwiningMapSmoothDualEquiv.symm
+    liftSmoothVectorsEquiv ρ σ.dual
 
 /-- The value of the curried smooth linear form is the value on the corresponding pure tensor. -/
 @[simp]

@@ -43,6 +43,13 @@ open scoped Interval Real
 
 namespace TauCeti
 
+/-- A complex power truncated to `(0, r)` is integrable when the real part of `s` exceeds `-1`. -/
+theorem integrable_indicator_Ioo_ofReal_cpow {s : ℂ} (hs : -1 < s.re) (r : ℝ) :
+    Integrable ((Ioo 0 r).indicator fun t : ℝ ↦ (t : ℂ) ^ s) := by
+  apply IntegrableOn.integrable_indicator _ measurableSet_Ioo
+  exact (intervalIntegral.intervalIntegrable_cpow' (a := 0) (b := r) hs).1.mono_set
+    Ioo_subset_Ioc_self
+
 /-- The right endpoint weight `(1 - t) ^ s` is integrable when `-1 < s.re`. -/
 theorem intervalIntegrable_one_sub_ofReal_cpow {s : ℂ} (hs : -1 < s.re) (ρ : ℝ) :
     IntervalIntegrable (fun t : ℝ => (1 - (t : ℂ)) ^ s) volume ρ 1 := by

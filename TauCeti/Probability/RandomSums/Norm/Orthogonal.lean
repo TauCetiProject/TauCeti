@@ -33,8 +33,11 @@ same identity holds for repeated vectors in every normed space
 times that of the vector (`MeasureTheory.Measure.lawNorm_two_const_eq_card_rpow`). For a law with
 second absolute moment one the random
 norm at moment two is the Euclidean norm `√(∑ᵢ ‖xᵢ‖²)` itself
-(`MeasureTheory.Measure.lawNorm_two_eq_ofReal_sqrt`). For every centered law with finite nonzero
-second moment, two random norms at moment two compare as the Euclidean norms of the tuples
+(`MeasureTheory.Measure.lawNorm_two_eq_ofReal_sqrt`). It depends only on the norms of the vectors,
+so it does not change if the vectors are multiplied by scalars of norm one, and it is the same for
+all these laws, for example for real signs, uniform phases and standard Gaussians
+(`MeasureTheory.Measure.lawNorm_two_rademacherMeasure_smul`). For every centered law with finite
+nonzero second moment, two random norms at moment two compare as the Euclidean norms of the tuples
 (`MeasureTheory.Measure.lawNorm_two_le_lawNorm_two_iff`).
 Orthogonality in the row and in the column coefficients gives
 `doubleNorm ν 2 x = ‖ξ‖₂² ‖x‖_ℓ²` for the double random norm of an array
@@ -195,6 +198,22 @@ theorem lawNorm_two_eq_ofReal_sqrt [MeasurableSpace 𝕜] [OpensMeasurableSpace 
     (by simpa using Integrable.of_integral_ne_zero (h2 ▸ one_ne_zero))
   rw [lawNorm_two_eq hmem h0, hmem.eLpNorm_two_eq_ofReal_sqrt_integral]
   simp only [PiLp.norm_eq_of_L2, id_eq, h2, Real.sqrt_one, ENNReal.ofReal_one, one_mul]
+
+/-- In an inner product space, factors of norm one do not change the random norm at moment two, and
+this norm is the same for real signs and for every centred law with second absolute moment one on
+the scalar field. The law may be taken with respect to any Borel σ-algebra on `𝕜`. -/
+theorem lawNorm_two_rademacherMeasure_smul [NormedSpace ℝ H] [MeasurableSpace 𝕜] [BorelSpace 𝕜]
+    {ν : Measure 𝕜} [IsProbabilityMeasure ν] (h0 : ∫ z, z ∂ν = 0) (h2 : ∫ z, ‖z‖ ^ 2 ∂ν = 1)
+    (x : ι → H) {z : ι → 𝕜} (hz : ∀ i, ‖z i‖ = 1) :
+    lawNorm TauCeti.Probability.rademacherMeasure 2 (fun i ↦ z i • x i) = lawNorm ν 2 x := by
+  -- Replace the given real structure by that of the inner product, through signs in `𝕜`. Every real
+  -- structure is compatible with the action of `𝕜`, by the instance `Real.isScalarTower`.
+  rw [← lawNorm_map_ofReal (𝕜 := 𝕜)]
+  clear ‹NormedSpace ℝ H›
+  let := InnerProductSpace.rclikeToReal 𝕜 H
+  rw [lawNorm_map_ofReal, lawNorm_two_eq_ofReal_sqrt isUnitLaw_rademacherMeasure.integral_id
+      isUnitLaw_rademacherMeasure.integral_norm_sq, lawNorm_two_eq_ofReal_sqrt h0 h2]
+  simp [norm_smul, hz]
 
 /-- For a centred law with nonzero second absolute moment, the random norms at moment two of two
 tuples in an inner product space compare exactly as the sums of their squared norms: the second

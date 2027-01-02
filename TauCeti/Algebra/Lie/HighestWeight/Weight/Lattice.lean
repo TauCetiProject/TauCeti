@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.CharP.Invertible
 public import TauCeti.Algebra.Lie.HighestWeight.Basic
+public import TauCeti.Algebra.Lie.Killing.Basic
 public import TauCeti.Algebra.Lie.Weights.WeightLattice
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
@@ -20,7 +21,8 @@ system. `TauCeti/Algebra/Lie/Weights/WeightLattice.lean` builds the integral wei
 `TauCeti.integralWeightLattice H` and the integer coroot pairings
 `TauCeti.coweightPairing lam i = ⟨lam, αᵢ^∨⟩`; this file adds what the highest-weight theory needs
 of them, namely the Weyl vector `ρ` of `b`, the integrality of the positive root cone and of the
-translates of a weight under the Weyl group, and the reading of dominance through those integers.
+translates of a weight under the Weyl group, the reading of dominance through those integers, and
+the value of an integral weight at the sum of the positive coroots.
 
 The Weyl vector pairs to `1` with every simple coroot, so it is a dominant integral weight and in
 particular lies in the lattice. Dominance itself becomes an inequality *between integers*:
@@ -46,6 +48,10 @@ with no order none of this can be said about the values in `K` at all.
   integers.
 * `TauCeti.IsDominantIntegral.coweightPairing_add_weylVector_pos`: the `ρ`-shift of a dominant
   integral weight has *strictly* positive simple coroot pairings.
+* `TauCeti.IsIntegralWeight.apply_twoWeylVector_flip_eq_sum` and
+  `TauCeti.IsDominantIntegral.exists_nat_apply_twoWeylVector_flip`: the value of an integral weight
+  at the sum `2ρ^∨` of the positive coroots is the sum of its pairings with them, and it is a
+  natural number for a dominant integral weight.
 
 ## References
 
@@ -187,5 +193,40 @@ theorem IsDominantIntegral.coweightPairing_add_weylVector_pos [Invertible (2 : K
     0 < coweightPairing (lam + weylVector (IsKilling.rootSystem H) b) i := by
   rw [coweightPairing_add_weylVector hlam.isIntegralWeight hi]
   exact Int.lt_add_one_iff.mpr (hlam.coweightPairing_nonneg hi)
+
+end TauCeti
+
+/-! ### The value of a weight at the sum of the positive coroots -/
+
+namespace TauCeti
+
+open LieAlgebra LieModule LieAlgebra.IsKilling Module
+
+-- A Lie algebra with nondegenerate Killing form is finite-dimensional; this supplies the
+-- finiteness instance that the root-system API takes.
+attribute [local instance] TauCeti.finite_of_isKilling
+
+variable {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L] [IsKilling K L]
+  {H : LieSubalgebra K L} [H.IsCartanSubalgebra] [IsTriangularizable K H L] {lam : Dual K H}
+
+/-- **The value of an integral weight at `2ρ^∨`** is the sum of its integer pairings with the
+positive coroots. -/
+theorem IsIntegralWeight.apply_twoWeylVector_flip_eq_sum (hlam : IsIntegralWeight lam)
+    (b : (rootSystem H).Base) :
+    lam (twoWeylVector (rootSystem H).flip b.flip) =
+      ((∑ i ∈ posRootsFinset (rootSystem H) b, coweightPairing lam i : ℤ) : K) := by
+  rw [twoWeylVector_flip, map_sum, Int.cast_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ (intCast_coweightPairing hlam i).symm
+
+/-- A dominant integral weight takes a natural number as value at `2ρ^∨`, the sum of the positive
+coroots. -/
+theorem IsDominantIntegral.exists_nat_apply_twoWeylVector_flip {b : (rootSystem H).Base}
+    (hlam : IsDominantIntegral b lam) :
+    ∃ n : ℕ, lam (twoWeylVector (rootSystem H).flip b.flip) = n := by
+  have h0 : 0 ≤ ∑ i ∈ posRootsFinset (rootSystem H) b, coweightPairing lam i :=
+    Finset.sum_nonneg fun i hi ↦
+      hlam.coweightPairing_nonneg_of_mem_posRoots ((mem_posRootsFinset _ b i).mp hi)
+  obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le h0
+  exact ⟨n, by rw [hlam.isIntegralWeight.apply_twoWeylVector_flip_eq_sum, hn, Int.cast_natCast]⟩
 
 end TauCeti

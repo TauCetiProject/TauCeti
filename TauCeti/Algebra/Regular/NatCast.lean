@@ -15,7 +15,8 @@ public import Mathlib.Data.Nat.Factorization.Basic
 
 In a semiring `S` without additive torsion, multiplication by a positive integer `n` is `n • ·`,
 which is injective. Hence `n` is regular (`TauCeti.isRegular_natCast_of_ne_zero`), so a
-non-zero-divisor of `S` (`TauCeti.natCast_mem_nonZeroDivisors`). This combines Mathlib's
+non-zero-divisor of `S` (`TauCeti.natCast_mem_nonZeroDivisors`). If `S` is a ring, the same holds
+for nonzero integers (`TauCeti.isRegular_intCast_of_ne_zero`). This combines Mathlib's
 `isRegular_natCast` with `IsRegular.mem_nonZeroDivisors`. In any semiring, if the image of `b` is
 regular then so is the image of every divisor of `b` (`TauCeti.isRegular_natCast_of_dvd`); for
 instance `i!` is regular when `r!` is, for `i ≤ r`.
@@ -41,6 +42,14 @@ namespace TauCeti
 theorem isRegular_natCast_of_ne_zero {S : Type*} [NonAssocSemiring S] [IsAddTorsionFree S] {n : ℕ}
     (hn : n ≠ 0) : IsRegular (n : S) :=
   isRegular_natCast.mpr fun a b h ↦ eq_of_nsmul_eq_nsmul_of_addCommute hn (AddCommute.all a b) h
+
+/-- Nonzero integers are regular in a ring without additive torsion. -/
+theorem isRegular_intCast_of_ne_zero {S : Type*} [NonAssocRing S] [IsAddTorsionFree S] {n : ℤ}
+    (hn : n ≠ 0) : IsRegular (n : S) := by
+  have h := isRegular_natCast_of_ne_zero (S := S) (Int.natAbs_ne_zero.2 hn)
+  obtain hn | hn := n.natAbs_eq <;> rw [hn]
+  · simpa using h
+  · refine ⟨fun x y hxy ↦ h.left ?_, fun x y hxy ↦ h.right ?_⟩ <;> simpa using hxy
 
 /-- Positive integers are non-zero-divisors of a semiring without additive torsion. -/
 theorem natCast_mem_nonZeroDivisors {S : Type*} [Semiring S] [IsAddTorsionFree S] {n : ℕ}

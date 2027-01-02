@@ -25,7 +25,7 @@ Hecke ring is the tensor product of the Hecke rings of the factors, `[H g H] ⊗
 corresponding to the double coset of `(g, g')`. In particular it is commutative when the Hecke
 rings of the factors are.
 
-For a finite family of Hecke pairs see `TauCeti/NumberTheory/HeckeRing/Product/Pi.lean`.
+For a finite family of Hecke pairs see `TauCeti/NumberTheory/HeckeRing/Product/Pi/Basic.lean`.
 
 ## Main definitions
 

@@ -23,10 +23,10 @@ read off from the function `wt`:
 * the determinant of the coefficient matrix restricts to the character `∑ i, wt i`
   (`Module.Basis.map_det_coefficientMatrix_eq_T`).
 
-Over a field, every finite-dimensional representation has such a basis
-(`BialgHom.exists_basis_mem_cocharacterWeightSpace`). If two cocharacters have the same weight
-multiplicities on `V`, then `V` has a basis of weight vectors for each of them, with the same index
-type and the same weights (`BialgHom.exists_basis_basis_mem_cocharacterWeightSpace`).
+Over a principal ideal domain, for instance a field, every finite torsion-free representation has
+such a basis (`BialgHom.exists_basis_mem_cocharacterWeightSpace`). If two cocharacters have the same
+weight multiplicities on `V`, then `V` has a basis of weight vectors for each of them, with the same
+index type and the same weights (`BialgHom.exists_basis_basis_mem_cocharacterWeightSpace`).
 
 ## References
 
@@ -89,27 +89,29 @@ theorem _root_.Module.Basis.map_det_coefficientMatrix_eq_T {R H V ι : Type*} [C
   refine (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).injective (h.trans ?_)
   simp [LaurentPolynomial.T, -LaurentPolynomial.single_eq_C_mul_T]
 
-variable {k H : Type*} {V : Type w} [Field k] [Semiring H] [Bialgebra k H]
-  [AddCommGroup V] [Module k V] [Comodule k H V] (l l' : H →ₐc[k] LaurentPolynomial k)
+variable {R H : Type*} {V : Type w} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R] [Semiring H]
+  [Bialgebra R H] [AddCommGroup V] [Module R V] [Comodule R H V] [Module.Finite R V]
+  [Module.IsTorsionFree R V] (l l' : H →ₐc[R] LaurentPolynomial R)
 
 variable (V) in
-/-- **Every finite-dimensional representation has a basis of weight vectors** for a given
-cocharacter. -/
-theorem exists_basis_mem_cocharacterWeightSpace [Module.Finite k V] :
-    ∃ (ι : Type w) (_ : Fintype ι) (b : Basis ι k V) (wt : ι → ℤ),
+/-- **Every finite torsion-free representation has a basis of weight vectors** for a given
+cocharacter, over a principal ideal domain. -/
+theorem exists_basis_mem_cocharacterWeightSpace :
+    ∃ (ι : Type w) (_ : Fintype ι) (b : Basis ι R V) (wt : ι → ℤ),
       ∀ i, b i ∈ l.cocharacterWeightSpace V (wt i) := by
   simp only [cocharacterWeightSpace_def]
   obtain ⟨ι, hι, b, wt, hb⟩ := DiagonalizableGroup.exists_basis_mem_weightSpace V
-    ((AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).toBialgHom.comp l).toCoalgHom
+    ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l).toCoalgHom
   exact ⟨ι, hι, b, fun i ↦ (wt i).toAdd, hb⟩
 
 variable {l l'} in
-/-- If two cocharacters have the same weight multiplicities on a finite-dimensional `V`, then `V`
-has a basis of weight vectors for each of them with the same weights. -/
-theorem exists_basis_basis_mem_cocharacterWeightSpace [Module.Finite k V]
-    (h : ∀ n, finrank k (l.cocharacterWeightSpace V n) =
-      finrank k (l'.cocharacterWeightSpace V n)) :
-    ∃ (ι : Type w) (_ : Fintype ι) (b b' : Basis ι k V) (wt : ι → ℤ),
+/-- If two cocharacters have the same weight multiplicities on a finite torsion-free `V` over a
+principal ideal domain, then `V` has a basis of weight vectors for each of them with the same
+weights. -/
+theorem exists_basis_basis_mem_cocharacterWeightSpace
+    (h : ∀ n, finrank R (l.cocharacterWeightSpace V n) =
+      finrank R (l'.cocharacterWeightSpace V n)) :
+    ∃ (ι : Type w) (_ : Fintype ι) (b b' : Basis ι R V) (wt : ι → ℤ),
       (∀ i, b i ∈ l.cocharacterWeightSpace V (wt i)) ∧
         ∀ i, b' i ∈ l'.cocharacterWeightSpace V (wt i) := by
   obtain ⟨ι, hι, b, wt, hb⟩ := l.exists_basis_mem_cocharacterWeightSpace V

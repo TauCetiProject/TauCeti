@@ -12,6 +12,7 @@ public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart.Triangular
 import TauCeti.Order.Compare
 import TauCeti.Topology.Algebra.Group.Subgroup.LocallyCompact
+import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
 import TauCeti.Topology.Instances.Matrix
 
@@ -21,11 +22,15 @@ import TauCeti.Topology.Instances.Matrix
 For a topological ring `R` and a ranking `b` of the finite index type `m`, the projection
 `TauCeti.leviProjection b R` of the block upper triangular subgroup of `GL m R` onto the block
 diagonal subgroup is continuous. It is an open quotient map, because the inclusion of the Levi
-subgroup is a continuous section.
+subgroup is a continuous section. The Levi subgroup is the product of the general linear groups of
+its diagonal blocks, as a topological group.
 
 ## Main definitions
 
 * `TauCeti.continuousLeviProjection b R`: the Levi projection, as a continuous homomorphism.
+* `TauCeti.leviSubgroupContinuousMulEquiv R b`: the isomorphism of topological groups from the Levi
+  subgroup to the product of the general linear groups of its diagonal blocks, for any type of
+  labels.
 * `TauCeti.leviProjectionRestrict R h`: for a ranking `b'` finer than `b`, the Levi projection of
   `b` from the parabolic subgroup of `b'` to the parabolic subgroup it defines in the Levi subgroup
   of `b`.
@@ -131,6 +136,59 @@ instance locallyCompactSpace_unitriangularSubgroup_subgroupOf_leviSubgroup [IsTo
     [T1Space R] [LocallyCompactSpace R] {β : Type*} [LinearOrder β] {b' : m → β} :
     LocallyCompactSpace ((unitriangularSubgroup b' R).subgroupOf (leviSubgroup b R)) :=
   Subgroup.locallyCompactSpace_subgroupOf_of_isClosed isClosed_leviSubgroup
+
+/-! ### The Levi subgroup as a product of general linear groups -/
+
+section Product
+
+variable {α : Type*} [DecidableEq α] (b : m → α)
+
+variable (R) in
+/-- **The Levi subgroup is the product of its diagonal blocks**, as a topological group: a block
+diagonal matrix corresponds to the family of its diagonal blocks. -/
+noncomputable def leviSubgroupContinuousMulEquiv :
+    leviSubgroup b R ≃ₜ* ∀ a, GL {i // b i = a} R where
+  toMulEquiv := leviSubgroupMulEquiv R b
+  continuous_toFun := by
+    have : ContinuousInv (leviSubgroup b R) :=
+      Topology.IsInducing.subtypeVal.continuousInv fun _ ↦ rfl
+    refine continuous_pi fun a ↦ ((Pi.evalMonoidHom _ a).comp
+      (leviSubgroupMulEquiv R b).toMonoidHom).continuous_iff_continuous_val.2 ?_
+    simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, Pi.evalMonoidHom_apply,
+      leviSubgroupMulEquiv_apply, BlockTriangularGroup.coe_leviDiagBlock]
+    exact (Units.continuous_val.comp continuous_subtypeVal).matrix_submatrix _ _
+  continuous_invFun := by
+    refine (leviSubgroupMulEquiv R b).symm.toMonoidHom.continuous_iff_continuous_val_subgroup.2 ?_
+    simp only [MulEquiv.coe_toMonoidHom, coe_leviSubgroupMulEquiv_symm_apply]
+    exact (Continuous.matrix_blockDiagonal' <| continuous_pi fun a ↦
+      Units.continuous_val.comp (continuous_apply a)).matrix_reindex _ _
+
+variable {b}
+
+/-- The isomorphism of topological groups is `leviSubgroupMulEquiv`. Its components are the diagonal
+blocks, by `leviSubgroupMulEquiv_apply`. -/
+@[simp]
+theorem leviSubgroupContinuousMulEquiv_apply (g : leviSubgroup b R) :
+    leviSubgroupContinuousMulEquiv R b g = leviSubgroupMulEquiv R b g :=
+  (rfl)
+
+/-- The inverse of the isomorphism of topological groups is the inverse of `leviSubgroupMulEquiv`.
+Its matrix is given by `coe_leviSubgroupMulEquiv_symm_apply`. -/
+@[simp]
+theorem leviSubgroupContinuousMulEquiv_symm_apply (g : ∀ a, GL {i // b i = a} R) :
+    (leviSubgroupContinuousMulEquiv R b).symm g = (leviSubgroupMulEquiv R b).symm g :=
+  (rfl)
+
+variable (R b) in
+/-- The group isomorphism underlying the isomorphism of topological groups is
+`leviSubgroupMulEquiv`. -/
+@[simp]
+theorem toMulEquiv_leviSubgroupContinuousMulEquiv :
+    (leviSubgroupContinuousMulEquiv R b : leviSubgroup b R ≃* ∀ a, GL {i // b i = a} R) =
+      leviSubgroupMulEquiv R b :=
+  (rfl)
+
+end Product
 
 section Refinement
 

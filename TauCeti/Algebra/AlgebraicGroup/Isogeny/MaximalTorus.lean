@@ -11,7 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Central
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Etale
-import TauCeti.Algebra.AlgebraicGroup.Isogeny.RootSpace
+import TauCeti.Algebra.AlgebraicGroup.Isogeny.Root.Space
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Isogeny
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Tangent

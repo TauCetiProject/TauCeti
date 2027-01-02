@@ -44,8 +44,8 @@ the architecture gradient.
   arXiv:1806.09055, §2.3, displays (5)–(7). The paper introduces both approximations and states
   no error bound.
 * R. Grazzi, L. Franceschi, M. Pontil, S. Salzo, *On the iteration complexity of hypergradient
-  computation*, ICML 2020, arXiv:2006.16218, Lemma 2.2, for the hypergradient formula and the
-  bound `1 / (1 - q)` on the inverse.
+  computation*, ICML 2020, arXiv:2006.16218, Theorem A.1, for the hypergradient formula, and
+  Lemma 2.2, for the bound `1 / (1 - q)` on the norm of the inverse.
 -/
 
 public section

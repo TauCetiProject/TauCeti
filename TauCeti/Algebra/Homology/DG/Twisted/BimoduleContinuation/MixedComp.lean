@@ -97,8 +97,9 @@ private theorem continuation_compBimodule (μ : ContinuationCocycle mP mQ)
     · congr 1
       · exact Finset.sum_congr rfl fun w _ ↦ by rw [mul_smul]
       · refine Finset.sum_congr rfl fun w _ ↦ ?_
-        rw [smul_comm (μ.ν x z), smul_smul, negOnePow_mul_negOnePow_of_even
-          (c := ind x - indS w - 1) ⟨indQ z - ind x, by ring⟩, smul_comm (μ.ν x z)]
+        rw [smul_comm (μ.ν x z), smul_smul,
+          (Int.negOnePow_mul_negOnePow_eq_iff _ _ (ind x - indS w - 1)).2
+            ⟨indQ z - ind x, by ring⟩, smul_comm (μ.ν x z)]
   rw [map_sum, Finset.sum_congr rfl fun z _ ↦ hd z]
   simp only [Finset.sum_add_distrib, Finset.smul_sum]
   rw [Finset.sum_comm (f := fun z w ↦ mP.m x w • _),
@@ -110,8 +111,7 @@ private theorem continuation_compBimodule (μ : ContinuationCocycle mP mQ)
       (fun w z ↦ (ind x - indQ w - 1).negOnePow • ((μ.ν x w * mQ.m w z) • ν.ν z y))
       (fun w z ↦ (indQ w - ind x).negOnePow • ((μ.ν x w * mQ.m w z) • ν.ν z y))
       fun w _ _ _ ↦ by
-        rw [Int.negOnePow_eq_neg_of_odd_sub (b := indQ w - ind x) ⟨ind x - indQ w - 1, by ring⟩,
-          Units.neg_smul, neg_add_cancel]
+        rw [Int.negOnePow_sub_sub_one, Units.neg_smul, neg_add_cancel]
 
 /-- **A continuation cocycle followed by a continuation cocycle through `N`**: for `μ` from `mP` to
 `mQ`, both over `𝒜`, and `ν` from `mQ` to `mS` through the DG `(𝒜, ℬ)`-bimodule `N`, the
@@ -202,8 +202,9 @@ private theorem continuation_compContinuation (ν : BimoduleContinuationCocycle 
         rw [smul_comm (op (μ.ν z y)), op_mul, mul_smul]
     · congr 1
       refine Finset.sum_congr rfl fun w _ ↦ ?_
-      rw [op_smul, smul_assoc, smul_smul, negOnePow_mul_negOnePow_of_even
-        (c := ind x - indS w - 1) ⟨indQ z - ind x, by ring⟩, op_mul, mul_smul]
+      rw [op_smul, smul_assoc, smul_smul,
+        (Int.negOnePow_mul_negOnePow_eq_iff _ _ (ind x - indS w - 1)).2
+          ⟨indQ z - ind x, by ring⟩, op_mul, mul_smul]
   rw [map_sum, Finset.sum_congr rfl fun z _ ↦ hd z]
   simp only [Finset.sum_add_distrib, Finset.smul_sum]
   rw [Finset.sum_comm (f := fun z w ↦ mP.m x w • _),
@@ -215,8 +216,7 @@ private theorem continuation_compContinuation (ν : BimoduleContinuationCocycle 
       (fun w z ↦ (ind x - indQ w - 1).negOnePow • (op (mQ.m w z * μ.ν z y) • ν.ν x w))
       (fun w z ↦ (indQ w - ind x).negOnePow • (op (mQ.m w z * μ.ν z y) • ν.ν x w))
       fun w _ _ _ ↦ by
-        rw [Int.negOnePow_eq_neg_of_odd_sub (b := indQ w - ind x) ⟨ind x - indQ w - 1, by ring⟩,
-          Units.neg_smul, neg_add_cancel]
+        rw [Int.negOnePow_sub_sub_one, Units.neg_smul, neg_add_cancel]
 
 /-- **A continuation cocycle through `N` followed by a continuation cocycle**: for `ν` from `mP` to
 `mQ` through the DG `(𝒜, ℬ)`-bimodule `N`, and `μ` from `mQ` to `mS`, both over `ℬ`, the

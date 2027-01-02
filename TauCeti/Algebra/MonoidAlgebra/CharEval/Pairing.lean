@@ -166,16 +166,13 @@ theorem eq_of_forall_lift_mul_flip_eq {P : Multiplicative A →* G →* S}
     {r : Multiplicative A →* S} (hr : ∀ a, r a ≠ 0) {f f' : AddMonoidAlgebra k A}
     (hP : Set.InjOn (fun a ↦ P (ofAdd a)) (f.coeff.support ∪ f'.coeff.support))
     (h : ∀ g, lift k S A (r * P.flip g) f = lift k S A (r * P.flip g) f') : f = f' := by
-  have hlift (χ : Multiplicative A →* S) (f : AddMonoidAlgebra k A) :
-      MonoidAlgebra.lift k S _ χ (toMultiplicative k A f) = lift k S A χ f := by
-    simp [MonoidAlgebra.lift_apply', lift_apply', Finsupp.sum_mapDomain_index, add_mul]
   have hsupp {f : AddMonoidAlgebra k A} {a : Multiplicative A}
       (ha : a ∈ (toMultiplicative k A f).coeff.support) : a.toAdd ∈ f.coeff.support := by
     obtain ⟨a, rfl⟩ := ofAdd.surjective a
     simpa [Finsupp.mapDomain_apply_of_injective ofAdd.injective] using ha
   refine (toMultiplicative k A).injective
     (MonoidAlgebra.eq_of_forall_lift_mul_flip_eq (P := P) hr (fun a ha a' ha' haa' ↦ ?_)
-      fun g ↦ by rw [hlift, hlift, h g])
+      fun g ↦ by rw [lift_toMultiplicative, lift_toMultiplicative, h g])
   exact toAdd.injective (hP (ha.imp hsupp hsupp) (ha'.imp hsupp hsupp) haa')
 
 /-- **The evaluations through a pairing detect zero**: if `k` embeds in the domain `S`, `B`
