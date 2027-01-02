@@ -12,6 +12,7 @@ import Mathlib.Probability.Decision.Risk.Basic
 import TauCeti.MeasureTheory.MeasurableSpace.BoolIndicator
 import TauCeti.MeasureTheory.Measure.GiryMonad
 import TauCeti.MeasureTheory.Measure.Inf
+import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity.Lattice
 
 /-!
@@ -285,15 +286,11 @@ theorem MutuallySingular.bayesBinaryRisk_add_withDensity {ρ ζ : Measure X} (h�
     {p q : X → ℝ≥0∞} (hp : AEMeasurable p ζ) (hq : AEMeasurable q ζ) (π : Measure Bool) :
     bayesBinaryRisk (ρ + ζ.withDensity p) (ζ.withDensity q) π =
       ∫⁻ x, min (π {false} * p x) (π {true} * q x) ∂ζ := by
-  -- move the weights, which may be infinite, into the densities
-  have h_smul {f : X → ℝ≥0∞} (hf : AEMeasurable f ζ) (c : ℝ≥0∞) :
-      c • ζ.withDensity f = ζ.withDensity (c • f) := by
-    rw [withDensity_congr_ae hf.ae_eq_mk, ← withDensity_smul c hf.measurable_mk]
-    exact withDensity_congr_ae (hf.ae_eq_mk.symm.const_smul c)
   have hρ' : π {false} • ρ ⟂ₘ ζ.withDensity (π {true} • q) :=
     (hρ.mono_ac .rfl (withDensity_absolutelyContinuous ζ _)).smul _
-  rw [bayesBinaryRisk_eq_inf_apply_univ, smul_add, h_smul hp, h_smul hq, inf_comm,
-    hρ'.inf_add_eq_inf, ← withDensity_inf (hq.const_smul _) (hp.const_smul _),
+  rw [bayesBinaryRisk_eq_inf_apply_univ, smul_add, ← withDensity_smul₀ _ hp,
+    ← withDensity_smul₀ _ hq, inf_comm, hρ'.inf_add_eq_inf,
+    ← withDensity_inf (hq.const_smul _) (hp.const_smul _),
     withDensity_apply _ .univ, setLIntegral_univ]
   exact lintegral_congr fun x ↦ min_comm _ _
 

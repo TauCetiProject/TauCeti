@@ -58,6 +58,8 @@ requiring the reference measure itself to be sigma-finite.
   equivalence is the image measure weighted by the transported weight.
 * `MeasureTheory.Measure.neg_withDensity`: reflecting a weighted measure reflects the base
   measure and the weight.
+* `MeasureTheory.withDensity_smul₀`: a scalar factor, finite or not, comes out of an
+  almost-everywhere measurable weight.
 * `TauCeti.Probability.map_abs_withDensity`: the image of a weighted Lebesgue measure under
   absolute value has the folded density.
 * `MeasureTheory.Measure.map_withDensity_eq_withDensity`: an almost-everywhere factorization of one
@@ -566,6 +568,14 @@ theorem withDensity_apply_eq_self_of_eqOn_one {α : Type*} [MeasurableSpace α] 
     {f : α → ℝ≥0∞} {s : Set α} (hs : MeasurableSet s) (hf : Set.EqOn f 1 s) :
     μ.withDensity f s = μ s := by
   rw [withDensity_apply _ hs, setLIntegral_congr_fun hs hf, Pi.one_def, setLIntegral_one]
+
+/-- A scalar factor, finite or not, can be taken out of an almost-everywhere measurable
+density. -/
+theorem withDensity_smul₀ {α : Type*} [MeasurableSpace α] {μ : Measure α} (c : ℝ≥0∞)
+    {f : α → ℝ≥0∞} (hf : AEMeasurable f μ) :
+    μ.withDensity (c • f) = c • μ.withDensity f := by
+  rw [withDensity_congr_ae (hf.ae_eq_mk.const_smul c), withDensity_smul c hf.measurable_mk,
+    withDensity_congr_ae hf.ae_eq_mk.symm]
 
 /-- The almost everywhere measurable version of `MeasureTheory.withDensity_add_left`. -/
 theorem withDensity_add_left₀ {α : Type*} [MeasurableSpace α] {μ : Measure α} {f : α → ℝ≥0∞}
