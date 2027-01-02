@@ -32,7 +32,12 @@ Legendre polynomials and, with Legendre orthogonality, the integral of three of 
 * `TauCeti.SU2.matrixElement_mul_matrixElement_eq_sum_threeJ`: the Clebsch–Gordan series
   `D^{j₁}_{m₁'m₁} D^{j₂}_{m₂'m₂} = Σ (2j+1) (j₁ j₂ j; m₁' m₂' m') (j₁ j₂ j; m₁ m₂ m)
   conj D^j_{m'm}` with 3-j symbols.
-* `TauCeti.SU2.wignerSmallD_mul_wignerSmallD`: the same series for the functions `d^j_{m'm}`.
+* `TauCeti.SU2.matrixElement_eq_sum_mul_matrixElement`: the inverse Clebsch–Gordan series
+  `D^j_{m'm} = Σ (j₁ m₁' j₂ m₂' | j m') (j₁ m₁ j₂ m₂ | j m) D^{j₁}_{m₁'m₁} D^{j₂}_{m₂'m₂}`.
+* `TauCeti.SU2.wignerSmallD_mul_wignerSmallD`: the forward Clebsch–Gordan series for the
+  functions `d^j_{m'm}`.
+* `TauCeti.SU2.wignerSmallD_eq_sum_mul_wignerSmallD`: the inverse series for the functions
+  `d^j_{m'm}`.
 * `TauCeti.SU2.character_mul_character`: `χ_{j₁} χ_{j₂} = Σ_j χ_j` over the admissible `j`
   [Wawrzyńczyk, (8.7.2)].
 * `TauCeti.SU2.integral_matrixElement_mul_mul_conj`: for the Haar probability measure,
@@ -182,6 +187,70 @@ theorem wignerSmallD_mul_wignerSmallD (d₁ d₂ a₁ b₁ a₂ b₂ : ℕ) (β 
   refine sum_congr rfl fun d _ ↦ ?_
   rw [← Fin.sum_univ_eq_sum_range]
   refine sum_congr rfl fun k _ ↦ ?_
+  rw [← Fin.sum_univ_eq_sum_range]
+  simp only [Complex.ofReal_mul]
+
+/-- **The inverse Clebsch–Gordan series**, the converse to `matrixElement_mul_matrixElement`:
+for an admissible triple `(j₁, j₂, j)`,
+`D^j_{m'm} = Σ (j₁ m₁' j₂ m₂' | j m') (j₁ m₁ j₂ m₂ | j m) D^{j₁}_{m₁'m₁} D^{j₂}_{m₂'m₂}`,
+summed over all magnetic indices `m₁', m₂', m₁, m₂`. Only the terms with `m₁' + m₂' = m'` and
+`m₁ + m₂ = m` are nonzero. -/
+theorem matrixElement_eq_sum_mul_matrixElement {d₁ d₂ d : ℕ} (h : IsTriad d₁ d₂ d)
+    (k l : Fin (d + 1)) (g : SU2) :
+    matrixElement d k l g =
+      ∑ a₁ : Fin (d₁ + 1), ∑ a₂ : Fin (d₂ + 1), ∑ b₁ : Fin (d₁ + 1), ∑ b₂ : Fin (d₂ + 1),
+        (clebschGordan d₁ d₂ d a₁ a₂ k * clebschGordan d₁ d₂ d b₁ b₂ l : ℝ) *
+          (matrixElement d₁ a₁ b₁ g * matrixElement d₂ a₂ b₂ g) := by
+  have hL : matrixElement d k l g =
+      ⟪coupledVector d₁ d₂ d k,
+        ContRepresentation.tprod (unitaryModel d₁) (unitaryModel d₂) g
+          (coupledVector d₁ d₂ d l)⟫_ℂ := by
+    rw [tprod_coupledVector g l, inner_sum]
+    simp only [inner_smul_right (𝕜 := ℂ)
+      (E := EuclideanSpace ℂ (Fin (d₁ + 1)) ⊗[ℂ] EuclideanSpace ℂ (Fin (d₂ + 1))),
+      inner_coupledVector h k.is_le]
+    simp [Fin.val_inj]
+  rw [hL, coupledVector_def, coupledVector_def]
+  simp only [sum_inner, map_sum, inner_sum, map_smul,
+    inner_smul_left (𝕜 := ℂ)
+      (E := EuclideanSpace ℂ (Fin (d₁ + 1)) ⊗[ℂ] EuclideanSpace ℂ (Fin (d₂ + 1))),
+    inner_smul_right (𝕜 := ℂ)
+      (E := EuclideanSpace ℂ (Fin (d₁ + 1)) ⊗[ℂ] EuclideanSpace ℂ (Fin (d₂ + 1))),
+    ContRepresentation.tprod_apply, TensorProduct.mapL_tmul, TensorProduct.inner_tmul,
+    Complex.conj_ofReal, ← matrixElement_def, mul_sum]
+  rw [sum_comm_pairs]
+  refine sum_congr rfl fun a₁ _ ↦ sum_congr rfl fun a₂ _ ↦
+    sum_congr rfl fun b₁ _ ↦ sum_congr rfl fun b₂ _ ↦ ?_
+  push_cast
+  ring
+
+/-- **The inverse Clebsch–Gordan series for the functions `d^j_{m'm}`**, the restriction of
+`matrixElement_eq_sum_mul_matrixElement` to the middle Euler factor: for an admissible triple
+`(j₁, j₂, j)`,
+`d^j_{m'm}(β) = Σ (j₁ m₁' j₂ m₂' | j m') (j₁ m₁ j₂ m₂ | j m) d^{j₁}_{m₁'m₁}(β) d^{j₂}_{m₂'m₂}(β)`.
+If `k > d` or `l > d`, both sides are `0`. -/
+theorem wignerSmallD_eq_sum_mul_wignerSmallD {d₁ d₂ d k l : ℕ} (h : IsTriad d₁ d₂ d) (β : ℝ) :
+    wignerSmallD d k l β =
+      ∑ a₁ ∈ range (d₁ + 1), ∑ a₂ ∈ range (d₂ + 1), ∑ b₁ ∈ range (d₁ + 1), ∑ b₂ ∈ range (d₂ + 1),
+        clebschGordan d₁ d₂ d a₁ a₂ k * clebschGordan d₁ d₂ d b₁ b₂ l *
+          (wignerSmallD d₁ a₁ b₁ β * wignerSmallD d₂ a₂ b₂ β) := by
+  by_cases hr : k ≤ d ∧ l ≤ d
+  swap
+  · rcases not_and_or.1 hr with hk | hl
+    · simp [wignerSmallD_eq_zero_of_lt_left (not_le.1 hk),
+        clebschGordan_eq_zero_of_lt (not_le.1 hk)]
+    · simp [wignerSmallD_eq_zero_of_lt_right (not_le.1 hl),
+        clebschGordan_eq_zero_of_lt (not_le.1 hl)]
+  have hM := matrixElement_eq_sum_mul_matrixElement h ⟨k, by omega⟩ ⟨l, by omega⟩ (eulerMiddle β)
+  simp only [matrixElement_eulerMiddle] at hM
+  refine Complex.ofReal_injective ?_
+  push_cast
+  rw [hM, ← Fin.sum_univ_eq_sum_range]
+  refine sum_congr rfl fun a₁ _ ↦ ?_
+  rw [← Fin.sum_univ_eq_sum_range]
+  refine sum_congr rfl fun a₂ _ ↦ ?_
+  rw [← Fin.sum_univ_eq_sum_range]
+  refine sum_congr rfl fun b₁ _ ↦ ?_
   rw [← Fin.sum_univ_eq_sum_range]
   simp only [Complex.ofReal_mul]
 
