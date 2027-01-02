@@ -73,19 +73,20 @@ private theorem confluenceCoeff_add_two (s e m p γ δ : ℂ) (j : ℕ) :
         (((j : ℂ) + 2) * ((j : ℂ) + 1 + γ)) :=
   (rfl)
 
-/-- For `a ≠ 0`, the coefficients of `Hl(a, q; α, β, γ, δ; ·)` are `confluenceCoeff` at
+/-- The coefficients of `Hl(a, q; α, β, γ, δ; ·)` are `confluenceCoeff` at
 `(1/a, ε/a, αβ/a, q/a)`. -/
-private theorem heunLocalCoeff_eq_confluenceCoeff {a q α β γ δ : ℂ} (ha : a ≠ 0) :
+private theorem heunLocalCoeff_eq_confluenceCoeff {a q α β γ δ : ℂ} :
     ∀ j, heunLocalCoeff a q α β γ δ j =
       confluenceCoeff a⁻¹ (heunEps α β γ δ / a) (α * β / a) (q / a) γ δ j
   | 0 => by rw [heunLocalCoeff_zero]; rfl
   | 1 => by rw [heunLocalCoeff_one, ← div_div]; rfl
   | j + 2 => by
-    rw [heunLocalCoeff_add_two, confluenceCoeff_add_two, ← heunLocalCoeff_eq_confluenceCoeff ha j,
-      ← heunLocalCoeff_eq_confluenceCoeff ha (j + 1), heunR_def, heunQ_def, heunP_add_one,
-      show a * ((((j + 1 : ℕ) : ℂ)) + 1) * (((j + 1 : ℕ) : ℂ) + γ) =
-        (((j : ℂ) + 2) * ((j : ℂ) + 1 + γ)) * a by push_cast; ring, ← div_div, div_right_comm]
+    rw [heunLocalCoeff_add_two, confluenceCoeff_add_two, ← heunLocalCoeff_eq_confluenceCoeff j,
+      ← heunLocalCoeff_eq_confluenceCoeff (j + 1), heunR_add_one, heunQ_def, heunP_add_one,
+      ← div_div, add_comm (2 : ℂ), add_comm (1 + γ), ← add_assoc (j : ℂ) 1 γ]
     congr 1
+    rcases eq_or_ne a 0 with rfl | ha
+    · simp [heunLocalCoeff_zero_left_succ]
     rw [div_eq_iff ha]
     simp only [heunEps]
     field_simp
@@ -287,9 +288,6 @@ theorem tendstoLocallyUniformlyOn_heunLocal_confluent {ι : Type*} {l : Filter �
     (hq : Tendsto (fun n ↦ qₙ n / aₙ n) l (𝓝 (-q))) :
     TendstoLocallyUniformlyOn (fun n z ↦ heunLocal (aₙ n) (qₙ n) (αₙ n) (βₙ n) γ δ z)
       (confluentHeunLocal ε α q γ δ) l (ball 0 1) := by
-  have hev : ∀ᶠ n in l, aₙ n ≠ 0 := (ha.eventually_ge_atTop 1).mono fun n hn h ↦ by
-    rw [h, norm_zero] at hn
-    linarith
   have hs : Tendsto (fun n ↦ (aₙ n)⁻¹) l (𝓝 0) := by
     rw [tendsto_zero_iff_norm_tendsto_zero]
     exact ha.inv_tendsto_atTop.congr fun n ↦ (norm_inv (aₙ n)).symm
@@ -317,8 +315,6 @@ theorem tendstoLocallyUniformlyOn_heunLocal_confluent {ι : Type*} {l : Filter �
            _ = M * (ρ * r) ^ j := by rw [mul_pow, mul_assoc])
   rw [confluentHeunLocal_def]
   simp_rw [confluentHeunLocalCoeff_eq_confluenceCoeff]
-  refine hlim.congr' ?_
-  filter_upwards [hev.prod_inl (𝓝 x)] with nz hn
-  simp only [heunLocal_def, heunLocalCoeff_eq_confluenceCoeff hn]
+  exact hlim.congr fun nz ↦ by simp only [heunLocal_def, heunLocalCoeff_eq_confluenceCoeff]
 
 end TauCeti

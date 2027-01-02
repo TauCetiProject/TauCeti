@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.AsGroupHom
 public import TauCeti.RepresentationTheory.Continuous.Determinant.Basic
 public import TauCeti.RepresentationTheory.OfGL
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import Mathlib.Topology.Algebra.IsOpenUnits
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 
 /-!
@@ -50,6 +52,9 @@ in `TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic`).
 
 * `TauCeti.ContinuousRep.frame_pi_basisFun_ofFramed`: the frame of `ofFramed ρ` in the standard
   basis is `ρ`.
+* `TauCeti.ContinuousRep.continuous_matrixHom_of_isOpenUnits`: if the matrix ring has open units,
+  the matrices of the `ρ g` in `b` depend continuously on `g` even when inversion on `Γ` is not
+  continuous.
 * `TauCeti.ContinuousRep.frame_eq_mul_mul`: the change-of-basis formula.
 * `TauCeti.ContinuousRep.nonempty_iso_ofFramed_iff`: isomorphism classes of framed
   representations are `GL_n(A)`-conjugacy classes.
@@ -116,11 +121,7 @@ theorem nonempty_iso_ofFramed_iff (ρ σ : Γ →ₜ* GL n A) :
     obtain ⟨Q, hQ⟩ := e.toRepresentationEquiv.symm.exists_conj_ofGL
     exact ⟨Q, hQ⟩
   · rintro ⟨P, hP⟩
-    let L : (n → A) ≃ₗ[A] (n → A) := Matrix.GeneralLinearGroup.toLin P |>.toLinearEquiv
-    refine ⟨Iso.ofEquiv (.mk L fun g => LinearMap.ext fun v => ?_)⟩
-    have hg : (σ g : Matrix n n A) * P = P * ρ g := by simp [hP g, mul_assoc]
-    have := congr_arg (fun M => M *ᵥ v) hg
-    simpa [L, ofFramed_apply, Matrix.mulVec_mulVec] using this.symm
+    exact ⟨Iso.ofEquiv (P.ofGLIntertwiner fun g ↦ (eq_mul_inv_iff_mul_eq.mp (hP g)).symm)⟩
 
 /-- **The characteristic polynomials of a framed representation** are those of its matrices. -/
 @[simp]
@@ -173,6 +174,22 @@ theorem ofFramedIsoOfEqToMatrix_symm_apply (x : M) :
 
 end Coordinates
 
+section OpenUnits
+
+variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] {M : Type*} [AddCommGroup M] [Module A M]
+  [TopologicalSpace M] [IsModuleTopology A M]
+
+/-- **The matrix form of a continuous representation is continuous if the matrix ring has open
+units**, as it does over a topological ring with open units. Here `GL n A` has the topology of the
+matrix entries, so nothing is asked of the inversion of `Γ`. See `frame` for the case in which
+inversion on `Γ` is continuous and nothing is asked of the matrix ring. -/
+theorem continuous_matrixHom_of_isOpenUnits [IsOpenUnits (Matrix n n A)] (b : Module.Basis n A M)
+    (ρ : ContinuousRep Γ A M) : Continuous (ρ.toRepresentation.matrixHom b) :=
+  IsOpenUnits.isOpenEmbedding_unitsVal.continuous_iff.2 <|
+    (ρ.continuous_toMatrix b).congr fun g ↦ (ρ.toRepresentation.coe_matrixHom b g).symm
+
+end OpenUnits
+
 section Frame
 
 variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [ContinuousInv Γ] {M : Type*}
@@ -181,14 +198,14 @@ variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [ContinuousInv Γ] {M : T
 /-- **The frame of a continuous representation** in a finite basis `b`: the matrices of the `ρ g`
 in `b`, a continuous homomorphism into `GL_n(A)`. -/
 def frame (b : Module.Basis n A M) (ρ : ContinuousRep Γ A M) : Γ →ₜ* GL n A where
-  toMonoidHom := (Units.map (LinearMap.toMatrixAlgEquiv b).toMonoidHom).comp
-    ρ.toRepresentation.asGroupHom
-  continuous_toFun := (MonoidHom.continuous_iff_continuous_val _).2 (ρ.continuous_toMatrix b)
+  toMonoidHom := ρ.toRepresentation.matrixHom b
+  continuous_toFun := (MonoidHom.continuous_iff_continuous_val _).2 <|
+    (ρ.continuous_toMatrix b).congr fun g ↦ (ρ.toRepresentation.coe_matrixHom b g).symm
 
 @[simp]
 theorem coe_frame_apply (b : Module.Basis n A M) (ρ : ContinuousRep Γ A M) (g : Γ) :
     (frame b ρ g : Matrix n n A) = LinearMap.toMatrix b b (ρ g) :=
-  (rfl)
+  ρ.toRepresentation.coe_matrixHom b g
 
 /-- **A framed representation is the frame of its representation** in the standard basis. -/
 @[simp]

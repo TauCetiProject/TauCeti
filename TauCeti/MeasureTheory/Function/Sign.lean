@@ -17,7 +17,8 @@ import TauCeti.Basic.Real.Sign
 
 The real sign function is measurable, so it can be composed with measurable real-valued
 parameters even at their zeros. With complex values it is essentially bounded
-(`TauCeti.memLp_top_ofReal_sign`).
+(`TauCeti.memLp_top_ofReal_sign`), and for a finite measure the sign of an almost everywhere
+measurable function belongs to every `Lᵖ` (`AEMeasurable.memLp_real_sign`).
 
 The odd extension `x ↦ sign x • f |x|` of a function `f` is odd (`TauCeti.odd_sign_smul_comp_abs`),
 and it belongs to `Lᵖ` on the real line whenever `f` belongs to `Lᵖ` on `(0, ∞)`
@@ -56,6 +57,15 @@ theorem memLp_top_ofReal_sign (μ : Measure ℝ) :
     (.of_forall fun x ↦ by simpa using Real.abs_sign_le_one x)
 
 end TauCeti
+
+open scoped ENNReal in
+/-- For a finite measure, the sign of an almost everywhere measurable real function belongs to every
+`Lᵖ`. -/
+theorem AEMeasurable.memLp_real_sign {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    [IsFiniteMeasure μ] {f : α → ℝ} (hf : AEMeasurable f μ) (p : ℝ≥0∞) :
+    MemLp (fun x ↦ Real.sign (f x)) p μ :=
+  .of_bound (TauCeti.measurable_real_sign.comp_aemeasurable hf).aestronglyMeasurable 1
+    (.of_forall fun x ↦ Real.abs_sign_le_one (f x))
 
 open scoped ENNReal in
 /-- The odd extension of an `Lᵖ` function on the positive half-line is in `Lᵖ` for any

@@ -15,6 +15,7 @@ public import TauCeti.Algebra.Star.TensorProductLift
 import Mathlib.Analysis.Normed.Operator.Extend
 import TauCeti.Analysis.CStarAlgebra.Quotient
 import TauCeti.Topology.Algebra.Module.Span
+import TauCeti.Topology.Algebra.NonUnitalStarAlgebra
 
 /-!
 # The C*-tensor product with respect to a C*-norm
@@ -597,6 +598,37 @@ theorem norm_extendLinear_le {f : A ⊗[ℂ] B →ₗ[ℂ] E} {c : ℝ} (hc : 0 
   LinearMap.opNorm_extendOfNorm_le denseRange_of hc fun x ↦ by simpa using hf x
 
 end ExtendLinear
+
+section Opposite
+
+open MulOpposite
+variable (N)
+
+/-- The canonical dense inclusion of opposite algebras for any C⋆-tensor norm. -/
+def opInclusion : (CStarTensorAlgebra N)ᵐᵒᵖ →⋆ₙₐ[ℂ] (CStarTensorProduct N)ᵐᵒᵖ :=
+  NonUnitalStarAlgHom.op (Completion.coeNonUnitalStarAlgHom ℂ)
+
+/-- On tensors the opposite inclusion is the opposite of the completion map. -/
+@[simp] theorem opInclusion_op_equiv (u : A ⊗[ℂ] B) :
+    opInclusion N (op (CStarTensorAlgebra.equiv N u)) = op (of N u) := by
+  exact (NonUnitalStarAlgHom.op_apply_apply
+    (Completion.coeNonUnitalStarAlgHom ℂ) (op (CStarTensorAlgebra.equiv N u))).trans
+      (congrArg op (by rw [unop_op, Completion.coe_coeNonUnitalStarAlgHom, coe_equiv_eq_of]))
+
+/-- Evaluation of the inclusion on an arbitrary opposite element. -/
+theorem opInclusion_apply (u : (CStarTensorAlgebra N)ᵐᵒᵖ) :
+    opInclusion N u = op (of N ((CStarTensorAlgebra.equiv N).symm (unop u))) := by
+  rw [← opInclusion_op_equiv, StarAlgEquiv.apply_symm_apply, op_unop]
+
+/-- The opposite inclusion has dense range. -/
+theorem denseRange_opInclusion : DenseRange (opInclusion N) := by
+  have h : DenseRange (Completion.coeNonUnitalStarAlgHom ℂ :
+      CStarTensorAlgebra N →⋆ₙₐ[ℂ] Completion _) := by
+    rw [Completion.coe_coeNonUnitalStarAlgHom]
+    exact Completion.denseRange_coe
+  exact (NonUnitalStarAlgHom.denseRange_op _).mpr h
+
+end Opposite
 
 end CStarTensorProduct
 

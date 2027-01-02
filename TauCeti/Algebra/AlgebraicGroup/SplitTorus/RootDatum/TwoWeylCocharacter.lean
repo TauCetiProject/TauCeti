@@ -48,7 +48,8 @@ For the split torus `D(Multiplicative (σ →₀ ℤ))`, whose cocharacters are 
 * `RootPairing.even_pairing_ofAdd_twoWeylCocharacter_of_mem_rootSpan`: the characters in the root
   lattice pair evenly with `2ρ^∨`.
 * `RootPairing.pairing_ofAdd_root_twoWeylCocharacter_pos_iff`: a root pairs positively with `2ρ^∨`
-  exactly when it is positive.
+  exactly when it is positive, and negatively exactly when it is negative
+  (`RootPairing.pairing_ofAdd_root_twoWeylCocharacter_neg_iff`).
 * `RootPairing.pairing_ofAdd_smul_twoWeylCocharacter_le`: a dominant character has the largest
   pairing with `2ρ^∨` in its Weyl orbit.
 * `RootPairing.pairing_ofAdd_smul_twoWeylCocharacter_of_mem_basedAut`: `2ρ^∨` is fixed by the
@@ -179,6 +180,13 @@ theorem pairing_ofAdd_root_twoWeylCocharacter_ne_zero (i : ι) :
   rw [pairing_ofAdd_root_twoWeylCocharacter]
   have := b.height_ne_zero i
   omega
+
+/-- **A root pairs negatively with `2ρ^∨` exactly when it is negative.** -/
+theorem pairing_ofAdd_root_twoWeylCocharacter_neg_iff (i : ι) :
+    DiagonalizableGroup.pairing (Multiplicative.ofAdd (P.root i)) (P.twoWeylCocharacter b) < 0 ↔
+      i ∈ negRoots P b := by
+  rw [← not_mem_posRoots_iff_mem_negRoots, ← pairing_ofAdd_root_twoWeylCocharacter_pos_iff, not_lt,
+    (P.pairing_ofAdd_root_twoWeylCocharacter_ne_zero b i).le_iff_lt]
 
 /-- **A root pairs nonnegatively with `2ρ^∨` exactly when it is positive.** -/
 theorem pairing_ofAdd_root_twoWeylCocharacter_nonneg_iff (i : ι) :

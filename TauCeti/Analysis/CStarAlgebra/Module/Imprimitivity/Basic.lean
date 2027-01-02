@@ -335,31 +335,19 @@ private theorem compactOperator_le_range {T : AdjointableMap Bᵐᵒᵖ E E}
     exact φ.isClosed_setRange
   exact (AdjointableMap.compactOperator_le_iff hc).2 hθ hT
 
-include hφ hK hθ in
-private theorem bijective_codRestrict : Function.Bijective
-    (φ.codRestrict (AdjointableMap.compactOperatorIdeal Bᵐᵒᵖ E).toNonUnitalStarSubalgebra
-      fun a ↦ (TwoSidedIdeal.mem_toNonUnitalStarSubalgebra _).2 <|
-        AdjointableMap.mem_compactOperatorIdeal.2 (hK a)) :=
-  ⟨fun _ _ h ↦ hφ (congrArg Subtype.val h), fun T ↦ by
-    obtain ⟨a, ha⟩ := compactOperator_le_range φ hθ <|
-      AdjointableMap.mem_compactOperatorIdeal.1 <|
-        (TwoSidedIdeal.mem_toNonUnitalStarSubalgebra _).1 T.property
-    exact ⟨a, Subtype.ext ha⟩⟩
-
 /-- **Imprimitivity bimodules from faithful actions.** A full right Hilbert `B`-module `E` with a
 faithful left action of `A` by module-compact operators, such that every rank-one operator is the
 action of some element of `A`, is an `A`–`B` imprimitivity bimodule. -/
 noncomputable def ofAction : ImprimitivityBimodule A B E where
   isFull := hE
-  compactEquiv := (StarAlgEquiv.ofBijective _ (bijective_codRestrict φ hφ hK hθ)).trans
-    (AdjointableMap.compactOperatorIdeal Bᵐᵒᵖ E).toNonUnitalStarSubalgebraEquiv.symm
+  compactEquiv := (AdjointableMap.compactOperatorIdeal Bᵐᵒᵖ E).equivOfInjective φ hφ fun T =>
+    AdjointableMap.mem_compactOperatorIdeal.trans
+      ⟨compactOperator_le_range φ hθ, by rintro ⟨a, rfl⟩; exact hK a⟩
 
 @[simp]
 theorem action_ofAction : (ofAction φ hφ hE hK hθ).action = φ :=
   NonUnitalStarAlgHom.ext fun a ↦ by
-    rw [← coe_compactEquiv, ofAction, StarAlgEquiv.trans_apply,
-      TwoSidedIdeal.coe_toNonUnitalStarSubalgebraEquiv_symm_apply, StarAlgEquiv.ofBijective_apply,
-      NonUnitalStarAlgHom.coe_codRestrict]
+    rw [← coe_compactEquiv, ofAction, TwoSidedIdeal.coe_equivOfInjective_apply]
 
 end OfAction
 
