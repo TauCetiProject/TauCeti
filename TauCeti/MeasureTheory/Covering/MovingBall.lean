@@ -29,25 +29,38 @@ finite-dimensional real normed space.
   `⨍_{B(x, r)} ‖f - v‖` over the centred open balls tends to zero for a given value `v`. If
   `dist (c i) x ≤ K r i`, then `B(c i, r i) ⊆ B(x, κ r i)` with `κ = 1 + max K 0`, a ball of
   `κⁿ` times the measure in dimension `n`. So the mean oscillation of `f` about `v` over
-  `B(c i, r i)` is at most `κⁿ` times that over `B(x, κ r i)`. It therefore tends to zero, and the
-  averages of `f` over the moving balls tend to `v`. This holds at the given point `x`, not only
-  almost everywhere.
+  `B(c i, r i)` is at most `κⁿ` times that over `B(x, κ r i)`. It therefore tends to zero, and if
+  the values of `f` lie in a Banach space, the averages of `f` over the moving balls tend to `v`.
+  This holds at the given point `x`, not only almost everywhere.
+
+* **Restricted measures.** Let `f`, with values in a Banach space, be integrable near `x` for the
+  restriction of the Haar measure to a set `s`, without conditions on `s`, and let `x` be a
+  prescribed Lebesgue point of `f` for this restriction. Then the averages over balls
+  `B(c i, δ r i)` that are contained in `B(x, r i) ∩ s`, for a fixed ratio `δ > 0`, tend to the
+  Lebesgue value, because such a ball carries at least the fraction `δⁿ` of the restricted measure
+  of `B(x, r i)`. If `f` is locally integrable for the restricted measure, then almost every point
+  for that measure is such a Lebesgue point, by `Besicovitch.ae_tendsto_average_ball_norm_sub`,
+  which holds for every locally finite measure.
 
 Approximate identities and the uncentred maximal function average over such balls: an open ball
 of radius `r` containing `x` has its centre within `r` of `x`, which is the case `K = 1`.
 
 ## Main results
 
-* `TauCeti.tendsto_average_ball_norm_sub_of_tendsto_average_norm_sub`: at a prescribed Lebesgue
-  value `v` for centred open balls, the mean oscillation about `v` tends to zero along moving
-  open balls.
+* `TauCeti.tendsto_average_ball_norm_sub_of_tendsto_average_norm_sub`: for a function that is
+  integrable near a point with a prescribed Lebesgue value `v` for centred open balls, the mean
+  oscillation about `v` tends to zero along moving open balls.
 * `TauCeti.tendsto_average_ball_of_tendsto_average_norm_sub`: the averages along these balls tend
-  to `v`.
+  to `v`, for values in a Banach space.
 * `MeasureTheory.Measure.ae_tendsto_average_ball_norm_sub`,
   `MeasureTheory.Measure.ae_tendsto_average_ball`: almost every point is a Lebesgue point of a
   locally integrable function along moving open balls.
 * `MeasureTheory.Measure.ae_tendsto_average_ball_of_locallyIntegrableOn`: almost every point of an
   open set is a Lebesgue point, along centred open balls, of a function locally integrable there.
+* `TauCeti.tendsto_average_restrict_ball_of_tendsto_average_norm_sub`: at a prescribed Lebesgue
+  point for the measure restricted to a set, near which the function is integrable for the
+  restricted measure, the averages along balls inside the set tend to the Lebesgue value, for
+  values in a Banach space.
 
 ## References
 
@@ -132,6 +145,40 @@ theorem tendsto_average_ball_of_tendsto_average_norm_sub [NormedSpace ℝ F] [Co
   have h := norm_setAverage_sub_le_of_subset subset_rfl (measure_ball_pos μ (c i) hri).ne'
     measure_ball_lt_top.ne (hfi.mono_set hsub) v
   rwa [div_self (Metric.measureReal_ball_pos μ (c i) hri).ne', one_mul] at h
+
+/-- **Averages over balls inside a set tend to the Lebesgue value.** Let `μ` be an additive Haar
+measure restricted to a set `s`, let `f` be integrable near `x` for this restriction, and suppose
+the mean oscillation of `f` about `v` over `B(x, r)`, for the restricted measure, tends to zero as
+`r → 0⁺`. Then the averages of `f` over balls `B(c i, δ r i) ⊆ B(x, r i) ∩ s` tend to `v` whenever
+the radii `r i` tend to `0⁺`, for a fixed ratio `δ > 0`. -/
+theorem tendsto_average_restrict_ball_of_tendsto_average_norm_sub [NormedSpace ℝ F]
+    [CompleteSpace F] {s : Set E} {δ : ℝ} (hδ : 0 < δ) (hr : Tendsto r l (𝓝[>] 0))
+    (hc : ∀ᶠ i in l, ball (c i) (δ * r i) ⊆ ball x (r i) ∩ s)
+    (hf : IntegrableAtFilter f (𝓝 x) (μ.restrict s))
+    (hx : Tendsto (fun r => ⨍ y in ball x r, ‖f y - v‖ ∂μ.restrict s) (𝓝[>] 0) (𝓝 0)) :
+    Tendsto (fun i => ⨍ y in ball (c i) (δ * r i), f y ∂μ.restrict s) l (𝓝 v) := by
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  refine squeeze_zero' (.of_forall fun _ => norm_nonneg _) ?_
+    (by simpa using (hx.comp hr).const_mul ((δ ^ finrank ℝ E)⁻¹))
+  filter_upwards [hc, hr.eventually self_mem_nhdsWithin,
+    ((tendsto_closedBall_smallSets x).comp (tendsto_nhds_of_tendsto_nhdsWithin hr)).eventually
+      hf.eventually] with i hci hri hfi
+  have hri : 0 < r i := hri
+  have hBs : μ.restrict s (ball (c i) (δ * r i)) = μ (ball (c i) (δ * r i)) :=
+    Measure.restrict_eq_self μ (hci.trans inter_subset_right)
+  refine (norm_setAverage_sub_le_of_subset (hci.trans inter_subset_left)
+    (hBs ▸ (measure_ball_pos μ _ (mul_pos hδ hri)).ne') measure_ball_lt_top.ne
+    (hfi.mono_set ball_subset_closedBall) v).trans ?_
+  refine mul_le_mul_of_nonneg_right ?_ (average_nonneg fun _ => norm_nonneg _)
+  -- The small ball has `δⁿ` times the measure of `B(x, r i)`, and it lies in `s`.
+  calc (μ.restrict s).real (ball x (r i)) / (μ.restrict s).real (ball (c i) (δ * r i))
+      ≤ μ.real (ball x (r i)) / μ.real (ball (c i) (δ * r i)) := by
+        simp only [measureReal_def, hBs]
+        gcongr
+        exacts [measure_ball_lt_top.ne, Measure.restrict_le_self]
+    _ = (r i / (δ * r i)) ^ finrank ℝ E :=
+        μ.addHaar_real_ball_div_addHaar_real_ball _ _ (mul_pos hδ hri) hri
+    _ = (δ ^ finrank ℝ E)⁻¹ := by rw [div_mul_cancel_right₀ hri.ne', inv_pow]
 
 end Haar
 
