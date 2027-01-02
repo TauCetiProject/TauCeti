@@ -12,7 +12,6 @@ public import Mathlib.RingTheory.Localization.Finiteness
 public import TauCeti.NumberTheory.LocalField.RamificationIndex
 public import TauCeti.RingTheory.AdicCompletion.Pi
 public import TauCeti.RingTheory.DiscreteValuationRing.Basic
-public import TauCeti.RingTheory.Subring.Torsion
 public import TauCeti.RingTheory.Valuation.ValuativeRel.Extension
 import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Basic
 import TauCeti.NumberTheory.LocalField.Henselian

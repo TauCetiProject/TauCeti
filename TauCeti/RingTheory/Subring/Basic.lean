@@ -62,6 +62,8 @@ ring homomorphism `AddMonoidHom.multiplierRingHom`.
 * `AddMonoidHom.mem_multiplierSubring`, `AddMonoidHom.le_multiplierSubring_iff`: membership and
   maximality of the multiplier subring.
 * `AddMonoidHom.multiplierRingHom_apply`: pointwise evaluation of `AddMonoidHom.multiplierRingHom`.
+* `SubringClass.neZero_intCast_iff`, `SubringClass.neZero_intCast`: nonvanishing of integer casts
+  in a subring matches the ambient ring.
 -/
 
 public section
@@ -320,3 +322,19 @@ def multiplierRingHom {R S : Type*} [Ring R] [Ring S] (h : R →+ S) (hh1 : h 1 
   (rfl)
 
 end AddMonoidHom
+
+namespace SubringClass
+
+/-- An integer cast is nonzero in a subring if and only if it is nonzero in the ambient ring. -/
+@[simp]
+theorem neZero_intCast_iff {R S : Type*} [NonAssocRing R] [SetLike S R] [SubringClass S R]
+    {n : ℤ} {s : S} : NeZero (n : s) ↔ NeZero (n : R) := by
+  rw [neZero_iff, neZero_iff]
+  exact (ZeroMemClass.coe_eq_zero (x := (n : s))).not.symm
+
+/-- An integer cast that is nonzero in the ambient ring is nonzero in every subring. -/
+instance neZero_intCast {R S : Type*} [NonAssocRing R] [SetLike S R] [SubringClass S R]
+    (s : S) (n : ℤ) [NeZero (n : R)] : NeZero (n : s) :=
+  neZero_intCast_iff.mpr ‹_›
+
+end SubringClass
