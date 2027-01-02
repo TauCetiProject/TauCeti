@@ -39,6 +39,8 @@ which it descends to gauge equivalence classes of flat connections of class `H^s
 
 * `TauCeti.AssociatedBundle.sobolevAtiyahBottForm_sobolevCovariantDerivativeCLM_eq_zero`: exact
   one-forms are orthogonal to closed ones.
+* `TauCeti.AssociatedBundle.sobolevAtiyahBottForm_sobolevMapCLM_gaugeActionOneForm`: the linear
+  part of a smooth gauge transformation preserves the Atiyah–Bott form.
 * `TauCeti.AssociatedBundle.exists_forall_apply_eq_add_and_sobolevAtiyahBottForm_eq`: gauge
   transformations of class `H^(s + 1)` are affine symplectic.
 
