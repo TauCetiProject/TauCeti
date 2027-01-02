@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.SliceQuotient.FlatModuli
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.FlatModuli
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.CurvatureLevel
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.SliceQuotient.CurvatureModuli
 public import TauCeti.Geometry.Symplectic.AtiyahBott.Kuranishi
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.InvariantForm
 
 /-!
 # The zero-level stabilizer quotient is open in the gauge quotient
