@@ -22,11 +22,13 @@ import TauCeti.LinearAlgebra.Multilinear.Basis
 Directional derivatives of a Schwartz function commute, since its second derivative is symmetric,
 and they commute with translation (`SchwartzMap.lineDerivOp_compSubConstCLM`) and with
 multiplication by a constant from any normed field acting on the values, provided this action
-commutes with real scalar multiplication (`SchwartzMap.lineDerivOp_smul`).
+commutes with real scalar multiplication (`SchwartzMap.instLineDerivSMulOfNormedField`).
 Hence an iterated derivative along a word in finitely many vectors depends only on the multi-index
-of the word (`SchwartzMap.iteratedLineDerivOp_comp_eq_multiIndexWord`), and the coordinate partial
-derivatives of order `n` in a basis span all iterated derivatives of order `n` along constant
-vectors (`SchwartzMap.iteratedLineDerivOp_eq_sum_multiIndexWord`).
+of the word (`SchwartzMap.iteratedLineDerivOp_comp_eq_iteratedLineDerivOp_multiIndexWord`), partial
+derivatives compose by adding their multi-indices
+(`SchwartzMap.iteratedLineDerivOp_multiIndexWord_iteratedLineDerivOp_multiIndexWord`), and the
+coordinate partial derivatives of order `n` in a basis span all iterated derivatives of order `n`
+along constant vectors (`SchwartzMap.iteratedLineDerivOp_eq_sum_prod_repr_smul`).
 Near a point where a Schwartz function is constant, its line derivatives vanish
 (`SchwartzMap.lineDerivOp_eventuallyEq_zero`).
 For a Schwartz function valued in a finite `L^p` product, such as Euclidean space, taking a
@@ -246,52 +248,65 @@ theorem laplacian_eq_lineDerivOp_one_I (f : 𝓢(ℂ, F)) :
     Δ f = ∂_{(1 : ℂ)} (∂_{(1 : ℂ)} f) + ∂_{Complex.I} (∂_{Complex.I} f) := by
   simp [laplacian_eq_sum Complex.orthonormalBasisOneI, Fin.sum_univ_two]
 
-/-- Directional differentiation commutes with multiplication by a constant `c` from any normed
-field `R` acting on the values, provided this action commutes with real scalar multiplication
-(`SMulCommClass ℝ R F`). Mathlib's `LineDeriv.lineDerivOp_smul` covers only `RCLike` scalars on
-Schwartz space. -/
-@[simp]
-protected theorem lineDerivOp_smul {R : Type*} [NormedField R] [NormedSpace R F]
-    [SMulCommClass ℝ R F] (f : 𝓢(V, F)) (c : R) (v : V) : ∂_{v} (c • f) = c • ∂_{v} f := by
-  ext x
-  simp [lineDerivOp_apply_eq_fderiv, fderiv_const_smul f.differentiableAt]
+/-- Directional differentiation commutes with multiplication by constants from any normed field `R`
+acting on the values, provided this action commutes with real scalar multiplication
+(`SMulCommClass ℝ R F`). Mathlib's instance covers only `RCLike` scalars; it keeps priority over
+this one. -/
+instance (priority := low) instLineDerivSMulOfNormedField {R : Type*} [NormedField R]
+    [NormedSpace R F] [SMulCommClass ℝ R F] : LineDerivSMul R V 𝓢(V, F) 𝓢(V, F) where
+  lineDerivOp_smul v c f := by
+    ext x
+    simp [lineDerivOp_apply_eq_fderiv, fderiv_const_smul f.differentiableAt]
 
-/-- Iterated directional differentiation commutes with multiplication by a constant `c` from any
-normed field `R` acting on the values, provided this action commutes with real scalar
-multiplication; see `SchwartzMap.lineDerivOp_smul`. -/
-@[simp]
-protected theorem iteratedLineDerivOp_smul {R : Type*} [NormedField R] [NormedSpace R F]
-    [SMulCommClass ℝ R F] (f : 𝓢(V, F)) (c : R) {n : ℕ} (v : Fin n → V) :
-    ∂^{v} (c • f) = c • ∂^{v} f := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [LineDeriv.iteratedLineDerivOp_succ_left, ih, SchwartzMap.lineDerivOp_smul,
-      ← LineDeriv.iteratedLineDerivOp_succ_left]
+open TauCeti in
+/-- An iterated derivative of a Schwartz function is its iterated directional derivative along the
+list of directions. -/
+private theorem coe_iteratedLineDerivOp_eq_iteratedFDerivAlong (f : 𝓢(V, F)) {n : ℕ}
+    (v : Fin n → V) : ⇑(∂^{v} f) = iteratedFDerivAlong ℝ (List.ofFn v) f := by
+  ext x
+  rw [iteratedLineDerivOp_eq_iteratedFDeriv,
+    iteratedFDerivAlong_ofFn_eq_iteratedFDeriv (mod_cast f.smooth _)]
 
 open TauCeti in
 /-- The iterated derivative of a Schwartz function along a word in the vectors `v i` depends only on
-the multi-index of the word. -/
-theorem iteratedLineDerivOp_comp_eq_multiIndexWord (f : 𝓢(V, F)) {d n : ℕ} (v : Fin d → V)
-    (r : Fin n → Fin d) : ∂^{v ∘ r} f = ∂^{v ∘ multiIndexWord (wordMultiIndex r)} f := by
-  ext x
-  rw [iteratedLineDerivOp_eq_iteratedFDeriv, iteratedLineDerivOp_eq_iteratedFDeriv,
-    ← iteratedFDerivAlong_ofFn_eq_iteratedFDeriv (mod_cast f.smooth _),
-    ← iteratedFDerivAlong_ofFn_eq_iteratedFDeriv (mod_cast f.smooth _),
-    ← List.map_ofFn, ← List.map_ofFn,
-    ((ofFn_perm_ofFn_multiIndexWord r).map v).iteratedFDerivAlong_eq
-      (n := n) (mod_cast f.smooth _) (by simp)]
+the multi-index of the word. For functions on `TauCeti.CoordinateSpace n`, this is
+`TauCeti.coordinateDeriv_ofFn_eq_coordinateDeriv_multiIndexWord` at a point. -/
+theorem iteratedLineDerivOp_comp_eq_iteratedLineDerivOp_multiIndexWord (f : 𝓢(V, F)) {d n : ℕ}
+    (v : Fin d → V) (r : Fin n → Fin d) :
+    ∂^{v ∘ r} f = ∂^{v ∘ multiIndexWord (wordMultiIndex r)} f := by
+  refine DFunLike.coe_injective ?_
+  simp only [coe_iteratedLineDerivOp_eq_iteratedFDerivAlong, ← List.map_ofFn]
+  exact ((ofFn_perm_ofFn_multiIndexWord r).map v).iteratedFDerivAlong_eq
+    (n := n) (mod_cast f.smooth _) (by simp)
+
+open TauCeti in
+/-- The partial derivatives along finitely many vectors `v i` compose by adding their multi-indices:
+`∂ ^ β (∂ ^ γ f) = ∂ ^ (β + γ) f`. -/
+theorem iteratedLineDerivOp_multiIndexWord_iteratedLineDerivOp_multiIndexWord (f : 𝓢(V, F)) {d : ℕ}
+    (v : Fin d → V) (β γ : Fin d → ℕ) :
+    ∂^{v ∘ multiIndexWord β} (∂^{v ∘ multiIndexWord γ} f) = ∂^{v ∘ multiIndexWord (β + γ)} f := by
+  have h : (List.ofFn (multiIndexWord β) ++ List.ofFn (multiIndexWord γ)).Perm
+      (List.ofFn (multiIndexWord (β + γ))) :=
+    List.perm_iff_count.2 fun i ↦ by
+      simp only [List.count_append, List.count_ofFn, card_filter_multiIndexWord_eq]
+      rw [Pi.add_apply]
+  refine DFunLike.coe_injective ?_
+  simp only [coe_iteratedLineDerivOp_eq_iteratedFDerivAlong, ← List.map_ofFn,
+    ← iteratedFDerivAlong_append, ← List.map_append]
+  exact (h.map v).iteratedFDerivAlong_eq
+    (n := (∑ i, β i + ∑ i, γ i : ℕ)) (mod_cast f.smooth _) (by simp)
 
 open TauCeti in
 /-- The coordinate partial derivatives of order `n` span the iterated derivatives of order `n` along
 constant vectors: `∂^{v} f` is the sum over the words `r` of length `n` of the products of
-coordinates `∏ j, b.repr (v j) (r j)` times the partial derivative for the multi-index of `r`. -/
-theorem iteratedLineDerivOp_eq_sum_multiIndexWord (f : 𝓢(V, F)) {d n : ℕ}
+coordinates `∏ j, b.repr (v j) (r j)` times the partial derivative for the multi-index of `r`. This
+is the expansion `MultilinearMap.apply_eq_sum_prod_repr_smul` of the `n`-th derivative of `f`. -/
+theorem iteratedLineDerivOp_eq_sum_prod_repr_smul (f : 𝓢(V, F)) {d n : ℕ}
     (b : Module.Basis (Fin d) ℝ V) (v : Fin n → V) :
     ∂^{v} f = ∑ r : Fin n → Fin d,
       (∏ j, b.repr (v j) (r j)) • ∂^{b ∘ multiIndexWord (wordMultiIndex r)} f := by
   ext x
-  simp_rw [← iteratedLineDerivOp_comp_eq_multiIndexWord]
+  simp_rw [← iteratedLineDerivOp_comp_eq_iteratedLineDerivOp_multiIndexWord]
   simpa [iteratedLineDerivOp_eq_iteratedFDeriv, Function.comp_def] using
     (iteratedFDeriv ℝ n f x).toMultilinearMap.apply_eq_sum_prod_repr_smul (fun _ ↦ b) v
 
@@ -342,7 +357,7 @@ theorem iterate_lineDerivOp_smulLeftCLM_clm (f : 𝓢(V, F)) (L : V →L[ℝ] �
         = ∂_{v} (smulLeftCLM F L ((∂_{v})^[k + 1] f) + ((k + 1) * L v) • (∂_{v})^[k] f) := by
           rw [Function.iterate_succ_apply' _ _ (smulLeftCLM F L f), ih]
       _ = smulLeftCLM F L ((∂_{v})^[k + 1 + 1] f) + ((↑(k + 1) + 1) * L v) • (∂_{v})^[k + 1] f := by
-          rw [LineDeriv.lineDerivOp_add, SchwartzMap.lineDerivOp_smul, lineDerivOp_smulLeftCLM_clm]
+          rw [LineDeriv.lineDerivOp_add, LineDeriv.lineDerivOp_smul, lineDerivOp_smulLeftCLM_clm]
           simp only [Function.iterate_succ_apply']
           rw [add_assoc, ← add_smul]
           congr 2

@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
-import TauCeti.Analysis.Normed.Module.FiniteDimension.Monomial
+import TauCeti.Analysis.Normed.Module.Bases.NormBounds
 import TauCeti.Analysis.Normed.Module.Multilinear.Basis
+import TauCeti.Analysis.Normed.Module.Seminorm.WeightedSup
 
 /-!
 # The Schwartz topology in coordinates
@@ -21,21 +22,22 @@ The classical seminorms of Schwartz space are
 `p_{α,β}(f) = sup_x |x ^ α| ‖∂ ^ β f x‖` (`SchwartzMap.coordSeminorm`).
 
 They define the same topology as the seminorms `sup_x ‖x‖ ^ k ‖D ^ n f x‖` of Mathlib
-(`SchwartzMap.withSeminorms_coordSeminorm`), with explicit constants in both directions. Order by
-order in the derivative:
+(`schwartz_withSeminorms`), with explicit constants in both directions
+(`SchwartzMap.withSeminorms_coordSeminorm`). Order by order in the derivative:
 
 * `p_{α,β}` is at most a constant times the seminorm of order `(|α|, |β|)`
   (`SchwartzMap.coordSeminorm_le_mul_seminorm`);
-* the seminorm of order `(k, n)` is at most a constant times the sum of `p_{0,β}` and of
-  `p_{k e_i,β}` over the coordinates `i`, where `k e_i` is the multi-index `Pi.single i k` and `β`
-  runs through the multi-indices of the words of length `n`
-  (`SchwartzMap.seminorm_le_mul_sum_coordSeminorm`). Thus only the weight `1` and the pure powers
-  `|x_i| ^ k` of the coordinates are needed.
+* the seminorm of order `(k, n)` is at most a constant times the sum over the words
+  `r : Fin n → Fin d` of `p_{0,β} + ∑ i, ‖b i‖ ^ k p_{k e_i,β}`, where
+  `β = TauCeti.wordMultiIndex r` is the multi-index of `r` and `k e_i` is the multi-index
+  `Pi.single i k` (`SchwartzMap.seminorm_le_mul_sum_coordSeminorm`). Thus only the weight `1` and
+  the pure powers `|x_i| ^ k` of the coordinates are needed.
 
 For the derivatives, an iterated derivative along a word of basis vectors depends only on the
-multi-index of the word (`SchwartzMap.iteratedLineDerivOp_comp_eq_multiIndexWord`), and the
-coordinate partial derivatives of order `n` span all iterated derivatives of order `n` along
-constant vectors (`SchwartzMap.iteratedLineDerivOp_eq_sum_multiIndexWord`).
+multi-index of the word
+(`SchwartzMap.iteratedLineDerivOp_comp_eq_iteratedLineDerivOp_multiIndexWord`), and the coordinate
+partial derivatives of order `n` span all iterated derivatives of order `n` along constant vectors
+(`SchwartzMap.iteratedLineDerivOp_eq_sum_prod_repr_smul`).
 -/
 
 public section
@@ -49,65 +51,112 @@ variable {𝕜 E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAd
   [NormedSpace ℝ F] [NormedField 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F] {d : ℕ}
 
 variable (𝕜) in
+/-- The value `x ^ α ∂ ^ β f x` at a point `x`, as a linear map in the Schwartz function `f`. -/
+private noncomputable def weightedDerivAt (b : Module.Basis (Fin d) ℝ E) (α β : Fin d → ℕ) (x : E) :
+    𝓢(E, F) →ₗ[𝕜] F where
+  toFun f := (∏ i, b.repr x i ^ α i) • (∂^{b ∘ multiIndexWord β} f) x
+  map_add' f g := by rw [iteratedLineDerivOp_add, add_apply, smul_add]
+  map_smul' c f := by rw [iteratedLineDerivOp_smul, smul_apply, smul_comm, RingHom.id_apply]
+
+private theorem norm_weightedDerivAt_apply (b : Module.Basis (Fin d) ℝ E) (α β : Fin d → ℕ) (x : E)
+    (f : 𝓢(E, F)) : ‖weightedDerivAt 𝕜 b α β x f‖ =
+      |∏ i, b.repr x i ^ α i| * ‖(∂^{b ∘ multiIndexWord β} f) x‖ := by
+  rw [weightedDerivAt, LinearMap.coe_mk, AddHom.coe_mk, norm_smul, Real.norm_eq_abs]
+
+variable (𝕜) in
+/-- The pointwise form of `SchwartzMap.coordSeminorm_le_mul_seminorm`. -/
+private theorem norm_weightedDerivAt_le (b : Module.Basis (Fin d) ℝ E) (α β : Fin d → ℕ)
+    (f : 𝓢(E, F)) (x : E) : ‖weightedDerivAt 𝕜 b α β x f‖ ≤
+      ‖(b.equivFunL : E →L[ℝ] Fin d → ℝ)‖ ^ (∑ i, α i) * (∏ i, ‖b i‖ ^ β i) *
+        SchwartzMap.seminorm 𝕜 (∑ i, α i) (∑ i, β i) f := by
+  have hβ := seminorm_iteratedLineDerivOp_le (𝕜 := 𝕜) (b ∘ multiIndexWord β) f (∑ i, α i) 0
+  simp only [Function.comp_apply, prod_multiIndexWord β fun i ↦ ‖b i‖, zero_add] at hβ
+  rw [norm_weightedDerivAt_apply]
+  calc |∏ i, b.repr x i ^ α i| * ‖(∂^{b ∘ multiIndexWord β} f) x‖
+      ≤ (‖(b.equivFunL : E →L[ℝ] Fin d → ℝ)‖ * ‖x‖) ^ (∑ i, α i) *
+        ‖(∂^{b ∘ multiIndexWord β} f) x‖ := by gcongr; exact b.norm_prod_repr_pow_le x α
+    _ = ‖(b.equivFunL : E →L[ℝ] Fin d → ℝ)‖ ^ (∑ i, α i) *
+        (‖x‖ ^ (∑ i, α i) * ‖(∂^{b ∘ multiIndexWord β} f) x‖) := by ring
+    _ ≤ _ := by
+        rw [mul_assoc]
+        exact mul_le_mul_of_nonneg_left ((norm_pow_mul_le_seminorm 𝕜 _ _ x).trans hβ)
+          (by positivity)
+
+variable (𝕜) in
+private theorem exists_norm_weightedDerivAt_le (b : Module.Basis (Fin d) ℝ E) (α β : Fin d → ℕ)
+    (f : 𝓢(E, F)) : ∃ C, ∀ x, ‖weightedDerivAt 𝕜 b α β x f‖ ≤ C * 1 :=
+  ⟨_, fun x ↦ (norm_weightedDerivAt_le 𝕜 b α β f x).trans_eq (mul_one _).symm⟩
+
+variable (𝕜) in
 /-- The seminorm `p_{α,β}(f) = sup_x |x ^ α| ‖∂ ^ β f x‖` on Schwartz space, for multi-indices
-`α` and `β` and the coordinates of a basis `b`. It is the supremum seminorm of `x ^ α ∂ ^ β f`; see
-`SchwartzMap.coordSeminorm_le_iff` for its characterization by pointwise bounds. -/
+`α` and `β` and the coordinates of a basis `b`; see `SchwartzMap.coordSeminorm_apply` for this
+formula and `SchwartzMap.coordSeminorm_le_iff` for its characterization by pointwise bounds. -/
 noncomputable def coordSeminorm (b : Module.Basis (Fin d) ℝ E) (α β : Fin d → ℕ) :
     Seminorm 𝕜 𝓢(E, F) :=
-  (SchwartzMap.seminorm 𝕜 0 0).comp
-    -- Unlike `smulLeftCLM`, `bilinLeftCLM` can be evaluated without a growth hypothesis.
-    ({
-      toFun f := bilinLeftCLM (ContinuousLinearMap.lsmul ℝ ℝ).flip
-        (g := fun x ↦ ∏ i, b.repr x i ^ α i)
-        (.prod _ fun i _ ↦ (Function.HasTemperateGrowth.id.basis_repr b i).fun_pow _)
-        (∂^{b ∘ multiIndexWord β} f)
-      map_add' f g := by rw [iteratedLineDerivOp_add, map_add]
-      map_smul' c f := by
-        ext x
-        simpa using smul_comm (∏ i, b.repr x i ^ α i) c _ } : 𝓢(E, F) →ₗ[𝕜] 𝓢(E, F))
+  .weightedSup (weightedDerivAt 𝕜 b α β) (fun _ ↦ 1) fun _ ↦ one_pos
+
+variable (𝕜) in
+/-- The seminorm `p_{α,β}(f)` is the supremum of `|x ^ α| ‖∂ ^ β f x‖` over all points `x`. -/
+theorem coordSeminorm_apply (b : Module.Basis (Fin d) ℝ E) (α β : Fin d → ℕ) (f : 𝓢(E, F)) :
+    coordSeminorm 𝕜 b α β f =
+      ⨆ x, |∏ i, b.repr x i ^ α i| * ‖(∂^{b ∘ multiIndexWord β} f) x‖ := by
+  rw [coordSeminorm, Seminorm.weightedSup_apply _ _ _ (exists_norm_weightedDerivAt_le 𝕜 b α β)]
+  simp only [norm_weightedDerivAt_apply, div_one]
+
+variable (𝕜) in
+/-- The seminorm `p_{α,β}(f)` bounds `|x ^ α| ‖∂ ^ β f x‖` at every point `x`. -/
+theorem le_coordSeminorm (b : Module.Basis (Fin d) ℝ E) (α β : Fin d → ℕ) (f : 𝓢(E, F)) (x : E) :
+    |∏ i, b.repr x i ^ α i| * ‖(∂^{b ∘ multiIndexWord β} f) x‖ ≤ coordSeminorm 𝕜 b α β f := by
+  simpa only [coordSeminorm, norm_weightedDerivAt_apply, mul_one] using
+    Seminorm.norm_le_weightedSup _ _ (fun _ ↦ one_pos) (exists_norm_weightedDerivAt_le 𝕜 b α β) f x
 
 /-- The seminorm `p_{α,β}(f)` is the least upper bound of `|x ^ α| ‖∂ ^ β f x‖`. -/
 theorem coordSeminorm_le_iff {b : Module.Basis (Fin d) ℝ E} {α β : Fin d → ℕ} {f : 𝓢(E, F)}
     {M : ℝ} : coordSeminorm 𝕜 b α β f ≤ M ↔
       ∀ x, |∏ i, b.repr x i ^ α i| * ‖(∂^{b ∘ multiIndexWord β} f) x‖ ≤ M := by
-  simp only [coordSeminorm, Seminorm.comp_apply, LinearMap.coe_mk, AddHom.coe_mk]
-  refine ⟨fun h x ↦ ?_, fun h ↦ seminorm_le_bound 𝕜 0 0 _ ?_ fun x ↦ ?_⟩
-  · simpa only [bilinLeftCLM_apply, ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply,
-      norm_smul, Real.norm_eq_abs] using (norm_le_seminorm 𝕜 _ x).trans h
-  · exact (by positivity : (0 : ℝ) ≤ _).trans (h 0)
-  · simpa only [pow_zero, one_mul, norm_iteratedFDeriv_zero, bilinLeftCLM_apply,
-      ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply, norm_smul,
-      Real.norm_eq_abs] using h x
+  refine ⟨fun h x ↦ (le_coordSeminorm 𝕜 b α β f x).trans h, fun h ↦ ?_⟩
+  rw [coordSeminorm]
+  refine Seminorm.weightedSup_le _ _ _ ((by positivity : (0 : ℝ) ≤ _).trans (h 0)) fun x ↦ ?_
+  simpa only [norm_weightedDerivAt_apply, mul_one] using h x
 
-variable (𝕜) in
-/-- The seminorm `p_{α,β}(f)` bounds `|x ^ α| ‖∂ ^ β f x‖` at every point `x`. -/
-theorem le_coordSeminorm (b : Module.Basis (Fin d) ℝ E) (α β : Fin d → ℕ) (f : 𝓢(E, F)) (x : E) :
-    |∏ i, b.repr x i ^ α i| * ‖(∂^{b ∘ multiIndexWord β} f) x‖ ≤ coordSeminorm 𝕜 b α β f :=
-  coordSeminorm_le_iff.1 le_rfl x
+/-- Without weight and derivatives, `p_{0,0}(f) = sup_x ‖f x‖` is Mathlib's Schwartz seminorm of
+order `(0, 0)`. -/
+@[simp]
+theorem coordSeminorm_zero_zero (b : Module.Basis (Fin d) ℝ E) :
+    (coordSeminorm 𝕜 b 0 0 : Seminorm 𝕜 𝓢(E, F)) = SchwartzMap.seminorm 𝕜 0 0 := by
+  ext f
+  have h {n : ℕ} (hn : n = 0) (v : Fin n → E) : ∂^{v} f = f := by
+    subst hn
+    exact iteratedLineDerivOp_fin_zero v f
+  have h0 : ∂^{b ∘ multiIndexWord 0} f = f := h (by simp) _
+  refine le_antisymm (coordSeminorm_le_iff.2 fun x ↦ ?_)
+    (seminorm_le_bound 𝕜 0 0 f (apply_nonneg _ _) fun x ↦ ?_)
+  · simpa [h0] using norm_le_seminorm 𝕜 f x
+  · simpa [h0] using le_coordSeminorm 𝕜 b 0 0 f x
+
+/-- The seminorm `p_{α,β}` of the partial derivative `∂ ^ γ f` is the seminorm `p_{α,β+γ}` of
+`f`. -/
+@[simp]
+theorem coordSeminorm_iteratedLineDerivOp (b : Module.Basis (Fin d) ℝ E) (α β γ : Fin d → ℕ)
+    (f : 𝓢(E, F)) :
+    coordSeminorm 𝕜 b α β (∂^{b ∘ multiIndexWord γ} f) = coordSeminorm 𝕜 b α (β + γ) f := by
+  simp only [coordSeminorm_apply,
+    iteratedLineDerivOp_multiIndexWord_iteratedLineDerivOp_multiIndexWord]
 
 /-- The seminorm `p_{α,β}` is at most a constant times the seminorm `sup_x ‖x‖ ^ k ‖D ^ n f x‖` with
 `k = |α|` and `n = |β|`. -/
 theorem coordSeminorm_le_mul_seminorm (f : 𝓢(E, F)) (b : Module.Basis (Fin d) ℝ E)
     (α β : Fin d → ℕ) :
     coordSeminorm 𝕜 b α β f ≤ ‖(b.equivFunL : E →L[ℝ] Fin d → ℝ)‖ ^ (∑ i, α i) *
-      (∏ i, ‖b i‖ ^ β i) * SchwartzMap.seminorm 𝕜 (∑ i, α i) (∑ i, β i) f := by
-  refine coordSeminorm_le_iff.2 fun x ↦ ?_
-  have hα := b.norm_prod_repr_pow_le x α
-  rw [Real.norm_eq_abs, mul_pow] at hα
-  have hβ : ‖(∂^{b ∘ multiIndexWord β} f) x‖ ≤
-      ‖iteratedFDeriv ℝ (∑ i, β i) f x‖ * ∏ i, ‖b i‖ ^ β i := by
-    rw [iteratedLineDerivOp_eq_iteratedFDeriv, ← prod_multiIndexWord β fun i ↦ ‖b i‖]
-    exact (iteratedFDeriv ℝ _ f x).le_opNorm _
-  calc |∏ i, b.repr x i ^ α i| * ‖(∂^{b ∘ multiIndexWord β} f) x‖
-      ≤ (‖(b.equivFunL : E →L[ℝ] Fin d → ℝ)‖ ^ (∑ i, α i) * ‖x‖ ^ (∑ i, α i)) *
-        (‖iteratedFDeriv ℝ (∑ i, β i) f x‖ * ∏ i, ‖b i‖ ^ β i) := by gcongr
-    _ = ‖(b.equivFunL : E →L[ℝ] Fin d → ℝ)‖ ^ (∑ i, α i) * (∏ i, ‖b i‖ ^ β i) *
-        (‖x‖ ^ (∑ i, α i) * ‖iteratedFDeriv ℝ (∑ i, β i) f x‖) := by ring
-    _ ≤ _ := by gcongr; exact le_seminorm 𝕜 _ _ f x
+      (∏ i, ‖b i‖ ^ β i) * SchwartzMap.seminorm 𝕜 (∑ i, α i) (∑ i, β i) f :=
+  coordSeminorm_le_iff.2 fun x ↦ by
+    simpa only [norm_weightedDerivAt_apply] using norm_weightedDerivAt_le 𝕜 b α β f x
 
-/-- The seminorm `sup_x ‖x‖ ^ k ‖D ^ n f x‖` is at most a constant times the sum, over the
-multi-indices `β` of the words of length `n`, of `p_{0,β}` and of `‖b i‖ ^ k p_{k e_i,β}` for all
-coordinates `i`, where `k e_i` is `Pi.single i k`. -/
+/-- The seminorm `sup_x ‖x‖ ^ k ‖D ^ n f x‖` is at most a constant times the sum, over the words
+`r : Fin n → Fin d`, of `p_{0,β} + ∑ i, ‖b i‖ ^ k p_{k e_i,β}`, where `β = TauCeti.wordMultiIndex r`
+is the multi-index of `r` and `k e_i` is `Pi.single i k`. A multi-index occurs once for each of its
+words. The factor for the derivative is that of
+`ContinuousMultilinearMap.opNorm_le_prod_mul_sum_norm_apply_basis`. -/
 theorem seminorm_le_mul_sum_coordSeminorm (f : 𝓢(E, F)) (b : Module.Basis (Fin d) ℝ E) (k n : ℕ) :
     SchwartzMap.seminorm 𝕜 k n f ≤
       (d + 1) ^ (k - 1) * ‖(b.equivFunL : E →L[ℝ] Fin d → ℝ)‖ ^ n *
@@ -126,7 +175,7 @@ theorem seminorm_le_mul_sum_coordSeminorm (f : 𝓢(E, F)) (b : Module.Basis (Fi
     _ = (d + 1) ^ (k - 1) * ‖(b.equivFunL : E →L[ℝ] Fin d → ℝ)‖ ^ n *
         ∑ r : Fin n → Fin d, (1 + ∑ i, (‖b i‖ * ‖b.repr x i‖) ^ k) *
           ‖(∂^{b ∘ multiIndexWord (wordMultiIndex r)} f) x‖ := by
-        simp_rw [← iteratedLineDerivOp_comp_eq_multiIndexWord,
+        simp_rw [← iteratedLineDerivOp_comp_eq_iteratedLineDerivOp_multiIndexWord,
           iteratedLineDerivOp_eq_iteratedFDeriv, ← Finset.mul_sum, Function.comp_def]
         ring
     _ ≤ _ := by
@@ -167,5 +216,11 @@ theorem withSeminorms_coordSeminorm (b : Module.Basis (Fin d) ℝ E) :
     gcongr with i
     · exact hs (0, wordMultiIndex r) (by simp [s])
     · exact hs (Pi.single i k, wordMultiIndex r) (by simp [s])
+
+/-- The seminorms `p_{α,β}` are continuous on Schwartz space. -/
+@[fun_prop]
+theorem continuous_coordSeminorm (b : Module.Basis (Fin d) ℝ E) (α β : Fin d → ℕ) :
+    Continuous (coordSeminorm 𝕜 b α β : 𝓢(E, F) → ℝ) :=
+  (withSeminorms_coordSeminorm 𝕜 F b).continuous_seminorm (α, β)
 
 end SchwartzMap
