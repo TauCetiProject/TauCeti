@@ -19,9 +19,10 @@ general they need not be injective. This is the action of `AlgEquiv.mulActionAlg
 `Field.absoluteGaloisGroup k`, so that the embeddings of a field form a `Gal(k^al/k)`-set as used
 for Galois lattices.
 
-An algebraic `k`-domain has at least one embedding into `k^al`. When `A = L` is a field the action
-is transitive, and when `L` is finite over `k` the stabilizer of an embedding `φ`, the subgroup
-fixing `φ(L)`, is open in the Krull topology.
+An algebraic `k`-domain has at least one embedding into `k^al`. When `A = L` is a field any two
+embeddings are conjugate under the action (there may be none, for example if `L` is transcendental
+over `k`), and when `L` is finite over `k` the stabilizer of an embedding `φ`, the subgroup fixing
+`φ(L)`, is open in the Krull topology.
 
 ## Main results
 
@@ -76,7 +77,7 @@ instance (A : Type*) [CommRing A] [IsDomain A] [Algebra k A] [Algebra.IsAlgebrai
     Nonempty (A →ₐ[k] AlgebraicClosure k) :=
   ⟨IsAlgClosed.lift⟩
 
-/-- The absolute Galois group acts transitively on the embeddings of a field. -/
+/-- Any two embeddings of a field into `k^al` are conjugate under the absolute Galois group. -/
 instance (L : Type*) [Field L] [Algebra k L] :
     MulAction.IsPretransitive (Field.absoluteGaloisGroup k) (L →ₐ[k] AlgebraicClosure k) :=
   AlgEquiv.isPretransitiveAlgHom
