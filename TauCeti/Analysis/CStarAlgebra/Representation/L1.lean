@@ -39,7 +39,7 @@ variable {X A H : Type*} [NonUnitalCStarAlgebra A] [NormedAddCommGroup H]
   [InnerProductSpace ℂ H] [CompleteSpace H] (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H))
   {U : X → H →L[ℂ] H}
 
-variable [TopologicalSpace X] [R1Space X] [MeasurableSpace X] [BorelSpace X]
+variable [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X]
   (hU : ∀ v, Continuous fun x => U x v) (hbdd : ∃ C, ∀ x, ‖U x‖ ≤ C)
   {μ : Measure X} [μ.InnerRegularCompactLTTop]
 

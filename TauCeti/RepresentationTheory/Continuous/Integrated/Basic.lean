@@ -89,7 +89,8 @@ integrable, and they hold for the unitary representations that are the main appl
 Measurability of the integrands `g ↦ f g • π g v` is read off from the continuity of the orbits and
 the inner regularity of `μ` for compact sets
 (`MeasureTheory.AEFinStronglyMeasurable.aestronglyMeasurable_smul`): an integrable weight lives on a
-σ-finite set, which up to a null set is a countable union of compact sets with separable images.
+σ-finite set, and on each piece of finite measure the image of `μ` under an orbit is carried by a
+countable union of compact sets, which is separable.
 The Haar measure `MeasureTheory.Measure.addHaar` of a locally compact group is regular, hence has
 this property, so no second countability of `G` or separability of `E` is needed. Only the
 convolution identity, which integrates over `G × G`, still asks for
@@ -126,7 +127,7 @@ end Action
 section Normed
 
 variable {𝕜 G E : Type*} [NontriviallyNormedField 𝕜] [AddMonoid G] [TopologicalSpace G]
-  [MeasurableSpace G] [R1Space G] [BorelSpace G]
+  [MeasurableSpace G] [BorelSpace G]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E]
   {μ : Measure G} [μ.InnerRegularCompactLTTop] {π : ContRepresentation 𝕜 (Multiplicative G) E}
 
@@ -188,7 +189,7 @@ end Normed
 section Translate
 
 variable {𝕜 G E : Type*} [NontriviallyNormedField 𝕜] [AddGroup G] [TopologicalSpace G]
-  [MeasurableSpace G] [R1Space G] [BorelSpace G]
+  [MeasurableSpace G] [BorelSpace G]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E]
   {μ : Measure G} [μ.InnerRegularCompactLTTop] {π : ContRepresentation 𝕜 (Multiplicative G) E}
   {hcont : ∀ v, Continuous fun g : G ↦ π (.ofAdd g) v} {hbdd : ∃ C, ∀ g, ‖π g‖ ≤ C}
@@ -239,7 +240,7 @@ end Translate
 section Commute
 
 variable {𝕜 G E : Type*} [NontriviallyNormedField 𝕜] [AddCommMonoid G] [TopologicalSpace G]
-  [MeasurableSpace G] [R1Space G] [BorelSpace G]
+  [MeasurableSpace G] [BorelSpace G]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E]
   {μ : Measure G} [μ.InnerRegularCompactLTTop] {π : ContRepresentation 𝕜 (Multiplicative G) E}
   {hcont : ∀ v, Continuous fun g : G ↦ π (.ofAdd g) v} {hbdd : ∃ C, ∀ g, ‖π g‖ ≤ C}
@@ -296,7 +297,7 @@ end Commute
 section Convolution
 
 variable {𝕜 G E : Type*} [RCLike 𝕜] [AddCommGroup G] [TopologicalSpace G] [MeasurableSpace G]
-  [R1Space G] [BorelSpace G] [MeasurableAdd₂ G] [MeasurableNeg G]
+  [BorelSpace G] [MeasurableAdd₂ G] [MeasurableNeg G]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E]
   [SecondCountableTopologyEither G E]
   {μ : Measure G} [μ.InnerRegularCompactLTTop] [SFinite μ] [μ.IsAddRightInvariant]
@@ -350,7 +351,7 @@ end Convolution
 section InnerProduct
 
 variable {𝕜 G E : Type*} [RCLike 𝕜] [AddMonoid G] [TopologicalSpace G] [MeasurableSpace G]
-  [R1Space G] [BorelSpace G]
+  [BorelSpace G]
   [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [NormedSpace ℝ E]
   [CompleteSpace E]
   {μ : Measure G} [μ.InnerRegularCompactLTTop] {π : ContRepresentation 𝕜 (Multiplicative G) E}
@@ -369,7 +370,7 @@ end InnerProduct
 section Adjoint
 
 variable {𝕜 G E : Type*} [RCLike 𝕜] [AddGroup G] [TopologicalSpace G] [MeasurableSpace G]
-  [R1Space G] [BorelSpace G]
+  [BorelSpace G]
   [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [NormedSpace ℝ E]
   [CompleteSpace E]
   {μ : Measure G} [μ.InnerRegularCompactLTTop] {π : ContRepresentation 𝕜 (Multiplicative G) E}
@@ -398,7 +399,7 @@ end Adjoint
 section Unitary
 
 variable {𝕜 G E : Type*} [RCLike 𝕜] [AddCommGroup G] [TopologicalSpace G]
-  [MeasurableSpace G] [R1Space G] [BorelSpace G] [MeasurableNeg G]
+  [MeasurableSpace G] [BorelSpace G] [MeasurableNeg G]
   [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [NormedSpace ℝ E]
   [CompleteSpace E]
   {μ : Measure G} [μ.InnerRegularCompactLTTop] [μ.IsNegInvariant]
@@ -421,7 +422,7 @@ end Unitary
 section ApproximateIdentity
 
 variable {𝕜 G E : Type*} [RCLike 𝕜] [AddMonoid G] [TopologicalSpace G] [MeasurableSpace G]
-  [R1Space G] [BorelSpace G]
+  [BorelSpace G]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E]
   [CompleteSpace E]
   {μ : Measure G} [μ.InnerRegularCompactLTTop] {π : ContRepresentation 𝕜 (Multiplicative G) E}

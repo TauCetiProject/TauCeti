@@ -185,12 +185,11 @@ end Convolution
 
 section ScalarComparison
 
-variable [R1Space G] [BorelSpace G] [μ.InnerRegularCompactLTTop]
+variable [BorelSpace G] [μ.InnerRegularCompactLTTop]
 
 /-- Use the original measurable structure on the additive tag for the scalar comparison.
 Reducibility keeps the measure and its L¹ space unchanged. -/
 @[reducible] local instance : MeasurableSpace (Additive G) := ‹MeasurableSpace G›
-local instance : R1Space (Additive G) := ‹R1Space G›
 local instance : BorelSpace (Additive G) := ‹BorelSpace G›
 local instance : Measure.InnerRegularCompactLTTop (X := Additive G) μ :=
   inferInstanceAs (Measure.InnerRegularCompactLTTop (X := G) μ)

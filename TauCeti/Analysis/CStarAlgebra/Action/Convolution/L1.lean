@@ -83,7 +83,7 @@ namespace CStarAction
 
 section Measurability
 
-variable {G A : Type*} [Group G] [TopologicalSpace G] [R1Space G] [MeasurableSpace G]
+variable {G A : Type*} [Group G] [TopologicalSpace G] [MeasurableSpace G]
   [BorelSpace G] [NonUnitalCStarAlgebra A] (α : CStarAction G A) {μ : Measure G}
   [μ.InnerRegularCompactLTTop]
 
@@ -707,7 +707,7 @@ end InvolutionL1
 
 section ActionPointwise
 
-variable {G A : Type*} [Group G] [TopologicalSpace G] [R1Space G] [MeasurableSpace G]
+variable {G A : Type*} [Group G] [TopologicalSpace G] [MeasurableSpace G]
   [BorelSpace G] [NonUnitalCStarAlgebra A] (α : CStarAction G A)
 
 private theorem integrable_action_apply {μ : Measure G} [μ.InnerRegularCompactLTTop]

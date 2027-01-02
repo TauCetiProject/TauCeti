@@ -26,9 +26,9 @@ For a regular left-invariant measure, the formulas on integrable representatives
 everywhere, even when the group is not σ-compact. They allow calculations in the completion
 using the right multiplier action in the convolution and the adjoint left action in the
 involution. The integrated form of a twisted covariant pair acts by Hilbert-space vector
-integrals via `TauCeti.orbitIntegralCLM`. It only requires an R₁ space and a Borel measure
-inner regular on sets of finite measure, with no separability assumption on the space or
-the coefficients.
+integrals via `TauCeti.orbitIntegralCLM`. It only requires a Borel measure inner regular on sets
+of finite measure, with no separation or separability assumption on the space and no separability
+assumption on the coefficients.
 
 The conventions follow Packer and Raeburn, *Twisted crossed products of C*-algebras*,
 §2, with the modular character in the convention of `CStarAction.twistedInvolution`.
@@ -365,7 +365,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 
 section Integrability
 
-variable [R1Space G] [μ.InnerRegularCompactLTTop]
+variable [μ.InnerRegularCompactLTTop]
 
 /-- Integrable coefficients give integrable Hilbert-space orbits for a twisted covariant pair. -/
 theorem integrable_integrand_of_integrable {f : G → A} (hf : Integrable f μ) (v : H) :
@@ -463,7 +463,7 @@ preserves its integrated operator on Bochner L¹. -/
 @[simp]
 theorem CovariantRepresentation.toCentralCovariantPair_integratedOperatorBochnerL1
     {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-    [R1Space G] [μ.InnerRegularCompactLTTop] (P : CovariantRepresentation α H)
+    [μ.InnerRegularCompactLTTop] (P : CovariantRepresentation α H)
     (hπ : P.coefficient.IsNondegenerate) :
     (P.toCentralCovariantPair hπ).integratedOperatorBochnerL1 μ =
       P.integratedOperatorBochnerL1 μ := by

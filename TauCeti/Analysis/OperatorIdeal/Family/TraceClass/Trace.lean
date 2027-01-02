@@ -51,6 +51,9 @@ map.
   `ContinuousLinearMap.trace_sum_rankOne`, `ContinuousLinearMap.trace_sum_rankOne_comp` and
   `ContinuousLinearMap.trace_comp_sum_rankOne` are the forms for finite sums `∑ᵢ ⟪vᵢ, ·⟫ uᵢ`: alone,
   and with the bounded operator on the right and on the left.
+* `ContinuousLinearMap.hasSum_inner_apply_trace_comp_of_hasSum_rankOne`: for a nuclear series
+  `T = ∑ₖ ⟪uₖ, ·⟫ vₖ` from a Hilbert space to a seminormed space and a bounded operator `A`
+  back, `Tr (A T) = ∑ₖ ⟪uₖ, A vₖ⟫`.
 * `ContinuousLinearMap.trace_sum_smul_rankOne_comp` and
   `ContinuousLinearMap.trace_sum_smul_rankOne_self`: for `h = ∑ᵢ cᵢ ⟪eᵢ, ·⟫ eᵢ` a finite sum,
   `Tr (h T) = ∑ᵢ cᵢ ⟪eᵢ, T eᵢ⟫` and `Tr h = ∑ᵢ cᵢ ‖eᵢ‖²`.
@@ -274,6 +277,23 @@ theorem trace_comp_sum_rankOne {ι : Type*} (s : Finset ι) (u : ι → F) (v : 
   rw [comp_finsetSum]
   simp_rw [comp_rankOne, trace_sum_rankOne]
 
+/-- **The trace pairing of a nuclear series.** If `T = ∑ₖ ⟪uₖ, ·⟫ vₖ` in operator norm with
+`∑ₖ ‖uₖ‖ ‖vₖ‖ < ∞`, then `Tr (A T) = ∑ₖ ⟪uₖ, A vₖ⟫` for every bounded operator `A`. Here `T` maps
+the Hilbert space carrying the trace to a seminormed space, which need not be complete, and `A`
+maps back. -/
+theorem hasSum_inner_apply_trace_comp_of_hasSum_rankOne {κ G : Type*} [SeminormedAddCommGroup G]
+    [NormedSpace 𝕜 G] {u : κ → E} {v : κ → G} {T : E →L[𝕜] G}
+    (huv : Summable fun k ↦ ‖u k‖ * ‖v k‖) (hT : HasSum (fun k ↦ rankOne 𝕜 (v k) (u k)) T)
+    (A : G →L[𝕜] E) : HasSum (fun k ↦ ⟪u k, A (v k)⟫_𝕜) (A ∘L T).trace := by
+  have huAv : Summable fun k ↦ ‖u k‖ * ‖A (v k)‖ :=
+    (huv.mul_left ‖A‖).of_nonneg_of_le (fun _ ↦ by positivity) fun k ↦ by
+      calc ‖u k‖ * ‖A (v k)‖ ≤ ‖u k‖ * (‖A‖ * ‖v k‖) := by gcongr; exact le_opNorm _ _
+        _ = ‖A‖ * (‖u k‖ * ‖v k‖) := by ring
+  have hAT : HasSum (fun k ↦ rankOne 𝕜 (A (v k)) (u k)) (A ∘L T) := by
+    simpa [comp_rankOne] using hT.mapL (compL 𝕜 E G E A)
+  rw [trace_eq_tsum_of_hasSum_rankOne huAv hAT]
+  exact (huAv.of_norm_bounded fun k ↦ norm_inner_le_norm _ _).hasSum
+
 /-- For `h = ∑ᵢ cᵢ ⟪eᵢ, ·⟫ eᵢ`, the trace of `h T` is `∑ᵢ cᵢ ⟪eᵢ, T eᵢ⟫`. -/
 theorem trace_sum_smul_rankOne_comp {ι : Type*} (s : Finset ι) (c : ι → 𝕜) (e : ι → E)
     (T : E →L[𝕜] E) :
@@ -374,20 +394,16 @@ theorem trace_comp_comm {T : F →L[𝕜] E} (A : E →L[𝕜] F)
     (hT : T ∈ ((traceClass 𝕜).operatorGauge F E).finiteSubmodule) :
     (A ∘L T).trace = (T ∘L A).trace := by
   obtain ⟨κ, u, v, huv, -, hTuv⟩ := exists_hasSum_rankOne_of_mem_traceClass hT
-  -- `A T = ∑ₖ ⟪uₖ, ·⟫ A vₖ` and `T A = ∑ₖ ⟪A† uₖ, ·⟫ vₖ`.
-  have hAT : HasSum (fun k ↦ rankOne 𝕜 (A (v k)) (u k)) (A ∘L T) := by
-    simpa [comp_rankOne] using hTuv.mapL (compL 𝕜 F E F A)
+  -- `Tr (A T) = ∑ₖ ⟪uₖ, A vₖ⟫` and `T A = ∑ₖ ⟪A† uₖ, ·⟫ vₖ`.
   have hTA : HasSum (fun k ↦ rankOne 𝕜 (v k) (adjoint A (u k))) (T ∘L A) := by
     simpa [rankOne_comp] using hTuv.mapL ((compL 𝕜 E F E).flip A)
-  rw [trace_eq_tsum_of_hasSum_rankOne ?_ hAT, trace_eq_tsum_of_hasSum_rankOne ?_ hTA]
+  rw [← (hasSum_inner_apply_trace_comp_of_hasSum_rankOne huv hTuv A).tsum_eq,
+    trace_eq_tsum_of_hasSum_rankOne ?_ hTA]
   · simp [adjoint_inner_left]
   · refine (huv.mul_left ‖A‖).of_nonneg_of_le (fun _ ↦ by positivity) fun k ↦ ?_
     calc ‖adjoint A (u k)‖ * ‖v k‖ ≤ ‖adjoint A‖ * ‖u k‖ * ‖v k‖ := by
           gcongr; exact le_opNorm _ _
       _ = ‖A‖ * (‖u k‖ * ‖v k‖) := by rw [adjoint.norm_map, mul_assoc]
-  · refine (huv.mul_left ‖A‖).of_nonneg_of_le (fun _ ↦ by positivity) fun k ↦ ?_
-    calc ‖u k‖ * ‖A (v k)‖ ≤ ‖u k‖ * (‖A‖ * ‖v k‖) := by gcongr; exact le_opNorm _ _
-      _ = ‖A‖ * (‖u k‖ * ‖v k‖) := by ring
 
 /-- **The trace of the adjoint** is the complex conjugate of the trace. Outside the trace class
 both sides vanish. -/

@@ -51,7 +51,7 @@ open scoped ENNReal InnerProductSpace
 
 namespace MeasureTheory.Lp
 
-variable {X 𝕜 E E' : Type*} [TopologicalSpace X] [MeasurableSpace X] [R1Space X] [BorelSpace X]
+variable {X 𝕜 E E' : Type*} [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X]
   [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
   (μ : Measure X) [μ.InnerRegularCompactLTTop] {p : ℝ≥0∞}
@@ -67,7 +67,7 @@ theorem memLp_apply_of_continuous_apply (F : X → E →L[𝕜] E')
       (.of_forall fun x ↦ (F x).continuous.continuousAt) (.of_forall fun x ↦ map_zero (F x)))
     (.of_forall fun x ↦ (F x).le_of_opNorm_le (hC x) _)
 
-omit [TopologicalSpace X] [R1Space X] [BorelSpace X] [μ.InnerRegularCompactLTTop] in
+omit [TopologicalSpace X] [BorelSpace X] [μ.InnerRegularCompactLTTop] in
 private theorem norm_toLp_strongOperatorMultiplication_le (F : X → E →L[𝕜] E') {f : Lp E p μ}
     (hf : MemLp (fun x ↦ F x (f x)) p μ) {C : ℝ} (hC : ∀ x, ‖F x‖ ≤ C) :
     ‖hf.toLp _‖ ≤ C * ‖f‖ :=
@@ -231,8 +231,8 @@ end Hilbert
 `Lᵖ` when the symbol is jointly continuous after evaluation at each fixed vector. The parameter
 space can be arbitrary, so this also applies to nets in groups without a countability axiom. -/
 theorem continuous_strongOperatorMultiplication_apply {Z : Type*} [TopologicalSpace Z]
-    [WeaklyLocallyCompactSpace X] [IsFiniteMeasureOnCompacts μ] [NormedSpace ℝ E]
-    [Fact (1 ≤ p)] (hp : p ≠ ∞) (F : Z → X → E →L[𝕜] E')
+    [R1Space X] [WeaklyLocallyCompactSpace X] [IsFiniteMeasureOnCompacts μ]
+    [NormedSpace ℝ E] [Fact (1 ≤ p)] (hp : p ≠ ∞) (F : Z → X → E →L[𝕜] E')
     (hF : ∀ v, Continuous fun q : Z × X ↦ F q.1 q.2 v)
     {C : ℝ} (hC : ∀ z x, ‖F z x‖ ≤ C) (ξ : Lp E p μ) :
     Continuous fun z ↦ strongOperatorMultiplication μ hp (F z)
@@ -332,7 +332,7 @@ end MeasureTheory.Lp
 
 namespace BoundedContinuousFunction
 
-variable {X 𝕜 E E' : Type*} [TopologicalSpace X] [MeasurableSpace X] [R1Space X] [BorelSpace X]
+variable {X 𝕜 E E' : Type*} [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X]
   [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
   {μ : Measure X} [μ.InnerRegularCompactLTTop]
