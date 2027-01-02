@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.Multiquadratic.Frobenius
 import TauCeti.NumberTheory.Multiquadratic.Galois.Basic
 import TauCeti.FieldTheory.Galois.SquareRoot.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
+import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol
 import TauCeti.NumberTheory.Multiquadratic.Degree
 import TauCeti.NumberTheory.Multiquadratic.MultiquadraticSplitting
 import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
@@ -117,34 +118,39 @@ theorem isGalois_rat (hr : ∀ i, r i ^ 2 = algebraMap ℤ K (d i))
     (htop : IntermediateField.adjoin ℚ (Set.range r) = ⊤) : IsGalois ℚ K :=
   isGalois_of_adjoin_eq_top (d := fun i => (d i : ℚ)) (fun i => by rw [hr i]; simp) htop
 
+/-- A number field generated over `ℚ` by square roots of `n` square-class independent integers has
+degree `2 ^ n`. -/
+private theorem finrank_eq_two_pow
+    (hr : ∀ i, r i ^ 2 = algebraMap ℤ K (d i))
+    (htop : IntermediateField.adjoin ℚ (Set.range r) = ⊤)
+    (hindep : ∀ S : Finset ι, S.Nonempty → ¬ IsSquare (∏ i ∈ S, (d i : ℚ))) :
+    finrank ℚ K = 2 ^ Nat.card ι := by
+  have hr' (i : ι) : r i ^ 2 = algebraMap ℚ K (d i : ℚ) := by rw [hr i]; simp
+  have := finite_of_forall_not_isSquare_prod (d := fun i => (d i : ℚ)) hr' hindep
+  rw [← IntermediateField.finrank_top' (F := ℚ) (E := K), ← htop]
+  exact finrank_adjoin_range hr' hindep
+
 /-- **Bounding a decomposition exponent by the number of radicands.** Under square-class
 independence, an identity `g * 2 ^ k = [K : ℚ]` forces `k ≤ Nat.card ι`. -/
-theorem le_card_of_mul_two_pow_eq_finrank [Finite ι]
+theorem le_card_of_mul_two_pow_eq_finrank
     (hr : ∀ i, r i ^ 2 = algebraMap ℤ K (d i))
     (htop : IntermediateField.adjoin ℚ (Set.range r) = ⊤)
     (hindep : ∀ S : Finset ι, S.Nonempty → ¬ IsSquare (∏ i ∈ S, (d i : ℚ)))
     {g k : ℕ} (h : g * 2 ^ k = finrank ℚ K) : k ≤ Nat.card ι := by
-  have hr' (i : ι) : r i ^ 2 = algebraMap ℚ K (d i : ℚ) := by rw [hr i]; simp
-  have hdeg := finrank_adjoin_range (K := ℚ) (L := K) (d := fun i => (d i : ℚ)) hr' hindep
-  rw [htop, IntermediateField.finrank_top'] at hdeg
-  rw [hdeg] at h
+  rw [finrank_eq_two_pow hr htop hindep] at h
   exact (Nat.pow_dvd_pow_iff_le_right one_lt_two).mp ⟨g, by simpa [mul_comm] using h.symm⟩
 
 /-- **Reading a prime count off the degree.** Under square-class independence of `n` radicands,
 `[K : ℚ] = 2 ^ n`, so a number `g` with `g * 2 ^ k = [K : ℚ]` is `2 ^ (n - k)`; the equation itself
 forces `k ≤ n`. This is how the decomposition formulas `g · f · e = [K : ℚ]` are solved for the
 number `g` of primes above a rational prime. -/
-theorem eq_two_pow_sub_of_mul_two_pow_eq_finrank [Finite ι]
+theorem eq_two_pow_sub_of_mul_two_pow_eq_finrank
     (hr : ∀ i, r i ^ 2 = algebraMap ℤ K (d i))
     (htop : IntermediateField.adjoin ℚ (Set.range r) = ⊤)
     (hindep : ∀ S : Finset ι, S.Nonempty → ¬ IsSquare (∏ i ∈ S, (d i : ℚ)))
     {g k : ℕ} (h : g * 2 ^ k = finrank ℚ K) : g = 2 ^ (Nat.card ι - k) := by
   have hk := le_card_of_mul_two_pow_eq_finrank hr htop hindep h
-  have hr' (i : ι) : r i ^ 2 = algebraMap ℚ K (d i : ℚ) := by rw [hr i]; simp
-  have hdeg := finrank_adjoin_range (K := ℚ) (L := K) (d := fun i => (d i : ℚ)) hr' hindep
-  rw [htop, IntermediateField.finrank_top'] at hdeg
-  rw [hdeg] at h
-  rw [← Nat.sub_add_cancel hk, pow_add] at h
+  rw [finrank_eq_two_pow hr htop hindep, ← Nat.sub_add_cancel hk, pow_add] at h
   exact Nat.eq_of_mul_eq_mul_right (pow_pos two_pos k) h
 
 /-! ### The decomposition law at an odd prime -/
@@ -257,36 +263,40 @@ theorem ncard_primesOver_mul_inertiaDeg_eq_finrank
   have := isUnramifiedAt_of_forall_not_dvd hr htop hodd hcop Q
   exact Ideal.ncard_primesOver_mul_inertiaDeg_eq_finrank_of_isUnramifiedAt Q
 
-/-- **The number of primes above an odd prime with a non-residue radicand.** Let `K` be
-generated over `ℚ` by square roots of integers `d i`, and let `p` be an odd prime dividing none of
-them such that some `d i` is a quadratic non-residue mod `p`. Then there are exactly `[K : ℚ] / 2`
-primes of `𝓞 K` above `p`. (When every `d i` is a residue, `p` splits completely instead:
-`NumberField.ncard_primesOver_multiquadratic_iff`.) -/
+/-- **The number of primes above a prime with a non-residue radicand.** Let `K` be generated over
+`ℚ` by square roots of integers `d i`, and let `p` be a prime dividing none of them such that some
+`d i` is a quadratic non-residue mod `p`; such a `p` is odd. Then there are exactly `[K : ℚ] / 2`
+primes of `𝓞 K` above `p`. (When `p` is odd and every `d i` is a residue, `p` splits completely
+instead: `NumberField.ncard_primesOver_multiquadratic_iff`.) -/
 theorem ncard_primesOver_mul_two_eq_finrank
     (hr : ∀ i, r i ^ 2 = algebraMap ℤ K (d i))
-    (htop : IntermediateField.adjoin ℚ (Set.range r) = ⊤) (hodd : p ≠ 2)
+    (htop : IntermediateField.adjoin ℚ (Set.range r) = ⊤)
     (hcop : ∀ i, ¬ (p : ℤ) ∣ d i) (hnr : ∃ i, legendreSym p (d i) = -1) :
     (primesOver (span {(p : ℤ)}) (𝓞 K)).ncard * 2 = finrank ℚ K := by
+  -- Legendre symbols modulo `2` are `0` or `1`, so a non-residue forces `p` to be odd.
+  have hodd : p ≠ 2 := by
+    rintro rfl
+    obtain ⟨i, hi⟩ := hnr
+    rw [jacobiSym.legendreSym.to_jacobiSym, jacobiSym_two_right] at hi
+    split_ifs at hi
   obtain ⟨Q, hQ, _⟩ :=
     Ideal.exists_maximal_ideal_liesOver_of_isIntegral (S := 𝓞 K) (span {(p : ℤ)})
   rw [← (inertiaDeg_eq_two_iff_exists_legendreSym_eq_neg_one hr htop hodd hcop Q).mpr hnr]
   exact ncard_primesOver_mul_inertiaDeg_eq_finrank hr htop hodd hcop Q
 
-/-- **The number of primes above an odd prime with a non-residue radicand, explicitly.** Let `K`
+/-- **The number of primes above a prime with a non-residue radicand, explicitly.** Let `K`
 be generated over `ℚ` by square roots of `n` square-class independent integers `d i` (no nonempty
-subset product is a square), and let `p` be an odd prime dividing none of them such that some
-`d i` is a quadratic non-residue mod `p`. Then there are exactly `2 ^ (n - 1)` primes of `𝓞 K`
-above `p`. -/
+subset product is a square), and let `p` be a prime dividing none of them such that some
+`d i` is a quadratic non-residue mod `p`; such a `p` is odd. Then there are exactly `2 ^ (n - 1)`
+primes of `𝓞 K` above `p`. -/
 theorem ncard_primesOver_eq_two_pow_sub_one
     (hr : ∀ i, r i ^ 2 = algebraMap ℤ K (d i))
     (htop : IntermediateField.adjoin ℚ (Set.range r) = ⊤)
     (hindep : ∀ S : Finset ι, S.Nonempty → ¬ IsSquare (∏ i ∈ S, (d i : ℚ)))
-    (hodd : p ≠ 2) (hcop : ∀ i, ¬ (p : ℤ) ∣ d i) (hnr : ∃ i, legendreSym p (d i) = -1) :
-    (primesOver (span {(p : ℤ)}) (𝓞 K)).ncard = 2 ^ (Nat.card ι - 1) := by
-  have := finite_of_forall_not_isSquare_prod (K := ℚ) (d := fun i => (d i : ℚ)) (root := r)
-    (fun i => by rw [hr i]; simp) hindep
-  exact eq_two_pow_sub_of_mul_two_pow_eq_finrank hr htop hindep (k := 1)
-    (by rw [pow_one]; exact ncard_primesOver_mul_two_eq_finrank hr htop hodd hcop hnr)
+    (hcop : ∀ i, ¬ (p : ℤ) ∣ d i) (hnr : ∃ i, legendreSym p (d i) = -1) :
+    (primesOver (span {(p : ℤ)}) (𝓞 K)).ncard = 2 ^ (Nat.card ι - 1) :=
+  eq_two_pow_sub_of_mul_two_pow_eq_finrank hr htop hindep (k := 1)
+    (by rw [pow_one]; exact ncard_primesOver_mul_two_eq_finrank hr htop hcop hnr)
 
 /-- **Each rational prime has many primes above it in a multiquadratic field.** Let
 `M = ℚ(√d₁, …, √dₙ)` be generated by the square roots of square-class independent integers and let
@@ -333,7 +343,7 @@ theorem two_mul_two_pow_le_ncard_primesOver
       rw [h, hres₀] at hi
       norm_num at hi
     have hcard : 2 ≤ Nat.card ι := Finite.one_lt_card_iff_nontrivial.mpr ⟨i, i₀, hne⟩
-    rw [ncard_primesOver_eq_two_pow_sub_one hgen adjoin_gen_eq_top hindep hodd hcop ⟨i, hi⟩,
+    rw [ncard_primesOver_eq_two_pow_sub_one hgen adjoin_gen_eq_top hindep hcop ⟨i, hi⟩,
       show Nat.card ι - 1 = Nat.card ι - 2 + 1 by omega, pow_succ]
     exact (mul_comm _ _).le
 
@@ -467,7 +477,7 @@ theorem ncard_primesOver_two_mul_two_eq_finrank
 be generated over `ℚ` by square roots of `n` square-class independent integers `d i ≡ 1 (mod 4)`
 (no nonempty subset product is a square), some `d i` being `5` modulo `8`. Then there are exactly
 `2 ^ (n - 1)` primes of `𝓞 K` above `2`. -/
-theorem ncard_primesOver_two_eq_two_pow_sub_one [Finite ι]
+theorem ncard_primesOver_two_eq_two_pow_sub_one
     (hr : ∀ i, r i ^ 2 = algebraMap ℤ K (d i))
     (htop : IntermediateField.adjoin ℚ (Set.range r) = ⊤)
     (hindep : ∀ S : Finset ι, S.Nonempty → ¬ IsSquare (∏ i ∈ S, (d i : ℚ)))

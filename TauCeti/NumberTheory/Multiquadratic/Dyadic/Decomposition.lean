@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Multiquadratic.Dyadic.Inertia
+import TauCeti.NumberTheory.Multiquadratic.Galois.Basic
 import TauCeti.NumberTheory.RamificationInertia.Galois
 
 /-!
@@ -39,8 +40,7 @@ open scoped NumberField
 
 namespace TauCeti.Multiquadratic
 
-variable {K : Type*} [Field K] [NumberField K] {ι : Type*} [Finite ι]
-  {d : ι → ℤ} {r : ι → K}
+variable {K : Type*} [Field K] [NumberField K] {ι : Type*} {d : ι → ℤ} {r : ι → K}
 
 open Classical in
 /-- **The dyadic decomposition identity, without square-class independence.** The number of
@@ -112,12 +112,14 @@ theorem ncard_primesOver_two_eq_finrank_div
     Nat.mul_div_cancel _ (pow_pos two_pos _)]
 
 open Classical in
-/-- **The dyadic exponents fit within the number of independent radicands.** The displayed
-ramification and residue-degree exponents satisfy `a + b ≤ Nat.card ι`, ensuring that natural
-subtraction of their sum from the number of radicands does not truncate. -/
+/-- **The dyadic exponents fit within the number of independent radicands.** If no radicand `d i`
+is divisible by four and the radicands are square-class independent, the displayed ramification and
+residue-degree exponents satisfy `a + b ≤ Nat.card ι`, ensuring that natural subtraction of their
+sum from the number of radicands does not truncate. The square roots `r i` of the radicands need not
+generate `K`: for radicands indivisible by four, the exponents are those of the subfield they
+generate. -/
 theorem dyadic_exponents_add_le_card
     (hr : ∀ i, r i ^ 2 = algebraMap ℤ K (d i))
-    (htop : IntermediateField.adjoin ℚ (Set.range r) = ⊤)
     (hd : ∀ i, ¬ (4 : ℤ) ∣ d i)
     (hindep : ∀ S : Finset ι, S.Nonempty → ¬ IsSquare (∏ i ∈ S, (d i : ℚ))) :
     let a : ℕ := if ((∃ i j, d i % 4 = 3 ∧ 2 ∣ d j) ∨
@@ -126,8 +128,9 @@ theorem dyadic_exponents_add_le_card
       Squarefree s ∧ t ≠ 0 ∧ ∏ i ∈ T, d i = s * t ^ 2 ∧ s % 8 = 5) then 1 else 0
     a + b ≤ Nat.card ι := by
   classical
-  exact le_card_of_mul_two_pow_eq_finrank hr htop hindep
-    (ncard_primesOver_two_mul_two_pow_eq_finrank hr htop hd)
+  have hgen := gen_sq_algebraMap_int (K := ℚ) (root := r) (a := d) fun i ↦ by simp [hr i]
+  exact le_card_of_mul_two_pow_eq_finrank hgen adjoin_gen_eq_top hindep
+    (ncard_primesOver_two_mul_two_pow_eq_finrank hgen adjoin_gen_eq_top hd)
 
 open Classical in
 /-- **The number of primes above `2`.** Let `K` be generated over `ℚ` by square roots of `n`
