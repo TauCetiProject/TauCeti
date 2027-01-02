@@ -11,6 +11,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Moments.Covariance
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.IdentDistrib
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.CramerWold
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 import TauCeti.Probability.Distributions.Gaussian.Moments
@@ -28,8 +29,9 @@ shifts the mean of `X` by the covariance of `X` and `Y` and leaves its variance 
 one-dimensional case of the Cameron–Martin formula.
 
 More generally, if `(X, ψ)` is jointly Gaussian with `X` in a normed space, then `X` is Gaussian
-under the tilt by `ψ`. For real `X` and `Y` jointly Gaussian with `ψ`, the tilt shifts the mean of
-`X` by `cov(X, ψ)` and leaves the variances and the covariance unchanged.
+under the tilt by `ψ`; if the space is separable, then the law of `X` under the tilt is the law of
+`X + τ` for the covariance `τ` of `X` and `ψ`. For real `X` and `Y` jointly Gaussian with `ψ`, the
+tilt shifts the mean of `X` by `cov(X, ψ)` and leaves the variances and the covariance unchanged.
 
 For a centred pair, weighting by `exp (-X² / (2v))` instead leaves `Y` centred Gaussian and lowers
 its variance to `Var Y - cov(X, Y)² / (v + Var X)`
@@ -50,6 +52,8 @@ formula for the zeros of a Gaussian function on the line.
   part of `Y`.
 * `ProbabilityTheory.HasGaussianLaw.tilted`: a Gaussian vector remains Gaussian under the tilt by
   a jointly Gaussian real variable.
+* `ProbabilityTheory.HasGaussianLaw.map_tilted_eq_map_add_const`: the law of a Gaussian vector `X`
+  under such a tilt by `ψ` is the law of `X + cov(X, ψ)`.
 * `ProbabilityTheory.HasGaussianLaw.integral_tilted`,
   `ProbabilityTheory.HasGaussianLaw.variance_tilted`,
   `ProbabilityTheory.HasGaussianLaw.covariance_tilted`: the mean, the variance and the covariance of
@@ -266,6 +270,30 @@ theorem tilted {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Measurabl
     (h.map_fun (L.prodMap (ContinuousLinearMap.id ℝ ℝ))).hasLaw_tilted.hasGaussianLaw
   rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hX]
   exact hL.isGaussian_map
+
+/-- **Exponential tilting translates Gaussian vectors.** Let `(X, ψ)` be jointly Gaussian under `P`,
+with `X` in a separable normed space, and let `τ` be the covariance of `X` and `ψ`:
+`cov(L X, ψ) = L τ` for every continuous linear form `L`. Then the law of `X` under the probability
+measure with density `exp ψ / E[exp ψ]` is the law of `X + τ` under `P`. -/
+theorem map_tilted_eq_map_add_const {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E] {X : Ω → E} {ψ : Ω → ℝ}
+    (h : HasGaussianLaw (fun ω ↦ (X ω, ψ ω)) P) {τ : E}
+    (hτ : ∀ L : StrongDual ℝ E, cov[fun ω ↦ L (X ω), ψ; P] = L τ) :
+    (P.tilted ψ).map X = P.map fun ω ↦ X ω + τ := by
+  have := h.isProbabilityMeasure
+  have hX := h.fst.aemeasurable
+  have := (h.tilted).isGaussian_map
+  refine Measure.ext_of_map_dual fun L ↦ ?_
+  have hL : HasGaussianLaw (fun ω ↦ (L (X ω), ψ ω)) P :=
+    h.map_fun (L.prodMap (ContinuousLinearMap.id ℝ ℝ))
+  have hadd : L ∘ (fun ω ↦ X ω + τ) = (· + L τ) ∘ fun ω ↦ L (X ω) := by
+    ext ω
+    simp
+  rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) h.tilted.aemeasurable,
+    AEMeasurable.map_map_of_aemeasurable (by fun_prop) (hX.add_const τ), hadd,
+    ← AEMeasurable.map_map_of_aemeasurable (by fun_prop) hL.fst.aemeasurable,
+    hL.fst.map_eq_gaussianReal, gaussianReal_map_add_const, ← hτ L]
+  exact hL.hasLaw_tilted.map_eq
 
 variable {X Y ψ : Ω → ℝ}
 
