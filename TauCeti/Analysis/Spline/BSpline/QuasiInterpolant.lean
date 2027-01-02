@@ -48,7 +48,7 @@ degree at most `k` on `[t k, t n)`.
 * `TauCeti.exists_quasiInterpolant`: the quasi-interpolant and its local near-best estimate.
 * `Monotone.eLpNorm_sub_sum_mul_bSpline_le`: Lebesgue's lemma, `‖f - Q f‖_p ≤ (1 + C) ‖f - s‖_p`
   for every spline `s`.
-* `TauCeti.IsClamped.eLpNorm_sub_sum_mul_bSpline_le_iInf`: for clamped knots, `Q f` is a
+* `TauCeti.IsClamped.eLpNorm_sub_sum_mul_bSpline_le_mul_iInf`: for clamped knots, `Q f` is a
   near-best approximation of `f` from the spline space in `Lᵖ[t k, t n]`.
 
 ## References
@@ -388,7 +388,7 @@ error `‖f - Q f‖_p` at most `1 + C` times the distance from `f` to the splin
 `∑_{j<n} c_j N_j`, both in `Lᵖ[t k, t n]`. When the B-splines `N_j`, `j < n`, are
 nondegenerate, the functionals of `TauCeti.exists_quasiInterpolant` satisfy these hypotheses, with
 a constant depending only on `k`. -/
-theorem IsClamped.eLpNorm_sub_sum_mul_bSpline_le_iInf {t : ℕ → ℝ} {k n : ℕ}
+theorem IsClamped.eLpNorm_sub_sum_mul_bSpline_le_mul_iInf {t : ℕ → ℝ} {k n : ℕ}
     (ht : IsClamped t k n) {p : ℝ≥0∞} (hp : 1 ≤ p) {C : ℝ≥0} {L : ℕ → (ℝ → ℝ) →ₗ[ℝ] ℝ}
     (hrep : ∀ (c : ℕ → ℝ) (i : ℕ), i < n →
       L i (fun x ↦ ∑ j ∈ range n, c j * bSpline t k j x) = c i)
