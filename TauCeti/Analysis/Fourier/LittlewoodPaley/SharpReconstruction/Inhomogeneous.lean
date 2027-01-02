@@ -20,10 +20,11 @@ The projections reconstruct every input unconditionally, and their randomization
 with one independent uniform phase per block converges in the product `Lᵖ` space.
 Both norm estimates are uniform in the cutoff.
 
-The deterministic decomposition coarsens the homogeneous one. This matters for
-the randomized estimate: the entire low cube must carry a single phase. Once
-unconditional convergence is known, it suffices to compare the two series along
-initial segments, where the finite inhomogeneous estimates apply directly.
+In positive dimension the deterministic decomposition coarsens the homogeneous one.
+In dimension zero the central cube covers the entire frequency space. In either
+case the low cube carries a single phase. Once unconditional convergence is known,
+it suffices to compare the two series along initial segments, where the finite
+inhomogeneous estimates apply directly.
 
 ## References
 
@@ -41,7 +42,29 @@ namespace TauCeti
 variable {d X : Type*} [Fintype d] [NormedAddCommGroup X] [NormedSpace ℂ X]
   [CompleteSpace X] {p : ℝ} [Fact (1 ≤ ENNReal.ofReal p)]
 
-private theorem exists_low_shell_family [Nonempty d]
+open fourierInvLpDomain in
+private theorem unconditional_low_cube_of_isEmpty [IsEmpty d] (l : ℤ)
+    (D : ProjectionFamily ℕ ℂ (Lp X (.ofReal p) (volume : Measure (EuclideanSpace ℝ d))))
+    (hD : ∀ (a : EuclideanSpace ℝ d → X) (_ha : Integrable a)
+      (hap : MemLp (𝓕⁻ a) (.ofReal p) volume), ⇑(D.component 0 (hap.toLp (𝓕⁻ a))) =ᵐ[volume]
+        𝓕⁻ ((WithLp.ofLp ⁻¹' dyadicFrequencyCube l).indicator a)) :
+    D.Unconditional := by
+  refine D.unconditional_iff.mpr fun x ↦ ?_
+  have hx : D.component 0 x = x := by
+    refine (denseRange_toLp ENNReal.ofReal_ne_top).induction_on x
+      (isClosed_eq (D.component 0).continuous continuous_id) fun a ↦ ?_
+    have hc : dyadicFrequencyCube (ι := d) l = univ := by ext; simp
+    rw [toLp_def]
+    apply Lp.ext
+    refine (hD a (integrable a) (memLp a)).trans ?_
+    rw [hc, preimage_univ, indicator_univ]
+    exact (memLp a).coeFn_toLp.symm
+  refine (hasSum_ite_eq 0 x).congr_fun fun j ↦ ?_
+  by_cases hj : j = 0
+  · simp [hj, hx]
+  · simpa only [hx, ite_eq_right hj] using D.component_component j 0 x
+
+private theorem exists_low_shell_family
     (hp : 1 < p) (hX : UMD.beta ℝ X (.ofReal p) ≠ ∞) (l : ℤ)
     (hm : ∀ k : ℤ, MeasurableSet (dyadicFrequencyCube (ι := d) k))
     (Q : ℕ → Set (d → ℝ)) (h₀ : Q 0 = dyadicFrequencyCube l)
@@ -80,9 +103,11 @@ private theorem exists_low_shell_family [Nonempty d]
       · rw [hs, ite_eq_right (Nat.succ_ne_zero n)]
         apply (h.dyadicFrequencyShellProjection_of_hilbert (d := d) Fact.out (l + n)).congr
         exact .of_forall fun ξ ↦ by simp [Set.indicator_apply])
+  refine ⟨D, hD, ?_⟩
+  rcases isEmpty_or_nonempty d with hd' | hd'
+  · exact unconditional_low_cube_of_isEmpty l D (by simpa only [h₀] using hD 0)
   obtain ⟨E, hE, hu, -⟩ := exists_unconditional_dyadicFrequencyShell_steinhausSeries (d := d) hp hX
-  refine ⟨D, hD, hu.coarsen (fun k ↦ (k + 1 - l).toNat) ?_⟩
-  intro k x
+  refine hu.coarsen (fun k ↦ (k + 1 - l).toNat) fun k x ↦ ?_
   have hm' : MeasurableSet ((WithLp.ofLp : EuclideanSpace ℝ d → d → ℝ) ⁻¹'
       dyadicFrequencyShell k) := by
     rw [dyadicFrequencyShell_eq_sdiff]
@@ -161,7 +186,7 @@ central cube of radius `2^l` and index `n+1` selects the shell at scale `l+n`.
 On a complex UMD space these projections reconstruct every input unconditionally.
 Their independently randomized series converges over arbitrary finite subsets in
 product `Lᵖ`, with both bounds independent of the starting scale. -/
-theorem exists_unconditional_inhomogeneousDyadicFrequencyShell_steinhausSeries [Nonempty d]
+theorem exists_unconditional_inhomogeneousDyadicFrequencyShell_steinhausSeries
     (hp : 1 < p) (hX : UMD.beta ℝ X (.ofReal p) ≠ ∞) (l : ℤ) :
     let P := ENNReal.ofReal p
     let K := 10 * 8 ^ Fintype.card d * fourierMultiplierNorm P
@@ -195,13 +220,12 @@ theorem exists_unconditional_inhomogeneousDyadicFrequencyShell_steinhausSeries [
   have hm (i : ℕ) := hr.memLp_comp i (f := fun z ↦ (z : ℂ)) (by fun_prop) P
   let a (i : ℕ) := (hm i).toLp _
   have ha (i : ℕ) : ⇑(a i) =ᵐ[ν] fun ω ↦ ((ω i).toCircle : ℂ) := (hm i).coeFn_toLp
-  have hsum := (hu.hasSum f).summable.compLp_toSpanSingleton_of_dominated a
+  obtain ⟨G, hG⟩ := (hu.hasSum f).summable.compLp_toSpanSingleton_of_dominated a
     (G := Lp.const P ν (1 : ℝ)) (by
       intro i
       filter_upwards [ha i, Lp.coeFn_const P ν (1 : ℝ)] with ω hω h1
       rw [hω, h1]
       simp)
-  obtain ⟨G, hG⟩ := hsum
   refine ⟨(Lp.curryEquiv ℂ X ν μ ENNReal.ofReal_ne_top).symm G, ?_, ?_⟩
   · simp only [AddCircle.fourier_one]
     exact HasSum.tendsto_eLpNorm_sum_smul_prod (f := fun j ↦ D.component j f)
@@ -219,11 +243,14 @@ theorem exists_unconditional_inhomogeneousDyadicFrequencyShell_steinhausSeries [
     intro n
     let e : ↥(Finset.range (n + 1)) ≃ Fin (n + 1) :=
       (Equiv.subtypeEquivRight fun _ ↦ Finset.mem_range).trans Fin.equivSubtype.symm
+    have he_val (j : Fin (n + 1)) : (e.symm j).val = j.val := by
+      simp only [e, Equiv.symm_trans_apply, Equiv.symm_symm_apply,
+        Equiv.subtypeEquivRight_symm_apply, Fin.equivSubtype_apply]
     have he := hr.norm_sum_toSpanSingleton_compLp e (fun i _ ↦ ha i) (fun i ↦ D.component i f)
     have h := low_shell_bounds hp hX l n D.component hmCube Q h₀ hs hD f hK
     have he' := congrArg ENNReal.ofReal he
     rw [ofReal_norm] at he'
-    simp only [Function.comp_apply, he']
+    simp only [Function.comp_apply, he', he_val]
     rw [Finset.sum_range]
     first | exact h.2 | exact h.1
 
