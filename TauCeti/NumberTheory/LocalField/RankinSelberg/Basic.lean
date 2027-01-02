@@ -28,6 +28,9 @@ equivariance of `W` and `W'` is `TauCeti.IsWhittakerFunction`, and `g ↦ |det g
 
 ## Main results
 
+* `TauCeti.RankinSelberg.stabilizeGL_blockEmbedding`,
+  `TauCeti.RankinSelberg.blockEmbedding_of_last_eq_zero`: enlarging the identity block, and moving a
+  zero row of `x` to it.
 * `TauCeti.RankinSelberg.stabilizeGL_mul_blockEmbedding`,
   `TauCeti.RankinSelberg.blockEmbedding_mul_stabilizeGL`: multiplying the block matrix by
   `diag(k, I)` on the left and on the right.
@@ -108,6 +111,41 @@ theorem blockEmbedding_zero (h : m + j ≤ n) (g : GL (Fin m) R) :
     blockEmbedding h g 0 = stabilizeGL R ((Nat.le_add_right m j).trans h) g := by
   rw [blockEmbedding_def, lowerBlockGL_zero, mul_one, ← stabilizeGL_eq_reindexGL_fromBlocksGL,
     stabilizeGL_stabilizeGL]
+
+/-- Enlarging the identity block: `diag(·, I)` sends `[[g, 0, 0], [x, I_j, 0], [0, 0, I]]` to the
+block matrix of the same `g` and `x` of larger size. -/
+theorem stabilizeGL_blockEmbedding {p : ℕ} (h : m + j ≤ n) (h' : n ≤ p) (g : GL (Fin m) R)
+    (x : Matrix (Fin j) (Fin m) R) :
+    stabilizeGL R h' (blockEmbedding h g x) = blockEmbedding (h.trans h') g x := by
+  rw [blockEmbedding_def, blockEmbedding_def, stabilizeGL_stabilizeGL]
+
+/-- If the last row of `x` vanishes, it can be moved to the identity block: the block matrix of `g`
+and `x` is that of `g` and the other rows of `x`. -/
+theorem blockEmbedding_of_last_eq_zero (h : m + (j + 1) ≤ n) (g : GL (Fin m) R)
+    {x : Matrix (Fin (j + 1)) (Fin m) R} (hx : x (Fin.last j) = 0) :
+    blockEmbedding h g x =
+      blockEmbedding (Nat.le_of_succ_le h) g (x.submatrix Fin.castSucc id) := by
+  ext a b
+  rw [coe_blockEmbedding_apply, coe_blockEmbedding_apply]
+  split_ifs with hb ha h₁ h₂ h₂
+  · rfl
+  · rfl
+  · have ha' : (⟨(a : ℕ) - m, by omega⟩ : Fin (j + 1)) = Fin.last j :=
+      Fin.ext (by simp only [Fin.val_last]; omega)
+    rw [ha', hx, Pi.zero_apply]
+  · omega
+  · rfl
+  · rfl
+
+/-- The last row of `[[g, 0], [x, I]]` starts with the last row of `x`. -/
+theorem coe_blockEmbedding_last_castLE (g : GL (Fin m) R) (x : Matrix (Fin (j + 1)) (Fin m) R)
+    (b : Fin m) :
+    (blockEmbedding (n := m + j + 1) (j := j + 1) le_rfl g x :
+      Matrix (Fin (m + j + 1)) (Fin (m + j + 1)) R) (Fin.last (m + j))
+        (Fin.castLE (by omega) b) = x (Fin.last j) b := by
+  have ha : (⟨m + j - m, by omega⟩ : Fin (j + 1)) = Fin.last j := Fin.ext (by simp)
+  simp only [coe_blockEmbedding_apply, Fin.val_last, Fin.val_castLE]
+  rw [dite_eq_left b.isLt, dite_eq_right (by omega), dite_eq_left (by omega), ha]
 
 /-- Left multiplication by `diag(u, I)` multiplies `g` by `u` and leaves `x` unchanged. -/
 theorem stabilizeGL_mul_blockEmbedding (h : m + j ≤ n) (u g : GL (Fin m) R)
