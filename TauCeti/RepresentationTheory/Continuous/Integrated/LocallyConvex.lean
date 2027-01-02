@@ -160,9 +160,9 @@ theorem _root_.Seminorm.apply_locallyConvexIntegratedOperatorCc_le {p : Seminorm
     (hp : Continuous p) (f : C_c(G, 𝕜)) (v : V) :
     p (locallyConvexIntegratedOperatorCc π hπ μ f v) ≤ ∫ g, ‖f g‖ * p (π g v) ∂μ := by
   have : IsScalarTower ℝ 𝕜 V := inferInstance
-  refine ((p.restrictScalars ℝ).apply_compactSupportIntegral_le μ hp
-    (weightedOrbit π hπ f v) (hasCompactSupport_weightedOrbit π hπ f v)).trans_eq ?_
-  simp [weightedOrbit_apply, map_smul_eq_mul]
+  rw [locallyConvexIntegratedOperatorCc_apply]
+  refine ((p.restrictScalars ℝ).apply_compactSupportIntegral_le μ hp _ _).trans_eq ?_
+  simp [map_smul_eq_mul]
 
 /-- If a closed subspace contains the translates of `v` by the elements of the support of `f`, then
 it contains `π(f) v`. The subspace need not be invariant. -/
@@ -170,10 +170,12 @@ theorem locallyConvexIntegratedOperatorCc_apply_mem {W : Submodule 𝕜 V} (hW :
     {f : C_c(G, 𝕜)} {v : V} (h : ∀ g ∈ tsupport f, π g v ∈ W) :
     locallyConvexIntegratedOperatorCc π hπ μ f v ∈ W := by
   have : IsScalarTower ℝ 𝕜 V := inferInstance
-  refine ContinuousMap.compactSupportIntegral_mem μ (W := W.restrictScalars ℝ) hW _ fun g ↦ ?_
+  rw [locallyConvexIntegratedOperatorCc_apply, ← Submodule.restrictScalars_mem ℝ]
+  refine ContinuousMap.compactSupportIntegral_mem μ (by simpa using hW) _ fun g ↦ ?_
+  rw [Submodule.restrictScalars_mem, ContinuousMap.coe_mk]
   by_cases hg : g ∈ tsupport f
   · exact W.smul_mem _ (h g hg)
-  · simp [weightedOrbit_apply, image_eq_zero_of_notMem_tsupport hg]
+  · simp [image_eq_zero_of_notMem_tsupport hg]
 
 /-- **The integrated operators commute with intertwining maps.** -/
 theorem _root_.ContIntertwiningMap.apply_locallyConvexIntegratedOperatorCc {W : Type*}

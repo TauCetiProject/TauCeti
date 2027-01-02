@@ -8,8 +8,8 @@ module
 public import TauCeti.Geometry.Lie.TestFunction.Adelic.Convolution
 public import TauCeti.Geometry.Lie.TestFunction.Adelic.Translate
 public import TauCeti.RepresentationTheory.Automorphic.SmoothForm.FiniteHecke
+public import TauCeti.RepresentationTheory.Automorphic.SmoothForm.TestFunction
 public import TauCeti.RepresentationTheory.Automorphic.Smoothing.Basic
-public import TauCeti.RepresentationTheory.Automorphic.UniformGrowth.TestFunction
 public import TauCeti.Geometry.Lie.SchwartzFunction.Adelic.TestFunction
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
@@ -212,7 +212,7 @@ theorem testFunctionAction_mem_smoothAutomorphicForms
     exact toSmooth_mem_smoothAutomorphicForms <|
       hab H Γ J' N _ (finiteHecke_mem_smoothAutomorphicStage _ le_rfl hg)
   | add F F' h h' =>
-    rw [map_add]
+    rw [map_add, LinearMap.add_apply, Submodule.coe_add]
     exact add_mem h h'
 
 variable (H Γ) in
@@ -267,9 +267,9 @@ theorem smoothAutomorphicFormsTestFunctionAction_convolution (F F' : AdelicTestF
     smoothAutomorphicFormsTestFunctionAction μ m H Γ (convolution μ (.ofMeasureRCLike ℂ m) F F') =
       smoothAutomorphicFormsTestFunctionAction μ m H Γ F *
         smoothAutomorphicFormsTestFunctionAction μ m H Γ F' :=
-  LinearMap.ext fun f ↦ Subtype.ext <| by
-    rw [coe_smoothAutomorphicFormsTestFunctionAction_apply, testFunctionAction_convolution]
-    rfl
+  LinearMap.ext fun f ↦ Subtype.ext <| Subtype.ext <| funext fun x ↦ by
+    simpa using congr(($(testFunctionAction_convolution (H := H) (Γ := Γ) μ m F F')
+      ⟨f.val, smoothAutomorphicForms_le_uniformModerateGrowth f.property⟩).val.val x)
 
 /-- **Translation**: `R(y) (R(F) f) = R(F (y⁻¹ ·)) f`. -/
 theorem rightTranslate_testFunctionAction (y : G × D)
@@ -318,8 +318,8 @@ theorem eq_zero_of_forall_testFunctionAction_eq_zero
   have hg (a : LieTestFunction I G) : integratedOperator I H Γ K N μ a g = 0 := by
     refine toSmooth_injective ?_
     rw [← coe_testFunctionAction_tmul_normalizedIndicator μ m hK
-      (isUnit_ofMeasureRCLike_apply ℂ m K hK) a (toSmooth_mk _ _), hf, map_zero]
-    rfl
+      (isUnit_ofMeasureRCLike_apply ℂ m K hK) a (toSmooth_mk _ _), hf, map_zero,
+      ZeroMemClass.coe_zero]
   have h := tendsto_integratedOperator_smoothApproximateIdentity μ g
   simp only [hg] at h
   have h0 : g = 0 := tendsto_nhds_unique h tendsto_const_nhds

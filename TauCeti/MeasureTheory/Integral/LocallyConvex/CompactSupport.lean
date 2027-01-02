@@ -285,7 +285,9 @@ theorem compactSupportIntegral_mem {W : Submodule ℝ E} (hW : IsClosed (W : Set
   let g : C(X, W) := ⟨fun x ↦ ⟨f x, h x⟩, f.continuous.subtype_mk h⟩
   have hg : HasCompactSupport g :=
     hf.mono' fun x hx ↦ subset_closure fun h0 ↦ hx (Subtype.ext h0)
-  convert (g.compactSupportIntegral μ hg).property
-  exact W.subtypeL.compactSupportIntegral_comp_comm μ g hg
+  have hfg : (ContinuousMap.ofClass W.subtypeL).comp g = f := by ext; simp [g]
+  have hW := W.subtypeL.compactSupportIntegral_comp_comm μ g hg
+  simp only [hfg, Submodule.subtypeL_apply] at hW
+  exact hW ▸ Subtype.property _
 
 end ContinuousMap
