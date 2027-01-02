@@ -16,9 +16,10 @@ import TauCeti.Topology.Homeomorph.Quotient.Complement
 
 `ContinuousMap.existsUnique_homeomorph_lift_of_surjective_of_preserves_boundary_image`
 lifts a homeomorphism between the bases of two continuous surjections from compact Hausdorff
-charted spaces with models with corners to Hausdorff spaces. Each surjection has singleton
-fibers through interior points and totally disconnected fibers over the image of the intrinsic
-boundary. A base homeomorphism carrying one boundary image onto the other has a unique lift.
+charted spaces with models with corners. The source base is Hausdorff, and the homeomorphism
+makes the target base Hausdorff as well. Each surjection has singleton fibers through interior
+points and totally disconnected fibers over the image of the intrinsic boundary. A base
+homeomorphism carrying one boundary image onto the other has a unique lift.
 
 In the proper-arc application the quotient identifies the two sides of the cut, with finite and
 hence totally disconnected fibers. A homeomorphism fixing the boundary and the arc preserves
@@ -50,10 +51,10 @@ universe u v w z t u' v' w' z' t'
 namespace ContinuousMap
 
 /-- Let `q` and `q'` be continuous surjections from compact Hausdorff charted spaces with models
-with corners `I` and `I'` to Hausdorff spaces. Suppose each map has totally disconnected fibers
-over the image of the intrinsic boundary and singleton fibers through points of the intrinsic
-interior. A homeomorphism carrying the boundary image of `q` onto that of `q'` lifts uniquely to
-a homeomorphism between their domains. -/
+with corners `I` and `I'`, and suppose the codomain of `q` is Hausdorff. Suppose each map has
+totally disconnected fibers over the image of the intrinsic boundary and singleton fibers through
+points of the intrinsic interior. A homeomorphism carrying the boundary image of `q` onto that of
+`q'` lifts uniquely to a homeomorphism between their domains. -/
 theorem existsUnique_homeomorph_lift_of_surjective_of_preserves_boundary_image
     {𝕜 : Type u} [NontriviallyNormedField 𝕜] {𝕜' : Type u'} [NontriviallyNormedField 𝕜']
     {E : Type v} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -62,7 +63,7 @@ theorem existsUnique_homeomorph_lift_of_surjective_of_preserves_boundary_image
     {X : Type z} {Y : Type t} {X' : Type z'} {Y' : Type t'}
     [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace X'] [TopologicalSpace Y']
     [ChartedSpace H X] [ChartedSpace H' X'] [CompactSpace X] [CompactSpace X']
-    [T2Space X] [T2Space Y] [T2Space X'] [T2Space Y']
+    [T2Space X] [T2Space Y] [T2Space X']
     (q : C(X, Y)) (q' : C(X', Y')) (I : ModelWithCorners 𝕜 E H) (I' : ModelWithCorners 𝕜' E' H')
     (hq : Function.Surjective q) (hq' : Function.Surjective q') (f : Y ≃ₜ Y')
     (hFiber : ∀ y ∈ q '' I.boundary X, IsTotallyDisconnected (q ⁻¹' {y}))
@@ -71,14 +72,14 @@ theorem existsUnique_homeomorph_lift_of_surjective_of_preserves_boundary_image
     (hInterior' : ∀ x ∈ I'.interior X', ∀ y, q' y = q' x → y = x)
     (hImage : f '' (q '' I.boundary X) = q' '' I'.boundary X') :
     ∃! F : X ≃ₜ X', ∀ x, q' (F x) = f (q x) := by
+  let : T2Space Y' := f.t2Space
   have hclosed := q.continuous.isClosedMap _ (I.isClosed_boundary_of_locallyCompactSpace X)
-  have hclosed' := q'.continuous.isClosedMap _ (I'.isClosed_boundary_of_locallyCompactSpace X')
   have hquotient : IsQuotientMap q := .of_surjective_continuous hq q.continuous
   have hquotient' : IsQuotientMap q' := .of_surjective_continuous hq' q'.continuous
   obtain ⟨e, he⟩ :
       ∃ e : I.interior X ≃ₜ I'.interior X', ∀ x, q' (e x).val = f (q x.val) := by
     rw [← I.compl_boundary, ← I'.compl_boundary]
-    exact hquotient.exists_homeomorph_lift_compl_of_singleton_fibers hquotient' hclosed hclosed'
+    exact hquotient.exists_homeomorph_lift_compl_of_singleton_fibers hquotient' hclosed
       (by simpa only [I.compl_boundary] using hInterior)
       (by simpa only [I'.compl_boundary] using hInterior') f hImage
   have hCompFiber (y : Y') (hy : y ∈ q' '' (I'.interior X')ᶜ) :

@@ -54,18 +54,22 @@ theorem exists_homeomorph_compl_image_of_singleton_fibers {X : Type u} {Y : Type
   simp only [Homeomorph.trans_apply, IsHomeomorph.homeomorph_apply, r, Set.restrictPreimage_coe,
     Homeomorph.setCongr_apply]
 
-/-- A homeomorphism carrying the closed image of `S` under a quotient map `q` onto the closed image
+/-- A homeomorphism carrying the closed image of `S` under a quotient map `q` onto the image
 of `S'` under a quotient map `q'` lifts to a homeomorphism between the complements of `S` and `S'`
-when the fibers through points of both complements are singletons. -/
+when the fibers through points of both complements are singletons. The target image is closed
+because the homeomorphism sends the closed source image onto it. -/
 theorem exists_homeomorph_lift_compl_of_singleton_fibers
     {X : Type u} {Y : Type v} {X' : Type u'} {Y' : Type v'}
     [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace X'] [TopologicalSpace Y']
     {q : X → Y} {q' : X' → Y'} (hq : IsQuotientMap q) (hq' : IsQuotientMap q')
-    {S : Set X} {S' : Set X'} (hclosed : IsClosed (q '' S)) (hclosed' : IsClosed (q' '' S'))
+    {S : Set X} {S' : Set X'} (hclosed : IsClosed (q '' S))
     (hFiber : ∀ x ∈ Sᶜ, ∀ y, q y = q x → y = x)
     (hFiber' : ∀ x ∈ S'ᶜ, ∀ y, q' y = q' x → y = x)
     (f : Y ≃ₜ Y') (hImage : f '' (q '' S) = q' '' S') :
     ∃ e : ↥(Sᶜ) ≃ₜ ↥(S'ᶜ), ∀ x, q' (e x).val = f (q x.val) := by
+  have hclosed' : IsClosed (q' '' S') := by
+    rw [← hImage]
+    exact f.isClosed_image.2 hclosed
   obtain ⟨c, hc⟩ := hq.exists_homeomorph_compl_image_of_singleton_fibers hclosed hFiber
   obtain ⟨c', hc'⟩ := hq'.exists_homeomorph_compl_image_of_singleton_fibers hclosed' hFiber'
   have hCompl : (q '' S)ᶜ = f ⁻¹' (q' '' S')ᶜ := by
