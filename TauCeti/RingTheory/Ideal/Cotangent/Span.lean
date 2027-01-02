@@ -165,6 +165,7 @@ variable {R A B : Type*} [CommRing R] [CommRing A] [CommRing B] [Algebra R A] [A
 
 /-- The map `I ⧸ I² → J ⧸ J²` induced by an algebra map `φ : A → B` with `φ(I) ⊆ J` is semilinear
 over `φ`, not only linear over the base ring `R`. -/
+@[simp]
 theorem mapCotangent_smul (a : A) (y : I.Cotangent) :
     mapCotangent I J φ h (a • y) = φ a • mapCotangent I J φ h y := by
   obtain ⟨y, rfl⟩ := I.toCotangent_surjective y
@@ -179,13 +180,12 @@ theorem span_image_mapCotangent_eq_top (hJ : I.map φ = J) {s : Set I.Cotangent}
     (hs : Submodule.span A s = ⊤) : Submodule.span B (mapCotangent I J φ h '' s) = ⊤ := by
   set N := Submodule.span B (mapCotangent I J φ h '' s)
   -- The image of `I ⧸ I²` lies in `N`, as the map is semilinear over `φ`.
-  have himage (y : I.Cotangent) : mapCotangent I J φ h y ∈ N := by
-    have hy : y ∈ Submodule.span A s := hs ▸ Submodule.mem_top
-    induction hy using Submodule.span_induction with
-    | mem y hy => exact Submodule.subset_span (Set.mem_image_of_mem _ hy)
-    | zero => rw [map_zero]; exact N.zero_mem
-    | add y z _ _ hy hz => rw [map_add]; exact N.add_mem hy hz
-    | smul a y _ hy => rw [mapCotangent_smul]; exact N.smul_mem _ hy
+  let F : I.Cotangent →ₛₗ[(φ : A →+* B)] J.Cotangent :=
+    { toFun := mapCotangent I J φ h
+      map_add' := map_add _
+      map_smul' := mapCotangent_smul φ h }
+  have himage (y : I.Cotangent) : mapCotangent I J φ h y ∈ N :=
+    Submodule.image_span_subset_span F s ⟨y, hs ▸ Submodule.mem_top, rfl⟩
   -- The elements of `J` whose classes lie in `N` form an ideal containing `φ(I)`, hence `J`.
   have hle : J ≤ (N.comap J.toCotangent).map J.subtype := by
     refine hJ.symm.le.trans (map_le_iff_le_comap.mpr fun x hx ↦ ⟨⟨φ x, h hx⟩, ?_, rfl⟩)

@@ -92,6 +92,11 @@ noncomputable def mapCotangent (f : Hom P Q) (r : ℕ) :
   map_add' := map_add _
   map_smul' := Ideal.mapCotangent_smul _ _
 
+/-- The map `f_*` is `Ideal.mapCotangent` for the underlying ring homomorphism of `f`. -/
+theorem mapCotangent_apply (f : Hom P Q) (r : ℕ) (y : (Ir (frobenius p A) P.ideal r).Cotangent) :
+    f.mapCotangent r y = Ideal.mapCotangent _ _ f.toRingHom.toIntAlgHom (f.Ir_le_comap r) y :=
+  (rfl)
+
 @[simp]
 theorem mapCotangent_toCotangent (f : Hom P Q) (r : ℕ) (x : Ir (frobenius p A) P.ideal r) :
     f.mapCotangent r (toCotangent _ x) = toCotangent _ ⟨f x, f.Ir_le_comap r x.property⟩ :=
@@ -185,7 +190,7 @@ theorem span_twistProj_twistMap (f : Hom P Q) {e : hP.twist}
       Ir (frobenius p B) Q.ideal r := by
     rw [← f.map_Ir r]
     simp only [Ideal.map, RingHom.coe_coe, RingHom.toIntAlgHom_coe]
-  rw [twistProj_twistMap]
+  rw [twistProj_twistMap, Hom.mapCotangent_apply]
   exact span_singleton_mapCotangent_eq_top _ (f.Ir_le_comap r) hJ (he r)
 
 section BaseChange
@@ -220,22 +225,22 @@ theorem twistBaseChange_bijective (hO : P.IsOrientable) :
   obtain ⟨e, he⟩ := hP.exists_span_twistProj_eq_top_iff.mpr hO
   have he' := hP.span_twistProj_twistMap hQ f he
   -- In the bases `e` of `A{1}` and `f_*(e)` of `B{1}`, the map is `B ⊗_A A ≃ B`.
-  have h : hP.twistBaseChange hQ f hf =
-      (hQ.twistEquivOfSpan _ he').toLinearMap ∘ₗ (AlgebraTensorModule.rid A B B).toLinearMap ∘ₗ
-        ((hP.twistEquivOfSpan e he).symm.baseChange A B _ _).toLinearMap := by
-    -- `A{1}` has no `A`-module structure over `B`, so `AlgebraTensorModule.ext` does not apply.
+  let E := (((hP.twistEquivOfSpan e he).symm.baseChange A B _ _).trans
+    (AlgebraTensorModule.rid A B B)).trans (hQ.twistEquivOfSpan _ he')
+  have h : hP.twistBaseChange hQ f hf = E.toLinearMap := by
+    -- `B{1}` carries no `A`-module instance, which `AlgebraTensorModule.ext` requires of the
+    -- codomain, so induct on `z` instead.
     refine LinearMap.ext fun z ↦ ?_
     induction z using TensorProduct.inductionOn with
     | add y z hy hz => rw [map_add, map_add, hy, hz]
     | tmul b x => ?_
     obtain ⟨c, rfl⟩ : ∃ c, c • e = x := ⟨_, hP.twistEquivOfSpan_symm_smul e he x⟩
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.baseChange_tmul,
+    simp only [E, LinearEquiv.trans_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.baseChange_tmul,
       map_smul, twistEquivOfSpan_symm_self, AlgebraTensorModule.rid_tmul, twistEquivOfSpan_apply,
       twistBaseChange_tmul, LinearMap.map_smulₛₗ, RingHom.congr_fun hf c]
     rw [smul_eq_mul, mul_one, Algebra.smul_def, mul_comm, mul_smul]
   rw [h]
-  exact ((((hP.twistEquivOfSpan e he).symm.baseChange A B _ _).trans
-    (AlgebraTensorModule.rid A B B)).trans (hQ.twistEquivOfSpan _ he')).bijective
+  exact E.bijective
 
 /-- The isomorphism `B ⊗_A A{1} ≃ B{1}` of the Breuil–Kisin twists along a map of transversal
 prisms `(A, I) → (B, J)` with `(A, I)` orientable, given by the base change map. -/
@@ -246,6 +251,12 @@ noncomputable def twistBaseChangeEquiv (hO : P.IsOrientable) : B ⊗[A] hP.twist
 theorem twistBaseChangeEquiv_apply (hO : P.IsOrientable) (x : B ⊗[A] hP.twist) :
     hP.twistBaseChangeEquiv hQ f hf hO x = hP.twistBaseChange hQ f hf x :=
   (rfl)
+
+/-- The inverse of the base change isomorphism `B ⊗_A A{1} ≃ B{1}` sends `f_*(x)` to `1 ⊗ x`. -/
+@[simp]
+theorem twistBaseChangeEquiv_symm_twistMap (hO : P.IsOrientable) (x : hP.twist) :
+    (hP.twistBaseChangeEquiv hQ f hf hO).symm (hP.twistMap hQ f x) = 1 ⊗ₜ x := by
+  rw [LinearEquiv.symm_apply_eq, twistBaseChangeEquiv_apply, twistBaseChange_tmul, one_smul]
 
 end BaseChange
 
