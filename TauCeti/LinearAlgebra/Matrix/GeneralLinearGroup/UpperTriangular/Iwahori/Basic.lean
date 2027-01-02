@@ -55,6 +55,10 @@ reduction to `GL_m(k)` is surjective, and this file computes in terms of the res
 * `TauCeti.exists_mem_iwahoriOne_mul_row_col_bot_eq_zero`: an element of the line-stabilizer
   parahoric subgroup (`g i ⊥ ∈ 𝔪` for `i ≠ ⊥`) can be left-multiplied by an element of `Iw₁` to
   clear both its `⊥`-row and its `⊥`-column off the diagonal.
+* `TauCeti.exists_mem_map_iwahoriOne_conj_diagGL_mulSingle_bot_eq`: under any ring homomorphism
+  `f : R →+* S`, every `Iw₁`-coset in the image of the line-stabilizer parahoric subgroup contains
+  an element commuting with every single-slot diagonal matrix
+  `GeneralLinearGroup.diagonal (Pi.mulSingle ⊥ ϖ)`.
 
 ## Implementation notes
 
@@ -295,5 +299,27 @@ theorem exists_mem_iwahoriOne_mul_row_col_bot_eq_zero [OrderBot m] {g : GL m R}
     · by_cases hi : i = ⊥ <;> simp [Matrix.vecMulVec_apply, c, hi]
   · rw [mul_assoc, hh, Units.val_mul, IsUnit.unit_spec]
     simp [one_add_vecMulVec_mul_apply, c, hj, hrow j hj, ← ha]
+
+/-- Under any ring homomorphism `f : R →+* S`, every `Iw₁`-coset in the image of the
+line-stabilizer parahoric subgroup contains an element that commutes with every single-slot
+diagonal matrix `GeneralLinearGroup.diagonal (Pi.mulSingle ⊥ ϖ)` (`ϖ : Sˣ`). -/
+theorem exists_mem_map_iwahoriOne_conj_diagGL_mulSingle_bot_eq [OrderBot m]
+    {S : Type*} [CommRing S] (f : R →+* S) {g : GL m S}
+    (hg : g ∈ (parahoricSubgroup (fun i : m ↦ decide (i = ⊥)) (maximalIdeal R)).map
+      (GeneralLinearGroup.map f)) :
+    ∃ u ∈ (iwahoriOne m R).map (GeneralLinearGroup.map f), ∀ ϖ : Sˣ,
+      (GeneralLinearGroup.diagonal (Pi.mulSingle (⊥ : m) ϖ))⁻¹ * (u * g) *
+        GeneralLinearGroup.diagonal (Pi.mulSingle (⊥ : m) ϖ) = u * g := by
+  obtain ⟨g₀, hg₀, rfl⟩ := Subgroup.mem_map.mp hg
+  obtain ⟨u₀, hu₀, hzero⟩ := exists_mem_iwahoriOne_mul_row_col_bot_eq_zero hg₀
+  refine ⟨GeneralLinearGroup.map f u₀, Subgroup.mem_map_of_mem _ hu₀, fun ϖ ↦ ?_⟩
+  rw [← map_mul]
+  ext i j
+  rw [diagGL_inv_mul_mul_apply, GeneralLinearGroup.map_apply]
+  by_cases hi : i = ⊥ <;> by_cases hj : j = ⊥
+  · subst hi hj; rw [mul_right_comm, Units.inv_mul, one_mul]
+  · simp [hi, (hzero j hj).1]
+  · simp [hj, (hzero i hi).2]
+  · simp [hi, hj]
 
 end TauCeti

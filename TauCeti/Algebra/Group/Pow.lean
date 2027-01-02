@@ -15,7 +15,7 @@ public import Mathlib.Data.Nat.ModEq
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.Order.Directed
 import Mathlib.Algebra.Group.Nat.Defs
-import Mathlib.Algebra.Regular.Pow
+import Mathlib.Algebra.Regular.Basic
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Algebra.Ring.Nat
 import Mathlib.Tactic.Group
@@ -68,8 +68,8 @@ import TauCeti.Data.Nat.Periodic.Basic
   the `n`-th power maps of its source and target.
 * `IsUnit.isPeriodicPt_pow_iff`: a unit `x` is periodic of period `k` under `y ↦ y ^ q` (`0 < q`)
   if and only if `x ^ (q ^ k - 1) = 1`.
-* `TauCeti.injective_pow_fin_of_pow_factorial_ne_one`: in a monoid, if `ζ` is left-regular and
-  `ζ ^ N ! ≠ 1`, then `b ↦ ζ ^ b.val` is injective on `Fin N`.
+* `IsLeftRegular.injective_pow_fin_of_pow_factorial_ne_one`: in a monoid, if `ζ` is left-regular
+  and `ζ ^ N ! ≠ 1`, then `b ↦ ζ ^ b.val` is injective on `Fin N`.
 
 ## Positive powers without identity
 
@@ -366,9 +366,11 @@ theorem conj_zpow_eq_zpow_iff {M : Type*} [CommGroup M] {m n : ℤ} {x y : M} :
     y * x ^ n * y⁻¹ = x ^ m ↔ x ^ (m - n) = 1 := by
   rw [mul_inv_cancel_comm, zpow_sub, mul_inv_eq_one, eq_comm]
 
+end TauCeti
+
 /-- In a monoid, if `ζ` is left-regular and `ζ ^ N.factorial ≠ 1`, then the first `N` powers
 `ζ ^ b` (`b : Fin N`) are pairwise distinct. -/
-theorem injective_pow_fin_of_pow_factorial_ne_one {M : Type*} [Monoid M]
+theorem IsLeftRegular.injective_pow_fin_of_pow_factorial_ne_one {M : Type*} [Monoid M]
     {ζ : M} {N : ℕ} (hζ : IsLeftRegular ζ) (h : ζ ^ N.factorial ≠ 1) :
     Function.Injective fun b : Fin N ↦ ζ ^ b.val := by
   intro a b hab
@@ -385,5 +387,3 @@ theorem injective_pow_fin_of_pow_factorial_ne_one {M : Type*} [Monoid M]
     exact hab.symm
   obtain ⟨k, hk⟩ := Nat.dvd_factorial hd_pos hd_le
   exact h (by rw [hk, pow_mul, hpow, one_pow])
-
-end TauCeti

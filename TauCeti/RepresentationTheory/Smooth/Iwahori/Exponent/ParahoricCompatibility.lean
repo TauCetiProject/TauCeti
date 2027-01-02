@@ -30,7 +30,8 @@ ring homomorphism `e : R →+* L` and an `L`-algebra `A`, two elements `F, T : A
 When `L` is an integral domain (`[IsDomain L]`), `A` is torsion-free over `L`
 (`[Module.IsTorsionFree L A]`), and `d` separates the bottom coordinate `⊥` from the others
 (`e (d i) = 1` for `i ≠ ⊥`, `e (d ⊥) ≠ 0`, and the first `#m` powers of `e (d ⊥)` are distinct —
-for instance when `e (d ⊥) ^ (#m)! ≠ 1`, by `TauCeti.injective_pow_fin_of_pow_factorial_ne_one`),
+for instance when `e (d ⊥) ^ (#m)! ≠ 1`, by
+`IsLeftRegular.injective_pow_fin_of_pow_factorial_ne_one`),
 parahoric compatibility forces `F * (T - 1) = e (θ ⊥ ϖ) • (T - 1)`
 (`Representation.IsParahoricCompatible.exists_exponent_mul_sub_one_eq_smul_sub_one`).
 
