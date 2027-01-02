@@ -57,13 +57,18 @@ private theorem inductionProduct_spechtCharacter_eq_sum_of_stableSymmetricMul
       ext σ
       apply (Int.castRingHom ℂ).injective_int
       simpa only [ClassFunction.map_apply] using congrArg (fun χ => χ.val σ) hfg
+    have hχ {d : ℕ} (μ : d.Partition) :=
+      ((Int.castRingHom ℂ).map_ofCharacter_spechtModule μ).trans μ.ofCharacter_spechtModuleℂ.symm
     apply hinj
+    rw [RingHom.map_inductionProduct, map_sum]
+    rw [hχ κ, hχ ν, Finset.sum_congr (s₁ := s) rfl fun μ _ => hχ μ]
     apply (stableFrobeniusCharacteristic (m + n)).injective
-    simpa only [RingHom.map_inductionProduct, RingHom.map_ofCharacter_spechtModule, map_sum,
-      ← ofCharacter_spechtModuleℂ, stableFrobeniusCharacteristic_inductionProduct,
-      stableFrobeniusCharacteristic_spechtCharacter] using h
-  simpa only [RingHom.map_inductionProduct, RingHom.map_ofCharacter_spechtModule, map_sum] using
-    congrArg (ClassFunction.map (Int.castRingHom R)) hℤ
+    simpa only [stableFrobeniusCharacteristic_inductionProduct,
+      stableFrobeniusCharacteristic_spechtCharacter, map_sum] using h
+  rw [← (Int.castRingHom R).map_ofCharacter_spechtModule κ,
+    ← (Int.castRingHom R).map_ofCharacter_spechtModule ν, ← RingHom.map_inductionProduct]
+  rw [hℤ, map_sum]
+  exact Finset.sum_congr rfl fun μ _ => (Int.castRingHom R).map_ofCharacter_spechtModule μ
 
 open scoped Classical in
 /-- Pairing `χ^μ` against the sum of the Specht characters `χ^μ'` over the partitions satisfying
@@ -74,8 +79,9 @@ private theorem characterPairing_spechtCharacter_sum_filter {N : ℕ} (μ : N.Pa
         (∑ μ' : N.Partition with p μ', ofCharacter (spechtModule (R := ℂ) μ').ρ) =
       if p μ then 1 else 0 := by
   rw [← spechtCharacterBasis_repr]
-  simp only [← ofCharacter_spechtModuleℂ, ← spechtCharacterBasis_apply, map_sum,
-    Module.Basis.repr_self, sum_apply, Finsupp.single_apply]
+  rw [← Finset.sum_congr rfl fun (ν : N.Partition) _ =>
+    (spechtCharacterBasis_apply ν).trans ν.ofCharacter_spechtModuleℂ]
+  simp only [map_sum, Module.Basis.repr_self, sum_apply, Finsupp.single_apply]
   simp
 
 open scoped Classical in
