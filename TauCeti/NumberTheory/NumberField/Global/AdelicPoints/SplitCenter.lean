@@ -367,11 +367,13 @@ theorem harishChandra_surjective : Function.Surjective (harishChandra K H) :=
   fun a ↦ ⟨_, harishChandra_splitComponentSection hH a⟩
 
 variable (H) in
-/-- **The split component is closed in `G(𝔸_K)`.** The split centre `S` of `G` is reductive, so that
-`A_S(ℝ)^0` is closed in `S(𝔸_K)` as the image of the section of the Harish-Chandra map of `S`. The
-split component of `G` is its image under the closed embedding `S(𝔸_K) → G(𝔸_K)`. -/
+/-- **The split component is closed in `G(𝔸_K)`**, for every affine group `G` of finite type over
+`K`; it need not be reductive. -/
 theorem isClosed_splitComponent :
     IsClosed (splitComponent H : Set (AdelicPoints (𝓞 K) K H)) := by
+  -- The split centre `S` of `G` is reductive, so that `A_S(ℝ)^0` is closed in `S(𝔸_K)` as the image
+  -- of the section of the Harish-Chandra map of `S`. The split component of `G` is its image under
+  -- the closed embedding `S(𝔸_K) → G(𝔸_K)`.
   have hS := (FiniteTypeCommHopfAlgCat.isCentralSplitTorus_splitCenterDefiningIdeal H).splitTorus
   have hc := Function.LeftInverse.isClosed_range
     (harishChandra_splitComponentSection hS.reductive) (continuous_harishChandra K _)

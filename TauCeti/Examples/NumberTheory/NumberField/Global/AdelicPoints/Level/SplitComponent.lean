@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.SplitComponent
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Rat.Basic
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.MultiplicativeGroup
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Rat
 
 /-!
 # Archimedean levels of `𝔾ₘ` and of groups without rational characters
@@ -16,7 +16,7 @@ For `G = 𝔾ₘ` over `ℚ` the group of infinite points is `ℝ^×`, the split
 group of positive real numbers, and `G(ℝ) ∩ G(𝔸_ℚ)^1 = {±1}`.
 
 * For `K_∞ = ℝ_{>0}` the subgroup `K_∞ ∩ G(𝔸_ℚ)^1` is trivial.
-* For `K_∞ = ℝ^×` it is `{±1}`, and the decomposition of `K_∞` is `ℝ^× = {±1} × ℝ_{>0}`.
+* For `K_∞ = ℝ^×` it is `{±1}`, which is compact.
 * For `K_∞ = {±1}`, which does not contain `A_G(ℝ)^0`, the groups `K_∞` and `G(𝔸_ℚ)^1` do not
   generate `G(𝔸_ℚ)`.
 
@@ -28,25 +28,14 @@ public section
 
 noncomputable section
 
-open IsDedekindDomain NumberField NumberField.InfinitePlace
-open scoped NNReal LaurentPolynomial
+open NumberField
+open scoped LaurentPolynomial
 
 universe u
 
 namespace TauCeti.AdelicPoints
 
 open GlobalNumberFields MultiplicativeGroup
-
-/-- The idele norm of an infinite idele of `ℚ` is the absolute value of the corresponding real
-number. -/
-private theorem coe_ideleNorm_ofInfiniteIdele_rat (a : (InfiniteAdeleRing ℚ)ˣ) :
-    ((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 ℚ) ℚ a) : ℝ≥0) : ℝ) =
-      |InfiniteAdeleRing.ratContinuousAlgEquiv (a : InfiniteAdeleRing ℚ)| := by
-  rw [coe_ideleNorm_ofInfiniteIdele, Fintype.prod_subsingleton _ Rat.infinitePlace,
-    completionNormalizedAbsValue_apply, Rat.isReal_infinitePlace.mult_eq_one, pow_one,
-    InfiniteAdeleRing.ratContinuousAlgEquiv_apply, ← Real.norm_eq_abs]
-  exact .symm <|
-    (Completion.isometry_extensionEmbeddingOfIsReal _).norm_map_of_map_zero (map_zero _) _
 
 /-- **The infinite points of `𝔾ₘ` over `ℚ` of norm one are `±1`.** -/
 theorem infiniteEmbed_mem_normOne_laurentPolynomial_rat_iff {y : InfinitePoints ℚ ℚ[T;T⁻¹]} :
@@ -67,7 +56,8 @@ example : infiniteSplitComponent (FiniteTypeCommHopfAlgCat.of K K[T;T⁻¹]) ⊓
     (normOne K K[T;T⁻¹]).comap (infiniteEmbed (𝓞 K) K K[T;T⁻¹]) = ⊥ :=
   infiniteSplitComponent_inf_comap_normOne _
 
-/-- **`K_∞ = ℝ^×`**: the norm-one part of `𝔾ₘ(ℝ)` is `{±1}`, and it is a compact group. -/
+/-- **`K_∞ = ℝ^×`**: the norm-one part of `𝔾ₘ(ℝ)` is compact. It consists of `±1` by
+`TauCeti.AdelicPoints.infiniteEmbed_mem_normOne_laurentPolynomial_rat_iff`. -/
 example : IsCompact {y : InfinitePoints ℚ ℚ[T;T⁻¹] |
     infiniteEmbed (𝓞 ℚ) ℚ ℚ[T;T⁻¹] y ∈ normOne ℚ ℚ[T;T⁻¹]} := by
   simp_rw [infiniteEmbed_mem_normOne_laurentPolynomial_rat_iff, ← MulEquiv.eq_symm_apply]
@@ -102,6 +92,6 @@ example {H : FiniteTypeCommHopfAlgCat.{u, u} K} (hH : reductiveCommHopfAlgProper
     T2Space (LevelQuotient U (C ⊔ infiniteSplitComponent H)) := by
   obtain ⟨hA, _⟩ := (exists_isCompact_sup_infiniteSplitComponent_eq_iff hH).1 ⟨C, hC, rfl⟩
   exact LevelQuotient.t2Space_of_compactSpace_quotient_infiniteSplitComponent hH hU
-    (isClosed_of_infiniteSplitComponent_le hA)
+    (isClosed_of_infiniteSplitComponent_le_of_compactSpace_quotient hA)
 
 end TauCeti.AdelicPoints

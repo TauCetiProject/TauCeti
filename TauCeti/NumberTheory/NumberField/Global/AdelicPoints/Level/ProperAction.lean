@@ -14,6 +14,7 @@ import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.Group.DiscontinuousSubgroup
 import TauCeti.Topology.Algebra.Group.FiniteType
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Algebra.ProperAction.Coset
 
 /-!
@@ -64,7 +65,8 @@ logarithm, so that `H_G` is the sum of the coordinates. The totally positive uni
 * `TauCeti.AdelicPoints.properSMul_normOne_quotient_levelSubgroup`: `G(𝔸_K)^1` acts properly on
   `G(𝔸_K)/K_∞U`.
 * `TauCeti.AdelicPoints.properlyDiscontinuousSMul_quotient_levelSubgroup`: `G(K)` acts properly
-  discontinuously on `G(𝔸_K)/K_∞U`.
+  discontinuously on `G(𝔸_K)/K_∞U`. This passes to smaller levels
+  (`TauCeti.AdelicPoints.properlyDiscontinuousSMul_quotient_levelSubgroup_of_le`).
 * `TauCeti.AdelicPoints.LevelQuotient.t2Space`: `X_U` is Hausdorff. It is locally compact without
   any condition on the levels, by the instance `DoubleCoset.instLocallyCompactSpaceQuotient`.
 
@@ -88,7 +90,7 @@ section Stabilizer
 
 variable {R K H : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
   [IsFractionRing R K] [Semiring H] [HopfAlgebra K H]
-  {U : Subgroup (FiniteAdelicPoints R K H)} {Kinf : Subgroup (InfinitePoints K H)}
+  {U U' : Subgroup (FiniteAdelicPoints R K H)} {Kinf Kinf' : Subgroup (InfinitePoints K H)}
 
 /-- The rational stabilizer of the coset `x K_∞U` is contained in the arithmetic group
 `Γ_{x_f,U}` of the finite component of `x`. -/
@@ -96,6 +98,17 @@ theorem stabilizer_quotientGroup_mk_levelSubgroup_le (x : AdelicPoints R K H) :
     stabilizer (WithConv (H →ₐ[K] K)) (x : AdelicPoints R K H ⧸ levelSubgroup U Kinf) ≤
       levelArithmetic (finiteProjection R K H x) U := fun γ hγ ↦ by
   simpa using (mem_levelSubgroup_iff.1 (mem_stabilizer_quotientGroup_mk_iff.1 hγ)).2
+
+/-- If the rational points act properly discontinuously on `G(𝔸_K)/K_∞U`, then they do so on
+`G(𝔸_K)/K_∞'U'` for all smaller levels `U' ≤ U` and `K_∞' ≤ K_∞`. -/
+theorem properlyDiscontinuousSMul_quotient_levelSubgroup_of_le (hU : U' ≤ U) (hK : Kinf' ≤ Kinf)
+    [ProperlyDiscontinuousSMul (WithConv (H →ₐ[K] K))
+      (AdelicPoints R K H ⧸ levelSubgroup U Kinf)] :
+    ProperlyDiscontinuousSMul (WithConv (H →ₐ[K] K))
+      (AdelicPoints R K H ⧸ levelSubgroup U' Kinf') :=
+  (Subgroup.quotientMapOfLEMulActionHom (WithConv (H →ₐ[K] K))
+    (levelSubgroup_mono hU hK)).properlyDiscontinuousSMul Function.injective_id
+      (by simpa using Subgroup.continuous_quotientMapOfLE (levelSubgroup_mono hU hK))
 
 end Stabilizer
 

@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.Quotient
-public import Mathlib.Topology.Homeomorph.Quotient
 public import TauCeti.Algebra.Group.Subgroup.SplitKernel
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # Splitting a topological group along a continuous section
@@ -158,36 +158,38 @@ homomorphism `f : G →ₜ+ H` of topological additive groups with kernel `N` an
 homomorphic right inverse `s`, the map `x + A ↦ x - s(f x)` is a homeomorphism from the coset space
 of the image `A` of `s` to `N`. Its inverse is induced by the inclusion of `N`. The subgroup `A`
 need not be normal: `G` is the semidirect product of `N` and `A`. -/]
-def quotientRangeHomeomorphOfRightInverse : G ⧸ A ≃ₜ N :=
+noncomputable def quotientRangeHomeomorphOfRightInverse : G ⧸ A ≃ₜ N :=
   let p : C(G, N) := ⟨fun x ↦ ⟨x * (s (f x))⁻¹, (hN _).2 (by simp [hs (f x)])⟩, by fun_prop⟩
-  let i : C(N, G) := ⟨Subtype.val, continuous_subtypeVal⟩
-  have hp : Function.RightInverse i p := fun n ↦ Subtype.ext (by simp [p, i, (hN n).1 n.property])
-  (Homeomorph.Quotient.congrRight (r := QuotientGroup.leftRel A) (r' := Setoid.ker p) fun x y ↦ by
-    simp only [p, QuotientGroup.leftRel_apply, ← hA, Setoid.ker_def, ContinuousMap.coe_mk,
-      Subtype.ext_iff]
+  have hp : Function.RightInverse Subtype.val p :=
+    fun n ↦ Subtype.ext (by simp [p, (hN n).1 n.property])
+  -- This is `Topology.IsQuotientMap.quotientGroupHomeomorph`, which has no additive version. As
+  -- there, `G ⧸ A` is by definition the orbit space of the right action of `A` on `G`.
+  (Topology.IsQuotientMap.of_inverse continuous_subtypeVal p.continuous hp
+    ).orbitRelQuotientHomeomorph (G := A.op) fun x y ↦ by
+    rw [← MulAction.orbitRel_apply, ← QuotientGroup.leftRel, Setoid.comm',
+      QuotientGroup.leftRel_apply, ← hA]
+    simp only [p, ContinuousMap.coe_mk, Subtype.ext_iff]
     constructor
-    · rintro ⟨t, ht⟩
-      obtain rfl : y = x * s t := eq_mul_of_inv_mul_eq ht.symm
-      simp [hs t]
     · intro h
-      refine ⟨(f x)⁻¹ * f y, ?_⟩
+      refine ⟨(f y)⁻¹ * f x, ?_⟩
       rw [MonoidHom.coe_ofClass, map_mul, map_inv, eq_inv_mul_iff_mul_eq, ← mul_assoc,
-        h, inv_mul_cancel_right]).trans hp.homeomorph
+        ← h, inv_mul_cancel_right]
+    · rintro ⟨t, ht⟩
+      obtain rfl : x = y * s t := eq_mul_of_inv_mul_eq ht.symm
+      simp [hs t]
 
 /-- The homeomorphism `G ⧸ A ≃ₜ N` sends the coset of `x` to `x · s(f x)⁻¹`. -/
 @[to_additive (attr := simp) /-- The homeomorphism `G ⧸ A ≃ₜ N` sends the coset of `x` to
 `x - s(f x)`. -/]
 theorem coe_quotientRangeHomeomorphOfRightInverse_mk (x : G) :
     (f.quotientRangeHomeomorphOfRightInverse s hs hN hA (x : G ⧸ A) : G) = x * (s (f x))⁻¹ :=
-  -- Both homeomorphisms in the definition are given on representatives.
-  (rfl)
+  congrArg Subtype.val (Topology.IsQuotientMap.orbitRelQuotientHomeomorph_mk _ _ x)
 
 /-- The inverse of the homeomorphism `G ⧸ A ≃ₜ N` sends an element of the kernel to its coset. -/
 @[to_additive (attr := simp) /-- The inverse of the homeomorphism `G ⧸ A ≃ₜ N` sends an element of
 the kernel to its coset. -/]
 theorem quotientRangeHomeomorphOfRightInverse_symm_apply (n : N) :
     (f.quotientRangeHomeomorphOfRightInverse s hs hN hA).symm n = ((n : G) : G ⧸ A) :=
-  -- Both homeomorphisms in the definition are given on representatives.
-  (rfl)
+  (Homeomorph.symm_apply_eq _).2 <| Subtype.ext <| by simp [(hN n).1 n.property]
 
 end ContinuousMonoidHom
