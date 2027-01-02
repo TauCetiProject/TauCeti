@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
-public import Mathlib.CategoryTheory.Endofunctor.Algebra
+public import Mathlib.CategoryTheory.Preadditive.EndoFunctor
 public import Mathlib.Basic.Complex.Basic
 public import TauCeti.Algebra.Category.FGModuleCat.Basic
 
@@ -16,6 +16,7 @@ public import TauCeti.Algebra.Category.FGModuleCat.Basic
 The operator defines a coalgebra for the conjugation twist. The induced category has
 complex-linear maps commuting with the operators as its morphisms. Square one gives
 involutions and square minus one gives quaternionic structures.
+Morphisms are added as complex-linear maps, which makes the category preadditive.
 For every square parameter, `TauCeti.ConjLinearSpace.isFG` selects the objects with
 finite-dimensional underlying complex space. This property is stable under isomorphisms.
 -/
@@ -90,6 +91,22 @@ def isoMk (e : X.space ≅ Y.space) (h : ∀ x, e.hom (X.j x) = Y.j (e.hom x)) :
 /-- The lifted isomorphism has the original forward map. -/
 @[simp] theorem hom_isoMk_hom (e : X.space ≅ Y.space) (h : ∀ x, e.hom (X.j x) = Y.j (e.hom x)) :
     hom (isoMk (X := X) (Y := Y) e h).hom = e.hom := (rfl)
+
+/-- Morphisms are added on the underlying complex-linear maps. -/
+instance : Preadditive (ConjLinearSpace.{u} c) :=
+  inferInstanceAs (Preadditive (InducedCategory _ (toCoalgebra (c := c))))
+
+/-- Forgetting the operator preserves the zero morphism. -/
+@[simp] theorem hom_zero : hom (0 : X ⟶ Y) = 0 := (rfl)
+
+/-- Forgetting the operator preserves sums of morphisms. -/
+@[simp] theorem hom_add (f g : X ⟶ Y) : hom (f + g) = hom f + hom g := (rfl)
+
+/-- Forgetting the operator preserves negatives of morphisms. -/
+@[simp] theorem hom_neg (f : X ⟶ Y) : hom (-f) = -hom f := (rfl)
+
+/-- Forgetting the operator preserves differences of morphisms. -/
+@[simp] theorem hom_sub (f g : X ⟶ Y) : hom (f - g) = hom f - hom g := (rfl)
 
 /-- Objects whose underlying complex vector space is finite-dimensional. -/
 def isFG (c : ℝ) : ObjectProperty (ConjLinearSpace.{u} c) :=
