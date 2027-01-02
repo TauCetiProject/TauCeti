@@ -259,9 +259,9 @@ private theorem cubicalChainDifferential_transportChain
           smul_zero]).symm)
     -- The boundary of the continuation sum is the difference of the two twisting sums.
     have hσ (z : P) : (ind z - ind x + 1).negOnePow = -(ind x - ind z).negOnePow :=
-      Int.negOnePow_eq_neg_of_odd_sub ⟨ind z - ind x, by ring⟩
+      (Int.negOnePow_eq_neg_iff ..).2 ⟨ind z - ind x, by ring⟩
     have hε (z : P) : (ind x - ind z - 1).negOnePow = -(ind x - ind z).negOnePow :=
-      Int.negOnePow_eq_neg_of_odd_sub ⟨-1, by ring⟩
+      (Int.negOnePow_eq_neg_iff ..).2 ⟨-1, by ring⟩
     rw [transportChain_eq S hh hh₀ x y, map_add, map_sub, S.twisting,
       cubicalChainDifferential_cubicalChainDifferential, sub_zero, key]
     simp only [twistingChainSum_def, map_sub, LinearMap.sub_apply, smul_sub,

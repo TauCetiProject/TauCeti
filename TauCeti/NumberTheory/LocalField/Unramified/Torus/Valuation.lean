@@ -35,7 +35,9 @@ variable {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
 attribute [local instance] finiteIntermediateFieldValuativeRel finiteIntermediateFieldTopology
   finiteIntermediateField_isNonarchimedeanLocalField finiteIntermediateField_valuativeExtension
 
-/-- The valuation homomorphism on the base points of an unramified torus. -/
+/-- Send a rational point `x` of an unramified torus to the geometric cocharacter
+whose pairing with each character `χ` is the normalized valuation of `χ(x)` in an
+unramified splitting field. The cocharacter is independent of this field. -/
 def valuationCocharacter : WithConv (T.obj.obj →ₐ[k] k) →*
     Multiplicative T.toMultiplicativeTypeCommHopfAlgCat.cocharacterLattice :=
   let E := Classical.choice hT.nonempty_unramifiedSplittingField

@@ -12,10 +12,13 @@ import TauCeti.NumberTheory.LocalField.IntegerRing.Basic
 /-!
 # Compatibility of local-field structures in towers
 
-For a tower `M/L/K`, where `K` and `L` are nonarchimedean local fields and `M/K` is algebraic,
-the valuative relation and topology constructed on `M` do not depend on whether the construction
-starts from `K` or from `L`. Thus constructions on algebraic subextensions can be compared without
-postulating compatible structures on the top field.
+Let `K` and `L` be nonarchimedean local fields in a tower `N/L/K`. A valuation on the
+commutative ring `N` extending that of `K` also extends that of `L`. This requires neither
+algebraicity nor a topology on `N`.
+
+For an algebraic field extension `M/K` in a tower `M/L/K`, the valuative relation and
+topology constructed on `M` are independent of whether the construction starts from
+`K` or from `L`.
 
 The norms themselves are not asserted equal: the normalized absolute values on `K` and `L`
 can have different normalizations. Uniqueness of the extended valuative relation identifies
@@ -23,6 +26,8 @@ their orders, and hence their topologies.
 
 ## Main results
 
+* `ValuativeExtension.of_isNonarchimedeanLocalField_tower` transfers the valuation
+  extension property from the ground field to the intermediate local field.
 * `TauCeti.algebraicExtensionValuativeRel_tower`: equality of the constructed valuative relations.
 * `TauCeti.algebraicExtensionNormedFieldTopology_tower`: equality of the constructed topologies.
 * `TauCeti.algebraicExtension_valuativeExtension_tower`: the construction over `K` also extends

@@ -45,9 +45,9 @@ variable {k H L M : Type*} [Field k] [Semiring H] [HopfAlgebra k H]
   (hL : Function.Surjective (groupLikeScalarTowerHom (k := k)
     (K := AlgebraicClosure k) (L := L) (A := H)))
 
-/-- Evaluate the integral functional over a field to which every geometric character
-descends. Extension of characters is injective, so the descended character is unique.
-No spanning condition on the coordinate algebra is needed. -/
+/-- For each `k`-point `x`, the functional sending a geometric character `χ` to the
+normalized valuation of `χ(x)` in `L`. Every character descends to `L` by hypothesis,
+and a uniformizer of `L` has value `+1`. -/
 def geometricCharacterValuation : WithConv (H →ₐ[k] k) →*
     (_root_.GroupLike (AlgebraicClosure k) (AlgebraicClosure k ⊗[k] H) →* Multiplicative ℤ) :=
   ((characterValuation L _ L).comp (AlgHom.pointsBaseChange L)).compl₂
@@ -88,11 +88,8 @@ theorem geometricCharacterValuation_eq_one_of_isCompact [TopologicalSpace k]
     (hc : Continuous (algebraMap k L))
     {U : Subgroup (WithConv (H →ₐ[k] k))} (hU : IsCompact (U : Set (WithConv (H →ₐ[k] k))))
     {x : WithConv (H →ₐ[k] k)} (hx : x ∈ U) : geometricCharacterValuation hL x = 1 := by
-  have ht : Continuous (AlgHom.pointsBaseChange (k := k) (A := H) L) := by
-    rw [AlgHom.pointsBaseChange_def, ← PointTopology.toMulEquiv_baseChangePointsContinuousMulEquiv]
-    exact (PointTopology.baseChangePointsContinuousMulEquiv (K := L)).continuous.comp
-      (AlgHom.continuous_mapValue (ψ := Algebra.ofId k L) hc)
-  have hu := hU.image ht
+  have : ContinuousSMul k L := continuousSMul_of_algebraMap k L hc
+  have hu := hU.image (AlgHom.continuous_pointsBaseChange (k := k) (K := L) (A := H))
   rw [← Subgroup.coe_map] at hu
   refine MonoidHom.ext fun χ ↦ ?_
   obtain ⟨ψ, rfl⟩ := hL χ
