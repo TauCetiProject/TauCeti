@@ -278,6 +278,20 @@ theorem quantumInteger_natCast_succ {q : K} (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
     quantumInteger q (n + 1) = q⁻¹ * quantumInteger q n + q ^ n := by
   rw [quantumInteger_add, quantumInteger_one hq, zpow_neg_one, zpow_natCast, mul_one, add_comm]
 
+/-- The normalised recurrence `[n + 1]_q q^(-n) - [n]_q q^(-(n+1)) = 1`.
+
+This is the identity behind the coefficients of the power-commutator formulas of a rank-one
+quantum group: passing from `E F^n` to `E F^(n+1)` adds one defining commutator, and the two
+quantum-integer coefficients differ by exactly that. Substituting `q⁻¹` for `q` gives the
+companion form with positive powers, which is the coefficient recurrence for the inverse
+group-like generator. -/
+theorem quantumInteger_succ_mul_inv_pow_sub {q : K} (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
+    quantumInteger q (n + 1) * q⁻¹ ^ n - quantumInteger q n * q⁻¹ ^ (n + 1) = 1 := by
+  have hq0 := ne_zero_of_sub_inv_ne_zero hq
+  have hpow := pow_mul_pow_eq_one n (mul_inv_cancel₀ hq0)
+  rw [quantumInteger_natCast_succ hq n, pow_succ]
+  linear_combination hpow
+
 /-- `[m + 2]_q q^(m+1) = [m + 1]_q q^m + q^(2(m+1))`. -/
 theorem quantumInteger_succ_mul_zpow {q : K} (hq1 : q - q⁻¹ ≠ 0) (m : ℕ) :
     quantumInteger q ((m + 1 : ℕ) + 1) * q ^ ((m + 1 : ℕ) : ℤ) =
@@ -389,6 +403,15 @@ theorem quantumInteger_eq_zero_iff {q : K} (hq : q ≠ 0) (r : ℤ) :
   rw [quantumInteger_def, div_eq_zero_iff, or_iff_left hd, sub_eq_zero, two_mul, zpow_add₀ hq,
     zpow_neg]
   constructor <;> intro h <;> field_simp at h ⊢ <;> linear_combination h
+
+/-- If `q ^ (2 * n) = 1`, then the symmetric quantum integer of index `n` vanishes. -/
+theorem quantumInteger_eq_zero_of_pow_eq_one {q : K} {n : ℕ} (hn : q ^ (2 * n) = 1) :
+    quantumInteger q n = 0 := by
+  by_cases hq : q = 0
+  · simp [hq, quantumInteger]
+  refine (quantumInteger_eq_zero_iff hq (n : ℤ)).mpr ?_
+  have he : (2 : ℤ) * (n : ℤ) = ((2 * n : ℕ) : ℤ) := by push_cast; ring
+  rwa [he, zpow_natCast]
 
 /-- Every nonzero-index quantum integer is nonzero at a generic parameter. -/
 theorem quantumInteger_ne_zero {q : K} (hq : IsGenericQuantumParameter q) {r : ℤ}
