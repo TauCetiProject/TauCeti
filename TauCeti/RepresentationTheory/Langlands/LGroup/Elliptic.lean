@@ -129,8 +129,8 @@ theorem isEllipticIn_ker_rightHom_of_isCocomm {k : Type u} [CommRing k]
     infer_instance
   exact isEllipticIn_of_sup_eq_top (by rw [← comap_map_eq, hΓ, comap_top])
 
-/-- **An elliptic subgroup lies in no proper centralizer of a cocharacter.** Let `k` be a domain with
-infinitely many units, for example an infinite field, and let `W` act on `G` in any way. If an
+/-- **An elliptic subgroup lies in no proper centralizer of a cocharacter.** Let `k` be a domain
+with infinitely many units, for example an infinite field, and let `W` act on `G` in any way. If an
 elliptic subgroup `Γ` of the L-group commutes with the values of a cocharacter of `G`, then these
 values are central in the L-group. For the converse see
 `TauCeti.Langlands.LGroup.isEllipticIn_ker_rightHom_iff_forall_centralizer_eq_top`. -/
@@ -218,8 +218,9 @@ theorem map_toFiniteForm_ker_rightHom :
     MonoidHom.map_range]
   exact congrArg _ (MonoidHom.ext fun g ↦ toFiniteForm_inl h g)
 
-/-- A subgroup of the L-group is elliptic exactly when its image in the points of a finite form
-`G ⋊ Q` is elliptic in the points of `G`. -/
+/-- Let `W → Q` be surjective, and let the spectrum of `K` be connected or empty, for example `K` a
+field. Then a subgroup of the L-group is elliptic exactly when its image in the points of the finite
+form `G ⋊ Q` is elliptic in the points of `G`. -/
 theorem isEllipticIn_map_toFiniteForm_iff [PreconnectedSpace (PrimeSpectrum K)]
     (hη : Function.Surjective η) {Γ : Subgroup (LGroup σ K)} :
     IsEllipticIn (Γ.map (toFiniteForm h))

@@ -15,7 +15,6 @@ import TauCeti.Algebra.AlgebraicGroup.Reductive.IdentityComponent
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Basic
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Unipotent
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Basic
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.GeometricPoints
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.LocallyNilpotent
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Center
@@ -103,9 +102,6 @@ private theorem lie_eq_zero_of_isSemisimpleRepresentation {I : HopfIdeal k H} (h
         (U.quotientLieEquiv.symm ⟨x, hx⟩)
     rwa [← quotientLieHom_apply, quotientLieHom_quotientLieEquiv_symm] at h
   have hz : (⟨x, hxI⟩ : I.lieSubalgebra (B := k)) ∈ LieAlgebra.center k _ := by
-    have : (hI.adjointRepresentation k).IsLieAction := ⟨fun g a b ↦ Subtype.ext <| by
-      simp only [hI.coe_adjointRepresentation_apply, LieSubalgebra.coe_bracket,
-        Derivation.adjointRepresentation_apply, Derivation.adDerivation_lie]⟩
     refine Representation.mem_center_of_mem_invariants_of_isNilpotent_ad
       ((hI.adjointRepresentation k).comp Γ.subtype)
       (hI.mem_invariants_adjointRepresentation_comp_iff.mpr hxΓ)

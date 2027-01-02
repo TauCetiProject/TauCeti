@@ -67,6 +67,10 @@ cocharacter's unit tangent differential (`BialgHom.adjointWeightSpace_cocharacte
 its filtration by the integer eigenvalues of this differential
 (`BialgHom.weightFiltration_dual_cotangentSpace_eq_ofEigenspaceAd_layer`).
 
+Over an arbitrary base ring each weight space still lies in the eigenspace
+(`BialgHom.map_cotangentLinearEquiv_adjointWeightSpace_cocharacter_le`), and `Lie(G)` is the sum of
+the eigenspaces for the integers (`BialgHom.iSup_eigenspace_ad_derivationComp_eq_top`).
+
 ## References
 
 * B. Conrad, O. Gabber, G. Prasad, *Pseudo-reductive Groups*, §2.1.
@@ -530,6 +534,35 @@ theorem weightFiltration_dual_cotangentSpace_eq_ofEigenspaceAd_layer [IsDomain R
     ← l.adjointWeightSpace_cocharacter_eq_eigenspace,
     l.adjointWeightSpace_eq_cocharacterWeightSpace, ge_iff_le]
 
+/-- Across `Derivation.cotangentLinearEquiv`, the `n`-adjoint weight space of a cocharacter lies in
+the `(n : R)`-eigenspace of `ad` of its unit tangent differential. The base ring `R` is arbitrary.
+Over a domain of characteristic zero the two are equal, see
+`BialgHom.map_cotangentLinearEquiv_adjointWeightSpace_cocharacter`. -/
+theorem map_cotangentLinearEquiv_adjointWeightSpace_cocharacter_le
+    (l : H →ₐc[R] LaurentPolynomial R) (n : ℤ) :
+    Submodule.map (Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R) : _ →ₗ[R] _)
+        (Derivation.adjointWeightSpace
+          ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l)
+          (Multiplicative.ofAdd n)) ≤
+      Module.End.eigenspace (ad R (Derivation R H (Bialgebra.CounitAlgebra R H R))
+        (derivationComp (B := R) l
+          ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := R)).symm 1))) (n : R) := by
+  refine Submodule.map_le_iff_le_comap.mpr fun x hx ↦ ?_
+  let π := (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l
+  -- The cocharacter `l` of `G` is that of the identity character of `𝔾ₘ`.
+  have hl : π.cocharacter (.id _) = l := by
+    have h := toMultiplicativeBialgEquiv_comp_cocharacter π (.id _)
+    rw [MonoidAlgebra.mapDomainBialgHom_id, BialgHom.id_comp] at h
+    exact BialgHom.ext fun a ↦ EquivLike.injective
+      (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ) (DFunLike.congr_fun h a)
+  have h := Derivation.lie_derivationComp_cotangentLinearEquiv_of_mem_adjointWeightSpace
+    (derivationComp (B := R) ((BialgHom.id R (MonoidAlgebra R (Multiplicative ℤ))).cocharacter
+      (.id _)) ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := R)).symm 1)) hx
+  rw [algEquivSelf_derivationComp_cocharacter _ _ _ (BialgHom.id_apply ..), ← LinearMap.comp_apply,
+    ← derivationComp_comp, cocharacter_id_comp, hl, DiagonalizableGroup.pairing_def,
+    MonoidHom.id_apply, toAdd_ofAdd, zsmul_one] at h
+  exact Module.End.mem_eigenspace_iff.mpr h
+
 /-- Transporting the `n`-adjoint weight space of `l : H →ₐc[R] R[T;T⁻¹]` across
 `Derivation.cotangentLinearEquiv` yields the `(n : R)`-eigenspace of `ad` of its unit tangent
 differential on `Der_R(H, R)`. -/
@@ -558,25 +591,14 @@ theorem iSup_eigenspace_ad_derivationComp_eq_top (l : H →ₐc[R] LaurentPolyno
     ⨆ n : ℤ, Module.End.eigenspace (ad R (Derivation R H (Bialgebra.CounitAlgebra R H R))
       (derivationComp (B := R) l
         ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := R)).symm 1))) (n : R) = ⊤ := by
-  let e := AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ
   -- `isInternal_adjointWeightSpace` is stated with classical decidable equality of characters.
   let : DecidableEq (Multiplicative ℤ) := Classical.decEq _
   rw [eq_top_iff, ← (Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R)).range,
     LinearMap.range_eq_map, ← (Derivation.isInternal_adjointWeightSpace
-      (e.toBialgHom.comp l)).submodule_iSup_eq_top, Submodule.map_iSup]
-  refine iSup_le fun α ↦ Submodule.map_le_iff_le_comap.mpr fun x hx ↦
-    Submodule.mem_iSup_of_mem α.toAdd ?_
-  -- A vector of weight `α` is an eigenvector of `ad` of the differential for the eigenvalue `α`.
-  have h := Derivation.lie_derivationComp_cotangentLinearEquiv_of_mem_adjointWeightSpace
-    (derivationComp (B := R) e.symm.toBialgHom
-      ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := R)).symm 1)) hx
-  have hα : e.symm (MonoidAlgebra.single α 1) = LaurentPolynomial.T α.toAdd :=
-    AddMonoidAlgebra.toMultiplicativeBialgEquiv_symm_single α 1
-  rw [derivationComp_comp, LinearMap.comp_apply,
-    derivationComp_derivationComp_eq_self_of_comp_eq_id _ _ (BialgHom.ext e.symm_apply_apply)] at h
-  simp only [algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom, BialgEquiv.coe_toBialgHom,
-    hα, MultiplicativeGroup.tangentLinearEquiv_symm_apply_T, zsmul_one] at h
-  exact Module.End.mem_eigenspace_iff.mpr h
+      ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp
+        l)).submodule_iSup_eq_top, Submodule.map_iSup]
+  exact iSup_le fun α ↦ (l.map_cotangentLinearEquiv_adjointWeightSpace_cocharacter_le
+    α.toAdd).trans (le_iSup_of_le α.toAdd le_rfl)
 
 /-- Over a characteristic-zero domain `R`, the underlying submodule of `Lie(P_G(l))` is the
 supremum of the `(n : R)`-eigenspaces of `ad` of its unit tangent differential for `0 ≤ n`. -/
