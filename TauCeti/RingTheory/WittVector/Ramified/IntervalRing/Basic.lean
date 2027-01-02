@@ -689,7 +689,8 @@ theorem tendsto_toIntervalRing_frobenius_pow {t : R} (ht : f (algebraMap R A t) 
 /-- If `y ≡ π ^ m` modulo `[t]` and `f(t) < 1`, then the elements `π⁻ᵐ φⁿ(y)` tend to `1` in
 `B_[r,s]`. -/
 theorem tendsto_intervalRingUniformizer_inv_pow_mul_frobenius_pow {t : R}
-    (ht : f (algebraMap R A t) < 1) {m : ℕ} {y : W R} (hy : teichmuller t ∣ y - algebraMap O (W R) π ^ m) :
+    (ht : f (algebraMap R A t) < 1) {m : ℕ} {y : W R}
+    (hy : teichmuller t ∣ y - algebraMap O (W R) π ^ m) :
     Filter.Tendsto (fun n ↦ (((intervalRingUniformizer hpow hπ hc hr hs)⁻¹ : Bˣ) : B) ^ m *
       toIntervalRing hpow hπ hc hr hs hR ((frobenius ^ n) y)) Filter.cofinite (nhds 1) := by
   have h := ((tendsto_toIntervalRing_frobenius_pow hpow hπ hc hr hs hR ht hy).const_mul

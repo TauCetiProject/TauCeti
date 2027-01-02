@@ -123,7 +123,8 @@ theorem integralRobbaToExtendedRobba_eq_algebraMap (x : Rⁱ) (w : Wᵇ) (h : (x
 /-- On integral Witt vectors, `ℛ^int → ℛ` is the map `W(A⁺) → ℛ`. -/
 @[simp]
 theorem integralRobbaToExtendedRobba_toIntegralRobba {S : Type*} [CommRing S] [Algebra O S]
-    [Algebra S A] [IsScalarTower O S A] {hS : ∀ a, f (algebraMap S A a) ≤ 1} (x : RamifiedWittVector π S) :
+    [Algebra S A] [IsScalarTower O S A] {hS : ∀ a, f (algebraMap S A a) ≤ 1}
+    (x : RamifiedWittVector π S) :
     integralRobbaToExtendedRobba hpow hπ hc (toIntegralRobba _ _ hπ hc.1 hc.2.le hS x) =
       toExtendedRobba hpow hπ hc hS x := by
   rw [toExtendedRobba_apply]
