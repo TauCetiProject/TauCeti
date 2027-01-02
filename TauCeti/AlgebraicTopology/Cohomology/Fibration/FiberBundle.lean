@@ -10,13 +10,13 @@ public import TauCeti.Topology.Category.TopCat.Trivialization
 public import TauCeti.Topology.Homotopy.SerreFibration.FiberBundle
 
 /-!
-# The cohomology of a fibre bundle over a finite CW complex
+# The cohomology of a fibre bundle over a CW complex of finite type
 
-Let `E → B` be a fibre bundle with fibre `F` over a finite CW complex `B`. Every fibre is
-homeomorphic to `F`, so the results on the cohomology of a Serre fibration over a finite complex
-apply with the cohomology of `F` in place of that of the fibres. Over a Noetherian commutative ring,
-`Hᵐ(E)` is finitely generated when `H^q(F)` is for `q ≤ m`
-(`TauCeti.TopCat.finite_singularCohomology_totalSpace`). Over a field, the bounds of
+Let `E → B` be a fibre bundle with fibre `F` over a CW complex `B` of finite type, that is, one with
+finitely many cells in each dimension. Every fibre is homeomorphic to `F`, so the results on the
+cohomology of a Serre fibration over such a complex apply with the cohomology of `F` in place of
+that of the fibres. Over a Noetherian commutative ring, `Hᵐ(E)` is finitely generated when `H^q(F)`
+is for `q ≤ m` (`TauCeti.TopCat.finite_singularCohomology_totalSpace`). Over a field, the bounds of
 `TauCeti.TopCat.finrank_singularCohomology_le_sum_of_mem_serreFibrations` read
 
 `dim Hᵐ(E) ≤ ∑_{i + q = m} #(i-cells of B) · dim H^q(F)`
@@ -77,10 +77,10 @@ private theorem finite_fiber {m : ℕ}
   have := hF q (by omega)
   Module.Finite.equiv (fiberSingularCohomologyEquiv R k M _ q)
 
-/-- **The cohomology of a fibre bundle over a finite CW complex is finitely generated** over a
-Noetherian commutative ring in degree `m` if that of its fibre `F` is in every degree `q ≤ m`. -/
+/-- **The cohomology of a fibre bundle over a CW complex of finite type is finitely generated** over
+a Noetherian commutative ring in degree `m` if that of its fibre `F` is in every degree `q ≤ m`. -/
 theorem finite_singularCohomology_totalSpace [IsNoetherianRing k]
-    [RelCWComplex.Finite (univ : Set B)] [T2Space B] {m : ℕ}
+    [RelCWComplex.FiniteType (univ : Set B)] [T2Space B] {m : ℕ}
     (hF : ∀ q ≤ m, Module.Finite k
       ((_root_.TopCat.of F).singularCohomology (ModuleCat.of R R) k M q)) :
     Module.Finite k
@@ -91,7 +91,7 @@ theorem finite_singularCohomology_totalSpace [IsNoetherianRing k]
 end CommRing
 
 variable (k : Type*) [Field k] [Linear k (ModuleCat.{u} R)] (M : ModuleCat.{u} R)
-  [CWComplex (univ : Set B)] [RelCWComplex.Finite (univ : Set B)]
+  [CWComplex (univ : Set B)] [RelCWComplex.FiniteType (univ : Set B)]
 
 /-- The sum over the cells of the base in the bound on the cohomology of a fibration is a sum of
 cell counts times dimensions of the cohomology of `F`. -/
@@ -108,7 +108,7 @@ private theorem sum_finsum_finrank_fiber_eq (m : ℕ) :
 
 variable [T2Space B]
 
-/-- **The dimension of the cohomology of a fibre bundle over a finite CW complex.** If the
+/-- **The dimension of the cohomology of a fibre bundle over a CW complex of finite type.** If the
 cohomology of the fibre `F` is finite-dimensional in degrees up to `m`, then
 `dim Hᵐ(E) ≤ ∑_{i + q = m} #(i-cells of B) · dim H^q(F)`. -/
 theorem finrank_singularCohomology_totalSpace_le_sum {m : ℕ}
@@ -121,9 +121,9 @@ theorem finrank_singularCohomology_totalSpace_le_sum {m : ℕ}
   exact finrank_singularCohomology_le_sum_of_mem_serreFibrations (mem_serreFibrations_proj F E)
     R k M (finite_fiber hF)
 
-/-- **The equality case of the bound on the cohomology of a fibre bundle.** Let `B` be a finite
-CW complex, and let the cohomology of the fibre `F` be finite-dimensional in degrees up to `m`. If
-`dim Hᵐ(E)` attains the upper bound of
+/-- **The equality case of the bound on the cohomology of a fibre bundle.** Let `B` be a CW complex
+with finitely many cells in each dimension, and let the cohomology of the fibre `F` be
+finite-dimensional in degrees up to `m`. If `dim Hᵐ(E)` attains the upper bound of
 `TauCeti.TopCat.finrank_singularCohomology_totalSpace_le_sum`, then for every zero-cell `j`
 restriction to the fibre over the point `χⱼ(0)` is surjective in degree `m`. -/
 theorem epi_singularCohomologyMap_fiberι_totalSpace_of_sum_le_finrank {m : ℕ}

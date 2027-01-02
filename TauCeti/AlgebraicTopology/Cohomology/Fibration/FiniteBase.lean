@@ -7,16 +7,18 @@ module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Fibration.CellFiber
 public import Mathlib.Topology.CWComplex.Classical.Finite
+import TauCeti.AlgebraicTopology.Cohomology.Fibration.SkeletalTower
 import TauCeti.AlgebraicTopology.Cohomology.Point
 import TauCeti.LinearAlgebra.Dimension.Exact
 import TauCeti.Topology.CWComplex.Classical.Zero
 
 /-!
-# The cohomology of a fibration over a finite CW complex is bounded by that of its fibres
+# The cohomology of a fibration over a CW complex of finite type is bounded by that of its fibres
 
-Let `p : E ⟶ B` be a Serre fibration over a finite CW complex, and for a cell `j` of `B` let
-`Fⱼ = p⁻¹(χⱼ(0))` be the fibre over its centre. Over a Noetherian commutative ring `k`, if the
-cohomology of the fibres is finitely generated, then so is that of `E`
+Let `p : E ⟶ B` be a Serre fibration over a CW complex of finite type, that is, one with finitely
+many cells in each dimension, and for a cell `j` of `B` let `Fⱼ = p⁻¹(χⱼ(0))` be the fibre over its
+centre. Over a Noetherian commutative ring `k`, if the cohomology of the fibres is finitely
+generated, then so is that of `E`
 (`TauCeti.TopCat.finite_singularCohomology_of_mem_serreFibrations`). If `k` is a field, then
 moreover
 
@@ -26,7 +28,10 @@ moreover
 cohomological Serre spectral sequence, the right-hand side is the dimension of the first page in
 total degree `m`. The proof only uses the exact sequences of the pairs `(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))` of
 consecutive stages of the filtration of `E` by the preimages of the skeleta, whose cohomology is
-`∏ⱼ Hq(Fⱼ)` in degree `q + n` (`TauCeti.TopCat.preimageSkeletonPairSingularCohomologyIsoPi`).
+`∏ⱼ Hq(Fⱼ)` in degree `q + n` (`TauCeti.TopCat.preimageSkeletonPairSingularCohomologyIsoPi`), and
+the injectivity of the restriction `Hᵐ(E) ⟶ Hᵐ(p⁻¹(Xᵐ))`
+(`TauCeti.TopCat.mono_singularCohomologyMap_subtypeVal_preimageSkeleton`), so `B` may have
+infinite dimension.
 
 The inequality can be strict: for the Hopf fibration `S³ → S²`, whose base has one cell in each of
 the dimensions `0` and `2`, the right-hand side is `1` for `m = 0, 1, 2, 3`.
@@ -93,7 +98,26 @@ private theorem finite_preimageSkeletonPair {C D : Set B} [RelCWComplex C D] (n 
       (isZero_singularCohomology_preimageSkeletonPair_of_lt C R k M hp n (not_le.1 hnm))
     infer_instance
 
-variable [IsNoetherianRing k] [CWComplex (univ : Set B)] [RelCWComplex.Finite (univ : Set B)]
+variable [CWComplex (univ : Set B)]
+
+/-- The inclusion of the stage `p⁻¹(skeletonLT univ N)` of the skeletal filtration in the total
+space. -/
+private def stageι (p : E ⟶ B) (N : ℕ) :
+    _root_.TopCat.of (p ⁻¹' (skeletonLT (univ : Set B) (N : ℕ∞) : Set B) : Set E) ⟶ E :=
+  _root_.TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩
+
+include hp in
+/-- Restriction from the total space to the stage `p⁻¹(skeletonLT univ (m + 1))`, the preimage of
+the `m`-skeleton, is injective in cohomology in degree `m`. -/
+private theorem injective_singularCohomologyMap_stageι (m : ℕ) :
+    Function.Injective (_root_.TopCat.singularCohomologyMap (R := ModuleCat.of R R) (k := k)
+      (M := M) (stageι p (m + 1)) m).hom := by
+  have h := mono_singularCohomologyMap_subtypeVal_preimageSkeleton (s := m) (n := m) hp R k M
+    (univ : Set B) (subset_univ _) le_rfl
+  rw [preimageSkeleton_def, Int.toNat_natCast_add_one, ModuleCat.mono_iff_injective] at h
+  exact h
+
+variable [IsNoetherianRing k] [RelCWComplex.FiniteType (univ : Set B)]
 
 include hp in
 /-- The cohomology of each stage of the filtration by the preimages of the skeleta is finitely
@@ -126,21 +150,18 @@ private theorem finite_stage {m : ℕ}
       (isNoetherian_of_range_eq_ker _ _ hS.linearMap_ker_eq.symm)
 
 include hp in
-/-- **The cohomology of a fibration over a finite complex is finitely generated if that of its
-fibres is.** Let `p : E ⟶ B` be a Serre fibration over a finite CW complex, let `k` be a Noetherian
-commutative ring, and suppose that `Hq(p⁻¹(χⱼ(0)))` is a finitely generated `k`-module for every
-cell `j` of dimension `n` with `n + q = m`. Then `Hᵐ(E)` is a finitely generated `k`-module. -/
+/-- **The cohomology of a fibration over a CW complex of finite type is finitely generated if that
+of its fibres is.** Let `p : E ⟶ B` be a Serre fibration over a CW complex with finitely many cells
+in each dimension, let `k` be a Noetherian commutative ring, and suppose that `Hq(p⁻¹(χⱼ(0)))` is a
+finitely generated `k`-module for every cell `j` of dimension `n` with `n + q = m`. Then `Hᵐ(E)` is
+a finitely generated `k`-module. -/
 theorem finite_singularCohomology_of_mem_serreFibrations {m : ℕ}
     (hfin : ∀ n q, n + q = m → ∀ j : cell (univ : Set B) n, Module.Finite k
       ((p.fiber (map n j 0)).singularCohomology (ModuleCat.of R R) k M q)) :
     Module.Finite k (E.singularCohomology (ModuleCat.of R R) k M m) := by
-  -- The total space is the last stage of the filtration by the preimages of the skeleta.
-  obtain ⟨N, hN⟩ := exists_skeletonLT_eq_complex (univ : Set B)
-  have hE : p ⁻¹' (skeletonLT (univ : Set B) (N : ℕ∞) : Set B) = univ := by
-    rw [hN _ le_rfl, preimage_univ]
-  have := finite_stage hp R k M hfin N
-  exact Module.Finite.equiv (asIso (_root_.TopCat.singularCohomologyMap (R := ModuleCat.of R R)
-    (k := k) (M := M) (p.preimageIsoOfEqUniv hE).hom m)).toLinearEquiv.symm
+  -- The cohomology of the total space embeds in that of the preimage of the `m`-skeleton.
+  have := finite_stage hp R k M hfin (m + 1)
+  exact Module.Finite.of_injective _ (injective_singularCohomologyMap_stageι hp R k M m)
 
 end Finite
 
@@ -171,7 +192,7 @@ private theorem finrank_preimageSkeletonPair {C D : Set B} [RelCWComplex C D] (n
       (isZero_singularCohomology_preimageSkeletonPair_of_lt C R k M hp n (not_le.1 hnm))
     exact finrank_zero_of_subsingleton
 
-variable [CWComplex (univ : Set B)] [RelCWComplex.Finite (univ : Set B)]
+variable [CWComplex (univ : Set B)] [RelCWComplex.FiniteType (univ : Set B)]
 
 include hp in
 /-- The dimension of the cohomology of a stage of the filtration is at most the sum of those of the
@@ -206,39 +227,28 @@ private theorem finrank_stage_le {m : ℕ}
     exact add_le_add ih (finrank_preimageSkeletonPair hp R k M n m hpair).le
 
 include hp in
-/-- **The dimension of the cohomology of a fibration over a finite complex.** Let `p : E ⟶ B` be a
-Serre fibration over a finite CW complex, and suppose that `Hq(p⁻¹(χⱼ(0)))` is finite-dimensional
-for every cell `j` of dimension `n` with `n + q = m`. Then `dim Hᵐ(E)` is at most the sum of the
-dimensions of these spaces. -/
+/-- **The dimension of the cohomology of a fibration over a CW complex of finite type.** Let
+`p : E ⟶ B` be a Serre fibration over a CW complex with finitely many cells in each dimension, and
+suppose that `Hq(p⁻¹(χⱼ(0)))` is finite-dimensional for every cell `j` of dimension `n` with
+`n + q = m`. Then `dim Hᵐ(E)` is at most the sum of the dimensions of these spaces. -/
 theorem finrank_singularCohomology_le_sum_of_mem_serreFibrations {m : ℕ}
     (hfin : ∀ n q, n + q = m → ∀ j : cell (univ : Set B) n, Module.Finite k
       ((p.fiber (map n j 0)).singularCohomology (ModuleCat.of R R) k M q)) :
     finrank k (E.singularCohomology (ModuleCat.of R R) k M m) ≤
       ∑ x ∈ Finset.antidiagonal m, ∑ᶠ j : cell (univ : Set B) x.1, finrank k
         ((p.fiber (map x.1 j 0)).singularCohomology (ModuleCat.of R R) k M x.2) := by
-  -- The total space is the last stage of the filtration by the preimages of the skeleta.
-  obtain ⟨N, hN⟩ := exists_skeletonLT_eq_complex (univ : Set B)
-  have hE : p ⁻¹' (skeletonLT (univ : Set B) ((max N (m + 1) : ℕ) : ℕ∞) : Set B) = univ := by
-    rw [hN _ (le_max_left _ _), preimage_univ]
-  refine (asIso (_root_.TopCat.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := M)
-    (p.preimageIsoOfEqUniv hE).hom m)).toLinearEquiv.finrank_eq.trans_le
-    ((finrank_stage_le hp R k M hfin (max N (m + 1))).trans_eq ?_)
+  -- The cohomology of the total space embeds in that of the preimage of the `m`-skeleton.
+  have := finite_stage hp R k M hfin (m + 1)
+  refine (LinearMap.finrank_le_finrank_of_injective
+    (injective_singularCohomologyMap_stageι hp R k M m)).trans
+    ((finrank_stage_le hp R k M hfin (m + 1)).trans_eq ?_)
   rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun n q ↦ ∑ᶠ j : cell (univ : Set B) n,
-    finrank k ((p.fiber (map n j 0)).singularCohomology (ModuleCat.of R R) k M q)),
-    ← Finset.sum_filter]
-  refine Finset.sum_congr (Finset.ext fun n ↦ ?_) fun _ _ ↦ rfl
-  simp only [Finset.mem_filter, Finset.mem_range]
-  omega
+    finrank k ((p.fiber (map n j 0)).singularCohomology (ModuleCat.of R R) k M q))]
+  exact Finset.sum_congr rfl fun n hn ↦ ite_eq_left (Finset.mem_range_succ_iff.1 hn)
 
 /-! ### The equality case -/
 
-/-- The inclusion of the stage `p⁻¹(skeletonLT univ N)` of the skeletal filtration in the total
-space. -/
-private def stageι (p : E ⟶ B) (N : ℕ) :
-    _root_.TopCat.of (p ⁻¹' (skeletonLT (univ : Set B) (N : ℕ∞) : Set B) : Set E) ⟶ E :=
-  _root_.TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩
-
-omit [RelCWComplex.Finite (univ : Set B)] in
+omit [RelCWComplex.FiniteType (univ : Set B)] in
 /-- The inclusion of the stage `p⁻¹(skeletonLT univ (N + 1))` is the map of the pair of consecutive
 stages followed by the inclusion of the next stage: both are the inclusion of a subspace of `E`. -/
 private theorem preimageSkeletonPair_map_comp_stageι (N : ℕ) :
@@ -283,7 +293,7 @@ private theorem finrank_range_stageι_le {m : ℕ}
     refine (hS.finrank_range_le _).trans (Nat.add_le_add_right ?_ _)
     exact (congrArg (fun f ↦ finrank k (LinearMap.range f)) hfac).symm.trans_le ih
 
-omit [RelCWComplex.Finite (univ : Set B)] in
+omit [RelCWComplex.FiniteType (univ : Set B)] in
 /-- Restriction from the first stage of the skeletal filtration to the fibre over a zero-cell is
 surjective in cohomology: the zero-skeleton is discrete, so a nonempty fibre over one of its points
 is a retract of the first stage. -/
@@ -321,7 +331,7 @@ private theorem epi_singularCohomologyMap_fiber_stage_one (m : ℕ) {j : cell (u
 
 include hp in
 /-- **The equality case of the bound on the cohomology of a fibration.** Let `p : E ⟶ B` be a Serre
-fibration over a finite CW complex, satisfying the hypotheses of
+fibration over a CW complex with finitely many cells in each dimension, satisfying the hypotheses of
 `TauCeti.TopCat.finrank_singularCohomology_le_sum_of_mem_serreFibrations` in degree `m`. If
 `dim Hᵐ(E)` attains the upper bound of that theorem, then for every zero-cell `j` restriction
 `Hᵐ(E) ⟶ Hᵐ(p⁻¹(b))` to the fibre over its point `b = χⱼ(0)` is surjective. -/
@@ -334,12 +344,6 @@ theorem epi_singularCohomologyMap_fiberι_of_sum_le_finrank {m : ℕ}
     (j : cell (univ : Set B) 0) :
     Epi (_root_.TopCat.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := M)
       (p.fiberι (map 0 j 0)) m) := by
-  obtain ⟨N, hN⟩ := exists_skeletonLT_eq_complex (univ : Set B)
-  have hE : p ⁻¹' (skeletonLT (univ : Set B) ((max N m + 1 : ℕ) : ℕ∞) : Set B) = univ := by
-    rw [hN _ (by omega), preimage_univ]
-  have hlast : (p.preimageIsoOfEqUniv hE).hom = stageι p (max N m + 1) :=
-    _root_.TopCat.ext fun x ↦ TopCat.Hom.preimageIsoOfEqUniv_hom_apply _ _ x
-  have : IsIso (stageι p (max N m + 1)) := hlast ▸ inferInstance
   -- It suffices to show that restriction to the first stage is surjective.
   let i : p.fiber (map 0 j 0) ⟶
       _root_.TopCat.of (p ⁻¹' (skeletonLT (univ : Set B) ((1 : ℕ) : ℕ∞) : Set B) : Set E) :=
@@ -357,17 +361,13 @@ theorem epi_singularCohomologyMap_fiberι_of_sum_le_finrank {m : ℕ}
   have := finite_stage hp R k M hfin 1
   have hone := finrank_stage_le hp R k M hfin 1
   rw [Finset.sum_range_one, ite_eq_left (Nat.zero_le m)] at hone
-  -- Restriction to the last stage is bijective, so the range of restriction to the first stage has
-  -- at least the dimension of the cohomology of the fibres over the zero-cells together.
-  have hle := finrank_range_stageι_le hp R k M hfin (max N m)
-  rw [LinearMap.range_eq_top.2 ((ModuleCat.epi_iff_surjective _).1 inferInstance), finrank_top,
-    ← (asIso (_root_.TopCat.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := M)
-      (stageι p (max N m + 1)) m)).toLinearEquiv.finrank_eq, ← Finset.sum_filter] at hle
-  have hfilter : (Finset.range (max N m)).filter (· + 1 ≤ m) = Finset.range m := by
-    ext n
-    simp only [Finset.mem_filter, Finset.mem_range]
-    omega
-  rw [hfilter] at hle
+  -- Restriction to the preimage of the `m`-skeleton is injective, so the range of restriction to
+  -- the first stage has at least the dimension of the cohomology of the fibres over the zero-cells
+  -- together.
+  have hle := finrank_range_stageι_le hp R k M hfin m
+  rw [LinearMap.finrank_range_of_inj (injective_singularCohomologyMap_stageι hp R k M m),
+    Finset.sum_congr rfl fun n hn ↦
+      ite_eq_left (Nat.add_one_le_iff.2 (Finset.mem_range.1 hn))] at hle
   rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun n q ↦ ∑ᶠ j : cell (univ : Set B) n,
     finrank k ((p.fiber (map n j 0)).singularCohomology (ModuleCat.of R R) k M q)),
     Finset.sum_range_succ'] at h
