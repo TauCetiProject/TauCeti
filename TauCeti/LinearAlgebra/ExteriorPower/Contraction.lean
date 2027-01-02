@@ -38,12 +38,13 @@ namespace exteriorPower
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
   [Module.Free R M]
 
-private theorem volume_ιMulti_contract [Module.Finite R M]
+private theorem volume_ιMulti_contract [Module.IsReflexive R M]
     (hM : finrank R M = 2) (vol : ⋀[R]^2 M ≃ₗ[R] R)
     (f : Dual R M) (v : M) :
     vol (ιMulti R 2 ![v, contract R M 1 ((oneEquiv R (Dual R M)).symm f) (vol.symm 1)]) =
       f v := by
   nontriviality R
+  have : Module.Finite R M := finite_of_free_of_finrank_pos (by simp [hM])
   let b := Module.finBasisOfFinrankEq R M hM
   have hc : b.exteriorPowerTopEquiv (vol.symm 1) * vol (ιMulti R 2 b) = 1 := by
     rw [← smul_eq_mul, ← map_smul, ← b.exteriorPowerTopEquiv_symm_apply,
@@ -61,7 +62,7 @@ private theorem volume_ιMulti_contract [Module.Finite R M]
 /-- Contraction with `vol.symm 1` is the inverse of `x ↦ (v ↦ vol (v ∧ x))`. -/
 noncomputable def contractTwoEquiv (hM : finrank R M = 2) (vol : ⋀[R]^2 M ≃ₗ[R] R) :
     Dual R M ≃ₗ[R] M := by
-  have : Module.Finite R M := finite_of_finrank_pos_of_commRing (by simp [hM])
+  have : Module.Finite R M := finite_of_free_of_finrank_pos (by simp [hM])
   let ω := -(vol.toLinearMap.compAlternatingMap (ιMulti R 2))
   have hu : ∃ b : Fin 2 → M, IsUnit (ω ![b 0, b 1]) := by
     rcases subsingleton_or_nontrivial R with h | h
@@ -77,13 +78,13 @@ noncomputable def contractTwoEquiv (hM : finrank R M = 2) (vol : ⋀[R]^2 M ≃�
 @[simp]
 theorem contractTwoEquiv_symm_apply (hM : finrank R M = 2) (vol : ⋀[R]^2 M ≃ₗ[R] R) (x v : M) :
     (contractTwoEquiv hM vol).symm x v = vol (ιMulti R 2 ![v, x]) := by
-  have : Module.Finite R M := finite_of_finrank_pos_of_commRing (by simp [hM])
+  have : Module.Finite R M := finite_of_free_of_finrank_pos (by simp [hM])
   rw [contractTwoEquiv, LinearEquiv.symm_symm, AlternatingMap.dualEquivOfIsUnit_apply_apply,
     neg_apply, LinearMap.compAlternatingMap_apply, LinearEquiv.coe_toLinearMap,
     ιMulti_two_swap v x, map_neg, neg_neg]
 
 /-- The volume contraction equivalence is contraction by the volume element. -/
-theorem contractTwoEquiv_apply [Module.Finite R M]
+theorem contractTwoEquiv_apply [Module.IsReflexive R M]
     (hM : finrank R M = 2) (vol : ⋀[R]^2 M ≃ₗ[R] R) (f : Dual R M) :
     contractTwoEquiv hM vol f =
       contract R M 1 ((oneEquiv R (Dual R M)).symm f) (vol.symm 1) := by
@@ -98,7 +99,7 @@ a covector `f` to `f(b₀) b₁ - f(b₁) b₀`. In particular it sends the dual
 theorem contractTwoEquiv_exteriorPowerTopEquiv (hM : finrank R M = 2) (b : Basis (Fin 2) R M)
     (f : Dual R M) :
     contractTwoEquiv hM b.exteriorPowerTopEquiv f = f (b 0) • b 1 - f (b 1) • b 0 := by
-  have : Module.Finite R M := finite_of_finrank_pos_of_commRing (by simp [hM])
+  have : Module.Finite R M := finite_of_free_of_finrank_pos (by simp [hM])
   rw [contractTwoEquiv_apply, b.contract_two_eq, LinearEquiv.apply_symm_apply, one_smul]
 
 /-- **Coordinates of the inverse volume contraction.** For the volume of a basis `b₀, b₁`, the
@@ -123,36 +124,54 @@ section Naturality
 
 variable {N : Type*} [AddCommGroup N] [Module R N] [Module.Free R N]
 
-/-- Volume contraction is natural for linear maps that preserve the volume element:
-pulling a covector on `N` back along `g`, contracting in `M`, and then applying `g` agrees with
-contracting directly in `N`. -/
+/-- Volume contraction is natural up to the factor by which a linear map multiplies the volume
+element: if `g` sends the volume element of `M` to `c` times that of `N`, then pulling a covector
+on `N` back along `g`, contracting in `M`, and applying `g` is `c` times contracting in `N`. -/
+theorem map_contractTwoEquiv_dualMap_of_map_eq_smul (g : M →ₗ[R] N) (hM : finrank R M = 2)
+    (hN : finrank R N = 2) (volM : ⋀[R]^2 M ≃ₗ[R] R) (volN : ⋀[R]^2 N ≃ₗ[R] R)
+    {c : R} (hvol : map 2 g (volM.symm 1) = c • volN.symm 1) (f : Dual R N) :
+    g (contractTwoEquiv hM volM (g.dualMap f)) = c • contractTwoEquiv hN volN f := by
+  have : Module.Finite R M := finite_of_free_of_finrank_pos (by simp [hM])
+  have : Module.Finite R N := finite_of_free_of_finrank_pos (by simp [hN])
+  rw [contractTwoEquiv_apply, contractTwoEquiv_apply, ← map_oneEquiv_symm, ← map_smul, ← hvol]
+  exact g.map_contract 1 _ _
+
+/-- Volume contraction is natural for linear maps that preserve the volume element. -/
 theorem map_contractTwoEquiv_dualMap (g : M →ₗ[R] N) (hM : finrank R M = 2)
     (hN : finrank R N = 2) (volM : ⋀[R]^2 M ≃ₗ[R] R) (volN : ⋀[R]^2 N ≃ₗ[R] R)
     (hvol : map 2 g (volM.symm 1) = volN.symm 1) (f : Dual R N) :
     g (contractTwoEquiv hM volM (g.dualMap f)) = contractTwoEquiv hN volN f := by
-  have : Module.Finite R M := finite_of_finrank_pos_of_commRing (by simp [hM])
-  have : Module.Finite R N := finite_of_finrank_pos_of_commRing (by simp [hN])
-  rw [contractTwoEquiv_apply, contractTwoEquiv_apply, ← map_oneEquiv_symm, ← hvol]
-  exact g.map_contract 1 _ _
+  simpa using map_contractTwoEquiv_dualMap_of_map_eq_smul g hM hN volM volN (c := 1)
+    (by simpa using hvol) f
+
+/-- Inverse volume contraction is natural up to the factor `c` by which a linear map multiplies
+the volume element. -/
+theorem dualMap_contractTwoEquiv_symm_of_map_eq_smul (g : M →ₗ[R] N) (hM : finrank R M = 2)
+    (hN : finrank R N = 2) (volM : ⋀[R]^2 M ≃ₗ[R] R) (volN : ⋀[R]^2 N ≃ₗ[R] R)
+    {c : R} (hvol : map 2 g (volM.symm 1) = c • volN.symm 1) (x : M) :
+    g.dualMap ((contractTwoEquiv hN volN).symm (g x)) =
+      c • (contractTwoEquiv hM volM).symm x := by
+  have hvol' (z : ⋀[R]^2 M) : volN (map 2 g z) = c * volM z := by
+    have hz : z = volM z • volM.symm 1 := by
+      rw [← map_smul, smul_eq_mul, mul_one, LinearEquiv.symm_apply_apply]
+    calc
+      volN (map 2 g z) = volN (map 2 g (volM z • volM.symm 1)) := by rw [← hz]
+      _ = c * volM z := by simp [hvol, mul_comm]
+  ext v
+  rw [LinearMap.dualMap_apply, LinearMap.smul_apply, contractTwoEquiv_symm_apply,
+    contractTwoEquiv_symm_apply, smul_eq_mul, ← hvol']
+  simp only [map_apply_ιMulti, EmbeddingLike.apply_eq_iff_eq]
+  congr 1
+  funext i
+  fin_cases i <;> rfl
 
 /-- Inverse volume contraction is natural for linear maps that preserve the volume element. -/
 theorem dualMap_contractTwoEquiv_symm (g : M →ₗ[R] N) (hM : finrank R M = 2)
     (hN : finrank R N = 2) (volM : ⋀[R]^2 M ≃ₗ[R] R) (volN : ⋀[R]^2 N ≃ₗ[R] R)
     (hvol : map 2 g (volM.symm 1) = volN.symm 1) (x : M) :
     g.dualMap ((contractTwoEquiv hN volN).symm (g x)) = (contractTwoEquiv hM volM).symm x := by
-  have hvol' (z : ⋀[R]^2 M) : volN (map 2 g z) = volM z := by
-    have hz : z = volM z • volM.symm 1 := by
-      rw [← map_smul, smul_eq_mul, mul_one, LinearEquiv.symm_apply_apply]
-    calc
-      volN (map 2 g z) = volN (map 2 g (volM z • volM.symm 1)) := by rw [← hz]
-      _ = volM z := by simp [hvol]
-  ext v
-  rw [LinearMap.dualMap_apply, contractTwoEquiv_symm_apply, contractTwoEquiv_symm_apply,
-    ← hvol']
-  simp only [map_apply_ιMulti, EmbeddingLike.apply_eq_iff_eq]
-  congr 1
-  funext i
-  fin_cases i <;> rfl
+  simpa using dualMap_contractTwoEquiv_symm_of_map_eq_smul g hM hN volM volN (c := 1)
+    (by simpa using hvol) x
 
 end Naturality
 
@@ -160,14 +179,14 @@ end Naturality
 theorem contractTwoEquiv_apply_of_volume_eq_smul (hM : finrank R M = 2)
     (vol vol' : ⋀[R]^2 M ≃ₗ[R] R) (c : R) (hc : vol'.symm 1 = c • vol.symm 1) (f : Dual R M) :
     contractTwoEquiv hM vol' f = c • contractTwoEquiv hM vol f := by
-  have : Module.Finite R M := finite_of_finrank_pos_of_commRing (by simp [hM])
-  simp [contractTwoEquiv_apply, hc]
+  simpa using map_contractTwoEquiv_dualMap_of_map_eq_smul .id hM hM vol' vol (by simpa using hc) f
 
 /-- Multiplying the volume element by a unit multiplies inverse contraction by its inverse. -/
 theorem contractTwoEquiv_symm_apply_of_volume_eq_smul (hM : finrank R M = 2)
     (vol vol' : ⋀[R]^2 M ≃ₗ[R] R) (c : Rˣ) (hc : vol'.symm 1 = (c : R) • vol.symm 1) (x : M) :
     (contractTwoEquiv hM vol').symm x = (↑c⁻¹ : R) • (contractTwoEquiv hM vol).symm x := by
-  rw [LinearEquiv.symm_apply_eq, contractTwoEquiv_apply_of_volume_eq_smul hM vol vol' c hc,
-    map_smul, LinearEquiv.apply_symm_apply, smul_smul, Units.mul_inv, one_smul]
+  have h := dualMap_contractTwoEquiv_symm_of_map_eq_smul .id hM hM vol' vol (by simpa using hc) x
+  rw [LinearMap.dualMap_id, LinearMap.id_apply, LinearMap.id_apply] at h
+  rw [h, smul_smul, Units.inv_mul, one_smul]
 
 end exteriorPower
