@@ -23,8 +23,9 @@ on the complement of the intervals, and it is piecewise linear, with an explicit
 
 For infinite families `TauCeti.exists_collapsing` still gives a collapsing map, but not this one:
 the complement of the intervals can be null, as it is for the closures of the middle thirds that
-are removed in the construction of the Cantor set. What finiteness is used for is that a nonempty
-interval not contained in one of the given ones contains a nonempty open set outside all of them.
+are removed in the construction of the Cantor set. What finiteness is used for is that a
+nondegenerate interval not contained in one of the given ones contains a nonempty open set outside
+all of them.
 
 ## Main results
 
@@ -72,14 +73,14 @@ theorem volume_compl_iUnion_Icc_inter_Ioc_eq_zero_iff
     obtain ⟨m, hm⟩ := nonempty_Ioo.2 hst
     obtain ⟨i, hi⟩ := mem_iUnion.1 (hsub hm)
     have hIoo : Ioo s t ⊆ Icc (a i) (b i) :=
-      isPreconnected_Ioo.subset_of_subset_iUnion_of_isClosed (fun _ ↦ isClosed_Icc) hd hsub
-        ⟨m, hm, hi⟩
+      isPreconnected_Ioo.subset_of_subset_iUnion_of_isClosed (locallyFinite_of_finite _)
+        (fun _ ↦ isClosed_Icc) hd hsub ⟨m, hm, hi⟩
     have hIcc : Icc s t ⊆ Icc (a i) (b i) :=
       closure_Ioo hst.ne ▸ closure_minimal hIoo isClosed_Icc
-    exact ⟨i, (hIcc (left_mem_Icc.2 hst.le)).1, (hIcc (right_mem_Icc.2 hst.le)).2⟩
+    exact ⟨i, (Icc_subset_Icc_iff hst.le).1 hIcc⟩
   · have : (⋃ i, Icc (a i) (b i))ᶜ ∩ Ioc s t = ∅ :=
-      disjoint_iff_inter_eq_empty.1 <| disjoint_compl_left_iff_subset.2 fun x hx ↦
-        mem_iUnion.2 ⟨i, hs.trans hx.1.le, hx.2.trans ht⟩
+      disjoint_iff_inter_eq_empty.1 <| disjoint_compl_left_iff_subset.2 <|
+        subset_iUnion_of_subset i (Ioc_subset_Icc_self.trans (Icc_subset_Icc hs ht))
     rw [this, measure_empty]
 
 /-- The complement of finitely many pairwise disjoint closed subintervals of the unit interval,
@@ -111,7 +112,7 @@ end Finite
 
 /-- The part of `[0, t]` outside finitely many pairwise disjoint closed intervals has length `t`
 minus the lengths of the parts of the intervals in `[0, t]`. -/
-theorem volumeReal_compl_iUnion_Icc_inter_Iic [Fintype ι]
+theorem volume_real_compl_iUnion_Icc_inter_Iic [Fintype ι]
     (hd : Pairwise (Disjoint on fun i ↦ Icc (a i) (b i))) (t : I) :
     volume.real ((⋃ i, Icc (a i) (b i))ᶜ ∩ Iic t) =
       t - ∑ i, max (min (t : ℝ) (b i) - a i) 0 := by
@@ -138,12 +139,13 @@ theorem coe_cumulative_cond_compl_iUnion_Icc [Fintype ι]
     [IsProbabilityMeasure (volume : Measure I)[|(⋃ i, Icc (a i) (b i))ᶜ]] (t : I) :
     ((volume[|(⋃ i, Icc (a i) (b i))ᶜ]).cumulative t : ℝ) =
       (t - ∑ i, max (min (t : ℝ) (b i) - a i) 0) / (1 - ∑ i, ((b i : ℝ) - a i)) := by
-  have h1 := volumeReal_compl_iUnion_Icc_inter_Iic hd 1
-  rw [show Iic (1 : I) = univ from Iic_top, inter_univ] at h1
+  have h1 := volume_real_compl_iUnion_Icc_inter_Iic hd 1
+  have htop : IsTop (1 : I) := fun _ ↦ le_one'
+  rw [htop.Iic_eq, inter_univ] at h1
   have hm : MeasurableSet (⋃ i, Icc (a i) (b i))ᶜ :=
     (MeasurableSet.iUnion fun _ ↦ measurableSet_Icc).compl
   rw [Measure.coe_cumulative, cond_real_apply hm.nullMeasurableSet,
-    volumeReal_compl_iUnion_Icc_inter_Iic hd, h1]
+    volume_real_compl_iUnion_Icc_inter_Iic hd, h1]
   congr 2
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Icc.coe_one, min_eq_right (b i).property.2,

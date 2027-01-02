@@ -17,8 +17,9 @@ import Mathlib.Topology.LocalAtTarget
 
 A preconnected set covered by a family of pairwise disjoint open sets lies in each member of the
 family that it meets. This is the form in which connectedness is used to show that a region
-contained in a union of disjoint open cells lies in a single cell. The same holds for finitely many
-pairwise disjoint closed sets (`IsPreconnected.subset_of_subset_iUnion_of_isClosed`).
+contained in a union of disjoint open cells lies in a single cell. The same holds for a locally
+finite family of pairwise disjoint closed sets
+(`IsPreconnected.subset_of_subset_iUnion_of_isClosed`).
 
 A union of a directed family of preconnected sets is preconnected
 (`IsPreconnected.iUnion_of_directed`). In particular, a directed family of preconnected sets
@@ -176,21 +177,19 @@ theorem IsPreconnected.subset_of_subset_iUnion {s : Set α} {u : ι → Set α}
   · exact Or.inl (hji ▸ hj)
   · exact Or.inr (mem_iUnion₂.2 ⟨j, hji, hj⟩)
 
-/-- A preconnected set covered by finitely many pairwise disjoint closed sets `u i` lies in each
-`u i` that it meets. -/
-theorem IsPreconnected.subset_of_subset_iUnion_of_isClosed [Finite ι] {s : Set α} {u : ι → Set α}
-    (hs : IsPreconnected s) (hu : ∀ i, IsClosed (u i)) (hdisj : Pairwise (Disjoint on u))
-    (hsu : s ⊆ ⋃ i, u i) {i : ι} (hsi : (s ∩ u i).Nonempty) : s ⊆ u i := by
-  have hv : IsClosed (⋃ (j) (_ : j ≠ i), u j) :=
-    isClosed_iUnion_of_finite fun j ↦ isClosed_iUnion_of_finite fun _ ↦ hu j
-  have hcov : s ⊆ u i ∪ ⋃ (j) (_ : j ≠ i), u j := fun x hx ↦ by
-    obtain ⟨j, hj⟩ := mem_iUnion.1 (hsu hx)
-    by_cases hji : j = i
-    · exact Or.inl (hji ▸ hj)
-    · exact Or.inr (mem_iUnion₂.2 ⟨j, hji, hj⟩)
+/-- A preconnected set covered by a locally finite family of pairwise disjoint closed sets `u i`
+lies in each `u i` that it meets. -/
+theorem IsPreconnected.subset_of_subset_iUnion_of_isClosed {s : Set α} {u : ι → Set α}
+    (hs : IsPreconnected s) (hf : LocallyFinite u) (hu : ∀ i, IsClosed (u i))
+    (hdisj : Pairwise (Disjoint on u)) (hsu : s ⊆ ⋃ i, u i) {i : ι} (hsi : (s ∩ u i).Nonempty) :
+    s ⊆ u i := by
+  have hv : IsClosed (⋃ (j) (_ : j ≠ i), u j) := by
+    rw [← iUnion_subtype (· ≠ i) fun j ↦ u j]
+    exact (hf.comp_injective Subtype.val_injective).isClosed_iUnion fun j ↦ hu j
   have hdisj' : Disjoint (u i) (⋃ (j) (_ : j ≠ i), u j) :=
     disjoint_iUnion₂_right.2 fun j hj ↦ hdisj (Ne.symm hj)
-  refine (isPreconnected_iff_subset_of_disjoint_closed.1 hs _ _ (hu i) hv hcov
+  refine (isPreconnected_iff_subset_of_disjoint_closed.1 hs _ _ (hu i) hv
+    (hsu.trans (iSup_split_single u i).le)
     (by rw [hdisj'.inter_eq, inter_empty])).resolve_right fun h ↦ ?_
   obtain ⟨x, hxs, hxi⟩ := hsi
   exact disjoint_left.1 hdisj' hxi (h hxs)

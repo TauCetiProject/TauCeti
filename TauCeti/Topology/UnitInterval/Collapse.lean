@@ -79,10 +79,8 @@ theorem exists_collapsing_iff {ι : Type*} {a b : ι → unitInterval}
       ∀ s t, s < t → (q s = q t ↔ ∃ i, a i ≤ s ∧ t ≤ b i)) ↔ ∀ i, ¬ (a i = 0 ∧ b i = 1) := by
   refine ⟨fun ⟨q, hs, hm, hq⟩ i ⟨ha, hb⟩ ↦ ?_, fun hne ↦ ?_⟩
   · have h01 : q 0 = q 1 := (hq 0 1 zero_lt_one).2 ⟨i, ha.le, hb.ge⟩
-    have hc (t) : q t = q 0 := le_antisymm ((hm le_one').trans_eq h01.symm) (hm nonneg')
-    obtain ⟨x, hx⟩ := hs 0
-    obtain ⟨y, hy⟩ := hs 1
-    exact zero_ne_one (hx.symm.trans ((hc x).trans ((hc y).symm.trans hy)))
+    have hc (t) : q t = q 0 := hm.eq_of_ge_of_le h01 nonneg' le_one'
+    exact not_subsingleton _ (hs.isConst_iff.1 (.of_forall_eq _ hc))
   · obtain ⟨q, hq, hm, -, -, h⟩ := exists_collapsing hd hne
     exact ⟨q, hq.surjective, hm, h⟩
 

@@ -13,8 +13,9 @@ public import TauCeti.Topology.UnitInterval.Collapse
 
 `TauCeti.exists_collapsing` collapses every family of pairwise disjoint closed subintervals of the
 unit interval that does not contain the whole interval. This file computes the collapsing map for
-the middle third and for the empty family, and checks that the two hypotheses are needed: the whole
-interval cannot be collapsed, and neither can the two halves, which share an endpoint.
+the middle third and for the empty family, and checks that neither hypothesis can be dropped from
+that theorem: the whole interval cannot be collapsed, and neither can the two halves, which share an
+endpoint.
 -/
 
 public section
@@ -67,12 +68,10 @@ example : ¬ ∃ q : I → I, Surjective q ∧ Monotone q ∧
 
 /-- A map that is constant on each of two closed intervals with a common endpoint is constant on
 their union. So no map onto the unit interval is constant on `[0, 1/2]` and on `[1/2, 1]`:
-the intervals to be collapsed have to be disjoint. -/
+disjointness cannot be dropped from `TauCeti.exists_collapsing`. -/
 theorem not_surjective_of_const_on_halves {q : I → I} {m : I} (h₀ : ∀ t ≤ m, q t = q m)
     (h₁ : ∀ t, m ≤ t → q t = q m) : ¬ Surjective q := fun hs ↦ by
   have hc (t : I) : q t = q m := (le_total t m).elim (h₀ t) (h₁ t)
-  obtain ⟨x, hx⟩ := hs 0
-  obtain ⟨y, hy⟩ := hs 1
-  exact zero_ne_one (hx.symm.trans ((hc x).trans ((hc y).symm.trans hy)))
+  exact not_subsingleton _ (hs.isConst_iff.1 (.of_forall_eq _ hc))
 
 end TauCeti.UnitIntervalCollapse
