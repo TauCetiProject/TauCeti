@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.ForwardDiff
 public import Mathlib.Algebra.Order.Ring.Abs
 public import Mathlib.Algebra.Polynomial.FieldDivision
 public import TauCeti.LinearAlgebra.Pi.Iterate
+import TauCeti.LinearAlgebra.LinearIndependent.Recursion
 
 /-!
 # Polynomials in the shift of sequences
@@ -23,6 +24,10 @@ weights.
 For the shift `E` and a scalar `a`, the operator `E - a` sends `f` to `n ↦ f (n + 1) - a • f n`. For
 `a = 1` it is the forward difference. Over a linearly ordered commutative ring, `(E - a) ^ k`
 multiplies a geometric bound `C * b ^ n` by at most `(b + |a|) ^ k`.
+
+Suppose the scalars form a division ring. If `f` satisfies no scalar recurrence of order
+less than `r`, the shifts `n ↦ f (n + i)` for `0 ≤ i < r` are linearly independent.
+In particular, a recurrence of least order has unique coefficients.
 
 ## Main results
 
@@ -162,5 +167,35 @@ theorem eq_sum_coeff_X_pow_mod_smul_of_aeval_funLeft_succ_eq_zero {K M : Type*} 
     aeval_funLeft_succ_apply_of_natDegree_le (natDegree_le_of_degree_le hdeg.le),
     sum_range_succ, coeff_eq_zero_of_degree_lt hdeg, zero_smul, add_zero]
   simp only [zero_add]
+
+variable {K V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] {u : ℕ → V} {r : ℕ}
+
+/-- Let `u` take values in a vector space over a division ring. If `u` satisfies no scalar
+recurrence of order below `r`, its first `r` shifts `k ↦ u (k + i)` are linearly independent. -/
+theorem linearIndependent_shifts_of_le_recurrence_order
+    (h : ∀ (d : ℕ) (a : Fin d → K), (∀ k, u (k + d) = ∑ j, a j • u (k + j)) → r ≤ d) :
+    LinearIndependent K (fun i : Fin r ↦ fun k : ℕ ↦ u (k + i)) := by
+  apply linearIndependent_of_notMem_span_Iio
+  intro i hm
+  have hi : Set.Iio i = Set.range (Fin.castLE i.isLt.le) := by
+    rw [Fin.range_castLE]
+    exact Set.ext fun _ ↦ Fin.lt_def
+  rw [hi, ← Set.range_comp] at hm
+  obtain ⟨a, ha⟩ := (Submodule.mem_span_range_iff_exists_fun K).mp hm
+  apply i.isLt.not_ge
+  apply h i.val a
+  intro k
+  simpa only [Finset.sum_apply, Pi.smul_apply, Function.comp_apply, Fin.val_castLE] using
+    (congrFun ha k).symm
+
+/-- The coefficients at a least recurrence order are unique. -/
+theorem eq_of_le_recurrence_order
+    (h : ∀ (d : ℕ) (a : Fin d → K), (∀ k, u (k + d) = ∑ j, a j • u (k + j)) → r ≤ d)
+    {a b : Fin r → K} (ha : ∀ k, u (k + r) = ∑ j, a j • u (k + j))
+    (hb : ∀ k, u (k + r) = ∑ j, b j • u (k + j)) : a = b := by
+  have hi := linearIndependent_shifts_of_le_recurrence_order (K := K) (u := u) (r := r) h
+  refine funext (Fintype.linearIndependent_iffₛ.mp hi a b ?_)
+  funext k
+  simpa only [Finset.sum_apply, Pi.smul_apply] using (ha k).symm.trans (hb k)
 
 end TauCeti

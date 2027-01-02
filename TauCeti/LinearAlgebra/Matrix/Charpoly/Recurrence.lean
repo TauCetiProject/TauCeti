@@ -35,6 +35,8 @@ of the recurrence, but never raise it.
 ## Main results
 
 * `Matrix.sum_coeff_charpolyRev_smul_pow_eq_zero`: `∑_{k ≤ m} c_k A ^ (m - k) = 0` for `d ≤ m`.
+* `Matrix.mul_pow_mul_recurrence_charpoly`: the sequence `C * A ^ k * B` satisfies the
+  recurrence given by the characteristic polynomial of `A`.
 * `Matrix.sum_coeff_charpolyRev_mul_trace_pow`: `∑_{k ≤ m} c_k S_(m-k) = (d - m) c_m` for every `m`.
 * `Matrix.sum_coeff_charpolyRev_mul_trace_pow_eq_zero`: the recurrence `∑_{k ≤ m} c_k S_(m-k) = 0`
   for `d ≤ m`.
@@ -79,6 +81,23 @@ theorem sum_coeff_charpolyRev_smul_pow_eq_zero (A : Matrix n n R) {m : ℕ}
   have hj : j ≤ d := by rw [mem_range] at hj; omega
   rw [show d + 1 - 1 - j = d - j by omega, coeff_charpolyRev_card_sub A hj, mul_smul_comm,
     ← pow_add, show m - d + j = m - (d - j) by omega]
+
+/-- For a `d × d` matrix `A`, the Markov parameters `M k = C * A ^ k * B` of `(A, B, C)`
+satisfy `M (k + d) = ∑ j : Fin d, -a_j • M (k + j)`, where `a_j` is the coefficient of
+`X ^ j` in `A.charpoly`. The input and output index sets are arbitrary. -/
+theorem mul_pow_mul_recurrence_charpoly {m p : Type*}
+    (A : Matrix n n R) (B : Matrix n m R) (C : Matrix p n R) (k : ℕ) :
+    C * A ^ (k + Fintype.card n) * B =
+      ∑ j : Fin (Fintype.card n), -(A.charpoly.coeff j) • (C * A ^ (k + j.val) * B) := by
+  nontriviality R
+  have h := A.aeval_self_charpoly
+  rw [aeval_eq_sum_range, Finset.sum_range_succ, A.charpoly_monic.coeff_natDegree,
+    one_smul, A.charpoly_natDegree_eq_dim, add_comm, add_eq_zero_iff_eq_neg,
+    ← Fin.sum_univ_eq_sum_range, ← Finset.sum_neg_distrib] at h
+  simp only [← neg_smul] at h
+  rw [pow_add, h]
+  simp only [pow_add, Matrix.mul_sum, Matrix.sum_mul, Matrix.smul_mul, Matrix.mul_smul,
+    Matrix.mul_assoc]
 
 /-- **Newton's identities with the zeroth power sum.** If `c k` are the coefficients of
 `det (1 - X A)` for a `d × d` matrix `A`, then in every degree `m`,
