@@ -283,6 +283,12 @@ def colimitFunctor : LevelSystem.{w} A G ⥤ SmoothRep.{max v w} A G where
     ext : 2
     exact colimitRep_hom_ext fun K x ↦ by simp
 
+/-- The intertwining map underlying the value of `colimitFunctor` at `η` is `colimitMap η`. -/
+-- Not a `simp` lemma: the `simps` lemma `colimitFunctor_map` rewrites the left-hand side first.
+theorem colimitFunctor_map_hom_hom {F F' : LevelSystem.{w} A G} (η : F ⟶ F') :
+    ((colimitFunctor A G).map η).hom.hom = colimitMap η :=
+  (rfl)
+
 end Rep
 
 section Invariants

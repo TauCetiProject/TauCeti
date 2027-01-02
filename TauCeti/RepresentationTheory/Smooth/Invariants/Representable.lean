@@ -9,7 +9,8 @@ public import Mathlib.CategoryTheory.Linear.Yoneda
 public import TauCeti.CategoryTheory.Preadditive.Compact.Basic
 public import TauCeti.RepresentationTheory.Induction.Permutation
 public import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
-public import TauCeti.RepresentationTheory.Smooth.Invariants
+public import TauCeti.RepresentationTheory.OfMulAction.Coset.Transfer
+public import TauCeti.RepresentationTheory.Smooth.Invariants.CompactOpen
 import TauCeti.CategoryTheory.Adjunction.Linear
 import TauCeti.RepresentationTheory.Smooth.Invariants.Coproducts
 
@@ -27,7 +28,9 @@ For every topological group `G` the trivial representation on `A` represents the
 ## Main definitions
 
 * `TauCeti.SmoothRep.linearCoyonedaObjIsoInvariantsFunctor A U`: the natural `A`-linear isomorphism
-  `Hom_G(A[G ⧸ U], V) ≅ V^U`, evaluation at the coset `U`.
+  `Hom_G(A[G ⧸ U], V) ≅ V^U`, evaluation at the coset `U`. For `U' ≤ U`, it turns precomposition
+  with the projection `A[G ⧸ U'] ⟶ A[G ⧸ U]` into the inclusion `V^U ⟶ V^U'`, by
+  `SmoothRep.linearCoyoneda_map_cosetProjection_comp_linearCoyonedaObjIsoInvariantsFunctor_hom`.
 * `TauCeti.SmoothRep.invariantsEquivTrivialHom W`: the `A`-linear equivalence
   `W^G ≃ₗ[A] Hom_G(A, W)`, natural in `W` by
   `TauCeti.SmoothRep.invariantsEquivTrivialHom_comp`.
@@ -173,6 +176,26 @@ theorem linearCoyonedaObjIsoInvariantsFunctor_inv_app_apply (V : SmoothRep.{max 
   refine ObjectProperty.hom_ext _ (Rep.hom_ext (IntertwiningMap.ofMulAction_quotient_ext ?_))
   exact (quotientHomEquivInvariants_symm_apply_single A (U : Subgroup G) V.obj v 1 1).trans
     (cosetLift_single ..).symm
+
+variable {U} in
+/-- For `U' ≤ U`, precomposition with the projection `A[G ⧸ U'] ⟶ A[G ⧸ U]` corresponds to the
+inclusion `V^U ⟶ V^U'` of invariants. -/
+@[reassoc]
+theorem linearCoyoneda_map_cosetProjection_comp_linearCoyonedaObjIsoInvariantsFunctor_hom
+    {U' : OpenSubgroup G} (h : (U' : Subgroup G) ≤ U) :
+    (linearCoyoneda A (SmoothRep.{max u v} A G)).map
+        (ObjectProperty.homMk (Rep.ofHom (cosetProjection A h)) :
+          SmoothRep.of (ofMulAction A G (G ⧸ (U' : Subgroup G))) ⟶
+            SmoothRep.of (ofMulAction A G (G ⧸ (U : Subgroup G)))).op ≫
+      (linearCoyonedaObjIsoInvariantsFunctor A U').hom =
+    (linearCoyonedaObjIsoInvariantsFunctor A U).hom ≫ invariantsInclusion A h := by
+  ext V f
+  refine Subtype.ext ?_
+  simp only [NatTrans.comp_app, ModuleCat.hom_comp, LinearMap.comp_apply]
+  rw [coe_invariantsInclusion_app_apply, coe_linearCoyonedaObjIsoInvariantsFunctor_hom_app_apply,
+    coe_linearCoyonedaObjIsoInvariantsFunctor_hom_app_apply]
+  -- On the source, `linearCoyoneda` is precomposition with the projection, by definition.
+  exact congrArg f.hom.hom (cosetProjection_single h 1 1)
 
 variable (A) in
 /-- For an open subgroup `U`, the permutation representation `A[G ⧸ U]` is compact for coproducts in

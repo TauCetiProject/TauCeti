@@ -35,9 +35,13 @@ that identification needs simply generated laws and is not part of this file.
 
 * `TauCeti.Probability.tiltedLaw_eq_zero_iff`: it is the zero measure exactly when `Φ(t)` is `0` or
   `∞`.
+* `TauCeti.Probability.tiltedLaw_top_eq_tiltedLaw_one`: when `Φ(∞)` is finite, tilts at `∞` and `1`
+  yield the same measure.
 * `TauCeti.Probability.isProbabilityMeasure_tiltedLaw`,
   `TauCeti.Probability.isProbabilityMeasure_tiltedLaw_iff`: it is a probability measure exactly when
   `0 < Φ(t) < ∞`.
+* `TauCeti.Probability.exists_tiltedLaw_singleton_eq_mul`: for a probability tilt, the singleton
+  masses are the weights multiplied by the powers of the parameter and a finite nonzero constant.
 * `TauCeti.Probability.tiltedLaw_eq_dirac`: when `w` charges only `m` and `0 < Φ(t) < ∞`, it is the
   point mass at `m`.
 * `TauCeti.Probability.offspringMean_tiltedLaw`: its mean is the series
@@ -100,6 +104,20 @@ theorem tiltedLaw_eq_zero_iff {w : ℕ → ℝ≥0∞} {t : ℝ≥0∞} :
   simp only [Measure.ext_iff_singleton, tiltedLaw_singleton, FunLike.coe_zero, Pi.zero_apply,
     ENNReal.div_eq_zero_iff, forall_or_right, tsum_eq_zero_iff]
 
+/-- If the generating series is finite at `∞`, all positive-index weights vanish, so tilting at
+`∞` gives the same measure as tilting at `1`. Both measures vanish when the weights vanish. -/
+theorem tiltedLaw_top_eq_tiltedLaw_one {w : ℕ → ℝ≥0∞} (hΦ : ∑' k, w k * ∞ ^ k ≠ ∞) :
+    tiltedLaw w ∞ = tiltedLaw w 1 := by
+  have hterm (k : ℕ) : w k * ∞ ^ k = w k * (1 : ℝ≥0∞) ^ k := by
+    rcases eq_or_ne k 0 with rfl | hk
+    · simp
+    have hw : w k = 0 := by
+      by_contra hw
+      exact ne_top_of_tsum_ne_top hΦ k (by rw [ENNReal.top_pow hk, ENNReal.mul_top hw])
+    simp [hw]
+  refine Measure.ext_of_singleton fun k ↦ ?_
+  simp_rw [tiltedLaw_singleton, hterm]
+
 /-- When `0 < Φ(t) < ∞`, the tilted law is a probability measure. -/
 theorem isProbabilityMeasure_tiltedLaw (w : ℕ → ℝ≥0∞) {t : ℝ≥0∞}
     (hΦ : ∑' k, w k * t ^ k ≠ 0) (hΦ' : ∑' k, w k * t ^ k ≠ ∞) :
@@ -115,6 +133,18 @@ theorem isProbabilityMeasure_tiltedLaw_iff {w : ℕ → ℝ≥0∞} {t : ℝ≥0
   refine ⟨fun h ↦ ?_, fun h ↦ isProbabilityMeasure_tiltedLaw w h.1 h.2⟩
   rw [← not_or, ← tiltedLaw_eq_zero_iff]
   exact h.ne_zero
+
+/-- If the tilted law of `w` at `t` is a probability measure, its singleton masses have the form
+`c * t ^ k * w k` for a finite nonzero constant `c`. -/
+theorem exists_tiltedLaw_singleton_eq_mul (w : ℕ → ℝ≥0∞) {t : ℝ≥0∞}
+    (h : IsProbabilityMeasure (tiltedLaw w t)) :
+    ∃ c : ℝ≥0∞, c ≠ 0 ∧ c ≠ ∞ ∧ (fun k ↦ tiltedLaw w t {k}) = fun k ↦ c * t ^ k * w k := by
+  obtain ⟨hΦ₀, hΦ_ne_top⟩ := isProbabilityMeasure_tiltedLaw_iff.mp h
+  refine ⟨(∑' k, w k * t ^ k)⁻¹, ENNReal.inv_ne_zero.mpr hΦ_ne_top,
+    ENNReal.inv_ne_top.mpr hΦ₀, ?_⟩
+  funext k
+  rw [tiltedLaw_singleton, ENNReal.div_eq_inv_mul]
+  ac_rfl
 
 /-- When `w` charges no integer other than `m`, the tilted law at a parameter with `0 < Φ(t) < ∞`
 is the point mass at `m`. -/

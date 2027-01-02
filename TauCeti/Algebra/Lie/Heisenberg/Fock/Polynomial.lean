@@ -222,10 +222,6 @@ theorem equivMvPolynomial_modeOperator (b : Module.Basis I R H)
       rw [modeOperator_ofNat_succ, polynomialModeOperator_ofNat_succ]
       let φ : Module.Dual R (ℕ →₀ H) :=
         ((j : R) + 1) • (B h ∘ₗ FunLike.evalLinearMap R (ℕ →₀ H) j)
-      have hA : annihilation B j h = SymmetricAlgebra.pderiv φ := by
-        apply SymmetricAlgebra.derivation_ext
-        intro v
-        simp [φ, annihilation_ι, Algebra.smul_def]
       have hD : MvPolynomial.mkDerivation R
           (fun ia : Σ _ : ℕ, I => MvPolynomial.C (φ ((Finsupp.basis fun _ : ℕ => b) ia))) =
           ((j : R) + 1) • MvPolynomial.mkDerivation R
@@ -234,7 +230,7 @@ theorem equivMvPolynomial_modeOperator (b : Module.Basis I R H)
         apply MvPolynomial.derivation_ext
         rintro ⟨l, a⟩
         by_cases hl : l = j <;> simp [φ, Finsupp.coe_basis, hl, Algebra.smul_def]
-      rw [hA]
+      rw [annihilation_eq_pderiv]
       simp only [Derivation.coeFn_coe]
       rw [SymmetricAlgebra.equivMvPolynomial_pderiv, hD]
       simp
