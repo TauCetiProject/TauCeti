@@ -27,8 +27,8 @@ through `MulOpposite` itself. Both live in the `LinearMap` namespace, so a consu
 
 ## Main results
 
-* `HeckeCosetModule.map_mul_of_structureConstants`: linear maps on `HeckeCosetModule` acting on
-  basis elements via `HeckeCoset.map` intertwine `HeckeCosetModule.mul` whenever they preserve
+* `HeckeCosetModule.map_mul_of_structureConstants`: linear maps on `HeckeCosetModule` that
+  send basis elements to basis elements intertwine `HeckeCosetModule.mul` whenever they preserve
   `structureConstants` on chosen representatives.
 * `LinearMap.map_mul_of_basis`: a linear map that is multiplicative on basis elements is
   multiplicative.
@@ -62,25 +62,26 @@ end Basis
 
 section BimoduleMap
 
-variable {G : Type*} [Group G] {Δ₁ Δ₂ : Submonoid G} {H₁ H₂ H₃ H₁' H₂' H₃' : Subgroup G}
-  (R : Type*) [Semiring R]
+variable {G G' : Type*} [Group G] [Group G'] {Δ₁ : Submonoid G} {Δ₂ : Submonoid G'}
+  {H₁ H₂ H₃ : Subgroup G} {H₁' H₂' H₃' : Subgroup G'} (R : Type*) [Semiring R]
 
-/-- `R`-linear maps between Hecke coset modules that send basis elements along `HeckeCoset.map`
-intertwine the bimodule convolution product `HeckeCosetModule.mul` whenever they map
-`structureConstants` at chosen representatives to `structureConstants` at the mapped
-representatives. -/
+/-- `R`-linear maps between Hecke coset modules, possibly of different groups, that send basis
+elements to basis elements along maps `φ₁₂` and `φ₂₃` of double cosets intertwine the bimodule
+convolution product `HeckeCosetModule.mul` whenever they map `structureConstants` at chosen
+representatives to `structureConstants` at the chosen representatives of the images. -/
 theorem map_mul_of_structureConstants
     [IsHeckeTriple Δ₁ H₁ H₂] [IsHeckeTriple Δ₁ H₂ H₃]
     [IsHeckeTriple Δ₂ H₁' H₂'] [IsHeckeTriple Δ₂ H₂' H₃']
-    (hΔ : Δ₁ ≤ Δ₂) (h₁ : H₁ ≤ H₁') (h₂ : H₂ ≤ H₂') (h₃ : H₃ ≤ H₃')
+    {φ₁₂ : HeckeCoset Δ₁ H₁ H₂ → HeckeCoset Δ₂ H₁' H₂'}
+    {φ₂₃ : HeckeCoset Δ₁ H₂ H₃ → HeckeCoset Δ₂ H₂' H₃'}
     (L₁₂ : HeckeCosetModule Δ₁ H₁ H₂ R →ₗ[R] HeckeCosetModule Δ₂ H₁' H₂' R)
     (L₂₃ : HeckeCosetModule Δ₁ H₂ H₃ R →ₗ[R] HeckeCosetModule Δ₂ H₂' H₃' R)
     (L₁₃ : HeckeCosetModule Δ₁ H₁ H₃ R →ₗ[R] HeckeCosetModule Δ₂ H₁' H₃' R)
-    (hL₁₂ : ∀ D a, L₁₂ (single R D a) = single R (D.map hΔ h₁ h₂) a)
-    (hL₂₃ : ∀ D b, L₂₃ (single R D b) = single R (D.map hΔ h₂ h₃) b)
+    (hL₁₂ : ∀ D a, L₁₂ (single R D a) = single R (φ₁₂ D) a)
+    (hL₂₃ : ∀ D b, L₂₃ (single R D b) = single R (φ₂₃ D) b)
     (hSC : ∀ (D₁ : HeckeCoset Δ₁ H₁ H₂) (D₂ : HeckeCoset Δ₁ H₂ H₃),
       L₁₃ (structureConstants R H₁ H₂ H₃ D₁.rep D₂.rep) =
-        structureConstants R H₁' H₂' H₃' (D₁.map hΔ h₁ h₂).rep (D₂.map hΔ h₂ h₃).rep)
+        structureConstants R H₁' H₂' H₃' (φ₁₂ D₁).rep (φ₂₃ D₂).rep)
     (f : HeckeCosetModule Δ₁ H₁ H₂ R) (g : HeckeCosetModule Δ₁ H₂ H₃ R) :
     L₁₃ (mul R f g) = mul R (L₁₂ f) (L₂₃ g) := by
   induction f using HeckeCosetModule.induction_linear with

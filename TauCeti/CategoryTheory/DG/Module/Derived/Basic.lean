@@ -38,6 +38,14 @@ namespace DerivedCategory
 abbrev Q (C : Type v) [DGCategory R C] : HomotopyCategory R C ⥤ DerivedCategory R C :=
   (quasiIso R C).Q
 
+/-- Every derived module is the localization of the class of an actual DG module. -/
+theorem exists_Q_obj_of_eq (M : DerivedCategory R C) :
+    ∃ N : DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ),
+      (Q R C).obj (DGHomotopyCategory.of R N) = M := by
+  obtain ⟨N, rfl⟩ := (Localization.Construction.objEquiv (quasiIso R C)).surjective M
+  obtain ⟨N, rfl⟩ := DGHomotopyCategory.of_surjective R N
+  exact ⟨N, (Localization.Construction.objEquiv_apply _ _).symm⟩
+
 section Evaluation
 
 variable [HasDerivedCategory.{w} (ModuleCat.{v} R)]

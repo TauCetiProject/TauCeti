@@ -19,7 +19,8 @@ the letters of `w` in the interval `[k, j)`. These diagrams form a triangle, wit
 the diagonal `k = j`. The triangle depends only on the insertion tableau `P(w)`: the diagrams with
 `k = 0` are the shapes of the parts of `P(w)` with entries less than `j`, and they determine the
 whole triangle (`List.knuthEquiv_iff_forall_shapeTriangle_zero_left_eq`,
-`List.KnuthEquiv.shapeTriangle_eq`).
+`List.KnuthEquiv.shapeTriangle_eq`). In the same way each row determines the part of the triangle
+below it (`List.shapeTriangle_eq_shapeTriangle_add_of_forall_le`).
 
 The main result is the **local rule**, `List.covBy_and_covBy_shapeTriangle_iff`. If `k < j` occur
 once each in `w`, then the diagrams strictly between `w.shapeTriangle (k + 1) j` and
@@ -273,6 +274,24 @@ theorem shapeTriangle_of_forall_lt {n : ℕ} (hw : ∀ x ∈ w, x < n) (hj : n �
   rw [shapeTriangle_def, shapeTriangle_def]
   exact congrArg wordShape (filter_congr fun x hx => by simp [hw x hx, (hw x hx).trans_le hj])
 
+/-- The diagram at `(k, j)` in the triangle of the letters in `[a, b)` is the one at
+`(max k a, min j b)` in the triangle of the word. -/
+theorem shapeTriangle_filter_Ico (w : List ℕ) (a b k j : ℕ) :
+    (w.filter fun x => a ≤ x ∧ x < b).shapeTriangle k j =
+      w.shapeTriangle (max k a) (min j b) := by
+  rw [shapeTriangle_def, shapeTriangle_def, filter_filter]
+  exact congrArg wordShape (filter_congr fun x _ => by grind)
+
+/-- Adding `a` to all letters of a word moves its triangle of shapes by `a` in both directions. -/
+@[simp]
+theorem shapeTriangle_map_add (w : List ℕ) (a k j : ℕ) :
+    (w.map (· + a)).shapeTriangle k j = w.shapeTriangle (k - a) (j - a) := by
+  rw [shapeTriangle_def, shapeTriangle_def, filter_map,
+    wordShape_map_of_strictMono fun _ _ h => Nat.add_lt_add_right h a]
+  exact congrArg wordShape (filter_congr fun x _ => by
+    simp only [Function.comp_apply, decide_eq_decide]
+    omega)
+
 /-- The diagram at `(k, j)` has one cell for each letter in `[k, j)`. -/
 @[simp]
 theorem card_shapeTriangle (w : List ℕ) (k j : ℕ) :
@@ -326,5 +345,25 @@ theorem knuthEquiv_iff_forall_shapeTriangle_zero_left_eq :
   refine ⟨fun h j => h.shapeTriangle_eq 0 j, fun h => ?_⟩
   refine knuthEquiv_iff_forall_wordShape_filter_le_eq.mpr fun a => ?_
   simpa [shapeTriangle_def, Nat.lt_succ_iff] using h (a + 1)
+
+/-- **A row of the triangle of shapes determines the triangle below it**: if the diagrams at
+`(a, a), …, (a, a + m)` in the triangle of `w` are those at `(0, 0), …, (0, m)` in the triangle of
+`u`, then the triangle of `u` up to `j = m` is that of `w` moved by `a` in both directions. -/
+theorem shapeTriangle_eq_shapeTriangle_add_of_forall_le {a m : ℕ}
+    (h : ∀ j ≤ m, u.shapeTriangle 0 j = w.shapeTriangle a (j + a)) (k : ℕ) (hj : j ≤ m) :
+    u.shapeTriangle k j = w.shapeTriangle (k + a) (j + a) := by
+  -- the first rows of the triangles of these two words agree
+  have key : KnuthEquiv ((u.filter fun x => 0 ≤ x ∧ x < m).map (· + a))
+      (w.filter fun x => a ≤ x ∧ x < m + a) := by
+    refine knuthEquiv_iff_forall_shapeTriangle_zero_left_eq.mpr fun j => ?_
+    simp only [shapeTriangle_map_add, shapeTriangle_filter_Ico]
+    rw [show max (0 - a) 0 = 0 by omega, show max 0 a = a by omega, h _ (min_le_right _ _)]
+    obtain hja | hja := le_total j a
+    · rw [shapeTriangle_of_le _ (by omega), shapeTriangle_of_le _ (by omega)]
+    · rw [show min (j - a) m + a = min j (m + a) by omega]
+  have := key.shapeTriangle_eq (k + a) (j + a)
+  simp only [shapeTriangle_map_add, shapeTriangle_filter_Ico] at this
+  rwa [show max (k + a - a) 0 = k by omega, show min (j + a - a) m = j by omega,
+    show max (k + a) a = k + a by omega, show min (j + a) (m + a) = j + a by omega] at this
 
 end List

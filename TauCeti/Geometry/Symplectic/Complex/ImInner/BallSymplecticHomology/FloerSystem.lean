@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.BallSymplecticHomology.Basic
-public import TauCeti.Geometry.Symplectic.Floer.Continuation.Matrix
+public import TauCeti.Geometry.Symplectic.Floer.Continuation.ChainMap.Complex
 public import TauCeti.Geometry.Symplectic.Floer.OrbitDegree.Quadratic
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Complex
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
@@ -273,29 +273,20 @@ variable [Fintype ((imInnerSymplecticForm G).periodicOrbitsIn (fun _ y ↦ a * �
   [Fintype ((imInnerSymplecticForm G).periodicOrbitsIn (fun _ y ↦ b * ‖y‖ ^ 2) univ)]
 
 /-- **The continuation cocycle from `a ‖z‖²` to `b ‖z‖²`**, for slopes outside `π ℤ` and families
-`J₋`, `J₊` of tame almost complex structures. Its entries are the mod-two counts of
+`J₋`, `J₊` of tame almost complex structures: the cocycle
+`TauCeti.SymplecticForm.floerContinuationCocycle` of the continuation matrix, which commutes with
+the Floer differentials because these vanish. Its entries are the mod-two counts of
 `TauCeti.SymplecticForm.continuationMatrix` for the continuation homotopies from `(J₋, a ‖z‖²)` to
 `(J₊, b ‖z‖²)` and solutions with values in all of `G`. -/
 noncomputable def mulNormSqContinuationCocycle :
     ContinuationCocycle (mulNormSqTwistingCocycle (𝒜 := 𝒜) h.map_one_eq_zero ha Jm)
-      (mulNormSqTwistingCocycle (𝒜 := 𝒜) h.map_one_eq_zero hb Jp) where
-  ν x y := algebraMap (ZMod 2) A ((imInnerSymplecticForm G).continuationMatrix
-    (continuationAlmostComplex imInnerSymplecticForm_compatible Jm Jp hJmt hJpt) (fun _ _ ↦ 0)
-    (continuationHomotopy (fun _ y ↦ a * ‖y‖ ^ 2) fun _ y ↦ b * ‖y‖ ^ 2)
-    (contDiff_uncurry_mul_norm_sq ℂ a) (contDiff_uncurry_mul_norm_sq ℂ b) univ x y)
-  mem_graded x y := by
-    -- Only cylinders between orbits of the same index are counted.
-    by_cases hxy : (imInnerSymplecticForm G).orbitConleyZehnderIndex
-        (contDiff_uncurry_mul_norm_sq ℂ a) (periodicOrbitsIn.continuous x) =
-      (imInnerSymplecticForm G).orbitConleyZehnderIndex
-        (contDiff_uncurry_mul_norm_sq ℂ b) (periodicOrbitsIn.continuous y)
-    · rw [floerDegree_def, floerDegree_def, hxy, sub_self]
-      exact SetLike.algebraMap_mem_graded 𝒜 _
-    · rw [continuationMatrix_apply_of_ne hxy, map_zero]
-      exact zero_mem _
-  continuation := by
-    simp [floerMatrix_mul_norm_sq ha, floerMatrix_mul_norm_sq hb,
-      h.map_algebraMap]
+      (mulNormSqTwistingCocycle (𝒜 := 𝒜) h.map_one_eq_zero hb Jp) :=
+  floerContinuationCocycle (J := continuationAlmostComplex imInnerSymplecticForm_compatible Jm Jp
+      hJmt hJpt) (Ks := fun _ _ ↦ 0)
+    (Kt := continuationHomotopy (fun _ y ↦ a * ‖y‖ ^ 2) fun _ y ↦ b * ‖y‖ ^ 2)
+    (floerMatrix_mul_norm_sq_mul_self_eq_zero ha Jm _)
+    (floerMatrix_mul_norm_sq_mul_self_eq_zero hb Jp _) h.map_one_eq_zero <| by
+      rw [floerMatrix_mul_norm_sq ha, floerMatrix_mul_norm_sq hb, Matrix.zero_mul, Matrix.mul_zero]
 
 /-- The entries of the continuation cocycle from `a ‖z‖²` to `b ‖z‖²` are the entries of the
 continuation matrix. -/
@@ -305,7 +296,7 @@ theorem mulNormSqContinuationCocycle_ν (x y) :
         (continuationAlmostComplex imInnerSymplecticForm_compatible Jm Jp hJmt hJpt) (fun _ _ ↦ 0)
         (continuationHomotopy (fun _ y ↦ a * ‖y‖ ^ 2) fun _ y ↦ b * ‖y‖ ^ 2)
         (contDiff_uncurry_mul_norm_sq ℂ a) (contDiff_uncurry_mul_norm_sq ℂ b) univ x y) :=
-  (rfl)
+  floerContinuationCocycle_ν ..
 
 variable [Nontrivial G] (hab : a ≤ b)
   (hJm : ContDiff ℝ (⊤ : ℕ∞) fun p : ℝ × G ↦ (Jm p.1 p.2).toLinearMap.toContinuousLinearMap)
