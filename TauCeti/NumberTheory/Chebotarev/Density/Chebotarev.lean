@@ -8,6 +8,8 @@ module
 public import Mathlib.NumberTheory.NumberField.DirichletDensity
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.NumberTheory.Chebotarev.FrobeniusPrimeSet
+public import TauCeti.NumberTheory.NumberField.DirichletDensityBounds
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
 import TauCeti.NumberTheory.Chebotarev.Density.Abelian
 import TauCeti.Algebra.Group.ConjFinite
 import TauCeti.NumberTheory.Chebotarev.Density.FixedField
@@ -45,6 +47,9 @@ density `#C / #G`.
 * `NumberField.Chebotarev.hasDirichletDensity_iff_of_finite_symmDiff_frobeniusPrimeSet`: a set of
   primes differing from a Frobenius fibre in finitely many primes has Dirichlet density `δ` exactly
   when `δ = #C / #G`.
+* `NumberField.Chebotarev.one_sub_mul_card_le_card_of_isUpperDirichletDensityBound`: if every
+  unramified prime outside an exceptional set of upper Dirichlet density at most `η` has its
+  Frobenius elements in a subset `X`, then `(1 - η) #G ≤ #X`.
 
 ## References
 
@@ -194,5 +199,45 @@ theorem eventually_cofinite_iff_forall_frobeniusClass
     filter_upwards [(ramifiedPrimes K L).eventually_cofinite_notMem] with v hv
     obtain ⟨C, hvC, -⟩ := existsUnique_mem_frobeniusPrimeSet hv
     exact (h hvC).mpr (hC C)
+
+variable {K L} in
+/-- **Chebotarev cardinality bound from an exceptional prime set.** Let `L / K` be a finite Galois
+extension of number fields and let `X ⊆ Gal(L/K)`. If a set `E` of primes of `𝓞 K` has upper
+Dirichlet density at most `η` and every unramified prime outside `E` has every representative of
+its Frobenius class in `X`, then `(1 - η) * #Gal(L/K) ≤ #X`. -/
+theorem one_sub_mul_card_le_card_of_isUpperDirichletDensityBound
+    {X : Set (L ≃ₐ[K] L)}
+    {E : Set (IsDedekindDomain.HeightOneSpectrum (𝓞 K))} {η : ℝ}
+    (hE : NumberField.Set.IsUpperDirichletDensityBound E η)
+    (hsub : ∀ {v : IsDedekindDomain.HeightOneSpectrum (𝓞 K)} {σ : L ≃ₐ[K] L},
+      v ∈ frobeniusPrimeSet K L (ConjClasses.mk σ) → v ∉ E → σ ∈ X) :
+    (1 - η) * (Nat.card (L ≃ₐ[K] L) : ℝ) ≤ (Nat.card X : ℝ) := by
+  let X' : Set (L ≃ₐ[K] L) :=
+    {σ | ∃ v, v ∉ E ∧ v ∈ frobeniusPrimeSet K L (ConjClasses.mk σ)}
+  have hX' : ∀ σ ∈ X', ∀ τ, IsConj σ τ → τ ∈ X' := fun σ ⟨v, hvE, hv⟩ τ hστ ↦
+    ⟨v, hvE, ConjClasses.mk_eq_mk_iff_isConj.mpr hστ ▸ hv⟩
+  have hcomp := (hasDirichletDensity_biUnion_frobeniusPrimeSet_mk hX').compl
+  let R : Set (IsDedekindDomain.HeightOneSpectrum (𝓞 K)) := ramifiedPrimes K L
+  have hcov : (⋃ σ ∈ X', frobeniusPrimeSet K L (ConjClasses.mk σ))ᶜ ⊆ E ∪ R := by
+    intro v hv
+    by_cases hram : v ∈ ramifiedPrimes K L
+    · exact Or.inr hram
+    · left
+      by_contra hvE
+      obtain ⟨C, hvC, -⟩ := existsUnique_mem_frobeniusPrimeSet hram
+      obtain ⟨σ, rfl⟩ := ConjClasses.mk_surjective C
+      exact hv (Set.mem_biUnion ⟨v, hvE, hvC⟩ hvC)
+  have hfin : ((E ∪ R) ∆ E).Finite := (ramifiedPrimes K L).finite_toSet.subset fun v hv ↦ by
+    simp only [R, Set.mem_symmDiff, Set.mem_union, Finset.mem_coe] at hv
+    tauto
+  have hle : 1 - (Nat.card X' : ℝ) / (Nat.card (L ≃ₐ[K] L) : ℝ) ≤ η :=
+    hcomp.isLowerDirichletDensityBound.le_of_isUpperDirichletDensityBound
+      ((hE.of_finite_symmDiff hfin).mono_set hcov)
+  have hG : (0 : ℝ) < (Nat.card (L ≃ₐ[K] L) : ℝ) := Nat.cast_pos.mpr Nat.card_pos
+  have hsub' : X' ⊆ X := fun _ ⟨_, hvE, hv⟩ ↦ hsub hv hvE
+  have hcard : (Nat.card X' : ℝ) ≤ (Nat.card X : ℝ) := by
+    exact_mod_cast
+      Nat.card_le_card_of_injective (Set.inclusion hsub') (Set.inclusion_injective hsub')
+  exact ((le_div_iff₀ hG).mp (by linarith)).trans hcard
 
 end NumberField.Chebotarev
