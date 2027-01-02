@@ -41,7 +41,7 @@ variable {G H : Type*} [Group G] [TopologicalSpace G] [MeasurableSpace G]
 def Moyal (D : ProjectiveUnitaryLift G H) (μ : Measure G) : Prop :=
   ∀ v u : H, (∫⁻ x, ‖⟪D x v, u⟫_ℂ‖ₑ ^ 2 ∂μ) = ENNReal.ofReal (‖v‖ ^ 2 * ‖u‖ ^ 2)
 
-/-- The defining identity does not require open sets to be measurable. -/
+/-- Moyal normalization is the nonnegative integral identity for all pairs of vectors. -/
 theorem moyal_iff_lintegral_enorm_inner_sq :
     D.Moyal μ ↔ ∀ v u : H, (∫⁻ x, ‖⟪D x v, u⟫_ℂ‖ₑ ^ 2 ∂μ) =
       ENNReal.ofReal (‖v‖ ^ 2 * ‖u‖ ^ 2) :=
@@ -81,12 +81,16 @@ theorem moyal_rephase_iff [ContinuousMul G] (c : G → Circle) (hc : Continuous 
   simp only [Moyal, rephase_apply, StrongUnitary.circle_smul_apply, inner_smul_left,
     ← ofReal_norm, norm_mul, RCLike.norm_conj, Circle.norm_coe, one_mul]
 
-/-- On a nonzero space no second regular left Haar scale can also be Moyal. -/
+/-- On a nonzero space at most one regular left-invariant measure is Moyal. -/
 theorem Moyal.measure_eq [Nontrivial H] [IsTopologicalGroup G] [LocallyCompactSpace G]
-    [BorelSpace G] [μ.IsHaarMeasure] [μ.Regular] [ν.IsMulLeftInvariant] [ν.Regular]
+    [BorelSpace G] [μ.IsMulLeftInvariant] [μ.Regular] [ν.IsMulLeftInvariant] [ν.Regular]
     (h : D.Moyal μ) (h' : D.Moyal ν) : μ = ν := by
   obtain ⟨v, hv⟩ := exists_ne (0 : H)
   have hpos : 0 < ‖v‖ ^ 2 * ‖v‖ ^ 2 := by positivity
+  have : NeZero μ := ⟨by
+    rintro rfl
+    simpa [hpos.ne] using h.integral_norm_inner_sq v v⟩
+  have : μ.IsHaarMeasure := {}
   have he := h'.integral_norm_inner_sq v v
   have hν := Measure.isMulLeftInvariant_eq_smul_of_regular ν μ
   rw [hν, integral_smul_nnreal_measure, h.integral_norm_inner_sq, NNReal.smul_def,
