@@ -246,23 +246,38 @@ theorem contDiff_ofCovector_of_mem_polynomialForms {n : WithTop ℕ∞}
   simpa [Function.comp_def] using (Covector.ofCovectorL _ k).contDiff.comp
     (contDiff_of_mem_polynomialForms (n := n) hu)
 
-/-- Exterior differentiation lowers the coefficient degree bound by one for positive
-orders and preserves the degree-zero bound. -/
-theorem extDeriv_mem_polynomialForms (hu : u ∈ polynomialForms ι k r) :
+variable (ι k) in
+/-- Target of exterior differentiation from order `r` in form degree `k`. The zero
+submodule represents order `-1`, so the complex ends after the constant forms. The target
+reduces at successor orders so successive differentials compose without a cast. -/
+@[expose, implicit_reducible]
+def polynomialExtDerivTarget :
+    ℕ → Submodule ℝ (EuclideanSpace ℝ ι → Covector (EuclideanSpace ℝ ι) (k + 1))
+  | 0 => ⊥
+  | r + 1 => polynomialForms ι (k + 1) r
+
+/-- Exterior differentiation lowers the coefficient degree bound by one and kills constants. -/
+theorem extDeriv_mem_polynomialExtDerivTarget (hu : u ∈ polynomialForms ι k r) :
     (fun x ↦ Covector.toCovector (extDeriv (fun y ↦ (u y).ofCovector) x)) ∈
-      polynomialForms ι (k + 1) (r - 1) := by
-  have hd := (contDiff_ofCovector_of_mem_polynomialForms (n := 1) hu).differentiable (by simp)
-  apply mem_polynomialForms_iff.mpr
-  intro v
-  simp only [extDeriv_apply (hd _), ← Finset.sum_fn, ← Pi.smul_def]
-  exact Submodule.sum_mem _ fun i _ ↦ Submodule.smul_of_tower_mem _ _ <|
-    fderiv_apply_mem_polynomialsDegLE (mem_polynomialForms_iff.mp hu (i.removeNth v)) (v i)
+      polynomialExtDerivTarget ι k r := by
+  cases r with
+  | zero =>
+    obtain ⟨a, rfl⟩ := mem_polynomialForms_zero_iff.mp hu
+    rw [polynomialExtDerivTarget, Submodule.mem_bot]
+    funext x
+    simp
+  | succ r =>
+    have hd := (contDiff_ofCovector_of_mem_polynomialForms (n := 1) hu).differentiable (by simp)
+    apply mem_polynomialForms_iff.mpr
+    intro v
+    simp only [extDeriv_apply (hd _), ← Finset.sum_fn, ← Pi.smul_def]
+    exact Submodule.sum_mem _ fun i _ ↦ Submodule.smul_of_tower_mem _ _ <|
+      fderiv_apply_mem_polynomialsDegLE (mem_polynomialForms_iff.mp hu (i.removeNth v)) (v i)
 
 variable (ι k r) in
-/-- Exterior differentiation on full polynomial forms. The target at `r = 0` is written
-with truncated subtraction, and the map to it is zero. -/
-def polynomialExtDeriv : polynomialForms ι k r →ₗ[ℝ] polynomialForms ι (k + 1) (r - 1) where
-  toFun u := ⟨_, extDeriv_mem_polynomialForms u.property⟩
+/-- Exterior differentiation from order `r + 1` to order `r`, and from order zero to `⊥`. -/
+def polynomialExtDeriv : polynomialForms ι k r →ₗ[ℝ] polynomialExtDerivTarget ι k r where
+  toFun u := ⟨_, extDeriv_mem_polynomialExtDerivTarget u.property⟩
   map_add' u w := by
     apply Subtype.ext
     funext x
@@ -285,22 +300,18 @@ theorem polynomialExtDeriv_apply (u : polynomialForms ι k r) (x : EuclideanSpac
 /-- The differential out of the constant coefficient space is zero. -/
 @[simp]
 theorem polynomialExtDeriv_zero (ι : Type*) [Fintype ι] (k : ℕ) :
-    polynomialExtDeriv ι k 0 = 0 := by
-  apply LinearMap.ext
-  intro u
-  obtain ⟨a, ha⟩ := mem_polynomialForms_zero_iff.mp u.property
-  apply Subtype.ext
-  funext x
-  rw [polynomialExtDeriv_apply, ha]
-  simp
+    polynomialExtDeriv ι k 0 = 0 :=
+  LinearMap.ext fun u ↦ Subtype.ext <|
+    (Submodule.mem_bot ℝ).mp (polynomialExtDeriv ι k 0 u).property
 
 /-- Consecutive polynomial differentials compose to zero, including at the constant end. -/
 @[simp]
-theorem polynomialExtDeriv_polynomialExtDeriv (u : polynomialForms ι k r) :
-    polynomialExtDeriv ι (k + 1) (r - 1) (polynomialExtDeriv ι k r u) = 0 := by
+theorem polynomialExtDeriv_polynomialExtDeriv (u : polynomialForms ι k (r + 1)) :
+    polynomialExtDeriv ι (k + 1) r (polynomialExtDeriv ι k (r + 1) u) = 0 := by
   apply Subtype.ext
   funext x
-  simp [extDeriv_extDeriv (contDiff_ofCovector_of_mem_polynomialForms (n := 2) u.property)
+  simp [extDeriv_extDeriv
+    (contDiff_ofCovector_of_mem_polynomialForms (n := 2) u.property)
     (by simp)]
 
 /-- In the standard frame the differential is the sum of the formal partial derivatives of
@@ -367,14 +378,13 @@ theorem polynomialWedge_apply (u : polynomialForms ι k r) (w : polynomialForms 
     (polynomialWedge u w).val x =
       Covector.toCovector ((u.val x).ofCovector.wedge (w.val x).ofCovector) := (rfl)
 
-/-- The graded Leibniz rule, evaluated on a tuple to compare the form degrees and
-the possibly different truncated coefficient bounds at order zero. -/
+/-- The graded Leibniz rule, with pointwise wedges so that either factor may have order zero. -/
 theorem polynomialExtDeriv_wedge_apply (u : polynomialForms ι k r) (w : polynomialForms ι l t)
     (x : EuclideanSpace ℝ ι) (v : Fin (k + l + 1) → EuclideanSpace ℝ ι) :
     ((polynomialExtDeriv ι (k + l) (r + t) (polynomialWedge u w)).val x).ofCovector v =
-      ((polynomialWedge (polynomialExtDeriv ι k r u) w).val x).ofCovector
+      (((polynomialExtDeriv ι k r u).val x).ofCovector.wedge (w.val x).ofCovector)
         (v ∘ Fin.cast (by omega)) +
-      (-1 : ℝ) ^ k * ((polynomialWedge u (polynomialExtDeriv ι l t w)).val x).ofCovector
+      (-1 : ℝ) ^ k * ((u.val x).ofCovector.wedge ((polynomialExtDeriv ι l t w).val x).ofCovector)
         (v ∘ Fin.cast (by omega)) := by
   simp only [polynomialExtDeriv_apply, polynomialWedge_apply, Covector.ofCovector_toCovector,
     wedge_def, ← smul_eq_mul]
