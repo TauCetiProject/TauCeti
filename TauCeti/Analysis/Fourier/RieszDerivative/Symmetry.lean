@@ -57,12 +57,15 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 namespace SchwartzMap
 
 /-- **Riesz differentiation commutes with translations**:
-`D^s (f (· - a)) = (D^s f) (· - a)`, at every real order `s`. -/
+`D^s (f (· - a)) = (D^s f) (· - a)`, for Schwartz functions with values in a complex
+normed space and every real order `s`. -/
 @[simp]
-theorem rieszDeriv_compSubConstCLM (f : 𝓢(E, ℂ)) (s : ℝ) (a x : E) :
+theorem rieszDeriv_compSubConstCLM {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+    (f : 𝓢(E, F)) (s : ℝ) (a x : E) :
     (f.compSubConstCLM ℂ a).rieszDeriv s x = f.rieszDeriv s (x - a) := by
-  have hf : 𝓕 ((f.compSubConstCLM ℂ a : 𝓢(E, ℂ)) : E → ℂ) = fun ξ ↦ 𝐞 (-⟪a, ξ⟫) • 𝓕 (f : E → ℂ) ξ :=
-    funext (TauCeti.fourier_comp_sub_const (f : E → ℂ) a)
+  have hf : 𝓕 ((f.compSubConstCLM ℂ a : 𝓢(E, F)) : E → F) =
+      fun ξ ↦ 𝐞 (-⟪a, ξ⟫) • 𝓕 (f : E → F) ξ :=
+    funext (TauCeti.fourier_comp_sub_const (f : E → F) a)
   simp only [rieszDeriv_apply, fourier_coe, hf, Real.fourierInv_eq]
   congr 1 with ξ
   -- The modulation by `𝐞 (-⟪a, ξ⟫)` combines with the character `𝐞 ⟪ξ, x⟫`.
