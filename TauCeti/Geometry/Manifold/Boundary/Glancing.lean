@@ -146,9 +146,10 @@ theorem isOpen_setOf_ne_zero_and_not_isGlancing :
   rw [heq]
   exact (isOpen_zeroSectionCompl ℝ _ _).inter isClosed_setOf_isGlancing.isOpen_compl
 
+omit [IsManifold (𝓡∂ (n + 1)) 1 M] in
 /-- A diffeomorphism preserves and reflects glancing, in particular a Riemannian isometry. -/
 theorem isGlancing_tangentMap_iff {N : Type*} [TopologicalSpace N]
-    [ChartedSpace (EuclideanHalfSpace (n + 1)) N] [IsManifold (𝓡∂ (n + 1)) 1 N]
+    [ChartedSpace (EuclideanHalfSpace (n + 1)) N]
     {k : WithTop ℕ∞} (hk : k ≠ 0) (Φ : M ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ N)
     (z : TangentBundle (𝓡∂ (n + 1)) M) :
     IsGlancing (tangentMap (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) Φ z) ↔ IsGlancing z := by
