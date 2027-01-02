@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.Basic
 public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.ClosedPoints
+public import TauCeti.AlgebraicGeometry.Geometrically.FunctionField
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.SerreDuality
 
 /-!
@@ -14,9 +15,10 @@ public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.SerreDuality
 
 The projective line `ℙ¹_k` over a field `k` is a regular proper curve of genus zero:
 `dim_k H¹(ℙ¹_k, 𝒪) = 0` (`TauCeti.AlgebraicGeometry.projectiveLine.genus_eq_zero`), and this is the
-genus of its function field `k(ℙ¹_k) ≅ k(t)` defined through Riemann's theorem. The point at
-infinity is rational, so `k` is integrally closed in `k(ℙ¹_k)`, and the Serre duality of divisor
-sheaves applies
+genus of its function field `k(ℙ¹_k) ≅ k(t)` defined through Riemann's theorem. Since `ℙ¹_k` is
+geometrically integral over `k`, the field `k` is integrally closed in `k(ℙ¹_k)`
+(`TauCeti.AlgebraicGeometry.isIntegrallyClosedIn_functionField_of_geometricallyIntegral`), and the
+Serre duality of divisor sheaves applies
 (`TauCeti.AlgebraicGeometry.SchemeWeilDivisor.nonempty_cohomologyOneDualEquivCohomologyZero`).
 
 In genus zero a canonical divisor has degree `2g - 2 = -2`, and conversely every divisor `K` of
@@ -67,7 +69,8 @@ theorem genus_functionField_eq_zero : genus k (projectiveLine k).functionField =
     (Scheme.IsCurveOver.valuativeCriterion_existence k _)
     (Scheme.IsCurveOver.coheight_le_one (k := k))
     (Scheme.IsCurveOver.isFunctionField (X := projectiveLine k))
-    (isIntegrallyClosedIn_functionField k)]
+    (isIntegrallyClosedIn_functionField_of_geometricallyIntegral (k := k)
+      (X := projectiveLine k))]
   exact genus_eq_zero k
 
 /-- **The canonical divisors of the projective line are the divisors of degree `-2`.** A Weil
@@ -80,7 +83,8 @@ theorem divisorClass_equivFunctionFieldDivisor_eq_canonicalClass_iff
           (Scheme.IsCurveOver.valuativeCriterion_existence k _)
           (Scheme.IsCurveOver.coheight_le_one (k := k)) K) =
         canonicalClass (Scheme.IsCurveOver.isFunctionField (X := projectiveLine k))
-          (isIntegrallyClosedIn_functionField k) ↔
+          (isIntegrallyClosedIn_functionField_of_geometricallyIntegral (k := k)
+            (X := projectiveLine k)) ↔
       SchemeWeilDivisor.relativeDegree (projectiveLine k ↘ Spec (.of k)) K = -2 := by
   rw [SchemeWeilDivisor.divisorClass_equivFunctionFieldDivisor_eq_canonicalClass_iff,
     genus_eq_zero]
@@ -99,7 +103,8 @@ theorem divisorClass_equivFunctionFieldDivisor_neg_two_zsmul_ofPoint :
           (Scheme.IsCurveOver.valuativeCriterion_existence k _)
           (Scheme.IsCurveOver.coheight_le_one (k := k)) ((-2 : ℤ) • WeilDivisor.ofPoint x)) =
       canonicalClass (Scheme.IsCurveOver.isFunctionField (X := projectiveLine k))
-        (isIntegrallyClosedIn_functionField k) := by
+        (isIntegrallyClosedIn_functionField_of_geometricallyIntegral (k := k)
+          (X := projectiveLine k)) := by
   rw [divisorClass_equivFunctionFieldDivisor_eq_canonicalClass_iff, map_zsmul,
     SchemeWeilDivisor.relativeDegree_ofPoint, hx]
   norm_num

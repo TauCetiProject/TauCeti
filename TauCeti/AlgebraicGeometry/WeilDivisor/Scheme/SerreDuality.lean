@@ -49,7 +49,7 @@ For `D ≤ E`, the duality is natural: the dual of the map on `H¹` induced by
 Under the same constant-field hypothesis, taking `D = 0` computes the genus:
 `dim_k H¹(X, 𝒪_X)` is the genus of the function field, and a canonical divisor has degree
 `2g - 2`. Conversely, a divisor of degree `2g - 2` with at least `g` independent global sections
-is canonical, and the canonical divisors are those to which Serre duality applies.
+is canonical, so Serre duality holds with it as `K`.
 
 ## Main declarations
 
