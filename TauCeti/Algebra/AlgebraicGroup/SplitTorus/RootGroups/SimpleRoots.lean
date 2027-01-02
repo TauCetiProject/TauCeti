@@ -275,6 +275,7 @@ theorem vanishingIdeal_simpleRootTorusSubgroup_eq_bot [Infinite k] :
 
 /-- **The rational points of the torus and of the root groups of the simple roots and their
 negatives generate `G(k)`**, for a connected group over an algebraically closed field `k`. -/
+@[simp]
 theorem simpleRootTorusSubgroup_eq_top [IsAlgClosed k] :
     D.simpleRootTorusSubgroup b k = ⊤ := by
   have : Infinite k := IsAlgClosed.instInfinite
