@@ -33,6 +33,9 @@ subfield of `ℝ`, for instance `ℚ`, it is a polynomial with coefficients in t
 * `TauCeti.exists_sub_eval_interpolate_eq`: the interpolation error for distinct nodes.
 * `ContDiffOn.abs_sub_eval_le_of_nodal_error_le`: a uniform bound on a cell for interpolation
   with inexact nodal values.
+* `TauCeti.abs_sub_eval_le_of_abs_sub_eval_le_of_nodal_error_le`: for distinct reference nodes
+  and polynomials of degree less than their number, uniform approximation error `D` and nodal
+  tolerance `ε` give an error bound `(1 + Λ) D + Λ ε`, with Lebesgue constant `Λ`.
 * `ContDiffOn.eq_eval_interpolate_of_iteratedDeriv_eq_zero`: a function whose `#s`-th derivative
   vanishes on an interval agrees there with its interpolant at any `#s` nodes.
 * `ContDiffOn.exists_forall_eq_eval₂_of_iteratedDeriv_eq_zero`: if in addition the nodes and the
@@ -176,6 +179,23 @@ theorem exists_sub_linear_interpolation_eq {f : ℝ → ℝ} {l r a b x : ℝ}
   -- Write out the sum and product over the two nodes.
   simpa [hsum, hpeval, Fin.prod_univ_two] using he
 
+/-- On a degenerate interval, the nodal error at any one of the distinct reference nodes
+suffices for the bound `#s Λ ε`. No degree restriction is needed. -/
+theorem abs_sub_eval_le_of_nodal_error_le_of_ge {ι : Type*} [DecidableEq ι]
+    {s : Finset ι} {v : ι → ℝ} {a b ε : ℝ} {f : ℝ → ℝ} {q : ℝ[X]}
+    (hv : InjOn v s) (hs : s.Nonempty) (hab : b ≤ a)
+    (he : ∀ i ∈ s, |f (a + v i * (b - a)) - q.eval (a + v i * (b - a))| ≤ ε)
+    {x : ℝ} (hx : x ∈ Icc a b) :
+    |f x - q.eval x| ≤ s.card * lebesgueConstant 0 1 s v * ε := by
+  obtain rfl := (hx.1.trans hx.2).antisymm hab
+  obtain rfl := hx.2.antisymm hx.1
+  have hΛ := one_le_lebesgueConstant hv hs zero_le_one
+  have hc : (1 : ℝ) ≤ s.card := by exact_mod_cast Finset.card_pos.mpr hs
+  obtain ⟨i, hi⟩ := hs
+  have h : |f x - q.eval x| ≤ ε := by simpa using he i hi
+  exact h.trans (le_mul_of_one_le_left ((abs_nonneg _).trans h)
+    (one_le_mul_of_one_le_of_one_le hc hΛ))
+
 /-- Error on a closed cell `[a, b]` with inexact interpolation data. Let `n = #s` and let `f` be
 `Cⁿ` on an enclosing interval. Suppose its `n`-th derivative within that interval is bounded
 in absolute value by `M` on `[a, b]`. Let `q` have degree less than `n`. If `q` fits `f` within
@@ -197,14 +217,8 @@ theorem _root_.ContDiffOn.abs_sub_eval_le_of_nodal_error_le {ι : Type*} [Decida
     rcases s.eq_empty_or_nonempty with rfl | hs
     · have hq0 : q = 0 := (eq_interpolate hv hq).trans (interpolate_empty _)
       simpa [hq0] using hM a hx
-    have hΛ := one_le_lebesgueConstant hv hs zero_le_one
-    have hpos := Finset.card_pos.mpr hs
-    obtain ⟨i, hi⟩ := hs
-    have he' : |f a - q.eval a| ≤ ε := by simpa using he i hi
-    have hc : (1 : ℝ) ≤ s.card := by exact_mod_cast hpos
-    simpa [zero_pow hpos.ne'] using
-      he'.trans (le_mul_of_one_le_left ((abs_nonneg _).trans he')
-        (one_le_mul_of_one_le_of_one_le hc hΛ))
+    simpa [(Finset.card_pos.mpr hs).ne'] using
+      abs_sub_eval_le_of_nodal_error_le_of_ge hv hs le_rfl he hx
   let u (i : ι) := a + v i * (b - a)
   have hu : InjOn u s := fun i hi j hj hij ↦
     hv hi hj (mul_right_cancel₀ (sub_pos.mpr hab).ne' (add_left_cancel hij))
@@ -230,10 +244,36 @@ theorem _root_.ContDiffOn.abs_sub_eval_le_of_nodal_error_le {ι : Type*} [Decida
   · have hdeg : (p - q).degree < s.card :=
       (degree_sub_le _ _).trans_lt (max_lt (degree_interpolate_lt _ hu) hq)
     rw [← eval_sub]
-    refine (abs_eval_le_lebesgueConstant_mul_sum_abs_eval hv hab hdeg hx).trans ?_
+    refine (abs_eval_le_lebesgueConstant_mul_sum_abs_eval hv hdeg hx).trans ?_
     refine (mul_le_mul_of_nonneg_left (Finset.sum_le_card_nsmul _ _ ε fun i hi ↦ ?_)
       lebesgueConstant_nonneg).trans_eq (by rw [nsmul_eq_mul]; ring)
     rw [eval_sub, eval_interpolate_at_node (f ∘ u) hu hi, Function.comp_apply]
     exact he i hi
+
+/-- **Near-best approximation from inexact interpolation data.** Let `p` and `q` have degree less
+than `#s`. If `p` differs from `f` by at most `D` on `[a, b]`, and `q` fits `f` within `ε` at the
+affine images of the distinct nodes `v` in `[0, 1]`, then `q` differs from `f` on `[a, b]` by at
+most `(1 + Λ) D + Λ ε`, where `Λ` is the Lebesgue constant on `[0, 1]`. No regularity of `f` is
+assumed. For exact data this is `TauCeti.norm_sub_interpolate_le_mul_norm_sub`. -/
+theorem abs_sub_eval_le_of_abs_sub_eval_le_of_nodal_error_le {ι : Type*} [DecidableEq ι]
+    {s : Finset ι} {v : ι → ℝ} {a b D ε : ℝ} {f : ℝ → ℝ} {p q : ℝ[X]}
+    (hv : InjOn v s) (hv01 : ∀ i ∈ s, v i ∈ Icc (0 : ℝ) 1)
+    (hp : p.degree < s.card) (hD : ∀ x ∈ Icc a b, |f x - p.eval x| ≤ D) (hq : q.degree < s.card)
+    (he : ∀ i ∈ s, |f (a + v i * (b - a)) - q.eval (a + v i * (b - a))| ≤ ε)
+    {x : ℝ} (hx : x ∈ Icc a b) :
+    |f x - q.eval x| ≤ (1 + lebesgueConstant 0 1 s v) * D + lebesgueConstant 0 1 s v * ε := by
+  have hab : a ≤ b := hx.1.trans hx.2
+  let u (i : ι) := a + v i * (b - a)
+  have hmem (i : ι) (hi : i ∈ s) : u i ∈ Icc a b := by
+    simpa only [u, smul_eq_mul] using (convex_Icc a b).add_smul_sub_mem
+      (left_mem_Icc.mpr hab) (right_mem_Icc.mpr hab) (hv01 i hi)
+  have hnode (i : ι) (hi : i ∈ s) : |(p - q).eval (u i)| ≤ D + ε := by
+    rw [eval_sub]
+    exact (abs_sub_le _ (f (u i)) _).trans
+      (add_le_add ((abs_sub_comm _ _).trans_le (hD _ (hmem i hi))) (he i hi))
+  have hdeg : (p - q).degree < s.card := (degree_sub_le _ _).trans_lt (max_lt hp hq)
+  have hpq := abs_eval_le_lebesgueConstant_mul_of_abs_eval_le hv hdeg hnode hx
+  rw [eval_sub] at hpq
+  linarith [(abs_sub_le (f x) (p.eval x) (q.eval x)).trans (add_le_add (hD x hx) hpq)]
 
 end TauCeti

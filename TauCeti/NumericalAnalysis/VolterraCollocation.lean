@@ -176,7 +176,7 @@ private theorem eq_zero_of_eval_eq_integral {m : ℕ} {c : Fin m → ℝ}
   set Λ := lebesgueConstant 0 1 univ c
   have hΛ0 : 0 ≤ Λ := lebesgueConstant_nonneg
   have hΛ (s : ℝ) (hs : s ∈ Icc a b) : |q.eval s| ≤ Λ * ∑ j, |q.eval (a + c j * (b - a))| :=
-    abs_eval_le_lebesgueConstant_mul_sum_abs_eval hc.injOn hab
+    abs_eval_le_lebesgueConstant_mul_sum_abs_eval hc.injOn
       (by rwa [card_univ, Fintype.card_fin]) hs
   set M := ∑ j, |q.eval (a + c j * (b - a))|
   have hM0 : 0 ≤ M := sum_nonneg fun _ _ ↦ abs_nonneg _

@@ -100,17 +100,7 @@ theorem continuousOn_integral_sub_rpow_smul (hα : α < 1) {F : ℝ → ℝ → 
   -- The substitution `s = t τ` moves the integral to `[0, 1]`.
   have hsub {t : ℝ} (ht : t ∈ Icc 0 T) : ∫ s in 0..t, (t - s) ^ (-α) • F t s =
       t ^ (1 - α) • ∫ τ in (0 : ℝ)..1, (1 - τ) ^ (-α) • F t (t * τ) := by
-    rcases ht.1.eq_or_lt with rfl | ht0
-    · rw [intervalIntegral.integral_same, Real.zero_rpow (by linarith), zero_smul]
-    have h := intervalIntegral.smul_integral_comp_mul_left (a := 0) (b := 1)
-      (fun s ↦ (t - s) ^ (-α) • F t s) t
-    rw [mul_zero, mul_one] at h
-    rw [← h, sub_eq_neg_add, Real.rpow_add_one ht0.ne', mul_comm, mul_smul]
-    refine congrArg (t • ·) ?_
-    rw [← intervalIntegral.integral_smul]
-    refine intervalIntegral.integral_congr fun τ hτ ↦ ?_
-    rw [uIcc_of_le zero_le_one] at hτ
-    simp only [smul_smul, ← Real.mul_rpow ht0.le (sub_nonneg.2 hτ.2), mul_one_sub]
+    simpa only [mul_one, neg_add_eq_sub] using integral_mul_sub_rpow_smul (-α) ht.1 1 (F t)
   refine ContinuousOn.congr ?_ fun t ht ↦ hsub ht
   refine (continuousOn_id.rpow_const fun _ _ ↦ .inr (by linarith)).smul fun t₀ ht₀ ↦ ?_
   refine intervalIntegral.continuousWithinAt_of_dominated_interval
@@ -497,8 +487,6 @@ private theorem exists_eq_add_resolventTerm_of_le_half (hα : α < 1) {K : ℝ �
       ∫ τ in (0 : ℝ)..1, τ ^ (-α) * (1 - τ) ^ (-α) * |K p.1 (p.2 + (p.1 - p.2) * τ)| ≤ 1 / 2) :
     ∃ Q : ℝ → ℝ → ℝ, ContinuousOn (Function.uncurry Q) (volterraTriangle T) ∧
       ∀ p ∈ volterraTriangle T, Q p.1 p.2 = K p.1 p.2 + resolventTerm α K Q p.1 p.2 := by
-  have : CompactSpace (volterraTriangle T) :=
-    isCompact_iff_compactSpace.1 (isCompact_volterraTriangle T)
   -- A continuous function on the triangle, extended by `0` to the plane.
   let E (z : C(volterraTriangle T, ℝ)) (t s : ℝ) : ℝ := Function.extend Subtype.val z 0 (t, s)
   have hEapply (z : C(volterraTriangle T, ℝ)) {p : ℝ × ℝ} (hp : p ∈ volterraTriangle T) :

@@ -21,6 +21,7 @@ import TauCeti.Analysis.Calculus.Deriv.Complex
 import TauCeti.Analysis.Contour.LogDerivFTC
 import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
 import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arccos
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arctan
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.LevelSet
@@ -57,6 +58,8 @@ Interval integrals of elementary functions in closed form or as series, continui
   `∫ x in a..b, √(x - a) = (2 / 3) (b - a)^(3/2)`;
 * `TauCeti.intervalIntegrable_sub_rpow`, `TauCeti.integral_sub_rpow`:
   `∫ x in a..b, (b - x)^r = (b - a)^(r + 1) / (r + 1)` for `r > -1`.
+* `TauCeti.integral_mul_sub_rpow_smul`: the substitution `s = c τ`, `c ≥ 0`, in
+  `∫₀ᶜᵗ (c t - s)^p F(s) ds`.
 * `TauCeti.integral_abs_sub_rpow_of_le`: for `r > -1` and `a ≤ c ≤ b`,
   `∫ x in a..b, |x - c|^r = ((c - a)^(r + 1) + (b - c)^(r + 1)) / (r + 1)`.
 * `TauCeti.integral_abs_abs_add_rpow_neg_sub_le`: for `0 ≤ a < 1`, the translate of `|x|^(-a)`
@@ -270,6 +273,34 @@ theorem integral_sub_rpow {r : ℝ} (hr : -1 < r) (a b : ℝ) :
     ∫ x in a..b, (b - x) ^ r = (b - a) ^ (r + 1) / (r + 1) := by
   rw [intervalIntegral.integral_comp_sub_left (fun x => x ^ r), sub_self,
     integral_rpow (Or.inl hr), Real.zero_rpow (by linarith : r + 1 ≠ 0), sub_zero]
+
+open MeasureTheory in
+/-- For `c ≥ 0`, the substitution `s = c τ` gives
+`∫₀ᶜᵗ (c t - s)^p F(s) ds = c^(p + 1) ∫₀ᵗ (t - τ)^p F(c τ) dτ`, for every real exponent `p`. -/
+theorem integral_mul_sub_rpow_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (p : ℝ) {c : ℝ} (hc : 0 ≤ c) (t : ℝ) (F : ℝ → E) :
+    ∫ s in 0..c * t, (c * t - s) ^ p • F s =
+      c ^ (p + 1) • ∫ s in 0..t, (t - s) ^ p • F (c * s) := by
+  rcases hc.eq_or_lt with rfl | hc
+  · simp only [zero_mul, intervalIntegral.integral_same]
+    rcases eq_or_ne p (-1) with rfl | hp
+    · -- The power `(t - s)⁻¹` is not integrable, so both sides are zero.
+      have h0 : ∫ s in 0..t, (t - s) ^ (-1 : ℝ) = 0 := by
+        rw [intervalIntegral.integral_comp_sub_left (fun s ↦ s ^ (-1 : ℝ)), sub_self, sub_zero]
+        rcases eq_or_ne t 0 with rfl | ht
+        · exact intervalIntegral.integral_same
+        · refine intervalIntegral.integral_undef ?_
+          simp [Real.rpow_neg_one, intervalIntegrable_inv_iff, ht.symm]
+      by_cases hE : CompleteSpace E
+      · rw [intervalIntegral.integral_smul_const, h0, zero_smul, smul_zero]
+      · simp [intervalIntegral, integral_of_not_completeSpace hE]
+    · rw [Real.zero_rpow (by grind), zero_smul]
+  have h := intervalIntegral.smul_integral_comp_mul_left (a := 0) (b := t)
+    (fun s ↦ (c * t - s) ^ p • F s) c
+  rw [mul_zero] at h
+  simp only [← h, ← mul_sub, Real.mul_rpow_of_nonneg_left hc.le, mul_smul,
+    intervalIntegral.integral_smul]
+  rw [Real.rpow_add_one hc.ne', mul_comm, mul_smul]
 
 /-- The exact two-sided power integral, allowing the singularity at either endpoint. -/
 theorem integral_abs_sub_rpow_of_le {r c a b : ℝ}

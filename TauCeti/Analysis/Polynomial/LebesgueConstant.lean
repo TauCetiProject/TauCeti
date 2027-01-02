@@ -245,13 +245,21 @@ theorem lebesgueConstant_empty (v : ι → ℝ) : lebesgueConstant a b ∅ v = 0
   · simp [lebesgueConstant_def, h]
   · simp [lebesgueConstant_def, h.image_const]
 
-/-- **Bound by the values at affinely mapped nodes.** For distinct nodes `v i`, `i ∈ s`, every
-real polynomial `q` of degree less than `#s` satisfies `|q(x)| ≤ Λ ∑ᵢ |q(a + vᵢ (b - a))|` for
-`x ∈ [a, b]`, on every interval with `a < b`, where `Λ` is the Lebesgue constant of the nodes on
-`[0, 1]`. -/
-theorem abs_eval_le_lebesgueConstant_mul_sum_abs_eval (hv : InjOn v s) (hab : a < b) {q : ℝ[X]}
-    (hq : q.degree < s.card) {x : ℝ} (hx : x ∈ Icc a b) :
-    |q.eval x| ≤ lebesgueConstant 0 1 s v * ∑ i ∈ s, |q.eval (a + v i * (b - a))| := by
+/-- For a polynomial of degree less than the number of distinct reference nodes, a uniform
+bound on its values at the affine images of the nodes gives a bound
+on the entire interval, amplified by the Lebesgue constant on the reference interval. -/
+theorem abs_eval_le_lebesgueConstant_mul_of_abs_eval_le (hv : InjOn v s) {q : ℝ[X]}
+    (hq : q.degree < s.card) {M : ℝ} (hM : ∀ i ∈ s, |q.eval (a + v i * (b - a))| ≤ M)
+    {x : ℝ} (hx : x ∈ Icc a b) :
+    |q.eval x| ≤ lebesgueConstant 0 1 s v * M := by
+  rcases s.eq_empty_or_nonempty with rfl | ⟨i, hi⟩
+  · have h0 : q = 0 := (Lagrange.eq_interpolate hv hq).trans (Lagrange.interpolate_empty _)
+    simp [h0]
+  have hM₀ := (abs_nonneg _).trans (hM i hi)
+  rcases (hx.1.trans hx.2).eq_or_lt with rfl | hab
+  · obtain rfl : x = a := le_antisymm hx.2 hx.1
+    have h : |q.eval x| ≤ M := by simpa using hM i hi
+    exact h.trans (le_mul_of_one_le_left hM₀ (one_le_lebesgueConstant hv ⟨i, hi⟩ zero_le_one))
   have hba : 0 < b - a := sub_pos.2 hab
   -- `r(y) = q(a + y (b - a))`, the polynomial `q` in the coordinate of `[0, 1]`
   set r := q.comp (C (b - a) * X + C a)
@@ -269,9 +277,18 @@ theorem abs_eval_le_lebesgueConstant_mul_sum_abs_eval (hv : InjOn v s) (hab : a 
     rw [hr, div_mul_cancel₀ _ hba.ne', add_sub_cancel]
   rw [hxy, Lagrange.eq_interpolate hv hdeg]
   refine (abs_eval_interpolate_le (fun i hi ↦ ?_) y).trans <|
-    mul_le_mul_of_nonneg_right (lebesgueFunction_le_lebesgueConstant hy)
-      (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _)
+    mul_le_mul_of_nonneg_right (lebesgueFunction_le_lebesgueConstant hy) hM₀
   rw [hr]
+  exact hM i hi
+
+/-- **Bound by the values at affinely mapped nodes.** For distinct nodes `v i`, `i ∈ s`, every
+real polynomial `q` of degree less than `#s` satisfies `|q(x)| ≤ Λ ∑ᵢ |q(a + vᵢ (b - a))|` for
+`x ∈ [a, b]`, where `Λ` is the Lebesgue constant of the nodes on
+`[0, 1]`. -/
+theorem abs_eval_le_lebesgueConstant_mul_sum_abs_eval (hv : InjOn v s) {q : ℝ[X]}
+    (hq : q.degree < s.card) {x : ℝ} (hx : x ∈ Icc a b) :
+    |q.eval x| ≤ lebesgueConstant 0 1 s v * ∑ i ∈ s, |q.eval (a + v i * (b - a))| := by
+  refine abs_eval_le_lebesgueConstant_mul_of_abs_eval_le hv hq (fun i hi ↦ ?_) hx
   exact Finset.single_le_sum (f := fun i ↦ |q.eval (a + v i * (b - a))|)
     (fun _ _ ↦ abs_nonneg _) hi
 
