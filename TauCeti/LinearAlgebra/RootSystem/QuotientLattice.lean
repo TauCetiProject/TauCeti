@@ -10,9 +10,7 @@ public import Mathlib.LinearAlgebra.RootSystem.Reduced
 public import TauCeti.LinearAlgebra.RootSystem.Basic
 import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
-import TauCeti.LinearAlgebra.RootSystem.Flip
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
-import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
 # The root pairing on a quotient of the weight lattice
@@ -211,10 +209,16 @@ theorem mapWeight_pairingIn (S : Type*) [CommRing S] [Algebra S R] [P.IsValuedIn
     (P.mapWeightHom f hf h).pairingIn_indexEquiv S i j
 
 /-- If `P` is reduced, then so is the root pairing on `M'`. -/
-instance isReduced_mapWeight [IsDomain R] [CharZero R] [P.IsReduced] :
-    (P.mapWeight f hf h).IsReduced := by
-  have := P.flip_isReduced
-  have := (P.mapWeightHom f hf h).flip.isReduced_source
-  exact (P.mapWeight f hf h).flip.flip_isReduced
+instance isReduced_mapWeight [P.IsReduced] : (P.mapWeight f hf h).IsReduced := by
+  refine ⟨fun i j hij ↦ ?_⟩
+  -- A relation between the two images is one between the roots, because the kernel of `f` meets the
+  -- span of the roots trivially.
+  have hdep : ¬ LinearIndependent R ![P.root i, P.root j] := fun hli ↦ hij <|
+    LinearIndependent.pair_iff.mpr fun s t hst ↦ LinearIndependent.pair_iff.mp hli s t <|
+      Submodule.disjoint_def.mp P.disjoint_rootSpan_corootKer _
+        (add_mem (Submodule.smul_mem _ s (Submodule.subset_span ⟨i, rfl⟩))
+          (Submodule.smul_mem _ t (Submodule.subset_span ⟨j, rfl⟩)))
+        (h (by simpa using hst))
+  simpa using (IsReduced.eq_or_eq_neg i j hdep).imp (congrArg f) (congrArg f)
 
 end RootPairing
