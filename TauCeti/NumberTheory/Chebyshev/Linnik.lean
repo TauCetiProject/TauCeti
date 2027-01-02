@@ -10,13 +10,13 @@ public import TauCeti.NumberTheory.Chebyshev.AbelSummation
 public import TauCeti.NumberTheory.Chebyshev.ResidueClass
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.NumberTheory.Chebyshev.ExceptionalMainTerm
-import TauCeti.NumberTheory.PrimeCounting
 
 /-!
 # Lower bounds for progression counts in Linnik's range
 
 Partial summation on `[√x, x]` transfers a relative estimate for `ψ` in a progression into one
-for `π`, via `Chebyshev.abs_primeCountAP_sub_logIntegral_le_of_psiAP`. The lower endpoint and the
+for `π`, via
+`Chebyshev.abs_primeCountAP_sub_logIntegral_le_of_psiAP_on_sqrt`. The lower endpoint and the
 correction for higher prime powers cost `O(√x)`. A polynomial gap for the exceptional zero makes
 this error small even relative to the depleted logarithmic-integral main term.
 
@@ -39,86 +39,6 @@ public section
 open Filter Real TauCeti.Real
 
 namespace Chebyshev
-
-private theorem mainTerms_at_lower_endpoint {q : ℕ} (u : ℝ) (hu : 4 ≤ u)
-    {β w : ℝ} (hβ : β ∈ Set.Icc (1 / 2 : ℝ) 1) (hw : |w| ≤ 1) :
-    let A := (u - w * (u ^ β / β)) / (q.totient : ℝ)
-    let B := (logIntegral u - w * logIntegral (u ^ β)) / (q.totient : ℝ)
-    A ≤ 3 * u ∧ 0 ≤ B ∧ B ≤ 2 * u / log 2 := by
-  intro A B
-  have hu₁ : 1 < u := by linarith
-  have hβ₀ : 0 < β := by linarith [hβ.1]
-  have hus : 2 ≤ u ^ β := calc
-    2 ≤ √u := le_sqrt_of_sq_le (by norm_num; exact hu)
-    _ = u ^ (1 / 2 : ℝ) := sqrt_eq_rpow u
-    _ ≤ _ := rpow_le_rpow_of_exponent_le hu₁.le hβ.1
-  have hup : u ^ β ≤ u := by simpa using rpow_le_rpow_of_exponent_le hu₁.le hβ.2
-  have hpow : u ^ β / β ≤ 2 * u := (div_le_iff₀ hβ₀).mpr
-    (hup.trans (by nlinarith only [hβ.1, show 0 ≤ u by linarith]))
-  have hw' := abs_le.mp hw
-  have hφ : 0 ≤ (q.totient : ℝ) := Nat.cast_nonneg _
-  have hdiv {b K : ℝ} (hK : 0 ≤ K) (h : b ≤ K) : b / q.totient ≤ K := by
-    rcases hφ.eq_or_lt with h₀ | h₀
-    · simpa [← h₀]
-    · have hφ₁ : (1 : ℝ) ≤ q.totient := by exact_mod_cast (by exact_mod_cast h₀ : 0 < q.totient)
-      exact (div_le_iff₀ h₀).mpr (h.trans (le_mul_of_one_le_right hK hφ₁))
-  have hLi := logIntegral_nonneg hus
-  refine ⟨hdiv (by positivity) ?_, div_nonneg ?_ hφ, hdiv (by positivity) ?_⟩
-  · linarith [mul_le_mul_of_nonneg_right (neg_le.mpr hw'.1) (by positivity : 0 ≤ u ^ β / β)]
-  · exact (by positivity [sub_nonneg.mpr hβ.2, (log_pos hu₁).le] :
-      0 ≤ u * (min 1 ((1 - β) * log u) / 2) / log u).trans
-      (mul_min_one_le_logIntegral_sub_mul_logIntegral_rpow hu₁ hβ.2 hus hw'.2)
-  · have hL₁ := logIntegral_le_sub_div_log_two hu₁
-    have hL₂ := (logIntegral_le_sub_div_log_two (one_lt_two.trans_le hus)).trans
-      (div_le_div_of_nonneg_right (sub_le_sub_right hup 2) (log_pos one_lt_two).le)
-    have hm : -w * logIntegral (u ^ β) ≤ logIntegral (u ^ β) :=
-      mul_le_of_le_one_left hLi (neg_le.mpr hw'.1)
-    rw [mul_div_assoc]
-    linarith [div_nonneg (by norm_num : (0 : ℝ) ≤ 2) (log_pos one_lt_two).le,
-      sub_div u 2 (log 2)]
-
-private theorem abs_primeCountAP_sub_logIntegral_le_of_psiAP_on_sqrt
-    {q : ℕ} (a : ZMod q) {x β w ε : ℝ} (hx : 4 ≤ √x)
-    (hβ : β ∈ Set.Icc (1 / 2 : ℝ) 1) (hw : |w| ≤ 1) (hε : 0 ≤ ε) :
-    let A := fun t : ℝ ↦ (t - w * (t ^ β / β)) / (q.totient : ℝ)
-    let B := fun t : ℝ ↦ (logIntegral t - w * logIntegral (t ^ β)) / (q.totient : ℝ)
-    (∀ t ∈ Set.Icc (√x) x, |psiAP q a t - A t| ≤ ε * A t) →
-    |(primeCountAP q a x : ℝ) - B x| ≤ ε * B x + (9 + (2 + 6 * ε) / log 2) * √x := by
-  intro A B hψ
-  have hs : 1 < √x := by linarith
-  have hx₀ : 0 < x := sqrt_pos.mp (by linarith)
-  have hsx : √x ≤ x := sqrt_le_self_iff.mpr (.inr (by nlinarith [sq_sqrt hx₀.le]))
-  have hφ (t b : ℝ) : t / (q.totient : ℝ) - w / q.totient * b = (t - w * b) / q.totient := by
-    ring
-  have htransfer := abs_primeCountAP_sub_logIntegral_le_of_psiAP q a hs hsx
-    (by linarith [hβ.1] : 0 < β) (α := (q.totient : ℝ)⁻¹) (c := w / q.totient)
-    (by simpa only [inv_mul_eq_div, hφ] using hψ)
-  simp only [inv_mul_eq_div, hφ] at htransfer
-  obtain ⟨hA, hB₀, hB⟩ := mainTerms_at_lower_endpoint (q := q) (√x) hx hβ hw
-  have hπ : (primeCountAP q a √x : ℝ) ≤ √x :=
-    (Nat.cast_le.mpr (primeCountAP_le_primeCounting q a √x)).trans
-      ((Nat.cast_le.mpr (Nat.primeCounting_le_self _)).trans (Nat.floor_le (sqrt_nonneg x)))
-  have hlog : log 2 ≤ log (√x) := log_le_log two_pos (by linarith)
-  have hlog₀ : 0 < log 2 := log_pos one_lt_two
-  have hb : (ε * A (√x)) / log (√x) ≤ (ε * (3 * √x)) / log 2 :=
-    (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hA hε) (hlog₀.le.trans hlog)).trans
-      (div_le_div_of_nonneg_left (by positivity) hlog₀ hlog)
-  have hp : (2 * √x * log x) / log (√x) = 4 * √x := by
-    rw [log_sqrt hx₀.le]
-    field_simp [ne_of_gt (log_pos (hs.trans_le hsx))]
-    ring
-  have hBu : 0 ≤ B (√x) := hB₀
-  have he : |(primeCountAP q a √x : ℝ) - B (√x)| ≤ (primeCountAP q a √x : ℝ) + B (√x) := by
-    simpa only [abs_of_nonneg (Nat.cast_nonneg (α := ℝ) (primeCountAP q a √x)), abs_of_nonneg hBu]
-      using abs_sub (primeCountAP q a √x : ℝ) (B (√x))
-  have hdiff : ε * (B x - B (√x)) ≤ ε * B x := by gcongr; exact sub_le_self _ hB₀
-  calc
-    _ ≤ (√x + 2 * √x / log 2) + ε * B x + 2 * ((ε * (3 * √x)) / log 2 + 4 * √x) := by
-      refine htransfer.trans ?_
-      rw [mul_div_assoc, add_div, hp]
-      dsimp only [A, B] at *
-      linarith only [he, hB, hπ, hb, hdiff]
-    _ = _ := by ring
 
 private theorem linnikDecay_le_of_sqrt_le {q x c t : ℝ} (hq : 1 < q) (hx : 1 ≤ x)
     (hc : 0 ≤ c) (ht : √x ≤ t) :
@@ -195,15 +115,15 @@ theorem exists_abs_primeCountAP_sub_logIntegral_le_linnik_of_psiAP
   have hexp : exp (-√(log x)) ≤ D := by
     refine (exp_le_exp.mpr ?_).trans (le_add_of_nonneg_left (exp_pos _).le)
     linarith only [mul_le_mul_of_nonneg_right (min_le_left 1 (c / 2)) (sqrt_nonneg (log x))]
+  have hCD : C * D / q.totient ≤ C * 2 := (div_le_self (by positivity)
+    (by exact_mod_cast q.totient_pos.2 (by omega))).trans (mul_le_mul_of_nonneg_left hD₂ hC)
   calc
-    _ ≤ (C * D) * B + (9 + (2 + 6 * (C * D)) / log 2) * √x := herror
+    _ ≤ (C * D) * B + (9 + (2 + 6 * (C * D / q.totient)) / log 2) * √x := herror
     _ ≤ (C * D) * B + (9 + (2 + 12 * C) / log 2) * (K * D * B) := by
       have hcoef : 0 ≤ 9 + (2 + 12 * C) / log 2 := by positivity [log_pos one_lt_two]
       refine add_le_add le_rfl (mul_le_mul ?_ ?_ (sqrt_nonneg x) hcoef)
-      · exact add_le_add le_rfl (div_le_div_of_nonneg_right
-          (by linarith only [mul_le_mul_of_nonneg_left hD₂ hC]) (log_pos one_lt_two).le)
-      · exact herr.trans (mul_le_mul_of_nonneg_right
-          (mul_le_mul_of_nonneg_left hexp hK.le) hB)
+      · gcongr _ + (_ + ?_) / _; linarith only [hCD]
+      · exact herr.trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hexp hK.le) hB)
     _ = _ := by ring
 
 /-- In a progression with a relative prime-counting estimate of Linnik type, the lower bound
