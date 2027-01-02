@@ -191,8 +191,8 @@ theorem mem_subcurrentEvent_symmDiff_iff {n : Current V} {x y : V} :
     rw [← sum_nat_mod]
 
 /-- Let `m` and `n` be random currents with `m ≤ n` almost surely, such that `m` almost surely has
-the sources `A`, and let `x ∈ A`. As `m` joins `x` to another source, the measures of the events that
-`n` joins `x` to `y`, for `y ∈ A` other than `x`, add up to at least the total mass. -/
+the sources `A`, and let `x ∈ A`. As `m` joins `x` to another source, the measures of the events
+that `n` joins `x` to `y`, for `y ∈ A` other than `x`, add up to at least the total mass. -/
 theorem measure_univ_le_sum_measure_subcurrentEvent {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     {m n : Ω → Current V} {A : Finset V} (hm : ∀ᵐ ω ∂μ, sources (m ω) = A)
     (hmn : ∀ᵐ ω ∂μ, m ω ≤ n ω) {x : V} (hx : x ∈ A) :
