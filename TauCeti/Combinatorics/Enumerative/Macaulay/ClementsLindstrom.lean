@@ -20,7 +20,8 @@ least as large. This is the
 Clements–Lindström theorem. Without bounds it is Macaulay's combinatorial theorem, from which the
 Hilbert function of a homogeneous ideal of a polynomial ring is seen to be that of a lex ideal.
 With all bounds equal to `2` the monomials are the squarefree ones, that is, the `d`-subsets of the
-variables, and it is the Kruskal–Katona theorem for upper shadows.
+variables, and it is the Kruskal–Katona theorem for upper shadows, which is stated for
+families of sets in `TauCeti.Combinatorics.Enumerative.Macaulay.KruskalKatona`.
 
 Some condition on the bounds is needed: for two variables with bounds `3` and `2`, the lex segment
 `{X 0}` has the two products `X 0 ^ 2` and `X 0 * X 1` below the bounds, and `{X 1}` has only
