@@ -264,8 +264,8 @@ private theorem finrank_quotient_range_loopOperator_le :
           (AddCircle.periodic_comp_coe S) 1)) := by
   have hindex := index_loopOperator T S
   rw [ContinuousLinearMap.index_eq_finrank_sub, sub_eq_zero, Nat.cast_inj] at hindex
-  rw [← hindex, ← finrank_ker_twistedLinearOperator_eq_finrank_quotient_range _ _ hT.out
-    one_ne_zero, (LinearMap.kerEquivOfRegular (toH0_comp_twistedLinearOperator T S)
+  rw [← hindex, ← finrank_ker_twistedLinearOperator_eq_finrank_quotient_range _ _ hT.out.ne',
+    (LinearMap.kerEquivOfRegular (toH0_comp_twistedLinearOperator T S)
       (toH1_injective T) (toH0_injective T) (mem_range_toH1 T S)).finrank_eq]
 
 private theorem sup_range_eq_top :
@@ -327,7 +327,7 @@ def quotientRangeLoopOperatorEquiv :
       (mem_range_toH1 T S) (sup_range_eq_top T S)).symm.trans
     (quotientRangeTwistedLinearOperatorEquiv (AddCircle.continuous_comp_coe S)
       (AddCircle.periodic_comp_coe S)
-      hT.out one_ne_zero)).trans
+      hT.out.ne' one_ne_zero)).trans
     (Submodule.quotEquivOfEq _ _ (by rw [one_smul]))
 
 /-- On the class of a continuous loop `f`, `TauCeti.CircleSobolev.quotientRangeLoopOperatorEquiv`
@@ -652,7 +652,7 @@ theorem isDetLineCoherentOn_detLineLoopOperatorEquiv_symm (s : Set X) (hM : Cont
   -- A right inverse of the endpoint map at `x₀` gives the stabilizers.
   obtain ⟨r, hr⟩ := LinearMap.exists_rightInverse_of_surjective
     (twistedEndpoint (AddCircle.continuous_comp_coe (M x₀)) T 1)
-    (LinearMap.range_eq_top.2 (twistedEndpoint_surjective _ hT.out one_ne_zero))
+    (LinearMap.range_eq_top.2 (twistedEndpoint_surjective _ hT.out.ne' one_ne_zero))
   -- The chart data are continuous on `s`: restrict the family to the subtype `s`.
   have hA : ContinuousOn (fun x ↦ returnEnd T (M x)) s :=
     continuousOn_iff_continuous_domRestrict.2
