@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Idempotent
 public import Mathlib.Algebra.Group.Opposite
 public import Mathlib.Algebra.Group.Prod
 public import Mathlib.Data.Set.Finite.Basic
+import TauCeti.Algebra.Group.Pow
 
 /-!
 # Idempotents
@@ -32,7 +33,8 @@ so every multiplicative map fixing `m` fixes `u` and `v`
 (`TauCeti.map_eq_self_and_map_eq_self_of_mul_eq_of_mul_eq`).
 
 If `x ^ n = x` in a monoid, then `x ^ (n - 1)` is idempotent
-(`TauCeti.isIdempotentElem_pow_sub_one_of_pow_eq_self`).
+(`TauCeti.isIdempotentElem_pow_sub_one_of_pow_eq_self`); if `x ^ k = x ^ (k + 1)`, then `x ^ k` is
+idempotent (`TauCeti.isIdempotentElem_pow_of_pow_eq_pow_succ`).
 
 If the families `f` and `g` differ from a family of idempotents `e` at finitely many places, so does
 their product `f * g` (`Set.Finite.mul_ne_of_isIdempotentElem`).
@@ -120,6 +122,11 @@ theorem isIdempotentElem_pow_sub_one_of_pow_eq_self {M : Type*} [Monoid M] {x : 
   · simpa using IsIdempotentElem.one
   · rw [IsIdempotentElem, ← pow_add, Nat.add_sub_cancel,
       show k + 1 + (k + 1) = k + 2 + k by omega, pow_add, h, ← pow_succ']
+
+/-- If `x ^ k = x ^ (k + 1)` in a monoid, then `x ^ k` is idempotent. -/
+theorem isIdempotentElem_pow_of_pow_eq_pow_succ {M : Type*} [Monoid M] {x : M} {k : ℕ}
+    (hx : x ^ k = x ^ (k + 1)) : IsIdempotentElem (x ^ k) := by
+  rw [IsIdempotentElem, ← pow_add, pow_eq_pow_of_pow_succ_eq_pow hx.symm (Nat.le_add_right k k)]
 
 section CommSemigroup
 

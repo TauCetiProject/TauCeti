@@ -8,13 +8,14 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Rank
 
 /-!
-# Finite and zero rank in `ℕ∞` of a matrix
+# Finite and zero rank of a matrix
 
 Over a semiring with the strong rank condition, a matrix with a finite column index type or a
 finite row index type has finite rank in `ℕ∞`. These facts follow from the Mathlib bounds
 `Matrix.eRank_le_card_width` and `Matrix.eRank_le_card_height`. Over a domain, only the zero matrix
 has rank zero in `ℕ∞`, for index types of any size; for the rank in `ℕ`, this holds among the
-matrices of finite rank in `ℕ∞`.
+matrices of finite rank in `ℕ∞`. Over any commutative semiring, a matrix annihilated by a nonzero
+scalar has cardinal rank (and hence rank) zero.
 
 ## Main statements
 
@@ -23,6 +24,8 @@ matrices of finite rank in `ℕ∞`.
 * `Matrix.eRank_eq_zero_iff`: over a domain, `A.eRank = 0` exactly when `A = 0`.
 * `Matrix.rank_eq_zero_iff_of_eRank_ne_top`: over a domain, if `A.eRank ≠ ⊤`, then `A.rank = 0`
   exactly when `A = 0`.
+* `Matrix.cRank_eq_zero_of_smul_eq_zero` and `Matrix.rank_eq_zero_of_smul_eq_zero`: over a
+  commutative semiring, if `a ≠ 0` and `a • A = 0`, then `A.cRank = 0` and `A.rank = 0`.
 -/
 
 public section
@@ -60,5 +63,25 @@ finitely many rows (`Matrix.eRank_ne_top_of_finite_height`). -/
 theorem rank_eq_zero_iff_of_eRank_ne_top [Ring R] [IsDomain R] {A : Matrix m n R}
     (hA : A.eRank ≠ ⊤) : A.rank = 0 ↔ A = 0 := by
   rw [← eRank_toNat_eq_rank, ENat.toNat_eq_zero, or_iff_left hA, eRank_eq_zero_iff]
+
+/-- Over a commutative semiring, if a nonzero scalar annihilates a matrix (`a • A = 0`), then its
+cardinal rank is zero. -/
+theorem cRank_eq_zero_of_smul_eq_zero [CommSemiring R] {A : Matrix m n R} {a : R}
+    (ha : a ≠ 0) (hA : a • A = 0) : A.cRank = 0 := by
+  refine Module.rank_eq_zero_of_not_faithfulSMul fun hf ↦ ha (hf.eq_of_smul_eq_smul fun v ↦ ?_)
+  refine Subtype.ext ?_
+  simp only [Submodule.coe_smul_of_tower, zero_smul]
+  refine Submodule.span_induction (p := fun w _ ↦ a • w = 0) ?_ (smul_zero a)
+    (fun x y _ _ hx hy ↦ by rw [smul_add, hx, hy, add_zero])
+    (fun c x _ hx ↦ by rw [smul_comm, hx, smul_zero]) v.property
+  rintro _ ⟨j, rfl⟩
+  ext i
+  simpa [col_apply] using congrFun (congrFun hA i) j
+
+/-- Over a commutative semiring, if a nonzero scalar annihilates a matrix (`a • A = 0`), then its
+rank is zero. -/
+theorem rank_eq_zero_of_smul_eq_zero [CommSemiring R] {A : Matrix m n R} {a : R}
+    (ha : a ≠ 0) (hA : a • A = 0) : A.rank = 0 := by
+  rw [← cRank_toNat_eq_rank, cRank_eq_zero_of_smul_eq_zero ha hA, map_zero]
 
 end Matrix
