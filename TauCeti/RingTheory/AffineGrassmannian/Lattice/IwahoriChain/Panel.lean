@@ -231,13 +231,8 @@ theorem HasChainPosition.eq_of_forall_ne
     simp only [SemidirectProduct.inv_right, ← Perm.inv_def, inv_inv, hinv,
       ← Perm.inv_eq_iff_eq.1 hkl.1, ← Perm.inv_eq_iff_eq.1 hkl.2] at hw'
     rw [hkl.1, hkl.2, ite_eq_right (lt_irrefl _)]
-    by_cases hlk : l < k
-    · refine (pow_dvd_pow ξ (n := 1) ?_).trans ?_
-      · split_ifs at hw' ⊢ <;> omega
-      · rw [pow_one, ← Ideal.mem_span_singleton]
-        exact mem_upperTriangularCongruenceSubgroup_iff.1 hx hlk
-    · refine (pow_dvd_pow ξ (n := 0) ?_).trans (by simp)
-      split_ifs at hw' ⊢ <;> omega
+    refine pow_toNat_dvd_apply_of_mem_upperTriangularCongruenceSubgroup hx ?_
+    split_ifs at hw' ⊢ <;> omega
   · -- Every other entry is constrained at least as much by another member.
     obtain ⟨i, hi, h⟩ := exists_ne_ite_lt_sub_ite_lt_le hkl
     exact (pow_dvd_pow ξ (by omega)).trans ((key i).1 (hΛ i hi) k l)
@@ -317,11 +312,8 @@ private theorem forall_map_smul_iwahoriWeylLift_smul_standardChain_eq_iff (hn : 
       obtain hlt | hlt := hab.lt_or_gt <;>
         simpa [hab, hab.symm, hlt, hlt.not_gt, pow_two] using h
     · -- Every other entry is constrained at most as much as by `hx`.
-      by_cases hlk : l < k
-      · refine (pow_dvd_pow ξ (n := 1) (by split_ifs <;> omega)).trans ?_
-        rw [pow_one, ← Ideal.mem_span_singleton]
-        exact mem_upperTriangularCongruenceSubgroup_iff.1 hx hlk
-      · refine (pow_dvd_pow ξ (n := 0) (by split_ifs <;> omega)).trans (by simp)
+      refine pow_toNat_dvd_apply_of_mem_upperTriangularCongruenceSubgroup hx ?_
+      split_ifs <;> omega
 
 /-- **The chains in the relative position of a simple reflection to `g L`** are the chains
 `g x_t(c) m_s L` for `c ∈ B`, for the root subgroup `x_t` of a simple affine root and its simple
@@ -483,9 +475,12 @@ theorem affineSimpleTransvection_mul_smul_standardChain_le
     refine ⟨w k + w b * r, ?_⟩
     obtain rfl : d = c + ξ * r := by rw [← hr]; ring
     by_cases hkb : k < b
-    · simp [hkb, hab, hab.symm]
+    · simp only [hkb, hab, hab.symm, ite_true, ite_false, lt_self_iff_false, le_refl, sub_zero,
+        zero_sub, add_zero, neg_add_cancel, zpow_zero, zpow_one, Units.val_one, IsUnit.unit_spec,
+        one_mul, map_add, map_mul]
       ring
-    · simp [hkb, hab, hab.symm]
+    · simp only [hkb, hab, hab.symm, ite_true, ite_false, lt_self_iff_false, le_refl, sub_zero,
+        zero_sub, add_zero, zpow_one, _root_.zpow_neg, IsUnit.unit_spec, map_add, map_mul]
       linear_combination (algebraMap B K (w b) *
         (algebraMap B K c + algebraMap B K ξ * algebraMap B K r)) * hu
   rw [Function.update_of_ne hka]
@@ -496,7 +491,7 @@ theorem affineSimpleTransvection_mul_smul_standardChain_le
   · refine ⟨w k - w b * v' k, ?_⟩
     have : a < k ↔ a ≤ k := ⟨le_of_lt, fun h ↦ h.lt_of_ne hka.symm⟩
     rw [hwk, hvk]
-    simp [this, hka, hkb]
+    simp only [this, hka, hkb, ite_false, sub_zero, zero_add, map_sub, map_mul]
     ring
 
 /-- Let `n ≠ 0`, and let `(a, b)` be the position of a simple affine root. The entries `(a, a)` and
