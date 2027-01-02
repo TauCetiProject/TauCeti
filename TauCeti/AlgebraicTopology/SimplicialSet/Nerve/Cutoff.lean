@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Cochains.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Basic
 public import TauCeti.CategoryTheory.Category.QuiverTotal
+public import TauCeti.CategoryTheory.FiberedCategory.Covering
 import Mathlib.Algebra.FiniteSupport.Basic
 import TauCeti.Algebra.BigOperators.Finprod
 
@@ -353,7 +354,7 @@ section Restriction
 /-! ### Naturality for functors bijective on arrows with a given target -/
 
 variable {D : Type w} [Category.{w} D] {Φ : D ⥤ C}
-  (hΦ : ∀ y : D, Function.Bijective (Φ.toPrefunctor.costar y))
+  (hΦ : Φ.IsRightCovering)
 include hΦ
 
 omit [IsGroupoid C]
@@ -361,7 +362,8 @@ omit [IsGroupoid C]
 /-- A cutoff pulls back to a cutoff along a functor bijective on the arrows with a given
 target. -/
 theorem finsum_costar_comp_eq_one (y : D) : ∑ᶠ b : Quiver.Costar y, (c ∘ Φ.obj) b.1 = 1 :=
-  (finsum_comp (g := fun b : Quiver.Costar (Φ.obj y) ↦ c b.1) _ (hΦ y)).trans (hc _)
+  (finsum_comp (g := fun b : Quiver.Costar (Φ.obj y) ↦ c b.1) _
+    (Φ.isRightCovering_iff_bijective_costar.mp hΦ y)).trans (hc _)
 
 omit hc hΦ in
 /-- Pulling back cochains along the functor `Φ` evaluates them on the images of strings. -/
@@ -382,7 +384,8 @@ theorem cutoffPrepend_comp_mapComposableArrows (n : ℕ) (φ : ComposableArrows 
   unfold cutoffPrepend
   refine Eq.trans (finsum_congr fun b ↦ ?_) (finsum_comp
     (g := fun b : Quiver.Costar (Φ.obj σ.left) ↦
-      c b.1 • φ (((Φ.mapComposableArrows n).obj σ).precomp b.2)) _ (hΦ σ.left))
+      c b.1 • φ (((Φ.mapComposableArrows n).obj σ).precomp b.2)) _
+      (Φ.isRightCovering_iff_bijective_costar.mp hΦ σ.left))
   simp only [Function.comp_apply, Functor.mapComposableArrows_obj_precomp]
   -- `Φ.toPrefunctor.costar` sends `⟨y, b⟩` to `⟨Φ.obj y, Φ.map b⟩` by definition.
   rfl
