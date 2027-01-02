@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Grothendieck
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Submodule
 public import TauCeti.CategoryTheory.Preadditive.VonNeumannRegular
 
@@ -22,7 +23,9 @@ import TauCeti.CategoryTheory.Preadditive.ModCat.VonNeumannRegular
 every countably generated submodule of a projective module is projective
 (`TauCeti.ModCat.Submodule.projective_toModCat_iSup_spanSingleton`). For a ring, this says that
 countably generated left ideals of a von Neumann regular ring, and more generally countably
-generated submodules of its projective modules, are projective.
+generated submodules of its projective modules, are projective. In terms of subobjects, the union
+`⨆ i, imageSubobject (g i)` of the images of countably many maps `g i : Hom(-, Y i) ⟶ P` from
+representable modules is projective (`TauCeti.ModCat.projective_iSup_imageSubobject`).
 
 The proof reduces to a countable free module. A projective module `P` is a retract of a coproduct
 `∐ⱼ Hom(-, Zⱼ)` of representables (`TauCeti.ModCat.exists_retract_coproduct_yoneda`), and each of
@@ -83,3 +86,23 @@ theorem projective_toModCat_iSup_spanSingleton [EssentiallySmall.{v} C]
   exact hg ▸ projective_toModCat_range g
 
 end TauCeti.ModCat.Submodule
+
+namespace TauCeti.ModCat
+
+variable {C : Type u} [Category.{v} C] [Preadditive C]
+
+/-- **Kaplansky's theorem** for subobjects: over an essentially small von Neumann regular
+preadditive category, the union of the images of countably many maps from representable modules to
+a projective module is projective. -/
+theorem projective_iSup_imageSubobject [EssentiallySmall.{v} C] [IsVonNeumannRegularCategory C]
+    {P : ModCat.{v} C} [Projective P] {ι : Type*} [Countable ι] {Y : ι → C}
+    (g : ∀ i, (yoneda C).obj (Y i) ⟶ P) :
+    Projective ((⨆ i, imageSubobject (g i) : Subobject P) : ModCat.{v} C) := by
+  have h : ⨆ i, imageSubobject (g i) =
+      Submodule.orderIsoSubobject P (⨆ i, Submodule.spanSingleton (yonedaHomEquiv (g i))) := by
+    simp only [OrderIso.map_iSup, ← Submodule.range_yoneda, Submodule.orderIsoSubobject_range]
+  rw [h, Submodule.orderIsoSubobject_apply]
+  have := Submodule.projective_toModCat_iSup_spanSingleton fun i ↦ yonedaHomEquiv (g i)
+  exact Projective.of_iso (Subobject.underlyingIso _).symm this
+
+end TauCeti.ModCat

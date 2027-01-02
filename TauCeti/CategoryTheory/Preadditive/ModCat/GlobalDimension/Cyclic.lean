@@ -19,7 +19,10 @@ dimension at most `n` (`TauCeti.ModCat.globalDimension_le_iff_cyclic`). For modu
 ring this is Auslander's bound of the global dimension by the cyclic modules `R ⧸ I`, stated as
 `ModuleCat.hasProjectiveDimensionLE_of_quotients`.
 
-The criterion also computes global dimension as the supremum over cyclic modules.
+The criterion also computes global dimension as the supremum over cyclic modules, and shows that
+the global dimension is at most `n + 1` exactly when every subobject of a representable has
+projective dimension at most `n`
+(`TauCeti.ModCat.globalDimension_le_succ_iff_forall_hasProjectiveDimensionLE`).
 It assumes that `ModCat.{v} C` has enough injectives, as happens when `C` is essentially small
 in the universe `v` and `ModCat.{v} C` is Grothendieck abelian.
 
@@ -81,5 +84,20 @@ theorem globalDimension_eq_iSup_cyclic [EnoughInjectives (ModCat.{v} C)] :
       exact (globalDimension_le_iff_cyclic C n).2 fun X I ↦
         (projectiveDimension_le_iff _ n).1
           ((le_iSup₂ (f := d) X I).trans h.le)
+
+/-- If `ModCat.{v} C` has enough injectives, its global dimension is at most `n + 1` exactly when
+every subobject of every representable module has projective dimension at most `n`: the cyclic
+module `Hom(-, X) ⧸ I` has projective dimension at most `n + 1` exactly when the kernel `I` of
+the quotient map from the projective module `Hom(-, X)` has projective dimension at most `n`. -/
+theorem globalDimension_le_succ_iff_forall_hasProjectiveDimensionLE
+    [EnoughInjectives (ModCat.{v} C)] (n : ℕ) :
+    Abelian.globalDimension (ModCat.{v} C) ≤ (n + 1 : ℕ) ↔
+      ∀ (X : C) (I : Subobject ((yoneda C).obj X)),
+        HasProjectiveDimensionLE (I : ModCat.{v} C) n := by
+  rw [globalDimension_le_iff_cyclic]
+  refine forall₂_congr fun X I ↦ ?_
+  have hS : (ShortComplex.mk I.arrow (cokernel.π I.arrow) (cokernel.condition _)).ShortExact :=
+    { exact := ShortComplex.exact_cokernel _ }
+  exact hS.hasProjectiveDimensionLT_X₃_iff n (inferInstanceAs (Projective ((yoneda C).obj X)))
 
 end TauCeti.ModCat
