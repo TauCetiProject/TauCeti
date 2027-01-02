@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.Conformal
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.FiberChart
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.FiberCoordinate
 import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.AlongMap
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
 
 /-!
 # Charts along a map with uniform coefficients for the Floer equation
@@ -36,8 +37,15 @@ In the namespace `TauCeti.SmoothTwoForm.IsFloerChart`:
 
 * `congr`: only the values of `u` on `U` matter.
 * `contDiffOn_of_apply_eq`: the coordinate of a `Cⁿ` map in the chart is `Cⁿ` for `1 ≤ n ≤ ∞`.
-* `fiberChartStructure_zero`: along `u` the structure in the chart is multiplication by `i`.
-* `floerOperator_eq_zero`: if `u` solves the Floer equation, then so does the zero section.
+* `tendsto_apply`: where `u` converges to a point, so does the chart at vectors tending to `0`.
+* `fiberChartStructure_zero`: along `u` the structure in the chart is multiplication by `i`, so it
+  has norm at most one (`norm_fiberChartStructure_zero_le`).
+* `isComplexLinearMap_perturbedMFDeriv_iff_orthonormalJet`: the Floer equation for `Φ(·, ξ)` as a
+  quasilinear first-order equation for `ξ`.
+* `exists_isOpen_forall_exists_add_eq_zero`: the solutions uniformly near `u` are the
+  maps `Φ(·, ξ)` for small solutions `ξ` of this equation.
+* `floerOperator_eq_zero`: if `u` solves the Floer equation, then so does the zero section, and the
+  rescaled zeroth-order term vanishes there (`smul_fiberChartZerothOrder_zero`).
 * `floerFrameConformalJetCoeff_eq`: if `σ` is nondegenerate, then along a solution `u` of the Floer
   equation the coefficients of the linearized operator are those of the linearization of the
   equation in the chart.
@@ -46,10 +54,11 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 * `exists_isFloerChart_of_forall_norm_iteratedFDeriv_le`: for smooth data `(K, J)`, nondegenerate
   `σ`, a smooth Riemannian metric on the compact manifold `M`, and a smooth complex linear frame `χ`
-  along `u` which is uniformly bounded below, the exponential chart `Φ z y = exp_{u z} (χ z y)` is
-  such a chart if in addition, on a ball `B(0, r)` whose radius does not depend on `z ∈ U`, the map
-  `Φ z` is defined and injective, with invertible derivatives, and the coefficients of the equation
-  are `C²` in the fibre, with fibre derivatives of order at most two bounded uniformly over `U`.
+  along `u` which is uniformly bounded above and below, the exponential chart
+  `Φ z y = exp_{u z} (χ z y)` is such a chart if in addition, on a ball `B(0, r)` whose radius does
+  not depend on `z ∈ U`, the map `Φ z` is defined and injective, with invertible derivatives, and
+  the coefficients of the equation are `C²` in the fibre, with fibre derivatives of order at most
+  two bounded uniformly over `U`.
 
 ## References
 
@@ -84,6 +93,8 @@ the ball `B(0, r)` for the Floer data `(K, J)` if
 * `Φ z 0 = u z`, and `Φ` is smooth on `U × B(0, r)`, injective with invertible derivatives on every
   fibre, and for every `ε > 0` the map `Φ z` reaches from `B(0, ε)` every `x` with `(u z, x) ∈ D`,
   for a neighbourhood `D` of the diagonal of `M` that does not depend on `z`;
+* conversely, for every neighbourhood `D` of the diagonal of `M` there is `ε > 0`, independent of
+  `z`, such that `(u z, Φ z y) ∈ D` for all `y ∈ B(0, ε)`;
 * the derivative of `Φ z` at `0` is complex linear from `F` to `(T_{u z} M, J z)`;
 * in the chart, the structure `J` (`TauCeti.Floer.fiberChartStructure`) and the zeroth-order term of
   the Floer equation (`TauCeti.SmoothTwoForm.fiberChartZerothOrder`), rescaled to the orthonormal
@@ -109,6 +120,9 @@ structure IsFloerChart (σ : SmoothTwoForm I M) (U : Set (ℝ × ℝ)) (ρ : ℝ
   is uniform over `U`. -/
   exists_isOpen : ∀ ε > 0, ∃ D : Set (M × M), IsOpen D ∧ (∀ x, (x, x) ∈ D) ∧
     ∀ z ∈ U, ∀ x, (u z, x) ∈ D → ∃ y ∈ ball 0 ε, Φ z y = x
+  /-- Small balls around the origin of the fibre have values near `u`, uniformly over `U`. -/
+  exists_pos_forall_mem : ∀ D : Set (M × M), IsOpen D → (∀ x, (x, x) ∈ D) →
+    ∃ ε > 0, ∀ z ∈ U, ∀ y ∈ ball 0 ε, (u z, Φ z y) ∈ D
   /-- The frame of the chart along `u` carries `i` to `J`. -/
   apply_I_smul : ∀ z ∈ U, ∀ v,
     J z (Φ z 0) (fiberChartFrame I Φ z 0 v) = fiberChartFrame I Φ z 0 (Complex.I • v)
@@ -133,6 +147,9 @@ theorem IsFloerChart.congr {σ : SmoothTwoForm I M} {U : Set (ℝ × ℝ)} {ρ :
   exists_isOpen ε hε := by
     obtain ⟨D, hD, hdiag, hDΦ⟩ := hΦ.exists_isOpen ε hε
     exact ⟨D, hD, hdiag, fun z hz x hx ↦ hDΦ z hz x (by rwa [h hz])⟩
+  exists_pos_forall_mem D hD hdiag := by
+    obtain ⟨ε, hε, h'⟩ := hΦ.exists_pos_forall_mem D hD hdiag
+    exact ⟨ε, hε, fun z hz y hy ↦ h hz ▸ h' z hz y hy⟩
 
 end Definition
 
@@ -172,6 +189,24 @@ theorem IsFloerChart.contDiffOn_of_apply_eq
   · filter_upwards [hU.mem_nhds hz] with w hw
     exact ⟨⟨hw, (hξ w hw).1⟩, (hξ w hw).2⟩
 
+omit [FiniteDimensional ℂ F] in
+/-- **Convergence in a chart.** Let `M` be regular and let `c` be points of `U` along which `u`
+converges to `y`. Then the values of the chart along `u` at `c` and at vectors `g` tending to `0`
+converge to `y` too. -/
+theorem IsFloerChart.tendsto_apply [RegularSpace M] (hΦ : IsFloerChart σ U ρ K J u Φ r)
+    {α : Type*} {l : Filter α} {c : α → ℝ × ℝ} {g : α → F} {y : M} (hc : ∀ᶠ a in l, c a ∈ U)
+    (hu : Tendsto (fun a ↦ u (c a)) l (𝓝 y)) (hg : Tendsto g l (𝓝 0)) :
+    Tendsto (fun a ↦ Φ (c a) (g a)) l (𝓝 y) := by
+  refine tendsto_nhds.2 fun W hW hy ↦ ?_
+  obtain ⟨V, hV, hVc, hVW⟩ := exists_mem_nhds_isClosed_subset (hW.mem_nhds hy)
+  obtain ⟨ε, hε, h⟩ := hΦ.exists_pos_forall_mem (univ ×ˢ W ∪ Vᶜ ×ˢ univ)
+    ((isOpen_univ.prod hW).union (hVc.isOpen_compl.prod isOpen_univ)) fun x ↦ by
+      by_cases hx : x ∈ V
+      · exact .inl ⟨mem_univ _, hVW hx⟩
+      · exact .inr ⟨hx, mem_univ _⟩
+  filter_upwards [hc, hu hV, hg (ball_mem_nhds 0 hε)] with a ha hua hga
+  exact (h _ ha _ hga).elim (fun h ↦ h.2) fun h ↦ absurd hua h.1
+
 /-- Along `u` the structure of the chart is multiplication by `i`. -/
 theorem IsFloerChart.fiberChartStructure_zero
     (hΦ : IsFloerChart σ U ρ K J u Φ r) {z : ℝ × ℝ} (hz : z ∈ U) :
@@ -179,6 +214,14 @@ theorem IsFloerChart.fiberChartStructure_zero
       (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap :=
   (fiberChartStructure_eq_iff _ (hΦ.isInvertible z hz 0 (mem_ball_self hΦ.pos))).2 fun v ↦
     (hΦ.apply_I_smul z hz v).trans (by simp)
+
+omit [FiniteDimensional ℂ F] in
+/-- Along `u` the structure of the chart has norm at most one. -/
+theorem IsFloerChart.norm_fiberChartStructure_zero_le (hΦ : IsFloerChart σ U ρ K J u Φ r)
+    (z : ℝ × ℝ) (hz : z ∈ U) :
+    ‖fiberChartStructure (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap) Φ z 0‖ ≤ 1 :=
+  norm_fiberChartStructure_le_one (hΦ.isInvertible z hz 0 (mem_ball_self hΦ.pos))
+    (hΦ.apply_I_smul z hz)
 
 omit [FiniteDimensional ℂ F] in
 /-- The Floer operator vanishes at the zero section of a chart along a solution `u` of the Floer
@@ -200,6 +243,21 @@ theorem IsFloerChart.floerOperator_eq_zero (hΦ : IsFloerChart σ U ρ K J u Φ 
           (fun z : ℝ × ℝ ↦ (z, (0 : F))) z).mdifferentiableAt
   rw [← σ.floerOperator_congr_of_eventuallyEq _ _ _ hΦu,
     (σ.floerOperator_eq_zero_iff J _ _ (hd.congr_of_eventuallyEq hΦu)).2 (hu z hz), map_zero]
+
+omit [FiniteDimensional ℂ F] in
+/-- The zeroth-order term of a chart along a solution `u` of the Floer equation, rescaled by the
+weight, vanishes at the zero section. -/
+theorem IsFloerChart.smul_fiberChartZerothOrder_zero (hΦ : IsFloerChart σ U ρ K J u Φ r)
+    (hU : IsOpen U)
+    (hu : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+      (σ.perturbedMFDeriv (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
+    (z : ℝ × ℝ) (hz : z ∈ U) :
+    (√(ρ z))⁻¹ • σ.fiberChartZerothOrder (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) Φ z 0 = 0 :=
+  σ.smul_fiberChartZerothOrder_eq_zero (hΦ.isInvertible z hz 0 (mem_ball_self hΦ.pos))
+    (hΦ.floerOperator_eq_zero hU hu z hz) _
 
 /-- Let `σ` be nondegenerate, let `K` be of class `C²` and `J` of class `C¹` over the open set `U`,
 and let `u` solve the Floer equation on `U`. Then the coefficients of the linearized Floer operator
@@ -241,6 +299,67 @@ theorem IsFloerChart.floerFrameConformalJetCoeff_eq
       (hσ.mdifferentiableAt_hamiltonianVectorField_perturbation (hK z hz _ 1))
       (hσ.mdifferentiableAt_hamiltonianVectorField_perturbation (hK z hz _ Complex.I))
       (hΦ.floerOperator_eq_zero hU hu z hz)]
+
+omit [FiniteDimensional ℂ F] in
+/-- **The Floer equation in a chart.** Over an open set `U` on which the weight `ρ` is positive, let
+`ξ` be differentiable at `z ∈ U` with value in the ball of a chart `Φ` along `u`. Then `Φ(·, ξ)`
+solves the Floer equation at `z` if and only if the orthonormal jet `(ξ, ξ₁, ξ₂)` of `ξ` satisfies
+`ξ₁ + A(z, ξ) ξ₂ + ρ^(-1/2) G(z, ξ) = 0` there, where `A` and `G` are the structure and the
+zeroth-order term of the chart. -/
+theorem IsFloerChart.isComplexLinearMap_perturbedMFDeriv_iff_orthonormalJet
+    (hΦ : IsFloerChart σ U ρ K J u Φ r) (hU : IsOpen U) {z : ℝ × ℝ} (hz : z ∈ U) (hρ : 0 < ρ z)
+    {ξ : ℝ × ℝ → F} (hξ : DifferentiableAt ℝ ξ z) (hξr : ξ z ∈ ball 0 r) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (Φ z (ξ z)))
+        (σ.perturbedMFDeriv (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) (fun z ↦ Φ z (ξ z)) z).toLinearMap ↔
+      (orthonormalJet ρ ξ z).2.1 + fiberChartStructure
+          (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap) Φ z (ξ z)
+            (orthonormalJet ρ ξ z).2.2 +
+        (√(ρ z))⁻¹ • σ.fiberChartZerothOrder (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap)
+          (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) Φ z (ξ z) = 0 := by
+  have hd : MDifferentiableAt 𝓘(ℝ, (ℝ × ℝ) × F) I (uncurry Φ) (z, ξ z) :=
+    (hΦ.contMDiffOn.contMDiffAt ((hU.prod isOpen_ball).mem_nhds ⟨hz, hξr⟩)).mdifferentiableAt
+      (by simp)
+  rw [← σ.floerOperator_fiberChart_eq_zero_iff_orthonormalJet _ _ _ hρ hd
+    (hΦ.isInvertible z hz _ hξr) hξ]
+  exact (σ.floerOperator_eq_zero_iff J _ _
+    (hd.comp z (differentiableAt_id.prodMk hξ).mdifferentiableAt)).symm
+
+/-- **Solutions near `u` are small solutions in the chart.** Let `Φ` be a chart along `u` with
+uniform coefficients over the open set `U`, on which the weight `ρ` is positive. For every `ε > 0`
+there is a neighbourhood `D` of the diagonal of `M` such that every `C¹` solution `v` of the Floer
+equation with `(u z, v z) ∈ D` for all `z ∈ U` is `Φ(·, ξ)` for a `C¹` map `ξ` on `U` which is
+smaller than `ε` and solves the Floer equation in the chart. -/
+theorem IsFloerChart.exists_isOpen_forall_exists_add_eq_zero
+    (hΦ : IsFloerChart σ U ρ K J u Φ r) (hU : IsOpen U) (hρ : ∀ z ∈ U, 0 < ρ z) {ε : ℝ}
+    (hε : 0 < ε) :
+    ∃ D : Set (M × M), IsOpen D ∧ (∀ y, (y, y) ∈ D) ∧
+      ∀ {v : ℝ × ℝ → M}, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v U →
+        (∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (v z))
+          (σ.perturbedMFDeriv (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) v z).toLinearMap) →
+        (∀ z ∈ U, (u z, v z) ∈ D) → ∃ ξ : ℝ × ℝ → F, ContDiffOn ℝ 1 ξ U ∧
+          ∀ z ∈ U, ‖ξ z‖ < ε ∧ ‖ξ z‖ < r ∧ Φ z (ξ z) = v z ∧
+            (orthonormalJet ρ ξ z).2.1 + fiberChartStructure
+                (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap) Φ z (ξ z)
+                  (orthonormalJet ρ ξ z).2.2 +
+              (√(ρ z))⁻¹ • σ.fiberChartZerothOrder
+                (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap)
+                (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+                (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) Φ z (ξ z) = 0 := by
+  obtain ⟨D, hDo, hDd, hDr⟩ := hΦ.exists_isOpen (min ε r) (lt_min hε hΦ.pos)
+  refine ⟨D, hDo, hDd, fun {v} hv hvfl hvD ↦ ?_⟩
+  choose! ξ hξ using fun z hz ↦ hDr z hz (v z) (hvD z hz)
+  have hξr (z) (hz : z ∈ U) : ξ z ∈ ball 0 r ∧ Φ z (ξ z) = v z :=
+    ⟨ball_subset_ball (min_le_right _ _) (hξ z hz).1, (hξ z hz).2⟩
+  have hξc := hΦ.contDiffOn_of_apply_eq hU le_rfl (by simp) hv hξr
+  refine ⟨ξ, hξc, fun z hz ↦ ⟨mem_ball_zero_iff.1 (ball_subset_ball (min_le_left _ _) (hξ z hz).1),
+    mem_ball_zero_iff.1 (hξr z hz).1, (hξr z hz).2, ?_⟩⟩
+  exact (hΦ.isComplexLinearMap_perturbedMFDeriv_iff_orthonormalJet hU hz (hρ z hz)
+    ((hξc.contDiffAt (hU.mem_nhds hz)).differentiableAt one_ne_zero) (hξr z hz).1).1
+      (σ.isComplexLinearMap_perturbedMFDeriv_of_eventuallyEq _ _
+        (eventually_of_mem (hU.mem_nhds hz) fun w hw ↦ (hξr w hw).2) (hvfl z hz))
 
 end Basic
 
@@ -344,7 +463,7 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 /-- **Exponential charts have uniform coefficients.** Let `M` be a compact Hausdorff manifold
 without boundary, with a smooth Riemannian metric and a nondegenerate two-form `σ`. Let `ρ` be a
 weight on the open set `U`, and let `K` and `J` be smooth over `U`. Let `χ` be a smooth frame along
-`u : U → M` which carries `i` to `J` and is bounded below, uniformly over `U`. Let
+`u : U → M` which carries `i` to `J` and is bounded above and below, uniformly over `U`. Let
 `Φ z v = exp_{u z} (χ z v)` be the exponential chart, and suppose that there are a radius `r > 0`
 and a constant `C` such that for every `z ∈ U`
 
@@ -366,7 +485,7 @@ theorem exists_isFloerChart_of_forall_norm_iteratedFDeriv_le
     (hχs : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ, F)) I.tangent (⊤ : ℕ∞)
       (fun p : (ℝ × ℝ) × F ↦ (⟨u p.1, χ p.1 p.2⟩ : TangentBundle I M)) (U ×ˢ univ))
     (hχJ : ∀ z ∈ U, ∀ v, J z (u z) (χ z v) = χ z (Complex.I • v))
-    {a : ℝ} (ha : 0 < a) (hχa : ∀ z ∈ U, ∀ v, a * ‖v‖ ≤ ‖χ z v‖)
+    {a b : ℝ} (ha : 0 < a) (hχab : ∀ z ∈ U, ∀ v, a * ‖v‖ ≤ ‖χ z v‖ ∧ ‖χ z v‖ ≤ b * ‖v‖)
     (hb : let Φ := riemannianExpChart I u fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z))
       ∃ r > 0, ∃ C, ∀ z ∈ U, InjOn (Φ z) (ball 0 r) ∧
           ∀ v ∈ ball 0 r, χ z v ∈ expDomain I M (u z) ∧
@@ -407,14 +526,18 @@ theorem exists_isFloerChart_of_forall_norm_iteratedFDeriv_le
     rw [fiberChartFrame_def]
     exact ((h z hz).2 y hy).2.1
   refine ⟨Φ, r, ⟨hr, fun z _ ↦ riemannianExpChart_zero z, hΦ, hi, fun z hz ↦ (h z hz).1,
-    fun ε hε ↦ ?_, fun z hz ↦ ?_,
+    fun ε hε ↦ ?_, fun D hD hdiag ↦ ?_, fun z hz ↦ ?_,
     isUniformlyC1On_fiberChartStructure (C := C) hρ.isOpen hJ hΦ hi fun z hz y hy ↦ ?_,
     isUniformlyC1On_fiberChartZerothOrder (C := C) hρ hσ hK hJ hΦ hi fun z hz y hy ↦ ?_⟩, h0⟩
   · obtain ⟨D, hD, hdiag, hDε⟩ := isCompact_univ
       |>.exists_isOpen_forall_exists_mem_ball_riemannianExp_frame (I := I) (M := M) F ha hε
     exact ⟨D, hD, fun x ↦ hdiag x (mem_univ x), fun z hz x hx ↦
-      (hDε _ (mem_univ _) (χ z) (hχa z hz) x hx).imp fun y hy ↦
+      (hDε _ (mem_univ _) (χ z) (fun v ↦ (hχab z hz v).1) x hx).imp fun y hy ↦
         ⟨hy.1, (riemannianExpChart_def z y).trans hy.2⟩⟩
+  · obtain ⟨ε, hε, h'⟩ := isCompact_univ.exists_pos_forall_mem_ball_riemannianExp_frame_mem
+      (I := I) (M := M) F b hD fun x _ ↦ hdiag x
+    exact ⟨ε, hε, fun z hz y hy ↦ (congrArg (fun x ↦ (u z, x) ∈ D) (riemannianExpChart_def z y)).mpr
+      (h' (u z) (mem_univ _) (χ z : F →L[ℝ] TangentSpace I (u z)) (fun v ↦ (hχab z hz v).2) y hy)⟩
   · exact apply_eq_apply_I_smul_of_mk_eq (J := J z)
       (χ := (χ z : F →L[ℝ] TangentSpace I (u z))) (h0 z) (hχJ z hz)
   · have h' := ((h z hz).2 y hy).2.2

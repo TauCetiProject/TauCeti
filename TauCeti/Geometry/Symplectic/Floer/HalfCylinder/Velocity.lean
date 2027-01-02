@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.LimitOrbi
 import Mathlib.Geometry.Manifold.WhitneyEmbedding
 import TauCeti.Geometry.Manifold.MFDeriv.Convergence
 import TauCeti.Geometry.Manifold.MFDeriv.Translation
+import TauCeti.Geometry.Symplectic.Floer.Compactness.UniformLimit.Manifold
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Breaking
 import TauCeti.Geometry.Symplectic.Floer.Stationary
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
@@ -33,6 +34,11 @@ This is the condition on the ends under which the linearized Floer operator alon
 its coefficients converge along the end to those of the asymptotic operator of `x` once `∂ₛu → 0`
 in the tangent bundle.
 
+If the loops converge to `x` locally uniformly in `t`, and not only pointwise, then finite energy is
+not needed: by `TauCeti.Geometry.Symplectic.Floer.Compactness.UniformLimit.Manifold` locally uniform
+limits of Floer solutions are limits in `C¹`, which applies to the translates of `u`. This gives
+finite energy of maps which are only known to converge along the end.
+
 **Proof.** The translates `u(s + Rₖ, t)`, `Rₖ → ∞`, converge in `C¹` along a subsequence off
 finitely many bubbling points, each of which takes energy at least `δ > 0`
 (`exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_add_Ici`, in the namespace
@@ -46,6 +52,9 @@ converge to those of `(s, t) ↦ x(t)`, and this gives the convergence.
 
 In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
+* `mem_periodicSolutions_and_tendsto_tangentBundle_mfderiv_atTop_of_floer_of_forall_tendsto`:
+  if the loops converge in `C⁰`, then they converge in `C¹` and the limit is an orbit, without the
+  assumption of finite energy.
 * `mem_periodicSolutions_of_floer_of_tendsto_atTop`: the limit loop is a one-periodic orbit.
 * `tendsto_tangentBundle_mfderiv_atTop_of_floer`: the derivatives of `u` converge in the tangent
   bundle to those of `(s, t) ↦ x(t)`.
@@ -74,6 +83,132 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [T2Space M] [CompactSpace M]
   {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
   {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [CompactSpace M] in
+/-- The derivative of a `C¹` stationary solution `(s, t) ↦ x(t)` of the Floer equation is
+`w ↦ w₂ X_{H_t}(x(t))`. -/
+private theorem mfderiv_comp_snd_apply {x : ℝ → M}
+    (hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 fun z : ℝ × ℝ ↦ x z.2) {z : ℝ × ℝ}
+    (hvfl : IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (x z.2))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun z ↦ x z.2) z).toLinearMap)
+    (w : ℝ × ℝ) : mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦ x z.2) z w =
+      w.2 • ω.hamiltonianVectorField (H z.2) (x z.2) := by
+  -- The tangent space of `ℝ × ℝ` is `ℝ × ℝ`; `L` is the derivative as a map on `ℝ × ℝ` itself.
+  let L : ℝ × ℝ →L[ℝ] TangentSpace I (x z.2) := mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦ x z.2) z
+  obtain ⟨h₁, h₂⟩ : L stdComplexLineReal = 0 ∧
+      L stdComplexLineImag = ω.hamiltonianVectorField (H z.2) (x z.2) :=
+    mfderiv_eq_of_isComplexLinearMap_perturbedMFDeriv_of_apply_eq
+      (v := fun z ↦ x z.2) (hv.mdifferentiable one_ne_zero z) hvfl fun _ ↦ rfl
+  exact (L.apply_stdComplexLine w).trans (by rw [h₁, h₂, smul_zero, zero_add])
+
+/-- If the loops of a Floer half-cylinder `u` converge to `x`, then its translates by heights
+`R k → ∞` converge on `(-1, 1) × ℝ`, with their derivatives in the tangent bundle, to the stationary
+cylinder `(s, t) ↦ x(t)`, which solves the Floer equation there. -/
+private theorem contMDiffOn_and_tendsto_mfderiv_comp_add_of_forall_tendsto
+    (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 2 (uncurry H))
+    (hJ : ∀ α, ContDiffOn ℝ 1 (almostComplexInChartAt I α J) (univ ×ˢ (extChartAt I α).target))
+    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x)) {a b : ℝ} {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u (Ioi a ×ˢ univ))
+    (hfl : ∀ z, b ≤ z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u z))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap)
+    {x : ℝ → M} (hx : ∀ t, Tendsto u (atTop ×ˢ 𝓝 t) (𝓝 (x t))) {R : ℕ → ℝ}
+    (hR : Tendsto R atTop atTop) (hRb : ∀ k, max a b + 1 ≤ R k) :
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (fun z : ℝ × ℝ ↦ x z.2) (Ioo (-1) 1 ×ˢ univ) ∧
+      (∀ z ∈ Ioo (-1 : ℝ) 1 ×ˢ (univ : Set ℝ),
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (x z.2))
+          (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun z ↦ x z.2) z).toLinearMap) ∧
+      ∀ z ∈ Ioo (-1 : ℝ) 1 ×ˢ (univ : Set ℝ), ∀ w : ℝ × ℝ,
+        Tendsto (fun p : ℕ × (ℝ × ℝ) ↦ (⟨u (p.2 + (R p.1, 0)),
+            mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z ↦ u (z + (R p.1, 0))) p.2 w⟩ : TangentBundle I M))
+          (atTop ×ˢ 𝓝 z) (𝓝 ⟨x z.2, mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z ↦ x z.2) z w⟩) := by
+  have hm (α : M) : MapsTo (fun q : (ℝ × ℝ) × E ↦ (q.1.2, q.2))
+      ((Ioo (-1) 1 ×ˢ univ) ×ˢ (extChartAt I α).target) (univ ×ˢ (extChartAt I α).target) :=
+    fun _ hq ↦ ⟨mem_univ _, hq.2⟩
+  have hab {k : ℕ} {s : ℝ} (hs : -1 < s) : max a b < s + R k := by linarith [hRb k]
+  exact hω.contMDiffOn_and_tendsto_tangentBundle_mfderiv_of_forall_tendsto
+    (Ks := fun _ _ ↦ 0) (Kt := fun z ↦ H z.2) (J := fun z ↦ J z.2)
+    (u := fun k z ↦ u (z + (R k, 0))) (v := fun z ↦ x z.2) (isOpen_Ioo.prod isOpen_univ)
+    (fun α ↦ contDiffOn_almostComplexInChartAt_comp (hJ α) contDiff_snd (hm α))
+    (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α)
+    (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_comp
+      (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 1) (U := univ)
+        (fun _ _ _ ↦ (hH.of_le one_add_one_eq_two.le).contMDiffAt) α) contDiff_snd (hm α))
+    (fun z _ ↦ hJt z.2)
+    (fun k ↦ hu.comp (contDiff_id.add contDiff_const).contMDiff.contMDiffOn fun z hz ↦
+      ⟨(le_max_left a b).trans_lt (hab hz.1.1), mem_univ _⟩)
+    (fun k z hz ↦ by
+      have h := hfl (z + (R k, 0)) ((le_max_right a b).trans (hab hz.1.1).le)
+      rw [← ω.perturbedMFDeriv_comp_add_right] at h
+      simpa using h)
+    fun z _ ↦ ((hx z.2).comp <| (((continuous_fst.tendsto z).comp tendsto_snd).add_atTop
+      (hR.comp tendsto_fst)).prodMk ((continuous_snd.tendsto z).comp tendsto_snd)).congr
+        fun p ↦ congrArg u (by ext <;> simp)
+
+/-- **Floer half-cylinders with convergent loops converge in `C¹`.** Let `ω` be a nondegenerate
+two-form on a closed manifold `M`, `H` a `C²` Hamiltonian and `J_t` almost complex structures, tamed
+by `ω` and `C¹` in the charts of `M`. Let `u` be of period one in `t`, smooth for `s > a`, and solve
+the Floer equation `∂ₛu + J_t(u) (∂ₜu - X_{H_t}(u)) = 0` for `s ≥ b`. If the loops `t ↦ u(s, t)`
+converge to `x` as `s → ∞`, locally uniformly in `t`, then `x` is a one-periodic orbit of `H` and
+the derivatives of `u` converge in the tangent bundle to those of the stationary cylinder over `x`:
+`du(s, t) w → w₂ X_{H_t}(x(t))`, jointly as `s → ∞` and in `t`. Finite energy is not assumed, in
+contrast to `tendsto_tangentBundle_mfderiv_atTop_of_floer`. -/
+theorem mem_periodicSolutions_and_tendsto_tangentBundle_mfderiv_atTop_of_floer_of_forall_tendsto
+    (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 2 (uncurry H))
+    (hJ : ∀ α, ContDiffOn ℝ 1 (almostComplexInChartAt I α J) (univ ×ˢ (extChartAt I α).target))
+    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x)) {a b : ℝ} {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u (Ioi a ×ˢ univ))
+    (hper : ∀ s t, u (s, t + 1) = u (s, t))
+    (hfl : ∀ z, b ≤ z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u z))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap)
+    {x : ℝ → M} (hx : ∀ t, Tendsto u (atTop ×ˢ 𝓝 t) (𝓝 (x t))) :
+    x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 ∧
+      ∀ (t : ℝ) (w : ℝ × ℝ),
+        Tendsto (fun z ↦ (⟨u z, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z w⟩ : TangentBundle I M)) (atTop ×ˢ 𝓝 t)
+          (𝓝 ⟨x t, w.2 • ω.hamiltonianVectorField (H t) (x t)⟩) := by
+  have key {R : ℕ → ℝ} (hR : Tendsto R atTop atTop) (hRb : ∀ k, max a b + 1 ≤ R k) :=
+    contMDiffOn_and_tendsto_mfderiv_comp_add_of_forall_tendsto hω hH hJ hJt hu hfl hx hR hRb
+  have h0 (t : ℝ) : ((0 : ℝ), t) ∈ Ioo (-1 : ℝ) 1 ×ˢ (univ : Set ℝ) := by simp
+  -- The limit is the stationary cylinder over `x`, for every choice of the heights.
+  have hR₀ : Tendsto (fun k : ℕ ↦ (k : ℝ) + (max a b + 1)) atTop atTop :=
+    tendsto_atTop_add_const_right _ _ tendsto_natCast_atTop_atTop
+  obtain ⟨hv, hvfl, -⟩ := key hR₀ fun k ↦ le_add_of_nonneg_left k.cast_nonneg
+  have hxc : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 fun z : ℝ × ℝ ↦ x z.2 := fun z ↦
+    ((hv.contMDiffAt ((isOpen_Ioo.prod isOpen_univ).mem_nhds (h0 z.2))).comp z
+      (contDiff_const.prodMk contDiff_snd : ContDiff ℝ 1 fun z : ℝ × ℝ ↦
+        ((0 : ℝ), z.2)).contMDiff.contMDiffAt :)
+  have hxfl (z : ℝ × ℝ) : IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (x z.2))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun z ↦ x z.2) z).toLinearMap := by
+    have aux (g : ℝ × ℝ → M) (hg : g = fun w ↦ x w.2)
+        (h : IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (g z))
+          (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) g z).toLinearMap) :
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (x z.2))
+          (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun z ↦ x z.2) z).toLinearMap := by
+      subst hg
+      exact h
+    have h := hvfl (z + (-z.1, 0)) (by simp)
+    rw [← ω.perturbedMFDeriv_comp_add_right] at h
+    exact aux (fun w ↦ x (w + (-z.1, 0)).2) (funext fun w ↦ by simp) (by simpa using h)
+  refine ⟨mem_periodicSolutions_of_forall_apply_eq (g := fun z ↦ x z.2)
+    (hxc.mdifferentiable one_ne_zero)
+    (fun _ t ↦ tendsto_nhds_unique ((hx (t + 1)).comp (tendsto_id.prodMk tendsto_const_nhds))
+      (by simpa only [comp_def, id, hper] using
+        (hx t).comp (tendsto_id.prodMk tendsto_const_nhds))) hxfl fun _ _ ↦ rfl,
+    fun t w ↦ tendsto_of_seq_tendsto fun z hz ↦ ?_⟩
+  -- Along a sequence `(sₖ, tₖ)`, translate by the heights `sₖ`.
+  obtain ⟨N, hN⟩ := eventually_atTop.1
+    ((tendsto_fst.comp hz).eventually (eventually_ge_atTop (max a b + 1)))
+  rw [← tendsto_add_atTop_iff_nat N]
+  have h := ((key ((tendsto_add_atTop_iff_nat N).2 (tendsto_fst.comp hz))
+    fun k ↦ hN _ (Nat.le_add_left N k)).2.2 (0, t) (h0 t) w).comp
+      (tendsto_id.prodMk ((tendsto_const_nhds (x := (0 : ℝ))).prodMk_nhds
+        ((tendsto_add_atTop_iff_nat N).2 (tendsto_snd.comp hz))))
+  rw [mfderiv_comp_snd_apply hxc (hxfl (0, t))] at h
+  refine h.congr fun k ↦ ?_
+  simp only [comp_apply, id, mfderiv_comp_add_right]
+  exact congrArg (fun q ↦ (⟨u q, mfderiv 𝓘(ℝ, ℝ × ℝ) I u q w⟩ : TangentBundle I M))
+    (by ext <;> simp : ((0 : ℝ), (z (k + N)).2) + ((z (k + N)).1, 0) = z (k + N))
+
+section FiniteEnergy
 
 variable (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H))
   (hHper : Periodic H 1)
@@ -172,15 +307,7 @@ theorem tendsto_tangentBundle_mfderiv_atTop_of_floer (t : ℝ) (w : ℝ × ℝ) 
   obtain ⟨φ, hφ, hv, hvfl, hlim⟩ := exists_subseq_tendsto_mfderiv_comp_add hω hH hHper hJ hJt hJper
     hu hper hfl hint hx (tendsto_fst.comp hz)
   have hw : mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦ x z.2) (0, t) w =
-      w.2 • ω.hamiltonianVectorField (H t) (x t) := by
-    -- The tangent space of `ℝ × ℝ` is `ℝ × ℝ`; `L` is the derivative as a map on `ℝ × ℝ` itself.
-    let L : ℝ × ℝ →L[ℝ] TangentSpace I (x t) :=
-      mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦ x z.2) (0, t)
-    obtain ⟨h₁, h₂⟩ : L stdComplexLineReal = 0 ∧
-        L stdComplexLineImag = ω.hamiltonianVectorField (H t) (x t) :=
-      mfderiv_eq_of_isComplexLinearMap_perturbedMFDeriv_of_apply_eq
-        (v := fun z ↦ x z.2) (hv.mdifferentiable one_ne_zero (0, t)) (hvfl (0, t)) fun _ ↦ rfl
-    exact (L.apply_stdComplexLine w).trans (by rw [h₁, h₂, smul_zero, zero_add])
+      w.2 • ω.hamiltonianVectorField (H t) (x t) := mfderiv_comp_snd_apply hv (hvfl (0, t)) w
   have hpts : Tendsto (fun n ↦ (n, ((0 : ℝ), (z (φ n)).2))) atTop (atTop ×ˢ 𝓝 ((0 : ℝ), t)) :=
     tendsto_id.prodMk (tendsto_const_nhds.prodMk_nhds
       (tendsto_snd.comp (hz.comp hφ.tendsto_atTop)))
@@ -202,5 +329,7 @@ theorem tendsto_curveVelocity_fst_atTop_of_floer (t : ℝ) :
   rw [curveVelocity_eq_mfderiv_fst (f := fun a b ↦ u (a, b))]
   exact (hu.contMDiffAt ((isOpen_Ioi.prod isOpen_univ).mem_nhds ⟨hz, mem_univ _⟩)).mdifferentiableAt
     (by simp)
+
+end FiniteEnergy
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

@@ -65,6 +65,8 @@ These weights turn an `L²` estimate on `U` into an `Lᵖ` estimate, for `2 ≤ 
   the weight centred at the height of `z` is bounded below.
 * `TauCeti.ConformalSobolev.IsHeight.exists_norm_le_mul_norm_add_norm_restrictValue`: the a priori
   estimate for an operator with closed range and finite-dimensional kernel.
+* `TauCeti.ConformalSobolev.IsHeight.exists_eLpNorm_le_of_isClosed_range`: the same estimate for the
+  weak jets of a first-order operator, in terms of functions.
 
 ## References
 
@@ -613,6 +615,44 @@ theorem IsHeight.exists_norm_le_mul_norm_add_norm_restrictValue [Fact (1 ≤ p)]
   exact ⟨{z ∈ U | |τ z| ≤ n}, sep_subset _ _, hτ.isCompact_abs_le n, C + 1, by positivity, fun x ↦
     (hCb x).trans (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one)
       (add_nonneg (norm_nonneg _) (norm_nonneg _)))⟩
+
+/-- **The a priori estimate of a semi-Fredholm first-order operator, for weak jets.** Let `M` be a
+bounded field of coefficients whose first-order operator on `W^{1,p}_0(U, V)`, `p < ∞`, has closed
+range and finite-dimensional kernel. On a domain with a height function there are a compact subset
+`K` of `U` and a constant `C` with `‖h‖_{Lᵖ} ≤ C (‖M h‖_{Lᵖ} + ‖ξ‖_{Lᵖ(K)})` for the weak jets
+`h = (ξ, ξ_s, ξ_t)` in `Lᵖ`. This is
+`TauCeti.ConformalSobolev.IsHeight.exists_norm_le_mul_norm_add_norm_restrictValue` in terms of
+functions. -/
+theorem IsHeight.exists_eLpNorm_le_of_isClosed_range [Fact (1 ≤ p)] (hpt : p ≠ ∞)
+    (hρ : IsWeight U ρ) (hτ : IsHeight U ρ τ) {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
+    [CompleteSpace W] {M : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ (areaMeasure U ρ))
+    (hker : FiniteDimensional ℝ
+      ((jetOperator p (areaMeasure U ρ) M).comp (W1p V U ρ p).subtypeL).ker)
+    (hcl : IsClosed (((jetOperator p (areaMeasure U ρ) M).comp (W1p V U ρ p).subtypeL).range :
+      Set (Lp W p (areaMeasure U ρ)))) :
+    ∃ K ⊆ U, IsCompact K ∧ ∃ C : ℝ≥0∞, C ≠ ∞ ∧ ∀ h : ℝ × ℝ → V × V × V,
+      IsWeakJet hρ.isOpen ρ h → MemLp h p (areaMeasure U ρ) →
+        eLpNorm h p (areaMeasure U ρ) ≤ C * (eLpNorm (fun z ↦ M z (h z)) p (areaMeasure U ρ) +
+          eLpNorm (fun z ↦ (h z).1) p ((areaMeasure U ρ).restrict K)) := by
+  obtain ⟨K, hKU, hK, C, hC, hCb⟩ := hτ.exists_norm_le_mul_norm_add_norm_restrictValue hρ hker hcl
+  refine ⟨K, hKU, hK, ENNReal.ofReal C, ENNReal.ofReal_ne_top, fun h hh hhp ↦ ?_⟩
+  let x : W1p V U ρ p := ⟨hhp.toLp h, hh.toLp_mem_W1p hρ hτ hpt hhp⟩
+  have hx := hhp.coeFn_toLp
+  have h₀ := ENNReal.ofReal_le_ofReal (hCb x)
+  rw [ENNReal.ofReal_mul hC.le, ENNReal.ofReal_add (norm_nonneg _) (norm_nonneg _), ofReal_norm,
+    ofReal_norm, ofReal_norm] at h₀
+  convert h₀ using 2
+  · exact (Lp.eNorm_toLp hhp).symm
+  · congr 1
+    · refine (eLpNorm_congr_ae ?_).trans (Lp.eNorm_def _).symm
+      filter_upwards [coeFn_jetOperator hM (hhp.toLp h), hx] with z h₁ h₂
+      rw [← h₂]
+      exact h₁.symm
+    · refine (eLpNorm_congr_ae ?_).trans (Lp.eNorm_def _).symm
+      filter_upwards [coeFn_restrictValue (V := V) (U := U) (ρ := ρ) (p := p) K (hhp.toLp h),
+        ae_restrict_of_ae hx] with z h₁ h₂
+      rw [← h₂]
+      exact h₁.symm
 
 end Estimate
 

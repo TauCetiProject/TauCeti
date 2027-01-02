@@ -33,6 +33,8 @@ form a torsor under the period group, and the class of `u` is an instance of
 In the namespace `TauCeti.Floer`:
 
 * `pairOfPantsClass_eq_zero_iff`: when the class vanishes.
+* `pairOfPantsClass_eq_of_continuous`: the class is constant along continuous families of maps with
+  fixed asymptotic orbits.
 * `pairOfPantsClass_congr`: the class depends only on the values of the map on `S`.
 * `pairOfPantsClass_sub_pairOfPantsClass`: how the class depends on the cap classes.
 * `pairOfPantsClass_eq_productClass`: the comparison with `TauCeti.Floer.productClass`.
@@ -108,40 +110,54 @@ theorem pairOfPantsClass_eq_zero_iff :
           OrbitCapClass.toSphericalCapClass (κ .inf) :=
   SphericalCapClass.vsub_eq_zero_iff_eq
 
-/-- **The class of a map of the pair of pants depends only on its values on `S`.** -/
-theorem pairOfPantsClass_congr (hu' : ContinuousOn u' thricePuncturedSphereReal)
+/-- **The class of a map of the pair of pants is constant along continuous families** with fixed
+asymptotic orbits. Let `U μ`, for `μ ∈ [0, 1]`, be maps of the pair of pants, continuous on `S`
+jointly in `μ` and the point, whose loops along every end converge to the loop of the orbit of this
+end, jointly with the angular coordinate and locally uniformly in `μ`. If `U 0` is `u` and `U 1` is
+`u'` on `S`, then `u` and `u'` have the same class. -/
+theorem pairOfPantsClass_eq_of_continuous (hu' : ContinuousOn u' thricePuncturedSphereReal)
     (hin' : ∀ q ≠ .inf, ∀ t : unitInterval,
       Tendsto (u' ∘ endChart q) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (orbitLoop (x q) t)))
     (hout' : ∀ t : unitInterval,
       Tendsto (u' ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (orbitLoop (x .inf) t)))
-    (h : EqOn u u' thricePuncturedSphereReal) :
-    pairOfPantsClass hu hin hout κ = pairOfPantsClass hu' hin' hout' κ := by
-  -- The family which is `u` at the parameter `0` and `u'` at all others is constant on `S`, so it
-  -- is continuous there, and the glued cap class is constant along it.
-  let U (μ : unitInterval) : ℝ × ℝ → M := if μ = 0 then u else u'
-  have hU (μ : unitInterval) : EqOn u (U μ) thricePuncturedSphereReal := fun z hz ↦ by
-    by_cases hμ : μ = 0
-    · simp [U, hμ]
-    · simpa [U, hμ] using h hz
-  have hU₀ : U 0 = u := ite_eq_left rfl
-  have hU₁ : U 1 = u' := ite_eq_right one_ne_zero
-  have hUin {q : Puncture} (hq : q ≠ .inf) (μ t : unitInterval) :
+    {U : unitInterval → ℝ × ℝ → M}
+    (hU : ContinuousOn (fun z : unitInterval × ℝ × ℝ ↦ U z.1 z.2)
+      (univ ×ˢ thricePuncturedSphereReal))
+    (hUin : ∀ q ≠ .inf, ∀ μ t : unitInterval,
       Tendsto (fun z : unitInterval × ℝ × ℝ ↦ U z.1 (endChart q z.2))
+        (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (orbitLoop (x q) t)))
+    (hUout : ∀ μ t : unitInterval,
+      Tendsto (fun z : unitInterval × ℝ × ℝ ↦ U z.1 (endChart .inf z.2))
+        (𝓝 μ ×ˢ (atBot ×ˢ 𝓝 (t : ℝ))) (𝓝 (orbitLoop (x .inf) t)))
+    (h₀ : EqOn u (U 0) thricePuncturedSphereReal) (h₁ : EqOn u' (U 1) thricePuncturedSphereReal) :
+    pairOfPantsClass hu hin hout κ = pairOfPantsClass hu' hin' hout' κ := by
+  -- Replace the ends of the family by `u` and `u'`, which changes nothing on `S`.
+  let U' (μ : unitInterval) : ℝ × ℝ → M := if μ = 0 then u else if μ = 1 then u' else U μ
+  have hUU' (μ : unitInterval) : EqOn (U μ) (U' μ) thricePuncturedSphereReal := fun z hz ↦ by
+    by_cases hμ : μ = 0
+    · simpa [U', hμ] using (h₀ hz).symm
+    · by_cases hμ₁ : μ = 1
+      · simpa [U', hμ₁] using (h₁ hz).symm
+      · simp [U', hμ, hμ₁]
+  have hU₀ : U' 0 = u := ite_eq_left rfl
+  have hU₁ : U' 1 = u' := (ite_eq_right one_ne_zero).trans (ite_eq_left rfl)
+  have hUin' {q : Puncture} (hq : q ≠ .inf) (μ t : unitInterval) :
+      Tendsto (fun z : unitInterval × ℝ × ℝ ↦ U' z.1 (endChart q z.2))
         (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (orbitLoop (x q) t)) := by
-    refine ((hin q hq t).comp tendsto_snd).congr' ?_
+    refine (hUin q hq μ t).congr' ?_
     filter_upwards [tendsto_snd.eventually (tendsto_fst.eventually (eventually_ge_atTop 0))]
       with z hz
-    exact hU z.1 (endChart_mem_thricePuncturedSphereReal_of_nonneg hq hz _)
-  have hUout (μ t : unitInterval) :
-      Tendsto (fun z : unitInterval × ℝ × ℝ ↦ U z.1 (endChart .inf z.2))
+    exact hUU' z.1 (endChart_mem_thricePuncturedSphereReal_of_nonneg hq hz _)
+  have hUout' (μ t : unitInterval) :
+      Tendsto (fun z : unitInterval × ℝ × ℝ ↦ U' z.1 (endChart .inf z.2))
         (𝓝 μ ×ˢ (atBot ×ˢ 𝓝 (t : ℝ))) (𝓝 (orbitLoop (x .inf) t)) := by
-    refine ((hout t).comp tendsto_snd).congr' ?_
+    refine (hUout μ t).congr' ?_
     filter_upwards [tendsto_snd.eventually (tendsto_fst.eventually (eventually_le_atBot 0))]
       with z hz
-    exact hU z.1 (endChart_inf_mem_thricePuncturedSphereReal_of_nonpos hz _)
-  have key := SphericalCapClass.pantsGlue_pairOfPantsHom_eq_of_continuous (u := U)
-    ((hu.comp continuousOn_snd mapsTo_snd_prod).congr fun z hz ↦ (hU z.1 hz.2).symm)
-    (hUin (by decide)) (hUin (by decide)) hUout (hU₀ ▸ hu) (hU₀ ▸ hin .zero (by decide))
+    exact hUU' z.1 (endChart_inf_mem_thricePuncturedSphereReal_of_nonpos hz _)
+  have key := SphericalCapClass.pantsGlue_pairOfPantsHom_eq_of_continuous (u := U')
+    (hU.congr fun z hz ↦ (hUU' z.1 hz.2).symm)
+    (hUin' (by decide)) (hUin' (by decide)) hUout' (hU₀ ▸ hu) (hU₀ ▸ hin .zero (by decide))
     (hU₀ ▸ hin .one (by decide)) (hU₀ ▸ hout) (hU₁ ▸ hu') (hU₁ ▸ hin' .zero (by decide))
     (hU₁ ▸ hin' .one (by decide)) (hU₁ ▸ hout')
     (OrbitCapClass.toSphericalCapClass (κ .zero)) (OrbitCapClass.toSphericalCapClass (κ .one))
@@ -150,6 +166,18 @@ theorem pairOfPantsClass_congr (hu' : ContinuousOn u' thricePuncturedSphereReal)
   congr 1
   exact (SphericalCapClass.pantsGlue_pairOfPantsHom_congr hU₀.symm ..).trans
     (key.trans (SphericalCapClass.pantsGlue_pairOfPantsHom_congr hU₁ ..))
+
+/-- **The class of a map of the pair of pants depends only on its values on `S`.** -/
+theorem pairOfPantsClass_congr (hu' : ContinuousOn u' thricePuncturedSphereReal)
+    (hin' : ∀ q ≠ .inf, ∀ t : unitInterval,
+      Tendsto (u' ∘ endChart q) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (orbitLoop (x q) t)))
+    (hout' : ∀ t : unitInterval,
+      Tendsto (u' ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (orbitLoop (x .inf) t)))
+    (h : EqOn u u' thricePuncturedSphereReal) :
+    pairOfPantsClass hu hin hout κ = pairOfPantsClass hu' hin' hout' κ :=
+  pairOfPantsClass_eq_of_continuous hu hin hout κ hu' hin' hout' (U := fun _ ↦ u)
+    (hu.comp continuousOn_snd mapsTo_snd_prod) (fun q hq _ t ↦ (hin q hq t).comp tendsto_snd)
+    (fun _ t ↦ (hout t).comp tendsto_snd) (eqOn_refl _ _) h.symm
 
 /-- **The recapping law.** The classes of a map of the pair of pants relative to two choices of cap
 classes of its orbits differ by the classes of the period group by which the caps of the inputs

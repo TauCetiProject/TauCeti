@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.Sobolev.Conformal.Height
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.UniformChart.Basic
-import Mathlib.Topology.Metrizable.ContinuousMap
 import TauCeti.Analysis.Sobolev.Conformal.Vanishing
+import TauCeti.Topology.ContinuousMap.CompactConvergence.Sequential
 
 /-!
 # Nondegenerate solutions of the Floer equation are isolated
@@ -164,39 +164,17 @@ theorem IsFloerChart.exists_isOpen_forall_eqOn {Φ : ℝ × ℝ → F → M} {r 
         (∀ z ∈ U, (u z, v z) ∈ D) → EqOn u v U := by
   have : FiniteDimensional ℝ F := FiniteDimensional.complexToReal F
   have hU := hρ.isOpen
-  have h0 : (0 : F) ∈ ball 0 r := mem_ball_self hΦ.pos
-  have hfl := hΦ.floerOperator_eq_zero hU hu
   rw [jetOperator_congr_ae ((ae_areaMeasure_mem hU.measurableSet).mono
     fun z hz ↦ hΦ.floerFrameConformalJetCoeff_eq hU hu hσ hK hJ htor hz)] at hD
   obtain ⟨ε, hε, h⟩ := hτ.exists_pos_forall_eqOn_zero_of_isUniformlyC1On
-    (C := 1) hρ hp hpt hΦ.pos hΦ.isUniformlyC1On_structure (fun z hz ↦ by
-      rw [hΦ.fiberChartStructure_zero hz]
-      exact ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ by simp [norm_smul])
-    hΦ.isUniformlyC1On_zerothOrder (fun z hz ↦ by
-      rw [(σ.fiberChartZerothOrder_eq_zero_iff _ _ _ (hΦ.isInvertible z hz 0 h0)).2 (hfl z hz),
-        smul_zero]) hD.1 hD.2
-  obtain ⟨D, hDo, hDd, hDr⟩ := hΦ.exists_isOpen (min ε r) (lt_min hε hΦ.pos)
-  refine ⟨D, hDo, hDd, fun {v} hv hvfl hvD ↦ ?_⟩
-  choose! ξ hξ using fun z hz ↦ hDr z hz (v z) (hvD z hz)
-  have hξr (z) (hz : z ∈ U) : ξ z ∈ ball 0 r ∧ Φ z (ξ z) = v z :=
-    ⟨ball_subset_ball (min_le_right _ _) (hξ z hz).1, (hξ z hz).2⟩
-  have hξc := hΦ.contDiffOn_of_apply_eq hU le_rfl (by simp) hv hξr
-  -- The Floer operator of `Φ(·, ξ)` vanishes, since that of `v` does.
-  have hfl' (z) (hz : z ∈ U) : σ.floerOperator
-      (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap)
-      (fun z y ↦ K (equivRealProdCLM.symm z) y 1)
-      (fun z y ↦ K (equivRealProdCLM.symm z) y Complex.I) (fun z ↦ Φ z (ξ z)) z = 0 := by
-    rw [← σ.floerOperator_congr_of_eventuallyEq _ _ _
-      (eventually_of_mem (hU.mem_nhds hz) fun w hw ↦ (hξr w hw).2.symm),
-      (σ.floerOperator_eq_zero_iff J _ _ ((hv.contMDiffAt
-        (hU.mem_nhds hz)).mdifferentiableAt one_ne_zero)).2 (hvfl z hz), map_zero]
-  have hξ0 := h hξc (fun z hz ↦ mem_ball_zero_iff.1 (ball_subset_ball (min_le_left _ _)
-    (hξ z hz).1)) fun z hz ↦ (σ.floerOperator_fiberChart_eq_zero_iff_orthonormalJet _ _ _
-      (hρ.pos z hz) ((hΦ.contMDiffOn.contMDiffAt ((hU.prod isOpen_ball).mem_nhds
-        ⟨hz, (hξr z hz).1⟩)).mdifferentiableAt (by simp)) (hΦ.isInvertible z hz _ (hξr z hz).1)
-      ((hξc.contDiffAt (hU.mem_nhds hz)).differentiableAt one_ne_zero)).1 (hfl' z hz)
-  intro z hz
-  rw [← hΦ.apply_zero z hz, ← (hξr z hz).2, hξ0 hz, Pi.zero_apply]
+    (C := 1) hρ hp hpt hΦ.pos hΦ.isUniformlyC1On_structure hΦ.norm_fiberChartStructure_zero_le
+    hΦ.isUniformlyC1On_zerothOrder (hΦ.smul_fiberChartZerothOrder_zero hU hu) hD.1 hD.2
+  obtain ⟨D, hDo, hDd, hDξ⟩ :=
+    hΦ.exists_isOpen_forall_exists_add_eq_zero hU hρ.pos hε
+  refine ⟨D, hDo, hDd, fun hv hvfl hvD z hz ↦ ?_⟩
+  obtain ⟨ξ, hξc, hξ⟩ := hDξ hv hvfl hvD
+  rw [← hΦ.apply_zero z hz, ← (hξ z hz).2.2.1, h hξc (fun z hz ↦ (hξ z hz).1)
+    (fun z hz ↦ (hξ z hz).2.2.2) hz, Pi.zero_apply]
 
 /-- **Nondegenerate solutions of the Floer equation are isolated.** Let `M` be a pseudometrizable
 manifold with a nondegenerate two-form `σ`. Let `ρ` be a weight on the open set `U` which has a
@@ -219,26 +197,12 @@ theorem HasBijectiveFloerLinearization.eventually_nhds_eq_of_forall_seq
         ∀ᶠ k in atTop, ∀ z ∈ U, (u z, v k z) ∈ D)
     {f : C(U, M)} (hf : ∀ z, f z = u z) :
     ∀ᶠ g in 𝓝 f, ∀ v, P v → (∀ z : U, g z = v z) → g = f := by
-  have hU := hρ.isOpen
-  have : LocallyCompactSpace U := hU.locallyCompactSpace
   obtain ⟨Φ, r, hΦ, cov, htor, p, _, hp, hpt, hD⟩ := hnu
   obtain ⟨D, hDo, hdiag, hDu⟩ := hΦ.exists_isOpen_forall_eqOn hρ hτ hu hσ hK hJ htor hp hpt
     ⟨hD.1, by rw [hD.2.range_eq]; exact isClosed_univ⟩
-  -- Otherwise there is a sequence of such solutions converging to `u` locally uniformly on `U`.
-  by_contra hcon
-  obtain ⟨g, hg, h⟩ := exists_seq_forall_of_frequently (not_eventually.1 hcon)
-  push Not at h
-  choose v hv hgv hgf using h
-  have hlim (z) (hz : z ∈ U) :
-      Tendsto (fun p : ℕ × (ℝ × ℝ) ↦ v p.1 p.2) (atTop ×ˢ 𝓝 z) (𝓝 (u z)) := by
-    have h : Tendsto (fun p : ℕ × U ↦ g p.1 p.2) (atTop ×ˢ 𝓝 ⟨z, hz⟩) (𝓝 (f ⟨z, hz⟩)) :=
-      (continuous_eval.tendsto (f, (⟨z, hz⟩ : U))).comp
-        ((hg.comp tendsto_fst).prodMk_nhds tendsto_snd)
-    rw [← hU.isOpenEmbedding_subtypeVal.map_nhds_eq ⟨z, hz⟩, ← map_id (f := atTop),
-      prod_map_map_eq, tendsto_map'_iff, ← hf ⟨z, hz⟩]
-    exact h.congr fun p ↦ hgv p.1 p.2
-  obtain ⟨k, hk⟩ := (hunif v hv hlim D hDo hdiag).exists
-  exact hgf k <| ContinuousMap.ext fun z ↦ (hgv k z).trans
-    ((hDu (hP _ (hv k)).1 (hP _ (hv k)).2 hk z.property).symm.trans (hf z).symm)
+  have h := hρ.isOpen.eventually_nhds_of_forall_seq (P := P) (Q := fun v ↦ ∀ z ∈ U, (u z, v z) ∈ D)
+    (fun v hv hlim ↦ hunif v hv hlim D hDo hdiag) hf
+  exact h.mono fun g hg v hv hgv ↦ ContinuousMap.ext fun z ↦ (hgv z).trans
+    ((hDu (hP v hv).1 (hP v hv).2 (hg v hv hgv) z.property).symm.trans (hf z).symm)
 
 end TauCeti.SmoothTwoForm

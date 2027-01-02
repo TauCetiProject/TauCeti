@@ -115,23 +115,18 @@ loop backwards. -/
 theorem isRecenteredFloerPairOfPants_zero_iff :
     IsRecenteredFloerPairOfPants ω 0 K J x u ↔
       IsFloerPairOfPants ω K J (fun q t ↦ x q (q.endSign * t)) u := by
-  have hin {q : Puncture} (hq : q ≠ .inf) (t : ℝ) :
-      Tendsto (u ∘ positiveEndChart q) (atTop ×ˢ 𝓝 t) (𝓝 (x q (q.endSign * t))) ↔
-        Tendsto (u ∘ endChart q) (atTop ×ˢ 𝓝 t) (𝓝 (x q t)) := by
-    rw [positiveEndChart_of_endSign_eq_one (endSign_eq_one hq), endSign_eq_one hq, one_mul]
   refine ⟨fun h ↦ ⟨h.contMDiffOn_one, h.isComplexLinearMap, h.integrableOn, fun q t ↦ ?_⟩,
-    fun h ↦ ⟨h.contMDiffOn_one, h.isComplexLinearMap, h.integrableOn,
-      fun q hq t ↦ (hin hq t).1 (h.tendsto q t), fun t ↦ ?_⟩⟩
+    fun h ↦ ?_⟩
   · rcases eq_or_ne q .inf with rfl | hq
     · have h' := (h.tendsto_output (-t)).comp
         (tendsto_neg_atTop_atBot.prodMap (continuous_neg.tendsto t))
       rw [endSign_inf, neg_one_mul]
       exact h'.congr fun z ↦ by simp [Prod.map, ← positiveEndChart_inf, Prod.mk_zero_zero]
-    · exact (hin hq t).2 (h.tendsto_input q hq t)
-  · have h' := (h.tendsto .inf (-t)).comp
-      (tendsto_neg_atBot_atTop.prodMap (continuous_neg.tendsto t))
-    rw [endSign_inf, neg_one_mul, neg_neg] at h'
-    exact h'.congr fun z ↦ by simp [Prod.map, positiveEndChart_inf, Prod.mk_zero_zero]
+    · rw [positiveEndChart_of_endSign_eq_one (endSign_eq_one hq), endSign_eq_one hq, one_mul]
+      exact h.tendsto_input q hq t
+  · obtain ⟨hin, hout⟩ := tendsto_endChart_of_tendsto_positiveEndChart h.tendsto
+    exact ⟨h.contMDiffOn_one, h.isComplexLinearMap, h.integrableOn, hin, fun t ↦
+      (hout t).congr fun z ↦ by simp [Prod.mk_zero_zero]⟩
 
 namespace IsRecenteredFloerPairOfPants
 
