@@ -191,9 +191,11 @@ theorem not_isOfFinAddOrder_tameHom_degreeMap_toK2_candidate
   let ν := (IsDiscreteValuationRing.maximalIdeal V).valuation L
   have hneg : IsOfFinOrder (-1 : (IsLocalRing.ResidueField ν.valuationSubring)ˣ) :=
     isOfFinOrder_iff_pow_eq_one.2 ⟨2, two_pos, by simp⟩
-  refine fun hfin ↦ not_isOfFinOrder_tameSymbol ν (map_relation φ) ?_ hw hw' ?_
+  refine fun hfin ↦ not_isOfFinOrder_tameSymbol ν (map_relation φ) ?_
+    (by simpa only [Units.coe_map, MonoidHom.coe_ofClass] using hw)
+    (by simpa only [Units.coe_map, MonoidHom.coe_ofClass] using hw') ?_
   · rw [Valuation.map_neg, ← not_le]
-    exact fun h' ↦ h (IsDiscreteValuationRing.exists_lift_of_le_one h')
+    exact fun h' ↦ h (RingHom.mem_range.2 (IsDiscreteValuationRing.exists_lift_of_le_one h'))
   · rw [← mul_inv_cancel_right (ν.tameSymbol _ _) ((-1) ^ ν.ord (φ (freyH u)))]
     exact hfin.mul hneg.zpow.inv
 
@@ -233,8 +235,10 @@ theorem exists_not_isOfFinAddOrder_tameHom_toK2_candidate {u : F} {O : Type*} [C
     ((hv _).2 ?_) fun n hn ↦ (hv _).2 ?_
   · simpa using key
   · rintro ⟨a, ha⟩
+    rw [RingHom.id_apply, ValuationSubring.algebraMap_apply] at ha
     have : 4 * u ∈ V.comap (algebraMap F _) := by
-      rw [ValuationSubring.mem_comap]; exact ha ▸ a.property
+      rw [ValuationSubring.mem_comap, ← ha]
+      exact a.property
     rw [hVp, Valuation.mem_valuationSubring_iff] at this
     exact hp.not_ge this
   · simpa using hmonic monic_X

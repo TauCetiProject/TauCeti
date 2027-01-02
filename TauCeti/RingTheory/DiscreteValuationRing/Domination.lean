@@ -202,16 +202,19 @@ theorem exists_isCenteredAt_isDiscreteValuationRing_forall_valuation_aeval_eq_on
       ∀ f : R[X], V.valuation (aeval t f) = 1 ↔ f ∉ P.map C := by
   -- `V` is centred at the prime `P R[X]` of `R[X]`, which maps to `L` by `X ↦ t`.
   let := (aeval (R := R) t).toRingHom.toAlgebra
-  have : IsScalarTower R R[X] L := .of_algebraMap_eq fun r ↦ (aeval_C t r).symm
+  have halg (f : R[X]) : algebraMap R[X] L f = aeval t f := by
+    rw [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+  have : IsScalarTower R R[X] L := .of_algebraMap_eq fun r ↦ by
+    rw [algebraMap_eq, halg, aeval_C]
   have : Algebra.EssFiniteType R[X] L := .of_comp R _ _
   have : FaithfulSMul R[X] L := (faithfulSMul_iff_algebraMap_injective _ _).2
-    (transcendental_iff_injective.1 ht)
+    (by simpa only [funext halg] using transcendental_iff_injective.1 ht)
   obtain ⟨V, hV, hV'⟩ := exists_isCenteredAt_isDiscreteValuationRing L (P := P.map C)
     (mt (Ideal.map_eq_bot_iff_of_injective C_injective).1 hP)
   have hu : (P.map C).under R = P := Ideal.ext fun r ↦ by
     rw [Ideal.mem_under, algebraMap_eq, mem_map_C_iff]
     exact ⟨fun h ↦ by simpa using h 0, fun h n ↦ by rw [coeff_C]; split_ifs <;> simp [h]⟩
-  exact ⟨V, hu ▸ hV.under, hV', hV.valuation_algebraMap_eq_one_iff⟩
+  exact ⟨V, hu ▸ hV.under, hV', fun f ↦ by rw [← halg, hV.valuation_algebraMap_eq_one_iff]⟩
 
 variable (L) in
 /-- **Existence of a Noetherian valuation with a given centre.** Let `R` be a Noetherian subring of

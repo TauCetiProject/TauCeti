@@ -139,9 +139,11 @@ theorem two_nsmul_toK2_projCandidate_mem_tameKernel [(curve u).IsElliptic]
       MilnorK.degreeMap_degreeMap_of_comp_eq_id (RingEquiv.symm_comp _)]
   rw [map_nsmul, M.tameHom_apply, hφ, Scheme.tameHom_def]
   refine two_nsmul_tameHom_degreeMap_toK2_candidate_eq_zero φ _ ?_
+  have h4 := projModelFunctionFieldEquiv_algebraMap (curve u) (4 * u)
+  rw [RingEquiv.refl_apply, ← RingEquiv.eq_symm_apply] at h4
   have := RegularProperModel.functionFieldEquiv_algebraMap_algebraMap_mem_range (M := M) y a
-  rwa [ha, ← RingEquiv.symm_apply_apply (curve u).projModelFunctionFieldEquiv (algebraMap F _ _),
-    projModelFunctionFieldEquiv_algebraMap] at this
+  rw [ha, h4] at this
+  simpa only [φ, RingHom.comp_apply, RingHom.coe_coe] using this
 
 variable [IsDedekindDomain O]
 
@@ -162,10 +164,10 @@ theorem toK2_projCandidate_mem_divisionHull_tameKernel_iff [(curve u).IsElliptic
   refine M.isOfFinAddOrder_tameHom_of_forall_mem_range hO (curve u).topologicalKrullDim_projModel.le
     (RegularProperModel.mem_divisionHull_tameKernel_iff.1 h) _ fun a ↦ ?_
   rw [projModelFunctionFieldEquiv_algebraMap, RingEquiv.refl_apply]
-  have ha : algebraMap O F a ∈ V.comap (algebraMap F _) := by
-    rw [hVp, Valuation.mem_valuationSubring_iff]
+  have ha : algebraMap F _ (algebraMap O F a) ∈ V := by
+    rw [← ValuationSubring.mem_comap, hVp, Valuation.mem_valuationSubring_iff]
     exact p.valuation_le_one a
-  exact ⟨⟨_, ha⟩, rfl⟩
+  exact ⟨⟨_, ha⟩, ValuationSubring.algebraMap_apply _ _⟩
 
 /-- If `4 u ∈ O`, then `2 α` has an integral certificate relative to every regular proper model of
 `y² = x (x + 1) (x + u²)` over `O`. -/
