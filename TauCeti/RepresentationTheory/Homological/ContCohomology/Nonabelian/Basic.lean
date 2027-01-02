@@ -73,6 +73,8 @@ restriction. Inflation, the other named instance, is in
   cohomologous.
 * `TauCeti.NonabelianH1.mk_eq_one_iff`: the class of a cocycle is the base point exactly when the
   cocycle is a coboundary `g ↦ a⁻¹ * g • a`.
+* `TauCeti.NonabelianH1.exists_eq_twist_of_coboundary_eq`: if `H¹(G, M)` is trivial for a
+  commutative `M`, continuous functions `G → M` with the same coboundary are twists of each other.
 * `TauCeti.NonabelianH1.map_one`, `TauCeti.NonabelianH1.map_id` and
   `TauCeti.NonabelianH1.map_map`: the induced maps are maps of pointed sets, and the construction
   is functorial.
@@ -391,6 +393,26 @@ theorem mk_one : mk (1 : Cocycle G A) = 1 :=
 theorem mk_eq_one_iff {f : Cocycle G A} : mk f = 1 ↔ ∃ a : A, ∀ g, f g = a⁻¹ * g • a := by
   rw [one_def, eq_comm, mk_eq_mk_iff]
   simp only [Cocycle.one_apply, mul_one]
+
+/-- If `H¹(G, M)` is trivial for a commutative `M`, two continuous functions `G → M` with the same
+coboundary differ by the coboundary of an element of `M`: one is a twist of the other. -/
+theorem exists_eq_twist_of_coboundary_eq {M : Type*} [CommGroup M] [TopologicalSpace M]
+    [ContinuousDiv M] [MulDistribMulAction G M] [Subsingleton (NonabelianH1 G M)] {x y : G → M}
+    (hx : Continuous x) (hy : Continuous y)
+    (h : ∀ g k, g • y k / y (g * k) * y g = g • x k / x (g * k) * x g) :
+    ∃ t : M, ∀ g, y g = t⁻¹ * x g * g • t := by
+  let δ : Cocycle G M := ⟨fun g ↦ y g / x g, hy.div' hx, fun g k ↦ by
+    have h1 : y (g * k) = g • y k * y g / (g • x k / x (g * k) * x g) := by
+      rw [← h g k]
+      apply Additive.ofMul.injective
+      simp only [ofMul_mul, ofMul_div]
+      abel
+    rw [h1, smul_div']
+    apply Additive.ofMul.injective
+    simp only [ofMul_mul, ofMul_div]
+    abel⟩
+  obtain ⟨t, ht⟩ := mk_eq_one_iff.1 (Subsingleton.elim (mk δ) 1)
+  exact ⟨t, fun g ↦ by rw [mul_right_comm, ← ht g]; exact (div_mul_cancel _ _).symm⟩
 
 /-- A twisted cocycle has the same class. -/
 @[simp]
