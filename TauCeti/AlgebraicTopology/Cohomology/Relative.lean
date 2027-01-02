@@ -97,6 +97,8 @@ A map of pairs `(X, A) ⟶ (Y, B)` induces maps from the relative cochains and c
 
 ## References
 
+* The Formal Conjectures Authors, [HodgeConjecture relative singular cohomology](https://github.com/Paul-Lez/HodgeConjecture/blob/8e2c6e031559b77a70734c30de60f6df95fc7eba/HodgeConjecture/Definitions/AlgebraicTopology/Singular/Cohomology.lean).
+
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
   Section 3.1.
 * S. Eilenberg and N. Steenrod, *Foundations of Algebraic Topology*, Chapters I--III.
@@ -830,6 +832,41 @@ lemma eq_zero_of_mem_range_singularCohomologyπ_ofSubset_univ {X : TopCat.{w}} {
   exact ConcreteCategory.congr_hom (singularCohomologyπ_ofSubset_univ X n) a
 
 end LongExactSequence
+
+section ValueNaturality
+
+variable (P) {M} {N : C} (f : M ⟶ N)
+
+/-- Changing the values of relative singular cochains induces this map on cohomology. -/
+abbrev singularCohomologyValueMap (n : ℕ) :
+    P.singularCohomology R k M n ⟶ P.singularCohomology R k N n :=
+  HomologicalComplex.homologyMap ((P.singularChainComplex R).linearYonedaObjMap k f) n
+
+/-- Changing cochain values gives a morphism of the short exact cochain sequences of a pair. -/
+def singularCochainComplexShortComplexValueMap :
+    P.singularCochainComplexShortComplex R k M ⟶ P.singularCochainComplexShortComplex R k N where
+  τ₁ := (P.singularChainComplex R).linearYonedaObjMap k f
+  τ₂ := ((TopCat.toSSet.obj P.fst).chainComplex R).linearYonedaObjMap k f
+  τ₃ := ((TopCat.toSSet.obj P.snd).chainComplex R).linearYonedaObjMap k f
+  comm₁₂ := by
+    exact (ChainComplex.linearYonedaObjMap_comp_linearYonedaFunctor_map k
+      (P.singularChainComplexπ R) f)
+  comm₂₃ := by
+    exact (ChainComplex.linearYonedaObjMap_comp_linearYonedaFunctor_map k
+      (SSet.chainComplexMap (TopCat.toSSet.map P.map) R) f)
+
+/-- The connecting morphism in the long exact sequence commutes with changing cochain values. -/
+@[reassoc]
+lemma singularCohomologyδ_value_naturality (n m : ℕ) (h : n + 1 = m) :
+    P.singularCohomologyδ R k M n m h ≫ P.singularCohomologyValueMap R k f m =
+      P.snd.singularCohomologyValueMap (R := R) k f n ≫
+        P.singularCohomologyδ R k N n m h :=
+  HomologicalComplex.HomologySequence.δ_naturality
+    (P.singularCochainComplexShortComplexValueMap R k f)
+    (P.shortExact_singularCochainComplexShortComplex R k M)
+    (P.shortExact_singularCochainComplexShortComplex R k N) n m (by simpa using h)
+
+end ValueNaturality
 
 end TopPair
 
