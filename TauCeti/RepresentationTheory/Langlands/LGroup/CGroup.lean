@@ -10,8 +10,10 @@ public import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Inclusion
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Coefficients.Basic
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Algebra.OpenSubgroup
+import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Topology
 import TauCeti.Algebra.AlgebraicGroup.Product.Topology
+import TauCeti.Algebra.Group.Hom.Powers
 
 /-!
 # The C-group
@@ -38,6 +40,7 @@ C-group has a homomorphism `d` to `Kˣ`, whose kernel is the L-group of `G`.
 * `TauCeti.Langlands.CGroup`: the C-group.
 * `TauCeti.Langlands.CGroup.mk`: the element of the C-group given by `g ∈ G(K)` and `z ∈ Kˣ`.
   It is continuous in `g` and `z` (`TauCeti.Langlands.CGroup.continuous_mk`).
+* `TauCeti.Langlands.CGroup.dCoordinate`: the function `[(g, z)] ↦ z²` on `E`, which gives `d`.
 * `TauCeti.Langlands.CGroup.d`: the homomorphism from the C-group to `Kˣ`. It is continuous
   (`TauCeti.Langlands.CGroup.continuous_d`).
 * `TauCeti.Langlands.CGroup.ofLGroup`: the homomorphism from the L-group to the C-group.
@@ -167,9 +170,8 @@ theorem mapValue_mk {K' : Type*} [CommRing K'] [Algebra k K'] (f : K →ₐ[k] K
     (x : WithConv (H →ₐ[k] K) × Kˣ) :
     LGroup.mapValue _ f (mk hε σ hσ K x) =
       mk hε σ hσ K' (AlgHom.mapValue f x.1, Units.map (f : K →* K') x.2) := by
-  rw [mk_apply, mk_apply, LGroup.mapValue_inl, CentralPushout.mapValue_mk]
-  congr 3
-  exact MonoidHom.ext_mint (by simp)
+  rw [mk_apply, mk_apply, LGroup.mapValue_inl, CentralPushout.mapValue_mk,
+    MonoidHom.comp_zpowersMulHom]
 
 /-! ### The homomorphism to `Kˣ` -/
 
@@ -247,6 +249,107 @@ theorem exists_mk_mul_inr_eq_iff {x : CGroup hε σ hσ K} :
     refine ⟨(g, χ (Multiplicative.ofAdd 1)), x.right, ?_⟩
     have hχ : zpowersMulHom Kˣ (χ (Multiplicative.ofAdd 1)) = χ := MonoidHom.ext_mint (by simp)
     rw [mk_apply, hχ, hx, inl_left_mul_inr_right]
+
+/-! ### The function `[(g, z)] ↦ z²` -/
+
+section DCoordinate
+
+/-- The coordinate ring of `(G × 𝔾ₘ) / μ₂`. -/
+local notation "𝒪E" => centralPushout hε (toMultiplicativeZMod_surjective 2)
+
+/-- The coordinate map of the homomorphism `G → (G × 𝔾ₘ) / μ₂`. -/
+local notation "ιG" => CentralPushout.inl hε (toMultiplicativeZMod_surjective 2)
+
+/-- The regular function `[(g, z)] ↦ z²` on `(G × 𝔾ₘ) / μ₂`. -/
+def dCoordinate : 𝒪E :=
+  CentralPushout.toDiagonalizable hε (toMultiplicativeZMod_surjective 2)
+    (toMultiplicativeZMod_comp_powMonoidHom 2) (.single (.ofAdd 1) 1)
+
+/-- The function `[(g, z)] ↦ z²` is a character of `(G × 𝔾ₘ) / μ₂`. -/
+@[simp]
+theorem isGroupLikeElem_dCoordinate : IsGroupLikeElem k (dCoordinate hε) :=
+  (MonoidAlgebra.isGroupLikeElem_single_one _).map _
+
+/-- The character `[(g, z)] ↦ z²` of `(G × 𝔾ₘ) / μ₂`, as a group-like element. Its values at points
+are given by `GroupLike.characterValue`. -/
+def dGroupLike : GroupLike k 𝒪E := ⟨dCoordinate hε, isGroupLikeElem_dCoordinate hε⟩
+
+/-- The function underlying the character `dGroupLike` is `dCoordinate`. -/
+@[simp]
+theorem val_dGroupLike : (dGroupLike hε : 𝒪E) = dCoordinate hε :=
+  (rfl)
+
+variable {A : Type*} [CommRing A] [Algebra k A]
+
+/-- The value of the function `[(g, z)] ↦ z²` at a point of `(G × 𝔾ₘ) / μ₂` is the value at `1` of
+the character of `ℤ` given by the image of the point in `𝔾ₘ`. -/
+theorem ofConv_dCoordinate (y : WithConv (𝒪E →ₐ[k] A)) :
+    y.ofConv (dCoordinate hε) = DiagonalizableGroup.pointsMulEquiv (BialgHom.mapDomain
+      (CentralPushout.toDiagonalizable hε (toMultiplicativeZMod_surjective 2)
+        (toMultiplicativeZMod_comp_powMonoidHom 2)) y) (.ofAdd 1) := by
+  simp [dCoordinate, DiagonalizableGroup.pointsMulEquiv_apply]
+
+/-- The function `[(g, z)] ↦ z²` is multiplicative. -/
+@[simp]
+theorem mul_ofConv_dCoordinate (y y' : WithConv (𝒪E →ₐ[k] A)) :
+    (y * y').ofConv (dCoordinate hε) =
+      y.ofConv (dCoordinate hε) * y'.ofConv (dCoordinate hε) := by
+  simp only [← val_dGroupLike, ← GroupLike.val_characterValue, map_mul, Units.val_mul]
+
+/-- The value of the function `[(g, z)] ↦ z²` at the unit is `1`. -/
+-- Not `@[simp]`: `AlgHom.convOne_apply` and `isGroupLikeElem_dCoordinate` already prove it.
+theorem one_ofConv_dCoordinate : (1 : WithConv (𝒪E →ₐ[k] A)).ofConv (dCoordinate hε) = 1 := by
+  rw [← val_dGroupLike, ← GroupLike.val_characterValue, map_one, Units.val_one]
+
+/-- The values of the function `[(g, z)] ↦ z²` at `y⁻¹` and at `y` are inverse to each other. -/
+theorem inv_ofConv_dCoordinate_mul (y : WithConv (𝒪E →ₐ[k] A)) :
+    y⁻¹.ofConv (dCoordinate hε) * y.ofConv (dCoordinate hε) = 1 := by
+  rw [← val_dGroupLike, ← GroupLike.val_characterValue, ← GroupLike.val_characterValue, map_inv,
+    Units.inv_mul]
+
+/-- The value of the function `[(g, z)] ↦ z²` at the class of `(g, χ)`, where `χ` is the character
+`n ↦ z ^ n` of `ℤ`. -/
+@[simp]
+theorem mk_ofConv_dCoordinate (x : WithConv (H →ₐ[k] A) × (Multiplicative ℤ →* Aˣ)) :
+    (CentralPushout.mk hε (toMultiplicativeZMod_surjective 2) x).ofConv (dCoordinate hε) =
+      (x.2 (.ofAdd 1) : A) ^ 2 := by
+  rw [ofConv_dCoordinate, CentralPushout.mapDomain_toDiagonalizable_mk, MulEquiv.apply_symm_apply]
+  simp
+
+/-- The function `[(g, z)] ↦ z²` is `1` on `G`. -/
+theorem mapDomain_inl_ofConv_dCoordinate (g : WithConv (H →ₐ[k] A)) :
+    (BialgHom.mapDomain ιG g).ofConv (dCoordinate hε) = 1 := by
+  rw [CentralPushout.mapDomain_inl, mk_ofConv_dCoordinate]
+  simp
+
+/-- A point of `(G × 𝔾ₘ) / μ₂` is a point of `G` exactly when the function `[(g, z)] ↦ z²` is `1`
+there. -/
+theorem exists_mapDomain_inl_eq_iff {y : WithConv (𝒪E →ₐ[k] A)} :
+    (∃ g, BialgHom.mapDomain ιG g = y) ↔ y.ofConv (dCoordinate hε) = 1 := by
+  refine ⟨?_, fun h ↦ CentralPushout.exists_mapDomain_inl_eq hε _
+    (toMultiplicativeZMod_comp_powMonoidHom 2) (ker_toMultiplicativeZMod_eq_range 2).le ?_⟩
+  · rintro ⟨g, rfl⟩
+    exact mapDomain_inl_ofConv_dCoordinate hε g
+  · rw [← map_eq_one_iff _ (DiagonalizableGroup.pointsMulEquiv (R := k) (A := A)).injective]
+    refine MonoidHom.ext_mint (Units.ext ?_)
+    rw [← ofConv_dCoordinate, h, _root_.one_apply, Units.val_one]
+
+/-- The value of the function `[(g, z)] ↦ z²` at the first component of an element `x` of the
+C-group is `d x`. -/
+@[simp]
+theorem left_ofConv_dCoordinate (x : CGroup hε σ hσ K) :
+    x.left.ofConv (dCoordinate hε) = d hε σ hσ K x := by
+  rw [ofConv_dCoordinate, ← d_apply]
+
+variable {hε σ hσ} in
+/-- The first component of an element `x` of the C-group lies in the fibre over `q` exactly when
+`d x = q`. -/
+theorem left_ofConv_dCoordinate_eq_iff {A : Type*} [CommRing A] [Algebra k A] {q : kˣ}
+    {x : CGroup hε σ hσ A} : x.left.ofConv (dCoordinate hε) = algebraMap k A q ↔
+      d hε σ hσ A x = Units.map (algebraMap k A) q := by
+  rw [left_ofConv_dCoordinate, Units.ext_iff, Units.coe_map, MonoidHom.coe_ofClass]
+
+end DCoordinate
 
 /-! ### The homomorphism from the L-group -/
 

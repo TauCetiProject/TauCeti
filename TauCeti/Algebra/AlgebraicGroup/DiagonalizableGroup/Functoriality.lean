@@ -41,6 +41,9 @@ on-points half of the anti-equivalence `M ↦ D(M)`.
   algebra, commuting with `AlgHom.mapValue`.
 * `TauCeti.DiagonalizableGroup.charOfPoint_comp`: reading off the character of a precomposed
   point is precomposition of the character by `φ`.
+* `TauCeti.DiagonalizableGroup.point_comp_mapDomainAlgHom` and
+  `TauCeti.DiagonalizableGroup.point_mapDomain`: conversely, the point of `χ` precomposed with the
+  map of group algebras is the point of `χ ∘ φ`.
 * `TauCeti.DiagonalizableGroup.pointsMulEquiv_pointsMap`: the points homomorphism is
   intertwined by `pointsMulEquiv` with precomposition of characters by `φ`.
 * `TauCeti.DiagonalizableGroup.mem_range_pointsMap_iff`: for surjective `φ`, a point of `D(G)` comes
@@ -134,6 +137,20 @@ theorem charOfPoint_comp {G G' : Type*} [Group G] [Group G'] (φ : G →* G')
     BialgHom.coe_toAlgHom (MonoidAlgebra.mapDomainBialgHom R φ),
     MonoidAlgebra.mapDomainBialgHom, _root_.BialgHom.ofAlgHom_apply,
     MonoidAlgebra.mapDomainAlgHom_apply, MonoidAlgebra.mapDomain_single]
+
+/-- `point` is natural in the monoid: the point of a character `χ`, precomposed with the map of
+monoid algebras given by `φ`, is the point of `χ ∘ φ`. -/
+theorem point_comp_mapDomainAlgHom {A G G' : Type*} [Semiring A] [Algebra R A] [Monoid G]
+    [Monoid G'] (φ : G →* G') (χ : G' →* Aˣ) :
+    (point χ).comp (MonoidAlgebra.mapDomainAlgHom R R φ) = point (χ.comp φ) :=
+  MonoidAlgebra.algHom_ext (fun g ↦ by simp) (by ext)
+
+/-- The value of the point of a character `χ` at the image of `a` under `φ` is the value of the
+point of `χ ∘ φ` at `a`. -/
+theorem point_mapDomain {A G G' : Type*} [Semiring A] [Algebra R A] [Monoid G] [Monoid G']
+    (φ : G →* G') (χ : G' →* Aˣ) (a : MonoidAlgebra R G) :
+    point χ (MonoidAlgebra.mapDomain φ a) = point (χ.comp φ) a := by
+  rw [← point_comp_mapDomainAlgHom, AlgHom.comp_apply, MonoidAlgebra.mapDomainAlgHom_apply]
 
 /-- **The points homomorphism is precomposition of characters.** Under the identification of
 points of `D(G)` with characters of `G`, the homomorphism `pointsMap φ` induced by

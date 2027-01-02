@@ -203,6 +203,14 @@ theorem pointConjugationBialgEquiv_toAlgHom (g : WithConv (H →ₐ[R] R)) :
       pointConjugationAlgHom g := by
   rfl
 
+/-- Conjugation by the unit is the identity. -/
+@[simp]
+theorem pointConjugationBialgEquiv_one :
+    pointConjugationBialgEquiv (1 : WithConv (H →ₐ[R] R)) = .refl R H :=
+  BialgEquiv.toBialgHom_injective <| BialgHom.coe_toAlgHom_injective <| by
+    rw [pointConjugationBialgEquiv_toAlgHom, pointConjugationAlgHom_one, BialgEquiv.refl_toBialgHom,
+      BialgHom.id_toAlgHom]
+
 /-- The bialgebra homomorphism underlying point conjugation is surjective. -/
 theorem pointConjugationBialgEquiv_surjective (g : WithConv (H →ₐ[R] R)) :
     Function.Surjective (pointConjugationBialgEquiv g).toBialgHom := by
