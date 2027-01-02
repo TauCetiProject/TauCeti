@@ -42,9 +42,12 @@ The hypothesis that `A` is concentrated in type `(0, 0)` is stated as `∀ i, i 
 
 * `TauCeti.Hodge.DolbeaultComplex.isZero_deligneCohomology_of_concentrated`: the Deligne cohomology
   vanishes in all other twists and degrees.
+* `TauCeti.Hodge.DolbeaultComplex.finrank_deligneCohomology_of_concentrated`: each of the nonzero
+  groups has the dimension of `A` over `ℂ`.
 * `TauCeti.Hodge.DolbeaultAlgebra.deligneCohomologyMul_zero_zero_of_concentrated`,
   `TauCeti.Hodge.DolbeaultAlgebra.deligneCohomologyMul_zero_one_of_concentrated` and
-  `TauCeti.Hodge.DolbeaultAlgebra.deligneCohomologyMul_one_one_of_concentrated`: the products.
+  `TauCeti.Hodge.DolbeaultAlgebra.deligneCohomologyMul_one_one_eq_zero_of_concentrated`: the
+  products.
 
 ## References
 
@@ -198,6 +201,23 @@ theorem quotientTwistEquivDeligneCohomologyOneOfConcentrated_mk_of_mem {p : ℤ}
   rw [quotientTwistEquivDeligneCohomologyOneOfConcentrated_mk]
   exact congrArg _ (Subtype.ext (X.conj.twistProj_of_mem hx))
 
+variable (X) in
+/-- The dimension over `ℝ` of the Deligne cohomology `Hⁿ(A, p)` of a complex concentrated in type
+`(0, 0)`: it is the dimension of `A` over `ℂ` in degree `0` for `p ≤ 0` and in degree `1` for
+`0 < p`, and `0` otherwise. -/
+theorem finrank_deligneCohomology_of_concentrated (p n : ℤ) :
+    Module.finrank ℝ (X.deligneCohomology p n) =
+      if n = 0 ∧ p ≤ 0 ∨ n = 1 ∧ 0 < p then Module.finrank ℂ A else 0 := by
+  split_ifs with hpn
+  · rcases hpn with ⟨rfl, hp⟩ | ⟨rfl, hp⟩
+    · rw [← (X.twistEquivDeligneCohomologyZeroOfConcentrated h hp).finrank_eq,
+        Conjugation.finrank_twist]
+    · rw [← (X.quotientTwistEquivDeligneCohomologyOneOfConcentrated h hp).finrank_eq,
+        (X.conj.quotientTwistEquiv p).finrank_eq, Conjugation.finrank_twist]
+  · have := ModuleCat.isZero_iff_subsingleton.1
+      (X.isZero_deligneCohomology_of_concentrated h (p := p) (n := n) (by omega) (by omega))
+    exact Module.finrank_zero_of_subsingleton
+
 section Hom
 
 variable {B : Type u} [AddCommGroup B] [Module ℂ B] {ℬ : ℤ × ℤ → Submodule ℂ B}
@@ -280,7 +300,7 @@ theorem deligneCohomologyMul_zero_one_of_concentrated {p q : ℤ} (hp : p ≤ 0)
   exact hmul.symm
 
 /-- The product of two classes of degree `1` is zero. -/
-theorem deligneCohomologyMul_one_one_of_concentrated (p q : ℤ) (a : X.deligneCohomology p 1)
+theorem deligneCohomologyMul_one_one_eq_zero_of_concentrated (p q : ℤ) (a : X.deligneCohomology p 1)
     (b : X.deligneCohomology q 1) : X.deligneCohomologyMul p q 1 1 a b = 0 :=
   have := ModuleCat.isZero_iff_subsingleton.1
     (X.isZero_deligneCohomology_of_concentrated h (p := p + q) (n := 1 + 1) (by simp) (by simp))

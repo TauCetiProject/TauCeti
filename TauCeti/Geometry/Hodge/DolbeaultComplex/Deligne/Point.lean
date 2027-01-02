@@ -44,8 +44,8 @@ point, the inclusion of the constants.
 * `TauCeti.Hodge.pointUnitClass_exp`: the class of `exp z` is the class of `z` in `ℂ / ℝ(1)`.
 * `TauCeti.Hodge.pointDeligneCohomologyOneEquivReal_pointUnitClass`: the class of `u` has the value
   `log |u|`.
-* `TauCeti.Hodge.deligneCohomologyMul_pointUnitClass`: the product of the classes of two units is
-  zero.
+* `TauCeti.Hodge.deligneCohomologyMul_pointUnitClass_eq_zero`: the product of the classes of two
+  units is zero.
 
 ## References
 
@@ -126,23 +126,13 @@ end DolbeaultAlgebra
 theorem finrank_deligneCohomology_pointDolbeaultAlgebra (p n : ℤ) :
     Module.finrank ℝ (pointDolbeaultAlgebra.deligneCohomology p n) =
       if n = 0 ∧ p ≤ 0 ∨ n = 1 ∧ 0 < p then 1 else 0 := by
-  have h := fun (i : ℤ × ℤ) ↦ concentrated_piece_of_ne ℂ ℂ (i₀ := 0) (i := i)
-  have hfin (q : ℤ) : Module.finrank ℝ (pointDolbeaultAlgebra.conj.twist q) = 1 := by
-    rw [pointDolbeaultAlgebra_conj, Conjugation.finrank_twist_ofStar_complex]
-  split_ifs with hpn
-  · rcases hpn with ⟨rfl, hp⟩ | ⟨rfl, hp⟩
-    · rw [← (twistEquivDeligneCohomologyZeroOfConcentrated _ h hp).finrank_eq, hfin]
-    · rw [← (quotientTwistEquivDeligneCohomologyOneOfConcentrated _ h hp).finrank_eq,
-        (pointDolbeaultAlgebra.conj.quotientTwistEquiv p).finrank_eq, hfin]
-  · have := ModuleCat.isZero_iff_subsingleton.1
-      (pointDolbeaultAlgebra.isZero_deligneCohomology_of_concentrated h (p := p) (n := n)
-        (by omega) (by omega))
-    exact Module.finrank_zero_of_subsingleton
+  rw [finrank_deligneCohomology_of_concentrated _ fun _ ↦ concentrated_piece_of_ne ℂ ℂ,
+    Module.finrank_self]
 
 /-- **The Deligne cohomology `H⁰(pt, 0)` of a point is `ℝ`.** -/
 noncomputable def realEquivPointDeligneCohomologyZero :
     ℝ ≃ₗ[ℝ] pointDolbeaultAlgebra.deligneCohomology 0 0 :=
-  (Complex.selfAdjointEquiv.symm.trans (Conjugation.twistOfStarZeroEquiv ℂ).symm).trans <|
+  (Complex.selfAdjointEquiv.symm.trans (Conjugation.twistZeroEquivSelfAdjoint ℂ).symm).trans <|
     (LinearEquiv.ofEq _ _ (by rw [pointDolbeaultAlgebra_conj])).trans
       (pointDolbeaultAlgebra.twistEquivDeligneCohomologyZeroOfConcentrated
         (fun _ ↦ concentrated_piece_of_ne ℂ ℂ) le_rfl)
@@ -164,7 +154,7 @@ noncomputable def pointDeligneCohomologyOneEquivReal :
       (fun _ ↦ concentrated_piece_of_ne ℂ ℂ) one_pos).symm.trans <|
     (pointDolbeaultAlgebra.conj.quotientTwistEquiv 1).trans <|
       (LinearEquiv.ofEq _ _ (by rw [pointDolbeaultAlgebra_conj, sub_self])).trans <|
-        (Conjugation.twistOfStarZeroEquiv ℂ).trans Complex.selfAdjointEquiv
+        (Conjugation.twistZeroEquivSelfAdjoint ℂ).trans Complex.selfAdjointEquiv
 
 /-- The isomorphism `H¹(pt, 1) ≃ ℝ` sends the class of `z` in `ℂ / ℝ(1)` to the real part of
 `z`. -/
@@ -175,7 +165,7 @@ theorem pointDeligneCohomologyOneEquivReal_mk (z : ℂ) :
           (fun _ ↦ concentrated_piece_of_ne ℂ ℂ) one_pos (Submodule.Quotient.mk z)) = z.re := by
   simp only [pointDeligneCohomologyOneEquivReal, LinearEquiv.trans_apply,
     LinearEquiv.symm_apply_apply, Complex.selfAdjointEquiv_apply,
-    Conjugation.coe_twistOfStarZeroEquiv, LinearEquiv.coe_ofEq_apply,
+    Conjugation.coe_twistZeroEquivSelfAdjoint, LinearEquiv.coe_ofEq_apply,
     Conjugation.coe_quotientTwistEquiv_mk, sub_self]
   rw [pointDolbeaultAlgebra_conj, Conjugation.twistProj_ofStar_of_even .zero, Complex.coe_realPart,
     Complex.ofReal_re]
@@ -232,9 +222,9 @@ theorem pointUnitClass_eq_zero_iff (u : ℂˣ) :
 
 /-- The product in `H²(pt, 2)` of the classes of two units vanishes: for instance, so does the
 product of the classes of `2` and `3`. -/
-theorem deligneCohomologyMul_pointUnitClass (a b : Additive ℂˣ) :
+theorem deligneCohomologyMul_pointUnitClass_eq_zero (a b : Additive ℂˣ) :
     pointDolbeaultAlgebra.deligneCohomologyMul 1 1 1 1 (pointUnitClass a) (pointUnitClass b) = 0 :=
-  DolbeaultAlgebra.deligneCohomologyMul_one_one_of_concentrated
+  DolbeaultAlgebra.deligneCohomologyMul_one_one_eq_zero_of_concentrated
     (fun _ ↦ concentrated_piece_of_ne ℂ ℂ) 1 1 _ _
 
 end TauCeti.Hodge

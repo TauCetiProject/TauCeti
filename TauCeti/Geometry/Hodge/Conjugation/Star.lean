@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Star.Module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.LinearAlgebra.Complex.Module
-public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.Geometry.Hodge.Conjugation
 import Mathlib.Analysis.SpecialFunctions.Complex.Log
 
@@ -27,8 +26,8 @@ specializes the results on real twists to these lines.
 ## Main definitions
 
 * `TauCeti.Hodge.Conjugation.ofStar`: the conjugation of a complex star module.
-* `TauCeti.Hodge.Conjugation.twistOfStarZeroEquiv`: the real twist in weight `0` of a complex star
-  module is the space of its self-adjoint elements. For `ℂ` this space is `ℝ`, by Mathlib's
+* `TauCeti.Hodge.Conjugation.twistZeroEquivSelfAdjoint`: the real twist in weight `0` of a complex
+  star module is the space of its self-adjoint elements. For `ℂ` this space is `ℝ`, by Mathlib's
   `Complex.selfAdjointEquiv`.
 
 ## Main results
@@ -60,7 +59,7 @@ theorem ofStar_toEquiv_apply (x : W) : (ofStar W).toEquiv x = star x :=
 
 /-- The real twist in weight `0` of a complex star module is the space of its self-adjoint
 elements. -/
-def twistOfStarZeroEquiv : (ofStar W).twist 0 ≃ₗ[ℝ] selfAdjoint W where
+def twistZeroEquivSelfAdjoint : (ofStar W).twist 0 ≃ₗ[ℝ] selfAdjoint W where
   __ := Equiv.subtypeEquivRight fun x ↦ by simp [selfAdjoint.mem_iff]
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
@@ -68,14 +67,15 @@ def twistOfStarZeroEquiv : (ofStar W).twist 0 ≃ₗ[ℝ] selfAdjoint W where
 /-- The identification of the real twist in weight `0` with the self-adjoint elements does not
 change the vector. -/
 @[simp]
-theorem coe_twistOfStarZeroEquiv (x : (ofStar W).twist 0) : (twistOfStarZeroEquiv W x : W) = x :=
+theorem coe_twistZeroEquivSelfAdjoint (x : (ofStar W).twist 0) :
+    (twistZeroEquivSelfAdjoint W x : W) = x :=
   (rfl)
 
 /-- The identification of the self-adjoint elements with the real twist in weight `0` does not
 change the vector. -/
 @[simp]
-theorem coe_twistOfStarZeroEquiv_symm (x : selfAdjoint W) :
-    ((twistOfStarZeroEquiv W).symm x : W) = x :=
+theorem coe_twistZeroEquivSelfAdjoint_symm (x : selfAdjoint W) :
+    ((twistZeroEquivSelfAdjoint W).symm x : W) = x :=
   (rfl)
 
 variable {W} in
@@ -104,11 +104,5 @@ theorem twist_ofStar_complex (p : ℤ) :
     exact ⟨r, by simp [mul_comm]⟩
   · rintro ⟨r, rfl⟩
     exact ⟨r, by simp, by simp [mul_comm]⟩
-
-/-- The real twists of `ℂ` are real lines. -/
-@[simp]
-theorem finrank_twist_ofStar_complex (p : ℤ) :
-    Module.finrank ℝ ((ofStar ℂ).twist p) = 1 := by
-  rw [twist_ofStar_complex, finrank_span_singleton (zpow_ne_zero p Complex.two_pi_I_ne_zero)]
 
 end TauCeti.Hodge.Conjugation

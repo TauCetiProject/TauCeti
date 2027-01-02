@@ -73,6 +73,8 @@ models.
   (`TauCeti.Hodge.Conjugation.smul_mem_twist_add_one`), and every vector is
   `π_p x + i π_p (-i x)` (`TauCeti.Hodge.Conjugation.twistProj_add_I_smul_twistProj_neg_I_smul`), so
   `W` is the complexification of each real twist.
+* `TauCeti.Hodge.Conjugation.finrank_twist`: the dimension of a real twist over `ℝ` is that of `W`
+  over `ℂ`.
 * `TauCeti.Hodge.Conjugation.quotientTwistEquiv`: the identification of `W / W_ℝ(p)` with
   `W_ℝ(p - 1)` by `twistProj (p - 1)`, whose kernel is `W_ℝ(p)`
   (`TauCeti.Hodge.Conjugation.ker_twistProj`), so that the two real twists are complementary
@@ -501,6 +503,13 @@ theorem twist_eq_realPoints (ω : Conjugation W) (p : ℤ) :
 private theorem involutive_negOnePow_smul (ω : Conjugation W) (p : ℤ) :
     Function.Involutive (p.negOnePow • ω.toEquiv.toLinearMap) := fun x ↦ by
   rcases Int.units_eq_one_or p.negOnePow with h | h <;> simp [h]
+
+/-- The dimension of a real twist over `ℝ` is the dimension of `W` over `ℂ`. Both sides are `0` if
+`W` is infinite-dimensional. -/
+@[simp]
+theorem finrank_twist (ω : Conjugation W) (p : ℤ) :
+    Module.finrank ℝ (ω.twist p) = Module.finrank ℂ W := by
+  rw [twist_eq_realPoints, finrank_realPoints (ω.involutive_negOnePow_smul p)]
 
 /-- The projection `x ↦ (x + (-1) ^ p ω x) / 2` of `W` onto the real twist `ω.twist p`, along
 `ω.twist (p + 1)`: the real part `TauCeti.conjRealPart` relative to the signed conjugation
