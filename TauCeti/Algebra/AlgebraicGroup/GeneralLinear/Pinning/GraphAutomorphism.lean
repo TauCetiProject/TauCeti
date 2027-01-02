@@ -24,9 +24,9 @@ connected spectrum: `γ` acts by the graph automorphism `g ↦ Q (g⁻¹)ᵀ Q�
 antidiagonal matrix with entries `1, -1, 1, …` from the top row. The automorphism preserves the
 diagonal torus, the upper triangular Borel subgroup and the set of simple root vectors. As `GL_n` is
 its own dual group, the lift of the dual action is the action of the Galois group on the dual group
-of the quasi-split unitary group. The construction uses only a homomorphism `ε` to `{1, -1}`. The
-identification of the action on characters with the Galois action of a unitary group is not part of
-this file.
+of the quasi-split unitary group. The construction uses only a homomorphism `ε` to `{1, -1}`. For a
+continuous `ε`, the quasi-split unitary group and its Galois action on characters are in
+`TauCeti.Algebra.AlgebraicGroup.GeneralLinear.QuasiSplitUnitary`.
 
 ## Main definitions
 
@@ -38,6 +38,8 @@ this file.
 
 * `TauCeti.GeneralLinear.dualCotangentMap_typeAGraphCoordinateIso_matrixUnitTangent`: the
   differential permutes the simple root vectors.
+* `TauCeti.GeneralLinear.splitMaximalTorus_coordinateMap_comp_typeAGraphAction`: the restriction of
+  the action to the diagonal torus.
 
 ## References
 
@@ -127,6 +129,31 @@ def unitaryPinnedAction :
 theorem unitaryPinnedAction_coordinate :
     (unitaryPinnedAction R n ε).coordinate = (typeAGraphAction R n).comp ε :=
   (rfl)
+
+omit [Nontrivial R] in
+/-- **The action through the graph automorphism on the diagonal torus**: on the characters of the
+torus, a sign acts through the opposition automorphism of the based root datum. -/
+theorem splitMaximalTorus_coordinateMap_comp_typeAGraphAction (u : ℤˣ) :
+    (splitMaximalTorus R (n + 1)).coordinateMap.hom.comp
+        (typeAGraphAction R n u).asIso.hom.hom =
+      (MonoidAlgebra.mapDomainBialgHom R (AddMonoidHom.toMultiplicative
+        ((diagonalRootBase.{u} n).oppositionAction u :
+          (diagonalRootDatum (n + 1)).Aut).weightEquiv.toAddMonoidHom)).comp
+        (splitMaximalTorus R (n + 1)).coordinateMap.hom := by
+  have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
+  have h := (unitaryPinnedAction R n (.id ℤˣ)).coordinateMap_comp_coordinate u
+  have hχ : ((rootModel R n).characterAut
+      ((diagonalRootBase.{u} n).oppositionAction u : (diagonalRootDatum (n + 1)).Aut)).toMonoidHom =
+        AddMonoidHom.toMultiplicative ((diagonalRootBase.{u} n).oppositionAction u :
+          (diagonalRootDatum (n + 1)).Aut).weightEquiv.toAddMonoidHom := by
+    refine MonoidHom.ext fun x ↦ ((rootModel R n).characterAut_apply _ x.toAdd).trans ?_
+    rw [rootModel_characterEquiv]
+    -- The identification of weights with characters is the identity, and an automorphism acts on
+    -- weights through its weight equivalence by definition.
+    rfl
+  rw [MonoidHom.comp_apply, MonoidHom.id_apply, hχ, unitaryPinnedAction_coordinate,
+    MonoidHom.comp_id] at h
+  simpa only [standardPinning_torus] using h
 
 /-- **The dual of the quasi-split unitary action.** The action of `Q` through a sign `ε` and the
 graph automorphism lifts the dual of the action through `ε` and the opposition automorphism, for

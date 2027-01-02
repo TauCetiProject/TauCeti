@@ -25,6 +25,8 @@ All maximal tori over the algebraic closure are conjugate, so the root datum `P`
 ## Main declarations
 
 * `TauCeti.SplitMaximalTorus.RootModel.absoluteRootData`: the absolute root datum of a root model.
+* `TauCeti.SplitMaximalTorus.RootModel.exists_mem_weylGroup_reflection`: the Weyl group of the torus
+  contains the reflections of the root datum.
 * `TauCeti.SplitMaximalTorus.RootModel.nonempty_equiv_of_baseChange_iso`: reductive groups which are
   isomorphic over the algebraic closure have isomorphic root data.
 
@@ -55,7 +57,7 @@ variable (M : T.RootModel B b)
 
 /-- The Weyl group of the torus contains the reflections of the root datum transported to the
 character lattice of the torus. -/
-private theorem exists_mem_weylGroup_reflection (i : ι) :
+theorem exists_mem_weylGroup_reflection (i : ι) :
     ∃ w ∈ BialgHom.weylGroup (X := Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) T.coordinateMap.hom
         T.surjective,
       ∀ x, w (.ofAdd x) = .ofAdd ((P.mapDual (.refl ι) M.characterEquiv).reflection i x) := by

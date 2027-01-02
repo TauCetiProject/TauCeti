@@ -43,6 +43,10 @@ coordinate map `e` from `L ⊗[k] H₁` to `L ⊗[k] H`, the pullback along `ψ`
   cocycles are cohomologous.
 * `CategoryTheory.Iso.existsUnique_baseChangeHopfIdeal_eq_comapOfSurjective`: a closed subgroup of
   `G` that is preserved by the cocycle of a form gives a closed subgroup of the form over `k`.
+* `TauCeti.CommHopfAlgCat.exists_formCocycle_eq_baseChangeAction`: an action of the Galois group on
+  `G` by automorphisms over `k` is the cocycle of a form, under a continuity condition.
+* `TauCeti.CommHopfAlgCat.inv_hom_one_tmul_eq_smul`: the Galois action on the functions on this
+  form which come from functions on `G` over `k`.
 
 ## References
 
@@ -270,3 +274,59 @@ theorem exists_formCocycle_eq [IsGalois k L] {H : CommHopfAlgCat.{max v w} k}
     hom_ofHom, hom_ofHom, BialgEquiv.coe_toBialgHom, BialgEquiv.coe_toBialgHom]
 
 end TauCeti.NonabelianH1.Cocycle
+
+namespace TauCeti.CommHopfAlgCat
+
+/-- **The twist by an action over the ground field.** Let the Galois group act on an affine group
+`G` over `k` through a homomorphism `ρ` to the automorphisms of `G` over `k`, and suppose that its
+base change to `L` is continuous. For `G` of finite type this means that the kernel of `ρ` is open.
+The Galois group fixes the base changes of automorphisms over `k`, so that the base change of `ρ` is
+a cocycle, and it is the cocycle of a form of `G`. -/
+theorem exists_formCocycle_eq_baseChangeAction [IsGalois k L] {H : CommHopfAlgCat.{max v w} k}
+    {ρ : Gal(L/k) →* Aut H} (hρ : Continuous (baseChangeAction L ρ)) :
+    ∃ (H₁ : CommHopfAlgCat.{max v w} k) (e : baseChange (K := L) H₁ ≅ baseChange (K := L) H),
+      ∀ σ, e.formCocycle σ = baseChangeAction L ρ σ := by
+  let c : NonabelianH1.Cocycle Gal(L/k) (Aut (baseChange (K := L) H)) :=
+    ⟨baseChangeAction L ρ, hρ, fun σ τ ↦ by
+      rw [map_mul]
+      exact congrArg _ (Aut.ext (scalarConjIso_mapIso_baseChangeFunctor σ _)).symm⟩
+  obtain ⟨H₁, e, he⟩ := c.exists_formCocycle_eq
+  exact ⟨H₁, e, fun σ ↦ DFunLike.congr_fun he σ⟩
+
+/-- Let `ρ` be an action on `G` over the ground ring which preserves the closed subgroup cut out by
+`I`. Then the base change of `ρ` preserves the base change of this subgroup. -/
+theorem baseChangeAction_asIso_hom_mem_baseChangeHopfIdeal {R : Type u} {K : Type w} [CommRing R]
+    [CommRing K] [Algebra R K] {H : CommHopfAlgCat.{v} R} {Θ : Type*} [Monoid Θ] {ρ : Θ →* Aut H}
+    {I : HopfIdeal R H} {θ : Θ} (h : ∀ x ∈ I, (ρ θ).asIso.hom.hom x ∈ I) {x : K ⊗[R] H}
+    (hx : x ∈ baseChangeHopfIdeal (K := K) I) :
+    (baseChangeAction K ρ θ).asIso.hom.hom x ∈ baseChangeHopfIdeal (K := K) I := by
+  have hle : (baseChangeHopfIdeal (K := K) I).toIdeal ≤
+      (baseChangeHopfIdeal (K := K) I).toIdeal.comap
+        (baseChangeAction K ρ θ).asIso.hom.hom.toAlgHom := by
+    conv_lhs => rw [baseChangeHopfIdeal_toIdeal]
+    refine Ideal.map_le_iff_le_comap.mpr fun y hy ↦ ?_
+    have hy' := one_tmul_mem_baseChangeHopfIdeal (K := K) (h y hy)
+    rwa [← baseChangeMap_apply_tmul, ← baseChangeAction_asIso_hom] at hy'
+  exact hle hx
+
+/-- **The base change of a homomorphism commutes with the automorphisms of the scalars.**
+This is `TauCeti.ScalarAut.baseChangeMap_smul` for the category of commutative Hopf algebras. -/
+theorem baseChangeMap_hom_smul {R : Type u} {K : Type w} [CommRing R] [CommRing K] [Algebra R K]
+    {H H' : CommHopfAlgCat.{v} R} (f : H ⟶ H') (σ : K ≃ₐ[R] K) (x : K ⊗[R] H) :
+    (baseChangeMap (K := K) f).hom (σ • x) =
+      σ • ((baseChangeMap (K := K) f).hom x : K ⊗[R] H') :=
+  ScalarAut.baseChangeMap_smul (f.hom : H →ₐ[R] H') σ x
+
+/-- Let `G₁` be a form of `G` whose cocycle at `σ` is the base change of the automorphism `ρ θ` of
+`G` over `k`. Then `σ` acts on the functions on `G₁` which come from functions `1 ⊗ h` on `G`
+through `ρ θ`. -/
+theorem inv_hom_one_tmul_eq_smul [Algebra.IsIntegral k L] {H₁ H : CommHopfAlgCat.{v} k}
+    {Θ : Type*} [Monoid Θ] {ρ : Θ →* Aut H}
+    {e : baseChange (K := L) H₁ ≅ baseChange (K := L) H} {σ : Gal(L/k)} {θ : Θ}
+    (h : e.formCocycle σ = baseChangeAction L ρ θ) (x : H) :
+    e.inv.hom (1 ⊗ₜ (ρ θ).asIso.hom.hom x) = σ • (e.inv.hom (1 ⊗ₜ x) : L ⊗[k] H₁) := by
+  have hc := e.formCocycle_asIso_hom_apply σ (1 ⊗ₜ x)
+  rw [h, baseChangeAction_asIso_hom, baseChangeMap_apply_tmul, ScalarAut.smul_tmul, map_one] at hc
+  exact (congrArg e.inv.hom hc).trans (e.hom_inv_id_apply _)
+
+end TauCeti.CommHopfAlgCat

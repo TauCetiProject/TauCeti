@@ -41,6 +41,8 @@ Here `ψ` is given by its coordinate map `e`, from the coordinate algebra of `G'
 ## Main results
 
 * `TauCeti.HopfIdeal.exists_isCharacterConjugation`: such isomorphisms exist for maximal tori.
+* `TauCeti.HopfIdeal.exists_isCharacterConjugation_forall_val_eq`: if `ψ` carries `T` to `T'`, then
+  the restriction of functions describes one of them.
 * `TauCeti.HopfIdeal.isCharacterConjugation_self_iff`: for one torus and the identity `ψ` they are
   the absolute Weyl group.
 * `TauCeti.HopfIdeal.isCharacterConjugation_trans_conjIso_iff`: they only depend on `ψ` up to inner
@@ -222,5 +224,50 @@ theorem exists_isCharacterConjugation
   · ext x
     exact ((mem_kerOfSurjective ..).trans
       (BialgHom.characterRestriction_mkQuotient_eq_zero_iff _)).symm
+
+/-- **The isomorphism of characters for tori which correspond under `ψ`.** If `ψ` carries `T` to
+`T'` over the algebraic closure, then the isomorphism `u` between their characters along `ψ` is
+induced by conjugation, by the point `1`. If a function `f` on `G'` corresponds to a function on `G`
+which restricts to the character `χ` of `T`, then `f` restricts to the character `u χ` of `T'`. -/
+theorem exists_isCharacterConjugation_forall_val_eq
+    (hT : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H T))
+    (hT' : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H' T'))
+    (h : CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k) T' =
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k) T).comapOfSurjective
+        e.hom.hom (ConcreteCategory.bijective_of_isIso e.hom).2) :
+    ∃ u, IsCharacterConjugation e hT hT' u ∧ ∀ χ f,
+      (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.mkQuotient H.obj T)).hom (e.hom.hom f) = χ.val →
+        (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.mkQuotient H'.obj T')).hom f = (u χ).val := by
+  let q := (CommHopfAlgCat.baseChangeMap (K := AlgebraicClosure k)
+    (CommHopfAlgCat.mkQuotient H.obj T)).hom
+  let q' := (CommHopfAlgCat.baseChangeMap (K := AlgebraicClosure k)
+    (CommHopfAlgCat.mkQuotient H'.obj T')).hom
+  have hq : Function.Surjective (q.comp e.hom.hom) := by
+    rw [BialgHom.coe_comp]
+    exact (CommHopfAlgCat.baseChangeMap_surjective _
+      (CommHopfAlgCat.mkQuotient_surjective _ _)).comp (ConcreteCategory.bijective_of_isIso e.hom).2
+  have hq' : Function.Surjective q' :=
+    CommHopfAlgCat.baseChangeMap_surjective _ (CommHopfAlgCat.mkQuotient_surjective _ _)
+  have hker : kerOfSurjective (q.comp e.hom.hom) hq = kerOfSurjective q' hq' := by
+    ext f
+    have hf := HopfIdeal.ext_iff.mp h f
+    rw [mem_comapOfSurjective, CommHopfAlgCat.mem_baseChangeHopfIdeal_iff,
+      CommHopfAlgCat.mem_baseChangeHopfIdeal_iff] at hf
+    rw [mem_kerOfSurjective, mem_kerOfSurjective]
+    exact hf.symm
+  -- The isomorphism between the coordinate algebras of the two tori.
+  let E := (kerLiftBialgEquivOfEq _ hq hker).symm.trans (kerLiftBialgEquiv q' hq')
+  have hE (f) : E (q (e.hom.hom f)) = q' f := by
+    have h₁ := kerLiftBialgEquivOfEq_symm_apply _ hq hker f
+    rw [BialgHom.comp_apply] at h₁
+    rw [BialgEquiv.trans_apply, h₁, kerLiftBialgEquiv_apply, kerLiftBialgHom_mk]
+  refine ⟨E.mapGroupLike, isCharacterConjugation_iff.mpr <|
+    (BialgHom.isConjugationEquiv_characterRestriction_iff _ _).mpr
+      ⟨1, E.toBialgHom, fun χ ↦ ?_, fun f ↦ ?_⟩, fun χ f hf ↦ ?_⟩
+  · simp
+  · rw [HopfAlgebra.pointConjugationAlgHom_one, AlgHom.id_apply]
+    exact (hE f).symm
+  · rw [BialgEquiv.val_mapGroupLike, ← hf]
+    exact (hE f).symm
 
 end TauCeti.HopfIdeal
