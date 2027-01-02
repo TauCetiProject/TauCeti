@@ -42,6 +42,7 @@ characteristic polynomial being an Eisenstein polynomial up to scaling.
 
 * `TauCeti.GL2.mem_extendedIwahori_iff`: `H = Z I ∪ Z I w_ϖ⁻¹`.
 * `TauCeti.GL2.center_le_of_map_iwahori_le`: a subgroup which contains `I` and `w_ϖ²` contains `Z`.
+* `TauCeti.GL2.extendedIwahori_le_iff`: `H` is the smallest subgroup which contains `I` and `w_ϖ`.
 * `TauCeti.GL2.atkinLehnerUnitGL_mem_normalizer_map_iwahori_of_isUniformizer`,
   `TauCeti.GL2.extendedIwahori_le_normalizer_map_iwahori`: `w_ϖ` and `H` normalize `I`.
 * `TauCeti.GL2.relIndex_center_sup_map_iwahori_extendedIwahori`: `[H : Z I] = 2`.
@@ -165,6 +166,16 @@ theorem center_le_of_map_iwahori_le {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ)
   refine S.mul_mem (hI ?_) (S.zpow_mem hw n)
   rw [Valuation.mem_map_iwahori_integer_fin_two_iff]
   simp [hu]
+
+/-- A subgroup of `GL₂(F)` contains the extended Iwahori subgroup exactly when it contains the
+Iwahori subgroup and the Atkin–Lehner element of a uniformizer. -/
+theorem extendedIwahori_le_iff {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ) {S : Subgroup (GL (Fin 2) F)} :
+    extendedIwahori F ≤ S ↔ 𝓘 ≤ S ∧ atkinLehnerUnitGL ϖ ∈ S := by
+  refine ⟨fun h ↦ ⟨map_iwahori_le_extendedIwahori.trans h,
+    h (atkinLehnerUnitGL_mem_extendedIwahori hϖ)⟩, fun ⟨hI, hw⟩ g hg ↦ ?_⟩
+  have hZI : 𝓩 ⊔ 𝓘 ≤ S := sup_le (center_le_of_map_iwahori_le hϖ hI (S.mul_mem hw hw)) hI
+  exact ((mem_extendedIwahori_iff hϖ).1 hg).elim (@hZI g) fun h ↦
+    (S.mul_mem_cancel_right hw).1 (hZI h)
 
 /-- The determinant of an element of `Z I` has even valuation. -/
 theorem even_normalizedValuation_det_of_mem_center_sup_map_iwahori {g : GL (Fin 2) F}

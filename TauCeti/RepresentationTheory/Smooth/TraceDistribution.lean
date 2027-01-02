@@ -73,9 +73,10 @@ projective module `V`, the trace distribution is `∫ f dμ` times the rank func
   an operator with image in `V^K` is its trace on `V^K`, and it is invariant under conjugation by
   the operators of the representation. By `Representation.smoothTrace_charTwist` it does not change
   under a twist by a smooth character.
+* `Representation.finite_range_of_mem_leftSmoothEnd`: over a Noetherian ring, the range of an
+  operator in `Representation.leftSmoothEnd` is finitely generated.
 * `Representation.smoothTrace_eq_finrank_of_isProj`: over a field, the trace of a projection is the
-  dimension of its range, which is finite
-  (`Representation.finiteDimensional_of_isProj_leftSmoothEnd`).
+  dimension of its range.
 * `Representation.projectiveTrace_integratedActionInvariants_of_le`: the trace of `I_{f,μ}` on
   `V^K` does not depend on `K`.
 * `Representation.traceDistribution_eq_projectiveTrace`: the trace distribution is computed on
@@ -284,6 +285,19 @@ theorem exists_le_forall_apply_mem_invariants (U : OpenSubgroup G) {T : Module.E
 
 variable [ρ.HasFiniteProjectiveInvariants]
 
+include hG in
+variable {ρ} in
+/-- Over a Noetherian ring, the range of an operator into the invariants of an open subgroup is
+finitely generated. -/
+theorem finite_range_of_mem_leftSmoothEnd [IsNoetherianRing A] {T : Module.End A V}
+    (hT : T ∈ ρ.leftSmoothEnd) : Module.Finite A (LinearMap.range T) := by
+  obtain ⟨K, hc, hu, -, hK⟩ := exists_le_forall_apply_mem_invariants ρ hG ⊤ hT
+  have := HasFiniteProjectiveInvariants.finite_invariants (ρ := ρ) K hc hu
+  have h : LinearMap.range T ≤ invariants (ρ.comp (K : Subgroup G).subtype) := by
+    rintro _ ⟨v, rfl⟩
+    exact hK v
+  exact Module.Finite.of_injective _ (Submodule.inclusion_injective h)
+
 /-- The trace of an operator in `leftSmoothEnd` at a chosen level. -/
 private def smoothTraceAux (T : ρ.leftSmoothEnd) : A :=
   let h := (exists_le_forall_apply_mem_invariants ρ hG ⊤ T.property).choose_spec
@@ -361,21 +375,14 @@ variable {k W : Type*} [Field k] [AddCommGroup W] [Module k W] {σ : Representat
   [SeparatelyContinuousMul G] [σ.HasFiniteProjectiveInvariants] (hG : HasCofinalUnitProOrder k G)
   {T : σ.leftSmoothEnd} {E : Submodule k W}
 
-include hG in
-/-- If a projection of a representation with finite-dimensional invariants has image in the
-invariants of an open subgroup, its range is finite-dimensional. -/
-theorem finiteDimensional_of_isProj_leftSmoothEnd (hT : LinearMap.IsProj E T.val) :
-    FiniteDimensional k E := by
-  obtain ⟨K, hc, hu, -, hK⟩ := exists_le_forall_apply_mem_invariants σ hG ⊤ T.property
-  have := HasFiniteProjectiveInvariants.finite_invariants (ρ := σ) K hc hu
-  exact Submodule.finiteDimensional_of_le fun v hv ↦ hT.map_id v hv ▸ hK v
-
 /-- **The trace of a projection is the dimension of its range.** -/
 theorem smoothTrace_eq_finrank_of_isProj (hT : LinearMap.IsProj E T.val) :
     σ.smoothTrace hG T = Module.finrank k E := by
   obtain ⟨K, hc, hu, -, hK⟩ := exists_le_forall_apply_mem_invariants σ hG ⊤ T.property
   have := HasFiniteProjectiveInvariants.finite_invariants (ρ := σ) K hc hu
-  have := finiteDimensional_of_isProj_leftSmoothEnd hG hT
+  have := finite_range_of_mem_leftSmoothEnd hG T.property
+  have : FiniteDimensional k E :=
+    Submodule.finiteDimensional_of_le fun v hv ↦ LinearMap.mem_range.2 ⟨v, hT.map_id v hv⟩
   have hE : E ≤ invariants (σ.comp (K : Subgroup G).subtype) := fun v hv ↦ hT.map_id v hv ▸ hK v
   have h1 : T.val.restrict (fun v _ ↦ hT.map_mem v) = (LinearMap.id : E →ₗ[k] E) :=
     LinearMap.ext fun v ↦ Subtype.ext (hT.map_id v v.property)

@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.LocalField.GL2.SteinbergProjector
 public import TauCeti.RepresentationTheory.Smooth.GeneralizedSteinberg
 public import TauCeti.RepresentationTheory.Smooth.TraceDistribution.CharacterIdempotent
 public import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Nonarchimedean
+import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.GroupTheory.Index.DomRestrict
 import TauCeti.RepresentationTheory.Smooth.Hecke.Spherical.GeneralLinear
 import TauCeti.RepresentationTheory.Smooth.Iwahori.GL2.Steinberg
@@ -52,8 +53,9 @@ vectors on which `H` acts through `ξ ∘ det`, minus the dimension of the space
 
 ## Main results
 
-* `TauCeti.GL2.charEigenspace_extendedIwahori`: the vectors on which `H` acts through `ξ ∘ det`, in
-  terms of the twist.
+* `TauCeti.GL2.charEigenspace_extendedIwahori`: the vectors on which `H` acts through `ε η`, for
+  characters `ε` and `η` of `GL₂(F)` with `ε` trivial on the Iwahori subgroup, in terms of the twist
+  by `η⁻¹`.
 * `TauCeti.GL2.traceDistributionMod_steinbergProjectorDifferenceMod_eq_sub`: the trace of `ζ_χ` as
   a difference of dimensions, for `ρ` not necessarily irreducible.
 * `TauCeti.GL2.traceDistributionMod_steinbergProjectorDifferenceMod`: the trace of `ζ_χ` on an
@@ -95,43 +97,23 @@ section Eigenspace
 variable {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
   {ρ : Representation k (GL (Fin 2) F) V} {η : GL (Fin 2) F →* kˣ}
 
-/-- Let `ε` be a character of `GL₂(F)` which is trivial on the Iwahori subgroup `I` and is `-1` at
-the Atkin–Lehner element `w_ϖ` of a uniformizer. Then, for every character `η` of `GL₂(F)`, the
-vectors on which the extended Iwahori subgroup acts through `ε η` are the vectors of the twist
-`ρ ⊗ η⁻¹` which are fixed by `I` and on which `w_ϖ` acts by `-1`. -/
+/-- Let `ε` be a character of `GL₂(F)` which is trivial on the Iwahori subgroup `I`, and let `w_ϖ` be
+the Atkin–Lehner element of a uniformizer. Then, for every character `η` of `GL₂(F)`, the vectors on
+which the extended Iwahori subgroup acts through `ε η` are the vectors of the twist `ρ ⊗ η⁻¹` which
+are fixed by `I` and on which `w_ϖ` acts by `ε(w_ϖ)`. -/
 theorem charEigenspace_extendedIwahori {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ)
-    {ε : GL (Fin 2) F →* kˣ} (hε : 𝓘 ≤ ε.ker) (hw : ε (atkinLehnerUnitGL ϖ) = -1) :
+    {ε : GL (Fin 2) F →* kˣ} (hε : 𝓘 ≤ ε.ker) :
     charEigenspace (ρ.comp (extendedIwahori F).subtype) ((ε * η).domRestrict (extendedIwahori F)) =
-      Module.End.eigenspace (charTwist η⁻¹ ρ (atkinLehnerUnitGL ϖ)) (-1) ⊓
+      Module.End.eigenspace (charTwist η⁻¹ ρ (atkinLehnerUnitGL ϖ)) (ε (atkinLehnerUnitGL ϖ) : k) ⊓
         invariants ((charTwist η⁻¹ ρ).comp (𝓘).subtype) := by
+  have hinv : (ε * η)⁻¹ = ε⁻¹ * η⁻¹ := MonoidHom.ext fun g ↦ by simp [mul_comm]
   ext v
-  set σ := charTwist η⁻¹ ρ with hσ
-  -- On `H` the two characters differ by `ε`.
-  have h (g : GL (Fin 2) F) : ρ g v = ((ε * η) g : k) • v ↔ σ g v = (ε g : k) • v := by
-    rw [hσ, charTwist_inv_apply_eq_iff, smul_smul, ← Units.val_mul, mul_comm, _root_.mul_apply]
-  have hεZ : 𝓩 ≤ ε.ker := center_le_of_map_iwahori_le hϖ hε <| by
-    rw [MonoidHom.mem_ker, map_mul, hw, neg_one_mul, neg_neg]
-  have hZI (g) (hg : g ∈ 𝓩 ⊔ 𝓘) : ((ε g : kˣ) : k) = 1 := by
-    rw [MonoidHom.mem_ker.1 (sup_le hεZ hε hg), Units.val_one]
-  simp only [mem_charEigenspace_iff, Subtype.forall, Submodule.mem_inf, MonoidHom.comp_apply,
-    Subgroup.subtype_apply, MonoidHom.domRestrict_apply, h, Module.End.mem_eigenspace_iff,
-    mem_invariants]
-  refine ⟨fun H ↦ ⟨?_, fun g hg ↦ ?_⟩, fun ⟨Hw, HI⟩ ↦ ?_⟩
-  · simpa [hw] using H _ (atkinLehnerUnitGL_mem_extendedIwahori hϖ)
-  · simpa [hZI g (mem_sup_right hg)] using H g (map_iwahori_le_extendedIwahori hg)
-  · have hst (g) (hg : g ∈ 𝓩 ⊔ 𝓘) : σ g v = v := by
-      have hI : 𝓘 ≤ σ.stabilizer v := fun i hi ↦ mem_stabilizer.2 (HI i hi)
-      have hww : atkinLehnerUnitGL ϖ * atkinLehnerUnitGL ϖ ∈ σ.stabilizer v :=
-        mem_stabilizer.2 (by simp [-atkinLehnerUnitGL_mul_self, mul_apply_eq_comp, Hw])
-      exact mem_stabilizer.1 (sup_le (center_le_of_map_iwahori_le hϖ hI hww) hI hg)
-    intro g hg
-    rcases (mem_extendedIwahori_iff hϖ).1 hg with hg | hg
-    · rw [hst g hg, hZI g hg, one_smul]
-    · have h1 := hst _ hg
-      have h2 := hZI _ hg
-      rw [map_mul, mul_apply_eq_comp, Hw, map_smul, neg_one_smul, neg_eq_iff_eq_neg] at h1
-      rw [map_mul, hw, mul_neg_one, Units.val_neg, neg_eq_iff_eq_neg] at h2
-      rw [h1, h2, neg_one_smul]
+  -- The vectors on the left are those with stabilizer in `ρ ⊗ η⁻¹ ⊗ ε⁻¹` containing `I` and `w_ϖ`.
+  rw [MonoidHom.domRestrict_eq_comp_subtype, charEigenspace_comp_eq_invariants_charTwist, hinv,
+    ← charTwist_charTwist, mem_invariants_comp_subtype_iff, extendedIwahori_le_iff hϖ,
+    ← mem_invariants_comp_subtype_iff,
+    charTwist_comp_subtype_of_le_ker _ _ (hε.trans_eq ε.ker_inv.symm), mem_stabilizer,
+    charTwist_inv_apply_eq_iff, Submodule.mem_inf, Module.End.mem_eigenspace_iff, and_comm]
 
 end Eigenspace
 
@@ -239,8 +221,9 @@ theorem traceDistributionMod_steinbergProjectorDifferenceMod [ρ.IsIrreducible]
     MonoidHom.ext fun g ↦ by simp [hδ]
   rw [traceDistributionMod_steinbergProjectorDifferenceMod_eq_sub, hdet,
     charEigenspace_extendedIwahori hϖ
-      (le_sup_right.trans (center_sup_map_iwahori_le_ker_unramifiedCharacter_comp_det neg_one_sq))
-      (unramifiedCharacter_det_atkinLehnerUnitGL (-1) hϖ), MonoidHom.domRestrict_eq_comp_subtype,
+      (le_sup_right.trans (center_sup_map_iwahori_le_ker_unramifiedCharacter_comp_det neg_one_sq)),
+    MonoidHom.comp_apply, MonoidHom.coe_ofClass, unramifiedCharacter_det_atkinLehnerUnitGL (-1) hϖ,
+    Units.val_neg, Units.val_one, MonoidHom.domRestrict_eq_comp_subtype,
     charEigenspace_comp_subtype_sup_eq_invariants_charTwist hρ]
   simp only [isTrivial_charTwist_inv_iff, ← nonempty_equiv_charTwist_iff,
     ← IsIrreducible.nonempty_equiv_ofLinearCharacter_iff ‹ρ.IsIrreducible›] at h

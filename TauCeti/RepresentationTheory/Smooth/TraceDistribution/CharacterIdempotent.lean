@@ -26,7 +26,7 @@ dimension of this space, if `ρ` has finite-dimensional invariants.
 
 * `Representation.traceDistributionMod_characterIdempotentMod`: the trace of `ρ(e_H^ψ)` is the
   dimension of the space of vectors on which `H` acts through `ψ`, which is finite
-  (`Representation.finiteDimensional_of_isProj_leftSmoothEnd`).
+  (`Representation.finite_range_of_mem_leftSmoothEnd`).
 
 ## References
 
