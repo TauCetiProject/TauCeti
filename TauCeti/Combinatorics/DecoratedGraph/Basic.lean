@@ -102,6 +102,12 @@ theorem isUnit_labelOne_iff (Φ : DecoratedGraph ℓ L V level) (v : V)
     IsUnit (Φ.labelOne v) ↔ level v = padicUnitsDepth ℓ := by
   rw [Φ.labelOne_eq v hv, isUnit_logLabel_iff]
 
+/-- A prescribed first label is never zero. -/
+theorem labelOne_ne_zero (Φ : DecoratedGraph ℓ L V level) (v : V)
+    (hv : padicUnitsDepth ℓ ≤ level v) : Φ.labelOne v ≠ 0 := by
+  rw [Φ.labelOne_eq v hv]
+  exact logLabel_ne_zero L hv _
+
 /-- At the prime two the second label at level one is forced to be one. -/
 theorem labelTwo_eq_one (Φ : DecoratedGraph ℓ L V level) (hℓ : ℓ = 2)
     (v : V) (hv : level v = 1) : Φ.labelTwo v = 1 := by
