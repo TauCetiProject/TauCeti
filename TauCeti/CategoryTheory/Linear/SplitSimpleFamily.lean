@@ -15,6 +15,8 @@ public import TauCeti.CategoryTheory.Linear.Endomorphism
 public import TauCeti.CategoryTheory.Preadditive.IdentityDecomposition
 public import TauCeti.LinearAlgebra.PerfectPairing.Basis
 import TauCeti.Algebra.Order.BigOperators.Group.Finset
+import TauCeti.CategoryTheory.Linear.EndScalars
+import TauCeti.CategoryTheory.Preadditive.HomOrthogonal
 
 /-!
 # Split simple families and dual bases of morphisms over a commutative semiring
@@ -88,7 +90,8 @@ finitely many split simple objects are read off as coordinates in bases of Hom m
 * `TauCeti.IsSplitSimpleFamily.finrank_hom_self`, `TauCeti.IsSplitSimpleFamily.finrank_hom_of_ne`
   and `TauCeti.IsSplitSimpleFamily.moduleFinite_hom`: the members have one-dimensional
   endomorphisms and no morphisms between each other, and every Hom module is finite;
-* `TauCeti.IsSplitSimpleFamily.eq_of_iso`: isomorphic members have the same index;
+* `TauCeti.IsSplitSimpleFamily.eq_of_iso`: isomorphic members have the same index, by
+  `CategoryTheory.HomOrthogonal.eq_of_iso` for any hom-orthogonal family;
 * `TauCeti.IsSplitSimpleFamily.finrank_end_eq_one_iff` and
   `TauCeti.IsSplitSimpleFamily.existsUnique_nonempty_iso`: an object has endomorphisms of rank one
   if and only if it is isomorphic to exactly one member, and so for scalar endomorphisms;
@@ -255,15 +258,7 @@ include hS
 /-- A pointwise isomorphism of families preserves scalar endomorphisms, hom orthogonality,
 and the finite biproduct decompositions of every object. -/
 theorem of_iso {T : ι → C} (e : ∀ i, S i ≅ T i) : IsSplitSimpleFamily R T where
-  bijective_algebraMap i := by
-    let l := (End.linearEquiv (R := R) (X := S i)).trans
-      ((Linear.homCongr R (e i) (e i)).trans
-        (End.linearEquiv (R := R) (X := T i)).symm)
-    have hl (r : R) : l (algebraMap R (End (S i)) r) = algebraMap R (End (T i)) r := by
-      apply End.ext
-      simp [l, Linear.homCongr_apply, End.algebraMap_asHom]
-    simpa only [Function.comp_def, hl] using
-      l.bijective.comp (hS.bijective_algebraMap i)
+  bijective_algebraMap i := End.bijective_algebraMap_of_iso (e i) (hS.bijective_algebraMap i)
   homOrthogonal := by
     intro i j hij
     refine ⟨fun f g ↦ ?_⟩
@@ -342,9 +337,9 @@ theorem id_ne_zero [Nontrivial R] (i : ι) : 𝟙 (S i) ≠ 0 := fun h ↦
   one_ne_zero <| (hS.bijective_algebraMap i).1 <| End.ext <| by simp [h]
 
 /-- Over a nontrivial semiring, isomorphic members of the family have the same index. -/
-theorem eq_of_iso [Nontrivial R] {i j : ι} (e : S i ≅ S j) : i = j := by
-  by_contra hij
-  exact hS.id_ne_zero i (by rw [← e.hom_inv_id, hS.homOrthogonal.eq_zero hij e.hom, zero_comp])
+theorem eq_of_iso [Nontrivial R] {i j : ι} (e : S i ≅ S j) : i = j :=
+  have := (hS.bijective_algebraMap i).injective.nontrivial
+  hS.homOrthogonal.eq_of_iso e
 
 /-- The summands isomorphic to `S i` in a decomposition of `X`: morphisms `u k : S i ⟶ X` and
 `v k : X ⟶ S i` with `u k ≫ v l = δ k l • 𝟙`, such that `∑ k, v k ≫ u k` acts as the identity on
@@ -524,9 +519,7 @@ theorem sum_sum_comp_eq_id (X : C) (s : Finset ι) (hs : ∀ j ∉ s, ∀ g : S 
 /-- The endomorphisms of a member of a split simple family form a free module of rank one. -/
 theorem finrank_hom_self [StrongRankCondition R] (i : ι) :
     Module.finrank R (S i ⟶ S i) = 1 := by
-  rw [← (End.linearEquiv (R := R)).finrank_eq,
-    ← (LinearEquiv.ofBijective (Algebra.linearMap R (End (S i)))
-      (hS.bijective_algebraMap i)).finrank_eq, Module.finrank_self]
+  rw [← (End.scalarEquiv (hS.bijective_algebraMap i)).finrank_eq, Module.finrank_self]
 
 /-- Over a nontrivial semiring, morphisms between distinct members of a split simple family form
 the zero module. -/

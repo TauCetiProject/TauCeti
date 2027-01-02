@@ -9,7 +9,12 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
 public import Mathlib.CategoryTheory.Preadditive.HomOrthogonal
 
 /-!
-# Dual families of morphisms through a hom-orthogonal family
+# Hom-orthogonal families
+
+Isomorphic members of a hom-orthogonal family have the same index, as soon as one of them has more
+than one endomorphism.
+
+## Dual families of morphisms through a hom-orthogonal family
 
 Families `p i : S ⟶ X` and `q i : X ⟶ S` of morphisms are dual if `p i ≫ q j` is `𝟙 S` for `i = j`
 and `0` otherwise. Dual families can be composed in two steps. Let `T : C ⥤ D` be a functor that
@@ -20,6 +25,7 @@ indexed by the paths `X → S e → Z`. This needs neither bases nor a linear st
 
 ## Main results
 
+* `CategoryTheory.HomOrthogonal.eq_of_iso`: isomorphic members have the same index;
 * `CategoryTheory.HomOrthogonal.comp_map_comp_map_comp`: the composites of two dual families through
   a functor are dual.
 -/
@@ -27,6 +33,16 @@ indexed by the paths `X → S e → Z`. This needs neither bases nor a linear st
 public section
 
 open CategoryTheory CategoryTheory.Limits
+
+/-- Isomorphic members of a hom-orthogonal family have the same index, if one of them has more than
+one endomorphism. -/
+theorem CategoryTheory.HomOrthogonal.eq_of_iso {C : Type*} [Category* C] {ι : Type*} {S : ι → C}
+    (hS : HomOrthogonal S) {i j : ι} [Nontrivial (End (S i))] (e : S i ≅ S j) : i = j := by
+  by_contra h
+  have : Subsingleton (S i ⟶ S j) := hS h
+  refine not_subsingleton (End (S i)) ⟨fun f g ↦ End.ext ?_⟩
+  rw [← cancel_mono e.hom]
+  exact Subsingleton.elim _ _
 
 /-- **Dual composites in two steps.** Let `T` be a functor that preserves zero morphisms, and `S` a
 hom-orthogonal family. Let `p e` and `q e` be dual families of morphisms `S e ⟶ X` and `X ⟶ S e`,
