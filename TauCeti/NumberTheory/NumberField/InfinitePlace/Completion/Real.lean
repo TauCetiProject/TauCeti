@@ -29,8 +29,6 @@ unit `completionNormSection w t = t ^ (1 / m_w)` has normalized absolute value `
 ## Main definitions
 
 * `NumberField.InfinitePlace.Completion.ofReal`: the embedding `ℝ →+* w.Completion`.
-* `NumberField.InfinitePlace.Completion.realContinuousAlgEquiv` identifies `ℝ` with the completion
-  at a real place as topological algebras over the ground field.
 * `NumberField.InfinitePlace.completionNormSection`: the positive real number `t ^ (1 / m_w)`
   as a unit of the completion `K_w`, a continuous homomorphism `ℝ>0 →ₜ* K_wˣ`.
 
@@ -85,8 +83,7 @@ theorem extensionEmbedding_ofReal (r : ℝ) : extensionEmbedding w (ofReal w r) 
   split_ifs with hw
   · rw [← extensionEmbeddingOfIsReal_apply hw, ← ringEquivRealOfIsReal_apply hw]
     simp
-  · rw [← ringEquivComplexOfIsComplex_apply (not_isReal_iff_isComplex.mp hw)]
-    simp
+  · simp
 
 /-- An element of the completion is `ofReal w r` exactly when the extension embedding sends it to
 `r`. -/
@@ -114,37 +111,6 @@ completion gives its canonical image in the completion. -/
 theorem ofReal_embedding_of_isReal {w : InfinitePlace K} (hw : w.IsReal) (x : K) :
     ofReal w (embedding_of_isReal hw x) = algebraMap K w.Completion x := by
   rw [← extensionEmbeddingOfIsReal_algebraMap, ofReal_extensionEmbeddingOfIsReal]
-
-section RealPlace
-
-variable {w : InfinitePlace K} [Algebra K ℝ] (hw : w.IsReal)
-  (he : algebraMap K ℝ = embedding_of_isReal hw)
-
-/-- The isomorphism of topological `K`-algebras from `ℝ` to the completion at a real
-place `w` when the algebra map is the embedding attached to `w`. Its inverse is
-`extensionEmbeddingOfIsReal hw`. -/
-def realContinuousAlgEquiv : ℝ ≃A[K] w.Completion where
-  __ := AlgEquiv.ofCommutes (R := K) (ringEquivRealOfIsReal hw).symm fun x ↦ by
-    apply (ringEquivRealOfIsReal hw).injective
-    rw [RingEquiv.apply_symm_apply, he, ringEquivRealOfIsReal_apply,
-      extensionEmbeddingOfIsReal_algebraMap]
-  continuous_toFun := (isometryEquivRealOfIsReal hw).symm.continuous
-  continuous_invFun := (isometryEquivRealOfIsReal hw).continuous
-
-@[simp]
-theorem realContinuousAlgEquiv_apply (x : ℝ) :
-    realContinuousAlgEquiv hw he x = ofReal w x := by
-  -- Expose the underlying algebra equivalence through the completion's coercions.
-  erw [realContinuousAlgEquiv, ContinuousAlgEquiv.coe_mk, AlgEquiv.ofCommutes_apply]
-  rw [RingEquiv.symm_apply_eq, ringEquivRealOfIsReal_apply, extensionEmbeddingOfIsReal_ofReal]
-
-@[simp]
-theorem realContinuousAlgEquiv_symm_apply (x : w.Completion) :
-    (realContinuousAlgEquiv hw he).symm x = extensionEmbeddingOfIsReal hw x := by
-  rw [ContinuousAlgEquiv.symm_apply_eq, realContinuousAlgEquiv_apply,
-    ofReal_extensionEmbeddingOfIsReal]
-
-end RealPlace
 
 /-- The embedding of `ℝ` into an archimedean completion preserves absolute values. -/
 @[simp]

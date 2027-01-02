@@ -6,26 +6,31 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
+public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 public import TauCeti.Geometry.Lie.RealReductive.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.InfinitePoints.LieGroup
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
-import TauCeti.Analysis.Matrix.Cartan.Closed.Conjugation
-import TauCeti.Analysis.Matrix.Cartan.Closed.GeneralLinear
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.LinearlyReductive.Basic
+import TauCeti.Geometry.Lie.RealReductive.AlgebraicGroup
+import TauCeti.Geometry.Lie.RealReductive.Conjugation
+import TauCeti.Geometry.Lie.RestrictScalars
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.AlgEquiv
 
 /-!
 # Real reductive groups of points at the infinite places
 
 Let `G` be a smooth affine group over a field `K`. For an infinite place `w` of `K`, the group of
-points `G(K_w)` is a real Lie group (`TauCeti.AdelicPoints.instLieGroupInfiniteLocalPoints`). For
-`G = GL_n` it is real reductive
-(`TauCeti.AdelicPoints.isRealReductive_infiniteLocalPoints_generalLinear`): it is isomorphic to
-`GL(n, ℝ)` or `GL(n, ℂ)`, since `K_w` is isomorphic to `ℝ` or `ℂ`.
+points `G(K_w)` is a real Lie group (`TauCeti.AdelicPoints.instLieGroupInfiniteLocalPoints`). If `G`
+is linearly reductive, for instance connected and reductive
+(`TauCeti.reductiveCommHopfAlgProperty.linearlyReductive`), it is real reductive
+(`TauCeti.AdelicPoints.isRealReductive_infiniteLocalPoints`): the completion `K_w` is isomorphic to
+`ℝ` or `ℂ`, and the real and complex points of linearly reductive groups are real reductive. In
+particular this holds for `G = GL_n`
+(`TauCeti.AdelicPoints.isRealReductive_infiniteLocalPoints_generalLinear`).
 -/
 
 public section
 
-open NumberField Matrix Matrix.GeneralLinearGroup
+open NumberField
 
 open scoped ContDiff Manifold NumberField.InfinitePlace.Completion
 
@@ -33,24 +38,31 @@ namespace TauCeti.AdelicPoints
 
 open PointTopology TauCeti.Lie
 
+universe u v
+
+/-- **The points of a linearly reductive group at an infinite place are a real reductive group.**
+The group need not be connected. -/
+theorem isRealReductive_infiniteLocalPoints {K : Type u} [Field K] {H : Type v} [CommRing H]
+    [HopfAlgebra K H] [Algebra.Smooth K H] (hH : Coalgebra.IsLinearlyReductive.{u, v, u} K H)
+    (w : InfinitePlace K) :
+    IsRealReductive 𝓘(ℝ, ModelSpace K H w.Completion) (InfiniteLocalPoints K H w) := by
+  obtain hw | hw := w.isReal_or_isComplex
+  · let _ : Algebra K ℝ := (InfinitePlace.embedding_of_isReal hw).toAlgebra
+    exact (isRealReductive_realPoints (I := 𝓘(ℝ, ModelSpace K H ℝ)) hH).congr
+      (InfinitePlace.Completion.realContinuousAlgEquiv hw rfl).mapValueContinuousMulEquiv
+  · let _ : Algebra K ℂ := w.embedding.toAlgebra
+    have : LieGroup 𝓘(ℝ, ModelSpace K H ℂ) ω (WithConv (H →ₐ[K] ℂ)) :=
+      LieGroup.restrictScalars_self ℝ (𝕜 := ℂ)
+    exact (isRealReductive_complexPoints (I := 𝓘(ℝ, ModelSpace K H ℂ)) hH).congr
+      (InfinitePlace.Completion.complexContinuousAlgEquiv hw rfl).mapValueContinuousMulEquiv
+
 /-- **The points of `GL_n` at an infinite place are a real reductive group.** -/
 theorem isRealReductive_infiniteLocalPoints_generalLinear {K : Type*} [Field K] (n : ℕ)
     (w : InfinitePlace K) :
     IsRealReductive 𝓘(ℝ, ModelSpace K (GeneralLinear.coordinateHopfAlgebra K n) w.Completion)
-      (InfiniteLocalPoints K (GeneralLinear.coordinateHopfAlgebra K n) w) := by
-  have h (𝕜 : Type) [RCLike 𝕜] (e : w.Completion ≃+* 𝕜) (he : Isometry e) :
-      Nonempty (FiniteCartanMatrixModel
-        (InfiniteLocalPoints K (GeneralLinear.coordinateHopfAlgebra K n) w)) :=
-    ⟨(FiniteCartanMatrixModel.generalLinearRealify (Fin n) 𝕜).congr
-      ((GeneralLinear.pointsContinuousMulEquiv n).trans (mapContinuousMulEquiv (Fin n) e
-        he.continuous (he.right_inv e.apply_symm_apply).continuous)).symm⟩
-  refine isRealReductive_iff_nonempty_finiteCartanMatrixModel.2 ?_
-  obtain hw | hw := w.isReal_or_isComplex
-  · refine h ℝ (InfinitePlace.Completion.ringEquivRealOfIsReal hw) ?_
-    rw [funext (InfinitePlace.Completion.ringEquivRealOfIsReal_apply hw)]
-    exact InfinitePlace.Completion.isometry_extensionEmbeddingOfIsReal hw
-  · refine h ℂ (InfinitePlace.Completion.ringEquivComplexOfIsComplex hw) ?_
-    rw [funext (InfinitePlace.Completion.ringEquivComplexOfIsComplex_apply hw)]
-    exact InfinitePlace.Completion.isometry_extensionEmbedding w
+      (InfiniteLocalPoints K (GeneralLinear.coordinateHopfAlgebra K n) w) :=
+  have : CharZero K := (w.embedding.charZero_iff w.embedding.injective).2 inferInstance
+  isRealReductive_infiniteLocalPoints (GeneralLinear.isLinearlyReductive_coordinateHopfAlgebra K n)
+    w
 
 end TauCeti.AdelicPoints

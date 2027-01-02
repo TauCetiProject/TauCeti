@@ -99,7 +99,8 @@ theorem infiniteAdeleToComplex_comp_algebraMap (w : InfinitePlace K) :
     (infiniteAdeleToComplex K w).comp (algebraMap K (InfiniteAdeleRing K)) = w.embedding := by
   ext x
   rw [RingHom.comp_apply, infiniteAdeleToComplex_apply, InfiniteAdeleRing.algebraMap_apply,
-    InfinitePlace.Completion.extensionEmbedding_coe, WithAbs.equiv_apply, WithAbs.ofAbs_toAbs]
+    ← InfinitePlace.Completion.algebraMap_apply_eq_coe,
+    InfinitePlace.Completion.extensionEmbedding_algebraMap]
 
 /-- At an element `β` of the maximal real subfield, the map at `w` is the real number
 `Re w(β)`. -/

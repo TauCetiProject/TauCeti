@@ -36,6 +36,9 @@ reductive.
 * `exists_ker_coord_eq_stabilizerHopfIdeal_and_isClosed_range`, in the namespace
   `TauCeti.GeneralLinear.ClosedImmersion`: a linearly reductive closed subgroup of `GLₙ` is the
   stabilizer of a vector of some `kᵐ` with closed orbit.
+* `exists_kerOfSurjective_eq_stabilizerHopfIdeal_and_isClosed_range`, in the same namespace: for an
+  algebraically closed topological field `K` over `k`, the orbit can be chosen closed in the
+  topology of `K`.
 * `TauCeti.GeneralLinear.ClosedImmersion.exists_mem_range_onPoints_iff_and_isClosed_range`: over a
   field `k` with a homomorphism to `ℝ`, it is the stabilizer of a vector over `k` whose orbit under
   `GLₙ(ℝ)` is closed.
@@ -117,6 +120,32 @@ theorem ClosedImmersion.exists_ker_coord_eq_stabilizerHopfIdeal_and_isClosed_ran
   rw [← hfb, Comodule.stabilizerHopfIdeal_map_of_injective f hf,
     Comodule.isClosed_range_comap_orbitCoordinates_map_iff hf]
   exact ⟨by rw [hw]; exact (HopfIdeal.kerOfSurjective_toIdeal e.coord e.surjective).symm, hcl⟩
+
+/-- **Linearly reductive subgroups are stabilizers of vectors with topologically closed orbit.** Let
+`e` be a closed immersion of a linearly reductive group `Spec H` over a field `k` into `GLₙ`, and
+let `K` be an algebraically closed topological field over `k`, for instance `ℂ`. The image of
+`Spec H` is the scheme-theoretic stabilizer of a vector `v` in a finite-dimensional representation
+`V` of `GLₙ` over `k`, such that the orbit of `v` under `GLₙ(K)` is closed in `K ⊗ V`. -/
+theorem ClosedImmersion.exists_kerOfSurjective_eq_stabilizerHopfIdeal_and_isClosed_range
+    {k : Type u} [Field k] {H : Type v} [CommRing H] [HopfAlgebra k H] (e : ClosedImmersion k H)
+    (hH : Coalgebra.IsLinearlyReductive.{u, v, u} k H) (K : Type*) [Field K] [IsAlgClosed K]
+    [Algebra k K] [TopologicalSpace K] [IsTopologicalRing K] [T1Space K] :
+    ∃ (V : Type u) (_ : AddCommGroup V) (_ : Module k V)
+      (_ : Comodule k (coordinateHopfAlgebra k e.dim) V) (_ : Module.Finite k V)
+      (_ : TopologicalSpace (K ⊗[k] V)) (_ : IsModuleTopology K (K ⊗[k] V)) (v : V),
+      HopfIdeal.kerOfSurjective e.coord e.surjective =
+          Comodule.stabilizerHopfIdeal k (coordinateHopfAlgebra k e.dim) v ∧
+        IsClosed (Set.range fun g : coordinateHopfAlgebra k e.dim →ₐ[k] K ↦
+          Comodule.endOfPoint V g (1 ⊗ₜ[k] v)) := by
+  obtain ⟨m, φ, w, hker, hcl⟩ := e.exists_ker_coord_eq_stabilizerHopfIdeal_and_isClosed_range hH
+  let _ := corestrictStandardComodule k m φ
+  let _ : TopologicalSpace (K ⊗[k] (Fin m → k)) := moduleTopology K _
+  have : IsModuleTopology K (K ⊗[k] (Fin m → k)) := ⟨rfl⟩
+  exact ⟨Fin m → k, _, _, _, inferInstance, _, this, w,
+    HopfIdeal.ext fun x ↦ by
+      rw [HopfIdeal.mem_kerOfSurjective, ← HopfIdeal.mem_toIdeal, ← hker, RingHom.mem_ker,
+        RingHom.coe_coe],
+    Comodule.isClosed_range_endOfPoint_tmul hcl⟩
 
 /-- **Linearly reductive subgroups are stabilizers of vectors with closed real orbit.** Let `k` be a
 field with a homomorphism to `ℝ`, for instance `ℚ`, and let `G` be a linearly reductive group over

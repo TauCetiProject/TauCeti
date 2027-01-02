@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
+public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
 import TauCeti.Algebra.AlgebraicGroup.Representation.Embedding
 import TauCeti.Algebra.Bialgebra.BaseChange
 
@@ -24,7 +25,8 @@ regular comodule construction in `Comodule.exists_bialgHom_coordinateHopfAlgebra
 The point maps are injective and natural in the coefficient algebra. Over a topological ring
 they are embeddings for the point topology, with closed image if the ring is T1. The matrices of the
 points are those at which the regular functions vanishing on the closed subgroup vanish
-(`ClosedImmersion.mem_range_onPoints_iff`).
+(`ClosedImmersion.mem_range_onPoints_iff`), that is the points of the Hopf ideal of these functions
+(`ClosedImmersion.range_onPoints`).
 
 The general linear group itself has the identity as closed immersion (`ClosedImmersion.id`).
 A Hopf ideal of the coordinate algebra of `GLₙ` gives the closed immersion of the subgroup that it
@@ -195,15 +197,26 @@ theorem mem_range_onPoints_iff {g : GL (Fin e.dim) R} :
       ofConv_toConv]
     exact congrArg toConv hy
 
+/-- The matrices of the points of `Spec H` are the points of the closed subgroup of `GLₙ` cut out by
+the kernel of the surjection of coordinate algebras. -/
+theorem range_onPoints {k H : Type*} [CommRing k] [CommRing H] [HopfAlgebra k H]
+    (e : ClosedImmersion k H) (R : Type*) [CommRing R] [Algebra k R] :
+    (e.onPoints R).range =
+      hopfIdealPointsSubgroup e.dim (HopfIdeal.kerOfSurjective e.coord e.surjective) R := by
+  ext g
+  rw [← SetLike.mem_coe, MonoidHom.coe_range, mem_range_onPoints_iff,
+    mem_hopfIdealPointsSubgroup_iff_generalLinearToPoint]
+  simp only [HopfIdeal.mem_kerOfSurjective]
+
 /-- The matrices of the points of the closed subgroup cut out by a Hopf ideal. -/
 @[simp]
 theorem range_onPoints_ofHopfIdeal {k : Type*} [CommRing k] {n : ℕ}
     (I : HopfIdeal k (coordinateHopfAlgebra k n)) (R : Type*) [CommRing R] [Algebra k R] :
     ((ofHopfIdeal I).onPoints R).range = hopfIdealPointsSubgroup n I R := by
-  ext g
-  rw [← SetLike.mem_coe, MonoidHom.coe_range, mem_range_onPoints_iff,
-    mem_hopfIdealPointsSubgroup_iff_generalLinearToPoint]
-  exact forall_congr' fun x ↦ imp_congr_left (CommHopfAlgCat.mkQuotient_eq_zero_iff _ I x)
+  rw [range_onPoints]
+  congr 1
+  exact HopfIdeal.ext fun x ↦ (HopfIdeal.mem_kerOfSurjective _ _).trans
+    (CommHopfAlgCat.mkQuotient_eq_zero_iff _ I x)
 
 /-- Each matrix entry is the evaluation of the corresponding pulled-back coordinate. -/
 @[simp]
@@ -251,6 +264,19 @@ theorem onPoints_baseChange (K : Type*) [CommRing K] [Algebra k K] (S : Type*) [
   refine GeneralLinearGroup.ext fun i j ↦ Eq.trans ?_ (h i j).symm
   rw [onPoints_apply, genericMatrix_apply, baseChange_coord_X,
     AlgHom.baseChangePointsMulEquiv_apply_tmul, one_smul]
+
+/-- Base change does not change the group of matrices of the points with values in a `K`-algebra. -/
+@[simp]
+theorem range_onPoints_baseChange {k H : Type*} [CommRing k] [CommRing H] [HopfAlgebra k H]
+    (e : ClosedImmersion k H) (K : Type*) [CommRing K] [Algebra k K] (S : Type*) [CommRing S]
+    [Algebra K S] [Algebra k S] [IsScalarTower k K S] :
+    ((e.baseChange K).onPoints S).range = (e.onPoints S).range := by
+  -- The dimension of `e.baseChange K` is `e.dim` by definition, so the two ranges are subgroups of
+  -- the same group.
+  refine Subgroup.ext fun g ↦ ⟨?_, fun ⟨x, hx⟩ ↦ ⟨_, (e.onPoints_baseChange K S x).trans hx⟩⟩
+  rintro ⟨y, hy⟩
+  obtain ⟨x, rfl⟩ := AlgHom.baseChangePointsMulEquiv.surjective y
+  exact ⟨x, (e.onPoints_baseChange K S x).symm.trans hy⟩
 
 variable {R} in
 /-- **The points of a closed subgroup with values in a smaller algebra.** For an injective map

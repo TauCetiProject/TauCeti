@@ -12,7 +12,7 @@ import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Topology
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.Components
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.NumberTheory.NumberField.Global.Places.Connected
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Real
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.AlgEquiv
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Unique
 import TauCeti.Topology.Algebra.PointTopology.Separation
 

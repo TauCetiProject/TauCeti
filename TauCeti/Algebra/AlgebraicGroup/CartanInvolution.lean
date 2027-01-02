@@ -61,6 +61,8 @@ Hence `θ₁ × θ₂` is a Cartan involution exactly when `θ₁` and `θ₂` a
   intertwines `θ` with `ψ`.
 * `TauCeti.IsCartanInvolution.of_forall_exists_comp_eq`: Cartan involutions pass to quotients on
   which twisted real points lift.
+* `TauCeti.IsCartanInvolution.exists_of_bialgEquiv`: Cartan involutions transport along equivalences
+  of coordinate Hopf algebras in different universes.
 * `TauCeti.IsCartanInvolution.isCompact_setOf_comp_eq`: the real points fixed by a Cartan involution
   form a compact set.
 * `TauCeti.isCartanInvolution_refl_iff`: the identity is a Cartan involution exactly when the real
@@ -83,7 +85,7 @@ open CategoryTheory Topology
 
 namespace TauCeti
 
-universe v
+universe u v
 
 variable {H K : CommHopfAlgCat.{v} ℝ}
 
@@ -128,8 +130,8 @@ theorem mapDomain_comp_eq_mapDomain_conj_of_comp_mem_twistedRealPoints {θ : H �
 /-- Precomposing with a surjective algebra map that intertwines two automorphisms preserves
 and reflects twisted-real membership. This is not a simp lemma because the original automorphism
 and the precomposition map are not determined by the left-hand side. -/
-theorem mem_twistedRealPoints_iff_comp_of_surjective {θ : H ≅ H} {ψ : K ≅ K}
-    {f : H →ₐ[ℝ] K} (hf : Function.Surjective f)
+theorem mem_twistedRealPoints_iff_comp_of_surjective {K : CommHopfAlgCat.{u} ℝ} {θ : H ≅ H}
+    {ψ : K ≅ K} {f : H →ₐ[ℝ] K} (hf : Function.Surjective f)
     (hcomm : ∀ x : H, ψ.hom.hom (f x) = f (θ.hom.hom x)) {p : K →ₐ[ℝ] ℂ} :
     p ∈ twistedRealPoints ψ ↔ p.comp f ∈ twistedRealPoints θ := by
   simp only [mem_twistedRealPoints_iff, AlgHom.comp_apply, ← hcomm]
@@ -216,6 +218,30 @@ theorem IsCartanInvolution.of_forall_exists_comp_eq {θ : H ≅ H} {ψ : K ≅ K
           (congrArg (fun y ↦ star (q y)) (ConcreteCategory.congr_hom hcomm x).symm)
     rw [h]
     exact hψ.isCompact.image (continuous_pi fun x ↦ continuous_apply (f.hom x))
+
+open scoped PointTopology in
+/-- **Cartan involutions transport along equivalences of coordinate Hopf algebras**, which may lie
+in different universes: if `θ` is a Cartan involution of `H` and `e` is an equivalence from `H` to
+`K`, then `K` has a Cartan involution `ψ` with `ψ ∘ e = e ∘ θ`. Within one universe `ψ` is the
+conjugate of `θ` by an isomorphism, see `TauCeti.isCartanInvolution_conj_iff`. -/
+theorem IsCartanInvolution.exists_of_bialgEquiv {K : CommHopfAlgCat.{u} ℝ} {θ : H ≅ H}
+    (hθ : IsCartanInvolution θ) (e : H ≃ₐc[ℝ] K) :
+    ∃ ψ : K ≅ K, IsCartanInvolution ψ ∧ ∀ x : H, ψ.hom.hom (e x) = e (θ.hom.hom x) := by
+  let ψ : K ≅ K := CommHopfAlgCat.isoMk ((e.symm.trans (CommHopfAlgCat.ofIso θ)).trans e)
+  have hψ (x : H) : ψ.hom.hom (e x) = e (θ.hom.hom x) := by
+    simp [ψ, CommHopfAlgCat.ofIso_apply]
+  have hpoints :
+      twistedRealPoints ψ = e.toAlgEquiv.pointComapHomeomorph (R := ℂ) ⁻¹' twistedRealPoints θ := by
+    ext p
+    rw [Set.mem_preimage, AlgEquiv.coe_pointComapHomeomorph]
+    exact mem_twistedRealPoints_iff_comp_of_surjective (f := e.toAlgEquiv.toAlgHom) e.surjective hψ
+  refine ⟨ψ, isCartanInvolution_iff_isCompact.2 ⟨?_, ?_⟩, hψ⟩
+  · ext x
+    obtain ⟨x, rfl⟩ := e.surjective x
+    have hθx : θ.hom.hom (θ.hom.hom x) = x := ConcreteCategory.congr_hom hθ.hom_comp_self x
+    simp [hψ, hθx]
+  · rw [hpoints, Homeomorph.isCompact_preimage]
+    exact (isCartanInvolution_iff_isCompact.1 hθ).2
 
 open scoped PointTopology in
 /-- **The real points fixed by a Cartan involution are compact.** A real point `p` with `θ(p) = p`

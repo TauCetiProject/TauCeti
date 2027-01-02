@@ -55,6 +55,8 @@ reduced and defined over `ℝ`, it is stable under transpose.
 
 * `TauCeti.GeneralLinear.exists_forall_matrixHom_star_mulVec_eq`: a vector of `ℝᵐ` with closed orbit
   under `GLₙ(ℝ)` has a translate whose stabilizer in `GLₙ(ℂ)` is stable under conjugate transpose.
+* `TauCeti.GeneralLinear.exists_forall_matrixHom_star_mulVec_eq_complex`: the same for a vector of
+  `ℂᵐ` with closed orbit under `GLₙ(ℂ)`.
 * `TauCeti.GeneralLinear.exists_comapOfSurjective_conjugate_stabilizerHopfIdeal_eq`: a real
   conjugate of the stabilizer is stable under transpose.
 * `TauCeti.GeneralLinear.exists_isCartanInvolution_quotient_stabilizerHopfIdeal`: the stabilizer has
@@ -85,17 +87,18 @@ section MatrixHom
 variable {k : Type*} [CommRing k] {m n : ℕ}
   (φ : coordinateHopfAlgebra k m →ₐc[k] coordinateHopfAlgebra k n)
 
-/-- A closed orbit of `GLₙ(ℝ)` has a point of least Euclidean norm in the coordinates given by
-`q`. -/
-private theorem exists_forall_norm_mulVec_le [Algebra k ℝ] {w : Fin m → ℝ} (q : GL (Fin m) ℝ)
-    (h : IsClosed (Set.range fun g ↦ (matrixHom φ ℝ g : Matrix (Fin m) (Fin m) ℝ) *ᵥ w)) :
-    ∃ a : GL (Fin n) ℝ, ∀ b : GL (Fin n) ℝ,
-      ‖WithLp.toLp 2 (q.val *ᵥ (matrixHom φ ℝ a).val *ᵥ w)‖ ≤
-        ‖WithLp.toLp 2 (q.val *ᵥ (matrixHom φ ℝ b).val *ᵥ w)‖ := by
-  let e : (Fin m → ℝ) ≃ₜ EuclideanSpace ℝ (Fin m) :=
+/-- For `𝕜 = ℝ` or `ℂ`, a closed orbit of `GLₙ(𝕜)` has a point of least Euclidean norm in the
+coordinates given by `q`. -/
+private theorem exists_forall_norm_mulVec_le {𝕜 : Type*} [RCLike 𝕜] [Algebra k 𝕜] {w : Fin m → 𝕜}
+    (q : GL (Fin m) 𝕜)
+    (h : IsClosed (Set.range fun g ↦ (matrixHom φ 𝕜 g : Matrix (Fin m) (Fin m) 𝕜) *ᵥ w)) :
+    ∃ a : GL (Fin n) 𝕜, ∀ b : GL (Fin n) 𝕜,
+      ‖WithLp.toLp 2 (q.val *ᵥ (matrixHom φ 𝕜 a).val *ᵥ w)‖ ≤
+        ‖WithLp.toLp 2 (q.val *ᵥ (matrixHom φ 𝕜 b).val *ᵥ w)‖ := by
+  let e : (Fin m → 𝕜) ≃ₜ EuclideanSpace 𝕜 (Fin m) :=
     (toContinuousLinearEquiv q).toHomeomorph.trans
-      (EuclideanSpace.equiv (Fin m) ℝ).symm.toHomeomorph
-  have he (x : Fin m → ℝ) : e x = WithLp.toLp 2 (q.val *ᵥ x) := by
+      (EuclideanSpace.equiv (Fin m) 𝕜).symm.toHomeomorph
+  have he (x : Fin m → 𝕜) : e x = WithLp.toLp 2 (q.val *ᵥ x) := by
     simp only [e, Homeomorph.trans_apply, ContinuousLinearEquiv.coe_toHomeomorph,
       toContinuousLinearEquiv_apply, PiLp.continuousLinearEquiv_symm_apply]
   obtain ⟨y, ⟨-, ⟨a, rfl⟩, rfl⟩, hy⟩ :=
@@ -127,6 +130,22 @@ private theorem exists_representation_inner_star_left [Algebra k ℂ] {q : GL (F
       toEuclideanLin_conjTranspose_eq_adjoint, LinearMap.adjoint_inner_left, hψ]
   · rw [hT, toLpLin_apply, hψ]
     simp [mulVec_mulVec, Matrix.mul_assoc]
+
+/-- **The stabilizer of a vector of least norm is star-stable.** In coordinates `q` compatible with
+adjoints, let `u` be a complex vector of least norm in its orbit under `GLₙ(ℂ)`. If `g` fixes `u`,
+then so does `star g`. -/
+private theorem matrixHom_star_mulVec_eq_of_forall_norm_le [Algebra k ℂ] {q : GL (Fin m) ℂ}
+    (hq : ∀ g : GL (Fin n) ℂ,
+      star (q * matrixHom φ ℂ g * q⁻¹) = q * matrixHom φ ℂ (star g) * q⁻¹) {u : Fin m → ℂ}
+    (hu : ∀ b : GL (Fin n) ℂ, ‖WithLp.toLp 2 (q.val *ᵥ u)‖ ≤
+      ‖WithLp.toLp 2 (q.val *ᵥ (matrixHom φ ℂ b).val *ᵥ u)‖) {g : GL (Fin n) ℂ}
+    (hg : (matrixHom φ ℂ g).val *ᵥ u = u) : (matrixHom φ ℂ (star g)).val *ᵥ u = u := by
+  obtain ⟨T, hT, hTq⟩ := exists_representation_inner_star_left φ hq
+  have hfix (b) : T b (WithLp.toLp 2 (q.val *ᵥ u)) = WithLp.toLp 2 (q.val *ᵥ u) ↔
+      (matrixHom φ ℂ b).val *ᵥ u = u := by
+    rw [hTq, (WithLp.toLp_injective 2).eq_iff, (mulVec_injective_of_isUnit q.isUnit).eq_iff]
+  exact (hfix _).1 (Representation.apply_star_eq_self_of_forall_norm_le hT
+    (fun b ↦ hTq b u ▸ hu b) (exists_star_mul_self_mul_self_eq g) ((hfix g).2 hg))
 
 /-- **A real vector with closed orbit has a translate with star-stable stabilizer.** Let `φ` be a
 representation of `GLₙ` on `kᵐ`, for a commutative ring `k` with a homomorphism to `ℝ`, and `w` a
@@ -183,12 +202,22 @@ theorem exists_forall_matrixHom_star_mulVec_eq [Algebra k ℝ] [Algebra k ℂ] [
     refine (hreal s).trans (le_of_sq_le_sq ?_ (norm_nonneg _))
     simpa only [hconj, ← sq] using
       Representation.norm_apply_sq_le_mul_of_star_mul_self_eq hT hcs hs hg' v
-  have hfix (g) : T g v = v ↔
-      (matrixHom φ ℂ g).val *ᵥ (Complex.ofReal ∘ w') = Complex.ofReal ∘ w' := by
-    rw [hTv, (WithLp.toLp_injective 2).eq_iff, (mulVec_injective_of_isUnit Q.isUnit).eq_iff]
-  intro g hg
-  exact (hfix _).1 (Representation.apply_star_eq_self_of_forall_norm_le hT hmin
-    (exists_star_mul_self_mul_self_eq g) ((hfix g).2 hg))
+  exact fun g ↦ matrixHom_star_mulVec_eq_of_forall_norm_le φ hq fun b ↦ hTv b ▸ hmin b
+
+/-- **A complex vector with closed orbit has a translate with star-stable stabilizer.** Let `φ` be a
+representation of `GLₙ` on `kᵐ`, for a commutative ring `k` with a homomorphism to `ℂ`, and `w` a
+complex vector whose orbit under `GLₙ(ℂ)` is closed. There is a complex matrix `a` such that the
+stabilizer of `a w` in `GLₙ(ℂ)` is stable under conjugate transpose. -/
+theorem exists_forall_matrixHom_star_mulVec_eq_complex [Algebra k ℂ] {w : Fin m → ℂ}
+    (h : IsClosed (Set.range fun g ↦ (matrixHom φ ℂ g : Matrix (Fin m) (Fin m) ℂ) *ᵥ w)) :
+    ∃ a : GL (Fin n) ℂ, ∀ g : GL (Fin n) ℂ,
+      (matrixHom φ ℂ g).val *ᵥ (matrixHom φ ℂ a).val *ᵥ w = (matrixHom φ ℂ a).val *ᵥ w →
+        (matrixHom φ ℂ (star g)).val *ᵥ (matrixHom φ ℂ a).val *ᵥ w =
+          (matrixHom φ ℂ a).val *ᵥ w := by
+  obtain ⟨q, hq⟩ := exists_forall_star_conj_matrixHom_complex φ
+  obtain ⟨a, ha⟩ := exists_forall_norm_mulVec_le φ q h
+  exact ⟨a, fun g ↦ matrixHom_star_mulVec_eq_of_forall_norm_le φ hq fun b ↦ by
+    simpa only [map_mul, Units.val_mul, ← mulVec_mulVec] using ha (b * a)⟩
 
 end MatrixHom
 

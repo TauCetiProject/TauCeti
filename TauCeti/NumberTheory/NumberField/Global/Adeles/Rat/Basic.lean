@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.AdeleRing
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.InfinitePlace
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.AlgEquiv
 
 /-!
 # The adele ring of `ℚ`

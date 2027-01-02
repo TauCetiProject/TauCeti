@@ -28,8 +28,10 @@ maximal compact subgroup `K_w` of each `G(K_w)`, chosen in `TauCeti.AdelicPoints
   likewise for cusp forms
   (`TauCeti.AdelicPoints.AutomorphicData.exists_map_rightTranslate_cuspForms_eq`).
 
-The hypothesis on the groups `G(K_w)` holds for `G = GL_n`
-(`TauCeti.AdelicPoints.isRealReductive_infiniteLocalPoints_generalLinear`).
+The hypothesis on the groups `G(K_w)` holds for every linearly reductive group `G`
+(`TauCeti.AdelicPoints.isRealReductive_infiniteLocalPoints`), in particular for every connected
+reductive group (`TauCeti.reductiveCommHopfAlgProperty.linearlyReductive`). So these results
+apply to all such groups.
 
 ## References
 
