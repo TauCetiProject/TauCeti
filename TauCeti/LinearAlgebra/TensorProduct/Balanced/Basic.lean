@@ -453,6 +453,13 @@ theorem rTensor_comp [LinearMap.CompatibleSMul M M' k Aᵐᵒᵖ]
     rTensor k N (f' ∘ₗ f) = rTensor k N f' ∘ₗ rTensor k N f :=
   hom_ext fun _ _ ↦ rfl
 
+/-- On a tensor, a composite acts by applying the two right tensor maps in order. -/
+theorem rTensor_comp_apply [LinearMap.CompatibleSMul M M' k Aᵐᵒᵖ]
+    [LinearMap.CompatibleSMul M' M'' k Aᵐᵒᵖ] [LinearMap.CompatibleSMul M M'' k Aᵐᵒᵖ]
+    (f : M →ₗ[Aᵐᵒᵖ] M') (f' : M' →ₗ[Aᵐᵒᵖ] M'') (z : BalancedTensorProduct k A M N) :
+    rTensor k N (f' ∘ₗ f) z = rTensor k N f' (rTensor k N f z) :=
+  LinearMap.congr_fun (rTensor_comp (k := k) (N := N) f f') z
+
 /-- Tensoring on the right and on the left commute: both composites are `f ⊗ g`. -/
 theorem rTensor_comp_lTensor_comm [LinearMap.CompatibleSMul N N' k A]
     [LinearMap.CompatibleSMul M M' k Aᵐᵒᵖ] (f : M →ₗ[Aᵐᵒᵖ] M') (g : N →ₗ[A] N') :

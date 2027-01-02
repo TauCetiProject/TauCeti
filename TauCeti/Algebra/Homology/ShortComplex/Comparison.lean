@@ -30,11 +30,12 @@ variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C]
 variable (hT : IsLimit (KernelFork.ofι T.f T.zero)) (τ₂ : S.X₂ ⟶ T.X₂) (τ₃ : S.X₃ ⟶ T.X₃)
     (comm₂₃ : τ₂ ≫ T.g = S.g ≫ τ₃)
 
-/-- Complete a commuting right square by lifting its left component through the kernel. -/
+/-- Extend a commuting right square to a morphism of short complexes by factoring
+`S.f ≫ τ₂` through the kernel `T.f`. -/
 def homOfIsLimitKernelFork : S ⟶ T := by
-  have hz : (S.f ≫ τ₂) ≫ T.g = 0 := by
-    rw [Category.assoc, comm₂₃, ← Category.assoc, S.zero, zero_comp]
-  exact homMk (hT.lift (KernelFork.ofι _ hz)) τ₂ τ₃ (Fork.IsLimit.lift_ι _) comm₂₃
+  let a : Arrow.mk S.g ⟶ Arrow.mk T.g := Arrow.homMk' τ₂ τ₃ comm₂₃
+  let s := KernelFork.ofι S.f S.zero
+  exact homMk (s.mapOfIsLimit hT a) τ₂ τ₃ (s.mapOfIsLimit_ι hT a) comm₂₃
 
 @[simp] theorem homOfIsLimitKernelFork_τ₂ :
     (T.homOfIsLimitKernelFork hT τ₂ τ₃ comm₂₃).τ₂ = τ₂ := (rfl)

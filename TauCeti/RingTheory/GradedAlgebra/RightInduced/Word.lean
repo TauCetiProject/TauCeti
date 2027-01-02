@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Basic
-public import TauCeti.LinearAlgebra.TensorProduct.Balanced.LinearMap
 
 /-!
 # Tensor words with an initial coefficient
@@ -132,7 +131,7 @@ theorem wordMap_comp {E : Coefficient k S₀} (b : D.space →ₗ[S₀ᵐᵒᵖ]
     apply LinearMap.ext
     intro w
     rw [LinearMap.comp_apply, wordMap_succ, wordMap_succ, wordMap_succ, ih]
-    exact LinearMap.congr_fun (rTensor_comp (k := k) (N := V) (wordMap G a q) (wordMap G b q)) w
+    exact rTensor_comp_apply (k := k) (N := V) (wordMap G a q) (wordMap G b q) w
 
 /-- Dependence on the coefficient map is linear over the ground ring. -/
 def wordMapₗ : (q : ℕ) →

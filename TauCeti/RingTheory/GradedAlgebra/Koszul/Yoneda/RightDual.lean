@@ -55,6 +55,10 @@ variable (hn : ∀ p < 0, G.piece p = ⊥)
 private def letterValues (φ : D₁) : V₁ →ₗ[S₀ᵐᵒᵖ] Y₁ :=
   (G.rightHeadCoordinateRight hn).toLinearMap.comp φ
 
+private theorem letterValues_apply (φ : D₁) (v : V₁) :
+    letterValues G hn φ v = G.rightHeadCoordinateRight hn (φ v) := by
+  rw [letterValues, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+
 private theorem letterValues_mem (φ : D₁) (v : V₁) :
     letterValues G hn φ v ∈ (Y₁).grading.piece 1 := by
   rw [piece_eq_top_of_concentrated (G.rightAugmentationModule_shiftObj_piece_eq_bot hn 1)]
@@ -70,12 +74,16 @@ def firstLetterHomEquivRightDual : (G.firstLetterModule ⟶ Y₁) ≃ₗ[k] D₁
     rw [RightInduced.evalAtUnit_extendHom G V₁ 1]
     apply LinearMap.ext
     intro v
-    exact (G.rightHeadCoordinate hn).apply_symm_apply _
+    -- The degree-one shift preserves the carrier of the head.
+    erw [letterValues_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+    exact (G.rightHeadCoordinateRight hn).apply_symm_apply _
   right_inv φ := by
     apply LinearMap.ext
     intro v
     dsimp only
     rw [RightInduced.evalAtUnit_extendHom G V₁ 1]
+    -- The functional takes values in the same head after shifting.
+    erw [LinearMap.comp_apply, letterValues_apply, LinearEquiv.coe_toLinearMap]
     exact (G.rightHeadCoordinateRight hn).symm_apply_apply _
   map_add' f g := by
     apply LinearMap.ext
@@ -95,6 +103,7 @@ def firstLetterHomEquivRightDual : (G.firstLetterModule ⟶ Y₁) ≃ₗ[k] D₁
     G.firstLetterHomEquivRightDual hn g v =
       (G.rightHeadCoordinate hn).symm (g.hom (RightInduced.atUnit G V₁ 1 v)) := by
   unfold firstLetterHomEquivRightDual
+  -- Restricting scalars preserves the inverse function on the shifted head.
   exact congrArg (G.rightHeadCoordinate hn).symm (RightInduced.evalAtUnit_apply G V₁ 1 g v)
 
 /-- The map corresponding to a functional evaluates a tensor by multiplying its value
@@ -104,6 +113,7 @@ by the suffix. -/
     ((G.firstLetterHomEquivRightDual hn).symm φ).hom (BalancedTensorProduct.tmul k S₀ v a) =
       op a • G.rightHeadCoordinate hn (φ v) := by
   unfold firstLetterHomEquivRightDual
+  -- The value at the letter is its head coordinate, unchanged by the degree-one shift.
   exact RightInduced.extendHom_tmul G V₁ 1 (letterValues G hn φ) (letterValues_mem G hn φ) v a
 
 /-- The first diagonal right self-Ext is the right-linear dual of the degree-one bimodule. -/

@@ -68,8 +68,8 @@ private theorem face_wordInclusion (n : ℕ)
         (rTensor k V (lastLetter G h n) z)) := by
   rw [← lastFace_natural, wordInclusion_succ_eq]
   apply congrArg (lastFace G (word G B₀ n).space)
-  exact LinearMap.congr_fun (rTensor_comp (k := k) (N := V) (lastLetter G h n)
-    (rTensorRight k V S₀ᵐᵒᵖ (wordInclusion G h n))) z
+  exact rTensor_comp_apply (k := k) (N := V) (lastLetter G h n)
+    (rTensorRight k V S₀ᵐᵒᵖ (wordInclusion G h n)) z
 
 private theorem mem_lastFace_ker_iff (n : ℕ)
     (z : BalancedTensorProduct k S₀ ((T (n + 1)).generators G) V) :

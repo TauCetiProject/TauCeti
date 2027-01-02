@@ -164,11 +164,13 @@ def letterLiftDiagram (φ : D₁) : U ⟶ T₁ :=
 /-- The middle component lifts the functional to the shifted regular module. -/
 @[simp] theorem letterLiftDiagram_τ₂ (φ : D₁) :
     (G.letterLiftDiagram hn φ).τ₂ = G.regularLetterLift φ := by
+  -- The mapped middle object reduces to the shifted regular module of regularLetterLift.
   erw [letterLiftDiagram, ShortComplex.homOfIsLimitKernelFork_τ₂]
 
 /-- The right component represents the functional on the positive ideal. -/
 @[simp] theorem letterLiftDiagram_τ₃ (φ : D₁) :
     (G.letterLiftDiagram hn φ).τ₃ = G.letterRepresentative hn φ := by
+  -- The mapped third object is the shifted augmentation quotient of letterRepresentative.
   erw [letterLiftDiagram, ShortComplex.homOfIsLimitKernelFork_τ₃]
 
 /-- On quadratic cycles the syzygy lift is precisely the contracted letter in the positive ideal. -/

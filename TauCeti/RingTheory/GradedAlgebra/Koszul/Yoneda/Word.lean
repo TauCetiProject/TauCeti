@@ -103,6 +103,7 @@ def wordInclusion (n : ℕ) : (T n).generators G →ₗ[S₀ᵐᵒᵖ] (word G B
   (splitPrefix G h 0 n).comp (LinearEquiv.cast (R := S₀ᵐᵒᵖ)
     (M := fun i => (T i).generators G) (Nat.zero_add n).symm).toLinearMap
 
+-- At length zero the cast along (Nat.zero_add 0).symm is reflexive and splitPrefix is the identity.
 @[simp] theorem wordInclusion_zero (x : (T 0).generators G) :
     wordInclusion G h 0 x = x := (rfl)
 
@@ -164,10 +165,7 @@ theorem wordMap_splitPrefix (p q : ℕ) (x : (T (p + q)).generators G) :
     -- Apply the successor formula at the definitionally equal index (p + q) + 1.
     refine Eq.trans ?_ (wordInclusion_succ G h (p + q) x).symm
     refine (cast_snocLetter G (word_add G B₀ p q).symm _).trans ?_
-    have ht := congrArg (rTensor k V (A := S₀) (M := (T (p + q)).generators G)
-      (M' := (word G B₀ (p + q)).space)) hc
-    rw [rTensor_comp, rTensor_comp] at ht
-    exact LinearMap.congr_fun ht (lastLetter G h (p + q) x)
+    rw [← hc, rTensor_comp_apply, rTensor_comp_apply]
 
 /-- A split word determines its syzygy generator. -/
 theorem splitPrefix_injective (p q : ℕ) : Function.Injective (splitPrefix G h p q) := by

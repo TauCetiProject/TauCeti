@@ -70,15 +70,12 @@ theorem wordInclusion_liftGenerators (q : ℕ) (φ : generatorDual G h p)
     let a := wordMap G (B := P) (D := B₀) (liftGenerators G h p 0 φ) q
     have hc : (wordInclusion G h q).comp (liftGenerators G h p q φ) =
         a.comp (splitPrefix G h p q) := LinearMap.ext ih
-    have he := congrArg (rTensor k V (A := S₀) (M := (T (p + q)).generators G)
-      (M' := (word G B₀ q).space)) hc
-    -- Specify the bundled generators so that the tensor composition rule infers their action.
-    have hcomp := rTensor_comp (k := k) (N := V) (A := S₀) (M := (T (p + q)).generators G)
-      (M' := (T q).generators G) (M'' := (word G B₀ q).space)
-      (liftGenerators G h p q φ) (wordInclusion G h q)
-    simp only [hcomp, rTensor_comp] at he
     rw [wordInclusion_succ, lastLetter_liftGenerators]
-    refine (LinearMap.congr_fun he (lastLetter G h (p + q) w)).trans ?_
+    -- Specify the bundled generators to select their right action in the middle term.
+    refine (rTensor_comp_apply (k := k) (N := V) (A := S₀) (M := (T (p + q)).generators G)
+      (M' := (T q).generators G) (M'' := (word G B₀ q).space)
+      (liftGenerators G h p q φ) (wordInclusion G h q) (lastLetter G h (p + q) w)).symm.trans ?_
+    rw [hc, rTensor_comp_apply]
     symm
     exact (wordMap_succ G (B := P) (D := B₀) (liftGenerators G h p 0 φ) q
       (splitPrefix G h p (q + 1) w)).trans
@@ -124,12 +121,11 @@ theorem functionalProduct_letter (ψ : BimoduleRightDual S₀ V) (φ : generator
     exact (congrArg (gradeZeroEquivHeadPiece G hn).symm
       (LinearMap.congr_fun (liftGenerators_zero G h p φ) w)).trans
         ((gradeZeroEquivHeadPiece G hn).symm_apply_apply (φ w))
-  have ht := rTensor_comp (k := k) (N := V) (A := S₀) (M := (T p).generators G)
+  have ht := rTensor_comp_apply (k := k) (N := V) (A := S₀) (M := (T p).generators G)
     (M' := rightPiece G G.rightAugmentationModule 0) (M'' := S₀)
-    a (gradeZeroEquivHeadPiece G hn).symm.toLinearMap
+    a (gradeZeroEquivHeadPiece G hn).symm.toLinearMap (lastLetter G h p x)
   rw [ha] at ht
-  exact (congrArg (fun z => ψ (lid k S₀ V z))
-    (LinearMap.congr_fun ht (lastLetter G h p x)).symm).trans
-      (BimoduleRightDual.apply_lid_rTensor_eq_tensorMap k S₀ ((T p).generators G) V φ ψ _)
+  exact (congrArg (fun z => ψ (lid k S₀ V z)) ht.symm).trans
+    (BimoduleRightDual.apply_lid_rTensor_eq_tensorMap k S₀ ((T p).generators G) V φ ψ _)
 
 end TauCeti.InternalGrading.RightInduced

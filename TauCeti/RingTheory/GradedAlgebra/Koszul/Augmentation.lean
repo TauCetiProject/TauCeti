@@ -78,6 +78,8 @@ theorem rightHeadCoordinate_apply (s : S₀) :
 /-- Right multiplication in degree zero agrees with its action on the head coordinates. -/
 theorem rightHeadCoordinate_mul (a s : S₀) :
     G.rightHeadCoordinate hn (a * s) = op s.val • G.rightHeadCoordinate hn a := by
+  -- Acting by op s on the regular module is right multiplication by s. On the head,
+  -- the restricted action uses op s.val. Shifting and restricting scalars preserve values.
   exact (G.rightHeadCoordinateRight hn).map_smul (op s) a
 
 -- Keep the expanded quotient carrier of `LinearEquiv.symm` out of the simplifier's lookup key.

@@ -101,10 +101,12 @@ def liftDiagram : presentation G N d ⟶ (presentation G M e).map F := by
 /-- The middle component is the lift on the induced modules. -/
 @[simp] theorem liftDiagram_τ₂ :
     (liftDiagram G d e p he f).τ₂ = liftCover G d e p he f := by
+  -- The mapped middle object is the shifted induced module appearing in the lift.
   erw [liftDiagram, ShortComplex.homOfIsLimitKernelFork_τ₂]
 
 /-- The last component is the original graded map. -/
 @[simp] theorem liftDiagram_τ₃ : (liftDiagram G d e p he f).τ₃ = f := by
+  -- The mapped third object reduces to the shift of M, the codomain of f.
   erw [liftDiagram, ShortComplex.homOfIsLimitKernelFork_τ₃]
 
 /-- The first component acts on syzygies by the same lift on underlying tensors. -/
