@@ -15,11 +15,11 @@ algebra, and write `tₓ = x ⊗ 1 - 1 ⊗ op x`.
 
 * In degree one, `b'(1 ⊗ x ⊗ 1) = x ⊗ 1 - 1 ⊗ x`, which is `tₓ · (1 ⊗ 1)`.
 * In degree two, `b'(1 ⊗ x ⊗ y ⊗ 1 - 1 ⊗ y ⊗ x ⊗ 1) = tₓ · (1 ⊗ y ⊗ 1) - t_y · (1 ⊗ x ⊗ 1)`.
-* The signs are needed: `b'(1 ⊗ x ⊗ y ⊗ 1 + 1 ⊗ y ⊗ x ⊗ 1)` differs from the right-hand side above
-  by `2 (y ⊗ x ⊗ 1 + 1 ⊗ y ⊗ x - 1 ⊗ x y ⊗ 1)`. For the variables of `k[X₀, X₁]` this is not zero
-  when `2 ≠ 0` in `k`.
+* The signs are needed in general: `b'(1 ⊗ x ⊗ y ⊗ 1 + 1 ⊗ y ⊗ x ⊗ 1)` differs from the right-hand
+  side above by `2 (y ⊗ x ⊗ 1 + 1 ⊗ y ⊗ x - 1 ⊗ x y ⊗ 1)`. For the variables of `k[X₀, X₁]` this is
+  not zero when `2 ≠ 0` in `k`.
 * In no variables the comparison map is a homotopy equivalence although it vanishes in positive
-  degrees, where the bar complex is not zero.
+  degrees, where the terms of the bar complex are not zero if `k` is not the zero ring.
 * Every chain map `B•(P) → K(P)` over the identity of `P` is homotopic to the inverse of the
   comparison map.
 -/
@@ -75,8 +75,10 @@ example (x y : R) : hochschildBarBoundary k R 1
     sub_smul _ _ (degreeOneChain k y), sub_smul _ _ (degreeOneChain k x)]
   abel
 
-/-- **The signs are needed.** Without them, the comparison fails to commute with the differentials
-by twice a chain. -/
+/-- **The effect of leaving out the signs.** Without them, the two sides of the compatibility of the
+comparison with the differentials in degree two differ by twice a chain. This is zero if `2 = 0` in
+`k`. It is not zero for the two variables of a polynomial algebra over a ring in which `2 ≠ 0`, as
+the example below shows, so the signs are needed there. -/
 theorem hochschildBarBoundary_unsigned (x y : R) :
     hochschildBarBoundary k R 1 ((.of (1 ⊗ₜ op 1) : InnerBimodule k R) ⊗ₜ[k] tprod k ![x, y] +
         (.of (1 ⊗ₜ op 1) : InnerBimodule k R) ⊗ₜ[k] tprod k ![y, x]) -
