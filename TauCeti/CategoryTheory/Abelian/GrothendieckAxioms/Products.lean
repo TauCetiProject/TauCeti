@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
+public import TauCeti.CategoryTheory.Limits.Shapes.Products
 import Mathlib.CategoryTheory.Abelian.Refinements
 
 /-!
@@ -15,7 +16,7 @@ In an abelian category, statements about elements hold *up to refinements*: an e
 morphism `A ⟶ X`, and one may replace `A` by the source of an epimorphism `A' ⟶ A`
 (`CategoryTheory.surjective_up_to_refinements_of_epi`). When products indexed by `J` are exact, a
 product of epimorphisms indexed by `J` is an epimorphism
-(`CategoryTheory.Limits.epi_piMap_of_hasExactLimitsOfShape`), and it follows that an element can be
+(`CategoryTheory.Limits.epi_piMap_of_preservesEpimorphisms`), and it follows that an element can be
 lifted along a family of epimorphisms indexed by `J` over a common refinement
 (`CategoryTheory.Limits.exists_common_refinement`). One can therefore choose a whole family of
 elements at once.
@@ -25,21 +26,9 @@ public section
 
 namespace CategoryTheory.Limits
 
-variable {C J : Type*} [Category* C] [Abelian C] [HasProductsOfShape J C]
-  [HasExactLimitsOfShape (Discrete J) C]
+variable {C J : Type*} [Category* C] [HasProductsOfShape J C]
 
-/-- When products indexed by `J` are exact, a product of epimorphisms indexed by `J` is an
-epimorphism. -/
-instance epi_piMap_of_hasExactLimitsOfShape {X Y : J → C} (f : ∀ j, X j ⟶ Y j)
-    [∀ j, Epi (f j)] : Epi (Limits.Pi.map f) := by
-  have (j : Discrete J) : Epi ((Discrete.natTrans fun j ↦ f j.as :
-      Discrete.functor X ⟶ Discrete.functor Y).app j) := inferInstanceAs (Epi (f j.as))
-  have := NatTrans.epi_of_epi_app (Discrete.natTrans fun j ↦ f j.as :
-    Discrete.functor X ⟶ Discrete.functor Y)
-  -- `Limits.Pi.map f` is by definition `limMap` of this transformation, that is, its image
-  -- under the exact functor `lim`.
-  exact (lim.map_epi (Discrete.natTrans fun j ↦ f j.as :
-    Discrete.functor X ⟶ Discrete.functor Y) :)
+variable [Abelian C] [HasExactLimitsOfShape (Discrete J) C]
 
 /-- When products indexed by `J` are exact, a map `a : A ⟶ Y` lifts along all members of
 a family of epimorphisms `π j : B j ⟶ Y` indexed by `J` over a common refinement: there are an
