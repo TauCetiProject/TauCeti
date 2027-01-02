@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.Primitive
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyTwo.Basic
+import TauCeti.Data.Set.Card.SumRange
 import TauCeti.GroupTheory.GroupAction.Primitive.Descent
 import TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyTwo.Transversal
 
@@ -39,13 +40,13 @@ of the model, which fix `0`. A table records a depth for each point: the number 
 were found by a computer search outside Lean. That the depths are numbers of steps is not checked:
 what the kernel checks, on the tables of the two permutations, is that `s` and `t` fix `0` and that
 each point other than `0`, `1` and `694` is moved by `s` or by `t` to a point of the same set and of
-smaller depth (`Equiv.Perm.isPreprimitive_of_descentCheck`). Neither the order of the model nor its
-simplicity is asserted here.
+smaller depth (`Equiv.Perm.isPreprimitive_of_descentCheck_of_ncard_eq`). Neither the order of the
+model nor its simplicity is asserted here.
 
 The label for the set of a point and the count of the points with a given label follow the proof of
 primitivity of the model of the Suzuki sporadic group in the module
 `TauCeti.GroupTheory.SpecificGroups.Sporadic.Suzuki.Primitive`, adapted to the model of `Fi₂₂`. The
-descent is not taken from there.
+points are counted with `Fin.ncard_setOf_eq_sumRange`, and the descent is not taken from there.
 
 Primitivity is what the action contributes to the simplicity of the model: a nontrivial normal
 subgroup of a primitive group is transitive, so its order is divisible by the degree.
@@ -167,17 +168,22 @@ private theorem descentCheck_eq_true :
 
 /-! ### Primitivity -/
 
-/-- **The permutation model of the Fischer group `Fi₂₂` is primitive** on its `3510` points. -/
-instance instIsPreprimitive : IsPreprimitive Fi22 (Fin 3510) := by
-  refine isPreprimitive_of_descentCheck s t 0 suborbit suborbitRep depth descentCheck_eq_true
-    fun u ↦ ?_
-  -- A union of `0` and of some of the two sets has `1`, `694`, `2817` or `3510` elements. The
-  -- points are run through as the pairs of `Fin 54 × Fin 65`, which keeps the recursion of the
-  -- kernel shallow.
-  simp only [Set.ncard_eq_toFinset_card', Set.toFinset_ofPred, Finset.card_filter,
-    ← (finProdFinEquiv (m := 54) (n := 65)).sum_comp, Fintype.sum_prod_type,
-    ← (finProdFinEquiv (m := 54) (n := 65)).forall_congr_right, Prod.forall]
-  revert u
+/-- The two sets have `693` and `2816` points. -/
+private theorem ncard_suborbit_eq : ∀ t : Bool,
+    {x : Fin 3510 | x ≠ 0 ∧ suborbit x = t}.ncard = if t then 693 else 2816 := by
+  simp only [Fin.ncard_setOf_eq_sumRange]
   decide +kernel
+
+/-- One more than a sum of some of the sizes of the two sets divides `3510` only for the empty
+sum and for the full sum. -/
+private theorem eq_empty_or_eq_univ_of_dvd : ∀ u : Finset Bool,
+    1 + ∑ t ∈ u, (if t then 693 else 2816) ∣ 3510 → u = ∅ ∨ u = Finset.univ := by
+  decide
+
+/-- **The permutation model of the Fischer group `Fi₂₂` is primitive** on its `3510` points. -/
+instance instIsPreprimitive : IsPreprimitive Fi22 (Fin 3510) :=
+  isPreprimitive_of_descentCheck_of_ncard_eq s t 0 suborbit suborbitRep depth _
+    descentCheck_eq_true ncard_suborbit_eq fun u hu ↦ by
+    rcases eq_empty_or_eq_univ_of_dvd u hu with rfl | rfl <;> simp
 
 end TauCeti.Sporadic.Fi22

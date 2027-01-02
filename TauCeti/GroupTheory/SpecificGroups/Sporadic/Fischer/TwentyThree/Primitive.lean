@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.GroupAction.Primitive
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyThree.Basic
 import Mathlib.Logic.Equiv.Fin.Basic
+import TauCeti.Data.Set.Card.SumRange
 import TauCeti.GroupTheory.GroupAction.Orbit.Closure
 import TauCeti.GroupTheory.GroupAction.Primitive.Basic
 import TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyThree.Transitive
@@ -692,8 +693,7 @@ private theorem keyLT_image : ∀ x : Fin 31671, x = 30368 ∨ x = orbitLabelRep
 /-- The two sets have `28160` and `3510` points. -/
 private theorem ncard_orbitLabel_eq (i : Fin 2) :
     {x : Fin 31671 | x ≠ 30368 ∧ orbitLabel x = i}.ncard = ![28160, 3510] i := by
-  rw [Set.ncard_eq_toFinset_card', Set.toFinset_ofPred, Finset.card_filter,
-    ← (finProdFinEquiv (m := 153) (n := 207)).sum_comp, Fintype.sum_prod_type]
+  rw [Fin.ncard_setOf_eq_sumRange]
   -- `decide` needs a closed statement, so the index of the set is reverted into the goal.
   revert i
   decide +kernel

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.Primitive
 public import TauCeti.GroupTheory.Perm.Table
+import TauCeti.Data.Set.Card
 import TauCeti.GroupTheory.GroupAction.Orbit.Closure
 import TauCeti.GroupTheory.GroupAction.Primitive.Basic
 
@@ -41,6 +42,8 @@ evaluate their elements as words in the generators.
 * `Equiv.Perm.descentCheck`: the check of a descent by two permutations, given by their tables.
 * `Equiv.Perm.descentCheck_eq_true_iff`: what the check says about the two permutations.
 * `Equiv.Perm.isPreprimitive_of_descentCheck`: primitivity from this check.
+* `Equiv.Perm.isPreprimitive_of_descentCheck_of_ncard_eq`: the same with the number of points given
+  for each label.
 -/
 
 public section
@@ -128,5 +131,29 @@ theorem isPreprimitive_of_descentCheck {w r m r' m' : ℕ} {H : Subgroup (Perm (
     (by simpa only [Nat.card_fin] using hdvd)
   simp only [mem_stabilizer_iff, Subgroup.smul_def, Equiv.Perm.smul_def]
   exact (h x hx hxr).elim (fun h ↦ ⟨s, hs, h⟩) fun h ↦ ⟨t, ht, h⟩
+
+/-- The criterion `Equiv.Perm.isPreprimitive_of_descentCheck` with the points counted label by
+label: there are `c i` points other than `a` with the label `i`, and for every finite set `u` of
+labels, one more than the sum of the `c i` over `u` divides `n` only when no point other than `a`,
+or every point other than `a`, has its label in `u`. The counting label by label follows
+`MulAction.IsPreprimitive.of_forall_mem_orbit_stabilizer_of_ncard_eq`. -/
+theorem isPreprimitive_of_descentCheck_of_ncard_eq {w r m r' m' : ℕ} {H : Subgroup (Perm (Fin n))}
+    [IsPretransitive H (Fin n)] (s t : H)
+    [HasTable w r m (s : Perm (Fin n))] [HasTable w r' m' (t : Perm (Fin n))]
+    (a : Fin n) (f : Fin n → ι) (rep : ι → Fin n) (d : Fin n → ℕ) (c : ι → ℕ)
+    (h : descentCheck w (HasTable.table (s : Perm (Fin n))) (HasTable.table (t : Perm (Fin n)))
+      a f rep d = true)
+    (hc : ∀ i, {x | x ≠ a ∧ f x = i}.ncard = c i)
+    (hdvd : ∀ u : Finset ι, (1 + ∑ i ∈ u, c i) ∣ n →
+      (∀ x, x ≠ a → f x ∉ u) ∨ ∀ x, x ≠ a → f x ∈ u) :
+    IsPreprimitive H (Fin n) := by
+  refine isPreprimitive_of_descentCheck s t a f rep d h fun u hu ↦ hdvd u ?_
+  -- The points other than `a` with a label in `u` are counted label by label.
+  have hsum : {x | x ≠ a ∧ f x ∈ u}.ncard = ∑ i ∈ u, c i := by
+    have hfib := Set.ncard_inter_preimage_eq_sum_ncard_inter_preimage_singleton f {x | x ≠ a}
+      u.finite_toSet fun _ _ ↦ Set.toFinite _
+    rw [Finset.finite_toSet_toFinset] at hfib
+    exact hfib.trans (Finset.sum_congr rfl fun i _ ↦ hc i)
+  rwa [← hsum]
 
 end Equiv.Perm
