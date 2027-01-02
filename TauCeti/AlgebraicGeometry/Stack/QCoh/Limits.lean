@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Stack.QCoh.Cover
 
 import TauCeti.AlgebraicGeometry.AlgebraicSpace.Pullback
 import TauCeti.AlgebraicGeometry.AlgebraicSpace.Smooth
+import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Fpqc
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Limits
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pullback.Flat
 import TauCeti.AlgebraicGeometry.Sites.Big.Sheafify
@@ -144,8 +145,8 @@ private lemma IsExactAtlas.preservesFiniteLimits_precomp {W V : Scheme.{u}}
     have := comp_preservesFiniteLimits (StrongTrans.sectionEvaluation.{u + 1}
       qcohPseudofunctor.{u} (a := .mk (op V)) (yonedaEquiv hQ.toIso.hom))
         (qcohPseudofunctor.{u}.map f.op.toLoc).toFunctor
-    preservesFiniteLimits_of_natIso (StrongTrans.sectionEvaluationMapIso qcohPseudofunctor.{u}
-      f.op.toLoc (yonedaEquiv hQ.toIso.hom)).symm
+    preservesFiniteLimits_of_natIso (StrongTrans.evaluationMapIso qcohPseudofunctor.{u} f.op.toLoc
+      ((ofPresheaf.objEquiv.{u + 1} (op V)).symm (yonedaEquiv hQ.toIso.hom))).symm
   rw [← hfV, ← hf, ← StrongTrans.precomp_comp_sectionEvaluation] at h₁
   -- `eval w` is `sectionEvaluation` at `w`, with its target written as `QuasicoherentSheaf W`. This
   -- is the fibre of `qcohPseudofunctor` over `W` by definition.
@@ -205,14 +206,10 @@ private lemma quotientEquiv_functor_comp_coconeEval :
     (quotientEquiv p).functor ⋙ coconeEval hX =
       evaluation (((Stack.quotient.π Scheme.fppfTopology 𝒢 ≫ p).app (.mk (op U))).toFunctor.obj
         ((ofPresheaf.objEquiv.{u + 1} (op U)).symm (hX.homEquiv (𝟙 U)))) := by
-  rw [← hX.yonedaEquiv_toIso_hom, quotientEquiv_functor, Stack.quotient.π_def]
-  -- The underlying strong transformation of `ofStrongTrans ψ` is `ofObjects 𝒢 ≫ ψ` by definition,
-  -- so `ofStrongTransFunctor` followed by `forget` is precomposition with `ofObjects 𝒢`. Each of
-  -- the three precompositions applies a strong transformation to the object of the evaluation.
-  exact (congrArg (precomp _ p ⋙ precomp _ (Stack.quotient.unit Scheme.fppfTopology 𝒢) ⋙ ·)
-      (StrongTrans.precomp_comp_evaluation _ (GroupoidObject.ofObjects.{u + 1} 𝒢) _)).trans <|
-    (congrArg (precomp _ p ⋙ ·) (StrongTrans.precomp_comp_evaluation _ _ _)).trans <|
-      StrongTrans.precomp_comp_evaluation _ p _
+  rw [← hX.yonedaEquiv_toIso_hom, quotientEquiv_functor,
+    ← Stack.quotient.presentationCoconeEquivalence_functor]
+  exact Stack.quotient.presentationCoconeEquivalence_functor_comp_forget_comp_sectionEvaluation
+    Scheme.fppfTopology p qcohPseudofunctor.{u} (a := .mk (op U)) (yonedaEquiv hX.toIso.hom)
 
 /-- Isomorphisms of quasi-coherent modules on `X ≃ [U/R]` are detected on `U`. No flatness is
 needed. -/

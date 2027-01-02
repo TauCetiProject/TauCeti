@@ -241,26 +241,16 @@ end Limit
 
 section Instances
 
-/-- In a bicategory, if `i` is an involution up to isomorphism and `i ≫ s ≅ t`, then precomposition
-with `t` preserves the limits which precomposition with `s` preserves. -/
-private lemma preservesLimit_precomp_of_involution {B : Type*} [Bicategory B] {a b c : B}
-    {i : a ⟶ a} {s t : a ⟶ b} (e : i ≫ i ≅ 𝟙 a) (e' : i ≫ s ≅ t) {J : Type*} [Category* J]
-    (K : J ⥤ (b ⟶ c)) [PreservesLimit K (precomp c s)] : PreservesLimit K (precomp c t) :=
-  have : (precomp c i).IsEquivalence :=
-    (Equivalence.mkOfAdjointifyCounit e.symm e).isEquivalence_precomp c
-  let φ : precomp c s ⋙ precomp c i ≅ precomp c t :=
-    (associatorNatIsoRight i s c).symm ≪≫ (precomposing a b c).mapIso e'
-  preservesLimit_of_natIso K φ
-
 /-- Precomposition with the target of the arrows preserves the limits which precomposition with the
 source preserves: the target is the composite of the inverse, an involution, and the source. -/
 private lemma preservesLimit_precomp_t {J : Type u₁} [Category.{v₁} J]
     (K : J ⥤ (ofPresheaf.{w'} G.X ⟶ H))
     [PreservesLimit K (precomp H (ofPresheafMap.{w'} G.s))] :
     PreservesLimit K (precomp H (ofPresheafMap.{w'} G.t)) :=
-  preservesLimit_precomp_of_involution (i := ofPresheafMap.{w'} G.i)
-    ((ofPresheafMapComp.{w'} G.i G.i).symm ≪≫ eqToIso (by rw [G.i_comp_i]) ≪≫
-      ofPresheafMapId.{w'} G.R)
+  let e : ofPresheafMap.{w'} G.i ≫ ofPresheafMap.{w'} G.i ≅ 𝟙 (ofPresheaf.{w'} G.R) :=
+    (ofPresheafMapComp.{w'} G.i G.i).symm ≪≫ eqToIso (by rw [G.i_comp_i]) ≪≫
+      ofPresheafMapId.{w'} G.R
+  (Equivalence.mkOfAdjointifyCounit e.symm e).preservesLimit_precomp
     ((ofPresheafMapComp.{w'} G.i G.s).symm ≪≫ eqToIso (by rw [G.i_comp_s])) K
 
 variable {J : Type u₁} [Category.{v₁} J] (D : J ⥤ Cocone.{w'} G H)

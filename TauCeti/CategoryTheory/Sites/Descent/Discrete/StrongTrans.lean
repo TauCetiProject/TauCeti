@@ -22,8 +22,8 @@ is described by its components `cellApp` at the sections `r` of `Q`, or by the m
 when `r` is regarded as an arrow between given sections of `P`; `isoOfCells` builds an invertible
 modification from its components, and `comp_precomp_map_eq_iff` tests on components whether a
 modification `h ⟶ h'` is compatible with such modifications. For a fixed section `x`,
-`sectionEvaluation H x` is the functor `h ↦ objApp h x`; `sectionEvaluationMapIso` and
-`precomp_comp_sectionEvaluation` describe it at restrictions and at images of sections.
+`sectionEvaluation H x` is the functor `h ↦ objApp h x`; `precomp_comp_sectionEvaluation` describes
+it at images of sections, and `evaluationMapIso` at restrictions.
 -/
 
 public noncomputable section
@@ -202,29 +202,6 @@ transformations from the discrete pseudofunctor of `P` to `H`: it sends `h` to i
 object of the discrete pseudofunctor given by `x`. -/
 abbrev sectionEvaluation (x : P.obj a.as) : (ofPresheaf.{w'} P ⟶ H) ⥤ H.obj a :=
   evaluation H ((ofPresheaf.objEquiv a.as).symm x)
-
-variable (H) in
-/-- Evaluation at the restriction of a section `x` along `f` is evaluation at `x` followed by the
-functor `H(f)`. The component at `h` is `objAppIso h f x`. -/
-def sectionEvaluationMapIso {b : LocallyDiscrete Cᵒᵖ} (f : a ⟶ b) (x : P.obj a.as) :
-    sectionEvaluation.{w'} H (P.map f.as x) ≅
-      sectionEvaluation.{w'} H x ⋙ (H.map f).toFunctor :=
-  NatIso.ofComponents (fun h ↦ objAppIso h f x) fun m ↦ modApp_comp_objAppIso_hom m f x
-
-/-- The components of `sectionEvaluationMapIso` are the comparisons with restriction. -/
-@[simp]
-lemma sectionEvaluationMapIso_hom_app {b : LocallyDiscrete Cᵒᵖ} (f : a ⟶ b) (x : P.obj a.as)
-    (h : ofPresheaf.{w'} P ⟶ H) :
-    (sectionEvaluationMapIso H f x).hom.app h = (objAppIso h f x).hom :=
-  (rfl)
-
-/-- The components of the inverse of `sectionEvaluationMapIso` are the inverses of the comparisons
-with restriction. -/
-@[simp]
-lemma sectionEvaluationMapIso_inv_app {b : LocallyDiscrete Cᵒᵖ} (f : a ⟶ b) (x : P.obj a.as)
-    (h : ofPresheaf.{w'} P ⟶ H) :
-    (sectionEvaluationMapIso H f x).inv.app h = (objAppIso h f x).inv :=
-  (rfl)
 
 variable (H) in
 /-- Precomposition with the transformation induced by a morphism of presheaves `σ`, followed by
