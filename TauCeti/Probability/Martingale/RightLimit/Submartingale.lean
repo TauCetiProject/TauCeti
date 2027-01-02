@@ -34,12 +34,12 @@ In general `Y t` differs from `X t`, and only `X t ≤ E[Y t | ℱ t]` holds. If
 right-continuous, then `Y t = X t` almost surely exactly when the expectation `s ↦ E[X s]` is
 right-continuous at `t`.
 
+The time set may have times `t` which are isolated on the right, that is, with `𝓝[>] t = ⊥`. At
+those times `ℱ₊` agrees with `ℱ`, and `Y t` is `X t`.
+
 Under the usual conditions, and for a second countable time set, the process `Y` can moreover be
 taken with càdlàg paths. It is a submartingale for `ℱ`, and it is a modification of `X` if and only
 if `s ↦ E[X s]` is right-continuous at every time.
-
-The time set may have times `t` which are isolated on the right, that is, with `𝓝[>] t = ⊥`. At
-those times `ℱ₊` agrees with `ℱ`, and `Y t` is `X t`.
 
 The limit along a sequence decreasing to `t` comes from the backward convergence theorem for
 submartingales. If `Z` is the limit, then `X s - Z`, for `s > t`, is a submartingale with
