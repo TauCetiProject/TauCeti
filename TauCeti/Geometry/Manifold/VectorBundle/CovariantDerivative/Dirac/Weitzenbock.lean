@@ -93,6 +93,10 @@ at `x`, such as a geodesic frame: there the Clifford multiplications `c(eᵢ)` p
 
 ## Main results
 
+The assumptions are those above. In particular the formulas for a commutator or a square in terms of
+the curvature `R` also need the torsion of `∇ᵀ` to vanish at the point, and those with the rough
+Laplacian `∇*∇` need the Clifford relation there.
+
 * `CovariantDerivative.mdifferentiableAt_diracOperator`: `D σ` is differentiable where `c` is.
 * `CovariantDerivative.covariantDerivative_diracOperator_apply`:
   `∇_w (D σ) = ∑ᵢ c(eᵢ) ∇²σ(w, eᵢ)`.
@@ -134,8 +138,8 @@ bracket is symmetric, so the sum vanishes.
 
 * H. B. Lawson and M.-L. Michelsohn, *Spin Geometry*, Princeton University Press, 1989,
   Chapter II, Theorem 8.2.
-* L. I. Nicolaescu, *Lectures on the Geometry of Manifolds*, 2nd ed., World Scientific, 2007,
-  Theorem 12.1.67.
+* L. I. Nicolaescu, *Lectures on the Geometry of Manifolds*,
+  [electronic edition](https://academicweb.nd.edu/~lnicolae/Lectures.pdf), Theorem 12.1.67.
 -/
 
 public section

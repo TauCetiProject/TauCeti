@@ -91,19 +91,21 @@ identity through which the Weitzenböck formula for `D²` becomes an integral en
   `D²` is of Laplace type.
 * `CovariantDerivative.isDiracType_smoothDiracOperator`: under the Clifford relation and
   skew-adjointness, `D` is of Dirac type.
-* `CovariantDerivative.formalAdjoint_flip_eq_neg_diracOperator`: `∇*(c(·) τ) = -D τ`.
+* `CovariantDerivative.formalAdjoint_flip_eq_neg_diracOperator`: `∇*(c(·) τ) = -D τ` for a
+  connection compatible with `c`.
 * `CovariantDerivative.IsMetricCompatible.integral_inner_diracOperator_left_eq_right`: integration
   by parts, `∫ ⟪D σ, τ⟫ dV = ∫ ⟪σ, D' τ⟫ dV`, for the Dirac operators of two multiplications
   `c(v) : V → V'` and `c'(v) : V' → V` with `c'(v)` minus the adjoint of `c(v)`.
-* `CovariantDerivative.IsMetricCompatible.isFormalAdjoint_smoothDiracOperator`: `D` is formally
-  self-adjoint.
+* `CovariantDerivative.IsMetricCompatible.isFormalAdjoint_smoothDiracOperator`: under the
+  assumptions of formal self-adjointness above, `D` is formally self-adjoint.
 * `CovariantDerivative.IsMetricCompatible.integral_inner_diracOperator_diracOperator_self`: the
-  energy identity `∫ ⟪D² σ, σ⟫ dV = ∫ ‖D σ‖² dV`.
+  energy identity `∫ ⟪D² σ, σ⟫ dV = ∫ ‖D σ‖² dV` for compactly supported `σ`.
 
 ## References
 
-* L. I. Nicolaescu, *Lectures on the Geometry of Manifolds*, 2nd ed., World Scientific, 2007,
-  §12.1.4 (Proposition 12.1.66: Dirac operators of Clifford bundles are formally self-adjoint).
+* L. I. Nicolaescu, *Lectures on the Geometry of Manifolds*,
+  [electronic edition](https://academicweb.nd.edu/~lnicolae/Lectures.pdf), §12.1.9 (Proposition
+  12.1.66: geometric Dirac operators are formally self-adjoint).
 * H. B. Lawson and M.-L. Michelsohn, *Spin Geometry*, Princeton University Press, 1989,
   Chapter II, §5 (Proposition 5.3).
 * P. B. Gilkey, *The spectral geometry of operators of Dirac and Laplace type*, in Handbook of
