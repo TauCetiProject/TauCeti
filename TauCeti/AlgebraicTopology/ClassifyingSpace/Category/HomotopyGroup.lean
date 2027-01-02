@@ -54,8 +54,13 @@ weak homotopy equivalence of classifying spaces, for example if it is a left adj
 * `CategoryTheory.Functor.isWeakHomotopyEquivalence_classifyingSpaceMap`,
   `CategoryTheory.Functor.isWeakHomotopyEquivalence_classifyingSpaceMap_of_isRightAdjoint`: left
   and right adjoints induce weak homotopy equivalences of classifying spaces.
-* `TauCeti.CategoryTheory.classifyingSpace.isWeakHomotopyEquivalence_mapOfFunctor`: a left adjoint
-  between categories in different universes induces a weak homotopy equivalence.
+* `TauCeti.CategoryTheory.classifyingSpace.isWeakHomotopyEquivalence_mapOfFunctor`,
+  `classifyingSpace.isWeakHomotopyEquivalence_mapOfFunctor_of_isRightAdjoint`:
+  left and right adjoints between categories in different universes induce weak homotopy
+  equivalences.
+* `TauCeti.CategoryTheory.classifyingSpace.isWeakHomotopyEquivalence_mapOfFunctor_iff_of_natTrans`:
+  if there is a natural transformation `F ⟶ G`, then `F` induces a weak homotopy equivalence exactly
+  when `G` does.
 * `CategoryTheory.Functor.isWeakHomotopyEquivalence_prodMk_classifyingSpaceMap`: the components
   of a functor `E ⥤ C × D` which induces a weak homotopy equivalence of classifying spaces, for
   example of a left adjoint, induce a weak homotopy equivalence `BE → BC × BD`.
@@ -268,5 +273,27 @@ theorem isWeakHomotopyEquivalence_mapOfFunctor {C : Type u₁} [Category.{v₁} 
   rw [← (asSmallHomeomorph D).isWeakHomotopyEquivalence.postcomp_iff, h]
   exact F'.isWeakHomotopyEquivalence_classifyingSpaceMap.comp
     (asSmallHomeomorph C).isWeakHomotopyEquivalence
+
+/-- **A right adjoint induces a weak homotopy equivalence** of classifying spaces, for categories
+in arbitrary universes. -/
+theorem isWeakHomotopyEquivalence_mapOfFunctor_of_isRightAdjoint {C : Type u₁} [Category.{v₁} C]
+    {D : Type u₂} [Category.{v₂} D] (F : C ⥤ D) [F.IsRightAdjoint] :
+    (mapOfFunctor F).IsWeakHomotopyEquivalence := by
+  -- The left adjoint `L` is a weak homotopy equivalence, and `F ∘ L` is homotopic to the identity.
+  let adj := Adjunction.ofIsRightAdjoint F
+  have : F.leftAdjoint.IsLeftAdjoint := adj.isLeftAdjoint
+  refine (isWeakHomotopyEquivalence_mapOfFunctor F.leftAdjoint).of_precomp ?_
+  rw [← mapOfFunctor_comp]
+  refine ContinuousMap.IsWeakHomotopyEquivalence.of_homotopic ?_ (homotopic_mapOfFunctor adj.unit)
+  rw [mapOfFunctor_id]
+  exact .id
+
+/-- Naturally isomorphic functors, and more generally functors related by a natural transformation,
+induce weak homotopy equivalences of classifying spaces simultaneously. -/
+theorem isWeakHomotopyEquivalence_mapOfFunctor_iff_of_natTrans {C : Type u₁} [Category.{v₁} C]
+    {D : Type u₂} [Category.{v₂} D] {F G : C ⥤ D} (η : F ⟶ G) :
+    (mapOfFunctor F).IsWeakHomotopyEquivalence ↔ (mapOfFunctor G).IsWeakHomotopyEquivalence :=
+  ⟨fun h ↦ h.of_homotopic (homotopic_mapOfFunctor η),
+    fun h ↦ h.of_homotopic (homotopic_mapOfFunctor η).symm⟩
 
 end TauCeti.CategoryTheory.classifyingSpace

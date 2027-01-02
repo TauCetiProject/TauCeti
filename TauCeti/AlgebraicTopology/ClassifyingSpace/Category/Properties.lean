@@ -18,7 +18,8 @@ import TauCeti.CategoryTheory.Category.ULift
 
 Building on `TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Basic`, this file establishes
 universe changes via `CategoryTheory.nerve.asSmallIso` (`classifyingSpace.asSmallHomeomorph`,
-`classifyingSpace.mapOfFunctor`, `classifyingSpace.homeomorphOfStrictIso`), faithfulness
+`classifyingSpace.mapOfFunctor`, `classifyingSpace.homeomorphOfStrictIso`), homotopies induced by
+natural transformations across universes (`classifyingSpace.homotopic_mapOfFunctor`), faithfulness
 (`CategoryTheory.Functor.classifyingSpaceMap_injective`, `classifyingSpace.mapOfFunctor_injective`,
 `TauCeti.CategoryTheory.classifyingSpaceFunctor.Faithful`), non-fullness
 (`TauCeti.CategoryTheory.not_full_classifyingSpaceFunctor`), naturality of
@@ -175,6 +176,15 @@ lemma mapOfFunctor_eq_classifyingSpaceMap {C D : Type u} [Category.{v} C] [Categ
       (nerveMap F).app (op ⦋n⦌) s :=
     nerve.objEquiv.injective (by simp)
   simp [hs]
+
+/-- A natural transformation `F ⟶ G` between functors across arbitrary universes induces a homotopy
+between the induced maps of classifying spaces. Within one universe the homotopy is
+`CategoryTheory.NatTrans.classifyingSpaceHomotopy`. -/
+theorem homotopic_mapOfFunctor {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
+    {F G : C ⥤ D} (η : F ⟶ G) : (mapOfFunctor F).Homotopic (mapOfFunctor G) :=
+  (ContinuousMap.Homotopic.refl _).comp (.comp
+    ⟨(Functor.whiskerLeft AsSmall.down
+      (Functor.whiskerRight η AsSmall.up)).classifyingSpaceHomotopy⟩ (.refl _))
 
 /-- A constant functor `(Functor.const C).obj Y` across arbitrary universes induces the constant
 continuous map at `vertex Y`. -/
