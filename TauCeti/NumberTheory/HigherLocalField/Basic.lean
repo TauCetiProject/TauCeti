@@ -47,6 +47,8 @@ valuation and the dimension of a higher local field are determined by the underl
   `n`-dimensional local field.
 * `TauCeti.IsHigherLocalField.of_ringEquiv`: the property passes along ring isomorphisms that
   respect the valuative relations.
+* `RingEquiv.isHigherLocalField_succ_iff_of_residueFieldEquiv`: the recursive step of the
+  definition, read on any field isomorphic to the residue field.
 * `TauCeti.IsHigherLocalField.eq_of_ringEquiv`: isomorphic higher local fields have the same
   dimension.
 
@@ -171,12 +173,16 @@ theorem of_ringEquiv (h : IsHigherLocalField n F) (e : F ≃+* F')
       have := ValuativeRel.isUniformAddGroup F
       let _ := ValuativeRel.uniformSpace F'
       have := ValuativeRel.isUniformAddGroup F'
-      refine ((isUniformEmbedding_algebraMap_of_coinitial F F' fun y hy ↦ ⟨e.symm y, ?_, ?_⟩)
-        |>.completeSpace_congr fun y ↦ ⟨e.symm y, by simp [halg]⟩).1 ‹_›
-      · simpa using hy
-      · simp [halg]
+      exact (IsValuativeTopology.completeSpace_congr_of_vle_iff e.surjective he).1 ‹_›
     · let _ := v.comap (eres.symm : 𝓀[F'] →+* 𝓀[F])
       exact ih hv eres fun x y ↦ by simp
+
+/-- A field isomorphic to an `n`-dimensional local field is an `n`-dimensional local field for some
+valuative relation, which is unique by `TauCeti.IsHigherLocalField.valuativeRel_eq`. -/
+theorem exists_valuativeRel_of_ringEquiv {K : Type v} [Field K] (h : IsHigherLocalField n F)
+    (e : F ≃+* K) : ∃ _ : ValuativeRel K, IsHigherLocalField n K :=
+  let _ : ValuativeRel K := ‹ValuativeRel F›.comap (e.symm : K →+* F)
+  ⟨_, h.of_ringEquiv e fun x y ↦ by simp⟩
 
 /-- **The dimension of a higher local field is determined by the field**: isomorphic higher local
 fields have the same dimension. -/
@@ -199,6 +205,20 @@ theorem eq_of_ringEquiv (hF : IsHigherLocalField m F) (hF' : IsHigherLocalField 
       rw [ih hv hw (e.residueFieldEquivOfVleIff (map_vle_map_iff hF hF' e))]
 
 end IsHigherLocalField
+
+/-- Let `K` be a field isomorphic to the residue field of `F`. Then `F` is an `(n + 1)`-dimensional
+local field if and only if it is complete for a nontrivial discrete valuation of rank one and `K` is
+an `n`-dimensional local field for some valuative relation. -/
+theorem _root_.RingEquiv.isHigherLocalField_succ_iff_of_residueFieldEquiv {K : Type v} [Field K]
+    (e : 𝓀[F] ≃+* K) :
+    IsHigherLocalField (n + 1) F ↔
+      IsDiscrete F ∧ IsNontrivial F ∧ IsRankLeOne F ∧
+        @CompleteSpace F (ValuativeRel.uniformSpace F) ∧
+        ∃ _ : ValuativeRel K, IsHigherLocalField n K := by
+  rw [isHigherLocalField_succ_iff]
+  refine and_congr_right' <| and_congr_right' <| and_congr_right' <| and_congr_right' ?_
+  exact ⟨fun ⟨_, h⟩ ↦ h.exists_valuativeRel_of_ringEquiv e,
+    fun ⟨_, h⟩ ↦ h.exists_valuativeRel_of_ringEquiv e.symm⟩
 
 /-- **One-dimensional local fields are the nonarchimedean local fields**: a complete discretely
 valued field has finite residue field if and only if it is locally compact. -/
