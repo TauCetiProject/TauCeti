@@ -87,7 +87,7 @@ private theorem exists_besselPotential_eq_fourierMultiplierCLM_and_integral_le (
           (closedBall 0 (2 ^ j * β) \ ball 0 (2 ^ j * α))ᶜ →
         besselPotential E F t u = fourierMultiplierCLM F σ u) ∧
       ∫ x, ‖x‖ * ‖𝓕⁻ (σ : E → ℂ) x‖ ≤ C * 2 ^ ((t - 1) * j) := by
-  obtain ⟨θ, hθ, hθc, hθ0, -, hθ1⟩ :=
+  obtain ⟨θ, hθ, hθc, hθ0, -, hθ1, -⟩ :=
     TauCeti.exists_contDiff_cutoff_annulus (E := E) (half_pos hα) (|β| + 1)
   obtain ⟨b, hb⟩ := hθc.isCompact.isBounded.exists_norm_le
   have hθs (ξ : E) (hξ : ξ ∈ tsupport θ) : α / 2 / 2 ≤ ‖ξ‖ ∧ ‖ξ‖ ≤ b :=

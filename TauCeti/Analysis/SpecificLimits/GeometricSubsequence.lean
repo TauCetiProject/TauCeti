@@ -16,10 +16,14 @@ have negligible relative overshoot. This gives deterministic block endpoints for
 in which accumulated variance, rather than the number of summands, is the natural clock.
 
 The selected indices are monotone and tend to infinity. They need not be strictly increasing
-at the first few levels, and zero terms in the original sequence are allowed. Conversely, a
-sequence asymptotic to the levels `θ ^ j` has consecutive ratio tending to `θ⁻¹`
+at the first few levels, and zero terms in the original sequence are allowed. The same first
+crossings exist for any levels `v → ∞` along any filter, not only geometric levels
+(`TauCeti.exists_tendsto_atTop_tendsto_div_nhds_one`). Conversely, a sequence asymptotic to the
+levels `θ ^ j` has consecutive ratio tending to `θ⁻¹`
 (`TauCeti.tendsto_div_succ_of_tendsto_div_pow`), the ratio of the accumulated variances at
 consecutive block endpoints.
+Inverting the levels gives the multiplicative form
+`TauCeti.exists_tendsto_atTop_tendsto_mul_nhds_one` along any `u j → 0⁺`.
 -/
 
 public section
@@ -29,6 +33,61 @@ open scoped Topology
 
 namespace TauCeti
 
+/-- A sequence `B` unbounded above with consecutive ratio tending to one admits first crossings
+of any sequence of levels `v` tending to infinity: there is `n` with `n → ∞`, `B (n j) / v j → 1`,
+`v j ≤ B (n j)`, and `B i < v j` for every `i < n j`. -/
+theorem exists_tendsto_atTop_tendsto_div_nhds_one {ι : Type*} {l : Filter ι} {B : ℕ → ℝ} (hB : ¬
+  BddAbove (Set.range B)) (hBratio : Tendsto (fun n : ℕ => B (n + 1) / B n) atTop (𝓝 1)) {v : ι → ℝ}
+  (hv : Tendsto v l atTop) : ∃ n : ι → ℕ, Tendsto n l atTop ∧ Tendsto (fun j => B (n j) / v j) l (𝓝
+  1) ∧ (∀ j, v j ≤ B (n j)) ∧ ∀ j i, i < n j → B i < v j := by
+  classical
+  have hexists : ∀ j : ι, ∃ n : ℕ, v j ≤ B n := fun j => by
+    obtain ⟨_, ⟨n, rfl⟩, hn⟩ := not_bddAbove_iff.1 hB (v j); exact ⟨n, hn.le⟩
+  let nidx : ι → ℕ := fun j => Nat.find (hexists j)
+  have hspec : ∀ j, v j ≤ B (nidx j) := fun j => Nat.find_spec (hexists j)
+  have hmin : ∀ j i, i < nidx j → B i < v j := fun j i hi =>
+    lt_of_not_ge (Nat.find_min (hexists j) hi)
+  have hnidx_tendsto : Tendsto nidx l atTop := by
+    rw [tendsto_atTop]; intro N
+    have hfin : ∀ᶠ j in l, ∀ i ∈ Finset.range N, B i < v j := by
+      rw [Filter.eventually_all_finset]; intro i _; exact hv.eventually (eventually_gt_atTop (B i))
+    filter_upwards [hfin] with j hj; by_contra hlt
+    exact not_le_of_gt (hj (nidx j) (Finset.mem_range.mpr (not_le.mp hlt))) (hspec j)
+  have hnidx_pred_tendsto : Tendsto (fun j : ι => nidx j - 1) l atTop :=
+    (tendsto_sub_atTop_nat 1).comp hnidx_tendsto
+  have hBratio_pred : Tendsto (fun j : ι => B (nidx j) / B (nidx j - 1)) l (𝓝 1) := by
+    refine (hBratio.comp hnidx_pred_tendsto).congr' ?_
+    filter_upwards [hnidx_tendsto.eventually_ge_atTop 1] with j hj
+    simp only [Function.comp_apply, Nat.sub_add_cancel hj]
+  have hvpos : ∀ᶠ j in l, 0 < v j := hv.eventually_gt_atTop 0
+  have hBcur_pos : ∀ᶠ j in l, 0 < B (nidx j) := hvpos.mono fun j hj => lt_of_lt_of_le hj (hspec j)
+  have hratio_pos : ∀ᶠ j in l, 0 < B (nidx j) / B (nidx j - 1) :=
+    hBratio_pred.eventually (Ioi_mem_nhds zero_lt_one)
+  have hle_ratio : ∀ᶠ j in l, B (nidx j) / v j ≤ B (nidx j) / B (nidx j - 1) := by
+    filter_upwards [hnidx_tendsto.eventually (eventually_ge_atTop 1), hBcur_pos,
+      hratio_pos] with j hj hBcur hratpos
+    have hlt : nidx j - 1 < nidx j := Nat.sub_one_lt (Nat.ne_of_gt (lt_of_lt_of_le zero_lt_one hj))
+    have hprev_lt : B (nidx j - 1) < v j := hmin j (nidx j - 1) hlt
+    have hprev_pos : 0 < B (nidx j - 1) := by
+      have hne : B (nidx j - 1) ≠ 0 := fun h0 => by simp [h0] at hratpos
+      have h : B (nidx j) = B (nidx j) / B (nidx j - 1) * B (nidx j - 1) := by field_simp [hne]
+      nlinarith [hratpos, hBcur, h]
+    exact div_le_div_of_nonneg_left hBcur.le hprev_pos hprev_lt.le
+  have hge_one : ∀ᶠ j in l, 1 ≤ B (nidx j) / v j :=
+    hvpos.mono fun j hj => (one_le_div hj).2 (hspec j)
+  have hlim : Tendsto (fun j => B (nidx j) / v j) l (𝓝 1) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hBratio_pred hge_one hle_ratio
+  exact ⟨nidx, hnidx_tendsto, hlim, hspec, hmin⟩
+/-- If `B` is unbounded above, `B (n + 1) / B n → 1`, and `u j → 0⁺`, then there is
+`nidx : ι → ℕ` with `nidx → ∞` along `l` and `B (nidx j) * u j → 1` along `l`. -/
+theorem exists_tendsto_atTop_tendsto_mul_nhds_one {ι : Type*} {l : Filter ι} {B : ℕ → ℝ} (hB : ¬
+  BddAbove (Set.range B)) (hBratio : Tendsto (fun n : ℕ => B (n + 1) / B n) atTop (𝓝 1)) {u : ι → ℝ}
+  (hu : Tendsto u l (𝓝[>] (0 : ℝ))) : ∃ nidx : ι → ℕ, Tendsto nidx l atTop ∧ Tendsto (fun j => B
+  (nidx j) * u j) l (𝓝 1) := by
+  obtain ⟨nidx, hnidx_tendsto, hlim, -, -⟩ := exists_tendsto_atTop_tendsto_div_nhds_one hB hBratio
+      ((tendsto_inv_nhdsGT_zero (𝕜 := ℝ)).comp hu)
+  refine ⟨nidx, hnidx_tendsto, hlim.congr fun j => ?_⟩
+  simp only [Function.comp_apply, div_inv_eq_mul]
 /-- A real sequence unbounded above with consecutive ratio tending to one admits first
 crossings of every geometric sequence of levels, with asymptotically negligible overshoot.
 The last condition characterizes the indices as the first crossings. -/
@@ -39,40 +98,18 @@ theorem exists_monotone_tendsto_div_pow {u : ℕ → ℝ}
     ∃ n : ℕ → ℕ, Monotone n ∧ Tendsto n atTop atTop ∧
       Tendsto (fun k ↦ u (n k) / q ^ k) atTop (𝓝 1) ∧
       (∀ k, q ^ k ≤ u (n k)) ∧ (∀ k i, i < n k → u i < q ^ k) := by
-  classical
-  have hex (k : ℕ) : ∃ i, q ^ k ≤ u i := by
-    obtain ⟨_, ⟨i, rfl⟩, hi⟩ := not_bddAbove_iff.1 hu (q ^ k)
-    exact ⟨i, hi.le⟩
-  let n : ℕ → ℕ := fun k ↦ Nat.find (hex k)
-  have hn_ge (k : ℕ) : q ^ k ≤ u (n k) := Nat.find_spec (hex k)
-  have hn_lt (k i : ℕ) (hi : i < n k) : u i < q ^ k :=
-    lt_of_not_ge (Nat.find_min (hex k) hi)
+  have hratio : Tendsto (fun n ↦ u (n + 1) / u n) atTop (𝓝 1) := by
+    have h := hu_ratio.inv₀ (one_ne_zero : (1 : ℝ) ≠ 0)
+    rw [inv_one] at h; refine h.congr fun n => ?_; rw [inv_div]
+  have hv : Tendsto (fun k : ℕ => q ^ k) atTop atTop := tendsto_pow_atTop_atTop_of_one_lt hq
+  obtain ⟨n, hn_top, hn_ratio, hn_ge, hn_lt⟩ :=
+    exists_tendsto_atTop_tendsto_div_nhds_one hu hratio hv
   have hn_mono : Monotone n := by
     intro j k hjk
-    exact Nat.find_min' (hex j) ((pow_le_pow_right₀ hq.le hjk).trans (hn_ge k))
-  have hn_top : Tendsto n atTop atTop := by
-    refine tendsto_atTop.2 fun i ↦ ?_
-    let C := ∑ j ∈ Finset.range (i + 1), |u j|
-    filter_upwards [(tendsto_pow_atTop_atTop_of_one_lt hq).eventually_gt_atTop C]
-      with k hk
-    refine le_of_lt (lt_of_not_ge fun h ↦ (not_le.2 hk) ((hn_ge k).trans ?_))
-    exact (le_abs_self _).trans (Finset.single_le_sum (fun j _ ↦ abs_nonneg (u j))
-      (Finset.mem_range.2 (by omega)))
-  have hn_pred : Tendsto (fun k ↦ n k - 1) atTop atTop :=
-    (tendsto_sub_atTop_nat 1).comp hn_top
-  have hprev : Tendsto (fun k ↦ u (n k - 1) / u (n k)) atTop (𝓝 1) := by
-    refine (hu_ratio.comp hn_pred).congr' ?_
-    filter_upwards [hn_top.eventually_ge_atTop 1] with k hk
-    simp only [Function.comp_apply, Nat.sub_add_cancel hk]
-  have hinv : Tendsto (fun k ↦ q ^ k / u (n k)) atTop (𝓝 1) := by
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hprev tendsto_const_nhds ?_ ?_
-    · filter_upwards [hn_top.eventually_ge_atTop 1] with k hk
-      exact div_le_div_of_nonneg_right (hn_lt k (n k - 1) (by omega)).le
-        ((pow_pos (by linarith : 0 < q) k).trans_le (hn_ge k)).le
-    · exact .of_forall fun k ↦ (div_le_one
-        ((pow_pos (by linarith : 0 < q) k).trans_le (hn_ge k))).2 (hn_ge k)
-  refine ⟨n, hn_mono, hn_top, ?_, hn_ge, hn_lt⟩
-  simpa only [inv_div, inv_one] using hinv.inv₀ (by norm_num : (1 : ℝ) ≠ 0)
+    by_contra hlt; have hlt' : n k < n j := not_le.mp hlt
+    have h1 := hn_lt j (n k) hlt'; have h2 := hn_ge k
+    have hpow : q ^ j ≤ q ^ k := pow_le_pow_right₀ hq.le hjk; linarith
+  exact ⟨n, hn_mono, hn_top, hn_ratio, hn_ge, hn_lt⟩
 
 /-- A sequence asymptotic to the geometric levels `θ ^ j` has consecutive ratio tending to `θ⁻¹`:
 if `f j / θ ^ j → 1`, then `f j / f (j + 1) → θ⁻¹`. -/

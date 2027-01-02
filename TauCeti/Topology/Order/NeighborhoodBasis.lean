@@ -70,6 +70,28 @@ public theorem exists_mem_Ioc_eventually_ge_nhds {R : Type*} [LinearOrder R] [To
   obtain ⟨d, ⟨hbd, hdc⟩, hd⟩ := exists_mem_Ico_eventually_le_nhds (R := Rᵒᵈ) hcb.dual
   exact ⟨d.ofDual, ⟨hdc, hbd⟩, hd⟩
 
+/-- If a property holds in a neighborhood of `t`, it holds at some `s` whose upper interval
+`Ici s` is a neighborhood of `t`. -/
+public theorem exists_Ici_mem_nhds_of_eventually {α : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderClosedTopology α] {p : α → Prop} {t : α} (h : ∀ᶠ s in 𝓝 t, p s) :
+    ∃ s, p s ∧ Ici s ∈ 𝓝 t := by
+  by_cases hbot : 𝓝[<] t = ⊥
+  · exact ⟨t, mem_of_mem_nhds h, by simpa [← nhdsLT_sup_nhdsGE, hbot] using self_mem_nhdsWithin⟩
+  · let : NeBot (𝓝[<] t) := Filter.neBot_iff.mpr hbot
+    obtain ⟨s, hst, hs⟩ := h.exists_lt; exact ⟨s, hs, Ici_mem_nhds hst⟩
+
+/-- If a property holds in a neighborhood of `t`, it holds at some `s` whose lower interval
+`Iic s` is a neighborhood of `t`. -/
+public theorem exists_Iic_mem_nhds_of_eventually {α : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderClosedTopology α] {p : α → Prop} {t : α} (h : ∀ᶠ s in 𝓝 t, p s) :
+    ∃ s, p s ∧ Iic s ∈ 𝓝 t := by
+  have h' : ∀ᶠ s : αᵒᵈ in 𝓝 (OrderDual.toDual t), p (OrderDual.ofDual s) :=
+    (continuous_ofDual.tendsto (OrderDual.toDual t)).eventually h
+  obtain ⟨s, hs, hsI⟩ := exists_Ici_mem_nhds_of_eventually (t := OrderDual.toDual t) h'
+  refine ⟨OrderDual.ofDual s, hs, ?_⟩
+  have hpre : OrderDual.toDual ⁻¹' Ici s ∈ 𝓝 t := (continuous_toDual.tendsto t).eventually hsI
+  rw [Set.Iic_ofDual]; exact hpre
+
 /-- In an order topology, intervals with optional lower and upper bounds form a neighborhood
 basis. A bound that does not strictly bound the center on the specified side is ignored. -/
 public theorem nhds_basis_Ioo_imp {R : Type*} [LinearOrder R] [TopologicalSpace R]

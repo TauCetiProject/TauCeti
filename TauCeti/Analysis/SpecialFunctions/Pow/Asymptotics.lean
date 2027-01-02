@@ -575,7 +575,7 @@ theorem isBigO_rpow_atTop_of_forall_isBigO_rpow_mul_one_add_rpow_add_rpow {F : T
     (h : ∀ (N : ℕ) (τ : ℝ), 0 < τ → τ ≤ τ₀ →
       g =O[atTop] fun x ↦ x ^ a * (1 + x ^ τ) ^ A + x ^ (B - N * τ)) :
     g =O[atTop] fun x ↦ x ^ b := by
-  -- First the height exponent `τ`, so that the loss `x ^ (τ * A)` stays below `x ^ (b - a)` ...
+  -- First the height exponent `τ`, so that the loss `x ^ (τ * A)` stays below `x ^ (b - a)`...
   set τ := min τ₀ ((b - a) / (|A| + 1))
   have hτ : 0 < τ := lt_min hτ₀ (div_pos (sub_pos.2 hab) (by positivity))
   have hτA : a + τ * A ≤ b := by

@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Stable.SpectrallyPositive
-public import TauCeti.Probability.Distributions.Stable.Tails
-public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Basic
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
-import TauCeti.Probability.Distributions.Stable.Classification
 import TauCeti.Probability.Distributions.Stable.Mean
 import TauCeti.Probability.Distributions.Stable.Operations
 import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Norming
@@ -116,11 +113,10 @@ theorem tendsto_natCast_mul_measureReal_mul_norming_lt (hindep : iIndepFun X P)
   have hG : ContinuousAt (fun y : ℝ ↦ stableTailConstant α * (1 + β) * (s / y) ^ α) x :=
     continuousAt_const.mul ((continuousAt_const.div continuousAt_id hx.ne').rpow_const
       (Or.inr hα.1.le))
-  have hlim := (tendsto_uncurry_nhds_prod_of_antitoneOn (f := fun y n ↦ n * (ρ n).real (Ioi y))
-    univ_mem (Eventually.of_forall fun n y _ z _ hyz ↦ by dsimp only; gcongr; finiteness) hG
-    ((eventually_nhdsWithin_of_eventually_nhds (eventually_gt_nhds hx)).mono hrow).frequently
-    ((eventually_nhdsWithin_of_eventually_nhds (eventually_gt_nhds hx)).mono hrow).frequently).comp
-      (hshift.prodMk tendsto_id)
+  have hlim := tendsto_comp_nhds_of_antitoneOn (t := x) (g := fun y : ℝ =>
+      stableTailConstant α * (1 + β) * (s / y) ^ α) (F := fun y n ↦ n * (ρ n).real (Ioi y)) univ_mem
+    (Eventually.of_forall fun n y _ z _ hyz ↦ by dsimp only; gcongr; finiteness) hG
+    ((eventually_gt_nhds hx).mono fun y hy ↦ hrow y hy) hshift tendsto_id
   refine hlim.congr' ?_
   filter_upwards [ha, eventually_ne_atTop 0] with n han hn
   have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
@@ -128,7 +124,7 @@ theorem tendsto_natCast_mul_measureReal_mul_norming_lt (hindep : iIndepFun X P)
     ext z
     have : (x - b n / (n * a n)) * a n = x * a n - b n / n := by field_simp
     rw [mem_preimage, mem_Ioi, mem_Ioi, lt_div_iff₀ han, this, sub_lt_sub_iff_right]
-  simp only [Function.comp_apply, Function.uncurry_apply_pair, id_eq, hρdef]
+  simp only [id_eq, hρdef]
   rw [map_measureReal_apply (by fun_prop) measurableSet_Ioi, hset,
     map_measureReal_apply_of_aemeasurable hX measurableSet_Ioi]
   simp only [preimage, mem_Ioi]

@@ -12,6 +12,7 @@ public import Mathlib.Probability.Moments.IntegrableExpMul
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+public import TauCeti.Analysis.SpecialFunctions.Exp.ExpNegRemainder
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
@@ -73,6 +74,12 @@ moments are dominated by those of a measure for which it is finite.
 * `ProbabilityTheory.HasLaw.integrableExpSet_comp` and
   `ProbabilityTheory.HasLaw.integrableExpSet_eq` — exponential-integrability domains transport
   along a random variable with a prescribed law, for general observables and the identity.
+* `MeasureTheory.Integrable.expNegRemainder_comp` — for an integrable variable bounded below a.e.
+  under a finite measure and `y ≥ 0`, `ω ↦ Real.expNegRemainder y (X ω)` is integrable; the
+  Laplace-defect integrand.
+* `MeasureTheory.Integrable.monotoneOn_integral_expNegRemainder` — for an integrable variable
+  bounded below a.e. under a finite measure, `z ↦ ∫ ω, Real.expNegRemainder z (X ω) ∂P` is
+  monotone on `[0, ∞)`.
 -/
 
 public section
@@ -347,3 +354,25 @@ theorem integrableExpSet_eq {X : Ω → ℝ} {μ : Measure ℝ} (hX : HasLaw X �
   simpa only [Function.id_comp] using hX.integrableExpSet_comp (f := id) aemeasurable_id
 
 end ProbabilityTheory.HasLaw
+namespace MeasureTheory
+/-- For finite `P`, integrable `X` almost surely bounded below by `b`, and `0 ≤ y`,
+`ω ↦ Real.expNegRemainder y (X ω)` is integrable. -/
+theorem Integrable.expNegRemainder_comp {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+  [IsFiniteMeasure P] {X : Ω → ℝ} (hXint : Integrable X P) {b : ℝ} (hlower : ∀ᵐ ω ∂P, b ≤ X ω) {y :
+  ℝ} (hy : 0 ≤ y) : Integrable (fun ω : Ω => Real.expNegRemainder y (X ω)) P := by
+  have hXmeas : AEMeasurable X P := hXint.aemeasurable
+  have hexp : Integrable (fun ω : Ω => Real.exp ((-y) * (X ω))) P :=
+    TauCeti.integrable_exp_mul_of_ge (-y) b (by linarith) hXmeas hlower
+  have h := (hexp.sub (integrable_const (1 : ℝ))).add (hXint.const_mul y)
+  refine h.congr ?_; filter_upwards with ω
+  simp only [Pi.add_apply, Pi.sub_apply, Real.expNegRemainder_def]
+/-- For a finite measure `P` and an integrable `X` bounded below a.e., the integral
+`z ↦ ∫ ω, Real.expNegRemainder z (X ω) ∂P` is monotone on `[0, ∞)`. -/
+theorem Integrable.monotoneOn_integral_expNegRemainder {Ω : Type*} [MeasurableSpace Ω] {P : Measure
+  Ω} [IsFiniteMeasure P] {X : Ω → ℝ} (hXint : Integrable X P) {b : ℝ} (hlower : ∀ᵐ ω ∂P, b ≤ X
+  ω) : MonotoneOn (fun z : ℝ => ∫ ω, Real.expNegRemainder z (X ω) ∂P) (Set.Ici (0 : ℝ)) := by
+  have hint (z : ℝ) (hz : 0 ≤ z) : Integrable (fun ω => Real.expNegRemainder z (X ω)) P :=
+    hXint.expNegRemainder_comp (b := b) hlower hz
+  intro z hz w hw hzw; exact integral_mono_ae (hint z hz) (hint w hw)
+    (ae_of_all _ fun ω => Real.monotoneOn_expNegRemainder_left (X ω) hz hw hzw)
+end MeasureTheory

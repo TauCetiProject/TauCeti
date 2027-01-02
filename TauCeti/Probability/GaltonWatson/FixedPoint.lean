@@ -25,6 +25,8 @@ when `m ≤ 1` and `ν` is not the point mass at `1`.
 
 ## Main results
 
+* `MeasureTheory.Measure.exists_pgf_lt_self_of_one_lt_offspringMean`: if `m > 1`, the generating
+  function of `ν` lies below the diagonal at some point of `[0, 1)`.
 * `MeasureTheory.Measure.isLeast_pgf_eq_self_one_iff`: the least fixed point is `1` if and only if
   `m ≤ 1` and `ν {1} ≠ 1`.
 
@@ -59,7 +61,7 @@ private theorem exists_deriv_pgf_eq {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t < 1) :
 
 /-- If `m > 1`, the generating function `f` of a probability measure on `ℕ` lies below the
 diagonal at some point of `[0, 1)`. -/
-private theorem exists_pgf_lt_self_of_one_lt_offspringMean (hm : 1 < ν.offspringMean) :
+theorem exists_pgf_lt_self_of_one_lt_offspringMean (hm : 1 < ν.offspringMean) :
     ∃ t, 0 ≤ t ∧ t < 1 ∧ pgf id ν t < t := by
   -- the derivative tends to `m > 1`, so it exceeds `1` on some interval `(l, 1)`
   rw [offspringMean_def] at hm

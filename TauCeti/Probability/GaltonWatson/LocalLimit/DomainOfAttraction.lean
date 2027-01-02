@@ -8,11 +8,9 @@ module
 public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 public import TauCeti.Probability.Distributions.Stable.SpectrallyPositive
 public import TauCeti.Probability.GaltonWatson.Forest
-public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Basic
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import TauCeti.Analysis.Bochner.CharFun.Support
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ConvergenceOfTypes
-import TauCeti.Probability.Distributions.Stable.Classification
 import TauCeti.Probability.Distributions.Stable.Support
 import TauCeti.Probability.GaltonWatson.LocalLimit.Basic
 import TauCeti.Probability.GaltonWatson.SeveralAncestors

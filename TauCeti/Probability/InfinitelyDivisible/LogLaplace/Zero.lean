@@ -1,0 +1,125 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+public import TauCeti.Probability.InfinitelyDivisible.LogLaplace.Basic
+public import TauCeti.Analysis.SpecialFunctions.Exp.ExpNegRemainder
+public import TauCeti.Analysis.SpecialFunctions.Exp.Limits
+/-!
+# Behaviour of the Laplace exponent at zero
+For a triplet `T = (b, σ², ν)` with `ν` carried by `[0, ∞)` and integrable `x` over `(1, ∞)`,
+`ψ_T(y) / y → -(b + ∫_{(1, ∞)} x ν(dx))` as `y → 0⁺`; the slope at zero identifies the drift of a
+centred law from its Laplace exponent. -/
+public section
+noncomputable section
+open MeasureTheory Filter Set Topology
+open scoped ENNReal NNReal
+namespace TauCeti
+private theorem abs_levyLaplaceIntegrand_div_le_of_nonneg {r y : ℝ} (hr : 0 ≤ r) (hy0 : 0 < y) (hy1
+  : y < 1) : |levyLaplaceIntegrand y r / y| ≤ (Iic (1 : ℝ)).indicator (fun r => min 1 (r ^ 2)) r +
+  (Ioi (1 : ℝ)).indicator (fun r => r) r := by
+  by_cases hr1 : r ≤ 1
+  · have htr : Real.truncate 1 r = r := by rw [Real.truncate_of_abs_le (by rwa [abs_of_nonneg hr])]
+    rw [levyLaplaceIntegrand_def, htr, abs_div, abs_of_pos hy0]
+    have ha : |y * r| ≤ 1 := by
+      rw [abs_mul, abs_of_pos hy0, abs_of_nonneg hr]; nlinarith [hy1, hr, hy0]
+    have hmain : |Real.exp ((-y) * r) - 1 + y * r| ≤ y ^ 2 * r ^ 2 := by
+      simpa only [Real.expNegRemainder_def] using Real.abs_expNegRemainder_le ha
+    have hdiv : |Real.exp ((-y) * r) - 1 + y * r| / y ≤ y * r ^ 2 := by
+      rw [div_le_iff₀ hy0]
+      have : y * r ^ 2 * y = y ^ 2 * r ^ 2 := by ring
+      rw [this]; exact hmain
+    have hyr : y * r ^ 2 ≤ min 1 (r ^ 2) := by
+      rw [min_eq_right (by nlinarith [hr, hr1] : r ^ 2 ≤ 1)]; nlinarith [hy1, sq_nonneg r]
+    simp only [Set.indicator_of_mem (show r ∈ Iic (1 : ℝ) from mem_Iic.mpr hr1),
+      Set.indicator_of_notMem (show r ∉ Ioi (1 : ℝ) from not_lt.mpr hr1), add_zero]
+    exact hdiv.trans hyr
+  · have hrgt : 1 < r := lt_of_not_ge hr1
+    have htr : Real.truncate 1 r = 0 := by
+      rw [Real.truncate_of_lt_abs]; rw [abs_of_nonneg hr]; exact hrgt
+    rw [levyLaplaceIntegrand_def, htr, mul_zero, add_zero, abs_div, abs_of_pos hy0]
+    have h0 : 0 ≤ Real.expNegRemainder y r := Real.expNegRemainder_nonneg y r
+    have h1 : Real.expNegRemainder y r ≤ y * r := Real.expNegRemainder_le_mul (mul_nonneg hy0.le hr)
+    rw [Real.expNegRemainder_def] at h0 h1
+    have hdiv : |Real.exp ((-y) * r) - 1| / y ≤ r := by
+      refine div_le_iff₀ hy0 |>.2 ?_; rw [abs_le]
+      exact ⟨by linarith, by linarith [mul_nonneg hy0.le hr]⟩
+    simp only [Set.indicator_of_notMem (show r ∉ Iic (1 : ℝ) from hr1),
+      Set.indicator_of_mem (show r ∈ Ioi (1 : ℝ) from mem_Ioi.mpr hrgt), zero_add]
+    exact hdiv
+private theorem tendsto_levyLaplaceIntegrand_div_of_nonneg {r : ℝ} (hr : 0 ≤ r) :
+    Tendsto (fun y : ℝ => levyLaplaceIntegrand y r / y) (𝓝[>] (0 : ℝ))
+      (𝓝 (-((Ioi (1 : ℝ)).indicator (fun r : ℝ => r) r))) := by
+  have hlim_quot : Tendsto (fun y : ℝ => (Real.exp ((-y) * r) - 1) / y) (𝓝[>] (0 : ℝ))
+      (𝓝 (-r)) := by
+    have h := (Real.tendsto_exp_mul_sub_one_div (-r)).mono_left (nhdsGT_le_nhdsNE (0 : ℝ))
+    refine h.congr fun y => ?_
+    rw [show (-r) * y = (-y) * r by ring]
+  have hf_eq : -((Ioi (1 : ℝ)).indicator (fun r : ℝ => r) r) = -r + Real.truncate 1 r := by
+    have h := Real.truncate_add_indicator_Ioi_eq_self_of_nonneg 1 hr; linarith
+  rw [hf_eq]; have hsum := hlim_quot.add (tendsto_const_nhds (x := Real.truncate 1 r))
+  refine hsum.congr' ?_; filter_upwards [self_mem_nhdsWithin] with y hypos
+  have hy0 : 0 < y := hypos; rw [levyLaplaceIntegrand_def]; field_simp [hy0.ne']
+namespace LevyTriplet
+private theorem tendsto_integral_levyLaplaceIntegrand_div (T : LevyTriplet)
+    (hν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r)
+    (hint : IntegrableOn (fun r : ℝ => r) (Ioi (1 : ℝ)) T.levyMeasure) :
+    Tendsto (fun y : ℝ => ∫ r, levyLaplaceIntegrand y r / y ∂T.levyMeasure)
+      (𝓝[>] (0 : ℝ)) (𝓝 (-∫ r in Ioi (1 : ℝ), r ∂T.levyMeasure)) := by
+  let g : ℝ → ℝ := fun r => (Iic (1 : ℝ)).indicator (fun r => min 1 (r ^ 2)) r +
+      (Ioi (1 : ℝ)).indicator (fun r => r) r
+  have hint1 : Integrable (fun r : ℝ => (Iic (1 : ℝ)).indicator (fun r => min 1 (r ^ 2)) r)
+    T.levyMeasure := T.integrable_min_one_sq.indicator measurableSet_Iic
+  have hint2 : Integrable (fun r : ℝ => (Ioi (1 : ℝ)).indicator (fun r => r) r) T.levyMeasure :=
+    (integrable_indicator_iff measurableSet_Ioi).2 hint
+  have hintg : Integrable g T.levyMeasure := hint1.add hint2
+  have hbound : ∀ᶠ y : ℝ in 𝓝[>] (0 : ℝ), ∀ᵐ r ∂T.levyMeasure,
+      ‖levyLaplaceIntegrand y r / y‖ ≤ g r := by
+    filter_upwards [self_mem_nhdsWithin, eventually_nhdsWithin_of_eventually_nhds
+      (eventually_lt_nhds zero_lt_one)] with y hypos hy1
+    filter_upwards [hν] with r hr; rw [Real.norm_eq_abs]
+    exact abs_levyLaplaceIntegrand_div_le_of_nonneg hr hypos hy1
+  let f : ℝ → ℝ := -((Ioi (1 : ℝ)).indicator (fun r => r)); have hlim : ∀ᵐ r ∂T.levyMeasure,
+      Tendsto (fun y : ℝ => levyLaplaceIntegrand y r / y) (𝓝[>] (0 : ℝ)) (𝓝 (f r)) := by
+    filter_upwards [hν] with r hr; exact tendsto_levyLaplaceIntegrand_div_of_nonneg hr
+  have hF_meas : ∀ᶠ y : ℝ in 𝓝[>] (0 : ℝ), AEStronglyMeasurable (fun r : ℝ =>
+    levyLaplaceIntegrand y r / y) T.levyMeasure := Eventually.of_forall fun y =>
+      ((measurable_levyLaplaceIntegrand y).div_const y).aestronglyMeasurable
+  have h := tendsto_integral_filter_of_dominated_convergence (l := 𝓝[>] (0 : ℝ))
+    (μ := T.levyMeasure) (F := fun y r => levyLaplaceIntegrand y r / y)
+    (f := f) g hF_meas hbound hintg hlim
+  have hval : (∫ r, f r ∂T.levyMeasure) = -∫ r in Ioi (1 : ℝ), r ∂T.levyMeasure := by
+    dsimp only [f]; simp only [Pi.neg_apply]
+    rw [integral_neg, integral_indicator measurableSet_Ioi]
+  simpa only [hval] using h
+/-- For `T = (b, σ², ν)` with `ν` on `[0, ∞)` and `∫_{>1} x dν < ∞`,
+`ψ_T(y) / y → -(b + ∫_{>1} x dν)` as `y → 0⁺`. -/
+theorem tendsto_tripletLogLaplace_div (T : LevyTriplet) (hν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r)
+    (hint : IntegrableOn (fun r : ℝ => r) (Ioi (1 : ℝ)) T.levyMeasure) :
+    Tendsto (fun y : ℝ => tripletLogLaplace T y / y) (𝓝[>] (0 : ℝ))
+      (𝓝 (-(T.drift + ∫ r in Ioi (1 : ℝ), r ∂T.levyMeasure))) := by
+  have hlimInt := tendsto_integral_levyLaplaceIntegrand_div T hν hint
+  have hgauss : Tendsto (fun y : ℝ => (T.gaussVar : ℝ) * y / 2) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
+    have h : Tendsto (fun y : ℝ => y) (𝓝[>] (0 : ℝ)) (𝓝 0) :=
+      tendsto_id.mono_left nhdsWithin_le_nhds
+    simpa using (h.const_mul (T.gaussVar : ℝ)).div_const 2
+  have htriplet : ∀ᶠ y : ℝ in 𝓝[>] (0 : ℝ), tripletLogLaplace T y / y =
+      -T.drift + (T.gaussVar : ℝ) * y / 2 + ∫ r, levyLaplaceIntegrand y r / y ∂T.levyMeasure := by
+    filter_upwards [self_mem_nhdsWithin] with y hypos; have hy0 : 0 < y := hypos
+    rw [tripletLogLaplace_def, add_div, add_div]
+    have h1 : (-T.drift * y) / y = -T.drift := by field_simp [hy0.ne']
+    have h2 : ((T.gaussVar : ℝ) * y ^ 2 / 2) / y = (T.gaussVar : ℝ) * y / 2 := by
+      field_simp [hy0.ne']
+    rw [h1, h2, ← integral_div]
+  have hrel0 : Tendsto (fun y : ℝ => -T.drift + (T.gaussVar : ℝ) * y / 2 +
+      ∫ r, levyLaplaceIntegrand y r / y ∂T.levyMeasure) (𝓝[>] (0 : ℝ))
+      (𝓝 (-(T.drift + ∫ r in Ioi (1 : ℝ), r ∂T.levyMeasure))) := by
+    have h := (hlimInt.const_add (-T.drift)).add hgauss
+    have hlim_eq : (-T.drift + -∫ r in Ioi (1 : ℝ), r ∂T.levyMeasure) + 0 =
+        -(T.drift + ∫ r in Ioi (1 : ℝ), r ∂T.levyMeasure) := by ring
+    rw [hlim_eq] at h; refine h.congr' ?_; filter_upwards with y; ring
+  refine hrel0.congr' ?_; exact htriplet.mono fun y hy => hy.symm
+end LevyTriplet
+end TauCeti

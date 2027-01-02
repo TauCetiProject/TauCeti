@@ -15,7 +15,8 @@ import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
 import TauCeti.MeasureTheory.Measure.LevyConvergence
 import TauCeti.MeasureTheory.Measure.Portmanteau
 import TauCeti.MeasureTheory.Measure.WithDensity
-import TauCeti.Probability.InfinitelyDivisible.Affine
+public import TauCeti.Probability.InfinitelyDivisible.Affine
+public import TauCeti.MeasureTheory.Integral.TruncatedMoment
 import TauCeti.Probability.InfinitelyDivisible.Existence
 
 /-!
@@ -383,6 +384,15 @@ theorem truncVar_def : T.truncVar = T.gaussVar + ∫ x in Icc (-1) 1, x ^ 2 ∂T
 theorem truncVar_nonneg : 0 ≤ T.truncVar :=
   add_nonneg T.gaussVar.coe_nonneg (setIntegral_nonneg measurableSet_Icc fun x _ ↦ sq_nonneg x)
 
+/-- For any Lévy triplet `T`, the truncated variance of the affine image by `x ↦ a x + d` is
+`a ^ 2 * (σ² + truncSecondMoment ν |a|⁻¹)`, where `σ²` is the Gaussian variance. -/
+theorem mapAffine_truncVar {a : ℝ} (ha : a ≠ 0) (d : ℝ) : (T.mapAffine ha d).truncVar =
+      a ^ 2 * (T.gaussVar + truncSecondMoment T.levyMeasure |a|⁻¹) := by
+  rw [LevyTriplet.truncVar_def, LevyTriplet.coe_mapAffine_gaussVar,
+    LevyTriplet.mapAffine_levyMeasure]
+  have hval : (∫ x in Icc (-1 : ℝ) 1, x ^ 2 ∂T.levyMeasure.map (a * ·)) =
+      truncSecondMoment (T.levyMeasure.map (a * ·)) 1 := by rw [truncSecondMoment_def]
+  rw [hval, MeasureTheory.Measure.truncSecondMoment_map_mul (T.levyMeasure) a 1, mul_one]; ring
 private theorem integrable_indicator_one_of_subset {s : Set ℝ} (hs : MeasurableSet s)
     (hs1 : s ⊆ {x | 1 < |x|}) : Integrable (s.indicator (1 : ℝ → ℝ)) T.levyMeasure :=
   (integrable_indicator_iff hs).2 (integrableOn_const ((measure_mono (hs1.trans
@@ -891,11 +901,11 @@ theorem tendstoAwayFromZero_levyMeasure_of_tendsto {μ : ℕ → ProbabilityMeas
       HasLevyTriplet (m.map (r⁻¹ * ·)) (S.mapAffine ha 0) := by
     simpa only [ProbabilityMeasure.toMeasure_map, add_zero] using hS.map_mul_add ha 0
   have h1 : (T₀.mapAffine ha 0).levyMeasure {x | |x| = 1} = 0 := by
-    rw [LevyTriplet.mapAffine_levyMeasure, Measure.map_apply (by fun_prop)
-      (measurableSet_eq_fun (by fun_prop) measurable_const)]
+    rw [LevyTriplet.mapAffine_levyMeasure_setOf_abs_eq _ ha 0 1,
+      show (1 : ℝ) / |r⁻¹| = r by rw [abs_of_pos (inv_pos.mpr hr.1), one_div, inv_inv]]
     convert hr0 using 2
     ext x
-    simp [abs_mul, abs_of_pos hr.1, inv_mul_eq_one₀ hr.1.ne', eq_comm]
+    simp [Real.norm_eq_abs]
   have hlim := ((tendsto_iff_levyTriplet (fun n ↦ hmap _ _ (hT n)) (hmap _ _ hT₀) h1).1
     (((ProbabilityMeasure.continuous_map (continuous_const_mul r⁻¹)).tendsto μ₀).comp h)).1
   simpa only [LevyTriplet.mapAffine_levyMeasure, tendstoAwayFromZero_map_mul_iff ha] using hlim

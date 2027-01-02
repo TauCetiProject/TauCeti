@@ -86,7 +86,7 @@ theorem tendsto_natCast_mul_one_sub_iterate_pgf_zero (hmean : ν.offspringMean =
   have ha := iterate_pgf_zero_mem_Ico (ν := ν) (hmean.trans_ne one_ne_zero)
   set φ : ℕ → ℝ := fun k ↦ (1 - pgf id ν (a k))⁻¹ - (1 - a k)⁻¹ with hφ_def
   have hφ (k : ℕ) : 0 ≤ φ k :=
-    inv_one_sub_pgf_sub_inv_one_sub_nonneg_of_offspringMean_eq_one hmean
+    inv_one_sub_pgf_sub_inv_one_sub_nonneg (by simp [hmean]) hmean.le
       ⟨by linarith [(ha k).1], (ha k).2.le⟩
   -- The telescoping identity `(1 - f^[n] 0)⁻¹ = 1 + ∑ k < n, φ k`, read in `ℝ≥0∞`.
   have htel (n : ℕ) : (ENNReal.ofReal (1 - a n))⁻¹ =

@@ -6,6 +6,7 @@ Authors: Giada Franz, The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
@@ -39,6 +40,7 @@ with `y`.
 * `Real.tendsto_log_one_sub_exp_neg_nhdsGT_zero`: `log (1 - exp (-t)) → -∞` as `t → 0+`.
 * `Real.tendsto_atTop_of_isBoundedUnder_sub_log`: if `y → ∞` and `x - log y` is bounded below, then
   `x → ∞`.
+* `Filter.Tendsto.neg_mul_log_one_sub_div`: for `B → ∞` and any `y`, `-B i * log (1 - y / B i) → y`.
 
 Adapted from Giada Franz’s formalization in
 [ColdingMinicozziTheory](https://github.com/riccardobrasca/ColdingMinicozziTheory),
@@ -185,5 +187,12 @@ theorem eventually_mul_log_abs_le_of_eventually_le_div_log {l : Filter ℝ} {V :
     ∀ᶠ x in l, c * Real.log |x| ≤ V x := by
   filter_upwards [hV, habs.eventually_gt_atTop 1] with x hx hxlarge
   exact (le_div_iff₀ (Real.log_pos hxlarge)).mp hx
-
 end TauCeti
+namespace Filter.Tendsto
+/-- For any filter `l`, `B → ∞` along `l`, and `y`, `-B i * log (1 - y / B i) → y`. -/
+theorem neg_mul_log_one_sub_div {ι : Type*} {l : Filter ι} {B : ι → ℝ} {y : ℝ}
+    (hB : Tendsto B l atTop) : Tendsto (fun i => -B i * Real.log (1 - y / B i)) l (𝓝 y) := by
+  have h := ((Real.tendsto_mul_log_one_add_div_atTop (-y)).comp hB).neg
+  rw [neg_neg] at h; refine h.congr' (Eventually.of_forall fun i => ?_)
+  simp only [Function.comp_apply]; rw [show (1 : ℝ) + (-y) / B i = 1 - y / B i by ring]; ring
+end Filter.Tendsto

@@ -21,6 +21,9 @@ tends to one in the closed unit disc of `ℝ` or `ℂ`
 A mean-one law with a second moment, other than the point mass at one, has positive variance
 (`TauCeti.Probability.variance_pos_of_offspringMean_eq_one`).
 
+For an offspring law of mean at most one, the generating function lies above the identity on
+`[-1, 1]`, and for nonzero mean at most one, `(1 - f s)⁻¹ - (1 - s)⁻¹ ≥ 0` on `(-1, 1]`.
+
 The comparison of the factorial moment with the extended variance adapts the algebra in
 [Axiom Math's variance formula][variance]. The reciprocal difference
 `(1 - f(s))⁻¹ - (1 - s)⁻¹` is used in the classical generating-function proof of
@@ -95,24 +98,31 @@ theorem variance_pos_of_offspringMean_eq_one {ν : Measure ℕ} [IsProbabilityMe
     evariance_eq_zero_iff_of_offspringMean_eq_one hmean]
   exact h1
 
-/-- At criticality the generating function lies above the identity on `[-1, 1]`. -/
-theorem self_le_pgf_of_offspringMean_eq_one {ν : Measure ℕ}
-    [IsProbabilityMeasure ν] (hmean : ν.offspringMean = 1) {s : ℝ} (hs : s ∈ Icc (-1 : ℝ) 1) :
-    s ≤ pgf id ν s := by
-  have hm := Measure.integral_natCast_eq_one_of_offspringMean_eq_one hmean
-  have hk := Measure.integrable_natCast_of_offspringMean_eq_one hmean
-  simpa only [hm, pgf_one, probReal_univ, one_mul, add_sub_cancel] using tangent_one_le_pgf hk hs
-
-/-- The reciprocal defect of a critical PGF is nonnegative on `(-1, 1]`. -/
-theorem inv_one_sub_pgf_sub_inv_one_sub_nonneg_of_offspringMean_eq_one {ν : Measure ℕ}
-    [IsProbabilityMeasure ν] (hmean : ν.offspringMean = 1) {s : ℝ} (hs : s ∈ Ioc (-1 : ℝ) 1) :
+/-- For an offspring law of mean at most one, the generating function lies above the identity on
+`[-1, 1]`. -/
+theorem self_le_pgf_of_offspringMean_le_one {ν : Measure ℕ} [IsProbabilityMeasure ν]
+    (hmean : ν.offspringMean ≤ 1) {s : ℝ} (hs : s ∈ Icc (-1 : ℝ) 1) : s ≤ pgf id ν s := by
+  have hlt : ν.offspringMean < ∞ := lt_of_le_of_lt hmean ENNReal.one_lt_top
+  have hk : Integrable (fun k : ℕ => (k : ℝ)) ν := Measure.offspringMean_lt_top_iff.1 hlt
+  have hint : (∫ k : ℕ, (k : ℝ) ∂ν) ≤ 1 := by
+    rw [Measure.integral_natCast_eq_toReal_lintegral, ← Measure.offspringMean_def]
+    exact ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa using hmean)
+  have htan := tangent_one_le_pgf (ν := ν) hk hs
+  have htan' : 1 + (∫ k : ℕ, (k : ℝ) ∂ν) * (s - 1) ≤ pgf id ν s := by simpa using htan
+  have hprod : 0 ≤ (1 - s) * (1 - ∫ k : ℕ, (k : ℝ) ∂ν) :=
+    mul_nonneg (by linarith [hs.2]) (by linarith [hint])
+  linarith [hprod, htan']
+/-- For a subcritical or critical offspring law with nonzero mean, the reciprocal difference
+`(1 - f s)⁻¹ - (1 - s)⁻¹` is nonnegative on `(-1, 1]`. -/
+theorem inv_one_sub_pgf_sub_inv_one_sub_nonneg {ν : Measure ℕ} [IsProbabilityMeasure ν] (hm0 :
+  ν.offspringMean ≠ 0) (hmean : ν.offspringMean ≤ 1) {s : ℝ} (hs : s ∈ Ioc (-1 : ℝ) 1) :
     0 ≤ (1 - pgf id ν s)⁻¹ - (1 - s)⁻¹ := by
   rcases hs.2.lt_or_eq with hs' | rfl
-  · have hpos := pgf_lt_one_of_offspringMean_ne_zero (hmean.trans_ne one_ne_zero)
+  · have hpos := pgf_lt_one_of_offspringMean_ne_zero hm0
       (abs_lt.mpr ⟨hs.1, hs'⟩)
     rw [sub_nonneg]
     exact inv_anti₀ (sub_pos.mpr hpos)
-      (sub_le_sub_left (self_le_pgf_of_offspringMean_eq_one hmean ⟨hs.1.le, hs.2⟩) 1)
+      (sub_le_sub_left (self_le_pgf_of_offspringMean_le_one hmean ⟨hs.1.le, hs.2⟩) 1)
   · simp only [pgf_one, probReal_univ, sub_self, le_refl]
 
 /-- For a mean-one offspring law, the second-order PGF remainder divided by `(1 - s)²`

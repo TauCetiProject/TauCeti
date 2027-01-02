@@ -7,9 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
-public import Mathlib.MeasureTheory.Function.L1Space.Integrable
-public import Mathlib.MeasureTheory.Measure.Real
-import Mathlib.MeasureTheory.Integral.IntegrableOn
+public import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import TauCeti.Algebra.Order.Interval.Set.Group
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
@@ -228,6 +226,23 @@ theorem measure_Ioi_lt_top (T : LevyTriplet) {r : ℝ} (hr : 0 < r) :
     T.levyMeasure (Set.Ioi r) < ∞ :=
   (measure_mono fun _ hx ↦ lt_abs.2 (Or.inl hx)).trans_lt (T.measure_abs_gt_lt_top hr)
 
+/-- If the Lévy measure of `T` integrates `x` over `(1, ∞)`, then it integrates `x` over `(c, ∞)`
+for every `c > 0`. -/
+theorem integrableOn_id_Ioi (T : LevyTriplet)
+    (hint : IntegrableOn (fun r : ℝ => r) (Set.Ioi (1 : ℝ)) T.levyMeasure) {c : ℝ} (hc : 0 < c) :
+    IntegrableOn (fun r : ℝ => r) (Set.Ioi c) T.levyMeasure := by
+  rcases le_or_gt 1 c with hc1 | hc1
+  · exact hint.mono_set (Set.Ioi_subset_Ioi hc1)
+  · have hIoc : IntegrableOn (fun r : ℝ => r) (Set.Ioc c 1) T.levyMeasure := by
+      refine Measure.integrableOn_of_bounded (f := fun r : ℝ => r) (s := Set.Ioc c 1)
+        (μ := T.levyMeasure) (M := 1) ?_ ?_ ?_
+      · exact (lt_of_le_of_lt (measure_mono Set.Ioc_subset_Ioi_self) (T.measure_Ioi_lt_top hc)).ne
+      · exact (measurable_id : Measurable fun r : ℝ => r).aestronglyMeasurable
+      · filter_upwards [ae_restrict_mem measurableSet_Ioc] with r hr
+        rw [Real.norm_eq_abs, abs_of_pos (lt_trans hc hr.1)]; exact hr.2
+    have hunion : IntegrableOn (fun r : ℝ => r) (Set.Ioc c 1 ∪ Set.Ioi 1) T.levyMeasure :=
+      hIoc.union hint
+    rwa [Set.Ioc_union_Ioi_eq_Ioi hc1.le] at hunion
 /-- A Lévy measure gives finite mass to `(-∞, -r)` for every `r > 0`. -/
 theorem measure_Iio_neg_lt_top (T : LevyTriplet) {r : ℝ} (hr : 0 < r) :
     T.levyMeasure (Set.Iio (-r)) < ∞ :=

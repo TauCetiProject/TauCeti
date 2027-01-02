@@ -449,7 +449,7 @@ private theorem annularCutoff_eq_zero (B : ℝ) {ξ : E} (hξ : ‖ξ‖ < 1 / 4
 omit [MeasurableSpace E] [BorelSpace E] in
 private theorem annularCutoff_eq_one (B : ℝ) {ξ : E} (h₁ : 1 / 2 ≤ ‖ξ‖) (h₂ : ‖ξ‖ ≤ 2 * B) :
     annularCutoff B ξ = 1 :=
-  (exists_contDiff_cutoff_annulus (E := E) (r := 1 / 2) (by norm_num) (2 * B)).choose_spec.2.2.2.2
+  (exists_contDiff_cutoff_annulus (E := E) (r := 1 / 2) (by norm_num) (2 * B)).choose_spec.2.2.2.2.1
     ξ h₁ h₂
 
 /-- The symbol `ξ ↦ φ (R⁻¹ • ξ) ⟪ξ, m⟫ / ‖ξ‖²`, where `φ` is the annular cutoff. Multiplying by

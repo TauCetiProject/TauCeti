@@ -6,18 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Stable.SpectrallyPositive
-public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Basic
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
-import TauCeti.Probability.Distributions.Stable.Classification
 import TauCeti.Probability.Distributions.Stable.Mean
 import TauCeti.Probability.Distributions.Stable.Operations
 import TauCeti.Probability.Distributions.Stable.Sum
 import TauCeti.Probability.Independence.CharacteristicFunction
 import TauCeti.Probability.Independence.IdenticallyDistributed
+import TauCeti.Probability.Distributions.Stable.LevyMeasure.SpectrallyPositiveStableTriplet
 import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Moments
 import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Norming
+import TauCeti.Probability.InfinitelyDivisible.ScaledRoot
 import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Tails
 
 /-!
@@ -43,6 +43,10 @@ Conversely, if `μ` lies in the domain of attraction of a stable law of index `�
 negligible left tail or `α = 2`, the norming constants can be chosen so that the sums centered at
 their means converge to the law with `t = 1`.
 
+For i.i.d. summands bounded below whose uncentered sums divided by `B n` converge in distribution
+to `S₀(α, 1, s_α, m_α)` with `1 < α < 2`, eventual positivity and divergence of the norming,
+integrability of the summands and mean zero are consequences of convergence.
+
 ## Main results
 
 * `ProbabilityTheory.iIndepFun.iidSumLaw_eq_map_of_tendstoInDistribution`: the limit of `S n / a n`
@@ -56,6 +60,13 @@ their means converge to the law with `t = 1`.
   of attraction of a stable law of index `α > 1`, with a negligible left tail if `α ≠ 2`, there are
   norming constants for which the sums centered at their means have a limit with Laplace exponent
   `l ^ α`.
+* `ProbabilityTheory.iIndepFun.eventually_norming_pos_of_tendstoInDistribution`: for i.i.d.
+  summands bounded below and a nondegenerate limit whose Lévy triplet charges `(r, ∞)`
+  (`r > 0`), `B n > 0` eventually.
+* `ProbabilityTheory.iIndepFun.eventually_pos_and_tendsto_atTop_and_integrable_and_mean_zero_of_tendstoInDistribution`:
+  for i.i.d. summands bounded below whose uncentered sums divided by `B n` converge in distribution
+  to `S₀(α, 1, s_α, m_α)` with `1 < α < 2`, the norming is eventually positive and tends to
+  infinity, and the summands are integrable with mean zero.
 
 ## References
 
@@ -72,10 +83,104 @@ their means converge to the law with `t = 1`.
 public section
 
 open MeasureTheory ProbabilityTheory Filter Set TauCeti TauCeti.Probability
-open scoped NNReal Topology
+open scoped ENNReal NNReal Topology
 
 namespace ProbabilityTheory.iIndepFun
-
+private theorem map_div_Ioi_eq_zero_of_lower_bound {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {Y : Ω → ℝ} (hY : AEMeasurable Y P) {m b r : ℝ}
+    (hlower : ∀ᵐ ω ∂P, m ≤ Y ω) (hb : b ≤ 0) (hmb : |m| < r * |b|) :
+    P.map (fun ω => Y ω / b) (Set.Ioi r) = 0 := by
+  have hbne : b ≠ 0 := fun h0 => by
+    rw [h0, abs_zero, mul_zero] at hmb; exact not_lt_of_ge (abs_nonneg m) hmb
+  have hbneg : b < 0 := lt_of_le_of_ne hb hbne
+  have hle : r * b < m := by
+    have h' : |m| < -(r * b) := by
+      rwa [show r * |b| = -(r * b) by rw [abs_of_neg hbneg]; ring] at hmb
+    linarith [neg_abs_le m]
+  have hmdiv : m / b < r := (div_lt_iff_of_neg hbneg).2 hle
+  rw [Measure.map_apply_of_aemeasurable (hY.div_const b) measurableSet_Ioi]
+  have hsub : (fun ω : Ω => Y ω / b) ⁻¹' Set.Ioi r ⊆ {ω | ¬ m ≤ Y ω} := by
+    intro ω hω hmem
+    have hratio_le : Y ω / b ≤ m / b := by
+      rw [div_eq_mul_inv, div_eq_mul_inv]
+      exact mul_le_mul_of_nonpos_right hmem (inv_nonpos.mpr hbneg.le)
+    exact not_lt_of_ge (hratio_le.trans hmdiv.le) (mem_Ioi.mp hω)
+  exact measure_mono_null hsub (ae_iff.1 hlower)
+/-- For i.i.d. summands bounded below, convergence in distribution of uncentered sums divided
+by `B n` to a nondegenerate law `ν` whose Lévy triplet `T` charges `(r, ∞)` (`r > 0`) forces
+`B n > 0` eventually. -/
+theorem eventually_norming_pos_of_tendstoInDistribution {Ω : Type*} [MeasurableSpace Ω] {P : Measure
+  Ω} [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ} (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib
+  (X i) (X 0) P P) {m : ℝ} (hlower : ∀ᵐ ω ∂P, m ≤ X 0 ω) {ν : Measure ℝ} [IsProbabilityMeasure ν]
+  {T : LevyTriplet} (hT : HasLevyTriplet ν T) (hν : ¬ IsDegenerate ν) {r : ℝ} (hr : 0 < r)
+  (hpos : T.levyMeasure (Set.Ioi r) ≠ 0) {B : ℕ → ℝ}
+  (hconv : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n) atTop id
+    (fun _ : ℕ => P) ν) :
+    ∀ᶠ n : ℕ in atTop, 0 < B n := by
+  have hconv0 : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / B n)
+      atTop id (fun _ : ℕ => P) ν := by simpa only [sub_zero] using hconv
+  let ρ : ℕ → Measure ℝ := fun n => (P.map (X 0)).map fun x => (x - (0 : ℝ) / n) / B n
+  have hρ_eq (n : ℕ) : ρ n = P.map (fun ω : Ω => X 0 ω / B n) := by
+    have hg : AEMeasurable (fun x : ℝ => (x - (0 : ℝ) / n) / B n) (P.map (X 0)) := by fun_prop
+    simpa only [ρ, Function.comp_def, zero_div, sub_zero] using
+      AEMeasurable.map_map_of_aemeasurable hg (hident 0).aemeasurable_fst
+  have habs : Tendsto (fun n : ℕ => |B n|) atTop atTop :=
+    TauCeti.tendsto_abs_atTop_of_tendsto_norm_charFun_pow hν
+      (hindep.tendsto_norm_charFun_pow_of_tendstoInDistribution hident hconv0)
+  have hrows := (hindep.tendstoInDistribution_sum_range_sub_div_iff_iid hident (ν := ν) (a := B)
+    (b := fun _ : ℕ => (0 : ℝ))).1 hconv0
+  have hav : TendstoAwayFromZero (fun n : ℕ => (n : ℝ≥0∞) • ρ n) T.levyMeasure :=
+    hrows.tendstoAwayFromZero_of_iid tendsto_id hT
+  by_contra hnot
+  rw [not_eventually] at hnot
+  have hfreq_zero : ∃ᶠ n : ℕ in atTop, ((n : ℝ≥0∞) • ρ n) (Set.Ioi r) = 0 := by
+    refine (hnot.and_eventually (habs.eventually_gt_atTop (|m| / r))).mono ?_
+    rintro n ⟨hBnle, hBabs⟩
+    have hmb : |m| < r * |B n| := (div_lt_iff₀' hr).1 hBabs
+    have hρzero := map_div_Ioi_eq_zero_of_lower_bound (hident 0).aemeasurable_fst hlower
+      (le_of_not_gt hBnle) hmb
+    rw [hρ_eq n, smul_apply, hρzero, smul_zero]
+  -- The Lévy measure charges `(r, ∞)`, but the rows vanish there frequently.
+  have htail_zero : T.levyMeasure (Set.Ioi r \ {0}) = 0 :=
+    hav.measure_sdiff_singleton_eq_zero_of_isOpen
+      (fun x hx => (T.measure_abs_ge_lt_top hx).ne) isOpen_Ioi hfreq_zero
+  rw [Set.sdiff_singleton_eq_self (by simp only [Set.mem_Ioi]; linarith)] at htail_zero
+  exact hpos htail_zero
+/-- **Norming and moment consequences of stable convergence of uncentered sums.** For i.i.d.
+summands bounded below whose sums divided by `B n` converge in distribution to
+`S₀(α, 1, s_α, m_α)` (`1 < α < 2`), the norming is eventually positive and tends to infinity, and
+the summands are integrable with mean zero. -/
+theorem eventually_pos_and_tendsto_atTop_and_integrable_and_mean_zero_of_tendstoInDistribution
+    {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ} (hindep : iIndepFun X P)
+    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {m : ℝ} (hlower : ∀ᵐ ω ∂P, m ≤ X 0 ω)
+    {α : ℝ} (hα : α ∈ Ioo 1 2) {B : ℕ → ℝ}
+    (hconv : (letI : IsProbabilityMeasure (stableMeasure α 1 (stableScale α) (stableLocation α)) :=
+        (isStableLawWithIndex_stableMeasure_stableScale ⟨hα.1, hα.2.le⟩).isProbabilityMeasure;
+      TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n) atTop id
+        (fun _ : ℕ => P) (stableMeasure α 1 (stableScale α) (stableLocation α)))) :
+    (∀ᶠ n : ℕ in atTop, 0 < B n) ∧ Tendsto B atTop atTop ∧ Integrable (X 0) P ∧
+      ∫ ω, X 0 ω ∂P = 0 := by
+  have hQstable : IsStableLawWithIndex α (stableMeasure α 1 (stableScale α) (stableLocation α)) :=
+    isStableLawWithIndex_stableMeasure_stableScale ⟨hα.1, hα.2.le⟩
+  let : IsProbabilityMeasure (stableMeasure α 1 (stableScale α) (stableLocation α)) :=
+    hQstable.isProbabilityMeasure
+  have hpos : (spectrallyPositiveStableTriplet α hα).levyMeasure (Set.Ioi (1 : ℝ)) ≠ 0 :=
+    (measure_Ioi_pos_spectrallyPositiveStableTriplet hα one_pos).ne'
+  have hB : ∀ᶠ n : ℕ in atTop, 0 < B n :=
+    hindep.eventually_norming_pos_of_tendstoInDistribution hident hlower
+      (hasLevyTriplet_spectrallyPositiveStableTriplet hα) hQstable.not_isDegenerate one_pos
+      hpos hconv
+  have hconv0 : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / B n)
+      atTop id (fun _ : ℕ => P) (stableMeasure α 1 (stableScale α) (stableLocation α)) :=
+    by simpa only [sub_zero] using hconv
+  have hBtop : Tendsto B atTop atTop := hindep.tendsto_norming_atTop (b := fun _ : ℕ => (0 : ℝ))
+    hident hB hQstable.not_isDegenerate hconv0
+  have hX0int : Integrable (X 0) P := hindep.integrable_of_tendstoInDistribution (a := B) (b := fun
+    _ : ℕ => (0 : ℝ)) hident hQstable hα.1 hconv0 0
+  have hmean : ∫ ω, X 0 ω ∂P = 0 := Pairwise.integral_eq_zero_of_tendstoInDistribution (fun _ _ hij
+    => hindep.indepFun hij) hident hQstable.not_isDegenerate hconv
+  exact ⟨hB, hBtop, hX0int, hmean⟩
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
   {X : ℕ → Ω → ℝ} {a : ℕ → ℝ} {ν : Measure ℝ} [IsProbabilityMeasure ν] {α : ℝ}
 
@@ -160,9 +265,8 @@ theorem exists_cgf_eq_and_charFunDensity_eq_stableDensity_of_integrable (hindep 
     rw [hνs, iidSumLaw_stableMeasure_eq_map_mul_iff hα (by simp),
       stableCentering_one_eq_zero_iff hs.ne' m one_lt_two] at hc
     exact one_ne_zero hc
-  have hX0 : P[X 0] = 0 := tendsto_nhds_unique
-    (Pairwise.tendsto_centering_div_natCast_of_integrable (fun _ _ hij ↦ hindep.indepFun hij)
-      hident hint hν hconv') (by simp)
+  have hX0 : P[X 0] = 0 := Pairwise.integral_eq_zero_of_tendstoInDistribution (fun _ _ hij =>
+    hindep.indepFun hij) hident hν hconv
   have hmean : ∫ x, x ∂ν = 0 := tendsto_nhds_unique
     (hindep.tendsto_mul_integral_sub_div_of_tendstoInDistribution hident hindex hconv' hα1)
     (by simp [hX0])

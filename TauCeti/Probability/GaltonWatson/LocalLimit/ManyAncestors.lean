@@ -16,7 +16,6 @@ import TauCeti.Order.Filter.Ultrafilter
 import TauCeti.Probability.CentralLimitTheorem.InfinitePi
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.CharFun
-import TauCeti.Probability.Distributions.Stable.Classification
 import TauCeti.Probability.Distributions.Stable.Support
 import TauCeti.Probability.GaltonWatson.LocalLimit.Basic
 import TauCeti.Probability.GaltonWatson.LocalLimit.Stable

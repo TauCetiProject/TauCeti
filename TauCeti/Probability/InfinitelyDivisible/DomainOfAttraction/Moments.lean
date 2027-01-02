@@ -65,6 +65,12 @@ does not use truncated moments.
 
 * `ProbabilityTheory.iIndepFun.memLp_of_tendstoInDistribution`: `X i` has a finite moment of every
   order `q < α`.
+* `ProbabilityTheory.iIndepFun.integrable_of_tendstoInDistribution`: for `α > 1`, each `X i` is
+  integrable.
+* `Pairwise.integral_eq_zero_of_tendstoInDistribution`: uncentered sums of pairwise independent
+  i.i.d. summands with nondegenerate limit have `∫ ω, X 0 ω ∂P = 0`. If `X 0` is integrable this
+  says its mean is `0`; otherwise it holds by the convention that the Bochner integral of a
+  non-integrable function is `0`.
 * `ProbabilityTheory.iIndepFun.exists_eLpNorm_le_of_tendstoInDistribution`: the moments of order
   `q < α` of `(S n - b n) / a n` are bounded in `n`.
 * `ProbabilityTheory.iIndepFun.tendsto_mul_integral_sub_div_of_tendstoInDistribution`: for `α > 1`,
@@ -72,9 +78,10 @@ does not use truncated moments.
 * `ProbabilityTheory.iIndepFun.tendstoInDistribution_sum_range_sub_mul_integral_div`: for `α > 1`,
   `(S n - n E X 0) / a n` converges in distribution to the limit law translated to have mean `0`.
 * `Pairwise.tendsto_norming_div_natCast_of_integrable`,
-  `Pairwise.tendsto_centering_div_natCast_of_integrable`: `a n / n → 0` and `b n / n → E X 0` for
-  pairwise independent identically distributed integrable summands and a limit that is not a point
-  mass.
+  `Pairwise.tendsto_natCast_div_norming_atTop`,
+  `Pairwise.tendsto_centering_div_natCast_of_integrable`: `a n / n → 0`, `n / a n → ∞` for
+  eventually positive `a n`, and `b n / n → E X 0` for pairwise independent identically distributed
+  integrable summands and a limit that is not a point mass.
 * `ProbabilityTheory.iIndepFun.one_le_index_of_integrable`: the index of the limit is at least `1`
   for integrable summands.
 * `TauCeti.IsInDomainOfAttraction.memLp_id`: a law in the domain of attraction of a stable law with
@@ -299,6 +306,15 @@ theorem exists_eLpNorm_le_of_tendstoInDistribution (hindep : iIndepFun X P)
   rw [← ENNReal.coe_toNNReal (hfin n).eLpNorm_ne_top, ENNReal.coe_le_coe]
   exact hC' (mem_range_self n)
 
+/-- Let `X 0, X 1, …` be independent identically distributed real random variables with sums
+`S n`, norming constants `a n` and centering constants `b n`. If `(S n - b n) / a n` converges in
+distribution to a stable law of index `α > 1` (with arbitrary centering `b n`), then each summand
+`X i` is integrable. -/
+theorem integrable_of_tendstoInDistribution (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X
+  i) (X 0) P P) (hν : IsStableLawWithIndex α ν) (hα : 1 < α) (hconv : TendstoInDistribution (fun n ω
+  ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id (fun _ ↦ P) ν) (i : ℕ) : Integrable (X i) P
+  := memLp_one_iff_integrable.mp <| by
+    simpa using hindep.memLp_of_tendstoInDistribution hident hν hconv hα i
 /-- **Convergence of the normalized means.** Let `X 0, X 1, …` be independent
 identically distributed real random variables with sums `S n`. If `(S n - b n) / a n` converges in
 distribution to a stable law `ν` with index `α > 1`, then the expectation `(n E X 0 - b n) / a n` of
@@ -310,8 +326,8 @@ theorem tendsto_mul_integral_sub_div_of_tendstoInDistribution (hindep : iIndepFu
     Tendsto (fun n ↦ (n * P[X 0] - b n) / a n) atTop (𝓝 (∫ x, x ∂ν)) := by
   obtain ⟨p, hp1, hpα⟩ := exists_between hα
   obtain ⟨C, hC⟩ := hindep.exists_eLpNorm_le_of_tendstoInDistribution hident hν hconv hpα
-  have hint (i : ℕ) : Integrable (X i) P := memLp_one_iff_integrable.1 <| by
-    simpa using hindep.memLp_of_tendstoInDistribution hident hν hconv hα i
+  have hint (i : ℕ) : Integrable (X i) P :=
+    hindep.integrable_of_tendstoInDistribution hident hν hα hconv i
   refine (hconv.tendsto_integral_comp_of_bound continuous_id hp1 (.of_forall hC)).congr fun n ↦ ?_
   simp only [id_eq]
   rw [integral_div, integral_sub (integrable_finsetSum _ fun i _ ↦ hint i) (integrable_const _),
@@ -394,6 +410,18 @@ theorem _root_.Pairwise.tendsto_norming_div_natCast_of_integrable
       hconv).inv_tendsto_atTop.congr fun n ↦ ?_)
   simp [← abs_inv]
 
+/-- **The norming constants of integrable summands grow slower than their index.** Let
+`X 0, X 1, …` be pairwise independent identically distributed integrable random variables with
+sums `S n`, with `a n > 0` for large `n`. If `(S n - b n) / a n` converges in distribution to a law
+that is not a point mass, then `n / a n → ∞`. -/
+theorem _root_.Pairwise.tendsto_natCast_div_norming_atTop (hindep : Pairwise fun i j ↦ IndepFun (X
+  i) (X j) P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hint : Integrable (X 0) P) (ha : ∀ᶠ n :
+  ℕ in atTop, 0 < a n) (hν : ¬ IsDegenerate ν) (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈
+  Finset.range n, X i ω - b n) / a n) atTop id (fun _ ↦ P) ν) : Tendsto (fun n : ℕ ↦ (n : ℝ) / a n)
+  atTop atTop := by
+  refine (hindep.tendsto_abs_natCast_div_norming_atTop hident hint hν hconv).congr' ?_
+  filter_upwards [eventually_gt_atTop 0, ha] with n hn hAn
+  rw [abs_of_pos (div_pos (Nat.cast_pos.mpr hn) hAn)]
 /-- **The centering constants of integrable summands.** Let `X 0, X 1, …` be pairwise independent
 identically distributed integrable random variables with sums `S n`. If `(S n - b n) / a n`
 converges in distribution to a law that is not a point mass, then `b n / n → E X 0`. In particular,
@@ -454,6 +482,24 @@ theorem one_le_index_of_integrable (hindep : iIndepFun X P)
       hint hν.not_isDegenerate hconv).abs.congr fun n ↦ ?_)
   simp [Real.rpow_neg_one, div_eq_mul_inv]
 
+/-- **Zero mean from an uncentered limit.** Let `X 0, X 1, …` be pairwise independent identically
+distributed real random variables with sums `S n` and norming constants `a n`. If
+`S n / a n` converges in distribution to a law `ν` that is not a point mass, then
+`∫ ω, X 0 ω ∂P = 0`. If `X 0` is integrable, this says its mean is `0`; otherwise the integral is
+`0` by the convention for non-integrable functions. -/
+theorem _root_.Pairwise.integral_eq_zero_of_tendstoInDistribution (hindep : Pairwise fun i j ↦
+  IndepFun (X i) (X j) P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+  (hν : ¬ IsDegenerate ν) {a : ℕ → ℝ} (hconv : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range
+  n, X i ω) / a n) atTop id (fun _ : ℕ => P) ν) : ∫ ω, X 0 ω ∂P = 0 := by
+  by_cases hint : Integrable (X 0) P
+  · have hconv0 : TendstoInDistribution
+        (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / a n) atTop id (fun _ : ℕ => P) ν :=
+      by simpa only [sub_zero] using hconv
+    have hcent := Pairwise.tendsto_centering_div_natCast_of_integrable (a := a)
+      (b := fun _ : ℕ => (0 : ℝ)) hindep hident hint hν hconv0
+    have hzero : Tendsto (fun n : ℕ => (0 : ℝ) / n) atTop (𝓝 0) := by simp
+    exact tendsto_nhds_unique hcent hzero
+  · exact integral_undef hint
 end ProbabilityTheory.iIndepFun
 
 namespace TauCeti

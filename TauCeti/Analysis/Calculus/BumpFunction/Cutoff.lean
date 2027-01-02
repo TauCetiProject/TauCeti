@@ -94,8 +94,10 @@ angle `θ` rising from `0` to `π / 2` across an annulus gives the IMS-type part
 `[-r, r]` and vanishes outside `(-R, R)` (`TauCeti.exists_contDiff_cutoff_id`); in any normed space
 with smooth bumps, a smooth map into `ball x ε` is the identity on `closedBall x r` and constant
 outside `ball x ε` (`TauCeti.exists_contDiff_cutoff_self`). On an inner product
-space, a smooth, even, compactly supported cutoff equals one on the annulus `r ≤ ‖ξ‖ ≤ R` and
-vanishes on the ball of radius `r / 2` (`TauCeti.exists_contDiff_cutoff_annulus`). Smooth plateaus
+space, a smooth, even, compactly supported cutoff with values in `[0, 1]` equals one on the
+annulus `r ≤ ‖ξ‖ ≤ R` and vanishes on the ball of radius `r / 2`
+(`TauCeti.exists_contDiff_cutoff_annulus`); on the line this gives a continuous compactly
+supported annulus cutoff (`TauCeti.exists_cutoff_annulus_abs`). Smooth plateaus
 supported in `[c - r - 1, c + r + 1]` have `L²` mass at least `2 r` and derivative energy bounded
 independently of `c` and `r` (`TauCeti.exists_forall_contDiff_plateau`). The squared gradient of a
 function supported in a closed ball with bounded gradient there has integral at most the squared
@@ -1106,19 +1108,19 @@ theorem exists_contDiff_cutoff_self [NormedSpace ℝ E] [HasContDiffBump E] (x :
 
 open Metric in
 /-- **A smooth cutoff of an annulus.** For `0 < r` and any `R`, some smooth, even, compactly
-supported `χ : E → ℝ` equals `1` on the annulus `r ≤ ‖ξ‖ ≤ R` and vanishes on the ball of radius
-`r / 2`. It is a bump function of `‖ξ‖²`. -/
+supported `χ : E → ℝ` with values in `[0, 1]` equals `1` on the annulus `r ≤ ‖ξ‖ ≤ R` and vanishes
+on the ball of radius `r / 2`. It is a bump function of `‖ξ‖²`. -/
 theorem exists_contDiff_cutoff_annulus [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {r : ℝ}
     (hr : 0 < r) (R : ℝ) :
     ∃ χ : E → ℝ, ContDiff ℝ ∞ χ ∧ HasCompactSupport χ ∧ (∀ ξ, ‖ξ‖ < r / 2 → χ ξ = 0) ∧
-      (∀ ξ, χ (-ξ) = χ ξ) ∧ ∀ ξ, r ≤ ‖ξ‖ → ‖ξ‖ ≤ R → χ ξ = 1 := by
+      (∀ ξ, χ (-ξ) = χ ξ) ∧ (∀ ξ, r ≤ ‖ξ‖ → ‖ξ‖ ≤ R → χ ξ = 1) ∧ ∀ ξ, χ ξ ∈ Icc (0 : ℝ) 1 := by
   set a : ℝ := r ^ 2
   set b : ℝ := (|R| + 2 * r) ^ 2
   have ha : 0 < a := by positivity
   have hab : a < b := pow_lt_pow_left₀ (by linarith [abs_nonneg R]) hr.le two_ne_zero
   let ρ : ContDiffBump ((a + b) / 2) := ⟨(b - a) / 2, b / 2, by linarith, by linarith⟩
   refine ⟨fun ξ ↦ ρ (‖ξ‖ ^ 2), ρ.contDiff.comp (contDiff_norm_sq ℝ), ?_, fun ξ hξ ↦ ?_,
-    fun ξ ↦ by simp, fun ξ h₁ h₂ ↦ ?_⟩
+    fun ξ ↦ by simp, fun ξ h₁ h₂ ↦ ?_, fun _ ↦ ⟨ρ.nonneg, ρ.le_one⟩⟩
   · refine HasCompactSupport.intro (isCompact_closedBall (0 : E) (2 * (|R| + 2 * r)))
       fun ξ hξ ↦ ρ.zero_of_le_dist ?_
     have hξ' : 2 * (|R| + 2 * r) < ‖ξ‖ := by simpa using hξ
@@ -1147,6 +1149,16 @@ theorem exists_contDiff_cutoff_annulus [InnerProductSpace ℝ E] [FiniteDimensio
     simp only [ρ]
     constructor <;> linarith
 
+/-- On the line, for `δ > 0` and any `M`, there is a continuous compactly supported cutoff
+`χ : ℝ → ℝ` with values in `[0, 1]` that vanishes for `|r| < δ / 2` and equals `1` for
+`δ ≤ |r| ≤ M`. -/
+theorem exists_cutoff_annulus_abs {δ M : ℝ} (hδ : 0 < δ) : ∃ χ : C(ℝ, ℝ), HasCompactSupport (χ : ℝ →
+  ℝ) ∧ (∀ r, 0 ≤ χ r ∧ χ r ≤ 1) ∧ (∀ r, |r| < δ / 2 → χ r = 0) ∧ (∀ r, δ ≤ |r| → |r| ≤ M → χ r = 1)
+  := by
+  obtain ⟨χf, hχcd, hχcs, hχ0f, -, hχ1f, hχ01f⟩ := exists_contDiff_cutoff_annulus (E := ℝ) hδ M
+  let χ : C(ℝ, ℝ) := ⟨χf, hχcd.continuous⟩; refine ⟨χ, hχcs, fun r => hχ01f r,
+    fun r hr => hχ0f r (by simpa [Real.norm_eq_abs] using hr), fun r hr1 hr2 =>
+      hχ1f r (by simpa [Real.norm_eq_abs] using hr1) (by simpa [Real.norm_eq_abs] using hr2)⟩
 open MeasureTheory Metric in
 /-- **Smooth plateaus on the line with uniformly bounded derivative.** There is a constant `C`
 such that around every centre `c` and for every radius `0 ≤ r`, some smooth `ψ : ℝ → ℝ` has

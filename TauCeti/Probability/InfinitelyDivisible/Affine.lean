@@ -164,6 +164,38 @@ theorem mapAffine_drift : (T.mapAffine ha d).drift = a * T.drift + d +
       ∂T.levyMeasure :=
   (rfl)
 
+/-- For a triplet carried by `[0, ∞)` with integrable tail on `(1, ∞)`, the drift of the affine
+image by `x ↦ a x + d` is
+`a * (T.drift + ∫_{(1, ∞)} r dν - ∫_{(|a|⁻¹, ∞)} r dν) + d`. -/
+theorem mapAffine_drift_of_ae_nonneg (hν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r)
+    (hint : IntegrableOn (fun r : ℝ => r) (Ioi (1 : ℝ)) T.levyMeasure) :
+    (T.mapAffine ha d).drift = a * (T.drift + ∫ r in Ioi (1 : ℝ), r
+  ∂T.levyMeasure - ∫ r in Ioi |a|⁻¹, r ∂T.levyMeasure) + d := by
+  have hI1 : Integrable ((Ioi (1 : ℝ)).indicator (fun r : ℝ => r)) T.levyMeasure :=
+    (integrable_indicator_iff measurableSet_Ioi).2 hint
+  have hIa : Integrable ((Ioi |a|⁻¹).indicator (fun r : ℝ => r)) T.levyMeasure :=
+    (integrable_indicator_iff measurableSet_Ioi).2
+      (LevyTriplet.integrableOn_id_Ioi T hint (inv_pos.mpr (abs_pos.mpr ha)))
+  -- Stage 1: expand the structure formula for the affine drift.
+  have hformula : (T.mapAffine ha d).drift = a * T.drift + d +
+      a * ∫ x, x * ((Icc (-|a|⁻¹) |a|⁻¹).indicator (1 : ℝ → ℝ) x -
+        (Icc (-1 : ℝ) 1).indicator (1 : ℝ → ℝ) x) ∂T.levyMeasure := by
+    rw [LevyTriplet.mapAffine_drift]
+  -- Stage 2: rewrite the drift correction as a difference of tail moments.
+  have hae : ∀ᵐ x ∂T.levyMeasure, x * ((Icc (-|a|⁻¹) |a|⁻¹).indicator (1 : ℝ → ℝ) x -
+          (Icc (-1 : ℝ) 1).indicator (1 : ℝ → ℝ) x) = (Ioi (1 : ℝ)).indicator (fun x : ℝ => x) x -
+          (Ioi |a|⁻¹).indicator (fun x : ℝ => x) x := by
+    filter_upwards [hν] with x hx
+    have hc_id := Real.truncate_add_indicator_Ioi_eq_self_of_nonneg |a|⁻¹ hx
+    have h1_id := Real.truncate_add_indicator_Ioi_eq_self_of_nonneg 1 hx
+    have hsub := Real.truncate_sub_truncate |a|⁻¹ 1 x; rw [← hsub]; linarith
+  -- Stage 3: integrate over the Lévy measure.
+  have hint_eq : (∫ x, x * ((Icc (-|a|⁻¹) |a|⁻¹).indicator (1 : ℝ → ℝ) x -
+      (Icc (-1 : ℝ) 1).indicator (1 : ℝ → ℝ) x) ∂T.levyMeasure) =
+      ∫ r in Ioi (1 : ℝ), r ∂T.levyMeasure - ∫ r in Ioi |a|⁻¹, r ∂T.levyMeasure := by
+    rw [integral_congr_ae hae, integral_sub hI1 hIa]
+    simp only [integral_indicator measurableSet_Ioi]
+  rw [hformula, hint_eq]; ring
 /-- The Gaussian variance of `T.mapAffine ha d` is `a² σ²`, with `a²` as a nonnegative real. -/
 theorem mapAffine_gaussVar :
     (T.mapAffine ha d).gaussVar = (a ^ 2).toNNReal * T.gaussVar :=
@@ -179,6 +211,18 @@ theorem coe_mapAffine_gaussVar : ((T.mapAffine ha d).gaussVar : ℝ) = a ^ 2 * T
 theorem mapAffine_levyMeasure : (T.mapAffine ha d).levyMeasure = T.levyMeasure.map (a * ·) :=
   (rfl)
 
+/-- The Lévy measure of `T.mapAffine ha d` assigns the same mass to `{|x| = r}` as `T.levyMeasure`
+does to `{|x| = r / |a|}`. -/
+theorem mapAffine_levyMeasure_setOf_abs_eq (T : LevyTriplet) {a : ℝ} (ha : a ≠ 0) (d r : ℝ) :
+    (T.mapAffine ha d).levyMeasure {x | |x| = r} = T.levyMeasure {x | |x| = r / |a|} := by
+  rw [mapAffine_levyMeasure, Measure.map_apply (by fun_prop)
+    (measurableSet_eq_fun (by fun_prop) measurable_const)]
+  congr 1
+  ext x
+  simp only [Set.mem_preimage, Set.mem_ofPred_eq, abs_mul]; have hapos : 0 < |a| := abs_pos.mpr ha
+  constructor
+  · intro h; rw [eq_div_iff hapos.ne', mul_comm]; exact h
+  · intro h; rw [h]; field_simp [hapos.ne']
 /-- The exponent of the affine-image triplet: `ψ'(t) = ψ(a t) + i d t`. -/
 @[simp]
 theorem exponent_mapAffine (t : ℝ) :

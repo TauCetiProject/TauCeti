@@ -12,6 +12,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.NhdsZero
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.NegInvariant
 import TauCeti.Probability.Distributions.Affine
 import TauCeti.Probability.Distributions.Stable.Operations
+public import TauCeti.Probability.Distributions.Stable.Classification
 
 /-!
 # The spectrally positive stable law with Laplace exponent `λ ^ α`
@@ -349,7 +350,7 @@ theorem stableDensity_one_zero (hα : α ∈ Ioc 1 2) :
   field_simp at hrefl ⊢
   linear_combination hrefl
 
-/-! ### The density at time `t` -/
+/-! ### The density at time `t`-/
 
 /-- For `t ≥ 0`, the `S₁` location of the law of `m + t ^ (1 / α) X`, where `X` has law
 `S₀(α, 1, s_α, m_α)`, is `m`, for every `α`. -/
@@ -412,4 +413,9 @@ theorem stablePDFReal_one_skew (hα : 1 < α) (s : ℝ≥0) (m y : ℝ) :
     div_mul_cancel₀ _ hσ, stableS1Location_of_ne_one hα.ne', stableLocation_def, one_mul,
     ← mul_assoc, ← NNReal.coe_mul, div_mul_cancel₀ _ hσ, sub_add_cancel]
 
+/-- The spectrally positive stable law `S₀(α, 1, s_α, m_α)` has stable index `α`. -/
+theorem isStableLawWithIndex_stableMeasure_stableScale {α : ℝ} (hα : α ∈ Ioc 1 2) :
+    IsStableLawWithIndex α (stableMeasure α 1 (stableScale α) (stableLocation α)) := by
+  have hα0 : α ∈ Ioc (0 : ℝ) 2 := ⟨by linarith [hα.1], hα.2⟩
+  exact isStableLawWithIndex_stableMeasure hα0 (by simp) (stableScale_pos hα) (stableLocation α)
 end TauCeti.Probability

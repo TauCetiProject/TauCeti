@@ -63,6 +63,8 @@ individuals, the chain dies out with probability `q ^ j`, where `q` is the extin
   and `ν` is not the point mass at `1`, then `ν` charges `0`.
 * `TauCeti.Probability.tendsto_iterate_pgf_zero_nhdsLT_one`: if `0 < m ≤ 1` and `ν` is not the
   point mass at `1`, the iterates `f^[n] 0` tend to `1` from below.
+* `TauCeti.Probability.tendsto_one_sub_iterate_pgf_zero_nhdsGT_zero`: if `0 < m ≤ 1` and `ν` is
+  not the point mass at `1`, the survival probabilities `1 - f^[j] 0` tend to `0` from above.
 * `MeasureTheory.Measure.IsGaltonWatson.measureReal_eq_zero`,
   `MeasureTheory.Measure.IsGaltonWatson.measure_pos`,
   `MeasureTheory.Measure.IsGaltonWatson.measureReal_pos`: for a Galton–Watson process `Z`,
@@ -264,18 +266,35 @@ theorem apply_singleton_zero_ne_zero_of_offspringMean_le_one (hm : ν.offspringM
     (h1 : ν {1} ≠ 1) : ν {0} ≠ 0 := fun h0 ↦
   zero_ne_one ((extinctionProb_eq_zero_iff.2 h0).symm.trans (extinctionProb_eq_one_iff.2 ⟨hm, h1⟩))
 
+/-- If a critical or subcritical offspring law is not the point mass at `1`, the iterates of
+its generating function at zero tend to `1`. -/
+theorem _root_.TauCeti.Probability.tendsto_iterate_pgf_zero_nhds_one (hmean : ν.offspringMean ≤ 1)
+  (h1 : ν {1} ≠ 1) : Tendsto (fun n ↦ (pgf id ν)^[n] 0) atTop (𝓝 1) := by
+  have hext : ν.extinctionProb = 1 := Measure.extinctionProb_eq_one_iff.2 ⟨hmean, h1⟩
+  have ht := tendsto_iterate_pgf_zero ν
+  rwa [← Measure.extinctionProb_eq_iSup, hext] at ht
 /-- If a critical or subcritical offspring law has nonzero mean and is not the point mass at `1`,
 the iterates of its generating function at zero tend to `1` from below. -/
 theorem _root_.TauCeti.Probability.tendsto_iterate_pgf_zero_nhdsLT_one
     (hm0 : ν.offspringMean ≠ 0) (hm : ν.offspringMean ≤ 1) (h1 : ν {1} ≠ 1) :
     Tendsto (fun n ↦ (pgf id ν)^[n] 0) atTop (𝓝[<] 1) := by
-  have hext : ν.extinctionProb = 1 := Measure.extinctionProb_eq_one_iff.2 ⟨hm, h1⟩
-  have hs_top : Tendsto (fun n ↦ (pgf id ν)^[n] 0) atTop (𝓝 1) := by
-    have ht := tendsto_iterate_pgf_zero ν
-    rwa [← Measure.extinctionProb_eq_iSup, hext] at ht
-  exact tendsto_nhdsWithin_iff.2 ⟨hs_top,
+  exact tendsto_nhdsWithin_iff.2 ⟨tendsto_iterate_pgf_zero_nhds_one hm h1,
     .of_forall fun n ↦ (iterate_pgf_zero_mem_Ico hm0 n).2⟩
 
+/-- For mean at most `1` and `ν ≠ δ₁`, the survival probability `1 - f^[j] 0` tends to `0`. -/
+theorem _root_.TauCeti.Probability.tendsto_one_sub_iterate_pgf_zero (hmean : ν.offspringMean ≤ 1)
+    (h1 : ν {1} ≠ 1) : Tendsto (fun j : ℕ => 1 - (pgf id ν)^[j] 0) atTop (𝓝 0) := by
+  have h : Tendsto (fun j : ℕ => 1 - (pgf id ν)^[j] 0) atTop (𝓝 (1 - 1)) :=
+    (tendsto_const_nhds (x := (1 : ℝ))).sub (tendsto_iterate_pgf_zero_nhds_one hmean h1)
+  simpa using h
+/-- For an offspring law of nonzero mean at most `1` and `ν ≠ δ₁`, the survival probabilities
+`1 - f^[j] 0` tend to `0` from above. -/
+theorem _root_.TauCeti.Probability.tendsto_one_sub_iterate_pgf_zero_nhdsGT_zero
+    (hm0 : ν.offspringMean ≠ 0) (hm : ν.offspringMean ≤ 1) (h1 : ν {1} ≠ 1) :
+    Tendsto (fun j : ℕ => 1 - (pgf id ν)^[j] 0) atTop (𝓝[>] (0 : ℝ)) := by
+  refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+  · exact tendsto_one_sub_iterate_pgf_zero hm h1
+  · exact Eventually.of_forall fun j => one_sub_iterate_pgf_zero_pos (ν := ν) hm0 j
 /-- When every individual has exactly one child, the population never dies out. -/
 @[simp]
 theorem extinctionProb_dirac_one : (dirac 1 : Measure ℕ).extinctionProb = 0 :=

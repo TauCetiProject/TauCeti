@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.MeasureTheory.Integral.LayerCake
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # Truncated moments
@@ -46,6 +47,10 @@ may be infinite. Without that hypothesis it still tends to the second moment whe
 * `TauCeti.truncSecondMoment_add_sq_mul_measureReal`: the layer-cake formula, for a finite measure,
   `L₀ x + x² μ {|y| > x} = ∫_0^x 2 t μ {|y| > t} dt`.
 * `TauCeti.truncSecondMoment_map_sub`: the truncated second moment of a translate.
+* `MeasureTheory.Measure.truncSecondMoment_map_mul`: the truncated second moment of a dilation.
+* `MeasureTheory.Measure.tendsto_truncSecondMoment_nhdsGT_zero`: it tends to `0` at `0⁺` for every
+  measure; if `y²` is not integrable on any `[-r, r]` with `r > 0`, it is `0` near `0⁺` by the
+  convention for non-integrable functions.
 -/
 
 public section
@@ -293,4 +298,51 @@ theorem truncSecondMoment_map_sub (μ : Measure ℝ) (c x : ℝ) :
   rw [truncSecondMoment_def, he.setIntegral_map, preimage_sub_const_Icc, neg_add_eq_sub,
     add_comm x c]
 
+/-- The truncated second moment of a dilation: the image of `μ` under `y ↦ a y` has truncated
+second moment `a²` times that of `μ` at level `|a|⁻¹ * x`. -/
+theorem _root_.MeasureTheory.Measure.truncSecondMoment_map_mul (μ : Measure ℝ) (a x : ℝ) :
+    truncSecondMoment (μ.map (a * ·)) x = a ^ 2 * truncSecondMoment μ (|a|⁻¹ * x) := by
+  rw [← MeasureTheory.Measure.integral_sq_truncate, ← MeasureTheory.Measure.integral_sq_truncate]
+  have hmap : ∫ y, Real.truncate x y ^ 2 ∂(μ.map (a * ·)) =
+      ∫ z, Real.truncate x (a * z) ^ 2 ∂μ :=
+    integral_map (φ := fun z : ℝ => a * z) (f := fun y : ℝ => Real.truncate x y ^ 2)
+      (by fun_prop : Measurable fun z : ℝ => a * z).aemeasurable
+      (by fun_prop : Measurable fun y : ℝ => Real.truncate x y ^ 2).aestronglyMeasurable
+  rw [hmap]
+  have hfun : (fun z : ℝ => Real.truncate x (a * z) ^ 2) =
+      fun z => a ^ 2 * Real.truncate (|a|⁻¹ * x) z ^ 2 := by
+    funext z
+    rw [Real.truncate_mul, mul_pow, show x / |a| = |a|⁻¹ * x by rw [div_eq_inv_mul]]
+  rw [hfun, integral_const_mul]
+/-- The truncated second moment tends to `0` at `0⁺`. If `y²` is not integrable on any `[-r, r]`
+with `r > 0`, the truncated second moment is `0` near `0⁺` by the convention for non-integrable
+functions. -/
+theorem _root_.MeasureTheory.Measure.tendsto_truncSecondMoment_nhdsGT_zero (μ : Measure ℝ) :
+    Tendsto (fun c : ℝ => truncSecondMoment μ c) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
+  by_cases h : ∃ r : ℝ, 0 < r ∧ IntegrableOn (fun y : ℝ => y ^ 2) (Icc (-r) r) μ
+  · obtain ⟨r, hr, hint⟩ := h
+    simp_rw [truncSecondMoment_def]
+    have hmem : ∀ᵐ x ∂μ, ∀ᶠ c : ℝ in 𝓝[>] (0 : ℝ), x ∈ Icc (-c) c ↔ x ∈ ({0} : Set ℝ) := by
+      refine .of_forall fun x => ?_; by_cases hx : x = 0
+      · subst hx; filter_upwards [self_mem_nhdsWithin] with c hc; simp [hc.le]
+      · have hpos : 0 < |x| := abs_pos.mpr hx
+        filter_upwards [(tendsto_id.mono_left nhdsWithin_le_nhds).eventually
+          (eventually_lt_nhds hpos)] with c hc
+        have hnot : x ∉ Icc (-c) c := fun h => by
+          have hc' : c < |x| := hc; linarith [abs_le.mpr ⟨h.1, h.2⟩, hc']
+        simp [hnot, hx]
+    have hsub : ∀ᶠ c : ℝ in 𝓝[>] (0 : ℝ), Icc (-c) c ⊆ Icc (-r) r := by
+      filter_upwards [(tendsto_id.mono_left nhdsWithin_le_nhds).eventually
+        (eventually_lt_nhds hr)] with c hc
+      have hc' : c < r := hc
+      exact fun x hx => ⟨by linarith [hx.1, hc'], by linarith [hx.2, hc']⟩
+    have h := hint.tendsto_setIntegral_of_eventually_mem_iff (l := 𝓝[>] (0 : ℝ)) measurableSet_Icc
+      (Eventually.of_forall fun _ => measurableSet_Icc) (measurableSet_singleton 0) hmem hsub
+    simpa only [integral_singleton, sq, zero_mul, smul_zero] using h
+  · have hev : ∀ᶠ c : ℝ in 𝓝[>] (0 : ℝ), truncSecondMoment μ c = (0 : ℝ) := by
+      filter_upwards [self_mem_nhdsWithin] with c hc
+      have hnotint : ¬ Integrable (fun y : ℝ => y ^ 2) (μ.restrict (Icc (-c) c)) := by
+        intro hi; exact h ⟨c, hc, hi⟩
+      rw [truncSecondMoment_def, integral_undef hnotint]
+    exact tendsto_const_nhds.congr' (hev.mono fun c hc => hc.symm)
 end TauCeti
