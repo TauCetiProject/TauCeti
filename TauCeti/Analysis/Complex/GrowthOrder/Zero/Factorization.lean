@@ -31,6 +31,11 @@ polynomials `P` and `Q` with `Q` of natural degree at most `⌊ρ⌋₊`
 degree at most one, `P(z) exp(Q(z))` is `O(exp (c ‖z‖))` at infinity for some real `c`
 (`TauCeti.exists_isBigO_polynomial_eval_mul_cexp_of_natDegree_le_one`).
 
+Below order two, failure of every exponential growth bound forces infinitely many
+zeros. The factorial criterion along the even integers is one application. The argument
+extracts the infinitude proof in
+`TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.InfinitelyManyZeros`.
+
 ## References
 
 * K. S. Kedlaya, [*Notes on analytic number theory*](https://kskedlaya.org/papers/ant-ptx.pdf),
@@ -135,5 +140,44 @@ theorem exists_isBigO_polynomial_eval_mul_cexp_of_natDegree_le_one {P Q : Polyno
       rw [norm_mul, add_comm]
   refine (hP.mul hE).congr_right fun z ↦ ?_
   rw [← Real.exp_add, add_mul]
+
+/-- An entire function of order strictly below two which exceeds every exponential
+growth bound has infinitely many zeros. -/
+theorem OrderLE.infinite_setOf_eq_zero_of_not_isBigO_exp_mul_norm {f : ℂ → ℂ} {ρ : ℝ}
+    (ho : OrderLE f ρ) (hρ : ρ < 2) (hf : Differentiable ℂ f)
+    (hl : ∀ c : ℝ, ¬ f =O[cobounded ℂ] fun z ↦ Real.exp (c * ‖z‖)) :
+    {z | f z = 0}.Infinite := by
+  intro hfin
+  obtain ⟨P, Q, hQ, he⟩ := ho.exists_eq_polynomial_eval_mul_cexp_of_finite_zeros hf hfin
+  have hdeg : Q.natDegree ≤ 1 := by
+    have : ⌊ρ⌋₊ < 2 := (Nat.floor_lt' (by decide)).mpr (by simpa using hρ)
+    omega
+  obtain ⟨c, hc⟩ :=
+    exists_isBigO_polynomial_eval_mul_cexp_of_natDegree_le_one (P := P) hdeg
+  rw [← funext he] at hc
+  exact hl c hc
+
+/-- An entire function of order strictly below two with at least factorial growth
+up to a geometric factor along the even integers has infinitely many zeros.
+Finitely many zeros would force the exponential factor to be at most linear
+in its exponent. -/
+theorem OrderLE.infinite_setOf_eq_zero_of_factorial_le {f : ℂ → ℂ} {ρ K : ℝ}
+    (ho : OrderLE f ρ) (hρ : ρ < 2) (hf : Differentiable ℂ f)
+    (hl : ∀ n : ℕ, 1 ≤ n → (n.factorial : ℝ) ≤ K ^ (n + 1) * ‖f (2 * n + 2)‖) :
+    {z | f z = 0}.Infinite := by
+  apply ho.infinite_setOf_eq_zero_of_not_isBigO_exp_mul_norm hρ hf
+  intro c hc
+  have hnorm (n : ℕ) : ‖(2 * n + 2 : ℂ)‖ = 2 * n + 2 := by
+    simpa using norm_natCast (α := ℂ) (2 * n + 2)
+  have hs : Tendsto (fun n : ℕ ↦ (2 * n + 2 : ℂ)) atTop (cobounded ℂ) := by
+    rw [← tendsto_norm_atTop_iff_cobounded]
+    simp_rw [hnorm]
+    exact tendsto_atTop_add_const_right _ _
+      (tendsto_natCast_atTop_atTop.const_mul_atTop two_pos)
+  refine not_isBigO_exp_mul_norm_of_factorial_le hs (fun n ↦ (hnorm n).le)
+    (abs_nonneg K) (abs_nonneg K) (fun n hn ↦ ?_) c hc
+  refine (hl n hn).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+  rw [← pow_succ', ← abs_pow]
+  exact le_abs_self _
 
 end TauCeti

@@ -258,6 +258,28 @@ theorem Gammaℝ_neg_two_mul_natCast_sub_one (k : ℕ) :
   field_simp [Nat.factorial_ne_zero] at h ⊢
   linear_combination h
 
+/-- A factorial lower bound for an archimedean product along the even integers.
+Each real or complex factor contributes at least one copy of `n!`. -/
+theorem factorial_pow_div_pow_le_norm_Gammaℝ_mul_Gammaℂ (r c n : ℕ) :
+    (n ! : ℝ) ^ (r + c) / (Real.pi ^ r * ((2 * Real.pi) ^ 2) ^ c) ^
+      (n + 1) ≤ ‖Gammaℝ (2 * n + 2)‖ ^ r *
+        ‖Gammaℂ (2 * n + 2)‖ ^ c := by
+  have hr : (n ! : ℝ) / Real.pi ^ (n + 1) = ‖Gammaℝ (2 * n + 2)‖ := by
+    simp [Gammaℝ_two_mul_natCast_add_two, abs_of_pos Real.pi_pos]
+  have hc : (n ! : ℝ) / ((2 * Real.pi) ^ 2) ^ (n + 1) ≤ ‖Gammaℂ (2 * n + 2)‖ := by
+    rw [show (2 * n + 2 : ℂ) = ((2 * n + 1 : ℕ) : ℂ) + 1 by push_cast; ring,
+      Gammaℂ_natCast_add_one, ← pow_mul,
+      show 2 * (n + 1) = 2 * n + 1 + 1 by omega]
+    simp only [norm_div, norm_mul, norm_pow, norm_ofNat, norm_natCast, norm_real,
+      Real.norm_eq_abs, abs_of_pos Real.pi_pos]
+    have h : (n ! : ℝ) ≤ ((2 * n + 1) ! : ℝ) := by
+      exact_mod_cast Nat.factorial_le (by omega : n ≤ 2 * n + 1)
+    exact div_le_div_of_nonneg_right (by linarith [Nat.cast_nonneg (α := ℝ) n.factorial])
+      (by positivity)
+  rw [pow_add, mul_pow, pow_right_comm Real.pi, pow_right_comm ((2 * Real.pi) ^ 2),
+    ← div_mul_div_comm, ← div_pow, ← div_pow, hr]
+  gcongr
+
 end IntegerValues
 
 end Complex
@@ -285,4 +307,3 @@ theorem Gammaℝ_eq_exp_logGamma_sub {s : ℂ} (hs : s ∈ slitPlane) :
   ring_nf
 
 end TauCeti
-
