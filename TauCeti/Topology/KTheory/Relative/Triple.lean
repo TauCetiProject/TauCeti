@@ -165,9 +165,11 @@ theorem exists_toTopologicalKZero_union_eq_of_retraction [CompactSpace X] [T2Spa
     let t : C(Z, (Subtype.val ⁻¹' Y : Set Z)) :=
       ⟨fun z ↦ ⟨⟨s z, hsZ z z.property⟩, (s z).property⟩, by fun_prop⟩
     have ht : t.comp (.subtypeVal _) = .id _ := by
+      have hsY (y : Y) : s y = y := DFunLike.congr_fun hs y
       ext z
-      have h := congrArg Subtype.val (DFunLike.congr_fun hs ⟨z.val.val, z.property⟩)
-      exact h
+      simp only [t, ContinuousMap.comp_apply, ContinuousMap.coe_mk, ContinuousMap.subtypeVal_apply,
+        ContinuousMap.id_apply]
+      rw [hsY ⟨z, z.property⟩]
     refine (injective_iff_map_eq_zero _).1 (toTopologicalKZero_injective_of_retraction t ht) _ ?_
     rw [toTopologicalKZero_pullback, haZ]
   obtain ⟨z, rfl⟩ := (exact_mapOfSubset_pullback_of_bijOn hY

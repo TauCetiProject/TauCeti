@@ -22,10 +22,6 @@ The inclusion `s → t` of subsets, as a continuous map, takes only `a` to `a`
 only `(x, y)` to `(y, x)` (`ContinuousMap.preimage_prodSwap_singleton`): this is the hypothesis
 under which they induce maps of local homology at a point.
 
-The projections of `X × Y`, as continuous maps, are maps of pairs from `(X × Y, s × Y)` to `(X, s)`
-(`ContinuousMap.mapsTo_fst_preimage`) and from `(X × Y, X × t)` to `(Y, t)`
-(`ContinuousMap.mapsTo_snd_preimage`).
-
 Commutative squares of continuous maps paste to commutative rectangles, side by side
 (`ContinuousMap.comp_eq_comp_horiz`) and on top of each other (`ContinuousMap.comp_eq_comp_vert`).
 -/
@@ -62,17 +58,6 @@ theorem preimage_inclusion_singleton {X : Type*} [TopologicalSpace X] {s t : Set
 theorem preimage_prodSwap_singleton {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     (x : X) (y : Y) : (prodSwap : C(X × Y, Y × X)) ⁻¹' {(y, x)} = {(x, y)} :=
   Set.ext fun _ ↦ Prod.swap_injective.eq_iff (b := (x, y))
-
-/-- The first projection, as a continuous map, sends the preimage of `s` under `Prod.fst` to `s`. -/
-theorem mapsTo_fst_preimage {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] (s : Set X) :
-    Set.MapsTo (fst : C(X × Y, X)) (Prod.fst ⁻¹' s) s :=
-  fun _ h ↦ h
-
-/-- The second projection, as a continuous map, sends the preimage of `t` under `Prod.snd` to
-`t`. -/
-theorem mapsTo_snd_preimage {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] (t : Set Y) :
-    Set.MapsTo (snd : C(X × Y, Y)) (Prod.snd ⁻¹' t) t :=
-  fun _ h ↦ h
 
 /-! ### Pasting commutative squares -/
 
