@@ -31,6 +31,9 @@ a stopping time bounded by `N`: it is the value of the stopping problem.
 
 ## Main results
 
+* `TauCeti.optimalStoppingTime_apply_eq_iff`: for `n ≤ N` the first meeting time from `n` is `i`
+  exactly when `i ∈ [n, N]`, the envelope equals the reward at `i`, and it does not at any earlier
+  time from `n` on.
 * `TauCeti.isStoppingTime_optimalStoppingTime`: if `Z k` is `𝓕 k`-strongly measurable for every
   `k ≤ N`, the first meeting time is a stopping time.
 * `TauCeti.condExp_stoppedValue_optimalStoppingTime`: if moreover `Z k` is integrable for every
@@ -111,6 +114,19 @@ theorem optimalStoppingTime_apply_of_ne {ω : Ω} (hω : snellEnvelope μ 𝓕 Z
   rw [optimalStoppingTime_apply, optimalStoppingTime_apply,
     hittingBtwn_succ_of_notMem (u := fun k ω ↦ snellEnvelope μ 𝓕 Z N k ω - Z k ω) (ω := ω)
       (by simpa [sub_eq_zero] using hω)]
+
+/-- Up to the horizon, the first meeting time from `n` is `i` exactly when `n ≤ i ≤ N`, the Snell
+envelope at `i` equals the reward, and it differs from the reward at every time in `[n, i)`. -/
+theorem optimalStoppingTime_apply_eq_iff (hn : n ≤ N) {i : ℕ} {ω : Ω} :
+    optimalStoppingTime μ 𝓕 Z N n ω = i ↔
+      i ∈ Set.Icc n N ∧ snellEnvelope μ 𝓕 Z N i ω = Z i ω ∧
+        ∀ j ∈ Set.Ico n i, snellEnvelope μ 𝓕 Z N j ω ≠ Z j ω := by
+  rw [optimalStoppingTime_apply, Nat.cast_inj, Function.hittingBtwn_eq_iff hn]
+  simp only [Set.mem_singleton_iff, sub_eq_zero, ne_eq]
+  refine and_congr_right fun hi ↦ and_congr_left fun _ ↦ ⟨fun h ↦ ?_, fun h _ ↦ h⟩
+  rcases hi.2.lt_or_eq with hiN | rfl
+  · exact h hiN
+  · rw [snellEnvelope_self]
 
 /-- The Snell envelope equals the reward at the first meeting time. -/
 theorem stoppedValue_snellEnvelope_optimalStoppingTime :
