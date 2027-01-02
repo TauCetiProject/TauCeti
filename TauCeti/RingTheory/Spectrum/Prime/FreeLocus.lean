@@ -76,6 +76,8 @@ inverting a single non-zero-divisor: its basis over the total ring of fractions 
 * `Module.rankAtStalk_fin_fun`: the free module `R^k` has rank `k` at every prime.
 * `Module.rankAtStalk_eq_finrank_of_isDomain`: over a domain, the rank of a module at every prime
   is its rank over the domain.
+* `Module.rankAtStalk_eq_finrank_of_baseChangeEquiv`: this rank persists under arbitrary
+  base change for finite flat modules.
 * `Module.rankAtStalk_prod_of_subsingleton`: adding a module that vanishes at `p` does not change
   the rank at `p`.
 * `Module.exists_isIdempotentElem_basicOpen_eq_rankAtStalk_preimage`: the locus where the rank of
@@ -479,6 +481,16 @@ theorem rankAtStalk_eq_finrank_of_isDomain {R : Type*} (M : Type*) [CommRing R] 
   (IsLocalization.finrank_eq _ p.asIdeal.primeCompl p.asIdeal.primeCompl_le_nonZeroDivisors).trans
     (IsLocalizedModule.finrank_eq p.asIdeal.primeCompl
       (LocalizedModule.mkLinearMap p.asIdeal.primeCompl M) p.asIdeal.primeCompl_le_nonZeroDivisors)
+
+open scoped TensorProduct in
+/-- A module obtained by base change from a finite flat module over a domain has the
+generic rank of the original module at every prime. -/
+theorem rankAtStalk_eq_finrank_of_baseChangeEquiv {R S M N : Type*} [CommRing R] [IsDomain R]
+    [CommRing S] [Algebra R S] [AddCommGroup M] [Module R M] [Module.Finite R M] [Flat R M]
+    [AddCommGroup N] [Module S N] (e : S ⊗[R] M ≃ₗ[S] N) (p : PrimeSpectrum S) :
+    rankAtStalk N p = finrank R M := by
+  rw [rankAtStalk_eq_of_equiv e.symm, rankAtStalk_baseChange (M := M) p,
+    rankAtStalk_eq_finrank_of_isDomain]
 
 open scoped TensorProduct in
 /-- The rank of a finite flat module at a maximal ideal `P` is the dimension of its reduction

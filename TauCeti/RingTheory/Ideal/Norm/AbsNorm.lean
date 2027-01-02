@@ -126,6 +126,7 @@ nonzero `s`, so the index `Submodule.cardQuot` is multiplicative along this chai
   `Ideal.liesOver_span_absNorm_of_prime`, `Ideal.inertiaDeg_int_eq_one_of_prime_absNorm`: in a
   Dedekind domain, an ideal of prime absolute norm `p` is a nonzero maximal ideal over `p` of
   residue degree one over `ℤ`.
+* `Ideal.charP_residueField_of_prime_absNorm`: its residue field has characteristic `p`.
 * `Ideal.nonempty_ringEquiv_zmod_of_absNorm_eq`,
   `Ideal.isSquare_quotientMk_intCast_iff_of_absNorm_eq`: the residue ring of an ideal of prime
   absolute norm `p` is `ZMod p`, so an integer is a square modulo the ideal exactly when it is a
@@ -611,6 +612,13 @@ theorem ne_bot_of_prime_absNorm (hv : (absNorm v).Prime) : v ≠ ⊥ := by
 /-- In a Dedekind domain, an ideal of prime absolute norm is maximal. -/
 theorem isMaximal_of_prime_absNorm (hv : (absNorm v).Prime) : v.IsMaximal :=
   (isPrime_of_irreducible_absNorm hv).isMaximal (ne_bot_of_prime_absNorm hv)
+
+/-- The residue field at an ideal of prime absolute norm `p` has characteristic `p`. -/
+theorem charP_residueField_of_prime_absNorm [v.IsPrime] (hv : (absNorm v).Prime) :
+    CharP v.ResidueField (absNorm v) :=
+  (CharP.charP_iff_prime_eq_zero hv).mpr <| by
+    rw [← map_natCast (algebraMap S _), algebraMap_residueField_eq_zero]
+    exact absNorm_mem v
 
 /-- An ideal of prime absolute norm `p` lies over the rational prime `p`. -/
 theorem liesOver_span_absNorm_of_prime (hv : (absNorm v).Prime) :

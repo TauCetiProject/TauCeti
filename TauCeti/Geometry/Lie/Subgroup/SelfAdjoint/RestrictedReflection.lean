@@ -113,12 +113,12 @@ theorem reTraceForm_orthogonalNormalizerRepresentation (k : G.orthogonalNormaliz
 
 /-- The reflection in a restricted root `μ`, along the coroot of `μ` for the trace form, lies in the
 restricted Weyl group. -/
-theorem reflection_mem_restrictedWeylGroup {μ : Dual ℝ 𝔞} (hμ0 : μ ≠ 0)
-    (hμ : μ ∈ G.restrictedRoots 𝔞) :
+theorem reflection_mem_restrictedWeylGroup {μ : Dual ℝ 𝔞} (hμ : μ ∈ G.restrictedRoots 𝔞) :
     reflection (LinearMap.BilinForm.apply_coroot
-      (hB := (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic) hμ0) ∈
-        G.restrictedWeylGroup 𝔞 :=
-  LinearMap.BilinForm.reflectionSubgroup_image_coroot_le_iff.1 le_rfl μ hμ0 hμ
+      (hB := (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic)
+      (mem_restrictedRoots_iff_exists.1 hμ).1) ∈ G.restrictedWeylGroup 𝔞 :=
+  LinearMap.BilinForm.reflectionSubgroup_image_coroot_le_iff.1 le_rfl μ
+    (mem_restrictedRoots_iff_exists.1 hμ).1 hμ
 
 /-- Induction for the restricted Weyl group: it is the smallest subgroup containing the reflections
 in the restricted roots. -/

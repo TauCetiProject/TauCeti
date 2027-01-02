@@ -8,6 +8,10 @@ module
 public import TauCeti.Algebra.Lie.HighestWeight.ChevalleyRestriction
 public import TauCeti.Algebra.Lie.Reductive.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.InvariantsProd
+import Mathlib.Algebra.Lie.CartanExists
+import Mathlib.RingTheory.FiniteStability
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Noetherian
+import TauCeti.RingTheory.Flat.TensorProduct
 
 /-!
 # Chevalley's restriction theorem for a reductive Lie algebra
@@ -55,6 +59,15 @@ and any nondegenerate bilinear form on `z(L)`.
   restriction of the invariant corresponding to `y` is `y`.
 * `LieSubalgebra.reductiveLieChevalleyRestrictionIso_symm_tmul`: the inverse on `a ⊗ q` is the
   product of `a` and the invariant of the derived ideal restricting to `q`.
+* `TauCeti.exists_algHom_comp_reductiveCartanRestriction_eq`: an equivariant surjection from `L`
+  onto a reductive subalgebra containing `z(L) ⊕ H` is compatible with the restrictions of the two
+  symmetric algebras to their Cartan subalgebras.
+* `LieSubalgebra.reductiveCartanRestriction_comp_val_injective`: the restriction
+  `S(L)^L → S(z(L)) ⊗ S(H)` is injective if `H` is a splitting Cartan subalgebra of `[L, L]`.
+* `LieSubalgebra.finite_reductiveCartanRestriction_comp_val`: for `K` algebraically closed, this
+  restriction is finite.
+* `TauCeti.SymmetricAlgebra.isNoetherianRing_lieInvariants`: for `K` algebraically closed,
+  `S(L)^L` is a Noetherian ring.
 
 ## References
 
@@ -162,6 +175,103 @@ theorem reductiveCartanRestriction_ι (x : L) :
           (killingCartanProjection H (centerDerivedEquiv K L x).2) := by
   simp [reductiveCartanRestriction_apply]
 
+/-- The restriction of `S(L)` to the Cartan subalgebra `z(L) ⊕ H` is onto. -/
+theorem reductiveCartanRestriction_surjective :
+    Function.Surjective (reductiveCartanRestriction H) :=
+  (Algebra.TensorProduct.map_surjective _ _ Function.surjective_id
+    (lieCartanRestriction_surjective H)).comp <|
+    (AlgEquiv.surjective _).comp <| SymmetricAlgebra.map_surjective K _
+      (centerDerivedEquiv K L).surjective
+
+/-- The restriction to the Cartan subalgebra `z(L) ⊕ H` vanishes on brackets with its elements. -/
+theorem reductiveCartanRestriction_ι_lie_eq_zero {c : L} (hc : derivedSeriesProj K L c ∈ H)
+    (x : L) :
+    reductiveCartanRestriction H (_root_.SymmetricAlgebra.ι K L ⁅c, x⁆) = 0 := by
+  have h : centerDerivedEquiv K L ⁅c, x⁆ =
+      (0, ⁅derivedSeriesProj K L c, derivedSeriesProj K L x⁆) := by
+    rw [LieEquiv.map_lie, derivedSeriesProj_apply, derivedSeriesProj_apply]
+    rw [LieAlgebra.Prod.bracket_apply, trivial_lie_zero]
+  have h0 : killingCartanProjection H ⁅derivedSeriesProj K L c, derivedSeriesProj K L x⁆ = 0 :=
+    killingCartanProjection_eq_zero_iff_mem_span_lie.2 (Submodule.subset_span ⟨⟨_, hc⟩, _, rfl⟩)
+  rw [reductiveCartanRestriction_ι, h, h0]
+  simp
+
+section Subalgebra
+
+variable {H} {S : LieSubalgebra K L} [HasCentralRadical K S]
+  {H' : LieSubalgebra K (derivedSeries K S 1)} [H'.IsCartanSubalgebra]
+
+/-- Let `p : L → S` be an `S`-equivariant linear map to a subalgebra `S` containing the Cartan
+subalgebra `z(L) ⊕ H` of `L`, and `H'` a Cartan subalgebra of `[S, S]` such that `z(S) ⊕ H'`
+contains `z(L) ⊕ H`. Then `p` followed by the restriction to `z(S) ⊕ H'` vanishes on the elements
+of `[L, L]` on which the projection to `H` does. -/
+private theorem reductiveCartanRestriction_ι_eq_zero_of_killingCartanProjection_eq_zero
+    (hS : H.comap (derivedSeriesProj K L) ≤ S)
+    (hH' : (H.comap (derivedSeriesProj K L)).comap S.incl ≤ H'.comap (derivedSeriesProj K S))
+    {p : L →ₗ[K] S} (hpl : ∀ (s : S) (x : L), p ⁅(s : L), x⁆ = ⁅s, p x⁆)
+    {d : derivedSeries K L 1} (hd : killingCartanProjection H d = 0) :
+    reductiveCartanRestriction H' (_root_.SymmetricAlgebra.ι K S (p d)) = 0 := by
+  replace hd := killingCartanProjection_eq_zero_iff_mem_span_lie.1 hd
+  induction hd using Submodule.span_induction with
+  | mem _ hx =>
+    obtain ⟨c, d, rfl⟩ := hx
+    have hc : ((c : derivedSeries K L 1) : L) ∈ H.comap (derivedSeriesProj K L) := by
+      rw [LieSubalgebra.mem_comap, derivedSeriesProj_derivedSeries]
+      exact c.property
+    rw [LieIdeal.coe_bracket_of_module, LieSubmodule.coe_bracket, hpl ⟨_, hS hc⟩]
+    exact reductiveCartanRestriction_ι_lie_eq_zero H' (hH' hc) (p d)
+  | zero => simp
+  | add x y _ _ hx hy => rw [LieSubmodule.coe_add, map_add, map_add, map_add, hx, hy, add_zero]
+  | smul r x _ hx => rw [LieSubmodule.coe_smul, map_smul, map_smul, map_smul, hx, smul_zero]
+
+variable (H H') in
+/-- **Compatibility of the restrictions to a common Cartan subalgebra.** Let `S` be a reductive
+subalgebra of `L` containing the Cartan subalgebra `z(L) ⊕ H` of `L`, and `H'` a Cartan subalgebra
+of `[S, S]` such that `z(S) ⊕ H'` contains `z(L) ⊕ H`. For an `S`-equivariant linear surjection
+`p : L → S`, the restrictions of `S(L)` and `S(S)` to the Cartan subalgebras are intertwined by
+`S(p) : S(L) → S(S)` and a surjective algebra homomorphism. -/
+theorem exists_algHom_comp_reductiveCartanRestriction_eq
+    (hS : H.comap (derivedSeriesProj K L) ≤ S)
+    (hH' : (H.comap (derivedSeriesProj K L)).comap S.incl ≤ H'.comap (derivedSeriesProj K S))
+    (p : L →ₗ[K] S) (hp : Function.Surjective p)
+    (hpl : ∀ (s : S) (x : L), p ⁅(s : L), x⁆ = ⁅s, p x⁆) :
+    ∃ θ : _root_.SymmetricAlgebra K (center K L) ⊗[K] _root_.SymmetricAlgebra K H →ₐ[K]
+        _root_.SymmetricAlgebra K (center K S) ⊗[K] _root_.SymmetricAlgebra K H',
+      Function.Surjective θ ∧ θ.comp (reductiveCartanRestriction H) =
+        (reductiveCartanRestriction H').comp (_root_.SymmetricAlgebra.map K p) := by
+  let j : center K L × H →ₗ[K] L := (center K L).toSubmodule.subtype.coprod
+    ((derivedSeries K L 1).toSubmodule.subtype ∘ₗ H.incl.toLinearMap)
+  let ρ := (reductiveCartanRestriction H').comp (_root_.SymmetricAlgebra.map K p)
+  let θ := (ρ.comp (_root_.SymmetricAlgebra.map K j)).comp
+    (_root_.SymmetricAlgebra.prodEquiv K (center K L) H).symm.toAlgHom
+  have hθ (z : center K L) (c : H) : θ (_root_.SymmetricAlgebra.ι K _ z ⊗ₜ 1 +
+      1 ⊗ₜ _root_.SymmetricAlgebra.ι K _ c) =
+      ρ (_root_.SymmetricAlgebra.ι K L ((z : L) + ((c : derivedSeries K L 1) : L))) := by
+    rw [← _root_.SymmetricAlgebra.prodEquiv_ι (R := K) (M := center K L) (N := H) (z, c)]
+    simp [θ, j]
+  have hcomp : θ.comp (reductiveCartanRestriction H) = ρ := by
+    refine _root_.SymmetricAlgebra.algHom_ext (LinearMap.ext fun x ↦ ?_)
+    let c := killingCartanProjection H (derivedSeriesProj K L x)
+    have hd : killingCartanProjection H (derivedSeriesProj K L x - c) = 0 := by
+      rw [map_sub, killingCartanProjection_coe, sub_self]
+    have hx : x = ((centerDerivedEquiv K L x).1 + ((c : derivedSeries K L 1) : L)) +
+        ((derivedSeriesProj K L x - c : derivedSeries K L 1) : L) := by
+      conv_lhs => rw [← centerDerivedEquiv_fst_add_derivedSeriesProj K L x]
+      rw [LieSubmodule.coe_sub]
+      abel
+    have h : ρ (_root_.SymmetricAlgebra.ι K L x) = ρ (_root_.SymmetricAlgebra.ι K L
+        ((centerDerivedEquiv K L x).1 + ((c : derivedSeries K L 1) : L))) := by
+      conv_lhs => rw [hx, map_add, map_add]
+      rw [add_eq_left, AlgHom.comp_apply, _root_.SymmetricAlgebra.map_apply_ι]
+      exact reductiveCartanRestriction_ι_eq_zero_of_killingCartanProjection_eq_zero hS hH' hpl hd
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.coe_ofClass, LinearMap.coe_ofClass,
+      AlgHom.comp_apply, reductiveCartanRestriction_ι, ← derivedSeriesProj_apply, hθ, h]
+  refine ⟨θ, Function.Surjective.of_comp (g := reductiveCartanRestriction H) ?_, hcomp⟩
+  rw [← AlgHom.coe_comp, hcomp, AlgHom.coe_comp]
+  exact (reductiveCartanRestriction_surjective H').comp (SymmetricAlgebra.map_surjective K p hp)
+
+end Subalgebra
+
 end TauCeti
 
 namespace LieSubalgebra
@@ -170,7 +280,27 @@ open LieAlgebra TauCeti TauCeti.SymmetricAlgebra
 
 variable {K : Type*} [Field K] [CharZero K]
   {L : Type*} [LieRing L] [LieAlgebra K L] [FiniteDimensional K L] [HasCentralRadical K L]
-  (H : LieSubalgebra K (derivedSeries K L 1)) [H.IsCartanSubalgebra] [IsAlgClosed K]
+  (H : LieSubalgebra K (derivedSeries K L 1)) [H.IsCartanSubalgebra]
+
+/-- **The restriction to a Cartan subalgebra is injective on the invariants** of a reductive Lie
+algebra over a field of characteristic zero, for a splitting Cartan subalgebra `H` of `[L, L]`. -/
+theorem reductiveCartanRestriction_comp_val_injective
+    [LieModule.IsTriangularizable K H (derivedSeries K L 1)] :
+    Function.Injective ((reductiveCartanRestriction H).comp (lieInvariants K L L).val) := by
+  have h : (reductiveCartanRestriction H).comp (lieInvariants K L L).val =
+      (Algebra.TensorProduct.map (AlgHom.id K _) ((lieCartanRestriction H).comp
+        (lieInvariants K (derivedSeries K L 1) (derivedSeries K L 1)).val)).comp
+          (reductiveLieInvariantsEquiv K L).toAlgHom := by
+    refine AlgHom.ext fun p ↦ ?_
+    rw [AlgHom.comp_apply, Subalgebra.val_apply, reductiveCartanRestriction_apply,
+      ← map_val_reductiveLieInvariantsEquiv_apply, ← AlgHom.comp_apply,
+      ← Algebra.TensorProduct.map_id_comp, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply]
+  rw [h, AlgHom.coe_comp]
+  exact (Algebra.TensorProduct.map_injective_of_flat_flat _ _ Function.injective_id
+    fun p q hpq ↦ Subtype.ext (lieCartanRestriction_injOn_lieInvariants H p.property q.property
+      hpq)).comp (reductiveLieInvariantsEquiv K L).injective
+
+variable [IsAlgClosed K]
 
 /-- **Chevalley's restriction isomorphism of a reductive Lie algebra**,
 `S(L)^L ≃ₐ S(z(L)) ⊗ S(H)^W`: `reductiveLieInvariantsEquiv` followed by the identity of `S(z(L))`
@@ -227,4 +357,43 @@ theorem reductiveLieChevalleyRestrictionIso_symm_tmul
             _root_.SymmetricAlgebra K (derivedSeries K L 1)) := by
   simp [reductiveLieChevalleyRestrictionIso]
 
+/-- The restriction to `S(z(L)) ⊗ S(H)` of the invariants is Chevalley's restriction isomorphism
+followed by the inclusion of `S(z(L)) ⊗ S(H)^W`. -/
+theorem reductiveCartanRestriction_comp_val :
+    (reductiveCartanRestriction H).comp (lieInvariants K L L).val =
+      (Algebra.TensorProduct.map (AlgHom.id K _) (linearInvariants H).val).comp
+        H.reductiveLieChevalleyRestrictionIso.toAlgHom :=
+  AlgHom.ext fun p ↦ by simp
+
+/-- **The functions on a Cartan subalgebra are finite over the invariants** of a reductive Lie
+algebra over an algebraically closed field of characteristic zero: `S(z(L)) ⊗ S(H)` is a finite
+module over `S(L)^L`, through the restriction. -/
+theorem finite_reductiveCartanRestriction_comp_val :
+    ((reductiveCartanRestriction H).comp (lieInvariants K L L).val).Finite := by
+  rw [reductiveCartanRestriction_comp_val]
+  have hW : (linearInvariants H).val.Finite :=
+    RingHom.finite_algebraMap.2 (inferInstanceAs (Module.Finite (linearInvariants H) _))
+  exact (RingHom.Finite.tensorProductMap (AlgHom.Finite.id K _) hW).comp
+      H.reductiveLieChevalleyRestrictionIso.toRingEquiv.finite
+
 end LieSubalgebra
+
+namespace TauCeti.SymmetricAlgebra
+
+open LieAlgebra
+
+/-- **The invariants of a reductive Lie algebra are a Noetherian ring**, over an algebraically
+closed field of characteristic zero. -/
+instance isNoetherianRing_lieInvariants {K L : Type*} [Field K] [CharZero K] [IsAlgClosed K]
+    [LieRing L] [LieAlgebra K L] [FiniteDimensional K L] [HasCentralRadical K L] :
+    IsNoetherianRing (lieInvariants K L L) := by
+  obtain ⟨H, _⟩ := exists_isCartanSubalgebra_engel K (derivedSeries K L 1)
+  have : Algebra.FiniteType (_root_.SymmetricAlgebra K (center K L))
+      (_root_.SymmetricAlgebra K (center K L) ⊗[K]
+        linearInvariants (LieSubalgebra.engel K H)) := Algebra.FiniteType.baseChange _
+  have := Algebra.FiniteType.isNoetherianRing (_root_.SymmetricAlgebra K (center K L))
+    (_root_.SymmetricAlgebra K (center K L) ⊗[K] linearInvariants (LieSubalgebra.engel K H))
+  exact isNoetherianRing_of_ringEquiv _
+    (LieSubalgebra.engel K H).reductiveLieChevalleyRestrictionIso.symm.toRingEquiv
+
+end TauCeti.SymmetricAlgebra
