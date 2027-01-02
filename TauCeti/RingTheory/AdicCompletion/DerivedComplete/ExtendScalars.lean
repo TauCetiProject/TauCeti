@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.BaseChange
-public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Completion
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Completion.Basic
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
 

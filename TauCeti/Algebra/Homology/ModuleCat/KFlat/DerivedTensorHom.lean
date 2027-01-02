@@ -11,7 +11,8 @@ public import TauCeti.Algebra.Homology.LinearHomComplex.Curry
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.DerivabilityStructure
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.Resolution
 public import TauCeti.Algebra.Homology.ModuleCat.KInjective
-public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Basic
+public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Monoidal
+import TauCeti.CategoryTheory.Monoidal.Closed.TensorRight
 
 /-!
 # The derived tensor–Hom adjunction for modules
@@ -47,6 +48,8 @@ K-injective replacement of `L`, precomposition identifies `Hom(P, I)` with `RHom
   K-injective replacement of `L`.
 * `TauCeti.derivedTensorHomAdj`: the derived tensor–Hom adjunction `T(-, L) ⊣ RHom_A(L, -)`, built
   from a chosen such model.
+* `TauCeti.tensorLeftDerivedHomAdj`: the adjunction `L ⊗ - ⊣ RHom_A(L, -)` for the tensor product of
+  the monoidal category `D(A)`.
 
 ## Main results
 
@@ -57,6 +60,8 @@ K-injective replacement of `L`, precomposition identifies `Hom(P, I)` with `RHom
 * `TauCeti.derivedTensorHomAdjOfIsKFlat_homEquiv` and
   `TauCeti.derivedTensorHomAdjOfQuasiIso_homEquiv`: the bijections of these adjunctions, in terms
   of currying on homotopy categories.
+* `TauCeti.tensorLeftDerivedHomAdj_homEquiv`: the bijection of `TauCeti.tensorLeftDerivedHomAdj`, in
+  terms of that of `TauCeti.derivedTensorHomAdj`.
 
 ## References
 
@@ -76,6 +81,8 @@ universe w u
 namespace TauCeti
 
 variable {A : Type u} [CommRing A] [HasDerivedCategory.{w} (ModuleCat.{u} A)]
+
+section LeftDerivedBifunctor
 
 variable (T : DerivedCategory (ModuleCat.{u} A) ⥤ DerivedCategory (ModuleCat.{u} A) ⥤
     DerivedCategory (ModuleCat.{u} A))
@@ -185,5 +192,31 @@ and `M`. No boundedness or perfectness of `L` is assumed. -/
 theorem nonempty_derivedTensorHomAdj (L : DerivedCategory (ModuleCat.{u} A)) :
     Nonempty (T.flip.obj L ⊣ (derivedHom A (ModuleCat.{u} A)).obj (op L)) :=
   ⟨derivedTensorHomAdj T α L⟩
+
+end LeftDerivedBifunctor
+
+/-- **The tensor–Hom adjunction of the monoidal category `D(A)`.** For every `L` in `D(A)`, the
+functor `K ↦ L ⊗ K` is left adjoint to the derived Hom functor `M ↦ RHom_A(L, M)`. It is
+`derivedTensorHomAdj`, transported along the comparison of the derived tensor product with the
+tensor product of `D(A)` (`derivedTensorIsoCurriedTensor`) and along the braiding by
+`CategoryTheory.Adjunction.closedOfIsoTensorRight`. -/
+def tensorLeftDerivedHomAdj (L : DerivedCategory (ModuleCat.{u} A)) :
+    tensorLeft L ⊣ (derivedHom A (ModuleCat.{u} A)).obj (op L) :=
+  ((derivedTensorHomAdj (derivedTensor (ModuleCat.{u} A)) (derivedTensorCounit _)
+    L).closedOfIsoTensorRight (((flipFunctor _ _ _).mapIso
+      (derivedTensorIsoCurriedTensor (ModuleCat.{u} A))).app L)).adj
+
+/-- The bijection of `tensorLeftDerivedHomAdj` is that of `derivedTensorHomAdj`, after composition
+with the comparison `derivedTensorIsoCurriedTensor` and the braiding `X ⊗ L ≅ L ⊗ X`. -/
+lemma tensorLeftDerivedHomAdj_homEquiv (L X Y : DerivedCategory (ModuleCat.{u} A))
+    (f : L ⊗ X ⟶ Y) :
+    (tensorLeftDerivedHomAdj L).homEquiv X Y f =
+      (derivedTensorHomAdj (derivedTensor (ModuleCat.{u} A)) (derivedTensorCounit _) L).homEquiv X Y
+        (((derivedTensorIsoCurriedTensor (ModuleCat.{u} A)).hom.app X).app L ≫
+          (β_ X L).hom ≫ f) := by
+  rw [SymmetricCategory.braiding_swap_eq_inv_braiding L X]
+  exact (derivedTensorHomAdj (derivedTensor (ModuleCat.{u} A)) (derivedTensorCounit _)
+    L).curry_closedOfIsoTensorRight (((flipFunctor _ _ _).mapIso
+      (derivedTensorIsoCurriedTensor (ModuleCat.{u} A))).app L) f
 
 end TauCeti
