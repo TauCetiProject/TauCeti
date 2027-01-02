@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Set.Card
+public import TauCeti.Analysis.Convex.Exposed.Face
 public import TauCeti.Analysis.Convex.Polyhedron.Facet
 import TauCeti.Analysis.Convex.Exposed
 import TauCeti.Analysis.Convex.Exposed.Ridge
@@ -15,7 +16,8 @@ import TauCeti.LinearAlgebra.Dual.Lemmas
 # Exposed facets at a polyhedral ridge
 
 The polyhedra in this file have finite-dimensional affine hull. In such a polyhedron an exposed
-facet can separate a nonempty exposed face from any point of the polyhedron outside that face.
+facet can separate a nonempty exposed face from any point of the polyhedron outside that face; in
+particular every nonempty proper exposed face lies in a facet (`IsExposed.exists_isFacet_superset`).
 Applied to a facet of a facet, this supplies the second incident facet. No third facet contains the
 ridge (`IsExposed.encard_setOf_facet_containing_le_two`), so a nonempty exposed face of codimension
 two lies in exactly two facets (`IsExposed.ncard_setOf_facet_containing_eq_two`). The arguments use
@@ -53,6 +55,15 @@ theorem exists_facet_containing_of_notMem [FiniteDimensional ℝ (vectorSpan ℝ
   refine ⟨_, hG, ?_, fun z hz => ⟨hF.subset hz, (hzero j).mp hjx z hz⟩, fun hz => hjy hz.2⟩
   rw [hspan, inf_comm]
   exact Module.Dual.finrank_ker_inf_add_one hnonzero
+
+/-- A nonempty proper exposed face of a polyhedron with finite-dimensional affine hull lies in a
+facet. -/
+theorem exists_isFacet_superset [FiniteDimensional ℝ (vectorSpan ℝ P)]
+    (hF : IsExposed ℝ P F) (hP : TauCeti.IsConvexPolyhedron P) (hne : F.Nonempty) (hFP : F ≠ P) :
+    ∃ G, IsFacet P G ∧ F ⊆ G := by
+  obtain ⟨y, hy, hyF⟩ := not_subset.mp fun h => hFP (hF.subset.antisymm h)
+  obtain ⟨G, hG, hd, hFG, -⟩ := hF.exists_facet_containing_of_notMem hP hne hy hyF
+  exact ⟨G, ⟨hG, hne.mono hFG, hd⟩, hFG⟩
 
 /-- In a polyhedron with finite-dimensional affine hull, a nonempty facet of an exposed facet is
 the intersection of that facet with a different exposed facet of the polyhedron. -/

@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Exposed
+public import Mathlib.Analysis.Convex.Hull
+public import Mathlib.Data.Set.Card
+public import Mathlib.LinearAlgebra.AffineSpace.Independent
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.Topology.Algebra.Ring.Real
+import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import TauCeti.Analysis.Convex.Exposed
 
 /-!
@@ -19,15 +23,20 @@ intersections as meets.
 
 The *rank* of a face is its dimension plus one, and the rank of the empty face is `0`
 (`Set.faceRank`). It increases strictly along strict inclusions of faces when the affine hull of
-`P` is finite-dimensional. Neither the poset nor the rank requires `P` to be convex.
+`P` is finite-dimensional. A simplex, the convex hull of a finite affinely independent set, has
+rank the number of its vertices. A *facet* of `P` is a nonempty face of dimension one less than
+`P` (`Set.IsFacet`). Neither the poset, nor the rank, nor facets require `P` to be convex.
 
 ## Main definitions
 
 * `Set.Face P`: the poset of faces of `P`.
 * `Set.faceRank F`: the rank of a face, `0` for `∅` and `dim F + 1` otherwise.
+* `Set.IsFacet P F`: `F` is a facet of `P`.
 
 ## Main results
 
+* `AffineIndependent.faceRank_convexHull`: the rank of a simplex is its number of vertices.
+* `Set.IsFacet.faceRank_add_one`: a facet has rank one less than the whole set.
 * `IsExposed.faceRank_lt`: a proper face of a set with finite-dimensional affine hull has smaller
   rank than the whole set.
 * `Set.faceRank_strictMono`: the rank is strictly monotone on the faces of such a set.
@@ -87,6 +96,22 @@ theorem faceRank_eq_one_iff [FiniteDimensional ℝ (vectorSpan ℝ F)] :
     vectorSpan_eq_bot_iff_subsingleton] at h
   exact exists_eq_singleton_iff_nonempty_subsingleton.mpr ⟨hne, h⟩
 
+/-- The rank of a simplex, the convex hull of a finite affinely independent set, is the number of
+its vertices. -/
+theorem _root_.AffineIndependent.faceRank_convexHull {s : Set E}
+    (hs : AffineIndependent ℝ ((↑) : s → E)) (hfin : s.Finite) :
+    faceRank (convexHull ℝ s) = s.ncard := by
+  rcases s.eq_empty_or_nonempty with rfl | hne
+  · simp
+  have := hfin.fintype
+  have hpos : 0 < s.ncard := (ncard_pos hfin).mpr hne
+  have hcard : Fintype.card s = (s.ncard - 1) + 1 := by
+    rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq, Nat.sub_add_cancel hpos]
+  have hrank := hs.finrank_vectorSpan hcard
+  rw [Subtype.range_coe] at hrank
+  rw [(convexHull_nonempty_iff.mpr hne).faceRank_eq, ← direction_affineSpan,
+    affineSpan_convexHull, direction_affineSpan, hrank, Nat.sub_add_cancel hpos]
+
 end Rank
 
 section Face
@@ -121,6 +146,27 @@ theorem coe_bot : ((⊥ : Face P) : Set E) = ∅ := (rfl)
 theorem coe_inf (F G : Face P) : ((F ⊓ G : Face P) : Set E) = (F : Set E) ∩ G := (rfl)
 
 end Face
+
+/-- A **facet** of a set `P`: a nonempty face of `P` whose dimension is one less than that of `P`.
+The empty set and a point have no facets. -/
+structure IsFacet (P F : Set E) : Prop where
+  /-- A facet is a face. -/
+  isExposed : IsExposed ℝ P F
+  /-- A facet is nonempty. -/
+  nonempty : F.Nonempty
+  /-- A facet has codimension one. -/
+  finrank_vectorSpan_add_one : finrank ℝ (vectorSpan ℝ F) + 1 = finrank ℝ (vectorSpan ℝ P)
+
+/-- A facet is a nonempty face of codimension one. -/
+theorem isFacet_iff : IsFacet P F ↔ IsExposed ℝ P F ∧ F.Nonempty ∧
+    finrank ℝ (vectorSpan ℝ F) + 1 = finrank ℝ (vectorSpan ℝ P) :=
+  ⟨fun h => ⟨h.isExposed, h.nonempty, h.finrank_vectorSpan_add_one⟩,
+    fun ⟨h₁, h₂, h₃⟩ => ⟨h₁, h₂, h₃⟩⟩
+
+/-- A facet has rank one less than the whole set. -/
+theorem IsFacet.faceRank_add_one (h : IsFacet P F) : faceRank F + 1 = faceRank P := by
+  rw [h.nonempty.faceRank_eq, (h.nonempty.mono h.isExposed.subset).faceRank_eq,
+    h.finrank_vectorSpan_add_one]
 
 /-- A proper face of a set with finite-dimensional affine hull has smaller rank than the whole
 set. -/
