@@ -84,8 +84,6 @@ end TauCeti.FDHilbertCat
 
 namespace CategoryTheory.Functor
 
-open Functor.LaxMonoidal Functor.OplaxMonoidal
-
 variable {C : Type u₁} [Category.{v₁} C] [Preadditive C] [CategoryTheory.Linear ℂ C]
   [DaggerCategory C] [DaggerPreadditive C] [DaggerLinear ℂ C]
   [∀ X Y : C, Norm (X ⟶ Y)] [CStarCategory C] [MonoidalCategory C]
@@ -100,19 +98,11 @@ theorem finrank_obj_le_norm_coevaluation_mul_norm_evaluation (X Y : C) [ExactPai
   -- A unitary lax monoidal structure is strong.
   let := Functor.Monoidal.ofLaxMonoidal F
   let := F.mapExactPairing X Y
-  have hδ : IsUnitary (δ F X Y) := by simpa using (isUnitary_μ F X Y).dagger
-  have hη' : IsUnitary (η F) := by simpa using (isUnitary_ε F).dagger
-  -- The cups of the image pairing are the images of the cups up to unitary comparisons.
-  have hη : ‖η_ (F.obj X) (F.obj Y)‖ = ‖F.map (η_ X Y)‖ := by
-    rw [mapExactPairing_coevaluation, (isUnitary_ε F).norm_comp_left, hδ.norm_comp_right]
-  have hε : ‖ε_ (F.obj X) (F.obj Y)‖ = ‖F.map (ε_ X Y)‖ := by
-    rw [mapExactPairing_evaluation, (isUnitary_μ F Y X).norm_comp_left, hη'.norm_comp_right]
   calc (finrank ℂ (F.obj X) : ℝ) ≤ ‖η_ (F.obj X) (F.obj Y)‖ * ‖ε_ (F.obj X) (F.obj Y)‖ :=
         FDHilbertCat.finrank_le_norm_coevaluation_mul_norm_evaluation _ _
     _ ≤ ‖η_ X Y‖ * ‖ε_ X Y‖ := by
-        rw [hη, hε]
-        exact mul_le_mul (F.norm_map_le _) (F.norm_map_le _) (norm_nonneg _)
-          (CStarCategory.norm_nonneg _)
+        simpa using mul_le_mul (F.norm_map_le (η_ X Y)) (F.norm_map_le (ε_ X Y))
+          (norm_nonneg _) (CStarCategory.norm_nonneg _)
 
 /-- A complex-linear dagger functor to finite-dimensional Hilbert spaces with a unitary monoidal
 structure, such as a unitary fiber functor, bounds the Hilbert dimension of the image of `X` by the
