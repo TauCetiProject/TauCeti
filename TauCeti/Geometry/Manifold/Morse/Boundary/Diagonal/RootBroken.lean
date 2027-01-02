@@ -89,8 +89,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   [arXiv:1611.07916](https://arxiv.org/abs/1611.07916), §§1–5 and Appendix A (Y-flow lines, the
   boundary of their one-dimensional moduli spaces and its orientation).
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.3 (orientations of the spaces of trajectories and of their
-  broken ends).
+  pseudoholomorphic curves)*, 2002, §2.2 (orientations of the spaces of trajectories) and §2.3
+  (orientations of their broken ends).
 -/
 
 public section

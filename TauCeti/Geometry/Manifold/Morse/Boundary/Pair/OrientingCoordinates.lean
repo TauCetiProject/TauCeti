@@ -75,8 +75,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 ## References
 
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.3 (orientations of the moduli spaces) and §4.1
-  (continuation maps).
+  pseudoholomorphic curves)*, 2002, §2.2 (orientations of the moduli spaces) and §4.1 (continuation
+  maps).
 * J. Milnor, *Topology from the Differentiable Viewpoint*, University Press of Virginia, 1965,
   §5 (oriented one-manifolds and the signed count of their boundary points).
 -/

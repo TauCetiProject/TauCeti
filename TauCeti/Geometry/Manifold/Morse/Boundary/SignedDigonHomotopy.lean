@@ -140,9 +140,9 @@ In the namespace `TauCeti.IsContinuationFamily`:
 ## References
 
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.3 (orientations and signs) and §4.2 (homotopic
-  continuations give chain homotopic continuation maps, by counting index `-1` trajectories in a
-  one-parameter family).
+  pseudoholomorphic curves)*, 2002, §2.2 (orientations and signs) and §4.2 (homotopic continuations
+  give chain homotopic continuation maps, by counting index `-1` trajectories in a one-parameter
+  family).
 * M. Audin and M. Damian, *Morse Theory and Floer Homology*, Springer Universitext, 2014,
   Chapter 6 (invariance of Morse homology by continuation).
 -/

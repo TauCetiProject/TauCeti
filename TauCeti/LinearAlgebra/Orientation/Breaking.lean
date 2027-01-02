@@ -106,8 +106,8 @@ trajectory of `X₁` from `b` to `r`, by the product of their signs
 ## References
 
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, Section 2.3 (orientations of the spaces of trajectories and
-  the boundary of the compactified space of index-two trajectories).
+  pseudoholomorphic curves)*, 2002, Section 2.2 (orientations of the spaces of trajectories) and
+  Section 2.3 (the boundary of the compactified space of index-two trajectories).
 -/
 
 public section

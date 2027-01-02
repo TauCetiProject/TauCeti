@@ -93,8 +93,8 @@ the identity of the constant one:
 ## References
 
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.3 (orientations of the descending manifolds and the signs
-  of flow lines) and §3, Exercise 2 (the Morse complex of a product).
+  pseudoholomorphic curves)*, 2002, §2.2 (orientations of the descending manifolds and the signs of
+  flow lines) and §3, Exercise 2 (the Morse complex of a product).
 -/
 
 public section

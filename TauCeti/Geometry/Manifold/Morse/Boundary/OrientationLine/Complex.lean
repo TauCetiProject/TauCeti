@@ -77,8 +77,7 @@ data is one of its presentations.
 ## References
 
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.3 (the Morse complex over `ℤ` and its independence of the
-  orientations).
+  pseudoholomorphic curves)*, 2002, §2.4 (the Morse complex over `ℤ`).
 * M. Audin and M. Damian, *Morse Theory and Floer Homology*, Springer Universitext, 2014,
   Chapter 4 (the Morse complex with integer coefficients).
 -/

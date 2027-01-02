@@ -81,7 +81,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   [arXiv:1611.07916](https://arxiv.org/abs/1611.07916), §§1–5 and Appendix A (Y-flow lines, their
   orientations, and the boundary of their one-dimensional moduli spaces).
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.3 (orientations of the moduli spaces).
+  pseudoholomorphic curves)*, 2002, §2.2 (orientations of the moduli spaces).
 * J. Milnor, *Topology from the Differentiable Viewpoint*, University Press of Virginia, 1965,
   §5 (oriented one-manifolds and the signed count of their boundary points).
 -/
