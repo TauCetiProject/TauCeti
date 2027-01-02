@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
-public import TauCeti.Topology.FilledIn
+public import TauCeti.Topology.FilledIn.Basic
 import Mathlib.Analysis.LocallyConvex.WithSeminorms
 import Mathlib.Analysis.Normed.Module.Convex
 
@@ -73,7 +73,7 @@ theorem isRungeCompactPair_empty_right {Ω : Set ℂ} :
     IsRungeCompactPair Ω ∅ ↔ IsOpen Ω := by
   refine ⟨fun h => h.isOpen, fun hΩ => ⟨hΩ, isCompact_empty, empty_subset Ω, ?_⟩⟩
   rw [isFilledIn_iff_forall_mem_filledHull_sdiff_not_connectedComponentIn_subset
-    isClosed_empty hΩ (empty_subset Ω),
+    (hΩ.sdiff isClosed_empty) (empty_subset Ω),
     filledHull_eq_self (by simpa using isPreconnected_univ)
       (by simpa using NormedSpace.unbounded_univ ℂ ℂ)]
   simp

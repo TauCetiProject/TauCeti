@@ -150,7 +150,7 @@ theorem holomorphicHull_eq_fill {Ω K : Set ℂ}
   set Ktilde : Set ℂ := fillIn Ω K
   by_contra hzKt
   -- Step 1: Adjoin `z ∉ Ktilde` to the filled compact set `Ktilde`, preserving Runge's condition.
-  have hKt_cpt : IsCompact Ktilde := hK.fillIn hΩ
+  have hKt_cpt : IsCompact Ktilde := hK.fillIn (hΩ.sdiff hK.isClosed)
   have hRunge₁ : IsRungeCompactPair Ω (insert z Ktilde) :=
     isRungeCompactPair_iff.mpr ⟨hΩ, hKt_cpt.insert z,
       insert_subset_iff.mpr ⟨holomorphicHull_subset_left _ _ hz, fillIn_subset hKΩ⟩,
@@ -252,7 +252,7 @@ theorem _root_.IsCompact.isConnected_compl_iff_forall_differentiableOn_exists_po
       ∀ f : ℂ → ℂ, DifferentiableOn ℂ f U →
         ∀ ε > 0, ∃ p : Polynomial ℂ, ∀ z ∈ K, ‖f z - p.eval z‖ < ε := by
   rw [← filledHull_eq_self_iff_isConnected_compl Complex.one_lt_rank_real_complex hK.isBounded,
-    ← isFilledIn_univ_iff hK.isClosed]
+    ← isFilledIn_univ_iff]
   refine ⟨fun hfill U hU hKU f hf ε hε =>
     hfill.exists_polynomial_norm_sub_lt hK hU hKU hf hε, fun h => ?_⟩
   exact ((isRungeCompactPair_iff_approximation isOpen_univ hK (subset_univ K)).mpr
