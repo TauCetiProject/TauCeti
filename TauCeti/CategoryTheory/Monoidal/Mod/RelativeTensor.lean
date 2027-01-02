@@ -116,7 +116,7 @@ variable (A B) in
 `B`-modules: Mathlib's postcomposition functor `Bicategory.postcomposing` of the bicategory of
 bimodules `Bimod.monBicategory`, transported along the identification of right modules with
 bimodules over the trivial monoid. -/
-noncomputable def rightModTensorFunctor :
+@[expose] noncomputable def rightModTensorFunctor :
     Bimod A B ⥤ Mod Cᴹᵒᵖ (mop A.X) ⥤ Mod Cᴹᵒᵖ (mop B.X) :=
   @Bicategory.postcomposing _ monBicategory (Mon.mk (𝟙_ C)) A B ⋙
     (Functor.whiskeringLeft _ _ _).obj (ofRightMod A) ⋙
@@ -226,7 +226,7 @@ variable (V : Bimod A B) (W : Bimod B D)
 `(M ⊗_A V) ⊗_B W ≅ M ⊗_A (V ⊗_B W)` induced by the associator of `C`. It is Mathlib's
 `Bicategory.associatorNatIsoLeft` in `Bimod.monBicategory`, after identifying the right
 `B`-module `M ⊗_A V` with the bimodule it comes from. -/
-noncomputable def rightModTensorCompIso :
+@[expose] noncomputable def rightModTensorCompIso :
     rightModTensor V ⋙ rightModTensor W ≅ rightModTensor (V.tensorBimod W) :=
   Functor.isoWhiskerLeft (ofRightMod A) (Functor.isoWhiskerRight
     (Functor.isoWhiskerLeft (@Bicategory.postcomp _ monBicategory _ _ (Mon.mk (𝟙_ C)) V)
@@ -330,7 +330,7 @@ variable (A) in
 /-- Tensoring with the regular bimodule is the identity: the natural isomorphism `M ⊗_A A ≅ M`
 induced by the action of `A` on `M`. It is Mathlib's `Bicategory.rightUnitorNatIso` in
 `Bimod.monBicategory`, followed by the counit of `Bimod.rightModEquivalence`. -/
-noncomputable def rightModTensorRegularIso : rightModTensor (regular A) ≅ 𝟭 _ :=
+@[expose] noncomputable def rightModTensorRegularIso : rightModTensor (regular A) ≅ 𝟭 _ :=
   Functor.isoWhiskerLeft (ofRightMod A)
       (Functor.isoWhiskerRight (@Bicategory.rightUnitorNatIso _ monBicategory (Mon.mk (𝟙_ C)) A)
         (toRightMod _ A)) ≪≫
@@ -671,6 +671,17 @@ noncomputable def rightModTensorLeftLinear : (rightModTensor V).LeftLinear C :=
     rw [rightModTensorLaxLeftLinear_μₗ]
     infer_instance
   Functor.LeftLinear.ofLaxLeftLinear (rightModTensor V)
+
+/-- The strong structure extends the native lax left-linear structure. -/
+theorem rightModTensorLeftLinear_toLaxLeftLinear :
+    (rightModTensorLeftLinear V).toLaxLeftLinear = rightModTensorLaxLeftLinear V := by
+  let := rightModTensorLaxLeftLinear V
+  have (X : C) (M : Mod Cᴹᵒᵖ (mop A.X)) :
+      IsIso (Functor.LaxLeftLinear.μₗ (rightModTensor V) X M) := by
+    rw [rightModTensorLaxLeftLinear_μₗ]
+    infer_instance
+  unfold rightModTensorLeftLinear
+  exact Functor.LeftLinear.ofLaxLeftLinear_toLaxLeftLinear _
 
 /-- The lineator of the left-linear functor `- ⊗_A V` is `Bimod.rightModTensorLineatorIso`. -/
 theorem rightModTensorLeftLinear_μₗ (X : C) (M : Mod Cᴹᵒᵖ (mop A.X)) :
