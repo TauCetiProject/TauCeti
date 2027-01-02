@@ -181,27 +181,6 @@ variable {𝕜 : Type u} [RCLike 𝕜] {G : Type v} [Group G] [TopologicalSpace 
   [IsTopologicalGroup G] [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G]
   {H K : Subgroup G} [CompactSpace K]
 
-/-- The function `(k, h) ↦ f(k⁻¹ g h k) θ(h)` on `K × H` is integrable, since it is continuous with
-compact support. -/
-private theorem integrable_conj_mul (hH : IsClosed (H : Set G)) (g : G) (ν : Measure H)
-    [IsFiniteMeasureOnCompacts ν] (κ : Measure K) [IsFiniteMeasureOnCompacts κ]
-    (f : compactlySupported 𝕜 G 𝕜) {θ : H → 𝕜} (hθ : Continuous θ) :
-    Integrable (fun p : K × H ↦ (f : LocallyConstant G 𝕜) ((p.1 : G)⁻¹ * (g * p.2) * p.1) * θ p.2)
-      (κ.prod ν) := by
-  have hf := (f : LocallyConstant G 𝕜).continuous
-  have hS : IsCompact ((fun p : G × G ↦ g⁻¹ * (p.1 * p.2 * p.1⁻¹)) ''
-      ((K : Set G) ×ˢ tsupport (f : LocallyConstant G 𝕜))) :=
-    ((isCompact_iff_compactSpace.2 ‹_›).prod (mem_compactlySupported.1 f.property)).image
-      (by fun_prop)
-  refine Continuous.integrable_of_hasCompactSupport (by fun_prop) <|
-    .intro (isCompact_univ.prod (hH.isClosedEmbedding_subtypeVal.isCompact_preimage hS)) ?_
-  rintro ⟨k, h⟩ hkh
-  have : (f : LocallyConstant G 𝕜) ((k : G)⁻¹ * (g * h) * k) = 0 := by
-    by_contra hne
-    exact hkh ⟨mem_univ _, ⟨k, (k : G)⁻¹ * (g * h) * k⟩, ⟨k.property, subset_tsupport _ hne⟩, by
-      simp [mul_assoc]⟩
-  simp [this]
-
 variable [T2Space G] (X : SmoothRep.{max v w} 𝕜 H)
 
 /-- The operator of `f` in the coordinates `g = h k`: up to a constant, the value at `x` of the
@@ -350,11 +329,12 @@ theorem traceDistribution_indFunctor_obj (hG : HasCofinalUnitProOrder 𝕜 G)
         ∫ k : K, (f : LocallyConstant G 𝕜) ((k : G)⁻¹ * h * k) ∂κ ∂ν =
       ∫ k : K, ∫ h : H, (f : LocallyConstant G 𝕜) ((k : G)⁻¹ * h * k) * X.obj.ρ.character h
         ∂ν ∂κ := by
-    have := integrable_conj_mul hH 1 ν κ f (θ := X.obj.ρ.character)
-      X.obj.ρ.isLocallyConstant_character.continuous
-    simp only [one_mul] at this
-    rw [integral_integral_swap this]
-    simp_rw [mul_comm _ (X.obj.ρ.character _), integral_const_mul]
+    have := integrable_smul_comp_conj_mul (lam := ν) (κ := κ) hH
+      X.obj.ρ.isLocallyConstant_character.continuous (f : LocallyConstant G 𝕜).continuous
+      (mem_compactlySupported.1 f.property) 1
+    simp only [one_mul, smul_eq_mul] at this
+    simp_rw [← integral_const_mul, mul_comm _ (X.obj.ρ.character _)]
+    exact integral_integral_swap this
   have h := mul_traceDistribution_indFunctor_obj X hG hH hK hHK μ ν κ f
   simp_rw [trace_integratedAction_ofMeasureRCLike, slice_apply] at h
   rw [hswap, ← h, ← mul_assoc, ← RCLike.ofReal_mul,
@@ -406,19 +386,17 @@ theorem traceDistribution_indFunctor_obj_of_homeomorph {M N : Subgroup G}
     e.isClosedEmbedding.measurableEmbedding.integral_map]
   congr 1
   -- Fubini on `M × N`, and then on `K × N` for fixed `m`.
-  have hint := (integrable_conj_mul hH 1 ((μM.prod μN).map e) κ f (θ := X.obj.ρ.character)
-    X.obj.ρ.isLocallyConstant_character.continuous)
-      |>.integral_prod_right
-  simp only [one_mul, integral_mul_const] at hint
+  have hf := (f : LocallyConstant G 𝕜).continuous
+  have hfc := mem_compactlySupported.1 f.property
+  have hint := (integrable_smul_comp_conj_mul (lam := (μM.prod μN).map e) (κ := κ) hH
+    X.obj.ρ.isLocallyConstant_character.continuous hf hfc 1).integral_prod_left
+  simp only [one_mul, smul_eq_mul, integral_const_mul] at hint
   rw [e.isClosedEmbedding.measurableEmbedding.integrable_map_iff, Function.comp_def] at hint
-  simp_rw [mul_comm (X.obj.ρ.character _)]
   rw [integral_prod _ hint]
   refine integral_congr_ae (.of_forall fun m ↦ ?_)
-  simp only [hσ', he, integral_mul_const, Measure.averagedConstantTerm_def]
+  simp only [hσ', he, integral_const_mul, Measure.averagedConstantTerm_def]
   congr 1
-  have := integrable_conj_mul hN m μN κ f (θ := 1) continuous_const
-  simp only [Pi.one_apply, mul_one] at this
-  exact integral_integral_swap (f := fun n k ↦ _) this.swap
+  exact integral_integral_swap (f := fun n k ↦ _) (integrable_comp_conj_mul hN hf hfc m)
 
 end Trace
 
