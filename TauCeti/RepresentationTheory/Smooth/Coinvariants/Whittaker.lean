@@ -162,10 +162,11 @@ variable [Nonempty ι] (hK : Directed (· ≤ ·) K) (hG : ⨆ i, K i = ⊤)
   (hk : ∀ i, HasUnitProOrder k (K i))
 
 include hψ hUo hUψ hsU hs hs0 hK hG hk in
-/-- **The class of a section determines the vector.** Let `s : X → V` be a linear section of
-`e : V → X` with values in the vectors fixed by an open subgroup `U ≤ ker ψ`, such that the function
-`g ↦ e (ρ g (s x))` vanishes outside `U`. If `G` is a directed union of compact subgroups of
-invertible pro-order, then `s x` has class `0` in the Whittaker coinvariants only for `x = 0`. -/
+/-- **The class of a section determines the vector.** Let `ρ` be a smooth representation of `G` on
+`V`, and `ψ` a smooth character of `G`. Let `s : X → V` be a linear section of `e : V → X` with
+values in the vectors fixed by an open subgroup `U ≤ ker ψ`, such that the function `g ↦ e (ρ g (s
+x))` vanishes outside `U`. If `G` is a directed union of compact subgroups of invertible pro-order,
+then `s x` has class `0` in the Whittaker coinvariants only for `x = 0`. -/
 theorem WhittakerCoinvariants.mk_section_eq_zero_iff {x : X} : mk ρ ψ (s x) = 0 ↔ x = 0 := by
   refine ⟨fun hx ↦ ?_, fun hx ↦ by rw [hx, map_zero, map_zero]⟩
   have := hψ.inv.isSmooth_charTwist ρ

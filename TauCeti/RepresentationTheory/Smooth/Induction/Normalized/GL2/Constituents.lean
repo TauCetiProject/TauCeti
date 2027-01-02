@@ -161,6 +161,8 @@ private theorem exists_apply_sub_apply_sub_notMem_coinvariantsKer {r : ℂˣ}
   have hex := shortExact_gl2NormalizedBigCellHom_counit.{0, v, w} hUN ho hc' hr W
   let i := (gl2NormalizedBigCellHom.{0, v, w} hUN ho hc' hr).app W
   let p := (normalizedJacquetAdjunctionGL.{0, v, 0, w} ℂ id r).counit.app W
+  -- The module of `W^w` is that of `W` by the definition of `resFunctor`, so `hi` is composed as a
+  -- term and not by `rw`.
   let i' : W.obj →ₗ[ℂ] J.obj := i.hom.hom.toLinearMap
   let p' : J.obj →ₗ[ℂ] W.obj := p.hom.hom.toLinearMap
   have hi (z : W.obj) : D (i' z) = (c : ℂ) • i' (W.obj.ρ t⁻¹ z) :=
@@ -183,7 +185,7 @@ private theorem exists_apply_sub_apply_sub_notMem_coinvariantsKer {r : ℂˣ}
     refine hx (Submodule.disjoint_def.1
       (End.disjoint_genEigenspace ((c : ℂ) • W.obj.ρ t) hne 1 (2 : ℕ)) x
         (End.mem_eigenspace_iff.2 (by rw [LinearMap.smul_apply, ← hβ, smul_smul])) ?_)
-    have h2 := congrArg p' (End.mem_genEigenspace_nat.1 (hD y))
+    have h2 := congrArg p' (LinearMap.mem_ker.1 (End.mem_genEigenspace_nat.1 (hD y)))
     simpa only [End.mem_genEigenspace_nat, LinearMap.mem_ker, pow_two, one_smul, mul_apply_eq_comp,
       LinearMap.sub_apply, one_apply_eq_self, map_sub, hp, map_zero, hy] using h2
   rw [mul_inv_eq_one₀ hβ0] at h₁
@@ -210,9 +212,10 @@ theorem strictMono_map_coinvariantsMk_normalizedParabolicIndGL_fin_two :
   obtain ⟨t, ht, f, hf⟩ := exists_apply_sub_apply_sub_notMem_coinvariantsKer hr hW hV.symm
   have := V.property
   have hρ (φ : AddChar F ℂˣ) (hφ : IsSmoothCharacter φ.toMonoidHom) (h1 : φ ≠ 1) :
-      finrank ℂ (V.obj.ρ.whittakerFunctionals (n := 1) φ) = 1 := by
+      Module.rank ℂ (V.obj.ρ.whittakerFunctionals (n := 1) φ) ≤ 1 := by
     subst hV
-    exact (finrank_whittakerFunctionals_normalizedParabolicIndGL_fin_two hφ h1 W).trans hW
+    exact (rank_eq_one_iff_finrank_eq_one.2
+      ((finrank_whittakerFunctionals_normalizedParabolicIndGL_fin_two hφ h1 W).trans hW)).le
   obtain ⟨hS, hT⟩ := apply_eq_self_and_apply_sub_mem_of_le_sup_coinvariantsKer hρ hST
     (by rwa [upperUnitriangularGroup_eq_unitriangularSubgroup_id]) ht
   -- The vector `t f - f` of `T` is `s + n` with `s ∈ S` fixed by `t`, and `t` normalizes `N`.

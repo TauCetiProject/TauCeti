@@ -131,8 +131,9 @@ theorem normalizedJacquetFunctorGL_obj_obj_ρ_apply_equiv_mk (V : SmoothRep.{w} 
         (Coinvariants.mk (V.obj.ρ.comp (unitriangularSubgroup b F).subtype) v)) =
       (blockModulusChar F b r (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup g))⁻¹ •
         normalizedJacquetFunctorGLEquiv r V
-          (Coinvariants.mk (V.obj.ρ.comp (unitriangularSubgroup b F).subtype) (V.obj.ρ g v)) :=
-  normalizedJacquetFunctorGL_obj_obj_ρ_apply_mk r V g v
+          (Coinvariants.mk (V.obj.ρ.comp (unitriangularSubgroup b F).subtype) (V.obj.ρ g v)) := by
+  rw [normalizedJacquetFunctorGLEquiv_mk, normalizedJacquetFunctorGLEquiv_mk]
+  exact normalizedJacquetFunctorGL_obj_obj_ρ_apply_mk r V g v
 
 variable (A b) in
 /-- **Normalized Frobenius reciprocity for `GL m F`**: the normalized Jacquet functor of the
