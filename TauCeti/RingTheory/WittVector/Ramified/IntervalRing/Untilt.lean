@@ -684,7 +684,7 @@ theorem IsDistinguishedAt.toIntervalRing_dvd_intervalRingRestrict_iff
     (hρ : ρ ∈ Set.Icc r' s') {b : B} : ιB' ξ ∣ res b ↔ ιB ξ ∣ b := by
   have h := (h.quotientMap_intervalRingRestrict_bijective hpow hπ hc hr hs hA' h₁ h₁₂ h₂ hq
     hρ).injective.eq_iff (a := Ideal.Quotient.mk _ b) (b := 0)
-  rw [map_zero, Ideal.quotientMap_mk, Ideal.Quotient.eq_zero_iff_mem,
+  rw [map_zero, Ideal.quotientMap_mk, RingHom.coe_coe, Ideal.Quotient.eq_zero_iff_mem,
     Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton, Ideal.mem_span_singleton] at h
   exact h
 

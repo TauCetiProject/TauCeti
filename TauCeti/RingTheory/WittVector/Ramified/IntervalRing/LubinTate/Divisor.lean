@@ -169,7 +169,8 @@ variable [PerfectRing A (Nat.card (ResidueField O))] in
 `ℓ(b) = ∑ₙ π⁻ⁿ b ^ qⁿ` is the logarithm of the formal group of `g`. -/
 theorem teichmullerSeries_eq_ramifiedHondaLog (hy : f (algebraMap R A (ε .X)) < 1) :
     Θ[hr, hs] (algebraMap R A (ε .X)) =
-      (intervalRingUniformizer hpow hπ hc hr hs).ramifiedHondaLog q (ι[hr, hs] (IsLubinTateSeries.wittLift hg₀ ε .X)) := by
+      (intervalRingUniformizer hpow hπ hc hr hs).ramifiedHondaLog q
+        (ι[hr, hs] (IsLubinTateSeries.wittLift hg₀ ε .X)) := by
   have hg : IsLubinTateSeries π q g := hg₀
   have hmem : π ∈ maximalIdeal O :=
     (Fact.out : maximalIdeal O = Ideal.span {π}) ▸ Ideal.mem_span_singleton_self π

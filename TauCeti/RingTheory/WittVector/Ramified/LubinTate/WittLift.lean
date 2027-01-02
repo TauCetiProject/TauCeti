@@ -140,10 +140,10 @@ theorem eq_wittLift (hA : algebraMap O (W A) π ∈ nonZeroDivisors (W A)) {u : 
 private theorem map_constantCoeff_universalWittLift (p : O⟦X⟧) :
     RamifiedWittVector.map (constantCoeffAlgHom O) (hg.universalWittLift p) =
       algebraMap O (W O) (constantCoeff p) := by
-  refine ghostMap_injective (Fact.out : π ∈ nonZeroDivisors O) <| funext fun n ↦ ?_
+  refine ghostMap_injective (by simpa using (Fact.out : π ∈ nonZeroDivisors O)) <| funext fun n ↦ ?_
   have hn : constantCoeff ((subst g)^[n] p) = constantCoeff p := by
     induction n with
-    | zero => rfl
+    | zero => simp
     | succ n ih => rw [Function.iterate_succ_apply',
         constantCoeff_subst_of_constantCoeff_zero' hg.constantCoeff_eq_zero, ih,
         Algebra.algebraMap_self_apply]
@@ -180,15 +180,17 @@ theorem frobenius_wittLift_X :
     hg.X_mul_mk_coeff_succ]
 
 /-- The element `ξ` is distinguished, for every `ε`. -/
-theorem isDistinguished_distinguishedElement : (hg.distinguishedElement ε).IsDistinguished :=
-  hg.isDistinguished_wittLift ε (by simpa [← coeff_zero_eq_constantCoeff_apply] using hg.coeff_one)
+theorem isDistinguished_distinguishedElement : (hg.distinguishedElement ε).IsDistinguished := by
+  rw [distinguishedElement]
+  exact hg.isDistinguished_wittLift ε
+    (by simpa [← coeff_zero_eq_constantCoeff_apply] using hg.coeff_one)
 
 /-- The element `ξ` is natural in the coefficient algebra. -/
 @[simp]
 theorem map_distinguishedElement (φ : A →ₐ[O] B) :
     RamifiedWittVector.map φ (hg.distinguishedElement ε) =
-      hg.distinguishedElement (φ.comp ε) :=
-  hg.map_wittLift ε φ _
+      hg.distinguishedElement (φ.comp ε) := by
+  rw [distinguishedElement, map_wittLift, distinguishedElement]
 
 /-- If `π = 0` in `A`, then `ξ₀ = ε(X) ^ (q - 1)`, since `g / X ≡ X ^ (q - 1)` modulo `π`. -/
 theorem coeff_zero_distinguishedElement (hπ : algebraMap O A π = 0) :
@@ -217,7 +219,7 @@ theorem wittLift_X_eq_twistedTeichmuller {Q : Polynomial O}
       (algebraMap_eq (R := O) ▸ C_mem_nonZeroDivisors_iff.2 Fact.out) fun n ↦ by
       rw [universalWittLift, ghostComponent_dworkLift, AlgHom.coe_pow, coe_substAlgHom]
       induction n with
-      | zero => rfl
+      | zero => simp
       | succ n ih =>
         rw [Function.iterate_succ_apply', ih, ← coe_substAlgHom hQ.hasSubst,
           Polynomial.algHom_iterate_aeval, coe_substAlgHom, hsub, Function.iterate_succ_apply]

@@ -334,7 +334,7 @@ theorem HasRamifiedHondaLog.ramifiedHondaLog_toTopNilpotentPointHom [CompleteSpa
   let _ : UniformSpace O := ⊥
   let _ : ContinuousSMul O S := DiscreteTopology.instContinuousSMul O S
   have h := hf.ramifiedHondaLog_algHom_apply hπ hq (κ := ι.comp (PowerSeries.aeval x.hasEval))
-    (fun _ ↦ hι _) (by simpa using hx)
+    (fun p ↦ by rw [AlgHom.comp_apply]; exact hι _) (by simpa using hx)
   simpa [FormalGroupHom.val_toTopNilpotentPointHom, PowerSeries.coe_aeval] using h
 
 namespace FormalModule

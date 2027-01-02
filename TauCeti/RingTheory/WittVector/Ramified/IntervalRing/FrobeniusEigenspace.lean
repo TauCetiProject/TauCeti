@@ -219,7 +219,9 @@ map from the eigenspace for `a` to the eigenspace for `a' a`. -/
 noncomputable def frobeniusEigenspaceMul {ϑ : B[hr, q*(hr.trans_le hrs)]} {a' : O}
     (hϑ : ϑ ∈ frobeniusEigenspace hpow hπ hc hr hrs a') (a : O) :
     frobeniusEigenspace hpow hπ hc hr hrs a →ₗ[O] frobeniusEigenspace hpow hπ hc hr hrs (a' * a) :=
-  (LinearMap.mulLeft O ϑ).restrict fun _ ↦ mul_mem_frobeniusEigenspace hϑ
+  (LinearMap.mulLeft O ϑ).restrict fun b hb ↦ by
+    rw [LinearMap.mulLeft_apply]
+    exact mul_mem_frobeniusEigenspace hϑ hb
 
 @[simp]
 theorem coe_frobeniusEigenspaceMul {ϑ : B[hr, q*(hr.trans_le hrs)]} {a a' : O}
