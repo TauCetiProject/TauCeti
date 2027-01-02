@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+public import TauCeti.Statistics.Asymptotic.EmpiricalProcess.PointwiseSeparable
 public import TauCeti.Statistics.Learning.Rademacher.Basic
-import Mathlib.Algebra.Order.BigOperators.Expect
+import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.Topology.Instances.EReal.Lemmas
 import TauCeti.Algebra.BigOperators.Expect
 import TauCeti.Data.Real.Supremum
@@ -20,7 +21,8 @@ For a nonempty class `f : T → Z → ℝ` whose values on the sample `z` are bo
 the empirical Rademacher complexity is finite, and the complexity is the real average
 `𝔼 σ, sup_t n⁻¹ ∑ i, σ_i f t (z i)` over the sign vectors. This file records that formula, the
 resulting uniform bound and bounded differences of the real value of the complexity, and the
-measurability of the complexity in the sample for a countable class of measurable functions.
+measurability of the complexity in the sample for a pointwise separable class of measurable
+functions, for instance a countable one.
 
 ## Main results
 
@@ -28,11 +30,17 @@ measurability of the complexity in the sample for a countable class of measurabl
   supremum in the complexity is a supremum of a set of reals bounded above.
 * `TauCeti.empiricalRademacherComplexity_eq_coe`: for a nonempty class bounded on the sample, the
   complexity is the real number `𝔼 σ, sup_t n⁻¹ ∑ i, σ_i f t (z i)`, with real suprema.
+* `TauCeti.coe_toReal_empiricalRademacherComplexity`: the complexity of a nonempty class that is
+  bounded at every point of the sample is a real number.
 * `TauCeti.abs_toReal_empiricalRademacherComplexity_le`: for a class bounded by `M` on the sample,
   the real value of the complexity is bounded by `|M|`.
-* `TauCeti.measurable_empiricalRademacherComplexity`,
-  `TauCeti.measurable_toReal_empiricalRademacherComplexity`: the complexity of a countable class of
-  measurable functions, and its real value, are measurable functions of the sample.
+* `TauCeti.IsPointwiseSeparable.measurable_empiricalRademacherComplexity`,
+  `TauCeti.IsPointwiseSeparable.measurable_toReal_empiricalRademacherComplexity`: the complexity of
+  a pointwise separable class of measurable functions, and its real value, are measurable functions
+  of the sample.
+* `TauCeti.IsPointwiseSeparable.integrable_toReal_empiricalRademacherComplexity`: under a finite
+  measure, a pointwise separable class of a.e. measurable functions with an integrable envelope
+  has empirical Rademacher complexity with integrable real value.
 * `TauCeti.abs_toReal_empiricalRademacherComplexity_sub_le`: the complexity of a class with values
   in `[a, b]` has bounded differences `(b - a) / n`.
 -/
@@ -41,7 +49,7 @@ public section
 
 noncomputable section
 
-open Finset
+open Filter Finset
 open scoped BigOperators
 
 namespace TauCeti
@@ -80,6 +88,16 @@ theorem empiricalRademacherComplexity_eq_coe [Nonempty T] (f : T → Z → ℝ) 
   exact (Monotone.map_ciSup_of_continuousAt continuous_coe_real_ereal.continuousAt
     EReal.coe_strictMono.monotone (bddAbove_range_inv_mul_sum_labelSign_mul f z σ hM)).symm
 
+/-- For a nonempty class that is bounded at each point of the sample, the empirical Rademacher
+complexity is a real number: it is neither `⊥` nor `⊤`. -/
+theorem coe_toReal_empiricalRademacherComplexity [Nonempty T] {f : T → Z → ℝ} {z : Fin n → Z}
+    (hf : ∀ i, BddAbove (Set.range fun t ↦ |f t (z i)|)) :
+    ((empiricalRademacherComplexity f z).toReal : EReal) = empiricalRademacherComplexity f z := by
+  choose B hB using hf
+  obtain ⟨M, hM⟩ := Finite.bddAbove_range B
+  rw [empiricalRademacherComplexity_eq_coe f z fun t i ↦
+    (hB i (Set.mem_range_self t)).trans (hM (Set.mem_range_self i)), EReal.toReal_coe]
+
 /-- The real value of the empirical Rademacher complexity of a class bounded by `M` on the sample
 is bounded by `|M|`. -/
 theorem abs_toReal_empiricalRademacherComplexity_le (f : T → Z → ℝ) (z : Fin n → Z)
@@ -91,23 +109,63 @@ theorem abs_toReal_empiricalRademacherComplexity_le (f : T → Z → ℝ) (z : F
   exact Real.abs_iSup_le_of_abs_le (abs_nonneg M) fun t ↦
     abs_inv_mul_sum_labelSign_mul_le σ (hM t)
 
+-- For fixed signs, the normalized sums form a pointwise separable class on samples.
+private theorem IsPointwiseSeparable.rademacherSum {f : T → Z → ℝ}
+    (hsep : IsPointwiseSeparable f) (σ : Fin n → Bool) :
+    IsPointwiseSeparable fun t (z : Fin n → Z) ↦
+      (((n : ℝ)⁻¹ * ∑ i, labelSign (σ i) * f t (z i) : ℝ) : EReal) :=
+  hsep.of_forall_tendsto fun _ _ h z ↦ (continuous_coe_real_ereal.tendsto _).comp
+    ((tendsto_finsetSum _ fun i _ ↦ (h (z i)).const_mul _).const_mul _)
+
 variable [MeasurableSpace Z]
 
-/-- The empirical Rademacher complexity of a countable class of measurable functions is a
+/-- The empirical Rademacher complexity of a pointwise separable class of measurable functions is a
 measurable function of the sample. -/
-theorem measurable_empiricalRademacherComplexity [Countable T] {f : T → Z → ℝ}
-    (hf : ∀ t, Measurable (f t)) :
+theorem IsPointwiseSeparable.measurable_empiricalRademacherComplexity {f : T → Z → ℝ}
+    (hsep : IsPointwiseSeparable f) (hf : ∀ t, Measurable (f t)) :
     Measurable fun z : Fin n → Z ↦ empiricalRademacherComplexity f z := by
   simp only [empiricalRademacherComplexity_def]
-  refine Measurable.const_mul (Finset.measurable_sum _ fun σ _ ↦ Measurable.iSup fun t ↦ ?_) _
-  exact measurable_coe_real_ereal.comp (by fun_prop)
+  refine Measurable.const_mul (Finset.measurable_sum _ fun σ _ ↦ ?_) _
+  exact (hsep.rademacherSum σ).measurable_iSup fun t ↦
+    measurable_coe_real_ereal.comp (by fun_prop)
 
-/-- The real value of the empirical Rademacher complexity of a countable class of measurable
-functions is a measurable function of the sample. -/
-theorem measurable_toReal_empiricalRademacherComplexity [Countable T] {f : T → Z → ℝ}
-    (hf : ∀ t, Measurable (f t)) :
+/-- The real value of the empirical Rademacher complexity of a pointwise separable class of
+measurable functions is a measurable function of the sample. -/
+theorem IsPointwiseSeparable.measurable_toReal_empiricalRademacherComplexity {f : T → Z → ℝ}
+    (hsep : IsPointwiseSeparable f) (hf : ∀ t, Measurable (f t)) :
     Measurable fun z : Fin n → Z ↦ (empiricalRademacherComplexity f z).toReal :=
-  (measurable_empiricalRademacherComplexity hf).ereal_toReal
+  (hsep.measurable_empiricalRademacherComplexity hf).ereal_toReal
+
+open MeasureTheory in
+/-- For a pointwise separable class of a.e. measurable functions with an envelope `F` integrable
+under a finite measure `P`, the real value of the empirical Rademacher complexity is integrable
+under the law `Measure.pi fun _ ↦ P` of the sample. -/
+theorem IsPointwiseSeparable.integrable_toReal_empiricalRademacherComplexity
+    {f : T → Z → ℝ} (hsep : IsPointwiseSeparable f) {P : Measure Z}
+    [IsFiniteMeasure P] (hf : ∀ t, AEMeasurable (f t) P)
+    {F : Z → ℝ} (hF : Integrable F P) (hfF : ∀ᵐ w ∂P, ∀ t, |f t w| ≤ F w) :
+    Integrable (fun z : Fin n → Z ↦ (empiricalRademacherComplexity f z).toReal)
+      (Measure.pi fun _ ↦ P) := by
+  have hFi : Integrable (fun z : Fin n → Z ↦ ∑ i, F (z i)) (Measure.pi fun _ ↦ P) :=
+    integrable_finsetSum _ fun i _ ↦ integrable_comp_eval (μ := fun _ : Fin n ↦ P) hF
+  have hm : AEMeasurable (fun z : Fin n → Z ↦ empiricalRademacherComplexity f z)
+      (Measure.pi fun _ ↦ P) := by
+    simp only [empiricalRademacherComplexity_def]
+    apply AEMeasurable.const_mul
+    refine Finset.aemeasurable_fun_sum _ fun σ _ ↦ ?_
+    obtain ⟨S, hS, heq⟩ := (hsep.rademacherSum σ).exists_countable_iSup_eq
+    have := hS.to_subtype
+    simp_rw [heq]
+    refine AEMeasurable.iSup fun t ↦ measurable_coe_real_ereal.comp_aemeasurable ?_
+    apply AEMeasurable.const_mul
+    refine Finset.aemeasurable_fun_sum _ fun i _ ↦ ?_
+    exact ((hf t).comp_quasiMeasurePreserving
+      (Measure.quasiMeasurePreserving_eval _ i)).const_mul _
+  refine hFi.abs.mono' hm.ereal_toReal.aestronglyMeasurable ?_
+  filter_upwards [ae_all_iff.2 fun _ : Fin n ↦ Measure.tendsto_eval_ae_ae.eventually hfF] with z hz
+  rw [Real.norm_eq_abs]
+  exact abs_toReal_empiricalRademacherComplexity_le f z fun t i ↦ (hz i t).trans
+    (single_le_sum (f := fun i ↦ F (z i)) (fun i _ ↦ (abs_nonneg _).trans (hz i t)) (mem_univ i))
 
 omit [MeasurableSpace Z]
 

@@ -181,6 +181,10 @@ theorem rampLoss_le_one (ρ u : ℝ) : rampLoss ρ u ≤ 1 := by
 theorem rampLoss_mem_Icc (ρ u : ℝ) : rampLoss ρ u ∈ Icc 0 1 :=
   ⟨rampLoss_nonneg ρ u, rampLoss_le_one ρ u⟩
 
+/-- The ramp loss is bounded by `1` in absolute value. -/
+theorem abs_rampLoss_le_one (ρ u : ℝ) : |rampLoss ρ u| ≤ 1 :=
+  (abs_of_nonneg (rampLoss_nonneg ρ u)).trans_le (rampLoss_le_one ρ u)
+
 /-- For a nonnegative margin parameter, a nonpositive margin has ramp loss `1`. -/
 theorem rampLoss_of_nonpos (hρ : 0 ≤ ρ) (hu : u ≤ 0) : rampLoss ρ u = 1 := by
   rw [rampLoss_eq_one_sub_ramp, ramp_eq_zero hρ hu, sub_zero]
