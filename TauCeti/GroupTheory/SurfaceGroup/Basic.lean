@@ -467,6 +467,20 @@ theorem orientableHandlePrefix_succ {g : ℕ} (i : Fin g) :
   rw [orientableHandlePrefix, orientableHandlePrefix, List.prod_take_succ _ _ (by simp),
     List.getElem_ofFn]
 
+/-- The product of the first `n ≤ g` handles of `S⁺(g + 1, 0)` is the image of the product of the
+first `n` handles of `S⁺(g, 0)`. -/
+theorem map_castSucc_orientableHandlePrefix {g n : ℕ} (hn : n ≤ g) :
+    FreeGroup.map OrientableGenerator.castSucc (orientableHandlePrefix g n) =
+      orientableHandlePrefix (g + 1) n := by
+  induction n with
+  | zero => simp [orientableHandlePrefix_zero]
+  | succ n ih =>
+    -- Both prefixes grow by the `n`-th handle, and the generator inclusion maps one to the other.
+    have h := orientableHandlePrefix_succ (g := g) ⟨n, hn⟩
+    have h' := orientableHandlePrefix_succ (g := g + 1) ⟨n, by omega⟩
+    simp only at h h'
+    simp [h, h', ih (by omega)]
+
 /-- The product of all the handles is the relator. -/
 @[simp]
 theorem orientableHandlePrefix_self {g : ℕ} :

@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DeRham.Period.SurfaceGroup.Transgression
+import TauCeti.AlgebraicTopology.Cohomology.AddCircle.CupPairing
 import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.CupPairing
 import TauCeti.Geometry.Manifold.DeRham.AddCircle.Logarithm
 import TauCeti.Geometry.Manifold.DeRham.Integration.Bijective
 import TauCeti.Geometry.Manifold.ModelTransport.Homeomorph
-import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.CupProduct
 import TauCeti.Geometry.Manifold.SmoothSingular.Torus.Degree
 import TauCeti.GroupTheory.SurfaceGroup.LowGenus
 
@@ -203,7 +203,8 @@ private theorem exists_units_integralTopForm_eq :
   rcases Nat.eq_zero_or_pos g with rfl | hg
   · have : Subsingleton (FundamentalGroup M b₀) := e.symm.injective.subsingleton
     refine ⟨1, fun ζ T ↦ ?_⟩
-    rw [(mem_exactForms_iff_integralTopForm_eq_zero o).1 T.mem_exactForms_of_subsingleton,
+    rw [(mem_exactForms_iff_integralTopForm_eq_zero o).1
+        T.mem_exactForms_of_subsingleton_fundamentalGroup,
       SurfaceGroup.Orientable.evalFundamentalChain_eq_zero_of_genus_zero, mul_zero]
   obtain ⟨P, Q, f, f', γ₀, hγ₀, hf⟩ := exists_transgression_eval_eq_one (I := I) e hg
   obtain ⟨P', Q', k, k', n, hn, hk⟩ := exists_circleMap_isUnit_integralTopForm o P γ₀ hγ₀
@@ -268,7 +269,8 @@ theorem fundamentalChainSign_eq_one_of_genus_zero
     (e : SurfaceGroup.Orientable 0 0 ≃* FundamentalGroup M b₀) : fundamentalChainSign o e = 1 := by
   have : Subsingleton (FundamentalGroup M b₀) := e.symm.injective.subsingleton
   refine (fundamentalChainSign_eq_one_iff o e).2 fun ζ T ↦ ?_
-  rw [(mem_exactForms_iff_integralTopForm_eq_zero o).1 T.mem_exactForms_of_subsingleton,
+  rw [(mem_exactForms_iff_integralTopForm_eq_zero o).1
+      T.mem_exactForms_of_subsingleton_fundamentalGroup,
     SurfaceGroup.Orientable.evalFundamentalChain_eq_zero_of_genus_zero]
 
 /-- Reversing the orientation of a surface of positive genus changes the sign. -/

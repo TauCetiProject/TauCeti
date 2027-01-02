@@ -55,8 +55,8 @@ let `f`, `f' : X → V` be functions with `f(γ x) = L_γ f(x) + c(γ)` and
   product of the cocycles of its factors.
 * `TauCeti.UniversalCover.Transgression.exists_cochain_eq_of_mem_exactForms`: the cochain of a
   transgression of an exact form is a coboundary.
-* `TauCeti.UniversalCover.Transgression.mem_exactForms_of_subsingleton`: over a simply connected
-  manifold a form with a transgression is exact.
+* `TauCeti.UniversalCover.Transgression.mem_exactForms_of_subsingleton_fundamentalGroup`: over a
+  simply connected manifold a form with a transgression is exact.
 
 ## References
 
@@ -82,6 +82,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 /-- A **transgression** of a two-form `ζ` on `M` along the universal cover `p : X → M`: a one-form
 `θ` on `X` with `dθ = p^* ζ`, and for every `γ` in the fundamental group a function `h_γ` on `X`
 with `dh_γ = γ^* θ - θ`. -/
+@[ext]
 structure Transgression (b₀ : M) (ζ : SmoothForm I M ℝ 2) where
   /-- The primitive `θ` of the pullback of `ζ`. -/
   primitive : SmoothForm I (UniversalCover b₀) ℝ 1
@@ -126,6 +127,26 @@ def sub (T : Transgression b₀ ζ) (T' : Transgression b₀ ζ') : Transgressio
   mextDerivₗ_shift γ := by
     simp only [map_sub, mextDerivₗ_shift]
     abel
+
+@[simp]
+theorem primitive_smul (r : ℝ) (T : Transgression b₀ ζ) :
+    (T.smul r).primitive = r • T.primitive :=
+  (rfl)
+
+@[simp]
+theorem shift_smul (r : ℝ) (T : Transgression b₀ ζ) (γ : FundamentalGroup M b₀) :
+    (T.smul r).shift γ = r • T.shift γ :=
+  (rfl)
+
+@[simp]
+theorem primitive_sub (T : Transgression b₀ ζ) (T' : Transgression b₀ ζ') :
+    (T.sub T').primitive = T.primitive - T'.primitive :=
+  (rfl)
+
+@[simp]
+theorem shift_sub (T : Transgression b₀ ζ) (T' : Transgression b₀ ζ')
+    (γ : FundamentalGroup M b₀) : (T.sub T').shift γ = T.shift γ - T'.shift γ :=
+  (rfl)
 
 @[simp]
 theorem cochain_smul (r : ℝ) (T : Transgression b₀ ζ) (γ δ : FundamentalGroup M b₀) :
@@ -225,6 +246,28 @@ def ofEquivariant (hL : ∀ γ v w, κ (L γ v) (L γ w) = κ v w)
       ContinuousLinearMap.flip_apply, ContinuousLinearMap.comp_apply, map_add, hL]
     ring
 
+/-- The primitive of the transgression of a product in a local system is `θ = κ(f, df')`. -/
+@[simp]
+theorem primitive_ofEquivariant (hL : ∀ γ v w, κ (L γ v) (L γ w) = κ v w)
+    (hf : ∀ γ x, f.val (γ • x) 0 = L γ (f.val x 0) + c γ)
+    (hf' : ∀ γ x, f'.val (γ • x) 0 = L γ (f'.val x 0) + c' γ)
+    (hζ : SmoothForm.mpullback proj (contMDiff_proj b₀) ζ =
+      SmoothForm.wedgeWith κ (mextDerivₗ I 0 f) (mextDerivₗ I 0 f')) :
+    (ofEquivariant hL hf hf' hζ).primitive =
+      SmoothForm.wedgeWith (l := 0) κ.flip (mextDerivₗ I 0 f') f :=
+  (rfl)
+
+/-- The shifts of the transgression of a product in a local system are
+`h_γ = κ(c(γ), L_γ f')`. -/
+@[simp]
+theorem shift_ofEquivariant (hL : ∀ γ v w, κ (L γ v) (L γ w) = κ v w)
+    (hf : ∀ γ x, f.val (γ • x) 0 = L γ (f.val x 0) + c γ)
+    (hf' : ∀ γ x, f'.val (γ • x) 0 = L γ (f'.val x 0) + c' γ)
+    (hζ : SmoothForm.mpullback proj (contMDiff_proj b₀) ζ =
+      SmoothForm.wedgeWith κ (mextDerivₗ I 0 f) (mextDerivₗ I 0 f')) (γ : FundamentalGroup M b₀) :
+    (ofEquivariant hL hf hf' hζ).shift γ = SmoothForm.mapCoeff ((κ (c γ)).comp (L γ)) f' :=
+  (rfl)
+
 /-- **The cochain of a product in a local system is the cup product** `κ(c(γ), L_γ c'(δ))` of the
 cocycles of its factors. -/
 theorem cochain_ofEquivariant (hL : ∀ γ v w, κ (L γ v) (L γ w) = κ v w)
@@ -283,7 +326,7 @@ theorem exists_cochain_eq_of_mem_exactForms [FiniteDimensional ℝ E] [T2Space M
   linear_combination h - congrArg (fun y ↦ Θ.val y 0) (mul_smul γ δ x)
 
 /-- On a simply connected manifold, a two-form with a transgression is exact. -/
-theorem mem_exactForms_of_subsingleton [PreconnectedSpace M]
+theorem mem_exactForms_of_subsingleton_fundamentalGroup [PreconnectedSpace M]
     [Subsingleton (FundamentalGroup M b₀)] (T : Transgression b₀ ζ) : ζ ∈ exactForms I M 2 := by
   -- The projection of the universal cover is a diffeomorphism.
   have hinj : Injective (proj : UniversalCover b₀ → M) := fun x y hxy ↦ by

@@ -346,20 +346,6 @@ private theorem orientableCupPairing_single_b (v : OrientableGenerator g 0 → V
 
 /-! ### Adding a handle along a trivial generator -/
 
-/-- The product of the first `n ≤ g` handles of `S⁺(g + 1, 0)` is the image of the product of the
-first `n` handles of `S⁺(g, 0)`. -/
-private theorem map_castSucc_orientableHandlePrefix {n : ℕ} (hn : n ≤ g) :
-    FreeGroup.map OrientableGenerator.castSucc (orientableHandlePrefix g n) =
-      orientableHandlePrefix (g + 1) n := by
-  induction n with
-  | zero => simp [orientableHandlePrefix_zero]
-  | succ n ih =>
-    -- Both prefixes grow by the `n`-th handle, and the generator inclusion maps one to the other.
-    have h := orientableHandlePrefix_succ (g := g) ⟨n, hn⟩
-    have h' := orientableHandlePrefix_succ (g := g + 1) ⟨n, by omega⟩
-    simp only at h h'
-    simp [h, h', ih (by omega)]
-
 /-- **The cup product pairing is unchanged by a handle along a trivial generator.** Let `ρ'` be a
 representation of `S⁺(g + 1, 0)` which agrees with the representation `ρ` of `S⁺(g, 0)` on the
 generators `aᵢ`, `bᵢ` of the first `g` handles, and in which the last generator `b_(g+1)` acts
