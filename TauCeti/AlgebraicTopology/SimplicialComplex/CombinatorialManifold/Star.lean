@@ -50,8 +50,7 @@ theorem IsCombinatorialManifold.isCombinatorialBall_map_closedStar
       have hpoint : IsCombinatorialBall (simplex ({v} : Finset ι)) 0 :=
         isCombinatorialBall_simplex (by simp)
       rcases isCombinatorialManifold_succ_iff.mp h hv with hs | hb
-      · simpa only [map_join_swap, Nat.add_zero] using
-          (hs.join_ball hpoint).map Sum.swap (Equiv.sumComm ι ι).injective
+      · simpa only [Nat.zero_add] using hpoint.join_sphere hs
       · simpa only [Nat.zero_add] using hpoint.join hb
 
 end PreAbstractSimplicialComplex
