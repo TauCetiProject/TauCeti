@@ -81,6 +81,9 @@ one-parameter automorphism groups of C⋆-algebras.
   solution is periodic exactly when its initial value is fixed by the propagator over one period.
 * `TauCeti.dysonSeriesLeft_add_natCast_mul_apply_of_eq_smul`: more generally, if the initial
   value lies in the `ε`-eigenspace of `Γ d ^ n`, the solution is twisted by `ε` along `n d`.
+* `TauCeti.coe_dysonSeriesLeft_restrict_apply`, `TauCeti.coe_dysonSeries_neg_restrict_apply`: for a
+  path of bounded operators preserving a complete subspace, the propagator and its inverse are
+  computed on the subspace by the restricted path.
 * `TauCeti.dysonSeriesLeft_comp_const_add_apply_eq_self_iff_of_periodic`: the fixed vectors of
   the return map of the translated path `s ↦ M (a + s)` are the images under `Γ a` of those of the
   return map of `M`.
@@ -827,6 +830,36 @@ theorem dysonSeries_neg_apply_dysonSeriesLeft_apply {M : ℝ → X →L[ℝ] X} 
 theorem dysonSeriesLeft_apply_dysonSeries_neg_apply {M : ℝ → X →L[ℝ] X} (hM : Continuous M)
     (t : ℝ) (x : X) : dysonSeriesLeft M t (dysonSeries (-M) t x) = x := by
   rw [← mul_apply_eq_comp, dysonSeriesLeft_mul_dysonSeries_neg hM, one_apply_eq_self]
+
+omit [CompleteSpace X] in
+/-- A continuous path of bounded operators preserving a subspace `p` restricts to a continuous path
+of bounded operators on `p`. -/
+theorem continuous_clm_restrict {M : ℝ → X →L[ℝ] X} (hM : Continuous M) {p : Submodule ℝ X}
+    (hp : ∀ t, ∀ x ∈ p, M t x ∈ p) : Continuous fun t => (M t).restrict (hp t) :=
+  (ContinuousLinearMap.isEmbedding_postcomp p.subtypeL .subtypeVal).continuous_iff.2
+    (hM.clm_comp continuous_const)
+
+/-- The propagator of a path of bounded operators preserving a subspace `p` is computed on `p` by
+the restricted path. -/
+@[simp]
+theorem coe_dysonSeriesLeft_restrict_apply {M : ℝ → X →L[ℝ] X} (hM : Continuous M)
+    {p : Submodule ℝ X} [CompleteSpace p] (hp : ∀ t, ∀ x ∈ p, M t x ∈ p) (t : ℝ) (x : p) :
+    (dysonSeriesLeft (fun s => (M s).restrict (hp s)) t x : X) = dysonSeriesLeft M t x := by
+  simpa using eq_dysonSeriesLeft_apply hM
+    (w := fun s => (dysonSeriesLeft (fun r => (M r).restrict (hp r)) s x : X))
+    (fun s => p.subtypeL.hasFDerivAt.comp_hasDerivAt s
+      (hasDerivAt_dysonSeriesLeft_apply (continuous_clm_restrict hM hp) x s)) t
+
+/-- The inverse propagator `dysonSeries (-M)` of a path of bounded operators preserving a subspace
+`p` is computed on `p` by the restricted path. -/
+@[simp]
+theorem coe_dysonSeries_neg_restrict_apply {M : ℝ → X →L[ℝ] X} (hM : Continuous M)
+    {p : Submodule ℝ X} [CompleteSpace p] (hp : ∀ t, ∀ x ∈ p, M t x ∈ p) (t : ℝ) (x : p) :
+    (dysonSeries (-fun s => (M s).restrict (hp s)) t x : X) = dysonSeries (-M) t x := by
+  rw [← dysonSeries_neg_apply_dysonSeriesLeft_apply hM t
+      (dysonSeries (-fun s => (M s).restrict (hp s)) t x : X),
+    ← coe_dysonSeriesLeft_restrict_apply hM hp,
+    dysonSeriesLeft_apply_dysonSeries_neg_apply (continuous_clm_restrict hM hp)]
 
 /-- **Fixed vectors of the return map of a translated periodic path.** For a continuous path `M`
 of period `d`, a vector `w` is fixed by the return map `Γₐ d` of the translated path

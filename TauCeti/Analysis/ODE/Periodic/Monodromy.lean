@@ -14,9 +14,11 @@ import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.RingTheory.Artinian.Module
 import Mathlib.RingTheory.Finiteness.Cofinite
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Analysis.ODE.Regularity
 import TauCeti.Data.SignType.Basic
 import TauCeti.LinearAlgebra.Dimension.Submodule
+import TauCeti.LinearAlgebra.End.RangePow
 import TauCeti.Topology.Instances.Real.TwistedExtension
 
 /-!
@@ -62,10 +64,12 @@ nilpotent on one summand of its Fitting decomposition, which lies in the range o
 bijective on the other. In finite dimension, for every `d` and `Q`, `L` is bijective exactly when
 `det (Q - Ψ(d)) ≠ 0`
 (`TauCeti.bijective_monodromyLinearOperator_iff_det_ne_zero`).
-The two identifications identify the determinant line `det L = det (ker L) ⊗ (det (coker L))^*`
-with that of `Q - Ψ(d)` (`TauCeti.detLineMonodromyLinearOperatorEquiv`), with no assumption on the
-kernel: when `Q - Ψ(d)` is not invertible, the whole determinant line of its kernel and cokernel is
-kept, with no choice of complement. When `L` is bijective, the canonical trivialization of
+
+For `d > 0` and `Q` bijective, the two identifications together identify the determinant line
+`det L = det (ker L) ⊗ (det (coker L))^*` with that of `Q - Ψ(d)`
+(`TauCeti.detLineMonodromyLinearOperatorEquiv`), with no assumption on the kernel: when `Q - Ψ(d)`
+is not invertible, the whole determinant line of its kernel and cokernel is kept, with no choice of
+complement. In finite dimension, if in addition `L` is bijective, the canonical trivialization of
 the determinant line of the endomorphism `Q - Ψ(d)` and the trivialization of `det L` given by
 bijectivity differ by `det (Q - Ψ(d))`
 (`TauCeti.detLineEndEquiv_detLineMonodromyLinearOperatorEquiv`), so the two orientations differ by
@@ -88,8 +92,10 @@ this is the Wang complex `1 - φ^*` up to sign.
 * `TauCeti.monodromyLinearOperator hM hMQ`: the operator `w ↦ w' - M w` between them.
 * `TauCeti.monodromyEndpoint hM d Q`: the endpoint map `f ↦ Ψ(d) (∫₀ᵈ Ψ(s)⁻¹ (f s) ds)`.
 * `TauCeti.kerMonodromyLinearOperatorEquiv`: `ker L ≃ ker (Q - Ψ(d))`.
-* `TauCeti.quotientRangeMonodromyLinearOperatorEquiv`: `coker L ≃ coker (Q - Ψ(d))`.
-* `TauCeti.detLineMonodromyLinearOperatorEquiv`: `det L ≃ det (Q - Ψ(d))`.
+* `TauCeti.quotientRangeMonodromyLinearOperatorEquiv`: `coker L ≃ coker (Q - Ψ(d))`, for `d > 0` and
+  `Q` bijective.
+* `TauCeti.detLineMonodromyLinearOperatorEquiv`: `det L ≃ det (Q - Ψ(d))`, for `d > 0` and `Q`
+  bijective.
 
 ## Main results
 
@@ -98,8 +104,9 @@ this is the Wang complex `1 - φ^*` up to sign.
 * `TauCeti.range_monodromyLinearOperator_eq_top_iff_det_ne_zero`,
   `TauCeti.ker_monodromyLinearOperator_eq_bot_iff_det_ne_zero`,
   `TauCeti.bijective_monodromyLinearOperator_iff_det_ne_zero`: the Fredholm alternative.
-* `TauCeti.sign_detLineEndEquiv_detLineMonodromyLinearOperatorEquiv`: for bijective `L`, the two
-  orientations of `det L` differ by the sign of `det (Q - Ψ(d))`.
+* `TauCeti.sign_detLineEndEquiv_detLineMonodromyLinearOperatorEquiv`: in finite dimension,
+  for `d > 0` and `Q` and `L` bijective, the two orientations of `det L` differ by the sign of
+  `det (Q - Ψ(d))`.
 
 ## References
 
@@ -321,14 +328,14 @@ theorem mem_range_monodromyLinearOperator_iff (hM : Continuous M)
           hw
     exact ⟨⟨w, hc, hsec⟩, (monodromyLinearOperator_eq_iff hM hMQ ⟨w, hc, hsec⟩ f).2 hw⟩
 
-/-- For `d ≠ 0` and a bijective monodromy `Q`, a continuous map `g` vanishing at `0` and `d`
-agrees between `0` and `d` with a continuous section. -/
-private theorem exists_mem_monodromyContinuous_eqOn (hd : d ≠ 0) (hQ : Function.Bijective Q)
+/-- For a bijective monodromy `Q`, a continuous map `g` vanishing at `0` and `d` agrees between
+`0` and `d` with a continuous section. -/
+private theorem exists_mem_monodromyContinuous_eqOn (hQ : Function.Bijective Q)
     {g : ℝ → X} (hg : Continuous g) (h0 : g 0 = 0) (h1 : g d = 0) :
     ∃ h ∈ monodromyContinuous X d Q, EqOn h g (uIcc 0 d) := by
   set e : X ≃L[ℝ] X := .ofBijective Q (LinearMap.ker_eq_bot.2 hQ.1) (LinearMap.range_eq_top.2 hQ.2)
   have he (x : X) : e x = Q x := rfl
-  rcases hd.lt_or_gt with hd | hd
+  rcases lt_trichotomy d 0 with hd | rfl | hd
   · -- A negative period `d` is the period `-d` with the inverse monodromy.
     obtain ⟨h, hh, hhd, hhg⟩ := exists_continuous_add_eq_apply_eqOn (neg_pos.2 hd)
       e.symm.toHomeomorph (f := fun u => e.symm (g (u + d)))
@@ -344,6 +351,7 @@ private theorem exists_mem_monodromyContinuous_eqOn (hd : d ≠ 0) (hQ : Functio
     rw [hsd, hhg hs']
     simp only [sub_add_cancel]
     rw [← he, e.apply_symm_apply]
+  · exact ⟨0, zero_mem _, fun s hs => by simp_all⟩
   · obtain ⟨h, hh, hhd, hhg⟩ := exists_continuous_add_eq_apply_eqOn hd e.toHomeomorph
       hg.continuousOn (by simp [h0, h1])
     exact ⟨h, ⟨hh, fun t => by simpa [he] using hhd t⟩, by rwa [uIcc_of_le hd.le]⟩
@@ -359,7 +367,7 @@ theorem exists_mem_monodromyContinuous_integral_eq (hM : Continuous M) (hd : d �
   set g : ℝ → X := fun s => θ s • dysonSeriesLeft M s y
   have hg : Continuous g := (by fun_prop : Continuous θ).smul
     ((continuous_dysonSeriesLeft hM).clm_apply continuous_const)
-  obtain ⟨h, hh, hhg⟩ := exists_mem_monodromyContinuous_eqOn hd hQ hg (by simp [g, θ])
+  obtain ⟨h, hh, hhg⟩ := exists_mem_monodromyContinuous_eqOn (d := d) hQ hg (by simp [g, θ])
     (by simp [g, θ])
   -- The section `h`, normalized by `c = ∫₀ᵈ θ`, which is not zero.
   set c : ℝ := ∫ s in 0..d, θ s
@@ -556,38 +564,16 @@ theorem ker_monodromyLinearOperator_eq_bot_iff_det_ne_zero (hM : Continuous M)
   have := FiniteDimensional.completeSpace ℝ X
   rw [ker_monodromyLinearOperator_eq_bot_iff, Ne, LinearMap.det_eq_zero_iff_ker_ne_bot, not_not]
 
-/-- The propagator of a path preserving a subspace `p` preserves `p`, as does its inverse, and
-both are computed by the restricted path. -/
-private theorem exists_restrict_dysonSeries (hM : Continuous M) (p : Submodule ℝ X)
-    (hp : ∀ t, ∀ x ∈ p, M t x ∈ p) :
-    ∃ N : ℝ → p →L[ℝ] p, Continuous N ∧ (∀ t x, (N t x : X) = M t x) ∧
-      (∀ t (x : p), (dysonSeriesLeft N t x : X) = (dysonSeriesLeft M t : X →L[ℝ] X) x) ∧
-      ∀ t (x : p), (dysonSeries (-N) t x : X) = (dysonSeries (-M) t : X →L[ℝ] X) x := by
-  have := FiniteDimensional.completeSpace ℝ p
-  set N : ℝ → p →L[ℝ] p := fun t => (M t).restrict (hp t)
-  have hN : Continuous N := continuous_clm_apply.2 fun x =>
-    (hM.clm_apply continuous_const).subtype_mk _
-  have hΨ (t : ℝ) (x : p) : (dysonSeriesLeft N t x : X) = (dysonSeriesLeft M t : X →L[ℝ] X) x := by
-    have h := eq_dysonSeriesLeft_apply hM (w := fun s => (dysonSeriesLeft N s x : X))
-      (fun s => p.subtypeL.hasFDerivAt.comp_hasDerivAt s (hasDerivAt_dysonSeriesLeft_apply hN x s))
-      t
-    simpa [dysonSeriesLeft_zero] using h
-  refine ⟨N, hN, fun _ _ => rfl, hΨ, fun t x => ?_⟩
-  have h := congrArg (fun v => (dysonSeries (-M) t : X →L[ℝ] X) v) (hΨ t (dysonSeries (-N) t x))
-  rwa [dysonSeriesLeft_apply_dysonSeries_neg_apply hN,
-    dysonSeries_neg_apply_dysonSeriesLeft_apply hM, eq_comm] at h
-
 omit [CompleteSpace X] [FiniteDimensional ℝ X] in
 /-- The compatibility of `M` with the monodromy, iterated: `M (t + k d) ∘ Q ^ k = Q ^ k ∘ M t`. -/
 private theorem apply_add_natCast_mul_pow (hMQ : ∀ t x, M (t + d) (Q x) = Q (M t x)) (k : ℕ)
     (t : ℝ) (x : X) :
     M (t + k * d) (((Q : Module.End ℝ X) ^ k) x) = ((Q : Module.End ℝ X) ^ k) (M t x) := by
-  induction k generalizing t x with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ', mul_apply_eq_comp, mul_apply_eq_comp,
-      show t + (k + 1 : ℕ) * d = t + k * d + d by push_cast; ring,
-      ContinuousLinearMap.coe_coe, hMQ, ih]
+  have h := SemiconjBy.pow_left_iterate (u := (Q : Module.End ℝ X))
+    (f := fun t => (M t : Module.End ℝ X)) (φ := (· + d))
+    (fun t => LinearMap.ext fun x => (hMQ t x).symm) k t
+  simpa only [add_right_iterate_apply, nsmul_eq_mul, ContinuousLinearMap.coe_coe] using
+    (h.apply_apply x).symm
 
 omit [FiniteDimensional ℝ X] in
 /-- A vector with `Q x = Ψ(d) x` lies in the range of every power of `Q`, being a value of the
@@ -597,24 +583,19 @@ private theorem ker_sub_dysonSeriesLeft_le_range_pow (hM : Continuous M)
     LinearMap.ker ((Q : X →ₗ[ℝ] X) - (↑(dysonSeriesLeft M d) : X →ₗ[ℝ] X)) ≤
       LinearMap.range ((Q : Module.End ℝ X) ^ n) := by
   intro x hx
-  have hw : ∀ t : ℝ, dysonSeriesLeft M (t + d) x = Q (dysonSeriesLeft M t x) :=
+  have hw : Function.Semiconj (fun t => dysonSeriesLeft M t x) (· + d) Q :=
     (dysonSeriesLeft_apply_mem_monodromyContDiff hM hMQ hx).right
   have hiter (k : ℕ) (t : ℝ) : dysonSeriesLeft M (t + k * d) x =
       ((Q : Module.End ℝ X) ^ k) (dysonSeriesLeft M t x) := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [show t + (k + 1 : ℕ) * d = t + k * d + d by push_cast; ring, hw, ih, pow_succ',
-        mul_apply_eq_comp, ContinuousLinearMap.coe_coe]
+    simpa only [add_right_iterate_apply, nsmul_eq_mul, FunLike.coe_pow_eq_iterate,
+      ContinuousLinearMap.coe_coe] using hw.iterate_right k t
   exact ⟨dysonSeriesLeft M (-(n * d)) x, by
     rw [← hiter, neg_add_cancel, dysonSeriesLeft_zero, one_apply_eq_self]⟩
 
 /-- On the generalised kernel of `Q`, the map `Q - Ψ(d)` is invertible, so that the kernel of
 `Q ^ n` lies in its range. -/
 private theorem ker_pow_le_range_sub_dysonSeriesLeft (hM : Continuous M)
-    (hMQ : ∀ t x, M (t + d) (Q x) = Q (M t x)) {n : ℕ}
-    (hn : Disjoint (LinearMap.ker ((Q : Module.End ℝ X) ^ n))
-      (LinearMap.range ((Q : Module.End ℝ X) ^ n))) :
+    (hMQ : ∀ t x, M (t + d) (Q x) = Q (M t x)) (n : ℕ) :
     LinearMap.ker ((Q : Module.End ℝ X) ^ n) ≤
       LinearMap.range ((Q : X →ₗ[ℝ] X) - (↑(dysonSeriesLeft M d) : X →ₗ[ℝ] X)) := by
   set P := (Q : X →ₗ[ℝ] X) - (↑(dysonSeriesLeft M d) : X →ₗ[ℝ] X)
@@ -622,18 +603,20 @@ private theorem ker_pow_le_range_sub_dysonSeriesLeft (hM : Continuous M)
   have hMK (t : ℝ) (x : X) (hx : x ∈ K) : M t x ∈ K := by
     rw [hK, LinearMap.mem_ker] at hx ⊢
     rw [← apply_add_natCast_mul_pow hMQ, hx, map_zero]
-  obtain ⟨N, -, -, hΨ, -⟩ := exists_restrict_dysonSeries hM K hMK
+  have := FiniteDimensional.completeSpace ℝ K
   have hPK : ∀ x ∈ K, P x ∈ K := fun x hx => by
-    refine K.sub_mem ?_ ?_
-    · rw [hK, LinearMap.mem_ker] at hx ⊢
-      rw [← mul_apply_eq_comp, ← pow_succ, pow_succ', mul_apply_eq_comp, hx, map_zero]
-    · rw [ContinuousLinearMap.coe_coe, ← hΨ d ⟨x, hx⟩]
-      exact Subtype.coe_prop _
+    refine K.sub_mem (LinearMap.mapsTo_ker_pow (Q : Module.End ℝ X) n hx) ?_
+    rw [ContinuousLinearMap.coe_coe, ← coe_dysonSeriesLeft_restrict_apply hM hMK d ⟨x, hx⟩]
+    exact Subtype.coe_prop _
+  -- For large `k`, the kernel of `Q ^ k` contains `K` and is disjoint from the range of `Q ^ k`.
+  obtain ⟨k, hk, hnk⟩ := ((Q : Module.End ℝ X).eventually_isCompl_ker_pow_range_pow.and
+    (Filter.eventually_ge_atTop n)).exists
   have hinj : Function.Injective (P.restrict hPK) := by
     refine LinearMap.ker_eq_bot.1 (LinearMap.ker_eq_bot'.2 fun x hx => ?_)
     have hx' : (x : X) ∈ LinearMap.ker P := congrArg Subtype.val hx
-    exact Subtype.ext (Submodule.disjoint_def.1 hn _ x.property
-      (ker_sub_dysonSeriesLeft_le_range_pow hM hMQ n hx'))
+    exact Subtype.ext (Submodule.disjoint_def.1 hk.disjoint _
+      ((Q : Module.End ℝ X).iterateKer.monotone hnk x.property)
+      (ker_sub_dysonSeriesLeft_le_range_pow hM hMQ k hx'))
   intro x hx
   obtain ⟨y, hy⟩ := LinearMap.injective_iff_surjective.1 hinj ⟨x, hx⟩
   exact ⟨y, congrArg Subtype.val hy⟩
@@ -642,6 +625,8 @@ private theorem ker_pow_le_range_sub_dysonSeriesLeft (hM : Continuous M)
 there. -/
 private theorem range_pow_le_range_monodromyEndpoint (hM : Continuous M)
     (hMQ : ∀ t x, M (t + d) (Q x) = Q (M t x)) (hd : d ≠ 0) {n : ℕ}
+    (hk : LinearMap.ker ((Q : Module.End ℝ X) ^ (n + 1)) =
+      LinearMap.ker ((Q : Module.End ℝ X) ^ n))
     (hn : LinearMap.range ((Q : Module.End ℝ X) ^ (n + 1)) =
       LinearMap.range ((Q : Module.End ℝ X) ^ n)) :
     LinearMap.range ((Q : Module.End ℝ X) ^ n) ≤
@@ -650,34 +635,25 @@ private theorem range_pow_le_range_monodromyEndpoint (hM : Continuous M)
   have hMV (t : ℝ) (x : X) (hx : x ∈ V) : M t x ∈ V := by
     obtain ⟨y, rfl⟩ := hx
     exact ⟨M (t - n * d) y, by rw [← apply_add_natCast_mul_pow hMQ, sub_add_cancel]⟩
-  obtain ⟨N, hN, -, hΨ, hΨ'⟩ := exists_restrict_dysonSeries hM V hMV
   have := FiniteDimensional.completeSpace ℝ V
-  have hQV : ∀ x ∈ V, (Q : X →ₗ[ℝ] X) x ∈ V := by
-    rintro _ ⟨y, rfl⟩
-    exact ⟨(Q : X →ₗ[ℝ] X) y, by
-      rw [← mul_apply_eq_comp, ← pow_succ, pow_succ', mul_apply_eq_comp]⟩
-  set R : V →L[ℝ] V := (Q : X →L[ℝ] X).restrict hQV
-  have hRsurj : Function.Surjective R := by
-    rintro ⟨y, hy⟩
-    obtain ⟨z, rfl⟩ := hn.symm ▸ hy
-    exact ⟨⟨((Q : Module.End ℝ X) ^ n) z, z, rfl⟩,
-      Subtype.ext (by simp [R, pow_succ', mul_apply_eq_comp])⟩
-  have hR : Function.Bijective R :=
-    ⟨(LinearMap.injective_iff_surjective (f := (R : V →ₗ[ℝ] V))).2 hRsurj, hRsurj⟩
+  have hN := continuous_clm_restrict hM hMV
+  have hQV := LinearMap.mapsTo_range_pow (Q : Module.End ℝ X) n
+  have hR : Function.Bijective (Q.restrict hQV) :=
+    LinearMap.bijective_restrict_range_pow_of_stable (Q : Module.End ℝ X) n hk hn hQV
   intro y hy
-  obtain ⟨f, hf, hfy⟩ := exists_mem_monodromyContinuous_integral_eq (M := N) hN hd hR
-    (dysonSeries (-N) d ⟨y, hy⟩)
+  obtain ⟨f, hf, hfy⟩ := exists_mem_monodromyContinuous_integral_eq hN hd hR
+    (dysonSeries (-fun t => (M t).restrict (hMV t)) d ⟨y, hy⟩)
   have hfX : (fun t => (f t : X)) ∈ monodromyContinuous X d Q :=
     ⟨continuous_subtypeVal.comp hf.1, fun t => congrArg Subtype.val (hf.2 t)⟩
   refine ⟨⟨_, hfX⟩, ?_⟩
   have hint : ∫ s in 0..d, dysonSeries (-M) s (f s) =
-      V.subtypeL (∫ s in 0..d, dysonSeries (-N) s (f s)) := by
+      V.subtypeL (∫ s in 0..d, dysonSeries (-fun t => (M t).restrict (hMV t)) s (f s)) := by
     rw [← V.subtypeL.intervalIntegral_comp_comm
       (((continuous_dysonSeries hN.neg).clm_apply hf.1).intervalIntegrable 0 d)]
-    exact integral_congr fun s _ => (hΨ' s (f s)).symm
-  rw [monodromyEndpoint_apply]
-  change dysonSeriesLeft M d (∫ s in 0..d, dysonSeries (-M) s (f s)) = y
-  rw [hint, hfy, Submodule.subtypeL_apply, ← hΨ, dysonSeriesLeft_apply_dysonSeries_neg_apply hN]
+    exact integral_congr fun s _ => (coe_dysonSeries_neg_restrict_apply hM hMV s (f s)).symm
+  simp only [monodromyEndpoint_apply]
+  rw [hint, hfy, Submodule.subtypeL_apply, ← coe_dysonSeriesLeft_restrict_apply hM hMV,
+    dysonSeriesLeft_apply_dysonSeries_neg_apply hN]
 
 /-- For `d ≠ 0`, every vector is the endpoint value `E f` of a continuous section `f` modulo the
 range of `Q - Ψ(d)`, whether or not `Q` is invertible. -/
@@ -689,11 +665,13 @@ private theorem surjective_mkQ_comp_monodromyEndpoint (hM : Continuous M)
   -- Fitting decomposition of `X` for `Q`: nilpotent on one summand, bijective on the other.
   obtain ⟨n, h⟩ := Filter.eventually_atTop.1
     ((Q : Module.End ℝ X).eventually_isCompl_ker_pow_range_pow.and
-      (Q : Module.End ℝ X).eventually_iInf_range_pow_eq)
+      ((Q : Module.End ℝ X).eventually_iSup_ker_pow_eq.and
+        (Q : Module.End ℝ X).eventually_iInf_range_pow_eq))
   have hn := (h n le_rfl).left
-  have hKP := ker_pow_le_range_sub_dysonSeriesLeft hM hMQ hn.disjoint
+  have hKP := ker_pow_le_range_sub_dysonSeriesLeft hM hMQ n
+  obtain ⟨-, hker, hrange⟩ := h (n + 1) n.le_succ
   have hVE := range_pow_le_range_monodromyEndpoint hM hMQ hd
-    ((h (n + 1) n.le_succ).right.symm.trans (h n le_rfl).right)
+    (hker.symm.trans (h n le_rfl).right.left) (hrange.symm.trans (h n le_rfl).right.right)
   intro q
   obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ q
   obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.1
