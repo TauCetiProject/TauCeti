@@ -8,8 +8,10 @@ module
 public import TauCeti.Algebra.Homology.DerivedCategory.Plus.SingleTriangle
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.Homology
 public import TauCeti.CategoryTheory.Abelian.RightDerived
+import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.TStructure
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
+import TauCeti.CategoryTheory.Triangulated.MapTriangle
 
 /-!
 # The long exact sequence of right derived functors
@@ -26,11 +28,13 @@ shows that they make
 a long exact sequence (`CategoryTheory.Functor.rightDerived_exact₁`,
 `CategoryTheory.Functor.rightDerived_exact₂` and `CategoryTheory.Functor.rightDerived_exact₃`),
 natural in morphisms of short exact sequences
-(`CategoryTheory.Functor.rightDerivedδ_naturality`). If `RⁿF(X₂)` and `Rⁿ⁺¹F(X₂)` vanish, the
+(`CategoryTheory.Functor.rightDerivedδ_naturality`) and in `F`
+(`CategoryTheory.Functor.rightDerivedδ_naturality_functor`).
+If `RⁿF(X₂)` and `Rⁿ⁺¹F(X₂)` vanish, the
 connecting morphism is an isomorphism `RⁿF(X₃) ≅ Rⁿ⁺¹F(X₁)`
-(`CategoryTheory.Functor.rightDerivedδIso`). At its left end, `R⁰F` preserves
-monomorphisms (`CategoryTheory.Functor.preservesMonomorphisms_rightDerived_zero`), even when `F`
-does not: in the bounded below derived category, `RF⁺(X[0])` has no cohomology in negative degrees
+(`CategoryTheory.Functor.rightDerivedδIso`). At its left end, `R⁰F` is left exact
+(`CategoryTheory.Functor.preservesFiniteLimits_rightDerived_zero`), even when `F` is not: in the
+bounded below derived category, `RF⁺(X[0])` has no cohomology in negative degrees
 (`CategoryTheory.Functor.isGE_rightDerivedFunctorPlus_obj`). As a consequence of
 the long exact sequence, a left exact functor sends a short exact sequence with `R¹F(X₁) = 0` to a
 short exact sequence (`CategoryTheory.Functor.shortExact_map_of_isZero_rightDerived_one`).
@@ -256,6 +260,26 @@ lemma rightDerivedδ_naturality {S₁ S₂ : ShortComplex C} (φ : S₁ ⟶ S₂
   rw [← cancel_epi ((F.rightDerivedFunctorPlusHomologyIso n₀).hom.app S₁.X₃)]
   simp [rightDerivedδ, ← NatTrans.naturality_assoc, ← NatTrans.naturality, reassoc_of% key]
 
+/-- The connecting morphisms of the long exact sequence of right derived functors are natural in
+the functor. -/
+@[reassoc]
+lemma rightDerivedδ_naturality_functor {F₁ F₂ : C ⥤ D} [F₁.Additive] [F₂.Additive] (τ : F₁ ⟶ F₂)
+    {S : ShortComplex C} (hS : S.ShortExact) (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) :
+    (τ.rightDerived n₀).app S.X₃ ≫ F₂.rightDerivedδ hS n₀ n₁ h =
+      F₁.rightDerivedδ hS n₀ n₁ h ≫ (τ.rightDerived n₁).app S.X₁ := by
+  have key : (Plus.homologyFunctor D n₀).map
+      (τ.rightDerivedFunctorPlus.app ((Plus.singleFunctor C 0).obj S.X₃)) ≫
+        F₂.plusHomologyδ hS n₀ n₁ h =
+      F₁.plusHomologyδ hS n₀ n₁ h ≫ (Plus.homologyFunctor D n₁).map
+        (τ.rightDerivedFunctorPlus.app ((Plus.singleFunctor C 0).obj S.X₁)) :=
+    -- `plusHomologyδ` is `homologySequenceδ` of the image triangle by definition.
+    (Plus.homologyFunctor D 0).homologySequenceδ_naturality
+      ((NatTrans.mapTriangle τ.rightDerivedFunctorPlus).app hS.plusSingleTriangle) _ _ _
+  rw [← cancel_epi ((F₁.rightDerivedFunctorPlusHomologyIso n₀).hom.app S.X₃),
+    ← reassoc_of% rightDerivedFunctorPlusHomologyIso_hom_app_naturality_functor τ n₀ S.X₃]
+  simp [rightDerivedδ, ← rightDerivedFunctorPlusHomologyIso_hom_app_naturality_functor,
+    reassoc_of% key]
+
 include hS in
 /-- Exactness of `RⁿF(X₁) ⟶ RⁿF(X₂) ⟶ RⁿF(X₃)`. -/
 lemma rightDerived_exact₂ (n : ℕ) :
@@ -336,13 +360,13 @@ private lemma mono_rightDerived_zero_map_f : Mono ((F.rightDerived 0).map S.f) :
     ((F.rightDerived 0).map S.f), ← NatTrans.naturality]
   infer_instance
 
-/-- **`R⁰F` preserves monomorphisms.** The zeroth right derived functor of an additive functor
-preserves monomorphisms, even when `F` itself does not: the long exact sequence of right derived
-functors starts with `0 ⟶ R⁰F(X₁) ⟶ R⁰F(X₂)`. -/
-instance preservesMonomorphisms_rightDerived_zero : (F.rightDerived 0).PreservesMonomorphisms where
-  preserves f hf :=
-    have : Mono (ShortComplex.cokernelSequence f).f := hf
-    F.mono_rightDerived_zero_map_f ⟨ShortComplex.cokernelSequence_exact f⟩
+/-- **`R⁰F` is left exact.** The zeroth right derived functor of an additive functor preserves
+finite limits, even when `F` itself does not. -/
+instance preservesFiniteLimits_rightDerived_zero :
+    Limits.PreservesFiniteLimits (F.rightDerived 0) :=
+  -- The sequence of `rightDerived_exact₂` is the image of `S` under `R⁰F` by definition.
+  (F.rightDerived 0).preservesFiniteLimits_iff_forall_exact_map_and_mono.mpr fun _ hS ↦
+    ⟨F.rightDerived_exact₂ hS 0, F.mono_rightDerived_zero_map_f hS⟩
 
 end
 
