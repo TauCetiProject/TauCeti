@@ -54,8 +54,10 @@ the sum, and the sum of a block diagonal datum is the product of the sums of the
 * `TauCeti.summable_exp_neg_quadraticExponent`: for positive definite `A`, the Gaussian series
   `∑_{n ∈ ℕ^ι} e^{-Q(n)}` converges, whatever `B` and `C`.
 * `TauCeti.tendsto_quadraticExponent_cofinite_atTop`: `Q(n)` tends to infinity on `ℕ^ι`.
-* `TauCeti.periodic_nahmSummand`, `TauCeti.periodic_analyticNahmSum_comp_ofComplex`: for rational
-  data any denominator of the quadratic exponent is a period.
+* `TauCeti.periodic_nahmSummand` and `TauCeti.periodic_analyticNahmSum` show that for rational
+  data any denominator of the quadratic exponent is a period of each summand and of the sum
+  on `ℂ`. `TauCeti.periodic_analyticNahmSum_comp_ofComplex` gives the corresponding periodicity
+  for the restriction to the upper half-plane.
 * `TauCeti.summable_norm_nahmSummand`, `TauCeti.summable_nahmSummand`,
   `TauCeti.hasSum_nahmSummand`: the Nahm sum converges absolutely on the upper half-plane.
 * `TauCeti.exists_summable_forall_norm_nahmSummand_le_of_isCompact`: it converges normally on
@@ -178,14 +180,25 @@ theorem analyticNahmSum_def (D : NahmDatum ℝ ι) (τ : ℂ) :
     analyticNahmSum D τ = ∑' n : ι → ℕ, nahmSummand D n τ :=
   (rfl)
 
-/-- Periodicity in the upper half-plane coordinate of width `d`. -/
+/-- For a rational Nahm datum, every denominator of its quadratic exponent is a period
+of the analytic Nahm sum on `ℂ`. -/
+theorem periodic_analyticNahmSum (R : NahmDatum ℚ ι) {d : ℕ}
+    (hd : IsQuadraticDenominator R.A R.B R.C d) :
+    Function.Periodic (analyticNahmSum R.toReal) d := by
+  intro τ
+  rw [analyticNahmSum_def, analyticNahmSum_def]
+  exact tsum_congr fun n ↦ periodic_nahmSummand R hd n τ
+
+/-- On the upper half-plane, the Nahm sum of a rational datum has period `d` for every
+denominator `d` of its quadratic exponent. This gives the periodicity required for its
+expansion in `exp(2πiτ/d)`. -/
 theorem periodic_analyticNahmSum_comp_ofComplex (R : NahmDatum ℚ ι) {d : ℕ}
     (hd : IsQuadraticDenominator R.A R.B R.C d) :
     Function.Periodic ((fun τ : ℍ ↦ analyticNahmSum R.toReal τ) ∘ UpperHalfPlane.ofComplex) d := by
   apply UpperHalfPlane.periodic_comp_ofComplex
   intro τ
-  rw [UpperHalfPlane.coe_vadd, add_comm, ofReal_natCast, analyticNahmSum_def, analyticNahmSum_def]
-  exact tsum_congr fun n ↦ periodic_nahmSummand R hd n τ
+  rw [UpperHalfPlane.coe_vadd, add_comm, ofReal_natCast]
+  exact periodic_analyticNahmSum R hd τ
 
 /-- The norm of the Nahm summand is `exp (-2π (im τ) Q(n)) / ∏ i, ‖(q; q)_{n i}‖`. -/
 theorem norm_nahmSummand (D : NahmDatum ℝ ι) (n : ι → ℕ) (τ : ℂ) :

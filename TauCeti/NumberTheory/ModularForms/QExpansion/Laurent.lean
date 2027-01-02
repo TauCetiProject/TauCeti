@@ -74,11 +74,12 @@ expansion here of the function read in the scaling coordinate of the cusp.
 * `TauCeti.UpperHalfPlane.analyticAt_cuspFunction_iff_orderTop_laurentQExpansion_nonneg`: the
   cusp function is analytic at `0` exactly when the expansion has no negative powers of `q`.
 * `TauCeti.UpperHalfPlane.hasSum_laurentQExpansion`: convergence near `i∞`.
+* `TauCeti.UpperHalfPlane.hasSum_laurentQExpansion_of_hasSum_natCast_sub` recovers the Laurent
+  sum at a point from the power series obtained by clearing the pole.
 * `TauCeti.UpperHalfPlane.hasSum_laurentQExpansion_of_mdifferentiable` extends
-  `UpperHalfPlane.hasSum_qExpansion` to functions holomorphic throughout the upper half-plane
-  with a possible pole at the cusp. It shares the reindexing argument of
-  `TauCeti.UpperHalfPlane.hasSum_laurentQExpansion` via
-  `TauCeti.UpperHalfPlane.hasSum_laurentQExpansion_of_hasSum_natCast_sub`.
+  `UpperHalfPlane.hasSum_qExpansion` to periodic functions holomorphic on the upper half-plane
+  and meromorphic at `i∞`. The Laurent expansion converges to the function at every point
+  of the upper half-plane.
 * `TauCeti.UpperHalfPlane.exists_tendstoLocallyUniformlyOn_poleCleared_laurentQExpansion`:
   locally uniform convergence on a disk after clearing a prescribed bound on the cusp pole.
 * `TauCeti.UpperHalfPlane.exists_tendstoLocallyUniformlyOn_poleCleared_laurentQExpansion_atImInfty`:
