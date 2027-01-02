@@ -31,9 +31,9 @@ two conditions.
 * `K_∞` is closed, `K_∞ ∩ G(𝔸_K)^1` is compact, and `K_∞` and `G(𝔸_K)^1` generate `G(𝔸_K)`. Then
   `G(K)` acts properly discontinuously on `G(𝔸_K)/K_∞U`
   (`TauCeti.AdelicPoints.properlyDiscontinuousSMul_quotient_levelSubgroup`). For `G` connected
-  reductive, let `A_G` be the largest `ℚ`-split torus in the centre of `Res_{K/ℚ} G`. A closed `K_∞`
+  reductive, let `A_G` be the largest `ℚ`-split torus in the centre of `Res_{K/ℚ} G`. Every `K_∞`
   which contains the identity component `A_G(ℝ)^0` and is compact modulo it is an example; this is
-  not proved here.
+  shown in `TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.SplitComponent`.
 
 The projection `G(𝔸_K)/K_∞U' → G(𝔸_K)/K_∞U` is a proper local homeomorphism, and the level map is
 the map it induces on the orbit spaces of `G(K)`. The generation condition cannot be dropped: over

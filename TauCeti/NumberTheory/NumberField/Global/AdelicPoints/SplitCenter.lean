@@ -19,6 +19,7 @@ import TauCeti.Algebra.AlgebraicGroup.Reductive.SplitCenter
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.KerProdEquiv
+import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
 # The split component of an adelic group and the decomposition `G(𝔸) = G(𝔸)^1 × A_G(ℝ)^0`
@@ -45,6 +46,10 @@ topological groups `G(𝔸_K)^1 × A_G(ℝ)^0 ≃ G(𝔸_K)`.
   `TauCeti.AdelicPoints.finiteProjection_eq_one_of_mem_splitComponent`: it is central, and supported
   at the infinite places.
 * `TauCeti.AdelicPoints.isConnected_splitComponent`: it is connected.
+* `TauCeti.AdelicPoints.isClosedEmbedding_harishChandra_splitComponent`: the Harish-Chandra map
+  embeds it as a closed subgroup of `a_G`, for every affine group `G` of finite type. So it is
+  closed (`TauCeti.AdelicPoints.isClosed_splitComponent`). The image is a vector subspace
+  (`TauCeti.AdelicPoints.mem_map_harishChandra_splitComponent_iff`).
 * `TauCeti.AdelicPoints.splitComponent_inf_normOne`: it meets `G(𝔸_K)^1` trivially.
 * `TauCeti.AdelicPoints.mem_splitComponent_iff_of_splitTorus`: the split component of a split torus.
 * `TauCeti.AdelicPoints.mem_splitComponent_laurentPolynomial_iff`: the split component of `𝔾ₘ` is
@@ -55,6 +60,8 @@ topological groups `G(𝔸_K)^1 × A_G(ℝ)^0 ≃ G(𝔸_K)`.
   `A_G(ℝ)^0`.
 * `TauCeti.AdelicPoints.harishChandra_surjective`: the Harish-Chandra map is surjective.
 * `TauCeti.AdelicPoints.splitComponentEquiv`: the isomorphism `A_G(ℝ)^0 ≃ₜ* a_G`.
+* `TauCeti.AdelicPoints.splitComponentProj`: the continuous projection `G(𝔸_K) → A_G(ℝ)^0` with
+  kernel `G(𝔸_K)^1`.
 * `TauCeti.AdelicPoints.normOneProdSplitComponentEquiv`: the decomposition
   `G(𝔸_K)^1 × A_G(ℝ)^0 ≃ₜ* G(𝔸_K)`.
 
@@ -70,7 +77,7 @@ public section
 
 noncomputable section
 
-open IsDedekindDomain NumberField TauCeti.CommHopfAlgCat
+open IsDedekindDomain NumberField TauCeti.CommHopfAlgCat Topology
 open scoped NNReal LaurentPolynomial
 
 universe u
@@ -129,6 +136,11 @@ variable (H) in
 theorem splitComponent_le_center :
     splitComponent H ≤ Subgroup.center (AdelicPoints (𝓞 K) K H) :=
   splitComponent_le_centerPoints.trans (centerPoints_le_center (𝓞 K) K H.obj)
+
+variable (H) in
+/-- The split component is normal, as it is central. -/
+instance normal_splitComponent : (splitComponent H).Normal :=
+  Subgroup.normal_of_le_center (splitComponent_le_center H)
 
 /-- **The split component is supported at the infinite places.** -/
 theorem finiteProjection_eq_one_of_mem_splitComponent {x : AdelicPoints (𝓞 K) K H}
@@ -269,27 +281,83 @@ variable (H) in
 theorem isConnected_splitComponent :
     IsConnected (splitComponent H : Set (AdelicPoints (𝓞 K) K H)) := by
   let V := RealCharacterSpace K (H ⧸ (FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal H).toIdeal)
-  have : ContinuousSMul ℝ V := IsModuleTopology.toContinuousSMul ℝ V
   have : PathConnectedSpace V := IsTopologicalAddGroup.pathConnectedSpace
   rw [← range_splitCenterExp, MonoidHom.coe_range, ← Multiplicative.ofAdd.surjective.range_comp]
   exact isConnected_range (continuous_splitCenterExp.comp continuous_ofAdd)
 
+/-- **The image of the split component under the Harish-Chandra map** is a real vector subspace of
+`a_G`: the image of `a_S → a_G` for the split centre `S` of `G`. -/
+theorem mem_map_harishChandra_splitComponent_iff {a : Multiplicative (RealCharacterSpace K H)} :
+    a ∈ (splitComponent H).map (harishChandra K H) ↔
+      a.toAdd ∈ LinearMap.range (RealCharacterSpace.map (Bialgebra.Quotient.mkBialgHom
+        (FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal H).toIdeal)) := by
+  have hd : (Module.finrank ℚ K : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Module.finrank_pos.ne'
+  rw [← range_splitCenterExp, ← MonoidHom.range_comp]
+  constructor
+  · rintro ⟨b, rfl⟩
+    rw [MonoidHom.comp_apply, harishChandra_splitCenterExp, toAdd_ofAdd]
+    exact LinearMap.mem_range_self _ _
+  · rintro ⟨b, hb⟩
+    exact ⟨.ofAdd ((Module.finrank ℚ K : ℝ)⁻¹ • b), by
+      rw [MonoidHom.comp_apply, harishChandra_splitCenterExp, toAdd_ofAdd, smul_inv_smul₀ hd, hb,
+        ofAdd_toAdd]⟩
+
+variable (H) in
+/-- **The Harish-Chandra map embeds the split component as a closed subgroup of `a_G`.** This holds
+for every affine group `G` of finite type over `K`, as the map `a_S → a_G` of real vector spaces for
+the split centre `S` of `G` is injective. If `G` is connected reductive, the image is `a_G`
+(`TauCeti.AdelicPoints.splitComponentEquiv`). -/
+theorem isClosedEmbedding_harishChandra_splitComponent :
+    IsClosedEmbedding fun a : splitComponent H ↦ harishChandra K H a := by
+  let V := RealCharacterSpace K (H ⧸ (FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal H).toIdeal)
+  have hd : (Module.finrank ℚ K : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Module.finrank_pos.ne'
+  -- In the parametrization by `a_S`, the restriction is an injective linear map.
+  let L : V →ₗ[ℝ] RealCharacterSpace K H :=
+    (Module.finrank ℚ K : ℝ) • RealCharacterSpace.map (Bialgebra.Quotient.mkBialgHom _)
+  have hLi : Function.Injective L := (smul_right_injective (RealCharacterSpace K H) hd).comp <|
+    RealCharacterSpace.map_injective_of_forall_exists_pow
+      (FiniteTypeCommHopfAlgCat.isCentralSplitTorus_splitCenterDefiningIdeal
+        H).exists_mapGroupLike_eq_pow
+  have : T2Space (RealCharacterSpace K H) :=
+    ModuleTopology.t2Space (Module.Free.chooseBasis ℝ (RealCharacterSpace K H))
+  have : T2Space V := ModuleTopology.t2Space (Module.Free.chooseBasis ℝ V)
+  let p : V → splitComponent H := fun a ↦
+    ⟨splitCenterExp H (.ofAdd a), range_splitCenterExp.le ⟨_, rfl⟩⟩
+  have hp : Continuous p := (continuous_splitCenterExp.comp continuous_ofAdd).subtype_mk _
+  have hps : Function.Surjective p := fun ⟨x, hx⟩ ↦ by
+    obtain ⟨a, rfl⟩ := range_splitCenterExp.ge hx
+    exact ⟨a.toAdd, rfl⟩
+  have hLp : (fun a : splitComponent H ↦ harishChandra K H a) ∘ p = Homeomorph.ofAdd ∘ L := by
+    funext a
+    simp only [Function.comp_apply, p, L, harishChandra_splitCenterExp, toAdd_ofAdd, map_smul,
+      LinearMap.smul_apply, Homeomorph.ofAdd_apply]
+  have h : IsClosedEmbedding ((fun a : splitComponent H ↦ harishChandra K H a) ∘ p) :=
+    hLp ▸ (Homeomorph.ofAdd).isClosedEmbedding.comp
+      (LinearMap.isClosedEmbedding_of_injective (LinearMap.ker_eq_bot.2 hLi))
+  exact .of_continuous_injective_isClosedMap
+    ((continuous_harishChandra K H).comp continuous_subtypeVal)
+    (h.injective.of_comp_right hps) (h.isClosedMap.of_comp_surjective hps hp)
+
+variable (H) in
+/-- **The split component is closed in `G(𝔸_K)`**, for every affine group `G` of finite type over
+`K`; it need not be reductive. -/
+instance isClosed_splitComponent :
+    IsClosed (splitComponent H : Set (AdelicPoints (𝓞 K) K H)) := by
+  have h := (isProperMap_of_comp_of_t2 (f := ((↑) : splitComponent H → AdelicPoints (𝓞 K) K H))
+    continuous_subtypeVal (continuous_harishChandra K H)
+    (isClosedEmbedding_harishChandra_splitComponent H).isProperMap).isClosedMap.isClosed_range
+  rwa [Subtype.range_coe] at h
+
 variable (H) in
 /-- **The split component meets the norm-one subgroup trivially**: `A_G(ℝ)^0 ∩ G(𝔸_K)^1 = 1`.
-This holds for every affine group `G` of finite type, since a positive power of each character of
-the split centre extends to `G`. -/
+This holds for every affine group `G` of finite type. -/
 theorem splitComponent_inf_normOne : splitComponent H ⊓ normOne K H = ⊥ := by
   refine eq_bot_iff.2 fun x hx ↦ Subgroup.mem_bot.2 ?_
-  obtain ⟨a, rfl⟩ := range_splitCenterExp.ge hx.1
-  have h : harishChandra K H (splitCenterExp H a) = 1 := by
-    rw [← MonoidHom.mem_ker, ker_harishChandra]
+  have h : harishChandra K H x = harishChandra K H (1 : splitComponent H) := by
+    rw [OneMemClass.coe_one, map_one, ← MonoidHom.mem_ker, ker_harishChandra]
     exact hx.2
-  rw [harishChandra_splitCenterExp, ofAdd_eq_one] at h
-  have h0 := (map_eq_zero_iff _ <| RealCharacterSpace.map_injective_of_forall_exists_pow
-    (FiniteTypeCommHopfAlgCat.isCentralSplitTorus_splitCenterDefiningIdeal
-      H).exists_mapGroupLike_eq_pow).1 h
-  have ha := (smul_eq_zero.1 h0).resolve_left (Nat.cast_ne_zero.2 Module.finrank_pos.ne')
-  rw [toAdd_eq_zero.1 ha, map_one]
+  exact congrArg Subtype.val
+    ((isClosedEmbedding_harishChandra_splitComponent H).injective (a₁ := ⟨x, hx.1⟩) h)
 
 variable (H) in
 /-- **A group without rational characters has trivial split component.** -/
@@ -389,14 +457,40 @@ theorem coe_splitComponentEquiv_symm_apply (a : Multiplicative (RealCharacterSpa
 
 /-! ### The decomposition of the adelic points -/
 
-/-- The projection of `G(𝔸_K)` to the split component along `G(𝔸_K)^1`. -/
-private def splitComponentProj : AdelicPoints (𝓞 K) K H →ₜ* splitComponent H where
+/-- For a connected reductive group `G`, the **projection `G(𝔸_K) → A_G(ℝ)^0`** along `G(𝔸_K)^1`. It
+sends `x` to the element of the split component at which the Harish-Chandra map takes the value
+`H_G(x)`. -/
+def splitComponentProj : AdelicPoints (𝓞 K) K H →ₜ* splitComponent H where
   toMonoidHom := (splitComponentEquiv hH).symm.toMonoidHom.comp (harishChandra K H)
   continuous_toFun := (splitComponentEquiv hH).symm.continuous.comp (continuous_harishChandra K H)
 
-private theorem splitComponentProj_apply (x : AdelicPoints (𝓞 K) K H) :
-    splitComponentProj hH x = (splitComponentEquiv hH).symm (harishChandra K H x) :=
-  rfl
+/-- The projection of `x` to the split component is the value of the section of the Harish-Chandra
+map at `H_G(x)`. -/
+@[simp]
+theorem coe_splitComponentProj_apply (x : AdelicPoints (𝓞 K) K H) :
+    (splitComponentProj hH x : AdelicPoints (𝓞 K) K H) =
+      splitComponentSection hH (harishChandra K H x) :=
+  coe_splitComponentEquiv_symm_apply hH _
+
+/-- The projection to the split component is the identity on the split component. -/
+@[simp]
+theorem splitComponentProj_coe (a : splitComponent H) : splitComponentProj hH a = a :=
+  Subtype.ext <| (coe_splitComponentProj_apply hH _).trans <|
+    splitComponentSection_harishChandra hH a.property
+
+/-- The kernel of the projection to the split component is `G(𝔸_K)^1`. -/
+@[simp]
+theorem splitComponentProj_eq_one_iff {x : AdelicPoints (𝓞 K) K H} :
+    splitComponentProj hH x = 1 ↔ x ∈ normOne K H := by
+  rw [← OneMemClass.coe_eq_one, coe_splitComponentProj_apply,
+    map_eq_one_iff _ (Function.LeftInverse.injective (harishChandra_splitComponentSection hH)),
+    ← ker_harishChandra, MonoidHom.mem_ker]
+
+/-- The kernel of the projection to the split component is `G(𝔸_K)^1`. -/
+@[simp]
+theorem ker_splitComponentProj :
+    (splitComponentProj hH : AdelicPoints (𝓞 K) K H →* splitComponent H).ker = normOne K H :=
+  Subgroup.ext fun _ ↦ splitComponentProj_eq_one_iff hH
 
 /-- **The decomposition `G(𝔸_K) = G(𝔸_K)^1 × A_G(ℝ)^0`.** For a connected reductive group `G` over a
 number field, multiplication is an isomorphism of topological groups from the product of the
@@ -405,14 +499,11 @@ def normOneProdSplitComponentEquiv :
     normOne K H × splitComponent H ≃ₜ* AdelicPoints (𝓞 K) K H :=
   (ContinuousMulEquiv.kerProdOfRightInverseOfCommute (splitComponentProj hH)
     (ContinuousMonoidHom.subgroupSubtype (splitComponent H))
-    (fun x ↦ by rw [splitComponentProj_apply, ContinuousMonoidHom.subgroupSubtype_apply,
-      ← splitComponentEquiv_apply hH, ContinuousMulEquiv.symm_apply_apply])
+    (fun a ↦ by rw [ContinuousMonoidHom.subgroupSubtype_apply, splitComponentProj_coe])
     (fun x y ↦ by
       rw [ContinuousMonoidHom.subgroupSubtype_apply]
       exact (Subgroup.mem_center_iff.1 (splitComponent_le_center H y.property) x).symm)
-    fun x ↦ by
-      rw [splitComponentProj_apply, map_eq_one_iff _ (splitComponentEquiv hH).symm.injective,
-        ← ker_harishChandra, MonoidHom.mem_ker]).symm
+    fun _ ↦ (splitComponentProj_eq_one_iff hH).symm).symm
 
 /-- The decomposition `G(𝔸_K)^1 × A_G(ℝ)^0 ≃ₜ* G(𝔸_K)` is multiplication. -/
 @[simp]
@@ -427,8 +518,7 @@ theorem coe_normOneProdSplitComponentEquiv_symm_apply_snd (x : AdelicPoints (�
     (((normOneProdSplitComponentEquiv hH).symm x).2 : AdelicPoints (𝓞 K) K H) =
       splitComponentSection hH (harishChandra K H x) := by
   rw [normOneProdSplitComponentEquiv, ContinuousMulEquiv.symm_symm,
-    ContinuousMulEquiv.kerProdOfRightInverseOfCommute_apply_snd, splitComponentProj_apply,
-    coe_splitComponentEquiv_symm_apply]
+    ContinuousMulEquiv.kerProdOfRightInverseOfCommute_apply_snd, coe_splitComponentProj_apply]
 
 /-- The norm-one component of `x` is `x` times the inverse of the value of the section at
 `H_G(x)`. -/
@@ -437,7 +527,7 @@ theorem coe_normOneProdSplitComponentEquiv_symm_apply_fst (x : AdelicPoints (�
     (((normOneProdSplitComponentEquiv hH).symm x).1 : AdelicPoints (𝓞 K) K H) =
       x * (splitComponentSection hH (harishChandra K H x))⁻¹ := by
   rw [normOneProdSplitComponentEquiv, ContinuousMulEquiv.symm_symm,
-    ContinuousMulEquiv.coe_kerProdOfRightInverseOfCommute_apply_fst, splitComponentProj_apply,
-    ContinuousMonoidHom.subgroupSubtype_apply, coe_splitComponentEquiv_symm_apply]
+    ContinuousMulEquiv.coe_kerProdOfRightInverseOfCommute_apply_fst,
+    ContinuousMonoidHom.subgroupSubtype_apply, coe_splitComponentProj_apply]
 
 end TauCeti.AdelicPoints

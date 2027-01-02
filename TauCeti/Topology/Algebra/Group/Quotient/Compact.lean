@@ -36,6 +36,8 @@ of topological groups (`Subgroup.quotientSubgroupOfEquivMapOfCompactSpace`): it 
 (`Subgroup.continuous_quotientSubgroupOfMulEquivMap`), and a continuous bijection from a compact
 space to a Hausdorff one is a homeomorphism (`ContinuousMulEquiv.ofBijectiveOfCompact`). This is
 the compact counterpart of `Subgroup.quotientSubgroupOfEquivMap`, which treats an open `V`.
+A quotient of `Multiplicative V` is compact exactly when the corresponding additive quotient of `V`
+is (`Subgroup.compactSpace_quotient_toAddSubgroup'_iff`).
 -/
 
 public section
@@ -113,6 +115,14 @@ theorem compactSpace_ker_mk [CompactSpace G] {N : Subgroup G} [N.Normal]
 end QuotientTopGroup
 
 namespace Subgroup
+
+/-- The quotient of `Multiplicative V` by a subgroup `L` is compact exactly when the quotient of `V`
+by `L.toAddSubgroup'` is: `Multiplicative V` carries the topology of `V`, and `toAddSubgroup'`
+keeps the carrier, so both quotients are taken by the same relation on the same space. -/
+theorem compactSpace_quotient_toAddSubgroup'_iff {V : Type*} [AddGroup V] [TopologicalSpace V]
+    (L : Subgroup (Multiplicative V)) :
+    CompactSpace (V ⧸ L.toAddSubgroup') ↔ CompactSpace (Multiplicative V ⧸ L) :=
+  Iff.rfl
 
 variable {G : Type*} [Group G] [TopologicalSpace G]
 

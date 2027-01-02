@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Rat.Basic
-public import TauCeti.NumberTheory.NumberField.Global.Ideles.Basic
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 
 /-!
@@ -35,6 +35,8 @@ character `ψ` of `Ô^×` extends in exactly one way to a character of `𝔸^×`
 * `NumberField.IdeleGroup.eq_ratCharacter`: uniqueness of the extension.
 * `NumberField.IdeleGroup.ratCharacter_real_neg_one`: its value at `-1 ∈ ℝ^×` is its value at the
   finite idele `-1`.
+* `TauCeti.GlobalNumberFields.coe_ideleNorm_ofInfiniteIdele_rat`: the idele norm of an infinite
+  idele is the absolute value of the corresponding real number.
 -/
 
 public noncomputable section
@@ -256,3 +258,20 @@ theorem eq_ratCharacter {ψ : integralUnits ℤ ℚ →* M} {ω : (AdeleRing ℤ
     ratCharacter_real ψ ht, ratCharacter_integralUnits]
 
 end NumberField.IdeleGroup
+
+namespace TauCeti.GlobalNumberFields
+
+open NumberField NumberField.InfinitePlace
+open scoped NNReal
+
+/-- The idele norm of an infinite idele of `ℚ` is the absolute value of the corresponding real
+number. -/
+@[simp]
+theorem coe_ideleNorm_ofInfiniteIdele_rat (a : (InfiniteAdeleRing ℚ)ˣ) :
+    ((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 ℚ) ℚ a) : ℝ≥0) : ℝ) =
+      |InfiniteAdeleRing.ratContinuousAlgEquiv (a : InfiniteAdeleRing ℚ)| := by
+  rw [coe_ideleNorm_ofInfiniteIdele, Fintype.prod_subsingleton _ Rat.infinitePlace,
+    completionNormalizedAbsValue_of_isReal _ Rat.isReal_infinitePlace,
+    InfiniteAdeleRing.ratContinuousAlgEquiv_apply, Completion.abs_extensionEmbeddingOfIsReal]
+
+end TauCeti.GlobalNumberFields

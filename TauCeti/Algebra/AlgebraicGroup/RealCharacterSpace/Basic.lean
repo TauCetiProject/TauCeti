@@ -111,6 +111,8 @@ instance : IsModuleTopology ℝ (RealCharacterSpace k H) := ⟨rfl⟩
 
 instance : ContinuousAdd (RealCharacterSpace k H) := IsModuleTopology.toContinuousAdd ℝ _
 
+instance : ContinuousSMul ℝ (RealCharacterSpace k H) := IsModuleTopology.toContinuousSMul ℝ _
+
 instance : IsTopologicalAddGroup (RealCharacterSpace k H) :=
   IsModuleTopology.isTopologicalAddGroup ℝ _
 

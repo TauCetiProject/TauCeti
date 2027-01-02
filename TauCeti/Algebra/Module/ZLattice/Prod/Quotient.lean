@@ -10,6 +10,7 @@ public import TauCeti.Topology.Algebra.Group.Quotient.Prod
 public import TauCeti.Topology.Algebra.Module.Submodule
 import TauCeti.Algebra.Module.ZLattice.Quotient
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
+import TauCeti.Topology.Algebra.Group.Quotient.Compact
 import TauCeti.Topology.Algebra.Module.CompactQuotient
 
 /-!
@@ -39,8 +40,6 @@ finite centre (`Subgroup.finite_map_snd_of_le_center`).
 * `Subgroup.span_toAddSubgroup'_comap_inl_eq_top`: `Λ` spans `V`.
 * `Subgroup.isZLattice_toAddSubgroup'_comap_inl`: `Λ` is a full lattice in `V`.
 * `Subgroup.compactSpace_quotient_comap_inl`: the torus `V ⧸ Λ` is compact.
-* `Subgroup.compactSpace_quotient_toAddSubgroup'_iff`: a quotient of `Multiplicative V` is compact
-  exactly when the corresponding additive quotient of `V` is.
 
 ## References
 
@@ -58,13 +57,6 @@ section Topology
 
 variable {V K : Type*} [AddCommGroup V] [TopologicalSpace V] [Group K] [TopologicalSpace K]
   (Γ : Subgroup (Multiplicative V × K))
-
-/-- The quotient of `Multiplicative V` by a subgroup `L` is compact exactly when the quotient of `V`
-by `L.toAddSubgroup'` is: `Multiplicative V` carries the topology of `V`, and `toAddSubgroup'`
-keeps the carrier, so both quotients are taken by the same relation on the same space. -/
-theorem compactSpace_quotient_toAddSubgroup'_iff (L : Subgroup (Multiplicative V)) :
-    CompactSpace (V ⧸ L.toAddSubgroup') ↔ CompactSpace (Multiplicative V ⧸ L) :=
-  Iff.rfl
 
 /-- The part `{v | (v, 1) ∈ Γ}` of a discrete subgroup `Γ` of `V × K` lying in `V` is discrete. -/
 instance discreteTopology_toAddSubgroup'_comap_inl [DiscreteTopology Γ] :
