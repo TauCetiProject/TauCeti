@@ -32,7 +32,8 @@ unipotent radical into itself. If `r ≠ 0`, then `K` has an Iwahori factorizati
 
 * `TauCeti.leviBlockScalar_mem_positiveSubmonoid_of_mem_blockNegativeCone`: the negative cone
   consists of positive elements.
-* `TauCeti.blockScalarModulus_mul_relIndex_eq_one`: `δ_P(a) [K : K ∩ t K t⁻¹] = 1`.
+* `TauCeti.blockScalarModulus_mul_relIndex_eq_one`: `δ_P(a) [K : K ∩ t K t⁻¹] = 1`, for an open
+  subgroup `K` with an Iwahori factorization and compact `K ∩ N`, for which `t` is positive.
 * `MeasureTheory.Measure.blockScalarModulus_mul_measure_image_mk_doubleCoset`:
   `δ_P(a) vol(K t K) = vol(K)`.
 * `MeasureTheory.Measure.blockScalarModulus_mul_measure_image_mk_doubleCoset_integralGL_le`:
@@ -71,40 +72,38 @@ theorem leviBlockScalar_mem_positiveSubmonoid_of_mem_blockNegativeCone {a : α �
     exact mul_inv_le_one_of_le₀ (mem_blockNegativeCone_iff.1 ha i j hij) zero_le
   exact ⟨⟨_, h⟩, Algebra.algebraMap_ofSubsemiring_apply _ _⟩
 
-/-- **The index of a conjugate of a principal congruence subgroup.** For a family `a` in the
-negative cone with block-scalar matrix `t`, and a principal congruence subgroup `K` of positive
-level, `δ_P(a) [K : K ∩ t K t⁻¹] = 1`. -/
-theorem blockScalarModulus_mul_relIndex_eq_one {a : α → Fˣ} (ha : a ∈ blockNegativeCone F b) {r : ℕ}
-    (hr : r ≠ 0) :
+/-- **The index of a conjugate of a subgroup with an Iwahori factorization.** Let `K` be an open
+subgroup of `GL m F` with an Iwahori factorization along `b`, whose intersection with the unipotent
+radical is compact, and let the block-scalar matrix `t` of `a` be positive for `K`. Then
+`δ_P(a) [K : K ∩ t K t⁻¹] = 1`. -/
+theorem blockScalarModulus_mul_relIndex_eq_one {K : Subgroup (GL m F)}
+    (hKo : IsOpen (K : Set (GL m F)))
+    (hKc : IsCompact ((K ⊓ unitriangularSubgroup b F : Subgroup (GL m F)) : Set (GL m F)))
+    (hf : K.HasIwahoriFactorization (unitriangularSubgroup b F)
+      (unitriangularSubgroup (toDual ∘ b) F) (leviSubgroup b F).subtype) {a : α → Fˣ}
+    (ha : leviBlockScalar b a ∈ K.positiveSubmonoid (unitriangularSubgroup b F)
+      (unitriangularSubgroup (toDual ∘ b) F) (leviSubgroup b F).subtype) :
     blockScalarModulus F b a *
-      (ConjAct.toConjAct (blockScalar b a : GL m F) •
-        (GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
-          (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).relIndex
-        ((GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
-          (GeneralLinearGroup.map (algebraMap 𝒪[F] F))) = 1 := by
-  have hpos := leviBlockScalar_mem_positiveSubmonoid_of_mem_blockNegativeCone ha r
-  have hf := hasIwahoriFactorization_map_ker_map_quotientMk_pow (F := F) b hr
-  have hKo := isOpen_map_ker_map_quotientMk (I := m) (F := F) r
-  have hKc := isCompact_map_ker_map_quotientMk (I := m) (F := F) r
-  -- The remaining argument only uses these four properties of the congruence subgroup.
-  generalize (GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
-    (GeneralLinearGroup.map (algebraMap 𝒪[F] F)) = K at hpos hf hKo hKc ⊢
+      (ConjAct.toConjAct (blockScalar b a : GL m F) • K).relIndex K = 1 := by
   have hmem : (leviBlockScalar b a : GL m F) ∈
       Subgroup.normalizer (unitriangularSubgroup b F : Set (GL m F)) :=
     leviSubgroup_le_normalizer_unitriangularSubgroup F b (leviBlockScalar b a).property
   have h := Subgroup.conjModulus_mul_relIndex_eq_one_of_subset_mul
-    (by rw [Subgroup.inf_subgroupOf_right]; exact hKo.preimage continuous_subtypeVal)
-    (hKc.inter_right (isClosed_unitriangularSubgroup F b))
-    (hf.subset_mul_conjAct_smul hpos fun _ ↦ inv_leviBlockScalar_mul_mul_mem a)
-    (Subgroup.conjAct_smul_inf_le_of_mem_positiveSubmonoid hpos) hmem
+    (by
+      rw [Subgroup.inf_subgroupOf_right, Subgroup.coe_subgroupOf, Subgroup.coe_subtype]
+      exact hKo.preimage continuous_subtypeVal)
+    hKc
+    (hf.subset_mul_conjAct_smul ha fun _ ↦ inv_leviBlockScalar_mul_mul_mem a)
+    (Subgroup.conjAct_smul_inf_le_of_mem_positiveSubmonoid ha) hmem
   have ht : (⟨leviBlockScalar b a, hmem⟩ :
       Subgroup.normalizer (unitriangularSubgroup b F : Set (GL m F))) =
         Subgroup.inclusion (blockTriangularGroup_le_normalizer_unitriangularSubgroup F b)
           (blockScalar b a) := Subtype.ext (coe_leviBlockScalar a)
   rw [← conjModulus_blockScalar, ← ht, ← coe_leviBlockScalar]
-  exact h
+  simpa only [Subgroup.subtype_apply] using h
 
-/-- `TauCeti.blockScalarModulus_mul_relIndex_eq_one` as an equation in `ℝ≥0∞`. -/
+/-- `TauCeti.blockScalarModulus_mul_relIndex_eq_one` for a principal congruence subgroup and a
+family in the negative cone, as an equation in `ℝ≥0∞`. -/
 private theorem coe_blockScalarModulus_mul_relIndex_eq_one {a : α → Fˣ}
     (ha : a ∈ blockNegativeCone F b) {r : ℕ} (hr : r ≠ 0) :
     ((blockScalarModulus F b a : ℝ≥0) : ℝ≥0∞) *
@@ -113,9 +112,14 @@ private theorem coe_blockScalarModulus_mul_relIndex_eq_one {a : α → Fˣ}
           (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).relIndex
         ((GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
           (GeneralLinearGroup.map (algebraMap 𝒪[F] F))) = 1 := by
+  have h := blockScalarModulus_mul_relIndex_eq_one (isOpen_map_ker_map_quotientMk r)
+    (by
+      rw [Subgroup.coe_inf]
+      exact (isCompact_map_ker_map_quotientMk r).inter_right (isClosed_unitriangularSubgroup F b))
+    (hasIwahoriFactorization_map_ker_map_quotientMk_pow b hr)
+    (leviBlockScalar_mem_positiveSubmonoid_of_mem_blockNegativeCone ha r)
   simpa only [NNRat.cast_mul, NNRat.cast_natCast, NNRat.cast_one, ENNReal.coe_mul,
-    ENNReal.coe_natCast, ENNReal.coe_one] using congrArg (fun q : ℚ≥0 ↦ ((q : ℝ≥0) : ℝ≥0∞))
-      (blockScalarModulus_mul_relIndex_eq_one ha hr)
+    ENNReal.coe_natCast, ENNReal.coe_one] using congrArg (fun q : ℚ≥0 ↦ ((q : ℝ≥0) : ℝ≥0∞)) h
 
 /-- **The volume of a double coset modulo the centre.** For a family `a` in the negative cone with
 block-scalar matrix `t`, a principal congruence subgroup `K` of positive level and a left-invariant

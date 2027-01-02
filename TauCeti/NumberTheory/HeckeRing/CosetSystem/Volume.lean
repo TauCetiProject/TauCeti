@@ -140,10 +140,10 @@ theorem measure_image_mk_doubleCoset [TopologicalSpace G] [SeparatelyContinuousM
     μ (mk '' doubleCoset g H K) =
       (ConjAct.toConjAct g • K ⊔ Z).relIndex H * μ (mk '' (K : Set G)) := by
   have hHc : IsCompact (H.map (mk' Z) : Set (G ⧸ Z)) := by
-    rw [Subgroup.coe_map]
+    rw [Subgroup.coe_map, coe_mk']
     exact hH.image continuous_mk
   have hKo : IsOpen (K.map (mk' Z) : Set (G ⧸ Z)) := by
-    rw [Subgroup.coe_map]
+    rw [Subgroup.coe_map, coe_mk']
     exact isOpenMap_coe _ hK
   have hmap : (ConjAct.toConjAct g • K).map (mk' Z) =
       ConjAct.toConjAct (mk' Z g) • K.map (mk' Z) := by

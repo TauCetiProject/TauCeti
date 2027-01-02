@@ -90,9 +90,10 @@ theorem IsJacquetExponent.exists_isOpen_forall_hasEigenvalue_invariantsUOperator
     (X := (ρ.jacquetMk N φ).toLinearMap ∘ₗ Submodule.subtype _)
     (v := ⟨v, mem_invariants_comp_subtype_iff.2 hKv⟩) (LinearMap.ext fun x ↦ Eq.symm ?_)
     ⟨Module.End.mem_eigenspace_iff.2 ((mem_charEigenspace_iff _ _).1 hχw a), hw⟩
-  exact (congrArg (ρ.jacquetMk N φ) (ρ.coe_invariantsUOperator_apply K hK _ x)).trans <|
-    (ρ.jacquetMk N φ).map_uOperator_apply_of_mem_positiveSubmonoid (ρ.ker_jacquetMk N φ).ge hK hf
-      ha haK x.property
+  have h := (ρ.jacquetMk N φ).map_uOperator_apply_of_mem_positiveSubmonoid
+    (ρ.ker_jacquetMk N φ).ge hK hf ha haK x.property
+  simpa only [LinearMap.comp_apply, Submodule.subtype_apply, IntertwiningMap.toLinearMap_apply,
+    coe_invariantsUOperator_apply, MonoidHom.comp_apply, Subgroup.subtype_apply] using h
 
 /-- **Nonzero eigenvalues of `U`-operators are values of Jacquet exponents.** Let `ρ` be a smooth
 representation of `G` over an algebraically closed field `k`, and let `N ⊴ P ≤ G` and `φ : M → P`.
@@ -131,20 +132,24 @@ theorem exists_isJacquetExponent_of_hasEigenvalue_invariantsUOperator [IsAlgClos
       (fun l hl ↦ (hpos.2 l hl).1) ha.exists_inv_pow_mul_mul_mem (one_smul k _).symm isUnit_one ?_
     obtain ⟨n, hn⟩ := IsArtinian.monotone_stabilizes
       (ρ.invariantsUOperator K hK (φ (ψ a))).iterateRange
-    exact ⟨n, (hn (n + 1) n.le_succ).symm⟩
+    refine ⟨n, ?_⟩
+    simpa only [LinearMap.iterateRange_coe, OrderDual.toDual_inj, MonoidHom.comp_apply,
+      Subgroup.subtype_apply] using (hn (n + 1) n.le_succ).symm
   have hwS : pr u ∈ S := pr.coe_invariantsComap_apply K u ▸ (pr.invariantsComap K u).property
   have hJw : J (ψ a) (pr u) = c • pr u := by
     have h1 := pr.map_uOperator_apply_of_mem_positiveSubmonoid hker.ge hK hf
       ha.mem_positiveSubmonoid hconj u.property
     have h2 := (ρ.coe_invariantsUOperator_apply K hK _ u).symm.trans
       (congrArg Subtype.val hu.apply_eq_smul)
-    exact h1.symm.trans ((congrArg pr h2).trans (map_smul pr c (u : V)))
+    rw [MonoidHom.comp_apply, Subgroup.subtype_apply, h2, Submodule.coe_smul, map_smul] at h1
+    exact h1.symm
   obtain ⟨χ, y, -, hy, hχ, hχa⟩ := MonoidHom.exists_jointEigenvector_mem_of_apply_eq_smul
     (J.comp ψ) (fun s t ↦ by rw [commute_iff_eq, ← map_mul, ← map_mul, mul_comm]) S
     (fun t x hx ↦ apply_mem_invariants_of_mem_normalizer (hψ ⟨t, rfl⟩) hx)
     (fun _ : Unit ↦ a) (fun _ ↦ c) hwS hw (fun _ ↦ hJw)
   exact ⟨χ.toHomUnits, (isJacquetExponent_def _ _ _ _).2 <| (Submodule.ne_bot_iff _).2
-    ⟨y, (mem_charEigenspace_iff _ _).2 fun t ↦ by rw [MonoidHom.coe_toHomUnits]; exact hχ t, hy⟩,
+    ⟨y, (mem_charEigenspace_iff _ _).2 fun t ↦ by
+      rw [MonoidHom.coe_toHomUnits, ← MonoidHom.comp_assoc, hχ t], hy⟩,
     (MonoidHom.coe_toHomUnits χ a).trans (hχa ())⟩
 
 end Jacquet

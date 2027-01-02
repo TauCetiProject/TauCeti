@@ -302,14 +302,17 @@ private theorem SatisfiesStrictCasselmanCriterion.memLp_normCoeffMod [Nonempty m
   · simp only [Finset.sum_mul]
     refine summable_sum fun p hp ↦ ?_
     obtain ⟨hp1, hp2⟩ := Finset.mem_product.1 hp
-    have hv : p.2 ∈ invariants (ρ.comp (level F m r).subtype) := fun g ↦ (hrU g.property).2 _ hp2
+    have hv : p.2 ∈ invariants (ρ.comp (level F m r).subtype) :=
+      mem_invariants_comp_subtype_iff.2 fun g hg ↦
+        mem_stabilizer.2 ((hrU hg).2 _ hp2)
     refine ((summable_norm_sq_apply_invariantsUOperator h e hϖ hπ hcone hr
       (p.1 ∘ₗ Submodule.subtype _) ⟨p.2, hv⟩).mul_left
         ((level F m r).relIndex (HeckeRing.GLn.integralGL 𝒪[F] F m) *
           μ.real (QuotientGroup.mk ''
             (HeckeRing.GLn.integralGL 𝒪[F] F m : Set (GL m F))))).congr fun c ↦ ?_
     rw [ρ.matrixCoefficient_eq_apply_uOperator (level F m r) (hasUnitProOrder_level r)
-      (fun g ↦ (hrU g.property).1 _ hp1), LinearMap.comp_apply, Submodule.subtype_apply,
+      (mem_invariants_comp_subtype_iff.2 fun g hg ↦
+        mem_stabilizer.2 ((hrU hg).1 _ hp1)), LinearMap.comp_apply, Submodule.subtype_apply,
       coe_invariantsUOperator_apply]
     ring
 

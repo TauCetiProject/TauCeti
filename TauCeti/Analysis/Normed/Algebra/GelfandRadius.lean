@@ -288,7 +288,7 @@ theorem exists_norm_pow_le_mul_pow_of_forall_norm_lt {A : Type*} [SeminormedRing
       have h := spectralRadius_lt_of_forall_mem_spectrum_lt b (r := s.toNNReal) fun z hz ↦ by
         simpa [eNorm_eq_nnNorm, ← NNReal.coe_lt_coe, hs.le] using
           h z (UniformSpace.Completion.spectrum_coe_subset ℂ a hz)
-      rw [spectralRadius_eq_gelfandRadius] at h
+      rw [spectralRadius_eq_gelfandRadius, ENNReal.ofNNReal_toNNReal] at h
       exact (ENNReal.ofReal_lt_ofReal_iff hs).1 h
   obtain ⟨r, hr, hrs⟩ := exists_between hρ
   obtain ⟨C, -, h⟩ := norm_pow_le_mul_pow_of_gelfandRadius_lt _ hr

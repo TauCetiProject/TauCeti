@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Subgroup.IwahoriFactorization
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.CentralTorus
+import TauCeti.Algebra.Group.Units.Basic
 
 /-!
 # Iwahori factorizations of the principal congruence subgroups of `GL_n`
@@ -86,8 +87,8 @@ theorem blockCocharacter_mem_positiveSubmonoid {π : O} {ϖ : Lˣ} (hπ : algebr
   rw [← leviBlockScalar_zpow]
   refine leviBlockScalar_mem_positiveSubmonoid fun i j hij ↦ ?_
   rw [← Units.val_mul, ← _root_.zpow_sub]
-  exact Set.image_subset_range _ _ <| zpow_mem_image_span_pow (k := 0) hπ <| by
-    simpa using ha ⟨i, rfl⟩ ⟨j, rfl⟩ hij.le
+  exact ⟨_, map_pow_toNat_eq_val_zpow (algebraMap O L) hπ
+    (sub_nonneg.2 (ha ⟨i, rfl⟩ ⟨j, rfl⟩ hij.le))⟩
 
 /-- **The Iwahori factorization of a principal congruence subgroup.** If `J` lies in the Jacobson
 radical of `O`, then every matrix over `O` congruent to `1` modulo `J` is the product of a block

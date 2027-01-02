@@ -178,8 +178,10 @@ theorem exists_mem_doubleCoset_diagGL_prod_pow_mul_center {m : Type*} [Fintype m
   have ht : GeneralLinearGroup.diagonal ((fun i ↦ π ^ a i) ∘ e'.symm.symm) =
       (GeneralLinearGroup.diagonal fun i ↦ (∏ j, stepTorus π j.succ ^ c j) (e i)) *
         GeneralLinearGroup.scalar m (π ^ b (Fin.last n)) := by
+    have he' (i : m) : e' i = (e i).rev := by rw [Equiv.trans_apply, Fin.revPerm_apply]
     rw [← diagGL_const, ← map_mul]
-    exact congrArg _ (funext fun i ↦ (hprod (e i)).symm)
+    refine congrArg _ (funext fun i ↦ ?_)
+    rw [Function.comp_apply, Equiv.symm_symm, he', Pi.mul_apply, hprod]
   obtain ⟨k, hk, k', hk', h⟩ := mem_doubleCoset.1 hg'
   refine ⟨c, _, hz, k * _ * k', mem_doubleCoset.2 ⟨k, hk, k', hk', rfl⟩, ?_⟩
   rw [h, ht]
