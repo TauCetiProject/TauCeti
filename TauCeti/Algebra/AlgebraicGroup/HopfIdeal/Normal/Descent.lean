@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.BaseChange
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 
 /-!
@@ -95,7 +96,7 @@ theorem isNormal_mapScalarsHopfIdeal_iff
   have : IsScalarTower k K₁ K₂ := .of_algebraMap_eq fun c ↦ (f.commutes c).symm
   have : Module.FaithfullyFlat K₁ K₂ := hf
   refine isNormal_of_baseChangeHopfIdeal (K := K₂) ?_
-  rw [← comapOfSurjective_mapScalarsHopfIdeal f fun _ ↦ rfl]
+  rw [← comapOfSurjective_mapScalarsHopfIdeal f f.algebraMap_toAlgebra_apply]
   exact h.comapOfSurjective_of_bijective _
     (EquivLike.injective (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K₁ H K₂)) _
 

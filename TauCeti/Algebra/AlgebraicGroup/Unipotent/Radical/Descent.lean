@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.HopfBaseChan
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Radical.Descent
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.BaseChange
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Descent
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Isomorphism
 
@@ -146,7 +147,7 @@ theorem mapScalarsHopfIdeal_iff {k : Type u} [CommRing k] {H : FiniteTypeCommHop
   let _ : Algebra K₁ K₂ := f.toRingHom.toAlgebra
   have : IsScalarTower k K₁ K₂ := .of_algebraMap_eq fun c ↦ (f.commutes c).symm
   rw [FiniteTypeCommHopfAlgCat.mapScalarsHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso f
-    (fun _ ↦ rfl)]
+    f.algebraMap_toAlgebra_apply]
   exact (comapOfIso_iff (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := K₁) k K₂ H).symm).trans
     baseChange_iff
 
@@ -190,13 +191,11 @@ theorem baseChangeHopfIdeal_unipotentRadicalDefiningIdeal_of_surjective
       unipotentRadicalDefiningIdeal (baseChange (K := K) H) :=
   isRadicalFamily_unipotentRadicalDefiningIdeal.baseChangeHopfIdeal_eq_of_surjective H h
 
-/-- A `k`-algebra equivalence between fields over a commutative ring `k` transports the defining
-ideal of the unipotent radical to the defining ideal of the unipotent radical over the target
-field. -/
+/-- A `k`-algebra equivalence between extension fields transports the defining ideal of the
+unipotent radical to the defining ideal of the unipotent radical over the target field. -/
 @[simp]
 theorem mapScalarsHopfIdeal_algEquiv_unipotentRadicalDefiningIdeal
-    {k : Type u} [CommRing k] [Algebra k K] [Algebra k E] (e : K ≃ₐ[k] E)
-    (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
+    (e : K ≃ₐ[k] E) (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
     CommHopfAlgCat.mapScalarsHopfIdeal (e : K →ₐ[k] E)
         (unipotentRadicalDefiningIdeal (baseChange (K := K) H)) =
       unipotentRadicalDefiningIdeal (baseChange (K := E) H) :=

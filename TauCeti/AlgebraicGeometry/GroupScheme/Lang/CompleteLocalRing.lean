@@ -18,7 +18,6 @@ import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
 import TauCeti.Algebra.Group.Action.TwistedConj
 import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Affine
 import TauCeti.RingTheory.AdicCompletion.Pow
-import TauCeti.RingTheory.AdicCompletion.Semilinear.FixedPoints
 import TauCeti.RingTheory.LocalRing.Frobenius.Lift
 
 /-!
@@ -63,43 +62,6 @@ section Lift
 variable {R H O : Type*} [CommRing R] [CommRing H] [_root_.HopfAlgebra R H] [CommRing O]
   [IsLocalRing O] [Algebra R O] {p f : ℕ} [CharP (ResidueField O) p] {φ : O →ₐ[R] O}
 
-/-- The map `φ - 1` is surjective on the successive quotients `𝔪 ^ (n + 1) / 𝔪 ^ (n + 2)`, viewed
-as ideals of `O / 𝔪 ^ (n + 2)`. -/
-private theorem exists_linearMap_surjective_sub_id [IsAdicComplete (maximalIdeal O) O]
-    [IsSepClosed (ResidueField O)] (h𝔪 : (maximalIdeal O).FG) (hf : f ≠ 0)
-    (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) (n : ℕ)
-    (hφJ : maximalIdeal O ^ (n + 2) ≤ (maximalIdeal O ^ (n + 2)).comap φ) :
-    ∃ Φ : (maximalIdeal O ^ (n + 1)).map (Ideal.Quotient.mk (maximalIdeal O ^ (n + 2))) →ₗ[R]
-        (maximalIdeal O ^ (n + 1)).map (Ideal.Quotient.mk (maximalIdeal O ^ (n + 2))),
-      (∀ z, (Φ z : O ⧸ maximalIdeal O ^ (n + 2)) = Ideal.quotientMapₐ _ φ hφJ z) ∧
-        Function.Surjective (Φ - LinearMap.id : _ →ₗ[R] _) := by
-  have : Fact p.Prime :=
-    ⟨IsLocalRing.prime_of_residue_eq_pow (φ := φ.toRingHom) hf hφ⟩
-  set I := maximalIdeal O ^ (n + 1)
-  set J := maximalIdeal O ^ (n + 2)
-  let φJ : O ⧸ J →ₐ[R] O ⧸ J := Ideal.quotientMapₐ J φ hφJ
-  have hN (z : I.map (Ideal.Quotient.mk J)) : φJ z ∈ I.map (Ideal.Quotient.mk J) := by
-    obtain ⟨a, ha, haz⟩ :=
-      (Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective).1 z.property
-    rw [← haz]
-    exact Ideal.mem_map_of_mem _
-      (IsLocalRing.maximalIdeal_pow_le_comap_of_residue_eq_pow hφ (n + 1) ha)
-  refine ⟨{ toFun z := ⟨φJ z, hN z⟩
-            map_add' a b := Subtype.ext (by simp)
-            map_smul' r a := Subtype.ext (by simp) }, fun _ ↦ rfl, ?_⟩
-  rintro ⟨z, hz⟩
-  obtain ⟨a, ha, rfl⟩ := (Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective).1 hz
-  obtain ⟨b, hb, hba⟩ := LinearMap.surjOn_sub_id_pow_smul_top_of_residue_eq_pow h𝔪 hf hφ
-    (φ : O →+* O).toSemilinearMap (n + 1) (by simpa using ha)
-  -- `RingHom.toSemilinearMap` has the same underlying function by definition
-  have hba' : φ b - b = a := hba
-  have hφb : φJ (Ideal.Quotient.mk J b) = Ideal.Quotient.mk J (φ b) := by simp [φJ]
-  refine ⟨⟨Ideal.Quotient.mk J b, Ideal.mem_map_of_mem _ (by simpa using hb)⟩, Subtype.ext ?_⟩
-  rw [LinearMap.sub_apply, LinearMap.id_apply, AddSubgroupClass.coe_sub, LinearMap.coe_mk,
-    AddHom.coe_mk]
-  dsimp only
-  rw [hφb, ← map_sub, hba']
-
 variable [IsAdicComplete (maximalIdeal O) O] [IsSepClosed (ResidueField O)]
   [Algebra.FormallySmooth R H]
 
@@ -121,12 +83,14 @@ private theorem exists_mem_congruenceSubgroup_inv_mul_mem (h𝔪 : (maximalIdeal
     IsLocalRing.maximalIdeal_pow_le_comap_of_residue_eq_pow hφ (n + 2)
   have hφmk (a : O) : Ideal.quotientMapₐ J φ hφJ (Ideal.Quotient.mk J a) =
       Ideal.Quotient.mk J (φ a) := by simp
-  obtain ⟨Φ, hΦφ, hΦ⟩ := exists_linearMap_surjective_sub_id (R := R) h𝔪 hf hφ n hφJ
+  obtain ⟨Φ, hΦφ, hΦ⟩ :=
+    IsLocalRing.exists_linearMap_surjective_sub_id_of_residue_eq_pow h𝔪 hf hφ (n + 1)
   -- lift the class of `y` in `Hom(ω, I / J)` along `φ - 1`, and then to a point
   let c := congruenceCotangentHom R H hIJ
   obtain ⟨D, hD⟩ :=
     Module.projective_lifting_property (Φ - LinearMap.id : _ →ₗ[R] _) (c ⟨y, hy⟩).toAdd hΦ
-  obtain ⟨x, hx⟩ := congruenceCotangentHom_surjective_of_formallySmooth hIJ hJI (.ofAdd D)
+  obtain ⟨x, hx⟩ : ∃ x, c x = .ofAdd D :=
+    congruenceCotangentHom_surjective_of_formallySmooth hIJ hJI _
   have hφx : c ⟨_, hφI x.property⟩ = .ofAdd (Φ ∘ₗ D) := by
     refine Multiplicative.toAdd.injective (LinearMap.ext fun d ↦ Subtype.ext ?_)
     obtain ⟨h, rfl⟩ := Bialgebra.cotangentMap_surjective R H d
@@ -138,8 +102,7 @@ private theorem exists_mem_congruenceSubgroup_inv_mul_mem (h𝔪 : (maximalIdeal
     simp
   refine ⟨x, x.property, ?_⟩
   have hker : (x⁻¹ * ⟨_, hφI x.property⟩)⁻¹ * ⟨y, hy⟩ ∈ c.ker := by
-    rw [MonoidHom.mem_ker, map_mul, map_inv, map_mul, map_inv, hφx, inv_mul_eq_one,
-      show c x = .ofAdd D from hx]
+    rw [MonoidHom.mem_ker, map_mul, map_inv, map_mul, map_inv, hφx, inv_mul_eq_one, hx]
     refine Multiplicative.toAdd.injective ?_
     rw [← hD, LinearMap.sub_comp, LinearMap.id_comp]
     simp [sub_eq_neg_add]

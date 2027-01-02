@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Ideals
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.AlgHom
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
 
 /-!
@@ -79,9 +80,8 @@ private theorem exists_algebra_mapScalarsHopfIdeal_eq (f : K₁ →ₐ[R] K₂)
   let _ : Algebra K₁ K₂ := f.toRingHom.toAlgebra
   have : IsScalarTower R K₁ K₂ := .of_algebraMap_eq fun c ↦ (f.commutes c).symm
   refine ⟨_, this, fun I ↦ ?_, l.baseChangeCocharacter_tower_eq_of_apply_one_tmul l' fun x ↦ ?_⟩
-  · -- The structure map of `K₂` over `K₁` is `f` by definition.
-    exact CommHopfAlgCat.mapScalarsHopfIdeal_eq_comapOfSurjective
-      (H := .of R H) f (fun _ ↦ rfl) I
+  · exact CommHopfAlgCat.mapScalarsHopfIdeal_eq_comapOfSurjective
+      (H := .of R H) f f.algebraMap_toAlgebra_apply I
   · ext n
     simp [h, Algebra.ofId_apply, RingHom.algebraMap_toAlgebra]
 

@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Point.Conjugation
 
@@ -154,8 +155,8 @@ theorem mapScalarsHopfIdeal_toIdeal (f : S →ₐ[k] S') (I : HopfIdeal S (S ⊗
       (Algebra.TensorProduct.includeRight : S ⊗[k] H →ₐ[S] S' ⊗[S] (S ⊗[k] H)).toRingHom =
         (Algebra.TensorProduct.map f (AlgHom.id k H)).toRingHom :=
     RingHom.ext (TensorProduct.baseChangeTowerBialgEquiv_one_tmul k S H S')
-  rw [mapScalarsHopfIdeal_eq_comapOfSurjective f fun _ ↦ rfl, HopfIdeal.comapOfSurjective_toIdeal,
-    he, Ideal.comap_symm, baseChangeHopfIdeal_toIdeal]
+  rw [mapScalarsHopfIdeal_eq_comapOfSurjective f f.algebraMap_toAlgebra_apply,
+    HopfIdeal.comapOfSurjective_toIdeal, he, Ideal.comap_symm, baseChangeHopfIdeal_toIdeal]
   exact (Ideal.map_map _ _).trans (congrArg (Ideal.map · I.toIdeal) hcomp)
 
 /-- The image under `f ⊗ id` of an element of `I` lies in `mapScalarsHopfIdeal f I`. -/
@@ -276,8 +277,8 @@ theorem mapScalarsHopfIdeal_comapOfSurjective {L : _root_.CommHopfAlgCat.{v} k} 
         (mapScalarsHopfIdeal f J).comapOfSurjective (baseChangeMap (K := S') ψ).hom
           (baseChangeMap_surjective ψ hφ) := by
     ext y
-    rw [mapScalarsHopfIdeal_eq_comapOfSurjective f fun _ ↦ rfl,
-      mapScalarsHopfIdeal_eq_comapOfSurjective f fun _ ↦ rfl, hJ]
+    rw [mapScalarsHopfIdeal_eq_comapOfSurjective f f.algebraMap_toAlgebra_apply,
+      mapScalarsHopfIdeal_eq_comapOfSurjective f f.algebraMap_toAlgebra_apply, hJ]
     simp only [HopfIdeal.mem_comapOfSurjective, BialgEquiv.coe_toBialgHom]
     rw [h]
   -- the underlying homomorphism of `baseChangeMap ψ` is `id ⊗ φ` by definition
@@ -300,8 +301,8 @@ theorem mapScalarsHopfIdeal_le_mapScalarsHopfIdeal_iff {f : S →ₐ[k] S'}
   let _ : Algebra S S' := f.toRingHom.toAlgebra
   have : IsScalarTower k S S' := .of_algebraMap_eq fun c ↦ (f.commutes c).symm
   have : Module.FaithfullyFlat S S' := hf
-  rw [mapScalarsHopfIdeal_eq_comapOfSurjective f fun _ ↦ rfl,
-    mapScalarsHopfIdeal_eq_comapOfSurjective f fun _ ↦ rfl,
+  rw [mapScalarsHopfIdeal_eq_comapOfSurjective f f.algebraMap_toAlgebra_apply,
+    mapScalarsHopfIdeal_eq_comapOfSurjective f f.algebraMap_toAlgebra_apply,
     HopfIdeal.comapOfSurjective_le_comapOfSurjective_iff,
     baseChangeHopfIdeal_le_iff_of_faithfullyFlat]
 
@@ -319,8 +320,9 @@ theorem map_mem_mapScalarsHopfIdeal_iff {f : S →ₐ[k] S'} (hf : f.toRingHom.F
   let _ : Algebra S S' := f.toRingHom.toAlgebra
   have : IsScalarTower k S S' := .of_algebraMap_eq fun c ↦ (f.commutes c).symm
   have : Module.FaithfullyFlat S S' := hf
-  have hf' : IsScalarTower.toAlgHom k S S' = f := AlgHom.ext fun _ ↦ rfl
-  rw [mapScalarsHopfIdeal_eq_comapOfSurjective f fun _ ↦ rfl, HopfIdeal.mem_comapOfSurjective,
+  have hs (s : S) : algebraMap S S' s = f s := f.algebraMap_toAlgebra_apply s
+  have hf' : IsScalarTower.toAlgHom k S S' = f := AlgHom.ext hs
+  rw [mapScalarsHopfIdeal_eq_comapOfSurjective f hs, HopfIdeal.mem_comapOfSurjective,
     BialgEquiv.coe_toBialgHom, ← hf', ← TensorProduct.baseChangeTowerBialgEquiv_one_tmul,
     BialgEquiv.symm_apply_apply]
   exact one_tmul_mem_baseChangeHopfIdeal_iff (H := baseChange (K := S) H) I x
@@ -336,9 +338,10 @@ theorem mapScalarsHopfIdeal_conjugate (f : S →ₐ[k] S') (I : HopfIdeal S (S �
         (AlgHom.baseChangePointsMulEquiv (AlgHom.mapValue f g)) := by
   let _ : Algebra S S' := f.toRingHom.toAlgebra
   have : IsScalarTower k S S' := .of_algebraMap_eq fun c ↦ (f.commutes c).symm
-  have hf : IsScalarTower.toAlgHom k S S' = f := AlgHom.ext fun _ ↦ rfl
-  rw [mapScalarsHopfIdeal_eq_comapOfSurjective f fun _ ↦ rfl,
-    mapScalarsHopfIdeal_eq_comapOfSurjective f fun _ ↦ rfl, baseChangeHopfIdeal_conjugate, ← hf,
+  have hs (s : S) : algebraMap S S' s = f s := f.algebraMap_toAlgebra_apply s
+  have hf : IsScalarTower.toAlgHom k S S' = f := AlgHom.ext hs
+  rw [mapScalarsHopfIdeal_eq_comapOfSurjective f hs,
+    mapScalarsHopfIdeal_eq_comapOfSurjective f hs, baseChangeHopfIdeal_conjugate, ← hf,
     ← BialgHom.mapDomain_baseChangeTowerBialgEquiv_symm_pointsBaseChange,
     BialgHom.mapDomain_apply, HopfIdeal.conjugate_comapOfSurjective]
 

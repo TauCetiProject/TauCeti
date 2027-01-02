@@ -212,7 +212,8 @@ theorem exists_mapScalarsHopfIdeal_toAlgHom_eq {φ : Ω ≃ₐ[E] Ω}
       HopfIdeal.mem_toIdeal.mp (hWσ σ x (HopfIdeal.mem_toIdeal.mpr hx))
   refine ⟨b.coefficientHopfIdeal I',
     (HopfIdeal.comapOfSurjective_eq_comapOfSurjective_iff t.toBialgHom ht).mp ?_⟩
-  rw [comapOfSurjective_mapScalarsHopfIdeal _ fun _ ↦ rfl, hb]
+  rw [comapOfSurjective_mapScalarsHopfIdeal _ fun x ↦ (IsScalarTower.toAlgHom_apply k E Ω x).symm,
+    hb]
 
 end Automorphism
 

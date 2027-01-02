@@ -148,6 +148,8 @@ theorem reductiveCommHopfAlgProperty.eventually_exists_isBorel_adicCompletion
     exact (v.algebraMap_mem_adicCompletionIntegers_iff _).mpr (r.property v hvS)
   let _ : Algebra ((S : Set (HeightOneSpectrum (𝓞 K))).integer K) 𝒪[v.adicCompletion K] :=
     (((algebraMap K (v.adicCompletion K)).comp (algebraMap _ K)).codRestrict _ hR).toAlgebra
+  -- the structure map of `𝒪[K_v]` over the `S`-integers is the restriction of `K → K_v`, by
+  -- definition
   exact exists_isBorel_of_mapScalarsHopfIdeal_eq_conjugate (fun _ ↦ rfl) M.coord
     (M.finiteTypeCoord_obj ▸ (hred _).geometricallyConnected) M.genericFiberEquiv hs hB hσ
     (hg σ) fun a ha ↦ (apply_mem_integer_breve_iff_of_isEquiv_comap hwι).mpr

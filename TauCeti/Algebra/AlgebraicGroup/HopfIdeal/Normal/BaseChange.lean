@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Equiv
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Basic
+import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # Normal closed subgroups under base change
@@ -90,7 +91,7 @@ theorem isNormal_mapScalarsHopfIdeal
   let _ : Algebra K₁ K₂ := f.toRingHom.toAlgebra
   let _ : IsScalarTower k K₁ K₂ :=
     IsScalarTower.of_algebraMap_eq fun c ↦ (f.commutes c).symm
-  rw [mapScalarsHopfIdeal_eq_comapOfSurjective f (fun _ ↦ rfl)]
+  rw [mapScalarsHopfIdeal_eq_comapOfSurjective f f.algebraMap_toAlgebra_apply]
   exact (isNormal_baseChangeHopfIdeal hI).comapOfSurjective_of_bijective _
     (EquivLike.injective
       (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K₁ H K₂).symm)

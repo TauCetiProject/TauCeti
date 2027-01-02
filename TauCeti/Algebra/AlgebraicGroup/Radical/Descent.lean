@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Descent
 import Mathlib.FieldTheory.IsSepClosed
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 
 /-!
@@ -128,16 +129,17 @@ theorem baseChangeHopfIdeal_eq_of_surjective (hR : IsRadicalFamily R)
   (hR.exists_baseChangeHopfIdeal_eq_iff H).mp
     (CommHopfAlgCat.baseChangeHopfIdeal_surjective (H := H.obj) h _)
 
-/-- A `k`-algebra equivalence between fields over a commutative ring `k` transports the member of a
-radical family over the source field to the member over the target field. -/
-theorem mapScalarsHopfIdeal_algEquiv_eq {k : Type u} [CommRing k] [Algebra k K] [Algebra k E]
-    (hR : IsRadicalFamily R) (e : K ≃ₐ[k] E) (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
+/-- A `k`-algebra equivalence between extension fields transports the member of a radical family
+over the source field to the member over the target field. -/
+theorem mapScalarsHopfIdeal_algEquiv_eq (hR : IsRadicalFamily R) (e : K ≃ₐ[k] E)
+    (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
     CommHopfAlgCat.mapScalarsHopfIdeal (e : K →ₐ[k] E) (R K (baseChange (K := K) H)) =
       R E (baseChange (K := E) H) := by
-  let _ : Algebra K E := e.toRingHom.toAlgebra
+  let _ : Algebra K E := (e : K →ₐ[k] E).toRingHom.toAlgebra
   have _ : IsScalarTower k K E :=
     IsScalarTower.of_algebraMap_eq fun c ↦ (e.commutes c).symm
-  rw [mapScalarsHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso (e : K →ₐ[k] E) (fun _ ↦ rfl),
+  rw [mapScalarsHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso (e : K →ₐ[k] E)
+      (e : K →ₐ[k] E).algebraMap_toAlgebra_apply,
     hR.baseChangeHopfIdeal_eq_of_surjective _ e.surjective]
   exact hR.comapOfSurjective_eq (baseChangeTowerIso (E := K) k E H).symm
 

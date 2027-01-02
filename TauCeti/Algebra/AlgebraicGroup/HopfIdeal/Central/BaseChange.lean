@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.AlgHom
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Basic
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.CentralPoint
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 
@@ -64,7 +65,7 @@ theorem isCentral_mapScalarsHopfIdeal
   let _ : Algebra K₁ K₂ := f.toRingHom.toAlgebra
   let _ : IsScalarTower k K₁ K₂ :=
     IsScalarTower.of_algebraMap_eq fun c ↦ (f.commutes c).symm
-  rw [mapScalarsHopfIdeal_eq_comapOfSurjective f (fun _ ↦ rfl)]
+  rw [mapScalarsHopfIdeal_eq_comapOfSurjective f f.algebraMap_toAlgebra_apply]
   exact (isCentral_baseChangeHopfIdeal hI).comapOfSurjective_of_bijective _
     (EquivLike.injective
       (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K₁ H K₂).symm)
@@ -123,7 +124,7 @@ theorem isCentral_mapScalarsHopfIdeal_iff
   have : IsScalarTower k K₁ K₂ := .of_algebraMap_eq fun c ↦ (f.commutes c).symm
   have : Module.FaithfullyFlat K₁ K₂ := hf
   refine isCentral_of_baseChangeHopfIdeal (K := K₂) ?_
-  rw [← comapOfSurjective_mapScalarsHopfIdeal f fun _ ↦ rfl]
+  rw [← comapOfSurjective_mapScalarsHopfIdeal f f.algebraMap_toAlgebra_apply]
   exact h.comapOfSurjective_of_bijective _
     (EquivLike.injective (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K₁ H K₂)) _
 

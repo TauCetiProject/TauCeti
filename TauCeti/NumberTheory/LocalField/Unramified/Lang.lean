@@ -85,6 +85,7 @@ theorem exists_mapValue_frobenius_mul_eq {K : Type u} [Field K] [Algebra R K] [A
     ∃ h : WithConv (H →ₐ[K] Breve E),
       AlgHom.mapValue ((frobenius E : Breve E →ₐ[E] Breve E).restrictScalars K) h * c = h := by
   let _ : Algebra R 𝒪[Breve E] := ((algebraMap 𝒪[E] 𝒪[Breve E]).comp (algebraMap R 𝒪[E])).toAlgebra
+  -- the structure map of `𝒪[Breve E]` over `R` is the composite by definition
   have : IsScalarTower R 𝒪[E] 𝒪[Breve E] := .of_algebraMap_eq fun _ ↦ rfl
   let _ : Algebra R (Breve E) := ((algebraMap K (Breve E)).comp (algebraMap R K)).toAlgebra
   -- `algebraMap R (Breve E) r` is the image of `algebraMap R K r` by definition. The action of `K`

@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Galois.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.AlgHom
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Existence
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Borel.FieldExtension
@@ -76,7 +77,8 @@ theorem isBorel_mapScalarsHopfIdeal_iff {K L : Type u} [Field K] [Field L] [Alge
       (CommHopfAlgCat.mapScalarsHopfIdeal f B) ↔
         IsBorelOver L (CommHopfAlgCat.baseChange (K := L) (CommHopfAlgCat.baseChange (K := K) H))
           (CommHopfAlgCat.baseChangeHopfIdeal (K := L) B) := by
-    rw [CommHopfAlgCat.mapScalarsHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso f fun _ ↦ rfl]
+    rw [CommHopfAlgCat.mapScalarsHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso f
+      f.algebraMap_toAlgebra_apply]
     exact IsBorelOver.comapOfIso_iff _ (CommHopfAlgCat.baseChangeTowerIso (E := K) k L H).symm
   rw [← isBorelOver_iff_isBorel, h]
   exact ⟨fun hB ↦ hB.isBorel_of_baseChange, fun hB ↦ hB.isBorelOver.baseChange L⟩
@@ -150,6 +152,7 @@ theorem IsBorel.exists_isGalois_mapScalarsHopfIdeal_eq_conjugate {k : Type u} [F
   have hML : M ≤ L := M.le_normalClosure
   have hjL (x : K) : j x ∈ L := hML (le_sup_left (a := j.fieldRange) ⟨x, rfl⟩)
   let i : K →ₐ[k] L := j.codRestrict L.toSubalgebra hjL
+  -- `L.val` and `L.toSubalgebra.val` are the same inclusion by definition
   have hi : L.val.comp i = j := AlgHom.ext fun _ ↦ rfl
   refine ⟨L, inferInstance, ⟨⟩, CommHopfAlgCat.mapScalarsHopfIdeal i B₀,
     hB₀.mapScalarsHopfIdeal i, fun σ ↦ ?_⟩
