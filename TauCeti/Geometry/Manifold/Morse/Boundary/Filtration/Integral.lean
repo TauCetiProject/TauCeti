@@ -46,7 +46,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 ## References
 
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.3 (the Morse complex over `ℤ`) and §6.4 (the filtration of
+  pseudoholomorphic curves)*, 2002, §2.4 (the Morse complex over `ℤ`) and §6.4 (the filtration of
   the Morse complex by critical values and its spectral sequence).
 -/
 

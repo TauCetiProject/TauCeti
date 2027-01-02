@@ -128,8 +128,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   their transversality, and their orientations by the unstable orientation of the root and the
   coorientations of the leaves).
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.3 (orientations of the descending manifolds and of the
-  moduli spaces).
+  pseudoholomorphic curves)*, 2002, §2.2 (orientations of the descending manifolds and of the moduli
+  spaces).
 -/
 
 public section

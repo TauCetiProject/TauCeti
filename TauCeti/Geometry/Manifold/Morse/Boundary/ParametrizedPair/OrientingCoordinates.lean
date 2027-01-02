@@ -88,7 +88,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 ## References
 
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.3 (orientations of the moduli spaces) and §4.2 (the chain
+  pseudoholomorphic curves)*, 2002, §2.2 (orientations of the moduli spaces) and §4.2 (the chain
   homotopy between the continuation maps of homotopic paths).
 * M. Audin and M. Damian, *Morse Theory and Floer Homology*, Springer Universitext, 2014,
   Chapter 6 (invariance of Morse homology by continuation).

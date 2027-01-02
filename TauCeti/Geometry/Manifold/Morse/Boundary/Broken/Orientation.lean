@@ -102,7 +102,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 ## References
 
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.3 (orientations of the spaces of trajectories and the
+  pseudoholomorphic curves)*, 2002, §2.2 (orientations of the spaces of trajectories) and §2.3 (the
   boundary of the compactified space of index-two trajectories).
 * M. Audin and M. Damian, *Morse Theory and Floer Homology*, Springer Universitext, 2014,
   Chapter 4 (orientations, and the proof that the integral Morse boundary squares to zero).

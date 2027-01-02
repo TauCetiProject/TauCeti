@@ -69,8 +69,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 ## References
 
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.3 (orientations, and the computation for the sphere with
-  two maxima, where the two flow lines from the saddle to the minimum carry opposite signs).
+  pseudoholomorphic curves)*, 2002, §2.2 (orientations) and §2.4, Example 2.4 (the sphere with two
+  maxima, where the two flow lines from the saddle to the minimum carry opposite signs).
 * M. Audin and M. Damian, *Morse Theory and Floer Homology*, Springer Universitext, 2014,
   Chapter 4 (the Morse complex with integer coefficients, and its computation for the real
   projective plane).

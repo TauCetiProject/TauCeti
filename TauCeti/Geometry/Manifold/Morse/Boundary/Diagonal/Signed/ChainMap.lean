@@ -74,8 +74,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTriple`:
   [arXiv:1611.07916](https://arxiv.org/abs/1611.07916), §§1–5 and Appendix A (the boundary of the
   one-dimensional moduli spaces of Y-flow lines, its orientation, and the Leibniz rule).
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.3 (orientations and the signed count of the ends of the
-  one-dimensional moduli spaces).
+  pseudoholomorphic curves)*, 2002, §2.2 (orientations) and §2.4, Lemma 2.2 (the signed count of the
+  ends of the one-dimensional moduli spaces).
 * J. Milnor, *Topology from the Differentiable Viewpoint*, University Press of Virginia, 1965,
   §5 (the boundary points of a compact oriented one-manifold have signs adding up to zero).
 -/

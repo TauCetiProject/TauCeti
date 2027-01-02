@@ -86,8 +86,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 ## References
 
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.3 (orientations of the spaces of trajectories and of their
-  broken ends) and §4.1 (continuation maps).
+  pseudoholomorphic curves)*, 2002, §2.2 (orientations of the spaces of trajectories), §2.3
+  (orientations of their broken ends) and §4.1 (continuation maps).
 * M. Audin and M. Damian, *Morse Theory and Floer Homology*, Springer Universitext, 2014,
   Chapters 4 and 6 (orientations, and invariance of Morse homology by continuation).
 -/
