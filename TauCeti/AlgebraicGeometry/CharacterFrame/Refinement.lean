@@ -200,7 +200,8 @@ private lemma index_le_and_active_of_eq [DecidableEq T] [Finite J]
     (hsub : F'.IsSubdivision F v ray) (hr_lt : ∀ t, ray.r t < (ray.q : ℤ))
     (y : X) (hfin : (F.activeLattice v y).index ≠ 0) :
     (F'.activeLattice v y).index ≤ (F.activeLattice v y).index ∧
-      ((F'.activeLattice v y).index = (F.activeLattice v y).index → F'.IsActive v y (.inr none)) := by
+      ((F'.activeLattice v y).index = (F.activeLattice v y).index →
+        F'.IsActive v y (.inr none)) := by
   have : (F.activeLattice v y).FiniteIndex := ⟨hfin⟩
   have : Finite ((T → ℤ) ⧸ F.activeLattice v y) := AddSubgroup.finite_quotient_of_finiteIndex
   obtain ⟨_, hh_eq, _, hex_act, _, _⟩ := (isSubdivision_iff F' F v ray).1 hsub
@@ -219,8 +220,10 @@ private lemma index_le_and_active_of_eq [DecidableEq T] [Finite J]
       rwa [hsub_eq] at this
     have habs : |ray.height (rep α₂ - rep α₁)| < (ray.q : ℤ) := by
       rw [map_sub, abs_lt]
-      have h1 : 0 ≤ ray.height (rep α₁) ∧ ray.height (rep α₁) < ray.remainder F b := (hrep_spec α₁).2
-      have h2 : 0 ≤ ray.height (rep α₂) ∧ ray.height (rep α₂) < ray.remainder F b := (hrep_spec α₂).2
+      have h1 : 0 ≤ ray.height (rep α₁) ∧ ray.height (rep α₁) < ray.remainder F b :=
+        (hrep_spec α₁).2
+      have h2 : 0 ≤ ray.height (rep α₂) ∧ ray.height (rep α₂) < ray.remainder F b :=
+        (hrep_spec α₂).2
       constructor <;> omega
     have hmem := (mem_activeLattice_of_height_lt hsub hproj habs).1
     rw [← (hrep_spec α₁).1, ← (hrep_spec α₂).1]

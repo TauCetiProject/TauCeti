@@ -556,7 +556,8 @@ lemma mem_conflictSet_iff (F : CharacterFrame X J T Γ) (d : J → ℤ) (p : T �
   classical
   simp [conflictSet]
 
-/-- Construct a ray with `q = 1` supported on `{t₀, t₁}` orthogonal to `δ` when `δ t₀ < 0 < δ t₁`. -/
+/-- Construct a ray with `q = 1` supported on `{t₀, t₁}` orthogonal to `δ` when
+`δ t₀ < 0 < δ t₁`. -/
 private def conflictRay [DecidableEq T] (δ : T → ℤ) {t₀ t₁ : T}
     (hδ₀ : δ t₀ < 0) (hδ₁ : 0 < δ t₁) : Ray T where
   r := δ t₁ • Pi.single t₀ 1 + (-δ t₀) • Pi.single t₁ 1

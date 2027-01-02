@@ -307,7 +307,8 @@ private lemma graphLift_mem_activeMonoid {F' : CharacterFrame X J (Option T) Γ}
       · have hnone : F'.IsActive v x (.inr none) := hnone_of x ⟨i, hi, hpos⟩
         rw [show ray.remainder F i = (ray.remainder F i).toNat from
           (Int.toNat_of_nonneg hpos.le).symm, natCast_zsmul]
-        rw [show (Pi.single none 1 : Option T → ℤ) = F'.char (.inr none) from (char_inr F' none).symm]
+        rw [show (Pi.single none 1 : Option T → ℤ) = F'.char (.inr none) from
+          (char_inr F' none).symm]
         exact nsmul_mem (F'.mem_activeMonoid_of_isActive v hnone) _
   | zero => rw [map_zero]; exact zero_mem _
   | add _ _ _ _ h₁ h₂ => rw [map_add]; exact add_mem h₁ h₂
@@ -469,7 +470,8 @@ theorem IsAmple.index_activeLattice_ne_zero {F : CharacterFrame X J T Γ} {v : X
 omit [AddCommGroup Γ] in
 private lemma sum_pivot_char [Fintype J] [DecidableEq J] {F : CharacterFrame X J T Γ}
     (S : Finset (J ⊕ T)) {m : J ⊕ T → ℤ} (hm_supp : ∀ i, i ∉ S → m i = 0)
-    (N R : ℕ) {θ : T → ℤ} (hm_sum : ∑ i, m i • F.char i = θ - (N : ℤ) • ((R : ℤ) • ∑ i ∈ S, F.char i)) :
+    (N R : ℕ) {θ : T → ℤ}
+    (hm_sum : ∑ i, m i • F.char i = θ - (N : ℤ) • ((R : ℤ) • ∑ i ∈ S, F.char i)) :
     ∑ i, (if i ∈ S then (N : ℤ) * (R : ℤ) + m i else 0) • F.char i = θ := by
   classical
   have hsplit : ∑ i, (if i ∈ S then (N : ℤ) * (R : ℤ) + m i else 0) • F.char i =
