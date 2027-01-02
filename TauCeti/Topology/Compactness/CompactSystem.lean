@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Compactness.CompactSystem
+public import Mathlib.Topology.MetricSpace.PiNat
 public import Mathlib.Topology.Order.Compact
 
 import TauCeti.Order.CountableSupClosed
@@ -16,7 +17,8 @@ import TauCeti.Order.SupClosed
 
 The finite sets of a type form a compact system, and so do the closed intervals of a Hausdorff
 space with a preorder for which they are compact. Compact systems on the summands of a sigma type
-over a finite type give a compact system on the sigma type.
+over a finite type give a compact system on the sigma type. The traces of the cylinders of
+`Π n, E n` on a closed set form a compact system (`PiNat.isCompactSystem_cylinder_inter`).
 
 If `q` is a compact system of `𝓚`, the projection `𝓧 × 𝓚 → 𝓧` commutes with the intersection of
 a decreasing sequence of sets whose fibres belong to `q`
@@ -46,13 +48,15 @@ Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), c
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: files
 `BrownianMotion/Choquet/CompactSystem.lean` by Rémy Degenne, declarations `isCompactSystem_finite`,
 `isCompactSystem_insert_empty_Icc`, `IsCompactSystem.univ_sigma` and
-`IsCompactSystem.fst_image_iInter`, and `BrownianMotion/Choquet/Capacity.lean` by Rémy Degenne, with
-code by Yongxi Lin, declaration `fst_image_mem_countableInfClosure`.
+`IsCompactSystem.fst_image_iInter`, `BrownianMotion/Choquet/AnalyticSetPolish.lean` by Rémy
+Degenne, declaration `PiNat.isCompactSystem_cylinder_inter`, and
+`BrownianMotion/Choquet/Capacity.lean` by Rémy Degenne, with code by Yongxi Lin, declaration
+`fst_image_mem_countableInfClosure`.
 -/
 
 public section
 
-open Set
+open Filter Set Topology
 
 variable {𝓧 𝓚 : Type*} {p : Set (Set 𝓧)} {q : Set (Set 𝓚)}
 
@@ -71,6 +75,44 @@ theorem isCompactSystem_Icc (α : Type*) [TopologicalSpace α] [T2Space α] [Pre
   (isCompactSystem_isCompact α).mono fun _ ⟨_, _, h⟩ ↦ h ▸ isCompact_Icc
 
 end TauCeti
+
+namespace PiNat
+
+/-- The intersections of the cylinders of `Π n, E n` with a closed set form a compact system. -/
+theorem isCompactSystem_cylinder_inter {E : ℕ → Type*} [∀ n, TopologicalSpace (E n)]
+    {S : Set (∀ n, E n)} (hS : IsClosed S) :
+    IsCompactSystem {s : Set (∀ n, E n) | ∃ x n, cylinder x n ∩ S = s} := by
+  refine IsCompactSystem.of_nonempty_iInter fun C hC h_ne ↦ ?_
+  choose x n hC using hC
+  choose z hz using h_ne
+  have hz_mem {N i : ℕ} (hi : i ≤ N) : z N ∈ cylinder (x i) (n i) ∩ S :=
+    (hC i).symm ▸ mem_dissipate.mp (hz N) i hi
+  -- two cylinders of the family agree on the coordinates where both are defined
+  have h_compat {i i' j : ℕ} (hj : j < n i) (hj' : j < n i') : x i j = x i' j := by
+    rw [← (hz_mem (le_max_left i i')).1 j hj, (hz_mem (le_max_right i i')).1 j hj']
+  by_cases h_bdd : BddAbove (range n)
+  · -- the longest cylinder of the family is contained in all the others
+    obtain ⟨i₀, hi₀⟩ := Nat.sSup_mem (range_nonempty n) h_bdd
+    have h_le i : n i ≤ n i₀ := hi₀ ▸ le_csSup h_bdd (mem_range_self i)
+    refine ⟨z i₀, mem_iInter.mpr fun i ↦ hC i ▸ ⟨fun j hj ↦ ?_, (hz_mem (le_refl i₀)).2⟩⟩
+    rw [(hz_mem (le_refl i₀)).1 j (hj.trans_le (h_le i)), h_compat (hj.trans_le (h_le i)) hj]
+  · -- the cylinders glue into a sequence, which belongs to `S` since `S` is closed
+    have h_long k : ∃ i, k < n i := by
+      obtain ⟨_, ⟨i, rfl⟩, hi⟩ := not_bddAbove_iff.mp h_bdd k
+      exact ⟨i, hi⟩
+    choose i hi using h_long
+    let y : ∀ j, E j := fun j ↦ x (i j) j
+    have hy m : y ∈ cylinder (x m) (n m) := fun j hj ↦ h_compat (hi j) hj
+    have hyS : y ∈ S := by
+      refine hS.mem_of_tendsto (f := fun k ↦ z (i k)) (b := atTop)
+        (tendsto_pi_nhds.mpr fun j ↦ tendsto_const_nhds.congr' ?_)
+        (.of_forall fun k ↦ (hz_mem (le_refl (i k))).2)
+      filter_upwards [eventually_gt_atTop j] with k hk
+      have hj : j < n (i k) := hk.trans (hi k)
+      rw [hy (i k) j hj, (hz_mem (le_refl (i k))).1 j hj]
+    exact ⟨y, mem_iInter.mpr fun m ↦ hC m ▸ ⟨hy m, hyS⟩⟩
+
+end PiNat
 
 namespace IsCompactSystem
 
