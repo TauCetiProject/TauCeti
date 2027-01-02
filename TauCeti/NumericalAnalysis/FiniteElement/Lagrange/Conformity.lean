@@ -304,6 +304,13 @@ Lagrange function `v` to the unique element of `W^{1,p}` whose value is almost e
 def lagrangeEquivW1p : M.lagrangeSpace k ≃ₗ[ℝ] M.lagrangeSubmoduleW1p k M.domainOpens p :=
   LinearEquiv.ofBijective (M.lagrangeToW1p k p) M.lagrangeToW1p_bijective
 
+/-- Every Lagrange finite element function in `W^{1,p}` of the open mesh domain is the Sobolev
+version of a Lagrange function. -/
+theorem exists_lagrangeEquivW1p_eq {u : W1p volume M.domainOpens p}
+    (hu : u ∈ M.lagrangeSubmoduleW1p k M.domainOpens p) :
+    ∃ v : M.lagrangeSpace k, (M.lagrangeEquivW1p k p v : W1p volume M.domainOpens p) = u :=
+  ((M.lagrangeEquivW1p k p).surjective ⟨u, hu⟩).imp fun _ ↦ congrArg Subtype.val
+
 /-- The value of the Sobolev version of a Lagrange function is the function, almost everywhere on
 the open mesh domain. -/
 theorem value_lagrangeEquivW1p_ae (v : M.lagrangeSpace k) :

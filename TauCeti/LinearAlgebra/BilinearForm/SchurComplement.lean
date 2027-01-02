@@ -5,12 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
-public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
-import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
-import TauCeti.LinearAlgebra.BilinearForm.Restrict
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal.Kernel
 
 /-!
 # The Schur complement of a bilinear form
@@ -23,10 +19,11 @@ left, every `x : X` has exactly one *harmonic extension* `E x : V`: it has `τ (
 
 When `V` is a product and `τ` the projection onto one factor, this is the Schur complement of a
 block matrix: for the matrix with blocks `A`, `B`, `C`, `D` it is `D - C A⁻¹ B`
-(`Matrix.schurComplement_toBilin'_fromBlocks`). For a symmetric form that is nonnegative on `ker τ`,
-`S x x` is the least value of `B v v` over all `v` with `τ v = x`. The equation `B u v = ℓ v` for
-all `v` splits into the reduced equation `S (τ u) x = ℓ (E x)` on `X` and an equation on `ker τ`.
-Elimination of the interior unknowns of a discretized elliptic problem has this form.
+(`Matrix.schurComplement_toBilin'_fromBlocks`). For a reflexive form, such as a symmetric one, that
+is nonnegative on `ker τ`, `S x x` is the least value of `B v v` over all `v` with `τ v = x`. The
+equation `B u v = ℓ v` for all `v` splits into the reduced equation `S (τ u) x = ℓ (E x)` on `X` and
+an equation on `ker τ`. Elimination of the interior unknowns of a discretized elliptic problem has
+this form.
 
 ## Main definitions
 
@@ -37,10 +34,11 @@ Elimination of the interior unknowns of a discretized elliptic problem has this 
 
 * `LinearMap.BilinForm.harmonicExtension_eq_iff`: the characterization of `E x`.
 * `LinearMap.BilinForm.schurComplement_apply_apply`: `S x (τ v) = B (E x) v` for every `v`.
-* `LinearMap.BilinForm.IsSymm.apply_self_eq_schurComplement_add`: the splitting
+* `LinearMap.BilinForm.schurComplement_self_pos`: `S` is positive definite if `B` is.
+* `LinearMap.BilinForm.IsRefl.apply_self_eq_schurComplement_add`: the splitting
   `B v v = S (τ v) (τ v) + B w w`, where `w = v - E (τ v)`.
-* `LinearMap.BilinForm.IsSymm.schurComplement_apply_self_le`: the minimum property.
-* `LinearMap.BilinForm.IsSymm.forall_apply_eq_iff_schurComplement`: reduction of a variational
+* `LinearMap.BilinForm.IsRefl.schurComplement_apply_self_le`: the minimum property.
+* `LinearMap.BilinForm.IsRefl.forall_apply_eq_iff_schurComplement`: reduction of a variational
   equation to `X`.
 
 ## References
@@ -59,19 +57,6 @@ namespace LinearMap.BilinForm
 
 variable {K V X : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup X] [Module K X]
   (B : LinearMap.BilinForm K V) {τ : V →ₗ[K] X}
-
-/-- The map `τ` restricts to a bijection from the vectors that are `B`-orthogonal to `ker τ` onto
-its codomain. -/
-private theorem bijective_domRestrict_orthogonalBilin_flip [FiniteDimensional K τ.ker]
-    (hτ : Function.Surjective τ) (hB : ∀ w ∈ τ.ker, (∀ v ∈ τ.ker, B w v = 0) → w = 0) :
-    Function.Bijective (τ.domRestrict (τ.ker.orthogonalBilin B.flip)) := by
-  refine ⟨(injective_iff_map_eq_zero _).2 fun v hv ↦ Subtype.ext (hB v hv v.property), fun x ↦ ?_⟩
-  obtain ⟨v, rfl⟩ := hτ x
-  -- Correct an arbitrary preimage by the solution of a variational problem on `ker τ`.
-  obtain ⟨w, ⟨hw, hwv⟩, -⟩ := B.existsUnique_mem_forall_apply_eq τ.ker hB (B v)
-  refine ⟨⟨v - w, fun z hz ↦ ?_⟩, ?_⟩
-  · rw [flip_apply, map_sub₂, hwv z hz, sub_self]
-  · rw [domRestrict_apply, map_sub, mem_ker.1 hw, sub_zero]
 
 /-- The harmonic extension of a bilinear form `B` along a surjective linear map `τ : V → X`: the
 linear map `E : X → V` with `τ (E x) = x` and `B (E x) w = 0` for all `w ∈ ker τ`. It exists and is
@@ -132,26 +117,29 @@ variable {B}
 theorem IsSymm.schurComplement (hs : B.IsSymm) : (B.schurComplement hτ hB).IsSymm :=
   ⟨fun x y ↦ by simpa only [schurComplement_apply] using hs.eq _ _⟩
 
-/-- For a symmetric form, `B v v` is the sum of the value of the Schur complement at `τ v` and the
+/-- For a reflexive form, `B v v` is the sum of the value of the Schur complement at `τ v` and the
 value of `B` at the difference of `v` and the harmonic extension of `τ v`. -/
-theorem IsSymm.apply_self_eq_schurComplement_add (hs : B.IsSymm) (v : V) :
+theorem IsRefl.apply_self_eq_schurComplement_add (hr : B.IsRefl) (v : V) :
     B v v = B.schurComplement hτ hB (τ v) (τ v) +
       B (v - B.harmonicExtension hτ hB (τ v)) (v - B.harmonicExtension hτ hB (τ v)) := by
   have h : B (B.harmonicExtension hτ hB (τ v)) (v - B.harmonicExtension hτ hB (τ v)) = 0 :=
     B.harmonicExtension_apply_eq_zero hτ hB _ (by simp)
-  rw [schurComplement_apply_apply, map_sub₂, h, sub_zero, map_sub,
-    hs.eq v (B.harmonicExtension hτ hB (τ v)), add_sub_cancel]
+  have h' := hr.eq_zero h
+  rw [map_sub₂, sub_eq_zero] at h'
+  rw [schurComplement_apply_apply, map_sub₂, h, sub_zero, map_sub, h', ← schurComplement_apply,
+    schurComplement_apply_apply, add_sub_cancel]
 
-/-- **Reduction of a variational equation to the Schur complement.** For a symmetric form, `u`
+/-- **Reduction of a variational equation to the Schur complement.** For a reflexive form, `u`
 solves `B u v = ℓ v` for all `v` if and only if it solves this equation for the `v` in the kernel
 of `τ`, and `τ u` solves the equation of the Schur complement with the functional `ℓ ∘ E`. -/
-theorem IsSymm.forall_apply_eq_iff_schurComplement (hs : B.IsSymm) {u : V} {ℓ : V →ₗ[K] K} :
+theorem IsRefl.forall_apply_eq_iff_schurComplement (hr : B.IsRefl) {u : V} {ℓ : V →ₗ[K] K} :
     (∀ v, B u v = ℓ v) ↔
       (∀ x, B.schurComplement hτ hB (τ u) x = ℓ (B.harmonicExtension hτ hB x)) ∧
         ∀ w ∈ τ.ker, B u w = ℓ w := by
   have hS (x : X) :
       B.schurComplement hτ hB (τ u) x = B u (B.harmonicExtension hτ hB x) := by
-    rw [(hs.schurComplement hτ hB).eq, schurComplement_apply_apply, hs.eq]
+    rw [schurComplement_apply, eq_comm, ← sub_eq_zero, ← map_sub₂]
+    exact hr.eq_zero (B.harmonicExtension_apply_eq_zero hτ hB x (by simp))
   simp only [hS]
   refine ⟨fun h ↦ ⟨fun x ↦ h _, fun w _ ↦ h w⟩, fun ⟨hE, hw⟩ v ↦ ?_⟩
   have h := hw (v - B.harmonicExtension hτ hB (τ v)) (by simp)
@@ -161,15 +149,23 @@ end
 
 section Order
 
-variable [PartialOrder K] [IsOrderedAddMonoid K] {B} [FiniteDimensional K τ.ker]
+variable {B} [FiniteDimensional K τ.ker]
   (hτ : Function.Surjective τ) (hB : ∀ w ∈ τ.ker, (∀ v ∈ τ.ker, B w v = 0) → w = 0)
 
-/-- **The minimum property of the Schur complement.** If a symmetric form is nonnegative on the
+/-- The Schur complement of a positive definite form is positive definite. -/
+theorem schurComplement_self_pos [LT K] (hp : ∀ v ≠ 0, 0 < B v v) {x : X} (hx : x ≠ 0) :
+    0 < B.schurComplement hτ hB x x := by
+  rw [schurComplement_apply]
+  refine hp _ fun h ↦ hx ?_
+  rw [← B.apply_harmonicExtension hτ hB x, h, map_zero]
+
+/-- **The minimum property of the Schur complement.** If a reflexive form is nonnegative on the
 kernel of `τ`, the value `S x x` is at most `B v v` for every preimage `v` of `x`. Equality holds
 for the harmonic extension of `x`, by `LinearMap.BilinForm.schurComplement_apply`. -/
-theorem IsSymm.schurComplement_apply_self_le (hs : B.IsSymm) (hn : ∀ w ∈ τ.ker, 0 ≤ B w w)
-    (v : V) : B.schurComplement hτ hB (τ v) (τ v) ≤ B v v := by
-  rw [hs.apply_self_eq_schurComplement_add hτ hB v]
+theorem IsRefl.schurComplement_apply_self_le [Preorder K] [IsOrderedAddMonoid K]
+    (hr : B.IsRefl) (hn : ∀ w ∈ τ.ker, 0 ≤ B w w) (v : V) :
+    B.schurComplement hτ hB (τ v) (τ v) ≤ B v v := by
+  rw [hr.apply_self_eq_schurComplement_add hτ hB v]
   exact le_add_of_nonneg_right (hn _ (by simp))
 
 end Order
@@ -188,11 +184,12 @@ matrix `D - C A⁻¹ B`. The hypothesis `hB`, under which the left side is defin
 invertible. -/
 theorem schurComplement_toBilin'_fromBlocks {A : Matrix m m K} (B : Matrix m n K)
     (C : Matrix n m K) (D : Matrix n n K)
-    (hτ : Function.Surjective (LinearMap.funLeft K K (Sum.inr : n → m ⊕ n)))
     (hB : ∀ w ∈ (LinearMap.funLeft K K (Sum.inr : n → m ⊕ n)).ker,
       (∀ v ∈ (LinearMap.funLeft K K (Sum.inr : n → m ⊕ n)).ker,
         toBilin' (fromBlocks A B C D) w v = 0) → w = 0) :
-    (toBilin' (fromBlocks A B C D)).schurComplement hτ hB = toBilin' (D - C * A⁻¹ * B) := by
+    (toBilin' (fromBlocks A B C D)).schurComplement
+      (LinearMap.funLeft_surjective_of_injective K K _ Sum.inr_injective) hB =
+        toBilin' (D - C * A⁻¹ * B) := by
   -- Vectors in the kernel of the restriction are supported on the first block.
   have hker {w : m ⊕ n → K} (hw : w ∈ (LinearMap.funLeft K K (Sum.inr : n → m ⊕ n)).ker) :
       w = Sum.elim (w ∘ Sum.inl) 0 := by
@@ -206,9 +203,10 @@ theorem schurComplement_toBilin'_fromBlocks {A : Matrix m m K} (B : Matrix m n K
     rw [hker hv, toBilin'_apply', dotProduct_mulVec, vecMul_fromBlocks]
     simp [hzA]
   refine LinearMap.ext₂ fun x y ↦ ?_
-  have hE : (toBilin' (fromBlocks A B C D)).harmonicExtension hτ hB x =
+  have hE : (toBilin' (fromBlocks A B C D)).harmonicExtension
+      (LinearMap.funLeft_surjective_of_injective K K _ Sum.inr_injective) hB x =
       Sum.elim (-(x ᵥ* (C * A⁻¹))) x := by
-    refine (BilinForm.harmonicExtension_eq_iff _ hτ hB).2 ⟨by ext; simp, fun w hw ↦ ?_⟩
+    refine (BilinForm.harmonicExtension_eq_iff _ _ hB).2 ⟨by ext; simp, fun w hw ↦ ?_⟩
     rw [hker hw, toBilin'_apply', dotProduct_mulVec, vecMul_fromBlocks]
     simp [neg_vecMul, vecMul_vecMul, Matrix.mul_assoc, nonsing_inv_mul A hdet]
   have hy : LinearMap.funLeft K K (Sum.inr : n → m ⊕ n) (Sum.elim 0 y) = y := by ext; simp

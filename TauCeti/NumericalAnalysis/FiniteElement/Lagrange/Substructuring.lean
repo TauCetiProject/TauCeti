@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.BilinearForm.SchurComplement
+public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Energy
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.OverlappingDecomposition
 public import TauCeti.NumericalAnalysis.Galerkin.DirichletProblem
-import TauCeti.Analysis.Sobolev.W1p.ConnectedComponents
 import TauCeti.NumericalAnalysis.FiniteElement.CellwiseEnergy
-import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.BoundaryValues
 
 /-!
 # Discrete harmonic functions and the interface Schur complement
@@ -19,7 +18,8 @@ Nonoverlapping domain decomposition methods distribute the cells of a mesh of `�
 `Ω_j`. Here this is a map `c` that sends each cell to its subdomain. The *interface* `Γ` is the set
 of points that lie in closed cells of two different subdomains. Let `V_h` be the Lagrange functions
 of positive degree in `H¹₀(Ω)`, and let `V_j` be the functions of `V_h` that vanish on all cells
-outside `Ω_j`.
+outside `Ω_j`. The dimension is assumed positive from the second item on, so that the energy form
+`(u, v) ↦ ⟪∇u, ∇v⟫` is an inner product on `V_h`.
 
 * A function of `V_h` vanishes on `Γ` if and only if it vanishes at the nodes in `Γ`, and if and
   only if it is a sum of functions in the `V_j`
@@ -103,10 +103,7 @@ private theorem exists_eqOn_interface_of_mem_iSup {u : W1p0 volume M.domainOpens
   induction hu using Submodule.iSup_induction' with
   | mem j u hu =>
     rw [mem_localLagrangeSubmoduleW1p0_iff] at hu
-    obtain ⟨v, hv⟩ := (M.lagrangeEquivW1p k p).surjective
-      ⟨u, M.mem_lagrangeSubmoduleW1p0_iff.1 hu.1⟩
-    have hvu : (M.lagrangeEquivW1p k p v : W1p volume M.domainOpens p) = u :=
-      congrArg Subtype.val hv
+    obtain ⟨v, hvu⟩ := M.exists_lagrangeEquivW1p_eq (M.mem_lagrangeSubmoduleW1p0_iff.1 hu.1)
     have h0 {i} (hi : c i ≠ j) : EqOn v.val 0 (M.cell i).closedInterior := by
       rw [← M.restrictL_lagrangeEquivW1p_eq_zero_iff (p := p), hvu]
       exact hu.2 i hi
@@ -170,21 +167,13 @@ theorem interfaceTrace_apply {v : M.lagrangeSpace k} {u : M.lagrangeSubmoduleW1p
     Subtype.ext hvu.symm
   simp [interfaceTrace, h, LinearMap.funLeft_apply]
 
-/-- Every finite element function in `W^{1,p}_0` is represented by a Lagrange function. -/
-private theorem exists_lagrangeEquivW1p_eq (u : M.lagrangeSubmoduleW1p0 k M.domainOpens p) :
-    ∃ v : M.lagrangeSpace k, (M.lagrangeEquivW1p k p v : W1p volume M.domainOpens p) =
-      (u : W1p0 volume M.domainOpens p) := by
-  obtain ⟨v, hv⟩ := (M.lagrangeEquivW1p k p).surjective
-    ⟨_, M.mem_lagrangeSubmoduleW1p0_iff.1 u.property⟩
-  exact ⟨v, congrArg Subtype.val hv⟩
-
-/-- The interface values of a finite element function vanish if and only if it is a sum of finite
-element functions supported in single subdomains. -/
+/-- For `1 ≤ p < ∞`, the interface values of a finite element function in `W^{1,p}_0` vanish if and
+only if it is a sum of finite element functions supported in single subdomains. -/
 theorem interfaceTrace_eq_zero_iff (hp : p ≠ ∞)
     {u : M.lagrangeSubmoduleW1p0 k M.domainOpens p} :
     M.interfaceTrace k c p u = 0 ↔
       (u : W1p0 volume M.domainOpens p) ∈ ⨆ j, M.localLagrangeSubmoduleW1p0 k p (c ⁻¹' {j}) := by
-  obtain ⟨v, hv⟩ := M.exists_lagrangeEquivW1p_eq u
+  obtain ⟨v, hv⟩ := M.exists_lagrangeEquivW1p_eq (M.mem_lagrangeSubmoduleW1p0_iff.1 u.property)
   rw [M.mem_iSup_localLagrangeSubmoduleW1p0_iff_eqOn_interfaceNodes hp hv, funext_iff,
     Subtype.forall]
   exact forall₂_congr fun a ha ↦ by rw [M.interfaceTrace_apply hv ⟨a, ha⟩]; rfl
@@ -207,8 +196,9 @@ theorem interfaceTrace_surjective (hp : p ≠ ∞) (hk : 0 < k) :
   rw [M.interfaceTrace_apply (v := ⟨v, hv⟩) rfl]
   exact (hvφ a.property.1.1).trans (dite_eq_left a.property)
 
-/-- A linear functional on the finite element space vanishes on the functions with zero interface
-values if and only if it vanishes on the local space of every subdomain. -/
+/-- For `1 ≤ p < ∞`, a linear functional on the finite element space in `W^{1,p}_0` vanishes on the
+functions with zero interface values if and only if it vanishes on the local space of every
+subdomain. -/
 private theorem forall_mem_ker_interfaceTrace_iff (hp : p ≠ ∞)
     (ℓ : M.lagrangeSubmoduleW1p0 k M.domainOpens p →ₗ[ℝ] ℝ) :
     (∀ w ∈ (M.interfaceTrace k c p).ker, ℓ w = 0) ↔
@@ -245,38 +235,6 @@ private theorem exists_mem_local_restrictL_eq {u : W1p0 volume M.domainOpens p}
 
 /-! ### The discrete harmonic extension -/
 
-variable (k) in
-/-- The energy inner product `⟪∇u, ∇v⟫` of `-Δ` on the Lagrange functions of degree `k` in `H¹₀` of
-the mesh domain. -/
-def lagrangeDirichletForm :
-    LinearMap.BilinForm ℝ (M.lagrangeSubmoduleW1p0 k M.domainOpens 2) :=
-  let G := W1p.gradient.toLinearMap ∘ₗ (W1p0 volume M.domainOpens 2).subtype ∘ₗ
-    (M.lagrangeSubmoduleW1p0 k M.domainOpens 2).subtype
-  (innerₗ _).compl₁₂ G G
-
-/-- The energy inner product is the `L²` inner product of the gradients. -/
-@[simp]
-theorem lagrangeDirichletForm_apply (u v : M.lagrangeSubmoduleW1p0 k M.domainOpens 2) :
-    M.lagrangeDirichletForm k u v =
-      ⟪W1p.gradient u.val.val, W1p.gradient v.val.val⟫_ℝ := (rfl)
-
-/-- The energy inner product is symmetric. -/
-theorem isSymm_lagrangeDirichletForm : (M.lagrangeDirichletForm k).IsSymm :=
-  ⟨fun u v ↦ by
-    rw [lagrangeDirichletForm_apply, lagrangeDirichletForm_apply, real_inner_comm]⟩
-
-/-- The energy inner product is positive definite in positive dimension. -/
-theorem lagrangeDirichletForm_self_pos [NeZero d] {u : M.lagrangeSubmoduleW1p0 k M.domainOpens 2}
-    (hu : u ≠ 0) : 0 < M.lagrangeDirichletForm k u u := by
-  rw [lagrangeDirichletForm_apply, real_inner_self_pos]
-  exact fun h ↦ hu (Subtype.ext (W1p0.eq_zero_of_gradient_eq_zero (by simp) h))
-
-/-- The energy inner product separates every subspace. -/
-private theorem lagrangeDirichletForm_separating [NeZero d]
-    (W : Submodule ℝ (M.lagrangeSubmoduleW1p0 k M.domainOpens 2)) :
-    ∀ w ∈ W, (∀ v ∈ W, M.lagrangeDirichletForm k w v = 0) → w = 0 :=
-  fun w hw h ↦ by_contra fun hw0 ↦ (M.lagrangeDirichletForm_self_pos hw0).ne' (h w hw)
-
 /-- A shortcut: without it, instance search for the abstract Schur complement times out. -/
 local instance (priority := 1100) : AddCommGroup (M.lagrangeSubmoduleW1p0 k M.domainOpens 2) :=
   Submodule.addCommGroup _
@@ -289,8 +247,18 @@ in `H¹₀` with these values whose gradient is orthogonal to the gradients of t
 functions supported in single subdomains. -/
 def discreteHarmonicExtension :
     (M.interfaceNodes k c → ℝ) →ₗ[ℝ] M.lagrangeSubmoduleW1p0 k M.domainOpens 2 :=
-  (M.lagrangeDirichletForm k).harmonicExtension (M.interfaceTrace_surjective c (by simp) hk)
-    (M.lagrangeDirichletForm_separating _)
+  (M.lagrangeDirichletForm k M.domainOpens).harmonicExtension
+    (M.interfaceTrace_surjective c (by simp) hk)
+    (fun _ ↦ M.eq_zero_of_forall_mem_lagrangeDirichletForm_eq_zero)
+
+variable (c) in
+/-- The discrete harmonic extension is the harmonic extension of the energy form along the
+interface trace, in the sense of `LinearMap.BilinForm.harmonicExtension`. -/
+theorem discreteHarmonicExtension_def :
+    M.discreteHarmonicExtension c hk =
+      (M.lagrangeDirichletForm k M.domainOpens).harmonicExtension
+        (M.interfaceTrace_surjective c (by simp) hk)
+        (fun _ ↦ M.eq_zero_of_forall_mem_lagrangeDirichletForm_eq_zero) := (rfl)
 
 /-- The discrete harmonic extension has the given values at the interface nodes. -/
 @[simp]
@@ -360,15 +328,25 @@ variable (c) in
 inner product of the discrete harmonic extensions of two families of values at the interface
 nodes. -/
 def interfaceSchurComplement : LinearMap.BilinForm ℝ (M.interfaceNodes k c → ℝ) :=
-  (M.lagrangeDirichletForm k).schurComplement (M.interfaceTrace_surjective c (by simp) hk)
-    (M.lagrangeDirichletForm_separating _)
+  (M.lagrangeDirichletForm k M.domainOpens).schurComplement
+    (M.interfaceTrace_surjective c (by simp) hk)
+    (fun _ ↦ M.eq_zero_of_forall_mem_lagrangeDirichletForm_eq_zero)
+
+variable (c) in
+/-- The interface Schur complement is the Schur complement of the energy form along the interface
+trace, in the sense of `LinearMap.BilinForm.schurComplement`. -/
+theorem interfaceSchurComplement_def :
+    M.interfaceSchurComplement c hk =
+      (M.lagrangeDirichletForm k M.domainOpens).schurComplement
+        (M.interfaceTrace_surjective c (by simp) hk)
+        (fun _ ↦ M.eq_zero_of_forall_mem_lagrangeDirichletForm_eq_zero) := (rfl)
 
 /-- The Schur complement is the energy inner product of discrete harmonic extensions. -/
 theorem interfaceSchurComplement_apply (φ ψ : M.interfaceNodes k c → ℝ) :
     M.interfaceSchurComplement c hk φ ψ =
       ⟪W1p.gradient (M.discreteHarmonicExtension c hk φ).val.val,
         W1p.gradient (M.discreteHarmonicExtension c hk ψ).val.val⟫_ℝ :=
-  LinearMap.BilinForm.schurComplement_apply ..
+  (LinearMap.BilinForm.schurComplement_apply ..).trans (M.lagrangeDirichletForm_apply _ _)
 
 /-- In the second argument of the Schur complement, the discrete harmonic extension can be replaced
 by any finite element function with the same values at the interface nodes. -/
@@ -378,20 +356,17 @@ theorem interfaceSchurComplement_apply_interfaceTrace (φ : M.interfaceNodes k c
     M.interfaceSchurComplement c hk φ (M.interfaceTrace k c 2 v) =
       ⟪W1p.gradient (M.discreteHarmonicExtension c hk φ).val.val,
         W1p.gradient v.val.val⟫_ℝ :=
-  LinearMap.BilinForm.schurComplement_apply_apply ..
+  (LinearMap.BilinForm.schurComplement_apply_apply ..).trans (M.lagrangeDirichletForm_apply _ _)
 
 variable (c) in
 /-- The Schur complement is symmetric. -/
 theorem isSymm_interfaceSchurComplement : (M.interfaceSchurComplement c hk).IsSymm :=
-  M.isSymm_lagrangeDirichletForm.schurComplement _ _
+  (M.isSymm_lagrangeDirichletForm k M.domainOpens).schurComplement _ _
 
 /-- The Schur complement is positive definite. -/
 theorem interfaceSchurComplement_self_pos {φ : M.interfaceNodes k c → ℝ} (hφ : φ ≠ 0) :
-    0 < M.interfaceSchurComplement c hk φ φ := by
-  have h : M.discreteHarmonicExtension c hk φ ≠ 0 := fun h ↦ hφ <| by
-    rw [← M.interfaceTrace_discreteHarmonicExtension hk φ, h, map_zero]
-  rw [interfaceSchurComplement_apply, ← lagrangeDirichletForm_apply]
-  exact M.lagrangeDirichletForm_self_pos h
+    0 < M.interfaceSchurComplement c hk φ φ :=
+  LinearMap.BilinForm.schurComplement_self_pos _ _ (fun _ ↦ M.lagrangeDirichletForm_self_pos) hφ
 
 /-- **The minimum property of the Schur complement.** The value of the Schur complement at the
 interface values of a finite element function `v` in `H¹₀` is at most the energy `‖∇v‖²`. Equality
@@ -401,23 +376,24 @@ theorem interfaceSchurComplement_self_le (v : M.lagrangeSubmoduleW1p0 k M.domain
     M.interfaceSchurComplement c hk (M.interfaceTrace k c 2 v) (M.interfaceTrace k c 2 v) ≤
       ‖W1p.gradient v.val.val‖ ^ 2 := by
   rw [← real_inner_self_eq_norm_sq, ← lagrangeDirichletForm_apply]
-  exact M.isSymm_lagrangeDirichletForm.schurComplement_apply_self_le _ _
+  exact (M.isSymm_lagrangeDirichletForm k M.domainOpens).isRefl.schurComplement_apply_self_le _ _
     (fun w _ ↦ by rw [lagrangeDirichletForm_apply]; exact real_inner_self_nonneg) v
 
 /-- The reduction of a variational equation for the energy inner product to the interface. -/
 private theorem forall_lagrangeDirichletForm_eq_iff (u : M.lagrangeSubmoduleW1p0 k M.domainOpens 2)
     (ℓ : M.lagrangeSubmoduleW1p0 k M.domainOpens 2 →ₗ[ℝ] ℝ) :
-    (∀ v, M.lagrangeDirichletForm k u v = ℓ v) ↔
+    (∀ v, M.lagrangeDirichletForm k M.domainOpens u v = ℓ v) ↔
       (∀ ψ, M.interfaceSchurComplement c hk (M.interfaceTrace k c 2 u) ψ =
         ℓ (M.discreteHarmonicExtension c hk ψ)) ∧
       ∀ j, ∀ w (hw : w ∈ M.localLagrangeSubmoduleW1p0 k 2 (c ⁻¹' {j})),
-        M.lagrangeDirichletForm k u ⟨w, M.localLagrangeSubmoduleW1p0_le _ hw⟩ =
+        M.lagrangeDirichletForm k M.domainOpens u ⟨w, M.localLagrangeSubmoduleW1p0_le _ hw⟩ =
           ℓ ⟨w, M.localLagrangeSubmoduleW1p0_le _ hw⟩ := by
   have hker := M.forall_mem_ker_interfaceTrace_iff (c := c) (by simp)
-    (M.lagrangeDirichletForm k u - ℓ)
+    (M.lagrangeDirichletForm k M.domainOpens u - ℓ)
   simp only [LinearMap.sub_apply, sub_eq_zero] at hker
   rw [← hker]
-  exact M.isSymm_lagrangeDirichletForm.forall_apply_eq_iff_schurComplement _ _
+  exact (M.isSymm_lagrangeDirichletForm k M.domainOpens).isRefl.forall_apply_eq_iff_schurComplement
+    _ _
 
 /-- **Reduction of the Galerkin problem to the interface.** A finite element function `u` in `H¹₀`
 is the Galerkin solution of `-Δu = f` if and only if its values on the interface solve the equation

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.NodalProduct
-import Mathlib.Topology.Separation.Connected
 import TauCeti.NumericalAnalysis.FiniteElement.CellwiseEnergy
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.BoundaryValues
 
@@ -161,32 +160,6 @@ theorem exists_mem_localLagrangeSubmoduleW1p0_eq_nodalMul {ι : Type*} [Fintype 
     conv_rhs => rw [← hsum]
     simp [map_sum]
 
-/-- In positive dimension, a Lagrange function of degree `0` that vanishes on the frontier of the
-mesh region is zero: it is continuous and has only finitely many values. -/
-private theorem eq_zero_of_mem_lagrangeSpace_zero [NeZero d] {v : EuclideanSpace ℝ (Fin d) → ℝ}
-    (hv : v ∈ M.lagrangeSpace 0) (h0 : EqOn v 0 (frontier M.domain)) : v = 0 := by
-  obtain ⟨hout, hcell⟩ := M.mem_lagrangeSpace_iff.1 hv
-  have hcont : Continuous v := by
-    have h := continuous_indicator h0
-      (M.isClosed_domain.closure_eq.symm ▸ M.continuousOn_of_mem_lagrangeSpace 0 hv)
-    rwa [indicator_eq_self.2 fun x hx ↦ by_contra fun h ↦ hx (hout h)] at h
-  have hconst (i) : ∃ c : ℝ, EqOn v (fun _ ↦ c) (M.cell i).closedInterior := by
-    obtain ⟨q, hq, hvq⟩ := hcell i
-    obtain ⟨c, rfl⟩ := (mem_polynomialsDegLE_zero_iff _).1 hq
-    exact ⟨c, hvq⟩
-  choose c hc using hconst
-  have hfin : (range v).Finite := by
-    refine ((finite_range c).insert 0).subset (range_subset_iff.2 fun x ↦ ?_)
-    by_cases hx : x ∈ M.domain
-    · obtain ⟨i, hi⟩ := M.mem_domain.1 hx
-      exact .inr ⟨i, (hc i hi).symm⟩
-    · exact .inl (hout hx)
-  have hsub : (range v).Subsingleton := by
-    by_contra h
-    exact (isPreconnected_range hcont).infinite_of_nontrivial (not_subsingleton_iff.1 h) hfin
-  obtain ⟨y, hy⟩ := (ne_univ_iff_exists_notMem _).1 M.isCompact_domain.ne_univ
-  exact funext fun x ↦ (hsub ⟨x, rfl⟩ ⟨y, rfl⟩).trans (hout hy)
-
 /-- Let `v` be a Lagrange function representing `u ∈ W^{1,p}_0`, `p < ∞`. If every global node
 inside the mesh domain where `v` is not zero has all the cells containing it in one of the
 subdomains `S j`, then `u` lies in the span of the local spaces of the `S j`. -/
@@ -198,23 +171,26 @@ theorem mem_iSup_localLagrangeSubmoduleW1p0 {ι : Type*} (hp : p ≠ ∞)
     u ∈ ⨆ j, M.localLagrangeSubmoduleW1p0 k p (S j) := by
   classical
   obtain rfl | hk := k.eq_zero_or_pos
-  · by_cases hv : v = 0
-    · obtain rfl : u = 0 := Subtype.ext (by simp [← hu, hv])
-      exact zero_mem _
-    have h0 := M.eqOn_zero_frontier_of_mem_w1p0Submodule v (hu ▸ u.property)
+  · have hu0 : u ∈ M.lagrangeSubmoduleW1p0 0 M.domainOpens p :=
+      M.mem_lagrangeSubmoduleW1p0_iff.2 (hu ▸ SetLike.coe_mem _)
     obtain rfl | _ := eq_zero_or_neZero d
     · -- In dimension zero all cells are the same point, so one local space is the whole space.
+      by_cases hv : v = 0
+      · obtain rfl : u = 0 := Subtype.ext (by simp [← hu, hv])
+        exact zero_mem _
+      have h0 := M.eqOn_zero_frontier_of_mem_w1p0Submodule v (hu ▸ u.property)
       obtain ⟨x, hx⟩ := Function.ne_iff.1 fun h ↦ hv (Subtype.ext h)
       have hxM : x ∈ M.domain := by_contra fun h ↦ hx ((M.mem_lagrangeSpace_iff.1 v.property).1 h)
       obtain ⟨i, -⟩ := M.mem_domain.1 hxM
       have hxN : x ∈ M.globalNodes 0 :=
         (M.mem_globalNodes 0).2 ⟨i, Classical.arbitrary _, Subsingleton.elim _ _⟩
       obtain ⟨j, hj⟩ := hS x ⟨hxN, M.mem_domainOpens_of_apply_ne_zero h0 hxM hx⟩ hx
-      refine Submodule.mem_iSup_of_mem j (M.mem_localLagrangeSubmoduleW1p0_iff.2
-        ⟨M.mem_lagrangeSubmoduleW1p0_iff.2 (hu ▸ SetLike.coe_mem _), fun i' hi' ↦ ?_⟩)
+      refine Submodule.mem_iSup_of_mem j
+        (M.mem_localLagrangeSubmoduleW1p0_iff.2 ⟨hu0, fun i' hi' ↦ ?_⟩)
       obtain ⟨y, hy⟩ := (M.cell i').nonempty_closedInterior
       exact absurd (hj i' (Subsingleton.elim y x ▸ hy)) hi'
-    · exact absurd (Subtype.ext (M.eq_zero_of_mem_lagrangeSpace_zero v.property h0)) hv
+    · rw [lagrangeSubmoduleW1p0_zero, Submodule.mem_bot] at hu0
+      exact hu0 ▸ zero_mem _
   -- Split the nodal values into single nodes, each assigned to a subdomain around it.
   let N : Set (EuclideanSpace ℝ (Fin d)) := {a ∈ M.globalNodes k ∩ M.domainOpens | v.val a ≠ 0}
   have := ((M.finite_globalNodes k).subset fun a (ha : a ∈ N) ↦ ha.1.1).fintype
@@ -239,10 +215,8 @@ theorem iSup_localLagrangeSubmoduleW1p0 {ι : Type*} (hp : p ≠ ∞) {S : ι �
       ∃ j, ∀ i, a ∈ (M.cell i).closedInterior → i ∈ S j) :
     ⨆ j, M.localLagrangeSubmoduleW1p0 k p (S j) = M.lagrangeSubmoduleW1p0 k M.domainOpens p := by
   refine le_antisymm (iSup_le fun j ↦ M.localLagrangeSubmoduleW1p0_le (S j)) fun u hu ↦ ?_
-  obtain ⟨v, hv⟩ := (M.lagrangeEquivW1p k p).surjective
-    ⟨u, M.mem_lagrangeSubmoduleW1p0_iff.1 hu⟩
-  exact M.mem_iSup_localLagrangeSubmoduleW1p0 hp (congrArg Subtype.val hv)
-    fun a ha _ ↦ hS a ha
+  obtain ⟨v, hv⟩ := M.exists_lagrangeEquivW1p_eq (M.mem_lagrangeSubmoduleW1p0_iff.1 hu)
+  exact M.mem_iSup_localLagrangeSubmoduleW1p0 hp hv fun a ha _ ↦ hS a ha
 
 /-! ### Nodal partitions of unity -/
 
@@ -319,9 +293,7 @@ theorem exists_sum_eq_and_sum_norm_gradient_sq_le [NeZero d] (hk : 0 < k) (σ : 
   obtain ⟨C, _, hcell⟩ :=
     exists_norm_gradient_nodalMul_le_of_forall_abs_sub_le (d := d) (p := 2) hk σ
   refine ⟨2 * (1 + C ^ 2), by positivity, fun M hM ι _ S N hN θ L hθ u hu ↦ ?_⟩
-  obtain ⟨v, hv⟩ := (M.lagrangeEquivW1p k 2).surjective
-    ⟨u, M.mem_lagrangeSubmoduleW1p0_iff.1 hu⟩
-  have hvu : (M.lagrangeEquivW1p k 2 v : W1p volume M.domainOpens 2) = u := congrArg Subtype.val hv
+  obtain ⟨v, hvu⟩ := M.exists_lagrangeEquivW1p_eq (M.mem_lagrangeSubmoduleW1p0_iff.1 hu)
   obtain ⟨w, hw, hwθ, hsum⟩ := M.exists_mem_localLagrangeSubmoduleW1p0_eq_nodalMul (by simp) hk
     (fun a ha _ ↦ hθ.sum_eq_one a ha) (fun j i hi a ha _ ↦ hθ.eq_zero j i hi a ha) hvu
   have hv₀ : EqOn v.val 0 (frontier M.domain) :=
