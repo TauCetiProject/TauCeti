@@ -9,10 +9,11 @@ public import TauCeti.Analysis.Complex.VerticalStrip.Basic
 public import TauCeti.Analysis.Complex.VerticalStrip.Gaussian
 public import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
-import Mathlib.Analysis.Complex.LocallyUniformLimit
+import TauCeti.Analysis.Complex.UniformLimit
 import TauCeti.Analysis.Normed.Module.Quotient
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
 # The complex interpolation method
@@ -469,31 +470,13 @@ theorem isClosed_stripTraces [CompleteSpace X₀] [CompleteSpace X₁] :
   refine IsSeqClosed.isClosed fun {u g} hu hlim => ?_
   set F : ℕ → ℂ → C.SumSpace := fun n => C.stripFunction ⟨u n, hu n⟩
   have hF (n : ℕ) : C.IsStripFunction (F n) (u n) := C.isStripFunction_stripFunction _
-  have hdist (n m : ℕ) {z : ℂ} (hz : z ∈ verticalClosedStrip 0 1) :
-      ‖F n z - F m z‖ ≤ ‖u n - u m‖ :=
-    ((hF n).sub (hF m)).norm_le hz
-  -- on the closed strip, `F n` converges pointwise, since the traces form a Cauchy sequence
-  have hcauchy {z : ℂ} (hz : z ∈ verticalClosedStrip 0 1) : CauchySeq fun n => F n z := by
-    refine Metric.cauchySeq_iff'.2 fun ε hε => ?_
-    obtain ⟨N, hN⟩ := Metric.cauchySeq_iff'.1 hlim.cauchySeq ε hε
-    exact ⟨N, fun n hn => by
-      rw [dist_eq_norm]
-      exact (hdist n N hz).trans_lt (by simpa [dist_eq_norm] using hN n hn)⟩
-  set F' : ℂ → C.SumSpace := fun z => limUnder atTop fun n => F n z
-  have hlimz {z : ℂ} (hz : z ∈ verticalClosedStrip 0 1) :
-      Tendsto (fun n => F n z) atTop (𝓝 (F' z)) :=
-    (hcauchy hz).tendsto_limUnder
-  -- the convergence is uniform on the closed strip, with rate `‖u n - g‖`
-  have hunif : TendstoUniformlyOn F F' atTop (verticalClosedStrip 0 1) := by
-    refine Metric.tendstoUniformlyOn_iff.2 fun ε hε => ?_
-    have hg : Tendsto (fun n => ‖u n - g‖) atTop (𝓝 0) := tendsto_iff_norm_sub_tendsto_zero.1 hlim
-    filter_upwards [hg.eventually (gt_mem_nhds hε)] with n hn z hz
-    rw [dist_eq_norm, norm_sub_rev]
-    refine lt_of_le_of_lt ?_ hn
-    exact le_of_tendsto_of_tendsto' (tendsto_const_nhds.sub (hlimz hz)).norm
-      (tendsto_const_nhds.sub hlim).norm fun m => hdist n m hz
-  have hbound {z : ℂ} (hz : z ∈ verticalClosedStrip 0 1) : ‖F' z‖ ≤ ‖g‖ :=
-    le_of_tendsto_of_tendsto' (hlimz hz).norm hlim.norm fun n => (hF n).norm_le hz
+  have hC : UniformCauchySeqOn F atTop (verticalClosedStrip 0 1) :=
+    uniformCauchySeqOn_of_dist_le_mul_dist hlim 1 (.of_forall fun p z hz => by
+      simpa only [dist_eq_norm, Pi.sub_apply, one_mul] using ((hF p.1).sub (hF p.2)).norm_le hz)
+  obtain ⟨F', hU, hc, hb, hd⟩ := hC.exists_tendstoUniformlyOn_of_differentiableOn
+    (isOpen_verticalStrip 0 1) (verticalStrip_subset_verticalClosedStrip 0 1)
+    (.of_forall fun n => ⟨(hF n).diffContOnCl.continuousOn_verticalClosedStrip zero_lt_one,
+      (hF n).isBounded, (hF n).diffContOnCl.differentiableOn⟩)
   have hfst (t : ℝ) : Tendsto (fun n => (u n).1 t) atTop (𝓝 (g.1 t)) := by
     simpa [Function.comp_def] using
       ((ZeroAtInftyContinuousMap.evalCLM ℂ t).continuous.tendsto _).comp
@@ -503,19 +486,11 @@ theorem isClosed_stripTraces [CompleteSpace X₀] [CompleteSpace X₁] :
       ((ZeroAtInftyContinuousMap.evalCLM ℂ t).continuous.tendsto _).comp
         ((continuous_snd.tendsto g).comp hlim)
   -- the limit `F'` is admissible with traces `g`
-  refine ⟨F', ⟨⟨?_, ?_⟩, ?_, fun t => ?_, fun t => ?_⟩⟩
-  · exact (hunif.mono (verticalStrip_subset_verticalClosedStrip 0 1)).tendstoLocallyUniformlyOn
-      |>.differentiableOn (.of_forall fun n => (hF n).diffContOnCl.differentiableOn)
-        (isOpen_verticalStrip 0 1)
-  · exact (hunif.mono (closure_verticalStrip_subset 0 1)).continuousOn
-      (.of_forall fun n => (hF n).diffContOnCl.continuousOn)
-  · refine isBounded_iff_forall_norm_le.2 ⟨‖g‖, ?_⟩
-    rintro _ ⟨z, hz, rfl⟩
-    exact hbound hz
-  · refine tendsto_nhds_unique (hlimz (by simp)) ?_
+  refine ⟨F', ⟨⟨hd, hc.mono (closure_verticalStrip_subset 0 1)⟩, hb, fun t => ?_, fun t => ?_⟩⟩
+  · refine tendsto_nhds_unique (hU.tendsto_at (by simp)) ?_
     simp_rw [(hF _).apply_mul_I]
     exact (C.fstToSum.continuous.tendsto _).comp (hfst t)
-  · refine tendsto_nhds_unique (hlimz (by simp)) ?_
+  · refine tendsto_nhds_unique (hU.tendsto_at (by simp)) ?_
     simp_rw [(hF _).apply_one_add_mul_I]
     exact (C.sndToSum.continuous.tendsto _).comp (hsnd t)
 

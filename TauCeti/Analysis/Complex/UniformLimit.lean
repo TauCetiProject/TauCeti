@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
-import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.Calculus.UniformLimitsDeriv
@@ -16,6 +15,7 @@ import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Normed.Group.FunctionSeries
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Compactness.LocallyCompact
+import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 import TauCeti.Topology.UniformSpace.UniformConvergence.Complete
 
 /-!
@@ -35,8 +35,8 @@ produced by Montel's theorem in several variables.
 ## Main results
 
 * `UniformCauchySeqOn.exists_tendstoUniformlyOn_of_differentiableOn` supplies bounded
-  continuous limits that are holomorphic on a specified open subset. This treats both
-  the strip and the half-plane in the KMS and ground-state density arguments.
+  continuous limits that are holomorphic on a specified open subset. Applications include
+  closedness of complex interpolation traces and the KMS and ground-state density arguments.
 
 * `TauCeti.norm_fderiv_le_of_forall_mem_ball_norm_le`: if `‖f‖ ≤ M` on `ball c r`, then
   `‖fderiv ℂ f c‖ ≤ M / r`.
@@ -175,11 +175,9 @@ theorem TendstoUniformlyOn.continuousOn_isBounded_differentiableOn
     (hF : ∀ᶠ i in l, ContinuousOn (F i) S ∧ Bornology.IsBounded (F i '' S) ∧
       DifferentiableOn ℂ (F i) U) :
     ContinuousOn f S ∧ Bornology.IsBounded (f '' S) ∧ DifferentiableOn ℂ f U := by
-  refine ⟨h.continuousOn (hF.mono fun _ hi => hi.1).frequently, ?_,
+  exact ⟨h.continuousOn (hF.mono fun _ hi => hi.1).frequently,
+    h.isBounded_image (hF.mono fun _ hi => hi.2.1).frequently,
     (h.mono hUS).differentiableOn (hF.mono fun _ hi => hi.2.2) hU⟩
-  obtain ⟨i, hi, hdist⟩ := (hF.and (Metric.tendstoUniformlyOn_iff.mp h 1 zero_lt_one)).exists
-  refine (hi.2.1.thickening (δ := 1)).subset (image_subset_iff.mpr fun z hz => ?_)
-  exact mem_thickening_iff.mpr ⟨F i z, mem_image_of_mem _ hz, hdist z hz⟩
 
 /-- A uniformly Cauchy family of bounded continuous maps on `S` holomorphic on an
 open subset `U` converges uniformly to a map with the same regularity. -/

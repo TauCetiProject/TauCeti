@@ -38,6 +38,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-- `IsStripFunction c f` means that `f` is continuous and bounded on the closed strip
 between imaginary parts `0` and `c`, and holomorphic on the open strip between them. -/
+@[mk_iff isStripFunction_def]
 structure IsStripFunction (c : ℝ) (f : ℂ → E) : Prop where
   continuousOn : ContinuousOn f (im ⁻¹' uIcc 0 c)
   isBounded_image : Bornology.IsBounded (f '' (im ⁻¹' uIcc 0 c))
@@ -48,6 +49,7 @@ namespace IsStripFunction
 variable {c : ℝ} {f g : ℂ → E}
 
 /-- Constant functions are strip functions at every height. -/
+@[simp]
 theorem const (v : E) : IsStripFunction c (fun _ => v) where
   continuousOn := continuousOn_const
   isBounded_image := (Bornology.isBounded_singleton (x := v)).subset
@@ -55,6 +57,7 @@ theorem const (v : E) : IsStripFunction c (fun _ => v) where
   differentiableOn := differentiableOn_const _
 
 /-- The zero function is a strip function at every height. -/
+@[simp]
 theorem zero : IsStripFunction c (0 : ℂ → E) := const 0
 
 /-- Changing the values outside the closed strip preserves the strip conditions. -/
@@ -81,11 +84,13 @@ theorem add (hf : IsStripFunction c f) (hg : IsStripFunction c g) :
   differentiableOn := hf.differentiableOn.add hg.differentiableOn
 
 /-- Scaling by a constant preserves boundedness and holomorphy on the strip. -/
-theorem const_smul (hf : IsStripFunction c f) (a : ℂ) :
+theorem const_smul {R : Type*} [Monoid R] [DistribMulAction R E] [SMulCommClass ℂ R E]
+    [ContinuousConstSMul R E] (hf : IsStripFunction c f) (a : R) :
     IsStripFunction c (fun z => a • f z) where
   continuousOn := hf.continuousOn.const_smul a
   isBounded_image := by
-    simpa only [image_image] using (lipschitzWith_smul a).isBounded_image hf.isBounded_image
+    rw [show (fun z => a • f z) = (a • (1 : E →L[ℂ] E)) ∘ f from rfl, image_comp]
+    exact (a • (1 : E →L[ℂ] E)).lipschitzWith.isBounded_image hf.isBounded_image
   differentiableOn := hf.differentiableOn.const_smul a
 
 /-- The negative of a strip function is a strip function. -/
@@ -108,10 +113,18 @@ theorem norm_le (hf : IsStripFunction c f) {C : ℝ}
     · simpa only [hw, ofReal_zero, zero_mul, add_zero] using h₀ w.re
     · rw [hw]
       exact hc _
-  refine PhragmenLindelof.horizontal_strip_of_isBounded hf.continuousOn hf.differentiableOn
+  -- Unfold the unordered intervals so either sign of the height uses the same estimate.
+  refine PhragmenLindelof.horizontal_strip_of_isBounded (a := 0 ⊓ c) (b := 0 ⊔ c)
+    hf.continuousOn hf.differentiableOn
     (hf.isBounded_image.subset (image_mono (preimage_mono Ioo_subset_Icc_self))) ?_ ?_ hz
-  · exact fun _ he => h (he ▸ min_choice 0 c)
-  · exact fun _ he => h (he ▸ max_choice 0 c)
+  · intro w hw
+    apply h
+    rw [hw]
+    exact (le_total 0 c).imp inf_eq_left.mpr inf_eq_right.mpr
+  · intro w hw
+    apply h
+    rw [hw]
+    exact (le_total c 0).imp sup_eq_left.mpr sup_eq_right.mpr
 
 variable [CompleteSpace E] {ι : Type*} {l : Filter ι} {F : ι → ℂ → E}
 

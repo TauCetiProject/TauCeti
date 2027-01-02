@@ -233,9 +233,10 @@ theorem eqOn_zero_im_preimage_uIcc_of_zero_on_real_axis {c : ℝ}
         (by simpa [uIoo_of_le hc.le] using hholo) hzero
 
 /-- Two continuous functions on the strip from the real axis to height `c`, holomorphic
-inside, agree throughout the strip if they agree on the real axis. -/
-theorem eqOn_im_preimage_uIcc_of_eq_on_real_axis {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℂ E] {f g : ℂ → E} {c : ℝ}
+inside, agree throughout the strip if they agree on the real axis and continuous complex
+linear functionals separate points of the target. -/
+theorem eqOn_im_preimage_uIcc_of_eq_on_real_axis {E : Type*} [AddCommGroup E]
+    [TopologicalSpace E] [Module ℂ E] [SeparatingDual ℂ E] {f g : ℂ → E} {c : ℝ}
     (hf : ContinuousOn f (im ⁻¹' uIcc 0 c)) (hf' : DifferentiableOn ℂ f (im ⁻¹' uIoo 0 c))
     (hg : ContinuousOn g (im ⁻¹' uIcc 0 c)) (hg' : DifferentiableOn ℂ g (im ⁻¹' uIoo 0 c))
     (he : ∀ t : ℝ, f t = g t) : EqOn f g (im ⁻¹' uIcc 0 c) := by

@@ -77,6 +77,7 @@ variable {A : Type*} [NonUnitalCStarAlgebra A]
 it is bounded and continuous on the closed strip between the real axis and the line
 `im z = β`, holomorphic on the open strip, and has the boundary values
 `F t = φ (a α_t(b))` and `F (t + iβ) = φ (α_t(b) a)`. -/
+@[mk_iff isKMSFunction_def]
 structure IsKMSFunction (α : CStarAction (Multiplicative ℝ) A) (β : ℝ) (φ : A →L[ℂ] ℂ)
     (a b : A) (F : ℂ → ℂ) : Prop extends IsStripFunction β F where
   apply_ofReal (t : ℝ) : F t = φ (a * α (Multiplicative.ofAdd t) b)
