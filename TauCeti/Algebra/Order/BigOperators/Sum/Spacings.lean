@@ -32,6 +32,12 @@ finite set telescope in the same way. `Finset.sum_sub_leftStep` states this for 
 before a time `t`, followed by `t` itself: this is the partition of `[⊥, t]` cut out by the set.
 Summation by parts along this partition, for a bilinear map, is
 `Finset.sum_map_sub_leftStep_sub_leftStep`.
+
+The sums of a function `φ` of two points, vanishing on the diagonal, along these partitions of
+`[⊥, t]` are studied as functions of `t`: they can be computed by adding the points of the finite
+set one at a time (`Finset.sum_insert_leftStep_insert_of_forall_lt`), between two consecutive points
+only the last term varies (`Finset.sum_insert_leftStep_of_leftStep_le`), and stopping the function
+`φ` at a point `u` stops the sum at `u` (`Finset.sum_insert_leftStep_min`).
 -/
 
 public section
@@ -113,5 +119,69 @@ theorem sum_map_sub_leftStep_sub_leftStep {ι R M N P : Type*} [LinearOrder ι] 
   refine sum_congr rfl fun d _ ↦ ?_
   simp only [map_sub, LinearMap.sub_apply]
   abel
+
+section Diagonal
+
+variable {ι M : Type*} [LinearOrder ι] [OrderBot ι] [AddCommMonoid M] {φ : ι → ι → M}
+
+/-- **Adding a largest point.** Let `m` be larger than all the points of `s`, and let `φ` vanish on
+the diagonal. The sum of `φ` along the partition of `[⊥, t]` cut out by `insert m s` is the sum
+along the partition of `[⊥, min t m]` cut out by `s`, plus the value of `φ` at `min t m` and `t`. -/
+theorem sum_insert_leftStep_insert_of_forall_lt {s : Finset ι} {m : ι} (hs : ∀ d ∈ s, d < m)
+    (hφ : ∀ a, φ a a = 0) (t : ι) :
+    ∑ d ∈ insert t ((insert m s).filter (· < t)), φ ((insert m s).leftStep d) d =
+      ∑ d ∈ insert (min t m) (s.filter (· < min t m)), φ (s.leftStep d) d + φ (min t m) t := by
+  rcases le_or_gt t m with h | h
+  · rw [min_eq_left h, hφ, add_zero, filter_insert, ite_eq_right h.not_gt]
+    refine sum_congr rfl fun d hd ↦ ?_
+    rw [leftStep_insert_of_le]
+    grind
+  · have hst : (insert m s).filter (· < t) = insert m s := filter_true_of_mem (by grind)
+    rw [min_eq_right h.le, filter_true_of_mem hs, hst, sum_insert (by grind),
+      leftStep_insert_of_forall_lt hs h, add_comm]
+    congr 1
+    refine sum_congr rfl fun d hd ↦ ?_
+    rw [leftStep_insert_of_le]
+    grind
+
+/-- **The sum between two consecutive points.** If `r` lies between the left step of `s` at `t` and
+`t`, then the sums of `φ` along the partitions of `[⊥, r]` and `[⊥, t]` cut out by `s` differ only
+in their last terms, for `φ` vanishing on the diagonal. -/
+theorem sum_insert_leftStep_of_leftStep_le {s : Finset ι} {r t : ι} (hr : s.leftStep t ≤ r)
+    (hrt : r ≤ t) (hφ : ∀ a, φ a a = 0) :
+    ∑ d ∈ insert r (s.filter (· < r)), φ (s.leftStep d) d =
+      ∑ d ∈ s.filter (· < t), φ (s.leftStep d) d + φ (s.leftStep t) r := by
+  rcases hr.eq_or_lt with rfl | hr'
+  · -- At the left step itself, which is a point of `s` or `⊥`, the last term vanishes.
+    rw [hφ, add_zero]
+    have hsub : s.filter (· < t) ⊆ insert (s.leftStep t) (s.filter (· < s.leftStep t)) := by
+      intro d hd
+      have := le_leftStep (mem_filter.1 hd).1 (mem_filter.1 hd).2
+      grind
+    refine (sum_subset hsub fun d hd hd' ↦ ?_).symm
+    have hd : d = s.leftStep t := by grind
+    rcases mem_insert.1 (s.leftStep_mem_insert_bot t) with h | h
+    · rw [hd, h, leftStep_bot, hφ]
+    · have : s.leftStep t = t := hrt.antisymm (not_lt.1 fun h' ↦ hd' (by grind))
+      rcases eq_or_ne t ⊥ with rfl | ht
+      · rw [hd, leftStep_bot, leftStep_bot, hφ]
+      · exact absurd this (leftStep_lt ht).ne
+  · have hfilter : s.filter (· < r) = s.filter (· < t) := filter_congr fun d hd ↦
+      ⟨fun h ↦ h.trans_le hrt, fun h ↦ (le_leftStep hd h).trans_lt hr'⟩
+    rw [sum_insert (by simp), add_comm, leftStep_def s r, leftStep_def s t, hfilter]
+
+/-- **Stopping a sum along a finite set.** If `φ` vanishes on the diagonal, then the sum of
+`φ (min · u) (min · u)` along the partition of `[⊥, t]` cut out by `s` is the sum of `φ` along the
+partition of `[⊥, min t u]`. The point `u` need not belong to `s`. -/
+theorem sum_insert_leftStep_min (s : Finset ι) (hφ : ∀ a, φ a a = 0) (u t : ι) :
+    ∑ d ∈ insert t (s.filter (· < t)), φ (min (s.leftStep d) u) (min d u) =
+      ∑ d ∈ insert (min t u) (s.filter (· < min t u)), φ (s.leftStep d) d := by
+  induction s using induction_on_max generalizing t with
+  | empty => simp
+  | insert m s hs ih =>
+    rw [sum_insert_leftStep_insert_of_forall_lt (φ := fun a b ↦ φ (min a u) (min b u)) hs
+        (fun _ ↦ hφ _), sum_insert_leftStep_insert_of_forall_lt hs hφ, ih, min_right_comm t m u]
+
+end Diagonal
 
 end Finset
