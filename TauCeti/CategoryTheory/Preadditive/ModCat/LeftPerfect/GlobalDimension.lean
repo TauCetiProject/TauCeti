@@ -10,7 +10,7 @@ public import TauCeti.CategoryTheory.Projective.Cover
 public import TauCeti.CategoryTheory.Preadditive.ModCat.GlobalDimension.Weak
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Quotient
 
-import TauCeti.CategoryTheory.Abelian.Projective.Cover
+import TauCeti.CategoryTheory.Abelian.Projective.Cover.Basic
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Colimits
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.ProjectiveCover
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Tor

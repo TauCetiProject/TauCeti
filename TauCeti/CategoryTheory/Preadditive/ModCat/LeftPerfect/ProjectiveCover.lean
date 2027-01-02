@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.ProjectiveCover.Basic
-public import TauCeti.CategoryTheory.Abelian.Projective.Cover
+public import TauCeti.CategoryTheory.Abelian.Projective.Cover.Basic
 public import TauCeti.CategoryTheory.Preadditive.LeftPerfect
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Semiperfect
 

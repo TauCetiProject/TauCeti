@@ -9,7 +9,7 @@ public import TauCeti.RepresentationTheory.StratifiedAlgebras.AdaptedOrder.Basic
 import Mathlib.Algebra.Category.ModuleCat.Images
 import Mathlib.Order.Preorder.Finite
 import TauCeti.Algebra.Category.ModuleCat.EssentialQuotient
-import TauCeti.CategoryTheory.Abelian.Projective.Cover
+import TauCeti.CategoryTheory.Abelian.Projective.Cover.Basic
 import TauCeti.CategoryTheory.Abelian.SimpleDetection
 
 /-!

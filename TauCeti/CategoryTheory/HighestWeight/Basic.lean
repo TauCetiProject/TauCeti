@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
 public import Mathlib.RingTheory.Noetherian.Defs
 public import TauCeti.CategoryTheory.Abelian.Injective.Envelope
-public import TauCeti.CategoryTheory.Abelian.Projective.Cover
+public import TauCeti.CategoryTheory.Abelian.Projective.Cover.Basic
 public import TauCeti.CategoryTheory.Exact.Abelian
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
 public import TauCeti.CategoryTheory.ObjectProperty.OfObjOn

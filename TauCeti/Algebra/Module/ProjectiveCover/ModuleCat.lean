@@ -12,7 +12,7 @@ public import TauCeti.CategoryTheory.Projective.Cover
 import Mathlib.Algebra.Category.ModuleCat.Abelian
 import Mathlib.Algebra.Category.ModuleCat.Simple
 import Mathlib.Algebra.Module.ULift
-import TauCeti.CategoryTheory.Abelian.Projective.Cover
+import TauCeti.CategoryTheory.Abelian.Projective.Cover.Basic
 
 /-!
 # Projective covers in `ModuleCat`
