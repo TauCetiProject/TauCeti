@@ -142,20 +142,11 @@ theorem exists_eq_of_sub_of (x : EndKZero R) :
     ∃ (M N : Type u) (_ : AddCommGroup M) (_ : Module R M) (_ : Module.Finite R M)
       (_ : Module.Projective R M) (_ : AddCommGroup N) (_ : Module R N) (_ : Module.Finite R N)
       (_ : Module.Projective R N) (f : Module.End R M) (g : Module.End R N), x = of f - of g := by
-  induction x using ExactK0.induction_on with
-  | zero => exact ⟨R, R, _, _, inferInstance, inferInstance, _, _, inferInstance, inferInstance,
-      1, 1, (sub_self _).symm⟩
-  | of X => exact ⟨X.obj.V, PUnit, _, _, inferInstance, inferInstance, _, _, inferInstance,
-      inferInstance, FiniteProjectiveActions.rep X (.ofAdd 1), 0, by
-        rw [of_rep, of_eq_zero_of_subsingleton, sub_zero]⟩
-  | neg x hx =>
-    obtain ⟨M, N, _, _, _, _, _, _, _, _, f, g, rfl⟩ := hx
-    exact ⟨N, M, _, _, ‹_›, ‹_›, _, _, ‹_›, ‹_›, g, f, neg_sub _ _⟩
-  | add x y hx hy =>
-    obtain ⟨M, N, _, _, _, _, _, _, _, _, f, g, rfl⟩ := hx
-    obtain ⟨M', N', _, _, _, _, _, _, _, _, f', g', rfl⟩ := hy
-    exact ⟨M × M', N × N', _, _, inferInstance, inferInstance, _, _, inferInstance, inferInstance,
-      f.prodMap f', g.prodMap g', by rw [of_prodMap, of_prodMap]; abel⟩
+  obtain ⟨y, rfl⟩ := ExactK0.fromSplit_surjective x
+  obtain ⟨X, Y, rfl⟩ := SplitK0.exists_eq_sub y
+  exact ⟨X.obj.V, Y.obj.V, _, _, inferInstance, inferInstance, _, _, inferInstance, inferInstance,
+    FiniteProjectiveActions.rep X (.ofAdd 1), FiniteProjectiveActions.rep Y (.ofAdd 1), by
+      rw [map_sub, ExactK0.fromSplit_of, ExactK0.fromSplit_of, of_rep, of_rep]⟩
 
 /-- Additive maps out of `EndKZero R` are determined by their values on classes of endomorphisms. -/
 @[ext]

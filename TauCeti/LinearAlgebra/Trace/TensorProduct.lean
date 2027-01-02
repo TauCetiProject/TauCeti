@@ -62,11 +62,7 @@ theorem projectiveTrace_tensorProduct_map {R M N : Type*} [CommSemiring R]
     induction g using induction_on_smulRight with
     | add g₁ g₂ h₁ h₂ => rw [TensorProduct.map_add_right, map_add, h₁, h₂, map_add, mul_add]
     | smulRight ψ n =>
-      have h : TensorProduct.map (φ.smulRight m) (ψ.smulRight n) =
-          (TensorProduct.dualDistrib R M N (φ ⊗ₜ ψ)).smulRight (m ⊗ₜ n) := by
-        ext x y
-        simp [TensorProduct.smul_tmul', smul_smul, mul_comm]
-      rw [h, projectiveTrace_smulRight, projectiveTrace_smulRight, projectiveTrace_smulRight,
-        TensorProduct.dualDistrib_apply]
+      rw [← dualTensorHom_tmul_eq_smulRight, ← dualTensorHom_tmul_eq_smulRight, map_dualTensorHom]
+      simp only [projectiveTrace_dualTensorHom, contractLeft_apply, TensorProduct.dualDistrib_apply]
 
 end LinearMap
