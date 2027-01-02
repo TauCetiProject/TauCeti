@@ -78,8 +78,9 @@ variable [HopfAlgebra k H] [Comodule k H M]
 theorem isUnit_endOfPoint_comp_baseChange {F : End k M} (hF : IsUnit F)
     (g : WithConv (H →ₐ[k] A)) : IsUnit (endOfPoint M g.ofConv ∘ₗ F.baseChange A) := by
   rw [← pointsRepresentation_apply, ← Module.End.mul_eq_comp]
-  exact ((Group.isUnit g).map (pointsRepresentation M)).mul
-    (hF.map (Module.End.baseChangeHom k A M))
+  -- `Module.End.baseChangeHom` is by definition the extension of scalars of endomorphisms.
+  have h : IsUnit (F.baseChange A) := hF.map (Module.End.baseChangeHom k A M)
+  exact ((Group.isUnit g).map (pointsRepresentation M)).mul h
 
 /-- If `F g = σ(g) F` on `M` for all points `g`, then `g x σ(g)⁻¹ F` is the conjugate of `x F` by
 `g`. -/

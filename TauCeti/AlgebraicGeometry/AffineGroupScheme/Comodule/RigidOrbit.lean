@@ -155,6 +155,8 @@ private theorem ker_orbitAlgHom_eq_of_rigid {r : A →ₐ[k] k}
     fun _ ↦ (orbitAlgHom H q).coact_mem_map_includeLeft_ker (coact_orbitAlgHom q)
   let _ : ComoduleAlgebra k H (A ⧸ J) := quotient J hstab
   let mk : A →ₐ[k] A ⧸ J := Ideal.Quotient.mkₐ k J
+  have hmk0 {a : A} : mk a = 0 ↔ a ∈ J := by
+    rw [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
   have hmk : Function.Surjective mk := Ideal.Quotient.mkₐ_surjective k J
   have horb (s : A ⧸ J →ₐ[k] k) : (orbitAlgHom H s).comp mk = orbitAlgHom H (s.comp mk) :=
     orbitAlgHom_comp_of_coact_eq (quotient_coact_mk J hstab) s
@@ -172,16 +174,15 @@ private theorem ker_orbitAlgHom_eq_of_rigid {r : A →ₐ[k] k}
     refine (injective_iff_map_eq_zero _).mpr fun b hb ↦ ?_
     obtain ⟨a, rfl⟩ := hmk b
     rw [← AlgHom.comp_apply, horb, hq'] at hb
-    exact Ideal.Quotient.eq_zero_iff_mem.mpr hb
+    exact hmk0.mpr hb
   have hker := ker_orbitAlgHom_eq_bot_of_rigid (r := r') hinj fun p hp ↦ by
     obtain ⟨g, hg⟩ := hrig (p.comp mk) (by rw [← AlgHom.comp_assoc, hp, hr']) fun a ha ↦ by
       rw [RingHom.mem_ker, AlgHom.coe_toRingHom, AlgHom.comp_apply,
-        show mk a = 0 from Ideal.Quotient.eq_zero_iff_mem.mpr ha, map_zero]
+        hmk0.mpr ha, map_zero]
     exact ⟨g, (AlgHom.cancel_right hmk).mp (by rw [AlgHom.comp_assoc, horb, hr', hg])⟩
   ext a
   rw [← hr', ← horb, RingHom.mem_ker, AlgHom.coe_toRingHom, AlgHom.comp_apply,
-    ← AlgHom.coe_toRingHom, ← RingHom.mem_ker, hker]
-  exact Ideal.Quotient.eq_zero_iff_mem
+    ← AlgHom.coe_toRingHom, ← RingHom.mem_ker, hker, Ideal.mem_bot, hmk0]
 
 /-- **A criterion for closed orbits by infinitesimal rigidity.** Let `G = Spec H` be a geometrically
 reduced affine group of finite type over an algebraically closed field `k`, acting on `X = Spec A`

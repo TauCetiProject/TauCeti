@@ -90,22 +90,24 @@ private theorem differential_eq_zero_of_aeval_eq_zero {r : WithConv (H →ₐ[k]
     have h := aeval_basePointsRepresentation_mapValue_fstHom_mul_eq_zero h
     rwa [map_mul, Derivation.mapValue_fstHom_dualNumberPoint, one_mul,
       AlgHom.mapValue_mapValue_ofId, Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply] at h
-  set E := basePointsRepresentation V r * F
+  set E := basePointsRepresentation V r * F with hE
   set C := differential (R := k) (H := H) (M := V) c
   let β := Module.End.baseChangeHom k k[ε] V
-  have hβ (T : End k V) (v : V) : β T (1 ⊗ₜ v) = 1 ⊗ₜ T v := LinearMap.baseChange_tmul _ _ _
+  -- `β` is by definition the extension of scalars of endomorphisms.
+  have hβ (T : End k V) : β T = T.baseChange k[ε] := rfl
   -- The endomorphism is `E + ε C E`, and so the value of `m` at it is `m(E) + ε m'(E) C E`.
   have h1 : endOfPoint V (c.dualNumberPoint * AlgHom.mapValue (Algebra.ofId k k[ε]) r).ofConv ∘ₗ
       F.baseChange k[ε] = β E + (DualNumber.eps : k[ε]) • β (C * E) := by
     have h2 : endOfPoint V c.dualNumberPoint.ofConv = 1 + (DualNumber.eps : k[ε]) • β C := by
       refine AlgebraTensorModule.curry_injective (LinearMap.ext_ring (LinearMap.ext fun v ↦ ?_))
-      refine (c.endOfPoint_dualNumberPoint_one_tmul v).trans ?_
-      refine Eq.trans ?_ (congrArg (1 ⊗ₜ[k] v + (DualNumber.eps : k[ε]) • ·) (hβ C v).symm)
-      rw [smul_tmul', smul_eq_mul, mul_one]
+      simp only [AlgebraTensorModule.curry_apply, TensorProduct.curry_apply,
+        LinearMap.restrictScalars_apply, LinearMap.add_apply, LinearMap.smul_apply,
+        one_apply_eq_self, hβ, LinearMap.baseChange_tmul]
+      rw [c.endOfPoint_dualNumberPoint_one_tmul, smul_tmul', smul_eq_mul, mul_one]
     have h3 : endOfPoint V (AlgHom.mapValue (Algebra.ofId k k[ε]) r).ofConv ∘ₗ
-        F.baseChange k[ε] = β E :=
-      (congrArg (· ∘ₗ F.baseChange k[ε]) (endOfPoint_mapValue_algebraOfId r)).trans
-        (LinearMap.baseChange_comp _ _).symm
+        F.baseChange k[ε] = β E := by
+      rw [endOfPoint_mapValue_algebraOfId, hβ, hE, Module.End.mul_eq_comp,
+        LinearMap.baseChange_comp]
     rw [endOfPoint_convMul, LinearMap.comp_assoc, h3, h2, ← Module.End.mul_eq_comp, add_mul,
       one_mul, smul_mul_assoc, ← map_mul]
   have h2 := aeval_add_of_commute_of_sq_eq_zero (A := End k[ε] (k[ε] ⊗[k] V)) m
@@ -117,7 +119,8 @@ private theorem differential_eq_zero_of_aeval_eq_zero {r : WithConv (H →ₐ[k]
     ext v
     have h4 := congrArg (TensorProduct.lid k V) (congrArg ((TrivSqZeroExt.sndHom k k).rTensor V)
       (LinearMap.congr_fun h2.symm (1 ⊗ₜ v)))
-    rw [LinearMap.smul_apply, hβ, smul_tmul', LinearMap.rTensor_tmul] at h4
+    rw [LinearMap.smul_apply, hβ, LinearMap.baseChange_tmul, smul_tmul', LinearMap.rTensor_tmul]
+      at h4
     simpa using h4
   -- Since `m` is separable, `m'(E)` is invertible.
   exact hu.mul_left_eq_zero.mp ((isUnit_aeval_of_isCoprime hr hm).mul_right_eq_zero.mp h3)
