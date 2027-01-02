@@ -25,8 +25,6 @@ For a commutative `R`-algebra `S`, its values are the modules `S ⊗[R] M`.
 
 ## Main results
 
-* `RingHom.isFG_le_inverseImage_extendScalars`: extension of scalars preserves finitely generated
-  modules.
 * `RingHom.finiteModulesExtendScalars_additive`: the functor is additive.
 * `RingHom.finiteModulesExtendScalarsBraided`: for `R` and `S` in one universe, the functor is
   braided monoidal. Its comparisons `RingHom.finiteModulesExtendScalars_ε_hom` and
@@ -51,14 +49,6 @@ open scoped MonoidalCategory TensorProduct ChangeOfRings
 
 universe u u₁ u₂ v
 
-/-- Extension of scalars preserves finitely generated modules. -/
-theorem RingHom.isFG_le_inverseImage_extendScalars {R : Type u₁} {S : Type u₂} [CommRing R]
-    [CommRing S] (f : R →+* S) :
-    ModuleCat.isFG.{v} R ≤ (ModuleCat.isFG S).inverseImage (ModuleCat.extendScalars f) :=
-  fun M hM ↦ by
-    have : Module.Finite R M := (ModuleCat.isFG_iff M).mp hM
-    exact (ModuleCat.isFG_iff _).mpr inferInstance
-
 /-- **Extension of scalars of finitely generated modules** along `f : R →+* S`: the restriction of
 `ModuleCat.extendScalars f`.
 
@@ -70,7 +60,7 @@ lives there. -/
 noncomputable abbrev RingHom.finiteModulesExtendScalars {R : Type u₁} {S : Type u₂} [CommRing R]
     [CommRing S] (f : R →+* S) : FGModuleCat.{v} R ⥤ FGModuleCat.{max v u₂} S :=
   (ModuleCat.isFG S).lift ((ModuleCat.isFG R).ι ⋙ ModuleCat.extendScalars f)
-    fun M ↦ RingHom.isFG_le_inverseImage_extendScalars f M.obj M.property
+    fun M ↦ @ModuleCat.finite_extendScalars_obj R S _ _ f M.obj M.property
 
 /-- Extension of scalars of finitely generated modules is additive. -/
 instance RingHom.finiteModulesExtendScalars_additive {R : Type u₁} {S : Type u₂} [CommRing R]
