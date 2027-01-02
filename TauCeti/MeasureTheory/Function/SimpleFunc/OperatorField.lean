@@ -20,8 +20,7 @@ constant `K` for all vectors. The exceptional sets may depend on `x`. Simple ope
 then converge to `A` almost everywhere simultaneously on the entire subspace. They act on
 the original space and have operator norm at most `|K|` on the subspace everywhere.
 
-The construction uses countably many evaluations to select whole operators. It needs neither
-measurability in operator norm nor an extension theorem for operators on subspaces.
+No measurability of `A` in the operator norm is required.
 -/
 
 public section

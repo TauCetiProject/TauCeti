@@ -22,10 +22,6 @@ in the output space therefore compares the two transformed sums with exactly tha
 There is no UMD assumption on the input space. The coefficients need only have a.e. strongly
 measurable fixed-vector evaluations and orbitwise essential bounds.
 
-We first prove the estimate for simple fields. On a common separable subspace carrying all
-increments almost surely, approximate the coefficients simultaneously on every vector and
-pass to the limit by dominated convergence.
-
 For conditionally independent differences with equal conditional laws, conditional
 exchangeability follows from the joint-law theorem. This gives decoupling in both directions
 by interchanging the sequences. Independent copies on a product space are a particular
@@ -108,9 +104,15 @@ theorem CubeBound.eLpNorm_sum_clm_apply_le_of_exchangeable
   choose K hK using hK
   choose B hB hlim using fun i ↦ V.exists_simpleFunc_tendsto_clm_apply hV
     (A := A i) (fun x _ ↦ hA i x) (fun x _ ↦ hK i x)
-  have hdt := tendsto_eLpNorm_sum_simpleFunc_apply (fun i : Fin n ↦ F.le i) hptop hB hlim
+  have hBm (i : Fin n) (k : ℕ) (x : E) : AEStronglyMeasurable (fun ω ↦ B i k ω x) μ := by
+    have hBk : StronglyMeasurable[F i.val] (B i k) := by
+      let := F i.val
+      exact (B i k).stronglyMeasurable
+    exact (StronglyMeasurable.apply_continuousLinearMap (hBk.mono (F.le i)) x).aestronglyMeasurable
+  have hBae := fun i k ↦ Filter.Eventually.of_forall (f := MeasureTheory.ae μ) (hB i k)
+  have hdt := tendsto_eLpNorm_sum_clm_apply hptop hBm hBae hlim
     (fun i ↦ (lpDifferences_iff.mp hd i).2.1) (fun i ↦ hmem (.inl i))
-  have het := tendsto_eLpNorm_sum_simpleFunc_apply (fun i : Fin n ↦ F.le i) hptop hB hlim
+  have het := tendsto_eLpNorm_sum_clm_apply hptop hBm hBae hlim
     (fun i ↦ (lpDifferences_iff.mp he i).2.1) (fun i ↦ hmem (.inr i))
   exact le_of_tendsto_of_tendsto het (ENNReal.Tendsto.const_mul hdt (.inr ENNReal.coe_ne_top))
     (.of_forall fun k ↦ hC.eLpNorm_sum_simpleFunc_apply_le_of_exchangeable hd he hswap
