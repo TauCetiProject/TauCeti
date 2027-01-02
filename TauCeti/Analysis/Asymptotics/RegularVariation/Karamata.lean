@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerBounds
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
@@ -491,5 +492,40 @@ theorem IsRegularlyVarying.integral_Ioi (h : IsRegularlyVarying ρ U)
   refine (hlim.mul_const l).congr fun x ↦ ?_
   rw [integral_comp_mul_right_Ioi U x hl, smul_eq_mul]
   field_simp
+
+/-- For a nondecreasing regularly varying function of index below one, integrating
+`U z / z²` from `y` to any upper endpoint costs at most a constant times `U y / y`,
+uniformly above any positive threshold where `U` is positive. -/
+theorem IsRegularlyVarying.exists_setIntegral_div_sq_le_of_monotone
+    (h : IsRegularlyVarying ρ U) (hU : Monotone U) {x₁ : ℝ} (hx₁ : 0 < x₁)
+    (hpos : 0 < U x₁) (hρ : ρ < 1) :
+    ∃ K > 0, ∀ y b : ℝ, x₁ ≤ y → (∫ z in Ioc y b, U z / z ^ 2) ≤ K * (U y / y) := by
+  obtain ⟨β, hlo, hhi⟩ := exists_between hρ
+  obtain ⟨C, hC, hbound⟩ := h.exists_forall_le_mul_rpow_mul_of_monotone hU hx₁ hpos hlo
+  refine ⟨C / (1 - β), div_pos hC (sub_pos.mpr hhi), fun y b hy ↦ ?_⟩
+  have hy' := hx₁.trans_le hy
+  have hr : β - 2 < -1 := by linarith
+  have hn := hpos.le.trans (hU hy)
+  let A := C * U y / y ^ β
+  have hA : 0 ≤ A := div_nonneg (mul_nonneg hC.le hn) (by positivity)
+  rcases le_or_gt y b with hab | hab
+  · rw [← intervalIntegral.integral_of_le hab]
+    refine (Real.le_norm_self _).trans <|
+      (TauCeti.intervalIntegral.norm_integral_le_of_norm_le_mul_rpow_of_lt_neg_one
+        hr hy' hab hA ?_).trans_eq ?_
+    · filter_upwards [ae_restrict_mem measurableSet_Ioc] with z hz
+      rw [Real.norm_of_nonneg (div_nonneg (hn.trans (hU hz.1.le)) (sq_nonneg _))]
+      have hz' := hy'.trans hz.1
+      refine (div_le_div_of_nonneg_right (hbound y z hy hz.1.le) (sq_nonneg z)).trans_eq ?_
+      rw [Real.div_rpow hz'.le hy'.le, Real.rpow_sub hz' β 2, Real.rpow_two]
+      unfold A
+      ring
+    · rw [show β - 2 + 1 = β - 1 by ring, Real.rpow_sub_one hy'.ne']
+      unfold A
+      have hne := sub_ne_zero.mpr hhi.ne
+      field_simp
+      ring
+  · rw [Ioc_eq_empty_of_le hab.le, setIntegral_empty]
+    exact mul_nonneg (div_pos hC (sub_pos.mpr hhi)).le (div_nonneg hn hy'.le)
 
 end TauCeti

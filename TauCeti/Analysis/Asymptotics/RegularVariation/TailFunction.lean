@@ -13,7 +13,6 @@ import TauCeti.Analysis.Asymptotics.RegularVariation.Karamata
 import TauCeti.Analysis.Asymptotics.RegularVariation.Laplace
 import TauCeti.Analysis.Asymptotics.RegularVariation.Norming
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerBounds
 import TauCeti.MeasureTheory.Integral.LayerCake
 import TauCeti.MeasureTheory.Measure.NNReal
 
@@ -153,48 +152,6 @@ theorem exists_tailFn_mul_le_mul_tailFn (F : Measure ℝ≥0) [IsFiniteMeasure F
           · exact (hpos _).le
           · exact le_max_right _ _
           · exact hanti hxx₀.le
-
-/-- For a tail of index `-α` with `α * n < 1`, integrating its inverse `n`th power against
-`dz / z²` from `y` to any upper endpoint costs at most a constant times its value at `y`
-divided by `y`, uniformly above any fixed positive threshold. -/
-theorem exists_setIntegral_inv_tailFn_pow_div_sq_le {F : Measure ℝ≥0} [IsFiniteMeasure F]
-    {α x₁ : ℝ} (hF : IsRegularlyVarying (-α) (tailFn F)) (n : ℕ) (hα : α * n < 1)
-    (hx₁ : 0 < x₁) :
-    ∃ K > 0, ∀ y b : ℝ, x₁ ≤ y →
-      (∫ z in Ioc y b, (tailFn F z)⁻¹ ^ n / z ^ 2) ≤ K * ((tailFn F y)⁻¹ ^ n / y) := by
-  obtain ⟨β, hlo, hhi⟩ := exists_between hα
-  have hT := hF.pos_of_antitone (antitone_tailFn F)
-  have hU : IsRegularlyVarying (α * n) (fun y ↦ (tailFn F y)⁻¹ ^ n) := by
-    simpa only [neg_neg, Real.rpow_natCast] using hF.inv.rpow n
-  have hmono : Monotone (fun y ↦ (tailFn F y)⁻¹ ^ n) :=
-    fun a b hab ↦ pow_le_pow_left₀ (inv_pos.mpr (hT a)).le (inv_tailFn_le (hT b) hab) n
-  obtain ⟨C, hC, h⟩ := hU.exists_forall_le_mul_rpow_mul_of_monotone hmono hx₁
-    (pow_pos (inv_pos.mpr (hT x₁)) n) hlo
-  refine ⟨C / (1 - β), div_pos hC (sub_pos.mpr hhi), fun y b hy ↦ ?_⟩
-  have hy' := hx₁.trans_le hy
-  have hr : β - 2 < -1 := by linarith
-  have hn (z : ℝ) := (pow_pos (inv_pos.mpr (hT z)) n).le
-  let A := C * (tailFn F y)⁻¹ ^ n / y ^ β
-  have hA : 0 ≤ A := div_nonneg (mul_nonneg hC.le (hn y)) (by positivity)
-  rcases le_or_gt y b with hab | hab
-  · rw [← intervalIntegral.integral_of_le hab]
-    refine (Real.le_norm_self _).trans <|
-      (TauCeti.intervalIntegral.norm_integral_le_of_norm_le_mul_rpow_of_lt_neg_one
-        hr hy' hab hA ?_).trans_eq ?_
-    · filter_upwards [ae_restrict_mem measurableSet_Ioc] with z hz
-      rw [Real.norm_of_nonneg (div_nonneg (hn z) (sq_nonneg _))]
-      have hz' := hy'.trans hz.1
-      refine (div_le_div_of_nonneg_right (h y z hy hz.1.le) (sq_nonneg z)).trans_eq ?_
-      rw [Real.div_rpow hz'.le hy'.le, Real.rpow_sub hz' β 2, Real.rpow_two]
-      unfold A
-      ring
-    · rw [show β - 2 + 1 = β - 1 by ring, Real.rpow_sub_one hy'.ne']
-      unfold A
-      have hne := sub_ne_zero.mpr hhi.ne
-      field_simp
-      ring
-  · rw [Ioc_eq_empty_of_le hab.le, setIntegral_empty]
-    exact mul_nonneg (div_pos hC (sub_pos.mpr hhi)).le (div_nonneg (hn y) hy'.le)
 
 /-! ### Truncated moments -/
 

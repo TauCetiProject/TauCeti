@@ -85,6 +85,45 @@ theorem LipschitzOnWith.norm_intervalIntegral_sub_smul_le {E : Type*} [NormedAdd
           (by fun_prop : Continuous fun x ↦ K * |x - a|).integrableOn_uIoc measurableSet_uIoc hbound
     _ = K * (b - a) ^ 2 / 2 := by rw [integral_const_mul, hlin, mul_div_assoc]
 
+open MeasureTheory Set in
+/-- A monotone function divided by the squared argument is integrable on any bounded
+interval with positive lower endpoint. -/
+theorem MonotoneOn.integrableOn_div_sq {U : ℝ → ℝ} {y b : ℝ} {μ : Measure ℝ}
+    [IsFiniteMeasureOnCompacts μ] (hU : MonotoneOn U (Icc y b)) (hy : 0 < y) :
+    IntegrableOn (fun z ↦ U z / z ^ 2) (Ioc y b) μ := by
+  have hc : ContinuousOn (fun z : ℝ ↦ (z ^ 2)⁻¹) (Icc y b) :=
+    (continuousOn_id.pow 2).inv₀ fun z hz ↦ pow_ne_zero _ (hy.trans_le hz.1).ne'
+  simp only [div_eq_mul_inv]
+  exact ((hU.integrableOn_isCompact isCompact_Icc).mul_continuousOn hc
+    isCompact_Icc).mono_set Ioc_subset_Icc_self
+
+open MeasureTheory Set in
+/-- Integrating a nonnegative nondecreasing function against `dz / z²` from `y` to
+at least `2 * y` captures at least a quarter of `U y / y`. -/
+theorem MonotoneOn.div_le_four_mul_setIntegral {U : ℝ → ℝ} {y b : ℝ}
+    (hU : MonotoneOn U (Icc y b)) (hy : 0 < y) (hn : 0 ≤ U y) (hb : 2 * y ≤ b) :
+    U y / y ≤ 4 * ∫ z in Ioc y b, U z / z ^ 2 := by
+  have hi := hU.integrableOn_div_sq (μ := volume) hy
+  have hle (z : ℝ) (hz : z ∈ Ioc y b) : U y ≤ U z :=
+    hU (left_mem_Icc.mpr (by linarith)) (Ioc_subset_Icc_self hz) hz.1.le
+  calc
+    _ = 4 * (U y / (2 * y) ^ 2 * volume.real (Ioc y (2 * y))) := by
+      rw [Real.volume_real_Ioc_of_le (by linarith)]
+      field_simp
+      ring
+    _ ≤ 4 * ∫ z in Ioc y (2 * y), U z / z ^ 2 := by
+      apply mul_le_mul_of_nonneg_left _ (by norm_num)
+      refine setIntegral_ge_of_const_le_real measurableSet_Ioc measure_Ioc_lt_top.ne
+        (fun z hz ↦ ?_) (hi.mono_set (Ioc_subset_Ioc_right hb))
+      have hz' := hy.trans hz.1
+      have huz := hle z (Ioc_subset_Ioc_right hb hz)
+      exact div_le_div₀ (hn.trans huz) huz (by positivity) (pow_le_pow_left₀ hz'.le hz.2 2)
+    _ ≤ _ := by
+      apply mul_le_mul_of_nonneg_left _ (by norm_num)
+      refine setIntegral_mono_set hi ?_ (Filter.Eventually.of_forall (Ioc_subset_Ioc_right hb))
+      filter_upwards [ae_restrict_mem measurableSet_Ioc] with z hz
+      exact div_nonneg (hn.trans (hle z hz)) (sq_nonneg _)
+
 namespace TauCeti
 
 namespace intervalIntegral

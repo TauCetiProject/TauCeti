@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 public import TauCeti.Analysis.CompletelyMonotone.Laplace.TailFunction
+import TauCeti.Analysis.Asymptotics.RegularVariation.Karamata
 import TauCeti.Analysis.Asymptotics.RegularVariation.TailFunction
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerBounds
 
 /-!
 # Smoothing the big-jump integral in the strong renewal theorem
@@ -78,6 +80,38 @@ theorem IsAsymptoticallyNegligible.mono {J' : ℝ → ℝ → ℝ}
   filter_upwards [hδ, hδ', eventually_ge_atTop (0 : ℝ)] with x hx hx' hx0
   exact (mul_le_mul_of_nonneg_left hx (mul_nonneg hx0 (pow_nonneg (tailFn_nonneg F x) k))).trans hx'
 
+/-- Multiplication by a nonnegative constant preserves negligibility. -/
+theorem IsAsymptoticallyNegligible.const_mul (h : F.IsAsymptoticallyNegligible k J)
+    {c : ℝ} (hc : 0 ≤ c) : F.IsAsymptoticallyNegligible k (fun δ x ↦ c * J δ x) := by
+  intro ε hε
+  rcases hc.eq_or_lt with rfl | hc
+  · exact ⟨1, one_pos, fun _ _ ↦ Eventually.of_forall fun _ ↦ by simpa using hε.le⟩
+  obtain ⟨d, hd, hδ⟩ := h (ε / c) (div_pos hε hc)
+  refine ⟨d, hd, fun δ hδ' ↦ ?_⟩
+  filter_upwards [hδ δ hδ'] with x hx
+  rw [mul_comm c, ← mul_assoc]
+  exact (le_div_iff₀ hc).mp hx
+
+/-- Rescaling the cutoff by a positive constant preserves negligibility. -/
+theorem IsAsymptoticallyNegligible.comp_const_mul (h : F.IsAsymptoticallyNegligible k J)
+    {c : ℝ} (hc : 0 < c) : F.IsAsymptoticallyNegligible k (fun δ x ↦ J (c * δ) x) := by
+  intro ε hε
+  obtain ⟨d, hd, hδ⟩ := h ε hε
+  refine ⟨d / c, div_pos hd hc, fun δ hδ' ↦ hδ _ ⟨mul_pos hc hδ'.1, ?_⟩⟩
+  rw [mul_comm]
+  exact (lt_div_iff₀ hc).mp hδ'.2
+
+/-- The sum of two negligible quantities is negligible at the same scale. -/
+theorem IsAsymptoticallyNegligible.add {J' : ℝ → ℝ → ℝ}
+    (h : F.IsAsymptoticallyNegligible k J) (h' : F.IsAsymptoticallyNegligible k J') :
+    F.IsAsymptoticallyNegligible k (fun δ x ↦ J δ x + J' δ x) := by
+  rw [isAsymptoticallyNegligible_iff] at *
+  intro ε hε
+  filter_upwards [h _ (half_pos hε), h' _ (half_pos hε)] with δ hδ hδ'
+  filter_upwards [hδ, hδ'] with x hx hx'
+  rw [mul_add]
+  exact (add_le_add hx hx').trans_eq (add_halves ε)
+
 /-- Integral formula for the original criterion. -/
 theorem bigJumpIntegral_def (F : Measure ℝ≥0) (δ x : ℝ) :
     F.bigJumpIntegral δ x =
@@ -116,7 +150,8 @@ theorem integrableOn_bigJumpIntegral {δ x : ℝ} (hT : 0 < tailFn F (δ * x)) :
   filter_upwards [ae_restrict_mem (by measurability)] with p hp
   rw [Real.norm_of_nonneg (div_nonneg (sq_nonneg _) (zero_le_one.trans hp.1))]
   exact (div_le_self (sq_nonneg _) hp.1).trans
-    (pow_le_pow_left₀ (inv_nonneg.mpr (tailFn_nonneg F _)) (inv_tailFn_le hT hp.2) 2)
+    (pow_le_pow_left₀ (inv_nonneg.mpr (tailFn_nonneg F _))
+      (monotoneOn_inv_tailFn hT hp.2 le_rfl hp.2) 2)
 
 private theorem smoothing_fubini {δ x : ℝ} (hT : 0 < tailFn F (δ * x)) :
     let g := fun p : ℝ≥0 ↦ if (p : ℝ) ≤ x then
@@ -128,7 +163,10 @@ private theorem smoothing_fubini {δ x : ℝ} (hT : 0 < tailFn F (δ * x)) :
   let f := fun (p : ℝ≥0) (z : ℝ) ↦ if x - z < p ∧ (p : ℝ) ≤ x then w z else 0
   have hi : Integrable (Function.uncurry f) (F.prod (volume.restrict (Ioc 1 (δ * x)))) := by
     have hs : MeasurableSet {q : ℝ≥0 × ℝ | x - q.2 < q.1 ∧ (q.1 : ℝ) ≤ x} := by measurability
-    have hw := integrableOn_inv_tailFn_pow_div_sq 2 one_pos hT
+    have hm : MonotoneOn (fun z ↦ (tailFn F z)⁻¹ ^ 2) (Icc 1 (δ * x)) :=
+      pow_left_monotoneOn.comp ((monotoneOn_inv_tailFn hT).mono Icc_subset_Iic_self)
+        fun z _ ↦ inv_nonneg.mpr (tailFn_nonneg F z)
+    have hw := hm.integrableOn_div_sq (μ := volume) one_pos
     refine ((hw.comp_snd F).indicator hs).congr ?_
     filter_upwards with q
     simp [Function.uncurry, f, w, Set.indicator]
@@ -183,8 +221,10 @@ theorem bigJumpIntegral_le_four_mul_smoothedBigJumpIntegral {δ x : ℝ}
       (hi.const_mul 4).integrableOn (by measurability) fun p hp ↦ ?_
     have hy := hp.1
     rw [ite_eq_left (by linarith : (p : ℝ) ≤ x), max_eq_right hy]
-    exact inv_tailFn_pow_div_le_four_mul_setIntegral 2 hT (one_pos.trans_le hy)
-      (by linarith [hp.2])
+    have hm : MonotoneOn (fun z ↦ (tailFn F z)⁻¹ ^ 2) (Icc (x - p) (2 * δ * x)) :=
+      pow_left_monotoneOn.comp ((monotoneOn_inv_tailFn hT).mono Icc_subset_Iic_self)
+        fun z _ ↦ inv_nonneg.mpr (tailFn_nonneg F z)
+    exact hm.div_le_four_mul_setIntegral (one_pos.trans_le hy) (sq_nonneg _) (by linarith [hp.2])
   · apply mul_nonneg (by norm_num)
     split
     · exact integral_nonneg fun _ ↦ div_nonneg (sq_nonneg _) (sq_nonneg _)
@@ -195,25 +235,19 @@ big-jump criterion, even if the tail vanishes above some threshold. -/
 theorem isAsymptoticallyNegligible_bigJumpIntegral_of_smoothed
     (h : F.IsAsymptoticallyNegligible k F.smoothedBigJumpIntegral) :
     F.IsAsymptoticallyNegligible k F.bigJumpIntegral := by
-  refine IsAsymptoticallyNegligible.mono (J' := fun δ x ↦ 4 * F.smoothedBigJumpIntegral (2 * δ) x)
-    ?_ ?_
-  · intro ε hε
-    obtain ⟨d, hd, hd'⟩ := h (ε / 4) (by positivity)
-    refine ⟨d / 2, by positivity, fun δ hδ ↦ ?_⟩
-    filter_upwards [hd' (2 * δ) (by constructor <;> linarith [hδ.1, hδ.2])] with x hx
-    linarith
-  · refine (nhdsGT_basis (0 : ℝ)).eventually_iff.mpr ⟨1 / 3, by norm_num, fun δ hδ ↦ ?_⟩
-    filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
-    rcases (tailFn_nonneg F (2 * δ * x)).eq_or_lt with hzero | hT
-    · -- Every contributing jump lies strictly above the zero-tail threshold.
-      rw [tailFn_def, eq_comm, measureReal_eq_zero_iff] at hzero
-      have hnull : F {p : ℝ≥0 | 1 ≤ x - p ∧ x - p ≤ δ * x} = 0 := by
-        refine measure_mono_null (fun p hp ↦ ?_) hzero
-        simp only [mem_ofPred_eq]
-        linarith [hp.2, mul_lt_mul_of_pos_right hδ.2 hx]
-      rw [bigJumpIntegral_def, setIntegral_measure_zero _ hnull]
-      exact mul_nonneg (by norm_num) (F.smoothedBigJumpIntegral_nonneg _ _)
-    exact bigJumpIntegral_le_four_mul_smoothedBigJumpIntegral hT
+  refine ((h.comp_const_mul two_pos).const_mul (by norm_num : (0 : ℝ) ≤ 4)).mono ?_
+  refine (nhdsGT_basis (0 : ℝ)).eventually_iff.mpr ⟨1 / 3, by norm_num, fun δ hδ ↦ ?_⟩
+  filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
+  rcases (tailFn_nonneg F (2 * δ * x)).eq_or_lt with hzero | hT
+  · -- Every contributing jump lies strictly above the zero-tail threshold.
+    rw [tailFn_def, eq_comm, measureReal_eq_zero_iff] at hzero
+    have hnull : F {p : ℝ≥0 | 1 ≤ x - p ∧ x - p ≤ δ * x} = 0 := by
+      refine measure_mono_null (fun p hp ↦ ?_) hzero
+      simp only [mem_ofPred_eq]
+      linarith [hp.2, mul_lt_mul_of_pos_right hδ.2 hx]
+    rw [bigJumpIntegral_def, setIntegral_measure_zero _ hnull]
+    exact mul_nonneg (by norm_num) (F.smoothedBigJumpIntegral_nonneg _ _)
+  exact bigJumpIntegral_le_four_mul_smoothedBigJumpIntegral hT
 
 variable {α : ℝ}
 
@@ -224,10 +258,15 @@ theorem exists_smoothedBigJumpIntegral_le_mul_bigJumpIntegral_add_one
     (hF : IsRegularlyVarying (-α) (tailFn F)) (hα : α < 1 / 2) :
     ∃ C > 0, ∀ δ δ' x : ℝ, δ * x + 1 ≤ δ' * (x + 1) →
       F.smoothedBigJumpIntegral δ x ≤ C * F.bigJumpIntegral δ' (x + 1) := by
-  obtain ⟨K, hK, h⟩ :=
-    exists_setIntegral_inv_tailFn_pow_div_sq_le hF 2 (by push_cast; linarith) one_pos
-  refine ⟨K * 2, by positivity, fun δ δ' x hδ ↦ ?_⟩
   have hT := hF.pos_of_antitone (antitone_tailFn F)
+  have hU : IsRegularlyVarying (α * 2) (fun z ↦ (tailFn F z)⁻¹ ^ 2) := by
+    simpa only [neg_neg, Real.rpow_two] using hF.inv.rpow 2
+  have hmono : Monotone (fun z ↦ (tailFn F z)⁻¹ ^ 2) :=
+    fun a b hab ↦ pow_le_pow_left₀ (inv_pos.mpr (hT a)).le
+      (monotoneOn_inv_tailFn (hT b) hab le_rfl hab) 2
+  obtain ⟨K, hK, h⟩ := hU.exists_setIntegral_div_sq_le_of_monotone hmono one_pos
+    (pow_pos (inv_pos.mpr (hT 1)) 2) (by linarith)
+  refine ⟨K * 2, by positivity, fun δ δ' x hδ ↦ ?_⟩
   obtain ⟨hi, he, _⟩ := smoothing_fubini (hT (δ * x))
   let s := {p : ℝ≥0 | 1 ≤ x + 1 - p ∧ x + 1 - p ≤ δ' * (x + 1)}
   rw [he, ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := s) ?_,
@@ -247,8 +286,7 @@ theorem exists_smoothedBigJumpIntegral_le_mul_bigJumpIntegral_add_one
     rw [← mul_div_assoc, div_le_div_iff₀ (by linarith : 0 < y) (by linarith : 0 < x + 1 - p)]
     calc
       _ ≤ (tailFn F (x + 1 - p))⁻¹ ^ 2 * (2 * y) :=
-        mul_le_mul (pow_le_pow_left₀ (inv_pos.mpr (hT y)).le (inv_tailFn_le (hT _) hy') 2)
-          hy'' (by linarith) (sq_nonneg _)
+        mul_le_mul (hmono hy') hy'' (by linarith) (sq_nonneg _)
       _ = _ := by ring
   · intro p hp
     split
@@ -266,17 +304,18 @@ theorem isAsymptoticallyNegligible_bigJumpIntegral_iff_smoothed
     F.IsAsymptoticallyNegligible k F.bigJumpIntegral ↔
       F.IsAsymptoticallyNegligible k F.smoothedBigJumpIntegral := by
   have hT := hF.pos_of_antitone (antitone_tailFn F)
-  refine ⟨fun h ε hε ↦ ?_, isAsymptoticallyNegligible_bigJumpIntegral_of_smoothed⟩
+  refine ⟨fun h ↦ ?_, isAsymptoticallyNegligible_bigJumpIntegral_of_smoothed⟩
   obtain ⟨C, hC, hbound⟩ :=
     exists_smoothedBigJumpIntegral_le_mul_bigJumpIntegral_add_one hF hα
   -- The shift costs at most a constant factor in the normalization.
   obtain ⟨K, hK, htail⟩ := exists_tailFn_mul_le_mul_tailFn F hF one_half_pos
-  obtain ⟨d, hd, hd'⟩ := h (ε / (K ^ k * C)) (by positivity)
-  refine ⟨d / 2, by positivity, fun δ hδ ↦ ?_⟩
-  have hδ' := hd' (2 * δ) (by constructor <;> linarith [hδ.1, hδ.2])
+  have h' := (h.comp_const_mul two_pos).const_mul (by positivity : 0 ≤ K ^ k * C)
+  intro ε hε
+  obtain ⟨d, hd, hd'⟩ := h' ε hε
+  refine ⟨d, hd, fun δ hδ ↦ ?_⟩
   have ht : Tendsto (fun x : ℝ ↦ x + 1) atTop atTop :=
     tendsto_atTop_add_const_right _ 1 tendsto_id
-  filter_upwards [ht.eventually hδ', eventually_ge_atTop (1 : ℝ),
+  filter_upwards [ht.eventually (hd' δ hδ), eventually_ge_atTop (1 : ℝ),
     eventually_ge_atTop (1 / δ)] with x hx hx1 hxδ
   have hx' : tailFn F x ≤ K * tailFn F (x + 1) :=
     (antitone_tailFn F (by linarith : 1 / 2 * (x + 1) ≤ x)).trans (htail (x + 1))
@@ -290,8 +329,8 @@ theorem isAsymptoticallyNegligible_bigJumpIntegral_iff_smoothed
       gcongr
       · linarith
       · exact hbound δ (2 * δ) x hcut
-    _ = (x + 1) * tailFn F (x + 1) ^ k * F.bigJumpIntegral (2 * δ) (x + 1) *
-        (K ^ k * C) := by rw [mul_pow]; ring
-    _ ≤ ε := (le_div_iff₀ (by positivity : 0 < K ^ k * C)).mp hx
+    _ = (x + 1) * tailFn F (x + 1) ^ k *
+        (K ^ k * C * F.bigJumpIntegral (2 * δ) (x + 1)) := by rw [mul_pow]; ring
+    _ ≤ ε := hx
 
 end MeasureTheory.Measure
