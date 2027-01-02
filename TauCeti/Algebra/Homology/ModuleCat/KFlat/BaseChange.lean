@@ -17,6 +17,7 @@ public import TauCeti.Algebra.Homology.Monoidal.KFlat.Tensor
 public import TauCeti.CategoryTheory.Localization.DerivabilityStructure.Derives
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
+import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
 import Mathlib.CategoryTheory.Triangulated.Adjunction
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Basic
@@ -59,8 +60,10 @@ provides:
   comparison induced by that of restriction (`RingHom.derivedExtendScalarsAdj_commShift`);
 * a map from the derived extension of a stalk to the stalk of the ordinary extension in the same
   degree, natural in the module (`RingHom.derivedExtendScalarsSingleHom`) and compatible with the
-  units (`RingHom.derivedExtendScalarsAdj_unit_app_comp_derivedExtendScalarsSingleHom_app`). It is
-  invertible where the derived counit is, for example at a flat module
+  units (`RingHom.derivedExtendScalarsAdj_unit_app_comp_derivedExtendScalarsSingleHom_app`).
+  Precomposition induces a bijection on maps into any stalk in the same degree
+  (`RingHom.bijective_precomp_derivedExtendScalarsSingleHom_app`).
+  The comparison is invertible where the derived counit is, for example at a flat module
   (`RingHom.derivedExtendScalarsSingleIso`).
   Extension preserves the free generator (`RingHom.derivedExtendScalarsUnitIso`), and under
   this identification the adjunction unit is the stalk map induced by `f`
@@ -614,6 +617,32 @@ lemma _root_.RingHom.derivedExtendScalarsAdj_unit_app_comp_derivedExtendScalarsS
   simp only [Functor.map_comp] at h'
   rw [reassoc_of% h', Functor.mapDerivedCategorySingleFunctor_inv_app]
   exact (DerivedCategory.singleFunctorIsoCompQ _ n).hom.naturality_assoc _ _ |>.symm
+
+open DerivedCategory in
+/-- The comparison from derived to ordinary extension of scalars induces a bijection on maps
+into any module placed in the same degree as the input. -/
+lemma _root_.RingHom.bijective_precomp_derivedExtendScalarsSingleHom_app
+    (M : ModuleCat.{u} R) (n : ℤ) (N : ModuleCat.{u} S) :
+    Function.Bijective (fun g : (singleFunctor _ n).obj ((ModuleCat.extendScalars f).obj M) ⟶
+        (singleFunctor _ n).obj N ↦
+      (f.derivedExtendScalarsSingleHom.{u, w, w'} n).app M ≫ g) := by
+  let e := (ModuleCat.restrictScalars.{u} f).mapDerivedCategorySingleFunctor n
+  let a := ModuleCat.extendRestrictScalarsAdj.{u, u, u} f
+  let b := derivedExtendScalarsAdj.{u, w, w'} f
+  let H := Functor.FullyFaithful.ofFullyFaithful (singleFunctor (ModuleCat.{u} R) n)
+  let K := Functor.FullyFaithful.ofFullyFaithful (singleFunctor (ModuleCat.{u} S) n)
+  rw [← Function.Bijective.of_comp_iff' (b.homEquiv _ _).bijective,
+    ← Function.Bijective.of_comp_iff _ (K.map_bijective _ _)]
+  have h (g : (ModuleCat.extendScalars f).obj M ⟶ N) :
+      b.homEquiv _ _ ((f.derivedExtendScalarsSingleHom n).app M ≫ (singleFunctor _ n).map g) =
+        (singleFunctor _ n).map (a.homEquiv _ _ g) ≫ e.inv.app N := by
+    rw [Adjunction.homEquiv_unit, Adjunction.homEquiv_unit, Functor.map_comp, Functor.map_comp,
+      Category.assoc,
+      f.derivedExtendScalarsAdj_unit_app_comp_derivedExtendScalarsSingleHom_app_assoc]
+    exact congrArg (_ ≫ ·) (e.inv.naturality g).symm
+  simp only [Function.comp_def, h]
+  exact (e.symm.app N).homToEquiv.bijective.comp
+    ((H.map_bijective _ _).comp (a.homEquiv M N).bijective)
 
 /-- Under `RingHom.derivedExtendScalarsUnitIso`, the derived adjunction unit on the free stalk
 in degree `n` is induced by `r ↦ f r` (see `ModuleCat.restrictScalars_η`). -/
