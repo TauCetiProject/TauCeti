@@ -96,8 +96,8 @@ theorem jordanHolderCoordinate_of_self (S : A) [Simple S] :
 
 /-- The Jordan–Hölder coordinate of `S` vanishes on the class of a simple object that is not
 isomorphic to `S`. -/
-theorem jordanHolderCoordinate_of_eq_zero {S X : A} [Simple X] (h : IsEmpty (X ≅ S)) :
-    jordanHolderCoordinate.{w} S (of X) = 0 := by
+theorem jordanHolderCoordinate_of_eq_zero_of_isEmpty_iso {S X : A} [Simple X]
+    (h : IsEmpty (X ≅ S)) : jordanHolderCoordinate.{w} S (of X) = 0 := by
   rw [jordanHolderCoordinate_of, jordanHolderMultiplicity_eq_zero_of_simple_of_isEmpty_iso h,
     Nat.cast_zero]
 
@@ -112,7 +112,7 @@ theorem linearIndependent_of_simple [∀ i, Simple (Θ i)]
     LinearIndependent ℤ fun i ↦ (of (Θ i) : AbelianK0.{w} A) :=
   LinearIndependent.of_pairwise_dual_eq_zero_one _
     (fun i ↦ (jordanHolderCoordinate (Θ i)).toIntLinearMap)
-    (fun _ _ hij ↦ jordanHolderCoordinate_of_eq_zero (hnoniso hij.symm))
+    (fun _ _ hij ↦ jordanHolderCoordinate_of_eq_zero_of_isEmpty_iso (hnoniso hij.symm))
     fun i ↦ jordanHolderCoordinate_of_self (Θ i)
 
 omit [EssentiallySmall.{w} A] in
@@ -165,7 +165,7 @@ theorem simpleClassBasis_repr_apply (x : AbelianK0.{w} A) (i : ι) :
   by_cases hkj : k = j
   · subst hkj
     rw [ite_eq_left rfl, jordanHolderCoordinate_of_self]
-  · rw [ite_eq_right hkj, jordanHolderCoordinate_of_eq_zero (hnoniso (Ne.symm hkj))]
+  · rw [ite_eq_right hkj, jordanHolderCoordinate_of_eq_zero_of_isEmpty_iso (hnoniso (Ne.symm hkj))]
 
 /-- **The coordinates of a class in the simple-class basis are its Jordan–Hölder multiplicities**:
 the coordinate of `[X]` at `i` is the number `[X : Θ i]` of composition factors of `X` isomorphic
