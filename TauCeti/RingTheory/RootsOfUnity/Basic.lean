@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
-import Mathlib.RingTheory.RootsOfUnity.CyclotomicUnits
 import TauCeti.Algebra.Group.Hom.Instances
+import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.Algebra.Ring.OfSemiring
 import TauCeti.GroupTheory.OrderOfElement.Cauchy
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Range
 
@@ -46,6 +47,10 @@ Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th ro
   Its kernel consists of the `(m / n)`-th roots of unity
   (`TauCeti.mem_ker_rootsOfUnityPowOfDvd_iff`), and two elements have the same image exactly when
   their `(m / n)`-th powers agree (`TauCeti.rootsOfUnityPowOfDvd_eq_iff`).
+* `RingHom.rootsOfUnityEquiv`: for a commutative semiring with cancellation by nonzero elements
+  and enough `n`-th roots of unity, a ring homomorphism into a commutative semiring without zero
+  divisors where `n ≠ 0` induces an isomorphism on `n`-th roots of unity (characterized by
+  `RingHom.coe_rootsOfUnityEquiv_apply` and `RingHom.map_coe_rootsOfUnityEquiv_symm_apply`).
 
 ## Main results
 
@@ -53,6 +58,12 @@ Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th ro
   subgroup.
 * `rootsOfUnity.eq_of_mul_eq_mul_left`: in a monoid with zero and left cancellation, a nonzero
   multiple of a root of unity determines the root of unity.
+* `RingHom.eq_of_pow_eq_one_of_map_eq`, `RingHom.restrictRootsOfUnity_injective_of_natCast_ne_zero`:
+  in a commutative semiring with cancellation by nonzero elements, two `n`-th roots of unity with
+  the same image under a ring homomorphism into a semiring where `n ≠ 0` are equal, so the induced
+  map on `n`-th roots of unity is injective.
+* `RingHom.restrictRootsOfUnity_bijective_of_natCast_ne_zero`: that map is bijective when the
+  source has enough `n`-th roots of unity and the target has no zero divisors.
 * `IsPrimitiveRoot.restrictRootsOfUnity`: a primitive root of unity stays primitive under an
   injective monoid homomorphism.
 * `IsPrimitiveRoot.algebraMap_units`: a primitive root of unity among the units of `R` stays
@@ -64,8 +75,8 @@ Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th ro
   `n`-th roots of unity, an injective additive map into `μₙ(M)`-valued characters of a group
   sends precisely the elements of order `n` to surjective characters.
 
-* `TauCeti.eq_one_of_pow_eq_one_of_sub_one_mem`: in a commutative ring without zero divisors, a
-  root of unity that is congruent to `1` modulo an ideal not containing its order is `1`.
+* `TauCeti.eq_one_of_pow_eq_one_of_sub_one_mem`: in a ring without zero divisors, a root of unity
+  that is congruent to `1` modulo a left ideal not containing its order is equal to `1`.
 * `TauCeti.exists_pow_prime_pow_eq_one_of_sub_one_mem`: in a commutative ring without zero
   divisors, a root of unity congruent to `1` modulo a proper ideal containing a prime `p` has
   `p`-power order.
@@ -186,14 +197,99 @@ theorem mul_sub_one_ne_zero_of_pow_eq_one {n : ℕ} {ζ y : R}
   have hpow := congrArg (fun z : R ↦ z ^ n) (sub_eq_zero.mp h)
   simpa [mul_pow, hζ] using hpow
 
-/-- In a commutative ring without zero divisors, a root of unity that is congruent to `1` modulo an
-ideal not containing its order is equal to `1`. -/
-theorem eq_one_of_pow_eq_one_of_sub_one_mem [NoZeroDivisors R] {I : Ideal R} {n : ℕ}
-    (hn : (n : R) ∉ I) {ζ : R} (hζ : ζ ^ n = 1) (hmem : ζ - 1 ∈ I) : ζ = 1 := by
+/-- Two `n`-th roots of unity of a commutative semiring with cancellation by nonzero elements that
+have the same image under a ring homomorphism into a non-associative semiring where `n ≠ 0` are
+equal. -/
+theorem _root_.RingHom.eq_of_pow_eq_one_of_map_eq {R S : Type*} [CommSemiring R]
+    [IsCancelMulZero R] [NonAssocSemiring S] (f : R →+* S) {n : ℕ} (hn : (n : S) ≠ 0)
+    {μ ν : R} (hμ : μ ^ n = 1) (hν : ν ^ n = 1) (h : f μ = f ν) : μ = ν := by
+  have hn₀ : n ≠ 0 := by rintro rfl; simp at hn
+  obtain ⟨u, rfl⟩ := IsUnit.of_pow_eq_one hν hn₀
   by_contra hne
-  have : Nontrivial R := ⟨⟨ζ, 1, hne⟩⟩
-  let : IsDomain R := NoZeroDivisors.to_isDomain R
-  exact hn (I.mem_of_dvd (sub_one_dvd_natCast_of_pow_eq_one hζ hne) hmem)
+  have hζne : μ * ↑u⁻¹ ≠ 1 := fun h1 ↦
+    hne (by simpa [mul_assoc] using congrArg (· * (u : R)) h1)
+  have hu : u ^ n = 1 := Units.ext (by simpa using hν)
+  have hζpow : (μ * ↑u⁻¹) ^ n = 1 := by
+    rw [mul_pow, hμ, one_mul, ← Units.val_pow_eq_pow_val, inv_pow, hu, inv_one, Units.val_one]
+  have hsum := (geom_sum_eq_zero_iff_pow_eq_one hζne n).2 hζpow
+  have hfζ : f (μ * ↑u⁻¹) = 1 := by rw [map_mul, h, ← map_mul, Units.mul_inv, map_one]
+  have hfpow (i : ℕ) : f ((μ * ↑u⁻¹) ^ i) = 1 := by
+    induction i with
+    | zero => simp
+    | succ i ih => rw [pow_succ, map_mul, ih, hfζ, one_mul]
+  exact hn (by simpa [map_sum, hfpow] using congrArg f hsum)
+
+/-- A ring homomorphism from a commutative semiring with cancellation by nonzero elements into a
+commutative semiring where `n ≠ 0` is injective on `n`-th roots of unity. -/
+theorem _root_.RingHom.restrictRootsOfUnity_injective_of_natCast_ne_zero {R S : Type*}
+    [CommSemiring R] [IsCancelMulZero R] [CommSemiring S] (f : R →+* S) {n : ℕ} (hn : (n : S) ≠ 0) :
+    Function.Injective (restrictRootsOfUnity f n) := fun x y hxy ↦
+  Subtype.ext <| Units.ext <| f.eq_of_pow_eq_one_of_map_eq hn
+    ((mem_rootsOfUnity' n _).mp x.property) ((mem_rootsOfUnity' n _).mp y.property) <| by
+      simpa [restrictRootsOfUnity_coe_apply] using
+        congrArg (fun z : rootsOfUnity n S ↦ ((z : Sˣ) : S)) hxy
+
+/-- **Reduction of roots of unity along a ring homomorphism.** If `R` is a commutative semiring
+with cancellation by nonzero elements and enough `n`-th roots of unity, and `f : R →+* S` is a
+ring homomorphism into a commutative semiring without zero divisors where `n ≠ 0`, then `f` maps
+the `n`-th roots of unity of `R` bijectively onto those of `S`. -/
+theorem _root_.RingHom.restrictRootsOfUnity_bijective_of_natCast_ne_zero {R S : Type*}
+    [CommSemiring R] [IsCancelMulZero R] [CommSemiring S] [NoZeroDivisors S] (f : R →+* S) {n : ℕ}
+    [HasEnoughRootsOfUnity R n] (hn : (n : S) ≠ 0) :
+    Function.Bijective (restrictRootsOfUnity f n) := by
+  have hinj := f.restrictRootsOfUnity_injective_of_natCast_ne_zero hn
+  have : NeZero n := ⟨by rintro rfl; simp at hn⟩
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot R n
+  obtain rfl | hζ₁ := eq_or_ne ζ 1
+  · -- If `1` is a primitive `n`-th root of unity, then `n = 1`.
+    obtain rfl : n = 1 := by simpa using hζ.eq_orderOf
+    exact ⟨hinj, fun y ↦ ⟨1, by simpa using (rootsOfUnity.pow_eq_one y).symm⟩⟩
+  · -- Otherwise the geometric sum of `ζ` vanishes, so `-1` exists in `R`, hence in `S`.
+    obtain ⟨a, ha⟩ := exists_add_one_eq_zero_of_pow_eq_one hζ₁ (NeZero.ne n) hζ.pow_eq_one
+    let : CommRing S :=
+      CommSemiring.toCommRingOfAddOneEqZero (a := f a) (by simpa using congrArg f ha)
+    have : Nontrivial S := nontrivial_of_ne _ _ hn
+    have : IsDomain S := NoZeroDivisors.to_isDomain S
+    refine hinj.bijective_of_nat_card_le ?_
+    rw [HasEnoughRootsOfUnity.natCard_rootsOfUnity R]
+    exact card_rootsOfUnity S _
+
+/-- The isomorphism from the `n`-th roots of unity of `R` to those of `S` induced by a ring
+homomorphism `f : R →+* S`, where `R` is a commutative semiring with cancellation by nonzero
+elements and enough `n`-th roots of unity, and `S` is a commutative semiring without zero divisors
+where `n ≠ 0`. -/
+noncomputable def _root_.RingHom.rootsOfUnityEquiv {R S : Type*} [CommSemiring R]
+    [IsCancelMulZero R] [CommSemiring S] [NoZeroDivisors S] (f : R →+* S) (n : ℕ)
+    [HasEnoughRootsOfUnity R n] (hn : (n : S) ≠ 0) : rootsOfUnity n R ≃* rootsOfUnity n S :=
+  MulEquiv.ofBijective (restrictRootsOfUnity f n)
+    (f.restrictRootsOfUnity_bijective_of_natCast_ne_zero hn)
+
+/-- The isomorphism `RingHom.rootsOfUnityEquiv` acts by applying `f`. -/
+@[simp]
+theorem _root_.RingHom.coe_rootsOfUnityEquiv_apply {R S : Type*} [CommSemiring R]
+    [IsCancelMulZero R] [CommSemiring S] [NoZeroDivisors S] (f : R →+* S) (n : ℕ)
+    [HasEnoughRootsOfUnity R n] (hn : (n : S) ≠ 0) (ζ : rootsOfUnity n R) :
+    ((f.rootsOfUnityEquiv n hn ζ : Sˣ) : S) = f ((ζ : Rˣ) : R) :=
+  restrictRootsOfUnity_coe_apply f ζ
+
+/-- The inverse of `RingHom.rootsOfUnityEquiv` lifts an `n`-th root of unity of `S` to the unique
+`n`-th root of unity of `R` mapping to it under `f`. -/
+@[simp]
+theorem _root_.RingHom.map_coe_rootsOfUnityEquiv_symm_apply {R S : Type*} [CommSemiring R]
+    [IsCancelMulZero R] [CommSemiring S] [NoZeroDivisors S] (f : R →+* S) (n : ℕ)
+    [HasEnoughRootsOfUnity R n] (hn : (n : S) ≠ 0) (ζ : rootsOfUnity n S) :
+    f (((f.rootsOfUnityEquiv n hn).symm ζ : Rˣ) : R) = ((ζ : Sˣ) : S) := by
+  rw [← f.coe_rootsOfUnityEquiv_apply n hn, MulEquiv.apply_symm_apply]
+
+/-- In a ring without zero divisors, a root of unity that is congruent to `1` modulo a left ideal
+not containing its order is equal to `1`. -/
+theorem eq_one_of_pow_eq_one_of_sub_one_mem {R : Type*} [Ring R] [NoZeroDivisors R] {I : Ideal R}
+    {n : ℕ} (hn : (n : R) ∉ I) {ζ : R} (hζ : ζ ^ n = 1) (hmem : ζ - 1 ∈ I) : ζ = 1 := by
+  by_contra hne
+  -- The geometric sum of `ζ` vanishes, so `n` is a left multiple of `1 - ζ`.
+  have h := sum_geom_sum_mul_one_sub ζ n
+  rw [(geom_sum_eq_zero_iff_pow_eq_one hne n).2 hζ, sub_zero] at h
+  exact hn (h ▸ I.mul_mem_left _ (by simpa using I.neg_mem hmem))
 
 /-- In a commutative ring without zero divisors, a root of unity that is congruent to `1` modulo a
 proper ideal containing a prime `p` has `p`-power order. -/

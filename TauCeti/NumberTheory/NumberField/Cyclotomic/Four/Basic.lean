@@ -9,7 +9,6 @@ public import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Galois
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Quadratic
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.RootsOfUnity
-public import TauCeti.NumberTheory.NumberField.Ideal.RootsOfUnity
 public import TauCeti.NumberTheory.NumberField.Quadratic.Norm
 public import TauCeti.NumberTheory.NumberField.WorkedExamples.GaussianRationals.Invariants
 public import TauCeti.RingTheory.RootsOfUnity.Basic
@@ -20,6 +19,7 @@ import TauCeti.NumberTheory.NumberField.Quadratic.Units
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.IntCast
 import TauCeti.NumberTheory.NumberField.TotallyPositive
 import TauCeti.NumberTheory.NumberField.WorkedExamples.GaussianRationals.Units
+import TauCeti.RingTheory.DedekindDomain.Ideal.RootsOfUnity
 import TauCeti.RingTheory.Norm.Quadratic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 
@@ -77,8 +77,6 @@ field in `TauCeti.NumberTheory.NumberField.Cyclotomic.Quadratic`.
   `x ℤ[i]` is the norm of `x`;
 * `NumberField.RingOfIntegers.exists_two_mul_norm_sub_mul_le_of_four`: division in `ℤ[i]` with a
   remainder of norm at most half the norm of the divisor;
-* `Ideal.absNorm_mod_four_ne_three_of_four`: the absolute norm of an ideal of `ℤ[i]` is not `3`
-  modulo `4`;
 * `TauCeti.prime_natCast_of_mod_four_eq_three`: a rational prime `q ≡ 3 (mod 4)` stays prime in
   `ℤ[i]`, and
   `TauCeti.idealQuotientMk_span_natCast_pow_eq_idealQuotientMk_apply_of_mod_four_eq_three`
@@ -425,20 +423,6 @@ theorem exists_two_mul_norm_sub_mul_le_of_four (x : 𝓞 K) {y : 𝓞 K} (hy : y
 
 end NumberField.RingOfIntegers
 
-namespace Ideal
-
-variable {K : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {4} ℚ K]
-
-/-- The absolute norm of an ideal of `𝓞 K = ℤ[i]` is not `3` modulo `4`. -/
-theorem absNorm_mod_four_ne_three_of_four (I : Ideal (𝓞 K)) : absNorm I % 4 ≠ 3 := fun h ↦ by
-  -- an ideal of odd norm has norm `1` modulo `4`
-  have h1 := NumberField.absNorm_modEq_one (n := 4) (𝔞 := I) (by
-    rw [Nat.Coprime, Nat.gcd_comm, Nat.gcd_rec, h]
-    rfl)
-  simp [Nat.ModEq, h] at h1
-
-end Ideal
-
 namespace TauCeti
 
 open Ideal
@@ -462,7 +446,7 @@ theorem prime_natCast_of_mod_four_eq_three {q : ℕ}
     interval_cases k
     · exact absurd (absNorm_eq_one_iff.mp (by rw [hPk, pow_zero])) hP.ne_top
     · rw [pow_one] at hPk
-      exact absurd (hPk ▸ hq3) (absNorm_mod_four_ne_three_of_four P)
+      exact absurd (hPk ▸ hq3) (absNorm_mod_four_ne_three P)
     · exact hPk
   obtain ⟨C, hC⟩ := dvd_iff_le.mpr hle
   have hC1 : absNorm C = 1 := by

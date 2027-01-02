@@ -184,13 +184,9 @@ theorem IsPrimaryEisenstein.cubic_reciprocity {π₁ π₂ : 𝓞 K} (hπ₁ : I
   have hy := powerResidueSymbol_mul_powerResidueSymbol_absNorm hπ₁ _ hc₂ h₁₂
   have hx := powerResidueSymbol_mul_powerResidueSymbol_absNorm hπ₂ _ hc₁ h₁₂.symm
   have ha := powerResidueSymbol_pow_eq_one (n := 3) (x := Ideal.Quotient.mk (span {π₂})
-    (absNorm (span {π₁}) : 𝓞 K)) (by
-      rw [Ne, Quotient.eq_zero_iff_mem]
-      exact natCast_notMem_of_coprime_absNorm IsPrime.ne_top' h₁₂)
+    (absNorm (span {π₁}) : 𝓞 K)) (natCast_quotient_ne_zero IsPrime.ne_top' h₁₂)
   have hb := powerResidueSymbol_pow_eq_one (n := 3) (x := Ideal.Quotient.mk (span {π₁})
-    (absNorm (span {π₂}) : 𝓞 K)) (by
-      rw [Ne, Quotient.eq_zero_iff_mem]
-      exact natCast_notMem_of_coprime_absNorm IsPrime.ne_top' h₁₂.symm)
+    (absNorm (span {π₂}) : 𝓞 K)) (natCast_quotient_ne_zero IsPrime.ne_top' h₁₂.symm)
   rw [powerResidueSymbolIdeal_of_isMaximal, powerResidueSymbolIdeal_of_isMaximal]
   set x := powerResidueSymbol (span {π₁}) 3 (Ideal.Quotient.mk _ π₂)
   set y := powerResidueSymbol (span {π₂}) 3 (Ideal.Quotient.mk _ π₁)

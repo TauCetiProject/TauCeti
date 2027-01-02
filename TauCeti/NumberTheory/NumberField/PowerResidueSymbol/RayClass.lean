@@ -56,7 +56,7 @@ open ClassFieldTheory
 section Character
 
 variable {K : Type*} [Field K] [NumberField K]
-  {n : ℕ} [NeZero n] [HasEnoughRootsOfUnity (𝓞 K) n]
+  {n : ℕ} [HasEnoughRootsOfUnity (𝓞 K) n]
 
 /-- A ray class character agreeing with a fixed-numerator power residue symbol on the primes
 outside the modulus agrees on every nonzero integral ideal prime to it. -/
@@ -90,7 +90,7 @@ end Character
 section Reciprocity
 
 variable {K L : Type} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
-  {n : ℕ} [NeZero n] [HasEnoughRootsOfUnity (𝓞 K) n]
+  {n : ℕ} [HasEnoughRootsOfUnity (𝓞 K) n]
 
 /-- For an integral radical, an admissible modulus whose support contains all primes dividing
 the exponent or radicand admits a ray class character agreeing with the fixed-numerator power
@@ -104,6 +104,11 @@ theorem _root_.RingHom.exists_rayClassCharacter_of_pow_eq [IsAbelianGalois K L]
     ∃ χ : RayClassCharacter 𝔪, ∀ I : integralIdealsPrimeTo 𝔪,
       (χ (idealClass 𝔪 I) : ℂ) = ι (powerResidueSymbolIdeal (I : Ideal (𝓞 K)) n
         (Ideal.Quotient.mk _ a)) := by
+  rcases eq_or_ne n 0 with rfl | hn₀
+  · -- Here `a = 1`, and the trivial character represents the symbol.
+    obtain rfl : a = 1 := FaithfulSMul.algebraMap_injective (𝓞 K) (𝓞 L) (by simpa using hβ.symm)
+    exact ⟨1, fun I ↦ by simp⟩
+  have := NeZero.mk hn₀
   have hβL : (β : L) ^ n = algebraMap K L (a : K) := by
     simpa [RingOfIntegers.coe_eq_algebraMap, ← IsScalarTower.algebraMap_apply] using
       congrArg (algebraMap (𝓞 L) L) hβ
@@ -149,8 +154,8 @@ open Polynomial in
 residue symbols with numerator `a` are the values of a ray class character. Its modulus has
 finite support exactly the primes dividing `n a`, and its infinite part is empty when `n > 2`.
 Every nonzero integral ideal prime to `n a` is therefore in the domain of the displayed formula. -/
-theorem _root_.RingHom.exists_rayClassCharacter_powerResidueSymbolIdeal (ι : 𝓞 K →+* ℂ)
-    {a : 𝓞 K} (ha : a ≠ 0) :
+theorem _root_.RingHom.exists_rayClassCharacter_powerResidueSymbolIdeal [NeZero n]
+    (ι : 𝓞 K →+* ℂ) {a : 𝓞 K} (ha : a ≠ 0) :
     ∃ (𝔪 : Modulus K) (χ : RayClassCharacter 𝔪),
       (∀ v : HeightOneSpectrum (𝓞 K),
         v ∈ 𝔪.support ↔ (n : 𝓞 K) * a ∈ v.asIdeal) ∧
@@ -207,7 +212,7 @@ end Reciprocity
 section Character
 
 variable {K : Type*} [Field K] [NumberField K]
-  {n : ℕ} [NeZero n] [HasEnoughRootsOfUnity (𝓞 K) n]
+  {n : ℕ} [HasEnoughRootsOfUnity (𝓞 K) n]
 
 /-- The product of two fixed-numerator characters on a common modulus represents the product
 of their numerators. Characters originally at different moduli can be induced to a common
@@ -259,9 +264,11 @@ theorem RayClassCharacter.eq_of_powerResidueSymbolIdeal_mul_pow
   have h := hψ I
   rw [map_mul (Ideal.Quotient.mk _), map_mul (powerResidueSymbolIdeal _ n),
     map_pow (Ideal.Quotient.mk _), map_pow (powerResidueSymbolIdeal _ n)] at h
+  rcases eq_or_ne n 0 with rfl | hn
+  · rwa [pow_zero, mul_one, ← hχ I] at h
   rcases powerResidueSymbolIdeal_eq_zero_or_pow_eq_one (I : Ideal (𝓞 K))
       (Ideal.Quotient.mk _ b) (n := n) with h0 | h1
-  · rw [h0, zero_pow (NeZero.ne n), mul_zero, map_zero] at h
+  · rw [h0, zero_pow hn, mul_zero, map_zero] at h
     exact False.elim ((ψ (idealClass 𝔪 I)).ne_zero h)
   · rwa [h1, mul_one, ← hχ I] at h
 

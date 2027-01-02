@@ -12,7 +12,7 @@ public import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius.Subfield
 import TauCeti.NumberTheory.NumberField.Frobenius.Restriction
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import Mathlib.RingTheory.Ideal.Int
-import TauCeti.NumberTheory.NumberField.Ideal.RootsOfUnity
+import TauCeti.RingTheory.DedekindDomain.Ideal.RootsOfUnity
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!

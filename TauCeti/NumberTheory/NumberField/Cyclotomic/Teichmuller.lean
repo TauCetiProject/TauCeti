@@ -8,8 +8,8 @@ module
 public import Mathlib.NumberTheory.MulChar.Basic
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
+import TauCeti.NumberTheory.MulChar.Cyclic
 import TauCeti.NumberTheory.NumberField.Cyclotomic.RootsOfUnity
-import TauCeti.NumberTheory.NumberField.Ideal.RootsOfUnity
 
 /-!
 # Teichmüller characters in a cyclotomic field
@@ -41,12 +41,13 @@ theorem exists_mulChar_mk_eq_of_isCyclotomicExtension {p k : ℕ} [Fact p.Prime]
       ∀ x, Ideal.Quotient.mk v.asIdeal (ω x) = f x := by
   have hp := (Fact.out : p.Prime)
   have : NeZero (p * k) := ⟨Nat.mul_ne_zero hp.ne_zero hk₀⟩
-  have : HasEnoughRootsOfUnity (𝓞 K) (Fintype.card (ZMod p) - 1) := by
-    rw [ZMod.card]
+  have : HasEnoughRootsOfUnity (𝓞 K) (Nat.card (ZMod p) - 1) := by
+    rw [Nat.card_zmod]
     exact HasEnoughRootsOfUnity.of_dvd (𝓞 K) (dvd_mul_of_dvd_right hk p)
   have : CharP (𝓞 K ⧸ v.asIdeal) p := (CharP.charP_iff_prime_eq_zero hp).mpr <| by
     rw [← map_natCast (Ideal.Quotient.mk v.asIdeal), Ideal.Quotient.eq_zero_iff_mem]
     exact hv
-  exact ⟨_, Ideal.exists_mulChar_mk_eq v.asIdeal (ZMod.castHom (dvd_refl p) (𝓞 K ⧸ v.asIdeal))⟩
+  exact ⟨_, ((Ideal.Quotient.mk v.asIdeal).existsUnique_mulChar_comp_eq
+    (ZMod.castHom (dvd_refl p) (𝓞 K ⧸ v.asIdeal))).exists⟩
 
 end IsDedekindDomain.HeightOneSpectrum

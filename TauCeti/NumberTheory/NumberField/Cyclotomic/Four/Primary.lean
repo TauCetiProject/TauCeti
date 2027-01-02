@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.Basic
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Quadratic
+import TauCeti.RingTheory.DedekindDomain.Ideal.RootsOfUnity
 
 /-!
 # Primary Gaussian integers
@@ -305,7 +306,7 @@ modulo `8`. -/
 theorem IsPrimaryGaussian.absNorm_span_singleton_modEq_one_or_five (hx : IsPrimaryGaussian x) :
     Ideal.absNorm (Ideal.span {x}) ≡ 1 [MOD 8] ∨
       Ideal.absNorm (Ideal.span {x}) ≡ 5 [MOD 8] := by
-  have h := absNorm_modEq_one hx.absNorm_span_singleton_coprime_four
+  have h := Ideal.absNorm_modEq_one hx.absNorm_span_singleton_coprime_four
   simp only [Nat.ModEq] at h ⊢
   omega
 
@@ -316,7 +317,7 @@ theorem IsPrimaryGaussian.absNorm_span_singleton_add_mul_modEq_one_iff
     (hx : IsPrimaryGaussian ((a : 𝓞 K) + (b : 𝓞 K) * hζ.toInteger)) :
     Ideal.absNorm (Ideal.span {(a : 𝓞 K) + (b : 𝓞 K) * hζ.toInteger}) ≡ 1 [MOD 8] ↔
       a ≡ 1 [ZMOD 4] := by
-  have h4 := absNorm_modEq_one hx.absNorm_span_singleton_coprime_four
+  have h4 := Ideal.absNorm_modEq_one hx.absNorm_span_singleton_coprime_four
   have hdiv := hx.norm_sub_one_div_four
   rw [← hx.natCast_absNorm_sub_one_div_four] at hdiv
   have hprim := hζ.isPrimaryGaussian_add_mul_iff.mp hx

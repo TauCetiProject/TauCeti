@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.PowerResidueSymbol.Basic
+import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.NumberTheory.MulChar.Basic
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
+import TauCeti.RingTheory.DedekindDomain.Ideal.RootsOfUnity
+import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
 
 /-!
@@ -73,7 +76,7 @@ open NumberField UniqueFactorizationMonoid
 
 namespace Ideal
 
-variable {K : Type*} [Field K] [NumberField K] {𝔞 𝔟 : Ideal (𝓞 K)} {n : ℕ} [NeZero n]
+variable {K : Type*} [Field K] [NumberField K] {𝔞 𝔟 : Ideal (𝓞 K)} {n : ℕ}
   [HasEnoughRootsOfUnity (𝓞 K) n]
 
 open scoped Classical in
@@ -284,7 +287,7 @@ theorem powerResidueSymbolIdeal_pow_right_pow_eq_one {k m : ℕ} (h : n ∣ k * 
 /-- **Compatibility with divisors of `n` at composite moduli.** For norm prime to `n / d`,
 the `n / d`-th power of the `n`-th power residue character is the `d`-th power residue character.
 No squarefreeness is required. -/
-theorem powerResidueSymbolIdeal_pow_div {d : ℕ} [NeZero d] (h𝔞 : (absNorm 𝔞).Coprime (n / d))
+theorem powerResidueSymbolIdeal_pow_div {d : ℕ} (h𝔞 : (absNorm 𝔞).Coprime (n / d))
     [HasEnoughRootsOfUnity (𝓞 K) d] (hd : d ∣ n) :
     powerResidueSymbolIdeal 𝔞 n ^ (n / d) = powerResidueSymbolIdeal 𝔞 d := by
   refine MulChar.ext fun u ↦ ?_
@@ -333,6 +336,7 @@ theorem powerResidueSymbolIdeal_mk_of_pow_eq_one (h𝔞 : (absNorm 𝔞).Coprime
   | h₃ 𝔞 P h𝔞₀ hP ih =>
     have : P.IsMaximal := (isPrime_of_prime hP).isMaximal hP.ne_zero
     rw [map_mul, Nat.coprime_mul_iff_left] at h𝔞
+    have hn : 0 < n := Nat.pos_of_ne_zero (ne_zero_of_coprime_absNorm IsPrime.ne_top' h𝔞.1)
     rw [powerResidueSymbolIdeal_mul_right hP.ne_zero h𝔞₀, ih h𝔞.2,
       powerResidueSymbolIdeal_of_isMaximal, powerResidueSymbol_mk_of_pow_eq_one h𝔞.1 hζ, map_mul]
     -- With `N P = 1 + n u` and `N 𝔞 = 1 + n v`, the exponent at `P 𝔞` is `u + v + n u v`.
@@ -346,7 +350,7 @@ theorem powerResidueSymbolIdeal_mk_of_pow_eq_one (h𝔞 : (absNorm 𝔞).Coprime
       rw [hPu, h𝔞v]
       exact Nat.sub_eq_of_eq_add (by ring)
     rw [hu, hv, hmul]
-    simp [NeZero.pos n, pow_add, pow_mul, hζ]
+    simp [hn, pow_add, pow_mul, hζ]
 
 /-- **Galois equivariance of the power residue symbol at an ideal.** A ring isomorphism
 `σ : 𝓞 K ≃+* 𝓞 L` carries the symbol at `𝔞` to the symbol at `σ 𝔞`:

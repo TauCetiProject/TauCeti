@@ -12,6 +12,7 @@ import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.Quadratic.Norm
 import TauCeti.NumberTheory.NumberField.TotallyPositive
 import TauCeti.NumberTheory.NumberField.WorkedExamples.GaussianRationals.Ramification.Basic
+import TauCeti.RingTheory.DedekindDomain.Ideal.RootsOfUnity
 import TauCeti.RingTheory.DedekindDomain.SInteger.Unit.Insert
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.RingTheory.Ideal.Quotient.HasFiniteQuotients.Norm
@@ -217,7 +218,7 @@ theorem tateGradedResidue_bijective_of_four
       (IsPrincipalIdealRing.principal v.asIdeal)
   have himage := unitResidue_image_smallUnits_two hS hv
   have h1 := one_lt_absNorm v.ne_bot v.isPrime.ne_top
-  have h3 := absNorm_mod_four_ne_three_of_four v.asIdeal
+  have h3 := absNorm_mod_four_ne_three v.asIdeal
   obtain h2 | h4 : absNorm v.asIdeal = 2 ∨ 4 ≤ absNorm v.asIdeal := by lia
   · obtain rfl := eq_empty_of_absNorm_eq_two hS' hv h2
     refine tateGradedResidue_bijective hv hπ hπv

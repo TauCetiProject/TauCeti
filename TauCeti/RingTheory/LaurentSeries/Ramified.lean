@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.HahnSeries.EmbDomain
 public import TauCeti.RingTheory.HahnSeries.Map
 public import TauCeti.RingTheory.LaurentSeries.Basic
 public import TauCeti.RingTheory.LaurentSeries.Convergence
+import TauCeti.Algebra.Ring.OfSemiring
 
 /-!
 # Ramified levels of Laurent series
@@ -296,16 +297,8 @@ theorem mapRingHom_frobenius_expand (d : ℕ+) [ExpChar R d] (f : R⸨X⸩) :
     ext k
     simp [frobenius_def]
   · have : CharP R d := hchar
-    let : Neg R := ⟨fun x ↦ ((d - 1 : ℕ) : R) * x⟩
-    let : CommRing R :=
-      { ‹CommSemiring R› with
-        zsmul := zsmulRec
-        neg_add_cancel x := by
-          calc ((d - 1 : ℕ) : R) * x + x
-              = (((d - 1 : ℕ) + 1 : ℕ) : R) * x := by
-                rw [Nat.cast_add, Nat.cast_one, add_mul, one_mul]
-            _ = (d : R) * x := by rw [Nat.sub_add_cancel hp.one_le]
-            _ = 0 := by rw [CharP.cast_eq_zero, zero_mul] }
+    let : CommRing R := CommSemiring.toCommRingOfAddOneEqZero (a := ((d - 1 : ℕ) : R)) <| by
+      rw [← Nat.cast_add_one, Nat.sub_add_cancel hp.one_le, CharP.cast_eq_zero]
     conv_lhs => rw [← single_order_mul_powerSeriesPart f]
     conv_rhs => rw [← single_order_mul_powerSeriesPart f]
     have hsingle : mapRingHom (frobenius R d) (single ((d : ℤ) * f.order) (1 : R)) =

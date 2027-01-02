@@ -6,11 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.MulChar.Lemmas
+public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import Mathlib.Topology.Instances.AddCircle.Defs
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.RingTheory.IntegralDomain
 import TauCeti.Algebra.AddCircle
+import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.NumberTheory.MulChar.Basic
+import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.RootsOfUnity.Finite
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # Generators of the character group of a monoid with cyclic unit group
@@ -43,6 +48,11 @@ complex characters of order `d` exactly for `d ∣ #F - 1`.
 * `TauCeti.orderOf_ofRootOfUnity`: the character `ofRootOfUnity hζ hg` has the order of `ζ`.
 * `TauCeti.orderOf_ofRootOfUnity_of_isPrimitiveRoot`: for a primitive `n`-th root of unity `ζ`,
   it has order `n`.
+* `RingHom.existsUnique_mulChar_comp_eq`: a ring homomorphism from a finite field `F` to a
+  nontrivial commutative semiring `S` without zero divisors lifts uniquely along a ring
+  homomorphism `π : R →+* S` from a commutative semiring with cancellation by nonzero elements and
+  enough `(#F - 1)`-th roots of unity to a multiplicative character `ω : MulChar F R` (the
+  Teichmüller character).
 * `MulChar.card_filter_pow_eq_one_and_ne_one_le`: with values in a domain and `Mˣ` finite and
   cyclic, at most `d - 1` nontrivial characters satisfy `χ ^ d = 1`.
 * `MulChar.zpowers_eq_top_of_orderOf_eq_card`: a character of order `#Mˣ` generates the group
@@ -269,6 +279,37 @@ theorem pow_ne_one_of_map_apply_eq {F R S : Type*} [Field F] [Fintype F] [CommMo
     ω ^ a ≠ 1 :=
   fun h ↦ Nat.not_dvd_of_pos_of_lt (Nat.pos_of_ne_zero ha0) ha
     ((pow_eq_one_iff_of_map_apply_eq hω).1 h)
+
+/-- **The Teichmüller character.** Let `F` be a finite field with `q` elements, `R` a commutative
+semiring with cancellation by nonzero elements and enough `(q - 1)`-th roots of unity, `S` a
+nontrivial commutative semiring without zero divisors, and `π : R →+* S` and `f : F →+* S` ring
+homomorphisms. Then `f` lifts uniquely to a multiplicative character `ω` of `F` with values in `R`:
+`π (ω x) = f x` for every `x`. On `x ≠ 0`, `ω x` is the unique `(q - 1)`-th root of unity of `R`
+mapping to `f x` under `π`. -/
+theorem _root_.RingHom.existsUnique_mulChar_comp_eq {R S : Type*} [CommSemiring R]
+    [IsCancelMulZero R] [CommSemiring S] [Nontrivial S] [NoZeroDivisors S] (π : R →+* S)
+    {F : Type*} [Field F] [Finite F] (f : F →+* S) [HasEnoughRootsOfUnity R (Nat.card F - 1)] :
+    ∃! ω : MulChar F R, ∀ x, π (ω x) = f x := by
+  have hn : ((Nat.card F - 1 : ℕ) : S) ≠ 0 := by
+    rw [← map_natCast f, map_ne_zero, TauCeti.natCast_natCard_sub_one_eq_neg_one, neg_ne_zero]
+    exact one_ne_zero
+  -- Every unit of `F` is a `(q - 1)`-th root of unity, and so is its image under `f`.
+  let φ : Fˣ →* rootsOfUnity (Nat.card F - 1) S :=
+    (restrictRootsOfUnity f _).comp (TauCeti.rootsOfUnityEquivUnits F).symm.toMonoidHom
+  let ω : MulChar F R := MulChar.ofUnitHom ((rootsOfUnity _ _).subtype.comp
+    ((π.rootsOfUnityEquiv _ hn).symm.toMonoidHom.comp φ))
+  refine ⟨ω, fun x ↦ ?_, fun ω' hω' ↦ ?_⟩
+  · rcases eq_or_ne x 0 with rfl | hx
+    · rw [MulChar.map_zero, map_zero, map_zero]
+    lift x to Fˣ using hx.isUnit
+    rw [MulChar.ofUnitHom_coe]
+    simp [φ, ← TauCeti.rootsOfUnityEquivUnits_apply]
+  · refine MulChar.ext fun u ↦ ?_
+    refine π.eq_of_pow_eq_one_of_map_eq hn
+      ((ω'.toMonoidHom.comp (Units.coeHom F)).apply_pow_eq_one_of_card_eq (Nat.card_units F) u)
+      ((ω.toMonoidHom.comp (Units.coeHom F)).apply_pow_eq_one_of_card_eq (Nat.card_units F) u) ?_
+    rw [hω', MulChar.ofUnitHom_coe]
+    simp [φ, ← TauCeti.rootsOfUnityEquivUnits_apply]
 
 end FiniteField
 

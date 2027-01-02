@@ -11,6 +11,7 @@ import TauCeti.NumberTheory.LegendreSymbol.Complex
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.SupplementaryLaws
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.IntCast
+import TauCeti.RingTheory.DedekindDomain.Ideal.RootsOfUnity
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.RingTheory.IntegralClosure.Map
 
@@ -289,12 +290,10 @@ private theorem quartic_reciprocity_natCast_prime_of_mod_four_eq_three {π : �
     exact mem_span_singleton.mp (hPmax.isPrime.mem_of_pow_mem 2 hmem)
   have hNq : (absNorm P).Coprime q :=
     (Nat.coprime_pow_right_iff (by decide : 0 < 2) _ _).mp (hNQ ▸ hPQ)
-  have hqF : (q : 𝓞 K ⧸ P) ≠ 0 := by
-    rw [← map_natCast (Ideal.Quotient.mk P), Ne, Ideal.Quotient.eq_zero_iff_mem]
-    exact natCast_notMem_of_coprime_absNorm IsPrime.ne_top' hNq.symm
-  have hNPQ : (absNorm P : 𝓞 K ⧸ Q) ≠ 0 := by
-    rw [← map_natCast (Ideal.Quotient.mk Q), Ne, Ideal.Quotient.eq_zero_iff_mem]
-    exact natCast_notMem_of_coprime_absNorm IsPrime.ne_top' hPQ
+  have hqF : (q : 𝓞 K ⧸ P) ≠ 0 :=
+    natCast_quotient_ne_zero IsPrime.ne_top' hNq.symm
+  have hNPQ : (absNorm P : 𝓞 K ⧸ Q) ≠ 0 :=
+    natCast_quotient_ne_zero IsPrime.ne_top' hPQ
   obtain ⟨γ, _, hσ⟩ := exists_gal_apply_eq_pow_three_of_four (K := K)
   let σ : 𝓞 K →+* 𝓞 K := MulSemiringAction.toRingEquiv Gal(K/ℚ) (𝓞 K) γ
   have hπQ : Ideal.Quotient.mk Q π ≠ 0 := fun h0 ↦ hNPQ <| by

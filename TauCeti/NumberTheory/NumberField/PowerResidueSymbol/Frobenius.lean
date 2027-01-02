@@ -7,8 +7,11 @@ module
 
 public import Mathlib.RingTheory.Frobenius
 public import TauCeti.NumberTheory.NumberField.PowerResidueSymbol.Basic
+import Mathlib.Algebra.CharZero.Infinite
 import TauCeti.FieldTheory.Kummer.Degree
+import TauCeti.RingTheory.DedekindDomain.Ideal.RootsOfUnity
 import TauCeti.RingTheory.Frobenius.PowerResidue
+import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
@@ -33,7 +36,7 @@ open NumberField Ideal
 namespace IsArithFrobAt
 
 variable {K L : Type*} [Field K] [NumberField K] [Field L] [Algebra K L]
-  {n : ℕ} [NeZero n] [HasEnoughRootsOfUnity (𝓞 K) n]
+  {n : ℕ} [HasEnoughRootsOfUnity (𝓞 K) n]
 
 /-- An arithmetic Frobenius acts on an integral radical by the power residue symbol at the
 underlying prime, provided the prime is away from the exponent and radicand. -/
@@ -44,6 +47,7 @@ theorem apply_eq_powerResidueSymbol_mul {P : Ideal (𝓞 K)} [P.IsMaximal]
     (hβ : β ^ n = algebraMap (𝓞 K) (𝓞 L) a) :
     σ (β : L) =
       algebraMap (𝓞 K) L (powerResidueSymbol P n (Ideal.Quotient.mk P a)) * (β : L) := by
+  have : NeZero n := ⟨ne_zero_of_coprime_absNorm IsPrime.ne_top' hP⟩
   have hβK : (β : L) ^ n = algebraMap K L (a : K) := by
     simpa [RingOfIntegers.coe_eq_algebraMap, ← IsScalarTower.algebraMap_apply] using
       congrArg (algebraMap (𝓞 L) L) hβ
@@ -74,7 +78,7 @@ theorem apply_eq_powerResidueSymbol_mul {P : Ideal (𝓞 K)} [P.IsMaximal]
   have hdvd : n ∣ Nat.card (𝓞 K ⧸ Q.under (𝓞 K)) - 1 := by
     rw [← (Ideal.LiesOver.over (P := Q) (p := P)), ← Submodule.cardQuot_apply,
       ← Ideal.absNorm_apply]
-    exact NumberField.dvd_absNorm_sub_one hP
+    exact Ideal.dvd_absNorm_sub_one hP
   have hfrob := Ideal.Quotient.eq.mpr (hσ.sub_pow_mul_mem hdvd hβ)
   rw [MulSemiringAction.toAlgHom_apply, huInt, map_mul, map_mul, map_pow,
     ← (Ideal.LiesOver.over (P := Q) (p := P)), ← Submodule.cardQuot_apply,
