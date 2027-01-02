@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Basis.Basic
 public import TauCeti.Algebra.Lie.Sl2.Basic
 public import TauCeti.Algebra.Lie.Presentation.Serre
-import TauCeti.Algebra.Lie.Sl2.WeightString
+import TauCeti.Algebra.Lie.Presentation.Serre.Noetherian
 
 /-!
 # The Serre system carried by a Lie algebra basis
@@ -29,12 +29,12 @@ and Noetherian as a module over it, which is what makes the `sl₂`-strings fini
 Killing form, splitting Cartan subalgebra or triangularizability is assumed, and the argument never
 mentions a root system.
 
-The proof is `sl₂` theory rather than root strings. For `i ≠ j` the vector `eⱼ` is primitive for
+The proof is `TauCeti.IsSerreSystem.of_isNoetherian`, which is `sl₂` theory rather than root
+strings. For `i ≠ j` the vector `eⱼ` is primitive for
 the triple `(-hᵢ, fᵢ, eᵢ)` obtained from `LieAlgebra.Basis.sl2` by exchanging the raising and
 lowering generators, because `⁅fᵢ, eⱼ⁆ = 0`, and its eigenvalue for `-hᵢ` is `-Aⱼᵢ`. A primitive
 vector in a Noetherian module has a natural number as eigenvalue, so `-Aⱼᵢ` is one, and one further
-step along its string is zero. The `f` family follows by applying the result for `e` to the
-symmetric basis, which exchanges `e` and `f` and negates `h`.
+step along its string is zero.
 
 Reading `-Aⱼᵢ` off `LieAlgebra.IsSl2Triple.HasPrimitiveVectorWith.exists_nat` rather than assuming
 it is why no sign condition on the off-diagonal entries of `LieAlgebra.Basis.A` is needed: that
@@ -42,8 +42,6 @@ it is why no sign condition on the off-diagonal entries of `LieAlgebra.Basis.A` 
 
 ## Main results
 
-* `TauCeti.ad_pow_lie_lieBasis_e_e` and `TauCeti.ad_pow_lie_lieBasis_f_f`: the two higher Serre
-  relations for the generators of a Lie algebra basis.
 * `TauCeti.isSerreSystem_lieBasis`: those generators form a Serre system for the transposed matrix
   of the basis.
 * `TauCeti.serreLift_lieBasis_surjective`: the homomorphism induced by those generators is
@@ -77,36 +75,17 @@ variable {ι K L : Type*} [Finite ι] [CommRing K] [IsDomain K] [CharZero K] [Li
   [LieAlgebra K L] [Module.IsTorsionFree K L] [IsNoetherian K L]
   {H : LieSubalgebra K L} (b : LieAlgebra.Basis ι H)
 
-/-! ## The higher Serre relations -/
-
-/-- **The higher Serre relation on the raising generators of a Lie algebra basis.** -/
-theorem ad_pow_lie_lieBasis_e_e (i j : ι) :
-    ((ad K L (b.e i)) ^ (-b.Aᵀ i j).toNat) ⁅b.e i, b.e j⁆ = 0 := by
-  rcases eq_or_ne i j with rfl | hij
-  · simp
-  · rw [Matrix.transpose_apply]
-    exact ad_pow_lie_eq_zero_of_isSl2Triple_of_lie_h_eq_smul_of_lie_f_eq_zero (b.sl2 i)
-      (by rw [b.lie_h_e j i, Int.cast_smul_eq_zsmul])
-      (by rw [← lie_skew, b.lie_e_f_ne j i hij.symm, neg_zero])
-
-/-- **The higher Serre relation on the lowering generators of a Lie algebra basis.** -/
-theorem ad_pow_lie_lieBasis_f_f (i j : ι) :
-    ((ad K L (b.f i)) ^ (-b.Aᵀ i j).toNat) ⁅b.f i, b.f j⁆ = 0 := by
-  simpa using ad_pow_lie_lieBasis_e_e b.symm i j
-
 /-! ## The Serre system and the presentation -/
 
 /-- **The generators of a Lie algebra basis form a Serre system.** The relevant Cartan matrix is
 the transpose of `LieAlgebra.Basis.A`, because `TauCeti.IsSerreSystem` follows Serre's convention
 `⁅Hᵢ, Eⱼ⁆ = CMᵢⱼ Eⱼ` while `LieAlgebra.Basis.lie_h_e` reads `⁅hⱼ, eᵢ⁆ = Aᵢⱼ eᵢ`. -/
-theorem isSerreSystem_lieBasis : IsSerreSystem K b.Aᵀ b.h b.e b.f where
-  lie_H_H := b.lie_h_h
-  lie_E_F_self i := (b.sl2 i).lie_e_f
-  lie_E_F_of_ne _ _ hij := b.lie_e_f_ne _ _ hij
-  lie_H_E i j := by rw [Matrix.transpose_apply]; exact b.lie_h_e j i
-  lie_H_F i j := by rw [Matrix.transpose_apply, ← neg_smul]; exact b.lie_h_f j i
-  ad_pow_lie_E_E := ad_pow_lie_lieBasis_e_e b
-  ad_pow_lie_F_F := ad_pow_lie_lieBasis_f_f b
+theorem isSerreSystem_lieBasis : IsSerreSystem K b.Aᵀ b.h b.e b.f :=
+  have : HasUniqueDiv L := .of_isTorsionFree K L
+  .of_isNoetherian (fun i => by rw [Matrix.transpose_apply, b.A_diag_eq_two])
+    (fun i => (b.sl2 i).lie_e_f) (fun _ _ hij => b.lie_e_f_ne _ _ hij)
+    (fun i j => by rw [Matrix.transpose_apply]; exact b.lie_h_e j i)
+    (fun i j => by rw [Matrix.transpose_apply, ← neg_smul]; exact b.lie_h_f j i)
 
 open scoped Classical in
 /-- **The homomorphism induced by the generators of a Lie algebra basis is surjective.** -/
