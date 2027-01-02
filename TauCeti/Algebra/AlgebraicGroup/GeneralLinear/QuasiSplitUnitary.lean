@@ -179,9 +179,9 @@ theorem baseChangeHopfIdeal_torus_quasiSplitUnitaryAbsoluteRootData :
       (CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k)
         (splitMaximalTorus k (n + 1)).definingIdeal).comapOfSurjective
           (quasiSplitUnitaryIso k n ε).hom.hom
-            (ConcreteCategory.bijective_of_isIso (quasiSplitUnitaryIso k n ε).hom).2 :=
-  HopfIdeal.baseChangeHopfIdeal_twist _ _
-    (formCocycle_hom_mem_baseChangeHopfIdeal_splitMaximalTorus k n ε)
+            (ConcreteCategory.bijective_of_isIso (quasiSplitUnitaryIso k n ε).hom).2 := by
+  rw [quasiSplitUnitaryAbsoluteRootData, AbsoluteRootData.torus_ofTwist]
+  exact HopfIdeal.baseChangeHopfIdeal_twist ..
 
 /-- The root datum of the quasi-split unitary group is the diagonal root datum of `GL_{n+1}`. -/
 @[simp]

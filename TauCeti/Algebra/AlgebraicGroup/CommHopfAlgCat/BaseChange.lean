@@ -39,8 +39,6 @@ evaluated on `K`-algebras.
   `H.baseChangeAlgEquiv`.
 * `CommHopfAlgCat.baseChangeMap`: scalar extension of a coordinate morphism. It acts as
   `LinearMap.lTensor` (`CommHopfAlgCat.hom_baseChangeMap_apply`).
-* `CommHopfAlgCat.baseChangeMap_hom_smul`: scalar extension of a morphism commutes with the
-  automorphisms of the scalars.
 * `CommHopfAlgCat.baseChangeMap_id` and `CommHopfAlgCat.baseChangeMap_comp`: scalar extension
   preserves identities and composition.
 * `CommHopfAlgCat.baseChangeMap_injective_hom`: scalar extension along an injective algebra map
@@ -138,16 +136,6 @@ lemma baseChangeMap_apply_tmul {H L : _root_.CommHopfAlgCat.{v} k}
     (baseChangeMap (K := K) φ).hom (s ⊗ₜ[k] h) = s ⊗ₜ[k] φ.hom h := by
   rw [hom_baseChangeMap, _root_.Bialgebra.TensorProduct.map_tmul,
     _root_.BialgHom.id_apply]
-
-/-- **The base change of a homomorphism commutes with the automorphisms of the scalars.**
-This is `TauCeti.ScalarAut.baseChangeMap_smul` for the category of commutative Hopf algebras. -/
--- Apply before `hom_baseChangeMap` unfolds the base change.
-@[simp↓]
-theorem baseChangeMap_hom_smul {H L : _root_.CommHopfAlgCat.{v} k} (φ : H ⟶ L) (σ : K ≃ₐ[k] K)
-    (x : K ⊗[k] H) :
-    (baseChangeMap (K := K) φ).hom (σ • x) =
-      σ • ((baseChangeMap (K := K) φ).hom x : K ⊗[k] L) :=
-  ScalarAut.baseChangeMap_smul (φ.hom : H →ₐ[k] L) σ x
 
 /-- A base-changed morphism acts as `LinearMap.lTensor` of the original one. -/
 theorem hom_baseChangeMap_apply {H L : _root_.CommHopfAlgCat.{v} k} (φ : H ⟶ L) (y : K ⊗[k] H) :

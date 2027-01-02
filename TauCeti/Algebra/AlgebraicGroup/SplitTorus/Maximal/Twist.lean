@@ -84,6 +84,7 @@ theorem smul_characterEquivOfComapEq {T₁ : HopfIdeal k H₁.obj}
   have hσh : T.coordinateMap.hom ((ρ σ).asIso.hom.hom h) =
       MonoidAlgebra.single (.ofAdd (φ σ x)) 1 := by
     rw [← BialgHom.comp_apply, hρ, BialgHom.comp_apply, hh]
+    -- `SplitTorus.characterGroup` bundles the group `ℤʳ` of characters, so `rw` does not apply.
     exact MonoidAlgebra.mapDomainBialgHom_single ..
   have hval (x h) (hh : T.coordinateMap.hom h = MonoidAlgebra.single (.ofAdd x) 1) :=
     HopfIdeal.baseChangeMap_mkQuotient_eq_val_characterEquivOfComapEq e hT₁
@@ -92,8 +93,10 @@ theorem smul_characterEquivOfComapEq {T₁ : HopfIdeal k H₁.obj}
         (T.baseChangeMap_mkQuotient_one_tmul_eq_val_characterEquiv hh)
   -- On such functions the Galois group acts on the form through `ρ`.
   refine Eq.trans ?_ (hval _ _ hσh)
-  rw [CommHopfAlgCat.val_smul, CommHopfAlgCat.inv_hom_one_tmul_eq_smul (he σ),
-    CommHopfAlgCat.baseChangeMap_hom_smul]
-  exact congrArg _ (hval x h hh).symm
+  rw [CommHopfAlgCat.val_smul, CommHopfAlgCat.inv_hom_one_tmul_eq_smul (he σ), ← hval x h hh]
+  -- By definition `toAlgEquiv σ` is `σ`, and the base change of a homomorphism of Hopf algebras
+  -- acts as that of the homomorphism of algebras, for which `baseChangeMap_smul` is stated.
+  exact (ScalarAut.baseChangeMap_smul
+    (CommHopfAlgCat.mkQuotient H₁.obj T₁).hom.toAlgHom σ _).symm
 
 end TauCeti.SplitMaximalTorus
