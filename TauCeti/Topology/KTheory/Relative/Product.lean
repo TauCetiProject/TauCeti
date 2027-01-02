@@ -57,6 +57,8 @@ equal but not by definition, so the laws are stated through
 
 ## Main results
 
+* `TauCeti.RelativeTopologicalKZero.toTopologicalKZero_axes_injective`: for based spaces `(A, a₀)`
+  and `(B, b₀)`, the difference map `K(A × B, {a₀} × B ∪ A × {b₀}) → K⁰(A × B)` is injective.
 * `TauCeti.RelativeTopologicalKZero.toTopologicalKZero_product`,
   `TauCeti.RelativeTopologicalKZero.pullback_product`: compatibility with the product of `K⁰(X)` and
   naturality.
@@ -68,7 +70,9 @@ equal but not by definition, so the laws are stated through
 * `TauCeti.RelativeTopologicalKZero.product_eq_pullback_externalProduct`: the relative product is
   the restriction of the external product to the diagonal.
 * `TauCeti.RelativeTopologicalKZero.externalProduct_comm`,
-  `TauCeti.RelativeTopologicalKZero.externalProduct_assoc`: the laws of the external product.
+  `TauCeti.RelativeTopologicalKZero.externalProduct_assoc`,
+  `TauCeti.RelativeTopologicalKZero.one_externalProduct`,
+  `TauCeti.RelativeTopologicalKZero.externalProduct_one`: the laws of the external product.
 
 ## References
 
@@ -114,9 +118,11 @@ private theorem absoluteProduct_apply {Y : Set A} {Z : Set B}
 
 variable [CompactSpace A] [T2Space A] [CompactSpace B] [T2Space B]
 
-/-- A class of `A × B` relative to both axes is determined by its difference class. -/
-private theorem toTopologicalKZero_axes_injective (a₀ : A) (b₀ : B) :
-    Function.Injective (toTopologicalKZero 𝕜 (A × B) (axes a₀ b₀)) :=
+/-- For based compact Hausdorff spaces `(A, a₀)` and `(B, b₀)`, a class of `A × B` relative to the
+union `{a₀} × B ∪ A × {b₀}` of the axes is determined by its difference class in `K⁰(A × B)`. -/
+theorem toTopologicalKZero_axes_injective (a₀ : A) (b₀ : B) :
+    Function.Injective
+      (toTopologicalKZero 𝕜 (A × B) (Prod.fst ⁻¹' {a₀} ∪ Prod.snd ⁻¹' {b₀})) :=
   toTopologicalKZero_union_injective_of_retraction (isClosed_singleton.preimage continuous_fst)
     ⟨fun p ↦ ⟨(p.1, b₀), rfl⟩, by fun_prop⟩ (by ext ⟨p, rfl⟩ <;> simp) (fun _ h ↦ h) <|
       toTopologicalKZero_injective_of_retraction ⟨fun p ↦ ⟨(a₀, p.2), rfl⟩, by fun_prop⟩
@@ -405,15 +411,14 @@ theorem product_assoc (hY : IsClosed Y) (hZ : IsClosed Z) (hW : IsClosed W)
     pullback_mapOfSubset]
 
 /-- The class `1` of `K(X, ∅) = K⁰(X)` is a left unit for the relative product. -/
+@[simp]
 theorem one_product (hY : IsClosed Y) (a : RelativeTopologicalKZero 𝕜 X Y) :
     mapOfSubset 𝕜 (Set.empty_union Y).superset (product 𝕜 isClosed_empty hY
       ((toTopologicalKZeroEquivOfIsEmpty 𝕜 X ∅).symm 1) a) = a := by
   obtain ⟨A, _, _, _, a₀, f, hf, α, rfl⟩ := exists_pullback_singleton_eq hY a
   have h₁ : (toTopologicalKZeroEquivOfIsEmpty 𝕜 X ∅).symm 1 = pullback 𝕜 f (Set.mapsTo_empty f ∅)
       ((toTopologicalKZeroEquivOfIsEmpty 𝕜 A ∅).symm 1) := by
-    rw [AddEquiv.symm_apply_eq, toTopologicalKZeroEquivOfIsEmpty_apply, toTopologicalKZero_pullback,
-      ← toTopologicalKZeroEquivOfIsEmpty_apply, AddEquiv.apply_symm_apply,
-      TopologicalKZero.pullback_one]
+    simp
   have h : mapOfSubset 𝕜 (Set.empty_union {a₀}).superset (product 𝕜 isClosed_empty
       isClosed_singleton ((toTopologicalKZeroEquivOfIsEmpty 𝕜 A ∅).symm 1) α) = α := by
     refine toTopologicalKZero_injective_of_retraction (.const A ⟨a₀, rfl⟩)
@@ -425,6 +430,7 @@ theorem one_product (hY : IsClosed Y) (a : RelativeTopologicalKZero 𝕜 X Y) :
   exact (pullback_mapOfSubset _ f hf _).symm.trans (congrArg _ h)
 
 /-- The class `1` of `K(X, ∅) = K⁰(X)` is a right unit for the relative product. -/
+@[simp]
 theorem product_one (hY : IsClosed Y) (a : RelativeTopologicalKZero 𝕜 X Y) :
     mapOfSubset 𝕜 (Set.union_empty Y).superset (product 𝕜 hY isClosed_empty a
       ((toTopologicalKZeroEquivOfIsEmpty 𝕜 X ∅).symm 1)) = a := by
@@ -488,6 +494,18 @@ theorem pullback_externalProduct {X₁ : Type w} [TopologicalSpace X₁] [Compac
   -- The projections after `f × g` are literally `f` and `g` after the projections.
   rfl
 
+/-- The external product is compatible with passing to smaller subsets. -/
+theorem mapOfSubset_externalProduct {Y₁ : Set X} {Y₁' : Set X'} (hY : IsClosed Y)
+    (hY' : IsClosed Y') (hY₁ : IsClosed Y₁) (hY₁' : IsClosed Y₁') (h : Y₁ ⊆ Y) (h' : Y₁' ⊆ Y')
+    (a : RelativeTopologicalKZero 𝕜 X Y) (b : RelativeTopologicalKZero 𝕜 X' Y') :
+    mapOfSubset 𝕜 (Set.union_subset_union (Set.preimage_mono h) (Set.preimage_mono h'))
+        (externalProduct 𝕜 hY hY' a b) =
+      externalProduct 𝕜 hY₁ hY₁' (mapOfSubset 𝕜 h a) (mapOfSubset 𝕜 h' b) := by
+  rw [externalProduct_apply, mapOfSubset_product _ _ (hY₁.preimage continuous_fst)
+    (hY₁'.preimage continuous_snd) (Set.preimage_mono h) (Set.preimage_mono h'),
+    externalProduct_apply]
+  simp only [mapOfSubset_pullback, pullback_mapOfSubset]
+
 /-- The relative product is the pullback of the external product along the diagonal. -/
 theorem product_eq_pullback_externalProduct {Z : Set X} (hY : IsClosed Y) (hZ : IsClosed Z)
     (a : RelativeTopologicalKZero 𝕜 X Y) (b : RelativeTopologicalKZero 𝕜 X Z) :
@@ -526,6 +544,34 @@ theorem externalProduct_comm (hY : IsClosed Y) (hY' : IsClosed Y')
   rw [pullback_pullback, pullback_pullback] at key
   refine .trans ?_ (congrArg (mapOfSubset 𝕜 (Set.union_comm _ _).subset) key)
   rw [mapOfSubset_pullback, externalProduct_apply]
+
+-- The unit laws of the external product are not simp lemmas: `Set.preimage_empty` rewrites the
+-- subspace in the type of their left-hand sides.
+/-- The external product with the class `1` of `K(X, ∅) = K⁰(X)` on the left is the pullback along
+the projection `X × X' → X'`. -/
+theorem one_externalProduct (hY' : IsClosed Y') (b : RelativeTopologicalKZero 𝕜 X' Y') :
+    externalProduct 𝕜 isClosed_empty hY' ((toTopologicalKZeroEquivOfIsEmpty 𝕜 X ∅).symm 1) b =
+      pullback 𝕜 .snd (fun _ h ↦ Or.resolve_left h id) b := by
+  have h := one_product (hY'.preimage continuous_snd) (pullback 𝕜 (.snd : C(X × X', X'))
+    (Set.mapsTo_iff_subset_preimage.2 (subset_refl (Prod.snd ⁻¹' Y'))) b)
+  have h₁ : pullback 𝕜 (.fst : C(X × X', X)) (Set.mapsTo_empty _ ∅)
+      ((toTopologicalKZeroEquivOfIsEmpty 𝕜 X ∅).symm 1) =
+        (toTopologicalKZeroEquivOfIsEmpty 𝕜 (X × X') ∅).symm 1 := by
+    simp
+  rw [← h₁] at h
+  have h₂ := congrArg (mapOfSubset 𝕜 (Set.empty_union (Prod.snd ⁻¹' Y')).subset) h
+  rw [mapOfSubset_mapOfSubset, mapOfSubset_rfl, AddMonoidHom.id_apply, mapOfSubset_pullback] at h₂
+  -- The preimage of `∅` under the first projection is literally `∅`.
+  exact (externalProduct_apply _ _ _ _).trans h₂
+
+/-- The external product with the class `1` of `K(X', ∅) = K⁰(X')` on the right is the pullback
+along the projection `X × X' → X`. -/
+theorem externalProduct_one (hY : IsClosed Y) (a : RelativeTopologicalKZero 𝕜 X Y) :
+    externalProduct 𝕜 hY isClosed_empty a ((toTopologicalKZeroEquivOfIsEmpty 𝕜 X' ∅).symm 1) =
+      pullback 𝕜 .fst (fun _ h ↦ Or.resolve_right h id) a := by
+  rw [← externalProduct_comm, one_externalProduct]
+  -- The second projection after the exchange of the factors is literally the first projection.
+  exact pullback_pullback .snd _ .prodSwap _ a
 
 end ExternalProduct
 
