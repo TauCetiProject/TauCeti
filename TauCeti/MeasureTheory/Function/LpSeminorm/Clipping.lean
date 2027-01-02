@@ -21,9 +21,9 @@ error by the fourth moment divided by `16 M²`, using the pointwise inequality f
 linear observables in the truncation proof of Grothendieck's inequality.
 
 `MeasureTheory.AEStronglyMeasurable.memLp_top_max_min` shows essential boundedness (`L^∞`
-membership) of an a.e. strongly measurable real function after clipping,
-`MeasureTheory.AEStronglyMeasurable.memLp_max_min_of_isFiniteMeasure` shows that on a finite measure
-clipping to an arbitrary interval `[a, b]` gives a function in every `Lᵖ`, and
+membership) of an a.e. strongly measurable real function after clipping to an arbitrary interval
+`[a, b]`, `MeasureTheory.AEStronglyMeasurable.memLp_max_min_of_isFiniteMeasure` shows that on a
+finite measure the clipped function lies in every `Lᵖ`, and
 `MeasureTheory.AEStronglyMeasurable.integrable_max_min` concludes that the clipped function is
 integrable on a finite measure.
 `TauCeti.tendsto_eLpNorm_max_min_smul_sub` gives finite-exponent `Lᵖ` convergence of the scalar
@@ -54,31 +54,29 @@ theorem MemLp.max_min {p : ℝ≥0∞} (hf : MemLp f p μ) {M : ℝ} (hM : 0 ≤
   refine hf.norm.mono' (hcont.comp_aestronglyMeasurable hf.aestronglyMeasurable) ?_
   exact Filter.Eventually.of_forall fun x ↦ TauCeti.abs_max_min_le_abs hM (f x)
 
-/-- Clipping an a.e. strongly measurable real function at any real height is essentially
-bounded, without a finiteness assumption on the measure. -/
-theorem AEStronglyMeasurable.memLp_top_max_min (hf : AEStronglyMeasurable f μ) (M : ℝ) :
-    MemLp (fun x ↦ max (-M) (min M (f x))) ∞ μ := by
-  have hcont : Continuous (fun t : ℝ ↦ max (-M) (min M t)) := by fun_prop
-  refine memLp_top_of_bound (hcont.comp_aestronglyMeasurable hf) |M| ?_
-  exact Filter.Eventually.of_forall fun x ↦ TauCeti.abs_max_min_le M (f x)
+/-- An a.e. strongly measurable real function clipped to an interval with arbitrary endpoints `a`
+and `b` is essentially bounded, without a finiteness assumption on the measure. -/
+theorem AEStronglyMeasurable.memLp_top_max_min (hf : AEStronglyMeasurable f μ) (a b : ℝ) :
+    MemLp (fun x ↦ max a (min b (f x))) ∞ μ := by
+  have hcont : Continuous (fun t : ℝ ↦ max a (min b t)) := by fun_prop
+  refine memLp_top_of_bound (hcont.comp_aestronglyMeasurable hf) (max |a| |b|) ?_
+  refine Filter.Eventually.of_forall fun x ↦ abs_le.2 ⟨?_, ?_⟩
+  · exact (neg_le_neg (le_max_left _ _)).trans ((neg_abs_le a).trans (le_max_left _ _))
+  · exact max_le_max (le_abs_self a) ((min_le_left _ _).trans (le_abs_self b))
 
 /-- On a finite measure, an a.e. strongly measurable real function clipped to an interval with
 arbitrary endpoints `a` and `b` lies in every `Lᵖ`. -/
 theorem AEStronglyMeasurable.memLp_max_min_of_isFiniteMeasure [IsFiniteMeasure μ]
     (hf : AEStronglyMeasurable f μ) (a b : ℝ) (p : ℝ≥0∞) :
-    MemLp (fun x ↦ max a (min b (f x))) p μ := by
-  have hcont : Continuous (fun t : ℝ ↦ max a (min b t)) := by fun_prop
-  refine MemLp.of_bound (hcont.comp_aestronglyMeasurable hf) (max |a| |b|) ?_
-  refine Filter.Eventually.of_forall fun x ↦ abs_le.2 ⟨?_, ?_⟩
-  · exact (neg_le_neg (le_max_left _ _)).trans ((neg_abs_le a).trans (le_max_left _ _))
-  · exact max_le_max (le_abs_self a) ((min_le_left _ _).trans (le_abs_self b))
+    MemLp (fun x ↦ max a (min b (f x))) p μ :=
+  (hf.memLp_top_max_min a b).mono_exponent le_top
 
 /-- Clipping an a.e. strongly measurable real function at any real height is integrable on a
 finite measure. -/
 theorem AEStronglyMeasurable.integrable_max_min [IsFiniteMeasure μ]
     (hf : AEStronglyMeasurable f μ) (M : ℝ) :
     Integrable (fun x ↦ max (-M) (min M (f x))) μ :=
-  (hf.memLp_top_max_min M).integrable le_top
+  (hf.memLp_top_max_min (-M) M).integrable le_top
 
 /-- The squared `L²` clipping error is bounded by the fourth moment divided by `16 M²`. -/
 theorem Integrable.integral_sq_sub_max_min_le

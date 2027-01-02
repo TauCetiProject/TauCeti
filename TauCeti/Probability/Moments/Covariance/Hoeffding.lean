@@ -149,15 +149,48 @@ theorem _root_.AEMeasurable.covariance_max_min_eq_setIntegral [IsZeroOrProbabili
   by_cases h₁ : a ≤ p.1 <;> by_cases h₂ : b ≤ p.1 <;> by_cases h₃ : c ≤ p.2 <;>
     by_cases h₄ : d ≤ p.2 <;> simp [h₁, h₂, h₃, h₄, not_lt.2, not_le.1]
 
+omit [IsProbabilityMeasure P] in
+/-- The integrand of Hoeffding's identity tends to `m - m ^ 2` at infinity, where `m` is the total
+mass of `P`. So if it is integrable, then `m` is `0` or `1`. -/
+private theorem isZeroOrProbabilityMeasure_of_integrable [IsFiniteMeasure P]
+    (h : Integrable (fun p : ℝ × ℝ ↦ P.real {ω | X ω ≤ p.1 ∧ Y ω ≤ p.2} -
+      P.real {ω | X ω ≤ p.1} * P.real {ω | Y ω ≤ p.2})) : IsZeroOrProbabilityMeasure P := by
+  have hlim {s : ℝ × ℝ → Set Ω} (hs : Monotone s) (hU : ∀ ω, ∃ p, ω ∈ s p) :
+      Filter.Tendsto (fun p ↦ P.real (s p)) Filter.atTop (nhds (P.real univ)) := by
+    rw [← iUnion_eq_univ_iff.2 hU]
+    exact (ENNReal.tendsto_toReal (measure_ne_top _ _)).comp (tendsto_measure_iUnion_atTop hs)
+  have hXY := hlim (s := fun p ↦ {ω | X ω ≤ p.1 ∧ Y ω ≤ p.2})
+    (fun _ _ hpq _ hω ↦ ⟨hω.1.trans hpq.1, hω.2.trans hpq.2⟩)
+    fun ω ↦ ⟨(X ω, Y ω), le_rfl, le_rfl⟩
+  have hX := hlim (s := fun p ↦ {ω | X ω ≤ p.1}) (fun _ _ hpq _ hω ↦ le_trans hω hpq.1)
+    fun ω ↦ ⟨(X ω, 0), le_refl (X ω)⟩
+  have hY := hlim (s := fun p ↦ {ω | Y ω ≤ p.2}) (fun _ _ hpq _ hω ↦ le_trans hω hpq.2)
+    fun ω ↦ ⟨(0, Y ω), le_refl (Y ω)⟩
+  have h0 := (h.integrableAtFilter Filter.atTop).eq_zero_of_tendsto (fun s hs ↦ ?_)
+    (hXY.sub (hX.mul hY))
+  · rw [← mul_one_sub, mul_eq_zero, sub_eq_zero, eq_comm (a := (1 : ℝ)), measureReal_def,
+      ENNReal.toReal_eq_zero_iff, or_iff_left (measure_ne_top _ _),
+      ENNReal.toReal_eq_one_iff] at h0
+    exact ⟨h0⟩
+  · obtain ⟨p, hp⟩ := Filter.mem_atTop_sets.1 hs
+    refine measure_mono_top (fun q hq ↦ hp q hq : Ici p ⊆ s) ?_
+    rw [Ici_prod_eq, Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Ici, Real.volume_Ici,
+      ENNReal.top_mul_top]
+
+omit [IsProbabilityMeasure P] in
 /-- If the integrand of Hoeffding's identity is integrable, its absolute integral bounds the
 covariances of all truncations of `X` and `Y`. -/
-private theorem abs_covariance_max_min_le (hX : AEMeasurable X P) (hY : AEMeasurable Y P)
+private theorem abs_covariance_max_min_le [IsFiniteMeasure P] (hX : AEMeasurable X P)
+    (hY : AEMeasurable Y P)
     (h : Integrable (fun p : ℝ × ℝ ↦ P.real {ω | X ω ≤ p.1 ∧ Y ω ≤ p.2} -
       P.real {ω | X ω ≤ p.1} * P.real {ω | Y ω ≤ p.2})) (a b c d : ℝ) :
     |(∫ ω, max a (min b (X ω)) * max c (min d (Y ω)) ∂P) -
         (∫ ω, max a (min b (X ω)) ∂P) * ∫ ω, max c (min d (Y ω)) ∂P| ≤
       ∫ p : ℝ × ℝ, |P.real {ω | X ω ≤ p.1 ∧ Y ω ≤ p.2} -
         P.real {ω | X ω ≤ p.1} * P.real {ω | Y ω ≤ p.2}| := by
+  have := isZeroOrProbabilityMeasure_of_integrable h
+  rcases eq_zero_or_isProbabilityMeasure P with rfl | _
+  · simp
   have hcov := hX.covariance_max_min_eq_setIntegral hY a b c d
   rw [covariance_eq_sub (hX.aestronglyMeasurable.memLp_max_min_of_isFiniteMeasure a b 2)
     (hY.aestronglyMeasurable.memLp_max_min_of_isFiniteMeasure c d 2)] at hcov
@@ -206,7 +239,7 @@ theorem _root_.MeasureTheory.Integrable.integrable_measureReal_le_and_le_sub_mul
         max (-(n : ℝ)) (min 0 (X ω)) * max (-(n : ℝ)) (min 0 (Y ω)) := by
     ext ω
     have hn : (0 : ℝ) ≤ n := n.cast_nonneg
-    simp only [abs_max_neg_min_eq_sub hn]
+    simp only [abs_max_min_eq_sub_of_nonpos_of_nonneg (neg_nonpos.2 hn) hn]
     ring
   have habs : Integrable (fun ω ↦ |X ω| * |Y ω|) P := by
     refine integrable_of_tendsto_of_integral_le (l := Filter.atTop) (D := D - -D - -D + D)
@@ -228,36 +261,10 @@ theorem _root_.MeasureTheory.Integrable.integrable_measureReal_le_and_le_sub_mul
   simp
 
 omit [IsProbabilityMeasure P] in
-/-- The integrand of Hoeffding's identity tends to `m - m ^ 2` at infinity, where `m` is the total
-mass of `P`. So if it is integrable, then `m` is `0` or `1`. -/
-private theorem isZeroOrProbabilityMeasure_of_integrable [IsFiniteMeasure P]
-    (h : Integrable (fun p : ℝ × ℝ ↦ P.real {ω | X ω ≤ p.1 ∧ Y ω ≤ p.2} -
-      P.real {ω | X ω ≤ p.1} * P.real {ω | Y ω ≤ p.2})) : IsZeroOrProbabilityMeasure P := by
-  have hlim {s : ℝ × ℝ → Set Ω} (hs : Monotone s) (hU : ∀ ω, ∃ p, ω ∈ s p) :
-      Filter.Tendsto (fun p ↦ P.real (s p)) Filter.atTop (nhds (P.real univ)) := by
-    rw [← iUnion_eq_univ_iff.2 hU]
-    exact (ENNReal.tendsto_toReal (measure_ne_top _ _)).comp (tendsto_measure_iUnion_atTop hs)
-  have hXY := hlim (s := fun p ↦ {ω | X ω ≤ p.1 ∧ Y ω ≤ p.2})
-    (fun _ _ hpq _ hω ↦ ⟨hω.1.trans hpq.1, hω.2.trans hpq.2⟩)
-    fun ω ↦ ⟨(X ω, Y ω), le_rfl, le_rfl⟩
-  have hX := hlim (s := fun p ↦ {ω | X ω ≤ p.1}) (fun _ _ hpq _ hω ↦ le_trans hω hpq.1)
-    fun ω ↦ ⟨(X ω, 0), le_refl (X ω)⟩
-  have hY := hlim (s := fun p ↦ {ω | Y ω ≤ p.2}) (fun _ _ hpq _ hω ↦ le_trans hω hpq.2)
-    fun ω ↦ ⟨(0, Y ω), le_refl (Y ω)⟩
-  have h0 := (h.integrableAtFilter Filter.atTop).eq_zero_of_tendsto (fun s hs ↦ ?_)
-    (hXY.sub (hX.mul hY))
-  · rw [← mul_one_sub, mul_eq_zero, sub_eq_zero, eq_comm (a := (1 : ℝ)), measureReal_def,
-      ENNReal.toReal_eq_zero_iff, or_iff_left (measure_ne_top _ _),
-      ENNReal.toReal_eq_one_iff] at h0
-    exact ⟨h0⟩
-  · obtain ⟨p, hp⟩ := Filter.mem_atTop_sets.1 hs
-    refine measure_mono_top (fun q hq ↦ hp q hq : Ici p ⊆ s) ?_
-    rw [Ici_prod_eq, Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Ici, Real.volume_Ici,
-      ENNReal.top_mul_top]
-
 /-- If `Y` is not almost everywhere zero, some truncation of `Y` to an interval containing `0` has
 nonzero mean. -/
-private theorem exists_integral_max_min_ne_zero (hY : AEMeasurable Y P) (hY0 : ¬ Y =ᵐ[P] 0) :
+private theorem exists_integral_max_min_ne_zero [IsFiniteMeasure P] (hY : AEMeasurable Y P)
+    (hY0 : ¬ Y =ᵐ[P] 0) :
     ∃ c d : ℝ, c ≤ 0 ∧ 0 ≤ d ∧ ∫ ω, max c (min d (Y ω)) ∂P ≠ 0 := by
   by_contra! h
   refine hY0 ?_
@@ -310,7 +317,7 @@ theorem _root_.AEMeasurable.integrable_of_integrable_measureReal_le_and_le_sub_m
     (.of_forall fun n ↦ ae_of_all _ fun ω ↦ abs_nonneg _)
     (ae_of_all _ fun ω ↦ tendsto_abs_max_neg_min _) (Filter.Frequently.of_forall fun n ↦ ?_)
   have hn : (0 : ℝ) ≤ n := n.cast_nonneg
-  simp only [abs_max_neg_min_eq_sub hn]
+  simp only [abs_max_min_eq_sub_of_nonpos_of_nonneg (neg_nonpos.2 hn) hn]
   rw [integral_sub (hT ..) (hT ..)]
   exact sub_le_sub (abs_le.1 (hD le_rfl hn)).2 (abs_le.1 (hD (neg_nonpos.2 hn) le_rfl)).1
 

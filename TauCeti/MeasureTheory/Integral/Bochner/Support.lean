@@ -14,8 +14,7 @@ import Mathlib.Topology.Maps.Basic
 
 The integral of an integrable product `g * w` is positive when `w` is a nonnegative weight that is
 not almost everywhere zero and `g` is positive almost everywhere on the support of `w`
-(`TauCeti.integral_mul_pos_of_ae_pos`). In particular the integral of an integrable function that is
-positive almost everywhere is positive, for a nonzero measure (`TauCeti.integral_pos_of_ae_pos`).
+(`TauCeti.integral_mul_pos_of_ae_pos`).
 
 A continuous integrable function that is nonnegative almost everywhere has positive integral
 if it is positive on the whole fiber over a point in the support of a closed pushforward.
@@ -71,15 +70,5 @@ theorem integral_mul_pos_of_ae_pos {X : Type*} [MeasurableSpace X] {μ : Measure
   filter_upwards [(integral_eq_zero_iff_of_nonneg_ae hnn hgw).1 h, hg] with x hx hgx
   by_contra hwx
   exact mul_ne_zero (hgx hwx).ne' hwx hx
-
-/-- For a nonzero measure, the integral of an integrable function that is positive almost everywhere
-is positive. -/
-theorem integral_pos_of_ae_pos {X : Type*} [MeasurableSpace X] {μ : Measure X} [NeZero μ]
-    {f : X → ℝ} (hf : ∀ᵐ x ∂μ, 0 < f x) (hi : Integrable f μ) : 0 < ∫ x, f x ∂μ := by
-  have h1 : ¬ (fun _ : X ↦ (1 : ℝ)) =ᵐ[μ] 0 := fun h ↦ by
-    obtain ⟨_, hx⟩ := h.exists
-    exact one_ne_zero hx
-  simpa using integral_mul_pos_of_ae_pos (ae_of_all _ fun _ ↦ zero_le_one) h1
-    (by simpa using hi) (hf.mono fun _ hx _ ↦ hx)
 
 end TauCeti

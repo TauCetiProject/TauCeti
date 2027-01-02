@@ -10,8 +10,8 @@ public import Mathlib.Probability.Moments.Covariance
 public import TauCeti.Probability.Process.EmpiricalMeasure
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
-import TauCeti.MeasureTheory.Function.L1Space.Division
-import TauCeti.MeasureTheory.Integral.Bochner.Support
+import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Moments.Covariance.Hoeffding
 import TauCeti.Probability.Moments.Covariance.Quadrant
@@ -108,7 +108,7 @@ omit [IsZeroOrProbabilityMeasure P] in
 /-- Without integrability of one variable Hoeffding's identity fails: if `Z` has no finite mean, the
 integrand for the pair `Z`, `-Z⁻¹` is not integrable. The product of the pair is integrable
 (`AEMeasurable.integrable_mul_neg_inv`), and so is `-Z⁻¹` if `Z ≥ 1` almost surely
-(`MeasureTheory.AEStronglyMeasurable.integrable_inv_of_ae_le_norm`). -/
+(`MeasureTheory.memLp_top_inv_of_ae_le_norm`). -/
 theorem _root_.AEMeasurable.not_integrable_measureReal_le_and_le_sub_mul_neg_inv
     [IsFiniteMeasure P] (hZ : AEMeasurable Z P) (hZi : ¬ Integrable Z P) :
     ¬ Integrable (fun p : ℝ × ℝ ↦ P.real {ω | Z ω ≤ p.1 ∧ -(Z ω)⁻¹ ≤ p.2} -
@@ -139,9 +139,11 @@ theorem _root_.AEMeasurable.pqd_and_covariance_eq_zero_and_not_indepFun_neg_inv
     exact hmono.measureReal_le_mul_measureReal_le_le x y
   · -- The covariance integrand is a constant plus a nonzero multiple of `Z`.
     have hinv : Integrable (fun ω ↦ (Z ω)⁻¹) P :=
-      hZ.aestronglyMeasurable.integrable_inv_of_ae_le_norm one_pos
-        (h1.mono fun ω hω ↦ hω.trans (le_abs_self _))
-    have hq := integral_pos_of_ae_pos (hZ0.mono fun ω hω ↦ inv_pos.2 hω) hinv
+      (memLp_top_inv_of_ae_le_norm hZ.aestronglyMeasurable one_pos
+        (h1.mono fun ω hω ↦ hω.trans (le_abs_self _))).integrable le_top
+    have hq : 0 < ∫ ω, (Z ω)⁻¹ ∂P := by
+      simpa using setIntegral_pos_of_ae_pos (s := univ) (by simp) hinv.integrableOn
+        (by simpa using hZ0)
     rw [covariance, integral_undef hZi, integral_neg]
     generalize ∫ ω, (Z ω)⁻¹ ∂P = q at hq ⊢
     refine integral_undef fun h ↦ hZi ?_

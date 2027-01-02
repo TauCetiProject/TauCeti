@@ -860,8 +860,9 @@ theorem exists_eLpNorm_smul_sub_le_of_norm_sub_le_mul_rpow {F : Type*}
           (C₁ * ((2 * M : ℝ≥0) : ℝ≥0∞)) * maximalFunctionConst (Fintype.card ι) (p / q) ^ (1 / p) *
             (Aₚ + 1) * eLpNorm F (ENNReal.ofReal p) volume :=
         eLpNorm_smul_sub_le_of_sharpMaximalFunction_le T (by linarith) (by linarith) hqp hTp
-          (hb.memLp_top_max_min k) hF hG _
-          (hC₁ T hKm hK hrep hT ((hb.memLp_top_max_min k).locallyIntegrable le_top) hbk _ _ hGF)
+          (hb.memLp_top_max_min (-k) k) hF hG _
+          (hC₁ T hKm hK hrep hT ((hb.memLp_top_max_min (-k) k).locallyIntegrable le_top) hbk _ _
+            hGF)
     _ = C * M * eLpNorm F (ENNReal.ofReal p) volume := by
         simp only [C]
         push_cast
