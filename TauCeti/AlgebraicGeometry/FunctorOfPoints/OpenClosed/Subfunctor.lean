@@ -149,10 +149,10 @@ theorem IsOpenSubfunctor.inf {G G' : Subfunctor F} (hG : IsOpenSubfunctor G)
     mem_openSubfunctor_iff]
 
 /-- **Intersections of closed conditions are closed.** Let `F` be a functor on any category and
-`x ∈ F(X)`, and let `J f` be an ideal of a fixed ring `A` for every map `f : X ⟶ Y`. For functors on
-a category of rings over `X` this is the kernel of `f`. Suppose that for each subfunctor `G i` there
-is an ideal `I i` of `A` such that `f` carries `x` into `G i` exactly when `I i ≤ J f`. Then the
-ideal `⨆ i, I i` has this property for `⨅ i, G i`. -/
+`x ∈ F(X)`, and let `J f` be an ideal of a fixed semiring `A` for every map `f : X ⟶ Y`. For
+functors on a category of rings over `X` this is the kernel of `f`. Suppose that for each subfunctor
+`G i` there is an ideal `I` of `A` such that `f` carries `x` into `G i` exactly when `I ≤ J f`. Then
+there is also such an ideal for `⨅ i, G i`. -/
 theorem exists_ideal_map_mem_iInf_iff {C : Type*} [Category* C] {F : C ⥤ Type*} {ι : Sort*}
     {G : ι → Subfunctor F} {X : C} {x : F.obj X} {A : Type*} [Semiring A]
     {J : ∀ ⦃Y : C⦄, (X ⟶ Y) → Ideal A}

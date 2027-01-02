@@ -176,12 +176,23 @@ theorem mem_wittDyckChains_field_iff {K : Type w} [Field K] [Algebra k K]
 
 /-! ### Removing the last lattice -/
 
+/-- The tuple `Λ` without its last lattice is a point of the locus of Dyck chains exactly when `Λ₀`
+is the standard lattice and, at every perfect field point, the base change of `Λ` is a Dyck chain
+after its last lattice is removed. -/
+private theorem init_mem_wittDyckChains_iff {Λ : Fin (d + 1 + 1) → Lat(S.obj)} :
+    Fin.init Λ ∈ (wittDyckChains p k h d).obj S ↔
+      Λ 0 = standard (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (Fin 2) ∧
+        ∀ ⦃K : Type w⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : S.obj →+* K),
+          IsDyckChain (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K)) h
+            (Fin.init fun i ↦ (Λ i).awayNatCastBaseChange (WittVector.map φ)) := by
+  simp only [mem_wittDyckChains_iff_forall_perfectField, Fin.init_def, Fin.castSucc_zero]
+
 /-- A Dyck chain remains one if the last lattice is removed. -/
 theorem init_mem_wittDyckChains {Λ : Fin (d + 1 + 1) → Lat(S.obj)}
     (hΛ : Λ ∈ (wittDyckChains p k h (d + 1)).obj S) :
     Fin.init Λ ∈ (wittDyckChains p k h d).obj S :=
   have H := mem_wittDyckChains_iff_forall_perfectField.1 hΛ
-  mem_wittDyckChains_iff_forall_perfectField.2 ⟨H.1, fun _ _ _ _ φ ↦ (H.2 φ).init⟩
+  init_mem_wittDyckChains_iff.2 ⟨H.1, fun _ _ _ _ φ ↦ (H.2 φ).init⟩
 
 /-- If `h` goes up at the last step, a chain is a Dyck chain exactly when it is one without its last
 lattice and the last step is of type `(1, 0)`. -/
@@ -193,7 +204,7 @@ theorem mem_wittDyckChains_succ_iff_of_up {Λ : Fin (d + 1 + 1) → Lat(S.obj)}
           (Λ (Fin.last (d + 1))) := by
   refine ⟨fun hΛ ↦ ⟨init_mem_wittDyckChains hΛ, ?_⟩, fun ⟨hΛ, hl⟩ ↦ ?_⟩
   · simpa only [Fin.succ_last] using (mem_wittDyckChains.1 hΛ).2.1 (Fin.last d)
-  · have H := mem_wittDyckChains_iff_forall_perfectField.1 hΛ
+  · have H := init_mem_wittDyckChains_iff.1 hΛ
     exact mem_wittDyckChains_iff_forall_perfectField.2 ⟨H.1, fun _ _ _ _ φ ↦
       (isDyckChain_succ_iff_of_up hd).2 ⟨H.2 φ, hasWittRelativePosition_iff.1 hl φ⟩⟩
 
@@ -212,7 +223,7 @@ theorem mem_wittDyckChains_succ_iff_of_down {Λ : Fin (d + 1 + 1) → Lat(S.obj)
               (((d + 1 - i : ℕ) / 2 : ℕ) : ℤ)) • Λ i.castSucc := by
   refine ⟨fun hΛ ↦ ⟨init_mem_wittDyckChains hΛ, ?_⟩, fun ⟨hΛ, hl⟩ ↦ ?_⟩
   · simpa using (mem_wittDyckChains.1 hΛ).2.2 i.castSucc (Fin.last (d + 1)) (by simpa using hi)
-  · have H := mem_wittDyckChains_iff_forall_perfectField.1 hΛ
+  · have H := init_mem_wittDyckChains_iff.1 hΛ
     exact mem_wittDyckChains_iff_forall_perfectField.2 ⟨H.1, fun _ _ _ _ φ ↦
       (isDyckChain_succ_iff_of_down hh hd hi).2
         ⟨H.2 φ, (eq_scalar_smul_iff_forall_perfectField S.property.natCast_eq_zero _).1 hl φ⟩⟩
@@ -230,10 +241,11 @@ theorem wittDyckChains_height_le_wittMinusculeZeroFiber {q : DyckWord} (hq : q.s
     wittDyckChains.{w} p k q.height (2 * n) ≤ wittMinusculeZeroFiber p k n := by
   intro S Λ hΛ
   obtain ⟨h0, hstep, hchord⟩ := mem_wittDyckChains.1 hΛ
-  have hq' : IsDyckHeight q.height (2 * n) := by simp [← hq]
-  refine mem_wittMinusculeZeroFiber.2 ⟨h0, hstep, (hchord 0 (Fin.last _) ⟨Nat.zero_le _, ?_,
-    fun l _ ↦ hq'.zero.trans_le (Nat.zero_le _)⟩).trans (by simp)⟩
-  exact hq'.zero.trans (q.height_eq_zero (by simp [hq])).symm
+  have hc : IsLevelChord q.height 0 (2 * n) :=
+    ⟨Nat.zero_le _, q.height_zero.trans (q.height_eq_zero (by rw [hq])).symm,
+      fun l _ ↦ q.height_zero.trans_le (Nat.zero_le _)⟩
+  refine mem_wittMinusculeZeroFiber.2 ⟨h0, hstep, (hchord 0 (Fin.last _) ?_).trans (by simp)⟩
+  simpa only [Fin.val_zero, Fin.val_last] using hc
 
 /-- **The Dyck chains of shape `h` are closed** in the product of affine Grassmannians. -/
 theorem exists_ideal_map_mem_wittDyckChains_iff (h : ℕ → ℕ)

@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import TauCeti.Combinatorics.Enumerative.DyckWord
-import TauCeti.Combinatorics.SimpleGraph.Acyclic
-import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 
 /-!
 # Heights and level chords of Dyck words
@@ -25,9 +22,6 @@ chord which joins a letter `U` to its matching letter `D`. We show that among th
 given semilength `n`, a word is determined by its chords `(i, j)` with `j ≤ 2 * n`, and more
 precisely that the sets of these chords of two different words are not contained in each other.
 
-The distances from the first vertex along a walk in a bipartite graph are such heights. In a forest,
-the walk is at the same vertex at both ends of a level chord.
-
 ## Main definitions
 
 * `TauCeti.IsDyckHeight h d`: the values `h 0, …, h d` are the heights of a prefix of length `d` of
@@ -40,8 +34,6 @@ the walk is at the same vertex at both ends of a level chord.
 * `TauCeti.exists_isLevelChord_of_down` and `TauCeti.exists_isLevelChord_of_up`: a step down is
   matched by an earlier step up if `h` was low enough before, and a step up begins a chord if `h`
   comes back later.
-* `SimpleGraph.Colorable.isDyckHeight_dist` and `SimpleGraph.IsAcyclic.eq_of_isLevelChord_dist`: the
-  distances along a walk in a bipartite graph, and its level chords in a forest.
 * `DyckWord.getElem_eq_U_iff` and `DyckWord.getElem_eq_D_iff`: the letters `U` are the steps up, and
   the letters `D` are the steps down.
 * `DyckWord.height_add`, `DyckWord.height_nest_succ` and `DyckWord.height_reverse`: the heights of
@@ -211,53 +203,6 @@ theorem exists_isLevelChord_of_up (hi : i < d) (hd : h d ≤ h i) (hup : h i ≤
     · exact (hlt l hl' hlj).le
 
 end TauCeti
-
-/-! ### Walks in bipartite graphs and forests -/
-
-namespace SimpleGraph
-
-open TauCeti
-
-variable {V : Type*} {G : SimpleGraph V} {v : ℕ → V} {d i j : ℕ}
-
-/-- The distances from the first vertex along a walk of `d` steps in a bipartite graph are the
-heights of a prefix of a Dyck word. -/
-theorem Colorable.isDyckHeight_dist (hG : G.Colorable 2)
-    (hv : ∀ k < d, G.Adj (v k) (v (k + 1))) : IsDyckHeight (fun k ↦ G.dist (v 0) (v k)) d := by
-  refine ⟨dist_self, fun k hk ↦ ?_⟩
-  have hr : G.Reachable (v 0) (v k) := by
-    clear * - hv hk
-    induction k with
-    | zero => rfl
-    | succ k ih => exact (ih (by omega)).trans (hv k (by omega)).reachable
-  have := hG.dist_eq_dist_add_one_of_adj_of_reachable (v 0) (hv k hk) hr
-  omega
-
-/-- **Level chords of a walk in a forest.** If a walk of `d` steps in a forest comes back to the
-same distance from its first vertex without getting closer to it in between, it comes back to the
-same vertex. -/
-theorem IsAcyclic.eq_of_isLevelChord_dist (hG : G.IsAcyclic) (hv : ∀ k < d, G.Adj (v k) (v (k + 1)))
-    (hij : IsLevelChord (fun k ↦ G.dist (v 0) (v k)) i j) (hj : j ≤ d) : v i = v j := by
-  have hh := hG.isBipartite.isDyckHeight_dist hv
-  induction j using Nat.strong_induction_on generalizing i with | _ j ih =>
-  obtain rfl | hlt := hij.le.eq_or_lt
-  · rfl
-  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (Nat.ne_zero_of_lt hlt)
-  -- The last step goes closer to the first vertex, and the step to `m + 1` which matches it goes
-  -- away from it. Both are steps between `v j` and its only neighbour closer to the first vertex.
-  have hd := (hh.step j hj).resolve_left fun hd ↦ hlt.ne (hij.eq_of_up (Nat.lt_of_succ_le hd.ge))
-  obtain ⟨m, hm, hm₁, hm₂⟩ := exists_isLevelChord_of_down
-    (h := fun k ↦ G.dist (v 0) (v k)) (Nat.le_of_lt_succ hlt) hij.eq.le
-    (fun k hk ↦ by have := hh.step k (hk.2.trans hj); omega) hd
-  have hmj : v (m + 1) = v j := ih j j.lt_succ_self hm₂ (by omega)
-  have hadj : G.Adj (v j) (v m) := hmj ▸ (hv m (hm.2.trans hj)).symm
-  have hr : G.Reachable (v 0) (v j) := Reachable.of_dist_ne_zero (by omega)
-  have hne : v j ≠ v 0 := fun h ↦ by simp [h] at hd
-  have hm' := hm₁.eq
-  exact (ih m (by have := hm.2; omega) (hij.of_trans_right hm₁ hm.1) (by have := hm.2; omega)).trans
-    ((hG.existsUnique_adj_dist_lt hr hne).unique ⟨hadj, by omega⟩ ⟨hv j hj, by omega⟩)
-
-end SimpleGraph
 
 namespace DyckWord
 

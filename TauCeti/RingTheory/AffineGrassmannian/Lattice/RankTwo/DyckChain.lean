@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.DyckWord.Height
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.RankTwo.Neighbor
+import TauCeti.Combinatorics.SimpleGraph.Acyclic.LevelChord
 import TauCeti.GroupTheory.BruhatTits.LatticeClass.ElementaryDivisors
 import TauCeti.GroupTheory.BruhatTits.LatticeClass.Tree
 import TauCeti.RingTheory.AffineGrassmannian.Lattice.Degree
@@ -320,21 +321,23 @@ private theorem two_mul_eq_sub_of_chain (hϖ : Irreducible ϖ)
 
 /-- **Every chain of neighbours is a Dyck chain.** Let `Λ₀, …, Λ_d` be lattices such that `Λ_i` and
 `Λ_{i+1}` are in relative position `(1, 0)`. Then there is a function `h` with `h 0 = 0` and steps
-`1` and `-1` such that `Λ₀, …, Λ_d` is a Dyck chain of shape `h`. One can take for `h i` the
-distance of the classes of `Λ₀` and `Λ_i` in the tree `TauCeti.LatticeClass.graph`, which is zero
-exactly when `Λ_i` is the multiple of `Λ₀` by a power of `ϖ`. -/
+`1` and `-1` such that `Λ₀, …, Λ_d` is a Dyck chain of shape `h`, and `h i = 0` exactly when `Λ_i`
+is the multiple of `Λ₀` by a power of `ϖ`. -/
 theorem exists_isDyckChain (hϖ : Irreducible ϖ)
     {Λ : Fin (d + 1) → ProjectiveLattice R K (Fin 2 → K)}
     (hΛ : ∀ i : Fin d, HasRelativePosition hξ (Pi.single 0 1) (Λ i.castSucc) (Λ i.succ)) :
     ∃ h : ℕ → ℕ, IsDyckHeight h d ∧ IsDyckChain hξ h Λ ∧ ∀ i : Fin (d + 1),
       h i = 0 ↔ ∃ m : ℤ, Λ i = GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ m) • Λ 0 := by
   let := IsFractionRing.toField R (K := K)
-  -- Index the chain by natural numbers, and let `v k` be the class of its `k`-th lattice.
+  -- Index the chain by natural numbers: `M k` is its `k`-th lattice, and `L k` is the same lattice
+  -- as a full lattice, whose class is a vertex of the tree. The function `h` is the distance from
+  -- the class of `L 0` in the tree.
   let M (k : ℕ) := Λ (Fin.ofNat (d + 1) k)
   have hM (i : Fin (d + 1)) : M i = Λ i := congrArg Λ (Fin.ofNat_val_eq_self i)
+  have hM0 : M 0 = Λ 0 := by simpa only [Fin.val_zero] using hM 0
   have hstep (k : ℕ) (hk : k < d) : HasRelativePosition hξ (Pi.single 0 1) (M k) (M (k + 1)) := by
     have h := hΛ ⟨k, hk⟩
-    rwa [← hM, ← hM] at h
+    rwa [← hM, ← hM, Fin.val_castSucc, Fin.val_succ] at h
   let L (k : ℕ) : fullLattices R K (Fin 2 → K) :=
     ⟨(M k).toSubmodule, mem_fullLattices.2 ((M k).isFullLattice (nonZeroDivisors R))⟩
   let G := LatticeClass.graph R K (Fin 2 → K)
@@ -355,7 +358,7 @@ theorem exists_isDyckChain (hϖ : Irreducible ϖ)
     have h₂ := two_mul_eq_sub_of_chain hϖ hij.le (fun k hk ↦ hstep k (hk.2.trans_le hj)) hm
     have := hij.le
     rw [← hM, ← hM, hm, show m = (((j - i : ℕ) / 2 : ℕ) : ℤ) by omega]
-  · rw [hG.connected.dist_eq_zero_iff, hmk, hM, show M 0 = Λ 0 from hM 0]
+  · rw [hG.connected.dist_eq_zero_iff, hmk, hM, hM0]
 
 /-- **Closed chains and Dyck words.** Let `Λ₀, …, Λ_{2n}` be lattices such that `Λ_i` and `Λ_{i+1}`
 are in relative position `(1, 0)`, and `Λ_{2n} = ϖ^n Λ₀`. Then it is a Dyck chain for the height
