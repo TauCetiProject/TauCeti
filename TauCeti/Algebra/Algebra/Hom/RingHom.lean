@@ -48,4 +48,13 @@ theorem equivRingHomSubtype_symm_apply
     (equivRingHomSubtype R A B).symm f a = f.val a :=
   (rfl)
 
+/-- An equation between a composite of algebra homomorphisms and an algebra homomorphism, for the
+underlying ring homomorphisms. -/
+theorem toRingHom_comp_toRingHom_of_comp_eq {k A₁ A₂ A₃ : Type*} [CommSemiring k]
+    [Semiring A₁]
+    [Semiring A₂] [Semiring A₃] [Algebra k A₁] [Algebra k A₂] [Algebra k A₃] {f : A₁ →ₐ[k] A₂}
+    {g : A₂ →ₐ[k] A₃} {e : A₁ →ₐ[k] A₃} (h : g.comp f = e) :
+    (g : A₂ →+* A₃).comp (f : A₁ →+* A₂) = e := by
+  rw [← h, AlgHom.comp_toRingHom]
+
 end AlgHom

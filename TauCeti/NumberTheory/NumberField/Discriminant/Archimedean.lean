@@ -11,7 +11,7 @@ public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 import Mathlib.Analysis.Convex.Combination
 
 /-!
-# Archimedean sizes of a principal different
+# Archimedean sizes of elements of the different
 
 The root discriminant is the weighted geometric mean of the archimedean absolute values
 of a generator of the different. In a totally complex field all the weights are two, so
@@ -19,7 +19,9 @@ an unweighted product suffices. Both the multiplicative and logarithmic forms tr
 uniform placewise bounds to the root discriminant, without selecting representatives of
 infinite places. The multiplicity-weighted product
 `prod_different_generator_pow_mult_eq_abs_discr` gives the absolute discriminant via
-`absNorm_differentIdeal` and `InfinitePlace.prod_eq_abs_norm`.
+`absNorm_differentIdeal` and `InfinitePlace.prod_eq_abs_norm`. For an arbitrary nonzero element of
+the different, which need not generate it, the same product is at least the absolute discriminant
+(`abs_discr_le_prod_of_mem_differentIdeal`).
 
 The totally complex product and the comparison up to twice the logarithmic error are used in
 `New.Parameters.prod_deltaE_eq_rootDiscr_pow` and
@@ -34,6 +36,18 @@ open Finset Module NumberField NumberField.InfinitePlace Real Set
 namespace TauCeti.NumberField
 
 variable {K : Type*} [Field K] [NumberField K]
+
+/-- The absolute discriminant is at most the multiplicity-weighted product of the infinite-place
+sizes of any nonzero element of the absolute different, that is, at most its absolute norm. -/
+theorem abs_discr_le_prod_of_mem_differentIdeal {δ : 𝓞 K} (hδ₀ : δ ≠ 0)
+    (hδ : δ ∈ differentIdeal ℤ (𝓞 K)) :
+    |(discr K : ℝ)| ≤ ∏ v : InfinitePlace K, v (δ : K) ^ v.mult := by
+  rw [prod_eq_abs_norm, ← Algebra.coe_norm_int]
+  have h := Int.natAbs_le_of_dvd_ne_zero (Ideal.absNorm_dvd_norm_of_mem hδ)
+    (Algebra.norm_ne_zero_iff.2 hδ₀)
+  rw [absNorm_differentIdeal K (𝓞 K), Int.natAbs_natCast] at h
+  have h' : |discr K| ≤ |Algebra.norm ℤ δ| := by simpa only [Int.abs_eq_natAbs, Nat.cast_le]
+  exact_mod_cast h'
 
 /-- The multiplicity-weighted product of the infinite-place sizes of a generator of
 the absolute different equals the absolute discriminant. -/

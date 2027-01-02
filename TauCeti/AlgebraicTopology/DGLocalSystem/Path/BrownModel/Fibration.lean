@@ -62,6 +62,8 @@ Both comparisons pair the coefficients with the chains `g(x)` along a balanced m
 * `TauCeti.BrownModel.fibrationComparison_coefficientDifferential`: the comparison commutes with the
   differentials.
 * `TauCeti.BrownModel.fibrationComparison_mapRange`: it is natural in maps over `B`.
+* `TauCeti.BrownModel.fibrationComparison_changePhantom`: moving the model to another phantom
+  parameter composes the comparison with the change of phantom monoid.
 * `TauCeti.coefficientPairing_appendFromMap_mapRange`,
   `TauCeti.cubicalChainModuleLinearMap_proj_coefficientPairing_appendFromMap_mapRange`: the same
   naturality for pairing along appending paths with any family of chains on the based path
@@ -157,6 +159,26 @@ theorem fibrationComparison_single (M : BrownModel B b H R P ind) (p : C(E, B)) 
       cubicalChainPairing (MooreLoopSpace B b) H R (MooreReplacement.Fiber.appendFromMap p b) σ
         (M.comparison x) :=
   coefficientPairing_single _ _ x σ
+
+/-- **The fibration comparison under a change of phantom parameter.** The fibration comparison of a
+Brown model moved to the phantom parameter `H` (`TauCeti.BrownModel.changePhantom`) is that of the
+model followed by the change of phantom monoid of the chains on the total space of the Moore-path
+replacement. -/
+theorem fibrationComparison_changePhantom {H' : Type*} (M : BrownModel B b H' R P ind) (p : C(E, B))
+    (u : P →₀ cubicalChainModule (MooreReplacement.Fiber p b) (MooreLoopSpace B b) R) :
+    (M.changePhantom H).fibrationComparison p u =
+      cubicalChainModulePhantomEquiv (MooreReplacement p) H' H R (M.fibrationComparison p u) := by
+  induction u using Finsupp.induction_linear with
+  | zero => rw [map_zero, map_zero, map_zero]
+  | add u v hu hv => rw [map_add, map_add, map_add, hu, hv]
+  | single x σ =>
+    rw [fibrationComparison_single, fibrationComparison_single, changePhantom_comparison,
+      cubicalChainModuleLeftPhantomEquiv_apply]
+    refine (cubicalChainModuleEquiv (MooreReplacement p) H R).injective ?_
+    rw [cubicalChainModuleEquiv_cubicalChainPairing, cubicalChainModulePhantomEquiv_apply,
+      cubicalChainModulePhantomEquiv_apply, cubicalChainModuleEquiv_linearMap,
+      cubicalChainModuleEquiv_linearMap, cubicalChainModuleEquiv_cubicalChainPairing,
+      cubicalChainSumMap_id, cubicalChainSumMap_id, LinearMap.id_apply, LinearMap.id_apply]
 
 /-- **The fibration comparison commutes with the differentials**: it sends the twisted
 differential, with coefficients in the DG local system `C_*(F'_b)` of `p`, to the boundary of

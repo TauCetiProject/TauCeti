@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
+public import TauCeti.AlgebraicGeometry.Frobenius.GroupScheme
 public import TauCeti.GroupTheory.FreeAbelianGroup.FiberCancels
 
 import Mathlib.Algebra.CharP.Algebra
-import TauCeti.AlgebraicGeometry.Frobenius.Iterate
+import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
@@ -27,6 +28,11 @@ When `Y ⟶ Spec R` is separated, this field-level relation propagates to every 
 `ext_of_isDominant_of_isSeparated`, and then pulls back to any characteristic-`p` ring `D` along a
 map annihilating `𝔭` (`FrobeniusCongruence.fiberCancels_of_eq_zero`).
 
+After base change to `𝔽_q` annihilating `𝔴`, when all exponents are multiples of `[𝔽_q : 𝔽_p]`
+and the target fiber is separated, the corresponding powers of `q`-power Frobenius give
+cancellation on any integral `𝔽_q`-scheme mapping to the base-changed source. In particular,
+the weights sum to zero on each class of equal morphisms from a reduced irreducible component.
+
 ## Main definitions and results
 
 * `TauCeti.AlgebraicGeometry.FrobeniusCongruence`,
@@ -40,6 +46,9 @@ map annihilating `𝔭` (`FrobeniusCongruence.fiberCancels_of_eq_zero`).
 * `TauCeti.AlgebraicGeometry.FrobeniusCongruence.fiberCancels_quotient`,
   `TauCeti.AlgebraicGeometry.FrobeniusCongruence.fiberCancels_of_eq_zero`: propagation to prime
   quotients `T ⧸ 𝔭` and pullback to characteristic-`p` rings `D` for separated `Y ⟶ Spec R`.
+* `TauCeti.AlgebraicGeometry.FrobeniusCongruence.fiberCancels_qPowerFrobeniusOver_pow_of_isIntegral`
+  gives cancellation on integral schemes after passage to the finite-field fiber of a
+  separated target.
 
 ## References
 
@@ -54,7 +63,7 @@ map annihilating `𝔭` (`FrobeniusCongruence.fiberCancels_of_eq_zero`).
 
 public section
 
-open CategoryTheory _root_.AlgebraicGeometry TauCeti
+open CategoryTheory CategoryTheory.Limits _root_.AlgebraicGeometry TauCeti
 
 universe u
 
@@ -182,6 +191,59 @@ theorem fiberCancels_of_eq_zero {p : ℕ} [Fact p.Prime] {m : I → ℤ} {a : I 
     simp only [reassoc_of% h_comm]
   simp_rw [h_point]
   exact (h.fiberCancels_quotient t 𝔮 h𝔴).comp (Spec.map (CommRingCat.ofHom lift) ≫ ·)
+
+/-- Let a Frobenius congruence have weights `m` and exponents `f * b i`. Suppose `κ` maps the
+base ring to a field `k` of characteristic `p` with `q = p ^ f` elements, kills the modulus,
+and gives a separated target fiber. Along `t` from an integral `k`-scheme, apply the `b i`-th
+power of `q`-power Frobenius to the `i`-th base-changed morphism. The weights sum to zero on
+every class of equal morphisms. -/
+theorem fiberCancels_qPowerFrobeniusOver_pow_of_isIntegral {p : ℕ} [Fact p.Prime] {m : I → ℤ}
+    {f : ℕ} {b : I → ℕ} {u : I → (W ⟶ Y)} {𝔴 : Set R}
+    (h : FrobeniusCongruence m 𝔴 p (fun i ↦ f * b i) u)
+    {k : Type u} [Field k] [CharP k p] (hf : Nat.card k = p ^ f)
+    (κ : R ⟶ CommRingCat.of k) (hκ : ∀ r ∈ 𝔴, κ r = 0)
+    [IsSeparated ((Over.pullback (Spec.map κ)).obj Y).hom]
+    {C : Over (Spec (.of k))} [IsIntegral C.left]
+    (t : C ⟶ (Over.pullback (Spec.map κ)).obj W) :
+    FiberCancels m (fun i ↦ t ≫ (Over.pullback (Spec.map κ)).map (u i) ≫
+      (End.of (Scheme.qPowerFrobeniusOver k f hf ((Over.pullback (Spec.map κ)).obj Y)) ^
+        b i).asHom) := by
+  let K : Type u := C.left.residueField (genericPoint C.left)
+  let η : Spec (.of K) ⟶ C.left := C.left.fromSpecResidueField (genericPoint C.left)
+  let j : Over.mk (η ≫ C.hom) ⟶ C := Over.homMk η
+  have hj : j.left = η := by simp only [j, Over.homMk_left]
+  let x : Spec (.of K) ⟶ W.left := η ≫ t.left ≫ pullback.fst W.hom (Spec.map κ)
+  have : CharP K p :=
+    CharP.of_ringHom_of_ne_zero (Spec.preimage (η ≫ C.hom)).hom p (Fact.out : p.Prime).ne_zero
+  have ht : t.left ≫ pullback.snd W.hom (Spec.map κ) = C.hom := by
+    simpa only [Over.pullback_obj_hom] using Over.w t
+  have hx : x ≫ W.hom = (η ≫ C.hom) ≫ Spec.map κ := by
+    simp only [x, Category.assoc, pullback.condition, reassoc_of% ht]
+  have hkill (r : R) (hr : r ∈ 𝔴) : (Spec.preimage (x ≫ W.hom)).hom r = 0 := by
+    rw [hx, Spec.preimage_comp, Spec.preimage_map, CommRingCat.hom_comp,
+      RingHom.comp_apply, hκ r hr, map_zero]
+  let Yk := (Over.pullback (Spec.map κ)).obj Y
+  let v (i : I) := t ≫ (Over.pullback (Spec.map κ)).map (u i) ≫
+    (End.of (Scheme.qPowerFrobeniusOver k f hf Yk) ^ b i).asHom
+  have hpoint (i : I) : (j ≫ v i).left ≫ pullback.fst Y.hom (Spec.map κ) =
+      Spec.map (CommRingCat.ofHom (iterateFrobenius K p (f * b i))) ≫ x ≫ (u i).left := by
+    have hv : (j ≫ v i).left = Spec.map (CommRingCat.ofHom (iterateFrobenius K p (f * b i))) ≫
+        (j ≫ t ≫ (Over.pullback (Spec.map κ)).map (u i)).left := by
+      simpa only [v, Yk, Category.assoc] using
+        Scheme.comp_qPowerFrobeniusOver_pow_left_eq_SpecMap_comp k f hf
+          (j ≫ t ≫ (Over.pullback (Spec.map κ)).map (u i)) (b i)
+    rw [hv]
+    simp only [Over.comp_left, hj, Category.assoc, Over.pullback_map_left, pullback.lift_fst, x]
+  -- The residue-field point of the generic point detects equality on the integral source.
+  refine (h K x hkill).mono (v' := v) fun i i' heq ↦ Over.OverMorphism.ext ?_
+  have hbase := (Over.w (v i)).trans (Over.w (v i')).symm
+  refine ext_of_isDominant_of_isSeparated ((Over.pullback (Spec.map κ)).obj Y).hom
+    (by simpa only [Yk] using hbase) (C.left.fromSpecResidueField (genericPoint C.left)) ?_
+  apply pullback.hom_ext
+  · simpa only [Over.comp_left, hj] using
+      (hpoint i).trans (heq.trans (hpoint i').symm)
+  · simpa only [Category.assoc, Yk, Over.pullback_obj_hom] using
+      congrArg (η ≫ ·) hbase
 
 end FrobeniusCongruence
 

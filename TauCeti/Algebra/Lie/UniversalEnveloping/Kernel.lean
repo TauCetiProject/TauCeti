@@ -29,6 +29,8 @@ isotypic module is identified with its image acting on a single summand.
   of `ker f`.
 * `TauCeti.UniversalEnvelopingAlgebra.ker_representation_le_of_surjective`: the annihilator of a
   Lie module annihilates every quotient.
+* `TauCeti.UniversalEnvelopingAlgebra.ker_representation_le_of_injective`: the annihilator of a Lie
+  module annihilates every submodule.
 * `LieModuleEquiv.ker_representation_eq`: isomorphic Lie modules have the same annihilator in
   `U(L)`.
 * `TauCeti.UniversalEnvelopingAlgebra.ker_representation_directSum`: the annihilator of a direct
@@ -109,6 +111,18 @@ theorem ker_representation_le_of_surjective {f : V →ₗ⁅R,L⁆ W} (hf : Func
   ext w
   obtain ⟨v, rfl⟩ := hf w
   rw [← map_representation, hu, LinearMap.zero_apply, map_zero, LinearMap.zero_apply]
+
+/-- **The annihilator of a Lie module annihilates its submodules**: along an injective morphism of
+Lie modules, the kernel of the enveloping-algebra representation can only shrink. -/
+theorem ker_representation_le_of_injective {f : V →ₗ⁅R,L⁆ W} (hf : Function.Injective f) :
+    RingHom.ker (representation R L W :
+        _root_.UniversalEnvelopingAlgebra R L →+* Module.End R W) ≤
+      RingHom.ker (representation R L V :
+        _root_.UniversalEnvelopingAlgebra R L →+* Module.End R V) := by
+  intro u hu
+  rw [RingHom.mem_ker, RingHom.coe_coe] at hu ⊢
+  ext v
+  exact hf (by rw [map_representation, hu, LinearMap.zero_apply, LinearMap.zero_apply, map_zero])
 
 /-- **Isomorphic Lie modules have the same annihilator in the enveloping algebra.** -/
 theorem _root_.LieModuleEquiv.ker_representation_eq (e : V ≃ₗ⁅R,L⁆ W) :

@@ -29,7 +29,8 @@ above a point lies in a given neighbourhood (`TauCeti.IsCollar.exists_isCollar_f
 the injectivity and zero-slice consequences, and the density of the complement of the boundary
 (`TauCeti.IsCollared.dense_compl_range`).  Separately, `TauCeti.IsCollared.subtypeVal_range`
 collars the inclusion of the image of a collared map, so that the boundary can be collared as a
-subset, as for the boundary fundamental class, and `TauCeti.IsCollared.of_homeomorph` transports
+subset, as for the boundary fundamental class; `TauCeti.IsCollared.subtypeVal_compl_range` says the
+same of the complement of the interior, and `TauCeti.IsCollared.of_homeomorph` transports
 the collar of a subset along a homeomorphism. Locally, `IsOpen.exists_isCollar_of_homeomorph`
 pulls a collar of a subset of a model back along a chart, as a local collar in Brown's sense.
 
@@ -187,6 +188,27 @@ theorem comp_isOpenEmbedding {e : P → N} (he : IsOpenEmbedding e) :
     IsCollar (f ∘ e) (c ∘ Prod.map e id) :=
   ⟨h.isOpenEmbedding.comp (he.prodMap .id), fun x => h.apply_zero (e x)⟩
 
+/-- A collar restricted along a map of base spaces meets the original boundary in the image of
+the restricted base. -/
+theorem range_comp_prodMap_inter_range {A : Type*} (e : A → N) :
+    range (c ∘ Prod.map e id) ∩ range f = range (f ∘ e) := by
+  ext x
+  constructor
+  · rintro ⟨⟨⟨a, t⟩, rfl⟩, hx⟩
+    have ht : t = ⟨0, by norm_num⟩ := Subtype.ext (h.apply_mem_range_iff.mp hx)
+    subst t
+    exact ⟨a, (h.apply_zero (e a)).symm⟩
+  · rintro ⟨a, rfl⟩
+    exact ⟨⟨(a, ⟨0, by norm_num⟩), h.apply_zero (e a)⟩, mem_range_self _⟩
+
+/-- Restrictions of the same collar along maps with disjoint base images have disjoint
+images. -/
+theorem disjoint_range_comp_prodMap {A B : Type*} {e : A → N} {e' : B → N}
+    (he : Disjoint (range e) (range e')) :
+    Disjoint (range (c ∘ Prod.map e id)) (range (c ∘ Prod.map e' id)) := by
+  simp only [range_comp, range_prodMap, range_id]
+  exact (Set.disjoint_image_iff h.isOpenEmbedding.injective).mpr (disjoint_prod.mpr (Or.inl he))
+
 /-- Reparametrizing the depth coordinate by an open embedding that fixes zero preserves a
 collar. -/
 theorem reparam_isOpenEmbedding {e : Ico (0 : ℝ) 1 → Ico (0 : ℝ) 1}
@@ -291,6 +313,13 @@ theorem subtypeVal_range (h : IsCollared f) : IsCollared (Subtype.val : range f 
   have hf : f ∘ h.isEmbedding.toHomeomorph.symm = Subtype.val :=
     funext fun y ↦ congrArg Subtype.val (h.isEmbedding.toHomeomorph.apply_symm_apply y)
   exact hf ▸ h.comp_homeomorph h.isEmbedding.toHomeomorph.symm
+
+/-- If the range of `ι` is the complement of the range of a collared map, then the inclusion of
+the complement of the range of `ι` is collared. -/
+theorem subtypeVal_compl_range {X : Type*} {ι : X → M} (h : IsCollared f)
+    (hι : range ι = (range f)ᶜ) : IsCollared (Subtype.val : ↥((range ι)ᶜ : Set M) → M) := by
+  rw [hι, compl_compl]
+  exact h.subtypeVal_range
 
 /-- **A collar of a subset transports along a homeomorphism.** If `Ψ : P ≃ₜ M` carries a subset
 `A` of `P` onto a subset `B` of `M` and the inclusion of `B` is collared, so is the inclusion of

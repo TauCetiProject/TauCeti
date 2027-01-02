@@ -44,7 +44,7 @@ open MeasureTheory ProbabilityTheory unitInterval TauCeti.Probability
 namespace TauCeti.Examples.PoissonTwoStateChain
 
 /-- `e^(-0.321)` to six decimal places. -/
-private theorem abs_exp_neg_sub_lt : |Real.exp (-(321 / 1000)) - 0.725423| < 0.000001 := by
+theorem abs_exp_neg_sub_lt : |Real.exp (-(321 / 1000)) - 0.725423| < 0.000001 := by
   have h := Real.exp_bound (x := -(321 / 1000)) (by norm_num [abs_of_pos]) (n := 7) (by norm_num)
   norm_num [Finset.sum_range_succ, Nat.factorial, abs_of_pos] at h
   rw [abs_le] at h
@@ -133,13 +133,12 @@ theorem tvDist_threeStates_eq (hν : ν.real {true} = 1 / 10) (ha : (a : ℝ) = 
     split_ifs <;> norm_num
   obtain ⟨hlo, hhi⟩ := abs_lt.1 abs_exp_neg_sub_lt
   -- the count has the larger mass exactly at `0`, `2` and `3`
-  have hset : ({0, 2, 3} : Set ℕ) = (({0, 2, 3} : Finset ℕ) : Set ℕ) := by simp
-  rw [tvDist_eq_two_mul_measureReal_sub_of_forall_singleton_le (by simp) (s := {0, 2, 3}) ?_ ?_,
-    hset, ← sum_measureReal_singleton, ← sum_measureReal_singleton]
+  rw [tvDist_eq_two_mul_sum_measureReal_sub_of_forall_singleton_le (by simp) (s := {0, 2, 3}) ?_ ?_]
   · simp only [hM, hP]
     norm_num [Nat.factorial]
     ring
-  · rintro x (rfl | rfl | rfl) <;> rw [hM, hP] <;>
+  · intro x hx
+    fin_cases hx <;> rw [hM, hP] <;>
     norm_num [Nat.factorial] at hlo hhi ⊢ <;> linarith
   · intro x hx
     match x, hx with

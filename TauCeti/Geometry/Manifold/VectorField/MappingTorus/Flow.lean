@@ -22,8 +22,8 @@ time `d`. These descriptions allow manifolds with boundary.
 * `TauCeti.SmoothMappingTorus.flowOf_timeVectorField`: the flow of `T` is the suspension flow.
 * `TauCeti.SmoothMappingTorus.flowOf_neg_timeVectorField`: the flow of `-T` is the suspension flow
   run backwards.
-* `TauCeti.SmoothMappingTorus.isCompleteVectorField_timeVectorField` and
-  `TauCeti.SmoothMappingTorus.isCompleteVectorField_neg_timeVectorField`: both fields are complete.
+* `TauCeti.SmoothMappingTorus.isCompleteVectorField_timeVectorField`: the field `T` is complete,
+  and so is `-T` by `TauCeti.IsCompleteVectorField.neg`.
 * `TauCeti.SmoothMappingTorus.flowOf_timeVectorField_mk_of_isPeriodicPt` and
   `TauCeti.SmoothMappingTorus.flowOf_neg_timeVectorField_mk_of_isPeriodicPt`: periodic points of
   `φ` give returns of both flows.
@@ -54,22 +54,11 @@ theorem isCompleteVectorField_timeVectorField : IsCompleteVectorField (timeVecto
   isCompleteVectorField_of_forall_exists_isMIntegralCurve fun y ↦
     ⟨fun s ↦ flow φ s y, by simp, isMIntegralCurve_flow φ y⟩
 
-/-- Reversing the suspension orbits gives a global integral curve of `-T` through every point. -/
-theorem isCompleteVectorField_neg_timeVectorField : IsCompleteVectorField (-timeVectorField φ) :=
-  isCompleteVectorField_of_forall_exists_isMIntegralCurve fun y ↦
-    ⟨fun s ↦ flow φ (-s) y, by simp, (isMIntegralCurve_flow φ y).comp_neg⟩
-
 /-- The maximal flow of the suspension field is defined at every time and point. -/
 @[simp high]
 theorem mem_flowDomain_timeVectorField (s : ℝ) (y : SmoothMappingTorus φ) :
     (s, y) ∈ flowDomain (timeVectorField φ) :=
   (isCompleteVectorField_timeVectorField φ).mem_flowDomain s y
-
-/-- The maximal flow of the negative suspension field is defined at every time and point. -/
-@[simp high]
-theorem mem_flowDomain_neg_timeVectorField (s : ℝ) (y : SmoothMappingTorus φ) :
-    (s, y) ∈ flowDomain (-timeVectorField φ) :=
-  (isCompleteVectorField_neg_timeVectorField φ).mem_flowDomain s y
 
 /-- The maximal flow of `T` is the suspension flow, sending `[t, x]` to `[t + s, x]` at time `s`. -/
 @[simp high]
@@ -83,8 +72,7 @@ at time `s`. -/
 @[simp high]
 theorem flowOf_neg_timeVectorField (s : ℝ) (y : SmoothMappingTorus φ) :
     flowOf (-timeVectorField φ) s y = flow φ (-s) y := by
-  simpa using (isMIntegralCurve_flow φ y).comp_neg.flowOf_eq
-    (fun _ ↦ (contMDiff_timeVectorField (n := 1) φ).neg_section _) s
+  rw [(contMDiff_timeVectorField φ).flowOf_neg, flowOf_timeVectorField]
 
 /-- At a periodic point `x` of `φ` of period `d`, the flow of the suspension vector field returns
 `[t, x]` to itself at time `d`. -/

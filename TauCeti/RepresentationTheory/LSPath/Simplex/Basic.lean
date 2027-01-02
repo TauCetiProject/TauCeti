@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.IntervalBondGcd
 public import TauCeti.RepresentationTheory.LSPath.Realization.Faithful
 
 import Mathlib.Data.Finset.Sort
-import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.Data.Fin.SuccAbove
 import TauCeti.Data.Set.Function
 import TauCeti.Geometry.Convex.ConvexSpace.Cardinality
 import TauCeti.LinearAlgebra.RootSystem.Reduced

@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.RingTheory.Finiteness.Defs
 public import TauCeti.Data.Rat.NumDenDvd
+import Mathlib.Algebra.Order.Ring.Rat
+import Mathlib.RingTheory.Finiteness.Basic
 
 /-!
 # Rationals as integer multiples of `1 / n`
@@ -28,6 +30,10 @@ such as all the `1 / n!`.
   `zmultiples (1 / D)` for some `D > 0`.
 * `Submodule.FG.exists_le_zmultiples_inv_natCast`: a finitely generated subgroup of `ℚ` lies in
   `zmultiples (1 / D)` for some `D > 0`.
+* `Submodule.FG.exists_forall_den_dvd`: the coordinates of the vectors in a finitely generated
+  `ℤ`-submodule of `ι → ℚ`, for instance a lattice, have a common denominator.
+* `Submodule.FG.exists_forall_eq_zero_or_one_le_mul_abs`: these coordinates are zero or bounded
+  away from zero.
 * `Rat.not_exists_fg_forall_inv_factorial_mem`: no finitely generated subgroup of `ℚ` contains
   `1 / n!` for every `n`.
 -/
@@ -63,6 +69,35 @@ theorem _root_.Submodule.FG.exists_le_zmultiples_inv_natCast {P : Submodule ℤ 
   refine ⟨D, hD, Submodule.span_le.2 ?_⟩
   rw [AddSubgroup.coe_toIntSubmodule]
   exact fun q hq ↦ hs ⟨q, hq⟩
+
+/-- **Finitely generated groups of rational vectors have bounded denominators.** The coordinates of
+all vectors in a finitely generated `ℤ`-submodule of `ι → ℚ` have a common denominator. -/
+theorem _root_.Submodule.FG.exists_forall_den_dvd {ι : Type*} [Finite ι]
+    {Γ : Submodule ℤ (ι → ℚ)} (hΓ : Γ.FG) : ∃ N : ℕ, N ≠ 0 ∧ ∀ v ∈ Γ, ∀ i, (v i).den ∣ N := by
+  have := Fintype.ofFinite ι
+  choose D hD hΓD using fun i ↦
+    (hΓ.map (LinearMap.proj (R := ℤ) (φ := fun _ : ι ↦ ℚ) i)).exists_le_zmultiples_inv_natCast
+  refine ⟨∏ i, D i, Finset.prod_ne_zero_iff.2 fun i _ ↦ (hD i).ne', fun v hv i ↦ ?_⟩
+  exact ((mem_zmultiples_inv_natCast_iff (hD i).ne').1
+    (hΓD i (Submodule.mem_map_of_mem hv))).trans (Finset.dvd_prod_of_mem D (Finset.mem_univ i))
+
+/-- **Finitely generated groups of rational vectors are discrete.** The nonzero coordinates of the
+vectors in a finitely generated `ℤ`-submodule of `ι → ℚ` are at least `1 / N` in absolute value, for
+some `N > 0`. -/
+theorem _root_.Submodule.FG.exists_forall_eq_zero_or_one_le_mul_abs {ι : Type*} [Finite ι]
+    {Γ : Submodule ℤ (ι → ℚ)} (hΓ : Γ.FG) :
+    ∃ N : ℕ, 0 < N ∧ ∀ v ∈ Γ, ∀ i, v i = 0 ∨ 1 ≤ (N : ℚ) * |v i| := by
+  obtain ⟨N, hN, h⟩ := hΓ.exists_forall_den_dvd
+  refine ⟨N, Nat.pos_of_ne_zero hN, fun v hv i ↦ or_iff_not_imp_left.2 fun hvi ↦ ?_⟩
+  -- The product `v i * N` is a nonzero integer.
+  obtain ⟨z, hz⟩ := (den_dvd_iff_exists_mul_intCast_eq (v i) N).1
+    (Int.natCast_dvd_natCast.2 (h v hv i))
+  rw [Int.cast_natCast] at hz
+  have hz0 : z ≠ 0 := by
+    rintro rfl
+    exact mul_ne_zero hvi (Nat.cast_ne_zero.2 hN) (hz.trans Int.cast_zero)
+  rw [mul_comm, ← Nat.abs_cast N, ← abs_mul, hz]
+  exact_mod_cast Int.one_le_abs hz0
 
 /-- No finitely generated subgroup of `ℚ` contains `1 / n!` for every `n`. -/
 theorem not_exists_fg_forall_inv_factorial_mem :

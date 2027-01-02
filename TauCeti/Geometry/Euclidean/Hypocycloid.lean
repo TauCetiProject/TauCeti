@@ -9,9 +9,13 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.Complex.Conformal.Jordan.Domain
 import Mathlib.Analysis.Calculus.Deriv.ZPow
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
+import Mathlib.Analysis.InnerProductSpace.Convex
+import Mathlib.Analysis.Normed.Module.Ray
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Complex.PlaneSeparation.Inside
+import TauCeti.Analysis.Normed.Field.Lipschitz
+import TauCeti.Analysis.RCLike.UnitBall
 import TauCeti.Analysis.SpecialFunctions.Pow.CubeRoot
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.LinearAlgebra.Complex.Finrank
@@ -49,9 +53,15 @@ an explicit exterior conformal map. The closed region `P_n` bounded by `H_n`, th
   interior of `P_n` is a Jordan domain, and `P_n` has frontier `H_n`.
 * `TauCeti.ball_subset_interior_hypocycloidRegion`: `P_n` contains a disc of radius
   `(n - 2) / (n - 1)` about `0`.
+* `TauCeti.norm_hypocycloidMap_eq_iff`: for `n ≠ 1` and `|z| = 1`, the radius `|Φ_n(z)|` equals
+  `n / (n - 1)` exactly when `z^n = 1`.
+* `TauCeti.image_hypocycloid_inter_sphere`: for `n ≥ 2`, the scaled hypocycloid `((n - 1)/n) H_n`
+  meets the unit circle exactly at the `n`-th roots of unity.
 * `TauCeti.rollingCircle_eq_mul_hypocycloidMap`: the description of `H_n` by a rolling circle.
 * `TauCeti.image_hypocycloid_four_eq`: the scaled astroid `(3/4) H_4` is the curve
   `|x|^(2/3) + |y|^(2/3) = 1`.
+* `TauCeti.image_hypocycloid_four_inter_sphere`: the scaled astroid meets the unit circle
+  exactly at `±1` and `±i`.
 
 ## References
 
@@ -126,59 +136,28 @@ theorem norm_hypocycloidMap_of_pow_eq_one (hn : 2 ≤ n) (hz : z ^ n = 1) :
 
 /-! ## Injectivity on the closed exterior of the unit disc -/
 
-/-- The difference of two values of `Φ_{m+1}`, factored by a geometric sum. -/
-private theorem hypocycloidMap_succ_sub {m : ℕ} (hm : m ≠ 0) (hz : z ≠ 0) (hw : w ≠ 0) :
-    m * (hypocycloidMap (m + 1) z - hypocycloidMap (m + 1) w) =
-      (z - w) * (m - ∑ i ∈ Finset.range m, z⁻¹ ^ (i + 1) * w⁻¹ ^ (m - i)) := by
-  have hm' : (m : ℂ) ≠ 0 := mod_cast hm
-  have hsum : ∑ i ∈ Finset.range m, z⁻¹ ^ (i + 1) * w⁻¹ ^ (m - i) =
-      z⁻¹ * w⁻¹ * ∑ i ∈ Finset.range m, z⁻¹ ^ i * w⁻¹ ^ (m - 1 - i) := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i hi ↦ ?_
-    rw [Finset.mem_range] at hi
-    rw [show m - i = m - 1 - i + 1 by omega]
-    ring
-  have hgeom := (Commute.all z⁻¹ w⁻¹).geom_sum₂_mul m
-  have hpow (x : ℂ) : x ^ ((1 : ℤ) - (m + 1 : ℕ)) = x⁻¹ ^ m := by
-    rw [show (1 : ℤ) - (m + 1 : ℕ) = -m by push_cast; ring, zpow_neg, zpow_natCast, inv_pow]
-  have hzw : (z - w) * (z⁻¹ * w⁻¹) = -(z⁻¹ - w⁻¹) := by field_simp; ring
-  rw [hypocycloidMap_apply, hypocycloidMap_apply, hpow, hpow, hsum]
-  push_cast
-  rw [add_sub_cancel_right]
-  calc _ = m * (z - w) + (z⁻¹ ^ m - w⁻¹ ^ m) := by field_simp; ring
-    _ = _ := by rw [← hgeom]; linear_combination
-                  (∑ i ∈ Finset.range m, z⁻¹ ^ i * w⁻¹ ^ (m - 1 - i)) * hzw
-
 /-- **Injectivity.** For `n ≥ 3`, `Φ_n` is injective on the closed exterior `|z| ≥ 1` of the unit
 disc. For `n = 2` it is not: `Φ_2(z) = z + z⁻¹` folds the unit circle onto a segment. -/
 theorem hypocycloidMap_injOn (hn : 3 ≤ n) : InjOn (hypocycloidMap n) {z | 1 ≤ ‖z‖} := by
-  intro z (hz : 1 ≤ ‖z‖) w (hw : 1 ≤ ‖w‖) h
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  have hz0 : z ≠ 0 := norm_pos_iff.mp (one_pos.trans_le hz)
-  have hw0 : w ≠ 0 := norm_pos_iff.mp (one_pos.trans_le hw)
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
+  intro z hz w hw he
+  simp only [mem_ofPred_eq] at hz hw
   by_contra hne
-  have hfac := hypocycloidMap_succ_sub (m := m) (by omega) hz0 hw0
-  rw [h, sub_self, mul_zero, zero_eq_mul, or_iff_right (sub_ne_zero.mpr hne), sub_eq_zero] at hfac
-  -- The `m` summands have norm at most one and add up to `m`, so each of them is one.
-  have hone (i : ℕ) (hi : i < m) : z⁻¹ ^ (i + 1) * w⁻¹ ^ (m - i) = 1 := by
-    refine Multiset.eq_one_of_re_sum_eq_card_of_norm_le_one
-      ((Finset.range m).val.map fun i ↦ z⁻¹ ^ (i + 1) * w⁻¹ ^ (m - i)) ?_ ?_ _
-      (Multiset.mem_map_of_mem _ (Finset.mem_range.mpr hi))
-    · rw [← Finset.sum_eq_multiset_sum, ← hfac]
-      simp
-    · simp only [Multiset.mem_map, forall_exists_index, and_imp]
-      rintro _ i - rfl
-      rw [norm_mul, norm_pow, norm_pow, norm_inv, norm_inv]
-      exact (mul_le_mul (pow_le_one₀ (by positivity) (inv_le_one_of_one_le₀ hz))
-        (pow_le_one₀ (by positivity) (inv_le_one_of_one_le₀ hw)) (by positivity)
-        zero_le_one).trans_eq (one_mul 1)
-  -- Comparing the first two summands gives `z⁻¹ = w⁻¹`.
-  have h0 := hone 0 (by omega)
-  have h1 := hone 1 (by omega)
-  rw [show m - 0 = m - 1 + 1 by omega] at h0
-  refine hne (inv_injective (mul_left_cancel₀
-    (mul_ne_zero (inv_ne_zero hz0) (pow_ne_zero (m - 1) (inv_ne_zero hw0))) ?_))
-  linear_combination h1 - h0
+  have hi : ‖z⁻¹ - w⁻¹‖ ≤ ‖z - w‖ := by
+    simpa only [one_pow, one_div] using norm_sq_div_sub_sq_div_le
+      (c := (1 : ℂ)) (x := z) (y := w) (by simpa using hz) (by simpa using hw)
+  have h := RCLike.norm_pow_sub_pow_lt (x := z⁻¹) (y := w⁻¹)
+    (by rw [norm_inv]; exact inv_le_one_of_one_le₀ hz)
+    (by rw [norm_inv]; exact inv_le_one_of_one_le₀ hw)
+    (inv_injective.ne hne) (by omega : 2 ≤ m)
+  have he' : z⁻¹ ^ m - w⁻¹ ^ m = (w - z) * m := by
+    rw [← div_eq_iff (by exact_mod_cast (by omega : m ≠ 0) : (m : ℂ) ≠ 0), sub_div]
+    simp only [hypocycloidMap_apply, Nat.cast_succ, add_sub_cancel_right,
+      show (1 : ℤ) - (m + 1) = -m by ring, zpow_neg, zpow_natCast, inv_pow] at he ⊢
+    rw [sub_eq_sub_iff_add_eq_add, add_comm _ z]
+    exact he
+  rw [he', norm_mul, norm_sub_rev w z, Complex.norm_natCast, mul_comm] at h
+  exact h.not_ge (mul_le_mul_of_nonneg_left hi (Nat.cast_nonneg _))
 
 /-- The hypothesis `3 ≤ n` in `TauCeti.hypocycloidMap_injOn` is sharp: `Φ_2(i) = Φ_2(-i)`. -/
 example : ¬ InjOn (hypocycloidMap 2) {z | 1 ≤ ‖z‖} := by
@@ -406,6 +385,63 @@ theorem image_hypocycloidRegion_eq_filledHull (hn : 3 ≤ n) (c : ℂ) {l : ℂ}
   have he : (fun z ↦ c + l * z) = e := by ext; simp [e]
   rw [hypocycloidRegion_eq_filledHull hn, he, e.image_filledHull fun _ ↦ e.isBounded_image_iff]
 
+/-! ## Cusps on the outer circle -/
+
+/-- For `n ≠ 1` and `z` on the unit circle, `Φ_n(z)` has the cusp radius `n / (n - 1)` exactly when
+`z ^ n = 1`. -/
+theorem norm_hypocycloidMap_eq_iff (hn : n ≠ 1) (hz : ‖z‖ = 1) :
+    ‖hypocycloidMap n z‖ = n / (n - 1) ↔ z ^ n = 1 := by
+  rcases eq_or_ne n 0 with rfl | hn0
+  · simp [hypocycloidMap_apply, div_neg]
+  have hn2 : 2 ≤ n := by omega
+  refine ⟨fun h ↦ ?_, norm_hypocycloidMap_of_pow_eq_one hn2⟩
+  have h1 : (1 : ℝ) < n := by exact_mod_cast (show 1 < n by omega)
+  have hz0 : z ≠ 0 := norm_ne_zero_iff.mp (by rw [hz]; exact one_ne_zero)
+  have hnorm : ‖z ^ ((1 : ℤ) - n) / ((n : ℂ) - 1)‖ = 1 / ((n : ℝ) - 1) := by
+    rw [norm_div, norm_zpow, hz, one_zpow, ← ofReal_natCast, norm_ofReal_sub_one h1.le]
+  rw [hypocycloidMap_apply] at h
+  have hr := sameRay_iff_norm_add.mpr (h.trans (by
+    rw [hz, hnorm]
+    field_simp
+    ring))
+  have he := hr.norm_smul_eq
+  rw [hz, one_smul, hnorm, real_smul] at he
+  push_cast at he
+  have hn' := natCast_sub_one_ne_zero hn
+  have hpow : z ^ ((1 : ℤ) - n) = z := by
+    rw [one_div, inv_mul_eq_div] at he
+    exact (div_left_inj₀ hn').mp he
+  rw [zpow_sub₀ hz0, zpow_one, zpow_natCast] at hpow
+  apply mul_left_cancel₀ hz0
+  exact ((div_eq_iff (pow_ne_zero n hz0)).mp hpow).symm.trans (mul_one z).symm
+
+/-- For `n ≥ 2`, after scaling the cusp radius to one, the hypocycloid meets the unit circle
+precisely at the `n`-th roots of unity. This includes `n = 2`, where the scaled
+hypocycloid is the segment from `-1` to `1`. -/
+theorem image_hypocycloid_inter_sphere (hn : 2 ≤ n) :
+    ((fun z ↦ ((n : ℂ) - 1) / n * z) '' hypocycloid n) ∩ sphere 0 1 =
+      {z | z ^ n = 1} := by
+  have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+  have h1 : (1 : ℝ) < n := by exact_mod_cast (show 1 < n by omega)
+  have hc (w : ℂ) (hw : w ^ n = 1) :
+      ((n : ℂ) - 1) / n * hypocycloidMap n w = w := by
+    have hn' : (n : ℂ) - 1 ≠ 0 := natCast_sub_one_ne_zero (by omega)
+    rw [hypocycloidMap_of_pow_eq_one (by omega) hw]
+    field_simp
+  ext z
+  simp only [mem_inter_iff, mem_image, mem_hypocycloid_iff, mem_sphere_zero_iff_norm,
+    mem_ofPred_eq]
+  constructor
+  · rintro ⟨⟨_, ⟨w, hw, rfl⟩, rfl⟩, h⟩
+    rw [norm_mul, norm_div, norm_natCast, ← ofReal_natCast, norm_ofReal_sub_one h1.le] at h
+    have he : w ^ n = 1 := (norm_hypocycloidMap_eq_iff (by omega) hw).mp (by
+      field_simp at h ⊢
+      linarith)
+    rwa [hc w he]
+  · intro h
+    have hz := norm_eq_one_of_pow_eq_one h (by omega)
+    exact ⟨⟨_, ⟨z, hz, rfl⟩, hc z h⟩, hz⟩
+
 /-! ## The deltoid and the astroid -/
 
 /-- The deltoid, `n = 3`, is the curve `exp(it) + exp(-2it) / 2`. -/
@@ -462,5 +498,15 @@ theorem image_hypocycloid_four_eq :
     have hu : ‖(⟨cubeRoot z.re, cubeRoot z.im⟩ : ℂ)‖ = 1 := (hnorm _).mpr hz
     refine ⟨_, ⟨_, hu, rfl⟩, ?_⟩
     rw [hypocycloidMap_four_of_norm_eq_one hu, pow_three_cubeRoot, pow_three_cubeRoot, re_add_im]
+
+/-- The scaled astroid `(3/4) H_4` meets the unit circle exactly at `1`, `-1`, `i` and `-i`. -/
+theorem image_hypocycloid_four_inter_sphere :
+    ((fun z ↦ 3 / 4 * z) '' hypocycloid 4) ∩ sphere 0 1 = {1, -1, I, -I} := by
+  rw [show (3 / 4 : ℂ) = (((4 : ℕ) : ℂ) - 1) / (4 : ℕ) by norm_num,
+    image_hypocycloid_inter_sphere (by decide)]
+  ext z
+  simp only [mem_ofPred_eq, mem_insert_iff, mem_singleton_iff]
+  rw [show z ^ 4 = (z ^ 2) ^ 2 by ring, sq_eq_one_iff, sq_eq_one_iff,
+    ← I_sq, sq_eq_sq_iff_eq_or_eq_neg, or_assoc]
 
 end TauCeti

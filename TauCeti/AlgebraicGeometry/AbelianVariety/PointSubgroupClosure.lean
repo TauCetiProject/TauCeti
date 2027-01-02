@@ -34,6 +34,11 @@ component has the dimension of the original variety. The first two facts special
 corresponding results for group schemes locally of finite type in
 `TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.IdentityComponent`.
 
+For an arbitrary subgroup, if the identity component is a point, the subgroup is finite
+(`AbelianVariety.finite_of_dim_pointSubgroupClosureIdentityComponent_eq_zero`):
+the closure then has finitely many rational points
+(`TauCeti.GroupScheme.finite_points_of_subsingleton_connectedComponent`).
+
 ## Main results
 
 * `exists_pos_forall_exists_comp_toOverHom_pointSubgroupClosureIdentityComponentι_eq_pow`:
@@ -45,6 +50,8 @@ corresponding results for group schemes locally of finite type in
   rootable `H`, the closure of `H` is the image of the identity component.
 * `AbelianVariety.dense_iff_dim_pointSubgroupClosureIdentityComponent_eq`: for rootable `H`, `H`
   is dense exactly when the identity component has the dimension of the original variety.
+* `AbelianVariety.finite_of_dim_pointSubgroupClosureIdentityComponent_eq_zero`: any subgroup whose
+  closure has zero-dimensional identity component is finite.
 -/
 
 public section
@@ -176,6 +183,27 @@ theorem exists_pos_forall_exists_comp_toOverHom_pointSubgroupClosureIdentityComp
   refine ⟨q ≫ inv (A.pointSubgroupClosureIdentityComponentIso H).hom.hom.hom, ?_⟩
   rw [toOverHom_pointSubgroupClosureIdentityComponentι, Category.assoc, IsIso.inv_hom_id_assoc]
   exact hq
+
+/-- **Groups with zero-dimensional closure are finite.** A subgroup of rational points of an
+abelian variety over a perfect field is finite when the identity component of its reduced Zariski
+closure has dimension zero. -/
+theorem finite_of_dim_pointSubgroupClosureIdentityComponent_eq_zero
+    (h : (A.pointSubgroupClosureIdentityComponent H).dim = 0) : Finite H := by
+  let C := ClosedSubgroupScheme.ofPointSubgroup (G := Grp.mk A.toOver) H
+  let G : Grp (Over (Spec (.of K))) := C.val
+  -- The identity component of the closure is a point.
+  have hB : Subsingleton (A.pointSubgroupClosureIdentityComponent H).toOver.left :=
+    (topologicalKrullDim_eq_zero_iff_subsingleton).mp h
+  rw [pointSubgroupClosureIdentityComponent_toOver] at hB
+  have he : (connectedComponent (Over.pointValue η[G.X])).Subsingleton := by
+    rw [← G.range_identityComponentι]
+    exact Set.subsingleton_range _
+  have := GroupScheme.finite_points_of_subsingleton_connectedComponent he
+  -- Every point of `H` lifts to a rational point of the closure.
+  exact Set.finite_coe_iff.mpr <|
+    (Set.finite_range fun q : 𝟙_ (Over (Spec (.of K))) ⟶ G.X ↦ q ≫ C.val.arrow.hom.hom).subset
+      fun p hp ↦ (ClosedSubgroupScheme.exists_comp_ofPointSubgroup_arrow_iff
+        (G := Grp.mk A.toOver) H).2 (subset_closure ⟨p, hp, rfl⟩)
 
 variable {A H}
 

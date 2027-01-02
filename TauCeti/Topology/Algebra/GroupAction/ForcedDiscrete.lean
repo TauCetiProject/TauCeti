@@ -23,8 +23,8 @@ TauCeti.ForcedDiscrete M := M,   with the topology ⊥.
 
 `TauCeti.ForcedDiscrete` is a `def`, not an `abbrev`, so no topology instance on `M` is visible on
 `ForcedDiscrete M`. The discrete topology is therefore the only one in play, by construction
-rather than by one instance winning against another. The additive structure and an action of `G`
-on `M` are transferred.
+rather than by one instance winning against another. The additive structure, an action of `G`
+on `M` and a module structure on `M` are transferred, and a semilinear action stays semilinear.
 
 For a topological group `G`, the transferred action is continuous exactly when every point of `M`
 has an open stabilizer (`TauCeti.ForcedDiscrete.continuousSMul_iff`). So `ForcedDiscrete M` is a
@@ -109,7 +109,26 @@ def addEquivSymmHom : ForcedDiscrete M →+[G] M where
 theorem addEquivSymmHom_apply (x : ForcedDiscrete M) :
     addEquivSymmHom (G := G) M x = (addEquiv M).symm x := (rfl)
 
+/-- If `G` acts semilinearly on `M`, then it acts semilinearly on `ForcedDiscrete M`. -/
+instance {R : Type*} [Monoid R] [SMul G R] [DistribMulAction R M] [SMulDistribClass G R M] :
+    SMulDistribClass G R (ForcedDiscrete M) where
+  smul_distrib_smul g r x := by
+    obtain ⟨x, rfl⟩ := (addEquiv M).surjective x
+    simp only [smul_addEquiv, smul_distrib_smul]
+
 end Monoid
+
+/-- The module structure of `M` on `ForcedDiscrete M`. Its scalar action is the transferred
+`DistribMulAction`, so `ForcedDiscrete.smul_addEquiv` computes it. -/
+instance {R : Type*} [Semiring R] (M : Type u) [AddCommGroup M] [Module R M] :
+    Module R (ForcedDiscrete M) where
+  toDistribMulAction := inferInstance
+  add_smul r s x := by
+    obtain ⟨x, rfl⟩ := (addEquiv M).surjective x
+    simp only [smul_addEquiv, ← map_add, add_smul]
+  zero_smul x := by
+    obtain ⟨x, rfl⟩ := (addEquiv M).surjective x
+    simp only [smul_addEquiv, zero_smul, map_zero]
 
 section Group
 

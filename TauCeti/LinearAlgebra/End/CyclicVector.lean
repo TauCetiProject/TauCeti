@@ -8,7 +8,9 @@ module
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.RingTheory.Adjoin.Polynomial.Basic
+import Mathlib.LinearAlgebra.Center
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
 import TauCeti.Algebra.Group.Semiconj
@@ -42,6 +44,8 @@ transitively on the cyclic vectors.
   by `Module.End.centralizerBasis_repr_apply`, the coordinates of `g` are those of `g x` in `b`.
 * `Module.End.existsUnique_unit_smul_eq_of_span_pow_eq_top`: exactly one centralizer unit carries
   a specified cyclic vector to another.
+* `Module.End.exists_linearIndependent_pair_apply`: a nonscalar endomorphism of a free
+  module over a domain has a vector linearly independent of its image.
 * `Module.End.span_pow_eq_top_of_finrank_eq_two`: a vector independent of its image is cyclic
   on a plane.
 -/
@@ -215,6 +219,15 @@ theorem centralizerBasis_repr_apply {n : ℕ} (b : Basis (Fin n) R M)
     centralizerEvalEquiv_apply]
 
 end Cyclic
+
+/-- A nonscalar endomorphism `T` of a free module over a domain has a vector `x` such that `x` and
+`T x` are linearly independent. -/
+theorem exists_linearIndependent_pair_apply {R M : Type*} [CommRing R] [IsDomain R]
+    [AddCommGroup M] [Module R M] [Module.Free R M] {T : End R M} (hT : ∀ a : R, T ≠ a • 1) :
+    ∃ x, LinearIndependent R ![x, T x] := by
+  by_contra! h
+  obtain ⟨a, ha⟩ := LinearMap.exists_eq_smul_id_of_forall_notLinearIndependent h
+  exact hT a ha
 
 /-- A vector independent of its image generates the whole plane by iteration. -/
 theorem span_pow_eq_top_of_finrank_eq_two {K V : Type*} [DivisionRing K] [AddCommGroup V]

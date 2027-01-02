@@ -21,6 +21,9 @@ Bayes' formula for a measure given by a nonnegative density. The multiplication 
 not require the density to be strictly positive. The quotient form holds almost everywhere
 for the new measure when its restriction to the conditioning sigma-algebra is sigma-finite.
 Observables may have infinite expectation.
+If the measure is sigma-finite on `m`, a function which is almost everywhere equal to an
+`m`-measurable function is almost everywhere equal to its conditional expectation given `m`
+(`TauCeti.MeasureTheory.condLExp_ae_eq_self`).
 On a sigma-finite sub-sigma-algebra, an `m`-measurable function is dominated by another in set
 integrals over the `m`-measurable sets exactly when it lies almost everywhere below the
 conditional expectation of the other
@@ -83,6 +86,15 @@ namespace TauCeti.MeasureTheory
 
 variable {Ω : Type*} {m₀ m m₁ : MeasurableSpace Ω} {P : Measure[m₀] Ω}
   {X Z G : Ω → ℝ≥0∞}
+
+/-- If the measure is σ-finite on `m`, a function which is almost everywhere equal to an
+`m`-measurable function is almost everywhere equal to its conditional expectation given `m`. For an
+`m`-measurable function, Mathlib's `MeasureTheory.condLExp_eq_self` is an equality of functions. -/
+theorem condLExp_ae_eq_self (hm : m ≤ m₀) [SigmaFinite (P.trim hm)]
+    (hX : AEStronglyMeasurable[m] X P) : P⁻[X | m] =ᵐ[P] X := by
+  refine (condLExp_congr_ae hX.ae_eq_mk).trans ?_
+  rw [condLExp_eq_self hm P hX.stronglyMeasurable_mk.measurable]
+  exact hX.ae_eq_mk.symm
 
 /-- Conditioning successively on a larger and then a smaller sigma-algebra is the same
 as conditioning on the smaller one. The larger trimmed measure must be sigma-finite. -/
@@ -544,11 +556,7 @@ theorem ae_eNorm_le_mul_rpow_condLExp_add_rpow_condLExp {E : Type*} [NormedAddCo
     calc ‖y x‖ₑ ^ δ = ‖g x - (g x - y x)‖ₑ ^ δ := by rw [sub_sub_cancel]
       _ ≤ (‖g x‖ₑ + ‖g x - y x‖ₑ) ^ δ := by gcongr; exact eNorm_sub_le
       _ ≤ _ := ENNReal.rpow_add_le_add_rpow _ _ hδ.le hδ1
-  -- Replace `‖y‖ ^ δ` by an `m`-measurable version, which is conditioned to itself.
-  obtain ⟨z, hzm, hz⟩ := hy
-  have hself : P⁻[fun x => ‖y x‖ₑ ^ δ | m] =ᵐ[P] fun x => ‖y x‖ₑ ^ δ := by
-    filter_upwards [condLExp_congr_ae (mΩ := m) hz, hz] with x hx hx'
-    rw [hx, condLExp_eq_self hm P hzm.measurable, hx']
+  have hself : P⁻[fun x => ‖y x‖ₑ ^ δ | m] =ᵐ[P] fun x => ‖y x‖ₑ ^ δ := condLExp_ae_eq_self hm hy
   have hadd := condLExp_add_left (mΩ := m) (fun x => ‖g x - y x‖ₑ ^ δ) hg
   filter_upwards [hself, condLExp_mono (mΩ := m) (Filter.Eventually.of_forall hpow), hadd]
     with ω hω hmono hω'

@@ -7,13 +7,17 @@ module
 
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import TauCeti.Analysis.SierpinskiGasket.Neighbors
+public import TauCeti.Analysis.SierpinskiGasket.RandomWalk.Crossing.Law
 public import TauCeti.Combinatorics.ElectricalNetwork.RandomWalk
 public import TauCeti.Probability.Process.Markov.Chain
+import TauCeti.Analysis.SierpinskiGasket.Decimation
 import TauCeti.Analysis.SierpinskiGasket.RandomWalk.Basic
 import TauCeti.Analysis.SierpinskiGasket.Renormalisation
 import TauCeti.Data.Nat.Cast.WithTop
+import TauCeti.MeasureTheory.Measure.Domination
+import TauCeti.MeasureTheory.Measure.NatCast
 import TauCeti.Probability.MarkovChain.HitBefore
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # Excursions of the random walk on the Sierpiński gasket
@@ -25,8 +29,9 @@ length in law for every `n` and `x`: it takes `k + 2` steps with probability `(1
 The point reached is independent of the length, and its law is that of one step from `x` of the walk
 of level `n`, that is, each neighbour of `x` in the level-`n` graph is equally likely. This is one
 step of the decimation of the walk, by which the walk of level `n + 1` watched on `V_n` is the walk
-of level `n`, slowed down by independent durations. That statement about whole paths follows from
-the one-step form with the strong Markov property; it is not proved here.
+of level `n`, slowed down by independent durations. That statement about whole paths,
+`TauCeti.SierpinskiGasket.map_skeleton_durations_succ`, follows from the one-step form with the
+strong Markov property.
 
 For `n = 0` and `x = p₀` the excursion is the crossing of the level-`1` graph, from `p₀` to `p₁` or
 `p₂` (Barlow, Lemma 2.16). Barlow deduces the case of a general `x` from the symmetries of the two
@@ -44,6 +49,8 @@ time `2` on.
   length of an excursion and of the point where it ends, and
   `markovChainLaw_hittingAfter_vertices_sdiff_singleton_eq_add_two_and_eq`: its value at a neighbour
   of `x`.
+* `map_hittingAfter_prodMk_exit_vertices_sdiff_singleton`: the same joint law as a product of
+  measures, the crossing-time law `crossingLaw` and the law of one step of the walk of level `n`.
 * `markovChainLaw_hittingAfter_vertices_sdiff_singleton_eq_add_two` and
   `markovChainLaw_stoppedValue_hittingAfter_vertices_sdiff_singleton_mem`: the laws of the length
   and of the end point. Almost surely an excursion has at least two steps
@@ -79,20 +86,12 @@ private theorem measureReal_levelNetwork_walk (n : ℕ) (x : ↥(vertices n)) (B
 
 /-! ### The recursion -/
 
-/-- The pairs `(w, i)` with `F_w pᵢ = x`, one for each cell of level `n` with a corner at `x`. -/
-private def cellsAt (n : ℕ) (x : Plane) : Finset ((Fin n → Fin 3) × Fin 3) :=
-  open Classical in {p | sierpinskiIFS.wordMap (List.ofFn p.1) (corner p.2) = x}
-
+open Classical in
 /-- The sum of `f` over the midpoints of the sides opposite `x`, for the cells of level `n` with a
 corner at `x`. -/
 private def oppositeSum (n : ℕ) (x : Plane) (f : Plane → ℝ) : ℝ :=
-  ∑ p ∈ cellsAt n x, f (sierpinskiIFS.wordMap (List.ofFn p.1)
-    (midpoint ℝ (corner (p.2 + 1)) (corner (p.2 + 2))))
-
-private theorem card_neighbors_eq_two_mul_card_cellsAt (n : ℕ) (x : Plane) :
-    ((neighbors n x).card : ℝ) = 2 * (cellsAt n x).card := by
-  rw [card_neighbors_eq_two_mul n x, Nat.cast_mul, Nat.cast_ofNat]
-  rfl
+  ∑ p : (Fin n → Fin 3) × Fin 3 with sierpinskiIFS.wordMap (List.ofFn p.1) (corner p.2) = x,
+    f (sierpinskiIFS.wordMap (List.ofFn p.1) (midpoint ℝ (corner (p.2 + 1)) (corner (p.2 + 2))))
 
 /-- One step of the walk of level `n + 1` from the midpoints of the sides of the cells of level `n`
 with a corner at `x`: if `g` is the mean of `f` after the step, the sums of `g` over the midpoints
@@ -103,27 +102,12 @@ private theorem sum_midpoint_step {n : ℕ} {x : Plane} (hx : x ∈ vertices n) 
     4 * oppositeSum n x g = ∑ y ∈ neighbors (n + 1) x, f y + ∑ y ∈ neighbors n x, f y ∧
       4 * ∑ y ∈ neighbors (n + 1) x, g y = (neighbors n x).card * f x +
         ∑ y ∈ neighbors (n + 1) x, f y + 2 * oppositeSum n x f + ∑ y ∈ neighbors n x, f y := by
-  have hmid (w : Fin n → Fin 3) (i : Fin 3) := hstep _
-    (wordMap_midpoint_mem_vertices_succ w i) (wordMap_midpoint_notMem_vertices w i)
-  simp only [card_neighbors_of_notMem_vertices_zero (wordMap_midpoint_mem_vertices_succ _ _)
-    fun h ↦ wordMap_midpoint_notMem_vertices _ _ (monotone_vertices (Nat.zero_le n) h),
-    sum_neighbors_succ_wordMap_midpoint, Nat.cast_ofNat] at hmid
-  have e : ∀ i : Fin 3, i + 1 + 1 = i + 2 ∧ i + 1 + 2 = i ∧ i + 2 + 1 = i ∧ i + 2 + 2 = i + 1 := by
-    decide
-  rw [card_neighbors_eq_two_mul_card_cellsAt, mul_assoc, ← nsmul_eq_mul, ← Finset.sum_const]
-  simp only [sum_neighbors_succ_eq_sum_wordMap_midpoint hx, sum_neighbors_eq_sum_wordMap n x,
-    cellsAt, oppositeSum, ← Finset.sum_add_distrib, Finset.mul_sum]
-  constructor <;> refine Finset.sum_congr rfl fun p hp ↦ ?_
-  · rw [hmid p.1 p.2, midpoint_comm (corner (p.2 + 2)) (corner p.2)]
-    ring
-  · have hpx : sierpinskiIFS.wordMap (List.ofFn p.1) (corner p.2) = x :=
-      (Finset.mem_filter.1 hp).2
-    have h₁ := hmid p.1 (p.2 + 2)
-    have h₂ := hmid p.1 (p.2 + 1)
-    simp only [(e p.2).1, (e p.2).2.1, (e p.2).2.2.1, (e p.2).2.2.2,
-      midpoint_comm (corner (p.2 + 2)) (corner p.2), hpx] at h₁ h₂
-    rw [h₁, h₂]
-    ring
+  have hg : ∀ v ∈ vertices (n + 1), v ∉ vertices n →
+      4 * g v = ∑ y ∈ neighbors (n + 1) v, f y := fun v hv hv' ↦ by
+    rw [hstep v hv hv', card_neighbors_of_notMem_vertices_zero hv
+      fun h ↦ hv' (monotone_vertices (Nat.zero_le n) h), Nat.cast_ofNat,
+      mul_inv_cancel_left₀ four_ne_zero]
+  exact ⟨four_mul_sum_wordMap_midpoint_eq hg hx, four_mul_sum_neighbors_succ_eq hg hx⟩
 
 /-- **The recursion of the excursion.** Let `g k v` be the mean of a function `φ` of the exit point
 on the event that the walk of level `n + 1` from `v` first reaches a point of `V_n` other than `x`
@@ -146,11 +130,9 @@ private theorem excursion_recursion {n : ℕ} {x : Plane} (hx : x ∈ vertices n
   have hnbr (y : Plane) (hy : y ∈ neighbors n x) : y ∈ vertices n ∧ y ≠ x :=
     ⟨mem_vertices_of_mem_neighbors (mem_neighbors_comm.1 hy),
       fun h ↦ notMem_neighbors_self n x (h ▸ hy)⟩
-  set d : ℝ := ((neighbors n x).card : ℝ) with hd
+  set d : ℝ := ((neighbors n x).card : ℝ)
   have hd0 : d ≠ 0 := Nat.cast_ne_zero.2 (two_pos.trans_le (two_le_card_neighbors hx)).ne'
-  have hdeg : ((neighbors (n + 1) x).card : ℝ) = d := by
-    rw [Finset.card_eq_sum_ones, sum_neighbors_succ_eq_sum_wordMap_midpoint hx, hd,
-      Finset.card_eq_sum_ones, sum_neighbors_eq_sum_wordMap]
+  have hdeg : ((neighbors (n + 1) x).card : ℝ) = d := by rw [card_neighbors_succ hx]
   have hstep' (k : ℕ) := sum_midpoint_step hx fun v hv hv' ↦ hstep k v hv (.inl hv')
   have hA (k : ℕ) : d * g (k + 1) x = ∑ y ∈ neighbors (n + 1) x, g k y := by
     rw [hstep k x hx' (.inr rfl), hdeg, mul_inv_cancel_left₀ hd0]
@@ -296,6 +278,47 @@ theorem markovChainLaw_hittingAfter_vertices_sdiff_singleton_eq_add_two_and_eq
     Nat.cast_ne_zero.2 (Finset.card_ne_zero_of_mem hz)
   rw [← ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) (ENNReal.inv_ne_top.2 hcard)]
   simpa [measureReal_def] using hreal
+
+/-- **The law of an excursion as a product.** Run the walk of level `n + 1` from a vertex `x` of
+level `n` until it reaches a vertex of level `n` other than `x`. The joint law of the number of
+steps and of the vertex reached is the product of the crossing-time law `crossingLaw` and of the law
+of one step from `x` of the walk of level `n`. -/
+theorem map_hittingAfter_prodMk_exit_vertices_sdiff_singleton (hx : (x : Plane) ∈ vertices n) :
+    (markovChainLaw (Measure.dirac x) (levelNetwork (n + 1)).walk).map
+        (fun ω : ℕ → ↥(vertices (n + 1)) ↦
+          (Function.hittingAfter ω ({v | (v : Plane) ∈ vertices n} \ {x}) 0,
+            ω ((Function.hittingAfter ω ({v | (v : Plane) ∈ vertices n} \ {x}) 0).untopD 0))) =
+      (crossingLaw.map (Nat.cast : ℕ → WithTop ℕ)).prod
+        (((levelNetwork n).walk ⟨x, hx⟩).map (inclusion (vertices_subset_vertices_succ n))) := by
+  have hι := measurable_of_countable (inclusion (vertices_subset_vertices_succ n))
+  have hτ : Measurable fun ω : ℕ → ↥(vertices (n + 1)) ↦
+      Function.hittingAfter ω ({v | (v : Plane) ∈ vertices n} \ {x}) 0 :=
+    measurable_hittingAfter_coord (toFinite _).measurableSet 0
+  have hm : Measurable fun ω : ℕ → ↥(vertices (n + 1)) ↦
+      (Function.hittingAfter ω ({v | (v : Plane) ∈ vertices n} \ {x}) 0,
+        ω ((Function.hittingAfter ω ({v | (v : Plane) ∈ vertices n} \ {x}) 0).untopD 0)) :=
+    hτ.prodMk (measurable_id.eval_index ((measurable_of_countable (WithTop.untopD 0)).comp hτ))
+  -- Two probability measures are equal as soon as one is bounded by the other. The space is
+  -- countable, so it is enough to compare them at points, and the right-hand side has all its mass
+  -- at the points `(k + 2, z)`.
+  refine (Measure.eq_of_le_of_isProbabilityMeasure (Measure.le_iff_singleton.2 fun p ↦ ?_)).symm
+  obtain ⟨t, z⟩ := p
+  rw [← singleton_prod_singleton, Measure.prod_prod]
+  by_cases ht : ∃ k : ℕ, ((k + 2 : ℕ) : WithTop ℕ) = t
+  · obtain ⟨k, rfl⟩ := ht
+    have hpre : inclusion (vertices_subset_vertices_succ n) ⁻¹' {z} =
+        {y : ↥(vertices n) | (y : Plane) ∈ ({(z : Plane)} : Set Plane)} := by
+      ext y
+      simp [Subtype.ext_iff]
+    rw [Measure.map_natCast_singleton, crossingLaw_singleton_add_two, mul_comm ((3 / 4 : ℝ) ^ k),
+      Measure.map_apply hι (measurableSet_singleton z), hpre,
+      ← markovChainLaw_hittingAfter_vertices_sdiff_singleton_eq_add_two_and_mem hx,
+      Measure.map_apply hm .of_discrete]
+    refine measure_mono fun ω hω ↦ ?_
+    simp only [mem_preimage, mem_prod, mem_singleton_iff]
+    exact ⟨hω.1, by rw [hω.1, Nat.cast_withTop, WithTop.untopD_coe]; exact Subtype.ext hω.2⟩
+  · rw [map_natCast_crossingLaw_singleton_eq_zero (not_exists.1 ht), zero_mul]
+    exact zero_le
 
 private theorem measurableSet_hittingAfter_eq_and_mem (B : Set Plane) (k : ℕ) :
     MeasurableSet {ω : ℕ → ↥(vertices (n + 1)) |

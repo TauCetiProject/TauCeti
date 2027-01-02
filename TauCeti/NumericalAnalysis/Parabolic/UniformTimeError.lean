@@ -33,8 +33,8 @@ Neither symmetry nor finite dimension nor completeness is needed.
 
 * `exists_norm_dgPoly_add_norm_le`: stability of a step `U`, bounding both `U` and `k A U`
   uniformly in time, in `A` and in `k`.
-* `exists_dgStep_norm_error_le`: the error of one step from an arbitrary initial value.
-* `exists_dg_norm_error_le`: the error of a DG solution between two nodes.
+* `exists_norm_dgPoly_sub_le`: the error of one step from an arbitrary initial value.
+* `exists_norm_dgPoly_sub_le_of_isDGSolution`: the error of a DG solution between two nodes.
 
 ## Implementation notes
 
@@ -391,7 +391,7 @@ operator, `0 ≤ ⟪A y, y⟫`, on a real inner product space, and let `u` solve
 `[a, a + k]`, with `k ≥ 0`, `u` of class `C^q` at every point of `[a, a + k]` and `‖u^(q)‖ ≤ M`
 there. Then the DG step `U` from `x` satisfies `‖U - u‖ ≤ C (‖x - u a‖ + k ^ q M)` on
 `[a, a + k]`. No smoothness of `u` away from this interval is assumed. -/
-theorem exists_dgStep_norm_error_le (q : ℕ) :
+theorem exists_norm_dgPoly_sub_le (q : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (S : Type*) [NormedAddCommGroup S] [InnerProductSpace ℝ S]
       (A : S →L[ℝ] S), (∀ y, 0 ≤ ⟪A y, y⟫_ℝ) → ∀ a k : ℝ, 0 ≤ k →
       ∀ f u : ℝ → S, (∀ t ∈ Icc a (a + k), ContDiffAt ℝ q u t) →
@@ -448,7 +448,7 @@ operator on a real inner product space, `U` a DG solution with uniform step `k �
 `Jₙ` with `‖u^(q)‖ ≤ M` there. Then `‖U - u‖ ≤ C (‖Uⁿ - u (n k)‖ + k ^ q M)` on `Jₙ`, where `Uⁿ` is
 the nodal value at the left end of `Jₙ`. The nodal error at the right end is not needed, and `u` may
 be singular at earlier or later times. -/
-theorem exists_dg_norm_error_le (q : ℕ) :
+theorem exists_norm_dgPoly_sub_le_of_isDGSolution (q : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (S : Type*) [NormedAddCommGroup S] [InnerProductSpace ℝ S]
       (A : S →L[ℝ] S), (∀ y, 0 ≤ ⟪A y, y⟫_ℝ) → ∀ k : ℝ, 0 ≤ k →
       ∀ (f u : ℝ → S) (x : S) (c : ℕ → Fin q → S), IsDGSolution A k f x c →
@@ -457,7 +457,7 @@ theorem exists_dg_norm_error_le (q : ℕ) :
       ∀ M : ℝ, (∀ t ∈ Icc (n * k) ((n + 1) * k), ‖iteratedDeriv q u t‖ ≤ M) →
       ∀ τ ∈ Icc (0 : ℝ) 1,
         ‖dgPoly (c n) τ - u ((n + τ) * k)‖ ≤ C * (‖dgNodal x c n - u (n * k)‖ + k ^ q * M) := by
-  obtain ⟨C, hC, h⟩ := exists_dgStep_norm_error_le q
+  obtain ⟨C, hC, h⟩ := exists_norm_dgPoly_sub_le q
   refine ⟨C, hC, fun S _ _ A hA k hk f u x c hc n hu heq M hM τ hτ ↦ ?_⟩
   have htime (s : ℝ) : (n : ℝ) * k + k * s = (n + s) * k := by ring
   have hend : ((n : ℝ) + 1) * k = n * k + k := by ring

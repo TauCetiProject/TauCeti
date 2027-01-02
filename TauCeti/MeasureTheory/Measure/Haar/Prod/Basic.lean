@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # The canonical measure on a product of groups is a Haar measure
@@ -21,6 +22,13 @@ to be translation invariant.
 Invariance under inversion or negation passes to arbitrary product measures. The instances
 `TauCeti.isInvInvariant_volume_prod` and `TauCeti.isNegInvariant_volume_prod` specialize this
 to the canonical measure.
+
+Inverting the second coordinate preserves `μ.prod ν` as soon as `ν` is inversion invariant
+(`TauCeti.measurePreserving_prodMap_id_inv`). If moreover both measures are s-finite, the map
+`(x, y) ↦ (y⁻¹, x)` sends `μ.prod ν` to `ν.prod μ`
+(`TauCeti.measurePreserving_prodMap_inv_id_comp_swap`). The additive versions are
+`TauCeti.measurePreserving_prodMap_id_neg` and, for the quarter turn `(x, y) ↦ (-y, x)`,
+`TauCeti.measurePreserving_prodMap_neg_id_comp_swap`.
 -/
 
 public section
@@ -65,6 +73,30 @@ instance isInvInvariant_volume_prod {G H : Type*} [Inv G] [MeasureSpace G] [Meas
     (volume : Measure (G × H)).IsInvInvariant := by
   rw [volume_eq_prod]
   infer_instance
+
+section Inv
+
+variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α} {ν : Measure β}
+  [Inv β] [MeasurableInv β] [ν.IsInvInvariant]
+
+/-- Inverting the second coordinate, `(x, y) ↦ (x, y⁻¹)`, preserves `μ.prod ν` when `ν` is
+inversion invariant. No finiteness assumption is needed. -/
+@[to_additive measurePreserving_prodMap_id_neg /-- Negating the second coordinate,
+`(x, y) ↦ (x, -y)`, preserves `μ.prod ν` when `ν` is negation invariant. No finiteness assumption
+is needed. -/]
+theorem measurePreserving_prodMap_id_inv :
+    MeasurePreserving (Prod.map id Inv.inv : α × β → α × β) (μ.prod ν) (μ.prod ν) :=
+  (MeasurePreserving.id μ).prodMap_of_sfinite_imp (measurePreserving_inv ν) id
+
+/-- The map `(x, y) ↦ (y⁻¹, x)` sends `μ.prod ν` to `ν.prod μ` when `ν` is inversion invariant
+and both measures are s-finite. -/
+@[to_additive measurePreserving_prodMap_neg_id_comp_swap /-- The quarter turn `(x, y) ↦ (-y, x)`
+sends `μ.prod ν` to `ν.prod μ` when `ν` is negation invariant and both measures are s-finite. -/]
+theorem measurePreserving_prodMap_inv_id_comp_swap [SFinite μ] [SFinite ν] :
+    MeasurePreserving (Prod.map Inv.inv id ∘ Prod.swap : α × β → β × α) (μ.prod ν) (ν.prod μ) :=
+  ((measurePreserving_inv ν).prod (MeasurePreserving.id μ)).comp measurePreserving_swap
+
+end Inv
 
 end TauCeti
 

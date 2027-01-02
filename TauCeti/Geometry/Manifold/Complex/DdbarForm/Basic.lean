@@ -39,6 +39,8 @@ expression is alternating for every `u`, and it is `2·Im L_u(x)(v, w)` as soon 
   `(i∂∂bar u)(v, J w) + i·(i∂∂bar u)(v, w)` of `i∂∂bar u` is `2·L_u`.
 * `TauCeti.ddbarForm_apply_of_mem_maximalAtlas`: `i∂∂bar u` may be computed in any holomorphic
   chart.
+* `TauCeti.ddbarForm_comp_apply`: `i∂∂bar (u ∘ g)` is the pullback of `i∂∂bar u` for holomorphic
+  `g`.
 * `TauCeti.isSmoothForm_ddbarForm`: for `C²` `u`, the form `i∂∂bar u` is continuous.
 * `TauCeti.ddbarForm_const`, `TauCeti.ddbarForm_add`, `TauCeti.ddbarForm_neg`,
   `TauCeti.ddbarForm_smul`: `i∂∂bar c = 0` and `i∂∂bar` is real linear on `C²` functions.
@@ -157,6 +159,19 @@ theorem ddbarForm_smul (a : ℝ) (u : M → ℝ) : ddbarForm E (a • u) = a •
   funext x
   rw [Pi.smul_apply, ddbarForm_def, ddbarForm_def, Pi.smul_comp, imLeviFormCLM_smul]
   exact map_smul _ _ _
+
+/-! ### Pullback by holomorphic maps -/
+
+/-- **`i∂∂bar (u ∘ g) = g^* i∂∂bar u`** for `g` complex `C²` at `x` and `u` real `C²` at `g x`. -/
+theorem ddbarForm_comp_apply {F N : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+    [TopologicalSpace N] [ChartedSpace F N] {g : M → N} {u : N → ℝ}
+    (hu : ContMDiffAt 𝓘(ℝ, F) 𝓘(ℝ) 2 u (g x)) (hg : ContMDiffAt 𝓘(ℂ, E) 𝓘(ℂ, F) 2 g x)
+    (v w : E) :
+    ddbarForm E (u ∘ g) x ![v, w] =
+      ddbarForm F u (g x) ![mfderiv 𝓘(ℂ, E) 𝓘(ℂ, F) g x v, mfderiv 𝓘(ℂ, E) 𝓘(ℂ, F) g x w] := by
+  -- The vectors on the right are tangent vectors at `g x`, elements of the model space `F`.
+  rw [ddbarForm_apply_vecCons, manifoldLeviForm_comp_apply hu hg, manifoldLeviForm_comp_apply hu hg]
+  exact (ddbarForm_apply_vecCons u (g x) _ _).symm
 
 /-! ### Charts and continuity -/
 

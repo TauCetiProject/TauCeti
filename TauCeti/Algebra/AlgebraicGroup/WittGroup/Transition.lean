@@ -123,7 +123,7 @@ private theorem map_comp_comul_truncationAlgHom (h : n ≤ m) :
         (Bialgebra.comulAlgHom R (coordinateHopfAlgebra p n R)) =
       (Bialgebra.comulAlgHom R (coordinateHopfAlgebra p m R)).comp
         (truncationAlgHom p R h) :=
-  map_comp_comulAlgHom_of_coeff_add p n R _ fun i ↦ by
+  (map_comp_comulAlgHom_iff_coeff_add p n R _).2 fun i ↦ by
     simp only [truncationAlgHom_X, Bialgebra.comulAlgHom_apply, coordinateHopfAlgebra_comul_X]
     rw [← TruncatedWittVector.coeff_truncate h, map_add]
     congr 2 <;> ext j <;> simp
@@ -229,7 +229,7 @@ private theorem map_comp_comul_iterateVerschiebungAlgHom :
         (Bialgebra.comulAlgHom R (coordinateHopfAlgebra p (n + k) R)) =
       (Bialgebra.comulAlgHom R (coordinateHopfAlgebra p n R)).comp
         (iterateVerschiebungAlgHom p R n k) :=
-  map_comp_comulAlgHom_of_coeff_add p (n + k) R _ fun j ↦ by
+  (map_comp_comulAlgHom_iff_coeff_add p (n + k) R _).2 fun j ↦ by
     -- The images of the coordinates of `W_{n+k}` are the iterated Verschiebung of the
     -- coordinates of `W_n`, so the sum of the two Witt vectors they form is the iterated
     -- Verschiebung of the sum of the two generic Witt vectors of the tensor square of `W_n`.

@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Pseudofunctor
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback
 
 import Mathlib.CategoryTheory.Adjunction.Mates
+import TauCeti.AlgebraicGeometry.Sites.Etale.Covering
 import TauCeti.CategoryTheory.Adjunction.Unique
 
 /-!
@@ -27,6 +29,9 @@ isomorphism between the two composites without any adjointness hypotheses
 whenever the latter is defined (`smallEtalePushforwardCompPullbackIsoOfIsPullback_hom_eq`). In
 particular the base-change map is an isomorphism
 (`isIso_smallEtalePushforwardBaseChangeMap_of_isPullback`).
+
+If the images of `p` and of the étale morphism `j` are disjoint, the fibre product is empty, so
+`j^* p_* = 0` (`isZero_smallEtalePullback_smallEtalePushforward_obj`).
 
 For successive base changes, `smallEtalePushforwardBaseChangeMap_paste` identifies the comparison
 for the composite with the whiskered comparisons for the two squares. Consequently
@@ -59,6 +64,12 @@ def smallEtalePushforwardBaseChangeMap (h : f' ≫ g = g' ≫ f) :
       g'.smallEtalePullback A ⋙ f'.smallEtalePushforward A :=
   mateEquiv (f.smallEtaleAdjunction A) (f'.smallEtaleAdjunction A)
     (f.smallEtalePullbackSquareIso g f' g' A h).hom
+
+/-- The ordinary base-change map is the mate of the inverse-image square comparison. -/
+theorem smallEtalePushforwardBaseChangeMap_def (h : f' ≫ g = g' ≫ f) :
+    f.smallEtalePushforwardBaseChangeMap g f' g' A h =
+      mateEquiv (f.smallEtaleAdjunction A) (f'.smallEtaleAdjunction A)
+        (f.smallEtalePullbackSquareIso g f' g' A h).hom := (rfl)
 
 /-- Under the lower adjunction, the base-change map is the pullback square
 comparison followed by the inverse image of the upper counit. -/
@@ -301,6 +312,26 @@ theorem isIso_smallEtalePushforwardBaseChangeMap_of_isPullback (sq : IsPullback 
   infer_instance
 
 end Etale
+
+section Vanishing
+
+open Limits
+
+variable {A : Type*} [Category* A] [HasZeroMorphisms A]
+
+/-- If the images of `i` and of the étale morphism `j` are disjoint, then `j^* i_* = 0`. -/
+theorem isZero_smallEtalePullback_smallEtalePushforward_obj {U X Z : Scheme.{u}} (j : U ⟶ X)
+    (i : Z ⟶ X) [Etale j] (hij : Disjoint (Set.range i) (Set.range j))
+    (F : Sheaf (smallEtaleTopology Z) A) :
+    IsZero ((j.smallEtalePullback A).obj ((i.smallEtalePushforward A).obj F)) := by
+  let P : Scheme.{u} := pullback j i
+  have : IsEmpty P := Scheme.isEmpty_pullback j i hij.symm
+  have h : IsZero (((pullback.snd j i).smallEtalePullback A).obj F) :=
+    isZero_sheaf_smallEtaleTopology_of_isEmpty (S := P) _
+  exact (((pullback.fst j i).smallEtalePushforward A).map_isZero h).of_iso
+    ((smallEtalePushforwardCompPullbackIsoOfIsPullback (IsPullback.of_hasPullback j i) A).app F)
+
+end Vanishing
 
 section Pasting
 

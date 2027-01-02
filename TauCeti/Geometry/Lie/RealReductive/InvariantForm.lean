@@ -7,8 +7,11 @@ module
 
 public import TauCeti.Geometry.Lie.RealReductive.Basic
 public import TauCeti.Geometry.Lie.Adjoint.InvariantForm
+public import Mathlib.Algebra.Lie.Killing
 import TauCeti.Geometry.Lie.Adjoint.LieMap
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.PosDef
+import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
 
 /-!
 # Reductive Cartan data
@@ -36,6 +39,10 @@ these conditions. The form `B_θ` is an instance of `LieEquiv.twistedForm`.
 ## Main definitions
 
 * `TauCeti.Lie.ReductiveCartanDatum`: a Cartan involution datum with a compatible form `B`.
+* `TauCeti.Lie.ReductiveCartanDatum.ofKillingForm`: the datum given by the Killing form, if the Lie
+  algebra is semisimple.
+* `TauCeti.Lie.ReductiveCartanDatum.orthogonalProjectionOnto`: the orthogonal projection of `𝔤` onto
+  a subspace of `𝔭`, for the form `B`.
 * `TauCeti.Lie.ReductiveCartanDatum.innerForm`: the form `B_θ (X, Y) = -B (X, dθ Y)`.
 
 ## Main results
@@ -44,8 +51,13 @@ these conditions. The form `B_θ` is an instance of `LieEquiv.twistedForm`.
   `TauCeti.Lie.ReductiveCartanDatum.posDef_innerForm`: `B_θ` is an inner product.
 * `TauCeti.Lie.ReductiveCartanDatum.innerForm_Ad_of_mem_fixedSubgroup`: `B_θ` is invariant under
   `Ad k` for `k` in the fixed subgroup of `θ`.
+* `TauCeti.Lie.ReductiveCartanDatum.orthogonal_fixedSubalgebra_eq_cartanP`: `𝔭` is the orthogonal
+  complement of `𝔨` for `B`.
 * `TauCeti.Lie.ReductiveCartanDatum.posDef_form_restrict`: `B` is an inner product on every subspace
   of `𝔭`.
+* `TauCeti.Lie.ReductiveCartanDatum.form_cartanPProjection` and
+  `TauCeti.Lie.ReductiveCartanDatum.form_orthogonalProjectionOnto`: the projections of `𝔤` onto `𝔭`
+  and onto a subspace of `𝔭` do not change the values of `B` against vectors of these subspaces.
 * `TauCeti.Lie.ReductiveCartanDatum.lieInvariant_form`: `B` is invariant under `ad`.
 * `TauCeti.Lie.ReductiveCartanDatum.ad_mem_selfAdjointSubmodule_innerForm` and
   `TauCeti.Lie.ReductiveCartanDatum.ad_mem_skewAdjointSubmodule_innerForm`: `ad X` is symmetric for
@@ -114,6 +126,35 @@ theorem ext {D D' : ReductiveCartanDatum I G}
   cases hB
   rfl
 
+/-- **The Killing form as a compatible form**: a Cartan involution datum of a Lie group with
+semisimple Lie algebra, together with the Killing form, is a reductive Cartan datum. It is an
+abbreviation so that the spaces attached to it, such as `G ⧸ K`, are those of `D`. -/
+abbrev ofKillingForm [LieAlgebra.IsSemisimple ℝ (LeftInvariantDerivation I G)]
+    (D : CartanInvolution I G) : ReductiveCartanDatum I G where
+  toCartanInvolution := D
+  form := killingForm ℝ (LeftInvariantDerivation I G)
+  isSymm_form := ⟨LieModule.traceForm_comm ℝ _ _⟩
+  form_Ad g := LieAlgebra.killingForm_of_equiv_apply (Ad (I := I) g)
+  form_differential := LieAlgebra.killingForm_of_equiv_apply D.differential
+  form_apply_self_neg_of_mem_fixedSubalgebra :=
+    D.isCartanInvolution_differential.killingForm_apply_self_neg_of_mem_fixedSubalgebra
+  form_apply_self_pos_of_mem_cartanP :=
+    D.isCartanInvolution_differential.killingForm_apply_self_pos_of_mem_cartanP
+
+/-- Forgetting the Killing form gives the Cartan involution datum. -/
+@[simp]
+theorem toCartanInvolution_ofKillingForm
+    [LieAlgebra.IsSemisimple ℝ (LeftInvariantDerivation I G)] (D : CartanInvolution I G) :
+    (ofKillingForm D).toCartanInvolution = D :=
+  (rfl)
+
+/-- The form of `ofKillingForm` is the Killing form. -/
+@[simp]
+theorem form_ofKillingForm [LieAlgebra.IsSemisimple ℝ (LeftInvariantDerivation I G)]
+    (D : CartanInvolution I G) :
+    (ofKillingForm D).form = killingForm ℝ (LeftInvariantDerivation I G) :=
+  (rfl)
+
 /-- `𝔨` and `𝔭` are orthogonal for `B`. -/
 theorem form_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP {X Y : LeftInvariantDerivation I G}
     (hX : X ∈ D.differential.toLieHom.fixedSubalgebra) (hY : Y ∈ D.differential.cartanP) :
@@ -121,11 +162,86 @@ theorem form_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP {X Y : LeftInvariantD
   LieEquiv.bilinForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP
     (two_ne_zero.isUnit.isSMulRegular ℝ) D.form_differential hX hY
 
+/-- **`𝔭` is the orthogonal complement of `𝔨` for `B`.** -/
+theorem orthogonal_fixedSubalgebra_eq_cartanP :
+    D.form.orthogonal D.differential.toLieHom.fixedSubalgebra.toSubmodule =
+      D.differential.cartanP :=
+  D.differential.orthogonal_fixedSubalgebra_eq_cartanP two_ne_zero.isUnit D.involutive_differential
+    D.form_differential fun X hX h ↦ by_contra fun h0 ↦
+      (D.form_apply_self_neg_of_mem_fixedSubalgebra hX h0).ne (h X hX)
+
 /-- `B` is positive definite on every subspace of `𝔭`, for instance on a maximal abelian one. -/
 theorem posDef_form_restrict {𝔞 : Submodule ℝ (LeftInvariantDerivation I G)}
     (h𝔞 : 𝔞 ≤ D.differential.cartanP) : (D.form.restrict 𝔞).toQuadraticMap.PosDef :=
   (LinearMap.BilinForm.posDef_toQuadraticMap_iff _).2 fun X hX ↦
     D.form_apply_self_pos_of_mem_cartanP (h𝔞 X.property) (Submodule.coe_eq_zero.not.2 hX)
+
+/-! ### Projections onto `𝔭` and its subspaces -/
+
+/-- The projection `π X` of `X` onto `𝔭` along `𝔨` satisfies `B (π X, Y) = B (X, Y)` for `Y` in
+`𝔭`. -/
+theorem form_cartanPProjection (X : LeftInvariantDerivation I G) {Y : LeftInvariantDerivation I G}
+    (hY : Y ∈ D.differential.cartanP) :
+    D.form (D.differential.cartanPProjection two_ne_zero.isUnit D.involutive_differential X) Y =
+      D.form X Y :=
+  LieEquiv.bilinForm_cartanPProjection _ _ D.form_differential X hY
+
+section OrthogonalProjection
+
+variable {𝔞 : Submodule ℝ (LeftInvariantDerivation I G)} (h𝔞 : 𝔞 ≤ D.differential.cartanP)
+
+include h𝔞 in
+/-- A subspace `𝔞` of `𝔭` is complementary to its orthogonal for `B`, since `B` is positive definite
+on `𝔞`. -/
+theorem isCompl_orthogonal_form : IsCompl 𝔞 (D.form.orthogonal 𝔞) :=
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
+    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
+  LinearMap.BilinForm.isCompl_orthogonal_of_restrict_nondegenerate D.isSymm_form.isRefl
+    (LinearMap.BilinForm.nondegenerate_of_anisotropic _ (D.posDef_form_restrict h𝔞).anisotropic)
+
+/-- The orthogonal projection of `𝔤` onto a subspace `𝔞` of `𝔭`, for the form `B` of a reductive
+Cartan datum. It exists because `B` is positive definite on `𝔭`. -/
+def orthogonalProjectionOnto : LeftInvariantDerivation I G →ₗ[ℝ] 𝔞 :=
+  𝔞.projectionOnto (D.form.orthogonal 𝔞) (D.isCompl_orthogonal_form h𝔞)
+
+/-- `TauCeti.Lie.ReductiveCartanDatum.orthogonalProjectionOnto` is `Submodule.projectionOnto` for
+the decomposition of `𝔤` into `𝔞` and its orthogonal. -/
+theorem orthogonalProjectionOnto_def :
+    D.orthogonalProjectionOnto h𝔞 =
+      𝔞.projectionOnto (D.form.orthogonal 𝔞) (D.isCompl_orthogonal_form h𝔞) :=
+  (rfl)
+
+/-- The orthogonal projection onto `𝔞` is the identity on `𝔞`. -/
+@[simp]
+theorem orthogonalProjectionOnto_apply_coe (X : 𝔞) : D.orthogonalProjectionOnto h𝔞 X = X := by
+  rw [orthogonalProjectionOnto_def, Submodule.projectionOnto_apply_left]
+
+/-- The orthogonal projection onto `𝔞` changes a vector by an element orthogonal to `𝔞`. -/
+theorem sub_orthogonalProjectionOnto_mem_orthogonal (X : LeftInvariantDerivation I G) :
+    X - D.orthogonalProjectionOnto h𝔞 X ∈ D.form.orthogonal 𝔞 := by
+  rw [orthogonalProjectionOnto_def, ← Submodule.projection_apply]
+  exact Submodule.sub_projection_mem _ X
+
+/-- The orthogonal projection onto `𝔞` vanishes exactly on the vectors orthogonal to `𝔞`. -/
+@[simp]
+theorem orthogonalProjectionOnto_apply_eq_zero_iff {X : LeftInvariantDerivation I G} :
+    D.orthogonalProjectionOnto h𝔞 X = 0 ↔ X ∈ D.form.orthogonal 𝔞 := by
+  rw [orthogonalProjectionOnto_def, Submodule.projectionOnto_apply_eq_zero_iff]
+
+/-- The orthogonal projection `r X` of `X` onto `𝔞` satisfies `B (r X, Y) = B (X, Y)` for `Y` in
+`𝔞`. -/
+@[simp]
+theorem form_orthogonalProjectionOnto (X : LeftInvariantDerivation I G) (Y : 𝔞) :
+    D.form (D.orthogonalProjectionOnto h𝔞 X) Y = D.form X Y := by
+  rw [orthogonalProjectionOnto_def, ← Submodule.projection_apply]
+  exact D.form.flip.apply_projection_of_le_orthogonalBilin (D.isCompl_orthogonal_form h𝔞)
+    (fun _ hm n hn ↦ D.isSymm_form.isRefl _ _ (LinearMap.BilinForm.mem_orthogonal_iff.1 hm n hn))
+    Y.property X
+
+end OrthogonalProjection
+
+/-! ### Invariance under the adjoint actions -/
 
 /-- `B` is an invariant form of the adjoint representation of `G`. -/
 theorem isInvariantForm_form [T2Space G] :
@@ -182,6 +298,10 @@ theorem posDef_innerForm : D.innerForm.toQuadraticMap.PosDef :=
   LieEquiv.posDef_twistedForm D.involutive_differential D.form_differential
     (fun _ ↦ D.form_apply_self_neg_of_mem_fixedSubalgebra)
     fun _ ↦ D.form_apply_self_pos_of_mem_cartanP
+
+/-- `B_θ` is nondegenerate. -/
+theorem nondegenerate_innerForm : D.innerForm.Nondegenerate :=
+  LinearMap.BilinForm.nondegenerate_of_anisotropic _ D.posDef_innerForm.anisotropic
 
 /-- **`B` is nondegenerate.** -/
 theorem nondegenerate_form : D.form.Nondegenerate :=

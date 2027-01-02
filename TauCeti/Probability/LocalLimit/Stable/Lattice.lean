@@ -136,7 +136,7 @@ theorem _root_.MeasureTheory.TendstoInDistribution.exists_hasMaximalSpan {X : �
   have hcast : Measurable (Int.cast : ℤ → ℝ) := measurable_of_countable _
   refine Measure.exists_hasMaximalSpan_iff_not_isDegenerate.2 fun hdeg ↦
     hconv.not_isDegenerate_map (fun i ↦ (hident i).comp hcast) hν ?_
-  exact AEMeasurable.map_map_of_aemeasurable hcast.aemeasurable hX ▸ hdeg.map hcast.aemeasurable
+  exact AEMeasurable.map_map_of_aemeasurable hcast.aemeasurable hX ▸ hdeg.map (Int.cast : ℤ → ℝ)
 
 /-- **The lattice local limit theorem for real summands in a stable domain of attraction.** Let
 `X 0, X 1, …` be independent identically distributed real random variables whose law is carried by

@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Module.GradedModule.Internal
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
 import TauCeti.LinearAlgebra.LinearIndependent.DividedPowerWord
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Constructions
+import TauCeti.LinearAlgebra.Span.Semilinear
 import TauCeti.LinearAlgebra.Span.UnitsSMul
 import TauCeti.Order.CompactlyGenerated
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.DividedPowerCommutation
@@ -38,7 +39,8 @@ A vector of `V_A(λ)` has weight `ν` exactly when every `K_y ∈ U_A` acts on i
 
 For every `v`, `V_A(λ) = U_A^- · v_λ` (`mem_weylLattice_iff_negative`): the span of the vectors
 `F_(i₁)^(n₁) ⋯ F_(iₖ)^(nₖ) v_λ` is stable under the generators of `U_A`, by Lusztig's formula for
-`Eᵢ^(a) Fᵢ^(b)`.
+`Eᵢ^(a) Fᵢ^(b)`. So the `A`-linear map `U_A^- → V_A(λ)`, `x ↦ x v_λ` (`negativeOrbit`), is
+surjective (`negativeOrbit_surjective`).
 
 When `v` is not a root of unity:
 
@@ -59,7 +61,10 @@ The words `f_(i₁)^(n₁) ⋯ f_(iₖ)^(nₖ)` in the divided powers of Kashiwa
 applied to `v_λ`, span `V_A(λ)` over `A` for every `v`
 (`restrictScalars_weylLattice_eq_span_normalizedF`). When `v` is not a root of unity, those with
 every `nⱼ > 0` which lower weights by `λ - μ` span `V_A(λ)_μ`
-(`weylLatticeWeight_eq_span_normalizedF`).
+(`weylLatticeWeight_eq_span_normalizedF`). So let `g : V(λ) → V(μ)` be semilinear along an
+endomorphism `σ` of `K` and along an endomorphism `τ` of `U_v`. Then `g` maps `V_A(λ)` into `V_A(μ)`
+if `σ` preserves the image of `A` in `K`, `g` maps `v_λ` into `V_A(μ)` and `τ` maps the `fᵢ^(n)`
+into `U_A` (`map_mem_weylLattice`).
 
 For every `v`, the highest vector `weylLatticeHighestVector` of `V_A(λ)` is killed by `Eᵢ^(r)` for
 `r > 0` and by `Fᵢ^(n)` for `n > max(⟨λ, hᵢ⟩, 0)`
@@ -111,6 +116,12 @@ local notation "v" => laurentParameter K
 local notation "U" => QuantizedEnvelopingAlgebra D (laurentParameter K)
 
 /-! ### The lattice -/
+
+/-- The actions of `A` and `U_A` on `V(λ)` are compatible. This is stated to speed up instance
+search, which finds it only after long failed attempts and needs it for the `A`-module `V_A(λ)`. -/
+instance {lam : X} :
+    IsScalarTower ℤ[T;T⁻¹] (integralForm D K) (IrreducibleIntegrable D v lam) :=
+  inferInstance
 
 variable (D K) in
 /-- The **Weyl lattice** `V_A(λ) = U_A · v_λ` in the highest-weight module `V(λ)` over `K`, the
@@ -274,6 +285,33 @@ theorem mem_weylLattice_iff_negative {w : IrreducibleIntegrable D v lam} :
   refine Submodule.mem_map.2 ⟨_, Subalgebra.list_prod_mem _ fun x hx => ?_, rfl⟩
   obtain ⟨p, -, rfl⟩ := List.mem_map.1 hx
   exact quantumDividedPower_f_mem_integralFormNegative p.1 p.2
+
+variable (D K lam) in
+/-- The `A`-linear map `U_A^- → V_A(λ)`, `x ↦ x v_λ`. -/
+noncomputable def negativeOrbit : integralFormNegative D K →ₗ[ℤ[T;T⁻¹]] weylLattice D K lam :=
+  (Subalgebra.inclusion (integralFormNegative_le_integralForm D K)).toLinearMap.smulRight
+    (weylLatticeHighestVector D K lam)
+
+@[simp]
+theorem negativeOrbit_apply (x : integralFormNegative D K) :
+    negativeOrbit D K lam x =
+      Subalgebra.inclusion (integralFormNegative_le_integralForm D K) x •
+        weylLatticeHighestVector D K lam := by
+  simp [negativeOrbit]
+
+/-- The value of `negativeOrbit` at `x`, as an element of `V(λ)`, is `x v_λ`. -/
+theorem coe_negativeOrbit (x : integralFormNegative D K) :
+    (negativeOrbit D K lam x : IrreducibleIntegrable D v lam) =
+      (x : U) • highestVector D v lam := by
+  rw [negativeOrbit_apply, Submodule.coe_smul, coe_weylLatticeHighestVector, Subalgebra.smul_def,
+    Subalgebra.coe_inclusion]
+
+variable (D K lam) in
+/-- The map `U_A^- → V_A(λ)`, `x ↦ x v_λ`, is surjective, for every `v`. -/
+theorem negativeOrbit_surjective : Function.Surjective (negativeOrbit D K lam) := by
+  intro w
+  obtain ⟨x, hx, h⟩ := mem_weylLattice_iff_negative.1 w.property
+  exact ⟨⟨x, hx⟩, Subtype.ext ((coe_negativeOrbit _).trans h)⟩
 
 /-- An `A`-submodule of `V(λ)` containing the vectors `F_(i₁)^(n₁) ⋯ F_(iₖ)^(nₖ) v_λ` with `nⱼ > 0`
 contains `V_A(λ)`. -/
@@ -497,6 +535,26 @@ theorem restrictScalars_weylLattice_eq_span_normalizedF :
   refine smul_mem_weylLattice (list_prod_mem fun x hx => ?_) highestVector_mem_weylLattice
   obtain ⟨p, -, rfl⟩ := List.mem_map.1 hx
   exact quantumDividedPower_f_mem_integralForm p.1 p.2
+
+/-- Let `g : V(λ) → V(μ)` be semilinear along `σ : K → K`, where `σ` preserves the image of
+`A = ℤ[v, v⁻¹]`, and along `τ : U → U`. If `g` maps the highest vector into `V_A(μ)` and `τ` maps
+the `fᵢ^(n)` into `U_A`, then `g` maps `V_A(λ)` into `V_A(μ)`. -/
+theorem map_mem_weylLattice {mu : X} {σ : K →+* K}
+    (hσ : ∀ a, σ (algebraMap ℤ[T;T⁻¹] K a) ∈ (algebraMap ℤ[T;T⁻¹] K).range)
+    {τ : QuantizedEnvelopingAlgebra D v →+* QuantizedEnvelopingAlgebra D v}
+    (g : IrreducibleIntegrable D v lam →ₛₗ[σ] IrreducibleIntegrable D v mu)
+    (hτ : ∀ x w, g (x • w) = τ x • g w) (hu : g (highestVector D v lam) ∈ weylLattice D K mu)
+    (hf : ∀ i n, τ (quantumDividedPower (v ^ D.symmetrizer i) (normalizedF D v i) n) ∈
+      integralForm D K) {w : IrreducibleIntegrable D v lam} (hw : w ∈ weylLattice D K lam) :
+    g w ∈ weylLattice D K mu := by
+  rw [← Submodule.restrictScalars_mem ℤ[T;T⁻¹],
+    restrictScalars_weylLattice_eq_span_normalizedF] at hw
+  refine g.map_mem_of_mem_span (p := (weylLattice D K mu).restrictScalars ℤ[T;T⁻¹]) hσ ?_ hw
+  rintro _ ⟨l, rfl⟩
+  rw [hτ, map_list_prod, List.map_map, Submodule.restrictScalars_mem]
+  refine smul_mem_weylLattice (list_prod_mem fun x hx => ?_) hu
+  obtain ⟨p, -, rfl⟩ := List.mem_map.1 hx
+  exact hf p.1 p.2
 
 /-! ### The weight grading -/
 
@@ -964,7 +1022,7 @@ example :
   intro D₁
   have hv := isGenericQuantumParameter_laurentParameter K
   have h := e_smul_quantumDividedPower_f_succ_smul_highestVector (D := D₁) (lam := LinearMap.id)
-    () (quantumFactorial_ne_zero (hv.pow (D₁.symmetrizer_pos ())) (0 + 1))
+    () (j := 0) (quantumInteger_ne_zero (hv.pow (D₁.symmetrizer_pos ())) (by omega))
   have hc : D₁.coweight LinearMap.id () = 1 := by simp [D₁, CartanDatum.coweight_def]
   have hs : D₁.symmetrizer () = 1 := CartanDatum.rankOne_symmetrizer _ _ _ _
   simpa [hc, hs, quantumInteger_one hv.sub_inv_ne_zero] using h
@@ -979,7 +1037,8 @@ example :
   intro D₁ b
   have hv := isGenericQuantumParameter_laurentParameter K
   have h (j : ℕ) := e_smul_quantumDividedPower_f_succ_smul_highestVector (D := D₁)
-    (lam := 2 • LinearMap.id) () (quantumFactorial_ne_zero (hv.pow (D₁.symmetrizer_pos ())) (j + 1))
+    (lam := 2 • LinearMap.id) () (j := j)
+    (quantumInteger_ne_zero (hv.pow (D₁.symmetrizer_pos ())) (by omega))
   have hc : D₁.coweight (2 • LinearMap.id) () = 2 := by simp [D₁, CartanDatum.coweight_def]
   have hs : D₁.symmetrizer () = 1 := CartanDatum.rankOne_symmetrizer _ _ _ _
   simp only [hc, hs, pow_one] at h

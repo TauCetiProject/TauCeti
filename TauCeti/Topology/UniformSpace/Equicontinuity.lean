@@ -45,17 +45,21 @@ composing every member of a uniformly equicontinuous family on the left with one
 continuous map keeps it uniformly equicontinuous
 (`UniformContinuous.comp_uniformEquicontinuous`). So does replacing the members outside a set of
 indices by the constant map `1` or `0` (`UniformEquicontinuous.mulIndicator`,
-`UniformEquicontinuous.indicator`).
+`UniformEquicontinuous.indicator`). Uniform equicontinuity on a set depends only on the values of
+the members on that set (`UniformEquicontinuousOn.congr`).
 
 An equicontinuous family `F t` whose values `F t x` depend continuously on `t` is jointly
 continuous in `t` and `x` (`Equicontinuous.continuousOn_uncurry`).
 
 Finally, uniform equicontinuity on a totally bounded set `s` (even restricted to a filter member
 `S ∈ l`) upgrades pointwise convergence on `s` to uniform convergence on `s`
-(`TauCeti.tendstoUniformlyOn_of_uniformEquicontinuousOn`). Conversely, a family that converges
-uniformly on `s` to a map uniformly continuous on `s` is asymptotically uniformly equicontinuous on
-`s`: for every entourage of the target, some entourage of the source works eventually along the
-filter (`TendstoUniformlyOn.exists_eventually_forall_mem_uniformity`).
+(`TauCeti.tendstoUniformlyOn_of_uniformEquicontinuousOn`). Along an ultrafilter, no pointwise limit
+needs to be known: it suffices that the values at each point eventually lie in a compact set, which
+is a form of the Arzelà–Ascoli theorem
+(`TauCeti.exists_tendstoUniformlyOn_of_uniformEquicontinuousOn`). Conversely, a family that
+converges uniformly on `s` to a map uniformly continuous on `s` is asymptotically uniformly
+equicontinuous on `s`: for every entourage of the target, some entourage of the source works
+eventually along the filter (`TendstoUniformlyOn.exists_eventually_forall_mem_uniformity`).
 -/
 
 public section
@@ -119,6 +123,15 @@ theorem UniformContinuous.comp_uniformEquicontinuous {β γ : Type*} [UniformSpa
     [UniformSpace γ] {g : α → γ} (hg : UniformContinuous g) {F : ι → β → α}
     (hF : UniformEquicontinuous F) : UniformEquicontinuous fun i ↦ g ∘ F i :=
   fun _ hU ↦ hF _ (hg hU)
+
+/-- Uniform equicontinuity on a set depends only on the values of the members on that set. -/
+theorem UniformEquicontinuousOn.congr {β : Type*} [UniformSpace β] {F F' : ι → β → α} {S : Set β}
+    (hF : UniformEquicontinuousOn F S) (h : ∀ i, EqOn (F i) (F' i) S) :
+    UniformEquicontinuousOn F' S := by
+  intro U hU
+  filter_upwards [hF U hU, mem_inf_of_right (mem_principal_self (S ×ˢ S))] with xy hxy hS i
+  rw [← h i hS.1, ← h i hS.2]
+  exact hxy i
 
 /-- If the members `F i` with `i ∈ s` are uniformly equicontinuous, so is the whole family with the
 other members replaced by the constant map `1`. -/
@@ -235,6 +248,21 @@ theorem tendstoUniformlyOn_of_uniformEquicontinuousOn {ι β α : Type*} [Unifor
   have h2 : (f y, F i y) ∈ V := hicov y hyt
   have h3 : (F i y, F i x) ∈ V := (hxy.2 ⟨hts hyt, hx⟩).2 ⟨i, hiS⟩
   exact hVU ⟨_, ⟨_, h1, h2⟩, h3⟩
+
+/-- **Arzelà–Ascoli along an ultrafilter.** Suppose that a family `F : ι → β → α` between uniform
+spaces restricts on a set of the ultrafilter `g` to a family uniformly equicontinuous on a totally
+bounded set `s`, and that at each point of `s` its values eventually lie in a compact set. Then `F`
+converges uniformly on `s` along `g`. -/
+theorem exists_tendstoUniformlyOn_of_uniformEquicontinuousOn {ι β α : Type*} [UniformSpace β]
+    [UniformSpace α] {g : Ultrafilter ι} {F : ι → β → α} {s : Set β} {S : Set ι} (hS : S ∈ g)
+    (hF : UniformEquicontinuousOn (fun j : S ↦ F j.val) s) (hs : TotallyBounded s)
+    (hK : ∀ x ∈ s, ∃ K, IsCompact K ∧ ∀ᶠ i in (g : Filter ι), F i x ∈ K) :
+    ∃ f, TendstoUniformlyOn F f g s := by
+  refine ⟨fun x ↦ (g.map (F · x)).lim,
+    tendstoUniformlyOn_of_uniformEquicontinuousOn hS hF hs fun x hx ↦ ?_⟩
+  obtain ⟨K, hK, hFK⟩ := hK x hx
+  obtain ⟨a, -, ha⟩ := hK.ultrafilter_le_nhds' (g.map (F · x)) hFK
+  exact le_nhds_lim ⟨a, ha⟩
 
 end TauCeti
 

@@ -11,6 +11,7 @@ import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.ExtChartAt.ExtendCoordChange
 import TauCeti.Geometry.Manifold.ExtChartAt.PartialHomeomorph
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.Measure.Atlas
 import TauCeti.MeasureTheory.Function.MemLpLoc.ChangeOfVariables
 
 /-!
@@ -123,7 +124,7 @@ theorem memLpLocM_const [OpensMeasurableSpace E] [IsFiniteMeasureOnCompacts (vol
     (c : F) : MemLpLocM I p (fun _ : M ↦ c) :=
   continuous_const.memLpLocM
 
-/-! ### Independence of the Haar measure and the normed space case -/
+/-! ### Independence of the Haar measure, the normed space case and null sets -/
 
 /-- On a normed space seen as a manifold over itself, local `Lᵖ` membership is membership in the
 local `Lᵖ` class of the whole space. -/
@@ -142,6 +143,29 @@ theorem memLpLocM_iff_of_isAddHaarMeasure (ν : Measure E) [ν.IsAddHaarMeasure]
     MemLpLocM I p u ↔
       ∀ x : M, MemLpLoc p (extChartAt I x).target (u ∘ (extChartAt I x).symm) ν :=
   forall_congr' fun _ ↦ memLpLoc_iff_of_isAddHaarMeasure _ _
+
+variable [IsManifold I 1 M]
+
+/-- Changing a locally `Lᵖ` function on a null set of `M` keeps it locally `Lᵖ`. -/
+theorem MemLpLocM.congr_ae (hu : MemLpLocM I p u) (h : u =ᶠ[Manifold.ae I M] v) :
+    MemLpLocM I p v := fun x ↦
+  (hu x).congr_ae <| (ae_restrict_iff' (measurableSet_extChartAt_target x)).2 <|
+    Manifold.ae_extend_of_ae h (IsManifold.chart_mem_maximalAtlas x) volume
+
+/-- **Domination on compact sets.** Let `w` be almost everywhere strongly measurable in charts. If
+on every compact subset of `M` it is dominated almost everywhere by a multiple of the locally `Lᵖ`
+function `u`, then `w` is locally `Lᵖ`. -/
+theorem MemLpLocM.of_forall_isCompact_norm_le (hu : MemLpLocM I p u) {w : M → G}
+    (hw : ∀ x, AEStronglyMeasurable (w ∘ (extChartAt I x).symm)
+      (volume.restrict (extChartAt I x).target))
+    (h : ∀ A : Set M, IsCompact A → ∃ c : ℝ, ∀ᶠ x in Manifold.ae I M, x ∈ A → ‖w x‖ ≤ c * ‖u x‖) :
+    MemLpLocM I p w := fun x ↦ memLpLoc_iff.2 fun K hKt hK ↦ by
+  obtain ⟨c, hc⟩ := h _ (hK.image_of_continuousOn ((continuousOn_extChartAt_symm x).mono hKt))
+  refine (memLpLoc_iff.1 (hu x) K hKt hK).of_le_mul (c := c) ((hw x).mono_set hKt)
+    ((ae_restrict_iff' hK.measurableSet).2 ?_)
+  filter_upwards [Manifold.ae_extend_of_ae hc (IsManifold.chart_mem_maximalAtlas x) volume]
+    with y hy hyK
+  exact hy (hKt hyK) (mem_image_of_mem _ hyK)
 
 end Haar
 

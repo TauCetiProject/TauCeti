@@ -15,8 +15,9 @@ import TauCeti.RingTheory.PowerSeries.Derivative
 
 Over a commutative `ℚ`-algebra we use `PowerSeries.binomialPow` to define the generating
 series. The differential equation
-`(1 - 2tX + X²) F' = 2λ (t - X) F` of `F = (1 - 2tX + X²)^{-λ}` is the three-term recurrence of the
-Gegenbauer polynomials. If `2t = w + w'` with `w w' = 1`, then
+`(1 - 2tX + X²) F' = 2λ (t - X) F` of `F = (1 - 2tX + X²)^{-λ}`
+(`PowerSeries.mul_derivative_binomialPow_one_sub_C_mul_X_add_X_sq`) is the three-term recurrence of
+the Gegenbauer polynomials. If `2t = w + w'` with `w w' = 1`, then
 `1 - 2tX + X² = (1 - wX) (1 - w'X)`, and `F` is the product of two binomial series.
 
 ## Main results
@@ -55,16 +56,16 @@ theorem mk_eval_gegenbauer (lam x : R) :
       (1 - PowerSeries.C (2 * x) * PowerSeries.X + PowerSeries.X ^ 2).binomialPow (-lam) := by
   set Q : PowerSeries R := 1 - PowerSeries.C (2 * x) * PowerSeries.X + PowerSeries.X ^ 2 with hQdef
   have hQ : PowerSeries.constantCoeff Q = 1 := by simp [Q]
-  have hQ' : PowerSeries.derivative Q = -PowerSeries.C (2 * x) + 2 * PowerSeries.X := by
-    simp [Q, two_mul]
   set F := Q.binomialPow (-lam)
   -- The differential equation of `F`, with the powers of `X` on the left.
   have hode : PowerSeries.derivative F -
         PowerSeries.C (2 * x) * (PowerSeries.X * PowerSeries.derivative F) +
           PowerSeries.X * (PowerSeries.X * PowerSeries.derivative F) =
       PowerSeries.C (2 * lam * x) * F - PowerSeries.C (2 * lam) * (PowerSeries.X * F) := by
-    have h := PowerSeries.mul_derivative_binomialPow hQ (-lam)
-    rw [hQ', PowerSeries.smul_eq_C_mul] at h
+    have h : Q * PowerSeries.derivative F =
+        (2 * -lam) • ((PowerSeries.X - PowerSeries.C x) * F) :=
+      PowerSeries.mul_derivative_binomialPow_one_sub_C_mul_X_add_X_sq x (-lam)
+    rw [PowerSeries.smul_eq_C_mul] at h
     simp only [map_mul, map_neg, map_ofNat] at h hQdef ⊢
     linear_combination h - PowerSeries.derivative F * hQdef
   ext n

@@ -38,9 +38,11 @@ function `x` of the second forces `x` to have the same period
 another, the opposite endpoints also match (`Function.apply_seam_symm_of_periodic_snd`).
 
 A function with period `c` composed with the reflection `x ↦ -x` still has period `c`
-(`Function.Periodic.comp_neg`). An even function with period `2 c` is symmetric about `c`,
-`f (c - x) = f (c + x)` (`Function.Periodic.sub_eq_add_of_even`); for instance an even potential
-of period `2 c` in Hill's equation, whose solutions then reflect about `c`.
+(`Function.Periodic.comp_neg`). A function into a torsion-free additive group has antiperiod
+`0` only if it is zero (`Function.antiperiodic_zero_iff`). An even function with period `2 c` is
+symmetric about `c`, `f (c - x) = f (c + x)` (`Function.Periodic.sub_eq_add_of_even`); for
+instance an even potential of period `2 c` in Hill's equation, whose solutions then reflect about
+`c`.
 Conversely, reflection symmetry about `c` characterizes period or antiperiod `2 • c` for even
 and odd functions (`Function.Even.periodic_iff_forall_sub_eq_add`,
 `Function.Even.antiperiodic_iff_forall_sub_eq_neg_add`,
@@ -134,6 +136,13 @@ theorem periodic_of_eventually_eq {γ δ : Type*} [AddZeroClass γ] [Add δ] {u 
 theorem Periodic.comp_neg {γ : Type*} [AddCommGroup γ] {f : γ → β} {c : γ} (h : Periodic f c) :
     Periodic (fun x ↦ f (-x)) c := by
   simpa only [zero_sub] using h.const_sub 0
+
+/-- A function with antiperiod `0` into a torsion-free additive group is zero, since there the
+only element equal to its own negative is zero. -/
+theorem antiperiodic_zero_iff {γ δ : Type*} [AddZeroClass γ] [AddGroup δ] [IsAddTorsionFree δ]
+    {f : γ → δ} : Antiperiodic f 0 ↔ f = 0 :=
+  ⟨fun h ↦ funext fun x ↦ self_eq_neg.1 (by simpa only [add_zero] using h x),
+    fun h x ↦ by simp [h]⟩
 
 section Reflection
 

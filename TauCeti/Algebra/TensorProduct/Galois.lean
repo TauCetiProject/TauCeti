@@ -17,6 +17,8 @@ public import TauCeti.Algebra.GroupAction.Equiv
 public import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.Algebra.Algebra.SMulDistribClass
 import TauCeti.Algebra.TensorProduct.Ideal
+import TauCeti.LinearAlgebra.FiniteDimensional.Semilinear
+import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import TauCeti.RingTheory.IsTensorProduct.Pushout
@@ -65,6 +67,10 @@ For integral extensions, each tensor also has an open stabilizer in the Krull to
   stable under a group with fixed field `k` is the scalar extension of its intersection with the
   original space.
 * `Submodule.baseChange_comap_eq_of_forall_map_mem`: the same for the automorphism group.
+* `Submodule.baseChange_comap_eq_of_forall_algEquiv_smul_mem`: the same for a single automorphism
+  with fixed field `k`, for instance a Frobenius.
+* `Submodule.inv_smul_mem_of_forall_algEquiv_smul_mem`: a subspace of a scalar extension which an
+  automorphism maps into itself is stable under the inverse automorphism.
 * `Ideal.map_comap_includeRight_eq_of_forall_smul_mem`: a left ideal of the scalar extension of
   an algebra that is stable under a group with fixed field `k` is extended from its
   contraction.
@@ -75,8 +81,11 @@ For integral extensions, each tensor also has an open stabilizer in the Krull to
   stable ideals for any pushout `B` of `A` and `L` over `k`, in place of the tensor product.
 * `Submodule.existsUnique_baseChange_eq_iff_forall_map_mem`: the subspaces arising by scalar
   extension are exactly the stable ones, and each arises from a unique subspace.
-* `LinearMap.existsUnique_baseChange_eq_iff`: a linear map between scalar extensions descends
-  uniquely exactly when it is equivariant.
+* `LinearMap.existsUnique_baseChange_eq_iff_forall_smul`: a linear map between scalar extensions,
+  with free target, descends uniquely exactly when it commutes with a group acting on the extension
+  whose fixed scalars come from the base ring.
+* `LinearMap.existsUnique_baseChange_eq_iff`: the same for the automorphism group of a field
+  extension.
 * `AlgHom.galoisDescend`: descent of an equivariant algebra morphism.
 * `AlgHom.existsUnique_map_eq_iff`: equivariance characterizes unique descent.
 * `AlgEquiv.galoisDescend`: descent of an equivariant algebra isomorphism.
@@ -295,6 +304,53 @@ theorem baseChange_comap_eq_of_forall_smul_mem (W : Submodule L (L ⊗[k] V))
 
 end Group
 
+/-- A subspace of `L ⊗[k] V` which an automorphism `σ` of `L` over `k` maps into itself is also
+stable under `σ⁻¹`. -/
+theorem inv_smul_mem_of_forall_algEquiv_smul_mem {σ : L ≃ₐ[k] L} {W : Submodule L (L ⊗[k] V)}
+    (hW : ∀ x ∈ W, σ • x ∈ W) {x : L ⊗[k] V} (hx : x ∈ W) : σ⁻¹ • x ∈ W := by
+  -- `x` comes from `L ⊗[k] V'` for a finite-dimensional `V'`, where the preimage `W'` of `W` is
+  -- finite-dimensional, so that it contains `y` as soon as it contains `σ • y`
+  obtain ⟨V', _, hV'⟩ := TensorProduct.exists_finite_submodule_right_of_setFinite {x}
+    (Set.finite_singleton x)
+  obtain ⟨x, rfl⟩ := hV' rfl
+  have hcomm (τ : L ≃ₐ[k] L) (y : L ⊗[k] V') :
+      τ • V'.subtype.lTensor L y = V'.subtype.lTensor L (τ • y) := by
+    rw [← TauCeti.ScalarAut.rTensor_toLinearMap_eq_smul,
+      ← TauCeti.ScalarAut.rTensor_toLinearMap_eq_smul]
+    exact (LinearMap.lTensor_rTensor_comm τ.toLinearMap V'.subtype y).symm
+  let W' : Submodule L (L ⊗[k] V') := W.comap (V'.subtype.baseChange L)
+  have hmem {y : L ⊗[k] V'} : y ∈ W' ↔ V'.subtype.lTensor L y ∈ W := by
+    rw [Submodule.mem_comap, LinearMap.baseChange_eq_lTensor]
+  have : RingHomSurjective σ.toRingHom := ⟨σ.surjective⟩
+  let f : L ⊗[k] V' →ₛₗ[σ.toRingHom] L ⊗[k] V' := TauCeti.ScalarAut.semilinearMap σ
+  have hf (y) : f y = σ • y := TauCeti.ScalarAut.semilinearMap_apply σ y
+  have hinj : Function.Injective f := fun y z h ↦ smul_left_cancel σ <| by rw [← hf, ← hf, h]
+  have hstable : W' ≤ W'.comap f := fun y hy ↦ by
+    rw [Submodule.mem_comap, hf, hmem, ← hcomm]
+    exact hW _ (hmem.1 hy)
+  have hle : W'.comap f ≤ W' :=
+    (W'.mapQ_injective_iff W' f hstable).1 (W'.injective_mapQ_of_injectiveₛₗ hstable hinj)
+  rw [hcomm, ← hmem]
+  exact hle (by rwa [Submodule.mem_comap, hf, TauCeti.ScalarAut.smul_inv_smul_tensor, hmem])
+
+/-- Let `σ` be an automorphism of `L` over `k` with fixed field `k`. A subspace of `L ⊗[k] V` which
+`σ` maps into itself is the scalar extension of the subspace of `V` consisting of the vectors `v`
+with `1 ⊗ v` in it. -/
+theorem baseChange_comap_eq_of_forall_algEquiv_smul_mem {σ : L ≃ₐ[k] L}
+    (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap k L)) (W : Submodule L (L ⊗[k] V))
+    (hW : ∀ x ∈ W, σ • x ∈ W) :
+    ((W.restrictScalars k).comap (TensorProduct.mk k L V 1)).baseChange L = W := by
+  have : Algebra.IsInvariant k L (Subgroup.zpowers σ) :=
+    ⟨fun x hx ↦ hσ x (hx ⟨σ, Subgroup.mem_zpowers σ⟩)⟩
+  refine W.baseChange_comap_eq_of_forall_smul_mem (Subgroup.zpowers σ) ?_
+  rintro ⟨_, n, rfl⟩
+  refine zpow_induction_left (g := σ) (P := fun τ ↦ ∀ x ∈ W, τ • x ∈ W)
+    (fun x hx ↦ (one_smul (L ≃ₐ[k] L) x).symm ▸ hx) (fun τ hτ x hx ↦ ?_) (fun τ hτ x hx ↦ ?_) n
+  · rw [TauCeti.ScalarAut.mul_smul_tensor]
+    exact hW _ (hτ x hx)
+  · rw [TauCeti.ScalarAut.mul_smul_tensor]
+    exact inv_smul_mem_of_forall_algEquiv_smul_mem hW (hτ x hx)
+
 variable [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
 
 /-- **Descent of subspaces.** Along a field extension `L / k` whose automorphism group has fixed
@@ -408,6 +464,41 @@ end Ideal
 
 namespace LinearMap
 
+section Group
+
+variable {k L V W : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L] [FaithfulSMul k L]
+  (G : Type*) [Group G] [MulSemiringAction G L] [SMulCommClass G k L] [Algebra.IsInvariant k L G]
+  [AddCommMonoid V] [Module k V] [AddCommMonoid W] [Module k W] [Module.Free k W]
+
+local instance : SMulCommClass k G L := SMulCommClass.symm _ _ _
+
+/-- Let a group `G` act by `k`-algebra automorphisms on a faithful commutative `k`-algebra `L`, in
+which the scalars fixed by `G` come from `k`. An `L`-linear map from the scalar extension of a
+`k`-module to that of a free `k`-module descends uniquely exactly when it commutes with the
+scalar-factor action of `G`. No finiteness of `G`, `L`, `V` or `W` is required. -/
+theorem existsUnique_baseChange_eq_iff_forall_smul (F : L ⊗[k] V →ₗ[L] L ⊗[k] W) :
+    (∃! f : V →ₗ[k] W, f.baseChange L = F) ↔ ∀ (g : G) (x : L ⊗[k] V), F (g • x) = g • F x := by
+  constructor
+  · rintro ⟨f, rfl, -⟩ g x
+    induction x using TensorProduct.inductionOn with
+    | tmul a v => simp [TensorProduct.smul_tmul']
+    | add x y hx hy => simp only [smul_add, map_add, hx, hy]
+  · intro hF
+    -- Each `F (1 ⊗ v)` is invariant, so it is `1 ⊗ w v` for a unique `w v`.
+    choose w hw using fun v ↦
+      (TauCeti.GaloisDescent.tensorProduct_forall_smul_eq_self_iff_exists_one_tmul_eq G
+        (F (1 ⊗ₜ[k] v))).1 fun g ↦ by rw [← hF g, TensorProduct.smul_tmul', smul_one]
+    have hinj := Module.Flat.tensorProduct_mk_injective (R := k) (S := L) (M := W)
+    let f : V →ₗ[k] W :=
+      { toFun := w
+        map_add' v v' := hinj <| by simp [TensorProduct.tmul_add, hw]
+        map_smul' a v := hinj <| by simp [TensorProduct.tmul_smul, hw] }
+    have h : f.baseChange L = F := TensorProduct.AlgebraTensorModule.ext fun a v ↦ by
+      simpa [f, TensorProduct.smul_tmul', ← map_smul] using congrArg (a • ·) (hw v)
+    exact ⟨f, h, fun f' hf' ↦ (LinearMap.baseChange_inj k V L).1 (hf'.trans h.symm)⟩
+
+end Group
+
 /-- Along a field extension `L / k` whose automorphism group has fixed field `k`, an `L`-linear map
 between scalar extensions descends uniquely exactly when it commutes with the scalar-factor action
 of the automorphisms. No finiteness of `L / k`, `V` or `W` is required. -/
@@ -418,19 +509,8 @@ theorem existsUnique_baseChange_eq_iff {k L V W : Type*} [Field k] [Field L] [Al
       ∀ (σ : L ≃ₐ[k] L) (x : L ⊗[k] V),
         F (TensorProduct.map σ.toLinearMap LinearMap.id x) =
           TensorProduct.map σ.toLinearMap LinearMap.id (F x) := by
-  constructor
-  · rintro ⟨f, rfl, -⟩ σ x
-    induction x using TensorProduct.inductionOn with
-    | tmul a v => simp
-    | add x y hx hy => simp only [map_add, hx, hy]
-  · intro hF
-    let c := Module.Free.chooseBasis k V
-    choose w hw using fun i ↦
-      (TauCeti.GaloisDescent.tensorProduct_forall_map_eq_self_iff_exists_one_tmul_eq
-        (F (1 ⊗ₜ[k] c i))).1 fun σ ↦ by rw [← hF σ]; simp
-    have h : (c.constr k w).baseChange L = F := (c.baseChange L).ext fun i ↦ by
-      rw [Module.Basis.baseChange_apply, baseChange_tmul, Module.Basis.constr_basis, hw]
-    exact ⟨_, h, fun f hf ↦ (LinearMap.baseChange_inj k V L).1 (hf.trans h.symm)⟩
+  simp only [TauCeti.ScalarAut.tensorProductMap_eq_smul]
+  exact existsUnique_baseChange_eq_iff_forall_smul (L ≃ₐ[k] L) F
 
 end LinearMap
 

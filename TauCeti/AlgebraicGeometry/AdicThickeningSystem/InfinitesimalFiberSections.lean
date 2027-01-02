@@ -11,8 +11,9 @@ public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.GlobalSections
 import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
+import TauCeti.AlgebraicGeometry.AdicThickeningSystem.ModuleSections
+import TauCeti.AlgebraicGeometry.Scheme.JacobsonRadical
 import TauCeti.RingTheory.AdicCompletion.Noetherian
-import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
 # Completed base rings and functions on infinitesimal fibers
@@ -145,18 +146,6 @@ private theorem restrict_completedBase_eq_zero (n : ℕ) (d : R̂)
   have hdp : p.appTop ((Scheme.ΓSpecIso _).inv (AdicCompletion.evalₐ J (n + 1) d)) = 0 := hd
   exact (ConcreteCategory.congr_hom hΓ d).trans ((congrArg (t.appTop) hdp).trans (map_zero _))
 
-/-- Every point over the completed base specializes into the inverse image of `V(Ĵ)`: the
-extended ideal of definition lies in every maximal ideal of the completed ring. -/
-private theorem exists_specializes_mem_support_completedBase [UniversallyClosed f]
-    (x : ↥(pullback (C := Scheme) f j)) : ∃ y ∈ (K̂).support, x ⤳ y := by
-  have := AdicCompletion.isAdicComplete_self J J.fg_of_isNoetherianRing
-  obtain ⟨y, hxy, hy⟩ :=
-    (g).isClosedMap.exists_specializes_le_asIdeal (IsAdicComplete.le_jacobson Ĵ) x
-  refine ⟨y, ?_, hxy⟩
-  simp only [support_comap, ← SetLike.mem_coe, TopologicalSpace.Closeds.coe_preimage,
-    Set.mem_preimage]
-  exact (mem_support_ofIdealSpec_iff (R := .of R̂) Ĵ ((g) y)).mpr hy
-
 /-- For a universally closed, scheme-theoretically dominant morphism locally of finite type over
 a Noetherian affine base, the completed base ring embeds into the limit of the rings of functions
 on its infinitesimal fibers. -/
@@ -171,8 +160,10 @@ theorem completionToInfinitesimalFiberSections_injective [UniversallyClosed f]
   apply (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso (.of R̂)).inv).injective
   apply (g).app_injective ⊤
   rw [map_zero, map_zero]
+  have := AdicCompletion.isAdicComplete_self J J.fg_of_isNoetherianRing
   apply (K̂).eq_zero_of_forall_formalCompletionToScheme_appTop_eq_zero
-    (f.exists_specializes_mem_support_completedBase J)
+    ((g).exists_specializes_mem_support_comap_ofIdealSpec (g).isClosedMap Ĵ
+      (IsAdicComplete.le_jacobson Ĵ))
   intro n
   apply f.restrict_completedBase_eq_zero J n d
   have h := ConcreteCategory.congr_hom (f.completionToInfinitesimalFiberSections_π J n) d

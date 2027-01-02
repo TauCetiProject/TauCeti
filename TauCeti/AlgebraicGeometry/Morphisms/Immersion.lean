@@ -12,6 +12,7 @@ import Mathlib.RingTheory.Spectrum.Prime.Jacobson
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Mono
+import TauCeti.RingTheory.Spectrum.Prime.GenericPoint
 
 /-!
 # Factoring through immersions after a schematic cover
@@ -34,20 +35,26 @@ checks that a morphism is an immersion over opens covering its range. With it, a
 immersion if the target has opens with affine preimages covering the source, on which the maps
 of functions are surjective (`AlgebraicGeometry.IsImmersion.of_surjective_appLE`).
 
+Over an affine open in which the source of an immersion is closed, all functions on the source lift
+(`Scheme.Hom.app_surjective_of_le_coborderRange`).
+
 The construction uses Mathlib's `Scheme.Hom.liftCoborder`, `IsOpenImmersion.lift`,
 `IsClosedImmersion.lift`, and the ideal-sheaf formula `Scheme.Hom.ker_comp`, through
 `Scheme.Hom.ker_comp_of_isSchemeTheoreticallyDominant`.
 
 For a quasi-compact immersion `i`, the ideal sheaf of the closed immersion `i.liftCoborder` into
 the open `i.coborderRange` is the restriction of the ideal sheaf `ker i`
-(`Scheme.Hom.ker_liftCoborder`). The underlying set of `i.coborderRange` is `coborder (Set.range i)`
-(`Scheme.Hom.coe_coborderRange`). For a closed immersion, this open is all of `Y`
-(`Scheme.Hom.coborderRange_eq_top`). For a closed immersion followed by an open immersion, the open
-contains the image of the open immersion (`Scheme.Hom.opensRange_le_coborderRange_comp`). For a
-pullback square of an immersion `i` along `f`, with base change `i'`, the preimage under `f` of
-`i.coborderRange` lies in `i'.coborderRange` (`Scheme.Hom.preimage_coborderRange_le`), and `i'`
-factors through the closed immersion `Scheme.Hom.liftPreimageCoborder` into that preimage, the base
-change of `i.liftCoborder` (`Scheme.Hom.isPullback_liftPreimageCoborder`).
+(`Scheme.Hom.ker_liftCoborder`). For every immersion `i`, the closed subscheme of `i.coborderRange`
+defined by this ideal sheaf is isomorphic to the source of `i`, so the two have the same properties
+over any base (`Scheme.Hom.property_ker_liftCoborder_subschemeι_comp_iff`). The underlying set of
+`i.coborderRange` is `coborder (Set.range i)` (`Scheme.Hom.coe_coborderRange`). For a closed
+immersion, this open is all of `Y` (`Scheme.Hom.coborderRange_eq_top`). For a closed immersion
+followed by an open immersion, the open contains the image of the open immersion
+(`Scheme.Hom.opensRange_le_coborderRange_comp`). For a pullback square of an immersion `i` along
+`f`, with base change `i'`, the preimage under `f` of `i.coborderRange` lies in `i'.coborderRange`
+(`Scheme.Hom.preimage_coborderRange_le`), and `i'` factors through the closed immersion
+`Scheme.Hom.liftPreimageCoborder` into that preimage, the base change of `i.liftCoborder`
+(`Scheme.Hom.isPullback_liftPreimageCoborder`).
 
 For a Jacobson ring `R` which is not a field and a field `K` containing `R`, the morphism
 `Spec K ⟶ Spec R` onto the generic point is not an immersion
@@ -125,6 +132,16 @@ theorem ker_liftCoborder (i : Z ⟶ Y) [IsImmersion i] [QuasiCompact i] :
   rw [← (IsImmersion.isPullback_toImage_liftCoborder i).flip.isoPullback_hom_fst,
     ker_comp_of_isIso, IdealSheafData.ker_fst_of_isClosedImmersion, imageι,
     IdealSheafData.ker_subschemeι]
+
+/-- Let `i : Z ⟶ Y` be an immersion and `p : Y ⟶ X`. The closed subscheme of `i.coborderRange`
+defined by the ideal sheaf of `i.liftCoborder` is isomorphic to `Z`, so its structure morphism to
+`X` has a property that respects isomorphisms, such as flatness, exactly when `i ≫ p` has it. -/
+theorem property_ker_liftCoborder_subschemeι_comp_iff (Q : MorphismProperty Scheme.{u})
+    [Q.RespectsIso] (i : Z ⟶ Y) [IsImmersion i] (p : Y ⟶ X) :
+    Q (i.liftCoborder.ker.subschemeι ≫ i.coborderRange.ι ≫ p) ↔ Q (i ≫ p) := by
+  have h : i.liftCoborder.toImage ≫ i.liftCoborder.ker.subschemeι = i.liftCoborder :=
+    i.liftCoborder.toImage_imageι
+  rw [← Q.cancel_left_of_respectsIso i.liftCoborder.toImage, reassoc_of% h, liftCoborder_ι_assoc]
 
 /-- The underlying set of the open `i.coborderRange` is the coborder of the range of `i`. -/
 @[simp]
@@ -294,6 +311,26 @@ theorem AlgebraicGeometry.IsAffineOpen.preimage_of_isImmersion
   rw [← f.liftCoborder_ι, AlgebraicGeometry.Scheme.Hom.comp_preimage]
   exact hA.preimage f.liftCoborder
 
+/-- Let `i : X ⟶ Y` be an immersion and let `W` be an affine open of `Y` in which `X` is closed.
+Every function on `i⁻¹ W` is the pullback of a function on `W`. -/
+theorem AlgebraicGeometry.Scheme.Hom.app_surjective_of_le_coborderRange
+    {X Y : AlgebraicGeometry.Scheme} (i : X ⟶ Y) [AlgebraicGeometry.IsImmersion i] {W : Y.Opens}
+    (hWa : AlgebraicGeometry.IsAffineOpen W) (hW : W ≤ i.coborderRange) :
+    Function.Surjective (i.app W) := by
+  have hW' : W ≤ i.coborderRange.ι.opensRange := by
+    rwa [AlgebraicGeometry.Scheme.Opens.opensRange_ι]
+  have := i.coborderRange.ι.isIso_app W hW'
+  -- `i.app W` followed by restriction along an equality of opens is the pullback along the
+  -- inclusion and then along the closed immersion `i.liftCoborder`.
+  have h := AlgebraicGeometry.Scheme.Hom.congr_app i.liftCoborder_ι W
+  rw [AlgebraicGeometry.Scheme.Hom.comp_app] at h
+  intro b
+  obtain ⟨a, ha⟩ := i.liftCoborder.app_surjective _ (hWa.preimage_of_isOpenImmersion _ hW')
+    (X.presheaf.map (eqToHom (congrArg (· ⁻¹ᵁ W) i.liftCoborder_ι)).op b)
+  obtain ⟨c, rfl⟩ := (ConcreteCategory.bijective_of_isIso (i.coborderRange.ι.app W)).2 a
+  exact ⟨c, (ConcreteCategory.bijective_of_isIso (X.presheaf.map _)).1
+    ((ConcreteCategory.congr_hom h c).symm.trans ha)⟩
+
 /-- An immersion transfers a finite affine neighbourhood contained in its coborder from the
  target. The source neighbourhood can be chosen inside a prescribed open. -/
 theorem AlgebraicGeometry.Scheme.Hom.exists_isAffineOpen_superset_of_isImmersion
@@ -335,8 +372,7 @@ theorem not_isImmersion_SpecMap_algebraMap (R K : Type u) [CommRing R] [Field K]
       ⟨(⊥ : PrimeSpectrum K), (hη ⊥).trans hq.symm⟩⟩
   have hloc : IsLocallyClosed ({η} : Set (PrimeSpectrum R)) :=
     hrange ▸ Scheme.Hom.isLocallyClosed_range (Spec.map (CommRingCat.ofHom (algebraMap R K)))
-  exact Ring.ne_bot_of_isMaximal_of_not_isField
-    ((PrimeSpectrum.isClosed_singleton_iff_isMaximal η).1
-      (isClosed_singleton_of_isLocallyClosed_singleton hloc)) hR PrimeSpectrum.asIdeal_bot
+  exact PrimeSpectrum.not_isClosed_singleton_bot hR
+    (isClosed_singleton_of_isLocallyClosed_singleton hloc)
 
 end TauCeti.AlgebraicGeometry

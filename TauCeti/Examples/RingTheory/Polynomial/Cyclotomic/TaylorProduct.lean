@@ -97,7 +97,7 @@ order-two constant coefficient; the higher orders are unrestricted. -/
 example {R : Type*} [CommRing R] (x : TaylorProduct R) :
     x ∈ weightIdeal R 3 ↔ PowerSeries.coeff 0 (x 1) = 0 ∧ PowerSeries.coeff 1 (x 1) = 0 ∧
       PowerSeries.coeff 0 (x 2) = 0 := by
-  rw [mem_weightIdeal_iff_coeff_eq_zero]
+  rw [PowerSeries.mem_weightIdeal_iff_coeff_eq_zero]
   refine ⟨fun h ↦ ⟨h 1 0 (by simp), h 1 1 (by simp), h 2 0 (by simp)⟩, ?_⟩
   rintro ⟨h0, h1, h2⟩ m k hw
   -- The weight condition says that `(m, k, 0)` is one of the three jet coordinates.
@@ -112,7 +112,7 @@ example : (Pi.single 2 PowerSeries.X : TaylorProduct ℤ) ∈ weightIdeal ℤ 4 
   have : Nontrivial (AdjoinRoot (cyclotomic ((2 : ℕ+) : ℕ) ℤ)) :=
     (AdjoinRoot.nontrivial_iff_of_monic (cyclotomic.monic _ ℤ)).2
       (degree_cyclotomic_pos _ ℤ (by simp))
-  simp only [mem_weightIdeal_iff_coeff_eq_zero]
+  simp only [PowerSeries.mem_weightIdeal_iff_coeff_eq_zero]
   refine ⟨fun m k hw ↦ ?_, fun h ↦ ?_⟩
   · rcases eq_or_ne m 2 with rfl | hm
     · obtain rfl : k = 0 := by simp at hw; omega
@@ -168,8 +168,9 @@ example {K : Type*} [CommRing K] [Nontrivial K] {ζ : K} (hζ : aeval ζ (cyclot
   decide
 
 /-- The product is the limit of its finite Taylor quotients. -/
-example : Function.Bijective (ModuleTower.toLimQuotients (weightIdeal ℤ) weightIdeal_antitone) :=
-  isCompleteFiltration_weightIdeal.toLimQuotients_bijective
+example : Function.Bijective
+    (ModuleTower.toLimQuotients (weightIdeal ℤ) PowerSeries.weightIdeal_antitone) :=
+  PowerSeries.isCompleteFiltration_weightIdeal.toLimQuotients_bijective
 
 /-- The geometric series `∑_k u ^ k`, in every order, is the only collection with the class of the
 partial sum `∑_{k < N} u ^ k` modulo every `P_{ℤ,N}`. -/
@@ -177,12 +178,12 @@ example : ∃! x : TaylorProduct ℤ, ∀ N, Ideal.Quotient.mk (weightIdeal ℤ 
     Ideal.Quotient.mk _ (∑ k ∈ Finset.range N, (fun _ ↦ PowerSeries.X : TaylorProduct ℤ) ^ k) := by
   have h (N : ℕ) : Ideal.Quotient.mk (weightIdeal ℤ N) (fun _ ↦ PowerSeries.mk 1) =
       Ideal.Quotient.mk _ (∑ k ∈ Finset.range N, (fun _ ↦ PowerSeries.X : TaylorProduct ℤ) ^ k) :=
-    mk_eq_mk_iff_coeff_eq.2 fun m k hk ↦ by
+    PowerSeries.quotientMk_weightIdeal_eq_iff_coeff_eq.2 fun m k hk ↦ by
       have : k < N := by have := (le_weight m k).2; omega
       simp [Finset.sum_apply, PowerSeries.coeff_X_pow, this]
   -- Uniqueness: the filtration is separated.
   refine ⟨_, h, fun x hx ↦ sub_eq_zero.1 <|
-    isCompleteFiltration_weightIdeal.eq_zero_of_forall_mem _ fun N ↦ ?_⟩
+    PowerSeries.isCompleteFiltration_weightIdeal.eq_zero_of_forall_mem _ fun N ↦ ?_⟩
   exact Ideal.Quotient.eq.1 ((hx N).trans (h N).symm)
 
 /-- Compatibility is needed: no collection has the class of the constant `N` modulo every
@@ -191,7 +192,8 @@ example : ¬ ∃ x : TaylorProduct ℤ, ∀ N : ℕ, Ideal.Quotient.mk (weightId
     Ideal.Quotient.mk _ (algebraMap ℤ _ N) := by
   rintro ⟨x, hx⟩
   have h (N : ℕ) (hN : 1 < N) : coord 1 0 0 x = N := by
-    rw [coord_apply, mk_eq_mk_iff_coeff_eq.1 (hx N) 1 0 (by simpa using hN), ← coord_apply]
+    rw [coord_apply, PowerSeries.quotientMk_weightIdeal_eq_iff_coeff_eq.1 (hx N) 1 0
+      (by simpa using hN), ← coord_apply]
     simpa using coord_algebraMap (R := ℤ) 1 0 0 N
   have := (h 2 (by norm_num)).symm.trans (h 3 (by norm_num))
   norm_num at this

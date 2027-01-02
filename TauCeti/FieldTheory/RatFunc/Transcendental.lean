@@ -9,9 +9,14 @@ public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import Mathlib.FieldTheory.RatFunc.IntermediateField
 public import Mathlib.FieldTheory.Separable
 public import TauCeti.RingTheory.Algebraic.Basic
+import TauCeti.FieldTheory.FunctionField.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Transcendental
+import TauCeti.FieldTheory.IntermediateField.Map
+import TauCeti.FieldTheory.IntermediateField.ScalarTower
 import TauCeti.FieldTheory.RatFunc.Automorphism
 import TauCeti.FieldTheory.RatFunc.Basic
+import TauCeti.FieldTheory.RatFunc.Polynomial.Monodromy.Poly
 import TauCeti.FieldTheory.Separable.SimpleRoot
 
 /-!
@@ -34,7 +39,7 @@ When `F = k(x)` and the variable `t` of `k(t)` acts as `q(x)` for a polynomial `
 generator `x` is a root of `q(X) - t`, so `F` is finite over `k(t)`, and separable over it when
 `q′ ≠ 0`.
 
-The nonconstant rational function `X - X⁻¹` is also shown to be transcendental.
+Each rational function `X + a X⁻¹`, including `X - X⁻¹`, is also shown to be transcendental.
 Consequently substitution at it loses no polynomial information, including in positive
 characteristic.
 
@@ -88,9 +93,9 @@ characteristic.
 * `TauCeti.transcendental_of_aeval_eq`: if the variable `t` of `k(t)` acts on `F` as `q(x)`,
   then `x` is transcendental over `k`.
 * `TauCeti.natDegree_pos_of_aeval_eq`: in that situation `q` is not constant.
-* `TauCeti.finiteDimensional_of_aeval_eq` and `TauCeti.isSeparable_of_aeval_eq`: if `F = k(x)`
-  over `k(t)` with `t = q(x)` for a polynomial `q`, then `F` is finite over `k(t)`, and separable
-  when `q′ ≠ 0`.
+* `TauCeti.finiteDimensional_ratFunc_of_adjoin_simple_eq_top`: if `F = k(x)` over `k(t)`, then
+  `F` is finite over `k(t)`.
+* `TauCeti.isSeparable_of_aeval_eq`: this extension is separable when `t = q(x)` and `q′ ≠ 0`.
 * `TauCeti.isFractionRing_polynomial_aeval`: if `x` is transcendental over `k` and `k⟮x⟯ = ⊤`, then
   `F` is the fraction field of `k[X]` acting through `X ↦ x`.
 * `Transcendental.isFractionRing_adjoin_simple`: if `K` is a fraction field of `R` and `y` is
@@ -111,23 +116,18 @@ open scoped Polynomial
 
 namespace TauCeti
 
+/-- The rational function `X + a X⁻¹` is transcendental over the coefficient field. -/
+theorem transcendental_ratFunc_X_add_C_mul_inv {k : Type*} [Field k] (a : k) :
+    Transcendental k (RatFunc.X + RatFunc.C a * RatFunc.X⁻¹) := by
+  refine RatFunc.transcendental_of_ne_C _ fun ⟨e, he⟩ ↦ one_ne_zero
+    ((RatFunc.C_mul_X_add_C_mul_X_inv_eq_C_iff (d := a) (e := e)).1 ?_).1
+  rw [← he, map_one, one_mul]
+
 /-- The rational function `X - X⁻¹` is transcendental over the coefficient field,
 in every characteristic. -/
 theorem transcendental_ratFunc_X_sub_inv (k : Type*) [Field k] :
     Transcendental k (RatFunc.X - RatFunc.X⁻¹ : RatFunc k) := by
-  apply RatFunc.transcendental_of_ne_C
-  rintro ⟨c, hc⟩
-  have he : Polynomial.aeval (RatFunc.X : RatFunc k)
-      (Polynomial.X ^ 2 - Polynomial.C c * Polynomial.X - 1) = 0 := by
-    simp only [map_sub, map_pow, Polynomial.aeval_X, Polynomial.aeval_C, map_mul, map_one]
-    rw [RatFunc.algebraMap_eq_C]
-    have hx := RatFunc.X_ne_zero (K := k)
-    field_simp at hc
-    linear_combination hc
-  have hp := (transcendental_iff_injective.mp (RatFunc.transcendental_X (K := k)))
-    (he.trans (map_zero _).symm)
-  have hcoeff := congrArg (fun p : k[X] ↦ p.coeff 2) hp
-  norm_num [Polynomial.coeff_one] at hcoeff
+  simpa [sub_eq_add_neg] using transcendental_ratFunc_X_add_C_mul_inv (-1 : k)
 
 variable {k : Type*} [Field k] {F : Type*} [Field F] [Algebra k F] {x : F}
 
@@ -443,53 +443,70 @@ theorem transcendental_of_aeval_eq
     (transcendental_algebraMap_iff (algebraMap (RatFunc k) F).injective).mpr
       RatFunc.transcendental_X)).1
 
-/-- When `t = q(x)`, the element `x` is a root of the nonzero polynomial `q(X) - t` over
-`k(t)`. -/
-private theorem map_sub_C_ne_zero_and_aeval_eq_zero
-    (hq : algebraMap (RatFunc k) F RatFunc.X = Polynomial.aeval x q) :
-    q.map (algebraMap k (RatFunc k)) - Polynomial.C RatFunc.X ≠ 0 ∧
-      Polynomial.aeval x (q.map (algebraMap k (RatFunc k)) - Polynomial.C RatFunc.X) = 0 := by
-  have hdeg := natDegree_pos_of_aeval_eq hq
-  refine ⟨fun h ↦ ?_, by
-    rw [map_sub, Polynomial.aeval_map_algebraMap, Polynomial.aeval_C, ← hq, sub_self]⟩
-  have hlt : (Polynomial.C (RatFunc.X : RatFunc k)).degree <
-      (q.map (algebraMap k (RatFunc k))).degree := by
-    rw [Polynomial.degree_map, Polynomial.degree_eq_natDegree (Polynomial.ne_zero_of_natDegree_gt
-      hdeg)]
-    exact Polynomial.degree_C_le.trans_lt (by exact_mod_cast hdeg)
-  have := Polynomial.degree_sub_eq_left_of_degree_lt hlt
-  rw [h, Polynomial.degree_zero] at this
-  exact (bot_le.trans_lt hlt).ne' this.symm
+/-- The copy of `k(t)` in `F` is generated over `k` by the image of `t`. -/
+theorem restrictScalars_bot_ratFunc :
+    (⊥ : IntermediateField (RatFunc k) F).restrictScalars k =
+      k⟮algebraMap (RatFunc k) F RatFunc.X⟯ := by
+  rw [IntermediateField.restrictScalars_bot_eq_fieldRange, AlgHom.fieldRange_eq_map,
+    ← RatFunc.adjoin_X, IntermediateField.adjoin_simple_map_toAlgHom]
 
-/-- **`k(x)` is finite over `k(t)`** when `t = q(x)`: `x` is a root of the nonzero polynomial
-`q(X) - t` over `k(t)`. -/
-theorem finiteDimensional_of_aeval_eq (hx : k⟮x⟯ = ⊤)
+/-- If `t ∈ k(S)`, then adjoining `S` to `k(t)` gives exactly `k(S)`. -/
+theorem restrictScalars_adjoin_of_X_mem {S : Set F}
+    (ht : algebraMap (RatFunc k) F RatFunc.X ∈ IntermediateField.adjoin k S) :
+    (IntermediateField.adjoin (RatFunc k) S).restrictScalars k = IntermediateField.adjoin k S := by
+  apply IntermediateField.restrictScalars_adjoin_of_range_subset
+  rw [← IntermediateField.coe_bot, ← IntermediateField.coe_restrictScalars k,
+    SetLike.coe_subset_coe, restrictScalars_bot_ratFunc, IntermediateField.adjoin_simple_le_iff]
+  exact ht
+
+/-- If `t = q(x)` in an extension `F` of `k(t)`, there is an embedding of `k(X)` into `F`
+mapping `k(q)` onto `k(t)` and `k(X)` onto `k(t, x)`.
+
+Adapted from B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>),
+`POLY/Composition/Monodromy.lean` (`ratFuncLift`). -/
+theorem exists_algHom_map_adjoin_and_top_of_aeval_eq
     (hq : algebraMap (RatFunc k) F RatFunc.X = Polynomial.aeval x q) :
+    ∃ ψ : RatFunc k →ₐ[k] F,
+      k⟮algebraMap k[X] (RatFunc k) q⟯.map ψ =
+          (⊥ : IntermediateField (RatFunc k) F).restrictScalars k ∧
+        (⊤ : IntermediateField k (RatFunc k)).map ψ = (RatFunc k)⟮x⟯.restrictScalars k := by
+  have hx₀ := transcendental_of_aeval_eq hq
+  let ψ : RatFunc k →ₐ[k] F := k⟮x⟯.val.comp (RatFunc.algEquivOfTranscendental x hx₀).toAlgHom
+  have hψX : ψ RatFunc.X = x := by simp [ψ]
+  have hψq : ψ (algebraMap k[X] (RatFunc k) q) = algebraMap (RatFunc k) F RatFunc.X := by
+    rw [hq, ← RatFunc.aeval_X_left_eq_algebraMap, ← Polynomial.aeval_algHom_apply, hψX]
+  refine ⟨ψ, ?_, ?_⟩
+  · rw [restrictScalars_bot_ratFunc, IntermediateField.adjoin_map,
+      Set.image_singleton, hψq]
+  · have ht : algebraMap (RatFunc k) F RatFunc.X ∈ k⟮x⟯ := by
+      rw [hq, ← IntermediateField.mem_toSubalgebra]
+      exact IntermediateField.algebra_adjoin_le_adjoin k _
+        (Polynomial.aeval_mem_adjoin_singleton k x)
+    rw [restrictScalars_adjoin_of_X_mem ht, ← RatFunc.adjoin_X,
+      IntermediateField.adjoin_map, Set.image_singleton, hψX]
+
+/-- If `F = k(x)`, then it is finite over any rational function field `k(t)` in the tower. -/
+theorem finiteDimensional_ratFunc_of_adjoin_simple_eq_top (hx : k⟮x⟯ = ⊤) :
     FiniteDimensional (RatFunc k) F := by
-  obtain ⟨h0, hroot⟩ := map_sub_C_ne_zero_and_aeval_eq_zero hq
-  have := IntermediateField.adjoin.finiteDimensional (IsAlgebraic.isIntegral ⟨_, h0, hroot⟩)
-  rw [IntermediateField.adjoin_eq_top_of_adjoin_eq_top k (E := RatFunc k) hx] at this
-  #adaptation_note /-- Before the Mathlib bump to 9a422c5b, which includes
-  leanprover-community/mathlib4#45954 (`AlgEquiv` generalized to non-unital algebras, with the
-  scalar actions now part of its type), the last step was
-  `exact IntermediateField.topEquiv.toLinearEquiv.finiteDimensional`. That now times out at
-  `whnf` while unifying the instance arguments of `toLinearEquiv`; naming the fields explicitly
-  avoids the search. -/
-  exact Module.Finite.equiv (IntermediateField.topEquiv (F := RatFunc k) (E := F)).toLinearEquiv
+  have : Algebra.Transcendental k F :=
+    Algebra.transcendental_def.mpr ⟨_, transcendental_algebraMap_X (k := k) (A := F)⟩
+  have : FiniteDimensional k⟮x⟯ F := by
+    rw [hx]
+    exact Module.Finite.top_left _ _
+  exact isFunctionField_iff_functionField.mp
+    (IsFunctionField.of_finiteDimensional_adjoin (transcendental_of_adjoin_simple_eq_top hx))
 
 /-- `k(x)` is separable over `k(t)` when `t = q(x)` and `q′ ≠ 0`: `x` is a simple root of
 `q(X) - t`, since `q′(x) ≠ 0` for the transcendental `x`. -/
 theorem isSeparable_of_aeval_eq (hx : k⟮x⟯ = ⊤)
     (hq : algebraMap (RatFunc k) F RatFunc.X = Polynomial.aeval x q)
     (hd : Polynomial.derivative q ≠ 0) : Algebra.IsSeparable (RatFunc k) F := by
-  have hd' : Polynomial.aeval x (Polynomial.derivative
-      (q.map (algebraMap k (RatFunc k)) - Polynomial.C RatFunc.X)) ≠ 0 := by
-    rw [Polynomial.derivative_sub, Polynomial.derivative_C, sub_zero, Polynomial.derivative_map,
-      Polynomial.aeval_map_algebraMap]
+  have hd' : Polynomial.aeval x (Polynomial.derivative (Polynomial.monodromyPoly q)) ≠ 0 := by
+    rw [Polynomial.derivative_monodromyPoly, Polynomial.aeval_map_algebraMap]
     exact fun h ↦ transcendental_of_aeval_eq hq ⟨_, hd, h⟩
   exact algebra_isSeparable_of_aeval_derivative_ne_zero
     (IntermediateField.adjoin_eq_top_of_adjoin_eq_top k hx)
-    (map_sub_C_ne_zero_and_aeval_eq_zero hq).2 hd'
+    (by rw [Polynomial.aeval_monodromyPoly, hq, sub_self]) hd'
 
 end Polynomial
 

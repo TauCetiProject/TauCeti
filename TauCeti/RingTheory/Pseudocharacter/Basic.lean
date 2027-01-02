@@ -32,13 +32,16 @@ points included, is the cycle term `TauCeti.cycleTerm` of
 
 * `TauCeti.cycleSum T x`: the alternating sum `∑_σ sgn(σ) T^σ(x)` of the cycle terms.
 * `TauCeti.IsPseudocharacter T d`: the predicate.
-* `TauCeti.isPseudocharacter_one_iff`: the `1`-dimensional pseudocharacters are the linear maps
+* `LinearMap.isPseudocharacter_zero_iff`: the only `0`-dimensional pseudocharacter is zero.
+* `LinearMap.isPseudocharacter_one_iff`: the `1`-dimensional pseudocharacters are the linear maps
   that preserve `1` and products.
 * `TauCeti.cycleSum_fin_three`: the alternating sum over `S₃`, written out.
 * `TauCeti.cycleSum_snoc`: for `T(ab) = T(ba)`, the recursion
   `∑ sgn T^σ(x, y) = T(y) ∑ sgn T^σ(x) − ∑ₖ ∑ sgn T^σ(x₀, …, y xₖ, …)` in the last entry.
 * `TauCeti.cycleSum_comp_perm`, `TauCeti.cycleSum_cons`: for such `T`, the alternating sum is
   symmetric, and satisfies the same recursion in the first entry.
+* `TauCeti.cycleSum_const_of_isIdempotentElem`: the alternating sum at `(e, …, e)`, for an
+  idempotent `e`, is a falling factorial of `T(e)`.
 * `TauCeti.cycleSum_one`: the alternating sum at `(1, …, 1)` is a falling factorial of `T(1)`.
 * `TauCeti.IsPseudocharacter.cycleSum_one`: for a `d`-dimensional pseudocharacter and `d` entries,
   this value is `d!`.
@@ -76,6 +79,11 @@ def cycleSum [Monoid R] (T : R → A) (x : Fin n → R) : A :=
 theorem cycleSum_def [Monoid R] (T : R → A) (x : Fin n → R) :
     cycleSum T x = ∑ σ : Perm (Fin n), (Perm.sign σ : ℤ) • cycleTerm T σ x :=
   (rfl)
+
+/-- The alternating sum over the trivial group `S₁` is `T(x₀)`. -/
+@[simp]
+theorem cycleSum_fin_one [Monoid R] (T : R → A) (x : Fin 1 → R) : cycleSum T x = T (x 0) := by
+  simp [cycleSum_def, cycleTerm_one, Subsingleton.elim default (1 : Perm (Fin 1))]
 
 /-- The alternating sum over `S₂` is `T(x₀)T(x₁) − T(x₀x₁)`. -/
 theorem cycleSum_fin_two [Monoid R] (T : R → A) (x : Fin 2 → R) :
@@ -210,26 +218,35 @@ theorem cycleSum_cons [Monoid R] {T : R → A} (hT : ∀ a b, T (a * b) = T (b *
   rw [← cycleSum_snoc hT, Fin.snoc_eq_cons_rotate]
   exact (cycleSum_comp_perm hT _ (finRotate (n + 1))).symm
 
+/-- The alternating sum at a constant tuple `(e, …, e)` with `e` idempotent is the falling factorial
+`T(e) (T(e) - 1) ⋯ (T(e) - n + 1)`. -/
+theorem cycleSum_const_of_isIdempotentElem [Monoid R] (T : R → A) {e : R}
+    (he : IsIdempotentElem e) (n : ℕ) :
+    cycleSum T (fun _ : Fin n ↦ e) = ∏ i ∈ Finset.range n, (T e - i) := by
+  -- Only the values of `T` at powers of `e` occur, so `R` may be replaced by a commutative monoid.
+  wlog hT : ∀ a b, T (a * b) = T (b * a) generalizing R
+  · let f := (Submonoid.powers e).subtype
+    have h := this (T ∘ f) (e := ⟨e, Submonoid.mem_powers e⟩) (Subtype.ext he) fun a b ↦ by
+      obtain ⟨_, m, rfl⟩ := a
+      obtain ⟨_, n, rfl⟩ := b
+      simp [f, pow_mul_comm]
+    rw [← cycleSum_comp] at h
+    simpa [f, Function.comp_def] using h
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have h : (fun _ : Fin (n + 1) ↦ e) = Fin.cons e fun _ ↦ e :=
+      (Fin.cons_self_tail fun _ : Fin (n + 1) ↦ e).symm
+    rw [h, cycleSum_cons hT, Finset.prod_range_succ, ← ih]
+    simp only [he.eq, Function.update_eq_self_iff.mpr, Finset.sum_const, Finset.card_univ,
+      Fintype.card_fin, nsmul_eq_mul]
+    ring
+
 /-- The alternating sum at `(1, …, 1)` is the falling factorial
 `T(1) (T(1) - 1) ⋯ (T(1) - n + 1)`. -/
 theorem cycleSum_one [Monoid R] (T : R → A) (n : ℕ) :
     cycleSum T (1 : Fin n → R) = ∏ i ∈ Finset.range n, (T 1 - i) := by
-  -- Only the value `T 1` occurs, so `T` may be replaced by a constant function.
-  wlog hT : ∀ a b, T (a * b) = T (b * a) generalizing T
-  · have h : (1 : Fin n → R) = (1 : R →* R) ∘ (1 : Fin n → R) := by
-      ext
-      simp
-    rw [h, cycleSum_comp, this (T ∘ (1 : R →* R)) (by simp)]
-    simp
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have h : (1 : Fin (n + 1) → R) = Fin.cons 1 1 :=
-      (Fin.cons_self_tail (1 : Fin (n + 1) → R)).symm
-    have h' (k : Fin n) : Function.update (1 : Fin n → R) k (1 * (1 : Fin n → R) k) = 1 := by simp
-    rw [h, cycleSum_cons hT, Finset.prod_range_succ, ← ih]
-    simp only [h', Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-    ring
+  rw [Pi.one_def, cycleSum_const_of_isIdempotentElem T .one]
 
 variable [Semiring R] [Module A R]
 
@@ -252,8 +269,17 @@ theorem IsPseudocharacter.cycleSum_one {T : R →ₗ[A] A} {d : ℕ} (hT : IsPse
     Nat.descFactorial_eq_prod_range, Nat.cast_prod]
   exact Finset.prod_congr rfl fun i hi ↦ (Nat.cast_sub (Finset.mem_range.mp hi).le).symm
 
+/-- The only `0`-dimensional pseudocharacter is the zero map. -/
+@[simp]
+theorem _root_.LinearMap.isPseudocharacter_zero_iff (T : R →ₗ[A] A) :
+    IsPseudocharacter T 0 ↔ T = 0 := by
+  refine ⟨fun hT ↦ LinearMap.ext fun x ↦ ?_, ?_⟩
+  · simpa using hT.cycleSum_eq_zero fun _ ↦ x
+  · rintro rfl
+    exact ⟨by simp, by simp, fun x ↦ by simp⟩
+
 /-- The `1`-dimensional pseudocharacters are the linear maps preserving `1` and products. -/
-theorem isPseudocharacter_one_iff (T : R →ₗ[A] A) :
+theorem _root_.LinearMap.isPseudocharacter_one_iff (T : R →ₗ[A] A) :
     IsPseudocharacter T 1 ↔ T 1 = 1 ∧ ∀ x y, T (x * y) = T x * T y := by
   refine ⟨fun h ↦ ⟨by simpa using h.map_one, fun x y ↦ ?_⟩, fun ⟨h1, hmul⟩ ↦ ⟨?_, ?_, ?_⟩⟩
   · have := h.cycleSum_eq_zero ![x, y]

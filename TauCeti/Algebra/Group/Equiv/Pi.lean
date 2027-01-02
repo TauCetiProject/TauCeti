@@ -37,6 +37,9 @@ The equivalences `Fin.consMulEquiv` and `Fin.consAddEquiv` prepend a coordinate 
 
 ## Main declarations
 
+* `Fin.prodMultiplicativeEquiv`: split off the first coordinate of a multiplicative tuple, with
+  evaluation lemmas `Fin.prodMultiplicativeEquiv_apply` and
+  `Fin.prodMultiplicativeEquiv_symm_apply`.
 * `Fin.consMulEquiv`, `Fin.consAddEquiv`: a tuple with a distinguished first coordinate.
 * `TauCeti.MulEquiv.arrowProdEquivProdArrow`:
   `(∀ i, M i × N i) ≃* (∀ i, M i) × (∀ i, N i)`, with additive version
@@ -185,3 +188,28 @@ theorem Fin.consMulEquiv_apply {n : ℕ} (G : Fin (n + 1) → Type*) [∀ i, Mul
 @[to_additive (attr := simp) /-- The inverse extracts the head and tail of an additive tuple. -/]
 theorem Fin.consMulEquiv_symm_apply {n : ℕ} (G : Fin (n + 1) → Type*) [∀ i, Mul (G i)]
     (f : ∀ i, G i) : (Fin.consMulEquiv G).symm f = (f 0, Fin.tail f) := (rfl)
+
+/-- Adjoin one coordinate on the right of the product, placing it at the head of the tuple
+in multiplicative notation. -/
+def Fin.prodMultiplicativeEquiv (G : Type*) [AddZeroClass G] (r : ℕ) :
+    (Multiplicative (Fin r → G) × Multiplicative G) ≃* Multiplicative (Fin (r + 1) → G) :=
+  (MulEquiv.prodComm.trans (MulEquiv.prodMultiplicative G (Fin r → G)).symm).trans
+    (AddEquiv.toMultiplicative (Fin.consAddEquiv fun _ : Fin (r + 1) => G))
+
+/-- `Fin.prodMultiplicativeEquiv` puts the `Multiplicative G` factor at the head of the tuple. -/
+@[simp]
+theorem Fin.prodMultiplicativeEquiv_apply (G : Type*) [AddZeroClass G] (r : ℕ)
+    (x : Multiplicative (Fin r → G) × Multiplicative G) :
+    Fin.prodMultiplicativeEquiv G r x =
+      Multiplicative.ofAdd
+        (Fin.cons (Multiplicative.toAdd x.2) (Multiplicative.toAdd x.1) : Fin (r + 1) → G) :=
+  (rfl)
+
+/-- The inverse of `Fin.prodMultiplicativeEquiv` sends a tuple to its tail and its head. -/
+@[simp]
+theorem Fin.prodMultiplicativeEquiv_symm_apply (G : Type*) [AddZeroClass G] (r : ℕ)
+    (f : Multiplicative (Fin (r + 1) → G)) :
+    (Fin.prodMultiplicativeEquiv G r).symm f =
+      (Multiplicative.ofAdd (Fin.tail (Multiplicative.toAdd f)),
+        Multiplicative.ofAdd (Multiplicative.toAdd f 0)) :=
+  (rfl)

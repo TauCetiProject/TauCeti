@@ -64,6 +64,8 @@ is localization at `t`; the sections vanishing on the overlap thus form a finite
 All in the namespace `TauCeti.AlgebraicGeometry.projectiveLine`:
 
 * `bijective_baseRingToGlobalSections`: the global functions on `ℙ¹_R` are the constants `R`.
+* `CategoryTheory.Iso.bijective_baseRingToGlobalSections_of_projectiveLine` (outside the
+  namespace): the same for a scheme isomorphic to `ℙ¹_R`.
 * `isIso_appTop_over`: the projection `ℙ¹_R ⟶ Spec R` induces an isomorphism on global sections.
 * `cohomologyZeroTrivialLinearEquiv`: `H⁰(ℙ¹_R, 𝒪) ≃ₗ[R] R`.
 * `subsingleton_cohomology_one_trivial`: `H¹(ℙ¹_R, 𝒪) = 0` over any ring.
@@ -327,6 +329,16 @@ theorem bijective_baseRingToGlobalSections :
       (basicOpen_coord_sup_eq_top R).ge _ _ ?_ ?_⟩
     · exact (hres 0 c).symm.trans ha₀
     · exact (hres 1 c).symm.trans ha₁
+
+/-- **The global functions on a scheme isomorphic to the projective line are the constants**: for
+`e : ℙ¹_R ≅ Y`, the constants of `ℙ¹_R` pulled back along `e.inv` give a bijection from `R` to
+`Γ(Y, 𝒪)`. -/
+theorem _root_.CategoryTheory.Iso.bijective_baseRingToGlobalSections_of_projectiveLine
+    {Y : Scheme.{u}} (e : projectiveLine R ≅ Y) :
+    Function.Bijective
+      (e.inv.appTop.hom.comp (baseRingToGlobalSections R (projectiveLine R))) :=
+  (Scheme.Γ.mapIso e.symm.op).commRingCatIsoToRingEquiv.bijective.comp
+    (bijective_baseRingToGlobalSections R)
 
 /-- The pullback on global sections along `ℙ¹_R ⟶ Spec R` is an isomorphism, by the
 computation of global sections of the projective line. -/
