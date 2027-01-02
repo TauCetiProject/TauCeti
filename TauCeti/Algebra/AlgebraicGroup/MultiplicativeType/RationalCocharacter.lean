@@ -282,6 +282,14 @@ theorem _root_.BialgHom.cocharacterIntertwiningMap_comp {H' H'' : Type*} [CommSe
       IntertwiningMap.comp_apply, BialgHom.cocharacterIntertwiningMap_apply,
       BialgHom.cocharacterIntertwiningMap_apply]
 
+/-- The inclusion of the trivial subgroup induces the zero map on cocharacters. -/
+@[simp]
+theorem _root_.BialgHom.cocharacterIntertwiningMap_counitBialgHom :
+    cocharacterIntertwiningMap L (Bialgebra.counitBialgHom k H) = 0 :=
+  DFunLike.ext _ _ fun l ↦ by
+    rw [BialgHom.cocharacterIntertwiningMap_apply, cocharacterMap_counitBialgHom,
+      LinearMap.zero_apply, IntertwiningMap.coe_zero, Pi.zero_apply]
+
 /-- The map on the coinvariants of `σ` on cocharacters induced by a morphism `φ : H →ₐc[k] H'` of
 coordinate rings, that is, by a morphism of affine groups from `Spec H'` to `Spec H`. -/
 noncomputable def cocharacterCoinvariantsMap {H' : Type*} [CommSemiring H'] [HopfAlgebra k H']

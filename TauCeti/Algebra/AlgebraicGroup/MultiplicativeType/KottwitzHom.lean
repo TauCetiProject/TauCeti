@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.Coinvariants.Restriction
 public import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.Galois.Trace
-import TauCeti.RepresentationTheory.Coinvariants
+import TauCeti.RepresentationTheory.Coinvariants.Galois
 import TauCeti.RepresentationTheory.Dual
 import TauCeti.RingTheory.Norm.Equiv
 
@@ -53,8 +53,6 @@ quotients `γ(c) / c` for `γ ∈ Gal(L/K)`, whose cocharacters `γ λ - λ` van
 * `TauCeti.MultiplicativeType.kottwitzHom_mapValue`: compatibility with an automorphism `σ` of `K`
   that preserves `o`, for instance the Frobenius. If `λ` represents `κ_T(b)`, then `φ λ` represents
   `κ_T(σ(b))`, for every extension `φ` of `σ` to `L`.
-  It rests on `TauCeti.MultiplicativeType.cocharacterRepresentation_restrictNormalHom_mem_ker`: the
-  action of `φ` on cocharacters preserves the coinvariant kernel of `Gal(L/K)`.
 * `TauCeti.MultiplicativeType.twistedConjClassesNormMulEquivCoinvariants_mk`: the isomorphism from
   the `σ`-conjugacy classes in `T(K)` to the coinvariants of `Gal(M/k)` is induced by `κ_T`.
 * `TauCeti.MultiplicativeType.compMap_kottwitzHom_of_tower`: `κ_T` does not change if `L` is
@@ -77,31 +75,6 @@ open Function Representation WithConv IntermediateField
 open MonoidHom (commutatorMap)
 
 namespace TauCeti.MultiplicativeType
-
-section CoinvariantsKer
-
-variable {k K M L H : Type*} [Field k] [Field K] [Field M] [Field L] [CommSemiring H]
-  [HopfAlgebra k H] [Algebra k K] [Algebra k M] [Algebra k L] [Algebra K L] [Algebra M L]
-  [IsScalarTower k K L] [IsScalarTower k M L] [Normal k M]
-
-/-- If `φ` extends an automorphism of `K`, it normalizes `Gal(L/K)`, so its action on cocharacters
-preserves the coinvariant kernel of `Gal(L/K)`. This makes the action of `φ` on the coinvariants
-`(X_*)_{Gal(L/K)}` well defined. -/
-theorem cocharacterRepresentation_restrictNormalHom_mem_ker {σ : K ≃ₐ[k] K}
-    {φ : L ≃ₐ[k] L} (hφ : ∀ x, φ (algebraMap K L x) = algebraMap K L (σ x))
-    {l : CocharacterGroup k M H} (hl : l ∈ Coinvariants.ker
-      ((cocharacterRepresentation k M H).comp (restrictRestrictAlgEquivMapHom k M K L))) :
-    cocharacterRepresentation k M H (AlgEquiv.restrictNormalHom M φ) l ∈ Coinvariants.ker
-      ((cocharacterRepresentation k M H).comp (restrictRestrictAlgEquivMapHom k M K L)) :=
-  coinvariantsKer_map_le _ (ρ' := (cocharacterRepresentation k M H).comp
-      (restrictRestrictAlgEquivMapHom k M K L))
-    (RingEquiv.algAutCongr σ.toRingEquiv φ.toRingEquiv hφ)
-    (cocharacterRepresentation k M H (AlgEquiv.restrictNormalHom M φ)) (fun γ l ↦ by
-      rw [MonoidHom.comp_apply, MonoidHom.comp_apply, ← mul_apply_eq_comp, ← map_mul,
-        restrictNormalHom_mul_restrictRestrictAlgEquivMapHom hφ, map_mul, mul_apply_eq_comp])
-    (Submodule.mem_map_of_mem hl)
-
-end CoinvariantsKer
 
 universe u
 
@@ -296,7 +269,7 @@ theorem kottwitzHom_mapValue {σ : K ≃ₐ[k] K} {φ : L ≃ₐ[k] L}
   rw [kottwitzHom_galoisNorm, EmbeddingLike.apply_eq_iff_eq, Coinvariants.mk_eq_iff] at hl
   rw [kottwitzHom_mapValue_galoisNorm hsplit hN o hφ ho, EmbeddingLike.apply_eq_iff_eq,
     Coinvariants.mk_eq_iff, ← map_sub]
-  exact cocharacterRepresentation_restrictNormalHom_mem_ker hφ hl
+  exact Representation.apply_restrictNormalHom_mem_coinvariantsKer _ hφ hl
 
 section Classes
 

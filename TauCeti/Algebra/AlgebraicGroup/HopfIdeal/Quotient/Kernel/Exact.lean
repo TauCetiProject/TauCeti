@@ -219,6 +219,18 @@ theorem mapDomain_hom_mapDomain_hom_eq_one (h : IsShortExact p i) {A : Type w} [
   MonoidHom.mem_ker.mp <|
     (h.ker_mapPointsFunctor_app_eq_range (CommAlgCat.of R A)).ge ⟨n, rfl⟩
 
+/-- **Universal property of the kernel.** In a short exact sequence `1 → N → G → Q → 1`, a
+homomorphism to `G` whose composite with `G → Q` is trivial factors uniquely through `N`. -/
+theorem existsUnique_comp_eq (h : IsShortExact p i) {X : _root_.CommHopfAlgCat.{v} R} {φ : G ⟶ X}
+    (hφ : p ≫ φ = _root_.CommHopfAlgCat.ofHom
+      ((Bialgebra.unitBialgHom R X).comp (Bialgebra.counitBialgHom R Q))) :
+    ∃! r : N ⟶ X, i ≫ r = φ := by
+  have : Epi i := ConcreteCategory.epi_of_surjective _ h.surjective
+  refine ⟨h.kernelIso.inv ≫ liftQuotient _ φ ((comp_eq_unit_comp_counit_iff p φ).1 hφ), by simp,
+    fun r hr ↦ ?_⟩
+  rw [← cancel_epi i, hr]
+  simp
+
 /-- The quotient map of a short exact sequence is an isogeny exactly when the subgroup is
 finite over the base. -/
 theorem isIsogeny_iff_moduleFinite (h : IsShortExact p i) : IsIsogeny p ↔ Module.Finite R N := by

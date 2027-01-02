@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Norm.Units
 public import Mathlib.FieldTheory.Normal.Basic
 import Mathlib.RingTheory.Norm.Basic
+import TauCeti.RingTheory.Norm.Basic
 
 /-!
 # Norm groups under algebra isomorphisms
@@ -30,7 +31,8 @@ the base ring is invariant under an automorphism of the algebra that extends one
 preserving `o` (`RingEquiv.comp_normUnits_comp_unitsMap`), in particular under every automorphism
 over the base ring (`AlgEquiv.comp_normUnits_comp_unitsMap`). The norm to the trivial intermediate
 field `⊥` is surjective exactly when the norm to the base field is
-(`TauCeti.norm_bot_surjective_iff`).
+(`TauCeti.norm_bot_surjective_iff`). `TauCeti.norm_surjective_of_lift` is
+`Algebra.norm_surjective_tower_bot` for an intermediate field of an intermediate field.
 -/
 
 public section
@@ -90,6 +92,22 @@ theorem norm_bot_surjective_iff {K L : Type*} [Field K] [Field L]
     funext fun x ↦ (Algebra.norm_eq_of_ringEquiv (IntermediateField.botEquiv K L).toRingEquiv
       (IsScalarTower.algebraMap_eq (⊥ : IntermediateField K L) K L).symm x).symm
   rw [h, EquivLike.comp_surjective]
+
+/-- **Surjectivity of the norm from an intermediate field.** Let `E` be an intermediate field of
+`L / K` and `F` one of `E / K`. If the norm from `L` to `F`, as the subfield
+`IntermediateField.lift F` of `L`, is surjective, then so is the norm from `E` to `F`. -/
+theorem norm_surjective_of_lift {K L : Type*} [Field K] [Field L] [Algebra K L]
+    {E : IntermediateField K L} {F : IntermediateField K E}
+    (hN : Function.Surjective
+      (Algebra.norm (IntermediateField.lift F) : L → IntermediateField.lift F)) :
+    Function.Surjective (Algebra.norm F : E → F) := by
+  let e := IntermediateField.liftAlgEquiv F
+  refine Algebra.norm_surjective_tower_bot (L := L) fun x ↦ ?_
+  obtain ⟨y, hy⟩ := hN (e x)
+  refine ⟨y, ?_⟩
+  rw [Algebra.norm_eq_of_equiv_equiv e.toRingEquiv (.refl L)
+    (RingHom.ext (IntermediateField.liftAlgEquiv_apply F)) y]
+  exact e.symm_apply_eq.2 hy
 
 /-- **Norm groups under compatible ring isomorphisms.** If ring isomorphisms `e₁ : K₁ ≃+* K₂` and
 `e₂ : L₁ ≃+* L₂` intertwine the algebra maps, then `a ∈ K₁ˣ` is a norm from `L₁` exactly when

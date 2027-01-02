@@ -24,6 +24,7 @@ import TauCeti.Algebra.HopfAlgebra.GroupLike.FiniteGeneration
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.Coalgebra.BaseChange
 import TauCeti.Algebra.Coalgebra.Cocommutative
+import TauCeti.Algebra.Coalgebra.Comodule.Weight.Regular
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.RingTheory.Invariant.Units
 import TauCeti.RingTheory.TensorProduct.LiftEquiv
@@ -53,6 +54,9 @@ with `X →* Lˣ` it acts by `b ↦ σ ∘ b ∘ σ⁻¹`.
 * `TauCeti.MultiplicativeType.splitsOver_iff_groupLikeSpannedProperty_baseChange`: for groups of
   finite type over a commutative ring and an algebra which is a field, comparison with
   `TauCeti.DiagonalizableGroup.groupLikeSpannedProperty`.
+* `TauCeti.MultiplicativeType.SplitsOver.of_injective`,
+  `TauCeti.MultiplicativeType.SplitsOver.of_surjective`: quotients and closed subgroups of a group
+  that splits over `L` split over `L`.
 * `TauCeti.MultiplicativeType.SplitsOver.isCocomm`: a group that splits over a faithfully flat
   algebra is commutative.
 * `TauCeti.MultiplicativeType.val_splitPointsMulEquiv_apply`: the homomorphism attached to a point
@@ -106,6 +110,33 @@ theorem splitsOver_iff_groupLikeSpannedProperty_baseChange.{u} {k L : Type u} [C
   Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.symm.trans
     (DiagonalizableGroup.groupLikeSpannedProperty_iff L
       (FiniteTypeCommHopfAlgCat.baseChange (K := L) H)).symm
+
+/-- A quotient group of a group which splits over a field `L`, flat over `k`, splits over `L`. In
+coordinates, a quotient group is an injective morphism. -/
+theorem SplitsOver.of_injective {k L H H' : Type*} [CommRing k] [Field L] [Algebra k L]
+    [Module.Flat k L] [CommRing H] [HopfAlgebra k H] [CommRing H'] [HopfAlgebra k H']
+    (hsplit : SplitsOver k L H') (φ : H →ₐc[k] H') (hφ : Function.Injective φ) :
+    SplitsOver k L H := by
+  have h : Function.Injective (Bialgebra.TensorProduct.map (BialgHom.id L L) φ) := by
+    rw [BialgHom.coe_tensorProduct_map_id, LinearMap.baseChange_eq_lTensor]
+    exact Module.Flat.lTensor_preserves_injective_linearMap _ hφ
+  exact Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.1 <|
+    CoalgHom.groupLikeSetSpan_eq_top_of_injective
+      (Bialgebra.TensorProduct.map (BialgHom.id L L) φ).toCoalgHom h
+      (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.2 hsplit)
+
+/-- A closed subgroup of a group which splits over `L` splits over `L`. In coordinates, a closed
+subgroup is a surjective morphism. -/
+theorem SplitsOver.of_surjective {k L H H' : Type*} [CommRing k] [CommRing L] [Algebra k L]
+    [CommRing H] [HopfAlgebra k H] [CommRing H'] [HopfAlgebra k H'] (hsplit : SplitsOver k L H)
+    (φ : H →ₐc[k] H') (hφ : Function.Surjective φ) : SplitsOver k L H' := by
+  have h : Function.Surjective (Bialgebra.TensorProduct.map (BialgHom.id L L) φ) := by
+    rw [BialgHom.coe_tensorProduct_map_id, LinearMap.baseChange_eq_lTensor]
+    exact LinearMap.lTensor_surjective L hφ
+  exact Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.1 <|
+    CoalgHom.groupLikeSetSpan_eq_top_of_surjective
+      (Bialgebra.TensorProduct.map (BialgHom.id L L) φ).toCoalgHom h
+      (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.2 hsplit)
 
 /-- If the characters over a faithfully flat splitting algebra are finitely generated,
 the group is of finite type over the base. -/
