@@ -44,9 +44,10 @@ kernels and cokernels form pro-zero towers, with one shift `k` for every level. 
 `M = S` and `N = R`, it turns an `R`-linear retraction of `R / I ^ (n + k) → S / I ^ (n + k) S`
 into an `R`-linear map `S → R` that is a retraction modulo `I ^ n`.
 
-Nothing here is topological or adic-space-specific — it is filtration algebra over an arbitrary
-commutative noetherian ring — so it sits beside Mathlib's own Artin–Rees material rather than in
-the Huber development that consumes it.
+Nothing here is topological or adic-space-specific: the results above are filtration algebra over an
+arbitrary commutative noetherian ring, and the last section needs only a ring and an ideal with the
+Artin–Rees property. So the file sits beside Mathlib's own Artin–Rees material rather than in the
+Huber development that consumes it.
 
 The last section isolates the conclusion of the Artin–Rees lemma as a property of an ideal,
 `Ideal.IsArtinRees`: for every inclusion `M ⊆ N` of finitely generated modules, the `I`-adic
@@ -73,6 +74,8 @@ noncommutative noetherian ring it can fail, and it is a hypothesis on the ideal.
   finite modules with values in `I ^ (n + k) N` lies in `I ^ n • Hom(M, N)`.
 * `Ideal.exists_mkQ_comp_eq_factorPow_comp`: there is a shift `k` such that the reduction modulo
   `I ^ n N` of any linear map `M → N / I ^ (n + k) N` lifts to a linear map `M → N`.
+* `Ideal.pow_smul_pow_smul_top_inf_le`: the inclusion `I ^ a • (I ^ b M ∩ N) ≤ I ^ (a + b) M ∩ N`,
+  which holds for every left ideal.
 * `Ideal.isArtinRees_of_isNoetherianRing`: every ideal of a commutative noetherian ring has the
   Artin–Rees property.
 * `Ideal.IsArtinRees.smul_iInf_pow_smul_top`: if `I` has the Artin–Rees property and `M` is finitely
@@ -272,6 +275,17 @@ section IsArtinRees
 universe u v
 
 namespace Ideal
+
+/-- The filtration which the powers of a left ideal `I` induce on a submodule `N` is compatible with
+multiplication by powers of `I`. This is the inclusion in the Artin–Rees lemma which always holds. -/
+theorem pow_smul_pow_smul_top_inf_le {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    (I : Ideal R) (N : Submodule R M) (a b : ℕ) :
+    I ^ a • (I ^ b • ⊤ ⊓ N) ≤ I ^ (a + b) • ⊤ ⊓ N := by
+  refine le_inf ?_ (Submodule.smul_le_right.trans inf_le_right)
+  obtain rfl | hb := eq_or_ne b 0
+  · exact smul_mono_right _ le_top
+  · rw [Submodule.pow_add _ hb, ← smul_eq_mul, Submodule.smul_assoc]
+    exact smul_mono_right _ inf_le_left
 
 section Ring
 

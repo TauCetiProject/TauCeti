@@ -63,9 +63,9 @@ theorem ι_mem_envelopingIdeal_pow_of_mem_layer {n : ℕ} {x : L}
   cases n with
   | zero => simp [Submodule.pow_zero]
   | succ n =>
-    rw [lowerCentralFiltration_layer_succ, LieSubmodule.mem_toSubmodule, LieSubmodule.mem_map] at hx
+    rw [lowerCentralFiltration_layer_succ] at hx
     obtain ⟨y, hy, rfl⟩ := hx
-    rw [← LieSubmodule.mem_toSubmodule, coe_lcs_eq, LieSubmodule.mem_toSubmodule] at hy
+    rw [LieHom.coe_toLinearMap]
     -- In `U(I)` this is known for the augmentation ideal, which maps into `I.envelopingIdeal`.
     have hle : (HopfIdeal.augmentation R (UniversalEnvelopingAlgebra R I)).toIdeal ≤
         I.envelopingIdeal.comap (UniversalEnvelopingAlgebra.map R I.incl) := by

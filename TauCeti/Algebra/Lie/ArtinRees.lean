@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Lie.Semisimple.Defs
 public import TauCeti.Algebra.Lie.UniversalEnveloping.ArtinRees
 public import TauCeti.Algebra.Lie.LowerCentralSeries
 
@@ -25,7 +24,8 @@ example the nilradical `𝔫` of a parabolic subalgebra of a reductive Lie algeb
 finitely generated over `H`, then by the Artin–Rees lemma the intersection is zero exactly when
 every nonzero `L`-submodule `W` of `V` has nonzero coinvariants `W ⧸ H W`. This is how an
 `L`-module is separated by its Jacquet quotients `V ⧸ 𝔫ⁿ V`. It is not enough that `V` itself has
-nonzero coinvariants, unless `V` is irreducible.
+nonzero coinvariants, unless `V` is irreducible
+(`LieSubalgebra.iInf_lowerCentralSeries_eq_bot_of_isIrreducible`).
 
 ## Main results
 
@@ -33,7 +33,6 @@ nonzero coinvariants, unless `V` is irreducible.
 * `LieIdeal.lie_iInf_lcs`: `I (⋂ Iⁿ M) = ⋂ Iⁿ M`.
 * `LieSubalgebra.iInf_lowerCentralSeries_eq_bot_iff_forall_lowerCentralSeries_one_ne_top`:
   the criterion for `⋂ Hⁿ V = 0`.
-* `LieSubalgebra.iInf_lowerCentralSeries_eq_bot_of_isIrreducible`: the case of an irreducible `V`.
 
 ## References
 
@@ -118,7 +117,8 @@ theorem iInf_lowerCentralSeries_eq_bot_iff_forall_lowerCentralSeries_one_ne_top
     ⨅ n, lowerCentralSeries R H V n = ⊥ ↔
       ∀ W : LieSubmodule R L V, W ≠ ⊥ → lowerCentralSeries R H W 1 ≠ ⊤ := by
   refine ⟨fun h W hW h₁ ↦ hW ?_, fun h ↦ ?_⟩
-  · have hn (n : ℕ) : lowerCentralSeries R H W n = ⊤ := by
+  · rw [lowerCentralSeries_succ, lowerCentralSeries_zero] at h₁
+    have hn (n : ℕ) : lowerCentralSeries R H W n = ⊤ := by
       induction n with
       | zero => exact lowerCentralSeries_zero R H W
       | succ n ih => rwa [lowerCentralSeries_succ, ih]
@@ -129,7 +129,7 @@ theorem iInf_lowerCentralSeries_eq_bot_iff_forall_lowerCentralSeries_one_ne_top
       (LieSubmodule.mem_map_of_mem (m := ⟨w, hw⟩) (hn n ▸ LieSubmodule.mem_top _))
   · by_contra hne
     have : LieModule.IsNilpotent H (⊤ : LieIdeal R H) :=
-      isNilpotent_of_top_iff'.2 H.lieRing_isNilpotent_of_lieModule_isNilpotent
+      isNilpotent_of_top_iff'.2 inferInstance
     have hK := (⊤ : LieIdeal R H).lie_iInf_lcs hV
     simp only [LieIdeal.lcs_top] at hK
     let W := H.iInfLowerCentralSeries V
@@ -140,17 +140,5 @@ theorem iInf_lowerCentralSeries_eq_bot_iff_forall_lowerCentralSeries_one_ne_top
     refine h W ((H.iInfLowerCentralSeries_eq_bot_iff V).not.2 hne) ?_
     refine LieSubmodule.map_injective_of_injective (f := f) Subtype.val_injective ?_
     rw [lowerCentralSeries_succ, lowerCentralSeries_zero, LieSubmodule.map_bracket_eq, hf, hK]
-
-/-- Let `H` be a subalgebra of `L` whose adjoint action on `L` is nilpotent. If an irreducible
-`L`-module `V` has nonzero coinvariants `V ⧸ H V`, then the intersection of the submodules `Hⁿ V` is
-zero. -/
-theorem iInf_lowerCentralSeries_eq_bot_of_isIrreducible [IsIrreducible R L V]
-    (h : lowerCentralSeries R H V 1 ≠ ⊤) : ⨅ n, lowerCentralSeries R H V n = ⊥ := by
-  by_contra hne
-  have hW : H.iInfLowerCentralSeries V = ⊤ :=
-    (IsSimpleOrder.eq_bot_or_eq_top _).resolve_left
-      ((H.iInfLowerCentralSeries_eq_bot_iff V).not.2 hne)
-  exact h (eq_top_iff.2 fun v _ ↦
-    (H.mem_iInfLowerCentralSeries V).1 (hW ▸ LieSubmodule.mem_top v) 1)
 
 end LieSubalgebra

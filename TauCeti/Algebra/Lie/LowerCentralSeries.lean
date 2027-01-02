@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Nilpotent
+public import Mathlib.Algebra.Lie.Semisimple.Defs
 
 /-!
 # Lower-central weights
@@ -24,7 +25,8 @@ algebra (`LieSubalgebra.lieRing_isNilpotent_of_lieModule_isNilpotent`). For an `
 single terms `Hⁿ V` are only `H`-submodules, but their intersection is an `L`-submodule,
 `LieSubalgebra.iInfLowerCentralSeries`. The reason is that an element of `L` killed by `j`
 successive brackets with `H` maps `Hᵏ⁺ʲ V` to `Hᵏ V`
-(`LieSubalgebra.lie_mem_lowerCentralSeries_of_mem_ucs`).
+(`LieSubalgebra.lie_mem_lowerCentralSeries_of_mem_ucs`). For an irreducible `V` with `H V ≠ V` the
+intersection is zero (`LieSubalgebra.iInf_lowerCentralSeries_eq_bot_of_isIrreducible`).
 
 If `⁅x, y⁆` commutes with `x` and `y`, then it commutes with the whole span of `x`, `y` and
 `⁅x, y⁆`, and the bracket of two elements of that span
@@ -294,7 +296,7 @@ section Nilpotent
 variable [IsNilpotent H L]
 
 /-- A subalgebra `H` of `L` whose adjoint action on `L` is nilpotent is a nilpotent Lie algebra. -/
-theorem lieRing_isNilpotent_of_lieModule_isNilpotent : LieRing.IsNilpotent H :=
+instance lieRing_isNilpotent_of_lieModule_isNilpotent : LieRing.IsNilpotent H :=
   Function.Injective.lieModuleIsNilpotent (f := (LieHom.id : H →ₗ⁅R⁆ H))
     (g := H.toSubmodule.subtype) (fun x y ↦ (H.coe_bracket x y).symm) Subtype.val_injective
 
@@ -322,6 +324,18 @@ theorem restr_iInfLowerCentralSeries :
 theorem iInfLowerCentralSeries_eq_bot_iff :
     H.iInfLowerCentralSeries V = ⊥ ↔ ⨅ n, lowerCentralSeries R H V n = ⊥ := by
   simp [LieSubmodule.eq_bot_iff]
+
+/-- Let `H` be a subalgebra of `L` whose adjoint action on `L` is nilpotent. If an irreducible
+`L`-module `V` has nonzero coinvariants `V ⧸ H V`, then the intersection of the submodules `Hⁿ V` is
+zero. -/
+theorem iInf_lowerCentralSeries_eq_bot_of_isIrreducible [IsIrreducible R L V]
+    (h : lowerCentralSeries R H V 1 ≠ ⊤) : ⨅ n, lowerCentralSeries R H V n = ⊥ := by
+  by_contra hne
+  have hW : H.iInfLowerCentralSeries V = ⊤ :=
+    (IsSimpleOrder.eq_bot_or_eq_top _).resolve_left
+      ((H.iInfLowerCentralSeries_eq_bot_iff V).not.2 hne)
+  exact h (eq_top_iff.2 fun v _ ↦
+    (H.mem_iInfLowerCentralSeries V).1 (hW ▸ LieSubmodule.mem_top v) 1)
 
 end Nilpotent
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.Nilpotent
 public import TauCeti.Algebra.Lie.Basic
+import TauCeti.Algebra.Lie.LowerCentralSeries
 
 /-!
 # The nilradical of a Lie algebra
@@ -132,13 +133,10 @@ theorem isNilpotent_iff_exists_lcs_eq_bot (I : LieIdeal R L) :
     have hk' : I.lcs ↥I k = ⊥ := (lcs_eq_bot_iff I ↥I k).2 hk
     exact ⟨k + 1, le_bot_iff.1 (by simpa [hk'] using lcs_succ_le_map_lcs I k)⟩
   · rintro ⟨k, hk⟩
-    have : LieModule.IsNilpotent (↥I) L :=
+    -- As a Lie algebra, `↥I` is the subalgebra `(I : LieSubalgebra R L)`, with the same action on `L`.
+    have : LieModule.IsNilpotent (I : LieSubalgebra R L) L :=
       (LieModule.isNilpotent_iff R (↥I) L).2 ⟨k, (lcs_eq_bot_iff I L k).1 hk⟩
-    -- `↥I` acts on the submodule `↥I` through its action on `L`, so the two brackets are the
-    -- same function and the comparison map is the inclusion.
-    exact Function.Injective.lieModuleIsNilpotent
-      (f := (LieHom.id : ↥I →ₗ⁅R⁆ ↥I)) (g := (LieSubmodule.incl I).toLinearMap)
-      (fun _ _ ↦ rfl) (LieSubmodule.injective_incl I)
+    exact (I : LieSubalgebra R L).lieRing_isNilpotent_of_lieModule_isNilpotent
 
 /-- **An ideal is nilpotent as a Lie algebra exactly when it acts nilpotently on the whole of the
 ambient algebra.** -/

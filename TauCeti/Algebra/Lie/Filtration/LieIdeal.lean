@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Filtration.Basic
+public import TauCeti.Algebra.Lie.Filtration.Operations
 
 /-!
 # The filtration of a Lie algebra by the lower central series of an ideal
@@ -24,8 +24,8 @@ nilpotent, then it has finite length.
 
 ## Main results
 
-* `LieIdeal.lowerCentralFiltration_layer_succ`: the layer of degree `n + 1` is the image of
-  `LieIdeal.lcs`.
+* `LieIdeal.lowerCentralFiltration_layer_succ`: the layer of degree `n + 1` is the image in `L` of
+  the `n`-th term of the lower central series of `I`.
 * `LieIdeal.lowerCentralFiltration_top`: for `I = L` it is the lower central filtration of `L`.
 * `LieIdeal.exists_lowerCentralFiltration_layer_eq_bot`: some layer vanishes if `I` is nilpotent.
 -/
@@ -44,50 +44,53 @@ central series of `I`. -/
 def lowerCentralFiltration : LieFiltration ℕ R L where
   layer
     | 0 => ⊤
-    | n + 1 => ((I.lcs I n).map (LieSubmodule.incl I)).toSubmodule
+    | n + 1 => ((LieFiltration.lowerCentral R I).map I.incl).layer (n + 1)
   antitone := antitone_nat_of_succ_le fun n ↦ by
     cases n with
     | zero => exact le_top
-    | succ n =>
-      refine (LieSubmodule.toSubmodule_le_toSubmodule _ _).2 (LieSubmodule.map_mono ?_)
-      rw [lcs_succ]
-      exact LieSubmodule.lie_le_right _ _
+    | succ n => exact ((LieFiltration.lowerCentral R I).map I.incl).antitone (Nat.le_succ _)
   lie_mem {i j x y} hx hy := by
+    -- An element of `L` maps the terms of the lower central series of `I` into themselves.
+    have h (k : ℕ) (x : L) {y : L}
+        (hy : y ∈ ((LieFiltration.lowerCentral R I).map I.incl).layer (k + 1)) :
+        ⁅x, y⁆ ∈ ((LieFiltration.lowerCentral R I).map I.incl).layer (k + 1) := by
+      rw [LieFiltration.map_layer, LieFiltration.lowerCentral_layer_eq_toSubmodule,
+        ← coe_lcs_eq] at hy ⊢
+      exact ((I.lcs I k).map (LieSubmodule.incl I)).lie_mem hy
     cases i with
     | zero =>
       rw [zero_add]
       cases j with
       | zero => exact Submodule.mem_top
-      | succ j => exact ((I.lcs I j).map (LieSubmodule.incl I)).lie_mem hy
+      | succ j => exact h j x hy
     | succ i =>
       cases j with
       | zero =>
         rw [← lie_skew]
-        exact neg_mem (((I.lcs I i).map (LieSubmodule.incl I)).lie_mem hx)
+        exact neg_mem (h i y hx)
       | succ j =>
-        obtain ⟨x, hx, rfl⟩ := hx
-        obtain ⟨y, hy, rfl⟩ := hy
-        rw [SetLike.mem_coe, coe_lcs_eq] at hx hy
-        rw [← Nat.add_assoc]
-        refine ⟨⁅x, y⁆, ?_, rfl⟩
-        have h := lie_lowerCentralSeries_le (R := R) I i j (LieSubmodule.lie_mem_lie hx hy)
-        rw [Nat.add_right_comm] at h
-        rw [SetLike.mem_coe, coe_lcs_eq]
-        exact h
+        have := ((LieFiltration.lowerCentral R I).map I.incl).lie_mem hx hy
+        rw [← Nat.add_assoc] at this ⊢
+        exact this
 
 @[simp]
 theorem lowerCentralFiltration_layer_zero : I.lowerCentralFiltration.layer 0 = ⊤ :=
   (rfl)
 
 /-- The layer of degree `n + 1` is the `n`-th term of the lower central series of `I`. -/
+@[simp low]
 theorem lowerCentralFiltration_layer_succ (n : ℕ) :
-    I.lowerCentralFiltration.layer (n + 1) = ((I.lcs I n).map (LieSubmodule.incl I)).toSubmodule :=
-  (rfl)
+    I.lowerCentralFiltration.layer (n + 1) =
+      (lowerCentralSeries R I I n).toSubmodule.map (I.incl : I →ₗ[R] L) := by
+  -- The layer is defined as the layer `n + 1` of the filtration `lowerCentral R I`, mapped to `L`.
+  change ((LieFiltration.lowerCentral R I).map I.incl).layer (n + 1) = _
+  rw [LieFiltration.map_layer, LieFiltration.lowerCentral_layer_eq_toSubmodule, Nat.add_sub_cancel]
 
 @[simp]
 theorem lowerCentralFiltration_layer_one : I.lowerCentralFiltration.layer 1 = I.toSubmodule := by
-  ext x
-  simp [lowerCentralFiltration_layer_succ]
+  rw [← Nat.zero_add 1, lowerCentralFiltration_layer_succ, lowerCentralSeries_zero,
+    LieSubmodule.top_toSubmodule, Submodule.map_top, ← LieHom.range_toSubmodule, incl_range,
+    toLieSubalgebra_toSubmodule]
 
 /-- For `I = L` the filtration is the lower central filtration of `L`. -/
 @[simp]
@@ -97,16 +100,17 @@ theorem lowerCentralFiltration_top :
   cases n with
   | zero => simp
   | succ n =>
-    rw [lowerCentralFiltration_layer_succ, lcs_top,
-      LieModule.map_lowerCentralSeries_eq n fun x ↦ ⟨⟨x, LieSubmodule.mem_top x⟩, rfl⟩,
-      LieFiltration.lowerCentral_layer_eq_toSubmodule, Nat.add_sub_cancel]
+    have h : Function.Surjective (⊤ : LieIdeal R L).incl := fun x ↦
+      ⟨⟨x, LieSubmodule.mem_top x⟩, rfl⟩
+    rw [lowerCentralFiltration_layer_succ, LieFiltration.lowerCentral_layer_eq_toSubmodule,
+      Nat.add_sub_cancel]
+    exact h.lieModule_lcs_map_eq (fun x y ↦ (LieHom.map_lie _ x y).symm) h n
 
 /-- The filtration attached to a nilpotent ideal has finite length. -/
 theorem exists_lowerCentralFiltration_layer_eq_bot [LieRing.IsNilpotent I] :
     ∃ n, I.lowerCentralFiltration.layer n = ⊥ := by
   obtain ⟨n, hn⟩ := (isNilpotent_iff R I I).1 inferInstance
   refine ⟨n + 1, ?_⟩
-  rw [lowerCentralFiltration_layer_succ, LieSubmodule.toSubmodule_map, coe_lcs_eq, hn]
-  simp
+  simp [hn]
 
 end LieIdeal
