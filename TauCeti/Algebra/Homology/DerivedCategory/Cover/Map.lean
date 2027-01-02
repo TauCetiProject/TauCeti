@@ -311,9 +311,11 @@ variable {C : Type*} [Category* C] [Abelian C] [HasDerivedCategory.{w₁} C]
 
 /-- **Pasting squares with composite targets composes the maps.** For squares
 `e : P ⋙ Hf ≅ G ⋙ P'` and `e' : P' ⋙ Hf' ≅ G' ⋙ P''` and an identification `κ : G ⋙ G' ≅ G₂`, the
-map of the pasted square `P ⋙ Hf ⋙ Hf' ≅ G₂ ⋙ P''`, with values in `Hⁿ(Y'', (P'')' (G₂' M))`, is the
-map of `e` followed by the map of `e'` at `G' M` and by `P''` of the derived comparison
-`G ⋙ G' ≅ G₂` at `M`. -/
+map of the pasted square `P ⋙ Hf ⋙ Hf' ≅ G₂ ⋙ P''`, with values in
+`Hⁿ(Y'', P''.mapDerivedCategory.obj (G₂.mapDerivedCategory.obj M))`, is the map of `e` followed by
+the map of `e'` at `G.mapDerivedCategory.obj M` and by `P''.mapDerivedCategory` of the derived
+comparison `G ⋙ G' ≅ G₂` at `M`. Here the functors are written out in full, because `G'` and `P'`
+name functors of the square rather than derived functors. -/
 lemma derivedCoverMap_paste (M : DerivedCategory C) {n : ℤ}
     (x : ShiftedHom ((singleFunctor D 0).obj V) (P.mapDerivedCategory.obj M) n) :
     P.derivedCoverMap ε (G₂ ⋙ P'') ((ε'' ≪≫ (G' ⋙ P'').mapIso εG) ≪≫ P''.mapIso (κ.app U))
