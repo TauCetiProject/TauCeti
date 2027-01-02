@@ -17,6 +17,7 @@ principal ideals and filters, extending `Mathlib.Order.Interval.Set.Basic`.
 
 * `Set.Ioi_inter_Icc_of_le`: when `b ≤ a`, the part of `Ioi a` inside `Icc b c` is `Ioc a c`.
 * `Set.ne_of_mem_Ioo_apply`: a value strictly between `f y` and `f x` separates `x` and `y`.
+* `Set.isEmpty_Iio_bot`, `Set.isEmpty_Ioi_top`: there is nothing below `⊥` and nothing above `⊤`.
 * `Set.subsingleton_Iic_iff`, `Set.subsingleton_Ici_iff`: `Iic a` has at most one element exactly
   when `a` is minimal, and `Ici a` exactly when `a` is maximal.
 * `Set.Iio_eq_singleton_of_forall_eq_or_eq`, `TauCeti.isMin_of_forall_eq_or_eq`: if `x < y` and
@@ -38,6 +39,14 @@ theorem Ioi_inter_Icc_of_le {α : Type*} [Preorder α] {a b c : α} (h : b ≤ a
 theorem ne_of_mem_Ioo_apply {α β : Type*} [Preorder β] {f : α → β} {b : β} {x y : α}
     (h : b ∈ Ioo (f y) (f x)) : x ≠ y :=
   ne_of_apply_ne f (h.1.trans h.2).ne'
+
+/-- There is no element below the bottom element. -/
+instance isEmpty_Iio_bot {α : Type*} [Preorder α] [OrderBot α] : IsEmpty (Iio (⊥ : α)) :=
+  ⟨fun a ↦ not_lt_bot a.property⟩
+
+/-- There is no element above the top element. -/
+instance isEmpty_Ioi_top {α : Type*} [Preorder α] [OrderTop α] : IsEmpty (Ioi (⊤ : α)) :=
+  ⟨fun a ↦ not_top_lt a.property⟩
 
 /-- The principal ideal of `a` has at most one element exactly when `a` is minimal. -/
 @[to_dual (attr := simp)
