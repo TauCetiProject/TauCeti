@@ -49,7 +49,7 @@ root: another choice `κ'` changes it by the central points `2ρ^∨(κ'(w) / κ
 * L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
   arXiv:2102.13459 (2021), Theorem VI.11.1 and §IX.2.
 * T. Richarz, *A new approach to the geometric Satake equivalence*, Doc. Math. 19 (2014),
-  209–246, Corollary 5.8.
+  209–246, Corollary 6.8 (5.8 in arXiv:1207.5314).
 -/
 
 public section
