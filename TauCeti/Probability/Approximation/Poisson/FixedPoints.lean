@@ -10,10 +10,11 @@ public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import Mathlib.Probability.UniformOn
 public import TauCeti.Probability.GeneratingFunction
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Combinatorics.Derangements.Exponential
 import TauCeti.Combinatorics.Derangements.FixedPoints
+import TauCeti.Data.Nat.Choose.AddPow
 import TauCeti.Data.Nat.Choose.Sum
-import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.Distributions.Poisson.SmallRate
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
@@ -113,8 +114,8 @@ finite type with `n` elements has a law within `2 ^ (n + 1) / (n + 1)!` of `Po(1
 theorem tvDist_fixedPoints_le :
     tvDist ((uniformOn (Set.univ : Set (Perm α))).map fun σ => #{x | σ x = x})
         (poissonMeasure 1) ≤ 2 ^ (Fintype.card α + 1) / ((Fintype.card α + 1)! : ℝ) := by
-  rw [tvDist_eq_sum_range_add_tsum_of_singleton_eq_zero fun _ hj =>
-    measureReal_map_card_fixedPoints_singleton_eq_zero (Nat.lt_of_succ_le hj)]
+  rw [tvDist_eq_sum_add_measureReal_compl_of_singleton_eq_zero (s := range (Fintype.card α + 1))
+    fun _ hj => measureReal_map_card_fixedPoints_singleton_eq_zero (by simpa using hj)]
   set n := Fintype.card α
   set μ := (uniformOn (Set.univ : Set (Perm α))).map fun σ => #{x | σ x = x}
   have h₁ : ∑ j ∈ range (n + 1), |μ.real {j} - Po(1).real {j}| ≤
@@ -123,9 +124,9 @@ theorem tvDist_fixedPoints_le :
   have h₂ : ∑ j ∈ range (n + 1), 1 / ((j ! : ℝ) * (n + 1 - j)!) + 1 / (n + 1)! =
       2 ^ (n + 1) / (n + 1)! := by
     simpa [sum_range_succ] using Nat.sum_range_one_div_factorial_mul_factorial (K := ℝ) (n + 1)
-  have h₃ : ∑' k, Po(1).real {k + (n + 1)} ≤ 1 / (n + 1)! :=
-    (tsum_measureReal_singleton_add_le _ (n + 1)).trans <| by
-      simpa only [NNReal.coe_one, one_pow] using poissonMeasure_real_Ici_le 1 (n + 1)
+  have h₃ : Po(1).real (range (n + 1) : Set ℕ)ᶜ ≤ 1 / (n + 1)! := by
+    rw [coe_range, Set.compl_Iio]
+    simpa only [NNReal.coe_one, one_pow] using poissonMeasure_real_Ici_le 1 (n + 1)
   linarith
 
 /-- The probability generating function of the number of fixed points, as a finite sum over the
@@ -162,12 +163,7 @@ theorem pgf_card_fixedPoints (x : ℝ) :
     _ = ∑ i ∈ range (n + 1), ∑ j ∈ range (i + 1),
           x ^ j / j ! * ((-1) ^ (i - j) / (i - j)!) :=
         (sum_range_diag_flip (n + 1) fun j k => x ^ j / (j ! : ℝ) * ((-1) ^ k / k !)).symm
-    _ = _ := by
-        refine sum_congr rfl fun i _ => ?_
-        rw [sub_eq_add_neg, add_pow, sum_div]
-        refine sum_congr rfl fun j hj => ?_
-        rw [Nat.cast_choose ℝ (mem_range_succ_iff.1 hj)]
-        field_simp
+    _ = _ := sum_congr rfl fun i _ => by rw [sub_eq_add_neg, Nat.add_pow_div_factorial]
 
 /-- For `j ≤ n`, the mass at `j` of the law of the number of fixed points of a uniform permutation
 of `n` letters is at least the Poisson mass when `n - j` is even, and at most the Poisson mass when
@@ -179,16 +175,15 @@ theorem abs_measureReal_map_card_fixedPoints_sub_poissonMeasure_eq {j : ℕ}
       (-1) ^ (Fintype.card α + j) *
         (((uniformOn (Set.univ : Set (Perm α))).map fun σ => #{x | σ x = x}).real {j} -
           Po(1).real {j}) := by
-  have hpar : Even (Fintype.card α + j) ↔ Even (Fintype.card α - j) := by
-    rw [Nat.even_sub hj, Nat.even_add]
-  rw [measureReal_map_card_fixedPoints_singleton_eq_div_div hj, poissonMeasure_real_singleton]
+  rw [measureReal_map_card_fixedPoints_singleton_eq_div_div hj, poissonMeasure_real_singleton,
+    add_comm _ j, neg_one_pow_add_eq_sub hj]
   simp only [NNReal.coe_one, one_pow, mul_one]
   rw [← sub_div, abs_div, Nat.abs_cast]
   rcases Nat.even_or_odd (Fintype.card α - j) with h | h
-  · rw [(hpar.2 h).neg_one_pow, one_mul,
+  · rw [h.neg_one_pow, one_mul,
       abs_of_nonneg (sub_nonneg.2 (exp_neg_one_le_numDerangements_div_factorial h))]
-  · rw [(Nat.not_even_iff_odd.1 (hpar.not.2 (Nat.not_even_iff_odd.2 h))).neg_one_pow,
-      abs_of_nonpos (sub_nonpos.2 (numDerangements_div_factorial_le_exp_neg_one h))]
+  · rw [h.neg_one_pow, abs_of_nonpos
+      (sub_nonpos.2 (numDerangements_div_factorial_le_exp_neg_one h))]
     ring
 
 /-- **The exact distance in the matching problem.** The law of the number of fixed points of a
@@ -204,8 +199,8 @@ theorem tvDist_fixedPoints_eq :
   have hpgf := (pgf_card_fixedPoints_eq_sum (α := α) (-1)).symm.trans (pgf_card_fixedPoints (-1))
   have hP (k : ℕ) : Po(1).real {k} = Real.exp (-1) * (1 / k !) := by
     simp [poissonMeasure_real_singleton, div_eq_mul_inv]
-  rw [tvDist_eq_sum_range_add_tsum_of_singleton_eq_zero fun _ hj =>
-    measureReal_map_card_fixedPoints_singleton_eq_zero (Nat.lt_of_succ_le hj)]
+  rw [tvDist_eq_sum_add_measureReal_compl_of_singleton_eq_zero (s := range (Fintype.card α + 1))
+    fun _ hj => measureReal_map_card_fixedPoints_singleton_eq_zero (by simpa using hj)]
   set n := Fintype.card α
   set μ := (uniformOn (Set.univ : Set (Perm α))).map fun σ => #{x | σ x = x}
   have h₁ : ∑ j ∈ range (n + 1), |μ.real {j} - Po(1).real {j}| =
@@ -215,12 +210,10 @@ theorem tvDist_fixedPoints_eq :
     refine sum_congr rfl fun j hj => ?_
     rw [abs_measureReal_map_card_fixedPoints_sub_poissonMeasure_eq (mem_range_succ_iff.1 hj), hP]
     ring
-  have h₂ : ∑' k, Po(1).real {k + (n + 1)} =
+  have h₂ : Po(1).real (range (n + 1) : Set ℕ)ᶜ =
       1 - Real.exp (-1) * ∑ i ∈ range (n + 1), 1 / (i ! : ℝ) := by
-    have hsum := hasSum_measureReal_singleton Po(1)
-    have htail := hsum.summable.sum_add_tsum_nat_add (n + 1)
-    rw [hsum.tsum_eq, probReal_univ, sum_congr rfl fun k _ => hP k, ← mul_sum] at htail
-    exact eq_sub_of_add_eq' htail
+    rw [probReal_compl_eq_one_sub (Finset.measurableSet _), ← sum_measureReal_singleton,
+      sum_congr rfl fun k _ => hP k, mul_sum]
   rw [h₁, h₂]
   simp only [add_div, sum_add_distrib]
   ring

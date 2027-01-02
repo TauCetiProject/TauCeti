@@ -40,8 +40,9 @@ probability measures is at most two, not one.
 
 * `MeasureTheory.etvDist_eq_tsum_enorm_singleton`, `MeasureTheory.tvDist_eq_tsum_abs_singleton`:
   extended and real total variation distances as singleton series;
-* `MeasureTheory.tvDist_eq_sum_range_add_tsum_of_singleton_eq_zero`: on `ℕ`, the distance from `ν`
-  to a measure with no mass from `n` on, as a finite sum below `n` plus the tail of `ν`;
+* `MeasureTheory.tvDist_eq_sum_add_measureReal_compl_of_singleton_eq_zero`: the distance from `ν`
+  to a measure with no mass at the points outside a finite set `s`, as a sum over `s` plus the mass
+  of `ν` outside `s`;
 * `MeasureTheory.tvDist_le_card_mul_of_forall_abs_sub_le`: on a finite type, the bound of the
   distance by the number of points times a bound on the differences of the point masses;
 * `MeasureTheory.tvDist_sq_le_card_mul_sum_sq`: on a finite type, the Cauchy–Schwarz bound of the
@@ -123,17 +124,20 @@ theorem tvDist_eq_tsum_abs_singleton :
   rw [tvDist, etvDist_eq_tsum_enorm_singleton, ENNReal.tsum_toReal_eq (by simp)]
   simp
 
-/-- If the finite measure `μ` on `ℕ` has no mass at any `k ≥ n`, then its distance from a finite
-measure `ν` is the sum of the absolute differences of the masses below `n` plus the sum of the
-masses of `ν` from `n` on. -/
-theorem tvDist_eq_sum_range_add_tsum_of_singleton_eq_zero {μ ν : Measure ℕ} [IsFiniteMeasure μ]
-    [IsFiniteMeasure ν] {n : ℕ} (h : ∀ k, n ≤ k → μ.real {k} = 0) :
-    tvDist μ ν = ∑ k ∈ Finset.range n, |μ.real {k} - ν.real {k}| + ∑' k, ν.real {k + n} := by
-  rw [tvDist_eq_tsum_abs_singleton,
-    ← summable_abs_measureReal_singleton_sub.sum_add_tsum_nat_add n]
+/-- On a countable space, if the finite measure `μ` has no mass at any point outside the finite set
+`s`, then its distance from a finite measure `ν` is the sum of the absolute differences of the
+singleton masses over `s` plus the mass of `ν` outside `s`. -/
+theorem tvDist_eq_sum_add_measureReal_compl_of_singleton_eq_zero {s : Finset α}
+    (h : ∀ x ∉ s, μ.real {x} = 0) :
+    tvDist μ ν = ∑ x ∈ s, |μ.real {x} - ν.real {x}| + ν.real (s : Set α)ᶜ := by
+  have hν := (hasSum_measureReal_singleton ν).summable.sum_add_tsum_compl (s := s)
+  rw [(hasSum_measureReal_singleton ν).tsum_eq, sum_measureReal_singleton,
+    ← measureReal_add_measureReal_compl s.measurableSet] at hν
+  rw [tvDist_eq_tsum_abs_singleton, ← summable_abs_measureReal_singleton_sub.sum_add_tsum_compl,
+    ← add_left_cancel hν]
   congr 1
-  refine tsum_congr fun k => ?_
-  rw [h _ (Nat.le_add_left n k), zero_sub, abs_neg, abs_of_nonneg measureReal_nonneg]
+  refine tsum_congr fun x => ?_
+  rw [h x x.property, zero_sub, abs_neg, abs_of_nonneg measureReal_nonneg]
 
 end TotalVariation
 

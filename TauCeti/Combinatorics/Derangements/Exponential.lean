@@ -64,13 +64,8 @@ theorem abs_numDerangements_div_factorial_sub_exp_le (n : ℕ) :
 `exp (-1)`. -/
 theorem exp_neg_one_le_numDerangements_div_factorial {n : ℕ} (hn : Even n) :
     Real.exp (-1) ≤ (numDerangements n : ℝ) / n ! := by
-  -- the next term `-1 / (n + 1)!` outweighs the error `1 / (n + 2)!` after it
-  have h := (abs_le.1 (abs_numDerangements_div_factorial_sub_exp_le (n + 1))).1
-  have hfac : 1 / ((n + 1 + 1)! : ℝ) ≤ 1 / (n + 1)! :=
-    one_div_le_one_div_of_le (by positivity) (by exact_mod_cast Nat.factorial_le (Nat.le_succ _))
-  rw [numDerangements_div_factorial_eq_sum, sum_range_succ,
-    ← numDerangements_div_factorial_eq_sum, hn.add_one.neg_one_pow, neg_div] at h
-  linarith
+  rw [numDerangements_div_factorial_eq_sum]
+  exact Real.exp_le_sum_of_odd_of_nonpos hn.add_one (by norm_num)
 
 /-- For odd `n`, the proportion of derangements among the permutations of `n` points is at most
 `exp (-1)`. -/
