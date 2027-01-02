@@ -131,7 +131,7 @@ theorem exists_isFloerChart :
   obtain ⟨g⟩ := nonempty_contMDiffRiemannianMetric (IB := I) (n := (⊤ : ℕ∞)) (F := E)
     (E := fun x : M ↦ TangentSpace I x)
   let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
-  obtain ⟨T, hT, χ, Θ, Ψ, hχs, hχσ, hχJ, hΘ, hχe, ⟨a₀, ha₀, hχa⟩, r₀, hr₀, _, _, _, C, hC⟩ :=
+  obtain ⟨T, hT, χ, Θ, Ψ, hχs, hχσ, hχJ, hΘ, hχe, ⟨a₀, ha₀, _, hχa⟩, r₀, hr₀, _, _, _, C, hC⟩ :=
     p.exists_unitary_frame_forall_norm_iteratedFDeriv_le (F := F) (m := 2) (n := ⊤) hσ hF le_top
       (ENat.natCast_lt_top 2) hH (hHs.of_le (by simp)) hKH hJσ hJe hJs
       (fun v ↦ (hK v).of_le (by simp)) hus fun t _ v ↦

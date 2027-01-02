@@ -46,6 +46,10 @@ More generally, the parameter may be taken from a Banach space `Λ`, with a `C^n
 space of parameters to be fixed in advance, independently of the solution at which the equation is
 considered. The statement for finitely many parameters is the case `N (ξ, c) = ∑ cᵢ gᵢ(·, ξ)`.
 
+For a single equation, without parameters, `TauCeti.exists_hasStrictFDerivAt_forall_eq_zero_iff_ae`
+describes all small solutions, for uniformly `C¹` coefficients: they are the zeros of a map
+`X → Lᵖ` which is strictly differentiable at `0` with the linearization `D` as its derivative.
+
 **Proof.** Composing the coefficients with a cutoff in the fibre
 (`TauCeti.IsUniformlyC1On.comp_right`) makes them defined and uniformly `C¹` for all values, without
 changing them near `ξ = 0`. The sections of `TauCeti.Analysis.Sobolev.QuasilinearSection` are then
@@ -253,6 +257,42 @@ private theorem exists_variation (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V ×
       with z h₁ h₂ h₃
     rw [sub_apply, h₃, Pi.sub_apply, h₁, h₂]
     simp
+
+/-- **Small solutions of a quasilinear first-order equation are the zeros of a section.** Let the
+coefficients `A` and `G` be uniformly `C¹` on the ball `B(0, r)` for `z ∈ U`, with `A(z, 0)` bounded
+and `G(z, 0) = 0`, and let `D h = h_s + A(z, 0) h_t + ∂_y G(z, 0) h` be the linearization at `0` of
+the equation `ξ_s + A(z, ξ) ξ_t + G(z, ξ) = 0`. There are a map `S : X → Lᵖ` with `S 0 = 0`,
+strictly differentiable at `0` with derivative `D`, and `0 < δ ≤ r` such that the `x ∈ X` with
+values in `B(0, δ)` solve the equation almost everywhere exactly when `S x = 0`. -/
+theorem exists_hasStrictFDerivAt_forall_eq_zero_iff_ae [FiniteDimensional ℝ V]
+    {D : X →L[ℝ] Lp V p μ}
+    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z) (hU : ∀ᵐ z ∂μ, z ∈ U)
+    (hr : 0 < r) (hA : IsUniformlyC1On U (ball 0 r) A) (hAC : ∀ z ∈ U, ‖A z 0‖ ≤ C)
+    (hG : IsUniformlyC1On U (ball 0 r) G) (hG0 : ∀ z ∈ U, G z 0 = 0)
+    (hD : ∀ h : X, D h =ᵐ[μ] fun z ↦ ((h : Lp (V × V × V) p μ) z).2.1 +
+      A z 0 ((h : Lp (V × V × V) p μ) z).2.2 + fderiv ℝ (G z) 0 ((h : Lp (V × V × V) p μ) z).1) :
+    ∃ S : X → Lp V p μ, S 0 = 0 ∧ HasStrictFDerivAt S D 0 ∧ ∃ δ > 0, δ ≤ r ∧
+      ∀ x, (∀ z, ‖e x z‖ < δ) → (S x = 0 ↔ ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).2.1 +
+        A z (e x z) ((x : Lp (V × V × V) p μ) z).2.2 + G z (e x z) = 0) := by
+  obtain ⟨κ, hκ, hκ1, hκr, hκs⟩ := exists_contDiff_eventuallyEq_id_forall_mem_ball (E := V) hr
+  have hκc : HasCompactSupport κ := (isCompact_closedBall 0 r).of_isClosed_subset
+    (isClosed_tsupport κ) hκs
+  obtain ⟨δ, hδ, hκδ⟩ := Metric.eventually_nhds_iff_ball.1 hκ1
+  obtain ⟨S, S', hS, -, hS0, hSx⟩ := exists_section he hU one_ne_zero
+    (isUniformlyContDiffOn_one_iff.2 hA) hAC (isUniformlyContDiffOn_one_iff.2 hG)
+    (hκ.of_le (m := 1) (by simp)) hκc hκr hκδ hδ
+  have hSD : S' 0 = D := by
+    refine ContinuousLinearMap.ext fun h ↦ Lp.ext ?_
+    filter_upwards [hD h, (hSx 0 (by simpa using hδ)).2 h, he h, Lp.coeFn_zero (V × V × V) p μ]
+      with z h₁ h₂ h₃ h₄
+    rw [Submodule.coe_zero, h₄] at h₂
+    simp [h₁, h₂, h₃]
+  refine ⟨S, hS0, hSD ▸ hS 0, min δ r, lt_min hδ hr, min_le_right _ _, fun x hx ↦ ?_⟩
+  have hSx' := (hSx x fun z ↦ (hx z).trans_le (min_le_left _ _)).1
+  rw [Lp.eq_zero_iff_ae_eq_zero]
+  refine eventually_congr ?_
+  filter_upwards [hSx', hU] with z h hzU
+  rw [h, hG0 z hzU, sub_zero, Pi.zero_apply]
 
 /-- **Local parametric transversality for quasilinear first-order equations, with parameters in a
 Banach space.** Let the coefficients `A` and `G` be uniformly `C^n` on the ball `B(0, r)` for
