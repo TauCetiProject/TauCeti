@@ -72,6 +72,25 @@ variable {p : K} (i : I) (hp : χ i i = p ^ (-2 : ℤ))
 @[simp] theorem halfTwoSidedBoson_scale : (halfTwoSidedBoson χ hχ i hp).scale =
     (halfScale χ hχ (χ i)).toLinearMap := (rfl)
 
+/-- The divided powers of the left action are the left multiplications by the divided powers
+`θᵢ^(n)`. -/
+@[simp] theorem halfTwoSidedBoson_dividedLeft (n : ℕ) :
+    (halfTwoSidedBoson χ hχ i hp).dividedLeft n =
+      LinearMap.mulLeft K (quantumDividedPower p (halfGenerator χ hχ i) n) := by
+  ext x
+  rw [TwoSidedBoson.dividedLeft_apply, halfTwoSidedBoson_mulLeft, LinearMap.pow_mulLeft,
+    LinearMap.mulLeft_apply, LinearMap.mulLeft_apply, quantumDividedPower_def, smul_mul_assoc]
+
+/-- The divided powers of the right action are the right multiplications by the divided powers
+`θᵢ^(n)`. -/
+@[simp] theorem halfTwoSidedBoson_flip_dividedLeft (n : ℕ) :
+    (halfTwoSidedBoson χ hχ i hp).flip.dividedLeft n =
+      LinearMap.mulRight K (quantumDividedPower p (halfGenerator χ hχ i) n) := by
+  ext x
+  rw [TwoSidedBoson.dividedLeft_apply, TwoSidedBoson.flip_mulLeft, halfTwoSidedBoson_mulRight,
+    LinearMap.pow_mulRight, LinearMap.mulRight_apply, LinearMap.mulRight_apply,
+    quantumDividedPower_def, mul_smul_comm]
+
 /-- The unit of the half algebra is a primitive vector of weight `0` at every index. -/
 theorem isPrimitive_halfTwoSidedBoson_one :
     (halfTwoSidedBoson χ hχ i hp).IsPrimitive 0 1 where

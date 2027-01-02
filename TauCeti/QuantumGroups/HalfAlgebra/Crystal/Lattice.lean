@@ -19,8 +19,8 @@ lowering operators `𝐟ᵢ` (`halfKashiwaraF`, usually written as `fᵢ` with a
 commutative ring `O` with a map to `K`, the lattice `L(∞)` (`halfCrystalLattice`) is the `O`-span of
 the elements `𝐟_(i₁) ⋯ 𝐟_(iₗ) 1`. It is the smallest `O`-submodule of `f` that contains `1` and is
 stable under every `𝐟ᵢ`, and it contains the divided powers `θᵢ^(n) = 𝐟ᵢⁿ 1`. It is the sum of its
-intersections with the graded pieces `f_ν`, which are finitely generated. If `O` is a valuation ring
-contained in `K`, then `L(∞)` is a free `O`-module.
+intersections with the graded pieces `f_ν`, which are finitely generated, and it spans `f` over `K`.
+If `O` is a valuation ring contained in `K`, then `L(∞)` is a free `O`-module.
 
 If `O` is a local ring with maximal ideal `𝔪`, then `B(∞)` (`halfCrystalClasses`) is the set of the
 nonzero classes of the elements `𝐟_(i₁) ⋯ 𝐟_(iₗ) 1` in `L(∞) / 𝔪 L(∞)`. It spans this quotient, and
@@ -30,7 +30,7 @@ For Kashiwara's algebra `f`, the half algebra of the bicharacter `q^(-(αᵢ, α
 `tᵢ = (q⁻¹)^(dᵢ)`, and the ring `O` of rational functions regular at `q = 0`, Kashiwara proved, by
 his grand loop, that `L(∞)` is a crystal lattice of `f`, and that `B(∞)` is a crystal basis: it is a
 basis of `L(∞) / q L(∞)`, and it is stable up to zero under the raising operators too. These two
-statements are not proved here.
+statements are proved in `HalfAlgebra/Crystal/Basis.lean`, for every Cartan datum.
 
 ## Main definitions
 
@@ -48,6 +48,7 @@ statements are not proved here.
 * `TauCeti.halfCrystalLattice_eq_span_range_quantumDividedPower`: if there is only one index, `L(∞)`
   is the span of the divided powers `θᵢ^(n)`.
 * `TauCeti.halfCrystalLattice_le_iSup_inf_halfGradedPiece`: `L(∞)` is the sum of the `L(∞) ∩ f_ν`.
+* `TauCeti.span_halfCrystalLattice_eq_top`: `L(∞)` spans `f` over `K`.
 * `TauCeti.fg_halfCrystalLattice_inf_halfGradedPiece`,
   `TauCeti.halfCrystalLattice_inf_halfGradedPiece_zero`: the `L(∞) ∩ f_ν` are finitely generated,
   and `L(∞) ∩ f_0 = O 1`.
@@ -139,6 +140,48 @@ theorem halfCrystalLattice_le_iSup_inf_halfGradedPiece :
       (halfGradedPiece χ hχ ν).restrictScalars O :=
   wordLattice_le_iSup_inf (SetLike.one_mem_graded (halfGradedPiece χ hχ)) fun i ν =>
     ⟨ν + Finsupp.single i 1, fun _ hP => halfKashiwaraF_mem_halfGradedPiece (ht i) (hgen i) hP⟩
+
+/-- The homogeneous elements of the half algebra are `K`-combinations of the elements
+`𝐟_(i₁) ⋯ 𝐟_(iₗ) 1`. -/
+private theorem halfGradedPiece_le_halfCrystalLattice (ν : I →₀ ℕ) :
+    halfGradedPiece χ hχ ν ≤ halfCrystalLattice χ hχ ht hgen K := by
+  obtain ⟨n, hn⟩ : ∃ n, ν.degree = n := ⟨_, rfl⟩
+  induction n generalizing ν with
+  | zero =>
+    obtain rfl := (Finsupp.degree_eq_zero_iff ν).1 hn
+    rw [halfGradedPiece_zero, Submodule.span_singleton_le_iff_mem]
+    exact one_mem_halfCrystalLattice ht hgen
+  | succ n ih =>
+    rw [halfGradedPiece_eq_wordSpan]
+    intro x hx
+    induction hx using GradedAlgebra.wordSpan_induction with
+    | zero => exact zero_mem _
+    | add x y _ _ hx hy => exact add_mem hx hy
+    | smul r x _ hx => exact Submodule.smul_mem _ r hx
+    | word l hl =>
+      obtain _ | ⟨i, l⟩ := l
+      · simp
+      obtain rfl : (l.map fun j => Finsupp.single j 1).sum + Finsupp.single i 1 = ν := by
+        rw [← hl, List.map_cons, List.sum_cons, add_comm]
+      have hy : (l.map (halfGenerator χ hχ)).prod ∈
+          halfGradedPiece χ hχ (l.map fun j => Finsupp.single j 1).sum := by
+        rw [halfGradedPiece_eq_wordSpan]
+        exact GradedAlgebra.prod_mem_wordSpan_of_eq rfl
+      -- `θᵢ y = 𝐟ᵢ (𝐞ᵢ (θᵢ y))`, and `𝐞ᵢ (θᵢ y)` has the degree of `y`
+      rw [List.map_cons, List.prod_cons,
+        ← halfKashiwaraF_halfKashiwaraE (ht i) (hgen i) ⟨_, LinearMap.mulLeft_apply K _ _⟩]
+      refine halfKashiwaraF_mem_halfCrystalLattice ht hgen i
+        (ih _ (by simpa using hn) (halfKashiwaraE_mem_halfGradedPiece _ _ ?_))
+      rw [add_comm]
+      exact SetLike.mul_mem_graded (halfGenerator_mem_halfGradedPiece χ hχ i) hy
+
+/-- **`L(∞)` spans the half algebra over `K`**: the elements `𝐟_(i₁) ⋯ 𝐟_(iₗ) 1` do. -/
+theorem span_halfCrystalLattice_eq_top :
+    Submodule.span K (halfCrystalLattice χ hχ ht hgen O : Set (Half χ hχ)) = ⊤ := by
+  rw [halfCrystalLattice_def, wordLattice_def, Submodule.span_span_of_tower, ← wordLattice_def,
+    ← halfCrystalLattice_def, eq_top_iff,
+    ← (DirectSum.Decomposition.isInternal (halfGradedPiece χ hχ)).submodule_iSup_eq_top]
+  exact iSup_le (halfGradedPiece_le_halfCrystalLattice ht hgen)
 
 section Ring
 

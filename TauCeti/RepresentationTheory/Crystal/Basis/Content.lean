@@ -315,6 +315,12 @@ theorem exists_sub_contentWordClassRep_mem {β : I →₀ ℕ} {x : V}
       (Quotient.exact (s := contentWordSetoid A F u β) (Quotient.out_eq b).symm)
   exact ⟨b, by simpa using add_mem h h1⟩
 
+/-- The vector `u` is one of the chosen words: it is the only word of content zero. -/
+theorem mem_range_contentWordClassRep_self : u ∈ Set.range (contentWordClassRep A F u) := by
+  obtain ⟨b, -⟩ := exists_sub_contentWordClassRep_mem
+    (IsOperatorWord.nil.mem_contentWordClasses (A := A) (F := F) (u := u))
+  exact ⟨⟨0, b⟩, isOperatorWord_zero.1 (isOperatorWord_contentWordClassRep ⟨0, b⟩)⟩
+
 /-- The chosen words of content `β` span the lattice of content `β`. -/
 theorem span_range_contentWordClassRep_mk (β : I →₀ ℕ) :
     Submodule.span A (Set.range fun b : ContentWordClassIndex A F u β =>
