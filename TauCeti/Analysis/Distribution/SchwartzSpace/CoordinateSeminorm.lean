@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Distribution.DerivNotation
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
 import TauCeti.Analysis.Normed.Module.Bases.NormBounds
 import TauCeti.Analysis.Normed.Module.Multilinear.Basis
@@ -37,7 +38,9 @@ For the derivatives, an iterated derivative along a word of basis vectors depend
 multi-index of the word
 (`SchwartzMap.iteratedLineDerivOp_comp_eq_iteratedLineDerivOp_multiIndexWord`), and the coordinate
 partial derivatives of order `n` span all iterated derivatives of order `n` along constant vectors
-(`SchwartzMap.iteratedLineDerivOp_eq_sum_prod_repr_smul`).
+(`SchwartzMap.iteratedLineDerivOp_eq_sum_prod_repr_smul`). Differentiating `f` along `b i` shifts
+the index of the seminorm: `p_{α,β}(∂_{b i} f) = p_{α,β+e_i}(f)`, where `e_i` is `Pi.single i 1`
+(`SchwartzMap.coordSeminorm_lineDerivOp`).
 -/
 
 public section
@@ -125,14 +128,10 @@ order `(0, 0)`. -/
 theorem coordSeminorm_zero_zero (b : Module.Basis (Fin d) ℝ E) :
     (coordSeminorm 𝕜 b 0 0 : Seminorm 𝕜 𝓢(E, F)) = SchwartzMap.seminorm 𝕜 0 0 := by
   ext f
-  have h {n : ℕ} (hn : n = 0) (v : Fin n → E) : ∂^{v} f = f := by
-    subst hn
-    exact iteratedLineDerivOp_fin_zero v f
-  have h0 : ∂^{b ∘ multiIndexWord 0} f = f := h (by simp) _
   refine le_antisymm (coordSeminorm_le_iff.2 fun x ↦ ?_)
     (seminorm_le_bound 𝕜 0 0 f (apply_nonneg _ _) fun x ↦ ?_)
-  · simpa [h0] using norm_le_seminorm 𝕜 f x
-  · simpa [h0] using le_coordSeminorm 𝕜 b 0 0 f x
+  · simpa using norm_le_seminorm 𝕜 f x
+  · simpa using le_coordSeminorm 𝕜 b 0 0 f x
 
 /-- The seminorm `p_{α,β}` of the partial derivative `∂ ^ γ f` is the seminorm `p_{α,β+γ}` of
 `f`. -/
@@ -142,6 +141,22 @@ theorem coordSeminorm_iteratedLineDerivOp (b : Module.Basis (Fin d) ℝ E) (α �
     coordSeminorm 𝕜 b α β (∂^{b ∘ multiIndexWord γ} f) = coordSeminorm 𝕜 b α (β + γ) f := by
   simp only [coordSeminorm_apply,
     iteratedLineDerivOp_multiIndexWord_iteratedLineDerivOp_multiIndexWord]
+
+/-- The seminorm `p_{α,β}` of the `k`-th iterated derivative of `f` along the basis vector `b i` is
+the seminorm `p_{α,β+k e_i}` of `f`, where `k e_i` is the multi-index `Pi.single i k`. -/
+@[simp]
+theorem coordSeminorm_iterate_lineDerivOp (b : Module.Basis (Fin d) ℝ E) (α β : Fin d → ℕ)
+    (i : Fin d) (k : ℕ) (f : 𝓢(E, F)) :
+    coordSeminorm 𝕜 b α β (∂_{b i}^[k] f) = coordSeminorm 𝕜 b α (β + Pi.single i k) f := by
+  rw [← iteratedLineDerivOp_multiIndexWord_single, coordSeminorm_iteratedLineDerivOp]
+
+/-- The seminorm `p_{α,β}` of the partial derivative of `f` along the basis vector `b i` is the
+seminorm `p_{α,β+e_i}` of `f`, where `e_i` is the multi-index `Pi.single i 1`. -/
+@[simp]
+theorem coordSeminorm_lineDerivOp (b : Module.Basis (Fin d) ℝ E) (α β : Fin d → ℕ) (i : Fin d)
+    (f : 𝓢(E, F)) :
+    coordSeminorm 𝕜 b α β (∂_{b i} f) = coordSeminorm 𝕜 b α (β + Pi.single i 1) f :=
+  coordSeminorm_iterate_lineDerivOp b α β i 1 f
 
 /-- The seminorm `p_{α,β}` is at most a constant times the seminorm `sup_x ‖x‖ ^ k ‖D ^ n f x‖` with
 `k = |α|` and `n = |β|`. -/
