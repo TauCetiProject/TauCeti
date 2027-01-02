@@ -89,8 +89,8 @@ theorem const_smul {R : Type*} [Monoid R] [DistribMulAction R E] [SMulCommClass 
     IsStripFunction c (fun z => a • f z) where
   continuousOn := hf.continuousOn.const_smul a
   isBounded_image := by
-    rw [show (fun z => a • f z) = (a • (1 : E →L[ℂ] E)) ∘ f from rfl, image_comp]
-    exact (a • (1 : E →L[ℂ] E)).lipschitzWith.isBounded_image hf.isBounded_image
+    simpa [image_image] using
+      (a • (1 : E →L[ℂ] E)).lipschitzWith.isBounded_image hf.isBounded_image
   differentiableOn := hf.differentiableOn.const_smul a
 
 /-- The negative of a strip function is a strip function. -/
