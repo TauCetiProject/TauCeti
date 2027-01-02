@@ -15,7 +15,8 @@ A cellular map preserves the skeletal filtration of a relative CW complex. This 
 ensures that the map restricts to each skeleton and to each consecutive skeletal pair, the
 restrictions used to act on cellular chains, with commuting squares inducing commuting skeletal
 restrictions (`TauCeti.skeletonMap_comm`, `TauCeti.skeletonMap_univ_comm`); it sends each
-`p`-skeleton into the `p`-skeleton (`TauCeti.IsCellular.mapsTo_skeleton`). On `Set.univ`,
+`p`-skeleton into the `p`-skeleton (`TauCeti.IsCellular.mapsTo_skeleton`), and so does a map of the
+ambient spaces that restricts to it (`TauCeti.IsCellular.mapsTo_skeletonLT`). On `Set.univ`,
 `TauCeti.isCellular_univ_iff` characterizes cellularity via `Set.MapsTo` on skeleta. A map carrying
 the base into the base and the characteristic map of every cell onto the characteristic map of a
 cell of the same dimension is cellular (`TauCeti.isCellular_of_map_eq`,
@@ -58,6 +59,14 @@ variable {C C'} in
 lemma IsCellular.mapsTo_skeleton {f : TopCat.of C ⟶ TopCat.of C'} (hf : IsCellular C C' f)
     (m : ℕ) : Set.MapsTo f {x : C | x.val ∈ skeleton C m} {y : C' | y.val ∈ skeleton C' m} :=
   fun _ hx ↦ by simpa [skeleton] using hf (m + 1) (by simpa [skeleton] using hx)
+
+variable {C C'} in
+/-- A map of the ambient spaces that restricts to a cellular map of the complexes sends each stage
+of the skeletal filtration into the same stage of that of the target. -/
+lemma IsCellular.mapsTo_skeletonLT {f : TopCat.of C ⟶ TopCat.of C'} (hf : IsCellular C C' f)
+    {g : X → Y} (hg : ∀ x : C, (f x : Y) = g x) (n : ℕ) :
+    Set.MapsTo g (skeletonLT C n) (skeletonLT C' n) :=
+  fun x hx ↦ hg ⟨x, (skeletonLT C n).subset_complex hx⟩ ▸ hf n hx
 
 /-- A map of relative CW complexes carrying the base into the base and the characteristic map of
 every cell onto the characteristic map of a cell of the same dimension, on the closed unit ball,

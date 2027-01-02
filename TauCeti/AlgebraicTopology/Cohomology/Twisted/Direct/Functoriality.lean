@@ -173,6 +173,35 @@ lemma directCohomologyπ_naturality (n : ℕ) :
   rw [cohomologyPullback_eq, ← HomologicalComplex.homologyMap_comp,
     ← HomologicalComplex.homologyMap_comp, directCochainComplexMap_comp_directCochainComplexι]
 
+section Generic
+
+variable (g : P ⟶ Q) {s : P.fst ⟶ Q.fst} (hs : s = TopPair.Hom.fst g)
+  {N N₀ N₁ : LocalCoefficientSystem.{u, v, max v w} R P.fst}
+  {M S : LocalCoefficientSystem.{u, v, max v w} R Q.fst}
+
+/-- Naturality of the map from relative to absolute cohomology under a map of pairs and
+compatible changes of coefficients. The equality `hs` allows the ambient map to be given
+separately, for example when comparing two successive skeletal pairs. -/
+lemma directCohomologyπ_comp_coefficientMap_comp_cohomologyPullback
+    (c : M ⟶ S) (a₁ : (LocalCoefficientSystem.pullback s.hom).obj S ⟶ N₀) (a₂ : N₀ ⟶ N)
+    (γ₁ : (LocalCoefficientSystem.pullback (TopPair.Hom.fst g).hom).obj M ⟶ N₁) (γ₂ : N₁ ⟶ N)
+    (hγ : γ₁ ≫ γ₂ = eqToHom (congrArg (fun t : P.fst ⟶ Q.fst ↦
+      (LocalCoefficientSystem.pullback t.hom).obj M) hs.symm) ≫
+      (LocalCoefficientSystem.pullback s.hom).map c ≫ a₁ ≫ a₂) (k : ℕ) :
+    Q.directCohomologyπ M k ≫ cohomologyCoefficientMap c k ≫ cohomologyPullback s S k ≫
+        cohomologyCoefficientMap a₁ k ≫ cohomologyCoefficientMap a₂ k =
+      TopPair.directCohomologyMap g M k ≫ P.directCohomologyCoefficientMap γ₁ k ≫
+        P.directCohomologyπ N₁ k ≫ cohomologyCoefficientMap γ₂ k := by
+  subst hs
+  rw [eqToHom_refl, Category.id_comp] at hγ
+  rw [← TopPair.directCohomologyπ_naturality_coefficient,
+    ← TopPair.directCohomologyCoefficientMap_comp_assoc, hγ,
+    TopPair.directCohomologyπ_naturality_coefficient, TopPair.directCohomologyπ_naturality_assoc,
+    cohomologyPullback_coefficient_naturality_assoc, cohomologyCoefficientMap_comp,
+    cohomologyCoefficientMap_comp]
+
+end Generic
+
 /-- On cohomology, the pullback of cochains of the subspaces is the pullback along `A ⟶ B`
 followed by the identification of the coefficient systems. -/
 lemma homologyMap_directSubspaceCochainComplexMap (n : ℕ) :
