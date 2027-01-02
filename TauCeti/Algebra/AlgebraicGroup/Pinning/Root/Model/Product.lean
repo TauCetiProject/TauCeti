@@ -192,8 +192,8 @@ protected def pi : (SplitMaximalTorus.pi T φ).RootModel (HopfIdeal.pi.{u, u} B)
     rw [MulEquiv.apply_symm_apply] at h
     simp only [e, RootPairing.equivMapDual_weightEquiv] at h
     rw [MulEquiv.trans_apply]
-    -- The Weyl group of the torus acts on the carrier of the bundled character group, so the lattice
-    -- has to be given, and `rw` does not find `BialgHom.weylGroupEquiv_smul`.
+    -- The Weyl group of the torus acts on the carrier of the bundled character group, so the
+    -- lattice has to be given, and `rw` does not find `BialgHom.weylGroupEquiv_smul`.
     exact h.symm.trans (BialgHom.weylGroupEquiv_smul (M := ULift.{u} (Fin n) →₀ ℤ)
       (weylGroup_pi_eq M φ) w _)
 
@@ -232,8 +232,9 @@ theorem iteratedTensorProductPointsMulEquiv_torusPoints_pi {A : Type*} [CommRing
     DiagonalizableGroup.pointsMulEquiv_pointsMap, MonoidHom.comp_apply]
   -- The characters are typed by the carrier of the bundled character group here, so `rw` does not
   -- find `SplitTorus.piInclusion_ofAdd`.
-  refine (congrArg (DiagonalizableGroup.pointsMulEquiv _) ((SplitTorus.piInclusion_ofAdd φ k _).trans
-    (congrArg Multiplicative.ofAdd (pi_characterEquiv_single M φ k x).symm))).trans ?_
+  refine (congrArg (DiagonalizableGroup.pointsMulEquiv _)
+    ((SplitTorus.piInclusion_ofAdd φ k _).trans
+      (congrArg Multiplicative.ofAdd (pi_characterEquiv_single M φ k x).symm))).trans ?_
   exact (pointsMulEquiv_torusPointsMulEquiv _ _ _).trans
     (congrArg (fun x ↦ t (.ofAdd x)) (LinearEquiv.symm_apply_apply _ _))
 
