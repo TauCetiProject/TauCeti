@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.SecondOrderArithmetic.Coding.Function.Basic
 public import TauCeti.SecondOrderArithmetic.Coding.Sequence.Construction
+import TauCeti.ModelTheory.Semantics
+import TauCeti.SecondOrderArithmetic.Subsystems.Induction
 
 /-!
 # Total coded sequences in models of `RCA₀`
@@ -21,6 +24,9 @@ of the canonical Gödel `β`-sequence coding of `Coding.Sequence.Construction` [
   `basicAxioms` and `Σ⁰₁` induction.
 * `TauCeti.SecondOrder.CodedSet.exists_isNatSeq_const`: every constant function `i ↦ c` is a
   coded total sequence in any model of `basicAxioms`, `Σ⁰₀` induction, and `Σ⁰₀` comprehension.
+* `TauCeti.SecondOrder.Model.IsCodedFun.isSeqPrefix_of_le`: a total coded sequence of sequence
+  codes that advances by `L2.IsSeqPrefix` at each successor is prefix-monotone with respect to
+  `L2.le`.
 
 ## References
 
@@ -83,3 +89,37 @@ theorem exists_isNatSeq_const (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
   exact (existsUnique_congr fun j => (hpair i j).symm).mp existsUnique_eq
 
 end TauCeti.SecondOrder.CodedSet
+
+namespace TauCeti.SecondOrder.Model
+
+open TauCeti.SecondOrderArithmetic
+open scoped FirstOrder TauCeti.SecondOrder
+
+variable {N : Type w} [L2.Structure N] {M : Model N}
+
+/-- A total coded sequence of sequence codes that extends by `L2.IsSeqPrefix` at every
+successor step is prefix-monotone with respect to `L2.le`. -/
+theorem IsCodedFun.isSeqPrefix_of_le (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1)
+    {U : CodedSet M} {s : N → N} (hs : M.IsCodedFun U s) (hU : ∀ k : N, k ∈ U)
+    (hstep : ∀ k : N, L2.IsSeqPrefix (s k) (s (L2.add k L2.one)))
+    {k₁ k₂ : N} (hle : L2.le k₁ k₂) : L2.IsSeqPrefix (s k₁) (s k₂) := by
+  have hI0 := hI.mono (sigma0kInd_mono zero_le_one)
+  let indF : BareFormula L2 3 1 :=
+    ∃ⁿ (.bdMem (L2.pairTerm (&0 + &2) (&3)) 0 ⊓ L2.isSeqPrefixFormula (&1) (&3))
+  have hadd : ∀ d : N, L2.IsSeqPrefix (s k₁) (s (L2.add k₁ d)) :=
+    induction_of_models_sigma0kInd hI indF (.exN (.of_isSigma00 (by simp)))
+      ![k₁, s k₁] ![hs.graph]
+      (P := fun d => L2.IsSeqPrefix (s k₁) (s (L2.add k₁ d)))
+      (fun d => by
+        simp [indF, hs.pair_mem_graph_iff hB hI0 (hU _), L2.realize_isSeqPrefixFormula hB hI0])
+      (by
+        rw [L2.add_zero hB]
+        obtain ⟨_, _, hcode, -, -, -⟩ := (L2.isSeqPrefix_def _ _).mp (hstep k₁)
+        exact L2.IsSeqPrefix.refl hcode)
+      (fun d ih => by
+        rw [L2.add_add_one hB]
+        exact ih.trans hB hI0 (hstep (L2.add k₁ d)))
+  obtain ⟨d, rfl⟩ := (L2.le_iff_exists_add hB hI0).mp hle
+  exact hadd d
+
+end TauCeti.SecondOrder.Model

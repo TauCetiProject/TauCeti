@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.SecondOrderArithmetic.Coding.Sequence.Total
+import TauCeti.ModelTheory.Semantics
 
 /-!
 # Coded trees and paths in models of `RCA₀`
@@ -32,6 +33,10 @@ alone does not imply infiniteness for general coded trees.
   immediate child labels.
 * `TauCeti.SecondOrder.CodedSet.IsExtendable`: nodes with extensions of unbounded length,
   the candidates for prefixes of an infinite path.
+* `TauCeti.SecondOrder.CodedSet.NoBinaryExtAt`: absence of binary sequence extensions of a given
+  length in a coded set.
+* `TauCeti.SecondOrderArithmetic.L2.noBinaryExtAtFormula`: bounded `Σ⁰₀` formula testing
+  `NoBinaryExtAt` below a code bound.
 * `TauCeti.SecondOrder.CodedSet.IsNatPath`: coded total sequences whose finite prefixes all lie
   in a tree.
 * `TauCeti.SecondOrder.CodedSet.IsBinaryTree`, `IsInfiniteBinaryTree`, and `IsPath`: binary
@@ -46,6 +51,11 @@ alone does not imply infiniteness for general coded trees.
 * `TauCeti.SecondOrder.CodedSet.IsNatPath.isInfiniteNatTree`, `IsPath.isInfiniteBinaryTree`, and
   `IsNatPath.isPath`: a tree with a coded infinite path is infinite, and every path through a
   binary tree is a binary path.
+* `TauCeti.SecondOrder.CodedSet.IsBinaryTree.isExtendable_or_of_extendsSeq`: every extendable
+  node of a coded binary tree has an extendable immediate binary child.
+* `TauCeti.SecondOrder.CodedSet.IsNatTree.noBinaryExtAt_mono` and
+  `IsBinaryTree.exists_noBinaryExtAt_iff_not_isExtendable`: monotonicity of `NoBinaryExtAt` and
+  characterization of non-extendability in a coded binary tree.
 * `TauCeti.SecondOrder.CodedSet.exists_fullNatTree`, `exists_fullBinaryTree`, and
   `exists_prefixTree_of_isNatSeq`: concrete witnesses in any model of `basicAxioms`, `Σ⁰₁`
   induction, and `Σ⁰₀` comprehension.
@@ -58,7 +68,7 @@ alone does not imply infiniteness for general coded trees.
 
 public section
 
-universe w
+universe u u' v v' w
 
 namespace TauCeti.SecondOrder.CodedSet
 
@@ -336,6 +346,74 @@ theorem IsNatPath.isExtendable (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0
   exact (L2.isSeqPrefix_def s t).mpr ⟨n, _, hn, htm, hnm, fun i j hi =>
     (ha i j hi).symm.trans (hb i j (L2.lt_of_lt_of_le hB hI hi hnm))⟩
 
+/-- In a coded binary tree, if a node is extendable then at least one of its two binary
+immediate extensions is extendable. -/
+theorem IsBinaryTree.isExtendable_or_of_extendsSeq (hB : M ⊨ basicAxioms)
+    (hI : M ⊨ sigma0kInd 0) (hT : T.IsBinaryTree) {σ l σ₀ σ₁ : N}
+    (hext : T.IsExtendable σ)
+    (h₀ : L2.ExtendsSeq σ l L2.zero σ₀) (h₁ : L2.ExtendsSeq σ l L2.one σ₁) :
+    T.IsExtendable σ₀ ∨ T.IsExtendable σ₁ := by
+  by_contra hboth
+  push Not at hboth
+  simp only [isExtendable_def, not_forall, not_exists, not_and] at hboth
+  obtain ⟨⟨m₀, hm₀⟩, ⟨m₁, hm₁⟩⟩ := hboth
+  let m := L2.add (L2.add m₀ m₁) (L2.add l L2.one)
+  obtain ⟨u, huT, hσu, L, huL, hmL⟩ := (isExtendable_def T σ).mp hext m
+  obtain ⟨L', hu'⟩ := hT.exists_isBinarySeqCode huT
+  obtain rfl := huL.unique_length hB hI hu'.isSeqCode
+  have hlL : L2.lt l L := L2.lt_of_lt_of_le hB hI (L2.lt_add_one hB l)
+    (L2.le_trans hB hI (L2.le_add_left hB hI _ _) hmL)
+  have hm₀L : L2.le m₀ L := L2.le_trans hB hI
+    (L2.le_trans hB hI (L2.le_add_right hB hI m₀ m₁) (L2.le_add_right hB hI _ _)) hmL
+  have hm₁L : L2.le m₁ L := L2.le_trans hB hI
+    (L2.le_trans hB hI (L2.le_add_left hB hI m₀ m₁) (L2.le_add_right hB hI _ _)) hmL
+  obtain ⟨j, hj, -⟩ := huL.existsUnique_seqAt hB hI hlL
+  rcases ((L2.isBinarySeqCode_def _ _).mp hu').2 l j hlL hj with rfl | rfl
+  · exact hm₀ u huT (h₀.isSeqPrefix_of_seqAt hB hI hσu hj) L huL hm₀L
+  · exact hm₁ u huT (h₁.isSeqPrefix_of_seqAt hB hI hσu hj) L huL hm₁L
+
+/-- `T` has no binary sequence code of length `m` extending `τ`. -/
+def NoBinaryExtAt (T : CodedSet M) (τ m : N) : Prop :=
+  ∀ t : N, L2.IsBinarySeqCode t m → L2.IsSeqPrefix τ t → t ∉ T
+
+theorem noBinaryExtAt_def (T : CodedSet M) (τ m : N) :
+    T.NoBinaryExtAt τ m ↔
+      ∀ t : N, L2.IsBinarySeqCode t m → L2.IsSeqPrefix τ t → t ∉ T :=
+  (Iff.rfl)
+
+/-- In a coded tree, having no binary extensions of length `m₁` persists to every greater
+length `m₂ ≥ m₁` once `m₁` is at least the length of `τ`. -/
+theorem IsNatTree.noBinaryExtAt_mono (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1)
+    (hT : T.IsNatTree) {τ l m₁ m₂ : N} (hτ : L2.IsSeqCode τ l)
+    (hl : L2.le l m₁) (hm : L2.le m₁ m₂) (hno : T.NoBinaryExtAt τ m₁) :
+    T.NoBinaryExtAt τ m₂ := by
+  have hI0 := hI.mono (sigma0kInd_mono zero_le_one)
+  intro t ht hτt htT
+  obtain ⟨u, ⟨hu, hut⟩, -⟩ := L2.existsUnique_prefix_of_isSeqCode hB hI ht.isSeqCode hm
+  obtain ⟨l', -, hubin⟩ := hut.isBinarySeqCode hB hI0 ht
+  obtain rfl := hubin.isSeqCode.unique_length hB hI0 hu
+  exact hno u hubin (hτt.isSeqPrefix_of_le hB hI0 hut hτ hu hl)
+    (hT.mem_of_isSeqPrefix htT hut)
+
+/-- In a coded binary tree, a sequence code `τ` of length `l` fails to be extendable if and
+only if it has no binary extensions in `T` at some length `m ≥ l`. -/
+theorem IsBinaryTree.exists_noBinaryExtAt_iff_not_isExtendable
+    (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1) (hT : T.IsBinaryTree)
+    {τ l : N} (hτ : L2.IsSeqCode τ l) :
+    (∃ m : N, L2.le l m ∧ T.NoBinaryExtAt τ m) ↔ ¬ T.IsExtendable τ := by
+  have hI0 := hI.mono (sigma0kInd_mono zero_le_one)
+  constructor
+  · rintro ⟨m, hlm, hm⟩ hext
+    obtain ⟨t, htT, hτt, l', htl', hml'⟩ := (isExtendable_def T τ).mp hext m
+    obtain ⟨l'', hl''⟩ := hT.exists_isBinarySeqCode htT
+    obtain rfl := hl''.isSeqCode.unique_length hB hI0 htl'
+    exact hT.isNatTree.noBinaryExtAt_mono hB hI hτ hlm hml' hm t hl'' hτt htT
+  · intro hnot
+    simp only [isExtendable_def, not_forall, not_exists, not_and] at hnot
+    obtain ⟨m, hm⟩ := hnot
+    refine ⟨L2.add l m, L2.le_add_right hB hI0 l m, fun t ht hτt htT => ?_⟩
+    exact hm t htT hτt (L2.add l m) ht.isSeqCode (L2.le_add_left hB hI0 l m)
+
 end Extendable
 
 section Witnesses
@@ -462,3 +540,89 @@ theorem exists_prefixTree_of_isNatSeq (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma
 end Witnesses
 
 end TauCeti.SecondOrder.CodedSet
+
+namespace TauCeti.SecondOrderArithmetic.L2
+
+open FirstOrder.Language (Term)
+open TauCeti.SecondOrder
+open scoped FirstOrder TauCeti.SecondOrder
+
+variable {α : Type u} {β : Type v} {n s : ℕ}
+
+/-- The bounded test that `T` has no binary sequence code below `b` of length `m` extending `τ`. -/
+def noBinaryExtAtFormula (τ m b : L2.Term (α ⊕ Fin n)) (T : β ⊕ Fin s) :
+    BoundedFormula L2 α β n s :=
+  allLtN b (isBinarySeqCodeFormula (&(Fin.last n)) (m.liftAt 1 n) ⟹
+    isSeqPrefixFormula (τ.liftAt 1 n) (&(Fin.last n)) ⟹
+    ∼(.mem (&(Fin.last n)) T))
+
+theorem noBinaryExtAtFormula_def (τ m b : L2.Term (α ⊕ Fin n)) (T : β ⊕ Fin s) :
+    noBinaryExtAtFormula τ m b T =
+      allLtN b (isBinarySeqCodeFormula (&(Fin.last n)) (m.liftAt 1 n) ⟹
+        isSeqPrefixFormula (τ.liftAt 1 n) (&(Fin.last n)) ⟹
+        ∼(.mem (&(Fin.last n)) T)) :=
+  (rfl)
+
+@[simp] theorem subst_noBinaryExtAtFormula {α' : Type u'} (σ : α → L2.Term α')
+    (τ m b : L2.Term (α ⊕ Fin n)) (T : β ⊕ Fin s) :
+    (noBinaryExtAtFormula τ m b T).subst σ =
+      noBinaryExtAtFormula (τ.subst (Sum.elim (Term.relabel Sum.inl ∘ σ) (Term.var ∘ Sum.inr)))
+        (m.subst (Sum.elim (Term.relabel Sum.inl ∘ σ) (Term.var ∘ Sum.inr)))
+        (b.subst (Sum.elim (Term.relabel Sum.inl ∘ σ) (Term.var ∘ Sum.inr))) T := by
+  simp [noBinaryExtAtFormula_def, Term.subst_liftAt]
+
+@[simp] theorem substBoundN_noBinaryExtAtFormula {k : ℕ} (σ : Fin n → L2.Term (α ⊕ Fin k))
+    (τ m b : L2.Term (α ⊕ Fin n)) (T : β ⊕ Fin s) :
+    (noBinaryExtAtFormula τ m b T).substBoundN σ =
+      noBinaryExtAtFormula (τ.subst (Sum.elim (Term.var ∘ Sum.inl) σ))
+        (m.subst (Sum.elim (Term.var ∘ Sum.inl) σ))
+        (b.subst (Sum.elim (Term.var ∘ Sum.inl) σ)) T := by
+  simp [noBinaryExtAtFormula_def, Term.subst_liftAt_one_self_liftSubst]
+
+@[simp] theorem relabel_noBinaryExtAtFormula {α' : Type u'} {β' : Type v'} (f : α → α') (g : β → β')
+    (τ m b : L2.Term (α ⊕ Fin n)) (T : β ⊕ Fin s) :
+    (noBinaryExtAtFormula τ m b T).relabel f g =
+      noBinaryExtAtFormula (τ.relabel (Sum.map f id)) (m.relabel (Sum.map f id))
+        (b.relabel (Sum.map f id)) (Sum.map g id T) := by
+  simp [noBinaryExtAtFormula_def, Term.liftAt_one_self, Sum.map_comp_map]
+
+@[simp] theorem renameS_noBinaryExtAtFormula {r : ℕ} (ρ : Fin s → Fin r)
+    (τ m b : L2.Term (α ⊕ Fin n)) (T : β ⊕ Fin s) :
+    (noBinaryExtAtFormula τ m b T).renameS ρ =
+      noBinaryExtAtFormula τ m b (Sum.map id ρ T) := by
+  cases T <;> simp [noBinaryExtAtFormula_def]
+
+@[simp] theorem isSigma00_noBinaryExtAtFormula (τ m b : L2.Term (α ⊕ Fin n)) (T : β ⊕ Fin s) :
+    (noBinaryExtAtFormula τ m b T).IsSigma00 := by
+  simp [noBinaryExtAtFormula_def]
+
+/-- `noBinaryExtAtFormula τ m b T` holds iff no binary sequence code below `b` of length `m`
+extending `τ` lies in `T`. -/
+@[simp] theorem realize_noBinaryExtAtFormula {N : Type w} [L2.Structure N]
+    {M : SecondOrder.Model N} (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+    {v : α → N} {xs : Fin n → N} {V : β → CodedSet M} {Xs : Fin s → CodedSet M}
+    (τ m b : L2.Term (α ⊕ Fin n)) (T : β ⊕ Fin s) :
+    (noBinaryExtAtFormula τ m b T).Realize M v xs V Xs ↔
+      ∀ t : N, lt t (b.realize (Sum.elim v xs)) →
+        IsBinarySeqCode t (m.realize (Sum.elim v xs)) →
+        IsSeqPrefix (τ.realize (Sum.elim v xs)) t → t ∉ Sum.elim V Xs T := by
+  simp only [noBinaryExtAtFormula_def, realize_allLtN, BoundedFormula.realize_imp,
+    realize_isBinarySeqCodeFormula hB hI, realize_isSeqPrefixFormula hB hI,
+    BoundedFormula.realize_not, BoundedFormula.realize_mem,
+    Term.realize_liftAt_one_snoc, Term.realize_var,
+    Function.comp_apply, Sum.elim_inr, Fin.snoc_last]
+
+/-- When `b` strictly bounds all binary sequence codes of length `m`,
+`noBinaryExtAtFormula τ m b T` expresses `T.NoBinaryExtAt τ m`. -/
+theorem realize_noBinaryExtAtFormula_of_bound {N : Type w} [L2.Structure N]
+    {M : SecondOrder.Model N} (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+    {v : α → N} {xs : Fin n → N} {V : β → CodedSet M} {Xs : Fin s → CodedSet M}
+    (τ m b : L2.Term (α ⊕ Fin n)) (T : β ⊕ Fin s)
+    (hb : ∀ t : N, IsBinarySeqCode t (m.realize (Sum.elim v xs)) →
+      lt t (b.realize (Sum.elim v xs))) :
+    (noBinaryExtAtFormula τ m b T).Realize M v xs V Xs ↔
+      (Sum.elim V Xs T).NoBinaryExtAt (τ.realize (Sum.elim v xs)) (m.realize (Sum.elim v xs)) := by
+  rw [realize_noBinaryExtAtFormula hB hI, CodedSet.noBinaryExtAt_def]
+  exact forall_congr' fun t => ⟨fun h ht => h (hb t ht) ht, fun h _ => h⟩
+
+end TauCeti.SecondOrderArithmetic.L2
