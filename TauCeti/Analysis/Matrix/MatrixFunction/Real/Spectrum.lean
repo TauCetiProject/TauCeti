@@ -73,7 +73,9 @@ theorem realMatrixFunction_const (c : ℂ) (A : Matrix n n ℂ) :
   intro μ _ j _
   simp only [iteratedDeriv_const]
 
-/-- The polynomial determined by the characteristic roots, in monomial coordinates. -/
+/-- The coefficient of `X ^ i.val` in the complex Hermite interpolant of `f` of degree less
+than `Fintype.card n`. The nodes are the real parts of the characteristic roots of `A`, counted
+with algebraic multiplicity. We interpolate the real and imaginary parts of `f` separately. -/
 def realMatrixCoeffs (f : ℝ → ℂ) (A : Matrix n n ℂ) (i : Fin (Fintype.card n)) : ℂ :=
   (hermiteCoeffs (Complex.reCLM ∘ f) (sortedEigenvalueRe A) i : ℂ) +
     Complex.I * (hermiteCoeffs (Complex.imCLM ∘ f) (sortedEigenvalueRe A) i : ℂ)

@@ -42,6 +42,10 @@ private noncomputable def prefixDiff (f : ℝ → ℝ) (x : Fin n → ℝ) (i : 
 private noncomputable def prefixMatrix (x : Fin n → ℝ) : Matrix (Fin n) (Fin n) ℝ :=
   Matrix.of fun i j => prefixDiff (fun t => t ^ j.val) x i
 
+private theorem prefixMatrix_apply (x : Fin n → ℝ) (i j : Fin n) :
+    prefixMatrix x i j = prefixDiff (fun t => t ^ j.val) x i := by
+  simp [prefixMatrix]
+
 private theorem det_prefixMatrix {x : Fin n → ℝ} (hx : Monotone x) :
     (prefixMatrix x).det = 1 := by
   refine Matrix.BlockUnitriangular.det_eq_one (b := id)
@@ -50,7 +54,8 @@ private theorem det_prefixMatrix {x : Fin n → ℝ} (hx : Monotone x) :
   have e := dividedDifference_polynomial (X ^ j.val) i.val
     (by simpa using (Fin.le_iff_val_le_val.mp hji)) (x := Fin.take (i.val + 1) i.isLt x)
     (hx.comp (Fin.strictMono_castLE i.isLt).monotone)
-  simpa [prefixMatrix, prefixDiff, Matrix.one_apply, coeff_X_pow, Fin.val_inj, eq_comm] using e
+  simpa [prefixMatrix_apply, prefixDiff, Matrix.one_apply, coeff_X_pow, Fin.val_inj, eq_comm]
+    using e
 
 /-- Monomial coefficients of the Hermite interpolant on a nondecreasing tuple of nodes,
 computed by solving the triangular system of prefix divided differences. -/
@@ -83,8 +88,9 @@ theorem continuousOn_hermiteCoeffs {U : Set ℝ} (hU : IsOpen U) {f : ℝ → �
     ContinuousOn (hermiteCoeffs (n := n) f) {x | Monotone x ∧ ∀ i, x i ∈ U} := by
   let s := {x : Fin n → ℝ | Monotone x ∧ ∀ i, x i ∈ U}
   have hm : ContinuousOn (prefixMatrix (n := n)) s :=
-    continuousOn_pi.mpr fun i => continuousOn_pi.mpr fun j =>
-      continuousOn_prefixDiff hU (f := fun t => t ^ (j : Fin n).val) (by fun_prop) i
+    continuousOn_matrix fun i j => by
+      simpa only [prefixMatrix_apply] using
+        continuousOn_prefixDiff hU (f := fun t => t ^ j.val) (by fun_prop) i
   have hi : ContinuousOn (fun x => (prefixMatrix x)⁻¹) s := by
     intro x hx
     have hdet : (prefixMatrix x).det ≠ 0 := by rw [det_prefixMatrix hx.1]; exact one_ne_zero
@@ -105,7 +111,8 @@ private theorem prefixDiff_eq_mulVec (f : ℝ → ℝ) {x : Fin n → ℝ} (hx :
   rw [hm.dividedDifference_congr (g := fun t => p.eval t) ?_,
     heval, dividedDifference_sum univ (fun j : Fin n ↦ fun t ↦ p.coeff j * t ^ j.val)
       (x := Fin.take (i.val + 1) i.isLt x) (fun _ _ _ ↦ by fun_prop)]
-  · simp only [dividedDifference_const_mul]
+  · rw [Matrix.mulVec_apply_eq_sum]
+    simp only [prefixMatrix_apply, prefixDiff, dividedDifference_const_mul]
     exact sum_congr rfl fun _ _ ↦ mul_comm _ _
   intro j k hk
   rw [Polynomial.iteratedDeriv]
