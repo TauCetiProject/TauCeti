@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.EquivComp
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
+import TauCeti.LinearAlgebra.RootSystem.WeightAction
 
 /-!
 # Transporting the Weyl group along an equivalence of root pairings
@@ -28,6 +29,9 @@ Nothing here needs the index sets, the weight spaces or the coweight spaces of t
 agree: `e.indexEquiv` transports indices, `e.weightEquiv` transports weight vectors, and the
 isomorphism of Weyl groups is compatible with both.
 
+A morphism of root pairings that is not an equivalence does not conjugate automorphisms. It still
+intertwines each element of the Weyl group of the source with one of the Weyl group of the target.
+
 ## Main definitions
 
 * `RootPairing.Equiv.weylGroupEquiv`: the restriction of conjugation to the Weyl groups, a group
@@ -37,9 +41,13 @@ isomorphism of Weyl groups is compatible with both.
 
 * `RootPairing.Equiv.autCongr_reflection`: conjugation carries the reflection in the root `i` to
   the reflection in the root `e.indexEquiv i`.
+* `RootPairing.Hom.reflection_toHom_comp`: a morphism of root pairings intertwines the reflection in
+  a root with the reflection in its image.
 * `RootPairing.Equiv.map_weylGroup`: conjugation maps the Weyl group of `P` onto that of `Q`.
   For `Q = P` it makes the Weyl group a normal subgroup of the automorphism group
   (`RootPairing.weylGroup_normal`).
+* `RootPairing.Hom.exists_weylGroup_comp_eq`: a morphism of root pairings intertwines each element
+  of the Weyl group of the source with an element of the Weyl group of the target.
 * `RootPairing.Equiv.weylGroupEquiv_ofIdx`: the isomorphism of Weyl groups matches up the
   reflections in the indexed roots along `e.indexEquiv`.
 * `RootPairing.Equiv.weylGroupToPerm_weylGroupEquiv`: it is equivariant for the permutation
@@ -88,6 +96,14 @@ theorem _root_.RootPairing.Equiv.autCongr_reflection (e : P.Equiv Q) (i : ι) :
     LinearEquiv.symm_apply_apply]
   exact e.weightEquiv_reflection i y
 
+/-- A morphism of root pairings intertwines the reflection in a root with the reflection in its
+image. This is `RootPairing.Hom.weightMap_reflection` as an equality of morphisms. -/
+theorem _root_.RootPairing.Hom.reflection_toHom_comp (f : P.Hom Q) (i : ι) :
+    (reflection Q (f.indexEquiv i)).toHom.comp f = f.comp (reflection P i).toHom :=
+  RootPairing.Hom.weightMap_injective <|
+    LinearMap.ext fun x ↦ by
+      simpa [← RootPairing.Equiv.weightEquiv_apply] using (f.weightMap_reflection i x).symm
+
 /-- Conjugation carries the range of the reflections of `P` onto the range of the reflections
 of `Q`. -/
 private theorem image_range_reflection (e : P.Equiv Q) :
@@ -110,6 +126,26 @@ instance _root_.RootPairing.weylGroup_normal : (weylGroup P).Normal where
   conj_mem w hw g := by
     rw [← RootPairing.Equiv.map_weylGroup g]
     exact ⟨w, hw, by rw [MonoidHom.coe_ofClass, RootPairing.Equiv.autCongr_eq_mul_mul_inv]⟩
+
+/-- **Morphisms of root pairings and Weyl groups.** For every element `w` of the Weyl group of the
+source there is an element `w'` of the Weyl group of the target with `w' ∘ f = f ∘ w`. For an
+equivalence see `RootPairing.Equiv.map_weylGroup`. -/
+theorem _root_.RootPairing.Hom.exists_weylGroup_comp_eq (f : P.Hom Q) {w : Aut P}
+    (hw : w ∈ weylGroup P) : ∃ w' ∈ weylGroup Q, w'.toHom.comp f = f.comp w.toHom := by
+  induction hw using Subgroup.closure_induction with
+  | mem _ h =>
+    obtain ⟨i, rfl⟩ := h
+    exact ⟨_, Subgroup.subset_closure ⟨f.indexEquiv i, rfl⟩, f.reflection_toHom_comp i⟩
+  | one => exact ⟨1, one_mem _, by simp [RootPairing.Equiv.one_eq_id]⟩
+  | mul v w _ _ hv hw =>
+    obtain ⟨v', hv', hv⟩ := hv
+    obtain ⟨w', hw', hw⟩ := hw
+    exact ⟨v' * w', mul_mem hv' hw', by simpa [hw] using congr(($hv).comp w.toHom)⟩
+  | inv w _ h =>
+    obtain ⟨w', hw', h⟩ := h
+    refine ⟨w'⁻¹, inv_mem hw', ?_⟩
+    rw [RootPairing.Equiv.inv_eq_symm, RootPairing.Equiv.inv_eq_symm,
+      RootPairing.Equiv.comp_symm_toHom_of_toHom_comp h]
 
 /-- **Correspondence of automorphisms up to the Weyl group depends on the equivalence only up to the
 Weyl group**: for `w` in the Weyl group of `Q`, conjugation by `w ∘ e` and conjugation by `e` agree

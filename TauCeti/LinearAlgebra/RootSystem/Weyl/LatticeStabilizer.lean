@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Flip
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Based.Aut
 
 /-!
 # Automorphisms preserving a pair of lattices

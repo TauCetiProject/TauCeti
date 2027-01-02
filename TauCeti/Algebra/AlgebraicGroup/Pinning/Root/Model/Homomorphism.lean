@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Isomorphism
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Equivariance
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Uniqueness
+import TauCeti.LinearAlgebra.RootSystem.WeightAction
 
 /-!
 # Homomorphisms of pinned groups over a morphism of root data
@@ -27,7 +28,7 @@ of the cocharacter lattices.
 Pinned homomorphisms contain the pinned isomorphisms and are closed under composition. Over a
 domain of characteristic zero there is at most one over each `f`. So they are equivariant for lifts
 of actions on the two based root data which `f` intertwines. Over a field of characteristic zero the
-existence follows from `TauCeti.SplitMaximalTorus.RootModel.existsUnique_hom_of_rootPairingHom`.
+existence is `TauCeti.SplitMaximalTorus.RootModel.existsUnique_isPinnedHom`.
 
 ## Main definitions
 
@@ -43,6 +44,8 @@ existence follows from `TauCeti.SplitMaximalTorus.RootModel.existsUnique_hom_of_
 * `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.isPinnedHom`: pinned isomorphisms are pinned
   homomorphisms.
 * `TauCeti.SplitMaximalTorus.RootModel.IsPinnedHom.eq`: uniqueness of pinned homomorphisms.
+* `TauCeti.SplitMaximalTorus.RootModel.IsPinnedHom.rootPairingHom_eq`: a pinned homomorphism
+  determines the morphism of root data.
 * `TauCeti.SplitMaximalTorus.RootModel.IsPinnedHom.coordinate_hom_comp`: pinned homomorphisms are
   equivariant.
 
@@ -100,6 +103,15 @@ theorem IsPinnedHom.mapDomain_torusPoints (h : M.IsPinnedHom M' f φ) {R : Type*
     BialgHom.mapDomain φ.hom (M'.torusPoints t) =
       M.torusPoints (t.comp f.weightMap.toAddMonoidHom.toMultiplicative) :=
   M.mapDomain_torusPoints M' h.hom_comp_coordinateMap t
+
+/-- **A pinned homomorphism determines the morphism of root data.** -/
+theorem IsPinnedHom.rootPairingHom_eq {g : P.Hom P'} (hf : M.IsPinnedHom M' f φ)
+    (hg : M.IsPinnedHom M' g φ) : f = g := by
+  refine RootPairing.Hom.weightMap_injective ((M.torusHom_inj M').mp ?_)
+  have h := hf.hom_comp_coordinateMap.symm.trans hg.hom_comp_coordinateMap
+  refine _root_.CommHopfAlgCat.hom_ext (BialgHom.ext fun x ↦ ?_)
+  obtain ⟨x, rfl⟩ := p.torus.surjective x
+  simpa using congr($(h).hom x)
 
 /-- Pinned isomorphisms are pinned homomorphisms. -/
 theorem IsPinnedIso.isPinnedHom {p' : Pinning k H' r} {M' : p'.torus.RootModel p'.borel b'}

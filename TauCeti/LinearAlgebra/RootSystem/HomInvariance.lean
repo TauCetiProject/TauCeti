@@ -54,6 +54,8 @@ weight-space vectors.
   the target central kernel.
 * `RootPairing.Equiv.coweightEquiv_symm_coroot`: the inverse of the coweight map of an equivalence
   carries coroots to the coroots matched by the index bijection.
+* `RootPairing.Hom.weightMap_injective_of_surjective_coweightMap`: the weight map is injective if
+  the coweight map is surjective.
 * `RootPairing.Hom.bijective_weightMap_iff_coweightMap`: the weight map is bijective exactly when
   the coweight map is.
 * `RootPairing.Hom.isValuedIn`: the target root pairing takes values in any coefficient ring in
@@ -230,6 +232,14 @@ theorem weightMap_eq_comp_dualMap (f : P.Hom P₂) :
   ext x
   refine P₂.toPerfPair.injective (LinearMap.ext fun y ↦ ?_)
   simpa using LinearMap.congr_fun (f.weight_coweight_transpose_apply P P₂ y) x
+
+/-- If the coweight map of a homomorphism of root pairings is surjective, then the weight map is
+injective. -/
+theorem weightMap_injective_of_surjective_coweightMap (f : P.Hom P₂)
+    (hf : Surjective f.coweightMap) : Injective f.weightMap := by
+  rw [f.weightMap_eq_comp_dualMap]
+  exact P₂.toPerfPair.symm.injective.comp
+    ((LinearMap.dualMap_injective_of_surjective hf).comp P.toPerfPair.injective)
 
 private theorem bijective_weightMap_of_coweightMap (f : P.Hom P₂)
     (h : Bijective f.coweightMap) : Bijective f.weightMap := by

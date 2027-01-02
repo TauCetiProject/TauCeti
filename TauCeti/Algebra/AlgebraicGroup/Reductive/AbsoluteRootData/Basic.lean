@@ -13,7 +13,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.BaseChange
 public import TauCeti.Algebra.Group.TypeTags.IntDual
 public import TauCeti.LinearAlgebra.RootSystem.DualAction
 public import TauCeti.LinearAlgebra.RootSystem.WeightAction
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Based.Aut
 import Mathlib.FieldTheory.Galois.Profinite
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Rational
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Splitting

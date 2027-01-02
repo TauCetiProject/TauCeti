@@ -7,7 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Based.Aut
 import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism.Length
 
 /-!

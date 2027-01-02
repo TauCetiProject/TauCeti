@@ -16,8 +16,9 @@ import TauCeti.LinearAlgebra.RootSystem.Positive
 
 A bijection of root indices that preserves the integer root-coroot pairings preserves all integer
 linear relations among roots and among coroots. So it carries a base of a finite crystallographic
-root pairing to a base of an integral root pairing. No linear map between the ambient modules is
-required, and neither the roots nor the coroots need span them.
+root pairing to a base of the other root pairing. The two coefficient rings can be different domains
+of characteristic zero. No linear map between the ambient modules is required, and neither the roots
+nor the coroots need span them.
 
 ## Main definitions
 
@@ -37,23 +38,24 @@ public section
 
 namespace RootPairing
 
-variable {ι R M N ι₂ X Y : Type*} [CommRing R] [IsDomain R] [CharZero R]
-  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [AddCommGroup X] [AddCommGroup Y]
-  {P : RootPairing ι R M N} [Finite ι] [P.IsCrystallographic] {P₂ : RootPairing ι₂ ℤ X Y}
+variable {ι R M N ι₂ S X Y : Type*} [CommRing R] [IsDomain R] [CharZero R]
+  [CommRing S] [IsDomain S] [CharZero S]
+  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  [AddCommGroup X] [Module S X] [AddCommGroup Y] [Module S Y]
+  {P : RootPairing ι R M N} [Finite ι] [P.IsCrystallographic]
+  {P₂ : RootPairing ι₂ S X Y} [P₂.IsCrystallographic]
 
 variable (b : P.Base) (e : ι ≃ ι₂) (he : ∀ i j, P₂.pairingIn ℤ (e i) (e j) = P.pairingIn ℤ i j)
 
-/-- The base of an integral root pairing obtained from a base of a finite crystallographic root
-pairing and a bijection of root indices preserving the integer root-coroot pairings. -/
+/-- The base of a crystallographic root pairing obtained from a base of a finite crystallographic
+root pairing and a bijection of root indices preserving the integer root-coroot pairings. -/
 noncomputable def Base.mapOfPairingIn : P₂.Base where
   support := b.support.map e.toEmbedding
   linearIndepOn_root := by
-    simpa using (linearIndepOn_root_image_iff_of_pairingIn e he).mpr
-      (b.linearIndepOn_root.restrict_scalars' ℤ)
+    simpa using (linearIndepOn_root_image_iff_of_pairingIn e he).mpr b.linearIndepOn_root
   linearIndepOn_coroot := by
     simpa using (linearIndepOn_root_image_iff_of_pairingIn (P := P.flip) (P₂ := P₂.flip) e
-      fun i j ↦ by rw [pairingIn_flip, pairingIn_flip, he]).mpr
-        (b.linearIndepOn_coroot.restrict_scalars' ℤ)
+      fun i j ↦ by rw [pairingIn_flip, pairingIn_flip, he]).mpr b.linearIndepOn_coroot
   root_mem_or_neg_mem := by
     simpa using (root_mem_or_neg_mem_closure_iff_of_pairingIn e he).mpr b.root_mem_or_neg_mem
   coroot_mem_or_neg_mem := by
