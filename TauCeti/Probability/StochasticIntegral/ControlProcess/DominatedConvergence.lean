@@ -41,7 +41,8 @@ not be predictable.
 * `ContinuousLinearMap.IsControlProcess.tendstoUcp_stochIntegral`: **dominated convergence** for
   the stochastic integral, uniformly on compacts in probability.
 * `ContinuousLinearMap.IsControlProcess.tendstoUcp_stochIntegral_of_norm_le_sub`: under the same
-  hypotheses, the integrals of processes dominated by `‖W n - V‖` tend to `0`.
+  domination and convergence assumptions on `W n` and `V`, the integrals of processes `U n` which
+  are integrable with respect to the control process and satisfy `‖U n‖ ≤ ‖W n - V‖` tend to `0`.
 * `ContinuousLinearMap.IsControlProcess.stochIntegral_congr_ae`: the integrals of two processes
   which are equal `dA`-almost everywhere are indistinguishable.
 
@@ -137,10 +138,12 @@ theorem measure_le_iSup_eNorm_stochIntegral_le (hA : B.IsControlProcess X A 𝓕
       hω.continuous_comp continuous_eNorm)
     (hA.lintegral_iSup_stochIntegral_le hX hX_rc hV) T hε hε_top η
 
-/-- **Domination by the differences.** Under the hypotheses of dominated convergence for `W n → V`
-(see `tendstoUcp_stochIntegral`), let `U n` be integrable with respect to `A` with
-`‖U n‖ ≤ ‖W n - V‖`. Then the stochastic integrals of `U n` tend to `0` uniformly on compacts in
-probability. Neither `W n` nor `V` need be predictable. -/
+/-- **Domination by the differences.** Assume the domination and convergence hypotheses of dominated
+convergence for `W n → V` (see `tendstoUcp_stochIntegral`), but no integrability of `W n` or `V`.
+Let `U n` be integrable with respect to `A` and suppose that, for almost every `ω`,
+`‖U n t ω‖ ≤ ‖W n t ω - V t ω‖` for `dA(ω)`-almost every `t` and every `n`. Then the stochastic
+integrals of `U n` tend to `0` uniformly on compacts in probability. Neither `W n` nor `V` need be
+predictable. -/
 theorem tendstoUcp_stochIntegral_of_norm_le_sub (hA : B.IsControlProcess X A 𝓕 P)
     (hX : ∀ t, AEStronglyMeasurable (X t) P) (hX_rc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω))
     {W U : ℕ → ι → Ω → E} {Φ : ι → Ω → ℝ} (hU : ∀ n, IsControlIntegrable 𝓕 A (U n))
@@ -149,7 +152,8 @@ theorem tendstoUcp_stochIntegral_of_norm_le_sub (hA : B.IsControlProcess X A �
       ∀ᵐ t ∂(stieltjesMeasureOfMono (A · ω)).restrict (Ioc ⊥ T), ‖W n t ω‖ ≤ Φ t ω)
     (h_lim : ∀ᵐ ω ∂P, ∀ᵐ t ∂(stieltjesMeasureOfMono (A · ω)),
       Tendsto (W · t ω) atTop (𝓝 (V t ω)))
-    (hUW : ∀ n t ω, ‖U n t ω‖ ≤ ‖W n t ω - V t ω‖) :
+    (hUW : ∀ᵐ ω ∂P, ∀ᵐ t ∂(stieltjesMeasureOfMono (A · ω)), ∀ n,
+      ‖U n t ω‖ ≤ ‖W n t ω - V t ω‖) :
     TendstoUcp P (fun n ↦ B.stochIntegral (U n) X 𝓕 P) 0 := by
   refine tendstoUcp_iff.2 fun T ε hε ↦ ?_
   simp only [Pi.zero_apply, sub_zero]
@@ -159,21 +163,21 @@ theorem tendstoUcp_stochIntegral_of_norm_le_sub (hA : B.IsControlProcess X A �
     (fun n ↦ (ae_isRightContinuous_stochIntegral hX hX_rc).mono fun _ hω ↦
       hω.continuous_comp continuous_eNorm)
     (fun n ↦ hA.lintegral_iSup_stochIntegral_le hX hX_rc (hU n)) ?_ hε.ne'
-  filter_upwards [hΦ T, h_le T, h_lim] with ω hω_fin hω_le hω_lim
+  filter_upwards [hΦ T, h_le T, h_lim, hUW] with ω hω_fin hω_le hω_lim hω_UW
   replace hω_lim := ae_restrict_of_ae (s := Ioc ⊥ T) hω_lim
+  replace hω_UW := ae_restrict_of_ae (s := Ioc ⊥ T) hω_UW
   -- the limit is dominated by `Φ` as well, so that the differences are dominated by `2 Φ`
   have hV_le : ∀ᵐ t ∂(stieltjesMeasureOfMono (A · ω)).restrict (Ioc ⊥ T), ‖V t ω‖ ≤ Φ t ω :=
     ae_le_of_tendsto_of_tendsto_of_frequently (F₁ := fun n t ↦ ‖W n t ω‖) (F₂ := fun _ t ↦ Φ t ω)
       (hω_lim.mono fun _ h ↦ h.norm) (.of_forall fun _ ↦ tendsto_const_nhds) hω_le.frequently
   refine tendsto_lintegral_eNorm_sq_of_dominated_convergence (φ := fun t ↦ 2 * Φ t ω) ?_
-    (hω_le.mono fun n hn ↦ ?_) (hω_lim.mono fun t ht ↦ ?_)
+    (hω_le.mono fun n hn ↦ ?_) ((hω_lim.and hω_UW).mono fun t ⟨ht, htU⟩ ↦ ?_)
   · simp only [eNorm_mul, mul_pow]
     rw [lintegral_const_mul' _ _ (by finiteness)]
     exact ENNReal.mul_ne_top (by finiteness) hω_fin
-  · filter_upwards [hn, hV_le] with t ht ht'
-    exact (hUW n t ω).trans <| (norm_sub_le _ _).trans <| (add_le_add ht ht').trans_eq
-      (two_mul _).symm
-  · refine squeeze_zero_norm (fun n ↦ hUW n t ω) ?_
+  · filter_upwards [hn, hV_le, hω_UW] with t ht ht' htU
+    exact (htU n).trans <| (norm_sub_le _ _).trans <| (add_le_add ht ht').trans_eq (two_mul _).symm
+  · refine squeeze_zero_norm htU ?_
     simpa using (ht.sub_const (V t ω)).norm
 
 /-- **Dominated convergence for the stochastic integral, uniformly on compacts in probability.** Let
@@ -200,7 +204,8 @@ theorem tendstoUcp_stochIntegral (hA : B.IsControlProcess X A 𝓕 P)
     have h' := (h.congr fun n ↦ hA.stochIntegral_sub hX hX_rc (hW n) hV).add
       (tendstoUcp_const (P := P) (B.stochIntegral V X 𝓕 P))
     simpa only [sub_add_cancel, zero_add] using h'
-  exact hA.tendstoUcp_stochIntegral_of_norm_le_sub hX hX_rc hU hΦ h_le h_lim fun _ _ _ ↦ le_rfl
+  exact hA.tendstoUcp_stochIntegral_of_norm_le_sub hX hX_rc hU hΦ h_le h_lim
+    (ae_of_all _ fun _ ↦ ae_of_all _ fun _ _ ↦ le_rfl)
 
 /-- **The stochastic integral depends only on the class of the integrand**: if `V₁` and `V₂` are
 integrable with respect to a control process `A` of `X` and if, for almost every `ω`, they are equal

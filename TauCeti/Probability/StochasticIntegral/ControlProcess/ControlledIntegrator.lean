@@ -35,6 +35,8 @@ Strongly adapted processes of finite variation are controlled integrators.
 
 * `ContinuousLinearMap.IsControlledIntegrator.add`, `sub`, `neg`, `const_smul`, `stoppedProcess`,
   `congr`, `comp_of_intertwining`: stability properties.
+* `ContinuousLinearMap.isControlledIntegrator_neg_iff`: a process is a controlled integrator if and
+  only if its opposite is one.
 * `TauCeti.HasFiniteVariation.isControlledIntegrator`: strongly adapted processes of finite
   variation are controlled integrators.
 * `ContinuousLinearMap.isControlledIntegrator_stochIntegral`: the stochastic integral against a
@@ -78,11 +80,18 @@ theorem _root_.MeasureTheory.AEStronglyMeasurable.isControlledIntegrator_const {
 
 namespace IsControlledIntegrator
 
+/-- A predictable process whose paths are bounded on each interval `[⊥, t]` is integrable with
+respect to a controlled integrator. -/
+theorem isStochIntegrable_of_bddAbove (hX : B.IsControlledIntegrator X 𝓕 P)
+    (hV : IsStronglyPredictable 𝓕 V) (h : ∀ ω t, BddAbove ((fun s ↦ ‖V s ω‖) '' Iic t)) :
+    B.IsStochIntegrable V X 𝓕 P :=
+  let ⟨_, hA⟩ := hX.exists_isControlProcess
+  hA.isStochIntegrable_of_bddAbove hV h
+
 /-- A bounded predictable process is integrable with respect to a controlled integrator. -/
 theorem isStochIntegrable (hX : B.IsControlledIntegrator X 𝓕 P) (hV : IsStronglyPredictable 𝓕 V)
     {C : ℝ} (hC : ∀ t ω, ‖V t ω‖ ≤ C) : B.IsStochIntegrable V X 𝓕 P :=
-  let ⟨_, hA⟩ := hX.exists_isControlProcess
-  hA.isStochIntegrable (hV.isControlIntegrable_of_bound hC)
+  hX.isStochIntegrable_of_bddAbove hV fun ω _ ↦ ⟨C, forall_mem_image.2 fun s _ ↦ hC s ω⟩
 
 /-- A process indistinguishable from a controlled integrator is a controlled integrator. -/
 theorem congr (hX : B.IsControlledIntegrator X 𝓕 P) (h : X ≡ᵐ[P] Y) :
@@ -99,6 +108,12 @@ protected theorem neg (hX : B.IsControlledIntegrator X 𝓕 P) :
   let ⟨A, hA⟩ := hX.exists_isControlProcess
   ⟨fun t ↦ (hX.aestronglyMeasurable t).neg, hX.ae_isRightContinuous.mono fun _ h ↦ h.neg,
     A, hA.neg⟩
+
+/-- The opposite of a process is a controlled integrator if and only if the process is one. -/
+@[simp]
+theorem _root_.ContinuousLinearMap.isControlledIntegrator_neg_iff :
+    B.IsControlledIntegrator (-X) 𝓕 P ↔ B.IsControlledIntegrator X 𝓕 P :=
+  ⟨fun h ↦ neg_neg X ▸ h.neg, .neg⟩
 
 /-- A multiple of a controlled integrator by a real number is a controlled integrator. -/
 protected theorem const_smul (hX : B.IsControlledIntegrator X 𝓕 P) (c : ℝ) :
