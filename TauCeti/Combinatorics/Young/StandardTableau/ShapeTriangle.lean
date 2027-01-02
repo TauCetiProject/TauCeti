@@ -192,7 +192,7 @@ theorem shapeTriangle_eq_reflect_of_toRows_eq {T E : StandardYoungTableau μ}
       simp only [Function.comp_apply, Fin.val_rev]
       omega)
   rw [shapeTriangle_def, hE, shapeTriangle_def,
-    ← ((knuthEquiv_rowsKnuthReadingWord_robinsonSchensted _).map
+    ← ((knuthEquiv_rowsKnuthReadingWord_robinsonSchensted _).map_of_strictMono
       Fin.val_strictMono).shapeTriangle_eq, hval, shapeTriangle_reverse_map_sub (by simp)]
 
 /-- **The tableau with the reflected triangle**: the triangle of `E` is the reflection of the

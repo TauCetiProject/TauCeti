@@ -106,16 +106,24 @@ theorem readingIndex_lt_readingIndex_of_snd_lt {c d : ℕ × ℕ} (hrow : c.1 = 
   rw [readingIndex, readingIndex, hrow]
   omega
 
+/-- **Reading order is the lexicographic order of the cells**, by row and then by column. -/
+theorem readingIndex_lt_readingIndex_iff {c d : ℕ × ℕ} (hc : c ∈ μ) (hd : d ∈ μ) :
+    readingIndex μ c < readingIndex μ d ↔ c.1 < d.1 ∨ c.1 = d.1 ∧ c.2 < d.2 := by
+  refine ⟨fun h => ?_, fun h => h.elim (readingIndex_lt_readingIndex_of_fst_lt hc)
+    fun h => readingIndex_lt_readingIndex_of_snd_lt h.1 h.2⟩
+  contrapose! h
+  obtain hlt | heq := h.1.lt_or_eq
+  · exact (readingIndex_lt_readingIndex_of_fst_lt hd hlt).le
+  · obtain hlt | heq' := (h.2 heq.symm).lt_or_eq
+    · exact (readingIndex_lt_readingIndex_of_snd_lt heq hlt).le
+    · rw [Prod.ext heq heq']
+
 /-- Distinct cells of `μ` have distinct reading indices. -/
 theorem eq_of_readingIndex_eq {c d : ℕ × ℕ} (hc : c ∈ μ) (hd : d ∈ μ)
     (h : readingIndex μ c = readingIndex μ d) : c = d := by
-  rcases lt_trichotomy c.1 d.1 with hfst | hfst | hfst
-  · exact absurd h (readingIndex_lt_readingIndex_of_fst_lt hc hfst).ne
-  · rcases lt_trichotomy c.2 d.2 with hsnd | hsnd | hsnd
-    · exact absurd h (readingIndex_lt_readingIndex_of_snd_lt hfst hsnd).ne
-    · exact Prod.ext hfst hsnd
-    · exact absurd h (readingIndex_lt_readingIndex_of_snd_lt hfst.symm hsnd).ne'
-  · exact absurd h (readingIndex_lt_readingIndex_of_fst_lt hd hfst).ne'
+  have hcd := (readingIndex_lt_readingIndex_iff hc hd).not.mp h.not_lt
+  have hdc := (readingIndex_lt_readingIndex_iff hd hc).not.mp h.not_gt
+  exact Prod.ext (by omega) (by omega)
 
 end YoungDiagram
 
