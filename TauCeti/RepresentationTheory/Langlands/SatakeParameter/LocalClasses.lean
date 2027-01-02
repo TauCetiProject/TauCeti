@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Unramified.AtPlace
 public import TauCeti.RepresentationTheory.Langlands.SatakeParameter.FiniteAdeleRing
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Semisimple
 
 /-!
 # Satake parameters as local classes
@@ -29,6 +30,7 @@ Satake parameter at `v`, and it is empty if there is none.
 * `TauCeti.Langlands.mk_mem_satakeClasses_iff`: the class of `(g, Fr)` belongs to the set
   exactly if `g` is a Satake parameter at `v`.
 * `TauCeti.Langlands.subsingleton_satakeClasses`: there is at most one class.
+* `TauCeti.Langlands.isSemisimple_of_mem_satakeClasses`: the classes are semisimple.
 * `TauCeti.Langlands.conj_satakeClasses`: the set does not depend on the choice of `ι` in its
   conjugacy class.
 * `TauCeti.Langlands.comap_satakeClasses`: the set is compatible with pull-back, for example from
@@ -45,7 +47,7 @@ noncomputable section
 
 open CategoryTheory IsDedekindDomain Matrix SemidirectProduct WithConv
 open TauCeti.CommHopfAlgCat (pointsAction_one)
-open TauCeti.GeneralLinear (coordinateHopfAlgebra pointsMulEquiv)
+open TauCeti.GeneralLinear (coordinateHopfAlgebra pointsMulEquiv pointsMulEquiv_apply)
 
 namespace TauCeti.Langlands
 
@@ -93,6 +95,24 @@ theorem subsingleton_satakeClasses {h} : (satakeClasses ι I Fr π v h).Subsingl
   rintro _ ⟨t, ht, rfl⟩ _ ⟨t', ht', rfl⟩
   rw [InlConjClasses.mk_eq_mk_iff_isConj (by simp [pointsAction_one])]
   exact (pointsMulEquiv n).symm.toMonoidHom.map_isConj (ht.isConj ht')
+
+/-- The classes at `v` are semisimple. -/
+theorem isSemisimple_of_mem_satakeClasses {h}
+    {x : LGroup.ConjClass (LGroup.unramifiedAction (1 : W →* Aut _) ι I h) ℂ}
+    (hx : x ∈ satakeClasses ι I Fr π v h) : x.IsSemisimple := by
+  obtain ⟨t, ht, rfl⟩ := hx
+  rw [LGroup.ConjClass.isSemisimple_mk, LGroup.isSemisimple_iff_of_map_right_eq_one (by simp),
+    GeneralLinear.isSemisimplePoint_iff_isSemisimple_toLin', ← pointsMulEquiv_apply,
+    MulEquiv.apply_symm_apply, toLin'_apply']
+  exact ht.isSemisimple
+
+variable (ι I Fr v) in
+/-- Isomorphic representations have the same classes at `v`. -/
+theorem _root_.Representation.Equiv.satakeClasses_eq {V' : Type*} [AddCommGroup V'] [Module ℂ V']
+    {π' : Representation ℂ (GL (Fin n) (FiniteAdeleRing O F)) V'} (e : π.Equiv π') :
+    satakeClasses ι I Fr π v = satakeClasses ι I Fr π' v := by
+  ext h x
+  simp only [mem_satakeClasses_iff, e.hasSatakeParameterAt_iff]
 
 /-- The classes at `v` do not depend on the choice of `ι` in its conjugacy class: the transport of
 the classes for `ι` to a conjugate `ι'` consists of the classes for `ι'`. -/

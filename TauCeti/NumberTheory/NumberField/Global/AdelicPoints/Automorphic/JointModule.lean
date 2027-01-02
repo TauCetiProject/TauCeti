@@ -34,6 +34,8 @@ does not count its occurrences as a subquotient. For the trivial representation 
 
 ## Main definitions
 
+* `TauCeti.AdelicPoints.AutomorphicData.HasReductiveCartanDatum`: the condition that `K_∞` is the
+  fixed subgroup of a reductive Cartan datum.
 * `TauCeti.AdelicPoints.AutomorphicData.automorphicFormsGKSubmodule`: the automorphic forms as a
   `(𝔤, K_∞)`-module.
 * `TauCeti.AdelicPoints.AutomorphicData.automorphicFormsAction`: the commuting action of
@@ -70,10 +72,17 @@ open PointTopology GKModule.CommutingAction adelicSmoothFunctions
 universe u
 variable {K H : Type u} [Field K] [NumberField K] [CommRing H] [HopfAlgebra K H]
   [Algebra.Smooth K H] (d : AutomorphicData K H)
-  (hd : ∃ C : Lie.ReductiveCartanDatum (infinitePointsModel K H) (∀ w, InfiniteLocalPoints K H w),
-    C.fixedSubgroup = d.compactSubgroupAtInfinity)
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+/-- **The condition on the maximal compact subgroup at infinity** under which the automorphic forms
+are a module for the Lie algebra: the chosen subgroup `K_∞` of `∏_w G(K_w)` is the fixed subgroup of
+a reductive Cartan datum. -/
+abbrev HasReductiveCartanDatum : Prop :=
+  ∃ C : Lie.ReductiveCartanDatum (infinitePointsModel K H) (∀ w, InfiniteLocalPoints K H w),
+    C.fixedSubgroup = d.compactSubgroupAtInfinity
+
+variable (hd : d.HasReductiveCartanDatum)
 
 section EnvelopingAlgebra
 

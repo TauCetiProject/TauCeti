@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Group.Subgroup.Normalizer
 public import TauCeti.NumberTheory.LocalField.Unramified.Coordinate
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Decomposition
 
@@ -81,6 +82,8 @@ as groups.
 * `TauCeti.ClassFieldTheory.unramifiedCoordinate_weilDegree`,
   `TauCeti.ClassFieldTheory.weilDegree_eq_ofAdd_one_iff`: the degree is the unramified coordinate,
   and the elements of degree `1` are the arithmetic Frobenius lifts.
+* `TauCeti.ClassFieldTheory.mk_eq_weilFrobenius_iff`: the elements over the Frobenius element
+  `TauCeti.ClassFieldTheory.weilFrobenius` of `W_K / I_K` are the arithmetic Frobenius lifts.
 * `TauCeti.ClassFieldTheory.inv_weilGeometricDegree`,
   `TauCeti.ClassFieldTheory.ker_weilGeometricDegree`: the negative of the geometric degree is the
   arithmetic degree, and the two have the same kernel.
@@ -332,6 +335,20 @@ theorem ker_weilDegree :
   ext w
   rw [MonoidHom.mem_ker, weilDegree_eq_iff, toAdd_one, zpow_zero, Subgroup.mem_comap,
     ← ker_restrictMaximalUnramifiedHom, MonoidHom.mem_ker]
+
+/-- **The Frobenius element of `W_K / I_K`**: the class of the elements of degree one. Here the
+inertia group `I_K` is given as the kernel of the degree (`ker_weilDegree`). -/
+def weilFrobenius : WeilGroup K ⧸ (weilDegree K).ker :=
+  (QuotientGroup.quotientKerEquivOfSurjective (weilDegree K) (surjective_weilDegree K)).symm
+    (.ofAdd 1)
+
+variable {K} in
+/-- The elements over the Frobenius element of `W_K / I_K` are the arithmetic Frobenius lifts. -/
+theorem mk_eq_weilFrobenius_iff {w : WeilGroup K} :
+    (w : WeilGroup K ⧸ (weilDegree K).ker) = weilFrobenius K ↔
+      IsArithFrobeniusLift K (weilToAbsolute K w) := by
+  rw [weilFrobenius, MulEquiv.eq_symm_apply,
+    TauCeti.QuotientGroup.quotientKerEquivOfSurjective_apply_mk, weilDegree_eq_ofAdd_one_iff]
 
 /-! ### The geometric degree -/
 

@@ -61,6 +61,8 @@ correspond to `∏_v GL_ι(𝒪_v)`.
   components (`FiniteAdeleRing.generalLinearGroupContinuousMulEquiv_apply`); it sends a rational
   matrix to its entrywise images
   (`FiniteAdeleRing.generalLinearGroupContinuousMulEquiv_map_algebraMap`).
+* `IsDedekindDomain.FiniteAdeleRing.generalLinearGroupContinuousMulEquiv_ofAdicCompletionGL`: a
+  matrix at a single place corresponds to the family supported there.
 * `IsDedekindDomain.FiniteAdeleRing.unitsContinuousMulEquiv_det_apply`: the determinant is computed
   place by place, so for matrices of size one the isomorphism is that of the finite ideles.
 * `IsDedekindDomain.FiniteAdeleRing.generalLinearGroupContinuousMulEquiv_mem_integralSubgroup_iff`:
@@ -392,6 +394,20 @@ theorem generalLinearGroupContinuousMulEquiv_map_algebraMap (γ : GL ι K)
         (Matrix.GeneralLinearGroup.map (algebraMap K (FiniteAdeleRing R K)) γ) v =
       Matrix.GeneralLinearGroup.map (algebraMap K (v.adicCompletion K)) γ := by
   simp
+
+/-- A matrix over `K_v`, extended by `1` at all other places, corresponds to the family supported at
+`v`. -/
+@[simp]
+theorem generalLinearGroupContinuousMulEquiv_ofAdicCompletionGL
+    [DecidableEq (HeightOneSpectrum R)] (v : HeightOneSpectrum R)
+    (g : GL ι (v.adicCompletion K)) :
+    generalLinearGroupContinuousMulEquiv R K ι (ofAdicCompletionGL K v g) =
+      mulSingle _ v g := by
+  ext w : 1
+  rw [generalLinearGroupContinuousMulEquiv_apply]
+  obtain rfl | hw := eq_or_ne w v
+  · rw [map_proj_ofAdicCompletionGL_self, mulSingle_eq_same]
+  · rw [map_proj_ofAdicCompletionGL_of_ne hw, mulSingle_eq_of_ne _ _ hw]
 
 /-- **Determinants are computed place by place.** The component at `v` of the finite idele `det g`,
 for `g ∈ GL_ι(𝔸_{K,f})`, is the determinant of the local component `g_v ∈ GL_ι(K_v)`. When `ι` has

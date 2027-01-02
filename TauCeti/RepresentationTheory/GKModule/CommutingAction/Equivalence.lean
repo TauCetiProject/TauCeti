@@ -34,6 +34,8 @@ admissible subquotients are stable under this twist.
   (irreducible admissible) subquotient, in both modules.
 * `TauCeti.GKModule.CommutingAction.IsEquivalent.isIrreducibleAdmissibleSubquotientOf_twist_iff`:
   stability of the irreducible admissible subquotients of a module equivalent to its twist.
+* `TauCeti.GKModule.CommutingAction.IsSubquotientOf.exists_isEquivalent_quotient`: every joint
+  subquotient is equivalent to a quotient of stable submodules.
 * `TauCeti.GKModule.CommutingAction.isEquivalent_twist_twist_iff`: two modules are equivalent
   exactly when their twists by the same characters are.
 * `TauCeti.GKModule.CommutingAction.isEquivalent_twist_one`,
@@ -85,6 +87,12 @@ theorem trans (h : A.IsEquivalent B) (h' : B.IsEquivalent C) : A.IsEquivalent C 
   obtain ⟨q', hq', hb'⟩ := h'
   exact ⟨q'.comp q, hq'.comp_gkModuleHom hq, by rw [Hom.coe_comp]; exact hb'.comp hb⟩
 
+/-- Equivalent modules have isomorphic representations of `G`. -/
+theorem nonempty_equiv (h : A.IsEquivalent B) : Nonempty (A.ρ.Equiv B.ρ) := by
+  obtain ⟨q, hq, hb⟩ := h
+  exact ⟨(q.toLieModuleHom.toLinearMap.intertwiningMap_of_isIntertwiningMap _ _
+    hq.isIntertwining).ofBijective hb⟩
+
 /-- A module occurs as a subquotient of every module equivalent to it. -/
 theorem isSubquotientOf (h : A.IsEquivalent B) : A.IsSubquotientOf B := by
   obtain ⟨q, hq, hb⟩ := h
@@ -123,6 +131,22 @@ variable (A) in
 @[simp]
 theorem isEquivalent_twist_one : (A.twist 1 1).IsEquivalent A :=
   ⟨_, A.isIntertwiningMap_twistOne rfl rfl, M.twistOne_bijective rfl⟩
+
+/-- **Every joint subquotient is a quotient of a stable submodule by a stable submodule**, up to
+equivalence. -/
+theorem IsSubquotientOf.exists_isEquivalent_quotient (h : B.IsSubquotientOf A) :
+    ∃ (U : GKSubmodule M) (hU : A.IsStable U) (T : GKSubmodule (M.submodule U))
+      (hT : (A.submodule U hU).IsStable T), ((A.submodule U hU).quotient T hT).IsEquivalent B := by
+  obtain ⟨U, hU, f, hf, hs⟩ := (isSubquotientOf_iff A B).1 h
+  have hker : f.ker.mkQ.ker ≤ f.ker := (GKSubmodule.ker_mkQ _).le
+  refine ⟨U, hU, f.ker, hf.isStable_ker, f.ker.mkQ.liftOfSurjective f.ker.mkQ_surjective f hker,
+    (isIntertwiningMap_mkQ _ _ _).liftOfSurjective_gkModuleHom hf f.ker.mkQ_surjective hker,
+    Hom.ker_eq_bot_iff.1 (GKSubmodule.eq_bot_iff.2 fun x hx ↦ ?_), fun w ↦ ?_⟩
+  · obtain ⟨u, rfl⟩ := f.ker.mkQ_surjective x
+    rw [Hom.mem_ker, Hom.liftOfSurjective_apply, ← Hom.mem_ker] at hx
+    rwa [← Hom.mem_ker, GKSubmodule.ker_mkQ]
+  · obtain ⟨u, rfl⟩ := hs w
+    exact ⟨f.ker.mkQ u, Hom.liftOfSurjective_apply ..⟩
 
 variable (A) in
 /-- Twisting by `(χ, ω)` and then by `(ψ, η)` is twisting by the product. -/
