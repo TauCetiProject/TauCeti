@@ -37,7 +37,10 @@ product: a Picard groupoid is its own K-theory.
 
 ## Main definitions
 
-* `TauCeti.MonoidalActionCategory.toLocHomotopyEquiv`: the homotopy equivalence `BX ≃ₕ B(S⁻¹X)`.
+In both definitions `S` is a monoidal groupoid with faithful translations.
+
+* `TauCeti.MonoidalActionCategory.toLocHomotopyEquiv`: the homotopy equivalence `BX ≃ₕ B(S⁻¹X)`,
+  if every functor `x ↦ t ⊙ₗ x` induces a weak homotopy equivalence of `BX` with itself.
 * `TauCeti.MonoidalActionCategory.locInclusionHomotopyEquiv`: the homotopy equivalence
   `BS ≃ₕ K(S)`, if every functor `s ↦ t ⊗ s` induces a weak homotopy equivalence of `BS` with
   itself.
@@ -45,11 +48,16 @@ product: a Picard groupoid is its own K-theory.
 ## Main results
 
 * `TauCeti.MonoidalActionCategory.isWeakHomotopyEquivalence_toHomotopyFiber_toProd`: the homotopy
-  fibre sequence `BX → B⟨S, Y × X⟩ → B⟨S, Y⟩`.
+  fibre sequence `BX → B⟨S, Y × X⟩ → B⟨S, Y⟩`, if `S` acts on `Y` with free translation
+  automorphisms and every functor `x ↦ t ⊙ₗ x` induces a weak homotopy equivalence of `BX` with
+  itself.
 * `TauCeti.MonoidalActionCategory.isWeakHomotopyEquivalence_mapOfFunctor_toLoc`: the map
-  `BX → B(S⁻¹X)` is a weak homotopy equivalence.
+  `BX → B(S⁻¹X)` is a weak homotopy equivalence, if `S` is a monoidal groupoid with faithful
+  translations and every functor `x ↦ t ⊙ₗ x` induces a weak homotopy equivalence of `BX` with
+  itself.
 * `TauCeti.MonoidalActionCategory.exists_homotopyEquiv_kTheorySpace_of_isInvertible`: the map
-  `BS → K(S)` is a homotopy equivalence if all objects of `S` are invertible.
+  `BS → K(S)` is a homotopy equivalence if `S` is a monoidal groupoid all of whose objects are
+  invertible.
 
 ## References
 
@@ -192,8 +200,8 @@ end Loc
 
 variable (X) in
 /-- An invertible object of `S` acts on `X` by an equivalence, hence by a weak homotopy equivalence
-on `BX`. So the results above apply if all objects of `S` are invertible. In that case the
-translations of `S` are also faithful. -/
+on `BX`. So the results above apply to a monoidal groupoid `S` all of whose objects are invertible:
+in that case the translations of `S` are also faithful. -/
 theorem isWeakHomotopyEquivalence_classifyingSpaceMap_actionLeft (t : S) [IsInvertible t] :
     (actionLeft X t).classifyingSpaceMap.hom.IsWeakHomotopyEquivalence := by
   obtain ⟨t', ⟨e⟩, ⟨e'⟩⟩ := IsInvertible.exists_tensorIso t

@@ -37,10 +37,12 @@ equivalences the pushforward along the morphism represented by `φ : t ⊙ₗ y 
   `t ⊙ₗ y ⟶ y'` is fixed by a nontrivial automorphism of `t`.
 * `TauCeti.MonoidalActionCategory.toProdFiber`: the functor `x ↦ (y, x)` from `X` to the strict
   fibre over `y`.
-* `TauCeti.MonoidalActionCategory.toProdFiberHom`: the cocartesian morphism
-  `(y, x) ⟶ (y', t ⊙ₗ x)` over the morphism represented by `φ : t ⊙ₗ y ⟶ y'`.
-* `TauCeti.MonoidalActionCategory.toProdFiberCompPushforwardIso`: pushforward along the morphism
-  represented by `φ : t ⊙ₗ y ⟶ y'` corresponds to `x ↦ t ⊙ₗ x`.
+* `TauCeti.MonoidalActionCategory.toProdFiberHom`: the morphism `(y, x) ⟶ (y', t ⊙ₗ x)` over the
+  morphism represented by `φ : t ⊙ₗ y ⟶ y'`. It is cocartesian if `S` acts on `Y` with free
+  translation automorphisms.
+* `TauCeti.MonoidalActionCategory.toProdFiberCompPushforwardIso`: if `S` acts on `Y` with free
+  translation automorphisms, then pushforward along the morphism represented by `φ : t ⊙ₗ y ⟶ y'`
+  corresponds to `x ↦ t ⊙ₗ x`.
 
 ## Main results
 
@@ -92,14 +94,18 @@ injective. -/
 lemma hasFreeTranslationAutomorphisms_iff_injective_mapAut [∀ {y y' : Y} (f : y ⟶ y'), Mono f] :
     HasFreeTranslationAutomorphisms S Y ↔
       ∀ (t : S) (y : Y), Function.Injective ((actionRight S y).mapAut t) := by
-  simp only [injective_iff_map_eq_one]
+  have key {t : S} (y : Y) (e : Aut t) :
+      (actionRight S y).mapAut t e = 1 ↔ e.asIso.hom ⊵ₗ y = 𝟙 (t ⊙ₗ y) := by
+    rw [Aut.ext_iff, Iso.ext_iff, mapAut_apply_asIso, Aut.one_asIso, mapIso_hom, Iso.refl_hom]
+    -- The functor `actionRight S y` is `t ↦ t ⊙ₗ y` on objects and `f ↦ f ⊵ₗ y` on morphisms, by
+    -- definition. Its simp lemmas do not rewrite the object in the type of this equation.
+    exact Iff.rfl
+  simp only [injective_iff_map_eq_one, key]
   refine ⟨fun _ t y e he ↦ ?_, fun h ↦ ⟨fun {t y y'} φ e he ↦ ?_⟩⟩
-  · have he' : e.asIso.hom ⊵ₗ y = 𝟙 _ := congrArg (fun a ↦ a.asIso.hom) he
-    ext
-    exact HasFreeTranslationAutomorphisms.hom_eq_id (𝟙 (t ⊙ₗ y)) e.asIso
-      (by rw [he', Category.id_comp])
-  · have he' : e.hom ⊵ₗ y = 𝟙 _ := (cancel_mono φ).1 (he.trans (Category.id_comp φ).symm)
-    exact congrArg (fun a ↦ a.asIso.hom) (h t y (.of e) (by ext; exact he'))
+  · ext
+    simpa using HasFreeTranslationAutomorphisms.hom_eq_id (𝟙 (t ⊙ₗ y)) e.asIso (by simp [he])
+  · have he' : e.hom ⊵ₗ y = 𝟙 _ := (cancel_mono φ).1 (by simpa using he)
+    simpa using congrArg (fun a ↦ a.asIso.hom) (h t y (.of e) he')
 
 /-- A monoidal groupoid `S` acts on itself with free translation automorphisms exactly when the
 translations `t ↦ t ⊗ s` are faithful. -/
@@ -107,10 +113,11 @@ lemma hasFreeTranslationAutomorphisms_self_iff_faithful [IsGroupoid S] :
     HasFreeTranslationAutomorphisms S S ↔ ∀ s : S, (tensorRight s).Faithful := by
   refine ⟨fun _ s ↦ ⟨fun {t t'} f g h ↦ ?_⟩, fun _ ↦ ⟨fun {t s s'} φ e he ↦ ?_⟩⟩
   · have := HasFreeTranslationAutomorphisms.hom_eq_id (𝟙 (t ⊗ s)) (asIso f ≪≫ (asIso g).symm) (by
-      have h' : f ▷ s = g ▷ s := h
+      have h' : f ▷ s = g ▷ s := by simpa using h
       simp [h'])
     simpa [IsIso.comp_inv_eq] using this
-  · exact (tensorRight s).map_injective ((cancel_mono φ).1 (by simpa using he))
+  · have he' : e.hom ▷ s = 𝟙 _ := (cancel_mono φ).1 (by simpa using he)
+    exact (tensorRight s).map_injective (by simpa using he')
 
 /-- A monoidal groupoid with faithful translations acts on itself with free translation
 automorphisms. -/
@@ -150,6 +157,7 @@ instance isHomLift_homMk {p q : MonoidalActionCategory S (Y × X)} {t : S}
 
 /-- If `S` acts on `Y` with free translation automorphisms, then a morphism of `⟨S, Y × X⟩`
 represented by `(φ, ψ)` determines `ψ`, once `φ : t ⊙ₗ y ⟶ y'` is fixed. -/
+@[simp]
 lemma homMk_prodMkHom_inj [HasFreeTranslationAutomorphisms S Y]
     {p q : MonoidalActionCategory S (Y × X)} {t : S} {φ : t ⊙ₗ p.of.1 ⟶ q.of.1}
     {ψ ψ' : t ⊙ₗ p.of.2 ⟶ q.of.2} :

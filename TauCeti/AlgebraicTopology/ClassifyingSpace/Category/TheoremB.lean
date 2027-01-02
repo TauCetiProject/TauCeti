@@ -83,6 +83,10 @@ this holds for `CostructuredArrow F d` and pushforward along `g` if `F` is preco
   **Quillen's Theorem B for prefibred and precofibred functors.** If the pullback functors, or the
   pushforward functors, between the strict fibres of `F` induce weak homotopy equivalences, then the
   classifying space of each strict fibre is weakly equivalent to the homotopy fibre of `BF`.
+* `Functor.isWeakHomotopyEquivalence_mapOfFunctor_toStructuredArrow_iff_of_mapSquare`,
+  `Functor.isWeakHomotopyEquivalence_mapOfFunctor_toCostructuredArrow_iff_of_mapSquare`:
+  whether the inclusion of a strict fibre in the comma category is a weak homotopy equivalence is
+  invariant under suitable strictly commuting squares of functors.
 * `CategoryTheory.Functor.isWeakHomotopyEquivalence_ofFiber_comp_of_isGroupoid`,
   `TauCeti.CategoryTheory.classifyingSpace.isWeakHomotopyEquivalence_toHomotopyFiber_iff`: the case
   of an isofibration over a groupoid, where the hypothesis holds automatically. In the second form
@@ -520,6 +524,44 @@ theorem isWeakHomotopyEquivalence_classifyingSpaceMap_costructuredArrow_map_iff 
     ← mapOfFunctor_comp, ← mapOfFunctor_comp]
   exact isWeakHomotopyEquivalence_mapOfFunctor_iff_of_natTrans (K.pushforwardToCostructuredArrow g)
 
+/-- In a strictly commuting square `F ⋙ q = p ⋙ f`, let `F` be an equivalence and `f` fully
+faithful, and let the functor from the strict fibre of `p` over `d` to that of `q` over `f.obj d`
+induce a weak homotopy equivalence of classifying spaces. Then the inclusion of the strict fibre of
+`p` in `StructuredArrow d p` induces a weak homotopy equivalence if and only if the inclusion of the
+strict fibre of `q` in `StructuredArrow (f.obj d) q` does. -/
+theorem isWeakHomotopyEquivalence_mapOfFunctor_toStructuredArrow_iff_of_mapSquare
+    {𝒮 𝒯 𝒳 𝒴 : Type*} [Category* 𝒮] [Category* 𝒯] [Category* 𝒳] [Category* 𝒴] {p : 𝒳 ⥤ 𝒮}
+    {q : 𝒴 ⥤ 𝒯} {F : 𝒳 ⥤ 𝒴} {f : 𝒮 ⥤ 𝒯} [F.IsEquivalence] [f.Full] [f.Faithful]
+    (w : F ⋙ q = p ⋙ f) (d : 𝒮)
+    (hd : (mapOfFunctor (Fiber.mapSquare w d)).IsWeakHomotopyEquivalence) :
+    (mapOfFunctor (Fiber.toStructuredArrow p d)).IsWeakHomotopyEquivalence ↔
+      (mapOfFunctor (Fiber.toStructuredArrow q (f.obj d))).IsWeakHomotopyEquivalence := by
+  let Ψ : StructuredArrow d p ⥤ StructuredArrow (f.obj d) q :=
+    StructuredArrow.map₂ (𝟙 _) (eqToHom w.symm)
+  have : Ψ.IsEquivalence := StructuredArrow.isEquivalenceMap₂ _ _
+  rw [← (isWeakHomotopyEquivalence_mapOfFunctor Ψ).postcomp_iff, ← mapOfFunctor_comp,
+    ← isWeakHomotopyEquivalence_mapOfFunctor_iff_of_natTrans
+      (Fiber.mapSquareCompToStructuredArrowIso w d).hom, mapOfFunctor_comp, hd.precomp_iff]
+
+/-- In a strictly commuting square `F ⋙ q = p ⋙ f`, let `F` be an equivalence and `f` fully
+faithful, and let the functor from the strict fibre of `p` over `d` to that of `q` over `f.obj d`
+induce a weak homotopy equivalence of classifying spaces. Then the inclusion of the strict fibre of
+`p` in `CostructuredArrow p d` induces a weak homotopy equivalence if and only if the inclusion of
+the strict fibre of `q` in `CostructuredArrow q (f.obj d)` does. -/
+theorem isWeakHomotopyEquivalence_mapOfFunctor_toCostructuredArrow_iff_of_mapSquare
+    {𝒮 𝒯 𝒳 𝒴 : Type*} [Category* 𝒮] [Category* 𝒯] [Category* 𝒳] [Category* 𝒴] {p : 𝒳 ⥤ 𝒮}
+    {q : 𝒴 ⥤ 𝒯} {F : 𝒳 ⥤ 𝒴} {f : 𝒮 ⥤ 𝒯} [F.IsEquivalence] [f.Full] [f.Faithful]
+    (w : F ⋙ q = p ⋙ f) (d : 𝒮)
+    (hd : (mapOfFunctor (Fiber.mapSquare w d)).IsWeakHomotopyEquivalence) :
+    (mapOfFunctor (Fiber.toCostructuredArrow p d)).IsWeakHomotopyEquivalence ↔
+      (mapOfFunctor (Fiber.toCostructuredArrow q (f.obj d))).IsWeakHomotopyEquivalence := by
+  let Ψ : CostructuredArrow p d ⥤ CostructuredArrow q (f.obj d) :=
+    CostructuredArrow.map₂ (eqToHom w) (𝟙 _)
+  have : Ψ.IsEquivalence := CostructuredArrow.isEquivalenceMap₂ _ _
+  rw [← (isWeakHomotopyEquivalence_mapOfFunctor Ψ).postcomp_iff, ← mapOfFunctor_comp,
+    ← isWeakHomotopyEquivalence_mapOfFunctor_iff_of_natTrans
+      (Fiber.mapSquareCompToCostructuredArrowIso w d).hom, mapOfFunctor_comp, hd.precomp_iff]
+
 end FiberComma
 
 section Fiber
@@ -636,30 +678,6 @@ theorem isWeakHomotopyEquivalence_toHomotopyFiber_iff [IsGroupoid D] (K : J ⥤ 
   exact isWeakHomotopyEquivalence_toHomotopyFiber_iff_of_asSmall K F h
     (isWeakHomotopyEquivalence_ofFiber_comp_of_isGroupoid _ _)
 
-/-- In a strictly commuting square `F ⋙ q = p ⋙ f`, let `F` be an equivalence which restricts to an
-equivalence from the strict fibre of `p` over `d` to that of `q` over `f.obj d`, and let `f` be
-fully faithful. Then the inclusion of the strict fibre of `p` in `CostructuredArrow p d` induces a
-weak homotopy equivalence if and only if the inclusion of the strict fibre of `q` in
-`CostructuredArrow q (f.obj d)` does. -/
-private theorem isWeakHomotopyEquivalence_mapOfFunctor_toCostructuredArrow_iff_of_mapSquare
-    {𝒮 𝒯 𝒳 𝒴 : Type*} [Category* 𝒮] [Category* 𝒯] [Category* 𝒳] [Category* 𝒴] {p : 𝒳 ⥤ 𝒮}
-    {q : 𝒴 ⥤ 𝒯} {F : 𝒳 ⥤ 𝒴} {f : 𝒮 ⥤ 𝒯} [F.IsEquivalence] [f.Full] [f.Faithful]
-    (w : F ⋙ q = p ⋙ f) (d : 𝒮) [(Fiber.mapSquare w d).IsEquivalence] :
-    (mapOfFunctor (Fiber.toCostructuredArrow p d)).IsWeakHomotopyEquivalence ↔
-      (mapOfFunctor (Fiber.toCostructuredArrow q (f.obj d))).IsWeakHomotopyEquivalence := by
-  have h := Fiber.mapSquare_comp_fiberInclusion w d
-  let Ψ : CostructuredArrow p d ⥤ CostructuredArrow q (f.obj d) :=
-    CostructuredArrow.map₂ (eqToHom w) (𝟙 _)
-  have : Ψ.IsEquivalence := CostructuredArrow.isEquivalenceMap₂ _ _
-  let β : Fiber.mapSquare w d ⋙ Fiber.toCostructuredArrow q (f.obj d) ≅
-      Fiber.toCostructuredArrow p d ⋙ Ψ :=
-    NatIso.ofComponents
-      (fun X ↦ CostructuredArrow.isoMk ((eqToIso h).app X) (by simp [Ψ, eqToHom_app, eqToHom_map]))
-      fun u ↦ by ext; simpa [Ψ] using (eqToHom h).naturality u
-  rw [← (isWeakHomotopyEquivalence_mapOfFunctor Ψ).postcomp_iff, ← mapOfFunctor_comp,
-    ← isWeakHomotopyEquivalence_mapOfFunctor_iff_of_natTrans β.hom, mapOfFunctor_comp,
-    (isWeakHomotopyEquivalence_mapOfFunctor _).precomp_iff]
-
 /-- **Theorem B for precofibred functors, in arbitrary universes.** Let `F : C ⥤ D` be a functor
 with a cocleavage whose pushforward functors induce weak homotopy equivalences of classifying
 spaces, and let `K : J ⥤ C` be a functor whose composite with `F` is constant at `d`. Then
@@ -697,32 +715,8 @@ theorem isWeakHomotopyEquivalence_toHomotopyFiber_iff_of_cocleavage (K : J ⥤ C
   -- The strict fibre of `small F` is equivalent to that of `F`, compatibly with the inclusions.
   rw [← mapOfFunctor_eq_classifyingSpaceMap]
   exact (isWeakHomotopyEquivalence_mapOfFunctor_toCostructuredArrow_iff_of_mapSquare
-    (AsSmall.up_comp_down_comp_comp_up F) d).1
+    (AsSmall.up_comp_down_comp_comp_up F) d (isWeakHomotopyEquivalence_mapOfFunctor _)).1
     (isWeakHomotopyEquivalence_mapOfFunctor_toCostructuredArrow L d)
-
-/-- In a strictly commuting square `F ⋙ q = p ⋙ f`, let `F` be an equivalence which restricts to an
-equivalence from the strict fibre of `p` over `d` to that of `q` over `f.obj d`, and let `f` be
-fully faithful. Then the inclusion of the strict fibre of `p` in `StructuredArrow d p` induces a
-weak homotopy equivalence if and only if the inclusion of the strict fibre of `q` in
-`StructuredArrow (f.obj d) q` does. -/
-private theorem isWeakHomotopyEquivalence_mapOfFunctor_toStructuredArrow_iff_of_mapSquare
-    {𝒮 𝒯 𝒳 𝒴 : Type*} [Category* 𝒮] [Category* 𝒯] [Category* 𝒳] [Category* 𝒴] {p : 𝒳 ⥤ 𝒮}
-    {q : 𝒴 ⥤ 𝒯} {F : 𝒳 ⥤ 𝒴} {f : 𝒮 ⥤ 𝒯} [F.IsEquivalence] [f.Full] [f.Faithful]
-    (w : F ⋙ q = p ⋙ f) (d : 𝒮) [(Fiber.mapSquare w d).IsEquivalence] :
-    (mapOfFunctor (Fiber.toStructuredArrow p d)).IsWeakHomotopyEquivalence ↔
-      (mapOfFunctor (Fiber.toStructuredArrow q (f.obj d))).IsWeakHomotopyEquivalence := by
-  have h := Fiber.mapSquare_comp_fiberInclusion w d
-  let Ψ : StructuredArrow d p ⥤ StructuredArrow (f.obj d) q :=
-    StructuredArrow.map₂ (𝟙 _) (eqToHom w.symm)
-  have : Ψ.IsEquivalence := StructuredArrow.isEquivalenceMap₂ _ _
-  let β : Fiber.mapSquare w d ⋙ Fiber.toStructuredArrow q (f.obj d) ≅
-      Fiber.toStructuredArrow p d ⋙ Ψ :=
-    NatIso.ofComponents
-      (fun X ↦ StructuredArrow.isoMk ((eqToIso h).app X) (by simp [Ψ, eqToHom_app, eqToHom_map]))
-      fun u ↦ by ext; simpa [Ψ] using (eqToHom h).naturality u
-  rw [← (isWeakHomotopyEquivalence_mapOfFunctor Ψ).postcomp_iff, ← mapOfFunctor_comp,
-    ← isWeakHomotopyEquivalence_mapOfFunctor_iff_of_natTrans β.hom, mapOfFunctor_comp,
-    (isWeakHomotopyEquivalence_mapOfFunctor _).precomp_iff]
 
 /-- **Theorem B for prefibred functors, in arbitrary universes.** Let `F : C ⥤ D` be a functor with
 a cleavage whose pullback functors induce weak homotopy equivalences of classifying spaces, and let
@@ -760,7 +754,7 @@ theorem isWeakHomotopyEquivalence_toHomotopyFiber_iff_of_cleavage (K : J ⥤ C) 
   -- The strict fibre of `small F` is equivalent to that of `F`, compatibly with the inclusions.
   rw [← mapOfFunctor_eq_classifyingSpaceMap]
   exact (isWeakHomotopyEquivalence_mapOfFunctor_toStructuredArrow_iff_of_mapSquare
-    (AsSmall.up_comp_down_comp_comp_up F) d).1
+    (AsSmall.up_comp_down_comp_comp_up F) d (isWeakHomotopyEquivalence_mapOfFunctor _)).1
     (isWeakHomotopyEquivalence_mapOfFunctor_toStructuredArrow L d)
 
 end TauCeti.CategoryTheory.classifyingSpace
