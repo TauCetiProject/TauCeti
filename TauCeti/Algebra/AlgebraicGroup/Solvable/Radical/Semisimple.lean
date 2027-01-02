@@ -92,7 +92,7 @@ theorem semisimpleCommHopfAlgProperty_of_moduleFinite_solvableRadical_baseChange
   let _ : ConnectedSpace (PrimeSpectrum R) :=
     hR.geometricallyConnected.connectedSpace
   exact (HopfIdeal.augmentation_quotient_eq_bot_iff I).mp
-    HopfIdeal.augmentation_eq_bot_of_moduleFinite
+    HopfIdeal.augmentation_eq_bot_of_isIntegral
 
 namespace semisimpleCommHopfAlgProperty
 

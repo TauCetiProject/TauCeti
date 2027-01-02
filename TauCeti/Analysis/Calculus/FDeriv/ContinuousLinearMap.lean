@@ -26,7 +26,8 @@ contributes nothing to the derivative, so the operator-valued map need only be c
 field pulled back by a local inverse pair of `C¹` maps has, at a zero, a derivative conjugate to the
 original one, with the same determinant. It also
 records the derivative of the pairing `(x, φ) ↦ φ x` of a space with its continuous linear maps
-(in particular with its continuous dual), the derivative of the application of a varying continuous
+(in particular with its continuous dual), the derivative of `y ↦ c y y` for a varying continuous
+linear map `c`, the derivative of the application of a varying continuous
 linear map to a fixed vector (or of a varying bilinear map to two fixed vectors, together with the
 second derivative of the latter), the product rule for a varying bilinear map applied to two varying
 vectors, and the fact that the derivative of a field of bilinear maps symmetric on a pair of vectors
@@ -52,12 +53,15 @@ affine expression vanish.
   that of `U`, so with the same determinant.
 * `TauCeti.hasFDerivAt_pairing`: the derivative of the evaluation pairing `(x, φ) ↦ φ x` of a
   seminormed space with its continuous linear maps, in particular with its continuous dual.
+* `HasFDerivAt.clm_apply_id`: the derivative of `y ↦ c y y`.
 * `TauCeti.fderiv_clm_apply_const_apply`: the derivative of `y ↦ c y v` in the direction `w` is
   `Dc(w) v`, so its norm is at most `‖Dc‖ ‖v‖` (`TauCeti.norm_fderiv_clm_apply_const_le`);
   `TauCeti.fderiv_clm_apply_const_apply₂` is the form for fields of bilinear maps,
   `HasFDerivAt.clm_apply_const₂` its `HasFDerivAt` version, `HasFDerivAt.clm_apply_const` the
   `HasFDerivAt` form for fields of linear maps and `HasDerivAt.clm_apply_const` its scalar version,
   and `TauCeti.fderiv_fderiv_clm_apply_const_apply₂` is its second-derivative analogue.
+* `ContinuousLinearMap.fderiv_comp_left_apply_apply`: the derivative of `y ↦ R (θ y)` for a fixed
+  operator `R` with values in operators, evaluated at two vectors.
 * `TauCeti.fderiv_bilin_apply`: the product rule for `y ↦ c y (A y) (B y)`.
 * `HasDerivWithinAt.clm_apply_self`, `HasDerivAt.clm_apply_self`: the derivative of a
   time-dependent bilinear map evaluated along the diagonal of a curve when it is symmetric on the
@@ -105,6 +109,14 @@ public section
 
 open Asymptotics Filter Set
 open scoped Topology
+
+/-- The derivative of `y ↦ c y y`, the contraction of the one-form `c` with the position vector
+field. -/
+theorem HasFDerivAt.clm_apply_id {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] {c : E → E →L[𝕜] F}
+    {c' : E →L[𝕜] E →L[𝕜] F} {x : E} (hc : HasFDerivAt c c' x) :
+    HasFDerivAt (fun y ↦ c y y) (c x + c'.flip x) x := by
+  simpa using hc.clm_apply (hasFDerivAt_id x)
 
 section Seminormed
 
@@ -302,6 +314,15 @@ theorem fderiv_clm_apply_const_apply₂ {c : E → F →L[𝕜] F' →L[𝕜] G}
     fderiv 𝕜 (fun y ↦ c y v w) x u = fderiv 𝕜 c x u v w := by
   let L := (ContinuousLinearMap.apply 𝕜 G w).comp (ContinuousLinearMap.apply 𝕜 (F' →L[𝕜] G) v)
   simpa [L, Function.comp_def] using congrArg (· u) (L.fderiv_comp_left hc)
+
+/-- `ContinuousLinearMap.fderiv_comp_left` for a fixed operator `R` with values in operators,
+evaluated at two vectors: the derivative of `y ↦ R (θ y)` in the direction `u`, applied to `v`, is
+`R` applied to the derivative of `θ` and to `v`. Stating it for general spaces also avoids, for
+operators between function spaces, an expensive search for the instances on `F' →L[𝕜] G`. -/
+theorem _root_.ContinuousLinearMap.fderiv_comp_left_apply_apply (R : F →L[𝕜] F' →L[𝕜] G)
+    {θ : E → F} {x : E} (hθ : DifferentiableAt 𝕜 θ x) (u : E) (v : F') :
+    fderiv 𝕜 (fun y ↦ R (θ y)) x u v = R (fderiv 𝕜 θ x u) v :=
+  DFunLike.congr_fun (DFunLike.congr_fun (R.fderiv_comp_left hθ) u) v
 
 /-- If a field `c` of bilinear maps commutes on fixed vectors `v, w` on a set `s` near a point `x`
 at which `s` has unique derivatives, then so does each directional derivative of `c` within `s` at

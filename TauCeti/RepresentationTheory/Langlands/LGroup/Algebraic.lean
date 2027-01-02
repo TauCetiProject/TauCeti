@@ -32,6 +32,7 @@ on their `SL₂` factors.
 
 * `TauCeti.Langlands.LGroup.algebraicHom_diag2nUnit`: the value at `diag(u, u⁻¹)`, in terms of the
   simple coroot of `SL₂`.
+* `TauCeti.Langlands.LGroup.toFiniteForm_algebraicHom`: the image in a finite form `G ⋊ Q`.
 * `TauCeti.Langlands.LGroup.IsAlgebraic.continuous`: algebraic homomorphisms are continuous.
 * `TauCeti.Langlands.LGroup.IsAlgebraic.conj`: algebraic homomorphisms are stable under conjugation
   by elements of the L-group.
@@ -71,6 +72,16 @@ theorem algebraicHom_apply (f : H ⟶ SpecialLinear.coordinateHopfAlgebra k 2) (
       ((SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).symm s)) :=
   congrArg inl (ArthurHom.sl2Points_ofSl2_apply f s)
 
+/-- The trivial homomorphism `SL₂ → G` of affine groups gives the trivial homomorphism. -/
+-- Match the trivial homomorphism before `CommHopfAlgCat.ofHom_comp` expands it into two arrows.
+@[simp↓]
+theorem algebraicHom_unitBialgHom_comp_counitBialgHom :
+    algebraicHom σ (CommHopfAlgCat.ofHom
+      ((Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k H))) = 1 :=
+  MonoidHom.ext fun s ↦ by
+    rw [algebraicHom_apply, CommHopfAlgCat.hom_ofHom,
+      BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom, map_one, one_apply]
+
 /-- The conjugate of the homomorphism given by `f : SL₂ → G` by a point `g` of `G` is given by the
 conjugate `g • f`. -/
 theorem algebraicHom_smul (g : WithConv (H →ₐ[k] k))
@@ -89,6 +100,16 @@ theorem algebraicHom_diag2nUnit (f : H ⟶ SpecialLinear.coordinateHopfAlgebra k
   rw [algebraicHom_apply, ← SpecialLinear.pointsMulEquiv_pointsHom_simpleCorootCocharacter_zero
     (R := k), MulEquiv.symm_apply_apply]
 
+/-- The comparison with a finite form `G ⋊ Q` takes the homomorphism given by `f : SL₂ → G` to the
+map on points of the composite `SL₂ → G → G ⋊ Q`. -/
+theorem toFiniteForm_algebraicHom {Q : Type u} [Group Q] [Finite Q] {ρ : Q →* Aut H} {η : W →* Q}
+    (h : ρ.comp η = σ) (f : H ⟶ SpecialLinear.coordinateHopfAlgebra k 2) (s : SL(2, k)) :
+    toFiniteForm h (algebraicHom σ f s) =
+      BialgHom.mapDomain ((ConstantGroup.action ρ).coordinateInl ≫ f).hom
+        ((SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).symm s) := by
+  rw [algebraicHom_apply, toFiniteForm_inl, CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
+    MonoidHom.comp_apply]
+
 /-- A homomorphism from `SL₂(k)` to the L-group `G(k) ⋊ W` is **algebraic** if it is given by a
 homomorphism `SL₂ → G` of affine groups. -/
 def IsAlgebraic (θ : SL(2, k) →* LGroup σ k) : Prop :=
@@ -106,9 +127,7 @@ theorem isAlgebraic_algebraicHom (f : H ⟶ SpecialLinear.coordinateHopfAlgebra 
 /-- The trivial homomorphism is algebraic. -/
 @[simp]
 theorem isAlgebraic_one : IsAlgebraic (1 : SL(2, k) →* LGroup σ k) :=
-  ⟨(ArthurHom.ofWeil (1 : W →* WithConv (H →ₐ[k] k))).sl2, MonoidHom.ext fun s ↦ by
-    rw [algebraicHom_apply, ← ArthurHom.sl2Points_apply, ArthurHom.sl2Points_ofWeil,
-      one_apply, map_one, one_apply]⟩
+  ⟨_, algebraicHom_unitBialgHom_comp_counitBialgHom⟩
 
 namespace IsAlgebraic
 

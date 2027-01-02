@@ -35,7 +35,8 @@ the Floer equation and its covariant linearization in terms of `ξ`, for an arbi
   map `w ↦ Φ w y`, both read in this frame. Where the frame is invertible,
   `TauCeti.Floer.fiberChartStructure_eq_iff` characterizes the former, and
   `TauCeti.SmoothTwoForm.fiberChartZerothOrder_eq_zero_iff` says that the latter vanishes exactly
-  where `w ↦ Φ w y` solves the Floer equation.
+  where `w ↦ Φ w y` solves the Floer equation. The frame of a `C¹` chart is continuous along
+  `z ↦ Φ z y` (`TauCeti.Floer.continuousOn_fiberChartFrame_apply`).
 * `TauCeti.Floer.contDiffAt_uncurry_fiberChartStructure` and
   `TauCeti.SmoothTwoForm.contDiffAt_uncurry_fiberChartZerothOrder`: both are `C^m` in `(z, y)`
   jointly, for a `C^(m+1)` chart and `C^m` data.
@@ -124,6 +125,16 @@ theorem contMDiffAt_fiberChartFrame_apply [IsManifold I 1 M] {m n : WithTop ℕ�
   refine (ContMDiffAt.mfderiv_apply_modelSpace (b := id) (s := fun _ ↦ ((0 : ℝ × ℝ), v)) hΦ
     contDiffAt_id contDiffAt_const hmn).congr_of_eventuallyEq (hev.mono fun q' hq ↦ ?_)
   exact congrArg (TotalSpace.mk' E (Φ q'.1 q'.2)) (fiberChartFrame_apply hq v)
+
+/-- The frame of a `C¹` fibre chart is continuous along `z ↦ Φ z y`, for a fixed fibre point `y`, as
+a family of maps into the tangent bundle. -/
+theorem continuousOn_fiberChartFrame_apply [IsManifold I 1 M] {U : Set (ℝ × ℝ)} {B : Set F}
+    (hU : IsOpen U) (hB : IsOpen B)
+    (hΦ : ContMDiffOn 𝓘(ℝ, (ℝ × ℝ) × F) I 1 (uncurry Φ) (U ×ˢ B)) {y : F} (hy : y ∈ B) (v : F) :
+    ContinuousOn (fun z ↦ (⟨Φ z y, fiberChartFrame I Φ z y v⟩ : TangentBundle I M)) U :=
+  fun z hz ↦ ((contMDiffAt_fiberChartFrame_apply (m := 0)
+    (hΦ.contMDiffAt ((hU.prod hB).mem_nhds ⟨hz, hy⟩)) (by simp) v).continuousAt.comp
+      (f := fun z : ℝ × ℝ ↦ (z, y)) (by fun_prop)).continuousWithinAt
 
 /-- The velocity of `t ↦ Φ (a t) y`, for a fixed fibre point `y`, is the derivative of
 `(z, y) ↦ Φ z y` in the direction of the velocity of `a`. -/
