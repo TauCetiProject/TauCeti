@@ -158,7 +158,7 @@ def dgFloerComplexFunctorOfMorseIso :
     hti.dgFloerComplexFunctorOfMorse.{uM} hJ hωe hε hXH hX hf hnd hc hdense hind hθ₀ hψ hcomp S ≅
       DGLocalSystem.pullback R ψ hψ ⋙ hX.dgMorseComplexFunctor hf hdense hθ₀ hc S ⋙
         shiftFunctor _ d :=
-  TwistingCocycle.twistedCochainComplexFunctorReindexIso
+  TwistingCocycle.twistedCochainComplexReindexNatIso
       (hti.orbitEquivCriticalPoints hJ.isNondegenerate (isMorse_neg_iff.1 hf).contMDiff) d hind
       (mQ := hX.barraudCorneaCocycle hf hdense (θ := ψ.comp θ₀)
         (comp_apply_criticalPoints_eq hθ₀ ψ hψ) hc S) (fun x y ↦ by
@@ -195,7 +195,7 @@ theorem twistedCochainComplexXEquiv_dgFloerComplexFunctorOfMorseIso_hom_app_f
       S).hom.app 𝓕 = (TwistingCocycle.twistedCochainComplexReindexIso _ d hind _ 𝓕).hom ≫
         (hX.dgMorseComplexPullbackIso hf hdense hθ₀ ψ hψ hc S 𝓕).inv⟦d⟧' :=
     (eq_whisker (congrArg Iso.hom
-      (TwistingCocycle.twistedCochainComplexFunctorReindexIso_app _ d hind _ 𝓕)) _).trans
+      (TwistingCocycle.twistedCochainComplexReindexNatIso_app _ d hind _ 𝓕)) _).trans
       (whisker_eq _ (congrArg (shiftFunctor (CochainComplex (ModuleCat R) ℤ) d).map
         (congrArg Iso.inv (hX.dgMorseComplexFunctorPullbackIso_app hf hdense hθ₀ ψ hψ hc S 𝓕))))
   rw [h, HomologicalComplex.comp_f]

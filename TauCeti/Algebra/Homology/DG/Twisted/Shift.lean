@@ -55,7 +55,7 @@ on finite sets `P` and `Q` of generators, and let `e : P ≃ Q` be a bijection c
 `mP` to those of `mQ`. If `e` carries the grading of `P` to that of `Q` moved by a constant `c`,
 that is `ind x = indQ (e x) + c`, then `M ⊗ ⟨P⟩ ≅ (M ⊗ ⟨Q⟩)[c]`, `α ⊗ x ↦ (-1)^(c k) α ⊗ e x` in
 degree `k`, naturally in `M`
-(`TauCeti.TwistingCocycle.twistedCochainComplexFunctorReindexIso`). This is the relabelling
+(`TauCeti.TwistingCocycle.twistedCochainComplexReindexNatIso`). This is the relabelling
 `TauCeti.TwistingCocycle.twistedCochainComplexIsoOfEquiv` by a bijection preserving the grading,
 followed by the regrading isomorphism. It applies when two sets of generators correspond under a
 bijection that matches the cocycles and moves the grading by a constant, for example the
@@ -85,7 +85,7 @@ is `η_gr = η₀[n]`, and this is the comparison of the twisted complexes with 
 * `TauCeti.TwistingCocycle.twistedCochainComplexRegradeIso`: `M ⊗ ⟨P, ind + c⟩ ≅ (M ⊗ ⟨P, ind⟩)[c]`.
 * `TauCeti.TwistingCocycle.twistedCochainComplexReindexIso`: `M ⊗ ⟨P⟩ ≅ (M ⊗ ⟨Q⟩)[c]` for a
   bijection `P ≃ Q` of generators moving the grading by `c`; as a natural isomorphism of functors of
-  `M`, `TauCeti.TwistingCocycle.twistedCochainComplexFunctorReindexIso`.
+  `M`, `TauCeti.TwistingCocycle.twistedCochainComplexReindexNatIso`.
 * `TauCeti.TwistingCocycle.twistedHomologyShiftIso`,
   `TauCeti.TwistingCocycle.twistedHomologyRightShiftIso`: the isomorphisms on cohomology.
 
@@ -533,17 +533,17 @@ theorem twistedCochainComplexReindexIso_hom_naturality {M N : DGRightModuleCat.{
 /-- **The reindexing isomorphisms as an isomorphism of functors**: if `e : P ≃ Q` carries the
 entries of `mP` to those of `mQ`, and the grading of `P` to that of `Q` moved by `c`, then
 `M ↦ M ⊗ ⟨P⟩` is `M ↦ (M ⊗ ⟨Q⟩)[c]`. -/
-noncomputable def twistedCochainComplexFunctorReindexIso :
+noncomputable def twistedCochainComplexReindexNatIso :
     mP.twistedCochainComplexFunctor.{uR, uA, uM} h ≅
       mQ.twistedCochainComplexFunctor h ⋙ shiftFunctor _ c :=
   NatIso.ofComponents (twistedCochainComplexReindexIso e c hind hm) fun f ↦
     twistedCochainComplexReindexIso_hom_naturality e c hind hm f
 
-/-- The component of `twistedCochainComplexFunctorReindexIso` at `M` is
+/-- The component of `twistedCochainComplexReindexNatIso` at `M` is
 `twistedCochainComplexReindexIso`. -/
 @[simp]
-theorem twistedCochainComplexFunctorReindexIso_app (M : DGRightModuleCat.{uR, uA, uM} h) :
-    (twistedCochainComplexFunctorReindexIso e c hind hm).app M =
+theorem twistedCochainComplexReindexNatIso_app (M : DGRightModuleCat.{uR, uA, uM} h) :
+    (twistedCochainComplexReindexNatIso e c hind hm).app M =
       twistedCochainComplexReindexIso e c hind hm M :=
   (rfl)
 
