@@ -6,13 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Entropy
+public import TauCeti.Analysis.Matrix.PosSemidef.PartialTrace
 import TauCeti.Analysis.Matrix.Entropy.DataProcessing
 import TauCeti.Analysis.Matrix.Entropy.Isometry
-import TauCeti.Analysis.Matrix.PosSemidef.Basic
-import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
-import TauCeti.LinearAlgebra.Matrix.MulVec.Kernel
-import TauCeti.LinearAlgebra.Matrix.Trace.Basic
+import TauCeti.LinearAlgebra.Matrix.Trace.Stinespring
 
 /-!
 # Quantum mutual information
@@ -23,12 +21,9 @@ The *mutual information* of a matrix `ρ` on a bipartite system, indexed by `ι 
 between the two subsystems: it vanishes on product states and is nonnegative by subadditivity.
 
 The main identity writes it as a relative entropy against the product of the reductions,
-`D(ρ ‖ ρ_A ⊗ ρ_B) = I(A : B)`, for every positive semidefinite `ρ` (the trace is not used). It
-contains the support inclusion `ker (ρ_A ⊗ ρ_B) ≤ ker ρ`, since the relative entropy is finite. The
-proof conjugates by the tensor product of the eigenvector unitaries of `ρ_A` and `ρ_B`, which leaves
-all entropies unchanged and makes both reductions diagonal. A zero eigenvalue of a reduction then
-forces the corresponding diagonal entries, and hence columns, of the positive semidefinite `ρ` to
-vanish; on the remaining entries `log (a b) = log a + log b`, and the partial traces turn
+`D(ρ ‖ ρ_A ⊗ ρ_B) = I(A : B)`, for every positive semidefinite `ρ` (the trace is not used). The
+support inclusion `ker (ρ_A ⊗ ρ_B) ≤ ker ρ` lets us split the logarithm of the product inside
+the trace even when the reductions are singular. The partial traces then turn
 `Tr (ρ log (ρ_A ⊗ ρ_B))` into `-S(ρ_A) - S(ρ_B)`.
 
 Through this identity, the data processing inequality for the relative entropy shows that the
@@ -117,57 +112,6 @@ theorem IsHermitian.mutualInformation_kronecker {ρ₁ : Matrix ι ι 𝕜} {ρ�
     h₁.vonNeumannEntropy_kronecker h₂, htr₁, htr₂]
   simp
 
-/-- The identity `D(ρ ‖ ρ_A ⊗ ρ_B) = I(A : B)` when both reductions are real diagonal matrices. -/
-private theorem PosSemidef.relativeEntropy_kronecker_partialTrace_of_diagonal
-    {ρ : Matrix (ι × κ) (ι × κ) 𝕜} (hρ : ρ.PosSemidef) {a : ι → ℝ} {b : κ → ℝ}
-    (ha : ρ.partialTraceRight = diagonal fun i ↦ (a i : 𝕜))
-    (hb : ρ.partialTraceLeft = diagonal fun j ↦ (b j : 𝕜)) :
-    relativeEntropy ρ (ρ.partialTraceRight ⊗ₖ ρ.partialTraceLeft) = ρ.mutualInformation := by
-  -- The real parts of the diagonal entries of `ρ` add up to `a` and to `b`.
-  have hsa (i : ι) : ∑ j, RCLike.re (ρ (i, j) (i, j)) = a i := by
-    simpa using congrArg RCLike.re (congrFun (congrFun ha i) i)
-  have hsb (j : κ) : ∑ i, RCLike.re (ρ (i, j) (i, j)) = b j := by
-    simpa using congrArg RCLike.re (congrFun (congrFun hb j) j)
-  have hnn (q : ι × κ) : 0 ≤ RCLike.re (ρ q q) := (RCLike.nonneg_iff.1 hρ.diag_nonneg).1
-  -- A vanishing entry of `a` or of `b` forces the corresponding diagonal entries, and hence the
-  -- corresponding columns, of `ρ` to vanish.
-  have hdiag (q : ι × κ) (hq : a q.1 = 0 ∨ b q.2 = 0) : RCLike.re (ρ q q) = 0 := by
-    rcases hq with hq | hq
-    · rw [← hsa] at hq
-      exact (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ hnn (q.1, j)).1 hq q.2 (Finset.mem_univ _)
-    · rw [← hsb] at hq
-      exact (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ hnn (i, q.2)).1 hq q.1 (Finset.mem_univ _)
-  have hcol (q : ι × κ) (hq : a q.1 = 0 ∨ b q.2 = 0) (r : ι × κ) : ρ r q = 0 := by
-    have hqq : ρ q q = 0 := by rw [← hρ.1.coe_re_apply_self, hdiag q hq, RCLike.ofReal_zero]
-    exact hρ.eq_zero_of_apply_self_eq_zero_right hqq
-  have hD : ρ.partialTraceRight ⊗ₖ ρ.partialTraceLeft =
-      diagonal fun q : ι × κ ↦ ((a q.1 * b q.2 : ℝ) : 𝕜) := by
-    rw [ha, hb, diagonal_kronecker_diagonal]
-    simp only [RCLike.ofReal_mul]
-  have hker : LinearMap.ker (ρ.partialTraceRight ⊗ₖ ρ.partialTraceLeft).mulVecLin ≤
-      LinearMap.ker ρ.mulVecLin := by
-    rw [hD, ker_mulVecLin_diagonal_le_iff]
-    exact fun q hq ↦ hcol q (mul_eq_zero.1 (RCLike.ofReal_eq_zero.1 hq))
-  -- On the support, `log (a i * b j) = log (a i) + log (b j)`.
-  have hterm (q : ι × κ) : RCLike.re (ρ q q) * Real.log (a q.1 * b q.2) =
-      RCLike.re (ρ q q) * Real.log (a q.1) + RCLike.re (ρ q q) * Real.log (b q.2) := by
-    by_cases hq : a q.1 = 0 ∨ b q.2 = 0
-    · simp [hdiag q hq]
-    · rw [not_or] at hq
-      rw [Real.log_mul hq.1 hq.2, mul_add]
-  have hlog : RCLike.re (ρ * cfc Real.log (ρ.partialTraceRight ⊗ₖ ρ.partialTraceLeft)).trace =
-      -ρ.partialTraceRight.vonNeumannEntropy - ρ.partialTraceLeft.vonNeumannEntropy := by
-    rw [hD, cfc_diagonal_ofReal, trace_mul_diagonal, ha, hb, vonNeumannEntropy_diagonal_ofReal,
-      vonNeumannEntropy_diagonal_ofReal]
-    simp only [map_sum, RCLike.re_mul_ofReal, hterm, Finset.sum_add_distrib,
-      Fintype.sum_prod_type]
-    rw [Finset.sum_comm (f := fun x y ↦ RCLike.re (ρ (x, y) (x, y)) * Real.log (b y))]
-    simp only [← Finset.sum_mul, hsa, hsb, Real.negMulLog, neg_mul, Finset.sum_neg_distrib,
-      neg_neg, sub_neg_eq_add]
-  rw [hρ.1.relativeEntropy_eq_neg_vonNeumannEntropy_sub hker, hlog, mutualInformation_def]
-  congr 1
-  ring
-
 /-- **The mutual information as a relative entropy.** For a positive semidefinite `ρ` on a
 bipartite system, with reductions `ρ_A = Tr₂ ρ` and `ρ_B = Tr₁ ρ`,
 `D(ρ ‖ ρ_A ⊗ ρ_B) = S(ρ_A) + S(ρ_B) - S(ρ)`. In particular the relative entropy is finite: the
@@ -176,49 +120,12 @@ kernel of `ρ_A ⊗ ρ_B` is contained in the kernel of `ρ`
 theorem PosSemidef.relativeEntropy_partialTraceRight_kronecker_partialTraceLeft
     {ρ : Matrix (ι × κ) (ι × κ) 𝕜} (hρ : ρ.PosSemidef) :
     relativeEntropy ρ (ρ.partialTraceRight ⊗ₖ ρ.partialTraceLeft) = ρ.mutualInformation := by
-  -- Conjugate by `V = star U₁ ⊗ star U₂`, where `U₁` and `U₂` are the eigenvector unitaries of the
-  -- two reductions; this makes both reductions diagonal.
-  have hA := hρ.partialTraceRight.isHermitian
-  have hB := hρ.partialTraceLeft.isHermitian
-  set U₁ : Matrix ι ι 𝕜 := (hA.eigenvectorUnitary : Matrix ι ι 𝕜)
-  set U₂ : Matrix κ κ 𝕜 := (hB.eigenvectorUnitary : Matrix κ κ 𝕜)
-  have hU₁ : U₁ * star U₁ = 1 := hA.eigenvectorUnitary.property.2
-  have hU₂ : U₂ * star U₂ = 1 := hB.eigenvectorUnitary.property.2
-  have hU₁' : (star U₁)ᴴ * star U₁ = 1 := by rwa [← star_eq_conjTranspose, star_star]
-  have hU₂' : (star U₂)ᴴ * star U₂ = 1 := by rwa [← star_eq_conjTranspose, star_star]
-  set V : Matrix (ι × κ) (ι × κ) 𝕜 := star U₁ ⊗ₖ star U₂
-  have hVt : Vᴴ = U₁ ⊗ₖ U₂ := by
-    rw [conjTranspose_kronecker, ← star_eq_conjTranspose, ← star_eq_conjTranspose, star_star,
-      star_star]
-  have hV : Vᴴ * V = 1 := by rw [hVt, ← mul_kronecker_mul, hU₁, hU₂, one_kronecker_one]
-  have h₁ : (V * ρ * Vᴴ).partialTraceRight = star U₁ * ρ.partialTraceRight * U₁ := by
-    rw [hVt]
-    exact partialTraceRight_kronecker_mul_mul_kronecker _ _ hU₂ ρ
-  have h₂ : (V * ρ * Vᴴ).partialTraceLeft = star U₂ * ρ.partialTraceLeft * U₂ := by
-    rw [hVt]
-    exact partialTraceLeft_kronecker_mul_mul_kronecker hU₁ _ _ ρ
-  have hσ : V * (ρ.partialTraceRight ⊗ₖ ρ.partialTraceLeft) * Vᴴ =
-      (V * ρ * Vᴴ).partialTraceRight ⊗ₖ (V * ρ * Vᴴ).partialTraceLeft := by
-    rw [h₁, h₂, hVt, ← mul_kronecker_mul, ← mul_kronecker_mul]
-  have key := (hρ.mul_mul_conjTranspose_same V).relativeEntropy_kronecker_partialTrace_of_diagonal
-    (h₁.trans hA.star_eigenvectorUnitary_mul_mul_eigenvectorUnitary)
-    (h₂.trans hB.star_eigenvectorUnitary_mul_mul_eigenvectorUnitary)
-  -- The conjugation leaves the relative entropy and the mutual information unchanged.
-  rwa [← hσ, relativeEntropy_mul_mul_conjTranspose hV,
-    mutualInformation_kronecker_mul_mul_conjTranspose hU₁' hU₂'] at key
-
-omit [DecidableEq ι] [DecidableEq κ] in
-/-- **Support inclusion.** For a positive semidefinite `ρ` on a bipartite system, the kernel of the
-product `ρ_A ⊗ ρ_B` of its reductions is contained in the kernel of `ρ`. -/
-theorem PosSemidef.ker_mulVecLin_partialTraceRight_kronecker_partialTraceLeft_le
-    {ρ : Matrix (ι × κ) (ι × κ) 𝕜} (hρ : ρ.PosSemidef) :
-    LinearMap.ker (ρ.partialTraceRight ⊗ₖ ρ.partialTraceLeft).mulVecLin ≤
-      LinearMap.ker ρ.mulVecLin := by
-  classical
-  by_contra h
-  have h' := relativeEntropy_eq_top_iff.2 h
-  rw [hρ.relativeEntropy_partialTraceRight_kronecker_partialTraceLeft] at h'
-  exact EReal.coe_ne_top _ h'
+  rw [mutualInformation_def,
+    hρ.partialTraceRight.1.relativeEntropy_kronecker_of_ker_le hρ.partialTraceLeft.1
+      hρ.ker_mulVecLin_partialTraceRight_kronecker_partialTraceLeft_le,
+    hρ.partialTraceRight.1.vonNeumannEntropy_eq_neg_re_trace_mul_cfc_log,
+    hρ.partialTraceLeft.1.vonNeumannEntropy_eq_neg_re_trace_mul_cfc_log, EReal.coe_eq_coe_iff]
+  ring
 
 /-- **Nonnegativity of the mutual information** of a positive semidefinite `ρ` of trace at most
 one; for a density matrix this is the subadditivity of the von Neumann entropy. -/
@@ -254,27 +161,17 @@ theorem PosSemidef.mutualInformation_sum_one_kronecker_mul_mul_conjTranspose_le 
       ρ.mutualInformation := by
   set ρ' := ∑ j, ((1 : Matrix ι ι ℂ) ⊗ₖ K j) * ρ * ((1 : Matrix ι ι ℂ) ⊗ₖ K j)ᴴ
   have hρ' : ρ'.PosSemidef := posSemidef_sum _ fun j _ ↦ hρ.mul_mul_conjTranspose_same _
-  -- The channel leaves the first reduction unchanged and maps the second reduction to its image.
-  have h₁ : ρ'.partialTraceRight = ρ.partialTraceRight := by
-    rw [partialTraceRight_sum]
-    simp only [conjTranspose_kronecker, conjTranspose_one,
-      partialTraceRight_one_kronecker_mul_mul_one_kronecker]
-    rw [← partialTraceRight_sum, ← Matrix.mul_sum, ← kronecker_sum, hK, one_kronecker_one,
-      Matrix.mul_one]
-  have h₂ : ρ'.partialTraceLeft = ∑ j, K j * ρ.partialTraceLeft * (K j)ᴴ := by
-    simp only [ρ', partialTraceLeft_sum, conjTranspose_kronecker, conjTranspose_one,
-      partialTraceLeft_one_kronecker_mul_mul_one_kronecker]
-  -- Hence it maps the product of the reductions of `ρ` to the product of those of `ρ'`.
-  have hσ : ∑ j, ((1 : Matrix ι ι ℂ) ⊗ₖ K j) * (ρ.partialTraceRight ⊗ₖ ρ.partialTraceLeft) *
+  have hK' : ∑ j, ((1 : Matrix ι ι ℂ) ⊗ₖ K j)ᴴ * ((1 : Matrix ι ι ℂ) ⊗ₖ K j) = 1 := by
+    simpa [conjTranspose_kronecker, hK] using
+      sum_one_kronecker_mul_kronecker_mul_conjTranspose (fun j ↦ (K j)ᴴ) (1 : Matrix ι ι ℂ) 1
+  have hprod : ∑ j, ((1 : Matrix ι ι ℂ) ⊗ₖ K j) * (ρ.partialTraceRight ⊗ₖ ρ.partialTraceLeft) *
       ((1 : Matrix ι ι ℂ) ⊗ₖ K j)ᴴ = ρ'.partialTraceRight ⊗ₖ ρ'.partialTraceLeft := by
-    simp only [h₁, h₂, conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul,
-      Matrix.one_mul, Matrix.mul_one, kronecker_sum]
-  have hL : ∑ j, ((1 : Matrix ι ι ℂ) ⊗ₖ K j)ᴴ * ((1 : Matrix ι ι ℂ) ⊗ₖ K j) = 1 := by
-    simp only [conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul, Matrix.one_mul,
-      ← kronecker_sum, hK, one_kronecker_one]
-  have h := hρ.relativeEntropy_sum_mul_mul_conjTranspose_le hL
+    rw [sum_one_kronecker_mul_kronecker_mul_conjTranspose,
+      partialTraceRight_sum_one_kronecker_mul_mul_conjTranspose hK,
+      partialTraceLeft_sum_one_kronecker_mul_mul_conjTranspose]
+  have h := hρ.relativeEntropy_sum_mul_mul_conjTranspose_le hK'
     (hρ.partialTraceRight.kronecker hρ.partialTraceLeft)
-  rwa [hσ, hρ'.relativeEntropy_partialTraceRight_kronecker_partialTraceLeft,
+  rwa [hprod, hρ'.relativeEntropy_partialTraceRight_kronecker_partialTraceLeft,
     hρ.relativeEntropy_partialTraceRight_kronecker_partialTraceLeft, EReal.coe_le_coe_iff] at h
 
 end Matrix

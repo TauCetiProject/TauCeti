@@ -91,6 +91,9 @@ spin systems.
 * `Matrix.PosSemidef.vonNeumannEntropy_nonneg` and
   `Matrix.PosSemidef.vonNeumannEntropy_le_log_card` — `0 ≤ S(ρ) ≤ log (card n)` for a density
   matrix `ρ`;
+* `Matrix.IsHermitian.relativeEntropy_kronecker_of_ker_le` —
+  `D(ρ ‖ σ ⊗ τ) = -S(ρ) - Tr (ρ_A log σ) - Tr (ρ_B log τ)` for a bipartite `ρ` with partial traces
+  `ρ_A` and `ρ_B`, under the support condition;
 * `Matrix.IsHermitian.relativeEntropy_one_kronecker_partialTraceLeft` —
   `D(ρ ‖ 1 ⊗ₖ Tr₁ ρ) = -S(ρ) + S(Tr₁ ρ)` when `Tr₁ ρ` is positive definite;
 * `Matrix.PosSemidef.re_trace_mul_cfc_log_le` and `Matrix.PosSemidef.relativeEntropy_nonpos` —
@@ -529,6 +532,28 @@ theorem PosSemidef.vonNeumannEntropy_le_log_card (hρ : ρ.PosSemidef) (htr : ρ
 /-! ### Bipartite systems -/
 
 variable {m : Type*} [Fintype m] [DecidableEq m]
+
+/-- **The relative entropy with respect to a Kronecker product.** For a matrix `ρ` on `m × n` and
+Hermitian `σ` and `τ` with the kernel of `σ ⊗ τ` contained in that of `ρ`,
+`D(ρ ‖ σ ⊗ τ) = -S(ρ) - Tr (ρ_A log σ) - Tr (ρ_B log τ)`, where `ρ_A = Tr₂ ρ` and `ρ_B = Tr₁ ρ`. -/
+theorem IsHermitian.relativeEntropy_kronecker_of_ker_le {σ : Matrix m m 𝕜} {τ : Matrix n n 𝕜}
+    (hσ : σ.IsHermitian) (hτ : τ.IsHermitian) {ρ : Matrix (m × n) (m × n) 𝕜}
+    (h : LinearMap.ker (σ ⊗ₖ τ).mulVecLin ≤ LinearMap.ker ρ.mulVecLin) :
+    relativeEntropy ρ (σ ⊗ₖ τ) =
+      ((-ρ.vonNeumannEntropy - RCLike.re (ρ.partialTraceRight * cfc Real.log σ).trace -
+        RCLike.re (ρ.partialTraceLeft * cfc Real.log τ).trace : ℝ) : EReal) := by
+  have hD : relativeEntropy ρ (σ ⊗ₖ τ) =
+      ((-ρ.vonNeumannEntropy - RCLike.re (ρ * cfc Real.log (σ ⊗ₖ τ)).trace : ℝ) : EReal) := by
+    by_cases hρ : ρ.IsHermitian
+    · exact hρ.relativeEntropy_eq_neg_vonNeumannEntropy_sub h
+    · -- The functional calculus of a non-Hermitian matrix is zero.
+      have hρ' : ¬IsSelfAdjoint ρ := hρ
+      rw [relativeEntropy_of_ker_le h, vonNeumannEntropy_def, cfc_apply_of_not_predicate _ hρ',
+        cfc_apply_of_not_predicate _ hρ']
+      simp
+  rw [hD, hσ.mul_cfc_log_kronecker hτ h, Matrix.mul_add, trace_add, map_add,
+    ← trace_partialTraceRight (ρ * _), partialTraceRight_mul_kronecker_one,
+    ← trace_partialTraceLeft (ρ * _), partialTraceLeft_mul_one_kronecker, sub_sub]
 
 /-- The relative entropy of a Hermitian `ρ` on a bipartite system with respect to `1 ⊗ₖ ρ_B`, where
 `ρ_B = Tr₁ ρ` is positive definite, is `D(ρ ‖ 1 ⊗ₖ ρ_B) = -S(ρ) + S(ρ_B)`. -/

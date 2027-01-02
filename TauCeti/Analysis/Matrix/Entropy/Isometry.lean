@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Entropy
-import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 import TauCeti.LinearAlgebra.Matrix.MulVec.Kernel
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
@@ -28,8 +28,9 @@ directions, it commutes with the functional calculus of `log` and `negMulLog` si
 are general linear algebra (`TauCeti.LinearAlgebra.Matrix.MulVec.Kernel`).
 
 The Kronecker formula is reduced, by conjugating with the eigenvector unitaries of `σ₁` and `σ₂`,
-to diagonal references, where the support condition splits column by column and
-`log (a b) = log a + log b` on the support. The value `⊤` and vanishing factors are included, with
+to diagonal references, where the support condition splits column by column. Under that condition it
+is a case of the formula for `D(ρ ‖ σ ⊗ τ)` with a bipartite `ρ`, which rests on
+`Matrix.IsHermitian.mul_cfc_log_kronecker`. The value `⊤` and vanishing factors are included, with
 the `EReal` convention `0 · ⊤ = 0`.
 
 ## Main results
@@ -120,32 +121,6 @@ private theorem coe_mul_relativeEntropy_ne_bot {t : ℝ} (ht : 0 ≤ t) (ρ σ :
   (EReal.mul_ne_bot _ _).2 ⟨.inl (EReal.coe_ne_bot _), .inr (relativeEntropy_ne_bot ρ σ),
     .inl (EReal.coe_ne_top _), .inl (EReal.coe_nonneg.mpr ht)⟩
 
-/-- The cross term `Tr (ρ log σ)` of a Kronecker product against real diagonal matrices splits,
-when both support conditions hold. -/
-private theorem re_trace_kronecker_mul_log_diagonal {ρ₁ : Matrix ι ι 𝕜} {ρ₂ : Matrix κ κ 𝕜}
-    (hρ₂ : ρ₂.IsHermitian) {d₁ : ι → ℝ} {d₂ : κ → ℝ}
-    (k₁ : LinearMap.ker (diagonal fun i ↦ (d₁ i : 𝕜)).mulVecLin ≤ LinearMap.ker ρ₁.mulVecLin)
-    (k₂ : LinearMap.ker (diagonal fun j ↦ (d₂ j : 𝕜)).mulVecLin ≤ LinearMap.ker ρ₂.mulVecLin) :
-    RCLike.re ((ρ₁ ⊗ₖ ρ₂) * cfc Real.log
-        (diagonal fun p : ι × κ ↦ ((d₁ p.1 * d₂ p.2 : ℝ) : 𝕜))).trace =
-      RCLike.re ρ₂.trace * RCLike.re (ρ₁ * cfc Real.log (diagonal fun i ↦ (d₁ i : 𝕜))).trace +
-        RCLike.re ρ₁.trace * RCLike.re (ρ₂ * cfc Real.log (diagonal fun j ↦ (d₂ j : 𝕜))).trace := by
-  simp only [cfc_diagonal_ofReal, trace_mul_diagonal, map_sum, RCLike.re_mul_ofReal]
-  -- On the support, `log (d₁ i * d₂ j) = log (d₁ i) + log (d₂ j)`.
-  have hterm (i : ι) (j : κ) : RCLike.re ((ρ₁ ⊗ₖ ρ₂) (i, j) (i, j)) * Real.log (d₁ i * d₂ j) =
-      RCLike.re (ρ₁ i i) * Real.log (d₁ i) * RCLike.re (ρ₂ j j) +
-        RCLike.re (ρ₁ i i) * (RCLike.re (ρ₂ j j) * Real.log (d₂ j)) := by
-    rw [kronecker_apply, ← hρ₂.coe_re_apply_self, RCLike.re_mul_ofReal, RCLike.ofReal_re]
-    rcases eq_or_ne (d₁ i) 0 with hi | hi
-    · simp [ker_mulVecLin_diagonal_le_iff.1 k₁ i (by simp [hi]) i]
-    rcases eq_or_ne (d₂ j) 0 with hj | hj
-    · simp [ker_mulVecLin_diagonal_le_iff.1 k₂ j (by simp [hj]) j]
-    rw [Real.log_mul hi hj]
-    ring
-  simp only [Fintype.sum_prod_type, hterm, Finset.sum_add_distrib, ← Finset.sum_mul_sum, trace,
-    diag, map_sum]
-  ring
-
 /-- The Kronecker product formula against a pair of real diagonal matrices. -/
 private theorem relativeEntropy_kronecker_diagonal {ρ₁ : Matrix ι ι 𝕜} {ρ₂ : Matrix κ κ 𝕜}
     (hρ₁ : ρ₁.PosSemidef) (hρ₂ : ρ₂.PosSemidef) (d₁ : ι → ℝ) (d₂ : κ → ℝ) :
@@ -157,13 +132,8 @@ private theorem relativeEntropy_kronecker_diagonal {ρ₁ : Matrix ι ι 𝕜} {
   · simp
   rcases eq_or_ne ρ₂ 0 with rfl | h₂
   · simp
-  have hD : (diagonal fun i ↦ (d₁ i : 𝕜)) ⊗ₖ (diagonal fun j ↦ (d₂ j : 𝕜)) =
-      diagonal fun p : ι × κ ↦ ((d₁ p.1 * d₂ p.2 : ℝ) : 𝕜) := by
-    rw [diagonal_kronecker_diagonal]
-    simp only [RCLike.ofReal_mul]
   have hK := ker_mulVecLin_diagonal_kronecker_le_iff h₁ h₂
     (fun i ↦ (d₁ i : 𝕜)) (fun j ↦ (d₂ j : 𝕜))
-  rw [hD] at hK ⊢
   by_cases k₁ : LinearMap.ker (diagonal fun i ↦ (d₁ i : 𝕜)).mulVecLin ≤ LinearMap.ker ρ₁.mulVecLin
   swap
   · rw [relativeEntropy_of_not_ker_le (fun h ↦ k₁ (hK.1 h).1), relativeEntropy_of_not_ker_le k₁,
@@ -176,8 +146,11 @@ private theorem relativeEntropy_kronecker_diagonal {ρ₁ : Matrix ι ι 𝕜} {
       EReal.add_top_of_ne_bot (coe_mul_relativeEntropy_ne_bot (hρ₂.re_trace_pos h₂).le _ _)]
   rw [hρ₁.isHermitian.relativeEntropy_eq_neg_vonNeumannEntropy_sub k₁,
     hρ₂.isHermitian.relativeEntropy_eq_neg_vonNeumannEntropy_sub k₂,
-    (hρ₁.kronecker hρ₂).isHermitian.relativeEntropy_eq_neg_vonNeumannEntropy_sub (hK.2 ⟨k₁, k₂⟩),
-    re_trace_kronecker_mul_log_diagonal hρ₂.isHermitian k₁ k₂,
+    (isHermitian_diagonal_ofReal d₁).relativeEntropy_kronecker_of_ker_le
+      (isHermitian_diagonal_ofReal d₂) (hK.2 ⟨k₁, k₂⟩),
+    partialTraceRight_kronecker, partialTraceLeft_kronecker, Matrix.smul_mul, Matrix.smul_mul,
+    trace_smul, trace_smul, smul_eq_mul, smul_eq_mul, RCLike.mul_re, RCLike.mul_re,
+    (RCLike.nonneg_iff.1 hρ₁.trace_nonneg).2, (RCLike.nonneg_iff.1 hρ₂.trace_nonneg).2,
     hρ₁.isHermitian.vonNeumannEntropy_kronecker hρ₂.isHermitian, ← EReal.coe_mul,
     ← EReal.coe_mul, ← EReal.coe_add, EReal.coe_eq_coe_iff]
   ring
