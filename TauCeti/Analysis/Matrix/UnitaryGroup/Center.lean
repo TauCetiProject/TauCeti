@@ -39,7 +39,7 @@ theorem mem_center_inf_ker_detCircle_iff {U : unitaryGroup n ℂ} :
       Subgroup.mem_center_iff.2 fun V ↦ Subtype.ext ?_
     have h := congrArg Subtype.val
       (Subgroup.mem_center_iff.1 hU ⟨V, specialUnitaryGroup_le_unitaryGroup V.property⟩)
-    exact h
+    simpa only [Submonoid.coe_mul, Subtype.coe_mk] using h
   · rintro ⟨c, hc, h⟩
     refine ⟨Subgroup.mem_center_iff.2 fun V ↦ Subtype.ext ?_, ?_⟩
     · rw [UnitaryGroup.mul_val, UnitaryGroup.mul_val, ← h]

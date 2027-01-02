@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Topology.OpenPartialHomeomorph.Basic
-import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Linear
+import TauCeti.Analysis.Calculus.FDeriv.Submodule
 
 /-!
 # Preimages of a subspace under a local homeomorphism
@@ -50,11 +50,10 @@ theorem exists_fderiv_symm_comp_subtypeL_apply_eq (hℋ : IsClosed (ℋ : Set Y)
   have hy0 : φ (c 0) = y := by rw [hc0, φ.right_inv hy]
   have hφc : HasDerivAt (φ ∘ c) (fderiv 𝕜 φ (c 0) v) 0 :=
     ((hc0 ▸ hφ : DifferentiableAt 𝕜 φ (c 0)).hasFDerivAt).comp_hasDerivAt 0 hc
-  -- The difference quotients of `φ ∘ c` are in the closed subspace `ℋ`, so its velocity is too.
+  -- The curve `φ ∘ c` stays in the closed subspace `ℋ` near `0`, so its velocity is in `ℋ`.
   have hw : fderiv 𝕜 φ (c 0) v ∈ ℋ := by
-    refine hℋ.mem_of_tendsto (hasDerivAt_iff_tendsto_slope.1 hφc) ?_
-    filter_upwards [hcℋ.filter_mono nhdsWithin_le_nhds] with t ht
-    exact ℋ.smul_mem _ (ℋ.sub_mem ht hcℋ.self_of_nhds)
+    simpa using hφc.hasFDerivAt.apply_mem_of_eventually_sub_mem hℋ
+      (hcℋ.mono fun t ht ↦ ℋ.sub_mem ht hcℋ.self_of_nhds) 1
   refine ⟨⟨_, hw⟩, ?_⟩
   have hψ : HasDerivAt (φ.symm ∘ φ ∘ c) (fderiv 𝕜 φ.symm y (fderiv 𝕜 φ (c 0) v)) 0 :=
     HasFDerivAt.comp_hasDerivAt (f := φ ∘ c) 0 (by simpa [hy0] using hd.hasFDerivAt) hφc

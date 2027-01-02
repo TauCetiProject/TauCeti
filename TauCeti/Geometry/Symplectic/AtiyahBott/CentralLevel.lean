@@ -50,6 +50,10 @@ represents the momentum map on `H⁰(Σ; 𝔷_P)` for the `L²` pairing of secti
 `⟨μ(A), ξ'⟩ = ∫_Σ κ(ξ, ξ') vol`
 (`TauCeti.PrincipalBundle.atiyahBottMoment_apply_eq_of_baseFormSMul_mem_adCenterCurvatureLevel`).
 
+For the Atiyah–Bott form `Ω(a, b) = ∫_Σ κ(a ∧ b)` itself, the central one-forms are orthogonal to
+the one-forms with values in `[𝔨, 𝔨]`
+(`TauCeti.PrincipalBundle.atiyahBottForm_adCenterProjection_left_eq_zero`).
+
 ## Main results
 
 * `TauCeti.PrincipalBundle.atiyahBottMoment_apply_eq_of_baseFormSMul_mem_adCenterCurvatureLevel`:
@@ -62,6 +66,8 @@ represents the momentum map on `H⁰(Σ; 𝔷_P)` for the `L²` pairing of secti
 * `adCenterCurvatureClass_eq_zero_iff_forall_atiyahBottMoment_apply_eq_zero` (in the namespace
   `TauCeti.PrincipalBundle`): the central curvature class vanishes exactly when the Atiyah–Bott
   momentum map vanishes on `H⁰(Σ; 𝔷_P)`.
+* `TauCeti.PrincipalBundle.atiyahBottForm_adCenterProjection_left_eq_zero`: the central one-forms
+  are orthogonal to the `[𝔨, 𝔨]`-valued ones for the Atiyah–Bott form.
 
 ## References
 
@@ -186,5 +192,14 @@ theorem adCenterCurvatureClass_eq_zero_iff_forall_atiyahBottMoment_apply_eq_zero
   rw [adPairing_adCenterProjection_left _ (mem_adCenterClosedForms.1 hξ).1,
     SmoothForm.integralTopFormₗ_apply, ← atiyahBottMoment_apply]
   exact h ξ hξ
+
+omit [T2Space B] in
+/-- **The central one-forms are orthogonal to the `[𝔨, 𝔨]`-valued ones** for the Atiyah–Bott form of
+any invariant form `κ` on the Lie algebra `𝔨 = 𝔷 ⊕ [𝔨, 𝔨]` of a compact group. -/
+theorem atiyahBottForm_adCenterProjection_left_eq_zero (η : adTensorialForms G P IB IG 1)
+    {ξ : adTensorialForms G P IB IG 1} (hξ : adCenterProjection G P IB IG 1 ξ = 0) :
+    atiyahBottForm hκ o (adCenterProjection G P IB IG 1 η) ξ = 0 := by
+  rw [atiyahBottForm_apply, adPairing_adCenterProjection_left_eq_zero η hξ]
+  exact (SmoothForm.integralTopFormₗ_apply o 0).symm.trans (map_zero _)
 
 end TauCeti.PrincipalBundle

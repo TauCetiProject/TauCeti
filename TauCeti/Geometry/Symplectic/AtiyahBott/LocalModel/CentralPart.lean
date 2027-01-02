@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.SubspaceChart
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.CenterProjection
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.LocalModel.CentralPart
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.SliceQuotient
+import TauCeti.Geometry.Symplectic.AtiyahBott.CentralLevel
 import TauCeti.Geometry.Symplectic.AtiyahBott.Harmonic
 import TauCeti.Geometry.Symplectic.AtiyahBott.RegularLevel
 
@@ -45,8 +46,6 @@ symplectic subspace.
 
 ## Main results
 
-* `TauCeti.PrincipalBundle.atiyahBottForm_adCenterProjection_left_eq_zero`: the central one-forms
-  are orthogonal to the `𝔨_ss`-valued ones.
 * `eq_zero_of_forall_sobolevDerivedHarmonicOneForms_sobolevAtiyahBottForm_eq_zero`, in the
   namespace `TauCeti.AssociatedBundle`: the Atiyah–Bott form is nondegenerate on the harmonic
   one-forms with values in `𝔨_ss`.
@@ -72,35 +71,6 @@ open Bundle Module Set TauCeti
 open scoped Manifold ContDiff Topology
 open TauCeti.Lie (AdjointModule)
 open CovariantDerivative (leviCivitaConnection)
-
-/-! ### Orthogonality of the central part -/
-
-namespace TauCeti.PrincipalBundle
-
-variable {B G : Type*}
-  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensional ℝ EB]
-  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB} [IB.Boundaryless]
-  [TopologicalSpace B] [ChartedSpace HB B] [CompactSpace B]
-  {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDimensional ℝ EG]
-  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG} [IG.Boundaryless]
-  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [CompactSpace G]
-  {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
-  [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)]
-  [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG] [PrincipalBundle G P]
-  {κ : EG →L[ℝ] EG →L[ℝ] ℝ}
-  (hκ : ∀ (g : G) (u v : EG), κ (Lie.adjointContinuousLinearMap (I := IG) g u)
-    (Lie.adjointContinuousLinearMap (I := IG) g v) = κ u v)
-  (o : Manifold.Orientation IB B (Fin 2))
-
-/-- **The central one-forms are orthogonal to the `𝔨_ss`-valued ones** for the Atiyah–Bott form of
-any invariant form `κ` on the Lie algebra `𝔨 = 𝔷 ⊕ 𝔨_ss` of a compact group. -/
-theorem atiyahBottForm_adCenterProjection_left_eq_zero (η : adTensorialForms G P IB IG 1)
-    {ξ : adTensorialForms G P IB IG 1} (hξ : adCenterProjection G P IB IG 1 ξ = 0) :
-    atiyahBottForm hκ o (adCenterProjection G P IB IG 1 η) ξ = 0 := by
-  rw [atiyahBottForm_apply, adPairing_adCenterProjection_left_eq_zero η hξ]
-  exact (SmoothForm.integralTopFormₗ_apply o 0).symm.trans (map_zero _)
-
-end TauCeti.PrincipalBundle
 
 /-! ### The slice with fixed central part -/
 
@@ -265,7 +235,8 @@ theorem eq_zero_of_forall_sobolevDerivedHarmonicOneForms_sobolevAtiyahBottForm_e
         (adCenterProjection G P I₀ IG 1 ζ) η, atiyahBottForm_adCenterProjection_left_eq_zero hκ o ζ
         hη0, neg_zero, sub_zero] at h₁
       exact h₁
-  rw [show η = 0 from congrArg Subtype.val h0, LinearEquiv.map_zero, LinearMap.map_zero]
+  have hη' : η = 0 := by simpa using congrArg Subtype.val h0
+  rw [hη', LinearEquiv.map_zero, LinearMap.map_zero]
 
 variable {β} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
 

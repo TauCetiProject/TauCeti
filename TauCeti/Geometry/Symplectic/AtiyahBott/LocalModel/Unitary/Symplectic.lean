@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Unitary
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.DetOne
 public import TauCeti.Geometry.Symplectic.AtiyahBott.LocalModel.CentralPart
 public import TauCeti.Geometry.Symplectic.AtiyahBott.LocalModel.Unitary
 
