@@ -27,8 +27,9 @@ on an element of either space.
 
 ## Main results
 
-* `TauCeti.SquareChartPartition.besovToDistribution_besovRestrictCLM`: the restriction represents
-  `T v` when applied to the element representing `v`.
+* `TauCeti.SquareChartPartition.besovToDistribution_besovRestrictCLM`,
+  `TauCeti.SquareChartPartition.besovRestrictCLM_ofMemBesov`: the restriction represents `T v` when
+  applied to the element representing `v`.
 
 ## References
 
@@ -102,5 +103,14 @@ theorem besovToDistribution_besovRestrictCLM (hτ : ∀ v ψ, T v ψ = v (τ ψ)
     B.besovToDistribution φ' s' p' q' (A.besovRestrictCLM B φ φ' T τ hτ hT u) =
       T (A.besovToDistribution φ s p q u) :=
   B.besovToDistribution_ofMemBesov φ' _
+
+/-- The restriction of `T` to the Besov spaces sends the element of the Besov space of `A`
+representing `v` to the element of the Besov space of `B` representing `T v`. -/
+@[simp]
+theorem besovRestrictCLM_ofMemBesov (hτ : ∀ v ψ, T v ψ = v (τ ψ))
+    (hT : ∀ v, A.MemBesov φ s p q v → B.MemBesov φ' s' p' q' (T v))
+    {v : BundleTest I F V →L_c[ℝ] ℝ} (hv : A.MemBesov φ s p q v) :
+    A.besovRestrictCLM B φ φ' T τ hτ hT (A.ofMemBesov φ hv) = B.ofMemBesov φ' (hT _ hv) :=
+  B.besovToDistribution_injective φ' (by simp)
 
 end TauCeti.SquareChartPartition

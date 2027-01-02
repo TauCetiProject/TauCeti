@@ -34,8 +34,10 @@ It is the counterpart on the Besov scale of the pairing
 
 * `TauCeti.SquareChartPartition.besovMetricPairing_besovOfContMDiffSection`: on smooth sections it
   is the integral `∫ g(v, u) dV`.
-* `TauCeti.SquareChartPartition.besovMetricPairing_besovInclusion`: compatibility with the
-  inclusions `B^s_{p,q} ⊆ B^{s'}_{p,q'}`.
+* `TauCeti.SquareChartPartition.besovMetricPairing_besovInclusion`,
+  `TauCeti.SquareChartPartition.besovMetricPairing_besovInclusionOfLT`,
+  `TauCeti.SquareChartPartition.besovMetricPairing_besovInclusionOfExponentLE`: compatibility with
+  the inclusions between Besov spaces.
 * `TauCeti.SquareChartPartition.besovMetricPairing_self_eq_zero_iff`: positive definiteness on
   smooth sections.
 * `TauCeti.SquareChartPartition.eq_zero_of_forall_besovMetricPairing_eq_zero`: nondegeneracy.
@@ -113,6 +115,25 @@ theorem besovMetricPairing_besovOfContMDiffSection [MeasurableSpace M] [BorelSpa
 theorem besovMetricPairing_besovInclusion {s' : ℝ} {q' : ℝ≥0∞} [Fact (1 ≤ q')] (hs : s' ≤ s)
     (hq : q ≤ q') (v : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯) (u : B.besovSpace φ s p q) :
     B.besovMetricPairing φ s' p q' g v (B.besovInclusion φ p hs hq u) =
+      B.besovMetricPairing φ s p q g v u := by
+  simp [besovMetricPairing_apply]
+
+/-- The inclusions `B^s_{p,q} ⊆ B^{s'}_{p,q'}`, `s' < s`, for arbitrary `q, q'`, do not change the
+pairing. -/
+@[simp]
+theorem besovMetricPairing_besovInclusionOfLT {s' : ℝ} {q' : ℝ≥0∞} [Fact (1 ≤ q')] (hs : s' < s)
+    (v : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯) (u : B.besovSpace φ s p q) :
+    B.besovMetricPairing φ s' p q' g v (B.besovInclusionOfLT φ p q q' hs u) =
+      B.besovMetricPairing φ s p q g v u := by
+  simp [besovMetricPairing_apply]
+
+/-- The inclusions `B^s_{p,q} ⊆ B^{s - n (1/p - 1/r)}_{r,q}`, `p ≤ r`, do not change the
+pairing. -/
+@[simp]
+theorem besovMetricPairing_besovInclusionOfExponentLE {r : ℝ≥0∞} [Fact (1 ≤ r)] (hpr : p ≤ r)
+    (v : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯) (u : B.besovSpace φ s p q) :
+    B.besovMetricPairing φ (s - Module.finrank ℝ E * (p.toReal⁻¹ - r.toReal⁻¹)) r q g v
+        (B.besovInclusionOfExponentLE φ q hpr u) =
       B.besovMetricPairing φ s p q g v u := by
   simp [besovMetricPairing_apply]
 

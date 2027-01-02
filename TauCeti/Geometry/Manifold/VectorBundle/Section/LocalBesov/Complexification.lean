@@ -102,6 +102,7 @@ variable [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
 
 /-- The distributional section `1 ⊗ v` of `ℂ ⊗ V` is `B^s_{p,q}` near a point exactly when `v`
 is. -/
+@[simp]
 theorem isLocallyMemBesovAt_oneTmulCLM_iff [Fact (1 ≤ q)] :
     IsLocallyMemBesovAt φ s p q (oneTmulCLM v) x ↔ IsLocallyMemBesovAt φ s p q v x := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
@@ -112,6 +113,7 @@ theorem isLocallyMemBesovAt_oneTmulCLM_iff [Fact (1 ≤ q)] :
 
 /-- The distributional section `1 ⊗ v` of `ℂ ⊗ V` is `b^s_{p,∞}` near a point exactly when `v`
 is. -/
+@[simp]
 theorem isLocallyMemLittleBesovAt_oneTmulCLM_iff :
     IsLocallyMemLittleBesovAt φ s p (oneTmulCLM v) x ↔ IsLocallyMemLittleBesovAt φ s p v x := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩

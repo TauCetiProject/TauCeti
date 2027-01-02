@@ -65,6 +65,11 @@ and not by approximation.
   `TauCeti.SquareChartPartition.besovRealSectionPseudodifferentialCLM_sub`,
   `TauCeti.SquareChartPartition.besovRealSectionPseudodifferentialCLM_smul`: compatibility with
   composition, and linearity in `D`.
+* `TauCeti.SquareChartPartition.littleBesovRealSectionPseudodifferentialCLM_comp`,
+  `TauCeti.SquareChartPartition.littleBesovRealSectionPseudodifferentialCLM_add`,
+  `TauCeti.SquareChartPartition.littleBesovRealSectionPseudodifferentialCLM_sub`,
+  `TauCeti.SquareChartPartition.littleBesovRealSectionPseudodifferentialCLM_smul`: the same on the
+  little Besov spaces.
 * `TauCeti.SquareChartPartition.besovMetricPairing_besovRealSectionPseudodifferentialCLM`: formal
   adjoints are adjoint for the `L²` pairings.
 
@@ -402,6 +407,91 @@ theorem littleBesovRealSectionPseudodifferentialCLM_ofMemLittleBesov
     rw [coe_littleBesovRealSectionPseudodifferentialCLM_apply, coe_ofMemLittleBesov,
       coe_ofMemLittleBesov, besovRealSectionPseudodifferentialCLM_ofMemBesov]
 
+/-- The identity acts on the little Besov spaces as the inclusion `b^s_{p,∞}(V) ⊆ b^t_{p,∞}(V)`,
+whatever nonnegative order is assigned to it. -/
+theorem coe_littleBesovRealSectionPseudodifferentialCLM_id_apply
+    (hid : complexifyLinearMap (LinearMap.id : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ →ₗ[ℝ] _) ∈
+      sectionClassicalPseudodifferentialOperators m) (h : t + m ≤ s) (hts : t ≤ s)
+    (u : A.littleBesovSpace φ s p) :
+    (A.littleBesovRealSectionPseudodifferentialCLM A φ p hid h u : A.besovSpace φ t p ∞) =
+      A.besovInclusion φ p hts le_rfl u := by
+  rw [coe_littleBesovRealSectionPseudodifferentialCLM_apply,
+    besovRealSectionPseudodifferentialCLM_id A hid h hts]
+
+/-- **Composition.** On the little Besov spaces, the composite of the operators of `R` and `D` is
+the operator of `R ∘ D`, for any order `m''` of the composite. -/
+theorem littleBesovRealSectionPseudodifferentialCLM_comp
+    {ν : Type*} [Fintype ν] {K : Type*} [NormedAddCommGroup K] [NormedSpace ℝ K]
+    [FiniteDimensional ℝ K] {U : M → Type*} [TopologicalSpace (TotalSpace K U)]
+    [∀ x, AddCommGroup (U x)] [∀ x, Module ℝ (U x)] [∀ x, TopologicalSpace (U x)]
+    [∀ x, IsTopologicalAddGroup (U x)] [∀ x, ContinuousSMul ℝ (U x)] [FiberBundle K U]
+    [VectorBundle ℝ K U] [ContMDiffVectorBundle ∞ K U 𝓘(ℝ, CoordinateSpace n)]
+    [∀ x, TopologicalSpace (ℂ ⊗[ℝ] U x)] [∀ x, IsComplexificationTopology (U x)]
+    (C : SquareChartPartition ν 𝓘(ℝ, CoordinateSpace n) (K →L[ℝ] ℝ)
+      (fun x ↦ U x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
+    {R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); K, U⟯}
+    {m' m'' : ℝ} (hR : complexifyLinearMap R ∈ sectionClassicalPseudodifferentialOperators m')
+    (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
+    (hRD : complexifyLinearMap (R ∘ₗ D) ∈ sectionClassicalPseudodifferentialOperators m'')
+    (h₁ : t + m' ≤ s) (h₂ : s + m ≤ r) (h : t + m'' ≤ r) :
+    B.littleBesovRealSectionPseudodifferentialCLM C φ p hR h₁ ∘L
+        A.littleBesovRealSectionPseudodifferentialCLM B φ p hD h₂ =
+      A.littleBesovRealSectionPseudodifferentialCLM C φ p hRD h :=
+  ContinuousLinearMap.ext fun u ↦ Subtype.ext <| by
+    simpa using DFunLike.congr_fun
+      (A.besovRealSectionPseudodifferentialCLM_comp B C hR hD hRD h₁ h₂ h)
+      (u : A.besovSpace φ r p ∞)
+
+section Linearity
+
+variable {D' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯}
+  {m' m'' : ℝ}
+
+/-- **Additivity in the operator.** On the little Besov spaces, the operator of `D + D'` is the sum
+of the operators of `D` and `D'`, for any three orders. -/
+theorem littleBesovRealSectionPseudodifferentialCLM_add
+    (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
+    (hD' : complexifyLinearMap D' ∈ sectionClassicalPseudodifferentialOperators m')
+    (hDD' : complexifyLinearMap (D + D') ∈ sectionClassicalPseudodifferentialOperators m'')
+    (h : t + m ≤ s) (h' : t + m' ≤ s) (h'' : t + m'' ≤ s) :
+    A.littleBesovRealSectionPseudodifferentialCLM B φ p hDD' h'' =
+      A.littleBesovRealSectionPseudodifferentialCLM B φ p hD h +
+        A.littleBesovRealSectionPseudodifferentialCLM B φ p hD' h' :=
+  ContinuousLinearMap.ext fun u ↦ Subtype.ext <| by
+    simpa using DFunLike.congr_fun
+      (A.besovRealSectionPseudodifferentialCLM_add B hD hD' hDD' h h' h'')
+      (u : A.besovSpace φ s p ∞)
+
+/-- **Subtraction in the operator.** On the little Besov spaces, the operator of `D - D'` is the
+difference of the operators of `D` and `D'`, for any three orders. -/
+theorem littleBesovRealSectionPseudodifferentialCLM_sub
+    (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
+    (hD' : complexifyLinearMap D' ∈ sectionClassicalPseudodifferentialOperators m')
+    (hDD' : complexifyLinearMap (D - D') ∈ sectionClassicalPseudodifferentialOperators m'')
+    (h : t + m ≤ s) (h' : t + m' ≤ s) (h'' : t + m'' ≤ s) :
+    A.littleBesovRealSectionPseudodifferentialCLM B φ p hDD' h'' =
+      A.littleBesovRealSectionPseudodifferentialCLM B φ p hD h -
+        A.littleBesovRealSectionPseudodifferentialCLM B φ p hD' h' :=
+  ContinuousLinearMap.ext fun u ↦ Subtype.ext <| by
+    simpa using DFunLike.congr_fun
+      (A.besovRealSectionPseudodifferentialCLM_sub B hD hD' hDD' h h' h'')
+      (u : A.besovSpace φ s p ∞)
+
+/-- **Homogeneity in the operator.** On the little Besov spaces, the operator of `c D` is `c` times
+the operator of `D`, for any orders of `D` and `c D`. -/
+theorem littleBesovRealSectionPseudodifferentialCLM_smul (c : ℝ)
+    (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
+    (hcD : complexifyLinearMap (c • D) ∈ sectionClassicalPseudodifferentialOperators m')
+    (h : t + m ≤ s) (h' : t + m' ≤ s) :
+    A.littleBesovRealSectionPseudodifferentialCLM B φ p hcD h' =
+      c • A.littleBesovRealSectionPseudodifferentialCLM B φ p hD h :=
+  ContinuousLinearMap.ext fun u ↦ Subtype.ext <| by
+    simpa using DFunLike.congr_fun
+      (A.besovRealSectionPseudodifferentialCLM_smul B c hD hcD h h')
+      (u : A.besovSpace φ s p ∞)
+
+end Linearity
+
 end Little
 
 end SquareChartPartition
@@ -442,37 +532,6 @@ variable {n : ℕ} [NeZero n] {M : Type*} [TopologicalSpace M] [ChartedSpace (Co
   (hgW : ∀ x (v w : W x), gW.inner x v w = ⟪v, w⟫)
   (hDD' : D.IsFormalAdjoint D' (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M))
   {m s t : ℝ} (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
-
-include hgV hgW hDD' in
-/-- **The density transpose of a real operator through a formal adjoint.** Let `D` be a real
-operator whose complexification is a classical pseudodifferential operator, and let `D'` be a formal
-adjoint of `D` for the Riemannian volume. For the Riemannian density `ρ`, the density transpose of
-`D` sends the dual-density test `⟪w, ·⟫ ρ` of a smooth section `w` of `W` to `⟪D' w, ·⟫ ρ`. Nothing
-is assumed of `D'` beyond being a formal adjoint. -/
-theorem BundleTest.densityTranspose_realSectionPseudodifferentialCLM_dualDensityCLE
-    (w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯) :
-    (realSectionPseudodifferentialCLM D hD).densityTranspose
-        (dualDensityCLE gW riemannianDensitySection_ne_zero (ofCompactSpace _ G W w)) =
-      dualDensityCLE gV riemannianDensitySection_ne_zero (ofCompactSpace _ F V (D' w)) := by
-  -- Dual-density tests are separated by the smooth sections `u`, and both sides pair with `u` to
-  -- `∫ ⟪w, D u⟫ dV = ∫ ⟪D' w, u⟫ dV`.
-  have hw : IsCompact w.tsupport := w.isClosed_tsupport.isCompact
-  have : IsContinuousRiemannianBundle F V :=
-    ⟨gV.inner, gV.contMDiff.continuous, fun x v w ↦ (hgV x v w).symm⟩
-  have : IsContinuousRiemannianBundle G W :=
-    ⟨gW.inner, gW.contMDiff.continuous, fun x v w ↦ (hgW x v w).symm⟩
-  refine ofSectionApplyCLM_injective <| ContinuousLinearMap.ext fun t ↦ ?_
-  obtain ⟨u, rfl⟩ := (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) F V).surjective t
-  have hu := congr($(extendBundleDistributionCLM_realSectionPseudodifferentialCLM_ofSection hD u)
-    (dualDensityCLE gW riemannianDensitySection_ne_zero (ofCompactSpace _ G W w)))
-  rw [ContinuousLinearMap.extendBundleDistributionCLM_apply,
-    BundleDistribution.ofSection_apply ((D u).contMDiff.continuous.locallyIntegrableSection _),
-    integralDensity_dualDensityCLE_riemannianDensitySection gW hgW] at hu
-  rw [ofSectionApplyCLM_apply, ofSectionApplyCLM_apply,
-    coe_ofCompactlySupported_symm_ofCompactSpace, hu,
-    BundleDistribution.ofSection_apply (u.contMDiff.continuous.locallyIntegrableSection _),
-    integralDensity_dualDensityCLE_riemannianDensitySection gV hgV]
-  simpa only [ofCompactSpace_apply, real_inner_comm] using hDD'.integral_inner_eq (s := u) (.inr hw)
 
 namespace SquareChartPartition
 

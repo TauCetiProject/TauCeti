@@ -63,7 +63,9 @@ All results are in the namespace `TauCeti.IsSectionClassicalElliptic`.
   estimates.
 * `mem_range_besovRealSectionPseudodifferentialCLM_iff`,
   `mem_range_besovRealSectionPseudodifferentialCLM_iff_of_isFormalAdjoint`: solvability.
-* `existsUnique_besovRealSectionPseudodifferentialCLM_eq`: the solution orthogonal to the kernel.
+* `existsUnique_besovRealSectionPseudodifferentialCLM_eq`,
+  `existsUnique_littleBesovRealSectionPseudodifferentialCLM_eq`: the solution orthogonal to the
+  kernel.
 * `isTopCompl_range_besovRealSectionPseudodifferentialCLM_of_isFormalAdjoint`: the Fredholm
   alternative.
 * `isFredholm_littleBesovRealSectionPseudodifferentialCLM`,
@@ -473,19 +475,6 @@ variable [MeasurableSpace M] [BorelSpace M]
   (hDD' : D.IsFormalAdjoint D' (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M))
 
 include hgW hDD' in
-/-- The dual-density test `⟪w, ·⟫ ρ` of a smooth section `w` is killed by the density transpose of
-`D` exactly when `D' w = 0`. -/
-private theorem densityTranspose_dualDensityCLE_eq_zero_iff
-    (w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯) :
-    (realSectionPseudodifferentialCLM D hD).densityTranspose
-        (dualDensityCLE gW riemannianDensitySection_ne_zero (ofCompactSpace _ G W w)) = 0 ↔
-      D' w = 0 := by
-  rw [densityTranspose_realSectionPseudodifferentialCLM_dualDensityCLE
-    (ContMDiffRiemannianMetric.ofInnerProductSpace 𝓘(ℝ, CoordinateSpace n) ∞ F V)
-    ContMDiffRiemannianMetric.ofInnerProductSpace_inner gW hgW hDD' hD]
-  simp
-
-include hgW hDD' in
 /-- Vanishing at the dual-density tests killed by the density transpose of `D` is orthogonality to
 the smooth solutions of `D' w = 0`. -/
 private theorem forall_densityTranspose_eq_zero_iff [Fact (1 ≤ q)] {f : B.besovSpace φ t p q} :
@@ -494,7 +483,9 @@ private theorem forall_densityTranspose_eq_zero_iff [Fact (1 ≤ q)] {f : B.beso
           B.besovToDistribution φ t p q f ψ = 0) ↔
       ∀ w, D' w = 0 → B.besovMetricPairing φ t p q gW w f = 0 := by
   simp only [SquareChartPartition.besovMetricPairing_apply,
-    ← densityTranspose_dualDensityCLE_eq_zero_iff gW hgW hD hDD']
+    ← densityTranspose_realSectionPseudodifferentialCLM_dualDensityCLE_eq_zero_iff
+      (.ofInnerProductSpace 𝓘(ℝ, CoordinateSpace n) ∞ F V)
+      ContMDiffRiemannianMetric.ofInnerProductSpace_inner gW hgW hDD' hD]
   refine ⟨fun hf w ↦ hf _, fun hf ψ hψ ↦ ?_⟩
   -- Every dual-density test is `⟪w, ·⟫ ρ` for a smooth section `w`.
   obtain ⟨w, rfl⟩ := (dualDensityCLE gW riemannianDensitySection_ne_zero).surjective ψ
@@ -541,16 +532,54 @@ theorem existsUnique_besovRealSectionPseudodifferentialCLM_eq [Fact (1 ≤ q)]
     ∃! u : A.besovSpace φ s p q, A.besovRealSectionPseudodifferentialCLM B φ p q hD h.le u = f ∧
       ∀ v, D v = 0 → A.besovMetricPairing φ s p q gV v u = 0 := by
   set T := A.besovRealSectionPseudodifferentialCLM B φ p q hD h.le
-  -- `D` maps the orthogonal complement of its kernel isomorphically onto its range.
+  -- `D` maps the orthogonal complement of its kernel isomorphically onto its range, acting as `D`.
   let e := T.toLinearMap.kerComplementEquivRange
     (hDe.isTopCompl_ker_besovRealSectionPseudodifferentialCLM φ p q A B gV hD h.le).isCompl.symm
+  have happ (x) : (e x : B.besovSpace φ t p q) = T x :=
+    LinearMap.kerComplementEquivRange_apply_coe _ _ x
   obtain ⟨⟨u, hu⟩, huf, huniq⟩ := e.bijective.existsUnique
     ⟨f, (hDe.mem_range_besovRealSectionPseudodifferentialCLM_iff_of_isFormalAdjoint φ p q A B gW hgW
       hD hDD' h).2 hf⟩
-  refine ⟨u, ⟨congrArg Subtype.val huf, ?_⟩, fun u' hu' ↦ ?_⟩
+  refine ⟨u, ⟨(happ _).symm.trans (congrArg Subtype.val huf), ?_⟩, fun u' hu' ↦ ?_⟩
   · simpa [Submodule.mem_iInf] using hu
-  · exact congrArg Subtype.val
-      (huniq ⟨u', by simpa [Submodule.mem_iInf] using hu'.2⟩ (Subtype.ext hu'.1))
+  · exact congrArg Subtype.val (huniq ⟨u', by simpa [Submodule.mem_iInf] using hu'.2⟩
+      (Subtype.ext ((happ _).trans hu'.1)))
+
+include hgW hDe hDD' in
+/-- **The solution orthogonal to the kernel on the little Besov spaces.** In the setting of
+`mem_range_littleBesovRealSectionPseudodifferentialCLM_iff_of_isFormalAdjoint`, if
+`f ∈ b^t_{p,∞}(W)` is orthogonal to the smooth solutions of `D' w = 0`, then `D u = f` has exactly
+one solution `u ∈ b^s_{p,∞}(V)` orthogonal, for the `L²` pairing of any smooth fibre metric `gV` on
+`V`, to the smooth solutions of `D v = 0`. -/
+theorem existsUnique_littleBesovRealSectionPseudodifferentialCLM_eq
+    (gV : ContMDiffRiemannianMetric 𝓘(ℝ, CoordinateSpace n) ∞ F V) (h : t + m = s)
+    {f : B.littleBesovSpace φ t p}
+    (hf : ∀ w, D' w = 0 → B.besovMetricPairing φ t p ∞ gW w f = 0) :
+    ∃! u : A.littleBesovSpace φ s p,
+      A.littleBesovRealSectionPseudodifferentialCLM B φ p hD h.le u = f ∧
+        ∀ v, D v = 0 → A.besovMetricPairing φ s p ∞ gV v u = 0 := by
+  -- The solution in `B^s_{p,∞}` lies in `b^s_{p,∞}`, by little Besov elliptic regularity.
+  obtain ⟨u, ⟨huf, hu⟩, huniq⟩ :=
+    hDe.existsUnique_besovRealSectionPseudodifferentialCLM_eq φ p ∞ A B gW hgW hD hDD' gV h hf
+  have hmem : u ∈ A.littleBesovSpace φ s p := by
+    have hf' := (B.mem_littleBesovSpace_iff_memLittleBesov φ).1 f.property
+    rw [← huf, SquareChartPartition.besovToDistribution_besovRealSectionPseudodifferentialCLM,
+      hDe.memLittleBesov_extendBundleDistributionCLM_real_iff A B hD h] at hf'
+    exact (A.mem_littleBesovSpace_iff_memLittleBesov φ).2 hf'
+  have hcoe (u' : A.littleBesovSpace φ s p) :
+      (A.littleBesovRealSectionPseudodifferentialCLM B φ p hD h.le u' : B.besovSpace φ t p ∞) =
+        A.besovRealSectionPseudodifferentialCLM B φ p ∞ hD h.le u' :=
+    SquareChartPartition.coe_littleBesovRealSectionPseudodifferentialCLM_apply A B hD h.le u'
+  have hu₀ : A.littleBesovRealSectionPseudodifferentialCLM B φ p hD h.le ⟨u, hmem⟩ = f := by
+    apply Subtype.ext
+    rw [hcoe]
+    exact huf
+  refine ⟨⟨u, hmem⟩, ⟨hu₀, hu⟩, ?_⟩
+  rintro u' ⟨hu'f, hu'⟩
+  apply Subtype.ext
+  apply huniq
+  refine ⟨?_, hu'⟩
+  rw [← hcoe, hu'f]
 
 include hgW hDe hDD' in
 /-- **The Fredholm alternative on the Besov spaces.** Let `D : Γ(V) → Γ(W)` be a real elliptic
@@ -572,7 +601,9 @@ theorem isTopCompl_range_besovRealSectionPseudodifferentialCLM_of_isFormalAdjoin
   have : FiniteDimensional ℝ (LinearMap.ker D') :=
     Module.Finite.of_injective (J.restrict
         (q := (realSectionPseudodifferentialCLM D hD).densityTranspose.ker) fun w hw ↦
-        (densityTranspose_dualDensityCLE_eq_zero_iff gW hgW hD hDD' w).2 hw)
+        (densityTranspose_realSectionPseudodifferentialCLM_dualDensityCLE_eq_zero_iff
+          (.ofInnerProductSpace 𝓘(ℝ, CoordinateSpace n) ∞ F V)
+          ContMDiffRiemannianMetric.ofInnerProductSpace_inner gW hgW hDD' hD w).2 hw)
       fun _ _ hvw ↦ Subtype.ext (hJ (congrArg Subtype.val hvw))
   have hrange : (A.besovRealSectionPseudodifferentialCLM B φ p q hD h.le).range =
       ⨅ w : LinearMap.ker D', (B.besovMetricPairing φ t p q gW w).ker := by
