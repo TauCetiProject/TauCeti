@@ -39,7 +39,9 @@ theorem whittakerAngularIntegral_def (ε μ s : ℂ) (t : ℝ) :
 
 end Complex
 
-namespace TauCeti
+namespace Complex
+
+open TauCeti
 
 /-- The angular Whittaker kernel and its first two time derivatives are integrable
 on the full angular interval for positive time and positive real part of s. -/
@@ -161,4 +163,4 @@ theorem whittakerAngularIntegral_ode {ε μ s : ℂ} {t : ℝ}
   rw [ht₂, whittakerAngularIntegral_def]
   simpa only [F, c, iteratedDeriv_zero] using hFTC
 
-end TauCeti
+end Complex

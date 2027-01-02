@@ -33,7 +33,9 @@ public section
 open Complex Filter Set
 open scoped Topology
 
-namespace TauCeti
+namespace Complex
+
+open TauCeti
 
 private noncomputable def shiftedKummer (μ s : ℂ) (t θ : ℝ) (k : ℕ) : ℂ :=
   regularizedHGFun {s - μ + k} {2 * s + k} ((2 * t * Real.sin θ : ℝ) : ℂ)
@@ -191,12 +193,8 @@ private theorem continuousOn_angularTimeFactor :
   have hc : Continuous (fun p : AngularParameter × ℝ ↦ 2 * t p) := by fun_prop
   have hlog : ContinuousOn (fun p : AngularParameter × ℝ ↦
       (Real.log (2 * t p) : ℂ)) angularParameterDomain := by
-    intro p hp
-    have htp : 0 < t p := mem_angularParameterDomain.mp hp
-    have hl : ContinuousAt (Real.log ∘ fun q : AngularParameter × ℝ ↦ 2 * t q) p :=
-      ContinuousAt.comp (f := fun q : AngularParameter × ℝ ↦ 2 * t q) (x := p)
-        (Real.continuousAt_log (mul_pos two_pos htp).ne') hc.continuousAt
-    exact (continuous_ofReal.continuousAt.comp hl).continuousWithinAt
+    exact continuous_ofReal.comp_continuousOn
+      (hc.continuousOn.log fun p hp ↦ (mul_pos two_pos (mem_angularParameterDomain.mp hp)).ne')
   have hphase : Continuous (fun p : AngularParameter × ℝ ↦
       p.1.1 * I * ((t p : ℂ) * (Real.cos p.2 : ℂ) + p.1.2.1 * p.2) -
         t p * (Real.sin p.2 : ℂ)) := by fun_prop
@@ -332,7 +330,7 @@ theorem exists_norm_iteratedDeriv_whittakerAngularKernel_le
     have hre : 0 < (2 * p.2.2.1).re := by
       simpa [Complex.mul_re] using mul_pos (by norm_num : (0 : ℝ) < 2) hr
     have hc : Continuous (fun q : AngularParameter ↦ 2 * q.2.2.1) := by fun_prop
-    have hΓp := (differentiableAt_Gamma _ (Complex.ne_neg_natCast_of_re_pos hre)).continuousAt
+    have hΓp := (continuousAt_Gamma _ (Complex.ne_neg_natCast_of_re_pos hre))
     have hcomp : ContinuousAt (Gamma ∘ fun q : AngularParameter ↦ 2 * q.2.2.1) p :=
       ContinuousAt.comp (f := fun q : AngularParameter ↦ 2 * q.2.2.1) (x := p)
         hΓp hc.continuousAt
@@ -377,4 +375,4 @@ theorem exists_norm_iteratedDeriv_whittakerAngularKernel_le_on_Icc {ε μ s : �
   exact mul_le_mul_of_nonneg_left (hB (pack t) ⟨t, ht', rfl⟩ θ ⟨hθ.1.le, hθ.2.le⟩ n hn)
     (Real.rpow_nonneg hu.le _)
 
-end TauCeti
+end Complex

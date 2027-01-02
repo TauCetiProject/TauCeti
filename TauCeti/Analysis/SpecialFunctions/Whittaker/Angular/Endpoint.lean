@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Whittaker.Angular.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Parameters
+import TauCeti.Analysis.SpecialFunctions.Whittaker.Regularized
 
 /-!
 # Endpoint estimates for the angular Whittaker numerator
@@ -23,7 +24,9 @@ public section
 open Complex Filter Set
 open scoped Topology
 
-namespace TauCeti
+namespace Complex
+
+open TauCeti
 
 /-- On a compact set of parameters (ε, μ, s, t) with positive time and 0 < σ ≤ Re s,
 the angular numerator on (0, π) is bounded by a constant times sin(θ)^σ. -/
@@ -106,9 +109,8 @@ theorem tendsto_whittakerAngularNumerator_of_sin_eq_zero
     simp_rw [whittakerAngularNumerator_def, whittakerM_sub_half]
     exact hphase.mul (((hdecay.mul hpow).mul hΓ).mul hK)
   have hzero : whittakerAngularNumerator ε μ s t x = 0 := by
-    simp only [whittakerAngularNumerator_def, whittakerM_sub_half, hx, mul_zero, ofReal_zero,
-      Complex.zero_cpow (Complex.ne_zero_of_re_pos hs), zero_mul]
+    simp [whittakerAngularNumerator_def, hx, whittakerM_eq_Gamma_mul_regularizedWhittakerM]
   rw [← hzero]
   exact (hc.tendsto x).mono_left hl
 
-end TauCeti
+end Complex

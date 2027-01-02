@@ -62,7 +62,9 @@ theorem whittakerAngularKernel_def (ε μ s : ℂ) (t θ : ℝ) :
 
 end Complex
 
-namespace TauCeti
+namespace Complex
+
+open TauCeti
 
 private theorem angularArgument_mem_slitPlane {t θ : ℝ} (ht : 0 < t)
     (hθ : θ ∈ Ioo 0 Real.pi) : angularArgument t θ ∈ slitPlane := by
@@ -218,4 +220,4 @@ theorem hasDerivAt_const_mul_whittakerAngularNumerator {ε μ s : ℂ} {t θ : �
       field_simp [ht₀]
       linear_combination (-2 * E * W z) * hangle
 
-end TauCeti
+end Complex
