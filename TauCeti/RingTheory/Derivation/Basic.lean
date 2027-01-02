@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Field.Subfield.Defs
 public import Mathlib.Algebra.Squarefree.Basic
 public import Mathlib.RingTheory.Derivation.Basic
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.GroupWithZero.Action.Regular
 import TauCeti.RingTheory.Derivation.Leibniz
 
 /-!
@@ -636,7 +637,8 @@ section OneCoordinate
 
 open Finset
 
-variable {R A M : Type*} [CommRing R] [CommRing A] [Algebra R A] [AddCommGroup M] [Module A M]
+variable {R A M : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [AddCommMonoid M]
+  [Module A M]
   {D : Derivation R A A} {N : M →+ M} {x : A} {w : ℕ → M}
 
 private theorem apply_sum_pow_smul (hN : ∀ (a : A) m, N (a • m) = a • N m + D a • m) (hx : D x = 1)
@@ -651,21 +653,21 @@ private theorem apply_sum_pow_smul (hN : ∀ (a : A) m, N (a • m) = a • N m 
   simp [mul_comm]
 
 private theorem eq_zero_succ_and_sum_eq_zero_term {n : ℕ}
-    (hn : ∀ k, 0 < k → k < n + 1 → IsUnit (k : A))
+    (hn : ∀ k, 0 < k → k < n + 1 → IsSMulRegular M (k : A))
     (hs : ∀ k < n, ((k + 1 : ℕ) : A) • w (k + 1) = 0) :
     (∀ k < n, w (k + 1) = 0) ∧ ∑ k ∈ range (n + 1), x ^ k • w k = w 0 := by
   have hs' (k : ℕ) (hk : k < n) : w (k + 1) = 0 :=
-    (hn (k + 1) k.succ_pos (Nat.succ_lt_succ hk)).smul_eq_zero.1 (hs k hk)
+    IsSMulRegular.right_eq_zero_of_smul (hn (k + 1) k.succ_pos (Nat.succ_lt_succ hk)) (hs k hk)
   refine ⟨hs', ?_⟩
   rw [sum_range_succ', sum_eq_zero fun k hk ↦ by rw [hs' k (mem_range.1 hk), smul_zero]]
   simp
 
 /-- Let `N` be an additive operator on `M` satisfying the Leibniz rule for `D`, with `D x = 1`, and
-suppose the integers `0 < k < n` are invertible in `A`. If `∑ k < n, x ^ k • w k = 0` and
+suppose the integers `0 < k < n` act injectively on `M`. If `∑ k < n, x ^ k • w k = 0` and
 `N (w k) = 0` for every `k < n`, then `w k = 0` for all `k < n`. -/
 theorem eq_zero_of_sum_pow_smul_eq_zero
     (hN : ∀ (a : A) m, N (a • m) = a • N m + D a • m) (hx : D x = 1) {n : ℕ}
-    (hn : ∀ k, 0 < k → k < n → IsUnit (k : A)) (hw : ∀ k < n, N (w k) = 0)
+    (hn : ∀ k, 0 < k → k < n → IsSMulRegular M (k : A)) (hw : ∀ k < n, N (w k) = 0)
     (h : ∑ k ∈ range n, x ^ k • w k = 0) : ∀ k < n, w k = 0 := by
   induction n generalizing w with
   | zero => simp
@@ -680,11 +682,11 @@ theorem eq_zero_of_sum_pow_smul_eq_zero
     · exact hs' k (Nat.lt_of_succ_lt_succ hk)
 
 /-- Let `N` be an additive operator on `M` satisfying the Leibniz rule for `D`, with `D x = 1`, and
-suppose the integers `0 < k < n + 1` are invertible in `A`. If `N (∑ k < n + 1, x ^ k • w k) = 0`
+suppose the integers `0 < k < n + 1` act injectively on `M`. If `N (∑ k < n + 1, x ^ k • w k) = 0`
 with `N (w k) = 0` for every `k < n + 1`, then `∑ k < n + 1, x ^ k • w k = w 0`. -/
 theorem sum_pow_smul_eq_of_apply_eq_zero
     (hN : ∀ (a : A) m, N (a • m) = a • N m + D a • m) (hx : D x = 1) {n : ℕ}
-    (hn : ∀ k, 0 < k → k < n + 1 → IsUnit (k : A)) (hw : ∀ k < n + 1, N (w k) = 0)
+    (hn : ∀ k, 0 < k → k < n + 1 → IsSMulRegular M (k : A)) (hw : ∀ k < n + 1, N (w k) = 0)
     (h : N (∑ k ∈ range (n + 1), x ^ k • w k) = 0) :
     ∑ k ∈ range (n + 1), x ^ k • w k = w 0 := by
   rw [apply_sum_pow_smul hN hx _ hw] at h

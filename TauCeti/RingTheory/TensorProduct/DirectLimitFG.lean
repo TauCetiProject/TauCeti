@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.TensorProduct.DirectLimitFG
 public import Mathlib.RingTheory.TensorProduct.Maps
+import TauCeti.RingTheory.Adjoin.FG
+import TauCeti.RingTheory.Adjoin.Polynomial.Basic
 
 /-!
 # Tensors defined over a finitely generated subalgebra
@@ -24,6 +26,11 @@ on generators of `H` comes from an algebra homomorphism `A ⊗[R] H → A`.
 
 * `TensorProduct.Algebra.exists_finset_mem_range_rTensor`: an element of `S ⊗[R] N` comes from
   `A ⊗[R] N` for every subalgebra `A` that contains a given finite set of scalars.
+* `TensorProduct.Algebra.exists_finset_mem_range_rTensor_adjoin_image`: if the `s i` generate
+  `S`, an element of `S ⊗[R] N` comes from `R[s '' t] ⊗[R] N` for a finite set `t` of indices.
+* `TensorProduct.Algebra.exists_one_tmul_eq_of_mem_range_rTensor_adjoin_empty`,
+  `TensorProduct.Algebra.exists_sum_pow_smul_of_mem_range_rTensor_adjoin_insert`: the elements that
+  come from `R[∅] ⊗[R] N`, and the expansion in powers of `x` of those from `R[insert x U] ⊗[R] N`.
 * `TensorProduct.Algebra.exists_algHom_forall_coe_eq`: an `S`-point of `S ⊗[R] H` with values in
   `A` on generators of `H` comes from an `A`-point of `A ⊗[R] H`.
 -/
@@ -47,6 +54,56 @@ theorem exists_finset_mem_range_rTensor (u : S ⊗[R] N) :
   rw [← Subalgebra.val_comp_inclusion (Algebra.adjoin_le hA), AlgHom.comp_toLinearMap,
     LinearMap.rTensor_comp] at hu
   exact LinearMap.range_comp_le_range _ _ hu
+
+/-- If the elements `s i` generate the algebra `S`, every element of `S ⊗[R] N` comes from
+`R[s '' t] ⊗[R] N` for some finite set `t` of indices. -/
+theorem exists_finset_mem_range_rTensor_adjoin_image {ι R S N : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [AddCommMonoid N] [Module R N] {s : ι → S}
+    (hs : Algebra.adjoin R (Set.range s) = ⊤) (u : S ⊗[R] N) :
+    ∃ t : Finset ι, u ∈ LinearMap.range
+      ((Algebra.adjoin R (s '' t)).val.toLinearMap.rTensor N) := by
+  obtain ⟨g, hg⟩ := exists_finset_mem_range_rTensor u
+  obtain ⟨t, -, ht⟩ := TauCeti.Algebra.exists_finset_subset_adjoin_image g
+    (R := R) (x := s) (S := Set.univ) (by
+      rw [Set.image_univ, hs]
+      exact fun _ _ ↦ Algebra.mem_top)
+  exact ⟨t, hg _ ht⟩
+
+/-- An element of `S ⊗[R] N` that comes from `R[∅] ⊗[R] N` has the form `1 ⊗ n`. -/
+theorem exists_one_tmul_eq_of_mem_range_rTensor_adjoin_empty {u : S ⊗[R] N}
+    (hu : u ∈ LinearMap.range
+      ((Algebra.adjoin R (∅ : Set S)).val.toLinearMap.rTensor N)) : ∃ n : N, 1 ⊗ₜ n = u := by
+  obtain ⟨y, rfl⟩ := hu
+  have h : Function.Surjective (algebraMap R (Algebra.adjoin R (∅ : Set S))) := by
+    rintro ⟨a, ha⟩
+    rw [Algebra.adjoin_empty, Algebra.mem_bot] at ha
+    obtain ⟨r, hr⟩ := ha
+    exact ⟨r, Subtype.ext hr⟩
+  obtain ⟨n, rfl⟩ := TensorProduct.mk_surjective _ _ _ h y
+  exact ⟨n, by simp⟩
+
+/-- If `x ^ n` lies in `R[U]` for some `n ≠ 0`, every element of `S ⊗[R] N` that comes from
+`R[insert x U] ⊗[R] N` is a sum `∑ k < n, x ^ k • w k` with each `w k` coming from
+`R[U] ⊗[R] N`. -/
+theorem exists_sum_pow_smul_of_mem_range_rTensor_adjoin_insert {R S N : Type*} [CommRing R]
+    [CommRing S] [Algebra R S] [AddCommMonoid N] [Module R N] {n : ℕ} (hn : n ≠ 0) {x : S}
+    {U : Set S} (hx : x ^ n ∈ Algebra.adjoin R U) {u : S ⊗[R] N}
+    (hu : u ∈ LinearMap.range
+      ((Algebra.adjoin R (insert x U)).val.toLinearMap.rTensor N)) :
+    ∃ w : ℕ → S ⊗[R] N,
+      (∀ k, w k ∈ LinearMap.range ((Algebra.adjoin R U).val.toLinearMap.rTensor N)) ∧
+        u = ∑ k ∈ Finset.range n, x ^ k • w k := by
+  obtain ⟨y, rfl⟩ := hu
+  induction y using TensorProduct.inductionOn with
+  | tmul a m =>
+    obtain ⟨a, ha⟩ := a
+    obtain ⟨v, hv, rfl⟩ := TauCeti.Algebra.exists_sum_pow_mul_of_mem_adjoin_insert hn hx ha
+    exact ⟨fun k ↦ v k ⊗ₜ m, fun k ↦ ⟨⟨v k, hv k⟩ ⊗ₜ m, by simp⟩,
+      by simp [sum_tmul, smul_tmul']⟩
+  | add y z hy hz =>
+    obtain ⟨v, hv, hy⟩ := hy
+    obtain ⟨w, hw, hz⟩ := hz
+    exact ⟨v + w, fun k ↦ add_mem (hv k) (hw k), by simp [hy, hz, Finset.sum_add_distrib]⟩
 
 /-- An `S`-algebra homomorphism `S ⊗[R] H → S` that takes values in a subalgebra `A` of `S` on
 generators of `H` comes from an `A`-algebra homomorphism `A ⊗[R] H → A`. -/
