@@ -40,8 +40,10 @@ planes with the orbit `x` which sweep out the cap class `κ`. The numbers are th
   these numbers are even for all `p₀` with `μ(p₀) = n - 1`.
 
 The coefficients are numbers of planes when these are finite in number: see
-`TauCeti.SmoothTwoForm.finite_rigidFloerPlaneSpace` for monotone manifolds. A coefficient for which
-there are infinitely many planes is `0` by convention, and then the chain has no geometric meaning.
+`TauCeti.SmoothTwoForm.finite_rigidFloerPlaneSpace` for monotone manifolds, and
+`TauCeti.Geometry.Symplectic.Floer.Plane.ModuliSpace.Manifold.Count.Finite` for regular data in
+monotone manifolds. A coefficient for which there are infinitely many planes is `0` by convention,
+and then the chain has no geometric meaning.
 The construction itself does not need the finiteness. That the numbers of once-broken planes are
 even for regular data, by gluing, is not proved here, nor that the class of `e` is a unit for the
 pair-of-pants product `TauCeti.SmoothTwoForm.pairOfPantsProduct`. For symplectic vector spaces the

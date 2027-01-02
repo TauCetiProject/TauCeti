@@ -28,6 +28,7 @@ condition nor that `P` is homogeneous.
 ## Main definitions
 
 * `TauCeti.ModTwoSteenrodAlgebra.augmentationIdeal`: the augmentation ideal.
+* `TauCeti.ModTwoSteenrodAlgebra.instModuleZMod`: the field `𝔽₂` as an `A`-module.
 
 ## Main results
 
@@ -46,6 +47,19 @@ condition nor that `P` is homogeneous.
 public section
 
 namespace TauCeti.ModTwoSteenrodAlgebra
+
+/-- The field `𝔽₂` is a module over the mod 2 Steenrod algebra through the augmentation. -/
+noncomputable instance instModuleZMod : Module ModTwoSteenrodAlgebra (ZMod 2) :=
+  Module.compHom _ counit.toRingHom
+
+/-- The mod 2 Steenrod algebra acts on `𝔽₂` through its augmentation. -/
+theorem smul_zmod_def (a : ModTwoSteenrodAlgebra) (x : ZMod 2) : a • x = counit a * x :=
+  (rfl)
+
+/-- The Steenrod squares of positive degree act on `𝔽₂` by zero. -/
+@[simp]
+theorem steenrodSq_smul_zmod {i : ℕ} (hi : i ≠ 0) (x : ZMod 2) : steenrodSq i • x = 0 := by
+  simp [smul_zmod_def, hi]
 
 variable {N : Type*} [AddCommGroup N] [Module ModTwoSteenrodAlgebra N]
 

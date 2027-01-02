@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.MinimalParabolic
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.WeylGroup
 import TauCeti.Algebra.Regular.SMul
+import TauCeti.Analysis.Matrix.Cartan.Closed.Basic
+import TauCeti.Geometry.Lie.Subgroup.IdentityComponent
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Basic
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Bruhat
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Conjugacy
@@ -15,7 +17,6 @@ import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.IdentityComponent
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.ParabolicConjugacy
 import TauCeti.Geometry.Lie.Subgroup.Unitary.Basic
 import TauCeti.GroupTheory.GroupAction.ConjAct
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 
 /-!
 # The component condition for a self-adjoint linear group
@@ -35,8 +36,9 @@ element `H₀` of `𝔞` with `N = G.dynamicUnipotent H₀` and `P = G.minimalPa
 is the statement that every `k ∈ N_K(𝔞)` with `k N k⁻¹ ⊆ N` commutes with `𝔞`, or that every `g ∈ G`
 with `g P g⁻¹ ⊆ P` lies in `P`.
 
-Under the condition the dynamic parabolic subgroup of `H₀` is `P`. Without the condition it can be
-larger: it contains the elements of `N_K(𝔞)` commuting with `H₀`.
+Under the condition the dynamic parabolic subgroup of `H₀` is `P`, by
+`TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Overgroup`. Without the condition it can be larger: it
+contains the elements of `N_K(𝔞)` commuting with `H₀`.
 
 ## Main definitions
 
@@ -47,6 +49,10 @@ larger: it contains the elements of `N_K(𝔞)` commuting with `H₀`.
 
 * `Subgroup.linearComponentCondition_iff_forall_exists_inv_mul_mem`: the condition in terms of the
   identity component: every `g ∈ G` is `k * g₁` with `k ∈ M` and `g₁ ∈ G⁰`.
+* `Subgroup.LinearComponentCondition.finite_connectedComponents`,
+  `Subgroup.LinearComponentCondition.expUnit_smul_mem`: a closed `G` satisfying the condition has
+  finitely many components, so, if it is transpose-stable, it contains `exp (t x)` for every real
+  `t` whenever it contains `exp x` with `x` symmetric.
 * `Subgroup.IsMaximalAbelianSymmetric.linearComponentCondition_congr`: for closed `G`, the
   condition does not depend on `𝔞`.
 * `Subgroup.IsMaximalAbelianSymmetric.linearComponentCondition_iff_range_eq`: the condition holds if
@@ -55,8 +61,6 @@ larger: it contains the elements of `N_K(𝔞)` commuting with `H₀`.
   if every `k ∈ N_K(𝔞)` with `k N k⁻¹ ⊆ N` commutes with `𝔞`.
 * `Subgroup.IsMaximalAbelianSymmetric.linearComponentCondition_iff_smul_minimalParabolic_le`: the
   condition holds if and only if every `g ∈ G` with `g P g⁻¹ ⊆ P` lies in `P`.
-* `Subgroup.IsMaximalAbelianSymmetric.dynamicParabolic_eq_minimalParabolic`: under the condition the
-  dynamic parabolic subgroup of a regular element is `P`.
 
 ## References
 
@@ -67,6 +71,8 @@ larger: it contains the elements of `N_K(𝔞)` commuting with `H₀`.
 public section
 
 open Matrix Matrix.GeneralLinearGroup Module
+
+open scoped Manifold
 
 open scoped Matrix.Norms.L2Operator Pointwise
 
@@ -103,6 +109,31 @@ theorem linearComponentCondition_of_connectedSpace [ConnectedSpace G]
     (𝔞 : Submodule ℝ (Matrix m m ℝ)) : G.LinearComponentCondition 𝔞 :=
   linearComponentCondition_iff_forall_exists_inv_mul_mem.2 fun g hg ↦
     ⟨1, one_mem _, by simpa using le_ambientConnectedComponentOfOne le_rfl hg⟩
+
+/-- A closed group satisfying the component condition has finitely many connected components: the
+compact group `M` meets each of them, and they are open. -/
+theorem LinearComponentCondition.finite_connectedComponents (h : G.LinearComponentCondition 𝔞)
+    (hG : IsClosed (G : Set (GL m ℝ))) : Finite (ConnectedComponents G) := by
+  have := locallyPathConnectedSpace_of_isClosed 𝓘(ℝ, Matrix m m ℝ) hG
+  have hM : IsCompact ((↑) ⁻¹' (G.orthogonalCentralizer 𝔞 : Set (GL m ℝ)) : Set G) :=
+    hG.isClosedEmbedding_subtypeVal.isCompact_preimage
+      (isCompact_orthogonalCentralizer hG (𝔞 : Set (Matrix m m ℝ)))
+  refine Set.finite_univ_iff.1
+    ((hM.image ConnectedComponents.continuous_coe).finite_of_discrete.subset fun c _ ↦ ?_)
+  obtain ⟨⟨g, hg⟩, rfl⟩ := ConnectedComponents.surjective_coe c
+  obtain ⟨k, hk, hkg⟩ := h g hg
+  have hkG := (mem_orthogonalCentralizer.1 hk).1
+  rw [connectedComponentIn_eq_image hkG] at hkg
+  obtain ⟨g', hg', rfl⟩ := hkg
+  exact ⟨⟨k, hkG⟩, hk, (ConnectedComponents.coe_eq_coe'.2 hg').symm⟩
+
+/-- A closed transpose-stable group satisfying the component condition contains `exp (t x)` for
+every real `t` whenever it contains `exp x` with `x` symmetric. -/
+theorem LinearComponentCondition.expUnit_smul_mem (h : G.LinearComponentCondition 𝔞)
+    (hG : IsClosed (G : Set (GL m ℝ))) (hstar : ∀ g ∈ G, star g ∈ G) (x : Matrix m m ℝ)
+    (hx : IsSelfAdjoint x) (hxG : TauCeti.expUnit x ∈ G) (t : ℝ) :
+    TauCeti.expUnit (t • x) ∈ G :=
+  expUnit_smul_mem_of_isClosed hG hstar (h.finite_connectedComponents hG) x hx hxG t
 
 /-- For closed `G`, the component condition does not depend on `𝔞` (one direction). -/
 private theorem LinearComponentCondition.congr_aux (h : G.LinearComponentCondition 𝔞)
@@ -266,30 +297,6 @@ theorem linearComponentCondition_iff_smul_minimalParabolic_le (hG : IsClosed (G 
     have h1 := h k hkG ((h𝔞.smul_minimalParabolic_le_iff hG hH₀.mem hk).2 hkN)
     have h2 := (h𝔞.unitarySubgroup_inf_minimalParabolic hH₀.mem).le (mem_inf.2 ⟨hkU, h1⟩)
     exact (mem_orthogonalCentralizer.1 h2).2.2 H hH
-
-/-- **Under the component condition the dynamic parabolic subgroup of a regular element is the
-minimal parabolic subgroup**: let `G` be a closed transpose-stable subgroup of `GL m ℝ` that
-contains `exp (t x)` for every real `t` whenever it contains `exp x` with `x` symmetric, and let
-`H₀ ∈ 𝔞` be regular. -/
-theorem dynamicParabolic_eq_minimalParabolic (hG : IsClosed (G : Set (GL m ℝ)))
-    (hstar : ∀ g ∈ G, star g ∈ G)
-    (hexp : ∀ x : Matrix m m ℝ, IsSelfAdjoint x → TauCeti.expUnit x ∈ G →
-      ∀ t : ℝ, TauCeti.expUnit (t • x) ∈ G)
-    (hcomp : G.LinearComponentCondition 𝔞) {H₀ : Matrix m m ℝ} (hH₀ : G.IsRegularElement 𝔞 H₀) :
-    G.dynamicParabolic H₀ = G.minimalParabolic 𝔞 H₀ := by
-  refine le_antisymm (fun g hg ↦ ?_) (h𝔞.minimalParabolic_le_dynamicParabolic hH₀.mem)
-  obtain ⟨k, hk, hkH, hgk⟩ :=
-    (h𝔞.mem_dynamicParabolic_iff_exists_mem_doubleCoset hG hstar hexp hH₀).1 hg
-  obtain ⟨hkG, hkU, -⟩ := mem_orthogonalNormalizer.1 hk
-  -- `k` commutes with `H₀`, so it normalizes `N`.
-  have h1 := (h𝔞.linearComponentCondition_iff hG hstar hexp hH₀).1 hcomp k hk (by
-    rw [← dynamicUnipotent_smul (le_normalizer hkG),
-      TauCeti.toConjAct_smul_eq_mul_mul_transpose_of_mem_unitarySubgroup hkU,
-      (TauCeti.mul_mul_transpose_eq_iff_commute_of_mem_unitarySubgroup hkU H₀).2 hkH])
-  have hkP := orthogonalCentralizer_le_minimalParabolic G 𝔞 H₀
-    (mem_orthogonalCentralizer.2 ⟨hkG, hkU, h1⟩)
-  obtain ⟨x, hx, y, hy, rfl⟩ := DoubleCoset.mem_doubleCoset.1 hgk
-  exact mul_mem (mul_mem hx hkP) hy
 
 end IsMaximalAbelianSymmetric
 

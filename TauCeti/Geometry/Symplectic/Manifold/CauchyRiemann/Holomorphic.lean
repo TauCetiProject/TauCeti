@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.RestrictScalars
 public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Operator
+import TauCeti.Geometry.Manifold.Complex.HolomorphicTangentBundle
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.GloballyGenerated
@@ -182,13 +183,9 @@ theorem pullbackTangentToFiber_I_smul (x : S) (v : (fT) x) :
     pullbackTangentToFiber f G x (Complex.I • v) =
       Complex.I • pullbackTangentToFiber f G x v := by
   apply ((Jf).fiberEquiv x).injective
-  have hI (w : TangentSpace 𝓘(ℂ, E) (f x)) : TangentSpace.complexToRealEquiv (f x) (Complex.I • w) =
-      ofComplexManifold E N (f x) (TangentSpace.complexToRealEquiv (f x) w) := by
-    rw [TangentSpace.complexToRealEquiv_apply, TangentSpace.complexToRealEquiv_apply, map_smul]
-    exact (ofComplexManifold_apply_tangentSpace (E := E) (f x) _).symm
   rw [(Jf).fiberEquiv_I_smul, fiberEquiv_pullbackTangentToFiber_apply,
     fiberEquiv_pullbackTangentToFiber_apply, pullbackComplexStructure_apply]
-  exact hI v
+  exact TangentSpace.complexToRealEquiv_I_smul (f x) v
 
 omit [IsManifold 𝓘(ℂ) ∞ S] in
 /-- `TauCeti.pullbackTangentToFiber` is bijective on every fibre. -/
@@ -209,14 +206,8 @@ private theorem trivializationAt_pullback_tangentSpace_snd {x y : S}
     rwa [TangentBundle.trivializationAt_baseSet]
   refine Eq.trans ?_ ((trivializationAt E (TangentSpace 𝓘(ℝ, E)) (f x)
     ).continuousLinearMapAt_apply_of_mem ℝ hy' (TangentSpace.complexToRealEquiv (f y) u)).symm
-  have h := TangentBundle.trivializationAt_restrictScalarsHomeomorph ℝ N (f x) ⟨f y, u⟩ hy
-  have h' : TangentBundle.restrictScalarsHomeomorph ℝ N ⟨f y, u⟩ =
-      ⟨f y, TangentSpace.complexToRealEquiv (E := E) (f y) u⟩ :=
-    (TangentBundle.restrictScalarsHomeomorph_apply ℝ N (f y) u).trans
-      (congrArg (TotalSpace.mk' E (f y)) (TangentSpace.complexToRealEquiv_apply (f y) u).symm)
-  rw [h'] at h
   -- The trivialization of a pullback at `x` is by definition that of the bundle at `f x`.
-  exact (congrArg Prod.snd h).symm
+  exact (TangentSpace.trivializationAt_complexToRealEquiv_snd hy u).symm
 
 variable [ContMDiffVectorBundle 1 E ((f : S → N) *ᵖ (TangentSpace 𝓘(ℂ, E))) 𝓘(ℂ)]
 

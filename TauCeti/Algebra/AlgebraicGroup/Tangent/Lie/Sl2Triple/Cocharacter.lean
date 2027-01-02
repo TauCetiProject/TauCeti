@@ -15,6 +15,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Centralizer.Bas
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Basic
 public import TauCeti.Algebra.Lie.AdjointAction.GradingAut
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Centralizer
 import TauCeti.Algebra.Lie.Sl2.Spectrum
 
@@ -36,7 +37,8 @@ its adjoint action on `Lie(G)` is `TauCeti.gradingAut`
 `0 < n`, and `n = 0`; `Z_G(t.cocharacter)` lies in `C_G(h)` with the same Lie algebra;
 `t.symm.cocharacter = t.cocharacter.oppositeCocharacter`; adjoint conjugation by a rational
 point `g` corresponds to `BialgHom.conjCocharacter g`; and a rational point whose adjoint action
-fixes `h` commutes with the values of `t.cocharacter` (`commute_pointsHom_cocharacter`).
+fixes `h` commutes with the values of `t.cocharacter` (`commute_pointsHom_cocharacter`). Since `e`
+has weight `2`, `t.cocharacter` is never central (`not_isCentralPoint_cocharacter`).
 
 ## References
 
@@ -240,6 +242,20 @@ theorem lieSubalgebra_leviDefiningHopfIdeal_cocharacter (t : IsSl2Triple h e f) 
       Module.End.eigenspace (ad k (Derivation k H (Bialgebra.CounitAlgebra k H k)) h) 0 := by
   rw [t.cocharacter.lieSubalgebra_leviDefiningHopfIdeal_eq_eigenspace,
     t.derivationComp_cocharacter_unit]
+
+/-- **The cocharacter of an `sl₂` triple is not central**: it has weight `2` on `e`. -/
+theorem not_isCentralPoint_cocharacter (t : IsSl2Triple h e f) :
+    ¬HopfAlgebra.IsCentralPoint (toConv t.cocharacter.toAlgHom) := by
+  intro hc
+  -- If it is central, its Levi subgroup is `G`, so `ad h` is zero on `Lie(G)`.
+  have hL := t.lieSubalgebra_leviDefiningHopfIdeal_cocharacter
+  rw [t.cocharacter.leviDefiningHopfIdeal_eq_bot_iff_isCentralPoint.2 hc,
+    HopfIdeal.lieSubalgebra_bot] at hL
+  have he : ⁅h, e⁆ = 0 := by
+    rw [← ad_apply k, ← zero_smul k e, ← Module.End.mem_eigenspace_iff, ← hL]
+    exact Submodule.mem_top
+  rw [t.lie_h_e_nsmul, ← ofNat_smul_eq_nsmul k] at he
+  exact t.e_ne_zero ((smul_eq_zero_iff_right two_ne_zero).1 he)
 
 /-- **The dynamic Levi subgroup `Z_G(t.cocharacter)` and the centralizer `C_G(h)` have the same
 tangent Lie algebra.** -/

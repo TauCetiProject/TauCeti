@@ -42,8 +42,12 @@ projective module is `m`-fpd.
 * `TauCeti.Module.IsFPD.mono`: an `m`-fpd module is `m'`-fpd for every `m' ≥ m`.
 * `TauCeti.Module.isFPD_iff_hasProjectiveDimensionLE`: `M` is `m`-fpd exactly when it is
   pseudocoherent of projective dimension at most `m`.
+* `TauCeti.Module.isNoetherianRing_of_forall_exists_isFPD`: a ring over which every finitely
+  generated module is `m`-fpd for some `m` is left Noetherian.
 * `TauCeti.Module.isFPD_iff_hasProjectiveDimensionLE_of_isCoherentRing`: over a coherent ring, a
   finitely presented module is `m`-fpd exactly when its projective dimension is at most `m`.
+* `TauCeti.Module.exists_isFPD_of_hasProjectiveDimensionLE`: over a Noetherian ring whose finite
+  modules have finite projective dimension, every finite module is `m`-fpd for some `m`.
 * `TauCeti.Module.IsFPD.succ_iff_ker`: for a surjection `f` onto `M` from a finitely generated
   projective module, `M` is `(m + 1)`-fpd exactly when `ker f` is `m`-fpd.
 * `TauCeti.Module.IsFPD.cokernel`: in a short exact sequence `0 → M₁ → M → M₂ → 0` with `M₁`
@@ -204,6 +208,17 @@ theorem isFPD_iff_hasProjectiveDimensionLE {M : Type u} [AddCommGroup M] [Module
     exact ⟨n, d, ε, hε, h₀ le_top, fun i ↦ hd i le_top,
       (key hε (h₀ le_top) fun i ↦ hd i le_top).mpr hpd⟩
 
+/-- A ring is left Noetherian if every finite module admits a finite resolution by finite
+projectives. It suffices to apply finite presentation to cyclic modules. -/
+theorem isNoetherianRing_of_forall_exists_isFPD
+    (h : ∀ (M : Type u) [AddCommGroup M] [Module R M] [Module.Finite R M], ∃ n, IsFPD R M n) :
+    IsNoetherianRing R := by
+  refine isNoetherian_def.mpr fun I ↦ ?_
+  obtain ⟨_, hn⟩ := h (R ⧸ I)
+  have := (isFPD_iff_hasProjectiveDimensionLE.mp hn).1.finitePresentation le_top
+  rw [← I.ker_mkQ]
+  exact Module.FinitePresentation.fg_ker I.mkQ I.mkQ_surjective
+
 /-- **Over a coherent ring, finite projective dimension is bounded projective dimension.** A
 finitely presented module over a coherent ring is `m`-fpd, that is, it has a resolution of length
 at most `m` by finitely generated projective modules, exactly when its projective dimension is at
@@ -213,6 +228,16 @@ theorem isFPD_iff_hasProjectiveDimensionLE_of_isCoherentRing [IsCoherentRing R] 
     IsFPD R M m ↔ HasProjectiveDimensionLE (ModuleCat.of R M) m := by
   rw [isFPD_iff_hasProjectiveDimensionLE,
     and_iff_right Huber.IsPseudoCoherentOver.of_isCoherentRing]
+
+/-- Over a Noetherian ring, if every finite module has finite projective dimension, then every
+finite module has a finite resolution by finitely generated projective modules. -/
+theorem exists_isFPD_of_hasProjectiveDimensionLE [IsNoetherianRing R]
+    (hR : ∀ M : ModuleCat.{u} R, Module.Finite R M → ∃ n, HasProjectiveDimensionLE M n)
+    (M : Type u) [AddCommGroup M] [Module R M] [Module.Finite R M] :
+    ∃ n, IsFPD R M n := by
+  have := Module.finitePresentation_of_finite R M
+  obtain ⟨n, hn⟩ := hR (ModuleCat.of R M) inferInstance
+  exact ⟨n, isFPD_iff_hasProjectiveDimensionLE_of_isCoherentRing.mpr hn⟩
 
 /-- `IsFPD.succ_iff_ker` for modules in the universe of the ring, through projective dimension. -/
 private theorem IsFPD.succ_iff_ker_aux {P M : Type u} [AddCommGroup P] [Module R P]

@@ -52,14 +52,9 @@ theorem stabilizerHopfIdeal_corestrictStandardComodule_le_ker_iff
       (matrixHom φ A g : Matrix (Fin m) (Fin m) A) *ᵥ (algebraMap k A ∘ w) =
         algebraMap k A ∘ w := by
   let _ := corestrictStandardComodule k m φ
-  have h := LinearMap.congr_fun (piScalarRight_comp_endOfPoint_corestrictStandardComodule k m φ
-    (generalLinearToPoint (R := k) n g).ofConv) (1 ⊗ₜ[k] w)
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    TensorProduct.piScalarRight_one_tmul, GeneralLinearGroup.toLin_apply, mulVecLin_apply] at h
   rw [Comodule.stabilizerHopfIdeal_le_ker_iff,
-    ← (TensorProduct.piScalarRight k A A (Fin m)).injective.eq_iff, h,
-    TensorProduct.piScalarRight_one_tmul, matrixHom_apply, pointsMulEquiv_apply,
-    BialgHom.mapDomain_apply, pointsMulEquiv_symm_apply]
+    ← (TensorProduct.piScalarRight k A A (Fin m)).injective.eq_iff,
+    piScalarRight_endOfPoint_eq_matrixHom_mulVec, TensorProduct.piScalarRight_one_tmul]
 
 /-- **Points of the stabilizer of a vector.** Let `φ : O(GLₘ) → O(GLₙ)` be a representation of `GLₙ`
 on `kᵐ`, and let `e` be a closed immersion of `Spec H` into `GLₙ` whose image is the
