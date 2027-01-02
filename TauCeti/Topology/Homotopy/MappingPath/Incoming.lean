@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Homotopy.MappingPath.Lift
 public import TauCeti.Topology.Homotopy.MappingPath.Transport
+public import TauCeti.Topology.Path.Basic
 
 /-!
 # Incoming paths in a mapping-path fibre
@@ -128,8 +129,8 @@ variable {B' K' : Type*} [TopologicalSpace B'] [TopologicalSpace K']
 /-- The map of incoming fibres induced by a commuting square and a map of chosen values. -/
 def map (a : C(B, B')) (b : C(K, K')) (h : b.comp f = g.comp a) (hk : b k = l) :
     C(IncomingMappingPathFiber f k, IncomingMappingPathFiber g l) :=
-  (incomingHomeomorph g l).toContinuousMap.comp
-    ((MappingPathFiber.map a b h hk).comp (incomingHomeomorph f k).symm.toContinuousMap)
+  ((incomingHomeomorph f k).arrowCongr (incomingHomeomorph g l))
+    (MappingPathFiber.map a b h hk)
 
 /-- Reversal intertwines the maps induced by the same commuting square. -/
 theorem map_comp_incomingHomeomorph (a : C(B, B')) (b : C(K, K'))
@@ -137,23 +138,63 @@ theorem map_comp_incomingHomeomorph (a : C(B, B')) (b : C(K, K'))
     (map a b h hk).comp (incomingHomeomorph f k).toContinuousMap =
       (incomingHomeomorph g l).toContinuousMap.comp (MappingPathFiber.map a b h hk) := by
   ext q : 1
-  simp [map]
+  simp [map, Homeomorph.arrowCongr]
 
 @[simp]
 theorem map_val (a : C(B, B')) (b : C(K, K')) (h : b.comp f = g.comp a) (hk : b k = l)
     (q : IncomingMappingPathFiber f k) :
     (map a b h hk q).val = (a q.val.1, b.comp q.val.2) := by
   apply Prod.ext
-  · simp [map]
+  · simp [map, Homeomorph.arrowCongr]
   · ext t
-    simp [map]
+    simp [map, Homeomorph.arrowCongr]
+
+/-- The source projection commutes with the map of a commuting square. -/
+@[simp]
+theorem proj_comp_map (a : C(B, B')) (b : C(K, K')) (h : b.comp f = g.comp a)
+    (hk : b k = l) :
+    (proj g l).comp (map a b h hk) = a.comp (proj f k) := by
+  ext q : 1
+  simp
+
+/-- The map of a commuting square preserves the constant-path inclusions. -/
+@[simp]
+theorem map_ofFiber (a : C(B, B')) (b : C(K, K')) (h : b.comp f = g.comp a)
+    (hk : b k = l) (x : f ⁻¹' {k}) :
+    map a b h hk (ofFiber f k x) =
+      ofFiber g l ⟨a x.val,
+        (ContinuousMap.congr_fun h x.val).symm.trans ((congrArg b x.property).trans hk)⟩ := by
+  calc
+    _ = map a b h hk (incomingHomeomorph f k (MappingPathFiber.ofFiber f k x)) :=
+      congrArg (map a b h hk) (MappingPathFiber.incomingHomeomorph_ofFiber f k x).symm
+    _ = incomingHomeomorph g l (MappingPathFiber.map a b h hk (MappingPathFiber.ofFiber f k x)) :=
+      DFunLike.congr_fun (map_comp_incomingHomeomorph a b h hk) _
+    _ = _ := congrArg (incomingHomeomorph g l) (MappingPathFiber.map_ofFiber a b h hk x)
+
+/-- The identity square induces the identity on the incoming fibre. -/
+@[simp]
+theorem map_id : map (f := f) (g := f) (k := k) (l := k) (.id B) (.id K) (by simp) rfl =
+    ContinuousMap.id (IncomingMappingPathFiber f k) := by
+  simp [map, Homeomorph.arrowCongr]
+
+/-- Incoming fibre maps compose with their commuting squares. -/
+@[simp]
+theorem map_comp {B'' K'' : Type*} [TopologicalSpace B''] [TopologicalSpace K'']
+    {j : C(B'', K'')} {m : K''} (a : C(B, B')) (b : C(K, K'))
+    (h : b.comp f = g.comp a) (hk : b k = l) (a' : C(B', B'')) (b' : C(K', K''))
+    (h' : b'.comp g = j.comp a') (hk' : b' l = m) :
+    (map a' b' h' hk').comp (map a b h hk) =
+      map (a'.comp a) (b'.comp b) (by
+        rw [comp_assoc, h, ← comp_assoc, h', comp_assoc]) ((congrArg b' hk).trans hk') := by
+  ext q : 1
+  apply Subtype.ext
+  simp [comp_assoc]
 
 /-- A specified square homotopy induces a map of incoming fibres. -/
 noncomputable def _root_.ContinuousMap.Homotopy.incomingMappingPathFiberSqMap
     {a : C(B, B')} {b : C(K, K')} (H : (g.comp a).Homotopy (b.comp f)) (k : K) :
     C(IncomingMappingPathFiber f k, IncomingMappingPathFiber g (b k)) :=
-  (incomingHomeomorph g (b k)).toContinuousMap.comp
-    ((H.mappingPathFiberSqMap k).comp (incomingHomeomorph f k).symm.toContinuousMap)
+  ((incomingHomeomorph f k).arrowCongr (incomingHomeomorph g (b k))) (H.mappingPathFiberSqMap k)
 
 /-- Reversal intertwines the maps induced by the same square homotopy. -/
 theorem _root_.ContinuousMap.Homotopy.incomingMappingPathFiberSqMap_comp_incomingHomeomorph
@@ -161,7 +202,7 @@ theorem _root_.ContinuousMap.Homotopy.incomingMappingPathFiberSqMap_comp_incomin
     (H.incomingMappingPathFiberSqMap k).comp (incomingHomeomorph f k).toContinuousMap =
       (incomingHomeomorph g (b k)).toContinuousMap.comp (H.mappingPathFiberSqMap k) := by
   ext q : 1
-  simp [Homotopy.incomingMappingPathFiberSqMap]
+  simp [Homotopy.incomingMappingPathFiberSqMap, Homeomorph.arrowCongr]
 
 /-- The map of a homotopy-commutative square retains its source map. -/
 @[simp]
@@ -169,17 +210,19 @@ theorem _root_.ContinuousMap.Homotopy.incomingMappingPathFiberSqMap_apply_fst
     {a : C(B, B')} {b : C(K, K')} (H : (g.comp a).Homotopy (b.comp f))
     (q : IncomingMappingPathFiber f k) :
     (H.incomingMappingPathFiberSqMap k q).val.1 = a q.val.1 := by
-  simp [Homotopy.incomingMappingPathFiberSqMap]
+  simp [Homotopy.incomingMappingPathFiberSqMap, Homeomorph.arrowCongr]
 
 /-- The incoming path of a square map follows the target map of the given path, then the
 reversed track of the specified homotopy. -/
+@[simp]
 theorem _root_.ContinuousMap.Homotopy.incomingMappingPathFiberSqMap_apply_snd
     {a : C(B, B')} {b : C(K, K')} (H : (g.comp a).Homotopy (b.comp f))
     (q : IncomingMappingPathFiber f k) (t : I) :
     (H.incomingMappingPathFiberSqMap k q).val.2 t =
       (((toPath f k q).map b.continuous).trans (H.evalAt q.val.1).symm) t := by
-  simp only [Homotopy.incomingMappingPathFiberSqMap, comp_apply, Homeomorph.coe_toContinuousMap,
-    MappingPathFiber.incomingHomeomorph_apply_snd]
+  change (incomingHomeomorph g (b k) (H.mappingPathFiberSqMap k
+    ((incomingHomeomorph f k).symm q))).val.2 t = _
+  rw [MappingPathFiber.incomingHomeomorph_apply_snd]
   rw [Homotopy.mappingPathFiberSqMap_val_snd_apply]
   let outgoing := (incomingHomeomorph f k).symm q
   have hpath : (⟨outgoing.val.2, outgoing.property.1, outgoing.property.2⟩ :
@@ -198,32 +241,34 @@ end Functoriality
 /-- Transport along a path between chosen values, expressed in incoming coordinates. -/
 noncomputable def transport {l : K} (ω : Path k l) :
     C(IncomingMappingPathFiber f k, IncomingMappingPathFiber f l) :=
-  (incomingHomeomorph f l).toContinuousMap.comp
-    ((MappingPathFiber.transport f ω).comp (incomingHomeomorph f k).symm.toContinuousMap)
+  ((incomingHomeomorph f k).arrowCongr (incomingHomeomorph f l)) (MappingPathFiber.transport f ω)
 
 /-- The outgoing and incoming transports intertwine under reversal. -/
 theorem transport_comp_incomingHomeomorph {l : K} (ω : Path k l) :
     (transport f k ω).comp (incomingHomeomorph f k).toContinuousMap =
       (incomingHomeomorph f l).toContinuousMap.comp (MappingPathFiber.transport f ω) := by
   ext q : 1
-  simp [transport]
+  simp [transport, Homeomorph.arrowCongr]
 
 @[simp]
 theorem transport_apply_fst {l : K} (ω : Path k l) (q : IncomingMappingPathFiber f k) :
     (transport f k ω q).val.1 = q.val.1 := by
-  simp only [transport, comp_apply, Homeomorph.coe_toContinuousMap,
-    MappingPathFiber.incomingHomeomorph_apply_fst]
+  change (incomingHomeomorph f l (MappingPathFiber.transport f ω
+    ((incomingHomeomorph f k).symm q))).val.1 = _
+  rw [MappingPathFiber.incomingHomeomorph_apply_fst]
   simpa only [comp_apply, MappingPathFiber.proj_apply,
     MappingPathFiber.incomingHomeomorph_symm_apply_fst] using
     DFunLike.congr_fun (MappingPathFiber.proj_comp_transport f ω)
       ((incomingHomeomorph f k).symm q)
 
 /-- In incoming coordinates transport prepends the reversed path between the chosen values. -/
+@[simp]
 theorem transport_apply_snd {l : K} (ω : Path k l)
     (q : IncomingMappingPathFiber f k) (t : I) :
     (transport f k ω q).val.2 t = (ω.symm.trans (toPath f k q)) t := by
-  simp only [transport, comp_apply, Homeomorph.coe_toContinuousMap,
-    MappingPathFiber.incomingHomeomorph_apply_snd, ← MappingPathFiber.coe_toPath]
+  change (incomingHomeomorph f l (MappingPathFiber.transport f ω
+    ((incomingHomeomorph f k).symm q))).val.2 t = _
+  simp only [MappingPathFiber.incomingHomeomorph_apply_snd, ← MappingPathFiber.coe_toPath]
   rw [MappingPathFiber.toPath_transport_apply]
   have hpath :
       (MappingPathFiber.toPath f k ((incomingHomeomorph f k).symm q)).symm = toPath f k q :=
@@ -266,6 +311,11 @@ theorem proj_comp_lift (H : (ContinuousMap.const X k).Homotopy (f.comp c)) :
   rw [lift, ← comp_assoc, proj_comp_incomingHomeomorph]
   exact ((MappingPathFiber.liftEquivHomotopy f k c).symm H.symm).property
 
+@[simp]
+theorem lift_apply_fst (H : (ContinuousMap.const X k).Homotopy (f.comp c)) (x : X) :
+    (lift f k c H x).val.1 = c x :=
+  DFunLike.congr_fun (proj_comp_lift f k c H) x
+
 /-- The lift retains the specified homotopy as its incoming path coordinate. -/
 @[simp]
 theorem lift_apply_snd (H : (ContinuousMap.const X k).Homotopy (f.comp c)) (x : X) (t : I) :
@@ -275,6 +325,30 @@ theorem lift_apply_snd (H : (ContinuousMap.const X k).Homotopy (f.comp c)) (x : 
   exact (DFunLike.congr_fun (MappingPathFiber.path_liftEquivHomotopy_symm H.symm x) (σ t)).trans
     ((Homotopy.evalAt_apply H.symm x (σ t)).trans (by
       simp only [Homotopy.symm_apply, symm_symm]))
+
+/-- A lift over `c` amounts to a homotopy from the constant map at `k` to `f ∘ c`. -/
+def liftEquivHomotopy :
+    {l : C(X, IncomingMappingPathFiber f k) // (proj f k).comp l = c} ≃
+      (ContinuousMap.const X k).Homotopy (f.comp c) where
+  toFun l :=
+    ((projHomotopy f k).compContinuousMap l.val).cast rfl (by rw [comp_assoc, l.property])
+  invFun H := ⟨lift f k c H, proj_comp_lift f k c H⟩
+  left_inv l := by
+    apply Subtype.ext
+    ext x : 1
+    apply ext f k
+    · exact (lift_apply_fst f k c _ x).trans (DFunLike.congr_fun l.property x).symm
+    · exact fun t ↦ lift_apply_snd f k c _ x t
+  right_inv H := Homotopy.ext fun ⟨t, x⟩ ↦ lift_apply_snd f k c H x t
+
+@[simp]
+theorem liftEquivHomotopy_apply
+    (l : {l : C(X, IncomingMappingPathFiber f k) // (proj f k).comp l = c}) (t : I) (x : X) :
+    liftEquivHomotopy f k c l (t, x) = (l.val x).val.2 t := (rfl)
+
+@[simp]
+theorem liftEquivHomotopy_symm_val (H : (ContinuousMap.const X k).Homotopy (f.comp c)) :
+    ((liftEquivHomotopy f k c).symm H).val = lift f k c H := (rfl)
 
 end Lift
 
@@ -290,6 +364,30 @@ def projHomeomorph [Subsingleton K] : IncomingMappingPathFiber f k ≃ₜ B :=
 theorem projHomeomorph_apply [Subsingleton K] (q : IncomingMappingPathFiber f k) :
     projHomeomorph f k q = proj f k q := by
   simp [projHomeomorph]
+
+@[simp]
+theorem projHomeomorph_symm_val [Subsingleton K] (x : B) :
+    ((projHomeomorph f k).symm x).val = (x, ContinuousMap.const I k) := by
+  apply Prod.ext
+  · simp [projHomeomorph]
+  · ext t
+    simp [projHomeomorph]
+
+/-- For a constant map from a point the incoming fibre is the native path space, which is the
+loop space when the two endpoints agree. -/
+def constHomeomorphPath (x k : K) :
+    IncomingMappingPathFiber (ContinuousMap.const Unit x) k ≃ₜ Path k x :=
+  (incomingHomeomorph (.const Unit x) k).symm.trans
+    ((mappingPathFiberConstHomeomorphPath x k).trans (Path.symmHomeomorph x k))
+
+/-- Under the native path-space identifications the coordinate change reverses paths,
+including loops at equal endpoints. -/
+@[simp]
+theorem constHomeomorphPath_incomingHomeomorph (x k : K)
+    (q : MappingPathFiber (ContinuousMap.const Unit x) k) :
+    constHomeomorphPath x k (incomingHomeomorph (.const Unit x) k q) =
+      (mappingPathFiberConstHomeomorphPath x k q).symm := by
+  simp [constHomeomorphPath]
 
 end IncomingMappingPathFiber
 

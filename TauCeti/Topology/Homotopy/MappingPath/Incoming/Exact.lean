@@ -41,8 +41,8 @@ section Boundary
 
 variable (N : Type*) [Finite N]
 
-/-- The boundary of the mapping-path sequence, expressed in the incoming fibre based at
-the constant path at `e`. -/
+/-- The boundary of the mapping-path sequence in the incoming fibre based at the pair
+of the source point `e` and the constant path at `b`. -/
 noncomputable def incomingHomotopyFiberBoundary (a : HomotopyGroup (Option N) B b) :
     HomotopyGroup N (IncomingMappingPathFiber p.hom b)
       (IncomingMappingPathFiber.ofFiber p.hom b e) :=
@@ -53,7 +53,24 @@ noncomputable def incomingHomotopyFiberBoundary (a : HomotopyGroup (Option N) B 
 theorem incomingHomotopyFiberBoundary_eq_map (a : HomotopyGroup (Option N) B b) :
     incomingHomotopyFiberBoundary p e N a =
       HomotopyGroup.map ⟨incomingHomeomorph p.hom b, (incomingHomeomorph p.hom b).continuous⟩
-        (incomingHomeomorph_ofFiber p.hom b e) (homotopyFiberBoundary p e N a) := (rfl)
+        (incomingHomeomorph_ofFiber p.hom b e) (homotopyFiberBoundary p e N a) := by
+  unfold incomingHomotopyFiberBoundary
+  exact HomotopyGroup.homeomorphEquivOfEq_apply _ _ _
+
+/-- The incoming boundary commutes with the maps of a based commuting square, including
+when the fibre term has degree zero. -/
+theorem incomingHomotopyFiberBoundary_map {E' B' : TopCat.{u}} {p' : E' ⟶ B'} {f : E ⟶ E'}
+    {g : B ⟶ B'} (sq : CommSq f p p' g) {b' : B'} (hb : g b = b') {e' : p' ⁻¹' {b'}}
+    (he : f e.val = e'.val) (a : HomotopyGroup (Option N) B b) :
+    incomingHomotopyFiberBoundary p' e' N (HomotopyGroup.map g.hom hb a) =
+      HomotopyGroup.map (IncomingMappingPathFiber.map f.hom g.hom sq.hom_comp_eq.symm hb)
+        ((IncomingMappingPathFiber.map_ofFiber _ _ _ hb e).trans (congrArg _ (Subtype.ext he)))
+        (incomingHomotopyFiberBoundary p e N a) := by
+  rw [incomingHomotopyFiberBoundary_eq_map, incomingHomotopyFiberBoundary_eq_map,
+    homotopyFiberBoundary_map p e sq hb he]
+  simp only [HomotopyGroup.map_comp_apply]
+  exact HomotopyGroup.map_congr
+    (IncomingMappingPathFiber.map_comp_incomingHomeomorph _ _ _ _).symm _ _ _
 
 /-- The boundary preserves the distinguished class, including when the fibre term has
 degree zero. -/
@@ -147,16 +164,20 @@ section Exactness
 variable {N : Type*}
 
 /-- Reversal identifies the fibre projections on every homotopy group and on components. -/
-theorem map_incomingFiberProj_map (c : HomotopyGroup N (MappingPathFiber p.hom b)
-    (MappingPathFiber.ofFiber p.hom b e)) :
+theorem map_incomingFiberProj_map {q : MappingPathFiber p.hom b}
+    {r : IncomingMappingPathFiber p.hom b} (hr : incomingHomeomorph p.hom b q = r)
+    {x : E} (hx : MappingPathFiber.proj p.hom b q = x)
+    (c : HomotopyGroup N (MappingPathFiber p.hom b) q) :
     HomotopyGroup.map (IncomingMappingPathFiber.proj p.hom b)
-      (DFunLike.congr_fun (IncomingMappingPathFiber.proj_comp_ofFiber p.hom b) e)
+      ((congrArg (IncomingMappingPathFiber.proj p.hom b) hr).symm.trans
+        ((DFunLike.congr_fun (IncomingMappingPathFiber.proj_comp_incomingHomeomorph p.hom b)
+          q).trans hx))
       (HomotopyGroup.map ⟨incomingHomeomorph p.hom b, (incomingHomeomorph p.hom b).continuous⟩
-        (incomingHomeomorph_ofFiber p.hom b e) c) =
-    HomotopyGroup.map (MappingPathFiber.proj p.hom b)
-      (DFunLike.congr_fun (MappingPathFiber.proj_comp_ofFiber p.hom b) e) c := by
-  exact (HomotopyGroup.map_comp_apply _ _ _ _ c).trans (HomotopyGroup.map_congr
-    (IncomingMappingPathFiber.proj_comp_incomingHomeomorph p.hom b) _ _ c)
+        hr c) =
+    HomotopyGroup.map (MappingPathFiber.proj p.hom b) hx c := by
+  exact (HomotopyGroup.map_comp_apply _ _ (incomingHomeomorph p.hom b).toContinuousMap hr c).trans
+    (HomotopyGroup.map_congr (IncomingMappingPathFiber.proj_comp_incomingHomeomorph p.hom b)
+      _ hx c)
 
 variable [Finite N]
 
@@ -183,10 +204,14 @@ theorem mem_range_incomingHomotopyFiberBoundary_iff
   let rev := HomotopyGroup.homeomorphEquivOfEq (N := N) (incomingHomeomorph p.hom b)
     (incomingHomeomorph_ofFiber p.hom b e)
   obtain ⟨d, rfl⟩ := rev.surjective c
+  have hproj := map_incomingFiberProj_map p (x := e.val) (incomingHomeomorph_ofFiber p.hom b e)
+    (DFunLike.congr_fun (MappingPathFiber.proj_comp_ofFiber p.hom b) e) d
   refine (exists_congr fun a ↦ rev.injective.eq_iff).trans ?_
   exact (mem_range_homotopyFiberBoundary_iff p e).trans
     (congrArg (· = (⟦GenLoop.const⟧ : HomotopyGroup N E e.val))
-      (map_incomingFiberProj_map p e d).symm).to_iff
+      (by
+        simp only [rev, HomotopyGroup.homeomorphEquivOfEq_apply]
+        exact hproj.symm)).to_iff
 
 /-- Exactness at the source for the incoming fibre, in every degree including components. -/
 theorem mem_range_homotopyGroupMap_incomingFiberProj_iff {d : HomotopyGroup N E e.val} :
@@ -197,12 +222,17 @@ theorem mem_range_homotopyGroupMap_incomingFiberProj_iff {d : HomotopyGroup N E 
   rw [← mem_range_homotopyGroupMap_proj_iff p e]
   let rev := HomotopyGroup.homeomorphEquivOfEq (N := N) (incomingHomeomorph p.hom b)
     (incomingHomeomorph_ofFiber p.hom b e)
-  constructor
-  · rintro ⟨c, hc⟩
-    obtain ⟨a, rfl⟩ := rev.surjective c
-    exact ⟨a, (map_incomingFiberProj_map p e a).symm.trans hc⟩
-  · rintro ⟨a, ha⟩
-    exact ⟨rev a, (map_incomingFiberProj_map p e a).trans ha⟩
+  have hin : IncomingMappingPathFiber.proj p.hom b (IncomingMappingPathFiber.ofFiber p.hom b e) =
+      e.val := DFunLike.congr_fun (IncomingMappingPathFiber.proj_comp_ofFiber p.hom b) e
+  have hout : MappingPathFiber.proj p.hom b (MappingPathFiber.ofFiber p.hom b e) = e.val :=
+    DFunLike.congr_fun (MappingPathFiber.proj_comp_ofFiber p.hom b) e
+  rw [← rev.surjective.range_comp]
+  have hcomp : HomotopyGroup.map (IncomingMappingPathFiber.proj p.hom b) hin ∘ rev =
+      HomotopyGroup.map (MappingPathFiber.proj p.hom b) hout := by
+    funext a
+    simpa only [Function.comp_apply, rev, HomotopyGroup.homeomorphEquivOfEq_apply] using
+      map_incomingFiberProj_map p (incomingHomeomorph_ofFiber p.hom b e) hout a
+  exact iff_of_eq (congrArg (d ∈ range ·) hcomp)
 
 end Exactness
 
