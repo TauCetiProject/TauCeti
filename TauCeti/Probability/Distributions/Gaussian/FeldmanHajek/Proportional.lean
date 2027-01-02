@@ -40,7 +40,7 @@ Two cases of this are classical.
 * `ProbabilityTheory.IsGaussian.equivalent_iff_of_centeredCovariance_eq_smul`: the criterion for
   proportional covariances.
 * `ProbabilityTheory.IsGaussian.equivalent_map_add_iff`: shifts.
-* `ProbabilityTheory.IsGaussian.mutuallySingular_map_smul`: dilations by `c ≠ ±1`, without centring.
+* `MeasureTheory.Measure.mutuallySingular_map_smul`: dilations by `c ≠ ±1`, without centring.
 * `ProbabilityTheory.IsGaussian.equivalent_map_smul_iff`: dilations of a centred measure.
 
 ## References
@@ -167,7 +167,7 @@ private theorem sq_eq_one_of_equivalent_map_smul (μ : Measure H) [IsGaussian μ
 /-- **Dilations of a Gaussian measure.** A Gaussian measure on a separable real Hilbert space whose
 range of `C^{1/2}` is infinite-dimensional is mutually singular to its image under `x ↦ c x` for
 every `c ≠ ±1`. The measure need not be centred. -/
-theorem mutuallySingular_map_smul (μ : Measure H) [IsGaussian μ]
+theorem _root_.MeasureTheory.Measure.mutuallySingular_map_smul (μ : Measure H) [IsGaussian μ]
     (hdim : ¬ FiniteDimensional ℝ (centeredCovariance μ id).sqrtRange) {c : ℝ} (hc₁ : c ≠ 1)
     (hc₂ : c ≠ -1) : μ.map (c • ·) ⟂ₘ μ :=
   have : IsGaussian (μ.map (c • ·)) := TauCeti.Probability.isGaussian_map_smul c
@@ -177,13 +177,14 @@ theorem mutuallySingular_map_smul (μ : Measure H) [IsGaussian μ]
 /-- **Dilations of a centred Gaussian measure.** Let `μ` be a centred Gaussian measure on a
 separable real Hilbert space whose range of `C^{1/2}` is infinite-dimensional. Its image under
 `x ↦ c x` is equivalent to `μ` exactly when `c = 1` or `c = -1`, and mutually singular to `μ`
-otherwise. The singularity holds without centring, `mutuallySingular_map_smul`. -/
+otherwise. The singularity holds without centring,
+`MeasureTheory.Measure.mutuallySingular_map_smul`. -/
 theorem equivalent_map_smul_iff (μ : Measure H) [IsGaussian μ] (hμ : ∫ x, x ∂μ = 0)
     (hdim : ¬ FiniteDimensional ℝ (centeredCovariance μ id).sqrtRange) (c : ℝ) :
     ((μ.map (c • ·) ≪ μ ∧ μ ≪ μ.map (c • ·)) ↔ c = 1 ∨ c = -1) ∧
       (c ≠ 1 → c ≠ -1 → μ.map (c • ·) ⟂ₘ μ) := by
   refine ⟨⟨fun h ↦ sq_eq_one_iff.1 (sq_eq_one_of_equivalent_map_smul μ hdim h), ?_⟩,
-    mutuallySingular_map_smul μ hdim⟩
+    μ.mutuallySingular_map_smul hdim⟩
   rintro (rfl | rfl)
   · simp [Measure.AbsolutelyContinuous.rfl]
   · simp [map_neg_eq_self μ hμ, Measure.AbsolutelyContinuous.rfl]

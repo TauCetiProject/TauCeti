@@ -114,7 +114,7 @@ theorem finiteDimensional_sqrtRange_iff (C : E →L[𝕜] E) :
 /-- Scaling an operator by `a > 0` does not change the range of its square root. -/
 theorem sqrtRange_smul (C : E →L[𝕜] E) {a : ℝ} (ha : 0 < a) :
     (a • C).sqrtRange = C.sqrtRange := by
-  rw [sqrtRange_def, sqrtRange_def, cfc_sqrt_smul ha.le,
+  rw [sqrtRange_def, sqrtRange_def, TauCeti.cfc_sqrt_smul ha.le,
     ← algebraMap_smul 𝕜 √a, toLinearMap_smul]
   exact LinearMap.range_smul _ _ (by simpa using (Real.sqrt_pos.2 ha).ne')
 
