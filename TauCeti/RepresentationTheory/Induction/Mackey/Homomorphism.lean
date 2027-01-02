@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
 public import TauCeti.RepresentationTheory.Induction.Basic
-public import TauCeti.RepresentationTheory.Induction.Conjugate
 public import TauCeti.RepresentationTheory.Rep.DirectSum.Basic
 import Mathlib.Tactic.Group
 import TauCeti.RepresentationTheory.EquivariantExtension

@@ -145,6 +145,7 @@ theorem levelScalars_conj_smul
 
 variable (x U) in
 /-- **The scalars of `Γ_{x,U}` do not depend on `x`**: `Kˣ ∩ Γ_{x,U} = Kˣ ∩ U`. -/
+@[simp]
 theorem comap_unitsMap_algebraMap_levelArithmetic :
     (levelArithmetic x U).comap (Units.map (algebraMap K ℍ[K,a,b] : K →* _)) =
       (levelScalars U).comap (FiniteAdeleRing.unitEmbedding R K) := by

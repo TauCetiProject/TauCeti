@@ -105,6 +105,7 @@ theorem mem_levelArithmetic_iff {x : FiniteAdelicPoints R K H}
   MonoidHom.mem_mackeyComap_iff
 
 /-- At `x = 1`, `Γ_{1,U}` is the preimage of `U` under the rational diagonal. -/
+@[simp]
 theorem levelArithmetic_one (U : Subgroup (FiniteAdelicPoints R K H)) :
     levelArithmetic 1 U = U.comap (finiteDiagonal R K H) :=
   MonoidHom.mackeyComap_one ..

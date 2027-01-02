@@ -651,6 +651,7 @@ theorem map_mackeyComap : (mackeyComap f s H).map f = TauCeti.mackeySubgroup s H
 
 variable (f H) in
 /-- At `s = 1` the preimage of `sHs⁻¹` is that of `H`. -/
+@[simp]
 theorem mackeyComap_one : mackeyComap f 1 H = H.comap f := by
   ext; simp
 
