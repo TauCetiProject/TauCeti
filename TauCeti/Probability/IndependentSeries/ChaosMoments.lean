@@ -5,31 +5,26 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Analysis.Normed.Module.GaussianSum.CentralLimit
 public import TauCeti.MeasureTheory.Function.LpSeminorm.Moment.Transfer
 public import TauCeti.Probability.IndependentSeries.PartialSum
-public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.RandomSums.Realization
 import TauCeti.MeasureTheory.Function.LpSeminorm.BoundedFamily
-import TauCeti.Probability.Distributions.Rademacher.Realization
 
 /-!
-# Moment convergence of sign and Gaussian series
+# Moment convergence of random series
 
-For a series with deterministic vector coefficients and independent real signs or
-standard real Gaussians, convergence in one positive finite moment implies convergence
-in every positive finite moment, and the limit belongs to each corresponding `Lᵖ` space.
-The limit is specified in advance; completeness and separability of the normed target
-are unnecessary. Real scalars can also act on a complex normed space.
+This file gives criteria for the partial sums of a random series in a normed space to converge in
+a moment to a random vector `S`. The limit `S` is specified in advance; completeness and
+separability of the space are unnecessary, and no measurability of `S` is assumed.
 
-The finite Kahane comparisons control every interval sum. Passing to the limit in the
-terminal index gives convergence of the remaining tails in every moment. A general
-criterion, with a comparison on the sums over intervals, isolates this step for other
-coefficient laws.
+A comparison of two moments, uniform over the sums over intervals, transfers convergence from one
+moment to the other: passing to the limit in the terminal index gives convergence of the remaining
+tails. If the comparison goes from a smaller to a larger moment, convergence in measure suffices:
+it already implies convergence in the smaller moment.
 
-If the comparison goes from a smaller to a larger moment, convergence in measure suffices:
-it already implies convergence in the smaller moment. The four equivalent modes of convergence
-for unit and standard Gaussian coefficient laws are in
+For independent coefficients `aᵢ` with a common law and deterministic vectors `xᵢ`, a moment
+multiplier `TauCeti.MomentBound` of the law supplies the comparison for the series `∑ i, aᵢ xᵢ`.
+The four equivalent modes of convergence for unit and standard Gaussian coefficient laws are in
 `TauCeti.Probability.IndependentSeries.ChaosMoments.Equivalence`.
 
 ## References
@@ -40,7 +35,7 @@ for unit and standard Gaussian coefficient laws are in
 
 public section
 
-open MeasureTheory ProbabilityTheory Filter
+open MeasureTheory Filter
 open TauCeti.Probability (partialSum partialSum_apply aestronglyMeasurable_partialSum)
 open scoped ENNReal NNReal Topology
 
@@ -100,8 +95,6 @@ end TauCeti.Probability
 
 namespace ProbabilityTheory.iIndepFun
 
-section MomentBound
-
 variable {Ω 𝕜 E : Type*} [MeasurableSpace Ω] [RCLike 𝕜] [MeasurableSpace 𝕜]
   [BorelSpace 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {μ : Measure Ω} {ν : Measure 𝕜} {a : ℕ → Ω → 𝕜} {S : Ω → E}
@@ -140,62 +133,5 @@ theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_momentBound_of_tendstoInMeas
     fun n m ↦ hi.eLpNorm_finsetSum_smul_le_of_momentBound ha hb x (Finset.Ico n m)
   simpa only [Function.comp_def, ContinuousLinearMap.toSpanSingleton_apply] using
     (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).comp_memLp' ((ha i).memLp hm)
-
-end MomentBound
-
-variable {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {μ : Measure Ω} {a : ℕ → Ω → ℝ} {S : Ω → E} {p q : ℝ}
-
-/-- A real-sign series converging in one positive finite moment converges in every
-positive finite moment, with its specified limit in the corresponding `Lᵖ` space.
-This includes quasi-norm exponents below one and incomplete target spaces. -/
-theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_hasLaw_rademacherMeasure
-    (hi : iIndepFun a μ) (ha : ∀ i, HasLaw (a i) TauCeti.Probability.rademacherMeasure μ)
-    (x : ℕ → E) (hp : 0 < p) (hq : 0 < q)
-    (h : Tendsto (fun n ↦ eLpNorm
-      (partialSum (fun i ω ↦ a i ω • x i) n - S) (.ofReal p) μ) atTop (𝓝 0)) :
-    MemLp S (.ofReal q) μ ∧ Tendsto (fun n ↦ eLpNorm
-      (partialSum (fun i ω ↦ a i ω • x i) n - S) (.ofReal q) μ) atTop (𝓝 0) := by
-  classical
-  have hZ (i : ℕ) : MemLp (fun ω ↦ a i ω • x i) (.ofReal q) μ := by
-    simpa only [Function.comp_def, ContinuousLinearMap.toSpanSingleton_apply] using
-      (ContinuousLinearMap.toSpanSingleton ℝ (x i)).comp_memLp'
-        ((ha i).memLp_rademacherMeasure (.ofReal q))
-  apply TauCeti.Probability.memLp_and_tendsto_eLpNorm_partialSum_sub_of_finsetSum_le_mul
-    hZ (ENNReal.ofReal_pos.mpr hp).ne' (ENNReal.ofReal_pos.mpr hq).ne'
-    (TauCeti.kahaneConst p q) (fun n m ↦ ?_) h
-  generalize Finset.Ico n m = s
-  have he (r : ℝ) (hr : 0 < r) :
-      eLpNorm (fun ω ↦ ∑ i ∈ s, a i ω • x i) (.ofReal r) μ =
-        ENNReal.ofReal (TauCeti.rademacherMoment r (fun i : s ↦ x i)) := by
-    simpa only [← Finset.sum_coe_sort s, Finset.restrict_def] using
-      (hi.restrict s).eLpNorm_sum_smul_eq_ofReal_rademacherMoment
-        (fun i ↦ ha i) hr (fun i ↦ x i)
-  rw [he q hq, he p hp, ← ENNReal.ofReal_coe_nnreal,
-    ← ENNReal.ofReal_mul (NNReal.coe_nonneg _)]
-  exact ENNReal.ofReal_le_ofReal
-    (TauCeti.rademacherMoment_le_kahaneConst_mul hp hq (fun i : s ↦ x i))
-
-/-- A standard real Gaussian series converging in one positive finite moment converges
-in every positive finite moment, and its limit has all those moments. The vector space
-may be incomplete, and real coefficients may act on a complex normed space. -/
-theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_hasLaw_gaussianReal
-    (hi : iIndepFun a μ) (ha : ∀ i, HasLaw (a i) (gaussianReal 0 1) μ)
-    (x : ℕ → E) (hp : 0 < p) (hq : 0 < q)
-    (h : Tendsto (fun n ↦ eLpNorm
-      (partialSum (fun i ω ↦ a i ω • x i) n - S) (.ofReal p) μ) atTop (𝓝 0)) :
-    MemLp S (.ofReal q) μ ∧ Tendsto (fun n ↦ eLpNorm
-      (partialSum (fun i ω ↦ a i ω • x i) n - S) (.ofReal q) μ) atTop (𝓝 0) := by
-  have hZ (i : ℕ) : MemLp (fun ω ↦ a i ω • x i) (.ofReal q) μ := by
-    simpa only [Function.comp_def, ContinuousLinearMap.toSpanSingleton_apply] using
-      (ContinuousLinearMap.toSpanSingleton ℝ (x i)).comp_memLp'
-        ((ha i).memLp (memLp_id_gaussianReal' (.ofReal q) ENNReal.ofReal_ne_top))
-  apply TauCeti.Probability.memLp_and_tendsto_eLpNorm_partialSum_sub_of_finsetSum_le_mul
-    hZ (ENNReal.ofReal_pos.mpr hp).ne' (ENNReal.ofReal_pos.mpr hq).ne'
-    (TauCeti.kahaneConst p q) (fun n m ↦ ?_) h
-  generalize Finset.Ico n m = s
-  simpa only [← Finset.sum_coe_sort s, Finset.restrict_def] using
-    (hi.restrict s).eLpNorm_sum_smul_gaussianReal_le_kahaneConst_mul
-      (fun i ↦ ha i) hp (fun i ↦ x i)
 
 end ProbabilityTheory.iIndepFun

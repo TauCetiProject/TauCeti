@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.IndependentSeries.ChaosMoments
+public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.IndependentSeries.UnitExpSquare
+import TauCeti.Probability.IndependentSeries.ChaosMoments.Equivalence
 import TauCeti.Probability.RandomSums.MomentBound.Rademacher
 
 /-!
@@ -47,10 +48,11 @@ theorem integrable_exp_mul_norm_sq_of_hasLaw_rademacherMeasure_of_tendsto_eLpNor
       (partialSum (fun i ω ↦ a i ω • x i) n - S) (.ofReal p) μ) atTop (𝓝 0)) (δ : ℝ) :
     Integrable (fun ω ↦ Real.exp (δ * ‖S ω‖ ^ 2)) μ := by
   obtain ⟨-, h2⟩ :=
-    hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_hasLaw_rademacherMeasure ha x hp two_pos h
+    hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_isUnitLaw_or_isStandardGaussianLaw ha
+      (.inl Measure.isUnitLaw_rademacherMeasure) (ENNReal.ofReal_pos.2 hp).ne' h two_ne_zero
+      ENNReal.ofNat_ne_top
   refine hi.integrable_exp_mul_norm_sq_of_momentBound_of_tendsto_eLpNorm_partialSum_sub ha
-    (HasLaw.id.memLp_rademacherMeasure ∞) 1 (fun q hq ↦ ?_) x
-    (by simpa only [ENNReal.ofReal_ofNat] using h2) δ
+    (HasLaw.id.memLp_rademacherMeasure ∞) 1 (fun q hq ↦ ?_) x h2 δ
   have hb := TauCeti.momentBound_rademacherMeasure_sqrt (E := E) one_lt_two hq
   rw [ENNReal.ofReal_ofNat, show (2 : ℝ) - 1 = 1 by norm_num, div_one] at hb
   rwa [one_mul]

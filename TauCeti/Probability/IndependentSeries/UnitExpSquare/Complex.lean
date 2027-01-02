@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.IndependentSeries.ChaosMoments.Complex
 public import TauCeti.Probability.IndependentSeries.UnitExpSquare
+public import TauCeti.Probability.RandomSums.CoefficientLaw
+import TauCeti.Probability.IndependentSeries.ChaosMoments.Equivalence
+import TauCeti.Probability.RandomSums.MomentBound.Complex
 
 /-!
 # Exponential square integrability of phase series
@@ -55,9 +57,9 @@ theorem integrable_exp_mul_norm_sq_of_isUnitLaw_of_tendsto_eLpNorm_partialSum_su
   have : IsProbabilityMeasure ν := (ha 0).isProbabilityMeasure_iff.1 inferInstance
   obtain ⟨-, h2⟩ :=
     hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_isUnitLaw_or_isStandardGaussianLaw ha
-      (.inl hν) x hp two_pos h
+      (.inl hν) (ENNReal.ofReal_pos.2 hp).ne' h two_ne_zero ENNReal.ofNat_ne_top
   refine hi.integrable_exp_mul_norm_sq_of_momentBound_of_tendsto_eLpNorm_partialSum_sub ha
-    hν.memLp_id_top 1 (fun q hq ↦ ?_) x (by simpa only [ENNReal.ofReal_ofNat] using h2) δ
+    hν.memLp_id_top 1 (fun q hq ↦ ?_) x h2 δ
   have hb := TauCeti.momentBound_sqrt_div_of_isUnitLaw_or_isStandardGaussianLaw (E := E)
     (.inl hν) two_pos hq
   rw [ENNReal.ofReal_ofNat] at hb

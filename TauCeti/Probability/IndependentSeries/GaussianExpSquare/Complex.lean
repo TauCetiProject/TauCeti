@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.IndependentSeries.ChaosMoments.Complex
 public import TauCeti.Probability.IndependentSeries.GaussianExpSquare
 import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Algebra.BigOperators.Finset.Range
@@ -16,6 +15,7 @@ import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Modulus
 import TauCeti.Probability.Distributions.Gaussian.Series
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Independence.Basic
+import TauCeti.Probability.IndependentSeries.ChaosMoments.Equivalence
 import TauCeti.Topology.Algebra.InfiniteSum.Constructions
 
 /-!
@@ -174,8 +174,8 @@ private theorem tendsto_eLpNorm_partialSum_realCoeff_sub (hi : iIndepFun a μ)
       (partialSum (fun j ω ↦ realCoeff a j ω • realVec x j) m - S) 2 μ) atTop (𝓝 0) := by
   obtain ⟨hS2, hconv⟩ :=
     hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_isUnitLaw_or_isStandardGaussianLaw ha
-      (Or.inr Measure.isStandardGaussianLaw_properComplexGaussianScalar) x hr two_pos hS
-  rw [ENNReal.ofReal_ofNat] at hS2 hconv
+      (Or.inr Measure.isStandardGaussianLaw_properComplexGaussianScalar)
+      (ENNReal.ofReal_pos.2 hr).ne' hS two_ne_zero ENNReal.ofNat_ne_top
   refine ⟨hS2, ?_⟩
   set A := partialSum (fun i ω ↦ a i ω • x i)
   set G := partialSum (fun j ω ↦ realCoeff a j ω • realVec x j)

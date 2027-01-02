@@ -38,6 +38,9 @@ In the namespace `ProbabilityTheory.iIndepFun`:
 
 * convergence in probability implies convergence in every positive finite moment:
 `memLp_and_tendsto_eLpNorm_partialSum_sub_of_isUnitLaw_or_isStandardGaussianLaw_of_tendstoInMeasure`
+* convergence in one moment of positive order, finite or infinite, implies convergence in every
+  positive finite moment:
+  `memLp_and_tendsto_eLpNorm_partialSum_sub_of_isUnitLaw_or_isStandardGaussianLaw`
 * `tfae_tendsto_partialSum_of_isUnitLaw_or_isStandardGaussianLaw`: the four equivalent conditions.
 
 ## Implementation notes
@@ -94,6 +97,20 @@ theorem
       (fun _ ↦ bot_le) fun _ ↦ eLpNorm_le_eLpNorm_of_exponent_le hpr⟩
   · exact hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_isStandardGaussianLaw ha hν h
       (pos_iff_ne_zero.2 hp) hp'
+
+/-- **From convergence in one moment to convergence in every moment.** Let the coefficients `aᵢ`
+be independent with a common law over `ℝ` or `ℂ` that is a unit law or a standard Gaussian law. If
+the partial sums of `∑ i, aᵢ xᵢ` converge to `S` in `Lᵖ` for some `0 < p ≤ ∞`, then for every
+`0 < q < ∞` the limit `S` belongs to `Lᵠ` and the partial sums converge to it in `Lᵠ`. -/
+theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_isUnitLaw_or_isStandardGaussianLaw
+    (hi : iIndepFun a μ) (ha : ∀ i, HasLaw (a i) ν μ) (hν : ν.IsUnitLaw ∨ ν.IsStandardGaussianLaw)
+    {p q : ℝ≥0∞} (hp : p ≠ 0) (h : Tendsto
+      (fun n ↦ eLpNorm (partialSum (fun i ω ↦ a i ω • x i) n - S) p μ) atTop (𝓝 0))
+    (hq : q ≠ 0) (hq' : q ≠ ∞) :
+    MemLp S q μ ∧ Tendsto
+      (fun n ↦ eLpNorm (partialSum (fun i ω ↦ a i ω • x i) n - S) q μ) atTop (𝓝 0) :=
+  memLp_and_tendsto_eLpNorm_partialSum_sub_of_isUnitLaw_or_isStandardGaussianLaw_of_tendstoInMeasure
+    hi ha hν (tendstoInMeasure_of_tendsto_eLpNorm hp h) hq hq'
 
 /-- **Modes of convergence of a sign, phase or Gaussian series.** Let the coefficients `aᵢ` be
 independent with a common law over `ℝ` or `ℂ` that is a unit law or a standard Gaussian law. For
