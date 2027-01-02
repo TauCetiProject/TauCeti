@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InvariantLine
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
 public import TauCeti.RepresentationTheory.OfGL
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 import TauCeti.LinearAlgebra.Matrix.Spanning
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Span
 import TauCeti.RepresentationTheory.Irreducible
@@ -234,21 +234,17 @@ theorem HasInvariantLine.exists_isDiag_conj
       Submodule.disjoint_def.1 hc.disjoint _ (ha ▸ W.toSubmodule.smul_mem a hv) hv'
   let i := Fintype.equivFinOfCardEq hn
   let b := (basisOfLinearIndependentOfCardEqFinrank hli (by simp [hn])).reindex i.symm
-  let e := Pi.basisFun K n
-  refine ⟨⟨e.toMatrix b, b.toMatrix e, e.toMatrix_mul_toMatrix_flip b,
-    b.toMatrix_mul_toMatrix_flip e⟩, fun x ↦ ?_⟩
-  obtain ⟨c, hc⟩ := hvs ⟨_, W.apply_mem_toSubmodule x hv⟩
-  obtain ⟨c', hc'⟩ := hvs' ⟨_, W'.apply_mem_toSubmodule x hv'⟩
-  have hx : (ρ x).val = LinearMap.toMatrix e e (Representation.ofGL ρ x) := by
-    rw [LinearMap.toMatrix_eq_toMatrix', Representation.toMatrix'_ofGL_apply]
-  rw [Units.val_mul, Units.val_mul, Units.inv_mk, hx,
-    basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix,
-    (b.toMatrix_eq_diagonal_iff b _ (![c, c'] ∘ i)).2 fun j ↦ ?_]
-  · exact isDiag_diagonal _
-  · obtain ⟨j, rfl⟩ := i.symm.surjective j
+  refine ⟨(Pi.basisFun K n).toGL ((Pi.basisFun K n).equiv b (.refl n)), fun x k j hkj ↦ ?_⟩
+  obtain ⟨a, ha⟩ : ∃ a : K, (ρ x).val *ᵥ b j = a • b j := by
+    obtain ⟨c, hc⟩ := hvs ⟨_, W.apply_mem_toSubmodule x hv⟩
+    obtain ⟨c', hc'⟩ := hvs' ⟨_, W'.apply_mem_toSubmodule x hv'⟩
+    obtain ⟨j, rfl⟩ := i.symm.surjective j
     fin_cases j
-    · simpa [b] using (congrArg Subtype.val hc).symm
-    · simpa [b] using (congrArg Subtype.val hc').symm
+    · exact ⟨c, by simpa [b] using (congrArg Subtype.val hc).symm⟩
+    · exact ⟨c', by simpa [b] using (congrArg Subtype.val hc').symm⟩
+  have h := b.conj_toGL_equiv_apply (ρ x) k j
+  rw [MulAut.conj_apply, inv_inv] at h
+  rw [h, ha, map_smul, smul_apply, b.repr_self, Finsupp.single_eq_of_ne hkj, smul_zero]
 
 end Field
 
