@@ -28,8 +28,8 @@ contragredient, giving ordinary linear duality when `k` is self-injective, for e
 The comparison uses Mathlib's inhomogeneous chain and cochain complexes,
 `Rep.sum_inhomogeneousCochains_d_eq_sum_inhomogeneousChains_d` for their adjointness, and the
 Kronecker map `TauCeti.ChainComplex.kronecker`, which is bijective for injective targets.
-It is natural under change of coefficients and group isomorphisms, with the contragredient
-map on the dual coefficient modules.
+It is natural under postcomposition in the target module and under group isomorphisms
+with transpose morphisms of representations.
 
 ## Main results
 
@@ -38,6 +38,7 @@ map on the dual coefficient modules.
 * `tateCohomologyDualEquiv`: the linear equivalence given by that pairing for injective targets.
 * `tateCohomologyKronecker_map`: naturality of the cohomology pairing under transpose
   morphisms and inverse group isomorphisms.
+* `tateCohomologyKronecker_coefficient_naturality`: naturality in the target module.
 -/
 
 public noncomputable section
@@ -418,6 +419,87 @@ theorem tateCohomologyKronecker_map (i j : ℤ) (h : i + j = -1)
   rw [tateComplexDualEquiv_cochainsMap M V N e a b hab, ModuleCat.comp_apply]
 
 end Naturality
+
+section CoefficientNaturality
+
+variable {V' : Type u} [AddCommGroup V'] [Module k V']
+
+/-- In complementary degrees, changing the target module of the contragredient by a linear map
+postcomposes the Tate complex pairing with that map. -/
+theorem tateComplexDualEquiv_coefficient_naturality (g : V →ₗ[k] V') (i j : ℤ)
+    (h : i + j = -1)
+    (f : (tateComplex (Rep.of (M.ρ.linHom (Representation.trivial k G V)))).X i) :
+    tateComplexDualEquiv M V' i j h
+        ((tateComplex.map ((Rep.ihom M).map
+          ((Rep.trivialFunctor k G).map (ModuleCat.ofHom g)))).f i f) =
+      tateComplexDualEquiv M V i j h f ≫ ModuleCat.ofHom g := by
+  classical
+  let b : Rep.of (M.ρ.linHom (Representation.trivial k G V)) ⟶
+      Rep.res ((MulEquiv.refl G : G ≃* G) : G →* G)
+        (Rep.of (M.ρ.linHom (Representation.trivial k G V'))) :=
+    (Rep.ihom M).map ((Rep.trivialFunctor k G).map (ModuleCat.ofHom g))
+  -- Read the internal-hom map in the coefficient presentation of the pairing.
+  change tateComplexDualEquiv M V' i j h ((tateComplex.map b).f i f) = _
+  rw [← TauCeti.TateCohomology.cochainsMap_refl b]
+  obtain rfl := eq_tateDualDegree h
+  cases i with
+  | ofNat n =>
+    -- Present the reflected degree in the form used by the singleton evaluation lemma.
+    change tateComplexDualEquiv M V' (n : ℤ) (-(n + 1 : ℤ)) (by omega)
+        ((_root_.TateCohomology.cochainsMap (MulEquiv.refl G) b).f (n : ℤ) f) =
+      tateComplexDualEquiv M V (n : ℤ) (-(n + 1 : ℤ)) (by omega) f ≫ ModuleCat.ofHom g
+    apply ModuleCat.hom_ext
+    apply Finsupp.lhom_ext'
+    intro a
+    ext x
+    simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, ModuleCat.hom_comp]
+    rw [tateComplexDualEquiv_ofNat_single M V' n, tateComplexDualEquiv_ofNat_single M V n]
+    exact congrArg (fun ℓ : M →ₗ[k] V' ↦ ℓ x)
+      (TauCeti.TateCohomology.cochainsMap_f_ofNat_apply (e := MulEquiv.refl G) b n f a)
+  | negSucc n =>
+    -- Present the negative degree in the form used by the chain component formula.
+    change tateComplexDualEquiv M V' (-(n + 1 : ℤ)) (n : ℤ) (by omega)
+        ((_root_.TateCohomology.cochainsMap (MulEquiv.refl G) b).f (-(n + 1 : ℤ)) f) =
+      tateComplexDualEquiv M V (-(n + 1 : ℤ)) (n : ℤ) (by omega) f ≫ ModuleCat.ofHom g
+    induction f using Finsupp.induction_linear with
+    | zero => simp
+    | add f f' hf hf' => rw [map_add, map_add, hf, hf', map_add, Preadditive.add_comp]
+    | single a φ =>
+      apply ModuleCat.hom_ext
+      ext x
+      simp only [LinearMap.comp_apply, ModuleCat.hom_comp]
+      rw [TauCeti.TateCohomology.cochainsMap_f_negSucc (e := MulEquiv.refl G) b,
+        groupHomology.chainsMap_f_single, tateComplexDualEquiv_negSucc_single M V' n,
+        tateComplexDualEquiv_negSucc_single M V n]
+      -- At the identity group isomorphism, the singleton keeps its index and b postcomposes φ.
+      rfl
+
+/-- Applying a linear map to the target of the Tate pairing agrees with the pairing after
+changing the target of the contragredient representation by that map. -/
+theorem tateCohomologyKronecker_coefficient_naturality (g : V →ₗ[k] V') (i j : ℤ)
+    (h : i + j = -1)
+    (φ : tateCohomology (Rep.of (M.ρ.linHom (Representation.trivial k G V))) i)
+    (x : tateCohomology M j) :
+    tateCohomologyKronecker M V' i j h
+        ((tateCohomologyFunctor i).map
+          ((Rep.ihom M).map ((Rep.trivialFunctor k G).map (ModuleCat.ofHom g))) φ) x =
+      g (tateCohomologyKronecker M V i j h φ x) := by
+  let C := tateComplex (Rep.of (M.ρ.linHom (Representation.trivial k G V)))
+  let α : C ⟶ tateComplex (Rep.of (M.ρ.linHom (Representation.trivial k G V'))) :=
+    tateComplex.map ((Rep.ihom M).map ((Rep.trivialFunctor k G).map (ModuleCat.ofHom g)))
+  obtain ⟨f, rfl⟩ := C.moduleCat_homologyπ_surjective i φ
+  obtain ⟨z, rfl⟩ := (tateComplex M).moduleCat_homologyπ_surjective j x
+  -- The Tate functor acts by the homology map of the coefficient cochain map.
+  change tateCohomologyKronecker M V' i j h (homologyMap α i (C.homologyπ i f))
+    ((tateComplex M).homologyπ j z) = _
+  simp only [C, moduleCat_homologyMap_homologyπ, tateCohomologyKronecker_homologyπ,
+    moduleCat_iCycles_cyclesMap_apply]
+  -- Use the coefficient map defining α in the complex-level naturality formula.
+  exact ConcreteCategory.congr_hom
+    (tateComplexDualEquiv_coefficient_naturality M V g i j h (C.iCycles i f))
+    ((tateComplex M).iCycles j z)
+
+end CoefficientNaturality
 
 /-- Under the ordinary Tate cohomology functors, pulling back a class along a transpose
 is dual to pushing forward along the original morphism. -/
