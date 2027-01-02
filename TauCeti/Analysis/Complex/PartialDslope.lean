@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Calculus.DSlope
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.Complex.PartialDeriv
-import Mathlib.Analysis.Calculus.Deriv.Pi
 import Mathlib.Analysis.Complex.Schwarz
 import TauCeti.Analysis.Calculus.DSlope.Analytic
 import TauCeti.Analysis.Calculus.DSlope.Basic

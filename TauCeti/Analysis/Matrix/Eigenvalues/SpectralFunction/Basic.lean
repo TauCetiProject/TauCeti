@@ -79,9 +79,10 @@ for a unitary `U` diagonalizing `A`, so `f` is the spectral function composed wi
   clusters, extended by zero, jump only at spectral gaps.
 * `Matrix.hasFDerivAt_sum_mul_eigenvalues₀`: a weighted sum of sorted eigenvalues whose weights
   are constant on eigenvalue clusters is differentiable.
-* `Matrix.hasFDerivAt_spectralFunction`, `Matrix.fderiv_spectralFunction_apply`: the derivative of
-  `x ↦ f(λ(M x))` for `f` differentiable at `λ(M x₀)` and invariant under permutations of the
-  coordinates near it.
+* `Matrix.hasFDerivAt_spectralFunction`: the derivative of `x ↦ f(λ(M x))` for `f` differentiable
+  at `λ(M x₀)` and invariant under permutations of the coordinates near it.
+* `Matrix.fderiv_spectralFunction_apply`: the gradient formula for that derivative, for a symmetric
+  `f` differentiable at `λ(M x₀)`.
 * `Matrix.conjDiagonalSelfAdjoint`, `Matrix.eigenvalues₀_conjDiagonalSelfAdjoint`: the real-linear
   map `μ ↦ U diag(μ) U*` into the Hermitian matrices, whose sorted eigenvalues for a unitary `U`
   are a rearrangement of `μ`.
@@ -251,9 +252,10 @@ theorem hasFDerivAt_spectralFunction (hM : ∀ x, (M x).IsHermitian)
   rw [add_zero] at hsum
   exact hsum.congr_of_eventuallyEq (Eventually.of_forall fun x ↦ (add_sub_cancel _ _).symm)
 
-/-- **Lewis's theorem**, the gradient formula. The derivative at `x₀` in the direction `v` of
-`x ↦ f(λ(M x))` is `∑ⱼ ∂ⱼ f(λ(M x₀)) Re ⟪uⱼ, (DM (x₀) v) uⱼ⟫` for any orthonormal eigenbasis
-`(uⱼ)` of `M x₀` ordered as its eigenvalues. -/
+/-- **Lewis's theorem**, the gradient formula. Let `f` be a symmetric function, that is, invariant
+under every permutation of the coordinates, differentiable at `λ(M x₀)`. The derivative at `x₀` in
+the direction `v` of `x ↦ f(λ(M x))` is `∑ⱼ ∂ⱼ f(λ(M x₀)) Re ⟪uⱼ, (DM (x₀) v) uⱼ⟫` for any
+orthonormal eigenbasis `(uⱼ)` of `M x₀` ordered as its eigenvalues. -/
 theorem fderiv_spectralFunction_apply (hM : ∀ x, (M x).IsHermitian)
     (hMd : ∀ a b, DifferentiableAt ℝ (fun x ↦ M x a b) x₀)
     {f : (Fin (Fintype.card n) → ℝ) → ℝ}
