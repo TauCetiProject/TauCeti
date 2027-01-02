@@ -43,6 +43,10 @@ subtype-topology API for continuous maps on and into subtypes.
   and symmetry of the fibre product.
 * `Homeomorph.pullbackId`: the fibre product of a continuous map `φ : X → Y` with the identity of
   `Y` is `X`.
+* `Homeomorph.pullbackProdFst`: the fibre product of `f : Y → B` with the projection `B × F → B`
+  is `Y × F`.
+* `Homeomorph.pullbackComp`: the fibre product along a composite `f ∘ g` is the fibre product of
+  `g` with the projection of the fibre product along `f`.
 * `ContinuousMap.mapPullbackFst`: the map `X₁ ×_Y Z → X₂ ×_Y Z`, `(x, z) ↦ (g x, z)`, induced
   by a map `g` of first factors over `Y`, the first-factor counterpart of
   `ContinuousMap.mapPullbackSnd`.
@@ -293,6 +297,106 @@ theorem Homeomorph.pullbackId_apply [TopologicalSpace Y] (φ : C(X, Y))
 
 theorem Homeomorph.coe_pullbackId_symm_apply [TopologicalSpace Y] (φ : C(X, Y)) (x : X) :
     ((Homeomorph.pullbackId φ).symm x).val = (x, φ x) := (rfl)
+
+section PullbackProdFst
+
+variable {B C W : Type*} [TopologicalSpace B] [TopologicalSpace C] [TopologicalSpace W]
+  (f : C(C, B))
+
+/-- The fibre product of `f` with the first projection of `B × W` is `C × W`. -/
+def Homeomorph.pullbackProdFst : (⇑f).Pullback (Prod.fst : B × W → B) ≃ₜ C × W where
+  toFun x := (x.fst, x.snd.2)
+  invFun y := ⟨(y.1, (f y.1, y.2)), rfl⟩
+  left_inv x := Subtype.ext (Prod.ext rfl (Prod.ext x.property rfl))
+  right_inv _ := rfl
+  continuous_toFun := Function.Pullback.continuous_fst.prodMk
+    (continuous_snd.comp Function.Pullback.continuous_snd)
+  continuous_invFun := Continuous.subtype_mk (by fun_prop) _
+
+@[simp]
+theorem Homeomorph.pullbackProdFst_apply (x : (⇑f).Pullback (Prod.fst : B × W → B)) :
+    Homeomorph.pullbackProdFst f x = (x.fst, x.snd.2) :=
+  (rfl)
+
+@[simp]
+theorem Homeomorph.pullbackProdFst_symm_apply_val (y : C × W) :
+    ((Homeomorph.pullbackProdFst f).symm y).val = (y.1, (f y.1, y.2)) :=
+  (rfl)
+
+@[simp]
+theorem Homeomorph.pullbackProdFst_symm_apply_fst (y : C × W) :
+    ((Homeomorph.pullbackProdFst f).symm y).fst = y.1 :=
+  (rfl)
+
+@[simp]
+theorem Homeomorph.pullbackProdFst_symm_apply_snd (y : C × W) :
+    ((Homeomorph.pullbackProdFst f).symm y).snd = (f y.1, y.2) :=
+  (rfl)
+
+end PullbackProdFst
+
+section PullbackComp
+
+variable {B C D W : Type*} [TopologicalSpace C] [TopologicalSpace D] [TopologicalSpace W]
+  (f : C → B) (g : C(D, C)) (p : W → B)
+
+/-- Pulling back along a composite is pulling back twice: the fibre product of `f ∘ g` and `p` is
+the fibre product of `g` with the projection of the fibre product of `f` and `p`. -/
+def Homeomorph.pullbackComp :
+    (f ∘ g).Pullback p ≃ₜ (⇑g).Pullback (ContinuousMap.pullbackFst f p) where
+  toFun x := ⟨(x.fst, ⟨(g x.fst, x.snd), x.property⟩),
+    (congrFun (ContinuousMap.coe_pullbackFst f p) ⟨(g x.fst, x.snd), x.property⟩).symm⟩
+  invFun y := ⟨(y.fst, y.snd.snd),
+    (congrArg f (y.property.trans (congrFun (ContinuousMap.coe_pullbackFst f p) y.snd))).trans
+      y.snd.property⟩
+  left_inv _ := rfl
+  right_inv y := Subtype.ext (Prod.ext rfl (Subtype.ext
+    (Prod.ext (y.property.trans (congrFun (ContinuousMap.coe_pullbackFst f p) y.snd)) rfl)))
+  continuous_toFun := Continuous.subtype_mk (Function.Pullback.continuous_fst.prodMk
+    (Continuous.subtype_mk ((g.continuous.comp Function.Pullback.continuous_fst).prodMk
+      Function.Pullback.continuous_snd) _)) _
+  continuous_invFun := Continuous.subtype_mk (Function.Pullback.continuous_fst.prodMk
+    (Function.Pullback.continuous_snd.comp Function.Pullback.continuous_snd)) _
+
+@[simp]
+theorem Homeomorph.pullbackComp_apply_fst (x : (f ∘ g).Pullback p) :
+    (Homeomorph.pullbackComp f g p x).fst = x.fst :=
+  (rfl)
+
+@[simp]
+theorem Homeomorph.pullbackComp_apply_snd_val (x : (f ∘ g).Pullback p) :
+    (Homeomorph.pullbackComp f g p x).snd.val = (g x.fst, x.snd) :=
+  (rfl)
+
+@[simp]
+theorem Homeomorph.pullbackComp_symm_apply_val
+    (y : (⇑g).Pullback (ContinuousMap.pullbackFst f p)) :
+    ((Homeomorph.pullbackComp f g p).symm y).val = (y.fst, y.snd.snd) :=
+  (rfl)
+
+@[simp]
+theorem Homeomorph.pullbackComp_apply_snd_fst (x : (f ∘ g).Pullback p) :
+    (Homeomorph.pullbackComp f g p x).snd.fst = g x.fst :=
+  (rfl)
+
+@[simp]
+theorem Homeomorph.pullbackComp_apply_snd_snd (x : (f ∘ g).Pullback p) :
+    (Homeomorph.pullbackComp f g p x).snd.snd = x.snd :=
+  (rfl)
+
+@[simp]
+theorem Homeomorph.pullbackComp_symm_apply_fst
+    (y : (⇑g).Pullback (ContinuousMap.pullbackFst f p)) :
+    ((Homeomorph.pullbackComp f g p).symm y).fst = y.fst :=
+  (rfl)
+
+@[simp]
+theorem Homeomorph.pullbackComp_symm_apply_snd
+    (y : (⇑g).Pullback (ContinuousMap.pullbackFst f p)) :
+    ((Homeomorph.pullbackComp f g p).symm y).snd = y.snd.snd :=
+  (rfl)
+
+end PullbackComp
 
 variable {f g} in
 /-- **Embeddings are stable under pullback.** If `f : X → Y` is an embedding and `g : Z → Y` is
