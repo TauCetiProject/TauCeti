@@ -193,6 +193,17 @@ theorem extendScalars_frobenius_iterate_tmul_one (M : FrobeniusModuleCat σ)
     exact hstep.symm
   exact (hs.iterate_right j x).symm
 
+/-- Iterated Frobenius commutes with the canonical semilinear map to a scalar extension. -/
+@[simp]
+theorem extendScalars_frobenius_iterate_oneTmul (M : FrobeniusModuleCat σ) (j : ℕ)
+    (x : M.carrier) :
+    ((extendScalars f h).obj M).frobenius^[j] (ModuleCat.ExtendScalars.oneTmul f M.carrier x) =
+      ModuleCat.ExtendScalars.oneTmul f M.carrier (M.frobenius^[j] x) :=
+  have hs : Function.Semiconj (ModuleCat.ExtendScalars.oneTmul f M.carrier) M.frobenius
+      ((extendScalars f h).obj M).frobenius :=
+    fun m ↦ (extendScalars_frobenius_oneTmul f h M m).symm
+  (hs.iterate_right j x).symm
+
 /-- On the scalar extension, the operator `f a F ^ n` sends `1 ⊗ m` to `1 ⊗ a F ^ n m`. -/
 theorem smul_extendScalars_frobenius_iterate_tmul_one (M : FrobeniusModuleCat σ) (a : S) (n : ℕ)
     (m : M.carrier) :

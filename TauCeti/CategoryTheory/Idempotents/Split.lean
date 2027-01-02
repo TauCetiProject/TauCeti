@@ -7,19 +7,22 @@ module
 
 public import Mathlib.CategoryTheory.Idempotents.Basic
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
+import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Equalizers
 
 /-!
-# Sums of orthogonal split idempotents
+# Split idempotents
 
 An idempotent `e` of `X` splits when `e = r ≫ i` for morphisms `i : Y ⟶ X` and `r : X ⟶ Y` with
-`i ≫ r = 𝟙 Y`, as in Mathlib's `CategoryTheory.IsIdempotentComplete`. In a preadditive category
-with binary biproducts, the sum of two orthogonal split idempotents splits through the biproduct
-of their images. When all idempotents split, a split monomorphism is a biproduct inclusion and a
-split epimorphism a biproduct projection, with complement the image of the complementary
-idempotent.
+`i ≫ r = 𝟙 Y`, as in Mathlib's `CategoryTheory.IsIdempotentComplete`. All idempotents split in a
+category with coequalizers. In a preadditive category with binary biproducts, the sum of two
+orthogonal split idempotents splits through the biproduct of their images. When all idempotents
+split, a split monomorphism is a biproduct inclusion and a split epimorphism a biproduct
+projection, with complement the image of the complementary idempotent.
 
 ## Main results
 
+* `TauCeti.isIdempotentComplete_of_hasCoequalizers`: a category with coequalizers is idempotent
+  complete.
 * `TauCeti.exists_split_add_of_comp_eq_zero`: the sum of two orthogonal split idempotents splits.
 * `TauCeti.exists_isIso_biprod_desc_of_isSplitMono` and
   `TauCeti.exists_isIso_biprod_lift_of_isSplitEpi`: in an idempotent-complete preadditive category,
@@ -31,6 +34,14 @@ public section
 namespace TauCeti
 
 open CategoryTheory CategoryTheory.Limits
+
+/-- **Idempotents split in a category with coequalizers**: the image of an idempotent `p` is the
+coequalizer of `p` and the identity. -/
+theorem isIdempotentComplete_of_hasCoequalizers (C : Type*) [Category* C] [HasCoequalizers C] :
+    IsIdempotentComplete C :=
+  Idempotents.isIdempotentComplete_iff_opposite.mp <|
+    (Idempotents.isIdempotentComplete_iff_hasEqualizer_of_id_and_idempotent _).mpr
+      fun _ _ _ ↦ inferInstance
 
 variable {C : Type*} [Category* C] [Preadditive C] [HasBinaryBiproducts C]
 

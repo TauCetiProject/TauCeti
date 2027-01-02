@@ -20,7 +20,8 @@ matrix multiplication. Isomorphisms are the horizontal matrices with two-sided i
 isomorphism with matrix `H` relates `A` to `σ(H) A H⁻¹`. Every invertible matrix `G` gives the
 gauge transform `σ(G) A G⁻¹` of `A`, isomorphic to `A`, with determinant
 `σ (det G) * det A * (det G)⁻¹`. Gauging by `1` is trivial and gauging by `G` then `H` is gauging
-by `H * G`, compatibly with the gauge isomorphisms.
+by `H * G`, compatibly with the gauge isomorphisms. Gauging `A` by itself gives `σ(A)`, so `A` is
+isomorphic to all its iterates `σⁿ(A)`.
 Realization on coordinate modules is fully faithful. A basis of a
 linearized module identifies it with the realization of its system matrix. Over a field this
 gives an equivalence with the full subcategory of finite-dimensional linearized modules.
@@ -223,6 +224,25 @@ theorem gaugeIso_trans_gaugeIso (A : MatrixDifferenceSystem σ) (G H : GL (Fin A
   change H.val * G.val =
     (1 : Matrix (Fin A.size) (Fin A.size) R).submatrix (Fin.cast rfl) id * (H * G).val
   simp
+
+/-- Gauging a system by its own matrix `A` gives the system with matrix `σ(A)`. -/
+@[simp] theorem gauge_self (A : MatrixDifferenceSystem σ) :
+    A.gauge A.matrix = ⟨A.size, Units.map (RingHom.mapMatrix (m := Fin A.size) σ :
+      Matrix _ _ R →* Matrix _ _ R) A.matrix⟩ :=
+  -- By definition, `A.gauge A.matrix` is the system with matrix `σ(A) * A * A⁻¹`.
+  congrArg (MatrixDifferenceSystem.mk A.size) (mul_inv_cancel_right _ _)
+
+/-- A system with matrix `A` is isomorphic to the system with matrix `σⁿ(A)`, for every `n`. -/
+theorem nonempty_iso_map_iterate (A : MatrixDifferenceSystem σ) (n : ℕ) :
+    Nonempty (A ≅ ⟨A.size, (Units.map (RingHom.mapMatrix (m := Fin A.size) σ :
+      Matrix _ _ R →* Matrix _ _ R))^[n] A.matrix⟩) := by
+  induction n generalizing A with
+  | zero => exact ⟨Iso.refl _⟩
+  | succ n ih =>
+    obtain ⟨e⟩ := ih ⟨A.size, Units.map (RingHom.mapMatrix (m := Fin A.size) σ :
+      Matrix _ _ R →* Matrix _ _ R) A.matrix⟩
+    rw [Function.iterate_succ_apply]
+    exact ⟨A.gaugeIso A.matrix ≪≫ eqToIso A.gauge_self ≪≫ e⟩
 
 /-- Independent gauges of the source and target carry a horizontal matrix to a horizontal
 matrix between the gauged systems. -/

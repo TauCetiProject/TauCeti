@@ -7,6 +7,7 @@ module
 
 import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.LinearAlgebra.Span.Range
+import TauCeti.LinearAlgebra.Span.ScalarTower
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Adjunction
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Symmetric
 public import Mathlib.CategoryTheory.Endofunctor.Algebra
@@ -52,7 +53,8 @@ category is symmetric monoidal: the tensor product of two linearized Frobenius m
 * `TauCeti.FrobeniusModuleCat.linearization_hom_tmul`: `L (s ⊗ m) = s • F m`.
 * `TauCeti.FrobeniusModuleCat.map_comp_linearization_hom_iff`: a module map intertwines the
   linearizations exactly when it intertwines the Frobenii.
-* `TauCeti.FrobeniusModuleCat.span_range_frobenius`: the image of the Frobenius spans the module.
+* `TauCeti.FrobeniusModuleCat.span_range_frobenius`: the image of the Frobenius spans the module,
+  and so does the image of any generating set (`TauCeti.FrobeniusModuleCat.span_image_frobenius`).
 * `TauCeti.FrobeniusModuleCat.induction_on_smul_frobenius`: induction on elements as finite sums
   of `s • F m`.
 * `TauCeti.FrobeniusModuleCat.frobenius_eq_zero_iff`: the Frobenius vanishes only on the zero
@@ -209,6 +211,18 @@ theorem span_range_frobenius : Submodule.span S (Set.range M.frobenius) = ⊤ :=
   have hq : N.mkQ = 0 := congrArg ModuleCat.Hom.hom
     ((cancel_epi M.linearization.hom).mp (h.trans Limits.comp_zero.symm))
   rw [← N.ker_mkQ, hq, LinearMap.ker_zero]
+
+/-- The image of a generating set under the Frobenius generates the module. -/
+theorem span_image_frobenius {s : Set M.carrier} (hs : Submodule.span S s = ⊤) :
+    Submodule.span S (M.frobenius '' s) = ⊤ := by
+  rw [← Submodule.span_image_span, hs, Submodule.top_coe, Set.image_univ, M.span_range_frobenius]
+
+/-- The image of a generating set under an iterate of the Frobenius generates the module. -/
+theorem span_image_frobenius_iterate {s : Set M.carrier} (hs : Submodule.span S s = ⊤) (n : ℕ) :
+    Submodule.span S (M.frobenius^[n] '' s) = ⊤ := by
+  induction n with
+  | zero => simpa using hs
+  | succ n ih => rw [Function.iterate_succ', Set.image_comp]; exact M.span_image_frobenius ih
 
 /-- **Induction on elements of a linearized Frobenius module.** Every element is a finite sum of
 elements `s • F m`, since the linearization `s ⊗ m ↦ s • F m` is surjective. So a property that

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Colimit.DirectLimit
+public import Mathlib.Data.Matrix.Basic
 
 /-!
 # The colimit of a semiring along an endomorphism
@@ -42,7 +43,12 @@ For the `p`-th power map of a ring in which `p` vanishes this colimit is the per
   from `R` to the colimit is injective, resp. bijective, exactly when `φ` is.
 * `RingHom.IterateColimit.map_injective_iff`, `RingHom.IterateColimit.map_surjective_iff`:
   criteria for the induced map of colimits to be injective or surjective.
-* `RingHom.IterateColimit.map_surjective`: a surjective map induces a surjection on colimits.
+* `RingHom.IterateColimit.map_injective`, `RingHom.IterateColimit.map_surjective`: an injective,
+  resp. surjective, map induces an injection, resp. surjection, on colimits.
+* `RingHom.IterateColimit.map_mapMatrix_injective`,
+  `RingHom.IterateColimit.map_mapMatrix_surjective`: these properties pass to matrix rings.
+* `RingHom.IterateColimit.exists_units_map_eq_iterate`: if the induced map of colimits is
+  bijective, every unit of `S` is carried into the image of the units of `R` by some power of `ψ`.
 -/
 
 public noncomputable section
@@ -295,6 +301,13 @@ theorem map_surjective_iff (g : R →+* S) (hg : Function.Semiconj g φ ψ) :
     obtain ⟨k, x, hx⟩ := h y
     exact ⟨mk φ (n + k) x, by rw [map_mk, ← hx, mk_add_iterate]⟩
 
+/-- An injective ring homomorphism intertwining two endomorphisms induces an injective map of
+their iterate colimits. -/
+theorem map_injective {g : R →+* S} (hg : Function.Semiconj g φ ψ)
+    (hinj : Function.Injective g) : Function.Injective (map φ ψ g hg) :=
+  (map_injective_iff g hg).2 fun x y ⟨k, hk⟩ ↦ ⟨k, hinj <| by
+    rw [(hg.iterate_right k) x, (hg.iterate_right k) y, hk]⟩
+
 /-- A surjective ring homomorphism intertwining two endomorphisms induces a surjective map of
 their iterate colimits. -/
 theorem map_surjective {g : R →+* S} (hg : Function.Semiconj g φ ψ)
@@ -302,6 +315,75 @@ theorem map_surjective {g : R →+* S} (hg : Function.Semiconj g φ ψ)
   refine (map_surjective_iff g hg).2 fun y ↦ ?_
   obtain ⟨x, hx⟩ := hsurj y
   exact ⟨0, x, hx.symm⟩
+
+/-- **Units descend along a map inducing an isomorphism of colimits**, up to a power of the
+endomorphism: every unit `u` of `S` has an iterate `ψⁿ u` that is the image of a unit of `R`. -/
+theorem exists_units_map_eq_iterate {g : R →+* S} (hg : Function.Semiconj g φ ψ)
+    (h : Function.Bijective (map φ ψ g hg)) (u : Sˣ) :
+    ∃ (n : ℕ) (v : Rˣ), Units.map (g : R →* S) v = (Units.map (ψ : S →* S))^[n] u := by
+  obtain ⟨k, a, ha⟩ := (map_surjective_iff g hg).1 h.2 u
+  obtain ⟨l, b, hb⟩ := (map_surjective_iff g hg).1 h.2 ↑u⁻¹
+  -- Iterates of a lift of an iterate are lifts of the later iterates.
+  have hlift {c : S} {k : ℕ} {a : R} (ha : ψ^[k] c = g a) (l : ℕ) : g (φ^[l] a) = ψ^[l + k] c := by
+    rw [hg.iterate_right l a, ← ha, Function.iterate_add_apply]
+  -- The lifts `a` and `b` of iterates of `u` and `u⁻¹`, brought to the same iterate `k + l`, are
+  -- inverse to each other after a further power of `φ`.
+  have hab (c d : S) (hcd : c * d = 1) (k l : ℕ) (a b : R) (ha : ψ^[k] c = g a)
+      (hb : ψ^[l] d = g b) : ∃ m, φ^[m] (φ^[l] a * φ^[k] b) = 1 := by
+    have hab : g (φ^[l] a * φ^[k] b) = g 1 := by
+      rw [map_mul, hlift ha, hlift hb, add_comm l, ← iterate_map_mul, hcd, iterate_map_one, map_one]
+    obtain ⟨m, hm⟩ := (map_injective_iff g hg).1 h.1 _ _ ⟨0, hab⟩
+    exact ⟨m, hm.trans (iterate_map_one φ m)⟩
+  obtain ⟨m, hm⟩ := hab _ _ u.mul_inv k l a b ha hb
+  obtain ⟨m', hm'⟩ := hab _ _ u.inv_mul l k b a hb ha
+  have hu (n : ℕ) : (((Units.map (ψ : S →* S))^[n] u : Sˣ) : S) = ψ^[n] u :=
+    (show Function.Semiconj Units.val (Units.map (ψ : S →* S)) ψ from
+      Units.coe_map _).iterate_right n u
+  refine ⟨m + m' + (l + k), ⟨φ^[m + m'] (φ^[l] a), φ^[m + m'] (φ^[k] b), ?_, ?_⟩,
+    Units.ext <| (Units.coe_map _ _).trans <| Eq.trans ?_ (hu _).symm⟩
+  · rw [← iterate_map_mul, add_comm, Function.iterate_add_apply, hm, iterate_map_one]
+  · rw [← iterate_map_mul, Function.iterate_add_apply, hm', iterate_map_one]
+  · exact hlift (hlift ha l).symm _
+
+section Matrix
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- If `g` induces an injective map of colimits, so does the map it induces on square matrices. -/
+theorem map_mapMatrix_injective {g : R →+* S} (hg : Function.Semiconj g φ ψ)
+    (h : Function.Injective (map φ ψ g hg)) :
+    Function.Injective (map φ.mapMatrix ψ.mapMatrix g.mapMatrix
+      fun A : Matrix n n R ↦ Matrix.ext fun i j ↦ hg (A i j)) := by
+  -- Iterates of an entrywise map are computed entrywise.
+  have hφ (i j : n) : Function.Semiconj (fun M : Matrix n n R ↦ M i j) φ.mapMatrix φ :=
+    fun M ↦ M.map_apply
+  have hψ (i j : n) : Function.Semiconj (fun M : Matrix n n S ↦ M i j) ψ.mapMatrix ψ :=
+    fun M ↦ M.map_apply
+  refine (map_injective_iff _ _).2 fun A B ⟨k, hk⟩ ↦ ?_
+  choose l hl using fun p : n × n ↦ (map_injective_iff g hg).1 h (A p.1 p.2) (B p.1 p.2)
+    ⟨k, ((hψ p.1 p.2).iterate_right k _).symm.trans
+      ((congrFun₂ hk p.1 p.2).trans ((hψ p.1 p.2).iterate_right k _))⟩
+  refine ⟨Finset.univ.sup l, Matrix.ext fun i j ↦ ?_⟩
+  obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le' (Finset.le_sup (f := l) (Finset.mem_univ (i, j)))
+  rw [((hφ i j).iterate_right _).eq, ((hφ i j).iterate_right _).eq, hm,
+    Function.iterate_add_apply, hl, Function.iterate_add_apply]
+
+/-- If `g` induces a surjective map of colimits, so does the map it induces on square matrices. -/
+theorem map_mapMatrix_surjective {g : R →+* S} (hg : Function.Semiconj g φ ψ)
+    (h : Function.Surjective (map φ ψ g hg)) :
+    Function.Surjective (map φ.mapMatrix ψ.mapMatrix g.mapMatrix
+      fun A : Matrix n n R ↦ Matrix.ext fun i j ↦ hg (A i j)) := by
+  refine (map_surjective_iff _ _).2 fun B ↦ ?_
+  choose l a ha using fun p : n × n ↦ (map_surjective_iff g hg).1 h (B p.1 p.2)
+  refine ⟨Finset.univ.sup l, .of fun i j ↦ φ^[Finset.univ.sup l - l (i, j)] (a (i, j)), ?_⟩
+  ext i j
+  -- Iterates of an entrywise map are computed entrywise.
+  have hψ : Function.Semiconj (fun M : Matrix n n S ↦ M i j) ψ.mapMatrix ψ := fun M ↦ M.map_apply
+  rw [(hψ.iterate_right _).eq, mapMatrix_apply, Matrix.map_apply, Matrix.of_apply,
+    hg.iterate_right, ← ha (i, j), ← Function.iterate_add_apply,
+    Nat.sub_add_cancel (Finset.le_sup (Finset.mem_univ _))]
+
+end Matrix
 
 end Map
 

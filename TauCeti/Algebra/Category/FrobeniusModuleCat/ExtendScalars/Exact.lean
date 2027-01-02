@@ -109,6 +109,20 @@ theorem shortExact_map_extendScalars_iff
   have : (extendScalars f h).Faithful := faithful_extendScalars_of_faithfullyFlat f h hf
   exact CategoryTheory.ShortExact.shortExact_map_iff (extendScalars f h)
 
+/-- Scalar extension along any ring map commuting with the endomorphisms preserves short exactness
+on underlying modules when the quotient term is projective, because the sequence of underlying
+modules splits. No flatness is needed. -/
+theorem shortExact_map_extendScalars_map_forget_of_projective
+    {T : ShortComplex (FrobeniusModuleCat σ)} (hT : (T.map (forget σ)).ShortExact)
+    [hP : Module.Projective R T.X₃.carrier] :
+    ((T.map (extendScalars f h)).map (forget τ)).ShortExact := by
+  -- The functor `forget σ` sends `T.X₃` to `T.X₃.carrier`, by definition.
+  have : Module.Projective R (T.map (forget σ)).X₃ := hP
+  let e : (T.map (extendScalars f h)).map (forget τ) ≅
+      (T.map (forget σ)).map (ModuleCat.extendScalars f) :=
+    T.mapNatIso (extendScalarsCompForgetIso f h)
+  exact ((hT.splittingOfProjective.map (ModuleCat.extendScalars f)).ofIso e.symm).shortExact
+
 /-- Scalar extension preserves a short exact sequence of linearized Frobenius modules whose
 quotient term is projective over the base ring, because the underlying module sequence splits. -/
 theorem shortExact_map_extendScalars_of_projective
@@ -116,16 +130,25 @@ theorem shortExact_map_extendScalars_of_projective
     [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} τ)]
     {S₀ : ShortComplex (FrobeniusModuleCat σ)} (hS : S₀.ShortExact)
     [Module.Projective R S₀.X₃.carrier] :
-    (S₀.map (extendScalars f h)).ShortExact := by
-  have : (extendScalars f h).Additive := additive_extendScalars f h
-  let hsplit := hS.splittingMapFrobeniusModuleCatForgetOfProjective
-  let e : (S₀.map (extendScalars f h)).map (forget τ) ≅
-      (S₀.map (forget σ)).map (ModuleCat.extendScalars f) :=
-    ShortComplex.mapNatIso S₀
-      ((extendScalarsCompForgetIso f h) :
-        extendScalars f h ⋙ forget τ ≅ forget σ ⋙ ModuleCat.extendScalars f)
-  exact (CategoryTheory.ShortExact.shortExact_map_iff (forget τ)).mp
-    (((hsplit.map (ModuleCat.extendScalars f)).ofIso e.symm).shortExact)
+    (S₀.map (extendScalars f h)).ShortExact :=
+  (CategoryTheory.ShortExact.shortExact_map_iff (forget τ)).mp <|
+    shortExact_map_extendScalars_map_forget_of_projective f h
+      ((CategoryTheory.ShortExact.shortExact_map_iff (forget σ)).mpr hS)
+
+/-- Scalar extension along any ring map commuting with the endomorphisms preserves the short exact
+sequences of finite projective linearized modules, since these split on underlying modules. No
+flatness is needed, so short exactness is stated for the underlying modules. -/
+theorem shortExact_map_extendScalarsFiniteProjective_map_ι_forget
+    {T : ShortComplex (isFiniteProjective σ).FullSubcategory}
+    (hT : (T.map ((isFiniteProjective σ).ι ⋙ forget σ)).ShortExact) :
+    ((T.map (extendScalarsFiniteProjective f h)).map
+      ((isFiniteProjective τ).ι ⋙ forget τ)).ShortExact := by
+  -- By definition, the inclusion `ι` keeps the objects, and `T.map (ι ⋙ forget σ)` is
+  -- `(T.map ι).map (forget σ)`. The restricted functor also is `extendScalars f h` on objects.
+  have : Module.Projective R (T.map (isFiniteProjective σ).ι).X₃.carrier :=
+    (isFiniteProjective_iff.mp T.X₃.property).2
+  exact shortExact_map_extendScalars_map_forget_of_projective f h
+    (T := T.map (isFiniteProjective σ).ι) hT
 
 end TauCeti.FrobeniusModuleCat
 

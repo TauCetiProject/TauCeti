@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Basic
+public import Mathlib.CategoryTheory.Idempotents.Basic
 public import Mathlib.CategoryTheory.Limits.Creates
 public import Mathlib.CategoryTheory.Limits.Preserves.Finite
+import TauCeti.CategoryTheory.Idempotents.Split
 
 /-!
 # Limits and colimits of linearized Frobenius modules
@@ -17,6 +19,7 @@ invertible linearization, induced by the linearizations on the diagram. The same
 works for each limit preserved by extension of scalars. In both cases the universal maps are
 horizontal, so the forgetful functor creates the corresponding (co)limits. In particular this
 computes cokernels on underlying modules, and kernels as well when scalar extension is exact.
+Since coequalizers exist for every scalar endomorphism, the category is idempotent complete.
 
 The construction uses Mathlib's isomorphisms of (co)limit points induced by a natural isomorphism
 of diagrams, as in the construction of (co)limits in the Drinfeld centre in
@@ -158,5 +161,10 @@ instance [HasLimitsOfSize.{v, w} (ModuleCat.{u} S)]
 instance [HasColimitsOfSize.{v, w} (ModuleCat.{u} S)] :
     HasColimitsOfSize.{v, w} (FrobeniusModuleCat σ) :=
   hasColimits_of_hasColimits_createsColimits (forget σ)
+
+/-- Idempotent endomorphisms of linearized Frobenius modules split, for every scalar
+endomorphism. -/
+instance : IsIdempotentComplete (FrobeniusModuleCat σ) :=
+  isIdempotentComplete_of_hasCoequalizers _
 
 end TauCeti.FrobeniusModuleCat

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Colimit.DirectLimit
+public import TauCeti.Algebra.Colimit.Ring.Iterate
 public import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.PuncturedDisc.Map
 import TauCeti.Algebra.Order.Archimedean.Dilation
 import TauCeti.Data.Matrix.Mul
@@ -60,6 +61,9 @@ inductive limit topology is in
   exponents by `q`.
 * `TauCeti.RamifiedWittVector.ExtendedRobbaRing.exists_of_natCard_mul`: every element comes
   from an exponent of the form `q r`, to which the previous result applies.
+* `TauCeti.RamifiedWittVector.ExtendedRobbaRing.exists_iterate_frobeniusEquiv_symm_eq_of`: a power
+  of `φ⁻¹` carries a given element of `ℛ` into `B_(0,r]`. So `B_(0,r]` and `ℛ` have the same colimit
+  along `φ⁻¹` (`TauCeti.RamifiedWittVector.ExtendedRobbaRing.iterateColimitMap_bijective`).
 * `TauCeti.RamifiedWittVector.ExtendedRobbaRing.exists_of_comp_eq_of_frobeniusEquiv_comp_eq_mulVec`:
   solutions of a linear Frobenius equation over `B_(0,r]` extend to `B_(0,q r]`.
 
@@ -158,6 +162,14 @@ theorem of_puncturedDiscRestrict {r' : ℝ} (hr' : 0 < r') (h : r' ≤ r) (x : D
   DirectLimit.Algebra.of_f (f := extendedRobbaTransition hpow hπ hc)
     (i := toDual ⟨r, hr'.trans_le h⟩) (j := toDual ⟨r', hr'⟩)
     (toDual_le_toDual.2 (Subtype.mk_le_mk.2 h)) x
+
+variable (hpow hπ hc) in
+/-- The inclusions `B_(0,r] → ℛ` are compatible with restriction, as ring homomorphisms. -/
+theorem of_comp_puncturedDiscRestrict {r' : ℝ} (hr' : 0 < r') (h : r' ≤ r) :
+    (RingHomClass.toRingHom (of hpow hπ hc hr')).comp
+        (RingHomClass.toRingHom (puncturedDiscRestrict hpow hπ hc h)) =
+      RingHomClass.toRingHom (of hpow hπ hc (hr'.trans_le h)) :=
+  RingHom.ext (of_puncturedDiscRestrict hr' h)
 
 /-- The inclusions of vectors of functions are compatible with restriction. -/
 @[simp]
@@ -424,6 +436,54 @@ theorem frobeniusEquiv_algebraMap (x : Wᵇ) :
     frobeniusEquiv hpow hπ hc (algebraMap Wᵇ R x) =
       algebraMap Wᵇ R (boundedFrobenius _ _ hπ x) :=
   (frobeniusEquiv_apply _).trans (frobeniusRingHom_algebraMap x)
+
+/-- The inclusion `B_(0,r] → ℛ` intertwines the inverse Frobenii. -/
+@[simp]
+theorem of_puncturedDiscFrobeniusInv (hr : 0 < r) (x : D r) :
+    of hpow hπ hc hr (puncturedDiscFrobeniusInv hpow hπ hc hr x) =
+      (frobeniusEquiv hpow hπ hc).symm (of hpow hπ hc hr x) := by
+  rw [puncturedDiscFrobeniusInv_apply, of_puncturedDiscRestrict, frobeniusEquiv_symm_of]
+
+/-- **The powers of `φ⁻¹` carry each element of `ℛ` into `B_(0,r]`**, for every `r > 0`. -/
+theorem exists_iterate_frobeniusEquiv_symm_eq_of (hr : 0 < r) (x : R) :
+    ∃ (n : ℕ) (y : D r), (frobeniusEquiv hpow hπ hc).symm^[n] x = of hpow hπ hc hr y := by
+  -- `φ⁻ⁿ` maps `B_(0,s]` into `B_(0,qⁿ s]`.
+  have key (n : ℕ) : ∀ (s : ℝ) (hs : 0 < s) (y : D s), ∃ (t : ℝ) (ht : 0 < t) (z : D t),
+      t = (q : ℝ) ^ n * s ∧
+        (frobeniusEquiv hpow hπ hc).symm^[n] (of hpow hπ hc hs y) = of hpow hπ hc ht z := by
+    induction n with
+    | zero => exact fun s hs y ↦ ⟨s, hs, y, by simp, rfl⟩
+    | succ n ih =>
+      intro s hs y
+      obtain ⟨t, ht, z, rfl, h⟩ := ih _ (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs)
+        ((puncturedDiscFrobeniusEquiv hpow hπ hc s).symm y)
+      exact ⟨_, ht, z, by ring, by rw [Function.iterate_succ_apply, frobeniusEquiv_symm_of, h]⟩
+  obtain ⟨s, hs, y, rfl⟩ := exists_of x
+  have hq : (1 : ℝ) < q := Nat.one_lt_cast.2 Finite.one_lt_card
+  obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (r / s) hq
+  obtain ⟨t, ht, z, rfl, h⟩ := key n s hs y
+  exact ⟨n, puncturedDiscRestrict hpow hπ hc ((div_lt_iff₀ hs).1 hn).le z, by
+    rw [h, of_puncturedDiscRestrict]⟩
+
+variable (hpow hπ hc) in
+/-- The inclusion `B_(0,r] → ℛ` intertwines the inverse Frobenii, as ring homomorphisms. -/
+theorem of_comp_puncturedDiscFrobeniusInv (hr : 0 < r) :
+    (RingHomClass.toRingHom (of hpow hπ hc hr)).comp
+        (RingHomClass.toRingHom (puncturedDiscFrobeniusInv hpow hπ hc hr)) =
+      RingHom.comp ((frobeniusEquiv hpow hπ hc).toRingEquiv.symm : R →+* R)
+        (RingHomClass.toRingHom (of hpow hπ hc hr)) :=
+  RingHom.ext (of_puncturedDiscFrobeniusInv hr)
+
+variable (hpow hπ hc) in
+/-- The inclusion `B_(0,r] → ℛ` induces an isomorphism of colimits along the inverse Frobenii. -/
+theorem iterateColimitMap_bijective (hr : 0 < r) :
+    Function.Bijective (RingHom.IterateColimit.map
+      (RingHomClass.toRingHom (puncturedDiscFrobeniusInv hpow hπ hc hr))
+      ((frobeniusEquiv hpow hπ hc).toRingEquiv.symm : R →+* R)
+      (RingHomClass.toRingHom (of hpow hπ hc hr))
+      (RingHom.congr_fun (of_comp_puncturedDiscFrobeniusInv hpow hπ hc hr))) :=
+  ⟨RingHom.IterateColimit.map_injective _ (of_injective hr),
+    (RingHom.IterateColimit.map_surjective_iff _ _).2 (exists_iterate_frobeniusEquiv_symm_eq_of hr)⟩
 
 /-- The Frobenius of `ℛ` fixes the image of the localization `O[1/π]`, for instance the
 nonarchimedean local field with ring of integers `O`. -/
