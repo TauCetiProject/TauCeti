@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.HopfAlgebra.Basic
 public import Mathlib.RingTheory.Kaehler.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
 public import TauCeti.Algebra.Coalgebra.BaseChange
-public import TauCeti.RingTheory.FittingIdeal.BaseChange
 public import TauCeti.RingTheory.Smooth.CotangentRank
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
 
@@ -49,7 +48,7 @@ over `R`. For a finite locally free group `G = Spec H` this is Fargues's identit
 * `TauCeti.HopfAlgebra.D_eq_zero_iff_cotangentMap_eq_zero_of_isPrimitiveElem`: the differential of a
   homomorphism to the additive group vanishes exactly when it vanishes at the identity.
 * `TauCeti.HopfAlgebra.fittingIdeal_kaehlerDifferential`: `Fitt_k(Ω[H⁄R]) = Fitt_k(ω) H`.
-* `TauCeti.HopfAlgebra.rankAtStalk_kaehlerDifferential`: the rank of `Ω[H⁄R]` at a prime of `H` is
+* `PrimeSpectrum.rankAtStalk_kaehlerDifferential`: the rank of `Ω[H⁄R]` at a prime of `H` is
   the rank of `ω` at its image in `Spec R`, for finite flat `ω`.
 * `TauCeti.HopfAlgebra.locally_isStandardSmoothOfRelativeDimension_algebraMap_iff`: a smooth Hopf
   algebra has relative dimension `n` exactly when `ω` has rank `n`.
@@ -311,7 +310,7 @@ theorem fittingIdeal_kaehlerDifferential [Module.Finite R (CotangentSpace R H)] 
 
 /-- **The rank of the Kähler differentials of a Hopf algebra** at a prime `q` of `H` is the rank of
 the cotangent space at the identity at the image of `q` in `Spec R`. -/
-theorem rankAtStalk_kaehlerDifferential [Module.Finite R (CotangentSpace R H)]
+theorem _root_.PrimeSpectrum.rankAtStalk_kaehlerDifferential [Module.Finite R (CotangentSpace R H)]
     [Module.Flat R (CotangentSpace R H)] (q : PrimeSpectrum H) :
     Module.rankAtStalk (R := H) Ω[H⁄R] q =
       Module.rankAtStalk (CotangentSpace R H) (q.comap (algebraMap R H)) := by
@@ -329,7 +328,7 @@ theorem locally_isStandardSmoothOfRelativeDimension_algebraMap_iff {R H : Type u
         ∀ p : PrimeSpectrum R, Module.rankAtStalk (CotangentSpace R H) p = n := by
   rw [RingHom.locally_isStandardSmoothOfRelativeDimension_algebraMap_iff]
   refine and_congr_right fun _ ↦ ?_
-  simp_rw [rankAtStalk_kaehlerDifferential]
+  simp_rw [PrimeSpectrum.rankAtStalk_kaehlerDifferential]
   -- Every prime of `R` is the image of a prime of `H`, by the identity section.
   refine (Function.Surjective.forall (f := PrimeSpectrum.comap (algebraMap R H))
     (p := fun p ↦ Module.rankAtStalk (CotangentSpace R H) p = n) fun p ↦ ?_).symm

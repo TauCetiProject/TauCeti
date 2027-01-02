@@ -14,9 +14,11 @@ import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 
 A smooth affine group scheme `G` over a commutative ring `R` is smooth of relative dimension `n`
 exactly when its cotangent space at the identity, a finite projective `R`-module, has rank `n` at
-every prime of `R`. So the relative dimension is read off at the identity section: the translations
-of `G` carry a neighbourhood of the identity to a neighbourhood of any other point. Algebraically,
-the differentials of the coordinate ring are the base change of the cotangent space at the identity.
+every prime of `R`. So the relative dimension is read off at the identity section. Geometrically, a
+point `g` of `G` gives a rational point of the base change of `G` to the residue field of `g`, and
+translation by this rational point carries a neighbourhood of the identity of this fibre to a
+neighbourhood of the point. Algebraically, the differentials of the coordinate ring are the base
+change of the cotangent space at the identity.
 
 ## Main results
 

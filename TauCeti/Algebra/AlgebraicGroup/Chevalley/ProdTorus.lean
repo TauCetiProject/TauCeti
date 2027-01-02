@@ -7,12 +7,12 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.RootGroups
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.SimplyConnected
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Dimension
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.Dimension
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.ProdTorus
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Cover
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Cover
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Reductive
-import TauCeti.AlgebraicGeometry.AffineGroupScheme.Smooth
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.HasRootDatum
 import TauCeti.LinearAlgebra.RootSystem.Base.Integral
 
 /-!
@@ -255,23 +255,6 @@ end Base
 
 /-! ### Existence -/
 
-/-- The simply connected cover of `P` times a torus is equivalent to a root datum on the standard
-lattice of the same rank as `X`. -/
-private theorem Base.exists_simplyConnectedProdTorus_equiv {P : RootDatum ι X Y} [Finite ι]
-    [P.IsReduced] [Module.Finite ℤ Y] [Fintype P.Component] [DecidableEq P.Component] (b : P.Base) :
-    ∃ Q : RootDatum ι (ULift.{0} (Fin (finrank ℤ X)) →₀ ℤ)
-      (Dual ℤ (ULift.{0} (Fin (finrank ℤ X)) →₀ ℤ)),
-      Nonempty (b.simplyConnectedProdTorus.Equiv Q) := by
-  have : Module.IsReflexive ℤ Y := .of_isPerfPair P.flip.toLinearMap
-  let L := (∀ C : P.Component, Fin (b.componentDynkinType C).rank → ℤ) × Dual ℤ P.flip.corootKer
-  have hrank : finrank ℤ L = finrank ℤ X := by
-    have := b.finiteIndex_range_simplyConnectedProdTorusHom_weightMap
-    rw [← LinearMap.finrank_range_of_inj b.simplyConnectedProdTorusHom_weightMap_injective]
-    exact (AddSubgroup.finrank_eq_of_finiteIndex
-      (LinearMap.range b.simplyConnectedProdTorusHom.weightMap).toAddSubgroup).symm
-  exact ⟨_, ⟨b.simplyConnectedProdTorus.equivMapDual b.sigmaComponentIndexEquiv.symm
-    ((finBasisOfFinrankEq ℤ L hrank).reindex Equiv.ulift.symm).repr⟩⟩
-
 /-- **The relative dimension of `(∏ C, G_C) × 𝔾ₘᵐ`** over `ℤ` is the rank of the character lattice
 `X` of `P` plus the number of roots. -/
 theorem Base.smoothOfRelativeDimension_simplyConnectedProdTorusHopfAlgebra {P : RootDatum ι X Y}
@@ -281,7 +264,7 @@ theorem Base.smoothOfRelativeDimension_simplyConnectedProdTorusHopfAlgebra {P : 
   classical
   have : Fintype P.Component := .ofFinite _
   obtain ⟨Q, ⟨e⟩⟩ := b.exists_simplyConnectedProdTorus_equiv
-  exact (b.simplyConnectedProdTorusRootGroups e).smoothOfRelativeDimension
+  exact (b.simplyConnectedProdTorusRootGroups e).hasRootDatum.smoothOfRelativeDimension
 
 /-- **Existence of split reductive group schemes over `ℤ` for products of simply connected root data
 and tori.** Let `P` be a finite reduced root datum on the standard lattice of rank `n`, whose
