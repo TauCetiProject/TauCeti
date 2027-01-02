@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion
-public import TauCeti.AlgebraicGeometry.GroupScheme.Constant.Discrete
+public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Constant
+-- Unfold the elliptic torsion wrappers locally to specialize the group-scheme API.
+import all TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion
 
 /-!
 # Morphisms from constant group schemes to elliptic torsion
@@ -33,14 +35,15 @@ noncomputable def torsionHom
     (φ : A →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap))
     (hφ : φ.range ≤ (IsMonHom.monoidHom (E.mulBy n) _).ker) :
     sigmaConstOver (S := S) A ⟶ (E.torsion n).X :=
-  (GroupScheme.isSplitBy_sigmaConstOverSection S A).desc (E.torsionSections n _ φ hφ)
+  GroupScheme.torsionHom (G := E.toCommGrp) φ
+    (fun a ↦ (E.comp_mulBy (φ a) n).symm.trans (hφ ⟨a, rfl⟩))
 
 /-- The morphism `A_S ⟶ E[n]` induced by a homomorphism of sections is a group homomorphism. -/
 instance isMonHom_torsionHom
     (φ : A →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap))
     (hφ : φ.range ≤ (IsMonHom.monoidHom (E.mulBy n) _).ker) :
     IsMonHom (torsionHom φ hφ) :=
-  (GroupScheme.isSplitBy_sigmaConstOverSection S A).isMonHom_desc _
+  GroupScheme.isMonHom_torsionHom (G := E.toCommGrp) _ _
 
 /-- The value of the induced morphism on a constant section is its prescribed torsion section. -/
 @[reassoc (attr := simp)]
@@ -49,7 +52,7 @@ theorem sigmaConstOverSection_torsionHom
     (hφ : φ.range ≤ (IsMonHom.monoidHom (E.mulBy n) _).ker) (a : A) :
     GroupScheme.sigmaConstOverSection S A a ≫ torsionHom φ hφ =
       E.torsionSections n _ φ hφ a :=
-  (GroupScheme.isSplitBy_sigmaConstOverSection S A).comp_desc _ a
+  GroupScheme.sigmaConstOverSection_torsionHom (G := E.toCommGrp) _ _ a
 
 /-- The induced morphism `A_S ⟶ E[n]` is an isomorphism exactly when its lifted sections
 split `E[n]`. -/
@@ -57,7 +60,7 @@ theorem isIso_torsionHom_iff
     (φ : A →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap))
     (hφ : φ.range ≤ (IsMonHom.monoidHom (E.mulBy n) _).ker) :
     IsIso (torsionHom φ hφ) ↔ GroupScheme.IsSplitBy (E.torsionSections n _ φ hφ) :=
-  (GroupScheme.isSplitBy_sigmaConstOverSection S A).isIso_desc_iff _
+  GroupScheme.isIso_torsionHom_iff (G := E.toCommGrp) _ _
 
 section BaseChange
 
