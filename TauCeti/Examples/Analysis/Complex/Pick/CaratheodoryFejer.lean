@@ -52,9 +52,12 @@ example : ¬∀ f g, IsSchurFunction f → IsSchurFunction g → f 0 = 1 / 2 →
   rw [apply_zero_deriv_interpolant_unique_iff]
   norm_num
 
-example : (IsSchurFunction (fun z ↦ (1 + z) / 2) ∧ deriv (fun z : ℂ ↦ (1 + z) / 2) 0 = 1 / 2) ∧
+example : (IsSchurFunction (fun z ↦ (1 + z) / 2) ∧ (1 + 0 : ℂ) / 2 = 1 / 2 ∧
+      deriv (fun z : ℂ ↦ (1 + z) / 2) 0 = 1 / 2) ∧
     (IsSchurFunction (fun z ↦ (3 + 4 * z) / (6 + 2 * z)) ∧
-      deriv (fun z : ℂ ↦ (3 + 4 * z) / (6 + 2 * z)) 0 = 1 / 2) := by
+      (3 + 4 * 0 : ℂ) / (6 + 2 * 0) = 1 / 2 ∧
+      deriv (fun z : ℂ ↦ (3 + 4 * z) / (6 + 2 * z)) 0 = 1 / 2) ∧
+    ¬EqOn (fun z : ℂ ↦ (1 + z) / 2) (fun z ↦ (3 + 4 * z) / (6 + 2 * z)) (ball 0 1) := by
   have h : (fun z : ℂ ↦ (3 + 4 * z) / (6 + 2 * z)) = schurUnstep (1 / 2) fun _ ↦ 2 / 3 := by
     ext z
     rw [schurUnstep_apply, ← mul_div_mul_left (1 / 2 + _) _ (by norm_num : (6 : ℂ) ≠ 0)]
@@ -62,12 +65,14 @@ example : (IsSchurFunction (fun z ↦ (1 + z) / 2) ∧ deriv (fun z : ℂ ↦ (1
     · ring
     · simp only [map_div₀, map_one, map_ofNat]
       ring
-  refine ⟨⟨isSchurFunction_one_add_div_two, ?_⟩, ?_, ?_⟩
+  refine ⟨⟨isSchurFunction_one_add_div_two, by norm_num, ?_⟩, ⟨?_, by norm_num, ?_⟩, fun h' ↦ ?_⟩
   · exact (HasDerivAt.div_const ((hasDerivAt_id' (0 : ℂ)).const_add 1) 2).deriv
   · rw [h]
     exact (IsSchurFunction.const (by norm_num)).schurUnstep (by norm_num)
   · rw [h, (hasDerivAt_schurUnstep_zero _ continuousAt_const).deriv]
     norm_num [map_ofNat]
+  · have := h' (x := 1 / 2) (by rw [mem_ball_zero_iff]; norm_num)
+    norm_num at this
 
 -- The identity is the only Schur function with `f 0 = 0` and `deriv f 0 = 1`.
 example {f : ℂ → ℂ} (hf : IsSchurFunction f) (h₀ : f 0 = 0) (h₁ : deriv f 0 = 1) :

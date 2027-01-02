@@ -83,8 +83,10 @@ example : (pickMatrix ![0, 1 / 2] ![0, 1 / 2]).PosSemidef ∧
 example : (pickMatrix ![0, 1 / 2] ![0, 1 / 4]).PosDef :=
   (posDef_pickMatrix_zero_half_iff _).mpr (by norm_num)
 
-example : (IsSchurFunction (fun z ↦ z / 2) ∧ ∀ i, ![0, 1 / 2] i / 2 = ![0, 1 / 4] i) ∧
-    (IsSchurFunction (fun z ↦ z ^ 2) ∧ ∀ i, ![0, 1 / 2] i ^ 2 = ![0, 1 / 4] i) ∧
+example : (IsSchurFunction (fun z ↦ z / 2) ∧
+      ∀ i, (![0, 1 / 2] : Fin 2 → ℂ) i / 2 = (![0, 1 / 4] : Fin 2 → ℂ) i) ∧
+    (IsSchurFunction (fun z ↦ z ^ 2) ∧
+      ∀ i, (![0, 1 / 2] : Fin 2 → ℂ) i ^ 2 = (![0, 1 / 4] : Fin 2 → ℂ) i) ∧
     ¬EqOn (fun z : ℂ ↦ z / 2) (fun z ↦ z ^ 2) (ball 0 1) := by
   refine ⟨⟨isSchurFunction_div_two, by norm_num [Fin.forall_fin_two]⟩,
     ⟨(isSchurFunction_id.mul isSchurFunction_id).congr fun z _ ↦ (sq z).symm,
