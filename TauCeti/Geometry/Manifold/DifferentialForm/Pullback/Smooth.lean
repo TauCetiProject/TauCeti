@@ -27,6 +27,11 @@ import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Append
 /-!
 # Smooth pullback of differential forms
 
+Forms on an open cover that agree on overlaps glue to a smooth form
+(`TauCeti.SmoothForm.exists_glue_of_apply_eq`). A form is determined by its restrictions
+(`TauCeti.SmoothForm.injective_pi_mpullback_inclusion`,
+`TauCeti.SmoothForm.injective_pi_mpullback_inclusion_iSup`).
+
 A `C^(n+1)` map pulls a `C^n` fixed-coefficient differential form back to a `C^n` form.
 The relative theorem uses derivatives within the source set, so it applies at boundary and
 corner points. No invertibility, finite dimensionality, or completeness is required.
@@ -974,3 +979,70 @@ theorem wedge_mpullback_fst_snd_apply_append (α : SmoothForm I M ℝ k) (β : S
 end SmoothForm
 
 end TauCeti
+
+namespace TauCeti.SmoothForm
+
+open Function TopologicalSpace
+open scoped ContDiff
+
+variable {E H M F ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I 1 M] [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ} {U : ι → Opens M}
+
+/-- A smooth form on an open set covered by the opens `U i` is determined by its restrictions
+to the members of the cover. -/
+theorem injective_pi_mpullback_inclusion {W : Opens M} (hU : ∀ i, U i ≤ W)
+    (hcov : ∀ x : W, ∃ i, (x : M) ∈ U i) :
+    Function.Injective (LinearMap.pi fun i ↦ mpullback (I := I) (I' := I) (F := F) (k := k)
+      (Opens.inclusion (hU i)) (contMDiff_inclusion (hU i))) := by
+  refine (injective_iff_map_eq_zero _).mpr fun φ hφ ↦ Subtype.ext (funext fun x ↦ ?_)
+  obtain ⟨i, hi⟩ := hcov x
+  have h := congrFun (congrArg Subtype.val (congrFun hφ i)) (⟨x, hi⟩ : U i)
+  simp only [LinearMap.pi_apply, coe_mpullback, mpullback_inclusion_apply, ZeroMemClass.coe_zero,
+    Pi.zero_apply] at h ⊢
+  exact h
+
+/-- A smooth form on a union of open sets is determined by its restrictions to the members. -/
+theorem injective_pi_mpullback_inclusion_iSup :
+    Function.Injective (LinearMap.pi fun i ↦ mpullback (I := I) (I' := I) (F := F) (k := k)
+      (Opens.inclusion (le_iSup U i)) (contMDiff_inclusion _)) :=
+  injective_pi_mpullback_inclusion (fun i ↦ le_iSup U i) (fun x ↦ Opens.mem_iSup.mp x.property)
+
+/-- Smooth forms on an open cover that agree pointwise on overlaps glue to a smooth form on the
+covered open set. Restriction of the glued form recovers each given form. -/
+theorem exists_glue_of_apply_eq {E H M F ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+    [IsManifold I 1 M] [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ}
+    {W : Opens M} {U : ι → Opens M} (hU : ∀ i, U i ≤ W)
+    (hcov : ∀ x : W, ∃ i, (x : M) ∈ U i)
+    (α : ∀ i, SmoothForm I (U i) F k)
+    (hα : ∀ i j (x : M) (hi : x ∈ U i) (hj : x ∈ U j),
+      (α i).val ⟨x, hi⟩ = (α j).val ⟨x, hj⟩) :
+    ∃ β : SmoothForm I W F k, ∀ i,
+      mpullback (Opens.inclusion (hU i)) (contMDiff_inclusion (hU i)) β = α i := by
+  let S : ι → Set M := fun i ↦ U i
+  have hW : (W : Set M) ⊆ ⋃ i, S i := by
+    intro x hx
+    exact Set.mem_iUnion.mpr (hcov ⟨x, hx⟩)
+  let f : ∀ i, S i → E [⋀^Fin k]→L[ℝ] F := fun i y ↦ (α i).val y
+  have hf : ∀ i j (x : M) (hi : x ∈ S i) (hj : x ∈ S j),
+      f i ⟨x, hi⟩ = f j ⟨x, hj⟩ := hα
+  let γ : RoughForm I W F k := fun x ↦
+    Set.iUnionLift S f hf W hW x
+  have he (i : ι) (x : U i) :
+      TauCeti.mpullback I I (Opens.inclusion (hU i)) γ x = (α i).val x := by
+    rw [mpullback_inclusion_apply]
+    exact Set.iUnionLift_of_mem (S := S) (f := f) (hf := hf) (hT := hW)
+      (Opens.inclusion (hU i) x) x.property
+  have hsm : IsSmoothForm I ∞ γ := by
+    refine IsSmoothForm.of_mpullback_inclusion hU hcov fun i ↦ ?_
+    have hi : TauCeti.mpullback I I (Opens.inclusion (hU i)) γ = (α i).val := funext (he i)
+    rw [hi]
+    exact (α i).isSmoothForm
+  let β : SmoothForm I W F k := ⟨γ, hsm.mem_smoothBundleForms⟩
+  refine ⟨β, fun i ↦ ?_⟩
+  apply Subtype.ext
+  simp only [coe_mpullback]
+  exact funext (he i)
+
+end TauCeti.SmoothForm

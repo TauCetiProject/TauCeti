@@ -31,8 +31,8 @@ holomorphic functions `M → F` when the model `E` is finite-dimensional and `F`
 
 ## Main declarations
 
-* `TauCeti.Dolbeault.closedForms.mpullback`: pullback of `∂bar`-closed forms of type `(p,q)` along
-  a holomorphic map, with `mpullback_id`, `mpullback_comp` and `mpullback_mem_exactForms`.
+* `TauCeti.dolbeaultCohomology.closedFormsZeroZeroEquiv`: the identification of closed
+  `(0,0)`-forms with the kernel of `∂bar`.
 * `TauCeti.dolbeaultCohomology.map`: the map induced by a holomorphic map, with `map_mk`, `map_id`
   and `map_comp`.
 * `TauCeti.dolbeaultComplex.homologyMap_map`: the map induced on cohomology by the cochain map
@@ -96,7 +96,7 @@ theorem mkZeroEquiv_apply (p : ℕ) (φ : closedForms E M F p 0) : mkZeroEquiv p
 
 variable (E M F) in
 /-- The `∂bar`-closed forms of type `(0,0)` are the smooth functions killed by `∂bar`. -/
-private def closedFormsZeroZeroEquiv :
+def closedFormsZeroZeroEquiv :
     closedForms E M F 0 0 ≃ₗ[ℂ] LinearMap.ker ((ofComplexManifold E M).delBar (F := F) (k := 0))
     where
   toFun φ := ⟨φ.val.val, (mem_closedForms 0 0 φ.val).1 φ.property⟩
@@ -106,6 +106,18 @@ private def closedFormsZeroZeroEquiv :
   map_smul' _ _ := rfl
   left_inv _ := rfl
   right_inv _ := rfl
+
+/-- The underlying form of the degree-zero comparison is unchanged. -/
+@[simp]
+theorem closedFormsZeroZeroEquiv_apply (φ : closedForms E M F 0 0) :
+    (closedFormsZeroZeroEquiv E M F φ).val = φ.val.val := by rw [closedFormsZeroZeroEquiv]; rfl
+
+/-- The inverse degree-zero comparison preserves the underlying form. -/
+@[simp]
+theorem closedFormsZeroZeroEquiv_symm_apply (φ : LinearMap.ker
+    ((ofComplexManifold E M).delBar (F := F) (k := 0))) :
+    ((closedFormsZeroZeroEquiv E M F).symm φ).val.val = φ.val := by
+  rw [closedFormsZeroZeroEquiv]; rfl
 
 variable [FiniteDimensional ℂ E] [CompleteSpace F]
 
@@ -163,60 +175,6 @@ variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E']
   {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℂ E'']
   {M'' : Type*} [TopologicalSpace M''] [ChartedSpace E'' M''] [IsManifold 𝓘(ℂ, E'') ∞ M'']
 
-namespace Dolbeault.closedForms
-
-/-- Pullback of `∂bar`-closed forms of type `(p,q)` along a holomorphic map `f`, given as a smooth
-map of the underlying real manifolds whose differential is complex-linear. -/
-def mpullback {f : M → M'} (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ f)
-    (hJ : IsPseudoholomorphic (ofComplexManifold E M) (ofComplexManifold E' M') f) (p q : ℕ) :
-    closedForms E' M' F p q →ₗ[ℂ] closedForms E M F p q :=
-  (mpullbackType hf hJ p q).restrict fun φ hφ ↦ by
-    rw [mem_closedForms, coe_mpullbackType, ← mpullback_delBar _ hf hJ,
-      (mem_closedForms p q φ).1 hφ, map_zero]
-
-/-- The underlying smooth form of the pullback of a `∂bar`-closed form is its pullback. -/
-@[simp]
-theorem coe_mpullback {f : M → M'} (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ f)
-    (hJ : IsPseudoholomorphic (ofComplexManifold E M) (ofComplexManifold E' M') f) (p q : ℕ)
-    (φ : closedForms E' M' F p q) :
-    (mpullback hf hJ p q φ).val.val = SmoothForm.mpullback f hf φ.val.val :=
-  coe_mpullbackType hf hJ p q φ.val
-
-/-- Pullback of `∂bar`-closed forms along the identity is the identity. -/
-@[simp]
-theorem mpullback_id (p q : ℕ) :
-    mpullback (F := F) (f := id) contMDiff_id (isPseudoholomorphic_id (ofComplexManifold E M))
-      p q = LinearMap.id :=
-  LinearMap.ext fun φ ↦ Subtype.ext <| LinearMap.congr_fun (mpullbackType_id _ p q) φ.val
-
-/-- Pullback of `∂bar`-closed forms reverses composition. -/
-theorem mpullback_comp {f : M → M'} {g : M' → M''} (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ f)
-    (hJ : IsPseudoholomorphic (ofComplexManifold E M) (ofComplexManifold E' M') f)
-    (hg : ContMDiff 𝓘(ℝ, E') 𝓘(ℝ, E'') ∞ g)
-    (hJ' : IsPseudoholomorphic (ofComplexManifold E' M') (ofComplexManifold E'' M'') g)
-    (p q : ℕ) :
-    mpullback (F := F) (hg.comp hf) (hJ'.comp hJ) p q =
-      mpullback hf hJ p q ∘ₗ mpullback hg hJ' p q :=
-  LinearMap.ext fun φ ↦ Subtype.ext <|
-    LinearMap.congr_fun (mpullbackType_comp hf hJ hg hJ' p q) φ.val
-
-/-- Pullback along a holomorphic map preserves `∂bar`-exact forms. -/
-theorem mpullback_mem_exactForms {f : M → M'} (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ f)
-    (hJ : IsPseudoholomorphic (ofComplexManifold E M) (ofComplexManifold E' M') f) (p q : ℕ)
-    (φ : closedForms E' M' F p q) (hφ : φ.val ∈ exactForms E' M' F p q) :
-    (mpullback hf hJ p q φ).val ∈ exactForms E M F p q := by
-  cases q with
-  | zero =>
-    rw [exactForms_zero, Submodule.mem_bot] at hφ ⊢
-    refine Subtype.ext ?_
-    rw [coe_mpullback, hφ, Submodule.coe_zero, map_zero, Submodule.coe_zero]
-  | succ q =>
-    obtain ⟨ψ, hψ⟩ := (mem_exactForms_succ p q φ.val).1 hφ
-    exact (mem_exactForms_succ p q _).2
-      ⟨mpullbackType hf hJ p q ψ, by
-        rw [coe_mpullbackType, ← mpullback_delBar _ hf hJ, hψ, coe_mpullback]⟩
-
-end Dolbeault.closedForms
 
 namespace dolbeaultCohomology
 
@@ -439,7 +397,12 @@ theorem homologyMap_map {f : M₁ → M₂} (hf : ContMDiff 𝓘(ℝ, E₁) 𝓘
     dolbeaultCohomology.mk_eq_moduleCatHomologyClass,
     dolbeaultCohomology.mk_eq_moduleCatHomologyClass]
   exact HomologicalComplex.homologyMap_moduleCatHomologyClass _ _ _ (map hf hJ p) _ _
-    (closedForms.mpullback hf hJ p q) (fun φ ↦ map_f_inv_apply hf hJ p q φ.val) φ
+    (closedForms.mpullback hf hJ p q) (fun φ ↦ by
+      simp only [LinearMap.comp_apply, Submodule.subtype_apply]
+      rw [map_f_inv_apply]
+      congr 1
+      apply Subtype.ext
+      rw [coe_mpullbackType, closedForms.coe_mpullback]) φ
 
 end dolbeaultComplex
 
