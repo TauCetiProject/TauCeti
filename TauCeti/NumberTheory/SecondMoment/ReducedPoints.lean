@@ -23,14 +23,15 @@ the rescaled basis `S.basisScale Φ` at the infinite places
   `(a, b)` entry by `S.basisScale Φ v (besselFrame a) / S.basisScale Φ v (besselFrame b)`. The rows
   and columns are indexed by the frame `f₀, …, f_ϱ`, and the matrix is upper unitriangular.
 * `TauCeti.SecondMoment.Filling.reducedPoints Φ D` is the set of tuples `y = (y_v)` whose
-  `ratTriangle` entries strictly above the diagonal all lie in a chosen set `D` of representatives
-  modulo the level.
+  `ratTriangle` entries strictly above the diagonal all lie in an arbitrary set `D` of tuples over
+  the infinite places; when `D` is a residue domain, these are the points reduced modulo the level.
 
 These are the geometric objects behind the class cutoff of the unfolded second moment: the reduced
 indicator `1_{reducedPoints}` is one factor of `classCutoff`, and the frame-fixing invariance proved
-here (`mul_mem_reducedPoints_iff`) makes this reduced-indicator factor left invariant under the
-frame-fixing unipotent subgroup, allowing the cutoff weights to sum to one over the relevant coset
-(a weighted box partition of unity).
+here (`mul_mem_reducedPoints_iff`) makes this reduced-indicator factor constant on each coset of the
+frame-fixing unipotent subgroup. Consequently, a normalized cutoff retains its sum of one on a coset
+whose translates are reduced (while vanishing on cosets that are not reduced); the existence and
+uniqueness of the reduced coset come from the separate residue-domain result.
 
 ## Main definitions
 
@@ -42,11 +43,14 @@ frame-fixing unipotent subgroup, allowing the cutoff weights to sum to one over 
 
 * `TauCeti.SecondMoment.Filling.ratTriangle_eq_one_apply_of_le`: on and below the diagonal,
   `ratTriangle` agrees with the identity matrix (with `@[simp]` specializations `ratTriangle_self`
-  and `ratTriangle_eq_zero_of_lt`).
+  and `ratTriangle_eq_zero_of_lt`), packaged at the matrix level by
+  `TauCeti.SecondMoment.Filling.isUpperUnitriangular_ratTriangle`.
 * `TauCeti.SecondMoment.Filling.continuous_ratTriangle`: each entry of `ratTriangle` is continuous
   in `y`.
 * `TauCeti.SecondMoment.Filling.reducedPoints_def`, `mem_reducedPoints_iff`: the defining set
   equality and membership condition of `reducedPoints`.
+* `TauCeti.SecondMoment.Filling.measurableSet_reducedPoints`: `reducedPoints` is measurable
+  whenever `D` is measurable and open sets of the unitary group are measurable.
 * `TauCeti.SecondMoment.Filling.mul_mem_reducedPoints_iff`: `reducedPoints` is left invariant by
   the isometries fixing the frame at every place.
 
@@ -127,6 +131,15 @@ theorem ratTriangle_eq_zero_of_lt
   simpa [Matrix.one_apply_ne (ne_of_lt h).symm] using
     S.ratTriangle_eq_one_apply_of_le Φ y h.le v
 
+/-- Viewed as a matrix over `InfinitePlace E → ℂ`, `S.ratTriangle Φ y` is upper unitriangular: its
+entries strictly below the diagonal vanish and its diagonal entries are `1`. -/
+theorem isUpperUnitriangular_ratTriangle
+    (y : InfinitePlace E → unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ)))) :
+    Matrix.IsUpperUnitriangular (S.ratTriangle Φ y) :=
+  (isUpperUnitriangular_iff _).2
+    ⟨fun _ _ h => funext fun v => S.ratTriangle_eq_zero_of_lt Φ y h v,
+     fun a => funext fun v => S.ratTriangle_self Φ y a v⟩
+
 /-- Each entry of `S.ratTriangle Φ y`, as a tuple over the infinite places, is continuous in `y`. -/
 theorem continuous_ratTriangle (a b : Fin (ϱ + 1)) :
     Continuous fun y : InfinitePlace E →
@@ -158,9 +171,26 @@ theorem mem_reducedPoints_iff {D : Set (InfinitePlace E → ℂ)}
       ∀ a b : Fin (ϱ + 1), a < b → S.ratTriangle Φ y a b ∈ D :=
   Iff.rfl
 
+/-- If `D` is measurable, then `S.reducedPoints Φ D` is measurable when open sets of the unitary
+group are measurable. -/
+theorem measurableSet_reducedPoints
+    [OpensMeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))]
+    {D : Set (InfinitePlace E → ℂ)} (hD : MeasurableSet D) :
+    MeasurableSet (S.reducedPoints Φ D) := by
+  have heq : S.reducedPoints Φ D =
+      ⋂ a : Fin (ϱ + 1), ⋂ b : Fin (ϱ + 1), ⋂ (_ : a < b),
+        (fun y => S.ratTriangle Φ y a b) ⁻¹' D := by
+    ext y
+    simp [mem_reducedPoints_iff]
+  rw [heq]
+  exact MeasurableSet.iInter fun a => MeasurableSet.iInter fun b =>
+    MeasurableSet.iInter fun _ =>
+      hD.preimage (S.continuous_ratTriangle Φ a b).measurable
+
 /-- The triangular frame matrix `S.ratTriangle Φ y` is unchanged by left translating `y` by an
 isometry that fixes the frame at every infinite place: such a translation leaves every moved Bessel
 frame vector, hence every Gram–Schmidt coefficient, unchanged. -/
+@[simp]
 theorem ratTriangle_mul_of_mem_frameFixingSubgroup
     {s y : InfinitePlace E → unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ)))}
     (hs : ∀ v : InfinitePlace E, s v ∈ frameFixingSubgroup ϱ (middleGram (κ := κ) (1 : ℂ)))
@@ -172,9 +202,11 @@ theorem ratTriangle_mul_of_mem_frameFixingSubgroup
 
 /-- `S.reducedPoints Φ D` is left invariant by the isometries that fix the frame at every infinite
 place (`frameFixingSubgroup`): if every component `s v` fixes the frame, then `s * y` is reduced for
-`D` if and only if `y` is. This makes the reduced-indicator factor of the class cutoff left
-invariant under the frame-fixing unipotent subgroup, allowing the cutoff weights to sum to one over
-the relevant coset. -/
+`D` if and only if `y` is. This makes the reduced-indicator factor of the class cutoff constant on
+each coset of the frame-fixing unipotent subgroup, so a normalized cutoff retains its sum of one on
+a coset whose translates are reduced (while the existence and uniqueness of that coset come from the
+separate residue-domain result). -/
+@[simp]
 theorem mul_mem_reducedPoints_iff {D : Set (InfinitePlace E → ℂ)}
     {s y : InfinitePlace E → unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ)))}
     (hs : ∀ v : InfinitePlace E, s v ∈ frameFixingSubgroup ϱ (middleGram (κ := κ) (1 : ℂ))) :
