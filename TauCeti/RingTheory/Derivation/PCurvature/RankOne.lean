@@ -169,9 +169,44 @@ theorem rankOne_pCurvature_eq (D : Derivation R A A) (a b : A) :
   simp
   ring
 
-/-- **A horizontal unit forces zero `p`-curvature.** If a unit `u` is killed by both `D + a` and
-`D^[p] + b`, the rank-one connection acting by these operators has vanishing `p`-curvature:
-`a ^ p + D^[p - 1] a = b`. -/
+/-- If a connection on `A` acts as `D + a` along `D` and as `D^[p] + b` along `D^[p]`, its
+`p`-curvature at `D` vanishes if and only if `a ^ p + D^[p - 1] a = b`. -/
+theorem rankOne_pCurvature_eq_zero_iff (D : Derivation R A A) (a b : A) :
+    (D.toLinearMap + LinearMap.mulLeft R a) ^ p =
+        (D.pPow p).toLinearMap + LinearMap.mulLeft R b ↔
+      a ^ p + D^[p - 1] a = b := by
+  rw [← sub_eq_zero, rankOne_pCurvature_eq, LinearMap.mulLeft_eq_zero_iff, sub_eq_zero]
+
+/-- If a connection on `A` acts as `D - a` along `D` and as `D^[p] - b` along `D^[p]`, its
+`p`-curvature `(D - a) ^ p - (D^[p] - b)` at `D` is multiplication by
+`-(a ^ p + D^[p - 1] a - b)`. -/
+theorem rankOne_pCurvature_sub_eq (D : Derivation R A A) (a b : A) :
+    (D.toLinearMap - LinearMap.mulLeft R a) ^ p -
+        ((D.pPow p).toLinearMap - LinearMap.mulLeft R b) =
+      -LinearMap.mulLeft R (a ^ p + D^[p - 1] a - b) := by
+  have hmul (x : A) : -LinearMap.mulLeft R x = LinearMap.mulLeft R (-x) := by
+    ext c; simp
+  have h1 : D.toLinearMap - LinearMap.mulLeft R a = D.toLinearMap + LinearMap.mulLeft R (-a) := by
+    rw [sub_eq_add_neg, hmul]
+  have h2 : (D.pPow p).toLinearMap - LinearMap.mulLeft R b =
+      (D.pPow p).toLinearMap + LinearMap.mulLeft R (-b) := by
+    rw [sub_eq_add_neg, hmul]
+  rw [h1, h2, rankOne_pCurvature_eq, hmul]
+  congr 1
+  rw [neg_pow, neg_one_pow_char, neg_one_mul, iterate_map_neg D]
+  ring
+
+/-- If a connection on `A` acts as `D - a` along `D` and as `D^[p] - b` along `D^[p]`, its
+`p`-curvature at `D` vanishes if and only if `a ^ p + D^[p - 1] a = b`. -/
+theorem rankOne_pCurvature_sub_eq_zero_iff (D : Derivation R A A) (a b : A) :
+    (D.toLinearMap - LinearMap.mulLeft R a) ^ p =
+        (D.pPow p).toLinearMap - LinearMap.mulLeft R b ↔
+      a ^ p + D^[p - 1] a = b := by
+  rw [← sub_eq_zero, rankOne_pCurvature_sub_eq, neg_eq_zero,
+    LinearMap.mulLeft_eq_zero_iff, sub_eq_zero]
+
+/-- If a unit `u` is killed by both `D + a` and `D^[p] + b`, the rank-one connection acting
+by these operators has vanishing `p`-curvature at `D`, giving `a ^ p + D^[p - 1] a = b`. -/
 theorem pow_add_iterate_eq_of_unit (D : Derivation R A A) {a b : A} (u : Aˣ)
     (ha : D u + a * u = 0) (hb : D.pPow p u + b * u = 0) : a ^ p + D^[p - 1] a = b := by
   have key : (D.toLinearMap + LinearMap.mulLeft R a) ^ p =
@@ -181,8 +216,7 @@ theorem pow_add_iterate_eq_of_unit (D : Derivation R A A) {a b : A} (u : Aˣ)
       linear_combination (↑u⁻¹ : A) * hb - b * u.inv_mul
     convert sub_mulLeft_inv_mul_pow_expChar (R := R) p D u using 2 <;>
       ext c <;> simp [ha', hb', sub_eq_add_neg, mul_assoc]
-  rw [add_mulLeft_pow_char, add_right_inj] at key
-  simpa using congr($key 1)
+  exact (rankOne_pCurvature_eq_zero_iff p D a b).mp key
 
 end Jacobson
 
@@ -192,31 +226,28 @@ section Hochschild
 
 variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
 
-/-- Hochschild's identity for a unit `u`: it is the vanishing `p`-curvature of the rank-one
-connection `D - u⁻¹ D u` killing `u` (`Derivation.pow_add_iterate_eq_of_unit`), multiplied by
-`u ^ p`. -/
+/-- Hochschild's identity for a unit `u` expresses the vanishing of the `p`-curvature at `D`
+of the connection `D - u⁻¹ D u` after multiplication by `u ^ p`. -/
 private theorem iterate_pow_mul_sub_pow_mul_iterate_of_unit (p : ℕ) [Fact p.Prime] [CharP A p]
     (D : Derivation R A A) (u : Aˣ) :
     D^[p - 1] (u ^ (p - 1) * D u) - u ^ (p - 1) * D^[p] u = -D u ^ p := by
   obtain ⟨q, hq⟩ := Nat.exists_eq_add_one_of_ne_zero (Fact.out : p.Prime).ne_zero
   set v : A := ↑u⁻¹
   have huv : (u : A) * v = 1 := u.mul_inv
-  have key := D.pow_add_iterate_eq_of_unit p (a := -(v * D u)) (b := -(v * D^[p] u)) u
-    (by linear_combination (-D u) * huv) (by rw [pPow_apply]; linear_combination (-D^[p] u) * huv)
+  have key := (rankOne_pCurvature_sub_eq_zero_iff p D (v * D u) (v * D.pPow p u)).mp
+    (sub_mulLeft_inv_mul_pow_expChar (R := R) p D u)
   -- `D` kills `u ^ p`, so `D^[p - 1]` commutes with multiplication by `u ^ p`.
   have hup : D ((u : A) ^ p) = 0 := by simp [leibniz_pow]
   have hiter : D^[p - 1] (u ^ (p - 1) * D u) = u ^ p * D^[p - 1] (v * D u) := by
     rw [← iterate_apply_mul_of_apply_eq_zero D hup, hq, Nat.add_sub_cancel]
     congr 1
     linear_combination (-(u : A) ^ q * D u) * huv
-  have hneg : (-(v * D u)) ^ p = -(v ^ p * D u ^ p) := by
-    rw [neg_pow, neg_one_pow_char, mul_pow, neg_one_mul]
   have hvp : (u : A) ^ p * v ^ p = 1 := by rw [← mul_pow, huv, one_pow]
-  rw [iterate_map_neg D, hneg] at key
+  rw [mul_pow, pPow_apply] at key
   rw [hiter]
   subst hq
   rw [Nat.add_sub_cancel] at key ⊢
-  linear_combination (-(u : A) ^ (q + 1)) * key - D u ^ (q + 1) * hvp +
+  linear_combination ((u : A) ^ (q + 1)) * key - D u ^ (q + 1) * hvp +
     (u : A) ^ q * D^[q + 1] u * huv
 
 /-- A ring homomorphism intertwining two maps carries the Hochschild expression of the first map
@@ -231,7 +262,7 @@ private theorem map_hochschild {B C : Type*} [CommRing B] [CommRing C] (φ : B �
 characteristic `p` and any `x : A`,
 `D^[p - 1] (x ^ (p - 1) * D x) - x ^ (p - 1) * D^[p] x = -(D x) ^ p`.
 When `x` is a unit, dividing by `x ^ p` recovers the vanishing of the `p`-curvature of the
-rank-one connection `D - x⁻¹ D x`, which kills `x` (`Derivation.pow_add_iterate_eq_of_unit`). -/
+rank-one connection `D - x⁻¹ D x` at `D`, where `x` is horizontal. -/
 theorem iterate_pow_mul_sub_pow_mul_iterate (p : ℕ) [Fact p.Prime] [CharP A p]
     (D : Derivation R A A) (x : A) :
     D^[p - 1] (x ^ (p - 1) * D x) - x ^ (p - 1) * D^[p] x = -D x ^ p := by
