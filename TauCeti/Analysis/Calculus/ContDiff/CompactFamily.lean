@@ -36,6 +36,9 @@ the ends in the other.
   for a family whose maps all occur over a compact parameter set.
 * `ContDiffOn.exists_forall_norm_iteratedFDeriv_le_of_isCompact`: the uniform bound on the
   derivatives of any order, for maps that are constant off a common compact set.
+* `ContDiffOn.exists_forall_norm_iteratedFDeriv_le_of_finite_families`: the same bound over an open
+  parameter set, for a family which off a compact set of parameters consists of maps of finitely
+  many families over a compact parameter set.
 -/
 
 public section
@@ -122,3 +125,30 @@ theorem ContDiffOn.exists_forall_norm_iteratedFDeriv_le_of_isCompact {f : P → 
   · obtain ⟨y', hy', hy'S⟩ := hLS y hy
     rw [hoff hz (fun h ↦ hy (hSL h)) hy'S]
     exact (hC (z, y') ⟨hz, hy'⟩).trans (Real.le_coe_toNNReal C)
+
+/-- **Uniform bounds from a compact set and finitely many compact families.** Let `f z y` be
+jointly of class `C^k` for `z` in an open set `O`, and constant in `y` off a compact set `S`, for
+every `z ∈ O`. Suppose that for `z ∈ O` off a compact set `A ⊆ O` the map `f z` is one of the maps
+`Φ i p` of finitely many families `Φ i`, jointly of class `C^k`, for a parameter `p` in a compact
+set `Q` over which these maps are constant off `S` as well. Then the derivatives of order `k` of
+the maps `f z` with `z ∈ O` are bounded by a constant independent of `z`. -/
+theorem ContDiffOn.exists_forall_norm_iteratedFDeriv_le_of_finite_families {X ι : Type*}
+    [NormedAddCommGroup X] [NormedSpace 𝕜 X] [Finite ι] {f : P → E → F} {O A : Set P}
+    {S : Set E} {k : ℕ} {Φ : ι → X → E → F} {Q : Set X}
+    (hf : ContDiffOn 𝕜 k (uncurry f) (O ×ˢ univ)) (hO : IsOpen O) (hA : IsCompact A)
+    (hAO : A ⊆ O) (hS : IsCompact S) (h0 : ∀ z ∈ O, ∃ c, ∀ y ∉ S, f z y = c)
+    (hΦ : ∀ i, ContDiff 𝕜 k (uncurry (Φ i))) (hQ : IsCompact Q)
+    (hΦ0 : ∀ i, ∀ p ∈ Q, ∃ c, ∀ y ∉ S, Φ i p y = c)
+    (hfΦ : ∀ z ∈ O, z ∉ A → ∃ i, ∃ p ∈ Q, f z = Φ i p) :
+    ∃ C : ℝ≥0, ∀ z ∈ O, ∀ y, ‖iteratedFDeriv 𝕜 k (f z) y‖ ≤ C := by
+  have := Fintype.ofFinite ι
+  obtain ⟨C, hC⟩ := hf.exists_forall_norm_iteratedFDeriv_le_of_isCompact hO hA hAO hS
+    fun z hz ↦ h0 z (hAO hz)
+  choose C' hC' using fun i ↦ (hΦ i).contDiffOn.exists_forall_norm_iteratedFDeriv_le_of_isCompact
+    isOpen_univ hQ (subset_univ Q) hS (hΦ0 i)
+  refine ⟨C ⊔ Finset.univ.sup C', fun z hz y ↦ ?_⟩
+  by_cases hzA : z ∈ A
+  · exact (hC z hzA y).trans (mod_cast le_sup_left)
+  · obtain ⟨i, p, hp, hfp⟩ := hfΦ z hz hzA
+    rw [hfp]
+    exact (hC' i p hp y).trans (mod_cast (Finset.le_sup (Finset.mem_univ i)).trans le_sup_right)

@@ -30,13 +30,13 @@ by a cutoff function of `y`.
   with the given ones for `y` near `B` and satisfy the uniform bounds. Over a disc in the domain the
   bounds hold by compactness. On the end, the form `dt` has components bounded by `1` in the
   orthonormal frame, so the data there run through a compact family as well.
+* `TauCeti.SymplecticForm.exists_forall_planeFamily_eq_mul_of_exp_lt_norm`: far out on the end, the
+  data of a family with a fixed end are `J_e(t, y)`, `a H(t, y)` and `b H(t, y)`, with `t ∈ [0, 1]`
+  and with `a`, `b` bounded by `1` in the orthonormal frame, independently of the parameter.
 * `TauCeti.SymplecticForm.exists_almostComplexStructure_eventually_nhdsSet_eq_and_bounds` does the
-  same for almost complex structures `J(z, y)`, which a cutoff function `χ` would not keep almost
-  complex. They are composed with `y ↦ χ(y) y` instead, and only the Hamiltonian is multiplied by
-  `χ`.
-* The last point is
-  `TauCeti.SymplecticForm.exists_forall_planeFamily_eq_mul_of_exp_lt_norm`, for families of data
-  with the same end.
+  same as the first point for almost complex structures `J(z, y)`, which a cutoff function `χ` would
+  not keep almost complex. They are composed with `y ↦ χ(y) y` instead, and only the Hamiltonian is
+  multiplied by `χ`.
 * By `TauCeti.SymplecticForm.floerConformalW1pOperator_congr_data_of_eventuallyEq`, data which
   agree near the values of a map have the same linearized operator along it, so the linearized
   operator of the truncated data is the original one.
@@ -120,14 +120,11 @@ theorem exists_forall_planeFamily_eq_mul_of_exp_lt_norm {P X : Type*} {O : Set P
     (Real.one_le_exp (by positivity)).trans hz.le
   set w := Complex.equivRealProdCLM.symm (realChart positive.cylindricalEndLift ζ)
   have hK (p) (hp : p ∈ O) (v : ℂ) (y : V) : K p w y v = positive.endAngularForm w v * H ζ.2 y := by
-    obtain ⟨k, hk⟩ := positive.exists_endCoord_cylindricalEndLift
-      (Complex.equivRealProdCLM.symm ζ)
-    have him : (positive.endCoord w).im = ζ.2 + k := by
-      rw [show w = _ from TauCeti.Complex.equivRealProdCLM_symm_realChart _ _, hk]
-      simp [Complex.equivRealProdCLM_symm_apply]
-    have hHk : H (ζ.2 + k) = H ζ.2 := by simpa using hH.int_mul k ζ.2
+    have hHk : H (positive.endCoord w).im = H ζ.2 := by
+      rw [show w = _ from TauCeti.Complex.equivRealProdCLM_symm_realChart _ _,
+        apply_im_endCoord_cylindricalEndLift hH, Complex.equivRealProdCLM_symm_apply_im]
     have hw0 : w ≠ 0 := norm_pos_iff.1 (zero_lt_one.trans_le hn)
-    rw [hKH p hp _ y hw0 (by rwa [re_endCoord_realChart_cylindricalEndLift]), him, hHk,
+    rw [hKH p hp _ y hw0 (by rwa [re_endCoord_realChart_cylindricalEndLift]), hHk,
       _root_.smul_apply, smul_eq_mul, mul_comm]
   exact ⟨ζ.2, Ico_subset_Icc_self hζt, _, _,
     abs_inv_sqrt_cylindricalWeight_mul_endAngularForm_le hn (v := 1) (by simp),

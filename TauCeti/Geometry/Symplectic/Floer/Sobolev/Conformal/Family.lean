@@ -70,6 +70,10 @@ In the namespace `TauCeti.SymplecticForm`:
 
 In the namespace `TauCeti.SymplecticForm`:
 
+* `IsCompactlyVaryingFloerFamily.of_isUniformlyContDiffOn`: smooth data that vary over a compact
+  set only form such a family of every order when the base data are bounded in `J` and uniformly
+  `C¹` in the target point.
+
 * `IsCompactlyVaryingFloerFamily.hasFDerivAt_floerOperator`: the Floer operator is
   differentiable in the parameter.
 * `IsCompactlyVaryingFloerFamily.contDiffAt_floerConformalFamilySection`: `Ψ` is `C^m` at `(ξ, q)`,
@@ -136,6 +140,40 @@ structure IsCompactlyVaryingFloerFamily : Prop where
   /-- The zeroth-order term at the base parameter is Lipschitz in the target point. -/
   exists_lipschitzWith_zerothOrder : ∃ L : ℝ≥0, ∀ z,
     LipschitzWith L (ω.floerConformalZerothOrder ρ (J a) (Ks a) (Kt a) z)
+
+/-- A family of data that varies over a compact set only, is bounded in `J` at the base parameter
+and is uniformly `C¹` in the target there, is a compactly varying family of every order. -/
+theorem IsCompactlyVaryingFloerFamily.of_isUniformlyContDiffOn (hO : IsOpen O) (ha : a ∈ O)
+    (hJ : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (uncurry J)) ((O ×ˢ U) ×ˢ univ))
+    (hKs : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (uncurry Ks)) ((O ×ˢ U) ×ˢ univ))
+    (hKt : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (uncurry Kt)) ((O ×ˢ U) ×ˢ univ))
+    (hZ : IsCompact Z) (hZU : Z ⊆ U)
+    (heq : ∀ q ∈ O, ∀ z ∈ U, z ∉ Z → J q z = J a z ∧ Ks q z = Ks a z ∧ Kt q z = Kt a z)
+    (h0 : ∀ z ∉ U, J a z = 0 ∧ Ks a z = 0 ∧ Kt a z = 0) (hM : ∃ M, ∀ z y, ‖J a z y‖ ≤ M)
+    (hJu : IsUniformlyContDiffOn 1 U univ (J a))
+    (hGu : IsUniformlyContDiffOn 1 U univ (ω.floerConformalZerothOrder ρ (J a) (Ks a) (Kt a)))
+    (m : ℕ) : IsCompactlyVaryingFloerFamily ω U ρ Z O a m J Ks Kt := by
+  have hle (n : ℕ) : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
+  obtain ⟨hJd, ⟨K, hK⟩, -⟩ := (hJu.isUniformlyC1On one_ne_zero)
+    |>.forall_hasFDerivAt_and_exists_norm_fderiv_le_and_uniformEquicontinuous fun z hz ↦ (h0 z hz).1
+  obtain ⟨hGd, ⟨L, hL⟩, -⟩ := (hGu.isUniformlyC1On one_ne_zero)
+    |>.forall_hasFDerivAt_and_exists_norm_fderiv_le_and_uniformEquicontinuous fun z hz ↦ by
+      ext1 y
+      simp [floerConformalZerothOrder_def, floerZerothOrder_def, h0 z hz]
+  exact
+    { isOpen := hO
+      base_mem := ha
+      isCompact := hZ
+      subset := hZU
+      contDiffOn_structure := hJ.of_le (mod_cast hle (m + 1))
+      contDiffOn_ds := hKs.of_le (mod_cast hle (m + 2))
+      contDiffOn_dt := hKt.of_le (mod_cast hle (m + 2))
+      eq_base := heq
+      exists_norm_le := hM
+      exists_lipschitzWith_structure := ⟨K, fun z ↦
+        lipschitzWith_of_nnNorm_fderiv_le (fun y ↦ (hJd z y).differentiableAt) (hK z)⟩
+      exists_lipschitzWith_zerothOrder := ⟨L, fun z ↦
+        lipschitzWith_of_nnNorm_fderiv_le (fun y ↦ (hGd z y).differentiableAt) (hL z)⟩ }
 
 namespace IsCompactlyVaryingFloerFamily
 

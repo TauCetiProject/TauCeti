@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.ExtendedOperator
-import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 
 /-!
 # The extended operator of a family of Floer data on the plane
@@ -35,11 +35,10 @@ data on `L²`, specialized to the plane; the corresponding operator for the pair
 
 ## Main results
 
-In the namespace `TauCeti.SymplecticForm`, for families whose data on the cylindrical end do not
-depend on the parameter:
-
-* `planeFamily_eq_of_exp_lt_norm`: the data at two parameters agree off a disc.
-* `floerParameterDeriv_eq_zero_of_exp_lt_norm`: the parameter derivative vanishes off that disc.
+* `TauCeti.SymplecticForm.floerParameterDeriv_eq_zero_of_exp_lt_norm`: for a family whose data on
+  the cylindrical end do not depend on the parameter, the parameter derivative vanishes off a disc,
+  where the data at any two parameters agree
+  (`TauCeti.Floer.PSSPlane.planeFamily_eq_of_exp_lt_norm`).
 
 ## References
 
@@ -90,28 +89,6 @@ section End
 
 variable {ω : SymplecticForm V} {K : P → ℂ → V → ℂ →L[ℝ] ℝ} {H : ℝ → V → ℝ} {T₀ : ℝ}
   {J : P → ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V} {O : Set P}
-
-omit [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ V] in
-/-- **Off a disc the data of a family with a fixed end do not depend on the parameter.** For `p ∈ O`
-let `K_p` be `H(t) dt` beyond the height `T₀` of the end, and let `J_p`, read in the end lift, be
-`J_e(t, x)` there, for the same `H` and `J_e`. At the points of height above `max T₀ 2` the data at
-any two parameters in `O` are equal. -/
-theorem planeFamily_eq_of_exp_lt_norm
-    (hKH : ∀ p ∈ O, ∀ w x, w ≠ 0 → T₀ ≤ (positive.endCoord w).re →
-      K p w x = H (positive.endCoord w).im x • positive.endAngularForm w)
-    (hJeq : ∀ p ∈ O, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 →
-      J p (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
-    {p p' : P} (hp : p ∈ O) (hp' : p' ∈ O) {z : ℝ × ℝ}
-    (hz : Real.exp (2 * Real.pi * max T₀ 2) < ‖Complex.equivRealProdCLM.symm z‖) :
-    J p z = J p' z ∧
-      K p (Complex.equivRealProdCLM.symm z) = K p' (Complex.equivRealProdCLM.symm z) := by
-  have hz₀ : Complex.equivRealProdCLM.symm z ≠ 0 := norm_pos_iff.1 ((Real.exp_pos _).trans hz)
-  obtain ⟨ζ, hζ, -, rfl⟩ := positive.exists_realChart_cylindricalEndLift_eq hz
-  rw [endSign_positive, one_mul] at hζ
-  have hT : T₀ ≤ ζ.1 := (le_max_left _ _).trans hζ.le
-  refine ⟨by rw [hJeq p hp ζ hT, hJeq p' hp' ζ hT], funext fun x ↦ ?_⟩
-  have hT' := hT.trans_eq (re_endCoord_realChart_cylindricalEndLift positive ζ).symm
-  rw [hKH p hp _ x hz₀ hT', hKH p' hp' _ x hz₀ hT']
 
 /-- Off the disc of heights at most `max T₀ 2` the parameter derivative of the family vanishes,
 since there the data do not depend on the parameter. -/

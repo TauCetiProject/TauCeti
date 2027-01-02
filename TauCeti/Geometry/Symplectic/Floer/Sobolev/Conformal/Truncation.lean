@@ -31,14 +31,16 @@ With a smooth compactly supported function `χ` equal to `1` near `B`, replace t
 their products with `χ(y)`, and `J(z, y)` by `J(z, χ(y) y)`. Then all derivatives in `y` of the new
 structures and of the new zeroth-order term, in the orthonormal frame of `ρ`, are bounded uniformly
 over `U`: over `Z` because these maps are constant in `y` off a compact set, and off `Z` because
-they belong there to a compact family of such maps.
+they belong there to a compact family of such maps
+(`ContDiffOn.exists_forall_norm_iteratedFDeriv_le_of_finite_families`).
 
 ## Main results
 
 In the namespace `TauCeti.SymplecticForm`:
 
 * `contDiffOn_and_exists_forall_norm_iteratedFDeriv_cutoff_le`: the truncated data of a single datum
-  are smooth, with uniformly bounded derivatives of every order in the target point.
+  are smooth, and the derivatives of every order in the target point of the structures and of the
+  zeroth-order term are bounded uniformly over `U`.
 * `exists_floerFamily_eventually_nhdsSet_eq_and_isUniformlyContDiffOn`: for a smooth family of data,
   a smooth family equal to it near `B`, for which the structures and the zeroth-order term are
   uniformly `C^n` in the target point for every `n` and every parameter.
@@ -55,34 +57,6 @@ open Filter Function Set Topology
 open scoped NNReal
 
 namespace TauCeti.SymplecticForm
-
-/-- **Uniform bounds from a compact set and finitely many compact families.** Let `F(z, y)` be
-smooth on `U × V` and constant in `y` off a compact set `D`, for every `z ∈ U`. Suppose that off a
-compact set `Z ⊆ U` the map `F(z, ·)` is one of the maps `Φ_i(p, ·)` of finitely many smooth
-families, for a parameter `p` in a compact set `Q`. Then the derivatives in `y` of any order of `F`
-are bounded uniformly in `z ∈ U`. -/
-private theorem exists_forall_norm_iteratedFDeriv_le {X V Y P ι : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℝ X] [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup Y]
-    [NormedSpace ℝ Y] [NormedAddCommGroup P] [NormedSpace ℝ P] [Finite ι] {U Z : Set X}
-    {F : X → V → Y} {D : Set V} {Φ : ι → P → V → Y} {Q : Set P} (hU : IsOpen U) (hZ : IsCompact Z)
-    (hZU : Z ⊆ U) (hF : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry F) (U ×ˢ univ)) (hD : IsCompact D)
-    (hFD : ∀ z ∈ U, ∃ c, ∀ y ∉ D, F z y = c)
-    (hΦ : ∀ i, ContDiff ℝ (⊤ : ℕ∞) (uncurry (Φ i))) (hQ : IsCompact Q)
-    (hΦD : ∀ i, ∀ p ∈ Q, ∃ c, ∀ y ∉ D, Φ i p y = c)
-    (hend : ∀ z ∈ U, z ∉ Z → ∃ i, ∃ p ∈ Q, F z = Φ i p) (k : ℕ) :
-    ∃ C : ℝ≥0, ∀ z ∈ U, ∀ y, ‖iteratedFDeriv ℝ k (F z) y‖ ≤ C := by
-  have := Fintype.ofFinite ι
-  have hk : (k : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  obtain ⟨C, hC⟩ := (hF.of_le hk).exists_forall_norm_iteratedFDeriv_le_of_isCompact hU hZ hZU hD
-    fun z hz ↦ hFD z (hZU hz)
-  choose C' hC' using fun i ↦ ((hΦ i).of_le hk).contDiffOn
-    |>.exists_forall_norm_iteratedFDeriv_le_of_isCompact isOpen_univ hQ (subset_univ Q) hD (hΦD i)
-  refine ⟨C ⊔ Finset.univ.sup C', fun z hz y ↦ ?_⟩
-  by_cases hzZ : z ∈ Z
-  · exact (hC z hzZ y).trans (mod_cast le_sup_left)
-  · obtain ⟨i, p, hp, hFp⟩ := hend z hz hzZ
-    rw [hFp]
-    exact (hC' i p hp y).trans (mod_cast (Finset.le_sup (Finset.mem_univ i)).trans le_sup_right)
 
 variable {V ι : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {H : ι → ℝ → V → ℝ} {Je : ι → ℝ → V → V →L[ℝ] V} {χ : V → ℝ}
@@ -156,20 +130,23 @@ theorem contDiffOn_and_exists_forall_norm_iteratedFDeriv_cutoff_le (ω : Symplec
     ω.hamiltonianVectorField_eq_zero_of_notMem_tsupport fun h ↦ hy (tsupport_mul_subset_left h)
   refine ⟨hJ₁, hKs₁, hKt₁, hG₁, fun k ↦ ?_⟩
   -- The truncated structures are constant off the support of `χ`.
-  obtain ⟨C, hC⟩ := exists_forall_norm_iteratedFDeriv_le
-    (Φ := fun i (t : ℝ) y ↦ Je i t (χ y • y)) (Q := Icc 0 1) hU hZ hZU hJ₁ hχc.isCompact
+  have hk : (k : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
+  obtain ⟨C, hC⟩ := (hJ₁.of_le hk).exists_forall_norm_iteratedFDeriv_le_of_finite_families
+    (Φ := fun i (t : ℝ) y ↦ Je i t (χ y • y)) (Q := Icc 0 1) hU hZ hZU hχc.isCompact
     (fun z _ ↦ ⟨J z 0, fun y hy ↦ by simp only [J₁, hχ0 hy, zero_smul]⟩)
-    (fun i ↦ (hJe i).comp (contDiff_fst.prodMk ((hχ.comp contDiff_snd).smul contDiff_snd)))
+    (fun i ↦ ((hJe i).comp (contDiff_fst.prodMk
+      ((hχ.comp contDiff_snd).smul contDiff_snd))).of_le hk)
     isCompact_Icc (fun i t _ ↦ ⟨Je i t 0, fun y hy ↦ by simp only [hχ0 hy, zero_smul]⟩)
     (fun z hz hzZ ↦ by
       obtain ⟨i, -, -, t, ht, -, -, -, -, h, -⟩ := hend z hz hzZ
-      exact ⟨i, t, ht, by simp only [J₁, h]⟩) k
+      exact ⟨i, t, ht, by simp only [J₁, h]⟩)
   -- The zeroth-order term vanishes there, and off `Z` it is one of the models `endModel`.
-  obtain ⟨C', hC'⟩ := exists_forall_norm_iteratedFDeriv_le (Φ := endModel ω H Je χ)
+  obtain ⟨C', hC'⟩ := (hG₁.of_le hk).exists_forall_norm_iteratedFDeriv_le_of_finite_families
+    (Φ := endModel ω H Je χ)
     (Q := (Icc (-1 : ℝ) 1 ×ˢ Icc (-1 : ℝ) 1) ×ˢ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1)
-    hU hZ hZU hG₁ hχc.isCompact
+    hU hZ hZU hχc.isCompact
     (fun z _ ↦ ⟨0, fun _ hy ↦ ω.floerConformalZerothOrder_mul_eq_zero _ _ _ _ z hy⟩)
-    (fun i ↦ contDiff_endModel ω (hH i) (hJe i) hχ)
+    (fun i ↦ (contDiff_endModel ω (hH i) (hJe i) hχ).of_le hk)
     ((isCompact_Icc.prod isCompact_Icc).prod (isCompact_Icc.prod isCompact_Icc))
     (fun i p _ ↦ ⟨0, fun y hy ↦ by
       simp only [endModel, hX _ hy, smul_zero, map_zero, neg_zero, sub_zero]⟩)
@@ -180,7 +157,7 @@ theorem contDiffOn_and_exists_forall_norm_iteratedFDeriv_cutoff_le (ω : Symplec
       rw [ω.floerConformalZerothOrder_eq_of_eq_const_mul ρ J₁ (k := fun y ↦ χ y * H i τ y)
         (a := a) (b := b) (funext fun y ↦ by simp only [Ks₁, hs]; ring)
         (funext fun y ↦ by simp only [Kt₁, ht']; ring)]
-      simp only [endModel, J₁, hJz]) k
+      simp only [endModel, J₁, hJz])
   exact ⟨C ⊔ C', fun z hz y ↦ ⟨(hC z hz y).trans (mod_cast le_sup_left),
     (hC' z hz y).trans (mod_cast le_sup_right)⟩⟩
 

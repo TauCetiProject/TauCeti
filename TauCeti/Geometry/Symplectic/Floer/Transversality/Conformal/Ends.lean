@@ -12,9 +12,10 @@ import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Truncation
 /-!
 # Generic regularity of families of Floer data on a domain with ends
 
-Let `(V, ω)` be a symplectic vector space and `U ⊆ ℝ × ℝ` a connected open set with finite
-complement and a conformal weight `ρ` of bounded geometry, such as the plane or the pair of pants
-with its cylindrical weight. Let `(J_q, K_{s,q}, K_{t,q})` be a smooth family of Floer data on `U`,
+Let `(V, ω)` be a finite-dimensional symplectic vector space whose norm is uniformly convex, such
+as an inner product space, and `U ⊆ ℝ × ℝ` a connected open set with finite complement and a
+conformal weight `ρ` of bounded geometry, such as the plane or the pair of pants with its
+cylindrical weight. Let `(J_q, K_{s,q}, K_{t,q})` be a smooth family of Floer data on `U`,
 with parameter `q` in an open subset `O` of a finite-dimensional space `P`. Suppose that off a
 compact subset of `U` the data do not depend on `q` and belong to finitely many compact families, as
 they do on cylindrical ends.
@@ -94,55 +95,6 @@ private theorem memLp_inv_sqrt_smul_floerOperator_of_forall_floerOperator_eq_zer
   rw [h.zero_on_compl fun hy ↦ hzZ (.inr ⟨_, hy, rfl⟩), ← h₂]
   simp
 
-/-- A family of data that varies over a compact set only, is bounded in `J` at the base parameter
-and is uniformly `C¹` in the target there, is a compactly varying family of every order. -/
-private theorem isCompactlyVaryingFloerFamily_of_isUniformlyContDiffOn (hO : IsOpen O) {a : P}
-    (ha : a ∈ O) (hJ : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (uncurry J)) ((O ×ˢ U) ×ˢ univ))
-    (hKs : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (uncurry Ks)) ((O ×ˢ U) ×ˢ univ))
-    (hKt : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (uncurry Kt)) ((O ×ˢ U) ×ˢ univ))
-    (hZ : IsCompact Z) (hZU : Z ⊆ U)
-    (heq : ∀ q ∈ O, ∀ z ∈ U, z ∉ Z → J q z = J a z ∧ Ks q z = Ks a z ∧ Kt q z = Kt a z)
-    (h0 : ∀ z ∉ U, J a z = 0 ∧ Ks a z = 0 ∧ Kt a z = 0) (hM : ∃ M, ∀ z y, ‖J a z y‖ ≤ M)
-    (hJu : IsUniformlyContDiffOn 1 U univ (J a))
-    (hGu : IsUniformlyContDiffOn 1 U univ (ω.floerConformalZerothOrder ρ (J a) (Ks a) (Kt a)))
-    (m : ℕ) : IsCompactlyVaryingFloerFamily ω U ρ Z O a m J Ks Kt := by
-  have hle (n : ℕ) : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  obtain ⟨hJd, ⟨K, hK⟩, -⟩ := (hJu.isUniformlyC1On one_ne_zero)
-    |>.forall_hasFDerivAt_and_exists_norm_fderiv_le_and_uniformEquicontinuous fun z hz ↦ (h0 z hz).1
-  obtain ⟨hGd, ⟨L, hL⟩, -⟩ := (hGu.isUniformlyC1On one_ne_zero)
-    |>.forall_hasFDerivAt_and_exists_norm_fderiv_le_and_uniformEquicontinuous fun z hz ↦ by
-      ext1 y
-      simp [floerConformalZerothOrder_def, floerZerothOrder_def, h0 z hz]
-  exact
-    { isOpen := hO
-      base_mem := ha
-      isCompact := hZ
-      subset := hZU
-      contDiffOn_structure := hJ.of_le (mod_cast hle (m + 1))
-      contDiffOn_ds := hKs.of_le (mod_cast hle (m + 2))
-      contDiffOn_dt := hKt.of_le (mod_cast hle (m + 2))
-      eq_base := heq
-      exists_norm_le := hM
-      exists_lipschitzWith_structure := ⟨K, fun z ↦
-        lipschitzWith_of_nnNorm_fderiv_le (fun y ↦ (hJd z y).differentiableAt) (hK z)⟩
-      exists_lipschitzWith_zerothOrder := ⟨L, fun z ↦
-        lipschitzWith_of_nnNorm_fderiv_le (fun y ↦ (hGd z y).differentiableAt) (hL z)⟩ }
-
-/-- A conformal Floer solution solves the Floer equation of all data that agree with the given ones
-near its graph. -/
-private theorem IsConformalFloerSolution.congr_data {A A' : ℝ × ℝ → V → V →L[ℝ] V}
-    {k l k' l' : ℝ × ℝ → V → ℝ} {w u : ℝ × ℝ → V}
-    (hu : ω.IsConformalFloerSolution U ρ p A k l w u)
-    (h : ∀ z ∈ U, ∀ᶠ y in 𝓝 (u z), A' z y = A z y ∧ k' z y = k z y ∧ l' z y = l z y) :
-    ω.IsConformalFloerSolution U ρ p A' k' l' w u where
-  contDiffAt := hu.contDiffAt
-  exists_ae_eq_orthonormalJet := hu.exists_ae_eq_orthonormalJet
-  exists_bound := hu.exists_bound
-  floerOperator_eq_zero z hz := by
-    rw [← hu.floerOperator_eq_zero z hz]
-    exact ω.floerOperator_congr_data_of_eventuallyEq u (h z hz).self_of_nhds.1
-      ((h z hz).mono fun _ hy ↦ hy.2.1) ((h z hz).mono fun _ hy ↦ hy.2.2)
-
 variable [FiniteDimensional ℝ P] [UniformConvexSpace V] {B : Set V} {α ι : Type*} [Countable α]
   [Finite ι] {H : ι → ℝ → V → ℝ} {Je : ι → ℝ → V → V →L[ℝ] V}
 
@@ -197,7 +149,7 @@ private theorem frequently_nhds_zero_forall_surjective_of_isUniformlyContDiffOn 
   obtain ⟨R, hR⟩ := hB.isBounded.exists_norm_le
   refine (frequently_nhds_zero_forall_surjective_floerConformalExtendedOperator_of_ne_zero (ω := ω)
     (w := w) (m := fun i ↦ n i + 1) (n := fun i : I ↦ n i)
-    (fun i ↦ isCompactlyVaryingFloerFamily_of_isUniformlyContDiffOn hO ha hJ hKs hKt hZ hZU heq h0
+    (fun i ↦ IsCompactlyVaryingFloerFamily.of_isUniformlyContDiffOn hO ha hJ hKs hKt hZ hZU heq h0
       hM (hJu 1) (hGu 1) _) (fun i ↦ Nat.le_add_left 1 _) (fun i ↦ Nat.le_succ _) hρ hUc hp hpt hCU
     (fun i ↦ hχ.of_le (mod_cast hle (n i + 1 + 2))) hJJ
     (fun i z hz ↦ ((hw₁ i).contDiffAt (hUo.mem_nhds hz)).differentiableAt one_ne_zero) hb
@@ -213,14 +165,15 @@ private theorem frequently_nhds_zero_forall_surjective_of_isUniformlyContDiffOn 
   exact hh i' q hq hχq u (hS _ _ _ hq _ (hq' i') _ _ hu _ (hwS i'))
     ⟨z₀, hz₀, hC _ (hSB _ _ hq _ _ hu hz₀)⟩ (hSn _ _ hq _ _ hu).1 (hSn _ _ hq _ _ hu).2
 
-/-- **One small perturbation makes the solutions in a compact set regular.** Let `U ⊆ ℝ × ℝ` be a
-connected open set with finite complement and a smooth conformal weight `ρ` of bounded geometry, and
-let `(J_q, K_{s,q}, K_{t,q})` be Floer data on `U`, smooth on `O × U × V` for an open subset `O` of
-a finite-dimensional space, with `J_q(z, y)² = -1`. Suppose that at the points `z` of `U` off a
-compact set `Z ⊆ U` the data do not depend on `q ∈ O` and are of the form `J_i(t, y)`,
-`a H_i(τ, y)` and `b H_i(τ, y)`, for one of finitely many indices `i`, for `τ, t ∈ [0, 1]`, and for
-numbers `a`, `b` with `|ρ(z)^(-1/2) a| ≤ 1` and `|ρ(z)^(-1/2) b| ≤ 1`, where `H_i` and `J_i` are
-smooth.
+/-- **One small perturbation makes the solutions in a compact set regular.** Let `V` be a
+finite-dimensional symplectic vector space whose norm is uniformly convex, such as an inner product
+space, and let `U ⊆ ℝ × ℝ` be a connected open set with finite complement and a smooth conformal
+weight `ρ` of bounded geometry. Let `(J_q, K_{s,q}, K_{t,q})` be Floer data on `U`, smooth on
+`O × U × V` for an open subset `O` of a finite-dimensional space, with `J_q(z, y)² = -1`. Suppose
+that at the points `z` of `U` off a compact set `Z ⊆ U` the data do not depend on `q ∈ O` and are of
+the form `J_i(t, y)`, `a H_i(τ, y)` and `b H_i(τ, y)`, for one of finitely many indices `i`, for
+`τ, t ∈ [0, 1]`, and for numbers `a`, `b` with `|ρ(z)^(-1/2) a| ≤ 1` and `|ρ(z)^(-1/2) b| ≤ 1`,
+where `H_i` and `J_i` are smooth.
 
 Let `C ⊆ U × V` be a compact set whose interior contains `{z₀} × B` for a compact set `B ⊆ V` and a
 point `z₀ ∈ U`, and let `χ` be a smooth function on `O`. For every `h` in the space of smooth

@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.PrescribedAction
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.W1p
+import TauCeti.Analysis.Calculus.FDeriv.ExpDecaySub
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.SobolevConvergence
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # Floer planes with the same end differ by an element of `W^{1,p}`
@@ -63,12 +65,10 @@ theorem Floer.PSSPlane.memLp_orthonormalJet_of_norm_comp_realChart_le {V : Type*
   -- The multiples `c ξ` converge to zero as `c → 0`, with the same decay at the end.
   have hlim {W : Type _} [NormedAddCommGroup W] [NormedSpace ℝ W] {g : ℝ × ℝ → W}
       (hg : Continuous g) : TendstoLocallyUniformly (fun c : ℝ ↦ c • g) 0 (𝓝[≠] 0) := by
-    rw [← tendstoLocallyUniformlyOn_univ]
-    refine isOpen_univ.tendstoLocallyUniformlyOn_iff_forall_tendsto_sub.2 fun z _ ↦ ?_
-    have h₀ := (tendsto_fst.mono_right (nhdsWithin_le_nhds (s := {(0 : ℝ)}ᶜ))).smul
-      ((hg.tendsto z).comp (tendsto_snd (f := 𝓝[≠] (0 : ℝ))))
-    rw [zero_smul] at h₀
-    exact h₀.congr fun q ↦ (sub_zero _).symm
+    have h := ((tendsto_id.mono_left nhdsWithin_le_nhds : Tendsto id (𝓝[≠] (0 : ℝ)) (𝓝 0))
+      |>.tendstoUniformly_const (α := ℝ × ℝ) |>.tendstoLocallyUniformly).smul₀
+        (tendstoLocallyUniformly_const g) continuous_const hg
+    convert h using 1 <;> ext <;> simp
   have hd (c : ℝ) : fderiv ℝ (c • ξ) = c • fderiv ℝ ξ := fderiv_const_smul_field _
   obtain ⟨T₁, hT₁⟩ := eventually_atTop.1 h
   have hmem := (eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub (y := fun _ ↦ (0 : V))
@@ -81,11 +81,11 @@ theorem Floer.PSSPlane.memLp_orthonormalJet_of_norm_comp_realChart_le {V : Type*
       simpa using by positivity) ?_).1
   · obtain ⟨c, hc, hc₀⟩ := (hmem.and self_mem_nhdsWithin).exists
     rw [sub_zero, orthonormalJet_smul] at hc
-    simpa only [inv_smul_smul₀ (show c ≠ 0 from hc₀)] using hc.const_smul c⁻¹
+    simpa only [inv_smul_smul₀ (mem_compl_singleton_iff.1 hc₀)] using hc.const_smul c⁻¹
   · filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : ℝ) one_pos)] with c hc s hs t ht
     have hk : fderiv ℝ ((c • ξ) ∘ realChart positive.cylindricalEndLift) (s, t) =
-        c • fderiv ℝ (ξ ∘ realChart positive.cylindricalEndLift) (s, t) :=
-      congrFun (fderiv_const_smul_field c) (s, t)
+        c • fderiv ℝ (ξ ∘ realChart positive.cylindricalEndLift) (s, t) := by
+      rw [Pi.smul_comp, fderiv_const_smul_field, Pi.smul_apply]
     have hc₁ : ‖c‖ ≤ 1 := (mem_ball_zero_iff.1 hc).le
     rw [hk]
     simp only [deriv_const, ContinuousLinearMap.smulRight_zero, sub_zero, comp_apply, Pi.smul_apply,
@@ -168,23 +168,8 @@ theorem memLp_orthonormalJet_sub_of_mem_floerPlanes
     (C := max C 0 + max C' 0) (lt_min hκ hκ') ?_
   filter_upwards [hC, hC', eventually_ge_atTop 0] with s hs hs' hs0 t _
   -- Both maps are exponentially close to the stationary cylinder over `y`.
-  set φ := realChart positive.cylindricalEndLift
-  set D := (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (y₂ t))
-  have hfd : fderiv ℝ ((u - v) ∘ φ) (s, t) = fderiv ℝ (u ∘ φ) (s, t) - fderiv ℝ (v ∘ φ) (s, t) :=
-    fderiv_sub (hd hu₁ _) (hd hv₁ _)
-  have h₁ := norm_sub_le_norm_sub_add_norm_sub ((u ∘ φ) (s, t)) (y₂ t) ((v ∘ φ) (s, t))
-  have h₂ := norm_sub_le_norm_sub_add_norm_sub (fderiv ℝ (u ∘ φ) (s, t)) D
-    (fderiv ℝ (v ∘ φ) (s, t))
-  rw [norm_sub_rev (y₂ t)] at h₁
-  rw [norm_sub_rev D] at h₂
-  have hexp {A δ : ℝ} (hδ : min κ κ' ≤ δ) :
-      A * Real.exp (-(δ * s)) ≤ max A 0 * Real.exp (-(min κ κ' * s)) := by
-    gcongr
-    exact le_max_left _ _
-  have h₃ := (hs t).trans (hexp (min_le_left κ κ'))
-  have h₄ := (hs' t).trans (hexp (min_le_right κ κ'))
-  rw [hfd, add_mul, show ((u - v) ∘ φ) (s, t) = (u ∘ φ) (s, t) - (v ∘ φ) (s, t) from rfl]
-  linarith
+  rw [Pi.sub_comp]
+  exact norm_sub_add_norm_fderiv_sub_le_exp (hd hu₁ _) (hd hv₁ _) hs0 (hs t) (hs' t)
 
 end SymplecticForm
 
