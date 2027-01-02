@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Multilinea
 public import TauCeti.Topology.Algebra.Module.Multilinear.Symmetric
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Multilinear.Interior
+import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.TwoForm
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
@@ -45,6 +46,8 @@ algebra of a Lie group it is closed: see
 * `TauCeti.gaugeCurvature_rayForm_apply`: the curvature of `t A` contracted with `∂ₜ` is `A`.
 * `TauCeti.gaugeTransgression_apply`: the integral formula for `T_f(A)`.
 * `TauCeti.gaugeTransgression_eq_of_bilinear`: `T_f(A) = f(dA ∧ A) + ⅓ f([A ∧ A] ∧ A)` for
+  bilinear `f`.
+* `TauCeti.gaugeTransgression_val_of_bilinear`: the value of `T_f(A)` on three tangent vectors, for
   bilinear `f`.
 * `TauCeti.mextDerivₗ_gaugeTransgression_of_isClosed`: `d T_f(A) = f(F_A ∧ ⋯ ∧ F_A)`.
 * `TauCeti.mpullback_gaugeTransgression`, `TauCeti.gaugeTransgression_mapCoeff`: naturality under
@@ -326,6 +329,35 @@ theorem gaugeTransgression_eq_of_bilinear [CompleteSpace W] {f : 𝔨 [×2]→L[
   simp only [Submodule.coe_add, Submodule.coe_smul, Pi.add_apply, Pi.smul_apply, _root_.add_apply,
     _root_.smul_apply]
   module
+
+/-- **The transgression form of a bilinear map on three tangent vectors**: `T_f(A)(u, v, w)` is
+`B(A(u), Φ(v, w)) - B(A(v), Φ(u, w)) + B(A(w), Φ(u, v))` for the two-form `Φ = dA + ⅓ [A ∧ A]`,
+where `[A ∧ A](v, w) = β(A(v), A(w)) - β(A(w), A(v))` and `f(X, Y) = B X Y` is symmetric. -/
+theorem gaugeTransgression_val_of_bilinear [CompleteSpace W] {f : 𝔨 [×2]→L[ℝ] W}
+    (hf : f ∈ symmetric ℝ 𝔨 W (Fin 2)) {B : 𝔨 →L[ℝ] 𝔨 →L[ℝ] W}
+    (hB : ∀ v, f v = B (v 0) (v 1)) (A : SmoothForm I M 𝔨 1) (x : M) (u v w : TangentSpace I x) :
+    (gaugeTransgression (k := 1) β f A).val x ![u, v, w] =
+      B (A.val x ![u]) (mextDeriv A.val x ![v, w] +
+          (3 : ℝ)⁻¹ • (β (A.val x ![v]) (A.val x ![w]) - β (A.val x ![w]) (A.val x ![v]))) -
+        B (A.val x ![v]) (mextDeriv A.val x ![u, w] +
+          (3 : ℝ)⁻¹ • (β (A.val x ![u]) (A.val x ![w]) - β (A.val x ![w]) (A.val x ![u]))) +
+        B (A.val x ![w]) (mextDeriv A.val x ![u, v] +
+          (3 : ℝ)⁻¹ • (β (A.val x ![u]) (A.val x ![v]) - β (A.val x ![v]) (A.val x ![u]))) := by
+  have hsymm (X Y : 𝔨) : B X Y = B Y X := by
+    simpa only [hB, Matrix.cons_val_zero, Matrix.cons_val_one] using
+      ContinuousMultilinearMap.mem_symmetric_fin_two.1 hf X Y
+  -- The two-form `dA + ⅓ [A ∧ A]`, which is paired with `A`.
+  let Φ : SmoothForm I M 𝔨 2 := mextDerivₗ I 1 A + (3 : ℝ)⁻¹ • SmoothForm.wedgeWith β A A
+  have hΦ (v w : TangentSpace I x) : Φ.val x ![v, w] = mextDeriv A.val x ![v, w] +
+      (3 : ℝ)⁻¹ • (β (A.val x ![v]) (A.val x ![w]) - β (A.val x ![w]) (A.val x ![v])) := by
+    simp only [Φ, Submodule.coe_add, Submodule.coe_smul, Pi.add_apply, Pi.smul_apply,
+      _root_.add_apply, _root_.smul_apply, mextDerivₗ_apply, SmoothForm.wedgeWith_apply_one_one]
+  have hT : gaugeTransgression (k := 1) β f A = SmoothForm.wedgeWith B Φ A := by
+    rw [gaugeTransgression_eq_of_bilinear β hf hB, map_add, map_smul, LinearMap.add_apply,
+      LinearMap.smul_apply]
+  rw [hT, SmoothForm.wedgeWith_apply_two_one, hΦ, hΦ, hΦ, hsymm _ (A.val x ![u]),
+    hsymm _ (A.val x ![v]), hsymm _ (A.val x ![w])]
+  abel
 
 end Transgression
 

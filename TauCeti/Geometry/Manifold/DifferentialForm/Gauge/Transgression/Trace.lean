@@ -64,12 +64,9 @@ theorem gaugeTransgression_eq_mapCoeff_trace (A : SmoothForm I M 𝔨 1) :
             (SmoothForm.mapCoeff L A)) := by
   -- The trace form as a bilinear map, and the wedges along it.
   let μ : 𝔸 →L[ℝ] 𝔸 →L[ℝ] W := (ContinuousLinearMap.postcomp 𝔸 τ).comp (.mul ℝ 𝔸)
-  have hsymm : f ∈ symmetric ℝ 𝔨 W (Fin 2) := by
-    refine ContinuousMultilinearMap.mem_symmetric.2 fun v σ ↦ ?_
-    rw [hf, hf]
-    obtain rfl | rfl : σ = 1 ∨ σ = Equiv.swap 0 1 := by decide +revert
-    · rfl
-    · simp [hτ (L (v 1))]
+  have hsymm : f ∈ symmetric ℝ 𝔨 W (Fin 2) :=
+    ContinuousMultilinearMap.mem_symmetric_fin_two.2 fun X Y ↦ by
+      simpa only [hf, Matrix.cons_val_zero, Matrix.cons_val_one] using hτ (L X) (L Y)
   have hwedge {k l : ℕ} (φ : SmoothForm I M 𝔨 k) (ψ : SmoothForm I M 𝔨 l) :
       SmoothForm.wedgeWith (μ.bilinearComp L L) φ ψ =
         SmoothForm.mapCoeff τ (SmoothForm.wedgeWith (.mul ℝ 𝔸) (SmoothForm.mapCoeff L φ)
