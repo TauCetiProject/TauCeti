@@ -13,15 +13,17 @@ import TauCeti.RingTheory.Norm.Minpoly.Basic
 # Quaternion algebras and the points of their conics
 
 The conic of the quaternion algebra `Q = ℍ[k,a,b]` is the curve `x² = a y² + b z²`. A point of the
-conic with coordinates in an extension `κ / k` gives the linear form
+conic with coordinates in a `k`-algebra `κ` gives the linear form
 
 `q ↦ q.imI • z + q.imJ • y - q.imK • x`
 
-on `Q`, which up to scaling is `q ↦ trd (q v)` for the nilpotent element
-`v = z b i + y a j + x k` of `κ ⊗ Q`. It vanishes on the scalars. The kernel of the form is a
-subalgebra of `Q`, and right multiplication by an element `q` of the kernel multiplies the form by
-a scalar `λ(q) ∈ κ`, the eigenvalue of `q` on the line spanned by `v`. The map `λ` is a homomorphism
-of `k`-algebras.
+on `Q`. It vanishes on the scalars. If `κ` is a field, then the kernel of the form is a subalgebra
+of `Q`, and right multiplication by an element `q` of the kernel multiplies the form by a scalar
+`λ(q) ∈ κ`. The map `λ` is a homomorphism of `k`-algebras.
+
+If `2 a b ≠ 0`, the form is up to scaling `q ↦ trd (q v)` for the nonzero nilpotent element
+`v = z b i + y a j + x k` of `κ ⊗ Q`, and `λ(q)` is the eigenvalue of `q` on the line spanned by
+`v`. This explains the name, but the construction does not need the assumption.
 
 If `Q` is a division algebra and `[κ : k] = 2`, then `λ` is an isomorphism from the kernel onto
 `κ`, and the norm `N_{κ/k}` corresponds to the reduced norm. In this way the points of degree two
@@ -32,12 +34,16 @@ identified with the subfield.
 
 * `TauCeti.QuaternionAlgebra.ConicPoint a b κ`: homogeneous coordinates in `κ` of a point of the
   conic `x² = a y² + b z²`.
+* `TauCeti.QuaternionAlgebra.ConicPoint.map`: the image of a point under a homomorphism of
+  `k`-algebras, provided that the coordinates do not all become zero.
 * `TauCeti.QuaternionAlgebra.ConicPoint.form`: the linear form on `ℍ[k,a,b]` given by a point.
 * `TauCeti.QuaternionAlgebra.ConicPoint.subalgebra`: the kernel of the form.
 * `TauCeti.QuaternionAlgebra.ConicPoint.eigenvalue`: the homomorphism from the kernel to `κ`.
 
 ## Main results
 
+* `TauCeti.QuaternionAlgebra.ConicPoint.mem_subalgebra_iff_of_mul_mem`: if the product of two units
+  lies in the kernel, then one of them does exactly when the other does.
 * `TauCeti.QuaternionAlgebra.ConicPoint.form_mul_eq`,
   `TauCeti.QuaternionAlgebra.ConicPoint.form_star_mul_eq`: the defining property of the eigenvalue
   and its form for left multiplication.
@@ -60,7 +66,9 @@ open scoped Quaternion
 
 namespace TauCeti.QuaternionAlgebra
 
-variable {k : Type*} [Field k] {a b : k} {κ : Type*} [Field κ] [Algebra k κ]
+section CommRing
+
+variable {k : Type*} [CommRing k] {a b : k} {κ : Type*} [CommRing κ] [Algebra k κ]
 
 variable (a b κ) in
 /-- Homogeneous coordinates in `κ` of a point of the conic `x² = a y² + b z²`: a nonzero vector
@@ -82,12 +90,30 @@ namespace ConicPoint
 
 variable (p : ConicPoint a b κ)
 
+/-- The image of a point of the conic under a homomorphism of `k`-algebras that does not send all
+coordinates to zero. -/
+@[expose, simps]
+def map {κ' : Type*} [CommRing κ'] [Algebra k κ'] (f : κ →ₐ[k] κ')
+    (hf : f p.x ≠ 0 ∨ f p.y ≠ 0 ∨ f p.z ≠ 0) : ConicPoint a b κ' where
+  x := f p.x
+  y := f p.y
+  z := f p.z
+  sq_eq := by simpa only [map_add, map_mul, map_pow, AlgHom.commutes] using congrArg f p.sq_eq
+  ne_zero := hf
+
 /-- The linear form `q ↦ q.imI • z + q.imJ • y - q.imK • x` on the quaternion algebra given by a
 point of its conic. -/
 def form : ℍ[k,a,b] →ₗ[k] κ :=
   (imIₗ a 0 b).smulRight p.z + (imJₗ a 0 b).smulRight p.y - (imKₗ a 0 b).smulRight p.x
 
 theorem form_apply (q : ℍ[k,a,b]) : p.form q = q.imI • p.z + q.imJ • p.y - q.imK • p.x := (rfl)
+
+/-- The form of the image of a point is the image of the form. -/
+@[simp]
+theorem form_map {κ' : Type*} [CommRing κ'] [Algebra k κ'] (f : κ →ₐ[k] κ')
+    (hf : f p.x ≠ 0 ∨ f p.y ≠ 0 ∨ f p.z ≠ 0) (q : ℍ[k,a,b]) :
+    (p.map f hf).form q = f (p.form q) := by
+  simp [form_apply]
 
 /-- The form of a point is not zero. -/
 theorem exists_form_ne_zero : ∃ n, p.form n ≠ 0 := by
@@ -107,7 +133,9 @@ theorem form_star (q : ℍ[k,a,b]) : p.form (star q) = -p.form q := by
   simp only [form_apply, imI_star, imJ_star, imK_star, neg_smul]
   abel
 
-/-- **The key identity**: this is where the equation of the conic is used. -/
+/-- **The alternating product identity of the form.** For `q` in the kernel of the form the right
+hand side is zero, so the values `p.form (m * q)` are proportional to the values `p.form m`: right
+multiplication by an element of the kernel preserves the form up to scaling. -/
 theorem form_mul_mul_form_sub (m n q : ℍ[k,a,b]) :
     p.form (m * q) * p.form n - p.form (n * q) * p.form m =
       -(p.form q * p.form (m * star n)) := by
@@ -120,22 +148,57 @@ theorem form_mul_mul_form_sub (m n q : ℍ[k,a,b]) :
     algebraMap k κ q.imK * (algebraMap k κ m.imJ * algebraMap k κ n.imI -
       algebraMap k κ m.imI * algebraMap k κ n.imJ)) * p.sq_eq
 
+variable [NoZeroDivisors κ]
+
 /-- The kernel of the form of a point of the conic, as a subalgebra of the quaternion algebra. -/
-def subalgebra : Subalgebra k ℍ[k,a,b] where
-  __ := LinearMap.ker p.form
-  mul_mem' {m q} hm hq := by
+def subalgebra : Subalgebra k ℍ[k,a,b] :=
+  (LinearMap.ker p.form).toSubalgebra (p.form_coe 1) fun m q hm hq ↦ by
     obtain ⟨n, hn⟩ := p.exists_form_ne_zero
-    simp only [AddSubsemigroup.mem_carrier, AddSubmonoid.mem_toSubsemigroup,
-      Submodule.mem_toAddSubmonoid, LinearMap.mem_ker] at hm hq ⊢
+    rw [LinearMap.mem_ker] at hm hq ⊢
     simpa [hm, hq, hn] using p.form_mul_mul_form_sub m n q
-  algebraMap_mem' := p.form_coe
 
 @[simp]
 theorem mem_subalgebra {q : ℍ[k,a,b]} : q ∈ p.subalgebra ↔ p.form q = 0 := (Iff.rfl)
 
+/-- The underlying submodule of the subalgebra of a point is the kernel of its form. -/
+@[simp]
+theorem toSubmodule_subalgebra : p.subalgebra.toSubmodule = LinearMap.ker p.form :=
+  Submodule.ext fun _ ↦ p.mem_subalgebra
+
+/-- The form of a point vanishes on its subalgebra. -/
+@[simp]
+theorem form_coe_subalgebra (q : p.subalgebra) : p.form (q : ℍ[k,a,b]) = 0 :=
+  p.mem_subalgebra.1 q.property
+
 /-- The subalgebra of a point is stable under conjugation. -/
 theorem star_mem_subalgebra {q : ℍ[k,a,b]} (hq : q ∈ p.subalgebra) : star q ∈ p.subalgebra := by
   rwa [mem_subalgebra, form_star, neg_eq_zero]
+
+/-- If the product of two units lies in the subalgebra of a point, then one of them does exactly
+when the other does. -/
+theorem mem_subalgebra_iff_of_mul_mem {q r : ℍ[k,a,b]ˣ}
+    (hqr : (q * r : ℍ[k,a,b]) ∈ p.subalgebra) :
+    (q : ℍ[k,a,b]) ∈ p.subalgebra ↔ (r : ℍ[k,a,b]) ∈ p.subalgebra := by
+  have hN (x : ℍ[k,a,b]ˣ) : IsUnit (normForm a 0 b (x : ℍ[k,a,b])) :=
+    (isUnit_iff_normForm_isUnit a 0 b (x : ℍ[k,a,b])).1 x.isUnit
+  constructor <;> intro hx
+  · refine (p.subalgebra.toSubmodule.smul_mem_iff_of_isUnit (hN q)).1 ?_
+    rw [← coe_mul_eq_smul, ← star_mul_self, mul_assoc]
+    exact p.subalgebra.mul_mem (p.star_mem_subalgebra hx) hqr
+  · refine (p.subalgebra.toSubmodule.smul_mem_iff_of_isUnit (hN r)).1 ?_
+    rw [← mul_coe_eq_smul, ← self_mul_star, ← mul_assoc]
+    exact p.subalgebra.mul_mem hqr (p.star_mem_subalgebra hx)
+
+end ConicPoint
+
+end CommRing
+
+namespace ConicPoint
+
+section Eigenvalue
+
+variable {k : Type*} [CommRing k] {a b : k} {κ : Type*} [Field κ] [Algebra k κ]
+  (p : ConicPoint a b κ)
 
 /-- For `q` in the kernel of the form, `m ↦ p.form (m * q)` is a multiple of the form. -/
 private theorem form_mul_div_form_eq {q : ℍ[k,a,b]} (hq : p.form q = 0) {m n : ℍ[k,a,b]}
@@ -177,14 +240,17 @@ theorem form_star_mul_eq (q : p.subalgebra) (m : ℍ[k,a,b]) :
   have h := p.form_mul_eq q (star m)
   rwa [← star_star (q : ℍ[k,a,b]), ← star_mul, form_star, form_star, mul_neg, neg_inj] at h
 
+end Eigenvalue
+
+section Field
+
+variable {k : Type*} [Field k] {a b : k} {κ : Type*} [Field κ] [Algebra k κ]
+  (p : ConicPoint a b κ)
+
 /-- For a division algebra the eigenvalue is injective. -/
-theorem eigenvalue_injective [IsDomain ℍ[k,a,b]] : Function.Injective p.eigenvalue := by
-  refine (injective_iff_map_eq_zero _).2 fun q hq ↦ by_contra fun h0 ↦ ?_
-  obtain ⟨n, hn⟩ := p.exists_form_ne_zero
-  obtain ⟨u, hu⟩ := (anisotropic_normForm_iff a 0 b).1
-    ((isDomain_iff_anisotropic_normForm a 0 b).1 inferInstance) q (by simpa using h0)
-  refine hn ?_
-  rw [← Units.inv_mul_cancel_right n u, hu, p.form_mul_eq, hq, zero_mul]
+theorem eigenvalue_injective [IsDomain ℍ[k,a,b]] : Function.Injective p.eigenvalue :=
+  letI := divisionRingOfFiniteDimensional k p.subalgebra
+  p.eigenvalue.toRingHom.injective
 
 /-- **The residue field at a point of degree two is a subfield of the quaternion algebra**: for a
 division algebra and a quadratic extension `κ / k`, the eigenvalue identifies the kernel of the form
@@ -192,7 +258,8 @@ of a point of the conic with `κ`. -/
 theorem eigenvalue_bijective [IsDomain ℍ[k,a,b]] (hκ : finrank k κ = 2) :
     Function.Bijective p.eigenvalue := by
   have : FiniteDimensional k κ := .of_finrank_pos (by omega)
-  have hker : finrank k p.subalgebra = finrank k (LinearMap.ker p.form) := rfl
+  have hker : finrank k p.subalgebra = finrank k (LinearMap.ker p.form) := by
+    rw [← p.toSubmodule_subalgebra, Subalgebra.finrank_toSubmodule]
   have hsum := p.form.finrank_range_add_finrank_ker
   have hrange : finrank k (LinearMap.range p.form) ≤ 2 := hκ ▸ Submodule.finrank_le _
   have hle := LinearMap.finrank_le_finrank_of_injective (f := p.eigenvalue.toLinearMap)
@@ -215,6 +282,8 @@ theorem norm_eigenvalue [IsDomain ℍ[k,a,b]] (hκ : finrank k κ = 2) (q : p.su
     rw [Algebra.norm_eq_coeff_zero_minpoly_pow, hmin, natDegree_reducedCharpoly,
       coeff_zero_reducedCharpoly, hκ]
     simp
+
+end Field
 
 end ConicPoint
 

@@ -61,6 +61,9 @@ not consume one — so the guarantee is recorded here rather than in the signatu
   of a unit of the valuation subring of the valuation of `P`, read in `P.ResidueField`.
 * `TauCeti.Place.residueUnit_eq_map_algebraMap_iff`: the residue of `f` at `P` is the constant `c`
   exactly when `f - c` vanishes at `P`.
+* `TauCeti.Place.finite_ne_one_normUnits` and `TauCeti.Place.finprod_normUnits_mul`: for
+  families of units of the residue fields at all places with finite support, the norms have finite
+  support and their product is multiplicative.
 * `TauCeti.Place.residueUnit_map`: the residue is invariant under isomorphisms of function fields.
 * The group laws in the function: `residueUnit_one`, `residueUnit_neg_one`, `residueUnit_mul`,
   `residueUnit_inv`, `residueUnit_div` and their `normResidue` counterparts, together with
@@ -428,5 +431,22 @@ theorem residueUnit_map {F' : Type*} [Field F'] [Algebra k F'] (e : F ≃ₐ[k] 
   ext
   simp only [coe_residueUnit, Units.coe_map, MonoidHom.coe_ofClass, residueFieldEquivMap_residue]
   exact congrArg _ (Subtype.ext (by simp))
+
+/-! ### Families of units of the residue fields -/
+
+/-- The norms of a family of units of the residue fields are trivial at all but finitely many places
+if the family is. -/
+theorem finite_ne_one_normUnits {w : ∀ P : Place k F, P.ResidueFieldˣ}
+    (hw : {P | w P ≠ 1}.Finite) : {P | Algebra.normUnits k (w P) ≠ 1}.Finite :=
+  hw.subset fun P hP h ↦ hP (by rw [h, map_one])
+
+/-- The product over all places of the norms to `k` is multiplicative on the families of units of
+the residue fields with finite support. -/
+theorem finprod_normUnits_mul {v w : ∀ P : Place k F, P.ResidueFieldˣ}
+    (hv : {P | v P ≠ 1}.Finite) (hw : {P | w P ≠ 1}.Finite) :
+    ∏ᶠ P, Algebra.normUnits k ((v * w) P) =
+      (∏ᶠ P, Algebra.normUnits k (v P)) * ∏ᶠ P, Algebra.normUnits k (w P) := by
+  simp only [Pi.mul_apply, map_mul]
+  exact finprod_mul_distrib (finite_ne_one_normUnits hv) (finite_ne_one_normUnits hw)
 
 end TauCeti.Place

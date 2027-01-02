@@ -37,6 +37,10 @@ also cover algebraic functions, where the degree is `0` by convention.
   Consequently `TauCeti.Divisor.finrank_adjoin_le_degree_of_mem_riemannRochSpace` bounds
   `[F : k(x)]` by `deg W` for `x` in `L(W)` with `W` effective; for `x` algebraic over `k` the
   degree is `0` by convention (`IsAlgebraic.finrank_adjoin_eq_zero`).
+* `TauCeti.ord_eq_zero_of_mem_riemannRochSpace_of_degree_lt`: a function of `L(W)`, for `W`
+  effective, has neither a zero nor a pole at a place of degree larger than `deg W`, and
+  `TauCeti.mem_integers_of_mem_riemannRochSpace_of_degree_lt` is the consequence that it is regular
+  there.
 * `TauCeti.Divisor.degree_principal` is the product formula, and
   `TauCeti.Divisor.degree_zeros_eq_degree_poles` restates it as equality of the degrees of the
   zero and pole divisors. `TauCeti.Divisor.finsum_ord_mul_degree` states it as a sum over all
@@ -248,6 +252,25 @@ theorem finrank_adjoin_le_degree_of_mem_riemannRochSpace (hF : IsFunctionField k
   · have : Algebra.Transcendental k F := ⟨hF.exists_transcendental⟩
     rw [(not_not.mp hxt).finrank_adjoin_eq_zero, Nat.cast_zero]
     exact degree_nonneg hW
+
+/-- A function of `L(W)`, for `W` effective, has order zero at every place of degree larger than
+`deg W`: a place where the order of `x` is not zero has degree at most `[F : k(x)]`. -/
+theorem _root_.TauCeti.ord_eq_zero_of_mem_riemannRochSpace_of_degree_lt (hF : IsFunctionField k F)
+    {W : Divisor k F} (hW : 0 ≤ W) {x : F} (hxW : x ∈ riemannRochSpace W) {P : Place k F}
+    (hP : degree W < P.degree) : P.ord x = 0 := by
+  by_contra h
+  have := hF.finiteDimensional_adjoin (P.transcendental_of_ord_ne_zero h)
+  have := P.degree_le_finrank_over_adjoin h
+  have := finrank_adjoin_le_degree_of_mem_riemannRochSpace hF hW hxW
+  omega
+
+/-- A function of `L(W)`, for `W` effective, is regular at every place of degree larger than
+`deg W`. -/
+theorem _root_.TauCeti.mem_integers_of_mem_riemannRochSpace_of_degree_lt
+    (hF : IsFunctionField k F) {W : Divisor k F} (hW : 0 ≤ W) {x : F}
+    (hxW : x ∈ riemannRochSpace W) {P : Place k F} (hP : degree W < P.degree) : x ∈ P.integers :=
+  P.mem_integers_iff_ord_nonneg.2
+    (ord_eq_zero_of_mem_riemannRochSpace_of_degree_lt hF hW hxW hP).ge
 
 /-- **The product formula for an algebraic function field** (Stichtenoth, Theorem 1.4.11):
 every principal divisor has degree zero. -/
