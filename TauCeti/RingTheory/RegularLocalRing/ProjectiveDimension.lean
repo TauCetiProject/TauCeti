@@ -105,8 +105,8 @@ dimension from which Serre's characterization of regular local rings deduces tha
 ## References
 
 * [Stacks Project, Section 10.110](https://stacks.math.columbia.edu/tag/00O7), Rings of finite
-  global dimension: Proposition 10.110.1 (00O7), Lemma 10.110.3 (00OA), Proposition 10.110.5 (00OC),
-  Lemma 10.110.6 (0AFS) and Lemma 10.110.8 (00OE).
+  global dimension: Proposition 10.110.1 (00O7), Proposition 10.110.5 (00OC), Lemma 10.110.6 (0AFS)
+  and Lemma 10.110.8 (00OE).
 * [Stacks Project, Lemma 10.109.12](https://stacks.math.columbia.edu/tag/065T), reducing the
   global dimension to cyclic modules.
 * H. Matsumura, *Commutative Ring Theory*, Section 19 (Regular rings), Theorem 19.2 for the
