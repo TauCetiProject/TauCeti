@@ -149,7 +149,8 @@ noncomputable def traceHom (φ : letI := Corestrict (M := M) f.toCoalgHom
     ((basePointsRepresentation (H := C) M').comp s)).norm φ.toLinearMap)
     (LinearMap.ext fun m ↦ by
       have hφ (m : M) : φ.toLinearMap.rTensor D (corestrictCoact f.toCoalgHom m) =
-          corestrictCoact f.toCoalgHom (φ m) := LinearMap.congr_fun φ.map_coact m
+          corestrictCoact f.toCoalgHom (φ m) := by
+        rw [LinearMap.rTensor_def, ← corestrict_coact, ← corestrict_coact, φ.map_coact_apply]
       have hρ (γ : Γ) : ρ γ ∘ₗ ρ γ⁻¹ = LinearMap.id := by
         rw [← Module.End.mul_eq_comp, ← map_mul, mul_inv_cancel, map_one, Module.End.one_eq_id]
       simp only [Representation.norm, LinearMap.comp_apply, LinearMap.sum_apply, map_sum,

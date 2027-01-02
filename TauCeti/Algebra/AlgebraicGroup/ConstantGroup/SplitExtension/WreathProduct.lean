@@ -80,8 +80,8 @@ theorem exists_containsEnoughFreeComodules_tensorThickHull_wreathTensorPower
   let φ := (wreathTensorPower R H κ).comp ψ
   let ρ : Representation R Γ (tensorPower R H κ) :=
     (AlgEquiv.toLinearMapHom R _).comp ((autToAlgEquiv (tensorPower R H κ)).comp φ)
-  have hρ (γ : Γ) (x : tensorPower R H κ) : ρ γ x = (φ γ).asIso.hom.hom x :=
-    autToAlgEquiv_apply _ (φ γ) x
+  have hρ (γ : Γ) (x : tensorPower R H κ) : ρ γ x = (φ γ).asIso.hom.hom x := by
+    simp only [ρ, MonoidHom.comp_apply, AlgEquiv.toLinearMapHom_apply_apply, autToAlgEquiv_apply]
   have hL := isSplitExtension_semidirectProduct φ ρ hρ
   let W : FGComoduleCat.{u, u, u} R (tensorPower R H κ) :=
     ⨁ fun k ↦ (corestrict (includeFactor R (fun _ : κ ↦ H) k).hom.toCoalgHom).obj U

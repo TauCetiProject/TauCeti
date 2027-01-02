@@ -23,7 +23,7 @@ the coordinate ring of `L` is flat over `R`, so that induction is defined. The r
 `F : Γ → M` (`TauCeti.Comodule.inducedEquivPi`). The element `n` of `N` acts on the value at `γ` as
 `γ * n * γ⁻¹`. The order of `Γ` is not assumed to be invertible in `R`.
 
-Since `N` is normal of finite index, `Ind` is also left adjoint to the restriction from `L` to `N`:
+For a split extension, `Ind` is also left adjoint to the restriction from `L` to `N`:
 `M` embeds in `Ind M` as the functions which are `0` outside `1`
 (`TauCeti.Comodule.inducedSingle`), and every morphism from `M` to the restriction of a
 representation `V` of `L` extends uniquely to `Ind M → V`, as a trace over `Γ`. The adjunction is
@@ -83,8 +83,8 @@ theorem rTensor_inducedEquivPi_corestrictCoact (F : induced f.toCoalgHom M) (γ 
   have hρ : ρ γ⁻¹ ∘ₗ ρ γ = LinearMap.id := LinearMap.ext (ρ.inv_self_apply γ)
   have hN : (inducedEval (M := M) f.toCoalgHom).toLinearMap.rTensor D (corestrictCoact f.toCoalgHom
       (basePointsRepresentation (H := C) _ (s γ) F)) =
-        coact (inducedEval f.toCoalgHom (basePointsRepresentation (H := C) _ (s γ) F)) :=
-    LinearMap.congr_fun (inducedEval (M := M) f.toCoalgHom).map_coact _
+        coact (inducedEval f.toCoalgHom (basePointsRepresentation (H := C) _ (s γ) F)) := by
+    rw [LinearMap.rTensor_def, ← corestrict_coact, Hom.map_coact_apply]
   rw [hev, inducedEquivPi_eq_inducedEval, ← hN, h.corestrictCoact_basePointsRepresentation,
     LinearMap.rTensor_map, LinearMap.lTensor_map, hρ, LinearMap.rTensor_def]
 

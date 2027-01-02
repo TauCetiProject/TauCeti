@@ -96,9 +96,12 @@ theorem containsFreeComodulesOver_cosetSubmodule {S : Submodule R D}
   have hfj : LinearMap.range (f.toCoalgHom.comp j).toLinearMap ≤ LinearMap.range i.toLinearMap := by
     rintro - ⟨x, rfl⟩
     have hx := mem_cosetSubmodule.mp (hj.le (LinearMap.mem_range_self _ x)) 1
-    rwa [map_one, BialgHom.restrictMulRight_one] at hx
+    rw [map_one, BialgHom.restrictMulRight_one, BialgHom.coe_toAlgHom,
+      CoalgHom.coe_toLinearMap] at hx
+    rwa [CoalgHom.coe_toLinearMap, CoalgHom.comp_apply, BialgHom.coe_toCoalgHom]
   refine .of_exists_surjective j hr' fun n ↦ ?_
   let X := FGComoduleCat.free R E' (Fin n → R)
+  -- By definition `corestrict` does not change the underlying modules, here and for `W` below.
   obtain ⟨V, ⟨e⟩⟩ := i.exists_corestrict_iso_of_leftInverse hr
     ((corestrict (f.toCoalgHom.comp j)).obj X) fun x ↦ by
       rw [corestrict_obj_coact]

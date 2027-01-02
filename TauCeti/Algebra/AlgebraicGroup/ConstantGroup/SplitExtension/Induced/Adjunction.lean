@@ -15,8 +15,8 @@ import TauCeti.CategoryTheory.Adjunction.Restrict
 Let `L` be a split extension of a finite group `Γ` by an affine group `N` over a commutative ring
 `R`, in the sense of `TauCeti.ConstantGroup.IsSplitExtension`, and assume that the coordinate ring
 of `L` is flat over `R`. Induction from `N` to `L` is right adjoint to restriction
-(`TauCeti.ComoduleCat.inducedAdjunction`, `TauCeti.FGComoduleCat.inducedAdjunction`). Since `N` is
-normal of finite index, it is also left adjoint to restriction. This file gives this adjunction for
+(`TauCeti.ComoduleCat.inducedAdjunction`, `TauCeti.FGComoduleCat.inducedAdjunction`). Here
+it is also left adjoint to restriction, by the trace over `Γ`. This file gives this adjunction for
 all representations and for the representations on finitely generated modules. The order of `Γ` is
 not assumed to be invertible in `R`.
 
@@ -71,7 +71,9 @@ noncomputable def inducedCorestrictAdjunction :
         letI := Corestrict (M := V) f.toCoalgHom
         letI := Corestrict (M := V') f.toCoalgHom
         -- Both sides are the restriction of `ψ ∘ φ` along `inducedSingle`.
-        (h.inducedDescEquiv_symm_apply _).trans <| (Comodule.Hom.ext fun _ ↦ rfl).trans <|
+        (h.inducedDescEquiv_symm_apply _).trans <| (Comodule.Hom.ext fun _ ↦ by
+          simp only [Comodule.Hom.comp_apply, corestrictHom_apply]
+          exact ComoduleCat.comp_apply R C φ ψ _).trans <|
           congrArg (Comodule.Hom.comp (corestrictHom f.toCoalgHom ψ))
             (h.inducedDescEquiv_symm_apply φ).symm }
 
