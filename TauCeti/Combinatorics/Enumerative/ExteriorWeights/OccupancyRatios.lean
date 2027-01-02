@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Enumerative.ExteriorWeights.Extremal
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finset.Powerset
 import TauCeti.Data.Nat.Choose.Cast
@@ -28,9 +29,10 @@ coefficients of the `h(i)`.
 
 When the multiplicities form the Eulerian row `d A(n, ·)` (`TauCeti.hasEulerianExteriorWeights`),
 the least weight has multiplicity `d = h(v).choose r`. Dividing by it, with `t = h(v) - r`, gives
-the identity of Lawrence and Sawin for the five occupancy ratios at the weight two above the least:
-their sum is `A(n, 2)`. The two occupancy ratios `R_a = h(v - 1) t / (r + 1)` and
-`R_b = h(v + 1) r / (t + 1)` at the weight one above the least satisfy the product bound
+the two identities of Lawrence and Sawin for the occupancy ratios: the two occupancy ratios
+`R_a = h(v - 1) t / (r + 1)` and `R_b = h(v + 1) r / (t + 1)` at the weight one above the least add
+up to `A(n, 1)`, and the five occupancy ratios at the weight two above the least add up to
+`A(n, 2)`. The ratios `R_a` and `R_b` also satisfy the product bound
 `R_a R_b ≤ h(v - 1) h(v + 1)`, strict when both factors are positive; this is the case of natural
 number casts of the ordered-field inequalities `TauCeti.mul_div_add_one_mul_mul_div_add_one_le_mul`
 and `TauCeti.mul_div_add_one_mul_mul_div_add_one_lt_mul` in `TauCeti.Algebra.Order.Field.Basic`.
@@ -43,6 +45,8 @@ length at least five.
   weight above the least one.
 * `TauCeti.wedgeMultiplicity_sum_add_two_eq_of_forall_sum_le`: the multiplicity of the weight two
   above the least.
+* `TauCeti.hasEulerianExteriorWeights.occupancy_ratios_sum_eq_eulerianNumber_one`: the two
+  occupancy ratios at the weight `s + 1` add up to `A(n, 1)`.
 * `TauCeti.hasEulerianExteriorWeights.occupancy_ratios_sum_eq_eulerianNumber_two`: the five
   occupancy ratios at the weight `s + 2` add up to `A(n, 2)`.
 
@@ -276,6 +280,27 @@ theorem wedgeMultiplicity_sum_add_two_eq_of_forall_sum_le
 namespace hasEulerianExteriorWeights
 
 variable {k n d : ℕ} {s : ℤ}
+
+/-- **The first occupancy-ratio identity.** Let the `k`th exterior power of `w` have the Eulerian
+row `d A(n, ·)` starting at `s`, let `S` be a `k`-subset of the least weight `s`, with heaviest
+weight `v`, and let `r` and `t` be the numbers of indices of weight `v` inside and outside `S`, so
+that `d = (r + t).choose r`. Writing `h(i)` for the number of indices of weight `i`, the two
+occupancy ratios at the weight `s + 1`, the counts of the two kinds of `k`-subsets of that weight
+divided by `d`, add up to `A(n, 1)`:
+`R_a + R_b = h(v - 1) t / (r + 1) + h(v + 1) r / (t + 1) = A(n, 1)`. This is
+`TauCeti.hasEulerianExteriorWeights.eulerianNumber_one_mul_eq` with the denominators restored. -/
+theorem occupancy_ratios_sum_eq_eulerianNumber_one (h : hasEulerianExteriorWeights w k n d s)
+    (hS : S.card = k) (hSs : ∑ a ∈ S, w a = s) {v : ℤ} (hv : IsGreatest (w '' S) v)
+    {r t : ℕ} (hr : #{a | w a < v} + r = k) (ht : r + t = #{a | w a = v}) :
+    (#{a | w a = v - 1} * t / (r + 1) + #{a | w a = v + 1} * r / (t + 1) : ℚ) =
+      eulerianNumber n 1 := by
+  have h1 := h.eulerianNumber_one_mul_eq hS hSs hv
+  rw [show k - #{a | w a < v} = r by omega, show #{a | w a = v} - r = t by omega] at h1
+  have h1q : (eulerianNumber n 1 : ℚ) * ((r + 1) * (t + 1)) =
+      #{a | w a = v - 1} * t * (t + 1) + #{a | w a = v + 1} * r * (r + 1) := by
+    exact_mod_cast h1
+  rw [div_add_div _ _ (by positivity) (by positivity), div_eq_iff (by positivity)]
+  linear_combination -h1q
 
 /-- **The second occupancy-ratio identity.** Let the `k`th exterior power of `w` have the
 Eulerian row `d A(n, ·)` starting at `s`, let `S` be a `k`-subset of the least weight `s`, with
