@@ -216,12 +216,24 @@ theorem toHomology_zero_app_comp_fibrationHomologyMap :
         S.fibrationHomologyMap (.const Unit (MooreFreeLoopSpace.const x₀)) m =
       (S.stageZeroHomologyIso m).hom ≫ homologyMap ((normalizedCubicalChainComplex k).map
         (TopCat.ofHom (.const (Ω (Ω M x₀) (Path.refl x₀)) ()))) m := by
-  rw [toDirectLimitHomology_app_directLimitFibrationHomologyMap,
-    ← homotopyPullbackHomologyMap_comp_homologyMap_proj_comp_pullbackSnd,
-    stageZeroHomologyIso_hom, Category.assoc, ← homologyMap_comp, ← Functor.map_comp]
-  -- The two sides differ only in their map to `Unit`, and any two such maps are equal.
-  exact congrArg (fun f ↦ _ ≫ homologyMap ((normalizedCubicalChainComplex k).map f) m)
-    (TopCat.hom_ext (ContinuousMap.ext fun _ ↦ Subsingleton.elim _ _))
+  -- The projection of the homotopy pullback to `Unit` factors through the double loop space, as
+  -- any map to `Unit` does.
+  have hUnit :
+      TopCat.ofHom ((MooreReplacement.proj (.const Unit (MooreFreeLoopSpace.const x₀))).comp
+        (ContinuousMap.pullbackSnd (freeLoopRegionMap hr hc 0
+          (pathComponent (MooreFreeLoopSpace.const x₀)))
+          (MooreReplacement.endpoint (.const Unit (MooreFreeLoopSpace.const x₀))))) =
+      TopCat.ofHom S.stageZeroPullbackMap ≫
+        TopCat.ofHom (.const (Ω (Ω M x₀) (Path.refl x₀)) ()) :=
+    TopCat.hom_ext (ContinuousMap.ext fun _ ↦ Subsingleton.elim _ _)
+  calc _ = (S.cellChains 0).totalSpaceHomologyMap (.const Unit (MooreFreeLoopSpace.const x₀)) m :=
+        toDirectLimitHomology_app_directLimitFibrationHomologyMap ..
+    _ = (S.cellChains 0).homotopyPullbackHomologyMap (.const Unit (MooreFreeLoopSpace.const x₀)) m ≫
+          homologyMap ((normalizedCubicalChainComplex k).map
+            (TopCat.ofHom S.stageZeroPullbackMap ≫
+              TopCat.ofHom (.const (Ω (Ω M x₀) (Path.refl x₀)) ()))) m := by
+        rw [← hUnit, homotopyPullbackHomologyMap_comp_homologyMap_proj_comp_pullbackSnd]
+    _ = _ := by rw [Functor.map_comp, homologyMap_comp, stageZeroHomologyIso_hom, Category.assoc]
 
 open scoped Classical in
 /-- The direct map of the constant loops is the map from the double loop space to a point, in
@@ -231,11 +243,19 @@ private theorem toHomology_zero_app_comp_pointSingularHomologyIso_hom :
         (fibrationLocalSystem k (.const Unit (MooreFreeLoopSpace.const x₀)) (.const x₀)) ≫
           (S.pointSingularHomologyIso m).hom =
       (S.stageZeroHomologyIso m ≪≫ (singularCubicalHomologyIso k _ m).symm).hom ≫
-        homologyMap ((singularChains k).map
-          (TopCat.ofHom (.const (Ω (Ω M x₀) (Path.refl x₀)) ()))) m := by
-  simp only [pointSingularHomologyIso, Iso.trans_hom, asIso_hom, Iso.symm_hom,
-    singularCubicalHomologyIso_inv, toHomology_zero_app_comp_fibrationHomologyMap_assoc,
-    Category.assoc, ← homologyMap_comp, NatTrans.naturality]
+        ((singularHomologyFunctor (ModuleCat.{0} k) m).obj (ModuleCat.of k k)).map
+          (TopCat.ofHom (.const (Ω (Ω M x₀) (Path.refl x₀)) ())) := by
+  -- The comparison of cubical with singular homology is natural along the map to a point.
+  have h := (singularCubicalHomologyNatIso k m).inv.naturality
+    (TopCat.ofHom (.const (Ω (Ω M x₀) (Path.refl x₀)) ()))
+  rw [Functor.comp_map, Functor.comp_map, homologyFunctor_map, homologyFunctor_map, ← Iso.app_inv,
+    ← Iso.app_inv, singularCubicalHomologyNatIso_app, singularCubicalHomologyNatIso_app] at h
+  rw [singularHomologyFunctor_obj_map_eq_homologyMap, pointSingularHomologyIso, Iso.trans_hom,
+    asIso_hom, Iso.symm_hom, toHomology_zero_app_comp_fibrationHomologyMap_assoc, h, Iso.trans_hom,
+    Iso.symm_hom]
+  -- `singularChains k` abbreviates the singular chain complex functor with coefficients in `k`, so
+  -- what remains is reassociation.
+  exact (Category.assoc _ _ _).symm
 
 /-! ### The kernel of the direct map -/
 
@@ -249,8 +269,6 @@ def kernelToHomologyZeroIso :
         (fibrationLocalSystem k (.const Unit (MooreFreeLoopSpace.const x₀)) (.const x₀))) ≅
       (reducedSingularHomologyFunctor (ModuleCat.of k k) m).obj
         (TopCat.of (Ω (Ω M x₀) (Path.refl x₀))) :=
-  -- The map induced on singular homology is, by definition, the map induced on the homology of the
-  -- singular chains.
   kernel.mapIso _ (((singularHomologyFunctor (ModuleCat.{0} k) m).obj (ModuleCat.of k k)).map
       (TopCat.ofHom (.const (Ω (Ω M x₀) (Path.refl x₀)) ())))
       (S.stageZeroHomologyIso m ≪≫ (singularCubicalHomologyIso k _ m).symm)
@@ -269,13 +287,18 @@ theorem kernelToHomologyZeroIso_hom_ι :
           (TopCat.of (Ω (Ω M x₀) (Path.refl x₀))) =
       kernel.ι _ ≫ (S.stageZeroHomologyIso m).hom ≫
         (singularCubicalHomologyIso k (TopCat.of (Ω (Ω M x₀) (Path.refl x₀))) m).inv := by
-  rw [kernelToHomologyZeroIso, Iso.trans_hom, Category.assoc]
-  -- The middle object is a kernel for the singular homology functor in one factor and for the
-  -- singular chains in the other. They agree by definition only, so the steps are pasted as terms.
-  refine (whisker_eq _ ((limit.isLimit _).conePointUniqueUpToIso_hom_comp
-    (isLimitReducedSingularHomologyιOfContractibleSpace (ModuleCat.of k k) _ m)
-      WalkingParallelPair.zero)).trans ?_
-  exact kernel.lift_ι _ _ _
+  -- The identification of the kernel with the reduced homology commutes with the two inclusions.
+  have hι := (limit.isLimit _).conePointUniqueUpToIso_hom_comp
+    (isLimitReducedSingularHomologyιOfContractibleSpace (ModuleCat.of k k)
+      (TopCat.ofHom (.const (Ω (Ω M x₀) (Path.refl x₀)) ())) m) WalkingParallelPair.zero
+  rw [Fork.app_zero_eq_ι, KernelFork.ι_ofι] at hι
+  rw [kernelToHomologyZeroIso, Iso.trans_hom, Category.assoc, hι]
+  simp only [kernel.mapIso, limit.cone_x, Fork.app_zero_eq_ι, equalizer.fork_ι, equalizer_as_kernel,
+    kernel.lift_ι]
+  -- The first isomorphism of `kernel.mapIso` lands in singular homology, its second factor in the
+  -- homology of the singular chains. These agree by `singularHomologyFunctor_obj_obj`, a `rfl`
+  -- lemma, so `Iso.trans_hom` and `Iso.symm_hom` apply as a term rather than by `rw`.
+  exact congrArg _ (Iso.trans_hom _ _)
 
 open scoped Classical in
 /-- **The kernel of `i_*` in degree zero is free on the nontrivial elements of `π₂(M, x₀)`**: it is
