@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Iso
+public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import TauCeti.Algebra.Module.Lattice.ElementaryDivisors
 public import TauCeti.Algebra.Module.Lattice.ValuationRing
 import Mathlib.RingTheory.Nakayama
@@ -99,6 +99,20 @@ instance : CoeSort (Bilattice.{w} R K) (Type w) := ⟨carrier⟩
 instance (X : Bilattice.{w} R K) : FiniteDimensional K X :=
   Module.Finite.of_isFullLattice X.lattice₁
 
+instance (X : Bilattice.{w} R K) : Module.Finite R X.lattice₁ :=
+  IsLattice.finite K X.lattice₁
+
+instance [IsDomain R] [ValuationRing R] [FaithfulSMul R K] (X : Bilattice.{w} R K) :
+    Module.Free R X.lattice₁ :=
+  IsLattice.free_of_valuationRing K X.lattice₁
+
+instance (X : Bilattice.{w} R K) : Module.Finite R X.lattice₂ :=
+  IsLattice.finite K X.lattice₂
+
+instance [IsDomain R] [ValuationRing R] [FaithfulSMul R K] (X : Bilattice.{w} R K) :
+    Module.Free R X.lattice₂ :=
+  IsLattice.free_of_valuationRing K X.lattice₂
+
 /-- Bundle two full lattices `L₁`, `L₂` of a `K`-vector space as a bilattice. -/
 abbrev of (K : Type v) [Field K] [Algebra R K] {V : Type w} [AddCommGroup V] [Module K V]
     [Module R V] [IsScalarTower R K V] (L₁ L₂ : Submodule R V) [L₁.IsFullLattice K]
@@ -134,6 +148,15 @@ theorem hom_id (X : Bilattice.{w} R K) : (𝟙 X : X ⟶ X).hom = LinearMap.id :
 @[simp]
 theorem hom_comp (f : X ⟶ Y) (g : Y ⟶ Z) : (f ≫ g).hom = g.hom ∘ₗ f.hom := (rfl)
 
+/-- Forget both lattices, retaining the underlying vector space. -/
+@[expose, simps]
+def forgetToModuleCat : Bilattice.{w} R K ⥤ ModuleCat.{w} K where
+  obj X := ModuleCat.of K X
+  map f := ModuleCat.ofHom f.hom
+
+instance : (forgetToModuleCat.{w,u,v} (R := R) (K := K)).Faithful where
+  map_injective h := hom_ext (congrArg ModuleCat.Hom.hom h)
+
 /-- Bundle a linear map carrying each lattice into the corresponding lattice as a morphism. -/
 abbrev ofHom (f : X →ₗ[K] Y) (h₁ : ∀ x ∈ X.lattice₁, f x ∈ Y.lattice₁)
     (h₂ : ∀ x ∈ X.lattice₂, f x ∈ Y.lattice₂) : X ⟶ Y :=
@@ -159,6 +182,12 @@ def Hom.lattice₁Map (f : X ⟶ Y) : X.lattice₁ →ₗ[R] Y.lattice₁ :=
 def Hom.lattice₂Map (f : X ⟶ Y) : X.lattice₂ →ₗ[R] Y.lattice₂ :=
   (f.hom.restrictScalars R).restrict f.apply_mem_lattice₂
 
+theorem Hom.lattice₁Map_def (f : X ⟶ Y) :
+    f.lattice₁Map = (f.hom.restrictScalars R).restrict f.apply_mem_lattice₁ := (rfl)
+
+theorem Hom.lattice₂Map_def (f : X ⟶ Y) :
+    f.lattice₂Map = (f.hom.restrictScalars R).restrict f.apply_mem_lattice₂ := (rfl)
+
 @[simp]
 theorem Hom.coe_lattice₁Map_apply (f : X ⟶ Y) (x : X.lattice₁) :
     (f.lattice₁Map x : Y) = f.hom x := (rfl)
@@ -166,6 +195,32 @@ theorem Hom.coe_lattice₁Map_apply (f : X ⟶ Y) (x : X.lattice₁) :
 @[simp]
 theorem Hom.coe_lattice₂Map_apply (f : X ⟶ Y) (x : X.lattice₂) :
     (f.lattice₂Map x : Y) = f.hom x := (rfl)
+
+@[simp]
+theorem lattice₁Map_id (X : Bilattice.{w} R K) :
+    (𝟙 X : X ⟶ X).lattice₁Map = LinearMap.id := (rfl)
+
+@[simp]
+theorem lattice₂Map_id (X : Bilattice.{w} R K) :
+    (𝟙 X : X ⟶ X).lattice₂Map = LinearMap.id := (rfl)
+
+@[simp]
+theorem lattice₁Map_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
+    (f ≫ g).lattice₁Map = g.lattice₁Map ∘ₗ f.lattice₁Map := (rfl)
+
+@[simp]
+theorem lattice₂Map_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
+    (f ≫ g).lattice₂Map = g.lattice₂Map ∘ₗ f.lattice₂Map := (rfl)
+
+/-- Surjectivity on the first lattice means its image is the entire target lattice. -/
+theorem surjective_lattice₁Map_iff {f : X ⟶ Y} :
+    Function.Surjective f.lattice₁Map ↔ X.lattice₁.map (f.hom.restrictScalars R) = Y.lattice₁ :=
+  LinearMap.surjective_restrict_iff _
+
+/-- Surjectivity on the second lattice means its image is the entire target lattice. -/
+theorem surjective_lattice₂Map_iff {f : X ⟶ Y} :
+    Function.Surjective f.lattice₂Map ↔ X.lattice₂.map (f.hom.restrictScalars R) = Y.lattice₂ :=
+  LinearMap.surjective_restrict_iff _
 
 /-- Bundle a linear equivalence carrying each lattice onto the corresponding lattice as an
 isomorphism of bilattices. -/

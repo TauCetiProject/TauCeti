@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Monoidal
 public import TauCeti.Algebra.Category.PhiNLatticeModule.Basic
-public import TauCeti.LinearAlgebra.TensorProduct.Lattice
+public import TauCeti.LinearAlgebra.TensorProduct.Lattice.Basic
 import TauCeti.Algebra.Module.Submodule.Bilinear
 public import TauCeti.LinearAlgebra.TensorProduct.Tower
 
