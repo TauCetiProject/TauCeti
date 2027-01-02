@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import TauCeti.Analysis.SpecialFunctions.Appell.Domains
 public import TauCeti.Analysis.SpecialFunctions.Appell.Series
 import TauCeti.Analysis.Complex.DoublePowerSeries
@@ -30,7 +29,7 @@ and symmetrically in `y`. In regularized form no quotient by `(γ)₁ = γ` appe
 parameters: at the poles of `Γ` both sides are `0`.
 
 The derivatives in `x` come from termwise differentiation of the absolutely convergent double
-series, `Complex.hasDerivAt_tsum_mul_pow_mul_pow_left`, together with the coefficient identities
+series, `IsOpen.hasDerivAt_fst_of_eq_tsum`, together with the coefficient identities
 `Complex.add_one_mul_appellF1Coeff_add_one_left` and their analogues. The derivatives in `y`
 follow from them by the exchange of the variables (`Complex.regularizedAppellF1Series_swap` and
 its analogues).
@@ -59,42 +58,6 @@ public section
 
 namespace Complex
 
-/-! ### Radii inside the domains -/
-
-/-- A point `(x, y)` of the bidisc stays in it when `x` is replaced by some `z` with
-`‖x‖ < ‖z‖`. -/
-private theorem exists_norm_lt_mem_appellBidisc {x y : ℂ} (h : (x, y) ∈ appellBidisc) :
-    ∃ z : ℂ, ‖x‖ < ‖z‖ ∧ (z, y) ∈ appellBidisc := by
-  simp only [mem_appellBidisc] at h
-  refine ⟨((‖x‖ + 1) / 2 : ℝ), ?_⟩
-  rw [mem_appellBidisc, norm_real, Real.norm_of_nonneg (by positivity)]
-  exact ⟨by linarith, by linarith, h.2⟩
-
-/-- A point `(x, y)` of the simplex stays in it when `x` is replaced by some `z` with
-`‖x‖ < ‖z‖`. -/
-private theorem exists_norm_lt_mem_appellSimplex {x y : ℂ} (h : (x, y) ∈ appellSimplex) :
-    ∃ z : ℂ, ‖x‖ < ‖z‖ ∧ (z, y) ∈ appellSimplex := by
-  simp only [mem_appellSimplex] at h
-  have hx := norm_nonneg x
-  refine ⟨((‖x‖ + 1 - ‖y‖) / 2 : ℝ), ?_⟩
-  rw [mem_appellSimplex, norm_real, Real.norm_of_nonneg (by linarith)]
-  exact ⟨by linarith, by linarith⟩
-
-/-- A point `(x, y)` of `√‖x‖ + √‖y‖ < 1` stays in it when `x` is replaced by some `z` with
-`‖x‖ < ‖z‖`. -/
-private theorem exists_norm_lt_mem_appellF4Domain {x y : ℂ} (h : (x, y) ∈ appellF4Domain) :
-    ∃ z : ℂ, ‖x‖ < ‖z‖ ∧ (z, y) ∈ appellF4Domain := by
-  simp only [mem_appellF4Domain] at h
-  have hx := Real.sqrt_nonneg ‖x‖
-  set s := (√‖x‖ + 1 - √‖y‖) / 2
-  have hs : √‖x‖ < s := by simp only [s]; linarith
-  have hs0 : 0 ≤ s := hx.trans hs.le
-  refine ⟨(s ^ 2 : ℝ), ?_⟩
-  rw [mem_appellF4Domain, norm_real, Real.norm_of_nonneg (by positivity), Real.sqrt_sq hs0]
-  refine ⟨?_, by simp only [s]; linarith⟩
-  calc ‖x‖ = √‖x‖ ^ 2 := (Real.sq_sqrt (norm_nonneg x)).symm
-    _ < s ^ 2 := by gcongr
-
 /-! ### Derivatives in `x` -/
 
 /-- The derivative of the series `𝐅₁` in `x` on the bidisc, for all parameters:
@@ -103,10 +66,10 @@ theorem hasDerivAt_regularizedAppellF1Series_left (a b b' c : ℂ) {x y : ℂ}
     (h : (x, y) ∈ appellBidisc) :
     HasDerivAt (fun s => regularizedAppellF1Series a b b' c s y)
       (a * b * regularizedAppellF1Series (a + 1) (b + 1) b' (c + 1) x y) x := by
-  obtain ⟨z, hxz, hz⟩ := exists_norm_lt_mem_appellBidisc h
-  have hd := hasDerivAt_tsum_mul_pow_mul_pow_left (summable_norm_appellF1Coeff a b b' c hz) hxz
-  simp only [regularizedAppellF1Series_def, ← tsum_mul_left]
-  convert hd using 1
+  convert isOpen_appellBidisc.hasDerivAt_fst_of_eq_tsum
+    (fun _ hq => summable_norm_appellF1Coeff a b b' c hq)
+    (fun q _ => regularizedAppellF1Series_def a b b' c q.1 q.2) h using 1
+  rw [regularizedAppellF1Series_def, ← tsum_mul_left]
   refine tsum_congr fun p => ?_
   rw [add_one_mul_appellF1Coeff_add_one_left]
   ring
@@ -117,10 +80,10 @@ theorem hasDerivAt_regularizedAppellF2Series_left (a b b' c c' : ℂ) {x y : ℂ
     (h : (x, y) ∈ appellSimplex) :
     HasDerivAt (fun s => regularizedAppellF2Series a b b' c c' s y)
       (a * b * regularizedAppellF2Series (a + 1) (b + 1) b' (c + 1) c' x y) x := by
-  obtain ⟨z, hxz, hz⟩ := exists_norm_lt_mem_appellSimplex h
-  have hd := hasDerivAt_tsum_mul_pow_mul_pow_left (summable_norm_appellF2Coeff a b b' c c' hz) hxz
-  simp only [regularizedAppellF2Series_def, ← tsum_mul_left]
-  convert hd using 1
+  convert isOpen_appellSimplex.hasDerivAt_fst_of_eq_tsum
+    (fun _ hq => summable_norm_appellF2Coeff a b b' c c' hq)
+    (fun q _ => regularizedAppellF2Series_def a b b' c c' q.1 q.2) h using 1
+  rw [regularizedAppellF2Series_def, ← tsum_mul_left]
   refine tsum_congr fun p => ?_
   rw [add_one_mul_appellF2Coeff_add_one_left]
   ring
@@ -131,10 +94,10 @@ theorem hasDerivAt_regularizedAppellF3Series_left (a a' b b' c : ℂ) {x y : ℂ
     (h : (x, y) ∈ appellBidisc) :
     HasDerivAt (fun s => regularizedAppellF3Series a a' b b' c s y)
       (a * b * regularizedAppellF3Series (a + 1) a' (b + 1) b' (c + 1) x y) x := by
-  obtain ⟨z, hxz, hz⟩ := exists_norm_lt_mem_appellBidisc h
-  have hd := hasDerivAt_tsum_mul_pow_mul_pow_left (summable_norm_appellF3Coeff a a' b b' c hz) hxz
-  simp only [regularizedAppellF3Series_def, ← tsum_mul_left]
-  convert hd using 1
+  convert isOpen_appellBidisc.hasDerivAt_fst_of_eq_tsum
+    (fun _ hq => summable_norm_appellF3Coeff a a' b b' c hq)
+    (fun q _ => regularizedAppellF3Series_def a a' b b' c q.1 q.2) h using 1
+  rw [regularizedAppellF3Series_def, ← tsum_mul_left]
   refine tsum_congr fun p => ?_
   rw [add_one_mul_appellF3Coeff_add_one_left]
   ring
@@ -145,10 +108,10 @@ theorem hasDerivAt_regularizedAppellF4_left (a b c c' : ℂ) {x y : ℂ}
     (h : (x, y) ∈ appellF4Domain) :
     HasDerivAt (fun s => regularizedAppellF4 a b c c' s y)
       (a * b * regularizedAppellF4 (a + 1) (b + 1) (c + 1) c' x y) x := by
-  obtain ⟨z, hxz, hz⟩ := exists_norm_lt_mem_appellF4Domain h
-  have hd := hasDerivAt_tsum_mul_pow_mul_pow_left (summable_norm_appellF4Coeff a b c c' hz) hxz
-  simp only [regularizedAppellF4_def, ← tsum_mul_left]
-  convert hd using 1
+  convert isOpen_appellF4Domain.hasDerivAt_fst_of_eq_tsum
+    (fun _ hq => summable_norm_appellF4Coeff a b c c' hq)
+    (fun q _ => regularizedAppellF4_def a b c c' q.1 q.2) h using 1
+  rw [regularizedAppellF4_def, ← tsum_mul_left]
   refine tsum_congr fun p => ?_
   rw [add_one_mul_appellF4Coeff_add_one_left]
   ring

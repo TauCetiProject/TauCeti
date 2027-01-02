@@ -33,18 +33,19 @@ the bidisc `F` is a double power series, and the equality of the coefficients of
 recurrence `(m + 1)(γ + m + n) c_{m+1,n} = (α + m + n)(β + m) c_{m,n}`
 (`Complex.appellF1Coeff_recurrence_left`), respectively
 `(n + 1)(β + m) c_{m,n+1} = (m + 1)(β′ + n) c_{m+1,n}`
-(`Complex.appellF1Coeff_recurrence_mixed`). The termwise Euler operators of
-`TauCeti.Analysis.Complex.DoublePowerSeries` (`Complex.eq_tsum_of_eq_affine_mul`) turn these
-into the equations on the bidisc. On `appellDomain1` the derivatives of `F` are shifted copies of
-`F` (`Complex.deriv_regularizedAppellF1_left`), so the left side of each equation is an analytic
-function on `appellDomain1` that vanishes on the simplex, hence everywhere by uniqueness of
-continuation (`Complex.IsAppellContinuation.eqOn_appellDomain1`). The second equation is the first
-after exchanging the variables (`Complex.regularizedAppellF1_swap`).
+(`Complex.appellF1Coeff_recurrence_mixed`). The general theorem
+`IsOpen.pde_fst_of_eq_tsum_of_recurrence` on double power series turns the first recurrence into
+the first equation on the bidisc, and the termwise Euler operators
+(`Complex.eq_tsum_of_eq_affine_mul`) turn the second into the third equation. On `appellDomain1`
+the derivatives of `F` are shifted copies of `F` (`Complex.deriv_regularizedAppellF1_left`), so the
+left side of each equation is an analytic function on `appellDomain1` that vanishes on the
+simplex, hence everywhere by uniqueness of continuation
+(`Complex.IsAppellContinuation.eqOn_appellDomain1`). The second equation is the first after
+exchanging the variables (`Complex.regularizedAppellF1_swap`).
 
-The proof on the bidisc follows the pattern of
-`TauCeti.Analysis.SpecialFunctions.Appell.F4.System`. The first two equations, for the classical
-series on the bidisc, are also formalized in B. Braams, `lean-DLMF`
-(<https://github.com/bjbraams/lean-DLMF>), directory `DLMF/GeneralizedHypergeometric/Appell/`.
+The first two equations, for the classical series on the bidisc, are also formalized in
+B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>), directory
+`DLMF/GeneralizedHypergeometric/Appell/`.
 
 ## Main results
 
@@ -157,35 +158,6 @@ private theorem summable_and_eq_tsum_const_mul (k a b b' c : ℂ) :
   rw [regularizedAppellF1_eq_tsum a b b' c q hq, ← tsum_mul_left]
   simp only [mul_assoc]
 
-/-- The first equation of the system of `𝐅₁` on the bidisc, in the factored form
-`(γ + ϑₓ + ϑᵧ) ∂ₓF = (α + ϑₓ + ϑᵧ) L` with `L = (β + ϑₓ) F`. -/
-private theorem regularizedAppellF1_euler_fst (a b b' c : ℂ) {x y : ℂ}
-    (h : (x, y) ∈ appellBidisc) :
-    let F := regularizedAppellF1 a b b' c
-    let G : ℂ → ℂ → ℂ := fun s t => deriv (fun s' => F s' t) s
-    let L : ℂ → ℂ → ℂ := fun s t => b * F s t + s * G s t
-    c * G x y + x * deriv (fun s => G s y) x + y * deriv (fun t => G x t) y =
-      a * L x y + x * deriv (fun s => L s y) x + y * deriv (fun t => L x t) y := by
-  intro F G L
-  have hD := isOpen_appellBidisc
-  have hc : ∀ q ∈ appellBidisc, _ := fun _ hq => summable_norm_appellF1Coeff a b b' c hq
-  have hF := regularizedAppellF1_eq_tsum a b b' c
-  have hL : ∀ q ∈ appellBidisc, L q.1 q.2 = _ := fun q hq =>
-    (Eq.trans (by simp only [L, G]; ring) (eq_tsum_of_eq_affine_mul hD hc hF
-      (α := b) (β := 1) (γ := 0) (fun _ => rfl) hq))
-  have hcL := summable_norm_of_eq_affine_mul hD hc (α := b) (β := 1) (γ := 0) (fun _ => rfl)
-  obtain ⟨hcG, hG'⟩ := summable_and_eq_tsum_const_mul (a * b) (a + 1) (b + 1) b' (c + 1)
-  have hG : ∀ q ∈ appellBidisc, G q.1 q.2 = _ := fun q hq =>
-    (deriv_regularizedAppellF1_left a b b' c (appellBidisc_subset_appellDomain1 hq)).trans
-      (hG' q hq)
-  have h₁ := eq_tsum_of_eq_affine_mul hD hcG hG (α := c) (β := 1) (γ := 1) (fun _ => rfl) h
-  have h₂ := eq_tsum_of_eq_affine_mul hD hcL hL (α := a) (β := 1) (γ := 1) (fun _ => rfl) h
-  simp only [one_mul] at h₁ h₂
-  rw [h₁, h₂]
-  refine tsum_congr fun p => ?_
-  linear_combination x ^ p.1 * y ^ p.2 * (appellF1Coeff_recurrence_left a b b' c p.1 p.2 -
-    (c + p.1 + p.2) * add_one_mul_appellF1Coeff_add_one_left a b b' c p.1 p.2)
-
 /-- The third equation of the system of `𝐅₁` on the bidisc, in the factored form
 `(β + ϑₓ) ∂ᵧF = (β′ + ϑᵧ) ∂ₓF`. -/
 private theorem regularizedAppellF1_euler_mixed (a b b' c : ℂ) {x y : ℂ}
@@ -264,19 +236,13 @@ theorem regularizedAppellF1_pde_fst (a b b' c x y : ℂ) :
   refine eqOn_zero_appellDomain1 (f := P) (fun q hq => ?_) (fun q hq => ?_) h
   · have := fun a b b' c => (isAppellContinuation_regularizedAppellF1 a b b' c).analyticOnNhd q hq
     fun_prop
-  -- On the bidisc, the left side vanishes by the factored form.
+  -- On the bidisc, the left side vanishes by the coefficient recurrence.
   have hq' := appellSimplex_subset_appellBidisc hq
-  have hq := appellBidisc_subset_appellDomain1 hq'
-  rw [← hP q hq]
-  have hxx := (hasDerivAt_deriv_left_left a b b' c hq).differentiableAt.hasDerivAt
-  have hyx := (hasDerivAt_deriv_left_right a b b' c hq).differentiableAt.hasDerivAt
-  have hx := (hasDerivAt_regularizedAppellF1_left a b b' c hq).differentiableAt.hasDerivAt
-  have hy := (hasDerivAt_regularizedAppellF1_right a b b' c hq).differentiableAt.hasDerivAt
-  have hLx := (hx.const_mul b).fun_add ((hasDerivAt_id' q.1).fun_mul hxx)
-  have hLy := (hy.const_mul b).fun_add (hyx.const_mul q.1)
-  have key := regularizedAppellF1_euler_fst a b b' c hq'
-  dsimp only at key
-  rw [hLx.deriv, hLy.deriv, ← deriv_deriv_regularizedAppellF1_comm a b b' c q.1 q.2] at key
+  rw [← hP q (appellBidisc_subset_appellDomain1 hq')]
+  have key := isOpen_appellBidisc.pde_fst_of_eq_tsum_of_recurrence
+    (fun _ hq => summable_norm_appellF1Coeff a b b' c hq) (regularizedAppellF1_eq_tsum a b b' c)
+    (α₀ := a) (α₁ := 1) (α₂ := 1) (β₀ := b) (β₁ := 1) (β₂ := 0) (γ₀ := c) (γ₁ := 1) (γ₂ := 1)
+    (fun m n => by linear_combination appellF1Coeff_recurrence_left a b b' c m n) hq'
   simp only [Pi.zero_apply]
   linear_combination key
 
