@@ -37,6 +37,11 @@ For a multiplication adding the indices of the pieces (`SetLike.GradedMul`), the
 of pieces is a sum of pieces, indexed by any set containing the sums of the indices
 (`TauCeti.DirectSum.mul_mem_iSup`).
 
+A family whose piece at one index is everything and whose other pieces vanish is an internal
+grading (`TauCeti.DirectSum.decompositionOfConcentrated`). For a grading whose pieces away from one
+index vanish, a sum of pieces is everything or zero, according to whether that index is selected
+(`TauCeti.DirectSum.iSup_eq_top_of_concentrated`, `TauCeti.DirectSum.iSup_eq_bot_of_concentrated`).
+
 We use Mathlib's `DirectSum.decompose_of_mem_ne` and
 `DirectSum.sum_support_decompose` to detect and reconstruct the allowed support.
 
@@ -233,6 +238,48 @@ theorem supportedProj_supportedProj (T : Set ι) (x : M) :
     · rw [supportedProj_of_notMem x.property hT, map_zero,
         supportedProj_of_notMem x.property fun h ↦ hT (Set.mem_of_mem_inter_right h)]
   | add x y hx hy => rw [map_add, map_add, hx, hy, map_add]
+
+section Concentrated
+
+variable {ℳ S} {d : ι}
+
+/-- A family of submodules whose piece at `d` is everything and whose other pieces vanish is an
+internal direct sum decomposition. -/
+abbrev decompositionOfConcentrated {ℳ : ι → Submodule R M} (hd : ℳ d = ⊤)
+    (h : ∀ i, i ≠ d → ℳ i = ⊥) : _root_.DirectSum.Decomposition ℳ :=
+  .ofLinearMap ℳ (_root_.DirectSum.lof R ι (fun i ↦ ℳ i) d ∘ₗ
+      (LinearEquiv.ofTop (ℳ d) hd).symm.toLinearMap)
+    (by ext x; simp)
+    (_root_.DirectSum.linearMap_ext R fun i ↦ LinearMap.ext fun x ↦ by
+      obtain rfl | hi := eq_or_ne i d
+      · simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.id_apply,
+          _root_.DirectSum.coeLinearMap_of, _root_.DirectSum.lof_eq_of]
+        exact congrArg _ (Subtype.ext (LinearEquiv.coe_ofTop_symm_apply _ _))
+      · have hx : x = 0 := Subtype.ext ((Submodule.mem_bot R).1 (h i hi ▸ x.property))
+        simp [hx])
+
+/-- If all pieces but the one at `d` vanish, then that piece is everything. -/
+theorem eq_top_of_concentrated (h : ∀ i, i ≠ d → ℳ i = ⊥) : ℳ d = ⊤ := by
+  rw [← (_root_.DirectSum.Decomposition.isInternal ℳ).submodule_iSup_eq_top]
+  exact le_antisymm (le_iSup ℳ d) (iSup_le fun i ↦ by
+    obtain rfl | hi := eq_or_ne i d
+    · exact le_rfl
+    · exact (h i hi).trans_le bot_le)
+
+/-- If all pieces but the one at `d` vanish, then a sum of pieces including the one at `d` is
+everything. -/
+theorem iSup_eq_top_of_concentrated (h : ∀ i, i ≠ d → ℳ i = ⊥) (hd : d ∈ S) :
+    ⨆ i : S, ℳ i = ⊤ :=
+  top_le_iff.1 ((eq_top_of_concentrated h).ge.trans (le_iSup (fun i : S ↦ ℳ i) ⟨d, hd⟩))
+
+omit [DecidableEq ι] [_root_.DirectSum.Decomposition ℳ] in
+/-- If all pieces but the one at `d` vanish, then a sum of pieces not including the one at `d`
+vanishes. -/
+theorem iSup_eq_bot_of_concentrated (h : ∀ i, i ≠ d → ℳ i = ⊥) (hd : d ∉ S) :
+    ⨆ i : S, ℳ i = ⊥ :=
+  iSup_eq_bot.2 fun i ↦ h i (ne_of_mem_of_not_mem i.property hd)
+
+end Concentrated
 
 section Map
 
