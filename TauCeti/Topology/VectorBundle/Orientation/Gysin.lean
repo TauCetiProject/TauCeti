@@ -19,7 +19,8 @@ of its Thom class (`TauCeti.exact_singularCup_eulerClass_singularCohomologyMap`)
 kernel of the pullback `Hᵐ(B; ℤ) ⟶ Hᵐ(E₀; ℤ)` along the projection `π₀ : E₀ → B` of the nonzero
 vectors is the set of cup products `a ⌣ e(E, o)`, `a ∈ Hᵖ(B; ℤ)`, for `p + (n + 1) = m`. So when the
 Euler class vanishes, this pullback is injective in every degree
-(`TauCeti.VectorBundleOrientation.injective_singularCohomologyMap_zeroSectionComplProjHom_of_eulerClass_eq_zero`):
+(`TauCeti.VectorBundleOrientation.`
+  `injective_singularCohomologyMap_zeroSectionComplProjHom_of_eulerClass_eq_zero`):
 a class of the base is zero as soon as it dies on `E₀`.
 
 The Euler class is formed with coefficients `ULift ℤ`, and the Gysin sequence is stated for a
@@ -33,7 +34,8 @@ image of `e(E, o)` (`TauCeti.VectorBundleOrientation.singularCohomologyValueMap_
 ## Main results
 
 *
-  `TauCeti.VectorBundleOrientation.injective_singularCohomologyMap_zeroSectionComplProjHom_of_eulerClass_eq_zero`:
+  `TauCeti.VectorBundleOrientation.`
+  `injective_singularCohomologyMap_zeroSectionComplProjHom_of_eulerClass_eq_zero`:
   over a compact base, if `e(E, o) = 0`, the pullback `Hᵐ(B; ℤ) ⟶ Hᵐ(E₀; ℤ)` is injective for
   `m ≥ n + 1`.
 

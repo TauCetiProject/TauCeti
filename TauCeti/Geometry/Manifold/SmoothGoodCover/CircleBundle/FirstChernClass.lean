@@ -38,7 +38,8 @@ compactness.
 dies on `L₀`. By the Gysin sequence of `L`,
 the kernel of `π₀^* : H²(M; ℤ) ⟶ H²(L₀; ℤ)` consists of the cup products of classes of `H⁰(M; ℤ)`
 with the Euler class; when the Euler class vanishes this pullback is injective
-(`TauCeti.VectorBundleOrientation.injective_singularCohomologyMap_zeroSectionComplProjHom_of_eulerClass_eq_zero`,
+(`TauCeti.VectorBundleOrientation.`
+`injective_singularCohomologyMap_zeroSectionComplProjHom_of_eulerClass_eq_zero`,
 which uses the Thom isomorphism over a compact base), and the transition class is zero
 (`TauCeti.circleBundleTransitionClass_eq_zero_of_lineFirstChernClass_eq_zero`).
 
