@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.SymmetricThree.CharThree.Simple
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.SymmetricThree.Stabilizer
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Restriction
+import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.LinearCharacter
 
 /-!
 # Restriction detects virtual S₃ modules in characteristic three
@@ -44,9 +45,16 @@ theorem resK0_stabilizer_perm_fin_three_simpleClassBasis_apply (b : Bool) :
         (symmetricThreeCharThreeSimpleClassBasis k b) =
       symmetricThreeStabilizerSimpleClassBasis k a b := by
   rw [symmetricThreeCharThreeSimpleClassBasis_apply,
-    symmetricThreeStabilizerSimpleClassBasis_apply, resK0_of_asModule,
-    Representation.ofLinearCharacter_comp]
-  cases b <;> simp
+    symmetricThreeStabilizerSimpleClassBasis_apply]
+  cases b
+  · rw [symmetricThreeCharThreeSimpleModule_false, ← exactK0_one_eq_of_trivial, resK0_one]
+    have h := exactK0_ofLinearCharacter_one (k := k)
+      (G := MulAction.stabilizer (Equiv.Perm (Fin 3)) a)
+    rw [FDRep.ofLinearCharacter_def, fdRepK0RingEquiv_of, FDRep.of_ρ'] at h
+    simpa using h.symm
+  · rw [symmetricThreeCharThreeSimpleModule_true, resK0_of_asModule,
+      Representation.ofLinearCharacter_comp]
+    simp
 
 private theorem resK0_eq_basisEquiv :
     (resK0 k (MulAction.stabilizer (Equiv.Perm (Fin 3)) a).subtype).toIntLinearMap =

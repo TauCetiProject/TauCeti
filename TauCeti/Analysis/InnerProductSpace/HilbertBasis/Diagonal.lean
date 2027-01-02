@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Normed.Lp.Diagonal.Positive
 public import TauCeti.Analysis.Normed.Operator.Compact.Orthonormal
 import Mathlib.Analysis.Normed.Group.Tannery
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Eigenspace
 
 /-!
 # Diagonal operators in a Hilbert basis
@@ -43,6 +45,13 @@ which tend to zero for a compact operator.
 * `HilbertBasis.diagonal_injective`: the entries are determined by the operator.
 * `HilbertBasis.adjoint_diagonal`, `HilbertBasis.isSelfAdjoint_diagonal`: the adjoint of
   `b.diagonal m` is `b.diagonal (star m)`.
+* `HilbertBasis.adjoint_apply_self_of_apply_self_eq_smul`: an operator with `T (b j) = t j • b j`
+  for every `j` has `T† (b i) = conj (t i) • b i`.
+* `HilbertBasis.isSelfAdjoint_of_apply_self_eq_smul`,
+  `HilbertBasis.isPositive_of_apply_self_eq_smul`: an operator with `T (b j) = t j • b j` for
+  real, respectively nonnegative, `t j` is self-adjoint, respectively positive.
+* `HilbertBasis.hasSum_re_inner_apply_self_of_apply_self_eq_smul`: the quadratic form of such an
+  operator is `re ⟪T x, x⟫ = ∑ t i ‖⟪b i, x⟫‖²`.
 * `HilbertBasis.diagonal_nonneg_iff`: `b.diagonal m` is positive exactly when every `m i` is
   nonnegative.
 * `HilbertBasis.tendsto_diagonal_apply`: strong continuity in the entries.
@@ -54,7 +63,7 @@ public section
 noncomputable section
 
 open Filter Topology
-open scoped lp ENNReal
+open scoped lp ENNReal InnerProductSpace
 
 namespace HilbertBasis
 
@@ -159,6 +168,44 @@ theorem adjoint_diagonal [CompleteSpace E] (m : ℓ^∞(ι, 𝕜)) :
 theorem isSelfAdjoint_diagonal [CompleteSpace E] {m : ℓ^∞(ι, 𝕜)} (hm : IsSelfAdjoint m) :
     IsSelfAdjoint (b.diagonal m) := by
   rw [ContinuousLinearMap.isSelfAdjoint_iff', adjoint_diagonal, hm.star_eq]
+
+/-- An operator that multiplies every basis vector `b j` by a scalar `t j` has an adjoint that
+multiplies `b i` by the conjugate of `t i`. No boundedness of `t` is assumed beyond that of the
+operator, so this applies before the operator is identified with a diagonal operator. -/
+theorem adjoint_apply_self_of_apply_self_eq_smul [CompleteSpace E] {T : E →L[𝕜] E} {t : ι → 𝕜}
+    (hT : ∀ j, T (b j) = t j • b j) (i : ι) :
+    ContinuousLinearMap.adjoint T (b i) = starRingEnd 𝕜 (t i) • b i :=
+  ext_inner_right 𝕜 fun y ↦ by
+    rw [ContinuousLinearMap.adjoint_inner_left, b.inner_apply_of_apply_eq_smul hT,
+      inner_smul_left, RCLike.conj_conj]
+
+/-- An operator that multiplies every basis vector `b j` by a real scalar `t j` is self-adjoint. -/
+theorem isSelfAdjoint_of_apply_self_eq_smul [CompleteSpace E] {T : E →L[𝕜] E} {t : ι → ℝ}
+    (hT : ∀ j, T (b j) = (t j : 𝕜) • b j) : IsSelfAdjoint T :=
+  ContinuousLinearMap.isSelfAdjoint_iff'.2 <| b.ext_continuousLinearMap fun i ↦ by
+    rw [b.adjoint_apply_self_of_apply_self_eq_smul hT, hT, RCLike.conj_ofReal]
+
+/-- The quadratic form of an operator `T` that multiplies every basis vector `b j` by a real
+scalar `t j` is `re ⟪T x, x⟫ = ∑ t i ‖⟪b i, x⟫‖²`. -/
+theorem hasSum_re_inner_apply_self_of_apply_self_eq_smul {T : E →L[𝕜] E}
+    {t : ι → ℝ} (hT : ∀ j, T (b j) = (t j : 𝕜) • b j) (x : E) :
+    HasSum (fun i ↦ t i * ‖⟪b i, x⟫_𝕜‖ ^ 2) (RCLike.re ⟪T x, x⟫_𝕜) := by
+  have h := (b.hasSum_inner_mul_inner (T x) x).mapL (RCLike.reCLM : 𝕜 →L[ℝ] ℝ)
+  rw [RCLike.reCLM_apply] at h
+  convert h using 1
+  funext i
+  rw [← inner_conj_symm (T x) (b i), b.inner_apply_of_apply_eq_smul hT,
+    map_mul (starRingEnd 𝕜), RCLike.conj_ofReal, mul_assoc, RCLike.conj_mul]
+  norm_cast
+
+/-- An operator that multiplies every basis vector `b j` by a nonnegative real scalar `t j` is
+positive. -/
+theorem isPositive_of_apply_self_eq_smul {T : E →L[𝕜] E} {t : ι → ℝ}
+    (ht : ∀ j, 0 ≤ t j) (hT : ∀ j, T (b j) = (t j : 𝕜) • b j) : T.IsPositive :=
+  have := b.completeSpace
+  ContinuousLinearMap.isPositive_def'.2 ⟨b.isSelfAdjoint_of_apply_self_eq_smul hT, fun x ↦
+    (b.hasSum_re_inner_apply_self_of_apply_self_eq_smul hT x).nonneg fun i ↦
+      mul_nonneg (ht i) (sq_nonneg _)⟩
 
 /-- **Strong continuity of diagonal operators in the entries.** If the entries `m a` are bounded
 uniformly by `C` and converge pointwise on `ι` to `m₀`, then `b.diagonal (m a) x → b.diagonal m₀ x`

@@ -22,6 +22,8 @@ real one.
 
 ## Main results
 
+* `TauCeti.GeneralLinear.map_starRingEnd_matrixHom`: the homomorphism `GLₙ(ℂ) → GLₘ(ℂ)` commutes
+  with entrywise complex conjugation.
 * `TauCeti.GeneralLinear.isClosed_range_matrixHom_mulVec_of_isClosed_range_complex`: if the orbit of
   a real vector under `GLₙ(ℂ)` is closed, then so is its orbit under `GLₙ(ℝ)`.
 -/
@@ -31,6 +33,17 @@ public section
 open Matrix Set
 
 namespace TauCeti.GeneralLinear
+
+/-- For a homomorphism `GLₙ → GLₘ` over a commutative ring `R` with a homomorphism to `ℝ`, the map
+`GLₙ(ℂ) → GLₘ(ℂ)` commutes with entrywise complex conjugation. -/
+theorem map_starRingEnd_matrixHom {R : Type*} [CommRing R] [Algebra R ℝ] [Algebra R ℂ]
+    [IsScalarTower R ℝ ℂ] {m n : ℕ}
+    (φ : coordinateHopfAlgebra R m →ₐc[R] coordinateHopfAlgebra R n) (g : GL (Fin n) ℂ) :
+    GeneralLinearGroup.map (starRingEnd ℂ) (matrixHom φ ℂ g) =
+      matrixHom φ ℂ (GeneralLinearGroup.map (starRingEnd ℂ) g) := by
+  have hconj : ((Complex.conjAe.toAlgHom.restrictScalars R : ℂ →ₐ[R] ℂ) : ℂ →+* ℂ) =
+      starRingEnd ℂ := RingHom.ext fun x ↦ by simp
+  rw [← hconj, map_matrixHom]
 
 /-- **Closed complex orbits of algebraic representations have closed real orbits.** Let `φ` be a
 representation of `GLₙ` on `Rᵐ` for a commutative ring `R` with a homomorphism to `ℝ`. If the orbit
@@ -42,12 +55,10 @@ theorem isClosed_range_matrixHom_mulVec_of_isClosed_range_complex {R : Type*}
     (h : IsClosed (range fun g ↦
       (matrixHom φ ℂ g : Matrix (Fin m) (Fin m) ℂ) *ᵥ (Complex.ofReal ∘ w))) :
     IsClosed (range fun g ↦ (matrixHom φ ℝ g : Matrix (Fin m) (Fin m) ℝ) *ᵥ w) := by
-  have hconj : ((Complex.conjAe.toAlgHom.restrictScalars R : ℂ →ₐ[R] ℂ) : ℂ →+* ℂ) =
-      starRingEnd ℂ := RingHom.ext fun x ↦ by simp
   have hreal : algebraMap ℝ ℂ = Complex.ofRealHom := RingHom.ext fun x ↦ by simp
   refine isClosed_range_mulVec_of_isClosed_range_complex (continuous_matrixHom φ)
     (fun g ↦ ?_) (fun g ↦ ?_) h
-  · rw [← hconj, map_matrixHom]
+  · rw [map_starRingEnd_matrixHom]
   · rw [← hreal, map_algebraMap_matrixHom]
 
 end TauCeti.GeneralLinear

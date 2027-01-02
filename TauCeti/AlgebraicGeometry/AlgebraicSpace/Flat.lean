@@ -27,6 +27,8 @@ the results that need a chart of a presheaf ask only for an étale atlas.
 * `TauCeti.AlgebraicGeometry.Spaces.FlatSpace`: the property.
 * `TauCeti.AlgebraicGeometry.Spaces.FlatSpace.iff_forall_square` and
   `TauCeti.AlgebraicGeometry.Spaces.FlatSpace.iff_of_etaleAtlas`: tests on étale charts.
+* `TauCeti.AlgebraicGeometry.Spaces.FlatSpace.of_isReduced_of_subsingleton`: every morphism to a
+  reduced scheme with at most one point, for instance to the spectrum of a field, is flat.
 * `TauCeti.AlgebraicGeometry.Spaces.FlatSpace.yoneda_map_iff` and
   `TauCeti.AlgebraicGeometry.Spaces.FlatSpace.iff_presheaf`: agreement with schemes and with
   morphisms representable by schemes.
@@ -87,6 +89,20 @@ theorem iff_of_etaleAtlas {f : F ⟶ G} {U V : Scheme.{u}} {a : yoneda.obj U ⟶
     (hb : MorphismProperty.presheaf @Etale b) (w : a ≫ f = yoneda.map h ≫ b) :
     FlatSpace f ↔ Flat h :=
   EtaleLocal.iff_of_etaleAtlas ha hb w
+
+/-- Every morphism from an algebraic space to a reduced scheme with at most one point, for instance
+to the spectrum of a field, is flat. -/
+theorem of_isReduced_of_subsingleton (hF : ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), EtaleAtlas a)
+    {S : Scheme.{u}} [IsReduced S] [Subsingleton S] (f : F ⟶ yoneda.obj S) : FlatSpace f := by
+  obtain ⟨U, a, ha⟩ := hF
+  obtain ⟨h, hh⟩ := yoneda.map_surjective (a ≫ f)
+  refine (iff_of_etaleAtlas (h := h) ha (EtaleAtlas.of_isIso (𝟙 _)).etale (by simp [hh])).2 ?_
+  cases isEmpty_or_nonempty S
+  · have := Function.isEmpty h
+    infer_instance
+  · have : IrreducibleSpace S := { toNonempty := ‹_› }
+    have : IsIntegral S := isIntegral_of_irreducibleSpace_of_isReduced S
+    infer_instance
 
 /-- **Agreement with schemes.** A morphism of schemes is flat as a morphism of algebraic spaces
 exactly when it is flat. -/

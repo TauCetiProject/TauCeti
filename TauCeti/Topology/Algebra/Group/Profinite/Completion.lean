@@ -84,6 +84,12 @@ theorem continuousMonoidHom_ext
   exact (ProfiniteGrp.ProfiniteCompletion.denseRange (G := GrpCat.of G)).equalizer
     f.continuous_toFun g.continuous_toFun (funext h)
 
+/-- The canonical map to the profinite completion sends `1` to `1`. -/
+@[simp]
+theorem etaFn_one : ProfiniteGrp.ProfiniteCompletion.etaFn (GrpCat.of G) 1 = 1 :=
+  -- The canonical morphism `eta` is `etaFn` as a homomorphism, by definition.
+  map_one (ProfiniteGrp.ProfiniteCompletion.eta (GrpCat.of G)).hom
+
 /-- The canonical map from a finite group to its profinite completion is bijective. -/
 theorem etaFn_bijective_of_finite [Finite G] :
     Function.Bijective (ProfiniteGrp.ProfiniteCompletion.etaFn (GrpCat.of G)) := by
