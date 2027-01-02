@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsSepClosed
-public import Mathlib.RingTheory.AlgebraicIndependent.Defs
+public import Mathlib.RingTheory.AlgebraicIndependent.Basic
 public import TauCeti.FieldTheory.IsCi.Basic
 public import TauCeti.RingTheory.MvPolynomial.DiagonalForm
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
@@ -16,6 +16,7 @@ import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import TauCeti.FieldTheory.IsCi.Finite
 import TauCeti.FieldTheory.IsCi.PurelyInseparable
 import TauCeti.FieldTheory.IsCi.TsenLang
+import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
 
 /-!
 # Isotropy of Pfister multiples of diagonal forms over function fields
@@ -104,8 +105,7 @@ theorem not_anisotropic_diagonalForm_mul_pfisterCoeff_of_isSepClosed (k : Type*)
   -- The perfect closure `P` of `K` in an algebraic closure is purely inseparable over `K`, perfect,
   -- and of the same transcendence degree over `k` as `K`, so it is `C_r`.
   let P := perfectClosure K (AlgebraicClosure K)
-  have hP : Algebra.trdeg k P = Algebra.trdeg k K := by
-    rw [← trdeg_add_eq k K (A := P), trdeg_eq_zero (R := K) (A := P), add_zero]
+  have hP := (trdeg_eq_of_isAlgebraic_top (R := k) (S := K) (A := P)).symm
   exact (isCi_of_trdeg_le_of_isSepClosed k P (hP ▸ hκ)).not_anisotropic_of_isPurelyInseparable
     (isHomogeneous_diagonalForm _ _)
     (pow_lt_card_prod_fun (by split_ifs <;> norm_num) le_rfl hι :

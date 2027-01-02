@@ -16,6 +16,7 @@ import TauCeti.FieldTheory.Perfect
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.FieldTheory.IsCi.LangNagata
+import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import TauCeti.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.MvPolynomial.Box
 
@@ -148,9 +149,7 @@ theorem isCi_of_trdeg_le_of_isSepClosed (k : Type*) [Field k] [IsSepClosed k] (E
   -- The relative algebraic closure of `k` in `E` is separably closed, as an algebraic extension
   -- of `k`, and perfect, as `E` is, hence algebraically closed; apply Tsen–Lang over it.
   have : IsSepClosed (algebraicClosure k E) := Algebra.IsAlgebraic.isSepClosed (F := k)
-  have h : Algebra.trdeg (algebraicClosure k E) E = Algebra.trdeg k E := by
-    rw [← trdeg_add_eq k (algebraicClosure k E) (A := E),
-      trdeg_eq_zero (R := k) (A := algebraicClosure k E), zero_add]
+  have h := trdeg_eq_of_isAlgebraic_base (R := k) (S := algebraicClosure k E) (A := E)
   simpa using (isCi_zero_of_isAlgClosed (F := algebraicClosure k E)).of_trdeg_le E (h ▸ ht)
 
 end TauCeti
