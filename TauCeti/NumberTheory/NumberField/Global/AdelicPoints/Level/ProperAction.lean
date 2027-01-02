@@ -12,8 +12,10 @@ import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Discrete
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.Group.DiscontinuousSubgroup
+import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 import TauCeti.Topology.Algebra.Group.FiniteType
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
@@ -49,6 +51,10 @@ Harish-Chandra map `H_G`. Let `K_∞` also denote the subgroup `K_∞ × 1` of `
 If `G` has no nontrivial rational character, for instance if `G` is connected and semisimple, then
 `G(𝔸_K)^1 = G(𝔸_K)`, and the conditions say that `K_∞` is compact.
 
+The action is also properly discontinuous if `H_G` is a proper map on `K_∞`
+(`properlyDiscontinuousSMul_quotient_levelSubgroup_of_isProperMap_harishChandra`, in the namespace
+`TauCeti.AdelicPoints`). Then `K_∞` and `G(𝔸_K)^1` need not generate `G(𝔸_K)`.
+
 None of the three conditions on `K_∞` can be dropped for proper discontinuity. Let `G = 𝔾ₘ` over a
 real quadratic field `K`, and identify the identity component of `(K ⊗ ℝ)^×` with `ℝ²` by the
 logarithm, so that `H_G` is the sum of the coordinates. The totally positive units form a lattice
@@ -73,6 +79,9 @@ logarithm, so that `H_G` is the sum of the coordinates. The totally positive uni
   between `U` and its closure and between `K_∞` and its closure
   (`properlyDiscontinuousSMul_quotient_levelSubgroup_of_le_topologicalClosure`, in the same
   namespace).
+* `properlyDiscontinuousSMul_quotient_levelSubgroup_of_isProperMap_harishChandra` (in the namespace
+  `TauCeti.AdelicPoints`): instead of the three conditions on `K_∞` one can assume that `H_G` is a
+  proper map on `K_∞`.
 * `TauCeti.AdelicPoints.LevelQuotient.t2Space`: `X_U` is Hausdorff. It is locally compact without
   any condition on the levels, by the instance `DoubleCoset.instLocallyCompactSpaceQuotient`.
 
@@ -296,6 +305,47 @@ theorem properlyDiscontinuousSMul_quotient_levelSubgroup
   induction q using QuotientGroup.induction_on with | H x => ?_
   rw [Subgroup.smul_def, Subgroup.smul_def, coe_rationalSubgroupOfNormOneEquiv,
     rational_smul_quotientGroup_mk, Quotient.smul_coe, smul_eq_mul]
+
+/-- **The rational points act properly discontinuously on `G(𝔸_K)/K_∞U` if the Harish-Chandra map
+is a proper map on `K_∞`**, for `U` compact. Here `K_∞` and `G(𝔸_K)^1` need not generate `G(𝔸_K)`.
+The rational characters of `G` are finitely generated if `H` and `K` are in the same universe, by
+`TauCeti.GroupLike.instFGOfFiniteType`. -/
+theorem properlyDiscontinuousSMul_quotient_levelSubgroup_of_isProperMap_harishChandra
+    [Group.FG (GroupLike K H)] (hU : IsCompact (U : Set (FiniteAdelicPoints (𝓞 K) K H)))
+    (hK : IsProperMap fun k : Kinf ↦ harishChandra K H (infiniteEmbed (𝓞 K) K H k)) :
+    ProperlyDiscontinuousSMul (WithConv (H →ₐ[K] K))
+      (AdelicPoints (𝓞 K) K H ⧸ levelSubgroup U Kinf) := by
+  refine ⟨fun {C D} hC hD ↦ ?_⟩
+  obtain ⟨C', hC', hCC'⟩ := QuotientGroup.exists_isCompact_subset_image_mk hC
+  obtain ⟨D', hD', hDD'⟩ := QuotientGroup.exists_isCompact_subset_image_mk hD
+  have hH := continuous_harishChandra K H
+  -- If `γ c = d k u` with `k ∈ K_∞` and `u ∈ U`, then `H_G(k) = H_G(d)⁻¹ H_G(c)`, so `k` lies in a
+  -- compact set, and so does `γ = d k u c⁻¹`.
+  have hE := ((hK.isCompact_preimage ((hD'.image hH).inv.mul (hC'.image hH))).image
+    continuous_subtypeVal).image (continuous_infiniteEmbed (R := 𝓞 K))
+  have hV : IsCompact (finiteEmbed (𝓞 K) K H '' U) := hU.image continuous_finiteEmbed
+  have hM := (diagonal (𝓞 K) K H).range.finite_preimage_coe_of_isCompact
+    (((hD'.mul hE).mul hV).mul hC'.inv)
+  refine (hM.preimage (f := (diagonal (𝓞 K) K H).rangeRestrict)
+    (MonoidHom.rangeRestrict_injective_iff.2 diagonal_injective).injOn).subset ?_
+  rintro γ ⟨_, ⟨q, hq, rfl⟩, hqD⟩
+  obtain ⟨c, hc, rfl⟩ := hCC' hq
+  obtain ⟨d, hd, hdc⟩ := hDD' hqD
+  obtain ⟨hk, hu⟩ := mem_levelSubgroup_iff.1 (QuotientGroup.eq.1 (hdc.trans
+    (rational_smul_quotientGroup_mk _ γ c)))
+  have hx := infiniteEmbed_mul_finiteEmbed_projection (d⁻¹ * (diagonal (𝓞 K) K H γ * c))
+  have hHu : harishChandra K H (finiteEmbed (𝓞 K) K H (finiteProjection (𝓞 K) K H
+      (d⁻¹ * (diagonal (𝓞 K) K H γ * c)))) = 1 :=
+    harishChandra_eq_one_of_isCompact (U := U.map (finiteEmbed (𝓞 K) K H)) hV ⟨_, hu, rfl⟩
+  have hHk : harishChandra K H (infiniteEmbed (𝓞 K) K H (infiniteProjection (𝓞 K) K H
+      (d⁻¹ * (diagonal (𝓞 K) K H γ * c)))) = (harishChandra K H d)⁻¹ * harishChandra K H c := by
+    rw [← mul_one (harishChandra K H _), ← hHu, ← map_mul, hx, map_mul, map_mul, map_inv,
+      harishChandra_diagonal, one_mul]
+  refine Set.mem_mul.2 ⟨_, Set.mem_mul.2 ⟨_, Set.mem_mul.2 ⟨d, hd, _, ⟨_, ⟨⟨_, hk⟩, ?_, rfl⟩, rfl⟩,
+    rfl⟩, _, ⟨_, hu, rfl⟩, rfl⟩, c⁻¹, Set.inv_mem_inv.2 hc, ?_⟩
+  · exact Set.mem_mul.2 ⟨_, Set.inv_mem_inv.2 ⟨d, hd, rfl⟩, _, ⟨c, hc, rfl⟩, hHk.symm⟩
+  · rw [mul_assoc d, hx]
+    simp [mul_assoc]
 
 /-! ### Topology of the level quotient -/
 

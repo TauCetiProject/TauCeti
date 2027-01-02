@@ -88,14 +88,14 @@ example {H : FiniteTypeCommHopfAlgCat.{u, u} K} [Subsingleton (GroupLike K H)]
     (by simp)).compactSpace, fun _ ↦ inferInstance⟩
 
 /-- **The level `K_∞ = C A_G(ℝ)^0`** for a compact subgroup `C` of `G(K_∞)`, for instance a maximal
-one: the level quotients of a connected reductive group at a compact level `U` are Hausdorff. -/
-example {H : FiniteTypeCommHopfAlgCat.{u, u} K} (hH : reductiveCommHopfAlgProperty K H)
+one: the level quotients at a compact level `U` are Hausdorff. -/
+example {H : FiniteTypeCommHopfAlgCat.{u, u} K}
     {C : Subgroup (InfinitePoints K H)} (hC : IsCompact (C : Set (InfinitePoints K H)))
     {U : Subgroup (FiniteAdelicPoints (𝓞 K) K H)}
     (hU : IsCompact (U : Set (FiniteAdelicPoints (𝓞 K) K H))) :
     T2Space (LevelQuotient U (C ⊔ infiniteSplitComponent H)) := by
-  obtain ⟨hA, _⟩ := (exists_isCompact_sup_infiniteSplitComponent_eq_iff hH).1 ⟨C, hC, rfl⟩
-  exact LevelQuotient.t2Space_of_compactSpace_quotient_infiniteSplitComponent hH hU
-    (isClosed_archimedeanLevel_of_infiniteSplitComponent_le_of_compactSpace_quotient hA)
+  obtain ⟨hA, _⟩ := exists_isCompact_sup_infiniteSplitComponent_eq_iff.1 ⟨C, hC, rfl⟩
+  exact LevelQuotient.t2Space_of_compactSpace_quotient_infiniteSplitComponent hU
+    (isClosed_of_infiniteSplitComponent_le_of_compactSpace_quotient hA)
 
 end TauCeti.AdelicPoints

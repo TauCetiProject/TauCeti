@@ -47,7 +47,8 @@ topological groups `G(𝔸_K)^1 × A_G(ℝ)^0 ≃ G(𝔸_K)`.
 * `TauCeti.AdelicPoints.isConnected_splitComponent`: it is connected.
 * `TauCeti.AdelicPoints.isClosedEmbedding_harishChandra_splitComponent`: the Harish-Chandra map
   embeds it as a closed subgroup of `a_G`, for every affine group `G` of finite type. So it is
-  closed (`TauCeti.AdelicPoints.isClosed_splitComponent`).
+  closed (`TauCeti.AdelicPoints.isClosed_splitComponent`). The image is a vector subspace
+  (`TauCeti.AdelicPoints.mem_map_harishChandra_splitComponent_iff`).
 * `TauCeti.AdelicPoints.splitComponent_inf_normOne`: it meets `G(𝔸_K)^1` trivially.
 * `TauCeti.AdelicPoints.mem_splitComponent_iff_of_splitTorus`: the split component of a split torus.
 * `TauCeti.AdelicPoints.mem_splitComponent_laurentPolynomial_iff`: the split component of `𝔾ₘ` is
@@ -283,6 +284,22 @@ theorem isConnected_splitComponent :
   have : PathConnectedSpace V := IsTopologicalAddGroup.pathConnectedSpace
   rw [← range_splitCenterExp, MonoidHom.coe_range, ← Multiplicative.ofAdd.surjective.range_comp]
   exact isConnected_range (continuous_splitCenterExp.comp continuous_ofAdd)
+
+/-- **The image of the split component under the Harish-Chandra map** is a real vector subspace of
+`a_G`: the image of `a_S → a_G` for the split centre `S` of `G`. -/
+theorem mem_map_harishChandra_splitComponent_iff {a : Multiplicative (RealCharacterSpace K H)} :
+    a ∈ (splitComponent H).map (harishChandra K H) ↔
+      a.toAdd ∈ LinearMap.range (RealCharacterSpace.map (Bialgebra.Quotient.mkBialgHom
+        (FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal H).toIdeal)) := by
+  have hd : (Module.finrank ℚ K : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Module.finrank_pos.ne'
+  rw [← range_splitCenterExp, ← MonoidHom.range_comp]
+  constructor
+  · rintro ⟨b, rfl⟩
+    exact ⟨_, (congrArg Multiplicative.toAdd (harishChandra_splitCenterExp b)).symm⟩
+  · rintro ⟨b, hb⟩
+    exact ⟨.ofAdd ((Module.finrank ℚ K : ℝ)⁻¹ • b), by
+      rw [MonoidHom.comp_apply, harishChandra_splitCenterExp, toAdd_ofAdd, smul_inv_smul₀ hd, hb,
+        ofAdd_toAdd]⟩
 
 variable (H) in
 /-- **The Harish-Chandra map embeds the split component as a closed subgroup of `a_G`.** This holds

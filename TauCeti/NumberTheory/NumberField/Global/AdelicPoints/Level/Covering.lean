@@ -15,7 +15,6 @@ import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
 import TauCeti.Topology.Algebra.Group.Quotient.Covering
-import TauCeti.Topology.Algebra.Group.Quotient.MapComap
 import TauCeti.Topology.Covering.Equivariant
 import TauCeti.Topology.Covering.Quotient
 
@@ -34,10 +33,11 @@ finite covering map of degree `[U : U']`, and a principal `U/U'`-covering when `
   of `G(𝔸_K)/K_∞U` are finite subgroups of these groups, `G(K)` then acts freely.
 * `K_∞` is closed, `K_∞ ∩ G(𝔸_K)^1` is compact, and `K_∞` and `G(𝔸_K)^1` generate `G(𝔸_K)`. Then
   `G(K)` acts properly discontinuously on `G(𝔸_K)/K_∞U`
-  (`TauCeti.AdelicPoints.properlyDiscontinuousSMul_quotient_levelSubgroup`). For `G` connected
-  reductive, let `A_G` be the largest `ℚ`-split torus in the centre of `Res_{K/ℚ} G`. A subgroup
+  (`TauCeti.AdelicPoints.properlyDiscontinuousSMul_quotient_levelSubgroup`). Let `A_G` be the
+  largest `ℚ`-split torus in the centre of `Res_{K/ℚ} G`. For `G` connected reductive, a subgroup
   `K_∞` which contains the identity component `A_G(ℝ)^0` and is compact modulo it is an example, by
-  `TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.SplitComponent`.
+  `TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.SplitComponent`. By the same file the
+  action is properly discontinuous for these `K_∞` even if `G` is not reductive.
 
 The projection `G(𝔸_K)/K_∞U' → G(𝔸_K)/K_∞U` is a local homeomorphism, and the level map is the map
 it induces on the orbit spaces of `G(K)`. So the level map is a local homeomorphism as soon as the

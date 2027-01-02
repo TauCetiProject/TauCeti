@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.SplitCenter
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 
 /-!
 # The split component as a subgroup of the infinite points
@@ -25,6 +24,8 @@ the form of `A_G(ℝ)^0` which can be compared with an archimedean level `K_∞ 
 * `TauCeti.AdelicPoints.infiniteSplitComponent_le_center`,
   `TauCeti.AdelicPoints.isConnected_infiniteSplitComponent` and
   `TauCeti.AdelicPoints.isClosed_infiniteSplitComponent`: it is central, connected and closed.
+* `TauCeti.AdelicPoints.isClosedEmbedding_harishChandra_infiniteSplitComponent`: the Harish-Chandra
+  map embeds it as a closed subgroup of `a_G`.
 * `TauCeti.AdelicPoints.infiniteSplitComponentProj`: for `G` connected reductive, the continuous
   projection `G(K_∞) → A_G(ℝ)^0` with kernel `G(K_∞) ∩ G(𝔸_K)^1`.
 
@@ -37,7 +38,7 @@ public section
 
 noncomputable section
 
-open IsDedekindDomain NumberField
+open IsDedekindDomain NumberField Topology
 
 universe u
 
@@ -122,6 +123,22 @@ instance isClosed_infiniteSplitComponent :
   exact (isClosed_splitComponent H).preimage continuous_infiniteEmbed
 
 variable (H) in
+/-- **The Harish-Chandra map embeds the split component of `G(K_∞)` as a closed subgroup of
+`a_G`**, for every affine group `G` of finite type over `K`. -/
+theorem isClosedEmbedding_harishChandra_infiniteSplitComponent :
+    IsClosedEmbedding fun a : infiniteSplitComponent H ↦
+      harishChandra K H (infiniteEmbed (𝓞 K) K H a) := by
+  have h : IsClosedEmbedding fun a : infiniteSplitComponent H ↦
+      (⟨infiniteEmbed (𝓞 K) K H a, mem_infiniteSplitComponent_iff.1 a.property⟩ :
+        splitComponent H) := by
+    refine ⟨(isEmbedding_infiniteEmbed.comp .subtypeVal).codRestrict _ _, ?_⟩
+    rw [Function.Surjective.range_eq fun x ↦
+      ⟨⟨_, infiniteProjection_mem_infiniteSplitComponent x.property⟩,
+        Subtype.ext (infiniteEmbed_infiniteProjection_of_mem_splitComponent x.property)⟩]
+    exact isClosed_univ
+  exact (isClosedEmbedding_harishChandra_splitComponent H).comp h
+
+variable (H) in
 /-- The split component of `G(K_∞)` meets `G(𝔸_K)^1` trivially. -/
 theorem infiniteSplitComponent_inf_comap_normOne :
     infiniteSplitComponent H ⊓ (normOne K H).comap (infiniteEmbed (𝓞 K) K H) = ⊥ := by
@@ -153,7 +170,7 @@ def infiniteSplitComponentProj : InfinitePoints K H →ₜ* infiniteSplitCompone
 
 /-- The projection of `y` to the split component of `G(K_∞)` is the infinite component of the
 projection of `(y, 1)` to the split component of `G(𝔸_K)`. -/
-theorem coe_infiniteSplitComponentProj (y : InfinitePoints K H) :
+theorem coe_infiniteSplitComponentProj_apply (y : InfinitePoints K H) :
     (infiniteSplitComponentProj hH y : InfinitePoints K H) =
       infiniteProjection (𝓞 K) K H (splitComponentProj hH (infiniteEmbed (𝓞 K) K H y)) :=
   (rfl)
@@ -164,7 +181,7 @@ of `(y, 1)` to the split component of `G(𝔸_K)`. -/
 theorem infiniteEmbed_infiniteSplitComponentProj (y : InfinitePoints K H) :
     infiniteEmbed (𝓞 K) K H (infiniteSplitComponentProj hH y) =
       splitComponentProj hH (infiniteEmbed (𝓞 K) K H y) := by
-  rw [coe_infiniteSplitComponentProj,
+  rw [coe_infiniteSplitComponentProj_apply,
     infiniteEmbed_infiniteProjection_of_mem_splitComponent (Subtype.property _)]
 
 /-- The projection to the split component is the identity on the split component. -/

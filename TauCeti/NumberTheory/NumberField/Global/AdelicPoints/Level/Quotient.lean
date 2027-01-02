@@ -182,11 +182,17 @@ the groups need be open in the points of `G`. -/
 theorem isOpen_subgroupOf_levelSubgroup (hU : IsOpen (U'.subgroupOf U : Set U))
     (hK : IsOpen (Kinf'.subgroupOf Kinf : Set Kinf)) :
     IsOpen ((levelSubgroup U' Kinf').subgroupOf (levelSubgroup U Kinf) :
-      Set (levelSubgroup U Kinf (R := R))) :=
-  (hK.preimage ((continuous_infiniteProjection.comp continuous_subtypeVal).subtype_mk
-    fun x : levelSubgroup U Kinf ↦ (mem_levelSubgroup_iff.1 x.property).1)).inter
-  (hU.preimage ((continuous_finiteProjection.comp continuous_subtypeVal).subtype_mk
-    fun x : levelSubgroup U Kinf ↦ (mem_levelSubgroup_iff.1 x.property).2))
+      Set (levelSubgroup U Kinf (R := R))) := by
+  -- It is the intersection of the preimages of the two open subgroups under the projections.
+  have hi : Continuous fun x : levelSubgroup U Kinf ↦
+      (⟨infiniteProjection R K H x, (mem_levelSubgroup_iff.1 x.property).1⟩ : Kinf) :=
+    (continuous_infiniteProjection.comp continuous_subtypeVal).subtype_mk _
+  have hf : Continuous fun x : levelSubgroup U Kinf ↦
+      (⟨finiteProjection R K H x, (mem_levelSubgroup_iff.1 x.property).2⟩ : U) :=
+    (continuous_finiteProjection.comp continuous_subtypeVal).subtype_mk _
+  convert (hK.preimage hi).inter (hU.preimage hf) using 1
+  ext x
+  simp [Subgroup.mem_subgroupOf, mem_levelSubgroup_iff]
 
 /-- `K_∞ × U` is compact modulo `K_∞' × U'` when `K_∞` is compact modulo `K_∞'` and `U` is compact
 modulo `U'`. -/
