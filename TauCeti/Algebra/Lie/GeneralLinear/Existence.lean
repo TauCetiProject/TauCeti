@@ -152,7 +152,7 @@ theorem exists_isGlHighestWeightVector [CharZero K] [FiniteDimensional K M] [Non
     sub_pos.mpr (strictAnti_glHeightLabel hpq)
   have hstep : m + (glHeightLabel n p - glHeightLabel n q) ∈ S :=
     ⟨weight ⟨_, hmS⟩ + (Pi.single p 1 - Pi.single q 1), _, hraise,
-      fun i => lie_single_self_lie_single_eq_smul (hveceig ⟨_, hmS⟩) p q i, by
+      fun i => lie_single_self_lie_single_eq_smul (hveceig ⟨_, hmS⟩ i) p q 1, by
         simp only [map_add, map_sub, glHeight_single, one_mul, hvecht ⟨_, hmS⟩,
           Int.cast_add, Int.cast_sub]
         ring⟩

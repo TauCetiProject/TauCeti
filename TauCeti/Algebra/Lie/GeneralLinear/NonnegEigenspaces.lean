@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import TauCeti.LinearAlgebra.Eigenspace.Nonneg
 import Mathlib.Algebra.Order.Ring.Defs
-import TauCeti.Algebra.Lie.GeneralLinear.DiagonalCartan
+import TauCeti.Algebra.Lie.Matrix.Diagonal
 
 /-!
 # The non-negative eigenspaces of `ad` of a matrix
@@ -27,9 +27,11 @@ symmetric matrix in the sum of the eigenspaces of `ad X` with non-negative eigen
 
 ## Main results
 
-* `Matrix.mem_nonnegEigenspaces_ad_diagonal_iff`: the sum for a diagonal matrix.
+* `Matrix.mem_nonnegEigenspaces_ad_diagonal_iff`: the sum for a diagonal matrix, over a linearly
+  ordered commutative ring.
 * `Matrix.IsSymm.commute_of_mem_nonnegEigenspaces_ad`: a symmetric matrix in the sum for a symmetric
-  matrix `X` commutes with `X`.
+  matrix `X` commutes with `X`, over a commutative domain with a partial order that addition
+  respects.
 -/
 
 public section
@@ -53,8 +55,7 @@ theorem mem_nonnegEigenspaces_ad_diagonal_iff {R n : Type*} [CommRing R] [Linear
         LinearMap.ker (entryLinearMap R R i j) from h hZ
     refine End.nonnegEigenspaces_le_iff.2 fun c hc W hW ↦ ?_
     have h := congrArg (fun A : Matrix n n R ↦ A i j) (End.mem_eigenspace_iff.1 hW)
-    rw [LieAlgebra.ad_apply, TauCeti.lie_apply_of_mem_diagonalCartan
-      (TauCeti.diagonal_mem_diagonalCartan d), diagonal_apply_eq, diagonal_apply_eq,
+    rw [LieAlgebra.ad_apply, (isDiag_diagonal d).lie_apply, diagonal_apply_eq, diagonal_apply_eq,
       Matrix.smul_apply, smul_eq_mul, ← sub_eq_zero, ← sub_mul] at h
     exact (mul_eq_zero.1 h).resolve_left (by linarith : d i - d j - c < 0).ne
   · intro h
@@ -64,8 +65,7 @@ theorem mem_nonnegEigenspaces_ad_diagonal_iff {R n : Type*} [CommRing R] [Linear
     · rw [h i j hij, single_zero]
       exact zero_mem _
     · refine End.eigenspace_le_nonnegEigenspaces _ (sub_nonneg.2 hij) (End.mem_eigenspace_iff.2 ?_)
-      simpa using TauCeti.lie_single_of_mem_diagonalCartan
-        (TauCeti.diagonal_mem_diagonalCartan d) i j (Z i j)
+      simpa using (isDiag_diagonal d).lie_single i j (Z i j)
 
 /-- If a symmetric matrix `A` lies in the sum of the eigenspaces of `ad X` with non-negative
 eigenvalue, for a symmetric `X`, then it commutes with `X`. -/

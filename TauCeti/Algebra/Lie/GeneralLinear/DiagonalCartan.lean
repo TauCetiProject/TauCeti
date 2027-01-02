@@ -9,6 +9,10 @@ public import Mathlib.Algebra.Lie.Weights.Cartan
 public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import Mathlib.Data.Fintype.Sort
+public import TauCeti.Algebra.Lie.Matrix.Diagonal
+
+import TauCeti.Algebra.Lie.Weights.Basic
+import TauCeti.Algebra.Lie.Weights.Eigenvector
 
 /-!
 # The diagonal Cartan subalgebra of `gl n R`
@@ -33,39 +37,49 @@ here, and the Cartan subalgebra has to be produced by hand.
 * `TauCeti.diagonalEquiv R n`: the linear equivalence `(n → R) ≃ₗ[R] diagonalCartan R n` given by
   `Matrix.diagonal`.
 * `TauCeti.diagonalCartanBasis R n`: the basis of `diagonalCartan R n` by the diagonal matrix
-  units, whence `TauCeti.finrank_diagonalCartan`.
+  units, whence its rank over a nontrivial ring (`TauCeti.finrank_diagonalCartan`).
 * `TauCeti.glWeightEquiv R n`: the linear equivalence between `n`-tuples and weights, sending
   `μ : n → R` to the functional `A ↦ ∑ i, μ i * A i i` on the diagonal Cartan.
 * `TauCeti.glWeightSub R n i j`: the weight `εᵢ - εⱼ` of `gl n R`.
 * `TauCeti.glHeightLabel n` and `TauCeti.glHeightMatrix R n`: strictly decreasing integer labels
-  and the diagonal height operator they determine.
-* `TauCeti.glHeight R n`: evaluation of a weight on the height operator, as a linear functional.
+  and the diagonal height operator whose diagonal entries are their casts into `R`.
+* `TauCeti.glHeight R n`: the linear pairing of an `n`-tuple with the cast integer height labels.
 
 ## Main results
 
 * `TauCeti.instIsCartanSubalgebraDiagonalCartan`: `diagonalCartan R n` is a Cartan subalgebra.
 * `TauCeti.diagonalCartan_normalizer_eq_self`: the diagonal Cartan is self-normalizing.
-* `TauCeti.lie_apply_of_mem_diagonalCartan`: the adjoint action of a diagonal matrix is entrywise
-  scaling, by `A a a - A b b` in the `(a, b)` entry.
-* `TauCeti.lie_single_of_mem_diagonalCartan`: for diagonal `A`, the matrix unit `Eᵢⱼ` is an
-  eigenvector of `ad A` with eigenvalue the difference `A i i - A j j`.
-* `TauCeti.single_mem_rootSpace`: consequently `Eᵢⱼ` lies in the root space for the weight
-  `εᵢ - εⱼ`.
-* `TauCeti.lie_single_self_lie_single_eq_smul`: a matrix unit `Eₚq` shifts the diagonal eigenvalue
-  equations by `εₚ - ε_q` in any Lie module.
+* `Matrix.IsDiag.lie_lie_single_eq_smul`: bracketing a vector satisfying `⁅A, v⁆ = c • v` for a
+  diagonal matrix `A` with a multiple of a matrix unit `Eₚq` yields a vector satisfying the shifted
+  equation with scalar `c + (A p p - A q q)` (an eigenvalue whenever the bracket is nonzero).
+* `TauCeti.lie_single_self_lie_single_eq_smul`: a matrix unit `Eₚq` shifts the `Eᵢᵢ`-eigenvector
+  equation by `δᵢₚ - δᵢq` in any Lie module (giving the shifted eigenvalue whenever the bracket
+  is nonzero).
 * `TauCeti.mem_weightSpace_glWeightEquiv_iff`: membership in a weight space is equivalent to the
   coordinate eigenvalue equations for the diagonal matrix units.
-* `TauCeti.lie_glHeightMatrix_eq_smul`: a vector of weight `μ` has height eigenvalue
-  `glHeight R n μ`.
-* `TauCeti.lie_glHeightMatrix_lie_single_eq_smul`: each matrix unit shifts that eigenvalue by the
-  difference of its integer labels.
+* `TauCeti.single_mem_rootSpace`: `Eᵢⱼ` lies in the root space for the weight `εᵢ - εⱼ`.
+* `TauCeti.lie_glHeightMatrix_eq_smul`: a vector satisfying the diagonal eigenvector equations
+  for `μ` satisfies the height-operator eigenvector equation with scalar `glHeight R n μ`.
+* `TauCeti.lie_glHeightMatrix_lie_single_eq_smul`: each matrix unit shifts the height-operator
+  eigenvector equation by the cast difference of its integer labels (giving the shifted eigenvalue
+  whenever the bracket is nonzero).
 
 ## Implementation notes
 
-The scalars form an arbitrary commutative ring `R`; no field, characteristic, or algebraic closure
-hypothesis is used. The index type `n` is finite, with a linear order additionally required for
-the height operator. The self-normalizing argument needs only the single matrix unit `Eᵢᵢ` as a
-test element, and abelianness is `Matrix.commute_diagonal`.
+The root vectors of `gl n R` (`TauCeti.single_mem_rootSpace`) and the lemmas on shifted eigenvector
+equations come from the commutator formulas for diagonal matrices in
+`TauCeti.Algebra.Lie.Matrix.Diagonal`. The criterion `TauCeti.mem_weightSpace_glWeightEquiv_iff` for
+an arbitrary Lie module uses no commutator formula: it tests the action on the basis
+`TauCeti.diagonalCartanBasis`.
+
+The Cartan subalgebra, coordinate, weight, and Lie-module results hold over an arbitrary commutative
+ring `R`, which has to be nontrivial only for the rank; no field, characteristic, or algebraic
+closure hypothesis is used. The index type `n` is finite, with a linear order additionally required
+for the height operator. The height operator `glHeightMatrix` requires only `[Zero R] [IntCast R]`
+(and `[AddCommGroupWithOne R]` for its expansion in diagonal matrix units), `glHeight` requires only
+`[Semiring R] [IntCast R]`, and `lie_glHeightMatrix_eq_smul` works over an arbitrary ring `R`. The
+self-normalizing argument needs only the single matrix unit `Eᵢᵢ` as a test element, and abelianness
+is `Matrix.IsDiag.lie_eq_zero`.
 
 Mathlib does not register `LieRing.ofAssociativeRing` as a global instance, so, as in
 `Mathlib/Algebra/Lie/Matrix.lean`, it is a local instance here.
@@ -79,14 +93,9 @@ open Matrix
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-variable {R : Type*} [CommRing R] {n : Type*} [DecidableEq n] [Fintype n]
+section DiagonalCartan
 
-/-- Two diagonal matrices commute, so their Lie bracket vanishes. -/
-theorem lie_eq_zero_of_isDiag {A B : Matrix n n R} (hA : A.IsDiag) (hB : B.IsDiag) :
-    ⁅A, B⁆ = 0 := by
-  obtain ⟨d, rfl⟩ : ∃ d, A = diagonal d := ⟨diag A, hA.diagonal_diag.symm⟩
-  obtain ⟨e, rfl⟩ : ∃ e, B = diagonal e := ⟨diag B, hB.diagonal_diag.symm⟩
-  exact (commute_diagonal d e).lie_eq
+variable {R : Type*} [CommRing R] {n : Type*} [DecidableEq n] [Fintype n]
 
 variable (R n)
 
@@ -99,7 +108,7 @@ def diagonalCartan : LieSubalgebra R (Matrix n n R) where
   add_mem' hA hB := hA.add hB
   zero_mem' := isDiag_zero
   smul_mem' c _ hA := hA.smul c
-  lie_mem' hA hB := by simp [lie_eq_zero_of_isDiag hA hB]
+  lie_mem' hA hB := by simp [Matrix.IsDiag.lie_eq_zero hA hB]
 
 variable {R n}
 
@@ -123,55 +132,37 @@ theorem single_self_mem_diagonalCartan (i : n) (c : R) : single i i c ∈ diagon
   exact diagonal_mem_diagonalCartan _
 
 instance : IsLieAbelian (diagonalCartan R n) where
-  trivial A B := Subtype.ext (by simpa using lie_eq_zero_of_isDiag A.property B.property)
+  trivial A B := Subtype.ext <| by
+    simpa using (mem_diagonalCartan_iff_isDiag.mp A.property).lie_eq_zero
+      (mem_diagonalCartan_iff_isDiag.mp B.property)
 
-/-! ### The adjoint action of the diagonal -/
-
-/-- The adjoint action of a diagonal matrix is entrywise scaling: `⁅A, B⁆` has `(a, b)` entry
-`(A a a - A b b) * B a b`. Every statement about weight spaces of `gl n R` for the diagonal Cartan
-subalgebra ultimately comes from this formula. -/
-theorem lie_apply_of_mem_diagonalCartan {A : Matrix n n R} (hA : A ∈ diagonalCartan R n)
-    (B : Matrix n n R) (a b : n) : ⁅A, B⁆ a b = (A a a - A b b) * B a b := by
-  obtain ⟨d, rfl⟩ : ∃ d, A = diagonal d :=
-    ⟨diag A, (mem_diagonalCartan_iff_isDiag.mp hA).diagonal_diag.symm⟩
-  simp only [LieRing.of_associative_ring_bracket, Matrix.sub_apply, diagonal_mul, mul_diagonal,
-    diagonal_apply_eq]
-  ring
-
-/-- The matrix unit `Eᵢⱼ` is an eigenvector of `ad A` for every diagonal `A`, with eigenvalue the
-difference `A i i - A j j` of the corresponding diagonal entries. This is the computation
-underlying `TauCeti.single_mem_rootSpace`. -/
-theorem lie_single_of_mem_diagonalCartan {A : Matrix n n R} (hA : A ∈ diagonalCartan R n)
-    (i j : n) (c : R) : ⁅A, single i j c⁆ = (A i i - A j j) • single i j c := by
-  ext a b
-  rw [lie_apply_of_mem_diagonalCartan hA, Matrix.smul_apply, smul_eq_mul, single_apply]
-  by_cases h : i = a ∧ j = b
-  · obtain ⟨rfl, rfl⟩ := h; simp
-  · simp [h]
+/-! ### Raising and shifting eigenvectors of the diagonal -/
 
 section Raising
 
 variable {M : Type*} [AddCommGroup M] [Module R M] [LieRingModule (Matrix n n R) M]
   [LieModule R (Matrix n n R) M]
 
-/-- **Raising a weight vector.** Bracketing a simultaneous eigenvector of the diagonal matrix units
-of weight `μ` with the matrix unit `Eₚq` satisfies the diagonal eigenvalue equations for
-`μ + εₚ - ε_q`, even if the resulting vector is zero. -/
-theorem lie_single_self_lie_single_eq_smul {mu : n → R} {v : M}
-    (hv : ∀ i : n, ⁅(single i i 1 : Matrix n n R), v⁆ = mu i • v) (p q : n) (i : n) :
-    ⁅(single i i 1 : Matrix n n R), ⁅(single p q 1 : Matrix n n R), v⁆⁆
-      = (mu + (Pi.single p 1 - Pi.single q 1) : n → R) i •
-        ⁅(single p q 1 : Matrix n n R), v⁆ := by
-  have hpp : (single i i (1 : R)) p p = (Pi.single p 1 : n → R) i := by
-    simp [single_apply, Pi.single_apply, eq_comm]
-  have hqq : (single i i (1 : R)) q q = (Pi.single q 1 : n → R) i := by
-    simp [single_apply, Pi.single_apply, eq_comm]
-  have hlie : ⁅(single i i 1 : Matrix n n R), (single p q 1 : Matrix n n R)⁆
-      = ((Pi.single p 1 : n → R) i - (Pi.single q 1 : n → R) i) • single p q 1 := by
-    rw [lie_single_of_mem_diagonalCartan (single_self_mem_diagonalCartan i 1) p q 1, hpp, hqq]
-  rw [leibniz_lie, hlie, smul_lie, hv i, lie_smul]
-  simp only [Pi.add_apply, Pi.sub_apply, add_smul, sub_smul]
-  abel
+/-- If a diagonal matrix `A` satisfies `⁅A, v⁆ = c • v`, then the bracket `⁅r Eₚq, v⁆` satisfies
+the eigenvector equation for `A` with the shifted scalar `c + (A p p - A q q)`, which is therefore
+an eigenvalue whenever that bracket is nonzero. -/
+theorem _root_.Matrix.IsDiag.lie_lie_single_eq_smul {A : Matrix n n R} (hA : A.IsDiag)
+    {c : R} {v : M} (hv : ⁅A, v⁆ = c • v) (p q : n) (r : R) :
+    ⁅A, ⁅(single p q r : Matrix n n R), v⁆⁆ =
+      (c + (A p p - A q q)) • ⁅(single p q r : Matrix n n R), v⁆ := by
+  simpa using lie_pow_toEnd_eq_smul hv (hA.lie_single p q r) 1
+
+/-- **Raising a weight vector.** If `⁅Eᵢᵢ, v⁆ = c • v`, then the bracket `⁅r Eₚq, v⁆` satisfies the
+`Eᵢᵢ`-eigenvector equation with the shifted scalar `c + (δᵢₚ - δᵢq)`, which is therefore an
+eigenvalue whenever that bracket is nonzero. -/
+theorem lie_single_self_lie_single_eq_smul {c : R} {v : M} {i : n}
+    (hv : ⁅(single i i 1 : Matrix n n R), v⁆ = c • v) (p q : n) (r : R) :
+    ⁅(single i i 1 : Matrix n n R), ⁅(single p q r : Matrix n n R), v⁆⁆ =
+      (c + ((Pi.single p 1 : n → R) i - (Pi.single q 1 : n → R) i)) •
+        ⁅(single p q r : Matrix n n R), v⁆ := by
+  simpa [single_apply, Pi.single_apply, eq_comm] using
+    (mem_diagonalCartan_iff_isDiag.mp (single_self_mem_diagonalCartan i 1)).lie_lie_single_eq_smul
+      hv p q r
 
 end Raising
 
@@ -186,12 +177,11 @@ theorem diagonalCartan_normalizer_eq_self :
     (diagonalCartan R n).normalizer = diagonalCartan R n := by
   refine le_antisymm (fun X hX => mem_diagonalCartan_iff.mpr fun i j hij => ?_)
     (diagonalCartan R n).le_normalizer
-  have h := (LieSubalgebra.mem_normalizer_iff _ X).mp hX _ (single_self_mem_diagonalCartan i 1)
-  rw [mem_diagonalCartan_iff] at h
-  have hentry : ⁅X, single i i (1 : R)⁆ i j = -X i j := by
-    rw [LieRing.of_associative_ring_bracket]
-    simp [Ne.symm hij]
-  simpa [hentry] using h i j hij
+  have hi := single_self_mem_diagonalCartan i (1 : R)
+  have h := mem_diagonalCartan_iff.mp
+    (((diagonalCartan R n).mem_normalizer_iff' X).mp hX _ hi) i j hij
+  rw [(mem_diagonalCartan_iff_isDiag.mp hi).lie_apply] at h
+  simpa [hij] using h
 
 /-- The diagonal matrices form a Cartan subalgebra of `gl n R`: they are nilpotent (indeed abelian)
 and self-normalizing. -/
@@ -204,9 +194,9 @@ instance instIsCartanSubalgebraDiagonalCartan : (diagonalCartan R n).IsCartanSub
 /-- The diagonal matrices are the image of `n → R` under `Matrix.diagonal`, as a linear
 equivalence. -/
 def diagonalEquiv : (n → R) ≃ₗ[R] diagonalCartan R n where
-  toFun d := ⟨diagonal d, diagonal_mem_diagonalCartan d⟩
-  map_add' _ _ := Subtype.ext (by ext a b; by_cases h : a = b <;> simp [h])
-  map_smul' _ _ := Subtype.ext (by ext a b; by_cases h : a = b <;> simp [h])
+  toLinearMap :=
+    (Matrix.diagonalLinearMap n R R).codRestrict (diagonalCartan R n).toSubmodule
+      diagonal_mem_diagonalCartan
   invFun A := diag (A : Matrix n n R)
   left_inv _ := diag_diagonal _
   right_inv A := Subtype.ext (mem_diagonalCartan_iff_isDiag.mp A.property).diagonal_diag
@@ -262,10 +252,9 @@ theorem sum_smul_diagonalCartanBasis (A : diagonalCartan R n) :
 variable (R n)
 
 /-- Weights of `gl n R` are `n`-tuples: the linear equivalence sending `μ : n → R` to the functional
-`A ↦ ∑ i, μ i * A i i` on the diagonal Cartan subalgebra, obtained by transporting the self-duality
-`Module.Basis.toDualEquiv` of `diagonalCartanBasis` along `diagonalEquiv`. -/
+`A ↦ ∑ i, μ i * A i i` on the diagonal Cartan subalgebra. -/
 noncomputable def glWeightEquiv : (n → R) ≃ₗ[R] Module.Dual R (diagonalCartan R n) :=
-  (diagonalEquiv R n).trans (diagonalCartanBasis R n).toDualEquiv
+  (diagonalCartanBasis R n).dualBasis.equivFun.symm
 
 variable {R n}
 
@@ -273,151 +262,28 @@ variable {R n}
 @[simp]
 theorem glWeightEquiv_apply (mu : n → R) (A : diagonalCartan R n) :
     glWeightEquiv R n mu A = ∑ i, mu i * (A : Matrix n n R) i i := by
-  conv_lhs => rw [← sum_smul_diagonalCartanBasis A]
-  simp [glWeightEquiv, Module.Basis.toDual_apply_left, mul_comm]
+  simp [glWeightEquiv, Module.Basis.equivFun_symm_apply]
 
 /-- The tuple attached to a weight reads it off on the diagonal matrix units. -/
 @[simp]
 theorem glWeightEquiv_symm_apply (f : Module.Dual R (diagonalCartan R n)) (i : n) :
     (glWeightEquiv R n).symm f i = f (diagonalCartanBasis R n i) := by
-  rw [glWeightEquiv, LinearEquiv.symm_trans_apply, diagonalEquiv_symm_apply, diag_apply,
-    ← diagonalCartanBasis_repr_apply, ← Module.Basis.toDual_apply_left,
-    ← Module.Basis.toDualEquiv_apply, LinearEquiv.apply_symm_apply]
+  rw [glWeightEquiv, LinearEquiv.symm_symm, Module.Basis.dualBasis_equivFun]
 
 /-- A vector has general-linear weight `μ` if and only if each diagonal matrix unit acts on it by
 the corresponding coordinate `μ i`. -/
 @[simp]
 theorem mem_weightSpace_glWeightEquiv_iff
-    {K M n : Type*} [CommRing K] [Fintype n] [DecidableEq n]
-    [AddCommGroup M] [Module K M] [LieRingModule (Matrix n n K) M]
-    [LieModule K (Matrix n n K) M]
-    (mu : n → K) (x : M) :
+    {M : Type*} [AddCommGroup M] [Module R M] [LieRingModule (Matrix n n R) M]
+    [LieModule R (Matrix n n R) M]
+    (mu : n → R) (x : M) :
     x ∈ LieModule.weightSpace M
-        ((glWeightEquiv K n mu : Module.Dual K (diagonalCartan K n)) :
-          diagonalCartan K n → K) ↔
-      ∀ i : n, ⁅Matrix.single i i (1 : K), x⁆ = mu i • x := by
-  constructor
-  · intro hx i
-    have h := (LieModule.mem_weightSpace _ _).mp hx
-      ⟨Matrix.single i i (1 : K), single_self_mem_diagonalCartan i 1⟩
-    rw [LieSubalgebra.coe_bracket_of_module, glWeightEquiv_apply] at h
-    simpa [Matrix.single_apply, Finset.sum_ite_eq] using h
-  · intro hx
-    rw [LieModule.mem_weightSpace]
-    intro A
-    rw [LieSubalgebra.coe_bracket_of_module, glWeightEquiv_apply]
-    have hA := (diagonalCartanBasis K n).sum_repr A
-    have hsingle (i : n) : Matrix.single i i ((A : Matrix n n K) i i) =
-        (A : Matrix n n K) i i • Matrix.single i i (1 : K) := by
-      rw [Matrix.smul_single, smul_eq_mul, mul_one]
-    calc
-      ⁅(A : Matrix n n K), x⁆ =
-          ∑ i : n, ⁅Matrix.single i i ((A : Matrix n n K) i i), x⁆ := by
-        conv_lhs => rw [← hA]
-        simp [diagonalCartanBasis_apply, diagonalCartanBasis_repr_apply, sum_lie]
-      _ = ∑ i : n, (A : Matrix n n K) i i • ⁅Matrix.single i i (1 : K), x⁆ := by
-        apply Finset.sum_congr rfl
-        intro i _
-        rw [hsingle, smul_lie]
-      _ = ∑ i : n, (A : Matrix n n K) i i • (mu i • x) := by
-        apply Finset.sum_congr rfl
-        intro i _
-        rw [hx i]
-      _ = ∑ i : n, (mu i * (A : Matrix n n K) i i) • x := by
-        simp [smul_smul, mul_comm]
-      _ = (∑ i : n, mu i * (A : Matrix n n K) i i) • x := by
-        rw [Finset.sum_smul]
-
-/-! ### A height operator for the matrix unit order -/
-
-section Height
-
-variable [LinearOrder n]
-
-variable (n) in
-/-- The integer labels for the height operator of `gl n`: the negative positions of the indices
-in increasing order. Their differences are positive for raising matrix units and negative for
-lowering matrix units. -/
-noncomputable def glHeightLabel : n → ℤ :=
-  fun i => -(((monoEquivOfFin n rfl).symm i : Fin (Fintype.card n)) : ℕ)
-
-omit [DecidableEq n] in
-/-- The label is the negative position in the increasing enumeration of the index type. -/
-theorem glHeightLabel_apply (i : n) :
-    glHeightLabel n i = -(((monoEquivOfFin n rfl).symm i : Fin (Fintype.card n)) : ℕ) := (rfl)
-
-omit [DecidableEq n] in
-/-- The labels of the height operator strictly decrease along the ordered indices. -/
-theorem strictAnti_glHeightLabel : StrictAnti (glHeightLabel n) := fun a b hab => by
-  have h := Fin.lt_def.mp ((monoEquivOfFin n rfl).symm.strictMono hab)
-  simpa only [glHeightLabel, neg_lt_neg_iff, Nat.cast_lt] using h
-
-variable (R n) in
-/-- The diagonal height operator of `gl n`, with the strictly decreasing integer entries
-`TauCeti.glHeightLabel`. It assigns positive shifts to raising matrix units and negative shifts
-to lowering matrix units, without requiring an order on the scalar ring. -/
-noncomputable def glHeightMatrix : Matrix n n R :=
-  diagonal fun i => (glHeightLabel n i : R)
-
-/-- The height operator is diagonal. -/
-theorem glHeightMatrix_mem_diagonalCartan : glHeightMatrix R n ∈ diagonalCartan R n :=
-  diagonal_mem_diagonalCartan _
-
-/-- The entries of the height operator are its integer labels. -/
-@[simp]
-theorem glHeightMatrix_apply (i j : n) :
-    glHeightMatrix R n i j = if i = j then (glHeightLabel n i : R) else 0 := by
-  simp [glHeightMatrix, diagonal_apply]
-
-/-- The height operator is the integer combination of the diagonal matrix units given by its
-labels. -/
-theorem glHeightMatrix_eq_sum_single :
-    glHeightMatrix R n = ∑ i, glHeightLabel n i • (single i i 1 : Matrix n n R) := by
-  rw [glHeightMatrix, ← sum_single_eq_diagonal]
-  simp only [smul_single, zsmul_eq_mul, mul_one]
-
-variable (R n) in
-/-- Evaluate a diagonal weight on the height operator. The result is an eigenvalue of that operator
-on any vector of the given weight. This is linear in the weight, though its values need not lie
-in an ordered ring. -/
-noncomputable def glHeight : Module.Dual R (n → R) :=
-  ((Module.Dual.eval R (diagonalCartan R n))
-    ⟨glHeightMatrix R n, glHeightMatrix_mem_diagonalCartan⟩).comp (glWeightEquiv R n).toLinearMap
-
-/-- Height is the pairing of the weight with the integer diagonal labels. -/
-theorem glHeight_apply (mu : n → R) :
-    glHeight R n mu = ∑ i, mu i * (glHeightLabel n i : R) := by
-  simp [glHeight, glWeightEquiv_apply]
-
-/-- The height of a single-coordinate weight. -/
-@[simp]
-theorem glHeight_single (i : n) (c : R) :
-    glHeight R n (Pi.single i c) = c * (glHeightLabel n i : R) := by
-  simp [glHeight_apply, Pi.single_apply]
-
-variable {M : Type*} [AddCommGroup M] [Module R M] [LieRingModule (Matrix n n R) M]
-  [LieModule R (Matrix n n R) M]
-
-omit [LieModule R (Matrix n n R) M] in
-/-- A simultaneous eigenvector of the diagonal is an eigenvector of the height operator. -/
-theorem lie_glHeightMatrix_eq_smul {mu : n → R} {v : M}
-    (hv : ∀ i : n, ⁅(single i i 1 : Matrix n n R), v⁆ = mu i • v) :
-    ⁅glHeightMatrix R n, v⁆ = glHeight R n mu • v := by
-  rw [glHeightMatrix_eq_sum_single, sum_lie, glHeight_apply, Finset.sum_smul]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [zsmul_lie, hv, ← Int.cast_smul_eq_zsmul R, ← mul_smul, mul_comm]
-
-/-- A matrix unit shifts a height eigenvalue by the difference of its integer labels. -/
-theorem lie_glHeightMatrix_lie_single_eq_smul {c : R} {v : M}
-    (hv : ⁅glHeightMatrix R n, v⁆ = c • v) (a b : n) :
-    ⁅glHeightMatrix R n, ⁅(single a b 1 : Matrix n n R), v⁆⁆ =
-      (c + ((glHeightLabel n a - glHeightLabel n b : ℤ) : R)) •
-        ⁅(single a b 1 : Matrix n n R), v⁆ := by
-  rw [leibniz_lie, lie_single_of_mem_diagonalCartan glHeightMatrix_mem_diagonalCartan,
-    smul_lie, hv, lie_smul]
-  simp [Int.cast_sub, add_smul, add_comm]
-
-end Height
+        ((glWeightEquiv R n mu : Module.Dual R (diagonalCartan R n)) :
+          diagonalCartan R n → R) ↔
+      ∀ i : n, ⁅(single i i 1 : Matrix n n R), x⁆ = mu i • x := by
+  rw [(diagonalCartanBasis R n).mem_weightSpace_iff_forall_basis (glWeightEquiv R n mu) x]
+  refine forall_congr' fun i => ?_
+  simp [LieSubalgebra.coe_bracket_of_module, single_apply, Finset.sum_ite_eq]
 
 variable (R n)
 
@@ -434,24 +300,129 @@ variable {R n}
 @[simp]
 theorem glWeightSub_apply (i j : n) (A : diagonalCartan R n) :
     glWeightSub R n i j A = (A : Matrix n n R) i i - (A : Matrix n n R) j j := by
-  simp only [glWeightSub, glWeightEquiv_apply, Pi.sub_apply, Pi.single_apply, sub_mul, ite_mul,
-    one_mul, zero_mul, Finset.sum_sub_distrib, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  rw [glWeightSub, map_sub, LinearMap.sub_apply, glWeightEquiv_apply, glWeightEquiv_apply]
+  simp [Pi.single_apply]
 
 /-- The functionals `εᵢ - εᵢ` vanish. -/
 @[simp]
 theorem glWeightSub_self (i : n) : glWeightSub R n i i = 0 := by
-  ext A
-  simp
+  simp [glWeightSub]
 
-/-- The matrix unit `Eᵢⱼ` lies in the root space of `gl n R`, relative to the diagonal Cartan, for
-the weight `εᵢ - εⱼ`. For `i = j` this says that the diagonal Cartan lies in the zero root
-space. -/
+/-- Every multiple `c Eᵢⱼ` of a matrix unit lies in the root space of `gl n R`, relative to the
+diagonal Cartan, for the weight `εᵢ - εⱼ`. For `i = j` this places the diagonal matrix units in the
+zero root space. -/
 theorem single_mem_rootSpace (i j : n) (c : R) :
-    single i j c ∈ LieAlgebra.rootSpace (diagonalCartan R n) (glWeightSub R n i j) := by
-  rw [LieAlgebra.rootSpace, LieModule.mem_genWeightSpace]
-  refine fun A => ⟨1, ?_⟩
-  simp only [pow_one, LinearMap.sub_apply, LieModule.toEnd_apply_apply, LinearMap.smul_apply,
-    _root_.one_apply_eq_self, LieSubalgebra.coe_bracket_of_module, glWeightSub_apply,
-    lie_single_of_mem_diagonalCartan A.property i j c, sub_self]
+    single i j c ∈ LieAlgebra.rootSpace (diagonalCartan R n) (glWeightSub R n i j) :=
+  mem_genWeightSpace_of_forall_lie_eq_smul fun A => by
+    rw [glWeightSub_apply, (mem_diagonalCartan_iff_isDiag.mp A.property).lie_single]
+
+end DiagonalCartan
+
+/-! ### A height operator for the matrix unit order -/
+
+section Height
+
+variable {R : Type*} {n : Type*} [Fintype n] [LinearOrder n]
+
+variable (n) in
+/-- The integer labels for the height operator of `gl n`: the negative positions of the indices
+in increasing order. Their differences are positive for raising matrix units and negative for
+lowering matrix units. -/
+noncomputable def glHeightLabel : n → ℤ :=
+  fun i => -(((monoEquivOfFin n rfl).symm i : Fin (Fintype.card n)) : ℕ)
+
+/-- The label is the negative position in the increasing enumeration of the index type. -/
+theorem glHeightLabel_apply (i : n) :
+    glHeightLabel n i = -(((monoEquivOfFin n rfl).symm i : Fin (Fintype.card n)) : ℕ) := (rfl)
+
+/-- The labels of the height operator strictly decrease along the ordered indices. -/
+theorem strictAnti_glHeightLabel : StrictAnti (glHeightLabel n) := fun a b hab => by
+  have h := Fin.lt_def.mp ((monoEquivOfFin n rfl).symm.strictMono hab)
+  simpa only [glHeightLabel, neg_lt_neg_iff, Nat.cast_lt] using h
+
+section HeightMatrix
+
+variable [Zero R] [IntCast R] [DecidableEq n]
+
+variable (R n) in
+/-- The diagonal height operator of `gl n`, whose diagonal entries are the casts into `R` of the
+strictly decreasing integer labels `TauCeti.glHeightLabel`. In `ℤ` (before casting to `R`), the
+label differences are positive for raising matrix units and negative for lowering matrix units,
+without requiring an order on `R`. -/
+noncomputable def glHeightMatrix : Matrix n n R :=
+  diagonal fun i => (glHeightLabel n i : R)
+
+/-- The diagonal entries of the height operator are the casts of its integer labels. -/
+@[simp]
+theorem glHeightMatrix_apply (i j : n) :
+    glHeightMatrix R n i j = if i = j then (glHeightLabel n i : R) else 0 := by
+  rw [glHeightMatrix, diagonal_apply]
+
+variable (R n) in
+/-- The height operator is diagonal. -/
+@[simp]
+theorem isDiag_glHeightMatrix : (glHeightMatrix R n).IsDiag := by
+  rw [glHeightMatrix]
+  exact isDiag_diagonal _
+
+end HeightMatrix
+
+/-- The height operator is the integer combination of the diagonal matrix units given by its
+labels. -/
+theorem glHeightMatrix_eq_sum_single [AddCommGroupWithOne R] [DecidableEq n] :
+    glHeightMatrix R n = ∑ i, glHeightLabel n i • (single i i 1 : Matrix n n R) := by
+  rw [glHeightMatrix, ← sum_single_eq_diagonal]
+  simp only [smul_single, zsmul_one]
+
+section SemiringHeight
+
+variable [Semiring R] [IntCast R]
+
+variable (R n) in
+/-- Pair an `n`-tuple with the cast integer height labels. On any vector satisfying the diagonal
+matrix-unit eigenvector equations over a ring, this gives the scalar by which `glHeightMatrix`
+acts (`TauCeti.lie_glHeightMatrix_eq_smul`). This is linear in the tuple, though its values need
+not lie in an ordered ring. -/
+noncomputable def glHeight : Module.Dual R (n → R) :=
+  (dotProductBilin R Rᵐᵒᵖ).flip (fun i => (glHeightLabel n i : R))
+
+/-- Height is the pairing of the tuple with the cast integer diagonal labels. -/
+theorem glHeight_apply (mu : n → R) :
+    glHeight R n mu = ∑ i, mu i * (glHeightLabel n i : R) := by
+  simp [glHeight, dotProduct]
+
+/-- The height of a single-coordinate tuple. -/
+@[simp]
+theorem glHeight_single [DecidableEq n] (i : n) (c : R) :
+    glHeight R n (Pi.single i c) = c * (glHeightLabel n i : R) := by
+  simp [glHeight_apply, Pi.single_apply]
+
+end SemiringHeight
+
+/-- A vector satisfying the diagonal matrix-unit eigenvector equations for `μ` satisfies the
+height-operator eigenvector equation with scalar `glHeight R n μ`. -/
+theorem lie_glHeightMatrix_eq_smul [Ring R] [DecidableEq n] {M : Type*} [AddCommGroup M]
+    [Module R M] [LieRingModule (Matrix n n R) M] {mu : n → R} {v : M}
+    (hv : ∀ i : n, ⁅(single i i 1 : Matrix n n R), v⁆ = mu i • v) :
+    ⁅glHeightMatrix R n, v⁆ = glHeight R n mu • v := by
+  rw [glHeightMatrix_eq_sum_single, sum_lie, glHeight_apply, Finset.sum_smul]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [zsmul_lie, hv, ← Int.cast_smul_eq_zsmul R, ← mul_smul, (Int.cast_commute _ _).eq]
+
+/-- If `⁅glHeightMatrix R n, v⁆ = c • v`, then the bracket `⁅r Eₐb, v⁆` satisfies the
+height-operator eigenvector equation with `c` shifted by the cast into `R` of the difference of the
+integer labels of `a` and `b`. The shifted scalar is therefore an eigenvalue whenever that bracket
+is nonzero. -/
+theorem lie_glHeightMatrix_lie_single_eq_smul [CommRing R] [DecidableEq n] {M : Type*}
+    [AddCommGroup M] [Module R M] [LieRingModule (Matrix n n R) M]
+    [LieModule R (Matrix n n R) M] {c : R} {v : M}
+    (hv : ⁅glHeightMatrix R n, v⁆ = c • v) (a b : n) (r : R) :
+    ⁅glHeightMatrix R n, ⁅(single a b r : Matrix n n R), v⁆⁆ =
+      (c + ((glHeightLabel n a - glHeightLabel n b : ℤ) : R)) •
+        ⁅(single a b r : Matrix n n R), v⁆ := by
+  simpa [Int.cast_sub] using
+    (isDiag_glHeightMatrix R n).lie_lie_single_eq_smul hv a b r
+
+end Height
 
 end TauCeti
