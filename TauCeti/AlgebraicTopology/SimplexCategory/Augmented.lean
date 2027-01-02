@@ -156,6 +156,23 @@ lemma homOfOrderHom_toOrderHom {n m : ℕ} (f : WithInitial.of ⦋n⦌ ⟶ WithI
     homOfOrderHom (toOrderHom f) = f :=
   hom_ext (toOrderHom_homOfOrderHom _)
 
+/-- The underlying index of `homOfOrderHom g`, for finite ordinals of any cardinality, including
+the empty ordinal. -/
+@[simp]
+lemma toOrderHom_homOfOrderHom_apply {n m : ℕ} (g : Fin n →o Fin m)
+    (i : Fin (card (ofCard n))) :
+    (toOrderHom (homOfOrderHom g) i : ℕ) = g (Fin.cast (card_ofCard n) i) := by
+  cases n with
+  | zero =>
+    exact (Fin.cast (card_ofCard 0) i).elim0
+  | succ n =>
+    cases m with
+    | zero =>
+      exact (g (Fin.cast (card_ofCard (n + 1)) i)).elim0
+    | succ m =>
+      -- By definition `ofCard (n + 1)` is `⦋n⦌`, on which `toOrderHom_homOfOrderHom` applies.
+      exact congrArg Fin.val (DFunLike.congr_fun (toOrderHom_homOfOrderHom g) i)
+
 @[simp]
 lemma homOfOrderHom_id (n : ℕ) : homOfOrderHom (OrderHom.id : Fin n →o Fin n) = 𝟙 _ := by
   cases n with
@@ -170,6 +187,43 @@ lemma homOfOrderHom_comp {n m p : ℕ} (f : Fin n →o Fin m) (g : Fin m →o Fi
   | _ + 1, 0, _, f, _ => (f 0).elim0
   | _ + 1, _ + 1, 0, _, g => (g 0).elim0
   | _ + 1, _ + 1, _ + 1, _, _ => rfl
+
+/-- Morphisms between the augmented ordinals with `n` and `m` elements correspond to monotone
+maps `Fin n →o Fin m`, by conjugating the underlying map with casts between the cardinalities. -/
+def homEquivOrderHom (n m : ℕ) : (ofCard n ⟶ ofCard m) ≃ (Fin n →o Fin m) where
+  toFun φ :=
+    OrderIso.arrowCongr (Fin.castOrderIso (card_ofCard n)) (Fin.castOrderIso (card_ofCard m))
+      (toOrderHom φ)
+  invFun := homOfOrderHom
+  left_inv φ := by
+    apply hom_ext
+    ext i
+    simp only [toOrderHom_homOfOrderHom_apply, OrderIso.arrowCongr_apply]
+    simp
+  right_inv g := by
+    ext i
+    simp only [OrderIso.arrowCongr_apply]
+    simp
+
+/-- The monotone map corresponding to a morphism of augmented ordinals preserves the numerical
+indices of that morphism. -/
+@[simp]
+lemma homEquivOrderHom_apply (n m : ℕ) (φ : ofCard n ⟶ ofCard m) (i : Fin n) :
+    (homEquivOrderHom n m φ i : ℕ) =
+      toOrderHom φ (Fin.cast (card_ofCard n).symm i) := by
+  simp [homEquivOrderHom, OrderIso.arrowCongr_apply]
+
+/-- The inverse of `homEquivOrderHom` is the morphism given by a monotone map. -/
+@[simp]
+lemma homEquivOrderHom_symm_apply (n m : ℕ) (g : Fin n →o Fin m) :
+    (homEquivOrderHom n m).symm g = homOfOrderHom g :=
+  (rfl)
+
+/-- The morphism given by a monotone map corresponds to that map under `homEquivOrderHom`. -/
+@[simp]
+lemma homEquivOrderHom_homOfOrderHom {n m : ℕ} (g : Fin n →o Fin m) :
+    homEquivOrderHom n m (homOfOrderHom g) = g := by
+  simpa only [homEquivOrderHom_symm_apply] using (homEquivOrderHom n m).apply_symm_apply g
 
 end TauCeti.AugmentedSimplexCategory
 

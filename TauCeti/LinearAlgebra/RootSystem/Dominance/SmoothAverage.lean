@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Dominance.StrongLT
-public import TauCeti.LinearAlgebra.RootSystem.DualAction
-public import TauCeti.RepresentationTheory.Smooth.Averaging
+public import TauCeti.LinearAlgebra.RootSystem.DualAction.BaseChange
+public import TauCeti.RepresentationTheory.Smooth.Averaging.BaseChange
 import TauCeti.LinearAlgebra.RootSystem.Flip
 
 /-!
@@ -30,6 +30,8 @@ exchanged, where the average of `(α^∨, 0)` is `(α^∨ / 2, α^∨ / 2)`.
 
 * `RootPairing.rootConeLE_smoothAverage` and `RootPairing.rootConeStrongLT_smoothAverage`: averaging
   is monotone for cone dominance and for strong cone dominance.
+  `RootPairing.rootConeLE_smoothAverage_baseChange` is the version for the action on the scalar
+  extension of a root pairing.
 * `RootPairing.smoothAverage_mem_dominantChamber`: the average of a dominant coweight is dominant.
 * `RootPairing.rootConeStrongLT_zero_smoothAverage`: the strict positivity above.
 
@@ -41,7 +43,7 @@ exchanged, where the average of `(α^∨, 0)` is `(α^∨ / 2, α^∨ / 2)`.
 
 public section
 
-open TauCeti Representation
+open TauCeti Representation TensorProduct
 
 namespace RootPairing
 
@@ -64,6 +66,25 @@ theorem rootConeLE_smoothAverage {x y : N} (h : P.flip.rootConeLE b.flip x y) :
     dualGaloisRepresentation_apply]
   exact (Base.rootConeLE_smul_smul_iff_of_mem_basedAut
     (dualGaloisAction_preserves_dualBase hμ γ)).mpr h
+
+omit hμ [Module R M] [Module R N] [IsSmooth (P.dualGaloisRepresentation μ)] in
+/-- **Averaging is monotone for cone dominance** on the scalar extension of a root pairing over `A`,
+such as a root datum over `ℤ`, to an ordered field: if `y - x` is a nonnegative combination of
+simple coroots, so is the difference of the averages. -/
+theorem rootConeLE_smoothAverage_baseChange {A : Type*} [CommRing A] [Algebra A R]
+    [FaithfulSMul A R] [Module.Flat A R] [Module A M] [Module A N] [Module.Free A M]
+    [Module.Finite A M] {P : RootPairing ι A M N} {b : P.Base} {μ : Γ →* P.Aut}
+    [IsSmooth (P.dualGaloisRepresentation μ)] (hμ : ∀ γ, μ γ ∈ b.basedAut) {x y : R ⊗[A] N}
+    (h : (P.flip.baseChange R).rootConeLE (b.flip.baseChange R) x y) :
+    (P.flip.baseChange R).rootConeLE (b.flip.baseChange R)
+      (((P.dualGaloisRepresentation μ).baseChange R).smoothAverage hΓ x)
+      (((P.dualGaloisRepresentation μ).baseChange R).smoothAverage hΓ y) := by
+  rw [rootConeLE_iff_sub_mem_hull, ← map_sub]
+  refine (PointedCone.convex _).smoothAverage_mem hΓ fun γ ↦ ?_
+  rw [map_sub, SetLike.mem_coe, ← rootConeLE_iff_sub_mem_hull,
+    ← baseChangeHom_dualGaloisAction_smul, ← baseChangeHom_dualGaloisAction_smul]
+  exact (Base.rootConeLE_smul_smul_iff_of_mem_basedAut ((Base.baseChangeHom_mem_basedAut_iff R).mpr
+    (dualGaloisAction_preserves_dualBase hμ γ))).mpr h
 
 /-- The average of a dominant coweight is dominant. -/
 theorem smoothAverage_mem_dominantChamber {x : N} (hx : x ∈ dominantChamber P.flip b.flip) :

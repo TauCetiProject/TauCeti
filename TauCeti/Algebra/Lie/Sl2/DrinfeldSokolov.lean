@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Derivation.Gauge.Slice
 public import TauCeti.Algebra.Lie.Filtration.Eigenvalue
 public import TauCeti.Algebra.Lie.Sl2.Principal
+public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.AffineProjection
 import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.Basic
@@ -59,7 +60,8 @@ decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the p
 * `IsSl2Triple.normalFormGauge`: the element `x` whose exponential carries a connection to its
   normal form.
 * `IsSl2Triple.normalForm`: the normal form of a connection.
-* `TauCeti.sliceConnection`: the connection `f + ∑ j, q j ⊗ p j` with coefficients `q`.
+* `TauCeti.sliceConnection`: the connection `f + ∑ j, q j ⊗ p j` with coefficients `q`, for vectors
+  `f` and `p j` of any module.
 * `IsSl2Triple.normalFormCoordinates`: the coefficients of the normal form of a connection in a
   basis of `ker (ad e)`.
 
@@ -148,25 +150,41 @@ namespace TauCeti
 
 section SliceConnection
 
-variable {K 𝔤 ν : Type*} [CommRing K] [LieRing 𝔤] [LieAlgebra K 𝔤] [Fintype ν]
-  {B B' : Type*} [CommRing B] [Algebra K B] [CommRing B'] [Algebra K B']
+variable {K V ν B : Type*} [CommSemiring K] [AddCommMonoid V] [Module K V] [Fintype ν]
+  [Semiring B] [Algebra K B]
 
-/-- The element `f + ∑ j, q j ⊗ p j` of `B ⊗ 𝔤`, for a finite family `p` in `𝔤` and coefficients
-`q j ∈ B`. When `p` is a basis of `ker (ad e)` for an `sl₂` triple `(h, e, f)`, the connections
-`δ + f + ∑ j, q j ⊗ p j` are the Drinfeld–Sokolov normal forms. -/
-noncomputable def sliceConnection (f : 𝔤) (p : ν → 𝔤) (q : ν → B) : B ⊗[K] 𝔤 :=
+/-- The element `f + ∑ j, q j ⊗ p j` of `B ⊗ V`, for a finite family `p` in a module `V` and
+coefficients `q j ∈ B`. When `V` is a Lie algebra and `p` is a basis of `ker (ad e)` for an `sl₂`
+triple `(h, e, f)`, the connections `δ + f + ∑ j, q j ⊗ p j` are the Drinfeld–Sokolov normal
+forms. -/
+noncomputable def sliceConnection (f : V) (p : ν → V) (q : ν → B) : B ⊗[K] V :=
   1 ⊗ₜ f + ∑ j, q j ⊗ₜ p j
 
-theorem sliceConnection_def (f : 𝔤) (p : ν → 𝔤) (q : ν → B) :
+theorem sliceConnection_def (f : V) (p : ν → V) (q : ν → B) :
     sliceConnection f p q = 1 ⊗ₜ[K] f + ∑ j, q j ⊗ₜ p j :=
   (rfl)
 
-/-- The connections in the slice are natural in the coefficient algebra. -/
+/-- The connections in the slice are natural in the coefficient algebra. Only linearity of `g` and
+`g 1 = 1` are used, so `g` can be the linear map underlying a homomorphism of algebras. -/
+@[simp]
+theorem rTensor_sliceConnection {B' : Type*} [Semiring B'] [Algebra K B'] {g : B →ₗ[K] B'}
+    (hg : g 1 = 1) (f : V) (p : ν → V) (q : ν → B) :
+    g.rTensor V (sliceConnection f p q) = sliceConnection f p fun j ↦ g (q j) := by
+  simp [sliceConnection, hg]
+
+section Lie
+
+variable {K 𝔤 ν : Type*} [CommRing K] [LieRing 𝔤] [LieAlgebra K 𝔤] [Fintype ν]
+  {B B' : Type*} [CommRing B] [Algebra K B] [CommRing B'] [Algebra K B']
+
+/-- The connections in the slice of a Lie algebra are natural in the coefficient algebra, in terms
+of the extension of Lie algebras. -/
 @[simp]
 theorem map_sliceConnection (g : B →ₐ[K] B') (f : 𝔤) (p : ν → 𝔤) (q : ν → B) :
     ExtendScalars.map g LieHom.id (sliceConnection f p q : B ⊗[K] 𝔤) =
       (sliceConnection f p fun j ↦ g (q j) : B' ⊗[K] 𝔤) := by
-  simp [sliceConnection]
+  rw [ExtendScalars.map_lieHomId_eq_rTensor, rTensor_sliceConnection (map_one g)]
+  simp only [AlgHom.toLinearMap_apply]
 
 /-- A derivation of the coefficients acts on the connections in the slice through the
 coordinates. -/
@@ -175,20 +193,25 @@ theorem _root_.Lie.Derivation.ofDerivation_sliceConnection (D : Derivation K B B
     Lie.Derivation.ofDerivation 𝔤 D (sliceConnection f p q) = ∑ j, D (q j) ⊗ₜ p j := by
   simp [sliceConnection, Lie.Derivation.ofDerivation_apply]
 
+end Lie
+
+/-- If `B` is flat over `K` and `p` is a basis of a submodule, the coefficients `q j ∈ B` are
+determined by the element `f + ∑ j, q j ⊗ p j`. Addition in `B ⊗ V` has to be cancellative, as it is
+if `B` is a ring. -/
+theorem sliceConnection_injective [IsLeftCancelAdd (B ⊗[K] V)] [Module.Flat K B]
+    {P : Submodule K V} (f : V) (p : Module.Basis ν K P) : Function.Injective
+      fun q : ν → B ↦ (sliceConnection f (fun j ↦ (p j : V)) q : B ⊗[K] V) := by
+  simp only [sliceConnection_def]
+  exact (add_right_injective _).comp p.sum_tmul_coe_injective
+
+variable {B : Type*} [Ring B] [Algebra K B]
+
 /-- For a family `p` in a submodule `P`, the difference of `f + ∑ j, q j ⊗ p j` and `f` lies in the
 scalar extension of `P`. -/
-theorem sliceConnection_sub_mem_baseChange {P : Submodule K 𝔤} (f : 𝔤) {p : ν → 𝔤}
+theorem sliceConnection_sub_mem_baseChange {P : Submodule K V} (f : V) {p : ν → V}
     (hp : ∀ j, p j ∈ P) (q : ν → B) : sliceConnection f p q - 1 ⊗ₜ[K] f ∈ P.baseChange B := by
   rw [sliceConnection_def, add_sub_cancel_left]
   exact Submodule.sum_tmul_mem_baseChange hp q
-
-/-- If `B` is flat over `K` and `p` is a basis of a submodule, the coefficients `q j ∈ B` are
-determined by the element `f + ∑ j, q j ⊗ p j`. -/
-theorem sliceConnection_injective [Module.Flat K B] {P : Submodule K 𝔤} (f : 𝔤)
-    (p : Module.Basis ν K P) : Function.Injective
-      fun q : ν → B ↦ (sliceConnection f (fun j ↦ (p j : 𝔤)) q : B ⊗[K] 𝔤) := by
-  simp only [sliceConnection_def]
-  exact (add_right_injective _).comp p.sum_tmul_coe_injective
 
 end SliceConnection
 
@@ -718,6 +741,19 @@ theorem normalFormCoordinates_map (t : IsSl2Triple h e f) (p : Module.Basis ν K
     rw [← t.map_normalForm g hg ha, ← t.sliceConnection_normalFormCoordinates δ p ha,
       map_sliceConnection]
 
+/-- The Drinfeld–Sokolov coordinates of the projection of an arbitrary connection onto the part
+where `a - f` has nonnegative weight are natural in the differential algebra. The projection can be
+taken along any complement `U` of the part of nonnegative weight of `𝔤`. -/
+theorem normalFormCoordinates_affineProjection_rTensor (t : IsSl2Triple h e f)
+    (p : Module.Basis ν K (ad K 𝔤 e).ker) (g : B →ₐ[K] B') (hg : ∀ b, δ' (g b) = g (δ b))
+    {U : Submodule K 𝔤} (hU : IsCompl ((LieFiltration.ofEigenspaceAd K h).layer 0) U)
+    (a : B ⊗[K] 𝔤) :
+    t.normalFormCoordinates δ' p (Submodule.affineProjection _ U hU f
+        (g.toLinearMap.rTensor 𝔤 a)) =
+      fun j ↦ g (t.normalFormCoordinates δ p (Submodule.affineProjection _ U hU f a) j) := by
+  rw [← t.normalFormCoordinates_map p g hg (Submodule.affineProjection_sub_mem _ U hU f a),
+    ExtendScalars.map_lieHomId_eq_rTensor, Submodule.rTensor_affineProjection _ _ _ _ (map_one g)]
+
 end Coordinates
 
 end NormalForm
@@ -762,6 +798,17 @@ theorem ofEigenspaceAd_twoWeylVector_flip_layer_two_eq_positiveNilradical :
   · rw [zero_add, Int.cast_one, b.eigenspace_ad_twoWeylVector_flip_one_eq_bot]
     exact bot_le
   · exact LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer _ (by omega)
+
+variable {b} in
+/-- **The centralizer of `e` is orthogonal to the positive nilradical**, for a principal triple
+`(2ρ^∨, e, f)` and every invariant form. -/
+theorem _root_.IsSl2Triple.apply_eq_zero_of_mem_ker_ad_e_of_mem_positiveNilradical
+    (t : IsSl2Triple ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤) e f)
+    {κ : LinearMap.BilinForm K 𝔤} (hκ : κ.lieInvariant 𝔤) {x y : 𝔤} (hx : x ∈ (ad K 𝔤 e).ker)
+    (hy : y ∈ positiveNilradical H b) : κ x y = 0 :=
+  hκ.apply_eq_zero_of_mem_ofEigenspaceAd_layer (i := 0) (j := 2) two_pos
+    (t.ker_ad_e_le_layer_zero hx)
+    (by rwa [ofEigenspaceAd_twoWeylVector_flip_layer_two_eq_positiveNilradical])
 
 /-- For the principal grading, the root vectors of the positive roots have weight at least `2`. -/
 theorem _root_.RootPairing.Base.mem_ofEigenspaceAd_twoWeylVector_flip_layer_two_of_mem_rootSpace
