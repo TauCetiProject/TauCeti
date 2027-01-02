@@ -8,7 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 import Mathlib.RingTheory.Ideal.GoingUp
-import TauCeti.RingTheory.IntegralClosure.CharacterDescent
+import TauCeti.RingTheory.IntegralClosure.Character.Descent
 
 /-!
 # Extending homomorphisms along integral maps

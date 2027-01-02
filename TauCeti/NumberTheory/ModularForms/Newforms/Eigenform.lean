@@ -29,6 +29,8 @@ and bad primes.
   positive index.
 * `HeckeRing.GL2.Eigenform.ofForallPrime`: construct a full eigenform from eigenrelations at
   every prime.
+* `HeckeRing.GL2.Eigenform.exists_normalized_of_forall_prime`: a nonzero eigenvector of every
+  `Tₚ` is a multiple of a normalised full eigenform with the same eigenvalues at the primes.
 * `HeckeRing.GL2.EigenformAwayFromLevel.toEigenform`: upgrade a good Hecke eigenform once the
   missing bad-prime eigenrelations are supplied.
 * `HeckeRing.GL2.Eigenform.qExpansion_coeff_eq_eigenvalue_mul_coeff_one`: the coefficient at
@@ -193,6 +195,39 @@ theorem qExpansion_coeff_one_ne_zero (f : Eigenform N k) :
   simpa using congrArg DFunLike.coe
     ((ModularForm.qExpansion_eq_zero_iff one_pos (TauCeti.one_mem_strictPeriods_Gamma1_map N)
       (ModularFormClass.modularForm f.toCuspForm)).mp h0)
+
+/-- **Normalising an eigenvector of the prime Hecke operators.** A nonzero form `f` in
+`S_k(Γ₁(N), χ)` on which every `Tₚ` acts by a scalar `a p` becomes, after division by its first
+coefficient, a full eigenform with nebentypus `χ`, first coefficient `1` and eigenvalue `a p` at
+every prime `p`. -/
+theorem exists_normalized_of_forall_prime {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k}
+    {χ : (ZMod N)ˣ →* ℂˣ} (hχ : f ∈ cuspFormCharSpace k χ) (hf : f ≠ 0) (a : ℕ → ℂ)
+    (ha : ∀ p (hp : p.Prime), heckeTCuspNat k p (_hn := ⟨hp.ne_zero⟩) f = a p • f) :
+    ∃ F : Eigenform N k, F.toCuspForm = ((qExpansion 1 f).coeff 1)⁻¹ • f ∧
+      (qExpansion 1 F.toCuspForm).coeff 1 = 1 ∧ F.χ = χ ∧
+      ∀ p (hp : p.Prime), F.eigenvalue ⟨p, hp.pos⟩ = a p := by
+  have hT {f'} (hχ' : f' ∈ cuspFormCharSpace k χ)
+      (ha' : ∀ p (hp : p.Prime), heckeTCuspNat k p (_hn := ⟨hp.ne_zero⟩) f' = a p • f')
+      (p : ℕ) (hp : p.Prime) : ∃ c : ℂ,
+        heckeRingHomCuspCharSpace k χ (heckeTGeneratorGamma0 N p) ⟨f', hχ'⟩ = c • ⟨f', hχ'⟩ :=
+    ⟨a p, Subtype.ext ((coe_heckeRingHomCuspCharSpace_heckeTGeneratorGamma0 k χ hp
+      ⟨f', hχ'⟩).trans (ha' p hp))⟩
+  have h1 : (qExpansion 1 f).coeff 1 ≠ 0 := by
+    simpa using (ofForallPrime hχ hf (hT hχ ha)).qExpansion_coeff_one_ne_zero
+  have hcχ : ((qExpansion 1 f).coeff 1)⁻¹ • f ∈ cuspFormCharSpace k χ := Submodule.smul_mem _ _ hχ
+  have hc0 : ((qExpansion 1 f).coeff 1)⁻¹ • f ≠ 0 := smul_ne_zero (inv_ne_zero h1) hf
+  have hca (p : ℕ) (hp : p.Prime) :
+      heckeTCuspNat k p (_hn := ⟨hp.ne_zero⟩) (((qExpansion 1 f).coeff 1)⁻¹ • f) =
+        a p • ((qExpansion 1 f).coeff 1)⁻¹ • f := by
+    rw [map_smul, ha p hp, smul_comm]
+  let F := ofForallPrime hcχ hc0 (hT hcχ hca)
+  refine ⟨F, ofForallPrime_toCuspForm .., ?_, ofForallPrime_χ .., fun p hp ↦ ?_⟩
+  · rw [ofForallPrime_toCuspForm, FunLike.coe_smul,
+      ModularForm.qExpansion_smul one_pos (TauCeti.one_mem_strictPeriods_Gamma1_map _),
+      PowerSeries.coeff_smul, smul_eq_mul, inv_mul_cancel₀ h1]
+  · have h := F.heckeTCuspNat_eq_eigenvalue_smul hp
+    rw [ofForallPrime_toCuspForm] at h
+    exact smul_left_injective ℂ hc0 (h.symm.trans (hca p hp))
 
 /-! ### The eigenvalue system -/
 
