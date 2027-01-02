@@ -195,8 +195,8 @@ theorem convPrecomp_frobeniusBialgHom_toConv_coeff (p : ℕ) [ExpChar R p] (k : 
     (frobeniusBialgHom R p).toCoalgHom.convPrecomp (toConv (coeff R k)) =
       if p ∣ k then toConv (coeff R (k / p)) else 0 := by
   refine WithConv.ext (LinearMap.ext fun a ↦ ?_)
-  have h := coeff_iterateFrobeniusBialgHom R p 1 k a
-  rw [iterateFrobeniusBialgHom_one, pow_one] at h
+  have h := coeff_frobeniusBialgHom_pow R p 1 k a
+  rw [pow_one, pow_one] at h
   rw [CoalgHom.convPrecomp_apply_ofConv, ofConv_toConv, LinearMap.comp_apply,
     LinearMap.coe_ofClass, BialgHom.coe_toCoalgHom, h]
   split_ifs <;> simp

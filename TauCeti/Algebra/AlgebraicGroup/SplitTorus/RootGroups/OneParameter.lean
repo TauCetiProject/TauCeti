@@ -25,14 +25,15 @@ root `i`, a constant `c ≠ 0` and some `n`, and the pullback of the root `i` to
 `χ ^ p ^ n`.
 
 For the proof let `p ^ n` be the lowest positive degree of `y`
-(`BialgHom.exists_coeff_pow_expChar_ne_zero`). The coefficient of `y` in this degree is a tangent
-vector of weight `χ ^ p ^ n`, so it is a multiple of a root vector, and this gives `i` and `c`. Both
-sides of the equation have the weight `χ` and the same coefficients up to degree `p ^ n`. They are
-equal because no higher power of `χ` is a weight of `Lie G`, as the root datum is reduced.
+(`BialgHom.exists_coeff_expChar_pow_ne_zero_and_forall_lt`). The coefficient of `y` in this degree
+is a tangent vector of weight `χ ^ p ^ n`, so it is a multiple of a root vector, and this gives `i`
+and `c`. Both sides of the equation have the weight `χ` and the same coefficients up to degree
+`p ^ n`. They are equal because no higher power of `χ` is a weight of `Lie G`, as the root datum is
+reduced.
 
 ## Main results
 
-* `TauCeti.SplitMaximalTorus.RootGroups.exists_eq_iterateFrobeniusBialgHom_comp`: **a homomorphism
+* `TauCeti.SplitMaximalTorus.RootGroups.exists_eq_frobeniusBialgHom_pow_comp`: **a homomorphism
   `𝔾ₐ → G` normalized by the torus is a root group composed with a scaling and a power of the
   Frobenius endomorphism**.
 
@@ -61,13 +62,13 @@ variable {R : Type u} [CommRing R] [IsDomain R] {H : CommHopfAlgCat.{u} R} [Alge
 characteristic `p`, and let `D(X') → T` be given by an injective map `u` of characters. A nontrivial
 homomorphism `y : 𝔾ₐ → G` on which `D(X')` acts through a character `χ` of infinite order is
 `a ↦ x_i(c a ^ p ^ n)` for a root `i` with `u(i) = χ ^ p ^ n` and a constant `c ≠ 0`. -/
-theorem exists_eq_iterateFrobeniusBialgHom_comp [P.IsReduced] (p : ℕ) [ExpChar R p]
+theorem exists_eq_frobeniusBialgHom_pow_comp [P.IsReduced] (p : ℕ) [ExpChar R p]
     (hu : Function.Injective u) {χ : X'} (hχ : ¬IsOfFinOrder χ) {y : H →ₐc[R] SymmetricAlgebra R R}
     (hy : y.HasConjugationWeight ((MonoidAlgebra.mapDomainBialgHom R u).comp T.coordinateMap.hom) χ)
     (hne : y ≠ (Bialgebra.unitBialgHom R _).comp (Bialgebra.counitBialgHom R H)) :
     ∃ (i : ι) (n : ℕ) (c : R), c ≠ 0 ∧ u (.ofAdd (P.root i)) = χ ^ p ^ n ∧
-      y = (iterateFrobeniusBialgHom R p n).comp ((scaleBialgHom c).comp (D.rootHom i).hom) := by
-  obtain ⟨n, ⟨a, ha⟩, hlt⟩ := BialgHom.exists_coeff_pow_expChar_ne_zero p hne
+      y = (frobeniusBialgHom R p ^ n).comp ((scaleBialgHom c).comp (D.rootHom i).hom) := by
+  obtain ⟨n, ⟨a, ha⟩, hlt⟩ := BialgHom.exists_coeff_expChar_pow_ne_zero_and_forall_lt p hne
   have hp : 0 < p ^ n := pow_pos (expChar_pos R p) n
   have hχ' {m : ℕ} (hm : 0 < m) : χ ^ m ≠ 1 := fun h ↦
     hχ (isOfFinOrder_iff_pow_eq_one.mpr ⟨m, hm, h⟩)
@@ -86,7 +87,7 @@ theorem exists_eq_iterateFrobeniusBialgHom_comp [P.IsReduced] (p : ℕ) [ExpChar
     hy.eq_of_forall_le_coeff_eq (N := p ^ n) ?_ (fun m hm ↦ ?_) fun m hm b ↦ ?_⟩
   · rintro rfl
     exact ha (by rw [hc', zero_mul])
-  · refine .iterateFrobeniusBialgHom_comp p (.scale ?_ c)
+  · refine .frobeniusBialgHom_pow_comp p (.scale ?_ c)
     rw [← hi]
     exact (D.hasConjugationWeight i).mapDomainBialgHom_comp u
   · -- A root `j` with `u(j) = m χ` would be proportional to `i` with the factor `m / p ^ n > 1`.
@@ -97,7 +98,7 @@ theorem exists_eq_iterateFrobeniusBialgHom_comp [P.IsReduced] (p : ℕ) [ExpChar
     have := (P.eq_and_two_mul_eq_of_smul_root_eq_smul_root (a := (m : ℤ))
       (b := ((p ^ n : ℕ) : ℤ)) (by lia) (by simpa only [natCast_zsmul] using hij)).2
     lia
-  · rw [BialgHom.comp_apply, BialgHom.comp_apply, coeff_iterateFrobeniusBialgHom,
+  · rw [BialgHom.comp_apply, BialgHom.comp_apply, coeff_frobeniusBialgHom_pow,
       coeff_scaleBialgHom]
     obtain rfl | hm0 := eq_or_ne m 0
     · simp [coeff_zero_eq_counit]

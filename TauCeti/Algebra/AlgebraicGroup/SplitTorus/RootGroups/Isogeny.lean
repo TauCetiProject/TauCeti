@@ -55,7 +55,7 @@ should be automatic for isogenies, but this is not proved here.
 
 Since `T'` acts on the composite `𝔾ₐ → G' → G` of `x_j` through the character `α_j`, the
 classification of such homomorphisms
-(`TauCeti.SplitMaximalTorus.RootGroups.exists_eq_iterateFrobeniusBialgHom_comp`) gives the root `i`
+(`TauCeti.SplitMaximalTorus.RootGroups.exists_eq_frobeniusBialgHom_pow_comp`) gives the root `i`
 of `G`, the exponent and the constant. For the coroots, apply the homomorphism to the relation
 
 `x_j(t - 1) x_{-j}(1) = x_{-j}(t⁻¹) α_j^∨(t) x_j(1 - t⁻¹)`
@@ -110,12 +110,12 @@ variable {R : Type u} [CommRing R] {H H' : CommHopfAlgCat.{u} R} [Algebra.Finite
 theorem mapDomain_rootPoints_eq (D : T.RootGroups P) (D' : T'.RootGroups P') {p : ℕ}
     [ExpChar R p] {i : ι} {j : ι'} {n : ℕ} {c : R}
     (h : (D'.rootHom j).hom.comp φ.hom =
-      (iterateFrobeniusBialgHom R p n).comp ((scaleBialgHom c).comp (D.rootHom i).hom))
+      (frobeniusBialgHom R p ^ n).comp ((scaleBialgHom c).comp (D.rootHom i).hom))
     {A : Type*} [CommRing A] [Algebra R A] (a : A) :
     φ.hom.mapDomain (D'.rootPoints j (.ofAdd a)) =
       D.rootPoints i (.ofAdd (algebraMap R A c * a ^ p ^ n)) := by
   rw [rootPoints_ofAdd, rootPoints_ofAdd, ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, h,
-    mapDomain_iterateFrobeniusBialgHom_comp, mapDomain_scaleBialgHom_comp]
+    mapDomain_frobeniusBialgHom_pow_comp, mapDomain_scaleBialgHom_comp]
 
 /-- If a homomorphism `G' → G` is nontrivial on the coroot `α_j^∨`, that is, `α_j^∨` does not vanish
 on the image of the map `u` of characters, then it is nontrivial on the root group of `j`. -/
@@ -165,12 +165,12 @@ theorem exists_rootHom_comp_eq [P.IsReduced] (p : ℕ) [ExpChar R p] (hu : Funct
     {j : ι'} (hj : ∃ x, P'.coroot' j (u x) ≠ 0) :
     ∃ (i : ι) (n : ℕ) (c : R), c ≠ 0 ∧ u (P.root i) = (p : ℤ) ^ n • P'.root j ∧
       (D'.rootHom j).hom.comp φ.hom =
-        (iterateFrobeniusBialgHom R p n).comp ((scaleBialgHom c).comp (D.rootHom i).hom) := by
+        (frobeniusBialgHom R p ^ n).comp ((scaleBialgHom c).comp (D.rootHom i).hom) := by
   have hy := (D'.hasConjugationWeight j).comp φ.hom
   rw [hφ] at hy
   have hχ : ¬IsOfFinOrder (Multiplicative.ofAdd (P'.root j)) :=
     isOfFinOrder_ofAdd_iff.not.mpr (P'.not_isOfFinAddOrder_root j)
-  obtain ⟨i, n, c, hc, hi, h⟩ := D.exists_eq_iterateFrobeniusBialgHom_comp p
+  obtain ⟨i, n, c, hc, hi, h⟩ := D.exists_eq_frobeniusBialgHom_pow_comp p
     ((AddMonoidHom.toMultiplicative_injective_iff _).mpr hu) hχ hy
     (D'.rootHom_comp_ne_unitBialgHom_comp_counitBialgHom hφ hj)
   rw [AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd, LinearMap.toAddMonoidHom_coe,
@@ -184,7 +184,7 @@ private theorem exists_rootHom_reflectionPerm_comp_eq [P.IsReduced] {p : ℕ} [E
     (hu : Function.Injective u) {i : ι} {j : ι'} {n : ℕ}
     (hi : u (P.root i) = (p : ℤ) ^ n • P'.root j) :
     ∃ (n' : ℕ) (c' : R), c' ≠ 0 ∧ p ^ n' = p ^ n ∧
-      (D'.rootHom (P'.reflectionPerm j j)).hom.comp φ.hom = (iterateFrobeniusBialgHom R p n').comp
+      (D'.rootHom (P'.reflectionPerm j j)).hom.comp φ.hom = (frobeniusBialgHom R p ^ n').comp
         ((scaleBialgHom c').comp (D.rootHom (P.reflectionPerm i i)).hom) := by
   have hp (n : ℕ) : 0 < (p : ℤ) ^ n := pow_pos (by exact_mod_cast expChar_pos R p) n
   -- By `hi`, the coroot of `-j` does not vanish on the image of the root `i`.
@@ -207,7 +207,7 @@ theorem coroot'_map_eq_of_rootHom_comp_eq [P.IsReduced] {p : ℕ} [ExpChar R p]
     (hu : Function.Injective u) {i : ι} {j : ι'} {n : ℕ} {c : R}
     (hi : u (P.root i) = (p : ℤ) ^ n • P'.root j)
     (h : (D'.rootHom j).hom.comp φ.hom =
-      (iterateFrobeniusBialgHom R p n).comp ((scaleBialgHom c).comp (D.rootHom i).hom))
+      (frobeniusBialgHom R p ^ n).comp ((scaleBialgHom c).comp (D.rootHom i).hom))
     (x : ULift.{u} (Fin r) →₀ ℤ) : P'.coroot' j (u x) = (p : ℤ) ^ n * P.coroot' i x := by
   obtain ⟨n', c', hc', hn', h'⟩ := D.exists_rootHom_reflectionPerm_comp_eq hφ D' hu hi
   -- Compare the two relations between opposite root groups at the generic point `t`.
@@ -266,7 +266,7 @@ variable {k : Type u} [Field k] {H H' : CommHopfAlgCat.{u} k} [Algebra.FiniteTyp
 theorem pow_eq_one_of_isCentral (D : T.RootGroups P) (D' : T'.RootGroups P') {p : ℕ} [ExpChar k p]
     (hcent : (CommHopfAlgCat.kernelHopfIdeal φ).IsCentral) {i : ι} {j : ι'} {n : ℕ} {c : k}
     (h : (D'.rootHom j).hom.comp φ.hom =
-      (iterateFrobeniusBialgHom k p n).comp ((scaleBialgHom c).comp (D.rootHom i).hom)) :
+      (frobeniusBialgHom k p ^ n).comp ((scaleBialgHom c).comp (D.rootHom i).hom)) :
     p ^ n = 1 := by
   by_contra hne
   -- The differential of `G' → G` vanishes on the root space of `j`, but it is injective on the
@@ -277,7 +277,7 @@ theorem pow_eq_one_of_isCentral (D : T.RootGroups P) (D' : T'.RootGroups P') {p 
     refine LinearMap.ext fun y ↦ ?_
     obtain ⟨a, rfl⟩ := Bialgebra.cotangentMap_surjective k H y
     rw [Derivation.dualCotangentMap_apply_cotangentMap, rootSpaceEquiv_apply_cotangentMap,
-      ← BialgHom.comp_apply, h, BialgHom.comp_apply, coeff_iterateFrobeniusBialgHom,
+      ← BialgHom.comp_apply, h, BialgHom.comp_apply, coeff_frobeniusBialgHom_pow,
       ite_eq_right (Nat.dvd_one.not.mpr hne), zero_smul, map_zero, LinearMap.zero_apply]
   have h1 := CommHopfAlgCat.injOn_dualCotangentMap_adjointWeightSpace_of_isCentral_kernel φ hcent
     T'.coordinateMap.hom hj (D'.rootSpaceEquiv j 1).property (Submodule.zero_mem _) h0
@@ -302,7 +302,7 @@ theorem exists_rootPairingIsogeny [P.IsReduced] [P'.IsReduced] [Algebra.Smooth k
     (p : ℕ) [ExpChar k p] (hiso : CommHopfAlgCat.IsIsogeny φ) (hu : Function.Injective u) :
     ∃ f : RootPairingIsogeny P P', f.weightMap = u ∧ ∃ (n : ι → ℕ) (c : ι → k), ∀ i,
       f.exponent i = (p : ℤ) ^ n i ∧ c i ≠ 0 ∧
-        (D'.rootHom (f.indexEquiv i)).hom.comp φ.hom = (iterateFrobeniusBialgHom k p (n i)).comp
+        (D'.rootHom (f.indexEquiv i)).hom.comp φ.hom = (frobeniusBialgHom k p ^ n i).comp
           ((scaleBialgHom (c i)).comp (D.rootHom i).hom) := by
   have hfin : u.range.toAddSubgroup.FiniteIndex := by
     have h1 := DiagonalizableGroup.finiteIndex_range_of_finite T'.surjective hφ hiso.finite
@@ -364,7 +364,7 @@ theorem exists_rootPairingHom [P.IsReduced] [P'.IsReduced] [Algebra.Smooth k H']
   have h1 (i : ι) : f.exponent i = 1 := by rw [(h i).1]; exact_mod_cast hn i
   refine ⟨f.toHom h1, by simpa using hf, by simpa using f.coweightMap_injective, c, fun i ↦
     ⟨(h i).2.1, ?_⟩⟩
-  rw [RootPairingIsogeny.toHom_indexEquiv, (h i).2.2, iterateFrobeniusBialgHom_eq_id k p (hn i),
+  rw [RootPairingIsogeny.toHom_indexEquiv, (h i).2.2, frobeniusBialgHom_pow_eq_id k p (hn i),
     BialgHom.id_comp]
 
 end Field
