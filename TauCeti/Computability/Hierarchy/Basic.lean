@@ -8,7 +8,6 @@ module
 public import TauCeti.Computability.Hierarchy.Uniform
 public import TauCeti.Computability.RecursiveIn
 public import TauCeti.Computability.TuringDegree
-import TauCeti.Logic.Encodable.Basic
 
 /-!
 # Quantifier-defined arithmetical pointclasses
@@ -304,7 +303,9 @@ theorem isSigma_zero_mem_iff_turingReducible_image_encode {S : Set α} :
       ⟨fun n => ((Encodable.decode₂ α n).map b).getD false,
         (Primrec.option_getD.comp Primrec.id (Primrec.const false)).computableIn.comp hmap,
         fun n => ?_⟩)
-    simp only [Encodable.getD_map_decode₂_eq_iff (by decide : true ≠ false), hbeq, Set.mem_image]
+    simp only [Option.getD_eq_iff, Option.map_eq_some_iff, Encodable.decode₂_eq_some, hbeq,
+      Set.mem_image, Option.map_eq_none_iff, Bool.false_eq_true, and_false, or_false]
+    exact exists_congr fun _ => and_comm
   · intro hSc
     exact ((isSigma_zero_mem_iff_turingReducible.2 hSc).preimage
       Primrec.encode.computableIn).of_eq fun _ => Encodable.encode_injective.mem_set_image

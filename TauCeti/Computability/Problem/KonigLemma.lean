@@ -8,9 +8,8 @@ module
 public import TauCeti.Computability.Problem.Reducibility
 public import TauCeti.SecondOrderArithmetic.OmegaModels.Tree
 import Mathlib.Data.List.GetD
-import TauCeti.Computability.Approximation.Jump
-import TauCeti.Computability.Hierarchy.Closure
 import TauCeti.Computability.SingleOracle.Combinators
+import TauCeti.Computability.SingleOracle.Universal
 
 /-!
 # Weak König's lemma and König's lemma as problems
@@ -35,7 +34,8 @@ agree with `witnessCode b i` or guess `0` while no witness `s < σ.length` has a
 a finitely branching tree, it is computable from `b`, and `witnessCode b` is its unique infinite
 path. Applied to a matrix `b` computable in `A` with `A' = {i | ∃ s, b (i, s) = true}`, this
 gives an `A`-computable `KL` instance each of whose solutions `Y` satisfies that `Y ⊕ A` computes
-`A'`. Uniformly applying this to `A.jumpApproximation` gives the strong Weihrauch reduction
+`A'`. Applying this uniformly across all set oracles `A` via
+`TauCeti.ArithmeticalHierarchy.Uniform` gives the strong Weihrauch reduction
 `Problem.tj ≤_sW Problem.kl` (`tj_strongWeihrauchReducible_kl`), from which `Problem.kl_codesJump`
 follows. Consequently `KL` admits neither computable solutions, low solutions nor cone avoidance.
 
@@ -54,8 +54,8 @@ follows. Consequently `KL` admits neither computable solutions, low solutions no
   instance of `WKL` has a solution computable in its jump.
 * `TauCeti.ReverseMathematics.isPath_witnessCodeTree_iff`: `witnessCode b` is the unique path
   through `witnessCodeTree b`.
-* `TauCeti.ReverseMathematics.isSigma_zero_mem_witnessCodeTree`: parameterized `Σ⁰₀(A)`
-  membership test for a uniformly `A`-computable family of witness-code trees.
+* `TauCeti.ReverseMathematics.isSigma_zero_mem_witnessCodeTree`: uniform `Σ⁰₀` membership test
+  for witness-code trees over an arbitrary indexed oracle family.
 * `TauCeti.ReverseMathematics.turingReducible_encodeNatTree_witnessCodeTree`: the witness-code
   tree of a matrix computable in `A` is computable in `A`.
 * `TauCeti.ReverseMathematics.tj_strongWeihrauchReducible_kl`: `Problem.tj ≤_sW Problem.kl`.
@@ -279,146 +279,111 @@ theorem mem_witnessCodeTree_iff_bounded {σ : List ℕ} :
     exact or_iff_right_of_imp fun h s _ => witnessCode_eq_zero_iff.1 h.symm s
   | succ v => simp [eq_comm (a := v + 1), witnessCode_eq_add_one_iff]
 
-/-- For a uniformly `A`-computable family of Boolean matrices `b : ι → ℕ × ℕ → Bool`,
-membership `(x, σ) ↦ σ ∈ witnessCodeTree (b x)` is `Σ⁰₀(A)`. -/
-theorem isSigma_zero_mem_witnessCodeTree {ι : Type*} [Primcodable ι] {A : Set ℕ}
-    {b : ι → ℕ × ℕ → Bool} (hb : ComputableIn₂ {A.oracle} b) :
-    IsSigma A 0 fun p : ι × List ℕ => p.2 ∈ witnessCodeTree (b p.1) := by
-  have hentry : ComputableIn {A.oracle} fun p : (ι × List ℕ) × ℕ => p.1.2.getD p.2 0 :=
-    ((Primrec.list_getD 0).comp (Primrec.snd.comp Primrec.fst) Primrec.snd).computableIn
-  have hlen : ComputableIn {A.oracle} fun p : (ι × List ℕ) × ℕ => p.1.2.length :=
-    (Primrec.list_length.comp (Primrec.snd.comp Primrec.fst)).computableIn
-  have hzero : IsSigma A 0 fun p : (ι × List ℕ) × ℕ => p.1.2.getD p.2 0 = 0 :=
-    isSigma_zero_iff.2
-      ⟨_, Primrec.beq.computableIn.comp (hentry.pair (ComputableIn.const 0)), fun _ => by simp⟩
-  have hfalse : IsSigma A 0 fun p : ((ι × List ℕ) × ℕ) × ℕ => b p.1.1.1 (p.1.2, p.2) = false :=
-    isSigma_zero_iff.2
-      ⟨_, Primrec.not.computableIn.comp
-          (hb.comp ((ComputableIn.fst.comp (ComputableIn.fst.comp ComputableIn.fst)).pair
-            ((ComputableIn.snd.comp ComputableIn.fst).pair ComputableIn.snd))),
+/-- For a Boolean matrix `b : (ℕ × ℕ) × ι → Bool` uniformly computable over an indexed oracle
+family `O : ι → ℕ →. ℕ`, membership `(σ, i) ↦ σ ∈ witnessCodeTree (fun q => b (q, i))` is
+uniformly `Σ⁰₀` over `O`. -/
+theorem isSigma_zero_mem_witnessCodeTree {ι : Type*} {O : ι → ℕ →. ℕ}
+    {b : (ℕ × ℕ) × ι → Bool} (hb : UniformComputable O b) :
+    Uniform.IsSigma O 0 fun p : List ℕ × ι => p.1 ∈ witnessCodeTree fun q => b (q, p.2) := by
+  have hentry : UniformComputable O fun p : (List ℕ × ℕ) × ι => p.1.1.getD p.1.2 0 :=
+    ((Primrec.list_getD 0).comp Primrec.fst Primrec.snd).to_comp.uniformComputable
+  have hlen : UniformComputable O fun p : (List ℕ × ℕ) × ι => p.1.1.length :=
+    (Primrec.list_length.comp Primrec.fst).to_comp.uniformComputable
+  have hzero : Uniform.IsSigma O 0 fun p : (List ℕ × ℕ) × ι => p.1.1.getD p.1.2 0 = 0 :=
+    Uniform.isSigma_zero_iff.2
+      ⟨_, Primrec.beq.to_comp.comp_uniformComputable (hentry.pair (UniformComputable.const 0)),
         fun _ => by simp⟩
-  -- the bounded search `∀ s < σ.length, b x (i, s) = false`
-  have hnone : IsSigma A 0 fun p : (ι × List ℕ) × ℕ =>
-      ∀ s < p.1.2.length, b p.1.1 (p.2, s) = false :=
+  have hfalse : Uniform.IsSigma O 0 fun p : ((List ℕ × ℕ) × ℕ) × ι =>
+      b ((p.1.1.2, p.1.2), p.2) = false :=
+    Uniform.isSigma_zero_iff.2
+      ⟨_, Primrec.not.to_comp.comp_uniformComputable
+          (hb.comp_fst
+            ((Computable.snd.comp Computable.fst).pair Computable.snd).uniformComputable),
+        fun _ => by simp⟩
+  have hnone : Uniform.IsSigma O 0 fun p : (List ℕ × ℕ) × ι =>
+      ∀ s < p.1.1.length, b ((p.1.2, s), p.2) = false :=
     hfalse.forall_lt hlen
-  -- the claim that `σ.getD i 0 - 1` is the least witness
-  have hleast : IsSigma A 0 fun p : (ι × List ℕ) × ℕ =>
-      b p.1.1 (p.2, p.1.2.getD p.2 0 - 1) = true ∧
-      ∀ t < p.1.2.getD p.2 0 - 1, b p.1.1 (p.2, t) = false := by
-    have hpred : ComputableIn {A.oracle} fun p : (ι × List ℕ) × ℕ => p.1.2.getD p.2 0 - 1 :=
-      Primrec.pred.computableIn.comp hentry
-    exact (isSigma_zero_iff.2
-        ⟨_, hb.comp ((ComputableIn.fst.comp ComputableIn.fst).pair
-          (ComputableIn.snd.pair hpred)), fun _ => Iff.rfl⟩).and
+  have hleast : Uniform.IsSigma O 0 fun p : (List ℕ × ℕ) × ι =>
+      b ((p.1.2, p.1.1.getD p.1.2 0 - 1), p.2) = true ∧
+      ∀ t < p.1.1.getD p.1.2 0 - 1, b ((p.1.2, t), p.2) = false := by
+    have hpred : UniformComputable O fun p : (List ℕ × ℕ) × ι => p.1.1.getD p.1.2 0 - 1 :=
+      Primrec.pred.to_comp.comp_uniformComputable hentry
+    exact (Uniform.isSigma_zero_iff.2
+        ⟨_, hb.comp_fst (Computable.snd.uniformComputable.pair hpred), fun _ => Iff.rfl⟩).and
       (hfalse.forall_lt hpred)
-  exact (((hzero.and hnone).or ((isPi_zero_iff.1 (isPi_not_iff.2 hzero)).and hleast)).forall_lt
-    (Primrec.list_length.comp Primrec.snd).computableIn).of_eq fun _ => by
-      simpa only [ne_eq] using mem_witnessCodeTree_iff_bounded.symm
+  exact (((hzero.and hnone).or
+    ((Uniform.isPi_zero_iff.1 (Uniform.isPi_not_iff.2 hzero)).and hleast)).forall_lt
+    Primrec.list_length.to_comp.uniformComputable).of_eq fun p => by
+      simpa only [ne_eq] using
+        (mem_witnessCodeTree_iff_bounded (b := fun q => b (q, p.2)) (σ := p.1)).symm
 
 /-- The witness-code tree of a Boolean matrix computable in `A` is computable in `A`. -/
 theorem turingReducible_encodeNatTree_witnessCodeTree {A : Set ℕ} {b : ℕ × ℕ → Bool}
     (hb : ComputableIn {A.oracle} b) :
     TuringReducible (encodeNatTree (witnessCodeTree b)).oracle A.oracle :=
   turingReducible_encodeTree_iff.2 <|
-    (isSigma_zero_mem_witnessCodeTree (ι := Unit) (b := fun _ => b)
-      (hb.comp ComputableIn.snd)).preimage
-      ((Primrec.const ()).pair Primrec.id).computableIn
+    isSigma_iff_uniform.2 <|
+      isSigma_zero_mem_witnessCodeTree (ι := Unit) (O := fun _ => A.oracle)
+        (b := fun q => b q.1) (uniformComputable_unit_iff_computableIn.2 hb)
 
 end WitnessCode
 
 /-! ### Uniform jump reduction `Problem.tj ≤_sW Problem.kl` -/
 
-private noncomputable def jumpBoolMatrix (A : Set ℕ) : ℕ × ℕ → Bool :=
-  fun p => decide (A.jumpApproximation p.2 p.1 = 1)
-
-private theorem mem_jump_iff_exists_jumpBoolMatrix (A : Set ℕ) (i : ℕ) :
-    i ∈ A.jump ↔ ∃ s, jumpBoolMatrix A (i, s) = true := by
-  simpa [jumpBoolMatrix] using A.mem_jump_iff_exists_jumpApproximation_eq_one i
-
-private theorem witnessCode_eq_zero_iff_notMem_jump {A : Set ℕ} {b : ℕ × ℕ → Bool}
-    (hb : ∀ i, i ∈ A.jump ↔ ∃ s, b (i, s) = true) (i : ℕ) :
-    witnessCode b i = 0 ↔ i ∉ A.jump := by
-  rw [witnessCode_eq_zero_iff, hb i]
-  simp
-
-private def finiteJumpMatrix (l : List ℕ) (p : ℕ × ℕ) : Bool :=
-  (Code.evaln (fun z => l[z]?) p.2 (Denumerable.ofNat Code p.1) p.1).isSome
-
-private theorem finiteJumpMatrix_range_map_eq (A : Set ℕ) {σ : List ℕ} {i s : ℕ}
-    (hs : s ≤ σ.length + σ.sum) :
-    finiteJumpMatrix ((List.range (σ.length + σ.sum)).map (A.indicator 1)) (i, s) =
-      jumpBoolMatrix A (i, s) := by
-  apply Bool.eq_iff_iff.2
-  simp only [finiteJumpMatrix, jumpBoolMatrix, decide_eq_true_eq]
-  rw [Code.evaln_range_map_of_le (A.indicator 1) hs]
-  have hset : (fun z => some (A.indicator 1 z)) = Code.setAnswers A :=
-    funext fun z => (Code.setAnswers_apply A z).symm
-  rw [hset, Set.jumpApproximation_eq_one_iff]
-
-private theorem exists_code_computesCharFun_witnessCodeTree_jump :
-    ∃ Φ : Code, ∀ A : Set ℕ,
-      ComputesCharFun A.oracle Φ (encodeNatTree (witnessCodeTree (jumpBoolMatrix A))) := by
-  classical
-  have hfin : ComputableIn₂ {(∅ : Set ℕ).oracle} finiteJumpMatrix :=
-    (Primrec.option_isSome.comp <|
-      Code.primrec_evaln_list.comp <|
-        Primrec.fst.pair <|
-          (Primrec.snd.comp Primrec.snd).pair <|
-            ((Primrec.ofNat Code).comp (Primrec.fst.comp Primrec.snd)).pair
-              (Primrec.fst.comp Primrec.snd)).computableIn
-  have hpred : ComputablePred fun p : List ℕ × List ℕ =>
-      p.1 ∈ witnessCodeTree (finiteJumpMatrix p.2) :=
-    isSigma_zero_empty_iff_computablePred.1 <|
-      (isSigma_zero_mem_witnessCodeTree hfin).preimage (Primrec.snd.pair Primrec.fst).computableIn
-  simp only [encodeNatTree, encodeTree_def]
-  refine exists_code_computesCharFun_image_encode
-    (t := fun σ l => decide (σ ∈ witnessCodeTree (finiteJumpMatrix l)))
-    (Primrec.nat_add.comp Primrec.list_length (Primrec.list_sum Primrec.id)).to_comp
-    hpred.decide fun A σ => ?_
-  simp only [decide_eq_true_iff, mem_witnessCodeTree_iff_bounded, id_eq]
-  refine forall₂_congr fun i hi => ?_
-  have hvle : σ.getD i 0 ≤ σ.sum := by
-    rw [List.getD_eq_getElem σ 0 hi]
-    exact List.single_le_sum (fun _ _ => Nat.zero_le _) _ (List.getElem_mem hi)
-  refine or_congr
-    (and_congr_right fun _ => forall₂_congr fun s hs => by
-      rw [finiteJumpMatrix_range_map_eq A (by omega)])
-    (and_congr_right fun _ => and_congr
-      (by rw [finiteJumpMatrix_range_map_eq A (by omega)])
-      (forall₂_congr fun t ht => by rw [finiteJumpMatrix_range_map_eq A (by omega)]))
-
-private theorem exists_code_computesCharFun_jump_of_witnessCode :
-    ∃ Ψ : Code, ∀ A : Set ℕ,
-      ComputesCharFun (encodeNatPath (witnessCode (jumpBoolMatrix A))).oracle Ψ A.jump := by
+private theorem exists_code_computesCharFun_of_witnessCode :
+    ∃ Ψ : Code, ∀ (C : Set ℕ) (b : ℕ × ℕ → Bool),
+      (∀ i, i ∈ C ↔ ∃ s, b (i, s) = true) →
+      ComputesCharFun (encodeNatPath (witnessCode b)).oracle Ψ C := by
   obtain ⟨c₀, hc₀⟩ := exists_code_computesCharFun_preimage
     (f := fun i => Nat.pair i 0) (Primrec₂.natPair.comp Primrec.id (Primrec.const 0)).to_comp
-  refine ⟨Code.boolNot c₀, fun A => computesCharFun_iff.2 (funext fun i => ?_)⟩
+  refine ⟨Code.boolNot c₀, fun C b hb => computesCharFun_iff.2 (funext fun i => ?_)⟩
   classical
-  have hpre : ((fun i => Nat.pair i 0) ⁻¹' encodeNatPath (witnessCode (jumpBoolMatrix A))) =
-      A.jumpᶜ := by
+  have hpre : ((fun i => Nat.pair i 0) ⁻¹' encodeNatPath (witnessCode b)) = Cᶜ := by
     ext j
-    simp [witnessCode_eq_zero_iff_notMem_jump (mem_jump_iff_exists_jumpBoolMatrix A)]
-  have hc : Encodable.encode (decide (i ∉ A.jump)) ∈
-      Code.eval (encodeNatPath (witnessCode (jumpBoolMatrix A))).oracle c₀ i := by
+    simp [witnessCode_eq_zero_iff, hb j]
+  have hc : Encodable.encode (decide (i ∉ C)) ∈
+      Code.eval (encodeNatPath (witnessCode b)).oracle c₀ i := by
     rw [computesCharFun_iff.1 (hc₀ _), hpre, Set.oracle_apply]
-    by_cases hi : i ∈ A.jump <;> simp [hi]
+    by_cases hi : i ∈ C <;> simp [hi]
   rw [Code.eval_boolNot _ _ _ _ hc, Set.oracle_apply, Part.some_inj]
-  by_cases hi : i ∈ A.jump <;> simp [hi]
+  by_cases hi : i ∈ C <;> simp [hi]
 
 /-- The Turing jump is strongly Weihrauch reducible to König's lemma
 (Dzhafarov–Mummert, Proposition 3.6.10; Simpson, Lemma III.7.2). -/
 theorem tj_strongWeihrauchReducible_kl : Problem.tj ≤_sW Problem.kl := by
-  obtain ⟨Φ, hΦ⟩ := exists_code_computesCharFun_witnessCodeTree_jump
-  obtain ⟨Ψ, hΨ⟩ := exists_code_computesCharFun_jump_of_witnessCode
+  classical
+  let idCode : Code := Code.pair Code.left Code.right
+  have hjumpSigma : Uniform.IsSigma (fun A : Set ℕ => ((A.indicator 1 : ℕ → ℕ) : ℕ →. ℕ)) 1
+      fun p : ℕ × Set ℕ => p.1 ∈ p.2.jump :=
+    Uniform.isSigma_one_iff_exists_code.2 ⟨Code.comp Code.universal (Code.pair idCode idCode),
+      fun e A => by
+        have hid : e ∈ Code.eval ((A.indicator 1 : ℕ → ℕ) : ℕ →. ℕ) idCode e :=
+          Code.eval_pair_left_right e ▸ Part.mem_some e
+        rw [Set.mem_jump, Set.oracle_eq_indicator A, Encodable.encode_nat,
+          Code.eval_comp_pair hid hid, Code.eval_universal]⟩
+  obtain ⟨b, hb, hjump⟩ := Uniform.isSigma_one_iff.1 hjumpSigma
+  have henc := (isSigma_zero_mem_witnessCodeTree hb).preimage_fst
+    (Primrec.ofNat (List ℕ)).to_comp
+  obtain ⟨d, hd, hdeq⟩ := Uniform.isSigma_zero_iff.1 henc
+  obtain ⟨Φ, hΦ⟩ := uniformComputable_iff.1 hd
+  obtain ⟨Ψ, hΨ⟩ := exists_code_computesCharFun_of_witnessCode
   refine strongWeihrauchReducible_iff.2 ⟨Φ, Ψ, fun A _ => ?_⟩
-  refine ⟨encodeNatTree (witnessCodeTree (jumpBoolMatrix A)),
+  refine ⟨encodeNatTree (witnessCodeTree fun q => b (q, A)),
     Problem.encodeNatTree_mem_instances_kl.2
       ⟨isInfiniteTree_witnessCodeTree, isFinitelyBranching_witnessCodeTree⟩,
-    hΦ A, fun Y hY => ?_⟩
-  obtain ⟨T, -, -, hT, f, hf, rfl⟩ := Problem.mem_solutions_kl.1 hY
-  obtain rfl := encodeTree_injective hT
-  obtain rfl := isPath_witnessCodeTree_iff.1 hf
-  exact ⟨A.jump, Problem.mem_solutions_tj.2 rfl, hΨ A⟩
+    computesCharFun_iff.2 (funext fun n => ?_), fun Y hY => ?_⟩
+  · have hmem : d (n, A) = true ↔ n ∈ encodeNatTree (witnessCodeTree fun q => b (q, A)) := by
+      rw [hdeq (n, A), encodeNatTree, encodeTree_def, Set.mem_image]
+      exact ⟨fun h => ⟨Denumerable.ofNat (List ℕ) n, h, Denumerable.encode_ofNat _⟩,
+        fun ⟨σ, hσ, hσn⟩ => by simpa [← hσn] using hσ⟩
+    have hΦn := hΦ n A
+    rw [Encodable.encode_nat, ← Set.oracle_eq_indicator A] at hΦn
+    rw [hΦn, Set.oracle_apply, Set.indicator_apply, Part.some_inj]
+    cases hdn : d (n, A) <;> simp [← hmem, hdn]
+  · obtain ⟨T, -, -, hT, f, hf, rfl⟩ := Problem.mem_solutions_kl.1 hY
+    obtain rfl := encodeTree_injective hT
+    obtain rfl := isPath_witnessCodeTree_iff.1 hf
+    exact ⟨A.jump, Problem.mem_solutions_tj.2 rfl, hΨ A.jump _ fun i => hjump (i, A)⟩
 
 namespace Problem
 

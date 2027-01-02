@@ -8,10 +8,7 @@ module
 public import TauCeti.Computability.Join
 public import TauCeti.Computability.SingleOracle.Evaln
 public import TauCeti.Computability.SingleOracle.Substitution.Basic
-import TauCeti.Computability.Primrec.Basic
 import TauCeti.Computability.SingleOracle.Combinators
-import TauCeti.Computability.SingleOracle.Staged.Search
-import TauCeti.Logic.Encodable.Basic
 
 /-!
 # Characteristic-oracle computation
@@ -19,9 +16,8 @@ import TauCeti.Logic.Encodable.Basic
 This file defines `TauCeti.Oracle.Single.ComputesCharFun O Φ Y`, stating that the single-oracle
 program `Φ` computes the characteristic oracle `Y.oracle` relative to the partial oracle `O`. It
 provides the basic combinators for constructing and composing such computations: the identity
-instruction `Code.oracle`, query substitution, uniform preimages under computable functions,
-projection from and construction of parity joins, and uniform bounded-use decision compilers for
-encoded subsets of `Primcodable` types.
+instruction `Code.oracle`, query substitution, uniform preimages under computable functions, and
+projection from and construction of parity joins.
 
 ## Main definitions
 
@@ -46,8 +42,6 @@ encoded subsets of `Primcodable` types.
   `TauCeti.Oracle.Single.exists_code_computesCharFun_join_right`,
   `TauCeti.Oracle.Single.exists_code_computesCharFun_join`: uniform projections from and
   construction of parity joins.
-* `TauCeti.Oracle.Single.exists_code_computesCharFun_image_encode`: uniform computation of
-  encoded subsets decided by a computable test with a computable oracle-use bound.
 -/
 
 public section
@@ -144,50 +138,5 @@ theorem exists_code_computesCharFun_join :
   rw [hJ n he₁ he₂, Set.oracle_apply, Part.some_inj]
   rcases Nat.mod_two_eq_zero_or_one n with hn | hn <;>
     simp [hn, Set.indicator_apply, Set.mem_join]
-
-/-- If membership in `S A : Set α` is decided by a computable test `t` inspecting only the first
-`b x` values of `A.indicator 1`, for a computable bound `b`, then a single oracle program
-uniformly computes the characteristic function of `Encodable.encode '' S A` from `A.oracle`. -/
-theorem exists_code_computesCharFun_image_encode {α : Type*} [Primcodable α]
-    {S : Set ℕ → Set α} {b : α → ℕ} {t : α → List ℕ → Bool}
-    (hb : Computable b) (ht : Computable₂ t)
-    (hiff : ∀ (A : Set ℕ) (x : α),
-      t x ((List.range (b x)).map (A.indicator 1)) = true ↔ x ∈ S A) :
-    ∃ Φ : Code, ∀ A : Set ℕ,
-      ComputesCharFun A.oracle Φ (Encodable.encode '' S A) := by
-  let bn : ℕ → ℕ := fun n => (Encodable.decode₂ α n).elim 0 b
-  let g : ℕ → List ℕ → ℕ := fun n l =>
-    ((Encodable.decode₂ α n).elim false fun x => t x l).toNat
-  have hbn : Computable bn :=
-    (Computable.option_casesOn Primrec.decode₂.to_comp (Computable.const 0)
-      (hb.comp Computable.snd).to₂).of_eq fun n => by
-      cases hd : Encodable.decode₂ α n <;> simp [bn, hd]
-  have hg : Computable₂ g :=
-    (Primrec.bool_toNat.to_comp.comp <|
-      Computable.option_casesOn (Primrec.decode₂.to_comp.comp Computable.fst)
-        (Computable.const false)
-        (ht.comp Computable.snd (Computable.snd.comp Computable.fst)).to₂).of_eq fun ⟨n, l⟩ => by
-      cases hd : Encodable.decode₂ α n <;> simp [g, hd]
-  obtain ⟨Φ, hΦ⟩ := Code.exists_code_answers_apply_bound hbn hg
-  refine ⟨Φ, fun A => computesCharFun_iff.2 (funext fun n => ?_)⟩
-  classical
-  have hΦn : Code.eval ((A.indicator 1 : ℕ → ℕ) : ℕ →. ℕ) Φ n =
-      Part.some (g n ((List.range (bn n)).map (A.indicator 1))) := by
-    have := hΦ ((A.indicator 1 : ℕ → ℕ) : ℕ →. ℕ) (A.indicator 1) n fun _ _ => by simp
-    rwa [Encodable.encode_nat, Encodable.encode_nat] at this
-  have hval : ((Encodable.decode₂ α n).elim false fun x =>
-      t x ((List.range (bn n)).map (A.indicator 1))) =
-      ((Encodable.decode₂ α n).map fun x =>
-        t x ((List.range (b x)).map (A.indicator 1))).getD false := by
-    cases hd : Encodable.decode₂ α n <;> simp [bn, hd]
-  have hmem : ((Encodable.decode₂ α n).map fun x =>
-      t x ((List.range (b x)).map (A.indicator 1))).getD false = true ↔
-      n ∈ Encodable.encode '' S A := by
-    simp only [Encodable.getD_map_decode₂_eq_iff (by decide : true ≠ false), hiff A,
-      Set.mem_image]
-  rw [Set.oracle_eq_indicator A, hΦn, Set.oracle_apply, Set.indicator_apply, Part.some_inj]
-  simp only [g, hval]
-  cases hc : ((Encodable.decode₂ α n).map fun x =>
-      t x ((List.range (b x)).map (A.indicator 1))).getD false <;> simp [← hmem, hc]
 
 end TauCeti.Oracle.Single

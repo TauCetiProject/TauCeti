@@ -806,19 +806,17 @@ theorem evaln_range_map_option (σ : ℕ → Option ℕ) (k : ℕ) (c : Code) (n
     evaln (fun z => (((List.range k).map σ)[z]?).bind id) k c n = evaln σ k c n :=
   evaln_eq_of_eqOn fun z hz => by simp [Set.mem_Iio.1 hz]
 
-/-- A run with fuel `s ≤ k` sees only the first `k` answers of a total oracle. -/
-theorem evaln_range_map_of_le (O : ℕ → ℕ) {s k : ℕ} (hsk : s ≤ k) (c : Code) (n : ℕ) :
-    evaln (fun z => ((List.range k).map O)[z]?) s c n =
-      evaln (fun z => some (O z)) s c n :=
-  evaln_eq_of_eqOn fun z hz => by
-    have hzk : z < k := (Set.mem_Iio.1 hz).trans_le hsk
-    simp [hzk]
-
 /-- A run with fuel `k` sees only the first `k` answers of a total oracle. -/
 theorem evaln_range_map (O : ℕ → ℕ) (k : ℕ) (c : Code) (n : ℕ) :
     evaln (fun z => ((List.range k).map O)[z]?) k c n =
-      evaln (fun z => some (O z)) k c n :=
-  evaln_range_map_of_le O le_rfl c n
+      evaln (fun z => some (O z)) k c n := by
+  have h : (fun z : ℕ => ((List.range k).map O)[z]?) =
+      fun z => (((List.range k).map (some ∘ O))[z]?).bind id := by
+    funext z
+    rw [List.getElem?_map, List.getElem?_map, Option.bind_map]
+    exact Option.map_eq_bind
+  rw [h]
+  exact evaln_range_map_option (some ∘ O) k c n
 
 /-- **Evaluation through finite initial segments.** For a total oracle `O`, the values of a
 program relative to `O` are exactly the outputs of its successful runs, at some fuel `k`, against

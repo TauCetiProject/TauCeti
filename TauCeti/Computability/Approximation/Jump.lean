@@ -59,15 +59,6 @@ theorem jumpApproximation_eq_zero_iff (Z : Set ℕ) (s e : ℕ) :
   simp only [jumpApproximation]
   cases Code.evaln (Code.setAnswers Z) s (Denumerable.ofNat Code e) e <;> simp
 
-/-- An index belongs to `Z'` iff its bounded diagonal-halting approximation reaches `1` at some
-stage. -/
-theorem mem_jump_iff_exists_jumpApproximation_eq_one (Z : Set ℕ) (e : ℕ) :
-    e ∈ Z.jump ↔ ∃ s, Z.jumpApproximation s e = 1 := by
-  simp only [jumpApproximation_eq_one_iff, mem_jump, Part.dom_iff_mem,
-    Code.mem_eval_iff_exists_evaln (O := Z.oracle) (σ := Code.setAnswers Z) (by simp [eq_comm]),
-    Option.isSome_iff_exists]
-  exact ⟨fun ⟨_, s, d, hd, _⟩ => ⟨s, d, hd⟩, fun ⟨s, d, hd⟩ => ⟨d.output, s, d, hd, rfl⟩⟩
-
 /-- The jump guesses are computable in `Z`, uniformly in the stage and argument. -/
 theorem computableIn₂_jumpApproximation (Z : Set ℕ) :
     ComputableIn₂ {Z.oracle} Z.jumpApproximation := by
@@ -93,16 +84,19 @@ theorem converges_jumpApproximation (Z : Set ℕ) :
   apply converges_iff_eventually.2
   intro e
   by_cases he : e ∈ Z.jump
-  · obtain ⟨k, hk⟩ := (Z.mem_jump_iff_exists_jumpApproximation_eq_one e).1 he
-    obtain ⟨d, hd⟩ := Option.isSome_iff_exists.1 ((Z.jumpApproximation_eq_one_iff k e).1 hk)
+  · obtain ⟨y, hy⟩ := Part.dom_iff_mem.1 (mem_jump.1 he)
+    obtain ⟨k, d, hd, -⟩ := Code.exists_evaln_eq_some_of_mem_eval (σ := Code.setAnswers Z)
+      (by simp) hy
     exact (eventually_ge_atTop k).mono fun s hs => by
       simp [jumpApproximation, Code.evaln_mono hs hd, he]
   · apply Eventually.of_forall
     intro s
-    rw [Set.indicator_of_notMem he, jumpApproximation_eq_zero_iff]
-    by_contra hne
-    exact he ((Z.mem_jump_iff_exists_jumpApproximation_eq_one e).2
-      ⟨s, (Z.jumpApproximation_eq_one_iff s e).2 (Option.isSome_iff_ne_none.2 hne)⟩)
+    have hn : Code.evaln (Code.setAnswers Z) s (Denumerable.ofNat Code e) e = none := by
+      apply Option.eq_none_iff_forall_ne_some.2
+      intro d hd
+      exact he (mem_jump.2 (Part.dom_iff_mem.2
+        ⟨d.output, Code.evaln_sound hd (by simp)⟩))
+    simp [jumpApproximation, hn, he]
 
 end Set
 
