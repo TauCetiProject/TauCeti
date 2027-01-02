@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.Completion
 public import TauCeti.Analysis.OperatorIdeal.Nuclear.Basic
 import TauCeti.Algebra.Algebra.Spectrum.Quasispectrum
+import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Analysis.InnerProductSpace.RankOne
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 import TauCeti.Analysis.Normed.Operator.Spectrum
+import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Completion
 import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Positive
 
 /-!
@@ -16,8 +20,8 @@ import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Positive
 
 Let `T` be an operator on an inner product space with `T = ∑ᵢ λᵢ |φᵢ⟩⟨φᵢ|` pointwise, for
 real weights `λᵢ` and vectors `φᵢ` indexed by any type. Then `T` is symmetric with quadratic form
-`re ⟪f, T f⟫ = ∑ᵢ λᵢ |⟪f, φᵢ⟫|²`. If the weights are nonnegative, `T` is positive, and on a Hilbert
-space its trace norm is `∑ᵢ λᵢ ‖φᵢ‖²`, also when this sum is infinite.
+`re ⟪f, T f⟫ = ∑ᵢ λᵢ |⟪f, φᵢ⟫|²`. If the weights are nonnegative, `T` is positive, and
+its trace norm is `∑ᵢ λᵢ ‖φᵢ‖²`, also when this sum is infinite.
 
 If the `φᵢ` with `λᵢ ≠ 0` are orthonormal, then each of them is an eigenvector of `T` with
 eigenvalue `λᵢ`, and by Bessel's inequality `T ≤ 1` exactly when every `λᵢ ≤ 1`. The order of the
@@ -88,26 +92,64 @@ theorem isPositive (h₀ : ∀ i, 0 ≤ lam i) : T.IsPositive := by
   exact (hT.hasSum_re_inner_apply_self f).nonneg fun i ↦
     mul_nonneg (h₀ i) (sq_nonneg _)
 
+open UniformSpace Filter Topology
+
+/-- A nonnegative rank-one expansion extends pointwise to the completion. -/
+theorem completion (h₀ : ∀ i, 0 ≤ lam i) :
+    T.completion.HasRankOneExpansion lam (fun i ↦ (φ i : Completion E)) := by
+  let ψ : ι → Completion E := fun i ↦ φ i
+  let S (s : Finset ι) := ∑ i ∈ s, (lam i : 𝕜) • rankOne 𝕜 (ψ i) (ψ i)
+  have hS (s : Finset ι) : (S s).HasRankOneExpansion (fun i : s ↦ lam i) (fun i ↦ ψ i) := by
+    intro x
+    simpa [S, Finset.sum_attach s fun i ↦ (lam i : 𝕜) • ⟪ψ i, x⟫_𝕜 • ψ i] using
+      hasSum_fintype (fun i : s ↦ (lam i : 𝕜) • ⟪ψ i, x⟫_𝕜 • ψ i)
+  -- The quadratic forms of the partial sums are bounded by that of T on the dense image.
+  have hb (s : Finset ι) : ‖S s‖ ≤ ‖T.completion‖ := by
+    have hp := (hS s).isPositive fun i ↦ h₀ i
+    apply norm_le_norm_of_nonneg_of_le (nonneg_iff_isPositive.mpr hp)
+    rw [le_def]
+    refine ⟨(hT.isPositive h₀).completion.isSymmetric.sub hp.isSymmetric, fun x ↦ ?_⟩
+    induction x using Completion.induction_on with
+    | hp => exact isClosed_le continuous_const (by unfold reApplyInnerSelf; fun_prop)
+    | ih x =>
+      rw [reApplyInnerSelf_apply, inner_re_symm, sub_apply, inner_sub_right, map_sub, sub_nonneg,
+        ← ((hS s).hasSum_re_inner_apply_self _).tsum_eq, tsum_fintype]
+      simpa [ψ, Finset.sum_attach s fun i ↦ lam i * ‖⟪x, φ i⟫_𝕜‖ ^ 2] using
+        sum_le_hasSum s (fun i _ ↦ mul_nonneg (h₀ i) (sq_nonneg _))
+          (hT.hasSum_re_inner_apply_self x)
+  intro x
+  have ht : Tendsto (fun s ↦ S s x) atTop (𝓝 (T.completion x)) := by
+    refine tendsto_apply_of_dense (D := Set.range ((↑) : E → Completion E))
+      (f := S) (g := T.completion) Completion.denseRange_coe (Eventually.of_forall hb) ?_ x
+    rintro _ ⟨y, rfl⟩
+    simpa [S, ψ, HasSum, Completion.coe_smul] using
+      (hT y).mapL (Completion.toComplL : E →L[𝕜] Completion E)
+  simpa [S, ψ, HasSum] using ht
+
 /-- The extended trace norm of a nonnegatively weighted rank-one series is the sum of
 the weights times the squared norms of the vectors. -/
-theorem nuclearENorm_eq_tsum [CompleteSpace E]
-    (h₀ : ∀ i, 0 ≤ lam i) :
+theorem nuclearENorm_eq_tsum (h₀ : ∀ i, 0 ≤ lam i) :
     T.nuclearENorm = ∑' k, ENNReal.ofReal (lam k * ‖φ k‖ ^ 2) := by
-  obtain ⟨_, b, -⟩ := exists_hilbertBasis 𝕜 E
-  have hp := hT.isPositive h₀
-  have hnn (k : ι) (x : E) : 0 ≤ lam k * ‖⟪x, φ k⟫_𝕜‖ ^ 2 := mul_nonneg (h₀ k) (sq_nonneg _)
-  rw [hp.nuclearENorm_eq_tsum_inner b]
+  let ψ : ι → Completion E := fun i ↦ φ i
+  obtain ⟨_, b, -⟩ := exists_hilbertBasis 𝕜 (Completion E)
+  have hc := hT.completion h₀
+  have hnn (k : ι) (x : Completion E) : 0 ≤ lam k * ‖⟪x, ψ k⟫_𝕜‖ ^ 2 :=
+    mul_nonneg (h₀ k) (sq_nonneg _)
+  have heq : T.nuclearENorm = T.completion.nuclearENorm := by
+    simp [nuclearENorm_def, singularValue_completion]
+  rw [heq, (hc.isPositive h₀).nuclearENorm_eq_tsum_inner b]
   -- Expand each diagonal entry, exchange the sums, and use Parseval for each vector.
-  calc ∑' i, ENNReal.ofReal (RCLike.re ⟪T (b i), b i⟫_𝕜)
-      = ∑' i, ∑' k, ENNReal.ofReal (lam k * ‖⟪b i, φ k⟫_𝕜‖ ^ 2) := by
+  calc ∑' i, ENNReal.ofReal (RCLike.re ⟪T.completion (b i), b i⟫_𝕜)
+      = ∑' i, ∑' k, ENNReal.ofReal (lam k * ‖⟪b i, ψ k⟫_𝕜‖ ^ 2) := by
         refine tsum_congr fun i ↦ ?_
-        have h := hT.hasSum_re_inner_apply_self (b i)
+        have h := hc.hasSum_re_inner_apply_self (b i)
         rw [inner_re_symm, ← h.tsum_eq, ENNReal.ofReal_tsum_of_nonneg (hnn · (b i)) h.summable]
-    _ = ∑' k, ∑' i, ENNReal.ofReal (lam k * ‖⟪b i, φ k⟫_𝕜‖ ^ 2) := tsum_comm
+    _ = ∑' k, ∑' i, ENNReal.ofReal (lam k * ‖⟪b i, ψ k⟫_𝕜‖ ^ 2) := tsum_comm
     _ = ∑' k, ENNReal.ofReal (lam k * ‖φ k‖ ^ 2) := by
         refine tsum_congr fun k ↦ ?_
-        have h := (b.hasSum_norm_inner_sq (φ k)).mul_left (lam k)
-        rw [← ENNReal.ofReal_tsum_of_nonneg (hnn k <| b ·) h.summable, h.tsum_eq]
+        have h := (b.hasSum_norm_inner_sq (ψ k)).mul_left (lam k)
+        rw [← ENNReal.ofReal_tsum_of_nonneg (hnn k <| b ·) h.summable, h.tsum_eq,
+          show ‖ψ k‖ = ‖φ k‖ from Completion.norm_coe _]
 
 /-- If the vectors with nonzero weight are orthonormal, then each of them is an eigenvector of `T`,
 with its weight as eigenvalue. -/

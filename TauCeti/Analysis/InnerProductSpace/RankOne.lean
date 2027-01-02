@@ -223,6 +223,18 @@ theorem HasSum.eq_smul_of_inner_eq_zero {𝕜 E F ι : Type*} [RCLike 𝕜]
     · simp [hc]
     simp [h i hi hc]
 
+open InnerProductSpace in
+open scoped InnerProductSpace in
+/-- Evaluate a convergent series of weighted rank-one operators at a vector. -/
+theorem HasSum.apply_smul_rankOne {𝕜 E F ι : Type*} [RCLike 𝕜]
+    [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {e : ι → E} {f : ι → F} {c : ι → 𝕜} {T : E →L[𝕜] F}
+    (hT : HasSum (fun i ↦ c i • rankOne 𝕜 (f i) (e i)) T) (x : E) :
+    HasSum (fun i ↦ c i • ⟪e i, x⟫_𝕜 • f i) (T x) := by
+  simpa only [ContinuousLinearMap.apply_apply, smul_apply, rankOne_apply] using
+    hT.mapL (ContinuousLinearMap.apply 𝕜 F x)
+
 namespace Orthonormal
 
 open InnerProductSpace
@@ -267,9 +279,8 @@ theorem apply_eq_of_hasSum_smul_rankOne {𝕜 E F ι : Type*} [RCLike 𝕜]
     [NormedAddCommGroup F] [NormedSpace 𝕜 F] {e : ι → E} (he : Orthonormal 𝕜 e)
     {f : ι → F} {c : ι → 𝕜} {T : E →L[𝕜] F} (hT : HasSum (fun i ↦ c i • rankOne 𝕜 (f i) (e i)) T)
     (k : ι) : T (e k) = c k • f k := by
-  have hs := hT.mapL (ContinuousLinearMap.apply 𝕜 F (e k))
-  simp only [ContinuousLinearMap.apply_apply, smul_apply, rankOne_apply] at hs
-  exact hs.eq_smul_of_inner_eq_zero (he.1 k) fun _ hi _ ↦ he.2 hi
+  exact (hT.apply_smul_rankOne (e k)).eq_smul_of_inner_eq_zero (he.1 k)
+    fun _ hi _ ↦ he.2 hi
 
 end Orthonormal
 

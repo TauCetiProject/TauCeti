@@ -113,11 +113,6 @@ variable {T : E →L[𝕜] E} {lam : ℕ → ℝ} {φ : ℕ → E}
 theorem hasRankOneExpansion (he : IsEigenExpansion T lam φ) : T.HasRankOneExpansion lam φ :=
   hasRankOneExpansion_def.2 he.hasSum
 
-/-- Along any vector `y`, the coefficient of `T x` is `∑ⱼ λⱼ ⟪φⱼ, x⟫ ⟪y, φⱼ⟫`. -/
-theorem hasSum_inner_apply (he : IsEigenExpansion T lam φ) (y x : E) :
-    HasSum (fun j ↦ (lam j : 𝕜) * (⟪φ j, x⟫_𝕜 * ⟪y, φ j⟫_𝕜)) ⟪y, T x⟫_𝕜 :=
-  he.hasRankOneExpansion.hasSum_inner_apply y x
-
 /-- A vector at a positive eigenvalue has norm one. -/
 theorem norm_eq_one (he : IsEigenExpansion T lam φ) {k : ℕ} (hk : 0 < lam k) :
     ‖φ k‖ = 1 :=
