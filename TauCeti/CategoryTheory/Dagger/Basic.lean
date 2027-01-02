@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Star.Basic
 public import Mathlib.Algebra.Star.StarAlgHom
 public import Mathlib.CategoryTheory.Linear.Basic
+public import Mathlib.CategoryTheory.ObjectProperty.Retract
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 
 /-!
@@ -25,6 +26,7 @@ projection of an isometry. Endomorphisms inherit the usual algebraic star struct
 Mathlib's operator-order multiplication on `CategoryTheory.End`, unitary object isomorphisms
 conjugate endomorphism algebras by star-algebra equivalences (`CategoryTheory.Iso.endStarAlgEquiv`),
 and induced and full subcategories inherit the dagger and its additive and scalar compatibilities.
+A full subcategory on a class of objects stable under retracts also inherits unitary splittings.
 -/
 
 public section
@@ -507,5 +509,15 @@ instance instDaggerLinearFullSubcategory {R : Type w} [Semiring R] [Star R] (P :
     [Preadditive C] [Linear R C] [DaggerLinear R C] :
     DaggerLinear R P.FullSubcategory :=
   InducedCategory.instDaggerLinear FullSubcategory.obj
+
+/-- If a dagger category has unitary splittings, so does every full subcategory on a class of
+objects which is stable under retracts. -/
+instance hasUnitarySplittings_fullSubcategory [HasUnitarySplittings C] (P : ObjectProperty C)
+    [P.IsStableUnderRetracts] : HasUnitarySplittings P.FullSubcategory where
+  exists_isometry X p hp hpp := by
+    obtain ⟨Y, v, hv, hvp⟩ := HasUnitarySplittings.exists_isometry X.obj p.hom
+      (by simpa using congrArg (·.hom) hp) (by simpa using congrArg (·.hom) hpp)
+    exact ⟨⟨Y, P.prop_of_retract ⟨v, dagger v, hv⟩ X.property⟩, P.homMk v,
+      by ext; simpa using hv, by ext; simpa using hvp⟩
 
 end CategoryTheory.ObjectProperty
