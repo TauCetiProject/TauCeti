@@ -63,9 +63,11 @@ open scoped FirstOrder TauCeti.SecondOrder
 `f`: either `v = 0` and no `s < b₀` satisfies `(s, i) ∈ f`, or `v = s + 1` for some `s < b₁` which
 is least with `(s, i) ∈ f`. -/
 private def witnessEntryFormula : BareFormula L2 4 1 :=
-  ((&3 =' 0) ⊓ L2.allLtN (&0) (∼(.bdMem (L2.pairTerm (&4) (&2)) 0))) ⊔
-    L2.exLtN (&1) ((&3 =' (&4 + 1)) ⊓
-      BoundedFormula.leastWitness (.bdMem (L2.pairTerm (&4) (&2)) 0))
+  ((&3 =' 0) ⊓
+      L2.allLtN (&0) (∼(.bdMem (L2.pairTerm (&(Fin.last 4)) (&((2 : Fin 4).castSucc))) 0))) ⊔
+    L2.exLtN (&1) ((&((3 : Fin 4).castSucc) =' (&(Fin.last 4) + 1)) ⊓
+      BoundedFormula.leastWitness
+        (.bdMem (L2.pairTerm (&(Fin.last 4)) (&((2 : Fin 4).castSucc))) 0))
 
 section Reversal
 
@@ -82,8 +84,13 @@ private def WitnessEntry (f : CodedSet M) (b₀ b₁ i v : N) : Prop :=
 private theorem realize_witnessEntryFormula (f : CodedSet M) (xs : Fin 4 → N) :
     witnessEntryFormula.Realize M xs ![f] ↔
       WitnessEntry f (xs 0) (xs 1) (xs 2) (xs 3) := by
-  simp [witnessEntryFormula, WitnessEntry, BareFormula.Realize, Fin.snoc]
-  rfl
+  simp only [witnessEntryFormula, WitnessEntry, BareFormula.Realize,
+    BoundedFormula.realize_sup, BoundedFormula.realize_inf, BoundedFormula.realize_not,
+    BoundedFormula.realize_equal, BoundedFormula.realize_bdMem,
+    BoundedFormula.realize_leastWitness, L2.realize_allLtN, L2.realize_exLtN,
+    L2.realize_pairTerm, L2.realize_zero, L2.realize_one, L2.realize_add,
+    FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr,
+    Fin.init_snoc, Fin.snoc_last, Fin.snoc_castSucc, Matrix.cons_val_fin_one]
 
 private theorem existsUnique_witnessEntry (hB : M ⊨ basicAxioms) (hI0 : M ⊨ sigma0kInd 0)
     (f : CodedSet M) (k i : N) : ∃! v : N, WitnessEntry f k k i v := by
@@ -154,16 +161,16 @@ private theorem exists_pair_mem_iff_pair_zero_notMem_of_isNatPath (hB : M ⊨ ba
     have hik : L2.lt i k := (L2.lt_add_one_iff hB).mpr (L2.le_add_right hB hI0 i s)
     have hsk : L2.lt s k := (L2.lt_add_one_iff hB).mpr (L2.le_add_left hB hI0 i s)
     obtain ⟨σ, hσT, hσk, hagree⟩ := ((CodedSet.isNatPath_def g T).mp hg).2 k
-    rcases CodedSet.entry_of_mem_of_isSeqCode hB hI0 (fun t => (hT t).mp)
-        hσT hσk hik ((hagree i L2.zero hik).mp h0) with ⟨_, hnone⟩ | ⟨s', _, hzero, _, _⟩
+    rcases hσk.entry_of_exists hB hI0 ((hT σ).mp hσT) ((hagree i L2.zero hik).mp h0) with
+      ⟨_, hnone⟩ | ⟨s', _, hzero, _, _⟩
     · exact hnone s hsk hs
     · exact L2.add_one_ne_zero hB s' hzero.symm
   · intro hnot
     obtain ⟨v, hv, -⟩ := ((CodedSet.isNatSeq_def g).mp hg.isNatSeq).2 i
     obtain ⟨σ, hσT, hσk, hagree⟩ := ((CodedSet.isNatPath_def g T).mp hg).2 (L2.add i L2.one)
     have hilt : L2.lt i (L2.add i L2.one) := L2.lt_add_one hB i
-    rcases CodedSet.entry_of_mem_of_isSeqCode hB hI0 (fun t => (hT t).mp)
-        hσT hσk hilt ((hagree i v hilt).mp hv) with ⟨rfl, _⟩ | ⟨s, _, _, hs, _⟩
+    rcases hσk.entry_of_exists hB hI0 ((hT σ).mp hσT) ((hagree i v hilt).mp hv) with
+      ⟨rfl, _⟩ | ⟨s, _, _, hs, _⟩
     · exact absurd hv hnot
     · exact ⟨s, hs⟩
 

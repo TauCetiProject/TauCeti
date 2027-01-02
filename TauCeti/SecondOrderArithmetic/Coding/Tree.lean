@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.SecondOrderArithmetic.Coding.Sequence.Total
+import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
 # Coded trees and paths in models of `RCA₀`
@@ -46,10 +47,9 @@ alone does not imply infiniteness for general coded trees.
 * `TauCeti.SecondOrder.CodedSet.IsNatPath.isInfiniteNatTree`, `IsPath.isInfiniteBinaryTree`, and
   `IsNatPath.isPath`: a tree with a coded infinite path is infinite, and every path through a
   binary tree is a binary path.
-* `TauCeti.SecondOrder.CodedSet.entry_of_mem_of_isSeqCode`,
-  `exists_natTree_of_isSigma00`, and `IsNatTree.isFinitelyBranchingTree_of_entry_bound`:
-  constructing coded trees from `Σ⁰₀`-definable entry predicates and establishing finite
-  branching from last-entry bounds.
+* `TauCeti.SecondOrder.CodedSet.exists_natTree_of_isSigma00` and
+  `IsNatTree.isFinitelyBranchingTree_of_entry_bound`: constructing coded trees from
+  `Σ⁰₀`-definable entry predicates and establishing finite branching from last-entry bounds.
 * `TauCeti.SecondOrder.CodedSet.exists_fullNatTree`, `exists_fullBinaryTree`, and
   `exists_prefixTree_of_isNatSeq`: concrete witnesses in any model of `basicAxioms`, `Σ⁰₁`
   induction, and `Σ⁰₀` comprehension.
@@ -346,75 +346,6 @@ section Witnesses
 
 variable {N : Type w} [L2.Structure N] {M : Model N}
 
-/-- The full coded tree `N^{<N}` exists and is an infinite coded tree in any model of
-`basicAxioms`, `Σ⁰₁` induction, and `Σ⁰₀` comprehension. -/
-theorem exists_fullNatTree (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1)
-    (hCA : M ⊨ sigma0kCA 0) :
-    ∃ T : CodedSet M, (∀ s : N, s ∈ T ↔ ∃ l : N, L2.IsSeqCode s l) ∧ T.IsInfiniteNatTree := by
-  have hI0 : M ⊨ sigma0kInd 0 := hI.mono (sigma0kInd_mono zero_le_one)
-  let φ : BareFormula L2 1 0 := L2.exLtN (&0 + 1) (L2.isSeqCodeFormula (&0) (&1))
-  obtain ⟨T, hT⟩ :=
-    (M.satisfies_caInstance φ).mp (models_sigma0kCA_iff.mp hCA 0 0 φ (.of_isSigma00 (by simp [φ])))
-      Fin.elim0 Fin.elim0
-  have hT_iff : ∀ s : N, s ∈ T ↔ ∃ l : N, L2.IsSeqCode s l := fun s => by
-    rw [hT s]
-    simp only [φ, BareFormula.Realize, L2.realize_exLtN, L2.realize_isSeqCodeFormula hB hI0,
-      L2.realize_add, L2.realize_one, FirstOrder.Language.Term.realize_var,
-      Function.comp_apply, Sum.elim_inr, Fin.snoc_zero]
-    exact ⟨fun ⟨l, _, hl⟩ => ⟨l, hl⟩, fun ⟨l, hl⟩ => ⟨l, hl.lt_add_one hB hI0, hl⟩⟩
-  have htree : T.IsNatTree :=
-    ⟨fun s hs => (hT_iff s).mp hs, fun s t _ hp => by
-      obtain ⟨l₁, -, hs', -, -, -⟩ := (L2.isSeqPrefix_def s t).mp hp
-      exact (hT_iff s).mpr ⟨l₁, hs'⟩⟩
-  refine ⟨T, hT_iff, htree, fun k => ?_⟩
-  obtain ⟨s, ⟨hsk, -⟩, -⟩ := L2.existsUnique_constSeqCode hB hI L2.zero k
-  exact ⟨s, (hT_iff s).mpr ⟨k, hsk⟩, hsk⟩
-
-/-- The full coded binary tree `2^{<N}` exists, is an infinite coded binary tree, and admits a
-coded binary path in any model of `basicAxioms`, `Σ⁰₁` induction, and `Σ⁰₀` comprehension. -/
-theorem exists_fullBinaryTree (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1)
-    (hCA : M ⊨ sigma0kCA 0) :
-    ∃ T : CodedSet M, (∀ s : N, s ∈ T ↔ ∃ l : N, L2.IsBinarySeqCode s l) ∧
-      T.IsInfiniteBinaryTree ∧ ∃ f : CodedSet M, f.IsPath T := by
-  have hI0 : M ⊨ sigma0kInd 0 := hI.mono (sigma0kInd_mono zero_le_one)
-  let φ : BareFormula L2 1 0 := L2.exLtN (&0 + 1) (L2.isBinarySeqCodeFormula (&0) (&1))
-  obtain ⟨T, hT⟩ :=
-    (M.satisfies_caInstance φ).mp (models_sigma0kCA_iff.mp hCA 0 0 φ (.of_isSigma00 (by simp [φ])))
-      Fin.elim0 Fin.elim0
-  have hT_iff : ∀ s : N, s ∈ T ↔ ∃ l : N, L2.IsBinarySeqCode s l := fun s => by
-    rw [hT s]
-    simp only [φ, BareFormula.Realize, L2.realize_exLtN, L2.realize_isBinarySeqCodeFormula hB hI0,
-      L2.realize_add, L2.realize_one, FirstOrder.Language.Term.realize_var,
-      Function.comp_apply, Sum.elim_inr, Fin.snoc_zero]
-    exact ⟨fun ⟨l, _, hl⟩ => ⟨l, hl⟩, fun ⟨l, hl⟩ => ⟨l, hl.isSeqCode.lt_add_one hB hI0, hl⟩⟩
-  have hbinTree : T.IsBinaryTree :=
-    ⟨fun s hs => (hT_iff s).mp hs, fun s t ht hp => by
-      obtain ⟨l₂, hl₂⟩ := (hT_iff t).mp ht
-      obtain ⟨l₁, -, hl₁⟩ := hp.isBinarySeqCode hB hI0 hl₂
-      exact (hT_iff s).mpr ⟨l₁, hl₁⟩⟩
-  obtain ⟨f, hf, hpair⟩ := exists_isNatSeq_const hB hI0 hCA L2.zero
-  have hpath : f.IsPath T :=
-    ⟨⟨hf, fun k => by
-        obtain ⟨s, ⟨hsk, hagree⟩, -⟩ := hf.existsUnique_prefix hB hI k
-        have hbin : L2.IsBinarySeqCode s k :=
-          (L2.isBinarySeqCode_def s k).mpr
-            ⟨hsk, fun i j hi hat => .inl ((hpair i j).mp ((hagree i j hi).mp hat))⟩
-        exact ⟨s, (hT_iff s).mpr ⟨k, hbin⟩, hsk, fun i j hi => (hagree i j hi).symm⟩⟩,
-      fun i j hij => .inl ((hpair i j).mp hij)⟩
-  exact ⟨T, hT_iff, hpath.isInfiniteBinaryTree hbinTree, f, hpath⟩
-
-/-- If every member of `T` is a canonical sequence code whose entries satisfy `P l i v` at its
-length `l`, then any decoded entry `(i, v)` of `s ∈ T` of known length `k` satisfies `P k i v`. -/
-theorem entry_of_mem_of_isSeqCode (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
-    {T : CodedSet M} {P : N → N → N → Prop}
-    (hT : ∀ s ∈ T, ∃ l : N, L2.IsSeqCode s l ∧
-      ∀ i v : N, L2.lt i l → L2.SeqAt s i v → P l i v)
-    {s k i v : N} (hs : s ∈ T) (hsk : L2.IsSeqCode s k)
-    (hi : L2.lt i k) (hat : L2.SeqAt s i v) : P k i v := by
-  obtain ⟨l, hl, he⟩ := hT s hs
-  obtain rfl := hl.unique_length hB hI hsk
-  exact he i v hi hat
-
 /-- Every `Σ⁰₀`-definable entry predicate `P l i v` that is downward monotone in the sequence
 length `l` defines a coded tree `T ⊆ Seq` in any model of `basicAxioms`, `Σ⁰₀` induction, and
 `Σ⁰₀` comprehension: a canonical sequence code `c` of length `l` belongs to `T` iff every decoded
@@ -429,55 +360,37 @@ theorem exists_natTree_of_isSigma00 (hB : M ⊨ basicAxioms) (hI0 : M ⊨ sigma0
       (∀ c : N, c ∈ T ↔ ∃ l : N, L2.IsSeqCode c l ∧
         ∀ i v : N, L2.lt i l → L2.SeqAt c i v → P l i v) ∧
       T.IsNatTree := by
-  let σ : Fin (n + 3) → L2.Term (Empty ⊕ Fin (n + 4)) :=
-    Fin.snoc (Fin.snoc (Fin.snoc (fun j : Fin n => &(Fin.castAdd 4 j))
-      (&((Fin.last (n + 1)).castSucc.castSucc)))
-      (&((Fin.last (n + 2)).castSucc)))
-      (&(Fin.last (n + 3)))
-  let φ' : BareFormula L2 (n + 4) s := φ.substBoundN σ
   let ψ : BareFormula L2 (n + 1) s :=
     L2.exLtN (&(Fin.last n) + 1)
       (L2.isSeqCodeFormula (&((Fin.last n).castSucc)) (&(Fin.last (n + 1))) ⊓
         L2.allLtN (&(Fin.last (n + 1)))
           (L2.allLtN (&((Fin.last n).castSucc.castSucc))
             (L2.seqAtFormula (&((Fin.last n).castSucc.castSucc.castSucc))
-              (&((Fin.last (n + 2)).castSucc)) (&(Fin.last (n + 3))) ⟹ φ')))
+              (&((Fin.last (n + 2)).castSucc)) (&(Fin.last (n + 3))) ⟹
+                φ.insertN (Fin.last n).castSucc.castSucc.castSucc)))
   obtain ⟨T, hT⟩ :=
     (M.satisfies_caInstance ψ).mp
-      (models_sigma0kCA_iff.mp hCA n s ψ (.of_isSigma00 (by simp [ψ, φ', hφ.substBoundN]))) xs Xs
+      (models_sigma0kCA_iff.mp hCA n s ψ (.of_isSigma00 (by simp [ψ, hφ.insertN]))) xs Xs
   have hT_iff : ∀ c : N, c ∈ T ↔ ∃ l : N, L2.IsSeqCode c l ∧
       ∀ i v : N, L2.lt i l → L2.SeqAt c i v → P l i v := fun c => by
     rw [hT c]
-    have hφ' : ∀ l i v : N, L2.lt i l →
-        (φ'.Realize M (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc xs c) l) i) v) Xs ↔ P l i v) :=
-      fun l i v hi => by
-        refine (BoundedFormula.realize_substBoundN σ φ).trans ?_
-        have heq : (fun k => FirstOrder.Language.Term.realize
-              (Sum.elim Empty.elim (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc xs c) l) i) v))
-              (σ k)) = Fin.snoc (Fin.snoc (Fin.snoc xs l) i) v := by
-          funext k
-          refine Fin.lastCases (by simp [σ]) (fun k => Fin.lastCases (by simp [σ])
-            (fun k => Fin.lastCases (by simp [σ]) (fun j => by
-              simp [σ, Fin.snoc_castAdd (m := 3), Fin.snoc_castAdd (m := 2),
-                Fin.snoc_castAdd (m := 1), Fin.snoc_castAdd (m := 0)]) k) k) k
-        exact (congrArg (BoundedFormula.Realize φ M Empty.elim · Empty.elim Xs) heq).to_iff.trans
-          (hP l i v hi)
     simp only [ψ, BareFormula.Realize, L2.realize_exLtN, L2.realize_allLtN,
-      BoundedFormula.realize_inf, BoundedFormula.realize_imp,
+      BoundedFormula.realize_inf, BoundedFormula.realize_imp, BoundedFormula.realize_insertN,
       L2.realize_isSeqCodeFormula hB hI0, L2.realize_seqAtFormula hB hI0,
       L2.realize_add, L2.realize_one, FirstOrder.Language.Term.realize_var,
-      Function.comp_apply, Sum.elim_inr, Fin.snoc_last, Fin.snoc_castSucc]
+      Function.comp_apply, Sum.elim_inr, Fin.snoc_last, Fin.snoc_castSucc,
+      Fin.removeNth_castSucc_snoc, Fin.removeNth_last, Fin.init_snoc]
     constructor
     · rintro ⟨l, -, hl, hentry⟩
-      exact ⟨l, hl, fun i v hi hat => (hφ' l i v hi).mp (hentry i hi v (hat.lt_right hB hI0) hat)⟩
+      exact ⟨l, hl, fun i v hi hat => (hP l i v hi).mp (hentry i hi v (hat.lt_right hB hI0) hat)⟩
     · rintro ⟨l, hl, hentry⟩
       exact ⟨l, hl.lt_add_one hB hI0, hl, fun i hi v _ hat =>
-        (hφ' l i v hi).mpr (hentry i v hi hat)⟩
+        (hP l i v hi).mpr (hentry i v hi hat)⟩
   refine ⟨T, hT_iff, fun c hc => let ⟨l, hl, _⟩ := (hT_iff c).mp hc; ⟨l, hl⟩, fun c d hd hp => ?_⟩
   obtain ⟨l₁, l₂, hc₁, hd₂, h12, hcd⟩ := (L2.isSeqPrefix_def c d).mp hp
   refine (hT_iff c).mpr ⟨l₁, hc₁, fun i v hi hat => ?_⟩
-  exact hmono l₁ l₂ i v h12 hi (entry_of_mem_of_isSeqCode hB hI0 (fun t => (hT_iff t).mp)
-    hd hd₂ (L2.lt_of_lt_of_le hB hI0 hi h12) ((hcd i v hi).mp hat))
+  exact hmono l₁ l₂ i v h12 hi
+    (hd₂.entry_of_exists hB hI0 ((hT_iff d).mp hd) ((hcd i v hi).mp hat))
 
 /-- A coded tree whose nodes satisfy an entry predicate `P l i v` is finitely branching whenever
 for every length `l` the last-position entries `v` satisfying `P (l + 1) l v` are bounded. -/
@@ -491,7 +404,52 @@ theorem IsNatTree.isFinitelyBranchingTree_of_entry_bound (hB : M ⊨ basicAxioms
   obtain ⟨b, hb⟩ := hbound l
   refine ⟨b, fun j s' hs' hext => ?_⟩
   have hext' := (L2.extendsSeq_def s l j s').mp hext
-  exact hb j (entry_of_mem_of_isSeqCode hB hI hT hs' hext'.2.1 (L2.lt_add_one hB l) hext'.2.2.2)
+  exact hb j (hext'.2.1.entry_of_exists hB hI (hT s' hs') hext'.2.2.2)
+
+/-- The full coded tree `N^{<N}` exists and is an infinite coded tree in any model of
+`basicAxioms`, `Σ⁰₁` induction, and `Σ⁰₀` comprehension. -/
+theorem exists_fullNatTree (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1)
+    (hCA : M ⊨ sigma0kCA 0) :
+    ∃ T : CodedSet M, (∀ s : N, s ∈ T ↔ ∃ l : N, L2.IsSeqCode s l) ∧ T.IsInfiniteNatTree := by
+  have hI0 : M ⊨ sigma0kInd 0 := hI.mono (sigma0kInd_mono zero_le_one)
+  obtain ⟨T, hT, htree⟩ := exists_natTree_of_isSigma00 hB hI0 hCA
+    (⊤ : BareFormula L2 3 0) (by simp) Fin.elim0 Fin.elim0
+    (P := fun _ _ _ => True) (fun _ _ _ _ => by simp [BareFormula.Realize])
+    (fun _ _ _ _ _ _ h => h)
+  have hT_iff : ∀ s : N, s ∈ T ↔ ∃ l : N, L2.IsSeqCode s l := fun s => by
+    simpa using hT s
+  refine ⟨T, hT_iff, htree, fun k => ?_⟩
+  obtain ⟨s, ⟨hsk, -⟩, -⟩ := L2.existsUnique_constSeqCode hB hI L2.zero k
+  exact ⟨s, (hT_iff s).mpr ⟨k, hsk⟩, hsk⟩
+
+/-- The full coded binary tree `2^{<N}` exists, is an infinite coded binary tree, and admits a
+coded binary path in any model of `basicAxioms`, `Σ⁰₁` induction, and `Σ⁰₀` comprehension. -/
+theorem exists_fullBinaryTree (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1)
+    (hCA : M ⊨ sigma0kCA 0) :
+    ∃ T : CodedSet M, (∀ s : N, s ∈ T ↔ ∃ l : N, L2.IsBinarySeqCode s l) ∧
+      T.IsInfiniteBinaryTree ∧ ∃ f : CodedSet M, f.IsPath T := by
+  have hI0 : M ⊨ sigma0kInd 0 := hI.mono (sigma0kInd_mono zero_le_one)
+  obtain ⟨T, hT, htree⟩ := exists_natTree_of_isSigma00 hB hI0 hCA
+    ((&(Fin.last 2) =' 0) ⊔ (&(Fin.last 2) =' 1) : BareFormula L2 3 0) (by simp) Fin.elim0 Fin.elim0
+    (P := fun _ _ v => v = L2.zero ∨ v = L2.one)
+    (fun _ _ _ _ => by
+      simp only [BareFormula.Realize, BoundedFormula.realize_sup, BoundedFormula.realize_equal,
+        L2.realize_zero, L2.realize_one, FirstOrder.Language.Term.realize_var,
+        Function.comp_apply, Sum.elim_inr, Fin.snoc_last])
+    (fun _ _ _ _ _ _ h => h)
+  have hT_iff : ∀ s : N, s ∈ T ↔ ∃ l : N, L2.IsBinarySeqCode s l := fun s =>
+    (hT s).trans (exists_congr fun l => (L2.isBinarySeqCode_def s l).symm)
+  have hbinTree : T.IsBinaryTree := ⟨fun s hs => (hT_iff s).mp hs, htree.2⟩
+  obtain ⟨f, hf, hpair⟩ := exists_isNatSeq_const hB hI0 hCA L2.zero
+  have hpath : f.IsPath T :=
+    ⟨⟨hf, fun k => by
+        obtain ⟨s, ⟨hsk, hagree⟩, -⟩ := hf.existsUnique_prefix hB hI k
+        have hbin : L2.IsBinarySeqCode s k :=
+          (L2.isBinarySeqCode_def s k).mpr
+            ⟨hsk, fun i j hi hat => .inl ((hpair i j).mp ((hagree i j hi).mp hat))⟩
+        exact ⟨s, (hT_iff s).mpr ⟨k, hbin⟩, hsk, fun i j hi => (hagree i j hi).symm⟩⟩,
+      fun i j hij => .inl ((hpair i j).mp hij)⟩
+  exact ⟨T, hT_iff, hpath.isInfiniteBinaryTree hbinTree, f, hpath⟩
 
 /-- Every coded total sequence `f : N → N` generates a coded tree of its finite initial segments,
 which is infinite and finitely branching and has `f` as a coded path. -/
