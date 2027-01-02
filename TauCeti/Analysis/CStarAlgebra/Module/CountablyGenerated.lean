@@ -203,7 +203,8 @@ theorem IsCountablyGenerated.of_adjoint_comp_self_eq_id {F : Type*} [NormedAddCo
     (hV : V.adjoint.comp V = .id A E) (h : IsCountablyGenerated A F) :
     IsCountablyGenerated A E :=
   h.of_denseRange V.adjoint.toContinuousLinearMap
-    (Function.Surjective.denseRange fun x ↦ ⟨V x, by simpa using DFunLike.congr_fun hV x⟩)
+    (Function.Surjective.denseRange fun x ↦
+      ⟨V x, AdjointableMap.adjoint_apply_apply_of_adjoint_comp_self_eq_id hV x⟩)
     V.adjoint.map_smul_coeff
 
 /-- **`K_A(E)` is σ-unital for countably generated `E`.** If a complete Hilbert C⋆-module `E` is

@@ -181,7 +181,7 @@ theorem orthogonalRangeProdUnitary_symm_apply_snd (hV : V.adjoint.comp V = .id B
   have h : V.adjoint (z.1 : F) = 0 := by
     rw [← mem_kerSubmodule, kerSubmodule_adjoint_eq_orthogonal_rangeSubmodule]
     exact z.1.property
-  have hV' : V.adjoint (V z.2) = z.2 := by simpa using DFunLike.congr_fun hV z.2
+  have hV' : V.adjoint (V z.2) = z.2 := adjoint_apply_apply_of_adjoint_comp_self_eq_id hV z.2
   rw [CStarModuleUnitary.symm_apply_apply, orthogonalRangeProdUnitary_apply, map_add, h, hV',
     zero_add]
 

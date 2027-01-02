@@ -85,7 +85,8 @@ noncomputable def coeffAction (a : A) : E ⊗[ℂ] F →ₗ[ℂ] E ⊗[ℂ] F :=
   simp [coeffAction]
 
 variable [NonUnitalCStarAlgebra B] [PartialOrder B] [SMul Bᵐᵒᵖ E] [CStarModule Bᵐᵒᵖ E]
-  (φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F)
+  {Φ : Type*} [FunLike Φ B (AdjointableMap A F F)] [LinearMapClass Φ ℂ B (AdjointableMap A F F)]
+  (φ : Φ)
 
 /-- The form is `A`-linear in the second variable: `⟨t, a • t'⟩ = a * ⟨t, t'⟩`. -/
 theorem innerForm_coeffAction_right (a : A) (t t' : E ⊗[ℂ] F) :

@@ -58,7 +58,11 @@ variable {A B E F : Type*}
   [NonUnitalCStarAlgebra A] [PartialOrder A] [NonUnitalCStarAlgebra B] [PartialOrder B]
   [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul Bᵐᵒᵖ E] [CStarModule Bᵐᵒᵖ E]
   [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
-  (φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F)
+
+section LinearMapClass
+
+variable {Φ : Type*} [FunLike Φ B (AdjointableMap A F F)]
+  [LinearMapClass Φ ℂ B (AdjointableMap A F F)] (φ : Φ)
 
 /-- The form `x' ⊗ y' ↦ ⟨y, φ (⟨x, x'⟩_B) y'⟩_A` for fixed `x` and `y`. -/
 private noncomputable def rightLift (x : E) (y : F) : E ⊗[ℂ] F →ₗ[ℂ] A :=
@@ -90,10 +94,11 @@ private theorem rightLift_smul_right (c : ℂ) (x : E) (y : F) :
     rightLift φ x (c • y) = star c • rightLift φ x y :=
   TensorProduct.ext' fun _ _ => by simp [CStarModule.inner_smul_left_complex]
 
-/-- The conjugate-symmetric positive `A`-valued sesquilinear form
-`⟨x ⊗ y, x' ⊗ y'⟩ = ⟨y, φ (⟨x, x'⟩_B) y'⟩_A` on the algebraic tensor product `E ⊗[ℂ] F`,
-conjugate-linear in the first variable and linear in the second. Compatibility with a right
-`A`-action is not established here. -/
+/-- The `A`-valued sesquilinear form `⟨x ⊗ y, x' ⊗ y'⟩ = ⟨y, φ (⟨x, x'⟩_B) y'⟩_A` on the algebraic
+tensor product `E ⊗[ℂ] F`, conjugate-linear in the first variable and linear in the second, for a
+linear map `φ : B → L_A(F)`. It is conjugate symmetric when `φ` preserves `star`
+(`star_innerForm`), and positive when `φ` is a `⋆`-homomorphism (`innerForm_self_nonneg`).
+Compatibility with a right `A`-action is not established here. -/
 noncomputable def innerForm : E ⊗[ℂ] F →ₗ⋆[ℂ] E ⊗[ℂ] F →ₗ[ℂ] A :=
   TensorProduct.lift <| LinearMap.mk₂'ₛₗ (starRingEnd ℂ) (starRingEnd ℂ) (rightLift φ)
     (rightLift_add_left φ) (rightLift_smul_left φ) (rightLift_add_right φ)
@@ -112,6 +117,7 @@ theorem innerForm_sum_tmul_sum_tmul {m n : Type*} [Fintype m] [Fintype n] (x : m
   simp only [map_sum, LinearMap.sum_apply, innerForm_tmul_tmul]
   exact Finset.sum_comm
 
+variable [StarHomClass Φ B (AdjointableMap A F F)] in
 /-- Conjugate symmetry `star ⟨t, t'⟩ = ⟨t', t⟩`. -/
 @[simp] theorem star_innerForm (t t' : E ⊗[ℂ] F) : star (innerForm φ t t') = innerForm φ t' t := by
   induction t using TensorProduct.inductionOn with
@@ -122,6 +128,10 @@ theorem innerForm_sum_tmul_sum_tmul {m n : Type*} [Fintype m] [Fintype n] (x : m
     | tmul x' y' =>
       -- `← unop_star` turns `star (unop ⟨x, x'⟩)` back into `unop ⟨x', x⟩` via `star_inner`.
       simp [CStarModule.star_inner, AdjointableMap.inner_map_apply_left, ← unop_star]
+
+end LinearMapClass
+
+variable (φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F)
 
 variable [StarOrderedRing A] [StarOrderedRing B] in
 /-- Positivity of the interior tensor product form, deduced from Gram-matrix positivity
