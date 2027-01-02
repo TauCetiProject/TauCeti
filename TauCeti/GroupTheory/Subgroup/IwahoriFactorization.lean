@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Index
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.GroupTheory.Coset.Card
 import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.GroupTheory.Index.Pointwise
 
 /-!
 # Iwahori factorizations and positive elements
@@ -33,6 +34,8 @@ of conjugation on `N`, are in `TauCeti.Topology.Algebra.Group.IwahoriFactorizati
 * `Subgroup.positiveSubmonoid`: the submonoid of positive elements of `M`.
 * `Subgroup.positiveIndex`: the index character `a ↦ [K ∩ N : a (K ∩ N) a⁻¹]` of the positive
   elements.
+* `Subgroup.positiveIndexChar`: its restriction to a submonoid of positive elements, with values in
+  a semiring.
 
 ## Main results
 
@@ -61,8 +64,6 @@ of conjugation on `N`, are in `TauCeti.Topology.Algebra.Group.IwahoriFactorizati
   `Subgroup.HasIwahoriFactorization.relIndex_conjAct_mul_smul`: this index is multiplicative on the
   elements `g` with these properties that also conjugate `K ∩ N` into itself, as `φ(a)` does for
   `a` positive.
-* `Subgroup.relIndex_conjAct_mul_smul_of_le`: the index `[L : g L g⁻¹]` is multiplicative on the
-  elements `g` that conjugate a subgroup `L` into itself.
 * `Subgroup.HasIwahoriFactorization.positiveIndex_eq_relIndex`: the index character is the number of
   left cosets of `K` in `K φ(a) K` if `a⁻¹` conjugates `N` and `K_M` into themselves.
 
@@ -392,16 +393,6 @@ theorem subset_mul_conjAct_mul_smul {g g' : G}
   · have hx' : x = g * (n' * y) * g⁻¹ := by simp [show n' * y = _ from hxy, mul_assoc]
     simp [hx', mul_assoc]
 
-/-- **Multiplicativity of the index.** If conjugation by `g` and by `g'` maps the subgroup `L` into
-itself, then `[L : g g' L (g g')⁻¹] = [L : g L g⁻¹] [L : g' L g'⁻¹]`. -/
-theorem relIndex_conjAct_mul_smul_of_le {L : Subgroup G} {g g' : G}
-    (hg : ConjAct.toConjAct g • L ≤ L) (hg' : ConjAct.toConjAct g' • L ≤ L) :
-    (ConjAct.toConjAct (g * g') • L).relIndex L =
-      (ConjAct.toConjAct g • L).relIndex L * (ConjAct.toConjAct g' • L).relIndex L := by
-  rw [ConjAct.toConjAct_mul, mul_smul,
-    ← relIndex_mul_relIndex _ _ _ (pointwise_smul_le_pointwise_smul_iff.2 hg') hg,
-    relIndex_pointwise_smul, mul_comm]
-
 /-- **Multiplicativity of the index.** Let `K ⊆ (K ∩ N) (g K g⁻¹)`, and let conjugation by `g` map
 `K ∩ N` into itself and conjugation by `g⁻¹` map `N` into itself, and let the same hold for `g'`.
 Then `[K : K ∩ g g' K (g g')⁻¹] = [K : K ∩ g K g⁻¹] [K : K ∩ g' K g'⁻¹]`. -/
@@ -415,8 +406,8 @@ theorem relIndex_conjAct_mul_smul_eq_of_subset_mul {g g' : G}
   have hN (n : G) (hn : n ∈ N) : (g * g')⁻¹ * n * (g * g') ∈ N := by
     simpa only [mul_inv_rev, mul_assoc] using hgN' _ (hgN n hn)
   rw [relIndex_conjAct_smul_eq_of_subset_mul (subset_mul_conjAct_mul_smul hg hgK hg') hN,
-    relIndex_conjAct_mul_smul_of_le hgK hgK', relIndex_conjAct_smul_eq_of_subset_mul hg hgN,
-    relIndex_conjAct_smul_eq_of_subset_mul hg' hgN']
+    ConjAct.toConjAct_mul, relIndex_mul_smul_of_le hgK hgK',
+    relIndex_conjAct_smul_eq_of_subset_mul hg hgN, relIndex_conjAct_smul_eq_of_subset_mul hg' hgN']
 
 /-- **The index is multiplicative on positive elements.** If `K` has an Iwahori factorization, then
 `[K : K ∩ ab K (ab)⁻¹] = [K : K ∩ a K a⁻¹] [K : K ∩ b K b⁻¹]` for positive elements `a` and `b`
@@ -441,8 +432,8 @@ noncomputable def positiveIndex : K.positiveSubmonoid N N' φ →* ℕ where
   toFun a := (ConjAct.toConjAct (φ a) • (K ⊓ N)).relIndex (K ⊓ N)
   map_one' := by simp
   map_mul' a b := by
-    rw [Submonoid.coe_mul, map_mul]
-    exact relIndex_conjAct_mul_smul_of_le (conjAct_smul_inf_le_of_mem_positiveSubmonoid a.property)
+    rw [Submonoid.coe_mul, map_mul, ConjAct.toConjAct_mul]
+    exact relIndex_mul_smul_of_le (conjAct_smul_inf_le_of_mem_positiveSubmonoid a.property)
       (conjAct_smul_inf_le_of_mem_positiveSubmonoid b.property)
 
 /-- The defining formula of the index character. -/
@@ -467,5 +458,35 @@ theorem HasIwahoriFactorization.positiveIndex_eq_relIndex (h : K.HasIwahoriFacto
     K.positiveIndex N N' φ a = (ConjAct.toConjAct (φ a) • K).relIndex K := by
   rw [positiveIndex_apply,
     relIndex_conjAct_smul_eq_of_subset_mul (h.subset_mul_conjAct_smul a.property haK) haN]
+
+section PositiveIndexChar
+
+variable {Δ : Submonoid M} {A : Type*} [NonAssocSemiring A]
+
+variable (K N N' φ A) in
+/-- **The index character** `a ↦ [K ∩ N : a (K ∩ N) a⁻¹]` of a submonoid `Δ` of positive elements of
+`M`, with values in `A`. -/
+noncomputable def positiveIndexChar (hΔ : Δ ≤ K.positiveSubmonoid N N' φ) : Δ →* A :=
+  (Nat.castRingHom A : ℕ →* A).comp ((K.positiveIndex N N' φ).comp (Submonoid.inclusion hΔ))
+
+/-- The index character of `Δ` is the restriction of `Subgroup.positiveIndex`. -/
+theorem positiveIndexChar_apply (hΔ : Δ ≤ K.positiveSubmonoid N N' φ) (a : Δ) :
+    K.positiveIndexChar N N' φ A hΔ a = K.positiveIndex N N' φ ⟨a, hΔ a.property⟩ :=
+  (rfl)
+
+/-- The index character of `Δ` is trivial on the elements of `K_M` that normalize `N`. -/
+theorem positiveIndexChar_eq_one (hΔ : Δ ≤ K.positiveSubmonoid N N' φ) {a : Δ}
+    (ha : (a : M) ∈ K.comap φ) (haN : φ a ∈ normalizer (N : Set G)) :
+    K.positiveIndexChar N N' φ A hΔ a = 1 := by
+  rw [positiveIndexChar_apply, positiveIndex_eq_one ha haN, Nat.cast_one]
+
+/-- A left inverse of the value of the index character at an element of `K_M` that normalizes `N` is
+equal to `1`. -/
+theorem eq_one_of_mul_positiveIndexChar (hΔ : Δ ≤ K.positiveSubmonoid N N' φ) {a : Δ}
+    (ha : (a : M) ∈ K.comap φ) (haN : φ a ∈ normalizer (N : Set G)) {x : A}
+    (hx : x * K.positiveIndexChar N N' φ A hΔ a = 1) : x = 1 := by
+  rwa [positiveIndexChar_eq_one hΔ ha haN, mul_one] at hx
+
+end PositiveIndexChar
 
 end Subgroup

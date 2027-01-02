@@ -164,17 +164,6 @@ section Modulus
 
 variable [SeparatelyContinuousMul G] [NonarchimedeanGroup N] [WeaklyLocallyCompactSpace N]
 
-/-- **The index of a conjugate in `N` is the inverse of the modulus**: if `L` is a compact open
-subgroup of `N`, and `g` normalizes `N` and conjugates `L` into itself, then
-`mod_N(g) [L : g L g⁻¹] = 1`. -/
-theorem conjModulus_mul_relIndex_conjAct_smul {L : Subgroup G} (hLN : L ≤ N)
-    (hLo : IsOpen (L.subgroupOf N : Set N)) (hLc : IsCompact (L : Set G)) {g : G}
-    (hg : ConjAct.toConjAct g • L ≤ L) (hgN : g ∈ normalizer (N : Set G)) :
-    N.conjModulus ⟨g, hgN⟩ * (ConjAct.toConjAct g • L).relIndex L = 1 := by
-  rw [mul_eq_one_iff_inv_eq₀ (N.conjModulus_apply_pos ⟨g, hgN⟩).ne',
-    conjModulus_apply_eq_indexRatio ⟨g, hgN⟩ hLN hLo hLc, ← conjAct_smul_eq_map,
-    inv_indexRatio, indexRatio_eq_relIndex_of_le hg]
-
 /-- **The index character is the inverse of the modulus**: if `K ∩ N` is compact and open in `N`,
 then `mod_N(φ a) [K ∩ N : a (K ∩ N) a⁻¹] = 1` for every positive `a` such that `φ a` normalizes
 `N`. -/
@@ -182,9 +171,10 @@ theorem conjModulus_mul_positiveIndex (hKo : IsOpen ((K ⊓ N).subgroupOf N : Se
     (hKc : IsCompact ((K ⊓ N : Subgroup G) : Set G)) (a : K.positiveSubmonoid N N' φ)
     (haN : φ a ∈ normalizer (N : Set G)) :
     N.conjModulus ⟨φ a, haN⟩ * K.positiveIndex N N' φ a = 1 := by
-  rw [positiveIndex_apply]
-  exact conjModulus_mul_relIndex_conjAct_smul inf_le_right hKo hKc
-    (conjAct_smul_inf_le_of_mem_positiveSubmonoid a.property) haN
+  have ha := conjAct_smul_inf_le_of_mem_positiveSubmonoid a.property
+  rw [conjAct_smul_eq_map] at ha
+  rw [positiveIndex_apply, conjAct_smul_eq_map]
+  exact conjModulus_mul_relIndex_eq_one ⟨φ a, haN⟩ inf_le_right hKo hKc ha
 
 /-- The coefficient form of `Subgroup.conjModulus_mul_positiveIndex`: if the modulus of conjugation
 on `N` takes values in the powers of `q` on a subgroup `P` that contains `φ a`, and `u` is a unit of
@@ -207,7 +197,8 @@ theorem conjModulus_mul_relIndex_eq_one_of_subset_mul {g : G}
     (hgK : ConjAct.toConjAct g • (K ⊓ N) ≤ K ⊓ N) (hgN : g ∈ normalizer (N : Set G)) :
     N.conjModulus ⟨g, hgN⟩ * (ConjAct.toConjAct g • K).relIndex K = 1 := by
   rw [relIndex_conjAct_smul_eq_of_subset_mul hg fun n hn ↦ (mem_normalizer_iff''.1 hgN n).1 hn]
-  exact conjModulus_mul_relIndex_conjAct_smul inf_le_right hKo hKc hgK hgN
+  rw [conjAct_smul_eq_map] at hgK ⊢
+  exact conjModulus_mul_relIndex_eq_one ⟨g, hgN⟩ inf_le_right hKo hKc hgK
 
 /-- The coefficient form of `Subgroup.conjModulus_mul_relIndex_eq_one_of_subset_mul`, under the same
 hypotheses on `K`, `N` and `g`: if the modulus of conjugation on `N` takes values in the powers of

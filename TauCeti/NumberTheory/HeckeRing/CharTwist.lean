@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Hom
 public import TauCeti.NumberTheory.HeckeRing.Algebra
-import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.NumberTheory.HeckeRing.LinearExtension
 
 /-!
@@ -45,35 +45,23 @@ namespace HeckeCosetModule
 variable {G R : Type*} [Group G] [CommSemiring R] {Δ : Submonoid G} {H : Subgroup G}
   [IsHeckeTriple Δ H H]
 
-omit [IsHeckeTriple Δ H H] in
-/-- A character of `Δ` that is trivial on `H ≤ Δ` is constant on the double cosets of `H`. -/
-theorem _root_.HeckeCoset.map_eq_of_mk_eq (hH : H.toSubmonoid ≤ Δ) {A : Type*} [MulOneClass A]
-    {χ : Δ →* A} (hχ : ∀ g : Δ, (g : G) ∈ H → χ g = 1) {g g' : Δ}
-    (h : HeckeCoset.mk H H g = HeckeCoset.mk H H g') : χ g = χ g' := by
-  obtain ⟨k, hk, l, hl, hg⟩ := mem_doubleCoset.1
-    (HeckeCoset.eq_iff.1 h ▸ mem_doubleCoset_self H H (g : G))
-  rw [show g = ⟨k, hH hk⟩ * g' * ⟨l, hH hl⟩ from Subtype.ext hg, map_mul, map_mul,
-    hχ ⟨k, _⟩ hk, hχ ⟨l, _⟩ hl, _root_.one_mul, _root_.mul_one]
-
 /-- The twist by a character as a linear map. -/
 private noncomputable def charTwistLinearMap (χ : Δ →* R) : 𝕋 Δ H R →ₗ[R] 𝕋 Δ H R :=
-  Finsupp.linearCombination R fun D ↦ single R D (χ D.rep)
+  -- `𝕋 Δ H R` is a type synonym for the finitely supported functions on the double cosets.
+  Finsupp.linearCombination R fun D : HeckeCoset Δ H H ↦ Finsupp.single D (χ D.rep)
+
+omit [IsHeckeTriple Δ H H] in
+private theorem charTwistLinearMap_apply (χ : Δ →* R) (f : 𝕋 Δ H R) (D : HeckeCoset Δ H H) :
+    charTwistLinearMap χ f D = χ D.rep * f D :=
+  (Finsupp.linearCombination_single_apply_eq_mul _ f D).trans (_root_.mul_comm _ _)
 
 omit [IsHeckeTriple Δ H H] in
 private theorem charTwistLinearMap_single (χ : Δ →* R) (D : HeckeCoset Δ H H) (r : R) :
     charTwistLinearMap χ (single R D r) = single R D (χ D.rep * r) := by
-  rw [single_eq_finsuppSingle R D r]
-  refine (Finsupp.linearCombination_single R (v := fun D ↦ single R D (χ D.rep)) r D).trans ?_
-  rw [← smul_single_one R D (χ D.rep), smul_smul, smul_single_one, _root_.mul_comm]
-
-omit [IsHeckeTriple Δ H H] in
-private theorem charTwistLinearMap_apply (χ : Δ →* R) (f : 𝕋 Δ H R) (D : HeckeCoset Δ H H) :
-    charTwistLinearMap χ f D = χ D.rep * f D := by
   classical
-  induction f using HeckeCosetModule.induction_linear with
-  | h0 => simp
-  | hadd f f' hf hf' => simp [hf, hf', _root_.mul_add]
-  | hsingle E r => simp +contextual [charTwistLinearMap_single, single_apply]
+  ext E
+  rw [charTwistLinearMap_apply, single_apply, single_apply]
+  split_ifs with h <;> simp [h]
 
 private theorem charTwistLinearMap_mul {χ : Δ →* R} (hχ : ∀ g : Δ, (g : G) ∈ H → χ g = 1)
     (f f' : 𝕋 Δ H R) :
@@ -97,7 +85,7 @@ private theorem charTwistLinearMap_mul {χ : Δ →* R} (hχ : ∀ g : Δ, (g : 
     Submonoid.mem_of_mem_doubleCoset (IsHeckeTriple.left_le H) (IsHeckeTriple.left_le H)
       E.rep.property (E.toSet_eq_doubleCoset_rep ▸ hx)
   have hχ' {E : HeckeCoset Δ H H} {x : G} (hx : x ∈ E.toSet) : χ ⟨x, hΔ hx⟩ = χ E.rep :=
-    HeckeCoset.map_eq_of_mk_eq (IsHeckeTriple.left_le H) hχ
+    HeckeCoset.map_eq_of_mk_eq (IsHeckeTriple.left_le H) (IsHeckeTriple.left_le H) hχ hχ
       ((HeckeCoset.mem_toSet_iff.1 hx).trans E.mk_rep.symm)
   rw [← hχ' hx₁, ← hχ' hx₂, ← map_mul, show D.rep = ⟨x₁, hΔ hx₁⟩ * ⟨x₂, hΔ hx₂⟩ from
     Subtype.ext hx.symm]
@@ -126,7 +114,8 @@ theorem charTwist_apply (f : 𝕋 Δ H R) (D : HeckeCoset Δ H H) :
 theorem charTwist_apply_mk (f : 𝕋 Δ H R) (g : Δ) :
     charTwist χ hχ f (HeckeCoset.mk H H g) = χ g * f (HeckeCoset.mk H H g) := by
   rw [charTwist_apply,
-    HeckeCoset.map_eq_of_mk_eq (IsHeckeTriple.left_le H) hχ (HeckeCoset.mk_rep (.mk H H g))]
+    HeckeCoset.map_eq_of_mk_eq (IsHeckeTriple.left_le H) (IsHeckeTriple.left_le H) hχ hχ
+      (HeckeCoset.mk_rep (.mk H H g))]
 
 /-- The twist by `χ` multiplies the basis element of the double coset `D` by the value of `χ` at the
 chosen representative of `D`. -/
@@ -140,7 +129,8 @@ theorem charTwist_single_mk (g : Δ) (r : R) :
     charTwist χ hχ (single R (HeckeCoset.mk H H g) r) =
       single R (HeckeCoset.mk H H g) (χ g * r) := by
   rw [charTwist_single,
-    HeckeCoset.map_eq_of_mk_eq (IsHeckeTriple.left_le H) hχ (HeckeCoset.mk_rep (.mk H H g))]
+    HeckeCoset.map_eq_of_mk_eq (IsHeckeTriple.left_le H) (IsHeckeTriple.left_le H) hχ hχ
+      (HeckeCoset.mk_rep (.mk H H g))]
 
 /-- The twist by the trivial character is the identity. -/
 @[simp]
@@ -155,13 +145,9 @@ theorem charTwist_charTwist (f : 𝕋 Δ H R) :
 
 /-- **The twist by a character with values in the units is bijective.** -/
 theorem charTwist_bijective (h : ∀ g, IsUnit (χ g)) : Function.Bijective (charTwist χ hχ) := by
-  -- the twist by the inverse character is an inverse
-  let ψ : Δ →* R := (Units.coeHom R).comp (IsUnit.liftRight χ h)⁻¹
-  have h₁ : χ * ψ = 1 := MonoidHom.ext fun g ↦ by simp [ψ]
-  have h₂ : ψ * χ = 1 := MonoidHom.ext fun g ↦ by simp [ψ]
-  have hψ (g : Δ) (hg : (g : G) ∈ H) : ψ g = 1 := by simpa [hχ g hg] using DFunLike.congr_fun h₁ g
-  refine Function.bijective_iff_has_inverse.2 ⟨charTwist ψ hψ, fun f ↦ ?_, fun f ↦ ?_⟩ <;>
-    simp [charTwist_charTwist, h₁, h₂]
+  rw [← AlgHom.coe_toLinearMap, charTwist, AlgHom.toLinearMap_ofLinearMap]
+  exact ⟨Finsupp.linearCombination_single_injective fun D ↦ (h D.rep).isRegular.right,
+    fun f ↦ Finsupp.mem_range_linearCombination_single_iff.2 fun D ↦ (h D.rep).dvd⟩
 
 end
 

@@ -194,6 +194,16 @@ identified through elements of `H₁` and `H₂` that need not lie in `Δ`. Use
 lemma eq_iff {g h : Δ} : mk H₁ H₂ g = mk H₁ H₂ h ↔ doubleCoset (g : G) H₁ H₂ =
     doubleCoset (h : G) H₁ H₂ := Quotient.eq
 
+/-- A homomorphism on `Δ` that is trivial on `H₁ ≤ Δ` and on `H₂ ≤ Δ` takes the same value at two
+elements with the same double coset. -/
+theorem map_eq_of_mk_eq (h₁ : H₁.toSubmonoid ≤ Δ) (h₂ : H₂.toSubmonoid ≤ Δ) {A : Type*}
+    [MulOneClass A] {χ : Δ →* A} (hχ₁ : ∀ g : Δ, (g : G) ∈ H₁ → χ g = 1)
+    (hχ₂ : ∀ g : Δ, (g : G) ∈ H₂ → χ g = 1) {g g' : Δ} (h : mk H₁ H₂ g = mk H₁ H₂ g') :
+    χ g = χ g' := by
+  obtain ⟨k, hk, l, hl, hg⟩ := mem_doubleCoset.1 (eq_iff.1 h ▸ mem_doubleCoset_self H₁ H₂ (g : G))
+  rw [show g = ⟨k, h₁ hk⟩ * g' * ⟨l, h₂ hl⟩ from Subtype.ext hg, map_mul, map_mul,
+    hχ₁ ⟨k, _⟩ hk, hχ₂ ⟨l, _⟩ hl, _root_.one_mul, _root_.mul_one]
+
 /-- The underlying set of the double coset of `g` is `H₁gH₂`.
 
 For an arbitrary double coset, rather than an explicit `mk H₁ H₂ g`, use
