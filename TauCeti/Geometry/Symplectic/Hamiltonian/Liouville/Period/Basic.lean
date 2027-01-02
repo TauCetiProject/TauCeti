@@ -84,27 +84,27 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   {ι : Type*} [Fintype ι] {F : M → ι → ℝ} (hF : ContMDiff I 𝓘(ℝ, ι → ℝ) ∞ F)
   (hcomm : ∀ i j x, σ.poissonBracket (F · i) (F · j) x = 0)
   (hc : ∀ i, IsCompleteVectorField (σ.hamiltonianVectorField (F · i)))
-  {x : M} {t : Set (ι → ℝ)} {s : (ι → ℝ) → M}
+  {x : M} {c₀ : ι → ℝ} {t : Set (ι → ℝ)} {s : (ι → ℝ) → M}
 
 include hσ hF hcomm hc
 
 /-- **The stabilizers along a section are uniformly discrete.** Let `s` be a smooth local section
-of `F` through a point `x`, defined on an open set `t`. For `(c, v)` near `(F x, 0)`, a
-period `v` of `s c` is zero. -/
+of `F`, defined on an open set `t`, and let `c₀ ∈ t`. For `(c, v)` near `(c₀, 0)`, a period `v` of
+`s c` is zero. -/
 theorem eventually_eq_zero_of_mem_hamiltonianFlowStabilizer_section
-    (ht : IsOpen t) (hxt : F x ∈ t) (hsx : s (F x) = x)
-    (hs : ContMDiffOn 𝓘(ℝ, ι → ℝ) I ∞ s t) (hFs : ∀ c ∈ t, F (s c) = c) :
-    ∀ᶠ q : (ι → ℝ) × (ι → ℝ) in 𝓝 (F x, 0),
+    (ht : IsOpen t) (hc₀ : c₀ ∈ t) (hs : ContMDiffOn 𝓘(ℝ, ι → ℝ) I ∞ s t)
+    (hFs : ∀ c ∈ t, F (s c) = c) :
+    ∀ᶠ q : (ι → ℝ) × (ι → ℝ) in 𝓝 (c₀, 0),
       q.2 ∈ hσ.hamiltonianFlowStabilizer hF hcomm hc (s q.1) → q.2 = 0 := by
-  -- The sweep `(v, c) ↦ v • s c` has injective derivative at `(0, F x)`, so it is injective on a
-  -- neighbourhood `W`; `(v, c)` and `(0, c)` lie in `W` for `(c, v)` near `(F x, 0)`.
-  have hmem : univ ×ˢ t ∈ 𝓝 ((0 : ι → ℝ), F x) := prod_mem_nhds univ_mem (ht.mem_nhds hxt)
+  -- The sweep `(v, c) ↦ v • s c` has injective derivative at `(0, c₀)`, so it is injective on a
+  -- neighbourhood `W`; `(v, c)` and `(0, c)` lie in `W` for `(c, v)` near `(c₀, 0)`.
+  have hmem : univ ×ˢ t ∈ 𝓝 ((0 : ι → ℝ), c₀) := prod_mem_nhds univ_mem (ht.mem_nhds hc₀)
   obtain ⟨W, hW, hinj⟩ := ContMDiffAt.exists_mem_nhds_injOn
     ((hσ.contMDiffOn_hamiltonianFlowAction_section hF hcomm hc hs).contMDiffAt hmem) (by simp)
-    (hσ.injective_mfderiv_hamiltonianFlowAction_section hF hcomm hc ht hxt hsx hs hFs)
-  have h₁ : ∀ᶠ q : (ι → ℝ) × (ι → ℝ) in 𝓝 (F x, 0), (q.2, q.1) ∈ W :=
+    (hσ.injective_mfderiv_hamiltonianFlowAction_section hF hcomm hc ht hc₀ hs hFs)
+  have h₁ : ∀ᶠ q : (ι → ℝ) × (ι → ℝ) in 𝓝 (c₀, 0), (q.2, q.1) ∈ W :=
     continuous_swap.continuousAt.preimage_mem_nhds hW
-  have h₂ : ∀ᶠ q : (ι → ℝ) × (ι → ℝ) in 𝓝 (F x, 0), ((0 : ι → ℝ), q.1) ∈ W :=
+  have h₂ : ∀ᶠ q : (ι → ℝ) × (ι → ℝ) in 𝓝 (c₀, 0), ((0 : ι → ℝ), q.1) ∈ W :=
     (continuous_const.prodMk continuous_fst).continuousAt.preimage_mem_nhds hW
   filter_upwards [h₁, h₂] with ⟨c, v⟩ h₁ h₂ hv
   refine (Prod.ext_iff.1 (hinj h₁ h₂ ?_)).1
@@ -127,10 +127,8 @@ theorem ker_eq_ker_of_mem_hamiltonianFlowStabilizer_section {U : TopologicalSpac
     refine ⟨isClosed_eq (hcont l) continuous_const, isOpen_iff_mem_nhds.2 fun c₀ hc₀ ↦ ?_⟩
     rw [Set.mem_ofPred_eq] at hc₀
     -- The periods of the points `s c` near `s c₀` that are close to `0` are zero.
-    have hFc₀ : F (s c₀) = c₀ := hFs c₀ c₀.property
     have h := hσ.eventually_eq_zero_of_mem_hamiltonianFlowStabilizer_section hF hcomm hc
-      U.isOpen (hFc₀.symm ▸ c₀.property) (congrArg s hFc₀) hs hFs
-    rw [hFc₀] at h
+      U.isOpen c₀.property hs hFs
     filter_upwards [(continuous_subtypeVal.prodMk (hcont l)).tendsto' c₀ ((c₀ : ι → ℝ), 0)
       (by rw [hc₀]) |>.eventually h] with c h
     exact h (hper c l)
@@ -142,24 +140,23 @@ theorem ker_eq_ker_of_mem_hamiltonianFlowStabilizer_section {U : TopologicalSpac
     exact LinearMap.mem_ker.2 h
   exact le_antisymm (hle c c') (hle c' c)
 
-/-- **Continuations of a period are locally unique.** Let `s` be a smooth local section of `F`
-through a point `x`, defined on an open set `t`. Two functions `p` and `p'`, continuous at
-`F x` and equal there, such that `p c` and `p' c` are periods of `s c` for `c` near `F x`, agree
-near `F x`. -/
+/-- **Continuations of a period are locally unique.** Let `s` be a smooth local section of `F`,
+defined on an open set `t`, and let `c₀ ∈ t`. Two functions `p` and `p'`, continuous at `c₀` and
+equal there, such that `p c` and `p' c` are periods of `s c` for `c` near `c₀`, agree near `c₀`. -/
 theorem eventuallyEq_of_mem_hamiltonianFlowStabilizer_section
-    (ht : IsOpen t) (hxt : F x ∈ t) (hsx : s (F x) = x)
-    (hs : ContMDiffOn 𝓘(ℝ, ι → ℝ) I ∞ s t) (hFs : ∀ c ∈ t, F (s c) = c)
-    {p p' : (ι → ℝ) → ι → ℝ} (hp : ContinuousAt p (F x)) (hp' : ContinuousAt p' (F x))
-    (hpp' : p (F x) = p' (F x))
-    (hps : ∀ᶠ c in 𝓝 (F x), p c ∈ hσ.hamiltonianFlowStabilizer hF hcomm hc (s c))
-    (hps' : ∀ᶠ c in 𝓝 (F x), p' c ∈ hσ.hamiltonianFlowStabilizer hF hcomm hc (s c)) :
-    p =ᶠ[𝓝 (F x)] p' := by
-  have hd : Tendsto (fun c ↦ (c, p c - p' c)) (𝓝 (F x)) (𝓝 (F x, 0)) := by
+    (ht : IsOpen t) (hc₀ : c₀ ∈ t) (hs : ContMDiffOn 𝓘(ℝ, ι → ℝ) I ∞ s t)
+    (hFs : ∀ c ∈ t, F (s c) = c)
+    {p p' : (ι → ℝ) → ι → ℝ} (hp : ContinuousAt p c₀) (hp' : ContinuousAt p' c₀)
+    (hpp' : p c₀ = p' c₀)
+    (hps : ∀ᶠ c in 𝓝 c₀, p c ∈ hσ.hamiltonianFlowStabilizer hF hcomm hc (s c))
+    (hps' : ∀ᶠ c in 𝓝 c₀, p' c ∈ hσ.hamiltonianFlowStabilizer hF hcomm hc (s c)) :
+    p =ᶠ[𝓝 c₀] p' := by
+  have hd : Tendsto (fun c ↦ (c, p c - p' c)) (𝓝 c₀) (𝓝 (c₀, 0)) := by
     have h := hp.tendsto.sub hp'.tendsto
     rw [hpp', sub_self] at h
     exact tendsto_id.prodMk_nhds h
   filter_upwards [hd.eventually (hσ.eventually_eq_zero_of_mem_hamiltonianFlowStabilizer_section
-    hF hcomm hc ht hxt hsx hs hFs), hps, hps'] with c hc hpc hpc'
+    hF hcomm hc ht hc₀ hs hFs), hps, hps'] with c hc hpc hpc'
   exact sub_eq_zero.1 (hc (sub_mem hpc hpc'))
 
 /-- The local step of the proof of `exists_hamiltonianFlowStabilizer_section_eq_closure`: let the
@@ -192,7 +189,7 @@ private theorem eventually_exists_intCast_of_sum_smul_mem
         (𝓝 (F x, fun i ↦ (n i : ℝ))) (𝓝 (F x, 0)) := by
       simpa using (continuousAt_fst.prodMk (hT fun i ↦ (n i : ℝ))).tendsto
     filter_upwards [hd.eventually (hσ.eventually_eq_zero_of_mem_hamiltonianFlowStabilizer_section
-      hF hcomm hc ht hxt hsx hs hFs), continuousAt_fst.tendsto.eventually hp,
+      hF hcomm hc ht hxt hs hFs), continuousAt_fst.tendsto.eventually hp,
       continuousAt_fst.tendsto.eventually hli] with z hz hpz hliz hmem
     have hsub : ∑ i, (z.2 i - n i) • p i z.1 ∈ Λ (s z.1) := by
       simp_rw [sub_smul, Finset.sum_sub_distrib]
@@ -239,8 +236,8 @@ theorem exists_contDiffAt_mem_hamiltonianFlowStabilizer_section
     (hv₀ : v₀ ∈ hσ.hamiltonianFlowStabilizer hF hcomm hc x) :
     ∃ p : (ι → ℝ) → ι → ℝ, p (F x) = v₀ ∧ ∀ᶠ c in 𝓝 (F x),
       ContDiffAt ℝ ∞ p c ∧ p c ∈ hσ.hamiltonianFlowStabilizer hF hcomm hc (s c) := by
-  have hL := hσ.isLocalDiffeomorphAt_hamiltonianFlowAction_section hF hcomm hc hdim ht hxt hsx
-    hs hFs
+  have hL := hσ.isLocalDiffeomorphAt_hamiltonianFlowAction_section hF hcomm hc hdim ht hxt hs
+    hFs
   set P : (ι → ℝ) × (ι → ℝ) → M :=
     fun p ↦ (hσ.hamiltonianFlowAction hF hcomm hc p.1).toMul (s p.2) with hP
   set g := hL.localInverse
