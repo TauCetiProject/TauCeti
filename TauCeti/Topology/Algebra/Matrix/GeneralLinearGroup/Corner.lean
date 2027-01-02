@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.IsOpenUnits
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Corner
 import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
 # Continuity of corner matrices
@@ -18,12 +20,15 @@ Over a topological ring, the invertible left corner matrix `TauCeti.leftCornerGL
 corner matrices are the invertible matrices whose last row is the last standard row, so over a
 Hausdorff ring `(a, y) ↦ L(a, y)` is a closed embedding
 (`TauCeti.isClosedEmbedding_uncurry_leftCornerGL`). In particular a compact set of corner matrices
-has compactly many blocks.
+has compactly many blocks. When the square matrices have open units, every invertible matrix whose
+last row is close to that of `g₀` has the form `L(a, y) g₀ k` with `k` close to `1`
+(`TauCeti.eventually_exists_eq_leftCornerGL_mul`).
 -/
 
 public section
 
 open Matrix
+open scoped Topology
 
 variable {R : Type*} [Ring R] [TopologicalSpace R] [IsTopologicalRing R] {n : ℕ}
 
@@ -86,5 +91,20 @@ theorem isClosedEmbedding_uncurry_leftCornerGL [T1Space R] :
     rw [h]
     exact isClosed_iInter fun j ↦
       isClosed_singleton.preimage (Units.continuous_val.matrix_elem _ _)
+
+/-- **Matrices with nearby last row.** Let the square matrices over `R` have open units, and let `K`
+be a neighbourhood of `1`. If the last row of `g` is close to that of `g₀`, then `g = L(a, y) g₀ k`
+for a left corner matrix `L(a, y)` and some `k ∈ K`. -/
+theorem eventually_exists_eq_leftCornerGL_mul
+    [IsOpenUnits (Matrix (Fin (n + 1)) (Fin (n + 1)) R)] (g₀ : GL (Fin (n + 1)) R)
+    {K : Set (GL (Fin (n + 1)) R)} (hK : K ∈ 𝓝 1) :
+    ∀ᶠ ξ in 𝓝 (g₀.val.row (Fin.last n)), ∀ g : GL (Fin (n + 1)) R, g.val.row (Fin.last n) = ξ →
+      ∃ a y, ∃ k ∈ K, g = leftCornerGL a y * g₀ * k := by
+  have hg₀ : (g₀ * ·) '' K ∈ 𝓝 g₀ := by
+    simpa using (isOpenMap_mul_left g₀).image_mem_nhds hK
+  filter_upwards [(GeneralLinearGroup.isOpenMap_row (Fin.last n)).image_mem_nhds hg₀]
+  rintro _ ⟨_, ⟨k, hk, rfl⟩, rfl⟩ g hg
+  obtain ⟨⟨a, y⟩, h⟩ := mul_inv_mem_range_uncurry_leftCornerGL_iff.2 (congrFun hg.symm)
+  exact ⟨a, y, k, hk, by rw [mul_assoc]; exact eq_mul_of_mul_inv_eq h.symm⟩
 
 end TauCeti

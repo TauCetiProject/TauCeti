@@ -128,16 +128,12 @@ theorem blockEmbedding_of_last_eq_zero (h : m + (j + 1) ≤ n) (g : GL (Fin m) R
     blockEmbedding h g x =
       blockEmbedding (Nat.le_of_succ_le h) g (x.submatrix Fin.castSucc id) := by
   ext a b
-  rw [coe_blockEmbedding_apply, coe_blockEmbedding_apply]
-  split_ifs with hb ha h₁ h₂ h₂
-  · rfl
-  · rw [submatrix_apply, Fin.castSucc_mk, id]
-  · have ha' : (⟨(a : ℕ) - m, by omega⟩ : Fin (j + 1)) = Fin.last j :=
-      Fin.ext (by simp only [Fin.val_last]; omega)
-    rw [ha', hx, Pi.zero_apply]
-  · omega
-  · rfl
-  · rfl
+  have hlast (ha : ¬ (a : ℕ) < m + j) (ha' : (a : ℕ) < m + (j + 1)) :
+      x ⟨a - m, by omega⟩ = 0 := by
+    rw [← hx]
+    exact congrArg x (Fin.ext (by simp only [Fin.val_last]; omega))
+  simp only [coe_blockEmbedding_apply, submatrix_apply, Fin.castSucc_mk, id]
+  split_ifs <;> first | rfl | omega | simp [*]
 
 /-- The row of `[[g, 0, 0], [x, I_j, 0], [0, 0, I]]` through the `i`-th row of `x` starts with that
 row. -/

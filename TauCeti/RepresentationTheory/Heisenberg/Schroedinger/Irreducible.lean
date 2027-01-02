@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Basic
-import Mathlib.RingTheory.Adjoin.Basic
 import Mathlib.Topology.Connected.Separation
 import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 import TauCeti.RepresentationTheory.Subrepresentation

@@ -20,7 +20,7 @@ import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RepresentationTheory.Whittaker.Kirillov
 import TauCeti.Topology.Algebra.AddChar
 import TauCeti.Topology.Algebra.GroupAction.CommutingAction
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Corner
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Stable
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 import TauCeti.Topology.Instances.Matrix
@@ -157,8 +157,7 @@ private theorem exists_whittakerMap_blockEmbedding_succ_eq [IsSmooth ρ]
   have hU : {y | ρ (blockEmbedding h.le 1 (E y)) u = u} ∈ 𝓝 (0 : Fin (m + 1) → F) :=
     ((IsSmooth.isOpen_stabilizer (ρ := ρ) u).preimage ((continuous_blockEmbedding h.le).comp
       (continuous_const.prodMk hE))).mem_nhds (by
-        simp [E, show updateRow (0 : Matrix _ _ F) (Fin.last j) (0 : Fin (m + 1) → F) = 0 from
-          updateRow_eq_self 0 (Fin.last j)])
+        simp [E])
   obtain ⟨K, hK, hK0⟩ := exists_compact_mem_nhds (0 : Fin (m + 1) → F)
   obtain ⟨d, hd, hd0, hdU⟩ := isTopologicalBasis_isClopen.mem_nhds_iff.1 (Filter.inter_mem hU hK0)
   have hr : Continuous fun (z : Fin (m + 1 + j + 1) → F) (b : Fin (m + 1)) ↦
@@ -312,14 +311,6 @@ private theorem leftCornerGL_mul_mem_mul {a : GL (Fin n) F}
   simp only [← leftCornerGL_zero, ← mul_assoc, leftCornerGL_mul_leftCornerGL, mulVec_zero,
     zero_add, map_eq_unitsMap, RingHom.toMonoidHom_eq_coe]
 
-/-- `|det g| = 1` on `N GLₙ(𝒪)`. -/
-private theorem absDet_eq_one_of_mem_mul {g : GL (Fin n) F}
-    (hg : g ∈ (upperUnitriangularGroup (Fin n) F : Set (GL (Fin n) F)) *
-      integralGL 𝒪[F] F (Fin n)) : absDet g = 1 := by
-  obtain ⟨u, hu, k, hk, rfl⟩ := hg
-  rw [map_mul, absDet_eq_one_of_mem_integralGL hk, mul_one]
-  exact absDet_coe_upperUnitriangularGroup ⟨u, hu⟩
-
 /-- A power of `|det g|` can be dropped from a product with a number that vanishes outside a subset
 `T` of `N GLₙ(𝒪)`. -/
 private theorem absDet_cpow_mul_eq {T : Set (GL (Fin n) F)}
@@ -365,11 +356,14 @@ theorem exists_forall_unequalRankIntegral_eq_one [Module ℂ V']
   have hW'l := isLocallyConstant_whittakerMap ℓ' v'
   obtain ⟨w, T, hT1, hT, hw⟩ :=
     exists_whittakerMap_stabilizeGL_mul_eq_indicator hm hψ' hℓ hW' hW'l (by simp [hv'])
+  let f (g : GL (Fin (m + 1)) F) : ℂ :=
+    (whittakerMap ℓ w).val (stabilizeGL F hm.le g) * (whittakerMap ℓ' v').val g
+  have hfl : IsLocallyConstant f := ((isLocallyConstant_whittakerMap ℓ w).comp_continuous
+    (continuous_stabilizeGL hm.le)).mul hW'l
   have hWw := (isWhittakerFunction_whittakerMap ℓ w).comp_stabilizeGL hm.le
-  obtain ⟨c, hc, hci, hcν⟩ := exists_pos_integral_out_eq ν hν
-    (((isLocallyConstant_whittakerMap ℓ w).comp_continuous
-      (continuous_stabilizeGL hm.le)).mul hW'l) hw hT1 (isCompact_integralGL_integer F _) hT
-    fun u g ↦ by simpa using hWw.mul_apply_mul hW' le_rfl u g g
+  obtain ⟨c, hc, hci, hcν⟩ := exists_pos_integral_out_eq ν hν hfl hw hT1
+    (isCompact_integralGL_integer F _) hT
+      fun u g ↦ by simpa [f] using hWw.mul_apply_mul hW' le_rfl u g g
   obtain ⟨u, D, hDc, hDo, hD0, hu⟩ :=
     exists_whittakerMap_blockEmbedding_eq_indicator_mul (ρ := ρ) h hψ' w
   have hμD : 0 < μ.real D := ENNReal.toReal_pos (hDo.measure_pos μ ⟨0, hD0⟩).ne'
@@ -378,9 +372,8 @@ theorem exists_forall_unequalRankIntegral_eq_one [Module ℂ V']
   -- the integrand is a product of the indicators of `T` and `D`
   have hint (s : ℂ) (g : GL (Fin (m + 1)) F) (x : Matrix (Fin j) (Fin (m + 1)) F) :
       unequalRankIntegrand h (whittakerMap ℓ (((c * μ.real D : ℝ) : ℂ)⁻¹ • u)).val
-        (whittakerMap ℓ' v').val s g x = ((c * μ.real D : ℝ) : ℂ)⁻¹ *
-          ((whittakerMap ℓ w).val (stabilizeGL F hm.le g) * (whittakerMap ℓ' v').val g *
-            D.indicator 1 x) := by
+        (whittakerMap ℓ' v').val s g x =
+          ((c * μ.real D : ℝ) : ℂ)⁻¹ * (f g * D.indicator 1 x) := by
     rw [unequalRankIntegrand_def, map_smul, Submodule.coe_smul, Pi.smul_apply, smul_eq_mul, hu]
     linear_combination ((c * μ.real D : ℝ) : ℂ)⁻¹ * D.indicator 1 x * absDet_cpow_mul_eq hT
       (fun hg ↦ (hw g).trans (indicator_of_notMem hg _)) (s - (((n + 1 : ℕ) : ℂ) - (m + 1 : ℕ)) / 2)
@@ -390,9 +383,8 @@ theorem exists_forall_unequalRankIntegral_eq_one [Module ℂ V']
       (integrableOn_const hDc.measure_lt_top.ne))).const_mul _
   · have hD : ∫ x, D.indicator (1 : Matrix (Fin j) (Fin (m + 1)) F → ℂ) x ∂μ = μ.real D :=
       (integral_indicator_const (1 : ℂ) hDo.measurableSet).trans (by simp)
-    simp only [unequalRankIntegral_def, hint, integral_const_mul, integral_mul_const, hD]
-    exact (congrArg (fun z ↦ _ * (z * _)) hcν).trans (by
-      rw [← Complex.ofReal_mul, inv_mul_cancel₀ hcD])
+    simp only [unequalRankIntegral_def, hint, integral_const_mul, integral_mul_const, hD, hcν]
+    rw [← Complex.ofReal_mul, inv_mul_cancel₀ hcD]
 
 /-- Vectors `v` and `v'` and a compact open set `C` of rows such that `W(g) W'(g) 1_C(eₙ g)` is the
 indicator of a set containing `1` and contained in `N GLₙ₊₁(𝒪)`. -/
@@ -411,31 +403,27 @@ private theorem exists_mul_mul_indicator_row_eq [Module ℂ V']
     (mt AddChar.circleToUnits_compAddChar_eq_one_iff.1 hψ) hℓ
     (isWhittakerFunction_inv_whittakerMap ℓ' v') (isLocallyConstant_whittakerMap ℓ' v')
     (by simp [hv'])
-  -- `C` is a neighbourhood of the last row of `1`, consisting of last rows of elements of the
-  -- compact open subgroup `K` that fixes `v` and `v'`
+  -- `C` is a compact neighbourhood of the last row of `1`, such that the matrices with last row in
+  -- `C` lie in `L(a, y) K` for an open subgroup `K` of `GLₙ₊₁(𝒪)` that fixes `v` and `v'`
   let K : Subgroup (GL (Fin (n + 1)) F) :=
     integralGL 𝒪[F] F (Fin (n + 1)) ⊓ ρ.stabilizer v ⊓ ρ'.stabilizer v'
   have hKo : IsOpen (K : Set (GL (Fin (n + 1)) F)) :=
     ((isOpen_integralGL_integer F _).inter (IsSmooth.isOpen_stabilizer v)).inter
       (IsSmooth.isOpen_stabilizer v')
-  have hKc : IsCompact (K : Set (GL (Fin (n + 1)) F)) :=
-    (isCompact_integralGL_integer F _).of_isClosed_subset (K.isClosed_of_isOpen hKo)
-      fun g hg ↦ hg.1.1
-  obtain ⟨C, hC, hC1, hCK⟩ := isTopologicalBasis_isClopen.mem_nhds_iff.1
-    ((isOpenMap_row (Fin.last n) _ hKo).mem_nhds ⟨1, one_mem K, rfl⟩)
+  obtain ⟨L, hL, hL1⟩ := exists_compact_mem_nhds ((1 : GL (Fin (n + 1)) F).val.row (Fin.last n))
+  obtain ⟨C, hC, hC1, hCK⟩ := isTopologicalBasis_isClopen.mem_nhds_iff.1 (Filter.inter_mem
+    (eventually_exists_eq_leftCornerGL_mul 1 (hKo.mem_nhds (one_mem K))) hL1)
   have key {g : GL (Fin (n + 1)) F} (hg : g.val.row (Fin.last n) ∈ C) : ∃ a y, ∃ k ∈ K,
       g = leftCornerGL a y * k ∧
         (whittakerMap ℓ v).val g * (whittakerMap ℓ' v').val g = T.indicator 1 a := by
-    obtain ⟨k, hk, hkg⟩ := hCK hg
-    obtain ⟨⟨a, y⟩, hp⟩ := mul_inv_mem_range_uncurry_leftCornerGL_iff.2 (congrFun hkg)
-    obtain rfl : g = leftCornerGL a y * k := eq_mul_of_mul_inv_eq hp.symm
+    obtain ⟨a, y, k, hk, rfl⟩ := (hCK hg).1 g rfl
+    rw [mul_one]
     exact ⟨a, y, k, hk, rfl, by rw [whittakerMap_apply_mul_right, whittakerMap_apply_mul_right,
       hk.1.2, hk.2, hv]⟩
   let S : Set (GL (Fin (n + 1)) F) := {g | g.val.row (Fin.last n) ∈ C ∧
     (whittakerMap ℓ v).val g * (whittakerMap ℓ' v').val g ≠ 0}
-  refine ⟨v, v', C, S, hC,
-      (hKc.image (continuous_pi fun i ↦ Units.continuous_val.matrix_elem _ i)).of_isClosed_subset
-        hC.isClosed hCK, ⟨hC1, ?_⟩, ?_, fun g ↦ ?_⟩
+  refine ⟨v, v', C, S, hC, hL.of_isClosed_subset hC.isClosed fun ξ hξ ↦ (hCK hξ).2, ⟨hC1, ?_⟩, ?_,
+    fun g ↦ ?_⟩
   · have h1 := hv 1 0
     rw [leftCornerGL_one_zero, indicator_of_mem hT1] at h1
     rw [h1]
