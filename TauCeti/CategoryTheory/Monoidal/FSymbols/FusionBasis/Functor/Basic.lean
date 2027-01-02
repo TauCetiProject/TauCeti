@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Extraction
 public import TauCeti.CategoryTheory.Monoidal.Linear
-import TauCeti.CategoryTheory.Preadditive.IdentityDecomposition
 
 /-!
 # Transport of normalized fusion bases
@@ -15,7 +14,9 @@ import TauCeti.CategoryTheory.Preadditive.IdentityDecomposition
 A fully faithful linear monoidal functor carries a fusion basis, including its
 chosen unit identification and both normalized unit channels, to its image family.
 The construction is functorial in the functor (`map_id` and `map_map`) and commutes with transport
-along isomorphisms of the family (`map_congrIso`).
+along isomorphisms of the family (`map_congrIso`). So if `F` carries `φ` to `ψ` and `G` carries `ψ`
+to `θ`, up to isomorphisms of the members of the families, then `F ⋙ G` carries `φ` to `θ`
+(`congrIso_map_comp`).
 
 The images of the basis vectors under any additive functor `G` separate the morphisms into
 `G.obj (S a ⊗ S b)`, for a split simple family (`hom_ext_of_comp_map_basis`).
@@ -102,6 +103,16 @@ theorem map_congrIso {T : ι → C} (e : ∀ a, S a ≅ T a) :
       Functor.mapIso_hom]
   · simp only [map_basis, congrIso_basis, F.map_comp, Functor.mapIso_hom, Functor.mapIso_inv,
       Functor.LaxMonoidal.μ_natural_assoc, Category.assoc]
+
+/-- If `F` carries `φ` to `ψ` and `G` carries `ψ` to `θ`, up to isomorphisms of the members of the
+families, then `F ⋙ G` carries `φ` to `θ`. -/
+theorem congrIso_map_comp {E : Type u''} [Category.{v''} E] [Preadditive E] [Linear R E]
+    [MonoidalCategory E] (G : D ⥤ E) [G.Additive] [G.Linear R] [G.Full] [G.Faithful]
+    [G.Monoidal] {T : ι → D} {ψ : FusionBasis R T N} {U : ι → E} {θ : FusionBasis R U N}
+    {e : ∀ a, F.obj (S a) ≅ T a} {e' : ∀ a, G.obj (T a) ≅ U a} (h : (φ.map F).congrIso e = ψ)
+    (h' : (ψ.map G).congrIso e' = θ) :
+    (φ.map (F ⋙ G)).congrIso (fun a ↦ G.mapIso (e a) ≪≫ e' a) = θ := by
+  rw [← h', ← h, map_congrIso, map_map, congrIso_congrIso]
 
 section HomExt
 

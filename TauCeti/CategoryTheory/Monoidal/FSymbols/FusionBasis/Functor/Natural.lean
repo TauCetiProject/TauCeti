@@ -30,6 +30,8 @@ functors if and only if there are isomorphisms `F (S a) ≅ G (S a)` that carry 
   property is monoidal.
 * `TauCeti.FusionBasis.exists_iso_isMonoidal_iff`: the criterion for the existence of a monoidal
   natural isomorphism.
+* `TauCeti.FusionBasis.congrIso_map_inverse`: if a monoidal equivalence carries `φ` to `ψ`, up to
+  isomorphisms of the members of the families, then its inverse carries `ψ` to `φ`.
 -/
 
 public section
@@ -84,6 +86,24 @@ theorem congrIso_map_of_isMonoidal (τ : F ≅ G) [NatTrans.IsMonoidal τ.hom] :
   · simp only [congrIso_basis, map_basis, Iso.app_hom, Iso.app_inv, Category.assoc,
       NatTrans.naturality, NatTrans.IsMonoidal.tensor_assoc, tensorHom_comp_tensorHom_assoc,
       Iso.inv_hom_id_app, id_tensorHom_id, Category.id_comp]
+
+/-- If a monoidal equivalence carries `φ` to `ψ`, up to isomorphisms of the members of the families,
+then its inverse carries `ψ` to `φ`. -/
+theorem congrIso_map_inverse (E : C ≌ D) [E.functor.Additive] [E.functor.Linear R]
+    [E.functor.Monoidal] [E.inverse.Monoidal] [E.IsMonoidal] {T : ι → D} {ψ : FusionBasis R T N}
+    {e : ∀ a, E.functor.obj (S a) ≅ T a} (h : (φ.map E.functor).congrIso e = ψ) :
+    (ψ.map E.inverse).congrIso
+      (fun a ↦ (E.inverse.mapIso (e a)).symm ≪≫ E.unitIso.symm.app (S a)) = φ := by
+  -- By definition `E.unit` is `E.unitIso.hom`, and `E.unitIso.symm.hom` is `E.unitIso.inv`.
+  have : NatTrans.IsMonoidal E.unitIso.hom := inferInstanceAs (NatTrans.IsMonoidal E.unit)
+  have : NatTrans.IsMonoidal E.unitIso.symm.hom :=
+    inferInstanceAs (NatTrans.IsMonoidal E.unitIso.inv)
+  -- By definition `(𝟭 C).obj (S a)` is `S a`, so `E.unitIso.symm.app (S a)` ends at `S a`.
+  have h' := φ.congrIso_map_comp E.functor E.inverse (U := S) h
+    (e' := fun a ↦ (E.inverse.mapIso (e a)).symm ≪≫ E.unitIso.symm.app (S a)) rfl
+  simp only [Iso.self_symm_id_assoc] at h'
+  -- For the same reason `φ.map (𝟭 C)` is a fusion basis of the family `S`, as in `map_id`.
+  exact h'.symm.trans ((φ.congrIso_map_of_isMonoidal E.unitIso.symm).trans φ.map_id)
 
 variable [HasFiniteBiproducts C] [MonoidalPreadditive D]
 

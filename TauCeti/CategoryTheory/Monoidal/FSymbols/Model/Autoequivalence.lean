@@ -125,12 +125,10 @@ theorem Realizes.comp (hF : Realizes x F) (hG : Realizes y G) : Realizes (x * y)
   -- `x.right (y.right a)` only up to an equation, so the objects are identified by `eqToIso`.
   refine realizes_iff.2 ⟨fun a ↦ F.mapIso (f a) ≪≫ e (y.right a) ≪≫
     eqToIso (congrArg _ (FusionRules.Equiv.trans_apply y.right x.right a).symm), ?_⟩
-  have key : (φ.map (G ⋙ F)).congrIso (fun a ↦ F.mapIso (f a) ≪≫ e (y.right a)) =
+  have hpost : (((y.left⁻¹ • φ).comap y.right).map F).congrIso (fun a ↦ e (y.right a)) =
       (((x * y).left⁻¹ • φ).comap (y.right.trans x.right)).congrIso fun a ↦
         eqToIso (congrArg _ (FusionRules.Equiv.trans_apply y.right x.right a)) := by
-    rw [← FusionBasis.congrIso_congrIso (e := fun a ↦ F.mapIso (f a))
-      (f := fun a ↦ e (y.right a)), ← FusionBasis.map_map, ← FusionBasis.map_congrIso, hf,
-      FusionBasis.map_comap, ← FusionBasis.comap_congrIso, FusionBasis.map_smul,
+    rw [FusionBasis.map_comap, ← FusionBasis.comap_congrIso, FusionBasis.map_smul,
       FusionBasis.congrIso_smul, he, ← FusionBasis.comap_comap]
     congr 1
     rw [SemidirectProduct.mul_left, mul_inv_rev, mul_smul, FusionBasis.comap_smul,
@@ -138,7 +136,8 @@ theorem Realizes.comp (hF : Realizes x F) (hG : Realizes y G) : Realizes (x * y)
     congr 1
     simp
   have h := congrArg (fun ψ ↦ ψ.congrIso fun a ↦ (eqToIso (congrArg (simple P.toPreFSymbols)
-    (FusionRules.Equiv.trans_apply y.right x.right a))).symm) key
+    (FusionRules.Equiv.trans_apply y.right x.right a))).symm)
+    (φ.congrIso_map_comp G F hf hpost)
   simp only [FusionBasis.congrIso_congrIso_symm] at h
   rw [FusionBasis.congrIso_congrIso] at h
   simp only [Iso.trans_assoc] at h
