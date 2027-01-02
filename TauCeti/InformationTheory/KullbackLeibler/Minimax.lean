@@ -7,6 +7,7 @@ module
 
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 import TauCeti.Analysis.Convex.Minimax
+import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Convex
 import TauCeti.InformationTheory.KullbackLeibler.LowerSemicontinuous
 import TauCeti.InformationTheory.KullbackLeibler.Pi
@@ -49,6 +50,8 @@ The infimum is computed for Bernoulli laws in
 * `MeasureTheory.Measure.exists_isProbabilityMeasure_max_klDiv_eq_iInf`,
   `TauCeti.existsUnique_isProbabilityMeasure_max_klDiv_eq_iInf` and
   `MeasureTheory.Measure.iInf_max_klDiv_eq_iSup_iInf`: the same three statements for two measures.
+* `MeasureTheory.Measure.iInf_max_klDiv_eq_top_iff`: for finite measures `μ` and `ν`, the infimum
+  for the two measures is `∞` exactly when they are mutually singular.
 * `MeasureTheory.Measure.iInf_max_klDiv_eq_zero_iff`: for a probability measure `μ` and a finite
   measure `ν`, the infimum for the two measures is `0` exactly when `μ = ν`.
 * `TauCeti.iInf_max_klDiv_pi_le`: the infimum for two finite products of probability measures is at
@@ -223,6 +226,32 @@ theorem _root_.MeasureTheory.Measure.iInf_max_klDiv_eq_iSup_iInf (μ ν : Measur
         ENNReal.ofReal a * klDiv ξ μ + ENNReal.ofReal (1 - a) * klDiv ξ ν :=
   (Measure.convexOn_klDiv_left_isProbabilityMeasure μ).iInf₂_max_eq_iSup₂_iInf₂
     (Measure.convexOn_klDiv_left_isProbabilityMeasure ν)
+
+/-- For finite measures `μ` and `ν`, the infimum over probability measures `ξ` of
+`max (klDiv ξ μ) (klDiv ξ ν)` is `∞` exactly when `μ` and `ν` are mutually singular. -/
+theorem _root_.MeasureTheory.Measure.iInf_max_klDiv_eq_top_iff (μ ν : Measure X)
+    [IsFiniteMeasure μ] [IsFiniteMeasure ν] :
+    ⨅ (ξ : Measure X) (_ : IsProbabilityMeasure ξ), max (klDiv ξ μ) (klDiv ξ ν) = ∞ ↔
+      μ ⟂ₘ ν := by
+  refine ⟨fun h ↦ by_contra fun hs ↦ ?_, fun hs ↦ iInf₂_eq_top.2 fun ξ _ ↦ by_contra fun h ↦ ?_⟩
+  · -- The normalization of `μ ⊓ ν` is dominated by a multiple of `μ` and of `ν`.
+    have : IsFiniteMeasure (μ ⊓ ν) := isFiniteMeasure_of_le μ inf_le_left
+    have : NeZero (μ ⊓ ν) :=
+      ⟨fun h0 ↦ hs <| Measure.mutuallySingular_iff_disjoint.2 <| disjoint_iff.2 h0⟩
+    have hfin (m : Measure X) [IsFiniteMeasure m] (hm : μ ⊓ ν ≤ m) :
+        klDiv (((μ ⊓ ν) univ)⁻¹ • (μ ⊓ ν)) m < ∞ := by
+      refine (klDiv_ne_top_of_le_smul (c := ((μ ⊓ ν) univ)⁻¹.toNNReal) ?_).lt_top
+      rw [← Measure.coe_nnreal_smul, ENNReal.coe_toNNReal (ENNReal.inv_ne_top.2 (NeZero.ne _))]
+      exact Measure.le_iff'.2 fun s ↦ by
+        simp only [smul_apply, smul_eq_mul]
+        gcongr
+    exact (max_lt (hfin μ inf_le_left) (hfin ν inf_le_right)).ne
+      (iInf₂_eq_top.1 h _ inferInstance)
+  · obtain ⟨hμ, hν⟩ := max_lt_iff.1 (lt_top_iff_ne_top.2 h)
+    have hξμ := (klDiv_ne_top_iff.1 hμ.ne).1
+    have hξν := (klDiv_ne_top_iff.1 hν.ne).1
+    exact IsProbabilityMeasure.ne_zero ξ <|
+      Measure.eq_zero_of_absolutelyContinuous_of_mutuallySingular hξν (hs.mono_ac hξμ .rfl)
 
 /-- For a probability measure `μ` and a finite measure `ν`, the infimum over probability measures
 `ξ` of `max (klDiv ξ μ) (klDiv ξ ν)` is `0` exactly when `μ = ν`. -/

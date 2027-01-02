@@ -9,7 +9,6 @@ public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import TauCeti.InformationTheory.RenyiDivergence.RenyiMeasure
 import TauCeti.Data.ENNReal.Weights
 import TauCeti.InformationTheory.Hellinger.Continuity
-import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Minimax
 import TauCeti.InformationTheory.RenyiDivergence.Variational
 
@@ -35,13 +34,20 @@ If moreover `D_a(μ ‖ ν) ≠ ∞`, then `ρ_a` attains the Chernoff informati
 ## Main statements
 
 * `MeasureTheory.Measure.iInf_max_klDiv_eq_iSup_one_sub_mul_renyiDiv`: Chernoff's formula.
-* `MeasureTheory.Measure.iInf_max_klDiv_eq_top_iff`: when the Chernoff information is infinite.
 * `TauCeti.klDiv_renyiMeasure_eq_klDiv_renyiMeasure_iff_isMaxOn`: the maximizing orders are those at
   which the Rényi measure is equidistant from `μ` and `ν`.
 * `TauCeti.iInf_max_klDiv_eq_one_sub_mul_renyiDiv_of_isMaxOn`,
   `TauCeti.max_klDiv_renyiMeasure_eq_iInf_of_isMaxOn`: the value of the Chernoff information at a
   maximizing order, and, if `D_a(μ ‖ ν) ≠ ∞`, the Rényi measure of that order attains it.
 * `MeasureTheory.Measure.exists_isMaxOn_one_sub_mul_renyiDiv`: existence of a maximizing order.
+* `MeasureTheory.Measure.iInf_max_klDiv_cond`,
+  `MeasureTheory.Measure.not_isMaxOn_one_sub_mul_renyiDiv_cond`: for a set `A` with `μ A ≠ 0`, the
+  Chernoff information of `μ` and the conditional law `μ[|A]` is `-log (μ A)`, and if moreover
+  `μ A ≠ 1`, no order in `(0, 1)` maximizes `(1 - a) D_a(μ ‖ μ[|A])`.
+
+That the infimum is `∞` exactly for mutually singular measures is
+`MeasureTheory.Measure.iInf_max_klDiv_eq_top_iff`, and that it is `0` exactly when `μ = ν` is
+`MeasureTheory.Measure.iInf_max_klDiv_eq_zero_iff`.
 
 ## References
 
@@ -53,7 +59,7 @@ If moreover `D_a(μ ‖ ν) ≠ ∞`, then `ρ_a` attains the Chernoff informati
 
 public section
 
-open InformationTheory MeasureTheory Set
+open InformationTheory MeasureTheory ProbabilityTheory Set
 open scoped ENNReal
 
 namespace TauCeti
@@ -69,38 +75,6 @@ theorem _root_.MeasureTheory.Measure.iInf_max_klDiv_eq_iSup_one_sub_mul_renyiDiv
       ⨆ a ∈ Ioo (0 : ℝ) 1, ENNReal.ofReal (1 - a) * renyiDiv a μ ν := by
   rw [μ.iInf_max_klDiv_eq_iSup_iInf ν]
   exact iSup_congr fun a ↦ iSup_congr fun ha ↦ (mul_renyiDiv_eq_iInf_klDiv μ ν ha.1 ha.2).symm
-
-/-- For finite measures `μ` and `ν`, the infimum over probability measures `ξ` of
-`max (KL(ξ ‖ μ)) (KL(ξ ‖ ν))` is `∞` exactly when `μ` and `ν` are mutually singular. -/
-theorem _root_.MeasureTheory.Measure.iInf_max_klDiv_eq_top_iff (μ ν : Measure X)
-    [IsFiniteMeasure μ] [IsFiniteMeasure ν] :
-    ⨅ (ξ : Measure X) (_ : IsProbabilityMeasure ξ), max (klDiv ξ μ) (klDiv ξ ν) = ∞ ↔
-      μ ⟂ₘ ν := by
-  refine ⟨fun h ↦ by_contra fun hs ↦ ?_, fun hs ↦ iInf₂_eq_top.2 fun ξ _ ↦ by_contra fun h ↦ ?_⟩
-  · have : NeZero μ := ⟨fun h0 ↦ hs (h0 ▸ .zero_left)⟩
-    have : NeZero ν := ⟨fun h0 ↦ hs (h0 ▸ .zero_right)⟩
-    have hc (m : Measure X) [IsFiniteMeasure m] [NeZero m] : (m univ)⁻¹ ≠ 0 ∧ (m univ)⁻¹ ≠ ∞ :=
-      ⟨ENNReal.inv_ne_zero.2 (measure_ne_top _ _), ENNReal.inv_ne_top.2 (NeZero.ne _)⟩
-    -- The Rényi measure of the normalized measures has finite relative entropy to both.
-    set μ' := (μ univ)⁻¹ • μ
-    set ν' := (ν univ)⁻¹ • ν
-    have hs' : ¬μ' ⟂ₘ ν' := fun h' ↦ hs <| h'.mono_ac
-      (Measure.absolutelyContinuous_smul (hc μ).1) (Measure.absolutelyContinuous_smul (hc ν).1)
-    have ha₀ : (0 : ℝ) < 1 / 2 := by norm_num
-    have ha₁ : (1 / 2 : ℝ) < 1 := by norm_num
-    have hR : renyiDiv (1 / 2) μ' ν' ≠ ∞ :=
-      (renyiDiv_eq_top_iff_mutuallySingular ha₀ ha₁).not.2 hs'
-    have hρ := isProbabilityMeasure_renyiMeasure ha₀ hR
-    have hμ := (klDiv_smul_right_eq_top_iff (hc μ).1 (hc μ).2).not.1
-      (klDiv_renyiMeasure_left_ne_top ha₀ ha₁ hR)
-    have hν := (klDiv_smul_right_eq_top_iff (hc ν).1 (hc ν).2).not.1
-      (klDiv_renyiMeasure_right_ne_top ha₀ ha₁ hR)
-    exact (max_lt (lt_top_iff_ne_top.2 hμ) (lt_top_iff_ne_top.2 hν)).ne (iInf₂_eq_top.1 h _ hρ)
-  · obtain ⟨hμ, hν⟩ := max_lt_iff.1 (lt_top_iff_ne_top.2 h)
-    have hξμ := (klDiv_ne_top_iff.1 hμ.ne).1
-    have hξν := (klDiv_ne_top_iff.1 hν.ne).1
-    exact IsProbabilityMeasure.ne_zero ξ <|
-      Measure.eq_zero_of_absolutelyContinuous_of_mutuallySingular hξν (hs.mono_ac hξμ .rfl)
 
 variable [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
 
@@ -212,5 +186,44 @@ theorem _root_.MeasureTheory.Measure.exists_isMaxOn_one_sub_mul_renyiDiv (μ ν 
       (hellingerIntegral_lt_top ha.1.le ha.2.le).ne)
     (ENNReal.toReal_mono (hellingerIntegral_lt_top hb.1.le hb.2.le).ne
       (hmin (Ioo_subset_Icc_self hb)))
+
+/-- For a probability measure `μ` and a set `A` with `μ A ≠ 0`, the Chernoff information of `μ` and
+the conditional law `μ[|A]` is `-log (μ A)`. -/
+theorem _root_.MeasureTheory.Measure.iInf_max_klDiv_cond (μ : Measure X) [IsProbabilityMeasure μ]
+    {A : Set X} (h0 : μ A ≠ 0) :
+    ⨅ (ξ : Measure X) (_ : IsProbabilityMeasure ξ), max (klDiv ξ μ) (klDiv ξ μ[|A]) =
+      ENNReal.ofReal (-Real.log (μ.real A)) := by
+  have := cond_isProbabilityMeasure (μ := μ) h0
+  -- The orders in `(0, 1)` have supremum `1`.
+  have hsup : ⨆ a ∈ Ioo (0 : ℝ) 1, ENNReal.ofReal a = 1 := by
+    rw [← sSup_image, ← ENNReal.ofReal_mono.map_csSup_of_continuousAt
+      ENNReal.continuous_ofReal.continuousAt (nonempty_Ioo.2 zero_lt_one) bddAbove_Ioo,
+      csSup_Ioo zero_lt_one, ENNReal.ofReal_one]
+  rw [μ.iInf_max_klDiv_eq_iSup_one_sub_mul_renyiDiv,
+    biSup_congr fun a ha ↦ μ.ofReal_one_sub_mul_renyiDiv_cond h0 ha.1 ha.2]
+  simp_rw [← ENNReal.iSup_mul]
+  rw [hsup, one_mul]
+
+/-- For a probability measure `μ` and a set `A` with `μ A ≠ 0` and `μ A ≠ 1`, no order
+`a ∈ (0, 1)` maximizes `(1 - a) D_a(μ ‖ μ[|A])` on `(0, 1)`. -/
+theorem _root_.MeasureTheory.Measure.not_isMaxOn_one_sub_mul_renyiDiv_cond (μ : Measure X)
+    [IsProbabilityMeasure μ] {A : Set X} (h0 : μ A ≠ 0) (h1 : μ A ≠ 1) (ha₀ : 0 < a)
+    (ha₁ : a < 1) :
+    ¬IsMaxOn (fun b : ℝ ↦ ENNReal.ofReal (1 - b) * renyiDiv b μ μ[|A]) (Ioo 0 1) a := by
+  intro hmax
+  -- A larger order gives a larger value, since `-log (μ A)` is positive.
+  obtain ⟨b, hab, hb1⟩ := exists_between ha₁
+  have hb : b ∈ Ioo (0 : ℝ) 1 := ⟨ha₀.trans hab, hb1⟩
+  have hc : ENNReal.ofReal (-Real.log (μ.real A)) ≠ 0 := by
+    rw [measureReal_def, ENNReal.ofReal_ne_zero_iff, neg_pos]
+    refine Real.log_neg (ENNReal.toReal_pos h0 (measure_ne_top _ _)) ?_
+    simpa only [ENNReal.toReal_one] using
+      ENNReal.toReal_strict_mono ENNReal.one_ne_top (lt_of_le_of_ne prob_le_one h1)
+  have hle := isMaxOn_iff.1 hmax b hb
+  rw [μ.ofReal_one_sub_mul_renyiDiv_cond h0 hb.1 hb.2,
+    μ.ofReal_one_sub_mul_renyiDiv_cond h0 ha₀ ha₁,
+    ENNReal.mul_le_mul_iff_left hc ENNReal.ofReal_ne_top,
+    ENNReal.ofReal_le_ofReal_iff ha₀.le] at hle
+  exact hab.not_ge hle
 
 end TauCeti
