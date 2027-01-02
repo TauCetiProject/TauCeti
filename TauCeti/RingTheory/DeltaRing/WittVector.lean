@@ -16,6 +16,7 @@ public import TauCeti.RingTheory.WittVector.Units
 
 import TauCeti.Algebra.Regular.NatCast
 import TauCeti.RingTheory.DeltaRing.Free
+import TauCeti.RingTheory.Perfect.PerfectClosure
 import TauCeti.RingTheory.WittVector.AdicLift
 import TauCeti.RingTheory.WittVector.Dwork
 import TauCeti.RingTheory.WittVector.MapEquiv
@@ -89,10 +90,15 @@ perfect `δ`-ring, to a `p`-adically separated `δ`-ring are `δ`-maps
   `TauCeti.DeltaRing.coeff_zero_toWittVector`, `TauCeti.DeltaRing.coeff_one_toWittVector` and
   `TauCeti.DeltaRing.ghostComponent_toWittVector`; `TauCeti.DeltaRing.IsDeltaMap.map_toWittVector`:
   it is natural for `δ`-maps.
+* `TauCeti.DeltaRing.coeff_zero_iterate_delta_toWittVector`: the zeroth coordinate of
+  `δ^[n] (w x)` is `δ^[n] x`; `TauCeti.DeltaRing.toWittVector_eq_teichmuller`: `w x` is the
+  Teichmüller representative of `x` if `δ x = 0`.
 * `TauCeti.WittVector.deltaLift`: the universal property of the cofree `δ`-ring `W(R)`,
   `(A →+* R) ≃` the `δ`-maps `A → W(R)`; `TauCeti.WittVector.isDeltaMap_ext`: `δ`-maps into
   `W(R)` with the same zeroth coordinate are equal; `WittVector.map_constantCoeff_toWittVector`:
   the counit triangle.
+* `TauCeti.WittVector.exists_isDeltaMap_apply_eq_one`: if `δ q = 0` and `(q - 1, p)` is proper,
+  there is a `δ`-map with `q ↦ 1` to the Witt vectors of a perfect field.
 * `WittVector.deltaRing_isDistinguished_iff`: the two notions of distinguished Witt vectors agree,
   over a ring of characteristic `p`.
 * `TauCeti.isPerfect_wittVector`: `W(k)` is perfect for `k` perfect of characteristic `p`.
@@ -113,6 +119,8 @@ perfect `δ`-ring, to a `p`-adically separated `δ`-ring are `δ`-maps
 -/
 
 public section
+
+universe u
 
 noncomputable section
 
@@ -302,7 +310,7 @@ ring `R`. -/
 @[simp]
 theorem delta_teichmuller_wittVector (x : R) :
     delta p (_root_.WittVector.teichmuller p x) = 0 := by
-  -- Over `ℤ[X]`, the ghost components of `φ [X]` and `[X] ^ p` are both `X ^ p ^ (n + 1)`, so
+  -- Over `ℤ[X]`, `φ [X] = [X] ^ p` (`WittVector.frobenius_teichmuller`), so
   -- `p δ [X] = φ [X] - [X] ^ p = 0`, and `p` is a nonzerodivisor of `W(ℤ[X])`; then `[x]` is the
   -- image of `[X]` under the coefficient map `X ↦ x`.
   have hA : (p : MvPolynomial Unit ℤ) ∈ nonZeroDivisors _ :=
@@ -311,11 +319,8 @@ theorem delta_teichmuller_wittVector (x : R) :
     refine (isRegular_iff_mem_nonZeroDivisors.2
       (_root_.WittVector.natCast_mem_nonZeroDivisors hA)).left ?_
     dsimp only
-    rw [← frobenius_sub_pow, frobenius_wittVector, mul_zero, sub_eq_zero]
-    refine TauCeti.WittVector.ghostMap_injective hA (funext fun n ↦ ?_)
-    simp only [_root_.WittVector.ghostMap_apply, map_pow,
-      _root_.WittVector.ghostComponent_frobenius, _root_.WittVector.ghostComponent_teichmuller,
-      ← pow_mul, pow_succ]
+    rw [← frobenius_sub_pow, frobenius_wittVector, mul_zero,
+      _root_.WittVector.frobenius_teichmuller, sub_self]
   have hx : _root_.WittVector.teichmuller p x =
       _root_.WittVector.map (eval₂Hom (Int.castRingHom R) fun _ ↦ x)
         (_root_.WittVector.teichmuller p (X ())) := by
@@ -501,6 +506,14 @@ theorem coeff_one_toWittVector (a : A) : (toWittVector p A a).coeff 1 = delta p 
   rw [← _root_.WittVector.coeff_zero_delta, ← (isDeltaMap_toWittVector p A).map_delta,
     coeff_zero_toWittVector]
 
+/-- The zeroth coordinates of the iterates of `δ` on the image of `x` under the canonical `δ`-map
+`A → W(A)` are the iterates `δ^[n] x`. -/
+@[simp]
+theorem coeff_zero_iterate_delta_toWittVector (n : ℕ) (x : A) :
+    ((delta p)^[n] (toWittVector p A x)).coeff 0 = (delta p)^[n] x := by
+  rw [← Function.Semiconj.iterate_right (isDeltaMap_toWittVector p A).map_delta n x,
+    coeff_zero_toWittVector]
+
 /-- The `n`-th ghost component of the unit `A → W(A)` of the cofree `δ`-ring is the `n`-th iterate
 of the Frobenius lift: `wₙ(w a) = φⁿ a`. -/
 @[simp]
@@ -511,6 +524,19 @@ theorem ghostComponent_toWittVector (n : ℕ) (a : A) :
   induction n generalizing a with
   | zero => simp [ghostComponent_apply]
   | succ n ih => rw [← ghostComponent_frobenius, ← hφ, ih, Function.iterate_succ_apply]
+
+variable {p}
+
+/-- The canonical `δ`-map `A → W(A)` sends an element of rank one, that is with `δ x = 0`, to its
+Teichmüller representative. -/
+theorem toWittVector_eq_teichmuller {x : A} (hx : delta p x = 0) :
+    toWittVector p A x = teichmuller p x := by
+  refine TauCeti.WittVector.eq_of_forall_coeff_zero_iterate_delta fun n ↦ ?_
+  cases n with
+  | zero => simp
+  | succ n =>
+    rw [Function.iterate_succ_apply, Function.iterate_succ_apply, delta_teichmuller_wittVector,
+      ← (isDeltaMap_toWittVector p A).map_delta, hx, map_zero]
 
 end DeltaRing
 
@@ -564,6 +590,27 @@ theorem _root_.WittVector.map_constantCoeff_toWittVector (x : 𝕎 R) :
     map constantCoeff (toWittVector p (𝕎 R) x) = x :=
   RingHom.congr_fun (isDeltaMap_ext ((isDeltaMap_map _).comp (isDeltaMap_toWittVector p _))
     (isDeltaMap_id p _) fun y ↦ by simp) x
+
+/-- Let `q` be an element of a `δ`-ring `A` with `δ q = 0`, such that the ideal `(q - 1, p)` is
+proper. Then there is a `δ`-map with `q ↦ 1` from `A` to the Witt vectors of a perfect field of
+characteristic `p`. -/
+theorem exists_isDeltaMap_apply_eq_one {A : Type u} [CommRing A] [DeltaRing p A] {q : A}
+    (hq : delta p q = 0) (hne : Ideal.span {q - 1, (p : A)} ≠ ⊤) :
+    ∃ (k : Type u) (_ : Field k) (_ : CharP k p) (_ : PerfectRing k p) (f : A →+* 𝕎 k),
+      IsDeltaMap p f ∧ f q = 1 := by
+  let I := Ideal.span {q - 1, (p : A)}
+  have := Ideal.Quotient.nontrivial_iff.2 hne
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal (A ⧸ I)
+  have hp0 : (p : A ⧸ I) = 0 := by
+    rw [← map_natCast (Ideal.Quotient.mk I), Ideal.Quotient.eq_zero_iff_mem]
+    exact Ideal.subset_span (by simp)
+  obtain ⟨k, _, hk, hk', φ, -⟩ := m.exists_ringHom_perfectField_ker_eq hp0
+  let g := φ.comp (Ideal.Quotient.mk I)
+  refine ⟨k, _, hk, hk', _, (deltaLift p A k g).property, ?_⟩
+  have hgq : g q = 1 := by
+    rw [RingHom.comp_apply,
+      (Ideal.Quotient.mk_eq_one_iff_sub_mem q).2 (Ideal.subset_span (by simp)), map_one]
+  rw [deltaLift_apply, toWittVector_eq_teichmuller hq, map_teichmuller, hgq, map_one]
 
 end WittVector
 

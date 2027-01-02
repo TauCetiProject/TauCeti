@@ -13,7 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Weights
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
-import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie
+import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Basic
 import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.Solvable.ClosedSubgroup

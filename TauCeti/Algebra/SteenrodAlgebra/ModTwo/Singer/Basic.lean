@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.SteenrodAlgebra.ModTwo.Basic
+public import TauCeti.Algebra.SteenrodAlgebra.ModTwo.Augmentation
 public import TauCeti.Algebra.SteenrodAlgebra.Singer.Basic
 import TauCeti.Algebra.Module.ZMod.Sign
 import TauCeti.Algebra.SteenrodAlgebra.Singer.Expansion
@@ -40,6 +40,7 @@ suspension. The squares raise degrees as they should, and `ε` preserves them.
 ## Main results
 
 * `TauCeti.SingerModule.ModTwo.steenrodSq_smul_single`: Singer's formula for the action.
+* `TauCeti.SingerModule.ModTwo.steenrodSq_smul_single_zmod`: the action on `R₊(𝔽₂)`.
 * `TauCeti.SingerModule.ModTwo.map_exact`: the Singer construction preserves exact sequences.
 * `TauCeti.SingerModule.ModTwo.augmentation_map`: the augmentation is natural.
 * `TauCeti.SingerModule.ModTwo.augmentation_surjective`: the augmentation is surjective.
@@ -155,6 +156,12 @@ theorem steenrodSq_smul_single_of_forall {a : M} (ha : ∀ i, 0 < i → steenrod
     rw [ha j (Nat.pos_of_ne_zero hj), map_zero, smul_zero]
   · simp
 
+/-- **The squares on `R₊(𝔽₂)`**: `Sq^s (x^r ⊗ a) = (r choose s) x^(r + s) ⊗ a`. -/
+@[simp]
+theorem steenrodSq_smul_single_zmod (s : ℕ) (r : ℤ) (a : ZMod 2) :
+    steenrodSq s • single r a = Ring.choose r s • single (r + s) a :=
+  steenrodSq_smul_single_of_forall (fun _ hi ↦ steenrodSq_smul_zmod hi.ne' a) s r
+
 /-! ### Functoriality -/
 
 /-- The linear map between Singer constructions induced by a linear map, `x^r ⊗ a ↦ x^r ⊗ f a`. -/
@@ -192,6 +199,10 @@ theorem map_id : map (LinearMap.id : M →ₗ[ModTwoSteenrodAlgebra] M) = Linear
 /-- The Singer construction is compatible with composition. -/
 theorem map_comp (g : N →ₗ[ModTwoSteenrodAlgebra] P) (f : M →ₗ[ModTwoSteenrodAlgebra] N) :
     map (g ∘ₗ f) = map g ∘ₗ map f :=
+  LinearMap.ext fun v ↦ ext fun r ↦ by simp
+
+/-- The Singer construction is additive on linear maps. -/
+protected theorem map_add (f g : M →ₗ[ModTwoSteenrodAlgebra] N) : map (f + g) = map f + map g :=
   LinearMap.ext fun v ↦ ext fun r ↦ by simp
 
 /-- The Singer construction preserves injective maps. -/

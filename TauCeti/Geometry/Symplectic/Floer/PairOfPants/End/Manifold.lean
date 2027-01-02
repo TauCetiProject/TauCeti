@@ -49,7 +49,10 @@ over `(a, ∞) × [0, 1]` with `a ≥ max T₀ 0` is at most the energy of `u` o
 `TauCeti.SmoothTwoForm.mem_contractiblePeriodicSolutions_positiveEndHamiltonian_iff`). Since this
 reading fixes `t = 0`, `1`-periodic orbits of `H_q` isolated at `t = 0` give `1`-periodic orbits
 of `H'_q` isolated at `t = 0`
-(`TauCeti.SmoothTwoForm.forall_mem_periodicSolutions_positiveEndHamiltonian_eventually_eq`).
+(`TauCeti.SmoothTwoForm.forall_mem_periodicSolutions_positiveEndHamiltonian_eventually_eq` for the
+orbits in a set, and
+`TauCeti.SmoothTwoForm.eventually_forall_mem_periodicSolutions_positiveEndHamiltonian_eq` for all
+orbits).
 On an input end `H'_q = H_q`, so the orbits of `H'_q` at every end are nondegenerate when those of
 `H_q` at the input ends and of `H'_∞` are
 (`TauCeti.SmoothTwoForm.isNondegenerateFixedPt_positiveEndHamiltonian`).
@@ -159,6 +162,21 @@ theorem forall_mem_periodicSolutions_positiveEndHamiltonian_eventually_eq {q : P
     (mem_periodicSolutions_comp_endSign_mul hx') (fun r ↦ hx'B _)
     (by simpa only [mul_zero] using hx'0)) (q.endSign * t)
   simpa only [← mul_assoc, endSign_mul_self, one_mul] using heq
+
+/-- **Isolated orbits in positive end charts, without a constraint on the orbits.** If every
+`1`-periodic orbit of `H_q` is isolated at `t = 0` among the `1`-periodic orbits of `H_q`, then so
+is every `1`-periodic orbit of the positive end Hamiltonian `H'_q(t) = ±H_q(±t)`. -/
+theorem eventually_forall_mem_periodicSolutions_positiveEndHamiltonian_eq {q : Puncture}
+    (hiso : ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
+      ∀ᶠ p in 𝓝 (y 0), ∀ y' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
+        y' 0 = p → y' = y) {x : ℝ → M}
+    (hx : x ∈ periodicSolutions
+      (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1) :
+    ∀ᶠ p in 𝓝 (x 0), ∀ x' ∈ periodicSolutions
+      (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1, x' 0 = p → x' = x :=
+  (forall_mem_periodicSolutions_positiveEndHamiltonian_eventually_eq (B := univ)
+    (fun y hy _ ↦ (hiso y hy).mono fun _ hp y' hy' _ ↦ hp y' hy') x hx fun _ ↦ mem_univ _).mono
+      fun _ hp x' hx' ↦ hp x' hx' fun _ ↦ mem_univ _
 
 /-- A curve `x` is a `1`-periodic orbit of the positive end Hamiltonian `H'_q` if and only if
 `t ↦ x(±t)`, with the sign of the end, is a `1`-periodic orbit of `H_q`. -/

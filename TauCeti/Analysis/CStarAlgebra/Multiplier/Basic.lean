@@ -24,7 +24,8 @@ complete algebras and approximate units). It applies to every C⋆-ring, since a
 proper involution makes both annihilators zero (`TauCeti.faithfulSMul_mulOpposite_of_isProperStar`
 and `TauCeti.faithfulSMul_of_isProperStar`). For regular normed algebras
 (`RegularNormedAlgebra`), including real and complex C⋆-algebras, the canonical map is isometric,
-so limits in `A` may be computed in `𝓜(𝕜, A)` (`DoubleCentralizer.tendsto_coe_iff`).
+so limits in `A` may be computed in `𝓜(𝕜, A)` (`DoubleCentralizer.tendsto_coe_iff`), and `A` is a
+closed ideal of `𝓜(𝕜, A)` if it is complete (`DoubleCentralizer.isClosed_coeTwoSidedIdeal`).
 For complex C⋆-algebras, unitary multipliers act isometrically on `A`
 (`DoubleCentralizer.norm_unitary_fst`, `DoubleCentralizer.norm_unitary_snd`) and have norm at most
 `1` (`DoubleCentralizer.norm_coe_unitary_le_one`).
@@ -125,6 +126,12 @@ inclusion is isometric. -/
 theorem tendsto_coe_iff {ι : Type*} {l : Filter ι} {f : ι → A} {a : A} :
     Filter.Tendsto (fun i ↦ (f i : 𝓜(𝕜, A))) l (𝓝 (a : 𝓜(𝕜, A))) ↔ Filter.Tendsto f l (𝓝 a) :=
   (isometry_coe (𝕜 := 𝕜)).isUniformInducing.isInducing.tendsto_nhds_iff.symm
+
+/-- A complete regular normed algebra `A` is a closed ideal of its multiplier algebra. -/
+instance isClosed_coeTwoSidedIdeal [CompleteSpace A] [FaithfulSMul Aᵐᵒᵖ A] [FaithfulSMul A A] :
+    IsClosed (coeTwoSidedIdeal 𝕜 A : Set 𝓜(𝕜, A)) := by
+  rw [coe_coeTwoSidedIdeal]
+  exact (isometry_coe (𝕜 := 𝕜)).isClosedEmbedding.isClosed_range
 
 end RegularNormedAlgebra
 

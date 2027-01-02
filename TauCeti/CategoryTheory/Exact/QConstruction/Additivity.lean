@@ -57,7 +57,8 @@ The consequences for K-groups are in
 * Daniel Quillen, *Higher algebraic K-theory: I*, in *Algebraic K-theory I*, Lecture Notes in
   Mathematics **341** (1973), 85--147, §3, Theorem 2.
 * Charles A. Weibel, *The K-book: An Introduction to Algebraic K-theory*, Chapter V,
-  Additivity Theorem 1.2.
+  Extension Theorem 1.3 and its proof for exact categories; Additivity Theorem 1.2 is deduced from
+  it there.
 -/
 
 public section

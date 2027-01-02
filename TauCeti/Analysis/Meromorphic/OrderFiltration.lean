@@ -94,6 +94,14 @@ theorem order_smul_of_ne_zero {c : 𝕜} (hc : c ≠ 0) (φ : meromorphicGerms �
   obtain ⟨f, hf, rfl⟩ := exists_mk φ
   rw [← mk_smul, order_mk, order_mk, meromorphicOrderAt_const_smul_eq_meromorphicOrderAt hc]
 
+/-- A meromorphic germ has nonnegative order exactly when it is the germ of a function analytic
+at the centre. -/
+theorem order_nonneg_iff_exists_analyticAt {φ : meromorphicGerms 𝕜 a} :
+    0 ≤ order φ ↔ ∃ (f : 𝕜 → 𝕜) (hf : AnalyticAt 𝕜 f a), mk f hf.meromorphicAt = φ := by
+  obtain ⟨f, hf, rfl⟩ := exists_mk φ
+  simp only [order_mk, hf.meromorphicOrderAt_nonneg_iff, mk_eq_mk_iff, exists_prop,
+    eventuallyEq_comm (f := f)]
+
 /-- The vector space of meromorphic germs of order at least `n`. -/
 def orderGE (a : 𝕜) (n : ℤ) : Submodule 𝕜 (meromorphicGerms 𝕜 a) where
   carrier := {φ | (n : WithTop ℤ) ≤ order φ}
@@ -143,6 +151,16 @@ theorem coordinate_zpow_mul_mem_orderGE_iff (φ : meromorphicGerms 𝕜 a) (m n 
   cases h : order φ with
   | top => simp
   | coe j => simp only [← WithTop.coe_add, WithTop.coe_le_coe, add_le_add_iff_left]
+
+/-- Multiplying a meromorphic germ by a large power of the coordinate removes its pole. -/
+theorem eventually_order_coordinate_pow_mul_nonneg (φ : meromorphicGerms 𝕜 a) :
+    ∀ᶠ N : ℕ in atTop, 0 ≤ order (coordinate a ^ N * φ) := by
+  simp only [← zpow_natCast, order_mul, order_coordinate_zpow]
+  cases order φ with
+  | top => simp
+  | coe j =>
+    filter_upwards [eventually_ge_atTop (-j).toNat] with N hN
+    exact_mod_cast (by omega : 0 ≤ (N : ℤ) + j)
 
 /-- A scalar multiple of a coordinate monomial, as a germ of order at least `n`. -/
 def monomial (a : 𝕜) (n : ℤ) (c : 𝕜) : orderGE a n :=

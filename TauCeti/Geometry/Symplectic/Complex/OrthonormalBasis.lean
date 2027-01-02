@@ -64,6 +64,8 @@ The orthogonal transformation carrying a fixed basis adapted to `J₀` to it dep
   metric `ω(·, J ·)` is the inner product is the imaginary part of the Hermitian product.
 * `TauCeti.AlmostComplexStructure.exists_adapted_orthonormalBasis`: adapted orthonormal bases
   exist in every even dimension `2 * n`.
+* `Unitary.exists_adapted_orthonormalBasis_four`: the case of dimension four, for a complex
+  structure given as an element of the orthogonal group.
 * `TauCeti.AlmostComplexStructure.exists_orthonormal_forall_inner_apply_eq_zero`: up to half the
   dimension, there are families of `r` vectors orthonormal for the Hermitian metric of `J`.
 * `TauCeti.AlmostComplexStructure.exists_forall_norm_apply_eq`: orthogonal almost complex
@@ -682,6 +684,23 @@ theorem apply_map_map_eq_im_inner (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (Φ : 
 
 end TauCeti.SymplecticForm
 
+/-- An inner product space of dimension four has an orthonormal basis adapted to a given orthogonal
+complex structure `J₀`: `β 1 = J₀ (β 0)` and `β 3 = J₀ (β 2)`. -/
+theorem Unitary.exists_adapted_orthonormalBasis_four {V : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] [CompleteSpace V] {J₀ : unitary (V →L[ℝ] V)}
+    (hJ₀ : ∀ v, (J₀ : V →L[ℝ] V) ((J₀ : V →L[ℝ] V) v) = -v) (hV : Module.finrank ℝ V = 4) :
+    ∃ β : OrthonormalBasis (Fin 4) ℝ V,
+      β 1 = (J₀ : V →L[ℝ] V) (β 0) ∧ β 3 = (J₀ : V →L[ℝ] V) (β 2) := by
+  have : FiniteDimensional ℝ V := Module.finite_of_finrank_pos (by omega)
+  let J₀' : TauCeti.AlmostComplexStructure V := .ofContinuousLinearMap (J₀ : V →L[ℝ] V) hJ₀
+  -- `ofContinuousLinearMap_apply` rewrites `J₀' v` to `J₀ v`: this lets `Unitary.norm_map J₀` say
+  -- that `J₀'` preserves norms, and gives the frame relations for `(J₀ : V →L[ℝ] V)`.
+  obtain ⟨β₀, hβ₀⟩ := J₀'.exists_adapted_orthonormalBasis
+    (fun v ↦ by simpa [J₀'] using Unitary.norm_map J₀ v) 2
+    (hV.trans (by norm_num))
+  exact ⟨β₀.reindex (finCongr (by norm_num)), by simpa [J₀'] using hβ₀ 0,
+    by simpa [J₀'] using hβ₀ 1⟩
+
 namespace OrthonormalBasis
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
@@ -748,7 +767,10 @@ theorem unitaryToAdaptedFourBasis_apply_basis (hK₂ : ∀ v, (K : V →L[ℝ] V
   rw [unitaryToAdaptedFourBasis, dite_eq_left ⟨hK₂, hr⟩]
   simp
 
-private theorem unitaryToAdaptedFourBasis_apply_eq_sum
+/-- When `K` is a complex structure and `c` lies outside the complex line of `β 0`, the value of
+`unitaryToAdaptedFourBasis` at `v` is the combination of the adapted vectors with the coordinates of
+`v` in `β`. -/
+theorem unitaryToAdaptedFourBasis_apply_eq_sum
     (hK₂ : ∀ v, (K : V →L[ℝ] V) ((K : V →L[ℝ] V) v) = -v)
     (hr : (K : V →L[ℝ] V).complexLineResidual (β 0) c ≠ 0) (v : V) :
     (β.unitaryToAdaptedFourBasis c K : V →L[ℝ] V) v =

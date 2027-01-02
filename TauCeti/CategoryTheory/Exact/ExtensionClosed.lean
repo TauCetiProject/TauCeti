@@ -48,10 +48,12 @@ finite projective resolution, be treated as an exact category in its own right.
   `CategoryTheory.ObjectProperty.IsClosedUnderExtensions`.
 * `TauCeti.ExactStructure.isConflationExact_ι`,
   `TauCeti.ExactStructure.isConflationExact_ιOfLE`,
-  `TauCeti.ExactStructure.isConflationExact_lift`, and
-  `TauCeti.ExactStructure.reflectsConflations_ι`: the inclusion of the subcategory is
-  conflation-exact and reflects conflations, and a conflation-exact functor restricting to two
-  extension-closed properties remains conflation-exact on their full subcategories.
+  `TauCeti.ExactStructure.isConflationExact_lift`,
+  `TauCeti.ExactStructure.reflectsConflations_ι`, and
+  `TauCeti.ExactStructure.reflectsConflations_ιOfLE`: the inclusion of the subcategory is
+  conflation-exact and reflects conflations, and so is that of one subcategory in a larger one. A
+  conflation-exact functor restricting to two extension-closed properties remains conflation-exact
+  on their full subcategories.
 * `TauCeti.ExactStructure.isConflationExact_congrFullSubcategory_functor` and
   `TauCeti.ExactStructure.isConflationExact_congrFullSubcategory_inverse`: an exact equivalence
   restricts to an exact equivalence between corresponding extension-closed full subcategories.
@@ -342,6 +344,18 @@ theorem fullSubcategory_conflation_iff (S : ShortComplex P.FullSubcategory) :
     (E.fullSubcategory P hP).Conflation S ↔ E.Conflation (S.map P.ι) :=
   Iff.rfl
 
+variable {hP} in
+/-- A conflation of the ambient category whose terms lie in the subcategory is a conflation of the
+induced exact structure. -/
+theorem fullSubcategory_conflation_homMk {X Y Z : P.FullSubcategory} {i : X.obj ⟶ Y.obj}
+    {p : Y.obj ⟶ Z.obj} {w : i ≫ p = 0} (h : E.Conflation (ShortComplex.mk i p w)) :
+    (E.fullSubcategory P hP).Conflation
+      (ShortComplex.mk (ObjectProperty.homMk i) (ObjectProperty.homMk p)
+        (ObjectProperty.hom_ext _ w)) :=
+  -- The image of this short complex under `P.ι` is `ShortComplex.mk i p w` by definition, since
+  -- `P.ι` sends `ObjectProperty.homMk f` to `f`.
+  (E.fullSubcategory_conflation_iff hP _).2 h
+
 /-- The inclusion of an extension-closed full subcategory is conflation-exact. -/
 theorem isConflationExact_ι : (E.fullSubcategory P hP).IsConflationExact E P.ι where
   map_conflation hS := hS
@@ -406,6 +420,17 @@ theorem isConflationExact_congrFullSubcategory_inverse
 of the subcategory whose image is a conflation of `E` is a conflation of the induced structure. -/
 theorem reflectsConflations_ι : (E.fullSubcategory P hP).ReflectsConflations E P.ι where
   reflects_conflation hS := hS
+
+/-- The inclusion associated to an implication between two extension-closed object properties
+reflects conflations for their induced exact structures. -/
+theorem reflectsConflations_ιOfLE {Q : ObjectProperty C} [Q.ContainsZero]
+    [Q.IsClosedUnderBinaryProducts] (hQ : E.IsExtensionClosed Q) (h : P ≤ Q) :
+    (E.fullSubcategory P hP).ReflectsConflations (E.fullSubcategory Q hQ)
+      (ObjectProperty.ιOfLE h) where
+  reflects_conflation {S} hS := by
+    rw [fullSubcategory_conflation_iff] at hS ⊢
+    -- `(S.map (ιOfLE h)).map Q.ι` is `S.map P.ι` by definition.
+    exact hS
 
 end FullSubcategory
 

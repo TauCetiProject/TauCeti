@@ -6,9 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Group.Abs
+public import Mathlib.Algebra.Order.Hom.GroupNorm
+public import Mathlib.Topology.MetricSpace.BundledFun
 
 /-!
-# The reverse triangle inequality for unbundled symmetric subadditive functions
+# Group seminorms and symmetric subadditive functions
+
+## The pseudometric of a group seminorm
+
+A group seminorm `f` with values in any partially ordered additive commutative monoid gives the
+pseudometric `(x, y) ↦ f (x⁻¹ * y)` on the group (`GroupSeminormClass.toPseudoMetric`), as a bundled
+function in the sense of Mathlib's `PseudoMetric`. For real-valued seminorms, Mathlib has the
+corresponding structure `GroupSeminormClass.toSeminormedGroup`.
+
+## The reverse triangle inequality for unbundled functions
 
 Mathlib proves the reverse triangle inequality `|f x - f y| ≤ f (x / y)` for bundled group
 seminorms (`abs_sub_map_le_div`). Here it is stated for an arbitrary function `f` on a group that
@@ -17,6 +28,28 @@ instance word lengths, arise as the length functions of random walks on groups.
 -/
 
 public section
+
+namespace GroupSeminormClass
+
+variable {F G Λ : Type*} [Group G] [AddCommMonoid Λ] [PartialOrder Λ] [FunLike F G Λ]
+  [GroupSeminormClass F G Λ]
+
+/-- The pseudometric `(x, y) ↦ f (x⁻¹ * y)` on a group given by a group seminorm `f`. -/
+@[to_additive /-- The pseudometric `(x, y) ↦ f (-x + y)` on an additive group given by an additive
+group seminorm `f`. -/]
+def toPseudoMetric (f : F) : PseudoMetric G Λ where
+  toFun x y := f (x⁻¹ * y)
+  refl' x := by simp
+  symm' x y := by rw [← map_inv_eq_map f, mul_inv_rev, inv_inv]
+  triangle' x y z := by simpa [mul_assoc] using map_mul_le_add f (x⁻¹ * y) (y⁻¹ * z)
+
+/-- The distance from `x` to `y` in the pseudometric of `f` is `f (x⁻¹ * y)`. -/
+@[to_additive (attr := simp)
+/-- The distance from `x` to `y` in the pseudometric of `f` is `f (-x + y)`. -/]
+theorem toPseudoMetric_apply (f : F) (x y : G) : toPseudoMetric f x y = f (x⁻¹ * y) :=
+  (rfl)
+
+end GroupSeminormClass
 
 namespace TauCeti
 

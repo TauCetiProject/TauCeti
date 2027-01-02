@@ -66,8 +66,8 @@ theorem IsJHolomorphicOn.contDiffOn_one_of_normalModelStructure {ν μ : ℂ →
     (a := fun t ↦ conj (deriv f t) * ν (f t)) (b := fun t ↦ conj (deriv f t) * μ (f t))
     (lt_min hα one_pos) (fun t ht ↦ (hat t ht).2.1)
     (fun t ht ↦ by linear_combination (hat t ht).2.2)
-    (fun _ hKΩ hK ↦ exists_holderOnWith_conj_deriv_mul_comp hΩ hf hα hν hKΩ hK (hU.mono_left hKΩ))
-    (fun _ hKΩ hK ↦ exists_holderOnWith_conj_deriv_mul_comp hΩ hf hα hμ hKΩ hK (hU.mono_left hKΩ))
+    (fun _ hKΩ hK ↦ exists_holderOnWith_conj_deriv_mul_comp hΩ hf hν hKΩ hK (hU.mono_left hKΩ))
+    (fun _ hKΩ hK ↦ exists_holderOnWith_conj_deriv_mul_comp hΩ hf hμ hKΩ hK (hU.mono_left hKΩ))
   exact ((hf.contDiffOn hΩ).restrict_scalars ℝ).prodMk hv.1
 
 end TauCeti

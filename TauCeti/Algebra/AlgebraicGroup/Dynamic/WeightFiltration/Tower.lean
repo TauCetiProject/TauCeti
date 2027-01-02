@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Tower
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
+import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Comparison
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
@@ -27,6 +29,8 @@ conjugates of `l`.
   point of `G` over `L` is the image of that of `l`.
 * `BialgHom.towerWeightFiltration_conjCocharacter_of_mem_parabolic`: conjugating `l` by a point of
   its parabolic subgroup `P(l)` does not change the filtration.
+* `BialgHom.hasFiltrationType_towerWeightFiltration_conjCocharacter`: the type of the filtration of
+  a conjugate of a cocharacter over `E`.
 -/
 
 public section
@@ -80,5 +84,23 @@ theorem towerWeightFiltration_conjCocharacter_of_mem_parabolic
   ext x
   rw [mem_towerWeightFiltration, mem_towerWeightFiltration,
     l.weightFiltration_conjCocharacter_of_mem_parabolic hp]
+
+/-- **The type of the filtration of a conjugate of a cocharacter over `E`.** If `V` has a finite
+basis of vectors of weights `w j` for the cocharacter `l` of `G` over `E`, then the filtration of
+`K ⊗[L] (L ⊗[E] V)` defined by a conjugate of `l` under `G(K)` has type `w`. -/
+theorem hasFiltrationType_towerWeightFiltration_conjCocharacter {E L K H V ι : Type*} [CommRing E]
+    [CommRing L] [Algebra E L] [Field K] [Algebra E K] [Algebra L K] [IsScalarTower E L K]
+    [CommSemiring H] [HopfAlgebra E H] [AddCommGroup V] [Module E V] [Comodule E H V] [Fintype ι]
+    (l : H →ₐc[E] LaurentPolynomial E) (g : WithConv (K ⊗[E] H →ₐ[K] K)) (e : Module.Basis ι E V)
+    {w : ι → ℤ} (he : ∀ j, e j ∈ l.cocharacterWeightSpace V (w j)) :
+    HasFiltrationType (((l.baseChangeCocharacter K).conjCocharacter g).towerWeightFiltration L V)
+      w := by
+  let g' := LinearEquiv.ofBijective _
+    (Representation.apply_bijective (Comodule.basePointsRepresentation (K ⊗[E] V)) g)
+  refine hasFiltrationType_towerWeightFiltration _ ((e.baseChange K).map g') fun j ↦ ?_
+  rw [Module.Basis.map_apply, Module.Basis.baseChange_apply]
+  refine basePointsRepresentation_mem_cocharacterWeightSpace_conjCocharacter _ g ?_
+  rw [cocharacterWeightSpace_baseChange]
+  exact Submodule.tmul_mem_baseChange_of_mem _ (he j)
 
 end BialgHom

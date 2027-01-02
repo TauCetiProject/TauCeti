@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Stack.PointSet.Topology
 public import TauCeti.AlgebraicGeometry.Stack.Substack
 import TauCeti.AlgebraicGeometry.Stack.Monomorphism.FieldValuedPoint
 
@@ -19,7 +20,11 @@ For arbitrary substacks, membership can be tested after extending the field of a
 representative. For inclusions representable by algebraic spaces, in particular for
 locally closed substacks, the original field suffices. Supports
 commute with inverse images, and a factorization through a substack is surjective
-on points exactly when the substack has the prescribed image as support.
+on points exactly when the substack has the prescribed image as support. The support of
+the substack given by a monomorphism of schemes is the image of the monomorphism.
+
+The supports of open and closed substacks are open and closed subsets of `|X|`, and the support of a
+locally closed substack of a stack with a smooth atlas is locally closed (Stacks, Lemma 100.9.6).
 -/
 
 public section
@@ -107,6 +112,23 @@ theorem support_range (f : Y.Hom X) (hf : f.IsFiberwiseFullyFaithful) :
   rw [pointSetMap_comp, pointSetMap_id] at he
   exact Function.RightInverse.surjective (g := pointSetMap g) (congrFun he)
 
+/-- The support of the substack given by a monomorphism of schemes `j` is the image of `j`. -/
+@[simp]
+theorem preimage_support_ofMono {S U : Scheme.{u}} (j : U ⟶ S) [Mono j] :
+    schemeEquivPointSet S ⁻¹' (ofMono j).support = Set.range j := by
+  -- `ofSheafMap` is a morphism between the stacks `ofScheme U` and `ofScheme S`, which are by
+  -- definition the stacks of the sheaves represented by `U` and `S`.
+  let f : (StackInGroupoids.ofScheme U).Hom (StackInGroupoids.ofScheme S) :=
+    StackInGroupoids.ofSheafMap (Scheme.fppfTopology.yoneda.map j)
+  have hf (v : U) : pointSetMap f (schemeEquivPointSet U v) = schemeEquivPointSet S (j v) :=
+    (pointSetMap_schemeEquivPointSet f v).trans (pointSetOfHom_ofSheafMap_yoneda_map j v)
+  have hs : (ofMono j).support = Set.range (pointSetMap f) := by
+    rw [ofMono_eq_range]
+    exact support_range f _
+  ext x
+  rw [hs, Set.mem_preimage, Set.mem_range, (schemeEquivPointSet U).surjective.exists]
+  simp only [hf, (schemeEquivPointSet S).injective.eq_iff, Set.mem_range]
+
 @[simp]
 theorem support_top : (⊤ : Substack X).support = Set.univ := by
   rw [← range_id, support_range]
@@ -122,5 +144,34 @@ theorem image_support_eq_iff_of_comp_ι_iso (V : Substack Y)
     pointSetMap f '' V.support = Z.support ↔ Function.Surjective (pointSetMap g) := by
   rw [Z.surjective_pointSetMap_iff_of_comp_ι_iso e, pointSetMap_comp, Set.range_comp,
     V.support_def]
+
+/-! ### Topology of supports -/
+
+variable {Z}
+
+/-- The support of an open substack is open. -/
+theorem IsOpen.isOpen_support (hZ : Z.IsOpen) : _root_.IsOpen Z.support :=
+  (StackInGroupoids.Hom.IsOpenImmersion.isOpenEmbedding_pointSetMap
+    (Z.isOpen_iff.1 hZ)).isOpen_range
+
+/-- The support of a closed substack is closed. -/
+theorem IsClosed.isClosed_support (hZ : Z.IsClosed) : _root_.IsClosed Z.support :=
+  (StackInGroupoids.Hom.IsClosedImmersion.isClosedEmbedding_pointSetMap
+    (Z.isClosed_iff.1 hZ)).isClosed_range
+
+/-- A locally closed substack is closed exactly when its support is. -/
+theorem IsLocallyClosed.isClosed_iff_isClosed_support (hZ : Z.IsLocallyClosed) :
+    Z.IsClosed ↔ _root_.IsClosed Z.support := by
+  rw [isClosed_iff, support_def]
+  exact StackInGroupoids.Hom.IsImmersion.isClosedImmersion_iff_isClosed_range_pointSetMap
+    (Z.isLocallyClosed_iff.1 hZ)
+
+/-- The support of a locally closed substack of a stack with a smooth atlas, for instance of an
+algebraic stack, is locally closed. -/
+theorem IsLocallyClosed.isLocallyClosed_support (hZ : Z.IsLocallyClosed) {U : Scheme.{u}}
+    {a : (StackInGroupoids.ofScheme U).toSchPseudofunctor ⟶ X.toSchPseudofunctor}
+    (ha : SmoothAtlas a) : _root_.IsLocallyClosed Z.support :=
+  StackInGroupoids.Hom.IsImmersion.isLocallyClosed_range_pointSetMap
+    (Z.isLocallyClosed_iff.1 hZ) ha
 
 end TauCeti.AlgebraicGeometry.Substack

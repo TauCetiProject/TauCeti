@@ -11,7 +11,7 @@ public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.RealSolutions
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 import TauCeti.Analysis.SpecialFunctions.Exp.Half
 import TauCeti.Analysis.SpecialFunctions.Gamma.CriticalLine.Basic
-import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Connection
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Values
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.RealIntegrals
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.StandardWronskians
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Wronskian
@@ -47,11 +47,17 @@ where the two terms are complex conjugates of each other.
 ## Implementation notes
 
 Both sides of the first identity solve the same equation, so it is enough to compare values and
-derivatives at `x = 0`. The squares of the two values agree by the connection formula DLMF 12.2.17
-at `z = 0`, which relates `U(ia, 0)` to its conjugate `U(−ia, 0)`. The values are continuous in `a`
-and never `0`, and they agree at `a = 0`, where both have positive real part; so they agree for
-every `a`. The derivatives follow, because the Wronskians DLMF 12.2.11 and 12.14.3 at `0` give the
-products of value and derivative.
+derivatives at `x = 0`. The Gamma duplication and reflection formulas determine
+the phase of the squared initial value through the quotient Γ(¼ + ia/2) / Γ(¾ + ia/2).
+Its norm fixes the real coefficient using the definition of `W(a, 0)`. The values are continuous
+in `a` and never `0`, and they agree at `a = 0`, where both have positive real part. Thus they agree
+for every `a`. The derivatives follow from the Wronskians DLMF 12.2.11 and 12.14.3 at `0`
+which give the products of value and derivative.
+
+The initial-value calculation follows B. Braams, `lean-DLMF`
+(<https://github.com/bjbraams/lean-DLMF>), `DLMF/ParabolicCylinder/Weber/Solutions.lean`
+(`connection_scalar_identities`) and `DLMF/ParabolicCylinder/Weber/Representations.lean`
+(`parabolicCylinderW_connection`).
 
 ## References
 
@@ -130,16 +136,6 @@ private theorem weberK_add_sq (a : ℝ) : ((√(weberK a) : ℂ)⁻¹ + I * √(
 private theorem norm_Gamma_half_pos (a : ℝ) : 0 < ‖Complex.Gamma (1 / 2 + a * I)‖ :=
   norm_pos_iff.2 (Gamma_ne_zero_of_re_pos (by simp))
 
-/-- `|Γ(½ + ia)|² (e^{πa} + e^{−πa}) = 2π`. -/
-private theorem norm_Gamma_half_sq_mul (a : ℝ) :
-    ‖Complex.Gamma (1 / 2 + a * I)‖ ^ 2 * (rexp (π * a) + rexp (-(π * a))) = 2 * π := by
-  have h := norm_Gamma_sq_of_re_eq_one_half (z := 1 / 2 + a * I) (by simp)
-  have him : (1 / 2 + a * I : ℂ).im = a := by simp
-  have := (Real.cosh_pos (π * a)).ne'
-  rw [h, him, show rexp (π * a) + rexp (-(π * a)) = 2 * Real.cosh (π * a) by
-    rw [Real.cosh_eq]; ring]
-  field_simp
-
 /-- The Wronskian DLMF 12.2.11 at `0`, with the phase of `Γ(½ + ia)` moved to the left. -/
 private theorem exp_mul_parabolicCylinderU_mul_deriv (a : ℝ) :
     cexp (gammaHalfPhase a * I) *
@@ -154,112 +150,74 @@ private theorem exp_mul_parabolicCylinderU_mul_deriv (a : ℝ) :
   field_simp at h ⊢
   linear_combination -h
 
-/-- `W(a, 0)² = |U(ia, 0)| / (2 |U′(ia, 0)|)`. -/
-private theorem parabolicCylinderWZero_sq (a : ℝ) : parabolicCylinderWZero a ^ 2 =
-    ‖parabolicCylinderU (I * a) 0‖ / (2 * ‖deriv (parabolicCylinderU (I * a)) 0‖) := by
-  have hp (s : ℝ) : ‖(2 : ℂ) ^ (I * a / 2 + s)‖ = 2 ^ s := by
-    rw [← ofReal_ofNat, norm_cpow_eq_rpow_re_of_pos two_pos]
-    simp
-  have h₁ := hp (1 / 4)
-  have h₂ := hp (-(1 / 4))
-  push_cast at h₁ h₂
-  rw [← sub_eq_add_neg] at h₂
-  have _ : ‖Complex.Gamma (1 / 4 + I * a / 2)‖ ≠ 0 :=
-    norm_ne_zero_iff.2 (Gamma_ne_zero_of_re_pos (by simp))
-  have _ : ‖Complex.Gamma (3 / 4 + I * a / 2)‖ ≠ 0 :=
-    norm_ne_zero_iff.2 (Gamma_ne_zero_of_re_pos (by simp))
-  have h2 : ((2 : ℝ) ^ (-3 / 4 : ℝ)) ^ 2 * 2 * 2 ^ (1 / 4 : ℝ) = 2 ^ (-(1 / 4) : ℝ) := by
-    rw [← Real.rpow_mul_natCast zero_le_two, ← Real.rpow_add_one two_ne_zero,
-      ← Real.rpow_add two_pos]
-    norm_num
-  have hπ : √π ≠ 0 := by positivity
-  rw [parabolicCylinderWZero_def, mul_pow, Real.sq_sqrt (norm_nonneg _),
-    parabolicCylinderU_zero_right, deriv_parabolicCylinderU_zero_right]
-  simp only [norm_div, norm_mul, norm_neg, h₁, h₂, norm_real, Real.norm_of_nonneg (sqrt_nonneg π)]
-  rw [← h2]
+/-- `(e^{iρ} U(ia, 0))² = √π / (2 |Γ(½ + ia)|) · e^{iπ/4} Γ(¼ + ia/2) / Γ(¾ + ia/2)`. -/
+private theorem exp_mul_parabolicCylinderU_zero_sq_eq_Gamma_quotient (a : ℝ) :
+    (cexp (I * (π / 8 + gammaHalfPhase a / 2)) * parabolicCylinderU (I * a) 0) ^ 2 =
+      (√π / (2 * ‖Complex.Gamma (1 / 2 + a * I)‖) : ℝ) *
+      (cexp (π * I / 4) *
+        (Complex.Gamma (1 / 4 + I * a / 2) / Complex.Gamma (3 / 4 + I * a / 2))) := by
+  have h₃ : Complex.Gamma (3 / 4 + I * a / 2) ≠ 0 := Gamma_ne_zero_of_re_pos (by simp)
+  have hn : (‖Complex.Gamma (1 / 2 + a * I)‖ : ℂ) ≠ 0 :=
+    ofReal_ne_zero.2 (norm_Gamma_half_pos a).ne'
+  have he : cexp (I * (π / 8 + gammaHalfPhase a / 2)) ^ 2 =
+      cexp (π * I / 4) * cexp (gammaHalfPhase a * I) := by
+    rw [← Complex.exp_natCast_mul, ← Complex.exp_add]
+    push_cast
+    ring_nf
+  have h2 : (2 : ℂ) * ((2 : ℂ) ^ (-(I * a / 2 + 1 / 4))) ^ 2 = 2 ^ (1 / 2 - I * a) := by
+    nth_rw 1 [← cpow_one (2 : ℂ)]
+    rw [← cpow_nat_mul, ← cpow_add _ _ two_ne_zero]
+    push_cast
+    ring_nf
+  rw [eq_div_of_mul_eq h₃
+      (Gamma_quarter_add_mul_I_div_two_mul_Gamma_three_quarters_add_mul_I_div_two a), ← h2,
+    parabolicCylinderU_zero_right, mul_pow, he, cpow_neg]
+  push_cast
+  generalize Complex.Gamma (3 / 4 + I * a / 2) = g at h₃ ⊢
+  generalize (‖Complex.Gamma (1 / 2 + a * I)‖ : ℂ) = n at hn ⊢
   field_simp
 
-/-- `√(2π) W(a, 0)² = |Γ(½ + ia)| |U(ia, 0)|²`. -/
-private theorem sqrt_mul_parabolicCylinderWZero_sq (a : ℝ) :
-    √(2 * π) * parabolicCylinderWZero a ^ 2 =
-      ‖Complex.Gamma (1 / 2 + a * I)‖ * ‖parabolicCylinderU (I * a) 0‖ ^ 2 := by
-  have hg := norm_Gamma_half_pos a
-  have h := exp_mul_parabolicCylinderU_mul_deriv a
-  rw [show (-(√(2 * π) / (2 * ‖Complex.Gamma (1 / 2 + a * I)‖)) : ℂ) =
-    (-(√(2 * π) / (2 * ‖Complex.Gamma (1 / 2 + a * I)‖)) : ℝ) by push_cast; rfl] at h
-  replace h := congrArg (‖·‖) h
-  rw [norm_mul, norm_exp_ofReal_mul_I, one_mul, norm_mul, norm_real, norm_neg,
-    Real.norm_of_nonneg (by positivity)] at h
-  have hu : ‖deriv (parabolicCylinderU (I * a)) 0‖ ≠ 0 := fun h0 => by
-    rw [h0, mul_zero] at h
-    exact (by positivity : √(2 * π) / (2 * ‖Complex.Gamma (1 / 2 + a * I)‖) ≠ 0) h.symm
-  rw [parabolicCylinderWZero_sq]
-  generalize ‖Complex.Gamma (1 / 2 + a * I)‖ = g at h hg ⊢
-  rw [eq_div_iff (by positivity)] at h
-  rw [mul_div_assoc', div_eq_iff (by positivity), ← h]
-  ring
-
-/-- DLMF 12.2.17 at `z = 0`, where `U(−ia, 0)` is the conjugate of `U(ia, 0)`. -/
-private theorem sqrt_mul_conj_parabolicCylinderU_zero (a : ℝ) :
-    √(2 * π) / Complex.Gamma (1 / 2 + a * I) * conj (parabolicCylinderU (I * a) 0) =
-      (rexp (π * a / 2) * cexp (π * I / 4) + rexp (-(π * a / 2)) * cexp (-(π * I / 4))) *
-        parabolicCylinderU (I * a) 0 := by
-  have h := parabolicCylinderU_connection_mul_I_reciprocal (I * a) 0 1 (.inl rfl)
-  have hconj : parabolicCylinderU (-(I * a)) 0 = conj (parabolicCylinderU (I * a) 0) := by
-    rw [← parabolicCylinderU_conj]
-    simp
-  have e₁ : cexp (-1 * I * π * (I * a / 2 - 1 / 4)) = rexp (π * a / 2) * cexp (π * I / 4) := by
-    rw [ofReal_exp, ← Complex.exp_add]
-    congr 1
-    push_cast
-    linear_combination (-(π * a / 2) : ℂ) * I_sq
-  have e₂ : cexp (1 * I * π * (I * a / 2 - 1 / 4)) =
-      rexp (-(π * a / 2)) * cexp (-(π * I / 4)) := by
-    rw [ofReal_exp, ← Complex.exp_add]
-    congr 1
-    push_cast
-    linear_combination (π * a / 2 : ℂ) * I_sq
-  rw [mul_zero, neg_zero, hconj, e₁, e₂] at h
-  rw [mul_comm (a : ℂ) I, h, add_mul]
+/-- `e^{iπ/4} Γ(¼ + ia/2) / Γ(¾ + ia/2)` is a positive multiple of `e^{πa/2} + i e^{−πa/2}`. -/
+private theorem exists_Gamma_quotient_eq (a : ℝ) : ∃ c : ℝ, 0 < c ∧
+    cexp (π * I / 4) * (Complex.Gamma (1 / 4 + I * a / 2) / Complex.Gamma (3 / 4 + I * a / 2)) =
+      c * (Real.exp (π * a / 2) + I * Real.exp (-(π * a / 2))) := by
+  have hq := Gamma_quarter_add_mul_I_div_Gamma_three_quarters_add_mul_I (a / 2)
+  rw [show I * ((a / 2 : ℝ) : ℂ) = I * a / 2 by push_cast; ring,
+    show π * (a / 2) = π * a / 2 by ring] at hq
+  have hs : (√2 : ℂ) ≠ 0 := ofReal_ne_zero.2 (by positivity)
+  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 pi_ne_zero
+  have he : cexp (π * I / 4) = √2 * ((1 + I) / 2) := by
+    rw [← exp_pi_mul_I_div_four_div_sqrt_two, mul_div_cancel₀ _ hs]
+  refine ⟨normSq (Complex.Gamma (1 / 4 + I * a / 2)) / (2 * π),
+    div_pos (normSq_pos.2 (Gamma_ne_zero_of_re_pos (by simp))) (by positivity), ?_⟩
+  rw [hq, he, ← Real.cosh_sub_sinh, ← Real.cosh_add_sinh]
+  generalize Real.cosh (π * a / 2) = C
+  generalize Real.sinh (π * a / 2) = S
+  generalize normSq (Complex.Gamma (1 / 4 + I * a / 2)) = g
+  push_cast
+  field_simp
+  linear_combination (-(g * S) : ℂ) * I_sq
 
 /-- The square of `e^{i(π/8 + φ₂/2)} U(ia, 0)` is `W(a, 0)² (e^{πa/2} + i e^{−πa/2})`. -/
 private theorem exp_mul_parabolicCylinderU_zero_sq (a : ℝ) :
     (cexp (I * (π / 8 + gammaHalfPhase a / 2)) * parabolicCylinderU (I * a) 0) ^ 2 =
       parabolicCylinderWZero a ^ 2 * (rexp (π * a / 2) + I * rexp (-(π * a / 2))) := by
-  have h := sqrt_mul_conj_parabolicCylinderU_zero a
-  have e₃ : cexp (I * (π / 8 + gammaHalfPhase a / 2)) ^ 2 =
-      cexp (π * I / 4) * cexp (gammaHalfPhase a * I) := by
-    rw [← Complex.exp_natCast_mul, ← Complex.exp_add]
-    push_cast
-    ring_nf
-  have hic := exp_pi_mul_I_div_four_eq_I_mul_exp_neg_pi_mul_I_div_four.symm
-  rw [mul_comm I (a : ℂ), Gamma_one_half_add_mul_I a] at h
-  have hW := congrArg (ofReal : ℝ → ℂ) (sqrt_mul_parabolicCylinderWZero_sq a)
-  have hG : ‖Complex.Gamma (1 / 2 + a * I)‖ ^ 2 *
-      (rexp (π * a / 2) ^ 2 + rexp (-(π * a / 2)) ^ 2) = √(2 * π) ^ 2 := by
-    rw [Real.sq_sqrt (by positivity), ← norm_Gamma_half_sq_mul a, sq (rexp _), sq (rexp _),
-      Real.exp_half_mul_exp_half, Real.exp_neg_half_mul_exp_neg_half]
-  replace hG := congrArg (ofReal : ℝ → ℂ) hG
-  have hg : (‖Complex.Gamma (1 / 2 + a * I)‖ : ℂ) ≠ 0 :=
-    ofReal_ne_zero.2 (norm_Gamma_half_pos a).ne'
-  have he := Complex.exp_ne_zero (gammaHalfPhase a * I)
-  have hS : (√(2 * π) : ℂ) ≠ 0 := ofReal_ne_zero.2 (by positivity)
-  rw [div_mul_eq_mul_div, div_eq_iff (mul_ne_zero hg he)] at h
-  simp only [ofReal_mul (√(2 * π)), ofReal_mul (‖_‖), ofReal_mul (‖_‖ ^ 2), ofReal_pow,
-    ofReal_add] at hW hG
-  rw [← mul_conj', mul_comm I (a : ℂ)] at hW
-  rw [mul_pow, e₃, mul_comm I (a : ℂ)]
-  refine mul_left_cancel₀ (pow_ne_zero 2 hS) ?_
-  generalize (rexp (π * a / 2) : ℂ) = A at h hG ⊢
-  generalize (rexp (-(π * a / 2)) : ℂ) = B at h hG ⊢
-  generalize parabolicCylinderU (a * I) 0 = u at h hW ⊢
-  generalize (‖Complex.Gamma (1 / 2 + a * I)‖ : ℂ) = g at h hW hG
-  generalize (√(2 * π) : ℂ) = S at h hW hG ⊢
-  generalize cexp (gammaHalfPhase a * I) = e at h ⊢
-  generalize cexp (-(π * I / 4)) = c at h hic
-  generalize cexp (π * I / 4) = d at h hic ⊢
-  linear_combination (-S * (A + I * B)) * hW - (A + I * B) * g * u * h -
-    g ^ 2 * e * u ^ 2 * (B ^ 2 * hic + A * B * c * I_sq - A * B * I * hic) - d * e * u ^ 2 * hG
+  obtain ⟨c, hc, h⟩ := exists_Gamma_quotient_eq a
+  have hn := congrArg (‖·‖) h
+  have he : ‖cexp (π * I / 4)‖ = 1 := by
+    rw [show (π * I / 4 : ℂ) = (π / 4 : ℝ) * I by push_cast; ring, norm_exp_ofReal_mul_I]
+  rw [norm_mul, he, one_mul, norm_mul, norm_real, Real.norm_of_nonneg hc.le,
+    mul_comm I (rexp _ : ℂ), norm_add_mul_I, sq (rexp _), sq (rexp _), Real.exp_half_mul_exp_half,
+    Real.exp_neg_half_mul_exp_neg_half, ← sqrt_two_mul_pi_div_norm_Gamma_one_half_add_mul_I,
+    Real.sqrt_mul zero_le_two] at hn
+  have h2 : ((2 : ℝ) ^ (-3 / 4 : ℝ)) ^ 2 * (2 * √2) = 1 := by
+    rw [Real.sqrt_eq_rpow, ← Real.rpow_mul_natCast zero_le_two, ← Real.rpow_one_add' zero_le_two
+      (by norm_num), ← Real.rpow_add two_pos]
+    norm_num
+  rw [exp_mul_parabolicCylinderU_zero_sq_eq_Gamma_quotient, h, ← mul_assoc, ← ofReal_mul,
+    ← ofReal_pow, parabolicCylinderWZero_def, mul_pow, Real.sq_sqrt (norm_nonneg _), hn]
+  congr 2
+  linear_combination -(√π / (2 * ‖Complex.Gamma (1 / 2 + a * I)‖) * c) * h2
 
 /-- The left side of the comparison of values at `0`: `√2 e^{πa/4} e^{iρ} U(ia, 0)` with
 `ρ = π/8 + φ₂(a)/2`. -/
@@ -343,9 +301,9 @@ private theorem exp_mul_sqrt_div_norm_Gamma_half (a : ℝ) :
     rw [sq, Real.exp_half_mul_exp_half]
   have hAB : rexp (π * a) * rexp (-(π * a)) = 1 := by
     rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
-  rw [weberK_inv_add_sq, div_pow, mul_pow, Real.sq_sqrt (by positivity),
-    ← norm_Gamma_half_sq_mul a, hA, div_eq_iff (by positivity)]
-  linear_combination ‖Complex.Gamma (1 / 2 + a * I)‖ ^ 2 * hAB
+  rw [weberK_inv_add_sq, mul_div_assoc, sqrt_two_mul_pi_div_norm_Gamma_one_half_add_mul_I,
+    mul_pow, Real.sq_sqrt (by positivity), hA]
+  linear_combination hAB
 
 /-- **The derivatives at `0`**:
 `√2 e^{πa/4} e^{iρ} e^{−iπ/4} U′(ia, 0) = W′(a, 0) (k^{−1/2} − i k^{1/2})` with

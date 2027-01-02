@@ -34,12 +34,18 @@ derivative from a finite successor-order norm, the almost-everywhere vanishing o
 zero norm for `p ≠ 0`, monotonicity in the set and in the derivative order, invariance under
 almost-everywhere change, the triangle inequality for `1 ≤ p` (also over finite sums and for pairs,
 with complete codomains) and the operator-norm bound under a continuous linear map of the codomain
-into a complete space. An upper bound of the form `a + c ‖f‖_{W^{k+1,p}(U)}` (for finite `c`, with
-`‖f‖_{W^{k+1,p}(U)}` finite when `c = 0`) may be checked through each weak derivative of `f`
-separately. A chain bound `TauCeti.WeakDerivChainLe p S T C m f g` between the iterated weak
-derivatives of `f` and `g`, with a finite nonzero constant `C`, gives the norm bound
-`‖f‖_{W^{m,p}(S)} ≤ C ‖g‖_{W^{m,p}(T)}` when `f` has the iterated weak derivatives, for instance
-when `MemWkpLoc q S m f` (`TauCeti.WeakDerivChainLe.eLpNormWkp_le`).
+into a complete space. For a function `v` which is a.e. strongly measurable on an open set, an
+almost everywhere bound `‖v‖ ≤ ε (‖f‖ + ‖D‖)` there by a function `f` and its weak derivative `D`
+gives `‖v‖_{Lᵖ} ≤ ε ‖f‖_{W^{1,p}}` for `1 ≤ p`
+(`TauCeti.eLpNorm_le_ofReal_mul_eLpNormWkp_one_of_hasWeakFDerivOn`), in particular a pointwise bound
+by the one-jet of a `C¹` function
+(`TauCeti.eLpNorm_le_ofReal_mul_eLpNormWkp_one_of_norm_le`). An upper bound of the form
+`a + c ‖f‖_{W^{k+1,p}(U)}` (for finite `c`, with `‖f‖_{W^{k+1,p}(U)}` finite when `c = 0`) may be
+checked through each weak derivative of `f` separately. A chain bound
+`TauCeti.WeakDerivChainLe p S T C m f g` between the iterated weak derivatives of `f` and `g`, with
+a finite nonzero constant `C`, gives the norm bound `‖f‖_{W^{m,p}(S)} ≤ C ‖g‖_{W^{m,p}(T)}` when `f`
+has the iterated weak derivatives, for instance when
+`MemWkpLoc q S m f` (`TauCeti.WeakDerivChainLe.eLpNormWkp_le`).
 
 ## References
 
@@ -177,6 +183,49 @@ theorem exists_hasWeakFDerivOn_of_eLpNormWkp_succ_ne_top (hf : eLpNormWkp p U (k
       HasWeakFDerivOn volume (Opens.interior U) f D ∧ eLpNormWkp p U k D < ∞ := by
     simpa [iInf_lt_iff, lt_top_iff_ne_top] using hf.2
   exact ⟨D, hD, hlt.ne⟩
+
+/-- **An almost everywhere bound by the weak one-jet bounds the `Lᵖ` norm by the `W^{1,p}` norm.**
+If `D` is a weak derivative of `f` on the open set `Ω`, `v` is a.e. strongly measurable on `Ω` and
+`‖v‖ ≤ ε (‖f‖ + ‖D‖)` almost everywhere there, with `0 ≤ ε`, then
+`‖v‖_{Lᵖ(Ω)} ≤ ε ‖f‖_{W^{1,p}(Ω)}` for `1 ≤ p`. -/
+theorem eLpNorm_le_ofReal_mul_eLpNormWkp_one_of_hasWeakFDerivOn {G : Type*} [NormedAddCommGroup G]
+    (hp : 1 ≤ p) {Ω : Opens ℂ} {D : ℂ → ℂ →L[ℝ] F} (hD : HasWeakFDerivOn volume Ω f D) {v : ℂ → G}
+    (hv : AEStronglyMeasurable v (volume.restrict Ω)) {ε : ℝ} (hε : 0 ≤ ε)
+    (hbd : ∀ᵐ y ∂volume.restrict Ω, ‖v y‖ ≤ ε * (‖f y‖ + ‖D y‖)) :
+    eLpNorm v p (volume.restrict Ω) ≤ ENNReal.ofReal ε * eLpNormWkp p Ω 1 f := by
+  rw [← zero_add 1, eLpNormWkp_succ_eq_of_hasWeakFDerivOn hD, eLpNormWkp_zero,
+    ← eLpNorm_norm _ hD.locallyIntegrableOn.aestronglyMeasurable,
+    ← eLpNorm_norm _ hD.locallyIntegrableOn_deriv.aestronglyMeasurable]
+  refine (eLpNorm_mono_ae_real (g := ε • ((fun y ↦ ‖f y‖) + fun y ↦ ‖D y‖)) hv hbd).trans
+    ((eLpNorm_const_smul_le).trans ?_)
+  rw [Real.eNorm_of_nonneg hε]
+  gcongr
+  exact eLpNorm_add_le hp
+
+/-- **A pointwise bound by the one-jet bounds the `Lᵖ` norm by the `W^{1,p}` norm.** If `f` is `C¹`
+on the open set `Ω`, `v` is a.e. strongly measurable on `Ω` and `‖v‖ ≤ ε (‖f‖ + ‖df‖)` there, with
+`0 ≤ ε`, then `‖v‖_{Lᵖ(Ω)} ≤ ε ‖f‖_{W^{1,p}(Ω)}` for `1 ≤ p`. -/
+theorem eLpNorm_le_ofReal_mul_eLpNormWkp_one_of_norm_le {G : Type*} [NormedAddCommGroup G]
+    (hp : 1 ≤ p) {Ω : Opens ℂ} (hf : ContDiffOn ℝ 1 f Ω) {v : ℂ → G}
+    (hv : AEStronglyMeasurable v (volume.restrict Ω)) {ε : ℝ} (hε : 0 ≤ ε)
+    (hbd : ∀ y ∈ Ω, ‖v y‖ ≤ ε * (‖f y‖ + ‖fderiv ℝ f y‖)) :
+    eLpNorm v p (volume.restrict Ω) ≤ ENNReal.ofReal ε * eLpNormWkp p Ω 1 f := by
+  have hΩ := Ω.isOpen.measurableSet
+  by_cases hF : CompleteSpace F
+  swap
+  · -- Without completeness `f` has no weak derivative, so its `W^{1,p}` norm is infinite.
+    have htop : eLpNormWkp p Ω 1 f = ∞ := by
+      by_contra h
+      obtain ⟨D, hD, -⟩ := exists_hasWeakFDerivOn_of_eLpNormWkp_succ_ne_top (k := 0) h
+      exact hF hD.completeSpace
+    obtain rfl | hε' := hε.eq_or_lt
+    · have hv0 : v =ᵐ[volume.restrict Ω] 0 :=
+        ae_restrict_of_forall_mem hΩ fun y hy ↦ norm_le_zero_iff.1 (by simpa using hbd y hy)
+      simp [eLpNorm_congr_ae hv0]
+    · rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.2 hε').ne']
+      exact le_top
+  exact eLpNorm_le_ofReal_mul_eLpNormWkp_one_of_hasWeakFDerivOn hp hf.hasWeakFDerivOn_fderiv hv hε
+    (ae_restrict_of_forall_mem hΩ hbd)
 
 /-- Let `c ≠ ∞`, and if `c = 0` let `f` have finite `W^{k+1,p}(U)` norm. To bound `b` by
 `a + c ‖f‖_{W^{k+1,p}(U)}` it suffices to bound it by `a + c (‖f‖_{Lᵖ(U)} + ‖D‖_{W^{k,p}(U)})`

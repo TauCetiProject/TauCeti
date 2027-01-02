@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.Basic
-public import TauCeti.CategoryTheory.GrothendieckGroup.QuasiIso
+public import TauCeti.CategoryTheory.GrothendieckGroup.QuasiIso.Basic
 import TauCeti.Algebra.Homology.Monoidal.Homology.Connecting
 import TauCeti.Algebra.Homology.Monoidal.Tensor.Symmetry
 

@@ -63,6 +63,13 @@ gradings (`TauCeti.LowDimTopology.Bordered.Grading.TypeA.IntegerLift`,
   (`toUngradedAInfinityRightModule_typeABoxToAInfinityRightModule`, in the namespace
   `TauCeti.TypeDAStructure.IsGraded`): the specialization commutes with forgetting the grading.
 
+In `M ⊠ P` the tensor product is taken over the ground ring `R` on the generators of `P`, as in
+`TauCeti.LowDimTopology.Bordered.TypeDA.Basic`, so its elements are all the row vectors `Y → M`.
+The box tensor product `M ⊠_I P` over the ring of idempotents of `B`
+(`TauCeti.TypeDAStructure.typeABoxTensorModule`) is constructed, for a strictly unital `M` and
+idempotents that are cycles, without a grading; its grading and its `ℤ`-cochain specialization are
+not formalised.
+
 ## Main definitions
 
 * `TauCeti.TypeDAStructure.IsGraded.typeABoxToAInfinityRightModule`: in characteristic two, the box
@@ -213,7 +220,8 @@ grading of the row vectors, in which `f` has degree `k` when every `f y` lies in
 pieces `Mg s` with `ψ_S(s) = k + ψ(gr y)`. -/
 theorem isIntGraded_typeABoxModule {V : Type*} [MulAction GA V] {π : S → U → V}
     (hP : P.IsGraded Ag Bg gr lB) (hMm : Mm.IsGraded Bg Mg lB)
-    (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (hπB : ∀ (h : GB) s u, π (h • s) u = π s (h⁻¹ • u))
+    (hM : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
+    (hπB : ∀ (h : GB) s u, π (h • s) u = π s (h⁻¹ • u))
     (hπA : ∀ (g : GA) s u, π s (op g • u) = g⁻¹ • π s u)
     (hπl : ∀ s u, π s (lB • u) = lA⁻¹ • π s u) (φA : GA →* Multiplicative ℤ) (ψS : S → ℤ)
     (ψ : U → ℤ) {ψV : V → ℤ} (hlA : φA lA = Multiplicative.ofAdd 1)
@@ -234,7 +242,7 @@ balanced product `S ×_{G_B} U` grading `M ⊠ P`
 by the lifted grading of `A` and the twisted total grading of the row vectors. -/
 theorem isIntGraded_typeABoxModule_balancedProduct [SMulCommClass GB GAᵐᵒᵖ U]
     (hP : P.IsGraded Ag Bg gr lB) (hMm : Mm.IsGraded Bg Mg lB)
-    (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (hl : ∀ u : U, op lA • u = lB • u)
+    (hM : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (hl : ∀ u : U, op lA • u = lB • u)
     (φA : GA →* Multiplicative ℤ) (φB : GB →* Multiplicative ℤ) (ψS : S → ℤ) (ψ : U → ℤ)
     (hlA : φA lA = Multiplicative.ofAdd 1)
     (hψS : ∀ (h : GB) (s : S), ψS (h • s) = ψS s - (φB h).toAdd)
@@ -267,9 +275,13 @@ of a nonunital DG algebra `(A, dA)` is contained in the lifted grading of `A`,
 right `A∞` module over the `A∞` algebra of `(A, dA)`, graded by the twisted total grading of the
 row vectors and with the operations of `M ⊠ P`
 (`TauCeti.TypeDAStructure.IsGraded.typeABoxToAInfinityRightModule_grading_piece`,
-`TauCeti.TypeDAStructure.IsGraded.typeABoxToAInfinityRightModule_m`). -/
+`TauCeti.TypeDAStructure.IsGraded.typeABoxToAInfinityRightModule_m`).
+
+Here `M ⊠ P` is `TauCeti.TypeDAStructure.typeABoxModule`, on all the row vectors `Y → M`, with the
+tensor product over the ground ring `R`. The graded version of the box tensor product `M ⊠_I P` over
+the idempotents, `TauCeti.TypeDAStructure.typeABoxTensorModule`, is not formalised. -/
 noncomputable def typeABoxToAInfinityRightModule (hP : P.IsGraded Ag Bg gr lB)
-    (hMm : Mm.IsGraded Bg Mg lB) (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
+    (hMm : Mm.IsGraded Bg Mg lB) (hM : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
     (hl : ∀ u : U, op lA • u = lB • u) (φA : GA →* Multiplicative ℤ)
     (φB : GB →* Multiplicative ℤ) (ψS : S → ℤ) (ψ : U → ℤ)
     (hlA : φA lA = Multiplicative.ofAdd 1)
@@ -292,7 +304,7 @@ noncomputable def typeABoxToAInfinityRightModule (hP : P.IsGraded Ag Bg gr lB)
         hψA).of_le h𝒜)
 
 variable (hP : P.IsGraded Ag Bg gr lB) (hMm : Mm.IsGraded Bg Mg lB)
-  (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (hl : ∀ u : U, op lA • u = lB • u)
+  (hM : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (hl : ∀ u : U, op lA • u = lB • u)
   (φA : GA →* Multiplicative ℤ) (φB : GB →* Multiplicative ℤ) (ψS : S → ℤ) (ψ : U → ℤ)
   (hlA : φA lA = Multiplicative.ofAdd 1)
   (hψS : ∀ (h : GB) (s : S), ψS (h • s) = ψS s - (φB h).toAdd)

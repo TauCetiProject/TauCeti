@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.GroupAction.Basic
+public import Mathlib.GroupTheory.Nilpotent
 public import Mathlib.GroupTheory.Perm.Basic
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import Mathlib.SetTheory.Cardinal.NatCard
@@ -40,6 +41,8 @@ exactly when the two actions commute.
   `MulAction.smulCommClass_centralizer_range_toPermHom_left`: the actions of a group and
   of the centralizer of its image in the permutations commute.
 * `Equiv.Perm.center_eq_bot`: the permutations of at least three letters have trivial centre.
+* `Equiv.Perm.not_isNilpotent`: the permutations of at least three letters are not a nilpotent
+  group.
 
 The counting step is `MulAction.natCard_dvd_natCard_of_isCancelSMul`: every orbit of a free action
 is a copy of the acting group, so the order of the centralizer divides the number of letters.
@@ -120,5 +123,12 @@ theorem center_eq_bot {α : Type*} (hα : 3 ≤ Cardinal.mk α) : Subgroup.cente
   have h := congr($(Subgroup.mem_center_iff.mp hg (swap (g a) c)) a)
   rw [mul_apply, mul_apply, swap_apply_left, swap_apply_of_ne_of_ne (Ne.symm ha) hca.symm] at h
   exact hcg h
+
+/-- **The permutations of at least three letters are not a nilpotent group**, since their centre is
+trivial. -/
+theorem not_isNilpotent {α : Type*} (hα : 3 ≤ Cardinal.mk α) : ¬ Group.IsNilpotent (Perm α) := by
+  intro _
+  have : Nontrivial α := Cardinal.one_lt_iff_nontrivial.mp (lt_of_lt_of_le (by norm_num) hα)
+  exact Group.IsNilpotent.center_ne_bot (Perm α) (center_eq_bot hα)
 
 end Equiv.Perm

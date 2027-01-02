@@ -71,7 +71,8 @@ private lemma functionChart_naturality {U U' : X.AffineZariskiSite} (h : U ⟶ U
       ((U'.property.preimage p).map_fromSpec (U.property.preimage p)
         ((TopologicalSpace.Opens.map p.base).map ((toOpensFunctor X).map h)).op)
   exact (congrArg (· ≫ functionChart p U')
-    (p.pushforwardStructureAlgebra.relativeSpecGluingData_functor_map h)).trans hchart
+    (relativeGluingData_functor_map
+      p.pushforwardStructureAlgebra.coequifibered_toSectionsPresheaf h)).trans hchart
 
 /-- The canonical map from the relative spectrum of an affine morphism's function algebra
 back to its source, obtained by gluing the affine identifications on inverse images. -/

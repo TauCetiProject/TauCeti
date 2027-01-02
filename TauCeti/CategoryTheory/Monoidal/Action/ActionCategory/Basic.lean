@@ -8,6 +8,8 @@ module
 public import Mathlib.CategoryTheory.Groupoid
 public import Mathlib.CategoryTheory.Limits.Shapes.Terminal
 public import TauCeti.CategoryTheory.Monoidal.Action.Prod
+public import TauCeti.CategoryTheory.Monoidal.InvertibleObject
+import TauCeti.CategoryTheory.EpiMono
 
 /-!
 # The action category of a monoidal left action
@@ -67,6 +69,8 @@ Two translation arrows `(s, φ)` and `(t, ψ)` represent the same morphism when 
 * `TauCeti.MonoidalActionCategory.isEquivalence_inclusion`: the inclusion `X ⥤ ⟨S, X⟩` is an
   equivalence when every object of `S` is isomorphic to the unit and the unit has no nontrivial
   automorphisms.
+* `TauCeti.MonoidalActionCategory.isIso_homMk_iff`: a translation arrow `(s, φ)` represents an
+  isomorphism exactly when `s` is invertible and `φ` is an isomorphism.
 * `TauCeti.MonoidalActionCategory.isInitialUnit`: for a groupoid `S`, the unit is initial in
   `⟨S, S⟩`.
 
@@ -287,6 +291,68 @@ lemma translationHom_comp_inclusion_map (s : S) {x y : X} (φ : s ⊙ₗ x ⟶ y
     translationHom s x ≫ (inclusion S X).map φ = homMk (x := ⟨x⟩) (y := ⟨y⟩) s φ := by
   rw [translationHom_def, homMk_comp_inclusion_map, Category.id_comp]
 
+section Invertible
+
+open MonoidalCategory (IsInvertible)
+
+/-- If `t ⊗ s` is isomorphic to the unit, the translation morphism by `s` followed by the one by `t`
+is an isomorphism. -/
+private lemma isIso_translationHom_comp_translationHom {s t : S} (e : t ⊗ s ≅ 𝟙_ S) (x : X) :
+    IsIso (translationHom s x ≫ translationHom t (s ⊙ₗ x)) := by
+  have h : (translationHom s x ≫ translationHom t (s ⊙ₗ x)) ≫
+      (inclusion S X).map ((αₗ t s x).inv ≫ e.hom ⊵ₗ x ≫ (λₗ x).hom) = 𝟙 _ := by
+    rw [Category.assoc, translationHom_comp_inclusion_map, translationHom_def, homMk_comp_homMk,
+      id_eq_homMk]
+    exact (homMk_eq_homMk_iff _ _).2 ⟨e, by simp⟩
+  have : IsIso ((translationHom s x ≫ translationHom t (s ⊙ₗ x)) ≫
+      (inclusion S X).map ((αₗ t s x).inv ≫ e.hom ⊵ₗ x ≫ (λₗ x).hom)) := h ▸ inferInstance
+  exact .of_isIso_comp_right _ ((inclusion S X).map ((αₗ t s x).inv ≫ e.hom ⊵ₗ x ≫ (λₗ x).hom))
+
+/-- The translation morphism `x ⟶ s ⊙ₗ x` by an invertible object `s` is an isomorphism. -/
+instance isIso_translationHom (s : S) [IsInvertible s] (x : X) : IsIso (translationHom s x) := by
+  obtain ⟨t, ⟨e⟩, ⟨e'⟩⟩ := IsInvertible.exists_tensorIso s
+  have h₁ := isIso_translationHom_comp_translationHom e' x
+  have h₂ := isIso_translationHom_comp_translationHom e (s ⊙ₗ x)
+  have := IsIso.of_isIso_comp_of_isIso_comp h₁ h₂
+  exact .of_isIso_comp_right _ (translationHom t (s ⊙ₗ x))
+
+/-- The morphism represented by `φ : s ⊙ₗ x ⟶ y` is an isomorphism exactly when `s` is invertible
+and `φ` is an isomorphism. -/
+lemma isIso_homMk_iff {x y : MonoidalActionCategory S X} {s : S} (φ : s ⊙ₗ x.of ⟶ y.of) :
+    IsIso (homMk s φ) ↔ IsInvertible s ∧ IsIso φ := by
+  refine ⟨fun _ ↦ ?_, fun ⟨_, _⟩ ↦ ?_⟩
+  · obtain ⟨t, ψ, h⟩ := homMk_surjective (inv (homMk s φ))
+    have h₁ := IsIso.hom_inv_id (homMk s φ)
+    have h₂ := IsIso.inv_hom_id (homMk s φ)
+    rw [← h, homMk_comp_homMk, id_eq_homMk, homMk_eq_homMk_iff] at h₁ h₂
+    obtain ⟨e, he⟩ := h₁
+    obtain ⟨e', he'⟩ := h₂
+    have hs : IsInvertible s := .of_tensorIso e' e
+    have : (actionLeft X t).IsEquivalence :=
+      actionLeftEquivOfIso_functor X e' e ▸ (actionLeftEquivOfIso X e' e).isEquivalence_functor
+    have : IsIso (t ⊴ₗ φ ≫ ψ) := .of_isIso_fac_left (f := (αₗ t s x.of).hom) he.symm
+    have : IsIso (s ⊴ₗ ψ ≫ φ) := .of_isIso_fac_left (f := (αₗ s t y.of).hom) he'.symm
+    have : IsIso (t ⊴ₗ s ⊴ₗ ψ ≫ t ⊴ₗ φ) := by
+      rw [← actionHomRight_comp]
+      infer_instance
+    have : IsIso ((actionLeft X t).map φ) := IsIso.of_isIso_comp_of_isIso_comp this ‹_›
+    exact ⟨hs, isIso_of_reflects_iso φ (actionLeft X t)⟩
+  · rw [← translationHom_comp_inclusion_map]
+    infer_instance
+
+/-- Two objects `x` and `y` are isomorphic in the action category exactly when `s ⊙ₗ x ≅ y` for an
+invertible object `s`. -/
+lemma nonempty_iso_iff {x y : MonoidalActionCategory S X} :
+    Nonempty (x ≅ y) ↔ ∃ s : S, IsInvertible s ∧ Nonempty (s ⊙ₗ x.of ≅ y.of) := by
+  refine ⟨fun ⟨e⟩ ↦ ?_, fun ⟨s, hs, ⟨e⟩⟩ ↦ ?_⟩
+  · obtain ⟨s, φ, h⟩ := homMk_surjective e.hom
+    obtain ⟨hs, _⟩ := (isIso_homMk_iff φ).1 (h ▸ inferInstance)
+    exact ⟨s, hs, ⟨asIso φ⟩⟩
+  · have := (isIso_homMk_iff (x := x) (y := y) e.hom).2 ⟨hs, inferInstance⟩
+    exact ⟨asIso (homMk s e.hom)⟩
+
+end Invertible
+
 section Groupoid
 
 variable (S) in
@@ -307,11 +373,18 @@ end Groupoid
 
 section Trivial
 
+/-- Two morphisms of `X` become equal in the action category exactly when they differ by an
+automorphism of the unit of `S`. -/
+lemma inclusion_map_eq_inclusion_map_iff {x y : X} (f g : x ⟶ y) :
+    (inclusion S X).map f = (inclusion S X).map g ↔
+      ∃ e : 𝟙_ S ≅ 𝟙_ S, e.hom ⊵ₗ x ≫ (λₗ x).hom ≫ g = (λₗ x).hom ≫ f :=
+  homMk_eq_homMk_iff _ _
+
 /-- If the unit of `S` has no nontrivial automorphisms, then the inclusion `X ⥤ ⟨S, X⟩` is
 faithful. -/
 lemma faithful_inclusion [Subsingleton (𝟙_ S ≅ 𝟙_ S)] : (inclusion S X).Faithful where
   map_injective {x y} f g h := by
-    obtain ⟨e, he⟩ := (homMk_eq_homMk_iff _ _).1 h
+    obtain ⟨e, he⟩ := (inclusion_map_eq_inclusion_map_iff f g).1 h
     rw [Subsingleton.elim e (Iso.refl _), Iso.refl_hom, id_actionHomLeft, Category.id_comp] at he
     exact ((cancel_epi _).1 he).symm
 

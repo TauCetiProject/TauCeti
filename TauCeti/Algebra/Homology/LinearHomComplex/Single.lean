@@ -5,16 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.LinearHomComplex.Basic
 public import Mathlib.Algebra.Homology.CochainComplexOpposite
 public import Mathlib.Algebra.Homology.Embedding.RestrictionHomology
 public import Mathlib.Algebra.Homology.HomotopyCategory.HomComplexSingle
+import Mathlib.Tactic.DSimpPercent
 public import TauCeti.Algebra.Homology.Embedding.Regrade
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.Algebra.Homology.UniversalCoefficient.Basic
 public import TauCeti.Algebra.Ring.NegOnePow
 
 /-!
-# The Hom complex into an object placed in degree zero
+# The Hom complex into or out of an object placed in degree zero
+
+For a `k`-linear preadditive category with a zero object, `Hom^•(P[0], K)` is `Hom(P, -)`
+applied degreewise, without a sign.
 
 Let `K` be a cochain complex indexed by `ℤ` in a `k`-linear abelian category `C`, and let `Y : C`.
 The `k`-linear Hom complex `Hom(K, Y[0])` (`CochainComplex.linearHomComplex`) into the complex `Y`
@@ -41,6 +46,10 @@ of the dual complex is the dual of the cohomology. The sign is corrected in the 
 without any sign (`CochainComplex.homologyπ_linearHomComplexSingleKronecker`).
 
 ## Main definitions and results
+
+* `TauCeti.linearHomComplexSingleSourceIso`: for an object `P` placed in degree zero in the
+  source, the natural isomorphism `Hom^•(P[0], -) ≅ Hom(P, -)`, applied degreewise. It is natural
+  in `P` (`TauCeti.linearHomComplexSingleSourceIso_hom_naturality_left`).
 
 * `CochainComplex.linearHomComplexSingleIso`: the isomorphism `Hom(K, Y[0]) ≅ Hom(K⁻, Y)`.
   The cycles and homology of `K⁻` are compared with those of `K` by
@@ -76,7 +85,7 @@ open CategoryTheory Limits HomologicalComplex Abelian
 
 namespace CochainComplex
 
-open HomComplex
+open HomComplex Opposite
 
 variable {C : Type*} [Category* C]
 
@@ -442,3 +451,83 @@ theorem exact_linearHomComplexSingleExtToHomology_linearHomComplexSingleKronecke
 end Ext
 
 end CochainComplex
+
+namespace TauCeti
+
+open CochainComplex CochainComplex.HomComplex Opposite
+
+section SingleSource
+
+variable (k : Type*) [Ring k] {C : Type*} [Category* C] [Preadditive C] [Linear k C]
+  [HasZeroObject C]
+
+/-- **The Hom complex out of an object placed in degree zero is computed degreewise.** The
+`k`-linear Hom complex from `P[0]` to `K` is isomorphic, naturally in `K`, to the complex obtained
+by applying `Hom(P, -)` to `K`. No sign occurs. -/
+noncomputable def linearHomComplexSingleSourceIso (P : C) :
+    (TauCeti.linearHomComplexFunctor k).obj (op ((singleFunctor C 0).obj P)) ≅
+      ((linearCoyoneda k C).obj (op P)).mapHomologicalComplex (ComplexShape.up ℤ) :=
+  NatIso.ofComponents
+    (fun K ↦ HomologicalComplex.Hom.isoOfComponents
+      (fun n ↦ (Cochain.fromSingleLinearEquiv (R := k) (zero_add n)).toModuleIso) (by
+        rintro n _ rfl
+        ext (α : Cochain ((singleFunctor C 0).obj P) K n)
+        obtain ⟨f, rfl⟩ := (Cochain.fromSingleEquiv (zero_add n)).symm.surjective α
+        -- the components of both complexes are these morphisms only by definition
+        change Cochain.fromSingleEquiv (zero_add n) (Cochain.fromSingleMk f (zero_add n)) ≫
+            K.d n (n + 1) =
+          Cochain.fromSingleEquiv (zero_add (n + 1))
+            (δ n (n + 1) (Cochain.fromSingleMk f (zero_add n)))
+        rw [Cochain.δ_fromSingleMk f (zero_add n) (n + 1) (n + 1) (zero_add _),
+          Cochain.fromSingleEquiv_fromSingleMk, Cochain.fromSingleEquiv_fromSingleMk]))
+    fun {K L} φ ↦ by
+      ext n (α : Cochain ((singleFunctor C 0).obj P) K n)
+      -- on the left, `linearHomComplexFunctor` acts on morphisms by postcomposition, by definition
+      change Cochain.fromSingleEquiv (zero_add n)
+          ((TauCeti.linearHomComplexPostcomp k _ φ).f n α) =
+        Cochain.fromSingleEquiv (zero_add n) α ≫ φ.f n
+      obtain ⟨f, rfl⟩ := Cochain.fromSingleMk_surjective α n (zero_add n)
+      rw [TauCeti.linearHomComplexPostcomp_f_apply, ← Cochain.fromSingleMk_postcomp,
+        Cochain.fromSingleEquiv_fromSingleMk, Cochain.fromSingleEquiv_fromSingleMk]
+
+variable {k}
+
+/-- In degree `n`, `linearHomComplexSingleSourceIso` sends a cochain to the morphism
+`P ⟶ K.X n` that it consists of. -/
+@[simp]
+lemma linearHomComplexSingleSourceIso_hom_app_f_apply (P : C) (K : CochainComplex C ℤ) (n : ℤ)
+    (α : Cochain ((singleFunctor C 0).obj P) K n) :
+    (dsimp% (((linearHomComplexSingleSourceIso k P).hom.app K).f n).hom α) =
+      Cochain.fromSingleEquiv (zero_add n) α :=
+  (rfl)
+
+/-- The inverse of `linearHomComplexSingleSourceIso` sends a morphism `f : P ⟶ K.X n` to the
+cochain of degree `n` that it defines. -/
+@[simp]
+lemma linearHomComplexSingleSourceIso_inv_app_f_apply (P : C) (K : CochainComplex C ℤ) (n : ℤ)
+    (f : P ⟶ K.X n) :
+    (dsimp% (((linearHomComplexSingleSourceIso k P).inv.app K).f n).hom f) =
+      Cochain.fromSingleMk f (zero_add n) :=
+  (rfl)
+
+variable (k) in
+/-- The isomorphism `Hom^•(P[0], K) ≅ Hom(P, K)` is natural in `P`. -/
+@[reassoc]
+lemma linearHomComplexSingleSourceIso_hom_naturality_left {P P' : C} (f : P ⟶ P') :
+    (TauCeti.linearHomComplexFunctor k).map ((singleFunctor C 0).map f).op ≫
+        (linearHomComplexSingleSourceIso k P).hom =
+      (linearHomComplexSingleSourceIso k P').hom ≫
+        NatTrans.mapHomologicalComplex ((linearCoyoneda k C).map f.op) (ComplexShape.up ℤ) := by
+  ext K n (α : Cochain ((singleFunctor C 0).obj P') K n)
+  obtain ⟨g, rfl⟩ := Cochain.fromSingleMk_surjective α n (zero_add n)
+  -- `linearHomComplexFunctor` acts on the source by precomposition, by definition
+  change Cochain.fromSingleEquiv (zero_add n)
+      ((TauCeti.linearHomComplexPrecomp k ((singleFunctor C 0).map f) K).f n
+        (Cochain.fromSingleMk g (zero_add n))) =
+    f ≫ Cochain.fromSingleEquiv (zero_add n) (Cochain.fromSingleMk g (zero_add n))
+  rw [TauCeti.linearHomComplexPrecomp_f_apply, ← Cochain.fromSingleMk_precomp,
+    Cochain.fromSingleEquiv_fromSingleMk, Cochain.fromSingleEquiv_fromSingleMk]
+
+end SingleSource
+
+end TauCeti

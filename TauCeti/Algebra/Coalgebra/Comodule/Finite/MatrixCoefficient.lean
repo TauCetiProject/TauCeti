@@ -15,6 +15,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Trivial
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
 
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Finite
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Basic
 
 /-!
@@ -50,6 +51,8 @@ subquotient hull of one comodule `W` consists exactly of the comodules with coef
   `TauCeti.FGComoduleCat.matrixCoefficientSubmodule_le_of_mono`,
   `TauCeti.FGComoduleCat.matrixCoefficientSubmodule_eq_of_iso`: functoriality of `C(-)`.
 * `TauCeti.FGComoduleCat.matrixCoefficientSubmodule_biproduct`: `C(⨁ F) = ⨆ j, C(F j)`.
+* `TauCeti.FGComoduleCat.exists_fg_forall_matrixCoefficientSubmodule_le_of_iso_biproduct`: finite
+  direct sums of members of a finite family have bounded matrix coefficients.
 * `TauCeti.FGComoduleCat.exists_mono_epi_of_range_le_range`: if an injective comodule morphism
   `M → V` factors set-theoretically through a morphism `B → V`, then `M` is a subquotient of `B`.
 * `TauCeti.FGComoduleCat.exists_mono_epi_of_matrixCoefficientSubmodule_le_iSup_range`: a
@@ -135,6 +138,20 @@ theorem matrixCoefficientSubmodule_biproduct {ι : Type} [Finite ι]
   exact (Comodule.matrixCoefficient_map (biproduct.ι F j).hom φ _).symm ▸
     Comodule.matrixCoefficient_mem_submodule (R := R) (C := C) _ _
 
+/-- Comodules which are finite direct sums of members of one finite family of finite comodules have
+all their matrix coefficients in one finitely generated submodule. -/
+theorem exists_fg_forall_matrixCoefficientSubmodule_le_of_iso_biproduct {κ J : Type*} [Finite κ]
+    (T : κ → FGComoduleCat.{u, v, w} R C) {K : J → FGComoduleCat.{u, v, w} R C}
+    (hK : ∀ j, ∃ (ι : Type) (_ : Finite ι) (d : ι → κ), Nonempty (K j ≅ ⨁ fun x ↦ T (d x))) :
+    ∃ E : Submodule R C, E.FG ∧
+      ∀ j, Comodule.matrixCoefficientSubmodule (R := R) (C := C) (M := K j) ≤ E := by
+  choose P hP hTP using fun k ↦
+    Comodule.exists_fg_matrixCoefficientSubmodule_le (R := R) (C := C) (M := T k)
+  refine ⟨⨆ k, P k, Submodule.fg_iSup _ hP, fun j ↦ ?_⟩
+  obtain ⟨ι, _, d, ⟨e⟩⟩ := hK j
+  rw [matrixCoefficientSubmodule_eq_of_iso e, matrixCoefficientSubmodule_biproduct]
+  exact iSup_le fun x ↦ (hTP (d x)).trans (le_iSup P (d x))
+
 end Ring
 
 section Semiring
@@ -173,18 +190,8 @@ on the subobject extends to the ambient comodule. -/
 theorem matrixCoefficientSubmodule_le_of_mono {M N : FGComoduleCat.{u, v, w} K C} (f : M ⟶ N)
     [Mono f] :
     Comodule.matrixCoefficientSubmodule (R := K) (C := C) (M := M) ≤
-      Comodule.matrixCoefficientSubmodule (R := K) (C := C) (M := N) := by
-  obtain ⟨g, hg⟩ := LinearMap.exists_leftInverse_of_injective f.hom.toLinearMap
-    (LinearMap.ker_eq_bot.2 (injective_of_mono f))
-  refine Comodule.matrixCoefficientSubmodule_le fun φ m ↦ ?_
-  have h : Comodule.matrixCoefficient (R := K) (C := C) φ m =
-      Comodule.matrixCoefficient (R := K) (C := C) (φ ∘ₗ g) (f.hom m) := by
-    rw [Comodule.matrixCoefficient_map]
-    congr 1
-    ext x
-    exact congrArg φ (LinearMap.congr_fun hg x).symm
-  rw [h]
-  exact Comodule.matrixCoefficient_mem_submodule (R := K) (C := C) _ _
+      Comodule.matrixCoefficientSubmodule (R := K) (C := C) (M := N) :=
+  Comodule.matrixCoefficientSubmodule_le_of_injective f.hom (injective_of_mono f)
 
 /-- **Pulling back along comodule morphisms.** Let `Φ : M → V` and `Ψ : B → V` be morphisms of
 comodules into a comodule `V` in any universe, with `Φ` injective and its range contained in that

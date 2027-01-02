@@ -160,7 +160,7 @@ and there are one-periodic orbits `γ 0, γ 1, …, γ m = x₁` of `H'_r`, fini
 `ℝ × [0, 1)` with `#(Z i) * κ ≤ E₀`, and levels `v i` of period one in `t` such that, writing `G i`
 for the complement of the translates `Z i + (0, n)`:
 
-* `v i` is `C¹` on `G i` and solves there the Floer equation of `H'_r(t) dt` and `J'_r(t)`;
+* `v i` is `C³` and solves the Floer equation of `H'_r(t) dt` and `J'_r(t)` on the whole plane;
 * the translated ends `z ↦ u_(φ n)(φ'_r(z + (σ i n, 0)))` converge to `v i` on `G i`, locally
   uniformly after applying `e`;
 * the energy density of `v i` is integrable over the strip, with energy at most `E₀`;
@@ -218,13 +218,11 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart_plumb
           (∀ j, γ j ∈ periodicSolutions
             (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian Hb r t)) 1) ∧
           (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ ≤ E₀ ∧
-            ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
             TendstoLocallyUniformlyOn
               (fun n ↦ e ∘ fun z ↦ u (φ (ψ n)) (positiveEndChart r (z + (σ i n, 0)))) (e ∘ v i)
               atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jr y.2 (v i y))
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jr y.2 (v i y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian Hb r w.2)
                   (v i) y).toLinearMap) ∧
             IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0)
@@ -290,7 +288,7 @@ and there are one-periodic orbits `γ 0, γ 1, …, γ m = x₁` of `Ha p`, fini
 `ℝ × [0, 1)` with `#(Z i) * κ ≤ E₀`, and levels `v i` of period one in `t` such that, writing `G i`
 for the complement of the translates `Z i + (0, n)`:
 
-* `v i` is `C¹` on `G i` and solves there the Floer equation of `Ha p (t) dt` and `J_p(t)`;
+* `v i` is `C³` and solves the Floer equation of `Ha p (t) dt` and `J_p(t)` on the whole plane;
 * the translated ends `z ↦ u_(φ n)(ψ_(L_(φ n))(φ'_p(z + (σ i n, 0))))` converge to `v i` on `G i`,
   locally uniformly after applying `e`;
 * the energy density of `v i` is integrable over the strip, with energy at most `E₀`;
@@ -349,14 +347,12 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_realChart_plumbingMap_
           γ (Fin.last m) = x₁ ∧
           (∀ j, γ j ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (Ha p t)) 1) ∧
           (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ ≤ E₀ ∧
-            ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
             TendstoLocallyUniformlyOn
               (fun n ↦ e ∘ fun z ↦ u (φ (ψ n)) (realChart (q.plumbingMap (L (φ (ψ n))))
                 (positiveEndChart p (z + (σ i n, 0))))) (e ∘ v i)
               atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jp y.2 (v i y))
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jp y.2 (v i y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ Ha p w.2) (v i) y).toLinearMap) ∧
             IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Ha p w.2) (v i))
               (univ ×ˢ Ico 0 1) ∧
@@ -473,13 +469,11 @@ theorem
          (∀ j, γ j ∈ periodicSolutions
            (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian Hb r t)) 1) ∧
          (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ r ≤ E₀ ∧
-           ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-           (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+           ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
            TendstoLocallyUniformlyOn
              (fun n ↦ e ∘ fun z ↦ u (φ (ψ n)) (positiveEndChart r (z + (σ i n, 0)))) (e ∘ v i)
              atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-           (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-             IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jb r y.2 (v i y))
+           (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jb r y.2 (v i y))
                (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian Hb r w.2)
                  (v i) y).toLinearMap) ∧
            IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0)
@@ -606,13 +600,11 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_plumbedPerturbation
           (∀ j, γ j ∈ periodicSolutions
             (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian Hb r t)) 1) ∧
           (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ r ≤ E₀ ∧
-            ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
             TendstoLocallyUniformlyOn
               (fun n ↦ e ∘ fun z ↦ u (φ (ψ n)) (positiveEndChart r (z + (σ i n, 0)))) (e ∘ v i)
               atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jb r y.2 (v i y))
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jb r y.2 (v i y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian Hb r w.2)
                   (v i) y).toLinearMap) ∧
             IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0)
@@ -646,14 +638,12 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_plumbedPerturbation
           γ (Fin.last m) = x' p ∧
           (∀ j, γ j ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (Ha p t)) 1) ∧
           (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ' p ≤ E₀ ∧
-            ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
             TendstoLocallyUniformlyOn
               (fun n ↦ e ∘ fun z ↦ u (φ (ψ n)) (realChart (q.plumbingMap (L (φ (ψ n))))
                 (positiveEndChart p (z + (σ i n, 0))))) (e ∘ v i)
               atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Ja p y.2 (v i y))
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Ja p y.2 (v i y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ Ha p w.2) (v i) y).toLinearMap) ∧
             IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Ha p w.2) (v i))
               (univ ×ˢ Ico 0 1) ∧
@@ -717,7 +707,7 @@ of the level `v i` along the end `r` and `wₙ` for the readings
 `σ i n`:
 
 * every point `z ∈ Z i` carries a mass `μ i z ≥ κ_r`: for small `ε > 0` the energies of `wₙ` over
-  `B_ε(z)` converge to `μ i z` plus the energy of `v i` over the punctured disc, and
+  `B_ε(z)` converge to `μ i z` plus the energy of `v i` over the disc, and
   `∫_{ℝ × [0, 1)} ρ(v i) + ∑ μ i z ≤ E₀`;
 * every point `z = (s, t) ∈ Z i` carries a bubble tree of mass `μ i z` along `wₙ`, for the smooth
   structure `J'_r(t)` frozen at `z`, with a mass gap `η > 0`
@@ -779,13 +769,11 @@ theorem
           (∀ j, γ j ∈ periodicSolutions
             (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian Hb r t)) 1) ∧
           (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ r ≤ E₀ ∧
-            ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
             TendstoLocallyUniformlyOn
               (fun n ↦ e ∘ fun z ↦ u (φ (ψ n)) (positiveEndChart r (z + (σ i n, 0)))) (e ∘ v i)
               atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jb r y.2 (v i y))
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jb r y.2 (v i y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian Hb r w.2)
                   (v i) y).toLinearMap) ∧
             IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0)
@@ -794,7 +782,7 @@ theorem
             (∀ z ∈ Z i, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
                 ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian Hb r w.2)
                   (fun w ↦ u (φ (ψ n)) (positiveEndChart r (w + (σ i n, 0)))) y) atTop
-              (𝓝 (μ i z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity (fun _ _ ↦ 0)
+              (𝓝 (μ i z + ∫ y in ball z ε, ω.floerEnergyDensity (fun _ _ ↦ 0)
                 (fun w ↦ positiveEndHamiltonian Hb r w.2) (v i) y))) ∧
             (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
               (fun w ↦ positiveEndHamiltonian Hb r w.2) (v i) y) + ∑ z ∈ Z i, μ i z ≤ E₀ ∧
@@ -871,8 +859,8 @@ orbit of any limit along that end. Moreover, writing `Z i` for the bubbling poin
 `ψ_{Lₖ} ∘ φ'_p`, translated by the height `σ i n`:
 
 * every point `z ∈ Z i` carries a mass `μ i z` at least the `κ` of that end: for small `ε > 0` the
-  energies of `wₙ` over `B_ε(z)` converge to `μ i z` plus the energy of `v i` over the punctured
-  disc, and `∫_{ℝ × [0, 1)} ρ(v i) + ∑ μ i z ≤ E₀`;
+  energies of `wₙ` over `B_ε(z)` converge to `μ i z` plus the energy of `v i` over the disc, and
+  `∫_{ℝ × [0, 1)} ρ(v i) + ∑ μ i z ≤ E₀`;
 * every point `z = (s, t) ∈ Z i` carries a bubble tree of mass `μ i z` along `wₙ`, for the smooth
   end structure at time `t` frozen at `z`, with a mass gap `η > 0`
   (`TauCeti.SmoothTwoForm.IsBubbleTree`). -/
@@ -946,13 +934,11 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_plumb
           (∀ j, γ j ∈ periodicSolutions
             (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian Hb r t)) 1) ∧
           (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ r ≤ E₀ ∧
-            ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
             TendstoLocallyUniformlyOn
               (fun n ↦ e ∘ fun z ↦ u (φ (ψ n)) (positiveEndChart r (z + (σ i n, 0)))) (e ∘ v i)
               atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jb r y.2 (v i y))
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jb r y.2 (v i y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian Hb r w.2)
                   (v i) y).toLinearMap) ∧
             IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0)
@@ -961,7 +947,7 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_plumb
             (∀ z ∈ Z i, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
                 ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian Hb r w.2)
                   (fun w ↦ u (φ (ψ n)) (positiveEndChart r (w + (σ i n, 0)))) y) atTop
-              (𝓝 (μ i z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity (fun _ _ ↦ 0)
+              (𝓝 (μ i z + ∫ y in ball z ε, ω.floerEnergyDensity (fun _ _ ↦ 0)
                 (fun w ↦ positiveEndHamiltonian Hb r w.2) (v i) y))) ∧
             (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
               (fun w ↦ positiveEndHamiltonian Hb r w.2) (v i) y) + ∑ z ∈ Z i, μ i z ≤ E₀ ∧
@@ -997,14 +983,12 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_plumb
           γ (Fin.last m) = x' p ∧
           (∀ j, γ j ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (Ha p t)) 1) ∧
           (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ' p ≤ E₀ ∧
-            ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
             TendstoLocallyUniformlyOn
               (fun n ↦ e ∘ fun z ↦ u (φ (ψ n)) (realChart (q.plumbingMap (L (φ (ψ n))))
                 (positiveEndChart p (z + (σ i n, 0))))) (e ∘ v i)
               atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Ja p y.2 (v i y))
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Ja p y.2 (v i y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ Ha p w.2) (v i) y).toLinearMap) ∧
             IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Ha p w.2) (v i))
               (univ ×ˢ Ico 0 1) ∧
@@ -1013,7 +997,7 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_plumb
                 ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Ha p w.2)
                   (fun w ↦ u (φ (ψ n)) (realChart (q.plumbingMap (L (φ (ψ n))))
                     (positiveEndChart p (w + (σ i n, 0))))) y) atTop
-              (𝓝 (μ i z + ∫ y in ball z ε \ {z},
+              (𝓝 (μ i z + ∫ y in ball z ε,
                 ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Ha p w.2) (v i) y))) ∧
             (∫ y in univ ×ˢ Ico 0 1,
               ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Ha p w.2) (v i) y) +

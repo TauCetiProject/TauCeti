@@ -62,7 +62,8 @@ theorem in dimension one inverts it near `0`.
 * `TauCeti.IsSliceChart.exists_injOn_comp_mvfderiv_pos`: a linear form read in a slice chart is a
   coordinate of the curve with positive derivative along a given nonzero tangent vector.
 * `TauCeti.IsSliceChart.eventually_lt_iff_lt_of_mvfderiv_pos_prod`,
-  `TauCeti.IsSliceChart.exists_injOn_comp_mvfderiv_pos_prod`: the same two results for curves in
+  `TauCeti.IsSliceChart.eventually_mul_lt_iff_and_of_mvfderiv_pos_prod`,
+  `TauCeti.IsSliceChart.exists_injOn_comp_mvfderiv_pos_prod`: the same three results for curves in
   a product `M' × M`, with its product model `𝓘(ℝ, E').prod 𝓘(ℝ, E)`.
 * `TauCeti.IsSliceChart.exists_inter_eq_image_of_mvfderiv_ne_zero`: a function with nonzero
   derivative along the curve parametrizes it near the point by its values.
@@ -366,6 +367,27 @@ theorem IsSliceChart.eventually_lt_iff_lt_of_mvfderiv_pos_prod (hn : n ≠ 0)
   have : IsManifold 𝓘(ℝ, E' × E) n (M' × M) := isManifold_chartedSpaceProd
   rw [← modelWithCornersSelf_prod] at hQ hg hg' hτ hgτ hg'τ
   exact hs.eventually_lt_iff_lt_of_mvfderiv_pos hn hQ hL hx hxs hg hg' hτ hgτ hg'τ
+
+/-- **Signed orders along a curve of `M' × M`**:
+`TauCeti.IsSliceChart.eventually_mul_lt_iff_and_of_mvfderiv_pos` for the product model
+`𝓘(ℝ, E').prod 𝓘(ℝ, E)` of `M' × M`. -/
+theorem IsSliceChart.eventually_mul_lt_iff_and_of_mvfderiv_pos_prod (hn : n ≠ 0)
+    (hQ : Q ∈ IsManifold.maximalAtlas (𝓘(ℝ, E').prod 𝓘(ℝ, E)) n (M' × M))
+    {L : Submodule ℝ (E' × E)} {s : Set (M' × M)} (hs : IsSliceChart Q (L : Set (E' × E)) s)
+    (hL : Module.finrank ℝ L = 1) (hx : x ∈ Q.source) (hxs : x ∈ s) {G g' κ : M' × M → ℝ}
+    (hG : MDifferentiableAt (𝓘(ℝ, E').prod 𝓘(ℝ, E)) 𝓘(ℝ) G x)
+    (hg' : MDifferentiableAt (𝓘(ℝ, E').prod 𝓘(ℝ, E)) 𝓘(ℝ) g' x)
+    {τ : TangentSpace (𝓘(ℝ, E').prod 𝓘(ℝ, E)) x}
+    (hτ : τ ∈ Submodule.span ℝ (mtangentConeAt (𝓘(ℝ, E').prod 𝓘(ℝ, E)) s x)) {ε : ℤ}
+    (hε : ε = 1 ∨ ε = -1) (hGτ : 0 < (ε : ℝ) * mvfderiv (𝓘(ℝ, E').prod 𝓘(ℝ, E)) G x τ)
+    (hg'τ : 0 < mvfderiv (𝓘(ℝ, E').prod 𝓘(ℝ, E)) g' x τ)
+    (hκ : ∀ᶠ w in 𝓝[s] x, (κ x < κ w ↔ G x < G w) ∧ (κ w < κ x ↔ G w < G x)) :
+    ∀ᶠ w in 𝓝[s] x,
+      ((ε : ℝ) * κ x < ε * κ w ↔ g' x < g' w) ∧ ((ε : ℝ) * κ w < ε * κ x ↔ g' w < g' x) := by
+  let _ := chartedSpaceProd E' E M' M
+  have : IsManifold 𝓘(ℝ, E' × E) n (M' × M) := isManifold_chartedSpaceProd
+  rw [← modelWithCornersSelf_prod] at hQ hG hg' hτ hGτ hg'τ
+  exact hs.eventually_mul_lt_iff_and_of_mvfderiv_pos hn hQ hL hx hxs hG hg' hτ hε hGτ hg'τ hκ
 
 /-- **A linear form read in a slice chart is a coordinate of a curve of `M' × M`**:
 `TauCeti.IsSliceChart.exists_injOn_comp_mvfderiv_pos` for the product model

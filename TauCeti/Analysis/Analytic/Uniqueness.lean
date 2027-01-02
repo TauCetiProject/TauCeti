@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Analytic.Basic
+public import Mathlib.Analysis.Analytic.Order
 public import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Topology.Baire.Lemmas
@@ -15,6 +16,7 @@ public import Mathlib.Topology.Baire.Lemmas
 import Mathlib.Analysis.Analytic.CPolynomial
 import Mathlib.Analysis.Analytic.Composition
 import Mathlib.Analysis.Analytic.Constructions
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Analytic.Linear
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.ContDiff.Basic
@@ -36,11 +38,14 @@ analytic at `x` that vanishes on a neighbourhood of points arbitrarily close to 
 neighbourhood of `x` (`AnalyticAt.eventuallyEq_zero_of_frequently_eventuallyEq`), without any
 connectedness: this is the local step of the identity principle.
 
-Over an `RCLike` field, a function analytic at `p` vanishes on a neighbourhood of `p` exactly when
-its restriction `t ↦ f (p + t • v)` to every line through `p` vanishes on a neighbourhood of `0`.
-The nontrivial direction is the identity principle along each line: on a ball around `p` where `f`
-is analytic, the restriction to the line through `p` and a point `y` of the ball is analytic on a
-disc containing `0` and `1`, so it vanishes at `1`, that is at `y`.
+Over any nontrivially normed field, a function analytic at `p` vanishes on a neighbourhood of `p`
+exactly when its restriction `t ↦ f (p + t • v)` to every line through `p` vanishes on a
+neighbourhood of `0`: the coefficients of the restrictions are the diagonal values `q n (v, …, v)`
+of the power series `q` of `f` at `p`
+(`HasFPowerSeriesAt.eventually_apply_add_smul_eq_zero_iff`), and these determine the sum of `q`.
+So a function that is analytic on a preconnected set and not identically zero there has finite order
+along some line through each point of the set
+(`AnalyticOnNhd.exists_analyticOrderAt_comp_add_smul_ne_top`).
 
 Over a characteristic-zero normed field and into a complete codomain,
 `HasFPowerSeriesOnBall.hasSum_iteratedFDeriv` expresses a germ analytic at `p` on a ball around `p`
@@ -54,7 +59,10 @@ vanish identically does not vanish on a dense subset: otherwise it would vanish 
 Combined with continuity, the nonvanishing set of an entire function such as a polynomial in the
 entries of a matrix is open and dense, which is how genericity statements for finitely many
 polynomial conditions are proved. In the same way, if a product of two functions analytic on a
-preconnected open set vanishes there, one of the factors vanishes there.
+preconnected open set vanishes there, one of the factors vanishes there. If functions of one
+variable are analytic on a preconnected punctured neighbourhood of a point and linearly independent
+near that point, then they are linearly independent near each point of the neighbourhood
+(`AnalyticOnNhd.eq_zero_of_eventually_sum_smul_eq_zero_of_isPreconnected`).
 
 The name follows Mathlib's `Mathlib.Analysis.Analytic.Uniqueness`, where the identity principle
 lives. The linear general-position corollary (generalized to finite families over any nontrivially
@@ -71,8 +79,12 @@ normed field) lives in `TauCeti.Analysis.Analytic.SingularDirection`.
 * `Continuous.eventuallyEq_zero_of_analyticContinuation`,
   `Continuous.eventuallyEq_of_analyticContinuation`: vanishing and equality of germs persist
   under analytic continuation along a continuous map from a preconnected space.
+* `HasFPowerSeriesAt.eventually_apply_add_smul_eq_zero_iff`: a function with power series `p` at `x`
+  vanishes near `x` on the line in the direction `v` exactly when all `p n (v, …, v)` vanish.
 * `AnalyticAt.eventuallyEq_zero_iff_forall_eventuallyEq_zero_comp_add_smul`: an analytic function
   vanishes near `p` exactly when all its restrictions to lines through `p` vanish near `0`.
+* `AnalyticOnNhd.exists_analyticOrderAt_comp_add_smul_ne_top`: a function analytic on a preconnected
+  set and not identically zero there has finite order along some line through each point of the set.
 * `AnalyticAt.eventuallyEq_zero_iff_forall_iteratedFDeriv_eq_zero`,
   `AnalyticAt.eventuallyEq_iff_forall_iteratedFDeriv_eq`: over a characteristic-zero field and into
   a complete space, an analytic germ is determined by its iterated Fréchet derivatives at a single
@@ -220,38 +232,36 @@ theorem Continuous.eventuallyEq_of_analyticContinuation {X : Type*}
     (fun u ↦ ((hfl u).and (hgl u)).mono fun _ h ↦ h.1.sub h.2)
     (eventuallyEq_iff_sub.1 h₀) t
 
-end NontriviallyNormedField
-
-section RCLike
-
-variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-
-/-- The nontrivial direction of
-`AnalyticAt.eventuallyEq_zero_iff_forall_eventuallyEq_zero_comp_add_smul` for a complete
-codomain, where `f` is analytic on a ball around `p`. -/
-private theorem AnalyticAt.eventuallyEq_zero_of_forall_eventuallyEq_zero_comp_add_smul
-    [CompleteSpace F] {f : E → F} {p : E} (hf : AnalyticAt 𝕜 f p)
-    (h : ∀ v : E, (fun t : 𝕜 ↦ f (p + t • v)) =ᶠ[𝓝 0] 0) : f =ᶠ[𝓝 p] 0 := by
-  obtain ⟨r, hr, hfr⟩ := hf.exists_ball_analyticOnNhd
-  filter_upwards [ball_mem_nhds p hr] with y hy
-  set v := y - p
-  rcases eq_or_ne v 0 with hv | hv
-  · -- On the trivial direction the restriction is the constant `f p = f y`.
-    simpa [sub_eq_zero.1 hv] using (h 0).self_of_nhds
-  -- On the line through `p` and `y`, the restriction is analytic on a disc containing `0` and `1`.
-  have hv' : 0 < ‖v‖ := norm_pos_iff.2 hv
-  have hmem : ∀ t ∈ ball (0 : 𝕜) (r / ‖v‖), p + t • v ∈ ball p r := fun t ht ↦ by
-    rw [mem_ball_zero_iff, lt_div_iff₀ hv'] at ht
-    simpa [dist_eq_norm, norm_smul] using ht
-  have hline (t : 𝕜) : AnalyticAt 𝕜 (fun t : 𝕜 ↦ p + t • v) t := by fun_prop
-  have han : AnalyticOnNhd 𝕜 (fun t : 𝕜 ↦ f (p + t • v)) (ball (0 : 𝕜) (r / ‖v‖)) :=
-    fun t ht ↦ AnalyticAt.comp (g := f) (hfr _ (hmem t ht)) (hline t)
-  have h1 : (1 : 𝕜) ∈ ball (0 : 𝕜) (r / ‖v‖) := by
-    rw [mem_ball_zero_iff, norm_one, one_lt_div hv']
-    simpa [v, dist_eq_norm] using hy
-  simpa [v] using han.eqOn_zero_of_preconnected_of_eventuallyEq_zero
-    (convex_ball (0 : 𝕜) _).isPreconnected (mem_ball_self (div_pos hr hv')) (h v) h1
+/-- **Restrictions to lines and power series.** If `f` has the power series `p` at `x`, then `f`
+vanishes near `x` on the line through `x` in the direction `v` if and only if every homogeneous
+term `p n` of the series vanishes at `(v, …, v)`. -/
+theorem HasFPowerSeriesAt.eventually_apply_add_smul_eq_zero_iff {f : E → F} {x v : E}
+    {p : FormalMultilinearSeries 𝕜 E F} (hf : HasFPowerSeriesAt f p x) :
+    (∀ᶠ ξ in 𝓝 (0 : 𝕜), f (x + ξ • v) = 0) ↔ ∀ n, p n (fun _ ↦ v) = 0 := by
+  set u : 𝕜 →L[𝕜] E := (ContinuousLinearMap.id 𝕜 𝕜).smulRight v
+  -- the restriction of `f` to the line has the power series `p` composed with `ξ ↦ ξ • v`
+  have h0 : HasFPowerSeriesAt (fun z ↦ f (x + z)) p (u 0) := by
+    rw [map_zero]
+    convert hf.comp_sub (-x) using 1
+    · ext z
+      rw [sub_neg_eq_add, add_comm]
+    · rw [add_neg_cancel]
+  have hline : HasFPowerSeriesAt (fun ξ : 𝕜 ↦ f (x + ξ • v)) (p.compContinuousLinearMap u) 0 :=
+    h0.compContinuousLinearMap
+  have hcoeff (n : ℕ) : p.compContinuousLinearMap u n (fun _ ↦ 1) = p n (fun _ ↦ v) := by
+    rw [FormalMultilinearSeries.compContinuousLinearMap_apply]
+    congr 1
+    ext
+    simp [u]
+  refine ⟨fun h n ↦ ?_, fun h ↦ ?_⟩
+  · rw [← hcoeff, hline.eq_zero_of_eventually h]
+    simp
+  · have hzero : p.compContinuousLinearMap u = 0 := by
+      ext n : 1
+      rw [← ContinuousMultilinearMap.mkPiRing_apply_one_eq_self (p.compContinuousLinearMap u n)]
+      ext
+      simp [hcoeff, h]
+    exact (hzero ▸ hline).eventually_eq_zero
 
 /-- **An analytic function is determined near a point by its restrictions to lines.** A function
 analytic at `p` vanishes on a neighbourhood of `p` exactly when, for every direction `v`, the
@@ -264,12 +274,30 @@ theorem AnalyticAt.eventuallyEq_zero_iff_forall_eventuallyEq_zero_comp_add_smul 
       have : Continuous fun t : 𝕜 ↦ p + t • v := by fun_prop
       simpa using this.tendsto (0 : 𝕜)
     exact hline.eventually h
-  -- Pass to the completion of `F`, as in Mathlib's identity principle.
-  let e : F →L[𝕜] UniformSpace.Completion F := UniformSpace.Completion.toComplL
-  have he : (e ∘ f) =ᶠ[𝓝 p] 0 :=
-    ((e.analyticAt _).comp hf).eventuallyEq_zero_of_forall_eventuallyEq_zero_comp_add_smul
-      fun v ↦ (h v).mono fun t ht ↦ by simp [ht]
-  exact he.mono fun y hy ↦ UniformSpace.Completion.coe_injective F (by simpa [e] using hy)
+  obtain ⟨q, r, hq⟩ := hf
+  have hqv (v : E) (n : ℕ) : (q n fun _ ↦ v) = 0 :=
+    hq.hasFPowerSeriesAt.eventually_apply_add_smul_eq_zero_iff.1 (h v) n
+  filter_upwards [Metric.eball_mem_nhds p hq.r_pos] with y hy
+  have := hq.hasSum_sub hy
+  simp only [hqv] at this
+  exact this.unique hasSum_zero
+
+/-- A function that is analytic on a preconnected set `U` and does not vanish at some point of `U`
+has finite order at each `x ∈ U` along some line through `x`. -/
+theorem AnalyticOnNhd.exists_analyticOrderAt_comp_add_smul_ne_top {f : E → F} {U : Set E}
+    (hf : AnalyticOnNhd 𝕜 f U) (hU : IsPreconnected U) {x y : E} (hx : x ∈ U) (hy : y ∈ U)
+    (hfy : f y ≠ 0) : ∃ v : E, analyticOrderAt (fun t : 𝕜 ↦ f (x + t • v)) 0 ≠ ⊤ := by
+  by_contra! h
+  have h0 := (hf x hx).eventuallyEq_zero_iff_forall_eventuallyEq_zero_comp_add_smul.2
+    fun v ↦ analyticOrderAt_eq_top.1 (h v)
+  exact hfy (hf.eqOn_zero_of_preconnected_of_eventuallyEq_zero hU hx h0 hy)
+
+end NontriviallyNormedField
+
+section RCLike
+
+variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
 /-- **The identity theorem for a family of analytic functions.** A point `x` of an open set `U`
 either lies in the interior of the common zero set of a family of functions analytic on `U`, or
@@ -476,5 +504,26 @@ theorem AnalyticOnNhd.eqOn_zero_or_eqOn_zero_of_mul_eq_zero {f g : E → A} {U :
   exact (mul_eq_zero.mp (hfg w hwU)).resolve_left hw
 
 end Mul
+
+section LinearIndependence
+
+open scoped Topology
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+/-- If functions analytic on a preconnected punctured neighbourhood `S` of `α` are linearly
+independent near `α`, then they are linearly independent near each point `w` of `S ∪ {α}`. -/
+theorem AnalyticOnNhd.eq_zero_of_eventually_sum_smul_eq_zero_of_isPreconnected {ι : Type*}
+    [Fintype ι] {f : ι → 𝕜 → E} {S : Set 𝕜} {α w : 𝕜} (hf : ∀ j, AnalyticOnNhd 𝕜 (f j) S)
+    (hS : IsPreconnected S) (hSα : S ∈ 𝓝[≠] α)
+    (hli : ∀ c : ι → 𝕜, (∀ᶠ z in 𝓝[≠] α, ∑ j, c j • f j z = 0) → c = 0) (hw : w ∈ insert α S)
+    (c : ι → 𝕜) (hc : ∀ᶠ z in 𝓝[≠] w, ∑ j, c j • f j z = 0) : c = 0 := by
+  rcases hw with rfl | hw
+  · exact hli c hc
+  exact hli c <| (AnalyticOnNhd.eqOn_zero_of_preconnected_of_frequently_eq_zero
+    (fun z hz ↦ Finset.univ.analyticAt_fun_sum fun j _ ↦ analyticAt_const.smul (hf j z hz))
+    hS hw hc.frequently).eventuallyEq_of_mem hSα
+
+end LinearIndependence
 
 end

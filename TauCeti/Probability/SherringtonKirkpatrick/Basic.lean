@@ -60,6 +60,9 @@ This file defines the objects of the model and proves that its covariance is a c
   (`Matrix.PosSemidef.tsum_mul_pow`).
 * `TauCeti.SherringtonKirkpatrick.covariance_energy_disorderLaw`: so under the disorder law the
   energies have covariance `N ξ(R(x, y))`.
+* `TauCeti.SherringtonKirkpatrick.gibbsLaw_add_const` and
+  `TauCeti.SherringtonKirkpatrick.partitionFunction_add_const`: adding a constant to all energies
+  does not change the Gibbs law and multiplies the partition function by its exponential.
 
 ## References
 
@@ -105,6 +108,10 @@ theorem covarianceFunction_def (t : ℝ) : ξ.covarianceFunction t = ∑' p, ξ.
 theorem covarianceFunction_zero : ξ.covarianceFunction 0 = 0 := by
   rw [covarianceFunction_def, tsum_eq_single 0 fun p hp ↦ by simp [hp]]
   simp
+
+theorem covarianceFunction_nonneg {t : ℝ} (ht : 0 ≤ t) : 0 ≤ ξ.covarianceFunction t := by
+  rw [covarianceFunction_def]
+  exact tsum_nonneg fun p ↦ by positivity
 
 /-- The series of `ξ(t)` converges absolutely for `|t| ≤ 2`. -/
 theorem summable_coeff_sq_mul_pow {t : ℝ} (ht : |t| ≤ 2) :
@@ -199,6 +206,13 @@ theorem exponent_def (ω : Disorder ι) (x : ι → Bool) :
     exponent ω x = ω.1 x + ∑ i, ω.2 i * spin x i :=
   (rfl)
 
+/-- Adding a constant `c` to the energy of every configuration adds `c` to the exponent of the
+Gibbs weight. -/
+theorem exponent_add_const (ω : Disorder ι) (c : ℝ) (x : ι → Bool) :
+    exponent (WithLp.toLp 2 fun y ↦ ω.1 y + c, ω.2) x = exponent ω x + c := by
+  simp only [exponent_def]
+  ring
+
 variable [DecidableEq ι]
 
 /-- The law of the disorder: the product of the centred Gaussian law of covariance `N ξ(R)` for
@@ -240,12 +254,34 @@ theorem partitionFunction_def (ω : Disorder ι) :
 theorem partitionFunction_pos (ω : Disorder ι) : 0 < partitionFunction ω :=
   Finset.univ.sum_exp_pos Finset.univ_nonempty (exponent ω)
 
+@[fun_prop]
+theorem continuous_partitionFunction : Continuous (partitionFunction : Disorder ι → ℝ) := by
+  simp only [funext partitionFunction_def, exponent_def]
+  fun_prop
+
+theorem continuous_log_partitionFunction :
+    Continuous fun ω : Disorder ι ↦ Real.log (partitionFunction ω) :=
+  continuous_partitionFunction.log fun ω ↦ (partitionFunction_pos ω).ne'
+
+/-- Adding a constant `c` to the energy of every configuration multiplies the partition function
+by `exp c`. -/
+theorem partitionFunction_add_const (ω : Disorder ι) (c : ℝ) :
+    partitionFunction (WithLp.toLp 2 fun y ↦ ω.1 y + c, ω.2) =
+      partitionFunction ω * Real.exp c := by
+  simp only [partitionFunction_def, exponent_add_const, Real.exp_add, Finset.sum_mul]
+
 /-- The Gibbs law, of mass proportional to `exp(H(x) + Σ_i h_i σ_i(x))`. -/
 def gibbsLaw (ω : Disorder ι) : Measure (ι → Bool) := gibbs (fun x ↦ -exponent ω x) 1
 
 omit [DecidableEq ι] in
 theorem gibbsLaw_def (ω : Disorder ι) : gibbsLaw ω = gibbs (fun x ↦ -exponent ω x) 1 :=
   (rfl)
+
+omit [DecidableEq ι] in
+/-- Adding a constant `c` to the energy of every configuration leaves the Gibbs law unchanged. -/
+theorem gibbsLaw_add_const (ω : Disorder ι) (c : ℝ) :
+    gibbsLaw (WithLp.toLp 2 fun y ↦ ω.1 y + c, ω.2) = gibbsLaw ω := by
+  simp only [gibbsLaw_def, exponent_add_const, neg_add, gibbs_add_const]
 
 instance isProbabilityMeasure_gibbsLaw (ω : Disorder ι) : IsProbabilityMeasure (gibbsLaw ω) :=
   inferInstanceAs (IsProbabilityMeasure (gibbs _ _))

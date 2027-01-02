@@ -47,6 +47,8 @@ index.
   of a concatenation of two tuples are those of the first tuple.
 * `Fin.partialProd_eq_prod_range`, `Fin.partialSum_eq_sum_range`: the partial products (sums) of
   the first terms of a sequence are products (sums) over `Finset.range`.
+* `Fin.partialProd_eq_prod_castLE`, `Fin.partialSum_eq_sum_castLE`: the `i`-th partial product (sum)
+  as a product (sum) over `Fin i`.
 * `Fin.partialProd_const`, `Fin.partialSum_const`: the partial products (sums) of a constant tuple
   are the powers (multiples) of its value.
 * `Fin.partialProd_last_eq_mul_tail`, `Fin.partialProd_last_eq_init_mul`: the final partial
@@ -158,6 +160,37 @@ theorem last_eq_prod_ofFn_of_succ_eq_mul {M : Type*} [Monoid M] {n : ℕ} {p : F
     p (last n) = (List.ofFn f).prod := by
   rw [eq_partialProd_iff.2 ⟨h₀, h⟩, partialProd_last_eq_prod_ofFn]
 
+/-- The partial products of a tuple up to position `m` are the partial products of its first
+`m` entries. -/
+@[to_additive /-- The partial sums of a tuple up to position `m` are the partial sums of its first
+`m` entries. -/]
+theorem partialProd_comp_castAdd {M : Type*} [Monoid M] {m n : ℕ} (f : Fin (m + n) → M)
+    (h : m + 1 ≤ m + n + 1) (i : Fin (m + 1)) :
+    partialProd f (castLE h i) = partialProd (f ∘ castAdd n) i := by
+  have h₀ := partialProd_append_castLE (f ∘ castAdd n) (f ∘ natAdd m) h i
+  have hf : append (f ∘ castAdd n) (f ∘ natAdd m) = f := append_castAdd_natAdd
+  rwa [hf] at h₀
+
+/-- The partial products of a tuple after position `m` are the product of its first `m` entries,
+followed by the partial products of its remaining entries. -/
+@[to_additive /-- The partial sums of a tuple after position `m` are the sum
+of its first `m` entries, followed by the partial sums of its remaining entries. -/]
+theorem partialProd_comp_natAdd {M : Type*} [Monoid M] {m n : ℕ} (f : Fin (m + n) → M)
+    (j : Fin (n + 1)) :
+    partialProd f (natAdd m j) =
+      (List.ofFn (f ∘ castAdd n)).prod * partialProd (f ∘ natAdd m) j := by
+  induction j using Fin.induction with
+  | zero =>
+    have hz : (natAdd m (0 : Fin (n + 1)) : Fin (m + n + 1)) =
+        castLE (by omega : m + 1 ≤ m + n + 1) (last m) := Fin.ext (Nat.add_zero m)
+    rw [partialProd_zero, mul_one, ← partialProd_last_eq_prod_ofFn, hz,
+      partialProd_comp_castAdd]
+  | succ l ih =>
+    have h : (natAdd m l.succ : Fin (m + n + 1)) = (natAdd m l).succ :=
+      Fin.ext (by simp [Nat.add_assoc])
+    have h' : ((natAdd m l).castSucc : Fin (m + n + 1)) = natAdd m l.castSucc := Fin.ext rfl
+    rw [h, partialProd_succ, partialProd_succ, h', ih, mul_assoc, Function.comp_apply]
+
 /-- The final partial product is the product of all the entries. -/
 @[to_additive /-- The final partial sum is the sum of all the entries. -/]
 theorem partialProd_last {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin n → M) :
@@ -174,6 +207,17 @@ theorem partialProd_castSucc {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin (n + 
   congr 1
   ext k
   simp
+
+/-- The `i`-th partial product is the product of the first `i` entries, indexed by `Fin i`. -/
+@[to_additive /-- The `i`-th partial sum is the sum of the first `i` entries, indexed by
+`Fin i`. -/]
+theorem partialProd_eq_prod_castLE {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin n → M)
+    (i : Fin (n + 1)) : partialProd f i = ∏ l : Fin i, f (castLE i.is_le l) := by
+  induction i using Fin.induction with
+  | zero => exact (partialProd_zero f).trans (prod_univ_zero _).symm
+  | succ i ih =>
+    rw [partialProd_succ, ih]
+    exact (prod_univ_castSucc fun l : Fin (i + 1) => f (castLE i.isLt l)).symm
 
 /-- The last entry times the preceding partial product is the product of all entries. -/
 theorem last_mul_partialProd {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin (n + 1) → M) :

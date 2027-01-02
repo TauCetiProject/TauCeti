@@ -194,7 +194,7 @@ theorem shortExact_truncatedWittIdealSheafIterateVerschiebung (n k : ℕ) :
     (ShortComplex.mk _ _
       (I.truncatedWittIdealSheafIterateVerschiebung_truncatedWittIdealSheafTruncate p n k)
       ).ShortExact where
-  exact := TopCat.Sheaf.exact_of_isBasis X.isBasis_affineOpens
+  exact := TopCat.Sheaf.exact_of_isBasis.{u, u} X.isBasis_affineOpens
     fun U _ (s : (I.truncatedWittIdealSheaf p (n + k)).obj.obj (op U)) hs ↦ by
     -- `s` has coordinates in `I` and its first `k` coordinates vanish, so it is `V^k` of a Witt
     -- vector of length `n` with coordinates in `I`
@@ -217,7 +217,7 @@ and the truncation to the first `k` Witt coordinates, is short exact. -/
 theorem shortExact_wittIdealSheafIterateVerschiebung (k : ℕ) :
     (ShortComplex.mk _ _ (I.wittIdealSheafIterateVerschiebung_wittIdealSheafTruncate p k)
       ).ShortExact where
-  exact := TopCat.Sheaf.exact_of_isBasis X.isBasis_affineOpens
+  exact := TopCat.Sheaf.exact_of_isBasis.{u, u} X.isBasis_affineOpens
     fun U _ (s : (I.wittIdealSheaf p).obj.obj (op U)) hs ↦ by
     -- `s` has coordinates in `I` and its first `k` coordinates vanish, so it is `V^k` of a Witt
     -- vector with coordinates in `I`

@@ -16,12 +16,14 @@ Let `Δ` be a submonoid of a group `G` and `H₁`, `H₂` subgroups. An element 
 `HeckeCosetModule Δ H₁ H₂ R` gives the function `∑_D f(D) 1_D` on `G`
 (`HeckeCosetModule.toFunction`), which takes the value `f(D)` on each double coset `D`. This is the
 function through which the Hecke ring acts by Hecke operators
-(`HeckeCosetModule.coe_invariantsAction_apply`). This file defines it as a linear map in `f` and
-proves that this map is injective, sends `a [D]` to the indicator of `D` scaled by `a`, and gives
-right `H₂`-invariant functions (`HeckeCosetModule.toFunction_mul_right`). Its values and its
-two-sided invariance are the lemmas `HeckeCosetModule.sum_mul_indicator_doubleCoset_apply_of_mem`,
-`HeckeCosetModule.sum_mul_indicator_doubleCoset_apply_of_notMem` and
-`HeckeCosetModule.sum_mul_indicator_doubleCoset_apply_mul_mul` about the sum `∑_D f(D) 1_D`, after
+(`HeckeCosetModule.coe_invariantsActionLinearMap_eq_heckeOperator`). This file defines it as a
+linear map in `f` and proves that this map is injective, sends `a [D]` to the indicator of `D`
+scaled by `a`, and gives functions invariant under `H₁` on the left and `H₂` on the right
+(`HeckeCosetModule.toFunction_mul_mul`), so constant on the cosets of `H₂`
+(`HeckeCosetModule.toFunction_eq_of_mk_eq`), which vanish outside `Δ` when `H₁` and `H₂` lie in
+`Δ` (`HeckeCosetModule.mem_of_toFunction_ne_zero`). Its values are the lemmas
+`HeckeCosetModule.sum_mul_indicator_doubleCoset_apply_of_mem` and
+`HeckeCosetModule.sum_mul_indicator_doubleCoset_apply_of_notMem` about the sum `∑_D f(D) 1_D`, after
 `HeckeCosetModule.toFunction_apply`.
 
 ## Main definitions
@@ -30,10 +32,17 @@ two-sided invariance are the lemmas `HeckeCosetModule.sum_mul_indicator_doubleCo
 
 ## Main results
 
+* `HeckeCosetModule.toFunction_coe`: the value at `g ∈ Δ` is the coefficient of its double coset.
 * `HeckeCosetModule.toFunction_single`, `HeckeCosetModule.toFunction_injective`: the function of a
   basis element, and injectivity.
 * `HeckeCosetModule.exists_mem_toSet_of_toFunction_ne_zero`: where it is not zero.
-* `HeckeCosetModule.toFunction_mul_right`: right invariance under `H₂`.
+* `HeckeCosetModule.mem_of_toFunction_ne_zero`: the function vanishes outside `Δ` when `H₁` and
+  `H₂` lie in `Δ`.
+* `HeckeCosetModule.toFunction_mul_mul`, `HeckeCosetModule.toFunction_mul_right`: invariance
+  under `H₁` on the left and `H₂` on the right; `HeckeCosetModule.toFunction_eq_of_mk_eq`: the
+  value at `g` depends only on the coset `g H₂`.
+* `HeckeCosetModule.coe_invariantsActionLinearMap_eq_heckeOperator`: the action on invariants is the
+  Hecke operator of `toFunction f`, also at mixed levels.
 * `HeckeCosetModule.coe_smul_invariants_coind_apply`: the action of the Hecke ring on the
   invariants of a coinduced representation, as a sum over cosets.
 
@@ -79,6 +88,13 @@ theorem toFunction_single (D : HeckeCoset Δ H₁ H₂) (a : R) :
     sum_single_index _ (MulZeroClass.zero_mul _), HeckeCoset.toSet_eq_doubleCoset_rep]
   simp [Set.indicator_apply]
 
+/-- The value of `toFunction f` at `g ∈ Δ` is the coefficient of the double coset of `g`. -/
+@[simp]
+theorem toFunction_coe (f : HeckeCosetModule Δ H₁ H₂ R) (g : Δ) :
+    toFunction f (g : G) = f (HeckeCoset.mk H₁ H₂ g) := by
+  rw [toFunction_apply,
+    sum_mul_indicator_doubleCoset_apply_of_mem f (HeckeCoset.mem_doubleCoset_rep_mk g)]
+
 /-- An element of the Hecke coset module is determined by its function. -/
 theorem toFunction_injective :
     Function.Injective (toFunction : HeckeCosetModule Δ H₁ H₂ R → G → R) := fun f f' h ↦
@@ -97,12 +113,53 @@ theorem exists_mem_toSet_of_toFunction_ne_zero {f : HeckeCosetModule Δ H₁ H�
   rw [HeckeCoset.toSet_eq_doubleCoset_rep]
   exact Set.mem_of_indicator_ne_zero (right_ne_zero_of_mul hD)
 
+/-- If `H₁` and `H₂` lie in `Δ`, then `toFunction f` vanishes outside `Δ`. -/
+theorem mem_of_toFunction_ne_zero (h₁ : H₁.toSubmonoid ≤ Δ) (h₂ : H₂.toSubmonoid ≤ Δ)
+    {f : HeckeCosetModule Δ H₁ H₂ R} {g : G} (hg : toFunction f g ≠ 0) : g ∈ Δ := by
+  obtain ⟨D, -, hD⟩ := exists_mem_toSet_of_toFunction_ne_zero hg
+  rw [HeckeCoset.toSet_eq_doubleCoset_rep] at hD
+  exact Submonoid.mem_of_mem_doubleCoset h₁ h₂ D.rep.property hD
+
+/-- `toFunction f` is left invariant under `H₁` and right invariant under `H₂`. -/
+theorem toFunction_mul_mul (f : HeckeCosetModule Δ H₁ H₂ R) {l r : G} (hl : l ∈ H₁) (hr : r ∈ H₂)
+    (g : G) : toFunction f (l * g * r) = toFunction f g := by
+  simpa only [toFunction_apply] using sum_mul_indicator_doubleCoset_apply_mul_mul f hl hr g
+
 /-- `toFunction f` is right invariant under `H₂`. -/
 theorem toFunction_mul_right (f : HeckeCosetModule Δ H₁ H₂ R) (g : G) {r : G} (hr : r ∈ H₂) :
     toFunction f (g * r) = toFunction f g := by
-  simpa [toFunction_apply] using sum_mul_indicator_doubleCoset_apply_mul_mul f (one_mem H₁) hr g
+  simpa using toFunction_mul_mul f (one_mem H₁) hr g
+
+/-- `toFunction f` is constant on the cosets of `H₂`. -/
+theorem toFunction_eq_of_mk_eq (f : HeckeCosetModule Δ H₁ H₂ R) {g g' : G}
+    (h : (g : G ⧸ H₂) = g') : toFunction f g = toFunction f g' := by
+  rw [← toFunction_mul_right f g (QuotientGroup.eq.1 h), mul_inv_cancel_left]
+
+/-- The function of an element of the Hecke coset module is supported on finitely many cosets of
+`H₂`. -/
+theorem finite_support_toFunction_on_quotient [IsHeckeTriple Δ H₁ H₂]
+    (f : HeckeCosetModule Δ H₁ H₂ R) :
+    (Function.support fun q : G ⧸ H₂ ↦ toFunction f q.out).Finite := by
+  simpa only [← toFunction_apply] using
+    finite_support_sum_mul_indicator_doubleCoset_on_quotient f fun _ _ ↦ inferInstance
 
 end Semiring
+
+section Invariants
+
+variable {G R V : Type*} [Group G] [CommRing R] [AddCommGroup V] [Module R V] {Δ : Submonoid G}
+  {H₁ H₂ : Subgroup G}
+
+/-- An element `f` of the Hecke coset module acts from the `H₂`-invariants to the `H₁`-invariants of
+a representation by the Hecke operator of its function `toFunction f`. -/
+theorem coe_invariantsActionLinearMap_eq_heckeOperator [IsHeckeTriple Δ H₁ H₂]
+    (ρ : Representation R G V) (f : HeckeCosetModule Δ H₁ H₂ R)
+    (v : invariants (ρ.comp H₂.subtype)) :
+    (invariantsActionLinearMap ρ f v : V) = ρ.heckeOperator H₂ (toFunction f) v := by
+  rw [coe_invariantsActionLinearMap_apply]
+  exact congrArg (ρ.heckeOperator H₂ · (v : V)) (funext fun g ↦ (toFunction_apply f g).symm)
+
+end Invariants
 
 /-- **The Hecke ring on the invariants of a coinduced representation**: `f` acts on an `H`-invariant
 equivariant function `ψ` by `(f • ψ)(x) = ∑_{g H} f(g) ψ(x g)`. -/
@@ -112,9 +169,7 @@ theorem coe_smul_invariants_coind_apply {A G Γ W : Type*} [CommRing A] [Group G
     (ψ : invariants ((coind e ρ).comp H.subtype)) (x : G) :
     ((f • ψ : invariants ((coind e ρ).comp H.subtype)) : coindV e ρ).val x =
       ∑ᶠ q : G ⧸ H, toFunction f q.out • (ψ : coindV e ρ).val (x * q.out) := by
-  have h_fin : (Function.support fun q : G ⧸ H ↦ toFunction f q.out).Finite := by
-    simpa only [← toFunction_apply] using
-      finite_support_sum_mul_indicator_doubleCoset_on_quotient f fun _ _ ↦ inferInstance
+  have h_fin := finite_support_toFunction_on_quotient f
   -- evaluation of an endomorphism of `coindV e ρ` at `ψ` and then at `x`
   let L : Module.End A (coindV e ρ) →ₗ[A] W :=
     LinearMap.proj x ∘ₗ (coindV e ρ).subtype ∘ₗ LinearMap.applyₗ (ψ : coindV e ρ)

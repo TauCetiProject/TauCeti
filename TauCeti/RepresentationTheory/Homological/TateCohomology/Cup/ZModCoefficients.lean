@@ -60,6 +60,8 @@ order `n`; the case of a divisor `n` of the order follows by reduction modulo `n
 
 * `TauCeti.TateCohomology.bockstein_zmodCharacterClass`: `βb = u` when `G` has order `n`.
 * `TauCeti.TateCohomology.bockstein_zmodNormKernelClass`: `βe = 1` when `G` has order `n`.
+* `TauCeti.TateCohomology.bockstein_trivialOne`: `β1 = 0`.
+* `TauCeti.TateCohomology.bockstein_cupMul_zmodPeriodicityClass`: `β(x u) = (βx) u`.
 * `TauCeti.TateCohomology.cupMul_zmodPeriodicityClass_bijective`: multiplication by `u` is a
   bijection `Ĥʳ(G, ℤ/n) → Ĥʳ⁺²(G, ℤ/n)` in every integer degree `r`.
 * `TauCeti.TateCohomology.cupMul_zmodNormKernelClass_zmodPeriodicityClass`: `e u = b`.
@@ -182,6 +184,17 @@ in degree zero. -/
 theorem bockstein_zmodNormKernelClass [NeZero n] (hn : Nat.card G = n) :
     bockstein G n (-1) (zmodNormKernelClass hn.symm.dvd) = trivialOne (ZMod n) :=
   (bockstein_HNegOneπ hn _).trans (trivialOne_def _).symm
+
+/-- **`β1 = 0`**: the unit of `Ĥ⁰(G, ℤ/n)` is the reduction of the unit of `Ĥ⁰(G, ℤ/n²)`. -/
+@[simp]
+theorem bockstein_trivialOne [NeZero n] : bockstein G n 0 (trivialOne (ZMod n)) = 0 := by
+  have h : (tateCohomologyFunctor 0).map (Rep.bocksteinShortComplex G n).g
+      (trivialOne (ZMod (n * n))) = trivialOne (ZMod n) := by
+    rw [trivialOne_def, trivialOne_def, H0π_comp_tateCohomologyFunctor_map_apply]
+    exact congrArg _ (Subtype.ext ((Rep.bocksteinShortComplex_g_hom_apply G n 1).trans (map_one _)))
+  rw [← h]
+  exact ConcreteCategory.congr_hom
+    (_root_.TateCohomology.map_δ (Rep.bocksteinShortComplex_shortExact G n) 0) _
 
 /-- For odd `n`, every class of odd degree in `Ĥ*(G, ℤ/n)` has square zero. -/
 theorem cupMul_self_eq_zero_of_odd (hodd : Odd n) {p r : ℤ} (hp : Odd p) (h : p + p = r)
@@ -339,38 +352,15 @@ private theorem cupMul_zmodPeriodicityClass_eq_leftUnitor {r r' : ℤ} (h : r + 
   rw [cupMul_zmodPeriodicityClass, ← hρ, Functor.map_comp, ModuleCat.comp_apply,
     cup_gradedComm, Int.negOnePow_even _ ⟨r, by ring⟩, one_smul]
 
-/-- **`b² = 0` for odd `n`.** -/
-theorem cupMul_zmodCharacterClass_self_eq_zero (hn : n ∣ Nat.card G) (hodd : Odd n) :
-    cupMul (ZMod n) 1 1 2 (by norm_num) (zmodCharacterClass hg hn) (zmodCharacterClass hg hn) = 0 :=
-  cupMul_self_eq_zero_of_odd hodd odd_one _ _
-
-/-! ### The normalization `e u = b` -/
-
-/-- For the Bockstein sequence tensored on the left with `ℤ`, `δ (u_ℤ ∪ e) = u_ℤ ∪ 1`. -/
-private theorem δ_cup_intPeriodicityClass_zmodNormKernelClass [NeZero n] (hn : Nat.card G = n) :
-    _root_.TateCohomology.δ (Rep.shortExact_map_tensorLeft_of_flat
-        (Rep.bocksteinShortComplex_shortExact G n) (Rep.trivial ℤ G ℤ)) 1
-      (cup (Rep.trivial ℤ G ℤ) _ 2 (-1) 1 (by norm_num) (intPeriodicityClass hg)
-        (zmodNormKernelClass hn.symm.dvd)) =
-      cupH0 (Rep.trivial ℤ G ℤ) (Rep.trivial ℤ G (ZMod n)) 2 (intPeriodicityClass hg)
-        (trivialOne (ZMod n)) := by
-  -- Cup product with `u_ℤ` commutes with the Bockstein because `ℤ` is flat, and `βe = 1`.
-  have h := cup_δ_of_flat (Rep.trivial ℤ G ℤ) (Rep.bocksteinShortComplex_shortExact G n)
-    (p := 2) (q := -1) (n := 1) (by norm_num) (intPeriodicityClass hg)
-    (zmodNormKernelClass hn.symm.dvd)
-  rw [Int.negOnePow_even 2 even_two, one_smul] at h
-  -- The degrees `-1 + 1` and `1 + 1` of the rule are `0` and `2` by definition.
-  exact h.symm.trans ((congrArg _ (bockstein_zmodNormKernelClass hn)).trans
-    (DFunLike.congr_fun (DFunLike.congr_fun (cup_zero_right (Rep.trivial ℤ G ℤ)
-      (Rep.trivial ℤ G (ZMod n)) 2 (add_zero 2)) (intPeriodicityClass hg)) (trivialOne (ZMod n))))
-
-/-- `β(e u) = u`. -/
-private theorem bockstein_cupMul_zmodNormKernelClass_zmodPeriodicityClass [NeZero n]
-    (hn : Nat.card G = n) :
-    bockstein G n 1 (cupMul (ZMod n) (-1) 2 1 (by norm_num) (zmodNormKernelClass hn.symm.dvd)
-      (zmodPeriodicityClass hg)) = zmodPeriodicityClass hg := by
+/-- **The Bockstein is linear over the periodicity class**: `β(x u) = (βx) u` for every class `x`
+of `Ĥ*(G, ℤ/n)`. There is no term `x (βu)`, because `u` lifts to an integral class. -/
+theorem bockstein_cupMul_zmodPeriodicityClass [NeZero n] {r r' : ℤ} (h : r + 2 = r')
+    (x : tateCohomology (Rep.trivial ℤ G (ZMod n)) r) :
+    bockstein G n r' (cupMul (ZMod n) r 2 r' h x (zmodPeriodicityClass hg)) =
+      cupMul (ZMod n) (r + 1) 2 (r' + 1) (by omega) (bockstein G n r x)
+        (zmodPeriodicityClass hg) := by
   -- Multiplication by `u` is cup product with the integral periodicity class `u_ℤ`, which
-  -- commutes with the Bockstein, so `β(e u) = (βe) u = u`.
+  -- commutes with the connecting maps because `ℤ` is flat.
   have hS := Rep.bocksteinShortComplex_shortExact G n
   have hZS := Rep.shortExact_map_tensorLeft_of_flat hS (Rep.trivial ℤ G ℤ)
   -- The left unitors form a morphism from the tensored Bockstein sequence to itself, along which
@@ -382,21 +372,19 @@ private theorem bockstein_cupMul_zmodNormKernelClass_zmodPeriodicityClass [NeZer
       τ₃ := (λ_ (Rep.trivial ℤ G (ZMod n))).hom
       comm₁₂ := (leftUnitor_naturality (Rep.bocksteinShortComplex G n).f).symm
       comm₂₃ := (leftUnitor_naturality (Rep.bocksteinShortComplex G n).g).symm }
-  rw [cupMul_zmodPeriodicityClass_eq_leftUnitor]
-  calc bockstein G n 1 ((tateCohomologyFunctor 1).map (λ_ (Rep.trivial ℤ G (ZMod n))).hom
-        (cup (Rep.trivial ℤ G ℤ) _ 2 (-1) 1 (by norm_num) (intPeriodicityClass hg)
-          (zmodNormKernelClass hn.symm.dvd)))
-      = (tateCohomologyFunctor 2).map (λ_ (Rep.trivial ℤ G (ZMod n))).hom
-          (_root_.TateCohomology.δ hZS 1 (cup (Rep.trivial ℤ G ℤ) _ 2 (-1) 1 (by norm_num)
-            (intPeriodicityClass hg) (zmodNormKernelClass hn.symm.dvd))) :=
-        (ConcreteCategory.congr_hom (_root_.TateCohomology.δ_naturality hZS hS F 1) _).symm
-    _ = (tateCohomologyFunctor 2).map (λ_ (Rep.trivial ℤ G (ZMod n))).hom
-          (cupH0 (Rep.trivial ℤ G ℤ) (Rep.trivial ℤ G (ZMod n)) 2 (intPeriodicityClass hg)
-            (trivialOne (ZMod n))) := by
-        rw [δ_cup_intPeriodicityClass_zmodNormKernelClass hg hn]
-    _ = zmodPeriodicityClass hg := by
-        rw [trivialOne_def, cupH0_H0π, ← ModuleCat.comp_apply, ← Functor.map_comp,
-          Rep.tensorInvariant_one_leftUnitor, map_trivialAlgebraMap_intPeriodicityClass]
+  have hδ := cup_δ_of_flat (Rep.trivial ℤ G ℤ) hS (p := 2) (q := r) (n := r') (by omega)
+    (intPeriodicityClass hg) x
+  rw [Int.negOnePow_even 2 even_two, one_smul] at hδ
+  rw [cupMul_zmodPeriodicityClass_eq_leftUnitor, cupMul_zmodPeriodicityClass_eq_leftUnitor]
+  exact (ConcreteCategory.congr_hom (_root_.TateCohomology.δ_naturality hZS hS F r') _).symm.trans
+    (congrArg ((tateCohomologyFunctor (r' + 1)).map (λ_ (Rep.trivial ℤ G (ZMod n))).hom) hδ.symm)
+
+/-- **`b² = 0` for odd `n`.** -/
+theorem cupMul_zmodCharacterClass_self_eq_zero (hn : n ∣ Nat.card G) (hodd : Odd n) :
+    cupMul (ZMod n) 1 1 2 (by norm_num) (zmodCharacterClass hg hn) (zmodCharacterClass hg hn) = 0 :=
+  cupMul_self_eq_zero_of_odd hodd odd_one _ _
+
+/-! ### The normalization `e u = b` -/
 
 /-- `t⁻¹e = b` when `G` has order `n`. -/
 private theorem cupMul_zmodNormKernelClass_zmodPeriodicityClass_of_card_eq (hn : Nat.card G = n) :
@@ -413,9 +401,11 @@ private theorem cupMul_zmodNormKernelClass_zmodPeriodicityClass_of_card_eq (hn :
   -- Then `u = βb = m • β(e u) = m • u`, so `(m - 1) • u = 0`.
   have hu : (m - 1) • zmodPeriodicityClass (n := n) hg = 0 := by
     have h := congrArg (bockstein G n 1) hx
-    rw [cupMul_zsmul_left, map_zsmul,
-      bockstein_cupMul_zmodNormKernelClass_zmodPeriodicityClass hg hn,
-      bockstein_zmodCharacterClass hg hn] at h
+    rw [cupMul_zsmul_left, map_zsmul, bockstein_cupMul_zmodPeriodicityClass hg (by norm_num),
+      bockstein_zmodNormKernelClass hn, bockstein_zmodCharacterClass hg hn] at h
+    -- The degree `-1 + 1` of `βe` is `0` by definition.
+    replace h : m • zmodPeriodicityClass (n := n) hg = zmodPeriodicityClass hg :=
+      (congrArg (m • ·) (trivialOne_cupMul (q := 2) rfl _)).symm.trans h
     rw [sub_zsmul, one_zsmul, h]
     exact add_neg_cancel _
   -- As `1 u = u` and multiplication by `u` is injective, `(m - 1) • 1 = 0`, so `n ∣ m - 1`.

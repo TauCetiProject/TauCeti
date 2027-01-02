@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Finite.GaloisField
 public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import Mathlib.NumberTheory.MulChar.Lemmas
 import TauCeti.NumberTheory.JacobiSum.Basic
@@ -30,6 +31,8 @@ character also sums to zero against any dilation or translation, since it is non
   `χ(-1) (q - 1)` at `c = 0` and `-χ(-1)` otherwise.
 * `TauCeti.sum_quadraticChar_add_mul_add`: the autocorrelation `∑ᵤ χ(u + b) χ(u + c)` is `q - 1`
   for `b = c` and `-1` otherwise.
+* `TauCeti.sum_prod_quadraticChar_sub_of_card_eq_two`: `∑ₓ ∏_{a ∈ T} χ(x - a) = -1` for a set `T` of
+  two shifts.
 * `TauCeti.sum_sq_quadraticChar_mul_quadraticChar_add`: `∑ᵤ (χ(u) χ(u + c))² = q - 2` for
   `c ≠ 0`.
 * `TauCeti.sum_quadraticChar_sub_sq`: `∑ₜ χ(c - t²) = -χ(-1)` for `c ≠ 0`.
@@ -38,6 +41,7 @@ character also sums to zero against any dilation or translation, since it is non
   `(1 + χ(a) - [a = 0]) / 2`.
 * `TauCeti.FiniteField.isSquare_neg_one_iff_natCard`: `-1` is a square in a finite field with `q`
   elements exactly when `q ≢ 3 (mod 4)`.
+* `TauCeti.FiniteField.isSquare_neg_one_galoisField_three_two`: `-1` is a square in `𝔽₉`.
 * `TauCeti.quadraticChar_neg_one_eq_ite`: `χ(-1)` is `-1` when `q ≡ 3 (mod 4)` and `1` otherwise.
 * `TauCeti.quadraticChar_ringHomComp_ne_one`: `χ` read in a nontrivial ring of characteristic
   other than `2` is not the trivial character.
@@ -108,6 +112,13 @@ theorem sum_quadraticChar_add_mul_add (hF : ringChar F ≠ 2) (b c : F) :
   have h := MulChar.sum_apply_add_mul_inv_apply_add (quadraticChar_ne_one hF) b c
   rwa [(quadraticChar_isQuadratic F).inv] at h
 
+/-- In odd characteristic, the sum of products over two distinct shifts of the quadratic character
+is exactly `-1`, while Weil's bound only gives `√q`. -/
+theorem sum_prod_quadraticChar_sub_of_card_eq_two (hF : ringChar F ≠ 2) {T : Finset F}
+    (hT : #T = 2) : ∑ x : F, ∏ a ∈ T, quadraticChar F (x - a) = -1 := by
+  obtain ⟨a, b, hab, rfl⟩ := card_eq_two.mp hT
+  simpa [prod_pair hab, sub_eq_add_neg, hab] using sum_quadraticChar_add_mul_add hF (-a) (-b)
+
 /-- **Counting the `s ∉ {0, -c}`**: `∑ₛ (χ(s) χ(s + c))² = q - 2` for `c ≠ 0`, in every
 characteristic, since `(χ(s) χ(s + c))²` is `0` at `s = 0` and `s = -c` and `1` elsewhere. -/
 theorem sum_sq_quadraticChar_mul_quadraticChar_add {c : F} (hc : c ≠ 0) :
@@ -168,6 +179,11 @@ theorem FiniteField.isSquare_neg_one_iff_natCard {K : Type*} [Field K] [Finite K
     IsSquare (-1 : K) ↔ Nat.card K % 4 ≠ 3 := by
   have := Fintype.ofFinite K
   rw [FiniteField.isSquare_neg_one_iff, Nat.card_eq_fintype_card]
+
+/-- `𝔽₉` contains a square root of `-1`, since `9 ≡ 1 mod 4`. -/
+theorem FiniteField.isSquare_neg_one_galoisField_three_two : IsSquare (-1 : GaloisField 3 2) := by
+  rw [FiniteField.isSquare_neg_one_iff_natCard, GaloisField.card 3 2 two_ne_zero]
+  norm_num
 
 /-- The value `χ(-1)` of the quadratic character of a finite field with `q` elements, split by
 `q mod 4`. Unlike Mathlib's `quadraticChar_neg_one`, this needs no assumption on the

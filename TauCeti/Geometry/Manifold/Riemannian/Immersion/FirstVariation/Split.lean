@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.FirstVariation.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.TangentialComponent
+public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 import TauCeti.Geometry.Manifold.Riemannian.Adjoint
+import TauCeti.Geometry.Manifold.Riemannian.Immersion.InducedConnection
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.Projection
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 
@@ -18,7 +20,14 @@ For an immersion with its induced metric, the adjoint differential pulls the tan
 component of an ambient field back to the source. It preserves compact support. The mixed
 first variation of relative volume density separates into the ambient tangential trace and
 the pairing of the mean curvature with the normal component. The tangential trace is the
-term to which the divergence theorem applies after identification with intrinsic divergence.
+intrinsic divergence of the field pulled back by the adjoint differential
+(`TauCeti.sum_inner_alongMap_mfderiv_eq_divergence`), so
+
+`∑ᵢ ⟪∇_{eᵢ} X, df eᵢ⟫ = div (df^* X) - m ⟪H, X⟫`
+
+for an orthonormal basis `(eᵢ)` of the tangent space of the `m`-dimensional source and the averaged
+mean curvature vector `H` (`TauCeti.sum_inner_alongMap_eq_divergence_sub_meanCurvature`). The
+divergence theorem applies to the first term.
 -/
 
 public section
@@ -90,6 +99,48 @@ theorem sum_inner_alongMap_eq_tangential_sub_meanCurvature
   · field_simp
     ring
 
+/-- The tangential trace of the ambient derivative of a tangent field `df Y` along an isometric
+immersion is the intrinsic divergence of `Y`. -/
+theorem sum_inner_alongMap_mfderiv_eq_divergence
+    (hcov : CovariantDerivative.IsMetricCompatible (I := J) (V := fun y : N ↦ TangentSpace J y) cov)
+    (ht : cov.IsTorsionFree) (hf : ContMDiffAt I J 2 f x)
+    (hg : ∀ᶠ y in 𝓝 x, ∀ v w : TangentSpace I y,
+      ⟪v, w⟫_ℝ = ⟪mfderiv I J f y v, mfderiv I J f y w⟫_ℝ)
+    {Y : ∀ y, TangentSpace I y}
+    (hY : MDifferentiableAt I I.tangent (fun y ↦ (⟨y, Y y⟩ : TangentBundle I M)) x)
+    {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ (TangentSpace I x)) :
+    ∑ i, ⟪cov.alongMap I f (fun y ↦ mfderiv I J f y (Y y)) x (b i), mfderiv I J f x (b i)⟫_ℝ =
+      divergence I Y x := by
+  rw [divergence_eq_sum_inner I Y x b]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simpa using ((CovariantDerivative.isLeviCivitaConnection_leviCivitaConnection
+    I).inner_apply_eq_inner_alongMap hcov ht hf hg
+      (FiberBundle.mdifferentiableAt_extend I E (b i)) hY (b i)).symm
+
+/-- **Tangential and normal terms of the first variation.** The diagonal trace of the ambient
+derivative of a field along an isometric immersion is the intrinsic divergence of its tangential
+component minus the pairing of the field with the mean curvature vector, multiplied by the
+dimension of the source. -/
+theorem sum_inner_alongMap_eq_divergence_sub_meanCurvature
+    (hcov : CovariantDerivative.IsMetricCompatible (I := J) (V := fun y : N ↦ TangentSpace J y) cov)
+    (ht : cov.IsTorsionFree) (hf : ContMDiffAt I J 2 f x)
+    (hX : ContMDiffAt I J.tangent 1 (fun y ↦ TotalSpace.mk' F (f y) (X y)) x)
+    (hg : ∀ᶠ y in 𝓝 x, ∀ v w : TangentSpace I y,
+      ⟪v, w⟫_ℝ = ⟪mfderiv I J f y v, mfderiv I J f y w⟫_ℝ)
+    {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ (TangentSpace I x)) :
+    ∑ i, ⟪cov.alongMap I f X x (b i), mfderiv I J f x (b i)⟫_ℝ =
+      divergence I (fun y ↦ (mfderiv I J f y).adjoint (X y)) x -
+        (finrank ℝ E : ℝ) * ⟪immersionMeanCurvatureVector (I := I) cov f x, X x⟫_ℝ := by
+  let : IsManifold I (1 + 1) M := by norm_num; infer_instance
+  have hnormal : ⟪immersionMeanCurvatureVector (I := I) cov f x,
+      (orthogonalNormalSpace I J f x).starProjection (X x)⟫_ℝ =
+        ⟪immersionMeanCurvatureVector (I := I) cov f x, X x⟫_ℝ := by
+    rw [← Submodule.inner_starProjection_left_eq_right,
+      Submodule.starProjection_eq_self_iff.mpr immersionMeanCurvatureVector_mem]
+  rw [sum_inner_alongMap_eq_tangential_sub_meanCurvature hcov hf hX hg b, hnormal,
+    sum_inner_alongMap_mfderiv_eq_divergence hcov ht hf hg
+      ((hf.mfderiv_adjoint_apply hX).mdifferentiableAt one_ne_zero) b]
+
 end Trace
 
 end TauCeti
@@ -141,7 +192,7 @@ theorem hasDerivAt_relativeVolumeDensity_pullback_family_tangential_sub_meanCurv
   have hΦ₂ : ContMDiffAt (𝓘(ℝ).prod I) J 2 (uncurry Φ) (t₀, x) :=
     (hΦ _).of_le (add_le_add_left hn 1)
   have hsplit := sum_inner_alongMap_eq_tangential_sub_meanCurvature hcov hΦ₂.curry_right
-    (contMDiffAt_familyVariationField hΦ₂) hg b
+    (contMDiffAt_familyVariationField hΦ₂ (by norm_num)) hg b
   rw [← hsplit]
   simpa only [OrthonormalBasis.coe_toBasis] using
     hasDerivAt_relativeVolumeDensity_pullback_family h hh hcov ht hn hΦ hinj hx b.toBasis hb

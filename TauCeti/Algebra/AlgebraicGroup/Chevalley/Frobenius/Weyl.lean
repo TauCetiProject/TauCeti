@@ -65,11 +65,7 @@ theorem map_weylSubgroup_eq_inf_fixedSubgroup_frobenius (hinj : Function.Injecti
   · rintro x ⟨hx, hfix⟩
     obtain ⟨l, s, rfl⟩ := (D.mem_weylSubgroup_iff_exists_list_prod_mul_torusPoints A).mp hx
     -- The word in the pinned representatives is the image of the same word over `B`.
-    have hword : (D.pointsPresentation B).map (D.pointsPresentation A) f
-          (l.map fun i => D.weylElement (t.simpleIndex ht i) B 1).prod =
-        (l.map fun i => D.weylElement (t.simpleIndex ht i) A 1).prod := by
-      simp only [← D.coe_list_prod_simpleWeylLift, ← D.coe_weylSubgroupMap, map_list_prod,
-        List.map_map, Function.comp_def, D.weylSubgroupMap_simpleWeylLift]
+    have hword := D.map_list_prod_weylElement f l
     -- So the word is Frobenius-fixed, hence so is the torus factor, which then comes from `B`.
     have hs : D.torusPoints A s ∈ fixedSubgroup (D.frobenius p k A) := by
       have h := mul_mem (inv_mem (D.map_mem_fixedSubgroup_frobenius hf.le

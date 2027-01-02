@@ -122,7 +122,7 @@ private theorem map_normResidue_unitFiltration_le_iff
       rw [normResidue_mk K L ι, artinMap_restrict K L ι u τ hτ, toMul_ofMul]
     rw [Subgroup.mem_comap, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
       MulEquiv.coe_toMonoidHom, hnr, ← Subgroup.mem_comap (f := Group.Abelianization.of),
-      ← abelianization_of_restrictNormalHom_fixedField_eq_one_iff H σ,
+      ← H.abelianization_of_restrictNormalHom_fixedField_eq_one_iff σ,
       ← IntermediateField.restrictNormalHom_val, AlgHom.restrictNormalHom_restrictNormalHom,
       ← ofMul_eq_zero, ← artinMap_restrict K F (ι.comp F.val) u τ hτ, localArtinMap_eq_zero_iff]
   rw [hunit, unitFiltration_le_normGroup_iff_upperRamificationGroup_eq_bot K F n,

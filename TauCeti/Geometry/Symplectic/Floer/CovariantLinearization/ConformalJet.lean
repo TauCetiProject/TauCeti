@@ -25,6 +25,8 @@ are the jets `(√ρ ζ, ∂_s ζ, ∂_t ζ)`, and the operator acts on them thr
 (`TauCeti.SmoothTwoForm.floerFrameConformalJetCoeff`). This is the frame version, for a map into a
 manifold, of `TauCeti.SymplecticForm.floerConformalJetCoeff`.
 
+* It depends on `u` and `Φ` only through the frame as a family of maps into the tangent bundle
+  (`TauCeti.SmoothTwoForm.floerFrameConformalJetCoeff_congr`).
 * On the jet of `ζ` it is the linearized operator: `Φ (M (jet ζ)) = D_u (Φ ζ)`
   (`TauCeti.SmoothTwoForm.apply_floerFrameConformalJetCoeff_jet`).
 * It is continuous where the data and the frame are `C¹` along `u`
@@ -85,6 +87,19 @@ theorem floerFrameConformalJetCoeff_apply (Φ : ∀ w, F →L[ℝ] TangentSpace 
       v.2.1 + Complex.I • v.2.2 + (√(ρ z))⁻¹ • ω.floerFrameCoeff cov J Ks Kt u Φ z v.1 := by
   rw [floerFrameConformalJetCoeff_def, firstOrderJetCoeff_apply, smul_apply,
     LinearMap.coe_toContinuousLinearMap', AlmostComplexStructure.ofComplexModule_apply]
+
+variable {u} in
+/-- The coefficient field on conformal jets depends on the map `u` and the frame `Φ` only through
+the frame as a family of maps into the tangent bundle. -/
+theorem floerFrameConformalJetCoeff_congr {u' : ℝ × ℝ → M} {Φ : ∀ w, F →L[ℝ] TangentSpace I (u w)}
+    {Φ' : ∀ w, F →L[ℝ] TangentSpace I (u' w)}
+    (h : ∀ w v, (⟨u' w, Φ' w v⟩ : TangentBundle I M) = ⟨u w, Φ w v⟩) :
+    ω.floerFrameConformalJetCoeff cov ρ J Ks Kt u' Φ' =
+      ω.floerFrameConformalJetCoeff cov ρ J Ks Kt u Φ := by
+  obtain rfl : u' = u := funext fun w ↦ congrArg TotalSpace.proj (h w 0)
+  obtain rfl : Φ' = Φ := funext fun w ↦ ContinuousLinearMap.ext fun v ↦
+    TotalSpace.mk_injective (F := E) (u' w) (h w v)
+  rfl
 
 variable {ρ J Ks Kt u} in
 /-- **The coefficient field computes the linearized operator.** Let `Φ` be a frame along `u` which

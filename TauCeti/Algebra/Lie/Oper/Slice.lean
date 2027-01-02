@@ -8,11 +8,12 @@ module
 public import TauCeti.Algebra.Lie.Derivation.Gauge.Pullback
 public import TauCeti.Algebra.Lie.Sl2.DrinfeldSokolov
 public import TauCeti.RingTheory.Derivation.Schwarzian
+import TauCeti.Algebra.CharP.Two
 import TauCeti.Algebra.Lie.BaseChange.Basic
-import TauCeti.Algebra.Lie.Derivation.BaseChange
 import TauCeti.Algebra.Lie.Sl2.Centralizer
 import TauCeti.Algebra.Ring.Invertible
 import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.RingTheory.Derivation.Basic
 
 /-!
 # The pullback of oper normal forms along a change of coordinate
@@ -63,8 +64,15 @@ The case of Laurent series and formal coordinates is in `TauCeti.Algebra.Lie.Ope
   and naturality.
 * `IsSl2Triple.operPullback_sum_tmul`: the formula in homogeneous coordinates.
 * `IsSl2Triple.operPullback_eq_add_smul_operLieDeriv`: the first-order part.
+* `IsSl2Triple.operLieDeriv_eq_gradedLieDeriv_sub_add`: the infinitesimal pullback of a canonical
+  representative `δ + f + w` is `L_a (f + w) - δ²(a) ρ`, for the graded Lie derivative `L_a`, plus
+  an infinitesimal gauge transformation.
+* `IsSl2Triple.baseChange_one_tmul_f_operLieDeriv`: for an invariant form `κ`, the coordinate
+  `c = κ(f, q)` changes by `a δ(c) + 2 δ(a) c - (1/2) κ(f, e) δ³(a)`.
 * `IsSl2Triple.operLieDeriv_commutator`: the infinitesimal pullbacks represent the derivations
   `a δ`.
+* `IsSl2Triple.smul_gradedPullback_operLieDeriv`: the infinitesimal pullbacks are equivariant under
+  pullbacks.
 
 ## References
 
@@ -109,10 +117,7 @@ theorem gradedPullback_mem_ker_ad_e (σ : B →ₐ[K] B') (v : B'ˣ) {q : B ⊗[
     (hq : q ∈ (ad K 𝔤 e).ker.baseChange B) :
     gradedPullback hρ σ v q ∈ (ad K 𝔤 e).ker.baseChange B' := by
   have := t.charZero_of_isInternal_eigenspace_ad_inv_two_smul_intCast hρ
-  rw [ad_eq_toEnd] at hq ⊢
-  refine gradedPullback_mem_baseChange hρ σ v (fun x hx ↦ ?_) hq
-  rw [smul_lie]
-  exact Submodule.smul_mem _ _ (t.lie_h_mem_ker_toEnd_e hx)
+  exact gradedPullback_mem_baseChange hρ σ v (fun x ↦ t.lie_inv_two_smul_h_mem_ker_ad_e) hq
 
 /-! ### The pullback -/
 
@@ -226,11 +231,9 @@ theorem expGauge_connectionPullback_one_tmul_f_add (σ : B →ₐ[K] B') (v : B'
   have hhalf : δ'.logDeriv (.ofMul v) • (1 : B') ⊗ₜ[K] ((2 : K)⁻¹ • h) =
       (⅟(2 : B') * δ'.logDeriv (.ofMul v)) • 1 ⊗ₜ h := by
     rw [TensorProduct.tmul_inv_ofNat_smul, smul_smul, mul_comm]
-  have h2 : δ' ⅟(2 : B') = 0 := by
-    rw [← map_inv_ofNat (algebraMap K B') 2, Derivation.map_algebraMap]
   rw [t.connectionPullback_one_tmul_f_add, hhalf, t.expGauge_smul_one_tmul_e δ' _ hmem,
-    operPullback_def, Derivation.schwarzian_def, Derivation.leibniz, h2, smul_zero, add_zero,
-    smul_eq_mul]
+    operPullback_def, Derivation.schwarzian_def, Derivation.leibniz, Derivation.map_invOf_ofNat,
+    smul_zero, add_zero, smul_eq_mul]
   module
 
 /-- **The normal form of the pullback of a canonical representative.** For `q ∈ B ⊗ ker (ad e)`, the
@@ -315,20 +318,60 @@ theorem operLieDeriv_def (a : B) (q : B ⊗[K] 𝔤) : t.operLieDeriv δ a q =
     gradedLieDeriv ((2 : K)⁻¹ • h) δ a q - (⅟(2 : B) * δ (δ (δ a))) • 1 ⊗ₜ e :=
   (rfl)
 
+/-- **The infinitesimal pullback up to a gauge transformation.** For `w ∈ B ⊗ ker (ad e)`, the
+infinitesimal pullback of `w` is `L_a (f + w) - δ²(a) ρ`, where `L_a` is the graded Lie derivative
+`TauCeti.gradedLieDeriv` along `a δ` and `ρ = h / 2`, plus the covariant derivative
+`δ x + [f + w, x]` of `x = -(1/2) δ²(a) e`. The covariant derivative of `x` is the variation of the
+connection under the infinitesimal gauge transformation by `-x`. -/
+theorem operLieDeriv_eq_gradedLieDeriv_sub_add (a : B) {w : B ⊗[K] 𝔤}
+    (hw : w ∈ (ad K 𝔤 e).ker.baseChange B) :
+    t.operLieDeriv δ a w =
+      gradedLieDeriv ((2 : K)⁻¹ • h) δ a (1 ⊗ₜ f + w) - δ (δ a) • 1 ⊗ₜ ((2 : K)⁻¹ • h) +
+        (Lie.Derivation.ofDerivation 𝔤 δ (-(⅟(2 : B) * δ (δ a)) • 1 ⊗ₜ e) +
+          ⁅1 ⊗ₜ f + w, -(⅟(2 : B) * δ (δ a)) • (1 : B) ⊗ₜ[K] e⁆) := by
+  obtain hB | hB := subsingleton_or_nontrivial B
+  · exact Subsingleton.elim (h := Module.subsingleton B _) _ _
+  have : NeZero (2 : K) := ⟨fun h2 ↦ Invertible.ne_zero (2 : B) (two_eq_zero_of_algebra h2)⟩
+  have hwe : ⁅w, (1 : B) ⊗ₜ[K] e⁆ = 0 := by
+    rw [← lie_skew, neg_eq_zero]
+    exact ExtendScalars.mem_baseChange_ker_toEnd_iff.1 (by rwa [← ad_eq_toEnd])
+  have h0 : Lie.Derivation.ofDerivation 𝔤 δ ((1 : B) ⊗ₜ[K] e) = 0 := by simp
+  have hfe : ⁅(1 : B) ⊗ₜ[K] f, (1 : B) ⊗ₜ[K] e⁆ = -(2 : B) • 1 ⊗ₜ ((2 : K)⁻¹ • h) := by
+    rw [ExtendScalars.bracket_tmul, t.symm.lie_e_f, TensorProduct.tmul_inv_ofNat_smul]
+    simp [TensorProduct.tmul_neg]
+  have hs : -(⅟2 * δ (δ a)) * -2 = δ (δ a) := by
+    linear_combination δ (δ a) * invOf_mul_self (2 : B)
+  -- The two parts of the covariant derivative of `x = -(1/2) δ²(a) e`.
+  have hδx : Lie.Derivation.ofDerivation 𝔤 δ (-(⅟(2 : B) * δ (δ a)) • (1 : B) ⊗ₜ[K] e) =
+      -((⅟(2 : B) * δ (δ (δ a))) • (1 : B) ⊗ₜ[K] e) := by
+    simp only [neg_smul, map_neg, Lie.Derivation.ofDerivation_leibniz, h0, Derivation.leibniz,
+      Derivation.map_invOf_ofNat, smul_zero, mul_zero, zero_add, add_zero, smul_eq_mul]
+  have hlie : ⁅1 ⊗ₜ f + w, -(⅟(2 : B) * δ (δ a)) • (1 : B) ⊗ₜ[K] e⁆ =
+      δ (δ a) • (1 : B) ⊗ₜ[K] ((2 : K)⁻¹ • h) := by
+    simp only [lie_smul, add_lie, hwe, hfe, add_zero, smul_smul, hs]
+  rw [operLieDeriv_def, gradedLieDeriv_one_tmul_add_of_mem t.f_mem_eigenspace_ad_inv_two_smul, hδx,
+    hlie]
+  abel
+
+/-- **The infinitesimal pullback in the coordinate `κ(f, ·)`**: for an invariant form `κ` and
+`c = κ(f, q)`, it is `c ↦ a δ(c) + 2 δ(a) c - (1/2) κ(f, e) δ³(a)`. -/
+theorem baseChange_one_tmul_f_operLieDeriv {κ : LinearMap.BilinForm K 𝔤} (hκ : κ.lieInvariant 𝔤)
+    (a : B) (q : B ⊗[K] 𝔤) :
+    κ.baseChange B (1 ⊗ₜ f) (t.operLieDeriv δ a q) =
+      a * δ (κ.baseChange B (1 ⊗ₜ f) q) + 2 * (δ a * κ.baseChange B (1 ⊗ₜ f) q) -
+        κ f e • (⅟(2 : B) * δ (δ (δ a))) := by
+  obtain hB | hB := subsingleton_or_nontrivial B
+  · exact Subsingleton.elim _ _
+  have : NeZero (2 : K) := ⟨fun h2 ↦ Invertible.ne_zero (2 : B) (two_eq_zero_of_algebra h2)⟩
+  rw [operLieDeriv_def, map_sub, map_smul, LinearMap.BilinForm.baseChange_tmul,
+    hκ.baseChange_one_tmul_gradedLieDeriv t.f_mem_eigenspace_ad_inv_two_smul]
+  norm_num [Algebra.smul_def, mul_comm]
+
 /-- The infinitesimal pullback preserves the canonical representatives. -/
 theorem operLieDeriv_mem_ker_ad_e (a : B) {q : B ⊗[K] 𝔤} (hq : q ∈ (ad K 𝔤 e).ker.baseChange B) :
     t.operLieDeriv δ a q ∈ (ad K 𝔤 e).ker.baseChange B := by
-  have hlie : ⁅(1 : B) ⊗ₜ[K] ((2 : K)⁻¹ • h), q⁆ ∈ (ad K 𝔤 e).ker.baseChange B := by
-    rw [ad_eq_toEnd] at hq ⊢
-    refine Submodule.lie_mem_baseChange (p := K ∙ h) (fun hx hm ↦ ?_)
-      (Submodule.tmul_mem_baseChange_of_mem 1 (Submodule.smul_mem _ _
-        (Submodule.mem_span_singleton_self h))) hq
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hx
-    rw [smul_lie]
-    exact Submodule.smul_mem _ _ (t.lie_h_mem_ker_toEnd_e hm)
-  rw [operLieDeriv_def, gradedLieDeriv_apply]
-  exact sub_mem (add_mem (Submodule.smul_mem _ _ (Lie.Derivation.ofDerivation_mem_baseChange δ hq))
-    (Submodule.smul_mem _ _ (add_mem hq hlie)))
+  rw [operLieDeriv_def]
+  exact sub_mem (gradedLieDeriv_mem_baseChange (fun x ↦ t.lie_inv_two_smul_h_mem_ker_ad_e) δ a hq)
     (Submodule.smul_mem _ _ (Submodule.tmul_mem_baseChange_of_mem 1 (by simp)))
 
 /-- **The infinitesimal pullbacks represent the derivations `a δ`.** The affine maps `δ_a`, with
@@ -338,7 +381,6 @@ theorem operLieDeriv_commutator (a b : B) (q : B ⊗[K] 𝔤) :
     gradedLieDeriv ((2 : K)⁻¹ • h) δ a (t.operLieDeriv δ b q) -
         gradedLieDeriv ((2 : K)⁻¹ • h) δ b (t.operLieDeriv δ a q) =
       t.operLieDeriv δ (a * δ b - b * δ a) q := by
-  have h2 : δ ⅟(2 : B) = 0 := by rw [← map_inv_ofNat (algebraMap K B) 2, Derivation.map_algebraMap]
   have he : ⁅(1 : B) ⊗ₜ[K] ((2 : K)⁻¹ • h), (1 : B) ⊗ₜ[K] e⁆ = 1 ⊗ₜ e := by
     rw [ExtendScalars.bracket_tmul, one_mul, smul_lie, t.lie_h_e_nsmul,
       TensorProduct.tmul_inv_ofNat_smul, two_nsmul, TensorProduct.tmul_add, ← two_smul B,
@@ -347,7 +389,7 @@ theorem operLieDeriv_commutator (a b : B) (q : B ⊗[K] 𝔤) :
   rw [operLieDeriv_def, operLieDeriv_def, operLieDeriv_def, map_sub, map_sub, sub_sub_sub_comm,
     gradedLieDeriv_commutator]
   simp only [gradedLieDeriv_apply, Lie.Derivation.ofDerivation_leibniz, lie_smul, he, hconst,
-    Derivation.leibniz, map_sub, map_add, h2, smul_eq_mul]
+    Derivation.leibniz, Derivation.map_invOf_ofNat, map_sub, map_add, smul_eq_mul]
   module
 
 /-- **The infinitesimal pullback in homogeneous coordinates.** The coordinate `u i` of an
@@ -372,6 +414,31 @@ theorem operPullback_eq_add_smul_operLieDeriv {δ : Derivation K B B} {σ : B �
   rw [operPullback_def, operLieDeriv_def, δ.schwarzian_of_val_eq_one_add hε hδ hv, smul_sub,
     ← add_sub_assoc, smul_smul, mul_left_comm,
     smul_gradedPullback_eq_add_smul_gradedLieDeriv hρ hε hσ hv]
+
+/-- **The infinitesimal pullbacks are equivariant.** Let `σ` satisfy the chain rule
+`δ' (σ b) = v σ(δ b)`, so that the vector field `a δ` pulls back to `v⁻¹ σ(a) δ'`. Then the linear
+part `q ↦ v v^ρ(σ(q))` of the pullback `q ↦ q^σ` carries the infinitesimal pullback `δ_a q` along
+`a δ` to the infinitesimal pullback of `q^σ` along `v⁻¹ σ(a) δ'`. -/
+theorem smul_gradedPullback_operLieDeriv {δ : Derivation K B B} {δ' : Derivation K B' B'}
+    {σ : B →ₐ[K] B'} {v : B'ˣ} (hσ : ∀ b, δ' (σ b) = v * σ (δ b)) (a : B) (q : B ⊗[K] 𝔤) :
+    (v : B') • gradedPullback hρ σ v (t.operLieDeriv δ a q) =
+      t.operLieDeriv δ' (↑v⁻¹ * σ a) (t.operPullback hρ σ v δ' q) := by
+  have h2 (c : B') : gradedLieDeriv ((2 : K)⁻¹ • h) δ' (↑v⁻¹ * σ a) (c • (1 : B') ⊗ₜ[K] e) =
+      (↑v⁻¹ * σ a * δ' c + 2 * (δ' (↑v⁻¹ * σ a) * c)) • 1 ⊗ₜ e := by
+    have := t.charZero_of_isInternal_eigenspace_ad_inv_two_smul_intCast hρ
+    have he := gradedLieDeriv_tmul_of_mem (j := 1) t.e_mem_eigenspace_ad_inv_two_smul δ'
+      (↑v⁻¹ * σ a) c
+    simpa [TensorProduct.smul_tmul', one_add_one_eq_two] using he
+  -- The transformation of `δ³ a` cancels the Lie derivative of the Schwarzian term of `q^σ`.
+  have hS := δ.sq_mul_map_iterate_three δ' hσ a
+  rw [operLieDeriv_def, operLieDeriv_def, operPullback_def, map_sub, map_sub, smul_sub,
+    smul_gradedPullback_gradedLieDeriv hρ hσ, h2, gradedPullback_smul,
+    t.gradedPullback_one_tmul_e hρ]
+  generalize ↑v⁻¹ * σ a = a' at *
+  simp only [map_mul, TauCeti.map_invOf_ofNat, Derivation.leibniz, smul_smul, sub_sub, ← add_smul,
+    smul_eq_mul, Derivation.map_invOf_ofNat, mul_zero, add_zero]
+  congr 2
+  linear_combination ⅟(2 : B') * hS
 
 end Deriv
 

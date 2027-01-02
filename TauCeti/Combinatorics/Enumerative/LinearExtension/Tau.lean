@@ -44,6 +44,8 @@ partial order this is the condition that they are incomparable
 * `TauCeti.LinExt.tau_comm`: `τ_i` and `τ_j` commute for `i + 1 < j`.
 * `TauCeti.LinExt.exists_foldl_tau_eq`: any two linear extensions are related by a word in
   the `τ_i`.
+* `TauCeti.LinExt.symm_val_tau_lt_iff_of_ne`: `τ_i` keeps the set of the first `j` elements, except
+  possibly for `j = i + 1`.
 * `OrderIso.linExtCongr_tau`: order isomorphisms commute with `τ_i`.
 * `TauCeti.LinExt.dualEquiv_tau`: reversing the words turns `τ_i` into `τ_(n-2-i)` for the opposite
   order.
@@ -124,6 +126,28 @@ theorem val_tau_apply_of_ne (w : LinExt P n) {i : ℕ} {a : Fin n} (h : (a : ℕ
     · rw [w.tau_of_lt hi hlt]
     · rw [w.val_tau_of_not_lt hi hlt, trans_apply, swap_apply_of_ne_of_ne] <;>
         simpa [Fin.ext_iff]
+  · rw [w.tau_of_le hi]
+
+/-- A word in the `τ_i` does not move the element in a position that none of its letters moves. -/
+theorem val_foldl_tau_apply_of_forall_ne (w : LinExt P n) {l : List ℕ} {a : Fin n}
+    (h : ∀ i ∈ l, (a : ℕ) ≠ i ∧ (a : ℕ) ≠ i + 1) : (l.foldl tau w).val a = w.val a :=
+  List.foldlRecOn l tau (motive := fun v => v.val a = w.val a) rfl fun v hv i hi =>
+    (v.val_tau_apply_of_ne (h i hi).1 (h i hi).2).trans hv
+
+/-- For `j ≠ i + 1`, `τ_i` does not change the set of the first `j` elements of a linear
+extension. -/
+theorem symm_val_tau_lt_iff_of_ne (w : LinExt P n) {i j : ℕ} (hj : j ≠ i + 1) (x : P) :
+    ((w.tau i).val.symm x : ℕ) < j ↔ (w.val.symm x : ℕ) < j := by
+  rcases lt_or_ge (i + 1) n with hi | hi
+  · by_cases hlt : w.val ⟨i, by omega⟩ < w.val ⟨i + 1, hi⟩
+    · rw [w.tau_of_lt hi hlt]
+    · rw [w.val_tau_of_not_lt hi hlt, symm_trans_apply, symm_swap, swap_apply_def]
+      split_ifs with h₁ h₂
+      · simp only [h₁]
+        omega
+      · simp only [h₂]
+        omega
+      · rfl
   · rw [w.tau_of_le hi]
 
 /-- `τ_i` is an involution. -/
