@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
+public import Mathlib.Analysis.Complex.Trigonometric
 import Mathlib.Algebra.Polynomial.Lifts
+import TauCeti.Analysis.Complex.Basic
 
 /-!
 # Real coefficient descent for complex polynomials
@@ -146,5 +148,15 @@ that argument in `ℂ`. -/
 theorem ofReal_aeval {R : Type*} [CommSemiring R] [Algebra R ℝ] [Algebra R ℂ]
     [IsScalarTower R ℝ ℂ] (p : R[X]) (x : ℝ) : ((aeval x p : ℝ) : ℂ) = aeval (x : ℂ) p := by
   rw [← Complex.coe_algebraMap, aeval_algebraMap_apply]
+
+open Complex
+
+/-- The real part of a real polynomial on a circle is a finite cosine sum. -/
+theorem re_aeval_mul_exp (P : ℝ[X]) (r θ : ℝ) :
+    (aeval (r * exp (θ * I)) P).re = ∑ j ∈ P.support, P.coeff j * r ^ j * Real.cos (j * θ) := by
+  rw [aeval_def, eval₂_eq_sum, sum_def, re_sum]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [coe_algebraMap, re_ofReal_mul, mul_pow, ← ofReal_pow, re_ofReal_mul,
+    re_exp_ofReal_mul_I_pow, mul_assoc]
 
 end Polynomial

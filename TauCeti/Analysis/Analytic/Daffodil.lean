@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Basic
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import TauCeti.Analysis.Complex.Basic
 import Mathlib.Analysis.InnerProductSpace.Convex
 import Mathlib.Analysis.Normed.Module.Ray
 import TauCeti.Analysis.Convex.StrictConvexSpace
@@ -30,6 +33,8 @@ agree at every `z = -r` with `0 ≤ r < 1`.
 * `TauCeti.norm_tsum_lt_of_aperiodic_of_summable`: the Daffodil lemma under convergence of
   `∑ aₙ |z|ⁿ`.
 * `TauCeti.norm_tsum_lt_of_aperiodic`: the Daffodil lemma inside the disc of convergence.
+* `Polynomial.sum_mul_one_sub_cos_pos` gives the strict real-part inequality on the unit circle
+  for polynomials with nonnegative nonconstant coefficients and support of gcd one.
 
 ## References
 
@@ -96,3 +101,52 @@ theorem norm_tsum_lt_of_aperiodic {a : ℕ → ℝ} (ha : ∀ n, 0 ≤ a n)
   norm_tsum_lt_of_aperiodic_of_summable ha hper (hsum _ (norm_nonneg z) hz) hz'
 
 end TauCeti
+
+namespace Polynomial
+
+open Complex TauCeti
+open scoped Real
+
+/-- **Aperiodicity.** If the support of `P` has greatest common divisor `1`, and its nonconstant
+coefficients are nonnegative, the real part of `P(e^{iθ})` is below `P(1)` for `0 < |θ| ≤ π`. -/
+theorem sum_mul_one_sub_cos_pos {P : ℝ[X]} (hP : ∀ j ≠ 0, 0 ≤ P.coeff j)
+    (hgcd : ∀ d : ℕ, 2 ≤ d → ∃ j, P.coeff j ≠ 0 ∧ ¬d ∣ j) {θ : ℝ} (hθ : θ ≠ 0) (hθπ : |θ| ≤ π) :
+    0 < ∑ j ∈ P.support, P.coeff j * (1 - Real.cos (j * θ)) := by
+  -- Replace the constant coefficient by `1`, and apply the Daffodil lemma at `z = e^{iθ}`.
+  set q : ℕ → ℝ := fun j ↦ if j = 0 then 1 else P.coeff j with hq
+  have hqj {j : ℕ} (hj : j ≠ 0) : q j = P.coeff j := ite_eq_right hj
+  have hq_nonneg (j : ℕ) : 0 ≤ q j := by
+    rcases eq_or_ne j 0 with rfl | hj
+    · simp [hq]
+    · exact hqj hj ▸ hP j hj
+  have hq_supp : ∀ j ∉ insert 0 P.support, q j = 0 := fun j hj ↦ by
+    rw [Finset.mem_insert, not_or, notMem_support_iff] at hj
+    rw [hqj hj.1, hj.2]
+  have hz : (exp (θ * I)).im ≠ 0 ∨ (exp (θ * I)).re < 0 := by
+    rw [exp_ofReal_mul_I_im, exp_ofReal_mul_I_re]
+    by_contra! h
+    have hcos : Real.cos θ = 1 := by nlinarith [Real.sin_sq_add_cos_sq θ]
+    have := abs_le.1 hθπ
+    exact hθ ((Real.cos_eq_one_iff_of_lt_of_lt (by linarith [Real.pi_pos])
+      (by linarith [Real.pi_pos])).1 hcos)
+  have hlt := norm_tsum_lt_of_aperiodic_of_summable hq_nonneg (fun d hd ↦ by
+    obtain ⟨j, hj, hdj⟩ := hgcd d hd
+    have hj0 : j ≠ 0 := by rintro rfl; exact hdj (dvd_zero d)
+    exact ⟨0, j, by simp [hq], hqj hj0 ▸ hj, fun h ↦ hdj (Nat.modEq_zero_iff_dvd.1 h.symm)⟩)
+    (summable_of_ne_finset_zero (s := insert 0 P.support) fun j hj ↦ by
+      rw [hq_supp j hj, zero_mul]) hz
+  rw [tsum_eq_sum (s := insert 0 P.support) fun j hj ↦ by rw [hq_supp j hj, ofReal_zero, zero_mul],
+    tsum_eq_sum (s := insert 0 P.support) fun j hj ↦ by rw [hq_supp j hj, zero_mul]] at hlt
+  replace hlt := (re_le_norm _).trans_lt hlt
+  simp only [re_sum, re_ofReal_mul, re_exp_ofReal_mul_I_pow, norm_exp_ofReal_mul_I, one_pow,
+    mul_one] at hlt
+  calc 0 < ∑ j ∈ insert 0 P.support, q j * (1 - Real.cos (j * θ)) := by
+        simpa only [mul_sub, mul_one, Finset.sum_sub_distrib, sub_pos] using hlt
+    _ = ∑ j ∈ P.support, q j * (1 - Real.cos (j * θ)) :=
+        Finset.sum_insert_of_eq_zero_if_notMem fun _ ↦ by simp
+    _ = _ := Finset.sum_congr rfl fun j _ ↦ by
+        rcases eq_or_ne j 0 with rfl | hj
+        · simp
+        · rw [hqj hj]
+
+end Polynomial
