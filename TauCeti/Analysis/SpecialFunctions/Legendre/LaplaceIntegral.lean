@@ -124,13 +124,9 @@ Pfaff's transformation DLMF 15.8.1. -/
 theorem associatedLegendreP_zero_eq_cpow_mul (ν : ℂ) {z : ℂ} (hz : 0 < z.re) :
     associatedLegendreP ν 0 z =
       z ^ ν * regularizedGaussHypergeometric (-ν / 2) ((1 - ν) / 2) 1 (1 - (z ^ 2)⁻¹) := by
-  have hf : AnalyticOnNhd ℂ (associatedLegendreP ν 0) {z | 0 < z.re} := fun w hw => by
-    have h : AnalyticAt ℂ
-        (fun z => regularizedGaussHypergeometric (ν + 1) (-ν) 1 ((1 - z) / 2)) w :=
-      (analyticOnNhd_regularizedGaussHypergeometric _ _ _ _
-        (one_sub_one_sub_div_two_mem_slitPlane_iff.2
-          (.inl (by simpa using add_pos one_pos hw)))).comp_of_eq (by fun_prop) rfl
-    simpa [funext (associatedLegendreP_def ν 0)] using h
+  have hf : AnalyticOnNhd ℂ (associatedLegendreP ν 0) {z | 0 < z.re} :=
+    (analyticOnNhd_associatedLegendreP_zero ν).mono fun _ hw =>
+      .inl (by simpa using add_pos one_pos hw)
   have hg : AnalyticOnNhd ℂ (fun z : ℂ => z ^ ν *
       regularizedGaussHypergeometric (-ν / 2) ((1 - ν) / 2) 1 (1 - (z ^ 2)⁻¹)) {z | 0 < z.re} :=
     fun w hw => by

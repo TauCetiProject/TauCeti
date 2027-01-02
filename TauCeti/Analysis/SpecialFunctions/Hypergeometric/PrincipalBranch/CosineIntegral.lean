@@ -9,8 +9,9 @@ public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.B
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.SlitPlane
-import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.CosPow
+import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Cos.Pow
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
+import TauCeti.Data.Nat.Choose.Central
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerSeries
 import TauCeti.RingTheory.Binomial
 import TauCeti.RingTheory.Polynomial.Pochhammer
@@ -39,9 +40,8 @@ private theorem choose_two_mul_mul_centralBinom (ν : ℂ) (m : ℕ) :
       (regularizedGaussHGFunSeries (-ν / 2) ((1 - ν) / 2) 1).coeff m := by
   have hm : (m.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.2 m.factorial_ne_zero
   have hc : (m.centralBinom : ℂ) * (m.factorial * m.factorial) = (2 * m).factorial := by
-    have h := Nat.add_choose_mul_factorial_mul_factorial m m
-    rw [← two_mul, ← Nat.centralBinom_eq_two_mul_choose] at h
-    exact_mod_cast (mul_assoc _ _ _).symm.trans h
+    rw [← mul_assoc]
+    exact_mod_cast Nat.centralBinom_mul_factorial_mul_factorial m
   have hp := TauCeti.ascPochhammer_eval_two_mul (-ν / 2) m
   rw [show 2 * (-ν / 2) = -ν by ring, show -ν / 2 + 1 / 2 = (1 - ν) / 2 by ring,
     ← TauCeti.Ring.factorial_mul_choose_mul_neg_one_pow, (even_two_mul m).neg_one_pow, mul_one,
