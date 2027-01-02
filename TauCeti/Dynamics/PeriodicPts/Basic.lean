@@ -25,10 +25,11 @@ meets another orbit only if that orbit passes through `y`.
   orbit returns.
 * `Function.iterate_apply_ne_of_isFixedPt`: no point of the orbit of a point of least period
   `> 1` is fixed.
-* `Function.setOf_iterate_eq_singleton`: a fixed point `p` is the only point fixed by `f^[k]`
-  among points that are `p` or have least period `m > k`.
-* `Function.setOf_iterate_eq_singleton_of_orbit`: the same when the points fixed by `f^[m]` are
-  `p` and one orbit of least period `m`.
+* `Function.setOf_iterate_eq_singleton`: let `0 < k < m`, and let `p ∈ U` be a fixed point. If every
+  point of `U` fixed by `f^[m]` is `p` or has least period `m`, and every point of `U` fixed by
+  `f^[k]` is fixed by `f^[m]`, then `p` is the only point of `U` fixed by `f^[k]`.
+* `Function.setOf_iterate_eq_singleton_of_orbit`: the same when the points of `U` fixed by `f^[m]`
+  are `p` and one orbit of least period `m`.
 * `Function.iterate_apply_ne_iterate_apply_of_mem_periodicPts`: the orbit of a periodic point `y`
   is disjoint from every orbit that does not pass through `y`.
 * `Function.Semiconj.minimalPeriod_dvd`, `Function.Semiconj.minimalPeriod_eq_of_injective`: if `f`

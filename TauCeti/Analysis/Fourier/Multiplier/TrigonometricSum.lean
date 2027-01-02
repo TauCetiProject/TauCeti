@@ -13,7 +13,7 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.FinsetSum
 import TauCeti.Analysis.Fourier.Multiplier.AffineChangeOfVariables
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 
 /-!
 # Fourier multipliers on uniformly bounded trigonometric sums

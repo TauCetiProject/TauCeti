@@ -15,6 +15,7 @@ public import TauCeti.Topology.Algebra.Module.ModuleTopology
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.Topology.Algebra.Group.Subgroup
+import TauCeti.Topology.Algebra.Module.BaseChange
 
 /-!
 # Topology of adelic vector spaces
@@ -121,11 +122,9 @@ theorem discreteTopology_range_unitsMap {D A : Type*} [Ring D] [Algebra K D] [Fi
     [Ring A] [Algebra 𝔸[K] A] [Algebra K A] [IsScalarTower K 𝔸[K] A] [TopologicalSpace A]
     [IsModuleTopology 𝔸[K] A] {f : D →ₐ[K] A} (hf : IsBaseChange 𝔸[K] f.toLinearMap) :
     DiscreteTopology (Units.map (f : D →* A)).range := by
-  let b := hf.basis (Module.finBasis K D)
-  have : Module.Finite 𝔸[K] A := .of_basis b
-  have := IsModuleTopology.isTopologicalRing 𝔸[K] A
-  have := ModuleTopology.t2Space b
-  have := ModuleTopology.locallyCompactSpace b
+  have := hf.isTopologicalRing
+  have := hf.t2Space
+  have := hf.locallyCompactSpace
   obtain ⟨U, hU, hU1⟩ := exists_compact_mem_nhds (1 : Aˣ)
   exact (Units.map (f : D →* A)).discreteTopology_range_of_finite_preimage hU1
     (((finite_setOf_apply_mem_of_isCompact hf (hU.image Units.continuous_val)).preimage

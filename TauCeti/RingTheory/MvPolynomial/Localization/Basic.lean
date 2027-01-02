@@ -8,17 +8,52 @@ module
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.RingTheory.Localization.Away.Basic
+public import Mathlib.RingTheory.MvPolynomial.Localization
+import Mathlib.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.Localization.AlgHom
 
 /-!
-# Interpolation inside a principal open of affine space
+# Polynomials and localization
 
-Two rational points of a principal open factor through a common localized affine line.
+Let `S` be the localization of a commutative ring `R` at a submonoid `M`, so that `S[σ]` is the
+localization of `R[σ]` at the constants `C r` with `r ∈ M` (Mathlib's
+`MvPolynomial.isLocalization`).
+
+* `MvPolynomial.map_mem_map_iff_exists_C_mul_mem`: a polynomial over `R` lies in the extension of
+  an ideal `I` of `R[σ]` to `S[σ]` exactly when some constant from `M` multiplies it into `I`.
+* `MvPolynomial.isLocalization_away_C`: if `S = R[1/a]`, then `S[σ]` is the localization of
+  `R[σ]` away from the constant `C a`.
+* `MvPolynomial.exists_algHom_localizationAway_polynomial`: two rational points of a principal open
+  of affine space factor through a common localized affine line.
 -/
 
 public section
 
 namespace MvPolynomial
+
+section CoefficientLocalization
+
+attribute [local instance] algebraMvPolynomial
+
+variable {σ R : Type*} [CommRing R]
+
+/-- Let `S` be the localization of `R` at `M`. A polynomial over `R` lies in the extension of an
+ideal `I` of `R[σ]` to `S[σ]` exactly when its product with a constant from `M` lies in `I`. -/
+theorem map_mem_map_iff_exists_C_mul_mem {S : Type*} [CommRing S] [Algebra R S] (M : Submonoid R)
+    [IsLocalization M S] (I : Ideal (MvPolynomial σ R)) (p : MvPolynomial σ R) :
+    map (algebraMap R S) p ∈ I.map (map (algebraMap R S)) ↔ ∃ r ∈ M, C r * p ∈ I := by
+  rw [← algebraMap_def, IsLocalization.algebraMap_mem_map_algebraMap_iff (M.map C)]
+  simp [Submonoid.mem_map]
+
+/-- If `T` is the localization of `R` away from `a`, then `T[σ]` is the localization of `R[σ]`
+away from the constant `C a`. This is `MvPolynomial.isLocalization` for the powers of `a`. -/
+theorem isLocalization_away_C (a : R) (T : Type*) [CommRing T] [Algebra R T]
+    [IsLocalization.Away a T] :
+    IsLocalization.Away (C a : MvPolynomial σ R) (MvPolynomial σ T) := by
+  have := isLocalization (σ := σ) (Submonoid.powers a) T
+  rwa [Submonoid.map_powers] at this
+
+end CoefficientLocalization
 
 open Polynomial
 

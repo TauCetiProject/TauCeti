@@ -9,11 +9,13 @@ public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Solutio
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Analysis.Calculus.FDeriv.TranslateLimit
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Reflection
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Chain
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Reflection
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.UniformConvergence.Shift
 
 /-!
@@ -36,6 +38,14 @@ increases strictly:
   (`reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_atTop`);
 * from `x₋` to `y₋`, for the data `(J₋, H₋)`
   (`reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_atBot`).
+
+These are the case `R_n = 0` of the same statements for translates: if the `w_n` are cylindrical
+with the end data `(J₊, H₊)` beyond `R_n + R` and their translates `w_n(· + R_n, ·)` converge to
+`v`, then `y₊` and `x₊` are joined by such a chain
+(`reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_comp_add_atTop`), and
+similarly at `-∞` for the translates `w_n(· - R_n, ·)`
+(`reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_comp_sub_atBot`). The radii
+`R_n` may tend to infinity, as for cylinders of concatenated data.
 
 If `y₊ ≠ x₊`, the first trajectory of the chain at `+∞`, which starts at `y₊`, is a limit in `C¹` on
 compact sets of translates `w_n(· + (σ_n, 0))` along a subsequence, with `σ_n → ∞`
@@ -80,6 +90,100 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {Ks Kt : ι → ℝ × ℝ → V → ℝ} {c : ℕ → ι} {c₀ : ι} {Jm Jp : ℝ → V → AlmostComplexStructure V}
   {Hm Hp : ℝ → V → ℝ} {R : ℝ} {B : Set V} {E : ℝ} {u₀ : ℝ × ℝ → V}
   {w : ℕ → ℝ × ℝ → V} {v : ℝ × ℝ → V} {x y : ℝ → V} {L : ℝ≥0}
+
+section Translates
+
+variable {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V} {S : ℝ} {R : ℕ → ℝ}
+  (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) (hHper : Periodic H 1)
+  (hJ : ContDiff ℝ (⊤ : ℕ∞) (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+  (hJper : Periodic J 1) (hB : IsCompact B) (hJt : ∀ t, ∀ x ∈ B, ω.Tames (J t x))
+  (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+  (hnd : ∀ y : ℝ → V, Periodic y 1 →
+    (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ B) →
+    IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
+
+include hH hHper hJ hJper hB hJt hL hnd
+
+/-- **Breaking of translates of continuation cylinders at `+∞`.** Let `H` be smooth and
+one-periodic, with globally Lipschitz suspended Hamiltonian vector field, and let `J` be smooth,
+one-periodic and tamed by `ω` on the compact set `B`, in which all one-periodic orbits of `H` are
+nondegenerate. Let `w_n` be Floer cylinders in `B` of energy at most `E`, all with the end `x` at
+`+∞`, for data with the positive end data `(J, H)` beyond `R_n + S`. If their translates
+`w_n(· + R_n, ·)` converge in `C¹` on compact sets to a Floer cylinder `v` in `B` of energy at most
+`E` with the end `y` at `+∞`, for data with the positive end data `(J, H)` beyond `S`, then `y` and
+`x` are joined by a finite, possibly empty, chain of connecting trajectories in `B` of `(H, J)`,
+along each of which the action increases strictly. -/
+theorem reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_comp_add_atTop
+    {J₂ : ℝ × ℝ → V → AlmostComplexStructure V} {Ks₂ Kt₂ : ℝ × ℝ → V → ℝ}
+    {J' : ℕ → ℝ × ℝ → V → AlmostComplexStructure V} {Ks' Kt' : ℕ → ℝ × ℝ → V → ℝ}
+    {Jm Jm' : ℝ → V → AlmostComplexStructure V} {Hm Hm' : ℝ → V → ℝ} {u₀ u₀' : ℝ × ℝ → V}
+    (hcyl₂ : IsCylindricalNearEnds J₂ Ks₂ Kt₂ Jm J Hm H S u₀)
+    (hcyl' : ∀ n, IsCylindricalNearEnds (J' n) (Ks' n) (Kt' n) Jm' J Hm' H (R n + S) u₀')
+    (hw : ∀ n, w n ∈ ω.floerCylinderSet (J' n) (Ks' n) (Kt' n) B E) {x y : ℝ → V}
+    (hwx : ∀ n, TendstoUniformly (fun s t ↦ w n (s, t)) x atTop)
+    (hv : v ∈ ω.floerCylinderSet J₂ Ks₂ Kt₂ B E)
+    (hvy : TendstoUniformly (fun s t ↦ v (s, t)) y atTop)
+    (hlim : TendstoLocallyUniformly (fun n z ↦ w n (z + (R n, 0))) v atTop)
+    (hdlim : TendstoLocallyUniformly (fun n z ↦ fderiv ℝ (w n) (z + (R n, 0))) (fderiv ℝ v)
+      atTop) :
+    Relation.ReflTransGen (ω.IsActionIncreasingConnection H J B) y x := by
+  have hvc := isFloerHalfCylinder_of_mem_floerCylinderSet hcyl₂ hv hvy
+  have hw' (n : ℕ) : ω.IsFloerHalfCylinder H J B E S x fun z ↦ w n (z + (R n, 0)) := by
+    simpa only [add_sub_cancel_left] using (isFloerHalfCylinder_of_mem_floerCylinderSet (hcyl' n)
+      (hw n) (hwx n)).comp_add_right (R n)
+  have hH1 : ContDiff ℝ 1 (uncurry H) := hH.of_le (by simp)
+  refine reflTransGen_isActionIncreasingConnection_of_tendsto hH hHper hJ hJper hB hJt hL hnd hw'
+    (v := v) hvc.end_periodic (hvc.end_hasDerivAt hH1 hHper hJ.continuous hB hJt hJper)
+    (hvc.end_mem hB.isClosed) (fun s _ ↦ hlim.tendsto_at (s, 0)) (fun s _ ↦ ?_) (hvy.tendsto_at 0)
+    (hvc.tendsto_hamiltonianAction hH1 hHper hJ.continuous hB hJt hJper)
+  refine ω.tendsto_hamiltonianAction_slice_of_tendstoLocallyUniformly hH.continuous
+    (.of_forall fun n ↦ ?_) (contDiff_of_mem_floerCylinderSet (n := 1) hv) hlim ?_ s
+  · exact (contDiff_of_mem_floerCylinderSet (n := 1) (hw n)).comp (by fun_prop)
+  · exact hdlim.congr fun n z ↦ (fderiv_comp_add_right _).symm
+
+/-- **Breaking of translates of continuation cylinders at `-∞`.** The counterpart of
+`reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_comp_add_atTop` (in the
+namespace `TauCeti.SymplecticForm`) at the negative end, for data with `K_s` and `K_t` of period one
+in `t`. If Floer cylinders `w_n`
+with the end `x` at `-∞`, for data with the negative end data `(J, H)` below `-(R_n + S)`, have
+translates `w_n(· - R_n, ·)` that converge in `C¹` on compact sets to a Floer cylinder `v` with the
+end `y` at `-∞`, for data with the negative end data `(J, H)` below `-S`, then `x` and `y` are
+joined by a finite, possibly empty, chain of connecting trajectories in `B` of `(H, J)`, along each
+of which the action increases strictly. -/
+theorem reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_comp_sub_atBot
+    {J₂ : ℝ × ℝ → V → AlmostComplexStructure V} {Ks₂ Kt₂ : ℝ × ℝ → V → ℝ}
+    {J' : ℕ → ℝ × ℝ → V → AlmostComplexStructure V} {Ks' Kt' : ℕ → ℝ × ℝ → V → ℝ}
+    {Jp Jp' : ℝ → V → AlmostComplexStructure V} {Hp Hp' : ℝ → V → ℝ} {u₀ u₀' : ℝ × ℝ → V}
+    (hcyl₂ : IsCylindricalNearEnds J₂ Ks₂ Kt₂ J Jp H Hp S u₀)
+    (hKs₂ : ∀ s t, Ks₂ (s, t + 1) = Ks₂ (s, t)) (hKt₂ : ∀ s t, Kt₂ (s, t + 1) = Kt₂ (s, t))
+    (hcyl' : ∀ n, IsCylindricalNearEnds (J' n) (Ks' n) (Kt' n) J Jp' H Hp' (R n + S) u₀')
+    (hKs' : ∀ n s t, Ks' n (s, t + 1) = Ks' n (s, t))
+    (hKt' : ∀ n s t, Kt' n (s, t + 1) = Kt' n (s, t))
+    (hw : ∀ n, w n ∈ ω.floerCylinderSet (J' n) (Ks' n) (Kt' n) B E) {x y : ℝ → V}
+    (hwx : ∀ n, TendstoUniformly (fun s t ↦ w n (s, t)) x atBot)
+    (hv : v ∈ ω.floerCylinderSet J₂ Ks₂ Kt₂ B E)
+    (hvy : TendstoUniformly (fun s t ↦ v (s, t)) y atBot)
+    (hlim : TendstoLocallyUniformly (fun n z ↦ w n (z - (R n, 0))) v atTop)
+    (hdlim : TendstoLocallyUniformly (fun n z ↦ fderiv ℝ (w n) (z - (R n, 0))) (fderiv ℝ v)
+      atTop) :
+    Relation.ReflTransGen (ω.IsActionIncreasingConnection H J B) x y := by
+  obtain ⟨hlim', hdlim'⟩ := hlim.comp_neg_add_and_fderiv_of_comp_sub hdlim
+  -- The reflected cylinders have the reversed negative end as their positive end.
+  exact (reflTransGen_isActionIncreasingConnection_comp_neg_iff hHper).1
+    (reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_comp_add_atTop
+      (J := fun t ↦ J (-t)) (w := fun n ζ ↦ w n (-ζ)) (v := fun ζ ↦ v (-ζ)) (R := R)
+      hH.uncurry_neg_comp_neg ((Periodic.comp_neg hHper).comp Neg.neg)
+      (hJ.comp (contDiff_fst.neg.prodMk contDiff_snd)) (Periodic.comp_neg hJper) hB
+      (fun t ↦ hJt (-t)) (ω.lipschitzWith_timeDependentHamiltonianSuspension_reverse hL)
+      (ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL _
+        (hH.of_le (by simp)) hHper hnd)
+      hcyl₂.comp_neg (fun n ↦ (hcyl' n).comp_neg)
+      (fun n ↦ comp_neg_mem_floerCylinderSet (hKs' n) (hKt' n) (hw n))
+      (fun n ↦ tendstoUniformly_atBot_iff_atTop_comp_neg.1 (hwx n))
+      (comp_neg_mem_floerCylinderSet hKs₂ hKt₂ hv)
+      (tendstoUniformly_atBot_iff_atTop_comp_neg.1 hvy) hlim' hdlim')
+
+end Translates
 
 /-- **The first trajectory broken off continuation cylinders at `+∞`.** Let the Floer data
 `(J_i, Ks_i, Kt_i)` be smooth, of period one in `t` and cylindrical near the ends, with end data and
@@ -160,12 +264,16 @@ theorem reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_atT
     (hwx : ∀ n, TendstoUniformly (fun s t ↦ w n (s, t)) x atTop)
     (hvy : TendstoUniformly (fun s t ↦ v (s, t)) y atTop) :
     Relation.ReflTransGen (ω.IsActionIncreasingConnection Hp Jp B) y x := by
-  obtain rfl | hne := eq_or_ne y x
-  · exact .refl
-  obtain ⟨-, -, y₁, -, -, -, hyy₁, -, -, -, h⟩ :=
-    exists_subseq_isConnectingTrajectory_of_tendstoLocallyUniformly_atTop hcyl hKt hJ hKtper hJper
-      hB hJt hL hnd hw hv hlim hdlim hwx hvy hne
-  exact .head hyy₁ h
+  obtain ⟨hJe, hH⟩ := (hcyl c₀).contDiff_endData_pos (hJ c₀) (hKt c₀)
+  -- These are the translates by `0`.
+  have h0 (z : ℝ × ℝ) : z = z + ((0 : ℝ), (0 : ℝ)) := by rw [Prod.mk_zero_zero, add_zero]
+  exact reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_comp_add_atTop hH
+    ((hcyl c₀).periodic_hamiltonian_pos (hKtper c₀)) hJe
+    ((hcyl c₀).periodic_almostComplex_pos (hJper c₀)) hB
+    ((hcyl c₀).tames_almostComplex_pos (hJt c₀))
+    hL hnd (hcyl c₀) (R := fun _ ↦ 0) (fun n ↦ by simpa only [zero_add] using hcyl (c n)) hw hwx hv
+    hvy (hlim.congr fun n z ↦ congrArg (w n) (h0 z))
+    (hdlim.congr fun n z ↦ congrArg (fderiv ℝ (w n)) (h0 z))
 
 /-- **The last trajectory broken off continuation cylinders at `-∞`.** The counterpart of
 `exists_subseq_isConnectingTrajectory_of_tendstoLocallyUniformly_atTop` (in the namespace
@@ -263,12 +371,17 @@ theorem reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_atB
     (hwx : ∀ n, TendstoUniformly (fun s t ↦ w n (s, t)) x atBot)
     (hvy : TendstoUniformly (fun s t ↦ v (s, t)) y atBot) :
     Relation.ReflTransGen (ω.IsActionIncreasingConnection Hm Jm B) x y := by
-  obtain rfl | hne := eq_or_ne y x
-  · exact .refl
-  obtain ⟨-, -, y₁, -, -, -, hyy₁, -, -, -, h⟩ :=
-    exists_subseq_isConnectingTrajectory_of_tendstoLocallyUniformly_atBot hcyl hKt hJ hKsper hKtper
-      hJper hB hJt hL hnd hw hv hlim hdlim hwx hvy hne
-  exact h.tail hyy₁
+  obtain ⟨hJe, hH⟩ := (hcyl c₀).contDiff_endData_neg (hJ c₀) (hKt c₀)
+  -- These are the translates by `0`.
+  have h0 (z : ℝ × ℝ) : z = z - ((0 : ℝ), (0 : ℝ)) := by rw [Prod.mk_zero_zero, sub_zero]
+  exact reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_comp_sub_atBot hH
+    ((hcyl c₀).periodic_hamiltonian_neg (hKtper c₀)) hJe
+    ((hcyl c₀).periodic_almostComplex_neg (hJper c₀)) hB
+    ((hcyl c₀).tames_almostComplex_neg (hJt c₀))
+    hL hnd (hcyl c₀) (hKsper c₀) (hKtper c₀) (R := fun _ ↦ 0)
+    (fun n ↦ by simpa only [zero_add] using hcyl (c n)) (fun n ↦ hKsper (c n))
+    (fun n ↦ hKtper (c n)) hw hwx hv hvy (hlim.congr fun n z ↦ congrArg (w n) (h0 z))
+    (hdlim.congr fun n z ↦ congrArg (fderiv ℝ (w n)) (h0 z))
 
 /-- **The ends of a limit of continuation cylinders.** Let the Floer data `(J_i, Ks_i, Kt_i)` be
 smooth, of period one in `t` and cylindrical near the ends, with end data and radius independent of
@@ -351,25 +464,26 @@ theorem exists_ends_of_tendstoLocallyUniformly_of_mem_floerCylinderSet {Lm Lp : 
 
 section Uniqueness
 
-variable {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ}
-  {ι : Type*} {l : Filter ι} [l.NeBot] {w : ι → ℝ × ℝ → V}
+variable {ι : Type*} {J : ι → ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ι → ℝ × ℝ → V → ℝ}
+  {l : Filter ι} [l.NeBot] {w : ι → ℝ × ℝ → V}
   {σ τ : ι → ℝ} {x₀ x₁ : ℝ → V} {g g' : ℝ × ℝ → V}
 
-/-- **The trajectory broken off at `+∞` is unique up to translation.** Let the Floer data be smooth,
-with `K_t` of period one in `t`, and cylindrical near the ends, with `J` tamed by `ω` on the compact
-set `B`. Let `w_k` be, for large `k`, Floer cylinders with values in `B` and energy at most `E`, all
-with the end `x` at `+∞`. Suppose that for shifts `σ_k → ∞` and `τ_k → ∞` the translates
-`w_k(· + (σ_k, 0))` and `w_k(· + (τ_k, 0))` converge locally uniformly to connecting trajectories
-`g` and `g'` of `(H₊, J₊)`, both from the orbit `x₀` to the orbit `x₁ ≠ x₀`. Then `g'` is a
-translate of `g`. -/
+/-- **The trajectory broken off at `+∞` is unique up to translation.** Let the Floer data
+`(J_k, K_{s,k}, K_{t,k})` be smooth, with `K_{t,k}` of period one in `t`, and cylindrical near the
+ends, with radius and end data independent of `k`, and with `J_k` tamed by `ω` on the compact set
+`B`. Let `w_k` be, for large `k`, a Floer cylinder for the `k`-th data with values in `B`, energy at
+most `E` and the end `x` at `+∞`, where `E` and `x` do not depend on `k`. Suppose that for shifts
+`σ_k → ∞` and `τ_k → ∞` the translates `w_k(· + (σ_k, 0))` and `w_k(· + (τ_k, 0))` converge locally
+uniformly to connecting trajectories `g` and `g'` of `(H₊, J₊)`, both from the orbit `x₀` to the
+orbit `x₁ ≠ x₀`. Then `g'` is a translate of `g`. -/
 theorem exists_eq_comp_add_of_mem_floerCylinderSet_atTop
-    (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u₀)
-    (hKt : ContDiff ℝ (⊤ : ℕ∞) (uncurry Kt))
-    (hJ : ContDiff ℝ (⊤ : ℕ∞)
-      fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
-    (hKtper : ∀ s t, Kt (s, t + 1) = Kt (s, t))
-    (hB : IsCompact B) (hJt : ∀ z, ∀ x ∈ B, ω.Tames (J z x))
-    (hw : ∀ᶠ k in l, w k ∈ ω.floerCylinderSet J Ks Kt B E)
+    (hcyl : ∀ k, IsCylindricalNearEnds (J k) (Ks k) (Kt k) Jm Jp Hm Hp R u₀)
+    (hKt : ∀ k, ContDiff ℝ (⊤ : ℕ∞) (uncurry (Kt k)))
+    (hJ : ∀ k, ContDiff ℝ (⊤ : ℕ∞)
+      fun p : (ℝ × ℝ) × V ↦ (J k p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hKtper : ∀ k s t, Kt k (s, t + 1) = Kt k (s, t))
+    (hB : IsCompact B) (hJt : ∀ k z, ∀ x ∈ B, ω.Tames (J k z x))
+    (hw : ∀ᶠ k in l, w k ∈ ω.floerCylinderSet (J k) (Ks k) (Kt k) B E)
     (hwx : ∀ᶠ k in l, TendstoUniformly (fun s t ↦ w k (s, t)) x atTop)
     (hσ : Tendsto σ l atTop) (hτ : Tendsto τ l atTop)
     (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (Hp t) (x₀ t)) t)
@@ -379,24 +493,27 @@ theorem exists_eq_comp_add_of_mem_floerCylinderSet_atTop
     (hwg : TendstoLocallyUniformly (fun k z ↦ w k (z + (σ k, 0))) g l)
     (hwg' : TendstoLocallyUniformly (fun k z ↦ w k (z + (τ k, 0))) g' l) :
     ∃ e, ∀ z, g' z = g (z + (e, 0)) := by
-  obtain ⟨hJe, hH⟩ := hcyl.contDiff_endData_pos hJ hKt
+  obtain ⟨k₀⟩ := l.nonempty_of_neBot
+  obtain ⟨hJe, hH⟩ := (hcyl k₀).contDiff_endData_pos (hJ k₀) (hKt k₀)
   exact exists_eq_comp_add_of_tendstoLocallyUniformly_comp_add hH
-    (hcyl.periodic_hamiltonian_pos hKtper) hJe hB (hcyl.tames_almostComplex_pos hJt)
-    ((hw.and hwx).mono fun _ h ↦ isFloerHalfCylinder_of_mem_floerCylinderSet hcyl h.1 h.2) hσ hτ hx₀
-    hx₁ hne hg hg' hwg hwg'
+    ((hcyl k₀).periodic_hamiltonian_pos (hKtper k₀)) hJe hB
+    ((hcyl k₀).tames_almostComplex_pos (hJt k₀))
+    ((hw.and hwx).mono fun k h ↦ isFloerHalfCylinder_of_mem_floerCylinderSet (hcyl k) h.1 h.2) hσ hτ
+    hx₀ hx₁ hne hg hg' hwg hwg'
 
 /-- **The trajectory broken off at `-∞` is unique up to translation.** The counterpart of
 `TauCeti.SymplecticForm.exists_eq_comp_add_of_mem_floerCylinderSet_atTop` for the data `(H₋, J₋)` of
-the negative end, for maps `w_k` that are, for large `k`, Floer cylinders with the common end `x` at
-`-∞`, and shifts `σ_k → -∞` and `τ_k → -∞`. -/
+the negative end, for maps `w_k` that are, for large `k`, Floer cylinders for the `k`-th data with
+the common end `x` at `-∞`, and shifts `σ_k → -∞` and `τ_k → -∞`. -/
 theorem exists_eq_comp_add_of_mem_floerCylinderSet_atBot
-    (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u₀)
-    (hKt : ContDiff ℝ (⊤ : ℕ∞) (uncurry Kt))
-    (hJ : ContDiff ℝ (⊤ : ℕ∞)
-      fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
-    (hKsper : ∀ s t, Ks (s, t + 1) = Ks (s, t)) (hKtper : ∀ s t, Kt (s, t + 1) = Kt (s, t))
-    (hB : IsCompact B) (hJt : ∀ z, ∀ x ∈ B, ω.Tames (J z x))
-    (hw : ∀ᶠ k in l, w k ∈ ω.floerCylinderSet J Ks Kt B E)
+    (hcyl : ∀ k, IsCylindricalNearEnds (J k) (Ks k) (Kt k) Jm Jp Hm Hp R u₀)
+    (hKt : ∀ k, ContDiff ℝ (⊤ : ℕ∞) (uncurry (Kt k)))
+    (hJ : ∀ k, ContDiff ℝ (⊤ : ℕ∞)
+      fun p : (ℝ × ℝ) × V ↦ (J k p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hKsper : ∀ k s t, Ks k (s, t + 1) = Ks k (s, t))
+    (hKtper : ∀ k s t, Kt k (s, t + 1) = Kt k (s, t))
+    (hB : IsCompact B) (hJt : ∀ k z, ∀ x ∈ B, ω.Tames (J k z x))
+    (hw : ∀ᶠ k in l, w k ∈ ω.floerCylinderSet (J k) (Ks k) (Kt k) B E)
     (hwx : ∀ᶠ k in l, TendstoUniformly (fun s t ↦ w k (s, t)) x atBot)
     (hσ : Tendsto σ l atBot) (hτ : Tendsto τ l atBot)
     (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (Hm t) (x₀ t)) t)
@@ -406,18 +523,20 @@ theorem exists_eq_comp_add_of_mem_floerCylinderSet_atBot
     (hwg : TendstoLocallyUniformly (fun k z ↦ w k (z + (σ k, 0))) g l)
     (hwg' : TendstoLocallyUniformly (fun k z ↦ w k (z + (τ k, 0))) g' l) :
     ∃ e, ∀ z, g' z = g (z + (e, 0)) := by
-  have hHper := hcyl.periodic_hamiltonian_neg hKtper
+  obtain ⟨k₀⟩ := l.nonempty_of_neBot
+  have hHper := (hcyl k₀).periodic_hamiltonian_neg (hKtper k₀)
   have hflip {ρ : ι → ℝ} {f : ℝ × ℝ → V}
       (h : TendstoLocallyUniformly (fun k z ↦ w k (z + (ρ k, 0))) f l) :
       TendstoLocallyUniformly (fun k z ↦ w k (-(z + (-ρ k, 0)))) (fun z ↦ f (-z)) l :=
     (h.comp _ continuous_neg).congr fun k z ↦ by simp [neg_add_eq_sub, sub_eq_add_neg]
   -- The reflected cylinders have the end `x(-t)` at `+∞`, and their translates by `-σ_k` converge
   -- to the reflection of `g`.
-  obtain ⟨e, he⟩ := exists_eq_comp_add_of_mem_floerCylinderSet_atTop hcyl.comp_neg
-    (w := fun k z ↦ w k (-z)) (x := fun t ↦ x (-t)) (E := E) hKt.uncurry_neg_comp_neg
-    (contDiff_almostComplex_comp_neg hJ)
-    (fun s ↦ Periodic.comp_neg (f := fun t y ↦ -Kt (-s, t) y) fun t ↦ by simp only [hKtper]) hB
-    (fun z ↦ hJt (-z)) (hw.mono fun _ h ↦ comp_neg_mem_floerCylinderSet hKsper hKtper h)
+  obtain ⟨e, he⟩ := exists_eq_comp_add_of_mem_floerCylinderSet_atTop (fun k ↦ (hcyl k).comp_neg)
+    (w := fun k z ↦ w k (-z)) (x := fun t ↦ x (-t)) (E := E)
+    (fun k ↦ (hKt k).uncurry_neg_comp_neg) (fun k ↦ contDiff_almostComplex_comp_neg (hJ k))
+    (fun k s ↦ Periodic.comp_neg (f := fun t y ↦ -Kt k (-s, t) y) fun t ↦ by simp only [hKtper]) hB
+    (fun k z ↦ hJt k (-z))
+    (hw.mono fun k h ↦ comp_neg_mem_floerCylinderSet (hKsper k) (hKtper k) h)
     (hwx.mono fun _ h ↦ tendstoUniformly_atBot_iff_atTop_comp_neg.1 h)
     (tendsto_neg_atBot_atTop.comp hσ) (tendsto_neg_atBot_atTop.comp hτ)
     (ω.hasDerivAt_comp_neg_reverse_of_hasDerivAt_hamiltonianVectorField hx₁)

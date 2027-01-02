@@ -179,6 +179,17 @@ theorem mapCLM_eq_localOperatorCLM :
   ContinuousLinearMap.ext fun s ↦ BundleTest.ext fun x ↦ by
     rw [mapCLM_apply, localOperatorCLM_apply, ContMDiffSection.mapLinearMap_apply]
 
+/-- Composing a functional with the action of a smooth bundle map on tests is the transpose of the
+local operator `ContMDiffSection.mapLinearMap`. -/
+theorem precompCompactConvergenceCLM_mapCLM_eq_localOperatorDualCLM {U : Type*} [AddCommGroup U]
+    [Module ℝ U] [TopologicalSpace U] [IsTopologicalAddGroup U] [ContinuousConstSMul ℝ U] :
+    (mapCLM ϕ hϕ).precompCompactConvergenceCLM U =
+      localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) fun _ _ ↦
+        ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ := by
+  ext T s
+  rw [ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply, localOperatorDualCLM_apply,
+    mapCLM_eq_localOperatorCLM]
+
 end Map
 
 section RightInverse
@@ -488,6 +499,21 @@ theorem mapCLM_comp
   congr 1
   ext x
   simp [ContinuousLinearMap.comp_assoc]
+
+/-- If `B` is a fibrewise left inverse of `A`, then acting by `A` and then by `B` is the identity on
+distributional sections. -/
+theorem mapCLM_mapCLM_of_leftInverse
+    [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] [FiniteDimensional ℝ F]
+    {B : ∀ x, W x →L[ℝ] V x}
+    (hB : ContMDiff I (I.prod 𝓘(ℝ, G →L[ℝ] F)) ∞
+      (fun x ↦ TotalSpace.mk' (G →L[ℝ] F) (E := fun x ↦ W x →L[ℝ] V x) x (B x)))
+    (hBA : ∀ x, Function.LeftInverse (B x) (A x)) (T : BundleDistribution I M F V U) :
+    mapCLM hB (mapCLM hA T) = T := by
+  refine DFunLike.ext _ _ fun τ ↦ ?_
+  simp only [mapCLM_apply]
+  congr 1
+  ext x v
+  simp [hBA x v]
 
 /-- Bundle maps that agree at every point act equally on distributional sections. -/
 theorem mapCLM_congr {B : ∀ x, V x →L[ℝ] W x}

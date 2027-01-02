@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Map
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+import TauCeti.RingTheory.Ideal.Quotient.Ker.OfRepresentatives
 
 /-!
 # The augmentation quotient of the principal Fontaine envelope
@@ -80,18 +81,12 @@ divided power ideal. -/
 theorem ker_augmentPeriodPDEnvelope (f : A →+* B) (hξ : f ξ = 0)
     (hp : IsRegular (p : B)) (hf : RingHom.ker f = Ideal.span {ξ}) :
     RingHom.ker (f.augmentPeriodPDEnvelope hξ hp) = periodPDEnvelope.xiIdeal p A ξ := by
-  apply le_antisymm _ (f.xiIdeal_le_ker_augmentPeriodPDEnvelope hξ hp)
-  intro x hx
-  obtain ⟨a, ha⟩ := periodPDEnvelope.exists_sub_algebraMap_mem_xiIdeal p A ξ x
-  have hfa : f a = 0 := by
-    have hz := f.xiIdeal_le_ker_augmentPeriodPDEnvelope hξ hp ha
-    simpa [RingHom.mem_ker.mp hx] using hz
-  have hamem : algebraMap A (periodPDEnvelope p A ξ) a ∈ periodPDEnvelope.xiIdeal p A ξ := by
-    have ha' : a ∈ Ideal.span {ξ} := hf ▸ hfa
-    obtain ⟨b, rfl⟩ := Ideal.mem_span_singleton.mp ha'
-    rw [map_mul]
-    exact mul_mem_right _ _ (periodPDEnvelope.algebraMap_mem_xiIdeal p A ξ)
-  simpa using add_mem ha hamem
+  refine ker_eq_of_ker_comp_le_of_exists_sub_mem (algebraMap A _) _
+    (f.xiIdeal_le_ker_augmentPeriodPDEnvelope hξ hp) (fun a ha ↦ ?_)
+    (periodPDEnvelope.exists_sub_algebraMap_mem_xiIdeal p A ξ)
+  have ha' : a ∈ Ideal.span {ξ} := hf ▸ by simpa using ha
+  exact (Ideal.span_singleton_le_iff_mem _).mpr
+    (Ideal.mem_comap.mpr (periodPDEnvelope.algebraMap_mem_xiIdeal p A ξ)) ha'
 
 /-- The augmentation identifies `D/J₀` with the target of a surjection with kernel `(ξ)`.
 For Fontaine's map this is `D/J₀ ≃+* O_C`. -/

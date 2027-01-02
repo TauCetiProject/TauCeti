@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.FittingIdeal.Matrix
 public import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 public import TauCeti.RingTheory.LocalRing.Module
 
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.RingTheory.FittingIdeal.Determinant
 import TauCeti.RingTheory.FittingIdeal.Span
 
@@ -55,6 +56,8 @@ is expressed by the vanishing of an ideal.
 * `TauCeti.fittingIdeal_eq_bot_iff_forall_lt_rankAtStalk`,
   `TauCeti.fittingIdeal_eq_top_iff_forall_rankAtStalk_le`: when a Fitting ideal of a finite flat
   module is `⊥` or `⊤`, in terms of the rank of the module.
+* `TauCeti.fittingIdeal_eq_minorsIdeal_ker_of_rankAtStalk_eq`: the Fitting ideals can be computed
+  from a presentation by a finite projective module of constant rank.
 * `Submodule.minorsIdeal_top_eq_bot_iff_forall_rankAtStalk_lt`: the `k × k` minors of a finite
   projective module vanish exactly when its rank is less than `k` at every prime.
 
@@ -175,6 +178,22 @@ theorem fittingIdeal_eq_top_iff_forall_rankAtStalk_le :
       Ideal.map_top]
 
 end Rank
+
+/-- **Fitting ideals from a projective presentation.** If `φ : L → M` is a surjection from a finite
+projective module of constant rank `d`, then `Fitt_k(M)` is the ideal of `(d - k) × (d - k)` minors
+of `ker φ`. For `L` free this is `TauCeti.fittingIdeal_eq_minorsIdeal_ker`. -/
+theorem fittingIdeal_eq_minorsIdeal_ker_of_rankAtStalk_eq {L : Type*} [AddCommGroup L] [Module R L]
+    [Module.Finite R L] [Module.Projective R L] [Module.Finite R M] {d : ℕ}
+    (hd : ∀ p, rankAtStalk (R := R) L p = d) {φ : L →ₗ[R] M} (hφ : Surjective φ) (k : ℕ) :
+    fittingIdeal R M k = (ker φ).minorsIdeal (d - k) := by
+  refine Ideal.eq_of_localization_maximal fun P _ ↦ ?_
+  let A := Localization.AtPrime P
+  have : Module.Free A (A ⊗[R] L) := Module.free_of_flat_of_isLocalRing
+  have hr : finrank A (A ⊗[R] L) = d := by
+    rw [← hd ⟨P, inferInstance⟩, rankAtStalk_eq_finrank_tensorProduct]
+  rw [← fittingIdeal_baseChange, ← Submodule.minorsIdeal_baseChange,
+    ← ker_baseChange_of_surjective _ _ hφ,
+    fittingIdeal_eq_minorsIdeal_ker (φ.baseChange_surjective A hφ), hr]
 
 end TauCeti
 

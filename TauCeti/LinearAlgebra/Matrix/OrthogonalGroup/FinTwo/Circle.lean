@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.MatrixFinTwo.Basic
 public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.FinTwo
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 
 /-!
 # The rotations of `O(2)` as the circle group
@@ -30,6 +31,8 @@ determinant `1` of `O(2)`.
 * `TauCeti.circleRotation_exp`, `TauCeti.circleRotationSL_exp`: the image of `e^{iθ}` is the
   rotation by `θ`.
 * `TauCeti.exists_circleRotation_eq`: every rotation is `circleRotation z` for its phase `z`.
+* `TauCeti.exists_mapGL_rotation_eq`: an element of `O(2)` in `GL(2, ℝ)` of determinant one is the
+  image of a rotation in `SL(2, ℝ)`.
 -/
 
 public section
@@ -124,5 +127,19 @@ theorem exists_circleRotation_eq {g : orthogonalGroup (Fin 2) ℝ}
   have h11 := apply_one_one_of_mem_orthogonalGroup_fin_two_of_det_eq_one g.property hg
   ext i j
   fin_cases i <;> fin_cases j <;> simp [orthogonalPhase_def, h01, h11]
+
+/-- An element of `O(2)`, as the unitary subgroup of `GL(2, ℝ)`, of determinant one is the image of
+a rotation in `SL(2, ℝ)`. -/
+theorem exists_mapGL_rotation_eq {g : GL (Fin 2) ℝ}
+    (hg : g ∈ unitarySubgroup (GL (Fin 2) ℝ)) (hdet : GeneralLinearGroup.det g = 1) :
+    ∃ θ : ℝ, SpecialLinearGroup.mapGL ℝ (SpecialLinearGroup.rotation θ) = g := by
+  have hdet' : (g : Matrix (Fin 2) (Fin 2) ℝ).det = 1 := by
+    rw [← GeneralLinearGroup.val_det_apply, hdet, Units.val_one]
+  obtain ⟨z, -, hz⟩ := exists_circleRotation_eq
+    (g := ⟨g, mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 hg⟩) hdet'
+  refine ⟨arg z, Units.ext ?_⟩
+  have := congrArg Subtype.val hz
+  rw [circleRotation_apply, coe_orthogonalRotation] at this
+  simpa [SpecialLinearGroup.mapGL_coe_matrix] using this
 
 end TauCeti

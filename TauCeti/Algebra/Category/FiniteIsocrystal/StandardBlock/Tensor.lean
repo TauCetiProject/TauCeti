@@ -58,6 +58,8 @@ to the power `p ^ f` for some `f > 0`
 
 * `TauCeti.FiniteIsocrystal.standardBlockNegIsoDual_hom_hom_apply`: the isomorphism
   `D(-s, r) ≅ D(s, r)^∨` sends `x` to the linear form `y ↦ x ⬝ᵥ y`.
+* `TauCeti.FiniteIsocrystal.dualFrobenius_standardBlock_dualBasis`: the Frobenius of the dual of
+  `D(s, r)` on the coordinate functions.
 * `TauCeti.FiniteIsocrystal.standardBlockTensorIso_hom_hom_single`: the `k`-th basis vector of
   the `j`-th summand goes to
   `π ^ (s * (k / r)) e_(k mod r) ⊗ π ^ (s' * ((k + j) / r')) e_((k + j) mod r')`.
@@ -103,6 +105,20 @@ theorem standardBlockNegIsoDual_hom_hom_apply (x y : Fin r → L) :
     (standardBlockNegIsoDual σ hπ s r).hom.hom x y = x ⬝ᵥ y := by
   rw [standardBlockNegIsoDual, isoMk_hom_hom, LinearEquiv.coe_toLinearMap,
     dotProductEquiv_apply_apply]
+
+/-- The Frobenius of the dual of `D(s, r)` moves the `i`-th coordinate function to its cyclic
+successor, times `π ^ (-s)` at the wraparound `i = r - 1`. -/
+theorem dualFrobenius_standardBlock_dualBasis (i : Fin r) :
+    (standardBlock σ hπ s r).dualFrobenius ((Pi.basisFun L (Fin r)).dualBasis i) =
+      (if (i : ℕ) + 1 = r then π ^ (-s) else 1) •
+        (Pi.basisFun L (Fin r)).dualBasis (finRotate r i) := by
+  refine (((standardBlock σ hπ s r).eq_dualFrobenius_iff _ _).mpr fun x ↦ ?_).symm
+  have hcoord (j : Fin r) (y : Fin r → L) : (Pi.basisFun L (Fin r)).dualBasis j y = y j := by simp
+  rw [LinearMap.smul_apply, smul_eq_mul, hcoord, hcoord, standardBlock_frobenius,
+    standardBlockFrobenius_apply_finRotate, ← mul_assoc, AlgEquiv.coe_toRingEquiv]
+  split_ifs
+  · rw [zpow_neg, inv_mul_cancel₀ (zpow_ne_zero s hπ), one_mul]
+  · rw [one_mul, one_mul]
 
 end Dual
 
