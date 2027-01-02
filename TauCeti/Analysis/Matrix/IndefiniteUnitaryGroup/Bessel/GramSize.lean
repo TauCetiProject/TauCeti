@@ -27,7 +27,8 @@ inverse, so its entries and those of its inverse have modulus at most `1`.
 * `TauCeti.mem_complexGramSize_ofSize`, `TauCeti.mem_complexGramSize_vecsOfSize`,
   `TauCeti.mem_complexGramSize_matsOfSize`: numbers, vectors and matrices of size `j` are those with
   entries of modulus at most `L ^ j`.
-* `TauCeti.isCompact_complexGramSize_matsOfSize`: the matrices of size `j` form a compact set.
+* `TauCeti.isCompact_complexGramSize_ofSize`, `TauCeti.isCompact_complexGramSize_matsOfSize`: the
+  numbers and matrices of size `j` form compact sets.
 
 ## Attribution
 
@@ -73,13 +74,16 @@ theorem mem_complexGramSize_matsOfSize {ν ν' : Type*} {M : Matrix ν ν' ℂ} 
     M ∈ (complexGramSize L hL).matsOfSize j ↔ ∀ a b, ‖M a b‖ ≤ L ^ j := by
   simp [GramSize.mem_matsOfSize]
 
+/-- The numbers of size `j` form a compact set. -/
+theorem isCompact_complexGramSize_ofSize : IsCompact ((complexGramSize L hL).ofSize j) := by
+  have h : (complexGramSize L hL).ofSize j = Metric.closedBall (0 : ℂ) (L ^ j) := by
+    ext c
+    simp
+  exact h ▸ isCompact_closedBall _ _
+
 /-- The matrices of size `j` form a compact set. -/
 theorem isCompact_complexGramSize_matsOfSize {ν ν' : Type*} :
-    IsCompact ((complexGramSize L hL).matsOfSize j : Set (Matrix ν ν' ℂ)) := by
-  have h : ((complexGramSize L hL).matsOfSize j : Set (Matrix ν ν' ℂ)) =
-      (Metric.closedBall (0 : ℂ) (L ^ j)).matrix := by
-    ext M
-    simp [Set.mem_matrix]
-  exact h ▸ (isCompact_closedBall _ _).matrix
+    IsCompact ((complexGramSize L hL).matsOfSize j : Set (Matrix ν ν' ℂ)) :=
+  (complexGramSize L hL).isCompact_matsOfSize isCompact_complexGramSize_ofSize
 
 end TauCeti

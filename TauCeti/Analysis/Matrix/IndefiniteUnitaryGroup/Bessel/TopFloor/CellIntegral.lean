@@ -115,6 +115,21 @@ private theorem exists_entry_bound_of_isCompact
     unitaryGroupOf.continuous_val.continuousOn
   exact ⟨R, fun x hx a b ↦ (norm_apply_le_l2_opNorm _ a b).trans (hR x hx)⟩
 
+/-- A sequence `r` is a head of length `j` for `complexGramSize L hL` iff its inverse partial
+products up to `j` have modulus at most `L`. -/
+private theorem isHead_complexGramSize_iff {L : ℝ}
+    {hL : (Fintype.card (BesselIndex ϱ κ) : ℝ) + 1 ≤ L} {j : ℕ} {r : ℕ → ℂˣ} :
+    (complexGramSize L hL).IsHead j r ↔
+      ∀ i ≤ j, ‖(((∏ a ∈ Finset.range i, r a)⁻¹ : ℂˣ) : ℂ)‖ ≤ L := by
+  simp [GramSize.isHead_iff]
+
+/-- The inverse partial products of a sequence `r : ℕ → ℂˣ` up to `ϱ` are bounded. -/
+private theorem exists_bound_inv_prod (ϱ : ℕ) (r : ℕ → ℂˣ) :
+    ∃ R : ℝ, ∀ i ≤ ϱ, ‖(((∏ a ∈ Finset.range i, r a)⁻¹ : ℂˣ) : ℂ)‖ ≤ R := by
+  obtain ⟨R, hR⟩ := Finite.exists_le
+    fun i : Fin (ϱ + 1) ↦ ‖(((∏ a ∈ Finset.range i, r a)⁻¹ : ℂˣ) : ℂ)‖
+  exact ⟨R, fun i hi ↦ hR ⟨i, Nat.lt_succ_of_le hi⟩⟩
+
 /-- Given a compact set `K` and two sequences `p, q : ℕ → ℂˣ`, there is a scale `L` making `K` of
 size `1` and both `p` and `q` heads of length `ϱ` for `complexGramSize L`, with strict inequality
 for `p`. -/
@@ -128,35 +143,19 @@ private theorem exists_scale_isHead
       (∀ i ≤ ϱ, ‖(((∏ a ∈ Finset.range i, p a)⁻¹ : ℂˣ) : ℂ)‖ < L) ∧
       (complexGramSize L hL).IsHead ϱ q := by
   obtain ⟨R, hR⟩ := exists_entry_bound_of_isCompact hK
-  let S : ℝ := (Finset.range (ϱ + 1)).sup' ⟨0, by simp⟩ fun i ↦
-    max ‖(((∏ a ∈ Finset.range i, p a)⁻¹ : ℂˣ) : ℂ)‖
-      ‖(((∏ a ∈ Finset.range i, q a)⁻¹ : ℂˣ) : ℂ)‖
-  let M : ℝ := max (max ((Fintype.card (BesselIndex ϱ κ) : ℝ) + 1) R) S
-  have hM_card : (Fintype.card (BesselIndex ϱ κ) : ℝ) + 1 ≤ M + 1 := by
-    linarith [le_max_left ((Fintype.card (BesselIndex ϱ κ) : ℝ) + 1) R,
-      le_max_left (max ((Fintype.card (BesselIndex ϱ κ) : ℝ) + 1) R) S]
-  refine ⟨M + 1, hM_card, fun x hx ↦ ?_, fun i hi ↦ ?_, ?_⟩
+  obtain ⟨Rp, hRp⟩ := exists_bound_inv_prod ϱ p
+  obtain ⟨Rq, hRq⟩ := exists_bound_inv_prod ϱ q
+  let M : ℝ := max (max ((Fintype.card (BesselIndex ϱ κ) : ℝ) + 1) R) (max Rp Rq)
+  have hM_card : (Fintype.card (BesselIndex ϱ κ) : ℝ) + 1 ≤ M + 1 := by grind
+  refine ⟨M + 1, hM_card, fun x hx ↦ ?_, fun i hi ↦ ?_, isHead_complexGramSize_iff.2 fun i hi ↦ ?_⟩
   · rw [mem_complexGramSize_matsOfSize, pow_one]
     intro a b
-    have hRM : R ≤ M := (le_max_right _ _).trans (le_max_left _ _)
-    linarith [hR x hx a b]
-  · have hi' : i ∈ Finset.range (ϱ + 1) := Finset.mem_range.2 (Nat.lt_succ_of_le hi)
-    have hle : ‖(((∏ a ∈ Finset.range i, p a)⁻¹ : ℂˣ) : ℂ)‖ ≤ M :=
-      (le_max_left _ _).trans <|
-        (Finset.le_sup' (f := fun j ↦
-          max ‖(((∏ a ∈ Finset.range j, p a)⁻¹ : ℂˣ) : ℂ)‖
-            ‖(((∏ a ∈ Finset.range j, q a)⁻¹ : ℂˣ) : ℂ)‖) hi').trans (le_max_right _ _)
-    linarith
-  · rw [GramSize.isHead_iff]
-    intro i hi
-    rw [mem_complexGramSize_ofSize, pow_one]
-    have hi' : i ∈ Finset.range (ϱ + 1) := Finset.mem_range.2 (Nat.lt_succ_of_le hi)
-    have hle : ‖(((∏ a ∈ Finset.range i, q a)⁻¹ : ℂˣ) : ℂ)‖ ≤ M :=
-      (le_max_right _ _).trans <|
-        (Finset.le_sup' (f := fun j ↦
-          max ‖(((∏ a ∈ Finset.range j, p a)⁻¹ : ℂˣ) : ℂ)‖
-            ‖(((∏ a ∈ Finset.range j, q a)⁻¹ : ℂˣ) : ℂ)‖) hi').trans (le_max_right _ _)
-    linarith
+    have := hR x hx a b
+    grind
+  · have := hRp i hi
+    grind
+  · have := hRq i hi
+    grind
 
 /-- The set of group elements whose matrix has size `j` for `TauCeti.complexGramSize` is
 compact. -/
@@ -175,7 +174,7 @@ private theorem eventually_isHead_complexGramSize {L : ℝ}
     (hL : (Fintype.card (BesselIndex ϱ κ) : ℝ) + 1 ≤ L) {p : ℕ → ℂˣ}
     (hp_lt : ∀ i ≤ ϱ, ‖(((∏ a ∈ Finset.range i, p a)⁻¹ : ℂˣ) : ℂ)‖ < L) :
     ∀ᶠ c in 𝓝 p, (complexGramSize L hL).IsHead ϱ c := by
-  simp_rw [GramSize.isHead_iff]
+  simp_rw [isHead_complexGramSize_iff]
   refine (Set.finite_Iic ϱ).eventually_all.2 fun i hi ↦ ?_
   have h_val : Continuous fun c : ℕ → ℂˣ ↦ (((∏ a ∈ Finset.range i, c a)⁻¹ : ℂˣ) : ℂ) := by
     simp_rw [Units.val_inv_eq_inv_val]
@@ -185,9 +184,8 @@ private theorem eventually_isHead_complexGramSize {L : ℝ}
       simp
     rw [h_prod]
     fun_prop
-  exact (h_val.norm.continuousAt.eventually_lt continuousAt_const (hp_lt i hi)).mono fun c hc ↦ by
-    rw [mem_complexGramSize_ofSize, pow_one]
-    exact hc.le
+  exact (h_val.norm.continuousAt.eventually_lt continuousAt_const (hp_lt i hi)).mono
+    fun c hc ↦ hc.le
 
 /-- Left multiplication by `ι(h)` commutes with the Weyl element `w_r`, so translating by `ι(h)`
 cancels the left factor of a Cartan decomposition `ι(h) τ ι(h')`. -/
@@ -340,21 +338,18 @@ private theorem inner_besselOrbitalIntegral_splitWeylElement_mul
           W ((splitWeylElement ϱ (fun a : Fin ϱ ↦ q a) (middleGram 1) * σ)⁻¹ * z.2)⟫_ℂ
         ∂μ.prod μ := by
   obtain ⟨L, hL, hK_size, hp_lt, hq⟩ := exists_scale_isHead hK p q
-  have hp : (complexGramSize L hL).IsHead ϱ p := by
-    rw [GramSize.isHead_iff]
-    intro i hi
-    rw [mem_complexGramSize_ofSize, pow_one]
-    exact (hp_lt i hi).le
+  have hp : (complexGramSize L hL).IsHead ϱ p :=
+    isHead_complexGramSize_iff.2 fun i hi ↦ (hp_lt i hi).le
   obtain ⟨C, hC⟩ := hbdd
   have h_int {r : ℕ → ℂˣ} (hr : (complexGramSize L hL).IsHead ϱ r) (i : I × I) :=
     have h_mp := measurePreserving_mul_left μ
       (splitWeylElement ϱ (fun a : Fin ϱ ↦ r a) (middleGram 1) * σ)⁻¹
-    integrable_mul_conj_inv_mul hW (hW.comp_measurePreserving h_mp) hC
+    integrable_mul_conj hW (hW.comp_measurePreserving h_mp) hC
       (h_mp.quasiMeasurePreserving.ae hC)
       (isCompact_mem_matsOfSize hL (60 * (ϱ + 1) ^ 2)).measure_lt_top.ne
       (fun _ hy hy' ↦ hr.mem_matsOfSize_of_besselU_mul_mem _
         (isHermitian_middleGram (star_one ℂ)) (isUnit_middleGram isUnit_one) hK_size hσ
-        (hsupp _ hy) (hsupp _ hy')) i
+        (hsupp _ hy) (hsupp _ hy')) i.1 i.2
   exact inner_besselOrbitalIntegral_eq_integral_prod (h_int hp) (h_int hq)
 
 /-- **Agreement of the cell integral pairing with any top-floor element of the same corner entry.**
