@@ -40,14 +40,13 @@ variable {X : Type*} [TopologicalSpace X] (x : X)
 theorem isOpen_closure_singleton_inverseTopology_iff :
     IsOpen[inverseTopology X] (closure {x}) ↔ IsCompact (closure ({x} : Set X))ᶜ := by
   refine ⟨fun h ↦ ?_, isOpen_inverseTopology_of_isClosed isClosed_closure⟩
-  obtain ⟨S, hS, hEq⟩ := isOpen_inverseTopology_iff_sUnion.mp h
-  obtain ⟨t, ht, hx⟩ := mem_sUnion.mp (hEq ▸ (subset_closure (mem_singleton x)) :
-    x ∈ ⋃₀ S)
-  have he : closure {x} = t :=
-    (closure_minimal (singleton_subset_iff.mpr hx) (hS t ht).1).antisymm
-      (hEq.symm ▸ subset_sUnion_of_mem ht)
+  obtain ⟨t, ⟨ht, hc⟩, hx, hsub⟩ :=
+    @IsTopologicalBasis.exists_subset_of_mem_open X (inverseTopology X) _
+      (isTopologicalBasis_inverseTopology X) _ _
+      (subset_closure (mem_singleton x)) h
+  have he : closure {x} = t := (closure_minimal (singleton_subset_iff.mpr hx) ht).antisymm hsub
   rw [he]
-  exact (hS t ht).2
+  exact hc
 
 /-- In a prespectral space, a point is weakly visible precisely when a quasi-compact open
 avoids it and contains every other generalization of it. -/
@@ -58,14 +57,15 @@ theorem isLocallyClosed_singleton_inverseTopology_iff [PrespectralSpace X] :
   · intro h
     obtain ⟨A, B, hA, hB, he⟩ := h
     have hx : x ∈ A ∩ B := he ▸ mem_singleton x
-    obtain ⟨S, hS, hEq⟩ := isOpen_inverseTopology_iff_sUnion.mp hA
-    obtain ⟨t, ht, hxt⟩ := mem_sUnion.mp (hEq ▸ hx.1 : x ∈ ⋃₀ S)
-    refine ⟨tᶜ, (hS t ht).1.isOpen_compl, (hS t ht).2, fun h ↦ h hxt, ?_⟩
+    obtain ⟨t, ⟨ht, hc⟩, hxt, hsub⟩ :=
+      @IsTopologicalBasis.exists_subset_of_mem_open X (inverseTopology X) _
+        (isTopologicalBasis_inverseTopology X) _ _ hx.1 hA
+    refine ⟨tᶜ, ht.isOpen_compl, hc, fun h ↦ h hxt, ?_⟩
     intro y hy hne hyt
     apply hne
     apply mem_singleton_iff.mp
     rw [he]
-    exact ⟨hEq.symm ▸ mem_sUnion_of_mem hyt ht,
+    exact ⟨hsub hyt,
       @Specializes.mem_closed X (inverseTopology X) _ _ _ hy.inverseTopology hB hx.2⟩
   · rintro ⟨U, ho, hc, hx, hgen⟩
     refine ⟨Uᶜ, @closure X (inverseTopology X) {x},

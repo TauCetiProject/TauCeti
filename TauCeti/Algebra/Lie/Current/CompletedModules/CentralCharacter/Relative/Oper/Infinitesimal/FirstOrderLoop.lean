@@ -30,8 +30,9 @@ T_g T M ⟶ T T_g M
         T M
 ```
 
-commutes. The same holds for every relative lift of the critical categories which has a first-order
-comparison with it.
+commutes. The same holds for every infinitesimal system which has a first-order comparison with it,
+so for the relative lifts of the critical categories, over all Artinian coefficients or over jets,
+with such a comparison.
 
 For the transport `T(ξ)` along a differential, over a general coefficient algebra `S`, the triangle
 is `TauCeti.CurrentAlgebra.firstOrderTransportOper_μₗ_comp_loopActionFirstOrderFiberTwistIso`. Its
@@ -47,9 +48,9 @@ that `e f = 0`, and the term of order `e f` is only seen by coefficients such as
 
 * `TauCeti.CurrentAlgebra.infinitesimalOperLift_μₗ_comp_loopActionFirstOrderFiberTwistIso`: the
   triangle for the coherent lift along infinitesimal arrows of opers.
-* `ArtinianLift.InfinitesimalComparison.actionTransport_μₗ_comp_loopActionFirstOrderFiberTwistIso`,
-  in the namespace `TauCeti.CurrentAlgebra`: the triangle for relative lifts with a first-order
-  comparison.
+* `actionTransport_μₗ_comp_loopActionFirstOrderFiberTwistIso`, in the namespace
+  `TauCeti.CurrentAlgebra.InfinitesimalOperSystem.Comparison`: the triangle for infinitesimal
+  systems with a first-order comparison.
 
 ## References
 
@@ -135,19 +136,20 @@ theorem infinitesimalOperLift_μₗ_comp_loopActionFirstOrderFiberTwistIso
     infinitesimalArrowDerivation_def]
   exact baseChangeLoopOperCorrection_baseChangeFirstOrderLoopHom h hf _ z
 
-/-- **Relative lifts with a first-order comparison are infinitesimally equivariant.** Let `L` be a
-relative lift of the critical categories of opers for `SL₂` with a first-order comparison, and let
-`T` be its transport functor along an infinitesimal arrow `g : p ⟶ q` over `K[ε]`. For the
-infinitesimal loop `l = 1 + f z`, the isomorphism `T_l (T M) ≅ T M` is the composite of the lineator
+/-- **Infinitesimal systems with a first-order comparison are infinitesimally equivariant.** Let `S`
+be an infinitesimal system for the critical categories of opers for `SL₂`, for instance that of a
+relative lift over all Artinian coefficients or over jets, with a first-order comparison. Let `T` be
+its transport functor along an infinitesimal arrow `g : p ⟶ q` over `K[ε]`. For the infinitesimal
+loop `l = 1 + f z`, the isomorphism `T_l (T M) ≅ T M` is the composite of the lineator
 `T_l (T M) ⟶ T (T_l M)` with the image under `T` of the isomorphism `T_l M ≅ M`. It is not claimed
-that a lift or a comparison exists. -/
+that a system or a comparison exists. -/
 theorem
-    ArtinianLift.InfinitesimalComparison.actionTransport_μₗ_comp_loopActionFirstOrderFiberTwistIso
-    {L : ArtinianOperLift hΦ hΦs h} (φ : InfinitesimalComparison L)
+    InfinitesimalOperSystem.Comparison.actionTransport_μₗ_comp_loopActionFirstOrderFiberTwistIso
+    {S : InfinitesimalOperSystem hΦ hΦs h} (φ : S.Comparison)
     (z : Multiplicative (K[ε] ⊗[K] currentAlgebra K 𝔤))
     (M : (relativeDiscreteCentralCharacterModules.{u}
       (infinitesimalOperCharacter hΦ hΦs h p)).FullSubcategory) :
-    letI T := L.infinitesimalRestriction.actionTransport g
+    letI T := S.lift.actionTransport g
     μₗ T (Discrete.mk (γ z)) M ≫ T.map ((θ[p, z]).hom.app M) = (θ[q, z]).hom.app (T.obj M) :=
   NatTrans.IsLeftLinear.μₗ_comp_map_eq (φ.actionTransportIso g).inv
     ((θ[q, z]).hom.naturality _)

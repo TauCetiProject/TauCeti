@@ -231,7 +231,8 @@ private theorem hasMap_eval {s : B} (hs : s ^ 2 = 1) (h2 : IsUnit (2 : B)) :
   rw [pair_g, map_mul, map_ofNat, Polynomial.aeval_X]
   exact h2.mul (IsUnit.of_mul_eq_one s (by rw [← sq, hs]))
 
-/-- The ring map `k[x, z, z⁻¹] → B` of the point `(0, s)`, for `s² = 1`. -/
+/-- The ring map to `B` of the point `(0, s)`, for `s² = 1` in a `k`-algebra `B` in which `2` is a
+unit. Its source is the coordinate ring `k[x, z][1/2z]` of `V`, in which `2` is inverted too. -/
 private def evalHom (s : B) (hs : s ^ 2 = 1) (h2 : IsUnit (2 : B)) :
     (pair (k := k)).Ring →+* B :=
   letI : Algebra (MvPolynomial (Fin 2) k) B := (ψ.comp MvPolynomial.constantCoeff).toAlgebra
@@ -335,7 +336,8 @@ section Field
 
 variable {k : Type u} [Field k]
 
-/-- The ring map `k[x, z, z⁻¹] → k` of the point `(0, s)`, for `s² = 1`. -/
+/-- The ring map `k[x, z, z⁻¹] → k` of the point `(0, s)`, for `s² = 1` in a field `k` with
+`2 ≠ 0`. -/
 def pointHom (s : k) (hs : s ^ 2 = 1) (h2 : (2 : k) ≠ 0) : (pair (k := k)).Ring →+* k :=
   evalHom (RingHom.id k) s hs h2.isUnit
 

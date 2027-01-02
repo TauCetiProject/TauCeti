@@ -208,6 +208,14 @@ theorem weylGroup_pi :
     have h := (RootPairing.pi P).reflection_mem_weylGroup ⟨k, i⟩
     rwa [← Equiv.piAut_mulSingle_reflection] at h
 
+/-- An automorphism that acts factor by factor lies in the Weyl group of an orthogonal sum exactly
+when it acts on every factor by an element of its Weyl group. -/
+@[simp]
+theorem piAut_mem_weylGroup_iff {f : ∀ k, (P k).Aut} :
+    Equiv.piAut P f ∈ (RootPairing.pi P).weylGroup ↔ ∀ k, f k ∈ (P k).weylGroup := by
+  rw [weylGroup_pi, Subgroup.mem_map_iff_mem (Equiv.piAut_injective P), Subgroup.mem_pi]
+  simp
+
 /-- An automorphism that comes from automorphisms of the factors preserves the base of the
 orthogonal sum exactly when each of them preserves the base of its factor. -/
 @[simp high] -- has to fire before `Base.mem_basedAut_iff`

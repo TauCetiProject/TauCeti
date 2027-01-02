@@ -221,14 +221,17 @@ theorem outerAction_apply
 
 variable (P) in
 /-- The outer automorphism of the outer action at `σ` is the class of the cocycle at `σ`. So the
-homomorphism from the Galois group to the outer automorphisms does not depend on the pinning. -/
+homomorphism from the Galois group to the outer automorphisms does not depend on the pinning. The
+outer automorphisms are the classes modulo the rational points of the adjoint group of `G_L`, as in
+`TauCeti.Pinning.outerAutEquivPinnedAut`. Since `L` is algebraically closed, these are the inner
+automorphisms (`CommHopfAlgCat.range_centerQuotientAut_eq`). -/
 @[simp]
 theorem mk_outerAction
     (e : CommHopfAlgCat.baseChange (K := L) H₁ ≅ CommHopfAlgCat.baseChange (K := L) H)
     (σ : Gal(L/k)) :
     (QuotientGroup.mk (P.outerAction e σ : Aut (CommHopfAlgCat.baseChange (K := L) H)) :
       Aut (CommHopfAlgCat.baseChange (K := L) H) ⧸
-        (CommHopfAlgCat.baseChange (K := L) H).innerAut.range) =
+        (CommHopfAlgCat.baseChange (K := L) H).centerQuotientAut.range) =
       QuotientGroup.mk (e.formCocycle σ) := by
   rw [outerAction_apply, toPinnedAut_apply, mk_outerAutEquivPinnedAut]
 
