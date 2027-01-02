@@ -37,16 +37,18 @@ namespace MonoidHom
 
 open TauCeti.ClassFieldTheory TauCeti.ClassFieldTheory.WeilGroupReal
 
-variable {N Γ A : Type*} [Group N] [Group Γ] [CommGroup A] {φ : Γ →* MulAut N}
+variable {N Γ A : Type*} [Group N] [Group Γ] [CommMonoid A] {φ : Γ →* MulAut N}
   (r : WeilGroupReal →* N ⋊[φ] Γ) (χ : N →* A)
   (hχ : ∀ c x, χ (φ c x) = χ x)
 
 /-- Push the parameter along an invariant character of the normal factor.
 In the application to a real Levi, this computes the radical character
-along the corresponding cocharacter of its connected centre. -/
+along the corresponding cocharacter of its connected centre. The target can be a commutative
+monoid since a character of a group takes values in the units. -/
 def radicalCharacter : ℝˣ →* A :=
-  (Group.Abelianization.lift ((SemidirectProduct.liftOfInvariant χ hχ).comp r)).comp
-    abelianizationEquiv.symm.toMonoidHom
+  let ψ := (SemidirectProduct.liftOfInvariant χ hχ).comp r
+  (Units.coeHom A).comp
+    ((Group.Abelianization.lift ψ.toHomUnits).comp abelianizationEquiv.symm.toMonoidHom)
 
 /-- The value at the norm of `w` is `χ` of the normal component of `r w`. -/
 @[simp]
