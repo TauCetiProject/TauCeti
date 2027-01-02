@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.SpecialFunctions.Integrability.Cpow
 import TauCeti.Analysis.SpecialFunctions.Integrals.ComplexPower
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Termwise integration of singular expansions
@@ -52,7 +53,7 @@ corresponding termwise differentiation is
 
 public section
 
-open Asymptotics Complex Filter Metric Set MeasureTheory
+open Asymptotics Complex Filter Set MeasureTheory
 open scoped Topology
 
 namespace TauCeti
@@ -138,13 +139,9 @@ theorem integral_add_sum_isBigO_of_lt_neg_one [CompleteSpace E] (hφ : 0 ≤ φ)
   -- Near `1`, `|1 - z| ^ p` dominates `|1 - z| ^ q` for `p ≤ q`.
   have hpow {p q : ℝ} (hpq : p ≤ q) : (fun z : ℂ ↦ ‖1 - z‖ ^ q)
       =O[𝓝[deltaDomain φ R] 1] fun z ↦ ‖1 - z‖ ^ p := by
-    refine IsBigO.of_bound' ?_
-    filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (ball_mem_nhds (1 : ℂ) one_pos)]
-      with z hz hzb
-    rw [mem_ball, dist_eq_norm, norm_sub_rev] at hzb
-    have hz1 : 0 < ‖1 - z‖ := norm_pos_iff.2 (sub_ne_zero.2 (mem_deltaDomain.1 hz).2.1.symm)
-    rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
-    exact Real.rpow_le_rpow_of_exponent_ge hz1 hzb.le hpq
+    simp only [norm_sub_rev (1 : ℂ)]
+    exact (isBigO_refl _ _).nhdsWithin_norm_sub_rpow_of_le
+      (fun h ↦ (mem_deltaDomain.1 h).2.1 rfl) hpq
   -- The terms with exponent `-1` belong to the remainder.
   have hO' : (fun z : ℂ ↦ f z -
       (∑ i ∈ s with a i ≠ -1, (1 - z) ^ a i • c i + (1 - z)⁻¹ • (0 : E)))
@@ -191,8 +188,8 @@ private theorem integral_sum_filter [CompleteSpace E] (s : Finset ι) (a : ι �
   rw [intervalIntegral.integral_finsetSum fun i hi ↦
     (intervalIntegrable_one_sub_ofReal_cpow (hre hi) 0).smul_continuousOn continuousOn_const]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
-  rw [intervalIntegral.integral_smul_const, integral_one_sub_ofReal_cpow (hre hi), ofReal_zero,
-    sub_zero, one_cpow, one_div]
+  rw [intervalIntegral.integral_smul_const, ← ofReal_one, integral_sub_ofReal_cpow (hre hi),
+    ofReal_one, ofReal_zero, sub_zero, one_cpow, one_div]
 
 /-- Subtracting only the terms with `Re aᵢ ≤ -1` leaves the remainder plus the other terms. -/
 private theorem sub_sum_filter_eq (x : E) (z : ℂ) :
@@ -244,15 +241,8 @@ theorem integral_add_sum_add_log_sub_isBigO_of_neg_one_lt [CompleteSpace E] (hφ
   · rw [hbot]
     exact .of_bound 0 eventually_bot
   -- Otherwise `1` lies in the closure of the domain, so that `φ < π` and `1 ≤ R`.
-  have hcl := mem_closure_iff_nhdsWithin_neBot.2 hne
-  have hφπ : φ < Real.pi := by
-    by_contra! h
-    simp [deltaDomain_eq_empty h] at hcl
-  have hR : 1 ≤ R := by
-    have hsub : deltaDomain φ R ⊆ closedBall (0 : ℂ) R := fun z hz ↦
-      mem_closedBall_zero_iff.2 (mem_deltaDomain.1 hz).1.le
-    simpa only [mem_closedBall_zero_iff, norm_one] using
-      closure_minimal hsub isClosed_closedBall hcl
+  obtain ⟨hφπ, hR⟩ := one_mem_closure_deltaDomain_iff.mp
+    (mem_closure_iff_nhdsWithin_neBot.2 hne)
   have hrem := hf.sub (differentiableOn_sum_add_inv hφ s a c b)
   -- The constant is `∫₀¹` of the remainder plus the integrals `cᵢ / (aᵢ + 1)` of all terms.
   have hL : ∑ i ∈ s with (a i).re ≤ -1, (a i + 1)⁻¹ • c i + ∫ t in (0 : ℝ)..1, (f t -

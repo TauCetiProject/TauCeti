@@ -13,8 +13,8 @@ public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 For positive endpoints, the integral of a complex power with exponent `-s` is a
 difference of endpoint powers divided by `1 - s` when `s ≠ 1`.
 
-For `-1 < Re s` the reflected power `(1 - t) ^ s`, singular at `t = 1` when `Re s < 0`, integrates
-from `ρ` to `1` to `(1 - ρ) ^ (s + 1) / (s + 1)`.
+For `-1 < Re s` the reflected power `(b - t) ^ s`, singular at `t = b` when `Re s < 0`, integrates
+from `a` to `b` to `(b - a) ^ (s + 1) / (s + 1)`.
 
 For a complex base `a ≠ 1`, the integral of `w ↦ a ^ w` in the exponent, along the segment from
 `c` to `z`, is `(a ^ z - a ^ c) / log a`.
@@ -22,7 +22,7 @@ For a complex base `a ≠ 1`, the integral of `w ↦ a ^ w` in the exponent, alo
 ## Main results
 
 * `TauCeti.integral_cpow_neg_of_pos`: the integral of `t ^ (-s)` between positive endpoints.
-* `TauCeti.integral_one_sub_ofReal_cpow`: the integral of `(1 - t) ^ s` from `ρ` to `1`.
+* `TauCeti.integral_sub_ofReal_cpow`: the integral of `(b - t) ^ s` from `a` to `b`.
 * `Complex.integral_segment_const_cpow`: the integral of `w ↦ a ^ w` along a segment.
 -/
 
@@ -37,19 +37,19 @@ theorem integral_cpow_neg_of_pos {a b : ℝ} {s : ℂ} (ha : 0 < a) (hb : 0 < b)
   have h0 : (0 : ℝ) ∉ Set.uIcc a b := fun h ↦ (lt_min ha hb).not_ge h.1
   rw [integral_cpow (Or.inr ⟨neg_injective.ne hs, h0⟩), neg_add_eq_sub]
 
-/-- For `-1 < Re s` and every real `ρ`, the integral of `(1 - t) ^ s` from `ρ` to `1` is
-`(1 - ρ) ^ (s + 1) / (s + 1)`. -/
-theorem integral_one_sub_ofReal_cpow {s : ℂ} (hs : -1 < s.re) (ρ : ℝ) :
-    ∫ t in ρ..1, (1 - (t : ℂ)) ^ s = (1 - (ρ : ℂ)) ^ (s + 1) / (s + 1) := by
+/-- For `-1 < Re s` and real endpoints `a`, `b`, the integral of `(b - t) ^ s` from `a` to `b` is
+`(b - a) ^ (s + 1) / (s + 1)`. -/
+theorem integral_sub_ofReal_cpow {s : ℂ} (hs : -1 < s.re) (a b : ℝ) :
+    ∫ t in a..b, ((b : ℂ) - t) ^ s = ((b : ℂ) - a) ^ (s + 1) / (s + 1) := by
   have hs1 : s + 1 ≠ 0 := fun h ↦ by
     have := congrArg Complex.re h
     simp only [Complex.add_re, Complex.one_re, Complex.zero_re] at this
     linarith
-  have h := intervalIntegral.integral_comp_sub_left (a := ρ) (b := 1)
-    (fun x : ℝ ↦ (x : ℂ) ^ s) 1
+  have h := intervalIntegral.integral_comp_sub_left (a := a) (b := b)
+    (fun x : ℝ ↦ (x : ℂ) ^ s) b
   rw [sub_self, integral_cpow (Or.inl hs), Complex.ofReal_zero, Complex.zero_cpow hs1,
     sub_zero] at h
-  simpa only [Complex.ofReal_sub, Complex.ofReal_one] using h
+  simpa only [Complex.ofReal_sub] using h
 
 end TauCeti
 
