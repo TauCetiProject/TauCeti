@@ -70,7 +70,8 @@ is `η_gr = η₀[n]`, and this is the comparison of the twisted complexes with 
 * `TauCeti.TwistingCocycle.twistedCochainComplexShiftIso`: `M[n] ⊗ ⟨P⟩ ≅ (M ⊗ ⟨P⟩)[n]`.
 * `TauCeti.TwistingCocycle.twistedCochainComplexRightShiftIso`:
   `(M ⊗ R[n]) ⊗ ⟨P⟩ ≅ (M ⊗ ⟨P⟩)[n]`.
-* `TauCeti.TwistingCocycle.twistedCochainComplexRegradeIso`: `M ⊗ ⟨P, ind + c⟩ ≅ (M ⊗ ⟨P, ind⟩)[c]`.
+* `TauCeti.TwistingCocycle.twistedCochainComplexRegradeIso`: `M ⊗ ⟨P, ind + c⟩ ≅ (M ⊗ ⟨P, ind⟩)[c]`,
+  natural in `M` (`TauCeti.TwistingCocycle.twistedCochainComplexRegradeNatIso`).
 * `TauCeti.TwistingCocycle.twistedHomologyShiftIso`,
   `TauCeti.TwistingCocycle.twistedHomologyRightShiftIso`: the isomorphisms on cohomology.
 
@@ -434,6 +435,47 @@ theorem twistedCochainComplexXEquiv_twistedCochainComplexRegradeIso_inv_f_apply 
   simp only [twistedCochainComplexRegradeIso, HomologicalComplex.Hom.isoOfComponents_inv_f,
     LinearEquiv.toModuleIso_inv, ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
   rw [h, smul_smul, Int.units_mul_self, one_smul]
+
+variable (h) in
+/-- The regrading isomorphisms `M ⊗ ⟨P, ind + c⟩ ≅ (M ⊗ ⟨P, ind⟩)[c]` are natural in `M`. -/
+noncomputable def twistedCochainComplexRegradeNatIso :
+    (m.regrade c hc).twistedCochainComplexFunctor.{uR, uA, uM} h ≅
+      m.twistedCochainComplexFunctor h ⋙ CategoryTheory.shiftFunctor _ c :=
+  NatIso.ofComponents (fun M ↦ m.twistedCochainComplexRegradeIso M c hc) fun {M N} f ↦ by
+    -- Unfold the functors, so that their objects are the twisted complexes themselves.
+    dsimp only [Functor.comp_obj, Functor.comp_map, twistedCochainComplexFunctor]
+    refine m.twistedCochainComplex_shift_hom_ext N c fun k g ↦ funext fun x ↦ ?_
+    simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
+      CochainComplex.shiftFunctor_map_f']
+    rw [twistedCochainComplexXEquiv_twistedCochainComplexRegradeIso_hom_f_apply, Pi.smul_apply,
+      twistedCochainComplexXEquiv_twistedCochainComplexMap_f_apply_apply,
+      twistedCochainComplexXEquiv_twistedCochainComplexMap_f_apply_apply,
+      twistedCochainComplexXEquiv_twistedCochainComplexRegradeIso_hom_f_apply, Pi.smul_apply,
+      map_zsmul_unit]
+
+/-- The component of `twistedCochainComplexRegradeNatIso` at `M` is
+`twistedCochainComplexRegradeIso`. -/
+@[simp]
+theorem twistedCochainComplexRegradeNatIso_app :
+    (m.twistedCochainComplexRegradeNatIso h c hc).app M =
+      m.twistedCochainComplexRegradeIso M c hc :=
+  (rfl)
+
+/-- The forward map of `twistedCochainComplexRegradeNatIso` at `M` is that of
+`twistedCochainComplexRegradeIso`. -/
+@[simp]
+theorem twistedCochainComplexRegradeNatIso_hom_app :
+    (m.twistedCochainComplexRegradeNatIso h c hc).hom.app M =
+      (m.twistedCochainComplexRegradeIso M c hc).hom :=
+  (rfl)
+
+/-- The inverse map of `twistedCochainComplexRegradeNatIso` at `M` is that of
+`twistedCochainComplexRegradeIso`. -/
+@[simp]
+theorem twistedCochainComplexRegradeNatIso_inv_app :
+    (m.twistedCochainComplexRegradeNatIso h c hc).inv.app M =
+      (m.twistedCochainComplexRegradeIso M c hc).inv :=
+  (rfl)
 
 end Regrade
 
