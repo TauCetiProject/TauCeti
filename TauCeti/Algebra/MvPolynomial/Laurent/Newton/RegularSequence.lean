@@ -98,18 +98,13 @@ private theorem exists_mem_degLE (x : NewtonGraded φ) : ∃ t, x ∈ degLE φ t
     gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ))) (fun _ _ ↦ gauge_nonneg _)
     (Finsupp.mem_support_iff.2 hm)
 
-private theorem finite_setOf_le [Finite K] (t : ℝ) :
-    {m : newtonConeMonoid φ | gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) ≤ t}.Finite :=
-  ((finite_setOf_mem_hull_newtonPolytope_and_gauge_le φ t).preimage
-    Subtype.val_injective.injOn).subset fun m hm ↦ ⟨mem_newtonConeMonoid.1 m.property, hm⟩
-
-private instance [Finite K] (t : ℝ) : FiniteDimensional k (degLE φ t) :=
-  FiniteDimensional.span_of_finite k ((finite_setOf_le t).image _)
+private instance (t : ℝ) : FiniteDimensional k (degLE φ t) :=
+  FiniteDimensional.span_of_finite k ((finite_setOf_newtonConeMonoid_gauge_le φ t).image _)
 
 /-- `gr_{≤t}` has the same dimension as the step `F_t` of the Newton filtration. -/
-private theorem finrank_degLE [Finite K] (t : ℝ) :
+private theorem finrank_degLE (t : ℝ) :
     finrank k (degLE φ t) = finrank k (newtonFiltration φ t) := by
-  have := (finite_setOf_le (φ := φ) t).fintype
+  have := (finite_setOf_newtonConeMonoid_gauge_le φ t).fintype
   rw [degLE, Set.image_eq_range, finrank_span_eq_card (b := fun m : {m : newtonConeMonoid φ |
       gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) ≤ t} ↦ basis φ m)
     ((basis φ).linearIndependent.comp _ Subtype.val_injective), finrank_newtonFiltration,
@@ -206,7 +201,7 @@ private noncomputable abbrev quotLE (I : Ideal (NewtonGraded φ)) (t : ℝ) :
     Submodule k (NewtonGraded φ ⧸ I) :=
   (degLE φ t).map (Ideal.Quotient.mkₐ k I).toLinearMap
 
-private instance [Finite K] (I : Ideal (NewtonGraded φ)) (t : ℝ) :
+private instance (I : Ideal (NewtonGraded φ)) (t : ℝ) :
     FiniteDimensional k (quotLE φ I t) :=
   inferInstance
 
@@ -219,7 +214,7 @@ private theorem quotLE_eq_bot (I : Ideal (NewtonGraded φ)) {t : ℝ} (ht : t < 
 
 /-- Modulo the zero ideal, the image of `gr_{≤t}` has the dimension of the step `F_t` of the
 Newton filtration. -/
-private theorem finrank_quotLE_bot [Finite K] (t : ℝ) :
+private theorem finrank_quotLE_bot (t : ℝ) :
     finrank k (quotLE φ ⊥ t) = finrank k (newtonFiltration φ t) := by
   have hinj : Function.Injective
       (Ideal.Quotient.mkₐ k (⊥ : Ideal (NewtonGraded φ))).toLinearMap := fun x y h ↦ by
@@ -272,7 +267,7 @@ private theorem ofList_ne_top {rs : List (NewtonGraded φ)}
 
 /-- If the dimension of the image of `gr_{≤t}` in `gr / I` is constant for `t ≥ s`, then `gr_{≤s}`
 maps onto `gr / I`. -/
-private theorem quotLE_eq_top_of_forall_finrank_eq [Finite K] {I : Ideal (NewtonGraded φ)} {s : ℝ}
+private theorem quotLE_eq_top_of_forall_finrank_eq {I : Ideal (NewtonGraded φ)} {s : ℝ}
     (hs : ∀ t, s ≤ t → finrank k (quotLE φ I t) = finrank k (quotLE φ I s)) :
     quotLE φ I s = ⊤ := by
   refine eq_top_iff.2 fun y _ ↦ ?_

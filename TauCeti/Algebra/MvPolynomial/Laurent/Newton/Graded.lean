@@ -68,6 +68,7 @@ not a domain.
 
 ## Main results
 
+* `TauCeti.LaurentRing.NewtonGraded.basis_nsmul`: `x^{nm} = (x^m)^n`.
 * `TauCeti.LaurentRing.NewtonGraded.basis_mul` and `TauCeti.LaurentRing.NewtonGraded.basis_zero`:
   the multiplication table of the monomial basis, with unit `x^0`.
 * `TauCeti.LaurentRing.NewtonGraded.basis_repr_newtonSymbol`: the coordinates of a symbol.
@@ -216,6 +217,18 @@ theorem basis_mul (m m' : newtonConeMonoid φ) :
     simp [diag]
   rw [basis_eq_mk, basis_eq_mk, ← map_mul, single_mul_single, mul_one, mk_single_eq, one_smul]
   simp only [hadd, Subtype.coe_eta]
+
+/-- The powers of a monomial of the Newton graded ring are the monomials of the multiples of its
+exponent: the Newton height is additive on them. -/
+theorem basis_nsmul (n : ℕ) (m : newtonConeMonoid φ) : basis φ (n • m) = basis φ m ^ n := by
+  induction n with
+  | zero => rw [zero_nsmul, basis_zero, pow_zero]
+  | succ n ih =>
+    have h : ((n • m + m : newtonConeMonoid φ) : K →₀ ℤ) = (n + 1) • (m : K →₀ ℤ) := by
+      rw [← succ_nsmul, AddSubmonoidClass.coe_nsmul]
+    rw [pow_succ, ← ih, succ_nsmul, basis_mul, ite_eq_left]
+    rw [h, AddSubmonoidClass.coe_nsmul, gauge_newtonPolytope_nsmul, gauge_newtonPolytope_nsmul,
+      succ_nsmul]
 
 end NewtonGraded
 

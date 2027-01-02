@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.MvPolynomial.Laurent.Newton.Polytope
 public import Mathlib.Analysis.BoxIntegral.UnitPartition
 public import Mathlib.LinearAlgebra.Dimension.Free
+import Mathlib.Data.Finsupp.Interval
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Convex.Star
 import TauCeti.LinearAlgebra.Basis.IntSpan
@@ -16,11 +17,13 @@ import TauCeti.NumberTheory.GeometryOfNumbers.ResidueClassCount
 /-!
 # Counting the monomials of the Newton filtration
 
-Let `φ` be a Laurent polynomial in finitely many variables `K`, with Newton polytope
+Let `φ` be a Laurent polynomial in a set `K` of variables, possibly infinite, with Newton polytope
 `Δ = Δ(φ) ⊆ K → ℝ` (`TauCeti.LaurentRing.newtonPolytope`). The step `F_a` of the Newton
 filtration (`TauCeti.LaurentRing.newtonFiltration`) is spanned by the monomials `x^m` whose
 exponent lies in the cone over `Δ` with Newton height at most `a`, that is, for `a ≥ 0`, by the
-monomials whose exponent lies in the dilate `a • Δ`. This file counts them.
+monomials whose exponent lies in the dilate `a • Δ`; for `a < 0` it is zero. This file counts these
+monomials. The finiteness, rank and induction statements hold for every `K`, because only finitely
+many variables occur in `φ`; the volume and asymptotic statements are for finite `K`.
 
 * `F_a` is a free module on these monomials, of finite rank
   (`TauCeti.LaurentRing.finrank_newtonFiltration`): its rank is the number of lattice points in the
@@ -28,8 +31,8 @@ monomials whose exponent lies in the dilate `a • Δ`. This file counts them.
   (`TauCeti.LaurentRing.finrank_newtonFiltration_of_nonneg`).
 * As only finitely many exponents have height at most `a`, statements about the `F_a` can be
   proved by induction on the Newton height (`TauCeti.LaurentRing.newtonFiltration_induction`).
-* The number of lattice points of `a • Δ` is asymptotic to `vol(Δ) a^n`, with `n` the number of
-  variables and the volume normalised so that `ℤ^n` has covolume one
+* For finite `K`, the number of lattice points of `a • Δ` is asymptotic to `vol(Δ) a^n`, with `n`
+  the number of variables and the volume normalised so that `ℤ^n` has covolume one
   (`TauCeti.LaurentRing.tendsto_card_latticePoint_mem_smul_newtonPolytope_div_pow`). Hence the
   Hilbert function of the Newton filtration has leading coefficient `vol(Δ)`:
   `rank F_a / a^n → vol(Δ)` as `a → ∞`
@@ -83,20 +86,53 @@ theorem finite_setOf_latticePoint_mem [Finite K] {s : Set (K → ℝ)}
 variable [Semiring R]
 
 /-- Only finitely many exponents lie in the cone over the Newton polytope with Newton height at
-most `a`: they are lattice points of the bounded set `a • Δ(φ)`. -/
-theorem finite_setOf_mem_hull_newtonPolytope_and_gauge_le [Finite K] (φ : LaurentRing R K)
+most `a`: their coordinates are bounded by those of a multiple of the sum of the absolute values of
+the exponents of `φ`. There may be infinitely many variables. -/
+theorem finite_setOf_mem_hull_newtonPolytope_and_gauge_le (φ : LaurentRing R K)
     (a : ℝ) : {m : K →₀ ℤ | latticePoint m ∈ ConvexCone.hull ℝ (newtonPolytope φ) ∧
-      gauge (newtonPolytope φ) (latticePoint m) ≤ a}.Finite :=
-  have := Fintype.ofFinite K
-  (finite_setOf_latticePoint_mem ((isCompact_newtonPolytope φ).smul a).isBounded).subset
-    fun _ hm => ((mem_hull_newtonPolytope_and_gauge_le_iff φ).1 hm).2
+      gauge (newtonPolytope φ) (latticePoint m) ≤ a}.Finite := by
+  classical
+  let B : K →₀ ℤ := ∑ t ∈ φ.coeff.support, t.mapRange (|·|) abs_zero
+  have hB (i : K) : B i = ∑ t ∈ φ.coeff.support, |t i| := by simp [B]
+  have hbox : newtonPolytope φ ⊆ Set.Icc (-fun i ↦ (B i : ℝ)) fun i ↦ (B i : ℝ) := by
+    refine newtonPolytope_subset_of_convex (convex_Icc _ _) ?_ fun t ht ↦ ?_
+    · have h (i : K) : (0 : ℝ) ≤ B i := by
+        rw [hB]
+        exact_mod_cast Finset.sum_nonneg fun (t : K →₀ ℤ) _ ↦ abs_nonneg (t i)
+      exact ⟨fun i ↦ by simpa using h i, h⟩
+    · have h (i : K) : |t i| ≤ B i := by
+        rw [hB]
+        exact Finset.single_le_sum (f := fun t ↦ |t i|) (fun t _ ↦ abs_nonneg _) ht
+      refine ⟨fun i ↦ ?_, fun i ↦ ?_⟩
+      · simpa using (Int.cast_le (R := ℝ)).2 (abs_le.1 (h i)).1
+      · simpa using (Int.cast_le (R := ℝ)).2 (abs_le.1 (h i)).2
+  refine (Set.finite_Icc (-(⌈a⌉₊ • B)) (⌈a⌉₊ • B)).subset fun m hm ↦ ?_
+  obtain ⟨ha, x, hx, hxm⟩ := (mem_hull_newtonPolytope_and_gauge_le_iff φ).1 hm
+  have key (i : K) : |m i| ≤ ⌈a⌉₊ * B i := by
+    have hxi : |x i| ≤ B i := abs_le.2 ⟨(hbox hx).1 i, (hbox hx).2 i⟩
+    have hmi : (m i : ℝ) = a * x i := by
+      rw [← latticePoint_apply, ← hxm]
+      simp
+    have : (|m i| : ℝ) ≤ ⌈a⌉₊ * B i := by
+      rw [hmi, abs_mul, abs_of_nonneg ha]
+      exact mul_le_mul (Nat.le_ceil a) hxi (abs_nonneg _) (Nat.cast_nonneg _)
+    exact_mod_cast this
+  exact ⟨fun i ↦ by simpa using (abs_le.1 (key i)).1, fun i ↦ by simpa using (abs_le.1 (key i)).2⟩
 
-/-- **Induction on the Newton height.** For finitely many variables, a property of submodules that
-holds for `0`, and holds for `F_b` as soon as it holds for every `F_c` with `c < b`, holds for every
-`F_b`. This is well-founded because only finitely many exponents have height at most `b`: `F_b`
-equals `F_{b₀}` for the largest height `b₀ ≤ b` of an exponent in the cone, and every `F_c` with
-`c < b₀` misses the monomials of height `b₀`. -/
-theorem newtonFiltration_induction [Finite K] {φ : LaurentRing R K}
+/-- Only finitely many elements of the monoid `C_Δ ∩ ℤ^(K)` have Newton height at most `a`. -/
+theorem finite_setOf_newtonConeMonoid_gauge_le (φ : LaurentRing R K) (a : ℝ) :
+    {m : newtonConeMonoid φ |
+      gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) ≤ a}.Finite :=
+  ((finite_setOf_mem_hull_newtonPolytope_and_gauge_le φ a).preimage
+    Subtype.val_injective.injOn).subset fun m hm ↦ ⟨mem_newtonConeMonoid.1 m.property, hm⟩
+
+/-- **Induction on the Newton height.** A property of submodules that holds for `0`, and holds for
+`F_b` as soon as it holds for every `F_c` with `c < b`, holds for every `F_b`. This is well-founded
+because only finitely many exponents have height at most `b`. If `b < 0`, there are none, and
+`F_b = 0`. If `b ≥ 0`, then `F_b` equals `F_{b₀}` for the largest height `b₀ ≤ b` of an exponent in
+the cone, and every `F_c` with `c < b₀` misses the monomials of height `b₀`. There may be infinitely
+many variables. -/
+theorem newtonFiltration_induction {φ : LaurentRing R K}
     {P : Submodule R (LaurentRing R K) → Prop} (hbot : P ⊥)
     (hstep : ∀ b, (∀ c < b, P (newtonFiltration φ c)) → P (newtonFiltration φ b)) (b : ℝ) :
     P (newtonFiltration φ b) := by
@@ -190,19 +226,15 @@ instance newtonFiltration.free (φ : LaurentRing R K) (a : ℝ) :
   .of_equiv ((LinearEquiv.ofEq _ _ (newtonFiltration_def φ a)).trans
     (supportedEquivFinsupp (R := R) _)).symm
 
-/-- For finitely many variables, `F_a` is a finitely generated module: it is spanned by the
-monomials whose exponents are lattice points of the bounded set `a • Δ(φ)`. -/
-instance newtonFiltration.finite [Finite K] (φ : LaurentRing R K) (a : ℝ) :
+/-- `F_a` is a finitely generated module: for `a ≥ 0` it is spanned by the finitely many monomials
+whose exponents are lattice points of `a • Δ(φ)`, and for `a < 0` it is zero. -/
+instance newtonFiltration.finite (φ : LaurentRing R K) (a : ℝ) :
     Module.Finite R (newtonFiltration φ a) := by
   have := (finite_setOf_mem_hull_newtonPolytope_and_gauge_le φ a).to_subtype
   exact .equiv ((LinearEquiv.ofEq _ _ (newtonFiltration_def φ a)).trans
     (supportedEquivFinsupp (R := R) _)).symm
 
 variable [StrongRankCondition R]
-
-section Finite
-
-variable [Finite K]
 
 /-- The rank of `F_a` is the number of lattice points in the cone over the Newton polytope of
 Newton height at most `a`. -/
@@ -223,8 +255,6 @@ theorem finrank_newtonFiltration_of_nonneg (φ : LaurentRing R K) {a : ℝ} (ha 
   rw [finrank_newtonFiltration]
   congr! 3 with m
   rw [mem_hull_newtonPolytope_and_gauge_le_iff, and_iff_right ha]
-
-end Finite
 
 /-- The Hilbert function of the Newton filtration has leading coefficient the volume of the Newton
 polytope: `rank F_a / aⁿ → vol(Δ(φ))` as `a → ∞`, with `n` the number of variables and the volume
