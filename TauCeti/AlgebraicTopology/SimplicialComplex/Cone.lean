@@ -59,7 +59,7 @@ variable {α : Type*}
 
 /-- The cone on a pre-abstract simplicial complex, defined as its join with the full complex on
 the one-point type `PUnit`. -/
-public def cone (K : PreAbstractSimplicialComplex α) :
+@[expose] public def cone (K : PreAbstractSimplicialComplex α) :
     PreAbstractSimplicialComplex (α ⊕ PUnit) :=
   join K ⊤
 
