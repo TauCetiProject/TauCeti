@@ -49,6 +49,8 @@ function on `0 < re c`.
 
 ## Main results
 
+* `TauCeti.integrableOn_cpow_mul_exp_neg_mul_div_one_sub_exp_neg`: the Gamma integral of the Hurwitz
+  series converges absolutely on `1 < re s`, `0 < re c`.
 * `TauCeti.complexHurwitzZeta_eq_complexHurwitzSeries`: it agrees with the Hurwitz series on
   `1 < re s`, `0 < re c`.
 * `TauCeti.analyticOnNhd_complexHurwitzZeta`: it is jointly analytic in `(s, c)` on `s ≠ 1`,
@@ -366,14 +368,25 @@ private theorem gammaIntegrand_eq_headIntegrand_zero (p : ℂ × ℂ) {t : ℝ} 
   rw [gammaIntegrand, headIntegrand, hurwitzKernelRemainder_zero, hurwitzKernel_of_ne_zero _ hne,
     ← mul_assoc, show p.1 - 1 = p.1 - 2 + 1 by ring, cpow_add _ _ hne, cpow_one]
 
+/-- On `1 < re s`, `0 < re c`, the integrand `t ^ (s - 1) e^{-ct} / (1 - e^{-t})` of the Gamma
+integral of the Hurwitz series (`TauCeti.complexHurwitzSeries_eq_integral`) is integrable on
+`(0, ∞)`. -/
+theorem integrableOn_cpow_mul_exp_neg_mul_div_one_sub_exp_neg {s c : ℂ} (hs : 1 < s.re)
+    (hc : 0 < c.re) :
+    IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (s - 1) * (exp (-(c * t)) / (1 - exp (-t)))) (Ioi 0) := by
+  have h0 : IntegrableOn (gammaIntegrand (s, c)) (Ioc 0 1) :=
+    (integrableOn_headIntegrand 0 (p := (s, c)) (by simpa using hs)).congr_fun
+      (fun t ht ↦ (gammaIntegrand_eq_headIntegrand_zero _ ht.1).symm) measurableSet_Ioc
+  rw [← Ioc_union_Ioi_eq_Ioi zero_le_one]
+  exact h0.union (integrableOn_gammaIntegrand hc)
+
 /-- On `1 < re s`, `0 < re c`, splitting the Gamma integral at `t = 1` and subtracting the
 constant term `b₀(c) = 1` of the kernel gives `ζ_H(s, c) = H_0(s, c)`. -/
 private theorem complexHurwitzSeries_eq_regular_zero {s c : ℂ} (hs : 1 < s.re) (hc : 0 < c.re) :
     complexHurwitzSeries s c = regular 0 (s, c) + (Gamma s)⁻¹ / (s - 1) := by
   have hs' : 1 - ((0 : ℕ) : ℝ) < (s, c).1.re := by simpa using hs
   have h0 : IntegrableOn (gammaIntegrand (s, c)) (Ioc 0 1) :=
-    (integrableOn_headIntegrand 0 hs').congr_fun
-      (fun t ht ↦ (gammaIntegrand_eq_headIntegrand_zero _ ht.1).symm) measurableSet_Ioc
+    (integrableOn_cpow_mul_exp_neg_mul_div_one_sub_exp_neg hs hc).mono_set Ioc_subset_Ioi_self
   have hsplit : ∫ t in Ioi (0 : ℝ), gammaIntegrand (s, c) t =
       headIntegral 0 (s, c) + tailIntegral (s, c) := by
     rw [← Ioc_union_Ioi_eq_Ioi zero_le_one,
