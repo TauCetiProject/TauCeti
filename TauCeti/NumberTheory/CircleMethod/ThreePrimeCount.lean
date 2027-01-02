@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.CircleMethod.PrimeExpSum
+import TauCeti.Algebra.BigOperators.NatAntidiagonal
 
 /-!
 # Representations as a sum of three primes and their integral representation
@@ -64,15 +65,8 @@ theorem threePrimeWeight_def (N : ℕ) :
 theorem threePrimeWeight_eq_sum_sum (N : ℕ) :
     threePrimeWeight N = ∑ n₁ ∈ Icc 1 N, ∑ n₂ ∈ Icc 1 N,
       if n₁ + n₂ < N then Λ n₁ * Λ n₂ * Λ (N - n₁ - n₂) else 0 := by
-  rw [threePrimeWeight_def, sum_filter, sum_product]
-  refine sum_congr rfl fun n₁ _ ↦ ?_
-  rw [sum_product]
-  refine sum_congr rfl fun n₂ _ ↦ ?_
-  -- The only admissible third summand is `n₃ = N - n₁ - n₂`, which is positive exactly when
-  -- `n₁ + n₂ < N`.
-  have hcond (n₃ : ℕ) : n₁ + n₂ + n₃ = N ↔ n₃ = N - n₁ - n₂ ∧ n₁ + n₂ ≤ N := by omega
-  simp_rw [hcond, ite_and, sum_ite_eq', mem_Icc]
-  split_ifs <;> first | rfl | omega
+  simp only [threePrimeWeight_def, sum_filter, sum_product, Finset.Nat.sum_Icc_ite_add_eq,
+    Nat.sub_sub]
 
 /-- `r(N)` is nonnegative, since `Λ` is. -/
 theorem threePrimeWeight_nonneg (N : ℕ) : 0 ≤ threePrimeWeight N :=

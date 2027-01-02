@@ -12,6 +12,7 @@ public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.BigOperators.NatAntidiagonal
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import TauCeti.Algebra.BigOperators.NatAntidiagonal
 
 /-!
 # Pairs and triples of natural numbers with bounded or prescribed sum
@@ -60,15 +61,7 @@ theorem two_mul_card_biUnion_range_antidiagonal (m : ℕ) :
 theorem card_filter_Icc_triple (N : ℕ) :
     #{x ∈ Icc 1 N ×ˢ Icc 1 N ×ˢ Icc 1 N | x.1 + x.2.1 + x.2.2 = N} = (N - 1).choose 2 := by
   have hc (a b : ℕ) : #{c ∈ Icc 1 N | a + b + c = N} = if a + b < N then 1 else 0 := by
-    split_ifs with h
-    · rw [Finset.card_eq_one]
-      refine ⟨N - (a + b), ?_⟩
-      ext c
-      simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_singleton]
-      omega
-    · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-      simp only [Finset.mem_Icc]
-      omega
+    rw [Finset.card_filter, sum_Icc_ite_add_eq N (a + b) fun _ ↦ 1]
   have hb (a : ℕ) : #{b ∈ Icc 1 N | a + b < N} = N - 1 - a := by
     have : ({b ∈ Icc 1 N | a + b < N} : Finset ℕ) = Ico 1 (N - a) := by
       ext b

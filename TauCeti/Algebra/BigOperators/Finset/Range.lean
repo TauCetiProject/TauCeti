@@ -103,6 +103,8 @@ products of the coefficients, as for Catalan numbers and hypergeometric terms.
   into the pairs of indices `i` and `2 * k - i` with `i < k`, and the middle index `k`.
 * `Finset.prod_range_ite_lt`, `Finset.sum_range_ite_lt`: a product or sum over `range n` whose
   factors past `x ≤ n` are replaced by `1` or `0` is the product or sum over `range x`.
+* `Finset.prod_ite_add_eq`, `Finset.sum_ite_add_eq`: over any `s : Finset ℕ`, the factors or
+  terms supported on `a + c = N` collapse to the one at `c = N - a`.
 * `Finset.prod_range_ite_add_eq`, `Finset.sum_range_ite_add_eq`: a product or sum over `r ≤ n`
   supported on `r + d = k` is the factor or term at `r = k - d`, if those beyond `n` are trivial.
 * `Finset.prod_range_eq_mul_prod_range_succ`, `Finset.sum_range_eq_add_sum_range_succ`: shift
@@ -293,6 +295,17 @@ theorem prod_range_ite_lt {M : Type*} [CommMonoid M] (f : ℕ → M) {x n : ℕ}
   simp only [mem_filter, mem_range]
   omega
 
+/-- A product over `c ∈ s` of factors supported on `a + c = N` is the factor at `c = N - a`,
+present exactly when `a ≤ N` and `N - a ∈ s`. -/
+@[to_additive /-- A sum over `c ∈ s` of terms supported on `a + c = N` is the term at `c = N - a`,
+present exactly when `a ≤ N` and `N - a ∈ s`. -/]
+theorem prod_ite_add_eq {M : Type*} [CommMonoid M] (s : Finset ℕ) (a N : ℕ) (g : ℕ → M) :
+    ∏ c ∈ s, (if a + c = N then g c else 1) = if a ≤ N ∧ N - a ∈ s then g (N - a) else 1 := by
+  by_cases h : a ≤ N
+  · simp_rw [show ∀ c, (a + c = N) ↔ (N - a = c) by omega, prod_ite_eq, h, true_and]
+  · rw [ite_eq_right fun h' => h h'.1]
+    exact prod_eq_one fun c _ => ite_eq_right (by omega)
+
 /-- A product over `r ≤ n` of factors supported on `r + d = k` picks out the factor at `r = k - d`,
 provided the factors are `1` beyond `n`. -/
 @[to_additive /-- A sum over `r ≤ n` of terms supported on `r + d = k` picks out the term at
@@ -300,12 +313,11 @@ provided the factors are `1` beyond `n`. -/
 theorem prod_range_ite_add_eq {M : Type*} [CommMonoid M] (n d k : ℕ) (f : ℕ → M)
     (hf : ∀ t, n < t → f t = 1) :
     ∏ r ∈ range (n + 1), (if k = r + d then f r else 1) = if d ≤ k then f (k - d) else 1 := by
-  split_ifs with hdk
-  · simp_rw [show ∀ r, (k = r + d) ↔ (k - d = r) by omega, prod_ite_eq, mem_range]
-    split_ifs with h
-    · rfl
-    · exact (hf _ (by omega)).symm
-  · exact prod_eq_one fun r _ => ite_eq_right_iff.mpr fun h => absurd h (by omega)
+  simp_rw [show ∀ r, (k = r + d) ↔ (d + r = k) by omega, prod_ite_add_eq, mem_range, ite_and]
+  split_ifs with hdk h
+  · rfl
+  · exact (hf _ (by omega)).symm
+  · rfl
 
 /-- Shifting the index of a product over `range n` whose factor at the top index `n` is `1`. -/
 @[to_additive /-- Shifting the index of a sum over `range n` whose term at the top index `n`

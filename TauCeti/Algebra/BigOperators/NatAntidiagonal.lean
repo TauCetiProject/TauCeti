@@ -67,6 +67,8 @@ Poincaré series of a sum of shifted pieces tensored with a fixed space.
   `a + b + c = n`.
 * `Finset.Nat.prod_antidiagonal_prod_antidiagonal_fst_swap`: commutativity of the last two indices
   of a product over the triples `(a + b) + c = n`.
+* `Finset.Nat.sum_Icc_ite_add_eq`: the sum over `c ∈ [1, N]` of the terms with `a + c = N`
+  as the term at `c = N - a`.
 * `Finset.Nat.prod_Ioo_eq_prod_antidiagonal`: a product over `a < k < b` of terms in `k - a` and
   `b - k` as a product over an antidiagonal.
 * `Finset.Nat.sum_antidiagonal_mul`: a sum over `i + j = n k` supported on `n ∣ i` as a sum over
@@ -151,6 +153,13 @@ theorem prod_antidiagonal_prod_antidiagonal_fst_swap [CommMonoid M] (n : ℕ) (f
   rw [prod_antidiagonal_prod_antidiagonal_fst n f,
     prod_antidiagonal_prod_antidiagonal_fst n fun a b c ↦ f a c b]
   exact (prod_antidiagonal_prod_antidiagonal_swap n f).symm
+
+/-- Summing over the positive integers `c ≤ N` with `a + c = N` leaves the term at `c = N - a`,
+which is present exactly when `a < N`. -/
+theorem sum_Icc_ite_add_eq [AddCommMonoid M] (N a : ℕ) (g : ℕ → M) :
+    ∑ c ∈ Icc 1 N, (if a + c = N then g c else 0) = if a < N then g (N - a) else 0 := by
+  rw [sum_ite_add_eq]
+  exact if_congr (by rw [mem_Icc]; omega) rfl rfl
 
 /-- A product over the integers strictly between `a` and `b = a + m + 2`, of terms depending on the
 distances to `a` and to `b`, is a product over `i + j = m`, the distances being `i + 1` and
