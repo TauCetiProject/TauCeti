@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import TauCeti.Analysis.Calculus.FDeriv.EuclideanMatrix
 public import TauCeti.MeasureTheory.Function.AreaFormula.Multiplicity
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Calculus.ContDiff.IsOpen
+import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Zeros
 import TauCeti.Topology.Algebra.Module.FiniteDimension.CompactNhds
 

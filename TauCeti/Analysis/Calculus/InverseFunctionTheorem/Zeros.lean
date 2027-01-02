@@ -8,12 +8,14 @@ module
 public import Mathlib.Data.Set.Card
 public import Mathlib.Topology.UniformSpace.HeineCantor
 public import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Basic
-public import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Family
+public import TauCeti.Analysis.Calculus.ContDiff.TendstoAt
 public import TauCeti.Topology.Compactness.Compact
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 import TauCeti.Data.Set.Card
 import TauCeti.Data.Set.Pairwise
 import TauCeti.Logic.Equiv.Set
+import TauCeti.Topology.ContinuousOn.JointLimit
 
 /-!
 # Persistence and count of nondegenerate zeros
@@ -56,16 +58,17 @@ the compact remainder of `K`, so a uniformly close `g` has no zeros there.
 
 ## Converging families
 
-A solution `x₀` of `Φ₀ x = y` for a `C¹` map `Φ₀ : E → F` is *nondegenerate* when the derivative
+A solution `x₀` of `Φ₀ x = y` for a map `Φ₀ : E → F` is *nondegenerate* when the derivative
 `D Φ₀ (x₀)` is invertible; the main case is a nondegenerate zero, `y = 0`. Nondegenerate solutions
 are stable: if `Φ i → Φ₀` in `C¹` along a filter `l`, every map `Φ i` close enough to the limit
 has exactly one solution of `Φ i x = y` near `x₀`, this solution is again nondegenerate, and it
 converges to `x₀` along `l`
-(`TauCeti.exists_tendsto_inter_preimage_singleton_eq_singleton_of_tendstoContDiffAt`). This is the
-inverse function theorem for converging families
-(`TauCeti.exists_openPartialHomeomorph_tendstoContDiffAt_symm`) applied at the value `y`: the maps
-`Φ i` restrict to partial homeomorphisms with one common source around `x₀` whose targets all
-contain one neighbourhood of `y`, and their inverses converge.
+(`TauCeti.exists_tendsto_inter_preimage_singleton_eq_singleton_of_tendstoContDiffAt`). On one fixed
+ball around `x₀` all these maps approximate the linear map `D Φ₀ (x₀)` with the same small constant,
+so the quantitative inverse function theorem
+`ApproximatesLinearOn.exists_eq_zero_of_two_mul_norm_le` applies to each `Φ i - y`. Only convergence
+in `C¹` at `x₀` is used: the maps need not be `C¹`, since a map with invertible derivative at a
+point is differentiable there.
 
 On a compact set `K` whose solutions of `Φ₀ x = y` are all nondegenerate and lie in the interior of
 `K`, these solutions are moreover isolated, hence finitely many
@@ -119,6 +122,9 @@ on a single compact set.
   compact set persist as a whole.
 * `TauCeti.eventually_ncard_inter_preimage_singleton_eq_of_tendstoContDiffAt`: the number of
   solutions in a compact set is eventually constant.
+* `TauCeti.exists_tendsto_encard_Ioo_inter_preimage_singleton_eq_of_tendstoContDiffAt`: for real
+  functions on the line, the `k`th solution after a point `a` converges to the `k`th solution of
+  the limit equation after `a`.
 
 ## References
 
@@ -345,7 +351,7 @@ end SmallPerturbations
 
 section ConvergingFamilies
 
-open Set Filter Topology
+open Set Filter Metric Topology
 
 namespace TauCeti
 
@@ -354,87 +360,114 @@ variable {𝕜 : Type*} [RCLike 𝕜]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   {ι : Type*} {l : Filter ι} {Φ : ι → E → F} {Φ₀ : E → F} {s K : Set E} {y : F}
 
-/-- **Persistence of a nondegenerate solution.** Let `Φ i → Φ₀` in `C¹` at every point of an open
-set `s`, with the maps `Φ i` eventually `C¹` on `s`, and let `x₀ ∈ s` be a solution of
-`Φ₀ x₀ = y` at which `D Φ₀ (x₀)` is invertible. Then there is an open neighbourhood `U ⊆ s` of `x₀`
-in which `x₀` is the only solution of `Φ₀ x = y`, and points `z i` converging to `x₀` along `l`
-such that eventually along `l` the point `z i` is the only solution of `Φ i x = y` in `U`, and
-`D Φ i (z i)` is invertible. -/
+/-- **Persistence of a nondegenerate solution.** Let `Φ₀ x₀ = y` with `D Φ₀ (x₀)` invertible, and
+let `Φ i → Φ₀` in `C¹` at `x₀`. Then every neighbourhood `s` of `x₀` contains an open neighbourhood
+`U` of `x₀` in which `x₀` is the only solution of `Φ₀ x = y`, and there are points `z i` converging
+to `x₀` along `l` such that eventually along `l` the point `z i` is the only solution of `Φ i x = y`
+in `U`, and `D Φ i (z i)` is invertible. -/
 theorem exists_tendsto_inter_preimage_singleton_eq_singleton_of_tendstoContDiffAt {x₀ : E}
-    (hs : IsOpen s) (hx₀ : x₀ ∈ s) (hΦ : ∀ᶠ i in l, ContDiffOn 𝕜 1 (Φ i) s)
-    (hΦ₀ : ContDiffOn 𝕜 1 Φ₀ s) (hconv : ∀ x ∈ s, TendstoContDiffAt 𝕜 1 Φ Φ₀ l x)
-    (hy : Φ₀ x₀ = y) (hinv : (fderiv 𝕜 Φ₀ x₀).IsInvertible) :
+    (hs : s ∈ 𝓝 x₀) (hconv : TendstoContDiffAt 𝕜 1 Φ Φ₀ l x₀) (hy : Φ₀ x₀ = y)
+    (hinv : (fderiv 𝕜 Φ₀ x₀).IsInvertible) :
     ∃ U, IsOpen U ∧ x₀ ∈ U ∧ U ⊆ s ∧ U ∩ Φ₀ ⁻¹' {y} = {x₀} ∧
       ∃ z : ι → E, Tendsto z l (𝓝 x₀) ∧
         ∀ᶠ i in l, U ∩ Φ i ⁻¹' {y} = {z i} ∧ (fderiv 𝕜 (Φ i) (z i)).IsInvertible := by
-  obtain ⟨e₀, e, T, -, hT, he₀, hx₀e, hes, hTe, -, hev, hsymm⟩ :=
-    exists_openPartialHomeomorph_tendstoContDiffAt_symm hs hx₀ le_rfl hΦ hΦ₀ hconv hinv
-  rw [hy] at hT
-  have hsymm₀ : e₀.symm y = x₀ := by rw [← hy, ← he₀, e₀.left_inv hx₀e]
-  refine ⟨e₀.source, e₀.open_source, hx₀e, hes, ?_, fun i ↦ (e i).symm y, ?_, ?_⟩
-  · -- `Φ₀ = e₀` is injective on its source.
-    refine eq_singleton_iff_unique_mem.2 ⟨⟨hx₀e, hy⟩, fun x ⟨hx, hxy⟩ ↦ ?_⟩
-    refine e₀.injOn hx hx₀e ?_
-    simp only [he₀, mem_preimage, mem_singleton_iff] at hxy ⊢
-    rw [hxy, hy]
-  · -- The inverses converge continuously at `y`.
-    have h := (hsymm y hT).tendsto.comp (tendsto_id.prodMk (tendsto_const_nhds (x := y)))
-    rwa [hsymm₀] at h
-  · filter_upwards [hev, hΦ] with i ⟨hei, hsrc, hT', hsymmc⟩ hΦi
-    have hyT : y ∈ (e i).target := hT' hT
-    have hz : (e i).symm y ∈ (e i).source := (e i).map_target hyT
-    have hzU : (e i).symm y ∈ e₀.source := hsrc ▸ hz
-    have hΦz : Φ i ((e i).symm y) = y := by rw [← hei, (e i).right_inv hyT]
-    refine ⟨eq_singleton_iff_unique_mem.2 ⟨⟨hzU, hΦz⟩, fun x ⟨hx, hxy⟩ ↦ ?_⟩, ?_⟩
-    · -- `Φ i = e i` is injective on the common source.
-      refine (e i).injOn (hsrc ▸ hx) hz ?_
-      simp only [hei, mem_preimage, mem_singleton_iff] at hxy ⊢
-      rw [hxy, hΦz]
-    · -- The inverse of `e i` is differentiable at `y`, so the derivative at `z i` is invertible.
-      have hd : DifferentiableAt 𝕜 (e i) ((e i).symm y) := by
-        rw [hei]
-        exact (hΦi.contDiffAt (hs.mem_nhds (hes hzU))).differentiableAt one_ne_zero
-      have hds : DifferentiableAt 𝕜 (e i).symm (e i ((e i).symm y)) := by
-        rw [(e i).right_inv hyT]
-        exact (hsymmc.contDiffAt ((e i).open_target.mem_nhds hyT)).differentiableAt one_ne_zero
-      simpa only [hei] using (e i).isInvertible_fderiv hz hd hds
+  obtain ⟨L, hL⟩ := id hinv
+  -- `C` bounds the inverse of `L = D Φ₀ (x₀)` and is positive even on the zero space.
+  set C : ℝ := ‖(L.symm : F →L[𝕜] E)‖ + 1
+  have hC : 0 < C := by positivity
+  have hκ : 0 < (2 * C)⁻¹ := inv_pos.2 (mul_pos two_pos hC)
+  -- Near `(l, x₀)` the derivative of `Φ i` is invertible and `(2 C)⁻¹`-close to `L`.
+  obtain ⟨P, hP, Q, hQ, hPQ⟩ := eventually_prod_iff.1 <|
+    (hconv.tendsto_fderiv le_rfl).eventually
+      (hinv.eventually_nhds.and (closedBall_mem_nhds _ hκ))
+  have hne : ∀ᶠ x in 𝓝 x₀, Φ₀ x = y → x = x₀ := by
+    have hd := (differentiableAt_of_isInvertible_fderiv hinv).hasFDerivAt
+    rw [← hL] at hd
+    exact (eventually_nhdsWithin_iff.1 (hd.eventually_ne ⟨_, L.antilipschitzWith⟩)).mono
+      fun x hx hxy ↦ not_not.1 fun h ↦ hx h hxy
+  obtain ⟨r, hr, hrs⟩ := nhds_basis_closedBall.mem_iff.1 (inter_mem (inter_mem hs hQ) hne)
+  have hΦx₀ : Tendsto (fun i ↦ 2 * C * ‖Φ i x₀ - y‖) l (𝓝 0) := by
+    simpa [hy] using ((hconv.tendsto_apply.sub_const y).norm).const_mul (2 * C)
+  -- So `Φ i x = y` has at most one solution in the ball of radius `r`, and one close to `x₀`.
+  have hex : ∀ᶠ i in l, ∃ a ∈ closedBall x₀ (2 * C * ‖Φ i x₀ - y‖), Φ i a = y ∧
+      ∀ x ∈ closedBall x₀ r, Φ i x = y → x = a := by
+    filter_upwards [hP, hΦx₀.eventually_lt_const hr] with i hi hir
+    have happ : ApproximatesLinearOn (fun x ↦ Φ i x - y) (L : E →L[𝕜] F) (closedBall x₀ r)
+        ⟨(2 * C)⁻¹, hκ.le⟩ := by
+      let : NormedSpace ℝ E := NormedSpace.restrictScalars ℝ 𝕜 E
+      refine (convex_closedBall x₀ r).approximatesLinearOn_of_nnnorm_fderiv_sub_le
+        (fun x hx ↦ (differentiableAt_of_isInvertible_fderiv
+          (hPQ hi (hrs hx).1.2).1).sub_const y) fun x hx ↦ ?_
+      rw [fderiv_sub_const, hL]
+      exact mem_closedBall_iff_norm.1 (hPQ hi (hrs hx).1.2).2
+    simpa only [sub_eq_zero] using happ.exists_eq_zero_of_two_mul_norm_le
+      (le_add_of_nonneg_right zero_le_one) (mul_inv_cancel₀ (by positivity)).le hir.le
+  obtain ⟨S, hS, hex⟩ := eventually_iff_exists_mem.1 hex
+  choose! z hz using hex
+  refine ⟨ball x₀ r, isOpen_ball, mem_ball_self hr,
+    fun x hx ↦ (hrs (ball_subset_closedBall hx)).1.1,
+    eq_singleton_iff_unique_mem.2 ⟨⟨mem_ball_self hr, hy⟩, fun x hx ↦
+      (hrs (ball_subset_closedBall hx.1)).2 hx.2⟩, z, ?_, ?_⟩
+  · exact tendsto_iff_dist_tendsto_zero.2 (squeeze_zero' (.of_forall fun _ ↦ dist_nonneg)
+      (mem_of_superset hS fun i hi ↦ mem_closedBall.1 (hz i hi).1) hΦx₀)
+  · filter_upwards [hS, hP, hΦx₀.eventually_lt_const hr] with i hi hPi hir
+    obtain ⟨hzi, hzy, huniq⟩ := hz i hi
+    have hzr : z i ∈ ball x₀ r := closedBall_subset_ball hir hzi
+    exact ⟨eq_singleton_iff_unique_mem.2 ⟨⟨hzr, hzy⟩, fun x hx ↦
+      huniq x (ball_subset_closedBall hx.1) hx.2⟩,
+      (hPQ hPi (hrs (ball_subset_closedBall hzr)).1.2).1⟩
 
-/-- **Persistence of the solutions in a compact set.** Let `Φ i → Φ₀` in `C¹` at every point of an
-open set `s`, with the maps `Φ i` eventually `C¹` on `s`, and let `K ⊆ s` be compact. Suppose that
-every solution of `Φ₀ x = y` in `K` lies in the interior of `K` and is nondegenerate. Then there are
-points `z i x`, converging to `x` along `l` for every solution `x` of `Φ₀ x = y` in `K`, such that
-eventually along `l` the map `x ↦ z i x` is a bijection from the solutions of `Φ₀ x = y` in `K`
-onto the solutions of `Φ i x = y` in `K`, and `D Φ i` is invertible at each of the latter. -/
-theorem exists_tendsto_bijOn_inter_preimage_singleton_of_tendstoContDiffAt (hs : IsOpen s)
-    (hK : IsCompact K) (hKs : K ⊆ s) (hΦ : ∀ᶠ i in l, ContDiffOn 𝕜 1 (Φ i) s)
-    (hΦ₀ : ContDiffOn 𝕜 1 Φ₀ s) (hconv : ∀ x ∈ s, TendstoContDiffAt 𝕜 1 Φ Φ₀ l x)
+omit [CompleteSpace E] in
+/-- The persistence of a nondegenerate solution in the interior of a compact set `K`: there `E` need
+not be assumed complete, as it is locally compact. -/
+private theorem exists_tendsto_inter_preimage_eq_of_isCompact {W : Set E} {x : E}
+    (hK : IsCompact K) (hx : x ∈ interior K) (hW : IsOpen W) (hxW : x ∈ W)
+    (hconv : TendstoContDiffAt 𝕜 1 Φ Φ₀ l x) (hy : Φ₀ x = y)
+    (hinv : (fderiv 𝕜 Φ₀ x).IsInvertible) :
+    ∃ U, IsOpen U ∧ x ∈ U ∧ U ⊆ interior K ∩ W ∧ U ∩ Φ₀ ⁻¹' {y} = {x} ∧
+      ∃ w : ι → E, Tendsto w l (𝓝 x) ∧
+        ∀ᶠ i in l, U ∩ Φ i ⁻¹' {y} = {w i} ∧ (fderiv 𝕜 (Φ i) (w i)).IsInvertible := by
+  have := hK.locallyCompactSpace_of_mem_nhds_of_addGroup (mem_interior_iff_mem_nhds.1 hx)
+  have := IsRightUniformAddGroup.completeSpace_of_weaklyLocallyCompactSpace E
+  exact exists_tendsto_inter_preimage_singleton_eq_singleton_of_tendstoContDiffAt
+    ((isOpen_interior.inter hW).mem_nhds ⟨hx, hxW⟩) hconv hy hinv
+
+omit [CompleteSpace E] in
+/-- **Persistence of the solutions in a compact set.** Let `Φ i → Φ₀` in `C¹` at every point of a
+compact set `K`. Suppose that every solution of `Φ₀ x = y` in `K` lies in the interior of `K` and is
+nondegenerate. Then there are points `z i x`, converging to `x` along `l` for every solution `x` of
+`Φ₀ x = y` in `K`, such that eventually along `l` the map `x ↦ z i x` is a bijection from the
+solutions of `Φ₀ x = y` in `K` onto the solutions of `Φ i x = y` in `K`, and `D Φ i` is invertible
+at each of the latter. -/
+theorem exists_tendsto_bijOn_inter_preimage_singleton_of_tendstoContDiffAt (hK : IsCompact K)
+    (hconv : ∀ x ∈ K, TendstoContDiffAt 𝕜 1 Φ Φ₀ l x)
     (hint : K ∩ Φ₀ ⁻¹' {y} ⊆ interior K)
     (hinv : ∀ x ∈ K ∩ Φ₀ ⁻¹' {y}, (fderiv 𝕜 Φ₀ x).IsInvertible) :
     ∃ z : ι → E → E, (∀ x ∈ K ∩ Φ₀ ⁻¹' {y}, Tendsto (fun i ↦ z i x) l (𝓝 x)) ∧
       ∀ᶠ i in l, BijOn (z i) (K ∩ Φ₀ ⁻¹' {y}) (K ∩ Φ i ⁻¹' {y}) ∧
         ∀ x ∈ K ∩ Φ i ⁻¹' {y}, (fderiv 𝕜 (Φ i) x).IsInvertible := by
+  obtain rfl | hl := l.eq_or_neBot
+  · exact ⟨fun _ x ↦ x, fun _ _ ↦ tendsto_bot, eventually_bot⟩
   set Z := K ∩ Φ₀ ⁻¹' {y}
+  -- The limit is continuous on `K`, as a limit of values that converge jointly.
   have hZfin : Z.Finite := hK.finite_inter_preimage_of_isInvertible_fderiv
-    (hΦ₀.continuousOn.mono hKs) hinv
+    (continuousOn_of_tendsto_prod fun x hx ↦
+      (hconv x hx).tendsto.mono_left (prod_mono_right l nhdsWithin_le_nhds)) hinv
   -- Disjoint open neighbourhoods `V x` of the finitely many solutions for `Φ₀`.
   obtain ⟨V, hV, hVdisj⟩ := hZfin.t2_separation
   -- Around each solution, it persists uniquely in a neighbourhood `U x ⊆ V x ∩ interior K`.
-  have hloc : ∀ x ∈ Z, ∃ U, IsOpen U ∧ x ∈ U ∧ U ⊆ s ∩ interior K ∩ V x ∧
+  have hloc : ∀ x ∈ Z, ∃ U, IsOpen U ∧ x ∈ U ∧ U ⊆ interior K ∩ V x ∧
       ∃ w : ι → E, Tendsto w l (𝓝 x) ∧
         ∀ᶠ i in l, U ∩ Φ i ⁻¹' {y} = {w i} ∧ (fderiv 𝕜 (Φ i) (w i)).IsInvertible := by
     intro x hx
-    have hs' : IsOpen (s ∩ interior K ∩ V x) := (hs.inter isOpen_interior).inter (hV x).2
-    have hxs' : x ∈ s ∩ interior K ∩ V x := ⟨⟨hKs hx.1, hint hx⟩, (hV x).1⟩
-    obtain ⟨U, hU, hxU, hUs, -, w, hw, hev⟩ :=
-      exists_tendsto_inter_preimage_singleton_eq_singleton_of_tendstoContDiffAt hs' hxs'
-        (hΦ.mono fun i hi ↦ hi.mono fun y hy ↦ hy.1.1) (hΦ₀.mono fun y hy ↦ hy.1.1)
-        (fun y hy ↦ hconv y hy.1.1) hx.2 (hinv x hx)
+    obtain ⟨U, hU, hxU, hUs, -, w, hw, hev⟩ := exists_tendsto_inter_preimage_eq_of_isCompact hK
+      (hint hx) (hV x).2 (hV x).1 (hconv x hx.1) hx.2 (hinv x hx)
     exact ⟨U, hU, hxU, hUs, w, hw, hev⟩
   choose! U hU hxU hUs w hw hev using hloc
   -- Off the neighbourhoods `U x`, the maps `Φ i` eventually do not take the value `y` on `K`.
   have haway : ∀ᶠ i in l, ∀ a ∈ K \ ⋃ x ∈ Z, U x, Φ i a ∈ ({y}ᶜ : Set F) :=
     (hK.diff (isOpen_biUnion fun x hx ↦ hU x hx)).eventually_forall_mem_of_tendsto_prod_nhds
-      isOpen_compl_singleton (fun a ha ↦ (hconv a (hKs ha.1)).tendsto)
+      isOpen_compl_singleton (fun a ha ↦ (hconv a ha.1).tendsto)
       fun a ha hay ↦ ha.2 (mem_biUnion ⟨ha.1, hay⟩ (hxU a ⟨ha.1, hay⟩))
   refine ⟨fun i x ↦ w x i, fun x hx ↦ hw x hx, ?_⟩
   filter_upwards [haway, (hZfin.eventually_all (p := fun x i ↦ U x ∩ Φ i ⁻¹' {y} = {w x i} ∧
@@ -450,7 +483,7 @@ theorem exists_tendsto_bijOn_inter_preimage_singleton_of_tendstoContDiffAt (hs :
   -- The sets `U x` are disjoint, since `U x ⊆ V x`, and cover the solutions of `Φ i x = y` in `K`.
   have hbij : BijOn (fun x ↦ w x i) Z (K ∩ Φ i ⁻¹' {y}) :=
     PairwiseDisjoint.bijOn (hVdisj.mono_on fun x hx ↦ (hUs x hx).trans inter_subset_right)
-      (fun x hx ↦ ⟨interior_subset (hUs x hx (hmem x hx).1).1.2, (hmem x hx).2⟩)
+      (fun x hx ↦ ⟨interior_subset (hUs x hx (hmem x hx).1).1, (hmem x hx).2⟩)
       (fun x hx ↦ (hmem x hx).1) huniq fun a ha ↦ by
         by_contra h
         exact hi a ⟨ha.1, fun haU ↦ h (by simpa only [mem_iUnion, exists_prop] using haU)⟩ ha.2
@@ -458,19 +491,65 @@ theorem exists_tendsto_bijOn_inter_preimage_singleton_of_tendstoContDiffAt (hs :
   obtain ⟨x, hx, rfl⟩ := hbij.surjOn hy'
   exact (hall x hx).2
 
+omit [CompleteSpace E] in
 /-- **The number of solutions in a compact set is eventually constant.** Under the hypotheses of
 `TauCeti.exists_tendsto_bijOn_inter_preimage_singleton_of_tendstoContDiffAt`, eventually along `l`
 the equation `Φ i x = y` has as many solutions in `K` as `Φ₀ x = y`. -/
-theorem eventually_ncard_inter_preimage_singleton_eq_of_tendstoContDiffAt (hs : IsOpen s)
-    (hK : IsCompact K) (hKs : K ⊆ s) (hΦ : ∀ᶠ i in l, ContDiffOn 𝕜 1 (Φ i) s)
-    (hΦ₀ : ContDiffOn 𝕜 1 Φ₀ s) (hconv : ∀ x ∈ s, TendstoContDiffAt 𝕜 1 Φ Φ₀ l x)
+theorem eventually_ncard_inter_preimage_singleton_eq_of_tendstoContDiffAt (hK : IsCompact K)
+    (hconv : ∀ x ∈ K, TendstoContDiffAt 𝕜 1 Φ Φ₀ l x)
     (hint : K ∩ Φ₀ ⁻¹' {y} ⊆ interior K)
     (hinv : ∀ x ∈ K ∩ Φ₀ ⁻¹' {y}, (fderiv 𝕜 Φ₀ x).IsInvertible) :
     ∀ᶠ i in l, (K ∩ Φ i ⁻¹' {y}).ncard = (K ∩ Φ₀ ⁻¹' {y}).ncard := by
   obtain ⟨z, -, hev⟩ := exists_tendsto_bijOn_inter_preimage_singleton_of_tendstoContDiffAt
-    hs hK hKs hΦ hΦ₀ hconv hint hinv
+    hK hconv hint hinv
   filter_upwards [hev] with i hi
   rw [← hi.1.image_eq, hi.1.injOn.ncard_image]
+
+/-- **Persistence of a nondegenerate solution on the line, with its rank.** Let `a < x₀` and let
+`Φ i → Φ₀` in `C¹` at every point of `[a, x₀]`, with `Φ₀ a ≠ y` and `Φ₀ x₀ = y`. If `deriv Φ₀` does
+not vanish at the solutions of `Φ₀ x = y` in `(a, x₀]`, then there are points `z i` converging to
+`x₀` along `l` such that eventually `z i > a` is a solution of `Φ i x = y`, with as many solutions
+of `Φ i x = y` in `(a, z i)` as `Φ₀ x = y` has in `(a, x₀)`: the `k`th solution after `a` converges
+to the `k`th. -/
+theorem exists_tendsto_encard_Ioo_inter_preimage_singleton_eq_of_tendstoContDiffAt
+    {Φ : ι → ℝ → ℝ} {Φ₀ : ℝ → ℝ} {a x₀ y : ℝ} (hax : a < x₀)
+    (hconv : ∀ x ∈ Icc a x₀, TendstoContDiffAt ℝ 1 Φ Φ₀ l x) (ha : Φ₀ a ≠ y) (hy : Φ₀ x₀ = y)
+    (hderiv : ∀ x ∈ Ioc a x₀, Φ₀ x = y → deriv Φ₀ x ≠ 0) :
+    ∃ z : ι → ℝ, Tendsto z l (𝓝 x₀) ∧ ∀ᶠ i in l, a < z i ∧ Φ i (z i) = y ∧
+      (Ioo a (z i) ∩ Φ i ⁻¹' {y}).encard = (Ioo a x₀ ∩ Φ₀ ⁻¹' {y}).encard := by
+  have hinv {x : ℝ} (hx : x ∈ Ioc a x₀) (hxy : Φ₀ x = y) : (fderiv ℝ Φ₀ x).IsInvertible := by
+    have hd := hderiv x hx hxy
+    exact ⟨_, ((differentiableAt_of_deriv_ne_zero hd).hasDerivAt.hasFDerivAt_equiv
+      hd).fderiv.symm⟩
+  obtain ⟨U, hU, hxU, -, hUx, z, hz, hev⟩ :=
+    exists_tendsto_inter_preimage_singleton_eq_singleton_of_tendstoContDiffAt univ_mem
+      (hconv x₀ (right_mem_Icc.2 hax.le)) hy (hinv (right_mem_Ioc.2 hax) hy)
+  -- In a neighbourhood `(c, d)` of `x₀` the only solutions are `x₀` and `z i`; take `b ∈ (c, x₀)`.
+  obtain ⟨c, d, ⟨hcx, hxd⟩, hcd⟩ := mem_nhds_iff_exists_Ioo_subset.1
+    (inter_mem (hU.mem_nhds hxU) (Ioi_mem_nhds hax))
+  obtain ⟨b, hcb, hbx⟩ := exists_between hcx
+  have hbd {t : ℝ} (ht : t ∈ Ico b d) : t ∈ U ∧ a < t := hcd ⟨hcb.trans_le ht.1, ht.2⟩
+  have hab : a < b := (hbd ⟨le_rfl, hbx.trans hxd⟩).2
+  have hrank {Ψ : ℝ → ℝ} {w : ℝ} (hΨ : U ∩ Ψ ⁻¹' {y} = {w}) (hw : w ∈ Ioo b d) (hΨa : Ψ a ≠ y) :
+      Ioo a w ∩ Ψ ⁻¹' {y} = Icc a b ∩ Ψ ⁻¹' {y} := by
+    ext t
+    refine ⟨fun ⟨ht, hty⟩ => ⟨⟨ht.1.le, le_of_not_gt fun hbt => ht.2.ne ?_⟩, hty⟩,
+      fun ⟨ht, hty⟩ => ⟨⟨ht.1.lt_of_ne fun h => hΨa (h ▸ hty), ht.2.trans_lt hw.1⟩, hty⟩⟩
+    exact hΨ.subset ⟨(hbd ⟨hbt.le, ht.2.trans hw.2⟩).1, hty⟩
+  have hby : Φ₀ b ≠ y := fun h =>
+    hbx.ne (hUx.subset ⟨(hbd ⟨le_rfl, hbx.trans hxd⟩).1, h⟩)
+  obtain ⟨e, -, he⟩ := exists_tendsto_bijOn_inter_preimage_singleton_of_tendstoContDiffAt
+    (isCompact_Icc (a := a) (b := b)) (fun x hx ↦ hconv x (Icc_subset_Icc_right hbx.le hx))
+    (y := y) (fun t ⟨ht, hty⟩ => by
+      rw [interior_Icc]
+      exact ⟨ht.1.lt_of_ne fun h => ha (h ▸ hty), ht.2.lt_of_ne fun h => hby (h ▸ hty)⟩)
+    fun t ⟨ht, hty⟩ => hinv ⟨ht.1.lt_of_ne fun h => ha (h ▸ hty), ht.2.trans hbx.le⟩ hty
+  refine ⟨z, hz, ?_⟩
+  filter_upwards [hev, he, hz.eventually (Ioo_mem_nhds hbx hxd),
+    (hconv a (left_mem_Icc.2 hax.le)).tendsto_apply.eventually_ne ha]
+    with i ⟨hUi, _⟩ ⟨hbij, _⟩ hzi hai
+  refine ⟨hab.trans hzi.1, (hUi.symm.subset (mem_singleton _)).2, ?_⟩
+  rw [hrank hUi hzi hai, hrank hUx ⟨hbx, hxd⟩ ha, ← hbij.image_eq, hbij.injOn.encard_image]
 
 end TauCeti
 
