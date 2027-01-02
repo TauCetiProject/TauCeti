@@ -105,6 +105,20 @@ theorem comp (hg : IsFaceMorphism hj k τ υ g) (hf : IsFaceMorphism hi j σ τ 
     rw [AddMonoidHom.range_comp, hf.range_eq, hg.map_coneSublattice hk _,
       PointedCone.map_map, hi.extend_comp]
 
+/-- Face morphisms cancel on the left: a map into the source `τ` of a face morphism `g` is a face
+morphism as soon as its composite with `g` is one. -/
+theorem of_comp (hg : IsFaceMorphism hj k τ υ g) (h : IsFaceMorphism hi k σ υ (g.comp f))
+    (hk : Function.Injective (k.toIntLinearMap.liftBaseChange ℝ))
+    (hle : σ.map (hi.extend j f) ≤ τ) : IsFaceMorphism hi j σ τ f := by
+  have hmap : (σ.map (hi.extend j f)).map (hj.extend k g) = σ.map (hi.extend k (g.comp f)) := by
+    rw [PointedCone.map_map, hi.extend_comp]
+  refine ⟨.of_comp (f := g) h.injective,
+    .of_map_injective (hj.extend_injective_of_liftBaseChange_injective hk hg.injective) ?_, ?_⟩
+  · rw [hmap, PointedCone.IsFaceOf.isFaceOf_iff_le h.isFaceOf hg.isFaceOf, ← hmap]
+    exact Submodule.map_mono hle
+  · apply AddSubgroup.map_injective hg.injective
+    rw [← AddMonoidHom.range_comp, h.range_eq, hg.map_coneSublattice hk, hmap]
+
 /-- Two parametrizations of the same face differ by a unique lattice isomorphism carrying
 one source cone onto the other. In particular it is an automorphism for equal sources. -/
 theorem existsUnique_addEquiv_of_map_eq {f' : N →+ N''}
