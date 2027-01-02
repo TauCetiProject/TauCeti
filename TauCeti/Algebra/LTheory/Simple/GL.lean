@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.LTheory.Decoration
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.AlgebraicK1
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary.Permutation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 
 /-!
@@ -27,7 +26,6 @@ matrices and the scalar matrices of units whose class lies in `X`.
 
 * `TauCeti.Decoration.scalar_mem_simpleGL`: a scalar matrix `a I` is `X`-simple when the class of
   `a` lies in `X`.
-* `TauCeti.Decoration.ofUnits_intUnit_mem`: the class of a sign `±1` lies in every decoration.
 * `TauCeti.Decoration.permutationGL_mem_simpleGL`: permutation matrices are `X`-simple.
 * `TauCeti.Decoration.star_mem_simpleGL_iff`, `TauCeti.Decoration.neg_mem_simpleGL_iff`: a matrix
   is `X`-simple exactly when its conjugate transpose, or its negative, is.
@@ -122,16 +120,6 @@ theorem neg_mem_simpleGL {u : GL ι R} (hu : u ∈ X.simpleGL ι) : -u ∈ X.sim
 @[simp]
 theorem neg_mem_simpleGL_iff {u : GL ι R} : -u ∈ X.simpleGL ι ↔ u ∈ X.simpleGL ι :=
   ⟨fun h => neg_neg u ▸ X.neg_mem_simpleGL h, X.neg_mem_simpleGL⟩
-
-/-- The class of a sign `ε = ±1`, as a unit of `R`, lies in every decoration. -/
-theorem ofUnits_intUnit_mem (ε : ℤˣ) :
-    AlgebraicK1.ofUnits R (Units.map (Int.castRingHom R : ℤ →* R) ε) ∈ X.carrier := by
-  rcases Int.units_eq_one_or ε with rfl | rfl
-  · rw [map_one, map_one]
-    exact one_mem _
-  · have h : Units.map (Int.castRingHom R : ℤ →* R) (-1) = -1 := Units.ext (by simp)
-    rw [h]
-    exact X.ofUnits_neg_one_mem
 
 /-- The scalar matrix `ε I` of a sign `ε` is simple. -/
 theorem scalar_intUnit_mem_simpleGL (ε : ℤˣ) :

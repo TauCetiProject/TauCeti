@@ -232,9 +232,7 @@ theorem mk_rank_zero (F : SplitQuadraticForm R ε X 0) : mk F = 0 := by
 @[simp]
 theorem mk_reindex (e : Fin r ≃ Fin s) (F : SplitQuadraticForm R ε X r) :
     mk (F.reindex e) = mk F :=
-  mk_eq_mk_of_isSimplyIsometric <| by
-    rw [reindex_ψ]
-    exact Matrix.isSimplyIsometric_submatrix_left _ _
+  mk_eq_mk_of_isSimplyIsometric (isSimplyIsometric_reindex e F)
 
 /-- The class of `-F` is inverse to the class of `F`. -/
 @[simp]
@@ -326,9 +324,8 @@ theorem mk_eq_zero_iff {F : SplitQuadraticForm R ε X r} :
       h.trans (isSimplyIsometric_hyperbolic_sum_hyperbolic 0 k)
     obtain ⟨e, -⟩ := isSimplyIsometric_def.1 h'
     have hcard : r + (m + m) = 0 + k + (0 + k) := by simpa using Fintype.card_congr e
-    refine ⟨m, 0 + k, hcard, isIsometric_iff_isSimplyIsometric.2 ?_⟩
-    rw [reindex_ψ]
-    exact (Matrix.isSimplyIsometric_submatrix_left _ _).trans h'
+    exact ⟨m, 0 + k, hcard, isIsometric_iff_isSimplyIsometric.2
+      ((isSimplyIsometric_reindex _ _).trans h')⟩
   · rintro ⟨m, n, h, hF⟩
     have h' := mk_eq_mk_of_isIsometric hF
     simpa using h'

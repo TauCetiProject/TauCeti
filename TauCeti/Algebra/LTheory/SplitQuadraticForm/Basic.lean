@@ -40,6 +40,11 @@ it has a based lagrangian, and the sum of a form and its negative is hyperbolic.
   `TauCeti.SplitQuadraticForm.isSimplyIsometric_sum_rank_zero`: the block sum is commutative and
   associative up to simple isometry, with the form of rank zero as a unit.
 * `TauCeti.SplitQuadraticForm.neg_sum`: negation distributes over block sums.
+* `TauCeti.SplitQuadraticForm.splitQuadraticRefinement_sum`,
+  `TauCeti.SplitQuadraticForm.splitQuadraticRefinement_neg`,
+  `TauCeti.SplitQuadraticForm.splitQuadraticRefinement_reindex`,
+  `TauCeti.SplitQuadraticForm.splitQuadraticRefinement_hyperbolic`: the quadratic refinement of
+  block sums, negatives, relabellings and hyperbolic forms.
 * `TauCeti.SplitQuadraticForm.coe_hyperbolic_symmetrization`: the symmetrization of the
   hyperbolic form is the block matrix `(0 1; ε 0)`.
 * `TauCeti.SplitQuadraticForm.isBasedLagrangian_iff`: the based lagrangians of a form are the
@@ -268,10 +273,16 @@ theorem IsIsometric.neg {F G : SplitQuadraticForm R ε X r} (h : F.IsIsometric G
     (-F).IsIsometric (-G) :=
   isIsometric_iff_isSimplyIsometric.2 (isIsometric_iff_isSimplyIsometric.1 h).neg
 
+/-- The matrix of a relabelled form is simply isometric to the matrix of the form. -/
+theorem isSimplyIsometric_reindex (e : Fin r ≃ Fin s) (F : SplitQuadraticForm R ε X r) :
+    IsSimplyIsometric X ε (F.reindex e).ψ F.ψ := by
+  rw [reindex_ψ]
+  exact Matrix.isSimplyIsometric_submatrix_left _ _
+
 /-- Relabelling the basis of a form of rank `r` gives an `X`-isometric form. -/
 theorem isIsometric_reindex (σ : Equiv.Perm (Fin r)) (F : SplitQuadraticForm R ε X r) :
     (F.reindex σ).IsIsometric F :=
-  isIsometric_iff_isSimplyIsometric.2 (Matrix.isSimplyIsometric_submatrix_left _ _)
+  isIsometric_iff_isSimplyIsometric.2 (isSimplyIsometric_reindex σ F)
 
 /-- The matrix of a block sum is simply isometric to the block matrix of its summands. -/
 theorem isSimplyIsometric_sum (F : SplitQuadraticForm R ε X r)
@@ -308,6 +319,42 @@ theorem isSimplyIsometric_sum_assoc (F : SplitQuadraticForm R ε X r)
 theorem isSimplyIsometric_sum_rank_zero (F : SplitQuadraticForm R ε X r)
     (Z : SplitQuadraticForm R ε X 0) : IsSimplyIsometric X ε (F.sum Z).ψ F.ψ :=
   (isSimplyIsometric_sum F Z).trans (isSimplyIsometric_fromBlocks_of_isEmpty _ _)
+
+omit [Ring R] [StarRing R] in
+/-- Splitting a row vector of length `r + s` into its two halves. -/
+private theorem comp_finSumFinEquiv (x : Fin (r + s) → R) :
+    x ∘ finSumFinEquiv = Sum.elim (fun i => x (Fin.castAdd s i)) fun j => x (Fin.natAdd r j) :=
+  funext fun i => by cases i <;> simp
+
+/-- The quadratic refinement of a block sum is the sum of the refinements of the summands on the
+two halves of a row vector. -/
+theorem splitQuadraticRefinement_sum (F : SplitQuadraticForm R ε X r)
+    (G : SplitQuadraticForm R ε X s) (x : Fin (r + s) → R) :
+    (F.sum G).ψ.splitQuadraticRefinement ε x =
+      F.ψ.splitQuadraticRefinement ε (fun i => x (Fin.castAdd s i)) +
+        G.ψ.splitQuadraticRefinement ε fun j => x (Fin.natAdd r j) := by
+  rw [sum_ψ, splitQuadraticRefinement_submatrix_equiv, Equiv.symm_symm, comp_finSumFinEquiv,
+    splitQuadraticRefinement_fromBlocks_zero]
+
+/-- The quadratic refinement of `-F` is the negative of the quadratic refinement of `F`. -/
+theorem splitQuadraticRefinement_neg (F : SplitQuadraticForm R ε X r) (x : Fin r → R) :
+    (-F).ψ.splitQuadraticRefinement ε x = -F.ψ.splitQuadraticRefinement ε x := by
+  rw [neg_ψ, Matrix.splitQuadraticRefinement_neg]
+
+/-- The quadratic refinement of a relabelled form is the refinement of the form at the relabelled
+row vector. -/
+theorem splitQuadraticRefinement_reindex (e : Fin r ≃ Fin s) (F : SplitQuadraticForm R ε X r)
+    (x : Fin s → R) :
+    (F.reindex e).ψ.splitQuadraticRefinement ε x = F.ψ.splitQuadraticRefinement ε (x ∘ e) := by
+  rw [reindex_ψ, splitQuadraticRefinement_submatrix_equiv, Equiv.symm_symm]
+
+/-- The quadratic refinement of the hyperbolic form at `(x, y)` is the class of `x ⬝ᵥ star y`. -/
+theorem splitQuadraticRefinement_hyperbolic (r : ℕ) (x : Fin (r + r) → R) :
+    (hyperbolic R ε X r).ψ.splitQuadraticRefinement ε x =
+      QuotientAddGroup.mk
+        ((fun i => x (Fin.castAdd r i)) ⬝ᵥ star fun j => x (Fin.natAdd r j)) := by
+  rw [hyperbolic_ψ, hyperbolicMatrix_eq_submatrix, splitQuadraticRefinement_submatrix_equiv,
+    Equiv.symm_symm, comp_finSumFinEquiv, splitQuadraticRefinement_fromBlocks_zero_one_zero_zero]
 
 /-- The matrix of the hyperbolic form is simply isometric to the block matrix `(0 1; 0 0)`. -/
 theorem isSimplyIsometric_hyperbolic_ψ (r : ℕ) :

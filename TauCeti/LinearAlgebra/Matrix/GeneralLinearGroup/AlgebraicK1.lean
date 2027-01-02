@@ -336,6 +336,7 @@ theorem mkOfFintype_scalar (a : Aˣ) :
 
 /-- **The class of a permutation matrix** is the class of the sign of the permutation, over every
 ring. -/
+@[simp]
 theorem mkOfFintype_permutationGL (σ : Equiv.Perm ι) :
     mkOfFintype A ι (permutationGL σ) =
       ofUnits A (Units.map (Int.castRingHom A : ℤ →* A) (Equiv.Perm.sign σ)) := by

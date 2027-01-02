@@ -46,6 +46,10 @@ For an additive group `M` with involution, `TauCeti.minFormParameter M ε` is th
 * `Matrix.splitQuadraticRefinement_add`, `Matrix.splitQuadraticRefinement_smul`: the quadratic
   refinement is a quadratic refinement of the symmetrization `λ = ψ + ε ψᴴ`,
   `μ(x + y) = μ(x) + μ(y) + [λ(x, y)]` and `μ(r x) = [r (x ψ x*) r*]`.
+* `Matrix.splitQuadraticRefinement_neg`, `Matrix.splitQuadraticRefinement_submatrix_equiv`,
+  `Matrix.splitQuadraticRefinement_fromBlocks_zero`,
+  `Matrix.splitQuadraticRefinement_fromBlocks_zero_one_zero_zero`: the quadratic refinement of
+  `-ψ`, of a relabelling, of a block sum and of the hyperbolic matrix `(0 1; 0 0)`.
 
 ## References
 
@@ -219,9 +223,8 @@ theorem splitQuadraticRefinement_add (ψ : Matrix n n R) (x y : n → R) :
   simp only [splitQuadraticRefinement_apply, ← QuotientAddGroup.mk_add]
   rw [QuotientAddGroup.eq_iff_sub_mem, mem_minFormParameter]
   refine ⟨y ⬝ᵥ ψ *ᵥ star x, ?_⟩
-  rw [star_dotProduct_mulVec_star]
-  simp only [star_add, mulVec_add, add_mulVec, smul_mulVec, dotProduct_add, add_dotProduct,
-    dotProduct_smul]
+  rw [dotProduct_add_zsmul_conjTranspose_mulVec_star]
+  simp only [star_add, mulVec_add, dotProduct_add, add_dotProduct]
   abel
 
 /-- The quadratic refinement is quadratic for the left scalar action on row vectors:
@@ -234,7 +237,47 @@ theorem splitQuadraticRefinement_smul (ψ : Matrix n n R) (r : R) (x : n → R) 
   simp only [dotProduct, mulVec, Pi.star_apply, Pi.smul_apply, smul_eq_mul, star_mul,
     Finset.mul_sum, Finset.sum_mul, mul_assoc]
 
+/-- The quadratic refinement of `-ψ` is the negative of the quadratic refinement of `ψ`. -/
+@[simp]
+theorem splitQuadraticRefinement_neg (ψ : Matrix n n R) (x : n → R) :
+    (-ψ).splitQuadraticRefinement ε x = -ψ.splitQuadraticRefinement ε x := by
+  rw [splitQuadraticRefinement_apply, splitQuadraticRefinement_apply, neg_mulVec, dotProduct_neg,
+    QuotientAddGroup.mk_neg]
+
+/-- Relabelling the basis along an equivalence `e` relabels the row vector:
+`μ_{ψ ∘ (e × e)}(x) = μ_ψ(x ∘ e⁻¹)`. -/
+@[simp]
+theorem splitQuadraticRefinement_submatrix_equiv [Fintype m] (ψ : Matrix n n R) (e : m ≃ n)
+    (x : m → R) :
+    (ψ.submatrix e e).splitQuadraticRefinement ε x =
+      ψ.splitQuadraticRefinement ε (x ∘ e.symm) := by
+  have hstar : star x ∘ e.symm = star (x ∘ e.symm) := rfl
+  rw [splitQuadraticRefinement_apply, splitQuadraticRefinement_apply, submatrix_mulVec_equiv, hstar,
+    ← comp_equiv_symm_dotProduct]
+
+/-- The quadratic refinement of a block diagonal matrix is the sum of the refinements of the
+blocks: `μ_{ψ ⊕ φ}(x, y) = μ_ψ(x) + μ_φ(y)`. -/
+@[simp]
+theorem splitQuadraticRefinement_fromBlocks_zero [Fintype m] (ψ : Matrix m m R)
+    (φ : Matrix n n R) (x : m → R) (y : n → R) :
+    (fromBlocks ψ 0 0 φ).splitQuadraticRefinement ε (Sum.elim x y) =
+      ψ.splitQuadraticRefinement ε x + φ.splitQuadraticRefinement ε y := by
+  simp only [splitQuadraticRefinement_apply, ← QuotientAddGroup.mk_add, Function.star_sumElim,
+    fromBlocks_mulVec, Sum.elim_comp_inl, Sum.elim_comp_inr, zero_mulVec, add_zero, zero_add,
+    sumElim_dotProduct_sumElim]
+
 end NonUnitalRing
+
+/-- The quadratic refinement of the hyperbolic matrix `(0 1; 0 0)` at `(x, y)` is the class of
+`x ⬝ᵥ star y`. -/
+@[simp]
+theorem splitQuadraticRefinement_fromBlocks_zero_one_zero_zero {R : Type*} [Ring R] [StarRing R]
+    {ε : ℤˣ} {n : Type*} [Fintype n] [DecidableEq n] (x y : n → R) :
+    (fromBlocks 0 1 0 0 : Matrix (n ⊕ n) (n ⊕ n) R).splitQuadraticRefinement ε (Sum.elim x y) =
+      QuotientAddGroup.mk (x ⬝ᵥ star y) := by
+  simp only [splitQuadraticRefinement_apply, Function.star_sumElim, fromBlocks_mulVec,
+    Sum.elim_comp_inl, Sum.elim_comp_inr, zero_mulVec, one_mulVec, add_zero, zero_add,
+    sumElim_dotProduct_sumElim, dotProduct_zero]
 
 /-- The quadratic refinement of a basis vector is the class of the diagonal entry. -/
 @[simp]
