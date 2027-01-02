@@ -142,8 +142,13 @@ private lemma extend_mul [Infinite k] [Nontrivial D] (δ : D →* k) (hx : IsInt
     rw [Polynomial.map_map]
     convert TauCeti.map_universalPoly_of_natDegree_le (hlt H).le using 2
     exact MvPolynomial.ringHom_ext (by simp) (by simp [ψ])
-  rw [extend, mul_modByMonic, ← extend, ← hG, ← hH, ← Polynomial.map_mul, ← map_extend hx, hgen,
-    map_mul, map_extend hx, map_extend hx, hG, hH, extend_modByMonic hx, extend_modByMonic hx]
+  -- Reduce modulo `q`, apply the generic identity, and reduce back.
+  calc extend x P R (G * H) = extend x P R ((G %ₘ q) * (H %ₘ q)) := by
+        rw [← extend_modByMonic hx (G * H), mul_modByMonic, extend_modByMonic hx]
+    _ = ψ (extend x P _ (G₀ * H₀)) := by rw [map_extend hx, Polynomial.map_mul, hG, hH]
+    _ = ψ (extend x P _ G₀) * ψ (extend x P _ H₀) := by rw [hgen, map_mul]
+    _ = extend x P R G * extend x P R H := by
+        rw [map_extend hx, map_extend hx, hG, hH, extend_modByMonic hx, extend_modByMonic hx]
 
 end Extension
 

@@ -72,7 +72,7 @@ theorem deg_pow_finrank_eq_norm_pow (hA : IsSimple A) {g : ℕ} (hg : A.dim = g)
     (deg f.toHom : ℤ) ^ finrank ℤ (End A) = Algebra.norm ℤ f ^ (2 * g) := by
   have h := End.degRat_pow_finrank_eq_norm_pow hA hg (1 ⊗ₜ f)
   rw [End.degRat_one_tmul, Algebra.norm_baseChange_tmul, finrank_baseChange] at h
-  rw [← Int.cast_natCast (R := ℚ), eq_intCast, ← Int.cast_pow, ← Int.cast_pow, Int.cast_inj] at h
-  exact h
+  rw [eq_intCast] at h
+  exact_mod_cast h
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
