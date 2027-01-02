@@ -337,6 +337,14 @@ theorem congr_mk (e : X ≃ Y) (he : ∀ (h : H) x, e (((1 : G), h) • x) = ((1
   let := MulAction.compHom Y (MonoidHom.inr G H)
   MulAction.orbitRelQuotientCongr_mk (.refl H) e he x
 
+@[simp]
+theorem congr_symm_mk (e : X ≃ Y) (he : ∀ (h : H) x, e (((1 : G), h) • x) = ((1 : G), h) • e x)
+    (y : Y) :
+    (congr e he).symm (mk G H y) = mk G H (e.symm y) :=
+  let := MulAction.compHom X (MonoidHom.inr G H)
+  let := MulAction.compHom Y (MonoidHom.inr G H)
+  MulAction.orbitRelQuotientCongr_symm_mk (.refl H) e he y
+
 /-- The right orbits of a disjoint union are those of the two summands. -/
 def sumEquiv :
     BisetRightOrbits G H (X ⊕ Y) ≃ BisetRightOrbits G H X ⊕ BisetRightOrbits G H Y :=
@@ -350,6 +358,20 @@ theorem sumEquiv_mk (x : X ⊕ Y) : sumEquiv (mk G H x) = x.map (mk G H) (mk G H
   let := MulAction.compHom Y (MonoidHom.inr G H)
   MulAction.orbitRelQuotientSumEquiv_mk x
 
+@[simp]
+theorem sumEquiv_symm_inl_mk (x : X) :
+    (sumEquiv (Y := Y)).symm (.inl (mk G H x)) = mk G H (.inl x) :=
+  let := MulAction.compHom X (MonoidHom.inr G H)
+  let := MulAction.compHom Y (MonoidHom.inr G H)
+  MulAction.orbitRelQuotientSumEquiv_symm_inl_mk x
+
+@[simp]
+theorem sumEquiv_symm_inr_mk (y : Y) :
+    (sumEquiv (X := X)).symm (.inr (mk G H y)) = mk G H (.inr y) :=
+  let := MulAction.compHom X (MonoidHom.inr G H)
+  let := MulAction.compHom Y (MonoidHom.inr G H)
+  MulAction.orbitRelQuotientSumEquiv_symm_inr_mk y
+
 /-- The right orbits of an indexed disjoint union are those of the summands. -/
 def sigmaEquiv {ι : Type*} {Z : ι → Type*} [∀ i, MulAction (G × H) (Z i)] :
     BisetRightOrbits G H (Σ i, Z i) ≃ Σ i, BisetRightOrbits G H (Z i) :=
@@ -361,6 +383,12 @@ theorem sigmaEquiv_mk {ι : Type*} {Z : ι → Type*} [∀ i, MulAction (G × H)
     (z : Σ i, Z i) : sigmaEquiv (mk G H z) = ⟨z.1, mk G H z.2⟩ :=
   let := fun i ↦ MulAction.compHom (Z i) (MonoidHom.inr G H)
   MulAction.orbitRelQuotientSigmaEquiv_mk z
+
+@[simp]
+theorem sigmaEquiv_symm_mk {ι : Type*} {Z : ι → Type*} [∀ i, MulAction (G × H) (Z i)]
+    (i : ι) (z : Z i) : (sigmaEquiv (Z := Z)).symm ⟨i, mk G H z⟩ = mk G H ⟨i, z⟩ :=
+  let := fun i ↦ MulAction.compHom (Z i) (MonoidHom.inr G H)
+  MulAction.orbitRelQuotientSigmaEquiv_symm_mk i z
 
 end BisetRightOrbits
 

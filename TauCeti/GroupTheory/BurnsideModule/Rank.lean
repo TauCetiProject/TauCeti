@@ -16,8 +16,8 @@ import TauCeti.Data.ZMod.MonoidHomEquiv
 /-!
 # The Burnside module in small cases
 
-The index set of the orbit basis of the Burnside module `A(G, H)` is computed when conjugation does
-not intervene.
+The index set of the orbit basis of the Burnside module `A(G, H)` is described when `G` or `H` is
+trivial and when both are commutative, and the rank is computed when both have the same prime order.
 
 * `TauCeti.BurnsideModule.augmentationEquiv`: if `G` is trivial, the augmentation is an isomorphism
   `A(1, H) ≃+ ℤ`.
@@ -51,8 +51,8 @@ theorem mk_eq_mk_iff_of_subsingleton [Subsingleton H] {K L : Subgroup G} [K.Fini
 /-- For commutative groups the orbit basis is indexed by the homomorphisms on subgroups of
 finite index. -/
 noncomputable def equivSigma [IsMulCommutative G] [IsMulCommutative H] :
-    (Σ K : {K : Subgroup G // K.FiniteIndex}, K.val →* H) ≃ OrbitIndex G H :=
-  .ofBijective (fun p ↦ have := p.fst.property; mk p.snd) <| by
+    OrbitIndex G H ≃ Σ K : {K : Subgroup G // K.FiniteIndex}, K.val →* H :=
+  .symm <| .ofBijective (fun p ↦ have := p.fst.property; mk p.snd) <| by
     refine ⟨?_, fun c ↦ ?_⟩
     · rintro ⟨⟨K, hK⟩, φ⟩ ⟨⟨L, hL⟩, ψ⟩ h
       obtain ⟨g, k, hg, hφ⟩ := mk_eq_mk_iff.mp h
@@ -67,9 +67,14 @@ noncomputable def equivSigma [IsMulCommutative G] [IsMulCommutative H] :
       | h K φ => exact ⟨⟨⟨K, ‹_›⟩, φ⟩, rfl⟩
 
 @[simp]
-theorem equivSigma_mk [IsMulCommutative G] [IsMulCommutative H] (K : Subgroup G)
-    [hK : K.FiniteIndex] (φ : K →* H) : equivSigma G H ⟨⟨K, hK⟩, φ⟩ = mk φ :=
+theorem equivSigma_symm_apply [IsMulCommutative G] [IsMulCommutative H] (K : Subgroup G)
+    [hK : K.FiniteIndex] (φ : K →* H) : (equivSigma G H).symm ⟨⟨K, hK⟩, φ⟩ = mk φ :=
   (rfl)
+
+@[simp]
+theorem equivSigma_mk [IsMulCommutative G] [IsMulCommutative H] (K : Subgroup G)
+    [hK : K.FiniteIndex] (φ : K →* H) : equivSigma G H (mk φ) = ⟨⟨K, hK⟩, φ⟩ := by
+  rw [← equivSigma_symm_apply, Equiv.apply_symm_apply]
 
 end OrbitIndex
 
@@ -99,6 +104,15 @@ theorem augmentationEquiv_apply (a : BurnsideModule G H) :
     augmentationEquiv G H a = augmentation G H a :=
   (rfl)
 
+/-- The integer `n` corresponds to `n` times the class of the transitive biset of the trivial
+homomorphism `⊤ →* H`. -/
+@[simp]
+theorem augmentationEquiv_symm_apply (n : ℤ) :
+    (augmentationEquiv G H).symm n =
+      n • mk G H ((G × H) ⧸ (1 : (⊤ : Subgroup G) →* H).partialGraph) := by
+  rw [AddEquiv.symm_apply_eq]
+  simp
+
 end Subsingleton
 
 /-- **The rank for groups of prime order.** If `G` and `H` both have prime order `p`, the
@@ -122,7 +136,7 @@ theorem finrank_of_prime_card {p : ℕ} [Fact p.Prime] (hG : Nat.card G = p)
       Nat.card_congr (.subtypeUnivEquiv fun h ↦ by rw [hG, ← hH, pow_card_eq_one']), hH]
   let := Fintype.ofFinite {K : Subgroup G // K.FiniteIndex}
   rw [Module.finrank_eq_nat_card_basis (orbitBasis G H),
-    ← Nat.card_congr (OrbitIndex.equivSigma G H), Nat.card_sigma,
+    Nat.card_congr (OrbitIndex.equivSigma G H), Nat.card_sigma,
     Fintype.sum_eq_add ⟨⊤, inferInstance⟩ ⟨⊥, inferInstance⟩ (by simp)
       fun K hK ↦ (K.val.eq_bot_or_eq_top_of_prime_card.elim (fun h ↦ hK.2 (Subtype.ext h))
         fun h ↦ hK.1 (Subtype.ext h)).elim,

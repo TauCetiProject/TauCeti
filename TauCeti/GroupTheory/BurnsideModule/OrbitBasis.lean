@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.Finiteness.Defs
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.OrbitType
 public import TauCeti.GroupTheory.BurnsideModule.Basic
 import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
-import TauCeti.GroupTheory.GroupAction.Orbit.Sigma
+import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
 # The orbit basis of the Burnside module
@@ -155,7 +155,7 @@ theorem ofOrbit_mk_eq {φ : K →* H} [K.FiniteIndex] {x : X}
 
 /-- Injective equivariant maps preserve the index of an orbit. -/
 @[simp]
-theorem _root_.MulActionHom.orbitIndex_ofOrbit_orbitRelQuotientMap (f : X →[G × H] Y)
+theorem _root_.MulActionHom.orbitIndexOfOrbit_orbitRelQuotientMap (f : X →[G × H] Y)
     (hf : Function.Injective f) (ω : orbitRel.Quotient (G × H) X) :
     ofOrbit (f.orbitRelQuotientMap ω) = ofOrbit ω :=
   ofOrbit_eq_ofOrbit_iff.mpr (f.orbitType_orbitRelQuotientMap hf ω)
@@ -179,30 +179,27 @@ private theorem orbitClass_mk {K : Subgroup G} (φ : K →* H) [K.FiniteIndex] :
     orbitClass (OrbitIndex.mk φ) = BurnsideModule.mk G H ((G × H) ⧸ φ.partialGraph) := by
   rw [orbitClass, OrbitIndex.lift_mk]
 
-private theorem mk_quotient_eq_orbitClass {K : Subgroup G} (φ : K →* H) [K.FiniteIndex]
-    {S : Subgroup (G × H)} (hS : S = φ.partialGraph)
-    [IsRightFreeBisetWithFiniteRightOrbits G H ((G × H) ⧸ S)] :
-    BurnsideModule.mk G H ((G × H) ⧸ S) = orbitClass (OrbitIndex.mk φ) := by
-  subst hS
-  exact (orbitClass_mk φ).symm
-
 /-- A biset is the disjoint union of its orbits. -/
 private theorem mk_eq_sum_orbitClass (X : Type*) [MulAction (G × H) X]
     [IsRightFreeBisetWithFiniteRightOrbits G H X] [Fintype (orbitRel.Quotient (G × H) X)] :
     BurnsideModule.mk G H X =
       ∑ ω : orbitRel.Quotient (G × H) X, orbitClass (OrbitIndex.ofOrbit ω) := by
-  have hx : Function.Bijective fun ω : orbitRel.Quotient (G × H) X ↦
-      (Quotient.mk'' ω.out : orbitRel.Quotient (G × H) X) :=
-    Function.bijective_iff_has_inverse.mpr ⟨id, Quotient.out_eq', Quotient.out_eq'⟩
-  choose K φ hK hφ using fun ω : orbitRel.Quotient (G × H) X ↦
-    IsRightFreeBisetWithFiniteRightOrbits.exists_stabilizer_eq_partialGraph (G := G) (H := H) ω.out
-  have hS (ω : orbitRel.Quotient (G × H) X) :
-      IsRightFreeBisetWithFiniteRightOrbits G H ((G × H) ⧸ stabilizer (G × H) ω.out) :=
-    hφ ω ▸ inferInstance
-  rw [← mk_congr (MulAction.sigmaQuotientStabilizerEquiv (G × H) hx)
-    (MulAction.sigmaQuotientStabilizerEquiv_smul (G × H) hx), mk_sigma]
+  obtain ⟨K, φ, e, he, hsmul⟩ := exists_equiv_sigma_quotient_partialGraph G H
+    (IsRightFreeBisetWithFiniteRightOrbits.isCancelSMul (X := X)) (r := Quotient.out)
+    Quotient.out_eq'
+  have hK (ω : orbitRel.Quotient (G × H) X) : (K ω).FiniteIndex :=
+    (φ ω).isRightFreeBisetWithFiniteRightOrbits_quotient_partialGraph_iff.mp <|
+      (e.injective.comp sigma_mk_injective).isRightFreeBisetWithFiniteRightOrbits
+        fun h q ↦ hsmul (1, h) ⟨ω, q⟩
+  have hφ (ω : orbitRel.Quotient (G × H) X) :
+      stabilizer (G × H) ω.out = (φ ω).partialGraph := by
+    have h := he ω 1
+    rw [one_smul] at h
+    rw [← h, MulAction.stabilizer_eq_of_injective e e.injective fun a ↦ hsmul a _,
+      MulAction.stabilizer_sigma_mk, stabilizer_quotient]
+  rw [← mk_congr e hsmul, mk_sigma]
   refine Finset.sum_congr rfl fun ω _ ↦ ?_
-  rw [mk_quotient_eq_orbitClass (φ ω) (hφ ω), ← OrbitIndex.ofOrbit_mk_eq (hφ ω), ω.out_eq]
+  rw [← orbitClass_mk, ← OrbitIndex.ofOrbit_mk_eq (hφ ω), ω.out_eq]
 
 /-- The formal sum of the indices of the orbits of a biset. -/
 private noncomputable def orbitSum (X : Type*) [MulAction (G × H) X]
@@ -249,8 +246,8 @@ private theorem orbitSum_sum (X Y : Type*) [MulAction (G × H) X] [MulAction (G 
     | h y =>
       exact (MulAction.orbitRelQuotientSumEquiv_symm_inr_mk y).trans
         (j.orbitRelQuotientMap_mk y).symm
-  simp only [hi, hj, i.orbitIndex_ofOrbit_orbitRelQuotientMap Sum.inl_injective,
-    j.orbitIndex_ofOrbit_orbitRelQuotientMap Sum.inr_injective]
+  simp only [hi, hj, i.orbitIndexOfOrbit_orbitRelQuotientMap Sum.inl_injective,
+    j.orbitIndexOfOrbit_orbitRelQuotientMap Sum.inr_injective]
 
 private theorem orbitSum_quotient {K : Subgroup G} (φ : K →* H) [K.FiniteIndex] :
     orbitSum ((G × H) ⧸ φ.partialGraph) = Finsupp.single (OrbitIndex.mk φ) 1 := by
