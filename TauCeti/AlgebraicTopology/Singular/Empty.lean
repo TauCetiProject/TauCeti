@@ -86,10 +86,6 @@ namespace TopPair
 
 variable (C : Type u) [Category.{v} C] [HasCoproducts.{w} C] [Preadditive C] (R : C)
 
-/-- The subspace of the pair `(X, ∅)` is empty. -/
-instance isEmpty_incl_obj_snd (X : TopCat.{w}) : IsEmpty (incl.obj X).snd :=
-  inferInstanceAs (IsEmpty PEmpty)
-
 /-- The singular simplicial set of an empty subspace has no simplices. -/
 instance hasDimensionLT_toSSetPair_left_of_isEmpty (P : TopPair.{w}) [IsEmpty P.snd] :
     (toSSetPair.obj P).left.HasDimensionLT 0 :=
