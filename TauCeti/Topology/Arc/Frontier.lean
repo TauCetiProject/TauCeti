@@ -19,8 +19,8 @@ and take a component of what remains. If any two distinct points of its frontier
 exactly one arc of the space, this frontier has at most `n` points: at most one in the closure of
 each of the sets. So a neighbourhood with compact frontier in which any two distinct points are the
 ends of exactly one arc of the space contains a connected open neighbourhood with finite frontier.
-This neighbourhood can be chosen with at most as many frontier points as the complement of the given
-point has components.
+If the complement of the given point has `n` components, for a natural number `n`, this
+neighbourhood can be chosen with at most `n` frontier points.
 
 Local path-connectedness cannot be weakened to local connectedness. Let `K` be `[0, 1]^ℕ` with the
 topology of the lexicographic order, a compact, connected, locally connected Hausdorff space that
@@ -41,8 +41,10 @@ infinitely many segments.
   ends of exactly one arc of the space contains the closure of a connected open neighbourhood with
   finite frontier.
 * `TauCeti.exists_isOpen_isConnected_encard_frontier_le_of_existsUnique`: under the same hypotheses,
-  there is such a neighbourhood of `x` whose frontier has at most as many points as `{x}ᶜ` has
-  connected components.
+  the neighbourhood contains the closure of a connected open neighbourhood of `x` for which the
+  number of frontier points is at most the number of connected components of `{x}ᶜ`, both counted in
+  `ℕ∞`. If `{x}ᶜ` has infinitely many components, this bound is vacuous, and the preceding theorem
+  gives a finite frontier.
 
 ## References
 
@@ -123,8 +125,12 @@ theorem exists_isOpen_isConnected_finite_frontier_of_existsUnique (hw : w ∈ �
 
 /-- In a locally path-connected Hausdorff space, let `w` be a neighbourhood of `x` with compact
 frontier in which any two distinct points are the ends of exactly one arc of the space. Then `w`
-contains the closure of a connected open neighbourhood of `x` whose frontier has at most as many
-points as `{x}ᶜ` has connected components. -/
+contains the closure of a connected open neighbourhood of `x` for which the number of frontier
+points is at most the number of connected components of `{x}ᶜ`, both counted in `ℕ∞`.
+
+The bound has content only if `{x}ᶜ` has finitely many components: otherwise the right-hand side is
+`⊤` and the inequality holds automatically. A neighbourhood with finite frontier exists in both
+cases, by `TauCeti.exists_isOpen_isConnected_finite_frontier_of_existsUnique`. -/
 theorem exists_isOpen_isConnected_encard_frontier_le_of_existsUnique (hw : w ∈ 𝓝 x)
     (hwc : IsCompact (frontier w)) (h : w.Pairwise fun a b ↦ ∃! σ, IsArcBetween a b σ) :
     ∃ v, IsOpen v ∧ IsConnected v ∧ x ∈ v ∧ closure v ⊆ w ∧
