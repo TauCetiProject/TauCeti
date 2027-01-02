@@ -12,7 +12,6 @@ public import TauCeti.Topology.Algebra.Group.Conjugacy
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
 import TauCeti.MeasureTheory.Group.TypeTags
 import TauCeti.MeasureTheory.Measure.Haar.AffineCoordinate
-import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Haar measure on the unipotent radical of a standard parabolic subgroup of `GL_n`
