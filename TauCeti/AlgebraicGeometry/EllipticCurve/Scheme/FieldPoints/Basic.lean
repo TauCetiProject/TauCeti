@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.OfWeierstrass
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.IsSepClosed
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.Torsion.Structure
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Hom
 
 /-!
 # Field points of the elliptic curve of a Weierstrass equation
@@ -114,13 +115,7 @@ theorem toAdd_toEllipticCurveGeomPointsMulEquiv
     (x : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk (toEllipticCurveGeom W).structureMap) :
     (W.toEllipticCurveGeomPointsMulEquiv x).toAdd =
       W.projModelPointsEquiv ⟨x.left ≫ (toEllipticCurveGeomIso W).hom, by simpa using x.w⟩ := by
-  -- `Hom.mulEquivCongrRight` is composition with `(toEllipticCurveGeomOverIso W).hom`; its `simps`
-  -- lemma is stated on the carrier of a `MonCat` object, so it does not rewrite a morphism
-  have h : Hom.mulEquivCongrRight (toEllipticCurveGeomOverIso W) _ x =
-      x ≫ (toEllipticCurveGeomOverIso W).hom :=
-    rfl
-  rw [toEllipticCurveGeomPointsMulEquiv, MulEquiv.trans_apply, h, toAdd_projModelPointsMulEquiv]
-  simp
+  simp [toEllipticCurveGeomPointsMulEquiv]
 
 /-- The point of `toEllipticCurveGeom W` over `Spec K` corresponding to a point `P` of `W` is the
 section of the projective model corresponding to `P` under `projModelPointsEquiv`, read through
@@ -129,14 +124,8 @@ section of the projective model corresponding to `P` under `projModelPointsEquiv
 theorem toEllipticCurveGeomPointsMulEquiv_symm_apply_left (P : Multiplicative W.toAffine.Point) :
     (W.toEllipticCurveGeomPointsMulEquiv.symm P).left =
       (W.projModelPointsEquiv.symm P.toAdd).val ≫ (toEllipticCurveGeomIso W).inv := by
-  -- the inverse of `Hom.mulEquivCongrRight` is composition with
-  -- `(toEllipticCurveGeomOverIso W).inv`; its `simps` lemma is stated on the carrier of a `MonCat`
-  -- object, so it does not rewrite a morphism
-  have h : (Hom.mulEquivCongrRight (toEllipticCurveGeomOverIso W) _).symm
-      (W.projModelPointsMulEquiv.symm P) =
-        W.projModelPointsMulEquiv.symm P ≫ (toEllipticCurveGeomOverIso W).inv :=
-    rfl
-  rw [toEllipticCurveGeomPointsMulEquiv, MulEquiv.symm_trans_apply, h, Over.comp_left,
+  simp only [toEllipticCurveGeomPointsMulEquiv, MulEquiv.symm_trans_apply,
+    Hom.mulEquivCongrRight_symm_eq_comp, Over.comp_left,
     projModelPointsMulEquiv_symm_apply_left, toEllipticCurveGeomOverIso_inv_left]
 
 /-- **Multiplication by `n` on field points.** Through `toEllipticCurveGeomPointsMulEquiv`,

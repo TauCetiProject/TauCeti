@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.VectorBundle.TotalSpace.AffineSpace
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Hom
 
 /-!
 # The trivial geometric line bundle
@@ -117,12 +118,6 @@ lemma totalSpaceTrivialHomAddEquiv_apply (T : Over X)
   have : IsAddMonHom (N' := 𝔸(PUnit.{u + 1}; X).asOver X)
       ((MorphismProperty.Over.forget _ _ X).mapIso (totalSpaceTrivialIso X)).hom :=
     isAddMonHom_totalSpaceTrivialIso_hom X
-  -- `Hom.addEquivCongrRight` is composition with the isomorphism; its `simps` lemma is stated on
-  -- the carrier of an `AddMonCat` object, so it does not rewrite a morphism.
-  have he : Hom.addEquivCongrRight (N := 𝔸(PUnit.{u + 1}; X).asOver X)
-      ((MorphismProperty.Over.forget _ _ X).mapIso (totalSpaceTrivialIso X)) T t =
-        t ≫ ((MorphismProperty.Over.forget _ _ X).mapIso (totalSpaceTrivialIso X)).hom :=
-    rfl
   -- `totalSpaceTrivialIso` is the map induced by `trivialIsoFree` followed by `totalSpaceFreeIso`.
   have h : t ≫ ((MorphismProperty.Over.forget _ _ X).mapIso (totalSpaceTrivialIso X)).hom =
       (t ≫ (MorphismProperty.Over.forget _ _ X).map
@@ -133,6 +128,12 @@ lemma totalSpaceTrivialHomAddEquiv_apply (T : Over X)
   simp only [totalSpaceTrivialHomAddEquiv, AddEquiv.trans_apply, RingEquiv.toAddEquiv_eq_coe,
     RingEquiv.coe_toAddEquiv, RingEquiv.trans_apply, AffineSpace.homAsOverRingEquiv_apply,
     RingEquiv.piUnique_apply]
+  -- The isomorphism ends at the object over `X` underlying `affineSpaceOver X PUnit`, and the group
+  -- structure is on `𝔸(PUnit; X).asOver X`. Unfolding `affineSpaceOver` and `OverClass.asOver`
+  -- makes both `Over.mk (𝔸(PUnit; X) ↘ X)`. Instance search does not unfold them, so `N` is given
+  -- explicitly.
+  have he := Hom.addEquivCongrRight_eq_comp (N := 𝔸(PUnit.{u + 1}; X).asOver X)
+    ((MorphismProperty.Over.forget _ _ X).mapIso (totalSpaceTrivialIso X)) _ t
   exact (congrArg (fun f ↦ AffineSpace.homAsOverEquiv T f PUnit.unit) (he.trans h)).trans
     (congrFun (homAsOverEquiv_comp_totalSpaceFreeIso_hom PUnit T _) PUnit.unit)
 

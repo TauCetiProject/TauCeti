@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp
 import TauCeti.Algebra.Group.Coprime
 import TauCeti.CategoryTheory.Linear.CoprimeKernels
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Grp.Zpow
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Hom
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Pullback
 import TauCeti.CategoryTheory.Preadditive.NSMul
 
@@ -333,10 +334,8 @@ noncomputable def torsionPointsCongr {H : CommGrp (Over S)} {m : ℤ}
     (φ : torsion G n ≅ torsion H m) :
     (zpowGroupHom n : (Z ⟶ G.X) →* (Z ⟶ G.X)).ker ≃*
       (zpowGroupHom m : (Z ⟶ H.X) →* (Z ⟶ H.X)).ker :=
-  let e : (torsion G n).X ≅ (torsion H m).X := (Grp.forget _).mapIso φ
-  have : IsMonHom e.hom := φ.hom.hom.isMonHom_hom
   (torsionPointsMulEquiv G n Z).symm.trans <|
-    (Hom.mulEquivCongrRight e Z).trans (torsionPointsMulEquiv H m Z)
+    (Hom.mulEquivCongrRight (asIso φ.hom.hom.hom) Z).trans (torsionPointsMulEquiv H m Z)
 
 variable {G n} in
 /-- On points of the torsion group schemes, `torsionPointsCongr φ` is composition with `φ`. -/
@@ -345,9 +344,8 @@ theorem torsionPointsCongr_torsionPointsMulEquiv {H : CommGrp (Over S)} {m : ℤ
     (φ : torsion G n ≅ torsion H m) (y : Z ⟶ (torsion G n).X) :
     torsionPointsCongr Z φ (torsionPointsMulEquiv G n Z y) =
       torsionPointsMulEquiv H m Z (y ≫ φ.hom.hom.hom) := by
-  simp only [torsionPointsCongr, MulEquiv.trans_apply, MulEquiv.symm_apply_apply]
-  -- `Hom.mulEquivCongrRight` is defined through the Yoneda embedding, so it acts by composition.
-  rfl
+  simp only [torsionPointsCongr, MulEquiv.trans_apply, MulEquiv.symm_apply_apply,
+    Hom.mulEquivCongrRight_eq_comp, asIso_hom]
 
 variable {G n} in
 /-- The inverse of `torsionPointsCongr φ` is the map given by the inverse isomorphism. -/

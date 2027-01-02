@@ -13,15 +13,21 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mon
 In a Cartesian monoidal category the morphisms `X ⟶ M` into a monoid object `M` form a monoid.
 Mathlib's `CategoryTheory.Hom.mulEquivCongrRight` shows that an isomorphism of monoid objects
 `M ≅ N` induces an isomorphism between these monoids. This file has the companion for the source: an
-isomorphism `X ≅ Y` induces an isomorphism between the monoids `X ⟶ M` and `Y ⟶ M`.
+isomorphism `X ≅ Y` induces an isomorphism between the monoids `X ⟶ M` and `Y ⟶ M`. It also
+evaluates `CategoryTheory.Hom.mulEquivCongrRight` in both directions as composition.
 
 ## Main definitions
 
-* `CategoryTheory.Hom.mulEquivCongrRight_eq_comp`: `mulEquivCongrRight e X` is postcomposition
-  with `e.hom`.
 * `CategoryTheory.Hom.mulEquivCongrLeft e M`: the isomorphism from `X ⟶ M` to `Y ⟶ M` given by
   composition with the inverse of `e : X ≅ Y`. Its additive form is
   `CategoryTheory.Hom.addEquivCongrLeft`.
+
+## Main results
+
+* `CategoryTheory.Hom.mulEquivCongrRight_eq_comp`: `mulEquivCongrRight e X` is postcomposition
+  with `e.hom`.
+* `CategoryTheory.Hom.mulEquivCongrRight_symm_eq_comp`: the inverse of `mulEquivCongrRight e X` is
+  postcomposition with `e.inv`.
 -/
 
 public section
@@ -60,13 +66,26 @@ end CategoryTheory.Hom
 
 namespace CategoryTheory.Hom
 
+variable {C : Type*} [Category* C] [CartesianMonoidalCategory C] {M N : C} [MonObj M] [MonObj N]
+  (e : M ≅ N) [IsMonHom e.hom] (X : C)
+
+-- The evaluation lemmas are `simp low`, so that `map_mul`, `map_pow` and `map_inv` apply first.
+
 /-- `mulEquivCongrRight e X` sends a point `x : X ⟶ M` to `x ≫ e.hom`. -/
-@[to_additive /-- `addEquivCongrRight e X` sends a point `x : X ⟶ M` to `x ≫ e.hom`. -/]
-theorem mulEquivCongrRight_eq_comp {C : Type*} [Category* C] [CartesianMonoidalCategory C]
-    {M N : C} [MonObj M] [MonObj N] (e : M ≅ N) [IsMonHom e.hom] (X : C) (x : X ⟶ M) :
-    mulEquivCongrRight e X x = x ≫ e.hom :=
+@[to_additive (attr := simp low) /-- `addEquivCongrRight e X` sends a point `x : X ⟶ M` to
+`x ≫ e.hom`. -/]
+theorem mulEquivCongrRight_eq_comp (x : X ⟶ M) : mulEquivCongrRight e X x = x ≫ e.hom :=
+  -- Mathlib's `mulEquivCongrRight_apply` is stated on the carrier of a `MonCat` object, which is
+  -- `X ⟶ M` by definition of `yonedaMon`, so it does not rewrite a morphism `x : X ⟶ M`.
   (mulEquivCongrRight_apply e X x).trans <|
     (DFunLike.congr_fun (MonCat.hom_ofHom _) x).trans <|
       IsMonHom.monoidHom_apply e.hom X x
+
+/-- The inverse of `mulEquivCongrRight e X` sends a point `y : X ⟶ N` to `y ≫ e.inv`. -/
+@[to_additive (attr := simp low) /-- The inverse of `addEquivCongrRight e X` sends a point
+`y : X ⟶ N` to `y ≫ e.inv`. -/]
+theorem mulEquivCongrRight_symm_eq_comp (y : X ⟶ N) :
+    (mulEquivCongrRight e X).symm y = y ≫ e.inv := by
+  rw [MulEquiv.symm_apply_eq, mulEquivCongrRight_eq_comp, ← Iso.comp_inv_eq]
 
 end CategoryTheory.Hom
