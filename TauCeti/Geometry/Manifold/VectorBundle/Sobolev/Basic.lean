@@ -50,7 +50,6 @@ This file also records the chart-data compatibilities for derived atlases (`ofBa
   the images, overlaps and transitions of the original atlas.
 * `TauCeti.FiniteBundleAtlas.ae_image_ofBaseSet_iff`,
   `TauCeti.FiniteBundleAtlas.ae_image_tangentHom_iff`,
-  `TauCeti.FiniteBundleAtlas.ae_overlap_tangentHom_iff`,
   `TauCeti.FiniteBundleAtlas.ae_image_tangentHom_ofBaseSet_iff`: the corresponding
   almost-everywhere statements agree for an arbitrary measure on the model, also for one-forms
   with values in a second bundle read on the same charts.
@@ -292,14 +291,6 @@ theorem ae_image_tangentHom_iff [MeasurableSpace E] (μ : Measure E) (i : Fin A.
     (∀ᵐ y ∂μ.restrict (A.tangentHom.sectionChartData.image i : Set E), P y) ↔
       ∀ᵐ y ∂μ.restrict (A.image i), P y := by
   rw [sectionChartData_image_tangentHom]
-
-/-- Almost everywhere on an overlap of the section chart data of one-forms is almost everywhere
-on the corresponding overlap of `A`. -/
-theorem ae_overlap_tangentHom_iff [MeasurableSpace E] (μ : Measure E) (i i' : Fin A.n)
-    {P : E → Prop} :
-    (∀ᵐ y ∂μ.restrict (A.tangentHom.sectionChartData.overlap i i'), P y) ↔
-      ∀ᵐ y ∂μ.restrict (A.overlap i i'), P y := by
-  rw [sectionChartData_overlap_tangentHom]
 
 /-- The chart images of the section chart data of `V`-valued one-forms have finite measure, for
 the indices of `A`. Instance search does not identify `Fin A.n` with `Fin A.tangentHom.n`, so this

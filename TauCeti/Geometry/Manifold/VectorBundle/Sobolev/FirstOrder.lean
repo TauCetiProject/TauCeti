@@ -9,8 +9,9 @@ public import TauCeti.Analysis.Sobolev.Wkp.SmoothCoefficients
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.CovariantDerivative
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Chart.Deriv
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContMDiffSection
-import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.SectionChartData.FirstOrder
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Transfer
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
 /-!
 # First-order operators with smooth zeroth-order term on Sobolev sections
@@ -207,66 +208,22 @@ variable (L : (E →L[ℝ] F) →L[ℝ] E →L[ℝ] F)
   (hZ : ∀ i, ContDiffOn ℝ ∞ (A.chartZeroOrder D i)
     ((A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.triv i).baseSet))
 
-/-- The `c`th component in chart `i` of the realization, on the image of chart `i`: the `c`th
-component of `L` applied to the weak derivative of `uᵢ`, plus the matrix of `Zᵢ` applied to the
-components of `uᵢ`. -/
-private def chartL (i : Fin A.n) (c : Fin (finrank ℝ (E →L[ℝ] F))) :
-    A.sectionChartData.SobolevData μ p 1 →L[ℝ] Lp ℝ p (μ.restrict (A.sectionChartData.image i)) :=
-  (((LinearMap.toContinuousLinearMap ((finBasis ℝ (E →L[ℝ] F)).coord c)).comp L).compLpL p _).comp
-      (A.sectionChartData.chartDerivL μ p i) +
-    (ContinuousLinearMap.proj c).comp (A.zeroOrderL μ p 0 (hZ i))
+omit [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure] in
+include hZ in
+/-- A smooth zeroth-order term is essentially bounded on the chart image, whose closure is compact
+inside the set where it is smooth. -/
+private theorem memLp_chartZeroOrder (i : Fin A.n) :
+    MemLp (A.chartZeroOrder D i) ∞ (μ.restrict (A.sectionChartData.image i)) :=
+  ContinuousOn.memLp_top_restrict_of_subset_isCompact
+    ((hZ i).continuousOn.mono (A.closure_image_subset_target_inter_preimage_baseSet i))
+    (A.isCompact_closure_image i) (A.image i).isOpen.measurableSet subset_closure
 
-/-- The components of the realization, before restricting to Sobolev sections. -/
+/-- The components of the realization, before restricting to Sobolev sections: the chartwise
+realization `TauCeti.SectionChartData.firstOrderDataL` of `L (d uᵢ) + Zᵢ uᵢ`. -/
 private def dataL :
     A.sectionChartData.SobolevData μ p 1 →L[ℝ] A.tangentHom.sectionChartData.SobolevData μ p 0 :=
-  ContinuousLinearMap.pi fun i ↦ ContinuousLinearMap.pi fun c ↦
-    (Wkp.restrictL (sectionChartData_image_tangentHom A i).le 0).comp (chartL A μ p L hZ i c)
-
-/-- The `c`th component of the realization is, almost everywhere on the chart image, the
-coordinate of `L` applied to the weak derivative plus `Zᵢ` applied to the actual chart value. -/
-private theorem chartL_ae (i : Fin A.n) (c : Fin (finrank ℝ (E →L[ℝ] F)))
-    (w : A.sectionChartData.SobolevData μ p 1) :
-    (chartL A μ p L hZ i c w : E → ℝ) =ᵐ[μ.restrict (A.image i)] fun y ↦
-      (finBasis ℝ (E →L[ℝ] F)).coord c (L (A.sectionChartData.chartDerivL μ p i w y)) +
-        (finBasis ℝ (E →L[ℝ] F)).coord c
-          (A.chartZeroOrder D i y (A.sectionChartData.chartValueL μ p 1 i w y)) := by
-  filter_upwards [Lp.coeFn_add ((((LinearMap.toContinuousLinearMap
-      ((finBasis ℝ (E →L[ℝ] F)).coord c)).comp L).compLpL p _)
-        (A.sectionChartData.chartDerivL μ p i w)) (A.zeroOrderL μ p 0 (hZ i) w c),
-    ContinuousLinearMap.coeFn_compLpL (p := p) (μ := μ.restrict (A.sectionChartData.image i))
-      ((LinearMap.toContinuousLinearMap ((finBasis ℝ (E →L[ℝ] F)).coord c)).comp L)
-      (A.sectionChartData.chartDerivL μ p i w),
-    A.zeroOrderL_apply_ae μ p 0 (hZ i) w] with y h₁ h₂ h₃
-  simp only [chartL, add_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply]
-  rw [h₁, Pi.add_apply, h₂, ← Wkp.value_zero (A.zeroOrderL μ p 0 (hZ i) w c), h₃ c]
-  simp only [ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap',
-    Basis.coord_apply]
-
-/-- In chart `i`, the chart data of the realization of an order-one tuple `w` are
-`L (Duᵢ) + Zᵢ uᵢ` almost everywhere, where `uᵢ` are the chart data of `w` and `Duᵢ` is their weak
-derivative `chartDerivL`. -/
-private theorem chartValueL_dataL_ae (w : A.sectionChartData.SobolevData μ p 1) (i : Fin A.n) :
-    A.tangentHom.sectionChartData.chartValueL μ p 0 i (dataL A μ p L hZ w)
-      =ᵐ[μ.restrict (A.image i)] fun y ↦
-        L (A.sectionChartData.chartDerivL μ p i w y) +
-          A.chartZeroOrder D i y (A.sectionChartData.chartValueL μ p 1 i w y) := by
-  have h₀ := (ae_image_tangentHom_iff A μ i).1
-    (A.tangentHom.sectionChartData.chartValueL_apply_ae μ p 0 i (dataL A μ p L hZ w))
-  have hres := (ae_image_tangentHom_iff A μ i).1 <| ae_all_iff.2 fun c ↦
-    Wkp.value_restrictL_ae (sectionChartData_image_tangentHom A i).le 0 (chartL A μ p L hZ i c w)
-  filter_upwards [h₀, hres, ae_all_iff.2 fun c ↦ chartL_ae A μ p L hZ i c w] with y h₁ h₂ h₃
-  rw [h₁]
-  calc
-    _ = ∑ c, ((finBasis ℝ (E →L[ℝ] F)).coord c (L (A.sectionChartData.chartDerivL μ p i w y)) +
-        (finBasis ℝ (E →L[ℝ] F)).coord c
-          (A.chartZeroOrder D i y (A.sectionChartData.chartValueL μ p 1 i w y))) •
-        finBasis ℝ (E →L[ℝ] F) c := by
-      refine Finset.sum_congr rfl fun c _ ↦ ?_
-      exact congrArg (· • _) ((h₂ c).trans ((congrArg
-        (fun f : Lp ℝ p (μ.restrict (A.sectionChartData.image i)) ↦ (f : E → ℝ) y)
-        (Wkp.value_zero (chartL A μ p L hZ i c w))).trans (h₃ c)))
-    _ = _ := by
-      simp only [Basis.coord_apply, ← add_apply, ← map_add, Basis.sum_repr]
+  A.sectionChartData.firstOrderDataL A.tangentHom.sectionChartData μ p (fun i ↦ i)
+    (fun i ↦ (sectionChartData_image_tangentHom A i).le) L (memLp_chartZeroOrder A μ hZ)
 
 variable [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
   (hL : ∀ ⦃i i' : Fin A.n⦄ ⦃y : E⦄, y ∈ A.overlap i i' → ∀ X : E →L[ℝ] F,
@@ -280,68 +237,28 @@ variable [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
     ((A.triv i).coordChangeL ℝ (A.triv i') ((A.chart i').symm y) : F →L[ℝ] F).comp
       ((A.chartZeroOrder D i (A.transition i i' y) v).comp (fderiv ℝ (A.transition i i') y)))
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 include hL hZ' in
-/-- The pointwise identity behind the compatibility of the realization on overlaps: if
-`X' = g ∘ X ∘ dτ + (dg) v` and `v' = g v`, then `L X' + Z' v' = g ∘ (L X + Z v) ∘ dτ`. -/
-private theorem chartData_overlap_eq {i i' : Fin A.n} {y : E} (hy : y ∈ A.overlap i i')
-    {X X' : E →L[ℝ] F} {v v' : F}
-    (hX : X' = ((A.triv i).coordChangeL ℝ (A.triv i') ((A.chart i').symm y) : F →L[ℝ] F).comp
-        (X.comp (fderiv ℝ (A.transition i i') y)) +
-      (fderiv ℝ (fun z ↦ ((A.triv i).coordChangeL ℝ (A.triv i') ((A.chart i').symm z) :
-        F →L[ℝ] F)) y).flip v)
-    (hv : v' = ((A.triv i).coordChangeL ℝ (A.triv i') ((A.chart i').symm y) : F →L[ℝ] F) v) :
-    L X' + A.chartZeroOrder D i' y v' =
-      ((A.triv i).coordChangeL ℝ (A.triv i') ((A.chart i').symm y) : F →L[ℝ] F).comp
-        ((L X + A.chartZeroOrder D i (A.transition i i' y) v).comp
-          (fderiv ℝ (A.transition i i') y)) := by
-  have hcoord := (A.contDiffOn_coordChangeL_transferDomain (n := 1) i i').mono
-    (A.overlap_subset_transferDomain i i')
-  have hd : DifferentiableAt ℝ (fun z ↦ ((A.triv i).coordChangeL ℝ (A.triv i')
-      ((A.chart i').symm z) : F →L[ℝ] F)) y :=
-    (hcoord.differentiableOn one_ne_zero y hy).differentiableAt
-      ((A.isOpen_overlap i i').mem_nhds hy)
-  -- the derivative of `z ↦ g z v` is that of `g` applied to `v`
-  have hfd : fderiv ℝ (fun z ↦ (A.triv i).coordChangeL ℝ (A.triv i') ((A.chart i').symm z) v) y =
-      (fderiv ℝ (fun z ↦ ((A.triv i).coordChangeL ℝ (A.triv i') ((A.chart i').symm z) :
-        F →L[ℝ] F)) y).flip v := by
-    ext u
-    exact fderiv_clm_apply_const_apply hd v u
-  rw [hX, hv, map_add, hL hy, add_assoc, ← hfd, ContinuousLinearEquiv.coe_coe, hZ' hy,
-    ContinuousLinearMap.add_comp,
-    ContinuousLinearMap.comp_add]
-
-include hL hZ' in
-/-- **Compatibility on overlaps.** The chart data of the realization of an order-one Sobolev
-section satisfy the cocycle relation of one-forms on the overlap of every two charts: the term
-`L (d g)` produced by differentiating the coordinate change `g` of `V` is the difference of the
-zeroth-order terms of the two charts. -/
-private theorem compatible_dataL (w : A.sectionChartData.sobolevSections μ p 1) (i i' : Fin A.n) :
-    A.tangentHom.sectionChartData.Compatible μ p 0 (dataL A μ p L hZ w) i i' := by
-  have hC := A.aeTransition_sectionChartData μ
-  have h₁ := ae_restrict_of_ae_restrict_of_subset (A.overlap_subset_image i i')
-    (chartValueL_dataL_ae A μ p L hZ w i')
-  have h₂ := (A.sectionChartData.aeTransition_iff.1 hC) (i := i) (i' := i')
-    (chartValueL_dataL_ae A μ p L hZ w i)
-  have h₃ := (A.sectionChartData.compatible_iff μ p 1).1
-    (SectionChartData.compatible_of_mem hC w.property i i')
-  refine (A.tangentHom.sectionChartData.compatible_iff μ p 0).2 ?_
-  refine (ae_overlap_tangentHom_iff A μ i i').2 ?_
-  filter_upwards [h₁, h₂, h₃, chartDerivL_ae_overlap A μ p w i i',
-    ae_restrict_mem (A.isOpen_overlap i i').measurableSet] with y h₁ h₂ h₃ h₄ hy
-  rw [A.sectionChartData_transition_of_mem hy] at h₂
-  rw [A.sectionChartData_coordChange_of_mem hy, A.sectionChartData_transition_of_mem hy] at h₃
-  rw [sectionChartData_transition_tangentHom A hy,
-    sectionChartData_coordChange_tangentHom_apply A hy, h₁, h₂]
-  exact chartData_overlap_eq A L hL hZ' hy h₄ h₃
-
-include hL hZ' in
-/-- The components of the realization of an order-one Sobolev section are those of a one-form. -/
+/-- **Compatibility on overlaps.** The components of the realization of an order-one Sobolev
+section are those of a one-form: the term `L (d g)` produced by differentiating the coordinate
+change `g` of `V` is the difference of the zeroth-order terms of the two charts. -/
 private theorem dataL_mem (w : A.sectionChartData.sobolevSections μ p 1) :
     dataL A μ p L hZ w ∈ A.tangentHom.sectionChartData.sobolevSections μ p 0 :=
-  (SectionChartData.mem_sobolevSections_iff_forall_compatible
-    (A.tangentHom.aeTransition_sectionChartData μ)).2 fun i i' ↦
-      compatible_dataL A μ p L hZ hL hZ' w i i'
+  A.sectionChartData.firstOrderDataL_mem A.tangentHom.sectionChartData μ p _ _ L _
+    (A.aeTransition_sectionChartData μ) (A.tangentHom.aeTransition_sectionChartData μ)
+    (τ := A.transition)
+    (g := fun i i' y ↦ ((A.triv i).coordChangeL ℝ (A.triv i') ((A.chart i').symm y) : F →L[ℝ] F))
+    (fun _ _ _ hy ↦ A.sectionChartData_transition_of_mem hy)
+    (fun _ _ _ hy ↦ A.sectionChartData_coordChange_of_mem hy)
+    (fun i i' y hy ↦ (((A.contDiffOn_coordChangeL_transferDomain (n := 1) i i').mono
+      (A.overlap_subset_transferDomain i i')).differentiableOn one_ne_zero y hy).differentiableAt
+        ((A.isOpen_overlap i i').mem_nhds hy))
+    (fun w i i' ↦ A.chartDerivL_ae_overlap μ p w i i')
+    (fun j j' ↦ (sectionChartData_overlap_tangentHom A j j').le)
+    (fun _ _ _ hy ↦ sectionChartData_transition_tangentHom A
+      ((sectionChartData_overlap_tangentHom A _ _).le hy))
+    (fun _ _ _ hy η ↦ sectionChartData_coordChange_tangentHom_apply A
+      ((sectionChartData_overlap_tangentHom A _ _).le hy) η)
+    hL hZ' w
 
 /-- **The realization of a first-order operator** with leading part `L` and smooth zeroth-order
 terms `Zᵢ`, as a bounded operator `W^{1,p}(V) → Lᵖ(T*M ⊗ V)`, for `1 ≤ p ≤ ∞`. In chart `i` it
@@ -362,7 +279,9 @@ theorem chartValueL_firstOrderSobolevL_ae (w : SobolevSection A μ p 1) {i : Fin
         (A.firstOrderSobolevL μ p L hZ hL hZ' w : A.tangentHom.sectionChartData.SobolevData μ p 0)
       =ᵐ[μ.restrict (A.image i)] fun y ↦
         L (Du y) + A.chartZeroOrder D i y (A.sectionChartData.chartValueL μ p 1 i w y) := by
-  filter_upwards [chartValueL_dataL_ae A μ p L hZ w i,
+  filter_upwards [(ae_image_tangentHom_iff A μ i).1
+      (A.sectionChartData.chartValueL_firstOrderDataL_ae A.tangentHom.sectionChartData μ p _ _ L
+        (memLp_chartZeroOrder A μ hZ) w i),
     (A.sectionChartData.hasWeakFDerivOn_chartValueL μ p i w).ae_eq hDu] with y h hy
   rw [← hy]
   exact h

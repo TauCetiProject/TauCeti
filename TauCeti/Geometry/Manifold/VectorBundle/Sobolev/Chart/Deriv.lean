@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.SectionChartData.Basic
+import TauCeti.Analysis.Sobolev.Leibniz
+import TauCeti.Analysis.Sobolev.W1p.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
 public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 
@@ -27,6 +29,12 @@ assembled from the weak gradients of the components
 `k + 1` record that it has `k` further weak derivatives
 (`TauCeti.SectionChartData.sum_value_chartDerivDataL_zero_ae_eq_chartDerivL`).
 
+On the overlap of charts `i` and `i'`, the weak derivatives of the chart data of an order-one
+Sobolev section obey the chain and Leibniz rules when the transitions of `C` preserve
+almost-everywhere statements, the chart transition and the coordinate change agree there with `C¹`
+maps `τ` and `g`, the derivative of `τ` is invertible there, and `τ` maps the overlap into the image
+of chart `i` (`TauCeti.SectionChartData.chartDerivL_ae_overlap`).
+
 ## Main definitions
 
 * `TauCeti.SectionChartData.chartDerivL`: the weak derivative of the chart data in chart `i` of a
@@ -38,6 +46,8 @@ assembled from the weak gradients of the components
 
 * `TauCeti.SectionChartData.hasWeakFDerivOn_chartValueL`: `chartDerivL` is a weak derivative of
   the chart data of an order-one tuple.
+* `TauCeti.SectionChartData.chartDerivL_ae_overlap`: the chain and Leibniz rules for the weak
+  derivatives of the chart data of an order-one Sobolev section on overlaps.
 * `TauCeti.SectionChartData.norm_le_mul_norm_chartValueL_add_norm_chartDerivL`: the `W^{1,p}` norm
   of a chart component of an order-one tuple is controlled by the chart data and their weak
   derivative.
@@ -163,6 +173,47 @@ theorem norm_le_mul_norm_chartValueL_add_norm_chartDerivL (i : Fin C.n)
         exact add_le_add hv hg
 
 end ChartDeriv
+
+/-! ### Weak derivatives of chart data on overlaps -/
+
+section Overlap
+
+variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [FiniteDimensional ℝ F] {S : Type*} [AddCommGroup S] [Module ℝ S] {C : SectionChartData E F S}
+  {μ : Measure E} [μ.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+open Set in
+/-- **The chain and Leibniz rules for chart data on overlaps.** Suppose that on the overlap of
+charts `i` and `i'` the chart transition is a `C¹` map `τ` with invertible derivative, mapping the
+overlap into the image of chart `i`, and the coordinate change is a `C¹` map `g`. Then at almost
+every point of the overlap, the weak derivative of the chart data in chart `i'` of an order-one
+Sobolev section is that of `y ↦ g y (uᵢ (τ y))`. -/
+theorem chartDerivL_ae_overlap (hC : C.AETransition μ) (w : C.sobolevSections μ p 1)
+    {i i' : Fin C.n} {τ : E → E} {g : E → F →L[ℝ] F} (hτ : ContDiffOn ℝ 1 τ (C.overlap i i'))
+    (hτC : EqOn (C.transition i i') τ (C.overlap i i'))
+    (hdet : ∀ y ∈ C.overlap i i', (fderiv ℝ τ y).det ≠ 0)
+    (hmaps : MapsTo τ (C.overlap i i') (C.image i)) (hg : ContDiffOn ℝ 1 g (C.overlap i i'))
+    (hgC : EqOn (C.coordChange i i') g (C.overlap i i')) :
+    ∀ᵐ y ∂μ.restrict (C.overlap i i'),
+      C.chartDerivL μ p i' w y =
+        (g y).comp ((C.chartDerivL μ p i w (τ y)).comp (fderiv ℝ τ y)) +
+          (fderiv ℝ g y).flip (C.chartValueL μ p 1 i w (τ y)) := by
+  let O : TopologicalSpace.Opens E := ⟨C.overlap i i', C.isOpen_overlap i i'⟩
+  have hprod := ((C.hasWeakFDerivOn_chartValueL μ p i w).comp_contDiffOn_diffeo (U := O) hτ hdet
+    hmaps).contDiffOn_clm_apply_of_ne_zero hg one_ne_zero
+  have hcompat : ∀ᵐ y ∂μ.restrict (O : Set E),
+      g y (C.chartValueL μ p 1 i w (τ y)) = C.chartValueL μ p 1 i' w y := by
+    filter_upwards [(C.compatible_iff μ p 1).1 (compatible_of_mem hC w.property i i'),
+      ae_restrict_mem (C.isOpen_overlap i i').measurableSet] with y h hy
+    rw [hgC hy, hτC hy] at h
+    exact h.symm
+  -- `O` is the overlap as an open set; the ascription states its inclusion in the image of chart
+  -- `i'` as one of `Opens E`.
+  have hO : O ≤ C.image i' := C.overlap_subset_image i i'
+  exact ((C.hasWeakFDerivOn_chartValueL μ p i' w).mono hO).ae_eq (hprod.congr_ae hcompat)
+
+end Overlap
 
 section HigherOrder
 

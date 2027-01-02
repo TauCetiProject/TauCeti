@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import TauCeti.Analysis.Sobolev.Local.Coordinates
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.HalfPlane
+public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.HalfPlane.TangentHom
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.SectionChartData.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.Sobolev.Local.Wkp
@@ -65,6 +66,12 @@ Conversely, the chart expression of every element lies in the local Sobolev clas
   sets.
 * `TauCeti.FiniteBundleAtlas.isFiniteMeasure_restrict_halfImage`: the interiors of the chart images
   have finite measure.
+* `TauCeti.FiniteBundleAtlas.halfSectionChartData_image_halfTangentHom`,
+  `TauCeti.FiniteBundleAtlas.halfSectionChartData_overlap_halfTangentHom`,
+  `TauCeti.FiniteBundleAtlas.halfSectionChartData_transition_halfTangentHom`,
+  `TauCeti.FiniteBundleAtlas.halfSectionChartData_coordChange_halfTangentHom_apply`: the chart data
+  of `V`-valued one-forms (`TauCeti.FiniteBundleAtlas.halfTangentHom`) have the chart images,
+  overlaps and transitions of `A`, and change chart by `η ↦ g ∘ η ∘ dτ`.
 * `TauCeti.BorderedSobolevSection.instCompleteSpace`: completeness.
 * `TauCeti.BorderedSobolevSection.norm_ofContMDiffSection_le`,
   `TauCeti.BorderedSobolevSection.ofContMDiffSection_injective`: the norm bound and injectivity of
@@ -155,6 +162,15 @@ the point. -/
       (A.triv (idx x)).apply_mk_symm (A.dom_subset_baseSet _ (hidx x))]
     rfl
 
+@[simp]
+theorem halfSectionChartData_image (i : Fin A.n) : A.halfSectionChartData.image i = A.halfImage i :=
+  rfl
+
+@[simp]
+theorem halfSectionChartData_overlap (i i' : Fin A.n) :
+    A.halfSectionChartData.overlap i i' = A.halfOverlap i i' :=
+  rfl
+
 theorem halfSectionChartData_transition_of_mem {i i' : Fin A.n} {z : ℂ}
     (hz : z ∈ A.halfOverlap i i') :
     A.halfSectionChartData.transition i i' z = A.halfTransition i i' z := by
@@ -207,6 +223,75 @@ instance isFiniteMeasure_restrict_halfSectionChartData_image (i : Fin A.halfSect
 end FiniteBundleAtlas
 
 end Linear
+
+/-! ### The chart data of one-forms -/
+
+section OneForm
+
+namespace FiniteBundleAtlas
+
+variable {M : Type*} [TopologicalSpace M] [ChartedSpace ClosedUpperHalfPlane M]
+  [IsManifold closedUpperHalfPlaneModel 1 M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {V : M → Type*}
+  [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
+  [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  (A : FiniteBundleAtlas ClosedUpperHalfPlane M F V)
+
+/-- The chart images of the chart data of `V`-valued one-forms are the interiors of the chart
+images of `A`. -/
+theorem halfSectionChartData_image_halfTangentHom (i : Fin A.n) :
+    (A.halfTangentHom.halfSectionChartData.image i : Set ℂ) = A.halfImage i :=
+  congrArg SetLike.coe
+    ((A.halfTangentHom.halfSectionChartData_image i).trans (A.halfImage_halfTangentHom i))
+
+/-- The chart overlaps of the chart data of `V`-valued one-forms are the interiors of the chart
+overlaps of `A`. -/
+theorem halfSectionChartData_overlap_halfTangentHom (i i' : Fin A.n) :
+    A.halfTangentHom.halfSectionChartData.overlap i i' = A.halfOverlap i i' :=
+  (A.halfTangentHom.halfSectionChartData_overlap i i').trans (A.halfOverlap_halfTangentHom i i')
+
+/-- On the interior of an overlap, the chart transitions of the chart data of `V`-valued one-forms
+are those of `A`. -/
+theorem halfSectionChartData_transition_halfTangentHom {i i' : Fin A.n} {z : ℂ}
+    (hz : z ∈ A.halfOverlap i i') :
+    A.halfTangentHom.halfSectionChartData.transition i i' z = A.halfTransition i i' z :=
+  (halfSectionChartData_transition_of_mem (A := A.halfTangentHom) (i := i) (i' := i')
+    (by rwa [halfOverlap_halfTangentHom])).trans (congrFun (A.halfTransition_halfTangentHom i i') z)
+
+/-- Almost everywhere on a chart image of the chart data of one-forms is almost everywhere on the
+interior of the corresponding chart image of `A`. -/
+theorem ae_halfImage_halfTangentHom_iff (i : Fin A.n) {P : ℂ → Prop} :
+    (∀ᵐ z ∂volume.restrict (A.halfTangentHom.halfSectionChartData.image i : Set ℂ), P z) ↔
+      ∀ᵐ z ∂volume.restrict (A.halfImage i : Set ℂ), P z := by
+  rw [halfSectionChartData_image_halfTangentHom]
+
+/-- At an interior point of the overlap of charts `i` and `i'`, the coordinate change of the chart
+data of `V`-valued one-forms is `η ↦ g ∘ η ∘ dτ`, for the coordinate change `g` of `V` and the
+chart transition `τ`. -/
+theorem halfSectionChartData_coordChange_halfTangentHom_apply {i i' : Fin A.n} {z : ℂ}
+    (hz : z ∈ A.halfOverlap i i') (η : ℂ →L[ℝ] F) :
+    A.halfTangentHom.halfSectionChartData.coordChange i i' z η =
+      ((A.triv i).coordChangeL ℝ (A.triv i')
+          ((A.chart i').symm (closedUpperHalfPlaneModel.symm z)) : F →L[ℝ] F).comp
+        (η.comp (fderiv ℝ (A.halfTransition i i') z)) := by
+  have hz' : z ∈ A.halfTangentHom.halfOverlap i i' := by rwa [halfOverlap_halfTangentHom]
+  -- the section equal to `η` in the trivialization of chart `i`
+  set s : ∀ x, TangentSpace closedUpperHalfPlaneModel x →L[ℝ] V x :=
+    fun x ↦ (A.halfTangentHom.triv i).symm x η
+  have hs : A.halfTangentHom.halfCoord i s (A.halfTransition i i' z) = η := by
+    rw [halfCoord_def (A := A.halfTangentHom) (i := i)]
+    refine A.halfTangentHom.coord_triv_symm η ?_
+    rw [image_halfTangentHom, symm_halfTransition]
+    exact A.overlap_subset_image i' i (A.transition_mem_overlap (A.mem_halfOverlap.1 hz).1)
+  have h := halfCoord_eq_coordChange (A := A.halfTangentHom) (i := i) (i' := i') s hz'
+  rw [halfTransition_halfTangentHom, A.halfCoord_halfTangentHom_eq_coordChange s hz, hs] at h
+  rw [halfSectionChartData_coordChange_of_mem (A := A.halfTangentHom) (i := i) (i' := i') hz']
+  exact h.symm
+
+end FiniteBundleAtlas
+
+end OneForm
 
 section Sobolev
 
