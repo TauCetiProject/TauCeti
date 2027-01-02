@@ -52,8 +52,8 @@ degrees `1, …, n + 1` on the preimages of the members of a basis of `Z`, by
 ## Main results
 
 * `TauCeti.SheafOfModules.shortExact_map_forget₂_scaledEndOver_inv_sub_id`: if the sequence of
-  abelian sheaves underlying the sequence of the eigensheaf is short exact, then so is the one underlying
-  the corresponding sequence of sheaves of `k`-modules.
+  abelian sheaves underlying the sequence of the eigensheaf is short exact, then so is the one
+  underlying the corresponding sequence of sheaves of `k`-modules.
 -/
 
 public section
