@@ -15,7 +15,9 @@ public import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.Asymptotics.Sum.EulerMaclaurin
+import TauCeti.Analysis.Calculus.Deriv.ZPow
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Reciprocal
 import TauCeti.Analysis.Complex.IteratedDeriv
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Deriv
 import TauCeti.Analysis.SpecialFunctions.Integrals.HalfLineRational
@@ -45,6 +47,9 @@ specializations for `TauCeti.stirlingRemainder`.
 
 * `TauCeti.stirlingTerm`: the `j`-th Stirling term `B_{2j} / (2j (2j - 1) z^{2j - 1})` over any
   division ring.
+* `TauCeti.hasDerivAt_stirlingTerm`, `TauCeti.iteratedDeriv_succ_stirlingTerm`,
+  `TauCeti.norm_iteratedDeriv_succ_stirlingTerm`: the derivatives of the Stirling terms and the
+  norms of the higher ones.
 * `TauCeti.stirlingSeriesRemainder`, `TauCeti.realStirlingSeriesRemainder`: the order-`n`
   Stirling remainder `r_n` on `ℂ` and on `ℝ`.
 * `TauCeti.stirlingSeriesRemainder_succ_eq_neg_integral`: Olver's periodic Bernoulli integral for
@@ -156,6 +161,65 @@ theorem norm_stirlingTerm_eq_abs_norm (j : ℕ) (z : ℂ) :
       sub_nonneg.mpr (by exact_mod_cast (by omega : 1 ≤ 2 * j))
     rw [norm_stirlingTerm, stirlingTerm_def, abs_div, abs_mul, abs_mul, abs_of_nonneg hpos1,
       abs_of_nonneg hpos2, abs_of_nonneg (pow_nonneg (norm_nonneg z) _)]
+
+/-- The derivative of the `j`-th Stirling term `B_{2j} / (2j (2j - 1) z^{2j - 1})` at `z ≠ 0` is
+`-B_{2j} / (2j z^{2j})`. -/
+theorem hasDerivAt_stirlingTerm {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CharZero 𝕜] (j : ℕ)
+    {z : 𝕜} (hz : z ≠ 0) :
+    HasDerivAt (stirlingTerm j) (-((bernoulli (2 * j) : 𝕜) / ((2 * j : 𝕜) * z ^ (2 * j)))) z := by
+  rcases Nat.eq_zero_or_pos j with rfl | hj
+  · simpa [funext (stirlingTerm_zero (𝕜 := 𝕜))] using hasDerivAt_const z (0 : 𝕜)
+  have h2j1 : 2 * (j : 𝕜) - 1 ≠ 0 := sub_ne_zero.mpr (by exact_mod_cast (by omega : 2 * j ≠ 1))
+  have hj0 : (j : 𝕜) ≠ 0 := Nat.cast_ne_zero.2 hj.ne'
+  let c : 𝕜 := (bernoulli (2 * j) : 𝕜) / ((2 * j : 𝕜) * (2 * j - 1 : 𝕜))
+  have hd := HasDerivAt.const_div_pow (hasDerivAt_id z) hz c (2 * j - 1)
+  refine (hd.congr_of_eventuallyEq (Eventually.of_forall fun t ↦ ?_)).congr_deriv ?_
+  · simp only [stirlingTerm_def, c, id_eq, div_eq_mul_inv, mul_inv]; ring
+  · have hpow : z ^ (2 * j - 1 + 1) = z ^ (2 * j) := by congr 1; omega
+    rw [id_eq, hpow, Nat.cast_sub (by omega : 1 ≤ 2 * j)]
+    push_cast
+    dsimp only [c]
+    field_simp
+
+/-- For `j ≥ 1` and `k ≥ 1`, the derivative of order `k + 1` of the `j`-th Stirling term is
+`(-1)^{k+1} B_{2j} ((2j + 1).ascFactorial (k - 1)) / z^{2j+k}`. At `z = 0` both sides vanish. -/
+theorem iteratedDeriv_succ_stirlingTerm {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CharZero 𝕜]
+    {j k : ℕ} (hj : 1 ≤ j) (hk : 1 ≤ k) (z : 𝕜) :
+    iteratedDeriv (k + 1) (stirlingTerm j) z =
+      (-1 : 𝕜) ^ (k + 1) * ((bernoulli (2 * j) : 𝕜) *
+        (((2 * j + 1).ascFactorial (k - 1) : ℕ) : 𝕜) / z ^ (2 * j + k)) := by
+  obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le' hj
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hk
+  have h1 : ((2 * i + 1 : ℕ) : 𝕜) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
+  have h2 : ((2 * (i + 1) : ℕ) : 𝕜) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
+  -- The first derivative, which vanishes at `0` like its formula
+  have hderiv : deriv (stirlingTerm (i + 1)) = fun t : 𝕜 ↦
+      -(bernoulli (2 * (i + 1)) : 𝕜) / ((2 * (i + 1) : ℕ) * t ^ (2 * (i + 1))) := by
+    have heq : (stirlingTerm (i + 1) : 𝕜 → 𝕜) = fun t ↦ (bernoulli (2 * (i + 1)) : 𝕜) /
+        (2 * (i + 1) : ℕ) / ((2 * i + 1 : ℕ) * t ^ (2 * i + 1)) := by
+      funext t
+      rw [stirlingTerm_def, div_div, show 2 * (i + 1) - 1 = 2 * i + 1 by omega]
+      push_cast
+      ring_nf
+    funext t
+    rw [← iteratedDeriv_one, heq, iteratedDeriv_succ_const_div_natCast_mul_pow 0 h1,
+      Nat.ascFactorial_zero, show 2 * i + 1 + (0 + 1) = 2 * (i + 1) by ring]
+    field_simp
+    simp [neg_div]
+  rw [iteratedDeriv_succ', hderiv, iteratedDeriv_succ_const_div_natCast_mul_pow m h2,
+    Nat.add_sub_cancel]
+  ring
+
+/-- For `j ≥ 1` and `k ≥ 1`, the norm of the derivative of order `k + 1` of the `j`-th Stirling
+term on `ℝ` or `ℂ` is `|B_{2j}| ((2j + 1).ascFactorial (k - 1)) / ‖z‖^{2j+k}`. -/
+theorem norm_iteratedDeriv_succ_stirlingTerm {𝕜 : Type*} [RCLike 𝕜] {j k : ℕ} (hj : 1 ≤ j)
+    (hk : 1 ≤ k) (z : 𝕜) :
+    ‖iteratedDeriv (k + 1) (stirlingTerm j) z‖ =
+      |(bernoulli (2 * j) : ℝ)| * (2 * j + 1).ascFactorial (k - 1) / ‖z‖ ^ (2 * j + k) := by
+  have hB : ‖(bernoulli (2 * j) : 𝕜)‖ = |(bernoulli (2 * j) : ℝ)| := by
+    rw [← RCLike.ofReal_ratCast, RCLike.norm_ofReal]
+  rw [iteratedDeriv_succ_stirlingTerm hj hk]
+  simp [hB]
 
 /-- The order-`n` remainder in Stirling's asymptotic series for `logGamma` on `ℂ`:
 `r_n(z) = stirlingRemainder z - ∑_{j=1}^{n-1} T_j(z)`. -/

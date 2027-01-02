@@ -24,8 +24,11 @@ as in microlocal elliptic regularity.
 
 In one variable, the `k`-th derivative of `x ↦ c / x` is `(-1)^k k! c / x^(k+1)`
 (`TauCeti.iteratedDeriv_const_div`), and that of `x ↦ c / (x - a)` is
-`(-1)^k k! c / (x - a)^(k+1)` (`TauCeti.iteratedDeriv_const_div_sub`). So the norm of the `k`-th
-iterated derivative of `x ↦ x⁻¹` is `k! / ‖x‖^(k+1)` (`TauCeti.norm_iteratedFDeriv_inv`); on
+`(-1)^k k! c / (x - a)^(k+1)` (`TauCeti.iteratedDeriv_const_div_sub`). The derivatives of
+`x ↦ c / x ^ m` and `x ↦ c / (m x ^ m)` have rising factorials as coefficients
+(`TauCeti.iteratedDeriv_const_div_pow`,
+`TauCeti.iteratedDeriv_succ_const_div_natCast_mul_pow`). So the norm of the `k`-th iterated
+derivative of `x ↦ x⁻¹` is `k! / ‖x‖^(k+1)` (`TauCeti.norm_iteratedFDeriv_inv`); on
 `𝕜 = ℝ` or `ℂ`, so is that of its real iterated derivative
 (`TauCeti.norm_iteratedFDeriv_real_inv`). Consequently, for `|c| ≤ R` and `ε ≤ |x|`, the `k`-th
 derivative of `x ↦ c / x` is at most `k! R / ε^(k+1)`, and its derivative in `c` is at most
@@ -114,6 +117,20 @@ theorem iteratedDeriv_const_div_pow (k m : ℕ) (c x : 𝕜) :
   have hexp : -(m : ℤ) - k = -((m + k : ℕ) : ℤ) := by omega
   rw [hprod, hexp, zpow_neg, zpow_natCast]
   ring
+
+/-- For `m ≠ 0` in `𝕜`, the derivative of order `k + 1` of `x ↦ c / (m x ^ m)` is
+`(-1)^(k+1) ((m+1).ascFactorial k) c / x ^ (m + (k + 1))`: the factor `1 / m` cancels the first
+factor of the coefficient in `TauCeti.iteratedDeriv_const_div_pow`. At `x = 0` both sides vanish,
+with the conventions `0⁻¹ = 0` and `c / 0 = 0`. -/
+theorem iteratedDeriv_succ_const_div_natCast_mul_pow (k : ℕ) {m : ℕ} (hm : (m : 𝕜) ≠ 0)
+    (c x : 𝕜) :
+    iteratedDeriv (k + 1) (fun y ↦ c / (m * y ^ m)) x =
+      (-1) ^ (k + 1) * (((m + 1).ascFactorial k : ℕ) : 𝕜) * c / x ^ (m + (k + 1)) := by
+  have hasc : m.ascFactorial (k + 1) = m * (m + 1).ascFactorial k :=
+    Nat.ascFactorial_succ.trans (Nat.succ_ascFactorial m k).symm
+  simp_rw [← div_div]
+  rw [iteratedDeriv_const_div_pow, hasc, Nat.cast_mul]
+  field_simp
 
 /-- The `k`-th derivative of `x ↦ c / x` at a fixed point `x` is linear in `c`. -/
 private theorem iteratedDeriv_const_div_eq_mul (k : ℕ) (x : 𝕜) :
