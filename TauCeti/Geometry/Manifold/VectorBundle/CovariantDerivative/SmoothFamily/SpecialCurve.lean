@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SmoothFamily
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.SectionTopology
 import TauCeti.Analysis.Calculus.SpecialCurve
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Existence
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SmoothFamily.Finite
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CompletelyMetrizable
 import TauCeti.Geometry.Manifold.VectorBundle.Section.SmoothCurve
@@ -36,7 +37,9 @@ combinations, such as the invariance of `h` under a complex structure or the com
 
 So a theorem on quantities determined by a metric and a connection that is known when these vary
 smoothly with a real parameter extends to families that are only continuous in a parameter from any
-topological space. No formula for the quantity in terms of `g`, `h` and `∇` is needed.
+topological space. No formula for the quantity in terms of `g`, `h` and `∇` is needed. For
+quantities determined by the metrics alone there is the same statement without connections
+(`TauCeti.Manifold.continuousAt_of_forall_smoothMetricFamily`).
 
 The proof applies the special curve lemma in the form `TauCeti.continuousAt_of_forall_curve` to the
 product of the spaces of sections in which `g_y`, `h_y` and finitely many of the sections `∇^y_X σ`
@@ -47,6 +50,8 @@ finitely many pairs `(X, σ)` determine whether a family of connections is smoot
 
 ## Main results
 
+* `TauCeti.Manifold.continuousAt_of_forall_smoothMetricFamily`: continuity in metrics on `M` and on
+  a bundle is tested on smooth one-parameter families.
 * `TauCeti.Manifold.continuousAt_of_forall_smoothFamily`: continuity in metrics and connections is
   tested on smooth one-parameter families.
 
@@ -181,5 +186,54 @@ theorem continuousAt_of_forall_smoothFamily [CompactSpace M] [T2Space M]
           simp [slope]
     · rw [hc₀, AffineMap.lineMap_apply_module, add_comm]
       simp
+
+/-- **Continuity in metrics is tested on smooth one-parameter families.** On a compact manifold `M`
+without boundary, let the Riemannian metrics `g y` on `M` and the metrics `h y` on a bundle `V` be
+continuous in `y` at `y₀`, in the `C^∞` topology of covering families of smooth frames. Then a
+function `f` of `y` is continuous at `y₀` if `f (k (τⱼ)) → f y₀` for all times `τⱼ → 0`, points
+`k s` and weights `θ s ∈ [0, 1]`, `s ∈ ℝ`, with `θ 0 = 0` and `θ (τⱼ) = 1`, such that the convex
+combinations of the metrics at `y₀` and at `k s` with the weights `1 - θ s` and `θ s` are jointly
+smooth in `s` and the point of `M`. -/
+theorem continuousAt_of_forall_smoothMetricFamily [CompactSpace M] [T2Space M]
+    {Y : Type*} [TopologicalSpace Y] {y₀ : Y}
+    {g : Y → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)}
+    {h : Y → ContMDiffRiemannianMetric I ∞ F V}
+    {ι₁ : Type*} (e₁ : ι₁ → Trivialization (symmetricBilinearMaps ℝ E ℝ)
+      (π (symmetricBilinearMaps ℝ E ℝ)
+        (fun x : M ↦ symmetricBilinearMaps ℝ (TangentSpace I x) ℝ)))
+    [∀ i, MemTrivializationAtlas (e₁ i)]
+    (U₁ : ι₁ → Opens M) (hU₁ : ∀ i, (U₁ i : Set M) ⊆ (e₁ i).baseSet) (hcover₁ : ∀ x, ∃ i, x ∈ U₁ i)
+    {ι₂ : Type*} (e₂ : ι₂ → Trivialization (symmetricBilinearMaps ℝ F ℝ)
+      (π (symmetricBilinearMaps ℝ F ℝ) (fun x ↦ symmetricBilinearMaps ℝ (V x) ℝ)))
+    [∀ i, MemTrivializationAtlas (e₂ i)]
+    (U₂ : ι₂ → Opens M) (hU₂ : ∀ i, (U₂ i : Set M) ⊆ (e₂ i).baseSet) (hcover₂ : ∀ x, ∃ i, x ∈ U₂ i)
+    (hg : letI := ContMDiffRiemannianMetric.frameTopology I ∞ e₁ U₁ hU₁; ContinuousAt g y₀)
+    (hh : letI := ContMDiffRiemannianMetric.frameTopology I ∞ e₂ U₂ hU₂; ContinuousAt h y₀)
+    {W : Type*} [TopologicalSpace W] {f : Y → W}
+    (hf : ∀ (τ : ℕ → ℝ) (k : ℝ → Y) (θ : ℝ → unitInterval), Tendsto τ atTop (𝓝 0) → θ 0 = 0 →
+      (∀ j, θ (τ j) = 1) →
+      ContMDiff (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) ∞
+        (fun q : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+          (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) q.2
+          (((g y₀).convexCombination (g (k q.1)) (θ q.1)).inner q.2)) →
+      ContMDiff (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) ∞
+        (fun q : ℝ × M ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
+          (E := fun x ↦ V x →L[ℝ] V x →L[ℝ] ℝ) q.2
+          (((h y₀).convexCombination (h (k q.1)) (θ q.1)).inner q.2)) →
+      Tendsto (fun j ↦ f (k (τ j))) atTop (𝓝 (f y₀))) :
+    ContinuousAt f y₀ := by
+  -- Add a connection that does not depend on `y`.
+  obtain ⟨cov, _⟩ := exists_contMDiffCovariantDerivative (I := I) (F := F) (V := V) (n := ⊤)
+    (k := ∞) (by simp)
+  have (_ : Y) : ContMDiffCovariantDerivative cov ∞ := ‹_›
+  let U₃ (x : M) : Opens M :=
+    ⟨(trivializationAt F V x).baseSet, (trivializationAt F V x).open_baseSet⟩
+  let := ContMDiffSection.frameTopology (I := I) (n := ∞) (trivializationAt F V) U₃
+    fun _ ↦ subset_rfl
+  exact continuousAt_of_forall_smoothFamily (cov := fun _ ↦ cov) e₁ U₁ hU₁ hcover₁ e₂ U₂ hU₂ hcover₂
+    (trivializationAt F V) U₃ (fun _ ↦ subset_rfl)
+    (fun x ↦ ⟨x, FiberBundle.mem_baseSet_trivializationAt' x⟩) hg hh
+    (fun _ _ ↦ continuousAt_const)
+    fun τ k θ hτ hθ₀ hθ₁ hg' hh' _ ↦ hf τ k θ hτ hθ₀ hθ₁ hg' hh'
 
 end TauCeti.Manifold
