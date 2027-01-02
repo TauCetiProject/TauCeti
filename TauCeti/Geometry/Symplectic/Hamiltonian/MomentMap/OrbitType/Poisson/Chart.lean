@@ -23,16 +23,19 @@ local normal form
 (`TauCeti.CotangentBundle.exists_partialDiffeomorph_balancedProductInducedMomentMap_eq`) gives a
 `G`-equivariant partial diffeomorphism `Φ` from a `G`-invariant neighbourhood of `p` onto an
 open subset of `Y` which pulls `τ` back to `σ` and carries `μ` to the moment map `μ_Y` of the model.
-Following Arms, Cushman and Gotay, the smooth functions on the singular reduced space `μ⁻¹(ν) / G`
-are the `G`-invariant smooth functions on `M` modulo those vanishing on the level, with the Poisson
-bracket of `σ` (`TauCeti.SmoothTwoForm.IsMomentMap.levelVanishingLieIdeal`).
+Following Arms, Cushman and Gotay, the smooth functions on the singular reduced space
+`X = μ⁻¹(O) / G` at the coadjoint orbit `O` of `ν` are the `G`-invariant smooth functions on `M`
+modulo those vanishing on `μ⁻¹(O)`, with the Poisson bracket of `σ`
+(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.reducedSmoothFunctions`). When `ν` is fixed by the
+coadjoint action, `μ⁻¹(O)` is the level `μ⁻¹(ν)`.
 
-This file transports the local-model statements of
-`TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Poisson` to `M` along any such `Φ`, along the
-map `s v = Φ⁻¹ [1, 0, v]` from the part of the slice whose image `[1, 0, v]` lies in the target of
-`Φ`. Near the orbit of `p` they say that restriction along `s` identifies the Poisson algebra of the
-singular reduced space with that of the reduced space `μ_V⁻¹(0) / K` of the slice, as in Bates and
-Lerman's Theorem 15. The isomorphism of the Poisson algebras of germs is assembled from it in
+This file compares `M` with the slice along any such `Φ`, by the map `s v = Φ⁻¹ [1, 0, v]` from the
+part of the slice whose image `[1, 0, v]` lies in the target of `Φ`. Brackets are transported from
+the local model, where they are computed in
+`TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Poisson`. Near the orbit of `p` the three
+statements below say that restriction along `s` identifies the Poisson algebra of the singular
+reduced space with that of the reduced space `μ_V⁻¹(0) / K` of the slice, as in Bates and Lerman's
+Theorem 15. The isomorphism of the Poisson algebras of germs is assembled from them in
 `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType.Poisson.Chart.Germ`.
 
 * **Brackets.** For `G`-invariant `H₁`, `H₂` differentiable at `s v`, with `μ_V(v) = 0` and `σ`
@@ -40,20 +43,22 @@ Lerman's Theorem 15. The isomorphism of the Poisson algebras of germs is assembl
   `v` of the restrictions `H₁ ∘ s` and `H₂ ∘ s`
   (`TauCeti.CotangentBundle.poissonBracket_symm_mk_one_zero`). The right-hand side involves only the
   slice, so restriction along `s` is compatible with the Poisson brackets.
-* **Vanishing ideals.** At a value `ν` fixed by the coadjoint action, two `G`-invariant functions
-  agree on the part of the level `μ⁻¹(ν)` in the source of `Φ` exactly when their restrictions along
-  `s` agree on the part of `μ_V⁻¹(0)` where `s` is defined
-  (`TauCeti.CotangentBundle.eqOn_source_inter_preimage_iff`).
+* **Vanishing ideals.** When `Φ` carries the part of `μ⁻¹(O)` in its source to the classes
+  `[g, 0, v]` with `μ_V(v) = 0`, two `G`-invariant functions agree on that part exactly when their
+  restrictions along `s` agree on the part of `μ_V⁻¹(0)` where `s` is defined
+  (`TauCeti.CotangentBundle.eqOn_source_inter_iff`).
 * **Restriction is onto.** Every function `h` which is `K`-invariant and `C^m` on a subset `W` of
   the slice, containing `v` for every class `[g, a, v]` in the target of `Φ`, is the restriction
   along `s` of a `G`-invariant function on `M` which is `C^m` on the source of `Φ`
   (`TauCeti.CotangentBundle.exists_contMDiffOn_apply_symm_mk_one_zero_eq`). For `W` the whole slice
   this asks nothing of `Φ`.
 
-**The Poisson charts.** The chart `χ` of `μ⁻¹(ν) / G` at `G · p` with values in `μ_V⁻¹(0) / K`
-(`TauCeti.CotangentBundle.exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction`)
-is induced by a normal form `Φ` restricted so that `σ` is nondegenerate on its source `U`, and so
-that its target contains `[1, 0, v]` whenever it contains `[g, a, v]`
+**The Poisson charts.** Let the orbit map `[g] ↦ Ad*_g ν` of `G ⧸ G_ν` be a topological embedding,
+as it is when `ν` is fixed by the coadjoint action, or when `O` is locally closed and `G` is
+σ-compact. The chart `χ` of `μ⁻¹(O) / G` at `G · p` with values in `μ_V⁻¹(0) / K` is induced by a
+normal form `Φ` restricted so that `σ` is nondegenerate on its source `U`, so that its target
+contains `[1, 0, v]` whenever it contains `[g, a, v]`, and so that it carries `μ⁻¹(O)` to the
+classes `[g, 0, v]` with `μ_V(v) = 0`
 (`exists_partialDiffeomorph_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction`,
 in the namespace `TauCeti.CotangentBundle`). For this `Φ` the three statements above need no
 further hypotheses: `σ` is nondegenerate at every `s v`, and `W` can be the set `S` of `v` with
@@ -67,8 +72,8 @@ All declarations are in the namespace `TauCeti.CotangentBundle`.
 
 * `poissonBracket_symm_mk_one_zero`: restriction to the slice along a symplectic normal form takes
   the Poisson bracket of `σ` to that of `ω_V` on the zero level of `μ_V`.
-* `eqOn_source_inter_preimage_iff`: invariant functions agree on the level of `μ` near the orbit
-  exactly when their restrictions to the slice agree on `μ_V⁻¹(0)`.
+* `eqOn_source_inter_iff`: invariant functions agree on `μ⁻¹(O)` near the orbit exactly when their
+  restrictions to the slice agree on `μ_V⁻¹(0)`.
 * `exists_contMDiffOn_apply_symm_mk_one_zero_eq`: invariant smooth functions on the slice are
   restrictions of invariant functions smooth near the orbit.
 * `exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction_poissonBracket`: the
@@ -157,6 +162,44 @@ private theorem mdifferentiableAt_targetExtension {x : M} (hx : x ∈ Φ.source)
     (Φ.mdifferentiableAt_comp_symm (by simp) hx hf)
 
 end Differentiable
+
+/-! ### Vanishing ideals -/
+
+/-- **Invariant functions near an orbit are determined by their restrictions to the slice.** Let
+`Φ` be a `G`-equivariant partial equivalence from a `G`-invariant subset of `M` into
+`G ×_K (A × V)`, and put `s v = Φ⁻¹ [1, 0, v]`. In the local model of a Hamiltonian action `A` is
+`𝔪*` and `V` is the symplectic slice. Let `Z ⊆ M` and `L ⊆ V` be such that a point `x` of the source
+of `Φ` lies in `Z` exactly when `Φ x = [g, 0, v]` with `v ∈ L`, for instance, for the normal form of
+a Hamiltonian action, the preimage `Z = μ⁻¹(O)` of a coadjoint orbit and the zero level
+`L = μ_V⁻¹(0)` of the slice. Then two `G`-invariant functions on `M` agree on the part of `Z`
+in the source of `Φ` exactly when `H₁ ∘ s` and `H₂ ∘ s` agree at the points `v` of `L` with
+`[1, 0, v]` in the target of `Φ`. -/
+theorem eqOn_source_inter_iff {G : Type*} [Group G] {K : Subgroup G}
+    {A V : Type*} [Zero A] [MulAction K A] [MulAction K V] {M : Type*} [MulAction G M]
+    {Φ : PartialEquiv M (BalancedProduct K K.RightTranslation (A × V))}
+    (hΦG : ∀ g : G, ∀ x ∈ Φ.source, g • x ∈ Φ.source ∧ Φ (g • x) = g • Φ x)
+    {Z : Set M} {L : Set V} (hZ : ∀ x ∈ Φ.source, x ∈ Z ↔ ∃ (g : G) (v : V), v ∈ L ∧
+      Φ x = BalancedProduct.mk K (K.toRightTranslation g) ((0 : A), v))
+    {β : Type*} {H₁ H₂ : M → β} (hH₁ : ∀ (g : G) x, H₁ (g • x) = H₁ x)
+    (hH₂ : ∀ (g : G) x, H₂ (g • x) = H₂ x) :
+    EqOn H₁ H₂ (Φ.source ∩ Z) ↔
+      EqOn
+        (fun v ↦ H₁ (Φ.symm (BalancedProduct.mk K (K.toRightTranslation 1) ((0 : A), v))))
+        (fun v ↦ H₂ (Φ.symm (BalancedProduct.mk K (K.toRightTranslation 1) ((0 : A), v))))
+        ({v | BalancedProduct.mk K (K.toRightTranslation 1) ((0 : A), v) ∈ Φ.target} ∩ L) := by
+  refine ⟨fun h v ⟨hvT, hv⟩ ↦ h ⟨Φ.map_target hvT, (hZ _ (Φ.map_target hvT)).2
+    ⟨1, v, hv, Φ.right_inv hvT⟩⟩, fun h x ⟨hx, hxZ⟩ ↦ ?_⟩
+  -- `Φ x = [g, 0, v]` with `v ∈ L`, so `[1, 0, v] = g⁻¹ • Φ x` lies in the invariant target of `Φ`
+  -- and `s v = g⁻¹ • x`.
+  obtain ⟨g, v, hv, hxv⟩ := (hZ x hx).1 hxZ
+  have hgx : g⁻¹ • Φ x = BalancedProduct.mk K (K.toRightTranslation 1) ((0 : A), v) := by
+    rw [hxv, BalancedProduct.smul_mk_toRightTranslation, inv_mul_cancel]
+  obtain ⟨hvT, hsymm⟩ := Φ.symm_map_of_intertwines (f := (g⁻¹ • ·)) (A := (g⁻¹ • ·)) (hΦG g⁻¹)
+    (Φ.map_source hx)
+  rw [hgx] at hvT hsymm
+  have := h ⟨hvT, hv⟩
+  simp only [hsymm, Φ.left_inv hx, hH₁, hH₂] at this
+  exact this
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
@@ -269,54 +312,6 @@ theorem poissonBracket_symm_mk_one_zero :
     ← (targetExtension_eventuallyEq hvT H₁).poissonBracket_eq (targetExtension_eventuallyEq hvT H₂),
     h₂, (hι' H₁).poissonBracket_eq (hι' H₂)]
 
-/-! ### Vanishing ideals -/
-
-omit [I.Boundaryless] [IsClosed (K : Set G)] [ContMDiffSMul 𝓘(ℝ, F) I ∞ K G]
-  [FiniteDimensional ℝ 𝔪] [TopologicalSpace M] in
-variable (hμ) in
-include hμ in
-/-- **Invariant functions on the level near an orbit are functions on the zero level of the
-slice.** Let `K` act on `V` by linear symplectomorphisms, let `P` be onto and let `ν` be fixed by
-the coadjoint action of `G`. Let `Φ` be a `G`-equivariant partial equivalence from a `G`-invariant
-subset of `M` into the local model which carries `μ` to the moment map `μ_Y` of the model, and put
-`s v = Φ⁻¹ [1, 0, v]`. Then two `G`-invariant functions on `M` agree on the part of the level
-`μ⁻¹(ν)` in the source of `Φ` exactly when `H₁ ∘ s` and `H₂ ∘ s` agree at the points `v` of
-`μ_V⁻¹(0)` with `[1, 0, v]` in the target of `Φ`. -/
-theorem eqOn_source_inter_preimage_iff
-    (hω : ∀ (k : K) (u w : V), ωV (k • u) (k • w) = ωV u w) (hP : Surjective P)
-    (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g (ν : E →ₗ[ℝ] ℝ) = (ν : E →ₗ[ℝ] ℝ))
-    {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
-    {Φ : PartialEquiv M (BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V))}
-    (hΦG : ∀ g : G, ∀ x ∈ Φ.source, g • x ∈ Φ.source ∧ Φ (g • x) = g • Φ x)
-    (hΦμ : ∀ x ∈ Φ.source, balancedProductInducedMomentMap G hfK (Φ x) = μ x)
-    {β : Type*} {H₁ H₂ : M → β} (hH₁ : ∀ (g : G) x, H₁ (g • x) = H₁ x)
-    (hH₂ : ∀ (g : G) x, H₂ (g • x) = H₂ x) :
-    EqOn H₁ H₂ (Φ.source ∩ μ ⁻¹' {(ν : E →ₗ[ℝ] ℝ)}) ↔
-      EqOn
-        (fun v ↦ H₁ (Φ.symm (BalancedProduct.mk K (K.toRightTranslation 1)
-          ((0 : StrongDual ℝ 𝔪), v))))
-        (fun v ↦ H₂ (Φ.symm (BalancedProduct.mk K (K.toRightTranslation 1)
-          ((0 : StrongDual ℝ 𝔪), v))))
-        ({v | BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v) ∈ Φ.target} ∩
-          SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV ⁻¹' {0}) := by
-  refine ⟨fun h v ⟨hvT, hv⟩ ↦ h ⟨Φ.map_target hvT, ?_⟩, fun h x ⟨hx, hμx⟩ ↦ ?_⟩
-  · -- `s v` lies on the level, since `μ (s v) = μ_Y [1, 0, v] = ν`.
-    rw [mem_preimage, ← hΦμ _ (Φ.map_target hvT), Φ.right_inv hvT]
-    exact (balancedProductInducedMomentMap_eq_iff hμ hω hP hν _).2 ⟨1, v, hv, rfl⟩
-  · -- `Φ x = [g, 0, v]` with `μ_V(v) = 0`, so `[1, 0, v] = g⁻¹ • Φ x` lies in the invariant target
-    -- of `Φ` and `s v = g⁻¹ • x`.
-    obtain ⟨g, v, hv, hxv⟩ := (balancedProductInducedMomentMap_eq_iff hμ hω hP hν (Φ x)).1
-      ((hΦμ x hx).trans hμx)
-    have hgx : g⁻¹ • Φ x =
-        BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v) := by
-      rw [hxv, BalancedProduct.smul_mk_toRightTranslation, inv_mul_cancel]
-    obtain ⟨hvT, hsymm⟩ := Φ.symm_map_of_intertwines (f := (g⁻¹ • ·)) (A := (g⁻¹ • ·)) (hΦG g⁻¹)
-      (Φ.map_source hx)
-    rw [hgx] at hvT hsymm
-    have := h ⟨hvT, hv⟩
-    simp only [hsymm, Φ.left_inv hx, hH₁, hH₂] at this
-    exact this
-
 /-! ### Restriction is onto -/
 
 omit [SMulCommClass K ℝ V] [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ K V] [FiniteDimensional ℝ EM]
@@ -402,17 +397,19 @@ omit [FiniteDimensional ℝ EM] in
 variable (hf hfK hσK hμ) in
 include hf hfK hσK hμ in
 open _root_.MulAction in
-/-- **The local charts of a singular reduced space are Poisson** (Bates–Lerman, Theorem 15).
-Under the hypotheses of the Marle–Guillemin–Sternberg normal form at `p`
-(`TauCeti.CotangentBundle.exists_partialDiffeomorph_balancedProductInducedMomentMap_eq`), let the
-momentum value `ν = μ(p)` be fixed by the coadjoint action of `G`. Then there are a homeomorphism
-`χ` from an open subset of the reduced space `μ⁻¹(ν) / G` onto an open subset of the reduced space
-`μ_V⁻¹(0) / K` of the symplectic slice, a `G`-invariant open neighbourhood `U` of `p`, a
-`K`-invariant open neighbourhood `S` of `0` in `V` and a smooth `K`-equivariant map `ψ : S → U`
+/-- **The local charts of a singular reduced space are Poisson** (Bates–Lerman, Theorem 15). Under
+the hypotheses of the Marle–Guillemin–Sternberg normal form at `p`
+(`TauCeti.CotangentBundle.exists_partialDiffeomorph_balancedProductInducedMomentMap_eq`), let
+`p ∈ μ⁻¹(O)` for the coadjoint orbit `O` of `c`, and let the orbit map `[g] ↦ Ad*_g ν` of the
+momentum value `ν = μ(p)`, read in a basis `b` of `𝔤`, be a topological embedding: for instance `ν`
+is fixed by the coadjoint action, or `O` is locally closed and `G` is σ-compact. Then there are a
+homeomorphism `χ` from an open subset of the reduced space `μ⁻¹(O) / G` onto an open subset of the
+reduced space `μ_V⁻¹(0) / K` of the symplectic slice, a `G`-invariant open neighbourhood `U` of `p`,
+a `K`-invariant open neighbourhood `S` of `0` in `V` and a smooth `K`-equivariant map `ψ : S → U`
 with `ψ 0 = p`, where `σ` is nondegenerate on `U`, such that:
-* the orbit of a point `x` of the level lies in the source of `χ` exactly when `x ∈ U`, and `χ`
+* the orbit of a point `x` of `μ⁻¹(O)` lies in the source of `χ` exactly when `x ∈ U`, and `χ`
   sends the orbit of `ψ v` to `K · v` for `v ∈ S ∩ μ_V⁻¹(0)`;
-* two `G`-invariant functions agree on `U ∩ μ⁻¹(ν)` exactly when their restrictions along `ψ` agree
+* two `G`-invariant functions agree on `U ∩ μ⁻¹(O)` exactly when their restrictions along `ψ` agree
   on `S ∩ μ_V⁻¹(0)`;
 * every function `K`-invariant and smooth on `S` is the restriction along `ψ` of a `G`-invariant
   function smooth on `U`;
@@ -428,8 +425,8 @@ theorem exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction_
     (hσ : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
     (hμM : σ.IsEquivariantMomentMap μ) (hnd : (σ.bilinFormAt p).Nondegenerate)
-    (hνp : μ p = (ν : E →ₗ[ℝ] ℝ))
-    (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g (ν : E →ₗ[ℝ] ℝ) = (ν : E →ₗ[ℝ] ℝ))
+    (hνp : μ p = (ν : E →ₗ[ℝ] ℝ)) {c : Module.Dual ℝ (GroupLieAlgebra I G)}
+    (hpc : p ∈ hμM.orbitPreimageSubMulAction c)
     (hK : (K : Set G) = stabilizer G p)
     (hj : ∀ m, P (j m) = m) (hP𝔮 : ∀ q ∈ 𝔮, P q = 0)
     (hC : IsCompl (LinearMap.range (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap)
@@ -442,9 +439,13 @@ theorem exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction_
     (he𝔮 : ∀ q : 𝔮, e ((0, 0), (q, 0)) = InfinitesimalAction.fundamental I G IM M q p)
     (heK : ∀ (k : K) (a : StrongDual ℝ 𝔪) (v : V),
       e ((0, ((k • a : StrongDual ℝ 𝔪) : 𝔪 →ₗ[ℝ] ℝ)), (0, k • v)) =
-        mfderiv IM IM (fun x : M ↦ (k : G) • x) p (e ((0, (a : 𝔪 →ₗ[ℝ] ℝ)), (0, v)))) :
+        mfderiv IM IM (fun x : M ↦ (k : G) • x) p (e ((0, (a : 𝔪 →ₗ[ℝ] ℝ)), (0, v))))
+    {κ : Type*} (b : Module.Basis κ ℝ (GroupLieAlgebra I G))
+    (hO : IsEmbedding fun o : G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer
+        (ν : E →ₗ[ℝ] ℝ) ↦
+      fun i ↦ (Lie.coadjointRepresentation ℝ I G).orbitMap (ν : E →ₗ[ℝ] ℝ) o (b i)) :
     ∃ (χ : OpenPartialHomeomorph
-        (orbitRel.Quotient G (hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ)))
+        (orbitRel.Quotient G (hμM.orbitPreimageSubMulAction c))
         (orbitRel.Quotient K ((ωV.isEquivariantMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F))
           fun k ↦ (mpullback_smul_localModelForm_eq_iff (F := F) ωV k).1 (hσK k)
           ).orbitPreimageSubMulAction 0)))
@@ -453,15 +454,15 @@ theorem exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction_
       (∀ x ∈ U, (σ.bilinFormAt x).Nondegenerate) ∧
       IsOpen S ∧ (0 : V) ∈ S ∧ ψ 0 = p ∧ ContMDiffOn 𝓘(ℝ, V) IM ∞ ψ S ∧ MapsTo ψ S U ∧
       (∀ k : K, ∀ v ∈ S, k • v ∈ S ∧ ψ (k • v) = (k : G) • ψ v) ∧
-      (∀ (x : M) (hx : x ∈ hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ)),
+      (∀ (x : M) (hx : x ∈ hμM.orbitPreimageSubMulAction c),
         Quotient.mk _ ⟨x, hx⟩ ∈ χ.source ↔ x ∈ U) ∧
       (∀ (v : V) (hv : v ∈ (ωV.isEquivariantMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F))
           fun k ↦ (mpullback_smul_localModelForm_eq_iff (F := F) ωV k).1 (hσK k)
           ).orbitPreimageSubMulAction 0),
-        v ∈ S → ∀ hx : ψ v ∈ hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ),
+        v ∈ S → ∀ hx : ψ v ∈ hμM.orbitPreimageSubMulAction c,
           χ (Quotient.mk _ ⟨ψ v, hx⟩) = Quotient.mk _ ⟨v, hv⟩) ∧
       (∀ f₁ f₂ : M → ℝ, (∀ (g : G) x, f₁ (g • x) = f₁ x) → (∀ (g : G) x, f₂ (g • x) = f₂ x) →
-        (EqOn f₁ f₂ (U ∩ μ ⁻¹' {(ν : E →ₗ[ℝ] ℝ)}) ↔
+        (EqOn f₁ f₂ (U ∩ hμM.orbitPreimageSubMulAction c) ↔
           EqOn (f₁ ∘ ψ) (f₂ ∘ ψ) (S ∩ SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV ⁻¹' {0}))) ∧
       (∀ h : V → ℝ, ContMDiffOn 𝓘(ℝ, V) 𝓘(ℝ) ∞ h S → (∀ k : K, ∀ v ∈ S, h (k • v) = h v) →
         ∃ f : M → ℝ, (∀ (g : G) x, f (g • x) = f x) ∧ ContMDiffOn IM 𝓘(ℝ) ∞ f U ∧
@@ -470,7 +471,7 @@ theorem exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction_
         ∀ v ∈ S, SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV v = 0 →
         MDifferentiableAt IM 𝓘(ℝ) f₁ (ψ v) → MDifferentiableAt IM 𝓘(ℝ) f₂ (ψ v) →
         σ.poissonBracket f₁ f₂ (ψ v) = ωV.constSmooth.poissonBracket (f₁ ∘ ψ) (f₂ ∘ ψ) v) ∧
-      ∀ (x : M) (hx : x ∈ hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ)) (v : V)
+      ∀ (x : M) (hx : x ∈ hμM.orbitPreimageSubMulAction c) (v : V)
         (hv : v ∈ (ωV.isEquivariantMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F))
           fun k ↦ (mpullback_smul_localModelForm_eq_iff (F := F) ωV k).1 (hσK k)
           ).orbitPreimageSubMulAction 0),
@@ -483,12 +484,10 @@ theorem exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction_
     (I := I) (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F)
   -- `T_p M` is finite-dimensional, being isomorphic to `(𝔪 × 𝔪*) × (𝔮 × V)` along `e`.
   have : FiniteDimensional ℝ EM := e.finiteDimensional
-  obtain ⟨Φ, χ, hp, hΦp, hΦG, hΦσ, hΦμ, hΦnd, hΦT, hχs, hχv, hχ⟩ :=
+  obtain ⟨Φ, χ, hp, hΦp, hΦG, hΦσ, -, hΦnd, hΦT, hlev, hχs, hχv, hχ⟩ :=
     exists_partialDiffeomorph_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction
-      (hf := hf) (hfK := hfK) (hσK := hσK) (hμ := hμ) hσc hσ hμM hnd hνp hν hK hj hP𝔮 hC hjν e he
-      he𝔪 he𝔮 heK
-  have hω (k : K) : ∀ u w : V, ωV (k • u) (k • w) = ωV u w :=
-    (mpullback_smul_localModelForm_eq_iff (F := F) ωV k).1 (hσK k)
+      (hf := hf) (hfK := hfK) (hσK := hσK) (hμ := hμ) hσc hσ hμM hnd hνp hpc hK hj hP𝔮 hC hjν e he
+      he𝔪 he𝔮 heK b hO
   -- The slice map `ψ = Φ⁻¹ ∘ ι`, with `ι v = [1, 0, v]`, on `S = ι⁻¹ (target of Φ)`.
   set ι : V → BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V) :=
     fun u ↦ BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), u) with hι
@@ -509,8 +508,8 @@ theorem exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction_
     fun g x hx ↦ (hΦG g x hx).1, hΦnd, Φ.open_target.preimage hιc.continuous, ?_, ?_,
     Φ.symm.contMDiffOn.comp hιc.contMDiffOn fun v hv ↦ hv, fun v hv ↦ Φ.map_target hv,
     fun k v hv ↦ hSK k hv, hχs, hχv, fun f₁ f₂ hf₁ hf₂ ↦
-      eqOn_source_inter_preimage_iff hμ hω (fun m ↦ ⟨j m, hj m⟩) hν (Φ := Φ.toPartialEquiv) hΦG
-        hΦμ hf₁ hf₂, fun h hh hhK ↦ ?_, fun f₁ f₂ hf₁ hf₂ v hv hv0 hd₁ hd₂ ↦
+      eqOn_source_inter_iff (Φ := Φ.toPartialEquiv) hΦG hlev hf₁ hf₂,
+    fun h hh hhK ↦ ?_, fun f₁ f₂ hf₁ hf₂ v hv hv0 hd₁ hd₂ ↦
       poissonBracket_symm_mk_one_zero Φ hΦG hj hjν hf₁ hf₂ hv0 hv
         (hΦσ.apply (Φ.map_target hv)) (hΦnd _ (Φ.map_target hv)) hd₁ hd₂, hχ⟩
   · rw [mem_preimage, hι0]

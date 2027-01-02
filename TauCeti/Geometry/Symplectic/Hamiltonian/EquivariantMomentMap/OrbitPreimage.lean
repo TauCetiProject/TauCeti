@@ -58,6 +58,8 @@ at `c`, and of its pieces, may be computed either on the level `μ⁻¹(c)` with
 
 ## Main results
 
+* `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.orbitPreimageSubMulAction_apply_eq_of_mem`: the
+  preimage `μ⁻¹(O)` is the preimage of the coadjoint orbit of the value of any of its points.
 * `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isEmbedding_orbitRelQuotientMap_levelSubMulAction`:
   for a locally closed orbit, `μ⁻¹(c) / G_c → M / G` is a topological embedding.
 * `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.levelOrbitRelQuotientHomeomorph_symm_mk`: the
@@ -141,6 +143,17 @@ theorem mem_orbitPreimageSubMulAction_of_apply_eq_orbitMap (h : σ.IsEquivariant
     x ∈ h.orbitPreimageSubMulAction c := by
   rw [← SetLike.mem_coe, coe_orbitPreimageSubMulAction]
   exact ⟨o, hx.symm⟩
+
+/-- The preimage `μ⁻¹(O)` of the coadjoint orbit `O` of `c` is the preimage of the coadjoint orbit
+of `μ(p)`, for every point `p` of `μ⁻¹(O)`. -/
+theorem orbitPreimageSubMulAction_apply_eq_of_mem (h : σ.IsEquivariantMomentMap μ) {p : M}
+    (hp : p ∈ h.orbitPreimageSubMulAction c) :
+    h.orbitPreimageSubMulAction (μ p) = h.orbitPreimageSubMulAction c := by
+  have hpO : μ p ∈ range ((Lie.coadjointRepresentation ℝ I G).orbitMap c) :=
+    mem_preimage.1 ((Set.ext_iff.1 h.coe_orbitPreimageSubMulAction p).1 hp)
+  refine SetLike.coe_injective ?_
+  rw [coe_orbitPreimageSubMulAction, coe_orbitPreimageSubMulAction,
+    Representation.range_orbitMap_eq_of_mem_range hpO]
 
 /-- At a value `c` fixed by the coadjoint action, the coadjoint orbit of `c` is `{c}`, so a point
 lies in its preimage exactly when it lies on the level `μ = c`. -/

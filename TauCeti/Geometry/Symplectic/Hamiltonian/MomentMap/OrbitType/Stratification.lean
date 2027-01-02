@@ -42,11 +42,12 @@ stratified space in the inductive sense, is not proved here.
   images of the connected components of these manifolds
   (`stratum_orbitType_orbitTypeStratumMap`).
 
-**Proof.** The charts are those of
-`exists_openPartialHomeomorph_orbitRelQuotient_prod_openCone_of_isLocallyClosed` at the points of
-`μ⁻¹(O)`, and the finiteness of the types is that of the orbit types of a proper action
-(`ProperSMul.exists_mem_nhds_finite_image_orbitType`). For the second point, near an
-orbit of the image of `P / W` the orbits of type `(K)` lie in this image
+**Proof.** The charts are those of `exists_openPartialHomeomorph_orbitRelQuotient_prod_openCone`
+at the points of `μ⁻¹(O)`, whose orbit map is an embedding as `O` is locally closed
+(`Module.Dual.isEmbedding_orbitMap_coadjointRepresentation_iff`), and the finiteness of the types
+is that of the orbit types of a proper action
+(`ProperSMul.exists_mem_nhds_finite_image_orbitType`). For the second point, near an orbit of the
+image of `P / W` the orbits of type `(K)` lie in this image
 (`eventually_mem_range_orbitTypeStratumMap`). So a connected set of orbits of type `(K)` which meets
 the image lies in it, and the component can be computed in `P / W`, as the stratum map is an
 embedding.
@@ -112,18 +113,12 @@ theorem isConeChartedDecomposition_orbitType (h : σ.IsEquivariantMomentMap μ) 
   exists_isConicalChartAt q := by
     induction q using Quotient.inductionOn with | h p =>
     obtain ⟨p, hp⟩ := p
-    -- The coadjoint orbit of `μ(p)` is that of `c`.
-    have hrange := Representation.range_orbitMap_eq_of_mem_range
-      (mem_preimage.1 (h.coe_orbitPreimageSubMulAction ▸ SetLike.mem_coe.2 hp))
-    have hZ : h.orbitPreimageSubMulAction (μ p) = h.orbitPreimageSubMulAction c :=
-      SetLike.coe_injective (by simp only [coe_orbitPreimageSubMulAction, hrange])
     obtain ⟨L, _, hL, χ, hχp, S, hχ⟩ :=
-      h.exists_openPartialHomeomorph_orbitRelQuotient_prod_openCone_of_isLocallyClosed
-        hσ.isClosed hσ.isNondegenerate hσG p (hrange ▸ hO)
-    generalize h.orbitPreimageSubMulAction (μ p) = Z at hZ χ hχp hχ
-    subst hZ
+      h.exists_openPartialHomeomorph_orbitRelQuotient_prod_openCone hσ.isClosed
+        hσ.isNondegenerate hσG
+        ((Module.Dual.isEmbedding_orbitMap_coadjointRepresentation_iff c).2 hO) hp
     refine ⟨_, L, _, hL, _, IsConicalChartAt.transHomeomorph_prodCongr (χ := χ)
-      ⟨(hχp hp).1, fun {y} hy ↦ ?_, fun {y z} hy hz l s t hs ht hyl hzl ↦ ?_⟩
+      ⟨hχp.1, fun {y} hy ↦ ?_, fun {y z} hy hz l s t hs ht hyl hzl ↦ ?_⟩
         toEuclidean.toHomeomorph⟩
     · induction y using Quotient.inductionOn with | h y =>
       rw [(hχ y y.property hy).1, orbitRel.Quotient.orbitType_mk_subMul hp]

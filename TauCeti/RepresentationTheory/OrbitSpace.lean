@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Basic
+public import Mathlib.Topology.Algebra.Group.Quotient
 public import Mathlib.Topology.Maps.OpenQuotient
 public import Mathlib.Topology.Maps.Proper.Basic
 public import Mathlib.Topology.Separation.Hausdorff
+public import TauCeti.RepresentationTheory.Stabilizer
 import Mathlib.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.ProperAction.Basic
+import TauCeti.Topology.Homeomorph.Quotient
 
 /-!
 # The orbit space of a representation
@@ -39,6 +42,9 @@ orbit-space topology for that action with hypotheses on `ρ` itself.
 These are the facts behind the identification of the adjoint orbit space of a compact Lie group
 with the quotient of the Lie algebra of a maximal torus by the Weyl group, in
 `TauCeti.Geometry.Lie.Subgroup.Weyl.OrbitSpace`.
+
+For the orbit map `[g] ↦ ρ g v` of `G ⧸ G_v` (`Representation.orbitMap`), being a topological
+embedding depends only on the orbit of `v` (`Representation.isEmbedding_orbitMap_of_mem_range`).
 
 ## References
 
@@ -137,6 +143,34 @@ theorem isClosedMap_orbitRel_mk_of_finite [Finite G] (hρ : ∀ g : G, Continuou
   letI : TopologicalSpace G := ⊥
   haveI : DiscreteTopology G := ⟨rfl⟩
   ρ.isClosedMap_orbitRel_mk (continuous_prod_of_discrete_left.2 hρ)
+
+/-! ### Orbit maps -/
+
+variable {ρ} in
+/-- **Embeddedness of an orbit map depends only on the orbit.** Let a group `G` with continuous
+multiplication act linearly on a topological module through `ρ`. If the orbit map `[g] ↦ ρ g v` of
+`G ⧸ G_v` is a topological embedding, then so is the orbit map of every point `w` of the orbit of
+`v`: for `w = ρ g v` the two differ by the homeomorphism `[x] ↦ [x g]` from `G ⧸ G_w` to
+`G ⧸ G_v`. -/
+theorem isEmbedding_orbitMap_of_mem_range [TopologicalSpace G] [ContinuousMul G] {v w : V}
+    (hw : w ∈ Set.range (ρ.orbitMap v))
+    (hv : Topology.IsEmbedding (ρ.orbitMap v)) : Topology.IsEmbedding (ρ.orbitMap w) := by
+  obtain ⟨x, rfl⟩ := hw
+  induction x using QuotientGroup.induction_on with | H g =>
+  rw [orbitMap_mk]
+  let φ : G ⧸ ρ.stabilizer (ρ g v) ≃ₜ G ⧸ ρ.stabilizer v :=
+    Homeomorph.Quotient.congr (Homeomorph.mulRight g) fun a b ↦ by
+      rw [Homeomorph.coe_mulRight, QuotientGroup.leftRel_apply, QuotientGroup.leftRel_apply,
+        mem_stabilizer, mem_stabilizer]
+      exact ⟨fun hab ↦ by simpa [mul_assoc] using congrArg (ρ g⁻¹) hab,
+        fun hab ↦ by simpa [mul_assoc] using congrArg (ρ g) hab⟩
+  convert hv.comp φ.isEmbedding using 1
+  ext q
+  induction q using Quotient.ind with | _ a =>
+  rw [Function.comp_apply, Homeomorph.Quotient.congr_mk, Homeomorph.coe_mulRight]
+  have h := ρ.orbitMap_mk v (a * g)
+  rw [map_mul, mul_apply_eq_comp] at h
+  exact (ρ.orbitMap_mk (ρ g v) a).trans h.symm
 
 end Topology
 

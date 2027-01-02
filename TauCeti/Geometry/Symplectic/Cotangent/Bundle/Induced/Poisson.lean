@@ -13,7 +13,7 @@ import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Stabilizer
 import TauCeti.Geometry.Manifold.MFDeriv.ContinuousLinearMap
 
 /-!
-# Invariant functions and Poisson brackets on the local model
+# Poisson brackets of invariant functions on the local model
 
 Let `Y = G ×_K (𝔪* × V)` be the Marle–Guillemin–Sternberg local model of a Hamiltonian action near
 the orbit of a point with stabilizer `K`, symplectic slice `V` and momentum value `ν`, with the
@@ -23,34 +23,30 @@ singular reduced space `μ⁻¹(O) / G` is the reduced space `μ_V⁻¹(0) / K` 
 with a Poisson algebra of smooth functions: restriction along the inclusion `ι : v ↦ [1, 0, v]` of
 the slice identifies `C^∞(Y)^G` modulo the functions vanishing on the level with `C^∞(V)^K` modulo
 the functions vanishing on `μ_V⁻¹(0)`, and the identification respects the Poisson brackets
-(Bates–Lerman, Theorem 15). This file proves the local-model ingredients of this statement, not the
-identification of Poisson algebras itself.
+(Bates–Lerman, Theorem 15). This file proves the compatibility with the Poisson brackets on the
+local model, not the identification of Poisson algebras itself.
 
-* At a value `ν` fixed by the coadjoint action of `G`, two `G`-invariant functions on `Y` agree on
-  the level `μ_Y⁻¹(ν)` exactly when their restrictions agree on `μ_V⁻¹(0)`
-  (`TauCeti.CotangentBundle.eqOn_preimage_balancedProductInducedMomentMap_iff`), since the level
-  is `G ×_K ({0} × μ_V⁻¹(0))` (`TauCeti.CotangentBundle.balancedProductInducedMomentMap_eq_iff`).
-* Pointwise on the zero level, restriction along `ι` takes the Poisson bracket of `τ` to that of
-  `ω_V`: for `G`-invariant `H₁`, `H₂` differentiable at `ι v` with `μ_V(v) = 0`, and with `τ`
-  nondegenerate at `ι v`, `{H₁, H₂}_τ (ι v) = {H₁ ∘ ι, H₂ ∘ ι}_(ω_V) (v)`
-  (`TauCeti.CotangentBundle.poissonBracket_balancedProductInducedForm_mk_one_zero`). This holds at
-  every value `ν` with `j(𝔪) ⊆ 𝔤_ν` for a section `j` of `P`, whether `ν` is coadjoint-fixed or
-  not. Under the hypotheses of
-  `TauCeti.CotangentBundle.eventually_nondegenerate_bilinFormAt_balancedProductInducedForm`, `τ`
-  is nondegenerate on a neighbourhood of `[1, 0, 0]`, so the nondegeneracy assumption holds for
-  `v` near `0`.
+Pointwise on the zero level, restriction along `ι` takes the Poisson bracket of `τ` to that of
+`ω_V`: for `G`-invariant `H₁`, `H₂` differentiable at `ι v` with `μ_V(v) = 0`, and with `τ`
+nondegenerate at `ι v`, `{H₁, H₂}_τ (ι v) = {H₁ ∘ ι, H₂ ∘ ι}_(ω_V) (v)`
+(`TauCeti.CotangentBundle.poissonBracket_balancedProductInducedForm_mk_one_zero`). This holds at
+every value `ν` with `j(𝔪) ⊆ 𝔤_ν` for a section `j` of `P`, whether `ν` is coadjoint-fixed or not.
+Under the hypotheses of
+`TauCeti.CotangentBundle.eventually_nondegenerate_bilinFormAt_balancedProductInducedForm`, `τ` is
+nondegenerate on a neighbourhood of `[1, 0, 0]`, so the nondegeneracy assumption holds for `v` near
+`0`.
 
-That restriction is onto is not stated here: a `K`-invariant smooth function `h` on `V` is the
-restriction of the `G`-invariant smooth function `[g, a, v] ↦ h v` on `Y`, by
-`TauCeti.BalancedProduct.contMDiff_orbitRelQuotientLift_comp_orbitProj` applied to `h ∘ pr_V`.
+That an invariant function on the level is determined by its restriction to `μ_V⁻¹(0)` is not stated
+here: it is proved on `M`, along the normal form of the action, in
+`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType.Poisson.Chart`. Restriction is onto: a
+`K`-invariant smooth function `h` on `V` is the restriction of the `G`-invariant smooth function
+`[g, a, v] ↦ h v` on `Y`, by `TauCeti.BalancedProduct.contMDiff_orbitRelQuotientLift_comp_orbitProj`
+applied to `h ∘ pr_V`.
 
 ## Main results
 
 All declarations are in the namespace `TauCeti.CotangentBundle`.
 
-* `eqOn_preimage_balancedProductInducedMomentMap_iff`: invariant functions agree on the level of
-  `μ_Y` at a coadjoint-fixed value exactly when their restrictions to the slice agree on
-  `μ_V⁻¹(0)`.
 * `poissonBracket_balancedProductInducedForm_mk_one_zero`: restriction to the slice takes the
   Poisson bracket of the local model to that of the slice on the zero level of `μ_V`.
 
@@ -100,34 +96,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
     (InfinitesimalAction.fundamental 𝓘(ℝ, F) K 𝓘(ℝ, StrongDual ℝ 𝔪 × V) (StrongDual ℝ 𝔪 × V))
     fun p ↦ (localModelMap ωV ν P R p : E →ₗ[ℝ] ℝ) ∘ₗ
       (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap}
-
-/-! ### Invariant functions on the level -/
-
-variable (hμ) in
-include hμ in
-/-- **Invariant functions on the level of the local model are functions on the zero level of the
-slice.** Let `K` act on `V` by linear symplectomorphisms, let `P` be onto and let `ν` be fixed by
-the coadjoint action of `G`. Then two `G`-invariant functions on `G ×_K (𝔪* × V)` agree on the
-level `μ_Y⁻¹(ν)` exactly when their restrictions along `v ↦ [1, 0, v]` agree on `μ_V⁻¹(0)`. -/
-theorem eqOn_preimage_balancedProductInducedMomentMap_iff
-    (hω : ∀ (k : K) (u w : V), ωV (k • u) (k • w) = ωV u w) (hP : Surjective P)
-    (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g (ν : E →ₗ[ℝ] ℝ) = (ν : E →ₗ[ℝ] ℝ))
-    {β : Type*} {H₁ H₂ : BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V) → β}
-    (hH₁ : ∀ (g : G) y, H₁ (g • y) = H₁ y) (hH₂ : ∀ (g : G) y, H₂ (g • y) = H₂ y) :
-    Set.EqOn H₁ H₂ (balancedProductInducedMomentMap G hfK ⁻¹' {(ν : E →ₗ[ℝ] ℝ)}) ↔
-      Set.EqOn
-        (fun v ↦ H₁ (BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v)))
-        (fun v ↦ H₂ (BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v)))
-        (SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV ⁻¹' {0}) := by
-  refine ⟨fun h v hv ↦ h ((balancedProductInducedMomentMap_eq_iff hμ hω hP hν _).2
-    ⟨1, v, hv, rfl⟩), fun h y hy ↦ ?_⟩
-  obtain ⟨g, v, hv, rfl⟩ := (balancedProductInducedMomentMap_eq_iff hμ hω hP hν y).1 hy
-  -- `[g, 0, v] = g • [1, 0, v]`, and both functions are invariant.
-  have hg := BalancedProduct.smul_mk_toRightTranslation (K := K) g 1
-    ((0 : StrongDual ℝ 𝔪), v)
-  rw [mul_one] at hg
-  rw [← hg, hH₁, hH₂]
-  exact h hv
 
 variable (hfK hμ) in
 include hfK hμ in

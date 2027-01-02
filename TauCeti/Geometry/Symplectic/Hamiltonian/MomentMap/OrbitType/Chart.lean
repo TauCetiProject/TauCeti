@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Level
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.NormalForm.Basic
-public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.OrbitPreimage
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.OrbitPreimage
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
@@ -23,18 +22,22 @@ import TauCeti.Topology.Maps.IsEmbedding
 # Local charts of a singular reduced space
 
 Let a Lie group `G` act smoothly and properly on a manifold `M`, preserving a closed two-form `σ`
-with a coadjoint-equivariant moment map `μ : M → 𝔤*`, and let `p ∈ M` be a point at which `σ` is
-nondegenerate, with stabilizer `K = G_p` and moment value `ν = μ(p)` fixed by the coadjoint action
-of `G`, for instance `ν = 0`. The singular reduced space at `ν` is the orbit space `μ⁻¹(ν) / G`,
-here the orbit space of the preimage `μ⁻¹(O)` of the coadjoint orbit `O = {ν}`
-(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.orbitPreimageSubMulAction`). It is in general not
-a manifold. This file shows, under the hypotheses of the Marle–Guillemin–Sternberg normal form
-at `p` (an adapted symplectic splitting of `T_pM` with complements `𝔪` and `𝔮` in the Lie
-algebra, and the conditions on the moment map of the local model), that near the orbit of `p` it
-is modelled on the reduced space of the symplectic slice: a neighbourhood of `G · p` in
-`μ⁻¹(ν) / G` is homeomorphic to a neighbourhood of the origin in `μ_V⁻¹(0) / K`, where `V` is
-the symplectic slice at `p` and `μ_V` the quadratic moment map of the linear action of `K` on it
+with a coadjoint-equivariant moment map `μ : M → 𝔤*`, let `O ⊆ 𝔤*` be a coadjoint orbit, and let
+`p ∈ μ⁻¹(O)` be a point at which `σ` is nondegenerate, with stabilizer `K = G_p` and moment value
+`ν = μ(p)`. The singular reduced space at `O` is the orbit space `μ⁻¹(O) / G` of the preimage of
+`O` (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.orbitPreimageSubMulAction`); when `ν` is fixed
+by the coadjoint action, for instance `ν = 0`, then `O = {ν}` and this is `μ⁻¹(ν) / G`. It is in
+general not a manifold. This file shows, under the hypotheses of the Marle–Guillemin–Sternberg
+normal form at `p` (an adapted symplectic splitting of `T_pM` with complements `𝔪` and `𝔮` in the
+Lie algebra, and the conditions on the moment map of the local model), and assuming that the orbit
+map `[g] ↦ Ad*_g ν` of `G ⧸ G_ν` is a topological embedding, that near the orbit of `p` it is
+modelled on the reduced space of the symplectic slice: a neighbourhood of `G · p` in `μ⁻¹(O) / G`
+is homeomorphic to a neighbourhood of the origin in `μ_V⁻¹(0) / K`, where `V` is the symplectic
+slice at `p` and `μ_V` the quadratic moment map of the linear action of `K` on it
 (`TauCeti.CotangentBundle.exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction`).
+The orbit map is an embedding for instance when `ν` is fixed by the coadjoint action, as `O` is
+then a point, and when `O` is locally closed in `𝔤*` and `G` is σ-compact
+(`Module.Dual.isEmbedding_orbitMap_coadjointRepresentation_iff`).
 The homeomorphism sends `G · p` to `K · 0` and preserves orbit types: if `G · x` goes to `K · v`,
 then the stabilizer `G_x` is conjugate in `G` to the stabilizer `K_v`. So `G_x` and `K_v` have the
 same conjugacy class in `G`, and a `G`-orbit-type stratum of the reduced space is carried into a
@@ -45,54 +48,44 @@ union of `K`-orbit-type strata of the model.
 `G`-invariant open neighbourhood `U` of `p` is carried by a `G`-equivariant diffeomorphism `Φ` onto
 an open subset of the local model `Y = G ×_K (𝔪* × V)`, intertwining `μ` with the moment map `μ_Y`
 of the model. At a coadjoint-fixed value the level of `μ_Y` is `G ×_K ({0} × μ_V⁻¹(0))`
-(`TauCeti.CotangentBundle.balancedProductInducedMomentMap_eq_iff`). The orbit space `Y / G` is
+(`TauCeti.CotangentBundle.balancedProductInducedMomentMap_eq_iff`). In general, when the orbit map
+of `ν` is an embedding, `μ_Y` takes its values in `O` near the zero section exactly on
+`G ×_K ({0} × μ_V⁻¹(0))`
+(`TauCeti.CotangentBundle.`
+`exists_isOpen_forall_balancedProductInducedMomentMap_mem_range_orbitMap_iff_of_isEmbedding`),
+so `U` can be shrunk until `Φ` carries `μ⁻¹(O) ∩ U` into this set. The orbit space `Y / G` is
 `(𝔪* × V) / K` (`TauCeti.BalancedProduct.orbitRelQuotientHomeomorphRightTranslation`), and
 `v ↦ (0, v)` embeds `μ_V⁻¹(0) / K` into it (`MulActionHom.isEmbedding_orbitRelQuotientMap`). So
-`[v] ↦ G · [1, 0, v]` embeds `μ_V⁻¹(0) / K` into `Y / G`, with image the orbits in the level of
-`μ_Y`. The inclusion `v ↦ [1, 0, v]` of the slice into `Y` is smooth and `K`-equivariant
-(`TauCeti.CotangentBundle.contMDiff_mk_one_zero`,
+`[v] ↦ G · [1, 0, v]` embeds `μ_V⁻¹(0) / K` into `Y / G`, with image the orbits in
+`G ×_K ({0} × μ_V⁻¹(0))`. The inclusion `v ↦ [1, 0, v]` of the slice into `Y` is smooth and
+`K`-equivariant (`TauCeti.CotangentBundle.contMDiff_mk_one_zero`,
 `TauCeti.BalancedProduct.mk_toRightTranslation_one_zero_smul`).
 
-**The chart.** The `G`-invariant set `μ⁻¹(ν) ∩ U` maps into `Y / G` by `x ↦ G · Φ(x)`. This induces
-an embedding of `(μ⁻¹(ν) ∩ U) / G` (`MulActionHom.isEmbedding_orbitRelQuotientMap`), whose image is
+**The chart.** The `G`-invariant set `μ⁻¹(O) ∩ U` maps into `Y / G` by `x ↦ G · Φ(x)`. This induces
+an embedding of `(μ⁻¹(O) ∩ U) / G` (`MulActionHom.isEmbedding_orbitRelQuotientMap`), whose image is
 the part of the image of `μ_V⁻¹(0) / K` lying in the open set of orbits meeting `Φ(U)`. The two
-embeddings therefore differ by an open embedding of `(μ⁻¹(ν) ∩ U) / G` into `μ_V⁻¹(0) / K`
-(`Topology.IsEmbedding.isOpenEmbedding_invFun_comp`), and `(μ⁻¹(ν) ∩ U) / G` is an open subset of
-`μ⁻¹(ν) / G` (`MulActionHom.isOpenEmbedding_orbitRelQuotientMap`). Composing the inverse of the
+embeddings therefore differ by an open embedding of `(μ⁻¹(O) ∩ U) / G` into `μ_V⁻¹(0) / K`
+(`Topology.IsEmbedding.isOpenEmbedding_invFun_comp`), and `(μ⁻¹(O) ∩ U) / G` is an open subset of
+`μ⁻¹(O) / G` (`MulActionHom.isOpenEmbedding_orbitRelQuotientMap`). Composing the inverse of the
 second with the first gives the chart.
 
 **Orbit types.** `Φ` is injective and equivariant on `U`, so it preserves stabilizers
 (`TauCeti.MulAction.stabilizer_eq_of_injective`), and the stabilizer of `[1, 0, v]` in `G` is that
 of `(0, v)`, hence of `v`, in `K` (`TauCeti.BalancedProduct.stabilizer_mk_toRightTranslation`).
 
-## At a locally closed coadjoint orbit
-
-When `ν` is not fixed by the coadjoint action, the reduced space is `μ⁻¹(O) / G` for the coadjoint
-orbit `O` of `ν`. If `O` is locally closed in `𝔤*`, `G` is σ-compact and the model is chosen with
-`R` vanishing on the complement `𝔮` (with `𝔤_ν + 𝔮 = 𝔤`), the normal form can be restricted so
-that it carries `μ⁻¹(O)` onto the same set `G ×_K ({0} × μ_V⁻¹(0))` of the model
-(`TauCeti.CotangentBundle.exists_partialDiffeomorph_apply_mem_range_orbitMap_iff`). The chart
-construction above only uses this description of the points of `μ⁻¹(O)` in the source of `Φ`, so
-it gives a chart of `μ⁻¹(O) / G` at `G · p` with values in the same reduced space `μ_V⁻¹(0) / K`
-of the slice, again preserving orbit types
-(`exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction_of_isLocallyClosed`, in
-the namespace `TauCeti.CotangentBundle`).
-
 ## Main results
 
 * `TauCeti.CotangentBundle.exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction`:
-  a chart of the singular reduced space `μ⁻¹(ν) / G` at `G · p` with values in the reduced space
-  `μ_V⁻¹(0) / K` of the symplectic slice, sending `G · p` to `K · 0` and preserving orbit types.
+  for an embedded coadjoint orbit `O` of `ν`, a chart of the singular reduced space `μ⁻¹(O) / G` at
+  `G · p` with values in the reduced space `μ_V⁻¹(0) / K` of the symplectic slice, sending `G · p`
+  to `K · 0` and preserving orbit types.
 * `exists_partialDiffeomorph_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction`, in
   the namespace `TauCeti.CotangentBundle`: the same chart together with the normal form `Φ` that
   induces it, a symplectic partial diffeomorphism intertwining the momentum maps, so that
   statements about the local model can be carried to the reduced space. The module
-  `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType.Poisson.Chart` shows that
-  restriction of invariant functions along the slice map matches the vanishing ideals, is onto and
-  matches Poisson brackets at the points of the level.
-* `exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction_of_isLocallyClosed`, in
-  the namespace `TauCeti.CotangentBundle`: the same chart of `μ⁻¹(O) / G` for a locally closed
-  coadjoint orbit `O` of `ν`, which need not be fixed by the coadjoint action.
+  `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType.Poisson.Chart` shows that restriction
+  of invariant functions along the slice map matches the vanishing ideals, is onto and matches
+  Poisson brackets at the points of `μ⁻¹(O)`.
 
 ## References
 
@@ -381,7 +374,8 @@ include hf hfK hσK hμ in
 /-- **Shrinking a normal form to where `σ` is nondegenerate.** A `G`-equivariant partial
 diffeomorphism from `M` into the local model `Y = G ×_K (𝔪* × V)` with invariant source, pulling
 the induced form `τ` of `Y` back to `σ` there and sending `p` to `[1, 0, 0]`, restricts to one with
-the same properties on whose source `σ` is nondegenerate, if `σ` is nondegenerate at `p`. -/
+the same properties on whose source `σ` is nondegenerate, if `σ` is nondegenerate at `p`. Its image
+can be taken in a given `G`-invariant open neighbourhood `T` of `[1, 0, 0]`. -/
 private theorem exists_restrOpen_nondegenerate {σ : SmoothTwoForm IM M}
     (hnd : (σ.bilinFormAt p).Nondegenerate) :
     letI := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
@@ -395,6 +389,8 @@ private theorem exists_restrOpen_nondegenerate {σ : SmoothTwoForm IM M}
       (∀ g : G, ∀ x ∈ Φ₀.source, g • x ∈ Φ₀.source ∧ Φ₀ (g • x) = g • Φ₀ x) →
       σ.IsSymplecticMapOn (balancedProductInducedForm I G (localModelForm 𝔪 ωV) hf hfK hσK hμ) Φ₀
         Φ₀.source →
+      ∀ T : Set (BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V)), IsOpen T →
+      BalancedProduct.mk K (K.toRightTranslation 1) 0 ∈ T → (∀ g : G, ∀ y ∈ T, g • y ∈ T) →
       ∃ Φ : PartialDiffeomorph IM
           𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V))) M
           (BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V)) ∞,
@@ -402,30 +398,33 @@ private theorem exists_restrOpen_nondegenerate {σ : SmoothTwoForm IM M}
         (∀ g : G, ∀ x ∈ Φ.source, g • x ∈ Φ.source ∧ Φ (g • x) = g • Φ x) ∧
         σ.IsSymplecticMapOn (balancedProductInducedForm I G (localModelForm 𝔪 ωV) hf hfK hσK hμ) Φ
           Φ.source ∧
-        ∀ x ∈ Φ.source, (σ.bilinFormAt x).Nondegenerate := by
+        (∀ x ∈ Φ.source, (σ.bilinFormAt x).Nondegenerate) ∧ MapsTo Φ Φ.source T := by
   let _ := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
     𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
   have := BalancedProduct.isManifold_rightTranslation (K := K) (Z := StrongDual ℝ 𝔪 × V)
     (I := I) (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F)
-  intro Φ₀ hp₀ hΦp hΦG₀ hΦσ₀
+  intro Φ₀ hp₀ hΦp hΦG₀ hΦσ₀ T hTo hT1 hTG
   -- `Φ₀` pulls `τ` back to `σ` with invertible differential, so `σ` is nondegenerate at `x` in the
-  -- source exactly when `τ` is at `Φ₀ x`. Restrict `Φ₀` to the preimage of the open `G`-invariant
-  -- set `W` where `τ` is nondegenerate, which contains `Φ₀ p`.
+  -- source exactly when `τ` is at `Φ₀ x`. Restrict `Φ₀` to the preimage of `W ∩ T`, for the open
+  -- `G`-invariant set `W` where `τ` is nondegenerate, which contains `Φ₀ p`.
   have hnd_iff (x : M) (hx : x ∈ Φ₀.source) :=
     SmoothTwoForm.nondegenerate_bilinFormAt_iff_of_eval₂_mfderiv_eq
       (Φ₀.isInvertible_mfderiv (by simp) hx).bijective (hΦσ₀.apply hx)
   obtain ⟨W, hWo, hWG, hW1, hWτ⟩ :=
     exists_isOpen_nondegenerate_bilinFormAt_balancedProductInducedForm (n := 0)
       (hΦp ▸ (hnd_iff p hp₀).1 hnd)
-  have hs := Φ₀.contMDiffOn.continuousOn.isOpen_inter_preimage Φ₀.open_source hWo
+  have hs := Φ₀.contMDiffOn.continuousOn.isOpen_inter_preimage Φ₀.open_source (hWo.inter hTo)
   have hsrc (x : M) := Φ₀.mem_restrOpen_inter_preimage_source hs (x := x)
   refine ⟨Φ₀.restrOpen _ hs, Φ₀.coe_restrOpen hs, fun x hx ↦ ((hsrc x).1 hx).1,
-    (hsrc p).2 ⟨hp₀, hΦp ▸ hW1 1⟩, Φ₀.restrOpen_inter_preimage_smul hΦG₀ hWG hs, ?_,
+    (hsrc p).2 ⟨hp₀, hΦp ▸ ⟨hW1 1, hT1⟩⟩, Φ₀.restrOpen_inter_preimage_smul hΦG₀
+      (t := W ∩ T) (fun g y hy ↦ ⟨hWG g y hy.1, hTG g y hy.2⟩) hs, ?_, fun x hx ↦ ?_,
     fun x hx ↦ ?_⟩
   · rw [Φ₀.coe_restrOpen]
     exact hΦσ₀.mono fun x hx ↦ ((hsrc x).1 hx).1
   · obtain ⟨hx₀, hxW⟩ := (hsrc x).1 hx
-    exact (hnd_iff x hx₀).2 (hWτ _ hxW)
+    exact (hnd_iff x hx₀).2 (hWτ _ hxW.1)
+  · rw [Φ₀.coe_restrOpen]
+    exact ((hsrc x).1 hx).2.2
 
 omit [SMulCommClass K ℝ V] [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ K V] [CompleteSpace EM]
   [IM.Boundaryless] [IsManifold IM ∞ M] [ContMDiffSMul I IM ∞ G M] [ProperSMul G M] in
@@ -529,19 +528,70 @@ private theorem exists_restrOpen_mk_one_zero_mem_target :
   have := (Φ₀.restrOpen _ hs).map_source hv
   rwa [hΦ, hr] at this
 
+omit [I.Boundaryless] [IsClosed (K : Set G)] [ContMDiffSMul 𝓘(ℝ, F) I ∞ K G]
+  [FiniteDimensional ℝ 𝔪] [IM.Boundaryless] [ProperSMul G M] in
+/-- **The chart of the reduced space from a normal form.** Let `Φ` be a `G`-equivariant partial
+homeomorphism from `M` into the local model with invariant source, sending `p` to `[1, 0, 0]`, such
+that a point `x` of the source lies in the preimage `μ⁻¹(O)` of the coadjoint orbit `O` of `c`
+exactly when `Φ x = [g, 0, v]` with `μ_V(v) = 0`. Then `μ⁻¹(O) / G` has a chart at `G · p` with
+values in `μ_V⁻¹(0) / K`, defined on the orbits meeting the source of `Φ`, which sends `G · p` to
+`K · 0` and the orbit of `Φ⁻¹[1, 0, v]` to `K · v`, and preserves orbit types. -/
+private theorem exists_openPartialHomeomorph_orbitPreimageSubMulAction_of_forall_mem_iff
+    {σ : SmoothTwoForm IM M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
+    (hμM : σ.IsEquivariantMomentMap μ) {c : Module.Dual ℝ (GroupLieAlgebra I G)}
+    {Φ : OpenPartialHomeomorph M (BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V))}
+    (hΦG : ∀ g : G, ∀ x ∈ Φ.source, g • x ∈ Φ.source ∧ Φ (g • x) = g • Φ x)
+    (hlev : ∀ x ∈ Φ.source, x ∈ hμM.orbitPreimageSubMulAction c ↔
+      ∃ (g : G) (v : V), SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV v = 0 ∧
+        Φ x = BalancedProduct.mk K (K.toRightTranslation g) ((0 : StrongDual ℝ 𝔪), v))
+    (hp : p ∈ Φ.source) (hpc : p ∈ hμM.orbitPreimageSubMulAction c)
+    (hΦp : Φ p = BalancedProduct.mk K (K.toRightTranslation 1) 0) :
+    have hωK := fun k ↦ (mpullback_smul_localModelForm_eq_iff (F := F) ωV k).1 (hσK k)
+    let hμV := ωV.isEquivariantMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F)) hωK
+    ∃ χ : OpenPartialHomeomorph (orbitRel.Quotient G (hμM.orbitPreimageSubMulAction c))
+        (orbitRel.Quotient K (hμV.orbitPreimageSubMulAction 0)),
+      (∀ h0 : (0 : V) ∈ hμV.orbitPreimageSubMulAction 0,
+        Quotient.mk _ ⟨p, hpc⟩ ∈ χ.source ∧ χ (Quotient.mk _ ⟨p, hpc⟩) = Quotient.mk _ ⟨0, h0⟩) ∧
+      (∀ (x : M) (hx : x ∈ hμM.orbitPreimageSubMulAction c),
+        Quotient.mk _ ⟨x, hx⟩ ∈ χ.source ↔ x ∈ Φ.source) ∧
+      (∀ (v : V) (hv : v ∈ hμV.orbitPreimageSubMulAction 0),
+        BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v) ∈ Φ.target →
+        ∀ hx : Φ.symm (BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v)) ∈
+          hμM.orbitPreimageSubMulAction c, χ (Quotient.mk _ ⟨_, hx⟩) = Quotient.mk _ ⟨v, hv⟩) ∧
+      ∀ (x : M) (hx : x ∈ hμM.orbitPreimageSubMulAction c) (v : V)
+        (hv : v ∈ hμV.orbitPreimageSubMulAction 0),
+        Quotient.mk _ ⟨x, hx⟩ ∈ χ.source → χ (Quotient.mk _ ⟨x, hx⟩) = Quotient.mk _ ⟨v, hv⟩ →
+          ∃ g : G, stabilizer G x =
+            ((stabilizer K v).map K.subtype).map (MulAut.conj g).toMonoidHom := by
+  intro hωK hμV
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  have : ContinuousSMul K (StrongDual ℝ 𝔪 × V) :=
+    ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) ∞
+  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := IM) ∞
+  have hL (v : V) : v ∈ hμV.orbitPreimageSubMulAction 0 ↔
+      SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV v = 0 :=
+    hμV.mem_orbitPreimageSubMulAction_zero
+  obtain ⟨χ, hχp, hχ⟩ := exists_openPartialHomeomorph_of_forall_mem_iff
+    (L := hμV.orbitPreimageSubMulAction 0) (fun g x hx ↦ (hΦG g x hx).1)
+    (fun g x hx ↦ (hΦG g x hx).2) (by simpa only [hL] using hlev) hp hpc hΦp
+    ((hL 0).2 (SymplecticForm.linearActionMomentMap_zero _))
+  exact ⟨χ, fun _ ↦ hχp, hχ⟩
+
 include hf hfK hσK hμ in
-/-- **The local charts of a singular reduced space come from the normal form** (Bates–Lerman).
-Under the hypotheses of the Marle–Guillemin–Sternberg normal form at `p`
-(`TauCeti.CotangentBundle.exists_partialDiffeomorph_balancedProductInducedMomentMap_eq`), let the
-momentum value `ν = μ(p)` be fixed by the coadjoint action of `G`. Then there are a normal form `Φ`
-at `p`, a `G`-equivariant partial diffeomorphism from `M` onto an open subset of the local model
-`Y = G ×_K (𝔪* × V)` sending `p` to `[1, 0, 0]`, pulling the induced form `τ` of `Y` back to `σ`
-and the momentum map `μ_Y` of `Y` back to `μ`, on whose source `σ` is nondegenerate and whose
-target contains `[1, 0, v]` whenever it contains a class `[g, a, v]`, and a
-homeomorphism `χ` from an open subset of the
-reduced space `μ⁻¹(ν) / G` onto an open subset of the reduced space `μ_V⁻¹(0) / K` of the
-symplectic slice, such that `χ` is induced by `Φ`:
-* the orbit of a point `x` of the level lies in the source of `χ` exactly when `x` lies in the
+/-- **The local charts of a singular reduced space come from the normal form** (Bates–Lerman). Under
+the hypotheses of the Marle–Guillemin–Sternberg normal form at `p`
+(`TauCeti.CotangentBundle.exists_partialDiffeomorph_balancedProductInducedMomentMap_eq`), let
+`p ∈ μ⁻¹(O)` for the coadjoint orbit `O` of `c`, and let the orbit map `[g] ↦ Ad*_g ν` of the
+momentum value `ν = μ(p)`, read in a basis `b` of `𝔤`, be a topological embedding: for instance `ν`
+is fixed by the coadjoint action, or `O` is locally closed and `G` is σ-compact. Then there are a
+normal form `Φ` at `p`, a `G`-equivariant partial diffeomorphism from `M` onto an open subset of the
+local model `Y = G ×_K (𝔪* × V)` sending `p` to `[1, 0, 0]`, pulling the induced form `τ` of `Y`
+back to `σ` and the momentum map `μ_Y` of `Y` back to `μ`, on whose source `σ` is nondegenerate and
+whose target contains `[1, 0, v]` whenever it contains a class `[g, a, v]`, such that a point `x` of
+the source lies in `μ⁻¹(O)` exactly when `Φ x = [g, 0, v]` with `μ_V(v) = 0`, and a homeomorphism
+`χ` from an open subset of the reduced space `μ⁻¹(O) / G` onto an open subset of the reduced space
+`μ_V⁻¹(0) / K` of the symplectic slice, such that `χ` is induced by `Φ`:
+* the orbit of a point `x` of `μ⁻¹(O)` lies in the source of `χ` exactly when `x` lies in the
   source of `Φ`;
 * `χ` sends the orbit of `Φ⁻¹[1, 0, v]` to `K · v`, for every `v ∈ μ_V⁻¹(0)` with `[1, 0, v]` in
   the target of `Φ`;
@@ -551,8 +601,8 @@ theorem exists_partialDiffeomorph_openPartialHomeomorph_orbitRelQuotient_orbitPr
     (hσ : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
     (hμM : σ.IsEquivariantMomentMap μ) (hnd : (σ.bilinFormAt p).Nondegenerate)
-    (hνp : μ p = (ν : E →ₗ[ℝ] ℝ))
-    (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g (ν : E →ₗ[ℝ] ℝ) = (ν : E →ₗ[ℝ] ℝ))
+    (hνp : μ p = (ν : E →ₗ[ℝ] ℝ)) {c : Module.Dual ℝ (GroupLieAlgebra I G)}
+    (hpc : p ∈ hμM.orbitPreimageSubMulAction c)
     (hK : (K : Set G) = stabilizer G p)
     (hj : ∀ m, P (j m) = m) (hP𝔮 : ∀ q ∈ 𝔮, P q = 0)
     (hC : IsCompl (LinearMap.range (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap)
@@ -565,7 +615,11 @@ theorem exists_partialDiffeomorph_openPartialHomeomorph_orbitRelQuotient_orbitPr
     (he𝔮 : ∀ q : 𝔮, e ((0, 0), (q, 0)) = InfinitesimalAction.fundamental I G IM M q p)
     (heK : ∀ (k : K) (a : StrongDual ℝ 𝔪) (v : V),
       e ((0, ((k • a : StrongDual ℝ 𝔪) : 𝔪 →ₗ[ℝ] ℝ)), (0, k • v)) =
-        mfderiv IM IM (fun x : M ↦ (k : G) • x) p (e ((0, (a : 𝔪 →ₗ[ℝ] ℝ)), (0, v)))) :
+        mfderiv IM IM (fun x : M ↦ (k : G) • x) p (e ((0, (a : 𝔪 →ₗ[ℝ] ℝ)), (0, v))))
+    {κ : Type*} (b : Module.Basis κ ℝ (GroupLieAlgebra I G))
+    (hO : IsEmbedding fun o : G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer
+        (ν : E →ₗ[ℝ] ℝ) ↦
+      fun i ↦ (Lie.coadjointRepresentation ℝ I G).orbitMap (ν : E →ₗ[ℝ] ℝ) o (b i)) :
     letI := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
       𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
     haveI := BalancedProduct.isManifold_rightTranslation (K := K) (Z := StrongDual ℝ 𝔪 × V)
@@ -573,7 +627,7 @@ theorem exists_partialDiffeomorph_openPartialHomeomorph_orbitRelQuotient_orbitPr
     ∃ (Φ : PartialDiffeomorph IM 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V)))
         M (BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V)) ∞)
       (χ : OpenPartialHomeomorph
-        (orbitRel.Quotient G (hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ)))
+        (orbitRel.Quotient G (hμM.orbitPreimageSubMulAction c))
         (orbitRel.Quotient K ((ωV.isEquivariantMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F))
           fun k ↦ (mpullback_smul_localModelForm_eq_iff (F := F) ωV k).1 (hσK k)
           ).orbitPreimageSubMulAction 0))),
@@ -586,16 +640,19 @@ theorem exists_partialDiffeomorph_openPartialHomeomorph_orbitRelQuotient_orbitPr
       (∀ (g : G) (a : StrongDual ℝ 𝔪) (v : V),
         BalancedProduct.mk K (K.toRightTranslation g) (a, v) ∈ Φ.target →
           BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v) ∈ Φ.target) ∧
-      (∀ (x : M) (hx : x ∈ hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ)),
+      (∀ x ∈ Φ.source, x ∈ hμM.orbitPreimageSubMulAction c ↔
+        ∃ (g : G) (v : V), SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV v = 0 ∧
+          Φ x = BalancedProduct.mk K (K.toRightTranslation g) ((0 : StrongDual ℝ 𝔪), v)) ∧
+      (∀ (x : M) (hx : x ∈ hμM.orbitPreimageSubMulAction c),
         Quotient.mk _ ⟨x, hx⟩ ∈ χ.source ↔ x ∈ Φ.source) ∧
       (∀ (v : V) (hv : v ∈ (ωV.isEquivariantMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F))
           fun k ↦ (mpullback_smul_localModelForm_eq_iff (F := F) ωV k).1 (hσK k)
           ).orbitPreimageSubMulAction 0),
         BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v) ∈ Φ.target →
         ∀ hx : Φ.symm (BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v)) ∈
-          hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ),
+          hμM.orbitPreimageSubMulAction c,
           χ (Quotient.mk _ ⟨_, hx⟩) = Quotient.mk _ ⟨v, hv⟩) ∧
-      ∀ (x : M) (hx : x ∈ hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ)) (v : V)
+      ∀ (x : M) (hx : x ∈ hμM.orbitPreimageSubMulAction c) (v : V)
         (hv : v ∈ (ωV.isEquivariantMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F))
           fun k ↦ (mpullback_smul_localModelForm_eq_iff (F := F) ωV k).1 (hσK k)
           ).orbitPreimageSubMulAction 0),
@@ -606,67 +663,55 @@ theorem exists_partialDiffeomorph_openPartialHomeomorph_orbitRelQuotient_orbitPr
     𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
   have := BalancedProduct.isManifold_rightTranslation (K := K) (Z := StrongDual ℝ 𝔪 × V)
     (I := I) (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F)
+  have hω (k : K) : ∀ u w : V, ωV (k • u) (k • w) = ωV u w :=
+    (mpullback_smul_localModelForm_eq_iff (F := F) ωV k).1 (hσK k)
   obtain ⟨Φ₀, hp₀, hΦp, -, hΦG₀, hΦσ₀, hΦμ₀⟩ :=
     exists_partialDiffeomorph_balancedProductInducedMomentMap_eq (hf := hf) (hfK := hfK)
       (hσK := hσK) (hμ := hμ) hσc hσ hμM hnd hνp hK hj hP𝔮 hC hjν e he he𝔪 he𝔮 heK
-  obtain ⟨Φ₁, hΦ₁, hΦs₁, hp₁, hΦG₁, hΦσ₁, hΦnd₁⟩ := exists_restrOpen_nondegenerate hf hfK hσK hμ
-    hnd Φ₀ hp₀ hΦp hΦG₀ (SmoothTwoForm.isSymplecticMapOn_iff.2 hΦσ₀)
-  have hΦp₁ : Φ₁ p =
-      BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), (0 : V)) := by
-    rw [hΦ₁, hΦp, Prod.zero_eq_mk]
+  -- On an invariant open neighbourhood `T` of the zero orbit, the model meets the preimage of `O`
+  -- along `G ×_K ({0} × μ_V⁻¹(0))`.
+  obtain ⟨T, hTo, hT1, hTG, hTO⟩ :=
+    exists_isOpen_forall_balancedProductInducedMomentMap_mem_range_orbitMap_iff_of_isEmbedding hμ b
+      hO hω hj hjν
+  obtain ⟨Φ₁, hΦ₁, hΦs₁, hp₁, hΦG₁, hΦσ₁, hΦnd₁, hΦT₁⟩ := exists_restrOpen_nondegenerate hf hfK
+    hσK hμ hnd Φ₀ hp₀ hΦp hΦG₀ (SmoothTwoForm.isSymplecticMapOn_iff.2 hΦσ₀) T hTo hT1 hTG
+  have hΦp₁ : Φ₁ p = BalancedProduct.mk K (K.toRightTranslation 1) 0 := by rw [hΦ₁, hΦp]
   obtain ⟨Φ, hΦ, hΦs, hpΦ, hΦG, hΦT⟩ := exists_restrOpen_mk_one_zero_mem_target Φ₁ hΦG₁
-  have hp : p ∈ Φ.source := hpΦ p hp₁ 0 hΦp₁
-  have hΦp' : Φ p = BalancedProduct.mk K (K.toRightTranslation 1) 0 := by rw [hΦ, hΦ₁, hΦp]
-  have hΦσ : σ.IsSymplecticMapOn
-      (balancedProductInducedForm I G (localModelForm 𝔪 ωV) hf hfK hσK hμ) Φ Φ.source := by
-    rw [hΦ]
-    exact hΦσ₁.mono hΦs
+  have hp : p ∈ Φ.source := hpΦ p hp₁ 0 (hΦp₁.trans (by rw [Prod.zero_eq_mk]))
   have hΦμ (x : M) (hx : x ∈ Φ.source) : balancedProductInducedMomentMap G hfK (Φ x) = μ x := by
     rw [hΦ, hΦ₁]
     exact hΦμ₀ x (hΦs₁ (hΦs hx))
-  have hω (k : K) : ∀ u w : V, ωV (k • u) (k • w) = ωV u w :=
-    (mpullback_smul_localModelForm_eq_iff (F := F) ωV k).1 (hσK k)
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have : ContinuousSMul K (StrongDual ℝ 𝔪 × V) :=
-    ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) ∞
-  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := IM) ∞
-  -- The two reduced spaces are those of the levels `μ = ν` and `μ_V = 0`.
-  have hZ (x : M) : x ∈ hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ) ↔ μ x = (ν : E →ₗ[ℝ] ℝ) :=
-    hμM.mem_orbitPreimageSubMulAction_iff_of_forall_eq hν
-  have hL (v : V) : v ∈ (ωV.isEquivariantMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F))
-      hω).orbitPreimageSubMulAction 0 ↔
-        SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV v = 0 :=
-    SmoothTwoForm.IsEquivariantMomentMap.mem_orbitPreimageSubMulAction_zero _
-  -- Near `p`, the normal form carries the level `μ = ν` onto `G ×_K ({0} × μ_V⁻¹(0))`.
-  have hlev (x : M) (hx : x ∈ Φ.source) : x ∈ hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ) ↔
-      ∃ g : G, ∃ v ∈ (ωV.isEquivariantMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F))
-        hω).orbitPreimageSubMulAction 0,
+  have hlev (x : M) (hx : x ∈ Φ.source) : x ∈ hμM.orbitPreimageSubMulAction c ↔
+      ∃ (g : G) (v : V), SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV v = 0 ∧
         Φ x = BalancedProduct.mk K (K.toRightTranslation g) ((0 : StrongDual ℝ 𝔪), v) := by
-    rw [hZ, ← hΦμ x hx, balancedProductInducedMomentMap_eq_iff hμ hω (fun m ↦ ⟨j m, hj m⟩) hν]
-    simp only [hL]
-  obtain ⟨χ, -, hχs, hχv, hχ⟩ := exists_openPartialHomeomorph_of_forall_mem_iff
-    (Φ := Φ.toOpenPartialHomeomorph) (fun g x hx ↦ (hΦG g x hx).1) (fun g x hx ↦ (hΦG g x hx).2)
-    hlev hp ((hZ p).2 hνp) hΦp'
-    ((hL 0).2 (SymplecticForm.linearActionMomentMap_zero _))
-  exact ⟨Φ, χ, hp, hΦp', hΦG, hΦσ, hΦμ, fun x hx ↦ hΦnd₁ x (hΦs hx), hΦT, hχs, hχv, hχ⟩
+    rw [← hμM.orbitPreimageSubMulAction_apply_eq_of_mem hpc]
+    refine (Set.ext_iff.1 hμM.coe_orbitPreimageSubMulAction x).trans ?_
+    rw [mem_preimage, hνp, ← hΦμ x hx]
+    exact hTO _ (hΦ ▸ hΦT₁ (hΦs hx))
+  obtain ⟨χ, -, hχs, hχv, hχ⟩ :=
+    exists_openPartialHomeomorph_orbitPreimageSubMulAction_of_forall_mem_iff hσK hμM
+      (Φ := Φ.toOpenPartialHomeomorph) hΦG hlev hp hpc ((congrFun hΦ p).trans hΦp₁)
+  exact ⟨Φ, χ, hp, (congrFun hΦ p).trans hΦp₁, hΦG, hΦ ▸ hΦσ₁.mono hΦs, hΦμ,
+    fun x hx ↦ hΦnd₁ x (hΦs hx), hΦT, hlev, hχs, hχv, hχ⟩
 
 include hf hfK hσK hμ in
 /-- **Local charts of a singular reduced space** (Bates–Lerman). Under the hypotheses of the
 Marle–Guillemin–Sternberg normal form at `p`
-(`TauCeti.CotangentBundle.exists_partialDiffeomorph_balancedProductInducedMomentMap_eq`), let the
-moment value `ν = μ(p)` be fixed by the coadjoint action of `G`. Then there is a homeomorphism `χ`
-from an open neighbourhood of `G · p` in the reduced space `μ⁻¹(ν) / G` onto an open subset of the
-reduced space `μ_V⁻¹(0) / K` of the symplectic slice `V`, where `μ_V` is the quadratic moment map
-of the action of `K` on `V`. It sends `G · p` to `K · 0`, and whenever it sends `G · x` to `K · v`,
-the stabilizer `G_x` is conjugate in `G` to the stabilizer `K_v`. The two reduced spaces are the
-orbit spaces of the preimages of the coadjoint orbits `{ν}` and `{0}`. -/
+(`TauCeti.CotangentBundle.exists_partialDiffeomorph_balancedProductInducedMomentMap_eq`), let
+`p ∈ μ⁻¹(O)` for the coadjoint orbit `O` of `c`, and let the orbit map `[g] ↦ Ad*_g ν` of the
+moment value `ν = μ(p)`, read in a basis `b` of `𝔤`, be a topological embedding: for instance `ν`
+is fixed by the coadjoint action, or `O` is locally closed and `G` is σ-compact. Then there is a
+homeomorphism `χ` from an open neighbourhood of `G · p` in the reduced space `μ⁻¹(O) / G` onto an
+open subset of the reduced space `μ_V⁻¹(0) / K` of the symplectic slice `V`, where `μ_V` is the
+quadratic moment map of the action of `K` on `V`. It sends `G · p` to `K · 0`, and whenever it
+sends `G · x` to `K · v`, the stabilizer `G_x` is conjugate in `G` to the stabilizer `K_v`. -/
 theorem exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction
     {σ : SmoothTwoForm IM M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)} (hσc : σ.IsClosed)
     (hσ : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
     (hμM : σ.IsEquivariantMomentMap μ) (hnd : (σ.bilinFormAt p).Nondegenerate)
-    (hνp : μ p = (ν : E →ₗ[ℝ] ℝ))
-    (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g (ν : E →ₗ[ℝ] ℝ) = (ν : E →ₗ[ℝ] ℝ))
+    (hνp : μ p = (ν : E →ₗ[ℝ] ℝ)) {c : Module.Dual ℝ (GroupLieAlgebra I G)}
+    (hpc : p ∈ hμM.orbitPreimageSubMulAction c)
     (hK : (K : Set G) = stabilizer G p)
     (hj : ∀ m, P (j m) = m) (hP𝔮 : ∀ q ∈ 𝔮, P q = 0)
     (hC : IsCompl (LinearMap.range (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap)
@@ -679,18 +724,21 @@ theorem exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction
     (he𝔮 : ∀ q : 𝔮, e ((0, 0), (q, 0)) = InfinitesimalAction.fundamental I G IM M q p)
     (heK : ∀ (k : K) (a : StrongDual ℝ 𝔪) (v : V),
       e ((0, ((k • a : StrongDual ℝ 𝔪) : 𝔪 →ₗ[ℝ] ℝ)), (0, k • v)) =
-        mfderiv IM IM (fun x : M ↦ (k : G) • x) p (e ((0, (a : 𝔪 →ₗ[ℝ] ℝ)), (0, v)))) :
+        mfderiv IM IM (fun x : M ↦ (k : G) • x) p (e ((0, (a : 𝔪 →ₗ[ℝ] ℝ)), (0, v))))
+    {κ : Type*} (b : Module.Basis κ ℝ (GroupLieAlgebra I G))
+    (hO : IsEmbedding fun o : G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer
+        (ν : E →ₗ[ℝ] ℝ) ↦
+      fun i ↦ (Lie.coadjointRepresentation ℝ I G).orbitMap (ν : E →ₗ[ℝ] ℝ) o (b i)) :
     ∃ χ : OpenPartialHomeomorph
-        (orbitRel.Quotient G (hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ)))
+        (orbitRel.Quotient G (hμM.orbitPreimageSubMulAction c))
         (orbitRel.Quotient K ((ωV.isEquivariantMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F))
           fun k ↦ (mpullback_smul_localModelForm_eq_iff (F := F) ωV k).1 (hσK k)
           ).orbitPreimageSubMulAction 0)),
-      (∀ (hp : p ∈ hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ))
-        (h0 : (0 : V) ∈ (ωV.isEquivariantMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F))
+      (∀ h0 : (0 : V) ∈ (ωV.isEquivariantMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F))
           fun k ↦ (mpullback_smul_localModelForm_eq_iff (F := F) ωV k).1 (hσK k)
-          ).orbitPreimageSubMulAction 0),
-        Quotient.mk _ ⟨p, hp⟩ ∈ χ.source ∧ χ (Quotient.mk _ ⟨p, hp⟩) = Quotient.mk _ ⟨0, h0⟩) ∧
-      ∀ (x : M) (hx : x ∈ hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ)) (v : V)
+          ).orbitPreimageSubMulAction 0,
+        Quotient.mk _ ⟨p, hpc⟩ ∈ χ.source ∧ χ (Quotient.mk _ ⟨p, hpc⟩) = Quotient.mk _ ⟨0, h0⟩) ∧
+      ∀ (x : M) (hx : x ∈ hμM.orbitPreimageSubMulAction c) (v : V)
         (hv : v ∈ (ωV.isEquivariantMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F))
           fun k ↦ (mpullback_smul_localModelForm_eq_iff (F := F) ωV k).1 (hσK k)
           ).orbitPreimageSubMulAction 0),
@@ -699,10 +747,10 @@ theorem exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction
             ((stabilizer K v).map K.subtype).map (MulAut.conj g).toMonoidHom := by
   let _ := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
     𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
-  obtain ⟨Φ, χ, hp, hΦp, -, -, -, -, -, hχs, hχv, hχ⟩ :=
+  obtain ⟨Φ, χ, hp, hΦp, -, -, -, -, -, -, hχs, hχv, hχ⟩ :=
     exists_partialDiffeomorph_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction
-      (hf := hf) (hfK := hfK) (hσK := hσK) (hμ := hμ) hσc hσ hμM hnd hνp hν hK hj hP𝔮 hC hjν e he
-      he𝔪 he𝔮 heK
+      (hf := hf) (hfK := hfK) (hσK := hσK) (hμ := hμ) hσc hσ hμM hnd hνp hpc hK hj hP𝔮 hC hjν e
+      he he𝔪 he𝔮 heK b hO
   -- `p = Φ⁻¹ [1, 0, 0]`, whose orbit `χ` sends to `K · 0`.
   have hT : BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), (0 : V)) ∈
       Φ.target := by
@@ -712,94 +760,11 @@ theorem exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction
       ((0 : StrongDual ℝ 𝔪), (0 : V))) = p := by
     rw [← Prod.zero_eq_mk, ← hΦp]
     exact Φ.left_inv hp
-  refine ⟨χ, fun hpZ h0 ↦ ⟨(hχs p hpZ).2 hp, ?_⟩, hχ⟩
-  have h := hχv 0 h0 hT (hpΦ ▸ hpZ)
+  refine ⟨χ, fun h0 ↦ ⟨(hχs p hpc).2 hp, ?_⟩, hχ⟩
+  have h := hχv 0 h0 hT (hpΦ ▸ hpc)
   -- The two classes are those of the same point `p`.
   convert h using 3
   exact Subtype.ext hpΦ.symm
-
-include hf hfK hσK hμ in
-/-- **Local charts of a singular reduced space at a locally closed coadjoint orbit**
-(Bates–Lerman). Under the hypotheses of the Marle–Guillemin–Sternberg normal form at `p`
-(`TauCeti.CotangentBundle.exists_partialDiffeomorph_balancedProductInducedMomentMap_eq`), with `G`
-σ-compact, let the coadjoint orbit `O` of the moment value `ν = μ(p)` be locally closed in `𝔤*`,
-let `𝔤_ν + 𝔮 = 𝔤`, and let `R` vanish on `𝔮`; the value `ν` need not be fixed by the coadjoint
-action. Then there is a homeomorphism `χ` from an open neighbourhood of `G · p` in the reduced
-space `μ⁻¹(O) / G` onto an open subset of the reduced space `μ_V⁻¹(0) / K` of the symplectic slice
-`V`, where `μ_V` is the quadratic moment map of the action of `K` on `V`. It sends `G · p` to
-`K · 0`, and whenever it sends `G · x` to `K · v`, the stabilizer `G_x` is conjugate in `G` to the
-stabilizer `K_v`. -/
-theorem exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction_of_isLocallyClosed
-    [SigmaCompactSpace G] [TopologicalSpace (Module.Dual ℝ (GroupLieAlgebra I G))]
-    [IsModuleTopology ℝ (Module.Dual ℝ (GroupLieAlgebra I G))]
-    {σ : SmoothTwoForm IM M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)} (hσc : σ.IsClosed)
-    (hσ : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
-    (hμM : σ.IsEquivariantMomentMap μ) (hnd : (σ.bilinFormAt p).Nondegenerate)
-    (hνp : μ p = (ν : E →ₗ[ℝ] ℝ))
-    (hK : (K : Set G) = stabilizer G p)
-    (hj : ∀ m, P (j m) = m) (hP𝔮 : ∀ q ∈ 𝔮, P q = 0) (hR𝔮 : ∀ q ∈ 𝔮, R q = 0)
-    (hC : IsCompl (LinearMap.range (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap)
-      (LinearMap.range (j.coprod 𝔮.subtype)))
-    (hjν : ∀ (m : 𝔪) (ζ : GroupLieAlgebra I G), ν (⁅j m, ζ⁆ : GroupLieAlgebra I G) = 0)
-    (h𝔮 : Codisjoint (lieAnnihilator ℝ (GroupLieAlgebra I G)
-      (M := Module.Dual ℝ (GroupLieAlgebra I G)) (ν : E →ₗ[ℝ] ℝ)).toSubmodule 𝔮)
-    (hO : IsLocallyClosed (range ((Lie.coadjointRepresentation ℝ I G).orbitMap (ν : E →ₗ[ℝ] ℝ))))
-    (e : ((𝔪 × Module.Dual ℝ 𝔪) × (𝔮 × V)) ≃ₗ[ℝ] TangentSpace IM p)
-    (he : ∀ x y, σ.eval₂ p (e x) (e y) = y.1.2 x.1.1 - x.1.2 y.1.1 +
-      ν (⁅(x.2.1 : GroupLieAlgebra I G), y.2.1⁆ : GroupLieAlgebra I G) + ωV x.2.2 y.2.2)
-    (he𝔪 : ∀ m, e ((m, 0), (0, 0)) = InfinitesimalAction.fundamental I G IM M (j m) p)
-    (he𝔮 : ∀ q : 𝔮, e ((0, 0), (q, 0)) = InfinitesimalAction.fundamental I G IM M q p)
-    (heK : ∀ (k : K) (a : StrongDual ℝ 𝔪) (v : V),
-      e ((0, ((k • a : StrongDual ℝ 𝔪) : 𝔪 →ₗ[ℝ] ℝ)), (0, k • v)) =
-        mfderiv IM IM (fun x : M ↦ (k : G) • x) p (e ((0, (a : 𝔪 →ₗ[ℝ] ℝ)), (0, v)))) :
-    ∃ χ : OpenPartialHomeomorph
-        (orbitRel.Quotient G (hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ)))
-        (orbitRel.Quotient K ((ωV.isEquivariantMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F))
-          fun k ↦ (mpullback_smul_localModelForm_eq_iff (F := F) ωV k).1 (hσK k)
-          ).orbitPreimageSubMulAction 0)),
-      (∀ (hp : p ∈ hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ))
-        (h0 : (0 : V) ∈ (ωV.isEquivariantMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F))
-          fun k ↦ (mpullback_smul_localModelForm_eq_iff (F := F) ωV k).1 (hσK k)
-          ).orbitPreimageSubMulAction 0),
-        Quotient.mk _ ⟨p, hp⟩ ∈ χ.source ∧ χ (Quotient.mk _ ⟨p, hp⟩) = Quotient.mk _ ⟨0, h0⟩) ∧
-      ∀ (x : M) (hx : x ∈ hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ)) (v : V)
-        (hv : v ∈ (ωV.isEquivariantMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F))
-          fun k ↦ (mpullback_smul_localModelForm_eq_iff (F := F) ωV k).1 (hσK k)
-          ).orbitPreimageSubMulAction 0),
-        Quotient.mk _ ⟨x, hx⟩ ∈ χ.source → χ (Quotient.mk _ ⟨x, hx⟩) = Quotient.mk _ ⟨v, hv⟩ →
-          ∃ g : G, stabilizer G x =
-            ((stabilizer K v).map K.subtype).map (MulAut.conj g).toMonoidHom := by
-  let _ := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
-    𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
-  have := BalancedProduct.isManifold_rightTranslation (K := K) (Z := StrongDual ℝ 𝔪 × V)
-    (I := I) (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F)
-  -- Near the orbit of `p`, the normal form carries `μ⁻¹(O)` onto `G ×_K ({0} × μ_V⁻¹(0))`.
-  obtain ⟨Φ, hp, hΦp, -, hΦG, -, -, hΦO⟩ := exists_partialDiffeomorph_apply_mem_range_orbitMap_iff
-    (hf := hf) (hfK := hfK) (hσK := hσK) (hμ := hμ) hσc hσ hμM hnd hνp hK hj hP𝔮 hR𝔮 hC hjν h𝔮 hO
-    e he he𝔪 he𝔮 heK
-  have hω (k : K) : ∀ u w : V, ωV (k • u) (k • w) = ωV u w :=
-    (mpullback_smul_localModelForm_eq_iff (F := F) ωV k).1 (hσK k)
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have : ContinuousSMul K (StrongDual ℝ 𝔪 × V) :=
-    ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) ∞
-  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := IM) ∞
-  have hL (v : V) : v ∈ (ωV.isEquivariantMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F))
-      hω).orbitPreimageSubMulAction 0 ↔
-        SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV v = 0 :=
-    SmoothTwoForm.IsEquivariantMomentMap.mem_orbitPreimageSubMulAction_zero _
-  have hlev (x : M) (hx : x ∈ Φ.source) : x ∈ hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ) ↔
-      ∃ g : G, ∃ v ∈ (ωV.isEquivariantMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F))
-        hω).orbitPreimageSubMulAction 0,
-        Φ x = BalancedProduct.mk K (K.toRightTranslation g) ((0 : StrongDual ℝ 𝔪), v) := by
-    refine (Set.ext_iff.1 hμM.coe_orbitPreimageSubMulAction x).trans ((hΦO x hx).trans ?_)
-    simp only [hL]
-  obtain ⟨χ, hχp, -, -, hχ⟩ := exists_openPartialHomeomorph_of_forall_mem_iff
-    (Φ := Φ.toOpenPartialHomeomorph) (fun g x hx ↦ (hΦG g x hx).1) (fun g x hx ↦ (hΦG g x hx).2)
-    hlev hp (hμM.mem_orbitPreimageSubMulAction_of_mem_levelSubMulAction
-      (hμM.mem_levelSubMulAction.2 hνp))
-    hΦp ((hL 0).2 (SymplecticForm.linearActionMomentMap_zero _))
-  exact ⟨χ, fun _ _ ↦ hχp, hχ⟩
 
 end Manifold
 
