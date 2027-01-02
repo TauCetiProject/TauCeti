@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.Polynomial.MahlerMeasure
 public import Mathlib.Analysis.Complex.Polynomial.Basic
+public import Mathlib.Data.Nat.Choose.Central
 public import TauCeti.Algebra.Polynomial.Homogenize.Basic
+import Mathlib.Data.Nat.Choose.Vandermonde
 
 /-!
 # The binary form of a complex polynomial near one of its roots
@@ -23,8 +25,8 @@ Applied to a polynomial with integer coefficients at an integer point where `F` 
 the left-hand side is at least `1`; this is Liouville's inequality.
 
 The file starts with three basic evaluations of the Mahler measure, of a power, of a finite
-product and of `X`, and with the lower bound of the logarithmic Mahler measure by the leading
-coefficient.
+product and of `X`, with the lower bound of the logarithmic Mahler measure by the leading
+coefficient, and with the bound of the Euclidean norm of the coefficients by the Mahler measure.
 
 ## Main results
 
@@ -33,6 +35,8 @@ coefficient.
 * `Polynomial.mahlerMeasure_X`: `M(X) = 1`.
 * `Polynomial.log_norm_leadingCoeff_le_logMahlerMeasure`: `log ‖a‖ ≤ m(p)`, with `a` the leading
   coefficient of `p` and `m(p)` the logarithmic Mahler measure.
+* `Polynomial.sum_sq_norm_coeff_le_centralBinom_mul_sq_mahlerMeasure`:
+  `∑ᵢ ‖pᵢ‖² ≤ (2d choose d) M(p)²` for `p` of degree `d`, a converse to Landau's inequality.
 * `Polynomial.norm_eval_homogenize_le_mahlerMeasure_mul`:
   `‖F(x)‖ ≤ 2 ^ (d - 1) M(f) ‖x‖ ^ (d - 1) ‖x 0 - α x 1‖` for every `x : Fin 2 → ℂ`.
 * `Polynomial.norm_eval_homogenize_le_mahlerMeasure_mul_norm_div_sub`:
@@ -77,6 +81,25 @@ theorem log_norm_leadingCoeff_le_logMahlerMeasure (p : ℂ[X]) :
   refine le_add_of_nonneg_right (Multiset.sum_nonneg fun x hx ↦ ?_)
   obtain ⟨a, -, rfl⟩ := Multiset.mem_map.mp hx
   exact Real.posLog_nonneg
+
+/-- The squared Euclidean norm of the coefficients of a complex polynomial `p` of degree `d` is at
+most `(2d choose d) M(p)²`, where `M(p)` is the Mahler measure. This is a converse to Landau's
+inequality `mahlerMeasure_le_sqrt_sum_sq_norm_coeff`. -/
+theorem sum_sq_norm_coeff_le_centralBinom_mul_sq_mahlerMeasure (p : ℂ[X]) :
+    ∑ i ∈ p.support, ‖p.coeff i‖ ^ 2 ≤ p.natDegree.centralBinom * p.mahlerMeasure ^ 2 := by
+  calc ∑ i ∈ p.support, ‖p.coeff i‖ ^ 2
+      ≤ ∑ i ∈ Finset.range (p.natDegree + 1), ‖p.coeff i‖ ^ 2 :=
+        Finset.sum_le_sum_of_subset_of_nonneg supp_subset_range_natDegree_succ
+          fun _ _ _ ↦ sq_nonneg _
+    _ ≤ ∑ i ∈ Finset.range (p.natDegree + 1),
+          (p.natDegree.choose i : ℝ) ^ 2 * p.mahlerMeasure ^ 2 := by
+        gcongr with i
+        rw [← mul_pow]
+        gcongr
+        exact norm_coeff_le_choose_mul_mahlerMeasure i p
+    _ = p.natDegree.centralBinom * p.mahlerMeasure ^ 2 := by
+        rw [← Finset.sum_mul, Nat.centralBinom_eq_two_mul_choose, ← Nat.sum_range_choose_sq]
+        norm_cast
 
 /-- If `α` is a root of `f ∈ ℂ[X]` of degree `d`, the homogenization `F` of `f` in degree `d`
 satisfies `‖F(x)‖ ≤ 2 ^ (d - 1) M(f) ‖x‖ ^ (d - 1) ‖x 0 - α x 1‖` at every point
