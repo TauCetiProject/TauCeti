@@ -12,6 +12,8 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.RingTheory.Finiteness.Prod
 public import TauCeti.Algebra.Ring.Alternative.Basic
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Radical
 
 /-!
 # The split octonions
@@ -1125,14 +1127,9 @@ theorem separatingLeft_polarBilin_restrict_imaginary [Invertible (2 : R)] :
 /-- The polar form of the restricted norm is nondegenerate when two is invertible. -/
 theorem nondegenerate_polarBilin_restrict_imaginary [Invertible (2 : R)] :
     ((normQuadraticForm R).restrict (imaginary R)).polarBilin.Nondegenerate := by
-  have hB : ((normQuadraticForm R).restrict (imaginary R)).polarBilin =
-      LinearMap.BilinForm.restrict (normQuadraticForm R).polarBilin (imaginary R) :=
-    LinearMap.ext₂ fun x y ↦ by simp [QuadraticMap.polar]
-  have hs := separatingLeft_polarBilin_restrict_imaginary (R := R)
-  rw [← hB] at hs
-  refine ⟨hs, fun x hx ↦ hs x fun y ↦ ?_⟩
-  rw [QuadraticMap.polarBilin_apply_apply, QuadraticMap.polar_comm,
-    ← QuadraticMap.polarBilin_apply_apply, hx]
+  refine (QuadraticMap.isRefl_polarBilin _).nondegenerate_iff_separatingLeft.mpr ?_
+  rw [QuadraticMap.polarBilin_restrict]
+  exact separatingLeft_polarBilin_restrict_imaginary
 
 /-- **The nucleus of the split octonions is the scalars**: an octonion `c` associates with every
 pair of octonions in the middle position, `(x c) y = x (c y)`, if and only if it is a scalar
