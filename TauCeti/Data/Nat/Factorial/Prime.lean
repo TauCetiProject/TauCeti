@@ -16,21 +16,23 @@ import TauCeti.Data.Nat.Digits
 
 * `Nat.Prime.sq_dvd_factorial_iff`: the square of a prime `p` divides `n!` if and only if
   `2 * p ≤ n`.
-* `Nat.Prime.factorial_mul_eq_pow_of_ordCompl_mul_eq_pow`: in a semiring,
-  `n! * y = p ^ n` as soon as `ordCompl[p] n! * y = p ^ (n - (n!).factorization p)`; so the
-  prime-to-`p` part of `n!` determines `pⁿ / n!`.
+* `Nat.Prime.factorial_mul_eq_pow_of_ordCompl_mul_eq_pow`: for `p` prime, in a semiring,
+  `n! * y = p ^ n` as soon as `ordCompl[p] n! * y = p ^ (n - (n!).factorization p)`. So any solution
+  `y` of the second equation, whose coefficient of `y` is the prime-to-`p` part of `n!`, can
+  serve as `pⁿ / n!`. The second equation has exactly one solution when that part is invertible
+  in the semiring; in general it can have several.
 
-This is the square analogue of Mathlib's `Nat.Prime.dvd_factorial`. In particular `p ^ 2` does
-not divide `p!`, the order of the permutation group on `p` points, so it does not divide the
-order of any of its subgroups.
+The first result is the square analogue of Mathlib's `Nat.Prime.dvd_factorial`. In particular
+`p ^ 2` does not divide `p!`, the order of the permutation group on `p` points, so it does not
+divide the order of any of its subgroups.
 
 ## Factorial multiplicity bounds
 
 * `TauCeti.div_le_multiplicity_factorial`: `n / p ≤ multiplicity p n!` for `p ≠ 1`.
 * `Nat.multiplicity_factorial_le_ascFactorial`: the multiplicity in a positive rising factorial
   is at least that in the factorial of its length.
-* `Nat.multiplicity_factorial_le_add_ascFactorial`: the bound for the multiplicity lost when
-  truncating a factorial by a fixed length.
+* `Nat.multiplicity_factorial_le_add_ascFactorial`: the bound for the multiplicity of a prime lost
+  when truncating a factorial by a fixed length.
 * `Nat.multiplicity_factorial_add_le` and `Nat.multiplicity_factorial_add_add_le`: the prime
   multiplicity lost when splitting a factorial into two or three factorials is bounded by
   one or two copies, respectively, of the base-prime logarithm of the total.
@@ -61,7 +63,7 @@ theorem sq_dvd_factorial_iff {p n : ℕ} (hp : p.Prime) : p ^ 2 ∣ n ! ↔ 2 * 
     simp [Nat.le_div_iff_mul_le hp.pos]
   · exact iff_of_true (Nat.dvd_factorial (pow_pos hp.pos 2) hn) (h2p.trans hn)
 
-/-- In a semiring, `n ! * y = p ^ n` as soon as `ordCompl[p] n ! * y` is
+/-- For `p` prime, in a semiring, `n ! * y = p ^ n` as soon as `ordCompl[p] n ! * y` is
 `p ^ (n - (n !).factorization p)`, since `n ! = p ^ (n !).factorization p * ordCompl[p] n !` and
 `(n !).factorization p ≤ n`. -/
 theorem factorial_mul_eq_pow_of_ordCompl_mul_eq_pow {R : Type*} [Semiring R] {p n : ℕ}

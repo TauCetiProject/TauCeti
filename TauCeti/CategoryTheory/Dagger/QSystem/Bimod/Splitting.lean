@@ -45,23 +45,16 @@ include hv he in
 /-- Splitting a dagger Frobenius bimodule `B` along an isometry `v : W ⟶ B` whose range projection
 `v v†` is a bimodule endomorphism `e` of `B` gives a dagger Frobenius bimodule structure on `W`. -/
 theorem daggerFrobeniusBimod_ofSplitting :
-    DaggerFrobeniusBimod (B.ofSplitting e (dagger v) v hv he) := by
-  have hve : v ≫ e.hom = v := by rw [← he, reassoc_of% hv]
-  constructor
-  · dsimp only [ofSplitting_X, ofSplitting_actLeft]
-    simp only [dagger_comp, dagger_dagger, DaggerMonoidalCategory.dagger_whiskerLeft,
-      Category.assoc]
-    rw [reassoc_of% he, Hom.left_act_hom_assoc, ← MonoidalCategory.whiskerLeft_comp_assoc, hve,
-      DaggerFrobeniusBimod.actLeft_comp_dagger_actLeft_assoc, whisker_exchange_assoc,
-      associator_naturality_right_assoc]
-    simp only [MonoidalCategory.whiskerLeft_comp]
-  · dsimp only [ofSplitting_X, ofSplitting_actRight]
-    simp only [dagger_comp, dagger_dagger, DaggerMonoidalCategory.dagger_whiskerRight,
-      Category.assoc]
-    rw [reassoc_of% he, Hom.right_act_hom_assoc, ← comp_whiskerRight_assoc, hve,
-      DaggerFrobeniusBimod.actRight_comp_dagger_actRight_assoc, ← whisker_exchange_assoc,
-      associator_inv_naturality_left_assoc]
-    simp only [comp_whiskerRight]
+    DaggerFrobeniusBimod (B.ofSplitting e (dagger v) v hv he) :=
+  have hl : (P.X ◁ v) ≫ P.X ◁ dagger v = 𝟙 _ := by
+    rw [← MonoidalCategory.whiskerLeft_comp, hv, MonoidalCategory.whiskerLeft_id]
+  have hr : (v ▷ R.X) ≫ dagger v ▷ R.X = 𝟙 _ := by rw [← comp_whiskerRight, hv, id_whiskerRight]
+  daggerFrobeniusBimod_of_jointlyMono (fun _ : Unit ↦ ofSplittingι hv he)
+    (fun _ ↦ ofSplittingπ hv he) (fun _ ↦ by rw [ofSplittingι_hom, ofSplittingπ_hom])
+    (fun h ↦ (SplitMono.mk _ hl).mono.right_cancellation _ _ <| by
+      simpa only [ofSplittingι_hom] using h ())
+    fun h ↦ (SplitMono.mk _ hr).mono.right_cancellation _ _ <| by
+      simpa only [ofSplittingι_hom] using h ()
 
 end Bimod
 

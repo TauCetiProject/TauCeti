@@ -34,7 +34,7 @@ span `TauCeti.weightOneEisensteinSubspace χ` in `M₁(N, χ)` of the series of 
 dimension half the number of indices of nebentypus `χ`, and the span of all the series in
 `M₁(Γ₁(N))` has dimension half the number of cusps of `Γ₁(N)` away from the levels `1`, `2` and
 `4`. That is the largest dimension a complement of the cusp forms can have
-(`TauCeti.ModularForm.two_mul_finrank_le_card_cuspOrbit_of_disjoint`).
+(`Subgroup.two_mul_finrank_le_card_cuspOrbit_of_disjoint`).
 
 The independence reads off the positive Fourier coefficients, as in weight `k ≥ 2`, through the
 independence of the sequences `σ₀^{ψ,φ}` over distinct unordered pairs of characters
@@ -218,7 +218,7 @@ theorem two_mul_finrank_span_range_weightOneForm {N : ℕ} [NeZero N] :
 /-- Away from the levels `1`, `2` and `4`, twice the dimension of the span of the weight-one
 Eisenstein series in `M₁(Γ₁(N))` is the number of cusps of `Γ₁(N)`, the largest value permitted
 for a complement of the cusp forms
-(`TauCeti.ModularForm.two_mul_finrank_le_card_cuspOrbit_of_disjoint`). -/
+(`Subgroup.two_mul_finrank_le_card_cuspOrbit_of_disjoint`). -/
 theorem two_mul_finrank_span_range_weightOneForm_eq_card_cuspOrbit_Gamma1 {N : ℕ} [NeZero N]
     (hN : 2 < N) (hN4 : N ≠ 4) :
     2 * Module.finrank ℂ (Submodule.span ℂ (Set.range (CharIndex.weightOneForm (N := N)))) =

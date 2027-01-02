@@ -33,6 +33,8 @@ the integer ring of `M` and `H = Gal(M/L)`, this is the separable residue degree
   `#G = #G_0 · f_s(B/A)`.
 * `TauCeti.IsLocalRing.index_ramificationGroup_zero_sup_eq_finSepDegree`: `[G : G_0 H]` is the
   separable residue degree of `B^H` over `A`.
+* `TauCeti.IsLocalRing.index_ramificationGroup_zero_sup_eq_finrank`: if that residue extension is
+  separable, `[G : G_0 H]` is the residue degree of `B^H` over `A`.
 
 ## References
 
@@ -99,5 +101,18 @@ theorem index_ramificationGroup_zero_sup_eq_finSepDegree (H : Subgroup G) :
   have hH0 : Nat.card (ramificationGroup H B 0) ≠ 0 := Nat.card_pos.ne'
   refine mul_right_cancel₀ (mul_ne_zero (mul_ne_zero hG0 hH0) hf) ?_
   linear_combination hP
+
+variable (A) in
+/-- **The index `[G : G_0 H]` is the residue degree over a separable residue extension.** In the
+setting of `TauCeti.IsLocalRing.index_ramificationGroup_zero_sup_eq_finSepDegree`, if the residue
+extension of the fixed ring `B^H` over `A` is separable, then `[G : G_0 H]` is its degree. Over a
+perfect residue field of `A` separability is automatic
+(`TauCeti.isSeparable_residueField_fixedPoints_subalgebra_of_perfectField`). -/
+theorem index_ramificationGroup_zero_sup_eq_finrank (H : Subgroup G)
+    [Algebra.IsSeparable (ResidueField A) (ResidueField (FixedPoints.subalgebra A B H))] :
+    (ramificationGroup G B 0 ⊔ H).index =
+      Module.finrank (ResidueField A) (ResidueField (FixedPoints.subalgebra A B H)) := by
+  rw [index_ramificationGroup_zero_sup_eq_finSepDegree A,
+    Field.finSepDegree_eq_finrank_of_isSeparable]
 
 end TauCeti.IsLocalRing

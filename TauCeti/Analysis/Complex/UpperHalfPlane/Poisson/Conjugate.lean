@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Fourier.LpSpace
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Function
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Fourier
-import TauCeti.Analysis.Fourier.ExpNegAbs
+import TauCeti.Analysis.Fourier.Exp.NegAbs
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.Fourier.LpSpace.Convolution
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Lp

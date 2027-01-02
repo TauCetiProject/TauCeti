@@ -64,12 +64,9 @@ def isBilimitOfTotalFinset [Preadditive C] (b : Bicone f) (S : Finset J)
       { lift := fun s ↦ ∑ j ∈ S, s.π.app ⟨j⟩ ≫ b.ι j
         fac := by
           rintro s ⟨j⟩
-          rw [Bicone.toCone_π_app, Preadditive.sum_comp, Finset.sum_eq_single j]
-          · rw [Category.assoc, bicone_ι_π_self b]
-            exact Category.comp_id _
-          · intro i _ hij
-            rw [Category.assoc, bicone_ι_π_ne b hij, comp_zero]
-          · exact fun hj ↦ (b.isZero_of_total_of_notMem total hj).eq_of_tgt _ _
+          by_cases hj : j ∈ S
+          · exact b.sum_comp_ι_comp_π hj fun i ↦ s.π.app ⟨i⟩
+          · exact (b.isZero_of_total_of_notMem total hj).eq_of_tgt _ _
         uniq := fun s m hm ↦ by
           have hm (j : J) : m ≫ b.π j = s.π.app ⟨j⟩ := by simpa using hm ⟨j⟩
           rw [← Category.comp_id m]

@@ -218,7 +218,7 @@ noncomputable def map (φ : H' →ₐc[k] H) (b : AlgebraicCocycle S H) : Algebr
   apply_inl z := by simp
   apply_smul_scalarConjCocharacter w := by
     rw [BialgHom.scalarConjCocharacter_comp, BialgHom.scalarConj_baseChange]
-    simp [← smul_cocharacter_comp]
+    simp [← smul_bialgHom_comp]
 
 @[simp]
 theorem newtonPoint_map (φ : H' →ₐc[k] H) (b : AlgebraicCocycle S H) :
@@ -246,7 +246,7 @@ theorem map_comp {H'' : Type*} [CommSemiring H''] [HopfAlgebra k H''] (φ : H' �
 @[simp]
 theorem map_smul (φ : H' →ₐc[k] H) (g : GaloisPoints k H L) (b : AlgebraicCocycle S H) :
     (g • b).map φ = GaloisPoints.map L φ g • b.map φ :=
-  AlgebraicCocycle.ext (by simp [smul_cocharacter_comp]) (CrossedCocycle.ext fun w ↦ by simp)
+  AlgebraicCocycle.ext (by simp) (CrossedCocycle.ext fun w ↦ by simp)
 
 /-! ### Inflation from the Galois group -/
 

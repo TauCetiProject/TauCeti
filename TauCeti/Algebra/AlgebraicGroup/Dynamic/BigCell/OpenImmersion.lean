@@ -35,6 +35,8 @@ is étale, and an étale monomorphism is an open immersion.
 * `BialgHom.exists_forall_isUnit_exists_unipotent_mul_parabolic_eq`: the cell contains a principal
   open neighbourhood of each of its points. A point of `G` with values in any algebra that lies in
   this neighbourhood is a product of a point of `U_G(λ)` and a point of `P_G(-λ)`.
+  `BialgHom.exists_forall_isUnit_exists_unipotent_mul_parabolic_eq_of_mem` is the version for a
+  point `u q` of the cell with values in a nontrivial ring.
 * `BialgHom.isOpenImmersion_specMap_parabolicBigCellCoordinateMap`: so is multiplication
   `P_G(-λ) × U_G(λ) → G`, whose coordinate morphism is defined in
   `TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell`.
@@ -114,6 +116,25 @@ theorem exists_forall_isUnit_exists_unipotent_mul_parabolic_eq [Algebra.Smooth R
   let e : _ →ₐ[R] A := { c.comp ψ with
     commutes' r := by simpa using hc (algebraMap R H r) }
   exact l.exists_comp_bigCellCoordinateMap_eq_iff.mp ⟨e, AlgHom.ext hc⟩
+
+/-- **Principal open neighbourhoods in the big cell.** Let `u ∈ U_G(λ)(B)` and `q ∈ P_G(-λ)(B)` for
+a smooth affine group `G` and a nontrivial algebra `B`. There is a function `f` on `G` with
+`f(u q) ≠ 0`, such that every point `x` of `G`, with values in any algebra, at which `f` is
+invertible is a product of a point of `U_G(λ)` and a point of `P_G(-λ)`. -/
+theorem exists_forall_isUnit_exists_unipotent_mul_parabolic_eq_of_mem [Algebra.Smooth R H]
+    {B : Type*} [CommRing B] [Nontrivial B] [Algebra R B] {u q : WithConv (H →ₐ[R] B)}
+    (hu : u ∈ unipotent B l) (hq : q ∈ parabolic B l.oppositeCocharacter) :
+    ∃ f : H, (u * q).ofConv f ≠ 0 ∧ ∀ {A : Type w} [CommRing A] [Algebra R A]
+      (x : WithConv (H →ₐ[R] A)), IsUnit (x.ofConv f) →
+        ∃ u ∈ unipotent A l, ∃ q ∈ parabolic A l.oppositeCocharacter, u * q = x := by
+  obtain ⟨d, hd⟩ := (l.exists_comp_bigCellCoordinateMap_eq_iff (g := (u * q).ofConv)).mpr
+    ⟨u, hu, q, hq, toConv_ofConv _⟩
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal B
+  obtain ⟨f, hf, hcell⟩ :=
+    l.exists_forall_isUnit_exists_unipotent_mul_parabolic_eq (m.comap d.toRingHom)
+  refine ⟨f, fun h0 ↦ hf ?_, hcell⟩
+  have h1 : d (l.bigCellCoordinateMap f) = 0 := by simpa [← hd] using h0
+  exact Ideal.mem_comap.mpr (h1 ▸ m.zero_mem)
 
 /-- **The dynamic big cell is open**, with the parabolic factor first: multiplication
 `P_G(-λ) × U_G(λ) → G` is an open immersion for a smooth affine group over a commutative ring. -/

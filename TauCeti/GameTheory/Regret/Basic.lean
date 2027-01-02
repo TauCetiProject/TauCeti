@@ -167,6 +167,13 @@ theorem regret_def (p u : ℕ → ι → ℝ) (T : ℕ) (a : ι) :
 theorem regret_zero (p u : ℕ → ι → ℝ) (a : ι) : regret p u 0 a = 0 := by
   simp [regret_def]
 
+/-- The regret after `T` rounds depends only on the plays and the payoffs before `T`. -/
+theorem regret_congr {p q u v : ℕ → ι → ℝ} {T : ℕ} (hp : ∀ t < T, p t = q t)
+    (hu : ∀ t < T, u t = v t) : regret p u T = regret q v T := by
+  funext a
+  rw [regret_def, regret_def]
+  exact sum_congr rfl fun t ht ↦ by rw [hp t (mem_range.1 ht), hu t (mem_range.1 ht)]
+
 /-- One more round adds its instantaneous regret. -/
 theorem regret_succ (p u : ℕ → ι → ℝ) (T : ℕ) (a : ι) :
     regret p u (T + 1) a = regret p u T a + (u T a - p T ⬝ᵥ u T) := by
@@ -259,6 +266,13 @@ noncomputable def swapRegret (p u : ℕ → ι → ℝ) (T : ℕ) : ℝ :=
 theorem swapRegret_def (p u : ℕ → ι → ℝ) (T : ℕ) :
     swapRegret p u T = ⨆ φ : ι → ι, ∑ t ∈ range T, ∑ a, p t a * (u t (φ a) - u t a) :=
   (rfl)
+
+/-- The swap regret after `T` rounds depends only on the plays and the payoffs before `T`. -/
+theorem swapRegret_congr {p q u v : ℕ → ι → ℝ} {T : ℕ} (hp : ∀ t < T, p t = q t)
+    (hu : ∀ t < T, u t = v t) : swapRegret p u T = swapRegret q v T := by
+  rw [swapRegret_def, swapRegret_def]
+  exact iSup_congr fun φ ↦ sum_congr rfl fun t ht ↦ by
+    rw [hp t (mem_range.1 ht), hu t (mem_range.1 ht)]
 
 /-- The gain from each map of the actions is at most the swap regret. -/
 theorem le_swapRegret (p u : ℕ → ι → ℝ) (T : ℕ) (φ : ι → ι) :

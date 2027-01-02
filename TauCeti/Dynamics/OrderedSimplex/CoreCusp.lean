@@ -41,8 +41,9 @@ that coordinate is `x (Fin.last d)`; `Δ₀` makes sense for every `d`.
   regions are compact and convex.
 * `TauCeti.branchMap_zero_mem_simplexCore`, `TauCeti.lastMoveMap_mem_simplexCusp`: the
   unaccelerated moves map the simplex into the core and the cusp.
-* `TauCeti.branchMap_mem_simplexCusp`, `TauCeti.branchMap_mem_simplexHalf`: accelerated branches
-  map the simplex into the cusp, and every branch maps it into `Δ₀`.
+* `TauCeti.branchMap_mem_simplexCusp`, `TauCeti.branchMap_mem_simplexHalf`: the accelerated
+  branches `γ_{n-1}^A γ_j` with `A ≥ 1` map the simplex into the cusp, and every branch maps it into
+  `Δ₀`.
 * `TauCeti.le_one_div_two_mul_of_mem_simplexHalf`,
   `TauCeti.le_one_div_two_mul_add_one_of_mem_simplexCusp`: on `Δ₀`, `w_{n-j} ≤ 1 / (2 (j - 1))`,
   and on the cusp, `w_{n-j} ≤ 1 / (2 j - 1)`, for `2 ≤ j ≤ n - 1`; in particular

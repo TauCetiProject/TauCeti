@@ -18,12 +18,13 @@ cobordism from its lower level `W₀ = f⁻¹(a)` to its upper level `W₁ = f�
 preserve `W`, so the relative Morse theory of `(W, W₀)` uses the trajectories of `X` *stopped* at
 their first exit through `W₀`: the flow `Flow.stopAtExit` stopped at the exit time
 `Flow.exitTime` from `W`. This file specializes the exit times from a band of a function decreasing
-along a flow (`TauCeti.Dynamics.Flow.ExitTime.Level`) to the flow of `X`.
+along a flow (`TauCeti.Dynamics.Flow.ExitTime.Level`) to the flow of `X`. The results assume only
+that `a` is a regular value; `b` may be a critical value.
 
 * Along the orbit of a regular point, `f` strictly decreases, so the orbits through a regular
   level strictly decrease below it
-  (`TauCeti.IsAdaptedPseudoGradient.apply_flow_lt_of_isRegularValue`). These are the hypotheses
-  of the band results for the flow of `X`.
+  (`TauCeti.IsAdaptedPseudoGradient.apply_flow_lt_of_isRegularValue`). At the lower level this is
+  the hypothesis of the band results for the flow of `X`.
 * **Exits are through `W₀`.** A point of `W` leaves it at once exactly when it lies on `W₀`
   (`TauCeti.IsAdaptedPseudoGradient.exitTime_preimage_Icc_eq_zero_iff`). The exit time is the time
   at which the orbit reaches `W₀`
@@ -42,9 +43,8 @@ along a flow (`TauCeti.Dynamics.Flow.ExitTime.Level`) to the flow of `X`.
   (`TauCeti.IsAdaptedPseudoGradient.mapsTo_stopAtExit_preimage_Icc`).
 
 Here the band lies in a compact boundaryless manifold, on which the flow of `X` is defined for all
-times. The results of `TauCeti.Dynamics.Flow.ExitTime.Level` apply to any flow along which a
-continuous function is antitone and strictly decreases through the lower level of the band; the
-continuity of the exit time and the homotopy also need strict decrease through the upper level.
+times. The results of `TauCeti.Dynamics.Flow.ExitTime.Level` used here apply to any flow along which
+a continuous function is antitone and strictly decreases through the lower level of the band.
 
 ## Main results
 
@@ -58,7 +58,8 @@ continuity of the exit time and the homotopy also need strict decrease through t
   continuous on the band.
 * `TauCeti.IsAdaptedPseudoGradient.homotopicRel_stopAtExitMap_preimage_Icc`,
   `TauCeti.IsAdaptedPseudoGradient.mapsTo_stopAtExit_preimage_Icc`: the stopped flow is homotopic
-  to the identity of the band relative to the lower level, and ends on it.
+  to the identity of the band relative to the lower level, and at time `t` it sends the points
+  that exit by time `t` to the lower level.
 
 ## References
 
@@ -130,27 +131,24 @@ theorem exitTime_preimage_Icc_eq_top_iff (ha : IsRegularValue 𝓘(ℝ, E) 𝓘(
   exact ⟨p, hp, lt_of_le_of_ne hle fun hpa ↦ ha.mfderiv_ne_zero hpa.symm hp,
     Flow.mem_stableSet.2 hlim⟩
 
-/-- **Continuity of the exit time.** If `a` and `b` are regular values of `f`, the exit time from
-the band `f⁻¹[a, b]` under the flow of `X` is continuous on the band as a map to `[0, ∞]`. -/
-theorem continuousOn_exitTime_preimage_Icc (ha : IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) f a)
-    (hb : IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) f b) :
+/-- **Continuity of the exit time.** If `a` is a regular value of `f`, the exit time from the band
+`f⁻¹[a, b]` under the flow of `X` is continuous on the band as a map to `[0, ∞]`. -/
+theorem continuousOn_exitTime_preimage_Icc (ha : IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) f a) :
     ContinuousOn (hX.flow.exitTime (f ⁻¹' Icc a b)) (f ⁻¹' Icc a b) :=
   Flow.continuousOn_exitTime_preimage_Icc hX.mdifferentiable.continuous hX.antitone_flow
     (hX.apply_flow_lt_of_isRegularValue ha)
-    (hX.apply_flow_lt_of_isRegularValue hb)
 
-/-- **The stopped flow is a deformation of the band relative to its lower level.** If `a` and `b`
-are regular values of `f`, the flow of `X` stopped at the exit from the band `f⁻¹[a, b]` is
-homotopic to the identity of the band relative to the lower level `f⁻¹(a)`. -/
+/-- **The stopped flow is a deformation of the band relative to its lower level.** If `a` is a
+regular value of `f`, the flow of `X` stopped at the exit from the band `f⁻¹[a, b]` is homotopic
+to the identity of the band relative to the lower level `f⁻¹(a)`. -/
 theorem homotopicRel_stopAtExitMap_preimage_Icc (ha : IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) f a)
-    (hb : IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) f b) (t : ℝ≥0) :
+    (t : ℝ≥0) :
     (ContinuousMap.id (f ⁻¹' Icc a b)).HomotopicRel
       (hX.flow.stopAtExitMap (isClosed_Icc.preimage hX.mdifferentiable.continuous)
-        (hX.continuousOn_exitTime_preimage_Icc ha hb) t)
+        (hX.continuousOn_exitTime_preimage_Icc ha) t)
       {x | f x = a} :=
   Flow.homotopicRel_stopAtExitMap_preimage_Icc hX.mdifferentiable.continuous hX.antitone_flow
-    (hX.apply_flow_lt_of_isRegularValue ha)
-    (hX.apply_flow_lt_of_isRegularValue hb) t
+    (hX.apply_flow_lt_of_isRegularValue ha) t
 
 /-- **The stopped flow ends on the lower level.** If `a` is a regular value of `f`, at time `t` the
 flow of `X` stopped at the exit from the band `f⁻¹[a, b]` sends the points of the band leaving it

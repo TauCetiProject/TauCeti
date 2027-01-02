@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.RootCurve
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.SchubertBound
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
@@ -201,14 +200,9 @@ theorem exists_curve_positiveLoopPerm_loopPoint (D : T.RootGroups P) {lam μ : Y
         ∀ (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ) (a : A.unop.unop),
           f.app A (ULift.up a) ∈
             (positiveLoopOrbit (loopPoint k (T.cocharacter P ν))).obj A ↔ IsUnit a := by
-  have := BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights
-    D.nontrivialAdjointWeights_eq_range_root.ge
+  have := D.finite_index
   have := b.flip.isReduced
   have : P.flip.flip.IsReduced := b.isReduced
-  -- The values of a dominant coweight on the simple roots are natural numbers.
-  have hnat {y : Y} (hy : y ∈ dominantChamber P.flip b.flip) :
-      ∀ i ∈ b.flip.support, ∃ n : ℕ, P.flip.coroot' i y = n := fun i hi ↦
-    Int.eq_ofNat_of_zero_le ((mem_dominantChamber _ _ _).mp hy i hi)
   obtain ⟨i, hi, hν, hνμ⟩ := P.flip.stembridge_step b.flip hlam hμ hne
     ((P.flip.rootLE_iff_sub_mem_posRootCone b.flip).mp hle)
   have hipos : i ∈ posRoots P.flip b.flip := (mem_posRoots _ _ _).mpr hi
@@ -225,8 +219,9 @@ theorem exists_curve_positiveLoopPerm_loopPoint (D : T.RootGroups P) {lam μ : Y
   have hstring : (1 : ℤ) ≤ P.flip.saturatedStringLength b.flip (lam + P.flip.root i) lam
       (P.reflectionPerm i i) := by
     refine Nat.one_le_cast.mpr (le_saturatedStringLength ?_)
-    simpa using self_mem_saturatedSet (hnat hν)
-  have hmem := (mem_saturatedSet_iff_rootLE (hnat hlam)).mpr hlamν
+    simpa using (mem_saturatedSet_iff_rootLE_of_mem_dominantChamber hν).mpr
+      (P.flip.rootLE_refl b.flip _)
+  have hmem := (mem_saturatedSet_iff_rootLE_of_mem_dominantChamber hlam).mpr hlamν
   rw [← hsub] at hν hνμ hlamν hstring hmem
   refine ⟨_, hν, hlamν, by simpa using P.flip.ne_zero i,
     (P.flip.rootLE_iff_sub_mem_posRootCone b.flip).mpr hνμ,
