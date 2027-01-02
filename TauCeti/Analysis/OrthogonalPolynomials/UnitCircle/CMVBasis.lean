@@ -45,6 +45,8 @@ If finitely many points carry a nonzero finite measure `μ`, then `Pₙ = 0` for
 * `TauCeti.span_range_cmvBasis`: the `χₖ` span the Laurent polynomials.
 * `TauCeti.cmvHilbertBasis_apply` and `TauCeti.coeFn_cmvHilbertBasis`: the `k`-th vector of
   `cmvHilbertBasis hμ` is the class of `χₖ`, and is almost everywhere equal to `χₖ`.
+* `TauCeti.cmvHilbertBasis_repr`: the coefficients of `f ∈ L²(μ)` in the CMV basis are
+  `∫ conj χₖ f dμ`.
 
 ## References
 
@@ -134,11 +136,9 @@ private theorem integral_conj_cmvBasis_mul_eq (μ : Measure Circle) {i k : ℕ} 
   congr 1 with z
   have hz : conj ((z : ℂ) ^ (-((i / 2 : ℕ) : ℤ))) * (z : ℂ) ^ (-((k / 2 : ℕ) : ℤ)) =
       conj ((z : ℂ) ^ (k / 2 - i / 2)) := by
-    have hle : i / 2 ≤ k / 2 := Nat.div_le_div_right hik
-    rw [map_zpow₀, map_pow, ← Circle.coe_inv_eq_conj, Circle.coe_inv, inv_zpow', neg_neg,
-      ← zpow_add₀ z.coe_ne_zero, ← zpow_natCast, inv_zpow', Nat.cast_sub hle]
-    congr 1
-    ring
+    -- Both sides are the power of `z` with exponent `i / 2 - k / 2`.
+    have hexp : -((k / 2 - i / 2 : ℕ) : ℤ) = (i / 2 : ℕ) + -((k / 2 : ℕ) : ℤ) := by omega
+    simp [← Circle.coe_inv_eq_conj, ← zpow_natCast, hexp, zpow_add₀]
   simp only [cmvBasis_eq_cmvPoly, map_div₀, map_mul, Complex.conj_ofReal, eval_mul, eval_pow,
     eval_X]
   rw [← hz]
@@ -189,10 +189,12 @@ theorem integral_conj_cmvBasis_mul_cmvBasis (hμ : IsNontrivial μ) (i k : ℕ) 
       ite_eq_right hik.ne]
   · have hP := verblunskyProd_pos hμ i
     have hP' : (verblunskyProd μ i : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hP.ne'
-    rw [integral_conj_cmvBasis_mul_eq μ le_rfl, Nat.sub_self, pow_zero, one_mul,
-      polyInner_cmvPoly_self, polyInner_monicOP_self hμ, ← Complex.ofReal_mul,
-      Real.mul_self_sqrt hP.le, Complex.ofReal_mul, mul_div_cancel_right₀ _ hP',
-      ite_eq_left rfl]
+    have hinner : polyInner μ (X ^ (i / 2 - i / 2) * cmvPoly μ i) (cmvPoly μ i) =
+        μ.real Set.univ * verblunskyProd μ i := by
+      simp [polyInner_cmvPoly_self, polyInner_monicOP_self hμ]
+    rw [integral_conj_cmvBasis_mul_eq μ le_rfl, hinner, ← Complex.ofReal_mul √_,
+      Real.mul_self_sqrt hP.le]
+    simp [hP']
   · have hconj : ∫ z, conj (cmvBasis μ i z) * cmvBasis μ k z ∂μ =
         conj (∫ z, conj (cmvBasis μ k z) * cmvBasis μ i z ∂μ) := by
       rw [← integral_conj]
@@ -307,11 +309,16 @@ private theorem circleCoordinateUnit_zpow_mem_span_cmvBasis (hμ : IsNontrivial 
     (↑(circleCoordinateUnit ^ j) : C(Circle, ℂ)) ∈ Submodule.span ℂ
       (Set.range fun k ↦ (⟨cmvBasis μ k, continuous_cmvBasis μ k⟩ : C(Circle, ℂ))) := by
   -- Compare the underlying functions, for which this is `span_range_cmvBasis`.
-  rw [← Submodule.comap_map_eq_of_injective (f := FunLike.coeLinearMap ℂ C(Circle, ℂ))
-    DFunLike.coe_injective (Submodule.span ℂ _), Submodule.mem_comap, Submodule.map_span,
-    ← Set.range_comp]
-  exact (span_range_cmvBasis hμ).ge
-    (Submodule.subset_span ⟨j, funext fun z ↦ (circleCoordinateUnit_zpow_apply j z).symm⟩)
+  have hinj : Function.Injective (FunLike.coeLinearMap ℂ C(Circle, ℂ)) := by
+    rw [FunLike.coe_coeLinearMap]
+    exact DFunLike.coe_injective
+  rw [← Submodule.comap_map_eq_of_injective hinj (Submodule.span ℂ _), Submodule.mem_comap,
+    Submodule.map_span, ← Set.range_comp]
+  have hj : ⇑(↑(circleCoordinateUnit ^ j) : C(Circle, ℂ)) = fun z : Circle ↦ (z : ℂ) ^ j :=
+    funext (circleCoordinateUnit_zpow_apply j)
+  simp only [Function.comp_def, FunLike.coeLinearMap_apply, ContinuousMap.coe_mk, hj]
+  rw [span_range_cmvBasis hμ]
+  exact Submodule.subset_span (Set.mem_range_self j)
 
 section HilbertBasis
 
@@ -322,8 +329,8 @@ private theorem orthonormal_toLp_cmvBasis (hμ : IsNontrivial μ) :
     Orthonormal ℂ fun k ↦ ContinuousMap.toLp 2 μ ℂ ⟨cmvBasis μ k, continuous_cmvBasis μ k⟩ := by
   rw [orthonormal_iff_ite]
   intro i k
-  rw [ContinuousMap.inner_toLp]
-  simpa [mul_comm] using integral_conj_cmvBasis_mul_cmvBasis hμ i k
+  simp_rw [ContinuousMap.inner_toLp, ContinuousMap.coe_mk, mul_comm (cmvBasis μ k _)]
+  rw [integral_conj_cmvBasis_mul_cmvBasis hμ, probReal_univ, Complex.ofReal_one]
 
 /-- **The CMV basis is an orthonormal basis of `L²(μ)`**, for a nontrivial probability measure `μ`
 on the unit circle. -/
@@ -333,6 +340,7 @@ def cmvHilbertBasis (hμ : IsNontrivial μ) : HilbertBasis ℕ ℂ (Lp ℂ 2 μ)
       (circleCoordinateUnit_zpow_mem_span_cmvBasis hμ) (by simp) μ).ge
 
 /-- The `k`-th vector of `cmvHilbertBasis hμ` is the class of the continuous function `χₖ`. -/
+@[simp]
 theorem cmvHilbertBasis_apply (hμ : IsNontrivial μ) (k : ℕ) :
     cmvHilbertBasis hμ k =
       ContinuousMap.toLp 2 μ ℂ ⟨cmvBasis μ k, continuous_cmvBasis μ k⟩ := by
@@ -343,6 +351,14 @@ theorem coeFn_cmvHilbertBasis (hμ : IsNontrivial μ) (k : ℕ) :
     cmvHilbertBasis hμ k =ᵐ[μ] cmvBasis μ k := by
   rw [cmvHilbertBasis_apply]
   exact ContinuousMap.coeFn_toLp μ _
+
+/-- The `k`-th coefficient of `f ∈ L²(μ)` in the CMV basis is `∫ conj χₖ f dμ`. -/
+theorem cmvHilbertBasis_repr (hμ : IsNontrivial μ) (f : Lp ℂ 2 μ) (k : ℕ) :
+    (cmvHilbertBasis hμ).repr f k = ∫ z, conj (cmvBasis μ k z) * f z ∂μ := by
+  rw [HilbertBasis.repr_apply_apply, L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [coeFn_cmvHilbertBasis hμ k] with z hz
+  rw [hz, RCLike.inner_apply, mul_comm]
 
 end HilbertBasis
 

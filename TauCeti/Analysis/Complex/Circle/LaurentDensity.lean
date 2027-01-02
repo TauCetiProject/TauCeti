@@ -22,8 +22,8 @@ measure is arbitrary. The function `z ↦ zᵏ` is written as the `k`-th power o
 
 ## Main statements
 
-* `TauCeti.topologicalClosure_span_circleCoordinateUnit_zpow`: density in `C(Circle, ℂ)`.
-* `TauCeti.topologicalClosure_span_toLp_circleCoordinateUnit_zpow`: density in `Lᵖ(μ)`.
+* `TauCeti.topologicalClosure_span_circleCoordinateUnit_zpow_eq_top`: density in `C(Circle, ℂ)`.
+* `TauCeti.topologicalClosure_span_toLp_circleCoordinateUnit_zpow_eq_top`: density in `Lᵖ(μ)`.
 * `TauCeti.topologicalClosure_span_toLp_eq_top_of_forall_zpow_mem`: a family of continuous functions
   whose span contains all `z ↦ zᵏ` has dense span in `Lᵖ(μ)`.
 -/
@@ -36,18 +36,16 @@ open scoped ENNReal
 namespace TauCeti
 
 /-- The span of the functions `z ↦ zᵏ`, `k : ℤ`, is dense in `C(Circle, ℂ)`. -/
-theorem topologicalClosure_span_circleCoordinateUnit_zpow :
+theorem topologicalClosure_span_circleCoordinateUnit_zpow_eq_top :
     (Submodule.span ℂ (Set.range fun k : ℤ ↦
       (↑(circleCoordinateUnit ^ k) : C(Circle, ℂ)))).topologicalClosure = ⊤ := by
   -- Transport the density of the Fourier monomials along `AddCircle 1 ≃ₜ Circle`.
   let e : AddCircle (1 : ℝ) ≃ₜ Circle := AddCircle.homeomorphCircle one_ne_zero
   let L : C(AddCircle (1 : ℝ), ℂ) →L[ℂ] C(Circle, ℂ) :=
-    ⟨(e.symm.compStarAlgEquiv' ℂ ℂ).toAlgEquiv.toLinearMap,
-      ContinuousMap.continuous_precomp ⟨e.symm, e.symm.continuous⟩⟩
-  have hL : Function.Surjective L := (e.symm.compStarAlgEquiv' ℂ ℂ).surjective
-  -- `L f` is the composition `f ∘ e.symm`.
-  have hLe (f : C(AddCircle (1 : ℝ), ℂ)) (x : AddCircle (1 : ℝ)) : L f (e x) = f x :=
-    congrArg f (e.symm_apply_apply x)
+    ContinuousMap.compCLM ℂ ℂ e.symm.toContinuousMap
+  have hLe (f : C(AddCircle (1 : ℝ), ℂ)) (x : AddCircle (1 : ℝ)) : L f (e x) = f x := by
+    simp [L]
+  have hL : Function.Surjective L := fun g ↦ ⟨g.comp e.toContinuousMap, by ext z; simp [L]⟩
   have hfourier : L ∘ AddCircle.fourier =
       fun k : ℤ ↦ (↑(circleCoordinateUnit ^ k) : C(Circle, ℂ)) := by
     ext k z
@@ -62,13 +60,13 @@ variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- For a finite measure `μ` on the unit circle and `1 ≤ p < ∞`, the span of the functions
 `z ↦ zᵏ`, `k : ℤ`, is dense in `Lᵖ(μ)`. -/
-theorem topologicalClosure_span_toLp_circleCoordinateUnit_zpow (hp : p ≠ ∞) (μ : Measure Circle)
-    [IsFiniteMeasure μ] :
+theorem topologicalClosure_span_toLp_circleCoordinateUnit_zpow_eq_top (hp : p ≠ ∞)
+    (μ : Measure Circle) [IsFiniteMeasure μ] :
     (Submodule.span ℂ (Set.range fun k : ℤ ↦
       ContinuousMap.toLp p μ ℂ (↑(circleCoordinateUnit ^ k) : C(Circle, ℂ)))).topologicalClosure =
       ⊤ := by
   have h := (ContinuousMap.toLp_denseRange ℂ μ ℂ hp).topologicalClosure_map_submodule
-    topologicalClosure_span_circleCoordinateUnit_zpow
+    topologicalClosure_span_circleCoordinateUnit_zpow_eq_top
   rwa [Submodule.map_span, ← Set.range_comp] at h
 
 /-- A criterion for totality in `Lᵖ(μ)`: if every function `z ↦ zᵏ`, `k : ℤ`, is a linear
@@ -79,7 +77,7 @@ theorem topologicalClosure_span_toLp_eq_top_of_forall_zpow_mem {ι : Type*} {f :
       Submodule.span ℂ (Set.range f)) (hp : p ≠ ∞) (μ : Measure Circle) [IsFiniteMeasure μ] :
     (Submodule.span ℂ (Set.range fun i ↦ ContinuousMap.toLp p μ ℂ (f i))).topologicalClosure =
       ⊤ := by
-  rw [eq_top_iff, ← topologicalClosure_span_toLp_circleCoordinateUnit_zpow hp μ]
+  rw [eq_top_iff, ← topologicalClosure_span_toLp_circleCoordinateUnit_zpow_eq_top hp μ]
   refine Submodule.topologicalClosure_mono (Submodule.span_le.2 ?_)
   rintro _ ⟨k, rfl⟩
   have h := Submodule.mem_map_of_mem (f := (ContinuousMap.toLp p μ ℂ).toLinearMap) (hf k)
