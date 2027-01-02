@@ -144,6 +144,18 @@ theorem fiberMap_averageHom_of_forall {φ : A.toFiniteRankAtlas ⟶ D.toFiniteRa
 theorem averageHom_hom (f : A ⟶ D) : averageHom f.hom = f :=
   hom_ext <| FiniteRankAtlas.hom_ext fun x ↦ fiberMap_averageHom_of_forall fun g v ↦ f.comm g x v
 
+/-- The average of the identity is the identity. This is `averageHom_hom` for the identity, with
+`(𝟙 A).hom` in simp normal form. -/
+@[simp]
+theorem averageHom_id : averageHom (𝟙 A.toFiniteRankAtlas) = 𝟙 A := by
+  rw [← id_hom, averageHom_hom]
+
+/-- The average of the zero map is zero. This is `averageHom_hom` for the zero map, with
+`(0 : A ⟶ D).hom` in simp normal form. -/
+@[simp]
+theorem averageHom_zero : averageHom (0 : A.toFiniteRankAtlas ⟶ D.toFiniteRankAtlas) = 0 := by
+  rw [← zero_hom, averageHom_hom]
+
 /-- The average of a bundle map precomposed with an equivariant bundle map is the average
 precomposed with it. -/
 @[simp]

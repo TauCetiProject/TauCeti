@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.Homotopy.Equivariant
 public import TauCeti.Topology.KTheory.Ring
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Equivariant.HomotopyInvariance
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Equivariant.Point
@@ -209,14 +210,13 @@ variable {x₀ : X} (h : (ContinuousMap.id X).HomotopicWith (.const X x₀)
 
 /-- **The equivariant `K`-ring of an equivariantly contractible space is the representation ring.**
 If, for a compact group `G`, the compact R₁ `G`-space `X` contracts through equivariant maps to
-`x₀`, which is then fixed, then restriction to `x₀` is a ring isomorphism from `K_G(X)` onto the
-continuous representation ring `TauCeti.contRepRing 𝕜 G`. -/
+`x₀`, which is then fixed (`ContinuousMap.HomotopicWith.mem_fixedPoints`), then restriction to `x₀`
+is a ring isomorphism from `K_G(X)` onto the continuous representation ring
+`TauCeti.contRepRing 𝕜 G`. -/
 noncomputable def contRepRingEquivOfHomotopicWithConst :
     EquivariantTopologicalKZero 𝕜 G X ≃+* contRepRing 𝕜 G :=
-  -- The end of a homotopy through equivariant maps is equivariant, so `x₀` is fixed by `G`.
   (pullbackRingEquiv 𝕜 (.const PUnit.{u + 1} x₀)
-    (fun g _ ↦ h.elim fun H ↦ (H.apply_one (g • x₀)).symm.trans <|
-      (H.prop 1 g x₀).trans (congrArg (g • ·) (H.apply_one x₀)))
+    (fun g _ ↦ by simp [MulAction.mem_fixedPoints.1 h.mem_fixedPoints g])
     (.const X PUnit.unit) (fun _ _ ↦ rfl) (.refl _ fun _ _ ↦ rfl) h.symm).trans
       (splitK0PointEquiv 𝕜 G)
 
@@ -224,14 +224,16 @@ variable {𝕜}
 
 /-- The isomorphism `K_G(X) ≃+* R(G)` sends the class of a `G`-vector bundle to the class of the
 representation of `G` on its fibre over the fixed point `x₀`. -/
-theorem contRepRingEquivOfHomotopicWithConst_apply (hx₀ : ∀ g : G, g • x₀ = x₀)
-    (a : EquivariantTopologicalKZero 𝕜 G X) :
+@[simp]
+theorem contRepRingEquivOfHomotopicWithConst_apply (a : EquivariantTopologicalKZero 𝕜 G X) :
     contRepRingEquivOfHomotopicWithConst 𝕜 h a = splitK0PointEquiv 𝕜 G
-      (pullbackRingHom 𝕜 (.const PUnit.{u + 1} x₀) (fun g _ ↦ (hx₀ g).symm) a) :=
+      (pullbackRingHom 𝕜 (.const PUnit.{u + 1} x₀)
+        (fun g _ ↦ by simp [MulAction.mem_fixedPoints.1 h.mem_fixedPoints g]) a) :=
   (rfl)
 
 /-- The inverse isomorphism `R(G) ≃+* K_G(X)` pulls a representation, as a `G`-vector bundle over a
 point, back to `X`. -/
+@[simp]
 theorem contRepRingEquivOfHomotopicWithConst_symm_apply (r : contRepRing 𝕜 G) :
     (contRepRingEquivOfHomotopicWithConst 𝕜 h).symm r =
       pullbackRingHom 𝕜 (.const X PUnit.unit) (fun _ _ ↦ rfl)
