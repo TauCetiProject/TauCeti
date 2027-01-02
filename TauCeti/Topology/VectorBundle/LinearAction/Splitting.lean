@@ -9,6 +9,7 @@ public import TauCeti.Topology.VectorBundle.LinearAction.HomAverage
 public import TauCeti.Topology.VectorBundle.Splitting
 
 import TauCeti.RepresentationTheory.Compact.Haar
+import TauCeti.Topology.VectorBundle.Hom
 
 /-!
 # Equivariant splitting of exact sequences of `G`-vector bundles
@@ -101,12 +102,17 @@ theorem exists_equivariant_continuous_clm_bundle_rightInverse [NormedSpace ℝ F
   obtain ⟨s₀, hs₀, hps₀⟩ := hp.exists_continuous_clm_bundle_rightInverse fun x ↦
     have := VectorBundle.finiteDimensional 𝕜 F₃ E₃ x
     .of_surjective_of_finiteDimensional (hsurj x)
+  have := fun x ↦ VectorBundle.finiteDimensional 𝕜 F₂ E₂ x
+  have := fun x ↦ VectorBundle.finiteDimensional 𝕜 F₃ E₃ x
+  have hs₀' := (continuous_hom_bundle_iff s₀).1 hs₀
+  have hE₂ := FiberBundle.totalSpaceMk_isInducing F₂ E₂
   borelize G
   refine ⟨Φ₃.averageHom Φ₂ (haarProb G) s₀, Φ₃.continuous_averageHom Φ₂ _ hs₀, fun x ↦ ?_,
-    Φ₃.averageHom_equivariant Φ₂ _ hs₀⟩
+    Φ₃.averageHom_equivariant Φ₂ _ hs₀' hE₂⟩
   -- Averaging commutes with `p`, and the average of the identity is the identity.
-  rw [Φ₃.comp_averageHom Φ₂ Φ₃ _ hs₀ hp hpΦ, funext hps₀,
-    Φ₃.averageHom_of_forall Φ₃ _ fun _ _ _ ↦ rfl]
+  rw [Φ₃.comp_averageHom Φ₂ Φ₃ _ hs₀' ((continuous_hom_bundle_iff p).1 hp) hpΦ (hE₂ x)
+    (FiberBundle.totalSpaceMk_isInducing F₃ E₃ x), funext hps₀,
+    Φ₃.averageHom_of_forall Φ₃ _ fun _ _ ↦ rfl]
 
 /-- **Equivariant left inverses.** Let a compact group `G` act on vector bundles `E₁` and `E₂` of
 finite rank over a normal paracompact space. A continuous equivariant bundle map `i : E₁ → E₂`
@@ -129,12 +135,16 @@ theorem exists_equivariant_continuous_clm_bundle_leftInverse [NormedSpace ℝ F�
   obtain ⟨t₀, ht₀, ht₀i⟩ := hi.exists_continuous_clm_bundle_leftInverse fun x ↦
     have := VectorBundle.finiteDimensional 𝕜 F₂ E₂ x
     .of_injective_of_finiteDimensional (hinj x)
+  have := fun x ↦ VectorBundle.finiteDimensional 𝕜 F₁ E₁ x
+  have := fun x ↦ VectorBundle.finiteDimensional 𝕜 F₂ E₂ x
+  have ht₀' := (continuous_hom_bundle_iff t₀).1 ht₀
+  have hE₁ := FiberBundle.totalSpaceMk_isInducing F₁ E₁
   borelize G
   refine ⟨Φ₂.averageHom Φ₁ (haarProb G) t₀, Φ₂.continuous_averageHom Φ₁ _ ht₀, fun x ↦ ?_,
-    Φ₂.averageHom_equivariant Φ₁ _ ht₀⟩
+    Φ₂.averageHom_equivariant Φ₁ _ ht₀' hE₁⟩
   -- Averaging commutes with `i`, and the average of the identity is the identity.
-  rw [averageHom_comp Φ₁ Φ₂ Φ₁ _ ht₀ hi hiΦ, funext ht₀i,
-    Φ₁.averageHom_of_forall Φ₁ _ fun _ _ _ ↦ rfl]
+  rw [averageHom_comp Φ₁ Φ₂ Φ₁ _ ht₀' ((continuous_hom_bundle_iff i).1 hi) hiΦ (hE₁ x),
+    funext ht₀i, Φ₁.averageHom_of_forall Φ₁ _ fun _ _ ↦ rfl]
 
 /-- **Exact sequences of `G`-vector bundles split equivariantly.** Let a compact group `G` act on
 vector bundles `E₁`, `E₂`, `E₃` of finite rank over a normal paracompact space, and let
