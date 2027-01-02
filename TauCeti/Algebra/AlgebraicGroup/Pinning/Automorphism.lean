@@ -55,8 +55,8 @@ coordinate maps `σ ∘ τ`, and it corresponds to the composite `φ ∘ ψ` of 
   faithful if automorphisms are determined by the pinning to which they transport `P`.
 * `TauCeti.Pinning.characterAction_injective`: over a domain of characteristic zero, a pinned
   automorphism is determined by its action on characters.
-* `TauCeti.Pinning.subsingleton_pinnedAut_of_isPositiveRoot`: a pinned group of rank one which is
-  not a torus has no nontrivial pinned automorphisms.
+* `TauCeti.Pinning.subsingleton_pinnedAut_of_isPositiveRoot`: over a domain of characteristic zero,
+  a pinned group of rank one which is not a torus has no nontrivial pinned automorphisms.
 * `TauCeti.Pinning.pinnedAut_eq_top_of_isCocomm`: every automorphism of a commutative group over a
   field with a pinning is pinned.
 * `TauCeti.Pinning.pinnedAutBaseChange`: base change of pinned automorphisms. It does not change the

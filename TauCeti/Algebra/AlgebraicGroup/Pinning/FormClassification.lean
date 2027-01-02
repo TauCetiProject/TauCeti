@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.GaloisInvariance
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.IsomorphismTheorem
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Twist
+public import TauCeti.Algebra.GroupAction.Trivial
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Trivial
 
 /-!
@@ -42,6 +44,8 @@ then all forms are inner twists of `G`, and `G` itself is the only pinned twist.
 
 * `TauCeti.Pinning.outerClass_mk_eq_iff`: two forms have the same outer class exactly when there is
   an inner twist between them.
+* `TauCeti.Pinning.outerClass_eq_equivOfTrivial_map_cohomologyClass`: the outer class is the image
+  of the cohomology class under the projection onto the pinned automorphisms.
 * `TauCeti.Pinning.bijOn_outerClass_pinnedForms`: every conjugacy class is the outer class of
   exactly one pinned twist.
 * `TauCeti.Pinning.IsPinnedTwist.nonempty_iso_iff_outerAction_eq_one`: a pinned twist is
@@ -98,10 +102,27 @@ theorem IsPinnedTwist.mk_mem_pinnedForms
     (he : P.IsPinnedTwist e) : HopfAlgebraForm.mk e ∈ P.pinnedForms L :=
   ⟨H₁, e, he, rfl⟩
 
+/-- The class of a form is in `TauCeti.Pinning.pinnedForms` exactly when the form is a pinned twist
+for some isomorphism over `L`. -/
+theorem mk_mem_pinnedForms_iff
+    {e : CommHopfAlgCat.baseChange (K := L) H₁ ≅ CommHopfAlgCat.baseChange (K := L) H} :
+    HopfAlgebraForm.mk e ∈ P.pinnedForms L ↔
+      ∃ f : CommHopfAlgCat.baseChange (K := L) H₁ ≅ CommHopfAlgCat.baseChange (K := L) H,
+        P.IsPinnedTwist f := by
+  constructor
+  · intro h
+    obtain ⟨H₂, f, hf, hfe⟩ := P.mem_pinnedForms_iff.1 h
+    obtain ⟨i⟩ := HopfAlgebraForm.mk_eq_mk_iff.1 hfe
+    exact ⟨_, (isPinnedTwist_mapIso_trans_iff i.symm).2 hf⟩
+  · rintro ⟨f, hf⟩
+    rw [(HopfAlgebraForm.mk_eq_mk_iff (f := f)).2 ⟨Iso.refl H₁⟩]
+    exact hf.mk_mem_pinnedForms
+
 /-- The class of the group itself is the class of a pinned twist. -/
 @[simp]
-theorem one_mem_pinnedForms : 1 ∈ P.pinnedForms L :=
-  (P.isPinnedTwist_refl L).mk_mem_pinnedForms
+theorem one_mem_pinnedForms : 1 ∈ P.pinnedForms L := by
+  rw [← HopfAlgebraForm.mk_refl]
+  exact (P.isPinnedTwist_refl L).mk_mem_pinnedForms
 
 /-- Every form of a commutative group with a pinning is the class of a pinned twist. -/
 @[simp]
@@ -130,11 +151,8 @@ theorem mk_outerAction_eq_iff
       P.outerAction_eq_iff_isInnerTwist.1 <| DFunLike.ext _ _ fun σ ↦ ?_⟩
     rw [outerAction_trans_asIso, toPinnedAut_coe, inv_inv, ha]
   · rintro ⟨ψ, hψ⟩
-    let a : Aut (CommHopfAlgCat.baseChange (K := L) H) := .of (e.symm ≪≫ ψ ≪≫ f)
-    have ha : ψ = (e ≪≫ a.asIso) ≪≫ f.symm := by simp [a]
-    have h := P.outerAction_eq_iff_isInnerTwist.2 (ha ▸ hψ)
-    refine ⟨((P.baseChange L).toPinnedAut a)⁻¹, fun σ ↦ ?_⟩
-    rw [← h, outerAction_trans_asIso, inv_inv]
+    exact ⟨((P.baseChange L).toPinnedAut (.of (e.symm ≪≫ ψ ≪≫ f)))⁻¹, fun σ ↦ by
+      rw [P.outerAction_apply_eq_of_isInnerTwist hψ, inv_inv]⟩
 
 /-- **The outer class of a form**: the conjugacy class of its outer action
 `TauCeti.Pinning.outerAction`. It does not depend on the isomorphism over `L`. -/
@@ -164,6 +182,32 @@ theorem outerClass_mk_eq_iff
       ∃ ψ : CommHopfAlgCat.baseChange (K := L) H₁ ≅ CommHopfAlgCat.baseChange (K := L) H₂,
         IsInnerTwist ψ := by
   rw [outerClass_mk, outerClass_mk, mk_outerAction_eq_iff]
+
+/-- The outer class of a form is trivial exactly when the form is an inner twist of the group
+itself. -/
+theorem outerClass_mk_eq_mk_one_iff
+    {e : CommHopfAlgCat.baseChange (K := L) H₁ ≅ CommHopfAlgCat.baseChange (K := L) H} :
+    P.outerClass (.mk e) = Quotient.mk _ 1 ↔ IsInnerTwist e := by
+  rw [outerClass_mk, NonabelianH1.mk_conjSetoid_eq_mk_one_iff, outerAction_eq_one_iff]
+
+attribute [local instance] trivialMulDistribMulAction in
+/-- **The outer class is the image of the cohomology class** under the map on `H¹` induced by the
+projection `TauCeti.Pinning.toPinnedAut` of the automorphisms of `G_L` onto the pinned ones, on
+which the Galois group acts trivially. -/
+theorem outerClass_eq_equivOfTrivial_map_cohomologyClass (c : HopfAlgebraForm k L H) :
+    P.outerClass c = NonabelianH1.equivOfTrivial trivialMulDistribMulAction_smul
+      (NonabelianH1.map (.id Gal(L/k))
+        ⟨(P.baseChange L).toPinnedAut, continuous_of_discreteTopology⟩
+        (fun σ a ↦ by
+          rw [trivialMulDistribMulAction_smul, ContinuousMonoidHom.coe_id, id_eq,
+            ContinuousMonoidHom.coe_mk, P.toPinnedAut_smul])
+        c.cohomologyClass) := by
+  induction c using HopfAlgebraForm.induction_on with | mk H₁ e =>
+  rw [outerClass_mk, HopfAlgebraForm.cohomologyClass_mk, NonabelianH1.map_mk,
+    NonabelianH1.equivOfTrivial_mk]
+  refine congrArg _ <| DFunLike.ext _ _ fun σ ↦ ?_
+  rw [outerAction_apply, NonabelianH1.Cocycle.equivOfTrivial_apply, NonabelianH1.Cocycle.map_apply]
+  simp
 
 end OuterClass
 
@@ -208,9 +252,8 @@ theorem IsPinnedTwist.nonempty_iso_iff_outerAction_eq_one
     {e : CommHopfAlgCat.baseChange (K := L) H₁ ≅ CommHopfAlgCat.baseChange (K := L) H}
     (he : P.IsPinnedTwist e) : Nonempty (H₁ ≅ H) ↔ P.outerAction e = 1 := by
   rw [← HopfAlgebraForm.mk_eq_one_iff (e := e), ← P.bijOn_outerClass_pinnedForms.injOn.eq_iff
-    he.mk_mem_pinnedForms P.one_mem_pinnedForms, outerClass_mk, outerClass_one, eq_comm,
-    Quotient.eq, NonabelianH1.conjSetoid_apply]
-  exact ⟨fun ⟨a, ha⟩ ↦ DFunLike.ext _ _ fun σ ↦ by simpa using ha σ, fun h ↦ ⟨1, by simp [h]⟩⟩
+    he.mk_mem_pinnedForms P.one_mem_pinnedForms, outerClass_mk, outerClass_one,
+    NonabelianH1.mk_conjSetoid_eq_mk_one_iff]
 
 /-- Every conjugacy class of continuous homomorphisms from the Galois group to the pinned
 automorphisms is the outer class of a form. -/
@@ -281,8 +324,8 @@ theorem pinnedFormsEquivBasedAut_mk
     P.pinnedFormsEquivBasedAut M ⟨.mk e, he.mk_mem_pinnedForms⟩ = Quotient.mk _ φ := by
   rw [pinnedFormsEquivBasedAut_apply, outerClass_mk, NonabelianH1.quotientConjSetoidCongr_mk]
   refine congrArg _ <| DFunLike.ext _ _ fun σ ↦ ?_
-  rw [ContinuousMulEquiv.continuousMonoidHomCongrRightEquiv_apply_apply, hφ]
-  exact M.pinnedAutEquiv_apply _
+  rw [ContinuousMulEquiv.continuousMonoidHomCongrRightEquiv_apply_apply, hφ,
+    ContinuousMulEquiv.coe_mk, M.pinnedAutEquiv_apply]
 
 /-- The pinned twist of the class of a Galois action `φ` on the based root datum is the form whose
 cocycle is given by the pinned automorphisms that correspond to `φ`. -/
