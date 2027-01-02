@@ -10,6 +10,8 @@ public import Mathlib.CategoryTheory.Abelian.CommSq
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import TauCeti.Algebra.Category.Ring.AddMonoidAlgebra
 import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
+import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
+import TauCeti.CategoryTheory.Preadditive.FunctorCategory
 
 /-!
 # Bass's functors `NF` and `LF`
@@ -49,6 +51,8 @@ hence at each ring.
   ring `R`.
 * `TauCeti.nilPartπ_app_eq_zero_iff`, `TauCeti.contractionπ_app_eq_zero_iff`: for functors to
   abelian groups, the elements that vanish in `NF(R)` and in `LF(R)`.
+* `TauCeti.evalPolynomial_app_eq_zero_iff`: for functors to abelian groups, `NF(R)` is the subgroup
+  of the elements of `F(R[X])` that vanish under evaluation at zero.
 
 ## References
 
@@ -107,8 +111,7 @@ theorem toPolynomial_evalPolynomial : F.toPolynomial ≫ F.evalPolynomial = 𝟙
   ext R
   have h := congr_app addMonoidAlgebraC_comp_polynomialConstantCoeff R
   rw [NatTrans.comp_app] at h
-  rw [NatTrans.comp_app, toPolynomial_app, evalPolynomial_app, ← F.map_comp, h]
-  exact F.map_id R
+  simp [← F.map_comp, h]
 
 /-- The map `F(R) → F(R[X])` is a split monomorphism: evaluation at zero is a retraction. -/
 instance : IsSplitMono F.toPolynomial :=
@@ -129,13 +132,13 @@ variable {F}
 theorem toPolynomial_naturality :
     F.toPolynomial ≫ whiskerLeft polynomialFunctor α = α ≫ G.toPolynomial := by
   ext R
-  exact α.naturality _
+  simp
 
 @[reassoc (attr := simp)]
 theorem evalPolynomial_naturality :
     whiskerLeft polynomialFunctor α ≫ G.evalPolynomial = F.evalPolynomial ≫ α := by
   ext R
-  exact (α.naturality _).symm
+  simp
 
 end Maps
 
@@ -206,6 +209,14 @@ theorem nilPartι_nilPartπ : nilPartι F ≫ nilPartπ F = 𝟙 _ := by
 @[reassoc (attr := simp)]
 theorem nilPartι_evalPolynomial : nilPartι F ≫ F.evalPolynomial = 0 := by
   simp [← cancel_epi (nilPartπ F), nilPartπ_nilPartι_assoc]
+
+/-- The projection `F(R[X]) → NF(R)` is a split epimorphism, with section `nilPartι`. -/
+instance : IsSplitEpi (nilPartπ F) :=
+  .mk' ⟨nilPartι F, nilPartι_nilPartπ F⟩
+
+/-- The inclusion `NF(R) → F(R[X])` is a split monomorphism, with retraction `nilPartπ`. -/
+instance : IsSplitMono (nilPartι F) :=
+  .mk' ⟨nilPartπ F, nilPartι_nilPartπ F⟩
 
 variable {F} in
 @[reassoc (attr := simp)]
@@ -367,6 +378,9 @@ theorem exact_contractionπ_app (R : RingCat.{u}) :
         have h' := congr_app (polynomialToLaurentInv_contractionπ (F := F)) R
         rw [NatTrans.comp_app] at h h'
         apply biprod.hom_ext' <;> simp_all)).Exact := by
+  -- By definition, `e` sends a functor to its value and a map to its component at `R`
+  -- (`evaluation_obj_obj`, `evaluation_obj_map`), and `biprod.desc f (-g)` is the second map of the
+  -- Laurent sequence (`CommSq.shortComplex'_g`).
   let e := (evaluation RingCat.{u} A).obj R
   have := preservesBinaryBiproducts_of_preservesBiproducts e
   refine ShortComplex.exact_of_iso ?_ ((exact_laurentSequence_g_contractionπ F).map e)
@@ -385,18 +399,12 @@ theorem isZero_contraction_iff : IsZero ((contraction A).obj F) ↔ Epi (laurent
 instance : (nilPart (A := A)).Additive where
   map_add {F G α β} := by
     rw [← cancel_epi (nilPartπ F), nilPartπ_naturality, Preadditive.comp_add,
-      nilPartπ_naturality, nilPartπ_naturality, ← Preadditive.add_comp]
-    refine congrArg (· ≫ nilPartπ G) ?_
-    ext
-    simp
+      nilPartπ_naturality, nilPartπ_naturality, ← Preadditive.add_comp, whiskerLeft_add]
 
 instance : (contraction (A := A)).Additive where
   map_add {F G α β} := by
     rw [← cancel_epi (contractionπ F), contractionπ_naturality, Preadditive.comp_add,
-      contractionπ_naturality, contractionπ_naturality, ← Preadditive.add_comp]
-    refine congrArg (· ≫ contractionπ G) ?_
-    ext
-    simp
+      contractionπ_naturality, contractionπ_naturality, ← Preadditive.add_comp, whiskerLeft_add]
 
 end Contraction
 
@@ -412,11 +420,18 @@ theorem nilPartπ_app_surjective : Function.Surjective ((nilPartπ F).app R) :=
 
 /-- An element of `F(R[X])` is zero in `NF(R)` exactly when it comes from `F(R)`. -/
 theorem nilPartπ_app_eq_zero_iff (x : F.obj (polynomialFunctor.obj R)) :
-    (nilPartπ F).app R x = 0 ↔ ∃ a : F.obj R, F.toPolynomial.app R a = x := by
-  have h := (nilPartSplitting F).exact.map ((evaluation _ _).obj R)
-  refine ⟨fun hx ↦ (ShortComplex.ab_exact_iff _).1 h x hx, ?_⟩
-  rintro ⟨a, rfl⟩
-  exact ConcreteCategory.congr_hom (congr_app (toPolynomial_nilPartπ F) R) a
+    (nilPartπ F).app R x = 0 ↔ ∃ a : F.obj R, F.toPolynomial.app R a = x :=
+  (ShortComplex.exact_iff_forall_function_exact _).1 (nilPartSplitting F).exact R x
+
+/-- The inclusion of `NF(R)` in `F(R[X])` is injective. -/
+theorem nilPartι_app_injective : Function.Injective ((nilPartι F).app R) :=
+  (AddCommGrpCat.mono_iff_injective _).1 inferInstance
+
+/-- An element of `F(R[X])` is zero under evaluation at zero exactly when it lies in `NF(R)`. -/
+theorem evalPolynomial_app_eq_zero_iff (x : F.obj (polynomialFunctor.obj R)) :
+    F.evalPolynomial.app R x = 0 ↔
+      ∃ y : ((nilPart _).obj F).obj R, (nilPartι F).app R y = x :=
+  (ShortComplex.exact_iff_forall_function_exact _).1 (nilPartKernelSplitting F).exact R x
 
 /-- Every element of `LF(R)` is the class of an element of `F(R[T;T⁻¹])`. -/
 theorem contractionπ_app_surjective : Function.Surjective ((contractionπ F).app R) :=
@@ -427,14 +442,14 @@ come from `F(R[X])` under the two charts. -/
 theorem contractionπ_app_eq_zero_iff (x : F.obj (laurentPolynomialFunctor.obj R)) :
     (contractionπ F).app R x = 0 ↔ ∃ a b : F.obj (polynomialFunctor.obj R),
       F.polynomialToLaurent.app R a - F.polynomialToLaurentInv.app R b = x := by
+  have h : (contractionπ F).app R x = 0 ↔ ∃ y, (laurentSequence F).g.app R y = x :=
+    (ShortComplex.exact_iff_forall_function_exact _).1 (exact_laurentSequence_g_contractionπ F) R x
   constructor
   · intro hx
-    have h := (exact_laurentSequence_g_contractionπ F).map ((evaluation _ _).obj R)
-    obtain ⟨y, hy⟩ := (ShortComplex.ab_exact_iff _).1 h x hx
+    obtain ⟨y, rfl⟩ := h.1 hx
     refine ⟨(biprod.fst : (laurentSequence F).X₂ ⟶ _).app R y,
       (biprod.snd : (laurentSequence F).X₂ ⟶ _).app R y, ?_⟩
-    refine Eq.trans ?_
-      ((ConcreteCategory.congr_hom (congr_app (laurentSequence_g_eq F) R) y).symm.trans hy)
+    rw [laurentSequence_g_eq]
     simp
   · rintro ⟨a, b, rfl⟩
     have ha := ConcreteCategory.congr_hom

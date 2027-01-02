@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.Ring.Contraction.Interchange
 import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
+import TauCeti.CategoryTheory.Preadditive.FunctorCategory
 
 /-!
 # Contracted functors
@@ -84,9 +85,9 @@ instance : Mono (TauCeti.laurentSequence F).f :=
 /-- `F` is acyclic exactly when `F(R)` is the pullback of the two charts. -/
 theorem isLaurentAcyclic_iff_isPullback : F.IsLaurentAcyclic ↔
     IsPullback F.toPolynomial F.toPolynomial F.polynomialToLaurent F.polynomialToLaurentInv :=
-  ⟨fun h ↦ ⟨F.commSq_toPolynomial,
-      ⟨F.commSq_toPolynomial.isLimitEquivIsLimitKernelFork.symm h.fIsKernel⟩⟩,
-    fun h ↦ h.exact_shortComplex'⟩
+  ⟨fun h ↦ ⟨F.commSq_toPolynomial, ⟨F.commSq_toPolynomial.isLimitEquivIsLimitKernelFork.symm
+      (isLaurentAcyclic_iff.1 h).fIsKernel⟩⟩,
+    fun h ↦ isLaurentAcyclic_iff.2 h.exact_shortComplex'⟩
 
 /-- Acyclicity can be checked at each ring. -/
 theorem isLaurentAcyclic_iff_forall_isPullback : F.IsLaurentAcyclic ↔ ∀ R : RingCat.{u},
@@ -117,13 +118,14 @@ theorem isLaurentAcyclic_iff_forall_exists {F : RingCat.{u} ⥤ AddCommGrpCat.{v
         ∃ c : F.obj R, F.toPolynomial.app R c = a ∧ F.toPolynomial.app R c = b := by
   rw [isLaurentAcyclic_iff_forall_isPullback]
   refine forall_congr' fun R ↦ ?_
-  rw [← IsPullback.map_iff (forget AddCommGrpCat.{v}) (congr_app F.commSq_toPolynomial.w R),
-    Types.isPullback_iff]
-  have h := ConcreteCategory.congr_hom (congr_app F.toPolynomial_evalPolynomial R)
-  exact ⟨fun H a b hab ↦ H.2.2 a b hab, fun H ↦
-    ⟨congrArg (forget AddCommGrpCat.{v}).map (congr_app F.commSq_toPolynomial.w R),
-      fun x y hxy ↦ (h x).symm.trans ((congrArg (F.evalPolynomial.app R) hxy.1).trans (h y)),
-      fun a b hab ↦ H a b hab⟩⟩
+  have w := congr_app F.commSq_toPolynomial.w R
+  have h (x : F.obj R) : F.evalPolynomial.app R (F.toPolynomial.app R x) = x := by
+    rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app, toPolynomial_evalPolynomial,
+      NatTrans.id_app, ConcreteCategory.id_apply]
+  rw [← IsPullback.map_iff (forget AddCommGrpCat.{v}) w, Types.isPullback_iff,
+    ← Functor.map_comp, ← Functor.map_comp, ← NatTrans.comp_app, ← NatTrans.comp_app, w]
+  simp only [TypeCat.hom_ofHom, TypeCat.Fun.coe_mk, and_self, true_and]
+  exact and_iff_right fun x y hxy ↦ by rw [← h x, hxy, h y]
 
 /-- A retract of an acyclic functor is acyclic. -/
 theorem IsLaurentAcyclic.of_retract (hF : F.IsLaurentAcyclic) (h : Retract G F) :
@@ -153,10 +155,7 @@ theorem IsLaurentAcyclic.biprod (hF : F.IsLaurentAcyclic) (hG : G.IsLaurentAcycl
     have h : 𝟙 (polynomialFunctor ⋙ (F ⊞ G)) =
         whiskerLeft _ biprod.fst ≫ whiskerLeft _ biprod.inl +
           whiskerLeft _ biprod.snd ≫ whiskerLeft _ biprod.inr := by
-      ext R
-      simpa only [NatTrans.app_add, NatTrans.comp_app, NatTrans.id_app, whiskerLeft_app,
-        comp_obj] using
-        (congr_app (biprod.total (X := F) (Y := G)) (polynomialFunctor.obj R)).symm
+      rw [← whiskerLeft_comp, ← whiskerLeft_comp, ← whiskerLeft_add, biprod.total, whiskerLeft_id']
     rw [← Category.comp_id x, ← Category.comp_id y, h]
     simp only [Preadditive.comp_add, reassoc_of% h₁, reassoc_of% h₂]
   refine ⟨biprod.lift c d, ext ?_ ?_, ext ?_ ?_⟩
@@ -169,7 +168,9 @@ theorem IsLaurentAcyclic.biprod (hF : F.IsLaurentAcyclic) (hG : G.IsLaurentAcycl
 theorem IsLaurentAcyclic.addMonoidAlgebraFunctor_comp (hF : F.IsLaurentAcyclic) (M : Type)
     [AddCommMonoid M] : (addMonoidAlgebraFunctor M ⋙ F).IsLaurentAcyclic := by
   rw [isLaurentAcyclic_iff_isPullback] at hF ⊢
-  refine (hF.map ((whiskeringLeft _ _ A).obj (addMonoidAlgebraFunctor M))).of_iso (Iso.refl _)
+  have h := hF.map ((whiskeringLeft _ _ A).obj (addMonoidAlgebraFunctor M))
+  simp only [whiskeringLeft_obj_obj, whiskeringLeft_obj_map] at h
+  refine h.of_iso (Iso.refl _)
     (F.addMonoidAlgebraComm ℕ M).symm (F.addMonoidAlgebraComm ℕ M).symm
     (F.addMonoidAlgebraComm ℤ M).symm ?_ ?_ ?_ ?_
   · rw [Iso.refl_hom, Category.id_comp, Iso.symm_hom, Iso.comp_inv_eq]

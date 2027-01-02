@@ -76,6 +76,10 @@ theorem subsingleton_contraction_kZero_obj (R : RingCat.{u})
     (AddMonoidAlgebra.mapDomainRingHom R (Int.ofNatHom : ℕ →+ ℤ)) h y
   refine (contractionπ_app_eq_zero_iff _ _ _).2 ⟨z, 0, ?_⟩
   rw [map_zero, sub_zero, Functor.whiskerRight_app, KZero.functor_map, addMonoidAlgebraMap_app]
+  -- By definition, `KZero.functor.obj S` is `KZero S`, and `polynomialFunctor.obj R` and
+  -- `laurentPolynomialFunctor.obj R` are `R[X]` and `R[T;T⁻¹]`; the maps agree by
+  -- `AddCommGrpCat.hom_ofHom` and `RingCat.hom_ofHom`. These do not rewrite here, because the
+  -- domains and codomains are stated as values of the functors.
   exact hz
 
 /-- **`K₋₁` of a field vanishes**, where `K₋₁ = LK₀` is the contraction of the functor `K₀`: the
@@ -97,6 +101,7 @@ theorem subsingleton_nilPart_kZero_of_field (k : Type u) [Field k] :
     AddMonoidAlgebra.singleZeroRingHom (fun _ ↦ inferInstance) y
   refine (nilPartπ_app_eq_zero_iff _ _ _).2 ⟨z, ?_⟩
   rw [Functor.toPolynomial_app, KZero.functor_map, addMonoidAlgebraC_app]
+  -- The same definitional identification as in `subsingleton_contraction_kZero_obj`.
   exact hz
 
 end TauCeti

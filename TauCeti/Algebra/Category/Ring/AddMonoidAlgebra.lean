@@ -91,6 +91,24 @@ theorem addMonoidAlgebraMap_app (g : M →+ N) (R : RingCat.{u}) :
     (addMonoidAlgebraMap g).app R = ofHom (AddMonoidAlgebra.mapDomainRingHom R g) :=
   (rfl)
 
+/-- The identity of `M` induces the identity of `R[M]`. -/
+@[simp]
+theorem addMonoidAlgebraMap_id : addMonoidAlgebraMap.{u} (.id M) = 𝟙 _ := by
+  ext R : 3
+  change AddMonoidAlgebra.mapDomainRingHom R (.id M) = .id _
+  exact AddMonoidAlgebra.mapDomainRingHom_id
+
+variable {M N} in
+/-- The map of a composite `M → N → P` is the composite `R[M] → R[N] → R[P]`. -/
+@[reassoc (attr := simp)]
+theorem addMonoidAlgebraMap_comp_addMonoidAlgebraMap {P : Type} [AddCommMonoid P] (g : M →+ N)
+    (h : N →+ P) :
+    addMonoidAlgebraMap.{u} g ≫ addMonoidAlgebraMap h = addMonoidAlgebraMap (h.comp g) := by
+  ext R : 3
+  change (AddMonoidAlgebra.mapDomainRingHom R h).comp (AddMonoidAlgebra.mapDomainRingHom R g) =
+    AddMonoidAlgebra.mapDomainRingHom R (h.comp g)
+  exact (AddMonoidAlgebra.mapDomainRingHom_comp h g).symm
+
 variable {M N} in
 /-- The map `R[M] → R[N]` of a homomorphism `M → N` fixes the constants. -/
 @[reassoc (attr := simp)]
@@ -192,6 +210,21 @@ theorem addMonoidAlgebraC_comp_polynomialConstantCoeff :
   ext R : 3
   change Polynomial.constantCoeff.comp AddMonoidAlgebra.singleZeroRingHom = RingHom.id R
   ext; simp
+
+/-- Exchanging two monoid algebra extensions carries evaluation at zero of the outer variable to
+evaluation at zero in each coefficient. -/
+@[reassoc]
+theorem addMonoidAlgebraComm_hom_app_comp_polynomialConstantCoeff_app (M : Type) [AddCommMonoid M]
+    (R : RingCat.{u}) :
+    (addMonoidAlgebraComm ℕ M).hom.app R ≫
+        polynomialConstantCoeff.app ((addMonoidAlgebraFunctor M).obj R) =
+      (addMonoidAlgebraFunctor M).map (polynomialConstantCoeff.app R) := by
+  ext : 1
+  change Polynomial.constantCoeff.comp
+      (AddMonoidAlgebra.commRingEquiv (R := R) (M := ℕ) (N := M)).toRingHom =
+    AddMonoidAlgebra.mapRingHom M Polynomial.constantCoeff
+  refine AddMonoidAlgebra.ringHom_ext' (AddMonoidAlgebra.ringHom_ext' ?_ ?_) ?_ <;>
+    ext <;> simp
 
 /-- The chart `R[X] → R[T;T⁻¹]`, `X ↦ T`, as a natural transformation. -/
 abbrev polynomialToLaurent : polynomialFunctor.{u} ⟶ laurentPolynomialFunctor :=
