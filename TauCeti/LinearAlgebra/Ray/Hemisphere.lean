@@ -8,14 +8,12 @@ module
 public import Mathlib.LinearAlgebra.Ray
 
 /-!
-# The antipodal map and open hemispheres of rays
+# Open hemispheres of rays
 
-The antipodal map of the rays `Module.Ray R M` of a module over an ordered ring is negation. It is
-also the action of `-1 : ℤˣ` (`Module.Ray.neg_one_intUnits_smul`).
-
-A linear form `f` on `M` has a sign on each ray. The rays on which `f` is positive form the open
-hemisphere `Module.Ray.openHemisphere f`. The hemispheres of `f` and `-f` are disjoint and exchanged
-by the antipodal map. Linear group actions and linear equivalences carry hemispheres to hemispheres.
+A linear form `f` on a module `M` has a sign on each ray. The rays on which `f` is positive form the
+open hemisphere `Module.Ray.openHemisphere f`. The hemispheres of `f` and `-f` are disjoint and
+exchanged by the antipodal map `x ↦ -x`. Linear group actions and linear equivalences carry
+hemispheres to hemispheres.
 
 ## Main definitions
 
@@ -41,18 +39,6 @@ open Set
 open scoped Pointwise
 
 namespace Module.Ray
-
-section Antipodal
-
-variable {R M : Type*} [CommRing R] [PartialOrder R] [IsStrictOrderedRing R] [AddCommGroup M]
-  [Module R M]
-
-/-- The antipodal map is the action of `-1 : ℤˣ`. -/
-@[simp]
-theorem neg_one_intUnits_smul (x : Module.Ray R M) : (-1 : ℤˣ) • x = -x := by
-  induction x using Module.Ray.ind with | h v hv => simp [Units.smul_def]
-
-end Antipodal
 
 section Semiring
 

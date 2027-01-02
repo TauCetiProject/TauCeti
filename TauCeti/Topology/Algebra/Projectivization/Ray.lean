@@ -9,6 +9,7 @@ public import Mathlib.Topology.Covering.Quotient
 public import TauCeti.LinearAlgebra.Projectivization.Ray
 public import TauCeti.Topology.Algebra.Module.Ray
 public import TauCeti.Topology.Algebra.Projectivization
+import TauCeti.LinearAlgebra.Ray.IntUnits
 import TauCeti.Topology.SeparatedMap
 
 /-!
@@ -128,14 +129,7 @@ theorem isQuotientCoveringMap_toProjectivization [ClosedIicTopology K]
       rcases Int.units_eq_one_or u with rfl | rfl
       · simpa only [one_smul] using continuous_id'
       · simpa only [neg_one_intUnits_smul] using continuous_neg
-    apply_eq_iff_mem_orbit {x y} := by
-      rw [toProjectivization_eq_iff, MulAction.mem_orbit_iff]
-      refine ⟨?_, ?_⟩
-      · rintro (rfl | rfl)
-        exacts [⟨1, one_smul _ _⟩, ⟨-1, neg_one_intUnits_smul _⟩]
-      · rintro ⟨u, rfl⟩
-        rcases Int.units_eq_one_or u with rfl | rfl
-        exacts [.inl (one_smul _ _), .inr (neg_one_intUnits_smul _)]
+    apply_eq_iff_mem_orbit := toProjectivization_eq_iff.trans mem_orbit_intUnits_iff.symm
     disjoint x := by
       obtain ⟨f, hf, hx⟩ := exists_mem_openHemisphere x
       refine ⟨_, (isOpen_openHemisphere hf).mem_nhds hx, fun u ↦ ?_⟩

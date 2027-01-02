@@ -180,7 +180,8 @@ restriction to units, so does `LinearMap.GeneralLinearGroup K V`. -/
 instance instContinuousSMulModuleEnd : ContinuousSMul (Module.End K V) V where
   continuous_smul := by
     have : ContinuousAdd V := IsModuleTopology.toContinuousAdd K V
-    exact (IsModuleTopology.continuous_linearMap_apply_iff (id : Module.End K V → V →ₗ[K] V)).2
+    simp only [Module.End.smul_def]
+    exact (IsModuleTopology.continuous_linearMap_apply_iff fun f : Module.End K V ↦ f).2
       fun v ↦ IsModuleTopology.continuous_of_linearMap
         ((LinearMap.applyₗ : V →ₗ[K] Module.End K V →ₗ[K] V) v)
 
@@ -189,14 +190,16 @@ forward-and-inverse topology and the caller's module topology. -/
 @[fun_prop]
 theorem continuous_linearEquiv_apply :
     Continuous (fun p : (V ≃ₗ[K] V) × V ↦ p.1 p.2) :=
-  (continuous_linearEquiv_toLinearMap.comp continuous_fst).smul continuous_snd
+  ((continuous_linearEquiv_toLinearMap.comp continuous_fst).smul continuous_snd).congr
+    fun _ ↦ by simp
 
 /-- Evaluation of the inverse of a linear automorphism on a finite module is jointly continuous
 for the forward-and-inverse topology and the caller's module topology. -/
 @[fun_prop]
 theorem continuous_linearEquiv_symm_apply :
     Continuous (fun p : (V ≃ₗ[K] V) × V ↦ p.1.symm p.2) :=
-  ((continuous_linearEquiv_iff.mp continuous_id).2.comp continuous_fst).smul continuous_snd
+  (((continuous_linearEquiv_iff.mp continuous_id).2.comp continuous_fst).smul continuous_snd).congr
+    fun _ ↦ by simp
 
 end Evaluation
 
