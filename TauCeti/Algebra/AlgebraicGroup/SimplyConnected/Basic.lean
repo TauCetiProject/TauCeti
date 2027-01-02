@@ -49,7 +49,7 @@ every central-isogeny coordinate map out of it is surjective.
 
 Simply connected covers are not constructed here. In characteristic zero, a semisimple group
 with a split maximal torus and a root model is simply connected exactly when its coroots span the
-coweight lattice (`TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.SimplyConnected`), and a
+cocharacter lattice (`TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.SimplyConnected`), and a
 reductive group has trivial algebraic fundamental group exactly when it is semisimple and simply
 connected over the algebraic closure
 (`TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.SimplyConnected`).

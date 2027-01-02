@@ -23,7 +23,7 @@ import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Cover
 
 Let `G` be a semisimple group over a field of characteristic zero, with a split maximal torus and a
 root model for a root datum `P`. This file proves that `G` is simply connected if and only if the
-coroots of `P` span the coweight lattice.
+coroots of `P` span the cocharacter lattice of the torus.
 
 If the coroots span, then every central isogeny onto `G` from a semisimple group is an isomorphism
 by `TauCeti.SplitMaximalTorus.simplyConnected_of_corootSpan_eq_top`. Conversely, the existence
@@ -53,7 +53,8 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {P : RootDatum ι X 
   {k : Type u} [Field k] [CharZero k] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
   {r : ℕ}
 
-/-- If a pinned semisimple group is simply connected, then its coroots span the coweight lattice. -/
+/-- If a pinned semisimple group is simply connected, then its coroots span the cocharacter lattice
+of the torus. -/
 private theorem corootSpan_eq_top_of_simplyConnected [Algebra.Smooth k H] {p : Pinning k H r}
     (M : p.torus.RootModel p.borel b)
     (hH : semisimpleCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
@@ -91,8 +92,9 @@ private theorem corootSpan_eq_top_of_simplyConnected [Algebra.Smooth k H] {p : P
     Submodule.Quotient.subsingleton_iff.mpr b.corootSpan_simplyConnectedCover
   exact Submodule.Quotient.subsingleton_iff.mp e.fundamentalGroupEquiv.toEquiv.subsingleton
 
-/-- **A semisimple group is simply connected exactly when its coroots span the coweight lattice**,
-for a group over a field of characteristic zero with a split maximal torus and a root model. -/
+/-- **A semisimple group is simply connected exactly when its coroots span the cocharacter
+lattice** of the torus, for a group over a field of characteristic zero with a split maximal torus
+and a root model. -/
 theorem simplyConnected_iff_corootSpan_eq_top {T : SplitMaximalTorus k H r} {B : HopfIdeal k H}
     (M : T.RootModel B b)
     (hH : semisimpleCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H)) :
