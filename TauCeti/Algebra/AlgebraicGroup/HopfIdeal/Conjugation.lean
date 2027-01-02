@@ -60,7 +60,8 @@ ambient group.
 * `TauCeti.CommHopfAlgCat.extendPoint_inv_mul_mul_mem_quotientPointsSubgroup_iff_mem_conjugate`:
   the same interpretation, read in the opposite direction for a bundled algebra.
 * `TauCeti.CommHopfAlgCat.quotientPointsSubgroup_conjugate`: the points of a conjugate subgroup are
-  the conjugate of its points.
+  the conjugate of its points, with the rational-point form
+  `TauCeti.CommHopfAlgCat.quotientPointsSubgroup_conjugate_eq_conj_smul`.
 * `TauCeti.HopfIdeal.conjugate_eq_self_of_mem_quotientPointsSubgroup`: a subgroup's own
   rational points fix its defining ideal, without reducedness assumptions.
 * `TauCeti.HopfIdeal.mem_normalizer_quotientPointsSubgroup_of_conjugate_eq_self`: fixing
@@ -577,6 +578,16 @@ theorem quotientPointsSubgroup_conjugate {K : _root_.CommHopfAlgCat.{v} R} (I : 
   ext x
   rw [← extendPoint_inv_mul_mul_mem_quotientPointsSubgroup_iff_mem_conjugate, mem_conj_smul,
     HopfAlgebra.extendPoint_apply, AlgHom.mapValue_apply]
+
+open scoped Pointwise in
+/-- The rational points of the conjugate `gNg⁻¹` of a closed subgroup `N` by a rational point `g`
+are the conjugate by `g` of the rational points of `N`. -/
+theorem quotientPointsSubgroup_conjugate_eq_conj_smul {K : _root_.CommHopfAlgCat.{v} R}
+    (I : HopfIdeal R K) (g : WithConv (K →ₐ[R] R)) :
+    quotientPointsSubgroup K (I.conjugate g) (CommAlgCat.of R R) =
+      MulAut.conj g • quotientPointsSubgroup K I (CommAlgCat.of R R) := by
+  rw [quotientPointsSubgroup_conjugate]
+  simp
 
 /-- A Hopf ideal whose points are the `g`-conjugates of the points of `I` is the conjugate of
 `I` by `g`. -/
