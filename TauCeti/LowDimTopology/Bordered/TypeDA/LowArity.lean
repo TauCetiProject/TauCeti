@@ -11,7 +11,7 @@ public import TauCeti.LowDimTopology.Bordered.TypeDA.Equivalence
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Identity
 public import TauCeti.RingTheory.Idempotents.Corner.Peirce
 import TauCeti.Algebra.BigOperators.Fin.Cut
-import TauCeti.Data.Fin.Tuple.Update
+import TauCeti.Data.Fin.VecNotation
 import TauCeti.Data.Fintype.BigOperators
 
 /-!
@@ -53,7 +53,6 @@ cuts and paths defining the operations of `P ⊠ Q` has terms with no block, one
 * `TauCeti.TypeDAStructure.morphismDifferential_lowArityFamily`,
   `TauCeti.TypeDAStructure.morphismDifferential_lowArityFamily_eq_zero`: the differential of a
   morphism.
-* `TauCeti.TypeDAStructure.identity_coeff_eq_lowArityFamily`: the identity bimodule.
 * `TauCeti.TypeDAHom.comp_coeff_eq_lowArityFamily`,
   `TauCeti.TypeDAHom.comp_eq_id_of_coeff_eq_lowArityFamily`: composites.
 * `TauCeti.TypeDAHom.morphismDifferential_lowArityFamily_eq_comp_add_id`,
@@ -293,16 +292,6 @@ theorem ofLowArity_coeff :
   (rfl)
 
 end OfLowArity
-
-/-- **The identity bimodule**, as a family with at most two algebra inputs: its only operation is
-`δ¹₂`, the matrix of blocks. -/
-theorem identity_coeff_eq_lowArityFamily [CharP R 2] {ι : Y → A} (hd : IsUngradedDGAlgebra dA)
-    (hι : ∀ s, dA (ι s) = 0) (hιι : ∀ s, ι s * ι s = ι s) (hsum : ∑ s, ι s = 1) :
-    (identity ι hd hι hιι hsum).coeff = lowArityFamily 0 (blockLinear ι) 0 := by
-  refine funext fun n => MultilinearMap.ext fun a => ?_
-  match n with
-  | 0 | 2 | n + 3 => simp [identity_coeff_eq_zero]
-  | 1 => exact Matrix.ext fun s t => by simp
 
 section MorphismDifferential
 
@@ -639,7 +628,7 @@ theorem boxTypeDACoeff_eq_add_of_coeff_eq_zero [CharP R 2] (P : TypeDAStructure 
       ite_eq_left (by simp)]
     refine congrArg (P.coeff 1 · p.1 q.1) (funext fun t => ?_)
     fin_cases t
-    exact congrFun (congrFun (Q.blockMatrix_zero_apply c _) _) _
+    simp [Q.blockMatrix_zero_apply]
   · -- The paths of length two with fixed ends are the updates at `1` of a fixed path.
     simp_rw [show ∀ (x : Fin 3 → Fin (n + 1)) (w : Fin 3 → Z), (x 0 = 0 ∧
         x (Fin.last 2) = Fin.last n ∧ w 0 = p.2 ∧ w (Fin.last 2) = q.2) ↔
@@ -650,8 +639,8 @@ theorem boxTypeDACoeff_eq_add_of_coeff_eq_zero [CharP R 2] (P : TypeDAStructure 
     refine Fintype.sum_congr _ _ fun k => Fintype.sum_congr _ _ fun w =>
       congrArg (P.coeff 2 · p.1 q.1) (funext fun t => ?_)
     fin_cases t
-    · exact congrFun (congrFun (Q.blockMatrix_zero_apply c k) _) _
-    · exact congrFun (congrFun (Q.blockMatrix_apply_of_le c k.is_le) _) _
+    · simp [Q.blockMatrix_zero_apply]
+    · simp [Q.blockMatrix_apply_of_le c (show (k : ℕ) ≤ (Fin.last n : ℕ) from k.is_le)]
 
 /-- **Box tensor products of type `DA` bimodules with at most two algebra inputs.** If the
 operations of `P` and `Q` have at most two algebra inputs, then the operations of `P ⊠_I Q` are

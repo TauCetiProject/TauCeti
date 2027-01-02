@@ -47,6 +47,9 @@ is the identity and `∂h = g ∘ f + id`.
 
 ## Main results
 
+* `TauCeti.StrandsAlgebra.torusLongitudeTwistInverseTwistTypeDA_def`: it is the box tensor product
+  `τ_ℓ ⊠ τ_ℓ⁻¹` over the idempotents, so the results on `TauCeti.TypeDAStructure.boxTensorTypeDA`
+  apply.
 * `TauCeti.StrandsAlgebra.exists_homotopyEquiv_torusLongitudeTwistInverseTwistTypeDA`: it is
   homotopy equivalent to the identity bimodule.
 
@@ -80,6 +83,16 @@ def torusLongitudeTwistInverseTwistTypeDA :
     (fun s t hst ↦ by rw [oneStrandIdem_mul_oneStrandIdem, ite_eq_right hst])
     (isUngradedDGAlgebra_matchedSummandDifferential 1)
     (.inr (exists_forall_ge_torusLongitudeTwistTypeDA_coeff_eq_zero R))
+
+/-- The composite `τ_ℓ ⊠ τ_ℓ⁻¹` is the box tensor product over the idempotents, so that the results
+on `TauCeti.TypeDAStructure.boxTensorTypeDA` apply to it. -/
+theorem torusLongitudeTwistInverseTwistTypeDA_def : torusLongitudeTwistInverseTwistTypeDA R =
+    (torusLongitudeTwistTypeDA R).boxTensorTypeDA (torusLongitudeInverseTwistTypeDA R)
+      (isRightIdemCompatible_torusLongitudeTwistTypeDA R)
+      (fun s t hst ↦ by rw [oneStrandIdem_mul_oneStrandIdem, ite_eq_right hst])
+      (isUngradedDGAlgebra_matchedSummandDifferential 1)
+      (.inr (exists_forall_ge_torusLongitudeTwistTypeDA_coeff_eq_zero R)) :=
+  (rfl)
 
 @[simp]
 theorem torusLongitudeTwistInverseTwistTypeDA_idem

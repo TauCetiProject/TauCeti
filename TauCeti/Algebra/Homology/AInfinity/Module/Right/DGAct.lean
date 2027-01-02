@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Opposite
 public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.Algebra.Module.Equiv.Opposite
-public import Mathlib.LinearAlgebra.Multilinear.Basic
+public import TauCeti.LinearAlgebra.Multilinear.LowArity
 
 /-!
 # The operations of a differential right module
@@ -42,31 +42,27 @@ operations of a differential right module, ungraded
 (`TauCeti.IsUngradedDGRightModule.toUngradedAInfinityRightModule`) or curved
 (`TauCeti.IsCurvedDGRightModule.toCurvedAInfinityRightModule`). -/
 noncomputable def dgAct (dM : M →ₗ[R] M) :
-    (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M)
-  | 0 => MultilinearMap.constOfIsEmpty (RingHom.id R) _ dM
-  | 1 => MultilinearMap.ofSubsingleton (RingHom.id R) A (M →ₗ[R] M) 0
-    ((Algebra.lsmul R R M).toLinearMap ∘ₗ (opLinearEquiv R).toLinearMap)
-  | _ + 2 => 0
+    (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M) :=
+  lowArityFamily dM ((Algebra.lsmul R R M).toLinearMap ∘ₗ (opLinearEquiv R).toLinearMap) 0
 
 /-- The operation without algebra inputs is `dM`. The arity is only required to equal `0`, so that
 the lemma applies to arities such as `1 - 1`. -/
 theorem dgAct_apply_of_eq_zero (dM : M →ₗ[R] M) {n : ℕ} (hn : n = 0) (a : Fin n → A) (m : M) :
     dgAct (R := R) dM n a m = dM m := by
   subst hn
-  rfl
+  simp [dgAct]
 
 /-- The operation with one algebra input is the right action. The arity is only required to equal
 `1`, so that the lemma applies to arities such as `2 - 1`. -/
 theorem dgAct_apply_of_eq_one (dM : M →ₗ[R] M) {n : ℕ} (hn : n = 1) (a : Fin n → A) (m : M) :
     dgAct (R := R) dM n a m = op (a ⟨0, by omega⟩) • m := by
   subst hn
-  rfl
+  simp [dgAct]
 
 /-- The operations with at least two algebra inputs vanish. -/
 theorem dgAct_eq_zero_of_two_le (dM : M →ₗ[R] M) {n : ℕ} (hn : 2 ≤ n) :
-    dgAct (R := R) (A := A) dM n = 0 := by
-  obtain ⟨n, rfl⟩ : ∃ k, n = k + 2 := ⟨n - 2, by omega⟩
-  rfl
+    dgAct (R := R) (A := A) dM n = 0 :=
+  lowArityFamily_zero_right_eq_zero_of_two_le _ _ hn
 
 /-- The operations with at least two algebra inputs vanish on all inputs. -/
 theorem dgAct_apply_of_two_le (dM : M →ₗ[R] M) {n : ℕ} (hn : 2 ≤ n) (a : Fin n → A) (m : M) :

@@ -5,15 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Multilinear.LowArity
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Basic
-import TauCeti.RingTheory.Idempotents.Corner.Peirce
+public import TauCeti.RingTheory.Idempotents.Corner.Peirce
 
 /-!
 # The identity type `DA` bimodule
 
 When the idempotents `ι s` of `A` are cycles summing to `1`, the
 identity bimodule `[I]` (`TauCeti.TypeDAStructure.identity`) has one generator at each
-idempotent and the single operation `δ¹₂(s, a) = ∑ t, ι s * a * ι t ⊗ t`. If the idempotents are
+idempotent and the single operation `δ¹₂(s, a) = ∑ t, ι s * a * ι t ⊗ t`
+(`TauCeti.TypeDAStructure.identity_coeff_eq_lowArityFamily`). If the idempotents are
 moreover orthogonal, the coefficients of `[I] ⊠ N` restricted to the generators `(idem x, x)` are
 those of `N`, and the other generators carry zero coefficients
 (`TauCeti.TypeDAStructure.boxCoeff_identity`). The identity bimodule is compatible with the
@@ -38,27 +40,29 @@ namespace TauCeti.TypeDAStructure
 
 section Coefficients
 
-variable {R A S : Type*} [Semiring R] [Semiring A] [Module R A] [SMulCommClass R A A]
+variable {R A S : Type*} [CommSemiring R] [Semiring A] [Module R A] [SMulCommClass R A A]
   [IsScalarTower R A A] {ι : S → A}
 
 variable (ι) in
 /-- The operations of the identity bimodule: `δ¹₂(s, a) = ∑ t, ι s * a * ι t ⊗ t`, all others
 zero. -/
 private noncomputable def identityCoeff :
-    (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (Matrix S S A)
-  | 0 => 0
-  | 1 => MultilinearMap.ofSubsingleton (RingHom.id R) A (Matrix S S A) 0 (blockLinear ι)
-  | _ + 2 => 0
+    (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (Matrix S S A) :=
+  lowArityFamily 0 (blockLinear ι) 0
+
+private theorem identityCoeff_one (a : Fin 1 → A) :
+    identityCoeff (R := R) ι 1 a = blockLinear (R := R) ι (a 0) :=
+  lowArityFamily_one ..
 
 private theorem identityCoeff_one_apply (a : Fin 1 → A) (s t : S) :
-    identityCoeff (R := R) ι 1 a s t = ι s * a 0 * ι t :=
-  blockLinear_apply ι (a 0) s t
+    identityCoeff (R := R) ι 1 a s t = ι s * a 0 * ι t := by
+  rw [identityCoeff_one, blockLinear_apply]
 
 private theorem identityCoeff_eq_zero {n : ℕ} (hn : n ≠ 1) :
     identityCoeff (R := R) ι n = 0 := by
   match n, hn with
-  | 0, _ => rfl
-  | _ + 2, _ => rfl
+  | 0, _ => exact MultilinearMap.ext fun a => lowArityFamily_zero _ _ _ a
+  | _ + 2, _ => exact lowArityFamily_zero_right_eq_zero_of_two_le _ _ (by omega)
 
 private theorem identityCoeff_apply_eq_zero {n : ℕ} (hn : n ≠ 1) (a : Fin n → A) :
     identityCoeff (R := R) ι n a = 0 := by
@@ -81,7 +85,9 @@ private theorem identityCoeff_stasheff_two [Fintype S] [CharP R 2] (hιι : ∀ 
       (identityCoeff (R := R) ι (2 - ((1 : Fin 3) : ℕ)) fun l =>
         a ⟨((1 : Fin 3) : ℕ) + l, by omega⟩) =
       identityCoeff (R := R) ι 1 fun _ => a 0 * a 1 :=
-    blockLinear_mul_blockLinear (R := R) hιι hsum (a 0) (a 1)
+    (congrArg₂ (· * ·) (identityCoeff_one _) (identityCoeff_one _)).trans
+      ((blockLinear_mul_blockLinear (R := R) hιι hsum (a 0) (a 1)).trans
+        (identityCoeff_one fun _ => a 0 * a 1).symm)
   have hmul : Fin.contractNth (0 : Fin 1).castSucc (· * ·) a = fun _ => a 0 * a 1 :=
     funext fun l => by
       rw [Fin.fin_one_eq_zero l, Fin.contractNth_apply_of_eq _ _ _ _ rfl, Fin.castSucc_zero,
@@ -148,6 +154,13 @@ noncomputable def identity (hd : IsUngradedDGAlgebra d) (hι : ∀ s, d (ι s) =
 theorem identity_idem (hd : IsUngradedDGAlgebra d) (hι : ∀ s, d (ι s) = 0)
     (hιι : ∀ s, ι s * ι s = ι s) (hsum : ∑ s, ι s = 1) (s : S) :
     (identity ι hd hι hιι hsum).idem s = s :=
+  (rfl)
+
+/-- **The operations of the identity bimodule**, as a family with at most two algebra inputs: the
+only one is `δ¹₂`, the matrix of blocks. -/
+theorem identity_coeff_eq_lowArityFamily (hd : IsUngradedDGAlgebra d) (hι : ∀ s, d (ι s) = 0)
+    (hιι : ∀ s, ι s * ι s = ι s) (hsum : ∑ s, ι s = 1) :
+    (identity ι hd hι hιι hsum).coeff = lowArityFamily 0 (blockLinear ι) 0 :=
   (rfl)
 
 /-- The operation `δ¹₂(s, a) = ∑ t, ι s * a * ι t ⊗ t` of the identity bimodule. -/
