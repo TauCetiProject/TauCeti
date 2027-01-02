@@ -122,15 +122,16 @@ compact set.
 * `TauCeti.exists_pos_period_le_nhds_flowOf`: positive return times near a point where the field
   is nonzero are bounded away from zero.
 * `TauCeti.exists_mem_Ioc_flowOf_eq_and_forall_mem_Ioo_flowOf_ne`: a point of nonzero velocity
-  that returns to itself has a least positive return time.
+  that returns to itself at a positive time has a least positive return time.
 * `TauCeti.eventually_flowOf_notMem`: escape from compact sets at a finite right endpoint.
 * `TauCeti.mem_flowDomain_of_isCompact_of_mapsTo`: a trajectory that stays in a compact set on
   `[0, t)` is defined at time `t`, and `TauCeti.mem_flowDomain_of_mapsTo` the same on `[0, t]`.
-* `IsMIntegralCurveOn.mem_flowDomain_and_flowOf_eq`: an integral curve of a `C¹` field on a closed
-  time segment is a trajectory of the maximal flow, which is therefore defined at its endpoint.
+* `IsMIntegralCurveOn.mem_flowDomain_and_flowOf_eq`: on a Hausdorff boundaryless manifold with
+  complete model space, an integral curve of a `C¹` field on a closed time segment is a trajectory
+  of the maximal flow, which is therefore defined at its endpoint.
 * `TauCeti.isClosed_setOf_mapsTo`: the pairs `(t, x)` whose trajectory stays in a compact set on
-  `[0, t]` form a closed set, and `TauCeti.isClosed_setOf_mapsTo_flowOf_eq` so do the closed orbits
-  among them through points with velocity in a closed set.
+  `[0, t]`, `t ≥ 0`, form a closed set, and `TauCeti.isClosed_setOf_mapsTo_flowOf_eq` so do those
+  among them with `φₜ x = x` and velocity at `x` in a closed set. The pairs `(0, x)` are included.
 
 ## References
 
@@ -1205,8 +1206,9 @@ theorem mem_flowDomain_of_mapsTo
   mem_flowDomain_of_isCompact_of_mapsTo hv hK ht fun _ hs ↦ hmaps (Ico_subset_Icc_self hs.2)
 
 /-- **An integral curve on a closed time segment is a trajectory of the maximal flow.** Let `v` be
-a `C¹` field on a manifold modelled on a complete space, with maximal flow `ψ`. If `γ` is an
-integral curve of `v` on `[[0, t]]` with `γ 0 = y`, then `ψₜ y` is defined and equals `γ t`. -/
+a `C¹` field on a Hausdorff boundaryless manifold modelled on a complete space, with maximal flow
+`ψ`. If `γ` is an integral curve of `v` on `[[0, t]]` with `γ 0 = y`, then `ψₜ y` is defined and
+equals `γ t`. -/
 theorem _root_.IsMIntegralCurveOn.mem_flowDomain_and_flowOf_eq {γ : ℝ → M} {t : ℝ} {y : M}
     (hγ : IsMIntegralCurveOn γ v (uIcc 0 t))
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (h0 : γ 0 = y) :
@@ -1259,8 +1261,12 @@ theorem isClosed_setOf_mapsTo
       hmem s (Ico_subset_Icc_self hs.2) hs.1
   exact ⟨hy0, fun s hs ↦ hmem s hs (uIcc_subset_setOf_mem_flowDomain hD (Icc_subset_uIcc hs))⟩
 
-/-- The closed orbits contained in the compact set `K` and through points with velocity in the
-closed set `L` form a closed set of pairs `(t, x)`. -/
+/-- **The trajectories in a compact set that return to their initial point form a closed set.** The
+pairs `(t, x)`, `t ≥ 0`, whose trajectory stays in the compact set `K` up to time `t`, which satisfy
+`φₜ x = x`, and whose velocity at `x` lies in the closed set `L`, form a closed set. For `t > 0`
+these are the closed orbits contained in `K`, rest points included, with a return time `t` and a
+base point `x` of velocity in `L`. For `t = 0` they are all the pairs `(0, x)` with `x ∈ K` and
+velocity in `L`, whether or not `x` returns to itself later. -/
 theorem isClosed_setOf_mapsTo_flowOf_eq
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {K : Set M} (hK : IsCompact K)
     {L : Set (TangentBundle I M)} (hL : IsClosed L) :
