@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Compactness.LocallyCompact
 public import Mathlib.Topology.Maps.Proper.Basic
 
 /-!
@@ -13,7 +14,9 @@ public import Mathlib.Topology.Maps.Proper.Basic
 A function whose graph over a set `s` is closed relative to `s ×ˢ K`, for a compact set `K`
 containing its values on `s`, is continuous on `s`. This is the relative form of Mathlib's
 `continuous_of_isClosed_graph`; it identifies a bounded single-valued closure of a graph with a
-continuous function.
+continuous function. A local consequence, for functions into a locally compact space, is that
+continuity at a point near which the graph is closed spreads to a neighbourhood
+(`ContinuousAt.eventually_continuousAt_of_eventually_eventually_ne`).
 In the other direction, `TauCeti.isClosed_graphOn_of_continuousOn` shows that the graph of a map
 `f` on `s` is closed when `j ∘ f` extends, for a continuous injection `j` into a Hausdorff space,
 to a map continuous on a closed set `F ⊇ s` that sends `F \ s` outside the range of `j`.
@@ -24,7 +27,7 @@ across an exceptional locus without making any choices of values there.
 
 public section
 
-open Set
+open Filter Set Topology
 
 namespace TauCeti
 
@@ -85,6 +88,27 @@ theorem isClosed_graphOn_of_continuousOn {Z : Type*} [TopologicalSpace Z] [T2Spa
 end TauCeti
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+
+/-- **Continuity at a point near which the graph is closed is an open condition.** Let `f : X → Y`
+be continuous at `x₀`, with `Y` locally compact, and suppose that the graph of `f` is closed near
+`(x₀, f x₀)`: points near `(x₀, f x₀)` that do not lie on the graph have neighbourhoods that do not
+meet it. Then `f` is continuous at all points near `x₀`. -/
+theorem ContinuousAt.eventually_continuousAt_of_eventually_eventually_ne [LocallyCompactSpace Y]
+    {f : X → Y} {x₀ : X} (hf : ContinuousAt f x₀)
+    (h : ∀ᶠ p in 𝓝 (x₀, f x₀), p.2 ≠ f p.1 → ∀ᶠ q in 𝓝 p, q.2 ≠ f q.1) :
+    ∀ᶠ x in 𝓝 x₀, ContinuousAt f x := by
+  rw [nhds_prod_eq] at h
+  obtain ⟨U, hU, V, hV, hUV⟩ := mem_prod_iff.1 h
+  obtain ⟨K, hK, hKV, hKc⟩ := local_compact_nhds hV
+  obtain ⟨W, hWU, hW, hxW⟩ := mem_nhds_iff.1 (inter_mem hU (hf.preimage_mem_nhds hK))
+  have hcont : ContinuousOn f W := by
+    refine TauCeti.continuousOn_of_closure_graphOn_inter_subset (fun p ⟨hp, hpW, hpK⟩ ↦ ?_) hKc
+      fun x hx ↦ (hWU hx).2
+    refine mem_graphOn.2 ⟨hpW, of_not_not fun hne ↦ ?_⟩
+    obtain ⟨q, hq, hqW⟩ := ((mem_closure_iff_frequently.1 hp).and_eventually
+      (hUV ⟨(hWU hpW).1, hKV hpK⟩ (Ne.symm hne))).exists
+    exact hqW (mem_graphOn.1 hq).2.symm
+  filter_upwards [hW.mem_nhds hxW] with x hx using hcont.continuousAt (hW.mem_nhds hx)
 
 /-- A continuous function on `s` is recovered from its graph on a relatively dense subset `t`:
 the graph closure, restricted back to points over `s`, is exactly its graph on `s`. -/
