@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Bruhat
 public import TauCeti.RepresentationTheory.Induction.Mackey.OrbitUnion
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.LeviProjection
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
-import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Orbits and Mackey subgroups for two standard parabolic subgroups of `GL m F`
@@ -77,9 +76,8 @@ theorem continuousLeviProjection_mem_mackeySubgroup_subgroupOf {R : Type*} [Comm
         (continuousLeviProjection b R q) ∈
       (mackeySubgroup (permutationGL w) (blockTriangularGroup R c)
         (blockTriangularGroup R b)).subgroupOf _ := by
-  rw [Subgroup.mem_subgroupOf, mem_mackeySubgroup_iff] at hq ⊢
+  rw [mem_mackeySubgroup_subgroupOf_iff] at hq ⊢
   rw [continuousLeviProjection_apply]
-  exact ⟨Subtype.property _,
-    permutationGL_inv_mul_leviProjection_mul_permutationGL_mem_blockTriangularGroup w hq.2⟩
+  exact permutationGL_inv_mul_leviProjection_mul_permutationGL_mem_blockTriangularGroup w hq
 
 end TauCeti

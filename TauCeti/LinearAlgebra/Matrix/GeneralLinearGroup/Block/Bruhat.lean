@@ -7,8 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 import TauCeti.Data.Fintype.Sort
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 
 /-!
 # The Bruhat decomposition for two standard parabolic subgroups
@@ -47,15 +47,6 @@ namespace TauCeti
 
 variable {m α β : Type*} [Fintype m] [DecidableEq m] [LinearOrder α] [LinearOrder β]
 
-/-- A numbering for which `b` is monotone carries upper triangular matrices to block triangular
-ones. -/
-private theorem reindexGL_mem_blockTriangularGroup {R : Type*} [CommRing R] {n : ℕ} {b : m → α}
-    {e : Fin n ≃ m} (he : Monotone (b ∘ e)) {u : GL (Fin n) R}
-    (hu : u ∈ upperTriangularGroup (Fin n) R) : e.reindexGL R u ∈ blockTriangularGroup R b := by
-  refine mem_blockTriangularGroup_iff.2 fun i j hij ↦ ?_
-  rw [Equiv.coe_reindexGL, submatrix_apply]
-  exact UpperTriangularGroup.mem_iff.1 hu (he.reflect_lt (by simpa using hij))
-
 /-- **The Bruhat decomposition for two standard parabolic subgroups**: every invertible matrix over
 a field is a product `p w q` of a block triangular matrix `p` for `b`, a permutation matrix `w` and
 a block triangular matrix `q` for `c`. -/
@@ -73,7 +64,10 @@ theorem exists_mem_doubleCoset_blockTriangularGroup_permutationGL {k : Type*} [F
     (e.symm.reindexGL k (g * permutationGL σ⁻¹))
   obtain ⟨u, hu, v, hv, h⟩ := DoubleCoset.mem_doubleCoset.1 hτ
   refine ⟨(e.symm.trans τ).trans e * σ, DoubleCoset.mem_doubleCoset.2
-    ⟨_, reindexGL_mem_blockTriangularGroup he hu, _, reindexGL_mem_blockTriangularGroup hf hv, ?_⟩⟩
+    ⟨_, (BlockTriangularGroup.reindexGL_mem_iff e).2
+      (upperTriangularGroup_le_blockTriangularGroup he hu),
+    _, (BlockTriangularGroup.reindexGL_mem_iff f).2
+      (upperTriangularGroup_le_blockTriangularGroup hf hv), ?_⟩⟩
   have h₁ : e.reindexGL k (permutationGL τ) = permutationGL ((e.symm.trans τ).trans e) := by
     ext i j
     simp [Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, Equiv.Perm.inv_def, e.eq_symm_apply]

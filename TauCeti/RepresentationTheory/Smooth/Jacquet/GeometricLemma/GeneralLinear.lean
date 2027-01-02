@@ -14,7 +14,6 @@ public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.LeviProjection
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Nonarchimedean
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.Topology.Instances.Matrix
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
 
 /-!
 # The geometric lemma for two standard parabolic subgroups of `GL m F`

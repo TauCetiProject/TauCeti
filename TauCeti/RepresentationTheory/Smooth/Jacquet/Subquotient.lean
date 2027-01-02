@@ -38,6 +38,7 @@ known.
   a representative in `S`.
 * `TauCeti.SmoothRep.mk_mem_jacquetImage_iff_mk_mem_coinvariantsKer`: this holds exactly when the
   class of the vector in `V ⧸ S` vanishes in the coinvariants of `V ⧸ S`.
+* `TauCeti.SmoothRep.map_mem_jacquetImage`: the images are functorial in the representation.
 * `TauCeti.SmoothRep.jacquetImageSubquotientEquiv_mk`: the isomorphism on classes.
 
 ## References
@@ -110,6 +111,16 @@ variable (N φ) in
 theorem jacquetImage_mono : Monotone (jacquetImage N φ (V := V)) := fun _ _ h _ hx ↦
   let ⟨v, hv, e⟩ := mem_jacquetImage_iff.1 hx
   mem_jacquetImage_iff.2 ⟨v, h hv, e⟩
+
+/-- If a morphism `f : V → W` maps `S` into a subrepresentation `S'` of `W`, the map of Jacquet
+modules given by `f` maps the image of `S` into the image of `S'`. -/
+theorem map_mem_jacquetImage {W : SmoothRep.{w} A P} {S' : Subrepresentation W.obj.ρ} {f : V ⟶ W}
+    (hf : ∀ v ∈ S, f.hom.hom v ∈ S') {x : ((jacquetFunctor A N φ).obj V).obj}
+    (hx : x ∈ jacquetImage N φ S) :
+    ((jacquetFunctor A N φ).map f).hom.hom x ∈ jacquetImage N φ S' := by
+  obtain ⟨v, hv, rfl⟩ := mem_jacquetImage_iff.1 hx
+  rw [jacquetFunctor_map_hom_hom_apply_mk]
+  exact mk_mem_jacquetImage (hf v hv)
 
 variable (N φ) in
 /-- The image of the zero subrepresentation is zero. -/

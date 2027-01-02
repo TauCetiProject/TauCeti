@@ -67,13 +67,6 @@ open TauCeti
 
 variable {G : Type*} [Group G] [TopologicalSpace G] (U V : Subgroup G)
 
-omit [TopologicalSpace G] in
-private theorem coe_mackeySubgroup_subgroupOf (s : G) :
-    (((mackeySubgroup s U V).subgroupOf V : Subgroup V) : Set V) =
-      (fun x : V ↦ s⁻¹ * (x : G) * s) ⁻¹' U := by
-  ext x
-  simp [Subgroup.mem_subgroupOf, mem_mackeySubgroup_iff]
-
 /-- For an open subgroup `U` of a topological group, every Mackey subgroup `V ⊓ sUs⁻¹` is open in
 `V`. -/
 theorem isOpen_mackeySubgroup_subgroupOf [SeparatelyContinuousMul G] (hU : IsOpen (U : Set G))
