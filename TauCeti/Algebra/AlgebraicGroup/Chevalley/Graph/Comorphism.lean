@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.BaseChange
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Graph.Automorphism
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.GraphAutomorphism
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedMapValue
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
 

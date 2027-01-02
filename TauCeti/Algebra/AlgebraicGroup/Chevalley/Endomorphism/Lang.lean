@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Borel
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Graph.Automorphism
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.GraphAutomorphism
 public import TauCeti.GroupTheory.FixedSubgroup.Lang
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.GraphField
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Subsystem

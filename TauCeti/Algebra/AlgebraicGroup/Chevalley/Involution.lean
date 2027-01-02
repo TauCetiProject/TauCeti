@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Comparison.Topology
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Graph.Automorphism
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.GraphAutomorphism
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Dense
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Coordinate
