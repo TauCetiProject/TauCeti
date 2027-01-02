@@ -5,7 +5,9 @@ Authors: Jin-Cheng Guu
 -/
 module
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
+public import Mathlib.CategoryTheory.Monoidal.Action.End
 public import TauCeti.CategoryTheory.Monoidal.Action.LinearFunctor
+public import TauCeti.CategoryTheory.Monoidal.Opposite
 
 /-!
 # Scalar-linear module functors
@@ -31,6 +33,10 @@ Module endofunctors of `M` form a monoidal category `ModuleFunctor.monoidalCateg
 tensor product is composition, `F ⊗ G = F ∘ G`, with these associativity and unit isomorphisms;
 `ModuleFunctor.homMk` and `ModuleFunctor.isoMk` build its morphisms and isomorphisms from
 left-linear natural transformations.
+
+Module endofunctors act on the left on `M` by evaluation, `F ⊙ₗ m = F m`, with identity
+associator and unitor (`ModuleFunctor.evaluationAction`); the corresponding curried action
+`curriedActionMop (ModuleFunctor R C M M) M` forgets the lineators and is faithful.
 
 These categories and precomposition are used to construct dual tensor categories
 and their actions on categories of module functors.
@@ -760,6 +766,75 @@ theorem map_unitIso_hom_val_app_comp_counitIso_hom_val_app (x : M) :
   F.toFunctor.asEquivalence.functor_unit_comp x
 
 end Equivalence
+
+/-! ### Evaluation action -/
+
+variable (R C M)
+
+/-- The module endofunctors of `M` act on the left on `M` by evaluation, `F ⊙ₗ m = F m`, with
+identity associator and unitor: the tensor product `F ⊗ G = G ⋙ F` evaluates as `F (G m)`. -/
+instance evaluationAction : MonoidalLeftAction (ModuleFunctor R C M M) M where
+  actionObj F m := F.toFunctor.obj m
+  actionHomLeft τ m := τ.val.app m
+  actionHomRight F _ _ f := F.toFunctor.map f
+  actionAssocIso _ _ _ := Iso.refl _
+  actionUnitIso _ := Iso.refl _
+  -- These goals are stated through this action's fields and its `Iso.refl` associators, so
+  -- expose the underlying functor components before the whiskering lemmas can match.
+  whiskerLeft_actionHomLeft F {G G'} τ m := by
+    change (F ◁ τ).val.app m = 𝟙 _ ≫ F.toFunctor.map (τ.val.app m) ≫ 𝟙 _
+    simp only [whiskerLeft_val, Functor.whiskerRight_app, Category.id_comp, Category.comp_id]
+  whiskerRight_actionHomLeft {F G} H τ m := by
+    change (τ ▷ H).val.app m = 𝟙 _ ≫ τ.val.app (H.toFunctor.obj m) ≫ 𝟙 _
+    simp only [whiskerRight_val, Functor.whiskerLeft_app, Category.id_comp, Category.comp_id]
+
+variable {R C M}
+
+/-- The curried evaluation action forgets the lineators. -/
+theorem curriedActionMop_evaluationAction :
+    curriedActionMop (ModuleFunctor R C M M) M = forget ⋙ mopFunctor (M ⥤ M) := (rfl)
+
+/-- The curried evaluation action is faithful: it forgets the lineators and passes to the monoidal
+opposite, both faithfully. -/
+instance curriedActionMop_evaluationAction_faithful :
+    (curriedActionMop (ModuleFunctor R C M M) M).Faithful :=
+  inferInstanceAs (forget ⋙ mopFunctor (M ⥤ M)).Faithful
+
+/-- A module endofunctor acts on `m` by evaluation. -/
+@[simp] theorem evaluationAction_actionObj (F : ModuleFunctor R C M M) (m : M) :
+    F ⊙ₗ m = F.toFunctor.obj m := (rfl)
+
+/-- An equivariant transformation acts by its component. -/
+@[simp] theorem evaluationAction_actionHomLeft {F G : ModuleFunctor R C M M} (τ : F ⟶ G)
+    (m : M) : τ ⊵ₗ m = τ.val.app m := (rfl)
+
+/-- A module endofunctor acts on morphisms by its underlying functor. -/
+@[simp] theorem evaluationAction_actionHomRight (F : ModuleFunctor R C M M) {m m' : M}
+    (f : m ⟶ m') : F ⊴ₗ f = F.toFunctor.map f := (rfl)
+
+/-- The associator of the evaluation action is the identity of `F (G m)`. -/
+@[simp] theorem evaluationAction_actionAssocIso_hom (F G : ModuleFunctor R C M M) (m : M) :
+    (αₗ F G m).hom = 𝟙 (F.toFunctor.obj (G.toFunctor.obj m)) := (rfl)
+
+/-- The inverse associator of the evaluation action is the identity of `F (G m)`. -/
+@[simp] theorem evaluationAction_actionAssocIso_inv (F G : ModuleFunctor R C M M) (m : M) :
+    (αₗ F G m).inv = 𝟙 (F.toFunctor.obj (G.toFunctor.obj m)) := (rfl)
+
+/-- The unitor of the evaluation action is the identity of `m`. -/
+@[simp] theorem evaluationAction_actionUnitIso_hom (m : M) :
+    (λₗ[ModuleFunctor R C M M] m).hom = 𝟙 m := (rfl)
+
+/-- The inverse unitor of the evaluation action is the identity of `m`. -/
+@[simp] theorem evaluationAction_actionUnitIso_inv (m : M) :
+    (λₗ[ModuleFunctor R C M M] m).inv = 𝟙 m := (rfl)
+
+/-- The action functor of a module endofunctor for the evaluation action is additive. -/
+instance (F : ModuleFunctor R C M M) : (actionLeft M F).Additive :=
+  inferInstanceAs F.toFunctor.Additive
+
+/-- The action functor of a module endofunctor for the evaluation action is linear. -/
+instance (F : ModuleFunctor R C M M) : (actionLeft M F).Linear R :=
+  inferInstanceAs (F.toFunctor.Linear R)
 
 end ModuleFunctor
 end TauCeti

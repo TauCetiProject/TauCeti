@@ -27,6 +27,7 @@ functor of a rigid monoidal category, be applied twice: its opposite monoidal op
 
 ## Main declarations
 
+* `CategoryTheory.mopFunctor_faithful`: the functor `C ⥤ Cᴹᵒᵖ` is faithful;
 * `CategoryTheory.Functor.opMop`: the functor induced between monoidal opposites;
 * `CategoryTheory.Functor.opMopLaxMonoidal`, `CategoryTheory.Functor.opMopOplaxMonoidal`,
   `CategoryTheory.Functor.opMopMonoidal`: its lax, oplax, and strong monoidal structures;
@@ -46,6 +47,11 @@ functor of a rigid monoidal category, be applied twice: its opposite monoidal op
 public section
 
 open CategoryTheory MonoidalCategory MonoidalOpposite Opposite
+
+/-- The functor to the monoidal opposite is faithful: it is the functor of the equivalence
+`MonoidalOpposite.mopEquiv C`. -/
+instance CategoryTheory.mopFunctor_faithful (C : Type*) [Category* C] : (mopFunctor C).Faithful :=
+  (mopEquiv C).faithful_functor
 
 namespace CategoryTheory.Functor
 

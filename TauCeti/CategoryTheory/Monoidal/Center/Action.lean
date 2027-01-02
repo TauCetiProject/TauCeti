@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Action.Coherence
-public import TauCeti.CategoryTheory.Monoidal.Action.ModuleFunctor.Basic
+public import TauCeti.CategoryTheory.Monoidal.Action.CurriedModuleAction
 public import TauCeti.CategoryTheory.Monoidal.Center.Basic
 
 /-!
@@ -25,7 +25,10 @@ commuting with half-braidings acts by a left-linear transformation.
 For an `R`-linear action this gives a functor `CategoryTheory.Center.actionFunctor R C M` from the
 Drinfeld centre to the monoidal category `ModuleFunctor R C M M` of module endofunctors (with
 composition as tensor product), and it is monoidal, with tensorator and unit the inverse action
-associator and unitor. For a braided category and the lift `Center.ofBraided`, the lineators are
+associator and unitor. It is the lift `TauCeti.curriedModuleAction` of the curried action of `C`
+along the forgetful functor `Center.forget C`, whose monoidal structure
+`TauCeti.curriedModuleActionCoreMonoidal` is shared with the canonical functor
+`TauCeti.toDoubleDual`. For a braided category and the lift `Center.ofBraided`, the lineators are
 those of the alpha-induction functor `TauCeti.alphaInductionMinus`; for the regular action of `C`
 on itself the action functor of `Z` is tensoring on the left by `Z.1`. Nothing here uses a
 braiding of `C`.
@@ -277,12 +280,9 @@ variable {C M} in
 
 /-- The functor from the Drinfeld centre to the module endofunctors of `M`, sending `Z` to the
 action of `Z.1` and a morphism of the centre to the induced transformation of action functors. -/
-@[expose] noncomputable def actionFunctor : Center C ⥤ ModuleFunctor R C M M where
-  obj Z := actionModuleFunctor R M Z
-  map {Z Z'} f := ⟨(curriedAction C M).map f.f,
-    HalfBraiding.isLeftLinear_curriedAction_map M Z.2 Z'.2 f.f f.comm⟩
-  map_id Z := ModuleFunctor.hom_ext ((curriedAction C M).map_id Z.1)
-  map_comp f g := ModuleFunctor.hom_ext ((curriedAction C M).map_comp f.f g.f)
+@[expose] noncomputable def actionFunctor : Center C ⥤ ModuleFunctor R C M M :=
+  curriedModuleAction R C C M (Center.forget C) (fun Z => HalfBraiding.actionLeftLeftLinear M Z.2)
+    (fun Z Z' f => HalfBraiding.isLeftLinear_curriedAction_map M Z.2 Z'.2 f.f f.comm)
 
 variable {C M} in
 /-- The central action sends `Z` to the action functor of `Z.1` with its central lineators. -/
@@ -298,73 +298,42 @@ variable {C M} in
 theorem actionFunctor_comp_forget :
     actionFunctor R C M ⋙ ModuleFunctor.forget = Center.forget C ⋙ curriedAction C M := (rfl)
 
-attribute [local instance] endofunctorMonoidalCategory in
 /-- The monoidal structure of the central action: its tensorator and unit are the inverse action
 associator and unitor. -/
-noncomputable def actionFunctorCoreMonoidal : (actionFunctor R C M).CoreMonoidal where
-  /- The lineator goals are typed by the centre action and `ModuleFunctor` tensor wrappers.
-  Their underlying action objects reduce at default transparency but not at the reducible
-  transparency used by `rw`, so `change` presents the action objects before interface rewrites.
-  The five coherence fields are the laws of Mathlib's `curriedActionMop`, evaluated at `m`. -/
-  εIso := ModuleFunctor.isoMk (by exact (actionUnitNatIso C M).symm) ⟨fun c m => by
-    rw [ModuleFunctor.tensorUnit_μₗ]
-    change 𝟙 (c ⊙ₗ m) ≫ (λₗ (c ⊙ₗ m)).inv = c ⊴ₗ (λₗ m).inv ≫
-      Functor.LaxLeftLinear.μₗ (actionModuleFunctor R M (𝟙_ (Center C))).toFunctor c m
-    rw [Category.id_comp, actionModuleFunctor_μₗ]
-    exact HalfBraiding.actionLineator_tensorUnit _ (fun c ↦ by simp) c m⟩
-  μIso Z Z' := ModuleFunctor.isoMk
-    (by exact (((actionAssocNatIso C M).app Z.1).app Z'.1).symm) ⟨fun c m => by
-    rw [ModuleFunctor.tensorObj_μₗ]
-    change (Functor.LaxLeftLinear.μₗ (actionModuleFunctor R M Z).toFunctor c (Z'.1 ⊙ₗ m) ≫
-        Z.1 ⊴ₗ Functor.LaxLeftLinear.μₗ (actionModuleFunctor R M Z').toFunctor c m) ≫
-        (αₗ Z.1 Z'.1 (c ⊙ₗ m)).inv = c ⊴ₗ (αₗ Z.1 Z'.1 m).inv ≫
-          Functor.LaxLeftLinear.μₗ (actionModuleFunctor R M (Z ⊗ Z')).toFunctor c m
-    simp only [actionModuleFunctor_μₗ]
-    -- `rw [Category.assoc]` does not unfold the module-functor object wrappers; explicit
-    -- transitivity applies associativity at default transparency before the lineator law.
-    exact (Category.assoc _ _ _).trans
-      (HalfBraiding.actionLineator_tensor Z.2 Z'.2 (Z ⊗ Z').2 (fun c ↦ by simp) c m)⟩
-  μIso_hom_natural_left {Z Z'} f Z'' := by
-    apply ModuleFunctor.hom_ext
-    simp only [ModuleFunctor.comp_val, ModuleFunctor.whiskerRight_eq_compWhiskerLeft,
-      ModuleFunctor.compWhiskerLeft_val, actionFunctor_map_val]
-    ext m
-    exact congrArg (fun t => t.unmop.app m)
-      (Functor.LaxMonoidal.μ_natural_left (curriedActionMop C M) f.f Z''.1)
-  μIso_hom_natural_right {Z Z'} Z'' f := by
-    apply ModuleFunctor.hom_ext
-    simp only [ModuleFunctor.comp_val, ModuleFunctor.whiskerLeft_eq_compWhiskerRight,
-      ModuleFunctor.compWhiskerRight_val, actionFunctor_map_val]
-    ext m
-    exact congrArg (fun t => t.unmop.app m)
-      (Functor.LaxMonoidal.μ_natural_right (curriedActionMop C M) Z''.1 f.f)
-  associativity Z Z' Z'' := by
-    apply ModuleFunctor.hom_ext
-    simp only [ModuleFunctor.comp_val, ModuleFunctor.whiskerRight_eq_compWhiskerLeft,
-      ModuleFunctor.compWhiskerLeft_val, ModuleFunctor.associator_hom_val,
-      ModuleFunctor.whiskerLeft_eq_compWhiskerRight, ModuleFunctor.compWhiskerRight_val,
-      actionFunctor_map_val]
-    ext m
-    exact congrArg (fun t => t.unmop.app m)
-      (Functor.LaxMonoidal.associativity (curriedActionMop C M) Z.1 Z'.1 Z''.1)
-  left_unitality Z := by
-    apply ModuleFunctor.hom_ext
-    simp only [ModuleFunctor.comp_val, ModuleFunctor.leftUnitor_hom_val,
-      ModuleFunctor.whiskerRight_eq_compWhiskerLeft, ModuleFunctor.compWhiskerLeft_val,
-      actionFunctor_map_val]
-    ext m
-    exact congrArg (fun t => t.unmop.app m)
-      (Functor.LaxMonoidal.left_unitality (curriedActionMop C M) Z.1)
-  right_unitality Z := by
-    apply ModuleFunctor.hom_ext
-    simp only [ModuleFunctor.comp_val, ModuleFunctor.rightUnitor_hom_val,
-      ModuleFunctor.whiskerLeft_eq_compWhiskerRight, ModuleFunctor.compWhiskerRight_val,
-      actionFunctor_map_val]
-    ext m
-    exact congrArg (fun t => t.unmop.app m)
-      (Functor.LaxMonoidal.right_unitality (curriedActionMop C M) Z.1)
+noncomputable def actionFunctorCoreMonoidal : (actionFunctor R C M).CoreMonoidal :=
+  curriedModuleActionCoreMonoidal R C C M (Center.forget C)
+    (fun Z => HalfBraiding.actionLeftLeftLinear M Z.2)
+    (fun Z Z' f => HalfBraiding.isLeftLinear_curriedAction_map M Z.2 Z'.2 f.f f.comm)
+    (fun c m => by
+      -- The unit `ε (Center.forget C)` is `𝟙 (𝟙_ C)` by definition, and the chosen lineator at
+      -- the unit is that of the bundled functor `actionModuleFunctor R M (𝟙_ (Center C))`. These
+      -- unfold only at default transparency, so the equation is proved with its own objects and
+      -- matched with the goal up to that unfolding.
+      have h : (λₗ (c ⊙ₗ m)).inv ≫ 𝟙 (𝟙_ C) ⊵ₗ (c ⊙ₗ m) = c ⊴ₗ ((λₗ m).inv ≫ 𝟙 (𝟙_ C) ⊵ₗ m) ≫
+          Functor.LaxLeftLinear.μₗ (actionModuleFunctor R M (𝟙_ (Center C))).toFunctor c m := by
+        simp only [id_actionHomLeft, Category.comp_id, actionModuleFunctor_μₗ]
+        exact HalfBraiding.actionLineator_tensorUnit _ (fun c ↦ by simp) c m
+      exact h)
+    (fun Z Z' c m => by
+      -- As for the unit: the tensorator `μ (Center.forget C) Z Z'` is `𝟙 (Z.1 ⊗ Z'.1)` by
+      -- definition, and the chosen lineators are those of the bundled functors
+      -- `actionModuleFunctor R M Z`.
+      -- The ascriptions keep the objects of the identity composites as `(Z.1 ⊗ Z'.1) ⊙ₗ _`, so
+      -- that `Category.comp_id` matches them.
+      have h : (Functor.LaxLeftLinear.μₗ (actionModuleFunctor R M Z).toFunctor c (Z'.1 ⊙ₗ m) ≫
+          Z.1 ⊴ₗ Functor.LaxLeftLinear.μₗ (actionModuleFunctor R M Z').toFunctor c m) ≫
+          ((αₗ Z.1 Z'.1 (c ⊙ₗ m)).inv ≫ 𝟙 (Z.1 ⊗ Z'.1) ⊵ₗ (c ⊙ₗ m) :
+            _ ⟶ (Z.1 ⊗ Z'.1) ⊙ₗ c ⊙ₗ m) =
+          c ⊴ₗ ((αₗ Z.1 Z'.1 m).inv ≫ 𝟙 (Z.1 ⊗ Z'.1) ⊵ₗ m : _ ⟶ (Z.1 ⊗ Z'.1) ⊙ₗ m) ≫
+            Functor.LaxLeftLinear.μₗ (actionModuleFunctor R M (Z ⊗ Z')).toFunctor c m := by
+        simp only [id_actionHomLeft, Category.comp_id, actionModuleFunctor_μₗ]
+        -- `rw [Category.assoc]` does not unfold the private lineator of `HalfBraiding`; explicit
+        -- transitivity applies associativity at default transparency before the lineator law.
+        exact (Category.assoc _ _ _).trans
+          (HalfBraiding.actionLineator_tensor Z.2 Z'.2 (Z ⊗ Z').2 (fun c ↦ by simp) c m)
+      exact h)
 
-noncomputable instance : (actionFunctor R C M).Monoidal :=
+noncomputable instance instMonoidalActionFunctor : (actionFunctor R C M).Monoidal :=
   (actionFunctorCoreMonoidal R C M).toMonoidal
 
 open Functor.LaxMonoidal in
@@ -372,28 +341,45 @@ variable {C M} in
 /-- The tensorator of the central action is the inverse action associator. -/
 @[simp] theorem actionFunctor_μ_val_app (Z Z' : Center C) (m : M) :
     (μ (actionFunctor R C M) Z Z').val.app m = (αₗ Z.1 Z'.1 m).inv := by
-  rfl
+  rw [instMonoidalActionFunctor, Functor.CoreMonoidal.toMonoidal_toLaxMonoidal,
+    Functor.CoreMonoidal.toLaxMonoidal_μ]
+  -- The tensorator of `Center.forget C` is an identity by definition, which acts trivially.
+  exact ((curriedModuleActionCoreMonoidal_μIso_hom_val_app _ _ Z Z' m).trans
+    ((αₗ Z.1 Z'.1 m).inv ≫= id_actionHomLeft (Z.1 ⊗ Z'.1) m)).trans (Category.comp_id _)
 
 open Functor.LaxMonoidal in
 variable {C M} in
 /-- The unit of the central action is the inverse action unitor. -/
 @[simp] theorem actionFunctor_ε_val_app (m : M) :
     (ε (actionFunctor R C M)).val.app m = (λₗ m).inv := by
-  rfl
+  rw [instMonoidalActionFunctor, Functor.CoreMonoidal.toMonoidal_toLaxMonoidal,
+    Functor.CoreMonoidal.toLaxMonoidal_ε]
+  -- The unit of `Center.forget C` is an identity by definition, which acts trivially.
+  exact ((curriedModuleActionCoreMonoidal_εIso_hom_val_app _ _ m).trans
+    ((λₗ m).inv ≫= id_actionHomLeft (𝟙_ C) m)).trans (Category.comp_id _)
 
 open Functor.OplaxMonoidal in
 variable {C M} in
 /-- The inverse tensorator of the central action is the action associator. -/
 @[simp] theorem actionFunctor_δ_val_app (Z Z' : Center C) (m : M) :
     (δ (actionFunctor R C M) Z Z').val.app m = (αₗ Z.1 Z'.1 m).hom := by
-  rfl
+  rw [instMonoidalActionFunctor, Functor.CoreMonoidal.toMonoidal_toOplaxMonoidal,
+    Functor.CoreMonoidal.toOplaxMonoidal_δ]
+  -- The inverse tensorator of `Center.forget C` is an identity by definition, which acts
+  -- trivially.
+  exact ((curriedModuleActionCoreMonoidal_μIso_inv_val_app _ _ Z Z' m).trans
+    (id_actionHomLeft (Z.1 ⊗ Z'.1) m =≫ (αₗ Z.1 Z'.1 m).hom)).trans (Category.id_comp _)
 
 open Functor.OplaxMonoidal in
 variable {C M} in
 /-- The counit of the central action is the action unitor. -/
 @[simp] theorem actionFunctor_η_val_app (m : M) :
     (η (actionFunctor R C M)).val.app m = (λₗ m).hom := by
-  rfl
+  rw [instMonoidalActionFunctor, Functor.CoreMonoidal.toMonoidal_toOplaxMonoidal,
+    Functor.CoreMonoidal.toOplaxMonoidal_η]
+  -- The counit of `Center.forget C` is an identity by definition, which acts trivially.
+  exact ((curriedModuleActionCoreMonoidal_εIso_inv_val_app _ _ m).trans
+    (id_actionHomLeft (𝟙_ C) m =≫ (λₗ m).hom)).trans (Category.id_comp _)
 
 end CategoryTheory.Center
 
