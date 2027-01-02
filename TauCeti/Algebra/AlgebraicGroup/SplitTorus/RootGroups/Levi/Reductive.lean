@@ -115,7 +115,8 @@ theorem unipotentRadicalDefiningIdeal_quotient_leviDefiningHopfIdeal_eq_augmenta
 `U(ψ)`, for a cocharacter `ψ` of a split maximal torus with root groups over any field, if `U(ψ)` is
 smooth, for example because `G` is, and the roots with `⟨α_i, ψ⟩ = 0` form a reduced root datum. -/
 theorem unipotentRadicalDefiningIdeal_quotient_parabolicDefiningHopfIdeal
-    [Algebra.Smooth k (H ⧸ (T.coordinateMap.hom.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal)] :
+    [Algebra.Smooth k
+      (H ⧸ (T.coordinateMap.hom.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal)] :
     FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal (FiniteTypeCommHopfAlgCat.quotient
         (FiniteTypeCommHopfAlgCat.of k H)
         (parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ))) =
@@ -131,7 +132,8 @@ maximal torus with root groups over any field. If `U(ψ)` is smooth, for example
 the roots with `⟨α_i, ψ⟩ = 0` form a reduced root datum, then the centralizer `Z(ψ)` is a complement
 of the unipotent radical of `P(ψ)`. -/
 theorem isComplement_unipotentRadicalDefiningIdeal_leviDefiningHopfIdeal_map_parabolic
-    [Algebra.Smooth k (H ⧸ (T.coordinateMap.hom.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal)] :
+    [Algebra.Smooth k
+      (H ⧸ (T.coordinateMap.hom.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal)] :
     (FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal (FiniteTypeCommHopfAlgCat.quotient
         (FiniteTypeCommHopfAlgCat.of k H)
         (parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)))).IsComplement

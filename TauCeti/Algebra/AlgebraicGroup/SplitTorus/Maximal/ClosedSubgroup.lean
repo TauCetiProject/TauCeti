@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot
+import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.BaseChange
 
 /-!
 # Split maximal tori of closed subgroups
@@ -56,27 +57,29 @@ private theorem toIdeal_le_ker (hI : I ≤ T.definingIdeal) :
   (HopfIdeal.toIdeal_le_toIdeal.mpr (hI.trans_eq T.definingIdeal_eq_kerOfSurjective)).trans_eq
     (HopfIdeal.kerOfSurjective_toIdeal _ _)
 
+/-- The factorization of the coordinate map of `T` through `H ⧸ I` has kernel the image of the Hopf
+ideal of `T`. -/
+private theorem kerOfSurjective_liftQuotient_coordinateMap :
+    HopfIdeal.kerOfSurjective
+        (CommHopfAlgCat.liftQuotient I T.coordinateMap (T.toIdeal_le_ker hI)).hom
+        (CommHopfAlgCat.liftQuotient_surjective_of_surjective I _ _ T.surjective) =
+      T.definingIdeal.map (CommHopfAlgCat.mkQuotient H I).hom := by
+  ext x
+  obtain ⟨x, rfl⟩ := CommHopfAlgCat.mkQuotient_surjective H I x
+  rw [HopfIdeal.mem_kerOfSurjective, ← BialgHom.comp_apply, ← CommHopfAlgCat.hom_comp,
+    CommHopfAlgCat.mkQuotient_comp_liftQuotient, ← mem_definingIdeal]
+  conv_lhs => rw [← HopfIdeal.comapOfSurjective_map_mkBialgHom hI]
+  exact HopfIdeal.mem_comapOfSurjective
+
 /-- **A split maximal torus of a closed subgroup.** If a closed subgroup `K` of `G`, with Hopf ideal
 `I`, contains the split maximal torus `T` of `G`, then `T` is a split maximal torus of `K`. -/
 noncomputable def codRestrict : SplitMaximalTorus R (CommHopfAlgCat.quotient H I) r where
   coordinateMap := CommHopfAlgCat.liftQuotient I T.coordinateMap (T.toIdeal_le_ker hI)
   surjective := CommHopfAlgCat.liftQuotient_surjective_of_surjective I _ _ T.surjective
   maximal k _ _ _ := by
-    have hq := CommHopfAlgCat.mkQuotient_surjective H I
-    have hs := CommHopfAlgCat.liftQuotient_surjective_of_surjective I _ (T.toIdeal_le_ker hI)
-      T.surjective
-    have h := T.isMaximalTorus_geometricFiber k
-    have hT : T.definingIdeal = (HopfIdeal.kerOfSurjective _ hs).comapOfSurjective _ hq := by
-      ext x
-      rw [mem_definingIdeal, HopfIdeal.mem_comapOfSurjective, HopfIdeal.mem_kerOfSurjective,
-        ← BialgHom.comp_apply, ← CommHopfAlgCat.hom_comp,
-        CommHopfAlgCat.mkQuotient_comp_liftQuotient]
-    rw [hT, CommHopfAlgCat.baseChangeHopfIdeal_comapOfSurjective] at h
-    exact HopfIdeal.IsMaximalTorus.of_comapOfSurjective
-      (H := .of k (CommHopfAlgCat.baseChange (K := k) H))
-      (K := .of k (CommHopfAlgCat.baseChange (K := k) (CommHopfAlgCat.quotient H I)))
-      (ObjectProperty.homMk (CommHopfAlgCat.baseChangeMap (K := k) (CommHopfAlgCat.mkQuotient H I)))
-      (CommHopfAlgCat.baseChangeMap_surjective _ hq) h
+    rw [T.kerOfSurjective_liftQuotient_coordinateMap hI]
+    exact HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_map_of_le
+      (H := FiniteTypeCommHopfAlgCat.of R H) (T.isMaximalTorus_geometricFiber k) hI
 
 /-- The inclusion of `T` in `K` followed by the inclusion of `K` in `G` is the inclusion of `T` in
 `G`. -/
@@ -97,13 +100,8 @@ theorem hom_codRestrict_coordinateMap_comp :
 /-- The Hopf ideal of `T` in `K` is the image of the Hopf ideal of `T` in `G`. -/
 @[simp]
 theorem definingIdeal_codRestrict :
-    (T.codRestrict hI).definingIdeal = T.definingIdeal.map (CommHopfAlgCat.mkQuotient H I).hom := by
-  ext x
-  obtain ⟨x, rfl⟩ := CommHopfAlgCat.mkQuotient_surjective H I x
-  rw [mem_definingIdeal, ← BialgHom.comp_apply, hom_codRestrict_coordinateMap_comp,
-    ← mem_definingIdeal]
-  conv_lhs => rw [← HopfIdeal.comapOfSurjective_map_mkBialgHom hI]
-  exact HopfIdeal.mem_comapOfSurjective
+    (T.codRestrict hI).definingIdeal = T.definingIdeal.map (CommHopfAlgCat.mkQuotient H I).hom :=
+  (definingIdeal_eq_kerOfSurjective _).trans (T.kerOfSurjective_liftQuotient_coordinateMap hI)
 
 section Points
 
