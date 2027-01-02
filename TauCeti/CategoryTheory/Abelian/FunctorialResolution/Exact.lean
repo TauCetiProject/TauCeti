@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
-public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import TauCeti.CategoryTheory.Abelian.FunctorialResolution
+import Mathlib.Algebra.Homology.HomologicalComplexLimits
 import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
@@ -30,7 +30,7 @@ resolution is an exact functor to complexes of sheaves.
 ## Main results
 
 * `CategoryTheory.NatTrans.shortExact_map_cokernelFunctor`: `X ↦ coker (ι_X)` keeps a short exact
-  sequence short exact when `G` does.
+  sequence `S` short exact when `G` does and the component of `ι` at `S.X₃` is a monomorphism.
 * `CategoryTheory.NatTrans.preservesHomology_cokernelFunctor`: `X ↦ coker (ι_X)` is exact when `G`
   is and the components of `ι` are monomorphisms.
 * `CategoryTheory.NatTrans.preservesHomology_cosyzygyFunctor`: `X ↦ Zⁿ X` is exact when
@@ -84,13 +84,6 @@ section Iterates
 variable {D : Type*} [Category* D] [HasZeroMorphisms D] [HasCokernels D] {F : D ⥤ D}
   (η : 𝟭 D ⟶ F) [η.cokernelFunctor.PreservesZeroMorphisms]
 
-/-- Iterating a cokernel functor preserving zero morphisms preserves zero morphisms. -/
-instance preservesZeroMorphisms_cosyzygyFunctor (n : ℕ) :
-    (η.cosyzygyFunctor n).PreservesZeroMorphisms := by
-  induction n with
-  | zero => rw [cosyzygyFunctor_zero]; infer_instance
-  | succ n ih => rw [cosyzygyFunctor_succ]; infer_instance
-
 /-- If the cokernel functor preserves homology, so does each iterate. -/
 instance preservesHomology_cosyzygyFunctor [η.cokernelFunctor.PreservesHomology] (n : ℕ) :
     (η.cosyzygyFunctor n).PreservesHomology := by
@@ -118,12 +111,6 @@ section Resolution
 
 variable {C : Type*} [Category* C] [HasZeroMorphisms C] [HasCokernels C] {G : C ⥤ C}
   (ι : 𝟭 C ⟶ G) [G.PreservesZeroMorphisms]
-
-/-- The resolution maps zero morphisms to zero in every degree. -/
-instance preservesZeroMorphisms_resolution : ι.resolution.PreservesZeroMorphisms where
-  map_zero X Y := by
-    ext n
-    simp only [resolution_map_f, Functor.map_zero, HomologicalComplex.zero_f]
 
 variable [G.PreservesHomology] [ι.cokernelFunctor.PreservesHomology]
 

@@ -109,6 +109,13 @@ theorem cosyzygyFunctor_succ_map (n : ℕ) {X Y : C} (f : X ⟶ Y) :
     (ι.cosyzygyFunctor (n + 1)).map f = ι.cokernelFunctor.map ((ι.cosyzygyFunctor n).map f) :=
   (rfl)
 
+/-- Iterating a cokernel functor preserving zero morphisms preserves zero morphisms. -/
+instance preservesZeroMorphisms_cosyzygyFunctor [ι.cokernelFunctor.PreservesZeroMorphisms]
+    (n : ℕ) : (ι.cosyzygyFunctor n).PreservesZeroMorphisms := by
+  induction n with
+  | zero => rw [cosyzygyFunctor_zero]; infer_instance
+  | succ n ih => rw [cosyzygyFunctor_succ]; infer_instance
+
 /-- The differential `G (Zⁿ X) ⟶ G (Zⁿ⁺¹ X)` of `resolution ι`, natural in `X`: the cokernel
 projection `G (Zⁿ X) ⟶ Zⁿ⁺¹ X` followed by `ι`. -/
 noncomputable def resolutionD (n : ℕ) :
@@ -153,6 +160,13 @@ theorem resolution_obj_d (X : C) (n : ℕ) :
 theorem resolution_map_f {X Y : C} (f : X ⟶ Y) (n : ℕ) :
     (ι.resolution.map f).f n = G.map ((ι.cosyzygyFunctor n).map f) :=
   (rfl)
+
+/-- The resolution maps zero morphisms to zero in every degree. -/
+instance preservesZeroMorphisms_resolution [G.PreservesZeroMorphisms] :
+    ι.resolution.PreservesZeroMorphisms where
+  map_zero X Y := by
+    ext n
+    simp only [resolution_map_f, Functor.map_zero, HomologicalComplex.zero_f]
 
 /-- The augmentation `ι_X : X ⟶ G X` composes to zero with the first differential of
 `resolution ι`. -/
