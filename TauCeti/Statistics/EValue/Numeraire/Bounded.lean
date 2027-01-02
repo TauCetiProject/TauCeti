@@ -11,7 +11,6 @@ public import TauCeti.Statistics.EValue.Class
 public import TauCeti.Statistics.EValue.Numeraire.Basic
 public import TauCeti.Statistics.EValue.Utility.Basic
 import TauCeti.Data.EReal.Operations
-import TauCeti.Data.EReal.PosNegPart
 import TauCeti.Data.EReal.Sub
 import TauCeti.MeasureTheory.Function.Komlos
 import TauCeti.MeasureTheory.Integral.EReal.Linear
