@@ -75,7 +75,7 @@ theorem exists_hilbertBasis_wavelet (hV : IsOrthonormalMRA V φ) {h : ℤ → �
     (hφ : HasSum (fun n : ℤ ↦ (h n / √2) • waveletAtom 1 n φ) φ) :
     ∃ b : HilbertBasis (ℤ × ℤ) ℝ L2R, ∀ jk : ℤ × ℤ,
       b jk = waveletAtom jk.1 jk.2 (motherWavelet h φ) := by
-  refine ⟨.mkOfOrthogonalEqBot (hV.orthonormal_motherWavelet_prod hφ) ?_,
+  refine ⟨.mkOfOrthogonalEqBot (hV.orthonormal.waveletAtom_motherWavelet_prod hφ) ?_,
     fun jk ↦ by rw [HilbertBasis.coe_mkOfOrthogonalEqBot]⟩
   refine (Submodule.eq_bot_iff _).2 fun f hf ↦
     hV.eq_zero_of_forall_inner_motherWavelet hφ fun j k ↦ ?_
@@ -91,10 +91,10 @@ theorem exists_hilbertBasis_scaling_wavelet (hV : IsOrthonormalMRA V φ) {h : �
   have ho : Orthonormal ℝ (Sum.elim (fun k : ℤ ↦ waveletAtom j₀ k φ)
       fun mk : ℕ × ℤ ↦ waveletAtom (j₀ + mk.1) mk.2 (motherWavelet h φ)) := by
     refine orthonormal_sumElim_iff.2 ⟨orthonormal_waveletAtom hV.orthonormal j₀,
-      (hV.orthonormal_motherWavelet_prod hφ).comp
+      (hV.orthonormal.waveletAtom_motherWavelet_prod hφ).comp
         (fun mk : ℕ × ℤ ↦ (j₀ + mk.1, mk.2)) fun a b hab ↦ ?_, fun k mk ↦ ?_⟩
     · simpa [Prod.ext_iff] using hab
-    · exact hV.inner_waveletAtom_motherWavelet_of_mem hφ (by lia) (hV.waveletAtom_mem j₀ k) mk.2
+    · exact hV.orthonormal.inner_waveletAtom_motherWavelet hφ (by lia) k mk.2
   refine ⟨.mkOfOrthogonalEqBot ho ((Submodule.eq_bot_iff _).2 fun f hf ↦ ?_),
     fun k ↦ by simp [HilbertBasis.coe_mkOfOrthogonalEqBot],
     fun m k ↦ by simp [HilbertBasis.coe_mkOfOrthogonalEqBot]⟩

@@ -46,16 +46,6 @@ open MeasureTheory Polynomial Set
 
 namespace TauCeti
 
-/-- For a mask `h` with finitely many nonzero entries, the mother wavelet
-`ψ = ∑ₙ (−1)ⁿ h_{1−n} φ(2 · − n)` is a finite sum over the entries of `h`. -/
-theorem motherWavelet_eq_sum {h : ℤ → ℝ} {s : Finset ℤ} (hh : ∀ n, h n ≠ 0 → n ∈ s) (φ : L2R) :
-    motherWavelet h φ = ∑ n ∈ s, ((-1 : ℝ) ^ (1 - n) * h n / √2) • waveletAtom 1 (1 - n) φ := by
-  rw [motherWavelet_def, ← (Equiv.subLeft (1 : ℤ)).tsum_eq, tsum_eq_sum (s := s)]
-  · simp only [Equiv.subLeft_apply, sub_sub_cancel]
-  · intro n hn
-    simp only [Equiv.subLeft_apply, sub_sub_cancel]
-    rw [not_imp_comm.1 (hh n) hn, mul_zero, zero_div, zero_smul]
-
 /-- **Support of the wavelet of a finite mask.** If `φ` vanishes almost everywhere outside `[A, B]`
 and the mask `h` is supported in `[a, b]`, then `ψ = ∑ₙ (−1)ⁿ h_{1−n} φ(2 · − n)` vanishes almost
 everywhere outside `[(A + 1 − b) / 2, (B + 1 − a) / 2]`. For a mask of `2N` entries, `a = 0` and

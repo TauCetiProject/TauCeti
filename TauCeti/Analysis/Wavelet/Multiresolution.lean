@@ -11,6 +11,7 @@ import TauCeti.Analysis.InnerProductSpace.Parseval
 import TauCeti.Analysis.InnerProductSpace.Projection.Approximation
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Integral.Dilation
+import TauCeti.Topology.Algebra.InfiniteSum.Group
 
 /-!
 # Orthonormal multiresolution analyses and the refinement mask
@@ -44,16 +45,16 @@ this normalization the mask of the Haar scaling function, the indicator of `[0, 
   under `x ↦ 2^j x − k` is the energy of `g` on `s`.
 * `TauCeti.waveletAtom_eq_translateLp`: `g_{j,k}` is the translate of `g_{j,0}` by `2^{−j} k`.
 * `TauCeti.waveletAtom_waveletAtom`: atoms of atoms of level at least `0` are atoms.
-* `TauCeti.hasSum_smul_waveletAtom`: a two-scale relation passes to all levels.
+* `HasSum.smul_waveletAtom`: a two-scale relation passes to all levels.
 * `TauCeti.ae_waveletAtom_eq_zero_of_notMem_Icc`: the support of an atom.
 * `TauCeti.orthonormal_waveletAtom` and
   `TauCeti.IsOrthonormalMRA.topologicalClosure_span_waveletAtom`: at every level `j : ℤ` the atoms
   `φ_{j,n}` are orthonormal with closed span `V j`.
 * `TauCeti.IsOrthonormalMRA.hasSum_refinementMask`: the refinement equation
   `φ = ∑ₙ (hₙ / √2) φ_{1,n}`.
-* `TauCeti.eq_refinementMask_of_hasSum` and `TauCeti.hasSum_mask_mul_mask`: if the integer
-  translates of `φ` are orthonormal, the coefficients of a refinement equation of `φ` are unique
-  and satisfy the orthogonality relations `∑ₙ hₙ h_{n+2k} = 2 δ_{k,0}`.
+* `Orthonormal.eq_refinementMask_of_hasSum` and `Orthonormal.hasSum_mask_mul_mask`: if the
+  integer translates of `φ` are orthonormal, the coefficients of a refinement equation of `φ` are
+  unique and satisfy the orthogonality relations `∑ₙ hₙ h_{n+2k} = 2 δ_{k,0}`.
 * `TauCeti.exists_refinementMask`: the scaling function of an orthonormal multiresolution analysis
   satisfies a refinement equation whose mask has these orthogonality relations.
 * `TauCeti.refinementMask_eq_zero_of_lt_abs` and `TauCeti.exists_finite_refinementMask`: a scaling
@@ -244,7 +245,7 @@ theorem waveletAtom_zero_left_symm (k : ℤ) : (waveletAtom 0 k).symm = waveletA
 
 /-- If `g = ∑ₙ cₙ f_{1,n}`, then `g_{j,k} = ∑ₙ cₙ f_{j+1,n+2k}` for every level `j` and shift `k`:
 a two-scale relation passes to all levels. -/
-theorem hasSum_smul_waveletAtom {c : ℤ → ℝ} {f g : L2R}
+theorem _root_.HasSum.smul_waveletAtom {c : ℤ → ℝ} {f g : L2R}
     (h : HasSum (fun n : ℤ ↦ c n • waveletAtom 1 n f) g) (j k : ℤ) :
     HasSum (fun n : ℤ ↦ c n • waveletAtom (j + 1) (n + 2 * k) f) (waveletAtom j k g) := by
   refine (h.mapL (waveletAtom j k : L2R →L[ℝ] L2R)).congr_fun fun n ↦ ?_
@@ -367,7 +368,7 @@ theorem refinementMask_div_sqrt_two (φ : L2R) (n : ℤ) :
 
 /-- The coefficients of a refinement equation are unique: if the integer translates of `φ` are
 orthonormal, they are the refinement mask. -/
-theorem eq_refinementMask_of_hasSum {φ : L2R}
+theorem _root_.Orthonormal.eq_refinementMask_of_hasSum {φ : L2R}
     (ho : Orthonormal ℝ fun k : ℤ ↦ waveletAtom 0 k φ) {h : ℤ → ℝ}
     (hh : HasSum (fun n : ℤ ↦ (h n / √2) • waveletAtom 1 n φ) φ) : h = refinementMask φ := by
   ext n
@@ -377,14 +378,15 @@ theorem eq_refinementMask_of_hasSum {φ : L2R}
 
 /-- **Orthogonality relations of a mask.** If the integer translates of `φ` are orthonormal and
 `φ = ∑ₙ hₙ φ(2 · − n)`, then `∑ₙ hₙ h_{n+2k} = 2 δ_{k,0}`. -/
-theorem hasSum_mask_mul_mask {φ : L2R} (ho : Orthonormal ℝ fun k : ℤ ↦ waveletAtom 0 k φ)
-    {h : ℤ → ℝ} (hφ : HasSum (fun n : ℤ ↦ (h n / √2) • waveletAtom 1 n φ) φ) (k : ℤ) :
+theorem _root_.Orthonormal.hasSum_mask_mul_mask {φ : L2R}
+    (ho : Orthonormal ℝ fun k : ℤ ↦ waveletAtom 0 k φ) {h : ℤ → ℝ}
+    (hφ : HasSum (fun n : ℤ ↦ (h n / √2) • waveletAtom 1 n φ) φ) (k : ℤ) :
     HasSum (fun n : ℤ ↦ h n * h (n + 2 * k)) (if k = 0 then 2 else 0) := by
   -- translating the refinement equation by `-k` shifts its coefficients by `2k`
   have h2 : HasSum (fun n : ℤ ↦ (h (n + 2 * k) / √2) • waveletAtom 1 n φ)
       (waveletAtom 0 (-k) φ) :=
-    ((Equiv.addRight (2 * k)).hasSum_iff.2 (hasSum_smul_waveletAtom hφ 0 (-k))).congr_fun
-      fun n ↦ by simp
+    ((hasSum_add_right_iff_hasSum_sub (fun m n ↦ (h m / √2) • waveletAtom 1 n φ) (2 * -k)).1
+      (hφ.smul_waveletAtom 0 (-k))).congr_fun fun n ↦ by simp
   have h3 := ((orthonormal_waveletAtom ho 1).hasSum_conj_mul_of_hasSum hφ h2).mul_left 2
   have h4 := orthonormal_iff_ite.1 ho 0 (-k)
   simp only [waveletAtom_zero_zero, zero_eq_neg] at h4
@@ -412,7 +414,7 @@ the orthonormality of the translates `φ (· − k)` through the refinement equa
 theorem hasSum_refinementMask_mul_refinementMask (hV : IsOrthonormalMRA V φ) (k : ℤ) :
     HasSum (fun n : ℤ ↦ refinementMask φ n * refinementMask φ (n + 2 * k))
       (if k = 0 then 2 else 0) :=
-  hasSum_mask_mul_mask hV.orthonormal hV.hasSum_refinementMask k
+  hV.orthonormal.hasSum_mask_mul_mask hV.hasSum_refinementMask k
 
 end IsOrthonormalMRA
 

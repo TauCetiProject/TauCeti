@@ -10,6 +10,7 @@ import TauCeti.Algebra.Ring.Parity
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Expansion
 import TauCeti.Analysis.InnerProductSpace.Parseval
+import TauCeti.Topology.Algebra.InfiniteSum.Group
 
 /-!
 # Quadrature mirror filters
@@ -17,9 +18,10 @@ import TauCeti.Analysis.InnerProductSpace.Parseval
 Let `e : ℤ → E` be an orthonormal family in an inner product space over `𝕜 = ℝ` or `ℂ`, and let
 `a : ℤ → 𝕜` be a filter whose even translates `u k = ∑ₙ aₙ e (n + 2k)` are orthonormal, that is,
 `∑ₙ conj aₙ aₙ₊₂ₖ = δ_{k,0}`. The *quadrature mirror filter* `n ↦ (-1)ⁿ conj a₁₋ₙ` gives a second
-family `v k = ∑ₙ (-1)ⁿ conj a₁₋ₙ e (n + 2k)`. The two families together are orthonormal and have the
-same closed span as `e`: the step from `e` to `u` and `v` is a change of orthonormal basis, which
-halves the resolution of each channel and loses nothing.
+family `v k = ∑ₙ (-1)ⁿ conj a₁₋ₙ e (n + 2k)`. The space need not be complete, so the convergence of
+both series, for every `k`, is a hypothesis of the theorems below. The two families together are
+orthonormal and have the same closed span as `e`: the step from `e` to `u` and `v` is a change of
+orthonormal basis, which halves the resolution of each channel and loses nothing.
 
 This is the algebra behind the wavelet of an orthonormal multiresolution analysis, where `e` is
 the family of translates of the scaling function on the finer level, `u` the one on the coarser
@@ -44,7 +46,8 @@ namespace TauCeti
 
 variable {𝕜 : Type*} [RCLike 𝕜] {a : ℤ → 𝕜}
 
-/-- Reflecting the index about an odd number changes the sign of `(-1) ^ n`. -/
+/-- Subtracting the index from an odd integer reverses its parity, and so changes the sign of
+`(-1) ^ n`. -/
 private theorem neg_one_zpow_reflect (k n : ℤ) :
     (-1 : 𝕜) ^ (1 - 2 * k - n) = -(-1) ^ n := by
   rw [neg_one_zpow_eq_of_even_sub (b := n + 1) ⟨-k - n, by ring⟩, zpow_add_one₀ (by simp),
@@ -96,22 +99,19 @@ private theorem hasSum_sumElim_mirror {s : ℝ} (h : HasSum (fun n ↦ ‖a n‖
   refine ((Equiv.ofBijective _ hbij).hasSum_iff.2 h).congr_fun ?_
   rintro (k | k) <;> simp
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {e u v : ℤ → E}
-
-/-- Reindexing of an expansion along the translates `e (n + 2k)` by the index of `e`. -/
-private theorem hasSum_shift {k : ℤ} {b : ℤ → 𝕜} {x : E}
-    (h : HasSum (fun n ↦ b n • e (n + 2 * k)) x) : HasSum (fun n ↦ b (n - 2 * k) • e n) x :=
-  ((Equiv.subRight (2 * k)).hasSum_iff.2 h).congr_fun fun n ↦ by simp
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E] {e u v : ℤ → E}
 
 /-- **Orthonormality of a two-channel filter bank.** Let `e` be an orthonormal family indexed by
-`ℤ`, and let the vectors `u k = ∑ₙ aₙ e (n + 2k)` be orthonormal. Then the `u k` together with the
-vectors `v k = ∑ₙ (-1)ⁿ conj a₁₋ₙ e (n + 2k)` of the quadrature mirror filter are orthonormal. -/
+`ℤ`. Assume that the series `u k = ∑ₙ aₙ e (n + 2k)` and the series
+`v k = ∑ₙ (-1)ⁿ conj a₁₋ₙ e (n + 2k)` of the quadrature mirror filter converge in `E` for every `k`,
+and that the `u k` are orthonormal. Then the `u k` and the `v k` together are orthonormal. -/
 theorem _root_.Orthonormal.sumElim_quadratureMirror (he : Orthonormal 𝕜 e) (hu : Orthonormal 𝕜 u)
     (hau : ∀ k, HasSum (fun n ↦ a n • e (n + 2 * k)) (u k))
     (hav : ∀ k, HasSum (fun n : ℤ ↦ ((-1) ^ n * conj (a (1 - n))) • e (n + 2 * k)) (v k)) :
     Orthonormal 𝕜 (Sum.elim u v) := by
-  have hau k := hasSum_shift (hau k)
-  have hav k := hasSum_shift (b := fun n ↦ (-1) ^ n * conj (a (1 - n))) (hav k)
+  have hau k := (hasSum_add_right_iff_hasSum_sub (fun m n ↦ a m • e n) (2 * k)).1 (hau k)
+  have hav k := (hasSum_add_right_iff_hasSum_sub
+    (fun m n ↦ ((-1) ^ m * conj (a (1 - m))) • e n) (2 * k)).1 (hav k)
   refine orthonormal_sumElim_iff.2 ⟨hu, orthonormal_iff_ite.2 fun k l ↦ ?_, fun k l ↦ ?_⟩
   · rw [← orthonormal_iff_ite.1 hu k l]
     exact (he.hasSum_conj_mul_of_hasSum (hav k) (hav l)).unique
@@ -119,9 +119,10 @@ theorem _root_.Orthonormal.sumElim_quadratureMirror (he : Orthonormal 𝕜 e) (h
   · exact eq_zero_of_hasSum_mul_mirror (he.hasSum_conj_mul_of_hasSum (hau k) (hav l))
 
 /-- **Perfect reconstruction of a two-channel filter bank.** Let `e` be an orthonormal family
-indexed by `ℤ`, and let the vectors `u k = ∑ₙ aₙ e (n + 2k)` be orthonormal. Then the `u k`
-together with the vectors `v k = ∑ₙ (-1)ⁿ conj a₁₋ₙ e (n + 2k)` of the quadrature mirror filter have
-the same closed span as `e`. -/
+indexed by `ℤ`. Assume that the series `u k = ∑ₙ aₙ e (n + 2k)` and the series
+`v k = ∑ₙ (-1)ⁿ conj a₁₋ₙ e (n + 2k)` of the quadrature mirror filter converge in `E` for every `k`,
+and that the `u k` are orthonormal. Then the `u k` and the `v k` together have the same closed span
+as `e`. -/
 theorem _root_.Orthonormal.topologicalClosure_span_sumElim_quadratureMirror
     (he : Orthonormal 𝕜 e) (hu : Orthonormal 𝕜 u)
     (hau : ∀ k, HasSum (fun n ↦ a n • e (n + 2 * k)) (u k))
@@ -129,14 +130,17 @@ theorem _root_.Orthonormal.topologicalClosure_span_sumElim_quadratureMirror
     (Submodule.span 𝕜 (Set.range (Sum.elim u v))).topologicalClosure =
       (Submodule.span 𝕜 (Set.range e)).topologicalClosure := by
   have huv := he.sumElim_quadratureMirror hu hau hav
+  have hau k := (hasSum_add_right_iff_hasSum_sub (fun m n ↦ a m • e n) (2 * k)).1 (hau k)
+  have hav k := (hasSum_add_right_iff_hasSum_sub
+    (fun m n ↦ ((-1) ^ m * conj (a (1 - m))) • e n) (2 * k)).1 (hav k)
   have ha : HasSum (fun n ↦ ‖a n‖ ^ 2) 1 := by
-    have := he.hasSum_conj_mul_of_hasSum (hasSum_shift (hau 0)) (hasSum_shift (hau 0))
+    have := he.hasSum_conj_mul_of_hasSum (hau 0) (hau 0)
     simp only [RCLike.conj_mul, inner_self_eq_norm_sq_to_K, hu.norm_eq_one] at this
     norm_cast at this
     simpa using this
   apply le_antisymm <;> refine Submodule.topologicalClosure_minimal _ (Submodule.span_le.2 ?_)
       (Submodule.isClosed_topologicalClosure _)
-  · have hmem {b : ℤ → 𝕜} {k : ℤ} {x : E} (h : HasSum (fun n ↦ b n • e (n + 2 * k)) x) :
+  · have hmem {b : ℤ → 𝕜} {x : E} (h : HasSum (fun n ↦ b n • e n) x) :
         x ∈ (Submodule.span 𝕜 (Set.range e)).topologicalClosure :=
       h.mem (Submodule.isClosed_topologicalClosure _) fun n ↦
         Submodule.le_topologicalClosure _ (Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩))
@@ -149,8 +153,7 @@ theorem _root_.Orthonormal.topologicalClosure_span_sumElim_quadratureMirror
     rw [he.norm_eq_one, one_pow]
     refine (hasSum_sumElim_mirror ha m).congr_fun ?_
     rintro (k | k)
-    · rw [Sum.elim_inl, Sum.elim_inl, norm_inner_symm, he.inner_eq_of_hasSum (hasSum_shift (hau k))]
-    · rw [Sum.elim_inr, Sum.elim_inr, norm_inner_symm, he.inner_eq_of_hasSum
-        (hasSum_shift (b := fun n ↦ (-1) ^ n * conj (a (1 - n))) (hav k))]
+    · rw [Sum.elim_inl, Sum.elim_inl, norm_inner_symm, he.inner_eq_of_hasSum (hau k)]
+    · rw [Sum.elim_inr, Sum.elim_inr, norm_inner_symm, he.inner_eq_of_hasSum (hav k)]
 
 end TauCeti

@@ -15,10 +15,10 @@ import TauCeti.Analysis.InnerProductSpace.Projection.Approximation
 
 For an orthonormal family `v` in an inner product space, a vector `x` is the sum of its expansion
 `∑ᵢ ⟪vᵢ, x⟫ vᵢ` exactly when Bessel's inequality `∑ᵢ ‖⟪vᵢ, x⟫‖² ≤ ‖x‖²` is an equality, and
-exactly when `x` lies in the closed span of `v`. The space need not be complete. For a Hilbert
-basis every vector is of this kind, and Mathlib's `HilbertBasis.hasSum_repr` is the corresponding
-statement; the versions here apply to orthonormal families that are not total, for instance to a
-basis of a closed subspace.
+exactly when `x` lies in the closed span of `v`. The space need not be complete, and its seminorm
+need not be a norm. For a Hilbert basis every vector is of this kind, and Mathlib's
+`HilbertBasis.hasSum_repr` is the corresponding statement; the versions here apply to orthonormal
+families that are not total, for instance to a basis of a closed subspace.
 
 ## Main results
 
@@ -35,7 +35,7 @@ open scoped InnerProductSpace Topology
 
 namespace Orthonormal
 
-variable {ι 𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+variable {ι 𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   {v : ι → E} {x : E}
 
 /-- **Equality in Bessel's inequality.** A vector `x` is the sum of its expansion `∑ᵢ ⟪vᵢ, x⟫ vᵢ`
