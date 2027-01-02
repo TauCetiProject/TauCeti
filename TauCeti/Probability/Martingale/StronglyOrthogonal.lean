@@ -39,8 +39,8 @@ stopping time the expected value may change.
 A different statement is that strong orthogonality is preserved when the processes are stopped.
 There the stopping time may be unbounded, since the stopped processes are observed at fixed times.
 
-Except in the last section and in `TauCeti.IsStronglyOrthogonal.stoppedProcess`, which are about
-right-continuous processes, stopping times have countably many values, so that neither a topology on
+Except in the last section and in `TauCeti.IsStronglyOrthogonal.stoppedProcess`, which assume
+right-continuous paths, stopping times have countably many values, so that neither a topology on
 the time set nor regularity of the paths nor completeness or right-continuity of the filtration is
 needed. The time set is a directed partial order in the stopping-time criterion, and a linear order
 in the results on stopped processes, which are evaluated at the minimum of two times.
@@ -83,10 +83,10 @@ decomposition.
 * `TauCeti.IsStronglyOrthogonal.stoppedProcess_stoppedProcess_of_countable_range`: strongly
   orthogonal martingales in `Lᵖ` and `L^q`, with Hölder conjugate exponents, remain strongly
   orthogonal when they are stopped, even at two different stopping times.
-* `TauCeti.IsStronglyOrthogonal.stoppedProcess`: strongly orthogonal processes with right-continuous
-  paths remain strongly orthogonal when both are stopped at the same stopping time, which may have
-  uncountably many values, if the stopped processes are strongly adapted, for instance if both
-  processes are strongly progressive.
+* `TauCeti.IsStronglyOrthogonal.stoppedProcess`: strongly orthogonal processes `M` and `N` remain
+  strongly orthogonal when both are stopped at the same stopping time, which may have uncountably
+  many values, if the stopped processes are strongly adapted, for instance if both processes are
+  strongly progressive, and `⟪M, N⟫` has right-continuous paths, for instance if both processes do.
 * `MeasureTheory.Martingale.isStronglyOrthogonal_stoppedProcess_sub` and
   `TauCeti.IsStronglyOrthogonal.stoppedProcess_stoppedProcess`: the statements above on `M^τ` and
   `N - N^τ`, and on stopping at two different times, for arbitrary stopping times and martingales
@@ -469,20 +469,19 @@ theorem IsStronglyOrthogonal.stoppedProcess_of_countable_range [LinearOrder ι]
     (isStronglyOrthogonal_iff.1 h).stoppedProcess_of_countable_range hτ hc
 
 /-- Strong orthogonality is preserved by stopping both processes at the same stopping time, if the
-stopped processes are strongly adapted, the processes have almost surely right-continuous paths and
-the measure is finite. The adaptedness holds if the processes are strongly progressive. The
-processes need not be martingales or satisfy moment bounds. -/
+stopped processes are strongly adapted, `⟪M, N⟫` has almost surely right-continuous paths and the
+measure is finite. The adaptedness holds if the processes are strongly progressive, and `⟪M, N⟫` has
+right-continuous paths if both processes do. The processes need not be martingales or satisfy moment
+bounds. -/
 protected theorem IsStronglyOrthogonal.stoppedProcess [LinearOrder ι] [TopologicalSpace ι]
     [OrderTopology ι] [SecondCountableTopology ι] [IsFiniteMeasure P] {ℱ : Filtration ι m}
     (h : IsStronglyOrthogonal M N ℱ P) (hMτ : StronglyAdapted ℱ (stoppedProcess M τ))
     (hNτ : StronglyAdapted ℱ (stoppedProcess N τ))
-    (hMc : ∀ᵐ ω ∂P, IsRightContinuous (M · ω)) (hNc : ∀ᵐ ω ∂P, IsRightContinuous (N · ω))
-    (hτ : IsStoppingTime ℱ τ) :
+    (hMNc : ∀ᵐ ω ∂P, IsRightContinuous fun t ↦ ⟪M t ω, N t ω⟫) (hτ : IsStoppingTime ℱ τ) :
     IsStronglyOrthogonal (stoppedProcess M τ) (stoppedProcess N τ) ℱ P := by
   simpa only [isStronglyOrthogonal_iff, stoppedProcess_inner] using
     (isStronglyOrthogonal_iff.1 h).stoppedProcess_of_stronglyAdapted_stoppedProcess
-      (by rw [stoppedProcess_inner]; exact fun t ↦ (hMτ t).inner (hNτ t))
-      (by filter_upwards [hMc, hNc] with ω h₁ h₂ t using (h₁ t).inner (h₂ t)) hτ
+      (by rw [stoppedProcess_inner]; exact fun t ↦ (hMτ t).inner (hNτ t)) hMNc hτ
 
 end StoppingTime
 
