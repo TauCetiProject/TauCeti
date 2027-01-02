@@ -49,7 +49,8 @@ the divergence behind Rényi differential privacy.
 * `renyiDiv_cond`: the divergence of a conditional law `Q[|A]` from `Q` is `-log Q(A)` for every
   order `α` with `0 < α`, `α ≠ 1`.
 * `MeasureTheory.Measure.ofReal_one_sub_mul_renyiDiv_cond`: in the other direction,
-  `(1 - α) D_α(Q ‖ Q[|A]) = -α log Q(A)` for `0 < α < 1`, truncated to `0` if `Q(A) > 1`.
+  `(1 - α) D_α(Q ‖ Q[|A]) = -α log Q(A)` for finite `Q`, `Q(A) ≠ 0` and `0 < α < 1`, truncated to
+  `0` if `Q(A) > 1`.
 * `ofReal_one_sub_mul_renyiDiv_eq_ofReal_mul_renyiDiv_one_sub`: the skew symmetry
   `(1 - α) D_α(P ‖ Q) = α D_{1-α}(Q ‖ P)` for `0 < α < 1`.
 * `renyiDiv_eq_top_of_not_absolutelyContinuous`: for `α > 1` the divergence is `∞` unless

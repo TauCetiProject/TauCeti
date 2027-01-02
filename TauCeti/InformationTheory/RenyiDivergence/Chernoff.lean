@@ -7,6 +7,7 @@ module
 
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import TauCeti.InformationTheory.RenyiDivergence.RenyiMeasure
+import TauCeti.Data.ENNReal.Weights
 import TauCeti.InformationTheory.Hellinger.Continuity
 import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Minimax
@@ -164,20 +165,12 @@ theorem klDiv_renyiMeasure_eq_klDiv_renyiMeasure_iff_isMaxOn (ha₀ : 0 < a) (ha
   · -- Both entropies are at most their weighted mean, so they are equal to it.
     have hM := (max_klDiv_renyiMeasure_eq_iInf_of_isMaxOn ha₀ ha₁ h hmax).trans
       (iInf_max_klDiv_eq_one_sub_mul_renyiDiv_of_isMaxOn ha₀ ha₁ hmax)
-    have hx := klDiv_renyiMeasure_left_ne_top ha₀ ha₁ h
-    have hy := klDiv_renyiMeasure_right_ne_top ha₀ ha₁ h
     have hxM := (le_max_left _ _).trans_eq hM
     have hyM := (le_max_right _ _).trans_eq hM
     have hfin := ENNReal.mul_ne_top (ENNReal.ofReal_ne_top (r := 1 - a)) h
-    rw [← ENNReal.toReal_eq_toReal_iff' hx hy]
-    replace hxM := ENNReal.toReal_mono hfin hxM
-    replace hyM := ENNReal.toReal_mono hfin hyM
-    replace hsum := congrArg ENNReal.toReal hsum
-    rw [ENNReal.toReal_add (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hx)
-      (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hy), ENNReal.toReal_mul, ENNReal.toReal_mul,
-      ENNReal.toReal_ofReal ha₀.le, ENNReal.toReal_ofReal (sub_nonneg.2 ha₁.le)] at hsum
-    nlinarith [mul_le_mul_of_nonneg_left hxM ha₀.le,
-      mul_le_mul_of_nonneg_left hyM (sub_nonneg.2 ha₁.le)]
+    exact (ENNReal.eq_of_convex_combination_eq (ENNReal.ofReal_pos.2 ha₀) hadd hfin hxM hyM
+      hsum).trans (ENNReal.eq_of_convex_combination_eq (ENNReal.ofReal_pos.2 (sub_pos.2 ha₁))
+        ((add_comm _ _).trans hadd) hfin hyM hxM ((add_comm _ _).trans hsum)).symm
 
 /-- For probability measures `μ` and `ν` that are absolutely continuous with respect to each other,
 some order in `(0, 1)` maximizes `(1 - a) D_a(μ ‖ ν)`. -/
