@@ -27,6 +27,8 @@ partial order `CStarAlgebra.spectralOrder (End X)`. This file proves:
   target) of `f` has scalar endomorphisms, `f ≫ dagger f` (respectively `dagger f ≫ f`) is
   `‖f‖ ^ 2` times the identity; the versions with suffix `_of_eq_smul` assume only that this
   endomorphism is a scalar;
+* `TauCeti.CStarCategory.dagger_eq_of_comp_eq_id`: a contractive one-sided inverse of a contraction
+  is its adjoint;
 * `TauCeti.CStarCategory.ofSpectrumNonneg`: constructing a `TauCeti.CStarCategory` instance from
   spectral nonnegativity of `End.of (f ≫ dagger f)` over `ℂ` instead of explicit square-root
   witnesses `exists_self_comp_dagger_eq`.
@@ -35,6 +37,8 @@ partial order `CStarAlgebra.spectralOrder (End X)`. This file proves:
 
 * P. Ghez, R. Lima, J. E. Roberts, *W\*-categories*, Pacific J. Math. 120 (1985), 79–109.
 * P. D. Mitchener, *C\*-categories*, Proc. London Math. Soc. (3) 84 (2002), 375–404.
+* T. Fritz, B. Westerbaan, *The universal property of infinite direct sums in C⋆-categories and
+  W⋆-categories*, arXiv:1907.04714, Lemma 3.2 (contractive one-sided inverses).
 -/
 
 public section
@@ -130,6 +134,35 @@ theorem dagger_comp_self_eq_norm_sq_smul_id (f : X ⟶ Y)
     self_comp_dagger_eq_norm_sq_smul_id (dagger f) hY
 
 end ScalarEnd
+
+section Contraction
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] [Linear ℂ C]
+  [DaggerCategory C] [DaggerPreadditive C] [DaggerLinear ℂ C]
+  [∀ X Y : C, Norm (X ⟶ Y)] [CStarCategory C]
+variable {X Y : C}
+
+/-- A contractive one-sided inverse of a contraction is its adjoint: if `f ≫ g = 𝟙 X` and both
+`f : X ⟶ Y` and `g : Y ⟶ X` have norm at most `1`, then `g = dagger f`. In particular `f` is an
+isometry. -/
+theorem dagger_eq_of_comp_eq_id {f : X ⟶ Y} {g : Y ⟶ X} (h : f ≫ g = 𝟙 X) (hf : ‖f‖ ≤ 1)
+    (hg : ‖g‖ ≤ 1) : dagger f = g := by
+  have hle {Z : C} (k : X ⟶ Z) (hk : ‖k‖ ≤ 1) : End.of (k ≫ dagger k) ≤ 1 := by
+    rw [← CStarAlgebra.norm_le_one_iff_of_nonneg _ (End.self_comp_dagger_nonneg k), End.norm_of,
+      norm_self_comp_dagger]
+    exact pow_le_one₀ (norm_nonneg k) hk
+  have h' : dagger g ≫ dagger f = 𝟙 X := by rw [← dagger_comp, h, dagger_id]
+  -- The square of the difference is `f f† + g† g - 2`, up to the order of composition.
+  have hd : End.of ((f - dagger g) ≫ dagger (f - dagger g)) =
+      (End.of (f ≫ dagger f) - 1) + (End.of (dagger g ≫ dagger (dagger g)) - 1) := by
+    ext
+    simp [Preadditive.sub_comp, Preadditive.comp_sub, h, h']
+    abel
+  have h0 := (End.self_comp_dagger_nonneg (f - dagger g)).antisymm' <| hd.trans_le <|
+    add_nonpos (sub_nonpos.2 (hle f hf)) (sub_nonpos.2 (hle _ ((norm_dagger g).trans_le hg)))
+  rw [sub_eq_zero.1 (self_comp_dagger_eq_zero.1 (congrArg End.asHom h0)), dagger_dagger]
+
+end Contraction
 
 /-- Construct a `CStarCategory` from spectral nonnegativity of `End.of (f ≫ dagger f)` over `ℂ`
 instead of providing explicit square-root witnesses `exists_self_comp_dagger_eq`. -/

@@ -12,6 +12,7 @@ public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpo
 public import TauCeti.CategoryTheory.Dagger.Basic
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.CategoryTheory.Dagger.Isometry
 import TauCeti.CategoryTheory.Dagger.Polarization
 import TauCeti.CategoryTheory.Linear.Endomorphism
 
@@ -175,6 +176,25 @@ theorem norm_sum_sq_le_of_pairwise {ι : Type*} {s : Finset ι} {g : ι → (X �
   rw [← norm_self_comp_dagger, sum_comp_dagger_sum_of_pairwise h]
   exact (norm_sum_le _ _).trans_eq
     (Finset.sum_congr rfl fun i _ ↦ norm_self_comp_dagger (g i))
+
+/-- For isometries `w j : s j ⟶ X` with orthogonal ranges, `‖∑ j, w_j g_j†‖ ^ 2 = ‖∑ j, g_j g_j†‖`,
+the sums being over a finite set of indices. -/
+theorem norm_sum_dagger_comp_sq {ι : Type*} {s : ι → C} {w : ∀ j, s j ⟶ X}
+    (h₁ : ∀ j, w j ≫ dagger (w j) = 𝟙 (s j)) (h₂ : Pairwise fun j k ↦ w j ≫ dagger (w k) = 0)
+    (g : ∀ j, s j ⟶ Y) (t : Finset ι) :
+    ‖∑ j ∈ t, dagger (g j) ≫ w j‖ ^ 2 = ‖∑ j ∈ t, dagger (g j) ≫ g j‖ := by
+  rw [← norm_self_comp_dagger, sum_comp_dagger_sum_of_pairwise fun j _ k _ hjk ↦ by
+    beta_reduce
+    rw [dagger_comp, Category.assoc, reassoc_of% h₂ hjk, Limits.zero_comp, Limits.comp_zero]]
+  simp only [comp_comp_dagger_comp_of_isometry (h₁ _), dagger_dagger]
+
+/-- The sum of the range projections of finitely many isometries with orthogonal ranges is a
+contraction. -/
+theorem norm_sum_dagger_comp_self_le_one {ι : Type*} {s : ι → C} {w : ∀ j, s j ⟶ X}
+    (h₁ : ∀ j, w j ≫ dagger (w j) = 𝟙 (s j)) (h₂ : Pairwise fun j k ↦ w j ≫ dagger (w k) = 0)
+    (t : Finset ι) : ‖∑ j ∈ t, dagger (w j) ≫ w j‖ ≤ 1 := by
+  have := norm_sum_dagger_comp_sq h₁ h₂ w t
+  nlinarith [sq_nonneg (‖∑ j ∈ t, dagger (w j) ≫ w j‖ - 1)]
 
 /-- The C*-identity for `f f†`, where `f f†` is `dagger f ≫ f`. -/
 theorem norm_dagger_comp_self (f : X ⟶ Y) : ‖dagger f ≫ f‖ = ‖f‖ ^ 2 := by
