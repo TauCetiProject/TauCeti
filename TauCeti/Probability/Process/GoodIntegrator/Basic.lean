@@ -16,9 +16,11 @@ import TauCeti.Probability.Process.SimpleProcess.Map
 A process `X` is a *good integrator* for a continuous bilinear map `B` if, at every time `t`, the
 elementary integrals `(V ●[B] X) t` of the simple processes `V` bounded by `1` are bounded in
 probability. It is the least one can ask of an integrator for which the elementary integral has an
-extension satisfying a dominated convergence theorem, and it is the hypothesis of the
-Bichteler–Dellacherie theorem, which characterizes semimartingales by it. The pairing matters: every
-process is a good integrator for `B = 0`.
+extension satisfying a dominated convergence theorem. The classical Bichteler–Dellacherie theorem
+states that, for a probability measure and a filtration satisfying the usual conditions, an adapted
+càdlàg real process is a semimartingale if and only if it is a good integrator for the
+multiplication `ContinuousLinearMap.mul ℝ ℝ`. The pairing matters: every process is a good
+integrator for `B = 0`.
 
 The definition involves neither measurability, adaptedness nor path regularity of `X`, and no
 hypothesis on the measure or on the filtration. Two properties which are deep for semimartingales
