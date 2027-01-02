@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semilinear
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
-public import TauCeti.RingTheory.Isocrystal.DecentBasis.BlockSlopes
+public import TauCeti.RingTheory.Isocrystal.DecentBasis.Block.Slopes
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Existence
 import TauCeti.RingTheory.Isocrystal.DecentBasis.GeneralLinearGroup
 
@@ -20,7 +20,7 @@ complete discrete valuation ring with algebraically closed residue field, every 
 `E` is a uniformizer of it, and `σ` fixes `π` and lifts the `q`-power map, where `q` is the
 cardinality of the residue field of `E`. So the
 general results of `TauCeti.RingTheory.Isocrystal.DecentBasis.Existence`,
-`TauCeti.RingTheory.Isocrystal.DecentBasis.BlockSlopes` and
+`TauCeti.RingTheory.Isocrystal.DecentBasis.Block.Slopes` and
 `TauCeti.RingTheory.Isocrystal.DecentBasis.GeneralLinearGroup` apply: every finite-dimensional
 isocrystal over `Breve E` has exactly one Newton vector and is a direct sum of standard blocks with
 a unique multiset of slopes, and the `σ`-conjugacy classes in `GL_n(Breve E)` correspond to the

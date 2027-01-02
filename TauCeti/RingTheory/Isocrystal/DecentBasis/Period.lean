@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Isocrystal.DecentBasis.BlockSlopes
+public import TauCeti.RingTheory.Isocrystal.DecentBasis.Block.Slopes
 public import TauCeti.RingTheory.Isocrystal.DecentBasis.Fiber
 public import TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic
 import TauCeti.Data.Rat.NumDenDvd

@@ -46,7 +46,7 @@ with `Φ ^ r x = π ^ c • x`.
 
 The Newton slopes also determine `(V, Φ)` up to isomorphism, by
 `TauCeti.RingTheory.Isocrystal.DecentBasis.Classification`. The two parts together decompose
-`(V, Φ)` into standard blocks, in `TauCeti.RingTheory.Isocrystal.DecentBasis.BlockSlopes`, and
+`(V, Φ)` into standard blocks, in `TauCeti.RingTheory.Isocrystal.DecentBasis.Block.Slopes`, and
 classify the twisted conjugacy classes of invertible matrices over `L`, in
 `TauCeti.RingTheory.Isocrystal.DecentBasis.GeneralLinearGroup`.
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock
-public import TauCeti.RingTheory.Isocrystal.DecentBasis.BlockSlopes
+public import TauCeti.RingTheory.Isocrystal.DecentBasis.Block.Slopes
 import TauCeti.Algebra.BigOperators.Group.Finset.Defs
 
 /-!
@@ -20,7 +20,7 @@ denominator of a rational number are coprime, so these are the finite direct sum
 
 A finite isocrystal is isomorphic to `standardBlockSum σ hπ S` exactly when its Frobenius has block
 slopes `S` (`LinearMap.HasBlockSlopes`). This translates the results of
-`TauCeti.RingTheory.Isocrystal.DecentBasis.BlockSlopes` on semilinear maps into statements about the
+`TauCeti.RingTheory.Isocrystal.DecentBasis.Block.Slopes` on semilinear maps to the
 category of finite isocrystals. In particular, if `L` is the fraction field of a complete discrete
 valuation ring with algebraically closed residue field, `π` is a uniformizer, and `σ` fixes `π` and
 lifts a positive power of Frobenius, then every finite isocrystal is isomorphic to
