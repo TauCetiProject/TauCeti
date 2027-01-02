@@ -16,7 +16,6 @@ import Mathlib.Data.Finset.Sum
 import Mathlib.Data.SetLike.Fintype
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Finset
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.MaximalChains
-import TauCeti.Data.Finset.Powerset
 
 /-!
 # Binomial posets

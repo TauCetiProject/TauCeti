@@ -54,16 +54,18 @@ abbrev DisjointChainsPoset : Type := WithBot (Σ n : ℕ, Fin (n + 1))
 
 namespace DisjointChainsPoset
 
+/-- The inclusion of the `n`-th chain of `DisjointChainsPoset` into all finite chains. -/
+private def fiberEmb (n : ℕ) : Fin (n + 1) ↪o (Σ n : ℕ, Fin (n + 1)) :=
+  OrderEmbedding.ofMapLEIff (fun i => (⟨n, i⟩ : Σ n : ℕ, Fin (n + 1))) (by
+    intro i j
+    rw [Sigma.mk_le_mk_iff])
+
 /-- `DisjointChainsPoset` is graded by `⊥ ↦ 0` and `(n, i) ↦ i + 1`. -/
 instance : GradeMinOrder ℕ DisjointChainsPoset :=
   GradeMinOrder.ofCovBy
     (WithBot.recBotCoe 0 fun a => a.2.val + 1)
     (fun a ha => by rw [isMin_iff_eq_bot.1 ha]; rfl)
     fun a b h => by
-      let fiberEmb (n : ℕ) : Fin (n + 1) ↪o (Σ n : ℕ, Fin (n + 1)) :=
-        OrderEmbedding.ofMapLEIff (fun i => (⟨n, i⟩ : Σ n : ℕ, Fin (n + 1))) (by
-          intro i j
-          rw [Sigma.mk_le_mk_iff])
       cases a using WithBot.recBotCoe with
       | bot =>
         cases b using WithBot.recBotCoe with
@@ -72,7 +74,7 @@ instance : GradeMinOrder ℕ DisjointChainsPoset :=
           have hmin : IsMin c := WithBot.bot_covBy_coe.1 h
           rcases c with ⟨n, j⟩
           have hj : IsMin j :=
-            (fiberEmb n).strictMono.isMin_of_apply (by simpa [fiberEmb] using hmin)
+            (fiberEmb n).strictMono.isMin_of_apply hmin
           have hj0 : j = 0 := by simpa [bot_eq_zero] using hj
           simp [hj0]
       | coe a =>
@@ -86,7 +88,7 @@ instance : GradeMinOrder ℕ DisjointChainsPoset :=
           rw [Sigma.lt_def] at hlt
           simp only at hlt
           obtain ⟨rfl, -⟩ := hlt
-          have hcov : i ⋖ j := CovBy.of_image (fiberEmb n) (by simpa [fiberEmb] using hab)
+          have hcov : i ⋖ j := CovBy.of_image (fiberEmb n) hab
           have hnat : (i : ℕ) ⋖ (j : ℕ) := Fin.covBy_iff.1 hcov
           have hsucc : (i : ℕ) + 1 = (j : ℕ) := Nat.covBy_iff_add_one_eq.1 hnat
           simp only [WithBot.recBotCoe_coe]
@@ -136,34 +138,20 @@ theorem isChain_Icc (a b : DisjointChainsPoset) :
   | coe c =>
     rw [WithBot.Iic_coe]
     obtain ⟨n, j⟩ := c
-    let e := Function.Embedding.sigmaMk (β := fun m : ℕ => Fin (m + 1)) n
     have hfin : IsChain (· ≤ ·) (Set.Iic j : Set (Fin (n + 1))) :=
       isChain_of_trichotomous _
-    have himg : IsChain (· ≤ ·) (e '' (Set.Iic j : Set (Fin (n + 1)))) := by
-      refine IsChain.image_of_map_rel (· ≤ ·) (· ≤ ·) e ?_ hfin
-      intro x y hxy
-      change (⟨n, x⟩ : Σ m : ℕ, Fin (m + 1)) ≤ ⟨n, y⟩
-      rw [Sigma.mk_le_mk_iff]
-      exact hxy
+    have himg : IsChain (· ≤ ·) ((fiberEmb n) '' (Set.Iic j : Set (Fin (n + 1)))) :=
+      (fiberEmb n).monotone.isChain_image hfin
     have hset : Set.Iic (⟨n, j⟩ : Σ n : ℕ, Fin (n + 1)) =
-        e '' (Set.Iic j : Set (Fin (n + 1))) := by
+        (fiberEmb n) '' (Set.Iic j : Set (Fin (n + 1))) := by
       rw [← Finset.coe_Iic, Sigma.Iic_mk, Finset.coe_map, Finset.coe_Iic]
+      rfl
     rw [← hset] at himg
     have hsome : IsChain (· ≤ ·)
-        (WithBot.some '' Set.Iic (⟨n, j⟩ : Σ n : ℕ, Fin (n + 1))) := by
-      refine IsChain.image_of_map_rel (· ≤ ·) (· ≤ ·) WithBot.some ?_ himg
-      intro x y hxy
-      exact WithBot.coe_le_coe.2 hxy
-    have hins : IsChain (· ≤ ·)
-        (insert (⊥ : DisjointChainsPoset)
-          (WithBot.some '' Set.Iic (⟨n, j⟩ : Σ n : ℕ, Fin (n + 1)))) :=
-      hsome.insert fun _ _ _ => Or.inl bot_le
-    have hgoal : insert (⊥ : DisjointChainsPoset)
-        (WithBot.some '' Set.Iic (⟨n, j⟩ : Σ n : ℕ, Fin (n + 1))) =
-        WithBot.some '' Set.Iic (⟨n, j⟩ : Σ n : ℕ, Fin (n + 1)) ∪ {⊥} := by
-      rw [Set.insert_eq, Set.union_comm]
-    rw [hgoal] at hins
-    exact hins
+        (WithBot.some '' Set.Iic (⟨n, j⟩ : Σ n : ℕ, Fin (n + 1))) :=
+      WithBot.coe_mono.isChain_image himg
+    rw [Set.union_singleton]
+    exact hsome.insert fun _ _ _ => Or.inl bot_le
 
 /-- There is no order embedding of `ℕ` into `DisjointChainsPoset`: there is no infinite chain. -/
 theorem not_nonempty_nat_orderEmbedding : ¬ Nonempty (ℕ ↪o DisjointChainsPoset) :=

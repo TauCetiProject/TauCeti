@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finset.Interval
 public import Mathlib.Data.Finset.Powerset
 import Mathlib.Data.Finset.Preimage
 import TauCeti.Algebra.BigOperators.Finset.Powerset
@@ -35,8 +34,6 @@ the subsets of that size of the whole set all of whose elements pass the filter.
 simplices in `T`. It is the smallest family that contains `T` and is closed under taking subsets
 (`Finset.faces_subset_iff`). If the members of `T` all have `n` elements, they are the faces with
 `n` elements (`Finset.mem_iff_mem_faces_and_card_eq`).
-
-`Finset.card_filter_Icc_card_eq` counts the sets of a fixed size in an interval of finite subsets.
 -/
 
 public section
@@ -189,15 +186,5 @@ combined finset `T.faces`. A face of several generating simplices is checked onc
 instance (priority := high) (T : Finset (Finset α)) (P : Finset α → Prop)
     [DecidablePred P] : Decidable (∀ s ∈ T.faces, P s) :=
   decidable_of_iff' _ forall_mem_faces
-
-/-- The `n`-element sets in the interval `[s, t]` of finite subsets are counted by
-`Nat.choose (#t - #s) (n - #s)` when `s ⊆ t` and `#s ≤ n`. -/
-theorem card_filter_Icc_card_eq {s t : Finset α} (hst : s ⊆ t) {n : ℕ} (hn : #s ≤ n) :
-    #{u ∈ Icc s t | #u = n} = (#t - #s).choose (n - #s) := by
-  have h : (Icc s t).filter (fun U => #U = n) = (t.powersetCard n).filter (s ⊆ ·) := by
-    ext U
-    simp only [mem_filter, Icc_eq_filter_powerset, mem_powerset, powersetCard_eq_filter]
-    tauto
-  rw [h, card_filter_powersetCard_subset s t n hst hn]
 
 end Finset
