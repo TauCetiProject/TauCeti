@@ -126,6 +126,20 @@ theorem circleLaurentCoeff_add {f g : ℂ → E} {c : ℂ} {R : ℝ}
   rw [circleIntegral.integral_add (hf.sub_zpow_smul (-n - 1) hc)
     (hg.sub_zpow_smul (-n - 1) hc), smul_add]
 
+/-- Extracting coefficients commutes with finite sums of functions integrable on the circle. -/
+theorem circleLaurentCoeff_finsetSum {ι : Type*} {s : Finset ι} {f : ι → ℂ → E} {c : ℂ}
+    {R : ℝ} (hf : ∀ i ∈ s, CircleIntegrable (f i) c R) (n : ℤ) :
+    circleLaurentCoeff (fun z ↦ ∑ i ∈ s, f i z) c R n =
+      ∑ i ∈ s, circleLaurentCoeff (f i) c R n := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp only [Finset.sum_empty, circleLaurentCoeff_zero]
+  | insert i s hi ih =>
+    have hs : ∀ j ∈ s, CircleIntegrable (f j) c R := fun j hj ↦ hf j (Finset.mem_insert_of_mem hj)
+    simp only [Finset.sum_insert hi]
+    rw [circleLaurentCoeff_add (hf i (Finset.mem_insert_self i s)) (CircleIntegrable.fun_sum s hs),
+      ih hs]
+
 /-- Extracting coefficients commutes with subtraction of functions integrable on the circle. -/
 theorem circleLaurentCoeff_sub {f g : ℂ → E} {c : ℂ} {R : ℝ}
     (hf : CircleIntegrable f c R) (hg : CircleIntegrable g c R) (n : ℤ) :

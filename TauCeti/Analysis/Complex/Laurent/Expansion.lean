@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Laurent.Series
-import Mathlib.Analysis.Normed.Algebra.Spectrum
+import Mathlib.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Contour.Cauchy.Circle
 import TauCeti.Topology.MetricSpace.EBall
 
@@ -49,7 +49,8 @@ from `TauCeti.Analysis.Complex.Laurent.Series`, this file proves:
 * `TauCeti.circleLaurentCoeff_eq_of_hasSum`: the coefficients of a power series on a disc are its
   Laurent coefficients on every circle inside, those of negative degree being zero.
 * `TauCeti.circleLaurentCoeff_inv_sub_of_lt_norm`: the Laurent coefficients of a simple pole
-  `(a - z)⁻¹` on a circle about `c` of radius `ρ` with `0 < ρ < ‖a - c‖`.
+  `(a - z)⁻¹` on a circle about `c` of radius `ρ` with `0 < ρ < ‖a - c‖`;
+  `TauCeti.circleLaurentCoeff_inv_sub_pow_of_lt_norm`: those of the pole `(a - z)^(-(k + 1))`.
 * `TauCeti.hasLaurentSeriesOnAnnulus_of_differentiable_off_countable`,
   `DifferentiableOn.hasLaurentSeriesOnAnnulus`,
   `DifferentiableOn.hasLaurentSeriesOnAnnulus_compl_singleton`, and
@@ -267,35 +268,33 @@ theorem circleLaurentCoeff_eq_of_hasSum {f : ℂ → E} {a : ℕ → E} {c : ℂ
     simp [hk']
   exact h.circleLaurentCoeff_eq hρ hρR n
 
+/-- The Laurent coefficients of the pole `z ↦ (a - z)^(-(k + 1))` on a circle about `c` of radius
+`ρ` with `0 < ρ < ‖a - c‖` (so `a` lies outside the disc) are those of its binomial expansion
+`∑_{n ≥ 0} C(n + k, k) (z - c) ^ n / (a - c) ^ (n + k + 1)`. -/
+theorem circleLaurentCoeff_inv_sub_pow_of_lt_norm {a c : ℂ} {ρ : ℝ} (hρ : 0 < ρ)
+    (hρa : ρ < ‖a - c‖) (k : ℕ) (n : ℤ) :
+    circleLaurentCoeff (fun z ↦ ((a - z) ^ (k + 1))⁻¹) c ρ n =
+      if 0 ≤ n then ((n.toNat + k).choose k : ℂ) * (a - c) ^ (-n - k - 1) else 0 := by
+  have hd : a - c ≠ 0 := norm_pos_iff.1 (hρ.trans hρa)
+  have hρa' : ENNReal.ofReal ρ < ‖a - c‖ₑ := by
+    rwa [← ofReal_norm, ENNReal.ofReal_lt_ofReal_iff (norm_pos_iff.2 hd)]
+  have h :=
+    ((Complex.one_div_sub_pow_hasFPowerSeriesOnBall_zero k hd).comp_sub c).hasLaurentSeriesOnAnnulus
+  simp only [zero_add, sub_sub_sub_cancel_right, one_div] at h
+  rw [h.circleLaurentCoeff_eq hρ hρa' n]
+  split_ifs with hn
+  · have hexp : -n - k - 1 = -((n.toNat + k + 1 : ℕ) : ℤ) := by omega
+    rw [hexp, zpow_neg, zpow_natCast, FormalMultilinearSeries.coeff_ofScalars,
+      Nat.add_comm k n.toNat, mul_comm]
+  · rfl
+
 /-- The Laurent coefficients of the simple pole `z ↦ (a - z)⁻¹` on a circle about `c` of radius
 `ρ` with `0 < ρ < ‖a - c‖` (so `a` lies outside the disc) are those of its geometric expansion
 `∑_{n ≥ 0} (z - c) ^ n / (a - c) ^ (n + 1)`. -/
 theorem circleLaurentCoeff_inv_sub_of_lt_norm {a c : ℂ} {ρ : ℝ} (hρ : 0 < ρ) (hρa : ρ < ‖a - c‖)
     (n : ℤ) :
     circleLaurentCoeff (fun z => (a - z)⁻¹) c ρ n = if 0 ≤ n then (a - c) ^ (-n - 1) else 0 := by
-  have hd : a - c ≠ 0 := norm_pos_iff.1 (hρ.trans hρa)
-  -- `(a - z)⁻¹ = (a - c)⁻¹ (1 - (z - c) (a - c)⁻¹)⁻¹` is a geometric series in `z - c`.
-  have hp := (((hasFPowerSeriesOnBall_inverse_one_sub_smul ℂ (a - c)⁻¹).comp_sub c).const_smul
-    (c := (a - c)⁻¹)).hasLaurentSeriesOnAnnulus
-  rw [zero_add, eNorm_inv hd, inv_inv] at hp
-  have hfun : EqOn ((a - c)⁻¹ • fun z => Ring.inverse (1 - (z - c) • (a - c)⁻¹))
-      (fun z => (a - z)⁻¹) (eball c ‖a - c‖ₑ \ closedBall c 0) := fun z _ ↦ by
-    simp only [Pi.smul_apply, smul_eq_mul]
-    rw [Ring.inverse_eq_inv', ← mul_inv]
-    congr 1
-    field_simp
-    ring
-  have hρa' : ENNReal.ofReal ρ < ‖a - c‖ₑ := by
-    rwa [← ofReal_norm, ENNReal.ofReal_lt_ofReal_iff (norm_pos_iff.2 hd)]
-  rw [(hp.congr hfun).circleLaurentCoeff_eq hρ hρa' n]
-  split_ifs with hn
-  · lift n to ℕ using hn
-    -- `hasFPowerSeriesOnBall_inverse_one_sub_smul` states its series as a bare lambda, which
-    -- `FormalMultilinearSeries.smul_apply` cannot match, so unfold `coeff`, the scalar action on
-    -- the series and `(n : ℤ).toNat = n` by definition.
-    change (a - c)⁻¹ • ContinuousMultilinearMap.mkPiRing ℂ (Fin n) ((a - c)⁻¹ ^ n) 1 = _
-    simp [ContinuousMultilinearMap.mkPiRing_apply, zpow_sub_one₀ hd, mul_comm]
-  · rfl
+  simpa using circleLaurentCoeff_inv_sub_pow_of_lt_norm hρ hρa 0 n
 
 /-- **Pointwise Laurent expansion on a closed annulus.** If `f` is continuous on the closed annulus
 `Metric.closedBall c R \ Metric.ball c r` and complex-differentiable outside a countable set in the

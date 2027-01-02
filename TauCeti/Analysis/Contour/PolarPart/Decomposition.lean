@@ -32,6 +32,8 @@ the principal value of `∮ f` reduces to the polar parts.
 
 ## Main results
 
+* `Contour.PolarPartDecomposition.continuousOn_polarPart` — the polar part at `s` is continuous
+  away from `s`.
 * `Contour.PolarPartDecomposition.sum_ite_coeff_eq_residue_mul` — a weight carried by the
   simple-pole coefficient alone sums to `Res_s f` times that weight; the last step of every
   term-by-term evaluation of a polar part.
@@ -98,6 +100,13 @@ structure PolarPartDecomposition (f : ℂ → ℂ) (S : Finset ℂ) (U : Set ℂ
 namespace PolarPartDecomposition
 
 variable {f : ℂ → ℂ} {S : Finset ℂ} {U : Set ℂ}
+
+/-- The polar part at `s` is continuous away from `s`. -/
+theorem continuousOn_polarPart (decomp : PolarPartDecomposition f S U) (s : S) :
+    ContinuousOn (decomp.polarPart s) {(s : ℂ)}ᶜ := by
+  refine ContinuousOn.congr ?_ fun z _ ↦ decomp.polarPart_eq s z
+  exact continuousOn_finsetSum _ fun k _ ↦ continuousOn_const.div (by fun_prop)
+    fun z hz ↦ pow_ne_zero _ (sub_ne_zero.2 hz)
 
 /-- **Only the simple-pole coefficient survives.** Summing the Laurent coefficients at `s` against
 a weight `c` carried by the simple-pole term alone leaves `Res_s f · c`, the empty polar part
