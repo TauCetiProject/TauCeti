@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Parabolic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.PointCentralizer
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
@@ -34,6 +35,8 @@ tested by `TauCeti.HopfIdeal.IsMaximalTorusIn` for the centralizer of `Γ` in `G
 
 * `TauCeti.HopfIdeal.isMaximalTorusCentralizedBy_iff_isMaximalTorus_map`: these are the maximal tori
   of the centralizer of `Γ`.
+* `TauCeti.HopfIdeal.IsMaximalTorusCentralizedBy.le_range_mapDomain_centralizer`: `Γ` lies in the
+  centralizer of such a torus.
 * `TauCeti.HopfIdeal.isMaximalTorusCentralizedBy_bot_iff`: for trivial `Γ` these are the maximal
   tori of `G`.
 * `TauCeti.HopfIdeal.isMaximalTorusCentralizedBy_map_conj_conjugate_iff`: invariance under
@@ -92,6 +95,13 @@ theorem torus (h : IsMaximalTorusCentralizedBy Γ I) :
 /-- A maximal torus among those centralized by `Γ` is centralized by `Γ`. -/
 theorem le_centralizerPoints (h : IsMaximalTorusCentralizedBy Γ I) : Γ ≤ I.centralizerPoints :=
   h.prop.2
+
+/-- If `S` is a maximal torus among those centralized by `Γ`, then `Γ` lies in `Z_G(S)(k)`. -/
+theorem le_range_mapDomain_centralizer (h : IsMaximalTorusCentralizedBy Γ I) :
+    Γ ≤ (mapDomain (A := k) (Bialgebra.Quotient.mkBialgHom (R := k) (centralizerHopfIdeal
+      (Bialgebra.Quotient.mkBialgHom (R := k) I.toIdeal)).toIdeal)).range := fun _ hg ↦
+  (mem_range_mapDomain_mkBialgHom_iff _).mpr <|
+    mem_centralizerPoints_iff_centralizerHopfIdeal_le_ker.mp (h.le_centralizerPoints hg)
 
 /-- A torus that is centralized by `Γ` and contains a maximal one is contained in it. -/
 theorem le_of_le (h : IsMaximalTorusCentralizedBy Γ I)

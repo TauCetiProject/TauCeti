@@ -108,15 +108,6 @@ theorem isStronglyReductive_iff {Γ : Subgroup (WithConv (H →ₐ[k] k))} :
         parabolicDefiningHopfIdeal l = ⊥ :=
   Iff.rfl
 
-/-- If `S` is a torus that is maximal among those centralized by `Γ`, then `Γ` lies in
-`Z_G(S)(k)`. -/
-private theorem le_range_mapDomain_centralizer {Γ : Subgroup (WithConv (H →ₐ[k] k))}
-    {I : HopfIdeal k H} (hI : HopfIdeal.IsMaximalTorusCentralizedBy Γ I) :
-    Γ ≤ (mapDomain (A := k) (Bialgebra.Quotient.mkBialgHom (R := k) (centralizerHopfIdeal
-      (Bialgebra.Quotient.mkBialgHom (R := k) I.toIdeal)).toIdeal)).range := fun _ hg ↦
-  (HopfIdeal.mem_range_mapDomain_mkBialgHom_iff _).mpr <|
-    HopfIdeal.mem_centralizerPoints_iff_centralizerHopfIdeal_le_ker.mp (hI.le_centralizerPoints hg)
-
 /-- **Strong reductivity through the cocharacters of `G`.** A subgroup `Γ` is strongly reductive
 exactly when, for each torus `S` of `G` that is maximal among the tori centralized by `Γ` and each
 cocharacter `l` of `G` with values in `Z_G(S)` and `Γ ≤ P(l)`, the subgroup `P(l)` contains
@@ -130,7 +121,7 @@ theorem isStronglyReductive_iff_forall_cocharacter {Γ : Subgroup (WithConv (H �
         parabolicDefiningHopfIdeal l ≤
           centralizerHopfIdeal (Bialgebra.Quotient.mkBialgHom (R := k) I.toIdeal) :=
   forall₂_congr fun _ hI ↦
-    forall_parabolicDefiningHopfIdeal_eq_bot_iff <| le_range_mapDomain_centralizer hI
+    forall_parabolicDefiningHopfIdeal_eq_bot_iff <| hI.le_range_mapDomain_centralizer
 
 /-- A conjugate of a strongly reductive subgroup is strongly reductive. -/
 theorem IsStronglyReductive.map_conj {Γ : Subgroup (WithConv (H →ₐ[k] k))}
@@ -209,7 +200,7 @@ theorem IsGCompletelyReducible.isStronglyReductive [IsSepClosed k]
   obtain ⟨r, ⟨i⟩⟩ := (splitTorusCommHopfAlgProperty_iff k _).mp (hI.torus.split k _)
   let e : (H ⧸ I.toIdeal) ≃ₐc[k] MonoidAlgebra k (SplitTorus.characterGroup (ULift.{u} (Fin r))) :=
     CommHopfAlgCat.ofIso ((ObjectProperty.ι _).mapIso i).symm
-  have hrange := le_range_mapDomain_centralizer hI
+  have hrange := hI.le_range_mapDomain_centralizer
   obtain ⟨p, hp, hpl⟩ := isGCompletelyReducible_iff.mp (h.comap_centralizer e hrange) l hl
   -- The conjugate of `l` by `p` is central in `Z_G(S)`, so its parabolic subgroup is `Z_G(S)`.
   rw [← parabolicDefiningHopfIdeal_conjCocharacter_of_mem_parabolic l hp]
