@@ -40,10 +40,16 @@ If there are finitely many darts and an old dart starts at the vertex of `inr tr
 are the inserted edges that have different faces on their two sides. Hence such a map corresponds to
 a map with one edge less, a dart `a` and a number `k` between `0` and the degree of the face of `a`.
 
+A map without darts has no corner to start from, and a loop at a new vertex takes the place of the
+chord. The map `TauCeti.CombinatorialMap.insertChordAt` has a dart or `none` as its argument and
+covers both cases, so that every edge of a finite connected map that lies between two different
+faces is obtained in this way.
+
 ## Main definitions
 
 * `TauCeti.CombinatorialMap.insertEdge`: the map after inserting an edge at two corners.
 * `TauCeti.CombinatorialMap.insertChord`: the map after cutting a face into two by a chord.
+* `TauCeti.CombinatorialMap.insertChordAt`: the chord at a root, or the loop if there is no root.
 
 ## Main statements
 
@@ -72,6 +78,13 @@ a map with one edge less, a dart `a` and a number `k` between `0` and the degree
   for finitely many darts, every map in which the new edge lies between two different faces, and in
   which an old dart starts at the vertex of `inr true`, comes from exactly one map, dart `a` and
   number `k` at most the degree of the face of `a`.
+* `TauCeti.CombinatorialMap.exists_sumCongr_eq_of_insertEdge_transport_eq`,
+  `TauCeti.CombinatorialMap.exists_sumCongr_eq_of_insertChord_transport_eq`,
+  `TauCeti.CombinatorialMap.exists_sumCongr_eq_of_insertChordAt_transport_eq`: an isomorphism that
+  preserves the new dart `inr true` comes from an isomorphism of the original maps.
+* `TauCeti.CombinatorialMap.IsConnected.exists_insertChordAt_eq`: for finitely many darts, a
+  connected map in which the new edge lies between two different faces is a chord inserted at the
+  root of a connected map, or a loop inserted into the map without darts.
 
 ## References
 
@@ -289,6 +302,30 @@ theorem exists_transport_eq_deleteEdge_insertEdge [Finite D] :
     simpa using (h (e.symm d)).1
   · ext d : 1
     simpa using (h (e.symm d)).2
+
+variable {M} in
+/-- **Isomorphisms between maps with an inserted edge.** An isomorphism that preserves the new dart
+`inr true` preserves both new darts, and it is an isomorphism of the maps without the new edge that
+carries the places of the two ends to each other. Here the place of `inr true` is not `inr false`,
+which would give the same map as the place `inr true`. -/
+theorem exists_sumCongr_eq_of_insertEdge_transport_eq {M' : CombinatorialMap D'}
+    {a b : D ⊕ Bool} {a' b' : D' ⊕ Bool} (ha : a ≠ inr false) (ha' : a' ≠ inr false)
+    {e : D ⊕ Bool ≃ D' ⊕ Bool} (he : e (inr true) = inr true)
+    (h : (M.insertEdge a b).transport e = M'.insertEdge a' b') :
+    ∃ f : D ≃ D', f.sumCongr (Equiv.refl Bool) = e ∧ M.transport f = M' ∧
+      a.map f id = a' ∧ b.map f id = b' := by
+  have he' : e (inr false) = inr false := by
+    simpa [he] using (transport_eq_iff.1 h (inr true)).2
+  have hpre : e ⁻¹' {inr true, inr false}ᶜ = {inr true, inr false}ᶜ := by
+    ext x
+    simp [← he, ← he']
+  obtain ⟨f, hf, -⟩ := ((isSubmapOn_transport_iff (M := M.insertEdge a b) (e := e ∘ inl) e).2
+    (by simpa [← comp_assoc, hpre] using M.isSubmapOn_insertEdge a b)).exists_equiv
+    (h ▸ M'.isSubmapOn_insertEdge a' b')
+  obtain rfl : f.sumCongr (Equiv.refl Bool) = e := by
+    ext (d | _ | _) : 1 <;> simp [he, he', hf]
+  rw [← insertEdge_transport, insertEdge_inj (by rcases a with _ | _ | _ <;> simp_all) ha'] at h
+  exact ⟨f, rfl, h⟩
 
 /-- The dart `inr true` inserted before an old dart `a` starts at the vertex of `a`. -/
 @[simp]
@@ -752,6 +789,19 @@ theorem insertChord_inj {M M' : CombinatorialMap D} {a a' : D} {k k' : ℕ}
   · exact (M.iterate_facePerm_eq_iterate_iff h₁ h₂).1 (inl_injective hb)
   · omega
 
+/-- An isomorphism between maps with a chord that preserves the new dart `inr true` is an
+isomorphism of the maps without the chord. It carries the dart `a` to the dart `a'`, and the
+parameters `k` and `k'` are equal, if they are at most the degrees of the faces. -/
+theorem exists_sumCongr_eq_of_insertChord_transport_eq {M : CombinatorialMap D}
+    {M' : CombinatorialMap D'} {a : D} {a' : D'} {k k' : ℕ} (hk : k ≤ M.faceDegree a)
+    (hk' : k' ≤ M'.faceDegree a') {e : D ⊕ Bool ≃ D' ⊕ Bool} (he : e (inr true) = inr true)
+    (h : (M.insertChord a k).transport e = M'.insertChord a' k') :
+    ∃ f : D ≃ D', f.sumCongr (Equiv.refl Bool) = e ∧ M.transport f = M' ∧ f a = a' ∧ k = k' := by
+  obtain ⟨f, rfl, -⟩ := exists_sumCongr_eq_of_insertEdge_transport_eq inl_ne_inr inl_ne_inr he
+    (by rwa [insertChord_def, insertChord_def] at h)
+  rw [← insertChord_transport, insertChord_inj (by simpa using hk) hk'] at h
+  exact ⟨f, rfl, h⟩
+
 /-- Let `D` be finite. If `inr true` and `inr false` form an edge that separates two different faces
 of `N`, and an old dart `inl d` starts at the vertex of `inr true`, then `N` is obtained from a map
 on `D` by inserting this edge as a chord. Here `k` is at most the degree of the face of `a`. Without
@@ -799,6 +849,174 @@ theorem exists_insertChord_eq [Finite D] {N : CombinatorialMap (D ⊕ Bool)}
       exact absurd hs hN
 
 end InsertChord
+
+/-! ### Insertion of a chord at a root -/
+
+section InsertChordAt
+
+variable [DecidableEq D] [DecidableEq D'] (a : Option D) (k : ℕ)
+
+/-- Insert an edge into the face of a root. For a root `r`, this is the chord `M.insertChord r k`,
+which starts at the corner of `r`. For `a = none`, it is a loop at a new vertex, for every `k`. This
+is meant for a map without darts. In a map with darts, the loop is a separate component. -/
+noncomputable def insertChordAt : CombinatorialMap (D ⊕ Bool) :=
+  a.elim (M.insertEdge (inr true) (inr true)) (M.insertChord · k)
+
+/-- At a root `r`, the inserted edge is a chord. -/
+@[simp]
+theorem insertChordAt_some (r : D) : M.insertChordAt (some r) k = M.insertChord r k := (rfl)
+
+/-- Without a root, the inserted edge is a loop at a new vertex. -/
+theorem insertChordAt_none :
+    M.insertChordAt none k = M.insertEdge (inr true) (inr true) := (rfl)
+
+/-- The old edges are kept. -/
+@[simp]
+theorem insertChordAt_α_inl (d : D) : (M.insertChordAt a k).α (inl d) = inl (M.α d) := by
+  cases a <;> simp [insertChordAt_none]
+
+/-- The two new darts form an edge. -/
+@[simp]
+theorem insertChordAt_α_inr (i : Bool) : (M.insertChordAt a k).α (inr i) = inr !i := by
+  cases a <;> simp [insertChordAt_none]
+
+/-- Inserting a chord at a root is compatible with renaming the darts. -/
+theorem insertChordAt_transport (e : D ≃ D') :
+    (M.transport e).insertChordAt (a.map e) k =
+      (M.insertChordAt a k).transport (e.sumCongr (Equiv.refl Bool)) := by
+  cases a
+  · simpa [insertChordAt_none] using M.insertEdge_transport (inr true) (inr true) e
+  · simpa using M.insertChord_transport e
+
+private theorem insertChordAt_none_σ_inr (i : Bool) :
+    (M.insertChordAt none k).σ (inr i) = inr !i := by
+  cases i <;> simp [insertChordAt_none, insertEdge_σ_inr_true, insertEdge_σ_inr_false]
+
+/-- The two new darts lie in different faces. -/
+@[simp]
+theorem faceOf_insertChordAt_inr_true_ne :
+    (M.insertChordAt a k).faceOf (inr true) ≠ (M.insertChordAt a k).faceOf (inr false) := by
+  cases a
+  · rw [Ne, faceOf_eq_faceOf_iff]
+    intro h
+    simpa using h.eq_of_left (by simp [IsFixedPt, insertChordAt_none_σ_inr])
+  · exact M.faceOf_insertChord_inr_true_ne _ k
+
+/-- The face of `inr true` consists of `inr true` and of the darts of the root face that are not cut
+off. Without a root, its degree is `1`. -/
+@[simp]
+theorem faceDegree_insertChordAt_inr_true :
+    (M.insertChordAt a k).faceDegree (inr true) = a.elim 0 M.faceDegree - k + 1 := by
+  cases a
+  · simp [faceDegree_def, minimalPeriod_eq_one_iff_isFixedPt, IsFixedPt, insertChordAt_none_σ_inr]
+  · simp
+
+/-- For finitely many darts, the face of `inr false` consists of `inr false` and of the `k` darts
+that are cut off, if `k` is at most the degree of the root face. Without a root, `k = 0`. -/
+theorem faceDegree_insertChordAt_inr_false [Finite D] (hk : k ≤ a.elim 0 M.faceDegree) :
+    (M.insertChordAt a k).faceDegree (inr false) = k + 1 := by
+  cases a with
+  | none =>
+    obtain rfl : k = 0 := by simpa using hk
+    simp [faceDegree_def, minimalPeriod_eq_one_iff_isFixedPt, IsFixedPt, insertChordAt_none_σ_inr]
+  | some r =>
+    exact M.faceDegree_insertChord_inr_false
+      (M.faceDegree_pos_iff.2 (M.facePerm.injective.mem_periodicPts r)).ne' hk
+
+/-- For finitely many darts, inserting a chord at a root adds one edge. -/
+@[simp]
+theorem edgeCount_insertChordAt [Finite D] :
+    (M.insertChordAt a k).edgeCount = M.edgeCount + 1 := by
+  cases a <;> simp [insertChordAt_none]
+
+variable {M a}
+
+/-- Inserting a chord at the root of a connected map gives a connected map, as does the loop
+inserted into the map without darts. -/
+theorem IsConnectedAt.insertChordAt (hM : M.IsConnectedAt a) :
+    (M.insertChordAt a k).IsConnected := by
+  rcases a with _ | r
+  · have := isConnectedAt_none_iff.1 hM
+    refine (isConnectedAt_some_iff (r := inr true)).1 (isConnectedAt_iff.2 fun x ↦ ⟨_, rfl, ?_⟩)
+    rcases x with d | _ | _
+    · exact isEmptyElim d
+    · simpa using (M.insertChordAt none k).componentOf_α (inr true)
+    · rfl
+  · simpa using isConnectedAt_some_iff.1 hM
+
+/-- For finitely many darts, inserting a chord at the root of a planar map gives a planar map, and
+conversely. The loop is planar. -/
+theorem isPlanar_insertChordAt_iff [Finite D] (hM : M.IsConnectedAt a) :
+    (M.insertChordAt a k).IsPlanar ↔ ∀ r ∈ a, M.IsPlanar := by
+  rcases a with _ | r
+  · have := isConnectedAt_none_iff.1 hM
+    have hχ := eulerChar_deleteEdge_add_two_of_σ_eq_α_of_σ_α_eq
+      (M := M.insertChordAt none k) (r := inr true)
+      (by simp [insertChordAt_none_σ_inr]) (by simp [insertChordAt_none_σ_inr])
+    have : IsEmpty ({inr true, (M.insertChordAt none k).α (inr true)}ᶜ : Set (D ⊕ Bool)) := by
+      rw [isEmpty_coe_sort, compl_empty_iff, eq_univ_iff_forall]
+      rintro (d | _ | _)
+      · exact isEmptyElim d
+      all_goals simp
+    simpa [isPlanar_iff, hM.insertChordAt k] using hχ.symm
+  · simp
+
+/-- An isomorphism between maps with a chord inserted at the root that preserves the new dart
+`inr true` is an isomorphism of the original maps that preserves the root, and the parameters `k`
+and `k'` are equal, if they are at most the degrees of the root faces. -/
+theorem exists_sumCongr_eq_of_insertChordAt_transport_eq {M' : CombinatorialMap D'}
+    {a' : Option D'} {k k' : ℕ} (hk : k ≤ a.elim 0 M.faceDegree)
+    (hk' : k' ≤ a'.elim 0 M'.faceDegree) {e : D ⊕ Bool ≃ D' ⊕ Bool}
+    (he : e (inr true) = inr true)
+    (h : (M.insertChordAt a k).transport e = M'.insertChordAt a' k') :
+    ∃ f : D ≃ D', f.sumCongr (Equiv.refl Bool) = e ∧ M.transport f = M' ∧ a.map f = a' ∧
+      k = k' := by
+  rcases a with _ | r <;> rcases a' with _ | r' <;>
+    simp only [insertChordAt_none, insertChordAt_some] at h
+  · obtain ⟨f, hf, hM, -, -⟩ := exists_sumCongr_eq_of_insertEdge_transport_eq
+      (by simp) (by simp) he h
+    exact ⟨f, hf, hM, rfl, by simp_all⟩
+  · rw [insertChord_def] at h
+    obtain ⟨f, -, -, ha, -⟩ := exists_sumCongr_eq_of_insertEdge_transport_eq
+      (by simp) (by simp) he h
+    simp at ha
+  · rw [insertChord_def] at h
+    obtain ⟨f, -, -, ha, -⟩ := exists_sumCongr_eq_of_insertEdge_transport_eq
+      (by simp) (by simp) he h
+    simp at ha
+  · obtain ⟨f, hf, hM, hr, hk⟩ := exists_sumCongr_eq_of_insertChord_transport_eq hk hk' he h
+    exact ⟨f, hf, hM, by simp [hr], hk⟩
+
+/-- Let `X` be a connected map on `D ⊕ Bool`, with `D` finite. If `inr true` and `inr false` form an
+edge that lies between two different faces, then this edge is a chord inserted at the root of a
+connected map, or a loop inserted into the map without darts. -/
+theorem IsConnected.exists_insertChordAt_eq [Finite D] {X : CombinatorialMap (D ⊕ Bool)}
+    (hX : X.IsConnected) (hα : X.α (inr true) = inr false)
+    (hf : X.faceOf (inr true) ≠ X.faceOf (inr false)) :
+    ∃ (M : CombinatorialMap D) (a : Option D) (k : ℕ), M.IsConnectedAt a ∧
+      k ≤ a.elim 0 M.faceDegree ∧ M.insertChordAt a k = X := by
+  rcases isEmpty_or_nonempty D with hD | ⟨⟨d⟩⟩
+  · obtain ⟨M, u, v, hu, rfl⟩ := exists_insertEdge_eq hα
+    obtain rfl : u = inr true := by
+      rcases u with d | _ | _
+      exacts [isEmptyElim d, absurd rfl hu, rfl]
+    refine ⟨M, none, 0, isConnectedAt_none_iff.2 hD, le_rfl, ?_⟩
+    rcases v with d | _ | _
+    · exact isEmptyElim d
+    · have h := faceOf_α_of_σ_eq (M.insertEdge (inr true) (inr false)) (d := inr true)
+        (by simp [insertEdge_σ_inr_true])
+      exact absurd (by simpa using h.symm) hf
+    · rfl
+  · have : Nonempty ({inr true, X.α (inr true)}ᶜ : Set (D ⊕ Bool)) := ⟨⟨inl d, by simp [hα]⟩⟩
+    obtain ⟨⟨x, hx⟩, hv⟩ := hX.exists_vertexOf_eq_of_faceOf_ne (r := inr true) (by rwa [hα])
+    obtain ⟨y, rfl⟩ : ∃ y, x = inl y := by
+      rcases x with y | _ | _
+      exacts [⟨y, rfl⟩, by simp [hα] at hx, by simp at hx]
+    obtain ⟨M, r, k, hk, rfl⟩ := exists_insertChord_eq hα hf ⟨y, hv⟩
+    exact ⟨M, some r, k, isConnectedAt_some_iff.2 ((M.isConnected_insertChord_iff r k).1 hX), hk,
+      rfl⟩
+
+end InsertChordAt
 
 end CombinatorialMap
 

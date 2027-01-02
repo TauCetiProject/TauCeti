@@ -49,13 +49,15 @@ example (M : CombinatorialMap (Fin 0)) :
 
 /-! ### The chords of the single edge -/
 
--- One step along the face separates the ends of the chord: the digon.
-example : ∃ e, (singleEdge.insertChord 0 1).transport e = digon := by
+/-- One step along the face separates the ends of the chord: the digon. The new dart `inr true`
+becomes the dart `2`. -/
+theorem exists_transport_insertChord_singleEdge_eq_digon :
+    ∃ e, (singleEdge.insertChord 0 1).transport e = digon ∧ e (inr true) = 2 := by
   have h : singleEdge.insertChord 0 1 = singleEdge.insertEdge (inl 0) (inl 1) := by
     simp [insertChord_def, faceDegree_singleEdge, facePerm_singleEdge]
   let e : Fin 2 ⊕ Bool ≃ Fin 4 :=
     ((Equiv.refl _).sumCongr (boolNot.trans finTwoEquiv.symm)).trans finSumFinEquiv
-  refine ⟨e, h ▸ CombinatorialMap.ext (Equiv.ext fun d ↦ ?_) (Equiv.ext fun d ↦ ?_)⟩ <;>
+  refine ⟨e, h ▸ CombinatorialMap.ext (Equiv.ext fun d ↦ ?_) (Equiv.ext fun d ↦ ?_), by decide⟩ <;>
     obtain ⟨d, rfl⟩ := e.surjective d
   · rw [transport_σ, insertEdge_σ]
     revert d
