@@ -62,6 +62,9 @@ identities turn a norm into an average of scalar moduli.
 * `TauCeti.Probability.measureReal_stdGaussian_setOf_inner_lt`,
   `TauCeti.Probability.measureReal_stdGaussian_setOf_inner_le`: for a unit vector `ν`, the open
   and the closed half-spaces `{x | ⟪x, ν⟫ < s}` and `{x | ⟪x, ν⟫ ≤ s}` have measure `Φ(s)`.
+* `TauCeti.Probability.measureReal_stdGaussian_setOf_lt_inner`,
+  `TauCeti.Probability.measureReal_stdGaussian_setOf_le_inner`: the complementary half-spaces
+  `{x | s < ⟪x, ν⟫}` and `{x | s ≤ ⟪x, ν⟫}` have measure `1 - Φ(s)`.
 * `TauCeti.Probability.measureReal_stdGaussian_setOf_inner_add_smul_le`: for `σ ≠ 0`, the
   shifted and scaled half-space `{z | ⟪x + σ • z, ν⟫ ≤ s}` has measure `Φ ((s - ⟪x, ν⟫) / |σ|)`.
 
@@ -257,6 +260,22 @@ theorem measureReal_stdGaussian_setOf_inner_lt {ν : E} (hν : ‖ν‖ = 1) (s 
     ← map_measureReal_apply (by fun_prop) measurableSet_Iio,
     map_inner_stdGaussian_of_norm_eq_one hν, cdf_eq_real]
   exact measureReal_congr Iio_ae_eq_Iic
+
+/-- **Gaussian measure of an open upper half-space.** For a unit vector `ν` and a real `s`, the
+standard Gaussian measure of `{x | s < ⟪x, ν⟫}` is `1 - Φ(s)`. -/
+theorem measureReal_stdGaussian_setOf_lt_inner {ν : E} (hν : ‖ν‖ = 1) (s : ℝ) :
+    (stdGaussian E).real {x | s < ⟪x, ν⟫} = 1 - cdf (gaussianReal 0 1) s := by
+  rw [show {x : E | s < ⟪x, ν⟫} = {x | ⟪x, ν⟫ ≤ s}ᶜ by ext; simp,
+    measureReal_compl (measurableSet_le (by fun_prop) (by fun_prop)), probReal_univ,
+    measureReal_stdGaussian_setOf_inner_le hν]
+
+/-- **Gaussian measure of a closed upper half-space.** For a unit vector `ν` and a real `s`, the
+standard Gaussian measure of `{x | s ≤ ⟪x, ν⟫}` is `1 - Φ(s)`. -/
+theorem measureReal_stdGaussian_setOf_le_inner {ν : E} (hν : ‖ν‖ = 1) (s : ℝ) :
+    (stdGaussian E).real {x | s ≤ ⟪x, ν⟫} = 1 - cdf (gaussianReal 0 1) s := by
+  rw [show {x : E | s ≤ ⟪x, ν⟫} = {x | ⟪x, ν⟫ < s}ᶜ by ext; simp,
+    measureReal_compl (measurableSet_lt (by fun_prop) (by fun_prop)), probReal_univ,
+    measureReal_stdGaussian_setOf_inner_lt hν]
 
 /-- **Gaussian measure of a shifted and scaled closed half-space.** For a unit vector `ν`, a real
 `s`, `σ ≠ 0` and `x : E`, the point `x + σ • z` lies in the closed half-space `{y | ⟪y, ν⟫ ≤ s}`

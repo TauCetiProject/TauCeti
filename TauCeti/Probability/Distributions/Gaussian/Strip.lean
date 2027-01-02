@@ -14,7 +14,8 @@ import TauCeti.Probability.Distributions.Gaussian.Symmetry
 /-!
 # Gaussian measure and the centered inradius
 
-A centered strip of half-width `w ≥ 0` has standard Gaussian measure `2 Φ(w) - 1`.
+A centered strip of half-width `w ≥ 0` has standard Gaussian measure `2 Φ(w) - 1`, and its
+complement has measure `2 - 2 Φ(w)`.
 Its Gaussian outer Minkowski content is twice the standard normal density at `w`.
 For a nonzero functional `f`, the dilate by `t ≥ 0` of the strip `|f x| ≤ 1` has the measure of
 a centered strip of half-width `t / ‖f‖`.
@@ -55,6 +56,16 @@ theorem measureReal_stdGaussian_setOf_abs_inner_le {ν : E} (hν : ‖ν‖ = 1)
     map_measureReal_apply (by fun_prop)
       (measurableSet_Iic.preimage continuous_abs.measurable)]
   simp only [← Iic_def, preimage_ofPred_eq]
+
+/-- Outside a centered strip with unit normal and nonnegative half-width `M`, the standard
+Gaussian mass is `2 - 2 Φ(M)`. -/
+theorem measureReal_stdGaussian_setOf_lt_abs_inner {ν : E} (hν : ‖ν‖ = 1) {M : ℝ}
+    (hM : 0 ≤ M) :
+    (stdGaussian E).real {x | M < |⟪x, ν⟫|} = 2 - 2 * cdf (gaussianReal 0 1) M := by
+  rw [show {x : E | M < |⟪x, ν⟫|} = {x | |⟪x, ν⟫| ≤ M}ᶜ by ext; simp,
+    measureReal_compl (measurableSet_le (by fun_prop) (by fun_prop)), probReal_univ,
+    measureReal_stdGaussian_setOf_abs_inner_le hν hM]
+  ring
 
 /-- Gaussian mass of a nonnegative dilate of the strip cut out by a nonzero functional.
 For positive `t` its half-width is `t / ‖f‖`. At zero the dilate has measure zero. -/
