@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Homogeneous
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Distribution.SchwartzSpace.Dyadic.HomogeneousPartition
 import TauCeti.Analysis.Distribution.SchwartzSpace.Dyadic.Symbol
-import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
