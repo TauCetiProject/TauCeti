@@ -392,6 +392,17 @@ theorem slice_onSlices (T : Module.End ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯)
   ext x
   rw [slice_apply, onSlices_apply]
 
+/-- A real polynomial in an operator applied slicewise acts on each slice as the polynomial in the
+operator. -/
+@[simp]
+theorem slice_aeval_onSlices (T : Module.End ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) (q : Polynomial ℝ)
+    (f : adelicSmoothFunctions I G D) (t : D) :
+    slice I G t (Polynomial.aeval (onSlices I G D T) q f) =
+      Polynomial.aeval T q (slice I G t f) := by
+  have h : Polynomial.aeval (onSlices I G D T) q = onSlices I G D (Polynomial.aeval T q) :=
+    Polynomial.aeval_algHom_apply ((onSlices I G D).restrictScalars ℝ) T q
+  rw [h, slice_onSlices]
+
 /-- Applying a fixed operator to every slice preserves even a prescribed level. -/
 theorem onSlices_mem_level (T : Module.End ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯)
     {f : adelicSmoothFunctions I G D} {J : Subgroup D} (hf : f.val ∈ level I G J) :

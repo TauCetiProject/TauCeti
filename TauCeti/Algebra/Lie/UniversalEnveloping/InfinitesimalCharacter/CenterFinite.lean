@@ -25,10 +25,12 @@ under the centre together span a finitely generated submodule. Negation preserve
 over every base ring. Over a Noetherian ring it is also stable under sums and differences and
 defines a Lie submodule, and a single ideal kills finitely many such vectors. The condition can then
 be tested on the images under finitely many homomorphisms that have no common kernel on the orbit of
-the vector under the centre. A linear map that intertwines the actions of two Lie algebras along an
-isomorphism preserves the condition (`IsCenterFinite.map_of_map_lie`). Over a Noetherian ring so
-does one that intertwines them along a surjection onto the Lie algebra of the source
-(`IsCenterFinite.map_of_surjective_of_map_lie`), as for the inflation from a quotient.
+the vector under the centre. On the vectors killed by one ideal of finite codimension, every element
+of the centre satisfies a monic polynomial equation
+(`exists_monic_forall_aeval_centralAction_eq_zero`). A linear map that intertwines the actions of
+two Lie algebras along an isomorphism preserves the condition (`IsCenterFinite.map_of_map_lie`).
+Over a Noetherian ring so does one that intertwines them along a surjection onto the Lie algebra of
+the source (`IsCenterFinite.map_of_surjective_of_map_lie`), as for the inflation from a quotient.
 
 For automorphic forms this is a condition on one function at a time. The ideal
 may depend on the function. The result on intertwining the centre allows the
@@ -355,5 +357,24 @@ theorem exists_ideal_forall_mem_span_centralAction_eq_zero [IsNoetherianRing R] 
     exact (Submodule.cofg_restrictScalars_iff_finite_quotient R (I ⊓ J)).1 <|
       ((Submodule.cofg_restrictScalars_iff_finite_quotient R I).2 hI).inf
         ((Submodule.cofg_restrictScalars_iff_finite_quotient R J).2 hJ)
+
+/-- **A central element satisfies a monic equation on the vectors killed by a cofinite ideal.** Let
+`I` be an ideal of the enveloping centre with quotient finite over `R`, and let `R` be finite over a
+subring `k`, for instance `ℂ` over `ℝ`. For every `z` in the centre there is a monic polynomial over
+`k` whose value at the action of `z` is zero on all vectors killed by `I`. -/
+theorem exists_monic_forall_aeval_centralAction_eq_zero (k : Type*) [CommRing k] [Algebra k R]
+    [Module.Finite k R] [Module k M] [IsScalarTower k R M] {I : Ideal Z}
+    (hI : Module.Finite R (Z ⧸ I)) (z : Z) :
+    ∃ q : Polynomial k, q.Monic ∧ ∀ m : M, (∀ w ∈ I, centralAction R L M w m = 0) →
+      Polynomial.aeval (centralAction R L M z) q m = 0 := by
+  let : Algebra k Z := .compHom _ (algebraMap k R)
+  have : IsScalarTower k R Z := .of_algebraMap_eq fun _ ↦ rfl
+  have : Module.Finite k (Z ⧸ I) := .trans R _
+  obtain ⟨q, hq, hqz⟩ := I.exists_monic_aeval_mem (R := k) z
+  refine ⟨q, hq, fun m hm ↦ ?_⟩
+  have h : Polynomial.aeval (centralAction R L M z) q =
+      centralAction R L M (Polynomial.aeval z q) :=
+    Polynomial.aeval_algHom_apply ((centralAction R L M).restrictScalars k) z q
+  rw [h, hm _ hqz]
 
 end TauCeti.UniversalEnvelopingAlgebra

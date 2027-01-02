@@ -14,6 +14,7 @@ public import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
 public import Mathlib.Geometry.Manifold.Algebra.LeftInvariantDerivation
 import TauCeti.Geometry.Lie.InvariantVectorField.Basic
 import TauCeti.Geometry.Lie.Tangent.LieEquiv
+import TauCeti.LinearAlgebra.End.Aeval
 
 /-!
 # The left-invariant Laplacian of a definite form on the Lie algebra
@@ -28,6 +29,8 @@ at a covector `ξ ≠ 0` is `Q(v, v) ≠ 0`, where `ξ` is `Z ↦ Q(v, Z)` for `
 
 * `TauCeti.exists_elliptic_leftInvariant_complexifyLinearMap_eq_sum`: the operator `Δ`, with its
   ellipticity, its left invariance and its action on complex-valued functions.
+* `TauCeti.exists_elliptic_leftInvariant_complexifyLinearMap_eq_aeval`: the same for `q(Δ)`, where
+  `q` is a monic real polynomial.
 
 ## References
 
@@ -36,7 +39,7 @@ at a covector `ξ ≠ 0` is `Q(v, v) ≠ 0`, where `ξ` is `Z ↦ Q(v, Z)` for `
 
 public section
 
-open Function Module
+open Function Module Polynomial
 
 open scoped ContDiff LieGroup Manifold
 
@@ -103,5 +106,33 @@ theorem exists_elliptic_leftInvariant_complexifyLinearMap_eq_sum
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [ContMDiffMap.complexifyLinearMap_comp, LinearMap.comp_apply,
       Derivation.coe_complexify, Derivation.coe_complexify]
+
+/-- **Monic polynomials in the left-invariant Laplacian are elliptic.** For a basis `b` of the Lie
+algebra, its dual basis `b'` under an anisotropic form `Q` and a monic real polynomial `q`, there is
+a left-invariant differential operator `P` whose principal symbol vanishes at no nonzero covector
+and which acts on complex-valued functions as `q(∑ᵢ bᵢ b'ᵢ)`. -/
+theorem exists_elliptic_leftInvariant_complexifyLinearMap_eq_aeval
+    (hani : Q.toQuadraticMap.Anisotropic) {q : ℝ[X]} (hq : q.Monic) :
+    ∃ (m : ℕ) (P : differentialOperators ℝ C^∞⟮I, G; ℝ⟯ C^∞⟮I, G; ℝ⟯ C^∞⟮I, G; ℝ⟯ m),
+      (∀ (x : G) (ξ : TangentSpace I x →L[ℝ] ℝ), ξ ≠ 0 →
+        smoothPrincipalSymbol I BoundarylessManifold.isInteriorPoint P ξ ≠ 0) ∧
+      (∀ g : G, ∀ u : C^∞⟮I, G; ℝ⟯, P.val (u.comp (𝑳 I g)) = (P.val u).comp (𝑳 I g)) ∧
+      ContMDiffMap.complexifyLinearMap P.val =
+        aeval (∑ i, (Derivation.complexify (b i).toDerivation).toLinearMap ∘ₗ
+          (Derivation.complexify
+            (Q.dualBasis (Q.nondegenerate_of_anisotropic hani) b i).toDerivation).toLinearMap :
+          Module.End ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) q := by
+  obtain ⟨Δ, hΔ, hΔL, hΔb⟩ := exists_elliptic_leftInvariant_complexifyLinearMap_eq_sum b hani
+  refine ⟨_, ⟨_, aeval_mem_differentialOperators Δ.property (le_refl q.natDegree)⟩, fun x ξ hξ ↦ ?_,
+    fun g u ↦ ?_, ?_⟩
+  · rw [smoothPrincipalSymbol_aeval _ two_ne_zero _ le_rfl, hq.coeff_natDegree, one_mul]
+    exact pow_ne_zero _ (hΔ x ξ hξ)
+  · simpa using congr($(Module.End.aeval_comp_of_comp_eq
+      (f := (ContMDiffMap.compRightAlgHom ℝ ℝ (𝑳 I g)).toLinearMap) (g := Δ.val) (g₂ := Δ.val)
+      (LinearMap.ext fun u ↦ by simpa using hΔL g u) q) u)
+  · rw [ContMDiffMap.complexifyLinearMap_aeval]
+    congr 2
+    refine LinearMap.ext fun u ↦ ?_
+    simpa only [LinearMap.sum_apply, LinearMap.comp_apply, Derivation.coeFn_coe] using hΔb u
 
 end TauCeti

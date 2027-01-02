@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Index
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.Topology.Algebra.Group.Connected
 public import TauCeti.Topology.ConnectedComponents
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.SigmaCompact
 
 /-!
 # Open subgroups of groups with finitely many connected components
@@ -17,6 +18,9 @@ In a space with finitely many connected components every component is open, alth
 not be locally connected. For a topological group `G` with finitely many components this makes the
 identity component the smallest open subgroup. Every open subgroup has finite index, and has
 finitely many components itself.
+
+A locally connected group has finitely many components as soon as its quotient by some connected
+subgroup is compact. A locally compact group with at most countably many components is σ-compact.
 
 ## Main declarations
 
@@ -28,8 +32,12 @@ finitely many components itself.
   component of a subgroup under a continuous homomorphism from a group with finitely many components
   has finite index.
 * `OpenSubgroup.instFiniteConnectedComponents`: open subgroups have finitely many components.
+* `Subgroup.finite_quotient_connectedComponentOfOne_of_isPreconnected`: finiteness of the component
+  group from a compact quotient by a connected subgroup.
+* `IsTopologicalGroup.sigmaCompactSpace_of_countable_quotient_connectedComponentOfOne`: a locally
+  compact group with countably many components is σ-compact.
 
-Each has an additive version for `OpenAddSubgroup`, such as
+All but the last have an additive version, such as
 `OpenAddSubgroup.connectedComponentOfZero`.
 -/
 
@@ -133,3 +141,44 @@ instance instFiniteConnectedComponents (U : OpenSubgroup G) :
   U.isClopen.finite_connectedComponents
 
 end OpenSubgroup
+
+section Quotient
+
+open Set
+
+variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+
+/-- If the quotient of a locally connected topological group by a preconnected subgroup is compact,
+then the group has finitely many connected components. -/
+@[to_additive /-- If the quotient of a locally connected topological additive group by a
+preconnected subgroup is compact, then the group has finitely many connected components. -/]
+theorem Subgroup.finite_quotient_connectedComponentOfOne_of_isPreconnected [LocallyConnectedSpace G]
+    {A : Subgroup G} (hA : IsPreconnected (A : Set G)) [CompactSpace (G ⧸ A)] :
+    Finite (G ⧸ Subgroup.connectedComponentOfOne G) := by
+  have hA' : A ≤ Subgroup.connectedComponentOfOne G := hA.subset_connectedComponent A.one_mem
+  have hc : Continuous (Subgroup.quotientMapOfLE hA') :=
+    continuous_quot_lift _ QuotientGroup.continuous_mk
+  have hs : Function.Surjective (Subgroup.quotientMapOfLE hA') := fun q ↦ by
+    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
+    exact ⟨g, rfl⟩
+  have := hs.compactSpace hc
+  exact finite_of_compact_of_discrete
+
+/-- A locally compact group with countably many connected components is σ-compact. -/
+theorem IsTopologicalGroup.sigmaCompactSpace_of_countable_quotient_connectedComponentOfOne
+    [WeaklyLocallyCompactSpace G] [Countable (G ⧸ Subgroup.connectedComponentOfOne G)] :
+    SigmaCompactSpace G := by
+  have : PreconnectedSpace (Subgroup.connectedComponentOfOne G) :=
+    isPreconnected_iff_preconnectedSpace.1 isPreconnected_connectedComponent
+  have := sigmaCompactSpace_of_preconnectedSpace (G := Subgroup.connectedComponentOfOne G)
+  have h : IsSigmaCompact (Subgroup.connectedComponentOfOne G : Set G) :=
+    isSigmaCompact_iff_sigmaCompactSpace.2 this
+  rw [← isSigmaCompact_univ_iff]
+  have hU : ⋃ q : G ⧸ Subgroup.connectedComponentOfOne G,
+      (q.out * ·) '' (Subgroup.connectedComponentOfOne G : Set G) = univ := by
+    refine eq_univ_of_forall fun g ↦ mem_iUnion.2 ⟨g, _, ?_, mul_inv_cancel_left _ g⟩
+    exact QuotientGroup.eq.1 (Quotient.out_eq' _)
+  rw [← hU]
+  exact isSigmaCompact_iUnion _ fun q ↦ h.image (continuous_const_mul _)
+
+end Quotient

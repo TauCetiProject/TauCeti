@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.RealReductive.InvariantForm
+public import TauCeti.Geometry.Lie.TestFunction.Basic
 public import TauCeti.RepresentationTheory.Automorphic.CuspForm
 public import TauCeti.RepresentationTheory.Automorphic.KFinite
 public import TauCeti.RepresentationTheory.Automorphic.SmoothForm.Basic
@@ -34,6 +35,8 @@ translation.
 
 ## Main results
 
+* `TauCeti.adelicSmoothFunctions.mem_uniformGrowth_of_integral_mul_eq`: a function which is
+  `O(H ^ N)` and is reproduced by a test function has all derivatives `O(H ^ N)`.
 * `TauCeti.adelicSmoothFunctions.mem_uniformGrowth_of_isBigO`: a function which is finite under `K`
   and the centre of the enveloping algebra and is `O(H ^ N)` has all derivatives `O(H ^ N)`.
 * `TauCeti.adelicSmoothFunctions.isAutomorphicForm_iff_isGFinite`: a smooth automorphic form is an
@@ -112,6 +115,35 @@ section Growth
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance 100] LieRing.ofAssociativeRing
 
+omit [ContinuousConstSMul (ConjAct D) D] in
+/-- **A function reproduced by a test function inherits its growth estimate to all derivatives.** If
+`∫ α(y) f(x y, t) dμ(y) = f(x, t)` for a test function `α` on `G` and `f = O(H ^ N)`, then all
+derivatives of `f` are `O(H ^ N)`. Here `N` is any real number. -/
+theorem mem_uniformGrowth_of_integral_mul_eq [MeasurableSpace G] [BorelSpace G]
+    {μ : Measure G} [IsLocallyFiniteMeasure μ] [μ.IsMulLeftInvariant]
+    {α : LieTestFunction I G} (hα : ∀ x t, ∫ y, α y * f.val (x * y, t) ∂μ = f.val (x, t)) {N : ℝ}
+    (hf : f.val =O[⊤] fun x ↦ H x ^ N) : f ∈ uniformGrowth I H N := by
+  have := topologicalGroup_of_lieGroup (G := G) I ∞
+  refine (mem_uniformGrowth_iff_exists_norm_le H.nonneg).2 fun u ↦ ?_
+  obtain ⟨β, hβ⟩ := exists_lieTestFunction_forall_representation_eq_integral (D := D) μ u α
+  replace hβ := hβ f f fun x t ↦ (hα x t).symm
+  obtain ⟨A, hA, hfA⟩ := hf.exists_nonneg
+  replace hfA x : ‖f.val x‖ ≤ A * H x ^ N := by
+    simpa only [Real.norm_of_nonneg (Real.rpow_nonneg (H.nonneg x) N)] using
+      isBigOWith_top.1 hfA x
+  obtain ⟨B, m, -, hmul⟩ := H.exists_mul_rpow_le N
+  have hint : Integrable (fun y ↦ ‖β y‖ * H (y, 1) ^ m) μ :=
+    (by fun_prop : Continuous fun y ↦ ‖β y‖ * H (y, 1) ^ m).integrable_of_hasCompactSupport
+      β.hasCompactSupport.norm.mul_right
+  refine ⟨A * B * ∫ y, ‖β y‖ * H (y, 1) ^ m ∂μ, fun ⟨x, t⟩ ↦ ?_⟩
+  rw [hβ, mul_right_comm, ← integral_const_mul]
+  refine norm_integral_le_of_norm_le (hint.const_mul _) (.of_forall fun y ↦ ?_)
+  calc ‖β y * f.val (x * y, t)‖ ≤ ‖β y‖ * (A * (B * (H (x, t) ^ N * H (y, 1) ^ m))) := by
+        rw [norm_mul]
+        gcongr
+        exact (hfA _).trans (mul_le_mul_of_nonneg_left (by simpa using hmul (x, t) (y, 1)) hA)
+    _ = A * B * H (x, t) ^ N * (‖β y‖ * H (y, 1) ^ m) := by ring
+
 /-- **The growth estimate of a function finite under `K` and the centre holds for all its
 derivatives**, with the same exponent. Here `N` is any real number, and `f` need not be invariant
 under a discrete subgroup. -/
@@ -120,29 +152,11 @@ theorem mem_uniformGrowth_of_isBigO {N : ℝ}
       ((MonoidHom.inl G D).comp C.fixedSubgroup.subtype)) f)
     (hfZ : IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) f)
     (hf : f.val =O[⊤] fun x ↦ H x ^ N) : f ∈ uniformGrowth I H N := by
-  have := I.t2Space_of_lieGroup (G := G) ∞
   have := topologicalGroup_of_lieGroup (G := G) I ∞
   have := Manifold.locallyCompact_of_finiteDimensional (M := G) I
   borelize G
-  refine (mem_uniformGrowth_iff_exists_norm_le H.nonneg).2 fun u ↦ ?_
-  obtain ⟨β, hβ⟩ := exists_lieTestFunction_forall_representation_eq_integral_of_isCenterFinite C
-    Measure.haar hfK hfZ u
-  obtain ⟨A, hA, hfA⟩ := hf.exists_nonneg
-  replace hfA x : ‖f.val x‖ ≤ A * H x ^ N := by
-    simpa only [Real.norm_of_nonneg (Real.rpow_nonneg (H.nonneg x) N)] using
-      isBigOWith_top.1 hfA x
-  obtain ⟨B, m, -, hmul⟩ := H.exists_mul_rpow_le N
-  have hint : Integrable (fun y ↦ ‖β y‖ * H (y, 1) ^ m) (Measure.haar (G := G)) :=
-    (by fun_prop : Continuous fun y ↦ ‖β y‖ * H (y, 1) ^ m).integrable_of_hasCompactSupport
-      β.hasCompactSupport.norm.mul_right
-  refine ⟨A * B * ∫ y, ‖β y‖ * H (y, 1) ^ m ∂Measure.haar, fun ⟨x, t⟩ ↦ ?_⟩
-  rw [hβ, mul_right_comm, ← integral_const_mul]
-  refine norm_integral_le_of_norm_le (hint.const_mul _) (.of_forall fun y ↦ ?_)
-  calc ‖β y * f.val (x * y, t)‖ ≤ ‖β y‖ * (A * (B * (H (x, t) ^ N * H (y, 1) ^ m))) := by
-        rw [norm_mul]
-        gcongr
-        exact (hfA _).trans (mul_le_mul_of_nonneg_left (by simpa using hmul (x, t) (y, 1)) hA)
-    _ = A * B * H (x, t) ^ N * (‖β y‖ * H (y, 1) ^ m) := by ring
+  obtain ⟨α, -, hα⟩ := exists_lieTestFunction_forall_integral_mul_eq C Measure.haar hfK hfZ
+  exact mem_uniformGrowth_of_integral_mul_eq hα hf
 
 /-- **The automorphic forms are the `K`-finite smooth automorphic forms.** In particular all
 derivatives of an automorphic form are bounded by multiples of one power of the height. -/

@@ -167,28 +167,21 @@ theorem exists_elliptic_forall_complexifyLinearMap_slice_eq_zero [T2Space G]
     finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
   let b := Module.finBasis ℝ (LeftInvariantDerivation I G)
   obtain ⟨V, _, hfV, hV⟩ := exists_finiteDimensional_forall_sum_derivedAction_mem C b hfK hfZ
-  obtain ⟨Δ, hΔ, hΔL, hΔV⟩ := exists_elliptic_leftInvariant_complexifyLinearMap_eq_sum b
-    C.posDef_innerForm.anisotropic
-  let T := onSlices I G D (ContMDiffMap.complexifyLinearMap Δ.val)
-  have hT : ∀ v ∈ V, T v ∈ V := fun v hv ↦ by
+  let Δ : Module.End ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ :=
+    ∑ i, (Derivation.complexify (b i).toDerivation).toLinearMap ∘ₗ (Derivation.complexify
+      (C.innerForm.dualBasis C.nondegenerate_innerForm b i).toDerivation).toLinearMap
+  have hT : ∀ v ∈ V, onSlices I G D Δ v ∈ V := fun v hv ↦ by
     convert hV v hv using 1
     refine adelicSmoothFunctions.ext fun t ↦ ?_
-    simp only [T, slice_onSlices, hΔV, map_sum, slice_derivedAction,
-      Lie.complexLeftInvariantDerivation_one_tmul,
+    simp only [Δ, slice_onSlices, LinearMap.sum_apply, LinearMap.comp_apply, Derivation.coeFn_coe,
+      map_sum, slice_derivedAction, Lie.complexLeftInvariantDerivation_one_tmul,
       ← leftInvariantDerivationLieEquivGroupLieAlgebra_symm_apply
         BoundarylessManifold.isInteriorPoint, LieEquiv.symm_apply_apply]
   obtain ⟨q, hq, hqV⟩ := Module.End.exists_monic_forall_aeval_apply_eq_zero (k := ℝ) hT
-  refine ⟨_, ⟨_, aeval_mem_differentialOperators Δ.property (le_refl q.natDegree)⟩, fun x ξ hξ ↦ ?_,
-    fun g u ↦ ?_, fun k hk t ↦ ?_⟩
-  · rw [smoothPrincipalSymbol_aeval _ two_ne_zero _ le_rfl, hq.coeff_natDegree, one_mul]
-    exact pow_ne_zero _ (hΔ x ξ hξ)
-  · simpa using congr($(Module.End.aeval_comp_of_comp_eq
-      (f := (ContMDiffMap.compRightAlgHom ℝ ℝ (𝑳 I g)).toLinearMap) (g := Δ.val) (g₂ := Δ.val)
-      (LinearMap.ext fun u ↦ by simpa using hΔL g u) q) u)
-  · rw [ContMDiffMap.complexifyLinearMap_aeval]
-    have h : aeval T q = onSlices I G D (aeval (ContMDiffMap.complexifyLinearMap Δ.val) q) :=
-      aeval_algHom_apply ((onSlices I G D).restrictScalars ℝ) _ q
-    rw [← slice_onSlices, ← h, hqV _ (hfV k hk), map_zero]
+  obtain ⟨m, P, hP, hPL, hPq⟩ := exists_elliptic_leftInvariant_complexifyLinearMap_eq_aeval b
+    C.posDef_innerForm.anisotropic hq
+  refine ⟨m, P, hP, hPL, fun k hk t ↦ ?_⟩
+  rw [hPq, ← slice_aeval_onSlices, hqV _ (hfV k hk), map_zero]
 
 /-- **Harish-Chandra's theorem on functions finite under `K` and the centre, without control of the
 support.** For a left Haar measure `μ` on `G` there is a test function `α` on `G`, invariant under

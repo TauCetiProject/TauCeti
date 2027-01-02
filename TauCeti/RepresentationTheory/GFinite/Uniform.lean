@@ -143,6 +143,12 @@ theorem IsUniformlyGFiniteOn.of_finiteDimensional [FiniteDimensional k V] :
     ρ.IsUniformlyGFiniteOn P :=
   isUniformlyGFiniteOn_iff.2 inferInstance
 
+/-- A finite-dimensional subspace that is stable under `G` is uniformly `G`-finite. -/
+theorem IsUniformlyGFiniteOn.of_forall_apply_mem [FiniteDimensional k P]
+    (h : ∀ g, ∀ v ∈ P, ρ g v ∈ P) : ρ.IsUniformlyGFiniteOn P :=
+  .of_forall_domRestrict_mem (S := LinearMap.range (P.subtype.compRight k (M := P)))
+    fun g ↦ ⟨(ρ g).restrict (h g), rfl⟩
+
 /-- Let `Φ` be a linear family of operators on `V`, indexed by a vector space `M`, that vanish on
 the subspace `P` for indices in a subspace `N` of finite codimension. If every `ρ g` agrees on `P`
 with a member of the family, then `P` is uniformly `G`-finite. -/

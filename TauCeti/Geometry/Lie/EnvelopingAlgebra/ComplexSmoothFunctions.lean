@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.CenterFinite
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Module
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Complexification
+public import TauCeti.Geometry.Lie.EnvelopingAlgebra.Center
 public import TauCeti.Geometry.Lie.Tangent.ComplexDerivation
 public import TauCeti.Geometry.Manifold.GroupAction.SmoothFunctions
 public import TauCeti.RingTheory.Derivation.Lie
@@ -35,6 +36,8 @@ This is a Lie module structure, so the enveloping algebra acts through
   through its counit.
 * `TauCeti.Lie.smoothRightTranslate_lie`, `TauCeti.Lie.smoothRightTranslate_representation`: right
   translation is covariant for the adjoint action on the Lie algebra and on the enveloping algebra.
+* `TauCeti.Lie.smoothRightTranslate_centralAction`: the same for the centre of the enveloping
+  algebra.
 * `TauCeti.Lie.isCenterFinite_smoothRightTranslate`: right translation preserves finiteness under
   the centre of the enveloping algebra.
 -/
@@ -184,6 +187,19 @@ theorem representation_smoothRightTranslate (g : G)
   have h := smoothRightTranslate_representation g⁻¹ u (smoothRightTranslate I G g f)
   rw [Representation.inv_self_apply] at h
   rw [← h, Representation.self_inv_apply]
+
+/-- Right translation is covariant for the action of the centre of the enveloping algebra. The
+adjoint action `TauCeti.Lie.centerAd` on the centre may be nontrivial, if the group is not
+connected. -/
+theorem smoothRightTranslate_centralAction (g : G)
+    (z : Subalgebra.center ℂ (_root_.UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)))
+    (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+    smoothRightTranslate I G g (UniversalEnvelopingAlgebra.centralAction ℂ _ _ z f) =
+      UniversalEnvelopingAlgebra.centralAction ℂ _ _ (centerAd I G g z)
+        (smoothRightTranslate I G g f) := by
+  rw [centerAd_apply]
+  exact UniversalEnvelopingAlgebra.map_centralAction_of_map_lie _ _
+    (fun X v ↦ by rw [smoothRightTranslate_lie, complexAd_apply]) z f
 
 /-- Right translation preserves finiteness under the centre of the enveloping algebra. The
 translation may act nontrivially on the centre, if the group is not connected. -/

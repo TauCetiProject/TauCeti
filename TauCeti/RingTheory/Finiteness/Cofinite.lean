@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Index
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.RingTheory.Finiteness.Cofinite
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 
 /-!
 # Cofinite submodules and restriction of scalars
@@ -18,6 +20,9 @@ on the original quotient, without first changing the scalars on the submodule.
 If a group acts on an algebra over a Noetherian ring through a finite quotient, every ideal with
 finite quotient contains an invariant ideal with finite quotient
 (`Ideal.exists_le_finite_quotient_forall_map_eq`).
+
+Modulo an ideal with finite quotient every element is a root of a monic polynomial over the base
+ring (`Ideal.exists_monic_aeval_mem`).
 -/
 
 public section
@@ -33,6 +38,15 @@ theorem cofg_restrictScalars_iff_finite_quotient (R : Type*) {A M : Type*}
   Module.Finite.equiv_iff (Quotient.restrictScalarsEquiv R S)
 
 end Submodule
+
+/-- Modulo an ideal `𝔞` with quotient finite over `R`, every element is a root of a monic polynomial
+over `R`. -/
+theorem Ideal.exists_monic_aeval_mem {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    (𝔞 : Ideal A) [Module.Finite R (A ⧸ 𝔞)] (a : A) :
+    ∃ q : Polynomial R, q.Monic ∧ Polynomial.aeval a q ∈ 𝔞 := by
+  obtain ⟨q, hq, hqa⟩ := IsIntegral.of_finite R (Ideal.Quotient.mk 𝔞 a)
+  refine ⟨q, hq, Ideal.Quotient.eq_zero_iff_mem.1 ?_⟩
+  rwa [← Ideal.Quotient.mkₐ_eq_mk R, ← Polynomial.aeval_algHom_apply]
 
 /-- **Invariant cofinite ideals are cofinal.** Let a group `G` act on an algebra `A` over a
 Noetherian ring `R` by algebra automorphisms, through a finite quotient of `G`. Then every ideal `𝔞`
