@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Convex.SimplicialComplex.Neighborhood
 public import Mathlib.Geometry.Manifold.IsManifold.ExtChartAt
 import Mathlib.Topology.ShrinkingLemma
+import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Topology.LocallyFinite.Basic
 
 /-!
@@ -59,9 +60,7 @@ theorem exists_chartPolyhedron_thickening_subset_of_range_eq (hI : range I = {y 
       0 < δ ∧ (extChartAt I x).source ∩ extChartAt I x ⁻¹' thickening δ U ⊆ O ∧
       (extChartAt I x).symm '' P.space ∈ 𝓝 x := by
   set φ := extChartAt I x
-  obtain ⟨r, hr, hrW⟩ := Metric.mem_nhdsWithin_iff.mp
-    (inter_mem (extChartAt_target_mem_nhdsWithin (I := I) x)
-      (by rwa [← map_extChartAt_symm_nhdsWithin_range (I := I) x] at hO))
+  obtain ⟨r, hr, hrW⟩ := exists_ball_inter_range_subset_extChartAt (I := I) hO
   obtain ⟨P, hP, hPx, hPr⟩ :=
     Geometry.SimplicialComplex.exists_finite_space_mem_nhdsWithin_subset
       (hI ▸ extChartAt_target_subset_range x (mem_extChartAt_target x))
@@ -101,13 +100,11 @@ theorem exists_locallyFinite_chartPolyhedron_cover_of_range_eq [T2Space M] [Sigm
   -- First choose a locally finite open cover with compact closures.
   have hb (x : M) : (𝓝 x).HasBasis
       (fun O : Set M => x ∈ O ∧ IsOpen O ∧ IsCompact (closure O)) id := by
-    refine Filter.hasBasis_iff.mpr fun S => ⟨fun hS => ?_, ?_⟩
-    · obtain ⟨K, hxK, hKS, hK⟩ := local_compact_nhds hS
-      exact ⟨interior K, ⟨mem_interior_iff_mem_nhds.mpr hxK, isOpen_interior,
-        hK.of_isClosed_subset isClosed_closure (closure_minimal interior_subset hK.isClosed)⟩,
-        interior_subset.trans hKS⟩
-    · rintro ⟨O, ⟨hxO, hO, -⟩, hOS⟩
-      exact mem_of_superset (hO.mem_nhds hxO) hOS
+    simpa only [and_assoc] using! (nhds_basis_opens x).restrict
+      (q := fun O => IsCompact (closure O)) fun O ⟨hxO, hO⟩ => by
+        obtain ⟨V, hV, hxV, hVO, hVc⟩ := exists_open_between_and_isCompact_closure
+          isCompact_singleton hO (singleton_subset_iff.mpr hxO)
+        exact ⟨V, ⟨singleton_subset_iff.mp hxV, hV⟩, hVc, subset_closure.trans hVO⟩
   obtain ⟨β, b, O, hO, hOc, hOf⟩ :=
     refinement_of_locallyCompact_sigmaCompact_of_nhds_basis hb
   have : Countable β := Set.countable_univ_iff.mp
