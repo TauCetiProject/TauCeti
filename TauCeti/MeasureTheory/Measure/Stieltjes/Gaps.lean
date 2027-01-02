@@ -49,9 +49,10 @@ not hold here, and the measure is described instead by its values on the interva
   `Ioi a`, `(⊥, u)` with `u` possibly infinite and of the whole index
   (`Monotone.stieltjesMeasureOfMono_Ioc`, ...), uniqueness
   (`Monotone.eq_stieltjesMeasureOfMono_of_measure_Ioc`), finiteness, the behaviour under sums,
-  positive multiples and constant shifts, the inequality between the measures of `f` and `g` when
-  `g - f` is nondecreasing (`Monotone.stieltjesMeasureOfMono_le_of_monotone_sub`), and the measure
-  of the jump function `c 1_{[r, ∞)}`. The upper bounds of the masses of `(a, b]` and `(⊥, u)` hold
+  positive multiples, constant shifts and stopping (`Monotone.stieltjesMeasureOfMono_comp_min`),
+  the inequality between the measures of `f` and `g` when `g - f` is nondecreasing
+  (`Monotone.stieltjesMeasureOfMono_le_of_monotone_sub`), and the measure of the jump function
+  `c 1_{[r, ∞)}`. The upper bounds of the masses of `(a, b]` and `(⊥, u)` hold
   for every function `f`, without compactness (`TauCeti.stieltjesMeasureOfMono_Ioc_le`,
   `TauCeti.stieltjesMeasureOfMono_setOf_bot_lt_coe_lt_le`).
 * `StieltjesFunction.measurable_toMeasure`, `TauCeti.measurable_stieltjesMeasureOfMono`: if the
@@ -819,6 +820,21 @@ theorem stieltjesMeasureOfMono_univ [BoundedOrder R] (hf : Monotone f)
     (hf_rc : IsRightContinuous f) :
     stieltjesMeasureOfMono f univ = ofReal (f ⊤ - f ⊥) := by
   rw [← Iic_top, hf.stieltjesMeasureOfMono_Iic hf_rc]
+
+/-- The Stieltjes measure of a monotone right-continuous function stopped at `c` is the restriction
+to `Iic c` of the Stieltjes measure of the function. -/
+theorem stieltjesMeasureOfMono_comp_min (hf : Monotone f) (hf_rc : IsRightContinuous f) (c : R) :
+    stieltjesMeasureOfMono (fun x ↦ f (min x c)) = (stieltjesMeasureOfMono f).restrict (Iic c) := by
+  have h_min : Monotone fun x ↦ min x c := fun _ _ h ↦ min_le_min_right c h
+  refine (eq_stieltjesMeasureOfMono_of_measure_Ioc (hf.comp h_min)
+    (hf_rc.comp_min_const c) (fun a b hab ↦ ?_) ?_).symm
+  · rw [Measure.restrict_apply measurableSet_Ioc, Ioc_inter_Iic,
+      hf.stieltjesMeasureOfMono_Ioc hf_rc, Function.comp_apply, Function.comp_apply]
+    rcases le_total a c with h | h
+    · rw [min_eq_left h]
+    · rw [min_eq_right h, min_eq_right (h.trans hab.le), sub_self,
+        ENNReal.ofReal_zero, ENNReal.ofReal_of_nonpos (sub_nonpos.2 (hf h))]
+  · exact Measure.restrict_le_self.absolutelyContinuous (stieltjesMeasureOfMono_botSet f)
 
 /-- The Stieltjes measure of a sum of monotone right-continuous functions is the sum of their
 Stieltjes measures. -/

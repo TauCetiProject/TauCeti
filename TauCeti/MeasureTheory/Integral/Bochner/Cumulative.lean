@@ -7,7 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
+public import Mathlib.Topology.Order.Cadlag
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.LeftRight
 
 /-!
@@ -17,11 +19,14 @@ An integrable function has a bounded-variation cumulative integral. If the measu
 atoms at singletons and the order topology is first countable, this cumulative integral is
 continuous.
 
-The one-sided limits at a point `t` allow atoms. If the right neighbourhoods `𝓝[>] t` are countably
+The one-sided limits at a point `t` allow atoms. For them, the topology of the time index is assumed
+to be order-closed and its open sets measurable. If the right neighbourhoods `𝓝[>] t` are countably
 generated and the function is integrable up to some point after `t`, then the cumulative integral is
 right-continuous at `t`. If the left neighbourhoods `𝓝[<] t` are countably generated and the
 function is integrable over the points strictly before `t`, then the limit from the left at `t` is
-the integral over these points.
+the integral over these points. In particular, if all these right neighbourhoods are countably
+generated, then the integral over `(a, t]` is right-continuous in `t` when the function is
+integrable on every `(a, b]` (`MeasureTheory.isRightContinuous_integral_Ioc`).
 
 These statements apply in particular to nonnegative real time, without extending the integrand to
 negative times.
@@ -92,9 +97,10 @@ theorem IntegrableOn.tendsto_integral_Iic_nhdsLT [OrderClosedTopology ι] {t : �
   filter_upwards [self_mem_nhdsWithin] with u hu
   exact Iic_subset_Iio.2 hu
 
+omit [OrderTopology ι] in
 /-- The total variation of a cumulative Bochner integral is bounded by the integral of the
 norm. Atoms are allowed. -/
-theorem Integrable.eVariationOn_integral_Iic_le (hf : Integrable f μ) :
+theorem Integrable.eVariationOn_integral_Iic_le [ClosedIicTopology ι] (hf : Integrable f μ) :
     eVariationOn (fun t => ∫ s in Iic t, f s ∂μ) univ ≤
       ENNReal.ofReal (∫ s, ‖f s‖ ∂μ) := by
   simp only [eVariationOn, iSup_le_iff]
@@ -173,9 +179,10 @@ theorem IntegrableOn.tendsto_integral_Ioc_nhdsLT [OrderClosedTopology ι] {a t :
   simpa only [Measure.restrict_restrict measurableSet_Iic, Measure.restrict_restrict
     measurableSet_Iio, Iic_inter_Ioi, Iio_inter_Ioi] using h.tendsto_integral_Iic_nhdsLT
 
+omit [OrderTopology ι] in
 /-- The variation of an accumulated integral on a finite horizon is bounded by its pathwise
 integral norm. No atomlessness or integrability outside the horizon is required. -/
-theorem IntegrableOn.eVariationOn_integral_Ioc_le {a b : ι}
+theorem IntegrableOn.eVariationOn_integral_Ioc_le [ClosedIicTopology ι] {a b : ι}
     (hf : IntegrableOn f (Ioc a b) μ) :
     eVariationOn (fun t => ∫ s in Ioc a t, f s ∂μ) (Iic b) ≤
       ENNReal.ofReal (∫ s in Ioc a b, ‖f s‖ ∂μ) := by
@@ -185,5 +192,35 @@ theorem IntegrableOn.eVariationOn_integral_Ioc_le {a b : ι}
     simp only [Measure.restrict_restrict measurableSet_Iic, Iic_inter_Ioc_of_le ht]
   rw [← eVariationOn.congr heq]
   exact (eVariationOn.mono _ (subset_univ _)).trans hf.eVariationOn_integral_Iic_le
+
+omit [OrderTopology ι] in
+/-- The total variation of an accumulated integral over `(a, t]` is bounded by the integral of the
+norm over `(a, ∞)`, if the function is a.e. strongly measurable on every `(a, b]`. Atoms are
+allowed, and both sides may be infinite. -/
+theorem eVariationOn_integral_Ioc_le_lintegral [ClosedIicTopology ι] {a : ι}
+    (hf : ∀ b, AEStronglyMeasurable f (μ.restrict (Ioc a b))) :
+    eVariationOn (fun t => ∫ s in Ioc a t, f s ∂μ) univ ≤ ∫⁻ s in Ioi a, ‖f s‖ₑ ∂μ := by
+  rcases eq_or_ne (∫⁻ s in Ioi a, ‖f s‖ₑ ∂μ) ⊤ with h | h
+  · exact h ▸ le_top
+  have hle (b : ι) : ∫⁻ s in Ioc a b, ‖f s‖ₑ ∂μ ≤ ∫⁻ s in Ioi a, ‖f s‖ₑ ∂μ :=
+    lintegral_mono_set Ioc_subset_Ioi_self
+  have hint (b : ι) : IntegrableOn f (Ioc a b) μ := ⟨hf b, (hle b).trans_lt h.lt_top⟩
+  rw [eVariationOn.eq_biSup_inter_Icc]
+  refine iSup₂_le fun p _ ↦ (eVariationOn.mono _
+    (inter_subset_right.trans Icc_subset_Iic_self)).trans
+      ((hint p.2).eVariationOn_integral_Ioc_le.trans ?_)
+  rw [ofReal_integral_norm_eq_lintegral_eNorm (hint p.2)]
+  exact hle p.2
+
+omit [OrderTopology ι] in
+/-- Local integrability on every finite horizon gives a right-continuous accumulated integral, if
+the topology is order-closed, its open sets are measurable and its right neighbourhoods `𝓝[>] t` are
+countably generated. The measure may have atoms, and no integrability on the whole space is
+required. -/
+theorem isRightContinuous_integral_Ioc [OrderClosedTopology ι]
+    [∀ t : ι, (𝓝[>] t).IsCountablyGenerated] {a : ι}
+    (hf : ∀ b, IntegrableOn f (Ioc a b) μ) :
+    IsRightContinuous (fun t => ∫ s in Ioc a t, f s ∂μ) :=
+  TauCeti.isRightContinuous_of_forall_lt fun _ T htT ↦ (hf T).tendsto_integral_Ioc_nhdsGT htT
 
 end MeasureTheory

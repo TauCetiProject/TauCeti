@@ -71,33 +71,14 @@ theorem stieltjesMeasureOfMono_stopIndicator [OrderBot ι] [CompactIccSpace ι]
     {τ : Ω → WithTop ι} {ω : Ω} (hA_mono : Monotone (A · ω)) (hA_rc : IsRightContinuous (A · ω)) :
     stieltjesMeasureOfMono (stopIndicator τ A · ω)
       = (stieltjesMeasureOfMono (A · ω)).restrict {t | (t : WithTop ι) ≤ τ ω} := by
-  refine (hA_mono.stopIndicator.eq_stieltjesMeasureOfMono_of_measure_Ioc hA_rc.stopIndicator
-    (fun a b hab ↦ ?_) (Measure.absolutelyContinuous_of_le Measure.restrict_le_self
-      (stieltjesMeasureOfMono_botSet _))).symm
-  rw [Measure.restrict_apply measurableSet_Ioc]
-  rcases le_or_gt (τ ω) a with ha | ha
-  · -- the path is constant from `a` on
-    have h_empty : Ioc a b ∩ {t | (t : WithTop ι) ≤ τ ω} = ∅ := by
+  rcases stopIndicator_path_cases τ A ω with ⟨h, hp⟩ | ⟨h, hp⟩ | ⟨c, h, hp⟩ <;> rw [hp, h]
+  · have h_set : {t : ι | (t : WithTop ι) ≤ ⊥} = {⊥} := by
       ext t
-      simpa using fun hat _ ↦ ha.trans_lt (WithTop.coe_lt_coe.2 hat)
-    rw [h_empty, measure_empty, stopIndicator_apply_eq_of_le ha hab.le, sub_self,
-      ENNReal.ofReal_zero]
-  rw [stopIndicator_apply_of_lt ha]
-  rcases le_or_gt (b : WithTop ι) (τ ω) with hb | hb
-  · -- the path is not stopped before `b`
-    have h_inter : Ioc a b ∩ {t | (t : WithTop ι) ≤ τ ω} = Ioc a b :=
-      inter_eq_left.2 fun t ht ↦ (WithTop.coe_le_coe.2 ht.2).trans hb
-    rw [h_inter, hA_mono.stieltjesMeasureOfMono_Ioc hA_rc,
-      stopIndicator_apply_of_le (bot_le.trans_lt ha) hb]
-  · -- the path is stopped at a time `u` of `(a, b)`
-    obtain ⟨u, hu⟩ := WithTop.ne_top_iff_exists.1 hb.ne_top
-    have h_inter : Ioc a b ∩ {t | (t : WithTop ι) ≤ τ ω} = Ioc a u := by
-      ext t
-      rw [← hu, WithTop.coe_lt_coe] at hb
-      simpa [← hu] using fun (htu : t ≤ u) _ ↦ htu.trans hb.le
-    rw [h_inter, hA_mono.stieltjesMeasureOfMono_Ioc hA_rc,
-      stopIndicator_apply_eq_of_le hu.ge (WithTop.coe_le_coe.1 (hu.trans_le hb.le)),
-      stopIndicator_apply_of_le (bot_le.trans_lt ha) hu.le]
+      simp
+    rw [h_set, Measure.restrict_eq_zero.2 (stieltjesMeasureOfMono_singleton_bot _)]
+    exact stieltjesMeasureOfMono_const 0
+  · simp
+  · simp only [hA_mono.stieltjesMeasureOfMono_comp_min hA_rc, WithTop.coe_le_coe, Iic_def]
 
 end TauCeti
 
@@ -226,10 +207,12 @@ theorem HasLocallyIntegrableVariation.of_trim_doleansMeasureOfMono_eq
       (hX_rc : ∀ ω, IsRightContinuous (X · ω)) :
       ∫⁻ ω, eVariationOn (stopIndicator (τ n) X · ω) univ ∂P
         = (P.doleansMeasureOfMono (stopIndicator (τ n) X)).trim 𝓕.predictable_le_prod univ := by
+    have h_mono (ω : Ω) : Monotone (stopIndicator (τ n) X · ω) := (hX_mono ω).stopIndicator
+    have h_rc (ω : Ω) : IsRightContinuous (stopIndicator (τ n) X · ω) := (hX_rc ω).stopIndicator
     rw [trim_measurableSet_eq _ .univ, Measure.doleansMeasureOfMono_univ_eq_lintegral_eVariationOn
-      (fun t ↦ (stronglyMeasurable_stopIndicator (fun s ↦ (hX s).stronglyMeasurable) hX_rc
-        (hτ.isStoppingTime n) t).measurable)
-      (fun ω ↦ (hX_mono ω).stopIndicator) fun ω ↦ (hX_rc ω).stopIndicator]
+      (measurable_stieltjesMeasureOfMono (fun t ↦ (stronglyMeasurable_stopIndicator
+        (fun s ↦ (hX s).stronglyMeasurable) hX_rc (hτ.isStoppingTime n) t).measurable)
+        h_mono h_rc) h_mono h_rc]
   have h_trim := (Measure.trim_doleansMeasureOfMono_eq_iff_stopIndicator hτ hA hA_mono hA_rc hB
     hB_mono hB_rc).1 h n
   have h_lt := (h_int n).lintegral_eVariationOn_lt_top
