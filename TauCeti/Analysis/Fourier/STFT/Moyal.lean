@@ -11,6 +11,7 @@ import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.MeasureTheory.Function.Lp.Product
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import Mathlib.MeasureTheory.Group.Prod
 import Mathlib.MeasureTheory.Integral.Prod
 
@@ -36,7 +37,7 @@ public section
 noncomputable section
 
 open MeasureTheory Complex TauCeti
-open scoped FourierTransform InnerProductSpace ComplexConjugate
+open scoped FourierTransform InnerProductSpace ComplexConjugate ENNReal
 
 namespace TauCeti.TimeFrequencyAnalysis
 
@@ -69,6 +70,17 @@ theorem memLp_stft (g f : H) : MemLp (stft g f) 2 := by
     simp_rw [stft_eq_fourier]
     exact (integrable_mul_conj_comp_sub g f x).eLpNorm_fourier_two_eq hx
   simpa only [memLp_iff, inhmgELpNorm_eq_eLpNorm one_le_two, heq] using hk
+
+/-- For a set `Ω` of finite volume and any set `S`, the squared modulus of the STFT at `w - z` is
+integrable in `(z, w)` over `Ω × S`. -/
+theorem integrable_norm_stft_sub_sq (g f : H) {Ω : Set (E × E)} (hfin : volume Ω ≠ ∞)
+    (S : Set (E × E)) :
+    Integrable (fun p : (E × E) × (E × E) ↦ ‖stft g f (p.2 - p.1)‖ ^ 2)
+      ((volume.restrict Ω).prod (volume.restrict S)) := by
+  have : IsFiniteMeasure (volume.restrict Ω) := isFiniteMeasure_restrict.mpr hfin
+  refine Integrable.mono_measure ?_ (Measure.prod_mono le_rfl Measure.restrict_le_self)
+  exact (measurePreserving_prod_sub (volume.restrict Ω) volume).integrable_comp_of_integrable
+    ((memLp_stft g f).norm.integrable_sq.comp_snd (volume.restrict Ω))
 
 private theorem integral_inner_stft_eq_kernel (h k g f : H) :
     ∫ z, ⟪stft h k z, stft g f z⟫_ℂ = ∫ z, ⟪kernel h k z, kernel g f z⟫_ℂ := by

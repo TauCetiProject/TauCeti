@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Group.Action
 public import Mathlib.MeasureTheory.Measure.ContinuousPreimage
+import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.Topology.ContinuousMap.Algebra
 
 /-!
@@ -17,12 +18,14 @@ inner regular measure, each null measurable set of positive finite measure
 overlaps all sufficiently small translates in positive measure.
 For a null measurable set `A` of finite measure, `tendsto_measure_symmDiff_preimage_smul`
 gives continuity in measure of the preimage `g ↦ (g • ·) ⁻¹' A` at every parameter.
+For a group action, `NullMeasurableSet.continuous_measureReal_symmDiff_smul` deduces continuity
+of `g ↦ μ.real (B ∆ (g • A))` for every set `B`.
 -/
 
 public section
 
 open Filter
-open scoped Topology symmDiff
+open scoped Pointwise Topology symmDiff
 
 namespace MeasureTheory
 
@@ -44,6 +47,38 @@ theorem NullMeasurableSet.tendsto_measure_symmDiff_preimage_smul
     Tendsto (fun i ↦ μ (((g i • ·) ⁻¹' A) ∆ ((b • ·) ⁻¹' A))) l (𝓝 0) := by
   exact tendsto_measure_symmDiff_preimage_nhds_zero (hg.smul_const (ContinuousMap.id X))
     (.of_forall fun i ↦ measurePreserving_smul (g i) μ) (measurePreserving_smul b μ) hA hf
+
+end
+
+section
+
+variable {G X : Type*} [Group G] [MulAction G X] [TopologicalSpace G] [ContinuousInv G]
+  [TopologicalSpace X] [ContinuousSMul G X] [R1Space X] [MeasurableSpace X] [BorelSpace X]
+  {μ : Measure X} [SMulInvariantMeasure G X μ] [μ.InnerRegularCompactLTTop]
+  [IsLocallyFiniteMeasure μ]
+
+/-- For a null measurable set `A` of finite measure and any set `B`, the real measure of the
+symmetric difference of `B` and the translate `g • A` is a continuous function of `g`. -/
+@[to_additive
+  /-- For a null measurable set `A` of finite measure and any set `B`, the real measure of the
+  symmetric difference of `B` and the translate `g +ᵥ A` is a continuous function of `g`. -/]
+theorem NullMeasurableSet.continuous_measureReal_symmDiff_smul {A : Set X}
+    (hA : NullMeasurableSet A μ) (hf : μ A ≠ ⊤) (B : Set X) :
+    Continuous fun g : G ↦ μ.real (B ∆ (g • A)) := by
+  have hg (g : G) : μ (g • A) ≠ ⊤ := by rwa [measure_smul]
+  rcases eq_or_ne (μ B) ⊤ with hB | hB
+  · simp only [measureReal_def, symmDiff_comm B, measure_symmDiff_eq_top (hg _) hB,
+      continuous_const]
+  refine continuous_iff_continuousAt.2 fun b ↦ tendsto_iff_dist_tendsto_zero.2 ?_
+  have ht := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp
+    (hA.tendsto_measure_symmDiff_preimage_smul hf (continuous_inv.tendsto b))
+  simp only [Set.preimage_smul_inv, Function.comp_def, ENNReal.toReal_zero, ← measureReal_def] at ht
+  refine squeeze_zero (fun _ ↦ dist_nonneg) (fun g ↦ ?_) ht
+  rw [Real.dist_eq, abs_sub_le_iff]
+  have h₁ := measureReal_symmDiff_le (μ := μ) (g • A) hB (hg b)
+  have h₂ := measureReal_symmDiff_le (μ := μ) (b • A) hB (hg g)
+  rw [symmDiff_comm (b • A)] at h₁
+  constructor <;> linarith
 
 end
 

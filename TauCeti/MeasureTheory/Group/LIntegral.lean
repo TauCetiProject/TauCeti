@@ -55,7 +55,8 @@ the sets of representations `x = a * b` with `a ∈ A`, `b ∈ B` depend measura
 (`MeasureTheory.lintegral_measure_inter_smul_inv`), with no finiteness assumption and for `A` and
 `B` only null-measurable, for `ν` and `μ` respectively. More generally, their
 integral over a measurable set `P` is the measure of the set of pairs `(a, b) ∈ A ×ˢ B` with
-`a * b ∈ P` (`MeasureTheory.setLIntegral_measure_inter_smul_inv`).
+`a * b ∈ P` (`MeasureTheory.setLIntegral_measure_inter_smul_inv`). The measures `ν (A ∆ (x • B))`
+also depend measurably on `x` (`MeasureTheory.measurable_measure_symmDiff_smul`).
 
 This file also records `MeasureTheory.lintegral_inv_eq_self_of_aemeasurable` and
 `MeasureTheory.lintegral_neg_eq_self_of_aemeasurable`: on a `MeasurableSingletonClass`, an
@@ -231,7 +232,7 @@ theorem lintegral_measure_preimage_mul_right_inter {G : Type*} [Group G] [Measur
 section InterSmulInv
 
 open Set
-open scoped Pointwise
+open scoped Pointwise symmDiff
 
 variable {G : Type*} {mG : MeasurableSpace G} [Group G] {μ ν : Measure G} {A B : Set G}
   [MeasurableMul₂ G] [MeasurableInv G] [SFinite μ] [SFinite ν] [μ.IsMulLeftInvariant]
@@ -259,6 +260,19 @@ theorem measurable_measure_inter_smul_inv (hA : MeasurableSet A) (hB : Measurabl
     Measurable fun x : G ↦ ν (A ∩ x • B⁻¹) := by
   simpa only [preimage_prodMk_setOf_mem_and_inv_mul_mem] using
     measurable_measure_prodMk_left (ν := ν) (measurableSet_setOf_mem_and_inv_mul_mem hA hB)
+
+omit [SFinite μ] [μ.IsMulLeftInvariant] in
+/-- For measurable `A` and `B`, the measure of the symmetric difference of `A` and the translate
+`x • B` depends measurably on `x`. -/
+@[to_additive /-- For measurable `A` and `B`, the measure of the symmetric difference of `A` and
+the translate `x +ᵥ B` depends measurably on `x`. -/]
+theorem measurable_measure_symmDiff_smul (hA : MeasurableSet A) (hB : MeasurableSet B) :
+    Measurable fun x : G ↦ ν (A ∆ (x • B)) := by
+  have h (x : G) : ν (A ∆ (x • B)) = ν (A ∩ x • (Bᶜ⁻¹)⁻¹) + ν (Aᶜ ∩ x • (B⁻¹)⁻¹) := by
+    rw [measure_symmDiff_eq hA.nullMeasurableSet (hB.const_smul x).nullMeasurableSet, inv_inv,
+      inv_inv, smul_set_compl, ← Set.sdiff_eq, inter_comm Aᶜ, ← Set.sdiff_eq]
+  simpa only [h, Pi.add_def] using (measurable_measure_inter_smul_inv hA hB.compl.inv).add
+    (measurable_measure_inter_smul_inv hA.compl hB.inv)
 
 /-- For s-finite measures `μ` and `ν` with `μ` left invariant, and sets `A` and `B`,
 null-measurable for `ν` and `μ` respectively, the measures `ν (A ∩ x • B⁻¹)` of the sets of
