@@ -150,6 +150,11 @@ theorem irreversibleChain_apply_singleton (i j : Fin 3) :
 /-- The weights `(1/5, 2/5, 2/5)`. -/
 def irreversibleWeights : Fin 3 → ℝ≥0 := ![1 / 5, 2 / 5, 2 / 5]
 
+/-- The values of `irreversibleWeights`. -/
+theorem irreversibleWeights_apply (i : Fin 3) :
+    irreversibleWeights i = ![1 / 5, 2 / 5, 2 / 5] i :=
+  (rfl)
+
 /-- The weights `(1/5, 2/5, 2/5)` sum to one. -/
 theorem sum_irreversibleWeights : ∑ i, (irreversibleWeights i : ℝ≥0∞) = 1 := by
   norm_cast
@@ -167,6 +172,13 @@ instance : IsProbabilityMeasure irreversibleLaw := by
 @[simp]
 theorem irreversibleLaw_singleton (i : Fin 3) : irreversibleLaw {i} = irreversibleWeights i := by
   simp [irreversibleLaw, PMF.ofFintype_apply]
+
+/-- Integrals against `irreversibleLaw`. -/
+theorem integral_irreversibleLaw (f : Fin 3 → ℝ) :
+    ∫ i, f i ∂irreversibleLaw = (f 0 + 2 * f 1 + 2 * f 2) / 5 := by
+  rw [integral_fintype .of_finite]
+  simp [Fin.sum_univ_three, measureReal_def, irreversibleWeights]
+  ring
 
 /-- The law `irreversibleLaw` charges every state. -/
 theorem irreversibleLaw_singleton_ne_zero (i : Fin 3) : irreversibleLaw {i} ≠ 0 := by

@@ -57,6 +57,8 @@ symmetric functions `e₁(p), …, eₙ(p)` of every family `p : Fin n → K`.
   vanishes at the elementary symmetric functions of every `n`-tuple is zero.
 * `MvPolynomial.algebraicIndependent_esymm`: the elementary symmetric polynomials `e₁, …, eₙ` are
   algebraically independent when `n ≤ card σ`.
+* `MvPolynomial.adjoin_range_esymm_eq_symmetricSubalgebra`: the elementary symmetric polynomials
+  generate the symmetric polynomials.
 * `MvPolynomial.symmetricSubalgebra_algHom_ext`: algebra homomorphisms out of the symmetric
   polynomials in `d` variables are determined by their values on `e₁, …, e_d`.
 * `MvPolynomial.map_esymmAlgEquiv_symm`: `(esymmAlgEquiv σ R hn).symm` commutes with
@@ -119,6 +121,20 @@ theorem algebraicIndependent_esymm (R : Type*) [CommRing R] {σ : Type*} [Fintyp
     _root_.funext fun p => (esymmAlgHom_apply p).symm
   rw [h]
   exact Subtype.val_injective.comp (esymmAlgHom_injective R hn)
+
+/-- **The elementary symmetric polynomials generate the symmetric polynomials** as an algebra. -/
+theorem adjoin_range_esymm_eq_symmetricSubalgebra (σ R : Type*) [Fintype σ] [CommRing R] :
+    Algebra.adjoin R (Set.range (esymm σ R)) = symmetricSubalgebra σ R := by
+  refine le_antisymm (Algebra.adjoin_le ?_) fun p hp ↦ ?_
+  · rintro _ ⟨k, rfl⟩
+    exact esymm_isSymmetric σ R k
+  · obtain ⟨q, hq⟩ := esymmAlgHom_surjective R (le_refl (Fintype.card σ)) ⟨p, hp⟩
+    replace hq := congrArg Subtype.val hq
+    rw [esymmAlgHom_apply] at hq
+    refine Algebra.adjoin_mono (Set.range_comp_subset_range
+      (fun i : Fin (Fintype.card σ) ↦ (i + 1 : ℕ)) (esymm σ R)) ?_
+    rw [Algebra.adjoin_range_eq_range_aeval]
+    exact ⟨q, hq⟩
 
 /-- `esymmAlgHom σ R n` sends the variable `i` to `e_{i+1}`. -/
 @[simp]

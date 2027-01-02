@@ -44,8 +44,9 @@ vector-valued series, scalar multiplication `f • g` over a normed algebra, and
 `HasFPowerSeriesWithinOnBall.mul`, `HasFPowerSeriesOnBall.mul`).
 
 Evaluating an analytic family of continuous linear maps on an analytic vector field preserves
-analyticity (`AnalyticAt.clm_apply`), and so does composing two analytic families of continuous
-linear maps (`AnalyticAt.clm_comp`).
+analyticity (`AnalyticAt.clm_apply`), and so do composing two analytic families of continuous
+linear maps (`AnalyticAt.clm_comp`) and restricting a function to a line through the base point
+(`AnalyticAt.comp_add_smul`).
 
 For a fixed pole `w`, the reciprocal kernel `z ↦ (w - z)⁻¹` is analytic near `s` if and only if
 `w ∉ s` (`TauCeti.analyticOnNhd_sub_inv_iff`).
@@ -62,6 +63,13 @@ theorem AnalyticAt.clm_apply {𝕜 D E F : Type*} [NontriviallyNormedField 𝕜]
     (hB : AnalyticAt 𝕜 B x) (hv : AnalyticAt 𝕜 v x) : AnalyticAt 𝕜 (fun z ↦ B z (v z)) x :=
   ((ContinuousLinearMap.apply 𝕜 F : E →L[𝕜] (E →L[𝕜] F) →L[𝕜] F).analyticAt_bilinear _).comp
     (hv.prod hB)
+
+/-- The restriction `t ↦ f (x + t • y)` of a function analytic at `x` to a line through `x` is
+analytic at `0`. -/
+theorem AnalyticAt.comp_add_smul {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : E → F}
+    {x : E} (hf : AnalyticAt 𝕜 f x) (y : E) : AnalyticAt 𝕜 (fun t : 𝕜 ↦ f (x + t • y)) 0 :=
+  AnalyticAt.comp (g := f) (by simpa using hf) (by fun_prop)
 
 /-- The composite of two analytic families of continuous linear maps is analytic. -/
 @[fun_prop]

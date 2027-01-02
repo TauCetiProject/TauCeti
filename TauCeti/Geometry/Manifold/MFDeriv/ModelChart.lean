@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
+public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
@@ -19,6 +20,7 @@ import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.TangentCone.Chart
 import TauCeti.Geometry.Manifold.ContMDiff.Groupoid
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Calculus in the charts of a manifold modelled on its own model space
@@ -41,6 +43,8 @@ open set.
   atlas, `dg_y v = d(g ∘ e⁻¹)_{e y} (de_y v)`.
 * `TauCeti.mvfderiv_mfderiv_apply_of_eqOn`: if `e ∘ ι = G ∘ c` for a chart `c` of the source of
   `ι`, then `de (dι_y v) = dG_{c y} (dc_y v)`.
+* `TauCeti.bijective_mvfderiv_iff_bijective_fderiv_comp_symm`: the derivative of `g` at `y` is
+  bijective exactly when that of `g ∘ e⁻¹` at `e y` is.
 * `TauCeti.isInvertible_mfderiv_chart`: the derivative of a chart of the `C^1` maximal atlas is
   invertible, and so is the derivative of its inverse (`TauCeti.isInvertible_mfderiv_chart_symm`)
   and the derivative read in the model space (`TauCeti.isInvertible_mvfderiv_chart`).
@@ -72,6 +76,8 @@ open set.
   `y` if and only if the Fréchet derivative of `h` vanishes at `e y`.
 * `TauCeti.isOpen_setOf_mfderiv_ne_zero`: the points where the differential of a `C^1` map is
   nonzero form an open set.
+* `TauCeti.trivializationAt_tangentSpace_apply_eq_mvfderiv_chartAt`: the preferred trivialization
+  of the tangent bundle reads tangent vectors through the derivative of the preferred chart.
 * `TauCeti.toDual_symm_comp_inverse_mvfderiv`: on a manifold modelled on a real Hilbert space, the
   frequency in a chart `e₂` of the covector `⟪η, ·⟫ ∘ de₁_x` read in a chart `e₁` is the image of
   `η` under the inverse adjoint of the derivative of the transition `e₂ ∘ e₁⁻¹`, the
@@ -202,6 +208,18 @@ theorem isInvertible_mvfderiv_chart (he : e ∈ IsManifold.maximalAtlas 𝓘(�
   unfold mvfderiv
   exact ContinuousLinearMap.IsInvertible.comp ⟨NormedSpace.fromTangentSpace (e y), rfl⟩
     (isInvertible_mfderiv_chart he hy)
+
+/-- **Bijectivity of a derivative through a chart of the maximal atlas.** For a chart `e` of the
+`C^1` maximal atlas and `y` in its source, the derivative of `g` at `y` is bijective exactly when
+the Fréchet derivative of `g ∘ e⁻¹` at `e y` is. -/
+theorem bijective_mvfderiv_iff_bijective_fderiv_comp_symm
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) 1 M) {y : M} (hy : y ∈ e.source) (g : M → F) :
+    Bijective (mvfderiv 𝓘(𝕜, E) g y) ↔ Bijective (fderiv 𝕜 (g ∘ e.symm) (e y)) := by
+  have hcomp : ⇑(mvfderiv 𝓘(𝕜, E) g y) =
+      fderiv 𝕜 (g ∘ e.symm) (e y) ∘ mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) e y :=
+    funext (mvfderiv_apply_eq_fderiv_comp_symm he hy g)
+  rw [hcomp]
+  exact Bijective.of_comp_iff _ (isInvertible_mfderiv_chart he hy).bijective
 
 /-- The derivative of the inverse of a chart of the `C^1` maximal atlas, at the image of a point of
 the source, inverts the derivative of the chart. -/
@@ -506,6 +524,17 @@ theorem isOpen_setOf_mfderiv_ne_zero (hf : ContMDiff 𝓘(𝕜, E) 𝓘(𝕜, F)
     (hca.comp (c.continuousAt hmem)).eventually_ne h0
   filter_upwards [hev, c.open_source.mem_nhds hmem] with y hy hys
   exact fun h ↦ hy ((hiff y hys).1 h)
+
+/-- The preferred trivialization at `x₀` of the tangent bundle of a manifold modelled on its own
+model space reads a tangent vector at a point `x` of the source of the preferred chart at `x₀`
+through the derivative of that chart. This is the case `g = id` of the chain rule through a chart,
+`TauCeti.mvfderiv_comp_chartAt_apply`. -/
+theorem trivializationAt_tangentSpace_apply_eq_mvfderiv_chartAt {x₀ x : M}
+    (hx : x ∈ (chartAt E x₀).source) (v : TangentSpace 𝓘(𝕜, E) x) :
+    (trivializationAt E (TangentSpace 𝓘(𝕜, E)) x₀ ⟨x, v⟩).2 =
+      mvfderiv 𝓘(𝕜, E) (chartAt E x₀) x v := by
+  rw [← Bundle.Trivialization.continuousLinearMapAt_apply_of_mem (R := 𝕜) _ (by simpa using hx)]
+  simpa using (mvfderiv_comp_chartAt_apply (g := id) hx differentiableAt_id v).symm
 
 end Preferred
 

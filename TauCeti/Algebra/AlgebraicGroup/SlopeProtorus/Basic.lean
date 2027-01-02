@@ -19,14 +19,18 @@ import TauCeti.Algebra.Group.TypeTags.Hom
 /-!
 # The slope protorus
 
-The slope protorus over a commutative semiring `R` is the diagonalizable group `D = D(ℚ)` whose
-character group is the additive group of rational numbers. Its coordinate ring is the group algebra
-`R[ℚ]`, for the multiplicative presentation `Multiplicative ℚ` of `ℚ`. It is not of finite type: it
-is the limit of copies of the multiplicative group `𝔾ₘ` under the power maps, so a point of `D` is
-a unit together with a compatible system of roots of it.
+The slope protorus over a commutative semiring `R` is the diagonalizable group `D = D(ℚ)` attached
+to the additive group of rational numbers. Its coordinate ring is the group algebra `R[ℚ]`, for the
+multiplicative presentation `Multiplicative ℚ` of `ℚ`. Over a commutative ring with connected
+spectrum its characters are the rational numbers; over a nonzero commutative ring with disconnected
+spectrum there are more. Over a nonzero base it is not of finite type: it is the limit of copies of
+the multiplicative group `𝔾ₘ` under the power maps, so a point of `D` is a unit together with a
+compatible system of roots of it.
 
 A homomorphism `D → G` to an affine group with coordinate ring `H` is a morphism of bialgebras
-`H →ₐc[R] R[ℚ]`. It is a rational analogue of a cocharacter `𝔾ₘ → G`, and it is the form taken by
+`H →ₐc[R] R[ℚ]`. The statements below only ask that `H` be a bialgebra, so `G` may be a monoid, and
+they allow `D(M)` for an additive commutative monoid `M`. Such a homomorphism is a rational analogue
+of a cocharacter `𝔾ₘ → G`, and it is the form taken by
 the Newton (or slope) homomorphism of an isocrystal with additional structure. This file treats the
 protorus itself, the homomorphism `D → D(M)` attached to an additive map `M → ℚ`, and the
 homomorphisms `D → 𝔾ₘ`, which are the slopes.
@@ -40,8 +44,8 @@ homomorphisms `D → 𝔾ₘ`, which are the slopes.
   homomorphism `ν : D → G` precomposed with it is `r ν`.
 * `TauCeti.SlopeProtorus.character R q`: the character `D → 𝔾ₘ` of slope `q`, given by
   `Tⁿ ↦ [n q]`.
-* `TauCeti.SlopeProtorus.characterAddEquiv R`: over a base with connected spectrum, the characters
-  of `D` are the rational numbers.
+* `TauCeti.SlopeProtorus.characterAddEquiv R`: over a commutative ring with connected spectrum,
+  the characters of `D` are the rational numbers.
 * `TauCeti.SlopeProtorus.pointsMulEquiv R A`: the `A`-points of `D` are the compatible systems of
   roots in `Aˣ`.
 
@@ -49,12 +53,15 @@ homomorphisms `D → 𝔾ₘ`, which are the slopes.
 
 * `TauCeti.SlopeProtorus.toDiagonalizable_comp`: functoriality in the diagonalizable group.
 * `TauCeti.SlopeProtorus.toConv_scale_natCast_comp`: for a natural number `n`, the homomorphism
-  `n ν` is the `n`-th power of `ν`; `TauCeti.SlopeProtorus.mapDomain_scale_natCast` is the version
-  for a point of `D`.
+  `n ν` is the `n`-th convolution power of `ν`; `TauCeti.SlopeProtorus.mapDomain_scale_natCast` is
+  the version for a point of `D`.
 * `TauCeti.SlopeProtorus.scale_apply_bijective`: `D` is uniquely divisible, that is, multiplication
   by `r ≠ 0` is an automorphism. So `ν` is determined by `r ν`
   (`TauCeti.SlopeProtorus.scale_comp_injective`).
-* `TauCeti.SlopeProtorus.character_injective`: characters of different slopes are different.
+* `TauCeti.SlopeProtorus.coeff_character_mem`: the coefficients of the image of a Laurent polynomial
+  `p` under a character lie in every additive submonoid that contains the coefficients of `p`.
+* `TauCeti.SlopeProtorus.character_injective`: over a nonzero base, characters of different slopes
+  are different.
 * `TauCeti.SlopeProtorus.val_pointsMulEquiv_apply_eq_character`: the `n`-th root in the system of a
   point is its value under the character of slope `1 / n`.
 
@@ -87,7 +94,9 @@ section ToDiagonalizable
 variable {M N : Type*} [AddCommMonoid M] [AddCommMonoid N]
 
 /-- The coordinate map `R[M] → R[ℚ]` of the homomorphism `D → D(M)` from the slope protorus
-attached to an additive map `ν : M → ℚ` on characters. -/
+attached to an additive map `ν : M → ℚ`. Here `M` is an additive commutative monoid, and `D(M)` is
+the affine monoid scheme with coordinate bialgebra `R[M]`, a diagonalizable group when `M` is a
+group. -/
 noncomputable def toDiagonalizable (ν : M →+ ℚ) :
     MonoidAlgebra R (Multiplicative M) →ₐc[R] CoordinateRing R :=
   MonoidAlgebra.mapDomainBialgHom R (AddMonoidHom.toMultiplicative ν)
@@ -197,8 +206,8 @@ theorem toConv_scale_natCast (n : ℕ) :
     MonoidAlgebra.mapDomainBialgHom_id]
 
 /-- For a natural number `n`, the multiple `n ν` of a homomorphism `ν : D → G` is its `n`-th power
-in the group of points of `G` with values in the coordinate ring of `D`. The group `G` need not be
-commutative. -/
+for the convolution product of algebra maps `H → R[ℚ]`, the product of the points of `G` with values
+in the coordinate ring of `D`. Here `G` need not be commutative, and it may be a monoid. -/
 theorem toConv_scale_natCast_comp {H : Type*} [Semiring H] [Bialgebra R H]
     (ν : H →ₐc[R] CoordinateRing R) (n : ℕ) :
     toConv ((scale R n).comp ν : H →ₐ[R] CoordinateRing R) =
@@ -262,6 +271,19 @@ theorem character_T (q : ℚ) (n : ℤ) :
     character R q (LaurentPolynomial.T n) = MonoidAlgebra.single (ofAdd (n * q)) 1 :=
   character_single R q n 1
 
+variable {R} in
+/-- If the coefficients of a Laurent polynomial `p` lie in an additive submonoid `s` of `R`, so do
+those of its image under the character of slope `q`. -/
+theorem coeff_character_mem {S : Type*} [SetLike S R] [AddSubmonoidClass S R] {s : S}
+    {p : R[T;T⁻¹]} (hp : ∀ n, p.coeff n ∈ s) (q : ℚ) (x : Multiplicative ℚ) :
+    (character R q p).coeff x ∈ s := by
+  rw [← AddMonoidAlgebra.sum_coeff_single p, Finsupp.sum, map_sum, MonoidAlgebra.coeff_sum,
+    sum_apply]
+  refine sum_mem fun n _ ↦ ?_
+  rw [character_single, MonoidAlgebra.coeff_single, Finsupp.single_apply]
+  split_ifs
+  exacts [hp n, zero_mem s]
+
 /-- The character of slope `0` is the trivial homomorphism. -/
 @[simp]
 theorem character_zero : character R 0 =
@@ -313,23 +335,23 @@ theorem exists_comp_character_eq_id {q : ℚ} (hq : q ≠ 0) :
     LinearMap.id_apply] at h
   simp [character_def, toDiagonalizable_def, e, h]
 
-/-- Characters of different slopes are different. In particular a character whose slope is not an
-integer differs from every character of integral slope. -/
+/-- Over a nonzero base, characters of different slopes are different. In particular a character
+whose slope is not an integer differs from every character of integral slope. -/
 theorem character_injective [Nontrivial R] : Function.Injective (character R) := fun q r h ↦ by
   have h1 := DFunLike.congr_fun h (LaurentPolynomial.T 1)
   rw [character_T, character_T] at h1
   simpa using MonoidAlgebra.single_left_injective one_ne_zero h1
 
-/-- Two characters are equal exactly when their slopes are. -/
+/-- Over a nonzero base, two characters are equal exactly when their slopes are. -/
 @[simp]
 theorem character_inj [Nontrivial R] {q r : ℚ} : character R q = character R r ↔ q = r :=
   (character_injective R).eq_iff
 
-/-- Multiplications by different rational numbers are different. -/
+/-- Over a nonzero base, multiplications by different rational numbers are different. -/
 theorem scale_injective [Nontrivial R] : Function.Injective (scale R) := fun r s h ↦ by
   simpa using congrArg (fun F ↦ F.comp (character R 1)) h
 
-/-- Two multiplications are equal exactly when the rational numbers are. -/
+/-- Over a nonzero base, two multiplications are equal exactly when the rational numbers are. -/
 @[simp]
 theorem scale_inj [Nontrivial R] {r s : ℚ} : scale R r = scale R s ↔ r = s :=
   (scale_injective R).eq_iff
@@ -362,21 +384,23 @@ noncomputable def characterAddEquiv :
     ((MultiplicativeGroup.groupLikeMulEquivBialgHom (R := R) (H := CoordinateRing R)).symm.trans
       (TauCeti.MonoidAlgebra.groupLikeEquiv R))).symm
 
-/-- The rational number `q` corresponds to the character of slope `q`. -/
+/-- Over a commutative ring with connected spectrum, the rational number `q` corresponds to the
+character of slope `q`. -/
 @[simp]
 theorem characterAddEquiv_apply (q : ℚ) :
     characterAddEquiv R q = Additive.ofMul (toConv (character R q)) := by
   rw [characterAddEquiv, AddEquiv.symm_apply_eq, toConv_character]
   simp
 
-/-- The rational number corresponding to the character of slope `q` is `q`. -/
+/-- Over a commutative ring with connected spectrum, the rational number corresponding to the
+character of slope `q` is `q`. -/
 @[simp]
 theorem characterAddEquiv_symm_character (q : ℚ) :
     (characterAddEquiv R).symm (.ofMul (toConv (character R q))) = q := by
   rw [AddEquiv.symm_apply_eq, characterAddEquiv_apply]
 
-/-- A homomorphism `D → 𝔾ₘ` is the character whose slope is the rational number corresponding to
-it. -/
+/-- Over a commutative ring with connected spectrum, a homomorphism `D → 𝔾ₘ` is the character whose
+slope is the rational number corresponding to it. -/
 @[simp]
 theorem character_characterAddEquiv_symm
     (F : Additive (WithConv (R[T;T⁻¹] →ₐc[R] CoordinateRing R))) :
@@ -384,8 +408,8 @@ theorem character_characterAddEquiv_symm
   rw [← ofConv_toConv (character R _), ← toMul_ofMul (toConv (character R _)),
     ← characterAddEquiv_apply, AddEquiv.apply_symm_apply]
 
-/-- Over a base with connected spectrum, every homomorphism `D → 𝔾ₘ` is a character of rational
-slope. -/
+/-- Over a commutative ring with connected spectrum, every homomorphism `D → 𝔾ₘ` is a character of
+rational slope. -/
 theorem character_surjective : Function.Surjective (character R) := fun f ↦
   ⟨_, character_characterAddEquiv_symm R (.ofMul (toConv f))⟩
 

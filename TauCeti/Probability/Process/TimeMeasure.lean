@@ -15,6 +15,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Group.LIntegral
 import TauCeti.MeasureTheory.Integral.Bochner.Cumulative
+import TauCeti.MeasureTheory.Integral.Bochner.Holder
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Measure.Prod
 
@@ -23,14 +24,16 @@ import TauCeti.MeasureTheory.Measure.Prod
 
 `TauCeti.Probability.timeMeasure T` is Lebesgue measure on `(0,T]` in nonnegative real
 time, obtained by pulling back real Lebesgue measure along the coercion to `ℝ`.
-The origin has zero mass. Interval masses, monotonicity in the horizon and restriction to
-shorter horizons are recorded explicitly for time-product measures used in stochastic
-integration, and `TauCeti.Probability.sq_lintegral_timeMeasure_le` is the Cauchy–Schwarz inequality
-on a horizon; on `(0, t]` (and `(0, t] × Ω`), cutting off at `(s, ∞)` agrees almost everywhere
-with cutting off at `(s, t]` (`indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure`,
+The origin has zero mass, and so has every other single time. Interval masses, monotonicity in the
+horizon and restriction to shorter horizons are recorded explicitly for time-product measures used
+in stochastic integration, and `TauCeti.Probability.sq_lintegral_timeMeasure_le` is the
+Cauchy–Schwarz inequality on a horizon; on `(0, t]` (and `(0, t] × Ω`), cutting off at `(s, ∞)`
+agrees almost everywhere with cutting off at `(s, t]`
+(`indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure`,
 `indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure_prod`). Integrals for time measure are interval
 integrals over `(0,T]` (`TauCeti.Probability.integral_timeMeasure`), and integrability against it
-is interval integrability (`TauCeti.Probability.integrable_timeMeasure_iff`). The time integral
+is interval integrability (`TauCeti.Probability.integrable_timeMeasure_iff`). A function bounded by
+`c` has integral at most `c T` (`TauCeti.Probability.lintegral_timeMeasure_le`). The time integral
 `t ↦ ∫_(0,t] g s ds` of a function integrable on every finite horizon is continuous
 (`TauCeti.Probability.continuous_integral_timeMeasure`; on one horizon,
 `TauCeti.Probability.continuousOn_integral_timeMeasure`), and continuous functions lie
@@ -56,6 +59,9 @@ Lower integrals over `(0, T]` may be computed with the time reversed
 (`TauCeti.Probability.lintegral_sub_coe_timeMeasure`).
 For a function on real time, the integral along the coercion is its interval integral
 (`TauCeti.Probability.integral_coe_timeMeasure`).
+Multiplying the times by `c > 0` stretches the horizon to `c T` and divides the measure by `c`
+(`TauCeti.Probability.map_const_mul_timeMeasure`,
+`TauCeti.Probability.lintegral_const_mul_timeMeasure`).
 Counting times from `t₀` identifies `(t₀, t₀ + T] × E`, with Lebesgue measure in time, with
 `(0, T] × E` (`TauCeti.Probability.measurePreserving_add_timeMeasure_prod`).
 -/
@@ -81,6 +87,11 @@ theorem timeMeasure_def (T : ℝ≥0) :
 theorem timeMeasure_eq_nnvolume_restrict (T : ℝ≥0) :
     timeMeasure T = TauCeti.nnvolume.restrict (Ioc 0 T) := by
   rw [timeMeasure_def, TauCeti.nnvolume_def]
+
+/-- Every single time has zero mass. -/
+instance (T : ℝ≥0) : NullSingletonClass (timeMeasure T) := by
+  rw [timeMeasure_eq_nnvolume_restrict]
+  infer_instance
 
 /-- The mass of a measurable time set is its real Lebesgue mass within the horizon. -/
 theorem timeMeasure_apply (T : ℝ≥0) {s : Set ℝ≥0} (hs : MeasurableSet s) :
@@ -149,6 +160,31 @@ theorem map_coe_timeMeasure (T : ℝ≥0) :
     NNReal.isClosedEmbedding_coe.measurableEmbedding.map_comap, NNReal.range_coe, NNReal.coe_zero,
     Measure.restrict_restrict measurableSet_Ici,
     inter_eq_right.2 (Ioc_subset_Icc_self.trans Icc_subset_Ici_self)]
+
+/-- Multiplying the times by `c ≠ 0` carries the time measure on `(0, T]` to `c⁻¹` times the time
+measure on `(0, c T]`. -/
+theorem map_const_mul_timeMeasure {c : ℝ≥0} (hc : c ≠ 0) (T : ℝ≥0) :
+    (timeMeasure T).map (c * ·) = (c : ℝ≥0∞)⁻¹ • timeMeasure (c * T) := by
+  have hc' : (c : ℝ) ≠ 0 := NNReal.coe_ne_zero.2 hc
+  have hc0 : 0 < (c : ℝ) := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hc)
+  have hme := NNReal.isClosedEmbedding_coe.measurableEmbedding
+  refine hme.map_injective ?_
+  rw [Measure.map_smul _ hme.measurable.aemeasurable, map_coe_timeMeasure,
+    Measure.map_map hme.measurable (by fun_prop)]
+  have hcomp : ((↑) : ℝ≥0 → ℝ) ∘ (c * ·) = ((c : ℝ) * ·) ∘ ((↑) : ℝ≥0 → ℝ) := by ext; simp
+  have hpre : ((c : ℝ) * ·) ⁻¹' Ioc (0 : ℝ) (c * T : ℝ≥0) = Ioc (0 : ℝ) T := by
+    simp [preimage_const_mul_Ioc₀ _ _ hc0, hc']
+  rw [hcomp, ← Measure.map_map (by fun_prop) hme.measurable, map_coe_timeMeasure, ← hpre,
+    ← Measure.restrict_map (by fun_prop) measurableSet_Ioc, Real.map_volume_mul_left hc',
+    Measure.restrict_smul, abs_of_pos (inv_pos.2 hc0), ENNReal.ofReal_inv_of_pos hc0,
+    ENNReal.ofReal_coe_nnreal]
+
+/-- Rescaling the time by `c ≠ 0` in an integral over a finite horizon. The function need not be
+measurable. -/
+theorem lintegral_const_mul_timeMeasure {c : ℝ≥0} (hc : c ≠ 0) (T : ℝ≥0) (f : ℝ≥0 → ℝ≥0∞) :
+    ∫⁻ s, f (c * s) ∂timeMeasure T = (c : ℝ≥0∞)⁻¹ * ∫⁻ s, f s ∂timeMeasure (c * T) := by
+  rw [← (measurableEmbedding_mulLeft₀ hc).lintegral_map, map_const_mul_timeMeasure hc,
+    lintegral_smul_measure, smul_eq_mul]
 
 /-- Counting times from `t₀` carries the time measure on `(0, T]` to Lebesgue measure on
 `(t₀, t₀ + T]`, on products with `E`. -/
@@ -255,6 +291,20 @@ theorem ae_mem_Ioc_timeMeasure_prod {Ω : Type*} [MeasurableSpace Ω] (P : Measu
   (Measure.quasiMeasurePreserving_fst (μ := timeMeasure T) (ν := P)).ae
     (ae_mem_Ioc_timeMeasure T)
 
+/-- If the integral of almost every time slice in `(0, t]` is bounded by `c * s ^ k`, then the
+integral over `(0, t] × Ω` is at most `c * t ^ (k + 1)`. -/
+theorem lintegral_timeMeasure_prod_le {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {f : ℝ≥0 → Ω → ℝ≥0∞} {c : ℝ≥0∞} {k : ℕ} {t : ℝ≥0}
+    (hf : ∀ᵐ s ∂timeMeasure t, ∫⁻ ω, f s ω ∂P ≤ c * (s : ℝ≥0∞) ^ k) :
+    ∫⁻ p, f p.1 p.2 ∂(timeMeasure t).prod P ≤ c * (t : ℝ≥0∞) ^ (k + 1) := by
+  calc ∫⁻ p, f p.1 p.2 ∂(timeMeasure t).prod P
+      ≤ ∫⁻ s, ∫⁻ ω, f s ω ∂P ∂timeMeasure t := lintegral_prod_le _
+    _ ≤ ∫⁻ _, c * (t : ℝ≥0∞) ^ k ∂timeMeasure t := by
+        refine lintegral_mono_ae ?_
+        filter_upwards [ae_mem_Ioc_timeMeasure t, hf] with s hs h
+        exact h.trans (by gcongr; exact_mod_cast hs.2)
+    _ = c * (t : ℝ≥0∞) ^ (k + 1) := by rw [lintegral_const, timeMeasure_univ, pow_succ, mul_assoc]
+
 /-- A continuous function on time lies in every `Lᵖ` space of a finite horizon. -/
 theorem _root_.Continuous.memLp_timeMeasure {E : Type*} [NormedAddCommGroup E] {f : ℝ≥0 → E}
     (hf : Continuous f) (p : ℝ≥0∞) (T : ℝ≥0) : MemLp f p (timeMeasure T) := by
@@ -263,15 +313,17 @@ theorem _root_.Continuous.memLp_timeMeasure {E : Type*} [NormedAddCommGroup E] {
   refine MemLp.of_bound hf.aestronglyMeasurable C ?_
   filter_upwards [ae_mem_Ioc_timeMeasure T] with s hs using hC s ⟨bot_le, hs.2⟩
 
+/-- A function bounded by `c` on `(0, T]` has integral at most `c T` for the time measure. -/
+theorem lintegral_timeMeasure_le {T : ℝ≥0} {f : ℝ≥0 → ℝ≥0∞} {c : ℝ≥0∞}
+    (hf : ∀ t ∈ Ioc 0 T, f t ≤ c) : ∫⁻ t, f t ∂timeMeasure T ≤ c * T := by
+  calc ∫⁻ t, f t ∂timeMeasure T ≤ ∫⁻ _, c ∂timeMeasure T :=
+        lintegral_mono_ae ((ae_mem_Ioc_timeMeasure T).mono hf)
+    _ = c * T := by simp
+
 /-- The horizon of length zero carries the zero measure. -/
 @[simp]
 theorem timeMeasure_zero : timeMeasure 0 = 0 := by
   simp [timeMeasure_def]
-
-/-- The initial time carries no mass, independently of the horizon. -/
-@[simp]
-theorem timeMeasure_singleton_zero (T : ℝ≥0) : timeMeasure T {0} = 0 := by
-  simp [timeMeasure_apply T (measurableSet_singleton 0)]
 
 /-- Restricting time measure again clips the horizon to the smaller endpoint. -/
 @[simp]
@@ -289,6 +341,27 @@ theorem timeMeasure_restrict_of_le {S T : ℝ≥0} (hST : S ≤ T) :
 theorem timeMeasure_mono {S T : ℝ≥0} (hST : S ≤ T) : timeMeasure S ≤ timeMeasure T := by
   rw [← timeMeasure_restrict_of_le hST]
   exact Measure.restrict_le_self
+
+/-- Cauchy–Schwarz in time bounds the second moment of a time integral up to `t ≤ T`
+by `T` times the integral of the squared norm over `(0, T] × Ω`. -/
+theorem lintegral_eNorm_integral_timeMeasure_sq_le {Ω E : Type*} [MeasurableSpace Ω]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {P : Measure Ω} [SFinite P]
+    {K : ℝ≥0 → Ω → E} {J : Ω → E} {t T : ℝ≥0} (ht : t ≤ T)
+    (hJ : J =ᵐ[P] fun ω ↦ ∫ s, K s ω ∂timeMeasure t)
+    (hK : AEMeasurable (fun p : ℝ≥0 × Ω ↦ ‖K p.1 p.2‖ₑ ^ 2) ((timeMeasure T).prod P)) :
+    ∫⁻ ω, ‖J ω‖ₑ ^ 2 ∂P ≤ T * ∫⁻ p, ‖K p.1 p.2‖ₑ ^ 2 ∂(timeMeasure T).prod P := by
+  calc ∫⁻ ω, ‖J ω‖ₑ ^ 2 ∂P = ∫⁻ ω, ‖∫ s, K s ω ∂timeMeasure t‖ₑ ^ 2 ∂P :=
+        lintegral_congr_ae (hJ.fun_comp (fun x : E ↦ ‖x‖ₑ ^ 2))
+    _ ≤ ∫⁻ ω, T * ∫⁻ s, ‖K s ω‖ₑ ^ 2 ∂timeMeasure T ∂P := by
+        refine lintegral_mono fun ω ↦ ?_
+        have h := TauCeti.MeasureTheory.eNorm_integral_sq_le_of_ae_compl_eq_zero
+          (μ := timeMeasure t) (S := Set.univ) (g := (K · ω)) (by simp)
+        rw [Measure.restrict_univ, timeMeasure_univ] at h
+        exact h.trans (mul_le_mul' (by exact_mod_cast ht)
+          (lintegral_mono' (timeMeasure_mono ht) le_rfl))
+    _ = T * ∫⁻ p, ‖K p.1 p.2‖ₑ ^ 2 ∂(timeMeasure T).prod P := by
+        rw [lintegral_const_mul' _ _ ENNReal.coe_ne_top,
+          lintegral_prod_symm (fun p : ℝ≥0 × Ω ↦ ‖K p.1 p.2‖ₑ ^ 2) hK]
 
 /-- Restricting time measure to the times up to `S` shortens the horizon to `min S T`; the origin is
 null. -/

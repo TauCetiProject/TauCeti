@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Frobenius
+public import Mathlib.RingTheory.Ideal.Height
 public import Mathlib.RingTheory.Ideal.Pointwise
 public import Mathlib.RingTheory.Localization.AsSubring
 public import Mathlib.RingTheory.Valuation.RamificationGroup
@@ -59,6 +60,11 @@ and its equivariance `ValuationSubring.IsCenteredAt.smul` are in
   is `B_P`.
 * `ValuationSubring.IsCenteredAt.residueFieldEquiv`: the residue field of a valuation subring
   centred at `P` is the residue field of `P`.
+* `ValuationSubring.IsCenteredAt.exists_residue_eq_of_forall_algebraMap`: an identity
+  `ψ₁ (res (τ x)) = ψ₂ (res x)` for a ring endomorphism `τ` of `L` extends from `B` to `A`.
+* `ValuationSubring.IsCenteredAt.ringKrullDim_eq_height`: the height of a valuation subring
+  centred at `P` is the height of `P`; so a valuation subring containing a Prüfer domain `B` is
+  at most as high as `B` (`ValuationSubring.ringKrullDim_le_ringKrullDim_of_forall_algebraMap_mem`).
 * `Ideal.valuationSubringAtPrime_le_valuationSubringAtPrime_iff`: `B_Q ≤ B_P` exactly when
   `P ≤ Q`.
 * `Ideal.smul_valuationSubringAtPrime` and `ValuationSubring.coe_equivPrimeSpectrum_symm_smul`:
@@ -298,11 +304,51 @@ theorem residueFieldEquiv_symm_residue_algebraMap [P.IsPrime]
       algebraMap B P.ResidueField a := by
   rw [RingEquiv.symm_apply_eq, residueFieldEquiv_apply, residueFieldMap_algebraMap]
 
+open IsLocalRing in
+/-- **Compatibility on `B` extends to residues of `A`.** Let `A` be centred at `P`, with `B_P` a
+valuation ring, let `ψ₁` and `ψ₂` map the residue field of `A` to a nontrivial ring, and let `τ` be
+a ring endomorphism of `L` that sends `B` into `A` with `ψ₁ (res (τ b)) = ψ₂ (res b)` for `b ∈ B`.
+Then `τ` preserves `A` and satisfies the same identity there. -/
+theorem exists_residue_eq_of_forall_algebraMap [P.IsPrime]
+    [PreValuationRing (Localization.AtPrime P)] (h : A.IsCenteredAt P) {Ω : Type*} [Ring Ω]
+    [Nontrivial Ω] {ψ₁ ψ₂ : ResidueField A →+* Ω} {τ : L →+* L}
+    (hτ : ∀ b : B, ∃ hb : τ (algebraMap B L b) ∈ A,
+      ψ₁ (residue A ⟨_, hb⟩) = ψ₂ (residue A ⟨_, h.algebraMap_mem b⟩)) {x : L} (hx : x ∈ A) :
+    ∃ hτx : τ x ∈ A, ψ₁ (residue A ⟨τ x, hτx⟩) = ψ₂ (residue A ⟨x, hx⟩) := by
+  -- write `x = b / s` with `s ∉ P`; then `τ s` is a unit of `A` and `τ x = τ b / τ s`
+  obtain ⟨b, s, hs, hxs⟩ := h.exists_eq_mul_inv hx
+  have hs0 : algebraMap B L s ≠ 0 := Ideal.algebraMap_ne_zero_of_notMem hs
+  replace hxs : x * algebraMap B L s = algebraMap B L b := by rw [hxs, inv_mul_cancel_right₀ hs0]
+  obtain ⟨hτb, hb⟩ := hτ b
+  obtain ⟨hτs, hs'⟩ := hτ s
+  have hu : IsUnit (ψ₂ (residue A ⟨_, h.algebraMap_mem s⟩)) := by
+    refine IsUnit.map ψ₂ (isUnit_iff_ne_zero.mpr ?_)
+    rw [Ne, residue_eq_zero_iff, ← coe_mem_nonunits_iff]
+    exact (h.algebraMap_mem_nonunits_iff s).not.mpr hs
+  -- the residue of `τ s` is not zero either, so `τ s` is a unit of `A`
+  have hτs' : τ (algebraMap B L s) ∉ A.nonunits := fun h0 ↦ hu.ne_zero <| by
+    rw [← hs', (residue_eq_zero_iff _).mpr (coe_mem_nonunits_iff.mp h0), map_zero]
+  have hτx : τ x ∈ A := by
+    rw [← mul_inv_cancel_right₀ ((map_ne_zero τ).mpr hs0) (τ x), ← map_mul, hxs]
+    exact A.mul_mem _ _ hτb (by simpa [mem_nonunits_iff_or, hs0] using hτs')
+  have hxb : (⟨x, hx⟩ : A) * ⟨_, h.algebraMap_mem s⟩ = ⟨_, h.algebraMap_mem b⟩ := Subtype.ext hxs
+  have hτxb : (⟨τ x, hτx⟩ : A) * ⟨_, hτs⟩ = ⟨_, hτb⟩ :=
+    Subtype.ext ((map_mul τ _ _).symm.trans (congrArg τ hxs))
+  refine ⟨hτx, hu.mul_right_cancel ?_⟩
+  rw [← map_mul, ← map_mul, hxb, ← hb, ← hτxb, map_mul, map_mul, hs']
+
 /-- **Two valuation subrings with the same centre `P` are equal**, when `B_P` is a valuation
 ring. -/
 theorem eq (h : A.IsCenteredAt P) {A' : ValuationSubring L} (h' : A'.IsCenteredAt P) [P.IsPrime]
     [PreValuationRing (Localization.AtPrime P)] : A = A' :=
   h.eq_valuationSubringAtPrime.trans h'.eq_valuationSubringAtPrime.symm
+
+/-- **The height of a valuation subring centred at `P` is the height of `P`**, when `B_P` is a
+valuation ring: the valuation subring is then `B_P`, whose Krull dimension is the height of `P`. -/
+theorem ringKrullDim_eq_height (h : A.IsCenteredAt P) [P.IsPrime]
+    [PreValuationRing (Localization.AtPrime P)] : ringKrullDim A = P.height := by
+  rw [h.eq_valuationSubringAtPrime]
+  exact IsLocalization.AtPrime.ringKrullDim_eq_height P _
 
 end IsCenteredAt
 
@@ -346,6 +392,20 @@ theorem coe_equivPrimeSpectrum_symm_apply [IsFractionRing B L]
     ((equivPrimeSpectrum (L := L) hB).symm P : ValuationSubring L) =
       @Ideal.valuationSubringAtPrime B L _ _ _ _ P.asIdeal _ (hB P.asIdeal) :=
   (rfl)
+
+/-- **A valuation subring containing a Prüfer domain is at most as high as the domain.** When
+every localization of `B` at a prime is a valuation ring, a valuation subring of `L` containing
+`B` has height at most the Krull dimension of `B`: its height is the height of its centre on `B`
+(`ValuationSubring.IsCenteredAt.ringKrullDim_eq_height`). -/
+theorem ringKrullDim_le_ringKrullDim_of_forall_algebraMap_mem [IsFractionRing B L]
+    (hB : ∀ (P : Ideal B) [P.IsPrime], PreValuationRing (Localization.AtPrime P))
+    (A : ValuationSubring L) (hA : ∀ b : B, algebraMap B L b ∈ A) :
+    ringKrullDim A ≤ ringKrullDim B := by
+  have hA' (b : B) := (A.valuation_le_one_iff _).mpr (hA b)
+  have := Valuation.isPrime_centerIdeal hA'
+  have := hB (A.valuation.centerIdeal B hA')
+  rw [(A.isCenteredAt_centerIdeal hA').ringKrullDim_eq_height]
+  exact Ideal.height_le_ringKrullDim_of_isPrime
 
 /-! ### Group actions -/
 

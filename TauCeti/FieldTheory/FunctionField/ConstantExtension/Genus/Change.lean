@@ -333,7 +333,7 @@ private theorem exists_divisor_adeleFiltration_sup_eq [FiniteDimensional F F'] :
   obtain ⟨P₀⟩ := Place.nonempty hF
   obtain ⟨m, hm⟩ := Divisor.exists_le_degree_add_nsmul_ofPoint hF 0 P₀ c
   obtain ⟨E, hle, hiE, hEeq⟩ :=
-    exists_adeleFiltration_sup_diagonalRepartitions_eq_repartitionSpace hF hex
+    exists_le_nonspecial_and_adeleFiltration_sup_diagonalRepartitions_eq_repartitionSpace hF hex
       (0 + m • AlgebraicGeometry.WeilDivisor.ofPoint P₀)
   have hdeg : Divisor.degree (Divisor.conorm k' F' E) = Divisor.degree E := by
     have hmul := Divisor.finrank_mul_degree_conorm k' F' hF E

@@ -61,6 +61,8 @@ hypothesis as `faithfulSMul_of_normalClosure_eq_top`.
   given homomorphism `ρ : G →* Equiv.Perm β` recovers `ρ`.
 * `Equiv.card_filter_permutationRepresentation_apply_eq_self`: the permutation of `g` has as many
   fixed indices as `g` has fixed points.
+* `Equiv.range_permutationRepresentation`: the image of the representation is the group of
+  permutations induced by the action, read through the enumeration.
 * `Equiv.ker_permutationRepresentation`, `Equiv.comap_stabilizer_permutationRepresentation` and
   `Equiv.isPretransitive_range_permutationRepresentation_iff`: the kernel, the point stabilisers
   and the transitivity of the representation are those of the action.
@@ -156,6 +158,23 @@ theorem card_filter_permutationRepresentation_apply_eq_self [Fintype β] [Decida
   rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
   exact Nat.card_congr (e.subtypeEquiv fun x ↦ by simp).symm
 
+/-- **The image of the representation is the group of permutations induced by the action**, read
+through the enumeration. -/
+theorem range_permutationRepresentation (e : α ≃ β) :
+    (permutationRepresentation (G := G) e).range =
+      (MulAction.toPermHom G α).range.map (Equiv.permCongrHom e).toMonoidHom := by
+  rw [permutationRepresentation, MonoidHom.range_comp]
+
+/-- Equivariantly equivalent actions realize the same permutation images on `β`. -/
+theorem exists_range_permutationRepresentation_eq_iff {α' : Type*} [MulAction G α']
+    (f : α ≃ α') (hf : ∀ (g : G) (x : α), f (g • x) = g • f x) (Γ : Subgroup (Perm β)) :
+    (∃ i : α ≃ β, (permutationRepresentation (G := G) i).range = Γ) ↔
+      ∃ i : α' ≃ β, (permutationRepresentation (G := G) i).range = Γ := by
+  have h : permutationRepresentation f = MulAction.toPermHom G α' :=
+    f.permutationRepresentation_eq_of_map_smul fun g x ↦ by simp [hf]
+  simp only [range_permutationRepresentation]
+  rw [exists_map_permCongrHom_eq_iff f, ← range_permutationRepresentation, h]
+
 /-- **The kernel does not depend on the enumeration**: it is the kernel of the action. -/
 @[simp]
 theorem ker_permutationRepresentation (e : α ≃ β) :
@@ -177,7 +196,7 @@ theorem comap_stabilizer_permutationRepresentation (e : α ≃ β) (x : α) :
 theorem isPretransitive_range_permutationRepresentation_iff (e : α ≃ β) :
     MulAction.IsPretransitive (permutationRepresentation (G := G) e).range (β) ↔
       MulAction.IsPretransitive G α := by
-  rw [permutationRepresentation, MonoidHom.range_comp, Equiv.isPretransitive_map_permCongrHom_iff,
+  rw [range_permutationRepresentation, Equiv.isPretransitive_map_permCongrHom_iff,
     MulAction.isPretransitive_range_toPermHom_iff]
 
 /-- **A faithful representation has as many elements as `G`**, since it is injective. -/

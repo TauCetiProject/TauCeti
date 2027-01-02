@@ -8,9 +8,13 @@ module
 public import TauCeti.Analysis.Calculus.Dunkl.Basic
 public import Mathlib.Analysis.Convex.Star
 public import Mathlib.Analysis.SpecialFunctions.Exp
-import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import TauCeti.Analysis.Calculus.DerivativeTest
+import TauCeti.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.InnerProductSpace.Sphere.Basic
 import TauCeti.Analysis.ODE.Gronwall.Forcing
 import TauCeti.Analysis.RCLike.Involution
+import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
 
 /-!
@@ -33,6 +37,8 @@ of the squares of these values.
   reflection terms `k ∑_{i < j} (1 - sᵢⱼ)`.
 * `TauCeti.two_mul_fderiv_comp_perm_self`: the resulting expression of the Euler field at the
   permutations of a point, from the values of the `Dᵢ f` there.
+* `TauCeti.norm_le_exp_mul_of_dunklFun_eq`: a sharp growth bound for real nonnegative
+  multiplicity by maximizing over the orbit.
 * `TauCeti.sum_re_conj_mul_le`: the energy inequality on an orbit, expressing that these reflection
   terms are positive semidefinite on functions on the symmetric group.
 * `TauCeti.norm_le_of_dunklFun_eq`: the growth estimate for a joint eigenfunction.
@@ -147,14 +153,8 @@ private theorem hasDerivAt_orbitSq_le {k : 𝕜} (hk : 0 ≤ RCLike.re k) {f : (
   unfold orbitSq
   let u : Perm ι → 𝕜 := fun σ ↦ f (t • (x ∘ σ))
   let d : Perm ι → 𝕜 := fun σ ↦ fderiv 𝕜 f (t • (x ∘ σ)) (x ∘ σ)
-  have hd (σ : Perm ι) : HasDerivAt (fun s : ℝ ↦ f (s • (x ∘ σ))) (d σ) t := by
-    have h1 : HasDerivAt (fun s : ℝ ↦ s • (x ∘ σ)) (x ∘ σ) t := by
-      simpa using (hasDerivAt_id t).smul_const (x ∘ σ)
-    simpa only [d, Function.comp_def, ContinuousLinearMap.coe_restrictScalars'] using
-      ((hf σ).hasFDerivAt.restrictScalars ℝ).comp_hasDerivAt t h1
-  refine ⟨∑ σ, 2 * RCLike.re (conj (u σ) * d σ), HasDerivAt.fun_sum fun σ _ ↦ ?_, ?_⟩
-  · convert (hd σ).norm_sq using 2
-    rw [real_inner_eq_re_inner 𝕜, RCLike.inner_apply, mul_comm]
+  refine ⟨∑ σ, 2 * RCLike.re (conj (u σ) * d σ), HasDerivAt.fun_sum fun σ _ ↦
+    (hf σ).hasDerivAt_norm_sq_smul, ?_⟩
   have hle : ∑ σ, RCLike.re (conj (u σ) * (t * d σ)) ≤
       ∑ σ, RCLike.re (conj (u σ) * (t * ((∑ i, z i * x (σ i)) * u σ))) :=
     sum_re_conj_mul_le hk fun σ ↦ radial_fderiv_eq (h σ)
@@ -171,6 +171,87 @@ private theorem hasDerivAt_orbitSq_le {k : 𝕜} (hk : 0 ≤ RCLike.re k) {f : (
   simpa only [u, mul_assoc] using mul_le_mul_of_nonneg_left hsum zero_le_two
 
 variable {k : 𝕜} {U : Set (ι → 𝕜)} {f g : (ι → 𝕜) → 𝕜} {z x : ι → 𝕜}
+
+/-- At a largest orbit value the reflection term is dissipative even before summing over
+the orbit, provided the multiplicity is real and nonnegative. -/
+private theorem radial_deriv_le_of_max {a M t : ℝ} (ha : 0 ≤ a) (ht : 0 < t)
+    {σ : Perm ι} (hd : DifferentiableAt 𝕜 f (t • (x ∘ σ)))
+    (h : ∀ i, dunklFun (a : 𝕜) i f (t • (x ∘ σ)) = z i * f (t • (x ∘ σ)))
+    (hM : RCLike.re (∑ i, z i * x (σ i)) ≤ M)
+    (hmax : ∀ τ : Perm ι, ‖f (t • (x ∘ τ))‖ ≤ ‖f (t • (x ∘ σ))‖) :
+    ∃ d, HasDerivAt (fun s : ℝ ↦ ‖f (s • (x ∘ σ))‖ ^ 2) d t ∧
+      d ≤ 2 * M * ‖f (t • (x ∘ σ))‖ ^ 2 := by
+  let u := fun τ : Perm ι ↦ f (t • (x ∘ τ))
+  let v := fderiv 𝕜 f (t • (x ∘ σ)) (x ∘ σ)
+  let w := ∑ i, z i * x (σ i)
+  refine ⟨_, hd.hasDerivAt_norm_sq_smul, ?_⟩
+  have hs : 0 ≤ RCLike.re (conj (u σ) * ∑ i, ∑ j, (u σ - u (σ * swap i j))) := by
+    simp only [Finset.mul_sum, map_sum]
+    refine Finset.sum_nonneg fun i _ ↦ Finset.sum_nonneg fun j _ ↦ ?_
+    have hout := inner_sub_self_nonneg_of_norm_le (hmax (σ * swap i j))
+    rw [real_inner_comm, real_inner_eq_re_inner 𝕜, RCLike.inner_apply'] at hout
+    exact hout
+  have he : (t : 𝕜) * (2 * (conj (u σ) * v)) =
+      (t : 𝕜) * (2 * (w * (conj (u σ) * u σ))) -
+        (a : 𝕜) * (conj (u σ) * ∑ i, ∑ j, (u σ - u (σ * swap i j))) := by
+    dsimp only [v, w, u]
+    linear_combination conj (f (t • (x ∘ σ))) * radial_fderiv_eq (σ := σ) (x := x) h
+  have hr := congrArg RCLike.re he
+  simp only [map_sub, RCLike.re_ofReal_mul, two_mul, map_add, RCLike.conj_mul,
+    ← RCLike.ofReal_pow, RCLike.re_mul_ofReal] at hr
+  have hw : RCLike.re w ≤ M := hM
+  apply le_of_mul_le_mul_left _ ht
+  linarith only [hr, mul_nonneg ha hs,
+    mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hw (sq_nonneg ‖u σ‖)) ht.le]
+
+/-- For nonnegative real multiplicity, the growth bound for a joint Dunkl eigenfunction
+has constant one. Along each ray to a permutation of `x`, continuity suffices at the
+two endpoints. Differentiability and the equations are required only in the interior. -/
+theorem norm_le_exp_mul_of_dunklFun_eq {a M : ℝ} (ha : 0 ≤ a)
+    (hcont : ∀ σ : Perm ι, ContinuousOn (fun s : ℝ ↦ f (s • (x ∘ σ))) (Icc 0 1))
+    (hf : ∀ t ∈ Ioo (0 : ℝ) 1, ∀ σ : Perm ι, DifferentiableAt 𝕜 f (t • (x ∘ σ)))
+    (h : ∀ t ∈ Ioo (0 : ℝ) 1, ∀ (σ : Perm ι) i,
+      dunklFun (a : 𝕜) i f (t • (x ∘ σ)) = z i * f (t • (x ∘ σ)))
+    (hM : ∀ σ : Perm ι, RCLike.re (∑ i, z i * x (σ i)) ≤ M) :
+    ‖f x‖ ≤ Real.exp M * ‖f 0‖ := by
+  by_contra! hlt
+  have hsq := pow_lt_pow_left₀ hlt (by positivity) (show 2 ≠ 0 by decide)
+  rw [mul_pow, ← Real.exp_natCast_mul] at hsq
+  norm_num at hsq
+  obtain ⟨ε, hε, hgap⟩ := exists_between
+    (sub_pos.mpr ((lt_div_iff₀' (Real.exp_pos _)).mpr hsq))
+  -- The small linear penalty forces every space-time maximum to occur at time zero.
+  let g (σ : Perm ι) (s : ℝ) := ‖f (s • (x ∘ σ))‖ ^ 2 / Real.exp (2 * M * s) - ε * s
+  have hc (σ : Perm ι) : ContinuousOn (g σ) (Icc 0 1) :=
+    (((hcont σ).norm.pow 2).div (by fun_prop) (fun _ _ ↦ (Real.exp_pos _).ne')).sub
+      (by fun_prop)
+  have h01 : g 1 0 < g 1 1 := by
+    simp [g]
+    linarith
+  obtain ⟨y, hy, hy'⟩ := exists_between h01
+  obtain ⟨c, hc', rfl⟩ := intermediate_value_Ioo zero_le_one (hc 1) ⟨hy, hy'⟩
+  choose r hr hmr using fun σ ↦ isCompact_Icc.exists_isMaxOn (nonempty_Icc.mpr hc'.1.le)
+    ((hc σ).mono (Icc_subset_Icc_right hc'.2.le))
+  obtain ⟨σ, hσ⟩ := Finite.exists_max fun τ ↦ g τ (r τ)
+  have hmax (τ) {s} (hs : s ∈ Icc (0 : ℝ) c) : g τ s ≤ g σ (r σ) :=
+    (hmr τ hs).trans (hσ τ)
+  have ht : 0 < r σ := by
+    refine (hr σ).1.lt_of_ne fun he ↦ ?_
+    have hb := hy.trans_le (hmax 1 (right_mem_Icc.mpr hc'.1.le))
+    simp [← he, g] at hb
+  have hu (τ : Perm ι) : ‖f (r σ • (x ∘ τ))‖ ≤ ‖f (r σ • (x ∘ σ))‖ := by
+    have hb := (sub_le_sub_iff_right _).mp (hmax τ (hr σ))
+    exact le_of_sq_le_sq ((div_le_div_iff_of_pos_right (Real.exp_pos _)).mp hb) (norm_nonneg _)
+  have hr' : r σ ∈ Ioo (0 : ℝ) 1 := ⟨ht, (hr σ).2.trans_lt hc'.2⟩
+  obtain ⟨d, hd, hle⟩ := radial_deriv_le_of_max ha ht (hf _ hr' σ) (h _ hr' σ) (hM σ) hu
+  have he := Real.hasDerivAt_exp_mul (2 * M) (r σ)
+  have hg := (hd.div he (Real.exp_pos _).ne').sub (hasDerivAt_const_mul ε)
+  have hleft : IsLocalMaxOn (g σ) (Iic (r σ)) (r σ) :=
+    Filter.mem_of_superset (Icc_mem_nhdsLE_of_mem ⟨ht, (hr σ).2⟩) fun _ hs ↦ hmax σ hs
+  have hn := hleft.hasDerivWithinAt_Iic_nonneg hg.hasDerivWithinAt
+  exact (not_lt_of_ge hn) (sub_neg.mpr (lt_of_le_of_lt (div_nonpos_of_nonpos_of_nonneg
+    (by nlinarith only [mul_le_mul_of_nonneg_right hle (Real.exp_pos (2 * M * r σ)).le])
+    (sq_nonneg _)) hε))
 
 /-- **Growth of a joint eigenfunction of the Dunkl operators.** Let `0 ≤ re k` and let `U` be an
 open set which is star-shaped about the origin and invariant under the permutations of the

@@ -24,6 +24,13 @@ homotopies, sums to sums and the identity to the identity. The corresponding sta
 type `D` argument are `TauCeti.LowDimTopology.Bordered.TypeDA.Morphism` and
 `TauCeti.LowDimTopology.Bordered.TypeDA.Invariance`.
 
+The inputs `a₁, …, aₙ` range over all of `A`, and a morphism need not vanish when an input is the
+unit. Lipshitz, Ozsváth and Thurston (*Bimodules*, after (2.2.44)) take the inputs of a morphism in
+the augmentation ideal `A₊`, so the morphisms here form a larger, unreduced complex. Already for the
+identity bimodule over `𝔽₂`, where `A₊ = 0`, the family with the single map `f¹₃(x, a, b) = ab ⊗ x`
+(`x` the generator) is a homomorphism here. No reduced complex is defined here, since `A` has no
+augmentation.
+
 * **The differential of morphisms** (`TauCeti.TypeDAStructure.morphismDifferential`) of a family
   `φ` of coefficient matrices is, in length `n`,
   `∑_{i + j = n} (δᵢ * φⱼ + φᵢ * δ'ⱼ) + dB φₙ + ∑_l φₙ(…, dA aₗ, …) + ∑_l φₙ₋₁(…, aₗ aₗ₊₁, …)`,
@@ -326,7 +333,8 @@ end TypeDAStructure
 and `^B P'_A` with generators `Y` and `Y'`. Its coefficient matrices `coeff n a` describe the maps
 `f¹_{n+1}(y, a₁, …, aₙ) = ∑ y', coeff n a y y' ⊗ y'`, multilinear in the inputs and compatible with
 the idempotents of the generators, and its differential of morphisms
-(`TauCeti.TypeDAStructure.morphismDifferential`) vanishes in every length. -/
+(`TauCeti.TypeDAStructure.morphismDifferential`) vanishes in every length. The inputs range over all
+of `A`, not over an augmentation ideal, and no vanishing on the unit is required. -/
 @[ext]
 structure TypeDAHom (P : TypeDAStructure dA dB ιB Y) (P' : TypeDAStructure dA dB ιB Y') where
   /-- The coefficient matrices: `f¹_{n+1}(y, a₁, …, aₙ) = ∑ y', coeff n a y y' ⊗ y'`. -/
@@ -578,7 +586,8 @@ theorem boxMorphism_mul_idem (p : Y × X) (q : Y' × X) :
 variable [CharP R 2]
 
 /-- **`f ⊠ N` is a morphism** from `P ⊠ N` to `P' ⊠ N`: its coefficients are compatible with the
-idempotents. -/
+idempotents. The hypotheses are those under which `TauCeti.TypeDAStructure.boxTypeD` defines the two
+box tensor products. -/
 theorem boxMorphism_mem_morphisms (hdB : IsUngradedDGAlgebra dB)
     (hP : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
     (hP' : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P'.coeff k = 0) :
@@ -823,7 +832,8 @@ theorem boxMorphism_id_apply (p q : Y × X) :
   · simp [hx, id_coeff_apply, Matrix.diagonal_apply]
   · simp [hx]
 
-/-- `id ⊠ N` is the identity morphism of `P ⊠ N`. -/
+/-- `id ⊠ N` is the identity morphism of `P ⊠ N`, when `dB` is a differential and `N` is bounded or
+the operations of `P` vanish from some arity on. -/
 theorem boxMorphism_id (hdB : IsUngradedDGAlgebra dB)
     (hP : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) :
     (id P hι hdι).boxMorphism N = (P.boxTypeD N hdB hP).idMorphism := by
@@ -962,7 +972,8 @@ theorem boxMorphism_mul_idem (p : Y × X) (q : Y' × X) :
   exact boxMatrix_mul_idem H.coeff N (ι' := fun y => ιB (P'.idem y)) H.coeff_mul_idem p q
 
 /-- **`H ⊠ N` is a morphism** from `P ⊠ N` to `P' ⊠ N`: its coefficients are compatible with the
-idempotents. -/
+idempotents. The hypotheses are those under which `TauCeti.TypeDAStructure.boxTypeD` defines the two
+box tensor products. -/
 theorem boxMorphism_mem_morphisms [CharP R 2] (hdB : IsUngradedDGAlgebra dB)
     (hP : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
     (hP' : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P'.coeff k = 0) :
@@ -1292,7 +1303,8 @@ theorem isRightIdemCompatibleFamily_id [DecidableEq Y] (hι : ∀ s, IsIdempoten
 variable [DecidableEq T]
 
 /-- **`f ⊠_I N` is a morphism** from `P ⊠_I N` to `P' ⊠_I N`: its coefficients are compatible
-with the idempotents. -/
+with the idempotents. The hypotheses are those under which `TauCeti.TypeDAStructure.boxTensorTypeD`
+defines the two box tensor products. -/
 theorem boxTensorMorphism_mem_morphisms (f : TypeDAHom P P')
     (hP : P.IsRightIdemCompatible ιA idemA) (hP' : P'.IsRightIdemCompatible ιA idemA')
     (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0) (hdB : IsUngradedDGAlgebra dB)
@@ -1327,7 +1339,8 @@ theorem morphismDifferential_boxTensorMorphism_eq_zero (f : TypeDAHom P P')
   simp only [Matrix.submatrix_zero, Pi.zero_apply]
 
 /-- **The identity induces the identity over the idempotents**: `id ⊠_I N` is the identity
-morphism of `P ⊠_I N`. -/
+morphism of `P ⊠_I N`, under the hypotheses with which `TauCeti.TypeDAStructure.boxTensorTypeD`
+defines `P ⊠_I N`. -/
 theorem boxTensorMorphism_id [DecidableEq Y] (hι : ∀ s, IsIdempotentElem (ιB s))
     (hdι : ∀ s, dB (ιB s) = 0) (hP : P.IsRightIdemCompatible ιA idemA)
     (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0) (hdB : IsUngradedDGAlgebra dB)
@@ -1341,7 +1354,8 @@ namespace Homotopy
 
 variable {f g : TypeDAHom P P'} (H : f.Homotopy g)
 
-/-- **`H ⊠_I N` is a morphism** from `P ⊠_I N` to `P' ⊠_I N`. -/
+/-- **`H ⊠_I N` is a morphism** from `P ⊠_I N` to `P' ⊠_I N`. The hypotheses are those under which
+`TauCeti.TypeDAStructure.boxTensorTypeD` defines the two box tensor products. -/
 theorem boxTensorMorphism_mem_morphisms (hP : P.IsRightIdemCompatible ιA idemA)
     (hP' : P'.IsRightIdemCompatible ιA idemA') (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0)
     (hdB : IsUngradedDGAlgebra dB) (hNP : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)

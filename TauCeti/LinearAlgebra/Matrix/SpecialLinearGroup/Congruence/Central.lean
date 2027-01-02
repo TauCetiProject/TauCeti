@@ -7,11 +7,10 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Congruence.Kernel
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.SerreSubgroup.Basic
-public import Mathlib.GroupTheory.Solvable
 import Mathlib.Algebra.CharZero.Infinite
-import Mathlib.GroupTheory.SpecificGroups.Cyclic
+import TauCeti.GroupTheory.Commutator.Basic
 import TauCeti.GroupTheory.Index.Basic
-import TauCeti.GroupTheory.Solvable.Basic
+import TauCeti.GroupTheory.Index.Prime.Quotient
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.SerreSubgroup.Transition
 import TauCeti.RingTheory.Ideal.Quotient.DedekindDomain
 import TauCeti.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
@@ -38,12 +37,13 @@ by `Subgroup.exists_serreElementarySubgroup_le`, or given a unit of infinite ord
 `⁅Γ, Γ(I)⁆ ≤ Eˢ(I)` at every nonzero level implies centrality of `C`. For localizations of `ℤ`, see
 `Ideal.commutator_top_ker_map_quotientMk_le_serreElementarySubgroup_of_isLocalization_int`.
 
-In characteristic zero, suppose the natural number `p` is invertible in `A` and the image of
-`C` in every finite quotient is solvable, as happens when `C` is central. We test the
-congruence subgroup property by prime-order characters at levels prime to `p`.
+In characteristic zero, suppose the natural number `p` is invertible in `A` and every nontrivial
+image of `C` in a finite quotient has nontrivial abelianization, as happens when `C` is central.
+We test the congruence subgroup property by prime-order characters at levels prime to `p`.
 `Subgroup.exists_serreElementarySubgroup_le_of_isUnit_natCast` obtains these levels from
-`Subgroup.exists_normalClosure_transvection_span_le_of_isUnit_natCast`. A nontrivial
-solvable image of `C` yields a character by `Group.IsSolvable.exists_normal_index_prime`.
+`Subgroup.exists_normalClosure_transvection_span_le_of_isUnit_natCast`. A prime dividing the
+order of the abelianization yields a character by
+`Subgroup.exists_surjective_hom_zmod_of_prime_dvd_index`.
 Conversely, `Ideal.ker_map_quotientMk_le_serreElementarySubgroup_sup` forces these characters
 to vanish when every finite-index subgroup contains a principal subgroup of the prescribed kind.
 
@@ -106,14 +106,12 @@ theorem congruenceKernel_le_center_of_commutator_le_serreElementarySubgroup
   exact (h I hI).trans hH
 
 /-- Suppose a finite quotient kills Serre's elementary subgroup at a nonzero level `I`.
-If the image of the congruence kernel is nontrivial and solvable (in particular, if it is
-nontrivial and central), then the principal subgroup of level `I` has a surjective prime-order
-character killing that elementary subgroup. -/
-theorem _root_.Ne.exists_surjective_character_of_map_congruenceKernel_ne_bot
+If the image of the congruence kernel has nontrivial abelianization, then the principal
+subgroup of level `I` has a surjective prime-order character killing that elementary subgroup. -/
+theorem _root_.Ne.exists_surjective_character_of_commutator_map_congruenceKernel_ne_top
     {H : FiniteIndexNormalSubgroup (SpecialLinearGroup (Fin 2) A)}
-    [Group.IsSolvable ((congruenceKernel (Fin 2) A).map (coordinateHom _ H))]
     {I : Ideal A} (hI : I ≠ ⊥) (hH : I.serreElementarySubgroup ≤ H.toSubgroup)
-    (hne : (congruenceKernel (Fin 2) A).map (coordinateHom _ H) ≠ ⊥) :
+    (hab : commutator ((congruenceKernel (Fin 2) A).map (coordinateHom _ H)) ≠ ⊤) :
     ∃ q : ℕ, q.Prime ∧ ∃ χ : (map (n := Fin 2) (Ideal.Quotient.mk I)).ker →*
       Multiplicative (ZMod q), Function.Surjective χ ∧
         I.serreElementarySubgroup.subgroupOf _ ≤ χ.ker := by
@@ -122,14 +120,11 @@ theorem _root_.Ne.exists_surjective_character_of_map_congruenceKernel_ne_bot
   have hf : f.range = (congruenceKernel (Fin 2) A).map (coordinateHom _ H) := by
     rw [hI.map_congruenceKernel_coordinateHom_of_serreElementarySubgroup_le hH]
     exact MonoidHom.domRestrict_range _ _
-  have : Group.IsSolvable f.range := by rw [hf]; infer_instance
-  have : Nontrivial f.range := (Subgroup.nontrivial_iff_ne_bot _).2 (by rwa [hf])
-  obtain ⟨N, hN, hq⟩ := Group.IsSolvable.exists_normal_index_prime f.range
-  have : Fact N.index.Prime := ⟨hq⟩
-  let e : (f.range ⧸ N) ≃* Multiplicative (ZMod N.index) :=
-    mulEquivOfPrimeCardEq N.index_eq_card.symm (by simp)
-  let ψ := e.toMonoidHom.comp (QuotientGroup.mk' N)
-  have hψ : Function.Surjective ψ := e.surjective.comp (QuotientGroup.mk'_surjective N)
+  have hindex : (commutator f.range).index ≠ 1 :=
+    Subgroup.index_eq_one.not.mpr (by rwa [hf])
+  obtain ⟨q, hq, hdvd⟩ := Nat.exists_prime_and_dvd hindex
+  obtain ⟨ψ, hψ, _⟩ :=
+    (commutator f.range).exists_surjective_hom_zmod_of_prime_dvd_index hq hdvd
   refine ⟨_, hq, ψ.comp f.rangeRestrict, hψ.comp f.rangeRestrict_surjective, fun g hg ↦ ?_⟩
   have hker : I.serreElementarySubgroup.subgroupOf Γ ≤ f.rangeRestrict.ker := by
     rw [MonoidHom.ker_rangeRestrict, MonoidHom.ker_domRestrict, QuotientGroup.ker_mk']
@@ -138,15 +133,17 @@ theorem _root_.Ne.exists_surjective_character_of_map_congruenceKernel_ne_bot
 
 /-- **Prime character criterion for the congruence subgroup property of SL₂.**
 Suppose `A` has characteristic zero and finite quotients, the natural number `p` is a unit in
-`A`, and the congruence kernel has solvable image in every finite quotient of `SL₂(A)`.
+`A`, and every nontrivial image of the congruence kernel in a finite quotient of `SL₂(A)`
+has nontrivial abelianization.
 Every finite-index subgroup contains a principal subgroup of positive integer level prime to
 `p` exactly when every prime-order character of such a principal subgroup killing Serre's
 elementary subgroup at the same level is trivial.
 The coefficient prime `q` may divide `p`, including `q = p` when `p` is prime. -/
 theorem _root_.IsUnit.forall_finiteIndex_exists_ker_map_le_iff_forall_character_eq_one [CharZero A]
     {p : ℕ} (hu : IsUnit (p : A))
-    (hsolv : ∀ H : FiniteIndexNormalSubgroup (SpecialLinearGroup (Fin 2) A),
-      Group.IsSolvable ((congruenceKernel (Fin 2) A).map (coordinateHom _ H))) :
+    (hab : ∀ H : FiniteIndexNormalSubgroup (SpecialLinearGroup (Fin 2) A),
+      (congruenceKernel (Fin 2) A).map (coordinateHom _ H) ≠ ⊥ →
+      commutator ((congruenceKernel (Fin 2) A).map (coordinateHom _ H)) ≠ ⊤) :
     (∀ H : Subgroup (SpecialLinearGroup (Fin 2) A), H.FiniteIndex →
       ∃ m : ℕ, 0 < m ∧ m.Coprime p ∧ (map (Ideal.Quotient.mk (Ideal.span {(m : A)}))).ker ≤ H) ↔
     ∀ m : ℕ, 0 < m → m.Coprime p → ∀ q : ℕ, q.Prime →
@@ -186,12 +183,11 @@ theorem _root_.IsUnit.forall_finiteIndex_exists_ker_map_le_iff_forall_character_
         Subgroup.map_eq_bot_iff, QuotientGroup.ker_mk'] at hbot
       exact hbot
     by_contra hne
-    have := hsolv K
     obtain ⟨q, hq, χ, hsurj, hχ⟩ :=
-      (hlevel m hm).exists_surjective_character_of_map_congruenceKernel_ne_bot hK hne
+      (hlevel m hm).exists_surjective_character_of_commutator_map_congruenceKernel_ne_top hK
+        (hab K hne)
     have : Fact q.Prime := ⟨hq⟩
-    have hrange := χ.range_eq_top_of_surjective hsurj
-    rw [h m hm hmp q hq χ hχ, MonoidHom.range_one] at hrange
-    exact bot_ne_top hrange
+    exact bot_ne_top (by simpa only [h m hm hmp q hq χ hχ, MonoidHom.range_one] using
+      χ.range_eq_top_of_surjective hsurj)
 
 end TauCeti.SpecialLinearGroup

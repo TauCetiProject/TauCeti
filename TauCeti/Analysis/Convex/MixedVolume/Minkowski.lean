@@ -49,6 +49,9 @@ those of the mixed discriminant of positive semidefinite matrices.
 * `TauCeti.integrable_mixedDiscriminant_hessianOperator`: the integrand of that formula is
   integrable.
 * `TauCeti.factorial_mul_volume_sum_smul`: Minkowski's theorem.
+* `Convex.exists_polynomial_volume_add_smul`: for bounded convex sets `K ≠ ∅` and `L`, the volume
+  of `K + ε • L` is a polynomial in `ε ≥ 0` of degree at most `n` whose coefficient of `ε ^ n` is
+  the volume of `L`.
 * `TauCeti.mixedVolume_update_add_smul`: multiadditivity and positive homogeneity.
 * `TauCeti.mixedVolume_nonneg`: nonnegativity.
 
@@ -322,6 +325,51 @@ theorem factorial_mul_volume_sum_smul {ι : Type*} [Fintype ι] {P : ι → Set 
     (integrable_mixedDiscriminant fun k => hφ (w k)).const_mul _]
   refine Finset.sum_congr rfl fun w _ => ?_
   rw [integral_const_mul, mixedVolume_eq_integral (P := P ∘ w) fun k => hφ (w k)]
+
+open Polynomial in
+/-- **The relative Steiner polynomial.** For bounded convex sets `K` and `L` in `ℝⁿ`, with `K`
+nonempty, the volume of `K + ε • L` is, for `ε ≥ 0`, a polynomial in `ε` of degree at most `n`,
+whose coefficient of `ε ^ n` is the volume of `L`. -/
+theorem _root_.Convex.exists_polynomial_volume_add_smul {K L : Set (Fin n → ℝ)} (hK : Convex ℝ K)
+    (hKne : K.Nonempty) (hKb : IsBounded K) (hL : Convex ℝ L) (hLb : IsBounded L) :
+    ∃ p : ℝ[X], p.natDegree ≤ n ∧ p.coeff n = volume.real L ∧
+      ∀ ε : ℝ, 0 ≤ ε → volume.real (K + ε • L) = p.eval ε := by
+  rcases L.eq_empty_or_nonempty with rfl | hLne
+  · exact ⟨0, by simp, by simp, by simp⟩
+  -- Minkowski's theorem for the two sets `K` and `L`, with coefficients `c 0` and `c 1`.
+  have hmink {c : Fin 2 → ℝ} (hc : ∀ i, 0 ≤ c i) :
+      volume.real (c 0 • K + c 1 • L) = (n.factorial : ℝ)⁻¹ *
+        ∑ w : Fin n → Fin 2, (∏ k, c (w k)) * mixedVolume (![K, L] ∘ w) := by
+    have h := factorial_mul_volume_sum_smul (P := ![K, L]) (Fin.forall_fin_two.2 ⟨hK, hL⟩)
+      (Fin.forall_fin_two.2 ⟨hKne, hLne⟩) (Fin.forall_fin_two.2 ⟨hKb, hLb⟩) hc
+    simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one] at h
+    rw [← h, inv_mul_cancel_left₀ (by positivity)]
+  let q : Fin 2 → ℝ[X] := ![1, X]
+  have hq (i : Fin 2) : (q i).natDegree ≤ 1 := by
+    fin_cases i <;> simp [q]
+  refine ⟨C (n.factorial : ℝ)⁻¹ *
+    ∑ w : Fin n → Fin 2, (∏ k, q (w k)) * C (mixedVolume (![K, L] ∘ w)), ?_, ?_, fun ε hε => ?_⟩
+  · refine (natDegree_C_mul_le _ _).trans (natDegree_sum_le_of_forall_le _ _ fun w _ => ?_)
+    refine (natDegree_mul_C_le _ _).trans ((natDegree_prod_le _ _).trans ?_)
+    simpa using Finset.sum_le_card_nsmul Finset.univ _ 1 fun k _ => hq (w k)
+  · -- The coefficient of `ε ^ n` is Minkowski's sum for `0 • K + 1 • L`.
+    have hcoeff (w : Fin n → Fin 2) :
+        (∏ k, q (w k)).coeff n = ∏ k, (![0, 1] : Fin 2 → ℝ) (w k) := by
+      have h := coeff_prod_of_natDegree_le Finset.univ (fun k => q (w k)) 1 fun k _ => hq (w k)
+      rw [Finset.card_univ, Fintype.card_fin, mul_one] at h
+      rw [h]
+      refine Finset.prod_congr rfl fun k _ => ?_
+      generalize w k = i
+      fin_cases i <;> simp [q, coeff_one]
+    have h := hmink (c := ![0, 1]) (Fin.forall_fin_two.2 ⟨le_rfl, zero_le_one⟩)
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, zero_smul_set hKne, zero_add,
+      one_smul] at h
+    simp only [coeff_C_mul, finsetSum_coeff, coeff_mul_C, hcoeff, h]
+  · have h := hmink (c := ![1, ε]) (Fin.forall_fin_two.2 ⟨zero_le_one, hε⟩)
+    have heval (i : Fin 2) : (q i).eval ε = (![1, ε] : Fin 2 → ℝ) i := by
+      fin_cases i <;> simp [q]
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, one_smul] at h
+    simp only [h, eval_mul, eval_C, eval_finsetSum, eval_prod, heval]
 
 /-- **Multiadditivity of the mixed volume.** On nonempty bounded convex sets the mixed volume is
 additive and positively homogeneous in each argument, for Minkowski combinations with nonnegative

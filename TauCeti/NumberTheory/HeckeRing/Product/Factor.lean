@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.HeckeRing.NormalSubgroup
 public import TauCeti.NumberTheory.HeckeRing.Product.Prod
 
 import TauCeti.Algebra.Polynomial.Laurent.MonoidAlgebra
+import TauCeti.NumberTheory.HeckeRing.Map.MulEquiv
 import TauCeti.RingTheory.TensorProduct.MonoidAlgebra
 
 /-!
@@ -39,6 +40,8 @@ This is the structure of the spherical Hecke ring of a similitude group `G × �
 * `HeckeCosetModule.leftFactor`: its image.
 * `HeckeCosetModule.leftFactorAlgEquiv`: restriction of functions, an isomorphism from the image to
   the Hecke ring of the factor.
+* `HeckeCosetModule.inlAlgHomOfMulEquiv`: the Hecke ring of a factor, in the Hecke ring of a group
+  with an isomorphism to the product.
 * `HeckeCosetModule.prodQuotientAlgEquiv`: the Hecke ring of a product whose second factor is a
   normal subgroup, as a group algebra over the Hecke ring of the first factor.
 * `HeckeCosetModule.prodLaurentAlgEquiv`: the Laurent presentation of the Hecke ring of a product
@@ -47,6 +50,8 @@ This is the structure of the spherical Hecke ring of a similitude group `G × �
 ## Main results
 
 * `HeckeCosetModule.mem_leftFactor_iff`: the image is the set of functions supported on `G × H'`.
+* `HeckeCosetModule.mem_range_inlAlgHomOfMulEquiv_iff`: the same for a group with an isomorphism to
+  the product.
 * `HeckeCosetModule.single_mk_mem_leftFactor_iff`: a nonzero multiple of the double coset of
   `(g, g')` lies in the image exactly when `g' ∈ H'`.
 * `HeckeCosetModule.single_mk_apply_mk_of_notMem_of_mem`: the double coset of `(x, x')` with
@@ -115,12 +120,8 @@ theorem inlAlgHom_apply_mk_of_mem (f : 𝕋 (⊤ : Submonoid G) H R) {g : (⊤ :
     (hg : g.val.2 ∈ H') :
     inlAlgHom H' R f (HeckeCoset.mk (H.prod H') (H.prod H') g) =
       f (HeckeCoset.mk H H ⟨g.val.1, Submonoid.mem_top _⟩) := by
-  classical
-  have h1 : (1 : HeckeCoset (⊤ : Submonoid G') H' H') =
-      HeckeCoset.mk H' H' ⟨g.val.2, Submonoid.mem_top _⟩ :=
-    (HeckeCoset.mem_toSet_iff.mp (by rwa [HeckeCoset.toSet_one])).symm
-  rw [inlAlgHom_eq_tensorTopAlgEquiv, tensorTopAlgEquiv_tmul_apply_mk, one_def, single_apply,
-    ite_eq_left h1, _root_.mul_one]
+  rw [inlAlgHom_eq_tensorTopAlgEquiv, tensorTopAlgEquiv_tmul_apply_mk, one_apply_mk,
+    Set.indicator_of_mem hg, Pi.one_apply, _root_.mul_one]
 
 /-- The value of `inlAlgHom H' R f` at `(g, g')` with `g' ∉ H'` is zero. -/
 @[simp]
@@ -151,6 +152,11 @@ variable (H H') in
 algebra of functions supported on `G × H'` (`mem_leftFactor_iff`). -/
 noncomputable def leftFactor : Subalgebra R (𝕋 (⊤ : Submonoid (G × G')) (H.prod H') R) :=
   (inlAlgHom H' R : 𝕋 (⊤ : Submonoid G) H R →ₐ[R] _).range
+
+/-- The range of `inlAlgHom` is `leftFactor`. -/
+theorem range_inlAlgHom :
+    (inlAlgHom H' R : 𝕋 (⊤ : Submonoid G) H R →ₐ[R] _).range = leftFactor H H' R :=
+  (rfl)
 
 /-- The image of the Hecke ring of a factor lies in `leftFactor`. -/
 @[simp]
@@ -216,6 +222,72 @@ theorem leftFactorAlgEquiv_apply_mk (F : leftFactor H H' R) (g : (⊤ : Submonoi
       (F : 𝕋 (⊤ : Submonoid (G × G')) (H.prod H') R)
         (HeckeCoset.mk (H.prod H') (H.prod H') ⟨(g, 1), Submonoid.mem_top _⟩) := by
   conv_rhs => rw [← inlAlgHom_leftFactorAlgEquiv R F, inlAlgHom_apply_mk_of_mem R _ (one_mem H')]
+
+section MulEquiv
+
+variable {K : Type*} [Group K] {U : Subgroup K} [IsHeckeTriple (⊤ : Submonoid K) U U]
+  (e : K ≃* G × G') (hU : ∀ x, e x ∈ H.prod H' ↔ x ∈ U)
+
+/-- **The Hecke ring of a factor, in the Hecke ring of a group that is split as a product.** If
+`e : K ≃* G × G'` carries `U` to `H × H'`, this sends the double coset of `g` to that of
+`e.symm (g, 1)`. As functions, it is extension by zero from the elements `x` of `K` for which the
+second component of `e x` lies in `H'`. -/
+noncomputable def inlAlgHomOfMulEquiv :
+    𝕋 (⊤ : Submonoid G) H R →ₐ[R] 𝕋 (⊤ : Submonoid K) U R :=
+  (mapMulEquiv (Δ := ⊤) (Δ' := ⊤) R e (by simp) hU).symm.toAlgHom.comp (inlAlgHom H' R)
+
+private theorem mapMulEquiv_inlAlgHomOfMulEquiv (f : 𝕋 (⊤ : Submonoid G) H R) :
+    mapMulEquiv R e (by simp) hU (inlAlgHomOfMulEquiv R e hU f) = inlAlgHom H' R f :=
+  (mapMulEquiv (Δ := ⊤) (Δ' := ⊤) R e (by simp) hU).apply_symm_apply _
+
+/-- `inlAlgHomOfMulEquiv` sends the double coset of `g` to that of `e.symm (g, 1)`. -/
+@[simp]
+theorem inlAlgHomOfMulEquiv_single_mk (g : (⊤ : Submonoid G)) (a : R) :
+    inlAlgHomOfMulEquiv R e hU (single R (HeckeCoset.mk H H g) a) =
+      single R (HeckeCoset.mk U U ⟨e.symm (g, 1), Submonoid.mem_top _⟩) a := by
+  apply (mapMulEquiv (Δ := ⊤) (Δ' := ⊤) R e (by simp) hU).injective
+  rw [mapMulEquiv_inlAlgHomOfMulEquiv, inlAlgHom_single_mk, mapMulEquiv_single_mk]
+  exact congrArg (single R · a) (HeckeCoset.mk_congr_val (e.apply_symm_apply _).symm)
+
+/-- The value of `inlAlgHomOfMulEquiv R e hU f` at `x`, when the second component of `e x` lies in
+`H'`, is the value of `f` at the first component of `e x`. -/
+@[simp]
+theorem inlAlgHomOfMulEquiv_apply_mk_of_mem (f : 𝕋 (⊤ : Submonoid G) H R)
+    {x : (⊤ : Submonoid K)} (hx : (e x).2 ∈ H') :
+    inlAlgHomOfMulEquiv R e hU f (HeckeCoset.mk U U x) =
+      f (HeckeCoset.mk H H ⟨(e x).1, Submonoid.mem_top _⟩) := by
+  rw [← mapMulEquiv_apply_mk (Δ := ⊤) (Δ' := ⊤) R e (by simp) hU, mapMulEquiv_inlAlgHomOfMulEquiv,
+    inlAlgHom_apply_mk_of_mem R f hx]
+
+/-- The value of `inlAlgHomOfMulEquiv R e hU f` at `x` is zero when the second component of `e x`
+does not lie in `H'`. -/
+@[simp]
+theorem inlAlgHomOfMulEquiv_apply_mk_of_notMem (f : 𝕋 (⊤ : Submonoid G) H R)
+    {x : (⊤ : Submonoid K)} (hx : (e x).2 ∉ H') :
+    inlAlgHomOfMulEquiv R e hU f (HeckeCoset.mk U U x) = 0 := by
+  rw [← mapMulEquiv_apply_mk (Δ := ⊤) (Δ' := ⊤) R e (by simp) hU, mapMulEquiv_inlAlgHomOfMulEquiv,
+    inlAlgHom_apply_mk_of_notMem R f hx]
+
+/-- The Hecke ring of a factor embeds in that of a group that is split as a product. -/
+theorem inlAlgHomOfMulEquiv_injective : Function.Injective (inlAlgHomOfMulEquiv R e hU) :=
+  (mapMulEquiv (Δ := ⊤) (Δ' := ⊤) R e (by simp) hU).symm.injective.comp (inlAlgHom_injective R)
+
+/-- **The image of `inlAlgHomOfMulEquiv` is characterized by support**: it consists of the functions
+that vanish at every `x` for which the second component of `e x` does not lie in `H'`. -/
+theorem mem_range_inlAlgHomOfMulEquiv_iff {F : 𝕋 (⊤ : Submonoid K) U R} :
+    F ∈ (inlAlgHomOfMulEquiv R e hU).range ↔
+      ∀ x : (⊤ : Submonoid K), (e x).2 ∉ H' → F (HeckeCoset.mk U U x) = 0 := by
+  refine ⟨?_, fun hF ↦ ?_⟩
+  · rintro ⟨f, rfl⟩ x hx
+    exact inlAlgHomOfMulEquiv_apply_mk_of_notMem R e hU f hx
+  · obtain ⟨f, hf⟩ : mapMulEquiv R e (by simp) hU F ∈ leftFactor H H' R :=
+      (mem_leftFactor_iff R).mpr fun g hg ↦ by
+        rw [mapMulEquiv_apply_mk_symm]
+        exact hF _ (by rwa [e.apply_symm_apply])
+    exact ⟨f, (mapMulEquiv (Δ := ⊤) (Δ' := ⊤) R e (by simp) hU).injective
+      ((mapMulEquiv_inlAlgHomOfMulEquiv R e hU f).trans hf)⟩
+
+end MulEquiv
 
 section Inversion
 

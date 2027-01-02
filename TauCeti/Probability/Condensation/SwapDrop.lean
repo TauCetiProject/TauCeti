@@ -279,13 +279,19 @@ theorem residualWeight_of_sumMass_eq_zero {μ : Measure ℕ} {s r : ℕ}
     (h : sumMass μ (r + 1) s = 0) (u : Fin r → ℕ) : residualWeight μ s u = 0 := by
   simp [residualWeight_def, h]
 
+@[simp]
 theorem residualWeight_nonneg (μ : Measure ℕ) (s : ℕ) {r : ℕ} (u : Fin r → ℕ) :
     0 ≤ residualWeight μ s u := by
   rw [residualWeight_def]
   split_ifs
-  · rw [sumMass_def]
-    exact div_nonneg (mul_nonneg (by positivity) measureReal_nonneg) measureReal_nonneg
+  · exact div_nonneg (mul_nonneg (by positivity) measureReal_nonneg) (sumMass_nonneg μ _ s)
   · exact le_rfl
+
+/-- If the residual weight of some word of length `r` is positive, then the event that `r + 1`
+independent letters have sum `s` has positive mass. -/
+theorem sumMass_pos_of_residualWeight_pos {μ : Measure ℕ} {s r : ℕ} {u : Fin r → ℕ}
+    (h : 0 < residualWeight μ s u) : 0 < sumMass μ (r + 1) s :=
+  (sumMass_nonneg μ _ s).lt_of_ne' fun h0 ↦ h.ne' (residualWeight_of_sumMass_eq_zero h0 u)
 
 variable {μ : Measure ℕ} {r : ℕ}
 

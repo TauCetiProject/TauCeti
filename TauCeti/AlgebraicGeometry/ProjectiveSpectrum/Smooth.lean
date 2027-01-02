@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.HomogeneousLocalization
 import Mathlib.LinearAlgebra.Dimension.Free
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.BaseChange
 
@@ -85,9 +86,8 @@ theorem smoothOfRelativeDimension_projToSpec {κ : Type*} [Finite κ] (b : Modul
   have hchart (k : κ) : SmoothOfRelativeDimension (Nat.card κ - 1)
       (Proj.awayι _ _ (ι_mem_homogeneousSubmodule R M (b k)) one_pos ≫ projToSpec R M) := by
     have := isStandardSmoothOfRelativeDimension_away R b k
-    rw [awayι_projToSpec, HasRingHomProperty.Spec_iff (P := @SmoothOfRelativeDimension _)]
-    exact RingHom.locally_of RingHom.isStandardSmoothOfRelativeDimension_respectsIso _
-      ((RingHom.isStandardSmoothOfRelativeDimension_algebraMap _).mpr this)
+    rw [awayι_projToSpec, ← HomogeneousLocalization.algebraMap_eq_comp]
+    infer_instance
   -- the standard charts of the basis vectors cover, as the basis spans `M`
   let 𝒰 : (Proj (homogeneousSubmodule R M)).OpenCover :=
     Scheme.Cover.mkOfCovers κ _

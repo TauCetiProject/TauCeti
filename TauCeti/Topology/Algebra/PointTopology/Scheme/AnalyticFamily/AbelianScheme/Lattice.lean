@@ -94,9 +94,12 @@ theorem mem_periodLattice_iff {v : Fin (A.relativeDimension (IsLocalRing.closedP
     v ∈ A.periodLattice ↔ A.uniformization v = 0 :=
   AddMonoidHom.mem_ker
 
+/-- The kernel of the uniformisation is discrete. -/
+instance discreteTopology_ker_uniformization : DiscreteTopology A.uniformization.ker :=
+  A.isUniformization_uniformization.discreteTopology_ker
+
 /-- The period lattice is discrete. -/
 instance discreteTopology_periodLattice : DiscreteTopology A.periodLattice :=
-  have := A.isUniformization_uniformization.discreteTopology_ker
   inferInstance
 
 /-- The period lattice is a full lattice in `ℂᵍ`. -/

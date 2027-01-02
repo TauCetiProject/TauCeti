@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.SchemeLocal
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Comp
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
+import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 
 /-!
 # Composites of morphisms with a property representable by algebraic spaces
@@ -29,6 +30,12 @@ algebraic spaces.
   tested on the base changes to schemes.
 * `StackInGroupoids.representableProperty_ofSheafMap_iff_of_isAlgebraicSpace`:
   for a morphism of algebraic spaces, the representable property `P` is `P`.
+* `StackInGroupoids.representableProperty_locallyOfFiniteTypeSpace_ofSheafMap_yoneda_map_iff`:
+  a morphism of schemes is locally of finite type exactly when it is so as a morphism of stacks.
+* `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.exists_algSpace_representableProperty_iff`:
+  for a composite of morphisms representable by algebraic spaces whose target is a scheme, the
+  representable properties of the two morphisms and of the composite are those of a composite of
+  morphisms of algebraic spaces.
 * `TauCeti.AlgebraicGeometry.RepresentableProperty.comp`: stability under composition.
 
 ## References
@@ -38,7 +45,7 @@ algebraic spaces.
 
 public section
 
-open CategoryTheory Bicategory
+open CategoryTheory Bicategory MorphismProperty
 open scoped Pseudofunctor.StrongTrans
 
 namespace TauCeti.AlgebraicGeometry
@@ -60,16 +67,8 @@ theorem representableProperty_iff_forall_fst {f : X ⟶ Y} :
     ⟨(isRepresentableBySpaces_iff _).2 fun T y ↦
       (h y).isRepresentableBySpaces.isRepresentableBySpace (isRepresentableBySpace_ofScheme T),
     fun T y F φ α hφ hα ↦ ?_⟩⟩
-  -- A presentation `φ` of `T ×_Y X` gives the presentation `s` of its base change along `𝟙 T`,
-  -- with the same projection to `T`.
-  let q := twoFiberProduct.fst.{u + 1, u} y f
-  let s := twoFiberProduct.lift.{u + 1, u} (𝟙 _) q (φ ≫ q) φ (ρ_ _)
-  have hs (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (s.app S).toFunctor.IsEquivalence :=
-    Pseudofunctor.StrongTrans.isEquivalence_app_of_comp_iso s (twoFiberProduct.snd.{u + 1, u} _ q)
-      (twoFiberProduct.liftCompSnd.{u + 1, u} _ _ _ _ _) S
-  -- Isomorphic morphisms to the stack of a scheme are equal, since its fibres are discrete.
-  exact (h y).prop (𝟙 _) s α (hα ▸ Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
-    (twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _))
+  exact StackInGroupoids.prop_hom_of_representableProperty_ofSheafMap
+    ((representableProperty_iff_of_sourceEquiv φ (eqToIso hα.symm)).2 (h y))
 
 section Comp
 
@@ -86,15 +85,32 @@ theorem StackInGroupoids.representableProperty_ofSheafMap_iff_of_isAlgebraicSpac
   exact ⟨fun h _ t ↦ (h t).2, fun h T t ↦ ⟨Spaces.isAlgebraicSpace_pullback hF (.yoneda_obj T)
     hG.isSheaf hG.representableDiagonal _ _, h t⟩⟩
 
-variable [P.IsStableUnderComposition]
+/-- A morphism of schemes is locally of finite type exactly when the morphism of stacks it induces
+is. -/
+@[simp]
+theorem StackInGroupoids.representableProperty_locallyOfFiniteTypeSpace_ofSheafMap_yoneda_map_iff
+    {U V : Scheme.{u}} (g : V ⟶ U) :
+    RepresentableProperty Spaces.LocallyOfFiniteTypeSpace
+      (ofSheafMap (Scheme.fppfTopology.yoneda.map g)) ↔ LocallyOfFiniteType g :=
+  (representableProperty_ofSheafMap_iff_of_isAlgebraicSpace (.yoneda_obj V) (.yoneda_obj U) _).trans
+    Spaces.LocallyOfFiniteTypeSpace.yoneda_map_iff
 
-/-- Stability of a representable property under composition, when the target is a scheme: then all
-three pseudofunctors are representable by algebraic spaces. -/
-private theorem RepresentableProperty.comp_of_ofScheme {T : Scheme.{u}} {a : X ⟶ Y}
-    {b : Y ⟶ (StackInGroupoids.ofScheme T).toSchPseudofunctor} (ha : RepresentableProperty P a)
-    (hb : RepresentableProperty P b) : RepresentableProperty P (a ≫ b) := by
-  have hY := hb.isRepresentableBySpaces.isRepresentableBySpace (isRepresentableBySpace_ofScheme T)
-  have hX := ha.isRepresentableBySpaces.isRepresentableBySpace hY
+/-- **Composites over a scheme are composites of algebraic spaces.** Let `a : X ⟶ Y` and
+`b : Y ⟶ h_T` be representable by algebraic spaces, for a scheme `T`. Then there are algebraic
+spaces `F` and `G` and morphisms `η : F ⟶ G` and `ζ : G ⟶ T` such that, for every property `P`
+which respects isomorphisms and is tested on schemes over the target, `a`, `b` and `a ≫ b` have the
+representable property `P` exactly when `η`, `ζ` and `η ≫ ζ` have `P`. -/
+theorem IsRepresentableBySpaces.exists_algSpace_representableProperty_iff {T : Scheme.{u}}
+    {a : X ⟶ Y} {b : Y ⟶ (StackInGroupoids.ofScheme T).toSchPseudofunctor}
+    (ha : IsRepresentableBySpaces a) (hb : IsRepresentableBySpaces b) :
+    ∃ (F G : Spaces.AlgSpace.{u}) (η : F ⟶ G) (ζ : G ⟶ Spaces.AlgSpace.ofScheme.obj T),
+      ∀ (P : MorphismProperty SchemePresheaf.{u}) [P.RespectsIso] [Spaces.IsTestedOnSchemes P],
+        (RepresentableProperty P a ↔ P.inverseImage Spaces.AlgSpace.toPresheaf η) ∧
+        (RepresentableProperty P b ↔ P.inverseImage Spaces.AlgSpace.toPresheaf ζ) ∧
+        (RepresentableProperty P (a ≫ b) ↔
+          P.inverseImage Spaces.AlgSpace.toPresheaf (η ≫ ζ)) := by
+  have hY := hb.isRepresentableBySpace (isRepresentableBySpace_ofScheme T)
+  have hX := ha.isRepresentableBySpace hY
   obtain ⟨G, γ, hG, hγ⟩ := (isRepresentableBySpace_iff _).1 hY
   obtain ⟨F, φ, hF, hφ⟩ := (isRepresentableBySpace_iff _).1 hX
   let E := γ.equivalenceOfIsEquivalence
@@ -103,21 +119,35 @@ private theorem RepresentableProperty.comp_of_ofScheme {T : Scheme.{u}} {a : X �
   obtain ⟨η, hη⟩ := StackInGroupoids.exists_ofSheafMap_eq (φ ≫ a ≫ E.inv)
   obtain ⟨ζ, hζ⟩ := StackInGroupoids.exists_ofSheafMap_eq
     (G := Scheme.fppfTopology.yoneda.obj T) (γ ≫ b)
-  have hPη : P η.hom :=
-    (StackInGroupoids.representableProperty_ofSheafMap_iff_of_isAlgebraicSpace hF hG η).1
-      (hη ▸ (representableProperty_iff_of_sourceEquiv φ (Iso.refl _)).2
-        (ha.comp_of_isEquivalence E.inv))
-  have hPζ : P ζ.hom :=
-    (StackInGroupoids.representableProperty_ofSheafMap_iff_of_isAlgebraicSpace hG (.yoneda_obj T)
-      ζ).1 (hζ ▸ (representableProperty_iff_of_sourceEquiv γ (Iso.refl _)).2 hb)
-  refine (representableProperty_iff_of_sourceEquiv φ ?_).1
-    ((StackInGroupoids.representableProperty_ofSheafMap_iff_of_isAlgebraicSpace hF (.yoneda_obj T)
-      (η ≫ ζ)).2 (P.comp_mem _ _ hPη hPζ))
-  -- `rfl` identifies `vcomp` with the composition `≫` of strong transformations, and `E.hom`
-  -- with `γ`.
-  exact StackInGroupoids.ofSheafMapComp η ζ ≪≫ eqToIso (by rw [← hη, ← hζ]; rfl) ≪≫
-    α_ _ _ _ ≪≫ whiskerLeftIso φ (α_ _ _ _ ≪≫
-      whiskerLeftIso a ((α_ _ _ _).symm ≪≫ whiskerRightIso E.counit b ≪≫ λ_ b))
+  -- `P.inverseImage AlgSpace.toPresheaf` holds for a morphism of `AlgSpace` when `P` holds for the
+  -- underlying morphism of presheaves, by definition.
+  refine ⟨⟨F.obj, hF⟩, ⟨G.obj, hG⟩, ObjectProperty.homMk η.hom, ObjectProperty.homMk ζ.hom,
+    fun P _ _ ↦ ⟨?_, ?_, ?_⟩⟩
+  · exact (representableProperty_comp_iff_of_isEquivalence E.inv).symm.trans <|
+      (representableProperty_iff_of_sourceEquiv φ (eqToIso hη.symm)).symm.trans
+        (StackInGroupoids.representableProperty_ofSheafMap_iff_of_isAlgebraicSpace hF hG η)
+  · exact (representableProperty_iff_of_sourceEquiv γ (eqToIso hζ.symm)).symm.trans
+      (StackInGroupoids.representableProperty_ofSheafMap_iff_of_isAlgebraicSpace hG
+        (.yoneda_obj T) ζ)
+  · refine (representableProperty_iff_of_sourceEquiv φ ?_).symm.trans
+      (StackInGroupoids.representableProperty_ofSheafMap_iff_of_isAlgebraicSpace hF
+        (.yoneda_obj T) (η ≫ ζ))
+    -- `rfl` identifies `vcomp` with the composition `≫` of strong transformations. By definition,
+    -- `E.hom` is `γ`.
+    exact StackInGroupoids.ofSheafMapComp η ζ ≪≫ eqToIso (by rw [← hη, ← hζ]; rfl) ≪≫
+      α_ _ _ _ ≪≫ whiskerLeftIso φ (α_ _ _ _ ≪≫ whiskerLeftIso a (E.invCompCompIso b))
+
+variable [P.IsStableUnderComposition]
+
+/-- Stability of a representable property under composition, when the target is a scheme: then all
+three pseudofunctors are representable by algebraic spaces. -/
+private theorem RepresentableProperty.comp_of_ofScheme {T : Scheme.{u}} {a : X ⟶ Y}
+    {b : Y ⟶ (StackInGroupoids.ofScheme T).toSchPseudofunctor} (ha : RepresentableProperty P a)
+    (hb : RepresentableProperty P b) : RepresentableProperty P (a ≫ b) := by
+  obtain ⟨_, _, η, ζ, h⟩ :=
+    ha.isRepresentableBySpaces.exists_algSpace_representableProperty_iff hb.isRepresentableBySpaces
+  obtain ⟨h₁, h₂, h₃⟩ := h P
+  exact h₃.2 (MorphismProperty.comp_mem _ η ζ (h₁.1 ha) (h₂.1 hb))
 
 /-- **Composites of morphisms with a representable property.** Let `P` respect isomorphisms, be
 stable under composition and be tested on schemes over the target. If `f : X ⟶ Y` and `g : Y ⟶ Z`

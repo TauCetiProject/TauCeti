@@ -130,11 +130,11 @@ theorem exchangeLValueProd_eq_mul {j : ℕ} (hj : j ≤ 2 ^ D.e)
   rw [D.exchangeLValueProd_one W ϖ hj, exchangeLValueProd_def,
     ← signExchangePair_point D W true j, ← signExchangePair_point D W false j,
     ← mainExchangePair_point D W hj,
-    CriticalPair.normOnePartialLValueProd_union_mul_inv hϖ _ ϑ hT,
-    CriticalPair.normOnePartialLValueProd_union_mul_inv hϖ _ ϑ hT,
+    CriticalPair.normOnePartialLValueProd_union_mul_inv (fun v _ ↦ hϖ v) _ ϑ hT,
+    CriticalPair.normOnePartialLValueProd_union_mul_inv (fun v _ ↦ hϖ v) _ ϑ hT,
     normOnePartialLValueProd_union_mul_inv
       (D.signExchangePair W false j).coe_automorphicCharacter_apply_of_toFiniteIdele_eq_one
-      (D.signExchangePair W false j).weightToDefault_negWeight_ne_zero hϖ
+      (D.signExchangePair W false j).weightToDefault_negWeight_ne_zero (fun v _ ↦ hϖ v)
       D.auxiliaryPrimePlaces.finite_toSet _ T.finite_toSet (Finset.disjoint_coe.2 hT),
     finprod_mem_coe_finset, pow_add, pow_add]
   ring

@@ -23,6 +23,8 @@ satisfy `P` in both and as many fail it.
   infinitely many fail it.
 * The codes with finitely many elements in `P` are the models of the negation of the sentence
   saying that infinitely many elements satisfy `P`; this model class is not Gδ.
+* For every natural number `k`, predicates of sizes `k` and `k + 1` give nonisomorphic structures
+  of internal Scott rank one which first differ at level `k + 1`.
 * Every code has Scott height at most `ω`, so isomorphism of codes on `ℕ` is Borel.
 -/
 
@@ -99,6 +101,36 @@ example :
     ¬ IsGδ (modelsOf (V := ℕ) ((unaryPredicateSymb.formula₁ (Term.var 0)).cardEq ⊤).not) := by
   rw [modelsOf_not_cardEq_top_formula₁]
   exact not_isGδ_setOf_finite_codeSet unaryPredicateSymb
+
+-- At k = 2 these are the predicates of sizes two and three with infinite complements.
+-- Both structures have internal Scott rank one, yet even level two misses the difference.
+example (k : ℕ) :
+    ∃ c d : RelationalConfiguration unaryPredicateLanguage ℕ,
+      (codeSet unaryPredicateSymb c).encard = k ∧ (codeSet unaryPredicateSymb d).encard = ↑(k + 1) ∧
+      @internalScottRank unaryPredicateLanguage _ ℕ c.toStructure = 1 ∧
+      @internalScottRank unaryPredicateLanguage _ ℕ d.toStructure = 1 ∧
+      bfEquivSetoid unaryPredicateLanguage ℕ (k : Ordinal.{0}) c d ∧
+      ¬ bfEquivSetoid unaryPredicateLanguage ℕ (↑(k + 1) : Ordinal.{0}) c d ∧
+      ¬ isoSetoid unaryPredicateLanguage ℕ c d := by
+  have realize (m : ℕ) : ∃ c : RelationalConfiguration unaryPredicateLanguage ℕ,
+      (codeSet unaryPredicateSymb c).encard = m ∧ (codeSet unaryPredicateSymb c)ᶜ.encard = ⊤ := by
+    have hm : ((m : ℕ∞), ⊤) ∈ {p : ℕ∞ × ℕ∞ | p.1 + p.2 = ENat.card ℕ} := by simp
+    rw [← range_encard_codeSet_unaryPredicateSymb] at hm
+    obtain ⟨c, hc⟩ := hm
+    exact ⟨c, Prod.mk.inj hc⟩
+  obtain ⟨c, hc, hc'⟩ := realize k
+  obtain ⟨d, hd, hd'⟩ := realize (k + 1)
+  have hlt := ENat.natCast_lt_natCast.mpr (Nat.lt_succ_self k)
+  have hsep : ¬ bfEquivSetoid unaryPredicateLanguage ℕ (↑(k + 1) : Ordinal.{0}) c d := by
+    rw [bfEquivSetoid_unaryPredicateLanguage_natCast_iff, hc, hd, min_eq_left hlt.le, min_self]
+    exact fun h => hlt.ne h.1
+  refine ⟨c, d, hc, hd,
+    @internalScottRank_eq_one_of_unary unaryPredicateLanguage _ _ ℕ c.toStructure,
+    @internalScottRank_eq_one_of_unary unaryPredicateLanguage _ _ ℕ d.toStructure, ?_, hsep,
+    fun h => hsep (isoSetoid_le_bfEquivSetoid _ h)⟩
+  rw [bfEquivSetoid_unaryPredicateLanguage_natCast_iff, hc, hd, hc', hd', min_self,
+    min_eq_right hlt.le]
+  exact ⟨rfl, rfl⟩
 
 -- Every code has Scott height at most `ω`, so isomorphism on the model class of `⊤`, the whole
 -- coding space on `ℕ`, is Borel.

@@ -1,0 +1,314 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Clifford.Projection
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Basic
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central.Circle
+public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
+import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.Analysis.PDE.SeibergWitten.Bundle.LargeParameter.Basic
+import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.TwoFormEquations
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.DifferentialOperator
+
+/-!
+# The coarse bounds for solutions of the large-parameter Seiberg–Witten equations
+
+Let `M` be a closed oriented Riemannian four-manifold with a closed self-dual two-form `ω₀` of norm
+`√2`; the symplectic form of a closed symplectic four-manifold is one, for every compatible metric.
+Let `s` be a smooth `Spinᶜ` structure on the tangent bundle, with positive half-spinor bundle `W⁺`,
+and `A₀` a reference connection on its determinant circle bundle. Taubes studies, for large `r`, the
+perturbed Seiberg–Witten equations
+
+`D_A⁺ ψ = 0`,   `F_A⁺ = q(ψ) + F_{A₀}⁺ - (r / 4) ω₀ + μ`
+
+for a connection `A` on the determinant circle bundle and a section `ψ` of `W⁺`, where the forcing
+`μ` is bounded independently of `r`. The curvatures are here real two-forms, `F_A` standing for the
+curvature `i F_A`.
+
+This file proves the coarse bounds for the solutions
+(`TauCeti.SpinCStructure.exists_forall_coarse_bounds_of_halfSpinorDiracOperator_eq_zero`). Let `P_x`
+be the Clifford projection of `ω₀` on `W⁺_x`, which for the canonical `Spinᶜ` structure of a
+symplectic manifold is the projection to the canonical line. Put `F_a = (F_A - F_{A₀}) / 2` and
+`w₊ = max (1 - |P ψ|² / r) 0`. There are constants `C` and `r₀`, depending only on the Riemannian
+manifold `M`, `ω₀`, `s`, `A₀` and a bound for `μ` and `d d* μ`, such that for `r ≥ r₀` every
+solution satisfies
+
+* `|ψ|² ≤ r + C` and `|ψ - P ψ|² ≤ C w₊ + C / r`;
+* `|F_a⁺| ≤ (r / (4 √2)) w₊ + C` and `|F_a⁻| ≤ (r / (4 √2)) (1 + C / √r) w₊ + C`;
+* `∫ |r - |ψ|²| ≤ C`.
+
+## The argument
+
+The bounds on `ψ` and on `F_a` are those of
+`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.TwoFormEquations`, for a Riemannian bundle of
+Clifford modules with a connection `∇ + a ⊗ J` and the curvature equation
+`da + ⋆da = (r / 4) (σ_χ - ω₀) + μ`. They are applied to the spinor bundle `W⁺ ⊕ W⁻` with the
+orthogonal sum of the metrics of its summands and the `Spinᶜ` connection of `A₀`
+(`TauCeti.SpinCStructure.metricSpinorBundle`, `TauCeti.SpinCStructure.metricSpinorConnection`).
+
+* The equations on the spinor bundle, for a real one-form `θ` with `F_a = dθ` and the spinor
+  `χ = ψ / √r`, are
+  `TauCeti.SpinCStructure.`
+  `exists_mextDerivₗ_eq_and_diracOperator_eq_zero_and_add_hodgeStar_eq`.
+* The frames in which the Clifford module is read are those of the points of the principal bundle.
+
+## Main results
+
+* `TauCeti.SpinCStructure.exists_forall_coarse_bounds_of_halfSpinorDiracOperator_eq_zero`: the
+  coarse bounds, with constants independent of `r` and of the solution.
+
+## References
+
+* C. H. Taubes, *SW ⇒ Gr: from the Seiberg–Witten equations to pseudo-holomorphic curves*,
+  J. Amer. Math. Soc. 9 (1996), 845–918, §1(d) and Section 2 (Propositions 2.1, 2.3 and 2.4,
+  Lemma 2.6).
+-/
+
+public section
+
+noncomputable section
+
+open Bundle Manifold Module CliffordAlgebra CliffordAlgebra.spinCGroup MeasureTheory
+  TauCeti.CliffordAlgebra TauCeti.PrincipalBundle TauCeti.OrthonormalFrameBundle
+  CovariantDerivative
+open TauCeti.ManifoldTotalSpace (fiberwiseMap)
+open scoped ContDiff Manifold InnerProductSpace
+
+namespace TauCeti.SpinCStructure
+
+open TauCeti.Manifold
+
+/-- The proof that the standard form on `ℝ⁴` is nonzero, on which `Spinᶜ(4)` depends. -/
+local notation "hpos" => QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm 4 0)
+local notation "SpinC" => spinCGroup (realCliffordForm 4 0) hpos
+
+local notation "EuclideanOrthogonal" =>
+  unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
+
+local notation "IO" => Unitary.model (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
+
+local notation "IC" => ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel 4) (𝓡 1)
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (finrank ℝ V = 4)]
+  {Q : QuadraticForm ℝ V} {o : Orientation ℝ V (Fin 4)} {hQ : ∀ v, Q v = -‖v‖ ^ 2}
+  {b : OrthonormalBasis (Fin 4) ℝ V}
+  {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
+  {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
+  {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)}
+
+/-- The dimension `Fact` makes the oriented four-space finite-dimensional. -/
+local instance finiteDimensional_coarseBoundsModel : FiniteDimensional ℝ V :=
+  .of_fact_finrank_eq_succ 3
+
+/-! ### Solutions on a closed four-manifold -/
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [ContinuousFiberNorm E (fun x : M ↦ TangentSpace I x)]
+  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ E)]
+
+-- The Levi-Civita connection is defined for a continuous metric, which the smooth one is.
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
+
+-- The tangent spaces have the dimension of the model space.
+local instance fact_finrank_tangentSpace_coarseBounds (x : M) :
+    Fact (finrank ℝ (TangentSpace I x) = 4) :=
+  ⟨(Fact.out : finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ E).symm.trans
+    finrank_euclideanSpace_fin⟩
+
+variable (s : SpinCStructure E (fun x : M ↦ TangentSpace I x) 4)
+  [ContMDiffFiberBundle ∞ SpinC s.P I IC]
+  (hs : ContMDiff (I.prod IC) (I.prod IO) ∞
+    (fiberwiseMap (F := SpinC) (F' := EuclideanOrthogonal) s.frameFiber))
+  {A₀ : SmoothForm (I.prod (𝓡 1))
+    (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos s.P)) (EuclideanSpace ℝ (Fin 1)) 1}
+  (oX : Manifold.Orientation I M (Fin (2 + 2))) {ω₀ : SmoothForm I M ℝ 2}
+
+/-- The chiral Dirac operator `D_A⁺`, over the Levi-Civita connection. -/
+local notation "D⁺[" A "]" => SpinCStructure.halfSpinorDiracOperator o hQ b ρ hρ s hs A
+  (leviCivitaConnection I M) rfl (isMetricCompatible_leviCivitaConnection I)
+
+/-- The two-vector `Ω_x` representing `ω₀` at `x`. -/
+local notation "Ω[" x "]" =>
+  LinearEquiv.symm (alternatingFormEquiv (TangentSpace I x) 2) (Subtype.val ω₀ x)
+
+/-- The Clifford projection `P_x(ω₀)` of the positive half-spinors at `x`: the orthogonal projection
+of `W⁺_x` to the `2`-eigenspace of the Clifford map of `ω₀`, which is the canonical line when `s` is
+the canonical `Spinᶜ` structure. -/
+local notation "P[" x "]" => SpinCStructure.cliffordProjection o hQ b ρ hρ s x Ω[x]
+
+variable [I.Boundaryless] [MeasurableSpace M] [BorelSpace M]
+
+/-- The coarse bounds for solutions `(θ, χ)` of the equations on the spinor bundle, where `χ` is a
+positive spinor: on the spinor, on `1 - |χ|²` in `L¹`, on `(dθ)⁺` and on `(dθ)⁻`, with one constant
+independent of `r` and of the solution. -/
+private theorem exists_forall_bounds_normalized [IsRiemannianManifold I M]
+    (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
+    (hoX : ∀ x, s.fiberOrientation (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x =
+      oX.orientationAt x)
+    (hω : ω₀.IsClosed) (hωsd : ω₀ ∈ SmoothForm.selfDualForms oX)
+    (hω₂ : ∀ x, alternatingFormInner (TangentSpace I x) 2 (ω₀.val x) (ω₀.val x) = 2)
+    (hA₀ : IsConnectionForm A₀) {Λ : ℝ} (hΛ : 0 ≤ Λ) :
+    ∃ K > 0, ∃ r₀ ≥ 1, ∀ r, r₀ ≤ r → ∀ (θ : SmoothForm I M ℝ 1)
+        (χ : ∀ x, s.halfSpinorBundle o hQ b ρ hρ 1 x) (μ : SmoothForm I M ℝ 2),
+      ContMDiff I (I.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) ∞
+        (fun x ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) x (χ x)) →
+      (∀ x, ((s.metricSpinorConnection o hQ b ρ hρ hs A₀ (leviCivitaConnection I M)
+        (isMetricCompatible_leviCivitaConnection I)).addOneForm (smulRightOneForm θ
+          (s.spinorComplexStructure o hQ b ρ hρ I))).diracOperator
+          (s.metricCliffordMul o hQ b ρ hρ I)
+            (fun y ↦ s.positiveSpinor o hQ b ρ hρ I y (χ y)) x = 0) →
+      (∀ x (u w : TangentSpace I x),
+        (mextDerivₗ I 1 θ + SmoothForm.hodgeStar oX rfl (mextDerivₗ I 1 θ)).val x ![u, w] =
+          r / 4 * (cliffordTwoForm (s.metricCliffordMul o hQ b ρ hρ I)
+            (s.spinorComplexStructure o hQ b ρ hρ I)
+            (fun y ↦ s.positiveSpinor o hQ b ρ hρ I y (χ y)) x u w - ω₀.val x ![u, w]) +
+              μ.val x ![u, w]) →
+      (∀ x (u w : TangentSpace I x), |μ.val x ![u, w]| ≤ Λ * ‖u‖ * ‖w‖) →
+      (∀ x, ‖χ x‖ ^ 2 ≤ 1 + K / r) ∧
+      (∀ x, ‖χ x - P[x] (χ x)‖ ^ 2 ≤ K / r * max (1 - ‖P[x] (χ x)‖ ^ 2) 0 + K / r ^ 2) ∧
+      r * ∫ x, |1 - ‖χ x‖ ^ 2| ∂riemannianVolume I M ≤ K ∧
+      (∀ x, √(alternatingFormInner (TangentSpace I x) 2
+          ((SmoothForm.selfDualPart oX (mextDerivₗ I 1 θ)).val x)
+          ((SmoothForm.selfDualPart oX (mextDerivₗ I 1 θ)).val x)) ≤
+        r / (4 * √2) * max (1 - ‖P[x] (χ x)‖ ^ 2) 0 + (K + 1) / (2 * √2) + √6 * Λ / 2) ∧
+      ((∀ x (u w : TangentSpace I x),
+        |(mextDerivₗ I 1 (SmoothForm.codifferential oX rfl μ)).val x ![u, w]| ≤
+          Λ * ‖u‖ * ‖w‖) →
+      ∀ x, √(alternatingFormInner (TangentSpace I x) 2
+          ((SmoothForm.antiSelfDualPart oX (mextDerivₗ I 1 θ)).val x)
+          ((SmoothForm.antiSelfDualPart oX (mextDerivₗ I 1 θ)).val x)) ≤
+        r / (4 * √2) * (1 + K / √r) * max (1 - ‖P[x] (χ x)‖ ^ 2) 0 + K) := by
+  have hLC := isMetricCompatible_leviCivitaConnection I (M := M)
+  let p (x : M) : s.P x := Classical.arbitrary _
+  let cov := s.metricSpinorConnection o hQ b ρ hρ hs A₀ (leviCivitaConnection I M) hLC
+  have hP := s.contMDiff_spinorProjection (o := o) (hQ := hQ) (b := b) (ρ := ρ) (hρ := hρ) hs ω₀
+  obtain ⟨_, hcov, hcomp, hJp⟩ := s.metricSpinorConnection_leviCivitaConnection_compatible
+    (o := o) (hQ := hQ) (b := b) (ρ := ρ) (hρ := hρ) hs hA₀
+  have hδ : SmoothForm.codifferential oX rfl ω₀ = 0 :=
+    (SmoothForm.codifferential_eq_zero_iff_mextDeriv_eq_zero_of_mem_selfDualForms oX hωsd).2
+      ((SmoothForm.isClosed_iff_mextDerivₗ_eq_zero ω₀).1 hω)
+  obtain ⟨hτo, hκc, hκJ, hPadj, hPP, hPJ, hΩω, hΩ, hΩ₂, hPκ, hχ₀⟩ :=
+    s.spinorFrame_and_spinorProjection_compatible (hQ := hQ) (ρ := ρ) (hρ := hρ) hoX hωsd hω₂ p
+  obtain ⟨p₁, hp₁, p₂, hp₂, C_V, hC_V₀, hP₁, hP₂, hC_V⟩ :=
+    cov.exists_norm_hom_le_and_norm_roughLaplacian_hom_le_and_norm_curvatureTensor_le hP
+  obtain ⟨C', hC', r₂, -, H'⟩ :=
+  SeibergWitten.exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_diracOperator_eq_zero
+      o hQ hρ hW oX hcov hcomp (s.mdifferentiableAt_metricCliffordMul hs)
+      s.contMDiff_spinorComplexStructure hJp hτo hκc hκJ hP hPadj hPP hPJ hδ hΩω hΩ
+      hΩ₂ hPκ hΛ
+  set C := 2 * finrank ℝ E * p₁ + p₂ + (8 * C_V + √2 / 2 * (√6 * Λ))
+  have : 0 ≤ C := by positivity
+  set A := (2 * (C ^ 2 + 8 * C) + 2 * √2 * (√6 * Λ)) * riemannianTotalVolume I M
+  obtain ⟨K, hK₁, hK₂, hK₃, hK₄⟩ :
+      ∃ K, C ^ 2 + 8 * C ≤ K ∧ 64 * (C + 1) ^ 6 ≤ K ∧ A ≤ K ∧ C' ≤ K :=
+    ⟨max (C ^ 2 + 8 * C) (max (64 * (C + 1) ^ 6) (max A C')), by simp, by simp, by simp, by simp⟩
+  refine ⟨K, hC'.trans_le hK₄, max (max 1 r₂) (max (32 * C) (C ^ 2 + 8 * C)),
+    le_max_of_le_left (le_max_left _ _), fun r hr θ χ μ hχ hdirac hcurv hμ ↦ ?_⟩
+  obtain ⟨⟨hr₁, hr₂⟩, hr₃, hr₄⟩ := by simpa only [max_le_iff] using hr
+  obtain ⟨h₁, h₂, -, h₃, h₅⟩ := SeibergWitten.coarse_bounds_of_diracOperator_eq_zero o hQ hρ hW oX
+    hcov hcomp (s.mdifferentiableAt_metricCliffordMul hs) s.contMDiff_spinorComplexStructure hJp
+    hτo hκc hκJ hP hPadj hPP hPJ hδ hΩω hΩ hΩ₂ hPκ hP₁ hP₂
+    hC_V le_rfl (zero_lt_one.trans_le hr₁) (s.contMDiff_positiveSpinor hχ)
+    (fun x ↦ hχ₀ x (χ x)) hdirac hcurv hμ
+  have h₄ := H' r hr₂ θ μ (fun x ↦ s.positiveSpinor o hQ b ρ hρ I x (χ x))
+    (s.contMDiff_positiveSpinor hχ) (fun x ↦ hχ₀ x (χ x)) hdirac hcurv hμ
+  simp only [spinorProjection_positiveSpinor, ← map_sub, LinearIsometry.norm_map] at h₁ h₂ h₃ h₄ h₅
+  exact ⟨fun x ↦ (h₁ x).trans (by gcongr), fun x ↦ (h₂ hr₁ hr₃ hr₄ x).trans (by gcongr),
+    h₃.trans hK₃, fun x ↦ (h₅ hr₁ hr₃ hr₄ x).1.trans (by gcongr),
+    fun hdμ x ↦ (h₄ hdμ x).trans (by gcongr)⟩
+
+/-- **Taubes's coarse bounds for solutions of the Seiberg–Witten equations.** Let `M` be a closed
+oriented Riemannian four-manifold with a closed self-dual two-form `ω₀` of norm `√2`, such as the
+symplectic form for a compatible metric. Let `s` be a smooth `Spinᶜ` structure on `TM` inducing the
+orientation of `M`, and `A₀` a connection on its determinant circle bundle. For every `Λ ≥ 0` there
+are constants `C` and `r₀` such that for `r ≥ r₀` every connection `A` and smooth section `ψ` of
+`W⁺` with
+
+`D_A⁺ ψ = 0`,   `F_A⁺ = q(ψ) + F_{A₀}⁺ - (r / 4) ω₀ + μ`,   `|μ| ≤ Λ`,   `|d d* μ| ≤ Λ`
+
+satisfy the following, where `P` is the Clifford projection of `ω₀`, `F_a = (F_A - F_{A₀}) / 2` and
+`w₊ = max (1 - |P ψ|² / r) 0`:
+
+* `|ψ|² ≤ r + C` and `|ψ - P ψ|² ≤ C w₊ + C / r`;
+* `|F_a⁺| ≤ (r / (4 √2)) w₊ + C` and `|F_a⁻| ≤ (r / (4 √2)) (1 + C / √r) w₊ + C`;
+* `∫ |r - |ψ|²| ≤ C`.
+
+The constants do not depend on `r`, `A`, `ψ` and `μ`. -/
+theorem exists_forall_coarse_bounds_of_halfSpinorDiracOperator_eq_zero [IsRiemannianManifold I M]
+    (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
+    (hoX : ∀ x, s.fiberOrientation (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x =
+      oX.orientationAt x)
+    (hω : ω₀.IsClosed) (hωsd : ω₀ ∈ SmoothForm.selfDualForms oX)
+    (hω₂ : ∀ x, alternatingFormInner (TangentSpace I x) 2 (ω₀.val x) (ω₀.val x) = 2)
+    (hA₀ : IsConnectionForm A₀) {Λ : ℝ} (hΛ : 0 ≤ Λ) :
+    ∃ C > 0, ∃ r₀ > 0, ∀ r, r₀ ≤ r →
+      ∀ (A : SmoothForm (I.prod (𝓡 1)) (ManifoldTotalSpace Circle
+          (spinCDetCircleBundle 4 hpos s.P)) (EuclideanSpace ℝ (Fin 1)) 1)
+        (hA : IsConnectionForm A) (ψ : ∀ x, s.halfSpinorBundle o hQ b ρ hρ 1 x)
+        (μ : SmoothForm I M ℝ 2),
+      ContMDiff I (I.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) ∞
+        (fun x ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) x (ψ x)) →
+      (∀ x, D⁺[A] ψ x = 0) →
+      (∀ x, (SmoothForm.selfDualPart oX hA.circleCurvature).val x =
+        alternatingFormEquiv (TangentSpace I x) 2 (s.quadraticTwoForm o hQ b ρ hρ x (ψ x)) +
+          (SmoothForm.selfDualPart oX hA₀.circleCurvature - (r / 4) • ω₀ + μ).val x) →
+      (∀ x (u w : TangentSpace I x), |μ.val x ![u, w]| ≤ Λ * ‖u‖ * ‖w‖) →
+      (∀ x (u w : TangentSpace I x),
+        |(mextDerivₗ I 1 (SmoothForm.codifferential oX rfl μ)).val x ![u, w]| ≤
+          Λ * ‖u‖ * ‖w‖) →
+      (∀ x, ‖ψ x‖ ^ 2 ≤ r + C) ∧
+      (∀ x, ‖ψ x - P[x] (ψ x)‖ ^ 2 ≤ C * max (1 - ‖P[x] (ψ x)‖ ^ 2 / r) 0 + C / r) ∧
+      (∀ x, √(alternatingFormInner (TangentSpace I x) 2
+          ((SmoothForm.selfDualPart oX
+            ((2 : ℝ)⁻¹ • (hA.circleCurvature - hA₀.circleCurvature))).val x)
+          ((SmoothForm.selfDualPart oX
+            ((2 : ℝ)⁻¹ • (hA.circleCurvature - hA₀.circleCurvature))).val x)) ≤
+        r / (4 * √2) * max (1 - ‖P[x] (ψ x)‖ ^ 2 / r) 0 + C) ∧
+      (∀ x, √(alternatingFormInner (TangentSpace I x) 2
+          ((SmoothForm.antiSelfDualPart oX
+            ((2 : ℝ)⁻¹ • (hA.circleCurvature - hA₀.circleCurvature))).val x)
+          ((SmoothForm.antiSelfDualPart oX
+            ((2 : ℝ)⁻¹ • (hA.circleCurvature - hA₀.circleCurvature))).val x)) ≤
+        r / (4 * √2) * (1 + C / √r) * max (1 - ‖P[x] (ψ x)‖ ^ 2 / r) 0 + C) ∧
+      ∫ x, |r - ‖ψ x‖ ^ 2| ∂riemannianVolume I M ≤ C := by
+  obtain ⟨K, hK, r₁, hr₁, H⟩ := s.exists_forall_bounds_normalized (o := o) (hQ := hQ)
+    (b := b) (ρ := ρ) (hρ := hρ) hs oX hW hoX hω hωsd hω₂ hA₀ hΛ
+  obtain ⟨C, hKC, hC⟩ : ∃ C, K ≤ C ∧ (K + 1) / (2 * √2) + √6 * Λ / 2 ≤ C :=
+    ⟨max K ((K + 1) / (2 * √2) + √6 * Λ / 2), by simp, by simp⟩
+  refine ⟨C, hK.trans_le hKC, r₁, by positivity, fun r hr A hA ψ μ hψ hD hF hμ hdμ ↦ ?_⟩
+  have hr' : 0 < r := zero_lt_one.trans_le (hr₁.trans hr)
+  -- Write `(F_A - F_{A₀}) / 2 = dθ` and `ψ = √r χ`.
+  obtain ⟨θ, hθ, hdirac, hcurv⟩ :=
+    exists_mextDerivₗ_eq_and_diracOperator_eq_zero_and_add_hodgeStar_eq hA₀ hA hr' hψ hD hF
+  have hP (x : M) : P[x] ((√r)⁻¹ • ψ x) = (√r)⁻¹ • P[x] (ψ x) :=
+    ContinuousLinearMap.map_smul_of_tower _ _ _
+  obtain ⟨h₁, h₂, h₅, h₃, h₄⟩ := H r hr θ (fun x ↦ (√r)⁻¹ • ψ x) μ
+    (hψ.const_smul_section (a := (√r)⁻¹)) hdirac hcurv hμ
+  replace h₄ := h₄ hdμ
+  simp only [hP, ← smul_sub, TauCeti.norm_inv_sqrt_smul_sq hr'.le] at h₁ h₂ h₃ h₄ h₅
+  rw [hθ]
+  refine ⟨fun x ↦ ?_, fun x ↦ ?_, fun x ↦ (h₃ x).trans (by rw [add_assoc]; gcongr),
+    fun x ↦ (h₄ x).trans (by gcongr), ?_⟩
+  · refine ((div_le_iff₀ hr').1 (h₁ x)).trans ?_
+    rw [add_mul, one_mul, div_mul_cancel₀ _ hr'.ne']
+    gcongr
+  · refine ((div_le_iff₀ hr').1 (h₂ x)).trans ?_
+    rw [show (K / r * max (1 - ‖P[x] (ψ x)‖ ^ 2 / r) 0 + K / r ^ 2) * r =
+      K * max (1 - ‖P[x] (ψ x)‖ ^ 2 / r) 0 + K / r by field_simp]
+    gcongr
+  · refine le_of_eq_of_le ?_ (h₅.trans hKC)
+    rw [← integral_const_mul]
+    refine integral_congr_ae (.of_forall fun x ↦ ?_)
+    simp only
+    rw [show r - ‖ψ x‖ ^ 2 = r * (1 - ‖ψ x‖ ^ 2 / r) by field_simp, abs_mul, abs_of_pos hr']
+
+end TauCeti.SpinCStructure

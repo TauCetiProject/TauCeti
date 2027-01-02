@@ -38,6 +38,8 @@ coefficients that is `O(hᵐ)` as `h → 0` has no terms of degree below `m`.
   algebra over `𝕂`, then `P.eval (algebraMap 𝕂 𝔸 t) = O(t ^ n)` as `t → 0`.
 * `Polynomial.isBigO_eval_pow_of_coeff_eq_zero`: if `p` has zero coefficients below degree `N`,
   then `p.eval ∘ w = O(w ^ N)`.
+* `Filter.Tendsto.isBigO_mul_add_mul_sq_add_mul_cube`: if `w → 0`, then
+  `c₁ w + c₂ w² + c₃ w³ = O(w)`.
 * `Polynomial.isBigO_eval_sub_eval_trunc_coe`: a polynomial has itself as expansion to every
   order.
 * `PowerSeries.isBigO_add_sub_eval_trunc_add`, `PowerSeries.isBigO_sum_sub_eval_trunc_sum`,
@@ -101,6 +103,14 @@ theorem isBigO_eval_sub_eval_trunc_coe (hw : Tendsto w l (𝓝 0)) (N : ℕ) (p 
   simp [PowerSeries.coeff_trunc, hd]
 
 end Polynomial
+
+/-- A cubic polynomial without constant term is `O(w)` when evaluated at `w → 0`. -/
+theorem Filter.Tendsto.isBigO_mul_add_mul_sq_add_mul_cube {R : Type*} [SeminormedCommRing R]
+    {w : α → R} (hw : Tendsto w l (𝓝 0)) (c₁ c₂ c₃ : R) :
+    (fun i ↦ c₁ * w i + c₂ * w i ^ 2 + c₃ * w i ^ 3) =O[l] w := by
+  have hp : (.X : R[X]) ^ 1 ∣ .C c₁ * .X + .C c₂ * .X ^ 2 + .C c₃ * .X ^ 3 :=
+    ⟨.C c₁ + .C c₂ * .X + .C c₃ * .X ^ 2, by ring⟩
+  simpa using Polynomial.isBigO_eval_of_X_pow_dvd hw hp
 
 namespace PowerSeries
 
@@ -295,13 +305,8 @@ theorem isBigO_one_add_mul_cpow_sub_eval_trunc {w : α → ℂ} (hw : Tendsto w 
     (fun i ↦ (1 + j * w i) ^ c -
       (PowerSeries.trunc K (PowerSeries.mk fun m ↦ Ring.choose c m * j ^ m)).eval (w i)) =O[l]
       fun i ↦ w i ^ K := by
-  have hjw : Tendsto (fun i ↦ j * w i) l (𝓝 0) := by simpa using hw.const_mul j
-  have hscale : (fun i ↦ (j * w i) ^ K) =O[l] fun i ↦ w i ^ K :=
-    ((isBigO_refl _ _).const_mul_left (j ^ K)).congr_left fun i ↦ (mul_pow _ _ _).symm
-  refine (((isBigO_one_add_cpow_sub_sum c K).comp_tendsto hjw).trans hscale).congr_left
-    fun i ↦ ?_
-  simp only [Function.comp_apply, PowerSeries.eval_trunc, PowerSeries.coeff_mk, sub_right_inj]
-  exact sum_congr rfl fun _ _ ↦ by ring
+  simpa only [PowerSeries.eval_trunc, PowerSeries.coeff_mk] using
+    isBigO_one_add_mul_cpow_sub_sum hw j c K
 
 /-- **Uniqueness of finite power expansions.** If the polynomial `∑_{k < m} hᵏ bₖ` is `O(hᵐ)` as
 `h → 0` along a nontrivial filter of nonzero scalars, such as `𝓝[≠] 0` or, over `ℝ`, `𝓝[>] 0`,

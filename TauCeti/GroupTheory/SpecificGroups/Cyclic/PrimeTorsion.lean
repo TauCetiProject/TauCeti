@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.PGroup
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import Mathlib.Data.Nat.Factorization.Induction
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 
 /-!
 # Cyclicity from the elements of prime order
@@ -31,6 +32,12 @@ subgroups are cyclic: such a group is cyclic or generalized quaternion.
 Commutativity is needed: the quaternion group of order eight has a unique involution and is not
 cyclic. So is the restriction to `2`-groups in the last two statements: the group `C₃ × C₃` has
 no involution and is not cyclic.
+
+Conversely a cyclic group has at most one involution, so the product of two of its elements of
+square one is trivial exactly when both or neither are trivial
+(`IsCyclic.mul_eq_one_iff_of_sq_eq_one`), and a finite product of such elements is trivial exactly
+when an even number of the factors are nontrivial
+(`IsCyclic.prod_eq_one_iff_even_card_filter_ne_one`).
 
 ## References
 
@@ -91,6 +98,53 @@ theorem isCyclic_of_card_ker_powMonoidHom_le [Finite α]
     (key n hn)
 
 end TauCeti
+
+namespace IsCyclic
+
+/-- A cyclic group has at most one element of order two, so the product of two elements of square
+one is trivial exactly when both or neither are trivial. -/
+theorem mul_eq_one_iff_of_sq_eq_one {G : Type*} [Group G] [IsCyclic G] {g h : G}
+    (hg : g ^ 2 = 1) (hh : h ^ 2 = 1) : g * h = 1 ↔ (g = 1 ↔ h = 1) := by
+  classical
+  rcases finite_or_infinite G with _ | _
+  swap
+  · -- An infinite cyclic group is torsion-free.
+    simp [(pow_eq_one_iff_left two_ne_zero).mp hg, (pow_eq_one_iff_left two_ne_zero).mp hh]
+  have := Fintype.ofFinite G
+  refine ⟨fun hgh ↦ by rw [eq_inv_of_mul_eq_one_left hgh, inv_eq_one], fun hiff ↦ ?_⟩
+  by_cases hg1 : g = 1
+  · rw [hg1, hiff.mp hg1, one_mul]
+  have hh1 := hiff.not.mp hg1
+  suffices g = h by rw [this, ← sq, hh]
+  by_contra hne
+  have hcard := IsCyclic.card_pow_eq_one_le (α := G) two_pos
+  have hsub : ({1, g, h} : Finset G) ⊆ Finset.univ.filter fun a ↦ a ^ 2 = 1 := by
+    intro a ha
+    simp only [Finset.mem_insert, Finset.mem_singleton] at ha
+    rcases ha with rfl | rfl | rfl <;> simp [hg, hh]
+  have h3 : ({1, g, h} : Finset G).card = 3 := Finset.card_eq_three.mpr
+    ⟨1, g, h, Ne.symm hg1, Ne.symm hh1, hne, rfl⟩
+  have := Finset.card_le_card hsub
+  omega
+
+/-- In a cyclic group, a finite product of elements of square one is trivial exactly when an even
+number of the factors are nontrivial. -/
+theorem prod_eq_one_iff_even_card_filter_ne_one {G ι : Type*} [CommGroup G] [IsCyclic G]
+    [DecidableEq G] {s : Finset ι} {f : ι → G} (hf : ∀ i ∈ s, f i ^ 2 = 1) :
+    ∏ i ∈ s, f i = 1 ↔ Even (s.filter fun i ↦ f i ≠ 1).card := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih =>
+    have hs : ∀ j ∈ s, f j ^ 2 = 1 := fun j hj ↦ hf j (Finset.mem_insert_of_mem hj)
+    rw [Finset.prod_insert hi, mul_eq_one_iff_of_sq_eq_one (hf i (Finset.mem_insert_self i s))
+      (by rw [← Finset.prod_pow, Finset.prod_eq_one hs]), ih hs, Finset.filter_insert]
+    split_ifs with h
+    · rw [Finset.card_insert_of_notMem (by simp [hi]), Nat.even_add_one]
+      exact iff_of_eq (by simp [h])
+    · simp [not_not.mp h]
+
+end IsCyclic
 
 namespace IsPGroup
 

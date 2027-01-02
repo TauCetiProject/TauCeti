@@ -20,16 +20,20 @@ import TauCeti.RingTheory.Binomial
 /-!
 # Weighted square-root bounds, derivatives and regularity
 
+The remainder after subtracting the tangent to `1 / √(1 + x)` at zero is nonnegative
+and bounded by `x ^ 2` for nonnegative `x`.
+
 This file records a weighted form `|√t - √s| max (√t) (√s) ^ γ ≤ |t - s| ^ ((1 + γ) / 2)` for
 `0 ≤ γ ≤ 1` of the `1/2`-Hölder bound for the square root, the derivatives of `x ↦ √(x² + p)`,
-`t ↦ √(f(t)² + g(t)²)` for `f`, `g` differentiable at the point, `x ↦ β x + √(x² + p)`,
-`t ↦ t + √(t² + p)`, `y ↦ α / (β y + √(y² + c))` and `y ↦ √(a / y)`, that `1 / √(1 + f²)` is as
-smooth as `f`, that `t ↦ √(1 + t²)` is smooth and strictly convex with explicit first two
-derivatives and graph curvature, that `t ↦ δ √(1 + t²)` has slope at most `|δ|`, that the radial
-profile `t ↦ ψ (√t) / (√t) ^ n` of a `C^k` function supported in `(0, ∞)` is `C^k`, and the
-Gaussian normalization `√(4 / π) = 2 / √π`, and the chain rule `d√f = (2 √f)⁻¹ df` for every
-real function `f` on a real normed space. The elementary square-root bounds, identities and
-limits that need no `rpow`, `π`, or calculus are in `TauCeti.Analysis.Real.Sqrt`.
+`t ↦ √(f(t)² + g(t)²)` for `f`, `g` differentiable at the point, `t ↦ √(a + 2 t b + t² c)` at
+`0`, `x ↦ β x + √(x² + p)`, `t ↦ t + √(t² + p)`, `y ↦ α / (β y + √(y² + c))` and `y ↦ √(a / y)`,
+that `1 / √(1 + f²)` is as smooth as `f`, that `t ↦ √(1 + t²)` is smooth and strictly convex
+with explicit first two derivatives and graph curvature, that `t ↦ δ √(1 + t²)` has slope at most
+`|δ|`, that the radial profile `t ↦ ψ (√t) / (√t) ^ n` of a `C^k` function supported in `(0, ∞)`
+is `C^k`, and the Gaussian normalization `√(4 / π) = 2 / √π`, and the chain rule
+`d√f = (2 √f)⁻¹ df` for every real function `f` on a real normed space. The elementary
+square-root bounds, identities and limits that need no `rpow`, `π`, or calculus are in
+`TauCeti.Analysis.Real.Sqrt`.
 
 ## Main results
 
@@ -43,6 +47,8 @@ limits that need no `rpow`, `π`, or calculus are in `TauCeti.Analysis.Real.Sqrt
 * `Real.hasDerivAt_sqrt_one_sub_sq_pow`: the derivative of `t ↦ √(1 - t²)^m` on `(-1, 1)`.
 * `Real.hasDerivAt_sqrt_sq_add`, `Real.hasDerivAt_mul_add_sqrt_sq_add`: the derivatives of
   `x ↦ √(x² + p)` and `x ↦ β x + √(x² + p)` wherever `t² + p ≠ 0`.
+* `Real.hasDerivAt_sqrt_quadratic`: the derivative `b / √a` at `0` of `t ↦ √(a + 2 t b + t² c)`,
+  where `b = 0` and `c ≤ 0` if `a = 0`.
 * `HasDerivAt.sqrt_sq_add_sq`: if `f` and `g` have derivatives `f'` and `g'` at `x` and
   `f(x)² + g(x)² ≠ 0`, then `t ↦ √(f(t)² + g(t)²)` has derivative
   `(f(x) f' + g(x) g') / √(f(x)² + g(x)²)` at `x`.
@@ -59,7 +65,6 @@ limits that need no `rpow`, `π`, or calculus are in `TauCeti.Analysis.Real.Sqrt
   `-((√(1 + r))⁻¹ / (2 (1 + r)))` where `1 + r ≠ 0`.
 * `Real.hasDerivAt_sqrt_div`: the derivative of `y ↦ √(a / y)` wherever `y ≠ 0`.
 * `Real.sqrt_mul_rpow`: `√(c b ^ y) = √c b ^ (y / 2)` for `0 ≤ b`.
-* `Real.image_sqrt_sq_add_sq_Ioi`: `s ↦ √(s² + x²)` maps `(0, ∞)` onto `(|x|, ∞)`.
 * `Real.isBigO_sqrt_one_add_sub`: `√(1 + δ) = 1 + δ / 2 - δ² / 8 + O(δ³)` along a function `δ` that
   tends to `0`.
 * `TauCeti.sqrt_four_div_pi`: `√(4/π) = 2/√π`.
@@ -181,6 +186,26 @@ theorem hasDerivAt_sqrt_sq_add {p : ℝ} (t : ℝ) (h : t ^ 2 + p ≠ 0) :
   (((hasDerivAt_pow 2 t).add_const p).sqrt h).congr_deriv
     (by norm_num [mul_div_mul_left _ _ (two_ne_zero' ℝ)])
 
+/-- The derivative at `0` of `t ↦ √(a + 2 t b + t² c)` is `b / √a`, provided `b = 0` and `c ≤ 0`
+when `a = 0`. Where `a < 0` the function vanishes near `0`, matching the junk value `b / √a = 0`;
+where `a = 0` the hypothesis makes it vanish identically. -/
+theorem hasDerivAt_sqrt_quadratic {a b c : ℝ} (h : a = 0 → b = 0 ∧ c ≤ 0) :
+    HasDerivAt (fun t : ℝ ↦ √(a + 2 * t * b + t ^ 2 * c)) (b / √a) 0 := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · obtain ⟨rfl, hc⟩ := h rfl
+    have h0 : (fun t : ℝ ↦ √(0 + 2 * t * 0 + t ^ 2 * c)) = fun _ ↦ 0 := funext fun t ↦ by
+      simpa using sqrt_eq_zero_of_nonpos (mul_nonpos_of_nonneg_of_nonpos (sq_nonneg t) hc)
+    rw [h0, sqrt_zero, zero_div]
+    exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
+  · have h1 : HasDerivAt (fun t : ℝ ↦ a + 2 * t * b) (2 * b) 0 := by
+      simpa using (((hasDerivAt_id (0 : ℝ)).const_mul 2).mul_const b).const_add a
+    have h2 : HasDerivAt (fun t : ℝ ↦ t ^ 2 * c) 0 0 := by
+      simpa using (hasDerivAt_pow 2 (0 : ℝ)).mul_const c
+    have hd : HasDerivAt (fun t : ℝ ↦ a + 2 * t * b + t ^ 2 * c) (2 * b) 0 := by
+      simpa using h1.fun_add h2
+    refine (hd.sqrt (by simpa using ha)).congr_deriv ?_
+    simp [mul_div_mul_left _ _ (two_ne_zero' ℝ)]
+
 /-- If `f` and `g` have derivatives `f'` and `g'` at `x` and `f(x)² + g(x)² ≠ 0`, then
 `t ↦ √(f(t)² + g(t)²)` has derivative `(f(x) f' + g(x) g') / √(f(x)² + g(x)²)` at `x`. -/
 theorem _root_.HasDerivAt.sqrt_sq_add_sq {f g : ℝ → ℝ} {f' g' x : ℝ} (hf : HasDerivAt f f' x)
@@ -292,19 +317,6 @@ theorem sqrt_mul_rpow (c : ℝ) {b : ℝ} (hb : 0 ≤ b) (y : ℝ) :
     √(c * b ^ y) = √c * b ^ (y / 2) := by
   rw [sqrt_mul' c (rpow_nonneg hb y), sqrt_eq_rpow (b ^ y), ← rpow_mul hb, mul_one_div]
 
-/-- `s ↦ √(s² + x²)` maps `(0, ∞)` onto `(|x|, ∞)`. -/
-theorem image_sqrt_sq_add_sq_Ioi (x : ℝ) :
-    (fun s : ℝ ↦ √(s ^ 2 + x ^ 2)) '' Set.Ioi 0 = Set.Ioi |x| := by
-  ext r
-  constructor
-  · rintro ⟨s, hs, rfl⟩
-    exact lt_sqrt_of_sq_lt (by rw [sq_abs]; exact lt_add_of_pos_left _ (pow_pos hs 2))
-  · intro hr
-    have hx : 0 < r ^ 2 - x ^ 2 := sub_pos.2 (sq_lt_sq.2 (lt_abs.2 (.inl hr)))
-    refine ⟨√(r ^ 2 - x ^ 2), sqrt_pos.2 hx, ?_⟩
-    dsimp only
-    rw [sq_sqrt hx.le, sub_add_cancel, sqrt_sq ((abs_nonneg x).trans (le_of_lt hr))]
-
 open Asymptotics Filter in
 /-- The Taylor expansion of `√(1 + ·)` at `0` to second order, along a function that tends
 to `0`. It is the case of exponent `1 / 2` of the binomial expansion
@@ -322,6 +334,41 @@ theorem isBigO_sqrt_one_add_sub {α : Type*} {l : Filter α} {δ : α → ℝ}
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, Ring.choose_zero_right,
     Ring.choose_one_right, TauCeti.Ring.choose_two_right]
   ring_nf
+
+/-- An exact expression for the error in the linear approximation to the reciprocal square
+root at one. -/
+theorem one_div_sqrt_one_add_sub_one_add_half_eq {x : ℝ} (hx : -1 < x) :
+    1 / √(1 + x) - 1 + x / 2 =
+      x ^ 2 * ((√(1 + x) + 2) / (2 * √(1 + x) * (√(1 + x) + 1) ^ 2)) := by
+  generalize hy : √(1 + x) = y
+  have : 0 < y := hy ▸ sqrt_pos.2 (by linarith)
+  have hysq : y ^ 2 = 1 + x := hy ▸ sq_sqrt (by linarith)
+  rw [← show y ^ 2 - 1 = x by linarith]
+  field_simp
+  ring
+
+/-- The reciprocal square root lies above its tangent at one on its positive domain. -/
+theorem one_div_sqrt_one_add_sub_one_add_half_nonneg {x : ℝ} (hx : -1 < x) :
+    0 ≤ 1 / √(1 + x) - 1 + x / 2 := by
+  rw [one_div_sqrt_one_add_sub_one_add_half_eq hx]
+  positivity
+
+/-- To the right of one, the error in the linear approximation to the reciprocal square root
+is at most the squared displacement. -/
+theorem one_div_sqrt_one_add_sub_one_add_half_le_sq {x : ℝ} (hx : 0 ≤ x) :
+    1 / √(1 + x) - 1 + x / 2 ≤ x ^ 2 := by
+  rw [one_div_sqrt_one_add_sub_one_add_half_eq (by linarith : -1 < x)]
+  have hy : 1 ≤ √(1 + x) := calc
+    1 = √(1 : ℝ) := sqrt_one.symm
+    _ ≤ √(1 + x) := sqrt_le_sqrt (by linarith)
+  generalize √(1 + x) = y at hy ⊢
+  have : 0 < y := by linarith
+  have hyfour : 4 ≤ (y + 1) ^ 2 := by nlinarith [sq_nonneg (y - 1)]
+  have hmul := mul_le_mul_of_nonneg_left hyfour (show 0 ≤ 2 * y by positivity)
+  have hratio : (y + 2) / (2 * y * (y + 1) ^ 2) ≤ 1 := by
+    apply (div_le_iff₀ (by positivity)).2
+    linarith
+  simpa only [mul_one] using mul_le_mul_of_nonneg_left hratio (sq_nonneg x)
 
 end Real
 

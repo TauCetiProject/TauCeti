@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Dual.B
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.MixedCartan
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Multiplication.Gram
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
+import TauCeti.LinearAlgebra.Matrix.Kronecker.LeftInverse
 
 /-!
 # The mixed Cartan embedding and the Cartan product of mixed weights
@@ -469,12 +470,9 @@ theorem exists_mul_prodMixedCartanMatrix_eq_one [DecidableEq Φ]
     ∃ L : Matrix (∀ τ, BoundedSSYT (N τ) (ν τ))
       ((∀ τ, BoundedSSYT (N τ) (μ τ)) × (∀ τ, BoundedSSYT (N τ) (μ'' τ))) ℤ,
       L * prodMixedCartanMatrix hrow hcol h = 1 := by
-  -- The left inverse is the Kronecker product of left inverses of the mixed Cartan matrices, with
-  -- its columns reindexed.
-  choose L hL using fun τ ↦ exists_mul_mixedCartanMatrix_eq_one (hrow τ) (hcol τ) (h τ)
-  refine ⟨(kroneckerPi L).submatrix id (Equiv.arrowProdEquivProdArrow _ _ _).symm, ?_⟩
-  rw [prodMixedCartanMatrix, submatrix_mul_equiv, ← kroneckerPi_mul]
-  simp only [hL, kroneckerPi_one, submatrix_id_id]
+  rw [prodMixedCartanMatrix]
+  exact exists_mul_kroneckerPi_submatrix_eq_one (Equiv.arrowProdEquivProdArrow Φ _ _).symm
+    fun τ ↦ exists_mul_mixedCartanMatrix_eq_one (hrow τ) (hcol τ) (h τ)
 
 end Prod
 

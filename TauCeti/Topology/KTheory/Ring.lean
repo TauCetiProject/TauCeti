@@ -208,6 +208,14 @@ the corresponding integer multiple of the unit of `K⁰`. -/
 theorem trivialHom_intCast (n : ℤ) : trivialHom 𝕜 X n = n := by
   rw [← trivialRingHom_apply, map_intCast]
 
+/-- The class of the trivial bundle of constant rank `n` is `n`. -/
+@[simp]
+theorem of_trivial_const (n : ℕ) :
+    (SplitK0.of (trivial 𝕜 X (.const X n)) : TopologicalKZero 𝕜 X) = n := by
+  have h : (LocallyConstant.const X n).map ((↑) : ℕ → ℤ) = ((n : ℤ) : LocallyConstant X ℤ) :=
+    LocallyConstant.ext fun x ↦ by simp
+  rw [← trivialHom_map_natCast, h, trivialHom_intCast, Int.cast_natCast]
+
 end Trivial
 
 section Pullback

@@ -19,7 +19,7 @@ import TauCeti.Topology.MetricSpace.Bounded
 /-!
 # Gauss's integral: the double-layer potential of the constant density
 
-Let `Ω ⊆ ℝ × E`, `dim E ≥ 1`, be a bounded `C²` domain with surface measure `σ` and outer unit
+Let `Ω ⊆ ℝ × E` be a bounded `C²` domain with surface measure `σ` and outer unit
 normal `ν`. Let `G = TauCeti.divergenceKernel volume` be the radial field with `div G = δ₀`, and let
 `k(x, y) = ⟪ν y, G(x - y)⟫` be the double-layer kernel (`TauCeti.doubleLayerKernel`). In ambient
 dimension two or three it is the normal derivative `∂Φ(x - y)/∂ν(y)` of the fundamental solution
@@ -66,7 +66,7 @@ open scoped Gradient RealInnerProductSpace symmDiff Topology
 namespace Set.IsC2Domain
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [Nontrivial E] [MeasurableSpace E] [BorelSpace E] {Ω : Set (WithLp 2 (ℝ × E))}
+  [MeasurableSpace E] [BorelSpace E] {Ω : Set (WithLp 2 (ℝ × E))}
   {x : WithLp 2 (ℝ × E)}
 
 /-- **The divergence theorem with a cut-off at the singularity.** For a `C¹` function `χ` equal to
@@ -126,7 +126,6 @@ theorem integral_doubleLayerKernel_of_mem (hΩ : Ω.IsC2Domain) (hb : Bornology.
             simp [fderiv_of_notMem_tsupport (𝕜 := ℝ) fun h ↦ hy (hχs h)],
           hχ.integral_fderiv_apply_divergenceKernel_sub hχc, hχx.eq_of_nhds, Pi.one_apply]
 
-omit [Nontrivial E] in
 /-- At a boundary point `x` of a `C²` domain the integrals of `Dη · G` over the blow-ups
 `(Ω - x) / r` converge to `-1/2`, the integral over the tangent half-space. -/
 private theorem tendsto_setIntegral_preimage_fderiv_apply_divergenceKernel (hΩ : Ω.IsC2Domain)

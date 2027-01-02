@@ -8,6 +8,8 @@ module
 public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Decomposition
 public import Mathlib.RepresentationTheory.Character
 import Mathlib.Algebra.DirectSum.LinearMap
+import TauCeti.Data.Finsupp.Multiset
+import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Basis
 
 /-!
 # Weight multiplicities from torus characters
@@ -21,22 +23,33 @@ coefficients with representation-theoretic multiplicities.
 
 Coefficient recovery requires an infinite coefficient field and spanning integer weight spaces.
 It identifies coefficients with dimensions cast into the field; in characteristic zero,
-this determines the dimensions as natural numbers.
+this determines the dimensions as natural numbers. There a polynomial character is moreover the sum
+of the monomials of the weights of any basis of weight vectors, and these weights have nonnegative
+entries (`Module.Basis.exists_eq_sum_monomial_of_character_diagonal`).
 
 ## References
 
 * W. Fulton and J. Harris, *Representation Theory: A First Course*, Lecture 15.
 * Formal sources: `LinearMap.trace_eq_sum_trace_restrict'` and
   `TauCeti.linearIndependent_weightCharHom` (Artin's independence of torus characters).
+* R. P. Stanley, *Enumerative Combinatorics, Volume 2*, Cambridge University Press (1999),
+  Appendix 2 to Chapter 7, pp. 446–448.
+* `Module.Basis.exists_eq_sum_monomial_of_character_diagonal` is adapted from
+  `EnumerativeCombinatorics.exists_charLaurent_eq_sum_monomial` in
+  `EnumerativeCombinatorics/GLRepresentation/CompositionPlethysm.lean` of
+  https://github.com/AxiomMath/EnumerativeCombinatorics, commit
+  21382f1a5df31de0b713e59fd2bd0f8318cd6bfa (Apache-2.0, by Colin Defant). There the representation
+  is polynomial over `ℂ`; here the character is assumed to be a polynomial, and the proof uses the
+  independence of torus characters.
 -/
 
 public section
 
 open TauCeti
 
-namespace Representation
-
 universe u v
+
+namespace Representation
 
 variable {K : Type u} [Field K] {n : ℕ}
   {W : Type v} [AddCommGroup W] [Module K W] [Module.Finite K W]
@@ -52,25 +65,11 @@ theorem character_diagGL_eq_sum_finrank_weightSpace
       ∑ l ∈ (finite_setOf_weightSpace_ne_bot hchar ρ).toFinset,
         (Module.finrank K (weightSpace ρ l) : K) * weightCharHom K l t := by
   classical
-  have hmaps (l : Fin n → ℤ) :
-      Set.MapsTo (ρ (Matrix.GeneralLinearGroup.diagonal t)) (weightSpace ρ l)
-          (weightSpace ρ l) := by
-    intro w hw
-    rw [apply_of_mem_weightSpace hw]
-    exact Submodule.smul_mem _ _ hw
-  have hrestrict (l : Fin n → ℤ) :
-      (ρ (Matrix.GeneralLinearGroup.diagonal t)).restrict (fun w hw => hmaps l hw) =
-        weightCharHom K l t • LinearMap.id := by
-    apply LinearMap.ext
-    intro w
-    apply Subtype.ext
-    rw [LinearMap.coe_restrict_apply]
-    simpa only [LinearMap.smul_apply, LinearMap.id_apply,
-      Submodule.coe_smul, weightCharHom_apply] using apply_of_mem_weightSpace w.property t
   rw [Representation.character, LinearMap.trace_eq_sum_trace_restrict'
     (isInternal_weightSpace_of_iSup_eq_top hchar hρ)
-      (finite_setOf_weightSpace_ne_bot hchar ρ) hmaps]
-  simp only [hrestrict, map_smul, LinearMap.trace_id, smul_eq_mul, mul_comm]
+      (finite_setOf_weightSpace_ne_bot hchar ρ) (ρ.mapsTo_diagonal_weightSpace · t)]
+  simp only [restrict_diagonal_weightSpace, weightCharHom_apply, map_smul, LinearMap.trace_one,
+    smul_eq_mul, mul_comm]
 
 /-- The torus character is the sum, over all weights, of the weight characters with their
 multiplicities, provided the integer weight spaces span the representation and weight characters
@@ -116,20 +115,51 @@ theorem coeff_eq_finrank_weightSpace_of_character_diagGL [Infinite K]
     rw [Finsupp.linearCombination_apply_of_mem_supported K
       (s := (finite_setOf_weightSpace_ne_bot weightChar_injective ρ).toFinset) (by
         simpa only [Finsupp.mem_supported, a, Finsupp.ofSupportFinite_support,
-          Set.Finite.coe_toFinset] using hs), Finsupp.linearCombination_mapDomain]
+          Set.Finite.coe_toFinset] using hs), P.linearCombination_weightCharHom_mapDomain]
     ext t
     rw [Finset.sum_apply]
     simp only [a, Finsupp.ofSupportFinite_coe, Pi.smul_apply, smul_eq_mul]
-    rw [← ρ.character_diagGL_eq_sum_finrank_weightSpace weightChar_injective hρ, hP t,
-      Finsupp.linearCombination_apply, Finsupp.sum]
-    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Function.comp_apply]
-    rw [MvPolynomial.eval_eq']
-    refine Finset.sum_congr rfl fun d _ => ?_
-    congr 1
-    simp [e, weightCharHom_apply, weightChar_apply, torusCharacter_def]
+    rw [← ρ.character_diagGL_eq_sum_finrank_weightSpace weightChar_injective hρ, hP t]
   have ha := LinearIndependent.finsuppLinearCombination_injective
     (linearIndependent_weightCharHom (K := K) (κ := Fin n)) hcomb
   have h := congrArg (fun b : (Fin n → ℤ) →₀ K => b (e d)) ha
   simpa only [a, Finsupp.ofSupportFinite_coe, Finsupp.mapDomain_apply_of_injective he] using h.symm
 
 end Representation
+
+/-- **A polynomial torus character is a sum of monomials.** If `b` consists of weight vectors of
+`ρ`, of weights `a j`, and the character at `diag(t)` is a polynomial `P` in `t`, over a field of
+characteristic zero, then the weights have nonnegative entries and `P` is the sum of their
+monomials. -/
+theorem Module.Basis.exists_eq_sum_monomial_of_character_diagonal {K : Type u} [Field K]
+    [CharZero K] {n : ℕ} {W : Type v} [AddCommGroup W] [Module K W] {ι : Type*} [Fintype ι]
+    {ρ : Representation K (Matrix.GeneralLinearGroup (Fin n) K) W} (b : Module.Basis ι K W)
+    {a : ι → Fin n → ℤ} (hb : ∀ j, b j ∈ weightSpace ρ (a j)) {P : MvPolynomial (Fin n) K}
+    (hP : ∀ t : Fin n → Kˣ, ρ.character (Matrix.GeneralLinearGroup.diagonal t) =
+      MvPolynomial.eval (fun i ↦ (t i : K)) P) :
+    ∃ c : ι → Fin n →₀ ℕ, (∀ j i, a j i = c j i) ∧
+      P = ∑ j, MvPolynomial.monomial (c j) 1 := by
+  classical
+  let e : (Fin n →₀ ℕ) → (Fin n → ℤ) := fun d i ↦ (d i : ℤ)
+  have he : Function.Injective e := fun d d' h ↦ Finsupp.ext fun i ↦
+    Nat.cast_injective (congrFun h i)
+  have hinj := LinearIndependent.finsuppLinearCombination_injective
+    (linearIndependent_weightCharHom (K := K) (κ := Fin n))
+  -- by independence of the weight characters, the monomials of `P` are the weights
+  have hcomb : ∑ j, Finsupp.single (a j) (1 : K) = Finsupp.mapDomain e P.coeff := by
+    refine hinj ?_
+    rw [P.linearCombination_weightCharHom_mapDomain]
+    ext t
+    rw [← hP t, b.character_diagonal_eq_sum hb]
+    simp [weightCharHom_apply, weightChar_apply, torusCharacter_def]
+  -- in characteristic zero the coefficient of each weight is nonzero
+  have hrange (j : ι) : ∃ d, e d = a j :=
+    Finsupp.mem_range_of_mapDomain_ne_zero (x := P.coeff) <| by
+      rw [← hcomb]
+      exact Finsupp.sum_single_one_apply_ne_zero_iff.mpr ⟨j, Finset.mem_univ j, rfl⟩
+  choose c hc using hrange
+  refine ⟨c, fun j i ↦ (congrFun (hc j) i).symm, ?_⟩
+  -- so `P` is recovered, since distinct monomials are distinct weights
+  refine AddMonoidAlgebra.coeff_injective (Finsupp.mapDomain_injective he ?_)
+  simp [← hcomb, ← hc, ← MvPolynomial.single_eq_monomial, Finsupp.mapDomain_finsetSum,
+    Finsupp.mapDomain_single, AddMonoidAlgebra.coeff_sum]

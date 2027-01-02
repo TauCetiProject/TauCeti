@@ -23,6 +23,9 @@ cutoffs `TauCeti.neckCutoff`.
 * `TauCeti.gluedCoeff`: the coefficient of two operators glued along a neck of length `2 R`.
 * `TauCeti.gluedCoeff_of_neg` and `TauCeti.gluedCoeff_of_nonneg`: its values on the two
   half-lines.
+* `TauCeti.uncurry_gluedCoeff_of_neg` and `TauCeti.uncurry_gluedCoeff_of_nonneg`: the values of
+  the field on `ℝ × ℝ` glued from two fields `M₁` and `M₂` on `ℝ × ℝ`, gluing in the first
+  coordinate, on the two half-planes.
 -/
 
 public section
@@ -46,5 +49,23 @@ theorem gluedCoeff_of_neg {X : Type*} (A₁ A₂ : ℝ → X) (R : ℝ) {s : ℝ
 theorem gluedCoeff_of_nonneg {X : Type*} (A₁ A₂ : ℝ → X) (R : ℝ) {s : ℝ} (hs : 0 ≤ s) :
     gluedCoeff A₁ A₂ R s = A₂ (s - R) := by
   simp [gluedCoeff, not_lt.2 hs]
+
+/-- On `s < 0` the field on `ℝ × ℝ` glued in the first coordinate is `M₁` translated by `R`. -/
+theorem uncurry_gluedCoeff_of_neg {X : Type*} (M₁ M₂ : ℝ × ℝ → X) (R : ℝ) {z : ℝ × ℝ}
+    (hz : z.1 < 0) :
+    Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R) z =
+      M₁ (z + (R, 0)) := by
+  rw [Function.uncurry_apply_pair, gluedCoeff_of_neg _ _ _ hz]
+  congr 1
+  simp
+
+/-- On `s ≥ 0` the field on `ℝ × ℝ` glued in the first coordinate is `M₂` translated by `-R`. -/
+theorem uncurry_gluedCoeff_of_nonneg {X : Type*} (M₁ M₂ : ℝ × ℝ → X) (R : ℝ) {z : ℝ × ℝ}
+    (hz : 0 ≤ z.1) :
+    Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R) z =
+      M₂ (z + (-R, 0)) := by
+  rw [Function.uncurry_apply_pair, gluedCoeff_of_nonneg _ _ _ hz]
+  congr 1
+  simp
 
 end TauCeti
