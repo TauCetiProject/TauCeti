@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.Instances.ENat
 public import TauCeti.Analysis.Normed.Module.WeakSpace.ContinuousMap
+import TauCeti.Topology.Instances.ENat
 
 /-!
 # Check: step functions violating the double-limit criterion
@@ -29,14 +30,8 @@ namespace TauCeti.WeaklyCompactContinuousMapExamples
 /-- The indicator of `[n, ∞]` as a continuous function on `ℕ∞`. -/
 noncomputable def step (n : ℕ) : C(ℕ∞, ℂ) where
   toFun := (Ici (n : ℕ∞)).indicator 1
-  continuous_toFun := by
-    have h : IsClopen (Ici (n : ℕ∞)) := by
-      refine ⟨isClosed_Ici, ?_⟩
-      rw [← compl_Iio, isOpen_compl_iff]
-      refine (((finite_Iio n).image ((↑) : ℕ → ℕ∞)).subset fun x hx ↦ ?_).isClosed
-      lift x to ℕ using (mem_Iio.1 hx).ne_top
-      exact mem_image_of_mem _ (Nat.cast_lt.1 (mem_Iio.1 hx))
-    exact continuous_one.indicator (by simp [h.frontier_eq])
+  continuous_toFun := continuous_one.indicator <| by
+    simp [(ENat.isClopen_Ici (ENat.natCast_ne_top n)).frontier_eq]
 
 /-- `step n` is `1` at the points `x ≥ n`, including `∞`, and `0` at the points `x < n`. -/
 @[simp]

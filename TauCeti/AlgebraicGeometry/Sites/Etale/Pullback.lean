@@ -17,6 +17,7 @@ public import TauCeti.CategoryTheory.Sites.Point.Comap
 public import TauCeti.CategoryTheory.Sites.Pullback
 
 import Mathlib.CategoryTheory.Sites.LocalProperties
+import TauCeti.CategoryTheory.Sites.Pullback.OneHypercoverDense
 
 /-!
 # Direct and inverse image of sheaves on the small étale site
@@ -250,14 +251,9 @@ instance isRightAdjoint_smallEtalePushforward (f : X ⟶ Y) {A : Type*} [Categor
     [HasLimitsOfSize.{u, u} A] [HasColimitsOfSize.{u, u} A]
     [HasWeakSheafify (smallEtaleTopology X) A] :
     (f.smallEtalePushforward A).IsRightAdjoint :=
-  have := Functor.isEquivalence_of_isOneHypercoverDense.{u}
-    (AffineEtale.Spec Y) (AffineEtale.topology Y) (smallEtaleTopology Y) A
-  have := Functor.isContinuous_comp (AffineEtale.Spec Y) f.smallEtaleBaseChange
-    (AffineEtale.topology Y) (smallEtaleTopology Y) (smallEtaleTopology X)
-  have := Functor.isRightAdjoint_sheafPushforwardContinuous_of_essentiallySmall.{u}
-    (AffineEtale.Spec Y ⋙ f.smallEtaleBaseChange) A (AffineEtale.topology Y) (smallEtaleTopology X)
-  Functor.isRightAdjoint_sheafPushforwardContinuous_of_isEquivalence f.smallEtaleBaseChange A
-    (smallEtaleTopology Y) (smallEtaleTopology X) (AffineEtale.topology Y) (AffineEtale.Spec Y)
+  Functor.isRightAdjoint_sheafPushforwardContinuous_of_isOneHypercoverDense.{u}
+    (AffineEtale.Spec Y) f.smallEtaleBaseChange A (AffineEtale.topology Y) (smallEtaleTopology Y)
+    (smallEtaleTopology X)
 
 /-- When `j : X ⟶ Y` is étale, `j.smallEtalePushforward A` has a left adjoint for any category
 `A`. -/
