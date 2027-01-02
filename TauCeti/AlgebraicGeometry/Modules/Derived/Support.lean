@@ -191,8 +191,11 @@ whole scheme. -/
 @[simp high]
 theorem derivedSupportedOn_singleFunctor_unit_iff (n : ℤ) :
     derivedSupportedOn Z ((singleFunctor X.Modules n).obj (𝟙_ X.Modules)) ↔ Z = ⊤ := by
-  have hsupp : {x : X | Nontrivial ((𝟙_ X.Modules).presheaf.stalk x)} = Set.univ :=
-    Set.eq_univ_of_forall fun x ↦ (unitStalkLinearEquiv x).symm.toEquiv.nontrivial
+  have hunit : 𝟙_ X.Modules = SheafOfModules.unit X.ringCatSheaf :=
+    TauCeti.SheafOfModules.tensorUnit_eq X.sheaf
+  have hsupp : {x : X | Nontrivial ((𝟙_ X.Modules).presheaf.stalk x)} = Set.univ := by
+    rw [hunit]
+    exact Set.eq_univ_of_forall fun x ↦ (unitStalkLinearEquiv x).symm.toEquiv.nontrivial
   rw [derivedSupportedOn_singleFunctor_obj_iff, hsupp, Set.univ_subset_iff, ← Closeds.coe_top,
     SetLike.coe_set_eq]
 

@@ -26,7 +26,8 @@ needed, because perfectness is a local condition.
 
 public section
 
-open CategoryTheory Limits DerivedCategory
+open CategoryTheory Limits DerivedCategory MonoidalCategory
+open TauCeti.AlgebraicGeometry (FiniteLocallyFreeSheaf)
 
 universe w u
 
@@ -47,15 +48,15 @@ private theorem isPerfect_derivedTensor_Q_obj_of_finite_free {P : CochainComplex
   refine ((isPerfect X).inverseImage T).prop_Q_obj_of_bounded hP fun n ↦ ?_
   obtain ⟨I, _, ⟨e⟩⟩ := hfree n
   let G : X.Modules ⥤ DerivedCategory X.Modules := singleFunctor X.Modules 0 ⋙ T
-  let O : X.Modules := SheafOfModules.unit _
-  have hO : (isPerfect X).inverseImage G O :=
+  have hO : (isPerfect X).inverseImage G (𝟙_ X.Modules) :=
     (isPerfect X).prop_of_iso ((TauCeti.derivedTensorLeftUnitor X.Modules).app F).symm hF
   have := (isPerfect X).isClosedUnderFiniteProducts_inverseImage G
   have := Fintype.ofFinite I
   -- The free module on the finite type `I` is the product of `I` copies of `𝒪_X`.
-  exact ((isPerfect X).inverseImage G).prop_of_iso e.symm <|
-    ((isPerfect X).inverseImage G).prop_of_isLimit_fan
-      (TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.isBilimitFreeBicone X I).isLimit fun _ ↦ hO
+  exact ((isPerfect X).inverseImage G).prop_of_iso
+    (e ≪≫ eqToIso (FiniteLocallyFreeSheaf.free_obj X I).symm).symm <|
+      ((isPerfect X).inverseImage G).prop_of_isLimit_fan
+        (FiniteLocallyFreeSheaf.isBilimitFreeBicone X I).isLimit fun _ ↦ hO
 
 /-- **The derived tensor product of perfect objects is perfect** (Stacks, Lemma 20.49.8,
 Tag 09J5), on an arbitrary scheme. -/
