@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.UniversalHomeomorphism
 public import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.Basic
-import Mathlib.AlgebraicGeometry.Sites.Fpqc
+import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.AlgebraicGeometry.Morphisms.Integral.FieldPoints
 
@@ -63,6 +63,7 @@ theorem isUniversalHomeomorphism_desc {Y : Scheme.{u}} (q : X ⟶ Y)
   obtain ⟨g, rfl⟩ := h _ x₁ x₂ (by
     rw [← hc, reassoc_of% hx₁, reassoc_of% hx₂]
     exact congrArg (t ≫ ·) hy)
+  have : Epi t := Flat.epi_of_flat_of_surjective t
   rw [← cancel_epi t, ← hx₁, ← hx₂, Category.assoc, asIso_hom_projection]
 
 end TauCeti.InvariantQuotient
