@@ -228,6 +228,37 @@ public section
 
 open Filter Topology
 
+section NormComparison
+
+variable {ι E F : Type*} [SeminormedAddCommGroup E] [SeminormedAddCommGroup F]
+  {l : Filter ι} {a : ι → E} {b : ι → F}
+
+namespace Asymptotics
+
+/-- If `aₙ` is bounded and `‖bₙ‖ → ∞`, then `‖bₙ‖/(‖aₙ‖ + 1) → ∞`. -/
+theorem IsBigO.tendsto_norm_div_norm_add_one_atTop
+    (ha : a =O[l] fun _ ↦ (1 : ℝ))
+    (hb : Tendsto (fun n ↦ ‖b n‖) l atTop) :
+    Tendsto (fun n ↦ ‖b n‖ / (‖a n‖ + 1)) l atTop := by
+  obtain ⟨C, hC, h⟩ := ha.exists_pos
+  refine tendsto_atTop_mono' _ ?_ (hb.atTop_div_const (by positivity : 0 < C + 1))
+  filter_upwards [h.bound] with n hn
+  rw [norm_one, mul_one] at hn
+  gcongr
+
+end Asymptotics
+
+/-- Divergence of the norm ratio with denominator `‖a‖ + 1` implies divergence of the norm gap. -/
+theorem Filter.Tendsto.norm_sub_norm_atTop
+    (hab : Tendsto (fun n ↦ ‖b n‖ / (‖a n‖ + 1)) l atTop) :
+    Tendsto (fun n ↦ ‖b n‖ - ‖a n‖) l atTop := by
+  refine tendsto_atTop.2 fun R ↦ ?_
+  filter_upwards [hab.eventually_ge_atTop (max R 1)] with n hn
+  rw [le_div_iff₀ (by positivity)] at hn
+  nlinarith [le_max_left R 1, le_max_right R 1, norm_nonneg (a n)]
+
+end NormComparison
+
 namespace Asymptotics
 
 /-- **A linear asymptotic is a limit of ratios.** For an eventually nonzero `g`, `f = a g + o(g)`

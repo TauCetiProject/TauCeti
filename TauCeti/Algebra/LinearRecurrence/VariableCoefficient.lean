@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Ring.Basic
+public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Ring.Periodic
+import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Linarith
@@ -209,6 +210,33 @@ theorem exists_eventuallyEq_const_mul_of_casoratian {w₁ w : ℕ → K}
     rw [← add_assoc]
     exact mul_left_cancel₀ h₀ (by linear_combination hC0)
 
+end Field
+
+section DivisionRing
+
+variable {K : Type*} [DivisionRing K]
+
+/-- Extend a solution backwards from `k`, preserving every value from `k` onwards.
+Only the coefficients strictly before the cutoff must be invertible. -/
+theorem exists_difference_solution_eq_of_le {f g w : ℕ → K} {k : ℕ}
+    (hg : ∀ n < k, g n ≠ 0)
+    (hw : ∀ n ≥ k, w (n + 2) + f n * w (n + 1) + g n * w n = 0) :
+    ∃ v : ℕ → K, (∀ n, v (n + 2) + f n * v (n + 1) + g n * v n = 0) ∧
+      ∀ n ≥ k, v n = w n := by
+  induction k generalizing w with
+  | zero => exact ⟨w, fun n ↦ hw n (Nat.zero_le n), fun _ _ ↦ rfl⟩
+  | succ k ih =>
+    let v := Function.update w k ((g k)⁻¹ * -(w (k + 2) + f k * w (k + 1)))
+    have hv (n : ℕ) (hn : k < n) : v n = w n := Function.update_of_ne hn.ne' _ _
+    have hvsol (n : ℕ) (hn : k ≤ n) : v (n + 2) + f n * v (n + 1) + g n * v n = 0 := by
+      rw [hv _ (by omega), hv _ (by omega)]
+      rcases hn.eq_or_lt with rfl | h
+      · simp only [v, Function.update_self, mul_inv_cancel_left₀ (hg k (by omega)), add_neg_cancel]
+      · rw [hv _ h]
+        exact hw n h
+    obtain ⟨u, hu, huv⟩ := ih (fun n hn ↦ hg n (by omega)) hvsol
+    exact ⟨u, hu, fun n hn ↦ (huv n (by omega)).trans (hv n hn)⟩
+
 /-- **Extension of a solution backwards.** If `g` vanishes nowhere, a solution of
 `w (n + 2) + f n * w (n + 1) + g n * w n = 0` for large `n` agrees for large `n` with a solution
 for all `n`. -/
@@ -216,25 +244,10 @@ theorem exists_difference_solution_eventuallyEq {f g w : ℕ → K}
     (hg : ∀ n, g n ≠ 0) (hw : ∀ᶠ n in atTop, w (n + 2) + f n * w (n + 1) + g n * w n = 0) :
     ∃ w' : ℕ → K, (∀ n, w' (n + 2) + f n * w' (n + 1) + g n * w' n = 0) ∧ w' =ᶠ[atTop] w := by
   obtain ⟨n₀, hn₀⟩ := eventually_atTop.1 hw
-  induction n₀ generalizing w with
-  | zero => exact ⟨w, fun n ↦ hn₀ n (Nat.zero_le n), .rfl⟩
-  | succ n₀ ih =>
-    -- define the value at `n₀` by the equation and continue downwards
-    set v := Function.update w n₀ (-(w (n₀ + 2) + f n₀ * w (n₀ + 1)) / g n₀)
-    have hv : v =ᶠ[atTop] w := eventually_atTop.2 ⟨n₀ + 1, fun n hn ↦
-      Function.update_of_ne (by omega) _ _⟩
-    have hvsol (n : ℕ) (hn : n₀ ≤ n) : v (n + 2) + f n * v (n + 1) + g n * v n = 0 := by
-      simp only [v, Function.update_apply]
-      -- `n + 2` and `n + 1` exceed `n₀`; only `n = n₀` reads the new value
-      split_ifs <;> try omega
-      · subst n₀
-        field_simp [hg n]
-        ring
-      · exact hn₀ n (by omega)
-    obtain ⟨w', hw', hw'v⟩ := ih (w := v) (eventually_atTop.2 ⟨n₀, hvsol⟩) hvsol
-    exact ⟨w', hw', hw'v.trans hv⟩
+  obtain ⟨v, hv, he⟩ := exists_difference_solution_eq_of_le (fun n _ ↦ hg n) hn₀
+  exact ⟨v, hv, eventually_atTop.2 ⟨n₀, he⟩⟩
 
-end Field
+end DivisionRing
 
 /-! ### Two-sided recurrences `y(n + 1) + y(n - 1) = βₙ y(n)`, `n ∈ ℤ` -/
 
@@ -446,6 +459,77 @@ theorem isRecurrenceSolution_of_backward [CommRing K] {a b g : ℕ → K}
   simp only [Nat.add_sub_cancel, Finset.prod_Icc_succ_top (Nat.le_add_left 1 _), pow_succ]
   linear_combination
     (-1) ^ (n + 1) * (∏ j ∈ Finset.Icc 1 n, a j) * a (n + 1) * hg n
+
+/-- If `y` solves the three-term recurrence with coefficients `aₙ`, `bₙ`, the shifted sequence
+`n ↦ y (n + k)` solves the one with coefficients `aₙ₊ₖ`, `bₙ₊ₖ`. -/
+theorem IsRecurrenceSolution.comp_add [Add K] [Mul K] {a b y : ℕ → K}
+    (hy : IsRecurrenceSolution a b y) (k : ℕ) :
+    IsRecurrenceSolution (fun i ↦ a (i + k)) (fun i ↦ b (i + k)) fun i ↦ y (i + k) := by
+  refine isRecurrenceSolution_iff.2 fun n hn ↦ ?_
+  have h := hy.eq (hn.trans (Nat.le_add_right n k))
+  rwa [Nat.sub_add_comm hn, Nat.add_right_comm] at h
+
+/-- A shifted solution extends backwards if the coefficients on the omitted prefix are nonzero. -/
+theorem IsRecurrenceSolution.exists_forall_add_eq [DivisionRing K] {a b u : ℕ → K} {k : ℕ}
+    (hu : IsRecurrenceSolution (fun i ↦ a (i + k)) (fun i ↦ b (i + k)) u)
+    (ha : ∀ n, 1 ≤ n → n ≤ k → a n ≠ 0) :
+    ∃ y, IsRecurrenceSolution a b y ∧ ∀ n, y (n + k) = u n := by
+  obtain ⟨y, hy, he⟩ := exists_difference_solution_eq_of_le
+    (f := fun n ↦ -b (n + 1)) (g := fun n ↦ -a (n + 1)) (w := fun n ↦ u (n - k))
+    (k := k) (fun n hn ↦ neg_ne_zero.2 (ha _ (by omega) hn)) (by
+      intro n hn
+      obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
+      have h := hu.eq (Nat.le_add_left 1 m)
+      rw [Nat.add_sub_cancel, Nat.add_right_comm m 1 k] at h
+      rw [Nat.add_right_comm m k 2, Nat.add_right_comm m k 1,
+        Nat.add_sub_cancel, Nat.add_sub_cancel, Nat.add_sub_cancel, h,
+        Nat.add_right_comm m k 1, neg_mul, neg_mul]
+      abel)
+  refine ⟨y, isRecurrenceSolution_iff.2 fun n hn ↦ ?_, fun n ↦ ?_⟩
+  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
+    rw [Nat.add_sub_cancel]
+    simpa only [neg_mul, ← sub_eq_add_neg, sub_sub, sub_eq_zero] using hy m
+  · simpa using he (n + k) (Nat.le_add_left _ _)
+
+/-- If `aᵢ ≠ 0` for `1 ≤ i ≤ n`, a solution vanishing at `n` and `n + 1` is zero. -/
+theorem IsRecurrenceSolution.eq_zero_of_eq_zero_of_succ
+    [NonUnitalNonAssocSemiring K] [NoZeroDivisors K] {a b f : ℕ → K}
+    (hf : IsRecurrenceSolution a b f)
+    {n : ℕ} (ha : ∀ i, 1 ≤ i → i ≤ n → a i ≠ 0)
+    (h₀ : f n = 0) (h₁ : f (n + 1) = 0) : f = 0 := by
+  induction n with
+  | zero => exact hf.eq_zero_of_zero_of_one h₀ h₁
+  | succ n ih =>
+    have h := hf.eq (Nat.le_add_left 1 n)
+    rw [h₁, h₀, mul_zero, zero_add, Nat.add_sub_cancel, eq_comm] at h
+    exact ih (fun i hi hi' ↦ ha i hi (by omega))
+      ((mul_eq_zero.1 h).resolve_left (ha _ (Nat.le_add_left 1 n) le_rfl)) h₀
+
+/-- **Growth.** Let `1 ≤ R` and `‖aₙ‖ + R ≤ ‖bₙ‖` for `N < n ≤ N + m`. If the norm does not
+decrease from `N` to `N + 1`, it grows by a factor of at least `R` for the next `m` steps. -/
+theorem IsRecurrenceSolution.pow_mul_norm_le [NormedDivisionRing K] {a b f : ℕ → K}
+    (hf : IsRecurrenceSolution a b f) {R : ℝ} (hR : 1 ≤ R) {N : ℕ}
+    (m : ℕ) (hN : ∀ n > N, n ≤ N + m → ‖a n‖ + R ≤ ‖b n‖) (h : ‖f N‖ ≤ ‖f (N + 1)‖) :
+    R ^ m * ‖f (N + 1)‖ ≤ ‖f (N + 1 + m)‖ ∧ ‖f (N + m)‖ ≤ ‖f (N + 1 + m)‖ := by
+  induction m with
+  | zero => simpa using h
+  | succ m ih =>
+    have hrec := hf.eq (Nat.le_add_left 1 (N + m))
+    rw [Nat.add_sub_cancel] at hrec
+    have hi : N + 1 + m = N + m + 1 := by omega
+    specialize ih (fun i hi hi' ↦ hN i hi (by omega))
+    rw [hi] at ih
+    have h₁ := norm_sub_le_norm_add (b (N + m + 1) * f (N + m + 1)) (a (N + m + 1) * f (N + m))
+    rw [← hrec, norm_mul, norm_mul] at h₁
+    have h₂ := mul_le_mul_of_nonneg_right (hN (N + m + 1) (by omega) (by omega))
+      (norm_nonneg (f (N + m + 1)))
+    have h₃ := mul_le_mul_of_nonneg_left ih.2 (norm_nonneg (a (N + m + 1)))
+    have h₄ : R * ‖f (N + m + 1)‖ ≤ ‖f (N + m + 1 + 1)‖ := by linarith
+    have hi' : N + 1 + (m + 1) = N + m + 1 + 1 := by omega
+    rw [hi', ← add_assoc, pow_succ']
+    refine ⟨?_, (le_mul_of_one_le_left (norm_nonneg _) hR).trans h₄⟩
+    rw [mul_assoc]
+    exact (mul_le_mul_of_nonneg_left ih.1 (by linarith)).trans h₄
 
 end Recurrence
 

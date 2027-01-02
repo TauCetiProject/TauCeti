@@ -167,6 +167,24 @@ theorem IsMinimalSolution.eventually_ne {u : ℕ → K} (hf : IsMinimalSolution 
     ∀ᶠ n in atTop, u n ≠ 0 :=
   (hf.2.2 u hu hnot).1
 
+/-- A minimal solution remains minimal after dropping a prefix whose recurrence steps are
+invertible. -/
+theorem IsMinimalSolution.comp_add (hf : IsMinimalSolution a b f) (k : ℕ)
+    (ha : ∀ i, 1 ≤ i → i ≤ k → a i ≠ 0) :
+    IsMinimalSolution (fun i ↦ a (i + k)) (fun i ↦ b (i + k)) fun i ↦ f (i + k) := by
+  refine .intro (hf.isRecurrenceSolution.comp_add k) (fun h ↦ hf.ne_zero ?_) ?_
+  · exact hf.isRecurrenceSolution.eq_zero_of_eq_zero_of_succ ha
+      (by simpa using congrFun h 0) (by simpa [add_comm] using congrFun h 1)
+  intro u hu hnot
+  obtain ⟨y, hy, he⟩ := hu.exists_forall_add_eq ha
+  have hn : ¬ ∃ c : K, y = c • f := by
+    rintro ⟨c, rfl⟩
+    exact hnot ⟨c, funext fun n ↦ (he n).symm⟩
+  obtain ⟨hne, hlim⟩ := (isMinimalSolution_def.1 hf).2.2 y hy hn
+  have ht := tendsto_add_atTop_nat k
+  exact ⟨ht.eventually hne |>.mono fun n h ↦ by rwa [← he],
+    (hlim.comp ht).congr fun n ↦ by simp [he]⟩
+
 /-- A minimal solution is `o(u)` for every solution `u` that is not a multiple of it. -/
 theorem IsMinimalSolution.tendsto_div {u : ℕ → K} (hf : IsMinimalSolution a b f)
     (hu : IsRecurrenceSolution a b u) (hnot : ¬ ∃ c : K, u = c • f) :
