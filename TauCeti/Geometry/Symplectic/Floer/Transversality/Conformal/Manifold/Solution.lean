@@ -355,8 +355,8 @@ theorem IsFloerChart.exists_isNowhereDense_supportedInCarrier_forall_surjective_
           (by simp))).exists_norm_fderiv_le
   refine hΦ.surjective_jetOperator_of_forall_exists hΨ hρ hσ
     (fun z hz y w ↦ Floer.contMDiffAt_add_perturbationOfComponents_comp
-      (he.contMDiff.of_le (by simp))
-      ((supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C h).contDiff.of_le (by simp))
+      (he.contMDiff.contMDiffAt.of_le (by simp))
+      ((supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C h).contDiff.contDiffAt.of_le (by simp))
       ((hK z hz y w).of_le (by simp))) (fun α ↦ (hJ α).of_le (by simp)) hv hvF hξ₀ htor' hp hpt
     (((ContinuousLinearMap.snd ℝ F F).comp (ContinuousLinearMap.snd ℝ F (F × F))).comp_memLp'
       ((Lp.memLp _).ae_eq hx)) (C := L) (fun z hz ↦ ?_) (fun φ ↦ ?_) hcl

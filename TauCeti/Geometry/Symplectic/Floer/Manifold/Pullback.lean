@@ -43,7 +43,7 @@ versions of the identities in `TauCeti.Geometry.Symplectic.Floer.Pullback`.
 * `TauCeti.Floer.contMDiff_perturbationOfComponents`: the datum on `ℂ` with `Cⁿ` components is
   `Cⁿ`.
 * `TauCeti.Floer.contMDiffAt_add_perturbationOfComponents_comp`: `Cⁿ` data stay `Cⁿ` when they
-  are perturbed by `h(z, e x) ds`, for `Cⁿ` maps `h` and `e`.
+  are perturbed by `h(z, e x) ds`, for `h` and `e` which are `Cⁿ` at the point.
 * `TauCeti.Floer.contMDiff_uncurry_of_perturbationPullback_eq`: a Hamiltonian on a manifold read
   off a component of a pulled-back perturbation along a line is as regular as the perturbation.
 * `SmoothTwoForm.mdifferentiableAt_hamiltonianVectorField_perturbationPullback`: the Hamiltonian
@@ -129,13 +129,13 @@ theorem contMDiff_perturbationOfComponents {E H M : Type*} [NormedAddCommGroup E
   rw [h]
   exact ((hKs.comp he).smul contMDiff_const).add ((hKt.comp he).smul contMDiff_const)
 
-/-- Perturbing `C^n` data by a `C^n` function on `(ℝ × ℝ) × V`, pulled back along a `C^n` map
-`e : M → V`, gives `C^n` data. -/
+/-- Let `e : M → V` be `C^n` at `x`, and `h` a function on `(ℝ × ℝ) × V` which is `C^n` at
+`(z, e x)`. If data are `C^n` at `(z, x)`, then so are the data perturbed by `h(z, e x) ds`. -/
 theorem contMDiffAt_add_perturbationOfComponents_comp {E H M V : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M]
     [ChartedSpace H M] [NormedAddCommGroup V] [NormedSpace ℝ V] {e : M → V} {n : WithTop ℕ∞}
-    {K : ℂ → M → ℂ →L[ℝ] ℝ} (he : ContMDiff I 𝓘(ℝ, V) n e) {h : (ℝ × ℝ) × V → ℝ}
-    (hh : ContDiff ℝ n h) {z : ℝ × ℝ} {x : M} {v : ℂ}
+    {K : ℂ → M → ℂ →L[ℝ] ℝ} {h : (ℝ × ℝ) × V → ℝ} {z : ℝ × ℝ} {x : M} {v : ℂ}
+    (he : ContMDiffAt I 𝓘(ℝ, V) n e x) (hh : ContDiffAt ℝ n h (z, e x))
     (hK : ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n
       (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v) (z, x)) :
     ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n
@@ -147,8 +147,8 @@ theorem contMDiffAt_add_perturbationOfComponents_comp {E H M V : Type*} [NormedA
     ext z x
     simp
   rw [hv]
-  exact hK.add (contMDiffAt_const.mul (hh.contMDiff.comp
-    (contMDiff_fst.prodMk_space (he.comp contMDiff_snd))).contMDiffAt)
+  exact hK.add (contMDiffAt_const.mul (hh.contMDiffAt.comp (z, x)
+    (contMDiffAt_fst.prodMk_space (he.comp (z, x) contMDiffAt_snd))))
 
 /-- **Hamiltonians on a manifold read off a perturbation are as regular.** Let `K_s` and `K_t` be
 `Cⁿ` jointly on `U × M`, and let `φ` be a `C^{n + 1}` change of coordinates which maps the line

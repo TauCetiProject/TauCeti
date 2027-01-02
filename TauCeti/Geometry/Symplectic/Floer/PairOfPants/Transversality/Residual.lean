@@ -202,7 +202,8 @@ private theorem IsFloerPairOfPants.exists_isNowhereDense_forall_hasBijectiveFloe
   set f : SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C →L[ℝ] 𝓓_{C}((ℝ × ℝ) × V, ℝ) :=
     supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C
   have hKs (h : SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C) := fun z hz x v ↦
-    Floer.contMDiffAt_add_perturbationOfComponents_comp he.contMDiff (f h).contDiff (hK z hz x v)
+    Floer.contMDiffAt_add_perturbationOfComponents_comp he.contMDiff.contMDiffAt
+      (f h).contDiff.contDiffAt (hK z hz x v)
   obtain ⟨T₁, hT, hKH₁⟩ := exists_forall_add_perturbationOfComponents_comp_eq hKH hCS e
   have hJe₁ : ∀ q s t x, T₁ ≤ s → J (positiveEndChart q (s, t)) x = Jq q t x :=
     fun q s t x hs ↦ hJe q s t x (hT.trans hs)
@@ -342,8 +343,8 @@ theorem exists_perturbation_forall_isFloerPairOfPants_hasBijectiveFloerLineariza
   obtain ⟨T₁, hT, hT₁⟩ := exists_forall_add_perturbationOfComponents_comp_eq hKH hCS e
   refine ⟨_, ⟨Prod.fst '' C, image_subset_iff.2 fun _ h ↦ (hCO h).1,
     C.isCompact.image continuous_fst, fun z hz ↦ ?_⟩, fun z hz x v ↦
-    Floer.contMDiffAt_add_perturbationOfComponents_comp he.contMDiff
-      (supportedInCarrierMap _ ℝ ⊤ C h).contDiff (hK z hz x v), ⟨T₁, hT, hT₁ _⟩, hh⟩
+    Floer.contMDiffAt_add_perturbationOfComponents_comp he.contMDiff.contMDiffAt
+      (supportedInCarrierMap _ ℝ ⊤ C h).contDiff.contDiffAt (hK z hz x v), ⟨T₁, hT, hT₁ _⟩, hh⟩
   ext x v
   have h0 : supportedInCarrierMap _ ℝ ⊤ C h (z, e x) = 0 :=
     (supportedInCarrierMap _ ℝ ⊤ C h).zero_on_compl fun h ↦ hz ⟨(z, e x), h, rfl⟩
