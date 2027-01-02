@@ -182,6 +182,7 @@ theorem closure_smallFractions_empty_eq_top {U : Set (𝓞 K)ˣ} (hU : Subgroup.
 
 /-- **The comparison with a small fraction.** Let `v ∉ S` be a prime of norm `q` such that `S`
 contains all primes of smaller norm, and let `π` be a unit away from `S ∪ {v}` of order one at `v`.
+Let `ξ` and `ξ'` be stretches of norm one, that is, `|∏ w, ξ w ^ mult w| = 1` and likewise for `ξ'`.
 Let `a / b` be a fraction of small `S`-units in `ξ B_t`, and let `a' / b'` be a fraction of
 `S`-units that lie in the inverse of an ideal `I` of `𝓞 K` and in `ξ' B_t'`. If both
 fractions have the same residue at `v` and `2 ^ n * (t * t') * N(I) < q ^ 2`, then they are equal

@@ -43,8 +43,9 @@ theorem closure_smallFractions_rat_eq_top {t : ℝ} (ht : 1 ≤ t) :
       rw [Rat.infinitePlace_apply, hu, Rat.cast_one]
   exact top_unique (h.ge.trans (Subgroup.closure_mono (smallFractions_mono (by simpa using ht))))
 
-/-- The graded residue of Tate's filtration of `K₂(ℚ)` is an isomorphism at every prime of norm at
-least `5`. -/
+/-- The graded residue of Tate's filtration of `K₂(ℚ)` is an isomorphism at every prime `v` of norm
+at least `5`. Here `S` is a set of primes of norm at most `N(v)` that contains all primes of smaller
+norm but not `v`. -/
 example {S : Set (HeightOneSpectrum (𝓞 ℚ))} {v : HeightOneSpectrum (𝓞 ℚ)} (hv : v ∉ S)
     (hS : ∀ w : HeightOneSpectrum (𝓞 ℚ), Ideal.absNorm w.asIdeal < Ideal.absNorm v.asIdeal → w ∈ S)
     (hS' : ∀ w ∈ S, Ideal.absNorm w.asIdeal ≤ Ideal.absNorm v.asIdeal)
