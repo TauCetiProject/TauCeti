@@ -18,7 +18,7 @@ of `n` independent pairs `(xᵢ, yᵢ)` with law `P ⊗ Q` is the U-statistic of
 feature differences `Φ xᵢ - Φ yᵢ`. If `Φ` is integrable under `P` and `Q`, these differences have
 mean `Δ = m_P - m_Q`, and the statistic has mean `MMD(P, Q) ^ 2 = ‖Δ‖ ^ 2` for `n ≥ 2`. If `Φ` is
 square integrable under `P` and `Q`, that is, if `Φ` is almost everywhere strongly measurable and
-`x ↦ k x x` is integrable, then
+`x ↦ k x x` is integrable (see `Matrix.PosSemidef.memLp_two_kolmogorovFeature_iff`), then
 
 `√n (mmdU - MMD(P, Q) ^ 2) → N(0, 4 Var_P ⟪Φ, Δ⟫ + 4 Var_Q ⟪Φ, Δ⟫)`
 
@@ -55,9 +55,8 @@ under `P` and `Q`, and let `Δ = m_P - m_Q`. For `n` independent pairs with law 
 `√n (MMDᵤ² - MMD(P, Q) ^ 2) → N(0, 4 Var_P ⟪Φ, Δ⟫ + 4 Var_Q ⟪Φ, Δ⟫)` in distribution. If the
 variance is `0`, in particular if `m_P = m_Q`, the limit is the point mass at `0`.
 
-The hypotheses hold for every `P` and `Q` if `X` is a second countable space and `k` is continuous
-with `k x x ≤ C`: then `Φ` is continuous (`Matrix.PosSemidef.continuous_kolmogorovFeature`) and
-`‖Φ x‖ ≤ √C`. -/
+On a second-countable space with measurable open sets, a continuous kernel with `k x x ≤ C`
+satisfies both hypotheses by `Matrix.PosSemidef.memLp_kolmogorovFeature_of_le`. -/
 theorem tendstoInDistribution_mmdU_alternative (hk : Matrix.PosSemidef k)
     (hP : MemLp hk.kolmogorovFeature 2 P) (hQ : MemLp hk.kolmogorovFeature 2 Q)
     {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ] {Z : Ω → ℝ}

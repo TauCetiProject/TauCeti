@@ -146,6 +146,25 @@ theorem integrable_kolmogorovFeature_iff {𝕜 : Type*} [RCLike 𝕜] {k : X →
   rw [← integrable_norm_iff hΦ]
   simp only [norm_kolmogorovFeature]
 
+/-- An almost everywhere strongly measurable feature map is square integrable exactly when
+the real part of the kernel diagonal is integrable. -/
+theorem memLp_two_kolmogorovFeature_iff {𝕜 : Type*} [RCLike 𝕜] {k : X → X → 𝕜}
+    (hk : Matrix.PosSemidef k) {μ : Measure X}
+    (hΦ : AEStronglyMeasurable hk.kolmogorovFeature μ) :
+    MemLp hk.kolmogorovFeature 2 μ ↔ Integrable (fun x ↦ RCLike.re (k x x)) μ := by
+  rw [memLp_two_iff_integrable_sq_norm hΦ]
+  simp only [norm_kolmogorovFeature_sq]
+
+/-- On a second-countable space, a jointly continuous positive-definite kernel with bounded
+diagonal has a feature map in every `Lᵖ` for every finite measure. -/
+theorem memLp_kolmogorovFeature_of_le {𝕜 : Type*} [RCLike 𝕜] [TopologicalSpace X]
+    [SecondCountableTopology X] [OpensMeasurableSpace X] {k : X → X → 𝕜}
+    (hk : Matrix.PosSemidef k) (hkc : Continuous (uncurry k)) {C : ℝ}
+    (hC : ∀ x, RCLike.re (k x x) ≤ C) (μ : Measure X) [IsFiniteMeasure μ] (p : ENNReal) :
+    MemLp hk.kolmogorovFeature p μ :=
+  .of_bound (hk.continuous_kolmogorovFeature hkc).aestronglyMeasurable √C <|
+    .of_forall fun x ↦ (hk.norm_kolmogorovFeature x).trans_le (Real.sqrt_le_sqrt (hC x))
+
 /-- On a second-countable space, the canonical feature map of a jointly continuous
 positive-definite kernel whose diagonal is bounded above, `re (k x x) ≤ C`, is integrable for every
 finite measure: it is continuous, hence strongly measurable, and bounded in norm by `√C`. -/
@@ -154,8 +173,7 @@ theorem integrable_kolmogorovFeature_of_le {𝕜 : Type*} [RCLike 𝕜] [Topolog
     (hk : Matrix.PosSemidef k) (hkc : Continuous (uncurry k)) {C : ℝ}
     (hC : ∀ x, RCLike.re (k x x) ≤ C) (μ : Measure X) [IsFiniteMeasure μ] :
     Integrable hk.kolmogorovFeature μ :=
-  .of_bound (hk.continuous_kolmogorovFeature hkc).aestronglyMeasurable √C <|
-    .of_forall fun x ↦ (hk.norm_kolmogorovFeature x).trans_le (Real.sqrt_le_sqrt (hC x))
+  (hk.memLp_kolmogorovFeature_of_le hkc hC μ 1).integrable le_rfl
 
 variable {k : X → X → ℝ}
 
