@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Smoot
 public import TauCeti.Geometry.Manifold.Morse.CWModel
 public import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.Equiv
 import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Manifold
-import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.Field
 import TauCeti.Geometry.Manifold.DeRham.DegreeZero
 
 /-!
