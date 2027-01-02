@@ -100,8 +100,9 @@ theorem eq_splittingBasis {a b c : ι} {ψ : Fin (N.N a b c) → (S c ⟶ S a �
   rw [splittingBasis, ← hS.eq_homToDual h]
 
 /-- The splitting basis vector of `S a ⟶ S u ⊗ S a` is the inverse left unitor, transported through
-the identification `φ.unitIso` of the tensor unit with `S u`. -/
-@[simp]
+the identification `φ.unitIso` of the tensor unit with `S u`.
+Like `FusionBasis.basis_unitLeft`, this is not a simp lemma, so that `simp` can use
+`TauCeti.FusionBasis.splittingBasis_comp_basis`. -/
 theorem splittingBasis_unitLeft (a : ι) :
     φ.splittingBasis hS N.unit a a (N.unitLeft a) =
       (λ_ (S a)).inv ≫ (φ.unitIso.hom ▷ S a) := by
@@ -110,8 +111,9 @@ theorem splittingBasis_unitLeft (a : ι) :
   simp
 
 /-- The splitting basis vector of `S a ⟶ S a ⊗ S u` is the inverse right unitor, transported through
-the identification `φ.unitIso` of the tensor unit with `S u`. -/
-@[simp]
+the identification `φ.unitIso` of the tensor unit with `S u`.
+Like `FusionBasis.basis_unitRight`, this is not a simp lemma, so that `simp` can use
+`TauCeti.FusionBasis.splittingBasis_comp_basis`. -/
 theorem splittingBasis_unitRight (a : ι) :
     φ.splittingBasis hS a N.unit a (N.unitRight a) =
       (ρ_ (S a)).inv ≫ (S a ◁ φ.unitIso.hom) := by
