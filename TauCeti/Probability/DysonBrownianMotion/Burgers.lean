@@ -251,32 +251,15 @@ theorem continuous {μ : ℝ≥0 → ProbabilityMeasure ℝ}
     subset_closure).continuous_iff.2 (continuous_pi fun z ↦
       hμ.continuous_resolventTransform z.property)
 
-/-- Along a Burgers flow of probability measures, `t ↦ ∂_z m_t(z)` is continuous for every `z`
-in the upper half-plane. -/
-theorem continuous_deriv_resolventTransform (hμ : IsBurgersFlow μ) {z : ℂ} (hz : 0 < z.im) :
+/-- Along a Burgers flow of probability measures, `t ↦ ∂_z m_t(z)` is continuous for every
+nonreal `z`. -/
+theorem continuous_deriv_resolventTransform (hμ : IsBurgersFlow μ) {z : ℂ} (hz : z.im ≠ 0) :
     Continuous fun t : ℝ≥0 ↦ deriv (resolventTransform (μ t)) z := by
-  have hw {ε : ℝ} (hε : 0 < ε) : 0 < (z + ε * I).im := by simpa using add_pos hz hε
-  refine TendstoUniformly.continuous (p := 𝓝[>] (0 : ℝ))
-    (F := fun (ε : ℝ) (t : ℝ≥0) ↦ slope (resolventTransform (μ t)) z (z + ε * I)) ?_ ?_
-  · rw [Metric.tendstoUniformly_iff]
-    intro δ hδ
-    have hδ' : 0 < δ * z.im ^ 3 := by positivity
-    filter_upwards [Ioo_mem_nhdsGT hδ'] with ε hε t
-    have hne : z + ε * I ≠ z := by simpa using hε.1.ne'
-    rw [dist_eq_norm, norm_sub_rev]
-    calc _ ≤ ‖z + ε * I - z‖ / (z.im ^ 2 * (z + ε * I).im) :=
-          norm_slope_sub_deriv_le _ hz (hw hε.1) hne
-      _ = ε / (z.im ^ 2 * (z + ε * I).im) := by simp [abs_of_pos hε.1]
-      _ ≤ ε / (z.im ^ 2 * z.im) := by
-          have : z.im ≤ (z + ε * I).im := by simpa using hε.1.le
-          gcongr
-          exact hε.1.le
-      _ < δ := by rw [div_lt_iff₀ (by positivity)]; linarith [hε.2]
-  · refine (Eventually.frequently ?_)
-    filter_upwards [self_mem_nhdsWithin] with ε hε
-    simp only [slope_def_module, smul_eq_mul]
-    exact continuous_const.mul ((hμ.continuous_resolventTransform (hw hε)).sub
-      (hμ.continuous_resolventTransform hz))
+  let ν : ℝ≥0 → ProbabilityMeasure ℝ := fun t ↦ ⟨μ t, inferInstance⟩
+  have hc : Continuous ν := IsBurgersFlow.continuous (μ := ν) hμ
+  exact continuous_iff_continuousAt.2 fun t ↦
+    FiniteMeasure.tendsto_deriv_resolventTransform_of_tendsto
+      ((ProbabilityMeasure.toFiniteMeasure_continuous.comp hc).tendsto t) hz
 
 /-- **The Burgers equation in differentiated form.** Along a Burgers flow of probability measures,
 `s ↦ m_s(z)` has right derivative `m_t(z) ∂_z m_t(z)` at every time `t ≥ 0`, for every `z` in the
@@ -289,7 +272,7 @@ theorem hasDerivWithinAt_resolventTransform (hμ : IsBurgersFlow μ) {z : ℂ} (
   have hg : Continuous fun s : ℝ ↦ resolventTransform (μ s.toNNReal) z *
       deriv (resolventTransform (μ s.toNNReal)) z :=
     ((hμ.continuous_resolventTransform hz).comp continuous_real_toNNReal).mul
-      ((hμ.continuous_deriv_resolventTransform hz).comp continuous_real_toNNReal)
+      ((hμ.continuous_deriv_resolventTransform hz.ne').comp continuous_real_toNNReal)
   refine ((hg.integral_hasStrictDerivAt 0 t).hasDerivAt.const_add
     (resolventTransform (μ 0) z)).hasDerivWithinAt.congr_of_mem (fun u hu ↦ ?_) self_mem_Ici
   rw [hμ.resolventTransform_eq hz, Real.coe_toNNReal u (ht.trans hu)]
@@ -310,7 +293,7 @@ private lemma hasDerivWithinAt_resolventTransform_sub_mul_sub (hμ : IsBurgersFl
   refine HasDerivWithinAt.Ici_of_Ioi ((hasDerivWithinAt_iff_tendsto_slope' (lt_irrefl s)).2 ?_)
   have hD : Tendsto (fun u : ℝ ↦ -c * deriv (resolventTransform (μ u.toNNReal)) w)
       (𝓝[>] s) (𝓝 (-c * deriv (resolventTransform (μ s.toNNReal)) w)) :=
-    ((((hμ.continuous_deriv_resolventTransform hw).comp
+    ((((hμ.continuous_deriv_resolventTransform hw.ne').comp
       continuous_real_toNNReal).tendsto s).mono_left nhdsWithin_le_nhds).const_mul _
   -- The slope differs from `-c m_u'(w)` by at most `‖c‖² (u - s) / Im (z - t c)³`.
   have hE : Tendsto (fun u : ℝ ↦ slope (fun u : ℝ ↦ resolventTransform (μ u.toNNReal)

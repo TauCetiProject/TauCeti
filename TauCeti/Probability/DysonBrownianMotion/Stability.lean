@@ -147,8 +147,11 @@ private lemma norm_sub_le_of_tendsto_resolventTransform [l.NeBot] {t : ℝ≥0} 
     (hg₀ : ∀ z : ℂ, 0 < z.im →
       Tendsto (fun i ↦ resolventTransform (μs i 0 : Measure ℝ) z) l (𝓝 (g₀ z)))
     {z : ℂ} (hz : 0 < z.im) : ‖g z - g₀ z‖ ≤ (z.im ^ 3)⁻¹ * t := by
-  have hc := ProbabilityMeasure.continuousAt_of_tendsto_resolventTransform hg hz
-  have hc₀ := ProbabilityMeasure.continuousAt_of_tendsto_resolventTransform hg₀ hz
+  have hmem := (isOpen_im_gt 0).mem_nhds hz
+  have hc := (ProbabilityMeasure.continuousWithinAt_of_tendsto_resolventTransform
+    (D := {w : ℂ | 0 < w.im}) hg hz hz.ne').continuousAt hmem
+  have hc₀ := (ProbabilityMeasure.continuousWithinAt_of_tendsto_resolventTransform
+    (D := {w : ℂ | 0 < w.im}) hg₀ hz hz.ne').continuousAt hmem
   have him : ContinuousAt (fun w : ℂ ↦ (w.im ^ 3)⁻¹ * (t : ℝ)) z :=
     ((continuous_im.continuousAt.pow 3).inv₀ (pow_ne_zero 3 hz.ne')).mul continuousAt_const
   refine ContinuousWithinAt.closure_le (setOf_im_pos_subset_closure_inter hD hz)

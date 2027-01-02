@@ -201,9 +201,8 @@ theorem FiniteMeasure.tendsto_deriv_resolventTransform_of_tendsto {μs : ι → 
     rw [norm_pow]
     gcongr
     exact norm_resolvent_real_le z x hz
-  rw [FiniteMeasure.tendsto_iff_forall_integral_rclike_tendsto ℂ] at h
-  simpa only [BoundedContinuousFunction.coe_ofNormedAddCommGroup, Pi.pow_apply] using
-    h (.ofNormedAddCommGroup _ ((continuous_resolvent_real hz).pow 2) _ hb)
+  exact FiniteMeasure.tendsto_integral_of_continuous_of_norm_le _
+    ((continuous_resolvent_real hz).pow 2) hb h
 
 /-- Weak convergence of finite measures on `ℝ` gives convergence of their resolvent
 transforms at varying spectral parameters with a nonreal limit. -/

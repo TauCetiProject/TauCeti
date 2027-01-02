@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.ResolventTransform.WeakConvergence
-import Mathlib.Analysis.Complex.HalfPlane
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Inversion
 import TauCeti.Topology.UniformSpace.Equicontinuity.CountablyGenerated
 
@@ -24,8 +23,9 @@ The limiting measure is part of the conclusion, whereas
 
 * `MeasureTheory.ProbabilityMeasure.exists_tendsto_of_tendsto_resolventTransform`: the continuity
   theorem.
-* `MeasureTheory.ProbabilityMeasure.continuousAt_of_tendsto_resolventTransform`: a limit of
-  transforms along a nontrivial filter is continuous in the upper half-plane.
+* `MeasureTheory.ProbabilityMeasure.continuousWithinAt_of_tendsto_resolventTransform`: a
+  pointwise limit on a set along a nontrivial filter is continuous within that set at each
+  nonreal point of the set.
 
 ## References
 
@@ -45,18 +45,13 @@ namespace ProbabilityMeasure
 
 variable {μs : ι → ProbabilityMeasure ℝ}
 
-/-- If the resolvent transforms of probability measures `μᵢ` on `ℝ` converge to a function `g` at
-every point of the upper half-plane along a nontrivial filter, then `g` is
-continuous there. -/
-theorem continuousAt_of_tendsto_resolventTransform [l.NeBot] {g : ℂ → ℂ}
-    (h : ∀ z : ℂ, 0 < z.im →
-      Tendsto (fun i ↦ resolventTransform (μs i : Measure ℝ) z) l (𝓝 (g z)))
-    {z : ℂ} (hz : 0 < z.im) : ContinuousAt g z := by
-  have heq : EquicontinuousOn (fun i ↦ resolventTransform (μs i : Measure ℝ))
-      {z : ℂ | 0 < z.im} := fun w hw ↦
-    ((equicontinuousAt_resolventTransform hw.ne').comp μs).equicontinuousWithinAt _
-  exact (Tendsto.continuousOn_of_equicontinuousOn h heq).continuousAt
-    ((isOpen_im_gt 0).mem_nhds hz)
+/-- If the resolvent transforms of probability measures converge pointwise on `D` along a
+nontrivial filter, the limit is continuous within `D` at each nonreal point of `D`. -/
+theorem continuousWithinAt_of_tendsto_resolventTransform [l.NeBot] {g : ℂ → ℂ} {D : Set ℂ}
+    (h : ∀ w ∈ D, Tendsto (fun i ↦ resolventTransform (μs i : Measure ℝ) w) l (𝓝 (g w)))
+    {z : ℂ} (hzD : z ∈ D) (hz : z.im ≠ 0) : ContinuousWithinAt g D z :=
+  Tendsto.continuousWithinAt_of_equicontinuousWithinAt h (h z hzD)
+    (((equicontinuousAt_resolventTransform hz).comp μs).equicontinuousWithinAt D)
 
 /-- **Continuity theorem for resolvent transforms.** If the resolvent transforms of probability
 measures `μᵢ` on `ℝ` converge at every point of the positive imaginary axis to a function `g` with
