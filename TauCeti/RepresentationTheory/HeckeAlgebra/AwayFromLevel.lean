@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.RepresentationTheory.Invariants
+public import TauCeti.RepresentationTheory.Level.Algebra
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.LinearAlgebra.End.Restrict
 import TauCeti.RepresentationTheory.AsAlgebraHom
@@ -87,6 +88,14 @@ theorem mem_sphericalSubalgebra_iff {a : MonoidAlgebra R D} :
   refine ⟨fun h ↦ h _ ?_, fun h x hx ↦ mapsTo_invariants_of_cosetVector ρ h hx⟩
   simpa only [coe_ofMulActionQuotientMapEquiv_apply, IntertwiningMap.id_apply] using
     ((ρ.ofMulActionQuotientMapEquiv K) (IntertwiningMap.id ρ)).property
+
+/-- An element of `R[D]` is spherical exactly when its pushforward to `R[G]` lies in the universal
+level algebra of `K`. -/
+theorem mem_sphericalSubalgebra_iff_mapDomainAlgHom_mem_universalLevelAlgebra
+    {a : MonoidAlgebra R D} :
+    a ∈ K.sphericalSubalgebra R D ↔
+      MonoidAlgebra.mapDomainAlgHom R R D.subtype a ∈ K.toSubmonoid.universalLevelAlgebra R := by
+  rw [mem_sphericalSubalgebra_iff, mem_universalLevelAlgebra_toSubmonoid_iff, weightSpace_one]
 
 /-- A single group element with nonzero coefficient is spherical exactly when its inverse
 conjugates the level into itself. This needs an inclusion, not equality of the subgroups. -/

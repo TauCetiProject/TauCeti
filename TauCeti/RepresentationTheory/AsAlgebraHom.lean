@@ -72,6 +72,9 @@ the group algebra to the vanishing of the norm map.
 * `Representation.asAlgebraHom_apply` and `Representation.apply_asAlgebraHom_apply`: over any
   monoid, `a` sends `x` to the finite sum `Σ_g a_g ρ(g) x`, and the translate by `g` of this
   vector is `Σ_{g'} a_{g'} ρ(g g') x`.
+* `Representation.map_asAlgebraHom_apply_eq_asAlgebraHom_mapDomain`: a linear map carrying the
+  translates of `v` by `g` to translates by `s g` carries the action of `x` on `v` to the action
+  of the pushforward of `x` along `s`, which need not be multiplicative.
 * `Representation.mem_annihilator_asModule_iff`: the annihilator of the module of `ρ` consists of
   the elements that act by zero.
 * `Representation.asAlgebraHom_eq_one_iff_forall_smul_eq_self`: an element acts as the identity
@@ -283,6 +286,20 @@ theorem asAlgebraHom_apply (ρ : Representation k G V) (a : MonoidAlgebra k G) (
     ρ.asAlgebraHom a x = a.coeff.sum fun g c ↦ c • ρ g x := by
   simp [asAlgebraHom_def, MonoidAlgebra.lift_apply, Finsupp.sum, LinearMap.coe_sum,
     Finset.sum_apply]
+
+/-- **Transport of the monoid-algebra action along a map of monoids that need not be
+multiplicative.** Let `L : V →ₗ[k] W` carry the translate `ρ g v` to `σ (s g) (L v)` for every `g`
+in the support of `x`, for some function `s : G → H`. Then `L` carries the action of `x` on `v` to
+the action on `L v` of the pushforward of `x` along `s`. A typical `s` is a section of a quotient
+map `H → G`. -/
+theorem map_asAlgebraHom_apply_eq_asAlgebraHom_mapDomain {H W : Type*} [Monoid H]
+    [AddCommMonoid W] [Module k W] (ρ : Representation k G V) (σ : Representation k H W)
+    (L : V →ₗ[k] W) {s : G → H} {x : MonoidAlgebra k G} {v : V}
+    (hs : ∀ g ∈ x.coeff.support, L (ρ g v) = σ (s g) (L v)) :
+    L (ρ.asAlgebraHom x v) = σ.asAlgebraHom (MonoidAlgebra.mapDomain s x) (L v) := by
+  rw [asAlgebraHom_apply, asAlgebraHom_apply, MonoidAlgebra.coeff_mapDomain,
+    Finsupp.sum_mapDomain_index (by simp) (by simp [add_smul]), map_finsuppSum]
+  exact Finsupp.sum_congr fun g hg ↦ by rw [map_smul, hs g hg]
 
 /-- An element of the monoid algebra annihilates the module of a representation exactly when it acts
 by zero. -/
