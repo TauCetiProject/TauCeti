@@ -14,7 +14,8 @@ import Mathlib.Algebra.Module.Torsion.Basic
 If a power of an ideal annihilates a module, its adic filtration terminates and every Cauchy
 sequence is eventually constant. In particular, the quotients `M / IᵏM` are `I`-adically complete
 (`TauCeti.isAdicComplete_quotient_pow_smul_top`), and quotients by powers of an ideal are complete
-for the image ideal, so Mathlib's completeness criterion makes these pairs henselian.
+for the image ideal (`TauCeti.isAdicComplete_map_mk_pow`), so Mathlib's completeness criterion
+makes these pairs henselian.
 -/
 
 public section
@@ -41,5 +42,11 @@ instance isAdicComplete_quotient_pow_smul_top (k : ℕ) :
   isAdicComplete_of_pow_smul_eq_bot (k := k) <| le_bot_iff.1 <|
     Submodule.smul_le.2 fun r hr x _ ↦ by
       simpa using Module.isTorsionBySet_quotient_ideal_smul M (I ^ k) (x := x) (a := ⟨r, hr⟩)
+
+/-- The quotient ring `R ⧸ Iᵏ` is complete for the image of `I`. -/
+instance isAdicComplete_map_mk_pow (k : ℕ) :
+    IsAdicComplete (I.map (Ideal.Quotient.mk (I ^ k))) (R ⧸ I ^ k) :=
+  isAdicComplete_of_pow_smul_eq_bot (k := k) <| by
+    rw [← Ideal.map_pow, Ideal.map_quotient_self, Submodule.bot_smul]
 
 end TauCeti

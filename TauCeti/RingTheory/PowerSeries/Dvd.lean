@@ -66,8 +66,8 @@ a field it has unit leading coefficient.
   `(R ⧸ (r))⟦X⟧`.
 * `PowerSeries.isSMulRegular_C_iff`: `C r` is a nonzerodivisor of `R⟦X⟧` if and only if `r` is
   one of `R`.
-* `PowerSeries.isRegular_C_iff`, `PowerSeries.isRegular_natCast_iff`: over a commutative
-  semiring, `C r` and a natural number `n` are regular in `R⟦X⟧` exactly when they are in `R`.
+* `PowerSeries.isRegular_C_iff`, `PowerSeries.isRegular_natCast_iff`: `C r` and a natural
+  number `n` are regular in `R⟦X⟧` exactly when they are in `R`.
 * `PowerSeries.X_mem_nonZeroDivisors`: `X` is a nonzerodivisor of `R⟦X⟧`.
 * `PowerSeries.X_mul_C_mem_nonZeroDivisors_iff`: `X * C r` is a nonzerodivisor of `R⟦X⟧` if and
   only if `r` is one of `R`.
@@ -135,16 +135,14 @@ theorem dvd_coeff_mul_of_dvd_constantCoeff {R : Type*} [CommSemiring R] {r : R} 
 is. -/
 @[simp]
 theorem isSMulRegular_C_iff {r : R} : IsSMulRegular R⟦X⟧ (C r) ↔ IsSMulRegular R r := by
-  refine ⟨fun h a b hab ↦ C_injective (h ?_), fun h f g hfg ↦ ext fun n ↦ h ?_⟩
-  · simpa only [smul_eq_mul, ← map_mul] using congrArg C hab
-  · simpa only [smul_eq_mul, coeff_C_mul] using congrArg (coeff n) hfg
+  rw [C_apply]
+  exact MvPowerSeries.isSMulRegular_C_iff
 
-/-- Over a commutative semiring, a constant series `C r` is a nonzerodivisor of `R⟦X⟧` if and
-only if `r` is one of `R`. -/
-theorem isRegular_C_iff {R : Type*} [CommSemiring R] {r : R} :
-    IsRegular (C r : R⟦X⟧) ↔ IsRegular r := by
-  rw [← isLeftRegular_iff_isRegular, ← isLeftRegular_iff_isRegular, isLeftRegular_iff,
-    isLeftRegular_iff, isSMulRegular_C_iff]
+/-- A constant series `C r` is a nonzerodivisor of `R⟦X⟧` if and only if `r` is one of `R`. -/
+@[simp]
+theorem isRegular_C_iff {r : R} : IsRegular (C r : R⟦X⟧) ↔ IsRegular r := by
+  rw [C_apply]
+  exact MvPowerSeries.isRegular_C_iff
 
 variable (R) in
 /-- The variable is a nonzerodivisor of `R⟦X⟧`, for every semiring `R`. -/
@@ -158,10 +156,8 @@ theorem X_mul_C_mem_nonZeroDivisors_iff {r : R} :
   rw [X_mul, ← pow_one X, ← monomial_eq_C_mul_X_pow]
   exact MvPowerSeries.monomial_mem_nonZeroDivisors
 
-/-- Over a commutative semiring, a natural number `n` is a nonzerodivisor of `R⟦X⟧` if and only
-if it is one of `R`. -/
-theorem isRegular_natCast_iff {R : Type*} [CommSemiring R] {n : ℕ} :
-    IsRegular (n : R⟦X⟧) ↔ IsRegular (n : R) := by
+/-- A natural number `n` is a nonzerodivisor of `R⟦X⟧` if and only if it is one of `R`. -/
+theorem isRegular_natCast_iff {n : ℕ} : IsRegular (n : R⟦X⟧) ↔ IsRegular (n : R) := by
   rw [← map_natCast C, isRegular_C_iff]
 
 /-- A constant series `C r` divides `f` if and only if `f` vanishes modulo `r`. -/
