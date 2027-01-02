@@ -226,6 +226,7 @@ theorem _root_.CommHopfAlgCat.flat_and_surjective_hopfSpec_map_iff {S : CommRing
 
 /-- The scheme map of `hopfSpec.map f.op` is finite exactly when the Hopf-algebra morphism `f`
 is finite. -/
+@[simp↓]
 theorem _root_.CommHopfAlgCat.isFinite_hopfSpec_map_iff {S : CommRingCat.{u}}
     {A B : _root_.CommHopfAlgCat.{u} S} {f : A ⟶ B} :
     IsFinite ((hopfSpec S).map f.op).hom.hom.left ↔ f.hom.toAlgHom.Finite := by
