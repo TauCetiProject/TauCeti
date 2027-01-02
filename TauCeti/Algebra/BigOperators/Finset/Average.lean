@@ -17,7 +17,10 @@ step that closes averaging arguments (Reynolds operators, Bochner averages, Masc
 projections) once the averaged terms have been shown to coincide.
 
 The mean of a nonempty finite family in an ordered `ℚ≥0`-module with finite joins is at most its
-supremum.
+supremum. Over a conditionally complete linearly ordered group, the mean of the supremum of an
+arbitrary family of functions on a finite set exceeds the mean of the maximum of some finite
+subfamily by at most a given `ε > 0`. So an upper bound that holds uniformly for all finite
+subfamilies passes to the whole family.
 
 Over any ring in which `#s` is invertible, the squared deviation from an average expands into the
 double sum of centered products. This identity is useful for second-moment calculations without any
@@ -31,6 +34,8 @@ independence assumptions.
   deviations from it sum to zero.
 * `Finset.expect_le_sup'`: the mean over a nonempty finset is at most its `Finset.sup'`.
 * `Fintype.expect_le_ciSup`: the mean of a nonempty finite family is at most its supremum.
+* `Finset.exists_finset_expect_iSup_le`: the mean of a supremum is approximated by the means of
+  finite maxima.
 * `Finset.invOf_card_mul_sum_sub_sq`: the squared deviation as a double sum over any ring in which
   `#s` is invertible.
 * `Finset.inv_card_mul_sum_sub_sq`: the division-ring form when `(#s : R) ≠ 0`.
@@ -84,6 +89,26 @@ theorem Fintype.expect_le_ciSup {ι α : Type*} [Fintype ι] [Nonempty ι]
     𝔼 i, f i ≤ ⨆ i, f i := by
   simpa only [Finset.sup'_univ_eq_ciSup] using
     Finset.expect_le_sup' Finset.univ Finset.univ_nonempty f
+
+/-- **Finite approximation of a mean supremum.** For every family `X` of functions on a finite set
+`s`, and every `ε > 0`, there is a nonempty finite set `F` of indices such that the mean over `s` of
+`⨆ t, X t i` is at most the mean of the maximum of `X t i` over `t ∈ F`, plus `ε`. The family need
+not be bounded. -/
+theorem Finset.exists_finset_expect_iSup_le {ι T α : Type*} [Nonempty T]
+    [ConditionallyCompleteLinearOrder α] [AddCommGroup α] [IsOrderedAddMonoid α] [Module ℚ≥0 α]
+    (s : Finset ι) (X : T → ι → α) {ε : α} (hε : 0 < ε) :
+    ∃ (F : Finset T) (hF : F.Nonempty),
+      𝔼 i ∈ s, ⨆ t, X t i ≤ 𝔼 i ∈ s, F.sup' hF (X · i) + ε := by
+  classical
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · exact ⟨_, Finset.singleton_nonempty (Classical.arbitrary T), by simpa using hε.le⟩
+  choose τ hτ using fun i ↦ exists_lt_of_lt_ciSup (sub_lt_self (⨆ t, X t i) hε)
+  refine ⟨s.image τ, hs.image τ, ?_⟩
+  rw [← Finset.expect_const hs ε, ← Finset.expect_add_distrib]
+  refine le_of_nsmul_le_nsmul_right hs.card_ne_zero ?_
+  rw [Finset.card_smul_expect, Finset.card_smul_expect]
+  exact Finset.sum_le_sum fun i hi ↦ (sub_lt_iff_lt_add.1 (hτ i)).le.trans
+    (add_le_add_left (Finset.le_sup' (X · i) (Finset.mem_image_of_mem τ hi)) ε)
 
 end Expect
 
