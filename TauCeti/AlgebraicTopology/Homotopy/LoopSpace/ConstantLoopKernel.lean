@@ -304,30 +304,23 @@ theorem IsAspherical.isIso_singularHomologyMap_constContractibleLoop {R : Type*}
 /-- **For an aspherical space, the inclusion of the constant loops on path spaces is injective on
 homology.** If `Q` is aspherical, the map induced on `Hₙ(-; R)` by the inclusion
 `P_{⋆→Q} 𝓛₀Q → P_{⋆→𝓛₀Q} 𝓛₀Q` is injective in every degree: its kernel is the reduced homology
-of the double loop space (`TauCeti.kernelBasedConstContractibleMoorePathsInclusionIso`), which is
-path connected with vanishing positive-degree homology. -/
+of the double loop space (`TauCeti.kernelBasedConstContractibleMoorePathsInclusionIso`), which
+vanishes (`TauCeti.IsAspherical.isZero_reducedSingularHomology_doubleLoopSpace`). -/
 theorem IsAspherical.injective_singularHomologyMap_basedConstContractibleMoorePathsInclusion
     {R : Type u} [Ring R] {Q : Type u} [TopologicalSpace Q] {x : Q} (h : IsAspherical Q x)
     (n : ℕ) :
     Function.Injective (((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).map
-      (TopCat.ofHom (basedConstContractibleMoorePathsInclusion Q x))).hom := by
-  rw [injective_singularHomologyMap_basedConstContractibleMoorePathsInclusion_iff]
-  cases n with
-  | zero =>
-    have := (pathConnectedSpace_doubleLoopSpace_iff x).2 (h.subsingleton_homotopyGroup 0)
-    exact isZero_reducedSingularHomologyFunctor_zero _ _
-  | succ m =>
-    refine ((reducedSingularHomologySuccIso _ m).app _).isZero_iff.2 ?_
-    rw [singularHomologyFunctor_obj_obj]
-    exact isZero_homology_singularChains_doubleLoopSpace R h.subsingleton_homotopyGroup
-      m.succ_ne_zero
+      (TopCat.ofHom (basedConstContractibleMoorePathsInclusion Q x))).hom :=
+  (injective_singularHomologyMap_basedConstContractibleMoorePathsInclusion_iff x n).2
+    (h.isZero_reducedSingularHomology_doubleLoopSpace R n)
 
 /-- **A path-connected space is aspherical exactly when the inclusion of the constant loops on path
 spaces is injective on integral homology in every degree.** Equivalently, `Q` fails to be
 aspherical exactly when the kernel of the map induced on some `Hₙ(-; ℤ)` by the inclusion
 `P_{⋆→Q} 𝓛₀Q → P_{⋆→𝓛₀Q} 𝓛₀Q` is nonzero. This is Lemma 3.41 of
-Barraud–Damian–Humilière–Oancea (`TauCeti.isAspherical_iff_doubleLoopSpace_singularHomology`)
-read through the identification of the kernel with `H~ₙ(Ω²Q)`
+Barraud–Damian–Humilière–Oancea
+(`TauCeti.isAspherical_iff_forall_isZero_reducedSingularHomology_doubleLoopSpace`) read through
+the identification of the kernel with `H~ₙ(Ω²Q)`
 (`TauCeti.kernelBasedConstContractibleMoorePathsInclusionIso`). It is the form of Proposition 5.11
 used for maps of degree `±1`, where every nonzero element of the kernel serves. -/
 theorem
@@ -335,18 +328,10 @@ theorem
     {Q : Type} [TopologicalSpace Q] [PathConnectedSpace Q] (x : Q) :
     IsAspherical Q x ↔ ∀ n, Function.Injective
       (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (ModuleCat.of ℤ ℤ)).map
-        (TopCat.ofHom (basedConstContractibleMoorePathsInclusion Q x))).hom := by
-  refine ⟨fun h n ↦ h.injective_singularHomologyMap_basedConstContractibleMoorePathsInclusion n,
-    fun h ↦ ?_⟩
-  have hZ (n : ℕ) : IsZero ((reducedSingularHomologyFunctor (ModuleCat.of ℤ ℤ) n).obj
-      (TopCat.of (Ω (Ω Q x) (Path.refl x)))) :=
-    (injective_singularHomologyMap_basedConstContractibleMoorePathsInclusion_iff x n).1 (h n)
-  have : Nonempty (TopCat.of (Ω (Ω Q x) (Path.refl x))) := ⟨Path.refl (Path.refl x)⟩
-  rw [isAspherical_iff_doubleLoopSpace_singularHomology]
-  refine ⟨pathConnectedSpace_of_isZero_reducedSingularHomologyFunctor_zero (hZ 0), fun m hm ↦ ?_⟩
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
-  rw [← singularHomologyFunctor_obj_obj]
-  exact ((reducedSingularHomologySuccIso _ m).app _).isZero_iff.1 (hZ (m + 1))
+        (TopCat.ofHom (basedConstContractibleMoorePathsInclusion Q x))).hom :=
+  (isAspherical_iff_forall_isZero_reducedSingularHomology_doubleLoopSpace x).trans
+    (forall_congr' fun n ↦
+      (injective_singularHomologyMap_basedConstContractibleMoorePathsInclusion_iff x n).symm)
 
 end Aspherical
 

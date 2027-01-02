@@ -325,9 +325,7 @@ the double loop space of `M` has the homology of a point. This applies to a toru
 theorem injective_toHomology_zero_app_of_isAspherical (hM : IsAspherical M x₀) :
     Function.Injective ((S.toHomology 0 m).app
       (fibrationLocalSystem k (.const Unit (MooreFreeLoopSpace.const x₀)) (.const x₀))) :=
-  (S.injective_toHomology_zero_app_iff m).2 <|
-    (injective_singularHomologyMap_basedConstContractibleMoorePathsInclusion_iff x₀ m).1 <|
-      hM.injective_singularHomologyMap_basedConstContractibleMoorePathsInclusion m
+  (S.injective_toHomology_zero_app_iff m).2 (hM.isZero_reducedSingularHomology_doubleLoopSpace k m)
 
 open scoped Classical in
 /-- The reduced homology of the double loop space embeds in the kernel of `i_*`. -/
@@ -393,11 +391,8 @@ in every degree. -/
 theorem isAspherical_iff_forall_injective_toHomology_zero_app :
     IsAspherical M x₀ ↔ ∀ m : ℕ, Function.Injective ((S.toHomology 0 m).app
       (fibrationLocalSystem ℤ (.const Unit (MooreFreeLoopSpace.const x₀)) (.const x₀))) := by
-  simp only [injective_toHomology_zero_app_iff,
-    ← injective_singularHomologyMap_basedConstContractibleMoorePathsInclusion_iff]
-  exact
-    isAspherical_iff_forall_injective_singularHomologyMap_basedConstContractibleMoorePathsInclusion
-      x₀
+  simp only [injective_toHomology_zero_app_iff]
+  exact isAspherical_iff_forall_isZero_reducedSingularHomology_doubleLoopSpace x₀
 
 end Integral
 

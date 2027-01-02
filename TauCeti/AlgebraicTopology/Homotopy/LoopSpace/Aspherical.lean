@@ -28,7 +28,8 @@ characterization of vanishing higher homotopy groups:
 * In particular, when `X` is path connected, `Ω²X` (or `ΩᴹΩᴹX`) has the integral homology of a
   point if and only if `X` is aspherical (`TauCeti.IsAspherical`), i.e., an Eilenberg--Mac Lane
   space `K(π₁(X, x), 1)` (`TauCeti.IsEilenbergMacLaneSpaceOne`). In the forward direction, the
-  positive-degree homology of `Ω²X` and `ΩᴹΩᴹX` vanishes with coefficients in any ring.
+  positive-degree homology of `Ω²X` and `ΩᴹΩᴹX` vanishes with coefficients in any ring; that is,
+  the reduced homology of `Ω²X` vanishes in every degree.
 * If `πₙ₊₂(X, x)` is trivial for every `n : ℕ`, the Moore loop space `ΩᴹX` itself has no homology
   in positive degrees, with coefficients in any ring, although it need not be path connected: its
   path components are the elements of `π₁(X, x)`, and each of them is weakly contractible.
@@ -48,6 +49,8 @@ specializations to `ℤ` take small spaces. The Hurewicz equivalences used here 
   `TauCeti.MooreLoopSpace.isZero_homology_normalizedCubicalChainComplex_double`,
   `TauCeti.MooreLoopSpace.isZero_homology_singularChains_double`: vanishing of the positive-degree
   homology of `Ω²X` and `ΩᴹΩᴹX` over any coefficient ring when `πₙ₊₂(X, x)` vanishes for all `n`.
+* `TauCeti.IsAspherical.isZero_reducedSingularHomology_doubleLoopSpace`: for aspherical `X`, the
+  reduced homology of `Ω²X` vanishes in every degree over any coefficient ring.
 * `TauCeti.MooreLoopSpace.isZero_homology_normalizedCubicalChainComplex_of_forall_subsingleton`,
   `TauCeti.MooreLoopSpace.isZero_homology_singularChains_of_forall_subsingleton`:
   under the same hypothesis, vanishing of the positive-degree homology of `ΩᴹX`.
@@ -61,6 +64,8 @@ specializations to `ℤ` take small spaces. The Hurewicz equivalences used here 
   `TauCeti.MooreLoopSpace.isAspherical_iff_double_cubicalHomology`:
   for path-connected `X`, `Ω²X` and `ΩᴹΩᴹX` have the integral homology of a point if and only if
   `X` is aspherical / a `K(π₁(X, x), 1)` (Barraud--Damian--Humilière--Oancea, Lemma 3.41).
+* `TauCeti.isAspherical_iff_forall_isZero_reducedSingularHomology_doubleLoopSpace`: the same, in
+  terms of the reduced integral homology of `Ω²X`.
 
 ## References
 
@@ -180,6 +185,23 @@ theorem isZero_homology_singularChains_of_forall_subsingleton {x : X}
 
 end MooreLoopSpace
 
+/-- **The double loop space of an aspherical space has the homology of a point**: if `X` is
+aspherical, the reduced singular homology of `Ω (Ω X x) (Path.refl x)` vanishes in every degree
+over any coefficient ring `R`. -/
+theorem IsAspherical.isZero_reducedSingularHomology_doubleLoopSpace {x : X}
+    (h : IsAspherical X x) (n : ℕ) :
+    IsZero ((reducedSingularHomologyFunctor (ModuleCat.of R R) n).obj
+      (TopCat.of (Ω (Ω X x) (Path.refl x)))) := by
+  cases n with
+  | zero =>
+    have := (pathConnectedSpace_doubleLoopSpace_iff x).2 (h.subsingleton_homotopyGroup 0)
+    exact isZero_reducedSingularHomologyFunctor_zero _ _
+  | succ m =>
+    refine ((reducedSingularHomologySuccIso _ m).app _).isZero_iff.2 ?_
+    rw [singularHomologyFunctor_obj_obj]
+    exact isZero_homology_singularChains_doubleLoopSpace R h.subsingleton_homotopyGroup
+      m.succ_ne_zero
+
 end ArbitraryRing
 
 /-! ### Homological characterization via the Hurewicz isomorphism -/
@@ -274,6 +296,21 @@ theorem isAspherical_iff_doubleLoopSpace_cubicalHomology (x : X) [PathConnectedS
   rw [isAspherical_iff,
     pathConnectedSpace_doubleLoopSpace_and_forall_isZero_homology_normalizedCubicalChainComplex_iff]
   exact and_iff_right inferInstance
+
+/-- **Barraud--Damian--Humilière--Oancea, Lemma 3.41 (fixed-interval reduced singular homology).**
+A path-connected space `X` is aspherical if and only if the reduced integral singular homology of
+its double loop space `Ω (Ω X x) (Path.refl x)` vanishes in every degree. -/
+theorem isAspherical_iff_forall_isZero_reducedSingularHomology_doubleLoopSpace (x : X)
+    [PathConnectedSpace X] :
+    IsAspherical X x ↔ ∀ n, IsZero ((reducedSingularHomologyFunctor (ModuleCat.of ℤ ℤ) n).obj
+      (TopCat.of (Ω (Ω X x) (Path.refl x)))) := by
+  refine ⟨fun h n ↦ h.isZero_reducedSingularHomology_doubleLoopSpace ℤ n, fun hZ ↦ ?_⟩
+  have : Nonempty (TopCat.of (Ω (Ω X x) (Path.refl x))) := ⟨Path.refl (Path.refl x)⟩
+  rw [isAspherical_iff_doubleLoopSpace_singularHomology]
+  refine ⟨pathConnectedSpace_of_isZero_reducedSingularHomologyFunctor_zero (hZ 0), fun m hm ↦ ?_⟩
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
+  rw [← singularHomologyFunctor_obj_obj]
+  exact ((reducedSingularHomologySuccIso _ m).app _).isZero_iff.1 (hZ (m + 1))
 
 namespace MooreLoopSpace
 
