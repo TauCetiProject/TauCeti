@@ -9,6 +9,8 @@ public import TauCeti.CategoryTheory.Abelian.Subobject
 
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.IrreducibleMorphism
+public import TauCeti.CategoryTheory.Abelian.Subobject.Modular
+public import TauCeti.Order.SupIndep
 
 /-!
 # Complements of subobjects in abelian categories
@@ -42,5 +44,27 @@ theorem _root_.Quiver.Hom.isSplitMono_of_isCompl_subobject (i : Y ⟶ X) [Mono i
   have : IsIso g := isIso_of_mono_of_epi g
   exact (TauCeti.cokernelSequence_shortExact i).isSplitMono_f_iff_isSplitEpi_g.2
     (TauCeti.isSplitEpi_of_isSplitEpi_comp T.arrow p)
+
+universe w
+
+/-- If `f : A ⟶ B` is a monomorphism whose image equals the supremum of a subset `K` of an
+independent family `t` spanning `⊤`, then `f` is a split monomorphism. -/
+theorem _root_.Quiver.Hom.isSplitMono_of_sSupIndep_eq {B A : C}
+    [LocallySmall.{w} C] [WellPowered.{w} C] [HasWidePullbacks.{w} C] [HasCoproducts.{w} C]
+    [IsCompactlyGenerated (Subobject B)]
+    (f : A ⟶ B) [Mono f] {t : Set (Subobject B)} (ht_ind : sSupIndep t) (ht_sup : SupSet.sSup t = ⊤)
+    {K : Set (Subobject B)} (hKt : K ⊆ t) (hf : imageSubobject f = SupSet.sSup K) :
+    IsSplitMono f := by
+  let s : Set t := {x : t | x.val ∈ K}
+  have hs_sup : (⨆ x ∈ s, x.val) = SupSet.sSup K :=
+    le_antisymm (iSup₂_le fun S hS ↦ _root_.le_sSup hS)
+      (_root_.sSup_le fun S hS ↦ le_iSup₂_of_le ⟨S, hKt hS⟩ hS le_rfl)
+  have hT : IsCompl (SupSet.sSup K) (⨆ x ∈ sᶜ, x.val) := by
+    rw [← hs_sup]
+    exact ((sSupIndep_iff _).1 ht_ind).isCompl_biSup_biSup_compl
+      (eq_top_iff.mpr (ht_sup ▸ _root_.sSup_le fun S hS ↦
+        le_iSup (fun i : t ↦ i.val) ⟨S, hS⟩)) s
+  rw [← hf, imageSubobject_mono] at hT
+  exact Quiver.Hom.isSplitMono_of_isCompl_subobject f hT
 
 end CategoryTheory.Subobject

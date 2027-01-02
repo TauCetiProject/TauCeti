@@ -1110,6 +1110,34 @@ theorem exists_isCoatom_of_isFinitelyGeneratedFunctor (M : ModCat.{v} C)
     exact absurd h bot_ne_top
   · exact ⟨Submodule.orderIsoSubobject M N, (OrderIso.isCoatom_iff _ _).2 hN⟩
 
+namespace Submodule
+
+/-- The range of a finite sum of morphisms is contained in the supremum of their ranges. -/
+lemma range_sum_le_iSup {A M : ModCat.{v} C} {α : Type*} (s : Finset α)
+    (g : α → (A ⟶ M)) :
+    Submodule.range (∑ i ∈ s, g i) ≤ ⨆ i ∈ s, Submodule.range (g i) := by
+  have h {f : A ⟶ M} {N : Submodule M} :
+      Submodule.range f ≤ N ↔ (Submodule.orderIsoSubobject M N).Factors f := by
+    rw [← (Submodule.orderIsoSubobject M).le_iff_le, Submodule.orderIsoSubobject_range,
+      imageSubobject_le_iff_factors]
+  exact h.2 <| Finset.sum_induction g _ (fun f₁ f₂ ↦ Subobject.factors_add f₁ f₂)
+    Subobject.factors_zero fun i hi ↦ h.1 (le_biSup (fun i ↦ Submodule.range (g i)) hi)
+
+lemma isZero_of_bot_eq_top {M : ModCat.{v} C}
+    (h : (⊥ : Submodule M) = ⊤) : IsZero M := by
+  have h2 : Submodule.range (𝟙 M) = ⊥ := by
+    rw [(Submodule.range_eq_top_iff (𝟙 M)).2 inferInstance, h]
+  exact (IsZero.iff_id_eq_zero M).mpr ((Submodule.range_eq_bot_iff _).1 h2)
+
+/-- Inclusion of ranges agrees with the subobject order for monomorphisms. -/
+theorem range_le_range_iff_mk_le_mk {M A B : ModCat.{w} C} {f : A ⟶ M} {g : B ⟶ M}
+    [Mono f] [Mono g] :
+    Submodule.range f ≤ Submodule.range g ↔ Subobject.mk f ≤ Subobject.mk g := by
+  rw [← (Submodule.orderIsoSubobject M).le_iff_le, Submodule.orderIsoSubobject_range,
+    Submodule.orderIsoSubobject_range, imageSubobject_mono, imageSubobject_mono]
+
+end Submodule
+
 end ModCat
 
 end TauCeti

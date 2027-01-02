@@ -211,4 +211,12 @@ theorem _root_.CategoryTheory.Subobject.isCompactElement_iff_isFinitelyGenerated
   exact hc.trans (S.isCompactElement_iff_isFinitelyGeneratedFunctor.trans
     ⟨fun h ↦ h.of_epi e.inv.hom, fun h ↦ h.of_epi e.hom.hom⟩)
 
+/-- The image of a map out of a representable module is a compact subobject. -/
+lemma isCompactElement_imageSubobject_yoneda
+    {M : ModCat.{v} C} {X : C} (f : (yoneda C).obj X ⟶ M) :
+    IsCompactElement (imageSubobject f) := by
+  rw [← Submodule.orderIsoSubobject_range, Submodule.range_yoneda]
+  exact (Submodule.orderIsoSubobject M).isCompactElement
+    (Submodule.isCompactElement_spanSingleton _)
+
 end TauCeti.ModCat

@@ -6,6 +6,8 @@ Authors: Wentao Li, Taylor Dupuy, Thomas Tucker, Zhuoran Wang
 module
 
 public import Mathlib.Algebra.Module.SpanRank
+public import Mathlib.RingTheory.Finiteness.Basic
+public import Mathlib.SetTheory.Cardinal.Arithmetic
 public import Mathlib.LinearAlgebra.Quotient.Basic
 import Mathlib.Data.Fintype.EquivFin
 
@@ -165,5 +167,38 @@ theorem spanFinrank_le_spanFinrank_map_mkQ_add_spanFinrank {p q : Submodule R M}
   have h : q ⊓ LinearMap.ker p.mkQ = p := by rw [ker_mkQ, inf_eq_right.2 hpq]
   have := spanFinrank_le_spanFinrank_map_add_spanFinrank_inf_ker p.mkQ (q := q) (by rwa [h])
   rwa [h] at this
+
+end Submodule
+
+namespace Submodule
+
+open Cardinal
+
+universe u₁ v₁
+
+/-- A union of fewer than `κ` (for infinite `κ`) finitely generated submodules cannot generate a
+module whose `spanRank` is at least `κ`. -/
+lemma le_mk_of_iSup_fg_eq_top_of_le_spanRank {A : Type u₁} [Ring A] {M : Type v₁}
+    [AddCommGroup M] [Module A M] {κ : Cardinal.{v₁}} (hκ : ℵ₀ ≤ κ)
+    (hcard : κ ≤ (⊤ : Submodule A M).spanRank) {α : Type v₁} (f : α → Submodule A M)
+    (hfg : ∀ a, (f a).FG) (hsup : ⨆ a, f a = ⊤) : κ ≤ #α := by
+  by_contra hlt; push Not at hlt
+  choose s hs using fun a ↦ (Submodule.fg_def.1 (hfg a))
+  let t : Set M := ⋃ a : α, s a
+  have hspan : Submodule.span A t = ⊤ := by
+    rw [Submodule.span_iUnion, ← hsup]
+    exact iSup_congr fun a ↦ (hs a).2
+  have ht_lt : #t < κ := by
+    by_cases hfin : #α < ℵ₀
+    · have : Finite α := mk_lt_aleph0_iff.mp hfin
+      have : Finite t := (Set.finite_iUnion fun a ↦ (hs a).1).to_subtype
+      exact (mk_lt_aleph0 t).trans_le hκ
+    · push Not at hfin
+      calc #t ≤ #α * ⨆ a : α, #(s a) := mk_iUnion_le s
+        _ ≤ #α * ℵ₀ := mul_le_mul' le_rfl (ciSup_le' fun a ↦
+              le_of_lt (by have : Finite (s a) := (hs a).1.to_subtype; exact mk_lt_aleph0 (s a)))
+        _ = #α := by rw [mul_eq_max hfin le_rfl, max_eq_left hfin]
+        _ < κ := hlt
+  exact ((hspan ▸ Submodule.spanRank_span_le_card t).trans_lt ht_lt).not_ge hcard
 
 end Submodule
