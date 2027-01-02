@@ -38,8 +38,9 @@ integrable and square integrable against `ν`, the covariance at lag `τ` factor
 integral and a mark integral, `r * (∫ k s * k (s + τ) ds) * ∫ a² dν`
 (`IsPoissonRandomMeasure.covariance_markedShotNoise_mul_prod`). The mean factors as
 `r * (∫ k) * ∫ a dν` under integrability of `k` and `a` alone, for any almost everywhere measurable
-random measure of this intensity (`AEMeasurable.integral_markedShotNoise_mul_prod`). For real marks
-with the identity amplitude and a mark law with finite second moment, the mean is
+random measure of this intensity, and as `r • ((∫ k) • ∫ a dν)` for the response `k s • a m` with
+amplitudes in any real normed space (`AEMeasurable.integral_markedShotNoise_smul_prod`). For real
+marks with the identity amplitude and a mark law with finite second moment, the mean is
 `r * 𝔼[M] * ∫ k` and the covariance at lag `τ` is `r * 𝔼[M²] * ∫ k s * k (s + τ) ds`.
 
 ## References
