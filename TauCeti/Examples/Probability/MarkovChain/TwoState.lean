@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Examples.Probability.MarkovChain.AsymptoticVariance
 public import TauCeti.Examples.Probability.MarkovChain.Dobrushin
 public import TauCeti.Probability.MarkovChain.AbsoluteSpectralGap
 public import TauCeti.Probability.MarkovChain.Examples.TwoState
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Tactic.NormNum
 import TauCeti.Examples.Probability.MarkovChain.Comparison
+import TauCeti.Probability.Kernel.Matrix.Spectral
+import TauCeti.Probability.MarkovChain.Examples.TwoState.KemenyConstant
 import TauCeti.Probability.MarkovChain.Examples.TwoState.Mixing
 import TauCeti.Probability.MarkovChain.Examples.TwoState.SpectralGap
 import TauCeti.Topology.UnitInterval.Half
@@ -37,6 +40,10 @@ Worked values of the closed forms of `TauCeti.Probability.twoStateChain`.
 * With `a = 0` and `b = 1` the state `false` is absorbing, and the equilibrium law is the point mass
   there. No function has nonzero variance, so the spectral gap is `0` and not `a + b = 1`: the
   formula `a + b` needs both switching probabilities to be nonzero.
+* With `a = 1/3` and `b = 1/2` the eigenvalues are `1` and `1/6`, and Kemeny's constant is
+  `6/5 = 1 / (1 - 1/6)`, computed with the equilibrium law `(3/5, 2/5)` or with a point mass
+  alike. This is more than `1/2`, the least value among irreducible two-state chains, which the
+  switching chain attains.
 
 ## References
 
@@ -51,7 +58,7 @@ open MeasureTheory ProbabilityTheory TauCeti.Probability unitInterval
 
 namespace TauCeti.Examples.TwoStateChain
 
-open Dobrushin MarkovChainComparison
+open AsymptoticVariance Dobrushin MarkovChainComparison Polynomial
 
 /-! ### The chain with `a = 1/2` and `b = 1/4` -/
 
@@ -182,5 +189,50 @@ example : (twoStateChain 1 1).absSpectralGap = 0 ∧
 example : (twoStateChain 0 1).spectralGap (twoStateEquilibrium 0 1) = 0 := by
   rw [Kernel.spectralGap_bool, twoStateEquilibrium_real_true]
   simp
+
+/-! ### Kemeny's constant -/
+
+-- For switching probabilities `1/3` and `1/2`, the characteristic polynomial is
+-- `(X - 1) (X - 1/6)`.
+example : (twoStateChain third half).transitionMatrix.charpoly = (X - C 1) * (X - C (1 / 6)) := by
+  rw [twoStateChain_transitionMatrix_charpoly, coe_third, coe_half]
+  norm_num
+
+-- Subtracting `Π` moves the eigenvalue `1` to `0`, for every probability measure `π`.
+example (π : Measure Bool) [IsProbabilityMeasure π] :
+    ((twoStateChain third half).transitionMatrix - π.stationaryMatrix).charpoly =
+      X * (X - C (1 / 6)) := by
+  have h := Kernel.charpoly_transitionMatrix_sub_stationaryMatrix (κ := twoStateChain third half)
+    (π := π)
+  have hval : (1 : ℝ) - 1 / 3 - 1 / 2 = 1 / 6 := by norm_num
+  rw [twoStateChain_transitionMatrix_charpoly, coe_third, coe_half, hval, mul_left_comm, ← C_1] at h
+  exact mul_left_cancel₀ (X_sub_C_ne_zero (1 : ℝ)) h
+
+/-- For switching probabilities `1/3` and `1/2`, Kemeny's constant is `6/5`, whatever the
+probability measure `π`. -/
+theorem trace_fundamentalMatrix_third_half (π : Measure Bool) [IsProbabilityMeasure π] :
+    ((twoStateChain third half).fundamentalMatrix π).trace = 6 / 5 := by
+  rw [twoStateChain_trace_fundamentalMatrix _ _ (by rw [coe_third, coe_half]; norm_num),
+    coe_third, coe_half]
+  norm_num
+
+-- The equilibrium law is `(3/5, 2/5)`. It and the point mass at `false` give the same constant.
+example : (twoStateEquilibrium third half).real {false} = 3 / 5 ∧
+    (twoStateEquilibrium third half).real {true} = 2 / 5 ∧
+    ((twoStateChain third half).fundamentalMatrix (twoStateEquilibrium third half)).trace =
+      ((twoStateChain third half).fundamentalMatrix (Measure.dirac false)).trace := by
+  refine ⟨?_, ?_, ?_⟩
+  · rw [twoStateEquilibrium_real_false, coe_third, coe_half]
+    norm_num
+  · rw [twoStateEquilibrium_real_true, coe_third, coe_half]
+    norm_num
+  · rw [trace_fundamentalMatrix_third_half, trace_fundamentalMatrix_third_half]
+
+-- The switching chain has the least Kemeny constant among irreducible two-state chains,
+-- `(2 - 1) / 2`.
+example (π : Measure Bool) [IsProbabilityMeasure π] :
+    ((twoStateChain 1 1).fundamentalMatrix π).trace = 1 / 2 := by
+  rw [twoStateChain_trace_fundamentalMatrix _ _ (by norm_num), Set.Icc.coe_one]
+  norm_num
 
 end TauCeti.Examples.TwoStateChain
