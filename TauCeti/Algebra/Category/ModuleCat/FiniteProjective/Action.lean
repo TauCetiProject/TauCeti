@@ -61,6 +61,7 @@ tensor products and extension of scalars along an arbitrary ring homomorphism ex
 public section
 
 open CategoryTheory CategoryTheory.Limits MonoidalCategory
+open scoped TensorProduct
 
 universe v u
 
@@ -189,6 +190,20 @@ def isoMk {ρ : Representation R G M} {σ : Representation R G N} (e : M ≃ₗ[
     rw [of_obj_ρ_apply, of_obj_ρ_apply]
     exact ModuleCat.hom_ext (h g))
 
+/-- The linear map underlying `isoMk e h` is `e`. -/
+@[simp]
+theorem forget_map_isoMk_hom {ρ : Representation R G M} {σ : Representation R G N} (e : M ≃ₗ[R] N)
+    (h : ∀ g, e.toLinearMap ∘ₗ ρ g = σ g ∘ₗ e.toLinearMap) :
+    (forget R G).map (isoMk e h).hom = ModuleCat.ofHom e.toLinearMap :=
+  (rfl)
+
+/-- The linear map underlying the inverse of `isoMk e h` is the inverse of `e`. -/
+@[simp]
+theorem forget_map_isoMk_inv {ρ : Representation R G M} {σ : Representation R G N} (e : M ≃ₗ[R] N)
+    (h : ∀ g, e.toLinearMap ∘ₗ ρ g = σ g ∘ₗ e.toLinearMap) :
+    (forget R G).map (isoMk e h).inv = ModuleCat.ofHom e.symm.toLinearMap :=
+  (rfl)
+
 /-- The representation on the underlying module of an object. -/
 def rep (X : (finiteProjectiveActions R G).FullSubcategory) : Representation R G X.obj.V :=
   (ModuleCat.endRingEquiv _).toMonoidHom.comp X.obj.ρ
@@ -272,10 +287,36 @@ noncomputable def tensorIso (ρ : Representation R G M) (σ : Representation R G
     of ρ ⊗ of σ ≅ of (ρ.tprod σ) :=
   ObjectProperty.isoMk _ (Iso.refl _)
 
+/-- The linear map underlying `tensorIso ρ σ` is the identity of `M ⊗[R] N`. -/
+@[simp]
+theorem forget_map_tensorIso_hom (ρ : Representation R G M) (σ : Representation R G N) :
+    (forget R G).map (tensorIso ρ σ).hom = 𝟙 (ModuleCat.of R (M ⊗[R] N)) :=
+  (rfl)
+
+/-- The linear map underlying the inverse of `tensorIso ρ σ` is the identity of `M ⊗[R] N`. -/
+@[simp]
+theorem forget_map_tensorIso_inv (ρ : Representation R G M) (σ : Representation R G N) :
+    (forget R G).map (tensorIso ρ σ).inv = 𝟙 (ModuleCat.of R (M ⊗[R] N)) :=
+  (rfl)
+
 /-- The tensor unit is the object of the trivial representation on `R`. -/
 noncomputable def unitIso :
     𝟙_ (finiteProjectiveActions R G).FullSubcategory ≅ of (1 : Representation R G R) :=
   ObjectProperty.isoMk _ (Iso.refl _)
+
+variable (R G) in
+/-- The linear map underlying `unitIso` is the identity of `R`. -/
+@[simp]
+theorem forget_map_unitIso_hom :
+    (forget R G).map unitIso.hom = 𝟙 (ModuleCat.of R R) :=
+  (rfl)
+
+variable (R G) in
+/-- The linear map underlying the inverse of `unitIso` is the identity of `R`. -/
+@[simp]
+theorem forget_map_unitIso_inv :
+    (forget R G).map unitIso.inv = 𝟙 (ModuleCat.of R R) :=
+  (rfl)
 
 end Monoidal
 
@@ -328,6 +369,29 @@ noncomputable def extendScalarsIso [Algebra R S] {M : Type u} [AddCommGroup M] [
       rw [extendScalars_obj_obj_ρ_apply, of_obj_ρ_apply, of_obj_ρ_apply,
         Representation.baseChange_apply]
       exact ModuleCat.extendScalarsAlgebraMapIso_hom_naturality (ModuleCat.ofHom (ρ g)))
+
+section
+
+variable {G} [Algebra R S] {M : Type u} [AddCommGroup M] [Module R M] [Module.Finite R M]
+  [Module.Projective R M] (ρ : Representation R G M)
+
+/-- The linear map underlying `extendScalarsIso ρ` is the comparison
+`ModuleCat.extendScalarsAlgebraMapIso` of underlying modules. -/
+@[simp]
+theorem forget_map_extendScalarsIso_hom :
+    (forget S G).map (extendScalarsIso (S := S) ρ).hom =
+      (ModuleCat.extendScalarsAlgebraMapIso (ModuleCat.of R M)).hom :=
+  (rfl)
+
+/-- The linear map underlying the inverse of `extendScalarsIso ρ` is the inverse of the comparison
+`ModuleCat.extendScalarsAlgebraMapIso` of underlying modules. -/
+@[simp]
+theorem forget_map_extendScalarsIso_inv :
+    (forget S G).map (extendScalarsIso (S := S) ρ).inv =
+      (ModuleCat.extendScalarsAlgebraMapIso (ModuleCat.of R M)).inv :=
+  (rfl)
+
+end
 
 end ExtendScalars
 

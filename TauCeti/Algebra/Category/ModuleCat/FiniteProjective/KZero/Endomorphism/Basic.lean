@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Action
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Ring
 public import TauCeti.LinearAlgebra.Trace.TensorProduct
-import TauCeti.Algebra.Module.LinearMap.Equivariant
 
 /-!
 # The Grothendieck ring of endomorphisms of finite projective modules
@@ -87,7 +86,8 @@ theorem of_apply_ofAdd_one (ρ : Representation R (Multiplicative ℕ) M) :
 /-- Conjugate endomorphisms have the same class. -/
 theorem of_eq_of_comp_eq {f : Module.End R M} {g : Module.End R N} (e : M ≃ₗ[R] N)
     (h : e.toLinearMap ∘ₗ f = g ∘ₗ e.toLinearMap) : of f = of g :=
-  ExactK0.of_congr (FiniteProjectiveActions.isoMk e (LinearMap.comp_powersHom h))
+  ExactK0.of_congr (FiniteProjectiveActions.isoMk e fun n ↦ by
+    simpa only [powersHom_apply] using (Module.End.commute_pow_left_of_commute h.symm n.toAdd).symm)
 
 /-- The class is additive on short exact sequences of modules with compatible endomorphisms. -/
 theorem of_eq_add_of_exact {i : M →ₗ[R] N} {p : N →ₗ[R] Q} (hi : Function.Injective i)
@@ -95,7 +95,12 @@ theorem of_eq_add_of_exact {i : M →ₗ[R] N} {p : N →ₗ[R] Q} (hi : Functio
     {f : Module.End R N} {fQ : Module.End R Q} (hM : i ∘ₗ fM = f ∘ₗ i) (hQ : p ∘ₗ f = fQ ∘ₗ p) :
     of f = of fM + of fQ :=
   ExactK0.of_conflation (FiniteProjectiveActions.conflation_homMk hi hp hex
-    (LinearMap.comp_powersHom hM) (LinearMap.comp_powersHom hQ))
+    (fun n ↦ by
+      simpa only [powersHom_apply] using
+        (Module.End.commute_pow_left_of_commute hM.symm n.toAdd).symm)
+    (fun n ↦ by
+      simpa only [powersHom_apply] using
+        (Module.End.commute_pow_left_of_commute hQ.symm n.toAdd).symm))
 
 /-- The class of a product of endomorphisms is the sum of the classes. -/
 @[simp]
@@ -269,8 +274,10 @@ theorem map_algebraMap_of [Algebra R S] (f : Module.End R M) :
 /-- Base change along the identity is the identity. -/
 @[simp]
 theorem map_id : map (RingHom.id R) = RingHom.id (EndKZero R) :=
-  ringHom_ext fun M _ _ _ _ f ↦ (map_algebraMap_of f).trans <|
-    of_eq_of_comp_eq (TensorProduct.lid R M) (by ext; simp)
+  ringHom_ext fun M _ _ _ _ f ↦ by
+    have h := map_algebraMap_of (S := R) f
+    rw [Algebra.algebraMap_self] at h
+    exact h.trans (of_eq_of_comp_eq (TensorProduct.lid R M) (by ext; simp))
 
 /-- Base change along a composite is the composite of the base changes. -/
 theorem map_comp (ψ : S →+* T) (φ : R →+* S) : map (ψ.comp φ) = (map ψ).comp (map φ) := by
@@ -279,6 +286,7 @@ theorem map_comp (ψ : S →+* T) (φ : R →+* S) : map (ψ.comp φ) = (map ψ)
   have h₁ := map_algebraMap_of (S := T) f
   have h₂ := map_algebraMap_of (S := S) f
   have h₃ := map_algebraMap_of (S := T) (f.baseChange S)
+  rw [RingHom.algebraMap_toAlgebra] at h₁ h₂ h₃
   refine h₁.trans (.trans ?_ ((congrArg (map ψ) h₂).trans h₃).symm)
   exact (of_eq_of_comp_eq
     (TensorProduct.AlgebraTensorModule.cancelBaseChange R S T T M) (by ext; simp)).symm
@@ -333,6 +341,7 @@ theorem toSplitK0_scalar (r : R) (x : SplitK0.{u} (finiteProjectiveModules R).Fu
     toSplitK0 (scalar r x) = x := by
   suffices h : (toSplitK0 : EndKZero R →+* _).toAddMonoidHom.comp (scalar r) = .id _ from
     DFunLike.congr_fun h x
+  -- `P` is `FiniteProjectiveModules.of R P.obj` by definition, so `scalar_of` applies to its class.
   exact SplitK0.hom_ext fun P ↦ (congrArg toSplitK0 (scalar_of r P.obj)).trans (toSplitK0_of _)
 
 /-- The element `scalar r 1` is the class `[R, r]`. -/
@@ -351,6 +360,7 @@ theorem scalar_mul_scalar (r s : R)
   suffices h : (AddMonoidHom.mul.compl₂ (scalar s)).comp (scalar r) =
       AddMonoidHom.mul.compr₂ (scalar (r * s)) from DFunLike.congr_fun (DFunLike.congr_fun h x) y
   refine SplitK0.hom_ext fun P ↦ SplitK0.hom_ext fun Q ↦ ?_
+  -- `P` and `Q` are given by `P.obj` and `Q.obj` by definition, so `scalar_of` applies.
   refine (congrArg₂ (· * ·) (scalar_of r P.obj) (scalar_of s Q.obj)).trans <| (Eq.trans ?_
     (scalar_of (r * s) (P.obj ⊗[R] Q.obj)).symm).trans
       (congrArg _ (FiniteProjectiveModules.splitK0_of_tensorProduct P.obj Q.obj))
@@ -374,9 +384,12 @@ theorem toSplitK0_map {S : Type u} [CommRing S] (φ : R →+* S) (x : EndKZero R
   suffices h : (toSplitK0.comp (map φ)).toAddMonoidHom =
       (SplitK0.map.{u, u} φ.finiteProjectiveModulesExtendScalars).comp toSplitK0.toAddMonoidHom from
     DFunLike.congr_fun h x
-  exact hom_ext fun M _ _ _ _ f ↦
-    (congrArg toSplitK0 (map_algebraMap_of (S := S) f)).trans <| (toSplitK0_of _).trans <|
-      (SplitK0.map_extendScalars_algebraMap_of M).symm.trans (congrArg _ (toSplitK0_of f)).symm
+  refine hom_ext fun M _ _ _ _ f ↦ ?_
+  have h₁ := map_algebraMap_of (S := S) f
+  have h₂ := SplitK0.map_extendScalars_algebraMap_of (R := R) (S := S) M
+  rw [RingHom.algebraMap_toAlgebra] at h₁ h₂
+  exact (congrArg toSplitK0 h₁).trans <| (toSplitK0_of _).trans <|
+    h₂.symm.trans (congrArg _ (toSplitK0_of f)).symm
 
 /-- Base change along `φ` sends `[P, r]` to `[S ⊗[R] P, φ r]`. -/
 @[simp]
@@ -388,14 +401,15 @@ theorem map_scalar {S : Type u} [CommRing S] (φ : R →+* S) (r : R)
   suffices h : (map φ).toAddMonoidHom.comp (scalar r) =
       (scalar (φ r)).comp (SplitK0.map.{u, u} φ.finiteProjectiveModulesExtendScalars) from
     DFunLike.congr_fun h x
-  refine SplitK0.hom_ext fun P ↦ (congrArg (map φ) (scalar_of r P.obj)).trans <|
-    (map_algebraMap_of _).trans <| .trans ?_ <|
-      (scalar_of (φ r) (S ⊗[R] P.obj)).symm.trans
-        (congrArg _ (SplitK0.map_extendScalars_algebraMap_of P.obj)).symm
-  rw [LinearMap.baseChange_smul, LinearMap.baseChange_one,
-    ← algebraMap_smul S r]
-  -- `φ` is the structure map of the algebra structure on `S` chosen above.
-  rfl
+  refine SplitK0.hom_ext fun P ↦ ?_
+  have h₁ := map_algebraMap_of (S := S) (r • (1 : Module.End R P.obj))
+  have h₂ := SplitK0.map_extendScalars_algebraMap_of (R := R) (S := S) P.obj
+  rw [LinearMap.baseChange_smul, LinearMap.baseChange_one, 
+    ← algebraMap_smul S r (1 : Module.End S (S ⊗[R] P.obj))] at h₁
+  rw [RingHom.algebraMap_toAlgebra] at h₁ h₂
+  -- `P` is `FiniteProjectiveModules.of R P.obj` by definition, so `scalar_of` applies to its class.
+  exact (congrArg (map φ) (scalar_of r P.obj)).trans <| h₁.trans <|
+    (scalar_of (φ r) (S ⊗[R] P.obj)).symm.trans (congrArg _ h₂).symm
 
 end ToSplitK0
 
@@ -435,6 +449,7 @@ theorem frobenius_scalar (n : ℕ) (r : R)
     frobenius n (scalar r x) = scalar (r ^ n) x := by
   suffices h : (frobenius n).toAddMonoidHom.comp (scalar r) = scalar (r ^ n) from
     DFunLike.congr_fun h x
+  -- `P` is `FiniteProjectiveModules.of R P.obj` by definition, so `scalar_of` applies to its class.
   refine SplitK0.hom_ext fun P ↦ (congrArg (frobenius n) (scalar_of r P.obj)).trans <|
     (frobenius_of _ _).trans <| .trans ?_ (scalar_of (r ^ n) P.obj).symm
   rw [smul_pow, one_pow]
@@ -446,7 +461,8 @@ theorem frobenius_map {S : Type u} [CommRing S] (φ : R →+* S) (n : ℕ) (x : 
   algebraize [φ]
   suffices h : (frobenius n).comp (map φ) = (map φ).comp (frobenius n) from DFunLike.congr_fun h x
   refine ringHom_ext fun M _ _ _ _ f ↦ ?_
-  have h (g : Module.End R M) : map φ (of g) = of (g.baseChange S) := map_algebraMap_of g
+  have h (g : Module.End R M) := map_algebraMap_of (S := S) g
+  rw [RingHom.algebraMap_toAlgebra] at h
   simp [h, LinearMap.baseChange_pow]
 
 /-- The trace `[P, f] ↦ tr f`, as a ring homomorphism to `R`. The trace of an endomorphism of a
@@ -477,11 +493,10 @@ theorem trace_map {S : Type u} [CommRing S] (φ : R →+* S) (x : EndKZero R) :
   algebraize [φ]
   suffices h : trace.comp (map φ) = φ.comp trace from DFunLike.congr_fun h x
   refine ringHom_ext fun M _ _ _ _ f ↦ ?_
-  have h : map φ (of f) = of (f.baseChange S) := map_algebraMap_of f
-  rw [RingHom.comp_apply, h, trace_of, LinearMap.projectiveTrace_baseChange, RingHom.comp_apply,
-    trace_of]
-  -- `φ` is the structure map of the algebra structure on `S` chosen above.
-  rfl
+  have h := map_algebraMap_of (S := S) f
+  have ht := LinearMap.projectiveTrace_baseChange S f
+  rw [RingHom.algebraMap_toAlgebra] at h ht
+  rw [RingHom.comp_apply, h, trace_of, ht, RingHom.comp_apply, trace_of]
 
 end Frobenius
 

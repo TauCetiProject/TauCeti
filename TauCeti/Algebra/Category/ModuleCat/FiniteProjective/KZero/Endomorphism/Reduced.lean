@@ -28,13 +28,16 @@ Teichmüller map and to the ghost components of the big Witt vectors of `R`.
 
 * `TauCeti.EndKZero.zeroIdeal R`: the ideal of classes of zero endomorphisms.
 * `TauCeti.ReducedEndKZero R`: the quotient ring `End₀(R)`, with quotient map
-  `TauCeti.ReducedEndKZero.mk R`, classes `TauCeti.ReducedEndKZero.of f`, and universal property
-  `TauCeti.ReducedEndKZero.liftAddHom` as a group and `TauCeti.ReducedEndKZero.lift` as a ring.
+  `TauCeti.ReducedEndKZero.mk R` and classes `TauCeti.ReducedEndKZero.of f`.
+* `TauCeti.ReducedEndKZero.lift` and `TauCeti.ReducedEndKZero.liftRingHom`: the universal property
+  as a group and as a ring, for additive invariants of endomorphisms.
+* `TauCeti.ReducedEndKZero.liftOfEndKZero`: the factorization through `End₀(R)` of a ring
+  homomorphism out of `EndKZero R`.
 * `TauCeti.ReducedEndKZero.endKZeroEquiv`: the decomposition `EndKZero R ≃+* K₀(R) × End₀(R)`.
 * `TauCeti.ReducedEndKZero.map`: base change along a ring homomorphism.
 * `TauCeti.ReducedEndKZero.teichmuller`: the multiplicative map `r ↦ [R, r]`.
-* `TauCeti.ReducedEndKZero.frobenius n` and `TauCeti.ReducedEndKZero.ghost n`, for `n ≠ 0`: the
-  ring homomorphisms `[P, f] ↦ [P, fⁿ]` and `[P, f] ↦ tr (fⁿ)`.
+* `TauCeti.ReducedEndKZero.frobenius n` and `TauCeti.ReducedEndKZero.ghostComponent n`, for
+  `n ≠ 0`: the ring homomorphisms `[P, f] ↦ [P, fⁿ]` and `[P, f] ↦ tr (fⁿ)`.
 
 ## Main results
 
@@ -114,7 +117,13 @@ variable (R) in
 /-- The quotient map to `End₀(R)` is surjective. -/
 theorem mk_surjective : Function.Surjective (mk R) := Ideal.Quotient.mk_surjective
 
-/-- The kernel of the quotient map to `End₀(R)` consists of the classes of zero endomorphisms. -/
+variable (R) in
+/-- The kernel of the quotient map to `End₀(R)` is the ideal of classes of zero endomorphisms. -/
+@[simp]
+theorem ker_mk : RingHom.ker (mk R) = EndKZero.zeroIdeal R := Ideal.mk_ker
+
+/-- An element vanishes in `End₀(R)` exactly when forgetting its endomorphisms and putting zero back
+recovers it. -/
 theorem mk_eq_zero_iff {x : EndKZero R} : mk R x = 0 ↔ scalar 0 (toSplitK0 x) = x :=
   Ideal.Quotient.eq_zero_iff_mem.trans EndKZero.mem_zeroIdeal_iff
 
@@ -203,7 +212,7 @@ theorem hom_ext {A : Type*} [AddMonoid A] {φ ψ : ReducedEndKZero R →+ A}
   obtain ⟨n, B, hB⟩ := exists_of_eq_of_mulVecLin f
   exact (congrArg φ hB).trans <| (h n B).trans (congrArg ψ hB).symm
 
-section LiftAddHom
+section Lift
 
 variable {A : Type*} [AddCommGroup A] (a : EndKZero.AdditiveInvariant R A)
   (h : ∀ (M : Type u) [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M],
@@ -211,9 +220,10 @@ variable {A : Type*} [AddCommGroup A] (a : EndKZero.AdditiveInvariant R A)
 
 /-- The additive map out of `End₀(R)` induced by an additive invariant of endomorphisms which
 vanishes on zero endomorphisms. -/
-noncomputable def liftAddHom : ReducedEndKZero R →+ A :=
+noncomputable def lift : ReducedEndKZero R →+ A :=
   -- The additive group of the quotient ring is the quotient by the additive group of the ideal.
   QuotientAddGroup.lift _ (EndKZero.lift a) fun x hx ↦ by
+    -- `P` is `FiniteProjectiveModules.of R P.obj` by definition, so `scalar_of` applies.
     have h₀ : (EndKZero.lift a).comp (scalar 0) = 0 := SplitK0.hom_ext fun P ↦
       (congrArg (EndKZero.lift a) (EndKZero.scalar_of 0 P.obj)).trans <| by
         rw [zero_smul, EndKZero.lift_of, h, zero_apply]
@@ -223,24 +233,24 @@ noncomputable def liftAddHom : ReducedEndKZero R →+ A :=
 /-- The induced additive map composed with the quotient map is the map out of `EndKZero R` induced
 by the invariant. -/
 @[simp]
-theorem liftAddHom_mk (x : EndKZero R) : liftAddHom a h (mk R x) = EndKZero.lift a x :=
+theorem lift_mk (x : EndKZero R) : lift a h (mk R x) = EndKZero.lift a x :=
   QuotientAddGroup.lift_mk _ _ _
 
 /-- The induced additive map sends a class to the value of the invariant. -/
 @[simp]
-theorem liftAddHom_of {M : Type u} [AddCommGroup M] [Module R M] [Module.Finite R M]
-    [Module.Projective R M] (f : Module.End R M) : liftAddHom a h (of f) = a.obj f := by
-  rw [← mk_of, liftAddHom_mk, EndKZero.lift_of]
+theorem lift_of {M : Type u} [AddCommGroup M] [Module R M] [Module.Finite R M]
+    [Module.Projective R M] (f : Module.End R M) : lift a h (of f) = a.obj f := by
+  rw [← mk_of, lift_mk, EndKZero.lift_of]
 
-end LiftAddHom
+end Lift
 
-section Lift
+section LiftOfEndKZero
 
 variable {A : Type*} [Semiring A]
 
 /-- A ring homomorphism out of `EndKZero R` which kills the class `[R, 0]` factors through
 `End₀(R)`. -/
-noncomputable def lift (φ : EndKZero R →+* A) (h : φ (.of (0 : Module.End R R)) = 0) :
+noncomputable def liftOfEndKZero (φ : EndKZero R →+* A) (h : φ (.of (0 : Module.End R R)) = 0) :
     ReducedEndKZero R →+* A :=
   Ideal.Quotient.lift _ φ fun x hx ↦ by
     obtain ⟨y, rfl⟩ := Ideal.mem_span_singleton.mp hx
@@ -248,17 +258,17 @@ noncomputable def lift (φ : EndKZero R →+* A) (h : φ (.of (0 : Module.End R 
 
 /-- The induced homomorphism composed with the quotient map is the given one. -/
 @[simp]
-theorem lift_mk (φ : EndKZero R →+* A) (h : φ (.of (0 : Module.End R R)) = 0) (x : EndKZero R) :
-    lift φ h (mk R x) = φ x :=
+theorem liftOfEndKZero_mk (φ : EndKZero R →+* A) (h : φ (.of (0 : Module.End R R)) = 0)
+    (x : EndKZero R) : liftOfEndKZero φ h (mk R x) = φ x :=
   Ideal.Quotient.lift_mk _ _ _
 
 /-- The induced homomorphism sends the class of `f` in `End₀(R)` to the value on its class in
 `EndKZero R`. -/
 @[simp]
-theorem lift_of (φ : EndKZero R →+* A) (h : φ (.of (0 : Module.End R R)) = 0) {M : Type u}
-    [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M]
-    (f : Module.End R M) : lift φ h (of f) = φ (.of f) :=
-  lift_mk φ h _
+theorem liftOfEndKZero_of (φ : EndKZero R →+* A) (h : φ (.of (0 : Module.End R R)) = 0)
+    {M : Type u} [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M]
+    (f : Module.End R M) : liftOfEndKZero φ h (of f) = φ (.of f) :=
+  liftOfEndKZero_mk φ h _
 
 /-- Ring homomorphisms out of `End₀(R)` are determined by their composites with the quotient map. -/
 @[ext]
@@ -266,7 +276,57 @@ theorem ringHom_ext {B : Type*} [NonAssocSemiring B] {φ ψ : ReducedEndKZero R 
     (h : φ.comp (mk R) = ψ.comp (mk R)) : φ = ψ :=
   Ideal.Quotient.ringHom_ext h
 
-end Lift
+end LiftOfEndKZero
+
+section LiftRingHom
+
+variable {A : Type*} [NonAssocRing A] (a : EndKZero.AdditiveInvariant R A)
+  (hone : a.obj (1 : Module.End R R) = 1)
+  (hmul : ∀ {M N : Type u} [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M]
+    [AddCommGroup N] [Module R N] [Module.Finite R N] [Module.Projective R N] (f : Module.End R M)
+    (g : Module.End R N), a.obj (TensorProduct.map f g) = a.obj f * a.obj g)
+  (hzero : a.obj (0 : Module.End R R) = 0)
+
+include hone hmul hzero in
+/-- A multiplicative invariant vanishing on the zero endomorphism of `R` vanishes on all zero
+endomorphisms, since `[M, 0] = [R, 0] * [M, 1]`. -/
+private theorem obj_zero (M : Type u) [AddCommGroup M] [Module R M] [Module.Finite R M]
+    [Module.Projective R M] : a.obj (0 : Module.End R M) = 0 := by
+  have h := congrArg (EndKZero.liftRingHom a hone hmul)
+    (EndKZero.scalar_one_mul_of 0 (1 : Module.End R M))
+  rw [EndKZero.scalar_one_right, zero_smul, zero_smul, map_mul, EndKZero.liftRingHom_of, hzero,
+    zero_mul, EndKZero.liftRingHom_of] at h
+  exact h.symm
+
+/-- The ring homomorphism out of `End₀(R)` induced by an additive invariant which is multiplicative
+on tensor products, sends the identity of `R` to one and vanishes on the zero endomorphism of
+`R`. -/
+noncomputable def liftRingHom : ReducedEndKZero R →+* A where
+  __ := lift a (obj_zero a hone hmul hzero)
+  toFun := lift a (obj_zero a hone hmul hzero)
+  map_one' := by rw [one_def, lift_of, hone]
+  map_mul' := by
+    rw [AddMonoidHom.map_mul_iff]
+    refine hom_ext fun m B ↦ hom_ext fun n C ↦ ?_
+    simp [hmul]
+
+/-- The induced ring homomorphism sends a class to the value of the invariant. -/
+@[simp]
+theorem liftRingHom_of {M : Type u} [AddCommGroup M] [Module R M] [Module.Finite R M]
+    [Module.Projective R M] (f : Module.End R M) :
+    liftRingHom a hone hmul hzero (of f) = a.obj f :=
+  lift_of a (obj_zero a hone hmul hzero) f
+
+/-- The induced ring homomorphism composed with the quotient map is the ring homomorphism out of
+`EndKZero R` induced by the invariant. -/
+@[simp]
+theorem liftRingHom_mk (x : EndKZero R) :
+    liftRingHom a hone hmul hzero (mk R x) = EndKZero.liftRingHom a hone hmul x := by
+  suffices h : (liftRingHom a hone hmul hzero).comp (mk R) = EndKZero.liftRingHom a hone hmul from
+    DFunLike.congr_fun h x
+  exact EndKZero.ringHom_ext fun M _ _ _ _ f ↦ by simp
+
+end LiftRingHom
 
 section Splitting
 
@@ -302,14 +362,14 @@ variable {S T : Type u} [CommRing S] [CommRing T]
 /-- Base change `[P, f] ↦ [S ⊗[R] P, S ⊗[R] f]` along `φ : R →+* S`, as a ring homomorphism of
 reduced endomorphism rings. -/
 noncomputable def map (φ : R →+* S) : ReducedEndKZero R →+* ReducedEndKZero S :=
-  lift ((mk S).comp (EndKZero.map φ)) <| by
+  liftOfEndKZero ((mk S).comp (EndKZero.map φ)) <| by
     rw [← zero_smul R (1 : Module.End R R), ← EndKZero.scalar_one_right, RingHom.comp_apply,
       EndKZero.map_scalar, map_zero, mk_scalar_zero]
 
 /-- Base change commutes with the quotient maps. -/
 @[simp]
 theorem map_mk (φ : R →+* S) (x : EndKZero R) : map φ (mk R x) = mk S (EndKZero.map φ x) :=
-  lift_mk _ _ _
+  liftOfEndKZero_mk _ _ _
 
 /-- Base change along the structure map of an algebra sends `[M, f]` to the class of the base change
 of `f`. -/
@@ -354,10 +414,10 @@ theorem mk_scalar_one (r : R) : mk R (scalar r 1) = teichmuller r := (rfl)
 
 /-- The homomorphism induced by `φ` sends the Teichmüller element of `r` to `φ [R, r]`. -/
 @[simp]
-theorem lift_teichmuller {A : Type*} [Semiring A] (φ : EndKZero R →+* A)
+theorem liftOfEndKZero_teichmuller {A : Type*} [Semiring A] (φ : EndKZero R →+* A)
     (h : φ (.of (0 : Module.End R R)) = 0) (r : R) :
-    lift φ h (teichmuller r) = φ (scalar r 1) :=
-  lift_mk φ h _
+    liftOfEndKZero φ h (teichmuller r) = φ (scalar r 1) :=
+  liftOfEndKZero_mk φ h _
 
 /-- Multiplication by the Teichmüller element of `r` scales endomorphisms by `r`. -/
 @[simp]
@@ -378,7 +438,7 @@ section Ghost
 /-- The `n`-th Frobenius endomorphism `[P, f] ↦ [P, fⁿ]` of `End₀(R)`, for `n ≠ 0`. For `n = 0` the
 class `[P, 0]` would go to `[P, 1]`, which need not vanish. -/
 noncomputable def frobenius (n : ℕ) [NeZero n] : ReducedEndKZero R →+* ReducedEndKZero R :=
-  lift ((mk R).comp (EndKZero.frobenius n)) <| by simp [zero_pow (NeZero.ne n)]
+  liftOfEndKZero ((mk R).comp (EndKZero.frobenius n)) <| by simp [zero_pow (NeZero.ne n)]
 
 variable {M : Type u} [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M]
 
@@ -386,12 +446,12 @@ variable {M : Type u} [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.
 @[simp]
 theorem frobenius_mk (n : ℕ) [NeZero n] (x : EndKZero R) :
     frobenius n (mk R x) = mk R (EndKZero.frobenius n x) :=
-  lift_mk _ _ _
+  liftOfEndKZero_mk _ _ _
 
 /-- The `n`-th Frobenius sends `[M, f]` to `[M, fⁿ]`. -/
 @[simp]
 theorem frobenius_of (n : ℕ) [NeZero n] (f : Module.End R M) : frobenius n (of f) = of (f ^ n) := by
-  rw [frobenius, lift_of, RingHom.comp_apply, EndKZero.frobenius_of, mk_of]
+  rw [frobenius, liftOfEndKZero_of, RingHom.comp_apply, EndKZero.frobenius_of, mk_of]
 
 /-- The `n`-th Frobenius raises Teichmüller elements to the `n`-th power. -/
 @[simp]
@@ -421,52 +481,58 @@ theorem frobenius_map {S : Type u} [CommRing S] (φ : R →+* S) (n : ℕ) [NeZe
   obtain ⟨x, rfl⟩ := mk_surjective R x
   simp
 
-/-- The `n`-th ghost map `[P, f] ↦ tr (fⁿ)`, for `n ≠ 0`, a ring homomorphism `End₀(R) → R`. -/
-noncomputable def ghost (n : ℕ) [NeZero n] : ReducedEndKZero R →+* R :=
-  lift (EndKZero.trace.comp (EndKZero.frobenius n)) <| by simp [zero_pow (NeZero.ne n)]
+/-- The `n`-th ghost component `[P, f] ↦ tr (fⁿ)`, for `n ≠ 0`, as a ring homomorphism from
+`End₀(R)` to `R`. -/
+noncomputable def ghostComponent (n : ℕ) [NeZero n] : ReducedEndKZero R →+* R :=
+  liftOfEndKZero (EndKZero.trace.comp (EndKZero.frobenius n)) <| by
+    simp [zero_pow (NeZero.ne n)]
 
-/-- The `n`-th ghost map composed with the quotient map is the trace of the `n`-th Frobenius. -/
+/-- The `n`-th ghost component composed with the quotient map is the trace of the `n`-th
+Frobenius. -/
 @[simp]
-theorem ghost_mk (n : ℕ) [NeZero n] (x : EndKZero R) :
-    ghost n (mk R x) = EndKZero.trace (EndKZero.frobenius n x) :=
-  lift_mk _ _ _
+theorem ghostComponent_mk (n : ℕ) [NeZero n] (x : EndKZero R) :
+    ghostComponent n (mk R x) = EndKZero.trace (EndKZero.frobenius n x) :=
+  liftOfEndKZero_mk _ _ _
 
-/-- The `n`-th ghost map sends `[M, f]` to the trace of `fⁿ`. -/
+/-- The `n`-th ghost component sends `[M, f]` to the trace of `fⁿ`. -/
 @[simp]
-theorem ghost_of (n : ℕ) [NeZero n] (f : Module.End R M) :
-    ghost n (of f) = LinearMap.projectiveTrace R M (f ^ n) := by
-  rw [ghost, lift_of, RingHom.comp_apply, EndKZero.frobenius_of, EndKZero.trace_of]
+theorem ghostComponent_of (n : ℕ) [NeZero n] (f : Module.End R M) :
+    ghostComponent n (of f) = LinearMap.projectiveTrace R M (f ^ n) := by
+  rw [ghostComponent, liftOfEndKZero_of, RingHom.comp_apply, EndKZero.frobenius_of,
+    EndKZero.trace_of]
 
-/-- The `n`-th ghost map sends the Teichmüller element of `r` to `rⁿ`. -/
+/-- The `n`-th ghost component sends the Teichmüller element of `r` to `rⁿ`. -/
 @[simp]
-theorem ghost_teichmuller (n : ℕ) [NeZero n] (r : R) : ghost n (teichmuller r) = r ^ n := by
-  rw [ghost, lift_teichmuller, RingHom.comp_apply, EndKZero.frobenius_scalar,
+theorem ghostComponent_teichmuller (n : ℕ) [NeZero n] (r : R) :
+    ghostComponent n (teichmuller r) = r ^ n := by
+  rw [ghostComponent, liftOfEndKZero_teichmuller, RingHom.comp_apply, EndKZero.frobenius_scalar,
     EndKZero.trace_scalar_one]
 
-/-- The `n`-th ghost map sends the class of a matrix `A` to the trace of `Aⁿ`. -/
-theorem ghost_of_mulVecLin (n : ℕ) [NeZero n] {ι : Type} [Fintype ι] [DecidableEq ι]
+/-- The `n`-th ghost component sends the class of a matrix `A` to the trace of `Aⁿ`. -/
+theorem ghostComponent_of_mulVecLin (n : ℕ) [NeZero n] {ι : Type} [Fintype ι] [DecidableEq ι]
     (A : Matrix ι ι R) :
-    ghost n (of A.mulVecLin) = (A ^ n).trace := by
-  rw [ghost_of, LinearMap.projectiveTrace_eq_trace, ← Matrix.mulVecLin_pow,
+    ghostComponent n (of A.mulVecLin) = (A ^ n).trace := by
+  rw [ghostComponent_of, LinearMap.projectiveTrace_eq_trace, ← Matrix.mulVecLin_pow,
     Matrix.trace_mulVecLin_eq]
 
-/-- The Frobenius endomorphisms shift the ghost maps. -/
+/-- The Frobenius endomorphisms shift the ghost components. -/
 @[simp]
-theorem ghost_frobenius (m n : ℕ) [NeZero m] [NeZero n] (x : ReducedEndKZero R) :
-    ghost m (frobenius n x) = ghost (n * m) x := by
+theorem ghostComponent_frobenius (m n : ℕ) [NeZero m] [NeZero n] (x : ReducedEndKZero R) :
+    ghostComponent m (frobenius n x) = ghostComponent (n * m) x := by
   obtain ⟨x, rfl⟩ := mk_surjective R x
   simp [mul_comm n m, EndKZero.frobenius_mul]
 
-/-- The ghost maps commute with base change. -/
+/-- The ghost components commute with base change. -/
 @[simp]
-theorem ghost_map {S : Type u} [CommRing S] (φ : R →+* S) (n : ℕ) [NeZero n]
-    (x : ReducedEndKZero R) : ghost n (map φ x) = φ (ghost n x) := by
+theorem ghostComponent_map {S : Type u} [CommRing S] (φ : R →+* S) (n : ℕ) [NeZero n]
+    (x : ReducedEndKZero R) : ghostComponent n (map φ x) = φ (ghostComponent n x) := by
   obtain ⟨x, rfl⟩ := mk_surjective R x
   simp
 
 /-- The Teichmüller map is injective. -/
 theorem teichmuller_injective : Function.Injective (teichmuller : R → ReducedEndKZero R) :=
-  Function.LeftInverse.injective (g := ghost 1) fun r ↦ by rw [ghost_teichmuller, pow_one]
+  Function.LeftInverse.injective (g := ghostComponent 1) fun r ↦ by
+    rw [ghostComponent_teichmuller, pow_one]
 
 /-- The ring `End₀(R)` is nontrivial exactly when `R` is. -/
 theorem nontrivial_iff : Nontrivial (ReducedEndKZero R) ↔ Nontrivial R :=
