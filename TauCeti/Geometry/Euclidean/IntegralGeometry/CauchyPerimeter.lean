@@ -9,7 +9,6 @@ public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import TauCeti.Analysis.Convex.MeanWidth
 public import TauCeti.Geometry.Euclidean.Volume.Measure
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 import TauCeti.Analysis.Convex.Hyperplane
 import TauCeti.Analysis.Convex.MeanWidth.Complex
 import TauCeti.Analysis.Convex.Radial.Planar
@@ -184,15 +183,12 @@ theorem Convex.two_mul_euclideanHausdorffMeasure_frontier_of_interior_eq_empty (
     2 * μHE[1] (frontier K) = ENNReal.ofReal (Real.pi * meanWidth K) := by
   rcases K.eq_empty_or_nonempty with rfl | hne
   · simp
-  -- The affine span of `K` is not the whole plane, so `closure K` lies on a line.
+  -- A convex set without interior lies on a line, and so does its closure.
   have hcol : Collinear ℝ (closure K) := by
-    rw [collinear_iff_finrank_le_one, ← direction_affineSpan, TauCeti.affineSpan_closure]
-    have hdir : (affineSpan ℝ K).direction ≠ ⊤ := by
-      rw [Ne, AffineSubspace.direction_eq_top_iff_of_nonempty (hne.affineSpan ℝ),
-        ← hK.interior_nonempty_iff_affineSpan_eq_top, hint]
-      exact not_nonempty_empty
-    have := Submodule.finrank_lt hdir
-    omega
+    have h : Collinear ℝ K := not_not.1 <| mt (hK.interior_nonempty_iff_not_collinear hE).2 <|
+      not_nonempty_iff_eq_empty.2 hint
+    rwa [collinear_iff_finrank_le_one, ← direction_affineSpan, TauCeti.affineSpan_closure,
+      direction_affineSpan, ← collinear_iff_finrank_le_one]
   obtain ⟨x, -, y, -, hxy⟩ :=
     hcol.exists_eq_segment hK.closure hb.isCompact_closure hne.closure
   have hfr : μHE[1] (frontier K) = ENNReal.ofReal ‖x - y‖ := by
