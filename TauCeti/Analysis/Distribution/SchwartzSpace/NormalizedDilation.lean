@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
-import TauCeti.Algebra.Order.Field.InvOneAddPow
+import TauCeti.Algebra.Order.Field.InvOneAdd.Pow
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Integral.Dilation
