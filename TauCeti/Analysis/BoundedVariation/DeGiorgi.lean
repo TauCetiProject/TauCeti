@@ -472,28 +472,24 @@ theorem variationMeasure_eq_comap_restrict_reducedBoundary :
   · exact variationMeasure_eq_comap_restrict_reducedBoundary_of_two_le_finrank hn
   · exact variationMeasure_eq_comap_restrict_reducedBoundary_of_finrank_le_one hn
 
-/-- The Hausdorff measure restricted to the reduced boundary, evaluated on a measurable ambient set,
-equals the perimeter measure of its preimage in `Ω`. -/
-theorem restrict_reducedBoundary_apply {A : Set E}
-    (hA : MeasurableSet A) :
-    (μHE[finrank ℝ E - 1].restrict (reducedBoundary volume Ω s)) A =
-      variationMeasure volume Ω (s.indicator 1) (((↑) : Ω → E) ⁻¹' A) := by
-  have e : MeasurableEmbedding ((↑) : Ω → E) :=
-    MeasurableEmbedding.subtypeVal Ω.isOpen.measurableSet
-  rw [variationMeasure_eq_comap_restrict_reducedBoundary, e.comap_apply,
-    image_preimage_eq_inter_range, Subtype.range_coe, Measure.restrict_apply hA,
-    Measure.restrict_apply (hA.inter Ω.isOpen.measurableSet)]
-  congr 1
-  ext y
-  exact ⟨fun h ↦ ⟨⟨h.1, reducedBoundary_subset h.2⟩, h.2⟩, fun h ↦ ⟨h.1.1, h.2⟩⟩
-
 /-- The pushforward of the perimeter measure to the ambient space is Hausdorff measure
 restricted to the reduced boundary. -/
 theorem map_variationMeasure_eq_restrict_reducedBoundary :
     (variationMeasure volume Ω (s.indicator 1)).map ((↑) : Ω → E) =
       μHE[finrank ℝ E - 1].restrict (reducedBoundary volume Ω s) := by
-  ext A hA
-  rw [Measure.map_apply measurable_subtypeVal hA, restrict_reducedBoundary_apply hA]
+  have e : MeasurableEmbedding ((↑) : Ω → E) :=
+    MeasurableEmbedding.subtypeVal Ω.isOpen.measurableSet
+  rw [variationMeasure_eq_comap_restrict_reducedBoundary, e.map_comap, Subtype.range_coe,
+    Measure.restrict_restrict Ω.isOpen.measurableSet,
+    inter_eq_right.mpr reducedBoundary_subset]
+
+/-- The Hausdorff measure restricted to the reduced boundary, evaluated on any ambient set,
+equals the perimeter measure of its preimage in `Ω`. -/
+theorem restrict_reducedBoundary_apply {A : Set E} :
+    (μHE[finrank ℝ E - 1].restrict (reducedBoundary volume Ω s)) A =
+      variationMeasure volume Ω (s.indicator 1) (((↑) : Ω → E) ⁻¹' A) := by
+  rw [← map_variationMeasure_eq_restrict_reducedBoundary]
+  exact (MeasurableEmbedding.subtypeVal Ω.isOpen.measurableSet).map_apply _ _
 
 /-- **The perimeter is the Hausdorff measure of the reduced boundary.** A set `s` of locally
 finite perimeter in `Ω` has `P(s; Ω) = Hⁿ⁻¹(∂*s)`. -/

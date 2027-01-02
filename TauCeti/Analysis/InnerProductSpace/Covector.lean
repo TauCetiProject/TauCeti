@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
+public import TauCeti.Analysis.InnerProductSpace.ExteriorPower.WedgeNorm
 import TauCeti.Analysis.InnerProductSpace.Comass
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Adjoint
-import TauCeti.Analysis.InnerProductSpace.ExteriorPower.WedgeNorm
 import TauCeti.Analysis.Normed.Module.Alternating.Basic
 import Mathlib.Algebra.Module.TransferInstance
 
@@ -307,15 +307,24 @@ theorem toExteriorPower_compContinuousLinearMap (α : Covector W k) (L : V →L[
   simp [exteriorPower.map_apply_ιMulti]
 
 variable {k} in
+/-- The Gram norm of a pullback is controlled by the exterior power of the adjoint. -/
+theorem norm_compContinuousLinearMap_le_wedgeNorm (α : Covector W k) (L : V →L[ℝ] W) :
+    ‖toCovector (α.ofCovector.compContinuousLinearMap L)‖ ≤
+      ContinuousLinearMap.wedgeNorm k L.adjoint * ‖α‖ := by
+  rw [← (toExteriorPower V k).norm_map, toExteriorPower_compContinuousLinearMap,
+    ContinuousLinearMap.adjoint_toLinearMap, ContinuousLinearMap.wedgeNorm_def]
+  simpa only [LinearMap.coe_toContinuousLinearMap', LinearIsometryEquiv.norm_map] using
+    (exteriorPower.map k L.adjoint.toLinearMap).toContinuousLinearMap.le_opNorm
+      (toExteriorPower W k α)
+
+variable {k} in
 /-- Pullback on degree-`k` covectors increases the Gram norm by at most a factor of `‖L‖ ^ k`. -/
 theorem norm_compContinuousLinearMap_le (α : Covector W k) (L : V →L[ℝ] W) :
     ‖toCovector (α.ofCovector.compContinuousLinearMap L)‖ ≤ ‖L‖ ^ k * ‖α‖ := by
-  rw [← (toExteriorPower V k).norm_map, toExteriorPower_compContinuousLinearMap,
-    ContinuousLinearMap.adjoint_toLinearMap]
-  have h := ContinuousLinearMap.wedgeNorm_le_norm_pow k L.adjoint
-  rw [ContinuousLinearMap.wedgeNorm_def, ContinuousLinearMap.adjoint.norm_map] at h
-  simpa only [LinearMap.coe_toContinuousLinearMap', LinearIsometryEquiv.norm_map] using
-    ContinuousLinearMap.le_of_opNorm_le _ h (toExteriorPower W k α)
+  refine (α.norm_compContinuousLinearMap_le_wedgeNorm L).trans
+    (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+  simpa only [ContinuousLinearMap.adjoint.norm_map] using
+    ContinuousLinearMap.wedgeNorm_le_norm_pow k L.adjoint
 
 /-- Pullback by a linear isometric equivalence acts isometrically on the Gram norm. -/
 def pullback (e : V ≃ₗᵢ[ℝ] W) : Covector W k ≃ₗᵢ[ℝ] Covector V k :=

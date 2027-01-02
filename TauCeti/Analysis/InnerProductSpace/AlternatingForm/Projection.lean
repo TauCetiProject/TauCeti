@@ -103,9 +103,18 @@ theorem compContinuousLinearMap_starProjection_eq_iff_wedgeCovector_eq {ν : V} 
     rw [← wedgeCovector_compContinuousLinearMap_starProjection ν α,
       ← wedgeCovector_compContinuousLinearMap_starProjection ν β, h]
   · intro h
-    have he := congrArg (fun a ↦ ContinuousAlternatingMap.curryLeft a ν) h
-    simp only [curryLeft_wedgeCovector_self] at he
-    exact (smul_right_inj (pow_ne_zero 2 (norm_ne_zero_iff.mpr hν))).mp he
+    have ha : ofSubsingleton ℝ V ℝ (0 : Fin 1) (innerSL ℝ ν) ≠ 0 := by
+      rw [Ne, ofSubsingleton_eq_zero_iff, ← norm_eq_zero, innerSL_apply_norm, norm_eq_zero]
+      exact hν
+    have hN : ∀ u, u ∈ (ℝ ∙ ν)ᗮ ↔
+        ofSubsingleton ℝ V ℝ (0 : Fin 1) (innerSL ℝ ν) ![u] = 0 := by
+      intro u
+      simp [Submodule.mem_orthogonal_singleton_iff_inner_right]
+    have he := (wedge_eq_iff_compContinuousLinearMap_subtypeL_eq ha hN
+      (α := α) (β := β)).mp (by ext v; simp only [ofSubsingleton_innerSL_wedge_apply, h])
+    rw [compContinuousLinearMap_starProjection_eq_iff]
+    intro v hv
+    simpa [Function.comp_def] using DFunLike.congr_fun he (fun i ↦ ⟨v i, hv i⟩)
 
 namespace Covector
 

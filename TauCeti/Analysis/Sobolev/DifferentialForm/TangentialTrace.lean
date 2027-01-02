@@ -38,12 +38,18 @@ namespace Set
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V] {k l : ℕ} (Ω : Set V)
 
-/-- Tangential trace, represented by pulling back along orthogonal projection onto the
-hyperplane perpendicular to the measure-theoretic outer normal. This function on the ambient
-space is intended for use almost everywhere on the frontier. -/
-def tangentialTrace (u : V → Covector V k) (x : V) : Covector V k :=
-  Covector.toCovector ((u x).ofCovector.compContinuousLinearMap
+/-- The tangential trace is the linear map on fields given by pullback along orthogonal
+projection onto the hyperplane perpendicular to the measure-theoretic outer normal.
+Its values are intended for use almost everywhere on the frontier. -/
+def tangentialTrace : Module.End ℝ (V → Covector V k) where
+  toFun u x := Covector.toCovector ((u x).ofCovector.compContinuousLinearMap
     (ℝ ∙ outerNormal volume ⊤ Ω x)ᗮ.starProjection)
+  map_add' u v := by
+    ext x w
+    simp
+  map_smul' c u := by
+    ext x w
+    simp
 
 theorem tangentialTrace_apply (u : V → Covector V k) (x : V) :
     Ω.tangentialTrace u x = Covector.toCovector ((u x).ofCovector.compContinuousLinearMap
@@ -55,34 +61,6 @@ theorem ofCovector_tangentialTrace (u : V → Covector V k) (x : V) :
     (Ω.tangentialTrace u x).ofCovector = (u x).ofCovector.compContinuousLinearMap
       (ℝ ∙ outerNormal volume ⊤ Ω x)ᗮ.starProjection := by
   rw [tangentialTrace_apply, Covector.ofCovector_toCovector]
-
-@[simp]
-theorem tangentialTrace_zero : Ω.tangentialTrace (0 : V → Covector V k) = 0 := by
-  ext x v
-  simp
-
-@[simp]
-theorem tangentialTrace_add (u v : V → Covector V k) :
-    Ω.tangentialTrace (u + v) = Ω.tangentialTrace u + Ω.tangentialTrace v := by
-  ext x w
-  simp
-
-@[simp]
-theorem tangentialTrace_sub (u v : V → Covector V k) :
-    Ω.tangentialTrace (u - v) = Ω.tangentialTrace u - Ω.tangentialTrace v := by
-  ext x w
-  simp
-
-@[simp]
-theorem tangentialTrace_neg (u : V → Covector V k) :
-    Ω.tangentialTrace (-u) = -Ω.tangentialTrace u := by
-  simpa only [tangentialTrace_zero, zero_sub] using Ω.tangentialTrace_sub 0 u
-
-@[simp]
-theorem tangentialTrace_smul (c : ℝ) (u : V → Covector V k) :
-    Ω.tangentialTrace (c • u) = c • Ω.tangentialTrace u := by
-  ext x w
-  simp
 
 /-- Scalar forms restrict by evaluation alone. -/
 @[simp]
@@ -143,6 +121,16 @@ theorem tangentialTrace_eq_iff_wedgeCovector_eq {u v : V → Covector V k} {x : 
         wedgeCovector (outerNormal volume ⊤ Ω x) k (v x).ofCovector := by
   rw [Covector.ext_iff, ofCovector_tangentialTrace, ofCovector_tangentialTrace]
   exact compContinuousLinearMap_starProjection_eq_iff_wedgeCovector_eq hν
+
+/-- Top-degree and higher forms have zero trace wherever the outer normal is nonzero. -/
+theorem tangentialTrace_eq_zero_of_finrank_le (u : V → Covector V k) {x : V}
+    (hk : finrank ℝ V ≤ k) (hν : outerNormal volume ⊤ Ω x ≠ 0) :
+    Ω.tangentialTrace u x = 0 := by
+  have h := (wedgeCovector (outerNormal volume ⊤ Ω x) k (u x).ofCovector).eq_zero_of_finrank_lt
+    (by rw [Fintype.card_fin]; exact Nat.lt_succ_of_le hk)
+  simpa only [map_zero, Pi.zero_apply] using
+    (tangentialTrace_eq_iff_wedgeCovector_eq (u := u) (v := 0) hν).mpr (by
+      rw [Pi.zero_apply, Covector.ofCovector_zero, map_zero, h])
 
 /-- The discarded normal component is Gram-orthogonal to the trace. -/
 @[simp]
@@ -207,13 +195,11 @@ theorem ae_tangentialTrace (hΩ : Ω.IsLipschitzDomain E) :
 theorem tangentialTrace_ae_eq_zero (hΩ : Ω.IsLipschitzDomain E) (hk : finrank ℝ V ≤ k)
     (u : V → Covector V k) :
     Ω.tangentialTrace u =ᵐ[(μHE[finrank ℝ V - 1] : Measure V).restrict (frontier Ω)] 0 := by
-  filter_upwards [hΩ.ae_tangentialTrace] with x hx
-  obtain ⟨T, hdim, -, hT⟩ := hx
-  apply Covector.ext
-  rw [hT, Pi.zero_apply, Covector.ofCovector_zero]
-  apply ContinuousAlternatingMap.compContinuousLinearMap_eq_zero_of_finrank_range_lt
-  rw [Submodule.range_starProjection, Fintype.card_fin]
-  omega
+  have hν := hΩ.ae_norm_outerNormal_eq_one (μ := volume) ⊤
+  simp only [Opens.coe_top, inter_univ] at hν
+  filter_upwards [hν] with x hx
+  rw [Pi.zero_apply]
+  exact tangentialTrace_eq_zero_of_finrank_le u hk (norm_ne_zero_iff.mp (hx.trans_ne one_ne_zero))
 
 /-- A continuous form on a bounded Lipschitz frontier has tangential trace in every
 surface `Lᵖ`, including `L∞`. Continuity on the closure suffices by restriction. -/

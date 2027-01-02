@@ -40,7 +40,7 @@ theorem reducedBoundary_subset_support_restrict :
   intro x hx
   rw [Metric.nhds_basis_closedBall.mem_measureSupport]
   intro r hr
-  rw [restrict_reducedBoundary_apply measurableSet_closedBall, pos_iff_ne_zero]
+  rw [restrict_reducedBoundary_apply, pos_iff_ne_zero]
   exact variationMeasure_preimage_closedBall_ne_zero hx hr
 
 /-- The reduced boundary `∂*s` lies in the closure of `∂*s ∩ T` for every set `T` containing
