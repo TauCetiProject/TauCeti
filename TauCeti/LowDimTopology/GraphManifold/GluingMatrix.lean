@@ -44,19 +44,20 @@ matrix is `!![0, -ε; -ε, 0]` and it reverses orientation.
 
 ## Main results
 
-* `Orientation.gluingMatrix_eq_iff`: the gluing matrix is `!![a, b; c, d]` exactly when
-  `φ s₁ = a s₂ + b h₂` and `φ h₁ = c s₂ + d h₂`.
+* `Orientation.gluingMatrix_eq_iff`: if `s₂ · h₂ = 1`, the gluing matrix is `!![a, b; c, d]`
+  exactly when `φ s₁ = a s₂ + b h₂` and `φ h₁ = c s₂ + d h₂`.
 * `Orientation.gluingMatrix_add_smul_left`, `Orientation.gluingMatrix_add_smul_right`: change of
   section classes.
 * `Orientation.gluingMatrix_map`, `Orientation.gluingMatrix_comp_symm`: naturality under linear
   equivalences of the target and of the source.
 * `Orientation.gluingMatrix_comp`, `Orientation.gluingMatrix_symm`: composites and inverses.
-* `Orientation.det_gluingMatrix_eq_neg_one_iff`: the determinant is `-1` exactly when `φ` reverses
-  orientation.
+* `Orientation.det_gluingMatrix_eq_neg_one_iff`: if `s₁ · h₁ = 1` and `s₂ · h₂ = 1`, the
+  determinant is `-1` exactly when the linear equivalence `φ` reverses orientation.
 * `Orientation.natAbs_gluingMatrix_one_zero`: the fibre intersection number is the distance of the
   fibre slopes.
-* `Orientation.gluingMatrix_one_zero_eq_zero_iff`: the fibre intersection number vanishes exactly
-  when `φ` carries the fibre class to plus or minus the fibre class.
+* `Orientation.gluingMatrix_one_zero_eq_zero_iff`: if the gluing matrix is invertible, the fibre
+  intersection number vanishes exactly when `φ` carries the fibre class to plus or minus the fibre
+  class.
 * `Orientation.gluingMatrix_plumbingEquiv`: the gluing matrix of a plumbing edge.
 
 ## References
