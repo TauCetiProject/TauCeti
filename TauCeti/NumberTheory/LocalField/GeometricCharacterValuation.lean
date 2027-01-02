@@ -8,9 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CharacterValue.BaseChange
 public import TauCeti.Algebra.Group.TypeTags.IntDual
 public import TauCeti.NumberTheory.LocalField.CharacterValuation
-public import TauCeti.NumberTheory.LocalField.RamificationIndex
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Functoriality
-import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Tower
 import TauCeti.NumberTheory.LocalField.Henselian
 import TauCeti.Topology.Algebra.PointTopology.Group
@@ -293,11 +291,7 @@ theorem cocharacterGaloisRepresentation_valuationCocharacter
       (T.valuationCocharacter hL x).toAdd := by
   apply cocharacterLattice_ext
   intro χ
-  rw [cocharacterGaloisRepresentation_apply_apply,
-    cocharacterLatticeLinearEquivDual_valuationCocharacter,
-    cocharacterLatticeLinearEquivDual_valuationCocharacter, CommHopfAlgCat.toMul_smul,
-    ← Field.absoluteGaloisGroup.toAlgEquiv.symm_apply_apply σ⁻¹,
-    AlgEquiv.absoluteGaloisGroup_toAlgEquiv_symm_smul_groupLike, geometricCharacterValuation_smul]
+  simp [Field.absoluteGaloisGroup.smul_groupLike_def]
 
 end MultiplicativeTypeCommHopfAlgCat
 

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.LocalField.Unramified.Torus.Basic
 public import TauCeti.NumberTheory.LocalField.GeometricCharacterValuation
-import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.NumberTheory.LocalField.RingHom.Basic
 
 /-!
