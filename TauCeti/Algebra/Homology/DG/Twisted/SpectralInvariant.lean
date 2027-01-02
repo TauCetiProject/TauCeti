@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.DG.Twisted.Coefficients
 public import TauCeti.Algebra.Homology.DG.Twisted.Invertible
 public import TauCeti.Algebra.Homology.DG.Twisted.Restrict
 public import TauCeti.Algebra.Homology.SpectralInvariant
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # Spectral invariants of action-filtered twisted complexes
@@ -31,7 +32,9 @@ the spectral invariants of Floer homology with DG coefficients.
   whenever `act x < act y`, the generators of action `< a` span a subcomplex, and the classes of
   level `a` are the image of its homology
   (`TauCeti.TwistingCocycle.actionHomologyFiltration_eq_range_homologyMap`). So
-  `ρ(σ) = inf {a | σ ∈ im (H(m|_{act < a}) → H(m))}`.
+  `ρ(σ) = inf {a | σ ∈ im (H(m|_{act < a}) → H(m))}`. Equivalently they are the classes that vanish
+  in the quotient complex of the generators of action `≥ a`
+  (`TauCeti.TwistingCocycle.actionHomologyFiltration_eq_ker_homologyMap`).
 * **Continuation maps.** A continuation cocycle `ν` which raises the action by at most `δ`,
   `ν x y = 0` whenever `actP x + δ < actQ y`, carries the chains of level `a` to chains of level
   `a + δ` (`TauCeti.ContinuationCocycle.map_actionFiltration_generatorSubmodule_le`), so its
@@ -41,11 +44,11 @@ the spectral invariants of Floer homology with DG coefficients.
   (`TauCeti.ContinuationCocycle.spectralInvariant_homologyMap_continuationHom_le`). For `δ = 0`
   it preserves the level of each class
   (`TauCeti.ContinuationCocycle.map_actionHomologyFiltration_le_of_nonincreasing`) and spectral
-  invariants do not increase along it. If `ν` has an inverse that does not raise the action either,
-  its continuation map carries each level onto the same level
-  (`TauCeti.ContinuationCocycle.map_actionHomologyFiltration_eq_of_comp_eq_refl`) and preserves
-  spectral invariants
-  (`TauCeti.ContinuationCocycle.spectralInvariant_homologyMap_continuationHom_eq_of_comp_eq_refl`).
+  invariants do not increase along it. If `ν` has an inverse up to homotopy that does not raise the
+  action either, its continuation map carries each level onto the same level
+  (`TauCeti.ContinuationCocycle.map_actionHomologyFiltration_eq_of_homotopy_refl`) and
+  preserves spectral invariants
+  (`TauCeti.ContinuationCocycle.spectralInvariant_homologyMap_continuationHom_eq_of_homotopy_refl`).
 * **Coefficients.** A morphism of the coefficients preserves the level of each class. If it is a
   quasi-isomorphism and the twisted differential does not raise the action, the isomorphism that it
   induces on homology carries each level onto the same level
@@ -66,7 +69,9 @@ the spectral invariants of Floer homology with DG coefficients.
 Except for sublevel complexes and quasi-isomorphisms of the coefficients, these statements hold for
 any action, whether or not the twisted differential lowers it: they concern the classes represented
 by cycles supported below each level. The differential condition is what identifies these classes
-with the homology of the sublevel subcomplexes.
+with the image of the homology of the sublevel subcomplexes in the homology of the twisted complex.
+That image can be smaller than the homology of the subcomplex, since a class can become a boundary
+at a higher action.
 
 ## Main definitions
 
@@ -242,10 +247,8 @@ between them, `act x ∉ [a, b)` for every generator `x`, agree. -/
 theorem actionHomologyFiltration_eq_of_forall_notMem_Ico {act : P → ℝ} {n : ℤ} {a b : ℝ}
     (hab : a ≤ b) (hact : ∀ x, act x ∉ Set.Ico a b) :
     m.actionHomologyFiltration hM act n a = m.actionHomologyFiltration hM act n b := by
-  refine le_antisymm (m.actionHomologyFiltration_mono hM act n hab) ?_
-  rw [actionHomologyFiltration_def, actionHomologyFiltration_def]
-  refine HomologicalComplex.moduleCatHomologyImage_mono _ n ((actionFiltration_le_iff _ _).2
-    fun x hx ↦ le_actionFiltration _ _ (not_le.1 fun hax ↦ hact x ⟨hax, hx⟩))
+  rw [actionHomologyFiltration_def, actionHomologyFiltration_def,
+    actionFiltration_eq_of_forall_notMem_Ico _ _ hab hact]
 
 /-- **Spectrality.** The spectral invariant of a nonzero class of the twisted complex, for the
 action filtration, is the action of a generator. -/
@@ -295,6 +298,15 @@ theorem actionHomologyFiltration_eq_range_homologyMap (n : ℤ) (a : ℝ) :
   rw [actionHomologyFiltration_def, ← range_ofRestrict_continuationHom_f hm n a]
   exact HomologicalComplex.moduleCatHomologyImage_range_eq_range_homologyMap _
     (m.injective_ofRestrict_continuationHom_f hM _ _ _)
+
+/-- **The action filtration through superlevel quotients.** If the twisted differential does not
+raise the action, the classes of level `a` are those that vanish in the homology of the quotient
+complex of the generators of action `≥ a`. -/
+theorem actionHomologyFiltration_eq_ker_homologyMap (n : ℤ) (a : ℝ) :
+    m.actionHomologyFiltration hM act n a =
+      LinearMap.ker (HomologicalComplex.homologyMap (m.actionShortComplex hm hM a).g n).hom := by
+  rw [actionHomologyFiltration_eq_range_homologyMap hm]
+  exact ((m.actionShortComplex_shortExact hm hM a).homology_exact₂ n).moduleCat_range_eq_ker
 
 end Sublevel
 
@@ -358,27 +370,30 @@ theorem spectralInvariant_homologyMap_continuationHom_le (ν : ContinuationCocyc
   spectralInvariant_homologyMap_le (ν.continuationHom hM)
     (ν.map_actionFiltration_generatorSubmodule_le hM hν n) σ
 
-/-- **A continuation cocycle with a right inverse, neither of which raises the action, carries the
-action filtration onto the action filtration.** If `ν'` followed by `ν` is the Kronecker cocycle,
-the continuation map of `ν` carries the classes of level `a` onto the classes of level `a`. -/
-theorem map_actionHomologyFiltration_eq_of_comp_eq_refl [DecidableEq Q]
-    (ν : ContinuationCocycle mP mQ) (ν' : ContinuationCocycle mQ mP)
-    (hνν' : ν'.comp h ν = refl h.map_one_eq_zero mQ)
+/-- **A continuation cocycle with a right inverse up to homotopy, neither of which raises the
+action, carries the action filtration onto the action filtration.** If `ν'` followed by `ν` is
+joined to the Kronecker cocycle by a parametrized cocycle, the continuation map of `ν` carries the
+classes of level `a` onto the classes of level `a`. The parametrized cocycle itself may raise the
+action. For a strict right inverse, take `TauCeti.ParametrizedCocycle.ofEq`. -/
+theorem map_actionHomologyFiltration_eq_of_homotopy_refl [DecidableEq Q]
+    {ν : ContinuationCocycle mP mQ} {ν' : ContinuationCocycle mQ mP}
+    (η : ParametrizedCocycle (refl h.map_one_eq_zero mQ) (ν'.comp h ν))
     (hν : ∀ x y, actP x < actQ y → ν.ν x y = 0) (hν' : ∀ x y, actQ x < actP y → ν'.ν x y = 0)
     (n : ℤ) (a : ℝ) :
     (mP.actionHomologyFiltration hM actP n a).map
         (HomologicalComplex.homologyMap (ν.continuationHom hM) n).hom =
-      mQ.actionHomologyFiltration hM actQ n a := by
-  refine le_antisymm (ν.map_actionHomologyFiltration_le_of_nonincreasing hM hν n a) fun σ hσ ↦
-    ⟨_, ν'.map_actionHomologyFiltration_le_of_nonincreasing hM hν' n a ⟨σ, hσ, rfl⟩, ?_⟩
-  rw [← ModuleCat.comp_apply, ← HomologicalComplex.homologyMap_comp, ← continuationHom_comp, hνν',
-    continuationHom_refl, HomologicalComplex.homologyMap_id, ModuleCat.id_apply]
+      mQ.actionHomologyFiltration hM actQ n a :=
+  le_antisymm (ν.map_actionHomologyFiltration_le_of_nonincreasing hM hν n a) fun σ hσ ↦
+    ⟨_, ν'.map_actionHomologyFiltration_le_of_nonincreasing hM hν' n a ⟨σ, hσ, rfl⟩,
+      η.homologyMap_continuationHom_apply_apply hM σ⟩
 
-/-- **A continuation cocycle with a left inverse, neither of which raises the action, preserves
-spectral invariants.** Here `ν` followed by `ν'` is the Kronecker cocycle. -/
-theorem spectralInvariant_homologyMap_continuationHom_eq_of_comp_eq_refl [DecidableEq P]
-    (ν : ContinuationCocycle mP mQ) (ν' : ContinuationCocycle mQ mP)
-    (hνν' : ν.comp h ν' = refl h.map_one_eq_zero mP)
+/-- **A continuation cocycle with a left inverse up to homotopy, neither of which raises the action,
+preserves spectral invariants.** Here `ν` followed by `ν'` is joined to the Kronecker cocycle by a
+parametrized cocycle, which may raise the action. For a strict left inverse, take
+`TauCeti.ParametrizedCocycle.ofEq`. -/
+theorem spectralInvariant_homologyMap_continuationHom_eq_of_homotopy_refl
+    [DecidableEq P] {ν : ContinuationCocycle mP mQ} {ν' : ContinuationCocycle mQ mP}
+    (η : ParametrizedCocycle (refl h.map_one_eq_zero mP) (ν.comp h ν'))
     (hν : ∀ x y, actP x < actQ y → ν.ν x y = 0) (hν' : ∀ x y, actQ x < actP y → ν'.ν x y = 0)
     {n : ℤ} (σ : (mP.twistedCochainComplex dM hM).homology n) :
     spectralInvariant (mQ.actionHomologyFiltration hM actQ n)
@@ -387,9 +402,8 @@ theorem spectralInvariant_homologyMap_continuationHom_eq_of_comp_eq_refl [Decida
   refine le_antisymm (spectralInvariant_le_of_imp fun a hσ ↦
     ν.map_actionHomologyFiltration_le_of_nonincreasing hM hν n a ⟨σ, hσ, rfl⟩)
     (spectralInvariant_le_of_imp fun a hσ ↦ ?_)
-  have := ν'.map_actionHomologyFiltration_le_of_nonincreasing hM hν' n a ⟨_, hσ, rfl⟩
-  rwa [← ModuleCat.comp_apply, ← HomologicalComplex.homologyMap_comp, ← continuationHom_comp, hνν',
-    continuationHom_refl, HomologicalComplex.homologyMap_id, ModuleCat.id_apply] at this
+  rw [← η.homologyMap_continuationHom_apply_apply hM σ]
+  exact ν'.map_actionHomologyFiltration_le_of_nonincreasing hM hν' n a ⟨_, hσ, rfl⟩
 
 end ContinuationCocycle
 
@@ -438,19 +452,21 @@ theorem map_actionHomologyFiltration_twistedCochainComplexMap_eq (hf : f.IsQuasi
         (HomologicalComplex.homologyMap (m.twistedCochainComplexMap hM hN f) n).hom =
       m.actionHomologyFiltration hN act n a := by
   classical
-  refine le_antisymm (m.map_actionHomologyFiltration_twistedCochainComplexMap_le hM hN f act n a) ?_
   rw [actionHomologyFiltration_eq_range_homologyMap hm,
-    actionHomologyFiltration_eq_range_homologyMap hm, ← LinearMap.range_comp,
-    ← ModuleCat.hom_comp, ← HomologicalComplex.homologyMap_comp,
-    ContinuationCocycle.continuationHom_twistedCochainComplexMap hM hN,
-    HomologicalComplex.homologyMap_comp, ModuleCat.hom_comp]
+    actionHomologyFiltration_eq_range_homologyMap hm]
   -- The quasi-isomorphism restricts to one between the sublevel complexes.
   have hq := (m.restrict {x | act x < a} (m.mul_eq_zero_of_forall_eq_zero
     (m.m_eq_zero_of_mem_setOf_lt hm))).quasiIso_twistedCochainComplexMap hM hN hf
   have hsurj := (ModuleCat.epi_iff_surjective (HomologicalComplex.homologyMap
     ((m.restrict {x | act x < a} (m.mul_eq_zero_of_forall_eq_zero
       (m.m_eq_zero_of_mem_setOf_lt hm))).twistedCochainComplexMap hM hN f) n)).1 inferInstance
-  exact (LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.2 hsurj)).ge
+  -- The inclusions of the sublevel complexes are natural in the coefficients.
+  have hsq := congrArg ModuleCat.Hom.hom <| congrArg (HomologicalComplex.homologyMap · n) <|
+    ContinuationCocycle.continuationHom_twistedCochainComplexMap hM hN
+      (ContinuationCocycle.ofRestrict m h.map_one_eq_zero {x | act x < a}
+        (m.m_eq_zero_of_mem_setOf_lt hm)) f
+  simp only [HomologicalComplex.homologyMap_comp, ModuleCat.hom_comp] at hsq
+  exact LinearMap.map_range_eq_range_of_comp_eq _ hsurj hsq.symm
 
 /-- **Spectral invariants depend on the coefficients only up to quasi-isomorphism.** If the twisted
 differential does not raise the action, the isomorphism on homology induced by a quasi-isomorphism
