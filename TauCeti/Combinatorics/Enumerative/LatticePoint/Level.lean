@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.MvPowerSeries.LevelSum
 public import TauCeti.RingTheory.PowerSeries.Rational
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.Algebra.BigOperators.Finprod
-import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # Counting vectors by level
@@ -36,8 +35,9 @@ each level. Both statements are instances of results on arbitrary multivariate p
 `TauCeti.RingTheory.MvPowerSeries.LevelSum`.
 
 If instead a nonzero vector of level at most `0` exists such that translation by it preserves `G`,
-then `G(λ)` is rational for a different reason: along each residue class modulo the absolute value
-of this level, the numbers of elements are eventually constant.
+then `G(λ)` is rational for a different reason. If this level is negative, the numbers of elements
+of each level are eventually periodic, with period its absolute value. If it is `0`, then
+`G(λ) = 0`.
 
 If `G` is a finitely generated monoid whose nonzero elements have positive level, then it has
 finitely many elements of each level by `AddSubmonoid.FG.finite_degree_eq`.
@@ -106,6 +106,22 @@ theorem levelCount_def (a : ι → ℤ) (G : Set (ι → ℕ)) (r : ℕ) :
     levelCount a G r = Nat.card {α // α ∈ G ∧ level a α = r} :=
   (rfl)
 
+/-- The level count as the number of elements of a set. -/
+theorem levelCount_eq_ncard (a : ι → ℤ) (G : Set (ι → ℕ)) (r : ℕ) :
+    levelCount a G r = {α | α ∈ G ∧ level a α = r}.ncard := by
+  rw [levelCount_def, ← Nat.card_coe_set_eq, Set.coe_ofPred]
+
+@[simp]
+theorem levelCount_empty (a : ι → ℤ) (r : ℕ) : levelCount a ∅ r = 0 := by
+  simp [levelCount_eq_ncard]
+
+/-- The level counts of disjoint sets with finitely many elements of level `r` add up. -/
+theorem levelCount_union {a : ι → ℤ} {A B : Set (ι → ℕ)} (hAB : Disjoint A B) {r : ℕ}
+    (hA : {α | α ∈ A ∧ level a α = r}.Finite) (hB : {α | α ∈ B ∧ level a α = r}.Finite) :
+    levelCount a (A ∪ B) r = levelCount a A r + levelCount a B r := by
+  simp only [levelCount_eq_ncard, Set.mem_union, or_and_right, Set.ofPred_or]
+  exact Set.ncard_union_eq (hAB.mono (Set.sep_subset _ _) (Set.sep_subset _ _)) hA hB
+
 /-- The level series `∑ᵣ #{α ∈ G | L(α) = r} λʳ` of a set `G` of vectors of natural numbers. As in
 `TauCeti.levelCount`, a level with infinitely many elements contributes `0`. -/
 noncomputable def levelSeries (R : Type*) [Semiring R] (a : ι → ℤ) (G : Set (ι → ℕ)) :
@@ -116,6 +132,19 @@ noncomputable def levelSeries (R : Type*) [Semiring R] (a : ι → ℤ) (G : Set
 theorem coeff_levelSeries (R : Type*) [Semiring R] (a : ι → ℤ) (G : Set (ι → ℕ)) (r : ℕ) :
     PowerSeries.coeff r (levelSeries R a G) = levelCount a G r :=
   PowerSeries.coeff_mk _ _
+
+@[simp]
+theorem levelSeries_empty (R : Type*) [Semiring R] (a : ι → ℤ) : levelSeries R a ∅ = 0 := by
+  ext r
+  simp
+
+/-- The level series of disjoint sets with finite level sets add up. -/
+theorem levelSeries_union (R : Type*) [Semiring R] {a : ι → ℤ} {A B : Set (ι → ℕ)}
+    (hAB : Disjoint A B) (hA : ∀ r : ℕ, {α | α ∈ A ∧ level a α = r}.Finite)
+    (hB : ∀ r : ℕ, {α | α ∈ B ∧ level a α = r}.Finite) :
+    levelSeries R a (A ∪ B) = levelSeries R a A + levelSeries R a B := by
+  ext r
+  simp [levelCount_union hAB (hA r) (hB r)]
 
 /-- The level series is defined over `ℕ`, and so is compatible with change of coefficients. -/
 @[simp]
@@ -146,51 +175,34 @@ empty or infinite, so `G` has level series `0`. -/
 theorem levelSeries_eq_zero_of_add_mem (R : Type*) [Semiring R] (hα0 : α ≠ 0) (hα : level a α = 0)
     (hadd : ∀ γ ∈ G, α + γ ∈ G) : levelSeries R a G = 0 := by
   ext r
-  rw [coeff_levelSeries, map_zero, levelCount_def]
-  rcases isEmpty_or_nonempty {γ // γ ∈ G ∧ level a γ = r} with h | ⟨γ, hγ, hγr⟩
-  · simp
-  have hmem (k : ℕ) : k • α + γ ∈ G ∧ level a (k • α + γ) = r := by
-    have h : Set.MapsTo (α + ·) G G := hadd
-    exact ⟨by simpa only [add_left_iterate] using h.iterate k hγ,
-      by rw [map_add, map_nsmul, hα, smul_zero, zero_add, hγr]⟩
-  have : Infinite {γ // γ ∈ G ∧ level a γ = r} :=
-    .of_injective (fun k => ⟨k • α + γ, hmem k⟩) fun k l hkl => by
-      obtain ⟨i, hi⟩ := Function.ne_iff.1 hα0
-      rw [Pi.zero_apply] at hi
-      simpa [hi] using congrFun (congrArg Subtype.val hkl) i
-  simp
+  rw [coeff_levelSeries, map_zero, levelCount_eq_ncard]
+  suffices h : {γ | γ ∈ G ∧ level a γ = r}.ncard = 0 by rw [h, Nat.cast_zero]
+  -- A finite nonempty level set has a maximal element `γ`, but `α + γ` is a larger one.
+  by_contra h
+  obtain ⟨γ, hγ⟩ := (Set.finite_of_ncard_ne_zero h).exists_maximal (Set.nonempty_of_ncard_ne_zero h)
+  exact hγ.not_gt ⟨hadd γ hγ.prop.1, by simp [hα, hγ.prop.2]⟩
+    (lt_add_of_pos_left γ (pos_iff_ne_zero.2 hα0))
 
 /-- If translation by a vector of level `-m ≤ 0` preserves `G`, then the numbers of elements of `G`
-of the levels `s, s + m, s + 2m, …` are eventually constant. -/
-theorem exists_levelCount_add_mul_eq (hadd : ∀ γ ∈ G, α + γ ∈ G) {m : ℕ} (hα : level a α = -m)
-    (s : ℕ) :
-    ∃ N, ∀ k ≥ N, levelCount a G (s + (k + 1) * m) = levelCount a G (s + k * m) := by
-  let T (k : ℕ) : Set (ι → ℕ) := {γ | γ ∈ G ∧ level a γ = (s + k * m : ℕ)}
-  have hT (k : ℕ) : levelCount a G (s + k * m) = (T k).ncard := by
-    rw [levelCount_def, ← Nat.card_coe_set_eq, Set.coe_ofPred]
-  have hsub (k : ℕ) : (α + ·) '' T (k + 1) ⊆ T k := by
-    rintro _ ⟨γ, ⟨hγ, hγr⟩, rfl⟩
-    exact ⟨hadd γ hγ, by rw [map_add, hα, hγr]; push_cast; ring⟩
-  have hinj : (α + · : (ι → ℕ) → ι → ℕ).Injective := add_right_injective α
-  simp only [hT]
-  by_cases h : ∃ k₀, (T k₀).Finite
-  · -- From the first finite level on, the numbers decrease.
-    obtain ⟨k₀, hk₀⟩ := h
-    have hfin (j : ℕ) : (T (k₀ + j)).Finite := by
-      induction j with
-      | zero => exact hk₀
-      | succ j ih => exact (ih.subset (hsub _)).of_finite_image hinj.injOn
-    have hanti : Antitone fun j => (T (k₀ + j)).ncard := antitone_nat_of_succ_le fun j => by
-      rw [← Set.ncard_image_of_injective _ hinj]
-      exact Set.ncard_le_ncard (hsub _) (hfin j)
-    obtain ⟨n, hn⟩ := WellFoundedLT.antitone_chain_condition hanti
-    refine ⟨k₀ + n, fun k hk => ?_⟩
-    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hk
-    have h₁ := hn (n + j) (by lia)
-    have h₂ := hn (n + j + 1) (by lia)
-    simpa [add_assoc] using h₂.symm.trans h₁
-  · push Not at h
-    exact ⟨0, fun k _ => by rw [(h k).ncard, (h (k + 1)).ncard]⟩
+of each level are eventually periodic with period `m`. -/
+theorem exists_levelCount_add_eq (hadd : ∀ γ ∈ G, α + γ ∈ G) {m : ℕ} (hα : level a α = -m) :
+    ∃ N, ∀ r ≥ N, levelCount a G (r + m) = levelCount a G r := by
+  obtain rfl | hm := m.eq_zero_or_pos
+  · simp
+  -- Along a residue class modulo `m`, translation by `α` embeds each level set into the previous
+  -- one, so the cardinalities in `ℕ∞` decrease.
+  have hN (s : ℕ) := WellFoundedLT.antitone_chain_condition
+    (f := fun k : ℕ => {γ | γ ∈ G ∧ level a γ = (s + k * m : ℕ)}.encard) <|
+    antitone_nat_of_succ_le fun k => Set.encard_le_encard_of_injOn (f := (α + ·))
+      (fun γ ⟨hγ, hγr⟩ => ⟨hadd γ hγ, by rw [map_add, hα, hγr]; push_cast; ring⟩)
+      (add_right_injective α).injOn
+  choose N hN using hN
+  refine ⟨(range m).sup N * m, fun r hr => ?_⟩
+  have hk : N (r % m) ≤ r / m :=
+    (le_sup (mem_range.2 (r.mod_lt hm))).trans ((Nat.le_div_iff_mul_le hm).2 hr)
+  have h := (hN (r % m) (r / m + 1) (by lia)).symm.trans (hN (r % m) (r / m) hk)
+  rw [levelCount_eq_ncard, levelCount_eq_ncard]
+  simpa [Set.ncard_def, add_mul, ← add_assoc, Nat.mod_add_div'] using congrArg ENat.toNat h
 
 /-- If translation by a nonzero vector of level at most `0` preserves `G`, then the level series of
 `G` is rational, where levels with infinitely many elements count as `0`. -/
@@ -199,22 +211,8 @@ theorem isRational_levelSeries_of_add_mem (R : Type*) [CommRing R] (hα0 : α �
   obtain ⟨m, hm⟩ := Int.exists_eq_neg_ofNat hα
   obtain rfl | hm0 := m.eq_zero_or_pos
   · simp [levelSeries_eq_zero_of_add_mem R hα0 (by simpa using hm) hadd]
-  choose N hN using exists_levelCount_add_mul_eq hadd hm
-  let B := (range m).sup N
-  obtain ⟨P, -, hP⟩ := PowerSeries.exists_degree_lt_coe_eq (d₀ := (B + 1) * m)
-    (levelSeries R a G * (1 - PowerSeries.X ^ m)) fun r hr => by
-      have hmr : m ≤ r := (Nat.le_mul_of_pos_left m B.succ_pos).trans hr
-      have hk : B + 1 ≤ r / m := (Nat.le_div_iff_mul_le hm0).2 hr
-      have hr' : r = r % m + (r / m - 1 + 1) * m := by
-        rw [Nat.sub_add_cancel (by lia), mul_comm, Nat.mod_add_div]
-      have hrm : r - m = r % m + (r / m - 1) * m := by
-        rw [Nat.sub_eq_iff_eq_add hmr]
-        linarith
-      have := hN (r % m) (r / m - 1) ((le_sup (mem_range.2 (r.mod_lt hm0))).trans (by lia))
-      rw [← hr', ← hrm] at this
-      rw [mul_sub, mul_one, map_sub, PowerSeries.coeff_mul_X_pow', ite_eq_left hmr]
-      simp [this]
-  exact PowerSeries.isRational_def.2 ⟨P, 1 - X ^ m, by simp [coeff_X_pow, hm0.ne], by simp [hP]⟩
+  obtain ⟨N, hN⟩ := exists_levelCount_add_eq hadd hm
+  exact PowerSeries.isRational_of_coeff_add_eq (N := N) hm0 fun r hr => by simp [hN r hr]
 
 end Translation
 
@@ -228,8 +226,8 @@ theorem levelSum_genFun (R : Type*) [Semiring R] {ι : Type*} [Fintype ι] (a : 
     (G : Set (ι → ℕ)) (r : ℕ) :
     (MvPowerSeries.genFun R G).levelSum (Finsupp.weight a) r = levelCount a G r := by
   classical
-  rw [MvPowerSeries.levelSum_def, ← finsum_comp_equiv Finsupp.equivFunOnFinite.symm, levelCount_def,
-    ← Set.coe_ofPred, Nat.card_coe_set_eq, ← nsmul_one (A := R), ← Set.finsum_mem_const]
+  rw [MvPowerSeries.levelSum_def, ← finsum_comp_equiv Finsupp.equivFunOnFinite.symm,
+    levelCount_eq_ncard, ← nsmul_one (A := R), ← Set.finsum_mem_const]
   exact finsum_congr fun α => by
     by_cases hα : α ∈ G <;> simp [MvPowerSeries.coeff_genFun, weight_eq_level, finsum_eq_if, hα]
 
@@ -247,8 +245,8 @@ theorem finite_setOf_level_le_of_genFun_mul_prod_eq_coe [Nontrivial R] {ι κ : 
   classical
   have hfin := MvPowerSeries.hasFiniteSublevels_def.1
     ((MvPowerSeries.hasFiniteSublevels_mul_prod_one_sub_monomial_iff
-      (L := Finsupp.weight a) (by simpa [weight_eq_level] using hβ)).1
-      (h ▸ MvPowerSeries.hasFiniteSublevels_coe P)) r
+      (L := Finsupp.weight a) (by simpa [weight_eq_level] using hβ) 1).1
+      (h ▸ P.hasFiniteSublevels_coe)) r
   refine (hfin.image Finsupp.equivFunOnFinite).subset fun α hα =>
     ⟨Finsupp.equivFunOnFinite.symm α, ?_, Equiv.apply_symm_apply _ _⟩
   simpa [MvPowerSeries.coeff_genFun, weight_eq_level] using hα

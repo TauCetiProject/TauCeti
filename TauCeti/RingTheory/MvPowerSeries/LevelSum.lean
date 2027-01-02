@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Basic
+public import TauCeti.RingTheory.NovikovSeries.Functoriality
+public import TauCeti.RingTheory.NovikovSeries.MvPowerSeries
 import TauCeti.Algebra.BigOperators.FinsumAntidiagonal
-import TauCeti.Algebra.Group.Submonoid.PositiveDegree
-import TauCeti.Data.Set.Finite
-import TauCeti.RingTheory.MvPowerSeries.Inverse
 import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
@@ -19,9 +18,13 @@ An additive map `L : (σ →₀ ℕ) →+ ℤ` grades the exponents of a power s
 `σ` by their *level* `L d`. This file studies the sums of the coefficients of `F` over the exponents
 of each level. If `F` has finitely many exponents below each level, these sums are the coefficients
 of the Laurent series obtained from `F` by the specialization `x^d ↦ λ^(L d)`. The levels of the
-variables may be zero or negative, so this is not a substitution into arbitrary power series. For
-real-valued weights, the same finiteness condition defines the Novikov series
-`TauCeti.NovikovSeries`; here it is a condition on a given multivariate power series.
+variables may be zero or negative, so this is not a substitution into arbitrary power series.
+
+The power series with finitely many exponents below each level are the Novikov series
+`TauCeti.NovikovSeries` for the period map `L`, and the specialization is the pushforward of Novikov
+series along `L`, which is a ring homomorphism. The behaviour of the finiteness condition and of the
+level sums under sums and products is deduced from this. The level sums are also defined without the
+finiteness condition, as they are needed for generating functions of arbitrary sets.
 
 Multiplying `F` by `1 - x^β` multiplies this Laurent series by `1 - λ^(L β)`. For `L β > 0` the
 finiteness condition holds for `F (1 - x^β)` exactly when it holds for `F`. Hence if
@@ -39,9 +42,13 @@ stated for the part in degrees `r ≥ 0` of the specialization, which is a power
 ## Main results
 
 * `MvPowerSeries.HasFiniteSublevels.mul`: the finiteness condition is preserved by products.
-* `MvPowerSeries.levelSum_mul_monomial`: multiplication by `x^β` shifts the level sums by `L β`.
+* `MvPowerSeries.hasFiniteSublevels_iff_mem_rangeS`,
+  `TauCeti.NovikovSeries.levelSum_toMvPowerSeries`: the comparison with Novikov series and their
+  pushforward along `L`.
+* `MvPowerSeries.levelSum_mul`: the level sums of a product are the convolution of the level sums.
+* `MvPowerSeries.levelSum_mul_monomial_one`: multiplication by `x^β` shifts the level sums by `L β`.
 * `MvPowerSeries.hasFiniteSublevels_mul_prod_one_sub_monomial_iff`: multiplication by factors
-  `1 - x^β` with `L β > 0` does not affect the finiteness condition.
+  `1 - c x^β` with `L β > 0` does not affect the finiteness condition.
 * `MvPowerSeries.exists_mk_levelSum_mul_prod_eq_coe`: if `F ∏ₖ (1 - x^(βₖ))` is a polynomial, then
   the series of the level sums of `F` in degrees `r ≥ 0` multiplied by `∏ₖ (1 - λ^(L βₖ))` is a
   polynomial, where a factor with `L βₖ ≤ 0` is understood to be `0`.
@@ -61,7 +68,7 @@ stated for the part in degrees `r ≥ 0` of the specialization, which is a power
 
 public section
 
-open Finset Function Polynomial
+open Finset Polynomial TauCeti
 
 namespace MvPowerSeries
 
@@ -88,12 +95,30 @@ theorem hasFiniteSublevels_def :
     F.HasFiniteSublevels L ↔ ∀ r : ℤ, {d | coeff d F ≠ 0 ∧ L d ≤ r}.Finite :=
   Iff.rfl
 
-/-- The sums defining the level sums are finite under the finiteness condition. -/
-theorem HasFiniteSublevels.hasFiniteSupport (hF : F.HasFiniteSublevels L) (r : ℤ) :
-    (fun d => if L d = r then coeff d F else 0).HasFiniteSupport :=
-  (hF r).subset fun d hd => by
-    simp only [mem_support, ne_eq, ite_eq_right_iff, not_forall] at hd
-    exact ⟨hd.2, hd.1.le⟩
+/-- The finiteness condition is the one of the Novikov series for the period map `L`. -/
+theorem hasFiniteSublevels_iff_mem_rangeS :
+    F.HasFiniteSublevels L ↔ F ∈ (NovikovSeries.toMvPowerSeries :
+      NovikovSeries R (σ →₀ ℕ) ((Int.castAddHom ℝ).comp L) →+* MvPowerSeries σ R).rangeS := by
+  rw [hasFiniteSublevels_def, NovikovSeries.mem_rangeS_toMvPowerSeries_iff]
+  refine ⟨fun h C => (h ⌈C⌉).subset fun d hd => ⟨hd.1, ?_⟩,
+    fun h r => (h (r + 1)).subset fun d hd => ⟨hd.1, ?_⟩⟩
+  · exact (Int.lt_ceil.2 (by simpa using hd.2)).le
+  · simpa using Int.cast_lt (R := ℝ).2 (Int.lt_add_one_of_le hd.2)
+
+@[simp]
+theorem _root_.TauCeti.NovikovSeries.hasFiniteSublevels_toMvPowerSeries
+    (a : NovikovSeries R (σ →₀ ℕ) ((Int.castAddHom ℝ).comp L)) :
+    a.toMvPowerSeries.HasFiniteSublevels L :=
+  hasFiniteSublevels_iff_mem_rangeS.2 ⟨a, rfl⟩
+
+/-- The level sums of a Novikov series for the period map `L` are the coefficients of its
+pushforward along `L`, which is a Novikov series on `ℤ`. -/
+theorem _root_.TauCeti.NovikovSeries.levelSum_toMvPowerSeries
+    (a : NovikovSeries R (σ →₀ ℕ) ((Int.castAddHom ℝ).comp L)) (r : ℤ) :
+    a.toMvPowerSeries.levelSum L r = (NovikovSeries.mapRingHom (RingHom.id R) L
+      (N' := Int.castAddHom ℝ) ⟨1, one_pos, fun _ => (one_mul _).symm⟩ a).coeff r := by
+  rw [NovikovSeries.mapRingHom_apply, NovikovSeries.coeff_map, levelSum_def]
+  exact finsum_congr fun d => by simp [finsum_eq_if]
 
 @[simp]
 theorem levelSum_zero (r : ℤ) : (0 : MvPowerSeries σ R).levelSum L r = 0 := by
@@ -102,43 +127,92 @@ theorem levelSum_zero (r : ℤ) : (0 : MvPowerSeries σ R).levelSum L r = 0 := b
 @[simp]
 theorem levelSum_monomial (d : σ →₀ ℕ) (c : R) (r : ℤ) :
     (monomial d c).levelSum L r = if L d = r then c else 0 := by
-  classical
-  rw [levelSum_def, finsum_eq_single _ d fun e he => by simp [coeff_monomial, he]]
-  simp
+  rw [← NovikovSeries.toMvPowerSeries_single, NovikovSeries.levelSum_toMvPowerSeries]
+  simp [NovikovSeries.coeff_single, Pi.single_apply, eq_comm]
+
+@[simp]
+theorem hasFiniteSublevels_monomial (d : σ →₀ ℕ) (c : R) : (monomial d c).HasFiniteSublevels L :=
+  hasFiniteSublevels_iff_mem_rangeS.2 ⟨.single d c, NovikovSeries.toMvPowerSeries_single d c⟩
+
+@[simp]
+theorem hasFiniteSublevels_C (c : R) : (C c : MvPowerSeries σ R).HasFiniteSublevels L :=
+  hasFiniteSublevels_monomial 0 c
+
+@[simp]
+theorem levelSum_C (c : R) (r : ℤ) :
+    (C c : MvPowerSeries σ R).levelSum L r = if r = 0 then c else 0 := by
+  simpa [eq_comm] using levelSum_monomial (L := L) 0 c r
+
+@[simp]
+theorem hasFiniteSublevels_zero : (0 : MvPowerSeries σ R).HasFiniteSublevels L := by
+  simpa using hasFiniteSublevels_C (σ := σ) (L := L) (0 : R)
+
+@[simp]
+theorem hasFiniteSublevels_one : (1 : MvPowerSeries σ R).HasFiniteSublevels L := by
+  simpa using hasFiniteSublevels_C (σ := σ) (L := L) (1 : R)
+
+@[simp]
+theorem levelSum_one (r : ℤ) :
+    (1 : MvPowerSeries σ R).levelSum L r = if r = 0 then 1 else 0 := by
+  simpa using levelSum_C (σ := σ) (L := L) (1 : R) r
 
 theorem HasFiniteSublevels.add (hF : F.HasFiniteSublevels L) (hG : G.HasFiniteSublevels L) :
-    (F + G).HasFiniteSublevels L := fun r =>
-  ((hF r).union (hG r)).subset fun d ⟨hd, hdr⟩ => by
-    by_contra h
-    simp only [Set.mem_union, Set.mem_ofPred_eq, hdr, and_true, not_or, not_not] at h
-    exact hd (by rw [map_add, h.1, h.2, add_zero])
+    (F + G).HasFiniteSublevels L := by
+  rw [hasFiniteSublevels_iff_mem_rangeS] at hF hG ⊢
+  exact add_mem hF hG
 
 theorem levelSum_add (hF : F.HasFiniteSublevels L) (hG : G.HasFiniteSublevels L) (r : ℤ) :
     (F + G).levelSum L r = F.levelSum L r + G.levelSum L r := by
-  simp only [levelSum_def, ← finsum_add_distrib (hF.hasFiniteSupport r) (hG.hasFiniteSupport r)]
-  exact finsum_congr fun d => by split_ifs <;> simp
+  obtain ⟨a, rfl⟩ := hasFiniteSublevels_iff_mem_rangeS.1 hF
+  obtain ⟨b, rfl⟩ := hasFiniteSublevels_iff_mem_rangeS.1 hG
+  rw [← map_add, NovikovSeries.levelSum_toMvPowerSeries, map_add]
+  simp only [NovikovSeries.levelSum_toMvPowerSeries, NovikovSeries.coeff_add]
 
 /-- The finiteness condition is preserved by products. -/
 theorem HasFiniteSublevels.mul (hF : F.HasFiniteSublevels L) (hG : G.HasFiniteSublevels L) :
     (F * G).HasFiniteSublevels L := by
-  classical
-  intro r
-  refine ((Set.Finite.setOf_and_add_lt (fun C => (hF C).subset fun d hd => ⟨hd.1, hd.2.le⟩)
-    (fun C => (hG C).subset fun d hd => ⟨hd.1, hd.2.le⟩) (r + 1)).image
-      fun z => z.1 + z.2).subset fun d ⟨hd, hdr⟩ => ?_
-  rw [coeff_mul] at hd
-  obtain ⟨z, hz, hne⟩ := exists_ne_zero_of_sum_ne_zero hd
-  obtain rfl := mem_antidiagonal.1 hz
-  rw [map_add] at hdr
-  exact ⟨z, ⟨⟨left_ne_zero_of_mul hne, right_ne_zero_of_mul hne⟩, by lia⟩, rfl⟩
+  rw [hasFiniteSublevels_iff_mem_rangeS] at hF hG ⊢
+  exact mul_mem hF hG
 
-@[simp]
-theorem hasFiniteSublevels_monomial (d : σ →₀ ℕ) (c : R) : (monomial d c).HasFiniteSublevels L :=
-  fun _ => (Set.finite_singleton d).subset fun _ he => eq_of_coeff_monomial_ne_zero he.1
+/-- The level sums of a product are the convolution of the level sums of the factors. Finitely many
+levels `s` contribute. -/
+theorem levelSum_mul (hF : F.HasFiniteSublevels L) (hG : G.HasFiniteSublevels L) (r : ℤ) :
+    (F * G).levelSum L r = ∑ᶠ s, F.levelSum L s * G.levelSum L (r - s) := by
+  obtain ⟨a, rfl⟩ := hasFiniteSublevels_iff_mem_rangeS.1 hF
+  obtain ⟨b, rfl⟩ := hasFiniteSublevels_iff_mem_rangeS.1 hG
+  rw [← map_mul, NovikovSeries.levelSum_toMvPowerSeries, map_mul, NovikovSeries.coeff_mul_eq_finsum]
+  simp only [NovikovSeries.levelSum_toMvPowerSeries, neg_add_eq_sub]
 
-/-- Multiplication by `x^β` shifts the level sums by the level of `β`. -/
+/-- Multiplication by `c x^β` on the right shifts the level sums by the level of `β` and multiplies
+them by `c` on the right. For `c = 1` the finiteness condition is not needed
+(`MvPowerSeries.levelSum_mul_monomial_one`). -/
+theorem levelSum_mul_monomial (hF : F.HasFiniteSublevels L) (β : σ →₀ ℕ) (c : R) (r : ℤ) :
+    (F * monomial β c).levelSum L r = F.levelSum L (r - L β) * c := by
+  rw [levelSum_mul hF (hasFiniteSublevels_monomial β c), finsum_eq_single _ (r - L β)]
+  · simp
+  · exact fun s hs => by simp [show L β ≠ r - s by lia]
+
+/-- Multiplication by `c x^β` on the left shifts the level sums by the level of `β` and multiplies
+them by `c` on the left. For `c = 1` the finiteness condition is not needed
+(`MvPowerSeries.levelSum_monomial_one_mul`). -/
+theorem levelSum_monomial_mul (hF : F.HasFiniteSublevels L) (β : σ →₀ ℕ) (c : R) (r : ℤ) :
+    (monomial β c * F).levelSum L r = c * F.levelSum L (r - L β) := by
+  rw [levelSum_mul (hasFiniteSublevels_monomial β c) hF, finsum_eq_single _ (L β)]
+  · simp
+  · exact fun s hs => by simp [hs.symm]
+
+theorem HasFiniteSublevels.smul (hF : F.HasFiniteSublevels L) (c : R) :
+    (c • F).HasFiniteSublevels L :=
+  smul_eq_C_mul F c ▸ (hasFiniteSublevels_monomial 0 c).mul hF
+
+theorem levelSum_smul (hF : F.HasFiniteSublevels L) (c : R) (r : ℤ) :
+    (c • F).levelSum L r = c * F.levelSum L r := by
+  rw [smul_eq_C_mul, ← monomial_zero_eq_C_apply, levelSum_monomial_mul hF, map_zero, sub_zero]
+
+/-- Multiplication by `x^β` on the right shifts the level sums by the level of `β`. No finiteness is
+needed. -/
 @[simp]
-theorem levelSum_mul_monomial (F : MvPowerSeries σ R) (β : σ →₀ ℕ) (r : ℤ) :
+theorem levelSum_mul_monomial_one (F : MvPowerSeries σ R) (β : σ →₀ ℕ) (r : ℤ) :
     (F * monomial β 1).levelSum L r = F.levelSum L (r - L β) := by
   classical
   rw [levelSum_def, levelSum_def,
@@ -149,11 +223,18 @@ theorem levelSum_mul_monomial (F : MvPowerSeries σ R) (β : σ →₀ ℕ) (r :
     simp [coeff_mul_monomial, eq_sub_iff_add_eq']
   · simp [coeff_mul_monomial, hβ]
 
+/-- Multiplication by `x^β` on the left shifts the level sums by the level of `β`. No finiteness is
+needed. -/
+@[simp]
+theorem levelSum_monomial_one_mul (F : MvPowerSeries σ R) (β : σ →₀ ℕ) (r : ℤ) :
+    (monomial β 1 * F).levelSum L r = F.levelSum L (r - L β) := by
+  rw [← ((commute_monomial F).2 fun _ => Commute.one_right _).eq, levelSum_mul_monomial_one]
+
 end Semiring
 
 /-- A polynomial has only finitely many exponents. -/
 @[simp]
-theorem hasFiniteSublevels_coe [CommSemiring R] (P : MvPolynomial σ R) :
+theorem _root_.MvPolynomial.hasFiniteSublevels_coe [CommSemiring R] (P : MvPolynomial σ R) :
     (P : MvPowerSeries σ R).HasFiniteSublevels L := fun _ =>
   P.support.finite_toSet.subset fun d hd => by
     simpa [MvPolynomial.coeff_coe, MvPolynomial.mem_support_iff] using hd.1
@@ -180,32 +261,17 @@ theorem levelSum_sub (hF : F.HasFiniteSublevels L) (hG : G.HasFiniteSublevels L)
     (F - G).levelSum L r = F.levelSum L r - G.levelSum L r := by
   rw [sub_eq_add_neg, levelSum_add hF (hasFiniteSublevels_neg.2 hG), levelSum_neg, sub_eq_add_neg]
 
-/-- Multiplication by `1 - x^β`, for `β` of positive level, does not affect whether a power series
-has finitely many exponents below each level. -/
-theorem hasFiniteSublevels_mul_one_sub_monomial_iff {β : σ →₀ ℕ} (hβ : 0 < L β) :
-    (F * (1 - monomial β 1)).HasFiniteSublevels L ↔ F.HasFiniteSublevels L := by
-  classical
-  refine ⟨fun h => ?_, fun h => by simpa [mul_sub] using h.sub (h.mul (by simp))⟩
-  have hβ0 : β ≠ 0 := by
-    rintro rfl
-    simp at hβ
-  -- The inverse `g` of `1 - x^β` is the sum of the monomials `x^(k β)`.
-  let g : MvPowerSeries σ R := fun u => if u ∈ AddSubmonoid.multiples β then 1 else 0
-  have hg (u) : coeff u g = if u ∈ AddSubmonoid.multiples β then 1 else 0 := coeff_apply _ _
-  have hpos : ∀ u ∈ AddSubmonoid.multiples β, u ≠ 0 → 0 < L u := by
-    rintro _ ⟨k, rfl⟩ hk
-    have hk0 : k ≠ 0 := by
-      rintro rfl
-      simp at hk
-    simpa using nsmul_pos hβ hk0
-  have hgL : g.HasFiniteSublevels L := fun r =>
-    ((AddSubmonoid.multiples_fg β).finite_degree_le L hpos r.toNat).subset fun u ⟨hu, hur⟩ =>
-      ⟨by_contra fun h => hu (by rw [hg, ite_eq_right h]), hur.trans r.self_le_toNat⟩
-  have hF : F * (1 - monomial β 1) * g = F := by
-    have hcomm : Commute g (1 - monomial β 1) :=
-      (Commute.one_right g).sub_right ((commute_monomial g).2 fun _ => Commute.one_right _)
-    rw [mul_assoc, ← hcomm.eq, (mul_one_sub_monomial_eq_one_iff hβ0).2 hg, mul_one]
-  exact hF ▸ h.mul hgL
+/-- Multiplication by `1 - c x^β`, for `β` of positive level, does not affect whether a power series
+has finitely many exponents below each level, because `1 - c x^β` is a unit in the ring of Novikov
+series. -/
+theorem hasFiniteSublevels_mul_one_sub_monomial_iff {β : σ →₀ ℕ} (hβ : 0 < L β) (c : R) :
+    (F * (1 - monomial β c)).HasFiniteSublevels L ↔ F.HasFiniteSublevels L := by
+  obtain ⟨u, hu⟩ := NovikovSeries.isUnit_one_sub_single (R := R)
+    (N := (Int.castAddHom ℝ).comp L) (g := β) (by simpa using hβ) c
+  have huF : 1 - monomial β c = u.val.toMvPowerSeries := by simp [hu]
+  rw [huF]
+  refine ⟨fun h => ?_, fun h => h.mul (by simp)⟩
+  simpa [mul_assoc, ← map_mul] using h.mul u⁻¹.val.hasFiniteSublevels_toMvPowerSeries
 
 /-- Let `F` have finitely many exponents below each level. Multiplication by `1 - x^β`, for `β` of
 level at least `0`, multiplies the series of the level sums in degrees `r ≥ 0` by `1 - λ^(L β)`, up
@@ -218,14 +284,15 @@ theorem HasFiniteSublevels.exists_mk_levelSum_mul_one_sub_X_pow_eq_add_coe
         (Q : PowerSeries R) := by
   have hsub (r : ℤ) :
       (F * (1 - monomial β 1)).levelSum L r = F.levelSum L r - F.levelSum L (r - L β) := by
-    rw [mul_sub, mul_one, levelSum_sub hF (hF.mul (by simp)), levelSum_mul_monomial]
+    rw [mul_sub, mul_one, levelSum_sub hF (hF.mul (by simp)), levelSum_mul_monomial_one]
   obtain ⟨Q, -, hQ⟩ := PowerSeries.exists_degree_lt_coe_eq (d₀ := (L β).toNat)
     ((PowerSeries.mk fun r : ℕ => F.levelSum L r) * (1 - PowerSeries.X ^ (L β).toNat) -
       PowerSeries.mk fun r : ℕ => (F * (1 - monomial β 1)).levelSum L r)
     fun r hr => by
-      have hrβ : ((r - (L β).toNat : ℕ) : ℤ) = r - L β := by lia
-      rw [mul_sub, mul_one, map_sub, map_sub, PowerSeries.coeff_mul_X_pow', ite_eq_left hr]
-      simp only [PowerSeries.coeff_mk, hsub, hrβ, sub_self]
+      obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hr
+      have hn : ((n + (L β).toNat : ℕ) : ℤ) - L β = n := by lia
+      rw [mul_sub, mul_one, map_sub, map_sub, PowerSeries.coeff_mul_X_pow]
+      simp only [PowerSeries.coeff_mk, hsub, hn, sub_self]
   exact ⟨Q, by rw [hQ, add_sub_cancel]⟩
 
 end Ring
@@ -234,11 +301,11 @@ section CommRing
 
 variable [CommRing R] {F : MvPowerSeries σ R}
 
-/-- Multiplication by finitely many factors `1 - x^(βₖ)`, for `βₖ` of positive level, does not
+/-- Multiplication by finitely many factors `1 - cₖ x^(βₖ)`, for `βₖ` of positive level, does not
 affect whether a power series has finitely many exponents below each level. -/
 theorem hasFiniteSublevels_mul_prod_one_sub_monomial_iff {κ : Type*} {C : Finset κ}
-    {β : κ → σ →₀ ℕ} (hβ : ∀ k ∈ C, 0 < L (β k)) :
-    (F * ∏ k ∈ C, (1 - monomial (β k) 1)).HasFiniteSublevels L ↔ F.HasFiniteSublevels L := by
+    {β : κ → σ →₀ ℕ} (hβ : ∀ k ∈ C, 0 < L (β k)) (c : κ → R) :
+    (F * ∏ k ∈ C, (1 - monomial (β k) (c k))).HasFiniteSublevels L ↔ F.HasFiniteSublevels L := by
   classical
   induction C using Finset.induction_on generalizing F with
   | empty => simp
@@ -277,7 +344,7 @@ theorem exists_mk_levelSum_mul_prod_eq_coe (L : (σ →₀ ℕ) →+ ℤ) {κ : 
     exact ⟨Q, by rw [prod_empty, Polynomial.coe_one, mul_one, hQ]⟩
   | insert k C hk ih =>
     have hF : F.HasFiniteSublevels L :=
-      (hasFiniteSublevels_mul_prod_one_sub_monomial_iff hβ).1 (h ▸ hasFiniteSublevels_coe P)
+      (hasFiniteSublevels_mul_prod_one_sub_monomial_iff hβ 1).1 (h ▸ P.hasFiniteSublevels_coe)
     rw [forall_mem_insert] at hβ
     rw [prod_insert hk, ← mul_assoc] at h
     obtain ⟨Q, hQ⟩ := ih h hβ.2

@@ -60,6 +60,8 @@ The arrangement of the instances follows Mathlib's `HahnSeries` in
 * `TauCeti.NovikovSeries.coeff_convolution_eq_sum`, `TauCeti.NovikovSeries.coeff_mul_eq_sum`:
   computing a coefficient of a convolution or a product over any finite set of pairs containing
   the pairs of support exponents.
+* `TauCeti.NovikovSeries.coeff_mul_eq_finsum`: over an additive group, a coefficient of a product
+  as a sum over the exponents of the first factor.
 * `TauCeti.NovikovSeries.convolution_add_left`, `TauCeti.NovikovSeries.convolution_add_right`: the
   convolution is biadditive.
 * `TauCeti.NovikovSeries.convolution_assoc`: convolution is associative along biadditive
@@ -623,6 +625,19 @@ theorem coeff_single_mul [NonUnitalNonAssocSemiring R] (g : H) (r : R)
 theorem coeff_mul_single [NonUnitalNonAssocSemiring R] (a : NovikovSeries R H N) (g : H) (r : R)
     (h : H) : (a * single g r).coeff h = a.coeff (h - g) * r := by
   rw [← coeff_mul_single_add, sub_add_cancel]
+
+/-- The coefficient of `a * b` at `h` is the sum of `a.coeff u * b.coeff (-u + h)` over the
+exponents `u`, of which finitely many contribute. -/
+theorem coeff_mul_eq_finsum [NonUnitalNonAssocSemiring R] (a b : NovikovSeries R H N) (h : H) :
+    (a * b).coeff h = ∑ᶠ u, a.coeff u * b.coeff (-u + h) := by
+  have hinj : Function.Injective fun u : H => (u, -u + h) := fun _ _ huv => congrArg Prod.fst huv
+  have hfin := (finite_setOf_add_eq a b h).preimage hinj.injOn
+  rw [finsum_eq_sum_of_support_subset (s := hfin.toFinset) _ fun u hu => by
+    simpa using And.intro (left_ne_zero_of_mul hu) (right_ne_zero_of_mul hu)]
+  refine coeff_mul_eq_sum_of_injOn (f := fun u => (u, -u + h))
+    (fun u _ => add_neg_cancel_left u h) (fun u v huv hu hv => ⟨u, ?_, ?_⟩) hinj.injOn
+  · simp [← huv, hu, hv]
+  · simp [← huv]
 
 /-- The monomial `u e^g` with unit coefficient `u`, as a unit with inverse `u⁻¹ e^(-g)`. -/
 def unitsSingle [Semiring R] (g : H) (u : Rˣ) : (NovikovSeries R H N)ˣ where
