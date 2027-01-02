@@ -131,18 +131,9 @@ variable (p) in
 theorem eventually_mFourierCoeff_dyadicLowPassLp_eq (hψ : IsDyadicPartition ψ) (c : (d → ℤ) → ℂ)
     (n : d → ℤ) :
     ∀ᶠ m in atTop, mFourierCoeff (dyadicLowPassLp hψ.toIsDyadicFamily p m c) n = c n := by
-  obtain ⟨a, b, ha, hab⟩ := hψ.exists_norm_le_and_le_one_add_norm
-  obtain ⟨J, hJ⟩ := pow_unbounded_of_one_lt ((1 + ‖latticePoint n‖) / a) (one_lt_two (α := ℝ))
-  rw [div_lt_iff₀ ha] at hJ
-  filter_upwards [eventually_ge_atTop J] with m hm
-  have hsum : ∑ k ∈ Finset.range m, ψ k (latticePoint n) = 1 := by
-    refine (hasSum_sum_of_ne_finset_zero fun k hk ↦ ?_).unique (hψ.hasSum (latticePoint n))
-    by_contra h0
-    rw [Finset.mem_range, not_lt] at hk
-    have h2 : (2 : ℝ) ^ J * a ≤ 2 ^ k * a := by
-      gcongr
-      exacts [one_le_two, hm.trans hk]
-    exact (hJ.trans_le (h2.trans (hab k _ h0).2)).false
+  obtain ⟨N, hN⟩ := hψ.exists_sum_eq_one ‖latticePoint n‖
+  filter_upwards [eventually_ge_atTop N] with m hm
+  have hsum := hN _ (Finset.range_subset_range.2 hm) _ le_rfl
   rw [mFourierCoeff_dyadicLowPassLp, ← Complex.ofReal_sum, hsum, Complex.ofReal_one, one_mul]
 
 /-! ### The cut-offs of a cutoff function -/

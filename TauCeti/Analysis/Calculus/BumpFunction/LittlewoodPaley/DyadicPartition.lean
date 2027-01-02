@@ -47,6 +47,8 @@ this form.
 * `TauCeti.IsDyadicFamily.sum_of_forall_mem`: sums of neighbouring pieces form a dyadic family.
 * `TauCeti.IsDyadicPartition.exists_isDyadicFamily_mul_eq`: every dyadic partition has enlarged
   cutoffs `Ψⱼ` with `Ψⱼ ψⱼ = ψⱼ`.
+* `TauCeti.IsDyadicPartition.exists_sum_eq_one`: the partial sums of a dyadic partition are
+  eventually `1` on bounded sets.
 * `TauCeti.IsDyadicTelescope`: the partition of a cutoff function, a dyadic partition by
   `TauCeti.IsDyadicTelescope.isDyadicPartition`.
 * `ContDiffBump.isDyadicPartition_inhomogeneousLittlewoodPaley`: the partition of a bump function.
@@ -245,6 +247,19 @@ theorem IsDyadicPartition.exists_isDyadicFamily_mul_eq {ψ : ℕ → E → ℝ}
   · rw [Finset.mem_Ico] at hk
     omega
   · rw [mul_comm, Finset.mul_sum, ← hL]
+
+/-- **The partial sums of a dyadic partition are eventually `1` on bounded sets:** there is `N` such
+that `∑_{j ∈ t} ψⱼ ξ = 1` for every finite set `t ⊇ {0, …, N - 1}` and every `‖ξ‖ ≤ R`. -/
+theorem IsDyadicPartition.exists_sum_eq_one {ψ : ℕ → E → ℝ} (hψ : IsDyadicPartition ψ) (R : ℝ) :
+    ∃ N : ℕ, ∀ t : Finset ℕ, Finset.range N ⊆ t → ∀ ξ : E, ‖ξ‖ ≤ R → ∑ j ∈ t, ψ j ξ = 1 := by
+  obtain ⟨a, b, ha, hab⟩ := hψ.exists_norm_le_and_le_one_add_norm
+  obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt ((1 + R) / a) (one_lt_two (α := ℝ))
+  rw [div_lt_iff₀ ha] at hN
+  refine ⟨N, fun t ht ξ hξ ↦ (hasSum_sum_of_ne_finset_zero fun j hj ↦ ?_).unique (hψ.hasSum ξ)⟩
+  by_contra h
+  have hj : N ≤ j := by simpa using fun h ↦ hj (ht h)
+  have : 2 ^ N * a ≤ 2 ^ j * a := by gcongr; exact one_le_two
+  linarith [(hab j ξ h).2]
 
 section Telescope
 

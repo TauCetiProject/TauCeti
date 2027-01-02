@@ -172,17 +172,6 @@ theorem tendsto_mFourierCoeff_lowPassLp_smul_lowPassLp (hα : α < 0) (hαβ : 0
   simpa only [dyadicLowPassLp_inhomogeneousLittlewoodPaley] using
     tendsto_bonySum φ.isDyadicTelescope_inhomogeneousLittlewoodPaley _ hα hαβ u v n
 
-/-- **Characterization of the product:** `u v = w` exactly when the Fourier coefficients of
-`S_M u · S_M v` converge to those of `w`. -/
-theorem smulL_eq_iff (hα : α < 0) (hαβ : 0 < α + β) {u : BesovSpace φ α p₁ q₁}
-    {v : BesovSpace φ β p₂ q₂} {w : BesovSpace φ α r q₁} :
-    smulL r hα hαβ u v = w ↔
-      ∀ n, Tendsto (fun M ↦ mFourierCoeff (lowPassLp φ p₁ M u.coeff • lowPassLp φ p₂ M v.coeff :
-        Lp ℂ r (volume : Measure (UnitAddTorus d))) n) atTop (𝓝 (w.coeff n)) :=
-  ⟨fun h n ↦ h ▸ tendsto_mFourierCoeff_lowPassLp_smul_lowPassLp hα hαβ u v n,
-    fun h ↦ ext <| funext fun n ↦
-      tendsto_nhds_unique (tendsto_mFourierCoeff_lowPassLp_smul_lowPassLp hα hαβ u v n) (h n)⟩
-
 variable (φ) in
 /-- **The product estimate.** For `α < 0 < α + β` there is `C ≥ 0`, depending only on `φ`, `α` and
 `β`, such that `‖u v‖ ≤ C ‖u‖ ‖v‖` for all exponents with `1/r = 1/p₁ + 1/p₂`, all
@@ -437,6 +426,18 @@ theorem smulL_eq_iff_of_isDyadicPartition (hψ : IsDyadicPartition ψ) (hα : α
   ⟨fun h n ↦ h ▸ tendsto_mFourierCoeff_dyadicLowPassLp_smul_dyadicLowPassLp hψ hα hαβ u v n,
     fun h ↦ ext <| funext fun n ↦ tendsto_nhds_unique
       (tendsto_mFourierCoeff_dyadicLowPassLp_smul_dyadicLowPassLp hψ hα hαβ u v n) (h n)⟩
+
+/-- **Characterization of the product:** `u v = w` exactly when the Fourier coefficients of
+`S_M u · S_M v` converge to those of `w`, where `S_M` are the cut-offs of the bump function that
+defines the Besov spaces. -/
+theorem smulL_eq_iff (hα : α < 0) (hαβ : 0 < α + β) {u : BesovSpace φ α p₁ q₁}
+    {v : BesovSpace φ β p₂ q₂} {w : BesovSpace φ α r q₁} :
+    smulL r hα hαβ u v = w ↔
+      ∀ n, Tendsto (fun M ↦ mFourierCoeff (lowPassLp φ p₁ M u.coeff • lowPassLp φ p₂ M v.coeff :
+        Lp ℂ r (volume : Measure (UnitAddTorus d))) n) atTop (𝓝 (w.coeff n)) := by
+  simpa only [dyadicLowPassLp_inhomogeneousLittlewoodPaley] using
+    smulL_eq_iff_of_isDyadicPartition (u := u) (v := v) (w := w)
+      φ.isDyadicPartition_inhomogeneousLittlewoodPaley hα hαβ
 
 /-- **The product does not depend on the bump function that defines the Besov spaces:** it commutes
 with the isomorphisms `TauCeti.UnitAddTorus.BesovSpace.bumpEquiv`, which are the identity on Fourier
