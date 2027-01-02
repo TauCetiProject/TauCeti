@@ -54,9 +54,12 @@ the same as morphisms of differential graded algebras `ω* → B` (`LogDeRham.dg
 * `TauCeti.LogDeRham.dgAlgHomEquiv`: the universal property, natural in `B` and in the prelog ring
   by `TauCeti.LogDGStructure.liftLogDeRham_map` and
   `TauCeti.LogDGStructure.liftLogDeRham_compPrelog`.
-* `TauCeti.LogDeRham.map_eq_semilinearMap`, `TauCeti.LogDeRham.ofKaehlerDeRham_eq_map`: the
-  morphisms `map` and `ofKaehlerDeRham` are the maps of exterior algebras induced by the
-  corresponding maps of one-forms.
+* `TauCeti.LogDeRham.map_eq_semilinearMap`,
+  `TauCeti.LogDeRham.ofKaehlerDeRham_eq_exteriorAlgebraMap`: the morphisms `map` and
+  `ofKaehlerDeRham` are the maps of exterior algebras induced by the corresponding maps of
+  one-forms.
+* `TauCeti.LogDGStructure.liftLogDeRham_comp_ofKaehlerDeRham`: on ordinary forms, the morphism
+  attached to a structure is the one attached to its homomorphism `S → B`.
 * `TauCeti.LogDeRham.ofKaehlerDeRham_bijective_iff`: the logarithmic de Rham complex is the ordinary
   one if and only if this holds in degree one.
 * `TauCeti.LogDeRham.ofKaehlerDeRham_bijective`: this is the case for a prelog structure with values
@@ -532,6 +535,18 @@ theorem universal_toAlgHom (s : S) : (universal R β T).toAlgHom s = algebraMap 
 theorem universal_dlog (n : Additive N) :
     (universal R β T).dlog n = ExteriorAlgebra.ι S (dlog R β T n) := (rfl)
 
+/-- The morphism attached to the universal structure is the identity. -/
+@[simp]
+theorem liftLogDeRham_universal :
+    (universal R β T).liftLogDeRham (isDGAlgebra R β T) = DGAlgHom.id (isDGAlgebra R β T) := by
+  ext <;> simp
+
+/-- Every structure is the image of the universal one under the morphism attached to it. -/
+@[simp]
+theorem universal_map_liftLogDeRham (hB : IsDGAlgebra ℬ dB) (δ : LogDGStructure β T ℬ dB) :
+    (universal R β T).map _ hB (δ.liftLogDeRham hB) = δ := by
+  ext <;> simp
+
 /-- **The universal property of the logarithmic de Rham complex.** Morphisms of differential graded
 algebras `ω* → B` correspond to structures of a logarithmic differential graded algebra over
 `(S, N)` on `B`. -/
@@ -540,7 +555,7 @@ def dgAlgHomEquiv (hB : IsDGAlgebra ℬ dB) :
   toFun Φ := (universal R β T).map _ hB Φ
   invFun δ := δ.liftLogDeRham hB
   left_inv Φ := by ext <;> simp
-  right_inv δ := by ext <;> simp
+  right_inv := universal_map_liftLogDeRham hB
 
 /-- A morphism corresponds to the image of the universal structure. -/
 @[simp]
@@ -614,7 +629,6 @@ theorem map_id : map (AlgHom.id R S) (.id N) (fun _ ↦ by rw [MonoidHom.id_appl
     rw [map_ι, LogKaehlerDifferential.mapSemilinear_id_apply, DGAlgHom.id_apply]
 
 /-- The map induced by a composite of maps of prelog rings is the composite of the induced maps. -/
-@[simp]
 theorem map_comp (g : S' →ₐ[R] S'') (ψ : N' →* N'') (hψ : ∀ n, β'' (ψ n) = g (β' n))
     (hT' : T' ≤ T''.comap ψ) (f : S →ₐ[R] S') (φ : N →* N') (hφ : ∀ n, β' (φ n) = f (β n))
     (hT : T ≤ T'.comap φ) :
@@ -662,7 +676,7 @@ theorem ofKaehlerDeRham_smul (s : S) (x : ExteriorAlgebra S Ω[S⁄R]) :
 
 /-- The morphism from the ordinary to the logarithmic de Rham complex is the map of exterior
 algebras induced by `TauCeti.LogKaehlerDifferential.ofKaehlerDifferential`. -/
-theorem ofKaehlerDeRham_eq_map (x : ExteriorAlgebra S Ω[S⁄R]) :
+theorem ofKaehlerDeRham_eq_exteriorAlgebraMap (x : ExteriorAlgebra S Ω[S⁄R]) :
     ofKaehlerDeRham R β T x =
       ExteriorAlgebra.map (LogKaehlerDifferential.ofKaehlerDifferential R β T) x := by
   have h : (ofKaehlerDeRham R β T : ExteriorAlgebra S Ω[S⁄R] →+* LogDeRham R β T) =
@@ -678,7 +692,19 @@ theorem ofKaehlerDeRham_eq_map (x : ExteriorAlgebra S Ω[S⁄R]) :
 theorem ofKaehlerDeRham_ι (ω : Ω[S⁄R]) :
     ofKaehlerDeRham R β T (ExteriorAlgebra.ι S ω) =
       ExteriorAlgebra.ι S (LogKaehlerDifferential.ofKaehlerDifferential R β T ω) := by
-  rw [ofKaehlerDeRham_eq_map, ExteriorAlgebra.map_apply_ι]
+  rw [ofKaehlerDeRham_eq_exteriorAlgebraMap, ExteriorAlgebra.map_apply_ι]
+
+/-- On ordinary forms, the morphism attached to a logarithmic differential graded algebra structure
+is the one attached to its homomorphism `S → B` by the universal property of the ordinary de Rham
+complex. -/
+@[simp]
+theorem _root_.TauCeti.LogDGStructure.liftLogDeRham_comp_ofKaehlerDeRham {B : Type*} [Ring B]
+    [Algebra R B] {ℬ : ℤ → Submodule R B} [GradedAlgebra ℬ] {dB : B →ₗ[R] B}
+    (hB : IsDGAlgebra ℬ dB) (δ : LogDGStructure β T ℬ dB) :
+    (δ.liftLogDeRham hB).comp (ofKaehlerDeRham R β T) =
+      KaehlerDeRham.liftDGAlgHom hB δ.toAlgHom δ.toAlgHom_mem (fun s t ↦ (δ.commute_d s t).eq)
+        δ.d_mul_self := by
+  ext; simp
 
 /-- The morphism from the ordinary to the logarithmic de Rham complex is natural in the prelog
 ring. -/
@@ -694,7 +720,7 @@ is bijective on one-forms. -/
 theorem ofKaehlerDeRham_bijective_iff :
     Function.Bijective (ofKaehlerDeRham R β T) ↔
       Function.Bijective (LogKaehlerDifferential.ofKaehlerDifferential R β T) := by
-  rw [funext (ofKaehlerDeRham_eq_map (R := R) (β := β) (T := T))]
+  rw [funext (ofKaehlerDeRham_eq_exteriorAlgebraMap (R := R) (β := β) (T := T))]
   exact ExteriorAlgebra.map_bijective_iff
 
 /-- **The logarithmic de Rham complex of a trivial log structure.** If the prelog structure takes
