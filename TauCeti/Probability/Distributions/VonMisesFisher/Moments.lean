@@ -10,16 +10,18 @@ public import TauCeti.Probability.Distributions.Uniform.Sphere.Moments
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import Mathlib.Probability.Moments.MGFAnalytic
 import TauCeti.Analysis.Normed.MulAction
+import TauCeti.Analysis.SpecialFunctions.Bessel.HalfOrder
+import TauCeti.Probability.Distributions.VonMisesFisher.OneDimensional
 
 /-!
 # Moments and covariance of the von Mises–Fisher law
 
-In dimension `d ≥ 2`, a von Mises–Fisher unit vector of concentration `κ ≥ 0` and
+In positive dimension `d > 0`, a von Mises–Fisher unit vector of concentration `κ ≥ 0` and
 mean direction `m` has expectation `A_d(κ) • m`, where `A_d(κ) = I_{d/2}(κ) / I_{d/2-1}(κ)` is
-the mean resultant length `vmfMeanResultantLength d κ`. At zero concentration `A_d` vanishes
-and so does the expectation, as for the uniform sphere law. In positive dimension `A_d(κ)` is
-positive for `κ > 0`, as a ratio of positive Bessel functions. The natural-parameter formulation
-uses `κ = ‖η‖` and direction `η / ‖η‖`.
+the mean resultant length `vmfMeanResultantLength d κ` (in dimension one, `A_1(κ) = tanh κ`). At
+zero concentration `A_d` vanishes and so does the expectation, as for the uniform sphere law. In
+positive dimension `A_d(κ)` is positive for `κ > 0`, as a ratio of positive Bessel functions. In
+dimension `d ≥ 2`, the natural-parameter formulation uses `κ = ‖η‖` and direction `η / ‖η‖`.
 
 The mean is a Bochner integral of the sphere embedding, whose finite moments and essential
 boundedness are established by `memLp_coe_vonMisesFisherNaturalMeasure` in `Basic`. The scalar
@@ -92,6 +94,28 @@ theorem vmfMeanResultantLength_nonneg {d : ℕ} (hd : 0 < d) {κ : ℝ} (hκ : 0
   · simp
   · exact (vmfMeanResultantLength_pos hd hκ).le
 
+/-- In dimension zero, the formal ratio `A_0(κ)` is the reciprocal of `A_2(κ)` at every `κ : ℝ`. -/
+theorem vmfMeanResultantLength_zero_left (κ : ℝ) :
+    vmfMeanResultantLength 0 κ = (vmfMeanResultantLength 2 κ)⁻¹ := by
+  rcases eq_or_ne κ 0 with rfl | hκ
+  · simp
+  have hrec := besselI_sub_besselI 0 hκ
+  have hneg : besselI (-1) κ = besselI 1 κ := by
+    simp only [zero_sub, zero_add, mul_zero, zero_div, zero_mul, sub_eq_zero] at hrec
+    exact hrec
+  rw [vmfMeanResultantLength_def, vmfMeanResultantLength_def]
+  norm_num [hneg, inv_div]
+
+/-- In dimension one, the mean resultant length at nonnegative concentration is the hyperbolic
+tangent. -/
+theorem vmfMeanResultantLength_one {κ : ℝ} (hκ : 0 ≤ κ) :
+    vmfMeanResultantLength 1 κ = tanh κ := by
+  rcases hκ.eq_or_lt with rfl | hκ
+  · simp
+  rw [vmfMeanResultantLength_def, Nat.cast_one, show (1 : ℝ) / 2 - 1 = -(1 / 2) by norm_num,
+    besselI_one_half, besselI_neg_one_half,
+    mul_div_mul_left _ _ (sqrt_pos.mpr (by positivity)).ne', tanh_eq_sinh_div_cosh]
+
 /-- In dimension `d ≥ 2`, the mean of `⟪θ, x⟫` is the mean resultant length
 `vmfMeanResultantLength d ‖η‖` times the projection `⟪θ, η⟫ / ‖η‖`
 onto the direction of the nonzero natural parameter. -/
@@ -157,14 +181,29 @@ theorem integral_coe_vonMisesFisherMeasure_zero (m : sphere (0 : E) 1) :
     ∫ x : sphere (0 : E) 1, (x : E) ∂vonMisesFisherMeasure m 0 = 0 := by
   simp [integral_coe_uniformSphereMeasure]
 
-/-- For `κ ≥ 0` in dimension `d ≥ 2`, the mean of the von Mises--Fisher law of direction `m` and
-concentration `κ` is `A_d(κ) • m`. -/
-theorem integral_coe_vonMisesFisherMeasure (hd : 2 ≤ Module.finrank ℝ E)
-    (m : sphere (0 : E) 1) {κ : ℝ} (hκ : 0 ≤ κ) :
+/-- For `κ ≥ 0`, the mean of the von Mises--Fisher law of direction `m` and concentration `κ` is
+`A_d(κ) • m` in every positive dimension, including dimension one. -/
+theorem integral_coe_vonMisesFisherMeasure (m : sphere (0 : E) 1) {κ : ℝ} (hκ : 0 ≤ κ) :
     ∫ x : sphere (0 : E) 1, (x : E) ∂vonMisesFisherMeasure m κ =
       vmfMeanResultantLength (Module.finrank ℝ E) κ • (m : E) := by
   rcases hκ.eq_or_lt with rfl | hκ
   · rw [integral_coe_vonMisesFisherMeasure_zero, vmfMeanResultantLength_zero, zero_smul]
+  have : Nontrivial E := nontrivial_of_ne (m : E) 0 (ne_zero_of_mem_sphere one_ne_zero m)
+  have hpos : 0 < Module.finrank ℝ E := Module.finrank_pos
+  rcases lt_or_ge (Module.finrank ℝ E) 2 with hd | hd
+  · have h1 : Module.finrank ℝ E = 1 := by omega
+    have hm : ⟪(m : E), (m : E)⟫ = 1 :=
+      inner_self_eq_one_of_norm_eq_one (norm_eq_of_mem_sphere m)
+    have hcoord : ∀ x : sphere (0 : E) 1, (x : E) = ⟪(m : E), (x : E)⟫ • (m : E) := fun x ↦ by
+      rcases eq_or_eq_neg_of_norm_eq_of_finrank_eq_one h1
+        ((norm_eq_of_mem_sphere x).trans (norm_eq_of_mem_sphere m).symm) with h | h
+      · rw [h, hm, one_smul]
+      · rw [h, inner_neg_right, hm, neg_smul, one_smul]
+    rw [show (fun x : sphere (0 : E) 1 ↦ (x : E)) =
+          fun x : sphere (0 : E) 1 ↦ ⟪(m : E), (x : E)⟫ • (m : E) from funext hcoord,
+      integral_smul_const, vonMisesFisherMeasure_of_nonneg m hκ.le,
+      integral_inner_vonMisesFisherNaturalMeasure_of_finrank_eq_one h1 (κ • (m : E)) m,
+      real_inner_smul_left, hm, mul_one, h1, vmfMeanResultantLength_one hκ.le]
   · rw [vonMisesFisherMeasure_of_nonneg m hκ.le,
       integral_coe_vonMisesFisherNaturalMeasure hd (smul_ne_zero hκ.ne'
         (ne_zero_of_mem_sphere one_ne_zero m))]
