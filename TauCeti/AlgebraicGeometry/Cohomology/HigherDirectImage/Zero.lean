@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Presheaf
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Defs
-import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.LocalScalars
+import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Cycles
 
 /-!
 # Sections of degree-zero higher direct images
@@ -101,7 +101,7 @@ theorem higherDirectImagePresheafToPresheafIso_hom_app_higherDirectImagePresheaf
   let z := (P.toRightDerivedZero' F).app (op U) s
   rw [f.higherDirectImagePresheafZeroIso_inv_app M, P.toRightDerivedZero_eq F]
   simp only [PresheafOfModules.comp_app]
-  have hπ := f.higherDirectImagePresheafToPresheafIso_hom_app_homologyπ M 0 U z
+  have hπ := f.higherDirectImagePresheafToPresheafIso_hom_app_homologyπ P 0 U z
   refine hπ.trans ?_
   apply (M.cohomologyOnZeroEquiv (f ⁻¹ᵁ U)).injective
   rw [AddEquiv.apply_symm_apply]
@@ -151,5 +151,20 @@ theorem higherDirectImageZeroIso_hom_app_presheafToSheaf
   calc
     _ = E (E.symm s) := (E.apply_symm_apply s).symm
     _ = _ := congrArg E hclass.symm
+
+/-- Over any open, the degree-zero comparison sends the section represented by a cohomology
+class to the corresponding ordinary section on the inverse image. -/
+-- Apply before simp rewrites the section type with `pushforward_obj_obj`.
+@[simp↓]
+lemma higherDirectImageZeroIso_hom_app_cohomologyOnToHigherDirectImage
+    (V : Y.Opens) (c : cohomologyOn M 0 (f ⁻¹ᵁ V)) :
+    (f.higherDirectImageZeroIso.hom.app M).app V
+      (f.cohomologyOnToHigherDirectImage M 0 V c) =
+    M.cohomologyOnZeroEquiv (f ⁻¹ᵁ V) c := by
+  rw [cohomologyOnToHigherDirectImage_apply]
+  -- A section of the presheaf of modules is a section of its underlying abelian presheaf.
+  refine (f.higherDirectImageZeroIso_hom_app_presheafToSheaf M V _).trans ?_
+  exact congrArg (M.cohomologyOnZeroEquiv _)
+    (Iso.inv_hom_id_app_apply (f.higherDirectImagePresheafToPresheafIso M 0) (op V) c)
 
 end AlgebraicGeometry.Scheme.Hom

@@ -60,10 +60,11 @@ under the identifications of sections of higher direct images with cohomology
 (`TauCeti.AlgebraicGeometry.higherDirectImageBaseChangeTranspose_app_sectionsAddEquiv`). For
 affine `Y` and `V = ⊤` this is the map `Scheme.Hom.cohomologyPullback` whose linear extension is
 the flat base change map `TauCeti.AlgebraicGeometry.cohomologyBaseChange` over an affine base.
-Similarly, on an affine open `V'` of `Y'` lying over an affine open `V` of `Y`, the base change
-map itself sends the pullback of the section defined by a class in `H^q(f⁻¹ V, M)` to the section
-defined by its pullback to `H^q(f'⁻¹ V', g'^* M)`
-(`higherDirectImageBaseChange_app_app_pullbackSectionsLE_sectionsAddEquiv`).
+
+Similarly, on any open `V'` of `Y'` lying over an open `V` of `Y`, and without hypotheses on `f`,
+`f'` or `M`, the base change map itself sends the pullback of the section defined by a class in
+`H^q(f⁻¹ V, M)` to the section defined by its pullback to `H^q(f'⁻¹ V', g'^* M)`
+(`higherDirectImageBaseChange_app_app_pullbackSectionsLE_cohomologyOnToHigherDirectImage`).
 
 ## Main declarations
 
@@ -71,14 +72,21 @@ defined by its pullback to `H^q(f'⁻¹ V', g'^* M)`
   `g^* R^q f_* M ⟶ R^q f'_* g'^* M`, natural in `M`;
 * `TauCeti.AlgebraicGeometry.higherDirectImageBaseChangeTranspose`: its transpose
   `R^q f_* M ⟶ g_* R^q f'_* g'^* M`;
-* `TauCeti.AlgebraicGeometry.higherDirectImageBaseChangeTranspose_app_app_presheafToSheaf` and
-  `TauCeti.AlgebraicGeometry.higherDirectImageBaseChangeTranspose_app_sectionsAddEquiv`:
-  its sections are pullback on cohomology;
+* `higherDirectImageBaseChangeTranspose_app_app_cohomologyOnToHigherDirectImage`
+  computes the transpose on sections represented by cohomology classes over any open `V`
+  by pulling back the classes;
+* `TauCeti.AlgebraicGeometry.higherDirectImageBaseChangeTranspose_app_sectionsAddEquiv`
+  identifies the entire map on sections with pullback when `V` and `g⁻¹ V` are affine,
+  `f` and `f'` are quasi-compact and quasi-separated and `M` is quasi-coherent;
+* `higherDirectImageBaseChange_app_app_pullbackSectionsLE_cohomologyOnToHigherDirectImage`
+  computes the base change map itself on pullbacks of such sections over any open `U` of `Y` to
+  any open `V ≤ g⁻¹ U` of `Y'`;
 * `higherDirectImageBaseChange_app_app_pullbackSectionsLE_sectionsAddEquiv`:
-  the same for the base change map itself, on pullbacks of sections to an affine open `V` of `Y'`
-  lying over an affine open `U` of `Y`, with `g⁻¹ U` arbitrary;
-* `higherDirectImageSectionsLinearEquiv_higherDirectImageBaseChange_app_app`: the same, read in the
-  cohomology of the open subschemes `f'⁻¹ V` and `f⁻¹ U`.
+  its case for affine opens `U` and `V`, with `f` and `f'` quasi-compact and quasi-separated and `M`
+  quasi-coherent, where the classes give all sections. The open `g⁻¹ U` is arbitrary;
+* `higherDirectImageSectionsLinearEquiv_higherDirectImageBaseChange_app_app`: the same formula for
+  any open `U` and affine `V`, read in the cohomology of the open subschemes `f'⁻¹ V` and `f⁻¹ U`,
+  for `f'` quasi-compact and quasi-separated and `g'^* M` quasi-coherent.
 
 ## References
 
@@ -368,15 +376,17 @@ lemma homEquiv_higherDirectImageBaseChange_app (M : X.Modules) :
 sends the section of `R^q f_* M` defined by a class `c ∈ H^q(f⁻¹ V, M)` to the section of
 `R^q f'_* g'^* M` over `g⁻¹ V` defined by the pullback of `c` to
 `H^q(g'⁻¹ f⁻¹ V, g'^* M) = H^q(f'⁻¹ g⁻¹ V, g'^* M)`. -/
-lemma higherDirectImageBaseChangeTranspose_app_app_presheafToSheaf (M : X.Modules) (V : Y.Opens)
+-- Apply before simp rewrites the section type with `pushforward_obj_obj`.
+@[simp↓]
+lemma higherDirectImageBaseChangeTranspose_app_app_cohomologyOnToHigherDirectImage
+    (M : X.Modules) (V : Y.Opens)
     (c : cohomologyOn M q (f ⁻¹ᵁ V)) :
     ((higherDirectImageBaseChangeTranspose h q).app M).app V
-        (((f.higherDirectImagePresheafToSheaf q).app M).app (op V)
-          ((f.higherDirectImagePresheafToPresheafIso M q).inv.app (op V) c)) =
-      ((f'.higherDirectImagePresheafToSheaf q).app _).app (op (g ⁻¹ᵁ V))
-        ((f'.higherDirectImagePresheafToPresheafIso _ q).inv.app (op (g ⁻¹ᵁ V))
-          (cohomologyOnRes _ q (preimage_preimage_eq_of_comp_eq h V).le
-            (g'.cohomologyOnPullback M q (f ⁻¹ᵁ V) c))) := by
+        (f.cohomologyOnToHigherDirectImage M q V c) =
+      f'.cohomologyOnToHigherDirectImage ((pullback g').obj M) q (g ⁻¹ᵁ V)
+        (cohomologyOnRes _ q (preimage_preimage_eq_of_comp_eq h V).le
+          (g'.cohomologyOnPullback M q (f ⁻¹ᵁ V) c)) := by
+  rw [cohomologyOnToHigherDirectImage_apply, cohomologyOnToHigherDirectImage_apply]
   have e := ConcreteCategory.congr_hom (congrArg (fun ψ ↦ ψ.app (op V))
     (higherDirectImagePresheafToSheaf_comp_higherDirectImageBaseChangeTranspose h q M))
     ((f.higherDirectImagePresheafToPresheafIso M q).inv.app (op V) c)
@@ -398,9 +408,9 @@ theorem higherDirectImageBaseChangeTranspose_app_sectionsAddEquiv
       f'.higherDirectImageSectionsAddEquiv _ q hV'
         (cohomologyOnRes _ q (preimage_preimage_eq_of_comp_eq h V).le
           (g'.cohomologyOnPullback M q (f ⁻¹ᵁ V) c)) := by
-  rw [higherDirectImageSectionsAddEquiv_eq_presheafToSheaf,
-    higherDirectImageSectionsAddEquiv_eq_presheafToSheaf]
-  exact higherDirectImageBaseChangeTranspose_app_app_presheafToSheaf h q M V c
+  rw [higherDirectImageSectionsAddEquiv_eq_cohomologyOnToHigherDirectImage,
+    higherDirectImageSectionsAddEquiv_eq_cohomologyOnToHigherDirectImage,
+    higherDirectImageBaseChangeTranspose_app_app_cohomologyOnToHigherDirectImage]
 
 /-- **Sections of the base change map on pulled-back sections.** For opens `U` of `Y` and
 `V ≤ g⁻¹ U` of `Y'`, the base change map `g^* R^q f_* M ⟶ R^q f'_* g'^* M` sends the pullback to
@@ -416,6 +426,25 @@ lemma higherDirectImageBaseChange_app_app_pullbackSectionsLE (M : X.Modules) (U 
   exact PresheafOfModules.naturality_apply ((higherDirectImageBaseChange h q).app M).val
     (homOfLE hVU).op _
 
+/-- **Sections of the base change map that come from cohomology.** For opens `U` of `Y` and
+`V ≤ g⁻¹ U` of `Y'`, the base change map `g^* R^q f_* M ⟶ R^q f'_* g'^* M` sends the pullback to
+`V` of the section of `R^q f_* M` over `U` defined by a class `c ∈ H^q(f⁻¹ U, M)` to the section of
+`R^q f'_* g'^* M` over `V` defined by the restriction of the pullback of `c` to
+`H^q(f'⁻¹ V, g'^* M)`. -/
+-- Apply before simp rewrites the section types with `Functor.comp_obj`.
+@[simp↓]
+lemma higherDirectImageBaseChange_app_app_pullbackSectionsLE_cohomologyOnToHigherDirectImage
+    (M : X.Modules) {U : Y.Opens} {V : Y'.Opens} (hVU : V ≤ g ⁻¹ᵁ U)
+    (c : cohomologyOn M q (f ⁻¹ᵁ U)) :
+    ((higherDirectImageBaseChange h q).app M).app V
+        (g.pullbackSectionsLE _ U V hVU (f.cohomologyOnToHigherDirectImage M q U c)) =
+      f'.cohomologyOnToHigherDirectImage ((pullback g').obj M) q V
+        (cohomologyOnRes _ q ((CommSq.mk h).preimage_le_preimage_of_le hVU)
+          (g'.cohomologyOnPullback M q (f ⁻¹ᵁ U) c)) := by
+  rw [higherDirectImageBaseChange_app_app_pullbackSectionsLE,
+    higherDirectImageBaseChangeTranspose_app_app_cohomologyOnToHigherDirectImage,
+    ← cohomologyOnToHigherDirectImage_cohomologyOnRes, cohomologyOnRes_comp_apply]
+
 /-- **Sections of the base change map over affine opens.** For quasi-compact quasi-separated `f`
 and `f'`, quasi-coherent `M`, affine opens `U` of `Y` and `V ≤ g⁻¹ U` of `Y'`, the base change map
 sends the pullback to `V` of the section of `R^q f_* M` over `U` defined by a class
@@ -430,31 +459,31 @@ theorem higherDirectImageBaseChange_app_app_pullbackSectionsLE_sectionsAddEquiv 
     ((higherDirectImageBaseChange h q).app M).app V
         (g.pullbackSectionsLE _ U V hVU (f.higherDirectImageSectionsAddEquiv M q hU c)) =
       f'.higherDirectImageSectionsAddEquiv _ q hV
-        (cohomologyOnRes _ q ((f'.preimage_mono hVU).trans (preimage_preimage_eq_of_comp_eq h U).le)
+        (cohomologyOnRes _ q ((CommSq.mk h).preimage_le_preimage_of_le hVU)
           (g'.cohomologyOnPullback M q (f ⁻¹ᵁ U) c)) := by
-  rw [higherDirectImageBaseChange_app_app_pullbackSectionsLE,
-    higherDirectImageSectionsAddEquiv_eq_presheafToSheaf,
-    higherDirectImageBaseChangeTranspose_app_app_presheafToSheaf,
-    ← cohomologyOnRes_comp _ q (f'.preimage_mono hVU) (preimage_preimage_eq_of_comp_eq h U).le,
-    ConcreteCategory.comp_apply]
-  exact (f'.higherDirectImageSectionsAddEquiv_cohomologyOnRes _ q hV hVU _).symm
+  rw [higherDirectImageSectionsAddEquiv_eq_cohomologyOnToHigherDirectImage,
+    higherDirectImageSectionsAddEquiv_eq_cohomologyOnToHigherDirectImage,
+    higherDirectImageBaseChange_app_app_pullbackSectionsLE_cohomologyOnToHigherDirectImage]
 
-/-- For quasi-compact quasi-separated `f` and `f'`, quasi-coherent `M`, affine opens `U` of `Y` and
-`V ≤ g⁻¹ U` of `Y'` and a class `c ∈ H^q(f⁻¹ U, M)`,
+/-- For quasi-compact quasi-separated `f'`, a module `M` with quasi-coherent pullback `g'^* M`, an
+open `U` of `Y`, an affine open `V ≤ g⁻¹ U` of `Y'` and a class `c ∈ H^q(f⁻¹ U, M)`,
 `Scheme.Hom.higherDirectImageSectionsLinearEquiv` sends the image under the base change map of the
 pullback of the section defined by `c` to the pullback of `c` along `f'⁻¹ V ⟶ f⁻¹ U`, read in the
 cohomology of the open subschemes. -/
-lemma higherDirectImageSectionsLinearEquiv_higherDirectImageBaseChange_app_app [QuasiCompact f]
-    [QuasiSeparated f] [QuasiCompact f'] [QuasiSeparated f'] (M : X.Modules) [M.IsQuasicoherent]
-    {U : Y.Opens} (hU : IsAffineOpen U) {V : Y'.Opens} (hV : IsAffineOpen V) (hVU : V ≤ g ⁻¹ᵁ U)
-    (hle : f' ⁻¹ᵁ V ≤ g' ⁻¹ᵁ f ⁻¹ᵁ U) (c : cohomologyOn M q (f ⁻¹ᵁ U)) :
+lemma higherDirectImageSectionsLinearEquiv_higherDirectImageBaseChange_app_app
+    [QuasiCompact f'] [QuasiSeparated f'] (M : X.Modules) [((pullback g').obj M).IsQuasicoherent]
+    {U : Y.Opens} {V : Y'.Opens} (hV : IsAffineOpen V) (hVU : V ≤ g ⁻¹ᵁ U)
+    (c : cohomologyOn M q (f ⁻¹ᵁ U)) :
+    let hle := (CommSq.mk h).preimage_le_preimage_of_le hVU
     f'.higherDirectImageSectionsLinearEquiv _ q hV (((higherDirectImageBaseChange h q).app M).app
-        V (g.pullbackSectionsLE _ U V hVU (f.higherDirectImageSectionsAddEquiv M q hU c))) =
+        V (g.pullbackSectionsLE _ U V hVU (f.cohomologyOnToHigherDirectImage M q U c))) =
       g'.cohomologyResLETransport M q hle
         ((g'.resLE (f ⁻¹ᵁ U) (f' ⁻¹ᵁ V) hle).cohomologyOnPullback _ q ⊤
           ((f ⁻¹ᵁ U).cohomologyOnPullbackι M q c)) := by
+  intro hle
   rw [← Scheme.Hom.cohomologyOnPullbackι_cohomologyOnRes_cohomologyOnPullback,
-    higherDirectImageBaseChange_app_app_pullbackSectionsLE_sectionsAddEquiv h q M hU hV hVU]
+    higherDirectImageBaseChange_app_app_pullbackSectionsLE_cohomologyOnToHigherDirectImage,
+    ← higherDirectImageSectionsAddEquiv_eq_cohomologyOnToHigherDirectImage _ _ q hV]
   exact f'.higherDirectImageSectionsLinearEquiv_higherDirectImageSectionsAddEquiv _ q hV _
 
 end BaseChange
