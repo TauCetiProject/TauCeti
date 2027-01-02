@@ -279,12 +279,6 @@ theorem mFourierCoeff_lowPassLp_succ_eq_zero {m : ℕ} (c : (d → ℤ) → ℂ)
     mFourierCoeff (lowPassLp φ p (m + 1) c) n = 0 :=
   mFourierCoeff_dyadicLowPassLp_succ_eq_zero φ.isDyadicTelescope_inhomogeneousLittlewoodPaley c hn
 
-/-- The cut-off `S_{m+1}` does not change the coefficients of frequency at most `2^m φ.rIn`. -/
-theorem mFourierCoeff_lowPassLp_succ_eq {m : ℕ} (c : (d → ℤ) → ℂ) {n : d → ℤ}
-    (hn : ‖latticePoint n‖ ≤ 2 ^ m * φ.rIn) :
-    mFourierCoeff (lowPassLp φ p (m + 1) c) n = c n :=
-  mFourierCoeff_dyadicLowPassLp_succ_eq φ.isDyadicTelescope_inhomogeneousLittlewoodPaley c hn
-
 /-- The Fourier coefficients of a cut-off are bounded by those of the series. -/
 theorem norm_mFourierCoeff_lowPassLp_le (m : ℕ) (c : (d → ℤ) → ℂ) (n : d → ℤ) :
     ‖mFourierCoeff (lowPassLp φ p m c) n‖ ≤ ‖c n‖ := by
