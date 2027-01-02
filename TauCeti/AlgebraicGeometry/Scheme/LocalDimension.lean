@@ -17,6 +17,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 import TauCeti.AlgebraicGeometry.ResidueDegree
+import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import Mathlib.FieldTheory.FinTrdeg
 import TauCeti.Topology.NoetherianSpace.ClosedPoints
 import TauCeti.Topology.Maps.IsInducing
@@ -88,6 +89,9 @@ The morphism lemmas in `AlgebraicGeometry.Scheme.Hom` are listed by their full n
   dimension at most that of the target.
 * `height_eq_toNat_trdeg_residueField`: the height of `x` is `trdeg_k κ(x)`, and
   `height_ne_top`: it is finite.
+* `height_add_one_eq_of_covBy` and `toNat_trdeg_residueField_add_one_eq_of_covBy`: along an
+  immediate specialization, both the dimension of the point closure and the residue
+  transcendence degree drop by one.
 * `height_apply_eq_height_of_residueDegree_ne_zero`: a morphism over `k` preserves the height of
   a point with finite residue field extension.
 * `coheight_apply_eq_coheight_of_residueDegree_ne_zero`: between irreducible schemes of the same
@@ -331,6 +335,56 @@ dimension. -/
 theorem height_ne_top (x : X) : Order.height x ≠ ⊤ := by
   rw [height_eq_toNat_trdeg_residueField k]
   exact ENat.natCast_ne_top _
+
+attribute [local instance] specializationOrder in
+open Scheme.IdealSheafData in
+include k in
+/-- **Dimension drop along a cover.** On a scheme locally of finite type over a field,
+if `x` is an immediate specialization of `ξ`, the closure of `x` has dimension one less
+than the closure of `ξ`.
+
+Adapted from the GromovWitten contributors'
+[`ProperPushforwardChow.lean`](https://github.com/Paul-Lez/GromovWitten/blob/f27f369076556f42df6f09bb02cdd802fc0bfa2f/GromovWitten/AlgebraicGeometry/IntersectionTheory/ProperPushforwardChow.lean#L82-L94)
+and the cover argument in
+[`HomogeneityLocal.lean`](https://github.com/Paul-Lez/GromovWitten/blob/f27f369076556f42df6f09bb02cdd802fc0bfa2f/GromovWitten/AlgebraicGeometry/IntersectionTheory/HomogeneityLocal.lean#L250-L289)
+under Apache 2.0. -/
+theorem height_add_one_eq_of_covBy {x ξ : X} (h : x ⋖ ξ) :
+    Order.height x + 1 = Order.height ξ := by
+  let I := vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩
+  obtain ⟨z, rfl⟩ : x ∈ Set.range I.subschemeι :=
+    (mem_range_subschemeι_vanishingIdeal_closure_singleton_iff ξ x).mpr h.le
+  -- Every strict generalization of z in the reduced closure of ξ is its generic point.
+  have hc : Order.coheight z ≤ 1 := by
+    rw [← Nat.cast_one (R := ℕ∞), Order.coheight_le_coe_iff]
+    intro w hw
+    have hle : I.subschemeι w ≤ ξ :=
+      (mem_range_subschemeι_vanishingIdeal_closure_singleton_iff ξ _).mp ⟨w, rfl⟩
+    have hle' {a b : I.subscheme} : I.subschemeι a ≤ I.subschemeι b ↔ a ≤ b :=
+      I.subschemeι.isEmbedding.isInducing.specializes_iff
+    have hw' : I.subschemeι z < I.subschemeι w :=
+      (lt_iff_lt_of_le_iff_le' hle' hle').mpr hw
+    have he := (h.eq_or_eq hw'.le hle).resolve_left hw'.ne.symm
+    have hwg : w = genericPoint I.subscheme :=
+      I.subschemeι.isEmbedding.injective (he.trans
+        (subschemeι_genericPoint_vanishingIdeal_closure_singleton ξ).symm)
+    rw [hwg, Order.coheight_eq_zero.mpr Scheme.isMax_genericPoint]
+    simp
+  have hd : Order.coheight z + Order.height (I.subschemeι z) = Order.height ξ :=
+    by exact_mod_cast coheight_add_height_subschemeι_vanishingIdeal_closure_singleton k ξ z
+  exact le_antisymm (Order.height_add_one_le h.lt) (by
+    rw [← hd, add_comm]
+    exact add_le_add_right hc _)
+
+attribute [local instance] specializationOrder in
+include k in
+/-- On a scheme locally of finite type over a field `k`, if `x` is an immediate specialization
+of `ξ`, then `trdeg_k κ(x) + 1 = trdeg_k κ(ξ)`. -/
+theorem toNat_trdeg_residueField_add_one_eq_of_covBy {x ξ : X} (h : x ⋖ ξ) :
+    (Algebra.trdeg k (X.residueField x)).toNat + 1 =
+      (Algebra.trdeg k (X.residueField ξ)).toNat := by
+  have hd := height_add_one_eq_of_covBy k h
+  rw [height_eq_toNat_trdeg_residueField k, height_eq_toNat_trdeg_residueField k] at hd
+  exact_mod_cast hd
 
 open Scheme.IdealSheafData in
 include k in
