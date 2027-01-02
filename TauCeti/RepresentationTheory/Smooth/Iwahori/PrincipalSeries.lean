@@ -240,11 +240,12 @@ theorem HasSphericalCharacter.exists_coind_unramifiedTorusCharacter {V : Type*} 
   have hcoind := hasSphericalCharacter_coind_unramifiedTorusCharacter (F := F) a
   -- The image of `v` is nonzero, as `v` generates the source of `Φ`.
   have hΦw : Φ w ≠ 0 := fun h0 ↦ hΦ <| IntertwiningMap.ext <| LinearMap.ext fun x ↦ by
-    have h (g) : ρ g v ∈ (LinearMap.ker Φ.toLinearMap).map (Submodule.subtype _) :=
-      ⟨σ g w, by simpa [h0] using Φ.isIntertwining _ _ g w, rfl⟩
-    obtain ⟨y, hy, hyx⟩ := mem_of_mem_cyclicSubrepresentation h x.property
-    obtain rfl := Subtype.ext hyx
-    exact hy
+    have hker (g) : Φ (σ g w) = 0 := by rw [Φ.isIntertwining, h0, map_zero]
+    obtain ⟨y, hy, hyx⟩ := mem_of_mem_cyclicSubrepresentation
+      (p := (LinearMap.ker Φ.toLinearMap).map (Submodule.subtype _))
+      (fun g ↦ ⟨σ g w, LinearMap.mem_ker.2 (hker g),
+        Subrepresentation.coe_toRepresentation_apply ..⟩) x.property
+    exact (Subtype.ext hyx : y = x) ▸ LinearMap.mem_ker.1 hy
   exact ⟨a, hσ.eq_of_apply_ne_zero hcoind Φ hw hΦw ▸ hcoind⟩
 
 /-- **Every character of the spherical Hecke algebra comes from an unramified principal series.**
