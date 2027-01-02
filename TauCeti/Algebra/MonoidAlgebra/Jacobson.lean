@@ -10,6 +10,7 @@ import Mathlib.RingTheory.Nakayama
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.Algebra.MonoidAlgebra.MapDomain.KernelSMul
+import TauCeti.Algebra.Ring.Idempotent.Pair
 import TauCeti.RepresentationTheory.PGroupInvariants
 import TauCeti.RingTheory.Ideal.Extended
 import TauCeti.RingTheory.Ideal.GoingUp
@@ -103,6 +104,26 @@ theorem _root_.IsIdempotentElem.eq_zero_of_forall_coeff_mem_jacobson {R G : Type
   ext g
   by_contra hg
   exact hg ((Submodule.mem_bot R).1 (h0 ▸ hI g (Finsupp.mem_support_iff.2 hg)))
+
+/-- A coefficient map with kernel in the Jacobson radical detects vanishing of
+idempotents, even for an infinite monoid. -/
+theorem _root_.IsIdempotentElem.mapRingHom_eq_zero_iff_of_ker_le_jacobson
+    {R S M : Type*} [CommRing R] [Semiring S] [Monoid M] {φ : R →+* S}
+    (hφ : RingHom.ker φ ≤ Ring.jacobson R) {x : MonoidAlgebra R M} (hx : IsIdempotentElem x) :
+    MonoidAlgebra.mapRingHom M φ x = 0 ↔ x = 0 := by
+  refine ⟨fun h ↦ hx.eq_zero_of_forall_coeff_mem_jacobson fun m ↦ hφ ?_,
+    fun h ↦ by rw [h, map_zero]⟩
+  rw [RingHom.mem_ker, ← MonoidAlgebra.coeff_mapRingHom, h, MonoidAlgebra.coeff_zero, zero_apply]
+
+/-- Commuting idempotents in a monoid algebra are equal if they agree after a change of
+coefficients whose kernel lies in the Jacobson radical. -/
+theorem _root_.IsIdempotentElem.mapRingHom_inj_of_commute
+    {R S M : Type*} [CommRing R] [Semiring S] [Monoid M] {φ : R →+* S}
+    (hφ : RingHom.ker φ ≤ Ring.jacobson R) {x y : MonoidAlgebra R M}
+    (hx : IsIdempotentElem x) (hy : IsIdempotentElem y) (hxy : Commute x y) :
+    MonoidAlgebra.mapRingHom M φ x = MonoidAlgebra.mapRingHom M φ y ↔ x = y :=
+  hx.map_inj_of_commute (MonoidAlgebra.mapRingHom M φ)
+    (fun _ hz ↦ (hz.mapRingHom_eq_zero_iff_of_ker_le_jacobson hφ).mp) hy hxy
 
 end Coefficients
 

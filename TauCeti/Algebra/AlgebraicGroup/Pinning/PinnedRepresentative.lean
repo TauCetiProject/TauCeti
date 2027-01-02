@@ -232,7 +232,8 @@ theorem pinnedIso_eq_pinnedIso_iff {e f : H ≅ L} :
 inner automorphisms. -/
 theorem pinnedIso_asIso (σ : Aut H) :
     P.pinnedIso P σ.asIso = (P.outerAutEquivPinnedAut (QuotientGroup.mk σ) : Aut H).asIso := by
-  obtain ⟨g, hg⟩ := P.outerAutEquivPinnedAut_mk_eq_iff.mp (Eq.refl (P.outerAutEquivPinnedAut σ))
+  obtain ⟨g, hg⟩ := H.range_centerQuotientAut_eq.le
+    (P.outerAutEquivPinnedAut_mk_eq_iff.mp (Eq.refl (P.outerAutEquivPinnedAut σ)))
   refine pinnedIso_eq_iff.mpr
     ⟨P.mem_pinnedAut_iff.mp (P.outerAutEquivPinnedAut σ).property, g⁻¹, ?_⟩
   rw [← innerAut_asIso, ← Aut.mul_asIso, hg, mul_inv_cancel_left]
@@ -316,26 +317,31 @@ section Lift
 variable {W : Type*} [Monoid W] (μ : W →* Aut H ⧸ H.innerAut.range)
 
 /-- **The pinned lift of an outer action** `μ` of `W` on a pinned group: the action by pinned
-automorphisms whose classes modulo inner automorphisms are given by `μ`. -/
+automorphisms whose classes modulo inner automorphisms are given by `μ`. Over an algebraically
+closed field these are also the classes modulo the rational points of the adjoint group, with which
+`TauCeti.Pinning.outerAutEquivPinnedAut` is stated. -/
 def pinnedLift : W →* Aut H :=
-  P.pinnedAut.subtype.comp (P.outerAutEquivPinnedAut.toMonoidHom.comp μ)
+  P.pinnedAut.subtype.comp (P.outerAutEquivPinnedAut.toMonoidHom.comp
+    ((QuotientGroup.quotientMulEquivOfEq H.range_centerQuotientAut_eq.symm).toMonoidHom.comp μ))
 
 /-- The value of the pinned lift in terms of the isomorphism between outer and pinned
 automorphisms. -/
 theorem pinnedLift_apply (w : W) :
-    P.pinnedLift μ w = (P.outerAutEquivPinnedAut (μ w) : Aut H) :=
+    P.pinnedLift μ w = (P.outerAutEquivPinnedAut
+      (QuotientGroup.quotientMulEquivOfEq H.range_centerQuotientAut_eq.symm (μ w)) : Aut H) :=
   (rfl)
 
 /-- The pinned lift acts by pinned automorphisms. -/
 theorem pinnedLift_mem_pinnedAut (w : W) : P.pinnedLift μ w ∈ P.pinnedAut := by
   rw [pinnedLift_apply]
-  exact (P.outerAutEquivPinnedAut (μ w)).property
+  exact (P.outerAutEquivPinnedAut _).property
 
 /-- The outer class of the pinned lift is the given one. -/
 @[simp]
 theorem mk_pinnedLift (w : W) :
     (QuotientGroup.mk (P.pinnedLift μ w) : Aut H ⧸ H.innerAut.range) = μ w := by
-  rw [pinnedLift_apply, mk_outerAutEquivPinnedAut]
+  apply (QuotientGroup.quotientMulEquivOfEq H.range_centerQuotientAut_eq.symm).injective
+  rw [QuotientGroup.quotientMulEquivOfEq_mk, pinnedLift_apply, mk_outerAutEquivPinnedAut]
 
 variable {P μ} in
 /-- The value of the pinned lift at `w` is the unique pinned automorphism in the class `μ w`. -/
@@ -344,7 +350,8 @@ theorem pinnedLift_apply_eq_iff {w : W} {σ : Aut H} :
   refine ⟨?_, fun ⟨hσ, h⟩ ↦ ?_⟩
   · rintro rfl
     exact ⟨P.pinnedLift_mem_pinnedAut μ w, P.mk_pinnedLift μ w⟩
-  · rw [pinnedLift_apply, ← h, P.outerAutEquivPinnedAut_mk_coe ⟨σ, hσ⟩]
+  · rw [pinnedLift_apply, ← h, QuotientGroup.quotientMulEquivOfEq_mk,
+      P.outerAutEquivPinnedAut_mk_coe ⟨σ, hσ⟩]
 
 /-- **An action by pinned automorphisms is the pinned lift of its outer action.** -/
 theorem pinnedLift_mk'_comp {σ : W →* Aut H} (hσ : ∀ w, σ w ∈ P.pinnedAut) :

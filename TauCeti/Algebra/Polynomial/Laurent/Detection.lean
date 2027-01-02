@@ -29,7 +29,9 @@ only if `u` is transcendental over `R` (`Units.laurentEval_injective_iff_transce
 In a commutative ring with no zero divisors and infinitely many units, the power functions on units
 distinguish integer exponents (`Units.val_zpow_injective_of_infinite`). Hence the unit group of a
 commutative ring with no zero divisors has exponent zero exactly when it is infinite
-(`Units.exponent_eq_zero_iff_infinite`).
+(`Units.exponent_eq_zero_iff_infinite`). The same holds for the unit group of every faithful algebra
+over such a ring with infinitely many units, for example of every nonzero algebra over an infinite
+field (`Units.exponent_eq_zero_of_algebra`).
 
 As a consequence, an endomorphism of a field that fixes infinitely many elements and agrees with a
 Laurent polynomial at every unit is the identity (`RingHom.eq_id_of_forall_eval₂_eq`). For
@@ -147,6 +149,21 @@ theorem exponent_eq_zero_iff_infinite (R : Type*) [CommRing R] [NoZeroDivisors R
     fun _ ↦ ?_⟩
   refine Nat.cast_eq_zero.mp (val_zpow_injective_of_infinite R (funext fun u ↦ ?_))
   simp [Monoid.pow_exponent_eq_one]
+
+/-- An infinite unit group of a commutative ring with no zero divisors has exponent zero. -/
+@[simp]
+theorem exponent_eq_zero (R : Type*) [CommRing R] [NoZeroDivisors R] [Infinite Rˣ] :
+    Monoid.exponent Rˣ = 0 :=
+  (exponent_eq_zero_iff_infinite R).mpr inferInstance
+
+/-- If a commutative ring `R` with no zero divisors has infinitely many units and acts faithfully on
+an `R`-algebra `A`, then the unit group of `A` has exponent zero. This applies to every nonzero
+algebra over an infinite field. -/
+theorem exponent_eq_zero_of_algebra (R : Type*) {A : Type*} [CommRing R] [NoZeroDivisors R]
+    [Infinite Rˣ] [Semiring A] [Algebra R A] [FaithfulSMul R A] : Monoid.exponent Aˣ = 0 := by
+  rw [← Nat.zero_dvd, ← exponent_eq_zero R]
+  exact Monoid.exponent_dvd_of_monoidHom _
+    (Units.map_injective (f := algebraMap R A) (FaithfulSMul.algebraMap_injective R A))
 
 end Units
 

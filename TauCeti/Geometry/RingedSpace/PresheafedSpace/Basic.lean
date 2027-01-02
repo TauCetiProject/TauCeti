@@ -47,6 +47,9 @@ Mathlib's `AlgebraicGeometry.SheafedSpace.epi_of_base_surjective_of_stalk_mono`,
   morphisms of `𝟙 X` and of `α ≫ β` through Mathlib's identifications of direct images.
 * `AlgebraicGeometry.PresheafedSpace.comp_id_base`: composition with a first map over the
   identity preserves the second base map and needs no transport on presheaves.
+* `AlgebraicGeometry.PresheafedSpace.appLE_comp_appLE_of_comp_eq`,
+  `AlgebraicGeometry.PresheafedSpace.appLE_comp_appLE_eq_of_comp_eq`: restricted section maps along
+  commutative triangles and squares.
 * `AlgebraicGeometry.PresheafedSpace.c_app_comp_appLE_eq_of_comp_eq`: if `f ≫ q = g ≫ q`, then `f`
   and `g` agree on the sections pulled back along `q`.
 * `CategoryTheory.Aut.coe_base_zpow`: on points, the integer powers of an automorphism of a
@@ -209,6 +212,25 @@ section CompEq
 
 variable {C : Type u} [Category.{v} C] {X Y Z : PresheafedSpace.{v, u, w} C}
 
+/-- In a commutative triangle `f ≫ g = k`, the restricted section maps of `g` and `f` compose to
+that of `k`. For `f ≫ g = g`, this says that the sections pulled back along `g` are invariant under
+`f`. -/
+@[reassoc]
+theorem appLE_comp_appLE_of_comp_eq {f : X ⟶ Y} {g : Y ⟶ Z} {k : X ⟶ Z} (h : f ≫ g = k)
+    {U : Opens Z} {V : Opens Y} {W : Opens X} (e₁ : V ≤ (Opens.map g.base).obj U)
+    (e₂ : W ≤ (Opens.map f.base).obj V) (e₃ : W ≤ (Opens.map k.base).obj U) :
+    g.appLE U V e₁ ≫ f.appLE V W e₂ = k.appLE U W e₃ :=
+  (Hom.appLE_comp_appLE ..).trans (Hom.congr_appLE h _ _)
+
+/-- The two ways around a commutative square `f ≫ g = f' ≫ g'` agree on sections. -/
+@[reassoc]
+theorem appLE_comp_appLE_eq_of_comp_eq {Y' : PresheafedSpace.{v, u, w} C} {f : X ⟶ Y} {g : Y ⟶ Z}
+    {f' : X ⟶ Y'} {g' : Y' ⟶ Z} (h : f ≫ g = f' ≫ g') {U : Opens Z} {V : Opens Y} {V' : Opens Y'}
+    {W : Opens X} (e₁ : V ≤ (Opens.map g.base).obj U) (e₂ : W ≤ (Opens.map f.base).obj V)
+    (e₃ : V' ≤ (Opens.map g'.base).obj U) (e₄ : W ≤ (Opens.map f'.base).obj V') :
+    g.appLE U V e₁ ≫ f.appLE V W e₂ = g'.appLE U V' e₃ ≫ f'.appLE V' W e₄ :=
+  (appLE_comp_appLE_of_comp_eq h ..).trans (Hom.appLE_comp_appLE ..).symm
+
 section
 
 variable {f g : X ⟶ Y} {q : Y ⟶ Z}
@@ -224,8 +246,8 @@ theorem map_base_obj_le_map_base_obj_of_comp_eq (h : f ≫ q = g ≫ q) (U : Ope
 theorem c_app_comp_appLE_eq_of_comp_eq (h : f ≫ q = g ≫ q) (U : Opens Z) :
     q.c.app (op U) ≫ f.appLE _ _ le_rfl =
       q.c.app (op U) ≫ g.appLE _ _ (map_base_obj_le_map_base_obj_of_comp_eq h U) := by
-  rw [Hom.app_eq_appLE, Hom.appLE_comp_appLE, Hom.appLE_comp_appLE]
-  exact Hom.congr_appLE h _ _
+  rw [Hom.app_eq_appLE]
+  exact appLE_comp_appLE_eq_of_comp_eq h ..
 
 end
 

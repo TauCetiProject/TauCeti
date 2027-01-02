@@ -62,6 +62,8 @@ vacuum and intertwines the modes of the generating states
   vertex algebra form an affine current map of an abelian Lie algebra.
 * `TauCeti.CurrentAlgebra.IsAffineCurrentMap.comp`: morphisms of formal vertex algebras preserve
   affine current maps.
+* `TauCeti.CurrentAlgebra.IsAffineCurrentMap.comp_lieHom`: so does composition with a homomorphism
+  of Lie algebras.
 * `TauCeti.CurrentAlgebra.IsAffineCurrentMap.of_basis`: an affine current map can be checked on the
   pairs `(bᵢ, bⱼ)` with `i ≤ j` of a basis, by skew symmetry.
 * `TauCeti.CurrentAlgebra.vacuumVertexLift_vacuumCurrentState`: the lift sends `x₋₁|0⟩` to `φ x`.
@@ -155,6 +157,23 @@ theorem IsAffineCurrentMap.comp {V : Type*} [AddCommGroup V] [Module R V]
     simp only [LinearMap.comp_apply, FormalVertexAxioms.Hom.coe_toLinearMap]
     rw [← FormalVertexAxioms.Hom.map_ncoeff_field_apply,
       hψ.ncoeff_field_apply_eq_zero_of_two_le x y hn, map_zero]
+
+/-- Composition with a homomorphism of Lie algebras preserves affine current maps, for the pulled
+back form. -/
+theorem IsAffineCurrentMap.comp_lieHom {L' : Type*} [LieRing L'] [LieAlgebra R L']
+    (hφ : IsAffineCurrentMap Φ a B φ) (f : L' →ₗ⁅R⁆ L) :
+    IsAffineCurrentMap (Φ.comp (f : L' →ₗ[R] L) (f : L' →ₗ[R] L)) a B
+      (φ ∘ₗ (f : L' →ₗ[R] L)) where
+  ncoeff_zero_field_apply x y := by simp [hφ.ncoeff_zero_field_apply]
+  ncoeff_one_field_apply x y := by simp [hφ.ncoeff_one_field_apply]
+  ncoeff_field_apply_eq_zero_of_two_le x y n hn :=
+    hφ.ncoeff_field_apply_eq_zero_of_two_le (f x) (f y) hn
+
+/-- Only the product `a • Φ` of the central value and the form matters for affine current maps. -/
+theorem isAffineCurrentMap_smul_one_iff :
+    IsAffineCurrentMap (a • Φ) 1 B φ ↔ IsAffineCurrentMap Φ a B φ := by
+  constructor <;> exact fun h ↦ ⟨h.ncoeff_zero_field_apply,
+    fun x y ↦ by simpa using h.ncoeff_one_field_apply x y, h.ncoeff_field_apply_eq_zero_of_two_le⟩
 
 /-- By skew symmetry, the affine products of `(φ x, φ y)` give those of `(φ y, φ x)`. -/
 private theorem affineProducts_swap [HasUniqueDiv W] (hΦ : (a • Φ).IsSymm) {x y : L}
