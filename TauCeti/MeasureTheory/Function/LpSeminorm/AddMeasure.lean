@@ -18,7 +18,10 @@ For `1 ≤ p`, the `Lᵖ` seminorm is subadditive in the measure:
 (`MeasureTheory.eLpNorm_add_measure_le`). For `p < ∞` this is the inequality
 `(a + b) ^ (1 / p) ≤ a ^ (1 / p) + b ^ (1 / p)`, and for `p = ∞` the essential supremum for
 `μ + ν` is the maximum of the two essential suprema. Mathlib has the equality for `p = 1`
-(`MeasureTheory.eLpNorm_one_add_measure`); for `p < 1` the inequality fails. Convergence to `0` in
+(`MeasureTheory.eLpNorm_one_add_measure`); for `p < 1` the inequality fails, but at every exponent
+the `ρ`-th power with `ρ = min 1 p` is subadditive in the measure
+(`MeasureTheory.eLpNorm_add_measure_rpow_min_le`), and so over a union of two sets
+(`MeasureTheory.eLpNorm_restrict_union_rpow_min_le`). Convergence to `0` in
 `Lᵖ(μ)` and in `Lᵖ(ν)` still gives convergence to `0` in `Lᵖ(μ + ν)` for every exponent `p`
 (`MeasureTheory.tendsto_eLpNorm_add_measure_of_tendsto`).
 
@@ -67,6 +70,9 @@ and if `ψ = 1` on `t`, the `Lᵖ` norm of `f` on `t` is at most that of `ψ •
 * `MeasureTheory.eLpNorm_add_measure_rpow_le`: the `p`-th power of the `Lᵖ` seminorm is
   subadditive in the measure, at every `p : ℝ≥0∞` (a pseudometrizable codomain with an extended
   norm suffices).
+* `MeasureTheory.eLpNorm_add_measure_rpow_min_le`,
+  `MeasureTheory.eLpNorm_restrict_union_rpow_min_le`: the `ρ`-th power, `ρ = min 1 p`, is
+  subadditive in the measure and over a union of two sets, at every exponent.
 * `MeasureTheory.tendsto_eLpNorm_add_measure_of_tendsto`: convergence to `0` in `Lᵖ` passes to the
   sum of two measures, at every `p : ℝ≥0∞`.
 * `MeasureTheory.eLpNorm_restrict_biUnion_finset_le`: subadditivity over a finite union.
@@ -235,6 +241,27 @@ theorem tendsto_eLpNorm_add_measure_of_tendsto {ι : Type*} {l : Filter ι} {f :
   have h' := (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ ↦ zero_le)
     fun i ↦ eLpNorm_add_measure_rpow_le (f i) μ ν).ennrpow_const p.toReal⁻¹
   simpa only [ENNReal.rpow_rpow_inv hr.ne', ENNReal.zero_rpow_of_pos (inv_pos.2 hr)] using h'
+
+/-- **`ρ`-subadditivity of `eLpNorm` in the measure**, `ρ = min 1 p`: for every exponent `p`,
+`eLpNorm f p (μ + ν) ^ ρ ≤ eLpNorm f p μ ^ ρ + eLpNorm f p ν ^ ρ`. For `1 ≤ p` this is
+`MeasureTheory.eLpNorm_add_measure_le`, and for `p ≤ 1` it is
+`MeasureTheory.eLpNorm_add_measure_rpow_le`. -/
+theorem eLpNorm_add_measure_rpow_min_le (f : α → ε) (μ ν : Measure α) :
+    eLpNorm f p (μ + ν) ^ (min 1 p).toReal ≤
+      eLpNorm f p μ ^ (min 1 p).toReal + eLpNorm f p ν ^ (min 1 p).toReal := by
+  rcases le_total 1 p with hp | hp
+  · simpa [min_eq_left hp] using eLpNorm_add_measure_le f hp
+  · simpa [min_eq_right hp] using eLpNorm_add_measure_rpow_le f μ ν
+
+/-- **`ρ`-subadditivity of `eLpNorm` over a union of two sets**, `ρ = min 1 p`: for every exponent
+`p`, `‖f‖_{Lᵖ(s ∪ t)} ^ ρ ≤ ‖f‖_{Lᵖ(s)} ^ ρ + ‖f‖_{Lᵖ(t)} ^ ρ`. The sets need not be measurable or
+disjoint. -/
+theorem eLpNorm_restrict_union_rpow_min_le (f : α → ε) (s t : Set α) :
+    eLpNorm f p (μ.restrict (s ∪ t)) ^ (min 1 p).toReal ≤
+      eLpNorm f p (μ.restrict s) ^ (min 1 p).toReal +
+        eLpNorm f p (μ.restrict t) ^ (min 1 p).toReal :=
+  (ENNReal.rpow_le_rpow (eLpNorm_mono_measure f (Measure.restrict_union_le s t))
+    ENNReal.toReal_nonneg).trans (eLpNorm_add_measure_rpow_min_le f _ _)
 
 /-- **Subadditivity of `eLpNorm` over a finite union.** For `1 ≤ p`, the `Lᵖ` seminorm of `f`
 on a finite union of sets is at most the sum of its `Lᵖ` seminorms on the pieces. The sets need

@@ -9,14 +9,11 @@ public import TauCeti.Analysis.FunctionalSpaces.ModulusOfSmoothness
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
-import Mathlib.Tactic.Module
+import TauCeti.Algebra.Order.Ring.MulGrowth
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.SumIntegralComparisons.Dyadic
 import TauCeti.Basic.ENNReal.Real
-import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
-import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Marchaud's inequality
@@ -35,7 +32,8 @@ the main tool for comparing Besov quasi-norms built from moduli of different ord
 The proof rests on the identity `Δ_h = 2⁻¹ Δ_{2h} - 2⁻¹ Δ_h²`, which gives the doubling bound
 `ω_k(f, t)_p ^ ρ ≤ 2 ^ (-k ρ) ω_k(f, 2 t)_p ^ ρ + 2 ^ k ω_{k+1}(f, t)_p ^ ρ`. Iterated over the
 dyadic radii `2 ^ m t`, `m < N`, and closed off by `ω_k(f, s)_p ^ ρ ≤ 2 ^ k ‖f‖_p ^ ρ`, it bounds
-`ω_k` by `ω_{k+1}`; an induction on `r - k` gives, for `k < r`, the discrete form
+`ω_k` by `ω_{k+1}`; an induction on `r - k`, `TauCeti.le_mul_add_sum_of_le_mul_add_sum_succ`,
+gives, for `k < r`, the discrete form
 
 `ω_k(f, t)_p ^ ρ ≤ C (2 ^ (-N k ρ) ‖f‖_p ^ ρ + ∑_{m < N} 2 ^ (-m k ρ) ω_r(f, 2^m t)_p ^ ρ)`
 
@@ -100,72 +98,10 @@ theorem eLpNorm_fwdDiff_iter_rpow_min_le_two_nsmul_add (g : G → F) (h : G) (j 
         2 ^ j * eLpNorm (Δ_[h]^[j + 1] g) p μ ^ (min 1 p).toReal := by
   rcases eq_or_ne p 0 with rfl | hp
   · simp
-  set ρ := (min 1 p).toReal
-  have ha : (2⁻¹ : ℝ≥0∞) ^ ρ ≤ 1 := ENNReal.rpow_le_one (by norm_num) ENNReal.toReal_nonneg
-  have hhalf : ‖(2⁻¹ : ℝ)‖ₑ ^ ρ = (2⁻¹ : ℝ≥0∞) ^ ρ ∧ ‖(-2⁻¹ : ℝ)‖ₑ ^ ρ = (2⁻¹ : ℝ≥0∞) ^ ρ := by
-    simp [eNorm_eq_nnNorm, ENNReal.coe_inv]
-  induction j generalizing g with
-  | zero => simp
-  | succ j ih =>
-    -- `Δ_h g = 2⁻¹ • Δ_{2h} g - 2⁻¹ • Δ_h (Δ_h g)`
-    have hsplit : Δ_[h] g = (2⁻¹ : ℝ) • Δ_[2 • h] g + (-2⁻¹ : ℝ) • Δ_[h] (Δ_[h] g) := by
-      ext x
-      simp only [fwdDiff, two_nsmul, Pi.add_apply, Pi.smul_apply, ← add_assoc]
-      module
-    have hsecond : eLpNorm (Δ_[2 • h]^[j] (Δ_[h] (Δ_[h] g))) p μ ^ ρ ≤
-        2 ^ j * eLpNorm (Δ_[h]^[j + 1 + 1] g) p μ ^ ρ := by
-      simpa [Function.iterate_succ_apply] using
-        eLpNorm_fwdDiff_iter_nsmul_rpow_min_le (μ := μ) hp (Δ_[h] (Δ_[h] g)) h 2 j
-    have hfirst : eLpNorm (Δ_[2 • h]^[j] (Δ_[h] g)) p μ ^ ρ ≤
-        (2⁻¹ : ℝ≥0∞) ^ ρ * eLpNorm (Δ_[2 • h]^[j + 1] g) p μ ^ ρ +
-          (2⁻¹ : ℝ≥0∞) ^ ρ * (2 ^ j * eLpNorm (Δ_[h]^[j + 1 + 1] g) p μ ^ ρ) := by
-      rw [hsplit, fwdDiff_iter_add, fwdDiff_iter_const_smul, fwdDiff_iter_const_smul]
-      refine (eLpNorm_add_rpow_min_le _ _).trans ?_
-      rw [eLpNorm_const_smul, eLpNorm_const_smul,
-        ENNReal.mul_rpow_of_nonneg _ _ ENNReal.toReal_nonneg,
-        ENNReal.mul_rpow_of_nonneg _ _ ENNReal.toReal_nonneg, hhalf.1, hhalf.2,
-        Function.iterate_succ_apply]
-      gcongr
-    calc eLpNorm (Δ_[h]^[j + 1] g) p μ ^ ρ
-        ≤ ((2⁻¹ : ℝ≥0∞) ^ ρ) ^ j * eLpNorm (Δ_[2 • h]^[j] (Δ_[h] g)) p μ ^ ρ +
-            2 ^ j * eLpNorm (Δ_[h]^[j + 1 + 1] g) p μ ^ ρ := by
-          simpa only [Function.iterate_succ_apply] using ih (Δ_[h] g)
-      _ ≤ ((2⁻¹ : ℝ≥0∞) ^ ρ) ^ j * ((2⁻¹ : ℝ≥0∞) ^ ρ * eLpNorm (Δ_[2 • h]^[j + 1] g) p μ ^ ρ +
-            (2⁻¹ : ℝ≥0∞) ^ ρ * (2 ^ j * eLpNorm (Δ_[h]^[j + 1 + 1] g) p μ ^ ρ)) +
-            2 ^ j * eLpNorm (Δ_[h]^[j + 1 + 1] g) p μ ^ ρ := by
-          gcongr
-      _ = ((2⁻¹ : ℝ≥0∞) ^ ρ) ^ (j + 1) * eLpNorm (Δ_[2 • h]^[j + 1] g) p μ ^ ρ +
-            (((2⁻¹ : ℝ≥0∞) ^ ρ) ^ (j + 1) * 2 ^ j + 2 ^ j) *
-              eLpNorm (Δ_[h]^[j + 1 + 1] g) p μ ^ ρ := by
-          ring
-      _ ≤ ((2⁻¹ : ℝ≥0∞) ^ ρ) ^ (j + 1) * eLpNorm (Δ_[2 • h]^[j + 1] g) p μ ^ ρ +
-            2 ^ (j + 1) * eLpNorm (Δ_[h]^[j + 1 + 1] g) p μ ^ ρ := by
-          gcongr
-          calc ((2⁻¹ : ℝ≥0∞) ^ ρ) ^ (j + 1) * 2 ^ j + 2 ^ j ≤ 1 * 2 ^ j + 2 ^ j := by
-                gcongr
-                exact pow_le_one₀ bot_le ha
-            _ = 2 ^ (j + 1) := by ring
-
-/-- For `0 < t ≤ 1` there is a number `N` of dyadic steps with `2 ^ N t ≤ 1` whose weight
-`2 ^ (-N k ρ)` is at most `(2 t) ^ (k ρ)`. -/
-private theorem exists_two_pow_mul_le_one_and_pow_le {t : ℝ} (ht : 0 < t) (ht1 : t ≤ 1) (k : ℕ)
-    {ρ : ℝ} (hρ : 0 ≤ ρ) :
-    ∃ N : ℕ, 2 ^ N * t ≤ 1 ∧
-      ((2⁻¹ : ℝ≥0∞) ^ ρ) ^ (N * k) ≤ (2 ^ k) ^ ρ * (ENNReal.ofReal t ^ k) ^ ρ := by
-  -- choose `N` with `2 ^ N t ≤ 1 < 2 ^ (N + 1) t`
-  obtain ⟨N, hN, hN'⟩ := exists_nat_pow_near (one_le_inv₀ ht |>.2 ht1) one_lt_two
-  refine ⟨N, by simpa [inv_mul_cancel₀ ht.ne'] using mul_le_mul_of_nonneg_right hN ht.le, ?_⟩
-  have hNt' : 1 < 2 ^ (N + 1) * t := by
-    simpa [inv_mul_cancel₀ ht.ne'] using mul_lt_mul_of_pos_right hN' ht
-  -- write the weight `2 ^ (-N k ρ)` as `((2 ^ N)⁻¹ ^ k) ^ ρ`
-  rw [ENNReal.inv_two_rpow_pow_mul, ← ENNReal.mul_rpow_of_nonneg _ _ hρ, ← mul_pow]
-  gcongr
-  rw [ENNReal.inv_le_iff_le_mul (fun _ ↦ by positivity) (fun h ↦ by simp at h)]
-  calc (1 : ℝ≥0∞) ≤ ENNReal.ofReal (2 ^ (N + 1) * t) := ENNReal.one_le_ofReal.2 hNt'.le
-    _ = 2 ^ N * (2 * ENNReal.ofReal t) := by
-      rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow zero_le_two,
-        ENNReal.ofReal_ofNat, pow_succ]
-      ring
+  refine eLpNorm_fwdDiff_iter_rpow_min_le_two_nsmul_add_of_forall_le (ν := fun _ ↦ μ)
+    monotone_const (fun g j ↦ ?_) g j
+  simpa [Function.iterate_succ_apply] using
+    eLpNorm_fwdDiff_iter_nsmul_rpow_min_le (μ := μ) hp (Δ_[h] (Δ_[h] g)) h 2 j
 
 end TauCeti
 
@@ -205,27 +141,14 @@ private theorem modulusOfSmoothness_rpow_min_le_succ (k N : ℕ) (t : ℝ) :
   set ρ := (min 1 p).toReal
   set a : ℝ≥0∞ := 2⁻¹ ^ ρ
   -- iterate the doubling bound
-  have hiter : ∀ N : ℕ, μ.modulusOfSmoothness p k f t ^ ρ ≤
-      a ^ (N * k) * μ.modulusOfSmoothness p k f (2 ^ N * t) ^ ρ +
-        2 ^ k * ∑ j ∈ range N, a ^ (j * k) * μ.modulusOfSmoothness p (k + 1) f (2 ^ j * t) ^ ρ := by
-    intro N
-    induction N with
-    | zero => simp
-    | succ N ih =>
-      refine ih.trans ?_
-      have hstep := modulusOfSmoothness_rpow_min_le_two_mul_add f k (2 ^ N * t) (μ := μ) (p := p)
-      rw [← mul_assoc, ← pow_succ'] at hstep
-      calc a ^ (N * k) * μ.modulusOfSmoothness p k f (2 ^ N * t) ^ ρ +
-            2 ^ k * ∑ j ∈ range N, a ^ (j * k) * μ.modulusOfSmoothness p (k + 1) f (2 ^ j * t) ^ ρ
-          ≤ a ^ (N * k) * (a ^ k * μ.modulusOfSmoothness p k f (2 ^ (N + 1) * t) ^ ρ +
-              2 ^ k * μ.modulusOfSmoothness p (k + 1) f (2 ^ N * t) ^ ρ) +
-            2 ^ k * ∑ j ∈ range N, a ^ (j * k) *
-              μ.modulusOfSmoothness p (k + 1) f (2 ^ j * t) ^ ρ := by
-            gcongr
-        _ = _ := by
-            rw [sum_range_succ]
-            ring
-  refine (hiter N).trans ?_
+  have hiter := TauCeti.le_pow_mul_add_mul_sum_of_le_mul_add
+    (x := fun n ↦ μ.modulusOfSmoothness p k f (2 ^ n * t) ^ ρ)
+    (y := fun n ↦ μ.modulusOfSmoothness p (k + 1) f (2 ^ n * t) ^ ρ) (c := a ^ k) (d := 2 ^ k)
+    zero_le (N := N) fun n _ ↦ by
+      have hstep := modulusOfSmoothness_rpow_min_le_two_mul_add f k (2 ^ n * t) (μ := μ) (p := p)
+      rwa [← mul_assoc, ← pow_succ'] at hstep
+  simp only [← pow_mul', pow_zero, one_mul] at hiter
+  refine hiter.trans ?_
   rw [mul_add]
   refine add_le_add_left ?_ _
   calc a ^ (N * k) * μ.modulusOfSmoothness p k f (2 ^ N * t) ^ ρ
@@ -233,109 +156,6 @@ private theorem modulusOfSmoothness_rpow_min_le_succ (k N : ℕ) (t : ℝ) :
         gcongr
         exact modulusOfSmoothness_rpow_min_le_two_pow_mul f k _
     _ = 2 ^ k * (a ^ (N * k) * eLpNorm f p μ ^ ρ) := by ring
-
-/-- The weights of the norm terms in the induction behind Marchaud's inequality:
-`∑_{j < N} a ^ (j k) a ^ ((N - j) (k + 1)) ≤ (1 - a)⁻¹ a ^ (N k)`. -/
-private theorem sum_pow_mul_pow_sub_le (a : ℝ≥0∞) (k N : ℕ) :
-    ∑ j ∈ range N, a ^ (j * k) * a ^ ((N - j) * (k + 1)) ≤ (1 - a)⁻¹ * a ^ (N * k) := by
-  calc ∑ j ∈ range N, a ^ (j * k) * a ^ ((N - j) * (k + 1))
-      = (∑ j ∈ range N, a ^ (N - j)) * a ^ (N * k) := by
-        rw [sum_mul]
-        refine Finset.sum_congr rfl fun j hj ↦ ?_
-        obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le (mem_range.1 hj).le
-        rw [Nat.add_sub_cancel_left, ← pow_add, ← pow_add]
-        ring
-    _ ≤ (1 - a)⁻¹ * a ^ (N * k) := by
-        gcongr
-        exact (sum_le_sum_of_subset (range_subset_range.2 N.le_succ)).trans
-          (ENNReal.sum_range_pow_sub_le_inv_one_sub a N)
-
-/-- The weights of the modulus terms in the induction behind Marchaud's inequality: regrouping a
-double sum by `m = i + j`,
-`∑_{j < N} a ^ (j k) ∑_{i < N - j} a ^ (i (k + 1)) w(i + j) ≤ (1 - a)⁻¹ ∑_{m < N} a ^ (m k) w(m)`.
--/
-private theorem sum_pow_mul_sum_pow_mul_le (a : ℝ≥0∞) (k N : ℕ) (w : ℕ → ℝ≥0∞) :
-    ∑ j ∈ range N, a ^ (j * k) * ∑ i ∈ range (N - j), a ^ (i * (k + 1)) * w (i + j) ≤
-      (1 - a)⁻¹ * ∑ m ∈ range N, a ^ (m * k) * w m := by
-  simp_rw [mul_sum]
-  rw [← sum_range_diag_flip N fun j i ↦ a ^ (j * k) * (a ^ (i * (k + 1)) * w (i + j))]
-  refine sum_le_sum fun m _ ↦ ?_
-  calc ∑ j ∈ range (m + 1), a ^ (j * k) * (a ^ ((m - j) * (k + 1)) * w (m - j + j))
-      = (∑ j ∈ range (m + 1), a ^ (m - j)) * (a ^ (m * k) * w m) := by
-        rw [sum_mul]
-        refine Finset.sum_congr rfl fun j hj ↦ ?_
-        obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le (Nat.lt_succ_iff.1 (mem_range.1 hj))
-        rw [Nat.add_sub_cancel_left, add_comm l j]
-        ring
-    _ ≤ (1 - a)⁻¹ * (a ^ (m * k) * w m) := by
-        gcongr
-        exact ENNReal.sum_range_pow_sub_le_inv_one_sub a m
-
-/-- The constant in the induction behind Marchaud's inequality:
-`2 ^ k (1 + C g) ≤ 2 ^ r g C` for `k < r` and `C, g ≥ 1`. -/
-private theorem two_pow_mul_one_add_mul_le {k r : ℕ} (hkr : k < r) {C g : ℝ≥0∞} (hC : 1 ≤ C)
-    (hg : 1 ≤ g) : 2 ^ k * (1 + C * g) ≤ 2 ^ r * g * C := by
-  calc 2 ^ k * (1 + C * g) ≤ 2 ^ k * (C * g + C * g) := by gcongr; exact one_le_mul hC hg
-    _ = 2 ^ (k + 1) * g * C := by ring
-    _ ≤ 2 ^ r * g * C := by gcongr; exacts [one_le_two, hkr]
-
-/-- The induction behind Marchaud's inequality, on the gap `d + 1 = r - k` between the orders. -/
-private theorem modulusOfSmoothness_rpow_min_le_sum_aux (r : ℕ) :
-    ∀ d k : ℕ, k + d + 1 = r → ∀ (N : ℕ) (t : ℝ),
-      μ.modulusOfSmoothness p k f t ^ (min 1 p).toReal ≤
-        (2 ^ r * (1 - (2⁻¹ : ℝ≥0∞) ^ (min 1 p).toReal)⁻¹) ^ (d + 1) *
-          (((2⁻¹ : ℝ≥0∞) ^ (min 1 p).toReal) ^ (N * k) * eLpNorm f p μ ^ (min 1 p).toReal +
-            ∑ m ∈ range N, ((2⁻¹ : ℝ≥0∞) ^ (min 1 p).toReal) ^ (m * k) *
-              μ.modulusOfSmoothness p r f (2 ^ m * t) ^ (min 1 p).toReal) := by
-  set ρ := (min 1 p).toReal
-  set a : ℝ≥0∞ := 2⁻¹ ^ ρ
-  set g : ℝ≥0∞ := (1 - a)⁻¹
-  have hg : 1 ≤ g := ENNReal.one_le_inv.2 tsub_le_self
-  have hrg : 1 ≤ 2 ^ r * g := one_le_mul (one_le_pow₀ one_le_two) hg
-  intro d
-  induction d with
-  | zero =>
-    rintro k rfl N t
-    refine (modulusOfSmoothness_rpow_min_le_succ f k N t).trans ?_
-    gcongr ?_ * _
-    calc (2 : ℝ≥0∞) ^ k ≤ 2 ^ (k + 0 + 1) := pow_le_pow_right₀ one_le_two (by omega)
-      _ ≤ (2 ^ (k + 0 + 1) * g) ^ (0 + 1) := by
-        rw [pow_one]
-        exact le_mul_of_one_le_right bot_le hg
-  | succ d ih =>
-    rintro k hk N t
-    set C' := (2 ^ r * g) ^ (d + 1)
-    set F := eLpNorm f p μ ^ ρ
-    set W : ℕ → ℝ≥0∞ := fun m ↦ μ.modulusOfSmoothness p r f (2 ^ m * t) ^ ρ
-    set S := ∑ m ∈ range N, a ^ (m * k) * W m
-    -- bound `ω_k` by `ω_{k+1}`, then each `ω_{k+1}` by `ω_r` through the induction hypothesis
-    calc μ.modulusOfSmoothness p k f t ^ ρ
-        ≤ 2 ^ k * (a ^ (N * k) * F + ∑ j ∈ range N, a ^ (j * k) *
-            μ.modulusOfSmoothness p (k + 1) f (2 ^ j * t) ^ ρ) :=
-          modulusOfSmoothness_rpow_min_le_succ f k N t
-      _ ≤ 2 ^ k * (a ^ (N * k) * F + ∑ j ∈ range N, a ^ (j * k) *
-            (C' * (a ^ ((N - j) * (k + 1)) * F +
-              ∑ i ∈ range (N - j), a ^ (i * (k + 1)) * W (i + j)))) := by
-          gcongr with j
-          simpa only [W, pow_add, mul_assoc] using ih (k + 1) (by omega) (N - j) (2 ^ j * t)
-      _ = 2 ^ k * (a ^ (N * k) * F + C' * ((∑ j ∈ range N, a ^ (j * k) *
-            a ^ ((N - j) * (k + 1))) * F + ∑ j ∈ range N, a ^ (j * k) *
-              ∑ i ∈ range (N - j), a ^ (i * (k + 1)) * W (i + j))) := by
-          simp only [mul_add, sum_add_distrib, mul_sum, sum_mul]
-          congr 2
-          · exact Finset.sum_congr rfl fun _ _ ↦ by ring
-          · exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
-      _ ≤ 2 ^ k * (a ^ (N * k) * F + C' * (g * a ^ (N * k) * F + g * S)) := by
-          gcongr
-          exacts [sum_pow_mul_pow_sub_le a k N, sum_pow_mul_sum_pow_mul_le a k N W]
-      _ ≤ 2 ^ k * (1 + C' * g) * (a ^ (N * k) * F + S) := by
-          rw [show 2 ^ k * (1 + C' * g) * (a ^ (N * k) * F + S) =
-            2 ^ k * (a ^ (N * k) * F + C' * (g * a ^ (N * k) * F + g * S)) + 2 ^ k * S by ring]
-          exact le_self_add
-      _ ≤ (2 ^ r * g) ^ (d + 1 + 1) * (a ^ (N * k) * F + S) := by
-          rw [pow_succ' _ (d + 1)]
-          gcongr ?_ * _
-          exact two_pow_mul_one_add_mul_le (by omega) (one_le_pow₀ hrg) hg
 
 /-- **Marchaud's inequality**, discrete form with a finite number of dyadic steps: for orders
 `k < r`, a translation-invariant measure and `ρ = min 1 p`,
@@ -347,9 +167,10 @@ theorem modulusOfSmoothness_rpow_min_le_sum {k r : ℕ} (hkr : k < r) (N : ℕ) 
         (((2⁻¹ : ℝ≥0∞) ^ (min 1 p).toReal) ^ (N * k) * eLpNorm f p μ ^ (min 1 p).toReal +
           ∑ m ∈ range N, ((2⁻¹ : ℝ≥0∞) ^ (min 1 p).toReal) ^ (m * k) *
             μ.modulusOfSmoothness p r f (2 ^ m * t) ^ (min 1 p).toReal) := by
-  have h := modulusOfSmoothness_rpow_min_le_sum_aux (μ := μ) (p := p) f r (r - k - 1) k
-    (by omega) N t
-  rwa [show r - k - 1 + 1 = r - k by omega] at h
+  simpa only [one_mul] using TauCeti.le_mul_add_sum_of_le_mul_add_sum_succ
+    (ω := fun k t ↦ μ.modulusOfSmoothness p k f t ^ (min 1 p).toReal) (T := 2 ^ N * t) le_rfl
+    (fun k _ N t _ ↦ by simpa only [one_mul] using modulusOfSmoothness_rpow_min_le_succ f k N t)
+    hkr N le_rfl
 
 /-- **Marchaud's inequality at a dyadic radius**, discrete form with weights: for orders `k < r`,
 a translation-invariant measure, `ρ = min 1 p` and every `n`,
@@ -538,20 +359,14 @@ theorem modulusOfSmoothness_rpow_min_le_lintegral_Ioc {k r : ℕ} (hkr : k < r) 
   · rw [modulusOfSmoothness_of_nonpos hk ht, ENNReal.zero_rpow_of_pos (hρ.lt_of_ne' hρ0)]
     exact bot_le
   obtain ⟨N, hNt, hweight⟩ := TauCeti.exists_two_pow_mul_le_one_and_pow_le ht ht1.le k hρ
-  have hsum := (modulusOfSmoothness_mono (μ := μ) (p := p) (r := r) (f := f)
-    ).sum_rpow_le_lintegral_Ioc k hρ ht N
   calc μ.modulusOfSmoothness p k f t ^ ρ
       ≤ C * (((2⁻¹ : ℝ≥0∞) ^ ρ) ^ (N * k) * F + ∑ m ∈ range N, ((2⁻¹ : ℝ≥0∞) ^ ρ) ^ (m * k) *
           μ.modulusOfSmoothness p r f (2 ^ m * t) ^ ρ) :=
         modulusOfSmoothness_rpow_min_le_sum f hkr N t
-    _ ≤ C * ((2 ^ k) ^ ρ * X * F + 2 * (2 ^ k) ^ ρ * X * J) := by
+    _ ≤ C * (2 * (2 ^ k) ^ ρ * X * (1 * F + J)) := by
         gcongr
-        refine hsum.trans ?_
-        gcongr
-        exact lintegral_mono_set (Set.Ioc_subset_Ioc_right hNt)
-    _ ≤ C * (2 * (2 ^ k) ^ ρ * X * F + 2 * (2 ^ k) ^ ρ * X * J) := by
-        gcongr
-        exact le_mul_of_one_le_left bot_le one_le_two
+        exact (modulusOfSmoothness_mono (μ := μ) (p := p) (r := r) (f := f)
+          ).pow_mul_add_sum_rpow_le_lintegral_Ioc k hρ ht hNt (by rwa [mul_one]) F
     _ = _ := by ring
 
 private theorem sum_two_inv_pow_sub_le_one (N : ℕ) :
