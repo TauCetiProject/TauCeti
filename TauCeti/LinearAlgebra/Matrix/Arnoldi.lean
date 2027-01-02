@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 public import TauCeti.LinearAlgebra.Matrix.Hessenberg.Basic
 public import TauCeti.LinearAlgebra.Matrix.Krylov
+import Mathlib.Algebra.Order.Interval.Set.SuccPred
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Unitriangular
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
@@ -65,6 +66,8 @@ iterates are computed from the small Hessenberg matrix `H⁺_m`.
   belongs to the Krylov space.
 * `Matrix.exists_krylovColumns_eq_arnoldiBasis_mul`: the Krylov matrix is `Q_m R_m` with `R_m`
   upper triangular with positive diagonal.
+* `Matrix.lanczosVec_eq_of_mem_krylov`: a unit vector of `K_(j+1)(A, b)` orthogonal to
+  `K_j(A, b)` with positive pairing against `A^j b` is the Arnoldi vector `q_j`.
 * `Matrix.mul_arnoldiBasis`: the Arnoldi relation `A Q_m = Q_(m+1) H⁺_m`.
 * `Matrix.mul_arnoldiBasis_of_krylov_succ_eq`: `A Q_m = Q_m H_m` when `K_(m+1) = K_m`.
 * `Matrix.lanczosMatrix_isUpperHessenberg`: `H_m` is upper Hessenberg.
@@ -413,6 +416,26 @@ theorem exists_krylovColumns_eq_arnoldiBasis_mul (A : Matrix ι ι 𝕜) (b : ι
       exact norm_gramSchmidt_krylovSeq_pos (lanczosVec_ne_zero_iff.1 hi)
   · rw [Matrix.mul_add, hd, add_zero]
     exact (arnoldiBasis_mul_conjTranspose_mul fun j ↦ pow_mulVec_mem_krylov j.is_lt).symm
+
+/-- **Characterization of the Arnoldi vectors.** A unit vector `v ∈ K_(j+1)(A, b)` that is
+orthogonal to `b, A b, …, A^(j−1) b` and has a positive pairing `(A^j b)* v` with the `j`-th Krylov
+vector is the `j`-th Arnoldi vector `q_j`. This identifies the Arnoldi vectors of a given matrix
+without running the Gram–Schmidt process. -/
+theorem lanczosVec_eq_of_mem_krylov {j : ℕ} {v : ι → 𝕜} (hv : v ∈ krylov A b (j + 1))
+    (horth : ∀ i < j, star ((A ^ i) *ᵥ b) ⬝ᵥ v = 0) (hpos : 0 < star ((A ^ j) *ᵥ b) ⬝ᵥ v)
+    (hnorm : star v ⬝ᵥ v = 1) : lanczosVec A b j = v := by
+  -- This is the Gram–Schmidt characterization, transferred to Euclidean space.
+  have hinner (i : ℕ) :
+      inner 𝕜 (krylovSeq A b i) (WithLp.toLp 2 v) = star ((A ^ i) *ᵥ b) ⬝ᵥ v := by
+    rw [← WithLp.toLp_ofLp (p := 2) (krylovSeq A b i), ofLp_krylovSeq,
+      EuclideanSpace.inner_toLp_toLp, dotProduct_comm]
+  apply WithLp.toLp_injective 2
+  rw [toLp_lanczosVec]
+  refine gramSchmidtNormed_eq_of_mem_span ?_ (fun i hi ↦ (hinner i).trans (horth i hi))
+    (by rwa [hinner]) ?_
+  · rwa [← Set.Iio_add_one_eq_Iic, mem_span_krylovSeq_iff]
+  · rw [dotProduct_comm, ← EuclideanSpace.inner_toLp_toLp, inner_self_eq_norm_sq_to_K] at hnorm
+    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 (by exact_mod_cast hnorm)
 
 /-! ### The Arnoldi relation -/
 
