@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.TypeAHeckeAlgebra.BalancedProjection.Basic
+public import TauCeti.Algebra.TypeAHeckeAlgebra.BalancedProjection.CharacterPair
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
 import Mathlib.Algebra.Order.Star.Basic
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unital
+import Mathlib.Analysis.CStarAlgebra.Spectrum
 import Mathlib.Analysis.CStarAlgebra.Unitization
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import Mathlib.LinearAlgebra.Complex.Module
@@ -47,6 +48,10 @@ The endpoint `τ = 0` is treated in `TauCeti.Algebra.TypeAHeckeAlgebra.BalancedP
   C⋆-algebra coincide when `τ ∉ [0, 1)`.
 * `TauCeti.BalancedProjectionAlgebra.map_eq_character_smul_add_character_smul`: in this regime,
   representations by projections factor through the two scalar characters.
+* `TauCeti.BalancedProjectionAlgebra.existsUnique_starAlgHom_characterPair`: the character pair
+  realizes the universal C⋆-algebra as `ℂ × ℂ` in the collapse regime.
+* `TauCeti.BalancedProjectionAlgebra.norm_map_le_norm_characterPair` bounds the norm of every
+  representation by projections in this regime by the norm of the character pair.
 * `TauCeti.BalancedProjectionAlgebra.apply_map_eq_character_of_markov`: in this regime, Markov
   functionals through representations by projections are scalar characters.
 
@@ -171,6 +176,26 @@ theorem map_eq_character_smul_add_character_smul (hφ : ∀ i, IsStarProjection 
     (hτ : τ ∉ ((↑) : ℝ → ℂ) '' Set.Ico 0 1) (x : BalancedProjectionAlgebra ℂ τ) :
     φ x = character 1 .one x • φ (e τ 0) + character 0 .zero x • (1 - φ (e τ 0)) :=
   map_eq_character_smul_add_character_smul_of_map_e_eq φ (map_e_eq_map_e_zero φ hφ hτ) x
+
+/-- **Universal property of the collapsed balanced projection algebra.** Outside the real
+interval `[0, 1)`, each C⋆-representation by projections factors uniquely through the
+character pair by a unital ⋆-homomorphism. -/
+theorem existsUnique_starAlgHom_characterPair
+    (hφ : ∀ i, IsSelfAdjoint (φ (e τ i)))
+    (hτ : τ ∉ ((↑) : ℝ → ℂ) '' Set.Ico 0 1) :
+    ∃! ψ : ℂ × ℂ →⋆ₐ[ℂ] A, ∀ x, ψ (characterPair τ x) = φ x := by
+  apply existsUnique_starAlgHom_characterPair_of_map_e_eq φ _ (hφ 0)
+  exact map_e_eq_map_e_zero φ (fun i ↦ ⟨(isIdempotentElem_e i).map φ, hφ i⟩) hτ
+
+/-- For `τ ∉ [0, 1)`, every representation `φ` by projections in a C⋆-algebra satisfies
+`‖φ x‖ ≤ ‖characterPair τ x‖`. -/
+theorem norm_map_le_norm_characterPair
+    (hφ : ∀ i, IsSelfAdjoint (φ (e τ i)))
+    (hτ : τ ∉ ((↑) : ℝ → ℂ) '' Set.Ico 0 1) (x : BalancedProjectionAlgebra ℂ τ) :
+    ‖φ x‖ ≤ ‖characterPair τ x‖ := by
+  obtain ⟨ψ, hψ, -⟩ := existsUnique_starAlgHom_characterPair φ hφ hτ
+  rw [← hψ]
+  exact NonUnitalStarAlgHom.norm_apply_le ψ _
 
 variable {M : Type*} [FunLike M A ℂ] {μ : M} {η : ℂ}
 
