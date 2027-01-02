@@ -591,14 +591,14 @@ private lemma simplexMap_succAbove_appTop_coord_eq (i : Fin (n + 1)) :
 
 /-- **Functions vanishing on all faces extend.** If a function `f` on the algebraic
 `(n + 1)`-simplex over `S` vanishes on all faces, there is a function `F` on the `(n + 2)`-simplex
-with restriction `f` to the first face and `0` to all other faces. It is
-`F = ∑ i, (-1) ^ i * x_{i+1} * σ_i^* f`, for the affine coordinates `x_1, …, x_{n+2}` and the
-codegeneracies `σ_i`. -/
+with restriction `f` to the first face and `0` to all other faces. -/
 theorem exists_appTop_simplexMap_succAbove_zero_eq {f : Γ(𝔸(ULift.{u} (Fin (n + 1)); S), ⊤)}
     (hf : ∀ i : Fin (n + 2), (simplexMap S i.succAbove).appTop f = 0) :
     ∃ F : Γ(𝔸(ULift.{u} (Fin (n + 2)); S), ⊤),
       (simplexMap S (0 : Fin (n + 3)).succAbove).appTop F = f ∧
         ∀ i : Fin (n + 2), (simplexMap S i.succ.succAbove).appTop F = 0 := by
+  -- Take `F = ∑ i, (-1) ^ i * x_{i+1} * σ_i^* f`, for the affine coordinates `x_1, …, x_{n+2}` and
+  -- the codegeneracies `σ_i`.
   refine ⟨∑ i : Fin (n + 2), (-1) ^ (i : ℕ) *
     (coord S (ULift.up i) * (cubeForget S i).appTop f), ?_, fun j ↦ ?_⟩
   · rw [map_sum, Fin.sum_univ_succ, Finset.sum_eq_zero fun i _ ↦ ?_]

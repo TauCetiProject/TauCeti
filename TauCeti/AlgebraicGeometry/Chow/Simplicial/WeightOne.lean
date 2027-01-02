@@ -76,9 +76,8 @@ variable {k : Type u} [Field k] {n : ℕ}
 
 /-! ### Admissible cycles of codimension one -/
 
-/-- The principal cycle of a function without zeros at the vertices is face-admissible: the
-restriction of the function to a face has no zeros at the vertices of the face, so that it is not
-zero. -/
+/-- The principal cycle of a function without zeros at the vertices is face-admissible, of
+codimension one. -/
 lemma principalCycle_mem_simplicialCycles {f : Γ(𝔸(ULift.{u} (Fin n); Spec (.of k)), ⊤)}
     (hf : f ∈ simplexVertexUnits k n) :
     principalCycle f ∈ simplicialCycles (Spec (.of k)) (-1) n := by
@@ -89,7 +88,8 @@ lemma principalCycle_mem_simplicialCycles {f : Γ(𝔸(ULift.{u} (Fin n); Spec (
     refine mem_cyclesOfDimension_iff.mp (principalIntersection_mem_cyclesOfDimension k f
       (single_mem_cyclesOfDimension (mem_pointsOfDimension.mpr ⟨n, ?_, by omega⟩) 1)) hx
     exact height_genericPoint_simplex k
-  · intro m φ y hy
+  · -- The restriction of `f` to a face has no zeros at the vertices of the face, so it is not zero.
+    intro m φ y hy
     have hy' : y ∉ Scheme.basicOpen _ ((simplexMap _ φ).appTop f) := fun h ↦ by
       rw [← Scheme.preimage_basicOpen_top, Scheme.Hom.mem_preimage] at h
       exact support_principalCycle_subset f hx ((specializes_iff_mem_closure.mpr hy).mem_open
@@ -212,15 +212,20 @@ private lemma ker_simplexDivLift_le (i j : Fin (n + 1)) :
     (simplexDivLift (k := k) (n := n)).ker ≤
       (Algebra.GrothendieckAddGroup.lift (simplexVertexRatio k i j).toAdditive).ker := by
   intro x hx
-  rw [AddMonoidHom.mem_ker, simplexDivLift, Algebra.GrothendieckAddGroup.lift_apply,
-    sub_eq_zero] at hx
-  rw [AddMonoidHom.mem_ker, Algebra.GrothendieckAddGroup.lift_apply, sub_eq_zero]
-  generalize ((AddLocalization.addMonoidOf ⊤).sec x).1 = f at hx ⊢
-  generalize (((AddLocalization.addMonoidOf ⊤).sec x).2 : Additive (simplexVertexUnits k n)) = g
-    at hx ⊢
+  rw [AddMonoidHom.mem_ker, simplexDivLift] at hx
+  rw [AddMonoidHom.mem_ker]
+  -- Write `x` as the difference of two functions `f` and `g`.
+  obtain ⟨f, g, hfg⟩ := Algebra.GrothendieckAddGroup.exists_add_of_eq_of x
   obtain ⟨f, rfl⟩ := Additive.ofMul.surjective f
   obtain ⟨g, rfl⟩ := Additive.ofMul.surjective g
-  obtain ⟨c, hc, h⟩ := simplexDiv_ofMul_eq_iff.mp hx
+  have hdiv := congrArg (Algebra.GrothendieckAddGroup.lift (simplexDiv k n)) hfg
+  rw [map_add, hx, zero_add, Algebra.GrothendieckAddGroup.lift_of,
+    Algebra.GrothendieckAddGroup.lift_of] at hdiv
+  obtain ⟨c, hc, h⟩ := simplexDiv_ofMul_eq_iff.mp hdiv.symm
+  have hratio :=
+    congrArg (Algebra.GrothendieckAddGroup.lift (simplexVertexRatio k i j).toAdditive) hfg
+  rw [map_add, Algebra.GrothendieckAddGroup.lift_of, Algebra.GrothendieckAddGroup.lift_of] at hratio
+  refine add_eq_right.mp (hratio.trans ?_)
   apply Additive.toMul.injective
   ext
   simp only [MonoidHom.toAdditive_apply_apply, toMul_ofMul, simplexVertexRatio_apply,
@@ -234,8 +239,7 @@ variable (k) in
 (`Chow.simplicialCyclesVertexRatio_simplexDiv`). -/
 def simplicialCyclesVertexRatio (i j : Fin (n + 1)) :
     simplicialCycles (Spec (.of k)) (-1) n →+ Additive kˣ :=
-  (simplexDivLift (k := k) (n := n)).liftOfRightInverse (Function.surjInv simplexDivLift_surjective)
-    (Function.rightInverse_surjInv simplexDivLift_surjective)
+  (simplexDivLift (k := k) (n := n)).liftOfSurjective simplexDivLift_surjective
     ⟨Algebra.GrothendieckAddGroup.lift (simplexVertexRatio k i j).toAdditive,
       ker_simplexDivLift_le i j⟩
 
@@ -351,7 +355,13 @@ theorem exists_simplicialFace_eq_of_simplicialFace_eq_zero
     exact mul_right_cancel₀ (hg _) this
   exact hd.symm.trans (by rw [map_mul, Scheme.Hom.appTop_baseRingToGlobalSections])
 
-/-! ### The complex -/
+/-! ### The complex
+
+The groups in `simplicialCycleComplex k (Spec (.of k)) (-1)` are
+`simplicialCycles (Spec (.of k)) (-1) n` only by definition (`simplicialCycleModule_obj`), so an
+admissible cycle can be used directly as an element of the complex. But `rw` does not identify the
+two forms of the group, so the proofs below combine equations about faces and differentials by
+`.trans` and `exact`. -/
 
 /-- An admissible cycle of codimension one with zero faces and trivial vertex ratios is a
 boundary. -/
@@ -389,8 +399,7 @@ theorem simplicialCycleComplex_exactAt_add_two (n : ℕ) :
 private lemma simplicialCycles_neg_one_zero_eq_zero (α : simplicialCycles (Spec (.of k)) (-1) 0) :
     α = 0 :=
   Subtype.ext <| AddSubgroup.mem_bot.mp <|
-    (simplicialCycles_le_cyclesOfDimension.trans
-      (cyclesOfDimension_eq_bot_of_neg _ (by simp)).le) α.property
+    (simplicialCycles_eq_bot_of_neg (by simp)).le α.property
 
 /-- The vertex ratio of a boundary is trivial, by the cocycle identity. -/
 private lemma simplicialCyclesVertexRatio_sum_simplicialFace
@@ -398,13 +407,15 @@ private lemma simplicialCyclesVertexRatio_sum_simplicialFace
     simplicialCyclesVertexRatio k 0 1
       (∑ i : Fin 3, (-1 : ℤ) ^ (i : ℕ) • simplicialFace k (-1) i β) = 0 := by
   have h := simplicialCyclesVertexRatio_add 0 1 2 β
-  have h0 : simplicialCyclesVertexRatio k 0 1 (simplicialFace k (-1) 0 β) =
-      simplicialCyclesVertexRatio k 1 2 β := simplicialCyclesVertexRatio_simplicialFace 0 1 0 β
-  have h1 : simplicialCyclesVertexRatio k 0 1 (simplicialFace k (-1) 1 β) =
-      simplicialCyclesVertexRatio k 0 2 β := simplicialCyclesVertexRatio_simplicialFace 0 1 1 β
-  have h2 : simplicialCyclesVertexRatio k 0 1 (simplicialFace k (-1) 2 β) =
-      simplicialCyclesVertexRatio k 0 1 β := simplicialCyclesVertexRatio_simplicialFace 0 1 2 β
-  simp only [Fin.sum_univ_three, map_add, map_zsmul, h0, h1, h2, ← h]
+  -- The vertices of the three faces of the `2`-simplex.
+  have h00 : (0 : Fin 3).succAbove (0 : Fin 2) = 1 := by decide
+  have h01 : (0 : Fin 3).succAbove (1 : Fin 2) = 2 := by decide
+  have h10 : (1 : Fin 3).succAbove (0 : Fin 2) = 0 := by decide
+  have h11 : (1 : Fin 3).succAbove (1 : Fin 2) = 2 := by decide
+  have h20 : (2 : Fin 3).succAbove (0 : Fin 2) = 0 := by decide
+  have h21 : (2 : Fin 3).succAbove (1 : Fin 2) = 1 := by decide
+  simp only [Fin.sum_univ_three, map_add, map_zsmul, simplicialCyclesVertexRatio_simplicialFace,
+    h00, h01, h10, h11, h20, h21, ← h]
   simp
 
 /-- On the `1`-simplex there is only one vertex ratio, up to sign. -/
@@ -426,7 +437,9 @@ theorem mem_range_simplicialCycleComplex_d_two_one_iff
   · rintro ⟨β, rfl⟩
     exact (congrArg (simplicialCyclesVertexRatio k 0 1) (simplicialCycleComplex_d_apply k β)).trans
       (simplicialCyclesVertexRatio_sum_simplicialFace β)
-  · exact exists_simplicialCycleComplex_d_eq
+  · refine (LinearMap.mem_range
+      (f := ((simplicialCycleComplex k (Spec (.of k)) (-1)).d 2 1).hom)).mpr ?_
+    exact exists_simplicialCycleComplex_d_eq
       (fun i ↦ simplicialCycles_neg_one_zero_eq_zero _)
       (simplicialCyclesVertexRatio_eq_zero_of_zero_one hα)
 
@@ -446,7 +459,7 @@ def simplicialCycleComplexHomologyOneEquiv :
   HomologicalComplex.homologyLinearEquivOfSurjective _ (m := 0) (by simp) (p := 2) (by simp)
     ((simplicialCyclesVertexRatio k (0 : Fin 2) 1).toIntLinearMap.domRestrict _)
     (fun c ↦ ⟨⟨simplexDiv k 1 (.ofMul (simplexUnitFunction k c.toMul)),
-      simplicialCycles_neg_one_zero_eq_zero _⟩,
+      LinearMap.mem_ker.mpr (simplicialCycles_neg_one_zero_eq_zero _)⟩,
         simplicialCyclesVertexRatio_simplexUnitFunction c.toMul⟩)
     fun _ ↦ mem_range_simplicialCycleComplex_d_two_one_iff.symm
 
@@ -471,7 +484,7 @@ theorem simplicialCycleComplexHomologyOneEquiv_symm_ofMul
       (simplicialCycleComplex k (Spec (.of k)) (-1)).moduleCatKerHomologyClass hi
         ⟨simplexDiv k 1 (.ofMul (simplexUnitFunction k c)), by
           obtain rfl : i = 0 := hi.symm.trans (by simp)
-          exact simplicialCycles_neg_one_zero_eq_zero _⟩ := by
+          exact LinearMap.mem_ker.mpr (simplicialCycles_neg_one_zero_eq_zero _)⟩ := by
   rw [LinearEquiv.symm_apply_eq, simplicialCycleComplexHomologyOneEquiv_moduleCatKerHomologyClass]
   exact (simplicialCyclesVertexRatio_simplexUnitFunction c).symm
 

@@ -41,8 +41,10 @@ variable (σ R : Type u) [CommRing R]
 variables correspond to the coordinates, and the constants to the functions pulled back from
 `Spec R`. -/
 def functionsEquiv : MvPolynomial σ R ≃+* Γ(𝔸(σ; Spec (.of R)), ⊤) :=
+  haveI : IsIso (SpecIso σ (.of R)).hom.appTop :=
+    inferInstanceAs (IsIso ((SpecIso σ (.of R)).hom.app ⊤))
   ((Scheme.ΓSpecIso (.of (MvPolynomial σ R))).symm ≪≫
-    Scheme.Γ.mapIso (SpecIso σ (.of R)).op).commRingCatIsoToRingEquiv
+    asIso (SpecIso σ (.of R)).hom.appTop).commRingCatIsoToRingEquiv
 
 variable {σ R}
 
@@ -54,7 +56,12 @@ lemma functionsEquiv_apply (p : MvPolynomial σ R) : functionsEquiv σ R p =
       CommRingCat.ofHom (MvPolynomial.eval₂Hom ((Scheme.ΓSpecIso (.of R)).inv ≫
         (𝔸(σ; Spec (.of R)) ↘ Spec (.of R)).appTop).hom (coord (Spec (.of R)))) := by
     rw [SpecIso_hom_appTop, Iso.inv_hom_id_assoc]
-  exact congr(($h).hom p)
+  have h' : (functionsEquiv σ R : MvPolynomial σ R →+* Γ(𝔸(σ; Spec (.of R)), ⊤)) =
+      MvPolynomial.eval₂Hom ((Scheme.ΓSpecIso (.of R)).inv ≫
+        (𝔸(σ; Spec (.of R)) ↘ Spec (.of R)).appTop).hom (coord (Spec (.of R))) := by
+    rw [functionsEquiv, Iso.commRingCatIsoToRingEquiv_toRingHom, Iso.trans_hom, Iso.symm_hom,
+      asIso_hom, h, CommRingCat.hom_ofHom]
+  rw [← h', RingHom.coe_coe]
 
 /-- The variables correspond to the coordinates. -/
 @[simp]

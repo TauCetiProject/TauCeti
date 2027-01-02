@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Chow.PrincipalIntersection.Restriction
 import Mathlib.RingTheory.Ideal.UFD
 import TauCeti.AlgebraicGeometry.AffineScheme.Height
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
+import TauCeti.AlgebraicGeometry.IdealSheaf.GenericPoint
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Scheme.ZeroLocusComponents
 
@@ -165,19 +166,15 @@ theorem principalRestriction_principalCycle (k : Type u) [Field k] [X.Over (Spec
     {f : Γ(X, ⊤)} (hf : i.appTop f ≠ 0) :
     principalRestriction i t (principalCycle f) = principalCycle (i.appTop f) := by
   classical
-  have hrange : Set.range i = closure {i (genericPoint D)} := by
-    rw [← Set.image_singleton, i.isClosedEmbedding.closure_image_eq, (genericPoint_spec D).def,
-      Set.image_univ]
   -- `t · [X]` is the cycle of `D`.
   have hD : principalCycle t = AlgebraicCycle.map i height height
       (Function.locallyFinsuppWithin.single (genericPoint D) 1) := by
     rw [AlgebraicCycle.map_height_single_of_isClosedImmersion, principalCycle_def]
     refine principalIntersection_single_genericPoint_of_vanishingIdeal_eq ht ?_
-    rw [← hi, i.ker_eq_vanishingIdeal_closure_range]
-    congr 1
-    ext1
-    rw [TopologicalSpace.Closeds.coe_mk, TopologicalSpace.Closeds.coe_closure, hrange,
-      closure_closure]
+    -- `D` is the reduced closure of the image of its generic point.
+    obtain ⟨e, _, he⟩ := i.exists_isIso_subschemeι_closure_genericPoint
+    rw [← hi, ← Scheme.IdealSheafData.ker_subschemeι (vanishingIdeal _),
+      ← Scheme.Hom.ker_comp_of_isIso e, he]
   ext y
   rw [principalRestriction_apply, principalCycle_def, principalIntersection_comm k,
     ← principalCycle_def, hD, ← map_principalIntersection,
