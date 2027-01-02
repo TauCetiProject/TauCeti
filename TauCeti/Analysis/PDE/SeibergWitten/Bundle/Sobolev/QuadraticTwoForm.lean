@@ -204,6 +204,14 @@ theorem sobolevQuadraticTwoFormSelfDualPolarL_self (ψ : P.sobolevSpace r) :
       (2 : ℝ) • s.sobolevQuadraticTwoFormSelfDual P P' hr ψ :=
   (smul_inv_smul₀ two_ne_zero _).symm
 
+/-- Lowering the order commutes with the quadratic map `q`. -/
+theorem inclusion_sobolevQuadraticTwoFormSelfDual {r' : ℝ} (hr' : finrank ℝ EX < 2 * r')
+    (h : r' ≤ r) (ψ : P.sobolevSpace r) :
+    P'.inclusion h (s.sobolevQuadraticTwoFormSelfDual P P' hr ψ) =
+      s.sobolevQuadraticTwoFormSelfDual P P' hr' (P.inclusion h ψ) := by
+  rw [sobolevQuadraticTwoFormSelfDual_def, sobolevQuadraticTwoFormSelfDual_def, map_smul]
+  exact congrArg _ (P.inclusion_sobolevBilinOfFinrankLtTwoMulL P P' _ hr' hr h ψ ψ)
+
 /-- **Real polarization**: `q(ψ + φ) = q(ψ) + q(φ) + q'(ψ, φ)` on `H^r`. -/
 theorem sobolevQuadraticTwoFormSelfDual_add (ψ φ : P.sobolevSpace r) :
     s.sobolevQuadraticTwoFormSelfDual P P' hr (ψ + φ) =

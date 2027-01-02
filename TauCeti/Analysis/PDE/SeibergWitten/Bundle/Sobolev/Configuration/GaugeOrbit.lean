@@ -11,7 +11,9 @@ public import TauCeti.Analysis.PDE.SeibergWitten.GaugeAction.Circle
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.OneForm
 public import Mathlib.Topology.Maps.OpenQuotient
 import Mathlib.Topology.Algebra.ConstMulAction
+import Mathlib.Topology.Algebra.ProperAction.Basic
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
+import TauCeti.Analysis.PDE.SeibergWitten.GaugeAction.Quotient
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Embedding
 
 /-!
@@ -30,7 +32,10 @@ quotient:
 * the Seiberg–Witten equations with perturbation `η`. The resulting set is the solution quotient
   `TauCeti.SpinCStructure.MonopoleModuli`.
 
-Whether the space of gauge orbits is Hausdorff is not discussed here.
+If `X` is connected and `dim X < 2 r`, the space of gauge orbits is Hausdorff. It maps to the
+quotient of the configurations of class `H^r` by the gauge group of class `H^(r + 1)`, which is
+Hausdorff since this group acts properly. By elliptic regularity a gauge transformation of class
+`H^(r + 1)` between smooth configurations is smooth, so the map is injective.
 
 ## Main definitions
 
@@ -45,6 +50,10 @@ Whether the space of gauge orbits is Hausdorff is not discussed here.
 
 * `TauCeti.SpinCStructure.MonopoleConfiguration.sobolevCircleTransform_sobolevCoordinates`: the
   action of a gauge transformation on the `H^r` coordinates of a configuration.
+* `TauCeti.SpinCStructure.MonopoleConfiguration.exists_smul_eq_of_sobolevGaugeTransform_eq`: smooth
+  configurations which are equivalent under a gauge transformation of class `H^(r + 1)` are
+  equivalent under a smooth one.
+* `TauCeti.SpinCStructure.t2Space_gaugeOrbitSpace`: the space of gauge orbits is Hausdorff.
 * `TauCeti.SpinCStructure.isOpenQuotientMap_gaugeOrbit`: the orbit map is an open quotient map for
   the `H^r` topology.
 * `TauCeti.SpinCStructure.tendsto_gaugeOrbit`: a criterion for the convergence of gauge orbits.
@@ -141,6 +150,41 @@ theorem MonopoleConfiguration.sobolevCircleTransform_sobolevCoordinates
     rw [_root_.map_smul, neg_smul, sub_eq_add_neg]
   · simp only [sobolevCoordinates_snd, hψ,
       SquareChartPartition.sobolevSpaceMapEquiv_ofContMDiffSection]
+
+/-- **Sobolev gauge equivalence of smooth configurations is smooth.** If a gauge transformation
+`e^{i f}` of class `H^(r + 1)` carries the `H^r` coordinates of a smooth configuration `c` to those
+of a smooth configuration `c'`, then `f` is smooth, so `c` and `c'` are gauge equivalent. One-forms
+are sections of the cotangent bundle. -/
+theorem MonopoleConfiguration.exists_smul_eq_of_sobolevGaugeTransform_eq
+    {κ₁ κ₂ κ₀ κ : Type*} [Fintype κ₁] [Fintype κ₂] [Fintype κ₀] [Fintype κ]
+    (P₁ : SquareChartPartition κ₁ I₀ ((CoordinateSpace n [⋀^Fin 1]→L[ℝ] ℝ) →L[ℝ] ℝ)
+      fun x : X ↦ (TangentSpace I₀ x [⋀^Fin 1]→L[ℝ] Trivial X ℝ x) →L[ℝ] DensityBundle I₀ X x)
+    (P₂ : SquareChartPartition κ₂ I₀ (o.HalfSpinModel hQ b ρ hρ 1 →L[ℝ] ℝ)
+      fun x ↦ s.halfSpinorBundle o hQ b ρ hρ 1 x →L[ℝ] DensityBundle I₀ X x)
+    (A : SquareChartPartition κ₀ I₀ (ℝ →L[ℝ] ℝ)
+      fun x : X ↦ Trivial X ℝ x →L[ℝ] DensityBundle I₀ X x)
+    (B : SquareChartPartition κ I₀ ((CoordinateSpace n →L[ℝ] ℝ) →L[ℝ] ℝ)
+      fun x : X ↦ (TangentSpace I₀ x →L[ℝ] Trivial X ℝ x) →L[ℝ] DensityBundle I₀ X x)
+    {r : ℝ} (hr : finrank ℝ (CoordinateSpace n) < 2 * r) (A₀ : s.DetConnection I₀)
+    {c c' : s.MonopoleConfiguration o hQ b ρ hρ I₀} {f : A.sobolevSpace (r + 1)}
+    (h : SeibergWitten.sobolevGaugeTransform (F := o.HalfSpinModel hQ b ρ hρ 1)
+        (W := fun x ↦ s.halfSpinorBundle o hQ b ρ hρ 1 x) A B P₂ hr f
+        (P₁.sobolevOneFormEquiv B r (sobolevCoordinates P₁ P₂ r A₀ c).1,
+          (sobolevCoordinates P₁ P₂ r A₀ c).2) =
+      (P₁.sobolevOneFormEquiv B r (sobolevCoordinates P₁ P₂ r A₀ c').1,
+        (sobolevCoordinates P₁ P₂ r A₀ c').2)) :
+    ∃ u : C^∞⟮I₀, X; 𝓡 1, Circle⟯, u • c = c' := by
+  have hmem (c : s.MonopoleConfiguration o hQ b ρ hρ I₀) :
+      P₁.sobolevOneFormEquiv B r (sobolevCoordinates P₁ P₂ r A₀ c).1 ∈
+        Set.range (B.ofContMDiffSection r) := by
+    rw [sobolevCoordinates_fst, SquareChartPartition.sobolevOneFormEquiv_ofContMDiffSection]
+    exact Set.mem_range_self _
+  obtain ⟨k, rfl⟩ := SeibergWitten.exists_smoothToSobolev_eq_of_sobolevGaugeTransform_eq A B P₂
+    hr h (hmem _) (hmem _)
+  rw [← SeibergWitten.sobolevCircleTransform_circleExp,
+    sobolevCircleTransform_sobolevCoordinates, Prod.mk.injEq] at h
+  exact ⟨k.circleExp, sobolevCoordinates_injective P₁ P₂ r A₀
+    (Prod.ext ((P₁.sobolevOneFormEquiv B r).injective h.1) h.2)⟩
 
 end Coordinates
 
@@ -395,5 +439,90 @@ theorem coe_monopoleModuliEquivSolutionOrbits_mk
   exact MulActionHom.orbitRelQuotientMap_mk (solutionsInclusion P₁ P₂ r hs hcov η) c
 
 end Solutions
+
+/-! ### The space of gauge orbits is Hausdorff -/
+
+section Hausdorff
+
+open MonopoleConfiguration
+
+variable {n : ℕ} {X : Type} [TopologicalSpace X] [ChartedSpace (CoordinateSpace n) X]
+  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ X] [T2Space X] [CompactSpace X] [PathConnectedSpace X]
+  {F : Type*} {N : X → Type*} [TopologicalSpace (TotalSpace F N)]
+  [∀ x, NormedAddCommGroup (N x)] [∀ x, InnerProductSpace ℝ (N x)]
+  {s : SpinCStructure F N 4} [ContMDiffFiberBundle ∞ SpinC s.P 𝓘(ℝ, CoordinateSpace n) IC]
+
+local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
+
+/-- The real inner product on the model of the positive half-spinors is the real part of the complex
+one. -/
+local instance instInnerProductSpaceRealHalfSpinModelHausdorff :
+    InnerProductSpace ℝ (o.HalfSpinModel hQ b ρ hρ 1) :=
+  InnerProductSpace.complexToReal
+
+variable {κ₁ κ₂ : Type*} [Fintype κ₁] [Fintype κ₂]
+  (P₁ : SquareChartPartition κ₁ 𝓘(ℝ, CoordinateSpace n)
+    ((CoordinateSpace n [⋀^Fin 1]→L[ℝ] ℝ) →L[ℝ] ℝ)
+    fun x : X ↦ (TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin 1]→L[ℝ] Trivial X ℝ x) →L[ℝ]
+      DensityBundle 𝓘(ℝ, CoordinateSpace n) X x)
+  (P₂ : SquareChartPartition κ₂ 𝓘(ℝ, CoordinateSpace n) (o.HalfSpinModel hQ b ρ hρ 1 →L[ℝ] ℝ)
+    fun x ↦ s.halfSpinorBundle o hQ b ρ hρ 1 x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) X x)
+  {r : ℝ}
+
+/-- **The space of gauge orbits is Hausdorff** in the `H^r` topology, for `dim X < 2 r` and `X`
+connected: the gauge group of class `H^(r + 1)` acts properly on the configurations of class `H^r`,
+and smooth configurations in one of its orbits are related by a smooth gauge transformation. -/
+theorem t2Space_gaugeOrbitSpace (hr : finrank ℝ (CoordinateSpace n) < 2 * r) :
+    T2Space (GaugeOrbitSpace P₁ P₂ r) := by
+  rcases isEmpty_or_nonempty (s.MonopoleConfiguration o hQ b ρ hρ I₀) with hE | ⟨⟨c₀⟩⟩
+  · have : IsEmpty (GaugeOrbitSpace P₁ P₂ r) := ⟨fun β ↦
+      hE.elim (gaugeOrbit_surjective P₁ P₂ r β).choose⟩
+    infer_instance
+  have : Fact (finrank ℝ (CoordinateSpace n) < 2 * r) := ⟨hr⟩
+  obtain ⟨_, ⟨A⟩⟩ := exists_squareChartPartition (I := I₀) (F := ℝ →L[ℝ] ℝ)
+    (V := fun x : X ↦ Trivial X ℝ x →L[ℝ] DensityBundle I₀ X x)
+  obtain ⟨_, ⟨B⟩⟩ := exists_squareChartPartition (I := I₀)
+    (F := (CoordinateSpace n →L[ℝ] ℝ) →L[ℝ] ℝ)
+    (V := fun x : X ↦ (TangentSpace I₀ x →L[ℝ] Trivial X ℝ x) →L[ℝ] DensityBundle I₀ X x)
+  let T (c : s.MonopoleConfiguration o hQ b ρ hρ I₀) : B.sobolevSpace r × P₂.sobolevSpace r :=
+    (P₁.sobolevOneFormEquiv B r (sobolevCoordinates P₁ P₂ r c₀.connection c).1,
+      (sobolevCoordinates P₁ P₂ r c₀.connection c).2)
+  let proj : B.sobolevSpace r × P₂.sobolevSpace r →
+      MulAction.orbitRel.Quotient (SeibergWitten.SobolevGaugeGroup A r) _ := Quotient.mk _
+  have hT : Continuous fun c ↦ proj (T ((withSobolevTopologyEquiv P₁ P₂ r).symm c)) :=
+    continuous_quotient_mk'.comp <|
+      ((P₁.sobolevOneFormEquiv B r).prodCongr (.refl ℝ (P₂.sobolevSpace r))).continuous.comp
+        (isInducing_sobolevCoordinates P₁ P₂ r c₀.connection).continuous
+  have hq (u : C^∞⟮I₀, X; 𝓡 1, Circle⟯) (c) : proj (T (u • c)) = proj (T c) :=
+    Quotient.sound (MulAction.orbitRel_apply.2 ⟨SeibergWitten.SobolevGaugeGroup.ofSmooth A r u, by
+      dsimp only
+      rw [SeibergWitten.SobolevGaugeGroup.ofSmooth_smul]
+      exact sobolevCircleTransform_sobolevCoordinates P₁ P₂ B r _ u c⟩)
+  let φ : GaugeOrbitSpace P₁ P₂ r →
+      MulAction.orbitRel.Quotient (SeibergWitten.SobolevGaugeGroup A r)
+        (B.sobolevSpace r × P₂.sobolevSpace r) :=
+    fun β ↦ proj (T (gaugeOrbit_surjective P₁ P₂ r β).choose)
+  have hφ (c) : φ (gaugeOrbit P₁ P₂ r c) = proj (T c) := by
+    obtain ⟨u, hu⟩ := (gaugeOrbit_eq_gaugeOrbit_iff P₁ P₂ r).1
+      (gaugeOrbit_surjective P₁ P₂ r (gaugeOrbit P₁ P₂ r c)).choose_spec
+    exact (congrArg (fun c ↦ proj (T c)) hu).symm.trans (hq u c)
+  refine T2Space.of_injective_continuous (f := φ) (fun β β' h ↦ ?_) ?_
+  · obtain ⟨c, rfl⟩ := gaugeOrbit_surjective P₁ P₂ r β
+    obtain ⟨c', rfl⟩ := gaugeOrbit_surjective P₁ P₂ r β'
+    rw [hφ, hφ] at h
+    obtain ⟨g, hg⟩ := MulAction.orbitRel_apply.1 (Quotient.exact h)
+    obtain ⟨v, f, rfl⟩ := g.exists_eq_ofSmooth_mul_exp
+    -- The transformation `e^{i f}` carries `c'` to the smooth configuration `v⁻¹ • c`.
+    have hf : SeibergWitten.sobolevGaugeTransform A B P₂ hr f (T c') = T (v⁻¹ • c) := by
+      refine .trans ?_ (sobolevCircleTransform_sobolevCoordinates P₁ P₂ B r _ v⁻¹ c)
+      rw [← SeibergWitten.SobolevGaugeGroup.ofSmooth_smul (A := A),
+        ← SeibergWitten.SobolevGaugeGroup.exp_smul, map_inv, eq_inv_smul_iff, ← mul_smul]
+      exact hg
+    obtain ⟨u, hu⟩ := exists_smul_eq_of_sobolevGaugeTransform_eq P₁ P₂ A B hr _ hf
+    rw [← gaugeOrbit_smul P₁ P₂ r v⁻¹ c, ← hu, gaugeOrbit_smul]
+  · refine (isOpenQuotientMap_gaugeOrbit P₁ P₂ r).continuous_comp_iff.1 (hT.congr fun c ↦ ?_)
+    exact (hφ _).symm
+
+end Hausdorff
 
 end TauCeti.SpinCStructure

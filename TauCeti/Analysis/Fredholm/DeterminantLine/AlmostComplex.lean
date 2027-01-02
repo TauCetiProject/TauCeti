@@ -56,7 +56,9 @@ in that setting, for an operator `A` intertwining almost complex structures `J` 
   (`TauCeti.IsComplexLinearMap.canonicalDetLineOrientation_congr`, from
   `ContinuousLinearMap.IsFredholm.canonicalDetLineOrientation_congr`). So the determinant sign of
   a real Cauchy–Riemann operator, read from any complex-linear operator differing from it by a
-  compact operator, and along any path of such compact perturbations, is the same.
+  compact operator, and along any path of such compact perturbations, is the same. In particular the
+  sign is constant along segments of invertible compact perturbations
+  (`TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_of_forall_bijective`).
 * **Naturality.** Isomorphisms intertwining the almost complex structures which conjugate `A` to
   `A'` and `B` to `B'` carry the canonical orientation of `B` to that of `B'`
   (`TauCeti.IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation`), since they carry the
@@ -500,6 +502,36 @@ theorem canonicalDetLineOrientation_congr (hJ : Continuous J)
     ← hSF.canonicalDetLineOrientation_congr hK hS'F hK'
       (by rw [hS, hS', add_sub_cancel, add_sub_cancel]),
     LinearMap.map_detLineCongrOfEq_map_detLineCongrOfEq]
+
+/-- **The determinant sign is constant along invertible segments of compact perturbations.** Let
+`J` be continuous, and let `B` and `B'` be compact perturbations of a Fredholm operator `A`
+intertwining `J` and `J'`. If every operator `B + t (B' - B)`, `0 ≤ t ≤ 1`, is bijective, then the
+canonical orientations of the determinant lines of `B` and `B'` have the same sign. -/
+theorem detLineSign_canonicalDetLineOrientation_eq_of_forall_bijective
+    (hJ : Continuous J) (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm)
+    (hK : IsCompactOperator ⇑(B - A)) (hK' : IsCompactOperator ⇑(B' - A))
+    (hb : ∀ t ∈ Icc (0 : ℝ) 1, Function.Bijective ⇑(B + t • (B' - B))) :
+    (hA.canonicalDetLineOrientation hAF hK').detLineSign =
+      (hA.canonicalDetLineOrientation hAF hK).detLineSign := by
+  let P (t : ℝ) : E →L[ℝ] F := B + t • (B' - B)
+  have hPK (t : ℝ) : IsCompactOperator ⇑(P t - A) := by
+    have h : P t - A = (B - A) + t • ((B' - A) - (B - A)) := by
+      rw [sub_sub_sub_cancel_right, sub_add_eq_add_sub]
+    rw [h]
+    exact hK.add ((hK'.sub hK).smul t)
+  -- The sign only depends on the operator, so it can be read at the ends of the path `P`.
+  have hP {T T' : E →L[ℝ] F} (h : T = T') (hT : IsCompactOperator ⇑(T - A))
+      (hT' : IsCompactOperator ⇑(T' - A)) :
+      (hA.canonicalDetLineOrientation hAF hT).detLineSign =
+        (hA.canonicalDetLineOrientation hAF hT').detLineSign := by
+    subst h
+    rfl
+  rw [hP (show B' = P 1 by simp [P]) hK' (hPK 1), hP (show B = P 0 by simp [P]) hK (hPK 0),
+    ← detLineOrientationTransport_canonicalDetLineOrientation hJ (A := fun _ ↦ A) (B := P)
+      continuousOn_const (Continuous.continuousOn (by fun_prop)) (fun _ _ ↦ hA) (fun _ _ ↦ hAF)
+      (fun t _ ↦ hPK t)]
+  exact detLineSign_detLineOrientationTransport _ _
+    (fun t ht ↦ hb t (uIcc_of_le (zero_le_one' ℝ) ▸ ht)) _
 
 end IsComplexLinearMap
 
