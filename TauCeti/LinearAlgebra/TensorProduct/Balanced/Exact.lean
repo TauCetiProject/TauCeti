@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.Module.FinitePresentation
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
-import Mathlib.LinearAlgebra.Finsupp.VectorSpace
-import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.LinearAlgebra.Finsupp.MapRange
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basis
 
