@@ -109,6 +109,14 @@ theorem covectorPullback_id (Γ : Set (CotangentBundle J Y)) :
   ext ⟨p, q⟩
   rw [SetRel.mem_id, Set.mem_ofPred_eq, uncurry_apply_pair, cotangentRel_id_iff]
 
+/-- Nonzero covectors pull back nontrivially along the identity. -/
+theorem comp_mfderiv_id_ne_zero {Γ : Set (CotangentBundle J Y)} (hΓ0 : ∀ p ∈ Γ, p.snd ≠ 0) :
+    ∀ p ∈ Γ, ∀ y, (ContMDiffMap.id : C^n⟮J, Y; J, Y⟯) y = p.proj →
+      p.snd ∘L mfderiv J J (ContMDiffMap.id : C^n⟮J, Y; J, Y⟯) y ≠ 0 := by
+  rintro p hp y rfl
+  rw [ContMDiffMap.coe_id, mfderiv_id]
+  exact surjective_id.clm_comp_ne_zero (hΓ0 p hp)
+
 /-- **Pulling covectors back is functorial**: pulling back along `g ∘ f` is pulling back along `g`
 and then along `f`, since `η ∘ D (g ∘ f)(x) = (η ∘ D g(f x)) ∘ D f(x)`. -/
 theorem covectorPullback_comp (hn : n ≠ 0) (g : C^n⟮J, Y; K, Z⟯) (f : C^n⟮I, X; J, Y⟯)

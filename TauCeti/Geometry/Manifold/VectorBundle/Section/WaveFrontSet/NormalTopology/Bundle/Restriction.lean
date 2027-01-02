@@ -39,11 +39,11 @@ normal topology of `𝓓'_Γ(M; V)`
 continuity in the normal topology can be checked on the members of an open cover, for instance over
 the domains of charts and of bundle trivializations.
 
-The same holds for the real-valued distributional sections of `V`, whose tests carry a density
-factor (`TauCeti.BundleDistribution.BundleWaveFrontSpace F V ℝ Γ`). Their restriction
+The same holds for the distributional sections of `V` with values in `𝕜`, whose tests carry a
+density factor (`TauCeti.BundleDistribution.BundleWaveFrontSpace F V 𝕜 Γ`). Their restriction
 (`TauCeti.BundleDistribution.restrictCLM`) is continuous for the normal topologies,
 
-`𝓓'_Γ(M; V) →L[ℝ] 𝓓'_{Γ ∩ T*U}(U; V|_U)`,
+`𝓓'_Γ(M; V) →L[𝕜] 𝓓'_{Γ ∩ T*U}(U; V|_U)`,
 
 for every set `Γ` (`TauCeti.BundleDistribution.BundleWaveFrontSpace.restrictCLM`). For a closed
 cone `Γ` of nonzero covectors and an open cover `(U i)` of `M`, the restrictions to the `U i` embed
@@ -127,11 +127,12 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimension
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
-  {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
 
 namespace BundleTest
 
 open BundleDistribution
+
+variable {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
 
 /-- On the source of the preferred chart `c_α`, the test on `M` extended from a test function `φ` on
 the chart target is `φ ∘ c_α`. -/
@@ -366,7 +367,8 @@ namespace BundleDistribution.BundleWaveFrontSpace
 open Topology
 open TauCeti.DensityBundle (openHomBundle)
 
-variable [LindelofSpace M] {Γ : Set (CotangentBundle I M)}
+variable {𝕜 : Type} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
+  [LindelofSpace M] {Γ : Set (CotangentBundle I M)}
 
 /-! ### Restriction to an open subset -/
 
@@ -376,8 +378,8 @@ variable {U : Opens M} [LindelofSpace U] {Γ' : Set (CotangentBundle I U)}
   (hΓ : CotangentBundle.openInclusion U ⁻¹' Γ ⊆ Γ')
 
 /-- Restriction to `U` of the elements of `𝓓'_Γ(M; V)`, as a linear map. -/
-private def restrictₗ : BundleWaveFrontSpace F V ℝ Γ →ₗ[ℝ]
-    BundleWaveFrontSpace F ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V) ℝ Γ' where
+private def restrictₗ : BundleWaveFrontSpace F V 𝕜 Γ →ₗ[𝕜]
+    BundleWaveFrontSpace F ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V) 𝕜 Γ' where
   toFun u := mk (BundleDistribution.restrictCLM (I := I) (F := F) (V := V) u.toBundleDistribution)
     ((waveFrontSet_restrictCLM (U := U) u.toBundleDistribution).subset.trans
       ((preimage_mono u.waveFrontSet_toBundleDistribution_subset).trans hΓ))
@@ -391,7 +393,7 @@ restriction to `U` of the contraction `⟨T, ε⟩`. -/
 private theorem contractCLM_restrictₗ {ε : ∀ x, V x →L[ℝ] Trivial M ℝ x}
     (hε : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
       (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (ε x)))
-    (u : BundleWaveFrontSpace F V ℝ Γ) :
+    (u : BundleWaveFrontSpace F V 𝕜 Γ) :
     contractCLM (V := (ContinuousMap.ofClass (ContMDiffMap.subtypeVal (n := ∞) (I := I) U)) *ᵖ V)
         (Pullback.contMDiff_dual_comp (ContMDiffMap.subtypeVal U) hε) (restrictₗ hΓ u) =
       ScalarWaveFrontSpace.restrictCLM hΓ (contractCLM hε u) := by
@@ -403,8 +405,8 @@ private theorem contractCLM_restrictₗ {ε : ∀ x, V x →L[ℝ] Trivial M ℝ
 /-- **Restriction to an open subset** `U` is a continuous linear map from `𝓓'_Γ(M; V)` to
 `𝓓'_Γ'(U; V|_U)`, for the normal topologies, for every set `Γ'` of covectors of `U` containing the
 part of `Γ` over `U`. -/
-def restrictCLM : BundleWaveFrontSpace F V ℝ Γ →L[ℝ]
-    BundleWaveFrontSpace F ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V) ℝ Γ' :=
+def restrictCLM : BundleWaveFrontSpace F V 𝕜 Γ →L[𝕜]
+    BundleWaveFrontSpace F ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V) 𝕜 Γ' :=
   ⟨restrictₗ hΓ, continuous_of_forall_contractCLM_dual_comp
     (f := ContMDiffMap.subtypeVal (n := ∞) (I := I) U) fun _ hε ↦
       (ScalarWaveFrontSpace.restrictCLM hΓ ∘L contractCLM hε).continuous.congr fun u ↦
@@ -414,7 +416,7 @@ def restrictCLM : BundleWaveFrontSpace F V ℝ Γ →L[ℝ]
 -- simpNF linter rejects it.
 /-- The underlying distributional section of the restriction in `𝓓'_Γ'(U; V|_U)` is the restriction
 `T|_U`. -/
-theorem toBundleDistribution_restrictCLM (u : BundleWaveFrontSpace F V ℝ Γ) :
+theorem toBundleDistribution_restrictCLM (u : BundleWaveFrontSpace F V 𝕜 Γ) :
     (restrictCLM hΓ u).toBundleDistribution =
       BundleDistribution.restrictCLM (I := I) (F := F) (V := V) u.toBundleDistribution :=
   toBundleDistribution_mk _ _
@@ -426,7 +428,7 @@ restriction to `U` of the contraction `⟨T, ε⟩`. -/
 theorem contractCLM_restrictCLM {ε : ∀ x, V x →L[ℝ] Trivial M ℝ x}
     (hε : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
       (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (ε x)))
-    (u : BundleWaveFrontSpace F V ℝ Γ) :
+    (u : BundleWaveFrontSpace F V 𝕜 Γ) :
     contractCLM (V := (ContinuousMap.ofClass (ContMDiffMap.subtypeVal (n := ∞) (I := I) U)) *ᵖ V)
         (Pullback.contMDiff_dual_comp (ContMDiffMap.subtypeVal U) hε) (restrictCLM hΓ u) =
       ScalarWaveFrontSpace.restrictCLM hΓ (contractCLM hε u) :=
@@ -451,14 +453,14 @@ nonzero covectors, closed in the complement of the zero section. The normal topo
 `𝓓'_Γ(M; V)` is the coarsest topology for which the restrictions to the members of an open cover of
 `M` are continuous. -/
 theorem isInducing_restrictCLM :
-    IsInducing fun (u : BundleWaveFrontSpace F V ℝ Γ) i ↦ restrictCLM (U := U i) subset_rfl u := by
-  have hΓU := ScalarWaveFrontSpace.isInducing_restrictCLM (𝕜 := ℝ) hU hΓ hcone hΓ0
+    IsInducing fun (u : BundleWaveFrontSpace F V 𝕜 Γ) i ↦ restrictCLM (U := U i) subset_rfl u := by
+  have hΓU := ScalarWaveFrontSpace.isInducing_restrictCLM (𝕜 := 𝕜) hU hΓ hcone hΓ0
   -- The scalar statement, for the contractions with all the smooth sections of `V*`.
-  have hscalar := (IsInducing.piMap fun _ ↦ hΓU).comp (isInducing_contractCLM F V ℝ Γ)
+  have hscalar := (IsInducing.piMap fun _ ↦ hΓU).comp (isInducing_contractCLM F V 𝕜 Γ)
   -- The contraction with the restriction of `ε` to `U i`.
   let C (ε : {ε : ∀ x, V x →L[ℝ] Trivial M ℝ x // ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
       (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (ε x))})
-      (i : ι) := contractCLM (𝕜 := ℝ) (Γ := CotangentBundle.openInclusion (U i) ⁻¹' Γ)
+      (i : ι) := contractCLM (𝕜 := 𝕜) (Γ := CotangentBundle.openInclusion (U i) ⁻¹' Γ)
     (V := (ContinuousMap.ofClass (ContMDiffMap.subtypeVal (n := ∞) (I := I) (U i))) *ᵖ V)
     (Pullback.contMDiff_dual_comp (ContMDiffMap.subtypeVal (U i)) ε.property)
   refine .of_comp (g := fun v ε i ↦ C ε i (v i))
@@ -472,7 +474,7 @@ theorem isInducing_restrictCLM :
 covectors, closed in the complement of the zero section. A map into `𝓓'_Γ(M; V)` is continuous for
 the normal topology as soon as its restrictions to the members of an open cover of `M` are. -/
 theorem continuous_of_forall_restrictCLM {X : Type*} [TopologicalSpace X]
-    {f : X → BundleWaveFrontSpace F V ℝ Γ}
+    {f : X → BundleWaveFrontSpace F V 𝕜 Γ}
     (h : ∀ i, Continuous fun x ↦ restrictCLM (U := U i) subset_rfl (f x)) : Continuous f :=
   (isInducing_restrictCLM hU hΓ hcone hΓ0).continuous_iff.2 (continuous_pi h)
 
@@ -481,13 +483,13 @@ cover.** Let `Γ` be a cone of nonzero covectors, closed in the complement of th
 family `Φ` of continuous linear maps into `𝓓'_Γ(M; V)` is continuous, for the topology of uniform
 convergence on bounded sets, as soon as its compositions with the restrictions to the members of an
 open cover of `M` are. -/
-theorem continuous_clm_of_forall_restrictCLM {X Z : Type*} [AddCommGroup Z] [Module ℝ Z]
-    [TopologicalSpace Z] [TopologicalSpace X] {Φ : X → Z →L[ℝ] BundleWaveFrontSpace F V ℝ Γ}
+theorem continuous_clm_of_forall_restrictCLM {X Z : Type*} [AddCommGroup Z] [Module 𝕜 Z]
+    [TopologicalSpace Z] [TopologicalSpace X] {Φ : X → Z →L[𝕜] BundleWaveFrontSpace F V 𝕜 Γ}
     (h : ∀ i, Continuous fun a ↦ (restrictCLM (U := U i) subset_rfl).comp (Φ a)) :
     Continuous Φ :=
   (ContinuousLinearMap.continuous_iff_forall_continuous_comp
     (G := fun i ↦ BundleWaveFrontSpace F
-      ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U i, M)) *ᵖ V) ℝ
+      ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U i, M)) *ᵖ V) 𝕜
         (CotangentBundle.openInclusion (U i) ⁻¹' Γ))
     (L := fun i ↦ restrictCLM (U := U i) subset_rfl) (isInducing_restrictCLM hU hΓ hcone hΓ0)).2 h
 
@@ -497,7 +499,7 @@ of distributional sections on these open sets, for the normal topologies. The im
 described by `TauCeti.BundleDistribution.BundleWaveFrontSpace.existsUnique_restrictCLM_eq`. -/
 theorem isEmbedding_restrictCLM [∀ x, IsTopologicalAddGroup (V x)]
     [∀ x, ContinuousSMul ℝ (V x)] :
-    IsEmbedding fun (u : BundleWaveFrontSpace F V ℝ Γ) i ↦ restrictCLM (U := U i) subset_rfl u :=
+    IsEmbedding fun (u : BundleWaveFrontSpace F V 𝕜 Γ) i ↦ restrictCLM (U := U i) subset_rfl u :=
   (isInducing_restrictCLM hU hΓ hcone hΓ0).isEmbedding
 
 omit hΓ hcone hΓ0 in
@@ -506,13 +508,13 @@ of `M`. Elements `u i` of the spaces of distributional sections over `U i` with 
 the part of `Γ` over `U i`, which agree on the tests of `U i` and of `U j` extending by zero to the
 same test of `M`, are the restrictions of a unique element of `𝓓'_Γ(M; V)`. -/
 theorem existsUnique_restrictCLM_eq
-    {u : ∀ i, BundleWaveFrontSpace F ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U i, M)) *ᵖ V) ℝ
+    {u : ∀ i, BundleWaveFrontSpace F ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U i, M)) *ᵖ V) 𝕜
       (CotangentBundle.openInclusion (U i) ⁻¹' Γ)}
     (hu : ∀ i j (s : BundleTest I (F →L[ℝ] ℝ) (openHomBundle (I := I) (V := V) (U := U i)))
       (s' : BundleTest I (F →L[ℝ] ℝ) (openHomBundle (I := I) (V := V) (U := U j))),
       testExtensionCLM (I := I) (F := F) (V := V) s = testExtensionCLM s' →
         (u i).toBundleDistribution s = (u j).toBundleDistribution s') :
-    ∃! u₀ : BundleWaveFrontSpace F V ℝ Γ, ∀ i, restrictCLM subset_rfl u₀ = u i := by
+    ∃! u₀ : BundleWaveFrontSpace F V 𝕜 Γ, ∀ i, restrictCLM subset_rfl u₀ = u i := by
   obtain ⟨T, hT, hT'⟩ := BundleDistribution.existsUnique_restrictCLM_eq hU hu
   have hTΓ : BundleTest.waveFrontSet I T ⊆ Γ :=
     waveFrontSet_subset_of_forall_waveFrontSet_restrictCLM_subset hU fun i ↦
