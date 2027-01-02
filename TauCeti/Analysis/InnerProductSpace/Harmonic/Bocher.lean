@@ -26,8 +26,9 @@ Let `E` be a finite-dimensional real inner product space of dimension `n`. **Bô
 (`TauCeti.bocher`) describes the isolated singularities of harmonic functions that are bounded
 below. For `n ≥ 3`, if `s` is a neighbourhood of `a` and `u` is harmonic on `s \ {a}` and bounded
 below near `a`, then `u x = v x + b ‖x - a‖ ^ (2 - n)` with `v` harmonic on `s` and `b ≥ 0`. A lower
-bound is needed: `-‖x - a‖ ^ (2 - n)` is not of this form. It follows that a nonnegative harmonic
-function on `E \ {a}` is `α + β ‖x - a‖ ^ (2 - n)` with `α, β ≥ 0`
+bound is needed: `-‖x - a‖ ^ (2 - n)` is not of this form. The coefficient `b` and the function `v`
+are determined by `u` (`TauCeti.eq_and_eventuallyEq_of_add_mul_norm_rpow_eq`). It follows that a
+nonnegative harmonic function on `E \ {a}` is `α + β ‖x - a‖ ^ (2 - n)` with `α, β ≥ 0`
 (`TauCeti.exists_eq_add_mul_norm_rpow_of_harmonicOnNhd_compl_singleton`).
 
 The file also proves two results on a function `u` harmonic on a punctured ball `B_R(x₀) ∖ {x₀}`.
@@ -73,6 +74,8 @@ Apply this to the two fields of Green's second identity, `∇u` and
 ## Main results
 
 * `TauCeti.bocher`: **Bôcher's theorem**.
+* `TauCeti.eq_and_eventuallyEq_of_add_mul_norm_rpow_eq`: uniqueness of the decomposition in Bôcher's
+  theorem.
 * `TauCeti.exists_eq_add_mul_norm_rpow_of_harmonicOnNhd_compl_singleton`: the nonnegative harmonic
   functions on the complement of a point.
 * `TauCeti.harnack_inequality_sphere_of_harmonicOnNhd_ball_sdiff_singleton`: Harnack's inequality
@@ -361,6 +364,38 @@ theorem bocher (hE : 3 ≤ finrank ℝ E) {s : Set E} (hs : s ∈ 𝓝 a) {u : E
     linarith
   · rw [Function.update_of_ne hx.2]
     simp
+
+omit [FiniteDimensional ℝ E] in
+/-- **Uniqueness in Bôcher's theorem.** In dimension `n ≥ 3`, a function has at most one
+representation `v x + b ‖x - a‖ ^ (2 - n)` near `a`, `x ≠ a`, with `v` continuous at `a`: the
+coefficient `b` is determined, and so is `v` near `a`. -/
+theorem eq_and_eventuallyEq_of_add_mul_norm_rpow_eq (hE : 3 ≤ finrank ℝ E) {v w : E → ℝ} {b c : ℝ}
+    (hv : ContinuousAt v a) (hw : ContinuousAt w a)
+    (h : ∀ᶠ x in 𝓝[≠] a, v x + b * ‖x - a‖ ^ (2 - finrank ℝ E : ℝ) =
+      w x + c * ‖x - a‖ ^ (2 - finrank ℝ E : ℝ)) : b = c ∧ v =ᶠ[𝓝 a] w := by
+  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
+  have : (𝓝[≠] a).NeBot := Module.punctured_nhds_neBot ℝ E a
+  have hE' : (3 : ℝ) ≤ finrank ℝ E := mod_cast hE
+  have hv' := hv.tendsto.mono_left (nhdsWithin_le_nhds (s := {a}ᶜ))
+  have hw' := hw.tendsto.mono_left (nhdsWithin_le_nhds (s := {a}ᶜ))
+  -- `b - c = (w x - v x) ‖x - a‖ ^ (n - 2)` tends to `0`.
+  have hpow : Tendsto (fun x ↦ ‖x - a‖ ^ (finrank ℝ E - 2 : ℝ)) (𝓝[≠] a) (𝓝 0) := by
+    have := ((tendsto_norm_sub_self a).mono_left (nhdsWithin_le_nhds (s := {a}ᶜ))).rpow_const
+      (p := (finrank ℝ E - 2 : ℝ)) (.inr (by linarith))
+    rwa [Real.zero_rpow (by linarith)] at this
+  have hlim : Tendsto (fun _ ↦ b - c) (𝓝[≠] a) (𝓝 0) := by
+    have := (hw'.sub hv').mul hpow
+    rw [mul_zero] at this
+    refine this.congr' ?_
+    filter_upwards [h, self_mem_nhdsWithin] with x hx hxa
+    have hpos : 0 < ‖x - a‖ := norm_pos_iff.2 (sub_ne_zero.2 hxa)
+    have hone : ‖x - a‖ ^ (2 - finrank ℝ E : ℝ) * ‖x - a‖ ^ (finrank ℝ E - 2 : ℝ) = 1 := by
+      rw [← Real.rpow_add hpos, sub_add_sub_cancel', sub_self, Real.rpow_zero]
+    linear_combination (b - c) * hone - ‖x - a‖ ^ (finrank ℝ E - 2 : ℝ) * hx
+  have hbc : b = c := sub_eq_zero.1 (tendsto_nhds_unique tendsto_const_nhds hlim)
+  subst hbc
+  have hvw : v =ᶠ[𝓝[≠] a] w := h.mono fun x hx ↦ add_right_cancel hx
+  exact ⟨rfl, (hv.eventuallyEq_nhds_iff_eventuallyEq_nhdsNE hw).1 hvw⟩
 
 /-- **Nonnegative harmonic functions on the punctured space.** In dimension `n ≥ 3`, a nonnegative
 harmonic function on the complement of a point `a` is `α + β ‖x - a‖ ^ (2 - n)` with `α, β ≥ 0`. -/

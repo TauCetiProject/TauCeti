@@ -56,6 +56,9 @@ transform of `u`, which extends across the puncture.
 ## Main declarations
 
 * `TauCeti.kelvinTransform`: the Kelvin transform `K[f](x) = ‖x‖ ^ (2 - n) f(x / ‖x‖²)`.
+* `TauCeti.kelvinTransform_const`, `TauCeti.kelvinTransform_norm_rpow_two_sub_finrank`,
+  `TauCeti.kelvinTransform_inner`: the Kelvin transform exchanges the constant `1` with
+  `‖x‖ ^ (2 - n)` and takes the linear function `⟪a, x⟫` to the dipole `⟪a, x⟫ ‖x‖ ^ (-n)`.
 * `TauCeti.kelvinTransform_kelvinTransform`: `K[K[f]] = f` away from the origin.
 * `TauCeti.laplacian_inversion_zero_one`: the Laplacian of the inversion in the unit sphere.
 * `TauCeti.laplacian_kelvinTransform`: `Δ K[f](x) = ‖x‖ ^ (-n - 2) Δf(x*)`.
@@ -104,6 +107,33 @@ theorem kelvinTransform_smul (c : ℝ) (f : E → F) :
     kelvinTransform (c • f) = c • kelvinTransform f := by
   funext x
   simp [kelvinTransform_apply, smul_comm c]
+
+/-- The Kelvin transform of the constant `c` is `‖x‖ ^ (2 - n) c`. -/
+@[simp]
+theorem kelvinTransform_const (c : F) :
+    kelvinTransform (fun _ : E ↦ c) = fun x ↦ ‖x‖ ^ (2 - finrank ℝ E : ℝ) • c :=
+  funext fun _ ↦ kelvinTransform_apply _ _
+
+/-- Away from the origin, the Kelvin transform of the radial harmonic function `‖x‖ ^ (2 - n)` is
+the constant `1`. -/
+@[simp]
+theorem kelvinTransform_norm_rpow_two_sub_finrank {x : E} (hx : x ≠ 0) :
+    kelvinTransform (fun y : E ↦ ‖y‖ ^ (2 - finrank ℝ E : ℝ)) x = 1 := by
+  rw [kelvinTransform_apply, norm_inversion_zero_one, Real.inv_rpow (norm_nonneg x), smul_eq_mul,
+    mul_inv_cancel₀ (Real.rpow_pos_of_pos (norm_pos_iff.2 hx) _).ne']
+
+/-- The Kelvin transform of the linear function `⟪a, x⟫` is the dipole `⟪a, x⟫ ‖x‖ ^ (-n)`. -/
+@[simp]
+theorem kelvinTransform_inner (a : E) :
+    kelvinTransform (fun y : E ↦ ⟪a, y⟫) = fun x ↦ ⟪a, x⟫ * ‖x‖ ^ (-(finrank ℝ E : ℝ)) := by
+  funext x
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp [kelvinTransform_apply]
+  have hx' : 0 < ‖x‖ := norm_pos_iff.2 hx
+  rw [kelvinTransform_apply, sub_eq_add_neg, Real.rpow_add hx', Real.rpow_two]
+  simp only [inversion_def, dist_zero_right, vsub_eq_sub, sub_zero, vadd_eq_add, add_zero,
+    real_inner_smul_right, smul_eq_mul]
+  field_simp
 
 /-- **The Kelvin transform is an involution** away from the origin. -/
 theorem kelvinTransform_kelvinTransform (f : E → F) {x : E} (hx : x ≠ 0) :
