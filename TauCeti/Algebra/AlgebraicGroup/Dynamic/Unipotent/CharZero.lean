@@ -84,7 +84,7 @@ theorem bijOn_mapDomain_unipotent {φ : H' →ₐc[k] H}
   refine unipotentCommHopfAlgProperty.bijOn_mapDomain_quotientPointsSubgroup
     (unipotentCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal l)
     (unipotentCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal (l.comp φ))
-    (φ.map_unipotentDefiningHopfIdeal_comp_le l)
+    (HopfIdeal.map_le_iff.mpr fun _ ↦ φ.map_mem_unipotentDefiningHopfIdeal l)
     ⟨fun A hA ↦ hmem.mpr hA, hd.injective.injOn, fun A' hA' ↦ ?_⟩
   obtain ⟨A, rfl⟩ := hd.surjective A'
   exact ⟨A, hmem.mp hA', rfl⟩

@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Oper.Isogeny.Groupoid
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.Hom
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.ClosedImmersion
 
 /-!
@@ -43,8 +41,6 @@ belongs to an `sl₂` triple with neutral element `2ρ^∨`. The groups themselv
 
 ## Main results
 
-* `BialgHom.IsBasedHom.bijOn_mapDomain_unipotent`: for groups of finite type over a field of
-  characteristic zero `N(B) → N'(B)` is bijective.
 * `IsSl2Triple.comp_gauge_operGroupoid_hom_eq_zero`: the automorphisms of an oper are horizontal.
 * `IsSl2Triple.operClassEquivProdQuotient_mk` and `IsSl2Triple.fst_operClassEquivProdQuotient_mk`:
   the two invariants of an oper.
@@ -71,15 +67,6 @@ variable {k H H' M M' : Type u} {ι : Type v} {ι' : Type v'} {N : Type w} {N' :
   {π : H →ₐc[k] MonoidAlgebra k (Multiplicative M)}
   {π' : H' →ₐc[k] MonoidAlgebra k (Multiplicative M')} {b : P.Base} {b' : P'.Base} {f : P'.Hom P}
   {B : Type*} [CommRing B] [Algebra k B]
-
-/-- **The unipotent radicals of the Borel subgroups do not change along a based homomorphism** of
-groups of finite type over a field of characteristic zero: `N(B) → N'(B)` is bijective. -/
-theorem BialgHom.IsBasedHom.bijOn_mapDomain_unipotent [Algebra.FiniteType k H]
-    (h : φ.IsBasedHom π π' b b' f) :
-    Set.BijOn (BialgHom.mapDomain (A := B) φ)
-      (Cocharacter.unipotent B (π.cocharacter (P.twoWeylCocharacter b)))
-      (Cocharacter.unipotent B (π'.cocharacter (P'.twoWeylCocharacter b'))) :=
-  h.cocharacter_comp ▸ BialgHom.bijOn_mapDomain_unipotent h.bijective_dualCotangentMap _ B
 
 namespace IsSl2Triple
 

@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Oper.Gauge
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Parabolic
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Filtration
 import TauCeti.Algebra.AlgebraicGroup.Oper.MapDomain
+import TauCeti.Algebra.Group.TypeTags.Hom
 
 /-!
 # Opers along a based homomorphism
@@ -48,6 +50,8 @@ to be `T` itself, acting through `T → G → G'`. The gauge group of opers of `
 * `BialgHom.IsBasedHom.comp`: based homomorphisms compose.
 * `BialgHom.IsBasedHom.operGaugeGroup_inf_ker_mapDomain`: the elements of `T(B) N(B)` which
   become trivial in `G'(B)` are the points of the kernel of `T → T'`.
+* `BialgHom.IsBasedHom.bijOn_mapDomain_unipotent`: for groups of finite type over a field of
+  characteristic zero `N(B) → N'(B)` is bijective.
 * `BialgHom.IsBasedHom.hasOperSymbol_derivationComp_iff`: the symbol can be computed in `G'`.
 * `BialgHom.IsBasedHom.isOper_derivationComp_iff`: the oper condition can be checked in `G'`.
 
@@ -105,8 +109,8 @@ theorem IsBasedHom.id (π : H →ₐc[R] MonoidAlgebra R (Multiplicative M)) (b 
   comp_eq := by
     ext
     simp
-  injective_weightMap := Function.injective_id
-  indexEquiv_mem_support _ hi := hi
+  injective_weightMap := fun _ _ hxy ↦ by simpa using hxy
+  indexEquiv_mem_support _ hi := by simpa using hi
   bijective_dualCotangentMap := by
     rw [dualCotangentMap_id]
     exact Function.bijective_id
@@ -128,9 +132,10 @@ theorem IsBasedHom.comp {H'' : Type v} {ι'' M'' N'' : Type*} [CommRing H'']
       simp
     rw [← BialgHom.comp_assoc, h.comp_eq, BialgHom.comp_assoc, h'.comp_eq, ← BialgHom.comp_assoc,
       ← MonoidAlgebra.mapDomainBialgHom_comp, hf]
-  injective_weightMap := h.injective_weightMap.comp h'.injective_weightMap
-  indexEquiv_mem_support i hi :=
-    h.indexEquiv_mem_support _ (h'.indexEquiv_mem_support i hi)
+  injective_weightMap _ _ hxy :=
+    h'.injective_weightMap (h.injective_weightMap (by simpa using hxy))
+  indexEquiv_mem_support i hi := by
+    simpa using h.indexEquiv_mem_support _ (h'.indexEquiv_mem_support i hi)
   bijective_dualCotangentMap := by
     rw [dualCotangentMap_comp]
     exact h'.bijective_dualCotangentMap.comp h.bijective_dualCotangentMap
@@ -207,6 +212,21 @@ theorem operGaugeGroup_inf_ker_mapDomain [Module.Finite R (Bialgebra.CotangentSp
 
 end GaugeGroup
 
+/-- **The unipotent radicals of the Borel subgroups do not change along a based homomorphism** of
+groups of finite type over a field of characteristic zero: `N(B) → N'(B)` is bijective. -/
+theorem bijOn_mapDomain_unipotent {k H H' : Type u} {ι ι' M M' N N' : Type*} [Field k] [CharZero k]
+    [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H]
+    [CommRing H'] [HopfAlgebra k H'] [Algebra.FiniteType k H']
+    [AddCommGroup M] [AddCommGroup N] [AddCommGroup M'] [AddCommGroup N'] [Finite ι] [Finite ι']
+    {P : RootDatum ι M N} {P' : RootDatum ι' M' N'} {φ : H' →ₐc[k] H}
+    {π : H →ₐc[k] MonoidAlgebra k (Multiplicative M)}
+    {π' : H' →ₐc[k] MonoidAlgebra k (Multiplicative M')} {b : P.Base} {b' : P'.Base}
+    {f : P'.Hom P} (h : φ.IsBasedHom π π' b b' f) {B : Type*} [CommRing B] [Algebra k B] :
+    Set.BijOn (BialgHom.mapDomain (A := B) φ)
+      (Cocharacter.unipotent B (π.cocharacter (P.twoWeylCocharacter b)))
+      (Cocharacter.unipotent B (π'.cocharacter (P'.twoWeylCocharacter b'))) :=
+  h.cocharacter_comp ▸ BialgHom.bijOn_mapDomain_unipotent h.bijective_dualCotangentMap _ B
+
 section Oper
 
 variable {R H H' M M' : Type u} {ι : Type v} {ι' : Type v'} {N : Type w} {N' : Type w'}
@@ -232,12 +252,15 @@ private theorem adjointWeightSpace_comp (i : b'.support) :
     adjointWeightSpace (π.comp φ)
         (Multiplicative.ofAdd (-(P.root (f.supportEquiv h.indexEquiv_mem_support i)))) =
       adjointWeightSpace π' (Multiplicative.ofAdd (-(P'.root i))) := by
-  have hq : Function.Injective f.weightMap.toAddMonoidHom.toMultiplicative := h.injective_weightMap
+  let _ : Comodule R H' (Module.Dual R (Bialgebra.CotangentSpace R H')) := adjointComodule
+  have hq : Function.Injective f.weightMap.toAddMonoidHom.toMultiplicative :=
+    (AddMonoidHom.toMultiplicative_injective_iff _).mpr h.injective_weightMap
   have hi : Multiplicative.ofAdd (-(P.root (f.supportEquiv h.indexEquiv_mem_support i))) =
       f.weightMap.toAddMonoidHom.toMultiplicative (Multiplicative.ofAdd (-(P'.root i))) := by
     simp [Hom.root_weightMap_apply]
-  rw [h.comp_eq, hi, adjointWeightSpace_mapDomainBialgHom_comp, ← Set.image_singleton,
-    Set.preimage_image_eq _ hq, iSup_singleton]
+  rw [h.comp_eq, hi, adjointWeightSpace_eq_weightSpace, adjointWeightSpace_eq_weightSpace,
+    BialgHom.comp_toCoalgHom]
+  exact DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp_of_injective _ _ hq _
 
 /-- **The images of the generators `fᵢ`** of the weight spaces `𝔤_{-αᵢ}` under a based homomorphism,
 as generators of the weight spaces `𝔤'_{-α'ᵢ}`. -/

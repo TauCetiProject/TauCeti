@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Oper.Groupoid
 public import TauCeti.Algebra.AlgebraicGroup.Oper.Isogeny.Basic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Parabolic
+import TauCeti.CategoryTheory.Comma.Groupoid
 
 /-!
 # The lifts of an oper along a based homomorphism
@@ -239,9 +240,7 @@ theorem isIsomorphic_mapDomainFiber_iff :
     IsIsomorphic a a' ↔
       ∃ g ∈ π.operGaugeGroup b B, gauge a'.hom * BialgHom.mapDomain φ g = gauge a.hom :=
   ⟨fun ⟨g⟩ ↦ ⟨_, gauge_mem g.hom.left, gauge_hom_mul_mapDomain_gauge_left g.hom⟩,
-    fun ⟨g, hg, hgk⟩ ↦
-      have := isIso_of_reflects_iso (mapDomainFiberHomMk g hg hgk) (CostructuredArrow.proj _ _)
-      ⟨asIso (mapDomainFiberHomMk g hg hgk)⟩⟩
+    fun ⟨g, hg, hgk⟩ ↦ ⟨asIso (mapDomainFiberHomMk g hg hgk)⟩⟩
 
 /-- **The automorphisms of a lift are horizontal**: the gauge transformation of an automorphism of a
 lift is annihilated by the derivation `D`. By `Derivation.OperGroupoid.range_autGauge` these gauge
@@ -257,7 +256,10 @@ variable (a) in
 /-- The gauge transformation of an automorphism of a lift, as a homomorphism from the automorphism
 group to `G(B)`. -/
 noncomputable def autGauge : Aut a →* WithConv (H →ₐ[R] B) :=
-  .mk' (fun x ↦ gauge x.asIso.hom.left) fun _ _ ↦ gauge_comp _ _
+  .mk' (fun x ↦ gauge x.asIso.hom.left) fun x y ↦ by
+    -- In `Aut a` the product `x * y` is `y` followed by `x`, as in a product of gauge
+    -- transformations.
+    rw [Aut.mul_asIso, Iso.trans_hom, CostructuredArrow.comp_left, gauge_comp]
 
 /-- The gauge transformation of an automorphism of a lift is that of the underlying arrow of opers
 of `G`. -/
@@ -266,8 +268,9 @@ theorem autGauge_apply (x : Aut a) : autGauge a x = gauge x.asIso.hom.left :=
 
 variable (a) in
 /-- An automorphism of a lift is determined by its gauge transformation. -/
-theorem autGauge_injective : Function.Injective (autGauge a) := fun _ _ hxy ↦
-  Aut.ext (Iso.ext (CostructuredArrow.hom_ext _ _ (hom_ext hxy)))
+theorem autGauge_injective : Function.Injective (autGauge a) := fun x y hxy ↦ by
+  rw [autGauge_apply, autGauge_apply] at hxy
+  exact Aut.ext (Iso.ext (CostructuredArrow.hom_ext _ _ (hom_ext hxy)))
 
 variable (a) in
 /-- **The automorphism group of a lift** of an oper along a based homomorphism `G → G'` is the group
@@ -277,11 +280,12 @@ theorem range_autGauge :
   ext g
   constructor
   · rintro ⟨x, rfl⟩
+    rw [autGauge_apply]
     exact ⟨gauge_mem _, mul_eq_left.mp (gauge_hom_mul_mapDomain_gauge_left x.asIso.hom)⟩
   · rintro ⟨hg, hg' : BialgHom.mapDomain φ g = 1⟩
     have hgk : gauge a.hom * BialgHom.mapDomain φ g = gauge a.hom := by rw [hg', mul_one]
-    have := isIso_of_reflects_iso (mapDomainFiberHomMk g hg hgk) (CostructuredArrow.proj _ _)
-    exact ⟨.of (asIso (mapDomainFiberHomMk g hg hgk)), gauge_mapDomainFiberHomMk_left g hg hgk⟩
+    exact ⟨.of (asIso (mapDomainFiberHomMk g hg hgk)), by
+      rw [autGauge_apply, asIso_hom, gauge_mapDomainFiberHomMk_left]⟩
 
 section Torus
 

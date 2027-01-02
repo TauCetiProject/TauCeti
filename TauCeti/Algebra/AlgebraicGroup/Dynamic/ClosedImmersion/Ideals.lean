@@ -22,9 +22,6 @@ Read in the ambient group, the dynamic parabolic and unipotent subgroups of a cl
 are the intersections `Z ∩ P_G(λ)` and `Z ∩ U_G(λ)`, and its dynamic Levi subgroup is
 `Z ∩ Z_G(λ)`.
 
-Without surjectivity one inclusion remains: every homomorphism maps the dynamic unipotent subgroup
-of a cocharacter into that of the composite cocharacter.
-
 The comparison retains the infinitesimal structure; no reducedness or smoothness
 assumption is required.
 
@@ -105,16 +102,6 @@ theorem leviDefiningHopfIdeal_eq_map_of_surjective
     parabolicDefiningHopfIdeal_eq_map_of_surjective φ hφ l,
     parabolicDefiningHopfIdeal_eq_map_of_surjective φ hφ l.oppositeCocharacter,
     oppositeCocharacter_comp]
-
-/-- **Every homomorphism maps the dynamic unipotent subgroup of a cocharacter into that of the
-composite cocharacter**, as closed subgroup schemes. For a closed immersion the two ideals are equal
-by `BialgHom.unipotentDefiningHopfIdeal_eq_map_of_surjective`. -/
-theorem map_unipotentDefiningHopfIdeal_comp_le (φ : H →ₐc[R] K) (l : K →ₐc[R] LaurentPolynomial R) :
-    ((l.comp φ).unipotentDefiningHopfIdeal).map φ ≤ l.unipotentDefiningHopfIdeal := by
-  refine (HopfIdeal.le_iff_forall_quotientPointsSubgroup_le (H := .of R K) _ _).mpr fun A g hg ↦ ?_
-  rw [quotientPointsSubgroup_unipotentDefiningHopfIdeal] at hg
-  rw [φ.mem_quotientPointsSubgroup_map_iff, quotientPointsSubgroup_unipotentDefiningHopfIdeal]
-  exact mapDomain_mem_unipotent φ l hg
 
 /-- The dynamic unipotent subgroup of a closed subgroup is the scheme-theoretic inverse
 image of the ambient dynamic unipotent subgroup. -/
