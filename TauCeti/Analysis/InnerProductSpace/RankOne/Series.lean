@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.OperatorIdeal.Nuclear.Basic
 import TauCeti.Algebra.Algebra.Spectrum.Quasispectrum
+import TauCeti.Analysis.InnerProductSpace.RankOne
 import TauCeti.Analysis.Normed.Operator.Spectrum
 import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Positive
 
@@ -58,21 +59,23 @@ variable {lam : ι → ℝ} {φ : ι → E} {T : E →L[𝕜] E} (hT : T.HasRank
 
 include hT
 
+/-- Pairing the expansion of `T x` with `y` gives a scalar series for `⟪y, T x⟫`. -/
+theorem hasSum_inner_apply (y x : E) :
+    HasSum (fun i ↦ (lam i : 𝕜) * (⟪φ i, x⟫_𝕜 * ⟪y, φ i⟫_𝕜)) ⟪y, T x⟫_𝕜 := by
+  simpa only [innerSL_apply_apply, inner_smul_right] using (hT x).mapL (innerSL 𝕜 y)
+
 /-- A sum of rank-one operators with real weights is symmetric. -/
 theorem isSymmetric : (T : E →ₗ[𝕜] E).IsSymmetric := by
   intro x y
-  have h := (RCLike.hasSum_conj' 𝕜).2 ((hT x).mapL (innerSL 𝕜 y))
-  simp only [innerSL_apply_apply, inner_smul_right, map_mul, RCLike.conj_ofReal,
-    inner_conj_symm] at h
+  have h := (RCLike.hasSum_conj' 𝕜).2 (hT.hasSum_inner_apply y x)
+  simp only [map_mul, RCLike.conj_ofReal, inner_conj_symm] at h
   refine h.unique ?_
-  simpa only [innerSL_apply_apply, inner_smul_right, mul_comm ⟪x, φ _⟫_𝕜, coe_coe] using
-    (hT y).mapL (innerSL 𝕜 x)
+  simpa only [mul_comm ⟪x, φ _⟫_𝕜, coe_coe] using hT.hasSum_inner_apply x y
 
 /-- The real part of the quadratic form is the weighted sum of squared inner products. -/
 theorem hasSum_re_inner_apply_self (f : E) :
     HasSum (fun k ↦ lam k * ‖⟪f, φ k⟫_𝕜‖ ^ 2) (RCLike.re ⟪f, T f⟫_𝕜) := by
-  have h := ((hT f).mapL (innerSL 𝕜 f)).mapL RCLike.reCLM
-  simp only [RCLike.reCLM_apply, innerSL_apply_apply, inner_smul_right] at h
+  have h := RCLike.hasSum_re 𝕜 (hT.hasSum_inner_apply f f)
   convert h using 2 with k
   -- `⟪φₖ, f⟫ ⟪f, φₖ⟫ = |⟪f, φₖ⟫|²`, a real number
   rw [← inner_conj_symm f, RCLike.mul_conj, RCLike.norm_conj]
@@ -112,14 +115,9 @@ theorem apply_eq_smul
     (ho : Orthonormal 𝕜 fun i : {i // lam i ≠ 0} ↦ φ i)
     {k : ι} (hk : lam k ≠ 0) :
     T (φ k) = (lam k : 𝕜) • φ k := by
-  refine (hT (φ k)).unique ?_
-  convert hasSum_single k fun j hj ↦ ?_ using 1
-  · rw [inner_self_eq_one_of_norm_eq_one (ho.1 ⟨k, hk⟩), one_smul]
-  · by_cases h : lam j = 0
-    · simp [h]
-    have hz : ⟪φ j, φ k⟫_𝕜 = 0 :=
-      ho.2 (i := ⟨j, h⟩) (j := ⟨k, hk⟩) fun e ↦ hj (congrArg Subtype.val e)
-    simp [hz]
+  refine (hT (φ k)).eq_smul_of_inner_eq_zero (ho.1 ⟨k, hk⟩) fun i hi hc ↦ ?_
+  have h : lam i ≠ 0 := fun h ↦ hc (by simp [h])
+  exact ho.2 (i := ⟨i, h⟩) (j := ⟨k, hk⟩) fun e ↦ hi (congrArg Subtype.val e)
 
 /-- Each nonzero weight belongs to the real spectrum for an orthonormal family on the support. -/
 theorem mem_spectrum [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E]
