@@ -77,12 +77,13 @@ private def createdConflationClass : ConflationClass A where
   isClosedUnderIsomorphisms := ⟨fun e hS ↦ E.conflation_of_iso (U.mapShortComplex.mapIso e) hS⟩
 
 open ZeroObject in
-/-- A morphism whose image is an inflation has a cokernel, its pushout along the morphism to `0`,
-which `U` preserves. -/
+/-- A morphism is an inflation of the created class exactly when its image under `U` is an
+inflation of `E`. -/
 private theorem createdConflationClass_isInflation_iff {X Y : A} (i : X ⟶ Y) :
     (createdConflationClass E U).IsInflation i ↔ E.IsInflation (U.map i) := by
   rw [ConflationClass.isInflation_iff]
   refine ⟨fun ⟨_, _, _, h⟩ ↦ E.isInflation_f h, fun h ↦ ?_⟩
+  -- The cokernel is the pushout along the morphism to `0`, which `U` preserves.
   have := hasColimit_span_comp (0 : X ⟶ 0) h
   have : HasPushout i (0 : X ⟶ 0) := hasColimit_of_created _ U
   exact ⟨_, pushout.inl i 0, by rw [pushout.condition, zero_comp],
@@ -90,12 +91,13 @@ private theorem createdConflationClass_isInflation_iff {X Y : A} (i : X ⟶ Y) :
       |>.isColimitCokernelCoforkOfIsZero (U.map_isZero (isZero_zero A))) h⟩
 
 open ZeroObject in
-/-- A morphism whose image is a deflation has a kernel, its pullback along the morphism from `0`,
-which `U` preserves. -/
+/-- A morphism is a deflation of the created class exactly when its image under `U` is a
+deflation of `E`. -/
 private theorem createdConflationClass_isDeflation_iff {Y Z : A} (p : Y ⟶ Z) :
     (createdConflationClass E U).IsDeflation p ↔ E.IsDeflation (U.map p) := by
   rw [ConflationClass.isDeflation_iff]
   refine ⟨fun ⟨_, _, _, h⟩ ↦ E.isDeflation_g h, fun h ↦ ?_⟩
+  -- The kernel is the pullback along the morphism from `0`, which `U` preserves.
   have := hasLimit_cospan_comp (0 : 0 ⟶ Z) h
   have : HasPullback p (0 : 0 ⟶ Z) := hasLimit_of_created _ U
   exact ⟨_, pullback.fst p 0, by rw [pullback.condition, comp_zero],

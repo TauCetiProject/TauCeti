@@ -57,12 +57,15 @@ namespace ExactStructure
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
   (E : ExactStructure C)
 
-/-- **An extension of nilpotent pairs is nilpotent.** If `θ ^ n` vanishes on the quotient, it
-factors through the subobject, where `θ ^ m` vanishes, so that `θ ^ (m + n) = 0`. -/
+/-- **An extension of nilpotent pairs is nilpotent**: in a conflation of the exact structure that
+the functor forgetting the endomorphism creates on pairs, the endomorphism of the middle term is
+nilpotent if those of the outer terms are. -/
 theorem isExtensionClosed_isNilpotentEndomorphism :
     (E.created (Endofunctor.Algebra.forget (𝟭 C))).IsExtensionClosed
       (isNilpotentEndomorphism C) where
   prop_X₂ {S} hS h₁ h₃ := by
+    -- If `θ ^ n` vanishes on the quotient, it factors through the subobject, where `θ ^ m`
+    -- vanishes, so that `θ ^ (m + n) = 0`.
     obtain ⟨m, hm⟩ := (isNilpotentEndomorphism_iff _).1 h₁
     obtain ⟨n, hn⟩ := (isNilpotentEndomorphism_iff _).1 h₃
     have hK := E.isKernelCokernelPair _ ((created_conflation_iff _).1 hS)
@@ -90,8 +93,11 @@ variable {E}
 is. -/
 @[simp]
 theorem nilpotentPair_conflation_iff (S : ShortComplex (NilpotentPair C)) :
-    E.nilpotentPair.Conflation S ↔ E.Conflation (S.map (NilpotentPair.forget C)) :=
-  (fullSubcategory_conflation_iff _ S).trans (created_conflation_iff _)
+    E.nilpotentPair.Conflation S ↔ E.Conflation (S.map (NilpotentPair.forget C)) := by
+  rw [nilpotentPair, fullSubcategory_conflation_iff, created_conflation_iff,
+    ← ShortComplex.map_comp]
+  -- `NilpotentPair.forget C` is this composite functor by definition.
+  rfl
 
 variable (E) in
 /-- The functor forgetting the endomorphism is conflation-exact. -/
@@ -110,6 +116,8 @@ endomorphism induced on the cokernel is nilpotent. -/
 @[simp]
 theorem nilpotentPair_isInflation_iff {A B : NilpotentPair C} (i : A ⟶ B) :
     E.nilpotentPair.IsInflation i ↔ E.IsInflation i.hom.f := by
+  -- The functors `NilpotentPair.forget C` and `Endofunctor.Algebra.forget (𝟭 C)` send `i` and
+  -- `i.hom` to `i.hom.f` by definition.
   refine ⟨E.isConflationExact_nilpotentPairForget.map_isInflation, fun h ↦ ?_⟩
   refine (reflectsConflations_ι E.isExtensionClosed_isNilpotentEndomorphism)
     |>.isInflation_of_isInflation_map ((created_isInflation_iff _).2 h) fun {Z p} _ hS ↦ ?_
@@ -122,6 +130,8 @@ endomorphism induced on the kernel is nilpotent. -/
 @[simp]
 theorem nilpotentPair_isDeflation_iff {A B : NilpotentPair C} (p : A ⟶ B) :
     E.nilpotentPair.IsDeflation p ↔ E.IsDeflation p.hom.f := by
+  -- The functors `NilpotentPair.forget C` and `Endofunctor.Algebra.forget (𝟭 C)` send `p` and
+  -- `p.hom` to `p.hom.f` by definition.
   refine ⟨E.isConflationExact_nilpotentPairForget.map_isDeflation, fun h ↦ ?_⟩
   refine (reflectsConflations_ι E.isExtensionClosed_isNilpotentEndomorphism)
     |>.isDeflation_of_isDeflation_map ((created_isDeflation_iff _).2 h) fun {Z i} _ hS ↦ ?_
