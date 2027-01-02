@@ -42,7 +42,9 @@ In the other direction, an absolute moment of order `p ∈ [0, 1]` of a measure 
 product space `E` gives the bound `‖charFun μ t - μ(E)‖ ≤ 2 ‖t‖ ^ p ∫ ‖x‖ ^ p dμ`
 (`MeasureTheory.norm_charFun_sub_measureReal_univ_le_rpow`). If `0 < α < 2p`, it follows that
 `n ‖charFun μ (t / n ^ (1 / α)) - μ(E)‖ ^ 2 → 0`
-(`MeasureTheory.tendsto_natCast_mul_sq_norm_charFun_sub_measureReal_univ`).
+(`MeasureTheory.tendsto_natCast_mul_sq_norm_charFun_sub_measureReal_univ`). For the real part the
+orders `p ∈ [0, 2]` are allowed: `μ(E) - Re (charFun μ t) ≤ 2 ‖t‖ ^ p ∫ ‖x‖ ^ p dμ`
+(`MeasureTheory.measureReal_univ_sub_re_charFun_le_rpow`).
 
 For a finite measure the modulus can replace the real part: `μ` has a second moment exactly when
 `μ(ℝ) - ‖charFun μ t‖ = O(t²)` (`TauCeti.memLp_two_iff_isBigO_sub_norm_charFun`), the converse
@@ -62,6 +64,10 @@ induction on `k` gives `ContDiffAt.memLp_id_of_charFun`.
   at `0` given by an absolute moment of order `p ≤ 1`.
 * `MeasureTheory.tendsto_natCast_mul_sq_norm_charFun_sub_measureReal_univ`: its consequence
   `n ‖charFun μ (t / n ^ (1 / α)) - μ(E)‖ ^ 2 → 0` for `0 < α < 2p`.
+* `MeasureTheory.measureReal_univ_sub_re_charFun_le_rpow`: the bound on `μ(E) - Re (charFun μ t)`
+  given by an absolute moment of order `p ≤ 2`.
+* `MeasureTheory.one_sub_le_norm_charFun_pow`: the resulting lower bound on `‖charFun μ t‖ ^ n` for
+  a probability measure.
 * `MeasureTheory.Integrable.integral_one_sub_cos_mul_le`: `∫ (1 - cos (t x)) dμ ≤ t² / 2 * ∫ x² dμ`.
 * `TauCeti.lintegral_ofReal_sq_le_liminf_charFun`: Fatou's bound for the second moment.
 * `MeasureTheory.Integrable.tendsto_two_mul_integral_one_sub_cos_mul_div_sq`: the second moment as
@@ -122,6 +128,53 @@ theorem _root_.MeasureTheory.norm_charFun_sub_measureReal_univ_le_rpow {E : Type
         exact (abs_real_inner_le_norm x t).trans_eq (mul_comm _ _)
     _ = 2 * ‖t‖ ^ p * ‖x‖ ^ p := by
         rw [Real.mul_rpow (norm_nonneg _) (norm_nonneg _), mul_assoc]
+
+/-- **Absolute moments of order at most `2` and the real part of the characteristic function.** If a
+measure `μ` on a real inner product space `E` has an absolute moment of order `p`, where
+`0 ≤ p ≤ 2`, then `μ(E) - Re (charFun μ t) ≤ 2 ‖t‖ ^ p ∫ ‖x‖ ^ p dμ` for every `t`, where `μ(E)` is
+read as `0` if it is infinite. This follows from `1 - cos y ≤ 2 |y| ^ p`. -/
+theorem _root_.MeasureTheory.measureReal_univ_sub_re_charFun_le_rpow {E : Type*}
+    [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    {μ : Measure E} {p : ℝ} (hp0 : 0 ≤ p) (hp2 : p ≤ 2) (hint : Integrable (fun x ↦ ‖x‖ ^ p) μ)
+    (t : E) : μ.real univ - (charFun μ t).re ≤ 2 * ‖t‖ ^ p * ∫ x, ‖x‖ ^ p ∂μ := by
+  by_cases hμ : IsFiniteMeasure μ
+  swap
+  · rw [charFun_of_not_isFiniteMeasure hμ, Pi.zero_apply, measureReal_def,
+      not_isFiniteMeasure_iff.1 hμ]
+    simpa using mul_nonneg (by positivity : 0 ≤ 2 * ‖t‖ ^ p)
+      (integral_nonneg fun x ↦ by positivity : 0 ≤ ∫ x, ‖x‖ ^ p ∂μ)
+  have hcos (y : ℝ) : 1 - Real.cos y ≤ 2 * |y| ^ p := by
+    rcases le_total |y| 1 with hy | hy
+    · have h2 : y ^ 2 ≤ |y| ^ p := by
+        simpa [Real.rpow_two] using
+          Real.rpow_le_rpow_of_exponent_ge' (abs_nonneg y) hy hp0 hp2
+      linarith [Real.one_sub_sq_div_two_le_cos (x := y), sq_nonneg y]
+    · linarith [Real.neg_one_le_cos y, Real.one_le_rpow hy hp0]
+  rw [measureReal_univ_sub_re_charFun_eq_integral_one_sub_cos_inner, ← integral_const_mul]
+  refine integral_mono_of_nonneg (.of_forall fun x ↦ sub_nonneg.2 (Real.cos_le_one _))
+    (hint.const_mul _) (.of_forall fun x ↦ (hcos _).trans ?_)
+  calc 2 * |inner ℝ x t| ^ p ≤ 2 * (‖t‖ * ‖x‖) ^ p := by
+        gcongr
+        exact (abs_real_inner_le_norm x t).trans_eq (mul_comm _ _)
+    _ = 2 * ‖t‖ ^ p * ‖x‖ ^ p := by
+        rw [Real.mul_rpow (norm_nonneg _) (norm_nonneg _), mul_assoc]
+
+/-- **Powers of the characteristic function and absolute moments of order at most `2`.** If a
+probability measure `μ` on a real inner product space `E` has an absolute moment of order `p`, where
+`0 ≤ p ≤ 2`, then `1 - 2 n ‖t‖ ^ p ∫ ‖x‖ ^ p dμ ≤ ‖charFun μ t‖ ^ n` for every `n` and `t`. This is
+`MeasureTheory.measureReal_univ_sub_re_charFun_le_rpow` with Bernoulli's inequality. -/
+theorem _root_.MeasureTheory.one_sub_le_norm_charFun_pow {E : Type*}
+    [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    {μ : Measure E} [IsProbabilityMeasure μ] {p : ℝ} (hp0 : 0 ≤ p) (hp2 : p ≤ 2)
+    (hint : Integrable (fun x ↦ ‖x‖ ^ p) μ) (n : ℕ) (t : E) :
+    1 - 2 * n * ‖t‖ ^ p * ∫ x, ‖x‖ ^ p ∂μ ≤ ‖charFun μ t‖ ^ n := by
+  have h := measureReal_univ_sub_re_charFun_le_rpow hp0 hp2 hint t
+  rw [probReal_univ] at h
+  have hber := one_add_mul_le_pow (a := ‖charFun μ t‖ - 1)
+    (by linarith [norm_nonneg (charFun μ t)]) n
+  rw [add_sub_cancel] at hber
+  nlinarith [mul_le_mul_of_nonneg_left (h.trans' (sub_le_sub_left (re_le_norm _) 1))
+    (Nat.cast_nonneg (α := ℝ) n)]
 
 /-- If a measure `μ` on a real inner product space `E` has an absolute moment of an order `p ≤ 1`,
 and `0 < α < 2 p`, then `n ‖charFun μ (t / n ^ (1 / α)) - μ(E)‖ ^ 2 → 0` for every `t`, where `μ(E)`

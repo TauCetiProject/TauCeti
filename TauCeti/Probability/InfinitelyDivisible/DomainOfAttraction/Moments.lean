@@ -7,17 +7,16 @@ module
 
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Basic
 import Mathlib.Algebra.Order.Floor.Semifield
-import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import Mathlib.Probability.StrongLaw
 import Mathlib.Topology.MetricSpace.Sequences
-import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
 import TauCeti.Analysis.Asymptotics.RegularVariation.Sequence
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Slutsky
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ConvergenceOfTypes
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Moments
 import TauCeti.Probability.Distributions.Stable.Classification
 import TauCeti.Probability.Independence.CharacteristicFunction
 import TauCeti.Probability.Independence.IdenticallyDistributed
@@ -37,12 +36,13 @@ normalized sums then converge to the mean of `ν`, so the centering constants `b
 by `n E X 0`: with the same norming constants, `(S n - n E X 0) / a n` converges in distribution to
 `ν` translated to have mean `0`. For centered variables, `S n / a n` converges without any
 centering. For `α < 2` the moments of every order `q > α` are infinite, so the index is the
-supremum of the orders of the finite moments.
+supremum of the orders of the finite moments. In particular, the index of a stable limit of
+integrable summands is at least `1`.
 
 Conversely, suppose only that the `X i` have a finite mean and that the limit is not a point mass.
 Then `a n = o(n)` and `b n = n E X 0 + o(n)`, by the law of large numbers; for these two facts
-pairwise independence is enough. So the index of a stable limit is at least `1`, and summands whose
-sums `S n / a n` converge without centering have mean `0`.
+pairwise independence is enough. So summands whose sums `S n / a n` converge without centering have
+mean `0`.
 
 The condition `α > 1` cannot be dropped: a Cauchy law has index `1` and no mean. The norming
 constants `a n` are arbitrary real numbers in the statements about random variables; convergence to
@@ -62,12 +62,12 @@ independent of `n`. By
 origin and the tightness of the normalized sums bound their moments of order `q < p`. The argument
 does not use truncated moments.
 
-For the infinite moments, suppose that `M = E |X 0| ^ p` is finite for `p = min q 2 > α`. Since
-`1 - cos y ≤ 2 |y| ^ p`, the characteristic function `φ` of `X 0` satisfies
-`1 - ‖φ(u)‖ ≤ 2 M |u| ^ p`. With the bound `|a n| ≥ n ^ (1 / α - ε)`
-(`ProbabilityTheory.iIndepFun.eventually_rpow_le_and_le_rpow_abs_norming`) and Bernoulli's
-inequality, `1 - ‖φ(t / a n)‖ ^ n ≤ 2 M |t| ^ p n |a n| ^ (-p) → 0`. So the characteristic function
-of the limit has modulus one everywhere, and the limit is a point mass, which a stable law is not.
+For the infinite moments, suppose that `M = E |X 0| ^ p` is finite for `p = min q 2 > α`. Then
+`1 - ‖φ(u)‖ ^ n ≤ 2 n M |u| ^ p` for all `u` and `n`
+(`MeasureTheory.one_sub_le_norm_charFun_pow`). With the bound `|a n| ≥ n ^ (1 / α - ε)`
+(`ProbabilityTheory.iIndepFun.eventually_rpow_le_and_le_rpow_abs_norming`), this gives
+`1 - ‖φ(t / a n)‖ ^ n ≤ 2 M |t| ^ p n |a n| ^ (-p) → 0`. So the characteristic function of the limit
+has modulus one everywhere, and the limit is a point mass, which a stable law is not.
 
 ## Main results
 
@@ -103,6 +103,9 @@ of the limit has modulus one everywhere, and the limit is a point mass, which a 
 * N. H. Bingham, C. M. Goldie and J. L. Teugels, *Regular Variation*, Encyclopedia of Mathematics
   and its Applications 27, Cambridge University Press, 1987, Section 8.3, for the centering at the
   mean when `α > 1`.
+* A. Klenke, *Probability Theory: A Comprehensive Course*, 3rd ed., Universitext, Springer, 2020,
+  Corollary 16.30, p. 388, for the finite moments below the index and the infinite moments above it.
+  The proof given here is different.
 -/
 
 public section
@@ -441,58 +444,6 @@ theorem _root_.Pairwise.tendsto_centering_div_natCast_of_integrable
   field_simp
   ring
 
-/-- **The index of the limit of integrable summands is at least one.** Let `X 0, X 1, …` be
-independent identically distributed integrable random variables with sums `S n`. If
-`(S n - b n) / a n` converges in distribution to a stable law with index `α`, then `α ≥ 1`. This is
-a partial converse of `memLp_of_tendstoInDistribution` for the first moment: summands with `α > 1`
-are integrable, and for `α = 1` both cases occur. -/
-theorem one_le_index_of_integrable (hindep : iIndepFun X P)
-    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hint : Integrable (X 0) P)
-    (hν : IsStableLawWithIndex α ν)
-    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
-      (fun _ ↦ P) ν) : 1 ≤ α := by
-  by_contra! hα
-  -- `|a n| / n` is regularly varying with index `1 / α - 1 > 0`, so it cannot tend to `0`.
-  have hreg := (isRegularlyVarying_abs_of_tendsto_norm_charFun_pow hν
-    (hindep.tendsto_norm_charFun_pow_of_tendstoInDistribution hident hconv)).mul
-      (isRegularlyVarying_rpow (-1))
-  have hmeas : Measurable fun x : ℝ ↦ |a ⌈x⌉₊| * x ^ (-1 : ℝ) :=
-    ((measurable_from_nat (f := fun n ↦ |a n|)).comp Nat.measurable_ceil).mul
-      (measurable_id.pow_const _)
-  have htop := (hreg.tendsto_atTop hmeas (by linarith [(one_lt_inv₀ hν.index_pos).2 hα])).comp
-    tendsto_natCast_atTop_atTop
-  refine not_tendsto_nhds_of_tendsto_atTop htop _
-    ((Pairwise.tendsto_norming_div_natCast_of_integrable (fun _ _ hij ↦ hindep.indepFun hij) hident
-      hint hν.not_isDegenerate hconv).abs.congr fun n ↦ ?_)
-  simp [Real.rpow_neg_one, div_eq_mul_inv]
-
-/-- A lower bound on the powers of the modulus of the characteristic function `φ` of a probability
-law `μ`: for `0 ≤ p ≤ 2`, every `u` and every `n`, `1 - 2 n |u| ^ p ∫ |x| ^ p dμ ≤ ‖φ(u)‖ ^ n`. This
-follows from `1 - cos y ≤ 2 |y| ^ p` and Bernoulli's inequality. -/
-private theorem one_sub_le_norm_charFun_pow {μ : Measure ℝ} [IsProbabilityMeasure μ] {p : ℝ}
-    (hp : 0 ≤ p) (hp2 : p ≤ 2) (hint : Integrable (fun x ↦ |x| ^ p) μ) (u : ℝ) (n : ℕ) :
-    1 - 2 * n * |u| ^ p * ∫ x, |x| ^ p ∂μ ≤ ‖charFun μ u‖ ^ n := by
-  have hcos (y : ℝ) : 1 - cos y ≤ 2 * |y| ^ p := by
-    rcases le_total |y| 1 with hy | hy
-    · have h2 : y ^ 2 ≤ |y| ^ p := by
-        simpa [rpow_two] using rpow_le_rpow_of_exponent_ge' (abs_nonneg y) hy hp hp2
-      linarith [one_sub_sq_div_two_le_cos (x := y), sq_nonneg y]
-    · linarith [neg_one_le_cos y, one_le_rpow hy hp]
-  have hre := measureReal_univ_sub_re_charFun (μ := μ) u
-  rw [probReal_univ] at hre
-  have hw : 1 - ‖charFun μ u‖ ≤ 2 * |u| ^ p * ∫ x, |x| ^ p ∂μ := calc
-    _ ≤ 1 - (charFun μ u).re := by linarith [Complex.re_le_norm (charFun μ u)]
-    _ ≤ ∫ x, 2 * |u| ^ p * |x| ^ p ∂μ := by
-      rw [hre]
-      refine integral_mono_of_nonneg (.of_forall fun x ↦ sub_nonneg.2 (cos_le_one _))
-        (hint.const_mul _) (.of_forall fun x ↦ ?_)
-      simpa [abs_mul, mul_rpow (abs_nonneg u) (abs_nonneg x), mul_assoc] using hcos (u * x)
-    _ = _ := integral_const_mul _ _
-  have hber := one_add_mul_le_pow (a := ‖charFun μ u‖ - 1)
-    (by linarith [norm_nonneg (charFun μ u)]) n
-  rw [add_sub_cancel] at hber
-  nlinarith [mul_le_mul_of_nonneg_left hw (Nat.cast_nonneg (α := ℝ) n)]
-
 /-- **Infinite moments above the index.** Let `X 0, X 1, …` be independent identically distributed
 real random variables with sums `S n`. If `(S n - b n) / a n` converges in distribution to a stable
 law with index `α < 2`, then `X i` has an infinite absolute moment of every order `q > α`. There is
@@ -544,13 +495,28 @@ theorem not_memLp_of_tendstoInDistribution (hindep : iIndepFun X P)
       _ = _ := by
         rw [rpow_neg hn0'.le]
         field_simp
-    nlinarith [one_sub_le_norm_charFun_pow hp0.le (min_le_right _ _) hint (t / a n) n,
-      mul_le_mul_of_nonneg_left hfreq (by positivity : (0 : ℝ) ≤ 2 * M)]
+    have hpow_le : 1 - 2 * n * |t / a n| ^ p * M ≤ ‖charFun (P.map (X 0)) (t / a n)‖ ^ n :=
+      one_sub_le_norm_charFun_pow hp0.le (min_le_right _ _) hint n (t / a n)
+    nlinarith [mul_le_mul_of_nonneg_left hfreq (by positivity : (0 : ℝ) ≤ 2 * M)]
   have hlim : Tendsto (fun n : ℕ ↦ 1 - 2 * M * |t| ^ p * (n : ℝ) ^ (-δ)) atTop (𝓝 1) := by
     simpa using (((tendsto_rpow_neg_atTop hδ).comp tendsto_natCast_atTop_atTop).const_mul
       (2 * M * |t| ^ p)).const_sub 1
   exact le_of_tendsto_of_tendsto hlim
     (hindep.tendsto_norm_charFun_pow_of_tendstoInDistribution hident hconv t) hlow
+
+/-- **The index of the limit of integrable summands is at least one.** Let `X 0, X 1, …` be
+independent identically distributed integrable random variables with sums `S n`. If
+`(S n - b n) / a n` converges in distribution to a stable law with index `α`, then `α ≥ 1`. This is
+the case `q = 1` of `not_memLp_of_tendstoInDistribution`. Conversely, summands with `α > 1` are
+integrable, by `memLp_of_tendstoInDistribution`, and for `α = 1` both cases occur. -/
+theorem one_le_index_of_integrable (hindep : iIndepFun X P)
+    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hint : Integrable (X 0) P)
+    (hν : IsStableLawWithIndex α ν)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
+      (fun _ ↦ P) ν) : 1 ≤ α := by
+  by_contra! hα
+  exact hindep.not_memLp_of_tendstoInDistribution hident hν (hα.trans one_lt_two) hconv hα 0
+    (by simpa using memLp_one_iff_integrable.2 hint)
 
 end ProbabilityTheory.iIndepFun
 
