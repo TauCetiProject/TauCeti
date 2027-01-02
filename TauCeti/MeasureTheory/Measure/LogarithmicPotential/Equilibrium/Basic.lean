@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Potential
 import Mathlib.MeasureTheory.Measure.Prokhorov
+import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Dirac
 
 /-!
@@ -28,6 +29,8 @@ probability measure carried by `K` that minimizes `logarithmicEnergy`, so that
 ## Main statements
 
 * `MeasureTheory.ProbabilityMeasure.isEquilibriumMeasure_iff`: characterizing equivalence.
+* `MeasureTheory.ProbabilityMeasure.isEquilibriumMeasure_singleton_iff`: the equilibrium measure of
+  a point is the point mass.
 * `MeasureTheory.ProbabilityMeasure.exists_isEquilibriumMeasure`: every nonempty compact set carries
   an equilibrium measure.
 * `IsEquilibriumMeasure.exp_neg_logarithmicEnergy_eq_logarithmicCapacity` (in namespace
@@ -72,6 +75,20 @@ theorem isEquilibriumMeasure_iff {K : Set α} {μ : ProbabilityMeasure α} :
         ∀ ν : ProbabilityMeasure α, (ν : Measure α) Kᶜ = 0 →
           μ.logarithmicEnergy ≤ ν.logarithmicEnergy := by
   simp only [IsEquilibriumMeasure, isMinOn_iff, Set.mem_ofPred_eq]
+
+/-- The equilibrium measure of a one-point set is the point mass, the only probability measure
+carried by it. -/
+@[simp]
+theorem isEquilibriumMeasure_singleton_iff [MeasurableSingletonClass α] {x : α}
+    {μ : ProbabilityMeasure α} :
+    IsEquilibriumMeasure {x} μ ↔ (μ : Measure α) = Measure.dirac x := by
+  have hdirac (ν : ProbabilityMeasure α) (hν : (ν : Measure α) {x}ᶜ = 0) :
+      (ν : Measure α) = Measure.dirac x :=
+    Measure.eq_dirac_of_measure_singleton_eq_one
+      ((prob_compl_eq_zero_iff (measurableSet_singleton x)).1 hν)
+  refine ⟨fun h => hdirac μ (isEquilibriumMeasure_iff.1 h).1, fun h =>
+    isEquilibriumMeasure_iff.2 ⟨by simp [h], fun ν hν => ?_⟩⟩
+  rw [toMeasure_injective (h.trans (hdirac ν hν).symm)]
 
 /-- An equilibrium measure of a compact set `K` satisfies `exp (-I(μ)) = logarithmicCapacity K`. -/
 theorem IsEquilibriumMeasure.exp_neg_logarithmicEnergy_eq_logarithmicCapacity {K : Set α}

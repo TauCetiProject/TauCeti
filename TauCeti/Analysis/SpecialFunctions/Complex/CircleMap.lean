@@ -57,6 +57,8 @@ import Mathlib.MeasureTheory.Integral.CircleIntegral
   its angle parametrization.
 * `ContinuousOn.continuous_uncurry_circleMap`: a function jointly continuous on a product of two
   circles pulls back along the two angle parametrizations to a continuous function on `ℝ × ℝ`.
+* `Complex.joukowski_circleMap`: the Joukowski image of the unit circle is parametrized by cosine.
+* `Complex.norm_joukowski_sub_cos`: factor the distance from a Joukowski image to a cosine.
 * `TauCeti.norm_circleMap_sub_mul_norm_circleMap_sub_conj`: the distances from `e^{iθ}` to
   `e^{iφ}` and to `e^{-iφ}` multiply to `2 |cos φ - cos θ|`.
 * `Real.log_abs_cos_sub_cos_eq`: hence, off the angles with `cos θ = cos φ`, `log |cos φ - cos θ|`
@@ -253,6 +255,24 @@ theorem continuous_uncurry_circleMap {X : Type*} [TopologicalSpace X] {F : ℂ �
 
 end ContinuousOn
 
+/-- The Joukowski map sends a point of the unit circle to its real part. -/
+theorem Complex.joukowski_circleMap (θ : ℝ) :
+    (circleMap 0 1 θ + (circleMap 0 1 θ)⁻¹) / 2 = (Real.cos θ : ℂ) := by
+  rw [TauCeti.circleMap_zero_one, ← Complex.exp_neg, Complex.ofReal_cos, Complex.cos, neg_mul]
+
+/-- `‖z - cos θ‖` at `z = (ξ + ξ⁻¹) / 2`, in terms of the distances of `exp (θ * I)` to `ξ` and
+`ξ⁻¹`. -/
+theorem Complex.norm_joukowski_sub_cos {ξ : ℂ} (hξ : ξ ≠ 0) (θ : ℝ) :
+    ‖(ξ + ξ⁻¹) / 2 - (Real.cos θ : ℂ)‖ = ‖circleMap 0 1 θ - ξ‖ * ‖circleMap 0 1 θ - ξ⁻¹‖ / 2 := by
+  have hu : ‖circleMap 0 1 θ‖ = 1 := by simp
+  have hu0 : circleMap 0 1 θ ≠ 0 := norm_ne_zero_iff.1 (by rw [hu]; exact one_ne_zero)
+  have h : (ξ + ξ⁻¹) / 2 - (Real.cos θ : ℂ) =
+      -((circleMap 0 1 θ - ξ) * (circleMap 0 1 θ - ξ⁻¹) / (2 * circleMap 0 1 θ)) := by
+    rw [← Complex.joukowski_circleMap θ]
+    field_simp
+    ring
+  rw [h, norm_neg, norm_div, norm_mul, norm_mul, hu, mul_one, Complex.norm_two]
+
 namespace TauCeti
 
 open ComplexConjugate
@@ -262,20 +282,11 @@ open ComplexConjugate
 theorem norm_circleMap_sub_mul_norm_circleMap_sub_conj (θ φ : ℝ) :
     ‖circleMap 0 1 θ - circleMap 0 1 φ‖ * ‖circleMap 0 1 θ - conj (circleMap 0 1 φ)‖ =
       2 * |Real.cos φ - Real.cos θ| := by
-  -- Compare squares: by the law of cosines `norm_circleMap_sub_circleMap_sq`, the squared
-  -- product is `(2 - 2 cos (θ - φ)) (2 - 2 cos (θ + φ))`; expand it in `cos θ` and `cos φ`.
-  refine (sq_eq_sq₀ (by positivity) (by positivity)).1 ?_
-  calc (‖circleMap 0 1 θ - circleMap 0 1 φ‖ * ‖circleMap 0 1 θ - conj (circleMap 0 1 φ)‖) ^ 2
-      = (2 - 2 * Real.cos (θ - φ)) * (2 - 2 * Real.cos (θ + φ)) := by
-        rw [conj_circleMap_zero, mul_pow, norm_circleMap_sub_circleMap_sq,
-          norm_circleMap_sub_circleMap_sq, sub_neg_eq_add]
-        ring
-    _ = 4 * ((1 - Real.cos θ * Real.cos φ) ^ 2 - Real.sin θ ^ 2 * Real.sin φ ^ 2) := by
-        rw [Real.cos_sub, Real.cos_add]
-        ring
-    _ = (2 * |Real.cos φ - Real.cos θ|) ^ 2 := by
-        rw [Real.sin_sq, Real.sin_sq, mul_pow, sq_abs]
-        ring
+  have h := Complex.norm_joukowski_sub_cos
+    (ξ := circleMap 0 1 φ) (norm_ne_zero_iff.mp (by simp)) θ
+  rw [Complex.joukowski_circleMap, Complex.inv_eq_conj (by simp), ← Complex.ofReal_sub,
+    Complex.norm_real, Real.norm_eq_abs] at h
+  linarith
 
 end TauCeti
 
