@@ -10,23 +10,26 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Convolution.ConjugateExponent
 import TauCeti.Analysis.Convolution.Convergence
+import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
 # Lower semicontinuity of the smooth maximal function
 
-Throughout, `μ` is an additive Haar measure on the Borel sets of a finite-dimensional real space and
-`φ` is essentially bounded. This file proves that the smooth maximal function `M_φ f` of
-`TauCeti.smoothMaximalFunction` is lower semicontinuous in the point, for integrable `f`, and in `f`
-under `L¹` convergence.
+Throughout, `μ` is an additive Haar measure on the Borel sets of a finite-dimensional real space.
+This file proves that the smooth maximal function `M_φ f` of `TauCeti.smoothMaximalFunction` is
+lower semicontinuous in the point, for `φ ∈ Lᵖ` and `f ∈ L^q` with conjugate exponents
+`1 ≤ p, q ≤ ∞`, and, for essentially bounded `φ`, lower semicontinuous in `f` under `L¹`
+convergence.
 
 ## Main results
 
 * `MeasureTheory.MemLp.lowerSemicontinuous_smoothMaximalFunction`: `M_φ f` is lower semicontinuous
-  if `f` is integrable.
+  if `φ ∈ Lᵖ` and `f ∈ L^q` for conjugate exponents `p` and `q`.
 * `MeasureTheory.MemLp.measurable_smoothMaximalFunction`: hence `M_φ f` is measurable.
 * `MeasureTheory.MemLp.smoothMaximalFunction_le_liminf`: `M_φ g x ≤ liminf M_φ (f i) x` for every
-  `x`, if `∫⁻ ‖f i - g‖ₑ → 0` and `g` and eventually all `f i` are a.e. strongly measurable.
+  `x`, if `φ` is essentially bounded, `∫⁻ ‖f i - g‖ₑ → 0` and `g` and eventually all `f i` are a.e.
+  strongly measurable.
 * `MeasureTheory.MemLp.lintegral_smoothMaximalFunction_le_liminf`:
   `∫⁻ M_φ g ≤ liminf ∫⁻ M_φ (f i)`, if moreover `g` is integrable.
 
@@ -48,20 +51,23 @@ variable {E 𝕜 F ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Measu
   [NontriviallyNormedField 𝕜] [NormedSpace ℝ 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   [NormedSpace ℝ F] {φ : E → 𝕜} {l : Filter ι}
 
-/-- For an additive Haar measure `μ`, essentially bounded `φ` and integrable `f`, the smooth maximal
-function `M_φ f` is lower semicontinuous. -/
-theorem _root_.MeasureTheory.MemLp.lowerSemicontinuous_smoothMaximalFunction (hφ : MemLp φ ∞ μ)
-    {f : E → F} (hf : Integrable f μ) : LowerSemicontinuous (smoothMaximalFunction μ φ f) := by
+/-- For an additive Haar measure `μ`, `φ ∈ Lᵖ` and `f ∈ L^q` with conjugate exponents
+`1 ≤ p, q ≤ ∞`, the smooth maximal function `M_φ f` is lower semicontinuous. -/
+theorem _root_.MeasureTheory.MemLp.lowerSemicontinuous_smoothMaximalFunction {p q : ℝ≥0∞}
+    [p.HolderConjugate q] (hφ : MemLp φ p μ) {f : E → F} (hf : MemLp f q μ) :
+    LowerSemicontinuous (smoothMaximalFunction μ φ f) := by
   rw [funext (smoothMaximalFunction_def μ φ f)]
-  exact lowerSemicontinuous_biSup fun t _ ↦ ((memLp_top_of_bound
-    (hφ.aestronglyMeasurable.inv_pow_finrank_smul_comp_inv_smul t) _
-    (ae_norm_inv_pow_finrank_smul_comp_inv_smul_le (ae_le_lpNorm_exponent_top hφ) t)
-    ).continuous_convolution _ (memLp_one_iff_integrable.2 hf)).eNorm.lowerSemicontinuous
+  refine lowerSemicontinuous_biSup fun t ht ↦ ?_
+  have hφt : MemLp (fun y ↦ (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • y)) p μ :=
+    (hφ.comp_continuousLinearEquiv
+      (ContinuousLinearEquiv.smulLeft (Units.mk0 t⁻¹ (inv_ne_zero ht.ne')))).const_smul _
+  exact (hφt.continuous_convolution _ hf).eNorm.lowerSemicontinuous
 
-/-- For an additive Haar measure `μ`, essentially bounded `φ` and integrable `f`, the smooth maximal
-function `M_φ f` is measurable. -/
-theorem _root_.MeasureTheory.MemLp.measurable_smoothMaximalFunction (hφ : MemLp φ ∞ μ) {f : E → F}
-    (hf : Integrable f μ) : Measurable (smoothMaximalFunction μ φ f) :=
+/-- For an additive Haar measure `μ`, `φ ∈ Lᵖ` and `f ∈ L^q` with conjugate exponents
+`1 ≤ p, q ≤ ∞`, the smooth maximal function `M_φ f` is measurable. -/
+theorem _root_.MeasureTheory.MemLp.measurable_smoothMaximalFunction {p q : ℝ≥0∞}
+    [p.HolderConjugate q] (hφ : MemLp φ p μ) {f : E → F} (hf : MemLp f q μ) :
+    Measurable (smoothMaximalFunction μ φ f) :=
   (hφ.lowerSemicontinuous_smoothMaximalFunction hf).measurable
 
 /-- **Pointwise lower semicontinuity of the smooth maximal function.** Let `μ` be an additive Haar
@@ -111,7 +117,8 @@ theorem _root_.MeasureTheory.MemLp.lintegral_smoothMaximalFunction_le_liminf
           (.of_forall fun i ↦ (hv i).aestronglyMeasurable) hg.aestronglyMeasurable
           ((tendsto_comap.mono_left inf_le_left).congr' (hvf.mono fun i hi ↦ by simp only [hi])) x
     _ ≤ liminf (fun i ↦ ∫⁻ x, smoothMaximalFunction μ φ (v i) x ∂μ) l' :=
-        lintegral_liminf_le fun i ↦ hφ.measurable_smoothMaximalFunction (hv i)
+        lintegral_liminf_le fun i ↦
+          hφ.measurable_smoothMaximalFunction (memLp_one_iff_integrable.2 (hv i))
     _ = liminf (fun i ↦ ∫⁻ x, smoothMaximalFunction μ φ (f i) x ∂μ) l' :=
         liminf_congr (hvf.mono fun i hi ↦ by simp only [hi])
 

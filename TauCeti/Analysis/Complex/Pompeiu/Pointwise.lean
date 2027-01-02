@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Complex.Pompeiu.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Convolution.ConjugateExponent
 import TauCeti.Data.ENNReal.Holder
@@ -50,6 +49,16 @@ namespace TauCeti
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
   {f : ℂ → F} {c w : ℂ} {r R : ℝ} {p q : ENNReal}
 
+/-- The reciprocal kernel on the plane is locally in the space conjugate to `Lᵖ` for `p > 2`. -/
+private theorem memLpLoc_inv_conjExponent (hp : 2 < p) :
+    MemLpLoc (ENNReal.conjExponent p) univ (fun z : ℂ ↦ z⁻¹) volume := by
+  let : p.HolderConjugate (ENNReal.conjExponent p) :=
+    ENNReal.HolderConjugate.conjExponent (one_le_two.trans hp.le)
+  exact ((memLpLoc_norm_inv_iff_lt_finrank univ_mem).2 (by
+    simpa [Complex.finrank_real_complex] using
+      ENNReal.HolderConjugate.lt_two (q := ENNReal.conjExponent p) hp)).of_le
+    measurable_inv.aestronglyMeasurable (ae_of_all _ fun z ↦ by simp)
+
 /-- The planar Cauchy integrand of compactly supported `Lᵖ` data is integrable at each pole
 for every `p > 2`, including `p = ∞`. -/
 theorem _root_.HasCompactSupport.integrable_sub_inv_smul_of_memLp
@@ -58,16 +67,9 @@ theorem _root_.HasCompactSupport.integrable_sub_inv_smul_of_memLp
     Integrable (fun x ↦ (z - x)⁻¹ • f x) volume := by
   let : p.HolderConjugate (ENNReal.conjExponent p) :=
     ENNReal.HolderConjugate.conjExponent (one_le_two.trans hp.le)
-  obtain ⟨R, hR⟩ := hc.isCompact.isBounded.subset_closedBall (0 : ℂ)
-  have hz : z ∈ closedBall 0 (dist z 0) := mem_closedBall.mpr le_rfl
-  have hk := memLp_truncatedCauchyKernel
-    (ENNReal.HolderConjugate.lt_two (q := ENNReal.conjExponent p) hp) (R + dist z 0)
-  have hi : Integrable (fun x ↦ truncatedCauchyKernel (R + dist z 0) x • f (z - x)) := by
-    simpa only [ContinuousLinearMap.lsmul_apply] using
-      (ConvolutionExists.of_memLp_memLp (ContinuousLinearMap.lsmul ℝ ℂ) hk hf z).integrable
-  have hi' := hi.congr
-    (ae_of_all _ (truncatedCauchyKernel_smul_eq ((subset_tsupport f).trans hR) hz))
-  simpa only [sub_sub_cancel] using hi'.comp_sub_left z
+  simpa only [ConvolutionExistsAt, ContinuousLinearMap.flip_apply,
+    ContinuousLinearMap.lsmul_apply] using hc.convolutionExists_of_memLpLoc
+      (ContinuousLinearMap.lsmul ℝ ℂ).flip hf (memLpLoc_inv_conjExponent hp) z
 
 /-- The pointwise Cauchy-transform bound on a fixed output disc. Its explicit kernel factor
 is finite for `q < 2`; the constant is independent of the data and of the pole in that disc. -/
@@ -171,13 +173,9 @@ theorem continuous_cauchyTransform_of_memLp (hp : 2 < p) (hf : MemLp f p volume)
     (hs : support f ⊆ closedBall c r) : Continuous (cauchyTransform f) := by
   let : p.HolderConjugate (ENNReal.conjExponent p) :=
     ENNReal.HolderConjugate.conjExponent (one_le_two.trans hp.le)
-  have hk : MemLpLoc (ENNReal.conjExponent p) univ (fun z : ℂ ↦ z⁻¹) volume :=
-    ((memLpLoc_norm_inv_iff_lt_finrank univ_mem).2 (by
-      simpa [Complex.finrank_real_complex] using
-        ENNReal.HolderConjugate.lt_two (q := ENNReal.conjExponent p) hp)).of_le
-      measurable_inv.aestronglyMeasurable (ae_of_all _ fun z ↦ by simp)
   rw [cauchyTransform_eq_convolution, ← convolution_flip]
   exact ((HasCompactSupport.of_support_subset_isCompact (isCompact_closedBall c r)
-    hs).continuous_convolution_of_memLpLoc (ContinuousLinearMap.lsmul ℝ ℂ).flip hf hk).const_smul _
+    hs).continuous_convolution_of_memLpLoc (ContinuousLinearMap.lsmul ℝ ℂ).flip hf
+      (memLpLoc_inv_conjExponent hp)).const_smul _
 
 end TauCeti
