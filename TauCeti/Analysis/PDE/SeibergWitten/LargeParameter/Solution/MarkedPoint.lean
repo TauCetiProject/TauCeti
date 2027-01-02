@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.SupportLimit
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.ZeroChargeLimit
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.LimitCycle
-import TauCeti.Geometry.Manifold.PartitionOfUnity.Separated
 import TauCeti.Topology.MetricSpace.Closeds
 
 /-!
@@ -33,15 +32,6 @@ with a fixed `s < 1`.
   constrained at the marked points is close to a closed positive current whose support contains
   them, both as a curvature current on given test forms and in its zero set. The threshold for `r`
   does not depend on the solution, and no transversality of the zeros or of the constraint is used.
-* **Number of points.** For `0 < σ ≤ σ₀`, the limit current takes a value at least `a σ²` on `f ω`
-  for every smooth cutoff `f` with values in `[0, 1]` which is `1` on the closed ball of radius
-  `2 σ` about a point of its support and vanishes off the closed ball of radius `3 σ`
-  (`TauCeti.SeibergWitten.`
-  `exists_forall_mul_sq_le_apply_smulLeftCLM_of_mapClusterPt_formCurrent_lineCurvatureForm`).
-  Such cutoffs about separated points add up to at most one. By linearity the values of a positive
-  current on the cutoffs `f i ω` add up to its value on `(∑ i, f i) ω`, and by positivity this is at
-  most its value on `ω`. So for `0 < σ ≤ σ₀`, and for `r` large depending on `s` and `σ`, the degree
-  of `L` is at least `N a σ²` if `|α|² ≤ s` at `N` points with pairwise distances at least `8 σ`.
 * **Curves.** If the support of the limit current lies in a finite disjoint union of embedded
   `j`-holomorphic curves, and the limit charges are positive on the nonconstant `j`-holomorphic
   discs whose preimage of the support is nonempty and compact, then the support is the union of a
@@ -57,9 +47,6 @@ with a fixed `s < 1`.
   limit of the zero sets and contains the marked points.
 * `TauCeti.SeibergWitten.exists_forall_exists_isPositive_dsupport_of_isLargeParameterSolution`: the
   uniform approximation of constrained solutions by closed positive currents.
-* `TauCeti.SeibergWitten.exists_forall_card_mul_sq_le_of_isLargeParameterSolution`: for
-  small radii `σ`, and `r` large depending on `σ` and the bound `s` on `|α|²`, the degree bounds the
-  number of `8 σ`-separated points where `α` is small.
 * `TauCeti.SeibergWitten.`
   `exists_strictMono_exists_mem_pointConfigurations_of_isLargeParameterSolution`: a subsequence of
   constrained solutions has a closed positive limit current through the marked points. If its
@@ -187,8 +174,8 @@ theorem exists_strictMono_isKuratowskiLimit_dsupport_and_mem_dsupport_of_isLarge
 variable [MeasurableSpace M] [BorelSpace M]
 
 /-- **Uniform approximation of solutions by closed positive currents through marked points.** On a
-closed symplectic four-manifold `(M, ω)` with a compatible almost complex structure `j`, for every
-`Λ ≥ 0` there are `a > 0`, `σ₀ > 0` and `C` with the following property. Fix a bound `s < 1`, a
+closed symplectic four-manifold `(M, ω)` with a compatible almost complex structure `j` there is a
+constant `C` with the following property. Fix a bound `Λ ≥ 0` for the forcing, a bound `s < 1`, a
 tolerance `ε > 0`, finitely many test forms and a set `Y` of marked points. Every solution with
 forcing bounded by `Λ`, at a parameter `r ≥ r₀`, whose canonical component `α` satisfies
 `|α|² ≤ s` at all marked points, has a closed positive current `T` such that
@@ -196,18 +183,14 @@ forcing bounded by `Λ`, at a parameter `r ≥ r₀`, whose canonical component 
 * the support of `T` contains every marked point;
 * `T(ω) = -(2π)⁻¹ ∫ f ∧ ω` for the curvature form `f` of the line `L`, and the mass of `T` is at
   most `C T(ω)`;
-* `T (f ω) ≥ a σ²` if `0 < σ ≤ σ₀`, for every smooth `f` with values in `[0, 1]` which is `1` on
-  the closed ball of radius `2 σ` about a point of the support of `T` and vanishes off the closed
-  ball of radius `3 σ`;
 * the curvature current `ζ ↦ ∫ (i F_a / 2π) ∧ ζ` is within `ε` of `T` on the given test forms;
 * `{|α|² ≤ s}` lies in the `ε`-neighbourhood of the support of `T`, which lies in the
   `ε`-neighbourhood of the zeros of `α`.
 
-The threshold `r₀` depends on `s`, `ε`, the test forms and the marked points, but not on the
+The threshold `r₀` depends on `Λ`, `s`, `ε`, the test forms and the marked points, but not on the
 solution, and no regularity of the zero set is assumed. -/
-theorem exists_forall_exists_isPositive_dsupport_of_isLargeParameterSolution {Λ : ℝ}
-    (hΛ : 0 ≤ Λ) :
-    ∃ a > 0, ∃ σ₀ > 0, ∃ C : ℝ≥0, ∀ {s ε : ℝ}, s < 1 → 0 < ε → ∀ (Ξ : Finset (TestForm I M 2))
+theorem exists_forall_exists_isPositive_dsupport_of_isLargeParameterSolution :
+    ∃ C : ℝ≥0, ∀ {Λ s ε : ℝ}, 0 ≤ Λ → s < 1 → 0 < ε → ∀ (Ξ : Finset (TestForm I M 2))
       (Y : Set M), ∃ r₀ : ℝ, ∀ r, r₀ ≤ r → ∀ {θ : SmoothForm I M ℝ 1}
       {η : SmoothForm I M ℝ 2} {χ : Π y : M, V y}, IsLargeParameterSolution o ρ oM cov c J κ
         (j.kahlerTwoForm hjo.inner_apply_apply) r Λ θ η χ →
@@ -222,19 +205,13 @@ theorem exists_forall_exists_isPositive_dsupport_of_isLargeParameterSolution {Λ
         T ω₀ = -((2 * π)⁻¹ * integralTopForm oM
           ((covL.lineCurvatureForm JL).wedge (j.kahlerTwoForm hjo.inner_apply_apply).val)) ∧
         Current.mass T ≤ C * ENNReal.ofReal (T ω₀) ∧
-        (∀ x ∈ BundleTest.dsupport T, ∀ σ, 0 < σ → σ ≤ σ₀ → ∀ {f : C^∞⟮I, M; ℝ⟯},
-          (∀ y, f y ∈ Icc (0 : ℝ) 1) → EqOn f 1 (closedBall x (2 * σ)) →
-          EqOn f 0 (closedBall x (3 * σ))ᶜ → a * σ ^ 2 ≤ T (BundleTest.smulLeftCLM f ω₀)) ∧
         (∀ ζ ∈ Ξ, |((2 * π)⁻¹ • oM.formCurrent
           (-(covL.addOneForm (smulRightOneForm θ JL)).lineCurvatureForm JL)) ζ - T ζ| < ε) ∧
         {x | ‖α x‖ ^ 2 ≤ s} ⊆ thickening ε (BundleTest.dsupport T) ∧
         BundleTest.dsupport T ⊆ thickening ε {x | α x = 0} := by
-  obtain ⟨a, ha, σ₀, hσ₀, hlow⟩ :=
-    exists_forall_mul_sq_le_apply_smulLeftCLM_of_mapClusterPt_formCurrent_lineCurvatureForm o hQ hρ
-      h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hΛ
   obtain ⟨C, hC⟩ := exists_forall_isPositive_of_mapClusterPt_formCurrent_lineCurvatureForm o hQ
     hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν
-  refine ⟨a, ha, σ₀, hσ₀, C, fun {s ε} hs hε Ξ Y ↦ ?_⟩
+  refine ⟨C, fun {Λ s ε} hΛ hs hε Ξ Y ↦ ?_⟩
   -- Otherwise there are counterexamples at parameters `r n ≥ n`, and a subsequence converges.
   by_contra! H
   choose r hr θ η χ h α hα hαχ hy hT using fun n : ℕ ↦ H n
@@ -263,47 +240,7 @@ theorem exists_forall_exists_isPositive_dsupport_of_isLargeParameterSolution {Λ
     (Metric.tendsto_nhds.1 (hlim ζ) ε hε).mono fun n hn ↦ by rwa [Real.dist_eq] at hn
   obtain ⟨n, hn₁, hn₂, hn₃⟩ := (hsub.and (hsup.and hζ)).exists
   exact hT (φ n) T hT₀ hT₁ (fun x hx ↦ hmem x fun n ↦ hy n x hx) hTω (hTω ▸ hTm)
-    (fun x hx σ hσ hσ' f ↦ hlow hrφ (fun n ↦ h (φ n)) (fun n ↦ hαχ (φ n)) hZ₀ hTc x hx σ hσ hσ')
     hn₃ hn₁ hn₂
-
-/-- **Separated points where the canonical component is small bound the degree from below.** On a
-closed symplectic four-manifold `(M, ω)` with a compatible almost complex structure, for every
-`Λ ≥ 0` there are `a > 0` and `σ₀ > 0` with the following property. Let `s < 1` and `0 < σ ≤ σ₀`.
-For every solution with forcing bounded by `Λ` at a parameter `r ≥ r₀(s, σ)`, with canonical
-component `α`, a set of `N` points at pairwise distance at least `8 σ` where `|α|² ≤ s` satisfies
-`N a σ² ≤ -(2π)⁻¹ ∫ f ∧ ω`, where `f` is the curvature form of the line `L`.
-
-So solutions with `α` small at a single point exist at large parameters only if `L` has positive
-degree, and the degree bounds the number of separated points. -/
-theorem exists_forall_card_mul_sq_le_of_isLargeParameterSolution {Λ : ℝ} (hΛ : 0 ≤ Λ) :
-    ∃ a > 0, ∃ σ₀ > 0, ∀ {s σ : ℝ}, s < 1 → 0 < σ → σ ≤ σ₀ → ∃ r₀ : ℝ, ∀ r, r₀ ≤ r →
-      ∀ {θ : SmoothForm I M ℝ 1} {η : SmoothForm I M ℝ 2} {χ : Π y : M, V y},
-      IsLargeParameterSolution o ρ oM cov c J κ
-        (j.kahlerTwoForm hjo.inner_apply_apply) r Λ θ η χ →
-      ∀ {α : Π y : M, L y}, CMDiff ∞ (T% α) → (∀ y, ν y (α y) = P y (χ y)) →
-      ∀ S : Finset M, (S : Set M).Pairwise (fun x y ↦ 8 * σ ≤ dist x y) →
-        (∀ x ∈ S, ‖α x‖ ^ 2 ≤ s) →
-        S.card * (a * σ ^ 2) ≤ -((2 * π)⁻¹ * integralTopForm oM
-          ((covL.lineCurvatureForm JL).wedge (j.kahlerTwoForm hjo.inner_apply_apply).val)) := by
-  obtain ⟨a, ha, σ₀, hσ₀, _, hT⟩ :=
-    exists_forall_exists_isPositive_dsupport_of_isLargeParameterSolution o hQ hρ h₂ hcov hcomp hcd
-      hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hΛ
-  refine ⟨a, ha, σ₀, hσ₀, fun {s σ} hs hσ hσσ₀ ↦ ?_⟩
-  obtain ⟨r₀, hr₀⟩ := hT hs hσ ∅ ∅
-  refine ⟨r₀, fun r hr {θ η χ} h {α} hα hαχ S hS hSα ↦ ?_⟩
-  obtain ⟨T, -, hpos, -, hTω, -, hlow, -, hsub, -⟩ := hr₀ r hr h hα hαχ nofun
-  -- Each point of `S` lies within `σ` of a point of the support of `T`.
-  choose! z hzT hz using fun x (hx : x ∈ S) ↦ mem_thickening_iff.1 (hsub (hSα x hx))
-  obtain ⟨f, hf, hf₁, hf₀, hfS⟩ := exists_contMDiffMap_cutoffs_sum_le_one_of_pairwise_le_dist I
-    (n := ⊤) (r := 2 * σ) (R := 3 * σ) (by linarith) S (z := z) fun x hx y hy hxy ↦ by
-      linarith [hS hx hy hxy, hz x hx, hz y hy, dist_triangle4_right x y (z x) (z y)]
-  rw [← hTω, ← nsmul_eq_mul, ← Finset.sum_const]
-  refine (Finset.sum_le_sum fun x hx ↦
-    hlow (z x) (hzT x hx) σ hσ hσσ₀ (hf x) (hf₁ x)
-      ((hf₀ x).mono (compl_subset_compl.2 ball_subset_closedBall))).trans
-    (hpos.sum_apply_smulLeftCLM_le S hfS fun x v ↦ ?_)
-  rw [TestForm.coe_formEquiv_ofSmoothForm, j.kahlerTwoForm_apply_two]
-  exact real_inner_self_nonneg
 
 end General
 

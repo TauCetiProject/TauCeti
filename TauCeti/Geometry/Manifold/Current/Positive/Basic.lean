@@ -45,10 +45,7 @@ positive current is at most a constant times its pairing with a given taming for
 ## Main results
 
 * `TauCeti.Current.IsPositive.of_mapClusterPt`: weak limits of positive currents are positive.
-* `TauCeti.Current.IsPositive.apply_mono` and `TauCeti.Current.IsPositive.abs_apply_le`: positive
-  currents are monotone on complex lines.
-* `TauCeti.Current.IsPositive.sum_apply_smulLeftCLM_le`: the values of a positive current on
-  cutoffs `f i θ` with `∑ i, f i ≤ 1` add up to at most its value on `θ`.
+* `TauCeti.Current.IsPositive.abs_apply_le`: positive currents are monotone on complex lines.
 * `TauCeti.Current.IsPositive.localMass_le`: mass control by a taming test form.
 * `TauCeti.Current.IsPositive.hasLocallyFiniteMass`: positive currents have locally finite mass.
 * `TauCeti.SmoothTwoForm.Tames.exists_mass_le`: on a compact manifold, the mass of a positive
@@ -145,29 +142,6 @@ theorem IsPositive.abs_apply_le (hT : IsPositive J T) {φ θ : TestForm I M 2} {
       linarith [neg_le_of_abs_le h₁]
     rwa [map_add, map_smul, map_smul] at hnonneg
   exact abs_le.2 ⟨by linarith [hpair 1 (by simp)], by linarith [hpair (-1) (by simp)]⟩
-
-/-- **A positive current is monotone on complex lines**: if `φ(v, J v) ≤ θ(v, J v)` for every
-tangent vector `v`, then `T φ ≤ T θ`. -/
-theorem IsPositive.apply_mono (hT : IsPositive J T) {φ θ : TestForm I M 2}
-    (h : ∀ x v, TestForm.formEquiv φ x ![v, J x v] ≤ TestForm.formEquiv θ x ![v, J x v]) :
-    T φ ≤ T θ := by
-  have hnonneg : 0 ≤ T (θ - φ) := hT.apply_nonneg fun x v ↦ by
-    rw [TestForm.formEquiv_sub_apply, _root_.sub_apply]
-    exact sub_nonneg.2 (h x v)
-  rwa [map_sub, sub_nonneg] at hnonneg
-
-/-- **The values of a positive current on cutoffs of a form add up to at most its value on the
-form.** Let `θ` be a test two-form which is nonnegative on complex lines, and let `f i` be finitely
-many smooth functions with `∑ i, f i ≤ 1`. Then `∑ i, T (f i θ) ≤ T θ`: by linearity the left side
-is `T ((∑ i, f i) θ)`, and by positivity this is at most `T θ`. -/
-theorem IsPositive.sum_apply_smulLeftCLM_le (hT : IsPositive J T) {κ : Type*} (t : Finset κ)
-    {f : κ → C^∞⟮I, M; ℝ⟯} (hf : ∀ x, ∑ i ∈ t, f i x ≤ 1) {θ : TestForm I M 2}
-    (hθ : ∀ x v, 0 ≤ TestForm.formEquiv θ x ![v, J x v]) :
-    ∑ i ∈ t, T (BundleTest.smulLeftCLM (f i) θ) ≤ T θ := by
-  rw [← map_sum]
-  refine hT.apply_mono fun x v ↦ ?_
-  rw [TestForm.formEquiv_sum_smulLeftCLM_apply, ← Finset.sum_smul, _root_.smul_apply, smul_eq_mul]
-  exact mul_le_of_le_one_left (hθ x v) (hf x)
 
 section Mass
 

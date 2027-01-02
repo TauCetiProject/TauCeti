@@ -100,11 +100,7 @@ theorem complexEulerClass_eq_complexToReal :
     complexEulerClass F E hF =
       letI := fun b ↦ Module.complexToReal (E b)
       complexEulerClass F E hF := by
-  -- The given real action and the restricted one both act by the complex scalar `(t : ℂ)`.
-  obtain h : ‹∀ b, Module ℝ (E b)› = fun b ↦ Module.complexToReal (E b) :=
-    funext fun b ↦ Module.ext' _ _ fun t v ↦
-      (algebraMap_smul ℂ t v).symm.trans (Complex.coe_smul t v)
-  subst h
+  obtain rfl := VectorBundle.moduleReal_eq_complexToReal F E
   rfl
 
 /-- **Naturality of the Euler class of a complex vector bundle.** The Euler class of the pullback
