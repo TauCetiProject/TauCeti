@@ -39,9 +39,9 @@ proved for every closed subgroup `B` over a field `k` of characteristic zero and
 * `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_mem_iwahoriLoopSubgroup_iff` and
   `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_mem_polynomialIwahoriLoopSubgroup_iff`: the
   points `x_i(a)` in `I_form` and `I_poly`.
-* `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_single_mem_iwahoriLoopSubgroup_iff_isPositiveRoot`
+* `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_single_mem_iwahoriLoopSubgroup_iff_of_charZero`
   and
-  `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_C_mul_T_mem_polynomialIwahoriLoopSubgroup_iff_isPositiveRoot`:
+  `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_C_mul_T_mem_polynomialIwahoriLoopSubgroup_iff_of_charZero`:
   the bounds on `n` for a closed subgroup in characteristic zero.
 
 ## References
@@ -174,7 +174,7 @@ variable {k : Type u} [Field k] [CharZero k] {H : CommHopfAlgCat.{u} k} [Algebra
 a Borel subgroup containing `T`, over a field of characteristic zero. For `u ≠ 0`, the element
 `x_i(u tⁿ)` lies in the formal Iwahori subgroup of `B` exactly when `n ≥ 0` if the root `α_i` is
 positive, and exactly when `n ≥ 1` if it is not. -/
-theorem rootPoints_single_mem_iwahoriLoopSubgroup_iff_isPositiveRoot (R : CommAlgCat.{u} k)
+theorem rootPoints_single_mem_iwahoriLoopSubgroup_iff_of_charZero (R : CommAlgCat.{u} k)
     (n : ℤ) (u : R) :
     dsimp% D.rootPoints i (.ofAdd (HahnSeries.single n u : R⸨X⸩)) ∈ iwahoriLoopSubgroup H B R ↔
       u = 0 ∨ 0 < n ∨ n = 0 ∧ T.IsPositiveRoot B (P.root i) := by
@@ -189,7 +189,7 @@ theorem rootPoints_single_mem_iwahoriLoopSubgroup_iff_isPositiveRoot (R : CommAl
 example a Borel subgroup containing `T`, over a field of characteristic zero. For `u ≠ 0`, the
 element `x_i(u tⁿ)` lies in the polynomial Iwahori subgroup of `B` exactly when `n ≥ 0` if the root
 `α_i` is positive, and exactly when `n ≥ 1` if it is not. -/
-theorem rootPoints_C_mul_T_mem_polynomialIwahoriLoopSubgroup_iff_isPositiveRoot
+theorem rootPoints_C_mul_T_mem_polynomialIwahoriLoopSubgroup_iff_of_charZero
     (R : CommAlgCat.{w'} k) (n : ℤ) (u : R) :
     dsimp% D.rootPoints i (.ofAdd (LaurentPolynomial.C u * LaurentPolynomial.T n)) ∈
         polynomialIwahoriLoopSubgroup H B R ↔

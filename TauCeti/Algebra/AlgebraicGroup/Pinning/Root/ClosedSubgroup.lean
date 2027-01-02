@@ -69,7 +69,7 @@ theorem rootPoints_mem_quotientPointsSubgroup_iff (a : A) :
     D.rootPoints i (.ofAdd a) ∈ CommHopfAlgCat.quotientPointsSubgroup H B (CommAlgCat.of k A) ↔
       T.IsPositiveRoot B (P.root i) ∨ a = 0 := by
   rw [D.isPositiveRoot_root_iff, rootVector_def, rootPoints_ofAdd,
-    AdditiveGroup.mapDomain_gaPointsMulEquiv_symm_mem_quotientPointsSubgroup_iff]
+    CommHopfAlgCat.Hom.mapDomain_gaPointsMulEquiv_symm_mem_quotientPointsSubgroup_iff]
 
 /-- In characteristic zero a root is positive for a closed subgroup `B` exactly when `B` contains
 its root group. -/

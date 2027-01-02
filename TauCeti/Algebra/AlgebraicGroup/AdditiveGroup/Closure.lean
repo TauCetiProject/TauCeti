@@ -11,8 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.CoordinateBaseChange
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Rigidity
 import TauCeti.Algebra.CharZero.IntCast
 import TauCeti.Algebra.Group.ForwardDiff.Basic
 import TauCeti.LinearAlgebra.SymmetricAlgebra.RankOne
@@ -34,8 +33,8 @@ kernel of Frobenius in `𝔾ₐ` has the same Lie algebra as `𝔾ₐ`.
 
 * `TauCeti.AdditiveGroup.vanishingIdeal_zpowers_mapDomain`: the powers of the image of a nonzero
   parameter are schematically dense in the image of the additive group.
-* `TauCeti.AdditiveGroup.mapDomain_gaPointsMulEquiv_symm_mem_quotientPointsSubgroup_iff`: the points
-  of an additive one-parameter subgroup that lie in a closed subgroup.
+* `CommHopfAlgCat.Hom.mapDomain_gaPointsMulEquiv_symm_mem_quotientPointsSubgroup_iff`: the points of
+  an additive one-parameter subgroup that lie in a closed subgroup.
 
 ## References
 
@@ -93,10 +92,11 @@ theorem vanishingIdeal_zpowers_mapDomain
     rw [← hn, ← map_zpow, BialgHom.mapDomain_apply_apply, hx, map_zero]
 
 /-- If a regular function on `𝔾ₐ` vanishes at all natural multiples of a nonzero element `a` of a
-commutative algebra over a field of characteristic zero, then its linear coefficient is zero. The
-other coefficients need not vanish, because `a` may be nilpotent. -/
-theorem coeff_one_eq_zero_of_forall_nsmul {A : Type*} [CommRing A] [Algebra k A] {a : A}
-    (ha : a ≠ 0) {f : SymmetricAlgebra k k}
+torsion-free commutative algebra over a domain of characteristic zero, then its linear coefficient
+is zero. The other coefficients need not vanish, because `a` may be nilpotent. -/
+theorem coeff_one_eq_zero_of_forall_nsmul {k : Type*} [CommRing k] [IsDomain k] [CharZero k]
+    {A : Type*} [CommRing A] [Algebra k A] [Module.IsTorsionFree k A] {a : A} (ha : a ≠ 0)
+    {f : SymmetricAlgebra k k}
     (hf : ∀ n : ℕ, ((gaPointsMulEquiv (R := k)).symm (.ofAdd (n • a))).ofConv f = 0) :
     coeff k 1 f = 0 := by
   have : HasUniqueDiv A := .of_isTorsionFree k A
@@ -117,9 +117,10 @@ theorem coeff_one_eq_zero_of_forall_nsmul {A : Type*} [CommRing A] [Algebra k A]
 homomorphism over a field of characteristic zero. For a point `a` of `𝔾ₐ` with values in a
 commutative algebra, `x(a)` lies in the closed subgroup `V(I)` exactly when `a = 0` or the
 derivative of `x` lies in the Lie algebra of `V(I)`. -/
-theorem mapDomain_gaPointsMulEquiv_symm_mem_quotientPointsSubgroup_iff {k : Type u} [Field k]
-    [CharZero k] {H : CommHopfAlgCat.{u} k} (x : H ⟶ coordinateHopfAlgebra k) (I : HopfIdeal k H)
-    {A : Type*} [CommRing A] [Algebra k A] (a : A) :
+theorem _root_.CommHopfAlgCat.Hom.mapDomain_gaPointsMulEquiv_symm_mem_quotientPointsSubgroup_iff
+    {k : Type u} [Field k] [CharZero k] {H : CommHopfAlgCat.{u} k}
+    (x : H ⟶ coordinateHopfAlgebra k) (I : HopfIdeal k H) {A : Type*} [CommRing A]
+    [Algebra k A] (a : A) :
     x.hom.mapDomain (gaPointsMulEquiv.symm (.ofAdd a)) ∈
         CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of k A) ↔
       derivationComp (B := k) x.hom (gaTangentLinearEquiv.symm 1) ∈ I.lieSubalgebra ∨ a = 0 := by
@@ -133,19 +134,14 @@ theorem mapDomain_gaPointsMulEquiv_symm_mem_quotientPointsSubgroup_iff {k : Type
     rw [algEquivSelf_derivationComp_apply, algEquivSelf_gaTangentLinearEquiv_symm_apply, map_zero]
     rw [BialgHom.coe_toAlgHom, hc, zero_smul]
   · rintro (h | rfl)
-    · -- The preimage of `V(I)` in `𝔾ₐ` has the full Lie algebra, so it is `𝔾ₐ`.
-      have hbot : I.map x.hom = ⊥ := by
-        refine HopfIdeal.eq_bot_of_lieSubalgebra_eq_top_of_charZero
-          (geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra k) _ ?_
-        rw [HopfIdeal.lieSubalgebra_map, eq_top_iff]
-        intro d _
-        obtain ⟨c, rfl⟩ := gaTangentLinearEquiv.symm.surjective d
-        rw [LieSubalgebra.mem_comap, gaTangentLinearEquiv_symm_eq_smul_symm_one, map_smul,
-          derivationCompLieHom_apply]
-        exact I.lieSubalgebra.smul_mem c h
-      refine CommHopfAlgCat.mapDomain_mem_quotientPointsSubgroup_of_map_le x hbot.le _ ?_
-      rw [CommHopfAlgCat.quotientPointsSubgroup_bot]
-      exact Subgroup.mem_top _
+    · -- The differential of `x` takes values in the Lie algebra of `V(I)`, so `x` factors through
+      -- `V(I)`.
+      obtain ⟨g, rfl⟩ := (I.exists_mkQuotient_comp_eq_iff_range_derivationCompLieHom_le
+        (geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra k) x).mpr <| by
+          rwa [← LieSubalgebra.toSubmodule_le_toSubmodule, range_derivationCompLieHom_eq_span,
+            Submodule.span_singleton_le_iff_mem]
+      rw [CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp]
+      exact CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup H I _ _
     · rw [ofAdd_zero, map_one, map_one]
       exact one_mem _
 
