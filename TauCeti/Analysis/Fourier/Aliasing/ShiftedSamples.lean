@@ -33,7 +33,7 @@ theorem norm_demodulated_sample_sub_le (w α : ℝ) (τ a b : ℂ) {ε : ℝ}
     rw [Function.Periodic.norm_qParam]
     congr 1
     simp [Complex.mul_im]
-    <;> ring
+    ring
   rw [← mul_sub, norm_mul, hn]
   exact mul_le_mul_of_nonneg_left h (Real.exp_nonneg _)
 
