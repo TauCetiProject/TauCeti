@@ -130,7 +130,7 @@ example (M M' : SmallExactModel.{w} (ExactStructure.abelian (FGModuleCat.{u} k))
 
 end VectorSpaces
 
-section MatrixSkeleton
+section MatrixCategory
 
 variable (k : Type u)
 
@@ -139,12 +139,12 @@ maps `kⁿ → kᵐ`, that is matrices, as morphisms. Over a division ring it is
 category of finite-dimensional `k`-vector spaces. Over a general ring the objects for different `n`
 can be isomorphic, as over the zero ring, and a finitely generated module need not be isomorphic to
 any `kⁿ`. -/
-abbrev MatrixSkeleton [Ring k] : Type u :=
+abbrev MatrixCategory [Ring k] : Type u :=
   InducedCategory (FGModuleCat.{u} k) fun n : ULift.{u} ℕ ↦ FGModuleCat.of k (Fin n.down → k)
 
 /-- The inclusion of the matrix category of a ring `k` in the finitely generated `k`-modules,
 sending the object `n` to `kⁿ`. -/
-abbrev matrixInclusion [Ring k] : MatrixSkeleton k ⥤ FGModuleCat.{u} k := inducedFunctor _
+abbrev matrixInclusion [Ring k] : MatrixCategory k ⥤ FGModuleCat.{u} k := inducedFunctor _
 
 variable [DivisionRing k]
 
@@ -160,14 +160,14 @@ instance : (matrixInclusion k).IsEquivalence where
 noncomputable def matrixModel :
     SmallExactModel.{u} (ExactStructure.abelian (FGModuleCat.{u} k)) :=
   let e := (matrixInclusion k).asEquivalence
-  haveI : HasFiniteCoproducts (MatrixSkeleton k) :=
+  haveI : HasFiniteCoproducts (MatrixCategory k) :=
     ⟨fun _ ↦ Adjunction.hasColimitsOfShape_of_equivalence e.functor⟩
-  haveI : HasFiniteBiproducts (MatrixSkeleton k) := .of_hasFiniteCoproducts
-  haveI : HasBinaryBiproducts (MatrixSkeleton k) := hasBinaryBiproducts_of_finite_biproducts _
-  haveI : HasZeroObject (MatrixSkeleton k) := hasZeroObject_of_hasFiniteBiproducts _
+  haveI : HasFiniteBiproducts (MatrixCategory k) := .of_hasFiniteCoproducts
+  haveI : HasBinaryBiproducts (MatrixCategory k) := hasBinaryBiproducts_of_finite_biproducts _
+  haveI : HasZeroObject (MatrixCategory k) := hasZeroObject_of_hasFiniteBiproducts _
   haveI : e.functor.Additive := inferInstanceAs (matrixInclusion k).Additive
   haveI : e.symm.functor.Additive := inferInstanceAs e.inverse.Additive
-  { carrier := MatrixSkeleton k
+  { carrier := MatrixCategory k
     exactStructure := (ExactStructure.abelian _).transport e.symm
     exactEquiv := (ExactStructure.abelian _).transportExactEquiv e.symm }
 
@@ -176,7 +176,7 @@ noncomputable example (n : ℕ) : (ExactStructure.abelian (FGModuleCat.{u} k)).S
     (matrixModel k).exactStructure.KGroup n :=
   ExactStructure.SmallKGroup.equivOfModel (matrixModel k) n
 
-end MatrixSkeleton
+end MatrixCategory
 
 section ProjectiveModules
 
