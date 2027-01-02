@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Gibbs.Dobrushin.Basic
 public import TauCeti.Probability.Gibbs.Existence
+import TauCeti.MeasureTheory.Integral.Bind
 
 /-!
 # Dobrushin's uniqueness theorem over a general spin space
@@ -25,17 +26,27 @@ uniqueness with existence for quasilocal specifications.
 The proof integrates a bounded measurable quasilocal function `h` against single-site kernels.
 This keeps `h` bounded, measurable and quasilocal, and moves its oscillation from the resampled
 site `i` to the other sites with weights `c_{ij}` (the estimates of `Specification.lean` and
-`TauCeti.Probability.Gibbs.Dobrushin.Basic`). Resampling the sites of a finite set `F` in turn
-gives a function with the same integral against every Gibbs probability measure and total
-oscillation at most `α ∑_j δ_j(h) + ∑_{j ∉ F} δ_j(h)`, where `α` bounds the row sums `∑_j c_{ij}`
+`TauCeti.Probability.Gibbs.Dobrushin.Basic`). Only an upper bound `v` of the site oscillations is
+carried along, since its change does not depend on `h`. Resampling the sites of a finite set `F` in
+turn gives a function with the same integral against every probability measure that is invariant
+under the single-site kernels in `F`, and with an oscillation bound of total at most
+`α ∑_j v_j + ∑_{j ∉ F} v_j`, where `α` bounds the row sums `∑_j c_{ij}`
 (`Specification.IsUniformlyQuasilocal.exists_sweep_finset`). For a quasilocal `h` the total
-oscillation bounds `|∫ h dμ - ∫ h dν|` for any two probability measures, so repeated sweeps give
-`|∫ h dμ - ∫ h dν| ≤ αⁿ ∑_j δ_j(h)` for Gibbs measures `μ, ν`, and they agree on cylinder events.
+oscillation bounds `|∫ h dμ - ∫ h dν|` for any two probability measures. Repeated sweeps therefore
+give, for `ε > 0`, a finite set `F` that depends only on `v` and `ε` such that
+`|∫ h dμ - ∫ h dν| ≤ ε` for all probability measures `μ, ν` that are invariant under the single-site
+kernels in `F`
+(`Specification.IsUniformlyQuasilocal.exists_finset_abs_integral_sub_integral_le`). Two Gibbs
+measures satisfy this for every `ε`, so they agree on cylinder events. The same estimate for the
+finite-volume kernels gives existence on standard Borel spin spaces, in
+`TauCeti.Probability.Gibbs.Dobrushin.Existence`.
 
 ## Main results
 
 * `Specification.IsUniformlyQuasilocal.exists_sweep_finset`: sweeping a finite set of sites
-  preserves Gibbs integrals and contracts the total oscillation.
+  preserves the integrals and contracts the total of an oscillation bound.
+* `Specification.IsUniformlyQuasilocal.exists_finset_abs_integral_sub_integral_le`: invariance under
+  finitely many single-site kernels determines the integrals of quasilocal functions up to `ε`.
 * `Specification.gibbsSet_subsingleton_of_dobrushin`: Dobrushin's uniqueness theorem.
 * `Specification.existsUnique_isGibbs_of_dobrushin`: for countably many sites and a finite
   alphabet, a quasilocal specification satisfying Dobrushin's condition has exactly one Gibbs
@@ -75,95 +86,183 @@ section FullShift
 
 variable {γ : Specification (⊤ : Subshift Γ I S)}
 
-/-- **One sweep of single-site kernels.** Let `α` bound every row sum `∑_j c_{ij}`. For a uniformly
-quasilocal specification on the full shift, a measurable quasilocal `h` bounded by `C`, weights
-`a ≤ 1` and a list `l` of sites, there is a measurable quasilocal `h'` bounded by `C` with the same
-integral against every Gibbs probability measure and `∑_j δ_j(h') a_j ≤ ∑_j δ_j(h) b_j`, where
-`b_j = α` for `j ∈ l` and `b_j = a_j` otherwise. -/
+/-- The weighted total of the oscillation bound after resampling the site `i`, for row sums at most
+`α ≤ 1`, when the sites of `l` have weight `α` and the other sites have weights `a ≤ 1`. -/
+private theorem tsum_resample_mul_le [DecidableEq I] {α : ℝ≥0∞} (hα1 : α ≤ 1) {c a : I → ℝ≥0∞}
+    (hc : ∑' j, c j ≤ α) (ha : a ≤ 1) (v : I → ℝ≥0∞) (i : I) (l : List I) :
+    ∑' j, ((if j = i then 0 else v j) + c j * v i) * (if j ∈ l then α else a j) ≤
+      ∑' j, v j * (if j ∈ i :: l then α else a j) := by
+  set b : I → ℝ≥0∞ := fun j ↦ if j ∈ l then α else a j
+  have hb : ∀ j, b j ≤ 1 := fun j ↦ by
+    simp only [b]; split_ifs
+    exacts [hα1, ha j]
+  have hcb : ∑' j, c j * b j ≤ α :=
+    (tsum_le_tsum fun j ↦ mul_le_of_le_one_right zero_le (hb j)).trans hc
+  calc ∑' j, ((if j = i then 0 else v j) + c j * v i) * b j
+      = ∑' j, (if j = i then 0 else v j * b j) + v i * ∑' j, c j * b j := by
+        rw [← ENNReal.tsum_mul_left, ← tsum_add]
+        refine tsum_congr fun j ↦ ?_
+        rw [add_mul, ite_mul, zero_mul, mul_comm (c j), mul_assoc]
+    _ ≤ ∑' j, (if j = i then 0 else v j * b j) + v i * α := by gcongr
+    _ = ∑' j, v j * (if j ∈ i :: l then α else a j) := by
+        rw [tsum_eq_add_tsum_ite (α := ℝ≥0∞)
+          (f := fun j ↦ v j * (if j ∈ i :: l then α else a j)) i, add_comm]
+        congr 1
+        · simp
+        · congr 1
+          funext j
+          split_ifs <;> simp_all [b]
+
+/-- **One sweep of single-site kernels.** Let `α` bound every row sum `∑_j c_{ij}` and let `l` be a
+list of sites. Every family `v` of numbers in `[0, ∞]` has a family `v'` with
+`∑_j v'_j a_j ≤ ∑_j v_j b_j`, where `b_j = α` for `j ∈ l` and `b_j = a_j ≤ 1` otherwise, such that
+the following holds for every bounded measurable quasilocal `h` with site oscillations at most `v`.
+There is a measurable quasilocal `h'` with the same bound, with site oscillations at most `v'` and
+with the same integral as `h` against every probability measure that is invariant under the
+single-site kernels at the sites of `l`. The family `v'` depends on `h` only through `v`. -/
 private theorem IsUniformlyQuasilocal.exists_sweep [DecidableEq I] (hγ : γ.IsUniformlyQuasilocal)
     {α : ℝ≥0∞} (hα : ∀ i, ∑' j, dobrushinCoeff (fun Λ ↦ ⇑(γ.kernel Λ)) i j ≤ α) (l : List I)
-    {C : ℝ}
-    {h : (⊤ : Subshift Γ I S) → ℝ} (hm : Measurable h) (hC : ∀ ω, |h ω| ≤ C)
-    (hh : IsQuasilocalFun fun ω ↦ h ⟨ω, Subshift.mem_top ω⟩) {a : I → ℝ≥0∞} (ha : a ≤ 1) :
-    ∃ h' : (⊤ : Subshift Γ I S) → ℝ, Measurable h' ∧ (∀ ω, |h' ω| ≤ C) ∧
-      IsQuasilocalFun (fun ω ↦ h' ⟨ω, Subshift.mem_top ω⟩) ∧
-      (∀ μ : Measure (⊤ : Subshift Γ I S), IsProbabilityMeasure μ → γ.IsGibbs μ →
-        ∫ ω, h' ω ∂μ = ∫ ω, h ω ∂μ) ∧
-      ∑' j, siteOscillation h' j * a j ≤
-        ∑' j, siteOscillation h j * (if j ∈ l then α else a j) := by
+    (v : I → ℝ≥0∞) {a : I → ℝ≥0∞} (ha : a ≤ 1) :
+    ∃ v' : I → ℝ≥0∞, ∑' j, v' j * a j ≤ ∑' j, v j * (if j ∈ l then α else a j) ∧
+      ∀ (C : ℝ) (h : (⊤ : Subshift Γ I S) → ℝ), Measurable h → (∀ ω, |h ω| ≤ C) →
+        IsQuasilocalFun (fun ω ↦ h ⟨ω, Subshift.mem_top ω⟩) → (∀ j, siteOscillation h j ≤ v j) →
+        ∃ h' : (⊤ : Subshift Γ I S) → ℝ, Measurable h' ∧ (∀ ω, |h' ω| ≤ C) ∧
+          IsQuasilocalFun (fun ω ↦ h' ⟨ω, Subshift.mem_top ω⟩) ∧
+          (∀ j, siteOscillation h' j ≤ v' j) ∧
+          ∀ μ : Measure (⊤ : Subshift Γ I S), IsProbabilityMeasure μ →
+            (∀ i ∈ l, μ.bind (γ.kernel {i}) = μ) → ∫ ω, h' ω ∂μ = ∫ ω, h ω ∂μ := by
   rcases le_or_gt α 1 with hα1 | hα1
   swap
-  · -- For `α > 1`, the weights only increase, and `h' = h` will do.
-    refine ⟨h, hm, hC, hh, fun _ _ _ ↦ rfl, tsum_le_tsum fun j ↦ ?_⟩
+  · -- For `α > 1`, the weights only increase, and `v' = v`, `h' = h` will do.
+    refine ⟨v, tsum_le_tsum fun j ↦ ?_, fun C h hm hC hh hv ↦
+      ⟨h, hm, hC, hh, hv, fun _ _ _ ↦ rfl⟩⟩
     gcongr
     split_ifs
     exacts [(ha j).trans hα1.le, le_rfl]
   -- For `α ≤ 1`, integrate successively against the single-site kernels along `l`.
-  induction l generalizing h with
-  | nil => exact ⟨h, hm, hC, hh, fun _ _ _ ↦ rfl, by simp⟩
+  induction l generalizing v with
+  | nil => exact ⟨v, by simp, fun C h hm hC hh hv ↦ ⟨h, hm, hC, hh, hv, fun _ _ _ ↦ rfl⟩⟩
   | cons i l ih =>
-    set h₁ : (⊤ : Subshift Γ I S) → ℝ := fun ω ↦ ∫ η, h η ∂(γ.kernel {i} ω)
-    have hCn (ω : (⊤ : Subshift Γ I S)) : ‖h ω‖ ≤ C := (Real.norm_eq_abs _).trans_le (hC ω)
-    have hC₁ (ω : (⊤ : Subshift Γ I S)) : |h₁ ω| ≤ C := by
-      simpa using norm_integral_le_of_norm_le_const (μ := γ.kernel {i} ω) (ae_of_all _ hCn)
-    obtain ⟨h', hm', hC', hh', hint, hosc⟩ := ih (γ.measurable_integral_kernel {i} hm) hC₁
-      (hγ.isQuasilocalFun_integral_kernel {i} hm hC hh)
-    refine ⟨h', hm', hC', hh', fun μ _ hμ ↦ (hint μ ‹_› hμ).trans (hμ.integral_integral_kernel
-      {i} (.of_bound hm.aestronglyMeasurable C (ae_of_all _ hCn))), hosc.trans ?_⟩
-    set b : I → ℝ≥0∞ := fun j ↦ if j ∈ l then α else a j
-    have hb : ∀ j, b j ≤ 1 := fun j ↦ by
-      simp only [b]; split_ifs
-      exacts [hα1, ha j]
     set c := dobrushinCoeff (fun Λ ↦ ⇑(γ.kernel Λ)) i
-    have hcb : ∑' j, c j * b j ≤ α :=
-      (tsum_le_tsum fun j ↦ mul_le_of_le_one_right zero_le (hb j)).trans (hα i)
-    calc ∑' j, siteOscillation h₁ j * b j
-        ≤ ∑' j, ((if j = i then 0 else siteOscillation h j) * b j +
-            siteOscillation h i * (c j * b j)) := by
-          refine tsum_le_tsum fun j ↦ ?_
-          grw [γ.siteOscillation_integral_kernel_singleton_le i j hm]
-          rw [add_mul, mul_comm (c j), mul_assoc]
-      _ ≤ ∑' j, (if j = i then 0 else siteOscillation h j * b j) + siteOscillation h i * α := by
-          rw [tsum_add, ENNReal.tsum_mul_left]
-          gcongr with j
-          split_ifs <;> simp
-      _ = ∑' j, siteOscillation h j * (if j ∈ i :: l then α else a j) := by
-          rw [tsum_eq_add_tsum_ite (α := ℝ≥0∞)
-            (f := fun j ↦ siteOscillation h j * (if j ∈ i :: l then α else a j)) i, add_comm]
-          congr 1
-          · simp
-          · congr 1
-            funext j
-            split_ifs <;> simp_all [b]
+    obtain ⟨v', hle, H⟩ := ih fun j ↦ (if j = i then 0 else v j) + c j * v i
+    refine ⟨v', hle.trans ?_, fun C h hm hC hh hv ↦ ?_⟩
+    · exact tsum_resample_mul_le hα1 (hα i) ha v i l
+    · have hCn (ω : (⊤ : Subshift Γ I S)) : ‖h ω‖ ≤ C := (Real.norm_eq_abs _).trans_le (hC ω)
+      have hC₁ (ω : (⊤ : Subshift Γ I S)) : |∫ η, h η ∂(γ.kernel {i} ω)| ≤ C := by
+        simpa using norm_integral_le_of_norm_le_const (μ := γ.kernel {i} ω) (ae_of_all _ hCn)
+      obtain ⟨h', hm', hC', hh', hv', hint⟩ := H C (fun ω ↦ ∫ η, h η ∂(γ.kernel {i} ω))
+        (γ.measurable_integral_kernel {i} hm) hC₁
+        (hγ.isQuasilocalFun_integral_kernel {i} hm hC hh)
+        fun j ↦ (γ.siteOscillation_integral_kernel_singleton_le i j hm).trans (by
+          gcongr
+          · split_ifs
+            exacts [le_rfl, hv j]
+          · exact hv i)
+      refine ⟨h', hm', hC', hh', hv', fun μ _ hμ ↦
+        (hint μ ‹_› fun k hk ↦ hμ k (List.mem_cons_of_mem _ hk)).trans ?_⟩
+      have hi := hμ i List.mem_cons_self
+      have hhi : Integrable h (μ.bind (γ.kernel {i})) := by
+        rw [hi]; exact .of_bound hm.aestronglyMeasurable C (ae_of_all _ hCn)
+      rw [← Measure.integral_bind (γ.measurable_kernel {i}).aemeasurable hhi, hi]
 
-/-- **Sweeping a finite set of sites.** Let `γ` be uniformly quasilocal and let `α` bound every
-row sum `∑_j c_{ij}` of Dobrushin coefficients. For a measurable quasilocal `h` bounded by `C` and
-a finite set `F` of sites, there is a measurable quasilocal `h'` bounded by `C` with the same
-integral as `h` against every Gibbs probability measure and
-`∑_j δ_j(h') ≤ α ∑_j δ_j(h) + ∑_{j ∉ F} δ_j(h)`. -/
+/-- **Sweeping a finite set of sites.** Let `γ` be uniformly quasilocal, let `α` bound every row
+sum `∑_j c_{ij}` of Dobrushin coefficients, and let `F` be a finite set of sites. Every family `v`
+of numbers in `[0, ∞]` has a family `v'` with `∑_j v'_j ≤ α ∑_j v_j + ∑_{j ∉ F} v_j` such that for
+every measurable quasilocal `h` bounded by `C` with site oscillations at most `v` there is a
+measurable quasilocal `h'` bounded by `C`, with site oscillations at most `v'` and with the same
+integral as `h` against every probability measure that is invariant under the single-site kernels
+at the sites of `F`, for instance every Gibbs probability measure. -/
 theorem IsUniformlyQuasilocal.exists_sweep_finset (hγ : γ.IsUniformlyQuasilocal)
     {α : ℝ≥0∞} (hα : ∀ i, ∑' j, dobrushinCoeff (fun Λ ↦ ⇑(γ.kernel Λ)) i j ≤ α) (F : Finset I)
-    {C : ℝ}
-    {h : (⊤ : Subshift Γ I S) → ℝ} (hm : Measurable h) (hC : ∀ ω, |h ω| ≤ C)
-    (hh : IsQuasilocalFun fun ω ↦ h ⟨ω, Subshift.mem_top ω⟩) :
-    ∃ h' : (⊤ : Subshift Γ I S) → ℝ, Measurable h' ∧ (∀ ω, |h' ω| ≤ C) ∧
-      IsQuasilocalFun (fun ω ↦ h' ⟨ω, Subshift.mem_top ω⟩) ∧
-      (∀ μ : Measure (⊤ : Subshift Γ I S), IsProbabilityMeasure μ → γ.IsGibbs μ →
-        ∫ ω, h' ω ∂μ = ∫ ω, h ω ∂μ) ∧
-      ∑' j, siteOscillation h' j ≤
-        α * ∑' j, siteOscillation h j + ∑' j : {j // j ∉ F}, siteOscillation h j := by
+    (v : I → ℝ≥0∞) :
+    ∃ v' : I → ℝ≥0∞, ∑' j, v' j ≤ α * ∑' j, v j + ∑' j : {j // j ∉ F}, v j ∧
+      ∀ (C : ℝ) (h : (⊤ : Subshift Γ I S) → ℝ), Measurable h → (∀ ω, |h ω| ≤ C) →
+        IsQuasilocalFun (fun ω ↦ h ⟨ω, Subshift.mem_top ω⟩) → (∀ j, siteOscillation h j ≤ v j) →
+        ∃ h' : (⊤ : Subshift Γ I S) → ℝ, Measurable h' ∧ (∀ ω, |h' ω| ≤ C) ∧
+          IsQuasilocalFun (fun ω ↦ h' ⟨ω, Subshift.mem_top ω⟩) ∧
+          (∀ j, siteOscillation h' j ≤ v' j) ∧
+          ∀ μ : Measure (⊤ : Subshift Γ I S), IsProbabilityMeasure μ →
+            (∀ i ∈ F, μ.bind (γ.kernel {i}) = μ) → ∫ ω, h' ω ∂μ = ∫ ω, h ω ∂μ := by
   classical
-  obtain ⟨h', hm', hC', hh', hint, hle⟩ :=
-    hγ.exists_sweep hα F.toList hm hC hh (a := 1) le_rfl
-  simp only [Pi.one_apply, mul_one, Finset.mem_toList] at hle
-  refine ⟨h', hm', hC', hh', hint, ?_⟩
-  have hsub : ∑' j : {j // j ∉ F}, siteOscillation h j =
-      ∑' j, Set.indicator {j | j ∉ F} (siteOscillation h) j :=
-    tsum_subtype {j | j ∉ F} (siteOscillation h)
-  refine hle.trans ?_
+  obtain ⟨v', hle, H⟩ := hγ.exists_sweep hα F.toList v (a := 1) le_rfl
+  simp only [Pi.one_apply, mul_one, Finset.mem_toList] at hle H
+  refine ⟨v', hle.trans ?_, H⟩
+  have hsub : ∑' j : {j // j ∉ F}, v j = ∑' j, Set.indicator {j | j ∉ F} v j :=
+    tsum_subtype {j | j ∉ F} v
   rw [hsub, ← ENNReal.tsum_mul_left, ← tsum_add]
   refine tsum_le_tsum fun j ↦ ?_
   by_cases hj : j ∈ F <;> simp [hj, mul_comm]
+
+/-- The bound after `n` sweeps, up to an arbitrarily small error `ε`: any two probability measures
+that are invariant under the single-site kernels at the sites of a finite set `F`, which depends on
+`v`, `n` and `ε`, give integrals within `αⁿ ∑_j v_j + ε` of each other to every bounded measurable
+quasilocal function whose site oscillations are at most `v`. -/
+private theorem IsUniformlyQuasilocal.exists_finset_abs_integral_sub_integral_le_pow
+    (hγ : γ.IsUniformlyQuasilocal) {α : ℝ≥0∞}
+    (hα : ∀ i, ∑' j, dobrushinCoeff (fun Λ ↦ ⇑(γ.kernel Λ)) i j ≤ α) (hα1 : α ≤ 1) (n : ℕ)
+    {v : I → ℝ≥0∞} (hv : ∑' j, v j ≠ ⊤) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
+    ∃ F : Finset I, ∀ (C : ℝ) (h : (⊤ : Subshift Γ I S) → ℝ), Measurable h → (∀ ω, |h ω| ≤ C) →
+      IsQuasilocalFun (fun ω ↦ h ⟨ω, Subshift.mem_top ω⟩) → (∀ j, siteOscillation h j ≤ v j) →
+      ∀ μ ν : Measure (⊤ : Subshift Γ I S), IsProbabilityMeasure μ → IsProbabilityMeasure ν →
+        (∀ i ∈ F, μ.bind (γ.kernel {i}) = μ) → (∀ i ∈ F, ν.bind (γ.kernel {i}) = ν) →
+        ENNReal.ofReal |∫ ω, h ω ∂μ - ∫ ω, h ω ∂ν| ≤ α ^ n * ∑' j, v j + ε := by
+  classical
+  induction n generalizing v ε with
+  | zero =>
+    refine ⟨∅, fun C h hm _ hh hle μ ν _ _ _ _ ↦ ?_⟩
+    rw [pow_zero, one_mul]
+    exact (hh.ofReal_abs_integral_sub_integral_le_tsum_siteOscillation μ ν
+      hm.aestronglyMeasurable hm.aestronglyMeasurable).trans
+        ((tsum_le_tsum hle).trans le_self_add)
+  | succ n ih =>
+    have hε2 : ε / 2 ≠ 0 := (ENNReal.half_pos hε).ne'
+    obtain ⟨F, hF⟩ := ((ENNReal.tendsto_tsum_compl_atTop_zero hv).eventually_le_const
+      (pos_iff_ne_zero.2 hε2)).exists
+    obtain ⟨v', hv', H⟩ := hγ.exists_sweep_finset hα F v
+    have hv't : ∑' j, v' j ≠ ⊤ :=
+      ne_top_of_le_ne_top (ENNReal.add_ne_top.2
+        ⟨ENNReal.mul_ne_top (ne_top_of_le_ne_top ENNReal.one_ne_top hα1) hv,
+        ne_top_of_le_ne_top hv (tsum_comp_le_tsum_of_injective Subtype.val_injective _)⟩) hv'
+    obtain ⟨F', hF'⟩ := ih hv't hε2
+    refine ⟨F ∪ F', fun C h hm hC hh hle μ ν _ _ hμ hν ↦ ?_⟩
+    obtain ⟨h', hm', hC', hh', hle', hint⟩ := H C h hm hC hh hle
+    rw [← hint μ ‹_› fun i hi ↦ hμ i (Finset.mem_union_left _ hi),
+      ← hint ν ‹_› fun i hi ↦ hν i (Finset.mem_union_left _ hi)]
+    refine (hF' C h' hm' hC' hh' hle' μ ν ‹_› ‹_›
+      (fun i hi ↦ hμ i (Finset.mem_union_right _ hi))
+      fun i hi ↦ hν i (Finset.mem_union_right _ hi)).trans ?_
+    calc α ^ n * ∑' j, v' j + ε / 2 ≤ α ^ n * (α * ∑' j, v j + ε / 2) + ε / 2 := by
+          grw [hv', hF]
+      _ ≤ α ^ (n + 1) * ∑' j, v j + (ε / 2 + ε / 2) := by
+          rw [mul_add, ← mul_assoc, ← pow_succ, add_assoc]
+          gcongr
+          exact mul_le_of_le_one_left zero_le (pow_le_one₀ zero_le hα1)
+      _ = α ^ (n + 1) * ∑' j, v j + ε := by rw [ENNReal.add_halves]
+
+/-- **Integrals determined by finitely many single-site kernels.** Let `γ` be a uniformly quasilocal
+specification on the full shift with `sup_i ∑_j c_{ij} < 1`, let `∑_j v_j < ∞` and let `ε > 0`.
+There is a finite set `F` of sites such that any two probability measures that are invariant under
+the single-site kernels at the sites of `F` give integrals within `ε` of each other to every bounded
+measurable quasilocal function whose site oscillations are at most `v`. -/
+theorem IsUniformlyQuasilocal.exists_finset_abs_integral_sub_integral_le
+    (hγ : γ.IsUniformlyQuasilocal)
+    (hc : (⨆ i, ∑' j, dobrushinCoeff (fun Λ ↦ ⇑(γ.kernel Λ)) i j) < 1) {v : I → ℝ≥0∞}
+    (hv : ∑' j, v j ≠ ⊤) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
+    ∃ F : Finset I, ∀ (C : ℝ) (h : (⊤ : Subshift Γ I S) → ℝ), Measurable h → (∀ ω, |h ω| ≤ C) →
+      IsQuasilocalFun (fun ω ↦ h ⟨ω, Subshift.mem_top ω⟩) → (∀ j, siteOscillation h j ≤ v j) →
+      ∀ μ ν : Measure (⊤ : Subshift Γ I S), IsProbabilityMeasure μ → IsProbabilityMeasure ν →
+        (∀ i ∈ F, μ.bind (γ.kernel {i}) = μ) → (∀ i ∈ F, ν.bind (γ.kernel {i}) = ν) →
+        ENNReal.ofReal |∫ ω, h ω ∂μ - ∫ ω, h ω ∂ν| ≤ ε := by
+  have hε2 : ε / 2 ≠ 0 := (ENNReal.half_pos hε).ne'
+  have hlim := ENNReal.Tendsto.mul_const (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one hc)
+    (Or.inr hv)
+  rw [zero_mul] at hlim
+  obtain ⟨n, hn⟩ := (hlim.eventually_le_const (pos_iff_ne_zero.2 hε2)).exists
+  obtain ⟨F, hF⟩ :=
+    hγ.exists_finset_abs_integral_sub_integral_le_pow (le_iSup (f := _)) hc.le n hv hε2
+  refine ⟨F, fun C h hm hC hh hle μ ν _ _ hμ hν ↦
+    (hF C h hm hC hh hle μ ν ‹_› ‹_› hμ hν).trans ?_⟩
+  grw [hn, ENNReal.add_halves]
 
 /-- Under Dobrushin's condition `sup_i ∑_j c_{ij} < 1`, two Gibbs probability measures of a
 uniformly quasilocal specification on the full shift give the same integral to every bounded
@@ -175,45 +274,12 @@ private theorem IsUniformlyQuasilocal.integral_eq_of_dobrushin (hγ : γ.IsUnifo
     (hm : Measurable h) (hC : ∀ ω, |h ω| ≤ C)
     (hh : IsQuasilocalFun fun ω ↦ h ⟨ω, Subshift.mem_top ω⟩)
     (hT : ∑' j, siteOscillation h j ≠ ⊤) : ∫ ω, h ω ∂μ = ∫ ω, h ω ∂ν := by
-  classical
-  set α := ⨆ i, ∑' j, dobrushinCoeff (fun Λ ↦ ⇑(γ.kernel Λ)) i j
-  have hα : ∀ i, ∑' j, dobrushinCoeff (fun Λ ↦ ⇑(γ.kernel Λ)) i j ≤ α := le_iSup (f := _)
-  have hα' : α ≠ ⊤ := ne_top_of_lt hc
-  -- Sweeping larger and larger finite sets of sites gives the bound `αⁿ ∑_j δ_j(h)` for every `n`.
-  have key (n : ℕ) : ∀ h : (⊤ : Subshift Γ I S) → ℝ, Measurable h → (∀ ω, |h ω| ≤ C) →
-      IsQuasilocalFun (fun ω ↦ h ⟨ω, Subshift.mem_top ω⟩) → ∑' j, siteOscillation h j ≠ ⊤ →
-      ENNReal.ofReal |∫ ω, h ω ∂μ - ∫ ω, h ω ∂ν| ≤ α ^ n * ∑' j, siteOscillation h j := by
-    induction n with
-    | zero =>
-      intro h hm _ hh _
-      simpa using hh.ofReal_abs_integral_sub_integral_le_tsum_siteOscillation μ ν
-        hm.aestronglyMeasurable hm.aestronglyMeasurable
-    | succ n ih =>
-      intro h hm hC hh hT
-      set T := ∑' j, siteOscillation h j
-      -- After a sweep over `F`, the weights on `F` have dropped to `α`.
-      have hF (F : Finset I) : ENNReal.ofReal |∫ ω, h ω ∂μ - ∫ ω, h ω ∂ν| ≤
-          α ^ n * (α * T + ∑' j : {j // j ∉ F}, siteOscillation h j) := by
-        obtain ⟨h', hm', hC', hh', hint, hle'⟩ :=
-          hγ.exists_sweep_finset hα F hm hC hh
-        have hT' : ∑' j, siteOscillation h' j ≠ ⊤ :=
-          ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top hα' hT,
-            ne_top_of_le_ne_top hT (tsum_comp_le_tsum_of_injective Subtype.val_injective _)⟩) hle'
-        rw [← hint μ ‹_› hμ, ← hint ν ‹_› hν]
-        exact (ih h' hm' hC' hh' hT').trans (by gcongr)
-      have hlim : Tendsto (fun F : Finset I ↦ α ^ n * (α * T + ∑' j : {j // j ∉ F},
-          siteOscillation h j)) atTop (𝓝 (α ^ n * (α * T + 0))) :=
-        ENNReal.Tendsto.const_mul
-          (tendsto_const_nhds.add (ENNReal.tendsto_tsum_compl_atTop_zero hT))
-          (Or.inr (ENNReal.pow_ne_top hα'))
-      rw [add_zero, ← mul_assoc, ← pow_succ] at hlim
-      exact ge_of_tendsto' hlim hF
-  -- Let `n → ∞`.
-  have hlim := ENNReal.Tendsto.mul_const (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one hc)
-    (Or.inr hT)
-  rw [zero_mul] at hlim
-  have hzero := le_antisymm (ge_of_tendsto' hlim fun n ↦ key n h hm hC hh hT) zero_le
-  rwa [ENNReal.ofReal_eq_zero, abs_nonpos_iff, sub_eq_zero] at hzero
+  have hzero : ENNReal.ofReal |∫ ω, h ω ∂μ - ∫ ω, h ω ∂ν| ≤ 0 := by
+    refine le_of_forall_pos_le_add fun ε hε ↦ ?_
+    obtain ⟨F, hF⟩ := hγ.exists_finset_abs_integral_sub_integral_le hc hT hε.ne'
+    simpa using hF C h hm hC hh (fun _ ↦ le_rfl) μ ν ‹_› ‹_› (fun i _ ↦ hμ.bind_kernel {i})
+      fun i _ ↦ hν.bind_kernel {i}
+  rwa [nonpos_iff_eq_zero, ENNReal.ofReal_eq_zero, abs_nonpos_iff, sub_eq_zero] at hzero
 
 end FullShift
 
