@@ -203,6 +203,13 @@ theorem complement_eq_complement_delete_inter (i₀ : ι) :
     · exact hi ▸ h.2
     · exact h.1 i hi⟩
 
+/-- Deleting a hyperplane contained in the hyperplane of another index, for instance a repeated one,
+does not change the complement. -/
+theorem complement_delete_of_hyperplane_subset {i₀ i : ι} (hi : i ≠ i₀)
+    (h : A.hyperplane i₀ ⊆ A.hyperplane i) : (A.delete i₀).complement = A.complement := by
+  rw [complement_eq_complement_delete_inter A i₀, eq_comm, Set.inter_eq_left]
+  exact fun x hx hx₀ ↦ hx ⟨i, hi⟩ ((A.hyperplane_delete i₀ ⟨i, hi⟩).ge (h hx₀))
+
 /-- The intersection poset `L(A)`: the nonempty flats of `A`, ordered by reverse inclusion, so that
 the whole space is its least element. -/
 def IntersectionPoset : Set (Set (d → K))ᵒᵈ :=
