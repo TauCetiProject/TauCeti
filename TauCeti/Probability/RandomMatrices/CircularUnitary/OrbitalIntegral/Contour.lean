@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Lagrange
-public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
 public import TauCeti.Probability.RandomMatrices.CircularUnitary.OrbitalIntegral.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Analysis.Calculus.DividedDifference.Contour
-import TauCeti.LinearAlgebra.Vandermonde.Minor
+import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.Probability.RandomMatrices.CircularUnitary.OrbitalIntegral.HarishChandraItzyksonZuber
 import TauCeti.Topology.Perfect
 
@@ -36,9 +35,9 @@ and has no assumption on the eigenvalues of `B`. With `χ_B` the characteristic 
 
 `(a - c)^(n-1) I(A, B) = (n-1)! exp(c tr B) (2πi)⁻¹ ∮ exp((a - c) z) / χ_B(z) dz`
 
-over any circle that encloses the spectrum of `B`. The case `c = 0` is that of a matrix of rank one
-with trace `a`. For `A = x x⋆` the integral is the Laplace transform of the quadratic form of `B` at
-the random vector `U⋆ x`.
+over any circle that encloses the spectrum of `B`. The case `c = 0` includes every matrix `A` of
+rank one with trace `a`. For `A = x x⋆` the integral is the Laplace transform of the quadratic form
+of `B` at the random vector `U⋆ x`.
 
 ## The proof
 
@@ -188,11 +187,9 @@ private theorem pow_mul_unitaryOrbitalIntegral_diagonal_single_of_injective (θ 
   let e : Fin (n + 1) ≃ ι := e₀.trans (Equiv.swap (e₀ 0) i)
   have he : e 0 = i := Equiv.swap_apply_left _ _
   have hd (d : ι → ℂ) : (diagonal d).reindex e.symm e.symm = diagonal (d ∘ e) := by
-    ext j k
-    simp [diagonal_apply]
+    rw [reindex_apply, submatrix_diagonal_equiv, e.symm_symm]
   have hs : (Pi.single i θ : ι → ℂ) ∘ e = Pi.single 0 θ := by
-    ext j
-    simp [Pi.single_apply, ← he]
+    rw [Pi.single_comp_equiv, e.symm_apply_eq.2 he.symm]
   rw [← unitaryOrbitalIntegral_reindex e.symm, hd, hd, hs, hn, Nat.add_sub_cancel,
     pow_mul_unitaryOrbitalIntegral_diagonal_single θ (hb.comp e.injective) fun j ↦ hbR (e j)]
   simp only [← e.prod_comp, Function.comp_apply]
@@ -214,10 +211,10 @@ private theorem pow_mul_unitaryOrbitalIntegral_diagonal_eq_circleIntegral (θ : 
     refine Set.EqOn.of_subset_closure (fun d hd ↦ ?_) (by fun_prop) ?_ Set.inter_subset_left
       (dense_setOf_injective.open_subset_closure_inter hU)
     · exact pow_mul_unitaryOrbitalIntegral_diagonal_single_of_injective θ i hd.2 hd.1
-    have hf : AnalyticOnNhd ℂ (fun z ↦ exp (θ * z)) (sphere w |R|) := fun z _ ↦
-      (analyticAt_const.mul analyticAt_id).cexp
-    exact continuousOn_const.mul
-      (continuousOn_const.mul hf.circleIntegral_prod_sub_inv_smul.continuousOn)
+    have h := (analyticOnNhd_circleIntegral_prod_sub_inv_smul (ι := ι) (fun z ↦ exp (θ * z)) w
+      R).continuousOn
+    refine continuousOn_const.mul (continuousOn_const.mul (h.mono fun d hd j hj ↦ ?_))
+    exact ((mem_ball.1 (hd j)).trans_le (le_abs_self R)).ne (mem_sphere.1 hj)
   exact key hbR
 
 /-- **Contour form of the Harish-Chandra–Itzykson–Zuber formula for a matrix with a simple and a
@@ -291,15 +288,8 @@ theorem dotProduct_pow_mul_integral_exp_dotProduct_mulVec_eq_circleIntegral [Non
           ∂haarProb (unitaryGroup ι ℂ) =
       (Fintype.card ι - 1)! *
         ((2 * π * I)⁻¹ * ∮ z in C(w, R), exp ((y ⬝ᵥ x) * z) / B.charpoly.eval z) := by
-  let i := Classical.arbitrary ι
-  have hA : (vecMulVec x y).IsEigenvalueEnumeration (Pi.single i (y ⬝ᵥ x)) := by
-    obtain ⟨m, hm⟩ := Nat.exists_eq_add_one_of_ne_zero (Fintype.card_ne_zero (α := ι))
-    rw [isEigenvalueEnumeration_iff_charpoly_eq_prod, charpoly_vecMulVec,
-      ← mul_prod_erase _ _ (mem_univ i), prod_congr rfl (g := fun _ ↦ Polynomial.X) fun j hj ↦ by
-        simp [ne_of_mem_erase hj], prod_const, card_erase_of_mem (mem_univ i), card_univ, hm]
-    simp [Polynomial.smul_eq_C_mul, pow_succ', dotProduct_comm x y]
-    ring
-  rw [← pow_mul_unitaryOrbitalIntegral_eq_circleIntegral hA hB, unitaryOrbitalIntegral_def]
+  rw [dotProduct_comm y x, ← pow_mul_unitaryOrbitalIntegral_eq_circleIntegral
+    (isEigenvalueEnumeration_vecMulVec x y (Classical.arbitrary ι)) hB, unitaryOrbitalIntegral_def]
   congr 1
   refine integral_congr_ae (.of_forall fun U ↦ congrArg exp ?_)
   simp only [Matrix.mul_assoc, vecMulVec_mul, trace_vecMulVec, dotProduct_mulVec, dotProduct_comm x,

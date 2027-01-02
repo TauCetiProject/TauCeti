@@ -8,9 +8,9 @@ module
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Nat.Factorial.BigOperators
 public import Mathlib.Data.Pi.Interval
+public import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Rank
-public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import TauCeti.Algebra.BigOperators.Finset.Pairs
 import Mathlib.Algebra.Field.ZMod
@@ -30,6 +30,13 @@ import TauCeti.RingTheory.Polynomial.Pochhammer
 
 `Matrix.det_vandermonde_append` splits the determinant of two concatenated node families
 into their determinants and the product of their cross differences.
+
+Write `Δ(v)` for the Vandermonde determinant of `v₀, …, vₙ`, and `v^(j)` for the nodes without `vⱼ`.
+Collecting the factors that contain `vⱼ` gives `(-1)ʲ Δ(v) = ∏_{i ≠ j} (vᵢ - vⱼ) · Δ(v^(j))`. Over a
+field, if `vⱼ` differs from all the other nodes, the product is up to sign the inverse of the nodal
+weight `wⱼ = ∏_{i ≠ j} (vⱼ - vᵢ)⁻¹` of Lagrange interpolation, so `wⱼ Δ(v) = (-1)^(n + j) Δ(v^(j))`.
+Cofactor expansions of alternants produce the minors `Δ(v^(j))`, and this identity turns them into
+interpolation weights.
 
 The falling factorials `descPochhammer R j` are monic of degree `j`, so Mathlib's
 `Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde` rewrites `det (vandermonde y)` as the
@@ -146,6 +153,11 @@ The index type `α` may be infinite, and then the rank is `n`.
 
 ## Main results
 
+* `Matrix.neg_one_pow_mul_det_vandermonde`: the Vandermonde determinant over a commutative ring with
+  the factors of one node collected.
+* `Matrix.nodalWeight_mul_det_vandermonde`: over a field, the nodal weight of a node that differs
+  from the others, multiplied by the Vandermonde determinant, is up to sign the Vandermonde
+  determinant of the other nodes.
 * `TauCeti.det_vandermonde_eq_prod_finStrictUpper`: the Vandermonde determinant as one product
   over the pairs `i < j`.
 * `TauCeti.isUnit_det_vandermonde_iff`: the Vandermonde determinant is a unit exactly when the
@@ -960,6 +972,43 @@ theorem det_vandermonde_append {R : Type*} [CommRing R] {n m : ℕ}
       (vandermonde u).det * (vandermonde v).det * ∏ i, ∏ j, (v j - u i) := by
   simp only [det_vandermonde]
   exact TauCeti.prod_prod_Ioi_append (fun a b ↦ b - a) u v
+
+/-- The Vandermonde determinant of `v₀, …, vₙ`, with the factors containing the node `vⱼ` collected:
+`(-1)ʲ Δ(v) = ∏_{i ≠ j} (vᵢ - vⱼ) · Δ(v^(j))`, where `v^(j)` lists the other nodes in order. -/
+theorem neg_one_pow_mul_det_vandermonde {R : Type*} [CommRing R] {n : ℕ} (v : Fin (n + 1) → R)
+    (j : Fin (n + 1)) :
+    (-1) ^ (j : ℕ) * (vandermonde v).det =
+      (∏ i, (v (j.succAbove i) - v j)) * (vandermonde (v ∘ j.succAbove)).det := by
+  -- Move the node `vⱼ` to the front; for the first node the identity is a regrouping of factors.
+  have h := TauCeti.det_vandermonde_comp_perm v j.cycleRange.symm
+  have hs : ((Equiv.Perm.sign j.cycleRange.symm : ℤ) : R) = (-1) ^ (j : ℕ) := by
+    simp [Equiv.Perm.sign_symm, Fin.sign_cycleRange]
+  have h₀ (w : Fin (n + 1) → R) : (vandermonde w).det =
+      (∏ i : Fin n, (w i.succ - w 0)) * (vandermonde (w ∘ Fin.succ)).det := by
+    simp only [det_vandermonde, Fin.prod_univ_succ (n := n), Fin.prod_Ioi_zero, Fin.prod_Ioi_succ,
+      Function.comp_apply]
+  rw [hs] at h
+  rw [← h, h₀]
+  simp [Function.comp_def]
+
+/-- If the node `vⱼ` differs from all the other nodes, its nodal weight `wⱼ = ∏_{i ≠ j} (vⱼ - vᵢ)⁻¹`
+satisfies `wⱼ Δ(v) = (-1)^(n + j) Δ(v^(j))`, where `v^(j)` lists the nodes other than `vⱼ` in order.
+If all the nodes are distinct, then `Δ(v) ≠ 0` and `wⱼ` is up to sign the quotient
+`Δ(v^(j)) / Δ(v)`. -/
+theorem nodalWeight_mul_det_vandermonde {F : Type*} [Field F] {n : ℕ} {v : Fin (n + 1) → F}
+    {j : Fin (n + 1)} (hv : ∀ i ≠ j, v i ≠ v j) :
+    Lagrange.nodalWeight Finset.univ v j * (vandermonde v).det =
+      (-1) ^ (n + j : ℕ) * (vandermonde (v ∘ j.succAbove)).det := by
+  have hw : Lagrange.nodalWeight Finset.univ v j * ∏ i, (v (j.succAbove i) - v j) = (-1) ^ n := by
+    have hi (i : Fin n) : (v j - v (j.succAbove i))⁻¹ * (v (j.succAbove i) - v j) = -1 := by
+      rw [← neg_sub (v j), mul_neg, inv_mul_cancel₀ (sub_ne_zero.2 (hv _ (j.succAbove_ne i)).symm)]
+    rw [Lagrange.nodalWeight, ← Fin.prod_univ_succAbove_eq_erase, ← Finset.prod_mul_distrib]
+    simp [hi]
+  have hj : ((-1 : F) ^ (j : ℕ)) * (-1) ^ (j : ℕ) = 1 := by simp [← mul_pow]
+  rw [pow_add, ← hw]
+  linear_combination Lagrange.nodalWeight Finset.univ v j * (-1) ^ (j : ℕ) *
+    neg_one_pow_mul_det_vandermonde v j -
+      Lagrange.nodalWeight Finset.univ v j * (vandermonde v).det * hj
 
 variable {R K α : Type*} [CommRing R] [Field K] {n : ℕ}
 

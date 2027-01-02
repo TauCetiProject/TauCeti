@@ -142,6 +142,24 @@ theorem unitaryOrbitalIntegral_smul_one_left (c : ℂ) (B : Matrix ι ι ℂ) :
     unitaryOrbitalIntegral (c • 1) B = exp (c * B.trace) := by
   simpa using unitaryOrbitalIntegral_add_smul_one_left c 0 B
 
+/-- The unitary orbital integral of `A` and a scalar matrix `c • 1` is `exp (c tr A)`. -/
+@[simp]
+theorem unitaryOrbitalIntegral_smul_one_right (c : ℂ) (A : Matrix ι ι ℂ) :
+    unitaryOrbitalIntegral A (c • 1) = exp (c * A.trace) := by
+  rw [unitaryOrbitalIntegral_comm, unitaryOrbitalIntegral_smul_one_left]
+
+/-- The unitary orbital integral of the identity matrix and `B` is `exp (tr B)`. -/
+@[simp]
+theorem unitaryOrbitalIntegral_one_left (B : Matrix ι ι ℂ) :
+    unitaryOrbitalIntegral 1 B = exp B.trace := by
+  simpa only [one_smul, one_mul] using unitaryOrbitalIntegral_smul_one_left 1 B
+
+/-- The unitary orbital integral of `A` and the identity matrix is `exp (tr A)`. -/
+@[simp]
+theorem unitaryOrbitalIntegral_one_right (A : Matrix ι ι ℂ) :
+    unitaryOrbitalIntegral A 1 = exp A.trace := by
+  rw [unitaryOrbitalIntegral_comm, unitaryOrbitalIntegral_one_left]
+
 /-- A scalar factor may be moved from one matrix to the other. -/
 theorem unitaryOrbitalIntegral_smul_left (c : ℂ) (A B : Matrix ι ι ℂ) :
     unitaryOrbitalIntegral (c • A) B = unitaryOrbitalIntegral A (c • B) := by
