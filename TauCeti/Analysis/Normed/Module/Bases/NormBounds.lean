@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.Basic
-public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
-public import Mathlib.LinearAlgebra.Basis.Defs
+public import Mathlib.Analysis.Normed.Module.FiniteDimension
+import Mathlib.Algebra.Order.Chebyshev
+import TauCeti.Analysis.Normed.Module.FiniteDimension
 
 /-!
 # Coefficient bounds from a basis
@@ -23,6 +23,15 @@ Elementary bounds on a module with a basis:
 * `Module.Basis.norm_equivFun_symm_lt`: for a finite real basis of vectors of norm at most `1`, the
   points `∑ d, z d • b d` with `0 ≤ z d ≤ ε` have norm less than `ρ` when `ε` times the number of
   basis vectors is less than `ρ`.
+
+Powers of the norm and monomials in the coordinates `b.repr x i` of a finite basis control each
+other, so weights of polynomial growth in `‖x‖` may be replaced by monomials in the coordinates:
+
+* `Module.Basis.norm_prod_repr_pow_le`: the norm of a monomial of degree `∑ i, α i` is at most
+  `(C * ‖x‖) ^ ∑ i, α i`, where `C` is the norm of the coordinate isomorphism `b.equivFunL`.
+* `Module.Basis.one_add_norm_pow_le`: `(1 + ‖x‖) ^ k` is at most a constant times
+  `1 + ∑ i, (‖b i‖ * ‖b.repr x i‖) ^ k`, so the constant `1` and the pure powers of order `k`
+  suffice.
 -/
 
 public section
@@ -73,5 +82,39 @@ theorem norm_equivFun_symm_lt {D V : Type*} [Fintype D]
   have h0 : 0 ≤ z d := hz.1 d
   rw [norm_smul, Real.norm_of_nonneg h0]
   exact (mul_le_of_le_one_right h0 (hb_norm d)).trans (hz.2 d)
+
+/-- The norm of a monomial in the coordinates of `x` in a finite basis `b` is at most the power of
+`‖b.equivFunL‖ * ‖x‖` whose exponent is the degree of the monomial. -/
+theorem norm_prod_repr_pow_le {𝕜 E ι : Type*} [Fintype ι] [NontriviallyNormedField 𝕜]
+    [CompleteSpace 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] (b : Basis ι 𝕜 E) (x : E)
+    (α : ι → ℕ) :
+    ‖∏ i, b.repr x i ^ α i‖ ≤
+      (‖(b.equivFunL : E →L[𝕜] ι → 𝕜)‖ * ‖x‖) ^ ∑ i, α i := by
+  rw [norm_prod, ← Finset.prod_pow_eq_pow_sum]
+  gcongr with i
+  rw [norm_pow]
+  gcongr
+  exact b.norm_repr_le_opNorm_equivFunL_mul i x
+
+/-- The power `(1 + ‖x‖) ^ k` is at most a constant times the sum of `1` and the `k`-th powers of
+the norms of the components `b.repr x i • b i` of `x` in a finite basis `b`. The constant is that of
+Jensen's inequality for finite sums, `pow_sum_le_card_mul_sum_pow`. -/
+theorem one_add_norm_pow_le {𝕜 E ι : Type*} [Fintype ι] [NormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] (b : Basis ι 𝕜 E) (x : E) (k : ℕ) :
+    (1 + ‖x‖) ^ k ≤ (Fintype.card ι + 1) ^ (k - 1) *
+      (1 + ∑ i, (‖b i‖ * ‖b.repr x i‖) ^ k) := by
+  obtain _ | k := k
+  · simp
+  have hx : ‖x‖ ≤ ∑ i, ‖b i‖ * ‖b.repr x i‖ := by
+    nth_rw 1 [← b.sum_repr x]
+    refine (norm_sum_le _ _).trans_eq (Finset.sum_congr rfl fun i _ ↦ ?_)
+    rw [norm_smul, mul_comm]
+  -- Jensen's inequality for the `card ι + 1` numbers `1` and `‖b i‖ * ‖b.repr x i‖`.
+  have h := pow_sum_le_card_mul_sum_pow (s := Finset.univ)
+    (f := fun o : Option ι ↦ o.elim 1 fun i ↦ ‖b i‖ * ‖b.repr x i‖)
+    (by rintro (_ | i) - <;> simp only [Option.elim] <;> positivity) k
+  simp only [Fintype.sum_option, Option.elim, one_pow, Finset.card_univ, Fintype.card_option,
+    Nat.cast_add, Nat.cast_one] at h
+  exact (by gcongr : (1 + ‖x‖) ^ (k + 1) ≤ _).trans h
 
 end Module.Basis
