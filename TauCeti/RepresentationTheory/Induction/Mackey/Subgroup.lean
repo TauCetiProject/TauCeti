@@ -150,6 +150,7 @@ theorem mem_mackeySubgroup_iff {x : G} :
 
 /-- An element `x` of `K` lies in the Mackey subgroup, read inside `K`, exactly when
 `s⁻¹ x s ∈ H`. -/
+@[simp]
 theorem mem_mackeySubgroup_subgroupOf_iff {x : K} :
     x ∈ (mackeySubgroup s H K).subgroupOf K ↔ s⁻¹ * (x : G) * s ∈ H := by
   rw [Subgroup.mem_subgroupOf, mem_mackeySubgroup_iff, and_iff_right x.property]

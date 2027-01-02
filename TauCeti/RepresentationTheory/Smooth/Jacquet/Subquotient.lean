@@ -34,6 +34,7 @@ known.
 
 ## Main results
 
+* `TauCeti.SmoothRep.toSubmodule_jacquetImage`: the image as a submodule.
 * `TauCeti.SmoothRep.mk_mem_jacquetImage_iff`: a class lies in the image of `S` exactly when it has
   a representative in `S`.
 * `TauCeti.SmoothRep.mk_mem_jacquetImage_iff_mk_mem_coinvariantsKer`: this holds exactly when the
@@ -71,6 +72,13 @@ noncomputable def jacquetImage (S : Subrepresentation V.obj.ρ) :
     exact ⟨_, S.apply_mem_toSubmodule (φ m) hv, (jacquetFunctor_obj_obj_ρ_apply_mk N φ V m v).symm⟩
 
 variable {N φ} {S T : Subrepresentation V.obj.ρ}
+
+variable (N φ S) in
+/-- As a submodule, the image of `S` is the image under the projection of `V` onto `V_N`. -/
+@[simp]
+theorem toSubmodule_jacquetImage : (jacquetImage N φ S).toSubmodule =
+    S.toSubmodule.map (Coinvariants.mk (V.obj.ρ.comp N.subtype)) :=
+  (rfl)
 
 /-- The image of `S` consists of the classes of the vectors of `S`. -/
 @[simp]
@@ -127,7 +135,8 @@ variable (N φ) in
 /-- The image of the zero subrepresentation is zero. -/
 @[simp]
 theorem jacquetImage_bot : jacquetImage N φ (⊥ : Subrepresentation V.obj.ρ) = ⊥ :=
-  Subrepresentation.toSubmodule_injective (Submodule.map_bot _)
+  Subrepresentation.toSubmodule_injective <|
+    (toSubmodule_jacquetImage N φ ⊥).trans (Submodule.map_bot _)
 
 variable (N φ) in
 /-- The image of `V` is the whole Jacquet module. -/
