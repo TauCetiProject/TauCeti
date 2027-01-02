@@ -282,6 +282,34 @@ theorem D_commutator_algebraMap_eq_zero {δ₁ δ₂ : Derivation k S S}
   rw [Derivation.commutator_apply, map_sub, ← δ₁.kaehlerLieDeriv_D h₁ (δ₂ _),
     ← δ₂.kaehlerLieDeriv_D h₂ (δ₁ _), h₂ r, h₁ r, map_zero, map_zero, sub_self]
 
+/-- Two derivations that agree on `R` and one of which sends `R` into the kernel of `d_{S/R}` have
+the same iterates on `R`. -/
+theorem iterate_apply_algebraMap_eq {P Q : Derivation k S S}
+    (hP : ∀ r : R, KaehlerDifferential.D R S (P (algebraMap R S r)) = 0)
+    (hPQ : ∀ r : R, P (algebraMap R S r) = Q (algebraMap R S r)) (n : ℕ) (r : R) :
+    P^[n] (algebraMap R S r) = Q^[n] (algebraMap R S r) := by
+  -- `P` preserves the kernel of `d_{S/R}`, and `P - Q` vanishes on it.
+  have key (s : S) (hs : KaehlerDifferential.D R S s = 0) :
+      KaehlerDifferential.D R S (P s) = 0 ∧ P s = Q s := by
+    refine ⟨by rw [← P.kaehlerLieDeriv_D hP, hs, map_zero], ?_⟩
+    rw [← sub_eq_zero, ← subRelative_apply P Q hPQ, ← liftKaehlerDifferential_comp_D, hs, map_zero]
+  have hD (n : ℕ) : KaehlerDifferential.D R S (P^[n] (algebraMap R S r)) = 0 := by
+    induction n with
+    | zero => exact (KaehlerDifferential.D R S).map_algebraMap r
+    | succ n ih => rw [Function.iterate_succ_apply']; exact (key _ ih).1
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ← ih, (key _ (hD n)).2]
+
+/-- Two derivations that agree on `R` and one of which sends `R` into the kernel of `d_{S/R}` have
+`p`-th powers that agree on `R`. -/
+theorem pPow_apply_algebraMap_eq (p : ℕ) [ExpChar S p] {P Q : Derivation k S S}
+    (hP : ∀ r : R, KaehlerDifferential.D R S (P (algebraMap R S r)) = 0)
+    (hPQ : ∀ r : R, P (algebraMap R S r) = Q (algebraMap R S r)) (r : R) :
+    P.pPow p (algebraMap R S r) = Q.pPow p (algebraMap R S r) := by
+  rw [pPow_apply, pPow_apply, iterate_apply_algebraMap_eq hP hPQ]
+
 /-- In exponential characteristic `p`, if `δ : Derivation k S S` satisfies the lift condition for
 `Ω[S⁄R]`, so does its `p`-th power `δ.pPow p`. -/
 theorem D_pPow_algebraMap_eq_zero (p : ℕ) [ExpChar S p] {δ : Derivation k S S}
