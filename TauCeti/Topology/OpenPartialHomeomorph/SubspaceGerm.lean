@@ -47,6 +47,7 @@ theorem exists_mem_source_of_eventually_mem_iff {s t : Set X} {a : X}
   refine ⟨((hj.toOpenPartialHomeomorph _).trans φ).liftOpenEmbedding hi,
     by simpa using ⟨⟨haU, hat⟩, ha⟩, ?_⟩
   rintro _ ⟨x, -, rfl⟩
-  exact ⟨x.property.2, by rw [OpenPartialHomeomorph.liftOpenEmbedding_apply]; rfl⟩
+  exact ⟨x.property.2, by rw [liftOpenEmbedding_apply, trans_apply,
+    IsOpenEmbedding.toOpenPartialHomeomorph_apply]⟩
 
 end OpenPartialHomeomorph

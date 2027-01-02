@@ -22,7 +22,6 @@ import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.ZeroSet
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Compactness
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.InfinitesimalTranslation
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Isolation
-import TauCeti.Topology.ContinuousMap.Bounded.ToContinuousMap
 import TauCeti.Topology.OpenPartialHomeomorph.CompactImage
 
 /-!
@@ -300,26 +299,24 @@ theorem exists_pos_forall_eq_of_comp_add_eq (hq : 2 < q) (hqt : q ≠ ∞)
 
 end IsConnectingTrajectory
 
-/-- **The classes near a trajectory close to `w` are represented in the slice.** Suppose that the
-trajectories uniformly within `η` of `w` have translates `w + ξ` with `ξ` in the slice of norm at
-most `ρ`. If `u` is uniformly within `η / 2` of `w`, all classes near that of `u` are represented by
-such maps `w + ξ`. -/
+/-- **The classes near that of `w` are represented in the slice.** Suppose that the trajectories
+uniformly within `η` of `w` have translates `w + ξ` with `ξ` in the slice of norm at most `ρ`. Then
+all classes near that of `w` are represented by such maps `w + ξ`. -/
 private theorem eventually_nhds_mk_exists_slice
-    (w u : ω.connectingTrajectorySpace H J K x₀ x₁) {z₀ : ℝ × ℝ} {l : V →L[ℝ] ℝ} {ρ η : ℝ}
-    (hη : 0 < η) (hu : ∀ z, ‖u.val z - w.val z‖ ≤ η / 2)
+    (w : ω.connectingTrajectorySpace H J K x₀ x₁) {z₀ : ℝ × ℝ} {l : V →L[ℝ] ℝ} {ρ η : ℝ}
+    (hη : 0 < η)
     (hnear : ∀ v, ω.IsConnectingTrajectory H J K x₀ x₁ v →
       (∀ z, ‖v z - w.val z‖ ≤ η) → ∃ (c : ℝ) (ξ : CylinderSobolev.W1p V q), ‖ξ‖ ≤ ρ ∧
         l (continuousValue q ξ z₀) = 0 ∧ ∀ z, v (z + (c, 0)) = w.val z + continuousValue q ξ z)
-    (hunif : ∀ ε > 0, ∀ᶠ v in 𝓝 u, ∀ z, ‖v.val z - u.val z‖ ≤ ε) :
-    ∀ᶠ m : ω.ConnectingModuliSpace H J K x₀ x₁ in 𝓝 (Quotient.mk _ u),
+    (hunif : ∀ ε > 0, ∀ᶠ v in 𝓝 w, ∀ z, ‖v.val z - w.val z‖ ≤ ε) :
+    ∀ᶠ m : ω.ConnectingModuliSpace H J K x₀ x₁ in 𝓝 (Quotient.mk _ w),
       ∃ ξ : CylinderSobolev.W1p V q, ‖ξ‖ ≤ ρ ∧ l (continuousValue q ξ z₀) = 0 ∧
         ∃ v : ω.connectingTrajectorySpace H J K x₀ x₁,
           (∀ z, v.val z = w.val z + continuousValue q ξ z) ∧ Quotient.mk _ v = m := by
-  filter_upwards [ConnectingModuliSpace.isOpenMap_mk.image_mem_nhds (hunif _ (half_pos hη))]
+  filter_upwards [ConnectingModuliSpace.isOpenMap_mk.image_mem_nhds (hunif _ hη)]
   rintro _ ⟨v, hv, rfl⟩
   have hv' := isConnectingTrajectory_val v
-  obtain ⟨c, ξ, hξ, hl, hc⟩ := hnear _ hv' fun z ↦ by
-    linarith [norm_sub_le_norm_sub_add_norm_sub (v.val z) (u.val z) (w.val z), hv z, hu z]
+  obtain ⟨c, ξ, hξ, hl, hc⟩ := hnear _ hv' hv
   let v' : ω.connectingTrajectorySpace H J K x₀ x₁ :=
     ⟨⟨fun z ↦ v.val (z + (c, 0)), (hv'.comp_add_right c).contDiff.continuous⟩,
       mem_connectingTrajectorySpace.2 (hv'.comp_add_right c)⟩
@@ -344,8 +341,7 @@ private theorem exists_openPartialHomeomorph_of_slice {E : Type*} [TopologicalSp
     (hnear : ∀ ρ > 0, ∃ η > 0, ∀ v, ω.IsConnectingTrajectory H J K x₀ x₁ v →
       (∀ z, ‖v z - w.val z‖ ≤ η) → ∃ (c : ℝ) (ξ : CylinderSobolev.W1p V q), ‖ξ‖ ≤ ρ ∧
         l (continuousValue q ξ z₀) = 0 ∧ ∀ z, v (z + (c, 0)) = w.val z + continuousValue q ξ z)
-    (hunif : ∀ u : ω.connectingTrajectorySpace H J K x₀ x₁, ∀ ε > 0,
-      ∀ᶠ v in 𝓝 u, ∀ z, ‖v.val z - u.val z‖ ≤ ε) :
+    (hunif : ∀ ε > 0, ∀ᶠ v in 𝓝 w, ∀ z, ‖v.val z - w.val z‖ ≤ ε) :
     ∃ φ : OpenPartialHomeomorph (ω.ConnectingModuliSpace H J K x₀ x₁) E,
       Quotient.mk _ w ∈ φ.source := by
   -- The elements of the slice of norm less than `r` inject continuously into the moduli space.
@@ -358,9 +354,8 @@ private theorem exists_openPartialHomeomorph_of_slice {E : Type*} [TopologicalSp
     ⟨w.val + (continuousValue q ξ.val).toContinuousMap,
       mem_connectingTrajectorySpace.2 ξ.property.2.1⟩
   have hGz (ξ : X) (z : ℝ × ℝ) : (G ξ).val z = w.val z + continuousValue q ξ.val z := by simp [G]
-  have hG : Continuous G := .subtype_mk (continuous_const.add
-    (BoundedContinuousFunction.continuous_toContinuousMap.comp
-      ((continuousValue q).continuous.comp continuous_subtypeVal))) _
+  have hG : Continuous G :=
+    ((continuous_add_toContinuousMap_continuousValue w.val).comp continuous_subtypeVal).subtype_mk _
   let F (ξ : X) : ω.ConnectingModuliSpace H J K x₀ x₁ := Quotient.mk _ (G ξ)
   have hFi : Injective F := fun ξ ζ h ↦ by
     obtain ⟨c, hc⟩ := ConnectingModuliSpace.mk_eq_mk_iff.1 h
@@ -371,22 +366,18 @@ private theorem exists_openPartialHomeomorph_of_slice {E : Type*} [TopologicalSp
   have hF0 : F ⟨0, h0⟩ = Quotient.mk _ w :=
     congrArg _ (Subtype.ext (ContinuousMap.ext fun z ↦ by simp [hGz]))
   have : Nonempty X := ⟨⟨0, h0⟩⟩
-  suffices h : ∀ C ∈ 𝓝 (⟨0, h0⟩ : X), ∀ᶠ x in 𝓝 ⟨0, h0⟩, F '' C ∈ 𝓝 (F x) by
+  suffices h : ∀ C ∈ 𝓝 (⟨0, h0⟩ : X), F '' C ∈ 𝓝 (F ⟨0, h0⟩) by
     obtain ⟨ψ, hψ, -⟩ := (he.toOpenPartialHomeomorph
-      e).exists_mem_source_of_continuous_of_eventually_image_mem_nhds
+      e).exists_mem_source_of_continuous_of_image_mem_nhds
         (continuous_quotient_mk'.comp hG : Continuous F) univ_mem hFi.injOn h
         ((he.toOpenPartialHomeomorph_source e).ge (mem_univ _))
     exact ⟨ψ, hF0 ▸ hψ⟩
   intro C hC
-  -- The classes near that of `w + ξ`, for small `ξ`, have small representatives in the slice.
+  -- The classes near that of `w` have small representatives in the slice.
   obtain ⟨ρ, hρ, hρC⟩ := Metric.mem_nhds_iff.1 hC
   obtain ⟨η, hη, hnear⟩ := hnear _ (half_pos (lt_min hρ hr))
-  filter_upwards [(continuous_subtypeVal.tendsto (⟨0, h0⟩ : X)).eventually
-    (eventually_forall_norm_continuousValue_lt (half_pos hη))] with ξ hξ
-  have hξw (z : ℝ × ℝ) : ‖(G ξ).val z - w.val z‖ ≤ η / 2 := by
-    rw [hGz, add_sub_cancel_left]
-    exact (hξ z).le
-  filter_upwards [eventually_nhds_mk_exists_slice w _ hη hξw hnear (hunif _)]
+  rw [hF0]
+  filter_upwards [eventually_nhds_mk_exists_slice w hη hnear hunif]
   rintro _ ⟨ζ, hζ, hlζ, v, hv, rfl⟩
   have hζ' := lt_min_iff.1 (hζ.trans_lt (half_lt_self (lt_min hρ hr)))
   exact ⟨⟨ζ, hζ'.2, funext hv ▸ isConnectingTrajectory_val v, hlζ⟩,
@@ -443,8 +434,8 @@ theorem exists_openPartialHomeomorph_connectingModuliSpace (hq : 2 < q) (hqt : q
     (fun ρ hρ ↦ hwK.exists_pos_forall_exists_comp_add_eq_add_continuousValue hq hqt
       (hH.of_le (hle 3)) hHper (hJ.of_le (hle 2)) hJper hK hJt hL hx₀ hnd₀ hx₁ hnd₁
       ((LinearMap.range_eq_top.2 hs).symm ▸ isClosed_univ) hl hρ)
-    fun u ε hε ↦ eventually_nhds_connectingTrajectorySpace_forall_norm_sub_le (hH.of_le (hle 3))
-      hHper (hJ.of_le (hle 2)) hJper hK hJt hL hnd hx₀ hx₁ u hε
+    fun ε hε ↦ eventually_nhds_connectingTrajectorySpace_forall_norm_sub_le (hH.of_le (hle 3))
+      hHper (hJ.of_le (hle 2)) hJper hK hJt hL hnd hx₀ hx₁ w hε
 
 /-- **A regular moduli space of connecting trajectories is a manifold.** Let `H` and `J` be smooth
 of period one in `t`, with a globally Lipschitz suspended Hamiltonian vector field, let `K` be a

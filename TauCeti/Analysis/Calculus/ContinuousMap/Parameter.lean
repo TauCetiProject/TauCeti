@@ -10,6 +10,7 @@ public import TauCeti.Topology.ContinuousMap.ConstProd
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Topology.ContinuousMap.Compact
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Topology.ContinuousMap.MkD
 
 /-!
@@ -24,6 +25,8 @@ map `f ((a, t), y)` along the graphs of `w + e x`, over a compact set of points 
 in `(x, a)` as `f` (`ContinuousMap.contDiffAt_mkD_comp_graph`), when `e` embeds a space of
 increments `x` in the bounded continuous functions, as a Sobolev embedding does.
 Its derivative in `x` is again pointwise (`ContinuousMap.fderiv_mkD_comp_graph_apply_mk_zero`).
+For a family `f a` of maps of `(t, y)`, the same holds for the difference of the values of `f a` and
+of a fixed member `f a₀` along these graphs (`ContinuousMap.contDiffAt_mkD_sub_comp_graph`).
 
 The pairing `(a, h) ↦ (t ↦ (a, h t))` is continuous and linear (`ContinuousMap.constProdCLM`), so
 this follows from the superposition theorem `ContinuousMap.contDiffAt_mkD_comp` for a fixed outer
@@ -33,6 +36,7 @@ map. A family of outer maps indexed by the points of `K` is treated in
 
 public section
 
+open Set
 open scoped ContDiff BoundedContinuousFunction Topology
 
 noncomputable section
@@ -109,6 +113,31 @@ theorem contDiffAt_mkD_comp_graph (n : ℕ∞) {P E₀ X : Type*} [NormedAddComm
     contDiff_snd.prodMk ((contDiff_const (c := g₀)).add (G.contDiff.comp contDiff_fst))
   refine (ContDiffAt.comp r h hi.contDiffAt).congr_of_eventuallyEq (.of_forall fun r ↦ ?_)
   simp only [Function.comp_apply, φ, hG]
+
+/-- **Differences of a family along graphs.** Let `e` assign bounded continuous maps `E₀ → E`
+linearly and continuously to the elements of `X`, let `w` be continuous on the compact set `S`, and
+let the family `f a : E₀ → E → F` be `C^n` jointly over `O × U × E`, where `O` and `U ⊇ S` are open
+and `a₀ ∈ O`. Then `(x, a) ↦ (t ↦ f a t (w t + e x t) - f a₀ t (w t + e x t))` is `C^n` at `(x, a)`
+for `a ∈ O`, as a map to `C(S, F)`. The difference is continuous on `S`, so it is the value of
+`ContinuousMap.mkD`. -/
+theorem contDiffAt_mkD_sub_comp_graph (n : ℕ∞) {P E₀ X : Type*} [NormedAddCommGroup P]
+    [NormedSpace 𝕜 P] [NormedAddCommGroup E₀] [NormedSpace 𝕜 E₀] [NormedAddCommGroup X]
+    [NormedSpace 𝕜 X] {S : Set E₀} [CompactSpace S] {f : P → E₀ → E → F} {O : Set P} {U : Set E₀}
+    (hO : IsOpen O) (hU : IsOpen U)
+    (hf : ContDiffOn 𝕜 (n : ℕ∞ω) (Function.uncurry (Function.uncurry f)) ((O ×ˢ U) ×ˢ univ))
+    {a₀ : P} (ha₀ : a₀ ∈ O) (hS : S ⊆ U) {w : E₀ → E} (hw : ContinuousOn w S)
+    (e : X →L[𝕜] (E₀ →ᵇ E)) {r : X × P} (hr : r.2 ∈ O) (default : C(S, F)) :
+    ContDiffAt 𝕜 (n : ℕ∞ω) (fun r : X × P ↦
+        mkD (fun t : S ↦ f r.2 t (w t + e r.1 t) - f a₀ t (w t + e r.1 t)) default) r ∧
+      Continuous fun t : S ↦ f r.2 t (w t + e r.1 t) - f a₀ t (w t + e r.1 t) := by
+  have hd : ContDiffOn 𝕜 (n : ℕ∞ω)
+      (fun y : (P × E₀) × E ↦ f y.1.1 y.1.2 y.2 - f a₀ y.1.2 y.2) ((O ×ˢ U) ×ˢ univ) :=
+    hf.sub ((hf.comp_prodMap_prodMk_right fun _ hz ↦ ⟨ha₀, hz⟩).comp_prodMap_snd O)
+  have hmem (t : S) : ((r.2, (t : E₀)), w t + e r.1 t) ∈ (O ×ˢ U) ×ˢ (univ : Set E) :=
+    ⟨⟨hr, hS t.property⟩, mem_univ _⟩
+  exact ⟨contDiffAt_mkD_comp_graph n ((hO.prod hU).prod isOpen_univ) hd hw e hmem default,
+    hd.continuousOn.comp_continuous ((continuous_const.prodMk continuous_subtypeVal).prodMk
+      (hw.domRestrict.add ((e r.1).continuous.comp continuous_subtypeVal))) hmem⟩
 
 /-- **The derivative of superposition along graphs.** Under the hypotheses of
 `ContinuousMap.contDiffAt_mkD_comp_graph`, with `f` of class `C¹`, the derivative of

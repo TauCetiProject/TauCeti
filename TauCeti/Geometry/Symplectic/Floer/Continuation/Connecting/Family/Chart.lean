@@ -27,7 +27,6 @@ import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ri
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Family.ExponentIndependence
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Family.Nearby
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Family.ZeroSet
-import TauCeti.Topology.ContinuousMap.Bounded.ToContinuousMap
 import TauCeti.Topology.OpenPartialHomeomorph.CompactImage
 import TauCeti.Topology.OpenPartialHomeomorph.SubspaceGerm
 
@@ -35,13 +34,16 @@ import TauCeti.Topology.OpenPartialHomeomorph.SubspaceGerm
 # Regular moduli spaces of families of continuation data are manifolds
 
 Let `(V, ω)` be a symplectic vector space and let `(J_p, H_p)` be Floer data on the cylinder that
-depend smoothly on a parameter `p` in an open subset `O` of a finite-dimensional space `P`,
-cylindrical near the ends, with ends `(J₋, H₋)` and `(J₊, H₊)` that do not depend on `p`. The
-solutions of the family from an orbit `x₋` of `H₋` to an orbit `x₊` of `H₊`, with values in a
-compact set `B`, form the space `TauCeti.SymplecticForm.connectingCylinderFamilySpace` of pairs
-`(p, u)`. This file describes it near a solution `(p₀, w)` in terms of the linearized operator `D_w`
-of the data at `p₀` on `W^{1,q}(ℝ × S¹, V)`, `2 < q < ∞`, and of the derivative `S` of the Floer
-operator along `w` in the parameter.
+depend smoothly on a parameter `p` in an open subset `O` of a finite-dimensional space `P`, of
+period one in `t` and cylindrical near the ends, with ends `(J₋, H₋)` and `(J₊, H₊)` that do not
+depend on `p`, and with `J_p` tamed by `ω`. Let `B` be a compact set in which the one-periodic
+orbits of `H₋` and `H₊` are nondegenerate, and let the suspended Hamiltonian vector fields of `H₋`
+and `H₊` be globally Lipschitz, so that the time-one flows are defined. The solutions of the family
+from an orbit `x₋` of `H₋` to an orbit `x₊` of `H₊`, with values in `B`, form the space
+`TauCeti.SymplecticForm.connectingCylinderFamilySpace` of pairs `(p, u)`. This file describes it
+near a solution `(p₀, w)` with values in a compact set of which `B` is a neighbourhood, in terms of
+the linearized operator `D_w` of the data at `p₀` on `W^{1,q}(ℝ × S¹, V)`, `2 < q < ∞`, and of the
+derivative `S` of the Floer operator along `w` in the parameter.
 
 * If `D_w` is Fredholm and `(μ, ξ) ↦ S μ + D_w ξ` is onto, the space is near `(p₀, w)` homeomorphic
   to an open subset of `ℝ^d`, where `d` is the index of `D_w` plus the dimension of `P`
@@ -49,10 +51,12 @@ operator along `w` in the parameter.
 * If `D_w` itself is bijective, the parameter `(p, u) ↦ p` is a chart near `(p₀, w)`
   (`TauCeti.SymplecticForm.exists_openPartialHomeomorph_connectingCylinderFamilySpace_eq_fst`).
 
-For a regular path of data, `P = ℝ`, and orbits `x₋` and `x₊` of the same degree, the first
-statement applies with `d = 1` to all solutions over `[0, 1]`, and the second to the solutions over
-`0` and `1`. So the space of the solutions over `[0, 1]` is a one-manifold with boundary, and its
-boundary points are the solutions for the data at `0` and at `1`
+Now let `V` be a complex inner product space with `ω = Im ⟪·, ·⟫` and let the `J_p` be compatible
+with `ω`. For a regular path of data, `P = ℝ`, and orbits `x₋` and `x₊` of the same degree, suppose
+that each solution over `[0, 1]` has values in a compact set of which `B` is a neighbourhood. Then
+the first statement applies with `d = 1` to all solutions over `[0, 1]`, and the second to the
+solutions over `0` and `1`. So the space of the solutions over `[0, 1]` is a one-manifold with
+boundary, and its boundary points are the solutions for the data at `0` and at `1`
 (`TauCeti.SymplecticForm.`
 `exists_chartedSpace_euclideanHalfSpace_one_connectingCylinderFamilySpace_boundary_eq`).
 The ends of this one-manifold, described in
@@ -121,12 +125,11 @@ private theorem exists_openPartialHomeomorph_of_zeroSet {E : Type*} [Topological
         ⟨r.property.1, mem_connectingCylinderSpace.2 r.property.2⟩⟩
   have hGz (r : X) (z : ℝ × ℝ) : (G r).val.2 z = x₀.val.2 z + continuousValue q r.val.2 z := by
     simp [G]
-  have hG : Continuous G := .subtype_mk ((continuous_fst.comp continuous_subtypeVal).prodMk
-    (continuous_const.add (BoundedContinuousFunction.continuous_toContinuousMap.comp
-      ((continuousValue q).continuous.comp (continuous_snd.comp continuous_subtypeVal))))) _
-  have hGi : Injective G := fun r r' h ↦ Subtype.ext <| Prod.ext
-    (congrArg (fun y ↦ y.val.1) h) <| continuousValue_injective hq hqt <|
-      DFunLike.ext _ _ fun z ↦ by simpa [hGz] using congrArg (fun y ↦ y.val.2 z) h
+  have hG : Continuous G := ((continuous_fst.comp continuous_subtypeVal).prodMk
+    ((continuous_add_toContinuousMap_continuousValue x₀.val.2).comp
+      (continuous_snd.comp continuous_subtypeVal))).subtype_mk _
+  have hGi : Injective G := fun _ _ h ↦ Subtype.ext <| Prod.ext (congrArg (fun y ↦ y.val.1) h) <|
+    add_toContinuousMap_continuousValue_injective hq hqt x₀.val.2 (congrArg (fun y ↦ y.val.2) h)
   have h0X : (x₀.val.1, (0 : CylinderSobolev.W1p V q)) ∈ X :=
     ⟨hx₀.1, by simpa using mem_connectingCylinderSpace.1 hx₀.2⟩
   have hG0 : G ⟨_, h0X⟩ = x₀ :=
@@ -136,9 +139,8 @@ private theorem exists_openPartialHomeomorph_of_zeroSet {E : Type*} [Topological
       filter_upwards [hΨ, (continuous_fst.tendsto
         (x₀.val.1, (0 : CylinderSobolev.W1p V q))).eventually (hO.mem_nhds hx₀.1)] with r h hr
       exact ⟨fun h' ↦ h.2 h'.2, fun h' ↦ ⟨hr, h.1 h'⟩⟩) h0X h0 φ hφ
-  have hC (C) (hC : C ∈ 𝓝 (⟨_, h0X⟩ : X)) : ∀ᶠ r in 𝓝 ⟨_, h0X⟩, G '' C ∈ 𝓝 (G r) := by
+  have hC (C) (hC : C ∈ 𝓝 (⟨_, h0X⟩ : X)) : G '' C ∈ 𝓝 (G ⟨_, h0X⟩) := by
     -- A solution near `(p₀, w)` is `(p, w + ξ)` with `(p, ξ) ∈ C`.
-    refine hG.continuousAt.eventually (eventually_mem_nhds_iff.2 ?_)
     obtain ⟨ρ, hρ, hρC⟩ := Metric.mem_nhds_iff.1 hC
     rw [hG0]
     filter_upwards [hnear _ (half_pos hρ), ((continuous_fst.comp continuous_subtypeVal).tendsto
@@ -148,8 +150,8 @@ private theorem exists_openPartialHomeomorph_of_zeroSet {E : Type*} [Topological
       Subtype.ext (Prod.ext rfl (ContinuousMap.ext fun z ↦ (hyξ z).symm))⟩
     rw [Metric.mem_ball, Subtype.dist_eq, Prod.dist_eq]
     exact max_lt hy (by simpa using hξ.trans_lt (half_lt_self hρ))
-  obtain ⟨ψ, hψ, hψφ⟩ := φ'.exists_mem_source_of_continuous_of_eventually_image_mem_nhds hG univ_mem
-    hGi.injOn hC hφ'
+  obtain ⟨ψ, hψ, hψφ⟩ := φ'.exists_mem_source_of_continuous_of_image_mem_nhds hG univ_mem hGi.injOn
+    hC hφ'
   refine ⟨ψ, hG0 ▸ hψ, fun y hy ↦ ?_⟩
   obtain ⟨r, hr, rfl, hry⟩ := hψφ y hy
   obtain ⟨hrt, hrφ⟩ := hφφ' r hr
@@ -296,29 +298,25 @@ variable (hω : ∀ v w, ω v w = (inner ℂ v w).im) (hO : IsOpen O)
 include hω hcyl hH hJ hHper hJper hB hJc hLm hLp hndm hndp hdeg
 
 /-- The linearized operator on `W^{1,q}`, for `2 ≤ q < ∞`, of a solution between orbits of the same
-degree is Fredholm of index zero, and it is onto if the operator on `W^{1,2}` is. -/
-private theorem isFredholm_and_index_eq_zero_and_surjective_imp {q : ℝ≥0∞} [Fact (1 ≤ q)]
+degree is Fredholm of index zero. -/
+private theorem isFredholm_and_index_eq_zero {q : ℝ≥0∞} [Fact (1 ≤ q)]
     (hq : 2 ≤ q) (hqt : q ≠ ∞) {p : ℝ} (hp : p ∈ O) {u : ℝ × ℝ → F}
     (hu : u ∈ ω.connectingCylinderSet (J p) (fun _ _ ↦ 0) (H p) B x z) :
     (ω.floerSobolevOperator q (fun w y ↦ (J p w y).toLinearMap.toContinuousLinearMap)
         (fun _ _ ↦ 0) (H p) u).IsFredholm ∧
       (ω.floerSobolevOperator q (fun w y ↦ (J p w y).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) (H p) u).index = 0 ∧
-      (Surjective (ω.floerSobolevOperator 2
-          (fun w y ↦ (J p w y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (H p) u) →
-        Surjective (ω.floerSobolevOperator q
-          (fun w y ↦ (J p w y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (H p) u)) := by
+        (fun _ _ ↦ 0) (H p) u).index = 0 := by
   have hx := hndm _ (periodicOrbitsIn.periodic x) (periodicOrbitsIn.hasDerivAt x)
     (periodicOrbitsIn.apply_mem x)
   have hz := hndp _ (periodicOrbitsIn.periodic z) (periodicOrbitsIn.hasDerivAt z)
     (periodicOrbitsIn.apply_mem z)
   obtain ⟨⟨E, hE⟩, hm, hp'⟩ := mem_connectingCylinderSet.1 hu
-  obtain ⟨hF, hi, hiff⟩ :=
+  obtain ⟨hF, hi, -⟩ :=
     isFredholm_and_index_eq_orbitConleyZehnderIndex_sub_and_surjective_iff_of_two_le hω (hcyl p hp)
       contDiff_const (hH.contDiff_slice hp) (hJ.contDiff_slice hp) (fun _ _ ↦ rfl) (hHper p hp)
       (hJper p hp) hHm hHp hB (hJc p hp) hLm hLp (periodicOrbitsIn.hasDerivAt x)
       (periodicOrbitsIn.hasDerivAt z) hx hz hE hm hp' hq hqt
-  refine ⟨hF, ?_, hiff.1⟩
+  refine ⟨hF, ?_⟩
   rw [(floerDegree_eq_floerDegree_iff hHm hHp hLm hLp hx hz).1 hdeg, sub_self] at hi
   exact_mod_cast hi
 
@@ -365,10 +363,6 @@ theorem exists_chartedSpace_euclideanHalfSpace_one_connectingCylinderFamilySpace
   have : Fact ((1 : ℝ≥0∞) ≤ 4) := ⟨by norm_num⟩
   have hq : (2 : ℝ≥0∞) < 4 := by norm_num
   have hqt : (4 : ℝ≥0∞) ≠ ∞ := ENNReal.ofNat_ne_top
-  have hop {p : ℝ} (hp : p ∈ O) {u : ℝ × ℝ → F} 
-      (hu : u ∈ ω.connectingCylinderSet (J p) (fun _ _ ↦ 0) (H p) B x z) :=
-    isFredholm_and_index_eq_zero_and_surjective_imp hω hcyl hH hJ hHper hJper hB hJc hLm hLp hndm
-      hndp hdeg hq.le hqt hp hu
   -- The solutions over `[0, 1]` are a slab of the space of the solutions over `O`.
   have hslab : ω.connectingCylinderFamilySpace J (fun _ _ _ ↦ 0) H (Icc (0 : ℝ) 1) B x z =
       ω.connectingCylinderFamilySpace J (fun _ _ _ ↦ 0) H O B x z ∩ Prod.fst ⁻¹' Icc (0 : ℝ) 1 :=
@@ -382,17 +376,18 @@ theorem exists_chartedSpace_euclideanHalfSpace_one_connectingCylinderFamilySpace
   · have hyI := Ioo_subset_Icc_self hy
     have hyu := mem_connectingCylinderSpace.1 (mem_connectingCylinderFamilySpace.1 y.property).2
     obtain ⟨B₀, hB₀, hB₀B, hyB₀⟩ := hconf _ hyI _ hyu
-    obtain ⟨hF, hi, -⟩ := hop (hIO hyI) hyu
+    obtain ⟨hF, hi⟩ := isFredholm_and_index_eq_zero hω hcyl hH hJ hHper hJper hB hJc hLm hLp hndm
+      hndp hdeg hq.le hqt (hIO hyI) hyu
     exact exists_openPartialHomeomorph_connectingCylinderFamilySpace hq hqt hO hcyl hH hJ hHper
       hJper hB hJt hLm hLp hndm hndp hxm hxp hB₀ hB₀B y hyB₀ hF
       (surjective_coprod_floerSobolevOperator_of_surjective_floerCylinderExtendedOperator hω hO
         (hIO hyI) hcyl hH hJ (hHper _ (hIO hyI)) (hJper _ (hIO hyI)) hB (hJc _ (hIO hyI)) hLm hLp
         hxm hxp hx hz hq.le hqt hyu (hreg _ hyI _ hyu))
-      (by rw [hi, Module.finrank_self]; rfl)
+      (by rw [hi, Module.finrank_self, zero_add, Nat.cast_one])
   · have hyI : y.val.1 ∈ Icc (0 : ℝ) 1 := by rcases hy with h | h <;> simp [h]
     have hyu := mem_connectingCylinderSpace.1 (mem_connectingCylinderFamilySpace.1 y.property).2
     obtain ⟨B₀, hB₀, hB₀B, hyB₀⟩ := hconf _ hyI _ hyu
-    obtain ⟨hF, hi, hs⟩ := hop (hIO hyI) hyu
+    obtain ⟨⟨E, hE⟩, hm, hp⟩ := mem_connectingCylinderSet.1 hyu
     have hs₂ : Surjective (ω.floerSobolevOperator 2
         (fun w v ↦ (J y.val.1 w v).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (H y.val.1)
           y.val.2) := by
@@ -400,7 +395,10 @@ theorem exists_chartedSpace_euclideanHalfSpace_one_connectingCylinderFamilySpace
       exacts [hreg₀ _ hyu, hreg₁ _ hyu]
     exact exists_openPartialHomeomorph_connectingCylinderFamilySpace_eq_fst hq hqt hO hcyl hH hJ
       hHper hJper hB hJt hLm hLp hndm hndp hxm hxp hB₀ hB₀B y hyB₀
-      (ContinuousLinearMap.bijective_of_surjective_of_index_eq_zero _ hF.finite_ker (hs hs₂) hi)
+      (bijective_floerSobolevOperator_of_mem_floerCylinderSet_of_two_le hω (hcyl _ (hIO hyI))
+        contDiff_const (hH.contDiff_slice (hIO hyI)) (hJ.contDiff_slice (hIO hyI)) (fun _ _ ↦ rfl)
+        (hHper _ (hIO hyI)) (hJper _ (hIO hyI)) hHm hHp hB (hJc _ (hIO hyI)) hLm hLp hxm hxp hx hz
+        hE hm hp hs₂ ((floerDegree_eq_floerDegree_iff hHm hHp hLm hLp hx hz).1 hdeg) hq.le hqt)
 
 end Path
 

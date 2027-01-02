@@ -21,21 +21,25 @@ import TauCeti.Geometry.Symplectic.Floer.QuadraticEstimate.Cylinder
 # Nearby solutions of a family of continuation data are small perturbations
 
 Let `(V, ω)` be a symplectic vector space and let `(J_p, H_p)` be Floer data on the cylinder that
-depend smoothly on a parameter `p` in an open subset `O` of a finite-dimensional space, cylindrical
-near the ends, with ends `(J₋, H₋)` and `(J₊, H₊)` that do not depend on `p`. The solutions of the
-family from an orbit `x₋` of `H₋` to an orbit `x₊` of `H₊` with values in a compact set `B` form the
-space `TauCeti.SymplecticForm.connectingCylinderFamilySpace` of pairs `(p, u)`, with the
-compact-open topology on the maps `u`. Let `(p₀, w)` be a solution whose linearized operator `D_w`
-on `W^{1,q}(ℝ × S¹, V)`, `2 < q < ∞`, has closed range and a finite-dimensional kernel. This file
-shows that every solution `(p, v)` near `(p₀, w)` is of the form `v = w + ξ` with `ξ` small in
-`W^{1,q}` (`TauCeti.SymplecticForm.`
+depend smoothly on a parameter `p` in an open subset `O` of a finite-dimensional space, of period
+one in `t` and cylindrical near the ends, with ends `(J₋, H₋)` and `(J₊, H₊)` that do not depend on
+`p`, and with `J_p` tamed by `ω`. Let `B` be a compact set in which the one-periodic orbits of `H₋`
+and `H₊` are nondegenerate, and let the suspended Hamiltonian vector fields of `H₋` and `H₊` be
+globally Lipschitz, so that the time-one flows are defined. The solutions of the family from an
+orbit `x₋` of `H₋` to an orbit `x₊` of `H₊` with values in `B` form the space
+`TauCeti.SymplecticForm.connectingCylinderFamilySpace` of pairs `(p, u)`, with the compact-open
+topology on the maps `u`. Let `(p₀, w)` be a solution whose linearized operator `D_w` on
+`W^{1,q}(ℝ × S¹, V)`, `2 < q < ∞`, has closed range and a finite-dimensional kernel. This file shows
+that every solution `(p, v)` near `(p₀, w)` is of the form `v = w + ξ` with `ξ` small in `W^{1,q}`
+(`TauCeti.SymplecticForm.`
 `eventually_nhds_connectingCylinderFamilySpace_exists_eq_add_continuousValue`).
 
 * **Uniform convergence.** If solutions `(p_n, v_n)` converge to `(p₀, w)`, then along a subsequence
   `v_n → w` in `C¹` on compact sets, by compactness of the spaces of solutions of bounded energy.
-  The ends of the `v_n` are those of `w`, so no energy is lost at the ends and the convergence is
-  uniform.
-* **Estimate.** The difference `ξ = v_n - w` solves the linearized equation of the family,
+  The ends of the `v_n` are those of `w`, so no energy is lost at the ends, and as the orbits in `B`
+  are nondegenerate the convergence is uniform.
+* **Estimate.** By nondegeneracy `v_n` and `w` converge exponentially to their common ends, so the
+  difference `ξ = v_n - w` lies in `W^{1,q}`. It solves the linearized equation of the family,
   `D_w ξ + S (p_n - p₀) = 0`, up to a small multiple of `ξ` and `p_n - p₀`
   (`TauCeti.SymplecticForm.forall_pos_eventually_norm_floerLinearization_add_le`). As the norm of
   `ξ` in `W^{1,q}` is controlled by those of `D_w ξ` in `L^q` and of `ξ` in `C⁰`, it tends to zero.
@@ -250,11 +254,9 @@ theorem eventually_nhds_connectingCylinderFamilySpace_exists_eq_add_continuousVa
   have hwm := (mem_connectingCylinderSet.1 hw).2.1
   have hwp := (mem_connectingCylinderSet.1 hw).2.2
   have hndm₀ := hndm xm (periodic_of_tendsto_of_mem_floerCylinderSet hwE hwm.tendsto_at) hxm
-    fun t ↦ hB.isClosed.mem_of_tendsto (hwm.tendsto_at t)
-      (.of_forall fun s ↦ mem_of_mem_floerCylinderSet hwE (s, t))
+    (mem_of_tendsto_of_mem_floerCylinderSet hB.isClosed hwE hwm.tendsto_at)
   have hndp₀ := hndp xp (periodic_of_tendsto_of_mem_floerCylinderSet hwE hwp.tendsto_at) hxp
-    fun t ↦ hB.isClosed.mem_of_tendsto (hwp.tendsto_at t)
-      (.of_forall fun s ↦ mem_of_mem_floerCylinderSet hwE (s, t))
+    (mem_of_tendsto_of_mem_floerCylinderSet hB.isClosed hwE hwp.tendsto_at)
   have hJt' (p : P) (hp : p ∈ O) (z : ℝ × ℝ) (x : V) (_ : x ∈ B) := hJt p hp z x
   obtain ⟨C, hD⟩ := exists_forall_pos_eventually_norm_floerSobolevOperator_le (q := q) hO hcyl
     hH hJ hHper hJper hB hJt' hp₀ hwE (fun n ↦ (hyO n).1) hpp₀ hvE hunif hdlim

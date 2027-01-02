@@ -15,9 +15,9 @@ import TauCeti.Topology.Maps.IsOpenMap
 
 Let `f : X → Y` be continuous and injective near `a`, with values in a Hausdorff space, and let `φ`
 be a chart of `X` at `a` with values in a locally compact space. If the image under `f` of each
-neighbourhood of `a` is a neighbourhood of `f x` for all `x` near `a`, then `f` carries `φ` to a
-chart `ψ` of `Y` at `f a`, with `ψ (f x) = φ x`
-(`OpenPartialHomeomorph.exists_mem_source_of_continuous_of_eventually_image_mem_nhds`).
+neighbourhood of `a` is a neighbourhood of `f a`, then `f` carries `φ` to a chart `ψ` of `Y` at
+`f a`, with `ψ (f x) = φ x`
+(`OpenPartialHomeomorph.exists_mem_source_of_continuous_of_image_mem_nhds`).
 
 This is how a parametrization of a space of solutions by the zeros of a map between Banach spaces
 gives a chart: the parameters carry a finer topology than the solutions, and what is known is that
@@ -35,12 +35,11 @@ variable {X Y E : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalS
 /-- **A continuous injection carries charts to charts.** Let `f` be a continuous map into a
 Hausdorff space that is injective on a neighbourhood `N` of `a`, and `φ` a chart at `a` with values
 in a locally compact space. If, for each neighbourhood `C` of `a`, the image `f '' C` is a
-neighbourhood of `f x` for all `x` near `a`, then there is a chart `ψ` at `f a` with values in the
-same space. Every point of its source is `f x` for some `x` in the source of `φ` with
-`ψ (f x) = φ x`. -/
-theorem exists_mem_source_of_continuous_of_eventually_image_mem_nhds [T2Space Y]
+neighbourhood of `f a`, then there is a chart `ψ` at `f a` with values in the same space. Every
+point of its source is `f x` for some `x` in the source of `φ` with `ψ (f x) = φ x`. -/
+theorem exists_mem_source_of_continuous_of_image_mem_nhds [T2Space Y]
     [LocallyCompactSpace E] {f : X → Y} (hf : Continuous f) {a : X} {N : Set X} (hN : N ∈ 𝓝 a)
-    (hinj : InjOn f N) (h : ∀ C ∈ 𝓝 a, ∀ᶠ x in 𝓝 a, f '' C ∈ 𝓝 (f x))
+    (hinj : InjOn f N) (h : ∀ C ∈ 𝓝 a, f '' C ∈ 𝓝 (f a))
     (φ : OpenPartialHomeomorph X E) (ha : a ∈ φ.source) :
     ∃ ψ : OpenPartialHomeomorph Y E, f a ∈ ψ.source ∧
       ∀ y ∈ ψ.source, ∃ x ∈ φ.source, f x = y ∧ ψ y = φ x := by
@@ -54,7 +53,8 @@ theorem exists_mem_source_of_continuous_of_eventually_image_mem_nhds [T2Space Y]
   have hCa : C ∈ 𝓝 a := by
     simpa only [φ.left_inv ha] using φ.symm.image_mem_nhds hφa hK
   have hCN : C ⊆ N := image_subset_iff.2 fun y hy ↦ (hKN hy).2
-  obtain ⟨U, hUC, hU, haU⟩ := mem_nhds_iff.1 (inter_mem hCa (h C hCa))
+  obtain ⟨U, hUC, hU, haU⟩ := mem_nhds_iff.1 (inter_mem hCa
+    (hf.continuousAt.eventually (eventually_mem_nhds_iff.2 (h C hCa))))
   have hUC' : U ⊆ C := fun x hx ↦ (hUC hx).1
   have : CompactSpace C := isCompact_iff_compactSpace.1 hC
   have hF : IsOpenEmbedding (C.domRestrict f ∘ inclusion hUC') :=
@@ -66,6 +66,7 @@ theorem exists_mem_source_of_continuous_of_eventually_image_mem_nhds [T2Space Y]
   refine ⟨((hU.isOpenEmbedding_subtypeVal.toOpenPartialHomeomorph _).trans φ).liftOpenEmbedding hF,
     by simpa using ⟨a, ha, haU, rfl⟩, ?_⟩
   rintro _ ⟨x, hx, rfl⟩
-  exact ⟨x, by simpa using hx, rfl, by rw [liftOpenEmbedding_apply]; rfl⟩
+  exact ⟨x, by simpa using hx, rfl, by rw [liftOpenEmbedding_apply, trans_apply,
+    IsOpenEmbedding.toOpenPartialHomeomorph_apply]⟩
 
 end OpenPartialHomeomorph

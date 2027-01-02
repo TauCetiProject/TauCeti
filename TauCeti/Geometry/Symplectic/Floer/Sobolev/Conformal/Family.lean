@@ -443,31 +443,6 @@ theorem floerConformalFamilySection_of_not_memLp (hρ : HasBoundedGeometry U ρ)
 
 namespace IsCompactlyVaryingFloerFamily
 
-/-- For a function `f` smooth over `O × U × V` and a compact set `K ⊆ U`, the difference of the
-values of `f_q` and `f_a` along the graph of `w + e x` over `K` depends smoothly on `(x, q)`, as a
-continuous function on `K`. -/
-private theorem contDiffAt_mkD_difference {K : Set (ℝ × ℝ)} [CompactSpace K]
-    (h : IsCompactlyVaryingFloerFamily ω U ρ K O a n J Ks Kt) (hU : IsOpen U)
-    (hw : ContinuousOn w U)
-    {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] (e : X →L[ℝ] (ℝ × ℝ →ᵇ V))
-    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] {f : P → ℝ × ℝ → V → W}
-    (hf : ContDiffOn ℝ (n + 1) (uncurry (uncurry f)) ((O ×ˢ U) ×ˢ univ)) (r : X × P)
-    (hr : r.2 ∈ O) :
-    ContDiffAt ℝ (n + 1) (fun r : X × P ↦
-        ContinuousMap.mkD (fun t : K ↦ f r.2 t (w t + e r.1 t) - f a t (w t + e r.1 t)) 0) r ∧
-      Continuous fun t : K ↦ f r.2 t (w t + e r.1 t) - f a t (w t + e r.1 t) := by
-  have hd : ContDiffOn ℝ (n + 1 : ℕ)
-      (fun y : (P × (ℝ × ℝ)) × V ↦ f y.1.1 y.1.2 y.2 - f a y.1.2 y.2) ((O ×ˢ U) ×ˢ univ) := by
-    exact_mod_cast hf.sub
-      ((hf.comp_prodMap_prodMk_right fun _ hz ↦ ⟨h.base_mem, hz⟩).comp_prodMap_snd O)
-  have hmem (t : K) : ((r.2, (t : ℝ × ℝ)), w t + e r.1 t) ∈ (O ×ˢ U) ×ˢ (univ : Set V) :=
-    ⟨⟨hr, h.subset t.property⟩, mem_univ _⟩
-  have hc := ContinuousMap.contDiffAt_mkD_comp_graph (n + 1 : ℕ)
-    ((h.isOpen.prod hU).prod isOpen_univ) hd (hw.mono h.subset) e hmem 0
-  exact ⟨by exact_mod_cast hc, hd.continuousOn.comp_continuous
-    ((continuous_const.prodMk continuous_subtypeVal).prodMk ((hw.mono h.subset).domRestrict.add
-      ((e r.1).continuous.comp continuous_subtypeVal))) hmem⟩
-
 omit [FiniteDimensional ℝ V] in
 /-- The derivative `ρ^(-1/2) ∂t w + ξ_t` over a compact set `K ⊆ U` is an affine continuous function
 of the jet `(ξ, ξ_s, ξ_t)` with values in `Lᵖ`, when `ρ^(-1/2) ∂t w` is bounded. -/
@@ -512,8 +487,11 @@ private theorem exists_contDiffAt_familyDifference {K : Set (ℝ × ℝ)} [Compa
   have hUo := hρ.isWeight.isOpen
   have hKm : MeasurableSet K := h.isCompact.measurableSet
   have hKn : NullMeasurableSet K (areaMeasure U ρ) := hKm.nullMeasurableSet
-  have hN {W : Type _} [NormedAddCommGroup W] [NormedSpace ℝ W] {f : P → ℝ × ℝ → V → W} :=
-    h.contDiffAt_mkD_difference (W := W) (f := f) hUo hw (continuousValue p hρ)
+  have hN {W : Type _} [NormedAddCommGroup W] [NormedSpace ℝ W] {f : P → ℝ × ℝ → V → W}
+      (hf : ContDiffOn ℝ (n + 1) (uncurry (uncurry f)) ((O ×ˢ U) ×ˢ univ))
+      (r : ConformalSobolev.W1p V U ρ p × P) (hr : r.2 ∈ O) :=
+    ContinuousMap.contDiffAt_mkD_sub_comp_graph (n + 1 : ℕ) h.isOpen hUo (by exact_mod_cast hf)
+      h.base_mem h.subset (hw.mono h.subset) (continuousValue p hρ) hr 0
   obtain ⟨β, hβs, hβ⟩ := exists_contDiff_ae_eq_indicator_add hρ.isWeight (p := p) h.isCompact
     h.subset hwB
   let M := (ContinuousLinearMap.id ℝ (V →L[ℝ] V)).extendZeroHolderL hKn p

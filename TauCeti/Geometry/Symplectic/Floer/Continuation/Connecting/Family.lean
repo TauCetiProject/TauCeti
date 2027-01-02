@@ -22,14 +22,14 @@ The space `TauCeti.SymplecticForm.connectingCylinderFamilySpace` of these pairs 
 (`TauCeti.SymplecticForm.connectingCylinderFamilySpaceEquiv`). A solution determines its ends
 (`TauCeti.SymplecticForm.eq_and_eq_of_mem_connectingCylinderFamilySpace`).
 
-For a regular path of data, `P = ℝ` and `C = [0, 1]`, and orbits `x₋`, `x₊` of the same degree,
-these spaces are one-manifolds whose boundary points are the solutions for the data at `0` and at
-`1`, if `B` is a neighbourhood of compact sets that contain the solutions. This is proved in
-`TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Family.Chart`. These boundary points,
-together with the ends of the space (the once-broken solutions), are what
-`TauCeti.Geometry.Symplectic.Floer.Continuation.ChainMap.Homotopy` counts. The evenness of that
-count, under an a priori bound on `B`, would make the continuation maps of the data at `0` and at
-`1` chain homotopic.
+For a regular path of data, `P = ℝ` and `C = [0, 1]`, and nondegenerate orbits `x₋`, `x₊` of the
+same degree, these spaces are one-manifolds whose boundary points are the solutions for the data at
+`0` and at `1`, if `B` is a neighbourhood of compact sets that contain the solutions. This is proved
+in `TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Family.Chart`, under the assumptions
+on the data stated there. These boundary points, together with the ends of the space (the
+once-broken solutions), are what `TauCeti.Geometry.Symplectic.Floer.Continuation.ChainMap.Homotopy`
+counts. The evenness of that count, under an a priori bound on `B`, would make the continuation maps
+of the data at `0` and at `1` chain homotopic.
 
 ## References
 

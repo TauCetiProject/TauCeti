@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Periodization
 import TauCeti.Analysis.Calculus.FDeriv.TranslateLimit
 import TauCeti.Analysis.Normed.Operator.Compact.Estimate
 import TauCeti.Analysis.Sobolev.Cylinder.Regularity
+import TauCeti.Topology.ContinuousMap.Bounded.ToContinuousMap
 
 /-!
 # Weak derivatives of the elements of `W^{1,p}` of the cylinder
@@ -55,6 +56,10 @@ jet are the weak derivatives of that representative on the whole plane, in the s
   `C¹` the element is its classical jet (`TauCeti.CylinderSobolev.ae_eq_jet_continuousValue`), so
   the derivatives of a `C¹` map change by elements of `Lᵖ` when `ξ` is added to it
   (`TauCeti.CylinderSobolev.memLp_fderiv_add_continuousValue_sub`).
+  So `ξ ↦ w + ξ` is an injection of `W^{1,p}` in the space of continuous maps
+  (`TauCeti.CylinderSobolev.add_toContinuousMap_continuousValue_injective`), which is continuous for
+  the compact-open topology
+  (`TauCeti.CylinderSobolev.continuous_add_toContinuousMap_continuousValue`).
   By injectivity, an operator on `W^{1,p}` with closed range and a finite-dimensional kernel
   controls the norm together with the supremum of the continuous representative
   (`CylinderSobolev.exists_forall_norm_le_mul_norm_add_norm_continuousValue_of_isClosed_range`).
@@ -333,6 +338,21 @@ theorem continuousValue_injective (hp : 2 < p) (hpt : p ≠ ∞) :
     filter_upwards [Lp.coeFn_zero (V × V × V) p stripMeasure] with z hz
     rw [Submodule.coe_zero, hz, hx, jet_apply]
     simp
+
+/-- The map `ξ ↦ w + ξ` from `W^{1,p}(ℝ × S¹, V)` to the continuous maps, with the compact-open
+topology, is continuous. -/
+theorem continuous_add_toContinuousMap_continuousValue (w : C(ℝ × ℝ, V)) :
+    Continuous fun x : W1p V p ↦ w + (continuousValue p x).toContinuousMap :=
+  continuous_const.add (BoundedContinuousFunction.continuous_toContinuousMap.comp
+    (continuousValue p).continuous)
+
+/-- For `2 < p < ∞`, the map `ξ ↦ w + ξ` from `W^{1,p}(ℝ × S¹, V)` to the continuous maps is
+injective. -/
+theorem add_toContinuousMap_continuousValue_injective (hp : 2 < p) (hpt : p ≠ ∞)
+    (w : C(ℝ × ℝ, V)) :
+    Function.Injective fun x : W1p V p ↦ w + (continuousValue p x).toContinuousMap :=
+  (add_right_injective w).comp
+    (BoundedContinuousFunction.toContinuousMap_injective.comp (continuousValue_injective hp hpt))
 
 /-- **Closed range and the supremum control the `W^{1,p}` norm.** For `2 < p < ∞`, a continuous
 linear operator `T` on `W^{1,p}(ℝ × S¹, V)` with closed range and a finite-dimensional kernel

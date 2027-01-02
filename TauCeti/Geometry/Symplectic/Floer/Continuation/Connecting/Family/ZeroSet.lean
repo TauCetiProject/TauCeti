@@ -36,9 +36,9 @@ derivative of the Floer operator along `w` in the direction `μ` of the paramete
 
 The section is the sum of the section for the data at `p₀`
 (`TauCeti.SymplecticForm.`
-`exists_hasStrictFDerivAt_eventually_ae_eq_of_mem_connectingCylinderSet`) and of the difference of
-the Floer operators of the data at `p` and at `p₀`. That difference is supported in the compact part
-of the cylinder where the data depend on `p`. So it is made of superposition operators on continuous
+`exists_hasStrictFDerivAt_eventually_ae_eq_of_mem_floerCylinderSet`) and of the difference of the
+Floer operators of the data at `p` and at `p₀`. That difference is supported in the compact part of
+the cylinder where the data depend on `p`. So it is made of superposition operators on continuous
 functions on a compact set, which are `C¹` jointly in `p` and `ξ`, and no bounds on the data that
 are uniform in `p` are needed.
 
@@ -73,32 +73,25 @@ variable (hO : IsOpen O) (hp₀ : p₀ ∈ O)
     (J r.1.1 r.1.2 r.2).toLinearMap.toContinuousLinearMap) ((O ×ˢ univ) ×ˢ univ))
 
 include hO hp₀ in
-/-- For a function `f` smooth over `O × ℝ² × V` and a compact set `K`, the difference of the values
-of `f_p` and `f_{p₀}` along the graph of `w + ξ` over `K` is `C¹` in `(p, ξ)`, as a continuous
-function on `K`. -/
-private theorem contDiffAt_mkD_sub {K : Set (ℝ × ℝ)} [CompactSpace K] (hw : Continuous w)
-    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] {f : P → ℝ × ℝ → V → W}
-    (hf : ContDiffOn ℝ 1 (uncurry (uncurry f)) ((O ×ˢ univ) ×ˢ univ))
-    (r : P × CylinderSobolev.W1p V q) (hr : r.1 ∈ O) :
-    ContDiffAt ℝ 1 (fun r : P × CylinderSobolev.W1p V q ↦ ContinuousMap.mkD (fun t : K ↦
-        f r.1 t (w t + continuousValue q r.2 t) - f p₀ t (w t + continuousValue q r.2 t)) 0) r ∧
-      Continuous fun t : K ↦
-        f r.1 t (w t + continuousValue q r.2 t) - f p₀ t (w t + continuousValue q r.2 t) := by
-  have hd : ContDiffOn ℝ (1 : ℕ∞)
-      (fun y : (P × (ℝ × ℝ)) × V ↦ f y.1.1 y.1.2 y.2 - f p₀ y.1.2 y.2) ((O ×ˢ univ) ×ˢ univ) := by
-    exact_mod_cast hf.sub
-      ((hf.comp_prodMap_prodMk_right fun _ hz ↦ ⟨hp₀, hz⟩).comp_prodMap_snd O)
-  have hmem (t : K) :
-      ((r.1, (t : ℝ × ℝ)), w t + continuousValue q r.2 t) ∈ (O ×ˢ univ) ×ˢ (univ : Set V) :=
-    ⟨⟨hr, mem_univ _⟩, mem_univ _⟩
-  have hc := ContinuousMap.contDiffAt_mkD_comp_graph 1 ((hO.prod isOpen_univ).prod isOpen_univ) hd
-    hw.continuousOn (continuousValue q) (r := r.swap) hmem 0
-  have hg : Continuous fun t : K ↦ ((r.1, (t : ℝ × ℝ)), w t + continuousValue q r.2 t) :=
-    (continuous_const.prodMk continuous_subtypeVal).prodMk
-      ((hw.add (continuousValue q r.2).continuous).comp continuous_subtypeVal)
-  refine ⟨?_, hd.continuousOn.comp_continuous hg hmem⟩
-  exact (by exact_mod_cast hc : ContDiffAt ℝ 1 _ r.swap).comp r
-    (contDiffAt_snd.prodMk contDiffAt_fst)
+/-- For a function `f` that is `C¹` over `O × ℝ² × V` and a compact set `K`, the difference of the
+values of `f_p` and `f_{p₀}` along the graph of `w + ξ` over `K` is given by a map of `(p, ξ)` to
+the continuous functions on `K` that is `C¹` at `(p₀, 0)` and vanishes for `p = p₀`. -/
+private theorem exists_contDiffAt_forall_eq_sub {K : Set (ℝ × ℝ)} [CompactSpace K]
+    (hw : Continuous w) {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
+    {f : P → ℝ × ℝ → V → W} (hf : ContDiffOn ℝ 1 (uncurry (uncurry f)) ((O ×ˢ univ) ×ˢ univ)) :
+    ∃ S : P × CylinderSobolev.W1p V q → C(K, W), ContDiffAt ℝ 1 S (p₀, 0) ∧
+      (∀ ξ, S (p₀, ξ) = 0) ∧ ∀ r : P × CylinderSobolev.W1p V q, r.1 ∈ O → ∀ t : K,
+        S r t = f r.1 t (w t + continuousValue q r.2 t) -
+          f p₀ t (w t + continuousValue q r.2 t) := by
+  have h (r : P × CylinderSobolev.W1p V q) (hr : r.1 ∈ O) :=
+    ContinuousMap.contDiffAt_mkD_sub_comp_graph (S := K) 1 hO isOpen_univ hf hp₀ (subset_univ K)
+      hw.continuousOn (continuousValue q) (r := (r.2, r.1)) hr 0
+  refine ⟨fun r ↦ ContinuousMap.mkD (fun t : K ↦ f r.1 t (w t + continuousValue q r.2 t) -
+      f p₀ t (w t + continuousValue q r.2 t)) 0,
+    .comp (f := Prod.swap) (p₀, 0) (h (p₀, 0) hp₀).1 (contDiffAt_snd.prodMk contDiffAt_fst),
+    fun ξ ↦ ContinuousMap.ext fun t ↦ ?_,
+    fun r hr t ↦ ContinuousMap.mkD_apply_of_continuous (h r hr).2⟩
+  rw [ContinuousMap.mkD_apply_of_continuous (h (p₀, ξ) hp₀).2, sub_self, zero_apply]
 
 include hO hH hJ in
 /-- The antilinear part of the Floer operator of the data at `p`, `(p, z, y) ↦ J (∂t w - X_H(y))`,
@@ -157,38 +150,28 @@ private theorem exists_contDiffAt_ae_eq_sub (hw : ContDiff ℝ (⊤ : ℕ∞) w)
     ((ContinuousLinearMap.snd ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V)))
   let M := Q.extendZeroHolderL hKn q
   let E := ContinuousMap.extendZeroToLpL (F := V) ℝ q hKn hKf
-  have hA' := contDiffAt_mkD_sub (K := K) (q := q) hO hp₀ hw.continuous hA
-  have hG' := contDiffAt_mkD_sub (K := K) (q := q) hO hp₀ hw.continuous hG
-  refine ⟨fun r ↦ M (ContinuousMap.mkD (fun t : K ↦ A r.1 t (w t + continuousValue q r.2 t) -
-      A p₀ t (w t + continuousValue q r.2 t)) 0) (r.2 : Lp (V × V × V) q stripMeasure) +
-    E (ContinuousMap.mkD (fun t : K ↦ G r.1 t (w t + continuousValue q r.2 t) -
-      G p₀ t (w t + continuousValue q r.2 t)) 0), ?_, fun ξ ↦ ?_, fun r hr ↦ ?_⟩
-  · exact ((M.contDiff.contDiffAt.comp _ (hA' (p₀, 0) hp₀).1).clm_apply
+  obtain ⟨a, ha, ha0, har⟩ :=
+    exists_contDiffAt_forall_eq_sub (K := K) (q := q) hO hp₀ hw.continuous hA
+  obtain ⟨g, hg, hg0, hgr⟩ :=
+    exists_contDiffAt_forall_eq_sub (K := K) (q := q) hO hp₀ hw.continuous hG
+  refine ⟨fun r ↦ M (a r) (r.2 : Lp (V × V × V) q stripMeasure) + E (g r), ?_, fun ξ ↦ ?_,
+    fun r hr ↦ ?_⟩
+  · exact ((M.contDiff.contDiffAt.comp _ ha).clm_apply
       ((CylinderSobolev.W1p V q).subtypeL.contDiff.contDiffAt.comp _ contDiffAt_snd)).add
-        (E.contDiff.contDiffAt.comp _ (hG' (p₀, 0) hp₀).1)
-  · have hV : ContinuousMap.mkD (fun _ : K ↦ (0 : V)) 0 = 0 :=
-      ContinuousMap.ext fun t ↦ ContinuousMap.mkD_apply_of_continuous continuous_const
-    have hL : ContinuousMap.mkD (fun _ : K ↦ (0 : V →L[ℝ] V)) 0 = 0 :=
-      ContinuousMap.ext fun t ↦ ContinuousMap.mkD_apply_of_continuous continuous_const
-    simp only [sub_self, hV, hL, map_zero, zero_apply, add_zero]
-  · set a := ContinuousMap.mkD (fun t : K ↦ A r.1 t (w t + continuousValue q r.2 t) -
-      A p₀ t (w t + continuousValue q r.2 t)) 0 with ha
-    set g := ContinuousMap.mkD (fun t : K ↦ G r.1 t (w t + continuousValue q r.2 t) -
-      G p₀ t (w t + continuousValue q r.2 t)) 0 with hg
-    filter_upwards [Lp.coeFn_add (M a (r.2 : Lp (V × V × V) q stripMeasure)) (E g),
-      Q.coeFn_extendZeroHolderL hKn q a (r.2 : Lp (V × V × V) q stripMeasure),
-      ContinuousMap.coeFn_extendZeroToLpL ℝ q hKn hKf g,
+        (E.contDiff.contDiffAt.comp _ hg)
+  · simp only [ha0, hg0, map_zero, zero_apply, add_zero]
+  · filter_upwards [Lp.coeFn_add (M (a r) (r.2 : Lp (V × V × V) q stripMeasure)) (E (g r)),
+      Q.coeFn_extendZeroHolderL hKn q (a r) (r.2 : Lp (V × V × V) q stripMeasure),
+      ContinuousMap.coeFn_extendZeroToLpL ℝ q hKn hKf (g r),
       ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)] with z h₁ h₂ h₃ hz
     rw [h₁, Pi.add_apply, h₂, h₃]
     by_cases hzK : z ∈ K
-    · rw [a.extendZero_of_mem hzK, g.extendZero_of_mem hzK, ha, hg,
-        ContinuousMap.mkD_apply_of_continuous (hA' r hr).2,
-        ContinuousMap.mkD_apply_of_continuous (hG' r hr).2]
+    · rw [(a r).extendZero_of_mem hzK, (g r).extendZero_of_mem hzK, har r hr, hgr r hr]
       simp only [A, G, Q, ContinuousLinearMap.flip_apply, ContinuousLinearMap.compL_apply,
         ContinuousLinearMap.comp_apply, sub_apply, ContinuousLinearMap.coe_snd', map_add, map_sub]
       abel
     · obtain ⟨e₁, e₂⟩ := eq_of_notMem_Icc_prod_Icc hp₀ hcyl hr hz.2 hzK
-      rw [a.extendZero_of_notMem hzK, g.extendZero_of_notMem hzK, e₁, e₂]
+      rw [(a r).extendZero_of_notMem hzK, (g r).extendZero_of_notMem hzK, e₁, e₂]
       simp
 
 /-- The derivative of the parameter term `T` at `(p₀, 0)` is the derivative of the Floer operator
@@ -280,8 +263,8 @@ theorem exists_hasStrictFDerivAt_eventually_eq_zero_iff_of_mem_connectingCylinde
     contDiff_const (hH₀.of_le (by simp)) (hJ₀.of_le (by simp)) (fun _ _ ↦ rfl) (hHper p₀ hp₀) hB
     (hJt p₀ hp₀) E
   obtain ⟨Φ, hΦ0, hΦ, hΦξ⟩ :=
-    exists_hasStrictFDerivAt_eventually_ae_eq_of_mem_connectingCylinderSet hq hqt (hcyl p₀ hp₀) hH₀
-      (hHper p₀ hp₀) hJ₀ (hJper p₀ hp₀) hB (hJt p₀ hp₀) hB₀ hw hwB₀
+    exists_hasStrictFDerivAt_eventually_ae_eq_of_mem_floerCylinderSet hq hqt (hcyl p₀ hp₀) hH₀
+      (hHper p₀ hp₀) hJ₀ (hJper p₀ hp₀) hB (hJt p₀ hp₀) hB₀ hwE hwB₀
   obtain ⟨T, hT, hT0, hTr⟩ := exists_contDiffAt_ae_eq_sub (ω := ω) (q := q) hO hp₀ hcyl hH hJ hws
   refine ⟨fun r ↦ Φ r.2 + T r, by simp [hΦ0, hT0], ?_, ?_⟩
   · have h : HasStrictFDerivAt (fun r : P × CylinderSobolev.W1p V q ↦ Φ r.2) _ (p₀, 0) :=
@@ -289,8 +272,8 @@ theorem exists_hasStrictFDerivAt_eventually_eq_zero_iff_of_mem_connectingCylinde
     have hTd := fderiv_eq_applyToLpL_comp_fst (ω := ω) hO hp₀ hcyl hH hJ hws
       (hT.differentiableAt one_ne_zero) hT0 fun p hp ↦ by
         filter_upwards [hTr (p, 0) hp, Lp.coeFn_zero (V × V × V) q stripMeasure] with z h₁ h₂
-        have h₂' : (((0 : CylinderSobolev.W1p V q) : Lp (V × V × V) q stripMeasure) z) = 0 := h₂
-        rw [h₁, floerOperator_zero_left, floerOperator_zero_left, h₂']
+        rw [h₁, floerOperator_zero_left, floerOperator_zero_left, Submodule.coe_zero, h₂,
+          Pi.zero_apply]
         simp
     refine (h.add (hT.hasStrictFDerivAt_fderiv one_ne_zero)).congr_fderiv ?_
     rw [hTd, add_comm]
