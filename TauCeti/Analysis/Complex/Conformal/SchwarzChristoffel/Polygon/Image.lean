@@ -58,6 +58,7 @@ theorem schwarzChristoffelPolygon_boundary_subset_halfSpace
     (he : ∀ k, e k ∈ Ioo (-1 : ℝ) 0) (hsum : ∑ k, e k = -2) :
     (schwarzChristoffelPolygon a e z₀).boundary ℝ ⊆
       {z | (schwarzChristoffelVertex a e z₀ 0).im ≤ z.im} := by
+  have hfinite := lt_sum_filter_eq_apply_of_injective ha.injective fun k ↦ (he k).1
   rw [schwarzChristoffelPolygon_boundary]
   rintro z ((hz | hz) | hz)
   · obtain ⟨i, hi⟩ := mem_iUnion.mp hz
@@ -66,9 +67,11 @@ theorem schwarzChristoffelPolygon_boundary_subset_halfSpace
       (im_schwarzChristoffelVertex_zero_le a e z₀ ha he hsum i.succ) hi
   · exact (convex_halfSpace_im_ge _).segment_subset
       (im_schwarzChristoffelVertex_zero_le a e z₀ ha he hsum (Fin.last n))
-      (im_schwarzChristoffelVertexAtInfinity_eq_im_zero a e z₀ ha he hsum).ge hz
+      (im_schwarzChristoffelVertexAtInfinity_eq_im_zero a e z₀ ha.monotone (hfinite _)
+        hsum).ge hz
   · have hinfty :=
-      (im_schwarzChristoffelVertexAtInfinity_eq_im_zero a e z₀ ha he hsum).ge
+      (im_schwarzChristoffelVertexAtInfinity_eq_im_zero a e z₀ ha.monotone (hfinite _)
+        hsum).ge
     have hzero : (schwarzChristoffelVertex a e z₀ 0).im ≤
       (schwarzChristoffelVertex a e z₀ 0).im := le_rfl
     exact (convex_halfSpace_im_ge _).segment_subset hinfty hzero hz
@@ -105,8 +108,11 @@ theorem disjoint_interior_closedConvexHull_schwarzChristoffelPolygon_closingSide
   have hwlt :=
     im_schwarzChristoffelVertex_zero_lt_of_mem_interior_closedConvexHull_boundary
       a e z₀ ha he hsum hw
-  have hinfty := im_schwarzChristoffelVertexAtInfinity_eq_im_zero a e z₀ ha he hsum
-  have hlast := im_schwarzChristoffelVertex_last_eq_im_zero a e z₀ ha he hsum
+  have hfinite := lt_sum_filter_eq_apply_of_injective ha.injective fun k ↦ (he k).1
+  have hinfty := im_schwarzChristoffelVertexAtInfinity_eq_im_zero a e z₀ ha.monotone (hfinite _)
+    hsum
+  have hlast := im_schwarzChristoffelVertex_last_eq_im_zero a e z₀ ha.monotone (hfinite _)
+    (hfinite _) hsum
   rcases hside with hside | hside
   · have hle := (convex_halfSpace_im_le _).segment_subset hlast.le hinfty.le hside
     exact (not_le_of_gt hwlt) hle

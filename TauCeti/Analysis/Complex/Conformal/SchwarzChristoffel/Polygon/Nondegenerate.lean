@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Polygon.Basic
 public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Turning
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Nondegeneracy of the Schwarz--Christoffel polygon
@@ -50,39 +51,38 @@ namespace TauCeti
 variable {n : ℕ}
 
 /-- The first finite vertex of a Schwarz--Christoffel polygon is a genuine corner: it is affinely
-independent from the vertex at infinity and the next finite vertex.
+independent from the vertex at infinity and the next finite vertex. Only the first two prevertices
+have to be distinct.
 
 The family has `n + 2` finite prevertices so that a next vertex always exists. -/
 theorem affineIndependent_schwarzChristoffelPolygon_first (a e : Fin (n + 2) → ℝ)
-    (z₀ : UpperHalfPlane) (ha : StrictMono a)
+    (z₀ : UpperHalfPlane) (ha : Monotone a) (h01 : a 0 < a 1)
     (hfirst : ∑ i with a i = a 0, e i ∈ Ioo (-1 : ℝ) 0)
     (hnext : -1 < ∑ i with a i = a 1, e i)
     (hS : ∑ i, e i < -1) :
     AffineIndependent ℝ ![schwarzChristoffelPolygon a e z₀ (Fin.last (n + 2)),
       schwarzChristoffelPolygon a e z₀ (0 : Fin (n + 2)).castSucc,
       schwarzChristoffelPolygon a e z₀ (1 : Fin (n + 2)).castSucc] := by
-  have h01 : a 0 < a 1 := ha (by simp)
   have hleft : ∀ i, e i ≠ 0 → a 0 ≤ a i := by
     intro i _
-    exact ha.monotone i.zero_le
-  have hfree : ∀ i, e i ≠ 0 → a i ∉ Ioo (a 0) (a 1) := by
-    intro i _ hi
-    have h0i : (0 : Fin (n + 2)) < i := (ha.lt_iff_lt).mp hi.1
-    have hi1 : i < (1 : Fin (n + 2)) := (ha.lt_iff_lt).mp hi.2
-    exact (not_lt_of_ge (Fin.one_le_of_ne_zero h0i.ne')) hi1
+    exact ha i.zero_le
+  have hfree : ∀ i, e i ≠ 0 → a i ∉ Ioo (a 0) (a 1) :=
+    fun i _ ↦ notMem_Ioo_castSucc_succ a ha 0 i
   simpa only [schwarzChristoffelPolygon_apply_last,
     schwarzChristoffelPolygon_apply_castSucc,
-    schwarzChristoffelBoundary_apply_prevertex a e z₀ 0 hfirst.1,
-    schwarzChristoffelBoundary_apply_prevertex a e z₀ 1 hnext] using
+    schwarzChristoffelBoundary_apply_prevertex a e z₀ 0,
+    schwarzChristoffelBoundary_apply_prevertex a e z₀ 1] using
     affineIndependent_schwarzChristoffelBoundary_left_endpoint a e z₀ h01 hleft hfree hfirst
       hnext hS
 
 /-- The last finite vertex of a Schwarz--Christoffel polygon is a genuine corner: it is affinely
-independent from the preceding finite vertex and the vertex at infinity.
+independent from the preceding finite vertex and the vertex at infinity. Only the last two
+prevertices have to be distinct.
 
 The family has `n + 2` finite prevertices so that a preceding vertex always exists. -/
 theorem affineIndependent_schwarzChristoffelPolygon_last (a e : Fin (n + 2) → ℝ)
-    (z₀ : UpperHalfPlane) (ha : StrictMono a)
+    (z₀ : UpperHalfPlane) (ha : Monotone a)
+    (horder : a (Fin.last n).castSucc < a (Fin.last (n + 1)))
     (hpreceding : -1 < ∑ i with a i = a (Fin.last n).castSucc, e i)
     (hlast : ∑ i with a i = a (Fin.last (n + 1)), e i ∈ Ioo (-1 : ℝ) 0)
     (hS : ∑ i, e i < -1) :
@@ -90,25 +90,16 @@ theorem affineIndependent_schwarzChristoffelPolygon_last (a e : Fin (n + 2) → 
       ![schwarzChristoffelPolygon a e z₀ (Fin.last n).castSucc.castSucc,
         schwarzChristoffelPolygon a e z₀ (Fin.last (n + 1)).castSucc,
         schwarzChristoffelPolygon a e z₀ (Fin.last (n + 2))] := by
-  have horder : a (Fin.last n).castSucc < a (Fin.last (n + 1)) := by
-    apply ha
-    exact (Fin.last n).castSucc_lt_succ
   have hright : ∀ i, e i ≠ 0 → a i ≤ a (Fin.last (n + 1)) := by
     intro i _
-    exact ha.monotone i.le_last
+    exact ha i.le_last
   have hfree : ∀ i, e i ≠ 0 →
-      a i ∉ Ioo (a (Fin.last n).castSucc) (a (Fin.last (n + 1))) := by
-    intro i _ hi
-    have hprevi : (Fin.last n).castSucc < i := (ha.lt_iff_lt).mp hi.1
-    have hilast : i < Fin.last (n + 1) := (ha.lt_iff_lt).mp hi.2
-    have hprevi' := Fin.lt_def.mp hprevi
-    have hilast' := Fin.lt_def.mp hilast
-    simp only [Fin.val_castSucc, Fin.val_last] at hprevi' hilast'
-    omega
+      a i ∉ Ioo (a (Fin.last n).castSucc) (a (Fin.last (n + 1))) :=
+    fun i _ ↦ notMem_Ioo_castSucc_succ a ha (Fin.last n) i
   simpa only [schwarzChristoffelPolygon_apply_castSucc,
     schwarzChristoffelPolygon_apply_last,
-    schwarzChristoffelBoundary_apply_prevertex a e z₀ (Fin.last n).castSucc hpreceding,
-    schwarzChristoffelBoundary_apply_prevertex a e z₀ (Fin.last (n + 1)) hlast.1] using
+    schwarzChristoffelBoundary_apply_prevertex a e z₀ (Fin.last n).castSucc,
+    schwarzChristoffelBoundary_apply_prevertex a e z₀ (Fin.last (n + 1))] using
     affineIndependent_schwarzChristoffelBoundary_right_endpoint a e z₀ horder hright hfree
       hpreceding hlast hS
 
@@ -128,7 +119,7 @@ theorem schwarzChristoffelPolygon_hasNondegenerateEdges (a e : Fin (n + 1) → �
       simp
     rw [finRotate_last, schwarzChristoffelPolygon_apply_last, hzero,
       schwarzChristoffelPolygon_apply_castSucc]
-    rw [← schwarzChristoffelBoundary_apply_prevertex a e z₀ 0 (hfinite 0)]
+    rw [← schwarzChristoffelBoundary_apply_prevertex a e z₀ 0]
     exact (schwarzChristoffelBoundary_ne_vertexAtInfinity_of_forall_ge a e z₀ (hfinite 0)
       (fun i _ ↦ ha.monotone i.zero_le) hS).symm
   · intro j
@@ -140,7 +131,7 @@ theorem schwarzChristoffelPolygon_hasNondegenerateEdges (a e : Fin (n + 1) → �
         simp
       rw [hrotate, schwarzChristoffelPolygon_apply_castSucc,
         schwarzChristoffelPolygon_apply_last]
-      rw [← schwarzChristoffelBoundary_apply_prevertex a e z₀ (Fin.last n) (hfinite _)]
+      rw [← schwarzChristoffelBoundary_apply_prevertex a e z₀ (Fin.last n)]
       exact schwarzChristoffelBoundary_ne_vertexAtInfinity_of_forall_le a e z₀ (hfinite _)
         (fun i _ ↦ ha.monotone i.le_last) hS
     · intro j
@@ -150,13 +141,7 @@ theorem schwarzChristoffelPolygon_hasNondegenerateEdges (a e : Fin (n + 1) → �
       rw [hrotate, schwarzChristoffelPolygon_apply_castSucc,
         schwarzChristoffelPolygon_apply_castSucc]
       apply schwarzChristoffelVertex_ne a e z₀ (ha j.castSucc_lt_succ)
-      · intro i _ hi
-        have hji : j.castSucc < i := (ha.lt_iff_lt).mp hi.1
-        have hij : i < j.succ := (ha.lt_iff_lt).mp hi.2
-        have hji' := Fin.lt_def.mp hji
-        have hij' := Fin.lt_def.mp hij
-        simp only [Fin.val_castSucc, Fin.val_succ] at hji' hij'
-        omega
+      · exact fun i _ ↦ notMem_Ioo_castSucc_succ a ha.monotone j i
       · exact hfinite _
       · exact hfinite _
 
