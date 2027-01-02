@@ -32,17 +32,4 @@ theorem isEquivalent_ofReal {α : Type*} {l : Filter α} {f g : α → ℝ} :
     simp
   rw [IsEquivalent, IsEquivalent, h, isLittleO_ofReal_left, isLittleO_ofReal_right]
 
-open scoped Topology in
-/-- If `F + G = L` off zero and `G` tends to zero along the positive real axis, then
-`F` tends to `L` there. -/
-theorem tendsto_ofReal_of_add_eq {E : Type*} [AddGroup E] [TopologicalSpace E]
-    [IsTopologicalAddGroup E] {F G : ℂ → E} {L : E} (h : ∀ z ≠ 0, F z + G z = L)
-    (hG : Tendsto (fun t : ℝ ↦ G t) atTop (𝓝 0)) :
-    Tendsto (fun x : ℝ ↦ F x) atTop (𝓝 L) := by
-  have hL := hG.const_sub L
-  rw [sub_zero] at hL
-  refine hL.congr' ?_
-  filter_upwards [eventually_ne_atTop 0] with x hx
-  rw [← h x (ofReal_ne_zero.2 hx), add_sub_cancel_right]
-
 end Complex

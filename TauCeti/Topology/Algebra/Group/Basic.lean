@@ -187,3 +187,13 @@ theorem tendsto_of_tendsto_map_nhds {D G H α : Type*} [TopologicalSpace H]
   rwa [neg_sub, sub_add_cancel] at h_mem
 
 end TauCeti
+
+open Filter in
+open scoped Topology in
+/-- If `F + G` is eventually constant and `G` tends to zero, then `F` tends to that constant. -/
+theorem Filter.Eventually.tendsto_of_add_eq {α E : Type*} [AddGroup E] [TopologicalSpace E]
+    [ContinuousSub E] {l : Filter α} {F G : α → E} {L : E}
+    (h : ∀ᶠ x in l, F x + G x = L) (hG : Tendsto G l (𝓝 0)) : Tendsto F l (𝓝 L) := by
+  have hL := (tendsto_const_nhds (x := L)).sub hG
+  rw [sub_zero] at hL
+  exact hL.congr' (h.mono fun x hx ↦ by rw [← hx, add_sub_cancel_right])

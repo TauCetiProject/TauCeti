@@ -116,13 +116,10 @@ theorem tendsto_gaussHypergeometric_sub_natCast_lower (b : ℂ) (m ℓ : ℕ) (z
   have ht : Tendsto (fun a : ℂ => a - ℓ) (𝓝[≠] (-(m : ℂ))) (𝓝[≠] (-↑(m + ℓ))) := by
     rw [he]
     exact Filter.map_subRight_nhdsNE.le
-  refine (((tendsto_add_natCast_mul_Gamma (m + ℓ)).comp ht).mul
-    hd.hasDerivAt.tendsto_slope).congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with a ha
-  have hne : a - -(m : ℂ) ≠ 0 := sub_ne_zero.mpr ha
-  have hshift : a - ℓ + ↑(m + ℓ) = a - -(m : ℂ) := by push_cast; ring
-  rw [Function.comp_apply, slope_def_field, hf, sub_zero, hshift, gaussHypergeometric_def]
-  dsimp only [f]
-  field_simp
+  have hshift : -↑(m + ℓ) + (ℓ : ℂ) = -↑m := by rw [he, sub_add_cancel]
+  have hd' : HasDerivAt (fun c : ℂ => f (c + ℓ)) (deriv f (-m)) (-↑(m + ℓ)) :=
+    HasDerivAt.comp_add_const _ _ (by rw [hshift]; exact hd.hasDerivAt)
+  refine ((hd'.tendsto_Gamma_mul (by rw [hshift, hf])).comp ht).congr fun a => ?_
+  rw [Function.comp_apply, sub_add_cancel, gaussHypergeometric_def]
 
 end Complex

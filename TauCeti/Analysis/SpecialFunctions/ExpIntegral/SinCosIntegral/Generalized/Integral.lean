@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.SinCosIntegral.Generalized.Basic
-import TauCeti.Analysis.Complex.Asymptotics
 import TauCeti.Analysis.MellinTransform.Series
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Order
@@ -15,6 +14,7 @@ import TauCeti.Analysis.SpecialFunctions.Integrals.ComplexPower
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Series
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
+import TauCeti.Topology.Algebra.Group.Basic
 
 /-!
 # Integral representations of the generalized sine and cosine integrals
@@ -114,8 +114,10 @@ theorem hasDerivAt_generalizedCosIntegralTail (a : ℂ) {z : ℂ} (hz : z ∈ sl
 /-- For `Re a < 1`, `si(a, z + t) → 0` as `t → ∞`. -/
 theorem tendsto_generalizedSinIntegralTail_add_ofReal {a : ℂ} (ha : a.re < 1) (z : ℂ) :
     Tendsto (fun t : ℝ ↦ generalizedSinIntegralTail a (z + t)) atTop (𝓝 0) := by
-  have hp := tendsto_upperIncompleteGammaLog_log_add_ofReal ha z (.inl rfl)
-  have hm := tendsto_upperIncompleteGammaLog_log_add_ofReal ha z (.inr rfl)
+  have hp := tendsto_upperIncompleteGammaLog_log_add_ofReal ha z (c := π * I / 2)
+    (by simp [abs_of_pos Real.pi_div_two_pos])
+  have hm := tendsto_upperIncompleteGammaLog_log_add_ofReal ha z (c := -(π * I / 2))
+    (by simp [abs_of_pos Real.pi_div_two_pos])
   simpa only [generalizedSinIntegralTail_def, sub_eq_add_neg, mul_zero, neg_zero, add_zero,
     zero_div] using ((hm.const_mul (cexp (π * I * a / 2))).sub
       (hp.const_mul (cexp (-(π * I * a / 2))))).div_const (2 * I)
@@ -123,8 +125,10 @@ theorem tendsto_generalizedSinIntegralTail_add_ofReal {a : ℂ} (ha : a.re < 1) 
 /-- For `Re a < 1`, `ci(a, z + t) → 0` as `t → ∞`. -/
 theorem tendsto_generalizedCosIntegralTail_add_ofReal {a : ℂ} (ha : a.re < 1) (z : ℂ) :
     Tendsto (fun t : ℝ ↦ generalizedCosIntegralTail a (z + t)) atTop (𝓝 0) := by
-  have hp := tendsto_upperIncompleteGammaLog_log_add_ofReal ha z (.inl rfl)
-  have hm := tendsto_upperIncompleteGammaLog_log_add_ofReal ha z (.inr rfl)
+  have hp := tendsto_upperIncompleteGammaLog_log_add_ofReal ha z (c := π * I / 2)
+    (by simp [abs_of_pos Real.pi_div_two_pos])
+  have hm := tendsto_upperIncompleteGammaLog_log_add_ofReal ha z (c := -(π * I / 2))
+    (by simp [abs_of_pos Real.pi_div_two_pos])
   simpa only [generalizedCosIntegralTail_def, sub_eq_add_neg, mul_zero, add_zero,
     zero_div] using ((hm.const_mul (cexp (π * I * a / 2))).add
       (hp.const_mul (cexp (-(π * I * a / 2))))).div_const 2
@@ -137,7 +141,8 @@ theorem tendsto_integral_cpow_mul_sin_atTop {a : ℂ} (ha : a.re < 1) {z : ℂ}
     (hz : z ∈ slitPlane) :
     Tendsto (fun T : ℝ ↦ ∫ t in (0 : ℝ)..T, (z + t) ^ (a - 1) * Complex.sin (z + t)) atTop
       (𝓝 (generalizedSinIntegralTail a z)) :=
-  tendsto_integral_cpow_mul_atTop hz (fun _ ↦ hasDerivAt_generalizedSinIntegralTail a)
+  tendsto_integral_add_ofReal_atTop (g := fun u ↦ u ^ (a - 1) * Complex.sin u) hz
+    (fun _ ↦ hasDerivAt_generalizedSinIntegralTail a)
     (tendsto_generalizedSinIntegralTail_add_ofReal ha z)
 
 /-- **DLMF 8.21.5**: `ci(a, z) = ∫_z^∞ t^{a−1} cos t dt` for `Re a < 1` and `z` in the slit plane,
@@ -146,7 +151,8 @@ theorem tendsto_integral_cpow_mul_cos_atTop {a : ℂ} (ha : a.re < 1) {z : ℂ}
     (hz : z ∈ slitPlane) :
     Tendsto (fun T : ℝ ↦ ∫ t in (0 : ℝ)..T, (z + t) ^ (a - 1) * Complex.cos (z + t)) atTop
       (𝓝 (generalizedCosIntegralTail a z)) :=
-  tendsto_integral_cpow_mul_atTop hz (fun _ ↦ hasDerivAt_generalizedCosIntegralTail a)
+  tendsto_integral_add_ofReal_atTop (g := fun u ↦ u ^ (a - 1) * Complex.cos u) hz
+    (fun _ ↦ hasDerivAt_generalizedCosIntegralTail a)
     (tendsto_generalizedCosIntegralTail_add_ofReal ha z)
 
 /-! ### DLMF 8.21.6–8.21.7 -/
@@ -262,9 +268,6 @@ theorem generalizedCosIntegral_add_tail {a : ℂ} (ha : ∀ n : ℕ, a ≠ -n) {
   rw [Complex.cos]
   linear_combination (h₁ + h₂) / 2
 
-private theorem eventually_nonpole (a : ℂ) : ∀ᶠ b in 𝓝[≠] a, ∀ m : ℕ, b ≠ -(m : ℂ) := by
-  simpa only [Ne, Gamma_eq_zero_iff, not_exists] using eventually_Gamma_ne_zero_nhdsNE a
-
 /-- **DLMF 8.21.8 at `a = −2n`**: `Si(−2n, z) + si(−2n, z) = (−1)ⁿ π / (2 (2n)!)` for `z ≠ 0`, the
 limit of `Γ(a) sin(πa/2)`. -/
 theorem generalizedSinIntegral_neg_two_mul_add_tail (n : ℕ) {z : ℂ} (hz : z ≠ 0) :
@@ -280,7 +283,7 @@ theorem generalizedSinIntegral_neg_two_mul_add_tail (n : ℕ) {z : ℂ} (hz : z 
     (F := fun b ↦ generalizedSinIntegral b z + generalizedSinIntegralTail b z)
     ((analyticAt_generalizedSinIntegral_left z fun m hm ↦ ?_).continuousAt.add
       (differentiable_generalizedSinIntegralTail_left z).continuous.continuousAt)
-    ((eventually_nonpole _).mono fun _ hb ↦ generalizedSinIntegral_add_tail hb hz) hd,
+    ((eventually_ne_neg_natCast_nhdsNE _).mono fun _ hb ↦ generalizedSinIntegral_add_tail hb hz) hd,
     (even_two_mul n).neg_one_pow]
   · ring
   · have h := neg_injective hm
@@ -303,7 +306,7 @@ theorem generalizedCosIntegral_neg_two_mul_add_one_add_tail (n : ℕ) {z : ℂ} 
     (F := fun b ↦ generalizedCosIntegral b z + generalizedCosIntegralTail b z)
     ((analyticAt_generalizedCosIntegral_left z fun m hm ↦ ?_).continuousAt.add
       (differentiable_generalizedCosIntegralTail_left z).continuous.continuousAt)
-    ((eventually_nonpole _).mono fun _ hb ↦ generalizedCosIntegral_add_tail hb hz) hd,
+    ((eventually_ne_neg_natCast_nhdsNE _).mono fun _ hb ↦ generalizedCosIntegral_add_tail hb hz) hd,
     (odd_two_mul_add_one n).neg_one_pow]
   · ring
   · have h := neg_injective hm
@@ -317,7 +320,9 @@ limit at `a = −2n` is `TauCeti.tendsto_generalizedSinIntegral_neg_two_mul_atTo
 theorem tendsto_generalizedSinIntegral_atTop {a : ℂ} (ha : ∀ n : ℕ, a ≠ -n) (ha' : a.re < 1) :
     Tendsto (fun x : ℝ ↦ generalizedSinIntegral a x) atTop
       (𝓝 (Gamma a * Complex.sin (π * a / 2))) :=
-  tendsto_ofReal_of_add_eq (fun _ ↦ generalizedSinIntegral_add_tail ha)
+  Filter.Eventually.tendsto_of_add_eq
+    ((eventually_ne_atTop (0 : ℝ)).mono fun _ hx ↦
+      generalizedSinIntegral_add_tail ha (ofReal_ne_zero.2 hx))
     (by simpa only [zero_add] using tendsto_generalizedSinIntegralTail_add_ofReal ha' 0)
 
 /-- **DLMF 8.21.13**: `Ci(a, x) → Γ(a) cos(πa/2)` as `x → ∞`, for `Re a < 1` and `a ∉ −ℕ`. The
@@ -325,7 +330,9 @@ limit at `a = −(2n + 1)` is `TauCeti.tendsto_generalizedCosIntegral_neg_two_mu
 theorem tendsto_generalizedCosIntegral_atTop {a : ℂ} (ha : ∀ n : ℕ, a ≠ -n) (ha' : a.re < 1) :
     Tendsto (fun x : ℝ ↦ generalizedCosIntegral a x) atTop
       (𝓝 (Gamma a * Complex.cos (π * a / 2))) :=
-  tendsto_ofReal_of_add_eq (fun _ ↦ generalizedCosIntegral_add_tail ha)
+  Filter.Eventually.tendsto_of_add_eq
+    ((eventually_ne_atTop (0 : ℝ)).mono fun _ hx ↦
+      generalizedCosIntegral_add_tail ha (ofReal_ne_zero.2 hx))
     (by simpa only [zero_add] using tendsto_generalizedCosIntegralTail_add_ofReal ha' 0)
 
 /-- **DLMF 8.21.12 at `a = −2n`**: `Si(−2n, x) → (−1)ⁿ π / (2 (2n)!)` as `x → ∞`. -/
@@ -335,7 +342,9 @@ theorem tendsto_generalizedSinIntegral_neg_two_mul_atTop (n : ℕ) :
   have ha : (-(2 * n) : ℂ).re < 1 := by
     have : (-(2 * n) : ℂ).re = -(2 * n) := by simp
     linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
-  exact tendsto_ofReal_of_add_eq (fun _ ↦ generalizedSinIntegral_neg_two_mul_add_tail n)
+  exact Filter.Eventually.tendsto_of_add_eq
+    ((eventually_ne_atTop (0 : ℝ)).mono fun _ hx ↦
+      generalizedSinIntegral_neg_two_mul_add_tail n (ofReal_ne_zero.2 hx))
     (by simpa only [zero_add] using tendsto_generalizedSinIntegralTail_add_ofReal ha 0)
 
 /-- **DLMF 8.21.13 at `a = −(2n + 1)`**: `Ci(a, x) → −(−1)ⁿ π / (2 (2n + 1)!)` as `x → ∞`. -/
@@ -345,7 +354,9 @@ theorem tendsto_generalizedCosIntegral_neg_two_mul_add_one_atTop (n : ℕ) :
   have ha : (-(2 * n + 1) : ℂ).re < 1 := by
     have : (-(2 * n + 1) : ℂ).re = -(2 * n + 1) := by simp
     linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
-  exact tendsto_ofReal_of_add_eq (fun _ ↦ generalizedCosIntegral_neg_two_mul_add_one_add_tail n)
+  exact Filter.Eventually.tendsto_of_add_eq
+    ((eventually_ne_atTop (0 : ℝ)).mono fun _ hx ↦
+      generalizedCosIntegral_neg_two_mul_add_one_add_tail n (ofReal_ne_zero.2 hx))
     (by simpa only [zero_add] using tendsto_generalizedCosIntegralTail_add_ofReal ha 0)
 
 end TauCeti

@@ -97,23 +97,23 @@ open scoped Topology
 namespace TauCeti
 
 /-- If `F` tends to `0` along the ray `z + t`, `z ∈ slitPlane`, and has the derivative
-`−u^{a−1} f(u)` on the slit plane, then `∫₀^T (z + t)^{a−1} f(z + t) dt → F(z)`. -/
-theorem tendsto_integral_cpow_mul_atTop {a z : ℂ} (hz : z ∈ slitPlane) {F f : ℂ → ℂ}
-    (hF : ∀ u ∈ slitPlane, HasDerivAt F (-(u ^ (a - 1) * f u)) u)
+`−g(u)` on the slit plane, then `∫₀^T g(z + t) dt → F(z)`. -/
+theorem tendsto_integral_add_ofReal_atTop {z : ℂ} (hz : z ∈ slitPlane) {F g : ℂ → ℂ}
+    (hF : ∀ u ∈ slitPlane, HasDerivAt F (-g u) u)
     (hlim : Tendsto (fun t : ℝ ↦ F (z + t)) atTop (𝓝 0)) :
-    Tendsto (fun T : ℝ ↦ ∫ t in (0 : ℝ)..T, (z + t) ^ (a - 1) * f (z + t)) atTop (𝓝 (F z)) := by
+    Tendsto (fun T : ℝ ↦ ∫ t in (0 : ℝ)..T, g (z + t)) atTop (𝓝 (F z)) := by
   have hmem {t : ℝ} (ht : 0 ≤ t) : z + t ∈ slitPlane := add_ofReal_mem_slitPlane hz ht
   have h := hlim.const_sub (F z)
   rw [sub_zero] at h
   refine h.congr' ?_
   filter_upwards [eventually_ge_atTop 0] with T hT
   have hderiv (t : ℝ) (ht : t ∈ uIcc 0 T) :
-      HasDerivAt (fun t : ℝ ↦ -F (z + t)) ((z + t) ^ (a - 1) * f (z + t)) t := by
+      HasDerivAt (fun t : ℝ ↦ -F (z + t)) (g (z + t)) t := by
     rw [uIcc_of_le hT] at ht
     exact ((hF _ (hmem ht.1)).comp_const_add z (t : ℂ)).comp_ofReal.fun_neg.congr_deriv
       (neg_neg _)
   -- the integrand is `−F′` along the ray, and `F′` is holomorphic
-  have hcont : ContinuousOn (fun t : ℝ ↦ (z + t) ^ (a - 1) * f (z + t)) (uIcc 0 T) := by
+  have hcont : ContinuousOn (fun t : ℝ ↦ g (z + t)) (uIcc 0 T) := by
     have hF' : ContinuousOn (deriv F) slitPlane := (DifferentiableOn.deriv (fun u hu ↦
       (hF u hu).differentiableAt.differentiableWithinAt) isOpen_slitPlane).continuousOn
     rw [uIcc_of_le hT]

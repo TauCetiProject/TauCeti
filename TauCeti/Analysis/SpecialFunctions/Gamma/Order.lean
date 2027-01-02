@@ -255,6 +255,11 @@ theorem eventually_Gamma_ne_zero_nhdsNE (s : ℂ) : ∀ᶠ c in 𝓝[≠] s, Gam
   (meromorphicOrderAt_ne_top_iff_eventually_ne_zero (Meromorphic.Gamma s)).mp
     (ne_top_of_le_ne_top WithTop.zero_ne_top (meromorphicOrderAt_Gamma_nonpos s))
 
+/-- A punctured neighborhood of any complex number avoids all nonpositive integers. -/
+theorem eventually_ne_neg_natCast_nhdsNE (a : ℂ) :
+    ∀ᶠ b in 𝓝[≠] a, ∀ m : ℕ, b ≠ -(m : ℂ) := by
+  simpa only [Ne, Gamma_eq_zero_iff, not_exists] using eventually_Gamma_ne_zero_nhdsNE a
+
 /-- The real archimedean factor has simple poles exactly at the nonpositive even integers. -/
 theorem meromorphicOrderAt_Gammaℝ_eq_neg_one_iff (s : ℂ) :
     meromorphicOrderAt Gammaℝ s = -1 ↔ ∃ n : ℕ, s = -(2 * (n : ℂ)) := by
