@@ -65,6 +65,9 @@ Without the Cohen–Macaulay hypothesis the inequality can be strict. In
   dimension of the local rings, then the local codimension of `W` in `Z` is `n`;
   `TauCeti.FormalScheme.localCodim_eq_of_add_localCodim_eq_of_isClosedImmersion` is the case of a
   closed immersion `Z ⟶ X`.
+* `TauCeti.FormalScheme.localCodim_eq_height_ker_stalkMap`: if `f` is surjective on the local rings
+  at `z` and `𝒪_{X,f(z)}` is Cohen–Macaulay, the local codimension is the height of the kernel of
+  `𝒪_{X,f(z)} → 𝒪_{Z,z}`.
 * `TauCeti.FormalScheme.codim_eq_top_iff`: over a locally noetherian formal scheme, the
   codimension is `⊤` exactly for an empty source.
 * `TauCeti.FormalScheme.codim_le_codim_comp`: precomposing with a morphism that is surjective on
@@ -144,6 +147,22 @@ for instance over a locally noetherian formal scheme. -/
 theorem localCodim_lt_top [(maximalIdeal (X.presheaf.stalk (f.hom.base z))).FiniteHeight] :
     localCodim f z < ⊤ :=
   (tsub_le_self.trans_lt (Ideal.height_lt_top_of_isPrime)).trans_eq' (localCodim_def f z)
+
+variable {f z} in
+/-- **The local codimension at a Cohen–Macaulay point.** If `𝒪_{X,f(z)}` is Cohen–Macaulay and
+surjects onto `𝒪_{Z,z}`, then the local codimension of `f` at `z` is the height of the kernel. -/
+theorem localCodim_eq_height_ker_stalkMap [Ring.IsCohenMacaulay (X.presheaf.stalk (f.hom.base z))]
+    (hf : Function.Surjective (f.hom.stalkMap z)) :
+    localCodim f z = (RingHom.ker (f.hom.stalkMap z).hom).height := by
+  have h := (Ring.isCohenMacaulay_iff_of_isLocalRing.1
+    (inferInstanceAs (Ring.IsCohenMacaulay (X.presheaf.stalk (f.hom.base z)))))
+      |>.height_add_ringKrullDim_quotient_of_ne_top (RingHom.ker_ne_top (f.hom.stalkMap z).hom)
+  rw [ringKrullDim_eq_of_ringEquiv (RingHom.quotientKerEquivOfSurjective hf),
+    ← maximalIdeal_height_eq_ringKrullDim, ← maximalIdeal_height_eq_ringKrullDim] at h
+  have : IsNoetherianRing (Z.presheaf.stalk z) :=
+    isNoetherianRing_of_surjective _ _ (f.hom.stalkMap z).hom hf
+  rw [localCodim_def, ← (by exact_mod_cast h : _ + _ = (maximalIdeal (X.presheaf.stalk _)).height),
+    (ENat.addLECancellable_of_ne_top Ideal.height_ne_top_of_isPrime).add_tsub_cancel_right]
 
 @[simp]
 theorem localCodim_id (x : X) : localCodim (𝟙 X) x = 0 := by

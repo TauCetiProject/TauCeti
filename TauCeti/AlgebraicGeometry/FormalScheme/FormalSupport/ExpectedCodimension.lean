@@ -49,6 +49,8 @@ is coherent, and that the ideal sheaves of `Y` and `Z` are of finite type, so th
 
 ## Main definitions
 
+* `TauCeti.FormalScheme.Modules.stalkDerivedTorPushforwardUnitIso`: the stalks of the sheaves
+  `Tor_n(i_* 𝒪_Y, j_* 𝒪_Z)`.
 * `TauCeti.FormalScheme.Coh.pullbackTorZeroPushforwardUnitIso`: for `𝒪_X` coherent, on every formal
   scheme over `Y` and `Z`, the inverse image of `Tor₀(i_* 𝒪_Y, j_* 𝒪_Z)` is the structure sheaf.
 
@@ -96,18 +98,30 @@ section Tor
 variable [LocallyRingedSpace.IsClosedImmersion i.hom] [LocallyRingedSpace.IsClosedImmersion j.hom]
   [HasDerivedCategory.{w} X.Modules]
 
-/-- The Tor sheaves of `i_* 𝒪_Y` and `j_* 𝒪_Z` vanish if at every point `x` of `X` the Tor modules
-of `𝒪_{X,x} ⧸ I_x` and `𝒪_{X,x} ⧸ J_x` do, for the ideal sheaves `I` and `J` of `Y` and `Z`. -/
-private theorem isZero_derivedTor_of_forall_isZero_Tor {n : ℕ}
-    (h : ∀ x, IsZero (((Tor (ModuleCat.{u} (X.presheaf.stalk x)) n).obj
-      (.of _ (X.presheaf.stalk x ⧸ (ker i).stalkIdeal (R := X.sheaf) x))).obj
-        (.of _ (X.presheaf.stalk x ⧸ (ker j).stalkIdeal (R := X.sheaf) x)))) :
-    IsZero (((derivedTor X.Modules n).obj ((Modules.pushforward i).obj (𝟙_ Y.Modules))).obj
-      ((Modules.pushforward j).obj (𝟙_ Z.Modules))) :=
-  (SheafOfModules.isZero_derivedTor_iff_forall_isZero_Tor_stalkFunctor (R := X.sheaf) _ _).2
-    fun x ↦ (h x).of_iso
-      (((Tor _ n).mapIso (Modules.stalkPushforwardUnitEquiv i x).symm.toModuleIso).app _ ≪≫
-        ((Tor _ n).obj _).mapIso (Modules.stalkPushforwardUnitEquiv j x).symm.toModuleIso)
+variable (i j) in
+/-- The stalk at a point `x` of `X` of the sheaf `Tor_n(i_* 𝒪_Y, j_* 𝒪_Z)` is the module
+`Tor_n(𝒪_{X,x} ⧸ I_x, 𝒪_{X,x} ⧸ J_x)`, for the ideal sheaves `I` and `J` of `Y` and `Z`. -/
+noncomputable def Modules.stalkDerivedTorPushforwardUnitIso (x : X) (n : ℕ) :
+    (Modules.stalkFunctor X x).obj
+        (((derivedTor X.Modules n).obj ((Modules.pushforward i).obj (𝟙_ Y.Modules))).obj
+          ((Modules.pushforward j).obj (𝟙_ Z.Modules))) ≅
+      ((Tor (ModuleCat.{u} (X.presheaf.stalk x)) n).obj
+        (.of _ (X.presheaf.stalk x ⧸ (ker i).stalkIdeal (R := X.sheaf) x))).obj
+          (.of _ (X.presheaf.stalk x ⧸ (ker j).stalkIdeal (R := X.sheaf) x)) :=
+  (((SheafOfModules.stalkTorIso X.sheaf x n).app _).app _).symm ≪≫
+    ((Tor _ n).mapIso (Modules.stalkPushforwardUnitEquiv i x).symm.toModuleIso).app _ ≪≫
+      ((Tor _ n).obj _).mapIso (Modules.stalkPushforwardUnitEquiv j x).symm.toModuleIso
+
+variable (i j) in
+/-- The isomorphism `stalkDerivedTorPushforwardUnitIso` is `SheafOfModules.stalkTorIso`, followed by
+the identifications `TauCeti.FormalScheme.Modules.stalkPushforwardUnitEquiv` of the stalks of
+`i_* 𝒪_Y` and `j_* 𝒪_Z`. -/
+theorem Modules.stalkDerivedTorPushforwardUnitIso_def (x : X) (n : ℕ) :
+    Modules.stalkDerivedTorPushforwardUnitIso i j x n =
+      (((SheafOfModules.stalkTorIso X.sheaf x n).app _).app _).symm ≪≫
+        ((Tor _ n).mapIso (Modules.stalkPushforwardUnitEquiv i x).symm.toModuleIso).app _ ≪≫
+          ((Tor _ n).obj _).mapIso (Modules.stalkPushforwardUnitEquiv j x).symm.toModuleIso :=
+  (rfl)
 
 variable [LocallyRingedSpace.IsClosedImmersion k.hom]
   [∀ w, IsNoetherianRing (X.presheaf.stalk (j.hom.base (q.hom.base w)))]
@@ -127,7 +141,8 @@ need not be of finite type. -/
 theorem isZero_derivedTor_succ_pushforward_unit (n : ℕ) :
     IsZero (((derivedTor X.Modules (n + 1)).obj ((Modules.pushforward i).obj (𝟙_ Y.Modules))).obj
       ((Modules.pushforward j).obj (𝟙_ Z.Modules))) := by
-  refine isZero_derivedTor_of_forall_isZero_Tor fun x ↦ ?_
+  refine (SheafOfModules.isZero_iff_forall_isZero_stalkFunctor_obj (R := X.sheaf) _).2 fun x ↦
+    IsZero.of_iso ?_ (Modules.stalkDerivedTorPushforwardUnitIso i j x (n + 1))
   by_cases hx : x ∈ Set.range k.hom.base
   · -- at a point of `W`, the equations of `Y` are regular on `𝒪_X` and on `𝒪_Z`
     obtain ⟨w, hw⟩ := hx

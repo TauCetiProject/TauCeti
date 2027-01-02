@@ -17,7 +17,10 @@ public import TauCeti.CategoryTheory.Monoidal.Tor.Basic
 public import TauCeti.RingTheory.QuotSMulTop
 public import TauCeti.Algebra.Homology.SquareZero.Cone
 public import Mathlib.RingTheory.Regular.RegularSequence
+public import Mathlib.RingTheory.Support
+import Mathlib.RingTheory.Flat.Localization
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.Tor.Basic
+import TauCeti.Algebra.Category.ModuleCat.Monoidal.Tor.ChangeOfRings
 import TauCeti.Algebra.Category.ModuleCat.Projective.Dimension
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
@@ -58,7 +61,9 @@ regular on both sides: if `r₁, …, rₖ` is weakly regular on `X` and on `X �
 (`ModuleCat.isZero_Tor_succ_quotient_ofList_smul_top`). One element at a time this is the long
 exact sequence of `0 → X → X → X ⧸ r X → 0`, in which `r` stays injective on `X ⊗ C`. For `X = R`, a
 sequence that is weakly regular on `R` and on `C` has `Torₙ₊₁^R(R ⧸ (r₁, …, rₖ), C) = 0`
-(`ModuleCat.isZero_Tor_succ_quotient_ofList`).
+(`ModuleCat.isZero_Tor_succ_quotient_ofList`). If the sequence is only weakly regular on the
+localization `C_𝔭` at a prime `𝔭`, then `𝔭` is not in the support of these modules
+(`ModuleCat.notMem_support_Tor_succ_quotient_ofList`).
 
 For modules `M` and `N` and `r` regular on `R`, elements `m` of `M[r]` and `n` of `N[r]` define
 Mac Lane's element `⟨m, r, n⟩` of `Tor₁^R(M, N)` (`ModuleCat.torOneMk`): the image of the element of
@@ -103,6 +108,8 @@ regular on `R` and `a` and `b` are coprime, the element `⟨a • u, d, b • v�
   with `C`.
 * `ModuleCat.isZero_Tor_succ_quotient_ofList`: `Torₙ₊₁^R(R ⧸ (r₁, …, rₖ), C) = 0` for a sequence
   weakly regular on `R` and on `C`.
+* `ModuleCat.notMem_support_Tor_succ_quotient_ofList`: a prime `𝔭` is not in the support of
+  `Torₙ₊₁^R(R ⧸ (r₁, …, rₖ), C)` if the sequence is weakly regular on `R` and on `C_𝔭`.
 
 ## References
 
@@ -693,5 +700,25 @@ theorem isZero_Tor_succ_quotient_ofList {C : ModuleCat.{u} R} {rs : List R}
     (fun n ↦ isZero_Tor_succ_of_flat (of R R) C n) n).of_iso
       (((Tor _ (n + 1)).mapIso (LinearEquiv.toModuleIso ?_)).app C)
   exact Submodule.quotEquivOfEq _ _ (by rw [smul_eq_mul, Ideal.mul_top])
+
+open RingTheory.Sequence in
+/-- **The support of `Tor` against a regular sequence.** Let `r₁, …, rₖ` be weakly regular on
+`R`. If it is weakly regular on the localization of `C` at a prime `p`, then `p` is not in the
+support of `Torₙ₊₁^R(R ⧸ (r₁, …, rₖ), C)`. -/
+theorem notMem_support_Tor_succ_quotient_ofList {C : ModuleCat.{u} R} {rs : List R}
+    (hR : IsWeaklyRegular R rs) {p : PrimeSpectrum R}
+    (hC : IsWeaklyRegular (LocalizedModule p.asIdeal.primeCompl C) rs) (n : ℕ) :
+    p ∉ Module.support R
+      (((Tor (ModuleCat.{u} R) (n + 1)).obj (of R (R ⧸ Ideal.ofList rs))).obj C) := by
+  let S := p.asIdeal.primeCompl
+  let D := of R (Localization S)
+  have hD : Module.Flat R D := IsLocalization.flat (Localization S) S
+  have e (M : ModuleCat.{u} R) : LocalizedModule S M ≃ₗ[R] TensorProduct R M (Localization S) :=
+    IsLocalizedModule.iso S (TensorProduct.mk R (Localization S) M 1) ≪≫ₗ TensorProduct.comm R _ _
+  have h := (isZero_Tor_succ_quotient_ofList (C := C ⊗ D) hR
+    (((e C).isWeaklyRegular_congr rs).1 hC) n).of_iso
+      ((TauCeti.torFlipCompTensorRightIso C D (n + 1)).app _)
+  rw [Module.notMem_support_iff]
+  exact (e _).toEquiv.subsingleton_congr.2 (subsingleton_of_isZero h)
 
 end ModuleCat

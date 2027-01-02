@@ -641,8 +641,10 @@ private theorem mem_maximalIdeal_of_ofList_eq_ker {rs : List (Z.presheaf.stalk (
     ∀ r ∈ rs, r ∈ maximalIdeal (Z.presheaf.stalk (q.hom.base w)) := fun _ hr ↦
   le_maximalIdeal (RingHom.ker_ne_top _) (h.le (Ideal.subset_span hr))
 
-/-- A factorization of a closed immersion through a closed immersion is a closed immersion. -/
-private theorem isClosedImmersion_hom_of_comp_eq [LocallyRingedSpace.IsClosedImmersion j.hom]
+/-- If a closed immersion `k` of locally ringed spaces factors as `q ≫ j` with `j` a closed
+immersion, then `q` is a closed immersion. The ideal sheaves need not be of finite type; if they
+are, see `TauCeti.FormalScheme.IsClosedImmersion.of_comp`. -/
+theorem isClosedImmersion_hom_of_comp_eq [LocallyRingedSpace.IsClosedImmersion j.hom]
     [LocallyRingedSpace.IsClosedImmersion k.hom] (hq : q ≫ j = k) :
     LocallyRingedSpace.IsClosedImmersion q.hom := by
   subst hq
@@ -743,16 +745,10 @@ theorem IsRegularImmersionAt.exists_isRegular_map_stalkMap
   obtain ⟨rs, hrs, hrs', hlen, hker⟩ := hi.exists_isRegular_ofList_map_eq_ker_stalkMap hp rfl hW
   refine ⟨rs, hrs, hrs', hlen, hker, ?_⟩
   refine (Ring.isCohenMacaulay_iff_of_isLocalRing.1
-    inferInstance).isRegular_of_ringKrullDim_quotient_add_length_le _
-      (mem_maximalIdeal_of_ofList_eq_ker hker) ?_
+    inferInstance).isRegular_of_length_le_height _ (mem_maximalIdeal_of_ofList_eq_ker hker) ?_
   rw [localCodim_comp_of_isClosedImmersion, add_comm, hlen,
     (ENat.addLECancellable_of_ne_top (localCodim_lt_top j _).ne).add_le_add_iff_left] at hd
-  rw [hker, ringKrullDim_eq_of_ringEquiv (RingHom.quotientKerEquivOfSurjective
-      (stalkMap_surjective q.hom w)),
-    List.length_map, add_comm, ← coe_localCodim_add_ringKrullDim_stalk q w
-      (ringKrullDim_stalk_le q.hom w)]
-  gcongr
-  exact_mod_cast hd
+  rwa [hker, List.length_map, ← localCodim_eq_height_ker_stalkMap (stalkMap_surjective q.hom w)]
 
 /-- **Regular immersions in the expected codimension.** Let `Y` be a regular immersion at a point of
 `Y ∩ Z` at which the local ring of `X` is noetherian, and `Z` Cohen–Macaulay there. If the

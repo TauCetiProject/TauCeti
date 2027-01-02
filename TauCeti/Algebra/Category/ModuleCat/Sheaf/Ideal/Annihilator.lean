@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Submodule
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Monoidal
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 import TauCeti.CategoryTheory.Sites.ExactImageSieve
+import TauCeti.Topology.Sheaves.Stalks.FiniteFamilies
 
 /-!
 # The annihilator of a sheaf of modules
@@ -57,6 +58,8 @@ schemes, such as formal schemes.
 * `SheafOfModules.mem_annihilator_sections_iff_forall_germ_smul`: on a topological space, a section
   kills `M` exactly when its germs kill the stalks of `M`, and hence
   `SheafOfModules.le_annihilator_iff_forall_stalkIdeal_le` for ideal sheaves;
+* `SheafOfModules.stalkIdeal_annihilator`: on a topological space, the stalks of the annihilator of
+  a sheaf of modules of finite type are the annihilators of its stalks;
 * `SheafOfModules.mem_annihilator_homology_sections_iff`: on a topological space, a section kills
   the homology of a complex of sheaves of modules exactly when its germs carry the cycles of the
   stalk complexes to boundaries.
@@ -496,6 +499,39 @@ theorem le_annihilator_iff_forall_stalkIdeal_le {M : SheafOfModules.{u} (ringCat
       mem_annihilator_sections_iff_forall_germ_smul.mp (h _ hs) x hx
   · exact mem_annihilator_sections_iff_forall_germ_smul.mpr fun x hx ↦
       Module.mem_annihilator.mp (h x (Submodule.germ_mem_stalkIdeal hs hx))
+
+/-- **Stalks of the annihilator.** On a topological space, the stalks of the annihilator of a sheaf
+of modules of finite type are the annihilators of its stalks. The inclusion `≤` holds for every
+sheaf of modules, by `SheafOfModules.le_annihilator_iff_forall_stalkIdeal_le`. -/
+theorem stalkIdeal_annihilator (M : SheafOfModules.{u} (ringCatSheaf R))
+    [hM : M.IsFiniteType] (x : X) :
+    (annihilator (R := R) M).stalkIdeal x =
+      Module.annihilator ↑(stalk R.obj x) ↑(stalk M.val.presheaf x) := by
+  refine le_antisymm (le_annihilator_iff_forall_stalkIdeal_le.mp le_rfl x) fun a ha ↦ ?_
+  obtain ⟨U, hxU, n, m, hm⟩ := (isFiniteType_iff_exists_span_germ_eq_top (M := M)).mp hM x
+  obtain ⟨V, hVU, hxV, s, rfl⟩ := exists_le_germ_eq R.obj a hxU
+  -- near `x`, the section `s` kills the generators `m i`
+  have key (y : X) (hy : y ∈ V) (i : Fin n) : TopCat.Presheaf.germ M.val.presheaf V y hy
+      (s • M.val.restrictₛₗ (homOfLE hVU).op (m i)) =
+        TopCat.Presheaf.germ R.obj V y hy s •
+          TopCat.Presheaf.germ M.val.presheaf U y (hVU hy) (m i) :=
+    (M.val.germ_smul (R := R.obj) y V hy s _).trans
+      (congrArg _ (germ_res_apply M.val.presheaf (homOfLE hVU) y hy (m i)))
+  obtain ⟨W, hWV, _, hxW, hW⟩ := exists_forall_germ_eq_family M.val.presheaf hxV hxV
+    (fun i ↦ s • M.val.restrictₛₗ (homOfLE hVU).op (m i)) 0 fun i ↦
+      (key x hxV i).trans ((Module.mem_annihilator.mp ha _).trans (map_zero _).symm)
+  refine Submodule.mem_stalkIdeal_iff.mpr ⟨W, hxW, R.obj.map (homOfLE hWV).op s,
+    mem_annihilator_sections_iff_forall_germ_smul.mpr fun y hy t ↦ ?_,
+    germ_res_apply R.obj (homOfLE hWV) x hxW s⟩
+  rw [germ_res_apply R.obj (homOfLE hWV) y hy s]
+  have ht : t ∈ Submodule.span ↑(stalk R.obj y) _ := (hm y (hVU (hWV hy))).ge trivial
+  induction ht using Submodule.span_induction with
+  | mem _ h =>
+    obtain ⟨i, rfl⟩ := h
+    exact (key y (hWV hy) i).symm.trans ((hW y hy i).trans (map_zero _))
+  | zero => exact smul_zero _
+  | add _ _ _ _ h h' => rw [smul_add, h, h', add_zero]
+  | smul a _ _ h => rw [smul_comm, h, smul_zero]
 
 /-- A section `s` of `R` over `U` kills the homology of a short complex `M₁ ⟶ M₂ ⟶ M₃` of sheaves of
 modules exactly when, at every point `x` of `U`, the germ of `s` carries the kernel of
