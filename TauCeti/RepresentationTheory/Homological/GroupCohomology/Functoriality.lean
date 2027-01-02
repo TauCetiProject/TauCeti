@@ -38,7 +38,8 @@ if `c` is a biproduct bicone of `A` and `B`, for instance the concrete product
 * `TauCeti.groupCohomology.mapCocycles₁_apply`: the value of a pulled-back `1`-cocycle.
 * `TauCeti.groupCohomology.mapCocycles₂_apply`: the value of a pulled-back `2`-cocycle.
 * `TauCeti.groupCohomology.cocycles₁CompEquiv`: a group isomorphism `G ≃* H` identifies the
-  `1`-cocycles of `H` with those of `G` with values in the restricted representation.
+  `1`-cocycles of `H` with those of `G` with values in the restricted representation;
+  `TauCeti.groupCohomology.H1CompEquiv` is the induced identification of `H¹`.
 * `TauCeti.groupCohomology.map_id_add`, `TauCeti.groupCohomology.map_id_sub`,
   `TauCeti.groupCohomology.map_id_sum`, `TauCeti.groupCohomology.map_id_nsmul` and
   `TauCeti.groupCohomology.map_id_smul`: the map induced on cohomology is `k`-linear in the
@@ -150,6 +151,24 @@ theorem cocycles₁CompEquiv_symm_apply {H : Type u} [Group H] {V : Type (max u 
     (c : cocycles₁ (Rep.of (ρ.comp (e : G →* H)))) (h : H) :
     (cocycles₁CompEquiv ρ e).symm c h = c (e.symm h) :=
   mapCocycles₁_apply (e.symm : H →* G) _ c h
+
+/-- **Transport of `H¹` along a group isomorphism**: the restriction along `e : G ≃* H` identifies
+`H¹(H, V)` with `H¹(G, V)`, where `G` acts on `V` through `e`. On representing cocycles it is
+`TauCeti.groupCohomology.cocycles₁CompEquiv`. -/
+noncomputable def H1CompEquiv {H : Type u} [Group H] {V : Type u} [AddCommGroup V] [Module k V]
+    (ρ : Representation k H V) (e : G ≃* H) :
+    H1 (Rep.of ρ) ≃ₗ[k] H1 (Rep.of (ρ.comp (e : G →* H))) :=
+  (mapIso e.symm (.refl k V) (fun h ↦ by ext; simp) 1).toLinearEquiv
+
+/-- The transport of the class of a one-cocycle is the class of its transport. -/
+@[simp]
+theorem H1CompEquiv_H1π {H : Type u} [Group H] {V : Type u} [AddCommGroup V] [Module k V]
+    (ρ : Representation k H V) (e : G ≃* H) (c : cocycles₁ (Rep.of ρ)) :
+    H1CompEquiv ρ e (H1π (Rep.of ρ) c) =
+      H1π (Rep.of (ρ.comp (e : G →* H))) (cocycles₁CompEquiv ρ e c) := by
+  refine (H1π_comp_map_apply _ _ c).trans (congrArg _ (cocycles₁_ext fun g ↦ ?_))
+  rw [mapCocycles₁_apply, cocycles₁CompEquiv_apply]
+  rfl
 
 /-- Inhomogeneous cochains form a `k`-linear functor of the representation. -/
 instance : (cochainsFunctor k G).Linear k where
