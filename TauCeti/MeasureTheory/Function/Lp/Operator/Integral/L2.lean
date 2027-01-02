@@ -41,7 +41,7 @@ The Hilbert–Schmidt norm of `T_K` is computed in
 * `TauCeti.integralOperatorL2`: the integral operator of a kernel in `L²(μ ⊗ ν)`, as a bounded
   bilinear map.
 * `TauCeti.coeFn_integralOperatorL2`: the operator computes `x ↦ ∫ y, K (x, y) * f y ∂ν` almost
-  everywhere.
+  everywhere. For the class of a function `K` this is `TauCeti.coeFn_integralOperatorL2_toLp`.
 * `TauCeti.integralOperatorL2_eq_iff`: `T_K f` is the unique `L²` class agreeing almost everywhere
   with `x ↦ ∫ y, K (x, y) * f y ∂ν`.
 * `TauCeti.inner_integralOperatorL2`: `⟪h, T_K f⟫ = ⟪h ⊗ star f, K⟫`.
@@ -275,6 +275,16 @@ def integralOperatorL2 : Lp 𝕜 2 (μ.prod ν) →L[𝕜] Lp 𝕜 2 ν →L[�
 theorem coeFn_integralOperatorL2 (K : Lp 𝕜 2 (μ.prod ν)) (f : Lp 𝕜 2 ν) :
     integralOperatorL2 μ ν K f =ᵐ[μ] fun x ↦ ∫ y, K (x, y) * f y ∂ν :=
   coeFn_kernelOperator K f
+
+/-- The integral formula for the class of a square-integrable function `K`: the operator is almost
+everywhere `x ↦ ∫ y, K (x, y) * f y ∂ν`. -/
+theorem coeFn_integralOperatorL2_toLp {K : α × β → 𝕜} (hK : MemLp K 2 (μ.prod ν))
+    (f : Lp 𝕜 2 ν) :
+    integralOperatorL2 μ ν (hK.toLp K) f =ᵐ[μ] fun x ↦ ∫ y, K (x, y) * f y ∂ν := by
+  filter_upwards [coeFn_integralOperatorL2 (hK.toLp K) f,
+    Measure.ae_ae_of_ae_prod hK.coeFn_toLp] with x hx hKx
+  rw [hx]
+  exact integral_congr_ae (hKx.mono fun y hy ↦ by simp only [hy])
 
 /-- The integral operator applied to `f` is the unique `L²` class that agrees almost everywhere
 with `x ↦ ∫ y, K (x, y) * f y ∂ν`. -/

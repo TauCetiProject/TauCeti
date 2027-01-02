@@ -77,7 +77,8 @@ invariance of a measure `ρ` on `H \ G` is
 * `Subgroup.stronglyMeasurable_coeFn_Lp_comp_mk`, `Subgroup.locallyIntegrable_coeFn_Lp_comp_mk`:
   the pullbacks of classes in `Lᵖ(H \ G)` are strongly measurable and locally integrable.
 * `Subgroup.exists_measurePreserving_quotient_mk`: every measure on `H \ G` that is finite on
-  compact sets is the image of an s-finite measure on `G`.
+  compact sets is the image of an s-finite measure on `G`. Every finite measure on `H \ G` is the
+  image of a finite one (`Subgroup.exists_isFiniteMeasure_measurePreserving_quotient_mk`).
 * `Subgroup.exists_eLpNorm_comp_mk_mul_le`: the pullbacks of functions on `H \ G` and their
   translates by elements of a compact set are bounded in `Lᵖ` over compact sets.
 * `Subgroup.exists_enorm_integral_smul_apply_mul_le`: right convolution with a continuous function
@@ -249,6 +250,16 @@ theorem exists_measurePreserving_quotient_mk (ρ : Measure (orbitRel.Quotient H 
   have hm := measurePreserving_quotient_mk_quotientMeasure ν (ν.orbitUnfold ρ)
   rw [quotientMeasure_orbitUnfold] at hm
   exact ⟨_, inferInstance, hm⟩
+
+omit [LocallyCompactSpace H] in
+/-- Every finite measure `ρ` on `H \ G`, for `H` a closed subgroup, is the image of a finite measure
+on `G`. -/
+theorem exists_isFiniteMeasure_measurePreserving_quotient_mk
+    (ρ : Measure (orbitRel.Quotient H G)) [IsFiniteMeasure ρ] :
+    ∃ m : Measure G, IsFiniteMeasure m ∧ MeasurePreserving (Quotient.mk (orbitRel H G)) m ρ := by
+  obtain ⟨m, _, hm⟩ := H.exists_measurePreserving_quotient_mk ρ
+  have : IsFiniteMeasure (m.map (Quotient.mk (orbitRel H G))) := hm.map_eq ▸ inferInstance
+  exact ⟨m, isFiniteMeasure_of_map hm.aemeasurable, hm⟩
 
 /-! ### Invariant measures on `H \ G` -/
 

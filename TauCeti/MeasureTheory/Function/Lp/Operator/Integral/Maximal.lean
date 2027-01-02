@@ -210,13 +210,8 @@ theorem maximalIntegralOperatorL2_apply_of_memLp
     maximalIntegralOperatorL2 μ ν K f = integralOperatorL2 μ ν (hK.toLp K) f := by
   apply Lp.ext
   filter_upwards [coeFn_maximalIntegralOperatorL2 f,
-    coeFn_integralOperatorL2 (hK.toLp K) (f : Lp 𝕜 2 ν),
-    Measure.ae_ae_of_ae_prod hK.coeFn_toLp] with x hx hy hrow
+    coeFn_integralOperatorL2_toLp hK (f : Lp 𝕜 2 ν)] with x hx hy
   rw [hx, hy, kernelIntegral_apply]
-  have hmul : (fun y ↦ (hK.toLp K) (x, y) * (f : Lp 𝕜 2 ν) y) =ᵐ[ν]
-      fun y ↦ K (x, y) * (f : Lp 𝕜 2 ν) y :=
-    hrow.mono fun y h ↦ congrArg (· * (f : Lp 𝕜 2 ν) y) h
-  exact integral_congr_ae hmul.symm
 
 /-- Changing the kernel on a product null set preserves the maximal domain and action.
 Only the second measure is required to be s-finite. -/

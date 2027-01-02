@@ -97,13 +97,9 @@ theorem isCompactOperator_integral_smul_rightTranslation [CompactSpace (orbitRel
     IsCompactOperator fun u : EquivariantL2 ω ρ ℂ ↦
       ∫ g, φ g • rightTranslation G ℂ ω ρ g u ∂μ := by
   obtain rfl | _ := eq_zero_or_neZero ρ
-  · have (u : EquivariantL2 ω (0 : Measure (orbitRel.Quotient H G)) ℂ) : u = 0 := by
-      induction u using induction_on with | h f hf => simp [hf.toEquivariantL2_eq_zero_iff]
-    exact ⟨{0}, isCompact_singleton, Filter.univ_mem' fun _ ↦ this _⟩
+  · exact ⟨{0}, isCompact_singleton, Filter.univ_mem' fun _ ↦ Subsingleton.elim _ _⟩
   have : IsFiniteMeasure ρ := ⟨isCompact_univ.measure_lt_top⟩
-  obtain ⟨m, _, hm⟩ := H.exists_measurePreserving_quotient_mk ρ
-  have : IsFiniteMeasure (m.map (Quotient.mk (orbitRel H G))) := hm.map_eq ▸ inferInstance
-  have : IsFiniteMeasure m := isFiniteMeasure_of_map hm.aemeasurable
+  obtain ⟨m, _, hm⟩ := H.exists_isFiniteMeasure_measurePreserving_quotient_mk ρ
   -- The functions in the image of `R(φ)` are bounded.
   obtain ⟨C, hC⟩ := H.exists_enorm_integral_smul_apply_mul_le (E := ℂ) μ ρ one_le_two hφ hc
     isCompact_univ
