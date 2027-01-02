@@ -6,25 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Harmonic.Defs
-public import TauCeti.RingTheory.Polynomial.ShiftedLegendre.SecondKindW
+public import TauCeti.RingTheory.Polynomial.ShiftedLegendre.SecondKindW.Basic
 import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.Polynomial.ShiftedLegendre.Derivative
-import TauCeti.RingTheory.Polynomial.ShiftedLegendre.Rodrigues
 
 /-!
 # The polynomial `Wₙ` in powers of `(1 - z)/2`, and its differential equation
 
 The polynomial `Wₙ` of degree `n` of the Legendre functions of the second kind,
 `Q_{n+1} = P_{n+1} Q₀ - Wₙ`, is defined in
-`TauCeti.RingTheory.Polynomial.ShiftedLegendre.SecondKindW` as a combination of Legendre
+`TauCeti.RingTheory.Polynomial.ShiftedLegendre.SecondKindW.Basic` as a combination of Legendre
 polynomials, the second form of DLMF 14.7.3. This file proves the first form of DLMF 14.7.3, the
 expansion at the singular point `z = 1`. With `u = (1 - z)/2` and the harmonic numbers `Hₛ`,
 
 `Wₙ(z) = ∑_{s=0}^{n} (H_{n+1} - Hₛ) cₛ uˢ`, where `P_{n+1}(z) = ∑ₛ cₛ uˢ`.
 
-As a polynomial in `u`, `Wₙ` is `TauCeti.shiftedLegendreW K n`. Both forms solve the inhomogeneous
+Over a field of characteristic zero, `Wₙ` in `u` is `TauCeti.shiftedLegendreW K n`. Both forms
+solve the inhomogeneous
 Legendre equation `u (1 - u) w'' + (1 - 2u) w' + (n + 1) (n + 2) w = -P*ₙ₊₁'`, with
 `P*ₙ₊₁` the shifted Legendre polynomial; a polynomial of degree at most `n` that solves the
 homogeneous equation vanishes.
@@ -55,8 +55,8 @@ open Polynomial Finset
 namespace TauCeti
 
 /-- The polynomial `∑_{s=0}^{n} (H_{n+1} - Hₛ) cₛ uˢ` in `u`, where `cₛ` are the coefficients of the
-shifted Legendre polynomial `P*ₙ₊₁` and `Hₛ` the harmonic numbers. Its value at `u = (1 - z)/2` is
-the polynomial `Wₙ(z)` of DLMF 14.7.3. -/
+shifted Legendre polynomial `P*ₙ₊₁` and `Hₛ` the harmonic numbers. Over a field of characteristic
+zero its value at `u = (1 - z)/2` is the polynomial `Wₙ(z)` of DLMF 14.7.3. -/
 def shiftedLegendreW (K : Type*) [DivisionRing K] (n : ℕ) : K[X] :=
   ∑ s ∈ range (n + 1),
     C (((harmonic (n + 1) - harmonic s : ℚ) : K) * (shiftedLegendre (n + 1)).coeff s) * X ^ s
@@ -69,7 +69,7 @@ theorem shiftedLegendreW_def [DivisionRing K] (n : ℕ) :
   (rfl)
 
 /-- The coefficients of `shiftedLegendreW K n`, also at the powers `s > n`. -/
-theorem coeff_shiftedLegendreW [DivisionRing K] (n s : ℕ) :
+@[simp] theorem coeff_shiftedLegendreW [DivisionRing K] (n s : ℕ) :
     (shiftedLegendreW K n).coeff s =
       ((harmonic (n + 1) - harmonic s : ℚ) : K) * (shiftedLegendre (n + 1)).coeff s := by
   rw [shiftedLegendreW_def, finsetSum_coeff]
@@ -79,6 +79,17 @@ theorem coeff_shiftedLegendreW [DivisionRing K] (n s : ℕ) :
   rcases (Nat.succ_le_iff.2 hs).eq_or_lt with rfl | h
   · simp
   · rw [coeff_eq_zero_of_natDegree_lt (by simpa using h), Int.cast_zero, mul_zero]
+
+/-- The constant member of the family is one. -/
+@[simp] theorem shiftedLegendreW_zero (K : Type*) [DivisionRing K] : shiftedLegendreW K 0 = 1 := by
+  simp [shiftedLegendreW_def, coeff_shiftedLegendre]
+
+/-- The expansion in powers of `u` stops at degree `n`. -/
+theorem natDegree_shiftedLegendreW_le [DivisionRing K] (n : ℕ) :
+    (shiftedLegendreW K n).natDegree ≤ n := by
+  rw [shiftedLegendreW_def]
+  exact natDegree_sum_le_of_forall_le _ _ fun j hj ↦
+    (natDegree_C_mul_X_pow_le _ _).trans (Nat.lt_succ_iff.1 (mem_range.1 hj))
 
 variable [Field K] [CharZero K]
 
@@ -120,17 +131,7 @@ private theorem equation_term (n j : ℕ) :
         (shiftedLegendre j).map (Int.castRingHom K) := by
   rcases lt_or_ge n j with hjn | hjn
   · simp [Nat.sub_eq_zero_of_le hjn]
-  have hj : X * (1 - X) * derivative (derivative ((shiftedLegendre j).map
-      (Int.castRingHom K))) + (1 - 2 * X) * derivative ((shiftedLegendre j).map
-        (Int.castRingHom K)) = -(C ((j : K) * (j + 1)) * (shiftedLegendre j).map
-          (Int.castRingHom K)) := by
-    have := congrArg (Polynomial.map (Int.castRingHom K))
-      (X_mul_one_sub_X_mul_derivative_derivative_shiftedLegendre j)
-    simp only [Polynomial.map_add, Polynomial.map_mul, Polynomial.map_sub, Polynomial.map_one,
-      Polynomial.map_ofNat, map_X, ← derivative_map, Polynomial.map_zero, map_mul, map_add,
-      map_natCast, map_one, Polynomial.map_natCast] at this
-    simp only [map_mul, map_add, map_natCast, map_one]
-    linear_combination this
+  have hj := X_mul_one_sub_X_mul_derivative_derivative_map_shiftedLegendre K j
   have h₁ : (n : K) + 1 - j ≠ 0 :=
     sub_ne_zero.2 (by exact_mod_cast (Nat.lt_succ_of_le hjn).ne')
   have h₂ : (n : K) + j + 2 ≠ 0 := by exact_mod_cast (n + j + 1).succ_ne_zero
@@ -145,27 +146,6 @@ private theorem equation_term (n j : ℕ) :
   simp only [map_mul, map_sub, map_add, map_natCast, map_one, map_ofNat] at hj ⊢
   linear_combination C a * hj
 
-/-- A polynomial of degree at most `n` solving Legendre's equation of degree `n + 1` vanishes. -/
-private theorem eq_zero_of_equation {n : ℕ} {p : K[X]} (hp : p.natDegree ≤ n)
-    (hode : X * (1 - X) * derivative (derivative p) + (1 - 2 * X) * derivative p +
-      C (((n : K) + 1) * (n + 2)) * p = 0) : p = 0 := by
-  have hstep (s : ℕ) (hs : s ≤ n) (h : p.coeff (s + 1) = 0) : p.coeff s = 0 := by
-    have hk := congrArg (fun q : K[X] ↦ q.coeff s) hode
-    simp only [coeff_X_mul_one_sub_X_mul_derivative_derivative_add, h, mul_zero, zero_add,
-      coeff_zero] at hk
-    refine (mul_eq_zero.1 hk).resolve_left ?_
-    have e : ((n : K) + 1) * (n + 2) - s * (s + 1) = (n + 1 - s) * (n + s + 2) := by ring
-    rw [e]
-    refine mul_ne_zero (sub_ne_zero.2 ?_) (by exact_mod_cast (n + s + 1).succ_ne_zero)
-    exact_mod_cast (Nat.lt_succ_of_le hs).ne'
-  ext s
-  rw [coeff_zero]
-  rcases le_or_gt s (n + 1) with hs | hs
-  · induction hs using Nat.decreasingInduction with
-    | self => exact coeff_eq_zero_of_natDegree_lt (Nat.lt_succ_of_le hp)
-    | of_succ s hs ih => exact hstep s (Nat.lt_succ_iff.1 hs) ih
-  · exact coeff_eq_zero_of_natDegree_lt (hp.trans_lt (n.lt_succ_self.trans hs))
-
 omit [CharZero K] in
 private theorem natDegree_shiftedLegendreWSum_le (n : ℕ) :
     (shiftedLegendreWSum K n).natDegree ≤ n :=
@@ -177,12 +157,8 @@ private theorem natDegree_shiftedLegendreWSum_le (n : ℕ) :
 theorem legendreW_eq_eval_shiftedLegendreW (n : ℕ) (z : K) :
     legendreW n z = (shiftedLegendreW K n).eval ((1 - z) / 2) := by
   have hW : shiftedLegendreWSum K n = shiftedLegendreW K n := by
-    have hdeg : (shiftedLegendreW K n).natDegree ≤ n := by
-      rw [shiftedLegendreW_def]
-      exact natDegree_sum_le_of_forall_le _ _ fun j hj ↦
-        (natDegree_C_mul_X_pow_le _ _).trans (Nat.lt_succ_iff.1 (mem_range.1 hj))
     have hsub := (natDegree_sub_le (shiftedLegendreWSum K n) (shiftedLegendreW K n)).trans
-      (max_le (natDegree_shiftedLegendreWSum_le n) hdeg)
+      (max_le (natDegree_shiftedLegendreWSum_le n) (natDegree_shiftedLegendreW_le n))
     have hode : X * (1 - X) * derivative (derivative (shiftedLegendreWSum K n)) +
         (1 - 2 * X) * derivative (shiftedLegendreWSum K n) +
         C (((n : K) + 1) * (n + 2)) * shiftedLegendreWSum K n =
@@ -193,7 +169,7 @@ theorem legendreW_eq_eval_shiftedLegendreW (n : ℕ) (z : K) :
       refine sum_congr rfl fun j _ ↦ (equation_term n j).trans ?_
       rw [Polynomial.map_mul, map_C]
       simp
-    refine sub_eq_zero.1 (eq_zero_of_equation hsub ?_)
+    refine sub_eq_zero.1 (eq_zero_of_natDegree_le_of_legendreEquation hsub ?_)
     simp only [derivative_sub]
     linear_combination hode -
       X_mul_one_sub_X_mul_derivative_derivative_shiftedLegendreW (K := K) n

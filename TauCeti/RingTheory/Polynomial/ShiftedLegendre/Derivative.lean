@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.GaussPolynomial
 import TauCeti.RingTheory.Polynomial.ShiftedLegendre.Rodrigues
 
 /-!
@@ -22,7 +23,7 @@ combination of the polynomials themselves.
 * `TauCeti.add_one_sq_mul_coeff_shiftedLegendre_add_one`,
   `TauCeti.sub_mul_coeff_shiftedLegendre_add_one`: the relations between coefficients that are
   adjacent in the power and in the degree.
-* `TauCeti.coeff_X_mul_one_sub_X_mul_derivative_derivative_add`: the coefficients of
+* `Polynomial.coeff_X_mul_one_sub_X_mul_derivative_derivative_add`: the coefficients of
   `X (1 - X) p'' + (1 - 2X) p' + c p` for any polynomial `p`.
 * `TauCeti.X_mul_one_sub_X_mul_derivative_derivative_shiftedLegendre`: Legendre's equation
   `X (1 - X) P*ₙ'' + (1 - 2X) P*ₙ' + n (n + 1) P*ₙ = 0`.
@@ -78,19 +79,15 @@ theorem sub_mul_coeff_shiftedLegendre_add_one (n k : ℕ) :
   linear_combination (-1) ^ k * (n + k + 1).choose (n + 1) * h₁ - (-1) ^ k * n.choose k * h₂
 
 /-- The coefficients of `X (1 - X) p'' + (1 - 2X) p' + c p`. -/
-theorem coeff_X_mul_one_sub_X_mul_derivative_derivative_add {R : Type*} [CommRing R] (p : R[X])
+theorem _root_.Polynomial.coeff_X_mul_one_sub_X_mul_derivative_derivative_add {R : Type*}
+    [CommRing R] (p : R[X])
     (c : R) (k : ℕ) :
     (X * (1 - X) * derivative (derivative p) + (1 - 2 * X) * derivative p + C c * p).coeff k =
       (k + 1) ^ 2 * p.coeff (k + 1) + (c - k * (k + 1)) * p.coeff k := by
-  have e : X * (1 - X) * derivative (derivative p) + (1 - 2 * X) * derivative p + C c * p =
-      X * derivative (derivative p) - X * (X * derivative (derivative p)) + derivative p -
-        C 2 * (X * derivative p) + C c * p := by
-    rw [map_ofNat]
-    ring
-  rw [e]
-  rcases k with _ | _ | k <;>
-    simp only [coeff_add, coeff_sub, coeff_C_mul, coeff_X_mul, mul_coeff_zero, coeff_X_zero,
-      coeff_C_zero, coeff_derivative] <;> push_cast <;> ring
+  have h := coeff_gaussEquation (0 : R) 1 1 p k
+  rw [zero_add, one_add_one_eq_two, map_ofNat, map_one, zero_mul, C_0, zero_mul, sub_zero] at h
+  rw [coeff_add, h, coeff_C_mul]
+  ring
 
 /-- **Legendre's equation** for the shifted Legendre polynomials:
 `X (1 - X) P*ₙ'' + (1 - 2X) P*ₙ' + n (n + 1) P*ₙ = 0`. -/
@@ -101,6 +98,31 @@ theorem X_mul_one_sub_X_mul_derivative_derivative_shiftedLegendre (n : ℕ) :
   ext k
   rw [coeff_X_mul_one_sub_X_mul_derivative_derivative_add, coeff_zero]
   linear_combination add_one_sq_mul_coeff_shiftedLegendre_add_one n k
+
+/-- Legendre's equation after mapping the coefficients to any ring. -/
+theorem X_mul_one_sub_X_mul_derivative_derivative_map_shiftedLegendre (R : Type*) [Ring R] (n : ℕ) :
+    X * (1 - X) * derivative (derivative ((shiftedLegendre n).map (Int.castRingHom R))) +
+      (1 - 2 * X) * derivative ((shiftedLegendre n).map (Int.castRingHom R)) +
+        C ((n : R) * (n + 1)) * (shiftedLegendre n).map (Int.castRingHom R) = 0 := by
+  simpa [derivative_map] using congrArg (Polynomial.map (Int.castRingHom R))
+    (X_mul_one_sub_X_mul_derivative_derivative_shiftedLegendre n)
+
+/-- A polynomial of degree at most `n` solving Legendre's equation of degree `n + 1` vanishes. -/
+theorem _root_.Polynomial.eq_zero_of_natDegree_le_of_legendreEquation {R : Type*}
+    [CommRing R] [CharZero R] [NoZeroDivisors R] {n : ℕ} {p : R[X]} (hp : p.natDegree ≤ n)
+    (hode : X * (1 - X) * derivative (derivative p) + (1 - 2 * X) * derivative p +
+      C (((n : R) + 1) * (n + 2)) * p = 0) : p = 0 := by
+  by_contra h
+  let k := p.natDegree
+  have hk := congrArg (fun q : R[X] ↦ q.coeff k) hode
+  have h₁ : (n : R) + 1 - k ≠ 0 := sub_ne_zero.mpr (by exact_mod_cast (Nat.lt_succ_of_le hp).ne')
+  have h₂ : (n : R) + k + 2 ≠ 0 := by exact_mod_cast (n + k + 1).succ_ne_zero
+  have he : ((n : R) + 1) * (n + 2) - k * (k + 1) = (n + 1 - k) * (n + k + 2) := by ring
+  simp only [coeff_X_mul_one_sub_X_mul_derivative_derivative_add,
+    coeff_eq_zero_of_natDegree_lt (show p.natDegree < k + 1 from Nat.lt_succ_self k),
+    mul_zero, zero_add,
+    coeff_zero, he] at hk
+  exact mul_ne_zero (mul_ne_zero h₁ h₂) (leadingCoeff_ne_zero.mpr h) hk
 
 /-- `P*ₙ₊₂' = P*ₙ' - 2 (2n + 3) P*ₙ₊₁`; for the Legendre polynomials,
 `Pₙ₊₂' - Pₙ' = (2n + 3) Pₙ₊₁`. -/

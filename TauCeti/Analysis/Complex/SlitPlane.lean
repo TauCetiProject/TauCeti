@@ -1041,6 +1041,12 @@ theorem one_sub_sq_mem_slitPlane_iff {z : ℂ} :
     neg_ne_zero, sub_pos, ← neg_lt_iff_pos_add']
   tauto
 
+/-- The real points of the doubly cut plane form the open interval `(-1, 1)`. -/
+theorem one_sub_and_add_ofReal_mem_slitPlane_iff {x : ℝ} :
+    1 - (x : ℂ) ∈ slitPlane ∧ 1 + (x : ℂ) ∈ slitPlane ↔ -1 < x ∧ x < 1 := by
+  rw [← ofReal_one, ← ofReal_sub, ← ofReal_add, ofReal_mem_slitPlane, ofReal_mem_slitPlane]
+  constructor <;> rintro ⟨h, h'⟩ <;> constructor <;> linarith
+
 /-- The Möbius map `z ↦ (1 + z) / (1 - z)` takes a value in the slit plane exactly on the doubly
 cut plane `ℂ \ ((-∞, -1] ∪ [1, ∞))`. -/
 theorem one_add_div_one_sub_mem_slitPlane_iff {z : ℂ} :

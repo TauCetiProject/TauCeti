@@ -24,6 +24,7 @@ derivatives along the real parameter `t : ℝ` of the shifted principal complex 
 
 ## Main results
 
+* `Complex.hasDerivAt_log_sub_log`: a primitive of `1/(1 - z²)` on the doubly cut plane.
 * `Complex.hasDerivAt_log_div_const`: the derivative of `w ↦ log (w / c)` is `z⁻¹` on the
   resulting slit domain.
 * `Complex.contDiffAt_log_add_log_div`: the branch `t ↦ log z₀ + log (t / z₀)` of the logarithm
@@ -44,6 +45,21 @@ open Filter Topology
 open scoped ContDiff Nat
 
 namespace Complex
+
+/-- On the doubly cut plane `½ (log (1 + z) - log (1 - z))` is a primitive of `1/(1 - z²)`. -/
+theorem hasDerivAt_log_sub_log {z : ℂ} (hz : 1 - z ∈ slitPlane ∧ 1 + z ∈ slitPlane) :
+    HasDerivAt (fun w ↦ (log (1 + w) - log (1 - w)) / 2) (1 / (1 - z ^ 2)) z := by
+  have h := ((((hasDerivAt_id z).const_add 1).clog hz.2).sub
+    (((hasDerivAt_id z).const_sub 1).clog hz.1)).div_const 2
+  have h₁ := slitPlane_ne_zero hz.1
+  have h₂ := slitPlane_ne_zero hz.2
+  have h₃ : 1 - z ^ 2 ≠ 0 := by
+    rw [show 1 - z ^ 2 = (1 - z) * (1 + z) by ring]
+    exact mul_ne_zero h₁ h₂
+  refine h.congr_deriv ?_
+  simp only [id]
+  field_simp
+  ring
 
 /-- The derivative of the logarithm of `z / c` is `z⁻¹` on the resulting slit domain. -/
 theorem hasDerivAt_log_div_const (z : ℂ) {c : ℂ} (hz : z / c ∈ slitPlane) :

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Basic
-public import TauCeti.RingTheory.Polynomial.ShiftedLegendre.SecondKindW
+public import TauCeti.RingTheory.Polynomial.ShiftedLegendre.SecondKindW.Basic
 public import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 import Mathlib.RingTheory.PowerSeries.Derivative
 import Mathlib.Tactic.LinearCombination

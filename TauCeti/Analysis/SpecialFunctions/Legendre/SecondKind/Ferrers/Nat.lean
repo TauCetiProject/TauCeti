@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
-public import TauCeti.Analysis.SpecialFunctions.Legendre.SecondKind.Ferrers
-public import TauCeti.RingTheory.Polynomial.ShiftedLegendre.SecondKindWEquation
-import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+public import TauCeti.Analysis.SpecialFunctions.Legendre.SecondKind.Ferrers.Basic
+public import TauCeti.RingTheory.Polynomial.ShiftedLegendre.SecondKindW.Equation
+import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Deriv
 import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
 import TauCeti.Analysis.SpecialFunctions.Legendre.Derivative
@@ -36,7 +37,7 @@ the Gamma function.
 
 ## Main results
 
-* `Complex.ferrersQ_zero_order_zero`: `Q₀`.
+* `Complex.ferrersQ_zero_zero`: `Q₀`.
 * `Complex.ferrersQ_nat_add_one`: `Qₙ₊₁(z) = Pₙ₊₁(z) Q₀(z) - Wₙ(z)` on the doubly cut plane.
 * `Complex.ferrersQ_nat`: DLMF 14.7.2 for `-1 < x < 1`, with the polynomial expanded at `x = 1` and
   coefficients in terms of the digamma function (the first form of 14.7.3).
@@ -55,21 +56,6 @@ open scoped Nat
 namespace Complex
 
 /-! ### Solutions built from polynomials -/
-
-/-- On the doubly cut plane `½ (log (1 + z) - log (1 - z))` is a primitive of `1/(1 - z²)`. -/
-private theorem hasDerivAt_log_sub_log {z : ℂ} (hz : 1 - z ∈ slitPlane ∧ 1 + z ∈ slitPlane) :
-    HasDerivAt (fun w ↦ (log (1 + w) - log (1 - w)) / 2) (1 / (1 - z ^ 2)) z := by
-  have h := ((((hasDerivAt_id z).const_add 1).clog hz.2).sub
-    (((hasDerivAt_id z).const_sub 1).clog hz.1)).div_const 2
-  have h₁ := slitPlane_ne_zero hz.1
-  have h₂ := slitPlane_ne_zero hz.2
-  have h₃ : 1 - z ^ 2 ≠ 0 := by
-    rw [show 1 - z ^ 2 = (1 - z) * (1 + z) by ring]
-    exact mul_ne_zero h₁ h₂
-  refine h.congr_deriv ?_
-  simp only [id]
-  field_simp
-  ring
 
 /-- `p((1 - z)/2) · ½ log((1 + z)/(1 - z)) - q((1 - z)/2)`, in the form that is holomorphic on the
 doubly cut plane. -/
@@ -161,47 +147,29 @@ private theorem eq_ferrersQ_of_legendreEquation {n : ℕ} {w : ℂ → ℂ}
   rw [hd, deriv_ferrersQ_zero, ← deriv_ferrersW₂_zero] at h₁
   rw [h z hz, ferrersQ_def, mul_right_cancel₀ hW₁ h₀, mul_right_cancel₀ hW₂ h₁]
 
-/-- `(n + 1) Qₙ₊₁(0) = -Qₙ'(0)`. -/
-private theorem add_one_mul_ferrersQ_nat_add_one_zero (n : ℕ) :
-    ((n : ℂ) + 1) * ferrersQ (n + 1 : ℕ) 0 0 = -deriv (ferrersQ n 0) 0 := by
-  rw [Nat.cast_add_one]
-  have hν : (n : ℂ) + 1 ≠ 0 := Nat.cast_add_one_ne_zero n
-  generalize (n : ℂ) = ν at hν ⊢
-  have hs : sin ((ν + 1 + 0) * Real.pi / 2) = cos ((ν + 0) * Real.pi / 2) := by
-    rw [← sin_add_pi_div_two]
-    ring_nf
-  have h₁ : Gamma ((ν + 1) / 2 + 0 / 2 + 1 / 2) = Gamma (ν / 2 + 0 / 2 + 1) := by ring_nf
-  have h₂ : Gamma ((ν + 1) / 2 - 0 / 2 + 1) =
-      (ν / 2 - 0 / 2 + 1 / 2) * Gamma (ν / 2 - 0 / 2 + 1 / 2) := by
-    rw [← Gamma_add_one]
-    · ring_nf
-    · rw [show ν / 2 - 0 / 2 + 1 / 2 = (ν + 1) / 2 by ring]
-      exact div_ne_zero hν two_ne_zero
-  rw [ferrersQ_zero, deriv_ferrersQ_zero, hs, h₁, h₂,
-    show (3 / 2 : ℂ) = 1 / 2 + 1 by norm_num, Gamma_add_one (1 / 2) (by norm_num), mul_inv, mul_inv,
-    show ν / 2 - 0 / 2 + 1 / 2 = (ν + 1) / 2 by ring]
-  field_simp
+private theorem ferrersQ_order_zero_at_zero (ν : ℂ) :
+    ferrersQ ν 0 0 = -(Real.pi / 2 : ℂ) * sin (ν * Real.pi / 2) *
+      (Gamma ((ν + 1) / 2) * (Gamma (ν / 2 + 1))⁻¹ * (Gamma (1 / 2))⁻¹) := by
+  simp [ferrersQ_zero, add_div]
 
-/-- `Qₙ₊₁'(0) = (n + 1) Qₙ(0)`. -/
-private theorem deriv_ferrersQ_nat_add_one_zero (n : ℕ) :
-    deriv (ferrersQ (n + 1 : ℕ) 0) 0 = ((n : ℂ) + 1) * ferrersQ n 0 0 := by
-  rw [Nat.cast_add_one]
-  have hν : (n : ℂ) + 1 ≠ 0 := Nat.cast_add_one_ne_zero n
-  generalize (n : ℂ) = ν at hν ⊢
-  have hs : cos ((ν + 1 + 0) * Real.pi / 2) = -sin ((ν + 0) * Real.pi / 2) := by
-    rw [← cos_add_pi_div_two]
-    ring_nf
-  have h₁ : Gamma ((ν + 1) / 2 - 0 / 2 + 1 / 2) = Gamma (ν / 2 - 0 / 2 + 1) := by ring_nf
-  have h₂ : Gamma ((ν + 1) / 2 + 0 / 2 + 1) =
-      (ν / 2 + 0 / 2 + 1 / 2) * Gamma (ν / 2 + 0 / 2 + 1 / 2) := by
-    rw [← Gamma_add_one]
-    · ring_nf
-    · rw [show ν / 2 + 0 / 2 + 1 / 2 = (ν + 1) / 2 by ring]
-      exact div_ne_zero hν two_ne_zero
-  rw [ferrersQ_zero, deriv_ferrersQ_zero, hs, h₁, h₂,
-    show (3 / 2 : ℂ) = 1 / 2 + 1 by norm_num, Gamma_add_one (1 / 2) (by norm_num), mul_inv,
-    show ν / 2 + 0 / 2 + 1 / 2 = (ν + 1) / 2 by ring]
-  field_simp
+private theorem deriv_ferrersQ_order_zero_at_zero (ν : ℂ) :
+    deriv (ferrersQ ν 0) 0 = (Real.pi / 2 : ℂ) * cos (ν * Real.pi / 2) *
+      (Gamma (ν / 2 + 1) * (Gamma ((ν + 1) / 2))⁻¹ * ((1 / 2) * Gamma (1 / 2))⁻¹) := by
+  rw [deriv_ferrersQ_zero, show (3 / 2 : ℂ) = 1 / 2 + 1 by norm_num,
+    Gamma_add_one (1 / 2) (by norm_num)]
+  simp [add_div]
+
+/-- The two initial values at degree `n + 1` in terms of those at degree `n`. -/
+private theorem ferrersQ_nat_add_one_initial_values (n : ℕ) :
+    ((n : ℂ) + 1) * ferrersQ (n + 1 : ℕ) 0 0 = -deriv (ferrersQ n 0) 0 ∧
+      deriv (ferrersQ (n + 1 : ℕ) 0) 0 = ((n : ℂ) + 1) * ferrersQ n 0 0 := by
+  have hn : (n : ℂ) + 1 ≠ 0 := Nat.cast_add_one_ne_zero n
+  have hΓ := Gamma_add_one _ (div_ne_zero hn (two_ne_zero : (2 : ℂ) ≠ 0))
+  simp only [Nat.cast_add_one, ferrersQ_order_zero_at_zero, deriv_ferrersQ_order_zero_at_zero,
+    show ((n : ℂ) + 1) * Real.pi / 2 = n * Real.pi / 2 + Real.pi / 2 by ring,
+    sin_add_pi_div_two, cos_add_pi_div_two,
+    show ((n : ℂ) + 1 + 1) / 2 = n / 2 + 1 by ring, hΓ, mul_inv]
+  constructor <;> field_simp
 
 /-! ### Integer degree -/
 
@@ -219,14 +187,6 @@ private theorem shiftedW_equation (n : ℕ) :
   · have h := TauCeti.X_mul_one_sub_X_mul_derivative_derivative_shiftedLegendreW (K := ℂ) n
     rw [show ((n + 1 : ℕ) : ℂ) * ((n + 1 : ℕ) + 1) = (n + 1) * (n + 2) by push_cast; ring]
     exact h
-
-private theorem legP_equation (n : ℕ) :
-    X * (1 - X) * derivative (derivative ((shiftedLegendre n).map (Int.castRingHom ℂ))) +
-      (1 - 2 * X) * derivative ((shiftedLegendre n).map (Int.castRingHom ℂ)) +
-        C ((n : ℂ) * (n + 1)) * (shiftedLegendre n).map (Int.castRingHom ℂ) = 0 := by
-  have h := congrArg (Polynomial.map (Int.castRingHom ℂ))
-    (TauCeti.X_mul_one_sub_X_mul_derivative_derivative_shiftedLegendre n)
-  simpa [derivative_map] using h
 
 /-- Bonnet's recurrence for the elementary functions `Pₙ(z) ½ log((1 + z)/(1 - z)) - Wₙ₋₁(z)`. -/
 private theorem logSolution_add_two (n : ℕ) (z : ℂ) :
@@ -263,8 +223,7 @@ private theorem logSolution_initial_values (n : ℕ) :
       norm_num
     have hπ₀ : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
     have hΓ : Gamma (1 / 2 : ℂ) ≠ 0 := left_ne_zero_of_mul (hπ ▸ hπ₀)
-    rw [deriv_ferrersQ_zero, show (3 / 2 : ℂ) = 1 / 2 + 1 by norm_num,
-      Gamma_add_one (1 / 2) (by norm_num), ← hπ]
+    rw [deriv_ferrersQ_order_zero_at_zero, ← hπ]
     simp
     field_simp
   induction n using Nat.twoStepInduction with
@@ -273,14 +232,13 @@ private theorem logSolution_initial_values (n : ℕ) :
     rw [(hasDerivAt_logSolution _ _ h0).deriv, hQ₀']
     simp [shiftedW, shiftedLegendre_zero]
   | one =>
-    have h₁ := add_one_mul_ferrersQ_nat_add_one_zero 0
-    have h₁' := deriv_ferrersQ_nat_add_one_zero 0
+    obtain ⟨h₁, h₁'⟩ := ferrersQ_nat_add_one_initial_values 0
     rw [hQ₀'] at h₁
     rw [hQ₀] at h₁'
     constructor
-    · simpa [logSolution, shiftedW, TauCeti.shiftedLegendreW_def] using h₁.symm
+    · simpa [logSolution, shiftedW] using h₁.symm
     · rw [(hasDerivAt_logSolution _ _ h0).deriv, h₁']
-      simp [shiftedW, TauCeti.shiftedLegendreW_def]
+      simp [shiftedW]
   | more n ih₀ ih₁ =>
     have hn : (n : ℂ) + 2 ≠ 0 := by exact_mod_cast (n + 1).succ_ne_zero
     have hd (n : ℕ) := (hasDerivAt_logSolution ((shiftedLegendre n).map (Int.castRingHom ℂ))
@@ -290,10 +248,8 @@ private theorem logSolution_initial_values (n : ℕ) :
         ((hd n).const_mul ((n : ℂ) + 1))).congr_of_eventuallyEq
           (.of_forall fun z ↦ logSolution_add_two n z))
     have hval := logSolution_add_two n 0
-    have h₁ := add_one_mul_ferrersQ_nat_add_one_zero n
-    have h₂ := add_one_mul_ferrersQ_nat_add_one_zero (n + 1)
-    have h₁' := deriv_ferrersQ_nat_add_one_zero n
-    have h₂' := deriv_ferrersQ_nat_add_one_zero (n + 1)
+    obtain ⟨h₁, h₁'⟩ := ferrersQ_nat_add_one_initial_values n
+    obtain ⟨h₂, h₂'⟩ := ferrersQ_nat_add_one_initial_values (n + 1)
     push_cast at h₁ h₂ h₁' h₂' ih₀ ih₁ ⊢
     rw [show (n : ℂ) + 1 + 1 = n + 2 by ring] at h₂ h₂'
     rw [ih₀.1, ih₁.1] at hval
@@ -308,11 +264,13 @@ private theorem ferrersQ_natCast_eq_logSolution (n : ℕ) {z : ℂ}
       logSolution ((shiftedLegendre n).map (Int.castRingHom ℂ)) (shiftedW n) z :=
   (eq_ferrersQ_of_legendreEquation
     (fun _ hw ↦ (hasDerivAt_logSolution _ _ hw).differentiableAt.differentiableWithinAt)
-    (fun _ hw ↦ logSolution_legendreEquation (legP_equation n) (shiftedW_equation n) hw)
+    (fun _ hw ↦ logSolution_legendreEquation
+      (TauCeti.X_mul_one_sub_X_mul_derivative_derivative_map_shiftedLegendre ℂ n)
+      (shiftedW_equation n) hw)
     (logSolution_initial_values n).1 (logSolution_initial_values n).2 hz).symm
 
 /-- `Q₀(z) = ½ (log(1 + z) - log(1 - z))` on the doubly cut plane `ℂ \ ((-∞, -1] ∪ [1, ∞))`. -/
-theorem ferrersQ_zero_order_zero {z : ℂ} (hz₁ : 1 - z ∈ slitPlane) (hz₂ : 1 + z ∈ slitPlane) :
+theorem ferrersQ_zero_zero {z : ℂ} (hz₁ : 1 - z ∈ slitPlane) (hz₂ : 1 + z ∈ slitPlane) :
     ferrersQ 0 0 z = (log (1 + z) - log (1 - z)) / 2 := by
   have h := ferrersQ_natCast_eq_logSolution 0 ⟨hz₁, hz₂⟩
   simpa [logSolution, shiftedW, shiftedLegendre_zero] using h
@@ -325,7 +283,7 @@ theorem ferrersQ_nat_add_one (n : ℕ) {z : ℂ} (hz₁ : 1 - z ∈ slitPlane)
     ferrersQ (n + 1 : ℕ) 0 z =
       ((shiftedLegendre (n + 1)).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) * ferrersQ 0 0 z -
         TauCeti.legendreW n z := by
-  rw [ferrersQ_natCast_eq_logSolution _ ⟨hz₁, hz₂⟩, ferrersQ_zero_order_zero hz₁ hz₂,
+  rw [ferrersQ_natCast_eq_logSolution _ ⟨hz₁, hz₂⟩, ferrersQ_zero_zero hz₁ hz₂,
     TauCeti.legendreW_eq_eval_shiftedLegendreW, logSolution, shiftedW]
 
 /-- **Bonnet's recurrence** for the Ferrers functions of the second kind of integer degree (DLMF
@@ -352,10 +310,7 @@ theorem ferrersQ_nat (n : ℕ) {x : ℝ} (hx₀ : -1 < x) (hx₁ : x < 1) :
           (2 ^ s * (n - s)! * (s ! : ℂ) ^ 2) * ((x : ℂ) - 1) ^ s := by
   have h₁ : (0 : ℝ) < 1 - x := by linarith
   have h₂ : (0 : ℝ) < 1 + x := by linarith
-  have hz : 1 - (x : ℂ) ∈ slitPlane ∧ 1 + (x : ℂ) ∈ slitPlane := by
-    constructor
-    · exact_mod_cast ofReal_mem_slitPlane.2 h₁
-    · exact_mod_cast ofReal_mem_slitPlane.2 h₂
+  have hz := one_sub_and_add_ofReal_mem_slitPlane_iff.mpr ⟨hx₀, hx₁⟩
   have hlog : log (1 + (x : ℂ)) - log (1 - x) = Real.log ((1 + x) / (1 - x)) := by
     rw [Real.log_div h₂.ne' h₁.ne', ofReal_sub, ofReal_log h₂.le, ofReal_log h₁.le]
     push_cast

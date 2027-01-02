@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 public import TauCeti.Analysis.SpecialFunctions.Legendre.SecondKind.Basic
-public import TauCeti.RingTheory.Polynomial.ShiftedLegendre.SecondKindW
+public import TauCeti.RingTheory.Polynomial.ShiftedLegendre.SecondKindW.Basic
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
 import TauCeti.Analysis.SpecialFunctions.Legendre.GeneratingFunction
 import TauCeti.Analysis.SpecialFunctions.Legendre.SecondKind.Nat
@@ -20,7 +20,7 @@ For `n : ℕ` the Legendre function of the second kind `Qₙ` on `(1, ∞)` (`Co
 Heine's integral) satisfies `Q_{n+1}(x) = P_{n+1}(x) Q₀(x) - Wₙ(x)`, where
 `Q₀(x) = ½ log((x + 1)/(x - 1))` and `Wₙ` is the polynomial of degree `n` of DLMF 14.7.3
 (`TauCeti.legendreW`, defined over any field in
-`TauCeti.RingTheory.Polynomial.ShiftedLegendre.SecondKindW`).
+`TauCeti.RingTheory.Polynomial.ShiftedLegendre.SecondKindW.Basic`).
 This is the analogue on `(1, ∞)` of DLMF 14.7.2 for the Ferrers function.
 
 The proof: `Wₙ` satisfies Bonnet's recurrence `(n + 3) W_{n+2} = (2n + 5) x W_{n+1} - (n + 2) Wₙ`
