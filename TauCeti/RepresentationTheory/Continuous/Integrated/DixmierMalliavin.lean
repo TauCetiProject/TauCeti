@@ -11,14 +11,13 @@ public import TauCeti.Geometry.Lie.Interior
 public import TauCeti.Geometry.Lie.TestFunction.Basic
 public import TauCeti.MeasureTheory.Integral.LocallyConvex.CompactSupport
 public import TauCeti.RepresentationTheory.Continuous.Integrated.Garding
-import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.Analysis.LocallyConvex.Polynormable
 import TauCeti.Geometry.Lie.Basic
-import TauCeti.Geometry.Lie.CurveProduct
-import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
+import TauCeti.Geometry.Lie.Exponential.Product.Coordinates
 import TauCeti.Geometry.Lie.TestFunction.LocalDiffeomorph
+import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Topology.Complete
-import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Topology.SmoothOrbit
+import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Topology.Slope
 import TauCeti.RepresentationTheory.Continuous.OneParameter.Factorization
 import TauCeti.RepresentationTheory.Continuous.OneParameter.StrongContinuity
 import TauCeti.Topology.Algebra.Group.Baire
@@ -93,14 +92,6 @@ private def curveVectors {n : ℕ} (π : ContRepresentation ℂ G V) (c : Fin n 
   {v | ∃ (φ : (Fin n → ℝ) → ℂ) (w : V), ContDiff ℝ ∞ φ ∧ tsupport φ ⊆ Icc 0 (fun _ ↦ ε) ∧
     ∀ T : V →L[ℂ] ℂ, T v = ∫ t, φ t * T (π (curveProd c t) w)}
 
-/-- The integral over `ℝⁿ⁺¹` of an integrable function as an iterated integral. -/
-private theorem integral_fin_succ {n : ℕ} {f : ℝ → (Fin n → ℝ) → ℂ}
-    (hf : Integrable fun p : ℝ × (Fin n → ℝ) ↦ f p.1 p.2) :
-    ∫ t : Fin (n + 1) → ℝ, f (t 0) (fun i ↦ t i.succ) = ∫ x, ∫ y, f x y := by
-  rw [← integral_prod (fun p : ℝ × (Fin n → ℝ) ↦ f p.1 p.2) hf]
-  exact (volume_preserving_piFinSuccAbove (fun _ : Fin (n + 1) ↦ ℝ) 0).integral_comp'
-    fun p : ℝ × (Fin n → ℝ) ↦ f p.1 p.2
-
 omit [FiniteDimensional ℝ E] [T2Space V] in
 /-- Smearing along the first curve maps the vectors `curveVectors` of the remaining curves to such
 vectors for all the curves. -/
@@ -112,8 +103,6 @@ private theorem exists_mem_curveVectors_forall_apply_eq (hπ : ∀ v, Continuous
   have : ContinuousSMul ℝ V := IsScalarTower.continuousSMul ℂ
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   obtain ⟨φ, w, hφ, hφs, hx⟩ := hx
-  have hgc : HasCompactSupport g := isCompact_Icc.of_isClosed_subset (isClosed_tsupport _) hgs
-  have hφc : HasCompactSupport φ := isCompact_Icc.of_isClosed_subset (isClosed_tsupport _) hφs
   let Φ : (Fin (n + 1) → ℝ) → ℂ := fun t ↦ g (t 0) * φ fun i ↦ t i.succ
   have hΦ : ContDiff ℝ ∞ Φ := (hg.comp (contDiff_apply ..)).mul
     (hφ.comp (contDiff_pi.2 fun i ↦ contDiff_apply ..))
@@ -122,8 +111,8 @@ private theorem exists_mem_curveVectors_forall_apply_eq (hπ : ∀ v, Continuous
     have h₀ := hgs (subset_tsupport _ (left_ne_zero_of_mul ht))
     have h₁ := hφs (subset_tsupport _ (right_ne_zero_of_mul ht))
     exact ⟨fun i ↦ i.cases h₀.1 h₁.1, fun i ↦ i.cases h₀.2 h₁.2⟩
-  let F : C(Fin (n + 1) → ℝ, V) := ⟨fun t ↦ Φ t • π (curveProd c t) w,
-    hΦ.continuous.smul ((hπ w).comp (contMDiff_curveProd hc).continuous)⟩
+  have hcw : Continuous fun t ↦ π (curveProd c t) w := (hπ w).comp (contMDiff_curveProd hc).continuous
+  let F : C(Fin (n + 1) → ℝ, V) := ⟨fun t ↦ Φ t • π (curveProd c t) w, hΦ.continuous.smul hcw⟩
   have hΦc : HasCompactSupport Φ := isCompact_Icc.of_isClosed_subset (isClosed_tsupport _) hΦs
   have hF : HasCompactSupport F := hΦc.smul_right
   have hy (T : V →L[ℂ] ℂ) : T (F.compactSupportIntegral volume hF) =
@@ -134,18 +123,10 @@ private theorem exists_mem_curveVectors_forall_apply_eq (hπ : ∀ v, Continuous
   have hx' (t : ℝ) : T (π (c 0 t) x) =
       ∫ s, φ s * T (π (c 0 t * curveProd (fun i : Fin n ↦ c i.succ) s) w) := by
     simpa using hx (T ∘L π (c 0 t))
-  simp only [hy, hx', Φ, curveProd_succ, ← integral_const_mul, ← mul_assoc]
-  refine integral_fin_succ (f := fun t s ↦ g t * φ s *
-    T (π (c 0 t * curveProd (fun i : Fin n ↦ c i.succ) s) w))
-      (Continuous.integrable_of_hasCompactSupport ?_ ?_)
-  · have hcs : Continuous (curveProd fun i : Fin n ↦ c i.succ) :=
-      (contMDiff_curveProd fun i : Fin n ↦ hc i.succ).continuous
-    exact ((hg.continuous.comp continuous_fst).mul (hφ.continuous.comp continuous_snd)).mul
-      (T.continuous.comp ((hπ w).comp (((hc 0).continuous.comp continuous_fst).mul
-        (hcs.comp continuous_snd))))
-  · refine .intro (hgc.isCompact.prod hφc.isCompact) fun p hp ↦ ?_
-    rw [mem_prod, not_and_or] at hp
-    rcases hp with hp | hp <;> simp [image_eq_zero_of_notMem_tsupport hp]
+  have hint : Integrable fun t ↦ Φ t * T (π (curveProd c t) w) :=
+    (hΦ.continuous.mul (T.continuous.comp hcw)).integrable_of_hasCompactSupport hΦc.mul_right
+  rw [hy, volume_pi, ← integral_integral_finCons _ hint]
+  simp [hx', Φ, curveProd_succ, ← integral_const_mul, mul_assoc, volume_pi]
 
 omit [FiniteDimensional ℝ E] [T2Space V] in
 /-- Smearing along the first curve maps combinations of the vectors `curveVectors` of the remaining
@@ -229,15 +210,14 @@ theorem exists_eq_sum_compactSupportIntegral_smul (μ : Measure G) [μ.IsHaarMea
   have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
   let b := Module.finBasis ℝ (GroupLieAlgebra I G)
   let c i (t : ℝ) : G := mulInvariantExp (I := I) (t • b i)
-  have hc₀ i : c i 0 = 1 := by simp [c, mulInvariantExp_zero]
-  have hΘ := isLocalDiffeomorphAt_curveProd_zero (I := I) (n := ∞) (by simp) b hc₀
-    (fun i ↦ contMDiff_mulInvariantExp_smul (b i))
-    fun i ↦ hasMFDerivAt_mulInvariantExp_smul_zero (b i)
+  have hΘ : IsLocalDiffeomorphAt _ I ∞ (curveProd c) 0 :=
+    b.isLocalDiffeomorphAt_curveProd_mulInvariantExp_zero
   obtain ⟨W, hW, hpush⟩ :=
     LieTestFunction.exists_forall_integral_mul_eq_of_isLocalDiffeomorphAt μ hΘ
   -- A small cube is mapped into `U` and lies in the domain of the coordinates.
   have hUΘ : curveProd c ⁻¹' U ∈ 𝓝 0 :=
-    hΘ.contMDiffAt.continuousAt.preimage_mem_nhds (by rwa [curveProd_zero hc₀])
+    hΘ.contMDiffAt.continuousAt.preimage_mem_nhds <| by
+      rwa [curveProd_zero fun i ↦ by simp [c, mulInvariantExp_zero]]
   obtain ⟨ε, hε, hball⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (inter_mem hW hUΘ)
   have hcube : Icc 0 (fun _ ↦ ε) ⊆ W ∩ curveProd c ⁻¹' U := fun t ht ↦ hball <| by
     rw [mem_closedBall_zero_iff, pi_norm_le_iff_of_nonneg hε.le]

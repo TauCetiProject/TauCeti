@@ -12,8 +12,7 @@ public import TauCeti.Geometry.Lie.Interior
 import Mathlib.Topology.Instances.RealVectorSpace
 import TauCeti.Analysis.LocallyConvex.Barrelled
 import TauCeti.Analysis.LocallyConvex.Polynormable
-import TauCeti.Geometry.Lie.CurveProduct
-import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
+import TauCeti.Geometry.Lie.Exponential.Product.Coordinates
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.LocalInverse
 
 /-!
@@ -32,6 +31,8 @@ is jointly continuous, and so `t ↦ π(exp (t₁ X₁) ⋯ exp (tₙ Xₙ)) v` 
 
 * `ContRepresentation.continuous_apply_mulInvariantExp_smul`: continuity along a one-parameter
   subgroup of the orbit of a vector differentiable at `0`.
+* `ContRepresentation.continuous_uncurry_mulInvariantExp_smul`: joint continuity of
+  `(t, v) ↦ π(exp (t X)) v` if all vectors are differentiable along `X`.
 * `ContRepresentation.continuous_apply_of_forall_exists_tendsto_slope`: strong continuity.
 -/
 
@@ -70,6 +71,18 @@ theorem continuous_apply_mulInvariantExp_smul [CompleteSpace E] {X : GroupLieAlg
     fun t ↦ ?_
   simp [← mul_apply_eq_comp, ← map_mul, ← mulInvariantExp_add_smul]
 
+/-- If the difference quotients `t⁻¹ (π(exp (t X)) v - v)` converge for every vector `v` of a
+barrelled space, then `(t, v) ↦ π(exp (t X)) v` is jointly continuous, by the Banach–Steinhaus
+theorem. -/
+theorem continuous_uncurry_mulInvariantExp_smul [CompleteSpace E] [BarrelledSpace ℝ V]
+    [LocallyConvexSpace ℝ V] [T2Space V] {X : GroupLieAlgebra I G}
+    (hX : ∀ v, ∃ w, Tendsto (fun t : ℝ ↦ t⁻¹ • (π (mulInvariantExp (I := I) (t • X)) v - v))
+      (𝓝[≠] 0) (𝓝 w)) :
+    Continuous fun q : ℝ × V ↦ π (mulInvariantExp (I := I) (q.1 • X)) q.2 :=
+  ContinuousLinearMap.continuous_uncurry_of_barrelledSpace
+    (T := fun t ↦ (π (mulInvariantExp (I := I) (t • X)) : V →+ V).toRealLinearMap (π _).continuous)
+    fun v ↦ continuous_apply_mulInvariantExp_smul (hX v).choose_spec
+
 /-- **Strong continuity from differentiability along one-parameter subgroups.** Let `π` be a
 representation of a Lie group on a Hausdorff barrelled space by continuous linear operators. If the
 difference quotients `t⁻¹ (π(exp (t X)) v - v)` converge for all vectors `v` and all `X` in the
@@ -81,12 +94,6 @@ theorem continuous_apply_of_forall_exists_tendsto_slope [FiniteDimensional ℝ E
     (v : V) : Continuous fun g ↦ π g v := by
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
-  let A (X : GroupLieAlgebra I G) (t : ℝ) : V →L[ℝ] V :=
-    (π (mulInvariantExp (I := I) (t • X)) : V →+ V).toRealLinearMap (π _).continuous
-  have hjoint (X : GroupLieAlgebra I G) :
-      Continuous fun q : ℝ × V ↦ π (mulInvariantExp (I := I) (q.1 • X)) q.2 :=
-    ContinuousLinearMap.continuous_uncurry_of_barrelledSpace (T := A X) fun w ↦
-      continuous_apply_mulInvariantExp_smul (hX w X).choose_spec
   have hprod {n : ℕ} (X : Fin n → GroupLieAlgebra I G) : Continuous fun t : Fin n → ℝ ↦
       π (curveProd (fun i (t : ℝ) ↦ mulInvariantExp (I := I) (t • X i)) t) v := by
     induction n with
@@ -94,18 +101,17 @@ theorem continuous_apply_of_forall_exists_tendsto_slope [FiniteDimensional ℝ E
     | succ n ih =>
       simp only [curveProd_succ, map_mul, mul_apply_eq_comp]
       have hs : Continuous fun (t : Fin (n + 1) → ℝ) (i : Fin n) ↦ t i.succ := by fun_prop
-      exact (hjoint (X 0)).comp ((continuous_apply 0).prodMk ((ih fun i ↦ X i.succ).comp hs))
+      exact (continuous_uncurry_mulInvariantExp_smul fun w ↦ hX w (X 0)).comp
+        ((continuous_apply 0).prodMk ((ih fun i ↦ X i.succ).comp hs))
   let b := Module.finBasis ℝ (GroupLieAlgebra I G)
-  let c i (t : ℝ) : G := mulInvariantExp (I := I) (t • b i)
-  have hc₀ i : c i 0 = 1 := by simp [c, mulInvariantExp_zero]
-  have hΘ := isLocalDiffeomorphAt_curveProd_zero (I := I) (n := ∞) (by simp) b hc₀
-    (fun i ↦ contMDiff_mulInvariantExp_smul (b i))
-    fun i ↦ hasMFDerivAt_mulInvariantExp_smul_zero (b i)
+  have hΘ := b.isLocalDiffeomorphAt_curveProd_mulInvariantExp_zero
+  have hΘ₀ : curveProd (fun i (t : ℝ) ↦ mulInvariantExp (I := I) (t • b i)) 0 = 1 :=
+    curveProd_zero fun i ↦ by simp [mulInvariantExp_zero]
   -- Near `1` the orbit map is the composite of a continuous map with the coordinates.
   have h₁ : Tendsto (fun g ↦ π g v) (𝓝 1) (𝓝 v) := by
     have h := (hprod b).tendsto 0
-    rw [curveProd_zero hc₀, map_one, one_apply_eq_self] at h
-    rw [← curveProd_zero hc₀, ← hΘ.map_nhds_eq]
+    rw [hΘ₀, map_one, one_apply_eq_self] at h
+    rw [← hΘ₀, ← hΘ.map_nhds_eq]
     exact tendsto_map'_iff.2 h
   refine continuous_iff_continuousAt.2 fun g ↦ ?_
   have hg : Tendsto (fun x ↦ g⁻¹ * x) (𝓝 g) (𝓝 1) := by

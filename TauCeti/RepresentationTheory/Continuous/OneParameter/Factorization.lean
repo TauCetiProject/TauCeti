@@ -12,7 +12,6 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import Mathlib.Topology.Instances.RealVectorSpace
 import TauCeti.Analysis.Distribution.DixmierMalliavin.Flow
-import TauCeti.Analysis.LocallyConvex.Barrelled
 import TauCeti.Analysis.LocallyConvex.WithSeminorms
 import TauCeti.RepresentationTheory.Continuous.SmoothOrbit
 import TauCeti.Topology.Algebra.Group.Baire
@@ -63,7 +62,7 @@ section Frechet
 
 universe u
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
   {R : Type*} [Ring R] {V : Type*} [AddCommGroup V] [Module ℝ V] [Module R V]
@@ -94,9 +93,7 @@ theorem exists_forall_apply_eq_integral_mulInvariantExp_smul_sub
   let U (t : ℝ) : V →L[ℝ] V := (π (mulInvariantExp (I := I) (t • X)) : V →+ V).toRealLinearMap
     (π _).continuous
   have hU (t : ℝ) (w : V) : U t w = π (mulInvariantExp (I := I) (t • X)) w := rfl
-  have hUc : Continuous fun q : ℝ × V ↦ U q.1 q.2 :=
-    ContinuousLinearMap.continuous_uncurry_of_barrelledSpace
-      fun w ↦ continuous_apply_mulInvariantExp_smul (hX w).choose_spec
+  have hUc : Continuous fun q : ℝ × V ↦ U q.1 q.2 := continuous_uncurry_mulInvariantExp_smul hX
   choose A₀ hA₀ using hX
   let A : V →ₗ[ℝ] V :=
     { toFun := A₀

@@ -16,9 +16,7 @@ import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Pseudodifferential.Manifold.Elliptic.MeanValue
 import TauCeti.Geometry.Lie.Basic
 import TauCeti.Geometry.Lie.Haar.SmoothDensity
-import TauCeti.Geometry.Lie.TransContinuousLinearEquiv
 import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Basic
-import TauCeti.Geometry.Manifold.ModelTransport.Interior
 import TauCeti.MeasureTheory.Group.ModularCharacter
 import TauCeti.RepresentationTheory.Compact.Haar
 
@@ -84,29 +82,14 @@ theorem LieTestFunction.exists_forall_integral_mul_eq [T2Space G] [SigmaCompactS
       smoothPrincipalSymbol I BoundarylessManifold.isInteriorPoint D ξ ≠ 0) (x : G) :
     ∃ α : LieTestFunction I G, ∀ u : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯,
       ContMDiffMap.complexifyLinearMap D.val u = 0 → ∫ y, α y * u y ∂μ = u x := by
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  -- Transport `G` to a Lie group `N` modelled on `ℝⁿ`.
+  -- Transport `G` to a manifold `N` modelled on `ℝⁿ`.
   let e : E ≃L[ℝ] CoordinateSpace (Module.finrank ℝ E) := toEuclidean
   let N := BoundarylessModel (I.transContinuousLinearEquiv e) G
-  let φ : G ≃ₘ⟮I, 𝓘(ℝ, CoordinateSpace (Module.finrank ℝ E))⟯ N :=
-    BoundarylessModel.interiorDiffeomorphOfContinuousLinearEquiv I e ∞
-  let ψ : G ≃* N := { φ.toEquiv with
-    map_mul' x y := by
-      have hφ : ⇑φ = BoundarylessModel.homeomorph (I.transContinuousLinearEquiv e) G :=
-        BoundarylessModel.coe_interiorDiffeomorphOfContinuousLinearEquiv I e ∞
-      simp only [Equiv.toFun_as_coe, Diffeomorph.coe_toEquiv, hφ,
-        BoundarylessModel.homeomorph_mul] }
   let _ : MeasurableSpace N := borel N
   have : BorelSpace N := ⟨rfl⟩
-  have : T2Space N := φ.toHomeomorph.t2Space
-  have : SigmaCompactSpace N := φ.toHomeomorph.symm.isClosedEmbedding.sigmaCompactSpace
-  have : IsTopologicalGroup N :=
-    topologicalGroup_of_lieGroup 𝓘(ℝ, CoordinateSpace (Module.finrank ℝ E)) ∞
-  have : (μ.map φ).IsHaarMeasure := ψ.isHaarMeasure_map μ φ.continuous φ.symm.continuous
-  have : SecondCountableTopology N :=
-    ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace (Module.finrank ℝ E)) N
-  obtain ⟨α, hα, h⟩ := exists_forall_integral_mul_eq_of_diffeomorph φ
-    (hasSmoothPositiveDensity_of_isHaarMeasure (μ.map φ)) D hD x
+  obtain ⟨α, hα, h⟩ := exists_forall_integral_mul_eq_of_diffeomorph
+    (BoundarylessModel.interiorDiffeomorphOfContinuousLinearEquiv I e ∞)
+    (hasSmoothPositiveDensity_map_interiorDiffeomorphOfContinuousLinearEquiv I e μ) D hD x
   exact ⟨.ofContMDiffMap α hα, by simpa only [LieTestFunction.coe_ofContMDiffMap] using h⟩
 
 /-- **Averaging a test function over the conjugates by a compact subgroup** `K`. The average `b` of
