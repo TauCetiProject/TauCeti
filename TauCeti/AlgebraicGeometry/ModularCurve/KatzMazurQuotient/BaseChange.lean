@@ -12,6 +12,7 @@ import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.Affine
 import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.Existence
 import TauCeti.AlgebraicGeometry.ModularCurve.Simultaneous.Projections
 import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.BaseChange
+import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.UniversalHomeomorphism
 
 /-!
 # Base change of Katz–Mazur quotients
@@ -90,8 +91,7 @@ theorem isPullback_quotientToRep_of_flat {X Y : EllObj B} (f : X ⟶ Y) [Flat f.
       (K.relRep'.repBaseChange f) :=
   .of_bot
     (by simpa [K.quotientToRep_hom hP] using isPullback_quotientFunctor_map_of_flat K.act hP f)
-    (InvariantQuotient.hom_ext (hP.hasInvariantAffineCover_of_isAffineHom K.act X) (by simp))
-    (K.relRep'.isPullback f)
+    (K.quotientFunctor_map_quotientToRep hP f) (K.relRep'.isPullback f)
 
 /-- **The geometric fibres of `𝒫_{E/S} ⟶ (𝒫/H)_{E/S}` are the orbits of `H`** (Katz–Mazur 7.1.3):
 two points of `𝒫_{E/S}` with values in a field which have the same image in `(𝒫/H)_{E/S}` differ by
@@ -189,13 +189,12 @@ section Restrict
 variable {B' : Scheme.{u}} (p : B' ⟶ B)
 
 /-- Let `p : B' ⟶ B` be a morphism which is flat, or such that the order of `H` is invertible on
-`B'`. If `U` is an object of `Ell/B'` representing a moduli problem which is étale and surjective
-over `Ell/B'`, then `𝒫_U ⟶ (𝒫/H)_U` is the categorical quotient by `H`. This is the hypothesis of
-`KatzMazurQuotientData.restrict`. -/
+`B'`. If `U` is an object of `Ell/B'` representing a moduli problem which is flat over `Ell/B'`,
+then `𝒫_U ⟶ (𝒫/H)_U` is the categorical quotient by `H`. For étale and surjective problems, this is
+the hypothesis of `KatzMazurQuotientData.restrict`. -/
 theorem isCategoricalQuotient_mapRep_q_left_map
     (h : Flat p ∨ Scheme.IsInvertibleOn (Nat.card H) B') ⦃Q : ModuliProblem B'⦄ ⦃U : EllObj B'⦄
-    (R : Q.RepresentableBy U) (DQ : Q.RelRepData) (he : DQ.HasProperty @Etale)
-    (_ : DQ.HasProperty @Surjective) :
+    (R : Q.RepresentableBy U) (DQ : Q.RelRepData) (hf : DQ.HasProperty @Flat) :
     CategoryTheory.IsCategoricalQuotient
       (K.relRep.schemeAction K.act ((EllObj.map p).obj U))
       (K.relRep.mapRep K.relRep' K.q ((EllObj.map p).obj U)).left := by
@@ -210,7 +209,6 @@ theorem isCategoricalQuotient_mapRep_q_left_map
     have : MorphismProperty.RespectsIso @QuasiCompact.{u} :=
       MorphismProperty.IsStableUnderBaseChange.respectsIso
     have hf₀ : D.HasProperty @Flat := he₀.mono fun _ _ f (_ : Etale f) ↦ inferInstance
-    have hf : DQ.HasProperty @Flat := he.mono fun _ _ f (_ : Etale f) ↦ inferInstance
     have : Surjective ((EllObj.map p).map a₁).base := (hW @Surjective).1 (hs₀.restrict p)
     have : Flat ((EllObj.map p).map a₁).base := (hW @Flat).1 (hf₀.restrict p)
     have : QuasiCompact ((EllObj.map p).map a₁).base := (hW @QuasiCompact).1 (hq₀.restrict p)

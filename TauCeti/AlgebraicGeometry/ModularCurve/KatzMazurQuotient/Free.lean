@@ -128,17 +128,9 @@ theorem isAffineHom_quotientToBase (X : EllObj B) : IsAffineHom (D.quotientToBas
 over a locally Noetherian scheme `S`. -/
 theorem HasProperty.isFinite_quotientToBase (hfin : D.HasProperty @IsFinite) (X : EllObj B)
     [IsLocallyNoetherian X.base] : IsFinite (D.quotientToBase ρ X) := by
-  have hA : D.HasProperty @IsAffineHom := hfin.mono fun _ _ f (_ : IsFinite f) ↦ inferInstance
-  have hσ := hA.hasInvariantAffineCover_of_isAffineHom ρ X
-  have := isAffineHom_quotientToBase ρ hA X
   have := D.hasProperty_iff.mp hfin X
-  have : LocallyOfFiniteType (D.quotientToBase ρ X) := by
-    rw [quotientToBase]
-    exact InvariantQuotient.locallyOfFiniteType_desc _ _
-  have : IsIntegralHom (InvariantQuotient.projection _ hσ ≫ D.quotientToBase ρ X) := by
-    rw [projection_quotientToBase]
-    infer_instance
-  exact .of_surjective_of_isIntegralHom_comp (InvariantQuotient.projection _ hσ) _
+  rw [quotientToBase]
+  exact InvariantQuotient.isFinite_desc _ _
 
 /-- The morphisms of quotients induced by arrows of `Ell/B` are compatible with the structure
 morphisms. -/

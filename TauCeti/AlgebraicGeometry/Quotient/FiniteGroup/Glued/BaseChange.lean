@@ -6,12 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
-public import TauCeti.AlgebraicGeometry.Morphisms.UniversalHomeomorphism
 public import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.FreeLocus
 public import TauCeti.AlgebraicGeometry.Scheme.CoefficientInvertibility
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.AlgebraicGeometry.Descent.Morphism
-import TauCeti.AlgebraicGeometry.Morphisms.Integral.FieldPoints
 
 /-!
 # Base change of the quotient by a finite group
@@ -35,11 +32,6 @@ There is a third case, with no condition on the order of `G`
 (`TauCeti.InvariantQuotient.existsUnique_comp_eq_of_isPullback_projection_of_forall_mem_inertia`):
 `q` is flat, and there is a function `s` on `X/G`, a nonzerodivisor on `O`, such that the inertia
 groups of the points of `X` with `s ≠ 0` act trivially.
-
-For an arbitrary base change, the quotient still has the right underlying space: if `X ⟶ Y` is
-integral and surjective, and its fibres over algebraically closed fields are the orbits of `G`, then
-`X/G ⟶ Y` is a universal homeomorphism
-(`TauCeti.InvariantQuotient.isUniversalHomeomorphism_desc`).
 
 ## References
 
@@ -258,31 +250,5 @@ theorem isCategoricalQuotient_of_isPullback_projection (hσ : HasInvariantAffine
     (hσ'q : ∀ g, (σ' g).asIso.hom ≫ q = q) : CategoryTheory.IsCategoricalQuotient σ' q :=
   .of_existsUnique_comp_eq hσ'q fun _ h hh ↦
     existsUnique_comp_eq_of_isPullback_projection hσ hi hp hσ' hσ'q h hh
-
-/-! ### Arbitrary base change -/
-
-/-- Let `q : X ⟶ Y` be an integral surjective morphism, invariant under the action of a finite group
-`G` on `X`, such that two points of `X` with values in an algebraically closed field and with the
-same image in `Y` are in the same orbit of `G`. Then `X/G ⟶ Y` is a universal homeomorphism. -/
-theorem isUniversalHomeomorphism_desc {Y : Scheme.{u}} (q : X ⟶ Y)
-    (hq : ∀ g, (σ g).asIso.hom ≫ q = q) [IsIntegralHom q] [Surjective q]
-    (h : ∀ (K : Type u) [Field K] [IsAlgClosed K] (x₁ x₂ : Spec (.of K) ⟶ X), x₁ ≫ q = x₂ ≫ q →
-      ∃ g, x₁ ≫ (σ g).asIso.hom = x₂) : IsUniversalHomeomorphism (desc σ q hq) := by
-  have hσ : HasInvariantAffineCover σ := hasInvariantAffineCover_of_isAffineHom q hq
-  have hc : projection σ hσ ≫ desc σ q hq = q := projection_desc hσ q hq
-  have : UniversallyClosed (projection σ hσ ≫ desc σ q hq) := by rw [hc]; infer_instance
-  have : Surjective (projection σ hσ ≫ desc σ q hq) := by rwa [hc]
-  refine (isUniversalHomeomorphism_iff_universallyClosed_universallyInjective_surjective _).mpr
-    ⟨.of_comp_surjective (projection σ hσ) _, ?_, .of_comp (projection σ hσ) _⟩
-  have hinj := (tfae_universallyInjective (desc σ q hq)).out 1 2
-  refine hinj.mpr fun K _ y₁ y₂ hy ↦ ?_
-  -- it suffices to compare `y₁` and `y₂` over an algebraic closure, where they lift to `X`
-  let t := Spec.map (CommRingCat.ofHom (algebraMap K (AlgebraicClosure K)))
-  obtain ⟨x₁, hx₁⟩ := (projection σ hσ).exists_comp_eq_of_isIntegralHom (t ≫ y₁)
-  obtain ⟨x₂, hx₂⟩ := (projection σ hσ).exists_comp_eq_of_isIntegralHom (t ≫ y₂)
-  obtain ⟨g, rfl⟩ := h _ x₁ x₂ (by
-    rw [← hc, reassoc_of% hx₁, reassoc_of% hx₂]
-    exact congrArg (t ≫ ·) hy)
-  rw [← cancel_epi t, ← hx₁, ← hx₂, Category.assoc, asIso_hom_projection]
 
 end TauCeti.InvariantQuotient

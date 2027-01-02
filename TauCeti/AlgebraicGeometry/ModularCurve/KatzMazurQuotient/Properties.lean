@@ -48,6 +48,9 @@ freely. In general it factors through a morphism `𝒫_{E/S}/H ⟶ (𝒫/H)_{E/S
 
 ## Main results
 
+* `ModuliProblem.KatzMazurQuotientData.hasProperty_relRep'_of_quotientToBase`: a property of
+  morphisms which descends along fpqc coverings holds for `𝒫/H` over `Ell/B` if it holds for the
+  quotients `𝒫_U/H` when `U` represents a rigidifier.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData.hasProperty_isAffineHom_relRep'`:
   the quotient `𝒫/H` is affine over `Ell/B`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData.isNormal_relRep'`: if `𝒫` is
@@ -123,6 +126,14 @@ theorem quotientToRep_hom (X : EllObj B) :
     K.quotientToRep X ≫ (K.relRep'.rep X).hom = K.relRep.quotientToBase K.act X :=
   InvariantQuotient.hom_ext (hP.hasInvariantAffineCover_of_isAffineHom K.act X) (by simp)
 
+/-- The morphisms `quotientToRep` are natural in `X`: they are compatible with the morphisms of
+quotients and of representing schemes induced by an arrow of `Ell/B`. -/
+@[reassoc (attr := simp)]
+theorem quotientFunctor_map_quotientToRep {X Y : EllObj B} (f : X ⟶ Y) :
+    (quotientFunctor K.act hP).map f ≫ K.quotientToRep Y =
+      K.quotientToRep X ≫ K.relRep'.repBaseChange f :=
+  InvariantQuotient.hom_ext (hP.hasInvariantAffineCover_of_isAffineHom K.act X) (by simp)
+
 /-- The morphism `𝒫_{E/S}/H ⟶ (𝒫/H)_{E/S}` is an isomorphism exactly when `𝒫_{E/S} ⟶ (𝒫/H)_{E/S}`
 is a categorical quotient by `H`. -/
 theorem isIso_quotientToRep_iff (X : EllObj B) : IsIso (K.quotientToRep X) ↔
@@ -135,26 +146,42 @@ theorem isIso_quotientToRep_iff (X : EllObj B) : IsIso (K.quotientToRep X) ↔
 
 /-! ### Properties which descend from a rigidifier -/
 
+/-- There is a rigidifier `U` over which the representing scheme of `𝒫/H` is the quotient of the one
+of `𝒫`, that is, over which `quotientToRep` is an isomorphism. -/
+private theorem exists_representableBy_isIso_quotientToRep :
+    ∃ (Q : ModuliProblem B) (U : EllObj B) (D : Q.RelRepData), Nonempty (Q.RepresentableBy U) ∧
+      D.HasProperty @Etale ∧ D.HasProperty @Surjective ∧
+        D.HasProperty (@Surjective ⊓ @Flat ⊓ @QuasiCompact) ∧ IsIso (K.quotientToRep U) := by
+  obtain ⟨Q, U, D, ⟨R⟩, he, hs, hq⟩ := exists_representableBy_etale_surjective_quasiCompact B
+  exact ⟨Q, U, D, ⟨R⟩, he, hs,
+    (hs.inf (he.mono fun _ _ f (_ : Etale f) ↦ (inferInstance : Flat f))).inf hq,
+    (K.isIso_quotientToRep_iff hP U).mpr (K.isCategoricalQuotient_of_representableBy R D he hs)⟩
+
+/-- **Properties of the quotients `𝒫_U/H` pass to `𝒫/H`.** Let `W` be a property of morphisms of
+schemes which is stable under base change and descends along surjective, flat, quasi-compact
+morphisms. If `𝒫_U/H` has the property `W` over the base of `U` whenever `U` represents a moduli
+problem which is étale and surjective over `Ell/B`, then `𝒫/H` has the property `W` over
+`Ell/B`. -/
+theorem hasProperty_relRep'_of_quotientToBase {W : MorphismProperty Scheme.{u}}
+    [W.IsStableUnderBaseChange] [W.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact)]
+    (hW : ∀ ⦃Q : ModuliProblem B⦄ ⦃U : EllObj B⦄ (_ : Q.RepresentableBy U) (D : Q.RelRepData),
+      D.HasProperty @Etale → D.HasProperty @Surjective → W (K.relRep.quotientToBase K.act U)) :
+    K.relRep'.HasProperty W := by
+  obtain ⟨Q, U, D, ⟨R⟩, he, hs, hc, _⟩ := K.exists_representableBy_isIso_quotientToRep hP
+  refine (K.relRep'.hasProperty_iff_of_representableBy R D hc).mpr ?_
+  rw [← W.cancel_left_of_respectsIso (K.quotientToRep U), K.quotientToRep_hom hP]
+  exact hW R D he hs
+
 /-- **The quotient of an affine moduli problem is affine** (Katz–Mazur 7.1.3): if `𝒫` is affine over
 `Ell/B`, so is `𝒫/H`. -/
-theorem hasProperty_isAffineHom_relRep' : K.relRep'.HasProperty @IsAffineHom := by
-  obtain ⟨Q, U, D, ⟨R⟩, he, hs, hq⟩ := exists_representableBy_etale_surjective_quasiCompact B
-  have hc := (hs.inf (he.mono fun _ _ f (_ : Etale f) ↦ (inferInstance : Flat f))).inf hq
-  refine (K.relRep'.hasProperty_iff_of_representableBy R D hc).mpr ?_
-  -- over `U`, the representing scheme of `𝒫/H` is the quotient of the one of `𝒫`
-  have := (K.isIso_quotientToRep_iff hP U).mpr
-    (K.isCategoricalQuotient_of_representableBy R D he hs)
-  have := isAffineHom_quotientToBase K.act hP U
-  rw [(IsIso.eq_inv_comp _).mpr (K.quotientToRep_hom hP U)]
-  infer_instance
+theorem hasProperty_isAffineHom_relRep' : K.relRep'.HasProperty @IsAffineHom :=
+  K.hasProperty_relRep'_of_quotientToBase hP fun _ U _ _ _ _ ↦ isAffineHom_quotientToBase K.act hP U
 
 /-- **The quotient of a normal moduli problem is normal** (Katz–Mazur 7.1.3): if `𝒫` is normal and
 affine over `Ell/B`, then `𝒫/H` is normal. -/
 theorem isNormal_relRep' (hn : K.relRep.IsNormal) : K.relRep'.IsNormal := by
-  obtain ⟨Q, U, D, ⟨R⟩, he, hs, -⟩ := exists_representableBy_etale_surjective_quasiCompact B
+  obtain ⟨Q, U, D, ⟨R⟩, he, hs, -, _⟩ := K.exists_representableBy_isIso_quotientToRep hP
   have := K.relRep.isNormal_def.mp hn R D he
-  have := (K.isIso_quotientToRep_iff hP U).mpr
-    (K.isCategoricalQuotient_of_representableBy R D he hs)
   exact (K.relRep'.isNormal_iff_of_representableBy R D he hs).mpr
     (.of_isOpenImmersion (inv (K.quotientToRep U)))
 
@@ -164,19 +191,12 @@ omit hP in
 `Ell/B`. -/
 theorem hasProperty_isFinite_relRep' [IsLocallyNoetherian B]
     (hfin : K.relRep.HasProperty @IsFinite) : K.relRep'.HasProperty @IsFinite := by
-  obtain ⟨Q, U, D, ⟨R⟩, he, hs, hq⟩ := exists_representableBy_etale_surjective_quasiCompact B
-  have hc := (hs.inf (he.mono fun _ _ f (_ : Etale f) ↦ (inferInstance : Flat f))).inf hq
-  refine (K.relRep'.hasProperty_iff_of_representableBy R D hc).mpr ?_
+  refine K.hasProperty_relRep'_of_quotientToBase
+    (hfin.mono fun _ _ f (_ : IsFinite f) ↦ inferInstance) fun _ U R D he _ ↦ ?_
   have := D.smoothOfRelativeDimension_one_structureMap he R
   have : Smooth U.structureMap := SmoothOfRelativeDimension.smooth 1 _
   have : IsLocallyNoetherian U.base := LocallyOfFiniteType.isLocallyNoetherian U.structureMap
-  have := hfin.isFinite_quotientToBase K.act U
-  have hP : K.relRep.HasProperty @IsAffineHom :=
-    hfin.mono fun _ _ f (_ : IsFinite f) ↦ inferInstance
-  have := (K.isIso_quotientToRep_iff hP U).mpr
-    (K.isCategoricalQuotient_of_representableBy R D he hs)
-  rw [(IsIso.eq_inv_comp _).mpr (K.quotientToRep_hom hP U)]
-  infer_instance
+  exact hfin.isFinite_quotientToBase K.act U
 
 /-- **Properties of quotient projections pass to `𝒫 ⟶ 𝒫/H`.** Let `W` be a property of morphisms of
 schemes which is stable under base change and descends along surjective, flat, quasi-compact
@@ -187,13 +207,10 @@ theorem mapRep_q_left_mem {W : MorphismProperty Scheme.{u}} [W.IsStableUnderBase
     (hW : ∀ X : EllObj B, W (InvariantQuotient.projection (K.relRep.schemeAction K.act X)
       (hP.hasInvariantAffineCover_of_isAffineHom K.act X))) (X : EllObj B) :
     W (K.relRep.mapRep K.relRep' K.q X).left := by
-  obtain ⟨Q, U, D, ⟨R⟩, he, hs, hq⟩ := exists_representableBy_etale_surjective_quasiCompact B
-  have hc := (hs.inf (he.mono fun _ _ f (_ : Etale f) ↦ (inferInstance : Flat f))).inf hq
+  obtain ⟨Q, U, D, ⟨R⟩, -, -, hc, _⟩ := K.exists_representableBy_isIso_quotientToRep hP
   have : MorphismProperty.IsStableUnderBaseChange (@Surjective.{u} ⊓ @Flat) := .inf
   have : MorphismProperty.IsStableUnderBaseChange (@Surjective.{u} ⊓ @Flat ⊓ @QuasiCompact) := .inf
   refine (forall_mapRep_left_iff_of_representableBy D K.q R hc).mpr ?_ X
-  have := (K.isIso_quotientToRep_iff hP U).mpr
-    (K.isCategoricalQuotient_of_representableBy R D he hs)
   rw [← K.projection_quotientToRep U (hP.hasInvariantAffineCover_of_isAffineHom K.act U),
     W.cancel_right_of_respectsIso]
   exact hW U
@@ -248,7 +265,7 @@ a fibre of a representing object of a moduli problem which is étale and surject
 private theorem exists_act_app_eq_of_isAlgClosed [IsAlgClosed k]
     {α β : P.obj (op (⟨_, b, E⟩ : EllObj B))} (hαβ : K.q.app _ α = K.q.app _ β) :
     ∃ h : H, (K.act h).asIso.hom.app _ α = β := by
-  obtain ⟨Q, U, D, ⟨R⟩, he, hs, -⟩ := exists_representableBy_etale_surjective_quasiCompact B
+  obtain ⟨Q, U, D, ⟨R⟩, he, hs, -, _⟩ := K.exists_representableBy_isIso_quotientToRep hP
   have hf : D.HasProperty @Flat := he.mono fun _ _ f (_ : Etale f) ↦ inferInstance
   have hl : D.HasProperty @LocallyOfFinitePresentation :=
     he.mono fun _ _ f (_ : Etale f) ↦ inferInstance
@@ -262,8 +279,6 @@ private theorem exists_act_app_eq_of_isAlgClosed [IsAlgClosed k]
     ← classify_comp_baseChangeFunctor_map_mapRep (D := K.relRep), EllObj.comp_base,
     EllObj.comp_base, EllObj.baseChangeFunctor_map_base] at hq
   have hσ := hP.hasInvariantAffineCover_of_isAffineHom K.act U
-  have := (K.isIso_quotientToRep_iff hP U).mpr
-    (K.isCategoricalQuotient_of_representableBy R D he hs)
   have horbit (x₁ x₂ : Spec (.of k) ⟶ (K.relRep.rep U).left)
       (hx : x₁ ≫ (K.relRep.mapRep K.relRep' K.q U).left =
         x₂ ≫ (K.relRep.mapRep K.relRep' K.q U).left) :=
