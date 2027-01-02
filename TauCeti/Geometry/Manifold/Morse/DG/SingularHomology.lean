@@ -47,8 +47,10 @@ the coefficients are then the chains of a contractible space, and only their aug
 
 For the Morse complexes this gives:
 
-* **Modulo two.** The mod-two Morse homology of `f` is the singular homology `H_*(M; ZMod 2)`. No
-  choice of signs enters, and suitable `S` and `Γ` exist.
+* **Modulo two.** The mod-two Morse homology of `f` is the singular homology `H_*(M; ZMod 2)`, by
+  the unstable manifold map followed by the comparison `cubicalToSingular` of cubical with
+  simplicial singular chains. No choice of signs enters, and suitable `S` and `Γ` exist. It is not
+  shown here that the isomorphism in homology is independent of the levels and of `S` and `Γ`.
 * **With signs.** For orientations `𝔬` of the unstable manifolds, the unstable manifold map from the
   integral Morse complex of `𝔬` is a quasi-isomorphism whenever `S` gives every trajectory between
   critical points of consecutive index its sign for `𝔬` and `Γ` represents fundamental classes of
@@ -77,16 +79,21 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   commutative ring, some chain systems make it one.
 * `IsMorseSmale.quasiIso_signedMorseToCubicalChains`, `IsMorseSmale.quasiIso_morseToCubicalChains`:
   the versions for the Morse complexes, under the same hypothesis on `Γ`.
+* `IsMorseSmale.exists_isRepresenting_and_quasiIso_morseToCubicalChains_comp_cubicalToSingular`:
+  for some chain systems, the mod-two unstable manifold map followed by `cubicalToSingular` is a
+  quasi-isomorphism. It therefore induces an isomorphism from mod-two Morse homology to singular
+  homology in every degree.
 * `IsMorseSmale.exists_quasiIso_morseComplex_singularChains`,
-  `IsMorseSmale.nonempty_morseHomology_iso_singularHomology`: mod-two Morse homology is singular
-  homology.
+  `IsMorseSmale.nonempty_morseHomology_iso_singularHomology`: the same comparison, with the map
+  forgotten.
 
 ## References
 
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
   coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Chapters 5 and 7.
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §3 (the maps between Morse and singular chains).
+  pseudoholomorphic curves)*, 2002, §3 (Theorem 3.1, and the maps between Morse and singular
+  chains).
 * F. Latour, *Existence de 1-formes fermées non singulières dans une classe de cohomologie de de
   Rham*, Publ. Math. IHÉS **80** (1994), §2 (compactified unstable manifolds).
 -/
@@ -528,25 +535,59 @@ theorem quasiIso_morseToCubicalChains [Countable ι]
     (θ := .const M PUnit.unit.{1}) (fun _ ↦ rfl) hc Γ h hν hΓ
   quasiIso_homOfExtendIso _ _
 
+/-- **The unstable manifold map identifies mod-two Morse homology with singular homology**
+(compare Hutchings, Theorem 3.1). For countably many levels `c` avoiding the critical values and
+dense between them, there are a twisting chain system `S` giving every trajectory between critical
+points of consecutive index the coefficient `1`, and chains `Γ` of the Latour cells over it
+representing their fundamental classes. For these, the map which sends a critical point to the chain
+of its compactified unstable manifold (`cubicalChainModuleLof_morseToCubicalChains_f_single`),
+followed by the comparison `cubicalToSingular` with simplicial singular chains, is a
+quasi-isomorphism. This named map therefore induces an isomorphism from Morse homology to singular
+homology in every degree. Independence of the induced map from `c`, `S` and `Γ` is not part of the
+statement. -/
+theorem exists_isRepresenting_and_quasiIso_morseToCubicalChains_comp_cubicalToSingular
+    [Countable ι] :
+    ∃ (S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
+        (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) (ZMod 2))
+      (hS : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
+        manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 1 →
+          ∀ w, NormalizedCubicalChain.zeroEquiv _ (ZMod 2) (S.chain x y 0) w = 1)
+      (ν : ∀ x : criticalPoints 𝓘(ℝ, E) f, ((TopPair.ofSubset
+        (X := TopCat.of (hX.morseLatourCell c x))
+          (hX.morseLatourCellBoundary c x)).cubicalChainComplex (ZMod 2)).homology
+            (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ).toNat)
+      (Γ : CellChainSystem (hX.morseLatourCellComp hc) S),
+      (∀ x, IsFundamentalClassRel (ν x)) ∧
+      CellChainSystem.IsRepresenting
+        (U := fun x : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseLatourCell c x))
+        (fun x : criticalPoints 𝓘(ℝ, E) f ↦ hX.morseLatourCellBoundary c x) Γ ν ∧
+      QuasiIso (h.morseToCubicalChains hf hdense hc hS Γ ≫
+        (cubicalToSingular (ZMod 2)).app (TopCat.of M)) := by
+  obtain ⟨μ, hμ, S, hS, ν, hν, Γ, hΓ⟩ :=
+    h.exists_isRepresenting_and_exists_cellChainSystem_isRepresenting hf hc hdense (ZMod 2)
+  have hS' := h.zeroEquiv_chain_apply_eq_one_of_isRepresenting hf hc (ZMod 2) hμ hS
+  have := h.quasiIso_morseToCubicalChains hf hdense hc hS' Γ hν hΓ
+  exact ⟨S, hS', ν, Γ, hν, hΓ, inferInstance⟩
+
 end Map
 
 /-- **The mod-two Morse complex computes singular homology.** For a Morse–Smale adapted
 pseudo-gradient of a Morse function on a compact manifold `M`, there is a quasi-isomorphism from the
-mod-two Morse complex to the singular chains of `M` with coefficients in `ZMod 2`. For an explicit
-quasi-isomorphism, to the cubical chains, see `quasiIso_morseToCubicalChains`. -/
+mod-two Morse complex to the singular chains of `M` with coefficients in `ZMod 2`. This statement
+forgets which map it is: for the explicit one, by the chains of the unstable manifolds, see
+`exists_isRepresenting_and_quasiIso_morseToCubicalChains_comp_cubicalToSingular`. -/
 theorem exists_quasiIso_morseComplex_singularChains :
     ∃ φ : h.morseComplex hf ⟶ (singularChains (ZMod 2)).obj (TopCat.of M), QuasiIso φ := by
   have := hf.finite_criticalPoints.fintype
   obtain ⟨c, hc, hdense⟩ := hf.exists_levels
-  obtain ⟨μ, hμ, S, hS, ν, hν, Γ, hΓ⟩ :=
-    h.exists_isRepresenting_and_exists_cellChainSystem_isRepresenting hf hc hdense (ZMod 2)
-  have := h.quasiIso_morseToCubicalChains hf hdense hc
-    (h.zeroEquiv_chain_apply_eq_one_of_isRepresenting hf hc (ZMod 2) hμ hS) Γ hν hΓ
-  exact ⟨h.morseToCubicalChains hf hdense hc _ Γ ≫ (cubicalToSingular (ZMod 2)).app _,
-    inferInstance⟩
+  obtain ⟨_, _, _, _, _, _, hφ⟩ :=
+    h.exists_isRepresenting_and_quasiIso_morseToCubicalChains_comp_cubicalToSingular hf hdense hc
+  exact ⟨_, hφ⟩
 
 /-- **Mod-two Morse homology is singular homology**, `HMₙ(f; ZMod 2) ≅ Hₙ(M; ZMod 2)` in every
-degree `n`. -/
+degree `n`. This statement only says that some isomorphism exists. That the map induced by the
+chains of the unstable manifolds is one follows from
+`exists_isRepresenting_and_quasiIso_morseToCubicalChains_comp_cubicalToSingular`. -/
 theorem nonempty_morseHomology_iso_singularHomology (n : ℕ) :
     Nonempty ((h.morseComplex hf).homology n ≅
       ((singularChains (ZMod 2)).obj (TopCat.of M)).homology n) :=
