@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Limits.Constructions.EpiMono
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.Basic
-public import Mathlib.CategoryTheory.Limits.Preserves.Limits
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Evaluation
 
 /-!
@@ -153,6 +152,7 @@ private lemma colimitι_naturality {a : B} {x y : F.obj a} (φ : x ⟶ y) (j : J
 @[reassoc]
 private lemma map_app_comp_colimitι {a : B} (x : F.obj a) {i j : J} (f : i ⟶ j) :
     ((K.map f).as.app a).toNatTrans.app x ≫ colimitι K x j = colimitι K x i :=
+  -- defeq: `colimitι K x j` is `colimit.ι (K ⋙ evaluation G x) j`.
   colimit.w (K ⋙ evaluation G x) f
 
 variable [∀ {a b : B} (f : a ⟶ b) (x : F.obj a),
@@ -170,6 +170,7 @@ private def colimitObjIso {a b : B} (f : a ⟶ b) (x : F.obj a) :
 private lemma colimitι_colimitObjIso_hom {a b : B} (f : a ⟶ b) (x : F.obj a) (j : J) :
     colimitι K ((F.map f).toFunctor.obj x) j ≫ (colimitObjIso K f x).hom =
       ((K.obj j).naturalityObjIso f x).hom ≫ (G.map f).toFunctor.map (colimitι K x j) :=
+  -- defeq: `colimitι K x j` is `colimit.ι (K ⋙ evaluation G x) j`.
   (IsColimit.comp_coconePointsIsoOfNatIso_hom _ _ _ j).trans
     (congrArg (· ≫ _) (evaluationMapIso_hom_app G f x (K.obj j)))
 
@@ -245,8 +246,9 @@ private def colimitStrongTrans : F ⟶ G where
       (colimitObjIso_comp_hom_comp_mapComp K f g)
 
 private lemma naturalityObjIso_colimitStrongTrans_hom {a b : B} (f : a ⟶ b) (x : F.obj a) :
-    ((colimitStrongTrans K).naturalityObjIso f x).hom = (colimitObjIso K f x).hom :=
-  naturalityObjIso_hom (colimitStrongTrans K) f x
+    ((colimitStrongTrans K).naturalityObjIso f x).hom = (colimitObjIso K f x).hom := by
+  rw [naturalityObjIso_hom]
+  simp [colimitStrongTrans]
 
 /-- The leg at `j` of the pointwise colimit cocone. -/
 private def colimitLeg (j : J) : K.obj j ⟶ colimitStrongTrans K :=
@@ -277,6 +279,8 @@ private def colimitCocone : Cocone K where
 /-- The evaluations of the pointwise colimit cocone are colimits. -/
 private def isColimitEvaluationMapCoconeColimitCocone {a : B} (x : F.obj a) :
     IsColimit ((evaluation G x).mapCocone (colimitCocone K)) :=
+  -- defeq: the value of `colimitStrongTrans K` at `x` is `colimit (K ⋙ evaluation G x)`, by
+  -- construction of `componentCocone`, so the two cocone points are identified by `Iso.refl`.
   IsColimit.ofIsoColimit (colimit.isColimit (K ⋙ evaluation G x))
     (Cocone.ext (Iso.refl _) fun j ↦ (Category.comp_id _).trans (colimitLeg_app K x j).symm)
 

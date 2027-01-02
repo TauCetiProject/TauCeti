@@ -359,12 +359,10 @@ lemma naturalityObjIso_comp_hom_comp_mapComp {B : Type u₁} [Bicategory.{w₁, 
       (η.app c).toFunctor.map ((F.mapComp f g).hom.toNatTrans.app X) ≫
         (η.naturalityObjIso g ((F.map f).toFunctor.obj X)).hom ≫
           (G.map g).toFunctor.map (η.naturalityObjIso f X).hom := by
-  have aux {D : Type _} [Category D] {x₁ x₂ x₃ x₄ x₅ : D} {k : x₁ ⟶ x₅} {k₁ : x₁ ⟶ x₂}
-      {k₂ : x₂ ⟶ x₃} {k₃ : x₃ ⟶ x₄} {i : x₄ ⟶ x₅} {j : x₅ ⟶ x₄} (hk : k = k₁ ≫ k₂ ≫ k₃ ≫ i)
-      (hi : i ≫ j = 𝟙 _) : k ≫ j = k₁ ≫ k₂ ≫ k₃ := by simp [hk, hi]
   have h := η.naturalityObjIso_hom_comp' f g _ rfl X
   rw [mapComp'_eq_mapComp, mapComp'_eq_mapComp] at h
-  exact aux h ((Cat.Hom.toNatIso (G.mapComp f g)).inv_hom_id_app _)
+  rw [h]
+  simp
 
 /-- Naturality of the components of the naturality isomorphism of a strong transformation into
 `Cat`. -/
