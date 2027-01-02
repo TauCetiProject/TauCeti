@@ -64,8 +64,11 @@ range of degrees, for rings satisfying Bass's stable range condition, is in
 * `TauCeti.ColumnSystem.d`: the alternating sum of the faces, a morphism of permutation
   representations.
 * `TauCeti.ColumnSystem.chainComplex`: the augmented chain complex, in `Rep k G`.
+* `TauCeti.ColumnSystem.chainComplexXZeroIso`: its term in degree `0` is the trivial representation.
 * `TauCeti.ColumnSystem.chainComplexInclusion`: the chain map induced by an inclusion of column
   systems.
+* `TauCeti.ColumnSystem.MapsTo`: a ring homomorphism sends the members of a column system to those
+  of another one, and `TauCeti.ColumnSystem.MapsTo.chainComplexMap`: the induced chain map.
 * `TauCeti.ColumnSystem.Adjacent`: two members with one column are the faces of a member with two.
 * `TauCeti.frameSystem`, `TauCeti.affineFrameSystem`: the complexes `F_n^0` and `F_n^1`.
 * `TauCeti.standardUnimodularFrame`: the standard frame `(e₁, …, e_p)` of `Rⁿ`, and
@@ -244,6 +247,38 @@ theorem chainComplexXIso_eq (p : ℕ) :
     F.chainComplexXIso k p = eqToIso (F.chainComplex_X k p) :=
   (rfl)
 
+/-- If the empty matrix is a member, the term of the augmented chain complex in degree `0`, the
+permutation representation on this single member, is the trivial representation `k`. -/
+def chainComplexXZeroIso (k : Type (max u u')) [Ring k] (h : 0 ∈ F.carrier 0) :
+    (F.chainComplex k).X 0 ≅ Rep.trivial k G k :=
+  -- Mathlib's isomorphism asks for a monoid structure on the one-point `G`-set, which only serves
+  -- to name its point
+  letI : Unique (F.carrier 0) := ⟨⟨⟨0, h⟩⟩, fun _ ↦ Subtype.ext (Subsingleton.elim _ _)⟩
+  letI := (Equiv.ofUnique (F.carrier 0) PUnit.{1}).mulOneClass
+  F.chainComplexXIso k 0 ≪≫ Rep.ofMulActionSubsingletonIsoTrivial k G (F.carrier 0)
+
+/-- The identification of `k` with the term in degree `0` sends a scalar to that multiple of the
+empty matrix. -/
+theorem chainComplexXZeroIso_inv_hom_apply (k : Type (max u u')) [Ring k]
+    (h : 0 ∈ F.carrier 0) (r : k) :
+    (F.chainComplexXZeroIso k h).inv.hom r =
+      (F.chainComplexXIso k 0).inv.hom (MonoidAlgebra.single ⟨0, h⟩ r) := by
+  rw [chainComplexXZeroIso, Iso.trans_inv, Rep.hom_comp, Representation.IntertwiningMap.comp_apply]
+  -- Mathlib's isomorphism sends `r` to `r` times the point `1` of the monoid structure, and there
+  -- is only one point
+  exact congrArg (fun A : F.carrier 0 ↦ (F.chainComplexXIso k 0).inv.hom (MonoidAlgebra.single A r))
+    (Subtype.ext (Subsingleton.elim _ _))
+
+/-- The identification of the term in degree `0` with `k` reads off the coefficient of the empty
+matrix. -/
+@[simp]
+theorem chainComplexXZeroIso_hom_hom_single (k : Type (max u u')) [Ring k]
+    (h : 0 ∈ F.carrier 0) (A : F.carrier 0) (r : k) :
+    (F.chainComplexXZeroIso k h).hom.hom
+      ((F.chainComplexXIso k 0).inv.hom (MonoidAlgebra.single A r)) = r := by
+  rw [show A = ⟨0, h⟩ from Subtype.ext (Subsingleton.elim _ _),
+    ← chainComplexXZeroIso_inv_hom_apply, Rep.hom_inv_apply]
+
 /-- The differential of the augmented chain complex is the alternating sum of the faces, through
 the identifications `chainComplexXIso` of its objects. -/
 @[simp]
@@ -254,6 +289,14 @@ theorem chainComplex_d (p : ℕ) :
   change _ = 𝟙 _ ≫ F.d k p ≫ 𝟙 _
   rw [Category.id_comp, Category.comp_id]
   exact ChainComplex.of_d (fun p => Rep.ofMulAction k G (F.carrier p)) (F.d k) p
+
+/-- The differential of the augmented chain complex, on chains. -/
+theorem chainComplex_d_hom_apply {p : ℕ} (z : Rep.ofMulAction k G (F.carrier (p + 1))) :
+    ((F.chainComplex k).d (p + 1) p).hom ((F.chainComplexXIso k (p + 1)).inv.hom z) =
+      (F.chainComplexXIso k p).inv.hom ((F.d k p).hom z) := by
+  have h : (F.chainComplexXIso k (p + 1)).inv ≫ (F.chainComplex k).d (p + 1) p =
+      F.d k p ≫ (F.chainComplexXIso k p).inv := by simp
+  exact congr(($h).hom z)
 
 section Inclusion
 
@@ -325,6 +368,96 @@ theorem isIso_chainComplexInclusion_f (h : ∀ p, F.carrier p ⊆ F'.carrier p) 
   infer_instance
 
 end Inclusion
+
+section Map
+
+variable {S : Type u} [Ring S] {H : Type v} [Monoid H] {ψ : H →* GL m S}
+
+/-- A ring homomorphism `f : R →+* S` and a homomorphism `g : G →* H` of the acting groups are
+compatible with two column systems `F` over `R` and `F'` over `S` if applying `f` to the entries
+sends the members of `F` to members of `F'` and the action of `x : G` to that of `g x`. -/
+structure MapsTo (F : ColumnSystem φ) (F' : ColumnSystem ψ) (f : R →+* S) (g : G →* H) : Prop where
+  /-- Applying `f` to the entries sends members to members. -/
+  map_mem ⦃p : ℕ⦄ ⦃A : Matrix m (Fin p) R⦄ : A ∈ F.carrier p → A.map f ∈ F'.carrier p
+  /-- Applying `f` to the entries sends the matrix by which `x` acts to that by which `g x` acts. -/
+  coe_map (x : G) : (ψ (g x) : Matrix m m S) = (φ x : Matrix m m R).map f
+
+variable {F} {F' : ColumnSystem ψ} {f : R →+* S} {g : G →* H} (h : MapsTo F F' f g)
+
+/-- The equivariant map on the members with `p` columns which applies `f` to the entries. -/
+def MapsTo.map (p : ℕ) : F.carrier p →ₑ[g] F'.carrier p where
+  toFun A := ⟨(A : Matrix m (Fin p) R).map f, h.map_mem A.property⟩
+  map_smul' x A := Subtype.ext <| by simp [h.coe_map, Matrix.map_mul]
+
+@[simp]
+theorem MapsTo.coe_map_apply {p : ℕ} (A : F.carrier p) :
+    (h.map p A : Matrix m (Fin p) S) = (A : Matrix m (Fin p) R).map f :=
+  (rfl)
+
+/-- Applying `f` to the entries commutes with deleting a column. -/
+@[simp]
+theorem MapsTo.face_map {p : ℕ} (i : Fin (p + 1)) (A : F.carrier (p + 1)) :
+    F'.face i (h.map (p + 1) A) = h.map p (F.face i A) :=
+  Subtype.ext (by ext; simp)
+
+/-- The linear extension of the map which applies `f` to the entries. -/
+theorem MapsTo.toRepRes_map_hom_single {p : ℕ} (A : F.carrier p) (r : k) :
+    (dsimp% only ((h.map p).toRepRes.hom (MonoidAlgebra.single A r))) =
+      MonoidAlgebra.single (h.map p A) r :=
+  MulActionHom.toRepRes_hom_single _ A r
+
+/-- Applying `f` to the entries commutes with the differentials. -/
+@[reassoc]
+theorem MapsTo.toRepRes_map_comp_d (p : ℕ) :
+    (h.map (p + 1)).toRepRes ≫ (Rep.resFunctor g).map (F'.d k p) =
+      F.d k p ≫ (h.map p).toRepRes := by
+  refine Rep.ofMulAction_hom_ext fun A ↦ ?_
+  have h1 : ((Rep.resFunctor g).map (F'.d k p)).hom
+      ((h.map (p + 1)).toRepRes.hom (MonoidAlgebra.single A 1)) =
+        (F'.d k p).hom (MonoidAlgebra.single (h.map (p + 1) A) 1) :=
+    (Rep.resMap_hom_apply ..).trans (congrArg _ (h.toRepRes_map_hom_single k A 1))
+  refine h1.trans ?_
+  rw [d_hom_single, Rep.hom_comp, Representation.IntertwiningMap.comp_apply, d_hom_single, map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [map_zsmul, h.toRepRes_map_hom_single k, h.face_map]
+
+/-- The chain map between augmented chain complexes which applies `f` to the entries. -/
+def MapsTo.chainComplexMap : F.chainComplex k ⟶
+    ((Rep.resFunctor g).mapHomologicalComplex _).obj (F'.chainComplex k) where
+  f p := (F.chainComplexXIso k p).hom ≫ (h.map p).toRepRes ≫
+    (Rep.resFunctor g).map (F'.chainComplexXIso k p).inv
+  comm' := by
+    rintro _ p rfl
+    have h1 := (Rep.resFunctor g).congr_map (F'.chainComplex_d k p)
+    have h2 : (Rep.resFunctor g).map (F'.chainComplexXIso k (p + 1)).inv ≫
+        (Rep.resFunctor g).map (F'.chainComplexXIso k (p + 1)).hom = 𝟙 _ := by
+      rw [← Functor.map_comp, Iso.inv_hom_id, CategoryTheory.Functor.map_id]
+    rw [Functor.map_comp, Functor.map_comp] at h1
+    rw [Functor.mapHomologicalComplex_obj_d, h1, chainComplex_d]
+    simp only [Category.assoc, Iso.inv_hom_id_assoc]
+    rw [reassoc_of% h2, h.toRepRes_map_comp_d_assoc k p]
+
+/-- The chain map which applies `f` to the entries, through the identifications
+`chainComplexXIso`. -/
+@[simp]
+theorem MapsTo.chainComplexMap_f (p : ℕ) :
+    (h.chainComplexMap k).f p = (F.chainComplexXIso k p).hom ≫ (h.map p).toRepRes ≫
+      (Rep.resFunctor g).map (F'.chainComplexXIso k p).inv :=
+  (rfl)
+
+/-- The chain map which applies `f` to the entries, on the members of `F`. -/
+theorem MapsTo.chainComplexMap_f_hom_single {p : ℕ} (A : F.carrier p) (r : k) :
+    Eq (α := (F'.chainComplex k).X p) (((h.chainComplexMap k).f p).hom
+      ((F.chainComplexXIso k p).inv.hom (MonoidAlgebra.single A r)))
+        ((F'.chainComplexXIso k p).inv.hom (MonoidAlgebra.single (h.map p A) r)) := by
+  have h1 : (F.chainComplexXIso k p).inv ≫ (h.chainComplexMap k).f p =
+      (h.map p).toRepRes ≫ (Rep.resFunctor g).map (F'.chainComplexXIso k p).inv := by
+    rw [chainComplexMap_f, Iso.inv_hom_id_assoc]
+  refine (congr(($h1).hom (MonoidAlgebra.single A r))).trans ?_
+  rw [Rep.hom_comp, Representation.IntertwiningMap.comp_apply, h.toRepRes_map_hom_single k]
+  exact Rep.resMap_hom_apply ..
+
+end Map
 
 /-- For a functor `Φ`, exactness of the image of the augmented chain complex in degree `p + 1` is
 exactness of `Φ (F.d k (p + 1))` followed by `Φ (F.d k p)`. -/
@@ -572,6 +705,12 @@ def frameSystem : ColumnSystem (MonoidHom.id (GL m R)) where
 theorem frameSystem_carrier (p : ℕ) :
     (frameSystem R m).carrier p = unimodularFrames R m (Fin p) :=
   (rfl)
+
+variable (R m) in
+/-- The empty matrix is a frame. -/
+theorem zero_mem_frameSystem_carrier_zero : 0 ∈ (frameSystem R m).carrier 0 := by
+  rw [frameSystem_carrier]
+  exact mem_unimodularFrames_iff.2 ⟨0, Subsingleton.elim _ _⟩
 
 /-- Over a ring satisfying the rank condition, for instance a nontrivial commutative ring, the
 augmented complex of frames of `Rᵐ` vanishes in the degrees above the rank `card m`, there being no
