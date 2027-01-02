@@ -127,7 +127,8 @@ private theorem gen_cases (y : Gen R) : y = pp R ∨ y = qq R ∨ y = ps R ∨ y
 private def op₀ : Matrix (Gen R) (Gen R) (matchedSummand R genusOne.pair 1) :=
   .single (sq R) (qq R) (torusChord R 0 1) + .single (sq R) (ps R) (torusIdem R 0)
 
-/-- The operation `δ¹₂` of the composite. -/
+/-- The operation `δ¹₂` of the composite. The chords are in the order in which they occur in the
+composite, so that `composite₁` holds entry by entry without reordering sums. -/
 private def op₁ : matchedSummand R genusOne.pair 1 →ₗ[R]
     Matrix (Gen R) (Gen R) (matchedSummand R genusOne.pair 1) :=
   (torusIdemCoord R 0).smulRight (.single (pp R) (pp R) (torusIdem R 0)) +
@@ -135,8 +136,8 @@ private def op₁ : matchedSummand R genusOne.pair 1 →ₗ[R]
       .single (ps R) (ps R) (torusIdem R 0) + .single (sq R) (sq R) (torusIdem R 0)) +
     (torusChordCoord R 0 1).smulRight (.single (pp R) (ps R) (torusIdem R 0)) +
     (torusChordCoord R 0 2).smulRight (.single (pp R) (pp R) (torusChord R 0 2)) +
-    (torusChordCoord R 0 3).smulRight (.single (pp R) (qq R) (torusChord R 0 3)) +
     (torusChordCoord R 2 3).smulRight (.single (pp R) (qq R) (torusChord R 2 3)) +
+    (torusChordCoord R 0 3).smulRight (.single (pp R) (qq R) (torusChord R 0 3)) +
     (torusChordCoord R 1 2).smulRight (.single (ps R) (pp R) (torusChord R 0 2) +
       .single (qq R) (pp R) (torusChord R 1 2)) +
     (torusChordCoord R 1 3).smulRight (.single (ps R) (qq R) (torusChord R 0 3) +
@@ -179,7 +180,6 @@ private theorem composite₁ (y y' : Gen R) :
   obtain rfl | rfl | rfl | rfl := gen_cases R y' <;>
   simp (disch := decide) [LongitudeTwistGen.sum_univ, longitudeTwistOp₁_apply,
     longitudeTwistOp₂_apply, longitudeInverseTwistOp₀_def, longitudeInverseTwistOp₁_apply, op₁]
-  module
 
 private theorem composite₂ (y y' : Gen R) :
     longitudeTwistOp₁ R (longitudeInverseTwistOp₂ R a b y.val.2 y'.val.2) y.val.1 y'.val.1 +
