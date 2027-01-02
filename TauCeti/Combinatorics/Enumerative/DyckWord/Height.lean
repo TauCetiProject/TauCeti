@@ -112,6 +112,11 @@ end IsLevelChord
 
 namespace IsDyckHeight
 
+/-- Only the values of `h` on `0, …, d` matter. -/
+protected theorem congr {h' : ℕ → ℕ} (hh : IsDyckHeight h d) (hh' : ∀ k ≤ d, h k = h' k) :
+    IsDyckHeight h' d :=
+  ⟨hh' 0 d.zero_le ▸ hh.zero, fun k hk ↦ hh' k hk.le ▸ hh' (k + 1) hk ▸ hh.step k hk⟩
+
 /-- A prefix of a prefix of a Dyck word is a prefix of a Dyck word. -/
 theorem mono (hh : IsDyckHeight h d) (hk : k ≤ d) : IsDyckHeight h k :=
   ⟨hh.zero, fun l hl ↦ hh.step l (hl.trans_le hk)⟩

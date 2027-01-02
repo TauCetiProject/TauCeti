@@ -64,7 +64,8 @@ of the ideals of those `ν`.
   `TauCeti.AffineGrassmannian.hasWittRelativePosition_const_iff`: over a perfect ring with `p = 0`,
   relative position zero is equality, and relative position `(m, …, m)` is the equation
   `Λ' = p ^ m Λ`. So is relative position at most `(m, …, m)`
-  (`TauCeti.AffineGrassmannian.hasWittRelativePositionLE_const_iff`).
+  (`TauCeti.AffineGrassmannian.hasWittRelativePositionLE_const_iff`). This equation can be tested at
+  the perfect field points (`TauCeti.AffineGrassmannian.eq_scalar_smul_iff_forall_perfectField`).
 * `TauCeti.AffineGrassmannian.hasWittRelativePositionLE_iff_of_forall_eq_or_eq`: for `μ` with
   entries `m` and `m + 1`, relative position at most `μ` is relative position `μ`.
 * `TauCeti.AffineGrassmannian.hasWittRelativePositionLE_standard_natCast_iff`,
@@ -380,6 +381,20 @@ theorem hasWittRelativePosition_const_iff [PerfectRing A p] (hA : (p : A) = 0) (
   rw [smul_left_cancel_iff, eq_comm, ← hasWittRelativePosition_zero_iff hA,
     ← hasWittRelativePosition_scalar_smul_iff (μ := 0) m]
   simp
+
+/-- Over a perfect ring with `p = 0`, the equation `Λ' = p ^ m Λ` can be tested at the perfect field
+points. -/
+theorem eq_scalar_smul_iff_forall_perfectField [PerfectRing A p] (hA : (p : A) = 0) (m : ℤ) :
+    Λ' = GeneralLinearGroup.scalar ι ((IsLocalization.Away.algebraMap_isUnit
+        (S := Localization.Away (p : 𝕎 A)) (p : 𝕎 A)).unit ^ m) • Λ ↔
+      ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : A →+* K),
+        Λ'.awayNatCastBaseChange (WittVector.map φ) =
+          GeneralLinearGroup.scalar ι ((IsLocalization.Away.algebraMap_isUnit
+            (S := Localization.Away (p : 𝕎 K)) (p : 𝕎 K)).unit ^ m) •
+              Λ.awayNatCastBaseChange (WittVector.map φ) := by
+  rw [eq_iff_forall_perfectField hA]
+  refine forall₅_congr fun K _ _ _ φ ↦ ?_
+  rw [awayNatCastBaseChange_scalar_smul _ _ _ (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K))]
 
 /-- If the entries of `μ` are all `m` or `m + 1`, relative position at most `μ` is relative position
 `μ`. -/

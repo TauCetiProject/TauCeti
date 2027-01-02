@@ -37,6 +37,7 @@ their number depends on a ring of coefficients for sheaves.
 ## Main results
 
 * `TauCeti.AffineGrassmannian.mem_wittDyckChains`: the equations of the locus of Dyck chains.
+* `TauCeti.AffineGrassmannian.wittDyckChains_congr`: the locus only depends on `h 0, …, h d`.
 * `TauCeti.AffineGrassmannian.init_mem_wittDyckChains`,
   `TauCeti.AffineGrassmannian.mem_wittDyckChains_succ_iff_of_up` and
   `TauCeti.AffineGrassmannian.mem_wittDyckChains_succ_iff_of_down`: removing the last lattice of a
@@ -126,20 +127,15 @@ theorem mem_wittDyckChains : Λ ∈ (wittDyckChains p k h d).obj S ↔
   exact (key Λ).trans <| (and_congr mem_wittMinusculeChains <| forall₃_congr fun _ _ _ ↦
     hasWittRelativePositionLE_const_iff S.property.natCast_eq_zero _).trans and_assoc
 
-/-- The equation `M' = p ^ m M` for lattices over a perfect algebra can be tested at the perfect
-field points. -/
-private theorem eq_scalar_smul_iff_forall_perfectField {M M' : Lat(S.obj)} (m : ℤ) :
-    M' = GeneralLinearGroup.scalar (Fin 2) ((IsLocalization.Away.algebraMap_isUnit
-        (S := Localization.Away (p : 𝕎 S.obj)) (p : 𝕎 S.obj)).unit ^ m) • M ↔
-      ∀ ⦃K : Type w⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : S.obj →+* K),
-        M'.awayNatCastBaseChange (WittVector.map φ) =
-          GeneralLinearGroup.scalar (Fin 2) ((IsLocalization.Away.algebraMap_isUnit
-            (S := Localization.Away (p : 𝕎 K)) (p : 𝕎 K)).unit ^ m) •
-              M.awayNatCastBaseChange (WittVector.map φ) := by
-  have := S.property.perfectRing
-  rw [← hasWittRelativePosition_const_iff S.property.natCast_eq_zero, hasWittRelativePosition_iff]
-  exact forall₅_congr fun K _ _ _ φ ↦ hasWittRelativePosition_iff_hasRelativePosition.symm.trans
-    (hasWittRelativePosition_const_iff (CharP.cast_eq_zero K p) _)
+/-- Only the values of `h` on `0, …, d` matter for the locus of Dyck chains of `d` steps. -/
+theorem wittDyckChains_congr {h' : ℕ → ℕ} (hh : ∀ k ≤ d, h k = h' k) :
+    wittDyckChains.{w} p k h d = wittDyckChains p k h' d := by
+  ext S Λ
+  refine mem_wittDyckChains.trans (Iff.trans ?_ mem_wittDyckChains.symm)
+  have key (i j : Fin (d + 1)) : IsLevelChord h i j ↔ IsLevelChord h' i j :=
+    ⟨fun H ↦ H.congr fun l hl ↦ hh l (hl.2.trans j.is_le),
+      fun H ↦ H.congr fun l hl ↦ (hh l (hl.2.trans j.is_le)).symm⟩
+  simp only [key]
 
 /-- The chains in `TauCeti.AffineGrassmannian.wittDyckChains` are those which begin with the
 standard lattice and are Dyck chains of shape `h` at every perfect field point. -/
@@ -150,9 +146,9 @@ theorem mem_wittDyckChains_iff_forall_perfectField : Λ ∈ (wittDyckChains p k 
           fun i ↦ (Λ i).awayNatCastBaseChange (WittVector.map φ) :=
   mem_wittDyckChains.trans <| and_congr_right fun _ ↦
     ⟨fun H _ _ _ _ φ ↦ ⟨fun i ↦ hasWittRelativePosition_iff.1 (H.1 i) φ,
-      fun i j hij ↦ (eq_scalar_smul_iff_forall_perfectField _).1 (H.2 i j hij) φ⟩,
+      fun i j hij ↦ (eq_scalar_smul_iff_forall_perfectField S.property.natCast_eq_zero _).1 (H.2 i j hij) φ⟩,
     fun H ↦ ⟨fun i ↦ hasWittRelativePosition_iff.2 fun _ _ _ _ φ ↦ (H φ).step i,
-      fun i j hij ↦ (eq_scalar_smul_iff_forall_perfectField _).2 fun _ _ _ _ φ ↦
+      fun i j hij ↦ (eq_scalar_smul_iff_forall_perfectField S.property.natCast_eq_zero _).2 fun _ _ _ _ φ ↦
         (H φ).eq_smul i j hij⟩⟩
 
 /-- Over a perfect field, the points are the Dyck chains which begin with the standard lattice. -/
@@ -209,7 +205,7 @@ theorem mem_wittDyckChains_succ_iff_of_down {Λ : Fin (d + 1 + 1) → Lat(S.obj)
   · have H := mem_wittDyckChains_iff_forall_perfectField.1 hΛ
     exact mem_wittDyckChains_iff_forall_perfectField.2 ⟨H.1, fun _ _ _ _ φ ↦
       (isDyckChain_succ_iff_of_down hh hd hi).2
-        ⟨H.2 φ, (eq_scalar_smul_iff_forall_perfectField _).1 hl φ⟩⟩
+        ⟨H.2 φ, (eq_scalar_smul_iff_forall_perfectField S.property.natCast_eq_zero _).1 hl φ⟩⟩
 
 /-! ### The loci in the zero fibre -/
 
@@ -237,7 +233,7 @@ theorem exists_ideal_map_mem_wittDyckChains_iff (h : ℕ → ℕ)
       (FunctorToTypes.pi fun _ : Fin (d + 1) ↦ perfectAlgebraWittLatticeFunctor p 2 k).map f Λ ∈
           (wittDyckChains p k h d).obj T ↔
         I ≤ RingHom.ker (f.hom.hom : S.obj →+* T.obj) :=
-  exists_ideal_map_mem_inf_iff (exists_ideal_map_mem_wittMinusculeChains_iff Λ)
+  exists_ideal_map_mem_inf_iff (exists_ideal_map_mem_wittBasedBoundedChains_iff _ Λ)
     (exists_ideal_map_mem_wittRelativePositionLELocus_iff _ _ _ Λ)
 
 /-- **Decomposition of the zero fibre.** Over a perfect domain, for example a perfect field, the
