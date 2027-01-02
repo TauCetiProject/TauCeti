@@ -11,6 +11,7 @@ public import TauCeti.Dynamics.Cocycle.SlowSubspace
 import TauCeti.Analysis.Asymptotics.ExpGrowth
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.ERealExp
+import TauCeti.MeasureTheory.Function.ExpGrowth
 
 /-!
 # Vector and maximal exponents of linear cocycles
@@ -25,9 +26,12 @@ The quantity `χ(x, v)` is the exponent of `v` at `x`.
   every generator.
 * `TauCeti.slowSubspace_eq_vectorExponentSublevel`: the slow subspace `V_t(x)` is
   `{v | χ(x, v) ≤ t}`.
-* `MeasureTheory.MeasurePreserving.ae_maxExponent_cocycle_eq`: under the hypotheses of the
-  Furstenberg–Kesten theorem, on a nonzero space, the maximal exponent of the cocycle is almost
-  everywhere the top Lyapunov exponent.
+* `MeasureTheory.AEStronglyMeasurable.aemeasurable_vectorExponent_cocycle`: over a quasi-measure-
+  preserving map, almost everywhere strongly measurable generators and vector fields give almost
+  everywhere measurable vector exponents.
+* `MeasureTheory.MeasurePreserving.ae_maxExponent_cocycle_eq`: under the Furstenberg–Kesten
+  hypotheses on the generator, for any invariant measure on the base and nonzero space, the
+  maximal exponent of the cocycle is almost everywhere the top Lyapunov exponent.
 
 ## References
 
@@ -89,6 +93,26 @@ end Cocycle
 
 end TauCeti
 
+namespace MeasureTheory
+
+open TauCeti
+
+variable {Ω 𝕜 V : Type*} [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup V] [NormedSpace 𝕜 V]
+  [MeasurableSpace Ω] {μ : Measure Ω} {A : Ω → V →L[𝕜] V} {T : Ω → Ω}
+
+/-- Over a quasi-measure-preserving map, if both the generator and the vector field are almost
+everywhere strongly measurable, the vector exponent is almost everywhere measurable. -/
+theorem AEStronglyMeasurable.aemeasurable_vectorExponent_cocycle (hA : AEStronglyMeasurable A μ)
+    (hT : QuasiMeasurePreserving T μ μ) {v : Ω → V} (hv : AEStronglyMeasurable v μ) :
+    AEMeasurable (fun x ↦ vectorExponent (fun n ↦ TauCeti.cocycle A T n x) (v x)) μ := by
+  simp only [vectorExponent_eq_expGrowthSup]
+  refine AEMeasurable.expGrowthSup fun n ↦ ?_
+  have hAv : AEStronglyMeasurable (fun x ↦ TauCeti.cocycle A T n x (v x)) μ :=
+    (continuous_fst.clm_apply continuous_snd).comp_aestronglyMeasurable₂ (hA.cocycle hT n) hv
+  exact hAv.eNorm
+
+end MeasureTheory
+
 namespace MeasureTheory.MeasurePreserving
 
 open TauCeti
@@ -97,10 +121,10 @@ open scoped Ring
 variable {Ω E : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {T : Ω → Ω}
   [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {A : Ω → E →L[ℝ] E}
 
-/-- **Agreement with the top Lyapunov exponent.** Under the hypotheses of the Furstenberg–Kesten
-theorem, on a nonzero space, the maximal exponent `χ(x)` of the cocycle is almost everywhere the
-top Lyapunov exponent `λ_0(x)`. -/
-theorem ae_maxExponent_cocycle_eq [Nontrivial E] [IsFiniteMeasure μ]
+/-- **Agreement with the top Lyapunov exponent.** Under the Furstenberg–Kesten hypotheses on
+the generator, on a nonzero space, the maximal exponent `χ(x)` of the cocycle is almost
+everywhere the top Lyapunov exponent `λ_0(x)`. The invariant measure need not be finite. -/
+theorem ae_maxExponent_cocycle_eq [Nontrivial E]
     (hT : MeasurePreserving T μ μ) (hA : AEStronglyMeasurable A μ)
     (hinv : ∀ᵐ x ∂μ, IsUnit (A x)) (hA₁ : Integrable (fun x ↦ Real.posLog ‖A x‖) μ)
     (hA₂ : Integrable (fun x ↦ Real.posLog ‖(A x)⁻¹ʳ‖) μ) :

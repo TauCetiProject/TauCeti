@@ -8,8 +8,8 @@ module
 public import Mathlib.Dynamics.BirkhoffSum.Maximal
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.MeasureTheory.Integral.Bochner.Set
-import Mathlib.MeasureTheory.Measure.Continuity
 import TauCeti.Dynamics.BirkhoffSum.Basic
+import TauCeti.Dynamics.BirkhoffSum.Maximal
 
 /-!
 # Simultaneous visits to sets of large measure
@@ -119,55 +119,16 @@ variable {a : ℝ} [MeasurableSpace X] {μ : Measure X}
 
 namespace MeasureTheory.MeasurePreserving
 
--- Localize the constant threshold to keep both observables integrable.
-private theorem measure_maximalMissSet_inter_le (ht : MeasurePreserving T μ μ)
-    (ha₀ : 0 < a) (ha : MeasurableSet Aᶜ) (ha' : μ Aᶜ ≠ ∞) {B : Set X} (hb : MeasurableSet B)
-    (hb' : μ B ≠ ∞) : μ (maximalMissSet T a A ∩ B) ≤ μ Aᶜ / ENNReal.ofReal a := by
-  let f := Aᶜ.indicator (fun _ ↦ (1 : ℝ))
-  let b := B.indicator (fun _ ↦ (a : ℝ))
-  let E := {x | 0 < birkhoffSumSup T (f - b) x}
-  have hi : Integrable f μ := (integrable_indicator_iff ha).mpr (integrableOn_const ha')
-  have hj : Integrable b μ := (integrable_indicator_iff hb).mpr (integrableOn_const hb')
-  have hsub : maximalMissSet T a A ⊆ E := by
-    intro x hx
-    rw [maximalMissSet_def, mem_ofPred_eq,
-      lt_birkhoffAverageSup_iff_lt_birkhoffSumSup ha₀.le] at hx
-    simp only [E, mem_ofPred_eq]
-    apply hx.trans_le
-    unfold birkhoffSumSup
-    refine iSup_mono fun n ↦ EReal.coe_le_coe_iff.mpr (birkhoffSum_mono ?_ n x)
-    intro y
-    rw [Pi.sub_apply, Pi.sub_apply]
-    exact sub_le_sub_left (indicator_le_self' (fun _ _ ↦ ha₀.le) y) _
-  have h := setIntegral_birkhoffSumSup_nonneg μ ht (hi.sub hj)
-  rw [integral_sub' hi.integrableOn hj.integrableOn, sub_nonneg] at h
-  have hle : ∫ x in E, b x ∂μ ≤ ∫ x, f x ∂μ :=
-    h.trans (setIntegral_le_integral hi (ae_of_all _ (indicator_nonneg fun _ _ ↦ zero_le_one)))
-  simp only [b, f, setIntegral_indicator hb, integral_indicator_const _ ha, setIntegral_const,
-    smul_eq_mul, mul_one, measureReal_def] at hle
-  refine (measure_mono (inter_subset_inter_left B hsub)).trans ?_
-  apply (ENNReal.toReal_le_toReal (ne_top_of_le_ne_top hb' (measure_mono inter_subset_right))
-    (ENNReal.div_ne_top ha' (ENNReal.ofReal_pos.mpr ha₀).ne')).mp
-  simpa only [ENNReal.toReal_div, ENNReal.toReal_ofReal ha₀.le, le_div_iff₀ ha₀] using hle
-
--- Every exceptional orbit meets the complement. Finite unions of its preimages
--- give a countable cover by sets of finite measure.
 private theorem measure_maximalMissSet_le_of_measurable (ht : MeasurePreserving T μ μ)
     (ha₀ : 0 < a) (ha : MeasurableSet Aᶜ) (ha' : μ Aᶜ ≠ ∞) :
     μ (maximalMissSet T a A) ≤ μ Aᶜ / ENNReal.ofReal a := by
-  let S (i : ℕ) := T^[i] ⁻¹' Aᶜ
-  have hsub : maximalMissSet T a A ⊆ ⋃ n, maximalMissSet T a A ∩ accumulate S n := by
-    intro x hx
-    obtain ⟨i, hi⟩ := TauCeti.exists_iterate_notMem_of_mem_maximalMissSet ha₀.le hx
-    exact mem_iUnion.mpr ⟨i, hx, subset_accumulate hi⟩
-  have hm : Monotone (fun n ↦ maximalMissSet T a A ∩ accumulate S n) :=
-    fun _ _ h ↦ inter_subset_inter_right _ (monotone_accumulate h)
-  refine (measure_mono hsub).trans ?_
-  rw [hm.measure_iUnion]
-  refine iSup_le fun n ↦ ht.measure_maximalMissSet_inter_le ha₀ ha ha' ?_ ?_
-  · exact MeasurableSet.iUnion fun i ↦ MeasurableSet.iUnion fun _ ↦ (ht.iterate i).measurable ha
-  · refine (measure_biUnion_lt_top (finite_Iic n) (f := S) fun i _ ↦ ?_).ne
-    exact ((ht.iterate i).measure_preimage_le _).trans_lt ha'.lt_top
+  have hi : Integrable (Aᶜ.indicator fun _ ↦ (1 : ℝ)) μ :=
+    (integrable_indicator_iff ha).mpr (integrableOn_const ha')
+  rw [maximalMissSet_def, ENNReal.le_div_iff_mul_le (.inl (ENNReal.ofReal_pos.mpr ha₀).ne')
+    (.inl ENNReal.ofReal_ne_top), mul_comm]
+  simpa only [norm_indicator_eq_indicator_norm, norm_one, integral_indicator_const _ ha,
+    smul_eq_mul, mul_one, ofReal_measureReal ha'] using
+    ht.ofReal_mul_measure_lt_birkhoffAverageSup_norm_le hi.norm a
 
 /-- The exceptional mass is at most the missing mass divided by the nonnegative threshold. -/
 theorem measure_maximalMissSet_le (ht : MeasurePreserving T μ μ) (ha₀ : 0 ≤ a) :
