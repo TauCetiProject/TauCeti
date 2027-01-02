@@ -13,7 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.GeneralLinear
 import TauCeti.Algebra.AlgebraicGroup.Representation.VectorStabilizer.GeneralLinear
 import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Ascent.Basic
 import TauCeti.Algebra.Group.Subgroup.Pointwise
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Translate
 import Mathlib.Analysis.Complex.Polynomial.Basic
 
 /-!
@@ -69,21 +69,8 @@ theorem exists_isSelfAdjointLinearGroup_conj_smul_range_onPoints {k : Type u} [F
   obtain ⟨V, _, _, _, _, _, _, v, hker, hcl⟩ :=
     (e.baseChange ℝ).exists_kerOfSurjective_eq_stabilizerHopfIdeal_and_isClosed_range
       (hH.baseChange ℝ) ℂ
-  have hrange : ((e.baseChange ℝ).onPoints ℝ).range = hopfIdealPointsSubgroup _
-      (Comodule.stabilizerHopfIdeal ℝ (coordinateHopfAlgebra ℝ (e.baseChange ℝ).dim) v) ℝ := by
-    ext g
-    rw [← hker, ← SetLike.mem_coe, MonoidHom.coe_range, mem_range_onPoints_iff,
-      mem_hopfIdealPointsSubgroup_iff_generalLinearToPoint]
-    simp only [HopfIdeal.mem_kerOfSurjective]
-  -- The dimension of `e.baseChange ℝ` is `e.dim` by definition, so the two ranges are subgroups of
-  -- the same group. They agree because base change does not change the matrix of a point.
-  have hbase : ((e.baseChange ℝ).onPoints ℝ).range = (e.onPoints ℝ).range := by
-    refine Subgroup.ext fun g ↦ ⟨?_, fun ⟨x, hx⟩ ↦ ⟨_, (e.onPoints_baseChange ℝ ℝ x).trans hx⟩⟩
-    rintro ⟨y, hy⟩
-    obtain ⟨x, rfl⟩ := AlgHom.baseChangePointsMulEquiv.surjective y
-    exact ⟨x, (e.onPoints_baseChange ℝ ℝ x).symm.trans hy⟩
   obtain ⟨a, ha⟩ := exists_isSelfAdjointLinearGroup_conj_smul_hopfIdealPointsSubgroup hcl
-  rw [← hrange, hbase] at ha
+  rw [← hker, ← range_onPoints, range_onPoints_baseChange] at ha
   exact ⟨a, ha⟩
 
 /-- **The complex points of a linearly reductive subgroup of `GLₙ` are conjugate to a star-stable
@@ -104,10 +91,9 @@ theorem exists_forall_star_mem_conj_smul_range_onPoints_complex {k : Type u} [Fi
       (matrixHom φ ℂ g).val *ᵥ (matrixHom φ ℂ a).val *ᵥ (algebraMap k ℂ ∘ w) =
         (matrixHom φ ℂ a).val *ᵥ (algebraMap k ℂ ∘ w) := by
     rw [mem_conj_smul, ← SetLike.mem_coe, MonoidHom.coe_range,
-      e.mem_range_onPoints_iff_mulVec_eq φ w hker]
-    simp only [map_mul, map_inv, Units.val_mul, ← mulVec_mulVec]
-    exact ⟨fun h ↦ by rw [← GeneralLinearGroup.mulVec_inv_mulVec (matrixHom φ ℂ a) (_ *ᵥ _), h],
-      fun h ↦ by rw [h, GeneralLinearGroup.inv_mulVec_mulVec]⟩
+      e.mem_range_onPoints_iff_mulVec_eq φ w hker, mul_assoc,
+      ← (matrixHom φ ℂ).mulVec_eq_mulVec_iff, map_mul, Units.val_mul, ← mulVec_mulVec]
+    exact eq_comm
   exact ⟨a, fun g hg ↦ (hmem _).2 (ha g ((hmem g).1 hg))⟩
 
 end TauCeti.GeneralLinear.ClosedImmersion

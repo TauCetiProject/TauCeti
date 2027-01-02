@@ -49,9 +49,31 @@ open CategoryTheory
 
 namespace TauCeti
 
-universe v
+universe u v
 
 open scoped PointTopology in
+/-- A Cartan involution transports along an equivalence of coordinate Hopf algebras in possibly
+different universes. -/
+private theorem IsCartanInvolution.exists_of_bialgEquiv {H : CommHopfAlgCat.{u} ℝ}
+    {K : CommHopfAlgCat.{v} ℝ} {θ : H ≅ H} (hθ : IsCartanInvolution θ) (e : H ≃ₐc[ℝ] K) :
+    ∃ ψ : K ≅ K, IsCartanInvolution ψ := by
+  let ψ : K ≅ K :=
+    _root_.CommHopfAlgCat.isoMk ((e.symm.trans (_root_.CommHopfAlgCat.ofIso θ)).trans e)
+  have hψ (x : H) : ψ.hom.hom (e x) = e (θ.hom.hom x) := by
+    simp [ψ, _root_.CommHopfAlgCat.ofIso_apply]
+  have hpoints :
+      twistedRealPoints ψ = e.toAlgEquiv.pointComapHomeomorph (R := ℂ) ⁻¹' twistedRealPoints θ := by
+    ext p
+    rw [Set.mem_preimage, AlgEquiv.coe_pointComapHomeomorph]
+    exact mem_twistedRealPoints_iff_comp_of_surjective (f := e.toAlgEquiv.toAlgHom) e.surjective hψ
+  refine ⟨ψ, isCartanInvolution_iff_isCompact.2 ⟨?_, ?_⟩⟩
+  · ext x
+    obtain ⟨x, rfl⟩ := e.surjective x
+    have hθx : θ.hom.hom (θ.hom.hom x) = x := ConcreteCategory.congr_hom hθ.hom_comp_self x
+    simp [hψ, hθx]
+  · rw [hpoints, Homeomorph.isCompact_preimage]
+    exact (isCartanInvolution_iff_isCompact.1 hθ).2
+
 /-- **A linearly reductive group over `ℝ` has a Cartan involution.** The group is affine of finite
 type and need not be connected. -/
 theorem IsCartanInvolution.exists_of_isLinearlyReductive (H : CommHopfAlgCat.{v} ℝ)
@@ -61,26 +83,7 @@ theorem IsCartanInvolution.exists_of_isLinearlyReductive (H : CommHopfAlgCat.{v}
   obtain ⟨V, _, _, _, _, _, _, v, hker, hcl⟩ :=
     e.exists_kerOfSurjective_eq_stabilizerHopfIdeal_and_isClosed_range hH ℂ
   obtain ⟨θ, hθ⟩ := GeneralLinear.exists_isCartanInvolution_quotient_stabilizerHopfIdeal hcl
-  -- Transport `θ` to `H`. The quotient of the coordinate algebra of `GLₙ` and `H` can lie in
-  -- different universes, so they are not isomorphic as objects of one category.
-  let i := HopfIdeal.kerLiftBialgEquivOfEq e.coord e.surjective hker
-  let ψ : H ≅ H :=
-    _root_.CommHopfAlgCat.isoMk ((i.symm.trans (_root_.CommHopfAlgCat.ofIso θ)).trans i)
-  have hψ (x) : ψ.hom.hom (i x) = i (θ.hom.hom x) := by
-    simpa [ψ] using congrArg i (_root_.CommHopfAlgCat.ofIso_apply θ x)
-  have hpoints :
-      twistedRealPoints ψ = i.toAlgEquiv.pointComapHomeomorph (R := ℂ) ⁻¹' twistedRealPoints θ := by
-    ext p
-    rw [Set.mem_preimage, AlgEquiv.coe_pointComapHomeomorph, mem_twistedRealPoints_iff,
-      mem_twistedRealPoints_iff, i.surjective.forall]
-    simp [hψ]
-  refine ⟨ψ, isCartanInvolution_iff_isCompact.2 ⟨?_, ?_⟩⟩
-  · ext x
-    obtain ⟨x, rfl⟩ := i.surjective x
-    have hθx : θ.hom.hom (θ.hom.hom x) = x := ConcreteCategory.congr_hom hθ.hom_comp_self x
-    simp [hψ, hθx]
-  · rw [hpoints, Homeomorph.isCompact_preimage]
-    exact (isCartanInvolution_iff_isCompact.1 hθ).2
+  exact hθ.exists_of_bialgEquiv (HopfIdeal.kerLiftBialgEquivOfEq e.coord e.surjective hker)
 
 /-- **Every reductive group over `ℝ` has a Cartan involution.** The coordinate algebra lies in
 `Type`, as in the definition of `TauCeti.reductiveCommHopfAlgProperty`. -/

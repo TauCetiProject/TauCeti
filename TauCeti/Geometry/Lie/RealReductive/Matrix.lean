@@ -23,11 +23,11 @@ import TauCeti.Topology.Algebra.Matrix.Realify
 Let `𝕜` be `ℝ` or `ℂ`. A closed subgroup `H ≤ GL(m, 𝕜)`, stable under the conjugate transpose and
 with finitely many connected components, is a real reductive Lie group, for any real Lie group
 structure on the topological group `H` (`TauCeti.Lie.isRealReductive_of_star_mem`), such as the one
-of the closed-subgroup theorem. More generally this holds for a Lie group with a closed embedding
-into `GL(m, 𝕜)` whose image is stable under the conjugate transpose
-(`TauCeti.Lie.isRealReductive_of_isClosedEmbedding`), or has a conjugate with this property
-(`TauCeti.Lie.isRealReductive_of_isClosedEmbedding_of_conj`). The groups `GL(n, ℝ)` and, through its
-realification, `GL(n, ℂ)` are real reductive for any real Lie group structure
+of the closed-subgroup theorem. More generally this holds for a Lie group with finitely many
+connected components and a closed embedding into `GL(m, 𝕜)` whose image is stable under the
+conjugate transpose (`TauCeti.Lie.isRealReductive_of_isClosedEmbedding`), or has a conjugate with
+this property (`TauCeti.Lie.isRealReductive_of_isClosedEmbedding_of_conj`). The groups `GL(n, ℝ)`
+and, through its realification, `GL(n, ℂ)` are real reductive for any real Lie group structure
 (`TauCeti.Lie.isRealReductive_generalLinearGroup`). Two cases are written out:
 
 * **`GL(n, ℝ)`**, with its Lie group structure as the group of units of the matrix algebra. For the

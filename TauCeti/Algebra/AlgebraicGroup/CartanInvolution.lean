@@ -83,7 +83,7 @@ open CategoryTheory Topology
 
 namespace TauCeti
 
-universe v
+universe u v
 
 variable {H K : CommHopfAlgCat.{v} ℝ}
 
@@ -128,8 +128,8 @@ theorem mapDomain_comp_eq_mapDomain_conj_of_comp_mem_twistedRealPoints {θ : H �
 /-- Precomposing with a surjective algebra map that intertwines two automorphisms preserves
 and reflects twisted-real membership. This is not a simp lemma because the original automorphism
 and the precomposition map are not determined by the left-hand side. -/
-theorem mem_twistedRealPoints_iff_comp_of_surjective {θ : H ≅ H} {ψ : K ≅ K}
-    {f : H →ₐ[ℝ] K} (hf : Function.Surjective f)
+theorem mem_twistedRealPoints_iff_comp_of_surjective {K : CommHopfAlgCat.{u} ℝ} {θ : H ≅ H}
+    {ψ : K ≅ K} {f : H →ₐ[ℝ] K} (hf : Function.Surjective f)
     (hcomm : ∀ x : H, ψ.hom.hom (f x) = f (θ.hom.hom x)) {p : K →ₐ[ℝ] ℂ} :
     p ∈ twistedRealPoints ψ ↔ p.comp f ∈ twistedRealPoints θ := by
   simp only [mem_twistedRealPoints_iff, AlgHom.comp_apply, ← hcomm]
