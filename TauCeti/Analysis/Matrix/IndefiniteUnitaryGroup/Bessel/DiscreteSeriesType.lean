@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Average
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.System
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.InnerProduct
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep
 public import TauCeti.RepresentationTheory.DiscreteSeries.DoubledParameter
 public import TauCeti.RepresentationTheory.DiscreteSeries.FlenstedJensen.Frame
 
@@ -40,6 +41,10 @@ and a measure `ν` on the Bessel subgroup `besselS` if:
 
 * `TauCeti.HasSchurType`: predicate that a `U(k)`-representation on `EuclideanSpace ℂ I` is
   conjugate to the transposed Schur representation of `(diagram, detExp)` at `gᵀ`.
+* `TauCeti.HasSchurType.weylCoordEquiv`: linear isomorphism
+  `DualWeylModule.WeylCoord N diagram ≃ₗ[ℂ] ((∀ τ, I τ) → ℂ)` for a finite family of
+  `U(N τ)`-representations with Schur types `(diagram τ, detExp τ)`, intertwining `prodSchurRep`
+  with right multiplication by the Kronecker product of the representation matrices.
 * `TauCeti.IsDiscreteSeriesBessel`: predicate that a Bessel system has discrete-series type
   `(l, diagram, detExp)`.
 
@@ -47,6 +52,8 @@ and a measure `ν` on the Bessel subgroup `besselS` if:
 
 * `TauCeti.HasSchurType.card_index_eq`: the number of coordinates `#I` equals the
   number of bounded semistandard tableaux `Fintype.card (BoundedSSYT k diagram)`.
+* `TauCeti.HasSchurType.exists_weylCoordEquiv`, `TauCeti.HasSchurType.weylCoordEquiv_vecMul`:
+  existence and intertwining law of `weylCoordEquiv`.
 
 ## References
 
@@ -101,6 +108,75 @@ theorem card_index_eq {k : ℕ} {I : Type*} [Fintype I] [DecidableEq I]
     Fintype.card I = Fintype.card (BoundedSSYT k diagram) := by
   obtain ⟨A, A', hAA', hA'A, -⟩ := hπ.exists_mul_toMatrix_eq_schurRep_transpose_mul
   exact Matrix.square_of_invertible A' A hA'A hAA'
+
+/-- **Existence of a product Weyl coordinate isomorphism.** Given a finite family of
+`U(N τ)`-representations `π τ` on `EuclideanSpace ℂ (I τ)` with Schur types
+`(diagram τ, detExp τ)`, there is a linear isomorphism
+`L : DualWeylModule.WeylCoord N diagram ≃ₗ[ℂ] ((∀ τ, I τ) → ℂ)` intertwining
+`DualWeylModule.prodSchurRep` at `g_τᵀ = conj(g_τ⁻¹)` with right multiplication by the Kronecker
+product of the representation matrices of `π τ (g τ)`. -/
+theorem exists_weylCoordEquiv {Φ : Type*} [Fintype Φ] [DecidableEq Φ]
+    {N : Φ → ℕ} {I : Φ → Type*} [∀ τ, Fintype (I τ)] [∀ τ, DecidableEq (I τ)]
+    {π : ∀ τ, unitaryGroup (Fin (N τ)) ℂ →*
+      (EuclideanSpace ℂ (I τ) ≃ₗᵢ[ℂ] EuclideanSpace ℂ (I τ))}
+    {diagram : Φ → YoungDiagram} {detExp : Φ → ℤ}
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (diagram τ))]
+    (hπ : ∀ τ, HasSchurType (π τ) (diagram τ) (detExp τ)) :
+    ∃ L : DualWeylModule.WeylCoord N diagram ≃ₗ[ℂ] ((∀ τ, I τ) → ℂ),
+      ∀ (g : ∀ τ, unitaryGroup (Fin (N τ)) ℂ) (x : DualWeylModule.WeylCoord N diagram),
+        L x ᵥ* kroneckerPi (fun τ ↦
+            LinearMap.toMatrix (EuclideanSpace.basisFun (I τ) ℂ).toBasis
+              (EuclideanSpace.basisFun (I τ) ℂ).toBasis (π τ (g τ)).toLinearMap) =
+          L ((DualWeylModule.WeylCoord.toCoords N diagram).symm
+            ((DualWeylModule.prodSchurRep (N := N) diagram detExp fun τ ↦
+              GeneralLinearGroup.map (starRingEnd ℂ) (Unitary.toUnits (g τ)⁻¹)).val *ᵥ
+                x.coords)) := by
+  choose A A' hAA' hA'A hA using fun τ ↦ (hπ τ).exists_mul_toMatrix_eq_schurRep_transpose_mul
+  obtain ⟨M, -, hM⟩ := Matrix.exists_linearEquiv_vecMul_kroneckerPi_eq
+    (ρ := fun τ (g : unitaryGroup (Fin (N τ)) ℂ) ↦
+      LinearMap.toMatrix (EuclideanSpace.basisFun (I τ) ℂ).toBasis
+        (EuclideanSpace.basisFun (I τ) ℂ).toBasis (π τ g).toLinearMap)
+    (σ := fun τ (g : unitaryGroup (Fin (N τ)) ℂ) ↦
+      (DualWeylModule.schurRep (diagram τ) (detExp τ)
+        (GeneralLinearGroup.map (starRingEnd ℂ) (Unitary.toUnits g⁻¹)) :
+          Matrix (BoundedSSYT (N τ) (diagram τ)) (BoundedSSYT (N τ) (diagram τ)) ℂ)ᵀ)
+    A A' hAA' hA'A hA
+  refine ⟨(DualWeylModule.WeylCoord.toCoords N diagram).trans M, fun g x ↦ ?_⟩
+  simp only [LinearEquiv.trans_apply, DualWeylModule.WeylCoord.toCoords_apply,
+    LinearEquiv.apply_symm_apply]
+  refine (hM g x.coords).trans (congrArg M ?_)
+  rw [DualWeylModule.coe_prodSchurRep_eq_kroneckerPi, ← vecMul_transpose, transpose_kroneckerPi]
+
+/-- A chosen product Weyl coordinate isomorphism from `exists_weylCoordEquiv`, mapping
+`DualWeylModule.WeylCoord N diagram` onto `(∀ τ, I τ) → ℂ`. -/
+def weylCoordEquiv {Φ : Type*} [Fintype Φ] [DecidableEq Φ]
+    {N : Φ → ℕ} {I : Φ → Type*} [∀ τ, Fintype (I τ)] [∀ τ, DecidableEq (I τ)]
+    {π : ∀ τ, unitaryGroup (Fin (N τ)) ℂ →*
+      (EuclideanSpace ℂ (I τ) ≃ₗᵢ[ℂ] EuclideanSpace ℂ (I τ))}
+    {diagram : Φ → YoungDiagram} {detExp : Φ → ℤ}
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (diagram τ))]
+    (hπ : ∀ τ, HasSchurType (π τ) (diagram τ) (detExp τ)) :
+    DualWeylModule.WeylCoord N diagram ≃ₗ[ℂ] ((∀ τ, I τ) → ℂ) :=
+  (exists_weylCoordEquiv hπ).choose
+
+/-- `weylCoordEquiv` turns the product Schur matrix at `g_τᵀ = conj(g_τ⁻¹)` into right
+multiplication by the Kronecker product of the representation matrices of `π τ (g τ)`. -/
+theorem weylCoordEquiv_vecMul {Φ : Type*} [Fintype Φ] [DecidableEq Φ]
+    {N : Φ → ℕ} {I : Φ → Type*} [∀ τ, Fintype (I τ)] [∀ τ, DecidableEq (I τ)]
+    {π : ∀ τ, unitaryGroup (Fin (N τ)) ℂ →*
+      (EuclideanSpace ℂ (I τ) ≃ₗᵢ[ℂ] EuclideanSpace ℂ (I τ))}
+    {diagram : Φ → YoungDiagram} {detExp : Φ → ℤ}
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (diagram τ))]
+    (hπ : ∀ τ, HasSchurType (π τ) (diagram τ) (detExp τ))
+    (g : ∀ τ, unitaryGroup (Fin (N τ)) ℂ) (x : DualWeylModule.WeylCoord N diagram) :
+    weylCoordEquiv hπ x ᵥ* kroneckerPi (fun τ ↦
+        LinearMap.toMatrix (EuclideanSpace.basisFun (I τ) ℂ).toBasis
+          (EuclideanSpace.basisFun (I τ) ℂ).toBasis (π τ (g τ)).toLinearMap) =
+      weylCoordEquiv hπ ((DualWeylModule.WeylCoord.toCoords N diagram).symm
+        ((DualWeylModule.prodSchurRep (N := N) diagram detExp fun τ ↦
+          GeneralLinearGroup.map (starRingEnd ℂ) (Unitary.toUnits (g τ)⁻¹)).val *ᵥ
+            x.coords)) :=
+  (exists_weylCoordEquiv hπ).choose_spec g x
 
 end HasSchurType
 

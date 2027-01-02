@@ -141,29 +141,15 @@ theorem exists_weylBesselEquiv
           L ((WeylCoord.toCoords (fun _ : InfinitePlace E ↦ k) diagram).symm
             ((prodSchurRep (N := fun _ : InfinitePlace E ↦ k) diagram detExp fun v ↦
               GeneralLinearGroup.map (starRingEnd ℂ) (Unitary.toUnits (g v)⁻¹)).val *ᵥ
-                x.coords)) := by
-  choose A A' hAA' hA'A hA using fun v ↦ (hB v).exists_mul_toMatrix_eq_schurRep_transpose_mul
-  obtain ⟨M, -, hM⟩ := Matrix.exists_linearEquiv_vecMul_kroneckerPi_eq
-    (ρ := fun v (g : unitaryGroup (Fin k) ℂ) ↦
-      LinearMap.toMatrix (EuclideanSpace.basisFun (S.besselSystem v).Index ℂ).toBasis
-        (EuclideanSpace.basisFun (S.besselSystem v).Index ℂ).toBasis
-        ((S.besselSystem v).type g).toLinearMap)
-    (σ := fun v (g : unitaryGroup (Fin k) ℂ) ↦
-      (schurRep (diagram v) (detExp v)
-        (GeneralLinearGroup.map (starRingEnd ℂ) (Unitary.toUnits g⁻¹)) :
-          Matrix (BoundedSSYT k (diagram v)) (BoundedSSYT k (diagram v)) ℂ)ᵀ)
-    A A' hAA' hA'A hA
-  refine ⟨(WeylCoord.toCoords (fun _ : InfinitePlace E ↦ k) diagram).trans M, fun g x ↦ ?_⟩
-  simp only [LinearEquiv.trans_apply, WeylCoord.toCoords_apply, LinearEquiv.apply_symm_apply]
-  refine (hM g x.coords).trans (congrArg M ?_)
-  rw [coe_prodSchurRep_eq_kroneckerPi, ← vecMul_transpose, transpose_kroneckerPi]
+                x.coords)) :=
+  HasSchurType.exists_weylCoordEquiv hB
 
-/-- A chosen global Weyl–Bessel coordinate isomorphism from `exists_weylBesselEquiv`, mapping
+/-- A chosen global Weyl–Bessel coordinate isomorphism from `HasSchurType.weylCoordEquiv`, mapping
 `WeylCoord (fun _ ↦ k) diagram` onto `S.BesselCoord → ℂ`. -/
 def weylBesselEquiv
     (hB : ∀ v, HasSchurType (S.besselSystem v).type (diagram v) (detExp v)) :
     WeylCoord (fun _ : InfinitePlace E ↦ k) diagram ≃ₗ[ℂ] (S.BesselCoord → ℂ) :=
-  (S.exists_weylBesselEquiv hB).choose
+  HasSchurType.weylCoordEquiv hB
 
 /-- `weylBesselEquiv` turns the product Schur matrix at `g_vᵀ = conj(g_v⁻¹)` into right
 multiplication by the Kronecker product of the local Bessel representation matrices. -/
@@ -179,7 +165,7 @@ theorem weylBesselEquiv_vecMul
         ((prodSchurRep (N := fun _ : InfinitePlace E ↦ k) diagram detExp fun v ↦
           GeneralLinearGroup.map (starRingEnd ℂ) (Unitary.toUnits (g v)⁻¹)).val *ᵥ
             x.coords)) :=
-  (S.exists_weylBesselEquiv hB).choose_spec g x
+  HasSchurType.weylCoordEquiv_vecMul hB g x
 
 /-- On the archimedean unitary group `U(k)^Φ`, `weylBesselEquiv` intertwines the inverse action of
 `Φ.schurWeightRep k diagram detExp` with right multiplication by the Kronecker product of the local
