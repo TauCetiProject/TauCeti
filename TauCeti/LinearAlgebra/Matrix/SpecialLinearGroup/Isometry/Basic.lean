@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import Mathlib.LinearAlgebra.Projectivization.Action
-import TauCeti.LinearAlgebra.Matrix.Congruence
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Isometry
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 
@@ -23,7 +23,9 @@ h(x, y) = (σ ∘ x) ⬝ᵥ (Q *ᵥ y) = ∑ i j, σ (x i) * Q i j * y j
 
 on `n → K`, and a matrix `g` preserves it, `h(g x, g y) = h(x, y)`, exactly when
 `(g ^ σ)ᵀ * Q * g = Q`, where `g ^ σ` applies `σ` to every entry. The matrices of determinant one
-with this property form the subgroup `Matrix.specialIsometryGroup Q σ` of the special linear group.
+with this property form the subgroup `Matrix.specialIsometryGroup Q σ` of the special linear group,
+the preimage of the isometry group `Matrix.isometryGroup Q σ` of the general linear group
+(`Matrix.toGL_mem_isometryGroup_iff`).
 For `σ` an involution and `Q` Hermitian or skew-Hermitian (`(Q ^ σ)ᵀ = ε • Q` with `ε = ±1`) this is
 a special unitary group `SU(Q)`; for `σ = id` the defining equation is that of the bilinear isometry
 monoid `Matrix.isometryMatrices Q`, and the group is the special orthogonal group of a symmetric `Q`
@@ -38,13 +40,15 @@ sub-`MulAction` `Matrix.isotropicPoints Q σ`, the natural permutation domain of
 ## Main definitions
 
 * `Matrix.specialIsometryGroup Q σ`: the matrices of determinant one preserving the
-  `σ`-sesquilinear form of Gram matrix `Q`.
+  `σ`-sesquilinear form of Gram matrix `Q`, as the preimage of `Matrix.isometryGroup Q σ`.
 * `Matrix.isotropicPoints Q σ`: the isotropic points of projective space, as a sub-`MulAction` of
   the special isometry group.
 
 ## Main results
 
 * `Matrix.mem_specialIsometryGroup_iff`: the defining matrix equation.
+* `Matrix.toGL_mem_isometryGroup_iff`: the special isometry group consists of the isometries of
+  determinant one.
 * `Matrix.specialIsometryGroup_ext`, `Matrix.coe_mul_specialIsometryGroup`,
   `Matrix.coe_mul_specialIsometryGroup_mulVec`,
   `Matrix.coe_commutatorElement_specialIsometryGroup`,
@@ -78,29 +82,25 @@ variable (Q : Matrix n n K) (σ : K →+* K)
 /-- **The special isometry group of a sesquilinear Gram matrix**: the matrices `g` of determinant
 one with `(g ^ σ)ᵀ * Q * g = Q`, that is, the special linear transformations preserving the
 `σ`-sesquilinear form `h(x, y) = (σ ∘ x) ⬝ᵥ (Q *ᵥ y)`. For an involution `σ` and a Hermitian or
-skew-Hermitian `Q` it is the special unitary group of `Q`. -/
-def specialIsometryGroup : Subgroup (SpecialLinearGroup n K) where
-  carrier := {g | ((g : Matrix n n K).map σ)ᵀ * Q * g = Q}
-  one_mem' := by
-    simp [Matrix.map_one σ σ.map_zero σ.map_one]
-  mul_mem' {g g'} hg hg' := by
-    simp only [Set.mem_ofPred_eq, SpecialLinearGroup.coe_mul] at hg hg' ⊢
-    rw [transpose_map_mul_mul_mul, hg, hg']
-  inv_mem' {g} hg := by
-    simp only [Set.mem_ofPred_eq] at hg ⊢
-    have h := transpose_map_mul_mul_mul σ Q (g : Matrix n n K)
-      ((g⁻¹ : SpecialLinearGroup n K) : Matrix n n K)
-    rw [hg, ← SpecialLinearGroup.coe_mul, mul_inv_cancel, SpecialLinearGroup.coe_one,
-      Matrix.map_one σ σ.map_zero σ.map_one, transpose_one, Matrix.one_mul, Matrix.mul_one] at h
-    exact h.symm
+skew-Hermitian `Q` it is the special unitary group of `Q`. It is the preimage of
+`Matrix.isometryGroup Q σ` in the special linear group. -/
+def specialIsometryGroup : Subgroup (SpecialLinearGroup n K) :=
+  (Q.isometryGroup σ).comap SpecialLinearGroup.toGL
 
 variable {Q σ}
 
 /-- An element of the special linear group is an isometry exactly when `(g ^ σ)ᵀ * Q * g = Q`. -/
 @[simp]
 theorem mem_specialIsometryGroup_iff {g : SpecialLinearGroup n K} :
-    g ∈ Q.specialIsometryGroup σ ↔ ((g : Matrix n n K).map σ)ᵀ * Q * g = Q :=
-  Iff.rfl
+    g ∈ Q.specialIsometryGroup σ ↔ ((g : Matrix n n K).map σ)ᵀ * Q * g = Q := by
+  rw [specialIsometryGroup, Subgroup.mem_comap, mem_isometryGroup_iff,
+    SpecialLinearGroup.coe_GL_coe_matrix]
+
+/-- **The special isometries are the isometries of determinant one**: a matrix of determinant one
+lies in `Q.specialIsometryGroup σ` exactly when it lies in `Q.isometryGroup σ`. -/
+theorem toGL_mem_isometryGroup_iff {g : SpecialLinearGroup n K} :
+    SpecialLinearGroup.toGL g ∈ Q.isometryGroup σ ↔ g ∈ Q.specialIsometryGroup σ :=
+  Subgroup.mem_comap.symm
 
 /-- Two elements of `Q.specialIsometryGroup σ` are equal when their underlying matrices are
 equal. -/

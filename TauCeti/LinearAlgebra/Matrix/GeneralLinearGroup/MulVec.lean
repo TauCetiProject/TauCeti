@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 
 /-!
 # Elements of the general linear group acting on vectors
@@ -21,7 +22,10 @@ multiplication by the matrix `g` (`Matrix.GeneralLinearGroup.toLin_smul_eq_mulVe
 linear equivalence (`Matrix.GeneralLinearGroup.toLinearEquiv_toLin_apply`).
 
 An element of `GL n R` sends nonzero row vectors to nonzero row vectors
-(`Matrix.GeneralLinearGroup.vecMul_ne_zero`).
+(`Matrix.GeneralLinearGroup.vecMul_ne_zero`). For an `R`-algebra `A`, it sends an `R`-linearly
+independent family `v : n → A` to the `R`-linearly independent family `g *ᵥ v`, the entries of `g`
+acting through `algebraMap R A`
+(`Matrix.GeneralLinearGroup.linearIndependent_map_mulVec`).
 
 For `A ∈ GL₂(R)`, the coordinates of `A • v` are `A i 0 * v 0 + A i 1 * v 1`
 (`Matrix.GeneralLinearGroup.smul_fin_two_apply`).
@@ -60,6 +64,16 @@ since multiplication by an invertible matrix is injective
 (`Matrix.vecMul_injective_of_isUnit`). -/
 theorem vecMul_ne_zero (g : GL n R) {v : n → R} (hv : v ≠ 0) : v ᵥ* (g : Matrix n n R) ≠ 0 := by
   simpa only [zero_vecMul] using (vecMul_injective_of_isUnit g.isUnit).ne hv
+
+/-- **An invertible matrix preserves linear independence in an algebra.** If `v : n → A` is
+linearly independent over `R` and `g ∈ GL n R`, then so is the family `g *ᵥ v`. -/
+theorem linearIndependent_map_mulVec {n R A : Type*} [DecidableEq n] [Fintype n] [CommRing R]
+    [Ring A] [Algebra R A] (g : GL n R) {v : n → A} (hv : LinearIndependent R v) :
+    LinearIndependent R ((g : Matrix n n R).map (algebraMap R A) *ᵥ v) := by
+  convert hv.sum_smul_of_nondegenerate
+    (.of_det_mem_nonZeroDivisors (isUnits_det_units g).mem_nonZeroDivisors) using 1
+  ext i
+  simp [mulVec, dotProduct, Algebra.smul_def]
 
 /-- The coordinates of `A • v`, for `A ∈ GL₂(R)` and a vector `v ∈ R²`. This is the `GL₂` version
 of `Matrix.SpecialLinearGroup.smul_fin_two_apply`. -/
