@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.AffineWeyl
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.IwahoriChain.Basic
 import TauCeti.Algebra.Algebra.IsUnit
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.DoubleCoset.LengthAdditive
 
 /-!
 # Lattice chains which differ in one member

@@ -651,28 +651,6 @@ theorem iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_revPerm_mul_eq
     diagonalExtendedAffineWeylGroupMulEquiv_inl]
   exact iwahoriWeylLength_longestElement_mul_eq_finiteFactor_add σ h.1 h.2
 
-/-- If the transposition of the indices `k` and `k + 1` lengthens `w = (x, r)` from the left, then
-`x k ≥ x (k + 1)`, and the inequality is strict if `r⁻¹` reverses the order of `k` and `k + 1`. -/
-theorem ite_le_toAdd_left_sub_of_iwahoriWeylLength_lt
-    {w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))} {k : Fin n}
-    (hw : (diagonalRootBase.{u} n).iwahoriWeylLength
-        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w) <
-      (diagonalRootBase.{u} n).iwahoriWeylLength
-        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) (.inr (swap k.castSucc k.succ) * w))) :
-    (if w.right⁻¹ k.castSucc < w.right⁻¹ k.succ then 0 else 1) ≤
-      (w.left k.castSucc).toAdd - (w.left k.succ).toAdd := by
-  have h : 0 ≤ (diagonalRootBase.{u} n).alcoveShift
-      (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w) (diagonalSimpleRootIndex n k) := by
-    have h := (diagonalRootBase.{u} n).iwahoriWeylLength_ofIdx_mul
-      ((mem_diagonalRootBase_support n _).2 ⟨k, rfl⟩) (diagonalExtendedAffineWeylGroupMulEquiv _ w)
-    rw [← diagonalExtendedAffineWeylGroupMulEquiv_inr_swap_castSucc_succ, ← map_mul] at h
-    by_contra hneg
-    rw [ite_eq_right hneg] at h
-    omega
-  simp only [alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv, diagonalSimpleRootIndex_fst,
-    diagonalSimpleRootIndex_snd, k.castSucc_lt_succ, ite_true, ← Perm.inv_def] at h
-  split_ifs at h ⊢ <;> omega
-
 end FiniteFactor
 
 /-! ### Monomial matrices -/

@@ -294,13 +294,15 @@ theorem affineSimpleTransvection_of_ne_zero (hn : n ≠ 0) :
         (if (affineSimpleRootIndex n s).1 < (affineSimpleRootIndex n s).2 then c else ϖ * c) :=
   dite_eq_left (affineSimpleRootIndex_fst_ne_snd hn s)
 
-/-- The root subgroup of the node `some k` consists of the matrices `1 + c E_(k,k+1)`. -/
+/-- The root subgroup of the node `some k` consists of the matrices `1 + c E_(k,k+1)`. This is not
+a `simp` lemma, because it would rewrite the left side of
+`TauCeti.ProjectiveLattice.affineSimpleTransvection_smul_standardChain`. -/
 theorem affineSimpleTransvection_some (k : Fin n) :
     affineSimpleTransvection (some k) ϖ c = transvectionUnit k.castSucc_lt_succ.ne c := by
   simp [affineSimpleTransvection, k.castSucc_lt_succ.ne, k.castSucc_lt_succ]
 
-/-- For `n ≠ 0`, the root subgroup of the affine node consists of the matrices
-`1 + ϖ c E_(n,0)`. -/
+/-- For `n ≠ 0`, the root subgroup of the affine node consists of the matrices `1 + ϖ c E_(n,0)`.
+This is not a `simp` lemma, as for `TauCeti.GeneralLinear.affineSimpleTransvection_some`. -/
 theorem affineSimpleTransvection_none (hn : n ≠ 0) :
     affineSimpleTransvection none ϖ c =
       transvectionUnit (mt Fin.last_eq_zero_iff.1 hn) (ϖ * c) := by
@@ -612,6 +614,27 @@ theorem alcoveShift_inv_nonneg_of_iwahoriWeylLength_lt {t : Option (Fin n)}
     exact fun h ↦ p.property (ULift.down_injective (Prod.ext_iff.1 h).1)
   rw [alcoveShift_affineSimpleReflection, ite_eq_left hp, ite_eq_right hne]
   decide
+
+/-- If the transposition of the indices `k` and `k + 1` lengthens `w = (x, r)` from the left, then
+`x k ≥ x (k + 1)`, and the inequality is strict if `r⁻¹` reverses the order of `k` and `k + 1`. -/
+theorem ite_le_toAdd_left_sub_of_iwahoriWeylLength_lt
+    {w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))} {k : Fin n}
+    (hw : (diagonalRootBase.{u} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w) <
+      (diagonalRootBase.{u} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) (.inr (swap k.castSucc k.succ) * w))) :
+    (if w.right⁻¹ k.castSucc < w.right⁻¹ k.succ then 0 else 1) ≤
+      (w.left k.castSucc).toAdd - (w.left k.succ).toAdd := by
+  have hs : w⁻¹ * affineSimpleReflection n (some k) = (.inr (swap k.castSucc k.succ) * w)⁻¹ := by
+    rw [mul_inv_rev, ← affineSimpleReflection_some, inv_affineSimpleReflection]
+  have h := alcoveShift_inv_nonneg_of_iwahoriWeylLength_lt.{u} (t := some k) (w := w⁻¹)
+    (by rwa [hs, map_inv, map_inv, RootPairing.Base.iwahoriWeylLength_inv,
+      RootPairing.Base.iwahoriWeylLength_inv])
+    (p := diagonalSimpleRootIndex n k) (by simp)
+  rw [map_inv, inv_inv] at h
+  simp only [alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv, diagonalSimpleRootIndex_fst,
+    diagonalSimpleRootIndex_snd, k.castSucc_lt_succ, ite_true, ← Perm.inv_def] at h
+  split_ifs at h ⊢ <;> omega
 
 /-- **The exchange property.** Let `s` and `t` be simple reflections of the affine Weyl group. If
 `ℓ(s w t) ≤ ℓ(w)`, then `ℓ(s w) < ℓ(w)`, or `ℓ(w t) < ℓ(w)`, or `s w = w t`. -/
