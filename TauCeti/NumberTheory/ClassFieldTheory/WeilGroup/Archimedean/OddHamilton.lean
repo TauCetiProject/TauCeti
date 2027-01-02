@@ -101,10 +101,12 @@ private theorem ofHom_toConjLinearSpace_j {X Y : WeightRep.{u} n} (f : X ⟶ Y) 
     (ofHom_toConjLinearSpace_j hc f)
 
 /-- An equivariant map is determined by its linear map, which evaluation at `j` preserves. -/
-instance : (toConjLinearSpaceFunctor.{u} hc).Faithful := by
-  exact @Functor.Faithful.div_faithful _ _ _ _ _ _
-    _ (@Functor.Faithful.comp _ _ _ _ _ _ _ _ (InducedCategory.faithful _) inferInstance)
-    _ inferInstance _ _ _ _
+instance : (toConjLinearSpaceFunctor.{u} hc).Faithful where
+  map_injective {X Y f g} h := by
+    have h' : ModuleCat.ofHom f.hom.hom = ModuleCat.ofHom g.hom.hom := by
+      rw [← hom_toConjLinearSpaceFunctor_map hc f, h, hom_toConjLinearSpaceFunctor_map hc g]
+    exact InducedCategory.hom_ext
+      (EquivariantModuleCat.hom_ext (congrArg ModuleCat.Hom.hom h'))
 
 /-- Every conjugate-linear operator of square `(-1) ^ n` extends to an action of weight `n`,
 and its intertwiners are equivariant. -/
