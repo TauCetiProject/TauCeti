@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.TraceForm
 public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.LinearAlgebra.Trace.Nilpotent
+import TauCeti.Algebra.Lie.Nilradical
 import TauCeti.Algebra.Lie.Solvable.Basic
 import TauCeti.LinearAlgebra.Trace.Basic
 
@@ -39,7 +40,8 @@ actions is then nilpotent and a nilpotent scalar in a reduced ring is zero. Spec
 adjoint representation this says that an ad-nilpotent element is Killing-orthogonal to its own
 centraliser. Over a field of characteristic zero the same holds when `x` only kills `y` twice,
 `⁅x, ⁅x, y⁆⁆ = 0`: then `x` acts by an endomorphism commuting with the commutator of the two
-actions, and `LinearMap.trace_mul_eq_zero_of_isNilpotent_of_lie_lie_eq_zero` applies.
+actions, and `LinearMap.trace_mul_eq_zero_of_isNilpotent_of_lie_lie_eq_zero` applies. Over a reduced
+ring, an ideal of `L` that acts nilpotently on `M` is orthogonal to all of `L`.
 
 A representation with a nonzero trace form has a finite basis, because on a module with no finite
 basis every trace vanishes. This is what makes a Lie algebra with nondegenerate Killing form finite
@@ -62,6 +64,8 @@ of a perfect Lie subalgebra `L` of `𝔤𝔩(V)` has trace zero on each `L`-subm
   them acting nilpotently, are orthogonal for the trace form.
 * `TauCeti.traceForm_eq_zero_of_isNilpotent_of_lie_lie_eq_zero`: in characteristic zero, the same
   for `x` acting nilpotently and `⁅x, ⁅x, y⁆⁆ = 0`.
+* `TauCeti.traceForm_eq_zero_of_mem_lieIdeal_of_isNilpotent`: an ideal acting nilpotently is
+  orthogonal to the whole Lie algebra.
 * `TauCeti.isNilpotent_toEnd_of_mem_center_of_mem_derivedSeries`: in characteristic zero, a central
   element of `[L, L]` acts nilpotently on every finite-dimensional representation.
 * `LieSubalgebra.trace_restrict_eq_zero_of_mem`: an element of a perfect Lie subalgebra of `𝔤𝔩(V)`
@@ -158,6 +162,25 @@ theorem traceForm_eq_zero_of_isNilpotent_of_lie_lie_eq_zero {K : Type*} [Field K
   · exact LinearMap.trace_mul_eq_zero_of_isNilpotent_of_lie_lie_eq_zero hx <| by
       rw [← LieHom.map_lie, ← LieHom.map_lie, hxy, map_zero]
   · simp [LinearMap.trace_eq_zero_of_not_finite hM]
+
+/-- **An ideal acting nilpotently on a representation is orthogonal to the whole Lie algebra** for
+the trace form of that representation, over a reduced ring. Composing the actions of an element of
+the ideal and of any other element moves each term of the lower central series of the ideal on `M`
+into the next one, so the composite is nilpotent. -/
+theorem traceForm_eq_zero_of_mem_lieIdeal_of_isNilpotent {I : LieIdeal R L}
+    [LieModule.IsNilpotent I M] {x : L} (hx : x ∈ I) (y : L) : traceForm R L M x y = 0 := by
+  obtain ⟨n, hn⟩ := (isNilpotent_iff R I M).mp ‹_›
+  have hlcs (i : ℕ) (m : M) : ((toEnd R L M x * toEnd R L M y) ^ i) m ∈ I.lcs M i := by
+    induction i with
+    | zero => simp
+    | succ i ih =>
+      rw [pow_succ', mul_apply_eq_comp, mul_apply_eq_comp, LieIdeal.lcs_succ]
+      exact LieSubmodule.lie_mem_lie hx (LieSubmodule.lie_mem _ ih)
+  rw [← LieIdeal.lcs_eq_bot_iff] at hn
+  have hnil : IsNilpotent (toEnd R L M x * toEnd R L M y) :=
+    ⟨n, LinearMap.ext fun m ↦ (LieSubmodule.mem_bot _).mp (hn ▸ hlcs n m)⟩
+  rw [traceForm_apply_apply, ← Module.End.mul_eq_comp]
+  exact (LinearMap.isNilpotent_trace_of_isNilpotent hnil).eq_zero
 
 /-- Over a field of characteristic zero, a central element of the derived ideal acts nilpotently in
 every finite-dimensional representation. -/

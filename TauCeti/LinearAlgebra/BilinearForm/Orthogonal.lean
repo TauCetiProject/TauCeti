@@ -49,8 +49,6 @@ structural step used when a Cartan--Dieudonne argument enlarges a fixed subspace
 * `LinearMap.BilinForm.apply_eq_zero_of_mem_span`: the spans of two mutually orthogonal sets of
   vectors are orthogonal.
 * `LinearMap.BilinForm.mem_orthogonal_span_pair_iff`: orthogonality to the span of two vectors.
-* `LinearMap.BilinForm.apply_eq_zero_of_mem_biSup_of_forall`: if each member of a family of
-  submodules is orthogonal to each member of another family, then so are their sums.
 * `LinearMap.BilinForm.apply_eq_zero_of_mem_biSup`: in a pairwise orthogonal family, the sums over
   disjoint sets of indices are orthogonal.
 * `LinearMap.BilinForm.apply_decompose_left_eq_apply_decompose_right`: the projections of a
@@ -250,25 +248,17 @@ theorem mem_orthogonal_span_range_iff {ι : Type*} {B : LinearMap.BilinForm K V}
     u ∈ B.orthogonal (Submodule.span K (Set.range f)) ↔ ∀ i, B (f i) u = 0 := by
   rw [orthogonal, Submodule.mem_orthogonalBilin_span, Set.forall_mem_range]
 
-/-- Let `N` and `P` be two families of submodules, and let `p` and `q` select indices of them. If
-each selected member of `N` is orthogonal to each selected member of `P`, then the sum of the
-selected members of `N` is orthogonal to that of the selected members of `P`. -/
-theorem apply_eq_zero_of_mem_biSup_of_forall (B : LinearMap.BilinForm K V) {ι κ : Sort*}
-    {N : ι → Submodule K V} {P : κ → Submodule K V} {p : ι → Prop} {q : κ → Prop}
-    (h : ∀ i, p i → ∀ j, q j → ∀ x ∈ N i, ∀ y ∈ P j, B x y = 0) {x y : V}
-    (hx : x ∈ ⨆ i, ⨆ _ : p i, N i) (hy : y ∈ ⨆ j, ⨆ _ : q j, P j) : B x y = 0 := by
-  have hle : ⨆ j, ⨆ _ : q j, P j ≤ B.orthogonal (⨆ i, ⨆ _ : p i, N i) := by
-    simp only [orthogonal, Submodule.orthogonalBilin_iSup, le_iInf_iff, iSup_le_iff]
-    exact fun i hi j hj y hy ↦ Submodule.mem_orthogonalBilin.mpr fun x hx ↦ h i hi j hj x hx y hy
-  exact mem_orthogonal_iff.mp (hle hy) x hx
-
 /-- In a family of pairwise orthogonal submodules, the sums of the members indexed by two disjoint
 sets are orthogonal. -/
 theorem apply_eq_zero_of_mem_biSup (B : LinearMap.BilinForm K V) {ι : Type*}
     {N : ι → Submodule K V} (hO : ∀ i j, i ≠ j → ∀ x ∈ N i, ∀ y ∈ N j, B x y = 0)
     {s t : Set ι} (hst : Disjoint s t) {x y : V} (hx : x ∈ ⨆ i ∈ s, N i)
-    (hy : y ∈ ⨆ j ∈ t, N j) : B x y = 0 :=
-  B.apply_eq_zero_of_mem_biSup_of_forall (fun i hi j hj ↦ hO i j (hst.ne_of_mem hi hj)) hx hy
+    (hy : y ∈ ⨆ j ∈ t, N j) : B x y = 0 := by
+  have hle : ⨆ j ∈ t, N j ≤ B.orthogonal (⨆ i ∈ s, N i) := by
+    simp only [orthogonal, Submodule.orthogonalBilin_iSup, le_iInf_iff, iSup_le_iff]
+    intro i hi j hj y hy
+    exact Submodule.mem_orthogonalBilin.mpr fun x hx ↦ hO i j (hst.ne_of_mem hi hj) x hx y hy
+  exact mem_orthogonal_iff.mp (hle hy) x hx
 
 /-- In a pairwise orthogonal decomposition, projecting either argument to the same summand gives
 the same pairing. -/

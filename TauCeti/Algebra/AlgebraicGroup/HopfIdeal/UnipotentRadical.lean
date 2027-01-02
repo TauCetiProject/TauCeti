@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.TraceForm
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normalizer
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Map
@@ -15,9 +16,13 @@ import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Tangent
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.GeometricPoints
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.LocallyNilpotent
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Candidate
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Characteristic
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Image
+import TauCeti.Algebra.Lie.Subalgebra.Normalizer
+import TauCeti.Algebra.Lie.TraceForm
 
 /-!
 # Unipotent radicals of closed subgroups
@@ -48,6 +53,8 @@ unipotent radical of a Borel subgroup enters the definition of horospherical sub
 * `TauCeti.HopfIdeal.unipotentRadical_comapOfSurjective`: the unipotent radical of a closed subgroup
   of a closed subgroup of `G` may be computed in either ambient group.
 * `TauCeti.HopfIdeal.lie_mem_lieSubalgebra_unipotentRadical`: `[Lie B, Lie R_u(B)] ⊆ Lie R_u(B)`.
+* `TauCeti.HopfIdeal.killingForm_eq_zero_of_mem_lieSubalgebra_unipotentRadical`: `Lie B` is
+  orthogonal to `Lie R_u(B)` for the Killing form of `Lie G`.
 * `TauCeti.HopfIdeal.unipotentRadical_conjugate`: `R_u(gBg⁻¹) = g R_u(B) g⁻¹`.
 * `TauCeti.HopfIdeal.unipotentRadical_baseChangeHopfIdeal_le`: `R_u(B)_K ⊆ R_u(B_K)` for a field
   extension `K`.
@@ -275,6 +282,30 @@ theorem lie_mem_lieSubalgebra_unipotentRadical {B : HopfIdeal k G}
   have hN := FiniteTypeCommHopfAlgCat.isNormal_unipotentRadicalDefiningIdeal
     (FiniteTypeCommHopfAlgCat.quotient G B)
   exact hN.lie_mem_lieSubalgebra_comapOfSurjective _ _ hx hy
+
+/-- **The Lie algebra of a closed subgroup is orthogonal to that of its unipotent radical** for the
+Killing form of the ambient group, over any field. Indeed `Lie R_u(B)` is an ideal of `Lie B` whose
+elements are `ad`-nilpotent in `Lie G`, so by Engel's theorem it acts nilpotently on `Lie G`. -/
+theorem killingForm_eq_zero_of_mem_lieSubalgebra_unipotentRadical {B : HopfIdeal k G}
+    {x y : Derivation k G (Bialgebra.CounitAlgebra k G k)} (hx : x ∈ B.lieSubalgebra (B := k))
+    (hy : y ∈ B.unipotentRadical.lieSubalgebra (B := k)) :
+    killingForm k (Derivation k G (Bialgebra.CounitAlgebra k G k)) x y = 0 := by
+  have hle : B.lieSubalgebra (B := k) ≤ (B.unipotentRadical.lieSubalgebra (B := k)).normalizer :=
+    fun z hz ↦ (LieSubalgebra.mem_normalizer_iff _ _).mpr fun w hw ↦
+      lie_mem_lieSubalgebra_unipotentRadical hz hw
+  let I := LieSubalgebra.idealOfLeNormalizer hle
+  have hU := ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).mp
+    B.smoothUnipotent_unipotentRadical).2
+  have : LieModule.IsNilpotent I (Derivation k G (Bialgebra.CounitAlgebra k G k)) := by
+    rw [LieModule.isNilpotent_iff_forall' (R := k)]
+    -- By definition, an element of `I` acts on `Lie G` by the adjoint action of `Lie G`.
+    exact fun z ↦ hU.isNilpotent_ad_of_mem_lieSubalgebra
+      ((LieSubalgebra.mem_idealOfLeNormalizer hle).mp z.property)
+  have h := traceForm_eq_zero_of_mem_lieIdeal_of_isNilpotent (R := k)
+    (M := Derivation k G (Bialgebra.CounitAlgebra k G k)) (I := I)
+    (x := ⟨y, lieSubalgebra_antitone B.le_unipotentRadical hy⟩)
+    ((LieSubalgebra.mem_idealOfLeNormalizer hle).mpr hy) ⟨x, hx⟩
+  rwa [LieModule.traceForm_lieSubalgebra_mk_left, LieModule.traceForm_comm] at h
 
 /-- **Unipotent radicals of conjugate subgroups.** Conjugating a closed subgroup `B` by a
 rational point `g` conjugates its unipotent radical: `R_u(gBg⁻¹) = g R_u(B) g⁻¹`. -/

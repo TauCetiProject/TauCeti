@@ -13,7 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.Borel.Dimension
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Weights
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
-import TauCeti.Algebra.AlgebraicGroup.Pinning.UnipotentRadical
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Basic
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
@@ -33,9 +33,8 @@ is the geometric input of the Bruhat decomposition.
 The proof counts dimensions of Lie algebras. Let `T` be a maximal torus of `B`, and write `R_u` for
 the unipotent radical.
 
-* For the Killing form of `Lie G`, adjoint weight spaces of `T` are orthogonal unless their weights
-  are opposite. As no two positive roots of `B` are opposite, `Lie B` is orthogonal to
-  `Lie R_u(B)`.
+* `Lie B` is orthogonal to `Lie R_u(B)` for the Killing form of `Lie G`, because `Lie R_u(B)` is an
+  ideal of `Lie B` acting nilpotently on `Lie G`.
 * The kernel of the Killing form is the centre of `Lie G`, the Lie algebra of a torus, so it meets
   `Lie R_u(B)` trivially.
 * Writing `B` as the dynamic parabolic subgroup of a regular cocharacter gives
@@ -137,19 +136,7 @@ theorem finrank_lieSubalgebra_add_finrank_inf_le (hH : reductiveCommHopfAlgPrope
         (C.lieSubalgebra (B := k)).toSubmodule) := by
   have : IsAlgClosed k := ((HopfIdeal.isBorelOverAlgClosed_iff ..).mp hB).1
   have := hH.hasCentralRadical_lieAlgebra
-  have hB' := ((HopfIdeal.isBorelOverAlgClosed_iff ..).mp hB).2.1
-  have hC' := ((HopfIdeal.isBorelOverAlgClosed_iff ..).mp hC).2.1
-  have := hB'.geometricallyConnected.connectedSpace
-  have := hB'.geometricallySolvable.isSolvable
-  have := hC'.geometricallyConnected.connectedSpace
-  have := hC'.geometricallySolvable.isSolvable
-  -- The Killing form is computed with maximal tori of `B` and of `C`.
-  obtain ⟨J, hBJ, hJ⟩ := hB.exists_isMaximalTorus_ge
-  obtain ⟨T, hT⟩ := hJ.exists_splitMaximalTorus
-  obtain ⟨J', hCJ', hJ'⟩ := hC.exists_isMaximalTorus_ge
-  obtain ⟨T', hT'⟩ := hJ'.exists_splitMaximalTorus
-  rw [← hT] at hBJ
-  rw [← hT'] at hCJ'
+  obtain ⟨T, hT⟩ := hI.exists_splitMaximalTorus
   let κ := killingForm k (Derivation k H (Bialgebra.CounitAlgebra k H k))
   set b := (B.lieSubalgebra (B := k)).toSubmodule with hb
   set c := (C.lieSubalgebra (B := k)).toSubmodule with hc
@@ -159,9 +146,9 @@ theorem finrank_lieSubalgebra_add_finrank_inf_le (hH : reductiveCommHopfAlgPrope
   have horth : b ⊔ c ≤ κ.orthogonal W := by
     refine sup_le (fun x hx w hw ↦ ?_) (fun x hx w hw ↦ ?_)
     · exact (LieModule.traceForm_comm ..).trans
-        (T.killingForm_eq_zero_of_mem_lieSubalgebra_unipotentRadical hH hBJ hx hw.1)
+        (HopfIdeal.killingForm_eq_zero_of_mem_lieSubalgebra_unipotentRadical hx hw.1)
     · exact (LieModule.traceForm_comm ..).trans
-        (T'.killingForm_eq_zero_of_mem_lieSubalgebra_unipotentRadical hH hCJ' hx hw.2)
+        (HopfIdeal.killingForm_eq_zero_of_mem_lieSubalgebra_unipotentRadical hx hw.2)
   have hker : W ⊓ κ.orthogonal ⊤ = ⊥ := by
     refine eq_bot_iff.mpr (le_trans (inf_le_inf inf_le_left ?_)
       (hH.disjoint_lieSubalgebra_unipotentRadical_center B).le_bot)
@@ -173,7 +160,7 @@ theorem finrank_lieSubalgebra_add_finrank_inf_le (hH : reductiveCommHopfAlgPrope
   have h₃ := Submodule.finrank_sup_add_finrank_inf_eq b c
   have h₄ := T.two_mul_finrank_lieSubalgebra hH hB
   have h₅ := hB.finrank_lieSubalgebra_eq hC
-  rw [hT, hJ.finrank_lieSubalgebra_eq hI, ← LieSubalgebra.finrank_toSubmodule, ← hb] at h₄
+  rw [hT, ← LieSubalgebra.finrank_toSubmodule, ← hb] at h₄
   rw [← LieSubalgebra.finrank_toSubmodule, ← LieSubalgebra.finrank_toSubmodule, ← hb, ← hc] at h₅
   lia
 

@@ -492,10 +492,7 @@ theorem tangentScalarExtensionEquiv_symm_pointGauge_expLieSubalgebraEquiv
           WithConv (H →ₐ[k] B)) A) =
       (Lie.Derivation.ofDerivation _ D).expGauge x
         (Derivation.tangentScalarExtensionEquiv.symm A) := by
-  have hnil : IsNilpotent (LieAlgebra.ad k _ (Derivation.tangentScalarExtensionEquiv x)) := by
-    have h := hJ.isNilpotent_ad_derivationComp (Bialgebra.Quotient.mkBialgHom J.toIdeal)
-      (J.quotientLieEquiv.symm ⟨_, hx⟩)
-    rwa [← HopfIdeal.quotientLieHom_apply, HopfIdeal.quotientLieHom_quotientLieEquiv_symm] at h
+  have hnil := hJ.isNilpotent_ad_of_mem_lieSubalgebra hx
   have hexp := pointGauge_expLieSubalgebraEquiv hJ D (y := ⟨_, hx⟩) hnil A
   have hcoord := D.tangentScalarExtensionEquiv_expGauge (H := H) x
     (Derivation.tangentScalarExtensionEquiv.symm A)
