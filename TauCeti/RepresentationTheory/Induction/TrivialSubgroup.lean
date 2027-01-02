@@ -46,7 +46,11 @@ The constructions follow `ClassFieldTheory/Cohomology/IndCoind/Finite.lean` and
 * `Rep.coindBotUnit`: the monomorphism `A ⟶ coindBot k G A.V`.
 * `Rep.toCoindBot`: the morphism `B ⟶ coindBot k G X`, `b ↦ (g ↦ r (g • b))`, attached to a
   `k`-linear map `r : B → X`.
+* `Rep.toCoindBot_eval_one`: every morphism to `coindBot k G X` has the form `Rep.toCoindBot`.
+* `Rep.comp_toCoindBot`: `Rep.toCoindBot` is natural in the source.
 * `Rep.indBot`, `Rep.indBotFunctor`: induction from the trivial subgroup.
+* `Rep.fromIndBot_comp_eq`: a morphism composed with `Rep.fromIndBot` attached to a lift of `m`
+  is `indBotCounit` followed by `m`.
 * `Rep.indBotCounit`: the epimorphism `indBot k G A.V ⟶ A`.
 * `Rep.fromIndBot`: the morphism `indBot k G X ⟶ B`, `⟦g ⊗ₜ x⟧ ↦ g⁻¹ • s x`, attached to a
   `k`-linear map `s : X → B`.
@@ -57,6 +61,8 @@ The constructions follow `ClassFieldTheory/Cohomology/IndCoind/Finite.lean` and
 * `Rep.exists_forall_eq_sum_coindBot`: for a finite group, the identity of `coindBot k G X` is a
   norm `x ↦ ∑ g, g φ(g⁻¹ x)`.
 * `Rep.indBotIsoCoindBot`: for a finite group, `indBot k G X ≅ coindBot k G X`.
+* `Rep.exists_coindBotUnit_comp_eq`: for a finite group, a morphism `A ⟶ indBot k G X` extends along
+  `Rep.coindBotUnit`.
 * `Rep.indBotIsoLeftRegular`: `indBot k G k ≅ k[G]`.
 * `Rep.leftRegularIsoCoindBot`: for a finite group, `k[G] ≅ coindBot k G k`.
 * `Rep.resCoindBotIso`, `Rep.resIndBotIso`: restrictions to a subgroup, again coinduced,
@@ -279,6 +285,11 @@ def toCoindBot (A : Rep k G) {X : Type u} [AddCommGroup X] [Module k X]
     (r : A.V →ₗ[k] X) : A ⟶ coindBot k G X :=
   coindBotUnit A ≫ (coindBotFunctor k G).map (ModuleCat.ofHom r)
 
+private theorem toCoindBot_eq (A : Rep k G) {X : Type u} [AddCommGroup X] [Module k X]
+    (r : A.V →ₗ[k] X) :
+    toCoindBot A r = coindBotUnit A ≫ (coindBotFunctor k G).map (ModuleCat.ofHom r) :=
+  (rfl)
+
 /-- The morphism attached to `r` sends `a` to the function `g ↦ r (g • a)`. -/
 @[simp]
 theorem toCoindBot_hom_apply_coe (A : Rep k G) {X : Type u} [AddCommGroup X] [Module k X]
@@ -290,18 +301,35 @@ theorem toCoindBot_hom_apply_coe (A : Rep k G) {X : Type u} [AddCommGroup X] [Mo
   change (((coindBotFunctor k G).map (ModuleCat.ofHom r)).hom ((coindBotUnit A).hom a)).val g = _
   rw [coindBotFunctor_map_hom_apply_coe, ModuleCat.hom_ofHom, coindBotUnit_hom_apply_coe]
 
+/-- Every morphism `f : A ⟶ Coind_⊥^G X` is the morphism `n ↦ (g ↦ r (g • n))` attached to its value
+`r = (n ↦ f n 1)` at `1`. -/
+@[simp]
+theorem toCoindBot_eval_one {A : Rep k G} {X : Type u} [AddCommGroup X] [Module k X]
+    (f : A ⟶ coindBot k G X) :
+    toCoindBot A (LinearMap.proj 1 ∘ₗ (coindBotEquivPi k G X).toLinearMap ∘ₗ
+      f.hom.toLinearMap) = f :=
+  -- By definition, both sides are the two directions of the restriction–coinduction equivalence.
+  (resCoindHomEquiv.{u} (⊥ : Subgroup G).subtype A
+    (Rep.trivial k (⊥ : Subgroup G) X)).apply_symm_apply f
+
+/-- A morphism `f : A ⟶ B` followed by the morphism attached to `r` is the morphism attached to
+`r ∘ f`. -/
+@[reassoc]
+theorem comp_toCoindBot {A B : Rep k G} (f : A ⟶ B) {X : Type u} [AddCommGroup X] [Module k X]
+    (r : B.V →ₗ[k] X) : f ≫ toCoindBot B r = toCoindBot A (r ∘ₗ f.hom.toLinearMap) := by
+  have h : (forget₂ (Rep k G) (ModuleCat k)).map f ≫ ModuleCat.ofHom r =
+      ModuleCat.ofHom (r ∘ₗ f.hom.toLinearMap) := by
+    rw [forget₂_moduleCat_map, ← ModuleCat.ofHom_comp]
+  rw [toCoindBot_eq, toCoindBot_eq, ← h, Functor.map_comp]
+  exact coindBotUnit_naturality_assoc f _
+
 /-- If `r` is a retraction of `f : A ⟶ B`, then `f` followed by `n ↦ (g ↦ r (g • n))` is the
 embedding of `A` into its coinduced representation. -/
 @[reassoc]
 theorem comp_toCoindBot_of_leftInverse {A B : Rep k G} (f : A ⟶ B) {r : B.V →ₗ[k] A.V}
-    (hr : Function.LeftInverse r f.hom) : f ≫ toCoindBot B r = coindBotUnit A := by
-  apply hom_ext
-  apply Representation.IntertwiningMap.ext
-  ext a : 1
-  refine Subtype.ext (funext fun g ↦ ?_)
-  -- Evaluate both sides as functions `G → A`.
-  change ((toCoindBot B r).hom (f.hom a)).val g = ((coindBotUnit A).hom a).val g
-  rw [toCoindBot_hom_apply_coe, coindBotUnit_hom_apply_coe, ← hom_comm_apply, hr]
+    (hr : Function.LeftInverse r f.hom) : f ≫ toCoindBot B r = coindBotUnit A :=
+  (comp_toCoindBot f r).trans ((congrArg (toCoindBot A) (LinearMap.ext fun a ↦
+    (hr a).trans (leftInverse_coindBotUnit A a).symm)).trans (toCoindBot_eval_one (coindBotUnit A)))
 
 /-- For a finite group, the identity of `Coind_⊥^G X` is the norm of a `k`-linear map, namely of the
 projection onto the functions supported at `1`. -/
@@ -458,15 +486,15 @@ theorem fromIndBot_hom_mk (B : Rep k G) {X : Type u} [AddCommGroup X] [Module k 
       B.ρ g⁻¹ (s x) :=
   indBotCounit_hom_mk B g (s x)
 
-/-- If `s` is a section of `f : B ⟶ A`, then `⟦g ⊗ₜ a⟧ ↦ g⁻¹ • s a` followed by `f` is the
-projection of the representation induced from the trivial subgroup onto `A`. -/
+/-- If `s` is a `k`-linear lift of `m : A ⟶ C` along `g : B ⟶ C`, then `⟦h ⊗ₜ a⟧ ↦ h⁻¹ • s a`
+followed by `g` is the projection of the representation induced from the trivial subgroup onto `A`,
+followed by `m`. -/
 @[reassoc]
-theorem fromIndBot_comp_of_rightInverse {A B : Rep k G} (f : B ⟶ A)
-    {s : A.V →ₗ[k] B.V} (hs : Function.RightInverse s f.hom) :
-    fromIndBot B s ≫ f = indBotCounit A :=
+theorem fromIndBot_comp_eq {A B C : Rep k G} (g : B ⟶ C) (m : A ⟶ C) {s : A.V →ₗ[k] B.V}
+    (hs : ∀ a, g.hom (s a) = m.hom a) : fromIndBot B s ≫ g = indBotCounit A ≫ m :=
   indBot_hom_ext fun a ↦ by
-    rw [hom_comp, IntertwiningMap.comp_apply, fromIndBot_hom_mk, indBotCounit_hom_mk,
-      hom_comm_apply, hs a]
+    simp only [hom_comp, IntertwiningMap.comp_apply]
+    rw [fromIndBot_hom_mk, indBotCounit_hom_mk, hom_comm_apply, hs, ← hom_comm_apply]
 
 /-- Induction on the underlying module, viewed as an endofunctor of representations. -/
 @[expose] def indBotRepFunctor : Rep k G ⥤ Rep k G :=
@@ -594,6 +622,17 @@ attribute [local instance] Classical.decRel
 /-- For a finite group, induction and coinduction from the trivial subgroup agree. -/
 def indBotIsoCoindBot (X : Type u) [AddCommGroup X] [Module k X] : indBot k G X ≅ coindBot k G X :=
   indCoindIso (trivial k (⊥ : Subgroup G) X)
+
+/-- For a finite group, a morphism `f : M ⟶ Ind_⊥^G X` extends along the embedding of `M` into its
+coinduced representation. -/
+theorem exists_coindBotUnit_comp_eq {M : Rep k G} {X : Type u} [AddCommGroup X] [Module k X]
+    (f : M ⟶ indBot k G X) : ∃ g : coindBot k G M.V ⟶ indBot k G X, coindBotUnit M ≫ g = f := by
+  let e : indBot k G X ≅ coindBot k G X := indBotIsoCoindBot X
+  let l : M.V →ₗ[k] X :=
+    LinearMap.proj 1 ∘ₗ (coindBotEquivPi k G X).toLinearMap ∘ₗ (f ≫ e.hom).hom.toLinearMap
+  refine ⟨(coindBotFunctor k G).map (ModuleCat.ofHom l) ≫ e.inv, ?_⟩
+  refine (Category.assoc _ _ _).symm.trans ((Iso.comp_inv_eq e).2 ?_)
+  exact (toCoindBot_eq M l).symm.trans (toCoindBot_eval_one (f ≫ e.hom))
 
 /-- For a finite group, the left regular representation `k[G]` is coinduced from the trivial
 subgroup. -/

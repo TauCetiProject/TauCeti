@@ -22,6 +22,12 @@ the Tate cohomology groups form a long exact sequence
 `TateCohomology.exact₂` gives exactness at the middle term alongside Mathlib's
 `TateCohomology.exact₁` and `TateCohomology.exact₃` at the outer terms.
 
+## Exactness as functions
+
+* `TauCeti.TateCohomology.exact_map_map`, `TauCeti.TateCohomology.exact_map_δ` and
+  `TauCeti.TateCohomology.exact_δ_map` state exactness at the three kinds of terms as
+  `Function.Exact` of the underlying linear maps.
+
 ## Vanishing and orders
 
 * `TauCeti.TateCohomology.map_f_surjective_of_isZero_X₃`,
@@ -65,6 +71,24 @@ section ShortExact
 
 variable {S : ShortComplex (Rep k G)} (hS : S.ShortExact)
 include hS
+
+/-! ### Exactness as functions -/
+
+/-- The long exact sequence of Tate cohomology is exact at `Ĥⁿ(G, X₂)`, as functions. -/
+theorem exact_map_map (n : ℤ) :
+    Function.Exact ((tateCohomologyFunctor n).map S.f).hom
+      ((tateCohomologyFunctor n).map S.g).hom :=
+  (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1 (exact₂ hS n)
+
+/-- The long exact sequence of Tate cohomology is exact at `Ĥⁿ(G, X₃)`, as functions. -/
+theorem exact_map_δ (n : ℤ) :
+    Function.Exact ((tateCohomologyFunctor n).map S.g).hom (δ hS n).hom :=
+  (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1 (exact₃ hS n)
+
+/-- The long exact sequence of Tate cohomology is exact at `Ĥⁿ⁺¹(G, X₁)`, as functions. -/
+theorem exact_δ_map (n : ℤ) :
+    Function.Exact (δ hS n).hom ((tateCohomologyFunctor (n + 1)).map S.f).hom :=
+  (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1 (exact₁ hS n)
 
 /-! ### Vanishing criteria for the outer terms -/
 
