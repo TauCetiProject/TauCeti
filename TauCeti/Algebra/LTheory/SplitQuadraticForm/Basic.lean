@@ -160,8 +160,7 @@ theorem reindex_symmetrization (e : Fin r ≃ Fin s) (F : SplitQuadraticForm R �
 
 /-- The matrix `(0 1; ε 0)` of the symmetrization of the hyperbolic form, as the product of the
 block diagonal sign matrix `(1 0; 0 ε)` and the permutation matrix swapping the two summands. -/
-private theorem coe_hyperbolicSymmetrization (R : Type*) [Ring R] [StarRing R] (ε : ℤˣ)
-    (r : ℕ) :
+private theorem coe_hyperbolicSymmetrization (R : Type*) [Ring R] (ε : ℤˣ) (r : ℕ) :
     (finSumFinEquiv.reindexGL R
       (fromBlocksGL (1, GeneralLinearGroup.scalar (Fin r)
           (Units.map (Int.castRingHom R : ℤ →* R) ε)) *
