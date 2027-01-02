@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.Sites.Nisnevich.Affine
 public import TauCeti.AlgebraicGeometry.Sites.Nisnevich.DistinguishedSquare.Sheaf
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Sites.Etale.DistinguishedSquare
-import TauCeti.CategoryTheory.Sites.Pair
+import TauCeti.CategoryTheory.Sites.Descent.Square.Basic
 import TauCeti.CategoryTheory.Sites.Sieves.Basic
 
 /-!
@@ -50,7 +50,7 @@ Nisnevich site a long exact Mayer–Vietoris sequence.
 public section
 
 open CategoryTheory Limits AlgebraicGeometry Opposite
-open AlgebraicGeometry.Scheme (Etale.hom_ext Etale.comp_left)
+open AlgebraicGeometry.Scheme (Etale.hom_ext Etale.comp_left Etale.forget)
 open AlgebraicGeometry.Scheme.IdealSheafData
   (mem_range_subschemeι_vanishingIdeal_opensRange_compl_iff)
 
@@ -114,6 +114,10 @@ noncomputable def etaleSquare : Square X.Etale where
   f₃₄ := Q.etaleP
   -- The underlying scheme morphisms of `homMk` arrows are the given ones.
   fac := Etale.hom_ext (show _ ≫ Q.j = _ ≫ Q.p from Limits.pullback.condition)
+
+/-- The square `U ×_W V ⟶ U, V ⟶ W` is cartesian in the small étale site. -/
+theorem isPullback_etaleSquare : IsPullback Q.etaleFst Q.etaleSnd Q.etaleJ Q.etaleP :=
+  .of_map (Etale.forget X ⋙ Over.forget X) Q.etaleSquare.fac Q.isPullback
 
 instance mono_etaleSnd : Mono Q.etaleSnd where
   right_cancellation a b h := Etale.hom_ext <|
@@ -199,24 +203,21 @@ sends an elementary distinguished square over an étale `X`-scheme `W` to a pull
 theorem isPullback_of_isSheaf_small :
     IsPullback (F.map Q.etaleJ.op) (F.map Q.etaleP.op) (F.map Q.etaleFst.op)
       (F.map Q.etaleSnd.op) := by
-  have hW : Sieve.ofTwoArrows Q.etaleJ Q.etaleP ∈ X.smallNisnevichTopology W :=
-    GrothendieckTopology.superset_covering _ (Sieve.ofArrows_le_iff.2 (by
-      rintro (_ | _)
-      exacts [Sieve.ofArrows_mk _ _ WalkingPair.right, Sieve.ofArrows_mk _ _ WalkingPair.left]))
-      Q.ofArrows_mem_smallNisnevichTopology
-  have key (a : F.obj (op Q.etaleU)) (b : F.obj (op Q.etaleV))
-      (hab : F.map Q.etaleFst.op a = F.map Q.etaleSnd.op b) :
-      ∃! t : F.obj (op W), F.map Q.etaleJ.op t = a ∧ F.map Q.etaleP.op t = b :=
-    hF.existsUnique_map_eq_of_ofTwoArrows_mem hW
-      (fun _ ↦ Q.equalizer_sup_pullback_mem_smallNisnevichTopology) a b
-      fun _ ↦ Q.map_eq_map_of_comp_eq hab
-  have w : F.map Q.etaleJ.op ≫ F.map Q.etaleFst.op = F.map Q.etaleP.op ≫ F.map Q.etaleSnd.op := by
-    rw [← F.map_comp, ← F.map_comp, ← op_comp, ← op_comp]
-    exact congrArg (fun f ↦ F.map f.op) Q.etaleSquare.fac
-  rw [Types.isPullback_iff]
-  exact ⟨w, fun s t ⟨hj, hp⟩ ↦
-    (key _ _ (ConcreteCategory.congr_hom w t)).unique ⟨hj, hp⟩ ⟨rfl, rfl⟩,
-    fun a b hab ↦ (key a b hab).exists⟩
+  have hp : Sieve.ofTwoArrows Q.etaleP Q.etaleJ ∈ X.smallNisnevichTopology W := by
+    refine GrothendieckTopology.superset_covering _ ?_ Q.ofArrows_mem_smallNisnevichTopology
+    rw [Sieve.ofArrows, Sieve.generate_le_iff]
+    rintro _ _ ⟨c⟩
+    cases c
+    exacts [Sieve.ofArrows_mk _ _ WalkingPair.left, Sieve.ofArrows_mk _ _ WalkingPair.right]
+  refine (hF.isPullback_map_of_square Q.isPullback_etaleSquare.flip
+    (.of_hasPullback Q.etaleP Q.etaleP) ?_ hp).flip
+  refine GrothendieckTopology.superset_covering _ (fun A g hg ↦ ?_)
+    (Q.equalizer_sup_pullback_mem_smallNisnevichTopology _ _ Limits.pullback.condition)
+  rw [Sieve.eqOrFactorsThru_apply]
+  obtain hg | ⟨_, l, _, ⟨⟩, hl⟩ := (Sieve.union_apply _).1 hg
+  · rw [Sieve.equalizer_apply] at hg
+    exact Or.inl hg
+  · exact Or.inr ⟨l, hl⟩
 
 omit hF in
 /-- **Elementary distinguished squares are Mayer–Vietoris squares** of the small Nisnevich site

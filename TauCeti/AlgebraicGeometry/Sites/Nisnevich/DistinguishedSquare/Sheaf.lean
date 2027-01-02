@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.Sites.Nisnevich.DistinguishedSquare
 public import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Sites.Etale.DistinguishedSquare
-import TauCeti.CategoryTheory.Sites.Pair
+import TauCeti.CategoryTheory.Sites.Descent.Square.Basic
 import TauCeti.CategoryTheory.Sites.Sieves.Basic
 
 /-!
@@ -26,8 +26,8 @@ immersion because `p` is étale, and by its open part over `U`: over the reduced
 `Z` of `U`, the base change of `p` is an isomorphism, so `V ×_X V` restricted to `Z` lies in the
 diagonal. So two morphisms to `V` with the same composite to `X` agree locally, away from the
 preimage of `U` (`AlgebraicGeometry.Scheme.equalizer_sup_pullback_mem`), and the sheaf condition
-follows from the general gluing theorem
-`CategoryTheory.Presieve.IsSheaf.existsUnique_map_eq_of_ofTwoArrows_mem`.
+follows from descent along a square with one monomorphic leg
+`CategoryTheory.Presieve.IsSheaf.isPullback_map_of_square`.
 
 ## Main results
 
@@ -64,28 +64,22 @@ elementary distinguished square to a pullback square, so
 theorem isPullback_of_isSheaf :
     IsPullback (F.map Q.j.op) (F.map Q.p.op) (F.map (Limits.pullback.fst Q.j Q.p).op)
       (F.map (Limits.pullback.snd Q.j Q.p).op) := by
-  have hX : Sieve.ofTwoArrows Q.j Q.p ∈ nisnevichTopology X :=
-    GrothendieckTopology.superset_covering _ (Sieve.ofArrows_le_iff.2 (by
-      rintro (_ | _)
-      exacts [Sieve.ofArrows_mk _ _ WalkingPair.right, Sieve.ofArrows_mk _ _ WalkingPair.left]))
-      Q.ofArrows_mem_nisnevichTopology
-  have key (a : F.obj (op Q.U)) (b : F.obj (op Q.V))
-      (hab : F.map (Limits.pullback.fst Q.j Q.p).op a =
-        F.map (Limits.pullback.snd Q.j Q.p).op b) :
-      ∃! t : F.obj (op X), F.map Q.j.op t = a ∧ F.map Q.p.op t = b := by
-    refine hF.existsUnique_map_eq_of_ofTwoArrows_mem hX (fun Y k₁ k₂ hk ↦
-      AlgebraicGeometry.Scheme.equalizer_sup_pullback_mem zariskiTopology_le_nisnevichTopology
-        Q.j Q.p _ (fun x hx ↦ (mem_range_subschemeι_vanishingIdeal_opensRange_compl_iff _ x).2 hx)
-        k₁ k₂ hk) a b fun Y k₁ k₂ hk ↦ ?_
-    rw [← Limits.pullback.lift_fst k₁ k₂ hk, op_comp, Functor.map_comp_apply, hab,
-      ← Functor.map_comp_apply, ← op_comp, Limits.pullback.lift_snd]
-  have w : F.map Q.j.op ≫ F.map (Limits.pullback.fst Q.j Q.p).op =
-      F.map Q.p.op ≫ F.map (Limits.pullback.snd Q.j Q.p).op := by
-    rw [← F.map_comp, ← F.map_comp, ← op_comp, ← op_comp, Limits.pullback.condition]
-  rw [Types.isPullback_iff]
-  exact ⟨w, fun s t ⟨hj, hp⟩ ↦
-    (key _ _ (ConcreteCategory.congr_hom w t)).unique ⟨hj, hp⟩ ⟨rfl, rfl⟩,
-    fun a b hab ↦ (key a b hab).exists⟩
+  have hp : Sieve.ofTwoArrows Q.p Q.j ∈ nisnevichTopology X := by
+    refine GrothendieckTopology.superset_covering _ ?_ Q.ofArrows_mem_nisnevichTopology
+    rw [Sieve.ofArrows, Sieve.generate_le_iff]
+    rintro _ _ ⟨c⟩
+    cases c
+    exacts [Sieve.ofArrows_mk _ _ WalkingPair.left, Sieve.ofArrows_mk _ _ WalkingPair.right]
+  refine (hF.isPullback_map_of_square Q.isPullback.flip (.of_hasPullback Q.p Q.p) ?_ hp).flip
+  refine GrothendieckTopology.superset_covering _ (fun A g hg ↦ ?_)
+    (AlgebraicGeometry.Scheme.equalizer_sup_pullback_mem zariskiTopology_le_nisnevichTopology
+      Q.j Q.p _ (fun x hx ↦ (mem_range_subschemeι_vanishingIdeal_opensRange_compl_iff _ x).2 hx)
+      _ _ Limits.pullback.condition)
+  rw [Sieve.eqOrFactorsThru_apply]
+  obtain hg | ⟨_, l, _, ⟨⟩, hl⟩ := (Sieve.union_apply _).1 hg
+  · rw [Sieve.equalizer_apply] at hg
+    exact Or.inl hg
+  · exact Or.inr ⟨l, hl⟩
 
 end ElementaryDistinguishedSquare
 

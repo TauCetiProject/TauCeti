@@ -202,29 +202,6 @@ private lemma bijective_pushforwardHom_app (D : modulesPseudofunctor.DescentData
   unfold pushforwardHom
   exact ConcreteCategory.bijective_of_isIso _
 
-private lemma datumHom_comm_pull (D E : modulesPseudofunctor.DescentData p)
-    (φ : ∀ i, D.obj i ⟶ E.obj i) {Y Z : Scheme.{u}} (q : Y ⟶ S)
-    {i j : ι} (a : Y ⟶ X i) (b : Y ⟶ X j)
-    (ha : a ≫ p i = q) (hb : b ≫ p j = q)
-    (h : (modulesPseudofunctor.map a.op.toLoc).toFunctor.map (φ i) ≫ E.hom q a b ha hb =
-      D.hom q a b ha hb ≫ (modulesPseudofunctor.map b.op.toLoc).toFunctor.map (φ j))
-    (g : Z ⟶ Y) (q' : Z ⟶ S) (hq : g ≫ q = q')
-    (a' : Z ⟶ X i) (b' : Z ⟶ X j) (ha' : g ≫ a = a') (hb' : g ≫ b = b') :
-    (modulesPseudofunctor.map a'.op.toLoc).toFunctor.map (φ i) ≫
-      E.hom q' a' b' (by rw [← ha', Category.assoc, ha, hq])
-        (by rw [← hb', Category.assoc, hb, hq]) =
-    D.hom q' a' b' (by rw [← ha', Category.assoc, ha, hq])
-        (by rw [← hb', Category.assoc, hb, hq]) ≫
-      (modulesPseudofunctor.map b'.op.toLoc).toFunctor.map (φ j) := by
-  rw [← E.pullHom_hom g q q' hq a b ha hb a' b' ha' hb',
-    ← D.pullHom_hom g q q' hq a b ha hb a' b' ha' hb']
-  dsimp only [Pseudofunctor.LocallyDiscreteOpToCat.pullHom]
-  rw [NatTrans.naturality_assoc]
-  dsimp
-  rw [← Functor.map_comp_assoc, h, Functor.map_comp_assoc,
-    Pseudofunctor.mapComp'_inv_naturality]
-  simp only [Category.assoc]
-
 private lemma datumHom_comm_of_pullbackHom (D E : modulesPseudofunctor.DescentData p)
     (φ : ∀ i, datumObj p D i ⟶ datumObj p E i) {i j k : ι}
     (a : X k ⟶ X i) (b : X k ⟶ X j)
@@ -281,10 +258,8 @@ private def homOfPullbackHom (D E : modulesPseudofunctor.DescentData p)
   comm Y q i j a b ha hb := by
     obtain ⟨k, c, d, hc, hd, hpb, h₁, h₂⟩ := h i j
     obtain ⟨r, hr₁, hr₂⟩ := hpb.exists_lift a b (ha.trans hb.symm)
-    have hr : r ≫ p k = q := by
-      rw [← hc, ← Category.assoc, hr₁, ha]
     have hpair := datumHom_comm_of_pullbackHom p D E φ c d hc hd h₁ h₂
-    exact datumHom_comm_pull p D E φ (p k) c d hc hd hpair r q hr a b hr₁ hr₂
+    exact Pseudofunctor.DescentData.comm_of_comp φ (p k) c d hc hd hpair r q a b hr₁ hr₂ ha hb
 
 end NativeCompatibility
 
