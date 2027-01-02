@@ -10,11 +10,15 @@ public import TauCeti.NumberTheory.NumberField.Global.Places.Weight.Extension
 import TauCeti.NumberTheory.NumberField.Global.Places.Weight.LocalSlope
 
 /-!
-# Galois-fixed integral families and global weights
+# Galois descent of global weights
 
-Let `L/K` be a Galois extension with `L` a number field, and let `x` be an integral family of
-degree zero on the places of `L` that is fixed by `Gal(L/K)`. Then `v ↦ x_w / [L_w : K_v]`, for a
-place `w` above `v`, is a global weight of `K` (`fixedToGlobalWeight`). This map is injective
+Let `L/K` be a Galois extension with `L` a number field. Extension of slopes identifies the global
+weights of `K` with the global weights of `L` that are fixed by `Gal(L/K)`
+(`range_globalWeightPullback`, `globalWeightEquivFixedPoints`). The weight of `K` below a fixed
+weight `y` has the slopes `v ↦ y_w / [L_w : K_v]`, for a place `w` above `v`.
+
+In particular an integral family `x` of degree zero on the places of `L` that is fixed by
+`Gal(L/K)` gives a global weight of `K` (`fixedToGlobalWeight`). This map is injective
 (`fixedToGlobalWeight_injective`), and its image consists of the global weights whose extension to
 `L` is integral (`mem_range_fixedToGlobalWeight_iff`).
 
@@ -34,108 +38,128 @@ open Place
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L] [NumberField L]
 
+/-- The extension of a global weight of `K` to `L` is fixed by the automorphisms of `L` over `K`. -/
+theorem globalWeightPullback_mem_fixedPoints (l : globalWeight K) :
+    globalWeightPullback K L l ∈ FixedPoints.addSubgroup (L ≃ₐ[K] L) (globalWeight L) := by
+  refine (mem_fixedPoints_globalWeight _).mpr fun σ w ↦ ?_
+  rw [globalWeightPullback_apply, globalWeightPullback_apply, localDegree_smul, σ.placeUnder_smul]
+
 /-- An integral family whose weight is extended from `K` is fixed by `Gal(L/K)`. -/
 theorem mem_fixedPoints_of_integralWeight_eq
     {x : (degree : (Place L →₀ ℤ) →+ ℤ).ker} {l : globalWeight K}
     (h : integralWeight L x = globalWeightPullback K L l) :
-    x ∈ FixedPoints.addSubgroup (L ≃ₐ[K] L) (degree : (Place L →₀ ℤ) →+ ℤ).ker := by
-  refine (mem_fixedPoints_degreeZero x).mpr fun σ w ↦ ?_
-  have key (w : Place L) : (x.val w : ℚ) = localDegree K w * l.val (under K w) := by
-    rw [← integralWeight_apply, h, globalWeightPullback_apply]
-  have hσ := key (σ • w)
-  rw [localDegree_smul, σ.placeUnder_smul, ← key w] at hσ
-  exact_mod_cast hσ
+    x ∈ FixedPoints.addSubgroup (L ≃ₐ[K] L) (degree : (Place L →₀ ℤ) →+ ℤ).ker := fun σ ↦
+  integralWeight_injective L <| by
+    rw [σ.integralWeight_smul, h]
+    exact globalWeightPullback_mem_fixedPoints l σ
 
 variable [IsGalois K L]
 
-/-- The slopes `x_w / [L_w : K_v]` of a fixed family, computed at a chosen place `w` above `v`. -/
-private noncomputable def fixedSlope
-    (x : FixedPoints.addSubgroup (L ≃ₐ[K] L) (degree : (Place L →₀ ℤ) →+ ℤ).ker)
-    (v : Place K) : ℚ :=
-  x.val.val (Function.surjInv (under_surjective K L) v) /
-    localDegree K (Function.surjInv (under_surjective K L) v)
+/-- The slopes `y_w / [L_w : K_v]` of a weight, computed at a chosen place `w` above `v`. They are
+the local slope totals of the family with the one member `y`. -/
+private noncomputable def fixedSlope (y : globalWeight L) (v : Place K) : ℚ :=
+  ∑ _i : Unit, 1 • (y.val (Function.surjInv (under_surjective K L) v) /
+    localDegree K (Function.surjInv (under_surjective K L) v))
 
-private theorem fixedSlope_under
-    (x : FixedPoints.addSubgroup (L ≃ₐ[K] L) (degree : (Place L →₀ ℤ) →+ ℤ).ker)
-    (w : Place L) : fixedSlope x (under K w) = x.val.val w / localDegree K w := by
+private theorem finite_support_fixedSlope (y : globalWeight L) :
+    (Function.support (fixedSlope (K := K) y)).Finite := by
+  have : Filter.TendstoCofinite (Function.surjInv (under_surjective K L)) :=
+    Filter.tendstoCofinite_of_injective (Function.injective_surjInv _)
+  exact hasFiniteSupport_sum_div_localDegree (fun _ : Unit ↦ y.val) fun _ ↦ 1
+
+private noncomputable def fixedFamily (y : globalWeight L) : Place K →₀ ℚ :=
+  Finsupp.ofSupportFinite (fixedSlope y) (finite_support_fixedSlope y)
+
+private theorem coe_fixedFamily (y : globalWeight L) :
+    ⇑(fixedFamily (K := K) y) = fixedSlope y := by
+  rw [fixedFamily, Finsupp.ofSupportFinite_coe]
+
+private theorem fixedFamily_under {y : globalWeight L}
+    (hy : y ∈ FixedPoints.addSubgroup (L ≃ₐ[K] L) (globalWeight L)) (w : Place L) :
+    fixedFamily y (under K w) = y.val w / localDegree K w := by
   obtain ⟨σ, hσ⟩ := exists_smul_eq_of_under_eq (K := K)
     (Function.surjInv_eq (under_surjective K L) (under K w)).symm
-  rw [fixedSlope, ← hσ, localDegree_smul, (mem_fixedPoints_degreeZero x.val).mp x.property σ w]
+  rw [coe_fixedFamily, fixedSlope, ← hσ, localDegree_smul,
+    (mem_fixedPoints_globalWeight y).mp hy σ w]
+  simp
 
-/-- The slopes are the local slope totals of the family with the one member `integralWeight L x`. -/
-private theorem fixedSlope_eq
-    (x : FixedPoints.addSubgroup (L ≃ₐ[K] L) (degree : (Place L →₀ ℤ) →+ ℤ).ker)
-    (v : Place K) : fixedSlope x v =
-      ∑ _i : Unit, 1 • ((integralWeight L x.val).val (Function.surjInv (under_surjective K L) v) /
-        localDegree K (Function.surjInv (under_surjective K L) v)) := by
-  simp [fixedSlope]
-
-private noncomputable def fixedFamily
-    (x : FixedPoints.addSubgroup (L ≃ₐ[K] L) (degree : (Place L →₀ ℤ) →+ ℤ).ker) :
-    Place K →₀ ℚ :=
-  Finsupp.ofSupportFinite (fixedSlope x) <| by
-    have : Filter.TendstoCofinite (Function.surjInv (under_surjective K L)) :=
-      Filter.tendstoCofinite_of_injective (Function.injective_surjInv _)
-    rw [funext (fixedSlope_eq x)]
-    exact hasFiniteSupport_sum_div_localDegree (fun _ : Unit ↦ (integralWeight L x.val).val)
-      fun _ ↦ 1
-
-private theorem fixedFamily_under
-    (x : FixedPoints.addSubgroup (L ≃ₐ[K] L) (degree : (Place L →₀ ℤ) →+ ℤ).ker)
-    (w : Place L) : fixedFamily x (under K w) = x.val.val w / localDegree K w := by
-  rw [fixedFamily, Finsupp.ofSupportFinite_coe, fixedSlope_under]
-
-private theorem fixedFamily_mem
-    (x : FixedPoints.addSubgroup (L ≃ₐ[K] L) (degree : (Place L →₀ ℤ) →+ ℤ).ker) :
-    fixedFamily x ∈ globalWeight K := by
+private theorem fixedFamily_mem {y : globalWeight L}
+    (hy : y ∈ FixedPoints.addSubgroup (L ≃ₐ[K] L) (globalWeight L)) :
+    fixedFamily y ∈ globalWeight K := by
   refine (mem_globalWeight K _).mpr ⟨?_, fun v ↦ ?_⟩
-  · rw [Finsupp.degree_apply, ← finsum_eq_sum_of_support_subset (fixedFamily x)
-        (fixedFamily x).fun_support_eq.subset,
-      ← finsum_sum_div_localDegree_eq_zero (K := K) (fun _ : Unit ↦ integralWeight L x.val)
-        (fun _ ↦ 1) (fun σ ↦ ⟨Equiv.refl _, fun _ ↦ rfl, fun _ v ↦ by
-          rw [integralWeight_apply, integralWeight_apply,
-            (mem_fixedPoints_degreeZero x.val).mp x.property σ v]⟩)
-        (Function.rightInverse_surjInv (under_surjective K L))]
-    exact finsum_congr fun v ↦ by
-      rw [fixedFamily, Finsupp.ofSupportFinite_coe, fixedSlope_eq]
+  · rw [Finsupp.degree_apply, ← finsum_eq_sum_of_support_subset (fixedFamily y)
+        (fixedFamily y).fun_support_eq.subset, coe_fixedFamily]
+    exact finsum_sum_div_localDegree_eq_zero (K := K) (fun _ : Unit ↦ y) (fun _ ↦ 1)
+      (fun σ ↦ ⟨Equiv.refl _, fun _ ↦ rfl, fun _ ↦ (mem_fixedPoints_globalWeight y).mp hy σ⟩)
+      (Function.rightInverse_surjInv (under_surjective K L))
   · obtain ⟨w, hw⟩ := InfinitePlace.comap_surjective (K := L) v
     obtain rfl : w.comap (algebraMap K L) = v := hw
-    rw [← under_inr, fixedFamily_under, localDegree_inr]
+    obtain ⟨n, hn, he⟩ := ((mem_globalWeight L _).mp y.property).2 w
+    rw [← under_inr, fixedFamily_under hy, localDegree_inr, hn]
     rcases w.isUnramified_or_isRamified K with h | h
     · rw [InfinitePlace.inertiaDeg_eq_one (Set.mem_ofPred.mpr ⟨⟨rfl⟩, h⟩)]
-      exact ⟨2 * x.val.val (.inr w), by push_cast; ring, fun _ ↦ even_two_mul _⟩
-    · rw [InfinitePlace.inertiaDeg_eq_two (Set.mem_ofPred.mpr ⟨⟨rfl⟩, h⟩)]
-      exact ⟨x.val.val (.inr w), by push_cast; rfl,
+      refine ⟨n, by simp, fun hc ↦ he (InfinitePlace.not_isReal_iff_isComplex.mp fun hr ↦ ?_)⟩
+      exact InfinitePlace.not_isReal_iff_isComplex.mpr hc (hr.comap _)
+    · obtain ⟨k, rfl⟩ := he h.isComplex
+      rw [InfinitePlace.inertiaDeg_eq_two (Set.mem_ofPred.mpr ⟨⟨rfl⟩, h⟩)]
+      exact ⟨k, by push_cast; ring,
         fun hc ↦ (InfinitePlace.not_isReal_iff_isComplex.mpr hc h.isReal).elim⟩
+
+variable (K L) in
+/-- **Galois descent of global weights.** For a Galois extension `L/K`, the global weights of `L`
+that are extended from `K` are those fixed by `Gal(L/K)`. -/
+theorem range_globalWeightPullback : (globalWeightPullback K L).range =
+    FixedPoints.addSubgroup (L ≃ₐ[K] L) (globalWeight L) := by
+  refine le_antisymm ?_ fun y hy ↦ ⟨⟨fixedFamily y, fixedFamily_mem hy⟩, ?_⟩
+  · rintro _ ⟨l, rfl⟩
+    exact globalWeightPullback_mem_fixedPoints l
+  · ext w
+    rw [globalWeightPullback_apply, fixedFamily_under hy]
+    exact mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr (localDegree_pos K w).ne')
+
+variable (K L) in
+/-- Extension to `L` identifies the global weights of `K` with the global weights of `L` that are
+fixed by `Gal(L/K)`. -/
+noncomputable def globalWeightEquivFixedPoints :
+    globalWeight K ≃+ FixedPoints.addSubgroup (L ≃ₐ[K] L) (globalWeight L) :=
+  (AddMonoidHom.ofInjective (globalWeightPullback_injective K L)).trans
+    (AddEquiv.addSubgroupCongr (range_globalWeightPullback K L))
+
+/-- The equivalence is the extension of global weights. -/
+@[simp] theorem coe_globalWeightEquivFixedPoints_apply (l : globalWeight K) :
+    (globalWeightEquivFixedPoints K L l : globalWeight L) = globalWeightPullback K L l :=
+  (rfl)
+
+/-- The slope of the weight below a fixed weight, computed at any place above. -/
+@[simp] theorem globalWeightEquivFixedPoints_symm_apply_under
+    (y : FixedPoints.addSubgroup (L ≃ₐ[K] L) (globalWeight L)) (w : Place L) :
+    ((globalWeightEquivFixedPoints K L).symm y).val (under K w) =
+      y.val.val w / localDegree K w := by
+  rw [eq_div_iff (Nat.cast_ne_zero.mpr (localDegree_pos K w).ne'), mul_comm,
+    ← globalWeightPullback_apply, ← coe_globalWeightEquivFixedPoints_apply,
+    AddEquiv.apply_symm_apply]
 
 variable (K L) in
 /-- The global weight `v ↦ x_w / [L_w : K_v]` of `K` attached to an integral family `x` of degree
 zero on the places of `L` that is fixed by `Gal(L/K)`. -/
 noncomputable def fixedToGlobalWeight :
-    FixedPoints.addSubgroup (L ≃ₐ[K] L) (degree : (Place L →₀ ℤ) →+ ℤ).ker →+ globalWeight K where
-  toFun x := ⟨fixedFamily x, fixedFamily_mem x⟩
-  map_zero' := by
-    ext v
-    obtain ⟨w, rfl⟩ := under_surjective K L v
-    simp [fixedFamily_under]
-  map_add' x y := by
-    ext v
-    obtain ⟨w, rfl⟩ := under_surjective K L v
-    simp [fixedFamily_under, add_div]
-
-/-- The slope of the weight of a fixed family, computed at any place above. -/
-@[simp] theorem fixedToGlobalWeight_apply_under
-    (x : FixedPoints.addSubgroup (L ≃ₐ[K] L) (degree : (Place L →₀ ℤ) →+ ℤ).ker) (w : Place L) :
-    (fixedToGlobalWeight K L x).val (under K w) = x.val.val w / localDegree K w :=
-  fixedFamily_under x w
+    FixedPoints.addSubgroup (L ≃ₐ[K] L) (degree : (Place L →₀ ℤ) →+ ℤ).ker →+ globalWeight K :=
+  (globalWeightEquivFixedPoints K L).symm.toAddMonoidHom.comp <|
+    ((integralWeight L).comp (AddSubgroup.subtype _)).codRestrict _ fun x σ ↦
+      (σ.integralWeight_smul x.val).symm.trans (congrArg (integralWeight L) (x.property σ))
 
 /-- Extending the weight of a fixed family to `L` recovers the family. -/
 @[simp] theorem globalWeightPullback_fixedToGlobalWeight
     (x : FixedPoints.addSubgroup (L ≃ₐ[K] L) (degree : (Place L →₀ ℤ) →+ ℤ).ker) :
-    globalWeightPullback K L (fixedToGlobalWeight K L x) = integralWeight L x.val := by
-  ext w
-  rw [globalWeightPullback_apply, fixedToGlobalWeight_apply_under, integralWeight_apply]
-  exact mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr (localDegree_pos K w).ne')
+    globalWeightPullback K L (fixedToGlobalWeight K L x) = integralWeight L x.val :=
+  congrArg Subtype.val ((globalWeightEquivFixedPoints K L).apply_symm_apply _)
+
+/-- The slope of the weight of a fixed family, computed at any place above. -/
+@[simp] theorem fixedToGlobalWeight_apply_under
+    (x : FixedPoints.addSubgroup (L ≃ₐ[K] L) (degree : (Place L →₀ ℤ) →+ ℤ).ker) (w : Place L) :
+    (fixedToGlobalWeight K L x).val (under K w) = x.val.val w / localDegree K w := by
+  rw [← integralWeight_apply]
+  exact globalWeightEquivFixedPoints_symm_apply_under _ w
 
 /-- The weight of a fixed family is `l` exactly when the extension of `l` to `L` is the family. -/
 theorem fixedToGlobalWeight_eq_iff

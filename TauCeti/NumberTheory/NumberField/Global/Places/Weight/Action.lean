@@ -80,6 +80,18 @@ theorem _root_.AlgEquiv.coe_smul_degreeZero (σ : K ≃ₐ[F] K)
   ext v
   rw [AlgEquiv.smul_degreeZero_apply, equivMapDomain_apply, MulAction.toPerm_symm_apply]
 
+/-- A global weight is fixed by all automorphisms exactly when its slope is constant on each orbit
+of places. -/
+theorem mem_fixedPoints_globalWeight (x : globalWeight K) :
+    x ∈ FixedPoints.addSubgroup (K ≃ₐ[F] K) (globalWeight K) ↔
+      ∀ (σ : K ≃ₐ[F] K) (v : Place K), x.val (σ • v) = x.val v := by
+  refine ⟨fun h σ v ↦ ?_, fun h σ ↦ Subtype.ext (Finsupp.ext fun v ↦ ?_)⟩
+  · have hv := DFunLike.congr_fun (congrArg Subtype.val (h σ)) (σ • v)
+    rw [AlgEquiv.smul_globalWeight_apply] at hv
+    exact ((congrArg x.val (inv_smul_smul σ v)).symm.trans hv).symm
+  · rw [AlgEquiv.smul_globalWeight_apply]
+    exact (h σ (σ⁻¹ • v)).symm.trans (congrArg x.val (smul_inv_smul σ v))
+
 /-- An integral family of degree zero is fixed by all automorphisms exactly when its coefficient
 is constant on each orbit of places. -/
 theorem mem_fixedPoints_degreeZero (x : (degree : (Place K →₀ ℤ) →+ ℤ).ker) :
