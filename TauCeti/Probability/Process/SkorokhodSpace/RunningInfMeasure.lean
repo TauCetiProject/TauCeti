@@ -42,8 +42,6 @@ the time axis. For a subordinator, `-I` is almost surely constant and `d(-I)` va
 * `TauCeti.Cadlag.nullSingletonClass_runningInfMeasure`: `d(-I)` has no atoms when `I` is
   continuous.
 * `TauCeti.Cadlag.measurable_runningInfMeasure`: `d(-I)` is a random measure.
-* `TauCeti.Cadlag.setOf_lt_neg_runningInf_ae_eq_Ioi`: if `T a` is finite, then up to one time, `-I`
-  exceeds `a` exactly after `T a`.
 
 ## References
 
@@ -189,20 +187,5 @@ theorem exists_reflected_eq_zero_of_runningInf_lt {s t : ℝ≥0}
   refine Measure.exists_mem_of_measure_ne_zero_of_ae ?_ (ae_restrict_of_ae x.ae_reflected_eq_zero)
   rw [runningInfMeasure_Ioc, ENNReal.ofReal_ne_zero_iff]
   exact sub_pos.2 h
-
-variable {x} in
-/-- **The times at which `-I` exceeds a level.** If the path passes below `-a`, then up to the
-single time `T a`, the running infimum is below `-a` exactly at the times after `T a`. So the two
-sets agree almost everywhere for every measure on `ℝ≥0` without atoms. -/
-theorem setOf_lt_neg_runningInf_ae_eq_Ioi {a : ℝ} {μ : Measure ℝ≥0} [NullSingletonClass μ]
-    (h : firstPassageBelow a x ≠ ⊤) :
-    {t | a < -runningInf x t} =ᵐ[μ] Ioi (firstPassageBelow a x).toNNReal := by
-  have hT := ENNReal.coe_toNNReal h
-  refine eventuallyEqSet_iff.2 ?_
-  filter_upwards [Measure.ae_ne μ (firstPassageBelow a x).toNNReal] with t ht
-  refine ⟨fun hlt ↦ mem_Ioi.2 (lt_of_le_of_ne (ENNReal.coe_le_coe.1 ?_) ht.symm), fun hlt ↦ ?_⟩
-  · exact hT ▸ firstPassageBelow_le_of_runningInf_lt x (lt_neg.1 hlt)
-  · have hlt' : firstPassageBelow a x < t := hT ▸ ENNReal.coe_lt_coe.2 hlt
-    exact lt_neg.1 (lt_of_not_ge fun h ↦ hlt'.not_ge (le_firstPassageBelow_of_le_runningInf x h))
 
 end TauCeti.Cadlag

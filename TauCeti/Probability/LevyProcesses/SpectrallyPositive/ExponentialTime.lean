@@ -13,12 +13,11 @@ import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Probability.Independence.Integration
 import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 import TauCeti.Probability.Distributions.Exponential.Independence
-import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.LevyProcesses.ExponentialTime
-import TauCeti.Probability.LevyProcesses.LogLaplace
 import TauCeti.Probability.LevyProcesses.SpectrallyPositive.FirstPassage
 import TauCeti.Probability.LevyProcesses.SpectrallyPositive.LogLaplace
 import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Triplet
+import TauCeti.Probability.LevyProcesses.Triplet
 import TauCeti.Probability.Moments.Basic
 import TauCeti.Probability.Moments.IntegrableExpMul
 
@@ -31,13 +30,13 @@ Let `Φ` be the right inverse of `ψ` (`TauCeti.logLaplaceRightInv`), and let `e
 exponential time of rate `q > 0`. Here `e` is the first coordinate on the product of `ℝ≥0`, with the
 law `TauCeti.Probability.nnrealExpMeasure q`, and of the path space with the law `Q`.
 
-The path splits at its infimum before `e`: the depth `-I_e` of the infimum is exponential of rate
-`Φ(q)` (`TauCeti.IsSpectrallyPositive.hasLaw_neg_runningInf_nnrealExpMeasure_prod`), and it is
-independent of the height `X_e - I_e` above the infimum
-(`TauCeti.IsSpectrallyPositive.indepFun_neg_runningInf_reflected_nnrealExpMeasure_prod`). Indeed
-`-I_e > a` when the first-passage time `T` below `-a` is before `e`. By the strong Markov property
-and the lack of memory of `e`, the height at time `e` is then independent of this event, whose
-probability `E[e^{-q T}; T < ∞] = e^{-a Φ(q)}` is known.
+The path splits at its infimum before `e`. As for every Lévy process, the depth `-I_e` of the
+infimum is independent of the height `X_e - I_e` above it
+(`TauCeti.IsLevyProcessInLaw.indepFun_neg_runningInf_reflected_nnrealExpMeasure_prod`). Here the
+depth is moreover exponential of rate `Φ(q)`
+(`TauCeti.IsSpectrallyPositive.hasLaw_neg_runningInf_nnrealExpMeasure_prod`). Indeed, up to a null
+set, `-I_e > a` when the first-passage time `T` below `-a` is before `e`. The probability
+`E[e^{-q T}; T < ∞]` of this event is `e^{-a Φ(q)}` for `a ≥ 0`, and `1` for `a < 0`.
 
 Consequently the law of `X_e - I_e` is explicit through its Laplace transform,
 `E e^{-s (X_e - I_e)} = q (Φ(q) - s) / (Φ(q) (q - ψ(s)))` for `s ≥ 0` with `s ≠ Φ(q)`, and
@@ -92,36 +91,6 @@ private theorem setLIntegral_exp_firstPassageBelow_eq_expMeasure_Ioi
       lintegral_congr_ae (hT.mono fun x hx ↦ by rw [hx])]
     simp
 
-/-- On the event that the height `X_e - I_e` lies in `B`, the law of the depth `-I_e` is the
-exponential law of rate `Φ(q)` times the probability of this event. -/
-private theorem hasLaw_restrict_neg_runningInf
-    (hQ : IsSpectrallyPositive (fun t (x : Cadlag ℝ) ↦ x t) Q) (hq : 0 < q) {B : Set ℝ}
-    (hB : MeasurableSet B) :
-    HasLaw (fun p : ℝ≥0 × Cadlag ℝ ↦ -Cadlag.runningInf p.2 p.1)
-      ((nnrealExpMeasure q).prod Q ((fun p ↦ Cadlag.reflected p.2 p.1) ⁻¹' B) •
-        expMeasure (logLaplaceRightInv (Q.map fun x ↦ x 1) q))
-      (((nnrealExpMeasure q).prod Q).restrict ((fun p ↦ Cadlag.reflected p.2 p.1) ⁻¹' B)) := by
-  have := hQ.isLevyProcess.isProbabilityMeasure
-  have := isProbabilityMeasure_expMeasure (hQ.logLaplaceRightInv_pos hq)
-  have hI : Measurable fun p : ℝ≥0 × Cadlag ℝ ↦ -Cadlag.runningInf p.2 p.1 :=
-    (Cadlag.measurable_runningInf₂.comp measurable_swap).neg
-  have hR : Measurable fun p : ℝ≥0 × Cadlag ℝ ↦ Cadlag.reflected p.2 p.1 :=
-    Cadlag.measurable_reflected₂.comp measurable_swap
-  refine ⟨hI.aemeasurable, ext_of_generate_finite _
-    (BorelSpace.measurable_eq.trans (borel_eq_generateFrom_Ioi ℝ)) isPiSystem_Ioi ?_ ?_⟩
-  · rintro _ ⟨a, rfl⟩
-    have h := hQ.isLevyProcess.setLIntegral_reflected_nnrealExpMeasure_prod (Y := fun x ↦ x) a q
-      (measurable_one.indicator hB)
-    have hind (ρ : Measure (ℝ≥0 × Cadlag ℝ)) :
-        ∫⁻ p, B.indicator 1 (Cadlag.reflected p.2 p.1) ∂ρ =
-          ρ ((fun p ↦ Cadlag.reflected p.2 p.1) ⁻¹' B) :=
-      (lintegral_indicator_const_comp hR hB 1).trans (one_mul _)
-    rw [hind, hind, hQ.setLIntegral_exp_firstPassageBelow_eq_expMeasure_Ioi hq,
-      Measure.restrict_apply (hR hB), inter_comm] at h
-    rw [Measure.map_apply hI measurableSet_Ioi, Measure.restrict_apply (hI measurableSet_Ioi),
-      smul_apply, smul_eq_mul, mul_comm, ← h, Ioi, preimage_ofPred_eq]
-  · simp [Measure.map_apply hI]
-
 /-- **The depth of the infimum at an independent exponential time.** For a spectrally positive Lévy
 process with running infimum `I`, and an independent exponential time `e` of rate `q > 0`, the
 variable `-I_e` is exponential of rate `Φ(q)`, where `Φ` is the right inverse of the Laplace
@@ -132,25 +101,18 @@ theorem hasLaw_neg_runningInf_nnrealExpMeasure_prod
       (expMeasure (logLaplaceRightInv (Q.map fun x ↦ x 1) q)) ((nnrealExpMeasure q).prod Q) := by
   have := hQ.isLevyProcess.isProbabilityMeasure
   have := isProbabilityMeasure_nnrealExpMeasure hq
-  simpa using hQ.hasLaw_restrict_neg_runningInf hq .univ
-
-/-- **Independence of the depth of the infimum and of the height above it.** For a spectrally
-positive Lévy process `X` with running infimum `I`, and an independent exponential time `e` of rate
-`q > 0`, the variables `-I_e` and `X_e - I_e` are independent. For `q ≤ 0` the exponential measure
-is zero and the statement is trivial. -/
-theorem indepFun_neg_runningInf_reflected_nnrealExpMeasure_prod
-    (hQ : IsSpectrallyPositive (fun t (x : Cadlag ℝ) ↦ x t) Q) (q : ℝ) :
-    IndepFun (fun p : ℝ≥0 × Cadlag ℝ ↦ -Cadlag.runningInf p.2 p.1)
-      (fun p ↦ Cadlag.reflected p.2 p.1) ((nnrealExpMeasure q).prod Q) := by
-  rcases le_or_gt q 0 with hq | hq
-  · rw [nnrealExpMeasure_of_nonpos hq, Measure.zero_prod]
-    exact indepFun_iff_measure_inter_preimage_eq_mul.2 fun _ _ _ _ ↦ by simp
-  have := hQ.isLevyProcess.isProbabilityMeasure
-  have := isProbabilityMeasure_nnrealExpMeasure hq
-  refine (IndepFun_iff_Indep _ _ _).2 (indep_comap_of_forall_hasLaw_restrict
-    (ν := expMeasure (logLaplaceRightInv (Q.map fun x ↦ x 1) q)) ?_)
-  rintro _ ⟨B, hB, rfl⟩
-  exact hQ.hasLaw_restrict_neg_runningInf hq hB
+  have := isProbabilityMeasure_expMeasure (hQ.logLaplaceRightInv_pos hq)
+  have hI : Measurable fun p : ℝ≥0 × Cadlag ℝ ↦ -Cadlag.runningInf p.2 p.1 :=
+    (Cadlag.measurable_runningInf₂.comp measurable_swap).neg
+  refine ⟨hI.aemeasurable, ext_of_generate_finite _
+    (BorelSpace.measurable_eq.trans (borel_eq_generateFrom_Ioi ℝ)) isPiSystem_Ioi ?_ ?_⟩
+  · rintro _ ⟨a, rfl⟩
+    have h := hQ.isLevyProcess.setLIntegral_reflected_nnrealExpMeasure_prod (Y := fun x ↦ x) a q
+      measurable_one
+    rw [Measure.map_apply hI measurableSet_Ioi,
+      ← hQ.setLIntegral_exp_firstPassageBelow_eq_expMeasure_Ioi hq]
+    simpa [preimage] using h
+  · simp [Measure.map_apply hI]
 
 /-- **Splitting at an independent exponential time.** Let the coordinate process `X` be a spectrally
 positive Lévy process under `Q`, with running infimum `I`, and let `Φ` be the right inverse of its
@@ -174,7 +136,7 @@ theorem lintegral_exp_runningInf_reflected
       (hI.mul hR).aemeasurable, ← lintegral_prod _ hR.aemeasurable,
     ← (hQ.hasLaw_neg_runningInf_nnrealExpMeasure_prod hq).lintegral_comp hf.aemeasurable]
   exact lintegral_mul_eq_lintegral_mul_lintegral_of_indepFun hI hR
-    ((hQ.indepFun_neg_runningInf_reflected_nnrealExpMeasure_prod q).comp hf hg)
+    ((hQ.isLevyProcess.indepFun_neg_runningInf_reflected_nnrealExpMeasure_prod q).comp hf hg)
 
 /-- **The Laplace transform at an independent exponential time.** For a spectrally positive Lévy
 process `X` with Laplace exponent `ψ`, and an independent exponential time `e` of rate `q > 0`,
@@ -185,32 +147,22 @@ theorem mgf_eval_nnrealExpMeasure_prod
     (hψ : logLaplace (Q.map fun x ↦ x 1) s < q) :
     mgf (fun p : ℝ≥0 × Cadlag ℝ ↦ p.2 p.1) ((nnrealExpMeasure q).prod Q) (-s) =
       q / (q - logLaplace (Q.map fun x ↦ x 1) s) := by
-  rcases hq.eq_or_lt with rfl | hq
-  · simp [nnrealExpMeasure_of_nonpos le_rfl, mgf]
-  have := hQ.isLevyProcess.isProbabilityMeasure
   obtain ⟨T, hT⟩ := hQ.isLevyProcess.exists_hasLevyTriplet
   have hψT : logLaplace (Q.map fun x ↦ x 1) s = tripletLogLaplace T s := by
     simpa using (hQ.logLaplace_map_eq hT 1 hs).2
-  have hmgf (t : ℝ≥0) : ∫ x, Real.exp (-s * x t) ∂Q = Real.exp (tripletLogLaplace T s * t) := by
-    simpa only [mgf, mul_comm] using
-      hQ.isLevyProcess.mgf_neg hT (hQ.ae_nonneg_levyMeasure hT) t hs
   rw [hψT] at hψ ⊢
-  have hcoe : MeasurableEmbedding ((↑) : ℝ≥0 → ℝ) :=
-    NNReal.isClosedEmbedding_coe.measurableEmbedding
-  have hexp : Integrable (fun t : ℝ≥0 ↦ Real.exp (tripletLogLaplace T s * t))
-      (nnrealExpMeasure q) := by
-    have h := (integrable_exp_mul_expMeasure_iff hq).2 hψ
-    rwa [← nnrealExpMeasure_map_coe, hcoe.integrable_map_iff] at h
-  have hmeas : Measurable fun p : ℝ≥0 × Cadlag ℝ ↦ Real.exp (-s * p.2 p.1) :=
-    ((Cadlag.measurable_eval₂.comp measurable_swap).const_mul (-s)).exp
-  have hint : Integrable (fun p : ℝ≥0 × Cadlag ℝ ↦ Real.exp (-s * p.2 p.1))
-      ((nnrealExpMeasure q).prod Q) := by
-    refine (integrable_prod_iff hmeas.aestronglyMeasurable).2
-      ⟨.of_forall fun t ↦ hQ.integrable_exp_neg_mul t hs, ?_⟩
-    simpa only [Real.norm_eq_abs, Real.abs_exp, hmgf] using hexp
-  rw [← mgf_id_expMeasure hq hψ, mgf, mgf, integral_prod _ hint, ← nnrealExpMeasure_map_coe,
-    hcoe.integral_map]
-  simp only [hmgf, id_eq]
+  exact hQ.isLevyProcess.mgf_eval_nnrealExpMeasure_prod (Y := fun x ↦ x) hT
+    (hQ.ae_nonneg_levyMeasure hT) hq hs hψ
+
+/-- For every measure on the product of times and paths, the Laplace transform of the height
+`X_t - I_t` above the infimum is real-analytic on `(0, ∞)`. -/
+private theorem analyticOnNhd_mgf_reflected (μ : Measure (ℝ≥0 × Cadlag ℝ)) [IsFiniteMeasure μ] :
+    AnalyticOnNhd ℝ (fun r ↦ mgf (fun p : ℝ≥0 × Cadlag ℝ ↦ Cadlag.reflected p.2 p.1) μ (-r))
+      (Ioi 0) :=
+  analyticOnNhd_mgf.comp (analyticOnNhd_id.neg (s := Ioi 0)) fun _ hr ↦
+    Iio_subset_interior_integrableExpSet 0
+      (Cadlag.measurable_reflected₂.comp measurable_swap).aemeasurable
+      (.of_forall fun p ↦ Cadlag.reflected_nonneg p.2 p.1) (neg_lt_zero.2 hr)
 
 /-- The case `0 < s < Φ(q)` of
 `TauCeti.IsSpectrallyPositive.sub_logLaplace_mul_mgf_reflected_nnrealExpMeasure_prod`: divide the
@@ -231,7 +183,8 @@ private theorem sub_logLaplace_mul_mgf_reflected_of_lt
       (hQ.map_eval_Iio_zero_ne_zero one_ne_zero) hq hs.le hsq
   have hJ := hQ.hasLaw_neg_runningInf_nnrealExpMeasure_prod hq
   -- The path is the difference of the independent variables `X - I` and `-I`.
-  have h := (hQ.indepFun_neg_runningInf_reflected_nnrealExpMeasure_prod q).symm.mgf_sub (t := -s)
+  have hind := hQ.isLevyProcess.indepFun_neg_runningInf_reflected_nnrealExpMeasure_prod q
+  have h := hind.symm.mgf_sub (t := -s)
     (Cadlag.measurable_reflected₂.comp measurable_swap).aestronglyMeasurable
     hJ.aemeasurable.aestronglyMeasurable
   have hsub (p : ℝ≥0 × Cadlag ℝ) :
@@ -257,7 +210,7 @@ theorem sub_logLaplace_mul_mgf_reflected_nnrealExpMeasure_prod
       q * (logLaplaceRightInv (Q.map fun x ↦ x 1) q - s) /
         logLaplaceRightInv (Q.map fun x ↦ x 1) q := by
   rcases hq.eq_or_lt with rfl | hq
-  · simp [nnrealExpMeasure_of_nonpos le_rfl, mgf]
+  · simp [mgf]
   have := hQ.isLevyProcess.isProbabilityMeasure
   have := isProbabilityMeasure_nnrealExpMeasure hq
   have : IsProbabilityMeasure (Q.map fun x ↦ x 1) :=
@@ -268,12 +221,7 @@ theorem sub_logLaplace_mul_mgf_reflected_nnrealExpMeasure_prod
   -- Both sides are real-analytic in `s > 0`, and they agree on `(0, Φ(q))`.
   have hψ : AnalyticOnNhd ℝ (logLaplace (Q.map fun x ↦ x 1)) (Ioi 0) :=
     analyticOnNhd_logLaplace fun r hr ↦ hQ.integrable_exp_neg_mul_map 1 (le_of_lt hr)
-  have hM : AnalyticOnNhd ℝ (fun r ↦ mgf (fun p : ℝ≥0 × Cadlag ℝ ↦ Cadlag.reflected p.2 p.1)
-      ((nnrealExpMeasure q).prod Q) (-r)) (Ioi 0) :=
-    analyticOnNhd_mgf.comp (analyticOnNhd_id.neg (s := Ioi 0)) fun r hr ↦
-      Iio_subset_interior_integrableExpSet 0
-        (Cadlag.measurable_reflected₂.comp measurable_swap).aemeasurable
-        (.of_forall fun p ↦ Cadlag.reflected_nonneg p.2 p.1) (neg_lt_zero.2 hr)
+  have hM := analyticOnNhd_mgf_reflected ((nnrealExpMeasure q).prod Q)
   exact ((analyticOnNhd_const.sub hψ).mul hM).eqOn_of_preconnected_of_eventuallyEq
     (g := fun r ↦ q * (logLaplaceRightInv (Q.map fun x ↦ x 1) q - r) /
       logLaplaceRightInv (Q.map fun x ↦ x 1) q) (fun r _ ↦ by fun_prop) isPreconnected_Ioi
@@ -292,7 +240,7 @@ theorem mgf_reflected_nnrealExpMeasure_prod_neg_logLaplaceRightInv
       q * deriv (logLaplaceRightInv (Q.map fun x ↦ x 1)) q /
         logLaplaceRightInv (Q.map fun x ↦ x 1) q := by
   rcases hq.eq_or_lt with rfl | hq
-  · simp [nnrealExpMeasure_of_nonpos le_rfl, mgf]
+  · simp [mgf]
   have := hQ.isLevyProcess.isProbabilityMeasure
   have : IsProbabilityMeasure (Q.map fun x ↦ x 1) :=
     (Measure.isProbabilityMeasure_map_iff (hQ.isLevyProcess.aemeasurable 1)).2 ‹_›
@@ -306,11 +254,8 @@ theorem mgf_reflected_nnrealExpMeasure_prod_neg_logLaplaceRightInv
   have hψΦ : ψ Φ = q := hQ.logLaplaceRightInv_spec.1 q hq.le
   have hψ : HasDerivAt ψ (deriv ψ Φ) Φ :=
     (analyticOnNhd_logLaplace (fun r hr ↦ hint r hr.le) Φ hΦ).differentiableAt.hasDerivAt
-  have hD : AEMeasurable D μ := (Cadlag.measurable_reflected₂.comp measurable_swap).aemeasurable
   have hM : DifferentiableAt ℝ (fun r ↦ mgf D μ (-r)) Φ :=
-    (differentiableAt_mgf (Iio_subset_interior_integrableExpSet 0 hD
-      (.of_forall fun p ↦ Cadlag.reflected_nonneg p.2 p.1) (neg_lt_zero.2 hΦ))).comp Φ
-      differentiableAt_id.neg
+    (analyticOnNhd_mgf_reflected μ Φ hΦ).differentiableAt
   -- Differentiate both sides of the identity for the transform at the common root `Φ`.
   have hL := (hψ.const_sub q).mul hM.hasDerivAt
   have hR : HasDerivAt (fun r ↦ q * (Φ - r) / Φ) (q * -1 / Φ) Φ :=
@@ -355,7 +300,8 @@ theorem lintegral_exp_setLIntegral_eval_lt_zero
   have hE : MeasurableSet {p : ℝ≥0 × Cadlag ℝ | p.2 p.1 < 0} := measurableSet_lt hX measurable_const
   have hD : Measurable D := Cadlag.measurable_reflected₂.comp measurable_swap
   have hJ := hQ.hasLaw_neg_runningInf_nnrealExpMeasure_prod hq
-  have hind : IndepFun D J μ := (hQ.indepFun_neg_runningInf_reflected_nnrealExpMeasure_prod q).symm
+  have hind : IndepFun D J μ :=
+    (hQ.isLevyProcess.indepFun_neg_runningInf_reflected_nnrealExpMeasure_prod q).symm
   have hD0 : ∀ᵐ p ∂μ, 0 ≤ D p := .of_forall fun p ↦ Cadlag.reflected_nonneg p.2 p.1
   -- `-X = -I - D` is the excess of the exponential variable `-I` over the independent `D`.
   have hexcess (p : ℝ≥0 × Cadlag ℝ) : J p - D p = -p.2 p.1 := by

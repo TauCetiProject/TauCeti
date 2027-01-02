@@ -11,7 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Probability.BrownianMotion.LogLaplace
 import TauCeti.Probability.InfinitelyDivisible.Gaussian
 import TauCeti.Probability.InfinitelyDivisible.LogLaplace.Gaussian
-import TauCeti.Probability.LevyProcesses.SpectrallyPositive.LogLaplace
+import TauCeti.Probability.LevyProcesses.ExponentialTime
 import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Triplet
 import TauCeti.Probability.Moments.IntegrableExpMul
 
@@ -71,7 +71,7 @@ example (hB : IsBrownianReal (fun t (x : Cadlag ℝ) ↦ x t / √2) Q) (hq : 0 
     field_simp
     rw [Real.sq_sqrt hq.le]
   exact ⟨by simpa only [hΦ] using hQ.hasLaw_neg_runningInf_nnrealExpMeasure_prod hq,
-    hQ.indepFun_neg_runningInf_reflected_nnrealExpMeasure_prod q, fun f hf ↦ by
+    hQ.isLevyProcess.indepFun_neg_runningInf_reflected_nnrealExpMeasure_prod q, fun f hf ↦ by
       simpa only [hΦ, hhalf] using hQ.lintegral_exp_setLIntegral_eval_lt_zero q hf⟩
 
 /-- **The height of `√2 B` above its infimum.** At an independent exponential time of rate `q > 0`,

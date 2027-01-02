@@ -65,7 +65,7 @@ half-line. This includes the zero rate, where `F = 0`. -/
 theorem conv_renewalMeasure_nnrealExpMeasure (r : ℝ≥0) :
     nnrealExpMeasure r ∗ (nnrealExpMeasure r).renewalMeasure = (r : ℝ≥0∞) • nnvolume := by
   rcases eq_zero_or_pos r with rfl | hr
-  · simp [nnrealExpMeasure_def]
+  · simp
   have := isProbabilityMeasure_nnrealExpMeasure (NNReal.coe_pos.mpr hr)
   -- Realize the increments on the canonical product space and compute the arrival intensity.
   let P := Measure.infinitePi fun _ : ℕ ↦ nnrealExpMeasure r

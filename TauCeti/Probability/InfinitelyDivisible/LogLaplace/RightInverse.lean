@@ -328,8 +328,9 @@ theorem deriv_logLaplace_logLaplaceRightInv_pos (hq : 0 < q) :
   exact (div_pos hq hΦ).trans_le hslope
 
 /-- **The derivative of the right inverse.** For `q > 0`, `Φ'(q) = 1 / ψ'(Φ(q))`, where the
-denominator is positive by `TauCeti.deriv_logLaplace_logLaplaceRightInv_pos`. At `q = 0` the
-derivative may be infinite: `Φ(q) = √q` for `ψ(s) = s²`. -/
+denominator is positive by `TauCeti.deriv_logLaplace_logLaplaceRightInv_pos`. At `q = 0`
+differentiability can fail: for `ψ(s) = s²` and `q ≥ 0`, `Φ(q) = √q`, whose right-hand difference
+quotient at `0` tends to `+∞`. -/
 theorem hasDerivAt_logLaplaceRightInv (hq : 0 < q) :
     HasDerivAt (logLaplaceRightInv μ) (deriv (logLaplace μ) (logLaplaceRightInv μ q))⁻¹ q := by
   have hΦ := logLaplaceRightInv_pos hint hneg hq

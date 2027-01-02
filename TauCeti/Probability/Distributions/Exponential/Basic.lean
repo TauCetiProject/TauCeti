@@ -653,6 +653,7 @@ theorem nnrealExpMeasure_def (r : ℝ) :
     nnrealExpMeasure r = (expMeasure r).map Real.toNNReal := (rfl)
 
 /-- The exponential measure of nonpositive rate on `ℝ≥0` is zero. -/
+@[simp]
 theorem nnrealExpMeasure_of_nonpos {r : ℝ} (hr : r ≤ 0) : nnrealExpMeasure r = 0 := by
   rw [nnrealExpMeasure_def, expMeasure_of_nonpos hr, Measure.map_zero]
 
