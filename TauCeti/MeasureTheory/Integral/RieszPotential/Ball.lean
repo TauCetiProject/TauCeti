@@ -41,17 +41,19 @@ the kernel and the polar Jacobian combine to `t ^ (α - 1)`. Take the parameter
 `w = t² / (c - 2bt) = ‖x - y‖² / (r² - ‖x - a‖² + ‖x - y‖²)`,
 
 which increases from `0` at the pole to `1` on the sphere. The density times `t ^ α` is then
-`(w / (1 - w)) ^ (α/2)`, so the ray contributes `∫₀¹ (w / (1 - w)) ^ (α/2) d(log t)`. The distances
-`t` and `t'` at which two opposite rays reach the parameter `w` are the absolute values of the two
-roots of one quadratic equation, and their product is `w c`. Hence `d(log t) + d(log t') = dw / w`,
-and the two rays together contribute
+`(w / (1 - w)) ^ (α/2)`, so the ray contributes `∫₀¹ (w / (1 - w)) ^ (α/2) d(log t)`. Suppose first
+that the pole is interior to the ball, so that `c > 0`. The distances `t` and `t'` at which two
+opposite rays reach the parameter `w` are the absolute values of the two roots of one quadratic
+equation, and their product is `w c`. Hence `d(log t) + d(log t') = dw / w`, and the two rays
+together contribute
 
 `∫₀¹ w ^ (α/2 - 1) (1 - w) ^ (-α/2) dw = Β(α/2, 1 - α/2) = π / sin(πα/2)`,
 
 which depends on neither `θ` nor `y`. Integrating over the unit sphere, of area
-`2 π ^ (n/2) / Γ(n/2)`, and halving gives the formula. When `‖y - a‖ = r`, one of the two rays
-misses the ball and the other contributes the full amount, except for the null set of directions
-tangent to the sphere.
+`2 π ^ (n/2) / Γ(n/2)`, and halving gives the formula. When `‖y - a‖ = r`, that is `c = 0`, the
+argument with two logarithms does not apply: unless the direction is tangent to the sphere, one of
+the two rays misses the ball, and on the other one `t = 2 w |b|`, so that `d(log t) = dw / w` and
+this ray alone contributes the full amount. The tangent directions form a null set.
 
 ## Main declarations
 
@@ -82,9 +84,11 @@ section Line
 
 variable {α b c : ℝ}
 
-/-- The nonnegative root `t` of `t ^ 2 + 2 * w * b * t = w * c`, for `w > 0` and `c ≥ 0`. It is the
-distance from the pole to the point of parameter `w` on the ray of slope `b`, where `c` is
-`r ^ 2 - ‖u‖ ^ 2` for the position `u` of the pole relative to the centre of the ball. -/
+/-- The larger root `t` of `t ^ 2 + 2 * w * b * t = w * c`, for `w > 0` and `c ≥ 0`. Here `c` is
+`r ^ 2 - ‖u‖ ^ 2` for the position `u` of the pole relative to the centre of the ball. If `0 < c` or
+`b < 0`, then for `w < 1` this root is the distance from the pole to the point of parameter `w` on
+the ray of slope `b`. In the remaining case `c = 0` and `0 ≤ b`, the pole is on the sphere, the ray
+misses the ball, and the root is `0`. -/
 private def rayRoot (b c w : ℝ) : ℝ := √(w ^ 2 * b ^ 2 + w * c) - w * b
 
 /-- The radicand in `rayRoot` is positive, except on a sphere with a tangent ray. -/
@@ -169,13 +173,13 @@ private def rayIntegral (α b c : ℝ) : ℝ≥0∞ :=
     ENNReal.ofReal ((c - 2 * b * t - t ^ 2) ^ (-(α / 2)) * t ^ (α - 1))
 
 private theorem measurable_rayIntegral (α c : ℝ) : Measurable fun b ↦ rayIntegral α b c := by
-  have hm : Measurable fun p : ℝ × ℝ ↦
-      {p : ℝ × ℝ | 0 < p.2 ∧ 0 < c - 2 * p.1 * p.2 - p.2 ^ 2}.indicator (fun p ↦
-        ENNReal.ofReal ((c - 2 * p.1 * p.2 - p.2 ^ 2) ^ (-(α / 2)) * p.2 ^ (α - 1))) p :=
+  have hm : Measurable ({p : ℝ × ℝ | 0 < p.2 ∧ 0 < c - 2 * p.1 * p.2 - p.2 ^ 2}.indicator fun p ↦
+      ENNReal.ofReal ((c - 2 * p.1 * p.2 - p.2 ^ 2) ^ (-(α / 2)) * p.2 ^ (α - 1))) :=
     Measurable.indicator (by fun_prop) (by measurability)
   convert hm.lintegral_prod_right' (ν := volume) using 2 with b
   rw [rayIntegral, ← lintegral_indicator (by measurability)]
-  rfl
+  -- The indicator of a section is the indicator on the plane composed with `t ↦ (b, t)`.
+  simp only [← indicator_comp_right (Prod.mk b), preimage_ofPred_eq, Function.comp_def]
 
 /-- The integral over the part of a ray inside the ball, in the parameter `w`. -/
 private theorem rayIntegral_eq (hc : 0 ≤ c) (hbc : 0 < c ∨ b ≠ 0) :
@@ -201,9 +205,11 @@ private theorem rayIntegral_eq (hc : 0 ≤ c) (hbc : 0 < c ∨ b ≠ 0) :
       congr 1
       push_cast
       ring
-    rw [← ENNReal.ofReal_mul (abs_nonneg _), abs_of_pos (by positivity), hin,
-      mul_rpow (by positivity) (by positivity), inv_rpow (by positivity),
-      ← rpow_neg (by positivity), neg_neg, mul_assoc ((w / (1 - w)) ^ (α / 2)), hpow]
+    have hdensity : (c - 2 * b * rayRoot b c w - rayRoot b c w ^ 2) ^ (-(α / 2)) *
+        rayRoot b c w ^ (α - 1) = (w / (1 - w)) ^ (α / 2) * (rayRoot b c w)⁻¹ := by
+      rw [hin, mul_rpow (by positivity) (by positivity), mul_assoc, hpow,
+        rpow_neg_eq_inv_rpow, inv_inv]
+    rw [← ENNReal.ofReal_mul (abs_nonneg _), abs_of_pos (by positivity), hdensity]
     congr 1
     field_simp
   · -- On the sphere, a ray pointing outwards misses the ball.
@@ -226,6 +232,7 @@ private theorem rayIntegral_add_rayIntegral_neg (hα : 0 < α) (hα2 : α < 2) (
   have hbeta := lintegral_Ioo_sub_rpow_mul_sub_rpow (half_pos hα) (b := 1 - α / 2) (by linarith)
     one_pos
   rw [ProbabilityTheory.beta_self_one_sub, sub_zero, one_rpow, mul_one, ← mul_div_assoc] at hbeta
+  simp only [sub_zero, sub_sub_cancel_left] at hbeta
   rw [rayIntegral_eq hc hbc, rayIntegral_eq hc (by simpa using hbc), ← lintegral_add_left
     (by unfold rayRoot; fun_prop), ← hbeta]
   refine setLIntegral_congr_fun measurableSet_Ioo fun w ⟨hw0, hw1⟩ ↦ ?_
@@ -233,15 +240,22 @@ private theorem rayIntegral_add_rayIntegral_neg (hα : 0 < α) (hα2 : α < 2) (
   have hw1' : 0 < 1 - w := by linarith
   have h1 := rayRoot_nonneg (b := b) hc hw0
   have h2 := rayRoot_nonneg (b := -b) hc hw0
-  rw [neg_sq, ← ENNReal.ofReal_add (by positivity) (by positivity), sub_zero,
-    ← ENNReal.ofReal_mul (by positivity), ← mul_add, ← add_div,
-    show rayRoot b c w + rayRoot (-b) c w = 2 * √(w ^ 2 * b ^ 2 + w * c) by
-      simp only [rayRoot, neg_sq]; ring,
-    div_rpow hw0.le hw1'.le, rpow_sub_one hw0.ne', show 1 - α / 2 - 1 = -(α / 2) by ring,
-    rpow_neg hw1'.le]
+  have hsum : rayRoot b c w + rayRoot (-b) c w = 2 * √(w ^ 2 * b ^ 2 + w * c) := by
+    simp only [rayRoot, neg_sq]
+    ring
+  rw [neg_sq, ← ENNReal.ofReal_add (by positivity) (by positivity),
+    ← ENNReal.ofReal_mul (by positivity)]
   congr 1
   set S := √(w ^ 2 * b ^ 2 + w * c)
-  field_simp
+  calc (w / (1 - w)) ^ (α / 2) * (rayRoot b c w / (2 * w * S)) +
+        (w / (1 - w)) ^ (α / 2) * (rayRoot (-b) c w / (2 * w * S))
+      = (w / (1 - w)) ^ (α / 2) * ((rayRoot b c w + rayRoot (-b) c w) / (2 * w * S)) := by ring
+    _ = (w / (1 - w)) ^ (α / 2) * w⁻¹ := by
+      rw [hsum]
+      field_simp
+    _ = w ^ (α / 2 - 1) * (1 - w) ^ (-(α / 2)) := by
+      rw [div_rpow hw0.le hw1'.le, rpow_sub_one hw0.ne', rpow_neg hw1'.le]
+      ring
 
 end Line
 
@@ -362,13 +376,13 @@ theorem integrableOn_ball_rpow_mul_norm_sub_rpow {α r : ℝ} (hα : 0 < α) (h�
   exact (lintegral_ofReal_ne_top_iff_integrable (by fun_prop) (ae_nonneg_integrand α a y r)).1
     (setLIntegral_ball_rpow_mul_norm_sub_rpow hα hα2 hr hy ▸ ENNReal.ofReal_ne_top)
 
-/-- **M. Riesz's integral over a ball** (Landkof, Appendix, (A.1), p. 401): for `0 < α < 2` and
-every pole `y` in the closed ball `closedBall a r`,
+/-- **M. Riesz's integral over a ball** (Landkof, Appendix, (A.1), p. 401): for `0 < α < 2`, every
+radius `r > 0` and every pole `y` in the closed ball `closedBall a r`,
 
 `∫_{‖x - a‖ < r} (r² - ‖x - a‖²) ^ (-α/2) ‖x - y‖ ^ (α - n) dx`
 `  = π ^ (n/2 + 1) / (Γ(n/2) sin(πα/2))`,
 
-where `n = finrank ℝ E`. The value depends neither on the pole nor on the radius. -/
+where `n = finrank ℝ E`. The value is the same for all these poles and all positive radii. -/
 theorem setIntegral_ball_rpow_mul_norm_sub_rpow {α r : ℝ} (hα : 0 < α) (hα2 : α < 2) (hr : 0 < r)
     {a y : E} (hy : y ∈ closedBall a r) :
     ∫ x in ball a r, (r ^ 2 - ‖x - a‖ ^ 2) ^ (-(α / 2)) * ‖x - y‖ ^ (α - finrank ℝ E) =
@@ -379,9 +393,9 @@ theorem setIntegral_ball_rpow_mul_norm_sub_rpow {α r : ℝ} (hα : 0 < α) (hα
     setLIntegral_ball_rpow_mul_norm_sub_rpow hα hα2 hr hy, ENNReal.toReal_ofReal (by positivity)]
 
 /-- **The Riesz potential of M. Riesz's density on a ball is constant on the closed ball.** For
-`0 < α < 2`, the measure on `ball a r` with density `(r² - ‖x - a‖²) ^ (-α/2)` has Riesz potential
-of order `α` equal to `π ^ (n/2 + 1) / (Γ(n/2) sin(πα/2))` at every point of `closedBall a r`,
-including the points of the sphere, where `n = finrank ℝ E`. -/
+`0 < α < 2` and `r > 0`, the measure on `ball a r` with density `(r² - ‖x - a‖²) ^ (-α/2)` has Riesz
+potential of order `α` equal to `π ^ (n/2 + 1) / (Γ(n/2) sin(πα/2))` at every point of
+`closedBall a r`, including the points of the sphere, where `n = finrank ℝ E`. -/
 theorem rieszPotential_withDensity_ball_rpow {α r : ℝ} (hα : 0 < α) (hα2 : α < 2) (hr : 0 < r)
     {a y : E} (hy : y ∈ closedBall a r) :
     rieszPotential ((volume.restrict (ball a r)).withDensity
