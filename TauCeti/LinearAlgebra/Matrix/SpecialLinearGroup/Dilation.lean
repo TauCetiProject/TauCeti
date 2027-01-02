@@ -42,6 +42,8 @@ by hyperbolic distance `|s|`, upward for `s > 0` and downward for `s < 0`.
 * `Matrix.SpecialLinearGroup.conj_dilation_apply_zero_zero` and its siblings: the entries of a
   conjugate `X * dilation s * X⁻¹`; `dilation_conj_apply_zero_one` and its siblings: conjugation
   by a dilation rescales the off-diagonal entries inversely.
+* `Matrix.SpecialLinearGroup.trace_dilation_conj_mul` gives the change in the trace of a product
+  when its first factor is conjugated by a dilation.
 * `Matrix.SpecialLinearGroup.conj_dilation_eq_dilation`, `conj_dilation_eq_dilation_neg`: a
   diagonal matrix conjugates `dilation s` to itself and an antidiagonal one to `dilation (-s)`;
   conversely `diag_or_antidiag_of_conj_dilation`: only these conjugate a nontrivial dilation to
@@ -303,6 +305,18 @@ theorem exists_dilation_conj_le {s : ℝ} (hs : 0 < s) {X : SL(2, ℝ)} {ρ : �
 
 /-! ### Traces -/
 
+/-- Conjugating `C` by `dilation t` changes the trace of `C * A` by scaling the two off-diagonal
+products by `exp t` and `exp (-t)`, respectively. -/
+theorem trace_dilation_conj_mul (t : ℝ) (C A : SL(2, ℝ)) :
+    (dilation t * C * dilation (-t) * A).val.trace =
+      (C * A).val.trace + (Real.exp t - 1) * (C 0 1 * A 1 0) +
+        (Real.exp (-t) - 1) * (C 1 0 * A 0 1) := by
+  rw [coe_mul (dilation t * C * dilation (-t)) A, coe_mul C A]
+  simp only [Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two,
+    dilation_conj_apply_zero_zero, dilation_conj_apply_zero_one, dilation_conj_apply_one_zero,
+    dilation_conj_apply_one_one]
+  ring
+
 /-- The trace of `dilation s` is `exp (s / 2) + exp (-(s / 2))`. -/
 theorem trace_dilation (s : ℝ) :
     ((dilation s : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ).trace =
@@ -322,16 +336,13 @@ open scoped commutatorElement in
 theorem trace_commutatorElement_dilation (s : ℝ) (X : SL(2, ℝ)) :
     ((⁅dilation s, X⁆ : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ).trace =
       2 - (Real.exp (s / 2) - Real.exp (-(s / 2))) ^ 2 * (X 0 1 * X 1 0) := by
-  have h := X.fin_two_mul_sub_mul_eq_one
   have hu := Real.exp_half_mul_exp_half s
   have hv := Real.exp_neg_half_mul_exp_neg_half s
   have huv := Real.exp_half_mul_exp_neg_half s
-  rw [commutatorElement_def, coe_mul _ X⁻¹, Matrix.trace_fin_two]
-  simp only [Matrix.mul_apply, Fin.sum_univ_two, dilation_inv, dilation_conj_apply_zero_zero,
-    dilation_conj_apply_zero_one, dilation_conj_apply_one_zero, dilation_conj_apply_one_one]
-  simp only [inv_apply_zero_zero, inv_apply_zero_one, inv_apply_one_zero, inv_apply_one_one,
-    mul_neg]
-  linear_combination 2 * h + X 0 1 * X 1 0 * hu + X 0 1 * X 1 0 * hv -
+  rw [commutatorElement_def, dilation_inv, trace_dilation_conj_mul s X X⁻¹, mul_inv_cancel]
+  simp only [coe_one, Matrix.trace_one, Fintype.card_fin, Nat.cast_ofNat, inv_apply_one_zero,
+    inv_apply_zero_one]
+  linear_combination X 0 1 * X 1 0 * hu + X 0 1 * X 1 0 * hv -
     2 * (X 0 1 * X 1 0) * huv
 
 /-- If `X` has nonnegative trace and `dilation s * X` has nonpositive trace, then the
