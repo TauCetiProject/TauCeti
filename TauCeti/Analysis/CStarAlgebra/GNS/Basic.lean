@@ -25,7 +25,8 @@ For a faithful functional on a finite-dimensional algebra it is bijective
 (`PositiveLinearMap.toGNS_bijective_of_finiteDimensional`).
 Its norm is at most the square root of the norm of `f`, so for a norm-one functional
 `‖[a]‖ ≤ ‖a‖`. If `A` is separable, this dense continuous image makes `f.GNS` separable.
-The GNS representation acts on classes by left multiplication, `π(a)[b] = [a * b]`.
+The GNS space is nonzero exactly when `f` is nonzero (`PositiveLinearMap.nontrivial_gns_iff`). The
+GNS representation acts on classes by left multiplication, `π(a)[b] = [a * b]`.
 
 For a unital algebra, `PositiveLinearMap.gnsVector` is the class of the unit. Its orbit under
 Mathlib's GNS representation is dense and its vector functional recovers the original positive
@@ -130,6 +131,17 @@ theorem toGNS_eq_zero_iff (f : A →ₚ[ℂ] ℂ) (a : A) :
     f.toGNS a = 0 ↔ f (star a * a) = 0 := by
   rw [← f.norm_toGNS_sq, ← Complex.ofReal_pow, Complex.ofReal_eq_zero, sq_eq_zero_iff,
     norm_eq_zero]
+
+/-- The GNS space of a positive functional is nonzero exactly when the functional is nonzero. -/
+theorem nontrivial_gns_iff (f : A →ₚ[ℂ] ℂ) : Nontrivial f.GNS ↔ f ≠ 0 := by
+  rw [← not_subsingleton_iff_nontrivial, not_iff_not]
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · exact DFunLike.ext _ _ fun a ↦ by
+      simpa using map_eq_zero_of_map_star_mul_self_eq_zero f
+        ((f.toGNS_eq_zero_iff a).1 (Subsingleton.elim _ _))
+  · rintro rfl
+    exact subsingleton_of_forall_eq 0 fun v ↦ (denseRange_toGNS 0).induction_on v
+      (isClosed_eq continuous_id continuous_const) fun a ↦ (toGNS_eq_zero_iff 0 a).2 (by simp)
 
 /-- On a finite-dimensional algebra the GNS class map is onto, even without faithfulness. -/
 theorem toGNS_surjective_of_finiteDimensional (f : A →ₚ[ℂ] ℂ) [FiniteDimensional ℂ A] :
