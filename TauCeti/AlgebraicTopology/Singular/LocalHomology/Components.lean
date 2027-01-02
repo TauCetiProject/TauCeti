@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.IsFundamentalClas
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
 public import TauCeti.Topology.ConnectedComponents
 import TauCeti.Algebra.Category.ModuleCat.AB
+import TauCeti.Topology.Separation.Basic
 
 /-!
 # Fundamental classes over the connected components
@@ -53,6 +54,7 @@ zero.
 
 * `TauCeti.isFundamentalClass_sum_singularHomologyFunctor_map_subtypeVal`: the fundamental classes
   of the pieces of a finite disjoint open partition sum to a fundamental class.
+* `TauCeti.IsFundamentalClass.map_inl_add_map_inr`: the same for a disjoint union `M ⊕ M'`.
 * `TauCeti.IsFundamentalClass.singularHomologyFunctor_map_apply_eq_sum`: with coefficients whose
   only unit is `1`, `f_*[M]` is the sum of the images of the fundamental classes of the pieces.
 * `TauCeti.singularHomologyFunctor_map_eq_zero_iff_forall_connectedComponents`: a map induces zero
@@ -87,21 +89,21 @@ section Partition
 variable {M : Type w} [TopologicalSpace M] {R : Type u} [Ring R] {N : ModuleCat.{w} R} {n : ℕ}
 
 /-- **The image of a fundamental class of an open subset is a generator at its points.** For an
-open subset `U` of a `T₁` space `M` and a fundamental class `μ` of `U`, the image of `μ` in
-`Hₙ(M; N)` generates the local homology `Hₙ(M, M ∖ {x}; N)` at every point `x` of `U`: by
-excision this local homology is that of `U` at `x`. -/
-theorem IsFundamentalClass.span_singularHomologyToLocalHomology_map_subtypeVal_eq_top [T1Space M]
+open subset `U` of `M` and a fundamental class `μ` of `U`, the image of `μ` in `Hₙ(M; N)` generates
+the local homology `Hₙ(M, M ∖ {x}; N)` at every point `x` whose closure lies in `U`: by excision
+this local homology is that of `U` at `x`. -/
+theorem IsFundamentalClass.span_singularHomologyToLocalHomology_map_subtypeVal_eq_top_of_closure
     {U : Set M} (hU : IsOpen U)
     {μ : ((TopCat.toSSet.obj (TopCat.of U)).homology N n : ModuleCat.{w} R)}
-    (hμ : IsFundamentalClass μ) (x : U) :
+    (hμ : IsFundamentalClass μ) {x : U} (hx : closure {(x : M)} ⊆ U) :
     Submodule.span R {(singularHomologyToLocalHomology N (x : M) n
       ((((singularHomologyFunctor (ModuleCat.{w} R) n).obj N).map
         (TopCat.ofHom (ContinuousMap.subtypeVal U))).hom μ))} = ⊤ := by
   have hpre : ContinuousMap.subtypeVal U ⁻¹' {(x : M)} = {x} := by
     ext y
     exact Subtype.ext_iff.symm
-  have := isIso_localHomologyMap N (ContinuousMap.subtypeVal U) hU.isOpenEmbedding_subtypeVal hpre
-    isClosed_singleton (singleton_subset_iff.2 (mem_range_self x)) n
+  have := isIso_localHomologyMap_of_closure_subset N (ContinuousMap.subtypeVal U)
+    hU.isOpenEmbedding_subtypeVal hpre (hx.trans_eq Subtype.range_coe.symm) n
   -- The local class of the pushforward is read through the naturality of local homology.
   have h : singularHomologyToLocalHomology N (x : M) n
       ((SSet.homologyMap (TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.subtypeVal U))) N n).hom
@@ -113,11 +115,26 @@ theorem IsFundamentalClass.span_singularHomologyToLocalHomology_map_subtypeVal_e
   exact (asIso (localHomologyMap N (ContinuousMap.subtypeVal U) hpre.subset n)).toLinearEquiv
     |>.span_singleton_apply_eq_top_iff.2 ((isFundamentalClass_iff μ).1 hμ x)
 
-/-- **The fundamental class of a disjoint union of open pieces.** Let `M` be a `T₁` space covered
+/-- **The image of a fundamental class of an open subset is a generator at its points.** For an
+open subset `U` of a `T₁` space `M` and a fundamental class `μ` of `U`, the image of `μ` in
+`Hₙ(M; N)` generates the local homology `Hₙ(M, M ∖ {x}; N)` at every point `x` of `U`: by
+excision this local homology is that of `U` at `x`. -/
+theorem IsFundamentalClass.span_singularHomologyToLocalHomology_map_subtypeVal_eq_top [T1Space M]
+    {U : Set M} (hU : IsOpen U)
+    {μ : ((TopCat.toSSet.obj (TopCat.of U)).homology N n : ModuleCat.{w} R)}
+    (hμ : IsFundamentalClass μ) (x : U) :
+    Submodule.span R {(singularHomologyToLocalHomology N (x : M) n
+      ((((singularHomologyFunctor (ModuleCat.{w} R) n).obj N).map
+        (TopCat.ofHom (ContinuousMap.subtypeVal U))).hom μ))} = ⊤ :=
+  hμ.span_singularHomologyToLocalHomology_map_subtypeVal_eq_top_of_closure hU <| by
+    rw [closure_singleton]
+    exact singleton_subset_iff.2 x.property
+
+/-- **The fundamental class of a disjoint union of open pieces.** Let `M` be a space covered
 by finitely many pairwise disjoint open subsets `s i`. If `μ i` is a fundamental class of `s i` for
 every `i`, then the sum of their images in `Hₙ(M; N)` is a fundamental class of `M`. -/
-theorem isFundamentalClass_sum_singularHomologyFunctor_map_subtypeVal [T1Space M] {ι : Type*}
-    [Fintype ι] {s : ι → Set M} (hso : ∀ i, IsOpen (s i)) (hs : Pairwise (Disjoint on s))
+theorem isFundamentalClass_sum_singularHomologyFunctor_map_subtypeVal {ι : Type*} [Fintype ι]
+    {s : ι → Set M} (hso : ∀ i, IsOpen (s i)) (hs : Pairwise (Disjoint on s))
     (hM : ⋃ i, s i = univ)
     {μ : ∀ i, ((TopCat.toSSet.obj (TopCat.of (s i))).homology N n : ModuleCat.{w} R)}
     (hμ : ∀ i, IsFundamentalClass (μ i)) :
@@ -132,12 +149,55 @@ theorem isFundamentalClass_sum_singularHomologyFunctor_map_subtypeVal [T1Space M
   -- has to be matched up to that unfolding.
   erw [map_sum]
   rw [Finset.sum_eq_single i]
-  · exact (hμ i).span_singularHomologyToLocalHomology_map_subtypeVal_eq_top (hso i) ⟨x, hi⟩
+  · -- The closure of `x` lies in `s i`, since the other pieces are open and do not contain `x`.
+    refine (hμ i).span_singularHomologyToLocalHomology_map_subtypeVal_eq_top_of_closure (hso i)
+      (x := ⟨x, hi⟩) fun y hy ↦ ?_
+    obtain ⟨j, hj⟩ := mem_iUnion.1 (hM ▸ mem_univ y)
+    have hxj : x ∈ s j := by simpa using mem_closure_iff.1 hy (s j) (hso j) hj
+    obtain rfl : j = i := by_contra fun h ↦ disjoint_left.1 (hs h) hxj hi
+    exact hj
   · -- The other pieces miss `x`, so their classes vanish in the local homology at `x`.
     intro j _ hji
     exact singularHomologyToLocalHomology_map_subtypeVal_eq_zero_of_notMem N
       (fun hj ↦ disjoint_left.1 (hs hji) hj hi) (μ j)
   · exact fun h ↦ absurd (Finset.mem_univ i) h
+
+/-- **The fundamental class of a disjoint union of two spaces.** If `μ` and `ν` are fundamental
+classes of `M` and `M'`, then the sum of their images in `Hₙ(M ⊕ M'; N)` is a fundamental class of
+`M ⊕ M'`. -/
+theorem IsFundamentalClass.map_inl_add_map_inr {M' : Type w} [TopologicalSpace M']
+    {μ : ((TopCat.toSSet.obj (TopCat.of M)).homology N n : ModuleCat.{w} R)}
+    (hμ : IsFundamentalClass μ)
+    {ν : ((TopCat.toSSet.obj (TopCat.of M')).homology N n : ModuleCat.{w} R)}
+    (hν : IsFundamentalClass ν) :
+    IsFundamentalClass (((((singularHomologyFunctor (ModuleCat.{w} R) n).obj N).map
+        (TopCat.ofHom (⟨Sum.inl, continuous_inl⟩ : C(M, M ⊕ M')))).hom μ +
+      (((singularHomologyFunctor (ModuleCat.{w} R) n).obj N).map
+        (TopCat.ofHom (⟨Sum.inr, continuous_inr⟩ : C(M', M ⊕ M')))).hom ν :
+          ((TopCat.toSSet.obj (TopCat.of (M ⊕ M'))).homology N n : ModuleCat.{w} R))) := by
+  let G := (singularHomologyFunctor (ModuleCat.{w} R) n).obj N
+  let s : Bool → Set (M ⊕ M') := fun b ↦ bif b then range Sum.inl else range Sum.inr
+  let e : M ≃ₜ s true := IsOpenEmbedding.inl.isEmbedding.toHomeomorph
+  let e' : M' ≃ₜ s false := IsOpenEmbedding.inr.isEmbedding.toHomeomorph
+  let μs : ∀ b, ((TopCat.toSSet.obj (TopCat.of (s b))).homology N n : ModuleCat.{w} R)
+    | true => (G.map (TopCat.ofHom e.toContinuousMap)).hom μ
+    | false => (G.map (TopCat.ofHom e'.toContinuousMap)).hom ν
+  have h := isFundamentalClass_sum_singularHomologyFunctor_map_subtypeVal (s := s) (μ := μs)
+    (by rintro (_ | _); exacts [IsOpenEmbedding.inr.isOpen_range, IsOpenEmbedding.inl.isOpen_range])
+    (pairwise_disjoint_on_bool.2 isCompl_range_inl_range_inr.disjoint)
+    (by rw [← range_inl_union_range_inr, union_eq_iUnion])
+    (by rintro (_ | _); exacts [hν.map_homeomorph e', hμ.map_homeomorph e])
+  -- The inclusion of `M` is the identification with its image followed by the inclusion of the
+  -- image, and likewise for `M'`.
+  have hinl := congrArg (fun φ ↦ φ.hom μ) <| G.map_comp (TopCat.ofHom e.toContinuousMap)
+    (TopCat.ofHom (ContinuousMap.subtypeVal (s true)))
+  have hinr := congrArg (fun φ ↦ φ.hom ν) <| G.map_comp (TopCat.ofHom e'.toContinuousMap)
+    (TopCat.ofHom (ContinuousMap.subtypeVal (s false)))
+  have hsum := Fintype.sum_bool fun b ↦
+    (G.map (TopCat.ofHom (ContinuousMap.subtypeVal (s b)))).hom (μs b)
+  -- The sums are typed in `G.obj (TopCat.of (M ⊕ M'))`, which is the homology of
+  -- `TopCat.toSSet.obj (TopCat.of (M ⊕ M'))` by definition of the singular homology functor.
+  exact (congrArg IsFundamentalClass ((congrArg₂ (· + ·) hinl hinr).trans hsum.symm)).mpr h
 
 end Partition
 
@@ -294,42 +354,13 @@ theorem IsFundamentalClass.singularHomologyFunctor_map_sumElim_id_id_apply_eq_ze
         (ModuleCat.of (ZMod 2) (ZMod 2))).map
         (TopCat.ofHom (⟨Sum.elim id id, continuous_id.sumElim continuous_id⟩ :
           C(M ⊕ M, M)))).hom μ = 0 := by
-  let G := (singularHomologyFunctor (ModuleCat.{0} (ZMod 2)) n).obj (ModuleCat.of (ZMod 2) (ZMod 2))
-  let fold : C(M ⊕ M, M) := ⟨Sum.elim id id, continuous_id.sumElim continuous_id⟩
   obtain ⟨ν, hν, -⟩ := existsUnique_isFundamentalClass_of_subsingleton_units (M := M) (ZMod 2) hE
-  -- The two summands, as the images of the two inclusions `g b`, each a copy of `M`.
-  let g : Bool → M → M ⊕ M := fun b ↦ bif b then Sum.inl else Sum.inr
-  have hg (b : Bool) : IsOpenEmbedding (g b) := by
-    cases b
-    exacts [IsOpenEmbedding.inr, IsOpenEmbedding.inl]
-  let s (b : Bool) : Set (M ⊕ M) := range (g b)
-  let e (b : Bool) : M ≃ₜ s b := (hg b).isEmbedding.toHomeomorph
-  have hs : Pairwise (Disjoint on s) := by
-    rintro (_ | _) (_ | _) h
-    exacts [absurd rfl h, isCompl_range_inl_range_inr.disjoint.symm,
-      isCompl_range_inl_range_inr.disjoint, absurd rfl h]
-  have hU : ⋃ b, s b = univ := by
-    rw [← range_inl_union_range_inr, union_eq_iUnion]
-    exact iUnion_congr fun b ↦ by cases b <;> rfl
-  -- On each summand, the fold map undoes the identification with `M`, so it carries the
-  -- fundamental class of the summand to `ν`.
-  have hterm (b : Bool) : (G.map (TopCat.ofHom (fold.comp (ContinuousMap.subtypeVal (s b))))).hom
-      ((G.map (TopCat.ofHom (e b).toContinuousMap)).hom ν) = ν := by
-    have hcomp : TopCat.ofHom (e b).toContinuousMap ≫
-        TopCat.ofHom (fold.comp (ContinuousMap.subtypeVal (s b))) =
-          TopCat.ofHom ((ContinuousMap.subtypeVal (s b)).comp (e b).toContinuousMap) ≫
-            TopCat.ofHom fold := by
-      ext; rfl
-    have h := congrArg (fun φ ↦ (G.map φ).hom ν) hcomp
-    rw [G.map_comp, G.map_comp] at h
-    exact h.trans (singularHomologyFunctor_map_sumElim_id_id_map_hom_apply
-      (fun x ↦ by cases b <;> rfl) ν)
-  -- Refold the goal through the local abbreviations `G` and `fold`, so that the rewrites by
-  -- `hterm` below match syntactically.
-  change (G.map (TopCat.ofHom fold)).hom μ = 0
-  rw [hμ.singularHomologyFunctor_map_apply_eq_sum hE (fun b ↦ (hg b).isOpen_range) hs hU
-    (fun b ↦ hν.map_homeomorph (e b)), Fintype.sum_bool, hterm, hterm]
-  exact ZModModule.add_self ν
+  obtain rfl := hμ.eq_of_subsingleton_units hE (hν.map_inl_add_map_inr hν)
+  -- The fold map undoes each of the two inclusions.
+  exact (map_add _ _ _).trans <| (congrArg₂ (· + ·)
+    (singularHomologyFunctor_map_sumElim_id_id_map_hom_apply (fun _ ↦ rfl) ν)
+    (singularHomologyFunctor_map_sumElim_id_id_map_hom_apply (fun _ ↦ rfl) ν)).trans
+      (ZModModule.add_self ν)
 
 end ZModTwo
 

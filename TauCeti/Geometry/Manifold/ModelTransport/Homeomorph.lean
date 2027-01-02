@@ -21,12 +21,15 @@ The case of a homeomorphism `Φ : H ≃ₜ H'` is `Homeomorph.chartedSpaceComp`,
 `Homeomorph.chartedSpaceComp_def` identifies it with the general construction. Changing the model
 along the identity does nothing (`Homeomorph.chartedSpaceComp_refl`), and changing it along `Φ` and
 then along `Ψ` is changing it along the composite (`Homeomorph.chartedSpaceComp_chartedSpaceComp`).
+The case of the homeomorphism from `H` to its copy in another universe is `ChartedSpace.ulift`.
 -/
 
 public section
 
 open Set
 open scoped Manifold
+
+universe w
 
 variable {H : Type*} [TopologicalSpace H] {H' : Type*} [TopologicalSpace H']
 
@@ -105,3 +108,10 @@ theorem chartedSpaceComp_chartedSpaceComp {H'' : Type*} [TopologicalSpace H''] (
     simp [chartAt_chartedSpaceComp, OpenPartialHomeomorph.trans_assoc]
 
 end Homeomorph
+
+/-- The charts of `M` with values in a copy of the model space `H` in another universe. Theorems
+stated for a model space in the universe of `M` apply to these charts. -/
+@[instance_reducible]
+def ChartedSpace.ulift (H : Type*) [TopologicalSpace H] (M : Type*) [TopologicalSpace M]
+    [ChartedSpace H M] : ChartedSpace (ULift.{w} H) M :=
+  Homeomorph.ulift.symm.chartedSpaceComp M
