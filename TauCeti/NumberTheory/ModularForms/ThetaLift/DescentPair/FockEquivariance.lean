@@ -227,7 +227,8 @@ theorem realPairWeil_one_polyVector (γ' : InfinitePlace E → ℤ)
   refine (congrArg₂ (· • ·) ?_ (congrArg _ ?_)).trans (one_smul ℂ _)
   · -- The block of `y_w` of sign `1` has exponent `0`, that of sign `-1` is empty, and `x = 1`.
     refine Finset.prod_eq_one fun w _ ↦ Finset.prod_eq_one fun σ _ ↦ ?_
-    have : IsEmpty {i : Fin n // (1 : Fin n → ℤˣ) i = -1} := ⟨fun i ↦ units_ne_neg_self 1 i.2⟩
+    have : IsEmpty {i : Fin n // (1 : Fin n → ℤˣ) i = -1} :=
+      ⟨fun i ↦ units_ne_neg_self 1 i.property⟩
     rcases Int.units_eq_one_or σ with rfl | rfl <;>
       simp [toBlock_one_self, negCount_def]
   · refine AlgHom.congr_fun (algHom_ext fun c ↦ ?_) P
