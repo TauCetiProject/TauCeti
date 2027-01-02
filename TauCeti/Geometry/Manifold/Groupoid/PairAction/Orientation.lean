@@ -16,7 +16,8 @@ import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 
 A smooth action of the pair groupoid of `M` on `p : X → M` is a global trivialisation
 `X ≅ M × p⁻¹(m₀)`. So if `M` and one fibre of `p` are orientable, then `X` is orientable
-(`TauCeti.PairGroupoid.orientable`), and a nonorientable total space obstructs such an action.
+(`TauCeti.PairGroupoid.orientable_of_orientable_fiber`), and a nonorientable total space obstructs
+such an action.
 
 We apply this to the projection `[t, x] ↦ [t]` to the circle `ℝ / ℤ` of the mapping torus of a
 diffeomorphism `φ` of a connected oriented manifold `F`: its fibres are diffeomorphic to `F`, and it
@@ -27,8 +28,8 @@ reflection `y ↦ -y` of `ℝ` this is the open Möbius band
 
 ## Main results
 
-* `TauCeti.PairGroupoid.orientable`: the total space of a smooth action of the pair groupoid is
-  orientable when the base and one fibre are.
+* `TauCeti.PairGroupoid.orientable_of_orientable_fiber`: the total space of a smooth action of the
+  pair groupoid is orientable when the base and one fibre are.
 * `TauCeti.SmoothMappingTorus.not_exists_isLieGroupoidAction_proj`: the mapping torus of an
   orientation-reversing diffeomorphism has no smooth action of the pair groupoid of the circle.
 * `TauCeti.MoebiusBand.not_exists_isLieGroupoidAction_proj`: neither has the open Möbius band.
@@ -51,7 +52,7 @@ namespace TauCeti
 /-- **Orientability of the total space of a pair-groupoid action.** If the pair groupoid of an
 orientable manifold `M` acts smoothly on `p : X → M` and the fibre of `p` over some `m₀` is
 orientable, then `X` is orientable, since it is diffeomorphic to `M × p⁻¹(m₀)`. -/
-theorem PairGroupoid.orientable {E H EX HX : Type*}
+theorem PairGroupoid.orientable_of_orientable_fiber {E H EX HX : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
     (I : ModelWithCorners ℝ E H) [I.Boundaryless]
     [NormedAddCommGroup EX] [NormedSpace ℝ EX] [FiniteDimensional ℝ EX] [TopologicalSpace HX]
@@ -94,7 +95,7 @@ theorem SmoothMappingTorus.not_exists_isLieGroupoidAction_proj {E H F : Type*}
         (fun z : SmoothMappingTorus φ ↦ Codiscrete.mk (proj φ z)) := by
   rintro ⟨_, _⟩
   refine not_orientable_of_isOrientationReversingAt φ o h <|
-    PairGroupoid.orientable 𝓘(ℝ) (𝓘(ℝ).prod I)
+    PairGroupoid.orientable_of_orientable_fiber 𝓘(ℝ) (𝓘(ℝ).prod I)
       (fun z : SmoothMappingTorus φ ↦ Codiscrete.mk (proj φ z)) ((0 : ℝ) : UnitAddCircle) ?_
   have hreg := PairGroupoid.isRegularValue_anchor 𝓘(ℝ) (𝓘(ℝ).prod I)
     (fun z : SmoothMappingTorus φ ↦ Codiscrete.mk (proj φ z))
