@@ -8,12 +8,15 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Invertible
 public import TauCeti.AlgebraicGeometry.LineBundle.Semiample.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Tensor.PowerSections
 import TauCeti.AlgebraicGeometry.Cohomology.Ample
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
+import TauCeti.AlgebraicGeometry.IdealSheaf.Power
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Cohomology
 import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple
 import TauCeti.AlgebraicGeometry.LineBundle.Semiample.Frobenius
+import TauCeti.AlgebraicGeometry.LineBundle.Thickening.FrobeniusPower
 import TauCeti.AlgebraicGeometry.Noetherian
 
 /-!
@@ -44,6 +47,14 @@ to `g = c ^ (x + 1) * b ^ (e + 1)`, as `g(-D) = c ^ (x + 2) * b ^ e`, so `g` is 
 `(e + 1)`-st power of `c ^ (x + 1) * b ^ e` is `c ^ (x + 1) * g ^ e`, an ample class times a
 semiample one. No nefness of `b` is assumed.
 
+**Extending a given section.** Suppose that `b` is semiample and `b ^ N (-D)` is ample, let `M` be a
+line bundle of class `b ^ m` with `m > 0`, and let `s` be a section of `M` over a closed subscheme
+`V(J)` containing `D` as a set. Then `s ^ p ^ e` extends to `X` for all large `e`. Choose `c` with
+`J ^ p ^ c ≤ J * I` and `N ≤ m * p ^ c`; then `a = b ^ (m * p ^ c) (-D)` is ample, as the product of
+an ample and a semiample class. For `e = c + d`, the ideal sheaf `K = J * I ^ p ^ d` contains
+`J ^ p ^ e`, so `s ^ p ^ e` extends to `V(K)`. The obstruction to a further extension to `X` lies in
+`H¹(X, M ^ p ^ e ⊗ K) = H¹(X, J ⊗ a ^ p ^ d)`, which vanishes for large `d` by Serre.
+
 ## Main results
 
 All are in the namespace `TauCeti.AlgebraicGeometry.LineBundleClass`.
@@ -54,6 +65,9 @@ All are in the namespace `TauCeti.AlgebraicGeometry.LineBundleClass`.
   semiample.
 * `isSemiample_iff_of_isAmple_pow_mul`: if `b ^ n (-D)` is ample for some `n`, then `b` is semiample
   exactly when it is semiample on a given closed subscheme containing `D` set-theoretically.
+* `IsSemiample.eventually_exists_pullbackSections_eq_tensorPowSection`: if `b` is semiample and
+  `b ^ N (-D)` is ample, and `s` is a section of a positive power of `b` over a closed subscheme
+  containing `D` set-theoretically, then `s ^ p ^ e` extends to `X` for all large `e`.
 
 ## References
 
@@ -173,5 +187,66 @@ theorem isSemiample_iff_of_isAmple_pow_mul {n : ℕ} (h : (b ^ n * mk hI.toInver
   · refine .of_pow hn (.of_isAmple_mul hX f hI h ?_)
     rw [pullback_pow]
     exact hb.pow n
+
+omit hX f in
+/-- For an effective Cartier divisor `D` with ideal sheaf `I` and line bundles `M` and `L ≅ M(-D)`,
+there is an isomorphism `M ⊗ (J * I) ≅ J ⊗ L`, for every ideal sheaf `J`. -/
+private theorem nonempty_tensor_sheaf_mul_iso (J : X.IdealSheafData) {M L : InvertibleSheaf X}
+    (h : mk M * mk hI.toInvertibleSheaf = mk L) :
+    Nonempty (M.obj ⊗ (J * I).sheaf ≅ J.sheaf ⊗ L.obj) := by
+  have := J.isIso_sheafMul hI
+  obtain ⟨φ⟩ := mk_eq_mk_iff.mp ((mk_tensorProduct M hI.toInvertibleSheaf).trans h)
+  exact ⟨whiskerLeftIso M.obj (asIso (J.sheafMul I)).symm ≪≫ (α_ _ _ _).symm ≪≫
+    whiskerRightIso (β_ _ _) _ ≪≫ α_ _ _ _ ≪≫ whiskerLeftIso J.sheaf
+      (whiskerLeftIso M.obj (eqToIso hI.toInvertibleSheaf_obj.symm) ≪≫
+        (M.tensorProductObjIso _).symm ≪≫ φ)⟩
+
+/-- **Extending Frobenius powers of sections from a divisor.** Let `X` be proper over a Noetherian
+ring, of characteristic `p`, let `D` be an effective Cartier divisor on `X`, and let `b` be a
+semiample class such that `b ^ N (-D)` is ample. Let `i : Z ⟶ X` be a closed immersion whose image
+contains `D` as a set, and let `s` be a section of `i^* M`, where `M` is a line bundle of class
+`b ^ m` with `m > 0`. Then for all large `e` the power `s ^ (p ^ e)` is the pullback of a section of
+`M^{⊗ p ^ e}`. -/
+theorem IsSemiample.eventually_exists_pullbackSections_eq_tensorPowSection
+    (hb : b.IsSemiample) {N : ℕ} (h : (b ^ N * mk hI.toInvertibleSheaf).IsAmple) {Z : Scheme.{u}}
+    (i : Z ⟶ X) [IsClosedImmersion i] (hi : I.support ≤ i.ker.support) {m : ℕ} (hm : 0 < m)
+    {M : InvertibleSheaf X} (hM : mk M = b ^ m) (s : Γ((Modules.pullback i).obj M.obj, ⊤)) :
+    ∀ᶠ e : ℕ in atTop, ∃ t : Γ(TauCeti.tensorPow M.obj (p ^ e), ⊤),
+      ((Modules.pullback i).mapTensorPowIso M.obj (p ^ e)).hom.app ⊤ (i.pullbackSections _ ⊤ t) =
+        Modules.tensorPowSection s (p ^ e) := by
+  have : IsNoetherian X := isNoetherian_of_finiteType f
+  have hp : Tendsto (p ^ ·) atTop atTop :=
+    tendsto_pow_atTop_atTop_of_one_lt (Fact.out : p.Prime).one_lt
+  -- `J * I` contains a power `J ^ p ^ c`, with `c` so large that also `N ≤ m * p ^ c`.
+  let J := i.ker
+  obtain ⟨n, hn⟩ := IdealSheafData.exists_pow_le_of_support_le (I := J * I) (J := J)
+    (fun U ↦ (IsLocallyNoetherian.component_noetherian U).noetherian (J.ideal U))
+    (IdealSheafData.support_mul J I ▸ sup_le le_rfl hi)
+  obtain ⟨c, hcn, hcN⟩ := ((hp.eventually_ge_atTop n).and (hp.eventually_ge_atTop N)).exists
+  -- `b ^ (m * p ^ c) (-D)` is ample, as the product of an ample and a semiample class.
+  obtain ⟨A, hA⟩ := mk_surjective (b ^ (m * p ^ c) * mk hI.toInvertibleSheaf)
+  have hample : (mk A).IsAmple := by
+    rw [hA, ← Nat.sub_add_cancel (hcN.trans (Nat.le_mul_of_pos_left _ hm)), pow_add, mul_assoc,
+      mul_comm]
+    exact h.mul_of_isSemiample (hb.pow _)
+  -- Serre vanishing for `J` and the powers of this class.
+  obtain ⟨d₀, hd₀⟩ := eventually_atTop.mp <| hp.eventually
+    (A.eventually_subsingleton_cohomology_tensor_tensorPow_of_isAmple hample f J.sheaf)
+  refine eventually_atTop.mpr ⟨c + d₀, fun e he ↦ ?_⟩
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le ((Nat.le_add_right c d₀).trans he)
+  -- The extension theorem applies to the ideal sheaf `K = J * I ^ p ^ d`.
+  refine i.exists_pullbackSections_eq_tensorPowSection_of_cohomology hX (K := J * I ^ p ^ d)
+    (mul_le_of_le_one_right bot_le le_top) ?_ ?_ s
+  · calc J ^ p ^ (c + d) = (J ^ p ^ c) ^ p ^ d := by rw [pow_add, pow_mul]
+      _ ≤ (J * I) ^ p ^ d := pow_le_pow_left ((J.pow_le_pow_right hcn).trans hn) _
+      _ = J ^ p ^ d * I ^ p ^ d := mul_pow _ _ _
+      _ ≤ J * I ^ p ^ d :=
+        mul_le_mul_left (J.pow_le_self (pow_pos (Fact.out : p.Prime).pos d).ne') _
+  · -- `M ^ p ^ (c + d) (-p ^ d D)` is the `p ^ d`-th power of `A`.
+    obtain ⟨ψ⟩ := nonempty_tensor_sheaf_mul_iso (isEffectiveCartier_pow hI (p ^ d)) J
+      (M := M.objTensorPow (p ^ (c + d))) (L := A.objTensorPow (p ^ d)) (by
+        rw [mk_objTensorPow, hM, mk_toInvertibleSheaf_pow hI, mk_objTensorPow, hA, mul_pow,
+          ← pow_mul, ← pow_mul, pow_add, mul_assoc])
+    exact (Modules.subsingleton_cohomology_congr ψ 1).mpr (hd₀ d (by omega) 1 one_pos)
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
