@@ -123,7 +123,8 @@ theorem finiteDimensional_units (hirr : π.IsTopologicallyIrreducible) (hu : π.
 
 include K in
 /-- The irreducible unitary representations of the units of a division algebra over a nonarchimedean
-local field are irreducible as algebraic representations. -/
+local field are irreducible as algebraic representations. The representations are strongly
+continuous and topologically irreducible, on a complex Hilbert space. -/
 theorem isIrreducible_toRepresentation_units (hirr : π.IsTopologicallyIrreducible)
     (hu : π.IsUnitary) (hπ : ∀ v, Continuous fun g ↦ π g v) :
     π.toRepresentation.IsIrreducible := by
@@ -133,7 +134,8 @@ theorem isIrreducible_toRepresentation_units (hirr : π.IsTopologicallyIrreducib
 
 include K in
 /-- **The irreducible unitary representations of the units of a division algebra** over a
-nonarchimedean local field **are smooth**. -/
+nonarchimedean local field **are smooth**. The representations are strongly continuous and
+topologically irreducible, on a complex Hilbert space. -/
 theorem isSmooth_toRepresentation_units (hirr : π.IsTopologicallyIrreducible) (hu : π.IsUnitary)
     (hπ : ∀ v, Continuous fun g ↦ π g v) : π.toRepresentation.IsSmooth := by
   have := IsModuleTopology.nonarchimedeanGroup_units K D
@@ -142,7 +144,8 @@ theorem isSmooth_toRepresentation_units (hirr : π.IsTopologicallyIrreducible) (
 
 include K in
 /-- **Unitary and algebraic equivalence agree for the irreducible unitary representations of the
-units of a division algebra** over a nonarchimedean local field. -/
+units of a division algebra** over a nonarchimedean local field. Only one of the two unitary
+representations has to be topologically irreducible and strongly continuous. -/
 theorem unitarilyEquivalent_iff_nonempty_equiv_units {W : Type*} [NormedAddCommGroup W]
     [InnerProductSpace ℂ W] {ρ : ContRepresentation ℂ Dˣ W} (hirr : π.IsTopologicallyIrreducible)
     (hu : π.IsUnitary) (hπ : ∀ v, Continuous fun g ↦ π g v) (hρ : ρ.IsUnitary) :
@@ -167,7 +170,7 @@ theorem Representation.IsIrreducible.exists_isUnitary_nonempty_equiv_units_iff [
       HasIotaUnitaryCentralCharacter (RingHom.id ℂ) ρ (Subgroup.center Dˣ).subtype := by
   have := IsModuleTopology.isTopologicalRing K D
   have := TauCeti.compactSpace_units_quotient_center K D
-  exact hirr.exists_isUnitary_nonempty_equiv_iff_of_isSmooth hn
+  exact exists_isUnitary_nonempty_equiv_iff_of_isSmooth le_rfl hirr hn
 
 end Unitary
 

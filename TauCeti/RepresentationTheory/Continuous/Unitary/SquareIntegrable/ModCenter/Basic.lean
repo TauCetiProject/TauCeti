@@ -88,6 +88,18 @@ variable (h : π.HasUnitaryCentralCharacter Z)
 theorem normCoeffMod_mk (v w : V) (g : G) : h.normCoeffMod v w (g : G ⧸ Z) = ‖⟪π g v, w⟫_𝕜‖ :=
   QuotientGroup.liftPeriodic_mk Z _ _ g
 
+@[simp]
+theorem normCoeffMod_zero_left (w : V) : h.normCoeffMod 0 w = 0 := by
+  ext x
+  induction x using QuotientGroup.induction_on with
+  | H g => simp
+
+@[simp]
+theorem normCoeffMod_zero_right (v : V) : h.normCoeffMod v 0 = 0 := by
+  ext x
+  induction x using QuotientGroup.induction_on with
+  | H g => simp
+
 theorem normCoeffMod_nonneg (v w : V) (x : G ⧸ Z) : 0 ≤ h.normCoeffMod v w x := by
   induction x using QuotientGroup.induction_on with
   | H g => simp
@@ -151,8 +163,9 @@ theorem lintegral_normCoeffMod_map_right_sq [MeasurableSpace G] [MeasurableMul G
   simp only [h.normCoeffMod_map_right hu]
   exact lintegral_mul_left_eq_self (fun x ↦ ‖h.normCoeffMod v w x‖ₑ ^ 2) _
 
-/-- For a measure on `G ⧸ Z` that is positive on nonempty open sets, the integral of
-`|⟪π(g) v, v⟫|²` is positive if `v ≠ 0`, because the integrand does not vanish at `1`. -/
+/-- For a strongly continuous representation and a measure on `G ⧸ Z` that is positive on nonempty
+open sets, the integral of `|⟪π(g) v, v⟫|²` is positive if `v ≠ 0`, because the integrand is
+continuous and does not vanish at `1`. -/
 theorem lintegral_normCoeffMod_sq_self_pos [TopologicalSpace G] [MeasurableSpace G]
     [OpensMeasurableSpace (G ⧸ Z)] {μ : Measure (G ⧸ Z)} [μ.IsOpenPosMeasure]
     (hπ : ∀ v, Continuous fun g ↦ π g v) {v : V} (hv : v ≠ 0) :
@@ -161,9 +174,9 @@ theorem lintegral_normCoeffMod_sq_self_pos [TopologicalSpace G] [MeasurableSpace
   exact (lintegral_pos_iff_support hcont.measurable).2 <| hcont.isOpen_support.measure_pos μ
     ⟨((1 : G) : G ⧸ Z), by rw [Function.mem_support, h.normCoeffMod_mk]; simpa using hv⟩
 
-/-- The sum of the integrals of `|⟪π(g) v, bᵢ⟫|²` over a Hilbert basis `b` is at most
-`μ(G ⧸ Z) ‖v‖²`. For a countable basis this is an equality, see
-`ContRepresentation.HasUnitaryCentralCharacter.tsum_lintegral_normCoeffMod_sq`. -/
+/-- For a strongly continuous unitary representation and a Hilbert basis `b`, the sum of the
+integrals of `|⟪π(g) v, bᵢ⟫|²` is at most `μ(G ⧸ Z) ‖v‖²`. For a countable basis this is an
+equality, see `ContRepresentation.HasUnitaryCentralCharacter.tsum_lintegral_normCoeffMod_sq`. -/
 theorem tsum_lintegral_normCoeffMod_sq_le [TopologicalSpace G] [MeasurableSpace G]
     [OpensMeasurableSpace (G ⧸ Z)] {μ : Measure (G ⧸ Z)} {ι : Type*} (hu : π.IsUnitary)
     (hπ : ∀ v, Continuous fun g ↦ π g v) (b : HilbertBasis ι 𝕜 V) (v : V) :

@@ -106,10 +106,7 @@ theorem lintegral_normCoeffMod_sq_eq_div_finrank [FiniteDimensional ℂ V] (μ :
   have hsum : ∑ i, ∫⁻ x, ‖h.normCoeffMod v (b i) x‖ₑ ^ 2 ∂μ = μ Set.univ * ‖v‖ₑ ^ 2 := by
     simpa [tsum_fintype] using h.tsum_lintegral_normCoeffMod_sq (μ := μ) hu hπ b.toHilbertBasis v
   rcases eq_or_ne w 0 with rfl | hw
-  · have h0 (x) : h.normCoeffMod v 0 x = 0 := by
-      induction x using QuotientGroup.induction_on with
-      | H g => simp
-    simp [h0]
+  · simp
   by_cases hfin : ∫⁻ x, ‖h.normCoeffMod v w x‖ₑ ^ 2 ∂μ < ∞
   · obtain ⟨C, hC, hint⟩ := hirr.exists_lintegral_normCoeffMod_sq_eq_right hu hπ h hw hfin
     rw [hint, ← hsum, ENNReal.ofReal_mul hC, ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
@@ -132,7 +129,8 @@ end Measure
 
 omit [Z.Normal] in
 /-- **Irreducible unitary representations of a group that is compact modulo a central subgroup are
-finite-dimensional.** -/
+finite-dimensional.** The representations are strongly continuous and topologically irreducible, on
+a complex Hilbert space. -/
 theorem finiteDimensional_of_compactSpace_quotient [IsTopologicalGroup G] [CompleteSpace V]
     (hZ : Z ≤ Subgroup.center G) [CompactSpace (G ⧸ Z)] (hirr : π.IsTopologicallyIrreducible)
     (hu : π.IsUnitary) (hπ : ∀ v, Continuous fun g ↦ π g v) : FiniteDimensional ℂ V := by

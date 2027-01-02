@@ -34,7 +34,8 @@ file compares them with the algebraic irreducible representations:
 
 * two of them are unitarily equivalent if and only if they are algebraically equivalent;
 * an irreducible representation with continuous matrix coefficients occurs among them if and only if
-  the centre of `G` acts by scalars of absolute value one.
+  the centre of `G` acts by scalars of absolute value one. It is enough to check this on a central
+  subgroup `Z` with `G ⧸ Z` compact.
 
 If `G` is also nonarchimedean, then the finite-dimensional continuous representations are the smooth
 ones. So passing to the underlying algebraic representation identifies the irreducible unitary
@@ -73,9 +74,9 @@ section
 
 variable [IsTopologicalGroup G]
 
-/-- **The representation of `G` underlying an irreducible unitary representation is algebraically
-irreducible**, if `G` is compact modulo its centre: the space is finite-dimensional, so all its
-subspaces are closed. -/
+/-- **The representation of `G` underlying a strongly continuous, topologically irreducible unitary
+representation** on a complex Hilbert space **is algebraically irreducible**, if `G` is compact
+modulo its centre: it has no proper nonzero invariant subspace, closed or not. -/
 theorem isIrreducible_toRepresentation (hirr : π.IsTopologicallyIrreducible) (hu : π.IsUnitary)
     (hπ : ∀ v, Continuous fun g ↦ π g v) : π.toRepresentation.IsIrreducible := by
   have := hirr.finiteDimensional_of_compactSpace_quotient le_rfl hu hπ
@@ -97,7 +98,8 @@ theorem unitarilyEquivalent_iff_nonempty_equiv {W : Type*} [NormedAddCommGroup W
 end
 
 /-- **Irreducible unitary representations of a nonarchimedean group that is compact modulo its
-centre are smooth**: every vector is fixed by an open subgroup. -/
+centre are smooth**: every vector is fixed by an open subgroup. The representations are strongly
+continuous and topologically irreducible, on a complex Hilbert space. -/
 theorem isSmooth_toRepresentation [NonarchimedeanGroup G] (hirr : π.IsTopologicallyIrreducible)
     (hu : π.IsUnitary) (hπ : ∀ v, Continuous fun g ↦ π g v) : π.toRepresentation.IsSmooth := by
   have := hirr.finiteDimensional_of_compactSpace_quotient le_rfl hu hπ
@@ -135,39 +137,44 @@ theorem finiteDimensional_of_forall_exists_norm_eq_one_apply_eq_smul {𝕜 : Typ
 
 variable [AddCommGroup V] [Module ℂ V] {ρ : Representation ℂ G V}
 
-/-- **The unitary representations among the irreducible ones.** Let `G` be compact modulo its
-centre, and let `ρ` be an irreducible representation of dimension `n` with continuous matrix
+omit [CompactSpace (G ⧸ Subgroup.center G)] in
+/-- **The unitary representations among the irreducible ones.** Let `G` be compact modulo a central
+subgroup `Z`, and let `ρ` be an irreducible representation of dimension `n` with continuous matrix
 coefficients. Then `ρ` is equivalent to a continuous unitary representation on
-`EuclideanSpace ℂ (Fin n)` if and only if its central character is unitary.
+`EuclideanSpace ℂ (Fin n)` if and only if `Z` acts through a unitary character. For the centre of
+`G` this says that the central character of `ρ` is unitary.
 If `V` is infinite-dimensional, then `n = 0` and both sides are false. -/
-theorem exists_isUnitary_nonempty_equiv_iff (hirr : ρ.IsIrreducible)
+theorem exists_isUnitary_nonempty_equiv_iff {Z : Subgroup G} [CompactSpace (G ⧸ Z)]
+    (hZ : Z ≤ Subgroup.center G) (hirr : ρ.IsIrreducible)
     (hρ : ∀ (φ : Module.Dual ℂ V) v, Continuous fun g ↦ φ (ρ g v)) {n : ℕ}
     (hn : Module.finrank ℂ V = n) :
     (∃ π : ContRepresentation ℂ G (EuclideanSpace ℂ (Fin n)),
         Continuous π ∧ π.IsUnitary ∧ Nonempty (ρ.Equiv π.toRepresentation)) ↔
-      HasIotaUnitaryCentralCharacter (RingHom.id ℂ) ρ (Subgroup.center G).subtype := by
+      HasIotaUnitaryCentralCharacter (RingHom.id ℂ) ρ Z.subtype := by
   refine ⟨fun ⟨π, _, hu, ⟨e⟩⟩ ↦ ?_, fun h ↦ ?_⟩
   · have hirr' : π.IsTopologicallyIrreducible :=
       ContRepresentation.isTopologicallyIrreducible_iff_isIrreducible.2 (e.isIrreducible hirr)
     exact e.hasIotaUnitaryCentralCharacter_iff.2 <|
       ContRepresentation.hasUnitaryCentralCharacter_iff_toRepresentation.1 <|
-        hirr'.hasUnitaryCentralCharacter hu le_rfl
-  · have hc (z) (hz : z ∈ Subgroup.center G) : ∃ c : ℂ, ‖c‖ = 1 ∧ ∀ v, ρ z v = c • v :=
+        hirr'.hasUnitaryCentralCharacter hu hZ
+  · have hc (z) (hz : z ∈ Z) : ∃ c : ℂ, ‖c‖ = 1 ∧ ∀ v, ρ z v = c • v :=
       hasIotaUnitaryCentralCharacter_iff_forall_exists.1 h ⟨z, hz⟩
     have := hirr.finiteDimensional_of_forall_exists_norm_eq_one_apply_eq_smul _ hρ hc
     exact ρ.exists_isUnitary_nonempty_equiv _ hρ hc hn
 
+omit [CompactSpace (G ⧸ Subgroup.center G)] in
 /-- **The unitary representations among the irreducible smooth ones.** Let `G` be a group with
-continuous left translations that is compact modulo its centre, and let `ρ` be an irreducible smooth
-representation of dimension `n`. Then `ρ` is equivalent to a continuous unitary representation on
-`EuclideanSpace ℂ (Fin n)` if and only if its central character is unitary.
+continuous left translations that is compact modulo a central subgroup `Z`, and let `ρ` be an
+irreducible smooth representation of dimension `n`. Then `ρ` is equivalent to a continuous unitary
+representation on `EuclideanSpace ℂ (Fin n)` if and only if `Z` acts through a unitary character.
 If `V` is infinite-dimensional, then `n = 0` and both sides are false. -/
 theorem exists_isUnitary_nonempty_equiv_iff_of_isSmooth [ContinuousConstSMul G G] [ρ.IsSmooth]
-    (hirr : ρ.IsIrreducible) {n : ℕ} (hn : Module.finrank ℂ V = n) :
+    {Z : Subgroup G} [CompactSpace (G ⧸ Z)] (hZ : Z ≤ Subgroup.center G) (hirr : ρ.IsIrreducible)
+    {n : ℕ} (hn : Module.finrank ℂ V = n) :
     (∃ π : ContRepresentation ℂ G (EuclideanSpace ℂ (Fin n)),
         Continuous π ∧ π.IsUnitary ∧ Nonempty (ρ.Equiv π.toRepresentation)) ↔
-      HasIotaUnitaryCentralCharacter (RingHom.id ℂ) ρ (Subgroup.center G).subtype :=
-  hirr.exists_isUnitary_nonempty_equiv_iff
+      HasIotaUnitaryCentralCharacter (RingHom.id ℂ) ρ Z.subtype :=
+  exists_isUnitary_nonempty_equiv_iff hZ hirr
     (fun φ v ↦ ((ρ.isLocallyConstant_orbit v).comp φ).continuous) hn
 
 end Representation.IsIrreducible

@@ -86,9 +86,9 @@ theorem exists_isUnitary_nonempty_equiv_hamiltonSymPower_iff {n : ℕ} {s : ℂ}
     (∃ π : ContRepresentation ℂ ℍ[ℝ]ˣ (EuclideanSpace ℂ (Fin (n + 1))), Continuous π ∧
         π.IsUnitary ∧ Nonempty ((hamiltonSymPower n s).Equiv π.toRepresentation)) ↔
       ((n : ℂ) + 2 * s).re = 0 :=
-  ((isIrreducible_hamiltonSymPower n s).exists_isUnitary_nonempty_equiv_iff
-    (continuous_dual_hamiltonSymPower_apply n s) (SU2.finrank_symPower n)).trans
-      hasIotaUnitaryCentralCharacter_hamiltonSymPower_iff
+  (Representation.IsIrreducible.exists_isUnitary_nonempty_equiv_iff le_rfl
+    (isIrreducible_hamiltonSymPower n s) (continuous_dual_hamiltonSymPower_apply n s)
+    (SU2.finrank_symPower n)).trans hasIotaUnitaryCentralCharacter_hamiltonSymPower_iff
 
 /-- **The unitary dual of `ℍˣ`.** Every strongly continuous, topologically irreducible unitary
 representation of `ℍˣ` on a complex Hilbert space is equivalent to `Symⁿ ⊗ Nrdˢ` for some `n` and

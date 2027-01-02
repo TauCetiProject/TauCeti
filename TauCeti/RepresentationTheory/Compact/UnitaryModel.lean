@@ -13,8 +13,8 @@ import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Algebra.Algebra.Units.Hom
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.RepresentationTheory.Continuous.Basic
+import TauCeti.RepresentationTheory.Continuous.GFinite.Model
 import TauCeti.RepresentationTheory.Continuous.Intertwining
-import TauCeti.RepresentationTheory.Intertwining.Transport
 import TauCeti.Topology.Algebra.Group.Cocompact
 import TauCeti.Topology.Algebra.Group.Quotient.Periodic
 
@@ -229,21 +229,16 @@ theorem Representation.exists_isUnitary_nonempty_equiv {𝕜 G V : Type*} [RCLik
     (h : ∀ z ∈ Z, ∃ c : 𝕜, ‖c‖ = 1 ∧ ∀ v, ρ z v = c • v) {n : ℕ} (hn : Module.finrank 𝕜 V = n) :
     ∃ π : ContRepresentation 𝕜 G (EuclideanSpace 𝕜 (Fin n)),
       Continuous π ∧ π.IsUnitary ∧ Nonempty (ρ.Equiv π.toRepresentation) := by
-  let f : V ≃ₗ[𝕜] EuclideanSpace 𝕜 (Fin n) :=
-    LinearEquiv.ofFinrankEq _ _ (hn.trans finrank_euclideanSpace_fin.symm)
-  let σ := (ρ.transport f).toContRepresentation
-  have hσ : Continuous σ := by
-    refine continuous_clm_apply.2 fun w ↦ (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦ ?_)
-    simpa [σ] using hρ (LinearMap.proj i ∘ₗ (WithLp.linearEquiv 2 𝕜 _).toLinearMap ∘ₗ
-      f.toLinearMap) (f.symm w)
+  subst hn
+  obtain ⟨T, σ, hσ, hT⟩ := ρ.exists_equiv_contRepresentation_euclideanSpace_of_continuous hρ
   obtain ⟨e, he⟩ := σ.exists_isUnitary_congr_of_compactSpace_quotient Z hσ fun z hz ↦ by
     obtain ⟨c, hc, hcz⟩ := h z hz
-    exact ⟨c, hc, fun v ↦ by simp [σ, hcz]⟩
+    exact ⟨c, hc, T.surjective.forall.2 fun v ↦ by rw [hT, hcz, map_smul]⟩
   refine ⟨_, ContinuousLinearEquiv.continuous_congr e hσ, he,
-    ⟨.mk (f.trans e.toLinearEquiv) fun g ↦ LinearMap.ext fun v ↦ ?_⟩⟩
+    ⟨.mk (T.trans e.toLinearEquiv) fun g ↦ LinearMap.ext fun v ↦ ?_⟩⟩
   rw [LinearMap.comp_apply, LinearMap.comp_apply, ContRepresentation.toRepresentation_apply,
     ContinuousLinearEquiv.congr_apply]
-  simp [σ]
+  simp [hT]
 
 namespace TauCeti
 

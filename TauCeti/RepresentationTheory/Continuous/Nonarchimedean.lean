@@ -49,10 +49,7 @@ theorem isSmooth_toRepresentation_iff [FiniteDimensional 𝕜 V]
     (π : ContRepresentation 𝕜 G V) :
     π.toRepresentation.IsSmooth ↔ ∀ v, Continuous fun g ↦ π g v := by
   have := NormedAlgebra.Real.completeSpace 𝕜
-  have hker : π.toMonoidHom.ker = π.toRepresentation.ker := by
-    ext g
-    simp [MonoidHom.mem_ker, LinearMap.ext_iff, ContinuousLinearMap.ext_iff]
-  rw [← continuous_clm_apply, continuous_iff_isOpen_ker, hker]
+  rw [← continuous_clm_apply, continuous_iff_isOpen_ker, ← ker_toRepresentation]
   exact ⟨fun _ ↦ Representation.IsSmooth.isOpen_ker, fun h ↦
     Representation.isSmooth_of_isOpen_of_forall_apply_eq h fun g hg v ↦ by
       rw [MonoidHom.mem_ker.1 hg, one_apply_eq_self]⟩
