@@ -12,7 +12,6 @@ public import TauCeti.LinearAlgebra.Dual.BaseChange
 public import TauCeti.RingTheory.Extension.Cotangent.Projective
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.Kaehler
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.Product.Basic
-import TauCeti.Algebra.TrivSqZeroExt.Basic
 
 /-!
 # The cotangent complex of crossed cocycles of a one-relator group
