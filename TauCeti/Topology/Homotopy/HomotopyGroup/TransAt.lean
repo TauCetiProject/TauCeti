@@ -92,6 +92,11 @@ theorem symmAt_apply (i : N) (f : Ω^ N X x) (t : I^N) :
     symmAt i f t = f (Function.update t i (σ (t i))) := by
   simp [symmAt, coe_copy, ← Function.update_apply]
 
+/-- Reversing any coordinate of the constant cube leaves it unchanged. -/
+@[simp]
+theorem symmAt_const (i : N) : symmAt i (const : Ω^ N X x) = const :=
+  GenLoop.ext _ _ fun t ↦ by simp
+
 end GenLoop
 
 namespace HomotopyGroup

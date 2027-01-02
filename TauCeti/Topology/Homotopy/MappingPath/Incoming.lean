@@ -91,6 +91,8 @@ def toPath (q : IncomingMappingPathFiber f k) : Path k (f q.val.1) :=
 theorem toPath_apply (q : IncomingMappingPathFiber f k) (t : I) :
     toPath f k q t = q.val.2 t := (rfl)
 
+-- The source coordinate is definitionally preserved by the inverse homeomorphism,
+-- so both paths have the same target endpoint.
 private theorem toPath_incomingHomeomorph_symm (q : IncomingMappingPathFiber f k) :
     (MappingPathFiber.toPath f k ((incomingHomeomorph f k).symm q)).symm = toPath f k q := by
   apply Path.ext
@@ -310,6 +312,7 @@ theorem transport_apply_snd {l : K} (ω : Path k l)
   calc
     _ = (((MappingPathFiber.toPath f k ((incomingHomeomorph f k).symm q)).trans ω).symm) t := by
       rw [Path.symm_apply, Function.comp_apply]
+    -- The inverse homeomorphism preserves the source coordinate definitionally.
     _ = _ := congrArg (fun γ : Path l (f q.val.1) ↦ γ t)
       ((Path.trans_symm _ _).trans
         (congrArg (ω.symm.trans ·) (toPath_incomingHomeomorph_symm f k q)))
@@ -337,10 +340,15 @@ def lift (H : (ContinuousMap.const X k).Homotopy (f.comp c)) :
   (incomingHomeomorph f k).toContinuousMap.comp
     ((MappingPathFiber.liftEquivHomotopy f k c).symm H.symm).val
 
+/-- Reversing the outgoing lift of the reversed homotopy gives the incoming lift. -/
+theorem incomingHomeomorph_comp_lift (H : (ContinuousMap.const X k).Homotopy (f.comp c)) :
+    (incomingHomeomorph f k).toContinuousMap.comp
+      ((MappingPathFiber.liftEquivHomotopy f k c).symm H.symm).val = lift f k c H := (rfl)
+
 @[simp]
 theorem proj_comp_lift (H : (ContinuousMap.const X k).Homotopy (f.comp c)) :
     (proj f k).comp (lift f k c H) = c := by
-  rw [lift, ← comp_assoc, proj_comp_incomingHomeomorph]
+  rw [← incomingHomeomorph_comp_lift, ← comp_assoc, proj_comp_incomingHomeomorph]
   exact ((MappingPathFiber.liftEquivHomotopy f k c).symm H.symm).property
 
 @[simp]
@@ -352,7 +360,7 @@ theorem lift_apply_fst (H : (ContinuousMap.const X k).Homotopy (f.comp c)) (x : 
 @[simp]
 theorem lift_apply_snd (H : (ContinuousMap.const X k).Homotopy (f.comp c)) (x : X) (t : I) :
     (lift f k c H x).val.2 t = H (t, x) := by
-  rw [lift, comp_apply, Homeomorph.coe_toContinuousMap,
+  rw [← incomingHomeomorph_comp_lift, comp_apply, Homeomorph.coe_toContinuousMap,
     MappingPathFiber.incomingHomeomorph_apply_snd, ← MappingPathFiber.Lift.path_apply]
   exact (DFunLike.congr_fun (MappingPathFiber.path_liftEquivHomotopy_symm H.symm x) (σ t)).trans
     ((Homotopy.evalAt_apply H.symm x (σ t)).trans (by
