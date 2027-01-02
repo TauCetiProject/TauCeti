@@ -22,8 +22,8 @@ integral identity), with meshes `h a → 0` and time steps `k a`, let
 `U_a = timeInterp (h a) (k a) (M a) (v a)` be their space-time interpolants and `W_{a,i}` those of
 the forward difference quotients `D₊ᵢ (v a m)`.
 
-At the grid points `x_j = h j` the interpolants take the lattice values (`interp_gridPoint`,
-`timeInterp_natCast_mul_gridPoint` at the time nodes), and a uniform limit of the interpolants is
+At the grid points `x_j = h j` the interpolants take the lattice values (`interp_gridPoint`;
+with `timeInterp_natCast_mul` also at the time nodes), and a uniform limit of the interpolants is
 continuous (`continuousOn_of_tendstoUniformlyOn_timeInterp`). If `U_a → u` and `W_{a,i} → wᵢ`
 uniformly on `[0, T] × ℝⁿ`, then:
 
@@ -98,13 +98,6 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E]
     PiLp.ext fun i ↦ by rw [gridPoint_apply, PiLp.toLp_apply]
   rw [hj, interp_toLp_mul hh]
 
-/-- For a nonzero mesh `h` and a positive time step `k`, the space-time interpolant of
-`v 0, …, v M` takes the value `v m j` at the lattice point `(m k, x_j)`, `m ≤ M`. -/
-theorem timeInterp_natCast_mul_gridPoint {h k : ℝ} (hh : h ≠ 0) (hk : 0 < k) {M m : ℕ}
-    (hm : m ≤ M) (v : ℕ → (Fin n → ℤ) → E) (j : Fin n → ℤ) :
-    timeInterp h k M v (m * k) (gridPoint h j) = v m j := by
-  rw [timeInterp_natCast_mul h hk hm, interp_gridPoint hh]
-
 end GridPoint
 
 /-- **Continuity of the limit.** A uniform limit on a set `s` of space-time interpolants along a
@@ -150,7 +143,7 @@ theorem tendsto_apply_floor_of_tendstoUniformlyOn_timeInterp
   refine (hU.tendsto_comp (hu _ ⟨ht, Set.mem_univ _⟩) hp).congr' ?_
   filter_upwards [hh, hk, hM] with a ha hka hMa
   have hm : ⌊t / k a⌋₊ ≤ M a := Nat.floor_le_of_le ((div_le_iff₀ hka).2 (ht.2.trans hMa))
-  rw [timeInterp_natCast_mul_gridPoint ha.ne' hka hm]
+  rw [timeInterp_natCast_mul _ hka hm, interp_gridPoint ha.ne']
 
 section Complete
 
@@ -303,8 +296,8 @@ theorem eventually_forall_norm_apply_sub_lt_of_tendstoUniformlyOn_timeInterp
     have : (m : ℝ) * k c ≤ M c * k c := hm.2.trans hMc
     exact_mod_cast le_of_mul_le_mul_right this hkc
   have hnode :
-      v c m (J c) = timeInterp (h c) (k c) (M c) (v c) (m * k c) (gridPoint (h c) (J c)) :=
-    (timeInterp_natCast_mul_gridPoint hhc hkc hmM _ _).symm
+      v c m (J c) = timeInterp (h c) (k c) (M c) (v c) (m * k c) (gridPoint (h c) (J c)) := by
+    rw [timeInterp_natCast_mul _ hkc hmM, interp_gridPoint hhc]
   have h2 := hUc (m * k c, gridPoint (h c) (J c)) ⟨hm, Set.mem_univ _⟩
   rw [dist_comm, dist_eq_norm] at h2
   rw [hnode]
