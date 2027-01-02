@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
+import Mathlib.Tactic.Module
 import TauCeti.Algebra.Group.ForwardDiff.Basic
 import TauCeti.Analysis.Normed.Group.AddCircle.Basic
 import TauCeti.Analysis.Normed.Module.Basic
@@ -179,6 +180,67 @@ theorem eLpNorm_fwdDiff_iter_nsmul_rpow_min_le (hp : p ≠ 0) (f : G → F) (h :
           exact mul_le_mul_right (ih _) _
       _ = m ^ (r + 1) * eLpNorm (Δ_[h]^[r + 1] f) p μ ^ (min 1 p).toReal := by
           rw [pow_succ', mul_assoc]
+
+omit [MeasurableAdd G] [μ.IsAddRightInvariant] in
+/-- **Doubling the step of a difference**, for any measure: let `ρ = min 1 p` and let the
+differences of order `j + 1` be measured against a monotone family of measures `ν j`. If, for
+every `g` and `j`, `‖Δ_{2h}^j (Δ_h (Δ_h g))‖_{Lᵖ(μ)} ^ ρ ≤ 2 ^ j ‖Δ_h^{j+2} g‖_{Lᵖ(ν (j+1))} ^ ρ`,
+as when `Δ_{2h}^j` is expanded into `2 ^ j` translates of `Δ_h^j`, then
+`‖Δ_h^j g‖_{Lᵖ(μ)} ^ ρ ≤ 2 ^ (-j ρ) ‖Δ_{2h}^j g‖_{Lᵖ(μ)} ^ ρ + 2 ^ j ‖Δ_h^{j+1} g‖_{Lᵖ(ν j)} ^ ρ`.
+The proof rests on the identity `Δ_h = 2⁻¹ Δ_{2h} - 2⁻¹ Δ_h²`. -/
+theorem eLpNorm_fwdDiff_iter_rpow_min_le_two_nsmul_add_of_forall_le [NormedSpace ℝ F]
+    {ν : ℕ → Measure G} (hν : Monotone ν) {h : G}
+    (hsecond : ∀ (g : G → F) (j : ℕ),
+      eLpNorm (Δ_[2 • h]^[j] (Δ_[h] (Δ_[h] g))) p μ ^ (min 1 p).toReal ≤
+        2 ^ j * eLpNorm (Δ_[h]^[j + 1 + 1] g) p (ν (j + 1)) ^ (min 1 p).toReal)
+    (g : G → F) (j : ℕ) :
+    eLpNorm (Δ_[h]^[j] g) p μ ^ (min 1 p).toReal ≤
+      ((2⁻¹ : ℝ≥0∞) ^ (min 1 p).toReal) ^ j * eLpNorm (Δ_[2 • h]^[j] g) p μ ^ (min 1 p).toReal +
+        2 ^ j * eLpNorm (Δ_[h]^[j + 1] g) p (ν j) ^ (min 1 p).toReal := by
+  set ρ := (min 1 p).toReal
+  have ha : (2⁻¹ : ℝ≥0∞) ^ ρ ≤ 1 := ENNReal.rpow_le_one (by norm_num) ENNReal.toReal_nonneg
+  have hhalf : ‖(2⁻¹ : ℝ)‖ₑ ^ ρ = (2⁻¹ : ℝ≥0∞) ^ ρ ∧ ‖(-2⁻¹ : ℝ)‖ₑ ^ ρ = (2⁻¹ : ℝ≥0∞) ^ ρ := by
+    simp [eNorm_eq_nnNorm, ENNReal.coe_inv]
+  induction j generalizing g with
+  | zero => simp
+  | succ j ih =>
+    set X := eLpNorm (Δ_[h]^[j + 1 + 1] g) p (ν (j + 1)) ^ ρ
+    set Y := eLpNorm (Δ_[2 • h]^[j + 1] g) p μ ^ ρ
+    -- `Δ_h g = 2⁻¹ • Δ_{2h} g - 2⁻¹ • Δ_h (Δ_h g)`
+    have hsplit : Δ_[h] g = (2⁻¹ : ℝ) • Δ_[2 • h] g + (-2⁻¹ : ℝ) • Δ_[h] (Δ_[h] g) := by
+      ext x
+      simp only [fwdDiff, two_nsmul, Pi.add_apply, Pi.smul_apply, ← add_assoc]
+      module
+    have hfirst : eLpNorm (Δ_[2 • h]^[j] (Δ_[h] g)) p μ ^ ρ ≤
+        (2⁻¹ : ℝ≥0∞) ^ ρ * Y + (2⁻¹ : ℝ≥0∞) ^ ρ * (2 ^ j * X) := by
+      rw [hsplit, fwdDiff_iter_add, fwdDiff_iter_const_smul, fwdDiff_iter_const_smul]
+      refine (eLpNorm_add_rpow_min_le _ _).trans ?_
+      rw [eLpNorm_const_smul, eLpNorm_const_smul,
+        ENNReal.mul_rpow_of_nonneg _ _ ENNReal.toReal_nonneg,
+        ENNReal.mul_rpow_of_nonneg _ _ ENNReal.toReal_nonneg, hhalf.1, hhalf.2]
+      simp only [Y, Function.iterate_succ_apply]
+      gcongr
+      exact hsecond g j
+    -- the difference of order `j + 2` from the induction hypothesis, against `ν (j + 1)`
+    have hmono : eLpNorm (Δ_[h]^[j + 1] (Δ_[h] g)) p (ν j) ^ ρ ≤ X := by
+      simp only [X, Function.iterate_succ_apply]
+      exact ENNReal.rpow_le_rpow (eLpNorm_mono_measure _ (hν j.le_succ)) ENNReal.toReal_nonneg
+    calc eLpNorm (Δ_[h]^[j + 1] g) p μ ^ ρ
+        ≤ ((2⁻¹ : ℝ≥0∞) ^ ρ) ^ j * eLpNorm (Δ_[2 • h]^[j] (Δ_[h] g)) p μ ^ ρ + 2 ^ j * X := by
+          simpa only [Function.iterate_succ_apply] using
+            (ih (Δ_[h] g)).trans (add_le_add_right (mul_le_mul_right hmono _) _)
+      _ ≤ ((2⁻¹ : ℝ≥0∞) ^ ρ) ^ j * ((2⁻¹ : ℝ≥0∞) ^ ρ * Y + (2⁻¹ : ℝ≥0∞) ^ ρ * (2 ^ j * X)) +
+            2 ^ j * X := by
+          gcongr
+      _ = ((2⁻¹ : ℝ≥0∞) ^ ρ) ^ (j + 1) * Y +
+            (((2⁻¹ : ℝ≥0∞) ^ ρ) ^ (j + 1) * 2 ^ j + 2 ^ j) * X := by
+          ring
+      _ ≤ ((2⁻¹ : ℝ≥0∞) ^ ρ) ^ (j + 1) * Y + 2 ^ (j + 1) * X := by
+          gcongr
+          calc ((2⁻¹ : ℝ≥0∞) ^ ρ) ^ (j + 1) * 2 ^ j + 2 ^ j ≤ 1 * 2 ^ j + 2 ^ j := by
+                gcongr
+                exact pow_le_one₀ bot_le ha
+            _ = 2 ^ (j + 1) := by ring
 
 /-- **The step bound for differences with few distinct shifts**: for a translation-invariant
 measure,

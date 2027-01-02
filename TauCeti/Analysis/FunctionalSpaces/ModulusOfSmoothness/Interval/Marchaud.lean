@@ -7,13 +7,9 @@ module
 
 public import TauCeti.Analysis.FunctionalSpaces.ModulusOfSmoothness.Interval
 public import Mathlib.Analysis.Normed.Module.Basic
-import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
-import Mathlib.Tactic.Module
-import TauCeti.Analysis.FunctionalSpaces.ModulusOfSmoothness.Marchaud
 import TauCeti.Analysis.SumIntegralComparisons.Dyadic
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
-import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
 # Marchaud's inequality on an interval
@@ -66,56 +62,20 @@ public section
 noncomputable section
 
 open MeasureTheory Set
-open Finset (range sum_range_succ)
+open Finset (range)
 open scoped ENNReal fwdDiff
 
 namespace TauCeti
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {p : ℝ≥0∞}
 
-/-- The inductive step of the doubling bound on an interval: by
-`Δ_h = 2⁻¹ Δ_{2h} - 2⁻¹ Δ_h²` and the expansion of `Δ_{2h}^j` into `2 ^ j` translates of `Δ_h^j`,
-`‖Δ_{2h}^j (Δ_h g)‖_{Lᵖ[a,c]} ^ ρ ≤ 2 ^ (-ρ) ‖Δ_{2h}^{j+1} g‖_{Lᵖ[a,c]} ^ ρ +
-2 ^ (-ρ) 2 ^ j ‖Δ_h^{j+2} g‖_{Lᵖ[a,c+(j+1)h]} ^ ρ`. -/
-private theorem eLpNorm_fwdDiff_iter_two_mul_fwdDiff_restrict_Icc_rpow_min_le (hp : p ≠ 0)
-    (g : ℝ → F) {h : ℝ} (hh : 0 ≤ h) (a c : ℝ) (j : ℕ) :
-    eLpNorm (Δ_[2 * h]^[j] (Δ_[h] g)) p (volume.restrict (Icc a c)) ^ (min 1 p).toReal ≤
-      (2⁻¹ : ℝ≥0∞) ^ (min 1 p).toReal *
-          eLpNorm (Δ_[2 * h]^[j + 1] g) p (volume.restrict (Icc a c)) ^ (min 1 p).toReal +
-        (2⁻¹ : ℝ≥0∞) ^ (min 1 p).toReal * (2 ^ j * eLpNorm (Δ_[h]^[j + 1 + 1] g) p
-          (volume.restrict (Icc a (c + (j + 1 : ℕ) * h))) ^ (min 1 p).toReal) := by
-  set ρ := (min 1 p).toReal
-  have hhalf : ‖(2⁻¹ : ℝ)‖ₑ ^ ρ = (2⁻¹ : ℝ≥0∞) ^ ρ ∧ ‖(-2⁻¹ : ℝ)‖ₑ ^ ρ = (2⁻¹ : ℝ≥0∞) ^ ρ := by
-    simp [eNorm_eq_nnNorm, ENNReal.coe_inv]
-  -- `Δ_h g = 2⁻¹ • Δ_{2h} g - 2⁻¹ • Δ_h (Δ_h g)`
-  have hsplit : Δ_[h] g = (2⁻¹ : ℝ) • Δ_[2 * h] g + (-2⁻¹ : ℝ) • Δ_[h] (Δ_[h] g) := by
-    ext x
-    simp only [fwdDiff, two_mul, Pi.add_apply, Pi.smul_apply, ← add_assoc]
-    module
-  -- `Δ_{2h}^j` is a sum of `2 ^ j` translates of `Δ_h^j` by at most `j h`
-  have hsecond : eLpNorm (Δ_[2 * h]^[j] (Δ_[h] (Δ_[h] g))) p (volume.restrict (Icc a c)) ^ ρ ≤
-      2 ^ j * eLpNorm (Δ_[h]^[j + 1 + 1] g) p
-        (volume.restrict (Icc a (c + (j + 1 : ℕ) * h))) ^ ρ := by
-    rw [show 2 * h = 2 • h by rw [two_nsmul, two_mul]]
-    refine (eLpNorm_fwdDiff_iter_nsmul_restrict_Icc_rpow_min_le hp _ hh a c 2 j).trans ?_
-    simp only [Nat.cast_ofNat, Function.iterate_succ_apply]
-    gcongr
-    push_cast
-    linarith
-  rw [hsplit, fwdDiff_iter_add, fwdDiff_iter_const_smul, fwdDiff_iter_const_smul]
-  refine (eLpNorm_add_rpow_min_le _ _).trans ?_
-  rw [eLpNorm_const_smul, eLpNorm_const_smul,
-    ENNReal.mul_rpow_of_nonneg _ _ ENNReal.toReal_nonneg,
-    ENNReal.mul_rpow_of_nonneg _ _ ENNReal.toReal_nonneg, hhalf.1, hhalf.2,
-    Function.iterate_succ_apply]
-  gcongr
-
 /-- **Doubling the step of a difference on an interval**: for `h ≥ 0` and `ρ = min 1 p`,
 `‖Δ_h^j g‖_{Lᵖ[a,c]} ^ ρ ≤ 2 ^ (-j ρ) ‖Δ_{2h}^j g‖_{Lᵖ[a,c]} ^ ρ +
-2 ^ j ‖Δ_h^{j+1} g‖_{Lᵖ[a,c+jh]} ^ ρ`. Unlike
-`TauCeti.eLpNorm_fwdDiff_iter_rpow_min_le_two_nsmul_add` on a whole group, the doubled difference
-is measured on the same interval `[a, c]`, while the difference of order `j + 1` is measured on
-the interval extended by `j h`. -/
+2 ^ j ‖Δ_h^{j+1} g‖_{Lᵖ[a,c+jh]} ^ ρ`. Unlike the bound on a whole group, the doubled
+difference is measured on the same interval `[a, c]`, while the difference of order `j + 1` is
+measured on the interval extended by `j h`: this is
+`TauCeti.eLpNorm_fwdDiff_iter_rpow_min_le_two_nsmul_add_of_forall_le` for the intervals
+`[a, c + j h]`. -/
 theorem eLpNorm_fwdDiff_iter_restrict_Icc_rpow_min_le_two_mul_add (g : ℝ → F) {h : ℝ}
     (hh : 0 ≤ h) (a c : ℝ) (j : ℕ) :
     eLpNorm (Δ_[h]^[j] g) p (volume.restrict (Icc a c)) ^ (min 1 p).toReal ≤
@@ -125,37 +85,16 @@ theorem eLpNorm_fwdDiff_iter_restrict_Icc_rpow_min_le_two_mul_add (g : ℝ → F
           (volume.restrict (Icc a (c + j * h))) ^ (min 1 p).toReal := by
   rcases eq_or_ne p 0 with rfl | hp
   · simp
-  set ρ := (min 1 p).toReal
-  have ha : (2⁻¹ : ℝ≥0∞) ^ ρ ≤ 1 := ENNReal.rpow_le_one (by norm_num) ENNReal.toReal_nonneg
-  induction j generalizing g with
-  | zero => simp
-  | succ j ih =>
-    set X := eLpNorm (Δ_[h]^[j + 1 + 1] g) p (volume.restrict (Icc a (c + (j + 1 : ℕ) * h))) ^ ρ
-    set Y := eLpNorm (Δ_[2 * h]^[j + 1] g) p (volume.restrict (Icc a c)) ^ ρ
-    -- the difference of order `j + 2` from the induction hypothesis, on a larger interval
-    have hmono : eLpNorm (Δ_[h]^[j + 1] (Δ_[h] g)) p (volume.restrict (Icc a (c + j * h))) ^ ρ ≤
-        X := by
-      simp only [X, Function.iterate_succ_apply]
-      gcongr
-      exact j.le_succ
-    calc eLpNorm (Δ_[h]^[j + 1] g) p (volume.restrict (Icc a c)) ^ ρ
-        ≤ ((2⁻¹ : ℝ≥0∞) ^ ρ) ^ j *
-            eLpNorm (Δ_[2 * h]^[j] (Δ_[h] g)) p (volume.restrict (Icc a c)) ^ ρ + 2 ^ j * X := by
-          simpa only [Function.iterate_succ_apply] using
-            (ih (Δ_[h] g)).trans (add_le_add_right (mul_le_mul_right hmono _) _)
-      _ ≤ ((2⁻¹ : ℝ≥0∞) ^ ρ) ^ j * ((2⁻¹ : ℝ≥0∞) ^ ρ * Y + (2⁻¹ : ℝ≥0∞) ^ ρ * (2 ^ j * X)) +
-            2 ^ j * X := by
-          gcongr
-          exact eLpNorm_fwdDiff_iter_two_mul_fwdDiff_restrict_Icc_rpow_min_le hp g hh a c j
-      _ = ((2⁻¹ : ℝ≥0∞) ^ ρ) ^ (j + 1) * Y +
-            (((2⁻¹ : ℝ≥0∞) ^ ρ) ^ (j + 1) * 2 ^ j + 2 ^ j) * X := by
-          ring
-      _ ≤ ((2⁻¹ : ℝ≥0∞) ^ ρ) ^ (j + 1) * Y + 2 ^ (j + 1) * X := by
-          gcongr
-          calc ((2⁻¹ : ℝ≥0∞) ^ ρ) ^ (j + 1) * 2 ^ j + 2 ^ j ≤ 1 * 2 ^ j + 2 ^ j := by
-                gcongr
-                exact pow_le_one₀ bot_le ha
-            _ = 2 ^ (j + 1) := by ring
+  rw [show (2 : ℝ) * h = 2 • h by rw [two_nsmul, two_mul]]
+  refine eLpNorm_fwdDiff_iter_rpow_min_le_two_nsmul_add_of_forall_le
+    (ν := fun j : ℕ ↦ volume.restrict (Icc a (c + j * h))) (fun i l hil ↦ ?_) (fun g j ↦ ?_) g j
+  · exact Measure.restrict_mono (Icc_subset_Icc le_rfl (by gcongr)) le_rfl
+  · -- `Δ_{2h}^j` is a sum of `2 ^ j` translates of `Δ_h^j` by at most `j h`
+    refine (eLpNorm_fwdDiff_iter_nsmul_restrict_Icc_rpow_min_le hp _ hh a c 2 j).trans ?_
+    simp only [Nat.cast_ofNat, Function.iterate_succ_apply]
+    gcongr
+    push_cast
+    linarith
 
 /-- The doubling bound on a fixed interval iterated `N` times:
 `‖Δ_h^k g‖_{Lᵖ[a,c]} ^ ρ ≤ 2 ^ (-N k ρ) ‖Δ_{2^N h}^k g‖_{Lᵖ[a,c]} ^ ρ +
@@ -168,27 +107,14 @@ private theorem eLpNorm_fwdDiff_iter_restrict_Icc_rpow_min_le_sum (g : ℝ → F
         2 ^ k * ∑ j ∈ range N, ((2⁻¹ : ℝ≥0∞) ^ (min 1 p).toReal) ^ (j * k) *
           eLpNorm (Δ_[2 ^ j * h]^[k + 1] g) p
             (volume.restrict (Icc a (c + k * (2 ^ j * h)))) ^ (min 1 p).toReal := by
-  set ρ := (min 1 p).toReal
-  set a' : ℝ≥0∞ := 2⁻¹ ^ ρ
-  induction N with
-  | zero => simp
-  | succ N ih =>
-    refine ih.trans ?_
-    have hstep := eLpNorm_fwdDiff_iter_restrict_Icc_rpow_min_le_two_mul_add (p := p) g
-      (h := 2 ^ N * h) (by positivity) a c k
-    rw [show (2 : ℝ) * (2 ^ N * h) = 2 ^ (N + 1) * h by ring] at hstep
-    calc a' ^ (N * k) * eLpNorm (Δ_[2 ^ N * h]^[k] g) p (volume.restrict (Icc a c)) ^ ρ +
-          2 ^ k * ∑ j ∈ range N, a' ^ (j * k) * eLpNorm (Δ_[2 ^ j * h]^[k + 1] g) p
-            (volume.restrict (Icc a (c + k * (2 ^ j * h)))) ^ ρ
-        ≤ a' ^ (N * k) * (a' ^ k * eLpNorm (Δ_[2 ^ (N + 1) * h]^[k] g) p
-            (volume.restrict (Icc a c)) ^ ρ + 2 ^ k * eLpNorm (Δ_[2 ^ N * h]^[k + 1] g) p
-              (volume.restrict (Icc a (c + k * (2 ^ N * h)))) ^ ρ) +
-          2 ^ k * ∑ j ∈ range N, a' ^ (j * k) * eLpNorm (Δ_[2 ^ j * h]^[k + 1] g) p
-            (volume.restrict (Icc a (c + k * (2 ^ j * h)))) ^ ρ := by
-          gcongr
-      _ = _ := by
-          rw [sum_range_succ]
-          ring
+  simpa only [← pow_mul', pow_zero, one_mul] using le_pow_mul_add_mul_sum_of_le_mul_add
+    (x := fun n ↦ eLpNorm (Δ_[2 ^ n * h]^[k] g) p (volume.restrict (Icc a c)) ^ (min 1 p).toReal)
+    (y := fun n ↦ eLpNorm (Δ_[2 ^ n * h]^[k + 1] g) p
+      (volume.restrict (Icc a (c + k * (2 ^ n * h)))) ^ (min 1 p).toReal)
+    (c := ((2⁻¹ : ℝ≥0∞) ^ (min 1 p).toReal) ^ k) (d := 2 ^ k) zero_le (N := N) fun n _ ↦ by
+      have hstep := eLpNorm_fwdDiff_iter_restrict_Icc_rpow_min_le_two_mul_add (p := p) g
+        (h := 2 ^ n * h) (by positivity) a c k
+      rwa [show (2 : ℝ) * (2 ^ n * h) = 2 ^ (n + 1) * h by ring] at hstep
 
 variable {a b : ℝ} (f : ℝ → F)
 
