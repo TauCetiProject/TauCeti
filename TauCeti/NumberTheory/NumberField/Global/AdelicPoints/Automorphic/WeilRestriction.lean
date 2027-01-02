@@ -26,13 +26,12 @@ this form. The closed immersions into general linear groups that define the heig
 are unrelated, and so are the integral models: the heights are comparable by
 `TauCeti.Algebra.WeilRestriction.hasModerateGrowth_comp_adelicPointsContinuousMulEquiv_iff`.
 
-The identification is the pullback of functions. On all smooth functions of finite level the
-pullback is equivariant for right translation by every adelic point and for the Lie algebra at the
-infinite places. Right translation by an arbitrary point at the infinite places does not preserve
-the space of automorphic forms for given maximal compact subgroups. The points which act on it are
-the finite adelic points and the normalizer of the maximal compact subgroup at the infinite places,
-see `TauCeti.AdelicPoints.AutomorphicData.automorphicFormsSubrepresentation`, and for these the
-equivariance restricts to the spaces of automorphic forms.
+The identification is the pullback of functions. This file states its equivariance only for the
+algebras of all smooth functions of finite level, where it holds for right translation by every
+adelic point and for the Lie algebra at the infinite places. Right translation by an arbitrary point
+at the infinite places need not preserve the space of automorphic forms for given maximal compact
+subgroups. The normalizer of their product and the finite adelic points do act on it, see
+`TauCeti.AdelicPoints.AutomorphicData.automorphicFormsSubrepresentation`.
 
 ## Main definitions
 

@@ -151,12 +151,11 @@ theorem mem_rationalSubgroupOfInfinitePlacesFinite_weilRestriction_iff
         rationalSubgroupOfInfinitePlacesFinite (𝓞 E) E H ↔
       g ∈ rationalSubgroupOfInfinitePlacesFinite (𝓞 F) F (WeilRestriction F E H) := by
   obtain ⟨x, rfl⟩ := (infinitePlacesFiniteContinuousMulEquiv (𝓞 F) F _).surjective g
-  rw [← infinitePlacesFiniteContinuousMulEquiv_adelicPointsContinuousMulEquiv,
-    ← SetLike.mem_coe, ← SetLike.mem_coe, coe_rationalSubgroupOfInfinitePlacesFinite,
-    coe_rationalSubgroupOfInfinitePlacesFinite, EquivLike.injective _ |>.mem_set_image,
-    EquivLike.injective _ |>.mem_set_image, Set.mem_range, Set.mem_range,
-    (basePointsMulEquiv F E H).surjective.exists]
-  simp only [← adelicPointsContinuousMulEquiv_diagonal, EmbeddingLike.apply_eq_iff_eq]
+  rw [← infinitePlacesFiniteContinuousMulEquiv_adelicPointsContinuousMulEquiv]
+  simp only [← SetLike.mem_coe, coe_rationalSubgroupOfInfinitePlacesFinite,
+    (EquivLike.injective _).mem_set_image, Set.mem_range,
+    (basePointsMulEquiv F E H).surjective.exists, ← adelicPointsContinuousMulEquiv_diagonal,
+    EmbeddingLike.apply_eq_iff_eq]
 
 /-! ### Subgroups at the infinite places -/
 
@@ -189,12 +188,15 @@ theorem map_infiniteLocalLevel :
 theorem infiniteLocalLevel_le_iff :
     infiniteLocalLevel F U v ≤ infiniteLocalLevel F V v ↔
       ∀ w : InfinitePlace E, w.LiesOver v → U w ≤ V w := by
-  rw [infiniteLocalLevel, infiniteLocalLevel,
-    Subgroup.comap_le_comap_of_surjective
-      (infiniteLocalPointsContinuousMulEquiv F E H v).surjective,
-    ← SetLike.coe_subset_coe, Subgroup.coe_pi, Subgroup.coe_pi, Set.univ_pi_subset_univ_pi_iff,
-    or_iff_left fun ⟨w, hw⟩ ↦ (U w.val).coe_nonempty.ne_empty hw]
-  simp only [SetLike.coe_subset_coe, Subtype.forall]
+  classical
+  refine ⟨fun h w hw x hx ↦ ?_, fun h x hx ↦ mem_infiniteLocalLevel.2 fun w ↦
+    h w.val w.property (mem_infiniteLocalLevel.1 hx w)⟩
+  -- test the inclusion on the point with component `x` at `w` and `1` at the other places
+  let y := (infiniteLocalPointsContinuousMulEquiv F E H v).symm (Pi.mulSingle ⟨w, hw⟩ x)
+  have hy : y ∈ infiniteLocalLevel F U v := by
+    rw [infiniteLocalLevel, Subgroup.mem_comap]
+    simpa [y] using hx
+  simpa [y] using mem_infiniteLocalLevel.1 (h hy) ⟨w, hw⟩
 
 /-- `infiniteLocalLevel F U v` determines, and depends only on, the subgroups `U w` with
 `w ∣ v`. -/

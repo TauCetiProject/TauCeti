@@ -169,9 +169,11 @@ theorem isAutomorphicForm_comapEquiv_iff
     (fun k hk ↦ (hK _).2 (by simpa using hk)) fun x ↦ by simp [← hh]
   rwa [← comapEquiv_symm, AlgEquiv.symm_apply_apply] at h
 
-/-- **Automorphic forms do not depend on the coordinates of the group**, for nonnegative heights
-that correspond only up to constants and powers: it is enough that each of `height'` and the
-pullback of `height` has moderate growth in the other. -/
+/-- **Automorphic forms do not depend on the coordinates of the group**, for heights that correspond
+only up to constants and powers. Let `e : P ≃ G` and `ψ : D' ≃ D` be isomorphisms of topological
+groups under which `Γ'` and `K'` correspond to `Γ` and `K`. If the heights are nonnegative and each
+of `height'` and the pullback of `height` has moderate growth in the other, then a smooth function
+of finite level on `G × D` is an automorphic form exactly when its pullback to `P × D'` is one. -/
 theorem isAutomorphicForm_comapEquiv_iff_of_hasModerateGrowth
     (hΓ : ∀ γ, γ ∈ Γ' ↔ (e γ.1, ψ γ.2) ∈ Γ) (hK : ∀ k, k ∈ K' ↔ e k ∈ K)
     (h₀ : ∀ x, 0 ≤ height x) (h₀' : ∀ x, 0 ≤ height' x)
