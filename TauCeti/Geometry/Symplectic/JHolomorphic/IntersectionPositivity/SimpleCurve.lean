@@ -10,7 +10,6 @@ public import Mathlib.Topology.CompactOpen
 public import TauCeti.Analysis.Complex.RiemannSurface.SomewhereInjective
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
-import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.DoublePoints
@@ -131,7 +130,8 @@ private theorem exists_seq_cutoff_perturbation {J : V → V →L[ℝ] V} (hV : 2
   have hsR : s < R := hs₁.trans (hs₂.trans hR)
   have hball : ball a (min r r') ⊆ ball a r := ball_subset_ball (min_le_left _ _)
   have hball' : ball a (min r r') ⊆ ball a r' := ball_subset_ball (min_le_right _ _)
-  obtain ⟨C, -, hcut⟩ := exists_cutoff_sub (hu.mono hball) (hs.trans hs₁) hs₂ (hR.trans hRr)
+  obtain ⟨C, -, hcut⟩ := exists_cutoff_sub (by simp) (hu.mono hball) (hs.trans hs₁) hs₂
+    (hR.trans hRr)
   have hε (n : ℕ) : (0 : ℝ) < 1 / (n + 1) := by positivity
   choose w hw _ hwCR himm hclose hwD _ hnon using fun n : ℕ ↦
     H s hs R hsR (hRr.trans_le (min_le_right _ _)) hD (1 / (n + 1)) (hε n)
@@ -489,7 +489,7 @@ end Chart
 
 section Local
 
-variable [FiniteDimensional ℝ E] [I.Boundaryless]
+variable [I.Boundaryless]
 
 variable (J σ) in
 /-- The properties of the perturbed curve `g` on a closed disc `D`: the form `g^*σ` is positive on
@@ -501,7 +501,7 @@ private structure IsImmersedPerturbationOn (D A : Set S) (g : S → N) : Prop wh
     IsPseudoholomorphicAt (ofComplexManifold ℂ S) J g x'
   eq_of_apply_eq : ∀ x ∈ A, ∀ y, g y = g x → y = x
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] in
+omit [I.Boundaryless] in
 /-- On a small disc about the chart image of `c`, a smooth pseudoholomorphic map has a smooth
 coordinate expression which satisfies the Cauchy--Riemann equation. -/
 private theorem exists_isChartExpression_ball (u : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯)
@@ -516,28 +516,21 @@ private theorem exists_isChartExpression_ball (u : C^∞⟮𝓘(ℝ, ℂ), S; I,
           J.inChart (u c) (writtenInExtChartAt 𝓘(ℝ, ℂ) I c u z)
             (fderiv ℝ (writtenInExtChartAt 𝓘(ℝ, ℂ) I c u) z Complex.I) = 0 := by
   set φ := extChartAt 𝓘(ℝ, ℂ) c
-  have hφ : Tendsto φ.symm (𝓝 (φ c)) (𝓝 c) := by
-    have h := (continuousAt_extChartAt_symm (I := 𝓘(ℝ, ℂ)) c).tendsto
-    rwa [extChartAt_to_inv] at h
-  have hc := u.contMDiff.continuous.continuousAt.eventually_mem
-    (extChartAt_source_mem_nhds (I := I) (u c))
-  obtain ⟨r, hr, hsub⟩ := Metric.mem_nhds_iff.1
-    (inter_mem (extChartAt_target_mem_nhds (I := 𝓘(ℝ, ℂ)) c) (hφ.eventually (inter_mem hW hc)))
-  refine ⟨r, hr, fun z hz ↦ (hsub hz).1, fun z hz ↦ (hsub hz).2.1, fun z hz ↦ ?_, fun z hz ↦ ?_,
-    fun z hz ↦ ?_⟩
-  · exact ⟨(extChartAt I (u c)).map_source (hsub hz).2.2,
-      ((extChartAt I (u c)).left_inv (hsub hz).2.2).symm⟩
-  · refine (u.contMDiff.contMDiffAt.contDiffAt_extChartAt_comp_extChartAt_symm ?_
-      (hsub hz).2.2).contDiffWithinAt
-    rw [(isOpen_extChartAt_target c).interior_eq]
-    exact (hsub hz).1
-  · exact (hJu.isPseudoholomorphicAt _).fderiv_extChartAt_comp_add_eq_zero_of_mem (u c) (hsub hz).1
-      (hsub hz).2.2
+  obtain ⟨hΩ, hcΩ, hcd, hmaps⟩ := isOpen_mem_contDiffOn_mapsTo_writtenInExtChartAt u.contMDiff c
+  have hφ : ∀ᶠ z in 𝓝 (φ c), φ.symm z ∈ W :=
+    (continuousAt_extChartAt_symm c).eventually_mem (by rwa [extChartAt_to_inv])
+  obtain ⟨r, hr, hsub⟩ := Metric.mem_nhds_iff.1 (inter_mem (hΩ.mem_nhds hcΩ) hφ)
+  have hsub' := hsub.trans inter_subset_left
+  exact ⟨r, hr, hsub'.trans inter_subset_left, fun z hz ↦ (hsub hz).2,
+    fun z hz ↦ ⟨hmaps (hsub' hz), ((extChartAt I (u c)).left_inv (hsub' hz).2).symm⟩,
+    hcd.mono hsub', fun z hz ↦
+      (hJu.isPseudoholomorphicAt _).fderiv_extChartAt_comp_add_eq_zero_of_mem (u c) (hsub' hz).1
+        (hsub' hz).2⟩
 
 /-- The chart image of a small punctured neighbourhood of a point contains closed annuli of
 injective points of a simple curve, since the other points are countable in number. -/
-private theorem exists_annulus_isInjectivePoint [CompactSpace S] [ConnectedSpace S] [T2Space S]
-    [T2Space N] (u : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯)
+private theorem exists_annulus_isInjectivePoint [FiniteDimensional ℝ E] [CompactSpace S]
+    [ConnectedSpace S] [T2Space S] [T2Space N] (u : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
     (hu : IsSomewhereInjective 𝓘(ℝ, ℂ) I u) {r : ℝ} (hr : 0 < r) {a : ℂ}
     (hrt : ball a r ⊆ (extChartAt 𝓘(ℝ, ℂ) c).target) :
@@ -562,7 +555,6 @@ private theorem exists_annulus_isInjectivePoint [CompactSpace S] [ConnectedSpace
   obtain ⟨s₂, hs₂, hs₂R⟩ := exists_between hs₁R
   exact ⟨s, s₁, s₂, R, hs, hs₁, hs₂, hs₂R, hRr, fun z hz ↦ not_not.1 (h.notMem_of_mem_left hz)⟩
 
-omit [FiniteDimensional ℝ E] in
 /-- The perturbed curves keep their properties on the annulus where the cutoff function is not
 constant. -/
 private theorem eventually_forall_annulus [CompactSpace S] [T2Space N] (hσ : σ.Tames J)
@@ -600,7 +592,6 @@ private theorem eventually_forall_annulus [CompactSpace S] [T2Space N] (hσ : σ
     fun z hz x hx ↦ (hinj z hz).eq_of_apply_eq hx
   filter_upwards [hpos, hdp] with n h₁ h₂ z hz using ⟨h₁ z hz, h₂ z hz⟩
 
-omit [FiniteDimensional ℝ E] in
 /-- A map which in charts is an immersed pseudoholomorphic disc on the inner disc, and which has the
 required properties on the surrounding annulus. -/
 private theorem isImmersedPerturbationOn_of_isChartExpression (hσ : σ.Tames J)
@@ -652,6 +643,7 @@ private theorem exists_seq_immersed_near [CompactSpace S] [ConnectedSpace S] [T2
       (∀ n, ∀ x ∉ D, p n x = u x) ∧ ∀ᶠ n in atTop, IsImmersedPerturbationOn J σ D A (p n) ∧
         (finrank ℝ E = 4 → mfderiv 𝓘(ℝ, ℂ) I u c = 0 →
           ∃ x ∈ D, ∃ y ∈ D, x ≠ y ∧ p n x = p n y) := by
+  have : FiniteDimensional ℝ E := .of_finrank_pos (by lia)
   obtain ⟨r, hr, hrt, hrW, huv, hv, hCR⟩ := exists_isChartExpression_ball u hJu c hW
   set φ := extChartAt 𝓘(ℝ, ℂ) c
   set v := writtenInExtChartAt 𝓘(ℝ, ℂ) I c u
@@ -741,8 +733,8 @@ private theorem isPositiveAt_and_isPseudoholomorphicAt_of_glue (hσ : σ.Tames J
   · filter_upwards [(hg₂ x hx).eventuallyEq_nhds] with z hz using
       (hJu.isPseudoholomorphicAt z).congr_of_eventuallyEq hz
 
-variable [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace S] [ConnectedSpace S] [T2Space S]
-  [T2Space N] {u : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯}
+variable [I.Boundaryless] [CompactSpace S] [ConnectedSpace S] [T2Space S] [T2Space N]
+  {u : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯}
 
 /-- **Immersed perturbations of a simple closed curve.** Let `u : S → N` be a simple
 `J`-holomorphic curve on a compact connected Riemann surface, where `dim N > 2` and `J` is tamed by
@@ -769,6 +761,7 @@ theorem IsSomewhereInjective.exists_immersed_perturbation
         ∀ᶠ z in 𝓝 x, IsPseudoholomorphicAt (ofComplexManifold ℂ S) J w z) ∧
       (finrank ℝ E = 4 → ∀ c, mfderiv 𝓘(ℝ, ℂ) I u c = 0 →
         ∃ x ∈ W c, ∃ y ∈ W c, x ≠ y ∧ w x = w y) := by
+  have : FiniteDimensional ℝ E := .of_finrank_pos (by lia)
   set C := {c | mfderiv 𝓘(ℝ, ℂ) I u c = 0}
   have hC : C.Finite := finite_setOf_mfderiv_eq_zero_of_isPseudoholomorphic
     (u.contMDiff.of_le (by simp)) hJu hu.exists_apply_ne
@@ -824,6 +817,7 @@ theorem IsSomewhereInjective.exists_homotopic_immersed_perturbation
         ∀ᶠ z in 𝓝 x, IsPseudoholomorphicAt (ofComplexManifold ℂ S) J w z) ∧
       2 * {c | mfderiv 𝓘(ℝ, ℂ) I u c = 0}.ncard ≤
         {q : S × S | q.1 ≠ q.2 ∧ w q.1 = w q.2}.ncard := by
+  have : FiniteDimensional ℝ E := .of_finrank_pos (by lia)
   set C := {c | mfderiv 𝓘(ℝ, ℂ) I u c = 0}
   have hC : C.Finite := finite_setOf_mfderiv_eq_zero_of_isPseudoholomorphic
     (u.contMDiff.of_le (by simp)) hJu hu.exists_apply_ne

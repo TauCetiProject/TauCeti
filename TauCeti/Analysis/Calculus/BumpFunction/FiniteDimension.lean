@@ -9,6 +9,7 @@ public import Mathlib.Topology.MetricSpace.Thickening
 public import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
+import TauCeti.Analysis.Calculus.ContDiff.Displacement
 import TauCeti.Analysis.Calculus.ContDiff.IsOpen
 import TauCeti.Analysis.Normed.Group.Prod
 
@@ -47,7 +48,7 @@ A family `f p` of functions which is `C^n`, `n ≠ 0`, in `(p, x)` near `{p₀} 
 agrees near `{p₀} × closedBall x₀ R'`, for `R' < R`, with a compactly supported, globally `C^n` and
 Lipschitz function with bounded derivatives (`TauCeti.exists_lipschitzWith_contDiff_eq_prod`).
 
-If `w` is close to `u` in `C¹` on a ball, a bump function cuts off `w - u` to a smooth map supported
+If `w` is close to `u` in `C¹` on a ball, a bump function cuts off `w - u` to a `C^n` map supported
 in the ball, equal to `w - u` on a smaller ball, and small in `C¹` by a factor independent of `w`
 (`TauCeti.exists_cutoff_sub`).
 
@@ -294,62 +295,40 @@ theorem exists_lipschitzWith_contDiff_eq_prod {P : Type*} [NormedAddCommGroup P]
     (hg'.continuous_iteratedFDeriv (by exact_mod_cast hi)).bounded_above_of_compact_support
       (hgc.iteratedFDeriv i), fun p hp x hx ↦ (hgf (p, x) ⟨hp, hx⟩).eq_of_nhds⟩
 
-
-open scoped ContDiff
-
-/-- **Cutting off the difference of two maps.** If `w` is close to `u` in `C¹` on a ball, then there
-is a small smooth map supported in the ball which is equal to `w - u` on a smaller ball. The factor
-`C` by which it is small does not depend on `w` or on the closeness `ε`. -/
-theorem exists_cutoff_sub [FiniteDimensional ℝ E] {u : E → F} {a : E} {r s t : ℝ}
-    (hu : ContDiffOn ℝ ∞ u (ball a r)) (hs : 0 < s) (hst : s < t) (htr : t < r) :
-    ∃ C > 0, ∀ w : E → F, ContDiffOn ℝ ∞ w (ball a r) → ∀ ε > 0,
+/-- **Cutting off the difference of two maps.** If `w` is close to `u` in `C¹` on a ball, where both
+are `C^n`, `n ≠ 0`, then there is a small `C^n` map supported in the ball which is equal to `w - u`
+on a smaller ball. The factor `C` by which it is small does not depend on `w` or on the closeness
+`ε`. -/
+theorem exists_cutoff_sub [FiniteDimensional ℝ E] {n : ℕ∞} (hn : n ≠ 0) {u : E → F} {a : E}
+    {r s t : ℝ} (hu : ContDiffOn ℝ n u (ball a r)) (hs : 0 < s) (hst : s < t) (htr : t < r) :
+    ∃ C > 0, ∀ w : E → F, ContDiffOn ℝ n w (ball a r) → ∀ ε > 0,
       (∀ z ∈ closedBall a t, ‖w z - u z‖ < ε ∧ ‖fderiv ℝ w z - fderiv ℝ u z‖ < ε) →
-      ∃ h : E → F, ContDiff ℝ ∞ h ∧ tsupport h ⊆ closedBall a t ∧
+      ∃ h : E → F, ContDiff ℝ n h ∧ tsupport h ⊆ closedBall a t ∧
         (∀ z ∈ closedBall a s, h z = w z - u z) ∧ ∀ z, ‖h z‖ < C * ε ∧ ‖fderiv ℝ h z‖ < C * ε := by
   let χ : ContDiffBump a := ⟨s, t, hs, hst⟩
-  have hχ : ContDiff ℝ ∞ χ := χ.contDiff
-  obtain ⟨C, hC⟩ := (χ.hasCompactSupport.fderiv (𝕜 := ℝ)).exists_bound_of_continuous
-    (hχ.continuous_fderiv (by simp))
-  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC a)
-  have hsub : closedBall a t ⊆ ball a r := closedBall_subset_ball htr
-  refine ⟨C + 2, by positivity, fun w hw ε hε hclose ↦ ⟨fun z ↦ χ z • (w z - u z), ?_, ?_, ?_, ?_⟩⟩
-  · refine contDiff_iff_contDiffAt.2 fun z ↦ ?_
-    by_cases hz : z ∈ closedBall a t
-    · have hz' := isOpen_ball.mem_nhds (hsub hz)
-      exact hχ.contDiffAt.smul ((hw.contDiffAt hz').sub (hu.contDiffAt hz'))
-    · refine (contDiffAt_const (c := 0)).congr_of_eventuallyEq ?_
-      filter_upwards [isClosed_closedBall.isOpen_compl.mem_nhds hz] with y hy
-      rw [χ.zero_of_le_dist (not_le.1 hy).le, zero_smul]
-  · exact (closure_mono (Function.support_smul_subset_left _ _)).trans χ.tsupport_eq.subset
-  · intro z hz
-    simp only
-    rw [χ.one_of_mem_closedBall hz, one_smul]
-  · intro z
-    have hχ1 : ‖χ z‖ ≤ 1 := by
-      rw [Real.norm_of_nonneg χ.nonneg]
-      exact χ.le_one
-    by_cases hz : z ∈ closedBall a t
-    · have hz' := isOpen_ball.mem_nhds (hsub hz)
-      have hd := ((hw.contDiffAt hz').sub (hu.contDiffAt hz')).differentiableAt (by simp)
-      have hdw := (hw.contDiffAt hz').differentiableAt (by simp)
-      have hdu := (hu.contDiffAt hz').differentiableAt (by simp)
-      obtain ⟨h₀, h₁⟩ := hclose z hz
-      constructor
-      · rw [norm_smul]
-        nlinarith [norm_nonneg (w z - u z)]
-      · have hfd : fderiv ℝ (fun z ↦ χ z • (w z - u z)) z =
-            χ z • (fderiv ℝ w z - fderiv ℝ u z) + (fderiv ℝ χ z).smulRight (w z - u z) := by
-          rw [fderiv_fun_smul (hχ.differentiable (by simp) z) hd, fderiv_fun_sub hdw hdu]
-        rw [hfd]
-        refine (norm_add_le _ _).trans_lt ?_
-        rw [norm_smul, ContinuousLinearMap.norm_smulRight_apply]
-        nlinarith [norm_nonneg (w z - u z), norm_nonneg (fderiv ℝ w z - fderiv ℝ u z), hC z,
-          norm_nonneg (fderiv ℝ χ z), mul_le_mul (hC z) h₀.le (norm_nonneg _) hC0,
-          mul_le_mul hχ1 h₁.le (norm_nonneg _) zero_le_one]
-    · have h0 : (fun z ↦ χ z • (w z - u z)) =ᶠ[𝓝 z] fun _ ↦ 0 := by
-        filter_upwards [isClosed_closedBall.isOpen_compl.mem_nhds hz] with y hy
-        rw [χ.zero_of_le_dist (not_le.1 hy).le, zero_smul]
-      rw [h0.fderiv_eq, h0.self_of_nhds, fderiv_const_apply, norm_zero, norm_zero]
-      exact ⟨by positivity, by positivity⟩
+  have h1n : ((1 : ℕ) : WithTop ℕ∞) ≤ n := by
+    exact_mod_cast Order.one_le_iff_pos.2 (pos_iff_ne_zero.2 hn)
+  have hχ : tsupport χ ⊆ ball a r := χ.tsupport_eq ▸ closedBall_subset_ball htr
+  obtain ⟨C, hC0, hC⟩ := exists_norm_iteratedFDeriv_smul_comp_le (G := F) (n := 1) χ.contDiff
+    χ.hasCompactSupport isOpen_ball contDiffOn_id isOpen_ball (Set.mapsTo_id _) hχ
+  refine ⟨C + 1, by positivity, fun w hw ε hε hclose ↦ ⟨fun z ↦ χ z • (w z - u z),
+    (hw.sub hu).contDiff_smul_of_tsupport_subset isOpen_ball χ.contDiff.contDiffOn hχ,
+    (tsupport_smul_subset_left χ _).trans χ.tsupport_eq.subset, fun z hz ↦ ?_, fun z ↦ ?_⟩⟩
+  · simp only [χ.one_of_mem_closedBall hz, one_smul]
+  have hlt : C * max ε 0 < (C + 1) * ε := by
+    rw [max_eq_left hε.le]
+    linarith
+  have key := hC (fun z ↦ w z - u z) ((hw.sub hu).of_le h1n) ε fun k hk x hx ↦ ?_
+  · exact ⟨by simpa using (key 0 zero_le_one z).trans_lt hlt,
+      by simpa only [norm_iteratedFDeriv_one, id] using (key 1 le_rfl z).trans_lt hlt⟩
+  · rw [Set.image_id] at hx
+    have hx' := isOpen_ball.mem_nhds (hχ hx)
+    have hxt := hclose x (χ.tsupport_eq ▸ hx)
+    interval_cases k
+    · simpa using hxt.1.le
+    · rw [norm_iteratedFDeriv_one, fderiv_fun_sub
+        ((hw.contDiffAt hx').differentiableAt (by exact_mod_cast hn))
+        ((hu.contDiffAt hx').differentiableAt (by exact_mod_cast hn))]
+      exact hxt.2.le
 
 end TauCeti
