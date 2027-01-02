@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.Coinvariants.Restriction
 public import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.Galois.Trace
-import TauCeti.RepresentationTheory.Coinvariants
+import TauCeti.RepresentationTheory.Coinvariants.Galois
 import TauCeti.RepresentationTheory.Dual
 import TauCeti.RingTheory.Norm.Equiv
 

@@ -288,6 +288,36 @@ section Map
 variable (h' : IsZExtension f') (h'' : IsZExtension f'') {p : G' ⟶ G} {q : Gt' ⟶ Gt}
   {p' : G'' ⟶ G'} {q' : Gt'' ⟶ Gt'}
 
+variable {M} in
+/-- The map `X_*(Gt^ab) → X_*(Gt'^ab)` induced by a morphism of z-extensions restricts to a map
+`X_*(Z) → X_*(Z')`, which is induced by a homomorphism `Z → Z'`. -/
+theorem exists_comp_kernelCocharacterMap_eq (w : f' ≫ q = p ≫ f) :
+    ∃ r : h'.kernelTorus.obj.obj ⟶ h.kernelTorus.obj.obj,
+      (cocharacterIntertwiningMap M
+        (h.liftCoverAbelianization (h'.coverAbelianizationι ≫ q.hom)).hom).comp
+          (h.kernelCocharacterMap M) =
+        (h'.kernelCocharacterMap M).comp (cocharacterIntertwiningMap M r.hom) := by
+  obtain ⟨r, hr, -⟩ := h'.isShortExact.existsUnique_comp_eq (φ := q.hom ≫ h.kernelι) <| by
+    have hw : f'.hom ≫ q.hom = p.hom ≫ f.hom := congrArg (·.hom) w
+    rw [reassoc_of% hw, h.isShortExact.comp_eq_unit_comp_counit]
+    exact _root_.CommHopfAlgCat.hom_ext (BialgHom.unitBialgHom_comp_counitBialgHom_comp _)
+  have hz : h.liftCoverAbelianization (h'.coverAbelianizationι ≫ q.hom) ≫
+      h.coverAbelianizationι ≫ h.kernelι = (h'.coverAbelianizationι ≫ h'.kernelι) ≫ r := by
+    simp [hr]
+  refine ⟨r, ?_⟩
+  simp only [kernelCocharacterMap_def, ← BialgHom.cocharacterIntertwiningMap_comp,
+    ← _root_.CommHopfAlgCat.hom_comp, hz]
+
+/-- The map `X_*(Gt^ab) → π₁(G')` induced by a morphism of z-extensions vanishes on `X_*(Z)`. -/
+private theorem range_kernelCocharacterMap_le_ker_mkQ_comp (w : f' ≫ q = p ≫ f) :
+    (h.kernelCocharacterMap M).range.toSubmodule ≤
+      LinearMap.ker ((h'.kernelCocharacterMap M).range.mkQ.comp (cocharacterIntertwiningMap M
+        (h.liftCoverAbelianization (h'.coverAbelianizationι ≫ q.hom)).hom)).toLinearMap := by
+  obtain ⟨r, hr⟩ := h.exists_comp_kernelCocharacterMap_eq (M := M) h' w
+  intro x hx
+  obtain ⟨l, rfl⟩ := (IntertwiningMap.mem_range' _ _ _ _).1 hx
+  exact (h'.exact_kernelCocharacterMap_mkQ M _).2 ⟨_, (DFunLike.congr_fun hr l).symm⟩
+
 /-- **Functoriality of the fundamental group.** A morphism of z-extensions, that is, homomorphisms
 `Gt → Gt'` and `G → G'` which commute with the projections, induces a map `π₁(G) → π₁(G')`. It sends
 the class of an element of `X_*(Gt^ab)` to the class of its image in `X_*(Gt'^ab)`. -/
@@ -296,23 +326,8 @@ noncomputable def fundamentalGroupMap (w : f' ≫ q = p ≫ f) :
   (h.kernelCocharacterMap M).range.liftQ
     ((h'.kernelCocharacterMap M).range.mkQ.comp
       (cocharacterIntertwiningMap M
-        (h.liftCoverAbelianization (h'.coverAbelianizationι ≫ q.hom)).hom)) <| by
-    obtain ⟨r, hr, -⟩ := h'.isShortExact.existsUnique_comp_eq (φ := q.hom ≫ h.kernelι) <| by
-      have hw : f'.hom ≫ q.hom = p.hom ≫ f.hom := congrArg (·.hom) w
-      rw [reassoc_of% hw, h.isShortExact.comp_eq_unit_comp_counit]
-      exact _root_.CommHopfAlgCat.hom_ext (BialgHom.unitBialgHom_comp_counitBialgHom_comp _)
-    have hz : h.liftCoverAbelianization (h'.coverAbelianizationι ≫ q.hom) ≫
-        h.coverAbelianizationι ≫ h.kernelι = (h'.coverAbelianizationι ≫ h'.kernelι) ≫ r := by
-      simp [hr]
-    have hr' : (cocharacterIntertwiningMap M
-        (h.liftCoverAbelianization (h'.coverAbelianizationι ≫ q.hom)).hom).comp
-        (h.kernelCocharacterMap M) =
-          (h'.kernelCocharacterMap M).comp (cocharacterIntertwiningMap M r.hom) := by
-      simp only [kernelCocharacterMap_def, ← BialgHom.cocharacterIntertwiningMap_comp,
-        ← _root_.CommHopfAlgCat.hom_comp, hz]
-    intro x hx
-    obtain ⟨l, rfl⟩ := (IntertwiningMap.mem_range' _ _ _ _).1 hx
-    exact (h'.exact_kernelCocharacterMap_mkQ M _).2 ⟨_, (DFunLike.congr_fun hr' l).symm⟩
+        (h.liftCoverAbelianization (h'.coverAbelianizationι ≫ q.hom)).hom))
+    (h.range_kernelCocharacterMap_le_ker_mkQ_comp M h' w)
 
 /-- The induced map sends the class of `l` in `X_*(Gt^ab)` to the class of the image of `l` in
 `X_*(Gt'^ab)`. -/
@@ -351,6 +366,22 @@ section Torus
 
 variable {S : CommHopfAlgCat.{u} k} [Coalgebra.IsCocomm k S]
 
+/-- The map `X_*(Gt^ab) → Hom(X, ℤ)` induced by the factorization through `Gt^ab` of a composite
+`Gt → G → S` vanishes on `X_*(Z)`, because the composite is trivial on `Z`. -/
+private theorem range_kernelCocharacterMap_le_ker_cocharacterIntertwiningMap (s : S ⟶ G.obj) :
+    (h.kernelCocharacterMap M).range.toSubmodule ≤ LinearMap.ker
+      (cocharacterIntertwiningMap M (h.liftCoverAbelianization (s ≫ f.hom)).hom).toLinearMap := by
+  have hz : (h.liftCoverAbelianization (s ≫ f.hom) ≫ h.coverAbelianizationι ≫ h.kernelι).hom =
+      (Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k S) := by
+    simp [h.isShortExact.comp_eq_unit_comp_counit]
+  have hs : (cocharacterIntertwiningMap M (h.liftCoverAbelianization (s ≫ f.hom)).hom).comp
+      (h.kernelCocharacterMap M) = 0 := by
+    rw [kernelCocharacterMap_def, ← BialgHom.cocharacterIntertwiningMap_comp,
+      ← _root_.CommHopfAlgCat.hom_comp, hz, BialgHom.cocharacterIntertwiningMap_unit_comp_counit]
+  intro x hx
+  obtain ⟨l, rfl⟩ := (IntertwiningMap.mem_range' _ _ _ _).1 hx
+  exact DFunLike.congr_fun hs l
+
 /-- The map `π₁(G) → Hom(X, ℤ)` induced by a homomorphism from `G` to a commutative group `S`, where
 `X` is the group of characters of `S` over `M`. If `S` splits over `M`, for instance if `S` is a
 torus split by `M`, the target is the group `X_*(S)` of cocharacters of `S` over `M`. The composite
@@ -358,17 +389,8 @@ torus split by `M`, the target is the group `X_*(S)` of cocharacters of `S` over
 noncomputable def fundamentalGroupToCocharacter (s : S ⟶ G.obj) :
     (h.fundamentalGroupRepresentation M).IntertwiningMap (cocharacterRepresentation k M S) :=
   (h.kernelCocharacterMap M).range.liftQ
-    (cocharacterIntertwiningMap M (h.liftCoverAbelianization (s ≫ f.hom)).hom) <| by
-    have hs : (cocharacterIntertwiningMap M (h.liftCoverAbelianization (s ≫ f.hom)).hom).comp
-        (h.kernelCocharacterMap M) = 0 := by
-      have hz : (h.liftCoverAbelianization (s ≫ f.hom) ≫ h.coverAbelianizationι ≫ h.kernelι).hom =
-          (Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k S) := by
-        simp [h.isShortExact.comp_eq_unit_comp_counit]
-      rw [kernelCocharacterMap_def, ← BialgHom.cocharacterIntertwiningMap_comp,
-        ← _root_.CommHopfAlgCat.hom_comp, hz, BialgHom.cocharacterIntertwiningMap_unit_comp_counit]
-    intro x hx
-    obtain ⟨l, rfl⟩ := (IntertwiningMap.mem_range' _ _ _ _).1 hx
-    exact DFunLike.congr_fun hs l
+    (cocharacterIntertwiningMap M (h.liftCoverAbelianization (s ≫ f.hom)).hom)
+    (h.range_kernelCocharacterMap_le_ker_cocharacterIntertwiningMap M s)
 
 /-- The map `π₁(G) → Hom(X, ℤ)`, for the characters `X` of `S` over `M`, sends the class of an
 element of the integral dual of the characters of `Gt^ab` to its image under `Gt^ab → S`. -/

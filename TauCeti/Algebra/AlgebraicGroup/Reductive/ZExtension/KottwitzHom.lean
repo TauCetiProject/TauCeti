@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Fin
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.KottwitzHom
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.ZExtension.FundamentalGroup
 import TauCeti.FieldTheory.Galois.Compositum
+import TauCeti.RepresentationTheory.Coinvariants.Galois
 import TauCeti.RingTheory.Norm.Equiv
 
 /-!
@@ -84,6 +85,12 @@ variable {k M L : Type u} {K : Type*} [Field k] [Field K] [Field M] [Field L] [A
   (hN : ∀ F : IntermediateField K L, Surjective (Algebra.norm F : L → F))
   (o : Kˣ →* Multiplicative ℤ)
 
+/-- The map on points induced by a composite, as the composite of the maps on points. -/
+private theorem mapDomain_hom_comp {A B C : CommHopfAlgCat.{u} k} (φ : A ⟶ B) (ψ : B ⟶ C)
+    (g : WithConv (C →ₐ[k] K)) : BialgHom.mapDomain (φ ≫ ψ).hom g =
+      BialgHom.mapDomain φ.hom (BialgHom.mapDomain ψ.hom g) := by
+  rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+
 /-- The homomorphism `Gt(K) → π₁(G)_{Gal(L/K)}` which sends `g` to the class of the value of the
 Kottwitz homomorphism of `Gt^ab` at the image of `g`. It descends to `kottwitzHom`. -/
 private noncomputable def coverKottwitzHom :
@@ -109,11 +116,9 @@ private theorem ker_mapDomain_le_ker_coverKottwitzHom :
   -- `g` is the image of a point `z` of the kernel `Z`.
   obtain ⟨z, rfl⟩ : ∃ z, BialgHom.mapDomain h.kernelι.hom z = g :=
     (h.isShortExact.ker_mapPointsFunctor_app_eq_range (.of k K)).le hg
-  have hz : BialgHom.mapDomain h.coverAbelianizationι.hom (BialgHom.mapDomain h.kernelι.hom z) =
-      BialgHom.mapDomain (h.coverAbelianizationι ≫ h.kernelι).hom z := by
-    rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply]
   have hker := h.splitsOver_kernelTorus hab
-  rw [MonoidHom.mem_ker, coverKottwitzHom_apply, hz, kottwitzHom_mapDomain hab hN o hker,
+  rw [MonoidHom.mem_ker, coverKottwitzHom_apply, ← mapDomain_hom_comp,
+    kottwitzHom_mapDomain hab hN o hker,
     toAdd_ofAdd]
   obtain ⟨c, hc⟩ := Coinvariants.mk_surjective _ (MultiplicativeType.kottwitzHom hker hN o z).toAdd
   rw [← hc, ← kernelCocharacterMap_def]
@@ -210,12 +215,11 @@ theorem kottwitzHom_mapDomain (h' : IsZExtension f')
   have hw : f'.hom ≫ q.hom = p.hom ≫ f.hom := congrArg (·.hom) w
   have hg : BialgHom.mapDomain p.hom.hom (BialgHom.mapDomain f.hom.hom g) =
       BialgHom.mapDomain f'.hom.hom (BialgHom.mapDomain q.hom.hom g) := by
-    simp only [← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, ← _root_.CommHopfAlgCat.hom_comp,
-      hw]
+    rw [← mapDomain_hom_comp, ← hw, mapDomain_hom_comp]
   have hg' : BialgHom.mapDomain h'.coverAbelianizationι.hom (BialgHom.mapDomain q.hom.hom g) =
       BialgHom.mapDomain (h.liftCoverAbelianization (h'.coverAbelianizationι ≫ q.hom)).hom
         (BialgHom.mapDomain h.coverAbelianizationι.hom g) := by
-    simp only [← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, ← _root_.CommHopfAlgCat.hom_comp,
+    rw [← mapDomain_hom_comp, ← mapDomain_hom_comp,
       liftCoverAbelianization_comp_coverAbelianizationι]
   rw [hg, h.kottwitzHom_mapDomain_cover_eq_ofAdd_mk hab hN o hl,
     h'.kottwitzHom_mapDomain_cover_eq_ofAdd_mk hab' hN o
@@ -238,7 +242,7 @@ theorem multiplicativeTypeKottwitzHom_mapDomain {S : CommHopfAlgCat.{u} k} [Coal
   have hg : BialgHom.mapDomain s.hom (BialgHom.mapDomain f.hom.hom g) =
       BialgHom.mapDomain (h.liftCoverAbelianization (s ≫ f.hom)).hom
         (BialgHom.mapDomain h.coverAbelianizationι.hom g) := by
-    simp only [← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, ← _root_.CommHopfAlgCat.hom_comp,
+    rw [← mapDomain_hom_comp, ← mapDomain_hom_comp,
       liftCoverAbelianization_comp_coverAbelianizationι]
   rw [hg, MultiplicativeType.kottwitzHom_mapDomain hS hN o hab, hl,
     h.kottwitzHom_mapDomain_cover_eq_ofAdd_mk hab hN o hl]

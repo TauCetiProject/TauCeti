@@ -110,14 +110,6 @@ theorem kottwitzSetInvariant_eq_of_tower {L' : Type u} [Field L'] [Algebra E L']
     h.kottwitzSetInvariant L' hab = h.kottwitzSetInvariant L hab :=
   h.kottwitzInvariant_eq_of_tower hab _ _ _
 
-/-- **Surjectivity of the Kottwitz invariant** if every point of `Gt^ab(Breve E)` lifts to
-`Gt(Breve E)`. -/
-theorem kottwitzSetInvariant_surjective
-    (hs : Surjective (BialgHom.mapDomain (A := Breve E) h.coverAbelianizationι.hom)) :
-    Surjective (h.kottwitzSetInvariant L hab) :=
-  h.kottwitzInvariant_surjective hab _ <|
-    h.kottwitzHom_surjective hab _ (Valuation.normalizedValuation_surjective _) hs
-
 section Torus
 
 variable [FiniteDimensional E M]
