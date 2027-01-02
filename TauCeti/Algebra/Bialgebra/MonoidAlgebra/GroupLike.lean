@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.GroupLike
 public import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike.Coefficient
 
 /-!
@@ -41,6 +42,8 @@ inverse to `MonoidAlgebra.mapDomainBialgHom` on the corresponding hom-sets.
   bialgebra morphism between monoid algebras over a connected base.
 * `TauCeti.MonoidAlgebra.mapDomainBialgHom_surjective`: every bialgebra morphism between monoid
   algebras over a connected base is induced by a monoid homomorphism.
+* `TauCeti.MonoidAlgebra.domCongrBialgEquiv_surjective`: every bialgebra equivalence between monoid
+  algebras over a connected base is induced by an equivalence of monoids.
 * `TauCeti.MonoidAlgebra.toConv_mapDomainBialgHom_mul` and
   `TauCeti.MonoidAlgebra.toConv_mapDomainBialgHom_pow`: products and powers of homomorphisms into a
   commutative monoid induce convolution products and powers.
@@ -323,6 +326,23 @@ theorem mapDomainBialgHom_surjective [CommRing R]
       (G →* H) → (MonoidAlgebra R G →ₐc[R] MonoidAlgebra R H)) := by
   intro F
   exact ⟨mapDomainBialgHomPreimage R F, mapDomainBialgHom_mapDomainBialgHomPreimage R F⟩
+
+/-- Every bialgebra equivalence between monoid algebras over a base with connected prime
+spectrum is induced by an equivalence of monoids. -/
+theorem domCongrBialgEquiv_surjective [CommRing R]
+    [ConnectedSpace (PrimeSpectrum R)] {G : Type v} {H : Type w}
+    [Monoid G] [Monoid H] :
+    Function.Surjective (domCongrBialgEquiv R R :
+      (G ≃* H) → (MonoidAlgebra R G ≃ₐc[R] MonoidAlgebra R H)) := by
+  intro e
+  let u : G ≃* H := (mapDomainBialgHomPreimage R e.toBialgHom).toMulEquiv
+    (mapDomainBialgHomPreimage R e.symm.toBialgHom)
+    (by rw [← mapDomainBialgHomPreimage_comp]; simp)
+    (by rw [← mapDomainBialgHomPreimage_comp]; simp)
+  have hu : (domCongrBialgEquiv R R u).toBialgHom = e.toBialgHom := by
+    ext
+    simp [u]
+  exact ⟨u, BialgEquiv.ext fun x ↦ DFunLike.congr_fun hu x⟩
 
 /-! ### Convolution of the induced morphisms -/
 

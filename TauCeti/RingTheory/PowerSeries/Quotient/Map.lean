@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.RingTheory.Localization.Away.Quotient
 
+import Mathlib.Algebra.Ring.Pi
 import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.Ideal.Span.Comap
 import TauCeti.RingTheory.PowerSeries.Basic
@@ -36,6 +37,8 @@ cannot be dropped: for `ℤ ⧸ p ^ 2 → ℤ ⧸ p` and `f = X + p` the two quo
 * `PowerSeries.exists_eq_map_add_map_mul`: every power series over `O'` is congruent modulo `φ f`
   to one with coefficients in the image of `O`.
 * `PowerSeries.dvd_of_map_dvd_map`: if `φ f` divides `φ g`, then `f` divides `g`.
+* `PowerSeries.dvd_of_forall_map_dvd_map`: the same for a family of homomorphisms `φ i`, which
+  together detect divisibility by `ϖ`.
 * `PowerSeries.quotientSpanSingletonMapEquiv`: the isomorphism `O⟦X⟧ ⧸ (f) ≃+* O'⟦X⟧ ⧸ (φ f)`.
 * `PowerSeries.awayQuotientSpanSingletonMapEquiv`: the isomorphism `S ⧸ (f) ≃+* S' ⧸ (φ f)`, for
   `S` and `S'` obtained from `O⟦X⟧` and `O'⟦X⟧` by inverting `X`.
@@ -92,6 +95,24 @@ theorem dvd_of_map_dvd_map (hf : constantCoeff f = ϖ) (hreg : φ ϖ ∈ nonZero
     linear_combination hq + map φ f * hq' - h
   choose c next hnext using step
   exact dvd_of_forall_eq_mul_add_mul (by simp) hnext ⟨g, h⟩
+
+/-- **Descent of divisibility along a family.** Let `f` have constant coefficient `ϖ`, and let
+`φ i : O →+* B i` send `ϖ` to non-zero-divisors and detect divisibility by `ϖ` together. If
+`φ i f` divides `φ i g` in `(B i)⟦X⟧` for every `i`, then `f` divides `g` in `O⟦X⟧`. This is
+`PowerSeries.dvd_of_map_dvd_map` for the product homomorphism `O →+* ∏ i, B i`. -/
+theorem dvd_of_forall_map_dvd_map {ι : Type*} {B : ι → Type*} [∀ i, CommRing (B i)]
+    {φ : ∀ i, O →+* B i} (hf : constantCoeff f = ϖ) (hreg : ∀ i, φ i ϖ ∈ nonZeroDivisors (B i))
+    (hinj : ∀ a, (∀ i, φ i ϖ ∣ φ i a) → ϖ ∣ a) {g : O⟦X⟧}
+    (h : ∀ i, map (φ i) f ∣ map (φ i) g) : f ∣ g := by
+  choose u hu using h
+  refine dvd_of_map_dvd_map (φ := RingHom.pi φ) hf
+    (mem_nonZeroDivisors_iff_right.2 fun x hx ↦ funext fun i ↦
+      mem_nonZeroDivisors_iff_right.1 (hreg i) (x i) (congrFun hx i))
+    (fun a ha ↦ hinj a fun i ↦ by simpa using _root_.map_dvd (Pi.evalRingHom B i) ha)
+    ⟨mk fun n i ↦ coeff n (u i), ext fun n ↦ funext fun i ↦ ?_⟩
+  simp only [coeff_map, RingHom.pi_apply, coeff_mul, Finset.sum_apply, Pi.mul_apply, coeff_mk]
+  rw [← coeff_map, hu i, coeff_mul]
+  simp only [coeff_map]
 
 variable (φ f) in
 /-- Applying `φ` to the coefficients, as a homomorphism `O⟦X⟧ ⧸ (f) →+* O'⟦X⟧ ⧸ (φ f)`. -/

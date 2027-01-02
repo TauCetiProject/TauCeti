@@ -46,9 +46,8 @@ variable {Λ : Submodule ℤ ℂ} (b : Basis (Fin 2) ℤ Λ)
 /-- The second period of a discrete rank-two lattice basis divided by its first is nonreal. -/
 theorem complexPeriodRatio_im_ne_zero [DiscreteTopology Λ] :
     ((b 1 : ℂ) / (b 0 : ℂ)).im ≠ 0 := by
-  let : IsZLattice ℝ Λ := ⟨Submodule.eq_top_of_finrank_eq (by
-    rw [← Set.finrank, setFinrank_real_eq_finrank_int Λ, Module.finrank_eq_card_basis b,
-      Fintype.card_fin, Complex.finrank_real_complex])⟩
+  have : IsZLattice ℝ Λ := .of_finrank_eq <| by
+    rw [Module.finrank_eq_card_basis b, Fintype.card_fin, Complex.finrank_real_complex]
   let r := b.ofZLatticeBasis ℝ Λ
   have hr : ![r 0, r 1] = ⇑r := FinVec.etaExpand_eq r
   let L : PeriodPair := ⟨r 0, r 1, by

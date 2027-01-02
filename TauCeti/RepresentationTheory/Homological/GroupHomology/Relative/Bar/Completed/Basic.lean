@@ -30,7 +30,11 @@ quotient maps of pairs and of coefficients. The case of interest is that of a pr
 `Γ`, the ideal `(p)` of `ℤ_p` and a finitely generated `ℤ_p`-module `M`, where every level is
 finite. Relative homology is used through its left-coefficient bar presentation
 `TauCeti.RelativeBarH1`, which is identified with the homology of relative chains in
-`TauCeti.RepresentationTheory.Homological.GroupHomology.Relative.Bar.Complex`.
+`TauCeti.RepresentationTheory.Homological.GroupHomology.Relative.Bar.Complex`. If `Γ` is compact
+with separately continuous multiplication, for example profinite, and every `M ⧸ Iⁿ M` is finite,
+the inverse limit is itself the first homology of a complex, the inverse limit of the relative
+chains of the pairs `(Γ ⧸ U, HU ⧸ U)`
+(`TauCeti.RepresentationTheory.Homological.GroupHomology.Relative.Bar.Completed.Chains`).
 
 An element of `TauCeti.CompletedRelativeBarH1 I H M` is determined by its projections `proj U n` to
 the levels. The homology `H₁(Γ, H; M)` of the abstract groups maps to it, by `of`, and `of` maps
@@ -50,7 +54,10 @@ bijective.
 * `TauCeti.CompletedRelativeBarH1 I H M`: the completed relative homology.
 * `TauCeti.CompletedRelativeBarH1.proj`: the projection to a level.
 * `TauCeti.CompletedRelativeBarH1.mk`: an element from a compatible family.
+* `TauCeti.CompletedRelativeBarH1.lift`: a linear map from a compatible family of linear maps.
 * `TauCeti.CompletedRelativeBarH1.of`: the map from `H₁(Γ, H; M)`.
+* `TauCeti.CompletedRelativeBarH1.isLimitCone`: it is the limit of the levels in the category of
+  modules.
 * `TauCeti.CompletedRelativeBarH1.map`: the map induced by a continuous map of pairs and a map of
   coefficients.
 
@@ -67,6 +74,8 @@ bijective.
 * `TauCeti.CompletedRelativeBarH1.topology_eq_adicModuleTopology`: the topology of a finitely
   generated completed homology is `I`-adic.
 * `TauCeti.CompletedRelativeBarH1.of_bijective`: the discrete case.
+* `TauCeti.CompletedRelativeBarH1.map_bijective_iff_forall_mem_ker`: a surjection of pairs induces a
+  bijection exactly when the classes of its kernel vanish.
 
 ## References
 
@@ -156,19 +165,38 @@ lemma proj_eq_proj_of_le {U V : OpenNormalSubgroup Γ} (hUV : U ≤ V) {m n : �
     proj I H M V m x = proj I H M V m y := by
   rw [← transitionMap_proj hUV hmn, h, transitionMap_proj hUV hmn]
 
-variable (I H M) in
-/-- The map from the relative homology `H₁(Γ, H; M)` of the abstract groups to the completed
-relative homology. -/
-def of : RelativeBarH1 H M →ₗ[R] CompletedRelativeBarH1 I H M where
-  toFun x := mk I H M (fun U n ↦ toLevel (I ^ n) U.toSubgroup H M x)
-    fun _ _ hUV _ _ hmn ↦ transitionMap_toLevel (Ideal.pow_le_pow_right hmn) hUV x
+section Lift
+
+variable {T : Type*} [AddCommMonoid T] [Module R T]
+  (a : ∀ (U : OpenNormalSubgroup Γ) (n : ℕ), T →ₗ[R] Level (I ^ n) U.toSubgroup H M)
+  (ha : ∀ ⦃U V : OpenNormalSubgroup Γ⦄ (hUV : U ≤ V) ⦃m n : ℕ⦄ (hmn : m ≤ n) (x : T),
+    transitionMap (Ideal.pow_le_pow_right hmn) hUV (a U n x) = a V m x)
+
+/-- **The universal property of the inverse limit**: linear maps to the levels which are compatible
+with the transition maps define a linear map to the completed relative homology. -/
+def lift : T →ₗ[R] CompletedRelativeBarH1 I H M where
+  toFun x := mk I H M (fun U n ↦ a U n x) fun _ _ hUV _ _ hmn ↦ ha hUV hmn x
   map_add' x y := ext fun U n ↦ by simp
   map_smul' r x := ext fun U n ↦ by simp
 
 @[simp]
+lemma proj_lift (U : OpenNormalSubgroup Γ) (n : ℕ) (x : T) :
+    proj I H M U n (lift a ha x) = a U n x :=
+  proj_mk ..
+
+end Lift
+
+variable (I H M) in
+/-- The map from the relative homology `H₁(Γ, H; M)` of the abstract groups to the completed
+relative homology. -/
+def of : RelativeBarH1 H M →ₗ[R] CompletedRelativeBarH1 I H M :=
+  lift (fun U n ↦ toLevel (I ^ n) U.toSubgroup H M)
+    fun _ _ hUV _ _ hmn ↦ transitionMap_toLevel (Ideal.pow_le_pow_right hmn) hUV
+
+@[simp]
 lemma proj_of (U : OpenNormalSubgroup Γ) (n : ℕ) (x : RelativeBarH1 H M) :
     proj I H M U n (of I H M x) = toLevel (I ^ n) U.toSubgroup H M x :=
-  proj_mk ..
+  proj_lift ..
 
 /-- Every element of the completed homology agrees at a given level with an element of
 `H₁(Γ, H; M)`. -/
@@ -181,6 +209,67 @@ lemma proj_surjective (U : OpenNormalSubgroup Γ) (n : ℕ) :
     Function.Surjective (proj I H M U n) := fun x ↦ by
   obtain ⟨y, rfl⟩ := toLevel_surjective (I ^ n) U.toSubgroup x
   exact ⟨of I H M y, proj_of U n y⟩
+
+/-! ### The limit cone -/
+
+section LimitCone
+
+open Limits
+
+variable (I H M)
+
+/-- The inverse system of the levels `H₁(Γ ⧸ U, HU ⧸ U; (M ⧸ Iⁿ M)_U)`, for `U` and `n`. -/
+@[expose, simps]
+def levelFunctor : OpenNormalSubgroup Γ × ℕᵒᵈ ⥤ ModuleCat.{max v w} R where
+  obj p := ModuleCat.of R (Level (I ^ p.2.ofDual) p.1.toSubgroup H M)
+  map f := ModuleCat.ofHom (transitionMap (Ideal.pow_le_pow_right f.2.le) f.1.le)
+  map_id _ := ModuleCat.hom_ext transitionMap_refl
+  map_comp _ _ := ModuleCat.hom_ext <| LinearMap.ext fun x ↦
+    (transitionMap_transitionMap _ _ _ _ x).symm
+
+/-- The completed relative homology, with its projections, as a cone over the levels. -/
+@[expose, simps]
+def cone : Cone (levelFunctor I H M) where
+  pt := ModuleCat.of R (CompletedRelativeBarH1 I H M)
+  π :=
+    { app := fun p ↦ ModuleCat.ofHom (proj I H M p.1 p.2.ofDual)
+      naturality := fun _ _ f ↦ ModuleCat.hom_ext <| LinearMap.ext fun x ↦
+        (transitionMap_proj f.1.le f.2.le x).symm }
+
+variable {I H M} in
+/-- The legs of a cone over the levels, as linear maps to the levels. -/
+private def coneLeg (s : Cone (levelFunctor I H M)) (U : OpenNormalSubgroup Γ) (n : ℕ) :
+    s.pt →ₗ[R] Level (I ^ n) U.toSubgroup H M :=
+  (s.π.app (U, OrderDual.toDual n)).hom
+
+variable {I H M} in
+private lemma transitionMap_coneLeg (s : Cone (levelFunctor I H M)) ⦃U V : OpenNormalSubgroup Γ⦄
+    (hUV : U ≤ V) ⦃m n : ℕ⦄ (hmn : m ≤ n) (x : s.pt) :
+    transitionMap (Ideal.pow_le_pow_right hmn) hUV (coneLeg s U n x) = coneLeg s V m x :=
+  let f : ((U, OrderDual.toDual n) : OpenNormalSubgroup Γ × ℕᵒᵈ) ⟶ (V, OrderDual.toDual m) :=
+    (homOfLE hUV, homOfLE hmn)
+  ConcreteCategory.congr_hom (s.w f) x
+
+/-- The completed relative homology is the limit of the levels in the category of modules. -/
+def isLimitCone : IsLimit (cone I H M) where
+  lift s := ModuleCat.ofHom (CompletedRelativeBarH1.lift (coneLeg s) (transitionMap_coneLeg s))
+  fac s p := ModuleCat.hom_ext <| LinearMap.ext fun x ↦
+    proj_lift (coneLeg s) (transitionMap_coneLeg s) p.1 p.2.ofDual x
+  uniq s _ hf := ModuleCat.hom_ext <| LinearMap.ext fun x ↦ ext fun U n ↦
+    (ConcreteCategory.congr_hom (hf (U, OrderDual.toDual n)) x).trans
+      (proj_lift (coneLeg s) (transitionMap_coneLeg s) U n x).symm
+
+variable {I H M} in
+/-- Morphisms of modules to the completed relative homology are determined by their projections to
+the levels. -/
+@[ext]
+lemma moduleCat_hom_ext {T : ModuleCat.{max v w} R}
+    {φ ψ : T ⟶ ModuleCat.of R (CompletedRelativeBarH1 I H M)}
+    (h : ∀ U n, φ ≫ ModuleCat.ofHom (proj I H M U n) = ψ ≫ ModuleCat.ofHom (proj I H M U n)) :
+    φ = ψ :=
+  (isLimitCone I H M).hom_ext fun p ↦ h p.1 p.2.ofDual
+
+end LimitCone
 
 /-! ### The inverse limit topology -/
 
@@ -458,17 +547,14 @@ sends `[g] ⊗ m` to `[f g] ⊗ u m`. Its projection to the level at `U` factors
 the open normal subgroup `f⁻¹(U)`. -/
 def map (f : Γ →* Γ') (hf : Continuous f) (hH : H ≤ H'.comap f) (u : M ⟶ Rep.res f M') :
     CompletedRelativeBarH1 I H M →L[R] CompletedRelativeBarH1 I H' M' where
-  toFun x := mk I H' M'
-    (fun U n ↦ mapLevel le_rfl f hH (U.toSubgroup_comap f hf).le u
-      (proj I H M (U.comap f hf) n x))
-    fun U V hUV m n hmn ↦
+  toLinearMap := lift
+    (fun U n ↦ mapLevel le_rfl f hH (U.toSubgroup_comap f hf).le u ∘ₗ proj I H M (U.comap f hf) n)
+    fun U V hUV m n hmn x ↦
       have h := OpenNormalSubgroup.comap_mono f hf hUV
       (transitionMap_mapLevel (Ideal.pow_le_pow_right hmn) h _ hUV _ _ f hH _ _ u _).trans
         (congrArg _ (transitionMap_proj h hmn x))
-  map_add' x y := ext fun U n ↦ by simp
-  map_smul' r x := ext fun U n ↦ by simp
   cont := continuous_iff.2 fun U n ↦ by
-    simpa only [proj_mk, Function.comp_def] using (isLocallyConstant_proj (U.comap f hf) n).comp _
+    simpa [Function.comp_def] using (isLocallyConstant_proj (U.comap f hf) n).comp _
 
 @[simp]
 lemma proj_map (f : Γ →* Γ') (hf : Continuous f) (hH : H ≤ H'.comap f) (u : M ⟶ Rep.res f M')
@@ -476,7 +562,7 @@ lemma proj_map (f : Γ →* Γ') (hf : Continuous f) (hH : H ≤ H'.comap f) (u 
     proj I H' M' U n (map I f hf hH u x) =
       mapLevel le_rfl f hH (U.toSubgroup_comap f hf).le u
         (proj I H M (U.comap f hf) n x) :=
-  proj_mk ..
+  proj_lift ..
 
 @[simp]
 lemma map_of (f : Γ →* Γ') (hf : Continuous f) (hH : H ≤ H'.comap f) (u : M ⟶ Rep.res f M')
@@ -495,6 +581,55 @@ lemma map_comp_map (f : Γ →* Γ') (hf : Continuous f) (hH : H ≤ H'.comap f)
         (by rw [← Subgroup.comap_comap]; exact hH.trans (Subgroup.comap_mono hH'))
         (u ≫ (Rep.resFunctor f).map u') :=
   continuousLinearMap_ext fun g m ↦ by simp
+
+/-- The projection of `map I f hf hH u x` to the level at `V` can be computed at the level of any
+open normal subgroup `U` with `f(U) ≤ V`. -/
+lemma proj_map_of_le (f : Γ →* Γ') (hf : Continuous f) (hH : H ≤ H'.comap f) (u : M ⟶ Rep.res f M')
+    {U : OpenNormalSubgroup Γ} {V : OpenNormalSubgroup Γ'}
+    (hUV : U.toSubgroup ≤ V.toSubgroup.comap f) (n : ℕ)
+    (x : CompletedRelativeBarH1 I H M) :
+    proj I H' M' V n (map I f hf hH u x) = mapLevel le_rfl f hH hUV u (proj I H M U n x) := by
+  rw [proj_map, ← transitionMap_proj (U := U) (V := V.comap f hf) hUV le_rfl x]
+  exact mapLevel_transitionMap ..
+
+/-- **Bijectivity for surjections of pairs.** Let `f : Γ →* Γ'` be a continuous open surjection and
+`u : M ⟶ Res_f M'` bijective. The induced map from the completed relative homology of `(Γ, H; M)` to
+that of `(Γ', f(H); M')` is bijective exactly when the classes `[g] ⊗ m` with `g ∈ ker f` vanish in
+the former. For the relative homology of the abstract groups this is
+`TauCeti.RelativeBarH1.map_bijective_iff_forall_mem_ker`. -/
+theorem map_bijective_iff_forall_mem_ker {f : Γ →* Γ'} (hf : Continuous f) (hopen : IsOpenMap f)
+    (hH : H.map f = H') {u : M ⟶ Rep.res f M'} (hsurj : Function.Surjective f)
+    (hu : Function.Bijective u.hom) :
+    Function.Bijective (map I f hf (Subgroup.map_le_iff_le_comap.1 hH.le) u) ↔
+      ∀ g ∈ f.ker, of I H M ∘ₗ RelativeBarH1.mk H M g = 0 := by
+  refine ⟨fun h g hg ↦ LinearMap.ext fun m ↦ h.injective ?_, fun h ↦ ?_⟩
+  · simp [MonoidHom.mem_ker.1 hg]
+  -- At every level `U` of `Γ`, the map to the level `f(U)` of `Γ'` is bijective.
+  obtain ⟨V, hV⟩ : ∃ V : OpenNormalSubgroup Γ → OpenNormalSubgroup Γ',
+      ∀ U, U.toSubgroup.map f = (V U).toSubgroup :=
+    ⟨fun U ↦ { toOpenSubgroup := ⟨U.toSubgroup.map f, hopen _ U.isOpen⟩
+               isNormal' := U.isNormal'.map f hsurj }, fun _ ↦ rfl⟩
+  have hUV (U : OpenNormalSubgroup Γ) : U.toSubgroup ≤ (V U).toSubgroup.comap f :=
+    Subgroup.map_le_iff_le_comap.1 (hV U).le
+  have hlevel (U : OpenNormalSubgroup Γ) (n : ℕ) :=
+    (mapLevel_bijective_iff_forall_mem_ker (J := I ^ n) hH (hV U) hsurj hu).2 fun g hg ↦
+      LinearMap.ext fun m ↦ by
+        simpa using congrArg (proj I H M U n) (LinearMap.congr_fun (h g hg) m)
+  refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ext fun U n ↦ (hlevel U n).injective ?_,
+    fun z ↦ ?_⟩
+  · rw [← proj_map_of_le f hf _ u (hUV U), hx]
+    simp
+  · -- The preimages of the components of `z` at the levels `f(U)` form a compatible family.
+    choose a ha using fun U n ↦ (hlevel U n).surjective (proj I H' M' (V U) n z)
+    refine ⟨mk I H M a fun U U' hU m n hmn ↦ (hlevel U' m).injective ?_, ext fun W n ↦ ?_⟩
+    · have hV' : V U ≤ V U' := (hV U).ge.trans ((Subgroup.map_mono hU).trans (hV U').le)
+      rw [ha, ← transitionMap_proj hV' hmn, ← ha]
+      exact (transitionMap_mapLevel ..).symm
+    · -- At `W`, compute through the level `f(f⁻¹(W)) ≤ W`.
+      have hW : V (W.comap f hf) ≤ W := (hV _).ge.trans (Subgroup.map_comap_le f W.toSubgroup)
+      rw [proj_map_of_le f hf _ u (U := W.comap f hf) le_rfl, proj_mk,
+        ← transitionMap_proj hW le_rfl, ← ha]
+      exact (transitionMap_mapLevel_eq_mapLevel ..).symm
 
 end Functoriality
 

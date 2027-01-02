@@ -52,8 +52,9 @@ isomorphism from the quotient of `A{p}` by `Div(A{p})` onto `B{p}`.
 * `TauCeti.AddCommGroup.maxDivisible_prod`, `TauCeti.AddCommGroup.maxDivisible_pi`: compatibility
   with products.
 * `TauCeti.AddCommGroup.map_maxDivisible_le`: functoriality under additive homomorphisms.
-* `TauCeti.AddCommGroup.maxDivisible_eq_bot_of_exponentExists`: a group of bounded exponent, in
-  particular a finite group, is reduced.
+* `TauCeti.AddCommGroup.maxDivisible_eq_bot_of_exponentExists`,
+  `TauCeti.AddCommGroup.maxDivisible_eq_bot_of_residuallyFinite`: a group of bounded exponent, or a
+  residually finite one, in particular a finitely generated group, is reduced.
 * `TauCeti.AddCommGroup.maxDivisible_le_divisibleSubgroup`: `Div(A) ≤ div A = ⋂_{m ≥ 1} m A`.
 * `TauCeti.AddCommGroup.range_nsmul_eq_maxDivisible`,
   `TauCeti.AddCommGroup.maxDivisible_eq_divisibleSubgroup`: the stabilization criterion.
@@ -68,7 +69,8 @@ isomorphism from the quotient of `A{p}` by `Div(A{p})` onto `B{p}`.
 * `AddMonoidHom.isGreatest_ker_of_nsmul`, `AddMonoidHom.nsmul_quotient_range_injective`,
   `AddMonoidHom.primaryComponent_surjective`, `AddMonoidHom.maxDivisible_primaryComponent_eq_ker`:
   the kernel, the cokernel and the `p`-primary component of a homomorphism `h : A →+ B` that is
-  injective modulo `p` and maps `A[p]` onto `B[p]`.
+  injective modulo `p` and maps `A[p]` onto `B[p]`. Such an `h` is injective modulo every power of
+  `p` (`AddMonoidHom.exists_pow_nsmul_eq_and_apply_eq`).
 
 ## References
 
@@ -285,10 +287,13 @@ theorem maxDivisible_eq_bot_of_exponentExists (h : AddMonoid.ExponentExists A) :
   eq_bot_iff.2 <| maxDivisible_le_divisibleSubgroup.trans
     (divisibleSubgroup_eq_bot_of_exponentExists h).le
 
-/-- A finite abelian group has no nonzero divisible subgroup. -/
+/-- A residually finite abelian group has no nonzero divisible subgroup. This applies to every
+finitely generated abelian group, for example `ℤ` and every finite abelian group. -/
 @[simp]
-theorem maxDivisible_eq_bot_of_finite [Finite A] : maxDivisible A = ⊥ :=
-  maxDivisible_eq_bot_of_exponentExists AddMonoid.ExponentExists.of_finite
+theorem maxDivisible_eq_bot_of_residuallyFinite [AddGroup.ResiduallyFinite A] :
+    maxDivisible A = ⊥ :=
+  eq_bot_iff.2 <| maxDivisible_le_divisibleSubgroup.trans
+    divisibleSubgroup_eq_bot_of_residuallyFinite.le
 
 end Exponent
 
@@ -386,6 +391,18 @@ theorem _root_.AddMonoidHom.exists_nsmul_eq_and_apply_eq {a : A} {b : B} (hab : 
   obtain ⟨t, ht, htb⟩ := htor (b - h a') (by rw [smul_sub, hab, map_nsmul, sub_self])
   exact ⟨a' + t, by rw [smul_add, ht, add_zero], by rw [map_add, htb, add_sub_cancel]⟩
 
+/-- Let `h : A →+ B` be injective modulo `p` and map `A[p]` onto `B[p]`. If `p ^ n b = h a`, then a
+single element `a'` satisfies both `p ^ n a' = a` and `h a' = b`. In particular `h` is injective
+modulo `p ^ n`. -/
+theorem _root_.AddMonoidHom.exists_pow_nsmul_eq_and_apply_eq (n : ℕ) {a : A} {b : B}
+    (hab : p ^ n • b = h a) : ∃ a', p ^ n • a' = a ∧ h a' = b := by
+  induction n generalizing b with
+  | zero => exact ⟨a, by simp, by simpa using hab.symm⟩
+  | succ n ih =>
+    obtain ⟨a₁, rfl, h₁⟩ := ih (b := p • b) (by rwa [smul_smul, ← pow_succ])
+    obtain ⟨a', rfl, h'⟩ := h.exists_nsmul_eq_and_apply_eq hdiv htor h₁.symm
+    exact ⟨a', by rw [pow_succ, mul_smul], h'⟩
+
 /-- If `h : A →+ B` is injective modulo `p` and maps `A[p]` onto `B[p]`, then `ker h` is
 `p`-divisible. -/
 theorem _root_.AddMonoidHom.ker_le_map_nsmul_ker : h.ker ≤ h.ker.map (nsmulAddMonoidHom p) := by
@@ -421,14 +438,8 @@ theorem _root_.AddMonoidHom.nsmul_quotient_range_injective :
 theorem _root_.AddMonoidHom.primaryComponent_surjective : Surjective (h.primaryComponent p) := by
   rintro ⟨b, hb⟩
   obtain ⟨n, hn⟩ := mem_primaryComponent.1 hb
-  obtain ⟨a, ha, hab⟩ : ∃ a, p ^ n • a = 0 ∧ h a = b := by
-    clear hb
-    induction n generalizing b with
-    | zero => exact ⟨0, smul_zero _, by simpa using hn.symm⟩
-    | succ n ih =>
-      obtain ⟨a, ha, hab⟩ := ih (p • b) (by rwa [smul_smul, ← pow_succ])
-      obtain ⟨a', rfl, ha'⟩ := h.exists_nsmul_eq_and_apply_eq hdiv htor hab.symm
-      exact ⟨a', by rwa [pow_succ, mul_smul], ha'⟩
+  obtain ⟨a, ha, hab⟩ := h.exists_pow_nsmul_eq_and_apply_eq hdiv htor n (a := 0)
+    (by rw [hn, map_zero])
   exact ⟨⟨a, mem_primaryComponent.2 ⟨n, ha⟩⟩, Subtype.ext (by simpa using hab)⟩
 
 variable (hB : maxDivisible (primaryComponent B p) = ⊥)
@@ -478,14 +489,5 @@ theorem _root_.AddMonoidHom.coe_primaryComponentQuotientEquiv_mk (a : primaryCom
     AddMonoidHom.coe_primaryComponent_apply]
 
 end PrimeDivision
-
-section Examples
-
-/-- The integers are reduced: `Div(ℤ) = 0`. -/
-@[simp]
-theorem maxDivisible_int : maxDivisible ℤ = ⊥ :=
-  eq_bot_iff.2 <| maxDivisible_le_divisibleSubgroup.trans divisibleSubgroup_int.le
-
-end Examples
 
 end TauCeti.AddCommGroup

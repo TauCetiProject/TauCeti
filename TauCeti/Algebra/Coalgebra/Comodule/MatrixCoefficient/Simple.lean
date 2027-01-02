@@ -55,6 +55,9 @@ by rotations, `E = ℂ` and the coefficient space is spanned by the two coordina
   field, the map `M* ⊗ M → C` of a simple comodule with only scalar endomorphisms is injective.
 * `TauCeti.Comodule.matrixCoefficientTensorEquiv`: over an algebraically closed field, the
   coefficient space of a simple comodule `M` is `M* ⊗ M`.
+* `TauCeti.Comodule.linearIndependent_coefficientMatrix_of_forall_exists_eq_smul_id`: over any
+  field, the matrix coefficients in a basis of a simple comodule with only scalar endomorphisms are
+  linearly independent.
 * `TauCeti.Comodule.linearIndependent_coefficientMatrix`: over an algebraically closed field, the
   matrix coefficients of a simple comodule in a basis are linearly independent.
 
@@ -205,13 +208,13 @@ theorem finrank_matrixCoefficientSubcoalgebra :
 
 end Finite
 
-/-- **Linear independence of the matrix coefficients of a simple comodule.** Over an algebraically
-closed field, the entries of the coefficient matrix of any simple comodule in any basis are
-linearly independent. -/
-theorem linearIndependent_coefficientMatrix {k C M ι : Type*} [Field k] [IsAlgClosed k]
+/-- **Linear independence of the matrix coefficients of a simple comodule.** Over any field, if
+every comodule endomorphism of a simple comodule is a scalar, then the entries of its coefficient
+matrix in any basis are linearly independent. -/
+theorem linearIndependent_coefficientMatrix_of_forall_exists_eq_smul_id {k C M ι : Type*} [Field k]
     [AddCommGroup C] [Module k C] [Coalgebra k C]
     [AddCommGroup M] [Module k M] [Comodule k C M] [IsSimpleOrder (Subcomodule k C M)]
-    (b : Module.Basis ι k M) :
+    (hM : ∀ f : Hom k C M M, ∃ c : k, f = c • Hom.id k C M) (b : Module.Basis ι k M) :
     LinearIndependent k (Function.uncurry (coefficientMatrix (C := C) b)) := by
   classical
   have : Module.Finite k M := Comodule.finite_of_isSimpleOrder (C := C)
@@ -226,6 +229,16 @@ theorem linearIndependent_coefficientMatrix {k C M ι : Type*} [Field k] [IsAlgC
     simp [Function.uncurry, coefficientMatrix_apply, Module.Basis.tensorProduct_apply,
       b.coe_dualBasis]
   rw [LinearIndependent, hcomp]
-  exact matrixCoefficientTensor_injective.comp (b.dualBasis.tensorProduct b).linearIndependent
+  exact (matrixCoefficientTensor_injective_of_forall_exists_eq_smul_id hM).comp
+    (b.dualBasis.tensorProduct b).linearIndependent
+
+/-- Over an algebraically closed field, the entries of the coefficient matrix of any simple
+comodule in any basis are linearly independent: its endomorphisms are scalars by Schur's lemma. -/
+theorem linearIndependent_coefficientMatrix {k C M ι : Type*} [Field k] [IsAlgClosed k]
+    [AddCommGroup C] [Module k C] [Coalgebra k C]
+    [AddCommGroup M] [Module k M] [Comodule k C M] [IsSimpleOrder (Subcomodule k C M)]
+    (b : Module.Basis ι k M) :
+    LinearIndependent k (Function.uncurry (coefficientMatrix (C := C) b)) :=
+  linearIndependent_coefficientMatrix_of_forall_exists_eq_smul_id (fun f ↦ f.exists_eq_smul_id) b
 
 end TauCeti.Comodule

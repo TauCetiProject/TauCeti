@@ -10,9 +10,12 @@ public import Mathlib.GroupTheory.IndexNSmul
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.RootSystem.Hom
 
-import Mathlib.LinearAlgebra.Matrix.Adjugate
+import Mathlib.GroupTheory.FiniteAbelian.Basic
+import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 import TauCeti.Algebra.Module.LinearMap.Defs
 import TauCeti.GroupTheory.Index.Basic
+import TauCeti.LinearAlgebra.Dual.DoubleDual
+import TauCeti.LinearAlgebra.FreeModule.Int
 
 /-!
 # Isogenies of root pairings
@@ -67,11 +70,15 @@ isogeny, which is what makes `f.comp f = smulId P p` the root-datum form of the 
   presented by an integer matrix.
 * `TauCeti.RootPairingIsogeny.toHom`: an isogeny with constant exponent `1` as a root-pairing
   morphism.
+* `TauCeti.RootPairingIsogeny.ofHom`: a morphism of root data that is injective on both lattices as
+  an isogeny with all exponents `1`.
 * `TauCeti.RootPairingIsogeny.ofEquiv`: an equivalence of root pairings is an isogeny with all
   exponents `1`.
 
 ## Main results
 
+* `RootPairing.Hom.finite_quotient_range_weightMap`: a morphism of root data that is injective on
+  coweights has finite cokernel on weights.
 * `TauCeti.RootPairingIsogeny.exponent_mul_pairing`: the exponents intertwine the two Cartan
   matrices.
 * `TauCeti.RootPairingIsogeny.comp_smulId`: every isogeny intertwines scaling on its source with
@@ -162,6 +169,83 @@ def toHom (f : RootPairingIsogeny P Q) (h : ∀ i, f.exponent i = 1) : RootPairi
     (toHom f h).indexEquiv = f.indexEquiv := by
   rw [toHom]
 
+section OfHom
+
+variable {ι ι₂ M N M₂ N₂ : Type*} [AddCommGroup M] [AddCommGroup N] [AddCommGroup M₂]
+  [AddCommGroup N₂] {P : RootPairing ι ℤ M N} {Q : RootPairing ι₂ ℤ M₂ N₂}
+
+/-- A morphism of root data that is injective on coweights has finite cokernel on weights. -/
+theorem _root_.RootPairing.Hom.finite_quotient_range_weightMap [Module.Finite ℤ M₂] (f : P.Hom Q)
+    (hf : Function.Injective f.coweightMap) : Finite (M₂ ⧸ f.weightMap.range) := by
+  -- A linear form that vanishes on the image is a coweight of `Q` that `f` maps to zero.
+  refine Module.finite_of_fg_torsion _
+    (Submodule.isTorsion_quotient_of_forall_dual_eq_zero fun φ hφ ↦ ?_)
+  obtain ⟨y, rfl⟩ := Q.flip.toPerfPair.surjective φ
+  have hy : P.flip.toPerfPair (f.coweightMap y) = 0 := by
+    rw [← f.weight_coweight_transpose_apply]
+    ext m
+    simpa using hφ _ (LinearMap.mem_range_self f.weightMap m)
+  rw [map_eq_zero_iff _ P.flip.toPerfPair.injective, map_eq_zero_iff _ hf] at hy
+  rw [hy, map_zero]
+
+/-- **A morphism of root data that is injective on both lattices is an isogeny**, with all exponents
+equal to `1`. The images of the two lattices have finite index because the lattices of weights and
+of coweights of a root datum have the same rank. -/
+def ofHom [Module.Finite ℤ M₂] (f : P.Hom Q)
+    (hf : Function.Injective f.weightMap) (hf' : Function.Injective f.coweightMap) :
+    RootPairingIsogeny P Q :=
+  have : Module.IsReflexive ℤ M := .of_isPerfPair P.toLinearMap
+  have : Module.IsReflexive ℤ M₂ := .of_isPerfPair Q.toLinearMap
+  have : Module.Finite ℤ M := .of_injective f.weightMap hf
+  have : Module.Finite ℤ N := .equiv P.flip.toPerfPair.symm
+  have hP : Module.finrank ℤ M = Module.finrank ℤ N := Module.finrank_of_isPerfPair P.toLinearMap
+  have hQ : Module.finrank ℤ M₂ = Module.finrank ℤ N₂ := Module.finrank_of_isPerfPair Q.toLinearMap
+  have hrank : Module.finrank ℤ M = Module.finrank ℤ M₂ :=
+    (LinearMap.finrank_le_finrank_of_injective hf).antisymm <| by
+      rw [hP, hQ]
+      exact LinearMap.finrank_le_finrank_of_injective hf'
+  { weightMap := f.weightMap
+    coweightMap := f.coweightMap
+    indexEquiv := f.indexEquiv
+    exponent := 1
+    exponent_pos := by simp
+    weightMap_injective := hf
+    coweightMap_injective := hf'
+    weightMap_finiteIndex := LinearMap.finiteIndex_range_of_injective hf hrank
+    coweightMap_finiteIndex :=
+      LinearMap.finiteIndex_range_of_injective hf' (by rw [← hP, ← hQ, hrank])
+    weight_coweight_transpose := fun x y ↦ by
+      simpa using LinearMap.congr_fun (f.weight_coweight_transpose_apply P Q y) x
+    root_weightMap := by simp [RootPairing.Hom.root_weightMap_apply]
+    coroot_coweightMap := by simp [RootPairing.Hom.coroot_coweightMap_apply] }
+
+variable [Module.Finite ℤ M₂] (f : P.Hom Q)
+  (hf : Function.Injective f.weightMap) (hf' : Function.Injective f.coweightMap)
+
+@[simp] theorem ofHom_weightMap : (ofHom f hf hf').weightMap = f.weightMap :=
+  (rfl)
+
+@[simp] theorem ofHom_coweightMap : (ofHom f hf hf').coweightMap = f.coweightMap :=
+  (rfl)
+
+@[simp] theorem ofHom_indexEquiv : (ofHom f hf hf').indexEquiv = f.indexEquiv :=
+  (rfl)
+
+@[simp] theorem ofHom_exponent (i : ι) : (ofHom f hf hf').exponent i = 1 :=
+  (rfl)
+
+/-- The morphism underlying the isogeny given by a morphism is that morphism. -/
+@[simp] theorem toHom_ofHom : (ofHom f hf hf').toHom (fun _ ↦ ofHom_exponent f hf hf' _) = f := by
+  ext <;> simp
+
+/-- An isogeny with all exponents `1` is the one given by its underlying morphism. -/
+@[simp] theorem ofHom_toHom (f : RootPairingIsogeny P Q) (h : ∀ i, f.exponent i = 1) :
+    ofHom (f.toHom h) (by simpa using f.weightMap_injective)
+      (by simpa using f.coweightMap_injective) = f := by
+  ext <;> simp [h]
+
+end OfHom
+
 /-- The exponents of an isogeny intertwine the Cartan matrices of its source and target. -/
 theorem exponent_mul_pairing (f : RootPairingIsogeny P Q) (i j : ι) :
     (f.exponent i : R) * Q.pairing (f.indexEquiv i) (f.indexEquiv j) =
@@ -186,19 +270,10 @@ def smulId [Module.Free ℤ M] [Module.Finite ℤ M] [Module.Free ℤ N] [Module
     AddSubgroup.distribSMulToLinearMap_injective_of_isTorsionFree c.ne_zero
   coweightMap_injective :=
     AddSubgroup.distribSMulToLinearMap_injective_of_isTorsionFree c.ne_zero
-  weightMap_finiteIndex := by
-    rw [AddSubgroup.finiteIndex_iff]
-    -- The scalar linear map and `nsmulAddMonoidHom` have definitionally equal ranges; this
-    -- reshaping is needed to apply Mathlib's index formula for multiplication by `c`.
-    change (nsmulAddMonoidHom (α := M) c).range.index ≠ 0
-    rw [AddSubgroup.index_range_nsmul]
-    exact pow_ne_zero _ c.ne_zero
-  coweightMap_finiteIndex := by
-    rw [AddSubgroup.finiteIndex_iff]
-    -- As above, expose the additive range expected by `index_range_nsmul`.
-    change (nsmulAddMonoidHom (α := N) c).range.index ≠ 0
-    rw [AddSubgroup.index_range_nsmul]
-    exact pow_ne_zero _ c.ne_zero
+  weightMap_finiteIndex := LinearMap.finiteIndex_range_of_injective
+    (AddSubgroup.distribSMulToLinearMap_injective_of_isTorsionFree c.ne_zero) rfl
+  coweightMap_finiteIndex := LinearMap.finiteIndex_range_of_injective
+    (AddSubgroup.distribSMulToLinearMap_injective_of_isTorsionFree c.ne_zero) rfl
   weight_coweight_transpose x y := by
     simp
   root_weightMap i := by simp
@@ -283,27 +358,6 @@ open Matrix
 
 variable {n : ℕ}
 
-private lemma matrix_mulVecLin_finiteIndex_of_det_ne_zero
-    (A : Matrix (Fin n) (Fin n) ℤ) (hA : A.det ≠ 0) :
-    A.mulVecLin.range.toAddSubgroup.FiniteIndex := by
-  let d := A.det.natAbs
-  have hd : d ≠ 0 := Int.natAbs_ne_zero.mpr hA
-  have hdFinite : (nsmulAddMonoidHom (α := Fin n → ℤ) d).range.FiniteIndex := by
-    rw [AddSubgroup.finiteIndex_iff, AddSubgroup.index_range_nsmul]
-    exact pow_ne_zero _ hd
-  apply @AddSubgroup.finiteIndex_of_le (Fin n → ℤ) _ _ _ hdFinite
-  rintro _ ⟨x, rfl⟩
-  rcases le_total 0 A.det with hdet | hdet
-  · refine ⟨Matrix.cramer A x, ?_⟩
-    rw [Matrix.mulVecLin_apply, Matrix.mulVec_cramer]
-    exact congrArg (· • x) (Int.natAbs_of_nonneg hdet).symm
-  · refine ⟨-Matrix.cramer A x, ?_⟩
-    -- The range goal unfolds scalar multiplication by `d : ℕ` to `d`-fold addition, whereas
-    -- Cramer's rule is stated using the corresponding integer scalar action.
-    change A.mulVecLin (-Matrix.cramer A x) = d • x
-    rw [map_neg, Matrix.mulVecLin_apply, Matrix.mulVec_cramer, ← neg_smul]
-    exact congrArg (· • x) (Int.ofNat_natAbs_of_nonpos hdet).symm
-
 /-- An isogeny between root data on the coordinate lattices `Fin n → ℤ` with the
 dot-product pairing, presented by the integer matrix acting on the character lattice. The map on
 the cocharacter lattice is the transposed matrix, which is what the transpose condition forces.
@@ -324,8 +378,10 @@ def ofMatrix (P : RootDatum ι (Fin n → ℤ) (Fin n → ℤ))
   exponent_pos := hc
   weightMap_injective := Matrix.mulVec_injective_of_det_ne_zero hA
   coweightMap_injective := Matrix.mulVec_injective_of_det_ne_zero (by simpa using hA)
-  weightMap_finiteIndex := matrix_mulVecLin_finiteIndex_of_det_ne_zero A hA
-  coweightMap_finiteIndex := matrix_mulVecLin_finiteIndex_of_det_ne_zero Aᵀ (by simpa using hA)
+  weightMap_finiteIndex :=
+    LinearMap.finiteIndex_range_of_injective (Matrix.mulVec_injective_of_det_ne_zero hA) rfl
+  coweightMap_finiteIndex := LinearMap.finiteIndex_range_of_injective
+    (Matrix.mulVec_injective_of_det_ne_zero (by simpa using hA)) rfl
   weight_coweight_transpose x y := by
     rw [hQ, hP, Matrix.mulVecLin_apply, Matrix.mulVecLin_apply]
     exact (dotProduct_comm _ _).trans (dotProduct_transpose_mulVec A x y).symm

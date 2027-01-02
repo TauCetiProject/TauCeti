@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
-public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Basic
+public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Universal
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Basic
 public import TauCeti.AlgebraicGeometry.Modules.BaseStalk
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
@@ -17,7 +17,7 @@ public import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Restrict
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Affine
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Rank
-import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Proper.FiberVanishing
+import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Proper.Fiber.Vanishing
 import TauCeti.AlgebraicGeometry.Cohomology.Grauert
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Restrict
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Spec
@@ -50,6 +50,10 @@ for the pullback of `M` to it.
 * **Fibrewise vanishing.** Over an arbitrary locally Noetherian base, if `Hⁿ(X_s, M_s) = 0` for
   every `s`, then `Rⁿ f_* M = 0`
   (`AlgebraicGeometry.Scheme.Hom.isZero_higherDirectImage_of_forall_subsingleton_cohomology_fiber`).
+  If `Hⁿ⁺¹(X_s, M_s) = 0` for every `s`, then the formation of `Rⁿ f_* M` commutes with every base
+  change (`higherDirectImageCommutesWithBaseChange_of_forall_subsingleton_cohomology_succ_fiber`);
+  for `n = 0` the rank of the direct image `f_* M` at `s` is therefore `dim_{κ(s)} H⁰(X_s, M_s)`
+  (`rank_pushforward_eq_fiberCohomologyFinrank_of_forall_subsingleton_cohomology_one_fiber`).
 
 All these statements are local on `S`. The affine chart uses `preimageOverAffineOpen` and
 pullback of the coefficient sheaf. The comparison
@@ -212,6 +216,33 @@ theorem isFiniteLocallyFree_pushforward_of_forall_subsingleton_cohomology_one_fi
   exact f.isFiniteLocallyFree_pushforward_of_subsingletonCohomologyAtChartClosedPoints M
     (fun U : S.affineOpens ↦ U.val) (fun U ↦ U.property) (iSup_affineOpens_eq_top S) hM
     (fun _ _ _ ↦ h _)
+
+/-- **The rank of the direct image under fibrewise vanishing.** With the hypotheses of
+`isFiniteLocallyFree_pushforward_of_forall_subsingleton_cohomology_one_fiber`, the rank of `f_* M`
+at `s` is `dim_{κ(s)} H⁰(X_s, M_s)`. -/
+theorem rank_pushforward_eq_fiberCohomologyFinrank_of_forall_subsingleton_cohomology_one_fiber
+    (h : ∀ s : S, Subsingleton (Cohomology ((Scheme.Modules.pullback (f.fiberι s)).obj M) 1))
+    (s : S) :
+    FiniteLocallyFreeSheaf.rank ⟨(pushforward f).obj M,
+      f.isFiniteLocallyFree_pushforward_of_forall_subsingleton_cohomology_one_fiber M hM h⟩ s =
+        fiberCohomologyFinrank M f 0 s :=
+  f.rank_pushforward_eq_fiberCohomologyFinrank_of_subsingletonCohomologyAtChartClosedPoints M
+    (fun U : S.affineOpens ↦ U.val) (fun U ↦ U.property) (iSup_affineOpens_eq_top S) hM
+    (fun _ _ _ ↦ h _) s
+
+include hM in
+/-- **Base change below fibrewise vanishing.** Let `f : X ⟶ S` be a proper morphism to a locally
+Noetherian scheme, not necessarily reduced, and `M` a coherent sheaf on `X` that is flat over `S`.
+If `Hⁿ⁺¹(X_s, M_s) = 0` on the fibre of `f` at every point `s` of `S`, then the formation of
+`Rⁿ f_* M` commutes with every base change `S' ⟶ S`, where `S'` need not be locally Noetherian. -/
+theorem higherDirectImageCommutesWithBaseChange_of_forall_subsingleton_cohomology_succ_fiber (n : ℕ)
+    (h : ∀ s : S, Subsingleton
+      (Cohomology ((Scheme.Modules.pullback (f.fiberι s)).obj M) (n + 1))) :
+    f.HigherDirectImageCommutesWithBaseChange M n :=
+  (f.higherDirectImageCommutesWithBaseChange_iff M n).2 fun _ _ _ _ g H ↦
+    f.isIso_higherDirectImageBaseChange_app_of_subsingletonCohomologyAtChartClosedPoints_succ M
+      (fun U : S.affineOpens ↦ U.val) (fun U ↦ U.property) (fun _ x _ ↦ hM x) n (fun _ _ _ ↦ h _)
+      (g.iSup_preimage_eq_top (iSup_affineOpens_eq_top S)) H
 
 include hM in
 /-- **Higher direct images under fibrewise vanishing.** Let `f : X ⟶ S` be a proper morphism to a

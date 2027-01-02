@@ -41,6 +41,9 @@ hypothesis `2 (d + 1) ≤ ind D_p`, for `1 < p < ∞` and `d ≥ -1`:
   (`TauCeti.IsRealCauchyRiemannOperator.kerSobolevLEval_surjective_of_le_index`), and at exactly
   `d + 1` distinct points it is bijective
   (`TauCeti.IsRealCauchyRiemannOperator.kerSobolevLEval_bijective_of_le_index`);
+* so the values at at most `d + 1` distinct points can be prescribed for a smooth section in the
+  kernel of `D`
+  (`TauCeti.IsRealCauchyRiemannOperator.exists_contMDiff_forall_apply_eq_of_le_index`);
 * in particular, if `d ≥ 0`, every value at every point is taken by a smooth section in the kernel
   of `D` (`TauCeti.IsRealCauchyRiemannOperator.exists_contMDiff_apply_eq_of_le_index`), so a
   smooth solution of `D ξ = η` can be corrected by an element of the kernel to vanish at a given
@@ -305,6 +308,21 @@ theorem kerSobolevLEval_bijective_of_le_index (hp : 1 < p) {ι : Type*} [Finite 
     kerSobolevLEval_surjective_of_le_index A hD hDs hd hp hx hcard.le hind⟩
 
 include hD hDs hd in
+/-- **Prescribing the values at few points.** Under the hypotheses of
+`TauCeti.IsRealCauchyRiemannOperator.sobolevL_surjective_of_le_index` with `d = c₁(L)[M]`, vectors
+`v i` in the fibres over at most `d + 1` distinct points `x i` are the values at these points of a
+smooth section in the kernel of `D`. -/
+theorem exists_contMDiff_forall_apply_eq_of_le_index (hp : 1 < p) {ι : Type*} [Finite ι] {x : ι → M}
+    (hx : Injective x) (hcard : Nat.card ι ≤ d + 1)
+    (hind : 2 * (d + 1) ≤ (hD.sobolevL A hDs volume p).index) (v : Π i, L (x i)) :
+    ∃ s : Π x, L x, ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ (T% s) ∧ (∀ x, D s x = 0) ∧
+      ∀ i, s (x i) = v i := by
+  obtain ⟨w, hw⟩ := kerSobolevLEval_surjective_of_le_index A hD hDs hd hp hx hcard hind v
+  obtain ⟨s, hs, hws, hDs0⟩ := exists_contMDiff_of_sobolevL_eq_zero A hD hDs hp w.property
+  exact ⟨s, hs, hDs0, fun i ↦
+    (kerSobolevLEval_apply_of_eq A hD hDs hp _ hws i).symm.trans (congrFun hw i)⟩
+
+include hD hDs hd in
 /-- **Prescribing the value at a point.** Under the hypotheses of
 `TauCeti.IsRealCauchyRiemannOperator.sobolevL_surjective_of_le_index` with `d = c₁(L)[M] ≥ 0`,
 every vector `v` in a fibre `L y` is the value at `y` of a smooth section in the kernel of `D`. So a
@@ -313,12 +331,10 @@ theorem exists_contMDiff_apply_eq_of_le_index (hp : 1 < p) (hd₀ : 0 ≤ d)
     (hind : 2 * (d + 1) ≤ (hD.sobolevL A hDs volume p).index) (y : M) (v : L y) :
     ∃ s : Π x, L x, ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ (T% s) ∧ (∀ x, D s x = 0) ∧
       s y = v := by
-  obtain ⟨w, hw⟩ := kerSobolevLEval_surjective_of_le_index A hD hDs hd hp
+  obtain ⟨s, hs, hDs0, hv⟩ := exists_contMDiff_forall_apply_eq_of_le_index A hD hDs hd hp
     (x := fun _ : Unit ↦ y) (injective_of_subsingleton _) (by rw [Nat.card_unique]; omega) hind
     fun _ ↦ v
-  obtain ⟨s, hs, hws, hDs0⟩ := exists_contMDiff_of_sobolevL_eq_zero A hD hDs hp w.property
-  exact ⟨s, hs, hDs0,
-    (kerSobolevLEval_apply_of_eq A hD hDs hp _ hws ()).symm.trans (congrFun hw ())⟩
+  exact ⟨s, hs, hDs0, hv ()⟩
 
 end LineBundle
 

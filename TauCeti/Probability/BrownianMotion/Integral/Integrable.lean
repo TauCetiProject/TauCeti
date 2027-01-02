@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Iterated
 public import TauCeti.Probability.Finance.SimpleStrategy.Basic
 public import TauCeti.Probability.Process.TimeMeasure
 import Mathlib.MeasureTheory.Function.LpSeminorm.Prod
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.Order.Interval.Set.LinearOrder
 import TauCeti.Probability.Finance.SimpleStrategy.Energy
 
@@ -31,8 +32,14 @@ Product-almost-everywhere replacement by predictable processes preserves the exp
 domain, and, for s-finite `P`, the pathwise-energy domain. A finite initial-measurable random
 variable, held constant in time, belongs to the pathwise domain without any moment assumption,
 while on any finite deterministic grid, left-measurable `L²` heights belong to `BrownianIntegrable`
-for s-finite `P` (`TauCeti.BrownianIntegrable.simpleHolding`), and bounded left-measurable heights
+for s-finite `P` (`TauCeti.BrownianIntegrable.simpleHolding`), and so does a predictable version of
+a process with second moments bounded on every finite horizon
+(`MeasureTheory.IsStronglyPredictable.brownianIntegrable_of_ae_eq_of_lintegral_sq_le`), and bounded
+left-measurable heights
 belong to `BrownianIntegrable` for finite `P` (`TauCeti.BrownianIntegrable.simpleHolding_of_bdd`).
+For finite `P` every bounded predictable process belongs to `BrownianIntegrable`
+(`MeasureTheory.IsStronglyPredictable.brownianIntegrable_of_bound`), and so does a bounded Borel
+function of a predictable process.
 The pathwise domain transfers to an absolutely continuous measure and is unchanged under
 an equivalent measure on the same filtration. This does not assert preservation of expected
 square energy or that the original driver remains Brownian.
@@ -123,6 +130,13 @@ theorem BrownianIntegrable.memLp_timeMeasure (h : BrownianIntegrable ℱ P H) (T
     MemLp (Function.uncurry H) 2 ((Probability.timeMeasure T).prod P) := by
   simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc,
     Probability.timeMeasure_def] using h.memLp T
+
+/-- For Brownian-integrable `H` and `K`, the time integral `∫_(0,t] H K` of their product is
+integrable for `P`. -/
+theorem BrownianIntegrable.integrable_integral_mul_timeMeasure [SFinite P]
+    (hH : BrownianIntegrable ℱ P H) (hK : BrownianIntegrable ℱ P K) (t : ℝ≥0) :
+    Integrable (fun ω ↦ ∫ r, H r ω * K r ω ∂Probability.timeMeasure t) P :=
+  ((hH.memLp_timeMeasure t).integrable_mul (hK.memLp_timeMeasure t)).integral_prod_right
 
 /-- Almost every path of a locally Brownian-integrable integrand is square integrable for
 `TauCeti.Probability.timeMeasure T` on every finite horizon. -/
@@ -398,5 +412,44 @@ theorem BrownianIntegrable.simpleHolding_of_bdd [IsFiniteMeasure P]
   BrownianIntegrable.simpleHolding ha fun j hj ↦
     let ⟨C, hC⟩ := hb j hj
     MemLp.of_bound ((ha j hj).mono (ℱ.le _)).aestronglyMeasurable C (.of_forall hC)
+
+/-- **A criterion for Brownian integrability.** A predictable version of a process whose second
+moments are bounded on every finite horizon is Brownian-integrable. -/
+theorem _root_.MeasureTheory.IsStronglyPredictable.brownianIntegrable_of_ae_eq_of_lintegral_sq_le
+    [SFinite P] {V : ℝ≥0 → Ω → ℝ} (hH : IsStronglyPredictable ℱ H)
+    (hHV : ∀ T, Function.uncurry V =ᵐ[(Probability.timeMeasure T).prod P] Function.uncurry H)
+    (hb : ∀ T : ℝ≥0, ∃ C : ℝ≥0, ∀ t ∈ Set.Ioc 0 T, ∫⁻ ω, ‖V t ω‖ₑ ^ 2 ∂P ≤ C) :
+    BrownianIntegrable ℱ P H where
+  isStronglyPredictable := hH
+  memLp T := by
+    obtain ⟨C, hC⟩ := hb T
+    have hm : AEStronglyMeasurable (Function.uncurry H) ((Probability.timeMeasure T).prod P) :=
+      (hH.mono ℱ.predictable_le_prod).aestronglyMeasurable
+    have hle : ∫⁻ p, ‖Function.uncurry H p‖ₑ ^ 2 ∂(Probability.timeMeasure T).prod P ≤ C * T := by
+      rw [lintegral_congr_ae ((hHV T).mono fun p hp ↦ by rw [← hp]),
+        lintegral_prod _ ((hm.congr (hHV T).symm).aemeasurable.eNorm.pow_const 2)]
+      exact Probability.lintegral_timeMeasure_le hC
+    have hfin := hm.memLp_two_iff_lintegral_enorm_sq_lt_top.2
+      (hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top ENNReal.coe_lt_top))
+    simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc,
+      Probability.timeMeasure_def] using hfin
+
+/-- For a finite measure, a uniformly bounded predictable process is Brownian-integrable. -/
+theorem _root_.MeasureTheory.IsStronglyPredictable.brownianIntegrable_of_bound [IsFiniteMeasure P]
+    (hH : IsStronglyPredictable ℱ H) (C : ℝ) (hC : ∀ t ω, ‖H t ω‖ ≤ C) :
+    BrownianIntegrable ℱ P H where
+  isStronglyPredictable := hH
+  memLp T := by
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← Probability.timeMeasure_def]
+    exact .of_bound (hH.mono ℱ.predictable_le_prod).aestronglyMeasurable C
+      (ae_of_all _ fun z ↦ hC z.1 z.2)
+
+/-- For a finite measure, a bounded Borel function of a predictable process is
+Brownian-integrable. -/
+theorem _root_.MeasureTheory.IsStronglyPredictable.brownianIntegrable_comp [IsFiniteMeasure P]
+    (hH : IsStronglyPredictable ℱ H) {g : ℝ → ℝ} (hg : Measurable g) {C : ℝ}
+    (hC : ∀ x, ‖g x‖ ≤ C) : BrownianIntegrable ℱ P fun t ω ↦ g (H t ω) :=
+  IsStronglyPredictable.brownianIntegrable_of_bound (hg.comp hH.measurable).stronglyMeasurable C
+    fun _ _ ↦ hC _
 
 end TauCeti

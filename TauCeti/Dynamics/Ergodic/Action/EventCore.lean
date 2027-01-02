@@ -33,7 +33,7 @@ a flow to invariance under its conjugates.
 ## References
 
 * N. A. Shah, *Unipotent flows on homogeneous spaces*, Ph.D. thesis,
-  Tata Institute of Fundamental Research, 1994, Theorem 2.4 and Proposition 2.11.
+  Tata Institute of Fundamental Research, 1994, Theorem 2.4 and Lemma 2.11.
 -/
 
 public section

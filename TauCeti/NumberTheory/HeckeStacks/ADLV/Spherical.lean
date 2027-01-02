@@ -53,6 +53,9 @@ to the category of perfect `k`-algebras of characteristic `p`.
 * `TauCeti.ADLV.exists_ideal_map_mem_wittSphericalLocus_iff`: `X_μ(b)` is open in `X_{≤μ}(b)`:
   inside the bounded locus it is cut out by the non-vanishing of an ideal of `S`; together with
   the previous result this makes `X_μ(b)` locally closed.
+* `TauCeti.ADLV.isFieldwiseEmbedding_wittBoundedSphericalLocus_ι` and
+  `TauCeti.ADLV.isFieldwiseEmbedding_wittSphericalLocus_ι`: whether a lattice over a perfect field
+  lies in `X_{≤μ}(b)` or in `X_μ(b)` can be tested over any perfect extension field.
 * `TauCeti.ADLV.wittBoundedSphericalLocus_obj_field_eq_biUnion`: on perfect field points,
   `X_{≤μ}(b)` is the union of the `X_ν(b)` over the `ν` majorized by `μ`.
 * `TauCeti.ADLV.hasRelativePosition_wittFrobeniusTwist_smul_standard_iff`: the lattices `g Λ₀` and
@@ -66,6 +69,7 @@ to the category of perfect `k`-algebras of characteristic `p`.
 * `TauCeti.ADLV.wittSphericalLocus_scalar_mul` and
   `TauCeti.ADLV.wittBoundedSphericalLocus_scalar_mul`: replacing `b` by `p ^ c b` and `μ` by
   `μ + (c, …, c)` does not change the loci.
+* `TauCeti.ADLV.twistedConjugate_wittMapGL`: base change commutes with `σ`-conjugation.
 * `TauCeti.ADLV.wittFrobeniusTwist_wittFrobeniusTwist`: the composition of two Frobenius twists.
 * `TauCeti.ADLV.wittFrobeniusTwist_bijective`: over a perfect ring with `p = 0`, the Frobenius
   twist is a bijection on lattices, so `TauCeti.ADLV.wittFrobeniusTwistHom` is an isomorphism.
@@ -97,7 +101,7 @@ to the category of perfect `k`-algebras of characteristic `p`.
 
 public section
 
-open CategoryTheory Matrix
+open CategoryTheory Matrix TauCeti.FunctorOfPoints.Perfect
 
 namespace TauCeti.ADLV
 
@@ -337,6 +341,14 @@ theorem wittMapGL_wittFrobeniusGL (S : Type*) [CommRing S] [Algebra k S] (r : �
     ← GeneralLinearGroup.map_comp, ← Localization.awayNatCastMap_comp,
     WittVector.map_comp_frobenius_pow]
 
+/-- **Base change commutes with `σ`-conjugation.** The image of `g⁻¹ b σ(g)` under base change along
+`k → S` is the `σ`-conjugate of the image of `b` by the image of `g`. -/
+theorem twistedConjugate_wittMapGL (S : Type*) [CommRing S] [Algebra k S] (r : ℕ)
+    (b g : GL ι (Localization.Away (p : 𝕎 k))) :
+    (wittFrobeniusGL p ι r S).twistedConjugate (wittMapGL S b) (wittMapGL S g) =
+      wittMapGL S ((wittFrobeniusGL p ι r k).twistedConjugate b g) :=
+  (MonoidHom.map_twistedConjugate _ (MonoidHom.ext (wittMapGL_wittFrobeniusGL S r)) b g).symm
+
 variable {n r : ℕ} {b : GL (Fin n) (Localization.Away (p : WittVector p k))} {μ : Fin n → ℤ}
   {S T : (CommAlgCat.isPerfectFpAlgebra.{w} (R := k) p).FullSubcategory}
 
@@ -567,6 +579,20 @@ theorem exists_ideal_map_mem_wittSphericalLocus_iff (r : ℕ)
             J.map (f.hom.hom : S.obj →+* T.obj) = ⊤ :=
   exists_ideal_map_mem_wittRelativePositionLocus_iff (fun _ : Unit ↦ μ) (fun _ ↦ 𝟙 _)
     (fun _ ↦ wittFrobeniusTwistHom r b) Λ
+
+/-- The inclusion of `X_{≤μ}(b)` into the lattice functor is a fieldwise embedding: whether a
+lattice over a perfect field lies in `X_{≤μ}(b)` can be tested over any perfect extension field. -/
+theorem isFieldwiseEmbedding_wittBoundedSphericalLocus_ι
+    (b : GL (Fin n) (Localization.Away (p : 𝕎 k))) (μ : Fin n → ℤ) :
+    IsFieldwiseEmbedding (wittBoundedSphericalLocus.{w, u} r b μ).ι :=
+  isFieldwiseEmbedding_wittRelativePositionLELocus_ι _ _ _
+
+/-- The inclusion of `X_μ(b)` into the lattice functor is a fieldwise embedding: whether a lattice
+over a perfect field lies in `X_μ(b)` can be tested over any perfect extension field. -/
+theorem isFieldwiseEmbedding_wittSphericalLocus_ι
+    (b : GL (Fin n) (Localization.Away (p : 𝕎 k))) (μ : Fin n → ℤ) :
+    IsFieldwiseEmbedding (wittSphericalLocus.{w, u} r b μ).ι :=
+  isFieldwiseEmbedding_wittRelativePositionLocus_ι _ _ _
 
 /-- Changing `b` to its `σ`-conjugate `h b σ(h)⁻¹` translates `X_{≤μ}(b)` by `h`. -/
 theorem smul_mem_wittBoundedSphericalLocus_twistedConj_iff

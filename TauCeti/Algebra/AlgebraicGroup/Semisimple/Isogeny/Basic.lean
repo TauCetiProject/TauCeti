@@ -290,7 +290,7 @@ private theorem eq_augmentation_of_moduleFinite_reducedQuotient
   let _ : ConnectedSpace (PrimeSpectrum (quotient Q J)) :=
     geometricallyConnectedCommHopfAlgProperty.connectedSpace hJ.geometricallyConnected
   -- A finite connected reduced group is trivial.
-  have hbot := HopfIdeal.augmentation_eq_bot_of_moduleFinite (k := k) (H := quotient Q J)
+  have hbot := HopfIdeal.augmentation_eq_bot_of_isIntegral (k := k) (H := quotient Q J)
   apply le_antisymm (HopfIdeal.le_augmentation k Q J)
   intro y hy
   have hy' : (CommHopfAlgCat.mkQuotient Q.obj J).hom y ∈

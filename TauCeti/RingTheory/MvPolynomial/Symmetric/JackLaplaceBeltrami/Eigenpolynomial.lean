@@ -34,12 +34,14 @@ follow from the linear algebra of triangular operators
 
 Only partitions comparable with `λ` in the dominance order are separated this way: the diagonal
 coefficients of incomparable partitions can agree, so `D(α)` alone does not give the orthogonality
-of the Jack polynomials.
+of the Jack polynomials. That uses Sekiguchi's operators as well
+(`TauCeti.Jack.jackHallInner_eq_zero_of_laplaceBeltrami_eq_smul`).
 
 ## Main results
 
 * `TauCeti.Jack.eq_of_laplaceBeltrami_eq_smul`: over any commutative ring, the eigenvalue of an
-  eigenvector `m_λ + ∑_{ν ◁ λ} c_ν m_ν` of `D(α)` is `α n(λ') - n(λ) + (N - 1) |λ|`.
+  eigenvector `c_λ m_λ + ∑_{ν ◁ λ} c_ν m_ν` of `D(α)`, with `c_λ` regular and `λ` of
+  at most `N` parts, is `α n(λ') - n(λ) + (N - 1) |λ|`.
 * `TauCeti.Jack.existsUnique_jack_of_jackContentSum_ne`: existence and uniqueness of the
   triangular eigenvector when the `α`-content sum of `λ` differs from those of the partitions it
   strictly dominates.
@@ -65,16 +67,16 @@ namespace TauCeti.Jack
 variable {n N : ℕ}
 
 /-- **The eigenvalue of a Jack polynomial.** Over any commutative ring, if
-`P = m_λ + ∑_{ν ◁ λ} c_ν m_ν` in `N` variables, with `λ` of at most `N` parts, satisfies
-`D(α) P = e P`, then `e = α n(λ') - n(λ) + (N - 1) |λ|`, where `α n(λ') - n(λ)` is the `α`-content
-sum of `λ`. -/
+`P = c_λ m_λ + ∑_{ν ◁ λ} c_ν m_ν` in `N` variables, with `c_λ` regular and `λ` of at most `N`
+parts, satisfies `D(α) P = e P`, then `e = α n(λ') - n(λ) + (N - 1) |λ|`, where `α n(λ') - n(λ)` is
+the `α`-content sum of `λ`. -/
 theorem eq_of_laplaceBeltrami_eq_smul {R : Type*} [CommRing R] {α : R} {lam : n.Partition}
-    (hlam : lam.parts.card ≤ N) {c : n.Partition → R} (hc₁ : c lam = 1)
+    (hlam : lam.parts.card ≤ N) {c : n.Partition → R} (hclam : IsLeftRegular (c lam))
     (hc : ∀ ν, c ν ≠ 0 → lam.Dominates ν) {e : R}
     (he : laplaceBeltrami α (∑ ν, c ν • msymm (Fin N) R ν) = e • ∑ ν, c ν • msymm (Fin N) R ν) :
     e = (ofPartition lam).jackContentSum α + (N - 1) * n :=
   eq_of_apply_sum_smul_msymm_eq_smul (d := fun μ ↦ (ofPartition μ).jackContentSum α + (N - 1) * n)
-    (by simpa using hlam) (fun μ _ ↦ exists_sum_smul_msymm_eq_laplaceBeltrami_msymm α μ) hc₁ hc he
+    (by simpa using hlam) (fun μ _ ↦ exists_sum_smul_msymm_eq_laplaceBeltrami_msymm α μ) hclam hc he
 
 variable {K : Type*} [Field K]
 

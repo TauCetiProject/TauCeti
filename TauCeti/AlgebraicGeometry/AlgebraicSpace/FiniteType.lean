@@ -165,14 +165,12 @@ theorem iff_pullback_snd_of_etaleAtlas {f : F ⟶ G} {V : Scheme.{u}} {b : yoned
     LocallyOfFiniteTypeSpace f ↔ LocallyOfFiniteTypeSpace (pullback.snd f b) :=
   EtaleLocal.iff_pullback_snd_of_etaleAtlas hb
 
-/-- If `f ≫ g` is locally of finite type, then so is `f` (Stacks, Lemma 67.23.6 (0462)). Each of
-`F`, `G` and `H` only needs an étale atlas. -/
+/-- If `f ≫ g` is locally of finite type, then so is `f` (Stacks, Lemma 67.23.6 (0462)). Only `G`
+needs an étale atlas. -/
 @[stacks 0462]
-theorem of_comp (hF : ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), EtaleAtlas a)
-    (hG : ∃ (V : Scheme.{u}) (b : yoneda.obj V ⟶ G), EtaleAtlas b)
-    (hH : ∃ (W : Scheme.{u}) (c : yoneda.obj W ⟶ H), EtaleAtlas c) {f : F ⟶ G} {g : G ⟶ H}
-    (hfg : LocallyOfFiniteTypeSpace (f ≫ g)) : LocallyOfFiniteTypeSpace f :=
-  EtaleLocal.of_comp (Q := ⊤) hF hfg (.top hG hH g)
+theorem of_comp (hG : ∃ (V : Scheme.{u}) (b : yoneda.obj V ⟶ G), EtaleAtlas b) {f : F ⟶ G}
+    {g : G ⟶ H} (hfg : LocallyOfFiniteTypeSpace (f ≫ g)) : LocallyOfFiniteTypeSpace f :=
+  EtaleLocal.of_comp_top hG hfg
 
 end LocallyOfFiniteTypeSpace
 
@@ -188,6 +186,12 @@ the identities. -/
 instance locallyOfFiniteTypeSpace_isMultiplicative :
     (LocallyOfFiniteTypeSpace.inverseImage toPresheaf.{u}).IsMultiplicative :=
   etaleLocal_isMultiplicative _
+
+/-- If a composite `f ≫ g` of morphisms of algebraic spaces is locally of finite type, so is
+`f`. -/
+instance locallyOfFiniteTypeSpace_hasOfPostcompProperty_top :
+    (LocallyOfFiniteTypeSpace.inverseImage toPresheaf.{u}).HasOfPostcompProperty ⊤ :=
+  etaleLocal_hasOfPostcompProperty_top _
 
 end AlgSpace
 

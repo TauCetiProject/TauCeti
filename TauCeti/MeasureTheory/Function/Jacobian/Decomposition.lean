@@ -23,8 +23,10 @@ each candidate linear map, so that on every piece the map is within any prescrib
 (`TauCeti.exists_partition_linear_approximation_of_hasFDerivWithinAt`).
 For `δ < 1` such a piece has a Lipschitz inverse
 (`TauCeti.exists_antilipschitzWith_domRestrict_of_approx`), which gives the bi-Lipschitz partition
-`TauCeti.exists_partition_lipschitz_antilipschitz_of_hasFDerivWithinAt`. As each piece is mapped
-injectively and continuously, the image of the set is measurable, whether or not the map is
+`TauCeti.exists_partition_lipschitz_antilipschitz_of_hasFDerivWithinAt`, which can be refined so
+that a measurable function with countably many values is constant on each piece
+(`TauCeti.exists_partition_lipschitz_antilipschitz_eq_of_hasFDerivWithinAt`). As each piece is
+mapped injectively and continuously, the image of the set is measurable, whether or not the map is
 injective (`TauCeti.measurableSet_image_of_injective_fderiv`).
 
 ## References
@@ -76,14 +78,8 @@ theorem exists_partition_linear_approximation_of_hasFDerivWithinAt
   refine ⟨fun n ↦ s ∩ t n, A, fun n ↦ hs.inter (htm n),
     fun i j hij ↦ (ht hij).mono inter_subset_right inter_subset_right,
     by simpa only [← inter_iUnion, inter_eq_left] using hcover, hinj', fun n x hx y hy ↦ ?_⟩
-  have hxy : ‖x - y‖ ≤ c (A n) * ‖A n (x - y)‖ := by
-    simpa using (hAc (A n) (hinj' n ⟨x, hx⟩)).le_mul_dist (x - y) 0
-  calc ‖f x - f y - A n (x - y)‖ ≤ r (A n) * ‖x - y‖ := happ n x hx y hy
-    _ ≤ r (A n) * (c (A n) * ‖A n (x - y)‖) := by gcongr
-    _ = δ * ‖A n (x - y)‖ := by
-        have hc0 := (NNReal.coe_pos.2 (hc (A n))).ne'
-        simp only [r, NNReal.coe_div, Real.coe_toNNReal _ hδ.le]
-        field_simp
+  simpa only [Real.coe_toNNReal _ hδ.le] using
+    (happ n).norm_sub_sub_le_mul_norm_map_sub (hAc (A n) (hinj' n ⟨x, hx⟩)) x hx y hy
 
 /-- A measurable set on which the derivative is injective has a countable measurable
 partition into bi-Lipschitz pieces. No global Lipschitz assumption is needed. -/
@@ -114,6 +110,34 @@ theorem exists_partition_lipschitz_antilipschitz_of_hasFDerivWithinAt
     _ ≤ 2 * (‖A n‖ * ‖(x : U) - y‖) := by rw [← map_sub]; gcongr; exact (A n).le_opNorm _
     _ = 2 * ‖A n‖ * ‖(x : U) - y‖ := by ring
 
+/-- The bi-Lipschitz partition of a measurable set on which the derivative is injective can be
+refined so that a given measurable map `m` with countably many values is constant on each piece. -/
+theorem exists_partition_lipschitz_antilipschitz_eq_of_hasFDerivWithinAt
+    {U V α : Type*} [NormedAddCommGroup U] [NormedSpace ℝ U] [FiniteDimensional ℝ U]
+    [MeasurableSpace U] [BorelSpace U]
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [SecondCountableTopology V]
+    [MeasurableSpace α] [MeasurableSingletonClass α]
+    {f : U → V} {s : Set U} {f' : U → U →L[ℝ] V} {m : U → α}
+    (hs : MeasurableSet s) (hd : ∀ x ∈ s, HasFDerivWithinAt f (f' x) s x)
+    (hinj : ∀ x ∈ s, Injective (f' x)) (hm : Measurable m) :
+    ∃ (p : ℕ × α → Set U) (L K : ℕ × α → ℝ≥0),
+      (∀ j, MeasurableSet (p j)) ∧ Pairwise (Disjoint on p) ∧ (⋃ j, p j) = s ∧
+      (∀ j, ∀ x ∈ p j, m x = j.2) ∧
+      ∀ j, LipschitzOnWith (L j) f (p j) ∧ AntilipschitzWith (K j) ((p j).domRestrict f) := by
+  obtain ⟨p, L, K, hpm, hdisj, hcover, h⟩ :=
+    exists_partition_lipschitz_antilipschitz_of_hasFDerivWithinAt hs hd hinj
+  refine ⟨fun j ↦ p j.1 ∩ m ⁻¹' {j.2}, fun j ↦ L j.1, fun j ↦ K j.1,
+    fun j ↦ (hpm j.1).inter (hm (measurableSet_singleton _)), ?_, ?_, fun j x hx ↦ hx.2,
+    fun j ↦ ⟨(lipschitzOnWith_iff_restrict.2 (h j.1).1).mono inter_subset_left,
+      fun x y ↦ (h j.1).2 ⟨x, x.property.1⟩ ⟨y, y.property.1⟩⟩⟩
+  · rintro ⟨a, c⟩ ⟨a', c'⟩ hne
+    refine Set.disjoint_left.2 fun x hx hx' ↦ hne ?_
+    have hc : c = c' := hx.2.symm.trans hx'.2
+    by_contra hne'
+    exact Set.disjoint_left.1 (hdisj fun ha ↦ hne' (Prod.ext ha hc)) hx.1 hx'.1
+  · rw [← hcover]
+    ext x
+    simp
 
 /-- The image of a measurable set under a map with injective derivatives within it is measurable,
 whether or not the map is injective. -/

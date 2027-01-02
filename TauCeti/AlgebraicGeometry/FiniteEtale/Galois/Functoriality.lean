@@ -69,6 +69,8 @@ a morphism of spectra of fields is identified with restriction of Galois automor
 * `TauCeti.FiniteEtaleScheme.mapAutFiber_eq_conjAut`: `mapAutFiber f h` is precomposition with
   base change, conjugated by `pullbackCompFiberIso`.
 * `TauCeti.FiniteEtaleScheme.mapAutFiber_conjAut`: compatibility with change of base point.
+* `TauCeti.FiniteEtaleScheme.mapAutFiber_mapAutFiber_of_comp_eq_id`: a section `s` of `f` induces
+  a section of `mapAutFiber f`.
 * `TauCeti.FiniteEtaleScheme.mapAutFiber_mapAutFiberSection`: `mapAutFiberSection` is a section
   of `mapAutFiber f`, and `TauCeti.FiniteEtaleScheme.mapAutFiberSection_eq_conj`: changing the
   path within its image in `S` changes it by conjugation.
@@ -344,6 +346,15 @@ theorem mapAutFiber_eq_of_fiberCompInclIso_left (f : T ⟶ S) {x : Spec (.of Ω)
 
 section Section
 
+/-- The homomorphism of fundamental groups induced by a section `s` of `f` is a section of the
+homomorphism induced by `f`. -/
+@[simp]
+theorem mapAutFiber_mapAutFiber_of_comp_eq_id {f : T ⟶ S} {s : S ⟶ T} (h : s ≫ f = 𝟙 S)
+    {x : Spec (.of Ω) ⟶ T} {y : Spec (.of Ω) ⟶ S} (hs : y ≫ s = x) (hf : x ≫ f = y)
+    (σ : Aut (fiber y)) : mapAutFiber f hf (mapAutFiber s hs σ) = σ := by
+  rw [mapAutFiber_mapAutFiber h hs hf (Category.comp_id y), mapAutFiber_id,
+    ContinuousMonoidHom.coe_id, id_eq]
+
 /-- Let `s` be a section of `f : T ⟶ S`. An étale path `γ` from the image `x₀` under `s` of a
 geometric point `y₀` of `S` to a geometric point `x` of `T` gives a homomorphism
 `π₁(S, y) →ₜ* π₁(T, x)`, where `y` is the image of `x`: it is the homomorphism
@@ -371,15 +382,8 @@ theorem mapAutFiberSection_apply (γ : fiber x₀ ≅ fiber x) (σ : Aut (fiber 
 theorem mapAutFiber_mapAutFiberSection (h : s ≫ f = 𝟙 S) (γ : fiber x₀ ≅ fiber x)
     (σ : Aut (fiber y)) :
     mapAutFiber f hx (mapAutFiberSection f s hs hf hx γ σ) = σ := by
-  -- `q` is generalised so that `h : s ≫ f = 𝟙 S` can be substituted into `mapAutFiber q`.
-  have key : ∀ {q : S ⟶ S} (_ : q = 𝟙 S) (hq : y₀ ≫ q = y₀) (τ : Aut (fiber y₀)),
-      mapAutFiber q hq τ = τ := by
-    rintro _ rfl hq τ
-    simp
-  have h' (τ : Aut (fiber y₀)) : mapAutFiber f hf (mapAutFiber s hs τ) = τ := by
-    refine Eq.trans ?_ (key h (by rw [h, Category.comp_id]) τ)
-    rw [mapAutFiber_comp s f hs hf, ContinuousMonoidHom.coe_comp, Function.comp_apply]
-  rw [mapAutFiberSection_apply, mapAutFiber_conjAut f hf hx, h', ← Iso.trans_conjAut,
+  rw [mapAutFiberSection_apply, mapAutFiber_conjAut f hf hx,
+    mapAutFiber_mapAutFiber_of_comp_eq_id h hs hf, ← Iso.trans_conjAut,
     Iso.symm_self_id]
   ext1
   simp [Iso.conjAut_apply]

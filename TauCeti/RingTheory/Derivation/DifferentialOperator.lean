@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Derivation
 public import Mathlib.RingTheory.FilteredAlgebra.Basic
+import TauCeti.Algebra.Polynomial.Eval.Mem
 import TauCeti.RingTheory.Derivation.Leibniz
 import TauCeti.RingTheory.Ideal.IsAugmentation
 
@@ -42,7 +44,8 @@ symbol of `P` evaluated at `df`. This file develops the algebraic theory:
   `differentialOperators R A M N m`.
 * `differentialOperators_mono` and `comp_mem_differentialOperators`: the orders are increasing
   and add under composition, so the operators on `M` form a filtered ring
-  (`SetLike.GradedMonoid`).
+  (`SetLike.GradedMonoid`). A polynomial of degree at most `d` in an operator of order at most `m`
+  has order at most `d * m` (`aeval_mem_differentialOperators`).
 * `lie_mem_differentialOperators_add`: the commutator `⁅P, Q⁆` of operators on `N` of orders at
   most `m` and `k` has order at most `m + k`, since commutators with multiplication act on it as
   derivations (`smulCommutator_lie`). For operators on `A` itself it has order at most
@@ -81,6 +84,8 @@ symbol of `P` evaluated at `df`. This file develops the algebraic theory:
 * `smulCommutator_pow_comp_of_mem`: the top iterated commutators of a composition multiply,
   `ad_a ^ (m + k) (P ∘ Q) = (m + k).choose m • (ad_a ^ m P ∘ ad_a ^ k Q)`. Dividing by
   factorials over a `ℚ`-algebra, this is multiplicativity of principal symbols.
+* `Derivation.smulCommutator_pow_list_prod_apply`: the `n`-fold commutator of a product
+  `δ₁ ⋯ δₙ` of derivations with multiplication by `a` is multiplication by `n! δ₁ a ⋯ δₙ a`.
 * `Derivation.smulCommutator_pow_pow_apply`: the `n`-fold commutator of the `n`-th power of a
   derivation `δ` with multiplication by `a` is multiplication by `n! (δ a) ^ n`, so `δ ^ (n + 1)`
   does not have order at most `n` unless `(n + 1)! (δ a) ^ (n + 1) = 0` for all `a`
@@ -490,6 +495,22 @@ variable (R A N) in
 instance : SetLike.GradedMonoid (differentialOperators R A N N) where
   one_mem := LinearMap.restrictScalars_mem_differentialOperators_zero (LinearMap.id : N →ₗ[A] N)
   mul_mem _ _ _ _ hP hQ := comp_mem_differentialOperators hP hQ
+
+/-- The `d`-th power of an operator of order at most `m` has order at most `d * m`. -/
+theorem pow_mem_differentialOperators {D : N →ₗ[R] N} {m : ℕ}
+    (hD : D ∈ differentialOperators R A N N m) (d : ℕ) :
+    D ^ d ∈ differentialOperators R A N N (d * m) := by
+  simpa using SetLike.pow_mem_graded d hD
+
+open Polynomial in
+/-- A polynomial of degree at most `d` in an operator of order at most `m` has order at most
+`d * m`. -/
+theorem aeval_mem_differentialOperators {D : N →ₗ[R] N} {m d : ℕ}
+    (hD : D ∈ differentialOperators R A N N m) {q : R[X]} (hq : q.natDegree ≤ d) :
+    aeval D q ∈ differentialOperators R A N N (d * m) :=
+  Submodule.aeval_mem_of_pow_mem _ q fun i hi ↦ differentialOperators_mono
+    (Nat.mul_le_mul_right m ((le_natDegree_of_mem_supp i hi).trans hq))
+    (pow_mem_differentialOperators hD i)
 
 /-- The commutator with multiplication by `a` is a derivation of the commutator bracket of
 endomorphisms: `[⁅P, Q⁆, a] = ⁅[P, a], Q⁆ + ⁅P, [Q, a]⁆`. -/
@@ -958,27 +979,42 @@ theorem lie_mem_differentialOperators {P Q : A →ₗ[R] A} {m k : ℕ}
 
 end Commutator
 
-/-! ### Powers of a derivation -/
+/-! ### Products and powers of derivations -/
 
 section DerivationPow
 
 variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
+
+/-- A product of `n` derivations is a differential operator of order at most `n`. -/
+theorem _root_.Derivation.list_prod_mem_differentialOperators {ι : Type*}
+    (δ : ι → Derivation R A A) (l : List ι) :
+    (l.map fun i ↦ (δ i : Module.End R A)).prod ∈ differentialOperators R A A A l.length := by
+  simpa using SetLike.list_prod_map_mem_graded l (fun _ ↦ 1) (fun i ↦ (δ i : Module.End R A))
+    fun i _ ↦ (δ i).mem_differentialOperators_one
+
+/-- The `n`-fold commutator of a product `δ₁ ⋯ δₙ` of derivations with multiplication by `a` is
+multiplication by `n! δ₁ a ⋯ δₙ a`: the principal symbol of `δ₁ ⋯ δₙ` at `da` is
+`δ₁ a ⋯ δₙ a`. -/
+theorem _root_.Derivation.smulCommutator_pow_list_prod_apply {ι : Type*}
+    (δ : ι → Derivation R A A) (l : List ι) (a x : A) :
+    (smulCommutator R a ^ l.length) (l.map fun i ↦ (δ i : Module.End R A)).prod x =
+      l.length.factorial • ((l.map fun i ↦ δ i a).prod * x) := by
+  induction l generalizing x with
+  | nil => simp
+  | cons i l ih =>
+    have h := smulCommutator_pow_comp_of_mem (δ i).mem_differentialOperators_one
+      (Derivation.list_prod_mem_differentialOperators δ l) a
+    rw [add_comm 1 l.length] at h
+    rw [List.map_cons, List.prod_cons, List.length_cons, Module.End.mul_eq_comp, h]
+    simp [ih, smulCommutator_apply_apply, Nat.factorial_succ, Derivation.leibniz]
+    ring
 
 /-- The `n`-fold commutator of the `n`-th power of a derivation `δ` with multiplication by `a` is
 multiplication by `n! (δ a) ^ n`: the principal symbol of `δ ^ n` at `da` is `(δ a) ^ n`. -/
 theorem _root_.Derivation.smulCommutator_pow_pow_apply (δ : Derivation R A A) (a : A) (n : ℕ)
     (x : A) :
     (smulCommutator R a ^ n) ((δ : Module.End R A) ^ n) x = n.factorial • (δ a ^ n * x) := by
-  induction n generalizing x with
-  | zero => simp
-  | succ n ih =>
-    have hpow : (δ : Module.End R A) ^ n ∈ differentialOperators R A A A n := by
-      simpa using SetLike.pow_mem_graded n δ.mem_differentialOperators_one
-    have h := smulCommutator_pow_comp_of_mem δ.mem_differentialOperators_one hpow a
-    rw [add_comm 1 n] at h
-    rw [pow_succ' (δ : Module.End R A), Module.End.mul_eq_comp, h]
-    simp [ih, smulCommutator_apply_apply, Nat.factorial_succ, Derivation.leibniz]
-    ring
+  simpa using Derivation.smulCommutator_pow_list_prod_apply (fun _ ↦ δ) (List.range n) a x
 
 /-- The `(n + 1)`-st power of a derivation `δ` does not have order at most `n` when
 `(n + 1)! (δ a) ^ (n + 1) ≠ 0` for some `a`: its `(n + 1)`-fold commutator with `a` sends `1` to

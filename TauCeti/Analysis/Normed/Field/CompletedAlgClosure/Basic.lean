@@ -38,6 +38,7 @@ the instances for completions of nontrivially normed fields and of ultrametric s
   `AlgebraicClosure K ≃ₐ[K] SpectralAlgClosure K`.
 * `TauCeti.CompletedAlgClosure K`: the field `C`, the uniform completion of
   `SpectralAlgClosure K`.
+* `TauCeti.CompletedAlgClosure.algebraicClosureEmbedding` embeds `AlgebraicClosure K` into `C`.
 * `TauCeti.CompletedAlgClosure.separableClosureEmbedding` embeds `K^sep` into `C`.
 * `TauCeti.CompletedAlgClosure.separableClosureCompletionEquiv` identifies the completion of
   `K^sep` isometrically with `C`.
@@ -160,16 +161,24 @@ namespace CompletedAlgClosure
 
 variable (K : Type u) [NontriviallyNormedField K] [CompleteSpace K] [IsUltrametricDist K]
 
+/-- The canonical embedding of the algebraic closure of `K` into its completion `C`. -/
+def algebraicClosureEmbedding : AlgebraicClosure K →ₐ[K] CompletedAlgClosure K :=
+  (IsScalarTower.toAlgHom K (SpectralAlgClosure K) (CompletedAlgClosure K)).comp
+    (SpectralAlgClosure.algEquiv K).toAlgHom
+
+@[simp]
+theorem algebraicClosureEmbedding_apply (x : AlgebraicClosure K) :
+    algebraicClosureEmbedding K x = (SpectralAlgClosure.algEquiv K x : CompletedAlgClosure K) := by
+  simp [algebraicClosureEmbedding, UniformSpace.Completion.algebraMap_def]
+
 /-- The canonical embedding of the separable closure of `K` into its completed algebraic closure. -/
 def separableClosureEmbedding : SeparableClosure K →ₐ[K] CompletedAlgClosure K :=
-  (IsScalarTower.toAlgHom K (SpectralAlgClosure K) (CompletedAlgClosure K)).comp
-    ((SpectralAlgClosure.algEquiv K).toAlgHom.comp
-      (separableClosure K (AlgebraicClosure K)).val)
+  (algebraicClosureEmbedding K).comp (separableClosure K (AlgebraicClosure K)).val
 
 @[simp]
 theorem separableClosureEmbedding_apply (y : SeparableClosure K) :
     separableClosureEmbedding K y = (SpectralAlgClosure.algEquiv K y : CompletedAlgClosure K) := by
-  simp [separableClosureEmbedding, UniformSpace.Completion.algebraMap_def]
+  simp [separableClosureEmbedding]
 
 /-- **`K^sep` is dense in `C`**. -/
 theorem denseRange_separableClosure :

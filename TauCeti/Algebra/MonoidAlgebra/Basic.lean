@@ -66,6 +66,8 @@ none of the further theory built on it.
 * `MonoidAlgebra.mapAlgHom_ofId_apply` and its additive form: applying the structure map of an
   algebra to the coefficients, as `mapAlgHom` along `Algebra.ofId R A` or as `mapRingHom` along
   `algebraMap R A`.
+* `MonoidAlgebra.mapAlgHom_comp_toAlgHom` and its additive form: the structure map `A → A[M]` is
+  natural in the coefficient algebra `A`.
 * The `IsAddTorsionFree (MonoidAlgebra R M)` and `HasUniqueDiv (MonoidAlgebra R M)` instances:
   `R[M]` inherits the absence of additive torsion from its coefficients, as `M →₀ R` does in
   Mathlib.
@@ -365,6 +367,16 @@ theorem _root_.MonoidAlgebra.mapAlgHom_injective {R A B M : Type*} [CommSemiring
     (hf : Function.Injective f) : Function.Injective (MonoidAlgebra.mapAlgHom M f) := by
   rw [← AlgHom.coe_toRingHom, MonoidAlgebra.toRingHom_mapAlgHom]
   exact MonoidAlgebra.mapRingHom_injective hf
+
+/-- The structure map `A → A[M]` is natural in the coefficient algebra `A`. -/
+@[to_additive (attr := simp) (dont_translate := R A B)
+/-- The structure map `A → A[M]` is natural in the coefficient algebra `A`. -/]
+theorem _root_.MonoidAlgebra.mapAlgHom_comp_toAlgHom {R A B M : Type*} [CommSemiring R]
+    [CommSemiring A] [Algebra R A] [CommSemiring B] [Algebra R B] [Monoid M] (f : A →ₐ[R] B) :
+    (MonoidAlgebra.mapAlgHom M f).comp (IsScalarTower.toAlgHom R A (MonoidAlgebra A M)) =
+      (IsScalarTower.toAlgHom R B (MonoidAlgebra B M)).comp f := by
+  ext a : 1
+  simp
 
 /-- The kernel of the coefficient map `R[M] →+* S[M]` along `f : R →+* S` is the extension of
 `ker f` to `R[M]`. -/

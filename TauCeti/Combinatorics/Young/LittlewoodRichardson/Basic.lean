@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.RobinsonSchensted
-public import TauCeti.Combinatorics.Young.SkewTableau.Basic
+public import TauCeti.Combinatorics.Young.SkewTableau.Kostka
 
 /-!
 # Littlewood–Richardson tableaux
@@ -166,18 +166,8 @@ theorem sum_range_rowCount_of_lt (T : LRTableau inner outer μ) {r x : ℕ} (h :
 
 /-- **The sizes of the shapes of a Littlewood–Richardson tableau add up**: a tableau of shape
 `ν / λ` and content `μ` forces `|ν| = |λ| + |μ|`. -/
-theorem card_eq (T : LRTableau inner outer μ) : outer.card = inner.card + μ.card := by
-  have hle : inner.card ≤ outer.card :=
-    Finset.card_le_card (YoungDiagram.cells_subset_iff.mpr T.val.le)
-  have hsum : (T.val.content.sum fun _ m => m) = μ.card := by
-    have hs : T.val.content.support ⊆ Finset.range (μ.colLen 0) := by
-      intro k hk
-      rw [Finsupp.mem_support_iff, T.property.1] at hk
-      exact Finset.mem_range.mpr (YoungDiagram.rowLen_pos_iff.mp (Nat.pos_of_ne_zero hk))
-    rw [Finsupp.sum_of_support_subset _ hs _ fun _ _ => rfl, T.property.1]
-    exact (YoungDiagram.card_eq_sum_range_rowLen μ le_rfl).symm
-  have := T.val.sum_content
-  omega
+theorem card_eq (T : LRTableau inner outer μ) : outer.card = inner.card + μ.card :=
+  T.val.card_eq_of_content_eq T.property.1
 
 /-- The highest-weight tableau, whose `i`-th row consists of `i`s, is a Littlewood–Richardson
 tableau of straight shape `μ / ⊥` and content `μ`. -/
@@ -285,10 +275,8 @@ instance (inner outer μ : YoungDiagram) : Finite (LRTableau inner outer μ) := 
     (fun T c => ⟨T.val c.val.1 c.val.2, (T.entry_le _ _).trans_lt
       (YoungDiagram.lt_colLen_zero_of_mem ((YoungDiagram.mem_cells _).mp c.property))⟩) ?_
   intro T T' h
-  refine Subtype.ext (SkewSemistandardYoungTableau.ext fun i j => ?_)
-  by_cases hc : (i, j) ∈ outer
-  · exact congrArg Fin.val (congrFun h ⟨(i, j), (YoungDiagram.mem_cells _).mpr hc⟩)
-  · rw [T.val.zeros hc, T'.val.zeros hc]
+  exact Subtype.ext <| SkewSemistandardYoungTableau.ext_of_mem_sdiff fun i j hc =>
+    congrArg Fin.val (congrFun h ⟨(i, j), (Finset.mem_sdiff.mp hc).1⟩)
 
 open scoped Classical in
 /-- **The Littlewood–Richardson coefficient `c^ν_{∅ μ}`** is `1` if `ν = μ` and `0` otherwise, as

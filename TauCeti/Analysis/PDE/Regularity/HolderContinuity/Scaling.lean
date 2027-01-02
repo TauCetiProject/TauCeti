@@ -115,7 +115,6 @@ private theorem exists_w1p_eqOn_preciseRepresentative_apply {r : ℝ} (hr : 0 < 
         (mu.restrict (ball 0 r)) :=
     exists_w1p_weak_ball (mu := mu) (U := ⊤) (b := 0) (c := 0) (x₀ := 0) (R := r)
       (subset_univ _) (fun _ _ ↦ contDiffOn_const) (by rw [hℓ]; exact ℓ.contDiff.contDiffOn)
-      (abs_nonneg c) (fun _ _ ↦ abs_dotProduct_smul_one_mulVec_le_of_abs_le le_rfl)
       (memLp_top_const 0) (memLp_top_const 0) (ae_of_all _ fun x ↦ by simp [heq x])
   obtain ⟨u, hu, hweak, ha⟩ := hw
   have hsq : (fun y ↦ W1p.value u y ^ 2) =ᵐ[mu.restrict (ball 0 r)]

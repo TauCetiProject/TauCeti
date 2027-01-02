@@ -22,6 +22,10 @@ is the reduction modulo an ideal of square zero, the kernel is the Lie algebra w
 action of the parameter, and this is the description of the first order deformations of a parameter
 by one-cocycles.
 
+Consider a crossed cocycle with values in `H'`, and suppose that each of its values has a lift `s γ`
+in `H`. The failure of `s` to be a crossed cocycle is a factor system with values in the kernel, on
+which `γ` acts through `s γ`. If the factor system is trivial, then the crossed cocycle lifts.
+
 Finally let `Γ` be a group, let `P` be a normal subgroup of `Γ` that acts trivially, and let `d` be
 a crossed cocycle on `Γ ⧸ P` with values in `H'`. Suppose that a crossed cocycle `c` on `Γ` with
 values in `H` is a lift of the inflation of `d`. Then `d` lifts to a crossed cocycle on `Γ ⧸ P`
@@ -33,7 +37,11 @@ obstruction.
 ## Main declarations
 
 * `TauCeti.CrossedCocycle.map_eq_map_iff_divEquiv_mem_ker`: equality of two images.
+* `TauCeti.CrossedCocycle.exists_map_eq_iff_forall_mem_range`: the image of an injective
+  homomorphism.
 * `TauCeti.CrossedCocycle.liftEquiv`: the crossed cocycles with a given image.
+* `TauCeti.CrossedCocycle.exists_map_eq_of_forall_factorSystem`: a crossed cocycle lifts if the
+  factor system of a family of lifts of its values is trivial.
 * `TauCeti.CrossedCocycle.exists_map_eq_iff`: the obstruction to a lift on a quotient group.
 
 ## References
@@ -61,6 +69,17 @@ theorem map_eq_map_iff_divEquiv_mem_ker (f : H →* H') (hf : ∀ γ x, f (α γ
   exact ⟨fun h γ ↦ by simpa using congrArg (fun d : CrossedCocycle α' ↦ d γ) h,
     fun h ↦ ext fun γ ↦ by simpa using h γ⟩
 
+/-- Let `f` be an injective equivariant homomorphism. A crossed cocycle comes from a crossed cocycle
+with values in the source of `f` exactly when all its values lie in the image of `f`. -/
+theorem exists_map_eq_iff_forall_mem_range {f : H →* H'} (hf : ∀ γ x, f (α γ x) = α' γ (f x))
+    (hinj : Function.Injective f) {c : CrossedCocycle α'} :
+    (∃ c' : CrossedCocycle α, c'.map f hf = c) ↔ ∀ γ, c γ ∈ f.range := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨c', rfl⟩ γ
+    exact ⟨c' γ, (map_apply f hf c' γ).symm⟩
+  · choose g hg using h
+    exact ⟨⟨g, fun γ δ ↦ hinj (by simp [hg, hf, c.apply_mul])⟩, ext fun γ ↦ by simp [hg]⟩
+
 /-- **Lifts of a crossed cocycle.** The crossed cocycles with the same image as `c` under an
 equivariant homomorphism correspond to the crossed cocycles for the action twisted by `c` with
 values in the kernel. -/
@@ -80,6 +99,26 @@ theorem coe_liftEquiv_symm_apply (f : H →* H') (hf : ∀ γ x, f (α γ x) = �
     (c : CrossedCocycle α) (n : {n : CrossedCocycle c.twistAction // ∀ γ, n γ ∈ f.ker}) :
     ((liftEquiv f hf c).symm n : CrossedCocycle α) = c.divEquiv.symm n :=
   (rfl)
+
+/-- **A crossed cocycle lifts if its factor system is trivial.** Let `f` be an equivariant
+homomorphism, and let `c` be a crossed cocycle such that each value `c γ` has a lift `s γ`. The
+elements `F γ δ = s γ * α γ (s δ) * (s (γ * δ))⁻¹` are a factor system with values in the kernel of
+`f`, on which `γ` acts by `x ↦ s γ * α γ x * (s γ)⁻¹`. If it is trivial, then `c` is the image of a
+crossed cocycle. The hypothesis `h` can use that `F` is a factor system. -/
+theorem exists_map_eq_of_forall_factorSystem {f : H →* H'} (hf : ∀ γ x, f (α γ x) = α' γ (f x))
+    (c : CrossedCocycle α') {s : Γ → H} (hs : ∀ γ, f (s γ) = c γ)
+    (h : ∀ F : Γ → Γ → f.ker, (∀ γ δ, (F γ δ : H) = s γ * α γ (s δ) * (s (γ * δ))⁻¹) →
+      (∀ γ δ ε, MonoidHom.kerConj f hf γ (s γ) (F δ ε) * F γ (δ * ε) = F γ δ * F (γ * δ) ε) →
+        ∃ t : Γ → f.ker, ∀ γ δ, t γ * MonoidHom.kerConj f hf γ (s γ) (t δ) * F γ δ = t (γ * δ)) :
+    ∃ c' : CrossedCocycle α, c'.map f hf = c := by
+  obtain ⟨t, ht⟩ := h
+    (fun γ δ ↦ ⟨s γ * α γ (s δ) * (s (γ * δ))⁻¹, by
+      simp [MonoidHom.mem_ker, hf, hs, c.apply_mul]⟩)
+    (fun _ _ ↦ rfl) fun γ δ ε ↦ Subtype.ext (by simp [MonoidHom.coe_kerConj_apply, mul_assoc])
+  refine ⟨{ toFun γ := t γ * s γ, map_mul' γ δ := ?_ }, ext fun γ ↦ ?_⟩
+  · rw [← ht γ δ]
+    simp [MonoidHom.coe_kerConj_apply, mul_assoc]
+  · simp [hs, MonoidHom.mem_ker.mp (t γ).property]
 
 end Monoid
 

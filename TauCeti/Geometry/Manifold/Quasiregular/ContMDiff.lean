@@ -12,6 +12,7 @@ public import Mathlib.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Analysis.InnerProductSpace.LinearDistortion.Comparison
 import TauCeti.Geometry.Manifold.MFDeriv.Norm
 import TauCeti.Geometry.Manifold.Orientation.Pullback
+import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Euclidean
 import TauCeti.Geometry.Manifold.Riemannian.NormDet
 import TauCeti.Geometry.Manifold.Riemannian.Orientation.Preserving
@@ -49,7 +50,8 @@ it need not be.
 * `ContMDiff.isQuasiregularMap_of_isOrientationPreservingAt`: a `C¹` map of a compact manifold
   that preserves orientations at every point is quasiregular.
 * `TauCeti.IsLocalRiemannianIsometry.isKQuasiregularMap_one`: a local Riemannian isometry that
-  preserves orientations at every point is `1`-quasiregular.
+  preserves orientations at every point is `1`-quasiregular, and
+  `TauCeti.IsLocalRiemannianIsometry.outerDistortion_eq_one` gives its outer distortion.
 * `LinearIsometryEquiv.isKQuasiregularMap_one_neg_right`: a reflection of a Euclidean space is
   `1`-quasiregular from any orientation to the opposite one.
 
@@ -255,19 +257,14 @@ theorem ContMDiff.isKQuasiregularMap_of_isOrientationPreservingAt (hf : ContMDif
     (hlower : ∀ x (v : TangentSpace I x), α * ‖v‖ ≤ ‖mfderiv I J f x v‖)
     (hupper : ∀ x (v : TangentSpace I x), ‖mfderiv I J f x v‖ ≤ β * ‖v‖) :
     IsKQuasiregularMap oM oN ((β / α) ^ n) f := by
-  have hβ : 0 ≤ β := hα.le.trans hαβ
-  refine hf.isKQuasiregularMap_iff.mpr ⟨one_le_pow₀ ((one_le_div hα).mpr hαβ), fun x ↦ ?_⟩
+  rw [isKQuasiregularMap_iff_outerDistortion_le_ofReal, hf.outerDistortion_le_iff,
+    ENNReal.one_le_ofReal]
+  refine ⟨one_le_pow₀ ((one_le_div hα).mpr hαβ), fun x ↦ ?_⟩
   let := oM.fact_finrank_tangentSpace x
   let := oN.fact_finrank_tangentSpace (f x)
-  have hfin : Module.finrank ℝ (TangentSpace I x) = n := Fact.out
-  rw [(hpres x).orientedJacobian_eq_normDet]
-  have hdet := (mfderiv I J f x).toLinearMap.pow_finrank_le_normDet_of_mul_norm_le hα.le (hlower x)
-  rw [hfin] at hdet
-  calc ‖mfderiv I J f x‖ ^ n ≤ β ^ n :=
-        pow_le_pow_left₀ (mfderiv I J f x).opNorm_nonneg
-          ((mfderiv I J f x).opNorm_le_bound hβ (hupper x)) n
-    _ = (β / α) ^ n * α ^ n := by rw [← mul_pow, div_mul_cancel₀ _ hα.ne']
-    _ ≤ _ := mul_le_mul_of_nonneg_left hdet (pow_nonneg (div_nonneg hβ hα.le) n)
+  exact _root_.Orientation.outerDistortion_le_ofReal_div_pow _ _
+    (isOrientationPreservingAt_iff_orientedJacobian_pos.mp (hpres x)) hα (hα.le.trans hαβ)
+    (hlower x) (hupper x)
 
 /-- A local Riemannian isometry that preserves orientations at every point is `1`-quasiregular. -/
 theorem TauCeti.IsLocalRiemannianIsometry.isKQuasiregularMap_one
@@ -276,6 +273,15 @@ theorem TauCeti.IsLocalRiemannianIsometry.isKQuasiregularMap_one
   simpa using (hf.contMDiff.of_le (by simp)).isKQuasiregularMap_of_isOrientationPreservingAt hpres
     one_pos le_rfl (fun x v ↦ by rw [one_mul, hf.norm_mfderiv])
     (fun x v ↦ by rw [one_mul, hf.norm_mfderiv])
+
+/-- A local Riemannian isometry that preserves orientations at every point has outer distortion
+one. -/
+theorem TauCeti.IsLocalRiemannianIsometry.outerDistortion_eq_one
+    (hf : IsLocalRiemannianIsometry I J f) (hpres : ∀ x, IsOrientationPreservingAt oM oN f x) :
+    oM.outerDistortion oN f = 1 :=
+  le_antisymm (by simpa using
+    isKQuasiregularMap_iff_outerDistortion_le_ofReal.1 (hf.isKQuasiregularMap_one hpres))
+    one_le_outerDistortion
 
 /-- A `C¹` map of a compact manifold that preserves orientations at every point is quasiregular. -/
 theorem ContMDiff.isQuasiregularMap_of_isOrientationPreservingAt [CompactSpace M]
@@ -303,8 +309,6 @@ theorem LinearIsometryEquiv.isKQuasiregularMap_one_neg_right {V : Type*} [Normed
     (L : V ≃ₗᵢ[ℝ] V) (hL : LinearMap.det (L.toContinuousLinearEquiv : V →ₗ[ℝ] V) < 0)
     (o : TauCeti.Manifold.Orientation 𝓘(ℝ, V) V (Fin n)) :
     IsKQuasiregularMap o (-o) 1 L := by
-  have : IsContinuousRiemannianBundle V (fun x : V ↦ TangentSpace 𝓘(ℝ, V) x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, V)) (n := 1)
   have hiso : IsLocalRiemannianIsometry 𝓘(ℝ, V) 𝓘(ℝ, V) L := by
     have h := L.toAffineIsometryEquiv.toRiemannianIsometry.isLocalRiemannianIsometry
     rwa [AffineIsometryEquiv.coe_toRiemannianIsometry,

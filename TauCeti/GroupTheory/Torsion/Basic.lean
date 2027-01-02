@@ -78,6 +78,21 @@ theorem AddCommGroup.primaryComponent_toAddSubmonoid {G : Type*} [AddCommGroup G
 
 namespace TauCeti
 
+/-- The multiplicative type tag of an additive monoid is torsion if and only if the original
+additive monoid is torsion. -/
+@[simp]
+theorem isMulTorsion_multiplicative_iff {A : Type*} [AddMonoid A] :
+    IsMulTorsion (Multiplicative A) ↔ IsAddTorsion A :=
+  ⟨fun h a ↦ isOfFinOrder_ofAdd_iff.mp (h (.ofAdd a)),
+    fun h g ↦ (isOfFinOrder_ofAdd_iff (α := A)).mpr (h g.toAdd)⟩
+
+/-- The additive type tag of a monoid is torsion if and only if the original monoid is torsion. -/
+@[simp]
+theorem isAddTorsion_additive_iff {A : Type*} [Monoid A] :
+    IsAddTorsion (Additive A) ↔ IsMulTorsion A :=
+  ⟨fun h a ↦ isOfFinAddOrder_ofMul_iff.mp (h (.ofMul a)),
+    fun h g ↦ (isOfFinAddOrder_ofMul_iff (G := A)).mpr (h g.toMul)⟩
+
 open CommGroup (torsion)
 open Multiplicative
 
@@ -283,7 +298,20 @@ end TauCeti
   trivial `p`-primary component for every prime `p` is trivial.
 * `MonoidHom.injective_domRestrict_of_isMulTorsion`: a homomorphism with torsion-free kernel is
   injective on every torsion subgroup, in particular on every finite subgroup.
+
+# Powers modulo the torsion subgroup
+
+* `CommGroup.mk_torsion_pow_eq_one_iff`: a nontrivial power of the class of `x` modulo the torsion
+  subgroup is trivial exactly when `x` has finite order.
 -/
+
+/-- For `n ≠ 0`, the `n`-th power of the class of `x` modulo the torsion subgroup is trivial exactly
+when `x` has finite order. -/
+@[to_additive /-- For `n ≠ 0`, the `n`-fold multiple of the class of `x` modulo the torsion subgroup
+is zero exactly when `x` has finite order. -/]
+theorem CommGroup.mk_torsion_pow_eq_one_iff {G : Type*} [CommGroup G] {n : ℕ} (hn : n ≠ 0) {x : G} :
+    (x : G ⧸ CommGroup.torsion G) ^ n = 1 ↔ IsOfFinOrder x := by
+  rw [pow_eq_one_iff_left hn, QuotientGroup.eq_one_iff, CommGroup.mem_torsion]
 
 section PrimeOrder
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Lorentzian.Null.Hypersurface
-public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.InducedForm
+public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.InducedMetric
 public import TauCeti.LinearAlgebra.BilinearMap.QuotKer
 import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.IsManifold.Basic
@@ -39,6 +39,8 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
 * `IsNormalOn.ker_inducedForm_eq_span`: the radical of the induced form of a null hypersurface is
   the null line.
+* `IsNullHypersurface.isContMDiffDistribution_ker_inducedForm`: the null lines form a `C^n` line
+  field, for a `C^(n+1)` null hypersurface.
 * `IsNullHypersurface.finrank_screenSpace_add_one` and
   `IsNullHypersurface.sigPos_sigNeg_screenForm`: the dimension of the screen space and the
   indices `(p - 1, q - 1)` of the screen form.
@@ -147,6 +149,21 @@ theorem finrank_screenSpace_add_one (y : S) :
   have := hF.isImmersion.finiteDimensional_tangentSpace y one_ne_zero
   rw [← hF.finrank_ker_inducedForm y, Submodule.finrank_quotient_add_finrank]
   exact finrank_tangentSpace y
+
+omit [FiniteDimensional ℝ E] in
+/-- The null lines of a null hypersurface of class `C^(n+1)`, for a metric of class `C^k` with
+`n ≤ k`, form a `C^n` line field. -/
+theorem isContMDiffDistribution_ker_inducedForm {n : ℕ∞ω} [IsManifold J (n + 1) S]
+    (hF1 : ContMDiff J I (n + 1) F) (hnk : n ≤ k) :
+    letI : IsManifold J 1 S := .of_le (n := n + 1) le_add_self
+    IsContMDiffDistribution J n 1 fun y ↦ LinearMap.ker (g.inducedForm J F y) := by
+  have : FiniteDimensional ℝ E := .of_finrank_pos (hF.finrank_add_one ▸ Nat.succ_pos _)
+  have : IsManifold J 1 S := .of_le (n := n + 1) le_add_self
+  refine isContMDiffDistribution_iff.mpr fun y ↦ ?_
+  -- The model space `E'` is the tangent space at `y`.
+  have : FiniteDimensional ℝ E' := hF.isImmersion.finiteDimensional_tangentSpace y one_ne_zero
+  exact isContMDiffDistribution_iff.mp
+    (g.isContMDiffDistribution_ker_inducedForm hF1 hnk hF.finrank_ker_inducedForm) y
 
 /-- **The signature of the screen form.** For a metric of signature `(p, q)`, the screen form of a
 null hypersurface has inertia indices `(p - 1, q - 1)`. -/

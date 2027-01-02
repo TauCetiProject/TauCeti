@@ -154,6 +154,12 @@ theorem mk_fst (N : (isFiniteProjective σ).FullSubcategory)
     (mk N e : ScalarExtensionModelOf f hf M).fst = Core.mk N :=
   (rfl)
 
+/-- A finite projective module has a model if and only if it is in the essential image of scalar
+extension. -/
+theorem nonempty_iff :
+    Nonempty (ScalarExtensionModelOf f hf M) ↔ (extendScalarsFiniteProjective f hf).essImage M :=
+  ⟨fun ⟨x⟩ ↦ ⟨x.fst.of, ⟨x.comparison⟩⟩, fun ⟨N, ⟨e⟩⟩ ↦ ⟨mk N e⟩⟩
+
 /-- Fixed-target models are determined by their source and comparison. -/
 @[ext]
 theorem ext {x y : ScalarExtensionModelOf f hf M}
@@ -427,7 +433,7 @@ theorem baseChange_comparison_mapIso (hsq : f'.comp i = j.comp f)
   apply Iso.ext
   simp only [Functor.mapIso_hom, ObjectProperty.ι_map, Iso.trans_hom,
     ObjectProperty.FullSubcategory.comp_hom, extendScalarsFiniteProjective_map_hom, Iso.app_hom]
-  rw [extendScalarsFiniteProjectiveSquareIso_hom_app_hom, extendScalarsSquareIso_hom_app]
+  rw [extendScalarsFiniteProjectiveSquareIso_hom_app_hom]
 
 @[simp] theorem baseChangeComparison_hom_app (hsq : f'.comp i = j.comp f)
     (x : ScalarExtensionModel f hf) :

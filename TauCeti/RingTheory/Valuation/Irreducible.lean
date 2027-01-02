@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
+public import TauCeti.RingTheory.Valuation.Integers
 
 /-!
 # Irreducible elements in the integer ring of a valuation
@@ -18,7 +19,9 @@ element `c : v.integer` has maximal valuation among elements of `IsLocalRing.max
 factored into two elements of valuation below `1` (`TauCeti.valuation_lt_one_mul_ne_irreducible`),
 and satisfies `v (x ^ 2) ≠ v (c * y ^ 2)` for `y ≠ 0`
 (`TauCeti.valuation_sq_ne_valuation_mul_sq`). A strict inequality `v a < v g` in `v.integer`
-gives `c * g ∣ a` (`TauCeti.mul_dvd_of_valuation_lt`). When `v.integer` is a discrete valuation
+gives `c * g ∣ a` (`TauCeti.mul_dvd_of_valuation_lt`). For an irreducible element `ϖ` of any ring of
+integers `O` of `v` and `y ≠ 0`, `v x ≤ v ϖ * v y` is equivalent to `v x < v y`
+(`Valuation.Integers.valuation_le_mul_iff_lt`). When `v.integer` is a discrete valuation
 ring, every nonzero integral element has valuation a natural power of `v c`
 (`TauCeti.exists_valuation_eq_pow_irreducible`).
 
@@ -93,3 +96,20 @@ theorem exists_valuation_eq_pow_irreducible (v : Valuation K Γ₀) [IsDiscreteV
   exact ⟨n, by simp [hu]⟩
 
 end TauCeti
+
+namespace Valuation.Integers
+
+variable {K Γ₀ O : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation K Γ₀}
+  [CommRing O] [Algebra O K]
+
+/-- For an irreducible element `ϖ` of a ring of integers of `v` and `y ≠ 0`, the inequality
+`v x < v y` is equivalent to `v x ≤ v ϖ * v y`. -/
+theorem valuation_le_mul_iff_lt (hv : v.Integers O) {ϖ : O} (hϖ : Irreducible ϖ) {x y : K}
+    (hy : y ≠ 0) : v x ≤ v (algebraMap O K ϖ) * v y ↔ v x < v y := by
+  have hy0 : 0 < v y := (Valuation.pos_iff v).2 hy
+  refine ⟨fun h ↦ h.trans_lt (mul_lt_of_lt_one_left hy0 (hv.valuation_irreducible_lt_one hϖ)),
+    fun h ↦ ?_⟩
+  simpa only [hv.coe_equivInteger_apply] using TauCeti.valuation_le_mul_of_div_lt_one
+    (hϖ.map hv.equivInteger) hy0 (by rwa [map_div₀, div_lt_one₀ hy0])
+
+end Valuation.Integers

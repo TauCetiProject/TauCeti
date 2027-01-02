@@ -249,14 +249,8 @@ theorem exists_hom_comp_toSpecQuotient_eq {A : ComplexAnalyticSpace.{u}}
   -- The open subspace of the chart on the trace of `V` maps to `A` by an open immersion.
   let r := closedAnalyticSubspace.mapOver.{u} (J := J)
     (contMDiff_subtypeVal (I := 𝓘(ℂ, Fin m → ℂ)) (U := V)) le_rfl
-  have hr : LocallyRingedSpace.IsOpenImmersion r.left := by
-    have : LocallyRingedSpace.IsOpenImmersion (closedAnalyticSubspace.map (J := J)
-        (contMDiff_subtypeVal (I := 𝓘(ℂ, Fin m → ℂ)) (U := V)) le_rfl) :=
-      closedAnalyticSubspace.isOpenImmersion_map rfl
-    rw [closedAnalyticSubspace.mapOver_left]
-    -- The local models are only definitionally the universe lifts of the closed subspaces.
-    exact inferInstanceAs (LocallyRingedSpace.IsOpenImmersion
-      (LocallyRingedSpace.uliftMap.{u} (closedAnalyticSubspace.map (J := J) _ le_rfl)))
+  have hr : LocallyRingedSpace.IsOpenImmersion r.left :=
+    closedAnalyticSubspace.isOpenImmersion_mapOver rfl
   have hrc : LocallyRingedSpace.IsOpenImmersion (r ≫ c).left := by
     rw [Over.comp_left]
     infer_instance
@@ -269,9 +263,7 @@ theorem exists_hom_comp_toSpecQuotient_eq {A : ComplexAnalyticSpace.{u}}
     -- models are universe lifts of closed subspaces only up to unfolding, so
     -- `ConcreteCategory.comp_apply` does not match.
     rw [ObjectProperty.homMk_hom, Over.comp_left, LocallyRingedSpace.comp_base]
-    refine congrArg c.left.base (?_ : r.left.base _ = ULift.up z)
-    rw [closedAnalyticSubspace.mapOver_left]
-    exact LocallyRingedSpace.uliftMap_base_apply _ _
+    exact congrArg c.left.base (closedAnalyticSubspace.mapOver_base _ _ _)
   · exact hl.trans (Category.assoc _ _ _).symm
 
 /-- **The universal property of affine analytic models.** Composition with the comparison is a

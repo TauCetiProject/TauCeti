@@ -24,7 +24,8 @@ that of the gamma factor, and it recovers the completion as a punctured germ eve
 Under `HasMeromorphicContinuation`, it also agrees with the raw product away from the recorded
 poles. These statements do not require a functional equation or a Dirichlet series.
 With a meromorphic completion and Dirichlet agreement, it agrees with the Dirichlet series
-throughout `Re s > 1`, including any gamma poles there.
+throughout `Re s > 1`, including any gamma poles there, and a record with exact poles has no pole
+on `Re s > 1` away from the poles of the gamma factor.
 
 ## References
 
@@ -362,6 +363,23 @@ theorem HasDirichletAgreement.analyticAt_continuedL (hD : d.HasDirichletAgreemen
     exact (hD.continuedL_eq_LSeries hm hz).symm
   · rw [continuedL_of_not_meromorphic hm]
     exact analyticAt_const
+
+/-- Under Dirichlet agreement and meromorphic continuation with exact poles, the record has no
+pole on `Re s > 1` away from the poles of the gamma factor: there the completed function is
+`N ^ (s/2) γ(s) L(s)` with all three factors analytic. -/
+theorem HasDirichletAgreement.polarOrder_eq_zero_of_one_lt_re (hD : d.HasDirichletAgreement)
+    (hm : d.HasMeromorphicContinuation) {s : ℂ} (hs : 1 < s.re) (hγ : d.gammaFactor s ≠ 0) :
+    d.polarOrder s = 0 := by
+  by_contra hp
+  have ha : AnalyticAt ℂ
+      (fun z ↦ ((d.conductor : ℕ) : ℂ) ^ (z / 2) * d.gammaFactor z * d.continuedL z) s :=
+    ((d.analyticAt_conductor_cpow (g := fun z ↦ z / 2) (by fun_prop)).mul
+      (d.analyticAt_gammaFactor hγ)).mul (hD.analyticAt_continuedL hs)
+  have h0 := ha.meromorphicOrderAt_nonneg
+  rw [← meromorphicOrderAt_congr (completed_eventuallyEq_mul_continuedL hm.meromorphic s),
+    hm.meromorphicOrderAt_eq s hp] at h0
+  have h0' : (0 : ℤ) ≤ -(d.polarOrder s : ℤ) := by exact_mod_cast h0
+  omega
 
 /-- With Dirichlet agreement and a globally meromorphic completion, normalizing the continued
 function on the whole plane gives the canonical meromorphic continuation of its Dirichlet series,

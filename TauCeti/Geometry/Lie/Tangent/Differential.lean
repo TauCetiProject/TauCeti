@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.GroupLieAlgebra
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
+public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Lie.InvariantVectorField.Basic
 
 /-!
@@ -30,6 +31,8 @@ identify the tangent Lie algebra of `G × K` with the product of those of `G` an
 
 * `MonoidHom.groupLieAlgebraMap_id`: the differential of the identity is the identity.
 * `MonoidHom.groupLieAlgebraMap_comp`: the chain rule at the identity.
+* `MonoidHom.mvfderiv_comp_one_apply`: the chain rule at the identity for a homomorphism followed by
+  a map to a normed space, for instance a representation.
 * `MonoidHom.groupLieAlgebraMap_invMonoidHom`: inversion of a commutative Lie group has differential
   `-1`.
 * `MonoidHom.groupLieAlgebraMap_comp_groupLieAlgebraMap_eq_zero`: if `ψ ∘ φ = 1`, then
@@ -44,6 +47,8 @@ identify the tangent Lie algebra of `G × K` with the product of those of `G` an
   factors are differentiable.
 * `MonoidHom.groupLieAlgebraMap_apply_eq_add_of_prod`: the differential of a homomorphism out of
   `G × K` is the sum of the differentials of its restrictions to the two factors.
+* `MonoidHom.groupLieAlgebraMap_prodMap`: the differential of a product of homomorphisms is the
+  product of their differentials.
 -/
 
 public section
@@ -92,6 +97,15 @@ theorem groupLieAlgebraMap_comp {F' HK' : Type*} [NormedAddCommGroup F']
   ext ξ
   simp only [ContinuousLinearMap.comp_apply, groupLieAlgebraMap_apply, coe_comp]
   exact mfderiv_comp_apply_of_eq 1 hψ hφ (map_one φ) ξ
+
+/-- **The chain rule at the identity for maps to normed spaces.** If `ρ` is a map from `G` to a
+normed space, for instance a representation, then `d(ρ ∘ φ) ξ = dρ(dφ ξ)` at the identity. -/
+theorem mvfderiv_comp_one_apply {V : Type*} [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+    {J : ModelWithCorners 𝕜 F HK} {ρ : G → V} (hρ : MDifferentiableAt I 𝓘(𝕜, V) ρ 1) {φ : K →* G}
+    (hφ : MDifferentiableAt J I φ 1) (ξ : GroupLieAlgebra J K) :
+    mvfderiv J (ρ ∘ φ) 1 ξ = mvfderiv I ρ 1 (φ.groupLieAlgebraMap J I ξ) :=
+  (mvfderiv_comp_apply_of_eq 1 hρ hφ (map_one φ) ξ).trans
+    (congrArg (mvfderiv I ρ 1) (φ.groupLieAlgebraMap_apply J ξ)).symm
 
 /-- The differential at the identity of a homomorphism that is not differentiable there is zero. -/
 theorem groupLieAlgebraMap_eq_zero_of_not_mdifferentiableAt {J : ModelWithCorners 𝕜 F HK}
@@ -267,5 +281,20 @@ theorem groupLieAlgebraMap_apply_eq_add_of_prod {E' H' : Type*} [NormedAddCommGr
     groupLieAlgebraMap_comp μ _ hμ mdifferentiableAt_inr, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.comp_apply, ← map_add,
     groupLieAlgebraMap_inl_groupLieAlgebraMap_fst_add_groupLieAlgebraMap_inr_groupLieAlgebraMap_snd]
+
+/-- **The differential of a product of homomorphisms** `φ × ψ : G × K → G' × K'` at the identity is
+the product `dφ × dψ` of their differentials, for `φ` and `ψ` differentiable at the identity. -/
+theorem groupLieAlgebraMap_prodMap {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+    [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'} {G' : Type*} [TopologicalSpace G']
+    [ChartedSpace H' G'] [Group G'] {F' HK' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
+    [TopologicalSpace HK'] {J' : ModelWithCorners 𝕜 F' HK'} {K' : Type*} [TopologicalSpace K']
+    [ChartedSpace HK' K'] [Group K'] (φ : G →* G') (ψ : K →* K')
+    (hφ : MDifferentiableAt I I' φ 1) (hψ : MDifferentiableAt J J' ψ 1) :
+    (φ.prodMap ψ).groupLieAlgebraMap (I.prod J) (I'.prod J') =
+      (φ.groupLieAlgebraMap I I').prodMap (ψ.groupLieAlgebraMap J J') := by
+  rw [groupLieAlgebraMap, coe_prodMap]
+  -- The tangent spaces of `G × K` at `1` and of `G' × K'` at `(φ 1, ψ 1)` are the products of the
+  -- tangent Lie algebras of the factors by definition.
+  exact mfderiv_prodMap (p := (1, 1)) hφ hψ
 
 end MonoidHom

@@ -15,7 +15,10 @@ Given an extension of commutative rings `K → L` with a `K`-linear `MulSemiring
 on `L` intertwined by `τ : L ≃+* L` via a group automorphism `γ`,
 this file constructs the canonical Galois descent data
 `ofExtendScalars` on `(extendScalars (algebraMap K L) h).obj M` acting on the left tensor factor
-by `g • (a ⊗ₜ m) = (g • a) ⊗ₜ m`. When `K` is the `G`-fixed field of `L`
+by `g • (a ⊗ₜ m) = (g • a) ⊗ₜ m`. For compatible coefficient automorphisms, the comparison
+from scalar extension of the invariants is equivariant for this action
+(`GaloisDescentData.isEquivariant_extendScalarsDescendHom`).
+When `K` is the `G`-fixed field of `L`
 (`Algebra.IsInvariant K L G`), descending this data recovers `M` up to canonical horizontal
 isomorphism (`descendOfExtendScalarsIso`).
 
@@ -120,6 +123,35 @@ theorem ofExtendScalars_isEquivariant (hτ : ∀ (g : G) (a : L), γ g • τ a 
       ofExtendScalars_representation_tmul, extendScalars_map_hom_f_tmul]
 
 end CommRing
+
+section Comparison
+
+variable {K L : Type u} [CommRing K] [CommRing L] [Algebra K L]
+  {G : Type*} [Group G] [MulSemiringAction G L] [SMulCommClass G K L]
+  {γ : G ≃* G} {σ : K ≃+* K} {τ : L ≃+* L}
+
+/-- For compatible coefficient automorphisms intertwining the action via `γ`, the comparison
+from scalar extension of the invariants intertwines the canonical and given actions. -/
+theorem isEquivariant_extendScalarsDescendHom {M : FrobeniusModuleCat (τ : L →+* L)}
+    (D : GaloisDescentData G K γ M)
+    (h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L))
+    (hτ : ∀ (g : G) (a : L), γ g • τ a = τ (g • a)) :
+    (ofExtendScalars G γ h (D.descend h) hτ).IsEquivariant D (D.extendScalarsDescendHom h) := by
+  rw [isEquivariant_iff]
+  intro g v
+  induction v using TensorProduct.inductionOn with
+  | add x y hx hy =>
+    erw [map_add, map_add, hx, hy, map_add, map_add]
+    -- Restriction of scalars preserves the underlying addition.
+    rfl
+  | tmul a m =>
+    -- The descent action and the comparison use the restricted and original carriers.
+    erw [extendScalarsDescendHom_tmul, ofExtendScalars_representation_tmul,
+      extendScalarsDescendHom_tmul, D.map_smul]
+    exact congrArg (fun z : M.carrier ↦ (g • (show L from a)) • z)
+      ((D.representation.mem_invariants m.val).mp m.property g)
+
+end Comparison
 
 end GaloisDescentData
 
@@ -259,14 +291,8 @@ theorem extendScalars_map_descendOfExtendScalarsIso_hom_comp_descendIso_hom
 theorem isEquivariant_descendIso_hom {M : FrobeniusModuleCat (τ : L →+* L)}
     (D : GaloisDescentData G K γ M) :
     (ofExtendScalars G γ h (D.descend h) hτ).IsEquivariant D (D.descendIso h).hom := by
-  let e := descendOfExtendScalarsIso G γ h (D.descend h) hτ
-  let D' := ofExtendScalars G γ h (D.descend h) hτ
-  -- `(D.descendIso h).hom` is the equivariant map that extends `e.inv`.
-  have hinv : (D'.descendIso h).inv = (extendScalars (algebraMap K L) h).map e.hom :=
-    ((D'.descendIso h).comp_hom_eq_id.mp
-      (extendScalars_map_descendOfExtendScalarsIso_hom_comp_descendIso_hom h hτ _)).symm
-  have he := (D'.descendHomEquiv h D e.inv).property
-  rwa [descendHomEquiv_apply_val, hinv, Iso.hom_inv_id_map_assoc] at he
+  rw [D.descendIso_hom h]
+  exact D.isEquivariant_extendScalarsDescendHom h hτ
 
 end GaloisDescentData
 

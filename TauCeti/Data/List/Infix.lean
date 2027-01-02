@@ -15,13 +15,15 @@ import Mathlib.Algebra.BigOperators.Group.List.Basic
 # Prefixes of repeated lists, prefix chains, and infixes of concatenations
 
 Concatenating fewer copies of a list gives a prefix of concatenating more copies, and the factor of
-length `|l|` of `m` concatenated copies of `l` starting at position `d` is the rotation of `l` by
-`d`. Hence a factor of a concatenation of copies of `l` that is at least as long as `l` begins with
+length `|l|` of `m` concatenated copies of `l` starting at position `d` is, for `d + |l| ≤ m|l|`,
+the rotation of `l` by `d`.
+Hence a factor of a concatenation of copies of `l` that is at least as long as `l` begins with
 a rotation of `l`, and a factor of a concatenation of copies of a nonempty `l` also occurs in it at
 a position `o < |l|`. Two concatenations of copies of `ℓ` have the same prefix of length `m` when
-both are at least `m` long (`List.take_flatten_replicate_eq`), and in a concatenation of copies of
-`ℓ` the prefix of length `e|ℓ| + r` is `ℓᵉ ++ ℓ.take r` (`List.take_flatten_replicate`) and the
-entry at `e|ℓ| + r` is `ℓ[r]` (`List.getElem_flatten_replicate`). A list which, followed by an entry
+both are at least `m` long (`List.take_flatten_replicate_eq`). In a concatenation of `q` copies of
+`ℓ` with `e < q`, the prefix of length `e|ℓ| + r` is `ℓᵉ ++ ℓ.take r` for `r ≤ |ℓ|`
+(`List.take_flatten_replicate`), and the entry at `e|ℓ| + r` is `ℓ[r]` for `r < |ℓ|`
+(`List.getElem_flatten_replicate`). A list which, followed by an entry
 `y`, begins with `k` copies of an entry `x ≠ y` itself begins with these `k` copies. When neither
 `v₁` nor `v₂` starts with `x`, an equality `replicate m x ++ v₁ = replicate n x ++ v₂` forces `m =
 n` and `v₁ = v₂` (`List.replicate_append_eq_replicate_append_iff`). A list with no entry in `l₁`
@@ -234,7 +236,8 @@ theorem take_flatten_replicate_eq {ℓ : List α} {a b m : ℕ} (ha : m ≤ a * 
   obtain ⟨c, rfl⟩ := Nat.exists_eq_add_of_le hab
   rw [replicate_add, flatten_append, take_append_of_le_length (by simpa using ha)]
 
-/-- The prefix of length `e |ℓ| + r` of a power of `ℓ` with more than `e` factors, `r ≤ |ℓ|`. -/
+/-- The prefix of length `e |ℓ| + r`, `r ≤ |ℓ|`, of a power of `ℓ` with more than `e` factors is
+`ℓᵉ ++ ℓ.take r`. -/
 theorem take_flatten_replicate {ℓ : List α} {q e r : ℕ} (he : e < q) (hr : r ≤ ℓ.length) :
     (replicate q ℓ).flatten.take (e * ℓ.length + r) = (replicate e ℓ).flatten ++ ℓ.take r := by
   obtain ⟨c, rfl⟩ := Nat.exists_eq_add_of_lt he
@@ -242,7 +245,8 @@ theorem take_flatten_replicate {ℓ : List α} {q e r : ℕ} (he : e < q) (hr : 
     flatten_cons, take_append, take_of_length_le (by simp), take_append]
   simp [hr]
 
-/-- The letter at position `e |ℓ| + r` of a power of `ℓ` with more than `e` factors. -/
+/-- The letter at position `e |ℓ| + r`, `r < |ℓ|`, of a power of `ℓ` with more than `e` factors is
+`ℓ[r]`. -/
 theorem getElem_flatten_replicate {ℓ : List α} {q e r : ℕ} (hr : r < ℓ.length)
     (h : e * ℓ.length + r < (replicate q ℓ).flatten.length) :
     (replicate q ℓ).flatten[e * ℓ.length + r] = ℓ[r] := by

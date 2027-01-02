@@ -18,7 +18,9 @@ For `m ≤ n`, the suffix `l.drop m` splits at the position `n` of `l` into the 
 the consecutive windows of the entries `i, …, j - 1` and `j, …, k - 1`, written as prefixes of
 suffixes, concatenate to the window of the entries `i, …, k - 1`
 (`List.take_drop_append_take_drop`). If `i + m ≤ l.length`, reading the entries `i, …, i + m - 1`
-with any default gives the window `(l.drop i).take m` (`List.map_getD_range'`).
+with any default gives the window `(l.drop i).take m` (`List.map_getD_range'`). If `u` is a
+prefix of `v` with `m + n ≤ u.length`, the window `(u.drop m).take n` agrees with
+`(v.drop m).take n` (`List.take_drop_eq_of_prefix`).
 
 Mapping over the prefix `l.take d` while preserving `l.drop d` keeps the length `l.length`
 (`List.length_map_take_append_drop`).
@@ -47,6 +49,9 @@ prefix length exactly when those at the prefixes of `l` are and `f l ≤ f (l ++
 the list of the entries before it exactly when it does so for `l` and holds between `l` and `a`
 (`List.forall_take_getElem_append_singleton_iff`), and if it does so for `l`, then it does so for
 every prefix `l.take n` (`List.forall_take_getElem_take`).
+
+A list `s ++ [a]` is a sublist of `l` exactly when `a` occurs in `l` at a position such that `s` is
+a sublist of the prefix before it (`List.append_singleton_sublist_iff`).
 -/
 
 public section
@@ -68,6 +73,13 @@ theorem take_drop_append_take_drop (l : List α) {i j k : ℕ} (hij : i ≤ j) (
     (l.drop i).take (j - i) ++ (l.drop j).take (k - j) = (l.drop i).take (k - i) := by
   rw [show k - i = (j - i) + (k - j) by omega, take_add, drop_drop,
     show i + (j - i) = j by omega]
+
+/-- If `u` is a prefix of `v` with `m + n ≤ u.length`, then the window `(u.drop m).take n`
+equals `(v.drop m).take n`. -/
+theorem take_drop_eq_of_prefix {u v : List α} (huv : u <+: v) {m n : ℕ}
+    (h : m + n ≤ u.length) : (u.drop m).take n = (v.drop m).take n := by
+  obtain ⟨t, rfl⟩ := huv
+  rw [drop_append_of_le_length (by omega), take_append_of_le_length (by rw [length_drop]; omega)]
 
 /-- The entries `i, …, i + m - 1` of a list with at least `i + m` entries, read with any default,
 form the window `(l.drop i).take m`. -/
@@ -231,5 +243,19 @@ theorem monotone_take_append_singleton_iff {γ : Type*} [Preorder γ] {f : List 
       exact hf (Nat.le_succ n)
     · rwa [hlow _ le_rfl, hhigh _ (Nat.lt_succ_self _), take_length]
     · rw [hhigh _ hn, hhigh _ (Nat.lt_succ_of_lt hn)]
+
+/-- The letters of `s ++ [a]` form a sublist of `l` exactly when `a` occurs in `l` at a position
+such that `s` is a sublist of the letters before it. -/
+theorem append_singleton_sublist_iff {s l : List α} {a : α} :
+    s ++ [a] <+ l ↔ ∃ (i : ℕ) (h : i < l.length), l[i] = a ∧ s <+ l.take i := by
+  rw [append_sublist_iff]
+  constructor
+  · rintro ⟨u, v, rfl, hs, hv⟩
+    obtain ⟨j, hj, rfl⟩ := getElem_of_mem (singleton_sublist.mp hv)
+    exact ⟨u.length + j, by simpa using hj, by simp,
+      by rw [take_length_add_append]; exact hs.trans (sublist_append_left u _)⟩
+  · rintro ⟨i, h, rfl, hs⟩
+    exact ⟨l.take i, l.drop i, (take_append_drop i l).symm, hs,
+      singleton_sublist.mpr (by rw [drop_eq_getElem_cons h]; exact mem_cons_self)⟩
 
 end List

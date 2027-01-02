@@ -19,8 +19,9 @@ on every rectangle cut out by the partition.  Step graphons carry the block aver
 
 The definition uses Mathlib's `Finpartition` directly.  Its value is written as a finite sum of
 indicators of the measurable rectangles.  Pairwise disjointness and coverage of the partition
-then show that exactly one summand is nonzero at every point.  This presentation makes joint
-measurability immediate and does not choose a distinguished index for each point of the carrier.
+then show that every point lies in exactly one rectangle, so at most one summand is nonzero there
+(none if the block value is `0`).  This presentation makes joint measurability immediate and does
+not choose a distinguished index for each point of the carrier.
 
 ## Main definitions
 

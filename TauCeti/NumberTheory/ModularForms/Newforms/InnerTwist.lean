@@ -156,6 +156,14 @@ theorem mk_one_mem_innerTwists_iff (f : Newform N k) (ψ : PrimitiveDirichletCha
   · simpa only [AlgEquiv.one_apply] using h'.qExpansion_coeff_primitiveTwist n
   · rw [h, AlgEquiv.one_apply]
 
+/-- Two primitive twists coincide exactly when the quotient character is a self-twist. -/
+theorem coe_primitiveTwist_eq_iff_div_mem_innerTwists (f : Newform N k)
+    (ψ φ : PrimitiveDirichletCharacter) :
+    ⇑(f.primitiveTwist ψ.character).toCuspForm = ⇑(f.primitiveTwist φ.character).toCuspForm ↔
+      SemidirectProduct.mk (ψ / φ) 1 ∈ f.innerTwists := by
+  rw [mk_one_mem_innerTwists_iff, ← coe_primitiveTwist_inj _ f φ.character,
+    coe_primitiveTwist_primitiveTwist_character, div_mul_cancel]
+
 /-- **Self-twists are quadratic**: an inner twist `(ψ, id)` of `f` has `ψ² = 1`. -/
 theorem sq_eq_one_of_mk_one_mem_innerTwists {f : Newform N k} {ψ : PrimitiveDirichletCharacter}
     (h : SemidirectProduct.mk ψ 1 ∈ f.innerTwists) : ψ ^ 2 = 1 := by

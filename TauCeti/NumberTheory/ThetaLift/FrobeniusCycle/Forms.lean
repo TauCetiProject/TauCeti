@@ -79,6 +79,8 @@ forms are two instances.
   `TauCeti.FrobeniusCycle.blockLetterRep_letterMatrix`,
   `TauCeti.FrobeniusCycle.totalDegree_blockLetterRep_le`: monoid, base-change, compatibility,
   and degree-bound properties of the general letterwise matrix action on forms.
+* `TauCeti.FrobeniusCycle.blockLetterRep_mem`: row levels of the letter matrices in a
+  multiplicative filtration add up along the rows of the action on forms.
 * `TauCeti.FrobeniusCycle.letterRep_mulVec_mem_translatesIn`: the conditions on translates by
   the Levi subgroup of `τ` are stable under that subgroup.
 * `TauCeti.FrobeniusCycle.translatesIn_mono`, `TauCeti.FrobeniusCycle.defectConditions_mono`,
@@ -105,6 +107,10 @@ forms are two instances.
   `New.FrobeniusCycle.polyAction_commute_expand` and its helpers in
   `New/UpperBound/ElementaryDivisors/DefectCount.lean` at the same revision (commit `72fead1`,
   Apache 2.0, Copyright 2026 Anthropic, PBC).
+* `TauCeti.FrobeniusCycle.blockLetterRep_mem` adapts `New.symPowMatrix_mem` in
+  `New/UpperBound/ElementaryDivisors/FrobeniusFactors.lean` at the same revision (commit
+  `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC); the general
+  `TauCeti.coeff_polynomialAction_monomial_mem` it specializes is credited in its own module.
 -/
 
 public section
@@ -249,6 +255,11 @@ noncomputable instance : Fintype (Exponent N k n) := Fintype.ofFinite _
 @[ext]
 theorem Exponent.ext {β γ : Exponent N k n} (h : ∀ x, β.val x = γ.val x) : β = γ :=
   Subtype.ext (Finsupp.ext h)
+
+/-- An exponent of degree `n` in each of the `N` letters has total degree `N * n`. -/
+theorem Exponent.degree_val [NeZero N] (β : Exponent N k n) : β.val.degree = N * n := by
+  rw [Finsupp.degree_eq_sum, Fintype.sum_prod_type_right]
+  simp [β.property, ZMod.card]
 
 /-- The exponents of block degree `n` are independently counted by stars and bars in
 each letter. -/
@@ -489,11 +500,28 @@ theorem totalDegree_blockLetterRep_le [NeZero N] {σ : Type*} {D : ℕ} (n : ℕ
         · simp
       exact totalDegree_coeff_mul_le (totalDegree_coeff_pow_le hX e) ih δ
   have hsum : β.val.sum (fun _ e ↦ e) = N * n := by
-    rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fintype.sum_prod_type_right]
-    simp [β.property, ZMod.card]
+    simpa only [Finsupp.degree_apply, Finsupp.sum] using β.degree_val
   simpa only [blockLetterRep_apply, hsum] using haux β.val α.val
 
 end BlockLetterRep
+
+/-- Let `G` be a multiplicative filtration of `S` indexed by `ℝ`, and let every entry in row `b` of
+each letter matrix `M s` lie in `G (x (b, s))`. Then every entry in row `α` of `blockLetterRep n M`
+lies in `G (weight x α)`: the case of block-diagonal matrices of
+`TauCeti.coeff_polynomialAction_monomial_mem`. -/
+theorem blockLetterRep_mem {S : Type*} [CommRing S] [NeZero N] (G : ℝ → AddSubgroup S)
+    [SetLike.GradedMonoid G] {n : ℕ} {M : ZMod N → Matrix (Fin k) (Fin k) S}
+    {x : Fin k × ZMod N → ℝ} (hM : ∀ s b c, M s b c ∈ G (x (b, s))) (α β : Exponent N k n) :
+    blockLetterRep n M α β ∈ G (Finsupp.weight x α.val) := by
+  refine blockLetterRep_apply n M α β ▸ coeff_polynomialAction_monomial_mem G
+    (fun y z ↦ ?_) α.val β.val
+  obtain ⟨b, s⟩ := y
+  obtain ⟨c, t⟩ := z
+  rw [blockDiagonal_apply]
+  split_ifs with h
+  · dsimp only at h ⊢
+    exact h ▸ hM s b c
+  · exact zero_mem _
 
 /-! ### The twisted action on forms -/
 

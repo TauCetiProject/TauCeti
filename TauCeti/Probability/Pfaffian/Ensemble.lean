@@ -9,12 +9,15 @@ public import TauCeti.MeasureTheory.Integral.Kernel.Pfaffian
 public import TauCeti.Probability.PointProcess.ConsistentDensity
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
 # Correlation functions of finite Pfaffian ensembles
 
 Let `K` be a real Pfaffian projection kernel of rank `n` with respect to `μ` whose Pfaffian
 `pf [K (xᵢ, xⱼ)]` at `n` points is nonnegative and whose Pfaffians at more than `n` points vanish.
+Suppose that its Pfaffians at `k ≤ n` points are almost everywhere measurable functions of the
+points, for instance because `K` is measurable.
 Gaudin's lemma for Pfaffians makes all Pfaffians of `K` nonnegative, and shows that
 `pf [K (xᵢ, xⱼ)] / n!` is a density on `n` labelled particles whose `k`-point correlation functions
 are the Pfaffians `pf [K (yᵢ, yⱼ)]` at `k` points. The probability that no particle lies in a window
@@ -29,8 +32,12 @@ are the Pfaffians `pf [K (yᵢ, yⱼ)]` at `k` points. The probability that no p
 
 * `TauCeti.fredholmPfaffian_restrict`, `TauCeti.fredholmPfaffian_eq_sum_range`: the Fredholm
   Pfaffian on a set, and as a finite sum when the Pfaffians vanish at more than `n` points.
+* `TauCeti.fredholmPfaffian_map`, `TauCeti.fredholmPfaffian_smul_measure`: change of variables, and
+  scalings of the reference measure as gauge changes of the kernel.
 * `TauCeti.IsPfaffianProjectionKernel.isConsistentDensity`: the Pfaffians of `K` are the
   correlation functions of the ensemble.
+* `TauCeti.IsPfaffianProjectionKernel.isConsistentDensity_withDensity`: the same for the law with
+  a given density `p`, if the Pfaffian of `K` at `n` points is `n! p`.
 * `TauCeti.IsConsistentDensity.measureReal_particleCount_eq_zero_eq_fredholmPfaffian`: gap
   probabilities are Fredholm Pfaffians.
 
@@ -47,7 +54,7 @@ public section
 noncomputable section
 
 open MeasureTheory Finset
-open scoped ENNReal Nat
+open scoped ENNReal NNReal Nat
 
 namespace TauCeti
 
@@ -95,26 +102,88 @@ theorem fredholmPfaffian_zero_measure {𝕜 : Type*} [RCLike 𝕜]
       Measure.pi_eq_zero_of_eq_zero (k := ⟨0, hk⟩) rfl
     simp [this]
 
+/-- **Change of variables in the Fredholm Pfaffian.** The Fredholm Pfaffian of `K` with respect to
+the image of `μ` under a measurable embedding `e` is that of `K (e x) (e y)` with respect to `μ`. In
+particular `e` can be a measurable equivalence, or the inclusion of a measurable set. -/
+theorem fredholmPfaffian_map {𝕜 F : Type*} [RCLike 𝕜] [MeasurableSpace F]
+    (K : F → F → Matrix (Fin 2) (Fin 2) 𝕜) (μ : Measure E) [SigmaFinite μ] {e : E → F}
+    (he : MeasurableEmbedding e) :
+    fredholmPfaffian K (μ.map e) = fredholmPfaffian (fun x y ↦ K (e x) (e y)) μ := by
+  rw [fredholmPfaffian_def, fredholmPfaffian_def]
+  refine tsum_congr fun k ↦ congrArg _ ?_
+  have := he.sigmaFinite_map (μ := μ)
+  have hk : MeasurableEmbedding fun (x : Fin k → E) i ↦ e (x i) :=
+    .piMap (fun _ ↦ he) (Set.to_countable _)
+  rw [← Measure.pi_map_pi fun _ ↦ he.measurable.aemeasurable, hk.integral_map]
+  simp only [kernelPfaffian_comp K e, Function.comp_def]
+
+/-- **Scalings of the reference measure.** The Fredholm Pfaffian of `K` with respect to `c μ` is
+that of the gauge change `D * K x y * D`, `D = diagonal ![c, 1]`, with respect to `μ`. -/
+theorem fredholmPfaffian_smul_measure {𝕜 : Type*} [RCLike 𝕜]
+    (K : E → E → Matrix (Fin 2) (Fin 2) 𝕜) (μ : Measure E) [SigmaFinite μ] (c : ℝ≥0) :
+    fredholmPfaffian K (c • μ) = fredholmPfaffian (fun x y ↦
+      Matrix.diagonal ![((c : ℝ) : 𝕜), 1] * K x y * Matrix.diagonal ![((c : ℝ) : 𝕜), 1]) μ := by
+  rw [fredholmPfaffian_def, fredholmPfaffian_def]
+  refine tsum_congr fun k ↦ congrArg _ ?_
+  simp only [kernelPfaffian_diagonal_mul_mul_diagonal fun _ ↦ ![((c : ℝ) : 𝕜), 1]]
+  rw [Measure.pi_smul, integral_smul_nnreal_measure, integral_const_mul]
+  simp [NNReal.smul_def, RCLike.real_smul_eq_coe_mul]
+
 namespace IsPfaffianProjectionKernel
 
-/-- **The correlation functions of a finite Pfaffian ensemble.** Let `K` be a measurable Pfaffian
-projection kernel of rank `n` whose Pfaffians at `n` points are nonnegative and whose Pfaffians at
-more points vanish. The law of `n` labelled particles with density `pf [K (xᵢ, xⱼ)] / n!` has the
-consistent densities `pf [K (yᵢ, yⱼ)]` at `k` points, for every `k`. -/
+/-- **The correlation functions of a finite Pfaffian ensemble.** Let `K` be a Pfaffian projection
+kernel of rank `n` whose Pfaffians are almost everywhere measurable functions of `k ≤ n` points,
+nonnegative at `n` points and zero at more points. The law of `n` labelled particles with density
+`pf [K (xᵢ, xⱼ)] / n!` has the consistent densities `pf [K (yᵢ, yⱼ)]` at `k` points, for every
+`k`. -/
 theorem isConsistentDensity {ι : Type*} [Fintype ι] [LinearOrder ι]
     (hK : IsPfaffianProjectionKernel K μ (Fintype.card ι))
-    (hKm : ∀ σ τ, Measurable fun p : E × E ↦ K p.1 p.2 σ τ)
+    (hm : ∀ k ≤ Fintype.card ι, AEMeasurable (fun x : Fin k → E ↦ kernelPfaffian K x)
+      (Measure.pi fun _ ↦ μ))
     (hn : ∀ x : ι → E, 0 ≤ kernelPfaffian K x)
     (h0 : ∀ k > Fintype.card ι, ∀ x : Fin k → E, kernelPfaffian K x = 0) :
     IsConsistentDensity (((Fintype.card ι)! : ℝ≥0∞)⁻¹ • (Measure.pi fun _ : ι ↦ μ).withDensity
       fun x ↦ ENNReal.ofReal (kernelPfaffian K x)) μ
       fun _ y ↦ ENNReal.ofReal (kernelPfaffian K y) where
-  aemeasurable k := (measurable_kernelPfaffian hKm).ennreal_ofReal.aemeasurable
+  aemeasurable k := (le_or_gt k (Fintype.card ι)).elim (fun hk ↦ (hm k hk).ennreal_ofReal)
+    fun hk ↦ by simp only [h0 k hk, ENNReal.ofReal_zero, aemeasurable_const]
   lintegral_snoc k := .of_forall <| hK.lintegral_ofReal_kernelPfaffian_snoc
     (fun x ↦ by
       have h := hn (x ∘ (Fintype.equivFin ι))
       rwa [kernelPfaffian_comp_equiv hK.transpose] at h) h0
   eq_withDensity e := by simp only [kernelPfaffian_comp_equiv hK.transpose]
+
+/-- **The correlation functions of an ensemble with a given density.** Let `K` be a Pfaffian
+projection kernel of rank `n` whose Pfaffians at more than `n` points vanish. If `n` labelled
+particles have the nonnegative density `p` and the Pfaffian of `K` at `n` points is `n! p`, the law
+of the particles has the consistent densities `pf [K (yᵢ, yⱼ)]` at `k` points, for every `k`. No
+measurability of `K` is assumed: the density is almost everywhere measurable, and Gaudin's lemma
+passes this on to the Pfaffians at fewer points. -/
+theorem isConsistentDensity_withDensity [SigmaFinite μ] {ι : Type*} [Fintype ι] [LinearOrder ι]
+    (hK : IsPfaffianProjectionKernel K μ (Fintype.card ι))
+    (h0 : ∀ k > Fintype.card ι, ∀ x : Fin k → E, kernelPfaffian K x = 0)
+    {p : (ι → E) → ℝ} (hp : AEMeasurable p (Measure.pi fun _ ↦ μ)) (hp0 : ∀ x, 0 ≤ p x)
+    (hpdf : ∀ x : ι → E, kernelPfaffian K x = (Fintype.card ι)! * p x) :
+    IsConsistentDensity ((Measure.pi fun _ : ι ↦ μ).withDensity fun x ↦ ENNReal.ofReal (p x)) μ
+      fun _ y ↦ ENNReal.ofReal (kernelPfaffian K y) := by
+  have hm : AEMeasurable (fun x : Fin (Fintype.card ι) → E ↦ kernelPfaffian K x)
+      (Measure.pi fun _ ↦ μ) := by
+    have hx (x : Fin (Fintype.card ι) → E) :
+        kernelPfaffian K x = (Fintype.card ι)! * p (x ∘ Fintype.equivFin ι) := by
+      rw [← hpdf, kernelPfaffian_comp_equiv hK.transpose]
+    simpa only [hx, Function.comp_def] using (hp.comp_quasiMeasurePreserving
+      (measurePreserving_pi_comp_equiv (fun _ ↦ μ)
+        (Fintype.equivFin ι)).quasiMeasurePreserving).const_mul _
+  have h := hK.isConsistentDensity
+    (fun k hk ↦ (hK.aestronglyMeasurable_kernelPfaffian hm.aestronglyMeasurable hk).aemeasurable)
+    (fun x ↦ hpdf x ▸ mul_nonneg (Nat.cast_nonneg _) (hp0 x)) h0
+  have hf : ((Fintype.card ι)! : ℝ≥0∞) ≠ 0 := by exact_mod_cast (Fintype.card ι).factorial_ne_zero
+  convert h using 1
+  rw [← withDensity_smul' _ _ (ENNReal.inv_ne_top.2 hf)]
+  congr 1
+  funext x
+  rw [Pi.smul_apply, smul_eq_mul, hpdf, ENNReal.ofReal_mul (Nat.cast_nonneg _),
+    ENNReal.ofReal_natCast, ENNReal.inv_mul_cancel_left hf (ENNReal.natCast_ne_top _)]
 
 end IsPfaffianProjectionKernel
 

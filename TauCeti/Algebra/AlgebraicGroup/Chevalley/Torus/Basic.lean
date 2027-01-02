@@ -27,7 +27,12 @@ commutative ring.
 
 Over every commutative ring the actual torus is injective on points
 (`ChevalleyDatum.torusPoints_injective`), because the coordinate weights span the character
-lattice.
+lattice. The simple roots separate the cocharacters of the torus
+(`ChevalleyDatum.eq_zero_of_forall_dotProduct_coordinateRoot_eq_zero`).
+
+The simple roots are linearly independent, so a group of characters of the actual torus containing
+them has finite index
+(`ChevalleyDatum.finite_quotient_of_weightCharacter_coordinateRoot_simpleIndex_mem`).
 
 The character evaluation and extension arguments use the general lattice-duality API
 `TauCeti.torusCharacter_torusPointMap` and `TauCeti.torusPointMap_surjective_of_injective`.
@@ -92,6 +97,14 @@ theorem weightLatticeEmbedding_coordinateRoot (γ : Fin t.numRoots) :
 theorem weightLatticeEmbedding_injective : Function.Injective D.weightLatticeEmbedding :=
   Subtype.val_injective.comp D.weightLatticeBasis.equivFun.symm.injective
 
+/-- Two weights have the same coordinates in the chosen basis of `Λ(D)` exactly when they are equal.
+-/
+@[simp]
+theorem coordinateWeight_eq_iff {i j : Fin D.dim} :
+    D.coordinateWeight i = D.coordinateWeight j ↔ D.weight i = D.weight j := by
+  rw [← D.weightLatticeEmbedding_injective.eq_iff, weightLatticeEmbedding_coordinateWeight,
+    weightLatticeEmbedding_coordinateWeight]
+
 /-- The coordinate roots of the simple roots are linearly independent in the chosen coordinates of
 `Λ(D)`, because the lattice inclusion carries them to the simple roots. -/
 theorem linearIndependent_coordinateRoot_simpleIndex :
@@ -102,6 +115,24 @@ theorem linearIndependent_coordinateRoot_simpleIndex :
         (fun i => ⟨t.simpleIndex ht i, by
           rw [← support_rationalBase]; exact simpleIndex_mem_support i⟩)
         (fun i j h => t.simpleIndex_injective ht (congrArg Subtype.val h)))
+
+/-- A cocharacter is zero if its pairing with every simple root is zero. -/
+theorem eq_zero_of_forall_dotProduct_coordinateRoot_eq_zero {l : Fin t.rank → ℤ}
+    (hl : ∀ i, dotProduct l (D.coordinateRoot (t.simpleIndex ht i)) = 0) : l = 0 := by
+  have hinj := Matrix.mulVec_injective_iff.mpr <| Matrix.linearIndependent_col_iff_row.mpr <|
+    (D.linearIndependent_coordinateRoot_simpleIndex :
+      LinearIndependent ℤ (Matrix.of fun i ↦ D.coordinateRoot (t.simpleIndex ht i)).row)
+  refine hinj ((funext fun i ↦ ?_).trans (Matrix.mulVec_zero _).symm)
+  simpa [Matrix.mulVec, dotProduct_comm] using hl i
+
+/-- A group of characters of the torus of a Chevalley datum that contains the simple roots has
+finite index in the character group. -/
+theorem finite_quotient_of_weightCharacter_coordinateRoot_simpleIndex_mem
+    {S : Subgroup (Multiplicative (Fin t.rank →₀ ℤ))}
+    (hS : ∀ i, SplitTorus.weightCharacter (D.coordinateRoot (t.simpleIndex ht i)) ∈ S) :
+    Finite (Multiplicative (Fin t.rank →₀ ℤ) ⧸ S) :=
+  SplitTorus.finite_quotient_of_weightCharacter_mem
+    D.linearIndependent_coordinateRoot_simpleIndex hS
 
 variable (A : Type*) [CommRing A]
 

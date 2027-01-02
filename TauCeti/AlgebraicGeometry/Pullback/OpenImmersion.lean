@@ -28,6 +28,8 @@ open morphism, such as an open immersion.
   immersion of `V ×_U U'` into `X ×_S U'`, compatible with both projections.
 * `AlgebraicGeometry.Scheme.Pullback.opensRange_map`: the pullback of two open immersions has image
   the intersection of the inverse images of their ranges.
+* `AlgebraicGeometry.Scheme.Pullback.snd_preimage_le_fst_preimage`: the preimage in `X ×_S Y` of an
+  open of `Y` over `U ⊆ S` lies over the preimage of `U` in `X`.
 * `CategoryTheory.IsPullback.isAffineOpen_preimage_inf_preimage`: in a cartesian square, the open
   of `X'` over affine opens `U` and `W'` lying over an affine open of `S` is affine.
 * `CategoryTheory.CommSq.iSup_preimage_inf_preimage_affineOpens_eq_top`: these opens cover `X'`.
@@ -73,6 +75,14 @@ theorem Scheme.Pullback.opensRange_map {X Y S U V : Scheme.{u}}
   apply TopologicalSpace.Opens.ext
   exact Scheme.Pullback.range_map (i ≫ f) (j ≫ g) f g i j (𝟙 S)
     (Category.comp_id _) (Category.comp_id _)
+
+/-- In `X ×_S Y`, the preimage of an open `V ⊆ g⁻¹ U` of `Y` lies in the preimage of the open
+`f⁻¹ U` of `X`. -/
+theorem Scheme.Pullback.snd_preimage_le_fst_preimage {X Y S : Scheme.{u}} (f : X ⟶ S)
+    (g : Y ⟶ S) {U : S.Opens} {V : Y.Opens} (hVU : V ≤ g ⁻¹ᵁ U) :
+    pullback.snd f g ⁻¹ᵁ V ≤ pullback.fst f g ⁻¹ᵁ f ⁻¹ᵁ U := by
+  rw [← Scheme.Hom.comp_preimage, pullback.condition, Scheme.Hom.comp_preimage]
+  exact Scheme.Hom.preimage_mono _ hVU
 
 section AffineCover
 

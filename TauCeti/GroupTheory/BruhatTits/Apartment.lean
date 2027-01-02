@@ -28,8 +28,8 @@ filtration `x.val.filtration a r` of the valuation of `x`, which is `U (a, r - a
 (`Apartment.filtration_val`); by `Apartment.val_vadd` and `Valuation.filtration_shift`, translating
 `x` by `v` moves it to `U (a, v + x, r) = U (a, x, r - a v)`. If `φ` is compatible with a map
 `ν : T → V`, then conjugation by `z ∈ T` carries `U (a, x, r)` onto `U (a, ν z + x, r)`
-(`Valuation.isCompatible_iff_conjAct_smul_filtration_val`): `z` acts on the apartment by the
-translation `ν z`.
+(`Valuation.isCompatible_iff_conjAct_smul_filtration_val`): `z` carries the valuation of `x` to
+that of `ν z + x`, so it translates by `ν z` up to vectors on which every root vanishes.
 
 The base point `φ` is not canonical: any point `b` of `A(φ)` is the base point of the apartment
 `A(b.val)`, and the two apartments are identified by an affine equivalence with linear part the
@@ -215,6 +215,13 @@ theorem val_transport (b x : Apartment φ) : (transport b x).val = x.val := by
   simp only [val_def, displacement_transport, Valuation.shift_shift]
   rw [add_sub_cancel]
 
+/-- Filtration inclusion is equivalent to the implication between depth tests at every jump. -/
+theorem filtration_le_iff {x y : Apartment φ} {i : ι} {r s : ℝ} :
+    x.val.filtration i r ≤ y.val.filtration i s ↔
+      ∀ k ∈ φ.valueSet i, r ≤ P.root' i x.displacement + k →
+        s ≤ P.root' i y.displacement + k := by
+  simp only [filtration_val, φ.filtration_le_iff, sub_le_iff_le_add']
+
 end Apartment
 
 /-! ### Compatibility and the action of `T` -/
@@ -224,8 +231,8 @@ namespace Valuation
 variable {φ : Valuation D} {ν : D.T → N}
 
 /-- If `φ` is compatible with `ν`, then conjugation by `z ∈ T` carries the filtration subgroup
-`U (a, x, r)` at a point `x` of the apartment onto `U (a, ν z + x, r)`: `z` acts on the apartment
-by the translation `ν z`. -/
+`U (a, x, r)` at a point `x` of the apartment onto the filtration subgroup `U (a, ν z + x, r)` at
+the point `ν z + x`. -/
 theorem IsCompatible.conjAct_smul_filtration_val (h : φ.IsCompatible ν) (x : Apartment φ)
     (i : ι) (z : D.T) (r : ℝ) :
     ConjAct.toConjAct (z : G) • x.val.filtration i r = (ν z +ᵥ x).val.filtration i r := by

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.InnerTwist
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -54,6 +55,10 @@ centralizer in `G(A)` of the Frobenius norm of `b`.
   `A`, a subgroup of the points with values in `A ⊗[R] L`.
 * `AlgHom.twistedCentralizerFunctor σ b`: the group-valued functor `J_b`.
 * `AlgHom.twistedCentralizerFunctorIso`: the isomorphism of functors for a change of `b`.
+* `AlgHom.twistedCentralizerMapDomain`, `AlgHom.twistedCentralizerBaseChangeMapDomain` and
+  `AlgHom.twistedCentralizerFunctorMapDomain`: the homomorphism from the twisted centralizer of `b`
+  to that of `b'` for a homomorphism `G → G'` which maps `b` to `b'`, for a fixed value algebra,
+  with coefficients in `A`, and as a morphism of functors `J_b → J_{b'}`.
 * `AlgHom.twistedCentralizerBaseChangeSelfEquiv`: the value `J_b(R)` is the twisted centralizer
   of `b` in `G(L)`.
 
@@ -66,6 +71,8 @@ centralizer in `G(A)` of the Frobenius norm of `b`.
   by `σ`.
 * `AlgHom.twistedCentralizer_id`: for `σ = id` it is the centralizer of `b`, hence the whole group
   of points when also `b = 1` (`AlgHom.twistedCentralizer_id_one`).
+* `AlgHom.mapDomain_mem_twistedCentralizer_iff`: if `G → G'` is injective on points, for instance a
+  closed immersion, the twisted centralizer of `b` is the preimage of that of the image of `b`.
 * `AlgHom.twistedCentralizerFunctor_naturality`: naturality of homomorphisms to the functor `J_b`
   can be checked on the underlying points.
 * `AlgHom.twistedCentralizerFunctorIso_one` and `AlgHom.twistedCentralizerFunctorIso_mul`: the
@@ -132,6 +139,70 @@ points. -/
 theorem twistedCentralizer_id_one :
     twistedCentralizer (AlgHom.id R A) (1 : WithConv (H →ₐ[R] A)) = ⊤ := by
   rw [twistedCentralizer_one, mapValue_id, fixedSubgroup_eq_top_iff]
+
+section MapDomain
+
+variable {H' : Type*} [Semiring H'] [HopfAlgebra R H'] (σ : A →ₐ[R] A)
+  {b : WithConv (H →ₐ[R] A)}
+
+/-- Let `f` be the morphism of coordinate rings of a homomorphism `G → G'` which is injective on
+points with values in `A`. A point of `G` lies in the twisted centralizer of `b` if and only if its
+image in `G'` lies in the twisted centralizer of the image of `b`. For a closed immersion the
+hypothesis is `BialgHom.mapDomain_injective_of_surjective`. -/
+theorem mapDomain_mem_twistedCentralizer_iff {f : H' →ₐc[R] H}
+    (hf : Function.Injective (BialgHom.mapDomain (A := A) f)) {g : WithConv (H →ₐ[R] A)} :
+    BialgHom.mapDomain f g ∈ twistedCentralizer σ (BialgHom.mapDomain f b) ↔
+      g ∈ twistedCentralizer σ b := by
+  simp only [mem_twistedCentralizer_iff, ← BialgHom.mapDomain_mapValue_apply, ← map_mul, hf.eq_iff]
+
+variable {b' : WithConv (H' →ₐ[R] A)}
+
+/-- **Functoriality of the twisted centralizer in the group.** Let `f` be the morphism of coordinate
+rings of a homomorphism `G → G'` which maps `b` to `b'`. This is the induced homomorphism from the
+twisted centralizer of `b` to that of `b'`. -/
+noncomputable def twistedCentralizerMapDomain (f : H' →ₐc[R] H) (h : BialgHom.mapDomain f b = b') :
+    twistedCentralizer σ b →* twistedCentralizer σ b' :=
+  (BialgHom.mapDomain f).fixedSubgroupMap <| by
+    subst h
+    exact MonoidHom.comp_conj_comp_of_comp_eq _ (BialgHom.mapValue_mapDomain f σ) b
+
+/-- The induced homomorphism of twisted centralizers is the restriction of the homomorphism of
+points. -/
+@[simp]
+theorem coe_twistedCentralizerMapDomain_apply (f : H' →ₐc[R] H) (h : BialgHom.mapDomain f b = b')
+    (g : twistedCentralizer σ b) :
+    (twistedCentralizerMapDomain σ f h g : WithConv (H' →ₐ[R] A)) =
+      BialgHom.mapDomain f (g : WithConv (H →ₐ[R] A)) :=
+  MonoidHom.coe_fixedSubgroupMap_apply _ _ g
+
+/-- A homomorphism `G → G'`, given by the morphism `f` of coordinate rings, maps the twisted
+centralizer of `b` into that of the image of `b`. -/
+theorem mapDomain_mem_twistedCentralizer (f : H' →ₐc[R] H) {g : WithConv (H →ₐ[R] A)}
+    (hg : g ∈ twistedCentralizer σ b) :
+    BialgHom.mapDomain f g ∈ twistedCentralizer σ (BialgHom.mapDomain f b) := by
+  simpa only [coe_twistedCentralizerMapDomain_apply] using
+    (twistedCentralizerMapDomain σ f rfl ⟨g, hg⟩).property
+
+/-- The identity of `G` induces the identity of the twisted centralizer. -/
+@[simp]
+theorem twistedCentralizerMapDomain_id (h : BialgHom.mapDomain (.id R H) b = b) :
+    twistedCentralizerMapDomain σ (.id R H) h = .id _ :=
+  MonoidHom.ext fun g ↦ Subtype.ext <| by
+    simp only [coe_twistedCentralizerMapDomain_apply, BialgHom.mapDomain_id, MonoidHom.id_apply]
+
+/-- The homomorphism of twisted centralizers induced by a composite `G → G' → G''` is the composite
+of the induced homomorphisms. -/
+theorem twistedCentralizerMapDomain_comp {H'' : Type*} [Semiring H''] [HopfAlgebra R H'']
+    (f : H' →ₐc[R] H) (f' : H'' →ₐc[R] H') {b'' : WithConv (H'' →ₐ[R] A)}
+    (h : BialgHom.mapDomain f b = b') (h' : BialgHom.mapDomain f' b' = b'')
+    (h'' : BialgHom.mapDomain (f.comp f') b = b'') :
+    twistedCentralizerMapDomain σ (f.comp f') h'' =
+      (twistedCentralizerMapDomain σ f' h').comp (twistedCentralizerMapDomain σ f h) :=
+  MonoidHom.ext fun g ↦ Subtype.ext <| by
+    simp only [MonoidHom.comp_apply, coe_twistedCentralizerMapDomain_apply,
+      BialgHom.mapDomain_comp]
+
+end MapDomain
 
 /-- If `c = g * b * σ(g)⁻¹`, conjugation by `g` is an isomorphism from the twisted centralizer of
 `b` to that of `c`. -/
@@ -264,6 +335,69 @@ theorem mapValue_map_mem_twistedCentralizerBaseChange {L' : Type*} [CommSemiring
   rw [twistedCentralizerBaseChange_eq_fixedSubgroup] at hg ⊢
   simpa only [MonoidHom.coe_fixedSubgroupMap_apply] using
     (MonoidHom.fixedSubgroupMap _ (mapValue_map_comp_innerTwist φ hψ b) ⟨g, hg⟩).property
+
+section MapDomain
+
+variable {H' : Type*} [Semiring H'] [HopfAlgebra R H'] {b : WithConv (H →ₐ[R] L)}
+
+/-- A homomorphism `G → G'`, given by the morphism `f` of coordinate rings, maps the twisted
+centralizer of `b` with coefficients in `A` into that of the image of `b`. -/
+theorem mapDomain_mem_twistedCentralizerBaseChange (f : H' →ₐc[R] H)
+    {g : WithConv (H →ₐ[R] A ⊗[R] L)} (hg : g ∈ twistedCentralizerBaseChange σ A b) :
+    BialgHom.mapDomain f g ∈ twistedCentralizerBaseChange σ A (BialgHom.mapDomain f b) := by
+  rw [twistedCentralizerBaseChange_def] at hg ⊢
+  rw [← BialgHom.mapDomain_mapValue_apply]
+  exact mapDomain_mem_twistedCentralizer _ f hg
+
+/-- Let `f` be the morphism of coordinate rings of a homomorphism `G → G'` which is injective on
+points with values in `A ⊗[R] L`. A point of `G` lies in the twisted centralizer of `b` with
+coefficients in `A` if and only if its image in `G'` lies in that of the image of `b`. For a closed
+immersion the hypothesis is `BialgHom.mapDomain_injective_of_surjective`. -/
+theorem mapDomain_mem_twistedCentralizerBaseChange_iff {f : H' →ₐc[R] H}
+    (hf : Function.Injective (BialgHom.mapDomain (A := A ⊗[R] L) f))
+    {g : WithConv (H →ₐ[R] A ⊗[R] L)} :
+    BialgHom.mapDomain f g ∈ twistedCentralizerBaseChange σ A (BialgHom.mapDomain f b) ↔
+      g ∈ twistedCentralizerBaseChange σ A b := by
+  rw [twistedCentralizerBaseChange_def, twistedCentralizerBaseChange_def,
+    ← BialgHom.mapDomain_mapValue_apply, mapDomain_mem_twistedCentralizer_iff _ hf]
+
+variable {b' : WithConv (H' →ₐ[R] L)}
+
+variable (A) in
+/-- **Functoriality in the group, with coefficients in `A`.** This is the homomorphism
+`AlgHom.twistedCentralizerMapDomain` for the twisted centralizers with coefficients in `A`. -/
+noncomputable def twistedCentralizerBaseChangeMapDomain (f : H' →ₐc[R] H)
+    (h : BialgHom.mapDomain f b = b') :
+    twistedCentralizerBaseChange σ A b →* twistedCentralizerBaseChange σ A b' :=
+  twistedCentralizerMapDomain _ f <| (BialgHom.mapDomain_mapValue_apply f _ b).trans (congrArg _ h)
+
+/-- The induced homomorphism of twisted centralizers with coefficients in `A` is the restriction of
+the homomorphism of points. -/
+@[simp]
+theorem coe_twistedCentralizerBaseChangeMapDomain_apply (f : H' →ₐc[R] H)
+    (h : BialgHom.mapDomain f b = b') (g : twistedCentralizerBaseChange σ A b) :
+    (twistedCentralizerBaseChangeMapDomain σ A f h g : WithConv (H' →ₐ[R] A ⊗[R] L)) =
+      BialgHom.mapDomain f (g : WithConv (H →ₐ[R] A ⊗[R] L)) :=
+  coe_twistedCentralizerMapDomain_apply _ f _ g
+
+/-- The identity of `G` induces the identity of the twisted centralizer with coefficients in `A`. -/
+@[simp]
+theorem twistedCentralizerBaseChangeMapDomain_id (h : BialgHom.mapDomain (.id R H) b = b) :
+    twistedCentralizerBaseChangeMapDomain σ A (.id R H) h = .id _ :=
+  twistedCentralizerMapDomain_id _ _
+
+/-- The homomorphism of twisted centralizers with coefficients in `A` induced by a composite
+`G → G' → G''` is the composite of the induced homomorphisms. -/
+theorem twistedCentralizerBaseChangeMapDomain_comp {H'' : Type*} [Semiring H''] [HopfAlgebra R H'']
+    (f : H' →ₐc[R] H) (f' : H'' →ₐc[R] H') {b'' : WithConv (H'' →ₐ[R] L)}
+    (h : BialgHom.mapDomain f b = b') (h' : BialgHom.mapDomain f' b' = b'')
+    (h'' : BialgHom.mapDomain (f.comp f') b = b'') :
+    twistedCentralizerBaseChangeMapDomain σ A (f.comp f') h'' =
+      (twistedCentralizerBaseChangeMapDomain σ A f' h').comp
+        (twistedCentralizerBaseChangeMapDomain σ A f h) :=
+  twistedCentralizerMapDomain_comp _ f f' _ _ _
+
+end MapDomain
 
 /-- An algebra homomorphism `φ : A →ₐ[R] B` maps the twisted centralizer with coefficients in `A` to
 that with coefficients in `B`, by post-composition with `φ ⊗ id`. -/
@@ -615,6 +749,60 @@ theorem twistedCentralizerFunctorIso_symm {b c : WithConv (H →ₐ[R] L)}
   refine Iso.ext (NatTrans.ext (funext fun A ↦ GrpCat.ext fun x ↦ ?_))
   rw [Iso.symm_hom, twistedCentralizerFunctorIso_inv_app, twistedCentralizerFunctorIso_hom_app]
   exact twistedCentralizerBaseChangeCongr_symm_apply σ g h h' x
+
+/-- **Functoriality of `J_b` in the group.** A homomorphism `G → G'` which maps `b` to `b'`, given
+by the morphism `f` of coordinate rings, induces a morphism of functors `J_b → J_{b'}`. -/
+noncomputable def twistedCentralizerFunctorMapDomain {H' : Type v} [Semiring H'] [HopfAlgebra R H']
+    (f : H' →ₐc[R] H) {b : WithConv (H →ₐ[R] L)} {b' : WithConv (H' →ₐ[R] L)}
+    (h : BialgHom.mapDomain f b = b') :
+    twistedCentralizerFunctor.{u, v, w} σ b ⟶ twistedCentralizerFunctor.{u, v, w} σ b' where
+  app A := GrpCat.ofHom (twistedCentralizerBaseChangeMapDomain σ A f h)
+  naturality A B φ :=
+    -- The steps are composed as terms, because `rw` does not see the elements of the value of the
+    -- functor at `A` as elements of the subgroup.
+    twistedCentralizerFunctor_naturality σ (F := twistedCentralizerFunctor σ b) φ
+      (twistedCentralizerBaseChangeMapDomain σ A f h)
+      (twistedCentralizerBaseChangeMapDomain σ B f h) fun g ↦
+        (coe_twistedCentralizerBaseChangeMapDomain_apply σ f h _).trans <|
+          (congrArg _ (coe_twistedCentralizerFunctor_map_apply σ b φ g)).trans <|
+            (BialgHom.mapDomain_mapValue_apply f _ _).trans <|
+              congrArg _ (coe_twistedCentralizerBaseChangeMapDomain_apply σ f h g).symm
+
+/-- The value at `A` of the morphism of functors `J_b → J_{b'}` is the homomorphism
+`AlgHom.twistedCentralizerBaseChangeMapDomain` from `J_b(A)` to `J_{b'}(A)`. -/
+@[simp]
+theorem twistedCentralizerFunctorMapDomain_app {H' : Type v} [Semiring H'] [HopfAlgebra R H']
+    (f : H' →ₐc[R] H) {b : WithConv (H →ₐ[R] L)} {b' : WithConv (H' →ₐ[R] L)}
+    (h : BialgHom.mapDomain f b = b') (A : CommAlgCat.{w} R) :
+    (twistedCentralizerFunctorMapDomain.{u, v, w} σ f h).app A =
+      GrpCat.ofHom (twistedCentralizerBaseChangeMapDomain σ A f h) :=
+  (rfl)
+
+/-- The identity of `G` induces the identity of the functor `J_b`. -/
+@[simp]
+theorem twistedCentralizerFunctorMapDomain_id {b : WithConv (H →ₐ[R] L)}
+    (h : BialgHom.mapDomain (.id R H) b = b) :
+    twistedCentralizerFunctorMapDomain.{u, v, w} σ (.id R H) h = 𝟙 _ := by
+  ext A : 2
+  rw [twistedCentralizerFunctorMapDomain_app, twistedCentralizerBaseChangeMapDomain_id]
+  -- Both sides are the identity of the group `J_b(A)`.
+  rfl
+
+/-- The morphism of functors `J_b → J_{b''}` for a composite `G → G' → G''` is the composite of
+`J_b → J_{b'}` and `J_{b'} → J_{b''}`. -/
+@[reassoc]
+theorem twistedCentralizerFunctorMapDomain_comp {H' H'' : Type v} [Semiring H'] [HopfAlgebra R H']
+    [Semiring H''] [HopfAlgebra R H''] (f : H' →ₐc[R] H) (f' : H'' →ₐc[R] H')
+    {b : WithConv (H →ₐ[R] L)} {b' : WithConv (H' →ₐ[R] L)} {b'' : WithConv (H'' →ₐ[R] L)}
+    (h : BialgHom.mapDomain f b = b') (h' : BialgHom.mapDomain f' b' = b'')
+    (h'' : BialgHom.mapDomain (f.comp f') b = b'') :
+    twistedCentralizerFunctorMapDomain.{u, v, w} σ (f.comp f') h'' =
+      twistedCentralizerFunctorMapDomain σ f h ≫ twistedCentralizerFunctorMapDomain σ f' h' := by
+  ext A : 2
+  simp only [NatTrans.comp_app, twistedCentralizerFunctorMapDomain_app,
+    twistedCentralizerBaseChangeMapDomain_comp σ f f' h h' h'', GrpCat.ofHom_comp]
+  -- The two sides differ only in the form of the objects: values of the functors or bundled groups.
+  rfl
 
 end Functor
 

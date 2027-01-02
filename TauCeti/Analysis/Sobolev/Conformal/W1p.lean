@@ -100,10 +100,14 @@ the quasilinear section `TauCeti.quasilinearSection` of the nonlinear Floer oper
   it almost everywhere (`TauCeti.ConformalSobolev.fst_ae_eq_continuousValue`). So convergence in
   `W^{1,p}` implies uniform convergence of the continuous representatives, also when they are added
   to maps, not in the space, whose differences converge in the `W^{1,p}` norm
-  (`TauCeti.ConformalSobolev.HasBoundedGeometry.tendstoUniformlyOn_add_continuousValue`). If the
+  (`TauCeti.ConformalSobolev.HasBoundedGeometry.tendstoUniformlyOn_add_continuousValue`), and the
+  elements near `0` have representatives of small supremum norm
+  (`TauCeti.ConformalSobolev.eventually_norm_continuousValue_lt`). If the
   value of an element agrees almost everywhere with a map continuous on `U`, for instance when the
   element is the class of the orthonormal jet of that map, the representative is that map at every
-  point of `U` (`TauCeti.ConformalSobolev.eqOn_continuousValue_of_ae_eq`). The construction
+  point of `U` (`TauCeti.ConformalSobolev.eqOn_continuousValue_of_ae_eq`), and if it is the class
+  of the orthonormal jet of `u - w`, adding the representative to `w` gives `u` on `U`
+  (`TauCeti.ConformalSobolev.eqOn_add_continuousValue`). The construction
   follows that of the cylinder, `TauCeti.CylinderSobolev.continuousValue` and
   `TauCeti.CylinderSobolev.fst_ae_eq_continuousValue`, and the passage to the continuous
   representative is `TauCeti.ae_comp_eq_of_denseRange`. The norm of the embedding is bounded by
@@ -1021,6 +1025,12 @@ value of an element (`TauCeti.ConformalSobolev.fst_ae_eq_continuousValue`). For 
 def continuousValue (hρ : HasBoundedGeometry U ρ) : W1p V U ρ p →L[ℝ] (ℝ × ℝ →ᵇ V) :=
   testSectionToBCF.extendOfNorm (toW1p p hρ.isWeight)
 
+/-- Elements of `W^{1,p}_0(U, V)` near `0` have small continuous representatives: for every `ε > 0`,
+the supremum norm of `TauCeti.ConformalSobolev.continuousValue` is less than `ε` near `0`. -/
+theorem eventually_norm_continuousValue_lt (hρ : HasBoundedGeometry U ρ) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ x : W1p V U ρ p in 𝓝 0, ‖continuousValue p hρ x‖ < ε :=
+  ((continuousValue (V := V) p hρ).continuous.norm.tendsto' 0 0 (by simp)).eventually_lt_const hε
+
 /-- **The Sobolev embedding is bounded uniformly in the geometry.** For `2 < p < ∞`, `c > 0` and
 `C`, there is a bound `E` on the norm of the Sobolev embedding `W^{1,p}_0(U, V) → C⁰_b`
 (`TauCeti.ConformalSobolev.continuousValue`) of every weight `ρ` of bounded geometry on an open set
@@ -1088,6 +1098,17 @@ theorem eqOn_continuousValue_of_ae_eq (hρ : HasBoundedGeometry U ρ) (hp : 2 < 
     (continuousValue p hρ x).continuous.continuousOn hξ
   filter_upwards [fst_ae_eq_continuousValue hρ hp hpt x, hx] with z h₁ h₂
   rw [← h₁, h₂]
+
+/-- **The continuous representative of a difference of maps.** For a weight of bounded geometry and
+`2 < p < ∞`, if `x ∈ W^{1,p}_0(U, V)` is the class of the orthonormal jet of `u - w`, a map
+continuous on `U`, then `w + ξ = u` on `U`, for the continuous representative `ξ` of the value of
+`x`. -/
+theorem eqOn_add_continuousValue (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (hpt : p ≠ ∞)
+    {u w : ℝ × ℝ → V} (huw : ContinuousOn (u - w) U) {x : W1p V U ρ p}
+    (hx : (x : Lp (V × V × V) p (areaMeasure U ρ)) =ᵐ[areaMeasure U ρ] orthonormalJet ρ (u - w)) :
+    EqOn (w + ⇑(continuousValue p hρ x)) u U := fun z hz ↦ by
+  rw [Pi.add_apply, eqOn_continuousValue_of_ae_eq hρ hp hpt huw
+    (hx.mono fun z hz ↦ by rw [hz, orthonormalJet_apply]) hz, Pi.sub_apply, add_sub_cancel]
 
 /-- **Convergence of maps and of corrections in `W^{1,p}` gives uniform convergence of the corrected
 maps.** Let `ρ` be a weight of bounded geometry on `U` and `2 < p < ∞`. If the differences `w_k - v`

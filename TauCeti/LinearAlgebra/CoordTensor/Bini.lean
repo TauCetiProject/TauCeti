@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.CoordTensor.MatMulExponent
+public import TauCeti.LinearAlgebra.CoordTensor.MatMulExponent.Basic
 import Mathlib.Data.Nat.Choose.Bounds
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Analysis.SpecificLimits.NatPowLe

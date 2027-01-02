@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.WittVector.Ramified.Distinguished
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Basic
 
+import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Ring.Lipschitz
 import TauCeti.Analysis.Normed.Ring.Quotient.Principal
 import TauCeti.Analysis.Normed.Ring.Units
@@ -41,13 +42,16 @@ The divisor of `ξ` lies on the circle with exponent `ρ`: if `ρ ∉ [r, s]`, t
 
 ## Main results
 
-* `TauCeti.RamifiedWittVector.IsDistinguished.mul_norm_le_intervalRing`: `c ‖x‖ ≤ ‖ξ x‖`.
+* `TauCeti.RamifiedWittVector.IsDistinguished.mul_norm_le_intervalRing`: `c ‖x‖ ≤ ‖ξ x‖`, for
+  distinguished `ξ` over any algebra `R` whose image in `A` lies in `{f ≤ 1}`.
 * `TauCeti.RamifiedWittVector.IsDistinguished.toIntervalRing_mem_nonZeroDivisors`,
   `TauCeti.RamifiedWittVector.IsDistinguished.isClosed_span_toIntervalRing`: a distinguished element
   defines a closed Cartier divisor.
 * `TauCeti.RamifiedWittVector.isDistinguishedAt_teichmuller_add_algebraMap_mul_iff`: the elements
   `[a] + π u` of exponent `ρ`.
 * `TauCeti.RamifiedWittVector.IsDistinguishedAt.exponent_unique`: the exponent is determined by `ξ`.
+* `TauCeti.RamifiedWittVector.IsDistinguishedAt.pow_surjective`: if `A⁺` contains `{f < 1}` and
+  every element of `A⁺` is an `n`-th power, then so is every element of `A`.
 * `TauCeti.RamifiedWittVector.IsDistinguishedAt.mul_left`: if `ξ₀` lies in the Jacobson radical of
   `A⁺`, the exponent does not change when `ξ` is multiplied by a unit.
 * `TauCeti.RamifiedWittVector.IsDistinguishedAt.frobenius`: the Frobenius divides the exponent
@@ -131,6 +135,41 @@ theorem coeff_zero_mem_nonZeroDivisors (h : IsDistinguishedAt f c ρ ξ) :
   mem_nonZeroDivisors_of_injective (f := A'.val) Subtype.val_injective
     h.isUnit_coeff_zero.mem_nonZeroDivisors
 
+/-- If `c ≠ 1`, the subalgebra `A'` contains `{f < 1}` and every element of `A'` is an `n`-th power,
+then so is every element of `A`. Indeed, `ξ₀` is the `n`-th power of a unit of `A`, and
+multiplication by a power of `ξ₀` or of `ξ₀⁻¹` makes every element small. -/
+theorem pow_surjective (h : IsDistinguishedAt f c ρ ξ) (hc : c ≠ 1)
+    (hA'' : ∀ a, f a < 1 → a ∈ A') {n : ℕ} (hn : Function.Surjective fun a : A' ↦ a ^ n) :
+    Function.Surjective fun a : A ↦ a ^ n := by
+  intro a
+  have hroot (b : A) (hb : b ∈ A') : ∃ z : A, z ^ n = b := by
+    obtain ⟨z, hz⟩ := hn ⟨b, hb⟩
+    exact ⟨z, congrArg Subtype.val hz⟩
+  rcases eq_or_ne n 0 with rfl | hn0
+  · -- then `1 = 0` in `A`
+    obtain ⟨b, hb⟩ := hroot 0 A'.zero_mem
+    exact ⟨a, eq_of_zero_eq_one (by rw [← hb, pow_zero]) _ _⟩
+  obtain ⟨z, hz⟩ := hroot _ (ξ.coeff 0).property
+  obtain ⟨u, rfl⟩ := (isUnit_pow_iff hn0).1 (hz ▸ h.isUnit_coeff_zero)
+  suffices H : ∃ v : Aˣ, f ((v : A) ^ n * a) < 1 by
+    obtain ⟨v, hv⟩ := H
+    obtain ⟨b, hb⟩ := hroot _ (hA'' _ hv)
+    exact ⟨↑v⁻¹ * b, by simp only [mul_pow, hb, ← mul_assoc, ← Units.val_pow_eq_pow_val,
+      ← Units.val_mul, inv_pow, inv_mul_cancel, Units.val_one, one_mul]⟩
+  have hmul (k : ℕ) (b : A) : f (((u : A) ^ n) ^ k * b) = f (ξ.coeff 0 : A) ^ k * f b := by
+    rw [hz, pow_mul_apply_eq_pow_mul f h.map_coeff_zero_mul]
+  rcases lt_trichotomy (f (ξ.coeff 0 : A)) 1 with hlt | heq | hgt
+  · obtain ⟨k, hk⟩ := exists_mul_pow_lt (f a) hlt one_pos
+    exact ⟨u ^ k, by rwa [Units.val_pow_eq_pow_val, pow_right_comm, hmul, mul_comm]⟩
+  · exact absurd (h.map_coeff_zero_rpow.symm.trans (by rw [heq, Real.one_rpow])) hc
+  · obtain ⟨k, hk⟩ := exists_mul_pow_lt (f a) (inv_lt_one_of_one_lt₀ hgt) one_pos
+    refine ⟨(u ^ k)⁻¹, ?_⟩
+    have hu : ((u : A) ^ n) ^ k * (((u ^ k)⁻¹ : Aˣ) ^ n * a) = a := by
+      rw [← mul_assoc, pow_right_comm, ← mul_pow, ← Units.val_pow_eq_pow_val, Units.mul_inv,
+        one_pow, one_mul]
+    rwa [← hu, hmul, inv_pow, mul_comm, inv_mul_cancel_left₀ (pow_pos (one_pos.trans hgt) k).ne']
+      at hk
+
 /-- The exponent of `ξ` does not change when the subalgebra is enlarged. -/
 theorem map_inclusion [IsLocalRing O] [Finite (ResidueField O)]
     [Fact (maximalIdeal O = Ideal.span {π})] [Fact (π ∈ nonZeroDivisors O)] {A₁ : Subalgebra O A}
@@ -198,9 +237,7 @@ theorem IsDistinguishedAt.mul_left {F : Type*} [FunLike F A ℝ] [NonnegHomClass
     map_coeff_zero_rpow := by rw [h₀, hmul, h.map_coeff_zero_rpow] }
 
 variable {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F} {c r s ρ : ℝ}
-  {ξ : RamifiedWittVector π A'}
-  (hpow : IsPowMul f) (hπ : algebraMap O A π = 0) (hc : c ∈ Set.Ioo 0 1) (hr : 0 < r)
-  (hs : 0 < s) (hA' : ∀ a ∈ A', f a ≤ 1)
+  (hpow : IsPowMul f) (hπ : algebraMap O A π = 0) (hc : c ∈ Set.Ioo 0 1) (hr : 0 < r) (hs : 0 < s)
 
 /-- The bounded ramified Witt vectors. -/
 local notation "Wᵇ" => boundedSubalgebra (π := π) (f := f)
@@ -211,58 +248,65 @@ local notation "B" => IntervalRing hpow hπ hc hr hs
 
 /-! ### Closed Cartier divisors -/
 
-/-- **Multiplication by a distinguished element `ξ` of `W(A⁺)` is bounded below by the value `c`
-of `π`** on every interval ring. -/
+section CartierDivisor
+
+variable {R : Type*} [CommRing R] [Algebra O R] [Algebra R A] [IsScalarTower O R A]
+  (hR : ∀ a, f (algebraMap R A a) ≤ 1) {ξ : RamifiedWittVector π R}
+
+/-- **Multiplication by a distinguished element `ξ` of `W_π(R)` is bounded below by the value `c`
+of `π`** on every interval ring. Here `R` is any algebra whose image in `A` lies in `{f ≤ 1}`. -/
 theorem IsDistinguished.mul_norm_le_intervalRing (hξ : ξ.IsDistinguished) (x : B) :
-    c * ‖x‖ ≤ ‖toIntervalRing hpow hπ hc hr hs hA' ξ * x‖ := by
-  -- `f` is invariant under multiplication by the unit `ξ₁` of `A'`
-  have hmul := apply_mul_eq_of_isUnit hA' (isDistinguished_iff.1 hξ)
-  have h1 : f (ξ.coeff 1 : A) = f 1 := by rw [← hmul 1, mul_one]
+    c * ‖x‖ ≤ ‖toIntervalRing hpow hπ hc hr hs hR ξ * x‖ := by
+  -- `f` is invariant under multiplication by the image of the unit `ξ₁` of `R`
+  have hmul (a : A) : f (algebraMap R A (ξ.coeff 1) * a) = f a := by
+    simpa only [RingHom.coe_rangeRestrict] using
+      apply_mul_eq_of_isUnit (M := (algebraMap R A).range) (by rintro _ ⟨a, rfl⟩; exact hR a)
+        ((isDistinguished_iff.1 hξ).map (algebraMap R A).rangeRestrict) a
+  have h1 : f (algebraMap R A (ξ.coeff 1)) = f 1 := by rw [← hmul 1, mul_one]
   rcases hpow.map_one_eq_zero_or_one with h0 | h1'
   · -- then `f = 0` and `B_[r,s] = 0`
-    have h : (1 : B) = 0 := by
-      have h := norm_teichmuller_intervalRing hpow hπ hc hr hs 1
-      rwa [map_one, map_one, h0, Real.zero_rpow hr.ne', Real.zero_rpow hs.ne', max_self,
-        norm_eq_zero] at h
-    rw [← one_mul x, h]
-    simp
+    have := subsingleton_intervalRing hpow hπ hc hr hs h0
+    simp [Subsingleton.elim x 0]
   · -- the first term of both Gauss norms of `ξ` is `c`
-    have hterm (σ : ℝ) : gaussTerm f c σ ((mapBounded _ _ hπ hA' ξ : Wᵇ) : W A) 1 = c := by
-      rw [gaussTerm_def, coe_mapBounded, coeff_map, Subalgebra.coe_val, h1, h1', Real.one_rpow,
-        one_mul, pow_one]
-    have h := min_gaussTerm_mul_norm_le_intervalRing hpow hπ hc hr hs (mapBounded _ _ hπ hA' ξ)
-      (m := 1) (fun a ↦ by
-        rw [coe_mapBounded, coeff_map, Subalgebra.coe_val, hmul, h1, h1', one_mul]) x
+    have hterm (σ : ℝ) : gaussTerm f c σ ((mapBounded _ hπ hR ξ : Wᵇ) : W A) 1 = c := by
+      simp [gaussTerm_def, h1, h1']
+    have h := min_gaussTerm_mul_norm_le_intervalRing hpow hπ hc hr hs (mapBounded _ hπ hR ξ)
+      (m := 1) (fun a ↦ by simp [hmul, h1, h1']) x
     rwa [hterm, hterm, min_self, ← toIntervalRing_apply] at h
 
 /-- Multiplication by a distinguished element is a closed embedding of `B_[r,s]` into itself. -/
 theorem IsDistinguished.isClosedEmbedding_toIntervalRing_mul (hξ : ξ.IsDistinguished) :
-    Topology.IsClosedEmbedding (toIntervalRing hpow hπ hc hr hs hA' ξ * ·) :=
+    Topology.IsClosedEmbedding (toIntervalRing hpow hπ hc hr hs hR ξ * ·) :=
   isClosedEmbedding_mul_left_of_bound hc.1 <|
-    hξ.mul_norm_le_intervalRing hpow hπ hc hr hs hA'
+    hξ.mul_norm_le_intervalRing hpow hπ hc hr hs hR
 
 /-- **Distinguished elements are nonzerodivisors of `B_[r,s]`.** -/
 theorem IsDistinguished.toIntervalRing_mem_nonZeroDivisors (hξ : ξ.IsDistinguished) :
-    toIntervalRing hpow hπ hc hr hs hA' ξ ∈ nonZeroDivisors B :=
+    toIntervalRing hpow hπ hc hr hs hR ξ ∈ nonZeroDivisors B :=
   isRegular_iff_mem_nonZeroDivisors.1 <| isRegular_of_bound hc.1 <|
-    hξ.mul_norm_le_intervalRing hpow hπ hc hr hs hA'
+    hξ.mul_norm_le_intervalRing hpow hπ hc hr hs hR
 
 /-- **Distinguished elements generate closed ideals of `B_[r,s]`.** Since they are also
 nonzerodivisors (`IsDistinguished.toIntervalRing_mem_nonZeroDivisors`), they define closed Cartier
 divisors on the annulus. -/
 theorem IsDistinguished.isClosed_span_toIntervalRing (hξ : ξ.IsDistinguished) :
-    IsClosed (Ideal.span {toIntervalRing hpow hπ hc hr hs hA' ξ} : Set B) :=
+    IsClosed (Ideal.span {toIntervalRing hpow hπ hc hr hs hR ξ} : Set B) :=
   isClosed_span_singleton_of_bound hc.1 <|
-    hξ.mul_norm_le_intervalRing hpow hπ hc hr hs hA'
+    hξ.mul_norm_le_intervalRing hpow hπ hc hr hs hR
+
+end CartierDivisor
+
+variable (hA' : ∀ a : A', f (algebraMap A' A a) ≤ 1) {ξ : RamifiedWittVector π A'}
 
 /-- If the exponent `ρ` of `ξ` is smaller than `r` and `s`, then `ξ` is a unit of `B_[r,s]`. -/
 private theorem IsDistinguishedAt.isUnit_toIntervalRing_of_lt (h : IsDistinguishedAt f c ρ ξ)
     (hρr : ρ < r) (hρs : ρ < s) : IsUnit (toIntervalRing hpow hπ hc hr hs hA' ξ) := by
-  have hρ := h.exponent_pos (apply_nonneg f _) (hA' _ (ξ.coeff 0).property) hc
+  have hρ := h.exponent_pos (apply_nonneg f _) (by simpa using hA' (ξ.coeff 0)) hc
   have h0 := h.map_coeff_zero_pos (apply_nonneg f _) hc.1 hρ.ne'
   have h1 := h.map_coeff_zero_lt_one hc.2 hρ.le
   have hT : ‖toIntervalRing hpow hπ hc hr hs hA' (teichmuller (ξ.coeff 0))‖ < c := by
-    rw [toIntervalRing_teichmuller, norm_teichmuller_intervalRing, ← h.map_coeff_zero_rpow]
+    rw [toIntervalRing_teichmuller, Subalgebra.algebraMap_apply,
+      norm_teichmuller_intervalRing, ← h.map_coeff_zero_rpow]
     exact max_lt (Real.rpow_lt_rpow_of_exponent_gt h0 h1 hρr)
       (Real.rpow_lt_rpow_of_exponent_gt h0 h1 hρs)
   -- `V [ξ₁]` is the dominant term of `ξ = [ξ₀] + V [ξ₁] + V ^ 2 y`, and its inverse is
@@ -300,7 +344,7 @@ private theorem IsDistinguishedAt.isUnit_toIntervalRing_of_lt (h : IsDistinguish
 /-- If the exponent `ρ` of `ξ` is larger than `r` and `s`, then `ξ` is a unit of `B_[r,s]`. -/
 private theorem IsDistinguishedAt.isUnit_toIntervalRing_of_gt (h : IsDistinguishedAt f c ρ ξ)
     (hrρ : r < ρ) (hsρ : s < ρ) : IsUnit (toIntervalRing hpow hπ hc hr hs hA' ξ) := by
-  have hρ := h.exponent_pos (apply_nonneg f _) (hA' _ (ξ.coeff 0).property) hc
+  have hρ := h.exponent_pos (apply_nonneg f _) (by simpa using hA' (ξ.coeff 0)) hc
   have h0 := h.map_coeff_zero_pos (apply_nonneg f _) hc.1 hρ.ne'
   have h1 := h.map_coeff_zero_lt_one hc.2 hρ.le
   obtain ⟨b, hb⟩ := h.isUnit_coeff_zero.exists_right_inv
@@ -317,7 +361,8 @@ private theorem IsDistinguishedAt.isUnit_toIntervalRing_of_gt (h : IsDistinguish
     ⟨_, by simpa using (sum_verschiebung_pow_teichmuller_add ξ 1).symm⟩
   have hz : toIntervalRing hpow hπ hc hr hs hA' (teichmuller (ξ.coeff 0)) *
       algebraMap Wᵇ B (boundedTeichmuller _ _ hπ b) = 1 := by
-    rw [toIntervalRing_teichmuller, ← map_mul, ← map_mul, hb, map_one, map_one]
+    rw [toIntervalRing_teichmuller, Subalgebra.algebraMap_apply]
+    simp only [← map_mul, hb, map_one]
   rw [hy, map_add]
   refine NormedRing.isUnit_add_of_norm_inv_mul_lt_one (.mk _ _ hz ((mul_comm _ _).trans hz)) ?_
   rw [Units.inv_mk]

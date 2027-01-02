@@ -7,9 +7,13 @@ module
 
 public import Mathlib.Order.Cofinal
 public import Mathlib.Order.UpperLower.Closure
+import Mathlib.SetTheory.Cardinal.Order
 
 /-!
-# Coinitial sets
+# Cofinal and coinitial sets
+
+Every preorder has a cofinal subset on which `<` is well-founded; in a linear order, such a subset
+is well-ordered. The rest of this file is about coinitial sets.
 
 A set `s` in a preorder is coinitial when every element lies above some member of `s`. This file
 supplies the order-dual counterparts of Mathlib's `IsCofinal.univ` and `IsCofinal.image`. It also
@@ -34,6 +38,8 @@ exactly when its downward closure is dense.
 
 ## Main results
 
+* `TauCeti.exists_isCofinal_wellFoundedLT`: every preorder has a cofinal subset on which `<` is
+  well-founded.
 * `IsCoinitial.univ`: the whole preorder is coinitial in itself.
 * `isCoinitial_setOf_le_and_le_or_not_compatible`: the pair test of `p` and `q` is coinitial.
 * `isCoinitial_setOf_le_or_not_compatible`: the test of a single `q` is coinitial.
@@ -168,6 +174,25 @@ theorem IsCoinitial.preimage_snd [Preorder α] [LE β] {t : Set β} (ht : IsCoin
   exact IsCoinitial.univ.prod ht
 
 namespace TauCeti
+
+variable (α) in
+/-- Every preorder has a cofinal subset on which `<` is well-founded: the elements that are not
+below any element preceding them in a well-ordering of the type. In particular, every linear order
+has a well-ordered cofinal subset. If the order is itself a well-order, `Ordinal.exists_ord_cof_eq`
+moreover gives a cofinal subset of the least possible order type. -/
+theorem exists_isCofinal_wellFoundedLT [Preorder α] :
+    ∃ s : Set α, IsCofinal s ∧ WellFoundedLT s := by
+  have hwf : WellFounded (WellOrderingRel (α := α)) := WellOrderingRel.isWellOrder.wf
+  refine ⟨{a | ∀ b, WellOrderingRel b a → ¬a < b}, fun a ↦ ?_, ?_⟩
+  · -- The first element above `a` in the well-ordering lies in this set.
+    obtain ⟨b, hb, hb'⟩ := hwf.has_min (Ici a) nonempty_Ici
+    exact ⟨b, fun c hc hbc ↦ hb' c (hb.trans hbc.le) hc, hb⟩
+  -- On this set, `<` is contained in the well-ordering.
+  refine Subrelation.wf (fun {a b} hab ↦ ?_) (InvImage.wf Subtype.val hwf)
+  rcases trichotomous_of WellOrderingRel a.val b.val with h | h | h
+  · exact h
+  · exact absurd (Subtype.ext h) hab.ne
+  · exact absurd hab (a.prop _ h)
 
 variable [Preorder α]
 

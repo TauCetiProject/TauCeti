@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Divisibility
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Etale
-import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Pullback
+import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Pullback.Basic
 import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Point
 import TauCeti.AlgebraicGeometry.ResidueField

@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.Order.ConditionallyCompleteLattice.Finset
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Independence.Lattice
 
 /-!
@@ -55,9 +56,11 @@ of `d` i.i.d. exponentials of rate `r` is exponential of rate `d * r`.
   for a common marginal law;
 * `ProbabilityTheory.iIndepFun.measureReal_setOf_max_le_iid_le_exp` — the bound
   `exp (-(d * μ (x, ∞)))` on the probability that an iid maximum is at most `x`;
-* `ProbabilityTheory.iIndepFun.mul_one_sub_exp_neg_le_integral_sup'_iid` — the lower bound
-  `t * (1 - exp (-a))` on the expected maximum of nonnegative iid variables of which at least `a`
-  are expected to exceed `t`;
+* `ProbabilityTheory.iIndepFun.mul_one_sub_exp_neg_sub_integral_negPart_le_integral_sup'_iid` —
+  the lower bound `t * (1 - exp (-a)) - ∫ x⁻ dμ` on the expected maximum of iid variables of which
+  at least `a` are expected to exceed `t ≥ 0`, and
+  `ProbabilityTheory.iIndepFun.mul_one_sub_exp_neg_le_integral_sup'_iid`, its case of nonnegative
+  variables;
 * `ProbabilityTheory.iIndepFun.measureReal_setOf_max_le_le_exp_of_tail`,
   `ProbabilityTheory.iIndepFun.log_card_div_mul_one_sub_exp_le_integral_max_of_tail` — for an
   iid nonnegative family with exponential lower tail `c * exp (-(a * t)) ≤ μ (t, ∞)`, the
@@ -351,20 +354,54 @@ theorem measureReal_setOf_max_le_iid_le_exp (hindep : iIndepFun X P)
   exact pow_le_pow_left₀ (cdf_nonneg μ x) (hcdf ▸ Real.one_sub_le_exp_neg _) _
 
 /-- **Expected maximum from expected exceedances.** If `d` independent identically distributed
-nonnegative integrable variables have law `μ`, and the expected number `d * μ (t, ∞)` of them
-exceeding `t ≥ 0` is at least `a`, then their expected maximum is at least
+integrable variables have law `μ`, and the expected number `d * μ (t, ∞)` of them exceeding `t ≥ 0`
+is at least `a`, then their expected maximum is at least `t * (1 - exp (-a))` minus the mean
+negative part of `μ`.
+
+Adapted from LML (https://github.com/anhhuyalex/LML at commit
+3e9c56282aa894f8ba05cd008cd6d399a2104501, Apache 2.0), file
+`LeanMachineLearning/ForMathlib/Probability/Distributions/Gaussian/ExpectedMaximum.lean`. -/
+theorem mul_one_sub_exp_neg_sub_integral_negPart_le_integral_sup'_iid (hindep : iIndepFun X P)
+    (hlaw : ∀ i, HasLaw (X i) μ P) (hint : Integrable id μ) {t a : ℝ} (ht : 0 ≤ t)
+    (ha : a ≤ Fintype.card ι * μ.real (Ioi t)) :
+    t * (1 - Real.exp (-a)) - ∫ x, x⁻ ∂μ ≤
+      ∫ ω, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ X i ω) ∂P := by
+  have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
+  let i₀ := Classical.arbitrary ι
+  let M (ω : Ω) := Finset.univ.sup' Finset.univ_nonempty fun i ↦ X i ω
+  have hM : Integrable M P := integrable_finset_sup' _ fun i _ ↦ (hlaw i).integrable hint
+  have hN : Integrable (fun ω ↦ (X i₀ ω)⁻) P := ((hlaw i₀).integrable hint).neg_part
+  have hneg : ∫ ω, (X i₀ ω)⁻ ∂P = ∫ x, x⁻ ∂μ :=
+    (hlaw i₀).integral_comp (f := fun x : ℝ ↦ x⁻) (by fun_prop)
+  -- Adding the negative part of one variable makes the maximum nonnegative.
+  have h0 (ω : Ω) : 0 ≤ M ω + (X i₀ ω)⁻ := by
+    have h1 : X i₀ ω ≤ M ω := Finset.le_sup' (fun i ↦ X i ω) (Finset.mem_univ i₀)
+    linarith [neg_le_negPart (X i₀ ω)]
+  have htail : P.real {ω | M ω + (X i₀ ω)⁻ ≤ t} ≤ Real.exp (-a) :=
+    calc P.real {ω | M ω + (X i₀ ω)⁻ ≤ t} ≤ P.real {ω | M ω ≤ t} :=
+          measureReal_mono fun ω hω ↦ (le_add_of_nonneg_right (negPart_nonneg (X i₀ ω))).trans hω
+      _ ≤ _ := (hindep.measureReal_setOf_max_le_iid_le_exp hlaw t).trans (by gcongr)
+  have h := TauCeti.MeasureTheory.mul_one_sub_le_integral_of_measureReal_le (.of_forall h0)
+    (hM.add hN) ht htail
+  rw [integral_add hM hN, hneg] at h
+  exact sub_le_iff_le_add.2 h
+
+/-- The case of nonnegative variables of
+`mul_one_sub_exp_neg_sub_integral_negPart_le_integral_sup'_iid`: the expected maximum is at least
 `t * (1 - exp (-a))`. -/
 theorem mul_one_sub_exp_neg_le_integral_sup'_iid (hindep : iIndepFun X P)
     (hlaw : ∀ i, HasLaw (X i) μ P) (h0 : ∀ i, 0 ≤ᵐ[P] X i) (hint : ∀ i, Integrable (X i) P)
     {t a : ℝ} (ht : 0 ≤ t) (ha : a ≤ Fintype.card ι * μ.real (Ioi t)) :
     t * (1 - Real.exp (-a)) ≤
       ∫ ω, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ X i ω) ∂P := by
-  have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
-  refine TauCeti.MeasureTheory.mul_one_sub_le_integral_of_measureReal_le ?_
-    (integrable_finset_sup' _ fun i _ ↦ hint i) ht
-    ((hindep.measureReal_setOf_max_le_iid_le_exp hlaw t).trans (by gcongr))
-  filter_upwards [h0 (Classical.arbitrary ι)] with ω hω
-  exact hω.trans (Finset.le_sup' (fun i ↦ X i ω) (Finset.mem_univ _))
+  let i₀ := Classical.arbitrary ι
+  have hμ : Integrable id μ :=
+    ((hlaw i₀).integrable_comp_iff aestronglyMeasurable_id).1 (hint i₀)
+  have hneg : ∫ x, x⁻ ∂μ = 0 := by
+    rw [← (hlaw i₀).integral_comp (f := fun x : ℝ ↦ x⁻) (by fun_prop)]
+    exact integral_eq_zero_of_ae ((h0 i₀).mono fun ω hω ↦ negPart_eq_zero.2 hω)
+  simpa only [hneg, sub_zero] using
+    hindep.mul_one_sub_exp_neg_sub_integral_negPart_le_integral_sup'_iid hlaw hμ ht ha
 
 /-- The maximum of `d` independent identically distributed nonnegative real variables whose law
 `μ` exceeds each `s ≥ 0` with probability at least `c * exp (-(a * s))` is at most `t` with

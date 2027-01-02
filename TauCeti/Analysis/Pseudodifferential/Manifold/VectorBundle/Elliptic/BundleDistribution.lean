@@ -121,7 +121,7 @@ private theorem extendBundleDistributionCLM_ofContMDiffSection
     (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM.toLinearMap
         (ofContMDiffSection 𝓘(ℝ, CoordinateSpace n) V E u) =
       ofContMDiffSection 𝓘(ℝ, CoordinateSpace n) W F (P.restrictScalars ℝ u) := by
-  simpa using extendBundleDistributionCLM_sectionPseudodifferentialCLM_ofSection hP u
+  simp
 
 /-- **Distributional solutions of elliptic equations with smooth right side are smooth.** On a
 σ-compact manifold of positive dimension, let `P : Γ(E) → Γ(F)` be an elliptic classical

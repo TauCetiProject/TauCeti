@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.Coxeter.DemazureProduct
 public import TauCeti.GroupTheory.Coxeter.Restriction
 public import TauCeti.GroupTheory.Perm.Coxeter
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.DynkinType
@@ -47,6 +48,7 @@ transposition in order.
 * `RootPairing.typeAWeylGroupEquiv_wordProd` and
   `RootPairing.typeAWeylGroupEquiv_mem_parabolic_image_iff`: it carries the products of words and
   the standard parabolic subgroups of the Weyl group to those of the symmetric group.
+* `RootPairing.typeAWeylGroupEquiv_demazureMul`: it preserves the Demazure product.
 * `RootPairing.length_typeAWeylGroupEquiv` and
   `RootPairing.ncard_inversions_eq_card_typeAWeylGroupEquiv`: the length of a Weyl group element,
   its number of inversions, is the Coxeter length and the number of inversions of its permutation.
@@ -167,6 +169,14 @@ theorem typeAWeylGroupEquiv_mem_parabolic_image_iff {J : Set b.support} {w : P.w
     P.typeAWeylGroupEquiv b e he w ∈ (permCoxeterSystem (n + 1)).parabolic (e '' J) ↔
       w ∈ (weylCoxeterSystem P b).parabolic J := by
   rw [coe_typeAWeylGroupEquiv, CoxeterSystem.parabolicHom_mem_parabolic_image_iff]
+
+/-- The marked isomorphism preserves the Demazure product. -/
+@[simp]
+theorem typeAWeylGroupEquiv_demazureMul (v w : P.weylGroup) :
+    P.typeAWeylGroupEquiv b e he ((weylCoxeterSystem P b).demazureMul v w) =
+      (permCoxeterSystem (n + 1)).demazureMul (P.typeAWeylGroupEquiv b e he v)
+        (P.typeAWeylGroupEquiv b e he w) := by
+  rw [coe_typeAWeylGroupEquiv, CoxeterSystem.parabolicHom_demazureMul]
 
 /-- **The marked isomorphism preserves length**: the length of a Weyl group element is the Coxeter
 length of its permutation. -/

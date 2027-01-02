@@ -131,13 +131,13 @@ theorem disjoint_support_map (I J : X.IdealSheafData) (f : X ⟶ Y) [Universally
 
 /-- **Successive contractions.** Let `f : X ⟶ Y` be universally closed and surjective onto a reduced
 scheme, and let `I` cut out a closed subscheme disjoint from the preimage of the centre of `f`. If
-`g : Y ⟶ Z` is separated and universally closed and contracts exactly the image of `I`, in the
-sense that the preimage of its centre is the support of `I.map f`, then the composite `f ≫ g`
-contracts exactly `I` together with what `f` contracts. -/
+`g : Y ⟶ Z` contracts exactly the image of `I`, in the sense that the preimage of its centre is the
+support of `I.map f`, then the composite `f ≫ g` contracts exactly `I` together with what `f`
+contracts. -/
 theorem preimage_centre_comp_of_disjoint_centre (I : X.IdealSheafData) (f : X ⟶ Y)
     [UniversallyClosed f] [Surjective f] [IsReduced Y]
     (hd : Disjoint (I.support : Set X) (f ⁻¹' f.centre)) {Z : Scheme.{u}} (g : Y ⟶ Z)
-    [IsSeparated g] [UniversallyClosed g] (hg : g ⁻¹' g.centre = (I.map f).support) :
+    (hg : g ⁻¹' g.centre = (I.map f).support) :
     (f ≫ g) ⁻¹' (f ≫ g).centre = (I.support : Set X) ∪ f ⁻¹' f.centre := by
   -- `g` is an isomorphism over the image of the centre of `f`, so it does not identify a point of
   -- that centre with any other point.

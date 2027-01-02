@@ -282,8 +282,12 @@ variable {M} in
 `M ⊗_C -` and `M' ⊗_C -` are isomorphic. -/
 theorem nonempty_iso_iff_nonempty_tensorLeft_iso {M' : Bimod.{v} D C} :
     Nonempty (M ≅ M') ↔ Nonempty (tensorLeft M ≅ tensorLeft M') :=
-  ⟨fun ⟨e⟩ ↦ ⟨tensorLeftMapIso e⟩, fun ⟨e⟩ ↦ ⟨(eilenbergWattsTensorLeftIso M).symm ≪≫
-    ofLeftSlicesMapIso (isoWhiskerLeft (ModCat.yoneda C) e) ≪≫ eilenbergWattsTensorLeftIso M'⟩⟩
+  ⟨fun ⟨e⟩ ↦ ⟨tensorLeftMapIso e⟩, fun ⟨e⟩ ↦
+    let α : AdditiveFunctor.of (ModCat.yoneda C ⋙ tensorLeft M) ≅
+        AdditiveFunctor.of (ModCat.yoneda C ⋙ tensorLeft M') :=
+      ObjectProperty.isoMk _ (isoWhiskerLeft (ModCat.yoneda C) e)
+    ⟨(eilenbergWattsTensorLeftIso M).symm ≪≫ (ofLeftSlicesFunctor D C).mapIso α ≪≫
+      eilenbergWattsTensorLeftIso M'⟩⟩
 
 end Recovery
 

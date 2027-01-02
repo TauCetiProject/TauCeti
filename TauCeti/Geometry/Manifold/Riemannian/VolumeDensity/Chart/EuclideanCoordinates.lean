@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.ExtChartAt.EuclideanCoordinates
+public import TauCeti.Geometry.Manifold.ExtChartAt.Euclidean.Coordinates
+public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChangeOfVariables
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Null
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
 # Riemannian volume in basis-adapted Euclidean coordinates
@@ -18,6 +21,10 @@ In the Euclidean coordinates of `TauCeti.Manifold.chartInvMap`, the Riemannian v
 measure weighted by the chart volume density. The change of variables transports almost-everywhere
 equalities and controls the norm of a pulled-back function wherever the density is bounded below.
 The function `TauCeti.chartWeighted` includes the density in the coordinate reading of a function.
+
+On a manifold without boundary, a measurable subset of a chart source is parametrized through
+`TauCeti.Manifold.chartInvMap` by a subset of a Euclidean space, with its volume as an integral of
+the Riemannian Jacobian (`TauCeti.exists_euclidean_parametrization_of_subset_chart`).
 
 The coordinate integrals and norm comparison are adapted from
 [TauCetiProject/TauCeti#40536](https://github.com/TauCetiProject/TauCeti/pull/40536).
@@ -292,6 +299,55 @@ theorem norm_le_sqrt_inv_mul_of_ae_eq_comp_chartInvMap {G : Type*} [NormedAddCom
   rw [← eLpNorm_congr_ae hv, ← eLpNorm_congr_ae hF] at h
   simpa [Lp.norm_def, ← ENNReal.toReal_rpow, hm.le, Real.sqrt_eq_rpow] using
     ENNReal.toReal_mono (by finiteness) h
+
+/-- **Parametrization of a chart domain by a Euclidean space.** A measurable subset `u` of a chart
+source of a manifold without boundary is the image of a measurable set `s ⊆ ℝ^m`, `m = dim M`, under
+the inverse chart map `TauCeti.Manifold.chartInvMap`, which is injective on `s`, and `C¹` with
+invertible differential on an open set `O ⊇ s`. The Riemannian volume of `u` is the integral over
+`s` of the Jacobian of this map. -/
+theorem exists_euclidean_parametrization_of_subset_chart [I.Boundaryless] {α : M} {u : Set M}
+    (hu : MeasurableSet u) (huα : u ⊆ (chartAt H α).source) :
+    ∃ O s : Set (EuclideanSpace ℝ (Fin (finrank ℝ E))),
+      IsOpen O ∧ MeasurableSet s ∧ s ⊆ O ∧
+      ContMDiffOn 𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ E))) I 1
+        (chartInvMap (I := I) α) O ∧
+      (∀ y ∈ O, (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ E))) I
+        (chartInvMap (I := I) α) y).IsInvertible) ∧
+      InjOn (chartInvMap (I := I) α) s ∧ chartInvMap (I := I) α '' s = u ∧
+      riemannianVolume I M u = ∫⁻ y in s, ENNReal.ofReal (riemannianJacobian (I := I)
+        (EuclideanSpace.basisFun (Fin (finrank ℝ E)) ℝ).toBasis
+        (chartInvMap (I := I) α) y) := by
+  -- `chartInvMap α = e⁻¹ ∘ L` and `s = L⁻¹ (e '' u)`, where `e` is the chart at `α` and `L` is the
+  -- linear isomorphism from the Euclidean space given by a basis of `E`.
+  let P := EuclideanSpace ℝ (Fin (finrank ℝ E))
+  let L : P ≃L[ℝ] E := (finBasis ℝ E).euclideanEquivL.symm
+  let e := extChartAt I α
+  let g : P → M := chartInvMap (I := I) α
+  have hg : g = e.symm ∘ L := funext (chartInvMap_apply α)
+  let O : Set P := L ⁻¹' e.target
+  let s : Set P := L ⁻¹' (e '' u)
+  have hue : u ⊆ e.source := by rwa [extChartAt_source]
+  have hsO : s ⊆ O := by
+    rintro y ⟨z, hz, hzy⟩
+    exact mem_preimage.2 (hzy ▸ e.map_source (hue hz))
+  have hs : MeasurableSet s := (hu.image_extChartAt α hue).preimage L.continuous.measurable
+  have hgs : g '' s = u := by
+    rw [hg, image_comp, image_preimage_eq _ L.surjective]
+    exact e.symm_image_image_of_subset_source hue
+  have hginj : InjOn g s := by
+    rw [hg]
+    exact fun y hy y' hy' h ↦ L.injective (e.symm.injOn (hsO hy) (hsO hy') h)
+  have hgD (y : P) (hy : y ∈ O) : (mfderiv 𝓘(ℝ, P) I g y).IsInvertible := by
+    rw [hg]
+    refine isInvertible_mfderiv_comp (isInvertible_mfderiv_extChartAt_symm hy) ?_
+    rw [L.hasFDerivAt.hasMFDerivAt.mfderiv]
+    exact ⟨L, rfl⟩
+  let b := EuclideanSpace.basisFun (Fin (finrank ℝ E)) ℝ
+  have hvol := b.toBasis.setLIntegral_riemannianVolume_image_of_injOn (I := I) (by simp) hs hginj
+    (fun y hy ↦ mdifferentiableAt_of_isInvertible_mfderiv (hgD y (hsO hy))) (fun _ ↦ 1)
+  simp only [lintegral_one, Measure.restrict_apply_univ, mul_one, b.addHaar_eq_volume, hgs] at hvol
+  exact ⟨O, s, (isOpen_extChartAt_target α).preimage L.continuous, hs, hsO,
+    contMDiffOn_chartInvMap α fun _ hy ↦ hy, hgD, hginj, hgs, hvol⟩
 
 end CoordIntegral
 

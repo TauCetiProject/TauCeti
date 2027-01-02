@@ -19,6 +19,8 @@ These facts verify the diffusion-integrand domain for linear stochastic equation
 inverse integrating factors without imposing moment bounds on the state or its initial value.
 
 A predictable process with almost-surely continuous paths is itself locally Brownian-integrable.
+So is a locally bounded Borel function of a predictable process whose paths are bounded on compact
+time intervals (`MeasureTheory.IsStronglyPredictable.locallyBrownianIntegrable_comp`).
 For a merely adapted process with almost-surely continuous paths, we instead construct an
 indistinguishable predictable process in that domain. No completeness or right continuity of
 the filtration is assumed, so literal predictability is not asserted for the original version.
@@ -102,6 +104,22 @@ open TauCeti
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ}
   {P : Measure Ω} {X : ℝ≥0 → Ω → ℝ}
+
+/-- Let `X` be a predictable process whose paths are almost surely bounded on compact time
+intervals, and let `g` be a Borel function that is bounded on bounded sets. Then `g (X)` has finite
+pathwise square energy on every finite horizon. -/
+theorem locallyBrownianIntegrable_comp (hX : IsStronglyPredictable ℱ X)
+    (hb : ∀ᵐ ω ∂P, ∀ T : ℝ≥0, ∃ R : ℝ, ∀ t ≤ T, ‖X t ω‖ ≤ R) {g : ℝ → ℝ} (hg : Measurable g)
+    (hgb : ∀ R : ℝ, ∃ C : ℝ, ∀ x, |x| ≤ R → |g x| ≤ C) :
+    LocallyBrownianIntegrable ℱ P fun t ω ↦ g (X t ω) := by
+  have hone : LocallyBrownianIntegrable ℱ P (fun _ _ ↦ (1 : ℝ)) :=
+    locallyBrownianIntegrable_const_iff.2 stronglyMeasurable_const
+  have hgX : IsStronglyPredictable ℱ fun t ω ↦ g (X t ω) :=
+    (hg.comp hX.measurable).stronglyMeasurable
+  simpa only [one_mul] using hone.mul_of_locally_bounded hgX <| hb.mono fun ω hω T ↦ by
+    obtain ⟨R, hR⟩ := hω T
+    obtain ⟨C, hC⟩ := hgb R
+    exact ⟨C, fun t ht ↦ hC _ (hR t ht)⟩
 
 /-- A predictable process with almost-surely continuous paths has finite pathwise square
 energy on every finite horizon, without any moment assumption. -/

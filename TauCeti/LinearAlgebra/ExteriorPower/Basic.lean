@@ -138,13 +138,16 @@ by vectors of that submodule does not change the product.
 * `TauCeti.ExteriorAlgebra.exteriorPower_map_map`: the image of `⋀ⁿ M` in the exterior algebra
   under the map induced by `f` is the `n`th power of the degree-one image of `f`; in particular
   that map preserves the exterior degree (`LinearMap.exteriorAlgebra_map_mem_exteriorPower`).
+* `exteriorPower.map_subtype_range_map`: inside the exterior algebra, the image of the map `⋀ⁿ f` is
+  the `n`th power of the degree-one image of `f`.
 * `TauCeti.ExteriorAlgebra.ι_mem_exteriorPower_one` and
   `TauCeti.ExteriorAlgebra.ι_ιInv_of_mem_exteriorPower_one`: the first exterior power consists of
   the vectors, and `ExteriorAlgebra.ιInv` recovers the vector from its image.
 * `TauCeti.ExteriorAlgebra.ι_mul_mem_exteriorPower` and `TauCeti.ExteriorAlgebra.wedgeLeft`:
   left multiplication by a vector carries `⋀ⁿ M` into `⋀ⁿ⁺¹ M`, packaged as the linear map
   `v ↦ m ∧ v` with values in degree `n + 1`; it squares to zero
-  (`TauCeti.ExteriorAlgebra.wedgeLeft_comp_wedgeLeft`), and
+  (`TauCeti.ExteriorAlgebra.wedgeLeft_comp_wedgeLeft`), exterior multiplications by two vectors
+  anticommute (`TauCeti.ExteriorAlgebra.wedgeLeft_comp_wedgeLeft_comm`), and
   `TauCeti.ExteriorAlgebra.wedgeLeftₗ` is exterior multiplication as a bilinear map.
 * `TauCeti.ExteriorAlgebra.ι_mul_coe_map_eq_zero`: if `⋀ⁿ⁺¹ M` vanishes, then left multiplication
   by `f m` kills the image of `⋀ⁿ M` under a linear map `f`.
@@ -799,6 +802,13 @@ theorem exteriorPower_trans (e : M ≃ₗ[R] N) (e' : N ≃ₗ[R] P) (n : ℕ) :
   toLinearMap_injective <| by
     simp only [coe_trans, exteriorPower_toLinearMap, _root_.exteriorPower.map_comp]
 
+/-- The exterior power of a conjugate endomorphism is the conjugate of its exterior power. -/
+theorem _root_.exteriorPower.map_conj (e : M ≃ₗ[R] N) (f : Module.End R M) (n : ℕ) :
+    _root_.exteriorPower.map n (e.conj f) =
+      (e.exteriorPower n).conj (_root_.exteriorPower.map n f) := by
+  rw [conj_apply, conj_apply, _root_.exteriorPower.map_comp, _root_.exteriorPower.map_comp,
+    exteriorPower_toLinearMap, exteriorPower_symm, exteriorPower_toLinearMap]
+
 /-- The induced equivalence of exterior powers acts by the exterior-algebra map. -/
 @[simp]
 theorem coe_exteriorPower_apply {R : Type u} [CommRing R]
@@ -973,6 +983,14 @@ theorem exteriorPower_map_map (n : ℕ) (f : M →ₗ[R] N) :
   rw [_root_.ExteriorAlgebra.exteriorPower, Submodule.map_pow,
     _root_.ExteriorAlgebra.ι_range_map_map]
 
+/-- Inside the exterior algebra of `N`, the image of `⋀ⁿ f : ⋀ⁿ M → ⋀ⁿ N` for a linear map
+`f : M → N` is the `n`th power of the degree-one image of the range of `f`. -/
+theorem _root_.exteriorPower.map_subtype_range_map (n : ℕ) (f : M →ₗ[R] N) :
+    (LinearMap.range (exteriorPower.map n f)).map (⋀[R]^n N).subtype =
+      ((LinearMap.range f).map (_root_.ExteriorAlgebra.ι R)) ^ n := by
+  rw [← LinearMap.range_comp, exteriorPower.subtype_comp_map_eq, LinearMap.range_comp,
+    Submodule.range_subtype, exteriorPower_map_map]
+
 /-- The map of exterior algebras induced by a linear map preserves the exterior degree: it carries
 `⋀ⁿ M` into `⋀ⁿ N`. -/
 theorem _root_.LinearMap.exteriorAlgebra_map_mem_exteriorPower (f : M →ₗ[R] N) {n : ℕ}
@@ -1135,6 +1153,13 @@ is a differential on the exterior powers. -/
 theorem wedgeLeft_comp_wedgeLeft (m : M) (n : ℕ) :
     wedgeLeft (R := R) m (n + 1) ∘ₗ wedgeLeft m n = 0 :=
   LinearMap.ext fun x ↦ Subtype.ext <| by simp [← mul_assoc]
+
+/-- Exterior multiplication by vectors anticommutes, `u ∧ w ∧ v = -(w ∧ u ∧ v)`. -/
+theorem wedgeLeft_comp_wedgeLeft_comm (u w : M) (n : ℕ) :
+    wedgeLeft (R := R) u (n + 1) ∘ₗ wedgeLeft w n =
+      -(wedgeLeft w (n + 1) ∘ₗ wedgeLeft u n) :=
+  LinearMap.ext fun x ↦ Subtype.ext <| by
+    simp [← mul_assoc, eq_neg_of_add_eq_zero_left (_root_.ExteriorAlgebra.ι_add_mul_swap u w)]
 
 variable (R M) in
 /-- Exterior multiplication `(m, v) ↦ m ∧ v` as a bilinear map, linear in the vector `m` as well

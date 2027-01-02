@@ -88,7 +88,9 @@ slope grows its degree leaves every bounded window, which is why `SH_*(D²ⁿ) =
 * `TauCeti.periodicOrbitsIn_mul_norm_sq` and `TauCeti.subsingleton_periodicOrbitsIn_mul_norm_sq`:
   for `a ∉ π ℤ` the constant orbit at the origin is the only one-periodic orbit with values in a set
   containing the origin, and there is at most one with values in any set
-  (`TauCeti.fintypePeriodicOrbitsInMulNormSq` is the resulting `Fintype` structure).
+  (`TauCeti.fintypePeriodicOrbitsInMulNormSq` is the resulting `Fintype` structure). An orbit in
+  `B` at one non-resonant slope puts the origin in `B`, hence on the orbits of every slope
+  (`TauCeti.zero_mem_periodicOrbitsIn_mul_norm_sq`).
 * `TauCeti.isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero`: the origin is
   nondegenerate when `a (t - s) ∉ π ℤ`, on every space, including the zero space.
 * `TauCeti.isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero_iff`: the origin
@@ -382,6 +384,18 @@ theorem subsingleton_periodicOrbitsIn_mul_norm_sq {a : ℝ} {B : Set G}
   Set.subsingleton_coe _ |>.2 <| (Set.subsingleton_singleton (a := (0 : ℝ → G))).anti <|
     (SymplecticForm.periodicOrbitsIn_mono (Set.subset_univ B)).trans
       (periodicOrbitsIn_mul_norm_sq ha (Set.mem_univ 0)).subset
+
+/-- **An orbit at a non-resonant slope puts the origin on every slope.** If `a ∉ π ℤ` and `B`
+contains a one-periodic orbit of `a ‖z‖²`, that orbit is the origin, so the constant orbit at the
+origin is a one-periodic orbit of `a' ‖z‖²` with values in `B`, for every slope `a'`. -/
+theorem zero_mem_periodicOrbitsIn_mul_norm_sq {a a' : ℝ} {B : Set G} {x : ℝ → G}
+    (ha : ∀ k : ℤ, a ≠ k * Real.pi)
+    (hx : x ∈ (imInnerSymplecticForm G).periodicOrbitsIn (fun _ y ↦ a * ‖y‖ ^ 2) B) :
+    (0 : ℝ → G) ∈ (imInnerSymplecticForm G).periodicOrbitsIn (fun _ y ↦ a' * ‖y‖ ^ 2) B := by
+  have hB : x 0 ∈ B := (SymplecticForm.mem_periodicOrbitsIn.1 hx).2.2 0
+  rw [Set.mem_singleton_iff.1 (periodicOrbitsIn_mul_norm_sq_subset_singleton ha hx)] at hB
+  exact SymplecticForm.mem_periodicOrbitsIn.2
+    ⟨fun _ ↦ rfl, hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq a', fun _ ↦ hB⟩
 
 /-- The `Fintype` structure on the set of one-periodic orbits of `a ‖z‖²` at a non-resonant slope,
 where there is at most one. It depends on the hypothesis on `a`, so it is not an instance. -/

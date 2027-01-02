@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
-public import TauCeti.GroupTheory.CrossedCocycle.Basic
+public import TauCeti.GroupTheory.CrossedCocycle.Splitting
 
 /-!
 # Base change of group-valued point presheaves
@@ -87,6 +87,13 @@ theorem algHomBaseChangePointsMulEquiv_pointsAction (ρ : Θ →* Aut H) (θ : �
   rw [pointsAction_apply, pointsAction_apply, BialgHom.baseChangePointsMulEquiv_mapDomain]
   simp
 
+/-- The base change of base-valued points, `AlgHom.pointsBaseChange`, is equivariant. -/
+theorem pointsBaseChange_pointsAction (ρ : Θ →* Aut H) (θ : Θ) (x : WithConv (H →ₐ[R] R)) :
+    AlgHom.pointsBaseChange K (pointsAction ρ R θ x) =
+      pointsAction (baseChangeAction K ρ) K θ (AlgHom.pointsBaseChange K x) := by
+  rw [AlgHom.pointsBaseChange_def, MonoidHom.comp_apply, MonoidHom.comp_apply,
+    mapValue_pointsAction, MulEquiv.coe_toMonoidHom, algHomBaseChangePointsMulEquiv_pointsAction]
+
 variable (K A) in
 /-- The crossed cocycles with values in the `A`-points of the group of `H` are the crossed cocycles
 with values in the `A`-points of its base change to `K`, for a `K`-algebra `A`. -/
@@ -117,6 +124,16 @@ theorem baseChangeCocycleEquiv_symm_apply (ρ : Θ →* Aut H) {Γ : Type*} [Mon
     (c : CrossedCocycle ((pointsAction (baseChangeAction K ρ) A).comp η)) (γ : Γ) :
     (baseChangeCocycleEquiv K A ρ η).symm c γ = AlgHom.baseChangePointsMulEquiv.symm (c γ) :=
   CrossedCocycle.mapEquiv_symm_apply _ _ c γ
+
+/-- The homomorphism to the semidirect product attached to the base change of a crossed cocycle:
+the component in the group of points is the base change of the original one, and the component in
+the acting group does not change. -/
+theorem toSemidirectHom_baseChangeCocycleEquiv {Θ : Type*} [Group Θ] (ρ : Θ →* Aut H) {Γ : Type*}
+    [Monoid Γ] (η : Γ →* Θ) (c : CrossedCocycle ((pointsAction ρ A).comp η)) (γ : Γ) :
+    (baseChangeCocycleEquiv K A ρ η c).toSemidirectHom γ =
+      ⟨AlgHom.baseChangePointsMulEquiv (c.toSemidirectHom γ).left, (c.toSemidirectHom γ).right⟩ :=
+  SemidirectProduct.ext (by rw [CrossedCocycle.left_toSemidirectHom,
+    CrossedCocycle.left_toSemidirectHom, baseChangeCocycleEquiv_apply]) (by simp)
 
 end Action
 

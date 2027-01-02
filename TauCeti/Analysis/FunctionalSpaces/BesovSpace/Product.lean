@@ -23,7 +23,7 @@ multiplication used to give a meaning to products of distributional fields with 
 coefficients in singular stochastic equations.
 
 The proof is Bony's decomposition (`TauCeti.BesovSpace.lowPass_smul_lowPass`): with a gap `N` such
-that `φ.rOut < 2^N φ.rIn`, `S_M u · S_M v` is the sum of the truncations of the paraproducts
+that `φ.rOut ≤ 2^N φ.rIn`, `S_M u · S_M v` is the sum of the truncations of the paraproducts
 `T_u v = ∑ⱼ S_{j-N} u · Δⱼ v` and `T_v u = ∑ⱼ Δⱼ u · S_{j-N} v` and of the resonant part
 `R(u, v) = ∑ⱼ Δⱼ u · ∑_{|k - j| ≤ N} Δₖ v`, up to the resonant tail pairs `(j, k)` with
 `j < M ≤ k`, handled by `TauCeti.BesovSpace.tendsto_sum_block_smul_sum_resonantCLM`. The three
@@ -117,15 +117,13 @@ theorem tendsto_lowPass_smul_lowPass_of_hasSum {N : ℕ} {q₁' q₂' : ℝ≥0�
       atTop (𝓝 w₃)) :
     Tendsto (fun M ↦ ((u.lowPass M • v.lowPass M : Lp F r (volume : Measure E)) : 𝓢'(E, F)))
       atTop (𝓝 (w₁ + w₂ + w₃)) := by
-  refine ((h₁.tendsto_sum_nat.add h₂.tendsto_sum_nat).add h₃).congr'
-    (Eventually.of_forall fun M ↦ ?_)
-  simp_rw [← Lp.toTemperedDistributionCLM_apply]
-  rw [← map_sum, ← map_sum, ← map_add, ← map_add, lowPass_smul_lowPass N M u v]
+  simp only [lowPass_eq_sum] at h₁ h₂ ⊢
+  exact tendsto_sum_range_smul_sum_range_of_hasSum h₁ h₂ h₃
 
 /-- For every admissible gap `N`, `S_M u · S_M v` converges in `𝓢'(E, F)` to
 `T_u^N v + T_v^N u + R_N(u, v)`. -/
 private theorem tendsto_lowPass_smul_lowPass_paraproductNegCLM_add {N : ℕ}
-    (hN : φ.rOut < 2 ^ N * φ.rIn) (hα : α < 0) (hαβ : 0 < α + β)
+    (hN : φ.rOut ≤ 2 ^ N * φ.rIn) (hα : α < 0) (hαβ : 0 < α + β)
     (u : BesovSpace ℂ φ α p₁ q₁) (v : BesovSpace F φ β p₂ q₂) :
     Tendsto (fun M ↦ ((u.lowPass M • v.lowPass M : Lp F r (volume : Measure E)) : 𝓢'(E, F)))
       atTop
@@ -153,7 +151,7 @@ private theorem exists_tendsto_lowPass_smul_lowPass_and_norm_le (hα : α < 0) (
           𝓢'(E, F))) atTop (𝓝 w.toDistr) ∧ ‖w‖ ≤ C * ‖u‖ * ‖v‖ := by
   have hβ : 0 < β := by linarith
   set N := φ.exists_rOut_lt_two_pow_mul_rIn.choose
-  set hN := φ.exists_rOut_lt_two_pow_mul_rIn.choose_spec
+  set hN := φ.exists_rOut_lt_two_pow_mul_rIn.choose_spec.le
   obtain ⟨C₁, hC₁, h₁⟩ := exists_norm_paraproductNegCLM_le (F := F) hN hα β
   obtain ⟨C₂, hC₂, h₂⟩ := exists_norm_paraproductRightLpCLM_le (F := F) hN α
   obtain ⟨C₃, hC₃, h₃⟩ := exists_norm_resonantCLM_le (F := F) (φ := φ) N α β hαβ
@@ -307,8 +305,8 @@ theorem toDistr_smulL_of_toDistr_eq (r₀ : ℝ≥0∞) {p₃ : ℝ≥0∞} [Fac
 section BonyDecomposition
 
 /-- **Bony decomposition of `TauCeti.BesovSpace.smulL`.** For every gap `N` satisfying
-`φ.rOut < 2 ^ N * φ.rIn`, `smulL r hα hαβ u v` equals `T_u^N v + T_v^N u + R_N(u, v)`. -/
-theorem smulL_eq_paraproductNegCLM_add {N : ℕ} (hN : φ.rOut < 2 ^ N * φ.rIn)
+`φ.rOut ≤ 2 ^ N * φ.rIn`, `smulL r hα hαβ u v` equals `T_u^N v + T_v^N u + R_N(u, v)`. -/
+theorem smulL_eq_paraproductNegCLM_add {N : ℕ} (hN : φ.rOut ≤ 2 ^ N * φ.rIn)
     (hα : α < 0) (hαβ : 0 < α + β)
     (u : BesovSpace ℂ φ α p₁ q₁) (v : BesovSpace F φ β p₂ q₂) :
     smulL r hα hαβ u v =
@@ -400,10 +398,10 @@ theorem tendsto_lowPass_smul_lowPass_of_toDistr_eq (r₀ : ℝ≥0∞) {q' r₁ 
 omit [p₁.HolderTriple p₂ r] in
 /-- **Bony's decomposition of a product at positive regularity.** For `s > 0`, let `u ∈ B^s_{p₁,q}`
 be represented by `f ∈ L^{p₃}` and `v ∈ B^s_{p₂,q}` by `g ∈ L^{p₄}`, with
-`1/r = 1/p₁ + 1/p₄ = 1/p₃ + 1/p₂`. For every gap `N` with `φ.rOut < 2 ^ N * φ.rIn`, the paraproducts
+`1/r = 1/p₁ + 1/p₄ = 1/p₃ + 1/p₂`. For every gap `N` with `φ.rOut ≤ 2 ^ N * φ.rIn`, the paraproducts
 `T_f v` and `T_g u` and the resonant part `R_N(u, g)` add up to the pointwise product `u g`. -/
 theorem toDistr_paraproductLpCLM_add_paraproductRightLpCLM_add_resonantCLM_eq_smul {N : ℕ}
-    (hN : φ.rOut < 2 ^ N * φ.rIn) [Fact (1 ≤ p₃)] [Fact (1 ≤ p₄)] [Fact (1 ≤ q)]
+    (hN : φ.rOut ≤ 2 ^ N * φ.rIn) [Fact (1 ≤ p₃)] [Fact (1 ≤ p₄)] [Fact (1 ≤ q)]
     [p₁.HolderTriple p₄ r] [p₃.HolderTriple p₂ r] (hs : 0 < s)
     (u : BesovSpace ℂ φ s p₁ q) (v : BesovSpace F φ s p₂ q) {f : Lp ℂ p₃ (volume : Measure E)}
     {g : Lp F p₄ (volume : Measure E)} (hf : u.toDistr = f) (hg : v.toDistr = g) :
@@ -448,6 +446,7 @@ theorem exists_toDistr_eq_smul_and_norm_le (hs : 0 < s) :
         w.toDistr = ((toLpCLM ℂ φ p₁ q hs u • g : Lp F r (volume : Measure E)) : 𝓢'(E, F)) ∧
         ‖w‖ ≤ C * (‖f‖ * ‖v‖ + ‖u‖ * ‖g‖) := by
   obtain ⟨N, hN⟩ := φ.exists_rOut_lt_two_pow_mul_rIn
+  replace hN := hN.le
   have hs₀ : 0 < s + 0 := by simpa using hs
   have hle : s ≤ s + 0 := by simp
   obtain ⟨C₁, hC₁, h₁⟩ := exists_norm_paraproductLpCLM_le (F := F) hN s
@@ -491,6 +490,7 @@ theorem toDistr_smulL_of_block_eq_zero (hα : α < 0) (hαβ : 0 < α + β)
     (smulL r hα hαβ u v).toDistr =
       ((u.block j₀ • v.block j₀ : Lp F r (volume : Measure E)) : 𝓢'(E, F)) := by
   obtain ⟨N, hN⟩ := φ.exists_rOut_lt_two_pow_mul_rIn
+  replace hN := hN.le
   have hv' : ∀ k ≠ j₀, (inclusion F φ p₂ le_rfl (le_top : q₂ ≤ ∞) v).block k = 0 := by
     simpa [block_inclusion] using hv
   have hg : ∀ k ≠ j₀,
@@ -512,6 +512,7 @@ theorem smulL_one_left (hα : α < 0) (hαβ : 0 < α + β)
     smulL p₂ hα hαβ (1 : BesovSpace ℂ φ α ∞ q₁) v =
       inclusionOfLT F φ p₂ q₂ q₁ (by linarith) v := by
   obtain ⟨N, hN⟩ := φ.exists_rOut_lt_two_pow_mul_rIn
+  replace hN := hN.le
   apply ext
   rw [smulL_eq_paraproductNegCLM_add hN hα hαβ 1 v, paraproductRightLpCLM_one_left]
   simp [toDistr_paraproductNegCLM_one_left hN hα]
@@ -523,6 +524,7 @@ theorem smulL_one_right (hα : α < 0) (hαβ : 0 < α + β)
     (u : BesovSpace ℂ φ α p₁ q₁) :
     smulL p₁ hα hαβ u (1 : BesovSpace ℂ φ β ∞ q₂) = u := by
   obtain ⟨N, hN⟩ := φ.exists_rOut_lt_two_pow_mul_rIn
+  replace hN := hN.le
   apply ext
   rw [smulL_eq_paraproductNegCLM_add hN hα hαβ u 1, inclusion_one,
     paraproductNegCLM_one_right hN hα u, toLpCLM_one,

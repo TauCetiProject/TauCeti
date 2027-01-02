@@ -22,11 +22,13 @@ with separating verticals (`TauCeti.HasSeparatingVerticals`) with `F⁻¹(U) = U
 central step of A. Fathi's proof of Birkhoff's theorem on invariant regions: `F` maps the right part
 of `U` into its own interior (`TauCeti.DeviatesRight.mapsTo_rightPart_interior`), and `F⁻¹` does the
 same for the left part (`TauCeti.DeviatesRight.mapsTo_symm_leftPart_interior`). These two results
-need that `Y` has no greatest element; the next one does not. The file also proves that
-if `U` has neither a right nor a left part, so that `U` is the region below the graph of a function,
-then this function is upper semicontinuous: a jump would produce a vertical segment of the frontier
-of `U` all of whose images are frontier points, but the images of the neighbouring verticals pass
-above it (`TauCeti.DeviatesRight.eventually_notMem`).
+need that `Y` has no greatest element; the next one does not. Suppose now that `U` has neither a
+right nor a left part, so that `U` contains with each point the vertical segment below it. The file
+also proves that if `(x₀, y₀)` is outside `U` and `y₀ < y`, then `(x, y)` is outside `U` for all `x`
+close to `x₀` (`TauCeti.DeviatesRight.eventually_notMem`). If moreover every vertical has a point
+outside `U`, then `U` is the region below the graph of a function, and this says that the function
+is upper semicontinuous: a jump would produce a vertical segment of the frontier of `U` all of whose
+images are frontier points, but the images of the neighbouring verticals pass above it.
 
 As in `TauCeti.Dynamics.Annulus.InvariantRegion.Verticals`, the interval is a linear order `Y` with
 its order topology and an order embedding `j : Y ↪o ℝ` with order-connected range.
@@ -156,7 +158,8 @@ private theorem eventually_apply_mk_mem_and_notMem_verticalPart (hp : p ∈ righ
     with y ⟨hyB', hyB⟩
   exact ⟨hyB, hF.apply_notMem_verticalPart_of_mem_rightPart hU hj hFU (hmid _ hyB' le_rfl)⟩
 
-/-- The set of points of the right part mapped to the left part is open. -/
+/-- If `Y` has no greatest element, the set of points of the right part mapped to the left part is
+open. -/
 private theorem isOpen_rightPart_inter_preimage_leftPart [NoMaxOrder Y] :
     IsOpen (rightPart U ∩ F ⁻¹' leftPart U) := by
   refine isOpen_iff_mem_nhds.2 fun p ⟨hp, hFp⟩ ↦ ?_
@@ -177,7 +180,7 @@ private theorem isOpen_rightPart_inter_preimage_leftPart [NoMaxOrder Y] :
     ⟨hnV q hq ?_, hB'l hFq⟩
   simpa using hF.symm_apply_notMem_verticalPart_of_mem_leftPart hU hj hFU (hB'l hFq)
 
-/-- The right part is mapped into itself. -/
+/-- If `Y` has no greatest element, the right part is mapped into itself. -/
 private theorem mapsTo_rightPart [NoMaxOrder Y] : MapsTo F (rightPart U) (rightPart U) := by
   -- Otherwise the points of the right part mapped to the left part form a nonempty relatively
   -- clopen subset `Z` of `U`.
@@ -234,9 +237,9 @@ theorem mapsTo_symm_leftPart_interior [NoMaxOrder Y] :
 
 omit hU in
 /-- **No jump from the left.** Let `F` deviate the verticals to the right, and let `U` be a set with
-`F p ∈ U ↔ p ∈ U` that is the region below a graph, that is, equal to its vertical part. If
-`(x₀, y₀)` is outside `U` and `y₀ < y`, then `(x, y)` is outside `U` for every `x` close enough to
-`x₀` on its left. -/
+`F p ∈ U ↔ p ∈ U` that contains with each point the vertical segment below it, that is, equal to
+its vertical part. Such a set may contain whole verticals. If `(x₀, y₀)` is outside `U` and
+`y₀ < y`, then `(x, y)` is outside `U` for every `x` close enough to `x₀` on its left. -/
 theorem eventually_nhdsLT_notMem (hUV : U ⊆ verticalPart U) {x₀ : ℝ} {y₀ y : Y}
     (hy₀ : (x₀, y₀) ∉ U) (hy : y₀ < y) : ∀ᶠ x in 𝓝[<] x₀, (x, y) ∉ U := by
   have := j.denselyOrdered_of_ordConnected hj

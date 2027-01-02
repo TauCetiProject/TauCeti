@@ -12,6 +12,7 @@ import TauCeti.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 import TauCeti.Probability.BrownianMotion.Reflection
 import TauCeti.Probability.BrownianMotion.Version
 import TauCeti.Probability.Independence.Basic
+import TauCeti.Topology.Order.Interval.Compact
 import TauCeti.Topology.Semicontinuity.CompactInfimum
 
 /-!
@@ -49,8 +50,6 @@ private theorem ae_iInf_Icc_ne_of_continuous (hW : IsPreBrownianReal W P)
     (hqr : q ≤ r) (hrs : r < s) :
     ∀ᵐ ω ∂P, ⨅ u : Icc p q, W u ω ≠ ⨅ u : Icc r s, W u ω := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
-  have (a : ℝ≥0) : CompactSpace (Iic a) :=
-    isCompact_iff_compactSpace.mp (Icc_bot (a := a) ▸ isCompact_Icc)
   -- The increments after `r` and the path up to `r`, as independent random continuous paths.
   let F (ω : Ω) : C(ℝ≥0, ℝ) := ⟨fun t ↦ W (r + t) ω - W r ω, by have := hWc ω; fun_prop⟩
   let G (ω : Ω) : C(Iic r, ℝ) := ⟨fun t ↦ W t ω, by have := hWc ω; fun_prop⟩

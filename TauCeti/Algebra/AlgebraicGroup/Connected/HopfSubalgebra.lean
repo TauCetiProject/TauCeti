@@ -88,7 +88,7 @@ theorem eq_bot_of_connectedSpace [CharZero k] [ConnectedSpace (PrimeSpectrum H)]
   have : ConnectedSpace (PrimeSpectrum A) :=
     TauCeti.connectedSpace_primeSpectrum_iff_idempotent_eq_zero_or_one.mpr fun e he ↦
       (he.map A.val).eq_zero_or_eq_one_of_preconnectedSpace.imp Subtype.ext Subtype.ext
-  have haug := TauCeti.HopfIdeal.augmentation_eq_bot_of_moduleFinite (k := k) (H := A)
+  have haug := TauCeti.HopfIdeal.augmentation_eq_bot_of_isIntegral (k := k) (H := A)
   rw [eq_bot_iff]
   intro x hx
   have hmem : (⟨x, hx⟩ : A) - algebraMap k A (Coalgebra.counit (R := k) (⟨x, hx⟩ : A)) ∈

@@ -167,8 +167,8 @@ theorem mapSubmonoid_mul [IsHeckeTriple Δ₁ H₁ H₂] [IsHeckeTriple Δ₁ H�
     [IsHeckeTriple Δ₂ H₁ H₂] [IsHeckeTriple Δ₂ H₂ H₃] (hΔ : Δ₁ ≤ Δ₂)
     (f : HeckeCosetModule Δ₁ H₁ H₂ R) (g : HeckeCosetModule Δ₁ H₂ H₃ R) :
     mapSubmonoid R hΔ (mul R f g) = mul R (mapSubmonoid R hΔ f) (mapSubmonoid R hΔ g) :=
-  map_mul_of_structureConstants R hΔ le_rfl le_rfl le_rfl (mapSubmonoid R hΔ) (mapSubmonoid R hΔ)
-    (mapSubmonoid R hΔ) (mapSubmonoid_single R hΔ) (mapSubmonoid_single R hΔ)
+  map_mul_of_structureConstants R (mapSubmonoid R hΔ) (mapSubmonoid R hΔ) (mapSubmonoid R hΔ)
+    (mapSubmonoid_single R hΔ) (mapSubmonoid_single R hΔ)
     (mapSubmonoid_structureConstants R hΔ) f g
 
 /-- Enlarging the ambient submonoid from `Δ₁` to `Δ₂` induces an injective ring homomorphism

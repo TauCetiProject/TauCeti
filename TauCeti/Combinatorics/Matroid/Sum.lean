@@ -49,6 +49,11 @@ matroids is loopless. The direct sum can be computed one summand at a time, and 
   sets is the image of their binary sum.
 * `Matroid.disjointSigma_comp_equiv`, `Matroid.disjointSigma_option`: reindexing a direct sum, and
   splitting off one summand.
+* `Matroid.apply_disjointSigma_eq_prod`: an invariant that is multiplicative over direct sums of two
+  matroids is multiplicative over finite direct sums.
+* `Matroid.freeOn_union`: the free matroid on a disjoint union is a direct sum of free matroids.
+* `Matroid.freeOn_insert`: adding an element to the ground set of a free matroid adds a free summand
+  on that element.
 * `Matroid.eRk_disjointSigma`, `Matroid.eRank_disjointSigma`: ranks add in the direct sum of
   finitely many matroids with disjoint ground sets.
 -/
@@ -239,6 +244,18 @@ instance disjointSum_loopless [M.Loopless] [N.Loopless] : (M.disjointSum N h).Lo
     N.subsingleton_indep (subsingleton_singleton.anti inter_subset_left) inter_subset_right,
     singleton_subset_iff.2 he⟩
 
+/-- The free matroid on the union of two disjoint sets `A` and `B` is the direct sum of the free
+matroids on `A` and on `B`. -/
+lemma freeOn_union {A B : Set α} (h : Disjoint A B) :
+    freeOn (A ∪ B) = (freeOn A).disjointSum (freeOn B) (by simpa using h) :=
+  ext_indep (by simp) fun I _ ↦ by simp
+
+/-- The free matroid on `insert e E`, for `e ∉ E`, is the direct sum of the free matroids on `{e}`
+and on `E`. -/
+lemma freeOn_insert {e : α} {E : Set α} (he : e ∉ E) :
+    freeOn (insert e E) = (freeOn {e}).disjointSum (freeOn E) (by simpa using he) :=
+  freeOn_union (disjoint_singleton_left.2 he)
+
 end disjointSum
 
 section disjointSigma
@@ -284,6 +301,32 @@ lemma disjointSigma_option {M : Option ι → Matroid α}
     subset_iUnion (fun i ↦ (M (some i)).E) i
   simp only [disjointSum_indep_iff, disjointSigma_indep_iff, disjointSigma_ground_eq, Option.forall,
     inter_assoc, inter_eq_right.2 (hsub _), inter_subset_right, and_true, hE, and_assoc]
+
+/-- Let `p` be a property of matroids that holds for the empty matroid and is inherited by direct
+sums of two matroids. If `f` takes the value `1` at the empty matroid and is multiplicative over
+direct sums of two matroids satisfying `p`, then it is multiplicative over direct sums of finitely
+many matroids satisfying `p`. -/
+lemma apply_disjointSigma_eq_prod {R : Type*} [CommMonoid R] [Fintype ι] (p : Matroid α → Prop)
+    (f : Matroid α → R) (hp_empty : p (emptyOn α))
+    (hp_sum : ∀ (M N : Matroid α) (h : Disjoint M.E N.E), p M → p N → p (M.disjointSum N h))
+    (hf_empty : f (emptyOn α) = 1)
+    (hf_sum : ∀ (M N : Matroid α) (h : Disjoint M.E N.E), p M → p N →
+      f (M.disjointSum N h) = f M * f N)
+    {M : ι → Matroid α} (h : Pairwise (Disjoint on fun i ↦ (M i).E)) (hM : ∀ i, p (M i)) :
+    f (Matroid.disjointSigma M h) = ∏ i, f (M i) := by
+  -- The induction also carries that the direct sum satisfies `p`.
+  refine (Fintype.induction_empty_option (P := fun ι _ ↦ ∀ (M : ι → Matroid α)
+    (h : Pairwise (Disjoint on fun i ↦ (M i).E)), (∀ i, p (M i)) →
+      p (Matroid.disjointSigma M h) ∧ f (Matroid.disjointSigma M h) = ∏ i, f (M i))
+    (fun κ ι _ e ih M h hM ↦ ?_) (fun M h _ ↦ ?_) (fun ι _ ih M h hM ↦ ?_) ι M h hM).2
+  · let := Fintype.ofEquiv ι e.symm
+    rw [← disjointSigma_comp_equiv e, ← e.prod_comp]
+    exact ih (M ∘ e) _ fun i ↦ hM (e i)
+  · have hE : Matroid.disjointSigma M h = emptyOn α := ground_eq_empty_iff.1 (by simp)
+    simpa [hE] using ⟨hp_empty, hf_empty⟩
+  · obtain ⟨hp, hf⟩ := ih _ (h.comp_of_injective (Option.some_injective ι)) fun i ↦ hM (some i)
+    rw [disjointSigma_option h, hf_sum _ _ _ (hM none) hp, hf, Fintype.prod_option]
+    exact ⟨hp_sum _ _ _ (hM none) hp, rfl⟩
 
 /-- The rank of a set `X` in the direct sum of finitely many matroids `M i` with disjoint ground
 sets is the sum over `i` of the ranks of `X` in `M i`. -/

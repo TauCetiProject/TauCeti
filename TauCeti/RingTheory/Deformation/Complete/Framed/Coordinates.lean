@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Deformation.Complete.Framed.Lift
 public import TauCeti.RingTheory.Deformation.PowerSeries
 import Mathlib.SetTheory.Cardinal.NatCard
-import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # Normalized frame coordinates for Schur deformations
@@ -69,21 +68,11 @@ private theorem exists_frame_of_coordinates (x : FrameIndex t₀ i₀ → maxima
       if h : (t, i, j) ≠ (t₀, i₀, i₀) then (x ⟨_, h⟩).val else 0 := by
   let M : Matrix n n A.obj.left := Matrix.of fun i j ↦ (1 : Matrix n n A.obj.left) i j +
     if h : (t, i, j) ≠ (t₀, i₀, i₀) then (x ⟨_, h⟩).val else 0
-  let π := A.augmentation.toRingHom
-  let : IsLocalHom π := .of_surjective _ A.augmentation_surjective
-  have hM : M.map π = 1 := by
-    ext i j
-    simp only [M, Matrix.map_apply, of_apply, π, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      map_add]
+  obtain ⟨a, ha⟩ := exists_strictKernel_of_augmentation_eq_one (A := A) M fun i j ↦ by
+    simp only [M, of_apply, map_add]
     have hx (p) : A.augmentation (x p) = 0 := augmentation_eq_zero_iff.mpr (x p).property
     split <;> simp [hx, Matrix.one_apply, apply_ite A.augmentation]
-  obtain ⟨g, hg⟩ := (Matrix.isUnit_map_iff π M).mp (hM ▸ isUnit_one)
-  have hstrict : g ∈ A.strictKernel n := by
-    rw [mem_strictKernel_iff]
-    apply Units.ext
-    rw [GeneralLinearGroup.val_map_apply, hg, GeneralLinearGroup.coe_one]
-    exact hM
-  exact ⟨⟨g, hstrict⟩, fun i j ↦ congr_fun₂ hg i j⟩
+  exact ⟨a, fun i j ↦ congrFun₂ ha i j⟩
 
 /-- The frame at `t` in the normalized family `1 + X`, with distinguished entry one. -/
 noncomputable def frameOfCoordinates (x : FrameIndex t₀ i₀ → maximalIdeal A.obj.left) (t : T) :

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 public import Mathlib.Algebra.Field.ZMod
-public import TauCeti.GroupTheory.Perm.ActsWithin
+public import TauCeti.GroupTheory.Perm.ActsWithin.Basic
 import Mathlib.Tactic.Ring
 import TauCeti.Data.ZMod.Two
 

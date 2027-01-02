@@ -54,6 +54,9 @@ Pseudolocality also persists: `f A g` has order `-∞` when `f` and `g` have dis
 * `TauCeti.IsSectionProperlySupported.comp_toSection_mem_iff`,
   `TauCeti.IsSectionProperlySupported.comp_toSection_mem_smoothing_iff`: agreement with the
   properly supported classes.
+* `TauCeti.comp_toSection_mem_testSectionSmoothingPseudodifferentialOperators`: a properly supported
+  smoothing operator restricts to a locally smoothing one.
+* `TauCeti.isSectionProperlySupported_smul_comp_cutoff`: the compressions are properly supported.
 * `TauCeti.smul_comp_cutoff_mem_sectionSmoothingPseudodifferentialOperators`: pseudolocality.
 
 ## References
@@ -181,6 +184,25 @@ theorem IsSectionProperlySupported.comp_toSection (hP : IsSectionProperlySupport
     obtain ⟨K', hK', h₁, h₂⟩ := isSectionProperlySupported_iff.1 hP K hK
     exact ⟨K', hK', fun s ↦ h₁ _, fun s ↦ h₂ _⟩
 
+/-- **Compressions are properly supported.** For compactly supported `f` and `g`, the compression
+`s ↦ f A (g s)` of an operator `A` on bundle tests is properly supported, whatever the supports of
+`A`: its values are supported in the support of `f`, and it vanishes when `s` vanishes near the
+support of `g`. -/
+theorem isSectionProperlySupported_smul_comp_cutoff (hf : HasCompactSupport f)
+    (hg : HasCompactSupport g) :
+    IsSectionProperlySupported (f • (A ∘ₗ BundleTest.cutoff V E g hg)) :=
+  isSectionProperlySupported_iff.2 fun _ _ ↦ ⟨tsupport f ∪ tsupport g,
+    hf.isCompact.union hg.isCompact, fun s _ ↦
+    (ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra f _).trans
+      (inter_subset_left.trans subset_union_left), fun s hs x _ ↦ by
+    -- `g s = 0`, since `s` vanishes near the support of `g`.
+    have hgs : BundleTest.cutoff V E g hg s = 0 := BundleTest.ext fun y ↦ by
+      rw [BundleTest.cutoff_apply]
+      by_cases hy : y ∈ tsupport g
+      · simp [hs.self_of_nhdsSet y (subset_union_right hy)]
+      · simp [image_eq_zero_of_notMem_tsupport hy]
+    simp [hgs]⟩
+
 /-! ### The classes -/
 
 section Classes
@@ -287,6 +309,16 @@ theorem IsSectionProperlySupported.comp_toSection_mem_smoothing_iff
       P ∈ sectionSmoothingPseudodifferentialOperators := by
   simp only [mem_testSectionSmoothingPseudodifferentialOperators_iff,
     mem_sectionSmoothingPseudodifferentialOperators_iff, hP.comp_toSection_mem_iff]
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- The restriction of a properly supported smoothing operator to bundle tests is a locally
+smoothing operator. -/
+theorem comp_toSection_mem_testSectionSmoothingPseudodifferentialOperators
+    (hP : P ∈ sectionSmoothingPseudodifferentialOperators) :
+    P ∘ₗ BundleTest.toSection ℂ _ V E ∈ testSectionSmoothingPseudodifferentialOperators :=
+  mem_testSectionSmoothingPseudodifferentialOperators_iff.2 fun m ↦
+    comp_toSection_mem_testSectionClassicalPseudodifferentialOperators
+      (mem_sectionSmoothingPseudodifferentialOperators_iff.1 hP m)
 
 /-- **Pseudolocality without proper support.** If `f` and `g` have disjoint compact supports, the
 compression `s ↦ f A (g s)` of a classical pseudodifferential operator `A` on bundle tests has order

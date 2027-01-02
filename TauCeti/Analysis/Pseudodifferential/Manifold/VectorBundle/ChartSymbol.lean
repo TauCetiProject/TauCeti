@@ -159,17 +159,10 @@ theorem sectionChartCompressionSymbol_eq_sum {ι κ : Type*} [Fintype ι] [Finty
   refine (sectionChartCompressionSymbol_eq_iff he t hE t' hF φ ψ).2 fun u y ↦ ?_
   simp only [ClassicalSymbol.toSymbol_sum, Symbol.quantizeSchwartzValue_sum_left,
     ClassicalSymbol.toSymbol_map, Symbol.quantizeSchwartzValue_map_singleEntryMap,
-    quantizeSchwartzValue_chartCompressionSymbol, complexChartCompression_apply,
-    sectionClassicalPseudodifferentialOperators.coe_entry_apply, sectionEntry_apply]
-  by_cases hφ : φ y = 0
-  · simp [hφ]
-  have hρy : ρ (e.symm y) = 1 := hρ1 y (Or.inl (subset_tsupport _ hφ))
-  rw [t.chartCutoffSection_eq_sum he hE ψ u ρ hρ (fun y hy ↦ hρ1 y (Or.inr hy)) bV, map_sum,
-    ContMDiffSection.coe_sum, Finset.sum_apply, map_sum, Finset.smul_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  conv_rhs => rw [← bW.sum_repr (t'.continuousLinearMapAt ℂ (e.symm y) _), Finset.smul_sum]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  simp [hρy, ← smul_assoc, Complex.real_smul]
+    quantizeSchwartzValue_chartCompressionSymbol,
+    sectionClassicalPseudodifferentialOperators.coe_entry_apply]
+  exact (smul_continuousLinearMapAt_apply_chartCutoffSection_eq_sum he t hE t' φ ψ bV bW hρ hρ'
+    hρ1 P.val u y).symm
 
 end OpenPartialHomeomorph
 

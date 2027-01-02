@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.KLR.Corner.Basis
 public import TauCeti.RepresentationTheory.KLR.DiagramForm.Basic
 public import TauCeti.RepresentationTheory.KLR.Graded.Dimension
-import TauCeti.Algebra.Module.GradedModule.Quotient
 import TauCeti.RingTheory.Idempotents.Corner.Grading
 
 /-!
@@ -38,9 +37,7 @@ variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
 idempotents are homogeneous of degree zero. -/
 def sequenceCornerGrading :
     InternalGrading k (cornerSubmodule k (e (P := P) j) (e i)) ℤ :=
-  (InternalGrading.ofDecomposition (gradedPiece P n)).submodule _
-    ((InternalGrading.isHomogeneous_ofDecomposition_piece_iff _ _).2
-      (isHomogeneous_cornerSubmodule (e_mem_gradedPiece P j) (e_mem_gradedPiece P i)))
+  cornerSubmoduleGrading (e_mem_gradedPiece P j) (e_mem_gradedPiece P i)
 
 /-- A corner element is homogeneous in the corner precisely when it is homogeneous in the
 ambient quiver Hecke algebra. -/
@@ -49,8 +46,8 @@ theorem mem_sequenceCornerGrading_piece_iff {d : ℤ}
     {x : cornerSubmodule k (e (P := P) j) (e i)} :
     x ∈ (sequenceCornerGrading P i j).piece d ↔
       (x : QuiverHeckeAlgebra P n) ∈ gradedPiece P n d := by
-  rw [sequenceCornerGrading, InternalGrading.mem_submodule_piece,
-    InternalGrading.ofDecomposition_piece]
+  rw [sequenceCornerGrading, cornerSubmoduleGrading_piece, Submodule.mem_comap,
+    Submodule.subtype_apply]
 
 /-- A normal form in the sequence corner has the degree of its crossing permutation plus
 the weighted degree of its dot monomial. -/

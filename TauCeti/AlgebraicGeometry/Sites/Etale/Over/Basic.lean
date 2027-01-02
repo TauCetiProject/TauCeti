@@ -29,7 +29,8 @@ identifies `(smallEtaleTopology S).over U` with `smallEtaleTopology U.left`, ind
 
 ## References
 
-* M. Artin, A. Grothendieck, J.-L. Verdier, *SGA 4*, Exposé VII, §1.5.
+* M. Artin, A. Grothendieck, J.-L. Verdier, *SGA 4*, Exposé VII, §1.4 for base change and §1.6 for
+  the localization at an étale scheme.
 -/
 
 public section
@@ -229,24 +230,19 @@ end Adj
 /-- Base change along `𝟙 X` on small étale sites is naturally isomorphic to `𝟭 X.Etale`. -/
 noncomputable def smallEtaleBaseChangeId (X : Scheme.{u}) :
     smallEtaleBaseChange (𝟙 X) ≅ 𝟭 X.Etale :=
-  conjugateIsoEquiv (smallEtaleMapBaseChangeAdj (𝟙 X)) .id (smallEtaleMapId X).symm
+  MorphismProperty.Over.pullbackId _ ⊤ X
 
 @[simp]
 lemma smallEtaleBaseChangeId_hom_app_left (X : Scheme.{u}) (V : X.Etale) :
-    ((smallEtaleBaseChangeId X).hom.app V).left = pullback.fst V.hom (𝟙 X) := by
-  rw [smallEtaleBaseChangeId, conjugateIsoEquiv_apply_hom, conjugateEquiv_adjunction_id]
-  exact (MorphismProperty.Comma.comp_left _ _).trans (by
-    simp only [Iso.symm_hom, smallEtaleMapId_inv_app_left,
-      smallEtaleMapBaseChangeAdj_counit_app_left]; exact Category.id_comp _)
+    ((smallEtaleBaseChangeId X).hom.app V).left = pullback.fst V.hom (𝟙 X) :=
+  MorphismProperty.Over.pullbackId_hom_app_left V
 
 @[simp]
 lemma smallEtaleBaseChangeId_inv_app_left (X : Scheme.{u}) (V : X.Etale) :
     ((smallEtaleBaseChangeId X).inv.app V).left =
       pullback.lift (𝟙 V.left) V.hom (Category.comp_id V.hom) :=
-  have h₁ : ((smallEtaleBaseChangeId X).inv.app V).left ≫ pullback.fst V.hom (𝟙 X) = 𝟙 V.left :=
-    smallEtaleBaseChangeId_hom_app_left X V ▸
-      congrArg (·.left) ((smallEtaleBaseChangeId X).inv_hom_id_app V)
-  pullback.hom_ext (h₁.trans (pullback.lift_fst _ _ _).symm)
+  pullback.hom_ext
+    ((MorphismProperty.Over.pullbackId_inv_app_left_fst V).trans (pullback.lift_fst _ _ _).symm)
     ((MorphismProperty.Over.w ((smallEtaleBaseChangeId X).inv.app V)).trans
       (pullback.lift_snd _ _ _).symm)
 

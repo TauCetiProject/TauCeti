@@ -30,6 +30,11 @@ connected.
 * `TauCeti.GeneralLinear.diagonalExtendedAffineWeylGroupMulEquiv_inr_typeAWeylGroupEquiv`: the
   labelled isomorphism of the finite Weyl group with `S_(n+1)` is compatible with the coordinates
   of the extended affine Weyl group.
+* `TauCeti.GeneralLinear.weylGroupFlipEquiv_smul_apply`: in terms of this labelled isomorphism, the
+  finite Weyl group permutes the coordinates of the cocharacters.
+* `TauCeti.GeneralLinear.iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr` and
+  `TauCeti.GeneralLinear.ncard_inversions_diagonalExtendedAffineWeylGroupMulEquiv_inr`: the
+  Iwahori–Matsumoto length of a permutation and its number of inversions are its Coxeter length.
 * `TauCeti.GeneralLinear.exists_hasReductionPath_isTwistedCoxeterElement`: the reduction path from
   `a t_λ` to `t_λ c`.
 
@@ -69,6 +74,46 @@ theorem diagonalExtendedAffineWeylGroupMulEquiv_inr_typeAWeylGroupEquiv
     MulEquiv.coe_toMonoidHom, MulEquiv.coe_toMonoidHom, typeAWeylGroupEquiv_ofIdx,
     apply_symm_apply, diagonalExtendedAffineWeylGroupMulEquiv_inr_swap_castSucc_succ,
     coe_diagonalSupportEquiv_symm]
+
+/-- **The action of the finite Weyl group on cocharacters**: the Weyl group element that corresponds
+to the permutation `z` sends the cocharacter `v` to `v ∘ z⁻¹`. -/
+theorem weylGroupFlipEquiv_smul_apply (w : (diagonalRootDatum.{u} (n + 1)).weylGroup)
+    (v : ULift.{u} (Fin (n + 1)) → ℤ) (i : ULift.{u} (Fin (n + 1))) :
+    ((diagonalRootDatum (n + 1)).weylGroupFlipEquiv w • v) i =
+      v (.up (((diagonalRootDatum (n + 1)).typeAWeylGroupEquiv (diagonalRootBase n)
+        (diagonalSupportEquiv n) (cartanMatrix_diagonalRootBase n) w)⁻¹ i.down)) := by
+  have h := congr(($(diagonalExtendedAffineWeylGroupMulEquiv_inr_typeAWeylGroupEquiv w)).val v i)
+  rw [diagonalExtendedAffineWeylGroupMulEquiv_apply_apply, coe_weylGroupToExtendedAffine,
+    coweightAffineHom_apply] at h
+  simpa using h.symm
+
+/-- The Iwahori–Weyl length of a permutation with zero translation is its finite Coxeter
+length. -/
+theorem iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr (n : ℕ)
+    [DecidableEq (diagonalRootDatum.{u} (n + 1)).rationalRootSystem.Component]
+    (w : Perm (Fin (n + 1))) :
+    (diagonalRootBase n).iwahoriWeylLength
+      (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (.inr w)) =
+      (permCoxeterSystem (n + 1)).length w := by
+  let P := diagonalRootDatum.{u} (n + 1)
+  let b := diagonalRootBase.{u} n
+  let e := diagonalSupportEquiv.{u} n
+  obtain ⟨v, rfl⟩ := (P.typeAWeylGroupEquiv b e (cartanMatrix_diagonalRootBase n)).surjective w
+  rw [diagonalExtendedAffineWeylGroupMulEquiv_inr_typeAWeylGroupEquiv,
+    RootPairing.Base.iwahoriWeylLength_weylGroupToExtendedAffine,
+    length_typeAWeylGroupEquiv, length_weylCoxeterSystem_eq]
+
+/-- The number of inversions of a permutation, as an element of the finite Weyl group, is its
+Coxeter length. -/
+theorem ncard_inversions_diagonalExtendedAffineWeylGroupMulEquiv_inr (w : Perm (Fin (n + 1))) :
+    (inversions (diagonalRootDatum.{u} (n + 1)) (diagonalRootBase n)
+      ((diagonalRootDatum _).extendedAffineWeylGroupToWeylGroup
+        (diagonalExtendedAffineWeylGroupMulEquiv _ (.inr w)))).ncard =
+      (permCoxeterSystem (n + 1)).length w := by
+  classical
+  rw [← iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr.{u},
+    ← RootPairing.Base.iwahoriWeylLength_weylGroupToExtendedAffine]
+  simp
 
 /-- **Reduction of `a t_λ` to a Coxeter element in `ℤ ^ (n + 1) ⋊ S_(n+1)`.** Let `λ` be
 nonincreasing and not constant, and let `a` be a permutation which lies in no proper standard

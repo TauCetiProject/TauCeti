@@ -118,6 +118,13 @@ theorem cuspOrbitOfSL2Z_val (γ : SL(2, ℤ)) :
       Quotient.mk'' (sl2zToPSL2R γ • (∞ : OnePoint ℝ)) :=
   cuspOrbitMk_val _
 
+/-- The map on cusp orbits preserves the representative `γ • ∞`. -/
+@[simp]
+theorem cuspOrbitMap_cuspOrbitOfSL2Z {H K : Subgroup SL(2, ℤ)} [H.FiniteIndex] [K.FiniteIndex]
+    (h : H.map sl2zToPSL2R ≤ K.map sl2zToPSL2R) (γ : SL(2, ℤ)) :
+    cuspOrbitMap h (H.cuspOrbitOfSL2Z γ) = K.cuspOrbitOfSL2Z γ :=
+  Subtype.ext (by simp)
+
 /-- Every cusp orbit of a finite-index subgroup of `SL(2, ℤ)` is the orbit of `γ • ∞` for some
 `γ ∈ SL(2, ℤ)`. -/
 theorem cuspOrbitOfSL2Z_surjective : Function.Surjective H.cuspOrbitOfSL2Z := by
@@ -221,3 +228,23 @@ theorem cuspOrbitsEquivCuspOrbit_mk (γ : SL(2, ℤ))
   exact congrArg H.cuspOrbitOfSL2Z (inv_inv γ)
 
 end Subgroup
+
+namespace TauCeti.Subgroup.CuspDatum
+
+/-- Every cusp of the projective image of a subgroup of `SL(2, ℤ)` admits a normalized datum
+whose scaling is the projective image of an integral matrix. -/
+theorem exists_integral_scaling
+    {G : Subgroup SL(2, ℤ)} (D : (G.map sl2zToPSL2R).CuspDatum) :
+    ∃ g : SL(2, ℤ), ∃ E : (G.map sl2zToPSL2R).CuspDatum,
+      E.cusp = D.cusp ∧ E.cuspOrbit = D.cuspOrbit ∧
+        E.scaling = sl2zToPSL2R g := by
+  obtain ⟨g, hg⟩ := Subgroup.exists_sl2zToPSL2R_smul_infty_eq_of_isCuspPoint D.isCuspPoint
+  have hσ : sl2zToPSL2R (g⁻¹) • D.cusp = ∞ := by
+    rw [← hg, map_inv, inv_smul_smul]
+  obtain ⟨E, hEc, hEs⟩ := D.isCuspPoint.exists_cuspDatum hσ
+  refine ⟨g⁻¹, E, hEc, ?_, hEs⟩
+  apply (E.cuspOrbit_eq_iff D).2
+  rw [hEc]
+  exact MulAction.mem_orbit_self D.cusp
+
+end TauCeti.Subgroup.CuspDatum

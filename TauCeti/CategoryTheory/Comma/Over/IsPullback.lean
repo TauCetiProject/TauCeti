@@ -32,6 +32,9 @@ place of `G` is `CategoryTheory.IsPullback.representableByOverMap`.
   `CategoryTheory.Over.homEquivOfIsPullback_symm_apply_left_comp`: a point and the corresponding
   point differ by composition with `g`, and
   `CategoryTheory.Over.eq_homEquivOfIsPullback_symm_apply_iff` characterises the inverse by this.
+* `CategoryTheory.Over.homEquivOfIsPullback_eq_map_comp` and
+  `CategoryTheory.Over.bijective_map_comp_of_isPullback`: for a projection `q` given as a morphism
+  over `S`, the equivalence is `x ↦ (Over.map f).map x ≫ q`, so this map is bijective.
 * `CategoryTheory.Over.homEquivOfIsPullback_symm_apply`: the inverse is given by the lift to the
   pullback of the point of `G` and the structure morphism of `T`.
 * `CategoryTheory.Over.homEquivOfIsPullback_comp` and
@@ -86,6 +89,21 @@ composite of `x` with the projection. -/
 theorem homEquivOfIsPullback_apply_left (x : T ⟶ G') :
     (homEquivOfIsPullback hg T x).left = x.left ≫ g := by
   simp [homEquivOfIsPullback_apply]
+
+/-- If the projection is the underlying morphism of `q : f_! G' ⟶ G`, then the point of `G`
+corresponding to a point `x` of `G'` is the image of `x` followed by `q`. -/
+theorem homEquivOfIsPullback_eq_map_comp {q : (Over.map f).obj G' ⟶ G}
+    (hq : IsPullback q.left G'.hom G.hom f) (x : T ⟶ G') :
+    homEquivOfIsPullback hq T x = (Over.map f).map x ≫ q := by
+  ext1
+  simp
+
+/-- If the square given by a morphism `q : f_! G' ⟶ G` over `S` is a pullback, then the points of
+`G'` over `T` are the points of `G` over `T`, by composition with `q`. -/
+theorem bijective_map_comp_of_isPullback {q : (Over.map f).obj G' ⟶ G}
+    (hq : IsPullback q.left G'.hom G.hom f) (T : Over S') :
+    Function.Bijective fun x : T ⟶ G' ↦ (Over.map f).map x ≫ q :=
+  funext (homEquivOfIsPullback_eq_map_comp hq (T := T)) ▸ (homEquivOfIsPullback hq T).bijective
 
 /-- The point of `G'` corresponding to a point `y` of `G` lies over `y`. -/
 @[reassoc (attr := simp)]

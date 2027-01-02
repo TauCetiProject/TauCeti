@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
 public import TauCeti.Topology.Algebra.Module.FGContinuous.Compacts
+import TauCeti.Algebra.Coalgebra.Convolution.Points
 import TauCeti.Algebra.Group.End
 
 /-!
@@ -37,8 +38,12 @@ the condensed group of points of `G` in the relatively discrete condensed algebr
 
 * `TauCeti.isCondensedFamily_iff_of_adjoin_eq_top`: it suffices to test the functions of a set that
   generates the coordinate ring.
+* `IsOpenQuotientMap.isCondensedFamily_iff`: for an open quotient map from a weakly locally compact
+  space, a family on the quotient is condensed exactly when its pullback is.
 * `IsLocallyConstant.isCondensedFamily_apply`: a locally constant choice among condensed families is
   condensed.
+* `TauCeti.fgContinuousOnCompacts_const_mul_mul_const_apply`: multiplying a family on both sides by
+  fixed points preserves continuity with finite coefficient models on compact subsets.
 * `TauCeti.isCondensedFamily_iff_isLocallyConstant_of_isOpen_torsionOf`: if the coordinate ring is
   of finite type and each element of `A` has an open annihilator in `R`, the condensed families on a
   weakly locally compact space are the locally constant ones.
@@ -48,7 +53,8 @@ the condensed group of points of `G` in the relatively discrete condensed algebr
   another ring than the continuity.
 * `TauCeti.fgContinuousOnCompacts_mul_apply`: the pointwise product of two families of points whose
   coordinates are FG-continuous on compact subsets has this property too. Here the affine group can
-  be defined over another ring than the continuity.
+  be defined over another ring than the continuity. `TauCeti.fgContinuous_mul_apply` is the same for
+  FG-continuous coordinates.
 * `TauCeti.IsCondensedFamily.exists_monoidHom_mapDomain_eq`: a condensed homomorphism that lands in
   a closed subgroup on a dense subset does so everywhere.
 * `TauCeti.IsCondensedFamily.pointsAction`: condensed families are stable under a locally constant
@@ -99,6 +105,13 @@ theorem const (a : WithConv (H →ₐ[R] A)) : IsCondensedFamily fun _ : X ↦ a
   fun h ↦ .const (a.ofConv h)
 
 end IsCondensedFamily
+
+/-- A family of points on a quotient of a weakly locally compact space by an open quotient map is
+condensed exactly when its pullback is. -/
+theorem _root_.IsOpenQuotientMap.isCondensedFamily_iff [WeaklyLocallyCompactSpace Y] {π : Y → X}
+    (hπ : IsOpenQuotientMap π) {x : X → WithConv (H →ₐ[R] A)} :
+    IsCondensedFamily x ↔ IsCondensedFamily fun t ↦ x (π t) :=
+  forall_congr' fun _ ↦ hπ.fgContinuousOnCompacts_iff
 
 /-- A family that is chosen by a locally constant index among condensed families is condensed. -/
 theorem _root_.IsLocallyConstant.isCondensedFamily_apply {ι : Type*} {q : X → ι}
@@ -194,6 +207,16 @@ theorem coe_fgContinuousPointsEquiv_symm_apply [IsTopologicalRing R] (S : Type*)
 
 end Algebra
 
+/-- The pointwise product of two families of points whose coordinates are FG-continuous over `R` has
+FG-continuous coordinates. The points are those of an affine monoid over a commutative ring `k` with
+values in a commutative algebra `A` over `k` and over `R`. -/
+theorem fgContinuous_mul_apply [IsTopologicalRing R] {k : Type*} [CommRing k]
+    [Bialgebra k H] [Algebra k A] {x y : X → WithConv (H →ₐ[k] A)}
+    (hx : ∀ h, FGContinuous R fun t ↦ (x t).ofConv h)
+    (hy : ∀ h, FGContinuous R fun t ↦ (y t).ofConv h) (h : H) :
+    FGContinuous R fun t ↦ (x t * y t).ofConv h := by
+  simpa only [AlgHom.convMul_apply_eq_sum _ _ (ℛ k h)] using .sum fun i _ ↦ (hx _).mul (hy _)
+
 /-- **The pointwise product of two families of points whose coordinates are FG-continuous on compact
 subsets has this property too.** The points are those of an affine monoid over a commutative ring
 `k` with values in a commutative algebra `A` over `k` and over `R`, and the continuity is over
@@ -202,12 +225,24 @@ theorem fgContinuousOnCompacts_mul_apply [IsTopologicalRing R] {k : Type*} [Comm
     [Bialgebra k H] [Algebra k A] {x y : X → WithConv (H →ₐ[k] A)}
     (hx : ∀ h, FGContinuousOnCompacts R fun t ↦ (x t).ofConv h)
     (hy : ∀ h, FGContinuousOnCompacts R fun t ↦ (y t).ofConv h) (h : H) :
-    FGContinuousOnCompacts R fun t ↦ (x t * y t).ofConv h := by
-  have h' (t : X) : (x t * y t).ofConv h =
-      ∑ i ∈ (ℛ k h).index, (x t).ofConv ((ℛ k h).left i) * (y t).ofConv ((ℛ k h).right i) := by
-    simpa only [← AlgHom.toLinearMap_convMul, AlgHom.toLinearMap_apply] using
-      (ℛ k h).convMul_apply (toConv (x t).ofConv.toLinearMap) (toConv (y t).ofConv.toLinearMap)
-  simpa only [h'] using .sum fun i _ ↦ (hx _).mul (hy _)
+    FGContinuousOnCompacts R fun t ↦ (x t * y t).ofConv h :=
+  fgContinuousOnCompacts_iff.2 fun K hK ↦
+    fgContinuous_mul_apply (x := fun t : K ↦ x t) (y := fun t : K ↦ y t)
+      (fun h ↦ fgContinuousOnCompacts_iff.1 (hx h) K hK)
+      (fun h ↦ fgContinuousOnCompacts_iff.1 (hy h) K hK) h
+
+/-- **The translates on both sides of a family of points whose coordinates are FG-continuous on
+compact subsets have this property too.** Unlike for the product of two varying families, the
+operations of `R` need not be continuous. -/
+theorem fgContinuousOnCompacts_const_mul_mul_const_apply {R k H A : Type*} [CommSemiring R]
+    [TopologicalSpace R] [CommSemiring k] [Semiring H] [Bialgebra k H] [CommSemiring A]
+    [Algebra R A] [Algebra k A] {x : X → WithConv (H →ₐ[k] A)}
+    (hx : ∀ h, FGContinuousOnCompacts R fun t ↦ (x t).ofConv h)
+    (a b : WithConv (H →ₐ[k] A)) (h : H) :
+    FGContinuousOnCompacts R fun t ↦ (a * x t * b).ofConv h := by
+  simp only [AlgHom.convMul_apply_eq_sum _ _ (ℛ k _), Finset.sum_mul]
+  exact .sum fun i _ ↦ .sum fun j _ ↦
+    ((hx _).map (LinearMap.mulLeft R _)).map (LinearMap.mulRight R _)
 
 namespace IsCondensedFamily
 
@@ -340,9 +375,7 @@ sections over `X` of the condensed group `Q` on those of the condensed group of 
 noncomputable def condensedFamiliesAction (ρ : Q →* Aut H) :
     C(X, Q) →* MulAut (condensedFamilies R H A X) :=
   MonoidHom.restrictMulAut
-    { toFun q := .piCongrRight fun t ↦ pointsAction ρ A (q t)
-      map_one' := by ext; simp
-      map_mul' q r := by ext; simp }
+    (MonoidHom.piMulAut fun t ↦ (pointsAction ρ A).comp (FunLike.evalMonoidHom C(X, Q) t))
     (condensedFamilies R H A X) fun q _ hx ↦
       mem_condensedFamilies.2 <| isCondensedFamily_iff.2 fun h ↦ by
         simpa using isCondensedFamily_iff.1

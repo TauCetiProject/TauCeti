@@ -29,9 +29,9 @@ theorem (`friedberg_muchnik`) and its Turing-degree corollaries strictly between
 3. `zero_mem_eval_of_mem_set`, `zero_notMem_eval_of_notMem_set`, and `eval_ne_oracle`: requirement
    satisfaction in both stabilization regimes.
 4. `not_requiresAttention_of_forall_zero_notMem_eval` and
-   `exists_forall_requiresAttention_of_zero_mem_eval_none`: a requirement whose functional never
-   outputs `0` never acts, while one whose functional outputs `0` at `x` without queries requires
-   attention from some stage on, at every stage where `x` is its witness and is not yet
+   `requiresAttention_of_evalStage_none_eq_some`: a requirement whose functional never outputs `0`
+   never acts, while one whose functional outputs `0` at its current witness without queries,
+   within the bounds of stage `s`, requires attention at stage `s` if that witness is not yet
    enumerated.
 
 ## References
@@ -281,7 +281,8 @@ theorem zero_mem_eval_of_mem_set {k s₀ : ℕ}
       (ofNat Code (k / 2)) x = some d := by
     rw [set_eq_stageLimit]
     exact Code.evaln_setAnswers_stageLimit_eq_some_of_injuriesAt_eq_empty
-      (monotone_stage _) hrun_succ (fun t ht _ hz => ⟨d.use, hrest t ht, hz.le⟩) hinj_empty
+      (fun _ hr => monotone_stage _ hr.le) hrun_succ (fun t ht _ hz => ⟨d.use, hrest t ht, hz.le⟩)
+      hinj_empty
   rw [← hout₀]
   exact Code.evaln_sound hlim (by simp)
 
@@ -347,20 +348,15 @@ theorem notMem_set_side_of_forall_zero_notMem_eval {k x : ℕ}
   obtain ⟨s, hs, -⟩ := mem_enumeratedBy.mp ((mem_set_side_iff_mem_enumeratedBy hx).mp hmem)
   exact action_ne_of_forall_zero_notMem_eval h s hs
 
-/-- **Attention for a query-free `0`.** If the functional `Φ_{k / 2}` of requirement `k` outputs
-`0` at `x` on the everywhere undefined oracle, so without queries, then from some stage on `k`
-requires attention, with output `0` and use `0`, at every stage at which `x` is the witness of `k`
-and is not yet enumerated, whatever the current stage of the monitored set. -/
-theorem exists_forall_requiresAttention_of_zero_mem_eval_none {k x : ℕ}
-    (h : 0 ∈ Code.eval (fun _ => Part.none) (ofNat Code (k / 2)) x) :
-    ∃ s₁, ∀ s ≥ s₁, witness k s = x → x ∉ stage (side k) s →
-      RequiresAttention (state s) s k ⟨0, 0⟩ := by
-  obtain ⟨K, hK⟩ := Code.exists_forall_evaln_eq_some_of_mem_eval_none h
-  refine ⟨max K (encode (ofNat Code (k / 2)) + 1), fun s hs hw hx =>
-    requiresAttention_state_iff.mpr ⟨by rwa [hw], ?_, rfl⟩⟩
-  have hcode := le_of_max_le_right hs
-  rw [hw, stageRun_def]
-  exact Code.evalStage_eq_some_of_evaln (hK _) (le_of_max_le_left hs) (by omega) (by simp; omega)
+/-- **Attention for a query-free `0`.** If at stage `s` the normalized run of the functional
+`Φ_{k / 2}` of requirement `k` on the everywhere undefined oracle halts with output `0` (and so
+with use `0`) at the current witness of `k`, and this witness is not yet enumerated, then `k`
+requires attention at stage `s`, whatever the current stage of the monitored set. -/
+theorem requiresAttention_of_evalStage_none_eq_some {k s : ℕ}
+    (h : Code.evalStage (fun _ => none) s (ofNat Code (k / 2)) (witness k s) = some ⟨0, 0⟩)
+    (hx : witness k s ∉ stage (side k) s) : RequiresAttention (state s) s k ⟨0, 0⟩ :=
+  requiresAttention_state_iff.mpr
+    ⟨hx, stageRun_def _ _ _ _ ▸ Code.evalStage_eq_some_of_eqOn h (by simp) le_rfl, rfl⟩
 
 end FriedbergMuchnik
 

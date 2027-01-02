@@ -10,7 +10,10 @@ public import TauCeti.GroupTheory.TwistedConjClasses
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Abelian
 
 import TauCeti.GroupTheory.CrossedCocycle.Cyclic
+import TauCeti.GroupTheory.CrossedCocycle.Inflation
+import TauCeti.GroupTheory.CrossedCocycle.Int
 import TauCeti.GroupTheory.CrossedCocycle.NonabelianH1
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Inflation
 import TauCeti.Topology.Algebra.Group.Profinite.Generation
 
@@ -34,10 +37,26 @@ maximal unramified extension of a local field `E`, `φ` is Frobenius, `A` is the
 `G` over that extension and `B` is the group of points over its completion, which is larger. See
 `TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.GaloisCohomology`.
 
+There is also a map in the other direction, for a group `Γ` with a continuous homomorphism
+`deg : Γ → ℤ`. Let `φ` have degree `1`, and let `j : B → A` be a homomorphism with
+`j (τ b) = φ • j b` whose values are fixed by the kernel of `deg`. For each `b ∈ B` there is exactly
+one continuous cocycle that is trivial on the kernel of `deg` and has the value `j b` at `φ`. This
+gives a map `H¹(τ, B) → H¹(Γ, A)`. If `j` identifies `B` with the elements of `A` fixed by the
+kernel of `deg`, then the map is injective, and its image consists of the classes with trivial
+restriction to the kernel. For the Weil group of `E` this describes `B(G)` by nonabelian
+cohomology. See
+`TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.WeilCohomology`.
+
 ## Main definitions
 
 * `TauCeti.NonabelianH1.toTwistedConjClasses`: the map `[c] ↦ [i (c φ)]`.
 * `TauCeti.NonabelianH1.toTwistedConjClassesHom`: this map as a homomorphism, for commutative `A`
+  and `B`.
+* `TauCeti.NonabelianH1.Cocycle.ofDegree`: the cocycle that is trivial on the kernel of `deg` and
+  has a prescribed value at `φ`.
+* `TauCeti.NonabelianH1.ofTwistedConjClasses`: the map `H¹(τ, B) → H¹(Γ, A)` for a group `Γ` with a
+  degree.
+* `TauCeti.NonabelianH1.ofTwistedConjClassesHom`: this map as a homomorphism, for commutative `A`
   and `B`.
 
 ## Main results
@@ -57,6 +76,13 @@ maximal unramified extension of a local field `E`, `φ` is Frobenius, `A` is the
   `TauCeti.NonabelianH1.toTwistedConjClasses_injective` and the one on the orders of `φ` in finite
   quotients, the image of the map consists of the classes of all such `b`.
 * `TauCeti.NonabelianH1.toTwistedConjClasses_map`: naturality in `Γ`, `A` and `B`.
+* `TauCeti.NonabelianH1.ofTwistedConjClasses_injective`,
+  `TauCeti.NonabelianH1.mem_range_ofTwistedConjClasses_iff` and
+  `TauCeti.NonabelianH1.ofTwistedConjClasses_bijective`: if `j` identifies `B` with the elements
+  fixed by the kernel of `deg`, the map from `H¹(τ, B)` is injective, its image consists of the
+  classes with trivial restriction to the kernel, and it is bijective if `H¹` of the kernel is
+  trivial.
+* `TauCeti.NonabelianH1.map_ofTwistedConjClasses`: naturality in `Γ`, `A` and `B`.
 
 ## References
 
@@ -227,6 +253,198 @@ theorem mem_range_toTwistedConjClasses_iff (hφ : (Subgroup.zpowers φ).topologi
 
 end Compact
 
+/-! ### Groups with a degree -/
+
+section Degree
+
+variable {deg : Γ →ₜ* Multiplicative ℤ}
+
+namespace Cocycle
+
+/-- Let `φ` have degree `1`. Two cocycles are cohomologous by `a` if they are so at `φ` and at the
+elements of degree `0`. -/
+theorem forall_apply_eq_inv_mul_mul_smul_of_degree {deg : Γ →* Multiplicative ℤ}
+    (hφ : deg φ = .ofAdd 1) {c d : Cocycle Γ A} {a : A}
+    (hker : ∀ γ, deg γ = 1 → d γ = a⁻¹ * c γ * γ • a)
+    (h : d φ = a⁻¹ * c φ * φ • a) (γ : Γ) : d γ = a⁻¹ * c γ * γ • a := by
+  have hα (g : Γ) (a : A) : MulDistribMulAction.toMulAut Γ A g a = g • a := by simp
+  have hgen : Subgroup.closure (insert φ {γ | deg γ = 1}) = ⊤ := top_unique fun γ _ ↦ by
+    -- `γ` is the product of `γ * φ ^ (-deg γ)`, which has degree `0`, and `φ ^ deg γ`.
+    have hγ : γ * (φ ^ (deg γ).toAdd)⁻¹ ∈ {γ | deg γ = 1} := by simp [hφ, ← ofAdd_zsmul]
+    simpa using mul_mem (Subgroup.subset_closure (Set.mem_insert_of_mem φ hγ))
+      (zpow_mem (Subgroup.subset_closure (Set.mem_insert φ _)) (deg γ).toAdd)
+  have key := (CrossedCocycle.smul_eq_iff_of_closure_eq_top hgen a⁻¹
+      (c.toCrossedCocycle hα) (d.toCrossedCocycle hα)).2 <| by
+    rintro γ (rfl | hγ)
+    · simp [h]
+    · simp [hker γ hγ]
+  simpa using (DFunLike.congr_fun key γ).symm
+
+/-- Let `φ` have degree `1`. Two cocycles are equal if they agree at `φ` and at the elements of
+degree `0`. -/
+theorem ext_of_degree {deg : Γ →* Multiplicative ℤ} (hφ : deg φ = .ofAdd 1) {c d : Cocycle Γ A}
+    (hker : ∀ γ, deg γ = 1 → c γ = d γ) (h : c φ = d φ) : c = d :=
+  ext fun γ ↦ by
+    simpa using forall_apply_eq_inv_mul_mul_smul_of_degree hφ (c := d) (a := 1)
+      (by simpa using hker) (by simpa using h) γ
+
+/-- The cocycle of `ℤ` with value `a` at `1`, composed with the degree. -/
+private theorem exists_apply_eq_of_degree (hφ : deg φ = .ofAdd 1) {a : A}
+    (ha : ∀ γ, deg γ = 1 → γ • a = a) :
+    ∃ c : Cocycle Γ A, c φ = a ∧ ∀ γ, deg γ = 1 → c γ = 1 := by
+  let f : Γ →* Multiplicative ℤ := deg
+  have hf : Function.Surjective f := fun n ↦ ⟨φ ^ n.toAdd, by simp [f, hφ, ← ofAdd_zsmul]⟩
+  -- The action of `Γ` on the elements of `A` fixed by the kernel of the degree factors through the
+  -- quotient by this kernel, which is `ℤ`.
+  let _ : MulDistribMulAction (Multiplicative ℤ) (FixedPoints.subgroup f.ker A) :=
+    .compHom _ (QuotientGroup.quotientKerEquivOfSurjective f hf).symm.toMonoidHom
+  let α := MulDistribMulAction.toMulAut (Multiplicative ℤ) (FixedPoints.subgroup f.ker A)
+  have h (γ : Γ) (x : FixedPoints.subgroup f.ker A) : ((deg γ • x : _) : A) = γ • (x : A) := by
+    have h : (QuotientGroup.quotientKerEquivOfSurjective f hf).symm (deg γ) = γ :=
+      TauCeti.QuotientGroup.quotientKerEquivOfSurjective_symm_apply f hf γ
+    simp [MulAction.compHom_smul_def, h]
+  refine ⟨(CrossedCocycle.nonabelianCocycleEquiv (α := α) (fun _ _ ↦ by simp [α])
+    (.ofMint ⟨a, fun γ ↦ ha γ γ.property⟩)).map deg (ContinuousMonoidHom.subgroupSubtype _)
+      (by simpa using h), ?_, fun γ hγ ↦ ?_⟩
+  · simp [hφ]
+  · simp [hγ]
+
+/-- **The cocycle with a prescribed value at an element of degree `1`.** Let `φ` have degree `1`,
+and let `a ∈ A` be fixed by the elements of degree `0`. This is the continuous cocycle with value
+`a` at `φ` that is trivial on the elements of degree `0`. By `ext_of_degree` it is the only one. -/
+noncomputable def ofDegree (hφ : deg φ = .ofAdd 1) (a : A) (ha : ∀ γ, deg γ = 1 → γ • a = a) :
+    Cocycle Γ A :=
+  (exists_apply_eq_of_degree hφ ha).choose
+
+variable (hφ : deg φ = .ofAdd 1) {a : A} (ha : ∀ γ, deg γ = 1 → γ • a = a)
+
+/-- The cocycle takes the prescribed value at `φ`. -/
+@[simp]
+theorem ofDegree_apply_self : ofDegree hφ a ha φ = a :=
+  (exists_apply_eq_of_degree hφ ha).choose_spec.1
+
+/-- The cocycle is trivial on the elements of degree `0`. -/
+@[simp]
+theorem ofDegree_apply_of_eq_one {γ : Γ} (hγ : deg γ = 1) : ofDegree hφ a ha γ = 1 :=
+  (exists_apply_eq_of_degree hφ ha).choose_spec.2 γ hγ
+
+/-- The cocycle takes the same value at each element of degree `1`. -/
+@[simp]
+theorem ofDegree_apply_of_eq_ofAdd_one {γ : Γ} (hγ : deg γ = .ofAdd 1) :
+    ofDegree hφ a ha γ = a := by
+  have h : deg (γ * φ⁻¹) = 1 := by simp [hγ, hφ]
+  rw [← inv_mul_cancel_right γ φ, apply_mul, ofDegree_apply_of_eq_one hφ ha h, one_mul,
+    ofDegree_apply_self, ha _ h]
+
+/-- A cocycle that is trivial on the elements of degree `0` is determined by its value at `φ`. -/
+theorem eq_ofDegree {c : Cocycle Γ A} (hc : ∀ γ, deg γ = 1 → c γ = 1) (h : c φ = a) :
+    c = ofDegree hφ a ha :=
+  ext_of_degree hφ (fun γ hγ ↦ by rw [hc γ hγ, ofDegree_apply_of_eq_one hφ ha hγ]) (by simp [h])
+
+/-- The cocycle with value `1` at `φ` is trivial. -/
+@[simp]
+theorem ofDegree_one (h : ∀ γ, deg γ = 1 → γ • (1 : A) = 1) : ofDegree hφ (1 : A) h = 1 :=
+  (eq_ofDegree hφ h (by simp) (by simp)).symm
+
+end Cocycle
+
+variable (hφ : deg φ = .ofAdd 1) {j : B →* A} (hj : ∀ b, j (τ b) = φ • j b)
+  (hker : ∀ γ, deg γ = 1 → ∀ b, γ • j b = j b)
+
+/-- **From twisted conjugacy classes to nonabelian cohomology.** Let `Γ` have a degree, let `φ` have
+degree `1`, and let `j : B →* A` satisfy `j (τ b) = φ • j b` and take values fixed by the elements
+of degree `0`. The map `H¹(τ, B) → H¹(Γ, A)` sends the class of `b` to the class of the cocycle with
+value `j b` at `φ` that is trivial on the elements of degree `0`. -/
+noncomputable def ofTwistedConjClasses : τ.TwistedConjClasses → NonabelianH1 Γ A :=
+  TwistedConjClasses.lift (fun b ↦ mk (Cocycle.ofDegree hφ (j b) fun γ hγ ↦ hker γ hγ b))
+    fun x b ↦ mk_eq_mk_iff.2 ⟨j x, Cocycle.forall_apply_eq_inv_mul_mul_smul_of_degree hφ
+      (fun γ (hγ : deg γ = 1) ↦ by simp [Cocycle.ofDegree_apply_of_eq_one, hγ, hker])
+      (by simp [hj, mul_assoc])⟩
+
+/-- The class of `b` goes to the class of the cocycle with value `j b` at `φ`. -/
+@[simp]
+theorem ofTwistedConjClasses_mk (b : B) :
+    ofTwistedConjClasses hφ hj hker (.mk τ b) =
+      mk (Cocycle.ofDegree hφ (j b) fun γ hγ ↦ hker γ hγ b) :=
+  TwistedConjClasses.lift_mk _ _ _
+
+/-- **Naturality.** Let `ψ : Γ' → Γ` and `f : A → A'` be a compatible pair, where `ψ` preserves the
+degree, and let `κ : B → B'` intertwine `τ` with `τ'`, such that `j' ∘ κ = f ∘ j`. Then the maps
+from twisted conjugacy classes commute with the maps induced by `(ψ, f)` and by `κ`. -/
+theorem map_ofTwistedConjClasses {Γ' A' B' : Type*} [Group Γ'] [TopologicalSpace Γ'] [Group A']
+    [TopologicalSpace A'] [MulDistribMulAction Γ' A'] [Group B'] {deg' : Γ' →ₜ* Multiplicative ℤ}
+    {φ' : Γ'} (hφ' : deg' φ' = .ofAdd 1) {τ' : B' →* B'} {j' : B' →* A'}
+    (hj' : ∀ b, j' (τ' b) = φ' • j' b) (hker' : ∀ γ, deg' γ = 1 → ∀ b, γ • j' b = j' b)
+    (ψ : Γ' →ₜ* Γ) (hψ : ∀ γ, deg (ψ γ) = deg' γ) (f : A →ₜ* A')
+    (hf : ∀ (γ : Γ') (a : A), f (ψ γ • a) = γ • f a) (κ : B →* B') (hκ : κ.comp τ = τ'.comp κ)
+    (h : ∀ b, j' (κ b) = f (j b)) (x : τ.TwistedConjClasses) :
+    map ψ f hf (ofTwistedConjClasses hφ hj hker x) =
+      ofTwistedConjClasses hφ' hj' hker' (TwistedConjClasses.map κ hκ x) := by
+  obtain ⟨b, rfl⟩ := TwistedConjClasses.mk_surjective τ x
+  rw [ofTwistedConjClasses_mk, map_mk, TwistedConjClasses.map_mk, ofTwistedConjClasses_mk]
+  refine congrArg mk (Cocycle.eq_ofDegree hφ' _ (fun γ hγ ↦ ?_) ?_)
+  · rw [Cocycle.map_apply, Cocycle.ofDegree_apply_of_eq_one _ _ ((hψ γ).trans hγ), _root_.map_one]
+  · rw [Cocycle.map_apply, Cocycle.ofDegree_apply_of_eq_ofAdd_one _ _ ((hψ φ').trans hφ'), h]
+
+/-- **Injectivity.** If `j` is injective and each element of `A` that is fixed by the elements of
+degree `0` comes from `B`, then `H¹(τ, B) → H¹(Γ, A)` is injective. -/
+theorem ofTwistedConjClasses_injective (hinj : Function.Injective j)
+    (hfix : ∀ a, (∀ γ, deg γ = 1 → γ • a = a) → a ∈ Set.range j) :
+    Function.Injective (ofTwistedConjClasses hφ hj hker) := by
+  intro x y hxy
+  obtain ⟨b, rfl⟩ := TwistedConjClasses.mk_surjective τ x
+  obtain ⟨b', rfl⟩ := TwistedConjClasses.mk_surjective τ y
+  obtain ⟨a, ha⟩ := mk_eq_mk_iff.1 (by simpa using hxy)
+  -- Both cocycles are trivial in degree `0`, so the elements of degree `0` fix `a`.
+  obtain ⟨c, rfl⟩ := hfix a fun γ hγ ↦ by
+    simpa [Cocycle.ofDegree_apply_of_eq_one, hγ, inv_mul_eq_one, eq_comm] using ha γ
+  rw [← TwistedConjClasses.mk_inv_mul_mul c b]
+  exact congrArg _ (hinj (by simpa [hj] using (ha φ).symm))
+
+/-- **The image.** Suppose that each element of `A` that is fixed by the elements of degree `0`
+comes from `B`. Then the image of `H¹(τ, B) → H¹(Γ, A)` consists of the classes with trivial
+restriction to the kernel of the degree. -/
+theorem mem_range_ofTwistedConjClasses_iff
+    (hfix : ∀ a, (∀ γ, deg γ = 1 → γ • a = a) → a ∈ Set.range j) {x : NonabelianH1 Γ A} :
+    x ∈ Set.range (ofTwistedConjClasses hφ hj hker) ↔
+      res (deg : Γ →* Multiplicative ℤ).ker x = 1 := by
+  constructor
+  · rintro ⟨y, rfl⟩
+    obtain ⟨b, rfl⟩ := TwistedConjClasses.mk_surjective τ y
+    rw [ofTwistedConjClasses_mk, res_mk, mk_eq_one_iff]
+    exact ⟨1, fun γ ↦ by simpa using Cocycle.ofDegree_apply_of_eq_one hφ _ γ.property⟩
+  · intro hx
+    induction x using induction_on with | mk c =>
+    rw [res_mk, mk_eq_one_iff] at hx
+    obtain ⟨a, ha⟩ := hx
+    have ha' (γ : Γ) (hγ : deg γ = 1) : c γ = a⁻¹ * γ • a := by
+      simpa [Subgroup.smul_def] using ha ⟨γ, hγ⟩
+    -- The twist of `c` by `a` is trivial in degree `0`, so its value at `φ` is fixed in degree `0`.
+    let c' := a • c.toCrossedCocycle (α := MulDistribMulAction.toMulAut Γ A) (by simp)
+    have hc' (γ : Γ) : c' γ = a * c γ * (γ • a)⁻¹ := by simp [c']
+    obtain ⟨b, hb⟩ := hfix (c' φ) fun γ hγ ↦ by
+      have h : ∀ δ ∈ (deg : Γ →* Multiplicative ℤ).ker, c' δ = 1 := fun δ hδ ↦ by
+        simp [hc', ha' δ hδ]
+      simpa using CrossedCocycle.map_apply_of_mem_normal h φ hγ
+    refine ⟨.mk τ b, ?_⟩
+    rw [ofTwistedConjClasses_mk]
+    refine mk_eq_mk_iff.2 ⟨a, Cocycle.forall_apply_eq_inv_mul_mul_smul_of_degree hφ
+      (fun γ hγ ↦ ?_) ?_⟩
+    · rw [Cocycle.ofDegree_apply_of_eq_one hφ _ hγ, mul_one, ha' γ hγ]
+    · simp [hb, hc', mul_assoc]
+
+/-- If `j` identifies `B` with the elements of `A` fixed by the elements of degree `0`, and `H¹` of
+the kernel of the degree is trivial, then `H¹(τ, B) → H¹(Γ, A)` is bijective. -/
+theorem ofTwistedConjClasses_bijective
+    [Subsingleton (NonabelianH1 (deg : Γ →* Multiplicative ℤ).ker A)]
+    (hinj : Function.Injective j)
+    (hfix : ∀ a, (∀ γ, deg γ = 1 → γ • a = a) → a ∈ Set.range j) :
+    Function.Bijective (ofTwistedConjClasses hφ hj hker) :=
+  ⟨ofTwistedConjClasses_injective hφ hj hker hinj hfix, fun _ ↦
+    (mem_range_ofTwistedConjClasses_iff hφ hj hker hfix).2 (Subsingleton.elim _ _)⟩
+
+end Degree
+
 /-! ### Commutative coefficients -/
 
 section CommGroup
@@ -247,6 +465,29 @@ def toTwistedConjClassesHom (φ : Γ) (i : A →* B) (hi : ∀ a, i (φ • a) =
 theorem toTwistedConjClassesHom_apply (hi : ∀ a, i (φ • a) = τ (i a)) (x : NonabelianH1 Γ A) :
     toTwistedConjClassesHom φ i hi x = toTwistedConjClasses φ i hi x :=
   (rfl)
+
+section Degree
+
+variable {deg : Γ →ₜ* Multiplicative ℤ} (hφ : deg φ = .ofAdd 1) {j : B →* A}
+  (hj : ∀ b, j (τ b) = φ • j b) (hker : ∀ γ, deg γ = 1 → ∀ b, γ • j b = j b)
+
+/-- For commutative `A` and `B`, the map `H¹(τ, B) → H¹(Γ, A)` as a group homomorphism. -/
+noncomputable def ofTwistedConjClassesHom : τ.TwistedConjClasses →* NonabelianH1 Γ A :=
+  MonoidHom.mk' (ofTwistedConjClasses hφ hj hker) fun x y ↦ by
+    obtain ⟨b, rfl⟩ := TwistedConjClasses.mk_surjective τ x
+    obtain ⟨b', rfl⟩ := TwistedConjClasses.mk_surjective τ y
+    rw [← TwistedConjClasses.mk_mul, ofTwistedConjClasses_mk, ofTwistedConjClasses_mk,
+      ofTwistedConjClasses_mk, ← mk_mul]
+    refine congrArg mk (Cocycle.eq_ofDegree hφ _ (fun γ hγ ↦ ?_) (by simp)).symm
+    simp [Cocycle.ofDegree_apply_of_eq_one, hγ]
+
+/-- The homomorphism has the same values as `ofTwistedConjClasses`. -/
+@[simp]
+theorem ofTwistedConjClassesHom_apply (x : τ.TwistedConjClasses) :
+    ofTwistedConjClassesHom hφ hj hker x = ofTwistedConjClasses hφ hj hker x :=
+  (rfl)
+
+end Degree
 
 end CommGroup
 

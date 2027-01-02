@@ -402,6 +402,20 @@ private theorem underlying_η :
 
 end WithRationalHom
 
+-- Resolve the composite before specializing the source and target categories.
+private abbrev compositeLax {A : Type _} {B : Type _} [Category.{_} A] [Category.{_} B]
+    [MonoidalCategory A] [MonoidalCategory B] (L R : A ⥤ B) [L.Monoidal] [R.Monoidal] :
+    (Inserter.IsoInserter.forget L R ⋙ L).LaxMonoidal := inferInstance
+
+section ToWithRationalHom
+
+-- Specialize once, before registering the instance. Only proofs use this private choice.
+private abbrev forgetBundleCompLax (σ : X ≅ X) :
+    (forgetBundle σ ⋙ genericFiber X).LaxMonoidal :=
+  compositeLax (genericFiber X) (FiniteLocallyFreeSheaf.pullback σ.hom ⋙ genericFiber X)
+
+attribute [local instance] forgetBundleCompLax
+
 open WithRationalHom in
 /-- Passing to rational maps is strictly monoidal. Both comparisons are identities. -/
 instance instMonoidalToWithRationalHom : (toWithRationalHom σ).Monoidal := by
@@ -415,14 +429,16 @@ instance instMonoidalToWithRationalHom : (toWithRationalHom σ).Monoidal := by
         toWithRationalHom_map_fiberMap]
       rfl)
   exact (Functor.CoreMonoidal.ofFaithful i (Iso.refl _) (fun _ _ ↦ Iso.refl _) (by
+    have hε := Inserter.IsoInserter.forget_comp_ε (L := genericFiber X)
+      (R := FiniteLocallyFreeSheaf.pullback σ.hom ⋙ genericFiber X) (genericFiber X)
     -- Unfold the common underlying module of the two unit objects.
-    erw [CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id, underlying_ε, comp_ε,
-      Inserter.IsoInserter.forget_ε, CategoryTheory.Functor.map_id, Category.comp_id]) (by
+    erw [CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id, underlying_ε, hε]) (by
     intro E F
+    have hμ := Inserter.IsoInserter.forget_comp_μ (L := genericFiber X)
+      (R := FiniteLocallyFreeSheaf.pullback σ.hom ⋙ genericFiber X) (genericFiber X)
     -- The comparisons identify the generic fibers of the same bundle tensor product.
     erw [CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id, id_tensorHom_id,
-      Category.id_comp, underlying_μ, comp_μ, Inserter.IsoInserter.forget_μ,
-      CategoryTheory.Functor.map_id, Category.comp_id]
+      Category.id_comp, underlying_μ, hμ]
     rfl)).toMonoidal
 
 -- The identity comparisons in ofFaithful identify the two orders of applying
@@ -430,51 +446,57 @@ instance instMonoidalToWithRationalHom : (toWithRationalHom σ).Monoidal := by
 @[simp] theorem toWithRationalHom_μ (E F : RationalDifferenceConnection σ) :
     μ (toWithRationalHom σ) E F = 𝟙 ((toWithRationalHom σ).obj (E ⊗ F)) := by
   erw [instMonoidalToWithRationalHom, Functor.CoreMonoidal.toMonoidal_toLaxMonoidal,
-    Functor.CoreMonoidal.toLaxMonoidal_μ, Functor.CoreMonoidal.ofFaithful_μIso]
+    Functor.CoreMonoidal.toLaxMonoidal_μ,
+    Functor.CoreMonoidal.ofFaithful_μIso (G := forgetBundle σ ⋙ genericFiber X)]
   rfl
 
 @[simp] theorem toWithRationalHom_δ (E F : RationalDifferenceConnection σ) :
     δ (toWithRationalHom σ) E F = 𝟙 ((toWithRationalHom σ).obj (E ⊗ F)) := by
   erw [instMonoidalToWithRationalHom, Functor.CoreMonoidal.toMonoidal_toOplaxMonoidal,
-    Functor.CoreMonoidal.toOplaxMonoidal_δ, Functor.CoreMonoidal.ofFaithful_μIso]
+    Functor.CoreMonoidal.toOplaxMonoidal_δ,
+    Functor.CoreMonoidal.ofFaithful_μIso (G := forgetBundle σ ⋙ genericFiber X)]
   rfl
 
 @[simp] theorem toWithRationalHom_ε :
     ε (toWithRationalHom σ) = 𝟙 ((toWithRationalHom σ).obj (𝟙_ _)) := by
   erw [instMonoidalToWithRationalHom, Functor.CoreMonoidal.toMonoidal_toLaxMonoidal,
-    Functor.CoreMonoidal.toLaxMonoidal_ε, Functor.CoreMonoidal.ofFaithful_εIso]
+    Functor.CoreMonoidal.toLaxMonoidal_ε,
+    Functor.CoreMonoidal.ofFaithful_εIso (G := forgetBundle σ ⋙ genericFiber X)]
   rfl
 
 @[simp] theorem toWithRationalHom_η :
     η (toWithRationalHom σ) = 𝟙 ((toWithRationalHom σ).obj (𝟙_ _)) := by
   erw [instMonoidalToWithRationalHom, Functor.CoreMonoidal.toMonoidal_toOplaxMonoidal,
-    Functor.CoreMonoidal.toOplaxMonoidal_η, Functor.CoreMonoidal.ofFaithful_εIso]
+    Functor.CoreMonoidal.toOplaxMonoidal_η,
+    Functor.CoreMonoidal.ofFaithful_εIso (G := forgetBundle σ ⋙ genericFiber X)]
   rfl
+
+end ToWithRationalHom
 
 -- Taking the tensor or unit before or after passage to rational maps gives definitionally
 -- equal objects. Use `erw` to cancel the identity comparisons across those presentations.
 /-- Tensoring regular maps commutes with passing to rational horizontal maps. -/
-@[simp] theorem toWithRationalHom_map_tensorHom (f : E ⟶ E') (g : F ⟶ F') :
+@[simp↓] theorem toWithRationalHom_map_tensorHom (f : E ⟶ E') (g : F ⟶ F') :
     (toWithRationalHom σ).map (f ⊗ₘ g) =
       (toWithRationalHom σ).map f ⊗ₘ (toWithRationalHom σ).map g := by
   simp only [map_tensor, toWithRationalHom_δ, toWithRationalHom_μ]
   erw [Category.id_comp, Category.comp_id]
 
-@[simp] theorem toWithRationalHom_map_whiskerLeft (E : RationalDifferenceConnection σ)
+@[simp↓] theorem toWithRationalHom_map_whiskerLeft (E : RationalDifferenceConnection σ)
     (g : F ⟶ F') :
     (toWithRationalHom σ).map (E ◁ g) =
       (toWithRationalHom σ).obj E ◁ (toWithRationalHom σ).map g := by
   simp only [map_whiskerLeft, toWithRationalHom_δ, toWithRationalHom_μ]
   erw [Category.id_comp, Category.comp_id]
 
-@[simp] theorem toWithRationalHom_map_whiskerRight (f : E ⟶ E')
+@[simp↓] theorem toWithRationalHom_map_whiskerRight (f : E ⟶ E')
     (F : RationalDifferenceConnection σ) :
     (toWithRationalHom σ).map (f ▷ F) =
       (toWithRationalHom σ).map f ▷ (toWithRationalHom σ).obj F := by
   simp only [map_whiskerRight, toWithRationalHom_δ, toWithRationalHom_μ]
   erw [Category.id_comp, Category.comp_id]
 
-@[simp] theorem toWithRationalHom_map_associator_hom (E F G : RationalDifferenceConnection σ) :
+@[simp↓] theorem toWithRationalHom_map_associator_hom (E F G : RationalDifferenceConnection σ) :
     (toWithRationalHom σ).map (α_ E F G).hom =
       (α_ ((toWithRationalHom σ).obj E) ((toWithRationalHom σ).obj F)
         ((toWithRationalHom σ).obj G)).hom := by
@@ -482,7 +504,7 @@ instance instMonoidalToWithRationalHom : (toWithRationalHom σ).Monoidal := by
   erw [id_whiskerRight, whiskerLeft_id, Category.id_comp, Category.id_comp,
     Category.comp_id]
 
-@[simp] theorem toWithRationalHom_map_associator_inv (E F G : RationalDifferenceConnection σ) :
+@[simp↓] theorem toWithRationalHom_map_associator_inv (E F G : RationalDifferenceConnection σ) :
     (toWithRationalHom σ).map (α_ E F G).inv =
       (α_ ((toWithRationalHom σ).obj E) ((toWithRationalHom σ).obj F)
         ((toWithRationalHom σ).obj G)).inv := by

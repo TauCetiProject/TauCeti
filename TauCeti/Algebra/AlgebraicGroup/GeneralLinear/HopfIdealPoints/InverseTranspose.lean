@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InverseTranspose
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Orthogonal.Basic
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 
 /-!
 # Inverse transpose on a transpose-stable closed subgroup of `GLₙ`
@@ -26,6 +27,10 @@ the points of `G` with orthogonal matrices.
 
 ## Main results
 
+* `TauCeti.GeneralLinear.mem_hopfIdealPointsSubgroup_comapOfSurjective_inverseTransposeCoordinateIso_iff`:
+  the points of the inverse image of `I` are the matrices whose inverse transpose is a point of `I`.
+* `TauCeti.GeneralLinear.comapOfSurjective_inverseTransposeCoordinateIso_eq_iff_le`: for `I` to be
+  stable it suffices that it contains its inverse image.
 * `TauCeti.GeneralLinear.comapOfSurjective_inverseTransposeCoordinateIso_eq_iff`: the Hopf ideal
   `I` is stable under inverse transpose exactly when every group of algebra-valued points of the
   subgroup it cuts out is stable under inverse transpose;
@@ -49,6 +54,33 @@ universe u v
 
 variable {R : Type u} [CommRing R] {n : ℕ}
 
+/-- The matrices over `A` in the closed subgroup cut out by the inverse image of `I` under the
+inverse-transpose coordinate automorphism are those whose inverse transpose lies in the subgroup cut
+out by `I`. -/
+theorem mem_hopfIdealPointsSubgroup_comapOfSurjective_inverseTransposeCoordinateIso_iff
+    {I : HopfIdeal R (coordinateHopfAlgebra R n)} {A : Type v} [CommRing A] [Algebra R A]
+    {g : GL (Fin n) A} :
+    g ∈ hopfIdealPointsSubgroup n (I.comapOfSurjective (inverseTransposeCoordinateIso R n).hom.hom
+        (ConcreteCategory.bijective_of_isIso (inverseTransposeCoordinateIso R n).hom).2) A ↔
+      Matrix.GeneralLinearGroup.inverseTranspose g ∈ hopfIdealPointsSubgroup n I A := by
+  obtain ⟨q, rfl⟩ := (pointsMulEquiv (R := R) n).surjective g
+  rw [← pointsMulEquiv_toConv_comp_inverseTransposeCoordinateIso,
+    pointsMulEquiv_mem_hopfIdealPointsSubgroup_iff, pointsMulEquiv_mem_hopfIdealPointsSubgroup_iff]
+  simpa only [inverseTransposeCoordinateIso_symm] using
+    HopfIdeal.mem_quotientPointsSubgroup_comapOfSurjective_symm_iff
+      (inverseTransposeCoordinateIso R n) I (CommAlgCat.of R A) q
+
+/-- The Hopf ideal `I` is stable under the inverse-transpose coordinate automorphism as soon as it
+contains its inverse image, since the automorphism is an involution. -/
+theorem comapOfSurjective_inverseTransposeCoordinateIso_eq_iff_le
+    {I : HopfIdeal R (coordinateHopfAlgebra R n)} :
+    I.comapOfSurjective (inverseTransposeCoordinateIso R n).hom.hom
+        (ConcreteCategory.bijective_of_isIso (inverseTransposeCoordinateIso R n).hom).2 = I ↔
+      I.comapOfSurjective (inverseTransposeCoordinateIso R n).hom.hom
+        (ConcreteCategory.bijective_of_isIso (inverseTransposeCoordinateIso R n).hom).2 ≤ I :=
+  ⟨le_of_eq, fun hle ↦ HopfIdeal.comapOfSurjective_eq_of_hom_le_of_inv_le _ I hle
+    (by simpa only [← Iso.symm_hom, inverseTransposeCoordinateIso_symm] using hle)⟩
+
 /-- If the inverse-transpose coordinate automorphism of `GLₙ` maps the Hopf ideal `I` onto itself,
 then for every commutative `R`-algebra `A` (in any universe) the subgroup of `GLₙ(A)` cut out by `I`
 is stable under inverse transpose. -/
@@ -58,12 +90,7 @@ theorem inverseTranspose_mem_hopfIdealPointsSubgroup {I : HopfIdeal R (coordinat
     {A : Type v} [CommRing A] [Algebra R A] {g : GL (Fin n) A}
     (hg : g ∈ hopfIdealPointsSubgroup n I A) :
     Matrix.GeneralLinearGroup.inverseTranspose g ∈ hopfIdealPointsSubgroup n I A := by
-  rw [mem_hopfIdealPointsSubgroup_iff] at hg ⊢
-  intro x hx
-  rw [← (pointsMulEquiv (R := R) n).apply_symm_apply g,
-    ← pointsMulEquiv_toConv_comp_inverseTransposeCoordinateIso, MulEquiv.symm_apply_apply]
-  rw [← hI, HopfIdeal.mem_comapOfSurjective] at hx
-  exact hg _ hx
+  rwa [← mem_hopfIdealPointsSubgroup_comapOfSurjective_inverseTransposeCoordinateIso_iff, hI]
 
 /-- If the inverse-transpose coordinate automorphism of `GLₙ` maps the Hopf ideal `I` onto itself,
 then for every commutative `R`-algebra `A` (in any universe) the subgroup of `GLₙ(A)` cut out by `I`
@@ -106,27 +133,19 @@ theorem comapOfSurjective_inverseTransposeCoordinateIso_eq_iff
         (ConcreteCategory.bijective_of_isIso (inverseTransposeCoordinateIso R n).hom).2 = I ↔
       ∀ (A : Type u) [CommRing A] [Algebra R A], ∀ g ∈ hopfIdealPointsSubgroup (R := R) n I A,
         Matrix.GeneralLinearGroup.inverseTranspose g ∈ hopfIdealPointsSubgroup n I A := by
-  set θ := (inverseTransposeCoordinateIso R n).hom.hom
-  refine ⟨fun hI A _ _ g hg ↦ inverseTranspose_mem_hopfIdealPointsSubgroup hI hg, fun h ↦ ?_⟩
+  refine ⟨fun hI A _ _ g hg ↦ inverseTranspose_mem_hopfIdealPointsSubgroup hI hg, fun h ↦
+    comapOfSurjective_inverseTransposeCoordinateIso_eq_iff_le.2 fun x hx ↦ ?_⟩
   -- Test stability on the universal point of the subgroup, the quotient map.
-  have hle : I.comapOfSurjective θ
-      (ConcreteCategory.bijective_of_isIso (inverseTransposeCoordinateIso R n).hom).2 ≤ I := by
-    intro x hx
-    let f : WithConv (coordinateHopfAlgebra R n →ₐ[R] coordinateHopfAlgebra R n ⧸ I.toIdeal) :=
-      toConv (Ideal.Quotient.mkₐ R I.toIdeal)
-    have hf : pointsMulEquiv n f ∈ hopfIdealPointsSubgroup n I _ := by
-      rw [mem_hopfIdealPointsSubgroup_iff, MulEquiv.symm_apply_apply]
-      intro y hy
-      exact Ideal.Quotient.eq_zero_iff_mem.mpr hy
-    have hθf := h _ _ hf
-    rw [mem_hopfIdealPointsSubgroup_iff, ← pointsMulEquiv_toConv_comp_inverseTransposeCoordinateIso,
-      MulEquiv.symm_apply_apply] at hθf
-    have := hθf _ (HopfIdeal.mem_comapOfSurjective.mp hx)
-    simp only [AlgHom.comp_apply, f] at this
-    rw [← inverseTransposeCoordinateIso_hom_hom_apply_apply x]
-    exact HopfIdeal.mem_toIdeal.mp (Ideal.Quotient.eq_zero_iff_mem.mp this)
-  exact HopfIdeal.comapOfSurjective_eq_of_hom_le_of_inv_le _ I hle
-    (by simpa only [← Iso.symm_hom, inverseTransposeCoordinateIso_symm] using hle)
+  let f : WithConv (coordinateHopfAlgebra R n →ₐ[R] coordinateHopfAlgebra R n ⧸ I.toIdeal) :=
+    toConv (Ideal.Quotient.mkₐ R I.toIdeal)
+  have hf : pointsMulEquiv n f ∈ hopfIdealPointsSubgroup n I _ := by
+    rw [mem_hopfIdealPointsSubgroup_iff, MulEquiv.symm_apply_apply]
+    intro y hy
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr hy
+  have hθf :=
+    mem_hopfIdealPointsSubgroup_comapOfSurjective_inverseTransposeCoordinateIso_iff.2 (h _ _ hf)
+  rw [mem_hopfIdealPointsSubgroup_iff, MulEquiv.symm_apply_apply] at hθf
+  exact HopfIdeal.mem_toIdeal.mp (Ideal.Quotient.eq_zero_iff_mem.mp (hθf x hx))
 
 /-- **Stability under transpose, in coordinates and on points.** The inverse-transpose coordinate
 automorphism of `GLₙ` maps the Hopf ideal `I` onto itself exactly when, for every commutative

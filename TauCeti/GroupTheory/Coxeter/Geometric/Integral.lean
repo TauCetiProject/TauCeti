@@ -795,6 +795,29 @@ theorem toBilin_reflectionRepresentationOfBasis [Fintype I] [DecidableEq I] (w :
     cs.repr_reflectionRepresentationOfBasis, cs.repr_reflectionRepresentationOfBasis,
     cs.finsuppBilinForm_reflectionRepresentation]
 
+/-- If the Gram matrix of `B` in `b` is `-A`, each generator acts by the reflection
+in the corresponding basis vector for `B`. -/
+theorem reflectionRepresentationOfBasis_simple_apply_of_gram_eq_neg
+    {B : LinearMap.BilinForm R L'} (hB : ∀ i j, B (b i) (b j) = -A i j) (i : I) (x : L') :
+    cs.reflectionRepresentationOfBasis hR hA b (cs.simple i) x = x + B x (b i) • b i := by
+  have hs := TauCeti.isSymm_of_algebraMap_eq_two_mul_geometricForm hR hA
+  have he : cs.reflectionRepresentationOfBasis hR hA b (cs.simple i) =
+      LinearMap.id + (B.flip (b i)).smulRight (b i) := by
+    refine b.ext fun j ↦ ?_
+    simp [hB, hs.apply i j, sub_eq_add_neg]
+  simp [he]
+
+/-- The transported representation preserves any form whose Gram matrix in `b` is `-A`. -/
+theorem apply_reflectionRepresentationOfBasis_of_gram_eq_neg
+    {B : LinearMap.BilinForm R L'} (hB : ∀ i j, B (b i) (b j) = -A i j) (w : W) (x y : L') :
+    B (cs.reflectionRepresentationOfBasis hR hA b w x)
+      (cs.reflectionRepresentationOfBasis hR hA b w y) = B x y := by
+  have he : B = -(A.finsuppBilinForm.comp b.repr.toLinearMap b.repr.toLinearMap) := by
+    refine LinearMap.BilinForm.ext_basis b fun i j ↦ ?_
+    simp [hB, LinearMap.BilinForm.comp_apply]
+  simp only [he, LinearMap.neg_apply, LinearMap.BilinForm.comp_apply, LinearEquiv.coe_toLinearMap,
+    repr_reflectionRepresentationOfBasis, finsuppBilinForm_reflectionRepresentation]
+
 /-- **The coordinate equivalence `b.repr : L' ≃ₗ[R] (I →₀ R)` as an equivalence of `R`-linear
 `W`-representations**, sending `b i` to `Finsupp.single i 1`. -/
 noncomputable def reflectionRepresentationOfBasisEquiv :

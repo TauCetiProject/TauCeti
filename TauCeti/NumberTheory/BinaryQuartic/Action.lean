@@ -50,6 +50,12 @@ theorem eval_def (f : BinaryQuartic R) (x y : R) :
       f 0 * x ^ 4 + f 1 * x ^ 3 * y + f 2 * x ^ 2 * y ^ 2 + f 3 * x * y ^ 3 + f 4 * y ^ 4 :=
   (rfl)
 
+/-- The value of a binary quartic at `(1, 0)` is its leading coefficient. The simp priority is
+low so that formulas for the value of a specific form at `(1, 0)` apply first. -/
+@[simp low]
+theorem eval_one_zero (f : BinaryQuartic R) : eval f 1 0 = f 0 := by
+  simp [eval_def]
+
 /-- Evaluating the zero quartic gives zero. -/
 @[simp] theorem eval_zero (x y : R) : eval (0 : BinaryQuartic R) x y = 0 := by
   simp [eval_def]
@@ -64,6 +70,13 @@ theorem eval_def (f : BinaryQuartic R) (x y : R) :
 @[simp] theorem eval_smul (r : R) (f : BinaryQuartic R) (x y : R) :
     eval (r • f) x y = r * eval f x y := by
   simp only [eval_def, Pi.smul_apply, smul_eq_mul]
+  ring
+
+/-- A binary quartic is homogeneous of degree four: scaling both coordinates by `r` scales its
+value by `r ^ 4`. -/
+theorem eval_mul_mul (f : BinaryQuartic R) (r x y : R) :
+    eval f (r * x) (r * y) = r ^ 4 * eval f x y := by
+  simp only [eval_def]
   ring
 
 /-- Evaluation commutes with base change of coefficients and coordinates. -/
@@ -335,6 +348,20 @@ def twistedSMul (g : GL (Fin 2) R) (f : BinaryQuartic R) : BinaryQuartic R :=
 /-- The twisted substitution is the ordinary one times the inverse determinant squared. -/
 theorem twistedSMul_def (g : GL (Fin 2) R) (f : BinaryQuartic R) :
     twistedSMul g f = ((GeneralLinearGroup.det g)⁻¹ : Rˣ).val ^ 2 • (g • f) := (rfl)
+
+/-- Evaluating the twisted action: `(γ ⋆ f)(x, y) = (det γ)⁻² f((x, y)γ)`. -/
+@[simp] theorem eval_twistedSMul (g : GL (Fin 2) R) (f : BinaryQuartic R) (x y : R) :
+    eval (twistedSMul g f) x y = ((GeneralLinearGroup.det g)⁻¹ : Rˣ).val ^ 2 *
+      eval f (g 0 0 * x + g 1 0 * y) (g 0 1 * x + g 1 1 * y) := by
+  rw [twistedSMul_def, eval_smul, eval_smul_generalLinearGroup]
+
+/-- The leading coefficient of `γ ⋆ f` is `(det γ)⁻²` times the value of `f` at the first row
+of `γ`. -/
+@[simp]
+theorem twistedSMul_apply_zero (g : GL (Fin 2) R) (f : BinaryQuartic R) :
+    twistedSMul g f 0 = ((GeneralLinearGroup.det g)⁻¹ : Rˣ).val ^ 2 * eval f (g 0 0) (g 0 1) := by
+  rw [← eval_one_zero (twistedSMul g f), eval_twistedSMul]
+  simp only [mul_one, mul_zero, add_zero]
 
 /-- Base change of coefficients commutes with twisted substitution. -/
 @[simp] theorem twistedSMul_comp {S : Type*} [CommRing S] (f : BinaryQuartic R) (φ : R →+* S)

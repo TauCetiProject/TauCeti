@@ -27,9 +27,10 @@ are the congruence tangent vectors `TauCeti.Bialgebra.congruenceTangent`.
 If the cotangent space of `H` at the counit is finite projective, then `Lie(G)(B) = B ⊗ 𝔤` for the
 dual `𝔤` of the cotangent space (`Derivation.tangentScalarExtensionEquiv`). For submodules `V` of
 `B` and `U` of `𝔤`, `TauCeti.Bialgebra.tangentTensor V U` is the submodule of `Lie(G)(B)` spanned by
-the tensors `b ⊗ ξ` with `b ∈ V` and `ξ ∈ U`. The tangent vectors with values in `V` are those of
-`V ⊗ 𝔤` (`TauCeti.Bialgebra.tangentTensor_top`), and an internal direct sum decomposition of `𝔤`
-gives independent submodules `V i ⊗ U i`, for any `V i`
+the tensors `b ⊗ ξ` with `b ∈ V` and `ξ ∈ U`. If `U` is spanned by one vector `ξ`, these tensors
+are all of its elements (`TauCeti.Bialgebra.mem_tangentTensor_span_singleton`). The tangent vectors
+with values in `V` are those of `V ⊗ 𝔤` (`TauCeti.Bialgebra.tangentTensor_top`), and an internal
+direct sum decomposition of `𝔤` gives independent submodules `V i ⊗ U i`, for any `V i`
 (`TauCeti.Bialgebra.iSupIndep_tangentTensor`).
 
 For a point `g` of `G(B)`, `TauCeti.Bialgebra.adTangentValuedIn g V` is the conjugate of the tangent
@@ -235,6 +236,38 @@ theorem tangentScalarExtensionEquiv_tmul_mem_tangentTensor {b : B} (hb : b ∈ V
     {ξ : Module.Dual k (CotangentSpace k H)} (hξ : ξ ∈ U) :
     tangentScalarExtensionEquiv (b ⊗ₜ[k] ξ) ∈ tangentTensor V U :=
   tangentTensor_le_iff.1 le_rfl b hb ξ hξ
+
+/-- The submodule `V ⊗ U` increases with `V` and `U`. -/
+@[gcongr]
+theorem tangentTensor_mono {V' : Submodule k B}
+    {U' : Submodule k (Module.Dual k (CotangentSpace k H))} (hV : V ≤ V') (hU : U ≤ U') :
+    tangentTensor V U ≤ tangentTensor V' U' :=
+  Submodule.map₂_le_map₂ hV hU
+
+/-- The elements of `V ⊗ k ξ` are the tangent vectors `b ⊗ ξ` with `b ∈ V`. -/
+theorem mem_tangentTensor_span_singleton {ξ : Module.Dual k (CotangentSpace k H)}
+    {d : Derivation k H (CounitAlgebra k H B)} :
+    d ∈ tangentTensor V (Submodule.span k {ξ}) ↔
+      ∃ b ∈ V, tangentScalarExtensionEquiv (b ⊗ₜ[k] ξ) = d := by
+  rw [tangentTensor, Submodule.map₂_span_singleton_eq_map_flip, Submodule.mem_map]
+  simp
+
+/-- A `k`-linear map of coefficients carrying `V` into `W` carries `V ⊗ U` into `W ⊗ U`. -/
+theorem mapValueLinear_mem_tangentTensor {C : Type*} [CommRing C] [Algebra k C] {W : Submodule k C}
+    {f : B →ₗ[k] C} (hf : V ≤ W.comap f) {d : Derivation k H (CounitAlgebra k H B)}
+    (hd : d ∈ tangentTensor V U) : Derivation.mapValueLinear f d ∈ tangentTensor W U := by
+  have h : tangentTensor V U ≤ (tangentTensor W U).comap (Derivation.mapValueLinear f) :=
+    tangentTensor_le_iff.2 fun b hb ξ hξ ↦ by
+      have hbξ : Derivation.mapValueLinear f (tangentScalarExtensionEquiv (b ⊗ₜ[k] ξ)) =
+          tangentScalarExtensionEquiv (f b ⊗ₜ[k] ξ) :=
+        Derivation.ext fun a ↦ (CounitAlgebra.algEquivSelf k H C).injective <| by
+          rw [Derivation.algEquivSelf_mapValueLinear_apply,
+            algEquivSelf_tangentScalarExtensionEquiv_tmul_apply,
+            algEquivSelf_tangentScalarExtensionEquiv_tmul_apply, mul_comm, ← Algebra.smul_def,
+            f.map_smul, Algebra.smul_def, mul_comm]
+      rw [Submodule.mem_comap, hbξ]
+      exact tangentScalarExtensionEquiv_tmul_mem_tangentTensor (Submodule.mem_comap.1 (hf hb)) hξ
+  exact h hd
 
 /-- The submodule `V ⊗ ⨆ U i` is the supremum of the submodules `V ⊗ U i`. -/
 theorem tangentTensor_iSup {ι : Sort*} (V : Submodule k B)

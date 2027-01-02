@@ -105,9 +105,9 @@ of `hasNullspaceProperty_iff` in `CKSD/Nonparametric/SparseRecovery/Basic.lean`.
 `EuclideanSpace.restrictedL1Norm_compl_sub_le` is adapted from `restrictedL1_compl_sub_le` in
 `NASC/SparseRecovery/NullSpaceProperty.lean` of the lean-NASC project
 (<https://github.com/bjbraams/lean-NASC>).
-`EuclideanSpace.norm_toLp_indicator_le_div_sqrt_add` is adapted from
-`sqrt_sum_sq_le_sum_div_sqrt_add` in `CKSD/Nonparametric/SparseRecovery/Nullspace.lean`, with
-weaker hypotheses. The other proofs are new.
+`EuclideanSpace.norm_toLp_indicator_le_div_sqrt_add` is the vector form of
+`Finset.sqrt_sum_sq_le_sum_div_sqrt_add`, which is adapted from `sqrt_sum_sq_le_sum_div_sqrt_add` in
+`CKSD/Nonparametric/SparseRecovery/Nullspace.lean`. The other proofs are new.
 -/
 
 public section
@@ -205,6 +205,16 @@ theorem convexOn_restrictedL1Norm (S : Finset ι) :
     _ = a • x.restrictedL1Norm S + b • y.restrictedL1Norm S := by
       rw [restrictedL1Norm_smul, restrictedL1Norm_smul, abs_of_nonneg ha, abs_of_nonneg hb,
         smul_eq_mul, smul_eq_mul]
+
+/-- The nonnegative multiple of a restricted ℓ¹ norm is a closed proper convex
+extended-real function. -/
+theorem _root_.Finset.closedProperConvex_mul_restrictedL1Norm (S : Finset ι) {lam : ℝ}
+    (hlam : 0 ≤ lam) :
+    TauCeti.ClosedProperConvex
+      (fun x : EuclideanSpace ℝ ι ↦ ((lam * x.restrictedL1Norm S : ℝ) : EReal)) := by
+  have hc := (EuclideanSpace.convexOn_restrictedL1Norm S).smul hlam
+  have hcont := (EuclideanSpace.continuous_restrictedL1Norm S).const_mul lam
+  simpa only [Pi.smul_apply, smul_eq_mul] using hc.closedProperConvex_coe hcont.lowerSemicontinuous
 
 /-- If every coordinate of `|x|` in `S` dominates every coordinate outside `S`, then the
 restricted norm of `x` on any set `T` with at most as many elements as `S` is at most its
@@ -355,52 +365,10 @@ theorem norm_toLp_indicator_le_div_sqrt_add (x : EuclideanSpace ℝ ι) {B : Fin
     (hfull : #B < s → m ≤ 0) :
     ‖WithLp.toLp 2 ((B : Set ι).indicator (WithLp.ofLp x))‖ ≤
       x.restrictedL1Norm B / √(s : ℝ) + √(s : ℝ) / 4 * (M - m) := by
-  set q := √(s : ℝ)
-  have hq : 0 < q := Real.sqrt_pos.2 (Nat.cast_pos.2 hs)
-  have hq2 : q ^ 2 = s := Real.sq_sqrt (Nat.cast_nonneg _)
-  rcases B.eq_empty_or_nonempty with rfl | ⟨j₀, hj₀⟩
-  · simp only [coe_empty, Set.indicator_empty, restrictedL1Norm_empty, zero_div, zero_add]
-    simp only [← Pi.zero_def, WithLp.toLp_zero, norm_zero]
-    nlinarith
-  -- Work with `m' = max m 0`, which is still a lower bound of `|x|` on `B`.
-  set m' := max m 0
-  have hM : m' ≤ M := max_le hmM ((abs_nonneg _).trans (hx j₀ hj₀).2)
-  set T := x.restrictedL1Norm B with hT_def
-  have hT : 0 ≤ T := x.restrictedL1Norm_nonneg B
-  -- `∑_B (M - |xⱼ|) (|xⱼ| - m') ≥ 0` and `#B M m' ≥ s M m'` give `∑_B xⱼ² ≤ (M + m') T - s M m'`.
-  have h1 : ∑ j ∈ B, x j ^ 2 ≤ (M + m') * T - #B * (M * m') := by
-    have h := sum_nonneg fun j hj ↦ mul_nonneg (sub_nonneg.2 (hx j hj).2)
-      (sub_nonneg.2 (max_le (hx j hj).1 (abs_nonneg (x j))))
-    have e : ∑ j ∈ B, (M - |x j|) * (|x j| - m') =
-        (M + m') * T - ∑ j ∈ B, x j ^ 2 - #B * (M * m') := by
-      rw [hT_def, restrictedL1Norm_def]
-      calc
-        _ = ∑ j ∈ B, ((M + m') * |x j| - x j ^ 2 - M * m') := by
-          refine sum_congr rfl fun j _ ↦ ?_
-          rw [← sq_abs (x j)]
-          ring
-        _ = _ := by
-          simp only [sum_sub_distrib, ← mul_sum, sum_const, nsmul_eq_mul]
-          ring
-    linarith
-  have h2 : (s : ℝ) * (M * m') ≤ #B * (M * m') := by
-    rcases lt_or_ge #B s with h | h
-    · rw [show m' = 0 from max_eq_right (hfull h)]; simp
-    · have : 0 ≤ M * m' := mul_nonneg (le_max_right _ _ |>.trans hM) (le_max_right _ _)
-      gcongr
-  have hsq : ‖WithLp.toLp 2 ((B : Set ι).indicator (WithLp.ofLp x))‖ ^ 2 ≤
-      (T / q + q / 4 * (M - m')) ^ 2 := by
-    rw [norm_sq_toLp_indicator]
-    have e : (T / q + q / 4 * (M - m')) ^ 2 - ((M + m') * T - s * (M * m')) =
-        (T / q - q * m' - q * (M - m') / 4) ^ 2 +
-          s * m' * (M - m') / 2 := by
-      rw [← hq2]; field_simp; ring
-    nlinarith [sq_nonneg (T / q - q * m' - q * (M - m') / 4),
-      mul_nonneg (mul_nonneg (Nat.cast_nonneg s : (0 : ℝ) ≤ s) (le_max_right m 0))
-        (sub_nonneg.2 hM)]
-  refine ((pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 hsq).trans ?_
-  gcongr
-  exact le_max_left _ _
+  have h := B.sqrt_sum_sq_le_sum_div_sqrt_add (fun j ↦ |x j|) hs hmM (fun j _ ↦ abs_nonneg _) hx
+    hfull
+  simp only [sq_abs, ← norm_sq_toLp_indicator, Real.sqrt_sq (norm_nonneg _)] at h
+  rwa [restrictedL1Norm_def]
 
 /-- On all coordinates, the restricted norm is the norm of `x` in `PiLp 1`. -/
 theorem restrictedL1Norm_univ_eq_norm (x : EuclideanSpace ℝ ι) :

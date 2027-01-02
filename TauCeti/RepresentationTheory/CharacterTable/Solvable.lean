@@ -58,7 +58,8 @@ centre, which simplicity then makes all of `G`, and a larger one contradicts the
 * `TauCeti.isSolvable_of_card_eq_prime_pow_mul_prime_pow`: **Burnside's `pᵃqᵇ` theorem**, that a
   finite group of order `pᵃqᵇ` is solvable, with
   `TauCeti.isSolvable_of_card_dvd_prime_pow_mul_prime_pow` the divisibility form that the induction
-  runs in.
+  runs in, and `TauCeti.isSolvable_of_card_primeFactors_le_two` the form with at most two prime
+  factors.
 
 ## References
 
@@ -227,6 +228,27 @@ solvable. -/
 theorem isSolvable_of_card_eq_prime_pow_mul_prime_pow {G : Type u} [Group G] {p q : ℕ}
     (hp : p.Prime) (hq : q.Prime) {a b : ℕ} (h : Nat.card G = p ^ a * q ^ b) : Group.IsSolvable G :=
   isSolvable_of_card_dvd_prime_pow_mul_prime_pow hp hq (by rw [h])
+
+/-- **Burnside's `pᵃqᵇ` theorem**, stated through prime factors: a finite group whose order has at
+most two distinct prime factors is solvable. -/
+theorem isSolvable_of_card_primeFactors_le_two {G : Type u} [Group G] [Finite G]
+    (h : (Nat.card G).primeFactors.card ≤ 2) : Group.IsSolvable G := by
+  -- The order is the product of its prime powers, of which there are at most two.
+  have key := Nat.prod_primeFactors_pow_factorization (Nat.card_pos (α := G)).ne'
+  have hprime : ∀ r ∈ (Nat.card G).primeFactors, r.Prime := fun _ ↦ Nat.prime_of_mem_primeFactors
+  rcases (by omega : (Nat.card G).primeFactors.card = 0 ∨
+    (Nat.card G).primeFactors.card = 1 ∨ (Nat.card G).primeFactors.card = 2) with hc | hc | hc
+  · rw [Finset.card_eq_zero.mp hc, Finset.prod_empty] at key
+    exact isSolvable_of_card_eq_prime_pow_mul_prime_pow Nat.prime_two Nat.prime_two
+      (a := 0) (b := 0) (by simpa using key)
+  · obtain ⟨p, hp⟩ := Finset.card_eq_one.mp hc
+    rw [hp, Finset.prod_singleton] at key
+    exact isSolvable_of_card_eq_prime_pow_mul_prime_pow (hprime p (by simp [hp])) Nat.prime_two
+      (a := (Nat.card G).factorization p) (b := 0) (by rwa [pow_zero, mul_one])
+  · obtain ⟨p, q, hne, hpq⟩ := Finset.card_eq_two.mp hc
+    rw [hpq, Finset.prod_pair hne] at key
+    exact isSolvable_of_card_eq_prime_pow_mul_prime_pow (hprime p (by simp [hpq]))
+      (hprime q (by simp [hpq])) key
 
 end Burnside
 

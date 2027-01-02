@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Computability.Hierarchy.Uniform
 public import TauCeti.Computability.RecursiveIn
 public import TauCeti.Computability.TuringDegree
 
@@ -16,6 +17,9 @@ At level zero, a total Boolean procedure relative to `Z` decides the predicate. 
 adds an existential number quantifier in front of the complement of a predicate at the preceding
 level. `IsPi` is the complementary class, and `IsDelta` is the intersection of the two classes.
 These definitions do not use the Turing jump.
+
+The definitions instantiate the indexed-oracle hierarchy `TauCeti.ArithmeticalHierarchy.Uniform`
+at the singleton oracle family `fun _ : Unit => Z.oracle`.
 
 Parameters may range over any primitive-codable type. Adding a number variable replaces the
 parameter type `α` by `α × ℕ`; successive quantifiers therefore extend it to `(α × ℕ) × ℕ`,
@@ -36,111 +40,146 @@ empty oracle) without mentioning the Turing jump.
 
 public section
 
+open TauCeti.Oracle.Single
+
 namespace TauCeti.ArithmeticalHierarchy
 
 /-- Membership in Σ⁰ₙ relative to `Z`, defined by number quantifiers over total
 oracle-computable Boolean matrices. -/
-def IsSigma (Z : Set ℕ) : (n : ℕ) → {α : Type u} → [Primcodable α] → (α → Prop) → Prop
-  | 0, α, _, p => ∃ b : α → Bool, ComputableIn {Z.oracle} b ∧ ∀ x, b x = true ↔ p x
-  | n + 1, α, _, p => ∃ q : α × ℕ → Prop,
-      IsSigma Z n (fun a => ¬q a) ∧ ∀ x, p x ↔ ∃ y, q (x, y)
+def IsSigma (Z : Set ℕ) (n : ℕ) {α : Type u} [Primcodable α] (p : α → Prop) : Prop :=
+  Uniform.IsSigma (fun _ : Unit => Z.oracle) n (fun q : α × Unit => p q.1)
 
 /-- Membership in Π⁰ₙ relative to `Z`: the complement is in Σ⁰ₙ. -/
 def IsPi (Z : Set ℕ) (n : ℕ) {α : Type*} [Primcodable α] (p : α → Prop) : Prop :=
-  IsSigma Z n (fun x => ¬p x)
+  Uniform.IsPi (fun _ : Unit => Z.oracle) n (fun q : α × Unit => p q.1)
 
 /-- Membership in Δ⁰ₙ relative to `Z`: both Σ⁰ₙ and Π⁰ₙ membership. -/
 def IsDelta (Z : Set ℕ) (n : ℕ) {α : Type*} [Primcodable α] (p : α → Prop) : Prop :=
-  IsSigma Z n p ∧ IsPi Z n p
+  Uniform.IsDelta (fun _ : Unit => Z.oracle) n (fun q : α × Unit => p q.1)
+
+/-- Characterization of `IsSigma` as a singleton-family `Uniform.IsSigma`. -/
+theorem isSigma_iff_uniform {Z : Set ℕ} {n : ℕ} {α : Type u} [Primcodable α] {p : α → Prop} :
+    IsSigma Z n p ↔ Uniform.IsSigma (fun _ : Unit => Z.oracle) n (fun q : α × Unit => p q.1) :=
+  Iff.rfl
+
+/-- Characterization of `IsPi` as a singleton-family `Uniform.IsPi`. -/
+theorem isPi_iff_uniform {Z : Set ℕ} {n : ℕ} {α : Type*} [Primcodable α] {p : α → Prop} :
+    IsPi Z n p ↔ Uniform.IsPi (fun _ : Unit => Z.oracle) n (fun q : α × Unit => p q.1) :=
+  Iff.rfl
+
+/-- Characterization of `IsDelta` as a singleton-family `Uniform.IsDelta`. -/
+theorem isDelta_iff_uniform {Z : Set ℕ} {n : ℕ} {α : Type*} [Primcodable α] {p : α → Prop} :
+    IsDelta Z n p ↔ Uniform.IsDelta (fun _ : Unit => Z.oracle) n (fun q : α × Unit => p q.1) :=
+  Iff.rfl
 
 variable {Z : Set ℕ} {n : ℕ} {α β : Type*} [Primcodable α] [Primcodable β]
   {p q : α → Prop}
 
 /-- Δ⁰ₙ membership means simultaneous Σ⁰ₙ and Π⁰ₙ membership. -/
-theorem isDelta_iff : IsDelta Z n p ↔ IsSigma Z n p ∧ IsPi Z n p := Iff.rfl
+theorem isDelta_iff : IsDelta Z n p ↔ IsSigma Z n p ∧ IsPi Z n p := Uniform.isDelta_iff
 
 /-- The quantifier-free class consists exactly of predicates with a total Boolean decision
 procedure relative to the oracle. -/
 theorem isSigma_zero_iff : IsSigma Z 0 p ↔
-    ∃ b : α → Bool, ComputableIn {Z.oracle} b ∧ ∀ x, b x = true ↔ p x := Iff.rfl
+    ∃ b : α → Bool, ComputableIn {Z.oracle} b ∧ ∀ x, b x = true ↔ p x := by
+  rw [IsSigma, Uniform.isSigma_zero_iff]
+  constructor
+  · rintro ⟨b, hb, heq⟩
+    refine ⟨fun x => b (x, ()), ?_, fun x => heq (x, ())⟩
+    exact uniformComputable_unit_iff_computableIn.1
+      (hb.of_eq fun q => by cases q.2; rfl)
+  · rintro ⟨b, hb, heq⟩
+    exact ⟨fun q => b q.1, uniformComputable_unit_iff_computableIn.2 hb, fun q => heq q.1⟩
 
 /-- Pointclass membership depends only on the extension of the predicate. -/
-theorem IsSigma.of_eq (h : IsSigma Z n p) (hpq : ∀ x, p x ↔ q x) : IsSigma Z n q := by
-  have : p = q := funext fun x => propext (hpq x)
-  exact this ▸ h
+theorem IsSigma.of_eq (h : IsSigma Z n p) (hpq : ∀ x, p x ↔ q x) : IsSigma Z n q :=
+  Uniform.IsSigma.of_eq h fun r => hpq r.1
 
 /-- Π⁰ₙ membership depends only on the extension of the predicate. -/
 theorem IsPi.of_eq (h : IsPi Z n p) (hpq : ∀ x, p x ↔ q x) : IsPi Z n q :=
-  IsSigma.of_eq h fun x => (hpq x).not
+  Uniform.IsPi.of_eq h fun r => hpq r.1
 
 /-- Δ⁰ₙ membership depends only on the extension of the predicate. -/
 theorem IsDelta.of_eq (h : IsDelta Z n p) (hpq : ∀ x, p x ↔ q x) : IsDelta Z n q :=
-  ⟨h.1.of_eq hpq, h.2.of_eq hpq⟩
+  Uniform.IsDelta.of_eq h fun r => hpq r.1
 
 /-- Complementation exchanges Π⁰ₙ and Σ⁰ₙ. -/
 @[simp]
-theorem isPi_not_iff : IsPi Z n (fun x => ¬p x) ↔ IsSigma Z n p := by
-  simp [IsPi]
+theorem isPi_not_iff : IsPi Z n (fun x => ¬p x) ↔ IsSigma Z n p :=
+  Uniform.isPi_not_iff
 
 /-- Complementation exchanges Σ⁰ₙ and Π⁰ₙ. -/
 @[simp]
-theorem isSigma_not_iff : IsSigma Z n (fun x => ¬p x) ↔ IsPi Z n p := Iff.rfl
+theorem isSigma_not_iff : IsSigma Z n (fun x => ¬p x) ↔ IsPi Z n p :=
+  Uniform.isSigma_not_iff
 
 /-- Complementation preserves Δ⁰ₙ. -/
 @[simp]
-theorem isDelta_not_iff : IsDelta Z n (fun x => ¬p x) ↔ IsDelta Z n p := by
-  simp [IsDelta, and_comm]
+theorem isDelta_not_iff : IsDelta Z n (fun x => ¬p x) ↔ IsDelta Z n p :=
+  Uniform.isDelta_not_iff
 
 /-- A Σ⁰ₙ₊₁ predicate is an existential number projection of a Π⁰ₙ predicate. -/
 theorem isSigma_succ_iff : IsSigma Z (n + 1) p ↔
-    ∃ q : α × ℕ → Prop, IsPi Z n q ∧ ∀ x, p x ↔ ∃ y, q (x, y) := Iff.rfl
+    ∃ q : α × ℕ → Prop, IsPi Z n q ∧ ∀ x, p x ↔ ∃ y, q (x, y) := by
+  rw [IsSigma, Uniform.isSigma_succ_iff]
+  constructor
+  · rintro ⟨R, hR, heq⟩
+    exact ⟨fun a => R (a, ()),
+      Uniform.IsPi.of_eq hR fun r => by cases r.2; rfl,
+      fun x => heq (x, ())⟩
+  · rintro ⟨q, hq, heq⟩
+    exact ⟨fun r => q r.1, hq, fun r => heq r.1⟩
 
 /-- A Π⁰ₙ₊₁ predicate is a universal number projection of a Σ⁰ₙ predicate. -/
 theorem isPi_succ_iff : IsPi Z (n + 1) p ↔
     ∃ q : α × ℕ → Prop, IsSigma Z n q ∧ ∀ x, p x ↔ ∀ y, q (x, y) := by
-  classical
+  rw [IsPi, Uniform.isPi_succ_iff]
   constructor
+  · rintro ⟨R, hR, heq⟩
+    exact ⟨fun a => R (a, ()), Uniform.IsSigma.of_eq hR fun r => by cases r.2; rfl,
+      fun x => heq (x, ())⟩
   · rintro ⟨q, hq, heq⟩
-    exact ⟨fun a => ¬q a, hq, fun x => by simpa using (heq x).not⟩
-  · rintro ⟨q, hq, heq⟩
-    exact ⟨fun a => ¬q a, hq.of_eq (by simp), fun x => by simp [heq x]⟩
+    exact ⟨fun r => q r.1, hq, fun r => heq r.1⟩
 
 /-- At level zero complementation preserves computability. -/
 @[simp]
-theorem isPi_zero_iff : IsPi Z 0 p ↔ IsSigma Z 0 p := by
-  classical
-  have hnot {q : α → Prop} (h : IsSigma Z 0 q) : IsSigma Z 0 (fun x => ¬q x) := by
-    obtain ⟨b, hb, heq⟩ := h
-    refine ⟨fun x => !b x, Primrec.not.computableIn.comp hb, fun x => ?_⟩
-    simp [← heq x]
-  exact ⟨fun h => (hnot h).of_eq (by simp), hnot⟩
+theorem isPi_zero_iff : IsPi Z 0 p ↔ IsSigma Z 0 p :=
+  Uniform.isPi_zero_iff
 
 /-- The zero-level intersection is just the computable class. -/
 @[simp]
-theorem isDelta_zero_iff : IsDelta Z 0 p ↔ IsSigma Z 0 p := by
-  simp [IsDelta]
+theorem isDelta_zero_iff : IsDelta Z 0 p ↔ IsSigma Z 0 p :=
+  Uniform.isDelta_zero_iff
+
+/-- Every constant predicate belongs to Σ⁰ₙ at every level. -/
+@[simp]
+theorem isSigma_const (r : Prop) : IsSigma Z n (fun _ : α => r) :=
+  Uniform.isSigma_const r
+
+/-- Every constant predicate belongs to Π⁰ₙ at every level. -/
+@[simp]
+theorem isPi_const (r : Prop) : IsPi Z n (fun _ : α => r) :=
+  Uniform.isPi_const r
+
+/-- Every constant predicate belongs to Δ⁰ₙ at every level. -/
+@[simp]
+theorem isDelta_const (r : Prop) : IsDelta Z n (fun _ : α => r) :=
+  Uniform.isDelta_const r
 
 /-- Σ⁰ₙ is closed under oracle-computable changes of the free parameters. -/
 theorem IsSigma.preimage (h : IsSigma Z n p) {f : β → α}
-    (hf : ComputableIn {Z.oracle} f) : IsSigma Z n (fun x => p (f x)) := by
-  induction n generalizing α β with
-  | zero =>
-    obtain ⟨b, hb, heq⟩ := h
-    exact ⟨fun x => b (f x), hb.comp hf, fun x => heq (f x)⟩
-  | succ n ih =>
-    obtain ⟨q, hq, heq⟩ := h
-    refine ⟨fun a => q (f a.1, a.2), ih hq
-      ((hf.comp ComputableIn.fst).pair ComputableIn.snd), fun x => heq (f x)⟩
+    (hf : ComputableIn {Z.oracle} f) : IsSigma Z n (fun x => p (f x)) :=
+  Uniform.IsSigma.preimage_fst_uniform h (uniformComputable_unit_iff_computableIn.2 hf)
 
 /-- Π⁰ₙ is closed under oracle-computable changes of the free parameters. -/
 theorem IsPi.preimage (h : IsPi Z n p) {f : β → α}
     (hf : ComputableIn {Z.oracle} f) : IsPi Z n (fun x => p (f x)) :=
-  IsSigma.preimage h hf
+  Uniform.IsPi.preimage_fst_uniform h (uniformComputable_unit_iff_computableIn.2 hf)
 
 /-- Δ⁰ₙ is closed under oracle-computable changes of the free parameters. -/
 theorem IsDelta.preimage (h : IsDelta Z n p) {f : β → α}
     (hf : ComputableIn {Z.oracle} f) : IsDelta Z n (fun x => p (f x)) :=
-  ⟨h.1.preimage hf, h.2.preimage hf⟩
+  Uniform.IsDelta.preimage_fst_uniform h (uniformComputable_unit_iff_computableIn.2 hf)
 
 /-- Σ⁰ₙ is closed downward under computable many-one reducibility. -/
 theorem IsSigma.of_manyOneReducible {q : β → Prop} (hq : IsSigma Z n q)
@@ -157,7 +196,8 @@ theorem IsPi.of_manyOneReducible {q : β → Prop} (hq : IsPi Z n q)
 /-- Δ⁰ₙ is closed downward under computable many-one reducibility. -/
 theorem IsDelta.of_manyOneReducible {q : β → Prop} (hq : IsDelta Z n q)
     (hpq : ManyOneReducible p q) : IsDelta Z n p :=
-  ⟨hq.1.of_manyOneReducible hpq, hq.2.of_manyOneReducible hpq⟩
+  isDelta_iff.2 ⟨(isDelta_iff.1 hq).1.of_manyOneReducible hpq,
+    (isDelta_iff.1 hq).2.of_manyOneReducible hpq⟩
 
 /-- Σ⁰ₙ is closed downward under computable one-one reducibility. -/
 theorem IsSigma.of_oneOneReducible {q : β → Prop} (hq : IsSigma Z n q)
@@ -284,54 +324,43 @@ oracle-computable Boolean matrix. -/
 theorem isSigma_one_iff : IsSigma Z 1 p ↔
     ∃ b : α × ℕ → Bool, ComputableIn {Z.oracle} b ∧
       ∀ x, p x ↔ ∃ y, b (x, y) = true := by
-  rw [isSigma_succ_iff]
+  rw [IsSigma, Uniform.isSigma_one_iff]
   constructor
-  · rintro ⟨q, hq, heq⟩
-    obtain ⟨b, hb, hdec⟩ := isPi_zero_iff.1 hq
-    exact ⟨b, hb, fun x => (heq x).trans (exists_congr fun y => (hdec (x, y)).symm)⟩
   · rintro ⟨b, hb, heq⟩
-    exact ⟨fun a => b a = true, isPi_zero_iff.2 ⟨b, hb, fun _ => Iff.rfl⟩, heq⟩
+    exact ⟨fun q => b (q, ()), hb.section (), fun x => heq (x, ())⟩
+  · rintro ⟨b, hb, heq⟩
+    exact ⟨fun q => b q.1, uniformComputable_unit_iff_computableIn.2 hb, fun q => heq q.1⟩
 
 /-- Quantifier-free predicates are Σ⁰₁, by adding an unused number variable. -/
-theorem IsSigma.one_of_zero (h : IsSigma Z 0 p) : IsSigma Z 1 p := by
-  obtain ⟨b, hb, heq⟩ := h
-  exact isSigma_one_iff.2 ⟨fun a => b a.1, hb.comp ComputableIn.fst, fun x => by
-    simpa using (heq x).symm⟩
+theorem IsSigma.one_of_zero (h : IsSigma Z 0 p) : IsSigma Z 1 p :=
+  Uniform.IsSigma.one_of_zero h
 
 /-- **Relativized Post complementation.** A predicate is `Δ⁰₁` relative to `Z` if and only if it
 is `Σ⁰₀` relative to `Z`. -/
-theorem isDelta_one_iff_isSigma_zero : IsDelta Z 1 p ↔ IsSigma Z 0 p := by
-  refine ⟨fun h => ?_, fun h => ⟨h.one_of_zero, (isPi_zero_iff.2 h).one_of_zero⟩⟩
-  obtain ⟨hp, hnp⟩ := isDelta_iff.1 h
-  obtain ⟨b₁, hb₁, heq₁⟩ := isSigma_one_iff.1 hp
-  obtain ⟨b₂, hb₂, heq₂⟩ := isSigma_one_iff.1 (isSigma_not_iff.2 hnp)
-  let c : α → ℕ → Bool := fun x y => b₁ (x, y) || b₂ (x, y)
-  have hc : ComputableIn₂ {Z.oracle} c := Primrec.or.computableIn.comp (hb₁.pair hb₂)
-  have hex : ∀ x, ∃ y, c x y = true := fun x => by
-    by_cases hx : p x
-    · obtain ⟨y, hy⟩ := (heq₁ x).1 hx
-      exact ⟨y, by simp [c, hy]⟩
-    · obtain ⟨y, hy⟩ := (heq₂ x).1 hx
-      exact ⟨y, by simp [c, hy]⟩
-  have hfind : ComputableIn {Z.oracle} (fun x => Nat.find (hex x)) :=
-    ComputableIn.find (by simpa using hc) hex
-  refine isSigma_zero_iff.2 ⟨fun x => b₁ (x, Nat.find (hex x)),
-    hb₁.comp (ComputableIn.id.pair hfind), fun x => ?_⟩
-  constructor
-  · intro hb
-    exact (heq₁ x).2 ⟨Nat.find (hex x), hb⟩
-  · intro hx
-    have hspec : b₁ (x, Nat.find (hex x)) = true ∨ b₂ (x, Nat.find (hex x)) = true := by
-      simpa [c] using Nat.find_spec (hex x)
-    rcases hspec with h₁ | h₂
-    · exact h₁
-    · exact False.elim (((heq₂ x).2 ⟨Nat.find (hex x), h₂⟩) hx)
+theorem isDelta_one_iff_isSigma_zero : IsDelta Z 1 p ↔ IsSigma Z 0 p :=
+  Uniform.isDelta_one_iff_isSigma_zero
 
 /-- Membership in a set of natural numbers is `Δ⁰₁(Z)` exactly when the set is Turing reducible
 to `Z`. -/
 theorem isDelta_one_mem_iff_turingReducible {C : Set ℕ} :
     IsDelta Z 1 (· ∈ C) ↔ TuringReducible C.oracle Z.oracle :=
   isDelta_one_iff_isSigma_zero.trans isSigma_zero_mem_iff_turingReducible
+
+/-- A `Σ⁰₁(X)` forcing predicate separating `C.indicator 1 k` from `1 - C.indicator 1 k`
+computes `C` from `X`. -/
+theorem turingReducible_of_isSigma_one_indicator {X C : Set ℕ} {R : ℕ → ℕ → Prop}
+    (h1 : IsSigma X 1 fun k => R k 1) (h0 : IsSigma X 1 fun k => R k 0)
+    (htrue : ∀ k, R k (C.indicator 1 k)) (hfalse : ∀ k, ¬ R k (1 - C.indicator 1 k)) :
+    TuringReducible C.oracle X.oracle := by
+  have hS : IsSigma X 1 (· ∈ C) := h1.of_eq fun k => by
+    by_cases hk : k ∈ C
+    · simp only [hk, iff_true]; simpa [hk] using htrue k
+    · simp only [hk, iff_false]; simpa [hk] using hfalse k
+  have hP : IsPi X 1 (· ∈ C) := isSigma_not_iff.1 <| h0.of_eq fun k => by
+    by_cases hk : k ∈ C
+    · simp only [hk, not_true_eq_false, iff_false]; simpa [hk] using hfalse k
+    · simp only [hk, not_false_eq_true, iff_true]; simpa [hk] using htrue k
+  exact isDelta_one_mem_iff_turingReducible.1 (isDelta_iff.2 ⟨hS, hP⟩)
 
 /-- At the empty oracle, `Δ⁰₁` agrees with Mathlib's `ComputablePred`. -/
 theorem isDelta_one_empty_iff_computablePred : IsDelta ∅ 1 p ↔ ComputablePred p :=

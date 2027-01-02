@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.ModuleCat.Perfect.Basic
 public import TauCeti.RingTheory.KoszulComplex.MappingCone
 public import Mathlib.Algebra.Homology.DerivedCategory.ExactFunctor
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
+import TauCeti.RingTheory.KoszulComplex.Regrade
 import TauCeti.Algebra.Homology.Embedding.Extend
 import TauCeti.Algebra.Homology.Embedding.Cofiber
 import TauCeti.Algebra.Homology.ModuleCat.Extend
@@ -67,16 +68,9 @@ omit [HasDerivedCategory (ModuleCat A)] in
 /-- The Koszul complex of a family of length `r` has no terms below degree `-r`. -/
 theorem isStrictlyGE (f : Fin r → A) :
     CochainComplex.IsStrictlyGE P(f) (-(r : ℤ)) := by
-  rw [CochainComplex.isStrictlyGE_iff]
-  intro i hi
-  let K := koszulComplex (Fintype.linearCombination A f)
-  by_cases h : ∃ n, (e).f n = i
-  · obtain ⟨n, hn⟩ := h
-    have hz : IsZero (K.X n) := koszulComplex.isZero_X_of_lt _ (by
-      simp only [embeddingDownNat_f] at hn
-      omega)
-    exact hz.of_iso (K.extendXIso e hn)
-  · exact K.isZero_extend_X e i (by simpa using h)
+  simpa [koszulComplex.cochain_def] using
+    koszulComplex.isStrictlyGE_cochain_of_span_eq_top (Fintype.linearCombination A f)
+      (Pi.basisFun A (Fin r)) (Pi.basisFun A (Fin r)).span_eq
 
 /-- The Koszul object of a finite family is perfect. -/
 theorem isPerfect (f : Fin r → A) : DerivedDeRham.IsPerfect A (koszulDerived f) := by

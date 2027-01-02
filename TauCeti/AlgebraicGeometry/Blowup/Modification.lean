@@ -9,11 +9,14 @@ public import TauCeti.AlgebraicGeometry.Blowup.ExceptionalDivisor
 public import TauCeti.AlgebraicGeometry.Blowup.Restriction
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
+public import TauCeti.AlgebraicGeometry.Morphisms.Small
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Integral
 import TauCeti.RingTheory.Polynomial.Nilpotent
+import TauCeti.Topology.Sober
 
 /-!
 # Blowups are modifications
@@ -32,6 +35,11 @@ of finite type on affines, so that the blowup is proper, the blowup is a modific
 On an irreducible scheme the interior condition says only that `V(I)` is not everything
 (`IdealSheafData.isModification_blowupToBase_of_irreducibleSpace`).
 
+If `X` is locally Noetherian and `V(I)` has codimension at least two at one of its points, the
+blowup is divisorial: a component of the exceptional divisor through a point over the given one has
+codimension one, and its generic point lies over a point of codimension at least two
+(`IdealSheafData.isDivisorial_blowupToBase`).
+
 ## Main results
 
 * `AlgebraicGeometry.Scheme.IdealSheafData.witness_blowupToBase`: the complement of `V(I)` is a
@@ -40,6 +48,12 @@ On an irreducible scheme the interior condition says only that `V(I)` is not eve
   sheaf of finite type whose support has empty interior is a modification.
 * `AlgebraicGeometry.Scheme.IdealSheafData.centre_blowupToBase_subset`: its centre lies in the
   support of `I`.
+* `AlgebraicGeometry.Scheme.IdealSheafData.isDivisorial_blowupToBase`: the blowup of a locally
+  Noetherian scheme along a closed subscheme which has codimension at least two at one of its points
+  is divisorial.
+* `AlgebraicGeometry.Scheme.IdealSheafData.isDivisorial_blowupToBase_ker_fromSpecResidueField`: in
+  particular, so is the blowup along the reduced closure of a point of codimension at least two, for
+  example at a closed point of a surface.
 * `AlgebraicGeometry.Scheme.IdealSheafData.isIntegral_blowup`: the blowup of an integral scheme
   along an ideal sheaf whose support is not everything is integral.
 * `AlgebraicGeometry.Scheme.isIntegral_blowup_ker_fromSpecResidueField`: in particular, so is the
@@ -102,6 +116,45 @@ theorem isModification_blowupToBase_of_irreducibleSpace [IrreducibleSpace X]
   refine Set.not_nonempty_iff_eq_empty.1 fun ⟨x, hx⟩ ↦ hI (SetLike.coe_injective ?_)
   simpa using I.support.isClosed.dense_iff.1
     ((isOpen_interior.dense ⟨x, hx⟩).mono interior_subset)
+
+/-- **Blowups in codimension at least two are divisorial.** Let `I` be an ideal sheaf on a locally
+Noetherian scheme whose support has codimension at least two at one of its points `x`: every point
+of the support that specializes to `x` has codimension at least two. Then the exceptional locus of
+the blowup contains a point of codimension one, the generic point of a component of the exceptional
+divisor. In particular the blowup is not small. This applies to every nonempty support consisting of
+points of codimension at least two. -/
+theorem isDivisorial_blowupToBase [IsLocallyNoetherian X] {x : X} (hx : x ∈ I.support)
+    (hI : ∀ y ∈ I.support, y ⤳ x → 2 ≤ Order.coheight y) : IsDivisorial I.blowupToBase := by
+  have : IsLocallyNoetherian I.blowup := LocallyOfFiniteType.isLocallyNoetherian I.blowupToBase
+  -- A generic point `ξ` of `X` specializing to `x` is not in the support, so it lies in the range
+  -- of the blowup morphism. The range is closed, so it contains `x`.
+  obtain ⟨ξ, -, hξx, hξ⟩ := isClosed_univ.exists_maximal_specializes (Set.mem_univ x)
+  have hξI : ξ ∉ I.support := fun h ↦ by
+    have hξ0 : Order.coheight ξ = 0 := Order.coheight_eq_zero.mpr fun y hy ↦
+      (hξ y trivial (Scheme.le_iff_specializes.mp hy)).le
+    simpa [hξ0] using hI ξ h hξx
+  obtain ⟨y, rfl⟩ : x ∈ Set.range I.blowupToBase :=
+    hξx.mem_closed I.blowupToBase.isClosedMap.isClosed_range
+      (I.blowupToBase.existsUnique_apply_eq_of_isIso_morphismRestrict I.support.compl hξI).exists
+  -- Take the generic point `w` of a component of the exceptional divisor through `y`.
+  obtain ⟨w, hwy, hw⟩ :=
+    I.isEffectiveCartier_comap_blowupToBase.exists_codimensionOnePoint_specializes_of_comap hx
+  refine ⟨w, ?_, w.property⟩
+  by_contra h
+  simpa [I.blowupToBase.coheight_apply_eq_one_of_notMem_exceptionalLocus h] using
+    hI _ hw (hwy.map I.blowupToBase.continuous)
+
+/-- **Point blowups are divisorial.** The blowup of a locally Noetherian scheme along the reduced
+closure of a point `p` of codimension at least two is divisorial. In particular it is not small,
+although `p` has codimension at least two in `X`. For a closed point `p` this is the blowup at
+`p`. -/
+theorem isDivisorial_blowupToBase_ker_fromSpecResidueField [IsLocallyNoetherian X] {p : X}
+    (hp : 2 ≤ Order.coheight p) : IsDivisorial (X.fromSpecResidueField p).ker.blowupToBase := by
+  have hmem (x : X) : x ∈ (X.fromSpecResidueField p).ker.support ↔ p ⤳ x := by
+    rw [Scheme.ker_fromSpecResidueField_eq_vanishingIdeal, ← SetLike.mem_coe,
+      coe_support_vanishingIdeal, Closeds.coe_mk, specializes_iff_mem_closure]
+  refine isDivisorial_blowupToBase ((hmem p).mpr specializes_rfl) fun x hx _ ↦ ?_
+  exact hp.trans (Order.coheight_anti (Scheme.le_iff_specializes.mpr ((hmem x).mp hx)))
 
 /-- **Blowups of integral schemes are integral.** The blowup of an integral scheme along an ideal
 sheaf whose support is not everything is integral. -/

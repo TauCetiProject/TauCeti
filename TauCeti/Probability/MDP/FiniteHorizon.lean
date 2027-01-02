@@ -46,6 +46,7 @@ residual integrates to zero and the `N`-step return is `v 0 s`.
   return.
 * `MDP.finiteReturn_ofMarkov_eq_of_bellmanEval_eq`: finite-horizon policy evaluation for a
   randomized Markov policy.
+* `MDP.finiteReturn_two_ofMarkov`: the two-period return of a randomized Markov policy.
 * `MDP.finiteReturn_ofStationary_eq_iterate_bellmanEval`: the `N`-step return of a stationary
   policy `π` is `(T^π)^N g`, where `T^π = M.bellmanEval γ π`.
 
@@ -187,6 +188,17 @@ theorem finiteReturn_ofMarkov_eq_of_bellmanEval_eq (γ : ℝ≥0) {N : ℕ} {π 
   simp only [bellmanEval_apply] at h
   simp only [mul_sub, sum_sub_distrib, ← sum_mul, (π n (ω n).1).sum_toReal_eq_one, one_mul, h,
     sub_self, Pi.zero_apply]
+
+/-- The two-period return of a randomized Markov policy applies the evaluation operator of its
+second rule first, and then that of its first rule. -/
+theorem finiteReturn_two_ofMarkov (γ : ℝ≥0) (g : BoundedFn S) (π : ℕ → S → PMF A) (s : S) :
+    M.finiteReturn γ 2 g (HistoryPolicy.ofMarkov π) s =
+      M.bellmanEval γ (π 0) (M.bellmanEval γ (π 1) g) s :=
+  M.finiteReturn_ofMarkov_eq_of_bellmanEval_eq γ (N := 2)
+    (v := fun | 0 => M.bellmanEval γ (π 0) (M.bellmanEval γ (π 1) g)
+              | 1 => M.bellmanEval γ (π 1) g
+              | _ => g)
+    (fun n hn ↦ by interval_cases n <;> rfl) s
 
 /-- **Finite-horizon evaluation of a stationary policy.** For every discount `γ` and bounded
 terminal value `g`, the `N`-step return of `ofStationary π` with terminal value `g` is

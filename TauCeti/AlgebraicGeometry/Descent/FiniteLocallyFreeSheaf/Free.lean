@@ -7,8 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.Descent.FiniteLocallyFreeSheaf.FixedRank
 public import TauCeti.AlgebraicGeometry.VectorBundle.Free.Basic
+public import TauCeti.CategoryTheory.Bicategory.Functor.Pi
+public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.LocallyDiscrete
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Free
-import TauCeti.CategoryTheory.Bicategory.Functor.Cat
 import TauCeti.CategoryTheory.EqToHom
 
 /-!
@@ -28,13 +29,18 @@ group of this point over `X` is `GL_n(Γ(X, 𝒪_X))`, compatibly with pullback.
   `TauCeti.AlgebraicGeometry.Descent.mapFreeVectorBundleIso_comp` for a composite. On sheaves it
   is `FixedRank.pullbackFreeIso`
   (`vectorBundlePseudofunctorEquiv_map_map_comp_mapFreeVectorBundleIso`);
+* `TauCeti.AlgebraicGeometry.Descent.freeVectorBundlePoint n Φ`: for a functor `Φ : C ⥤ Scheme`, the
+  free sheaves on the schemes `Φ T` as a morphism from the terminal pseudofunctor on `C`, with
+  `TauCeti.AlgebraicGeometry.Descent.freeVectorBundlePointIso` for pullback along a natural
+  transformation;
 * `TauCeti.AlgebraicGeometry.Descent.autFreeVectorBundleMulEquiv n X`: its automorphism group, with
   `TauCeti.AlgebraicGeometry.Descent.map_autFreeVectorBundleMulEquiv` for pullback.
 -/
 
 public section
 
-open CategoryTheory Opposite
+open CategoryTheory Opposite Bicategory
+open scoped Pseudofunctor.StrongTrans
 
 namespace TauCeti.AlgebraicGeometry.Descent
 
@@ -104,20 +110,19 @@ theorem mapFreeVectorBundleIso_comp (f : X ⟶ Y) (g : Y ⟶ Z) (h : X ⟶ Z) (h
   -- goal are the free sheaves of the lemma only by definition.
   exact Scheme.Modules.pullbackObjFreeIso_comp f g (ULift.{u} (Fin n))
 
+/-- `mapFreeVectorBundleIso_comp`, in the form which `Stack.terminal.pointComp` takes. -/
+theorem isMapCompCompatible_mapFreeVectorBundleIso :
+    Stack.terminal.IsMapCompCompatible (K := (vectorBundlePseudofunctor n).core)
+      (freeVectorBundle n) (mapFreeVectorBundleIso n) :=
+  ⟨fun f g gf h ↦ mapFreeVectorBundleIso_comp n g f gf h⟩
+
 /-- For a morphism `f` equal to an identity, the identification of the pullback of the free sheaf
 along `f` is the unit comparison of the stack of vector bundles. -/
 theorem mapFreeVectorBundleIso_id_hom (f : X ⟶ X) (hf : f = 𝟙 X) :
     (mapFreeVectorBundleIso n f).hom =
       ((vectorBundlePseudofunctor n).core.mapId' f.op.toLoc (by rw [hf]; rfl)).hom.toNatTrans.app
-        (freeVectorBundle n X) := by
-  have hf' : f.op.toLoc = 𝟙 _ := by rw [hf]; rfl
-  have h := mapFreeVectorBundleIso_comp n f f f (by rw [hf, Category.comp_id])
-  rw [← Category.assoc, ← cancel_mono (mapFreeVectorBundleIso n f).inv, Category.assoc,
-    Iso.hom_inv_id, Category.comp_id] at h
-  refine (Pseudofunctor.map_inj_of_eq_id _ hf').1 ?_
-  rw [← cancel_epi (((vectorBundlePseudofunctor n).core.mapComp' f.op.toLoc f.op.toLoc f.op.toLoc
-    (by rw [hf', Bicategory.Strict.id_comp])).hom.toNatTrans.app (freeVectorBundle n X)), h,
-    Pseudofunctor.mapComp'_hom_app_comp_map_mapId'_hom_app]
+        (freeVectorBundle n X) :=
+  (isMapCompCompatible_mapFreeVectorBundleIso n).hom_eq_mapId'_hom_app f _
 
 /-- The identifications of the pullbacks of free sheaves are compatible with the isomorphism that
 the pseudofunctor assigns to a commutative square `f ≫ g = f' ≫ g'`. -/
@@ -129,11 +134,76 @@ theorem isoMapOfCommSq_hom_comp_mapFreeVectorBundleIso {Y' : Scheme.{u}} (f : X 
       ((vectorBundlePseudofunctor n).core.map f'.op.toLoc).toFunctor.map
         (mapFreeVectorBundleIso n g').hom ≫ (mapFreeVectorBundleIso n f').hom =
       ((vectorBundlePseudofunctor n).core.map f.op.toLoc).toFunctor.map
-        (mapFreeVectorBundleIso n g).hom ≫ (mapFreeVectorBundleIso n f).hom := by
-  rw [Pseudofunctor.isoMapOfCommSq_eq _ _ (f' ≫ g').op.toLoc (by rw [← h]; rfl), Iso.trans_hom,
-    Cat.Hom₂.comp_app, Category.assoc, mapFreeVectorBundleIso_comp n f' g' (f' ≫ g') rfl,
-    ← mapFreeVectorBundleIso_comp n f g (f' ≫ g') h, Iso.symm_hom,
-    Cat.Hom.inv_hom_id_toNatTrans_app_assoc]
+        (mapFreeVectorBundleIso n g).hom ≫ (mapFreeVectorBundleIso n f).hom :=
+  (isMapCompCompatible_mapFreeVectorBundleIso n).isoMapOfCommSq_hom_app_comp_map_hom_comp_hom h
+
+section Point
+
+universe v w
+
+variable {C : Type w} [Category.{v} C] {Φ Ψ : C ⥤ Scheme.{u}}
+
+variable (Φ) in
+-- Exposed so that the components of `freeVectorBundlePointIso` can be stated.
+/-- **The free sheaves as a point of the stack of vector bundles.** For a functor `Φ : C ⥤ Scheme`,
+the free sheaves of rank `n` on the schemes `Φ T` form a point of the pullback along `Φ` of the
+stack of vector bundles of rank `n`. -/
+@[expose]
+noncomputable def freeVectorBundlePoint :
+    Stack.terminal.{u + 1, u} (C := C) ⟶
+      Φ.op.toPseudofunctor.comp (vectorBundlePseudofunctor n).core :=
+  Stack.terminal.pointComp Φ (isMapCompCompatible_mapFreeVectorBundleIso n)
+
+/-- Over `T`, the point `freeVectorBundlePoint n Φ` is the free sheaf of rank `n` on `Φ T`. -/
+@[simp]
+lemma freeVectorBundlePoint_app_toFunctor (T : LocallyDiscrete Cᵒᵖ) :
+    ((freeVectorBundlePoint n Φ).app T).toFunctor =
+      (Functor.const _).obj (freeVectorBundle n (Φ.obj T.as.unop)) :=
+  Stack.terminal.pointComp_app_toFunctor _ _ T
+
+/-- The naturality isomorphisms of `freeVectorBundlePoint n Φ` are the inverses of the
+identifications of the pullbacks of free sheaves. -/
+@[simp]
+lemma freeVectorBundlePoint_naturality_hom_app {T T' : LocallyDiscrete Cᵒᵖ} (g : T ⟶ T')
+    (z : (Stack.terminal.{u + 1, u} (C := C)).obj T) :
+    ((freeVectorBundlePoint n Φ).naturality g).hom.toNatTrans.app z =
+      (mapFreeVectorBundleIso n (Φ.map g.as.unop)).inv :=
+  Stack.terminal.pointComp_naturality_hom_app _ _ g z
+
+/-- The inverses of the naturality isomorphisms of `freeVectorBundlePoint n Φ` are the
+identifications of the pullbacks of free sheaves. -/
+@[simp]
+lemma freeVectorBundlePoint_naturality_inv_app {T T' : LocallyDiscrete Cᵒᵖ} (g : T ⟶ T')
+    (z : (Stack.terminal.{u + 1, u} (C := C)).obj T) :
+    ((freeVectorBundlePoint n Φ).naturality g).inv.toNatTrans.app z =
+      (mapFreeVectorBundleIso n (Φ.map g.as.unop)).hom :=
+  Stack.terminal.pointComp_naturality_inv_app _ _ g z
+
+/-- **Pullback of the free sheaves along a natural transformation** `α : Ψ ⟶ Φ`: the pullbacks along
+the morphisms `α T` of the free sheaves on the schemes `Φ T` are the free sheaves on the schemes
+`Ψ T`. -/
+noncomputable def freeVectorBundlePointIso (α : Ψ ⟶ Φ) :
+    freeVectorBundlePoint n Φ ≫ (vectorBundlePseudofunctor n).core.mapNatTrans (NatTrans.op α) ≅
+      freeVectorBundlePoint n Ψ :=
+  Stack.terminal.pointCompIso _ α
+
+/-- The components of `freeVectorBundlePointIso` are the identifications of the pullbacks of free
+sheaves. -/
+@[simp]
+lemma freeVectorBundlePointIso_hom_as_app_toNatTrans_app (α : Ψ ⟶ Φ) (T : LocallyDiscrete Cᵒᵖ)
+    (z : (Stack.terminal.{u + 1, u} (C := C)).obj T) :
+    ((freeVectorBundlePointIso n α).hom.as.app T).toNatTrans.app z =
+      (mapFreeVectorBundleIso n (α.app T.as.unop)).hom := (rfl)
+
+/-- The components of the inverse of `freeVectorBundlePointIso` are the inverses of the
+identifications of the pullbacks of free sheaves. -/
+@[simp]
+lemma freeVectorBundlePointIso_inv_as_app_toNatTrans_app (α : Ψ ⟶ Φ) (T : LocallyDiscrete Cᵒᵖ)
+    (z : (Stack.terminal.{u + 1, u} (C := C)).obj T) :
+    ((freeVectorBundlePointIso n α).inv.as.app T).toNatTrans.app z =
+      (mapFreeVectorBundleIso n (α.app T.as.unop)).inv := (rfl)
+
+end Point
 
 /-- **Pullback of trivializations.** Let `φ : E ⟶ 𝒪_Y^n` be a trivialization of a point `E` of the
 stack over `Y`. Under the fibre equivalences, its pullback along `f`, followed by the identification

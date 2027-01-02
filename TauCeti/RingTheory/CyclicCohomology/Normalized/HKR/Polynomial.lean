@@ -11,7 +11,6 @@ import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.RingTheory.CyclicCohomology.Normalized.HKR.Connes
 import TauCeti.RingTheory.CyclicCohomology.Normalized.HochschildHomology
 import TauCeti.RingTheory.HochschildHomology.Polynomial
-import TauCeti.RingTheory.Kaehler.Polynomial
 
 /-!
 # The normalized Hochschild homology of `k[X]` and Connes' operator
@@ -19,9 +18,7 @@ import TauCeti.RingTheory.Kaehler.Polynomial
 Let `k` be a commutative ring. The homology of the normalized Hochschild chains of `k[X]` is `k[X]`
 in degree zero and `k[X] dX` in degree one, by the isomorphisms `hkrZeroEquiv` and `hkrOneEquiv` for
 commutative algebras, and zero in the other degrees. The vanishing is transported from the
-Hochschild complex itself (`TauCeti.isZero_hochschildHomology_polynomial`), where the
-Hochschild–Kostant–Rosenberg theorem for `k[X]` is
-`TauCeti.formsToHochschildCommHomology_polynomial_bijective`.
+Hochschild complex itself (`TauCeti.isZero_hochschildHomology_polynomial`).
 
 Under `HH_0(k[X]/k) ≃ k[X]` and `HH_1(k[X]/k) ≃ Ω[k[X]⁄k] ≃ k[X]`, Connes' operator
 `B : HH_0 → HH_1` is the derivative `d/dX`. Its kernel therefore consists of the constant
@@ -31,8 +28,6 @@ polynomials when the additive group of `k` is torsion-free, and it is surjective
 ## Main results
 
 * `TauCeti.normalizedHochschildChains.isZero_homology_polynomial`: `HH_n(k[X]/k) = 0` for `n ≥ 2`.
-* `TauCeti.normalizedHochschildChains.hkrAntisymmetrization_polynomial_bijective`: `ε_n` is
-  bijective for `k[X]`.
 * `TauCeti.normalizedHochschildChains.polynomialEquiv_hkrOneEquiv_homologyB`: Connes' operator is
   the derivative.
 * `TauCeti.normalizedHochschildChains.homologyB_polynomial_eq_zero_iff`: its kernel when the
@@ -61,17 +56,6 @@ theorem isZero_homology_polynomial {n : ℕ} (hn : 2 ≤ n) :
     Limits.IsZero ((chainComplex k k[X]).homology n) :=
   (isZero_hochschildHomology_polynomial (k := k) k[X] hn).of_iso
     (hochschildHomologySelfIso k k[X] n).symm
-
-/-- **The Hochschild–Kostant–Rosenberg theorem for `k[X]`**, on normalized Hochschild chains: the
-antisymmetrization map `ε_n : Ωⁿ → HH_n(k[X]/k)` is bijective in every degree, over every
-commutative ring `k`. -/
-theorem hkrAntisymmetrization_polynomial_bijective (n : ℕ) :
-    Bijective (hkrAntisymmetrization k k[X] n) := by
-  obtain hn | hn := Nat.lt_or_ge n 2
-  · exact hkrAntisymmetrization_bijective_of_le_one k k[X] (Nat.le_of_lt_succ hn)
-  · have := KaehlerDifferential.subsingleton_exteriorPower_polynomial k hn
-    have := ModuleCat.subsingleton_of_isZero (isZero_homology_polynomial k hn)
-    exact ⟨injective_of_subsingleton _, surjective_to_subsingleton _⟩
 
 /-- Under `HH₀(k[X]) ≃ k[X]` and `HH₁(k[X]) ≃ Ω[k[X]⁄k] ≃ k[X]`, Connes' operator is the
 derivative. -/

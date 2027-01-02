@@ -31,9 +31,10 @@ full subcategory is therefore abelian. Intersecting with `discreteModules A` giv
 `discreteCentralCharacterModules χ`, the strict character fiber in the category of discrete
 modules over a topological algebra. For a continuous character, membership of a discrete module
 can be checked on topological generators of the center
-(`centralCharacterModules_iff_of_dense_adjoin`). This fiber is also abelian, with exact inclusion
-into `ModuleCat A`. No closure under arbitrary ambient extensions is asserted: a self-extension
-can have a nonzero off-diagonal central action.
+(`centralCharacterModules_iff_of_dense_adjoin`,
+`discreteCentralCharacterModules_iff_of_dense_adjoin_range`). This fiber is also abelian, with
+exact inclusion into `ModuleCat A`. No closure under arbitrary ambient extensions is asserted: a
+self-extension can have a nonzero off-diagonal central action.
 
 ## References
 
@@ -175,10 +176,28 @@ theorem centralCharacterModules_iff_of_dense_adjoin [TopologicalSpace R] [Discre
       ((isOpen_discrete _).preimage hχ)) ⟨z, rfl, rfl⟩
   rw [← hwz, hadjoin w hw m, hwχ]
 
+/-- **The fiber of a continuous character in terms of topological generators of the center.** A
+discrete module lies in the strict fiber of `χ` exactly when each member `s k` of a family
+generating a dense subalgebra of the center acts by the scalar `χ (s k)`. -/
+theorem discreteCentralCharacterModules_iff_of_dense_adjoin_range [TopologicalSpace R]
+    [DiscreteTopology R] {χ : Subalgebra.center R A →ₐ[R] R} (hχ : Continuous χ) {κ : Type*}
+    {s : κ → Subalgebra.center R A}
+    (hs : Dense (Algebra.adjoin R (Set.range s) : Set (Subalgebra.center R A)))
+    {M : ModuleCat.{v} A} (hM : discreteModules A M) :
+    discreteCentralCharacterModules χ M ↔
+      ∀ (k : κ) (m : M), (s k : A) • m = algebraMap R A (χ (s k)) • m := by
+  rw [discreteCentralCharacterModules_iff, and_iff_right hM,
+    centralCharacterModules_iff_of_dense_adjoin hχ hs hM, Set.forall_mem_range]
+
 /-- Discrete modules with a strict central character are discrete. -/
 theorem discreteCentralCharacterModules_le_discreteModules :
     discreteCentralCharacterModules.{v} χ ≤ discreteModules A :=
   inf_le_left
+
+/-- Discrete modules with a strict central character have that central character. -/
+theorem discreteCentralCharacterModules_le_centralCharacterModules :
+    discreteCentralCharacterModules.{v} χ ≤ centralCharacterModules χ :=
+  inf_le_right
 
 /-- Discrete strict-character modules are closed under subobjects. -/
 instance : (discreteCentralCharacterModules.{v} χ).IsClosedUnderSubobjects :=

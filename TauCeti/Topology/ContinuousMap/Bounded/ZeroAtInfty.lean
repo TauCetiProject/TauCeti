@@ -11,6 +11,7 @@ public import Mathlib.Topology.ContinuousMap.ZeroAtInfty
 public import TauCeti.Topology.ContinuousMap.Bounded.UniformContinuous
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
 import Mathlib.Analysis.Normed.Ring.Lemmas
+import TauCeti.Topology.ContinuousMap.Bounded.Tendsto
 
 /-!
 # Bounded continuous functions vanishing at infinity
@@ -18,7 +19,8 @@ import Mathlib.Analysis.Normed.Ring.Lemmas
 The bounded continuous functions tending to zero at infinity form a closed subset of `X →ᵇ F`,
 the range of Mathlib's inclusion `ZeroAtInftyContinuousMap.toBCF`
 (`ZeroAtInftyContinuousMap.isClosed_range_toBCF`). So a uniform limit of functions vanishing at
-infinity vanishes at infinity (`BoundedContinuousFunction.tendsto_cocompact_of_mem_closure`).
+infinity vanishes at infinity; `BoundedContinuousFunction.isClosed_setOf_tendsto` is the version for
+an arbitrary filter and limit.
 
 On a noncompact space a nonzero constant does not vanish at infinity, so it is not a uniform limit
 of such functions (`BoundedContinuousFunction.const_notMem_closure_of_forall_tendsto_cocompact`).
@@ -47,24 +49,14 @@ namespace BoundedContinuousFunction
 
 variable {X F : Type*}
 
-/-- **Vanishing at infinity passes to uniform limits.** A bounded continuous function in the
-uniform closure of a set of bounded continuous functions tending to zero at infinity tends to zero
-at infinity. -/
-theorem tendsto_cocompact_of_mem_closure [TopologicalSpace X] [PseudoMetricSpace F] [Zero F]
-    {S : Set (X →ᵇ F)} (hS : ∀ f ∈ S, Tendsto f (cocompact X) (𝓝 0)) {f : X →ᵇ F}
-    (hf : f ∈ closure S) : Tendsto f (cocompact X) (𝓝 0) := by
-  have hsub : S ⊆ range ZeroAtInftyContinuousMap.toBCF := fun g hg =>
-    ⟨⟨⟨g, g.continuous⟩, hS g hg⟩, rfl⟩
-  obtain ⟨g, rfl⟩ := closure_minimal hsub ZeroAtInftyContinuousMap.isClosed_range_toBCF hf
-  exact zero_at_infty g
-
 /-- **A nonzero constant is not a uniform limit of functions vanishing at infinity.** On a
 noncompact space, no nonzero constant lies in the uniform closure of a set of bounded continuous
 functions tending to zero at infinity. -/
 theorem const_notMem_closure_of_forall_tendsto_cocompact [TopologicalSpace X] [NoncompactSpace X]
     [MetricSpace F] [Zero F] {S : Set (X →ᵇ F)} (hS : ∀ f ∈ S, Tendsto f (cocompact X) (𝓝 0))
     {c : F} (hc : c ≠ 0) : const X c ∉ closure S := fun h =>
-  hc (tendsto_nhds_unique tendsto_const_nhds (tendsto_cocompact_of_mem_closure hS h))
+  hc (tendsto_nhds_unique tendsto_const_nhds
+    ((isClosed_setOf_tendsto (cocompact X) 0).closure_subset_iff.2 (fun f hf => hS f hf) h))
 
 /-- **Functions vanishing at infinity are not dense among bounded uniformly continuous
 functions.** On a noncompact space, a set of bounded uniformly continuous functions which all tend

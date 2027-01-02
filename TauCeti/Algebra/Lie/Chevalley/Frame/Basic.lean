@@ -309,9 +309,7 @@ theorem ker_toDerivedLieHom :
       ext i
       simp [← hx.rootCoordinate_toDerivedLieHom P e he b z i, hz0]
     let y := (baseChangeEquiv C K z).1
-    have hzy : (cartan C).baseChange K y = z := (baseChangeEquiv C K).injective <| by
-      rw [baseChangeEquiv_cartan]
-      exact Prod.ext rfl hr.symm
+    have hzy : (cartan C).baseChange K y = z := baseChange_cartan_baseChangeEquiv_fst C K hr
     have hy : P.cartanOfSimpleRoots e b y = 0 := by
       apply Subtype.val_injective
       rw [← toDerivedLieHom_baseChange_cartan hx P e he b y, hzy, hz0, ZeroMemClass.coe_zero]

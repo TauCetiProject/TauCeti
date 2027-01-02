@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Examples.LinearAlgebra.Matrix.RotationGenerator
 public import TauCeti.Probability.StochasticApproximation.StepSize
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
@@ -23,9 +24,9 @@ asks for and why positive stability is defined through the complex spectrum.
   when `0 < η < 2 / 17`, far below `2 / Re μ = 2`: the step `1 / 10` is admissible, the step
   `3 / 25` is not, since `|1 - (3 / 25) (1 + 4 i)| ^ 2 = 1.0048`. The decreasing schedule
   `(t + 1) ^ (-3 / 10)` is admissible although its first steps are not admissible constants.
-* *The rotation generator.* `!![0, 1; -1, 0]` has complex eigenvalues `± i` and no real
-  eigenvalue at all, so a definition through real eigenvalues would call it stable. It is not
-  positively stable, and no constant step is admissible for it.
+* *The rotation generator.* `!![0, 1; -1, 0]` (`TauCeti.Examples.rotationGenerator`) has complex
+  eigenvalues `± i` and no real eigenvalue at all, so a definition through real eigenvalues would
+  call it stable. It is not positively stable, and no constant step is admissible for it.
 * *Spread real eigenvalues.* For `diag(1, 10)` a constant step `η` is admissible exactly when
   `0 < η < 1 / 5`. The step `η = 1` satisfies the weaker condition `η < 2 / min Re μ = 2` of
   Cutler, Díaz and Drusvyatskiy, display (41), yet is not admissible: `1 - 10 η = -9`.
@@ -40,7 +41,7 @@ asks for and why positive stability is defined through the complex spectrum.
 
 public section
 
-open Matrix Complex
+open Matrix Complex TauCeti.Examples
 
 namespace TauCeti.StochasticApproximation
 
@@ -99,32 +100,15 @@ theorem isAdmissibleStepSize_rotationDominated_rpow :
 
 /-! ## The rotation generator -/
 
-/-- The complex eigenvalues of the rotation generator `!![0, 1; -1, 0]`, the infinitesimal
-generator of the plane rotations, are `± i`. -/
-theorem spectrum_rotationGenerator :
-    spectrum ℂ ((!![0, 1; -1, 0] : Matrix (Fin 2) (Fin 2) ℝ).map (algebraMap ℝ ℂ)) = {I, -I} := by
-  refine spectrum_eq_pair_fin_two ?_ ?_
-  · simp [trace_fin_two]
-  · simp [det_fin_two]
-
-/-- The rotation generator has no real eigenvalue. -/
-theorem spectrum_real_rotationGenerator :
-    spectrum ℝ (!![0, 1; -1, 0] : Matrix (Fin 2) (Fin 2) ℝ) = ∅ := by
-  refine Set.eq_empty_of_forall_notMem fun z hz ↦ ?_
-  rw [mem_spectrum_iff_fin_two] at hz
-  simp [trace_fin_two, det_fin_two] at hz
-  nlinarith [sq_nonneg z]
-
 /-- The rotation generator is not positively stable. -/
-theorem not_isPositivelyStable_rotationGenerator :
-    ¬ (!![0, 1; -1, 0] : Matrix (Fin 2) (Fin 2) ℝ).IsPositivelyStable := by
+theorem not_isPositivelyStable_rotationGenerator : ¬ rotationGenerator.IsPositivelyStable := by
   rw [isPositivelyStable_iff, spectrum_rotationGenerator]
   simp
 
 /-- No constant step is admissible for the rotation generator: `|1 ∓ η i| > 1` for every
 `η > 0`. -/
 theorem not_isAdmissibleStepSize_rotationGenerator_const (η : ℝ) :
-    ¬ (!![0, 1; -1, 0] : Matrix (Fin 2) (Fin 2) ℝ).IsAdmissibleStepSize (fun _ ↦ η) := fun h ↦
+    ¬ rotationGenerator.IsAdmissibleStepSize (fun _ ↦ η) := fun h ↦
   not_isPositivelyStable_rotationGenerator h.isPositivelyStable_of_const
 
 /-! ## Diagonal matrices -/

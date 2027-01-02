@@ -126,8 +126,7 @@ theorem differential_symmetricAlgebra_ι (d : Derivation R H (Bialgebra.CounitAl
     (m : M) :
     Comodule.differential (R := R) (H := H) d (SymmetricAlgebra.ι R M m) =
       SymmetricAlgebra.ι R M (Comodule.differential (R := R) (H := H) d m) := by
-  simp [Comodule.differential_apply, symmetricAlgebra_coact, LinearMap.rTensor_def,
-    LinearMap.tensorComponent_map]
+  simp [Comodule.differential_apply, LinearMap.rTensor_def, LinearMap.tensorComponent_map]
 
 /-- **The differentiated action on a symmetric algebra.** A tangent vector at the identity acts on
 the symmetric algebra of a comodule `M` by the derivation extending its action on `M`. -/

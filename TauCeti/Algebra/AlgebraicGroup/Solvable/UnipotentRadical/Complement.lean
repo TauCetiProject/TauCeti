@@ -42,9 +42,9 @@ import TauCeti.RingTheory.TensorProduct.Reduced
 Let `G` be a smooth connected solvable affine group of finite type over an algebraically closed
 field, with unipotent radical `U`. The quotient `G ⧸ U` is a torus. This file proves that some
 closed subgroup of `G` maps isomorphically onto `G ⧸ U`. There is no hypothesis on the
-characteristic. For a group in characteristic zero that need not be solvable, whose quotient by the
-unipotent radical is linearly reductive, see
-`TauCeti.FiniteTypeCommHopfAlgCat.exists_isIso_coinvariantsι_unipotentRadical_comp_mkQuotient`.
+characteristic. For a group in characteristic zero that need not be solvable, over a field that need
+not be algebraically closed, see
+`TauCeti.HopfIdeal.IsNormal.exists_isComplement_of_linearlyReductive`.
 
 Let `F` be a closed subgroup of `G` that maps onto `G ⧸ U` and is minimal with this property. It is
 reduced and connected, as the reduction and the identity component of `F` also map onto the

@@ -34,9 +34,10 @@ Beltrami bound `|\bar∂f| ≤ k |∂f|` holds on a tube `‖ξ‖ ≤ δ` of un
 distortion `K = (1 + k) / (1 - k)`
 (`TauCeti.norm_fderiv_sq_le_mul_det_of_norm_conjWirtingerDeriv_le`), which meets the margin
 exactly when `k (2m² - 1) < 1`
-(`TauCeti.one_add_div_one_sub_mul_two_add_two_div_mul_one_sub_inv_lt_two_iff`); the choice
-`k = 1 / (2m²)` gives `K = (2m² + 1) / (2m² - 1)`. Hence, for each `m ≥ 1`, there is a tube on
-which the projections of the curves satisfy `‖Df‖² ≤ K det Df` with `1 ≤ K` and
+(`TauCeti.one_add_div_one_sub_mul_two_add_two_div_mul_one_sub_inv_lt_two_iff`), so for each `m ≥ 1`
+some `k ∈ (0, 1)` meets it (`TauCeti.exists_pos_lt_one_one_add_div_one_sub_mul_lt_two`); for
+instance `k = 1 / (2m²)` gives `K = (2m² + 1) / (2m² - 1)`. Hence, for each `m ≥ 1`,
+there is a tube on which the projections of the curves satisfy `‖Df‖² ≤ K det Df` with `1 ≤ K` and
 `K p_m (1 - 1/m) < 2`
 (`IsCompact.exists_pos_exists_mul_lt_two_forall_norm_fderiv_fst_sq_le`),
 and are `K`-quasiregular on every open set of the domain over which the curve stays in the tube
@@ -87,28 +88,6 @@ theorem _root_.IsCompact.exists_pos_forall_norm_conjWirtingerDeriv_fst_le_mul {K
   rw [le_div_iff₀ (by positivity)] at h
   nlinarith [le_abs_self C, norm_nonneg (a • (u x).2)]
 
-/-- The Beltrami bound `k = 1 / (2m²)` lies in `(0, 1)`, and its distortion
-`K = (1 + k) / (1 - k)` is at least `1` and satisfies the margin `K p_m (1 - 1/m) < 2`, since
-`k (2m² - 1) = 1 - k < 1`
-(`TauCeti.one_add_div_one_sub_mul_two_add_two_div_mul_one_sub_inv_lt_two_iff`). -/
-private theorem inv_two_mul_sq_margin {m : ℕ} (hm : m ≠ 0) :
-    0 < (2 * (m : ℝ) ^ 2)⁻¹ ∧ (2 * (m : ℝ) ^ 2)⁻¹ < 1 ∧
-      1 ≤ (1 + (2 * (m : ℝ) ^ 2)⁻¹) / (1 - (2 * (m : ℝ) ^ 2)⁻¹) ∧
-      (1 + (2 * (m : ℝ) ^ 2)⁻¹) / (1 - (2 * (m : ℝ) ^ 2)⁻¹) *
-        ((2 + 2 / (m : ℝ)) * (1 - (m : ℝ)⁻¹)) < 2 := by
-  have hm1 : (1 : ℝ) ≤ m := Nat.one_le_cast.2 (Nat.one_le_iff_ne_zero.2 hm)
-  have hM : (2 : ℝ) ≤ 2 * (m : ℝ) ^ 2 := by nlinarith
-  set k := (2 * (m : ℝ) ^ 2)⁻¹
-  have hk₀ : 0 < k := inv_pos.2 (by linarith)
-  have hk : k < 1 := inv_lt_one_of_one_lt₀ (by linarith)
-  have hk2 : k * (2 * (m : ℝ) ^ 2) = 1 := inv_mul_cancel₀ (by linarith)
-  refine ⟨hk₀, hk, ?_, (one_add_div_one_sub_mul_two_add_two_div_mul_one_sub_inv_lt_two_iff
-    (Nat.cast_ne_zero.2 hm) hk).2 ?_⟩
-  · rw [one_le_div (sub_pos.2 hk)]
-    linarith
-  · rw [mul_sub, hk2]
-    linarith
-
 /-- **The margin between distortion and branch exponent, pointwise.** Let `J` be `C¹` along the
 zero section over a compact set `K` of base points, with base structure `i` there, and let
 `m ≥ 1`. Then there are `δ > 0` and a distortion `K' ≥ 1` with `K' p_m (1 - 1/m) < 2`, where
@@ -126,7 +105,7 @@ theorem _root_.IsCompact.exists_pos_exists_mul_lt_two_forall_norm_fderiv_fst_sq_
         (∀ w, normalDilation J a (u x) (normalDilation J a (u x) w) = -w) →
         (∀ n, (normalDilation J a (u x) (0, n)).1 = 0) →
         ‖fderiv ℝ (fun y ↦ (u y).1) x‖ ^ 2 ≤ K' * (fderiv ℝ (fun y ↦ (u y).1) x).det := by
-  obtain ⟨hk₀, hk, hK₁, hmargin⟩ := inv_two_mul_sq_margin hm
+  obtain ⟨k, hk₀, hk, hK₁, hmargin⟩ := exists_pos_lt_one_one_add_div_one_sub_mul_lt_two hm
   obtain ⟨δ, hδ, h⟩ := hK.exists_pos_forall_norm_conjWirtingerDeriv_fst_le_mul (N := N) hJ hJ₀ hk₀
   exact ⟨δ, hδ, _, hK₁, hmargin, fun a u x hz hξ hu hCR hsq hV ↦
     norm_fderiv_sq_le_mul_det_of_norm_conjWirtingerDeriv_le hk (h a u x hz hξ hu hCR hsq hV)⟩
@@ -148,7 +127,7 @@ theorem _root_.IsCompact.exists_pos_exists_mul_lt_two_forall_isQuasiregularOn {K
           (∀ w, normalDilation J a (u x) (normalDilation J a (u x) w) = -w) ∧
           (∀ n, (normalDilation J a (u x) (0, n)).1 = 0)) →
         IsQuasiregularOn K' Ω (fun y ↦ (u y).1) := by
-  obtain ⟨hk₀, hk, hK₁, hmargin⟩ := inv_two_mul_sq_margin hm
+  obtain ⟨k, hk₀, hk, hK₁, hmargin⟩ := exists_pos_lt_one_one_add_div_one_sub_mul_lt_two hm
   obtain ⟨δ, hδ, h⟩ := hK.exists_pos_forall_norm_conjWirtingerDeriv_fst_le_mul (N := N) hJ hJ₀ hk₀
   refine ⟨δ, hδ, _, hK₁, hmargin, fun a Ω u hu hx ↦ ?_⟩
   refine isQuasiregularOn_of_forall_norm_conjWirtingerDeriv_le hk₀.le hk

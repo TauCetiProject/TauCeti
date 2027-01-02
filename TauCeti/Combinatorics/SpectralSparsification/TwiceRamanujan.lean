@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SpectralSparsification.Network
 import Mathlib.Tactic.NormNum.RealSqrt
 import TauCeti.Analysis.Matrix.IsotropicSparsification
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Twice-Ramanujan sparsifiers of networks
@@ -104,10 +105,8 @@ theorem exists_sparse_isApprox_reweight (hd : 1 < d) :
       IsApprox (2 * √d / (d + 1)) N (N.reweight s) := by
   classical
   obtain ⟨s, hcard, hl, hu⟩ := exists_sparse_reweight N hd
-  have hsqrt : 1 < √d := by
-    rwa [Real.lt_sqrt zero_le_one, one_pow]
-  have hlt : 0 < d + 1 - 2 * √d := by
-    nlinarith [Real.sq_sqrt (zero_le_one.trans hd.le)]
+  have hlt : 0 < d + 1 - 2 * √d :=
+    Real.add_one_sub_two_mul_sqrt_pos (zero_le_one.trans hd.le) hd.ne'
   have hd1 : 0 < d + 1 := by linarith
   -- Multiply the weights by `c = 1 - ε = (d + 1 - 2 √d) / (d + 1)`; then `c κ_d = 1 + ε`.
   have hε : 1 - 2 * √d / (d + 1) = (d + 1 - 2 * √d) / (d + 1) := by field_simp

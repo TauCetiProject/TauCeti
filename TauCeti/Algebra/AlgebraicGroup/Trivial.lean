@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 
@@ -18,7 +19,7 @@ homomorphism `R →ₐ[R] A`, namely `Algebra.ofId R A`; consequently the convol
 `A`-points is the one-element group `PUnit`.
 
 The scheme `Spec R` over `Spec R` represents the trivial group-valued functor and is the
-terminal affine group scheme over `R`.
+terminal affine group scheme over `R`. Over a field it is geometrically connected.
 
 ## Main declarations
 
@@ -27,6 +28,8 @@ terminal affine group scheme over `R`.
 * `TauCeti.TrivialGroup.pointsMulEquiv`: the convolution group of points is `PUnit`.
 * `TauCeti.TrivialGroup.pointsMulEquiv_mapValue`: the equivalence is natural in the value
   algebra.
+* `TauCeti.geometricallyConnectedCommHopfAlgProperty_trivial`: over a field the trivial group is
+  geometrically connected.
 
 ## References
 
@@ -130,5 +133,12 @@ noncomputable abbrev finiteTypeCoordinateHopfAlgebra (K : Type u) [CommRing K] :
   FiniteTypeCommHopfAlgCat.of K K
 
 end TrivialGroup
+
+/-- The trivial affine group is geometrically connected. -/
+theorem geometricallyConnectedCommHopfAlgProperty_trivial (k : Type u) [Field k] :
+    geometricallyConnectedCommHopfAlgProperty k (CommHopfAlgCat.of k k) :=
+  (geometricallyConnectedCommHopfAlgProperty_iff k _).2 fun K _ _ ↦
+    (PrimeSpectrum.homeomorphOfRingEquiv
+      (Algebra.TensorProduct.lid k K).toRingEquiv).connectedSpace_iff.mpr inferInstance
 
 end TauCeti

@@ -139,13 +139,6 @@ theorem kummerULog_three_halves_eq_parabolicCylinderU (a w : ℂ) :
 
 /-! ### Tricomi's function on the principal branch -/
 
-/-- For `z ≠ 0` with `−π/2 < arg z ≤ π/2`, the principal logarithm of `z²/2` is
-`2 log z − log 2`. -/
-private theorem log_sq_div_two {z : ℂ} (hz : z ≠ 0) (h₁ : -(π / 2) < arg z) (h₂ : arg z ≤ π / 2) :
-    log (z ^ 2 / 2) = 2 * log z - log 2 := by
-  have h := log_div_ofReal two_pos (pow_ne_zero 2 hz)
-  rwa [ofReal_log zero_le_two, ofReal_ofNat, log_sq h₁ h₂] at h
-
 /-- **Weber's function as Tricomi's function at `b = ½`** (DLMF 13.6.12):
 `U(a/2 + ¼, ½, z²/2) = 2^{a/2+¼} e^{z²/4} U(a, z)` for every `a` and for `z ≠ 0` with
 `−π/2 < arg z ≤ π/2`. -/

@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Function.LpSeminorm.Prod
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Measure.Measurability
@@ -28,6 +29,8 @@ of the product measure (`TauCeti.map_update_prod_pi`).
 
 * `TauCeti.memLp_comp_eval`: a function of one coordinate is in `Lᵖ` of a product of σ-finite
   measures, finite off that coordinate, when it is in `Lᵖ` of that coordinate's factor.
+* `TauCeti.memLp_of_memLp_comp_eval`: the converse, when the factors off that coordinate are
+  not `0`; they may be infinite.
 * `TauCeti.memLp_integral_update`: for `1 ≤ p`, the partial integral of a function in `Lᵖ`, as a
   function of the remaining coordinate, is in `Lᵖ`; `TauCeti.memLp_integral_finCons` is the form
   for the zeroth coordinate written with `Fin.cons`, adapted from B. Braams, `lean-CKSD`
@@ -56,6 +59,28 @@ theorem memLp_comp_eval (P : ∀ i, Measure (α i)) [∀ i, SigmaFinite (P i)] {
   rw [Measure.pi_map_eval]
   exact hf.smul_measure (ENNReal.prod_ne_top fun j hj ↦
     (hfin j (Finset.ne_of_mem_erase hj)).measure_univ_lt_top.ne)
+
+omit [DecidableEq ι] in
+/-- If a function of one coordinate, `x ↦ f (xᵢ)`, is in `Lᵖ` of a product of σ-finite measures
+whose factors other than the `i`-th are not `0`, then `f` is in `Lᵖ` of the `i`-th factor. This is
+the converse of `TauCeti.memLp_comp_eval`. -/
+theorem memLp_of_memLp_comp_eval (P : ∀ i, Measure (α i)) [∀ i, SigmaFinite (P i)] {i : ι}
+    (h0 : ∀ j, j ≠ i → P j ≠ 0) {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε] {p : ℝ≥0∞}
+    {f : α i → ε} (hf : MemLp (fun x ↦ f (x i)) p (Measure.pi P)) : MemLp f p (P i) := by
+  classical
+  have hu := AEStronglyMeasurable.of_pi_comp_embedding (μ := P)
+    (e := ⟨fun _ : Unit ↦ i, Function.injective_of_subsingleton _⟩) (H := fun y ↦ f (y ()))
+    hf.aestronglyMeasurable fun j hj ↦ h0 j fun h ↦ hj ⟨(), h.symm⟩
+  have hm : AEStronglyMeasurable f (P i) := by
+    simpa only [Function.comp_def, MeasurableEquiv.piUnique_symm_apply, uniqueElim_const] using
+      hu.comp_measurePreserving (measurePreserving_piUnique fun _ : Unit ↦ P i).symm
+  refine .of_smul_measure (c := ∏ j ∈ Finset.univ.erase i, P j Set.univ)
+    (Finset.prod_ne_zero_iff.2 fun j hj ↦
+      Measure.measure_univ_ne_zero.2 (h0 j (Finset.ne_of_mem_erase hj))) ?_
+  rw [← Measure.pi_map_eval]
+  refine (memLp_map_measure_iff ?_ (measurable_pi_apply i).aemeasurable).2 hf
+  rw [Measure.pi_map_eval]
+  exact hm.smul_measure _
 
 /-- For `1 ≤ p`, the partial integral `a ↦ ∫ y, T (update y i a)` of a function `T` in `Lᵖ` of a
 product of finite measures is in `Lᵖ` of the `i`-th factor. When every factor is a probability

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Milnor.Naturality
-public import TauCeti.Algebra.Category.ModuleCat.Tower.Subsequence
+public import TauCeti.Algebra.Category.ModuleCat.Tower.Subsequence.LimOne
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 
 /-!

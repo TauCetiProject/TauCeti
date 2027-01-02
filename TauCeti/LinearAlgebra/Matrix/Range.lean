@@ -17,6 +17,7 @@ public import Mathlib.RingTheory.Finiteness.Basic
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.Matrix.Dual
+import Mathlib.LinearAlgebra.Matrix.RowCol
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.Data.Matrix.Composition
@@ -106,11 +107,15 @@ vanishing on the range is a dot product with such a `z`.
   preimage of `Sⁿ` under `w⁻¹`.
 * `Matrix.span_col_mul_map_algebraMap` and `Matrix.span_row_map_algebraMap_mul`: invertible
   changes of generators preserve column and row spans over the coefficient ring.
+* `Matrix.GeneralLinearGroup.span_range_map_mulVec`: the one-column case preserves the span
+  of the entries of a vector.
 * `Matrix.exists_eq_mul_map_of_span_col_eq` and
   `Matrix.GeneralLinearGroup.exists_eq_mul_map_of_span_col_eq`: a left-invertible matrix is
   determined up to `GL(S)` on the right by the `S`-span of its columns.
 * `Matrix.linearCombination_col_eq_mulVec`: an `S`-linear combination of the columns of a matrix
   over an `S`-algebra `A` is a matrix-vector product.
+* `Matrix.linearCombination_comp_mulVecLin_transpose`: the functional `v ↦ ∑ⱼ vⱼ xⱼ` composed with
+  `Aᵀ` is the functional `v ↦ ∑ᵢ vᵢ (A x)ᵢ`.
 * `Submodule.span_image_algebraMap_eq_range_mulVecLin`: the `A`-span of the image of a submodule `U`
   of `m → R` is the column space over `A` of the matrix of a basis of `U`.
 * `Matrix.exists_mul_eq_one_of_linearIndependent_col`,
@@ -394,6 +399,20 @@ theorem span_row_map_algebraMap_mul {R A m n : Type*} [CommSemiring R] [Semiring
   simpa only [Units.val_one, Matrix.map_one _ (map_zero _) (map_one _), Matrix.one_mul] using
     (he U).trans (he 1).symm
 
+/-- A change of coordinates over the base ring preserves the span of the entries of a
+vector with coefficients in an algebra. -/
+@[simp]
+theorem GeneralLinearGroup.span_range_map_mulVec {n K L : Type*} [DecidableEq n] [Fintype n]
+    [CommSemiring K] [Semiring L] [Algebra K L]
+    (g : GL n K) (v : n → L) :
+    Submodule.span K (Set.range (g.val.map (algebraMap K L) *ᵥ v)) =
+      Submodule.span K (Set.range v) := by
+  have h := congrArg (Submodule.map (LinearMap.proj (R := K) (φ := fun _ : Unit => L) ()))
+    (Matrix.span_row_map_algebraMap_mul g (replicateCol Unit v))
+  rw [← replicateCol_mulVec, Submodule.map_span, Submodule.map_span,
+    ← Set.range_comp, ← Set.range_comp] at h
+  simpa only [Function.comp_def, LinearMap.proj_apply, Matrix.row_apply, replicateCol_apply] using h
+
 end ChangeOfGenerators
 
 section SubalgebraSpanRing
@@ -440,6 +459,14 @@ theorem linearCombination_col_eq_mulVec {S A : Type*} [CommSemiring S] [Semiring
   funext k
   simp [Fintype.linearCombination_apply, Finset.sum_apply, Algebra.smul_def, mulVec, dotProduct,
     Algebra.commutes]
+
+/-- The linear functional `v ↦ ∑ⱼ vⱼ xⱼ` composed with the transpose of `A` is the linear functional
+`v ↦ ∑ᵢ vᵢ (A x)ᵢ`. -/
+theorem linearCombination_comp_mulVecLin_transpose [Fintype m] (A : Matrix m ι R) (x : ι → R) :
+    Fintype.linearCombination R x ∘ₗ Aᵀ.mulVecLin = Fintype.linearCombination R (A *ᵥ x) := by
+  ext v
+  simpa [Fintype.linearCombination_apply, dotProduct, mulVec_transpose] using
+    (dotProduct_mulVec v A x).symm
 
 /-- Let `A` be an `R`-algebra and `b` a basis of a submodule `U` of `m → R`. The `A`-span of the
 coordinatewise image of `U` in `m → A` is the column space over `A` of the matrix of `b`. -/

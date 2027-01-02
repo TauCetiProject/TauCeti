@@ -28,6 +28,9 @@ invariant `κ : B(GL_n) → π₁(GL_n)_Γ = ℤ`.
 
 ## Main results
 
+* `Matrix.GeneralLinearGroup.toAdd_kottwitzHom_scalar`: the value at a scalar matrix.
+* `Matrix.GeneralLinearGroup.mem_ker_kottwitzHom_iff`: the kernel of `kottwitzHom v` consists of the
+  matrices whose determinant has order zero.
 * `Matrix.GeneralLinearGroup.range_map_le_ker_kottwitzHom`: the Kottwitz homomorphism is trivial on
   integral matrices with integral inverse.
 * `MonoidHom.TwistedConjClasses.toCoinvariants_kottwitzHom`: this is the general construction
@@ -61,6 +64,18 @@ def kottwitzHom : GeneralLinearGroup ι R →* Multiplicative ℤ :=
 theorem toAdd_kottwitzHom_apply (b : GeneralLinearGroup ι R) :
     (kottwitzHom v b).toAdd = v.ord (b : Matrix ι ι R).det := by
   simp [kottwitzHom, Valuation.ord_def]
+
+/-- The Kottwitz homomorphism sends the scalar matrix of `u` to `n` times the order of `u`. -/
+theorem toAdd_kottwitzHom_scalar (u : Rˣ) :
+    (kottwitzHom v (scalar ι u)).toAdd = Fintype.card ι * v.ord (u : R) := by
+  rw [toAdd_kottwitzHom_apply, ← val_det_apply, det_scalar, Units.val_pow_eq_pow_val, v.ord_pow]
+
+variable {v} in
+/-- An invertible matrix lies in the kernel of the Kottwitz homomorphism if and only if its
+determinant has order zero. -/
+theorem mem_ker_kottwitzHom_iff {b : GeneralLinearGroup ι R} :
+    b ∈ (kottwitzHom v).ker ↔ v.ord (b : Matrix ι ι R).det = 0 := by
+  rw [MonoidHom.mem_ker, ← toAdd_kottwitzHom_apply, toAdd_eq_zero]
 
 variable {v} in
 /-- If `σ` preserves `v`, it preserves the Kottwitz homomorphism. -/

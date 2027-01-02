@@ -25,19 +25,23 @@ This file computes the four numbers `ν(G) = G.matchingNum`, `ρ(G) = G.edgeCove
 `α(G) = G.indepNum` and `τ(G) = G.vertexCoverNum` for the standard families of graphs. On a finite
 vertex type without isolated vertices, `ρ` is obtained from `ν` by Gallai's identity `ρ = n - ν`
 (`SimpleGraph.edgeCoverNum_eq_natCard_sub_matchingNum`), and on any finite vertex type one of `α`
-and `τ` is obtained from the other by `α + τ = n`.
+and `τ` is obtained from the other by `α + τ = n`. The value of `ν` also decides which paths, cycles
+and finite complete bipartite graphs have a perfect matching.
 
 ## Main results
 
 * **Paths.** The path `P_n` on `n` vertices has `ν = τ = ⌊n / 2⌋` and `α = ⌈n / 2⌉`
   (`SimpleGraph.matchingNum_pathGraph`, `SimpleGraph.vertexCoverNum_pathGraph`,
   `SimpleGraph.indepNum_pathGraph`), and `ρ = ⌈n / 2⌉` unless `n = 1`
-  (`SimpleGraph.edgeCoverNum_pathGraph`).
+  (`SimpleGraph.edgeCoverNum_pathGraph`). It has a perfect matching if and only if `n` is even
+  (`SimpleGraph.exists_isPerfectMatching_pathGraph_iff`).
 * **Cycles.** The cycle `C_n` has `ν = ⌊n / 2⌋` (`SimpleGraph.matchingNum_cycleGraph`) and, unless
   `n = 1`, `α = ⌊n / 2⌋` and `τ = ρ = ⌈n / 2⌉` (`SimpleGraph.indepNum_cycleGraph`,
   `SimpleGraph.vertexCoverNum_cycleGraph`, `SimpleGraph.edgeCoverNum_cycleGraph`). The upper bound
   on `α` is the clique–coclique bound `α ω ≤ n` for vertex-transitive graphs, with `ω ≥ 2`. For odd
   `n ≥ 3` the cycle has `τ = ν + 1`: unlike the bipartite case, the inequality `ν ≤ τ` is strict.
+  The cycle has a perfect matching if and only if `n` is even
+  (`SimpleGraph.exists_isPerfectMatching_cycleGraph_iff`).
 * **Stars.** A star on a vertex type with at least two elements has `ν = τ = 1`
   (`SimpleGraph.matchingNum_starGraph`, `SimpleGraph.vertexCoverNum_starGraph`) and `ρ = n - 1` in
   `ℕ∞` (`SimpleGraph.edgeCoverNum_starGraph`), and `α = n - 1` when it is finite
@@ -46,7 +50,8 @@ and `τ` is obtained from the other by `α + τ = n`.
   (`SimpleGraph.matchingNum_completeBipartiteGraph`,
   `SimpleGraph.vertexCoverNum_completeBipartiteGraph`), and `ρ = max a b` when both sides are
   nonempty (`SimpleGraph.edgeCoverNum_completeBipartiteGraph`). For finite sides, the independence
-  number `max a b` is `SimpleGraph.indepNum_completeBipartiteGraph`.
+  number `max a b` is `SimpleGraph.indepNum_completeBipartiteGraph`, and there is a perfect matching
+  if and only if `a = b` (`SimpleGraph.exists_isPerfectMatching_completeBipartiteGraph_iff`).
 * **The Petersen graph.** `ν = ρ = 5` and `τ = 6` (`TauCeti.matchingNum_petersenGraph`,
   `TauCeti.edgeCoverNum_petersenGraph`, `TauCeti.vertexCoverNum_petersenGraph`); `α = 4` is
   `TauCeti.indepNum_petersenGraph`.
@@ -74,6 +79,14 @@ theorem matchingNum_pathGraph (n : ℕ) : (pathGraph n).matchingNum = (n / 2 : �
     (by rintro (i | i) (j | j) h <;> simp [Fin.ext_iff] at h ⊢ <;> omega)
     (fun i ↦ by simp [pathGraph_adj])
   simpa using h
+
+/-- The path on `n` vertices has a perfect matching if and only if `n` is even. -/
+theorem exists_isPerfectMatching_pathGraph_iff {n : ℕ} :
+    (∃ M : (pathGraph n).Subgraph, M.IsPerfectMatching) ↔ Even n := by
+  rw [← two_mul_matchingNum_eq_card_iff, matchingNum_pathGraph, ENat.card_eq_coe_fintype_card,
+    Fintype.card_fin, Nat.even_iff]
+  norm_cast
+  omega
 
 /-- The path on `n` vertices has vertex cover number `⌊n / 2⌋`. -/
 @[simp]
@@ -107,6 +120,14 @@ theorem edgeCoverNum_pathGraph {n : ℕ} (hn : n ≠ 1) :
 theorem matchingNum_cycleGraph (n : ℕ) : (cycleGraph n).matchingNum = (n / 2 : ℕ) :=
   le_antisymm (by simpa using (cycleGraph n).matchingNum_le_natCard_div_two)
     ((matchingNum_pathGraph n).symm.le.trans (matchingNum_mono pathGraph_le_cycleGraph))
+
+/-- The cycle on `n` vertices has a perfect matching if and only if `n` is even. -/
+theorem exists_isPerfectMatching_cycleGraph_iff {n : ℕ} :
+    (∃ M : (cycleGraph n).Subgraph, M.IsPerfectMatching) ↔ Even n := by
+  rw [← two_mul_matchingNum_eq_card_iff, matchingNum_cycleGraph, ENat.card_eq_coe_fintype_card,
+    Fintype.card_fin, Nat.even_iff]
+  norm_cast
+  omega
 
 /-- The cycle on `n ≠ 1` vertices has independence number `⌊n / 2⌋`. -/
 @[simp]
@@ -247,6 +268,16 @@ theorem matchingNum_completeBipartiteGraph :
     (completeBipartiteGraph V W).matchingNum = min (ENat.card V) (ENat.card W) :=
   le_antisymm ((matchingNum_le_vertexCoverNum _).trans
     (vertexCoverNum_completeBipartiteGraph_le V W)) (min_le_matchingNum_completeBipartiteGraph V W)
+
+variable {V W} in
+/-- For finite `a` and `b`, the graph `K_(a,b)` has a perfect matching if and only if `a = b`. -/
+theorem exists_isPerfectMatching_completeBipartiteGraph_iff [Finite V] [Finite W] :
+    (∃ M : (completeBipartiteGraph V W).Subgraph, M.IsPerfectMatching) ↔
+      Nat.card V = Nat.card W := by
+  rw [← two_mul_matchingNum_eq_card_iff, matchingNum_completeBipartiteGraph, ENat.card_sum,
+    ENat.card_eq_coe_natCard, ENat.card_eq_coe_natCard, ← Nat.mono_cast.map_min]
+  norm_cast
+  omega
 
 /-- `K_(a,b)` has vertex cover number `min a b`. -/
 @[simp]

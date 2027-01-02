@@ -23,6 +23,7 @@ import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
+import TauCeti.Analysis.Calculus.FDeriv.ExactPullback
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
@@ -85,6 +86,8 @@ Morse-theoretic definitions that use them.
 * `TauCeti.fderiv_fderiv_of_notMem_tsupport`: the second derivative vanishes off the support.
 * `TauCeti.eventually_fderiv_ne`: where the second derivative is invertible, the differential
   avoids any prescribed value on a punctured neighbourhood of the point.
+* `TauCeti.fderiv_clm_comp_fderiv`: the derivative of the pullback `z ↦ ψ (φ z) ∘ Dφ(z)` of a
+  one-form `ψ`.
 * `TauCeti.fderiv_fderiv_comp_apply`: the second-order chain rule for `C²` maps.
 * `TauCeti.fderiv_fderiv_comp`: the second-order chain rule as an identity of bilinear maps.
 * `TauCeti.norm_fderiv_fderiv_comp_le`: the resulting bound
@@ -94,8 +97,9 @@ Morse-theoretic definitions that use them.
   second derivative along the differential of the inner function.
 * `TauCeti.fderiv_apply_fderiv_fderiv_of_eventually_comp_eq`: if `f ∘ φ` is locally constant, then
   `Df(D²φ(v, w)) = -D²f(Dφ v, Dφ w)`.
-* `TauCeti.fderiv_fderiv_slice_right_apply`: the second derivative of the restriction of a map on
-  a product to a fibre is its second derivative on fibre directions.
+* `TauCeti.fderiv_fderiv_slice_left_apply`, `TauCeti.fderiv_fderiv_slice_right_apply`: the second
+  derivative of a slice of a map on a product is its second derivative on directions in the
+  corresponding factor.
 * `TauCeti.contDiffAt_fderiv_fderiv_slice_right`: the fibre second derivatives of a `C^{n+2}`
   map on a product form a `C^n` family over the base.
 * `TauCeti.eventually_isInvertible_fderiv_fderiv_slice_right`: if the fibre second derivative
@@ -301,6 +305,18 @@ theorem eventually_fderiv_ne {g : E → F} {x : E} {c : E →L[𝕜] F} (hg : Co
     exact ContDiffAt.hasFDerivAt_fderiv hg le_rfl
   exact hd.eventually_ne ⟨_, e.antilipschitzWith⟩
 
+/-- **The derivative of the pullback of a one-form.** If `ψ` is differentiable at `φ b`, and `φ` and
+its derivative are differentiable at `b`, then the derivative at `b` of the pullback
+`z ↦ ψ (φ z) ∘ Dφ(z)` is `(v, w) ↦ Dψ(φ b)(Dφ v)(Dφ w) + ψ(φ b)(D²φ(v, w))`. For `ψ = Df` this is
+the second-order chain rule `TauCeti.fderiv_fderiv_comp`. -/
+theorem fderiv_clm_comp_fderiv {ψ : E → E →L[𝕜] G} {φ : F → E} {b : F}
+    (hψ : DifferentiableAt 𝕜 ψ (φ b)) (hφ : DifferentiableAt 𝕜 φ b)
+    (hφ' : DifferentiableAt 𝕜 (fderiv 𝕜 φ) b) :
+    fderiv 𝕜 (fun z ↦ ψ (φ z) ∘L fderiv 𝕜 φ z) b =
+      (fderiv 𝕜 ψ (φ b)).bilinearComp (fderiv 𝕜 φ b) (fderiv 𝕜 φ b) +
+        ContinuousLinearMap.compL 𝕜 F E G (ψ (φ b)) ∘L fderiv 𝕜 (fderiv 𝕜 φ) b :=
+  (hψ.hasFDerivAt.comp_clm_comp_fderiv hφ hφ').fderiv
+
 /-- **The second-order chain rule.** If `f` is `C²` at `φ b` and `φ` is `C²` at `b`, then the
 second derivative of `f ∘ φ` at `b` is `D²f(φ b)(Dφ v, Dφ w) + Df(φ b)(D²φ(v, w))`. -/
 theorem fderiv_fderiv_comp_apply {f : E → G} {φ : F → E} {b : F}
@@ -308,14 +324,7 @@ theorem fderiv_fderiv_comp_apply {f : E → G} {φ : F → E} {b : F}
     fderiv 𝕜 (fderiv 𝕜 (f ∘ φ)) b v w =
       fderiv 𝕜 (fderiv 𝕜 f) (φ b) (fderiv 𝕜 φ b v) (fderiv 𝕜 φ b w) +
         fderiv 𝕜 f (φ b) (fderiv 𝕜 (fderiv 𝕜 φ) b v w) := by
-  have hf1 : HasFDerivAt (fderiv 𝕜 f) (fderiv 𝕜 (fderiv 𝕜 f) (φ b)) (φ b) :=
-    ContDiffAt.hasFDerivAt_fderiv hf le_rfl
-  have hφ1 : HasFDerivAt (fderiv 𝕜 φ) (fderiv 𝕜 (fderiv 𝕜 φ) b) b :=
-    ContDiffAt.hasFDerivAt_fderiv hφ le_rfl
-  have hφ0 : HasFDerivAt φ (fderiv 𝕜 φ b) b := (hφ.differentiableAt (by norm_num)).hasFDerivAt
-  have hA : HasFDerivAt (fun y ↦ fderiv 𝕜 f (φ y))
-      ((fderiv 𝕜 (fderiv 𝕜 f) (φ b)).comp (fderiv 𝕜 φ b)) b := hf1.comp b hφ0
-  have hev : ∀ᶠ y in 𝓝 b, fderiv 𝕜 (f ∘ φ) y = (fderiv 𝕜 f (φ y)).comp (fderiv 𝕜 φ y) := by
+  have hev : fderiv 𝕜 (f ∘ φ) =ᶠ[𝓝 b] fun y ↦ (fderiv 𝕜 f (φ y)).comp (fderiv 𝕜 φ y) := by
     have h1 : ∀ᶠ y in 𝓝 b, DifferentiableAt 𝕜 φ y :=
       ((hφ.of_le (by norm_num)).eventually (by norm_num)).mono fun _ hy ↦
         hy.differentiableAt one_ne_zero
@@ -324,8 +333,9 @@ theorem fderiv_fderiv_comp_apply {f : E → G} {φ : F → E} {b : F}
         (((hf.of_le (by norm_num)).eventually (by norm_num)).mono fun _ hy ↦
           hy.differentiableAt one_ne_zero)
     filter_upwards [h1, h2] with y hy1 hy2 using fderiv_comp (x := y) hy2 hy1
-  rw [((hA.clm_comp hφ1).congr_of_eventuallyEq hev).fderiv]
-  simp [add_comm]
+  rw [hev.fderiv_eq, fderiv_clm_comp_fderiv (hf.hasFDerivAt_fderiv le_rfl).differentiableAt
+    (hφ.differentiableAt (by norm_num)) (hφ.hasFDerivAt_fderiv le_rfl).differentiableAt]
+  simp
 
 /-- **The second-order chain rule, as an identity of bilinear maps.** If `f` is `C²` at `φ b` and
 `φ` is `C²` at `b`, then `D²(f ∘ φ)(b) = D²f(φ b)(Dφ b, Dφ b) + Df(φ b) ∘ D²φ(b)`. -/
@@ -380,6 +390,17 @@ theorem fderiv_apply_fderiv_fderiv_of_eventually_comp_eq {f : E → G} {φ : F �
     simp [hc.fderiv.fderiv_eq]
   rw [eq_neg_iff_add_eq_zero, add_comm, ← fderiv_fderiv_comp_apply hf hφ, h0]
   simp
+
+/-- The second derivative of the slice `x ↦ f (x, b)` of a `C²` map on a product is the
+second derivative of `f` evaluated on directions in the first factor. -/
+theorem fderiv_fderiv_slice_left_apply {f : E × F → G} {a : E} {b : F}
+    (hf : ContDiffAt 𝕜 2 f (a, b)) (v w : E) :
+    fderiv 𝕜 (fderiv 𝕜 (fun x ↦ f (x, b))) a v w =
+      fderiv 𝕜 (fderiv 𝕜 f) (a, b) (v, 0) (w, 0) := by
+  have hD : fderiv 𝕜 (fun x : E ↦ (x, b)) = fun _ ↦ ContinuousLinearMap.inl 𝕜 E F :=
+    funext fun x ↦ (hasFDerivAt_prodMk_left x b).fderiv
+  simpa [Function.comp_def, hD] using fderiv_fderiv_comp_apply (φ := fun x : E ↦ (x, b)) hf
+    (contDiffAt_id.prodMk contDiffAt_const) v w
 
 /-- The second derivative of the restriction `y ↦ f (a, y)` of a `C²` map on a product to a fibre
 is the second derivative of `f` evaluated on fibre directions. -/

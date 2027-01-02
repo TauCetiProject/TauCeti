@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.MeanValue
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.MeasureTheory.Integral.CircleAverage
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Topology.Circle.AddCircle
 
 /-!
@@ -15,11 +16,18 @@ import TauCeti.Topology.Circle.AddCircle
 
 For any positive period, normalized Haar measure on `AddCircle T` corresponds to normalized
 arc length under `AddCircle.toCircle`. Parametrizing a circle with this map therefore turns its
-circle average into a Haar integral. For period `2 * π`, `Complex.arg` also gives the reverse
-transport: a Haar integral of `g` equals the circle average of `g ∘ Complex.arg` over the unit
-circle. These comparisons let results such as the Poisson integral formula be read as statements
-about integrals over the additive circle. In particular the mean value property and the Cauchy
-integral formula become statements about Haar integrals over any positive-period additive circle
+circle average into a Haar integral (`integral_haarAddCircle_comp_toCircle`, and
+`integral_haarAddCircle_comp_toCircle_zero_one` for the unit circle). The pushforward of Haar
+measure under `u`, read on such a circle, is the distribution of `u` under normalized arc length:
+integrals against it are circle averages of compositions with `u`
+(`AEMeasurable.integral_map_haarAddCircle_comp_toCircle`), and for continuous `u` it integrates
+every function that is continuous on the image of the circle
+(`ContinuousOn.integrable_map_haarAddCircle_comp_toCircle`). For period `2 * π`,
+`Complex.arg` also gives the reverse transport: a Haar integral of `g` equals the circle average
+of `g ∘ Complex.arg` over the unit circle. These comparisons let results such as the Poisson
+integral formula be read as statements about integrals over the additive circle. In particular the
+mean value property and the Cauchy integral formula become statements about Haar integrals over any
+positive-period additive circle
 (`integral_haarAddCircle_comp_toCircle_eq_apply`,
 `integral_haarAddCircle_comp_toCircle_smul_div_eq_apply`). For any positive period, integrable
 functions on the additive circle become circle-integrable functions on the unit circle of `ℂ`
@@ -53,6 +61,45 @@ theorem integral_haarAddCircle_comp_toCircle {T : ℝ} [Fact (0 < T)]
   simp only [mul_zero, div_mul_cancel₀ _ hT, smul_smul, circleAverage_def]
   congr 1
   field_simp
+
+/-- Normalized Haar integration of `f ∘ AddCircle.toCircle` on any positive-period additive circle
+is the circle average of `f` over the unit circle. -/
+theorem integral_haarAddCircle_comp_toCircle_zero_one {T : ℝ} [Fact (0 < T)]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (f : ℂ → E) :
+    (∫ t : AddCircle T, f (toCircle t) ∂haarAddCircle) = circleAverage f 0 1 := by
+  simpa using integral_haarAddCircle_comp_toCircle (T := T) f 0 1
+
+/-- **Change of variables for circle averages.** The integral of `φ` against the distribution of `u`
+under normalized arc length on a circle is the circle average of `φ ∘ u`. -/
+theorem _root_.AEMeasurable.integral_map_haarAddCircle_comp_toCircle {T : ℝ} [Fact (0 < T)]
+    {X : Type*} [MeasurableSpace X] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {u : ℂ → X} {c : ℂ} {R : ℝ}
+    (hu : AEMeasurable (fun t : AddCircle T ↦ u (R * (toCircle t : ℂ) + c)) haarAddCircle)
+    {φ : X → E} (hφ : AEStronglyMeasurable φ
+      (haarAddCircle.map fun t : AddCircle T ↦ u (R * (toCircle t : ℂ) + c))) :
+    ∫ x, φ x ∂(haarAddCircle.map fun t : AddCircle T ↦ u (R * (toCircle t : ℂ) + c)) =
+      circleAverage (fun z ↦ φ (u z)) c R :=
+  (integral_map hu hφ).trans (integral_haarAddCircle_comp_toCircle (fun z ↦ φ (u z)) c R)
+
+/-- If `u` is continuous on a circle and `φ` is continuous on the image of the circle under `u`,
+then `φ` is integrable against the distribution of `u` under normalized arc length. -/
+theorem _root_.ContinuousOn.integrable_map_haarAddCircle_comp_toCircle {T : ℝ} [Fact (0 < T)]
+    {X : Type*} [TopologicalSpace X] [T2Space X] [MeasurableSpace X] [BorelSpace X] {E : Type*}
+    [NormedAddCommGroup E] {u : ℂ → X} {c : ℂ} {R : ℝ}
+    (hu : ContinuousOn u (Metric.sphere c |R|)) {φ : X → E}
+    (hφ : ContinuousOn φ (u '' Metric.sphere c |R|)) :
+    Integrable φ (haarAddCircle.map fun t : AddCircle T ↦ u (R * (toCircle t : ℂ) + c)) := by
+  have hmem (t : AddCircle T) : (R : ℂ) * toCircle t + c ∈ Metric.sphere c |R| := by simp
+  have hv : Continuous fun t : AddCircle T ↦ u (R * (toCircle t : ℂ) + c) :=
+    hu.comp_continuous (by fun_prop) hmem
+  have hK : IsCompact (u '' Metric.sphere c |R|) :=
+    (isCompact_sphere c |R|).image_of_continuousOn hu
+  have hφm := hφ.aestronglyMeasurable_of_isCompact hK hK.measurableSet
+    (μ := haarAddCircle.map fun t : AddCircle T ↦ u (R * (toCircle t : ℂ) + c))
+  rw [Measure.restrict_eq_self_of_ae_mem ((ae_map_iff hv.aemeasurable hK.measurableSet).2
+    (.of_forall fun t ↦ Set.mem_image_of_mem u (hmem t)))] at hφm
+  exact (integrable_map_measure hφm hv.aemeasurable).2
+    (hφ.comp_continuous hv fun t ↦ Set.mem_image_of_mem u (hmem t)).integrable_of_compactSpace
 
 /-- **Mean value property on the additive circle.** If `f` is complex differentiable on the open
 disc of center `c` and radius `|R|` and continuous on its closure, then its normalized Haar

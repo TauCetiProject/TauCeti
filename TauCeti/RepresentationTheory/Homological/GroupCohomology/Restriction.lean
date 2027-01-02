@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import TauCeti.Algebra.Group.Subgroup.Map
 public import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
+public import TauCeti.RepresentationTheory.Rep.Ihom
 
 /-!
 # Transitivity of restriction in group cohomology
@@ -26,10 +27,29 @@ composite `Rep.res (K.subgroupOf H).subtype (Rep.res H.subtype M)` and the singl
 comparison morphism between them is built from
 `Subgroup.subtype_comp_subgroupOfEquivOfLe` and `Rep.isIntertwiningMap_res_res`.
 
+A subgroup `T` of `H` can also be regarded as the subgroup `T.map H.subtype` of `G`. The two groups
+are isomorphic, and this gives an isomorphism between their cohomology groups, which identifies the
+restriction from `G` in two steps with the restriction in one step.
+
+With coefficients in an internal Hom, restriction along `f : H →* G` followed by the identification
+`Res(f)(Homₖ(A, M)) ≅ Homₖ(Res(f)(A), Res(f)(M))` of `MonoidHom.ihomPrecomp` is transitive too.
+
+## Main definitions
+
+* `TauCeti.groupCohomology.resMapSubtypeIso`: the cohomology of a subgroup `T` of `H ≤ G` is the
+  same whether `T` is regarded as a subgroup of `H` or of `G`.
+
 ## Main results
 
 * `TauCeti.groupCohomology.map_subgroupOf_trans`: restriction along a tower of subgroups is
   transitive, in every degree `n` for `n : ℕ`.
+* `TauCeti.groupCohomology.map_ihomPrecomp_comp_map_ihomPrecomp`: restriction with coefficients in
+  an internal Hom is transitive along two group homomorphisms.
+* `TauCeti.groupCohomology.map_id_ihomPrecomp`: it is the identity along the identity.
+* `TauCeti.groupCohomology.map_pre_comp_ihom_map_comp_map_ihomPrecomp`: it is natural in both
+  representations.
+* `TauCeti.groupCohomology.map_subtype_comp_resMapSubtypeIso_hom`: under `resMapSubtypeIso`,
+  restriction to `H` and then to `T` is restriction to `T.map H.subtype`.
 
 ## References
 
@@ -102,5 +122,122 @@ theorem map_subgroupOf_trans {K H : Subgroup G} (hKH : K ≤ H) (n : ℕ) :
     ext x
     simp
   exact map_congr hg (by ext x; simp) n
+
+section MapSubtype
+
+variable {H : Subgroup G} (T : Subgroup H) (n : ℕ)
+
+/-- For a subgroup `T` of a subgroup `H` of `G`, the cohomology of `T` with values in a
+representation of `G` does not depend on whether `T` is regarded as a subgroup of `H` or of `G`. -/
+def resMapSubtypeIso :
+    groupCohomology (Rep.res T.subtype (Rep.res H.subtype M)) n ≅
+      groupCohomology (Rep.res (T.map H.subtype).subtype M) n :=
+  mapIso (T.equivMapOfInjective H.subtype H.subtype_injective) (LinearEquiv.refl R M)
+    (fun t ↦ by ext x; simp) n
+
+/-- `resMapSubtypeIso` is the isomorphism `groupCohomology.mapIso` along the isomorphism of `T` with
+its image in `G` and the identity of `M`. -/
+theorem resMapSubtypeIso_def :
+    resMapSubtypeIso M T n =
+      mapIso (B := Rep.res T.subtype (Rep.res H.subtype M))
+        (A := Rep.res (T.map H.subtype).subtype M)
+        (T.equivMapOfInjective H.subtype H.subtype_injective) (LinearEquiv.refl R M)
+        (fun t ↦ by ext x; simp) n :=
+  (rfl)
+
+/-- **Restriction in two steps**: under `resMapSubtypeIso`, restriction from `G` to `H` and then to
+a subgroup `T` of `H` is restriction to the image of `T` in `G`. -/
+@[reassoc (attr := simp)]
+theorem map_subtype_comp_resMapSubtypeIso_hom :
+    map H.subtype (𝟙 (Rep.res H.subtype M)) n ≫
+        map T.subtype (𝟙 (Rep.res T.subtype (Rep.res H.subtype M))) n ≫
+          (resMapSubtypeIso M T n).hom =
+      map (T.map H.subtype).subtype (𝟙 (Rep.res (T.map H.subtype).subtype M)) n := by
+  rw [resMapSubtypeIso_def, mapIso_hom, ← Category.assoc, ← map_comp, ← map_comp]
+  refine map_congr (MonoidHom.ext fun x ↦ ?_) (by ext x; simp) n
+  obtain ⟨t, rfl⟩ := (T.equivMapOfInjective H.subtype H.subtype_injective).surjective x
+  simp
+
+/-- `resMapSubtypeIso` is natural in the representation. -/
+@[reassoc]
+theorem map_comp_resMapSubtypeIso_hom {M N : Rep.{u} R G} (φ : M ⟶ N) :
+    map (MonoidHom.id T) ((Rep.resFunctor T.subtype).map ((Rep.resFunctor H.subtype).map φ)) n ≫
+        (resMapSubtypeIso N T n).hom =
+      (resMapSubtypeIso M T n).hom ≫
+        map (MonoidHom.id (T.map H.subtype))
+          ((Rep.resFunctor (T.map H.subtype).subtype).map φ) n := by
+  rw [resMapSubtypeIso_def, resMapSubtypeIso_def, mapIso_hom, mapIso_hom, ← map_comp, ← map_comp]
+  exact map_congr rfl (by ext x; simp) n
+
+end MapSubtype
+
+section Ihom
+
+variable {H K : Type u} [Group H] [Group K] (f : K →* H) (g : H →* G) (A : Rep.{u} R G) (n : ℕ)
+
+/-- **Restriction with coefficients in an internal Hom is transitive.** The map
+`Hⁿ(G, Homₖ(A, M)) ⟶ Hⁿ(H, Homₖ(Res A, Res M))` along `g : H →* G`, followed by the corresponding
+map along `f : K →* H`, is the map along `g.comp f`. -/
+@[reassoc]
+theorem map_ihomPrecomp_comp_map_ihomPrecomp :
+    map g (g.ihomPrecomp (𝟙 (Rep.res g A)) M) n ≫
+        map f (f.ihomPrecomp (𝟙 (Rep.res f (Rep.res g A))) (Rep.res g M)) n =
+      map (g.comp f) ((g.comp f).ihomPrecomp (𝟙 (Rep.res (g.comp f) A)) M) n := by
+  refine (map_comp _ _ _ _ n).symm.trans (map_congr rfl ?_ n)
+  -- The composite of the two identities is the identity, by definition of restriction.
+  exact congrArg (fun φ ↦ φ.hom.toLinearMap) ((f.ihomPrecomp_comp g (𝟙 _) (𝟙 _) M).symm.trans rfl)
+
+/-- `map_ihomPrecomp_comp_map_ihomPrecomp` on classes. -/
+theorem _root_.groupCohomology.map_ihomPrecomp_map_ihomPrecomp_apply
+    (x : groupCohomology ((ihom A).obj M) n) :
+    map f (f.ihomPrecomp (𝟙 (Rep.res f (Rep.res g A))) (Rep.res g M)) n
+        (map g (g.ihomPrecomp (𝟙 (Rep.res g A)) M) n x) =
+      map (g.comp f) ((g.comp f).ihomPrecomp (𝟙 (Rep.res (g.comp f) A)) M) n x :=
+  ConcreteCategory.congr_hom (map_ihomPrecomp_comp_map_ihomPrecomp M f g A n) x
+
+/-- Restriction along the identity, with coefficients in an internal Hom, is the identity. -/
+theorem map_id_ihomPrecomp :
+    map (MonoidHom.id G) ((MonoidHom.id G).ihomPrecomp (𝟙 (Rep.res (MonoidHom.id G) A)) M) n =
+      𝟙 (groupCohomology ((ihom A).obj M) n) :=
+  (map_congr rfl (congrArg (fun φ ↦ φ.hom.toLinearMap) (MonoidHom.ihomPrecomp_id A M)) n).trans
+    (map_id n)
+
+/-- **Restriction with coefficients in an internal Hom is natural in both representations.** For
+`φ : B ⟶ A` and `ψ : M ⟶ M'`, the map that `ℓ ↦ ψ ∘ ℓ ∘ φ` induces on `Hⁿ(G, -)`, followed by
+restriction along `g : H →* G`, is restriction followed by the map for the restrictions of `φ`
+and `ψ`. -/
+@[reassoc]
+theorem map_pre_comp_ihom_map_comp_map_ihomPrecomp {A B M M' : Rep.{u} R G} (φ : B ⟶ A)
+    (ψ : M ⟶ M') :
+    map (MonoidHom.id G) ((MonoidalClosed.pre φ).app M ≫ (ihom B).map ψ) n ≫
+        map g (g.ihomPrecomp (𝟙 (Rep.res g B)) M') n =
+      map g (g.ihomPrecomp (𝟙 (Rep.res g A)) M) n ≫
+        map (MonoidHom.id H) ((MonoidalClosed.pre ((resFunctor g).map φ)).app (Rep.res g M) ≫
+          (ihom (Rep.res g B)).map ((resFunctor g).map ψ)) n := by
+  let χ : Rep.res (MonoidHom.id G) ((ihom A).obj M) ⟶ (ihom B).obj M' :=
+    (MonoidalClosed.pre φ).app M ≫ (ihom B).map ψ
+  let χ' : Rep.res (MonoidHom.id H) ((ihom (Rep.res g A)).obj (Rep.res g M)) ⟶
+      (ihom (Rep.res g B)).obj (Rep.res g M') :=
+    (MonoidalClosed.pre ((resFunctor g).map φ)).app (Rep.res g M) ≫
+      (ihom (Rep.res g B)).map ((resFunctor g).map ψ)
+  refine (map_comp (MonoidHom.id G) g χ (g.ihomPrecomp (𝟙 (Rep.res g B)) M') n).symm.trans
+    (.trans ?_ (map_comp g (MonoidHom.id H) (g.ihomPrecomp (𝟙 (Rep.res g A)) M) χ' n))
+  -- `(MonoidHom.id G).comp g` and `g.comp (MonoidHom.id H)` are both `g`, by definition.
+  exact map_congr (f := (MonoidHom.id G).comp g) (g := g.comp (MonoidHom.id H))
+    (φ := (resFunctor g).map χ ≫ g.ihomPrecomp (𝟙 (Rep.res g B)) M')
+    (ψ := (resFunctor (MonoidHom.id H)).map (g.ihomPrecomp (𝟙 (Rep.res g A)) M) ≫ χ') rfl
+    (congrArg (fun t ↦ t.hom.toLinearMap) (g.map_pre_app_comp_ihom_map_comp_ihomPrecomp φ ψ)) n
+
+/-- `map_pre_comp_ihom_map_comp_map_ihomPrecomp` on classes. -/
+theorem _root_.groupCohomology.map_ihomPrecomp_map_pre_comp_ihom_map_apply
+    {A B M M' : Rep.{u} R G} (φ : B ⟶ A) (ψ : M ⟶ M') (x : groupCohomology ((ihom A).obj M) n) :
+    map g (g.ihomPrecomp (𝟙 (Rep.res g B)) M') n
+        (map (MonoidHom.id G) ((MonoidalClosed.pre φ).app M ≫ (ihom B).map ψ) n x) =
+      map (MonoidHom.id H) ((MonoidalClosed.pre ((resFunctor g).map φ)).app (Rep.res g M) ≫
+          (ihom (Rep.res g B)).map ((resFunctor g).map ψ)) n
+        (map g (g.ihomPrecomp (𝟙 (Rep.res g A)) M) n x) :=
+  ConcreteCategory.congr_hom (map_pre_comp_ihom_map_comp_map_ihomPrecomp g n φ ψ) x
+
+end Ihom
 
 end TauCeti.groupCohomology

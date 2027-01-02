@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Polynomial.Cyclotomic.AdjoinRoot
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Basic
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Transition
 import TauCeti.RingTheory.AdicCompletion.AdjoinRoot
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Reexpansion
 

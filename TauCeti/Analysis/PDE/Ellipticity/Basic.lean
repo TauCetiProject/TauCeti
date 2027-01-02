@@ -36,23 +36,25 @@ smoothness, Hölder, and Lipschitz regularity of coefficient fields live in
   with membership `TauCeti.PDE.mem_ellipticCLMSet_iff`, monotone in the constants
   (`TauCeti.PDE.ellipticCLMSet_mono`) and scaling with a nonnegative factor
   (`TauCeti.PDE.smul_mem_ellipticCLMSet`); `TauCeti.PDE.le_of_mem_ellipticCLMSet`:
-  its members have `λ ≤ Λ`; `TauCeti.PDE.toEuclideanCLM_mem_ellipticCLMSet_iff` and
+  in nonzero dimension, if the set has a member then `λ ≤ Λ`;
+  `TauCeti.PDE.toEuclideanCLM_mem_ellipticCLMSet_iff` and
   `TauCeti.PDE.uniformlyEllipticOn_of_forall_toEuclideanCLM_mem` relate it to uniform ellipticity,
   and `TauCeti.PDE.uniformlyEllipticOn_singleton_iff` to uniform ellipticity at a single point.
 * `TauCeti.PDE.isClosed_setOf_forall_mul_norm_sq_le_inner` and
   `TauCeti.PDE.convex_setOf_forall_mul_norm_sq_le_inner`: on any real inner product space, the
   operators `M` with `λ ‖ξ‖² ≤ ⟪M ξ, ξ⟫` for all `ξ` form a closed convex set.
 * `TauCeti.PDE.uniformlyEllipticOn_of_isSymm`: a field of symmetric matrices whose quadratic
-  forms lie between `λ ‖ξ‖²` and `Λ ‖ξ‖²` is uniformly elliptic with constants `λ` and `Λ`.
+  forms lie between `λ ‖ξ‖²` and `Λ ‖ξ‖²`, where `0 < λ ≤ Λ`, is uniformly elliptic with constants
+  `λ` and `Λ`.
 * `TauCeti.PDE.one_mul_norm_sq_le_toQuadraticForm'_inv_smul`: dividing a matrix elliptic with
   constant `λ > 0` by `λ` gives a matrix elliptic with constant `1`.
 * `TauCeti.PDE.inv_smul_principal_of_le_mul`: dividing a field of operators bounded by `K λ`
-  and elliptic with constant `λ` by `λ` gives one bounded by `K` and elliptic with constant `1`;
+  and elliptic with constant `λ > 0` by `λ` gives one bounded by `K` and elliptic with constant `1`;
   `TauCeti.PDE.inv_smul_principal_const_of_le_mul` is the same for a single operator, and
   `TauCeti.PDE.eventually_inv_smul_principal_of_le_mul` for bounds that hold almost everywhere.
 * `TauCeti.PDE.UniformlyEllipticOn.mono_constants`: weakening constants preserves the predicate.
 * `TauCeti.PDE.UniformlyEllipticOn.inv_smul_of_le_mul`: dividing the coefficient field by `λ`
-  normalizes the ellipticity constants to `1` and `Λ / λ`.
+  normalizes the ellipticity constants to `1` and any `ratio` with `Λ ≤ ratio · λ`.
 * `TauCeti.PDE.UniformlyEllipticOn.mono_set`: restriction to a smaller domain preserves the
   predicate.
 * `TauCeti.PDE.UniformlyEllipticOn.congr`: replace a coefficient field by one that agrees
@@ -65,12 +67,13 @@ smoothness, Hölder, and Lipschitz regularity of coefficient fields live in
   boundedness of the bilinear form attached to a uniformly elliptic coefficient field.
 * `TauCeti.PDE.UniformlyEllipticOn.isBounded_image_matrixBilinearForm`: these bilinear forms
   are bounded uniformly over the domain.
-* `TauCeti.PDE.UniformlyEllipticOn.le_sum_sum_inner_mul_inner_smul`: the coefficient
-  `⟪e, a e⟫` of a purely directional second derivative `∂_e ∂_e u` is at least `λ ‖e‖²`.
+* `TauCeti.PDE.UniformlyEllipticOn.le_sum_sum_inner_mul_inner_smul`: the quadratic form
+  `⟪e, a e⟫` is at least `λ ‖e‖²`; for a unit vector `e` it is the coefficient of the purely
+  directional second derivative `∂_e ∂_e u`.
 * `TauCeti.PDE.UniformlyEllipticOn.pow_card_le_det`: a symmetric uniformly elliptic coefficient
   matrix has determinant at least `λⁿ`.
-* `TauCeti.PDE.norm_inv_matrixBilinearForm_self_le`: the reciprocal of `a(x)(w, w)` is bounded
-  by `(λ ‖w‖²)⁻¹`.
+* `TauCeti.PDE.norm_inv_matrixBilinearForm_self_le`: for a uniformly elliptic field, the reciprocal
+  of `a(x)(w, w)` is bounded by `(λ ‖w‖²)⁻¹`.
 * `TauCeti.PDE.UniformlyEllipticOn.transpose` and
   `TauCeti.PDE.UniformlyEllipticOn.coefficientSymmetricPart`: transposing or replacing a
   coefficient field by its symmetric part preserves uniform ellipticity with the same
@@ -82,13 +85,14 @@ smoothness, Hölder, and Lipschitz regularity of coefficient fields live in
 * `TauCeti.PDE.UniformlyEllipticOn.add_bounded`: adding a bounded coefficient
   perturbation preserves uniform ellipticity with lower constant `λ - μ` when the
   perturbation size `μ` is smaller than `λ`.
-* `TauCeti.PDE.uniformlyEllipticOn_const_one`: the identity matrix is uniformly elliptic.
-* `TauCeti.PDE.uniformlyEllipticOn_const`: a constant matrix with a lower quadratic bound is
-  uniformly elliptic.
+* `TauCeti.PDE.uniformlyEllipticOn_const_one`: the identity matrix is uniformly elliptic with any
+  constants `0 < λ ≤ 1 ≤ Λ`.
+* `TauCeti.PDE.uniformlyEllipticOn_const`: a constant matrix whose quadratic form is at least
+  `λ ‖ξ‖²`, with `λ > 0`, is uniformly elliptic.
 * `TauCeti.PDE.UniformlyEllipticOn.const_of_mem`: a constant field uniformly elliptic on a
   nonempty set is uniformly elliptic on every set.
 * `TauCeti.PDE.uniformlyEllipticOn_smul_one`: scalar, isotropic coefficient fields are
-  uniformly elliptic when their scalar coefficient lies between the ellipticity constants.
+  uniformly elliptic when their scalar coefficient lies between constants `0 < λ ≤ Λ`.
 * `TauCeti.PDE.exists_uniformlyEllipticOn_univ_and_forall_eq`: a coefficient field agrees, at all
   points where it is elliptic with constants `0 < λ ≤ Λ`, with a field elliptic with these constants
   everywhere.
@@ -484,8 +488,9 @@ lemma abs_apply_le (h : UniformlyEllipticOn Ω a lam Lam) {x : X} (hx : x ∈ Ω
 
 open scoped InnerProductSpace in
 /-- **The coefficient of a purely directional second derivative.** For every vector `e`, the
-coefficient `∑ᵢⱼ eᵢ eⱼ aⁱʲ = ⟪e, a e⟫` of `∂_e ∂_e u` in `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu` is at least `λ ‖e‖²` on
-`Ω`. -/
+quadratic form `∑ᵢⱼ eᵢ eⱼ aⁱʲ = ⟪e, a e⟫` is at least `λ ‖e‖²` on `Ω`. When `e` is a unit vector,
+this is the coefficient of `∂_e ∂_e u` in `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu`, written in an orthonormal basis that
+contains `e`. -/
 lemma le_sum_sum_inner_mul_inner_smul (h : UniformlyEllipticOn Ω a lam Lam) {x : X} (hx : x ∈ Ω)
     (e : EuclideanSpace ℝ n) :
     lam * ‖e‖ ^ 2 ≤ ∑ i, ∑ j, (⟪e, EuclideanSpace.basisFun n ℝ i⟫_ℝ *
@@ -730,8 +735,8 @@ lemma uniformlyEllipticOn_const_one_one (Ω : Set X) :
     UniformlyEllipticOn Ω (fun _ => (1 : Matrix n n ℝ)) 1 1 :=
   uniformlyEllipticOn_const_one Ω zero_lt_one le_rfl le_rfl
 
-/-- A constant matrix with quadratic form bounded below by `λ ‖ξ‖²` is uniformly elliptic, with
-upper constant the larger of `λ` and the operator norm of its bilinear form. -/
+/-- A constant matrix with quadratic form bounded below by `λ ‖ξ‖²`, where `λ > 0`, is uniformly
+elliptic, with upper constant the larger of `λ` and the operator norm of its bilinear form. -/
 lemma uniformlyEllipticOn_const (Ω : Set X) {A : Matrix n n ℝ} {lam : ℝ} (hlam : 0 < lam)
     (hA : ∀ ξ : EuclideanSpace ℝ n, lam * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (A *ᵥ ξ)) :
     UniformlyEllipticOn Ω (fun _ => A) lam (max lam ‖matrixBilinearForm A‖) :=
@@ -749,10 +754,11 @@ lemma UniformlyEllipticOn.const_of_mem {A : Matrix n n ℝ}
   uniformlyEllipticOn_iff.2 ⟨h.pos, h.le, fun _ _ => (uniformlyEllipticOn_iff.1 h).2.2 hx⟩
 
 /-- An isotropic scalar coefficient field is uniformly elliptic when its scalar coefficient
-lies between the lower and upper constants.
+lies between constants `0 < λ ≤ Λ`.
 
-This packages the common model `a(x) = c(x) I`: if `λ ≤ c x ≤ Λ` on `Ω`, then `c x • 1`
-satisfies the lower quadratic bound and the bilinear upper bound with constants `λ` and `Λ`. -/
+This packages the common model `a(x) = c(x) I`: if `0 < λ ≤ Λ` and `λ ≤ c x ≤ Λ` on `Ω`, then
+`c x • 1` satisfies the lower quadratic bound and the bilinear upper bound with constants `λ` and
+`Λ`. -/
 lemma uniformlyEllipticOn_smul_one (Ω : Set X) (c : X → ℝ) {lam Lam : ℝ}
     (hlam : 0 < lam) (hlamLam : lam ≤ Lam) (hbound : ∀ ⦃x⦄, x ∈ Ω → lam ≤ c x ∧ c x ≤ Lam) :
     UniformlyEllipticOn Ω (fun x => c x • (1 : Matrix n n ℝ)) lam Lam := by

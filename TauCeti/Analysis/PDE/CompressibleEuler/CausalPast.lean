@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.Basic
+import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.InitialTime
 
 /-!
 # Causal pasts across the initial slice

@@ -11,11 +11,12 @@ import TauCeti.Analysis.Normed.Module.Dual.Separable
 /-!
 # A coercive form gives an equivalent inner product
 
-Let `B` be a bounded bilinear form on a real normed space `V`. If `B` is coercive,
-`C ‖v‖² ≤ B v v` for some `C > 0`, then its symmetric part `(B x y + B y x) / 2` is a
-coercive Hermitian form (`IsCoercive.coerciveHermitianForm`). It is an inner product on `V`, and the
+Let `B` be a bounded sesquilinear form on a normed space `V` over `ℝ` or `ℂ`. If `B` is coercive,
+`C ‖v‖² ≤ re (B v v)` for some `C > 0`, then its Hermitian part `(B x y + star (B y x)) / 2` is a
+coercive Hermitian form (`TauCeti.CoerciveHermitianForm.ofCoercive`; for a bilinear form over `ℝ`,
+`IsCoercive.coerciveHermitianForm`). It is an inner product on `V`, and the
 norm it defines is equivalent to the given one, so `V` is linearly homeomorphic to its energy space
-(`TauCeti.CoerciveHermitianForm.toEnergySpace`). If `V` is a separable Banach space, the energy
+(`TauCeti.CoerciveHermitianForm.toEnergySpace`). If `V` is a separable real Banach space, the energy
 space is a separable Hilbert space (`IsCoercive.exists_hilbert_continuousLinearEquiv`), so the dual
 of `V` is separable (`IsCoercive.separableSpace_strongDual`).
 
@@ -35,25 +36,52 @@ open TauCeti TopologicalSpace
 
 universe u
 
+/-- The Hermitian part `(p x y + star (p y x)) / 2` of a coercive bounded sesquilinear form `p`, as
+a coercive Hermitian form. It has the same real diagonal values as `p`. -/
+noncomputable def TauCeti.CoerciveHermitianForm.ofCoercive {𝕜 V : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup V] [NormedSpace 𝕜 V] (p : V →L⋆[𝕜] V →L[𝕜] 𝕜)
+    (hp : ∃ c > 0, ∀ u, c * ‖u‖ ^ 2 ≤ RCLike.re (p u u)) : CoerciveHermitianForm 𝕜 V where
+  form := (2⁻¹ : 𝕜) • (p + LinearMap.mkContinuous₂
+    (LinearMap.mk₂'ₛₗ (starRingEnd 𝕜) (RingHom.id 𝕜) (fun x y ↦ star (p y x))
+      (fun x y z ↦ by simp) (fun r x y ↦ by simp) (fun x y z ↦ by simp) (fun r x y ↦ by simp))
+    ‖p‖ fun x y ↦ by
+      simpa [mul_right_comm] using p.le_opNorm₂ y x)
+  form_apply_eq_star x y := by simp [add_comm]
+  exists_coercive := by
+    obtain ⟨c, hc, h⟩ := hp
+    exact ⟨c, hc, fun u ↦ (h u).trans_eq <| by simp [← mul_add, RCLike.add_conj]⟩
+
+/-- The form of `CoerciveHermitianForm.ofCoercive p hp` is the Hermitian part of `p`. -/
+@[simp]
+theorem TauCeti.CoerciveHermitianForm.ofCoercive_form_apply {𝕜 V : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup V] [NormedSpace 𝕜 V] (p : V →L⋆[𝕜] V →L[𝕜] 𝕜)
+    (hp : ∃ c > 0, ∀ u, c * ‖u‖ ^ 2 ≤ RCLike.re (p u u)) (x y : V) :
+    (ofCoercive p hp).form x y = (p x y + star (p y x)) / 2 := by
+  simp [ofCoercive, div_eq_inv_mul, mul_add]
+
+/-- The Hermitian part of a coercive form `p` has the real diagonal values of `p`. -/
+theorem TauCeti.CoerciveHermitianForm.re_ofCoercive_form_self {𝕜 V : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup V] [NormedSpace 𝕜 V] (p : V →L⋆[𝕜] V →L[𝕜] 𝕜)
+    (hp : ∃ c > 0, ∀ u, c * ‖u‖ ^ 2 ≤ RCLike.re (p u u)) (x : V) :
+    RCLike.re ((ofCoercive p hp).form x x) = RCLike.re (p x x) := by
+  rw [ofCoercive_form_apply, RCLike.star_def, ← RCLike.re_eq_add_conj, RCLike.ofReal_re]
+
 /-- The symmetric part `(B x y + B y x) / 2` of a coercive bounded bilinear form `B` on a real
 normed space, as a coercive Hermitian form. Its energy space is an inner product space, and
 `hB.coerciveHermitianForm.toEnergySpace` is a linear homeomorphism from `V` onto it. If `B` is
 symmetric, the inner product corresponds to `B` itself. -/
 noncomputable def IsCoercive.coerciveHermitianForm {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] {B : V →L[ℝ] V →L[ℝ] ℝ} (hB : IsCoercive B) : CoerciveHermitianForm ℝ V where
-  form := ((2⁻¹ : ℝ) • (B + B.flip) : V →L[ℝ] V →L[ℝ] ℝ)
-  form_apply_eq_star x y := by simpa using add_comm _ _
-  exists_coercive := by
+    [NormedSpace ℝ V] {B : V →L[ℝ] V →L[ℝ] ℝ} (hB : IsCoercive B) : CoerciveHermitianForm ℝ V :=
+  .ofCoercive (𝕜 := ℝ) B <| by
     obtain ⟨C, hC, hB⟩ := hB
-    refine ⟨C, hC, fun x ↦ ?_⟩
-    simpa [← two_mul, pow_two, mul_assoc] using hB x
+    exact ⟨C, hC, fun x ↦ by simpa [pow_two, mul_assoc] using hB x⟩
 
 /-- The form of `hB.coerciveHermitianForm` is the symmetric part of `B`. -/
 @[simp]
 theorem IsCoercive.coerciveHermitianForm_form_apply {V : Type*} [NormedAddCommGroup V]
     [NormedSpace ℝ V] {B : V →L[ℝ] V →L[ℝ] ℝ} (hB : IsCoercive B) (x y : V) :
     hB.coerciveHermitianForm.form x y = (B x y + B y x) / 2 := by
-  simp [coerciveHermitianForm, div_eq_inv_mul, mul_add]
+  simp [coerciveHermitianForm]
 
 /-- A separable Banach space with a coercive bounded bilinear form is linearly homeomorphic to a
 separable Hilbert space. -/

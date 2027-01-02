@@ -29,6 +29,8 @@ codirected.
   vanishes in every `H¹(G, N i)` is zero.
 * `TauCeti.ContCohomology.subsingleton_H1_of_forall_exists_explicitCoeff1_eq_zero`: `H¹(G, M) = 0`
   if every `p i` factors through some `p j` by a map `N j → N i` that is zero on `H¹(G, -)`.
+* `TauCeti.ContCohomology.H1.exists_forall_explicitCoeff1_eq`: for a tower `⋯ → N 1 → N 0`, every
+  compatible sequence of classes in the groups `H¹(G, N n)` comes from `H¹(G, M)`.
 
 ## References
 
@@ -39,6 +41,8 @@ codirected.
 public section
 
 namespace TauCeti.ContCohomology
+
+section Directed
 
 variable {G M ι : Type*} [Monoid G] [TopologicalSpace G] [AddCommGroup M] [TopologicalSpace M]
   [IsTopologicalAddGroup M] [CompactSpace M] [DistribMulAction G M] [ContinuousSMul G M]
@@ -94,5 +98,63 @@ theorem subsingleton_H1_of_forall_exists_explicitCoeff1_eq_zero
     H1.eq_zero_of_forall_explicitCoeff1_eq_zero p hp hsurj hdir hsep fun i => ?_
   obtain ⟨j, q, hq, hqp, h0⟩ := h i
   rw [← explicitCoeff1_explicitCoeff1 G M (p j) q (p i) (hp j) hq (hp i) hqp, h0]
+
+end Directed
+
+section Tower
+
+variable {G M : Type*} [Monoid G] [TopologicalSpace G] [AddCommGroup M] [TopologicalSpace M]
+  [IsTopologicalAddGroup M] [CompactSpace M] [DistribMulAction G M] [ContinuousSMul G M]
+  {N : ℕ → Type*} [∀ n, AddCommGroup (N n)] [∀ n, TopologicalSpace (N n)]
+  [∀ n, IsTopologicalAddGroup (N n)] [∀ n, T1Space (N n)] [∀ n, DistribMulAction G (N n)]
+  [∀ n, ContinuousSMul G (N n)] (p : ∀ n, M →+[G] N n) (hp : ∀ n, Continuous (p n))
+  (hsurj : ∀ n, Function.Surjective (p n)) (q : ∀ n, N (n + 1) →+[G] N n)
+  (hqp : ∀ n m, q n (p (n + 1) m) = p n m)
+
+include hsurj hqp in
+/-- **Compatible classes in the first cohomology of a tower lift to the limit.** Let `M` be a
+compact module with a tower `⋯ → N 1 → N 0` of continuous equivariant T1 quotients that separates
+the points of `M`. Every sequence of classes `x n` in `H¹(G, N n)` that is compatible with the
+transition maps is the sequence of images of a class in `H¹(G, M)`, which is unique by
+`H1.eq_zero_of_forall_explicitCoeff1_eq_zero`. -/
+theorem H1.exists_forall_explicitCoeff1_eq (hq : ∀ n, Continuous (q n))
+    (hsep : ∀ m, (∀ n, p n m = 0) → m = 0) (x : ∀ n, H1 G (N n))
+    (hx : ∀ n, explicitCoeff1 G (N (n + 1)) (q n) (hq n) (x (n + 1)) = x n) :
+    ∃ y : H1 G M, ∀ n, explicitCoeff1 G M (p n) (hp n) y = x n := by
+  have hqsurj (n : ℕ) : Function.Surjective (q n) := .of_comp (g := p (n + 1)) <| by
+    simpa only [Function.comp_def, hqp] using hsurj n
+  -- choose representing cocycles that are compatible with the transition maps
+  choose next hnext hnextq using fun (n : ℕ) (c : {c : Z1 G (N n) // (c : H1 G (N n)) = x n}) ↦
+    exists_mk_eq_and_forall_apply_eq_of_explicitCoeff1_eq (hqsurj n) ((hx n).trans c.property.symm)
+  obtain ⟨c₀, hc₀⟩ := QuotientAddGroup.mk_surjective (x 0)
+  let c (n : ℕ) : {c : Z1 G (N n) // (c : H1 G (N n)) = x n} :=
+    Nat.rec ⟨c₀, hc₀⟩ (fun n c ↦ ⟨next n c, hnext n c⟩) n
+  have hc (n : ℕ) (g : G) : q n (((c (n + 1)).val : G → N (n + 1)) g) = ((c n).val : G → N n) g :=
+    hnextq n (c n) g
+  -- by compactness, their values at `g` are the images of an element of `M`
+  have hlift (g : G) : ∃ m, ∀ n, p n m = ((c n).val : G → N n) g := by
+    obtain ⟨m, hm⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed
+      (fun n ↦ p n ⁻¹' {((c n).val : G → N n) g})
+      (fun n m hm ↦ by
+        rw [Set.mem_preimage, Set.mem_singleton_iff] at hm ⊢
+        rw [← hqp, hm, hc])
+      (fun n ↦ hsurj n _) (isClosed_singleton.preimage (hp 0)).isCompact
+      fun n ↦ isClosed_singleton.preimage (hp n)
+    exact ⟨m, Set.mem_iInter.1 hm⟩
+  choose f hf using hlift
+  -- `M` is a subspace of the product of the `N n`, and `f` is a cocycle in every coordinate
+  have hinj : Function.Injective fun m n ↦ p n m := fun a b hab ↦ sub_eq_zero.1 <|
+    hsep _ fun n ↦ by rw [map_sub, sub_eq_zero]; exact congrFun hab n
+  have hind : Topology.IsInducing fun m n ↦ p n m :=
+    ((continuous_pi hp).isClosedEmbedding hinj).isInducing
+  have hfZ : f ∈ Z1 G M := mem_Z1_iff.2 ⟨hind.continuous_iff.2 <| continuous_pi fun n ↦
+      (mem_Z1_iff.1 (c n).val.property).1.congr fun g ↦ (hf g n).symm,
+    fun g h ↦ hinj <| funext fun n ↦ by
+      simpa only [map_add, map_smul, hf] using (mem_Z1_iff.1 (c n).val.property).2 g h⟩
+  refine ⟨((⟨f, hfZ⟩ : Z1 G M) : H1 G M), fun n ↦ ?_⟩
+  rw [← (c n).property]
+  exact explicitCoeff1_eq_of_apply G (p n) (hp n) ⟨f, hfZ⟩ (c n).val fun g ↦ (hf g n).symm
+
+end Tower
 
 end TauCeti.ContCohomology

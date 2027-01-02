@@ -11,8 +11,8 @@ public import Mathlib.Order.GaloisConnection.Basic
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import TauCeti.Data.EReal.Operations
 public import TauCeti.Topology.Instances.EReal.Affine
-import TauCeti.Topology.MetricSpace.Equicontinuity
-import TauCeti.Data.Real.Supremum
+import TauCeti.Topology.ContinuousMap.Bounded.UniformContinuous
+import TauCeti.Topology.UniformSpace.Equicontinuity.Prod
 
 /-!
 # The infimal `c`-transform, `c`-concavity, and contact sets
@@ -30,7 +30,8 @@ cost in `TauCeti.MeasureTheory.OptimalTransport.CTransform.Extended`. The elemen
 upper-semicontinuity result for infimal transforms, the Borel measurability it gives with no
 hypothesis on the opposite factor, and the uniform continuity of real conjugate potentials are
 included here. Continuity of the real infimal transform of an arbitrary real potential is a
-topological fact, `UniformEquicontinuous.uniformContinuous_iInf_sub` and `Continuous.iInf_sub`.
+topological fact, `UniformEquicontinuous.uniformContinuous_iInf_sub` and
+`Continuous.iInf_sub_of_compactSpace`.
 
 Even for a finite real cost and a finite real potential the infimum defining the transform can
 be `-∞`, so the transform must have an extended-real codomain; and once the codomain is
@@ -355,24 +356,16 @@ theorem _root_.UniformContinuous.exists_boundedContinuousFunction_of_eq_iInf_sub
     (hφ : ∀ x, φ x = ⨅ y, (c (x, y) - ψ y)) (hψ : ∀ y, ψ y = ⨅ x, (c (x, y) - φ x)) :
     ∃ (φ' : X →ᵇ ℝ) (ψ' : Y →ᵇ ℝ),
       ⇑φ' = φ ∧ ⇑ψ' = ψ ∧ UniformContinuous φ ∧ UniformContinuous ψ := by
-  -- Each potential oscillates by at most `|M - m|`, as the cost does.
-  have hosc (z z' : X × Y) : |c z - c z'| ≤ |M - m| :=
-    (abs_sub_le_of_le_of_le (hcm z) (hcM z) (hcm z') (hcM z')).trans (le_abs_self _)
-  have hψu : UniformContinuous ψ := by
-    rw [funext hψ]
-    exact hc.iInf_sub
-  have hφu : UniformContinuous φ := by
-    rw [funext hφ]
-    exact (hc.comp uniformContinuous_swap).iInf_sub
-  have hφd (x x' : X) : dist (φ x) (φ x') ≤ |M - m| := by
-    rw [Real.dist_eq, hφ x, hφ x']
-    exact Real.abs_iInf_sub_sub_iInf_sub_le_of_abs_le (abs_nonneg _) (fun y ↦ hosc _ _) ψ
-  have hψd (y y' : Y) : dist (ψ y) (ψ y') ≤ |M - m| := by
-    rw [Real.dist_eq, hψ y, hψ y']
-    exact Real.abs_iInf_sub_sub_iInf_sub_le_of_abs_le (abs_nonneg _) (fun x ↦ hosc _ _) φ
-  exact ⟨.mkOfBound ⟨φ, hφu.continuous⟩ _ hφd, .mkOfBound ⟨ψ, hψu.continuous⟩ _ hψd,
-    by rw [BoundedContinuousFunction.mkOfBound_coe, ContinuousMap.coe_mk],
-    by rw [BoundedContinuousFunction.mkOfBound_coe, ContinuousMap.coe_mk], hφu, hψu⟩
+  -- Each section of the cost oscillates by at most `M - m`, as the cost does.
+  have hosc (z z' : X × Y) : |c z - c z'| ≤ M - m :=
+    abs_sub_le_of_le_of_le (hcm z) (hcM z) (hcm z') (hcM z')
+  obtain ⟨φ', hφu, hφ'⟩ := (hc.comp uniformContinuous_swap).uniformEquicontinuous_curry
+    |>.exists_boundedContinuousFunction_eq_iInf_sub (fun _ _ _ ↦ hosc _ _) ψ
+  obtain ⟨ψ', hψu, hψ'⟩ := hc.uniformEquicontinuous_curry
+    |>.exists_boundedContinuousFunction_eq_iInf_sub (fun _ _ _ ↦ hosc _ _) φ
+  obtain rfl : ⇑φ' = φ := funext fun x ↦ (hφ' x).trans (hφ x).symm
+  obtain rfl : ⇑ψ' = ψ := funext fun y ↦ (hψ' y).trans (hψ y).symm
+  exact ⟨φ', ψ', rfl, rfl, hφu, hψu⟩
 
 /-- A `c`-transform is upper semicontinuous when each function in its defining infimum is upper
 semicontinuous. -/

@@ -24,8 +24,10 @@ subgroups, and diagonal conjugations by `GeneralLinearGroup.diagonal (Pi.mulSing
 
 ## Main declarations
 
-* `TauCeti.mem_map_parahoricSubgroup_iff`: valuation criterion for membership in the image of
-  `TauCeti.parahoricSubgroup τ 𝔪` in `GL_m(K)`.
+* `Valuation.Integers.mem_map_parahoricSubgroup_iff`: valuation criterion for membership in the
+  image of `TauCeti.parahoricSubgroup τ 𝔪` in `GL_m(K)`, for the integers `O` of any valuation of
+  `K` and the maximal ideal `𝔪` of `O`.
+* `TauCeti.mem_map_parahoricSubgroup_iff`: the same criterion for a valuation subring `A`.
 * `ValuationSubring.permutationGL_mul_diagGL_inv_mul_mul_mem_map_parahoricSubgroup`: valuation
   criterion for conjugation by `permutationGL σ * GeneralLinearGroup.diagonal t` into the image of
   `TauCeti.parahoricSubgroup τ 𝔪`.
@@ -64,6 +66,30 @@ namespace ValuationSubring
 
 open TauCeti
 
+/-- **Valuation criterion for a parahoric subgroup.** Let the local ring `O` be the ring of integers
+of a valuation `v` of a field `K`. An invertible matrix over `K` comes from the parahoric subgroup
+of `GL_m(O)` for the labelling `τ` and the maximal ideal exactly when its entries have valuation at
+most `1`, its entries `(i, j)` with `τ i < τ j` have valuation less than `1`, and its determinant
+has valuation `1`. -/
+theorem _root_.Valuation.Integers.mem_map_parahoricSubgroup_iff {K Γ₀ O m α : Type*} [Field K]
+    [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation K Γ₀} [CommRing O] [IsLocalRing O]
+    [Algebra O K] [Fintype m] [DecidableEq m] [LinearOrder α] (hv : v.Integers O) {τ : m → α}
+    {g : GL m K} :
+    g ∈ (parahoricSubgroup τ (IsLocalRing.maximalIdeal O)).map
+        (GeneralLinearGroup.map (algebraMap O K)) ↔
+      (∀ i j, v (g i j) ≤ 1) ∧ (∀ i j, τ i < τ j → v (g i j) < 1) ∧ v g.val.det = 1 := by
+  have hlt (k : GL m O) (i j : m) : k i j ∈ IsLocalRing.maximalIdeal O ↔
+      v (GeneralLinearGroup.map (algebraMap O K) k i j) < 1 := by
+    rw [GeneralLinearGroup.map_apply, IsLocalRing.mem_maximalIdeal,
+      _root_.mem_nonunits_iff, (hv.map_le_one _).lt_iff_ne, hv.isUnit_iff_valuation_eq_one]
+  constructor
+  · rintro ⟨k, hk, rfl⟩
+    obtain ⟨hle, hdet⟩ := hv.mem_range_map_algebraMap_iff.1 ⟨k, rfl⟩
+    exact ⟨hle, fun i j hij ↦ (hlt k i j).1 ((mem_parahoricSubgroup _ _).1 hk i j hij), hdet⟩
+  · rintro ⟨hle, hlow, hdet⟩
+    obtain ⟨k, rfl⟩ := hv.mem_range_map_algebraMap_iff.2 ⟨hle, hdet⟩
+    exact ⟨k, (mem_parahoricSubgroup _ _).2 fun i j hij ↦ (hlt k i j).2 (hlow i j hij), rfl⟩
+
 variable {K : Type*} [Field K] (A : ValuationSubring K)
 
 /-- **Valuation criterion for membership in a parahoric subgroup of `GL_m(K)`.** An invertible
@@ -76,18 +102,8 @@ theorem _root_.TauCeti.mem_map_parahoricSubgroup_iff {m α : Type*} [Fintype m] 
       (GeneralLinearGroup.map (algebraMap A K)) ↔
       (∀ i j : m, A.valuation ((g : Matrix m m K) i j) ≤ 1) ∧
       (∀ i j : m, τ i < τ j → A.valuation ((g : Matrix m m K) i j) < 1) ∧
-      A.valuation (g : Matrix m m K).det = 1 := by
-  refine ⟨?_, fun ⟨h1, hlow, hdet⟩ ↦ ?_⟩
-  · rintro ⟨k, hk, rfl⟩
-    exact ⟨fun i j ↦ A.valuation_le_one _,
-      fun i j hij ↦ (A.valuation_lt_one_iff _).mp ((mem_parahoricSubgroup _ _).mp hk i j hij),
-      A.valuation_det_map_eq_one k⟩
-  · obtain ⟨k, hk⟩ := A.exists_map_eq_of_valuation_le_one_of_valuation_det_eq_one h1 hdet
-    refine Subgroup.mem_map.mpr ⟨k, (mem_parahoricSubgroup _ _).mpr fun i j hij ↦ ?_, hk⟩
-    have hentry : (((k : Matrix m m A) i j : A) : K) = (g : Matrix m m K) i j := by
-      simpa using congr_fun₂ (congrArg (fun x : GL m K ↦ (x : Matrix m m K)) hk) i j
-    rw [A.valuation_lt_one_iff, hentry]
-    exact hlow i j hij
+      A.valuation (g : Matrix m m K).det = 1 :=
+  (ValuationRing.integers A K).mem_map_parahoricSubgroup_iff
 
 /-- Valuation criterion for a monomial conjugate
 `(permutationGL σ * GeneralLinearGroup.diagonal t)⁻¹ * g *

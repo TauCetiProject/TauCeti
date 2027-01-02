@@ -23,6 +23,8 @@ makes the pushforward of `k`-cycles functorial, and compatible with degrees of z
 ([Stacks, Sections 42.12 and 42.41](https://stacks.math.columbia.edu/tag/02R3); Fulton,
 *Intersection Theory*, §1.4).
 
+* `Chow.mem_pointsOfDimension_and_closure_of_mem_support_map`: without a base field, the dimension
+  and the closures of the points of a pushforward along a closed map.
 * `Chow.cyclesMap k f`: the pushforward `Z_n(X) →+ Z_n(Y)` of `n`-cycles, with
   `Chow.cyclesMap_id` and `Chow.cyclesMap_comp`.
 * `Chow.cyclesDegree k X`: the degree `Z_0(X) →+ ℤ`, `Σ n_x [x] ↦ Σ n_x [κ(x) : k]`, of
@@ -38,6 +40,26 @@ open AlgebraicGeometry Order CategoryTheory
 universe u
 
 namespace TauCeti.AlgebraicGeometry.Chow
+
+/-- Let `f` be a closed map. If the points of a cycle `α` have dimension `m` and their closures
+satisfy `P`, and `Q` holds for the images of sets satisfying `P`, then the points of the pushforward
+of `α` have dimension `m` and their closures satisfy `Q`. -/
+lemma mem_pointsOfDimension_and_closure_of_mem_support_map {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [QuasiCompact f] (hf : IsClosedMap f) {P : Set X → Prop} {Q : Set Y → Prop}
+    (hPQ : ∀ Z, P Z → Q (f '' Z)) {m : ℤ} {R : Type*} [Semiring R] {α : AlgebraicCycle X R}
+    (hα : ∀ x ∈ α.support, x ∈ pointsOfDimension X m ∧ P (closure {x})) {y : Y}
+    (hy : y ∈ (AlgebraicCycle.map f height height α).support) :
+    y ∈ pointsOfDimension Y m ∧ Q (closure {y}) := by
+  refine Function.locallyFinsupp.support_map_subset_of_forall_mem _ _ α {x | _}
+    {y | y ∈ pointsOfDimension Y m ∧ Q (closure {y})} hα (fun x hx hw ↦ ?_) hy
+  have he : height x = height (f x) := by
+    by_contra h
+    exact hw (by simp [AlgebraicCycle.mapCoeff, h])
+  refine ⟨?_, ?_⟩
+  · rw [mem_pointsOfDimension, ← he, ← mem_pointsOfDimension]
+    exact hx.1
+  · rw [← Set.image_singleton, hf.closure_image_eq_of_continuous f.continuous]
+    exact hPQ _ hx.2
 
 variable (k : Type u) [Field k] {X Y Z : Scheme.{u}}
   [X.Over (Spec (.of k))] [Y.Over (Spec (.of k))] [Z.Over (Spec (.of k))]

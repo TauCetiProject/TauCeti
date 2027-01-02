@@ -37,6 +37,8 @@ differential `(s, y) ↦ a s + ⟪b, y⟫` is `(-a, b)`, and `g⁻¹(du, du) = -
   of `f` has norm one.
 * `TauCeti.Manifold.isOpticalFunctionOn_fst_sub_inner` and
   `TauCeti.Manifold.isOpticalFunctionOn_fst_sub_norm`: null planes and light cones.
+* `TauCeti.Manifold.isNullHypersurface_inner_add_const_prodMk`: the null plane parametrized by
+  `x ↦ (⟪e, x⟫ + c, x)` is a null hypersurface.
 * `TauCeti.Manifold.minkowskiFutureLightCone` and
   `TauCeti.Manifold.isNullHypersurface_minkowskiFutureLightCone`: the parametrized future light cone
   without its vertex is a null hypersurface.
@@ -65,11 +67,9 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 theorem gradient_minkowskiMetric_of_hasFDerivAt {u : ℝ × E → ℝ} {p : ℝ × E} {a : ℝ} {b : E}
     {φ : ℝ × E →L[ℝ] ℝ} (hu : HasFDerivAt u φ p) (hφ : ∀ v : ℝ × E, φ v = a * v.1 + ⟪b, v.2⟫_ℝ) :
     (minkowskiMetric E k).val.gradient u p = ((-a, b) : ℝ × E) := by
-  refine ((minkowskiMetric E k).val.eq_gradient_iff.mpr fun w ↦ ?_).symm
-  rw [val_apply, mvfderiv_eq_fderiv_apply, hu.fderiv]
-  -- Read the tangent vector `w` as an element of `ℝ × E`.
-  have key (v : ℝ × E) : minkowskiForm E (-a, b) v = φ v := by simp [hφ]
-  exact (minkowskiMetric_apply p _ w).trans (key w)
+  rw [gradient_def, ← sharp_minkowskiMetric_of_forall_apply_eq (k := k) (p := p) hφ]
+  exact congrArg _ (LinearMap.ext fun w ↦
+    (mvfderiv_eq_fderiv_apply u p w).trans (DFunLike.congr_fun hu.fderiv w))
 
 /-! ### Screen spaces -/
 
@@ -174,6 +174,26 @@ theorem isFutureCausal_neg_gradient_fst_sub_inner {e : E} (he : ‖e‖ = 1) (p 
     (minkowskiTimeOrientation E k).IsFutureCausal
       (-(minkowskiMetric E k).val.gradient (fun q : ℝ × E ↦ q.1 - ⟪e, q.2⟫_ℝ) p) :=
   isFutureCausal_neg_gradient_fst_sub (f := fun x ↦ ⟪e, x⟫_ℝ) (innerSL ℝ e).hasFDerivAt he
+
+omit [FiniteDimensional ℝ E] in
+/-- The parametrization `x ↦ (⟪e, x⟫ + c, x)` of the affine hyperplane `{t = ⟪e, x⟫ + c}` is smooth.
+The hyperplane is null when `‖e‖ = 1`. -/
+theorem contMDiff_inner_add_const_prodMk {n : ℕ∞ω} (e : E) (c : ℝ) :
+    ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, ℝ × E) n fun x : E ↦ (⟪e, x⟫_ℝ + c, x) :=
+  contMDiff_iff_contDiff.2 (((contDiff_const.inner ℝ contDiff_id).add contDiff_const).prodMk
+    contDiff_id)
+
+/-- **Null planes are null hypersurfaces.** For a unit vector `e` the null plane
+`{t = ⟪e, x⟫ + c}`, parametrized by `x ↦ (⟪e, x⟫ + c, x)`, is a null hypersurface of Minkowski
+space. -/
+theorem isNullHypersurface_inner_add_const_prodMk {e : E} (he : ‖e‖ = 1) (c : ℝ) :
+    (minkowskiMetric E k).val.IsNullHypersurface 𝓘(ℝ, E) fun x : E ↦ (⟪e, x⟫_ℝ + c, x) :=
+  (isOpticalFunctionOn_fst_sub_inner he).isNullHypersurface (fun _ ↦ mem_univ _)
+    (fun _ ↦ .of_forall fun _ ↦ by simp)
+    (ContMDiff.isImmersion_of_leftInverse (g := Prod.snd)
+      (contMDiff_inner_add_const_prodMk e c) le_rfl
+      (fun _ ↦ mdifferentiableAt_iff_differentiableAt.2 differentiableAt_snd) fun _ ↦ rfl)
+    (by simp [add_comm])
 
 /-- The hyperplanes `{t = c}` are not null: `g⁻¹(dt, dt) = -1`. -/
 theorem minkowskiMetric_apply_gradient_fst (p : ℝ × E) :

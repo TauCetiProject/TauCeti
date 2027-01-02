@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.CoordinateDeriv
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm.CoulombGauge
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.MonopoleMap.WittenBound
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth.Basic
 import TauCeti.Geometry.Manifold.DeRham.Harmonic.HodgeTheorem
 import TauCeti.Geometry.Manifold.DeRham.Harmonic.Sobolev
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.LinearMap
@@ -55,6 +55,9 @@ converge in `H^(r - 1)` to a smooth perturbation, where `2 < r < q`, has a subse
 
 * `TauCeti.SpinCStructure.exists_forall_norm_ofContMDiffSection_le_of_monopoleMap_eq_zero`: the
   bootstrap for a metric connection on the tangent bundle and spinors with values in a compact set.
+* `TauCeti.SpinCStructure.`
+  `exists_isCompact_forall_mem_of_norm_ofContMDiffSection_selfDualTwoFormBundle_le`:
+  self-dual two-forms which are bounded in `H^t`, `t > 2`, take values in a compact set.
 * `SpinCStructure.exists_forall_norm_ofContMDiffSection_le_of_monopoleMap_leviCivita_eq_zero`:
   the bootstrap for the Levi-Civita connection.
 * `TauCeti.SpinCStructure.exists_subseq_tendsto_of_monopoleMap_eq_zero`: bounded sequences of
@@ -435,6 +438,25 @@ private theorem exists_norm_selfDualTwoFormBundleInclusion_le
       (E := s.twoFormBundle hQ b)).comp hc).continuousOn
   exact ⟨C, fun x α hα ↦ (le_abs_self _).trans (hC _ hα)⟩
 
+omit [MeasurableSpace X] [BorelSpace X]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
+    (fun x : X ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)] in
+/-- **`H^t`-bounded self-dual two-forms take values in a compact set**, for `t > 2`, by the Sobolev
+embedding `H^t ⊂ C⁰` in dimension four: for a family `η j` of smooth self-dual two-forms bounded in
+`H^t`, there is a compact subset of the total space of `Λ⁺` which contains all values `η j x`. -/
+theorem exists_isCompact_forall_mem_of_norm_ofContMDiffSection_selfDualTwoFormBundle_le
+    {J : Type*}
+    {η : J → Cₛ^∞⟮I₀; Λ⁺, s.selfDualTwoFormBundle o hQ b⟯} {t : ℝ} (ht : 2 < t)
+    (hη : ∃ C, ∀ j, ‖P₃.ofContMDiffSection t (η j)‖ ≤ C) :
+    ∃ K : Set (TotalSpace Λ⁺ (s.selfDualTwoFormBundle o hQ b)),
+      IsCompact K ∧ ∀ j x, TotalSpace.mk' Λ⁺ x (η j x) ∈ K := by
+  obtain ⟨C, hC⟩ := hη
+  have h : finrank ℝ (CoordinateSpace n) = 4 :=
+    (Fact.out : finrank ℝ (EuclideanSpace ℝ (Fin 4)) = _).symm.trans finrank_euclideanSpace_fin
+  obtain ⟨K, hK, hKη⟩ := P₃.exists_isCompact_forall_mem_of_norm_ofContMDiffSection_le (s := t)
+    (by rw [h]; push_cast; linarith) C
+  exact ⟨K, hK, fun j ↦ hKη (η j) (hC j)⟩
+
 include hom hA' in
 /-- **The elliptic bootstrap for the Seiberg–Witten equations of the Levi-Civita connection.** Let
 `(A' + i θ j, ψ j)` be smooth solutions of `F_A⁺ = q(ψ) + η j`, `D_A ψ = 0` on a closed oriented
@@ -458,15 +480,8 @@ theorem exists_forall_norm_ofContMDiffSection_le_of_monopoleMap_leviCivita_eq_ze
     ∃ C, ∀ j,
       ‖P₁.ofContMDiffSection (t + 1) (SmoothBundleForm.toContMDiffSection (θ j))‖ ≤ C ∧
         ‖P₂.ofContMDiffSection (t + 1) (ψ j)‖ ≤ C := by
-  -- The perturbations take values in a compact set, by the Sobolev embedding.
-  obtain ⟨K₃, hK₃, hK₃η⟩ : ∃ K : Set (TotalSpace Λ⁺ (s.selfDualTwoFormBundle o hQ b)),
-      IsCompact K ∧ ∀ j x, TotalSpace.mk' Λ⁺ x (η j x) ∈ K := by
-    obtain ⟨C, hC⟩ := hη
-    have h : finrank ℝ (CoordinateSpace n) = 4 :=
-      (Fact.out : finrank ℝ (EuclideanSpace ℝ (Fin 4)) = _).symm.trans finrank_euclideanSpace_fin
-    obtain ⟨K, hK, hKη⟩ := P₃.exists_isCompact_forall_mem_of_norm_ofContMDiffSection_le (s := t)
-      (by rw [h]; push_cast; linarith) C
-    exact ⟨K, hK, fun j ↦ hKη (η j) (hC j)⟩
+  obtain ⟨K₃, hK₃, hK₃η⟩ :=
+    exists_isCompact_forall_mem_of_norm_ofContMDiffSection_selfDualTwoFormBundle_le P₃ ht hη
   obtain ⟨Cη, hCη⟩ := exists_norm_selfDualTwoFormBundleInclusion_le hK₃
   obtain ⟨S, -, hS⟩ := (leviCivitaConnection I₀ X).exists_nonneg_forall_neg_le_scalarCurvature
   -- Witten's bound puts the spinors in a disc bundle.

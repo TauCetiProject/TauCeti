@@ -343,6 +343,17 @@ theorem map_eq_zero_of_re_eq_zero {A : Type*} [Preorder A] [Zero A]
     (f : F) {x : A} (hx : 0 ≤ x) (hre : (f x).re = 0) : f x = 0 :=
   Complex.ext hre (Complex.nonneg_iff.mp (map_nonneg f hx)).2.symm
 
+/-- A zero-preserving monotone map to `ℂ` takes a nonnegative input to a nonnegative
+real value, so its real part is positive exactly when its value is nonzero. The input
+condition is essential even for the identity map at `-1`. -/
+theorem re_map_pos_iff_ne_zero {A : Type*} [Preorder A] [Zero A]
+    {F : Type*} [FunLike F A ℂ] [ZeroHomClass F A ℂ] [OrderHomClass F A ℂ]
+    (f : F) {x : A} (hx : 0 ≤ x) : 0 < (f x).re ↔ f x ≠ 0 := by
+  refine ⟨fun h hz ↦ ?_, fun hn ↦ ?_⟩
+  · simp [hz] at h
+  · exact lt_of_le_of_ne (Complex.nonneg_iff.mp (map_nonneg f hx)).1 fun he ↦
+      hn (map_eq_zero_of_re_eq_zero f hx he.symm)
+
 end Order
 
 section CStar

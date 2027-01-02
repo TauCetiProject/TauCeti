@@ -11,7 +11,6 @@ public import TauCeti.MeasureTheory.MeasurableSpace.Metric
 public import TauCeti.MeasureTheory.OptimalTransport.CTransform.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.Cost.Compact
 public import TauCeti.MeasureTheory.OptimalTransport.Finite.Duality
-import TauCeti.MeasureTheory.Integral.Bochner.Fintype
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.Topology.Semicontinuity.CompactInfimum
@@ -44,7 +43,7 @@ refine closes the duality gap.
 The smoothing result `Continuous.exists_continuous_feasible_pair_dominating` replaces
 any feasible pair by a *continuous* one that dominates it pointwise: the proof applies the infimal
 `c`-transform twice, and the transform of a real potential on a compact space is continuous for a
-continuous cost (`Continuous.iInf_sub`). This is what upgrades the
+continuous cost (`Continuous.iInf_sub_of_compactSpace`). This is what upgrades the
 step-function potentials produced by the finite problem to the continuous potentials the theorem
 advertises, and it is also why the bounded-continuous and the integrable dual classes have the same
 supremum. The discretisation lemma `TauCeti.exists_measurable_dist_lt` is imported from
@@ -65,7 +64,7 @@ additive normalisation of the cost and of the potentials.
 ## Main statements
 
 * `Continuous.exists_continuous_feasible_pair_dominating` — a feasible pair is dominated by a
-  continuous feasible pair;
+  continuous feasible pair of potentials that are infimal transforms of each other;
 * `TauCeti.exists_continuous_forall_add_le_transportCost_le` — the approximate duality: for every
   `ε > 0` there is a continuous feasible pair whose value is within `ε` of the primal value;
 * `TauCeti.isLUB_kantorovichDualValue_continuous` — **strong Kantorovich duality**: the primal
@@ -112,11 +111,13 @@ variable [TopologicalSpace X] [TopologicalSpace Y] {c : X × Y → ℝ} {φ : X 
 variable [CompactSpace X] [CompactSpace Y] [Nonempty X] [Nonempty Y]
 
 /-- **Smoothing a dual pair.** On nonempty compact spaces, a feasible pair for a continuous cost is
-dominated pointwise by *continuous* potentials satisfying the same Kantorovich constraint. -/
+dominated pointwise by *continuous* potentials satisfying the same Kantorovich constraint, each of
+which is the real infimal transform of the other. -/
 theorem _root_.Continuous.exists_continuous_feasible_pair_dominating (hc : Continuous c)
     (hfeas : ∀ x y, φ x + ψ y ≤ c (x, y)) :
     ∃ φ' ψ', Continuous φ' ∧ Continuous ψ' ∧ (∀ x y, φ' x + ψ' y ≤ c (x, y)) ∧
-      (∀ x, φ x ≤ φ' x) ∧ ∀ y, ψ y ≤ ψ' y := by
+      (∀ x, φ x ≤ φ' x) ∧ (∀ y, ψ y ≤ ψ' y) ∧
+      (∀ x, φ' x = ⨅ y, (c (x, y) - ψ' y)) ∧ ∀ y, ψ' y = ⨅ x, (c (x, y) - φ' x) := by
   obtain ⟨x₀⟩ := ‹Nonempty X›
   obtain ⟨y₀⟩ := ‹Nonempty Y›
   have hψle : (fun y ↦ (ψ y : EReal)) ≤ cTransform c fun x ↦ (φ x : EReal) :=
@@ -132,11 +133,11 @@ theorem _root_.Continuous.exists_continuous_feasible_pair_dominating (hc : Conti
     (isCConcave_cTransformSymm c (cTransform c fun x ↦ (φ x : EReal))).exists_real_conjugate
       (isCompact_range hc).bddBelow (isCompact_range hc).bddAbove
       ⟨x₀, _, (EReal.coe_toReal htop.ne hbot).symm⟩
-  refine ⟨φ', ψ', ?_, ?_, fun x y ↦ ?_, fun x ↦ ?_, fun y ↦ ?_⟩
+  refine ⟨φ', ψ', ?_, ?_, fun x y ↦ ?_, fun x ↦ ?_, fun y ↦ ?_, hφψ, hψφ⟩
   · rw [funext hφψ]
-    exact (hc.comp continuous_swap).iInf_sub
+    exact (hc.comp continuous_swap).iInf_sub_of_compactSpace
   · rw [funext hψφ]
-    exact hc.iInf_sub
+    exact hc.iInf_sub_of_compactSpace
   · rw [← EReal.coe_le_coe_iff, EReal.coe_add, ← hφ', ← hψ']
     exact add_cTransform_le c _ x y
   · rw [← EReal.coe_le_coe_iff, ← hφ']
@@ -287,7 +288,7 @@ private theorem kantorovichDualValue_comp_le [IsFiniteMeasure μ] [IsFiniteMeasu
     (hψ : Continuous ψ) (hφle : ∀ x, a (qX x) ≤ φ x) (hψle : ∀ y, b (qY y) ≤ ψ y) :
     kantorovichDualValue μ ν (fun x ↦ a (qX x)) (fun y ↦ b (qY y))
       ≤ kantorovichDualValue μ ν φ ψ :=
-  kantorovichDualValue_mono ((Integrable.of_finite (μ := μ.map qX)).comp_measurable hqX)
+  kantorovichDualValue_mono_ae ((Integrable.of_finite (μ := μ.map qX)).comp_measurable hqX)
     ((Integrable.of_finite (μ := ν.map qY)).comp_measurable hqY) hφ.integrable_of_compactSpace
     hψ.integrable_of_compactSpace (.of_forall hφle) (.of_forall hψle)
 
@@ -337,16 +338,16 @@ theorem exists_continuous_forall_add_le_transportCost_le [IsProbabilityMeasure �
     have := abs_lt.1 (hosc x y)
     linarith [this.1, this.2]
   -- upgrade the step potentials to continuous ones
-  obtain ⟨φ, ψ, hφc, hψc, hfeas', hφle, hψle⟩ :=
+  obtain ⟨φ, ψ, hφc, hψc, hfeas', hφle, hψle, -, -⟩ :=
     hc.exists_continuous_feasible_pair_dominating (φ := fun x ↦ a (qX x))
       (ψ := fun y ↦ b (qY y)) hstepfeas
   refine ⟨φ, ψ, hφc, hψc, hfeas', hlift.trans (ENNReal.ofReal_le_ofReal ?_)⟩
   have hint : kantorovichDualValue μ ν (fun x ↦ a (qX x)) (fun y ↦ b (qY y))
       = finiteDualValue pμ pν a b := by
-    rw [kantorovichDualValue_def, finiteDualValue_def,
-      integral_comp_eq_sum_measureReal_preimage_singleton hqX.aemeasurable a,
-      integral_comp_eq_sum_measureReal_preimage_singleton hqY.aemeasurable b]
-    simp only [hpμ, hpν, measureReal_def, smul_eq_mul]
+    rw [finiteDualValue_eq_kantorovichDualValue, Measure.toPMF_toMeasure, Measure.toPMF_toMeasure,
+      kantorovichDualValue_def, kantorovichDualValue_def,
+      integral_map hqX.aemeasurable StronglyMeasurable.of_discrete.aestronglyMeasurable,
+      integral_map hqY.aemeasurable StronglyMeasurable.of_discrete.aestronglyMeasurable]
   have hmono := kantorovichDualValue_comp_le (μ := μ) (ν := ν) hqX hqY hφc hψc hφle hψle
   rw [hTcost, ← hint]
   linarith

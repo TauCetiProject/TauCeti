@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.CoordinateDeriv
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Exterior.FormalAdjoint
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.RealCokernel
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Real.Cokernel
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Geometry.Manifold.VectorBundle.Section.FormInner
@@ -29,6 +29,8 @@ with `ℋ¹` finite-dimensional, and the range of `Δ` contains that of `d_∇*`
 
 * `IsMetricCompatible.isCompl_range_ker_smoothOneFormLaplacian`: the
   decomposition.
+* `IsMetricCompatible.exists_eq_add_mem_harmonicOneForms`: every one-form is
+  `d_∇* d_∇ σ + ∇ ∇* σ + γ` with `γ` harmonic.
 * `CovariantDerivative.finiteDimensional_harmonicOneForms`: the harmonic one-forms of a smooth
   connection form a finite-dimensional space.
 * `IsMetricCompatible.range_smoothExteriorCodifferential_le_range_smoothOneFormLaplacian`:
@@ -98,9 +100,8 @@ theorem finiteDimensional_harmonicOneForms {V : M → Type*} [TopologicalSpace (
     (cov.isSectionLaplaceType_smoothOneFormLaplacian covT).isSectionElliptic
   refine Submodule.finiteDimensional_of_le (S₂ := LinearMap.ker (cov.smoothOneFormLaplacian covT))
     fun α hα ↦ ?_
-  rw [LinearMap.mem_ker, smoothOneFormLaplacian_def, LinearMap.add_apply, LinearMap.comp_apply,
-    LinearMap.comp_apply, (mem_harmonicOneForms.1 hα).1, (mem_harmonicOneForms.1 hα).2, map_zero,
-    map_zero, add_zero]
+  rw [LinearMap.mem_ker, smoothOneFormLaplacian_apply, (mem_harmonicOneForms.1 hα).1,
+    (mem_harmonicOneForms.1 hα).2, map_zero, map_zero, add_zero]
 
 variable {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
@@ -131,6 +132,21 @@ theorem isCompl_range_ker_smoothOneFormLaplacian (hcov : cov.IsMetricCompatible)
       (ContMDiffSection.isClosed_tsupport _).isCompact]
   simp_rw [valuedFormInner_comm (cov.smoothExteriorCovDeriv α _),
     real_inner_comm (cov.smoothFormalAdjoint (leviCivitaConnection I₀ M) α _)]
+
+/-- **The Hodge decomposition of a one-form**: for a metric connection on a compact Riemannian
+manifold, every smooth one-form is the sum of a coexact form `d_∇* d_∇ σ`, an exact form `∇ ∇* σ`
+and a harmonic form. -/
+theorem exists_eq_add_mem_harmonicOneForms (hcov : cov.IsMetricCompatible)
+    (α : Cₛ^∞⟮I₀; CoordinateSpace n →L[ℝ] F, fun x : M ↦ TangentSpace I₀ x →L[ℝ] V x⟯) :
+    ∃ σ, ∃ γ ∈ cov.harmonicOneForms (leviCivitaConnection I₀ M),
+      α = cov.smoothExteriorCodifferential (leviCivitaConnection I₀ M)
+          (cov.smoothExteriorCovDeriv σ) +
+        cov.smoothCovariantDerivative (cov.smoothFormalAdjoint (leviCivitaConnection I₀ M) σ) +
+          γ := by
+  obtain ⟨_, ⟨σ, rfl⟩, γ, hγ, hsum⟩ := Submodule.mem_sup.1
+    (hcov.isCompl_range_ker_smoothOneFormLaplacian.sup_eq_top ▸ Submodule.mem_top (x := α))
+  rw [hcov.ker_smoothOneFormLaplacian] at hγ
+  exact ⟨σ, γ, hγ, by rw [← hsum, smoothOneFormLaplacian_apply]⟩
 
 /-- **Closed one-forms are cohomologous to harmonic ones**, for a flat metric connection on a
 compact Riemannian manifold: if `d_∇ α = 0`, then `α - ∇ σ` is harmonic for some section `σ`. -/

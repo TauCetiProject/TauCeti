@@ -33,6 +33,8 @@ Tau Ceti already supplies the locally connected instance.
 * `PrimeSpectrum.map_connectedComponentIdeal`: a ring equivalence transports component ideals.
 * `PrimeSpectrum.apply_mem_connectedComponentIdeal_iff`: the corresponding elementwise
   membership equivalence.
+* `PrimeSpectrum.connectedComponentIdeal_eq_asIdeal`: in a reduced ring with discrete prime
+  spectrum, the component ideal of a point is its prime ideal.
 * `PrimeSpectrum.connectedComponentIdeal_comap_le_ker`: a ring homomorphism into a ring with
   preconnected spectrum kills the component ideal of the pullback of any point.
 * `PrimeSpectrum.connectedComponentIdeal_comap_le_comap`: component ideals are functorial for
@@ -223,6 +225,20 @@ theorem connectedComponentIdeal_le_asIdeal (x : PrimeSpectrum R) :
   rw [← SetLike.coe_subset_coe, ← mem_zeroLocus,
     zeroLocus_connectedComponentIdeal]
   exact mem_connectedComponent
+
+/-- In a reduced ring whose prime spectrum is discrete, for instance a reduced Artinian ring, the
+ideal cutting out the connected component of a point is the prime ideal of that point. -/
+theorem connectedComponentIdeal_eq_asIdeal [IsReduced R]
+    [TotallyDisconnectedSpace (PrimeSpectrum R)] (x : PrimeSpectrum R) :
+    connectedComponentIdeal x = x.asIdeal := by
+  refine (connectedComponentIdeal_le_asIdeal x).antisymm fun y hy ↦ ?_
+  -- No point lies in `D(y)` and in the component `{x}`, so `y` times the idempotent is nilpotent.
+  have h : IsNilpotent (y * connectedComponentIdempotent x) := by
+    rw [← basicOpen_eq_bot_iff, basicOpen_mul, ← disjoint_iff,
+      ← TopologicalSpace.Opens.coe_disjoint, basicOpen_connectedComponentIdempotent,
+      connectedComponent_eq_singleton, Set.disjoint_singleton_right]
+    exact not_not.mpr hy
+  exact mem_connectedComponentIdeal_iff.mpr ⟨y, by rw [mul_sub, h.eq_zero, mul_one, sub_zero]⟩
 
 /-- A ring homomorphism `φ : R → S` into a ring with preconnected prime spectrum kills the ideal
 cutting out the connected component of the pullback of any point `y` of `Spec S`: the image of the

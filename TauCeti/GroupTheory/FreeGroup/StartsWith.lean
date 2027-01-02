@@ -56,6 +56,8 @@ in a product of powers of two distinct generators.
   reduced word is `w :: l` for some `l`.
 * `FreeGroup.mem_startsWith_iff_norm_inv_mul_lt`: `g` starts with `w` exactly when `w⁻¹ * g` is
   shorter than `g`.
+* `FreeGroup.eq_of_norm_mk_singleton_mul_lt`: a vertex of the Cayley tree has at most one neighbour
+  closer to `1`.
 * `MonoidHom.apply_mem_startsWith_iff`: a homomorphism preserving the word length and sending the
   letter `w` to the letter `w'` matches `startsWith w` with `startsWith w'`.
 * `FreeGroup.iUnion_startsWith`: the sets `startsWith w` cover exactly the nontrivial elements.
@@ -149,6 +151,16 @@ theorem mem_startsWith_iff_norm_inv_mul_lt {w : α × Bool} {g : FreeGroup α} :
     simp only [h, true_iff]
     omega
   · simp [h]
+
+/-- A vertex of the Cayley tree has at most one neighbour closer to `1`: at most one letter `x`
+shortens `g` when multiplied on the left, the inverse of the first letter of `g`. -/
+theorem eq_of_norm_mk_singleton_mul_lt {x y : α × Bool} {g : FreeGroup α}
+    (hx : norm (mk [x] * g) < norm g) (hy : norm (mk [y] * g) < norm g) : x = y := by
+  have h (z : α × Bool) (hz : norm (mk [z] * g) < norm g) : g ∈ startsWith (z.1, !z.2) :=
+    mem_startsWith_iff_norm_inv_mul_lt.2 (by simpa only [inv_mk_singleton, Bool.not_not] using hz)
+  have hxy := mem_startsWith_iff_head?_eq.1 (h x hx)
+  rw [mem_startsWith_iff_head?_eq.1 (h y hy), Option.some_inj] at hxy
+  simpa [Prod.ext_iff] using hxy.symm
 
 /-- **First letters under length-preserving homomorphisms.** Let `f` be a homomorphism of free
 groups that preserves the word length and sends the letter `w` to the letter `w'`. Then the reduced

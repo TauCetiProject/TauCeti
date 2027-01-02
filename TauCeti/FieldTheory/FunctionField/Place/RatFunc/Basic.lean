@@ -11,6 +11,8 @@ public import TauCeti.FieldTheory.FunctionField.Place.Equiv
 public import TauCeti.RingTheory.Polynomial.HeightOneSpectrum
 public import TauCeti.RingTheory.Valuation.Discrete.UnitPart
 
+import TauCeti.FieldTheory.RatFunc.Valuation
+
 /-!
 # The places of the rational function field
 
@@ -120,12 +122,7 @@ Proposition 1.2.1(c)). -/
 def infty : Place k (RatFunc k) :=
   letI := Classical.decEq (RatFunc k)
   { valuation := RatFunc.inftyValuation k
-    valuation_surjective := by
-      intro γ
-      rcases eq_or_ne γ 0 with rfl | hγ
-      · exact ⟨0, map_zero _⟩
-      · exact ⟨RatFunc.X ^ (WithZero.log γ), by
-          rw [RatFunc.inftyValuation.X_zpow, WithZero.exp_log hγ]⟩
+    valuation_surjective := RatFunc.inftyValuation_surjective k
     isTrivialOn := inferInstance }
 
 theorem valuation_infty [inst : DecidableEq (RatFunc k)] :

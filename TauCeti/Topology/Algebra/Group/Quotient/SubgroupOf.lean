@@ -7,6 +7,10 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.GroupTheory.Coset.SubgroupOf
+import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.Topology.Algebra.Group.Quotient.MapComap
+import TauCeti.Topology.Algebra.Group.Subgroup
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # The topology of the coset space of a subgroup inside the coset space of the group
@@ -19,11 +23,16 @@ is continuous, and it is a closed embedding if `K ≤ H` and `H` is closed in `G
 
 * `Subgroup.isClosedEmbedding_quotientSubgroupOfToQuotient`: it is a closed embedding if `K ≤ H` and
   `H` is closed.
+* `Subgroup.compactSpace_quotient_subgroupOf_sup`: `N ⊔ K` is compact modulo `N` if `K` is
+  compact modulo `N ∩ K` and normalizes `N`.
+* `Subgroup.compactSpace_quotient_subgroupOf_of_subset_mul`: a closed subgroup `H` containing `K` is
+  compact modulo `K` if `H ⊆ K * C` for a compact subset `C` of `G`.
 -/
 
 public section
 
 open Topology
+open scoped Pointwise
 
 namespace Subgroup
 
@@ -33,8 +42,8 @@ variable {G : Type*} [Group G] [TopologicalSpace G]
 @[continuity, fun_prop]
 theorem continuous_quotientSubgroupOfToQuotient (K H : Subgroup G) :
     Continuous (quotientSubgroupOfToQuotient K H) := by
-  rw [(QuotientGroup.isQuotientMap_mk _).continuous_iff, quotientSubgroupOfToQuotient_comp_mk]
-  exact QuotientGroup.continuous_mk.comp continuous_subtypeVal
+  rw [quotientSubgroupOfToQuotient_eq_mapComap]
+  exact TauCeti.QuotientGroup.continuous_mapComap H.continuous_subtype K
 
 /-- If `K ≤ H` and `H` is closed in `G`, then `H ⧸ K.subgroupOf H → G ⧸ K` is a closed
 embedding. -/
@@ -58,5 +67,36 @@ theorem isClosedEmbedding_quotientSubgroupOfToQuotient {K H : Subgroup G} (hKH :
     simpa [this] using hq
   · rintro ⟨h, hh, rfl⟩
     exact ⟨_, hh, quotientSubgroupOfToQuotient_apply_mk K H h⟩
+
+/-- Let `K` be a subgroup that normalizes the subgroup `N`. If `K` is compact modulo `N ∩ K`, for
+instance compact, then the product `N ⊔ K` is compact modulo `N`, as a continuous image of
+`K ⧸ N ∩ K`. -/
+theorem compactSpace_quotient_subgroupOf_sup {N K : Subgroup G} [CompactSpace (K ⧸ N.subgroupOf K)]
+    (hKN : K ≤ normalizer (N : Set G)) : CompactSpace (↥(N ⊔ K) ⧸ N.subgroupOf (N ⊔ K)) := by
+  have hle : K ≤ N ⊔ K := le_sup_right
+  have hs := quotientSubgroupOfEmbeddingOfLE_surjective_of_subset_mul N hle (by
+    rw [sup_comm, coe_mul_of_left_le_normalizer_right K N hKN])
+  have he : quotientSubgroupOfEmbeddingOfLE N hle ∘ QuotientGroup.mk =
+      QuotientGroup.mk ∘ inclusion hle :=
+    funext fun k ↦ quotientSubgroupOfEmbeddingOfLE_apply_mk N hle k
+  refine hs.compactSpace ((QuotientGroup.isQuotientMap_mk _).continuous_iff.2 ?_)
+  rw [he]
+  exact QuotientGroup.continuous_mk.comp (continuous_inclusion hle)
+
+/-- Let `H` be a closed subgroup of `G` with continuous inversion that contains `K`. If the left
+`K`-translates of a compact subset `C` of `G` cover `H`, then `H` is compact modulo `K`. The set `C`
+need not lie in `H`. -/
+@[to_additive /-- Let `H` be a closed subgroup of `G` with continuous negation that contains `K`. If
+the left `K`-translates of a compact subset `C` of `G` cover `H`, then `H` is compact modulo `K`.
+The set `C` need not lie in `H`. -/]
+theorem compactSpace_quotient_subgroupOf_of_subset_mul {K H : Subgroup G} [ContinuousInv H]
+    (hKH : K ≤ H) (hH : IsClosed (H : Set G)) {C : Set G} (hC : IsCompact C)
+    (hHC : (H : Set G) ⊆ K * C) : CompactSpace (H ⧸ K.subgroupOf H) := by
+  refine QuotientGroup.compactSpace_of_isCompact_subgroup_mul_eq_univ
+    (hH.isClosedEmbedding_subtypeVal.isCompact_preimage hC) (Set.eq_univ_of_forall fun h ↦ ?_)
+  obtain ⟨k, hk, c, hc, hkc⟩ := Set.mem_mul.1 (hHC h.property)
+  -- `c = k⁻¹ h` lies in `H`, since `k` and `h` do
+  have hcH : c ∈ H := (H.mul_mem_cancel_left (hKH hk)).1 (hkc ▸ h.property)
+  exact Set.mem_mul.2 ⟨⟨k, hKH hk⟩, mem_subgroupOf.2 hk, ⟨c, hcH⟩, hc, Subtype.ext hkc⟩
 
 end Subgroup

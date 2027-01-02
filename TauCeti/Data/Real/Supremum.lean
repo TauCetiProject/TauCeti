@@ -21,9 +21,7 @@ This file collects elementary lemmas about suprema and infima of sets of real nu
   `Real.abs_iSup_sub_iSup_le_of_abs_le` is the same bound for indexed suprema, and
   `Real.abs_iSup_le_of_abs_le` bounds an indexed supremum of a uniformly bounded family.
 * `Real.abs_sInf_image_sub_sInf_image_le_of_abs_le`: the same bound for infima, and
-  `Real.abs_iInf_sub_iInf_le_of_abs_le` for indexed infima;
-  `Real.abs_iInf_sub_sub_iInf_sub_le_of_abs_le` is the form with the same family subtracted from
-  both.
+  `Real.abs_iInf_sub_iInf_le_of_abs_le` for indexed infima.
 * `Real.iSup_comp_eq_iSup_of_support_subset`: the supremum of a nonnegative family is unchanged by
   leaving out indices at which the family is `0`.
 * `Real.exists_lt_and_forall_mul_le`: stopping-radius selection via supremum — if `c < f r` for
@@ -121,15 +119,6 @@ theorem abs_iInf_sub_iInf_le_of_abs_le {ι : Sort*} {u v : ι → ℝ} {c : ℝ}
   have h' := abs_sInf_image_sub_sInf_image_le_of_abs_le (U := univ)
     (F := fun i : PLift ι ↦ u i.down) (G := fun i ↦ v i.down) hc fun i _ ↦ h i.down
   simpa only [image_univ, sInf_range, iInf_plift_down] using h'
-
-/-- If `0 ≤ c` and `|u i - v i| ≤ c` for every `i`, then for every real family `w` the infima of
-`u - w` and `v - w` differ by at most `c`. -/
-theorem abs_iInf_sub_sub_iInf_sub_le_of_abs_le {ι : Sort*} {u v : ι → ℝ} {c : ℝ} (hc : 0 ≤ c)
-    (h : ∀ i, |u i - v i| ≤ c) (w : ι → ℝ) :
-    |(⨅ i, (u i - w i)) - ⨅ i, (v i - w i)| ≤ c :=
-  abs_iInf_sub_iInf_le_of_abs_le hc fun i ↦ by
-    rw [sub_sub_sub_cancel_right]
-    exact h i
 
 /-- **Stopping-radius selection via supremum.** Suppose `1 < k`, `c < f r` for some `0 < r ≤ a`,
 and `f r ≤ c` for every `a < r ≤ b`. Then some `0 < r ≤ a` with `c < f r` satisfies `f r' ≤ c`

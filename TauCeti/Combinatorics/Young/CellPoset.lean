@@ -8,9 +8,12 @@ module
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Combinatorics.Enumerative.LinearExtension.Basic
 public import TauCeti.Combinatorics.Enumerative.PPartition
+public import TauCeti.Combinatorics.Young.ReadingOrder
 public import TauCeti.Combinatorics.Young.SemistandardTableau
 public import TauCeti.Combinatorics.Young.StandardTableau.Descent
+import TauCeti.Combinatorics.Young.PPartition
 import TauCeti.Combinatorics.Young.StandardTableau.Order
+import TauCeti.Combinatorics.Young.StandardTableau.Skew.Descent
 
 /-!
 # The poset of cells of a Young diagram
@@ -22,19 +25,20 @@ right of the first. Two kinds of tableaux of shape `μ` are structures on this p
 * Its linear extensions are the standard Young tableaux
   (`TauCeti.StandardYoungTableau.linearExtensionEquiv`): the linear extension of a standard tableau
   lists the cells by increasing label.
-* For a labelling `γ` of the cells that increases from left to right along each row and decreases
+* For a labelling `γ` of the cells that never decreases from left to right along a row and decreases
   from top to bottom down each column, its `(P, γ)`-partitions in the sense of
   `TauCeti.IsPPartition` are the fillings that increase weakly along rows and strictly down columns,
   that is, the semistandard Young tableaux (`TauCeti.BoundedSSYT.pPartitionEquiv`).
 
 One such labelling reads the rows from the bottom up, each from left to right
-(`YoungDiagram.bottomUpLabel`). For this labelling the descents of the word of labels along the
+(`Prod.bottomUpLabel`). For this labelling the descents of the word of labels along the
 linear extension of a standard tableau `T` are the descents of `T`
-(`TauCeti.StandardYoungTableau.descentSet_bottomUpLabel_comp`).
+(`TauCeti.StandardYoungTableau.descentSet_bottomUpLabel_comp`), so a sum over the linear extensions
+that only involves these descents is a sum over the standard tableaux
+(`YoungDiagram.sum_descentSet_bottomUpLabel_comp`).
 
 ## Main definitions
 
-* `YoungDiagram.bottomUpLabel`: the labelling of the cells that reads the rows from the bottom up.
 * `TauCeti.BoundedSSYT.pPartitionEquiv`: bounded semistandard tableaux are P-partitions.
 * `TauCeti.StandardYoungTableau.linearExtensionEquiv`: standard tableaux are linear extensions.
 
@@ -54,8 +58,8 @@ linear extension of a standard tableau `T` are the descents of `T`
   `EnumerativeCombinatorics/YoungTableau/StandardTableauCount.lean`, by Colin Defant
   (Apache-2.0).
 
-The two equivalences and the labelling by rows from the bottom up are adapted, for straight shapes,
-from the skew-shape formalization by Jeremy Meza in Tau Ceti pull request #56448.
+The two equivalences are adapted, for straight shapes, from the skew-shape formalization by Jeremy
+Meza in Tau Ceti pull request #56448.
 -/
 
 public section
@@ -66,41 +70,22 @@ namespace YoungDiagram
 
 variable {μ : YoungDiagram}
 
-/-- The labelling of the cells of a Young diagram that **reads the rows from the bottom up**, each
-row from left to right: the cell `(i, j)` has the label `(i, j)`, compared lexicographically for the
-reversed order of the rows. -/
-def bottomUpLabel (c : ↥μ.cells) : ℕᵒᵈ ×ₗ ℕ :=
-  toLex (OrderDual.toDual c.val.1, c.val.2)
-
-/-- The bottom-up label of the cell `(i, j)` is `(i, j)`, in the lexicographic order for the
-reversed order of the rows. -/
-theorem bottomUpLabel_def (c : ↥μ.cells) :
-    bottomUpLabel c = toLex (OrderDual.toDual c.val.1, c.val.2) := by
-  rfl
-
-/-- The bottom-up label of `c` is smaller than that of `d` exactly when `c` lies in a lower row, or
-in the same row and further left. -/
-@[simp]
-theorem bottomUpLabel_lt_bottomUpLabel_iff {c d : ↥μ.cells} :
-    bottomUpLabel c < bottomUpLabel d ↔
-      d.val.1 < c.val.1 ∨ c.val.1 = d.val.1 ∧ c.val.2 < d.val.2 := by
-  simp only [bottomUpLabel, Prod.Lex.toLex_lt_toLex, OrderDual.toDual_lt_toDual,
-    OrderDual.toDual_inj]
-
-/-- Distinct cells have distinct bottom-up labels. -/
-theorem bottomUpLabel_injective : Injective (bottomUpLabel (μ := μ)) := fun c d h => by
-  simpa only [bottomUpLabel, toLex_inj, Prod.mk.injEq, OrderDual.toDual_inj, ← Prod.ext_iff,
-    ← Subtype.ext_iff] using h
-
-/-- The bottom-up labels increase from left to right along each row. -/
-theorem bottomUpLabel_lt_of_row {c d : ↥μ.cells} (hrow : c.val.1 = d.val.1)
-    (hcol : c.val.2 < d.val.2) : bottomUpLabel c < bottomUpLabel d :=
-  bottomUpLabel_lt_bottomUpLabel_iff.mpr (.inr ⟨hrow, hcol⟩)
-
-/-- The bottom-up labels decrease from top to bottom. -/
-theorem bottomUpLabel_lt_of_lt {c d : ↥μ.cells} (hrow : c.val.1 < d.val.1) :
-    bottomUpLabel d < bottomUpLabel c :=
-  bottomUpLabel_lt_bottomUpLabel_iff.mpr (.inl hrow)
+/-- A filling of the cells that increases weakly along the rows and strictly down the columns is a
+P-partition, for a labelling that never decreases from left to right along a row. -/
+theorem isPPartition_of_rows_cols {L σ : Type*} [LT L] [Preorder σ] {γ : ↥μ.cells → L}
+    {f : ↥μ.cells → σ}
+    (hγ : ∀ c d : ↥μ.cells, c.val.1 = d.val.1 → c.val.2 < d.val.2 → ¬ γ d < γ c)
+    (hrow : ∀ c d : ↥μ.cells, c.val.1 = d.val.1 → c.val.2 < d.val.2 → f c ≤ f d)
+    (hcol : ∀ c d : ↥μ.cells, c.val.2 = d.val.2 → c.val.1 < d.val.1 → f c < f d) :
+    IsPPartition γ f := by
+  -- The cells of `μ` are those of the skew shape `μ / ⊥`.
+  let e := μ.sdiffBotCellsEquiv
+  refine IsPPartition.of_comp (w := e) (fun c d h => ?_) <|
+    TauCeti.isPPartition_of_rows_cols (fun c d => ?_) (fun c d => ?_) fun c d => ?_
+  · simpa only [e, sdiffBotCellsEquiv_symm_apply, Subtype.mk_lt_mk, Subtype.coe_lt_coe] using h
+  · simpa only [e, comp_apply, sdiffBotCellsEquiv_apply] using hγ (e c) (e d)
+  · simpa only [e, comp_apply, sdiffBotCellsEquiv_apply] using hrow (e c) (e d)
+  · simpa only [e, comp_apply, sdiffBotCellsEquiv_apply] using hcol (e c) (e d)
 
 end YoungDiagram
 
@@ -110,20 +95,16 @@ variable {μ : YoungDiagram}
 
 namespace BoundedSSYT
 
-variable {n : ℕ} {L : Type*} [Preorder L] {γ : ↥μ.cells → L}
+variable {n : ℕ} {L : Type*} [LT L] {γ : ↥μ.cells → L}
 
 /-- The entries of a bounded semistandard tableau form a P-partition of the cells, for a labelling
-that increases along each row. -/
+that never decreases from left to right along a row. -/
 private theorem isPPartition (T : BoundedSSYT n μ)
-    (hrow : ∀ c d : ↥μ.cells, c.val.1 = d.val.1 → c.val.2 < d.val.2 → γ c < γ d) :
-    IsPPartition (σ := Fin n) γ fun c => ⟨T.val c.val.1 c.val.2, T.entry_lt c.property⟩ where
-  monotone _ d h := T.val.entry_le_of_le h.1 h.2 d.property
-  lt c d h hγ := by
-    have hlt : c.val.1 < d.val.1 := h.le.1.lt_of_ne fun heq =>
-      (hγ.trans (hrow c d heq ((Prod.lt_iff.mp h).resolve_left fun h' => h'.1.ne heq).2)).false
-    -- pass through the cell in the row of `c` and the column of `d`
-    exact (T.val.row_weak_of_le h.le.2 (μ.up_left_mem hlt.le le_rfl d.property)).trans_lt
-      (T.val.col_strict hlt d.property)
+    (hrow : ∀ c d : ↥μ.cells, c.val.1 = d.val.1 → c.val.2 < d.val.2 → ¬ γ d < γ c) :
+    IsPPartition (σ := Fin n) γ fun c => ⟨T.val c.val.1 c.val.2, T.entry_lt c.property⟩ :=
+  YoungDiagram.isPPartition_of_rows_cols hrow
+    (fun _ d h h' => T.val.entry_le_of_le h.le h'.le d.property) fun c d h h' => by
+      simpa only [h, Fin.mk_lt_mk] using T.val.col_strict h' d.property
 
 /-- The semistandard tableau with the values of a P-partition of the cells as its entries, for a
 labelling that decreases down each column. -/
@@ -151,11 +132,11 @@ private theorem ofIsPPartition_apply
   dite_eq_left c.property
 
 /-- **Bounded semistandard tableaux are P-partitions**: for a labelling `γ` of the cells of `μ` that
-increases from left to right along each row and decreases from top to bottom down each column, the
-semistandard Young tableaux of shape `μ` with entries below `n` correspond to the
+never decreases from left to right along a row and decreases from top to bottom down each column,
+the semistandard Young tableaux of shape `μ` with entries below `n` correspond to the
 `(P, γ)`-partitions of the poset of cells with values in `Fin n`. A tableau goes to its entries. -/
 def pPartitionEquiv
-    (hrow : ∀ c d : ↥μ.cells, c.val.1 = d.val.1 → c.val.2 < d.val.2 → γ c < γ d)
+    (hrow : ∀ c d : ↥μ.cells, c.val.1 = d.val.1 → c.val.2 < d.val.2 → ¬ γ d < γ c)
     (hcol : ∀ c d : ↥μ.cells, c.val.2 = d.val.2 → c.val.1 < d.val.1 → γ d < γ c) :
     BoundedSSYT n μ ≃ {f : ↥μ.cells → Fin n // IsPPartition γ f} where
   toFun T := ⟨_, isPPartition T hrow⟩
@@ -171,7 +152,7 @@ def pPartitionEquiv
 there. -/
 @[simp]
 theorem coe_pPartitionEquiv_apply
-    (hrow : ∀ c d : ↥μ.cells, c.val.1 = d.val.1 → c.val.2 < d.val.2 → γ c < γ d)
+    (hrow : ∀ c d : ↥μ.cells, c.val.1 = d.val.1 → c.val.2 < d.val.2 → ¬ γ d < γ c)
     (hcol : ∀ c d : ↥μ.cells, c.val.2 = d.val.2 → c.val.1 < d.val.1 → γ d < γ c)
     (T : BoundedSSYT n μ) (c : ↥μ.cells) :
     (pPartitionEquiv hrow hcol T).val c = ⟨T.val c.val.1 c.val.2, T.entry_lt c.property⟩ :=
@@ -180,7 +161,7 @@ theorem coe_pPartitionEquiv_apply
 /-- The bounded semistandard tableau of a P-partition `f` has entry `f c` on each cell `c`. -/
 @[simp]
 theorem coe_pPartitionEquiv_symm_apply
-    (hrow : ∀ c d : ↥μ.cells, c.val.1 = d.val.1 → c.val.2 < d.val.2 → γ c < γ d)
+    (hrow : ∀ c d : ↥μ.cells, c.val.1 = d.val.1 → c.val.2 < d.val.2 → ¬ γ d < γ c)
     (hcol : ∀ c d : ↥μ.cells, c.val.2 = d.val.2 → c.val.1 < d.val.1 → γ d < γ c)
     (f : {f : ↥μ.cells → Fin n // IsPPartition γ f}) (c : ↥μ.cells) :
     ((pPartitionEquiv hrow hcol).symm f).val c.val.1 c.val.2 = f.val c :=
@@ -223,15 +204,13 @@ extension of `T`, the bottom-up label of the cells decreases from the cell of `i
 `i + 1` exactly when `i` is a descent of `T`. -/
 @[simp]
 theorem descentSet_bottomUpLabel_comp (T : StandardYoungTableau μ) :
-    descentSet (bottomUpLabel ∘ T.toTableau.symm) = T.descents := by
-  ext i
-  rw [mem_descentSet, mem_descents]
-  refine exists_congr fun h => ?_
-  rw [comp_apply, comp_apply, bottomUpLabel_lt_bottomUpLabel_iff, ← rowIndex_def, ← rowIndex_def,
-    ← colIndex_def, ← colIndex_def, or_iff_left_iff_imp]
-  -- in a common row, the label `i + 1` cannot lie to the left of the label `i`
-  rintro ⟨hrow, hcol⟩
-  exact absurd ((T.lt_iff_colIndex_lt hrow).mpr hcol) (by simp [Fin.lt_def])
+    descentSet (fun k => (T.toTableau.symm k : ℕ × ℕ).bottomUpLabel) = T.descents := by
+  -- The cells of `μ` are those of the skew shape `μ / ⊥`.
+  rw [← SkewStandardYoungTableau.descents_botEquiv_symm,
+    ← SkewStandardYoungTableau.descentSet_bottomUpLabel_comp]
+  simp only [SkewStandardYoungTableau.coe_labeling_symm_botEquiv_symm]
+  exact (descentSet_comp_cast (by simp [YoungDiagram.card])
+    fun k => (T.toTableau.symm k : ℕ × ℕ).bottomUpLabel).symm
 
 end StandardYoungTableau
 
@@ -244,3 +223,20 @@ theorem natCard_linExt_cells (μ : YoungDiagram) :
   exact Nat.card_congr StandardYoungTableau.linearExtensionEquiv.symm
 
 end TauCeti
+
+namespace YoungDiagram
+
+/- The `Fintype` instance is an implicit argument, so that rewriting takes it from the goal.
+Stanley's theorem on P-partitions supplies the one built from a classical `DecidableEq` on an
+arbitrary poset `P`; instance search at the cells of `μ` would instead use their own `DecidableEq`,
+and the rewrite would fail. -/
+/-- A sum over the linear extensions of the poset of cells of `μ` that only involves the descent
+sets of their words of labels is a sum over the standard Young tableaux. -/
+theorem sum_descentSet_bottomUpLabel_comp (μ : YoungDiagram) {M : Type*} [AddCommMonoid M]
+    {_ : Fintype {w : Fin μ.card ≃ ↥μ.cells // StrictMono w.symm}} (G : Finset ℕ → M) :
+    ∑ w : {w : Fin μ.card ≃ ↥μ.cells // StrictMono w.symm},
+        G (descentSet fun k => (w.val k : ℕ × ℕ).bottomUpLabel) =
+      ∑ T : StandardYoungTableau μ, G T.descents :=
+  (Finset.sum_equiv StandardYoungTableau.linearExtensionEquiv (by simp) fun T _ => by simp).symm
+
+end YoungDiagram

@@ -7,10 +7,11 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Topology.Connected.PathConnected
-import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.Analysis.Calculus.FDeriv.StrictIncrease
 import TauCeti.Analysis.Calculus.LocalExtr.Basic
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.SMulRight
 import TauCeti.Topology.Order.LocalExtr
 
 /-!
@@ -32,12 +33,17 @@ Near a point `x` where a real function on a real normed space has a nonzero stri
 derivative, every neighbourhood contains an open neighbourhood meeting both `{y | u y ≤ u x}` and
 `{y | u y < u x}` in path-connected sets
 (`HasStrictFDerivAt.exists_isOpen_isPathConnected_inter_setOfPred_le_and_lt`), without completeness
-or finite-dimensionality: along a direction where the derivative is `1`, `u` is locally monotone.
+or finite-dimensionality: `u` increases along a fixed direction near `x`
+(`HasStrictFDerivAt.exists_forall_add_le_apply_add_smul`).
+
+On a set where a scalar function `φ` is constant, a derivative of another map is only relevant on
+the kernel of the derivative of `φ`: it may be replaced by every linear map with the same values
+there (`HasFDerivWithinAt.of_apply_eq_on_ker`).
 -/
 
 public section
 
-open Metric Set TauCeti
+open Filter Metric Set TauCeti
 open scoped Topology unitInterval
 
 section Superlevel
@@ -63,6 +69,35 @@ theorem IsOpen.frontier_setOfPred_lt_eq_of_fderiv_ne_zero (hopen : IsOpen {x | t
   exact ⟨hopen, hclosed.closure_setOfPred_lt_eq_of_fderiv_ne_zero hreg⟩
 
 end Superlevel
+
+section Kernel
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : E → F} {φ : E → 𝕜} {φ' : E →L[𝕜] 𝕜}
+  {A B : E →L[𝕜] F} {s : Set E} {x : E}
+
+open Asymptotics in
+/-- **Derivatives within a level set only matter on the kernel.** Let `φ` be a scalar function with
+derivative `φ'` at `x` within `s` which is constant on `s`, with the value `φ x`. If `B` is a
+derivative of `f` at `x` within `s`, so is every `A` which agrees with `B` on the kernel of `φ'`. -/
+theorem HasFDerivWithinAt.of_apply_eq_on_ker (hB : HasFDerivWithinAt f B s x)
+    (hφ : HasFDerivWithinAt φ φ' s x) (hs : ∀ y ∈ s, φ y = φ x)
+    (hAB : ∀ w, φ' w = 0 → A w = B w) : HasFDerivWithinAt f A s x := by
+  -- The two maps differ by a multiple of `φ'`, which vanishes to first order on `s`.
+  obtain ⟨Y, hY⟩ := ContinuousLinearMap.exists_eq_smulRight (ζ := φ') (A := A - B)
+    fun w hw ↦ sub_eq_zero.2 (hAB w hw)
+  have hlin : (fun y ↦ (A - B) (y - x)) =o[𝓝[s] x] fun y ↦ y - x := by
+    refine ((ContinuousLinearMap.toSpanSingleton 𝕜 Y).isBigO_comp _ _).trans_isLittleO
+      (hasFDerivWithinAt_iff_isLittleO.1 hφ).neg_left |>.congr' ?_ .rfl
+    filter_upwards [self_mem_nhdsWithin] with y hy
+    rw [hY, hs y hy]
+    simp
+  refine hasFDerivWithinAt_iff_isLittleO.2
+    (((hasFDerivWithinAt_iff_isLittleO.1 hB).sub hlin).congr_left fun y ↦ ?_)
+  rw [sub_apply]
+  abel
+
+end Kernel
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {u : E → ℝ}
 
@@ -130,58 +165,44 @@ private theorem isPathConnected_biUnion_ball_inter_of_mono {x v : E} {ε δ c : 
     exact ⟨hV_mem hsw hhalf, hPlt _ (hlow hsw)⟩
   exact hseg2.trans hseg1
 
-/-- From a uniform first-order remainder bound on `ball x r` around a unit-derivative direction `v`,
-`u` is monotone along `v` on an inscribed cylinder `⋃ t ∈ (-ε, ε), ball (x + t • v) δ` and
-strictly below `u x` on the slice `t = -ε / 2`. -/
-private theorem exists_mono_and_lt_of_strictFDeriv_bound {u' : E →L[ℝ] ℝ} {x v : E} {r : ℝ}
-    (hv : u' v = 1) (hr : 0 < r)
-    (hbound : ApproximatesLinearOn u u' (ball x r) (NNReal.mk (1 / (2 * ‖v‖)) (by positivity))) :
-    ∃ ε : ℝ, 0 < ε ∧ ∃ δ : ℝ, 0 < δ ∧
-      (∀ {w t}, w ∈ ball x δ → t ∈ Ioo (-ε) ε → w + t • v ∈ ball x r) ∧
+/-- Near a point `x` where `u` has a nonzero strict derivative there is a direction `v` such that
+`u` is monotone along `v` on a cylinder `⋃ t ∈ (-ε, ε), ball (x + t • v) δ` inside the given
+neighbourhood `W` of `x`, and strictly below `u x` on the slice `t = -ε / 2`. -/
+private theorem HasStrictFDerivAt.exists_mono_and_lt {u' : E →L[ℝ] ℝ} {x : E}
+    (hu : HasStrictFDerivAt u u' x) (hu' : u' ≠ 0) {W : Set E} (hW : W ∈ 𝓝 x) :
+    ∃ v : E, ∃ ε : ℝ, 0 < ε ∧ ∃ δ : ℝ, 0 < δ ∧
+      (∀ {w t}, w ∈ ball x δ → t ∈ Ioo (-ε) ε → w + t • v ∈ W) ∧
       (∀ {w t₁ t₂}, w ∈ ball x δ → t₁ ∈ Ioo (-ε) ε → t₂ ∈ Ioo (-ε) ε → t₁ ≤ t₂ →
         u (w + t₁ • v) ≤ u (w + t₂ • v)) ∧
       (∀ {w}, w ∈ ball x δ → u (w + (-ε / 2) • v) < u x) := by
-  have hv_norm : 0 < ‖v‖ := norm_pos_iff.mpr fun h0 ↦ by simp [h0] at hv
-  -- Budget: `ε = r / (2‖v‖)` and `δ ≤ r / 2` keep the cylinder in `ball x r`; on the slice
-  -- `t = -ε / 2`, the `ε / 2` decrease dominates the `ε / 4` remainder and `L ‖x - w‖ < ε / 8`
-  -- Lipschitz drift.
-  set ε := r / (2 * ‖v‖); set L := ‖u'‖ + 1 / (2 * ‖v‖); set δ := min (r / 2) (ε / (8 * L))
-  have hε : 0 < ε := by positivity
-  have hL : 0 < L := by positivity
-  have hδ : 0 < δ := lt_min (by positivity) (by positivity)
-  have hmem : ∀ {w t}, w ∈ ball x δ → t ∈ Ioo (-ε) ε → w + t • v ∈ ball x r := fun {w t} hw ht ↦ by
-    rw [mem_ball, dist_eq_norm] at hw ⊢
-    have h1 : ‖(w + t • v) - x‖ ≤ ‖w - x‖ + |t| * ‖v‖ := by
-      simpa only [add_sub_right_comm, norm_smul, Real.norm_eq_abs] using norm_add_le (w - x) (t • v)
-    have h2 : |t| * ‖v‖ < ε * ‖v‖ := mul_lt_mul_of_pos_right (abs_lt.2 ht) hv_norm
-    have h3 : ε * ‖v‖ = r / 2 := by simp only [ε]; field_simp
-    linarith [min_le_left (r / 2) (ε / (8 * L))]
-  refine ⟨ε, hε, δ, hδ, hmem, fun {w t₁ t₂} hw h₁ h₂ hle ↦ ?_, fun {w} hw ↦ ?_⟩
-  · have hdiff : (w + t₂ • v) - (w + t₁ • v) = (t₂ - t₁) • v := by rw [sub_smul]; abel
-    have hb := hbound _ (hmem hw h₂) _ (hmem hw h₁)
-    simp only [Real.norm_eq_abs, NNReal.coe_mk, hdiff, map_smul, hv, smul_eq_mul, mul_one,
-      norm_smul (t₂ - t₁) v, Real.norm_of_nonneg (sub_nonneg.2 hle)] at hb
-    have hmul : 1 / (2 * ‖v‖) * ((t₂ - t₁) * ‖v‖) = (t₂ - t₁) / 2 := by field_simp
-    linarith [(abs_le.mp hb).1]
-  · have hb := hbound _ (mem_ball_self hr) _ (hmem hw (t := -ε / 2) ⟨by linarith, by linarith⟩)
-    have hdiff : x - (w + (-ε / 2) • v) = (x - w) + (ε / 2) • v := by rw [neg_div, neg_smul]; abel
-    have h1 : -‖u'‖ * ‖x - w‖ ≤ u' (x - w) := by
-      have := (abs_le.mp (Real.norm_eq_abs _ ▸ u'.le_opNorm (x - w))).1; linarith
-    have h2 : ‖(x - w) + (ε / 2) • v‖ ≤ ‖x - w‖ + (ε / 2) * ‖v‖ := by
-      simpa only [norm_smul (ε / 2) v, Real.norm_of_nonneg (by positivity : (0 : ℝ) ≤ ε / 2)] using
-        norm_add_le (x - w) ((ε / 2) • v)
-    have h3 : 1 / (2 * ‖v‖) * (‖x - w‖ + ε / 2 * ‖v‖) = 1 / (2 * ‖v‖) * ‖x - w‖ + ε / 4 := by
-      field_simp; ring
-    have hLwx : L * ‖x - w‖ < ε / 8 := by
-      have hwx : ‖x - w‖ < ε / (8 * L) := by
-        rw [norm_sub_rev, ← dist_eq_norm]; exact (mem_ball.mp hw).trans_le (min_le_right _ _)
-      calc L * ‖x - w‖ < L * (ε / (8 * L)) := mul_lt_mul_of_pos_left hwx hL
-        _ = ε / 8 := by field_simp
-    simp only [Real.norm_eq_abs, NNReal.coe_mk, hdiff, map_add, map_smul, hv, smul_eq_mul,
-      mul_one] at hb
-    have := mul_le_mul_of_nonneg_left h2 (by positivity : (0 : ℝ) ≤ 1 / (2 * ‖v‖))
-    have : L * ‖x - w‖ = ‖u'‖ * ‖x - w‖ + 1 / (2 * ‖v‖) * ‖x - w‖ := by simp only [L, add_mul]
-    linarith [(abs_le.mp hb).1]
+  obtain ⟨v, r, hr, hv⟩ := hu.exists_forall_add_le_apply_add_smul hu'
+  have hcont : Tendsto (fun q : E × ℝ ↦ q.1 + q.2 • v) (𝓝 (x, 0)) (𝓝 x) := by
+    have h : Continuous fun q : E × ℝ ↦ q.1 + q.2 • v := by fun_prop
+    simpa using h.tendsto (x, 0)
+  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1
+    (hcont (inter_mem hW (ball_mem_nhds x hr)))
+  obtain ⟨δ, hδ, hlt⟩ := Metric.eventually_nhds_iff_ball.1
+    (hu.continuousAt.eventually_lt_const (lt_add_of_pos_right (u x) (half_pos hε)))
+  have hmem : ∀ {w t}, w ∈ ball x (min ε δ) → t ∈ Ioo (-ε) ε → w + t • v ∈ W ∩ ball x r :=
+    fun {w t} hw ht ↦ by
+      have hwt : (w, t) ∈ ball (x, (0 : ℝ)) ε := by
+        rw [← ball_prod_same, Real.ball_eq_Ioo, zero_sub, zero_add]
+        exact ⟨ball_subset_ball (min_le_left _ _) hw, ht⟩
+      exact hball hwt
+  refine ⟨v, ε, hε, min ε δ, lt_min hε hδ, fun hw ht ↦ (hmem hw ht).1,
+    fun {w t₁ t₂} hw h₁ h₂ hle ↦ ?_, fun {w} hw ↦ ?_⟩
+  · have hadd : w + t₁ • v + (t₂ - t₁) • v = w + t₂ • v := by
+      rw [add_assoc, ← add_smul, add_sub_cancel]
+    have h := hv _ (hmem hw h₁).2 (t₂ - t₁) (sub_nonneg.2 hle) (hadd ▸ (hmem hw h₂).2)
+    rw [hadd] at h
+    linarith
+  · have hadd : w + (-ε / 2) • v + (ε / 2) • v = w := by
+      rw [add_assoc, ← add_smul, neg_div, neg_add_cancel, zero_smul, add_zero]
+    have hw₀ : w ∈ ball x r := by simpa using (hmem hw (t := 0) ⟨by linarith, hε⟩).2
+    have h := hv _ (hmem hw (t := -ε / 2) ⟨by linarith, by linarith⟩).2 (ε / 2) (by positivity)
+      (hadd.symm ▸ hw₀)
+    rw [hadd] at h
+    linarith [hlt w (ball_subset_ball (min_le_right _ _) hw)]
 
 /-- Near a point `x` where a real-valued function `u` has a nonzero strict Fréchet derivative,
 every neighbourhood of `x` contains an open neighbourhood `V` of `x` whose intersections with both
@@ -191,17 +212,7 @@ theorem HasStrictFDerivAt.exists_isOpen_isPathConnected_inter_setOfPred_le_and_l
     {W : Set E} (hW : W ∈ 𝓝 x) :
     ∃ V, IsOpen V ∧ x ∈ V ∧ V ⊆ W ∧
       IsPathConnected (V ∩ {y | u y ≤ u x}) ∧ IsPathConnected (V ∩ {y | u y < u x}) := by
-  obtain ⟨v₀, hv₀⟩ : ∃ v₀, u' v₀ ≠ 0 := by
-    by_contra! h; exact hu' (ContinuousLinearMap.ext h)
-  set v : E := (u' v₀)⁻¹ • v₀
-  have hv : u' v = 1 := by simp [v, hv₀]
-  have hv_norm : 0 < ‖v‖ := norm_pos_iff.mpr fun h0 ↦ by simp [h0] at hv
-  obtain ⟨s, hs, happrox⟩ := hu.approximates_deriv_on_nhds
-    (c := NNReal.mk (1 / (2 * ‖v‖)) (by positivity))
-    (Or.inr (NNReal.coe_pos.1 (by simp only [NNReal.coe_mk]; positivity)))
-  obtain ⟨r, hr, hrsW⟩ := Metric.mem_nhds_iff.mp (Filter.inter_mem hs hW)
-  obtain ⟨ε, hε, δ, hδ, hmem, hmono, hlow⟩ := exists_mono_and_lt_of_strictFDeriv_bound hv hr
-    (happrox.mono_set (hrsW.trans inter_subset_left))
+  obtain ⟨v, ε, hε, δ, hδ, hmem, hmono, hlow⟩ := hu.exists_mono_and_lt hu' hW
   refine ⟨⋃ t ∈ Ioo (-ε) ε, ball (x + t • v) δ, isOpen_biUnion fun _ _ ↦ isOpen_ball,
     mem_biUnion (show (0 : ℝ) ∈ Ioo (-ε) ε from ⟨by linarith, hε⟩) (by simp [hδ]), fun y hy ↦ ?_,
     isPathConnected_biUnion_ball_inter_of_mono hε hδ hmono hlow (fun _ _ ↦ le_trans)
@@ -210,4 +221,4 @@ theorem HasStrictFDerivAt.exists_isOpen_isPathConnected_inter_setOfPred_le_and_l
       (fun _ ↦ id)⟩
   obtain ⟨t, ht, hyb⟩ := mem_iUnion₂.mp hy
   have hw : y - t • v ∈ ball x δ := add_mem_ball_add_iff.1 (sub_add_cancel y (t • v) ▸ hyb)
-  exact (hrsW (sub_add_cancel y (t • v) ▸ hmem hw ht)).2
+  exact sub_add_cancel y (t • v) ▸ hmem hw ht

@@ -219,6 +219,23 @@ theorem eventuallyEq_localTriv_automorphySectionEquiv
   rw [hp.isLocalHomeomorph.localInverseAt_symm] at hsource hinv
   rw [Function.comp_apply, hp.localTriv_automorphyCore_apply_snd J hJ σ hsource, hinv]
 
+/-- **Equivariant functions with prescribed germs.** Every function `f : E → F` agrees near `y` with
+the equivariant function of a section of the automorphy bundle: the section which is `f` in the
+chart through `y`. -/
+theorem exists_automorphySectionEquiv_eventuallyEq (f : E → F) (y : E) :
+    ∃ σ : ∀ x, (hp.automorphyCore J hJ).Fiber x,
+      (hp.automorphySectionEquiv J hJ σ : E → F) =ᶠ[𝓝 y] f := by
+  set s := hp.isLocalHomeomorph.localInverseAt y
+  refine ⟨fun x ↦ ((hp.automorphyCore J hJ).localTriv y).symm x (f (s x)), ?_⟩
+  refine (hp.eventuallyEq_localTriv_automorphySectionEquiv J hJ _ y).symm.trans ?_
+  filter_upwards [s.open_target.mem_nhds hp.isLocalHomeomorph.self_mem_localInverseAt_target,
+    hp.isLocalHomeomorph.localInverseAt_comp_eventuallyEq continuousAt_id
+      hp.isLocalHomeomorph.self_mem_localInverseAt_target .rfl] with z hz hinv
+  have hsource := hp.isLocalHomeomorph.apply_mem_localInverseAt_source_of_mem_target hz
+  rw [Function.comp_apply, Trivialization.apply_mk_symm _ (by
+    rwa [automorphyCore_localTriv_baseSet])]
+  exact congrArg f hinv
+
 /-- The section attached to an equivariant function `f` reads as `x ↦ f (localInverseAt y x)` in
 the chart through `y`. -/
 theorem localTriv_automorphySectionEquiv_symm_apply_snd
@@ -425,6 +442,26 @@ theorem _root_.TauCeti.automorphyOrbitRel_iff {q q' : E × F} :
   refine exists_congr fun g ↦ ?_
   rw [TauCeti.linearCocycleMulAction_smul, Prod.ext_iff]
   simp only [LinearMap.toAddMonoidHom_coe, ContinuousLinearMap.coe_coe]
+
+omit [TopologicalSpace E] in
+/-- Passing to orbits preserves distinct vectors over a chosen lift if and only if its
+whole point stabilizer acts trivially. This test also applies to nonfree effective actions. -/
+theorem _root_.TauCeti.injective_automorphyOrbitRel_mk_iff (y : E) :
+    Function.Injective (fun v : F ↦ Quotient.mk (TauCeti.automorphyOrbitRel E J) (y, v)) ↔
+      ∀ g ∈ MulAction.stabilizer G y, J g y = 1 := by
+  constructor
+  · intro hinj g hg
+    apply Units.ext
+    ext v
+    rw [Units.val_one, one_apply_eq_self]
+    apply Eq.symm
+    apply hinj
+    exact Quotient.sound ((TauCeti.automorphyOrbitRel_iff J).2
+      ⟨g, MulAction.mem_stabilizer_iff.mp hg, rfl⟩)
+  · intro h v w hvw
+    obtain ⟨g, hg, he⟩ := (TauCeti.automorphyOrbitRel_iff J).1 (Quotient.exact hvw)
+    simpa only [h g (MulAction.mem_stabilizer_iff.mpr hg), Units.val_one,
+      one_apply_eq_self] using he
 
 /-- The orbit relation is the kernel of `E × F → E ×_G F`. -/
 theorem automorphyOrbitRel_eq_ker :

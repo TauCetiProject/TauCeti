@@ -32,6 +32,8 @@ contains all of them.
 
 ## Main results
 
+* `TauCeti.TemperleyLieb.nestedCup_ofFn_append`: the values of the nested cups, as products over the
+  cups.
 * `TauCeti.TemperleyLieb.genAt_mem_cupOrbit`: the orbit is stable under the generators.
 * `TauCeti.TemperleyLieb.IsCupVector.mem_cupOrbit`: the orbit contains every cup vector.
 
@@ -82,6 +84,21 @@ theorem genAt_nestedCup : ∀ n k : ℕ, k ≤ n →
     rw [nestedCup_succ, show n + 1 + (k + 2) = n + (k + 1) + 2 by omega,
       show n + 1 - (k + 2) = n - (k + 1) by omega, genAt_cupAt_of_le q (by omega),
       genAt_cupAt_of_add_two_le q (by omega), genAt_nestedCup n (k + 1) (by omega)]
+
+/-- The nested cups are a perfect pairing of the first `n` strands with the next `n` strands: the
+strand `i` is joined to the strand `2 * n - 1 - i`. -/
+theorem nestedCup_ofFn_append {n : ℕ} (s t : Fin n → Bool) (p : Stream' Bool) :
+    nestedCup q n (List.ofFn s ++ₛ (List.ofFn t ++ₛ p)) = ∏ i, spinCup q (s i) (t i.rev) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have h := cupAt_append q (List.ofFn fun i ↦ s i.castSucc) (s (Fin.last n)) (t 0)
+      (List.ofFn (fun i ↦ t i.succ) ++ₛ p) (nestedCup q n)
+    rw [List.length_ofFn, ih] at h
+    rw [nestedCup_succ, List.ofFn_succ', List.concat_eq_append, List.ofFn_succ (f := t),
+      Stream'.append_append_stream, Stream'.cons_append_stream, Stream'.cons_append_stream,
+      Stream'.nil_append_stream, h, Fin.prod_univ_castSucc, Fin.rev_last, mul_comm]
+    simp only [Fin.rev_castSucc]
 
 section Orbit
 

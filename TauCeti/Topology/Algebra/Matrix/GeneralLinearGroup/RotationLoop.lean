@@ -84,8 +84,10 @@ number `z` goes to the matrix which rotates the plane of the first two coordinat
 `!![Re z, -Im z; Im z, Re z]`, and fixes the other coordinates. -/
 def circleRotationLoop {k : ℕ} (hk : 2 ≤ k) : C(Circle, GL (Fin k) ℝ) where
   toFun z := stabilizeGL ℝ hk (unitsLeftMulMatrix Complex.basisOneI (Circle.toUnits z))
-  continuous_toFun := (continuous_stabilizeGL hk).comp
-    ((continuous_unitsLeftMulMatrix Complex.basisOneI).comp Circle.continuous_toUnits)
+  continuous_toFun :=
+    have : IsModuleTopology ℝ ℂ := isModuleTopologyOfFiniteDimensional
+    (continuous_stabilizeGL hk).comp
+      ((continuous_unitsLeftMulMatrix Complex.basisOneI).comp Circle.continuous_toUnits)
 
 /-- The rotation loop is the identity stabilization of the left multiplication matrix. -/
 theorem circleRotationLoop_apply {k : ℕ} (hk : 2 ≤ k) (z : Circle) :

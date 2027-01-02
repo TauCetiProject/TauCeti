@@ -8,6 +8,7 @@ module
 public import TauCeti.Computability.TypeTwo.Computable
 import TauCeti.Computability.SingleOracle.Combinators
 import TauCeti.Computability.SingleOracle.Substitution.Basic
+import TauCeti.Computability.TypeTwo.Uniform
 
 /-!
 # Composition with joined advice
@@ -42,6 +43,8 @@ partial stream maps, where the unused branch may diverge.
   the advice streams, programs and maps.
 * `TauCeti.TypeTwo.Type2ComputableIn.comp`: composites of relatively computable maps are
   computable relative to the joined advice.
+* `TauCeti.TypeTwo.Type2Computable.comp`: composites of Type-2 computable maps are Type-2
+  computable.
 -/
 
 public section
@@ -123,5 +126,13 @@ theorem Type2ComputableIn.comp {p q : ℕ → ℕ} {F G : (ℕ → ℕ) → ℕ 
   obtain ⟨eF, hF⟩ := type2ComputableIn_iff.1 hF
   obtain ⟨eG, hG⟩ := type2ComputableIn_iff.1 hG
   exact type2ComputableIn_iff.2 ⟨c eF eG, hc p q eF eG F G hF hG⟩
+
+/-- Type-2 computable maps are closed under composition. -/
+theorem Type2Computable.comp {F G : (ℕ → ℕ) → ℕ → ℕ}
+    (hG : Type2Computable G) (hF : Type2Computable F) :
+    Type2Computable (G ∘ F) :=
+  uniformComputable_iff_type2Computable.1 <|
+    (uniformComputable_iff_type2Computable.2 hG).comp Oracle.Single.UniformComputable.fst <|
+      (uniformComputable_iff_type2Computable.2 hF).comp_fst Computable.snd.uniformComputable
 
 end TauCeti.TypeTwo

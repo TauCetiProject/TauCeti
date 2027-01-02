@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.ZLattice.Basic
 public import TauCeti.Algebra.Module.ZLattice.Rank
 import TauCeti.Analysis.Convex.Gauge.Basic
 import TauCeti.Analysis.Convex.Star
+import TauCeti.Analysis.LocallyConvex.Absorbent
 import TauCeti.Basic.NNReal.Pointwise
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.Topology.MetricSpace.DiscreteAddSubgroup
@@ -169,11 +170,11 @@ theorem exists_lt_setFinrank_smul_inter [DiscreteTopology L] (hs : Absorbent ℝ
     (Cardinal.toNat_pos.1 ((Nat.zero_le i).trans_lt hi)).2
   -- Finitely many vectors of `L` span `span ℝ L`, and `s` absorbs them.
   obtain ⟨f, hfL, hspan, -⟩ := exists_fun_fin_finrank_span_eq ℝ (L : Set E)
-  obtain ⟨r, hr, hrs⟩ := (hs.absorbs_finite (Set.finite_range f)).exists_pos
+  obtain ⟨r, hr, hrs⟩ := hs.exists_pos_forall_mem_smul f
   refine ⟨⟨r, hr.le⟩, ?_⟩
   have hf : Set.range f ⊆ (⟨r, hr.le⟩ : ℝ≥0) • s ∩ L := by
     rintro _ ⟨j, rfl⟩
-    obtain ⟨y, hy, hyf⟩ := hrs r (Real.norm_of_nonneg hr.le).ge ⟨j, rfl⟩
+    obtain ⟨y, hy, hyf⟩ := hrs j
     exact ⟨Set.mem_smul_set.2 ⟨y, hy, by simpa [NNReal.smul_def] using hyf⟩, hfL j⟩
   have : FiniteDimensional ℝ (span ℝ (((⟨r, hr.le⟩ : ℝ≥0) • s ∩ L) : Set E)) :=
     Submodule.finiteDimensional_of_le (span_mono Set.inter_subset_right)

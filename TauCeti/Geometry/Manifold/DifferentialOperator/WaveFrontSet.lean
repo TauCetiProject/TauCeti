@@ -49,10 +49,11 @@ A differential operator of order at most `r` costs at most `r` orders of Sobolev
 is microlocally `H^s` at a covector, then `T ∘ P` is microlocally `H^(s - r)` there
 (`TauCeti.BundleTest.IsMicrolocallySobolevAt.localOperatorDualCLM`), so that
 `WF_(s - r)(T ∘ P) ⊆ WF_s(T)`
-(`TauCeti.BundleTest.sobolevWaveFrontSet_localOperatorDualCLM_subset`), and if `T` is `H^s` near a
-point, then `T ∘ P` is `H^(s - r)` near it
-(`TauCeti.BundleTest.IsLocallySobolevAt.localOperatorDualCLM`), so that the `H^(s - r)` singular
-support of `T ∘ P` lies in the `H^s` singular support of `T`
+(`TauCeti.BundleTest.sobolevWaveFrontSet_localOperatorDualCLM_subset`), and if `T` is `H^{s,p}` near
+a point, `1 < p < ∞`, then `T ∘ P` is `H^{s - r,p}` near it
+(`TauCeti.BundleTest.IsLocallyMemSobolevAt.localOperatorDualCLM`). For `p = 2` this is the statement
+for `H^s` (`TauCeti.BundleTest.IsLocallySobolevAt.localOperatorDualCLM`), so that the `H^(s - r)`
+singular support of `T ∘ P` lies in the `H^s` singular support of `T`
 (`TauCeti.BundleTest.sobolevSingularSupport_localOperatorDualCLM_subset`).
 
 ## The argument
@@ -69,8 +70,10 @@ function whose coefficient along a basis vector `bᵢ` of the model fibre of `W`
 differential operator on `C^∞(E)`
 (`OpenPartialHomeomorph.sectionChartCompression_mem_differentialOperators`), so the Euclidean
 statements
-`Distribution.exists_forall_apply_eq_and_isMicrolocallySmoothAt_of_mem_differentialOperators` and
-`Distribution.exists_forall_apply_eq_and_isMicrolocallySobolevAt_of_mem_differentialOperators`
+`Distribution.exists_forall_apply_eq_and_isMicrolocallySmoothAt_of_mem_differentialOperators`,
+`Distribution.exists_forall_apply_eq_and_isMicrolocallySobolevAt_of_mem_differentialOperators` and,
+for local `H^{s,p}` regularity,
+`Distribution.exists_forall_apply_eq_and_isLocallyMemSobolevAt_of_mem_differentialOperators`
 apply to every term (`TauCeti.BundleTest.chartComponent_localOperatorDualCLM_apply`).
 
 If `σ(P)(ξ)` is surjective, choose vectors `v k` of the model fibre of `V` such that `σ(P)(ξ)`
@@ -105,9 +108,10 @@ the components `Sᵢ` of `T`.
 * `TauCeti.BundleTest.IsMicrolocallySobolevAt.localOperatorDualCLM`,
   `TauCeti.BundleTest.sobolevWaveFrontSet_localOperatorDualCLM_subset`: a differential operator of
   order at most `r` costs at most `r` orders of microlocal Sobolev regularity.
-* `TauCeti.BundleTest.IsLocallySobolevAt.localOperatorDualCLM`,
+* `TauCeti.BundleTest.IsLocallyMemSobolevAt.localOperatorDualCLM`,
+  `TauCeti.BundleTest.IsLocallySobolevAt.localOperatorDualCLM`,
   `TauCeti.BundleTest.sobolevSingularSupport_localOperatorDualCLM_subset`: it costs at most `r`
-  orders of local Sobolev regularity.
+  orders of local `H^{s,p}` and `H^s` regularity.
 
 ## References
 
@@ -125,7 +129,7 @@ public section
 noncomputable section
 
 open Set Function TopologicalSpace LineDeriv
-open scoped ContDiff Manifold Distributions Topology CompactConvergenceCLM
+open scoped ContDiff ENNReal Manifold Distributions Topology CompactConvergenceCLM
 
 namespace TauCeti.BundleTest
 
@@ -583,7 +587,7 @@ private theorem isMicrolocallySobolevAt_chartComponent_localOperatorDualCLM {r :
       |>.IsMicrolocallySobolevAt (s - r) y η := by
   obtain ⟨B, hBt, hyB, D, hD, hsum⟩ :=
     exists_restrictCLM_chartComponent_localOperatorDualCLM_eq_sum hP he hV hW T hy v
-  choose R hR hR' _ using fun i ↦
+  choose R hR hR' using fun i ↦
     Distribution.exists_forall_apply_eq_and_isMicrolocallySobolevAt_of_mem_differentialOperators
       (hD i) (tW.chartComponent c (contMDiffOn_of_mem_maximalAtlas he) hW T
         (Module.finBasis ℝ F' i))
@@ -591,11 +595,13 @@ private theorem isMicrolocallySobolevAt_chartComponent_localOperatorDualCLM {r :
   exact Distribution.IsMicrolocallySobolevAt.sum _ hyB fun i _ ↦
     (Distribution.isMicrolocallySobolevAt_restrictCLM_iff hBt hyB).2 (hR' i s y η (hT _))
 
-/-- **A differential operator in a chart costs its order in local Sobolev regularity.** In a chart
-`c` of the maximal atlas with frames `tV` and `tW` over its source, if every component of the local
-representative of `T` is `H^s` near `y`, then every component of that of its transpose `T ∘ P` by a
-differential operator `P` of order at most `r` is `H^(s - r)` near `y`. -/
-private theorem isLocallySobolevAt_chartComponent_localOperatorDualCLM {r : ℕ}
+/-- **A differential operator in a chart costs its order in local `H^{s,p}` regularity.** Let
+`1 < p < ∞`. In a chart `c` of the maximal atlas with frames `tV` and `tW` over its source, if every
+component of the local representative of `T` is `H^{s,p}` near `y`, then every component of that of
+its transpose `T ∘ P` by a differential operator `P` of order at most `r` is `H^{s - r,p}` near
+`y`. -/
+private theorem isLocallyMemSobolevAt_chartComponent_localOperatorDualCLM {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) {r : ℕ}
     (hP : P ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
       Cₛ^∞⟮𝓘(ℝ, E); F', W⟯ r)
     {c : OpenPartialHomeomorph M E} (he : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M)
@@ -603,20 +609,20 @@ private theorem isLocallySobolevAt_chartComponent_localOperatorDualCLM {r : ℕ}
     {tW : Trivialization F' (π F' W)} [MemTrivializationAtlas tW] (hW : c.source ⊆ tW.baseSet)
     {T : BundleTest 𝓘(ℝ, E) F' W →L_c[ℝ] ℝ} {s : ℝ} {y : E} (hy : y ∈ c.target)
     (hT : ∀ w, (tW.chartComponent c (contMDiffOn_of_mem_maximalAtlas he) hW T w)
-      |>.IsLocallySobolevAt s y) (v : F) :
+      |>.IsLocallyMemSobolevAt s p y) (v : F) :
     (tV.chartComponent c (contMDiffOn_of_mem_maximalAtlas he) hV
       (localOperatorDualCLM P
         (fun _ _ ↦ differentialOperators_section_apply_eq_zero_of_eventuallyEq hP) T) v)
-      |>.IsLocallySobolevAt (s - r) y := by
+      |>.IsLocallyMemSobolevAt (s - r) p y := by
   obtain ⟨B, hBt, hyB, D, hD, hsum⟩ :=
     exists_restrictCLM_chartComponent_localOperatorDualCLM_eq_sum hP he hV hW T hy v
-  choose R hR _ hR' using fun i ↦
-    Distribution.exists_forall_apply_eq_and_isMicrolocallySobolevAt_of_mem_differentialOperators
-      (hD i) (tW.chartComponent c (contMDiffOn_of_mem_maximalAtlas he) hW T
+  choose R hR hR' using fun i ↦
+    Distribution.exists_forall_apply_eq_and_isLocallyMemSobolevAt_of_mem_differentialOperators
+      hp hp_top (hD i) (tW.chartComponent c (contMDiffOn_of_mem_maximalAtlas he) hW T
         (Module.finBasis ℝ F' i))
-  rw [← Distribution.isLocallySobolevAt_restrictCLM_iff hBt hyB, hsum R hR]
-  exact Distribution.IsLocallySobolevAt.sum hyB fun i _ ↦
-    (Distribution.isLocallySobolevAt_restrictCLM_iff hBt hyB).2 (hR' i s y (hT _))
+  rw [← Distribution.isLocallyMemSobolevAt_restrictCLM_iff hBt hyB, hsum R hR]
+  exact Distribution.IsLocallyMemSobolevAt.sum hyB fun i _ ↦
+    (Distribution.isLocallyMemSobolevAt_restrictCLM_iff hBt hyB).2 (hR' i s y (hT _))
 
 /-- **Differential operators cost their order in microlocal Sobolev regularity.** If a functional
 `T` on the bundle tests of `W` is microlocally `H^s` at a covector `ξ`, then its transpose `T ∘ P`
@@ -653,6 +659,26 @@ theorem sobolevWaveFrontSet_localOperatorDualCLM_subset {r : ℕ}
   fun _ hp ↦ mem_sobolevWaveFrontSet_iff.2 ⟨(mem_sobolevWaveFrontSet_iff.1 hp).1,
     fun h ↦ (mem_sobolevWaveFrontSet_iff.1 hp).2 (h.localOperatorDualCLM hP)⟩
 
+/-- **Differential operators cost their order in local `H^{s,p}` regularity.** Let `1 < p < ∞`. If a
+functional `T` on the bundle tests of `W` is `H^{s,p}` near `x`, then its transpose `T ∘ P` by a
+differential operator `P : Γ(V) → Γ(W)` of order at most `r` is `H^{s - r,p}` near `x`. -/
+protected theorem IsLocallyMemSobolevAt.localOperatorDualCLM {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p)
+    (hp_top : p ≠ (∞ : ℝ≥0∞)) {r : ℕ}
+    (hP : P ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
+      Cₛ^∞⟮𝓘(ℝ, E); F', W⟯ r)
+    {s : ℝ} {T : BundleTest 𝓘(ℝ, E) F' W →L_c[ℝ] ℝ} {x : M} (h : IsLocallyMemSobolevAt s p T x) :
+    IsLocallyMemSobolevAt (s - r) p (localOperatorDualCLM P
+      (fun _ _ ↦ differentialOperators_section_apply_eq_zero_of_eventuallyEq hP) T) x := by
+  -- A chart of the maximal atlas at `x` over which both bundles are trivial.
+  obtain ⟨c, he, hxc, hV, hW⟩ :=
+    exists_mem_maximalAtlas_source_subset_baseSet 𝓘(ℝ, E) ∞ F V F' W x
+  have hc := contMDiffOn_of_mem_maximalAtlas he
+  have hcs := contMDiffOn_symm_of_mem_maximalAtlas he
+  -- Local `H^{s,p}` regularity is read on the components in this chart and these frames.
+  exact (isLocallyMemSobolevAt_iff hp hp_top _ hc hcs hV hxc).2
+    (isLocallyMemSobolevAt_chartComponent_localOperatorDualCLM hp hp_top hP he hV hW
+      (c.map_source hxc) ((isLocallyMemSobolevAt_iff hp hp_top T hc hcs hW hxc).1 h))
+
 /-- **Differential operators cost their order in local Sobolev regularity.** If a functional `T` on
 the bundle tests of `W` is `H^s` near `x`, then its transpose `T ∘ P` by a differential operator
 `P : Γ(V) → Γ(W)` of order at most `r` is `H^(s - r)` near `x`. -/
@@ -661,16 +687,10 @@ theorem IsLocallySobolevAt.localOperatorDualCLM {r : ℕ}
       Cₛ^∞⟮𝓘(ℝ, E); F', W⟯ r)
     {s : ℝ} {T : BundleTest 𝓘(ℝ, E) F' W →L_c[ℝ] ℝ} {x : M} (h : IsLocallySobolevAt s T x) :
     IsLocallySobolevAt (s - r) (localOperatorDualCLM P
-      (fun _ _ ↦ differentialOperators_section_apply_eq_zero_of_eventuallyEq hP) T) x := by
-  -- A chart of the maximal atlas at `x` over which both bundles are trivial.
-  obtain ⟨c, he, hxc, hV, hW⟩ :=
-    exists_mem_maximalAtlas_source_subset_baseSet 𝓘(ℝ, E) ∞ F V F' W x
-  have hc := contMDiffOn_of_mem_maximalAtlas he
-  have hcs := contMDiffOn_symm_of_mem_maximalAtlas he
-  -- Local Sobolev regularity is read on the components in this chart and these frames.
-  exact (isLocallySobolevAt_iff _ hc hcs hV hxc).2
-    (isLocallySobolevAt_chartComponent_localOperatorDualCLM hP he hV hW
-      (c.map_source hxc) ((isLocallySobolevAt_iff T hc hcs hW hxc).1 h))
+      (fun _ _ ↦ differentialOperators_section_apply_eq_zero_of_eventuallyEq hP) T) x :=
+  isLocallyMemSobolevAt_two_iff.1 <|
+    (isLocallyMemSobolevAt_two_iff.2 h).localOperatorDualCLM ENNReal.one_lt_two
+      ENNReal.ofNat_ne_top hP
 
 /-- **Differential operators shift the Sobolev singular support by their order.** The
 `H^(s - r)` singular support of the transpose `T ∘ P` of a functional `T` on the bundle tests of
