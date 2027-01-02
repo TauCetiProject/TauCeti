@@ -14,20 +14,23 @@ import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Lift
 # Unitaries between interior tensor products
 
 Let `E`, `E'` be right Hilbert `B`-modules and `(F, φ)` a Hilbert `A`-module with a left action of
-`B`. This file constructs three natural module unitaries:
+`B`. This file constructs two natural module unitaries:
 
-* `U ⊗ 1 : E ⊗_B F ≅ E' ⊗_B F` for a module unitary `U : E ≅ E'`;
 * the distributivity `(E ⊕ E') ⊗_B F ≅ (E ⊗_B F) ⊕ (E' ⊗_B F)`;
 * the composition of changes of coefficients `(E ⊗_B C) ⊗_C F ≅ E ⊗_B F`, `x ⊗ c ⊗ y ↦ x ⊗ χ(c) y`,
   for a `⋆`-homomorphism `ψ : B → C` and a left action `χ` of `C` on `F`, where `B` acts on `C`
   through `ψ` and on `F` through `χ ∘ ψ`. Neither `ψ` nor `χ` need be nondegenerate.
 
+It also computes the conjugation action of `U ⊗ 1 : E ⊗_B F ≅ E' ⊗_B F`, the unitary
+`TauCeti.InteriorTensorProduct.rTensorUnitary` of a module unitary `U : E ≅ E'`, on the operators
+`T ⊗ 1`.
+
 ## Main declarations
 
-* `TauCeti.InteriorTensorProduct.rTensorUnitary`,
-  `TauCeti.InteriorTensorProduct.prodLeftUnitary` and
+* `TauCeti.InteriorTensorProduct.prodLeftUnitary` and
   `TauCeti.InteriorTensorProduct.compUnitary`, with their values on elementary tensors, their
   inverses and their conjugation action on the operators `T ⊗ 1`.
+* `TauCeti.InteriorTensorProduct.conjStarAlgEquiv_rTensorUnitary`: conjugation by `U ⊗ 1`.
 
 ## References
 
@@ -62,34 +65,6 @@ private theorem rTensor_comp_rTensor_eq_id {S : AdjointableMap Bᵐᵒᵖ E' E}
     {T : AdjointableMap Bᵐᵒᵖ E E'} (h : S.comp T = .id Bᵐᵒᵖ E) :
     (rTensor φ S).comp (rTensor φ T) = .id A _ := by
   rw [← rTensor_comp, h, rTensor_id]
-
-/-- The module unitary `U ⊗ 1 : E ⊗_B F ≅ E' ⊗_B F` of a module unitary `U : E ≅ E'`. -/
-noncomputable def rTensorUnitary (U : CStarModuleUnitary Bᵐᵒᵖ E E') :
-    CStarModuleUnitary A (InteriorTensorProduct E φ) (InteriorTensorProduct E' φ) :=
-  .ofAdjointableMap (rTensor φ U.toAdjointableMap)
-    (by
-      rw [adjoint_rTensor]
-      exact rTensor_comp_rTensor_eq_id φ U.adjoint_toAdjointableMap_comp_self)
-    (by
-      rw [adjoint_rTensor]
-      exact rTensor_comp_rTensor_eq_id φ U.toAdjointableMap_comp_adjoint)
-
-@[simp]
-theorem toAdjointableMap_rTensorUnitary (U : CStarModuleUnitary Bᵐᵒᵖ E E') :
-    (rTensorUnitary φ U).toAdjointableMap = rTensor φ U.toAdjointableMap :=
-  CStarModuleUnitary.toAdjointableMap_ofAdjointableMap ..
-
-@[simp]
-theorem rTensorUnitary_tmul (U : CStarModuleUnitary Bᵐᵒᵖ E E') (x : E) (y : F) :
-    rTensorUnitary φ U (tmul E φ x y) = tmul E' φ (U x) y := by
-  rw [← CStarModuleUnitary.toAdjointableMap_apply, toAdjointableMap_rTensorUnitary, rTensor_tmul,
-    CStarModuleUnitary.toAdjointableMap_apply]
-
-@[simp]
-theorem symm_rTensorUnitary (U : CStarModuleUnitary Bᵐᵒᵖ E E') :
-    (rTensorUnitary φ U).symm = rTensorUnitary φ U.symm :=
-  CStarModuleUnitary.toAdjointableMap_injective <| by
-    simp [← CStarModuleUnitary.adjoint_toAdjointableMap]
 
 /-- Conjugation by `U ⊗ 1` is `T ⊗ 1 ↦ (U T U⁻¹) ⊗ 1`. -/
 @[simp]

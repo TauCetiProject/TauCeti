@@ -291,6 +291,24 @@ theorem mem_nontrivialAdjointWeights {π : H →ₐc[R] MonoidAlgebra R M} {α :
     α ∈ nontrivialAdjointWeights π ↔ α ≠ 1 ∧ adjointWeightSpace π α ≠ ⊥ :=
   Iff.rfl
 
+/-- Relabelling the character group preserves membership in the nontrivial adjoint weights. -/
+@[simp↓]
+theorem _root_.MulEquiv.mem_nontrivialAdjointWeights_domCongr_iff {N : Type*} [CommGroup N]
+    (e : M ≃* N) (π : H →ₐc[R] MonoidAlgebra R M) (α : M) :
+    e α ∈ nontrivialAdjointWeights ((MonoidAlgebra.domCongrBialgEquiv R R e).toBialgHom.comp π) ↔
+      α ∈ nontrivialAdjointWeights π := by
+  rw [mem_nontrivialAdjointWeights, mem_nontrivialAdjointWeights, adjointWeightSpace_domCongr]
+  exact and_congr (not_congr e.map_eq_one_iff) Iff.rfl
+
+/-- A family of nonidentity characters with nontrivial weight spaces consists of nontrivial
+adjoint weights. -/
+theorem range_subset_nontrivialAdjointWeights {ι : Type*} {χ : ι → M}
+    {π : H →ₐc[R] MonoidAlgebra R M} (hne : ∀ i, χ i ≠ 1)
+    (hspace : ∀ i, Nontrivial (adjointWeightSpace π (χ i))) :
+    Set.range χ ⊆ nontrivialAdjointWeights π :=
+  Set.range_subset_iff.mpr fun i ↦ mem_nontrivialAdjointWeights.mpr
+    ⟨hne i, Submodule.nontrivial_iff_ne_bot.mp (hspace i)⟩
+
 /-- A rational point conjugating one homomorphism from a diagonalizable group to another, for
 instance a normalizing one, matches their nontrivial adjoint weights, by pullback along inverse
 conjugation. For a split reductive pair these are the roots. -/
