@@ -132,6 +132,18 @@ theorem tmul_ne_zero {R M N : Type*} [CommSemiring R] [NoZeroDivisors R] [AddCom
   apply mul_ne_zero hf hg
   simpa using congrArg (TensorProduct.lid R R ∘ TensorProduct.map f g) h
 
+/-- Over a commutative semiring without zero divisors, a pure tensor of elements
+of projective modules vanishes precisely when one of its factors does. -/
+@[simp]
+theorem tmul_eq_zero_iff {R M N : Type*} [CommSemiring R] [NoZeroDivisors R] [AddCommMonoid M]
+    [Module R M] [Module.Projective R M] [AddCommMonoid N] [Module R N] [Module.Projective R N]
+    {m : M} {n : N} : m ⊗ₜ[R] n = 0 ↔ m = 0 ∨ n = 0 := by
+  constructor
+  · exact fun h ↦ or_iff_not_imp_left.mpr fun hm ↦ by_contra fun hn ↦ tmul_ne_zero hm hn h
+  · rintro (rfl | rfl)
+    · exact TensorProduct.zero_tmul _ _
+    · exact TensorProduct.tmul_zero _ _
+
 /-- **A nonzero pure tensor determines the lines through its factors.** Over a field, if `v` and `w`
 are nonzero, then `v' ⊗ w'` and `v ⊗ w` span the same line exactly when `v'` and `v` do and `w'`
 and `w` do. -/
