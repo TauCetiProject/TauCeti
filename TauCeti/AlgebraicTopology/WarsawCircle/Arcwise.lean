@@ -32,7 +32,8 @@ continuous bijection `WarsawCircle.ofHalfLine` from `[0, ∞)`, so a path from t
 `s` to the point of parameter `t` passes through all points with parameters between `s` and `t`, and
 an injective one through no others. In particular exactly one arc joins two given distinct points,
 and a path from the limit segment to the graph contains the whole closing arc, however close its
-ends are.
+ends are. Since the graph accumulates at every point of the limit segment, every path-connected
+neighbourhood of such a point contains the closing arc too.
 
 ## Main results
 
@@ -42,6 +43,8 @@ ends are.
 * `TauCeti.WarsawCircle.existsUnique_isArcBetween`: exactly one arc joins two given distinct points.
 * `TauCeti.WarsawCircle.preimage_warsawCircleClosingArc_subset_range`: a path from the limit segment
   to the graph contains the closing arc.
+* `TauCeti.WarsawCircle.preimage_warsawCircleClosingArc_subset_of_isPathConnected`: a path-connected
+  neighbourhood of a point of the limit segment contains the closing arc.
 * `TauCeti.not_joinedIn_warsawCircleSineCurve`: no path in the closed sine curve joins the limit
   segment to the graph.
 * `TauCeti.WarsawCircle.not_forall_exists_isOpen_forall_exists_injective_path`: no point of the
@@ -133,25 +136,39 @@ theorem preimage_warsawCircleClosingArc_subset_range (hp : (p : ℝ × ℝ) ∈ 
   exact γ.image_warsawCircleOfHalfLine_uIcc_subset_range
     (mem_image_of_mem _ (Icc_subset_uIcc ⟨hs.trans hr.1, hr.2.trans ht⟩))
 
+/-- Every path-connected neighbourhood, open or not, of a point of the limit segment contains the
+whole closing arc. So a neighbourhood of such a point that misses a point of the closing arc is not
+path-connected. -/
+theorem preimage_warsawCircleClosingArc_subset_of_isPathConnected
+    (hp : (p : ℝ × ℝ) ∈ warsawCircleLimitSegment) {V : Set WarsawCircle} (hV : V ∈ 𝓝 p)
+    (h : IsPathConnected V) : (↑) ⁻¹' warsawCircleClosingArc ⊆ V := by
+  obtain ⟨q, hqV, hq⟩ := exists_mem_warsawCircleSineGraph_of_mem_nhds hp hV
+  obtain ⟨γ, hγ⟩ := h.joinedIn p (mem_of_mem_nhds hV) q hqV
+  exact (preimage_warsawCircleClosingArc_subset_range hp hq γ).trans (range_subset_iff.2 hγ)
+
 /-- **The Warsaw circle is not locally arcwise connected** at any point of the limit segment: the
 conclusion of `LocallyPathConnectedSpace.exists_isOpen_forall_exists_injective_path` fails there,
-although the space is compact, Hausdorff and path-connected. More
-generally, no neighbourhood of such a point inside `oscillationOpen`, open or not, is path-connected
-(`TauCeti.WarsawCircle.not_isPathConnected_of_mem_nhds`). -/
+although the space is compact, Hausdorff and path-connected. -/
 theorem not_forall_exists_isOpen_forall_exists_injective_path
     (hp : (p : ℝ × ℝ) ∈ warsawCircleLimitSegment) :
     ¬ ∀ U ∈ 𝓝 p, ∃ V : Set WarsawCircle, IsOpen V ∧ p ∈ V ∧ V ⊆ U ∧ ∀ y ∈ V, ∀ z ∈ V, y ≠ z →
       ∃ γ : Path y z, Injective γ ∧ range γ ⊆ V := by
   intro h
-  have hp1 : (p : ℝ × ℝ).1 < 1 := by simp [(mem_warsawCircleLimitSegment_iff.1 hp).1]
-  obtain ⟨V, hV, hpV, hVU, harc⟩ := h oscillationOpen
-    (isOpen_oscillationOpen.mem_nhds (mem_oscillationOpen_of_mem_warsawCircleSineCurve
-      (warsawCircleLimitSegment_subset_warsawCircleSineCurve hp) hp1))
-  refine not_isPathConnected_of_mem_nhds hp (hV.mem_nhds hpV) hVU ⟨p, hpV, fun {q} hqV ↦ ?_⟩
-  rcases eq_or_ne p q with rfl | hpq
-  · exact JoinedIn.refl hpV
-  · obtain ⟨γ, -, hγ⟩ := harc p hpV q hqV hpq
-    exact ⟨γ, range_subset_iff.1 hγ⟩
+  -- A path-connected neighbourhood of `p` cannot omit the corner `(0, -2)` of the closing arc.
+  have hc : ((0, -2) : ℝ × ℝ) ∈ warsawCircleClosingArc := by simp
+  let c : WarsawCircle := ⟨(0, -2), warsawCircleClosingArc_subset_warsawCircleSet hc⟩
+  have hpc : p ≠ c := by
+    rintro rfl
+    norm_num [c] at hp
+  obtain ⟨V, hV, hpV, hVc, harc⟩ := h {c}ᶜ (compl_singleton_mem_nhds hpc)
+  have hVp : IsPathConnected V := ⟨p, hpV, fun {q} hqV ↦ by
+    rcases eq_or_ne p q with rfl | hpq
+    · exact JoinedIn.refl hpV
+    · obtain ⟨γ, -, hγ⟩ := harc p hpV q hqV hpq
+      exact ⟨γ, range_subset_iff.1 hγ⟩⟩
+  have hcV : c ∈ V :=
+    preimage_warsawCircleClosingArc_subset_of_isPathConnected hp (hV.mem_nhds hpV) hVp hc
+  simpa using hVc hcV
 
 end WarsawCircle
 

@@ -73,8 +73,6 @@ Loeffler).
   `ofHalfLine` is a continuous bijection, so the Warsaw circle is path-connected.
 * `TauCeti.WarsawCircle.existsUnique_lift_ofHalfLine`: **every continuous map from a compact
   locally path-connected space to `WarsawCircle` lifts uniquely to `[0, ∞)`.**
-* `TauCeti.WarsawCircle.not_isPathConnected_of_mem_nhds`: a neighbourhood of a point of the limit
-  segment is not path-connected if it is contained in the window `x < 1, y > -3/2`.
 * `TauCeti.WarsawCircle.not_locallyPathConnectedSpace`: the Warsaw circle is not locally
   path-connected.
 
@@ -769,18 +767,6 @@ theorem not_joinedIn_oscillationOpen {p q : WarsawCircle} (hp0 : (p : ℝ × ℝ
     simpa [Real.dist_eq, hy_eq] using hdist ht_dist
   linarith [(abs_lt.mp (hit 1 ⟨by norm_num, le_rfl⟩)).2,
     (abs_lt.mp (hit (-1) ⟨le_rfl, by norm_num⟩)).1]
-
-/-- A neighbourhood, open or not, of a point of the limit segment is not path-connected if it is
-contained in `oscillationOpen`. So no point of the limit segment has arbitrarily small
-path-connected neighbourhoods. -/
-theorem not_isPathConnected_of_mem_nhds {p : WarsawCircle}
-    (hp : (p : ℝ × ℝ) ∈ warsawCircleLimitSegment) {V : Set WarsawCircle} (hV : V ∈ 𝓝 p)
-    (hVU : V ⊆ oscillationOpen) : ¬ IsPathConnected V := by
-  intro h
-  obtain ⟨q, hqV, hq⟩ := exists_mem_warsawCircleSineGraph_of_mem_nhds hp hV
-  exact not_joinedIn_oscillationOpen (mem_warsawCircleLimitSegment_iff.1 hp).1
-    (mem_warsawCircleSineGraph_iff.1 hq).1.1
-    ((h.joinedIn p (mem_of_mem_nhds hV) q hqV).mono hVU)
 
 /-- If `k : ℕ → K` maps into `warsawCircleSineCurve` with `x`-coordinates tending to `0`, any
 cluster point `k₀` of `k` maps into `oscillationOpen` with `x`-coordinate `0`. -/
