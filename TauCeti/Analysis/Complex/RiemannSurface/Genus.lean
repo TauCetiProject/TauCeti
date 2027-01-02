@@ -5,18 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Genus
-public import TauCeti.Analysis.Complex.RiemannSurface.Branch.EulerCharacteristic
 public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.GenusZero
 public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.RiemannRoch
-public import TauCeti.Geometry.Manifold.Complex.FiniteCWType
+public import TauCeti.Analysis.Complex.RiemannSurface.Genus.Topological
 import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
 import TauCeti.Analysis.Complex.RiemannSurface.Branch.Sphere
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Duality
-import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Complex.FundamentalClass
-import TauCeti.Geometry.Manifold.PullbackGroupoid
-import TauCeti.Topology.Instances.Shrink
 
 /-!
 # The genus of a Riemann surface
@@ -24,24 +19,11 @@ import TauCeti.Topology.Instances.Shrink
 The topological genus `TauCeti.RiemannSurface.genus X = ((2 - χ(X)) / 2).toNat` is defined in
 the finite-CW Euler-characteristic library. This file connects it to the complex-analytic theory.
 
-Given `χ = 2 - 2 · genus` on both sides, the branched-cover formula
-`χ(X) = deg f · χ(Y) - R(f)` becomes the Riemann–Hurwitz formula in genus form
-`2 genus X - 2 = deg f · (2 genus Y - 2) + R(f)`
-(`TauCeti.RiemannSurface.FiniteHolomorphicMap.two_mul_genus_sub_two_eq_of_eulerChar_eq`, in
-`TauCeti.Analysis.Complex.RiemannSurface.Branch.EulerCharacteristic`).
-
-Every compact connected Hausdorff Riemann surface satisfies `χ(X) = 2 - 2 · genus X`
-(`TauCeti.RiemannSurface.eulerChar_eq_two_sub_two_mul_genus`). For `X : Type` this is read off a
-canonical divisor `K`: `deg K = -χ(X)` by the topological Riemann–Hurwitz formula over the sphere,
-and `deg K = 2 g_an - 2` with `g_an = genus X` by Serre duality. A surface in any universe is
-biholomorphic to one in `Type`, `Shrink.{0} X` with the pulled-back charts, and the Euler
-characteristic does not depend on the universe
-(`TauCeti.RiemannSurface.exists_eulerChar_eq_nonempty_diffeomorph`). So Riemann–Hurwitz holds in
-genus form for every finite holomorphic map of compact connected Riemann surfaces
-(`TauCeti.RiemannSurface.riemannHurwitz`). The same identity `χ = 2 - 2 · genus` holds on every
-closed connected oriented surface, by Poincaré duality
-(`TauCeti.HomologicalOrientation.eulerChar_eq_two_sub_two_mul_genus`); the proof here instead goes
-through the analytic genus.
+For compact connected Riemann surfaces,
+`TauCeti.RiemannSurface.eulerChar_eq_two_sub_two_mul_genus` and
+`TauCeti.RiemannSurface.riemannHurwitz` give the Euler number and Riemann–Hurwitz in terms of the
+topological genus. Their proofs use Poincaré duality and the Euler characteristic of a branched
+cover, and are in `TauCeti.Analysis.Complex.RiemannSurface.Genus.Topological`.
 
 Since `deg f ≥ 1` and `R(f) ≥ 0`, Riemann–Hurwitz compares the genera of the two surfaces, for
 every finite holomorphic map `f : X → Y` from a compact Riemann surface to a connected one:
@@ -73,14 +55,6 @@ genus zero are recognised as Riemann spheres.
 
 ## Main results
 
-* `TauCeti.RiemannSurface.exists_eulerChar_eq_nonempty_diffeomorph`: a compact connected Riemann
-  surface in any universe is biholomorphic to one in `Type` with the same Euler characteristic.
-* `TauCeti.RiemannSurface.eulerChar_eq_two_sub_two_mul_genus`: `χ(X) = 2 - 2 · genus X` for a
-  compact connected Riemann surface.
-* `TauCeti.RiemannSurface.eulerChar_eq_two_of_genus_eq_zero`: a compact connected Riemann surface of
-  genus `0` has `χ(X) = 2`.
-* `TauCeti.RiemannSurface.riemannHurwitz`: the Riemann–Hurwitz formula
-  `2 genus X - 2 = deg f · (2 genus Y - 2) + R(f)` for compact connected Riemann surfaces.
 * `TauCeti.RiemannSurface.eulerChar_eq_two_of_analyticGenus_eq_zero` and
   `TauCeti.RiemannSurface.genus_eq_zero_of_analyticGenus_eq_zero`: a compact connected Riemann
   surface with analytic genus `0` has `χ(X) = 2` and topological
@@ -181,55 +155,7 @@ theorem simplyConnectedSpace_of_surfaceGenus_eq_zero (h : surfaceGenus X = 0) :
 
 end AnalyticGenus
 
-section EulerNumber
-
-/-- `χ = 2 - 2 · genus` for compact connected Riemann surfaces in `Type`, where the analytic
-theory lives: a canonical divisor `K` has `deg K = 2 g_an - 2` and `deg K = -χ(X)`, and
-`g_an = genus X`. -/
-private theorem eulerChar_eq_two_sub_two_mul_genus_of_type (X : Type) [TopologicalSpace X]
-    [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [CompactSpace X] [ConnectedSpace X] :
-    eulerChar X = 2 - 2 * (genus X : ℤ) := by
-  obtain ⟨K, hK⟩ := exists_isCanonicalDivisor (X := X)
-  have h := hK.degree_eq_two_mul_analyticGenus_sub_two
-  rw [hK.degree_eq_neg_eulerChar, analyticGenus_eq_genus] at h
-  omega
-
-/-- **Compact Riemann surfaces come from `Type`.** A compact connected Riemann surface in any
-universe is biholomorphic to one in `Type` with the same Euler characteristic: `Shrink.{0} M`
-with the pulled-back charts. This transfers the analytic theory, developed for surfaces in
-`Type`, to every universe. -/
-theorem exists_eulerChar_eq_nonempty_diffeomorph (M : Type*) [TopologicalSpace M]
-    [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) 1 M] [CompactSpace M] [T2Space M] [ConnectedSpace M] :
-    ∃ (M₀ : Type) (_ : TopologicalSpace M₀) (_ : ChartedSpace ℂ M₀) (_ : IsManifold 𝓘(ℂ) 1 M₀)
-      (_ : CompactSpace M₀) (_ : T2Space M₀) (_ : ConnectedSpace M₀),
-      eulerChar M₀ = eulerChar M ∧ Nonempty (M₀ ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ M) := by
-  have := ChartedSpace.small_of_lindelof.{0} ℂ M
-  let e : M ≃ₜ Shrink.{0} M := Shrink.homeomorph M
-  let : ChartedSpace ℂ (Shrink.{0} M) := e.symm.pullbackChartedSpace
-  have : IsManifold 𝓘(ℂ) 1 (Shrink.{0} M) := e.symm.pullback_isManifold 𝓘(ℂ) 1
-  have : ConnectedSpace (Shrink.{0} M) := e.surjective.connectedSpace e.continuous
-  -- `ULift` does not change Euler characteristics.
-  have hχ : eulerChar (Shrink.{0} M) = eulerChar M :=
-    ((e.trans Homeomorph.ulift.symm).eulerChar_eq.trans (eulerChar_ulift _)).symm
-  exact ⟨Shrink.{0} M, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
-    inferInstance, hχ, ⟨e.symm.pullbackDiffeomorph 𝓘(ℂ) ∞⟩⟩
-
-/-- **The Euler number of a compact Riemann surface.** A compact connected Hausdorff Riemann
-surface `X` has Euler characteristic `χ(X) = 2 - 2 · genus X`; equivalently, `χ(X)` is even and
-at most `2` (Miranda, Chapter II §4; Forster, §17). -/
-theorem eulerChar_eq_two_sub_two_mul_genus (X : Type*) [TopologicalSpace X] [ChartedSpace ℂ X]
-    [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [CompactSpace X] [ConnectedSpace X] :
-    eulerChar X = 2 - 2 * (genus X : ℤ) := by
-  obtain ⟨X₀, _, _, _, _, _, _, hχ, _⟩ := exists_eulerChar_eq_nonempty_diffeomorph X
-  rw [eulerChar_eq_two_sub_two_mul_genus_iff, ← hχ, ← eulerChar_eq_two_sub_two_mul_genus_iff]
-  exact eulerChar_eq_two_sub_two_mul_genus_of_type X₀
-
-/-- **Genus zero gives Euler characteristic two.** A compact connected Hausdorff Riemann surface of
-genus `0`, in any universe, has `χ(X) = 2`. -/
-theorem eulerChar_eq_two_of_genus_eq_zero {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X]
-    [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [CompactSpace X] [ConnectedSpace X] (h : genus X = 0) :
-    eulerChar X = 2 := by
-  simp [eulerChar_eq_two_sub_two_mul_genus, h]
+section GenusZero
 
 /-- **Compact Riemann surfaces of genus zero are the Riemann sphere.** A compact connected Riemann
 surface, in any universe, has genus zero exactly when it is biholomorphic to `OnePoint ℂ`. -/
@@ -241,20 +167,7 @@ theorem genus_eq_zero_iff_nonempty_diffeomorph_onePoint {M : Type*} [Topological
   rw [hg, analyticGenus_eq_zero_iff_nonempty_diffeomorph_onePoint]
   exact ⟨fun ⟨ψ⟩ ↦ ⟨φ.symm.trans ψ⟩, fun ⟨ψ⟩ ↦ ⟨φ.trans ψ⟩⟩
 
-/-- **The Riemann–Hurwitz formula.** For a finite holomorphic map `f : X → Y` of compact connected
-Hausdorff Riemann surfaces, `2 genus X - 2 = deg f · (2 genus Y - 2) + R(f)`, where
-`R(f) = ∑ₓ (eₓ - 1)` is the ramification degree (Forster, Theorem 17.14; Miranda, Chapter II
-§4). `Y` is compact and nonempty as the image of `X`. -/
-theorem riemannHurwitz {X Y : Type u} [TopologicalSpace X] [ChartedSpace ℂ X]
-    [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [CompactSpace X] [ConnectedSpace X] [TopologicalSpace Y]
-    [ChartedSpace ℂ Y] [IsManifold 𝓘(ℂ) 1 Y] [T2Space Y] [PreconnectedSpace Y]
-    (f : FiniteHolomorphicMap X Y) :
-    2 * (genus X : ℤ) - 2 =
-      degree f * (2 * (@genus Y _ f.finiteCWType_codomain : ℤ) - 2) + ramificationDegree f := by
-  have := f.compactSpace_codomain
-  have : ConnectedSpace Y := { toNonempty := ⟨f (Classical.arbitrary X)⟩ }
-  exact f.two_mul_genus_sub_two_eq_of_eulerChar_eq (eulerChar_eq_two_sub_two_mul_genus X)
-    (eulerChar_eq_two_sub_two_mul_genus Y)
+end GenusZero
 
 namespace FiniteHolomorphicMap
 
@@ -338,8 +251,6 @@ theorem genus_eq_genus_iff [ConnectedSpace X] :
       omega
 
 end FiniteHolomorphicMap
-
-end EulerNumber
 
 section GenusComparison
 
