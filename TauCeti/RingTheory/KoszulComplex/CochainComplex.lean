@@ -49,8 +49,14 @@ that every `g i` annihilates Koszul cohomology, and so does every multiple of `g
   every term of `K_M(D)`.
 * `TauCeti.isStrictlySupported_koszulCochainComplex`: `K_M(D)` is concentrated in nonnegative
   degrees.
+* `TauCeti.exists_koszulCochainsInt_apply_eq` and `TauCeti.exists_smul_eq_koszulCochainsInt_iff`:
+  the coefficients of a cochain can be prescribed, and it is a multiple of a scalar exactly when all
+  its coefficients are.
 * `TauCeti.koszulCochainComplexMap_id` and `TauCeti.koszulCochainComplexMap_comp`: the chain map
   `K_M(D) ⟶ K_N(D')` is functorial in the linear map.
+* `TauCeti.koszulCochainComplexMap_f_surjective` and
+  `TauCeti.koszulCochainComplexMap_f_apply_eq_zero_iff`: if `f` is surjective, or has kernel `r M`,
+  then so does the chain map in every degree.
 * `TauCeti.smul_homology_koszulCochainComplex_eq_zero`: if `E * D i = f • 1` with `E` commuting
   with the family, then `f` annihilates the cohomology of `K_M(D)`.
 
@@ -118,6 +124,24 @@ theorem koszulCochainsInt_ext {n : ℤ} {ω ω' : koszulCochainsInt R ι M n}
     by_cases hJ : (#J : ℤ) = n
     · exact h J hJ
     · rw [mem_koszulCochainsInt.mp ω.property J hJ, mem_koszulCochainsInt.mp ω'.property J hJ]
+
+/-- The coefficients of a Koszul cochain of integer degree `n` on the index sets of cardinality `n`
+can be prescribed. -/
+theorem exists_koszulCochainsInt_apply_eq (n : ℤ) (m : Finset ι → M) :
+    ∃ ω : koszulCochainsInt R ι M n, ∀ J : Finset ι, (#J : ℤ) = n → ω.val J = m J := by
+  classical
+  exact ⟨⟨fun J ↦ if (#J : ℤ) = n then m J else 0,
+    mem_koszulCochainsInt.2 fun _ hJ ↦ ite_eq_right hJ⟩, fun _ hJ ↦ ite_eq_left hJ⟩
+
+/-- A Koszul cochain is a multiple of a scalar `r` exactly when all its coefficients are. -/
+theorem exists_smul_eq_koszulCochainsInt_iff {r : R} {n : ℤ} {ω : koszulCochainsInt R ι M n} :
+    (∃ ν, r • ν = ω) ↔ ∀ J, ∃ m, r • m = ω.val J := by
+  refine ⟨?_, fun H ↦ ?_⟩
+  · rintro ⟨ν, rfl⟩ J
+    exact ⟨ν.val J, rfl⟩
+  · choose m hm using H
+    obtain ⟨ν, hν⟩ := exists_koszulCochainsInt_apply_eq (R := R) n m
+    exact ⟨ν, koszulCochainsInt_ext fun J hJ ↦ (congrArg (r • ·) (hν J hJ)).trans (hm J)⟩
 
 variable [LinearOrder ι]
 
@@ -254,6 +278,26 @@ theorem koszulCochainComplexMap_comp (f : M →ₗ[R] N) (hf : ∀ i, f ∘ₗ D
         rw [LinearMap.comp_assoc, hf, ← LinearMap.comp_assoc, hg, LinearMap.comp_assoc] := by
   ext n ω : 3
   exact Subtype.ext rfl
+
+/-- A surjective linear map of coefficients induces surjections on the terms of the Koszul
+complexes. -/
+theorem koszulCochainComplexMap_f_surjective (f : M →ₗ[R] N) (hf : ∀ i, f ∘ₗ D i = D' i ∘ₗ f)
+    (hsurj : Function.Surjective f) (n : ℤ) :
+    Function.Surjective ((koszulCochainComplexMap (hD := hD) (hD' := hD') f hf).f n) := by
+  intro ω
+  choose m hm using fun J ↦ hsurj (Subtype.val ω J)
+  obtain ⟨ν, hν⟩ := exists_koszulCochainsInt_apply_eq (R := R) n m
+  exact ⟨ν, koszulCochainsInt_ext fun J hJ ↦ (congrArg f (hν J hJ)).trans (hm J)⟩
+
+/-- If the kernel of a linear map `f` of coefficients is `r M`, then the kernel of the induced map
+on a term of the Koszul complexes consists of the multiples of `r`. -/
+theorem koszulCochainComplexMap_f_apply_eq_zero_iff {r : R} {f : M →ₗ[R] N}
+    {hf : ∀ i, f ∘ₗ D i = D' i ∘ₗ f} (hker : ∀ m, f m = 0 ↔ ∃ m', r • m' = m) {n : ℤ}
+    {ω : (koszulCochainComplex D hD).X n} :
+    (koszulCochainComplexMap (hD' := hD') f hf).f n ω = 0 ↔ ∃ ν, r • ν = ω := by
+  refine Iff.trans ?_ exists_smul_eq_koszulCochainsInt_iff.symm
+  rw [← forall_congr' fun J ↦ hker (Subtype.val ω J)]
+  exact Subtype.ext_iff.trans funext_iff
 
 end Map
 
