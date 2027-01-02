@@ -47,6 +47,8 @@ the roots at a vector.
   by `U (a, k)` and `U (-a, -k)`, and `m ∈ M (a, k)` determines `k`.
 * `TauCeti.BruhatTits.Valuation.smul_eq_shift_of_mem_reflectionSet`: `m • φ = φ - k a^∨` for
   `m ∈ M (a, k)`.
+  Consequently the product of two elements of `M (a, k)` lies in the subgroup of the elements of `T`
+  fixing `φ` (`TauCeti.BruhatTits.Valuation.mul_mem_torusStabilizer_of_mem_reflectionSet`).
 * `TauCeti.BruhatTits.Valuation.equipollent_iff_forall_exists_add`: two valuations are equipollent
   if and only if they differ by a constant on each root subgroup.
 * `TauCeti.BruhatTits.Valuation.equipollent_smul`: `n • φ` is equipollent to `φ` for `n ∈ N`.
@@ -115,6 +117,12 @@ theorem inv_mem_reflectionSet (hm : m ∈ φ.reflectionSet i k) : m⁻¹ ∈ φ.
 @[simp]
 theorem inv_mem_reflectionSet_iff : m⁻¹ ∈ φ.reflectionSet i k ↔ m ∈ φ.reflectionSet i k :=
   ⟨fun h ↦ inv_inv m ▸ inv_mem_reflectionSet h, inv_mem_reflectionSet⟩
+
+/-- The product of two elements of `M (a, k)` lies in `T`. -/
+theorem mul_mem_T_of_mem_reflectionSet {m' : G} (hm : m ∈ φ.reflectionSet i k)
+    (hm' : m' ∈ φ.reflectionSet i k) : m' * m ∈ D.T :=
+  D.mul_mem_T_of_mem_reflectionCoset (reflectionSet_subset_reflectionCoset φ i k hm')
+    (reflectionSet_subset_reflectionCoset φ i k hm)
 
 variable (φ) in
 /-- The roots `a` and `-a` have the same reflection elements: `M (-a, k) = M (a, -k)`. -/
@@ -399,6 +407,19 @@ theorem smul_eq_shift_of_mem_reflectionSet {m : D.weylNormalizer}
     D.weylGroupHom_eq_ofIdx_of_mem_reflectionCoset m hme.1, P.weylGroupToPerm_ofIdx_apply,
     filtration_shift]
   simp
+
+/-- The product of two elements of `M (a, k)` fixes `φ`: both act on `φ` by the same reflection. -/
+theorem mul_mem_torusStabilizer_of_mem_reflectionSet {m' : G} (hm : m ∈ φ.reflectionSet i k)
+    (hm' : m' ∈ φ.reflectionSet i k) : m' * m ∈ φ.torusStabilizer := by
+  refine (φ.mem_torusStabilizer_iff_smul_eq).mpr ⟨mul_mem_T_of_mem_reflectionSet hm hm', ?_⟩
+  let n : D.weylNormalizer := ⟨m, mem_weylNormalizer_of_mem_reflectionSet hm⟩
+  let n' : D.weylNormalizer := ⟨m'⁻¹, mem_weylNormalizer_of_mem_reflectionSet
+    (inv_mem_reflectionSet hm')⟩
+  have h : Subgroup.inclusion D.T_le_weylNormalizer
+      ⟨m' * m, mul_mem_T_of_mem_reflectionSet hm hm'⟩ = n'⁻¹ * n :=
+    Subtype.ext (by simp [n, n'])
+  rw [h, mul_smul, smul_eq_shift_of_mem_reflectionSet (m := n) hm,
+    ← smul_eq_shift_of_mem_reflectionSet (m := n') (inv_mem_reflectionSet hm'), inv_smul_smul]
 
 /-! ### Equipollence -/
 

@@ -633,7 +633,7 @@ theorem eq_and_eq_of_mul_mul_mem_reflectionCoset {i : ι} {u u' u'' v' v'' : G}
 
 /-- **Uniqueness of factorizations in `U (-a) T U a`**: if `v t u = v' t' u'` with `v, v' ∈ U (-a)`,
 `t, t' ∈ T` and `u, u' ∈ U a`, then `v = v'`, `t = t'` and `u = u'`. -/
-theorem eq_of_mul_mul_eq {i : ι} {v v' t t' u u' : G}
+theorem eq_and_eq_and_eq_of_mul_mul_eq {i : ι} {v v' t t' u u' : G}
     (hv : v ∈ D.U (P.reflectionPerm i i)) (hv' : v' ∈ D.U (P.reflectionPerm i i)) (ht : t ∈ D.T)
     (ht' : t' ∈ D.T) (hu : u ∈ D.U i) (hu' : u' ∈ D.U i) (h : v * t * u = v' * t' * u') :
     v = v' ∧ t = t' ∧ u = u' := by

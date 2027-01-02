@@ -21,11 +21,15 @@ valuation `φ` of `D` to the valuation `n • φ` with
 for `u ∈ U a`. This file defines this action of `N` on the valuations. It carries the filtration
 subgroup `U (a, k)` of `φ` to the filtration subgroup `U (ν(n) a, k)` of `n • φ`, and it is
 compatible with shifts: `n • (φ + v) = n • φ + ν(n) v`. Compatibility of `φ` with a map from `T` to
-the coroot space says that each `z ∈ T` shifts `φ` by the image of `z`.
+the coroot space says that each `z ∈ T` shifts `φ` by the image of `z`. The elements of `T` fixing
+`φ` form the subgroup `φ.torusStabilizer` of the elements of `T` whose conjugation preserves every
+filtration subgroup of `φ`.
 
 ## Main definitions
 
 * The instance `MulAction D.weylNormalizer (Valuation D)`.
+* `TauCeti.BruhatTits.Valuation.torusStabilizer`: the subgroup `H` of the elements of `T` whose
+  conjugation preserves every filtration subgroup of `φ`.
 
 ## Main results
 
@@ -36,6 +40,10 @@ the coroot space says that each `z ∈ T` shifts `φ` by the image of `z`.
 * `TauCeti.BruhatTits.Valuation.smul_shift`: the action on the shifts of a valuation.
 * `TauCeti.BruhatTits.Valuation.isCompatible_iff_smul_eq_shift`: `φ` is compatible with
   a map `μ` from `T` to the coroot space if and only if `z • φ = φ + μ z` for every `z ∈ T`.
+* `TauCeti.BruhatTits.Valuation.mem_torusStabilizer_iff_smul_eq` and
+  `TauCeti.BruhatTits.Valuation.IsCompatible.mem_torusStabilizer_iff`: `H` is the stabilizer of `φ`
+  in `T`, and, for `φ` compatible with `μ`, the set of the `t ∈ T` with `μ t` orthogonal to every
+  root.
 
 ## References
 
@@ -210,6 +218,67 @@ theorem isDiscrete_smul_iff {n : D.weylNormalizer} {φ : Valuation D} :
 
 end Field
 
+/-! ### The subgroup of `T` fixing a valuation -/
+
+section Field
+
+variable {R : Type*} [Field R] [LinearOrder R] [Module R M] [Module R N] {P : RootPairing ι R M N}
+  {D : RootDatum P G} (φ : Valuation D) {i : ι}
+
+/-- The subgroup `H` of the elements of `T` that fix the valuation `φ`: conjugation by them
+preserves every filtration subgroup `U (a, k)`. When the root system is finite and
+crystallographic and `R` is strictly ordered, these are the elements `t ∈ T` with `t • φ = φ`
+(`TauCeti.BruhatTits.Valuation.mem_torusStabilizer_iff_smul_eq`). If moreover `R = ℝ` and `φ` is
+compatible with a map `μ` from `T` to the coroot space, they are the elements `t ∈ T` with `μ t`
+orthogonal to every root (`TauCeti.BruhatTits.Valuation.IsCompatible.mem_torusStabilizer_iff`).
+So `H` contains the elements with `μ t = 0`, and it can be strictly larger when the centre is not
+compact: for `GL_n` over a local field, it contains the scalar matrix of a uniformizer. -/
+def torusStabilizer : Subgroup G :=
+  D.T ⊓ ⨅ (i) (k : ℝ), Subgroup.normalizer (φ.filtration i k : Set G)
+
+/-- An element lies in `H` if and only if it lies in `T` and conjugation by it fixes every
+filtration subgroup `U (a, k)`. -/
+theorem mem_torusStabilizer_iff {t : G} :
+    t ∈ φ.torusStabilizer ↔
+      t ∈ D.T ∧ ∀ i (k : ℝ), ConjAct.toConjAct t • φ.filtration i k = φ.filtration i k := by
+  simp only [torusStabilizer, Subgroup.mem_inf, Subgroup.mem_iInf,
+    Subgroup.conjAct_pointwise_smul_iff]
+
+theorem torusStabilizer_le_T : φ.torusStabilizer ≤ D.T :=
+  inf_le_left
+
+/-- The elements of `H` normalize every filtration subgroup. -/
+theorem torusStabilizer_le_normalizer (i : ι) (k : ℝ) :
+    φ.torusStabilizer ≤ Subgroup.normalizer (φ.filtration i k : Set G) :=
+  inf_le_right.trans ((iInf_le _ i).trans (iInf_le _ k))
+
+/-- Conjugation by an element of `H` maps `U (a, k)` into itself. -/
+theorem mul_mul_inv_mem_filtration {t g : G} (ht : t ∈ φ.torusStabilizer) {k : ℝ}
+    (hg : g ∈ φ.filtration i k) : t * g * t⁻¹ ∈ φ.filtration i k :=
+  (Subgroup.mem_normalizer_iff.mp (φ.torusStabilizer_le_normalizer i k ht) g).mp hg
+
+variable [IsStrictOrderedRing R] [Finite ι] [P.IsCrystallographic]
+
+/-- An element `t ∈ T` lies in `H` if and only if it fixes `φ` for the action of `N` on
+valuations. -/
+theorem mem_torusStabilizer_iff_smul_eq {t : G} :
+    t ∈ φ.torusStabilizer ↔
+      ∃ ht : t ∈ D.T, Subgroup.inclusion D.T_le_weylNormalizer ⟨t, ht⟩ • φ = φ := by
+  rw [mem_torusStabilizer_iff, ← exists_prop]
+  refine exists_congr fun ht ↦ ?_
+  set n := Subgroup.inclusion D.T_le_weylNormalizer ⟨t, ht⟩
+  have hn : D.weylGroupHom n = 1 := D.weylGroupHom_eq_one_of_mem_T n ht
+  -- Conjugation by `n` carries `U (a, k)` of `φ` onto `U (a, k)` of `n • φ`.
+  have hconj (j : ι) (k : ℝ) :
+      ConjAct.toConjAct t • φ.filtration j k = (n • φ).filtration j k := by
+    have hj : P.weylGroupToPerm (D.weylGroupHom n) j = j := by simp [hn]
+    have h := conjAct_smul_filtration n φ j k
+    rwa [hj] at h
+  simp only [hconj]
+  exact ⟨fun h ↦ ext_filtration h, fun h j k ↦ by rw [h]⟩
+
+end Field
+
 variable [Module ℝ M] [Module ℝ N] {P : RootPairing ι ℝ M N} {D : RootDatum P G} [Finite ι]
   [P.IsCrystallographic]
 
@@ -243,5 +312,14 @@ theorem isCompatible_iff_smul_eq_shift {φ : Valuation D} {μ : D.T → N} :
     D.mul_mul_inv_mem_U z.property u.property⟩) (D.coe_conjEquiv_apply _ _ _), hi]
   rw [sub_eq_add_neg, ← add_left_inj_of_ne_top (WithTop.coe_ne_top (a := P.root' i (μ z))),
     LinearOrderedAddCommGroupWithTop.neg_add_cancel_right_of_ne_top WithTop.coe_ne_top]
+
+/-- If `φ` is compatible with a map `μ` from `T` to the coroot space, an element `t ∈ T` fixes `φ`
+if and only if every root vanishes at `μ t`. -/
+theorem IsCompatible.mem_torusStabilizer_iff {φ : Valuation D} {μ : D.T → N}
+    (hμ : φ.IsCompatible μ) {t : G} :
+    t ∈ φ.torusStabilizer ↔ ∃ ht : t ∈ D.T, ∀ j, P.root' j (μ ⟨t, ht⟩) = 0 := by
+  rw [mem_torusStabilizer_iff_smul_eq]
+  refine exists_congr fun ht ↦ ?_
+  rw [isCompatible_iff_smul_eq_shift.mp hμ ⟨t, ht⟩, shift_eq_self_iff]
 
 end TauCeti.BruhatTits.Valuation

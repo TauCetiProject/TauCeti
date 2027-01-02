@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.BruhatTits.Valuation.Reflection
+import TauCeti.Algebra.Group.Subgroup.Pointwise.Sup
 
 /-!
 # Filtration subgroups of opposite roots
@@ -17,9 +18,9 @@ when `r + s > 0` their products can be reordered at the cost of an element of `T
 `U (a, r) U (-a, s) ⊆ U (-a, s) T U (a, r)`
 
 (`TauCeti.BruhatTits.Valuation.filtration_mul_filtration_neg_subset`), and the factors of an element
-of `U (-a) T U a` are unique (`TauCeti.BruhatTits.RootDatum.eq_of_mul_mul_eq`). For `SL₂` over a
-valued field, with the upper and lower unipotent matrices of entries `x` and `y`, this is the
-identity
+of `U (-a) T U a` are unique (`TauCeti.BruhatTits.RootDatum.eq_and_eq_and_eq_of_mul_mul_eq`). For
+`SL₂` over a valued field, with the upper and lower unipotent matrices of entries `x` and `y`, this
+is the identity
 
 `(1 x; 0 1) (1 0; y 1) = (1 0; y/(1+xy) 1) diag(1 + xy, (1 + xy)⁻¹) (1 x/(1+xy); 0 1)`,
 
@@ -27,10 +28,11 @@ where `ω(xy) > 0` makes `1 + xy` a unit of the valuation ring.
 
 When the root system is finite and crystallographic, the element of `T` can be chosen to fix `φ`.
 The elements of `T` that fix `φ`, in the sense that conjugation by them preserves every filtration
-subgroup, form the subgroup `φ.torusStabilizer`; they are the elements `t ∈ T` with `t • φ = φ`
-for the action of `N` on valuations (`Valuation.mem_torusStabilizer_iff_smul_eq`), and, when `φ` is
-compatible with a map `ν` from `T` to the coroot space, those with `ν t` orthogonal to every root.
-Then
+subgroup, form the subgroup `H` (`TauCeti.BruhatTits.Valuation.torusStabilizer`); they are the
+elements `t ∈ T` with `t • φ = φ` for the action of `N` on valuations
+(`TauCeti.BruhatTits.Valuation.mem_torusStabilizer_iff_smul_eq`), and, when `φ` is compatible with
+a map `ν` from `T` to the coroot space, those with `ν t` orthogonal to every root. So `H` contains
+the elements with `ν t = 0`, the bounded part of `T`, but it can be strictly larger. Then
 
 `U (a, r) U (-a, s) ⊆ U (-a, s) H U (a, r)`, `H = φ.torusStabilizer`
 
@@ -58,17 +60,10 @@ last factor lies in `U (a, r)`. Both `m` and `m'` lie in the set `M (a, -t)` of
 `TauCeti.BruhatTits.Valuation.reflectionSet`, so they act on `φ` by the same reflection, and `m' m`
 fixes `φ`.
 
-## Main definitions
-
-* `TauCeti.BruhatTits.Valuation.torusStabilizer`: the subgroup of the elements of `T` that fix `φ`.
-
 ## Main results
 
 * `TauCeti.BruhatTits.Valuation.filtration_mul_filtration_neg_subset`:
   `U (a, r) U (-a, s) ⊆ U (-a, s) T U (a, r)` for `r + s > 0`.
-* `TauCeti.BruhatTits.Valuation.mem_torusStabilizer_iff_smul_eq` and
-  `TauCeti.BruhatTits.Valuation.IsCompatible.mem_torusStabilizer_iff`: the elements of `T` fixing
-  `φ` for the action of `N`, and in terms of a compatible map to the coroot space.
 * `TauCeti.BruhatTits.Valuation.filtration_mul_filtration_neg_subset_torusStabilizer`:
   `U (a, r) U (-a, s) ⊆ U (-a, s) H U (a, r)` for `r + s > 0`.
 * `TauCeti.BruhatTits.Valuation.coe_filtration_neg_sup_torusStabilizer_sup_filtration`: for
@@ -97,44 +92,9 @@ namespace Valuation
 
 variable {D : RootDatum P G} (φ : Valuation D) {i : ι}
 
-/-! ### The subgroup of `T` fixing a valuation -/
-
-/-- The subgroup `H` of the elements of `T` that fix the valuation `φ`: conjugation by them
-preserves every filtration subgroup `U (a, k)`. These are the elements `t ∈ T` with `t • φ = φ`
-(`TauCeti.BruhatTits.Valuation.mem_torusStabilizer_iff_smul_eq`). -/
-def torusStabilizer : Subgroup G :=
-  D.T ⊓ ⨅ (i) (k : ℝ), Subgroup.normalizer (φ.filtration i k : Set G)
-
-/-- An element lies in `H` if and only if it lies in `T` and conjugation by it fixes every
-filtration subgroup `U (a, k)`. -/
-theorem mem_torusStabilizer_iff {t : G} :
-    t ∈ φ.torusStabilizer ↔
-      t ∈ D.T ∧ ∀ i (k : ℝ), ConjAct.toConjAct t • φ.filtration i k = φ.filtration i k := by
-  simp only [torusStabilizer, Subgroup.mem_inf, Subgroup.mem_iInf,
-    Subgroup.conjAct_pointwise_smul_iff]
-
-theorem torusStabilizer_le_T : φ.torusStabilizer ≤ D.T :=
-  inf_le_left
-
-/-- The elements of `H` normalize every filtration subgroup. -/
-theorem torusStabilizer_le_normalizer (i : ι) (k : ℝ) :
-    φ.torusStabilizer ≤ Subgroup.normalizer (φ.filtration i k : Set G) :=
-  inf_le_right.trans ((iInf_le _ i).trans (iInf_le _ k))
-
-/-- Conjugation by an element of `H` maps `U (a, k)` into itself. -/
-theorem mul_mul_inv_mem_filtration {t g : G} (ht : t ∈ φ.torusStabilizer) {k : ℝ}
-    (hg : g ∈ φ.filtration i k) : t * g * t⁻¹ ∈ φ.filtration i k :=
-  (Subgroup.mem_normalizer_iff.mp (φ.torusStabilizer_le_normalizer i k ht) g).mp hg
-
 /-! ### Reordering products of opposite filtration subgroups -/
 
 variable [IsStrictOrderedRing R]
-
-/-- The product of two elements of `M (a, k)` lies in `T`. -/
-private theorem mul_mem_T_of_mem_reflectionSet {k : ℝ} {m m' : G} (hm : m ∈ φ.reflectionSet i k)
-    (hm' : m' ∈ φ.reflectionSet i k) : m' * m ∈ D.T :=
-  D.mul_mem_T_of_mem_reflectionCoset (φ.reflectionSet_subset_reflectionCoset i k hm')
-    (φ.reflectionSet_subset_reflectionCoset i k hm)
 
 /-- One step of the reordering: a product `u v` with `u ∈ U (a, r)` and nontrivial
 `v ∈ U (-a, s)`, `r + s > 0`, is `v' (m' m) u'` with `v' ∈ U (-a, s)`, `m, m' ∈ M (a, k)` for some
@@ -152,11 +112,11 @@ private theorem exists_eq_mul_mul_mul {r s : ℝ} (hrs : 0 < r + s) {u v : G}
   have hmi : u₁ * v * u₂ ∈ φ.reflectionSet i (-t) := by
     rw [← reflectionSet_neg]
     exact φ.mem_reflectionSet_iff.mpr ⟨hm, ⟨v, hvU⟩, ⟨u₁, hu₁⟩, ⟨u₂, hu₂⟩, rfl, ht⟩
+  have hval₁ : φ i ⟨u₁, P.reflectionPerm_reflectionPerm_self i ▸ hu₁⟩ = (-t : ℝ) := by
+    rw [← φ.apply_congr (P.reflectionPerm_reflectionPerm_self i) (u := ⟨u₁, hu₁⟩) rfl,
+      φ.apply_reflectionPerm_left_eq_neg_of_mul_mul_mem_reflectionCoset _ ⟨v, hvU⟩ _ ⟨u₂, hu₂⟩ hm,
+      ht, WithTop.LinearOrderedAddCommGroup.coe_neg]
   rw [P.reflectionPerm_reflectionPerm_self] at hu₁ hu₂
-  have hval₁ : φ i ⟨u₁, hu₁⟩ = (-t : ℝ) := by
-    rw [← φ.apply_congr (P.reflectionPerm_reflectionPerm_self i) (u := ⟨u₁, by simpa using hu₁⟩)
-      rfl, φ.apply_reflectionPerm_left_eq_neg_of_mul_mul_mem_reflectionCoset _ ⟨v, hvU⟩ _
-        ⟨u₂, by simpa using hu₂⟩ hm, ht, WithTop.LinearOrderedAddCommGroup.coe_neg]
   -- As `φ a u ≥ r > -t`, the element `w = u u₁⁻¹` has value exactly `-t`.
   have hrt : ((-t : ℝ) : WithTop ℝ) < r := WithTop.coe_lt_coe.mpr (by linarith)
   have hw : u * u₁⁻¹ ∈ D.U i := mul_mem huU (inv_mem hu₁)
@@ -182,10 +142,8 @@ private theorem exists_eq_mul_mul_mul {r s : ℝ} (hrs : 0 < r + s) {u v : G}
   have hmi' : v₁ * (u * u₁⁻¹) * v₂ ∈ φ.reflectionSet i (-t) :=
     φ.mem_reflectionSet_iff.mpr ⟨hm', ⟨_, hw⟩, ⟨v₁, hv₁⟩, ⟨v₂, hv₂⟩, rfl, hwval⟩
   -- Then `u v = v₁⁻¹ (m' m) (m⁻¹ v₂⁻¹ m u₂⁻¹)`.
-  rw [← D.reflectionCoset_reflectionPerm_self] at hm
-  have hmi₁ : (u₁ * v * u₂)⁻¹ ∈ D.reflectionCoset i := by
-    simpa [D.reflectionCoset_reflectionPerm_self] using
-      D.inv_mem_reflectionCoset (φ.reflectionSet_subset_reflectionCoset i _ hmi)
+  have hmi₁ : (u₁ * v * u₂)⁻¹ ∈ D.reflectionCoset i :=
+    D.inv_mem_reflectionCoset (φ.reflectionSet_subset_reflectionCoset i _ hmi)
   refine ⟨-t, _, hmi, _, hmi', v₁⁻¹, inv_mem (φ.filtration_antitone _ hst hv₁t),
     (u₁ * v * u₂)⁻¹ * v₂⁻¹ * (u₁ * v * u₂)⁻¹⁻¹ * u₂⁻¹,
     mul_mem (D.mul_mul_inv_mem_U_of_mem_reflectionCoset hmi₁ (inv_mem hv₂)) (inv_mem hu₂), ?_⟩
@@ -212,9 +170,9 @@ private theorem exists_eq_mul_mul_mul_mem_filtration {r s : ℝ} (hrs : 0 < r + 
   have huv : u * v = x⁻¹ * (n' * n)⁻¹ * y⁻¹ := by
     rw [← inv_inj, mul_inv_rev, h']
     group
-  obtain ⟨-, -, rfl⟩ := D.eq_of_mul_mul_eq (φ.filtration_le_U _ _ hv') (inv_mem hx)
-    (φ.mul_mem_T_of_mem_reflectionSet hm hm')
-    (inv_mem (φ.mul_mem_T_of_mem_reflectionSet hn hn')) hu' (inv_mem (φ.filtration_le_U _ _ hy))
+  obtain ⟨-, -, rfl⟩ := D.eq_and_eq_and_eq_of_mul_mul_eq (φ.filtration_le_U _ _ hv') (inv_mem hx)
+    (mul_mem_T_of_mem_reflectionSet hm hm')
+    (inv_mem (mul_mem_T_of_mem_reflectionSet hn hn')) hu' (inv_mem (φ.filtration_le_U _ _ hy))
     (h.symm.trans huv)
   exact ⟨k, m, hm, m', hm', v', hv', y⁻¹, inv_mem hy, h⟩
 
@@ -230,7 +188,7 @@ theorem filtration_mul_filtration_neg_subset {r s : ℝ} (hrs : 0 < r + s) :
   · exact ⟨1, ⟨1, one_mem _, 1, D.T.one_mem, mul_one 1⟩, u, hu, by simp [hv1]⟩
   obtain ⟨k, m, hm, m', hm', v', hv', u', hu', h⟩ :=
     φ.exists_eq_mul_mul_mul_mem_filtration hrs hu hv hu1 hv1
-  exact ⟨_, ⟨v', hv', _, φ.mul_mem_T_of_mem_reflectionSet hm hm', rfl⟩, u', hu', h.symm⟩
+  exact ⟨_, ⟨v', hv', _, mul_mem_T_of_mem_reflectionSet hm hm', rfl⟩, u', hu', h.symm⟩
 
 end Valuation
 
@@ -240,46 +198,6 @@ namespace Valuation
 
 variable [Module ℝ M] [Module ℝ N] {P : RootPairing ι ℝ M N} {D : RootDatum P G} [Finite ι]
   [P.IsCrystallographic] (φ : Valuation D) {i : ι}
-
-/-- An element `t ∈ T` lies in `H` if and only if it fixes `φ` for the action of `N` on
-valuations. -/
-theorem mem_torusStabilizer_iff_smul_eq {t : G} :
-    t ∈ φ.torusStabilizer ↔
-      ∃ ht : t ∈ D.T, Subgroup.inclusion D.T_le_weylNormalizer ⟨t, ht⟩ • φ = φ := by
-  rw [mem_torusStabilizer_iff, ← exists_prop]
-  refine exists_congr fun ht ↦ ?_
-  set n := Subgroup.inclusion D.T_le_weylNormalizer ⟨t, ht⟩
-  have hn : D.weylGroupHom n = 1 := D.weylGroupHom_eq_one_of_mem_T n ht
-  -- Conjugation by `n` carries `U (a, k)` of `φ` onto `U (a, k)` of `n • φ`.
-  have hconj (j : ι) (k : ℝ) :
-      ConjAct.toConjAct t • φ.filtration j k = (n • φ).filtration j k := by
-    have hj : P.weylGroupToPerm (D.weylGroupHom n) j = j := by simp [hn]
-    have h := conjAct_smul_filtration n φ j k
-    rwa [hj] at h
-  simp only [hconj]
-  exact ⟨fun h ↦ ext_filtration h, fun h j k ↦ by rw [h]⟩
-
-/-- If `φ` is compatible with a map `μ` from `T` to the coroot space, an element `t ∈ T` fixes `φ`
-if and only if every root vanishes at `μ t`. -/
-theorem IsCompatible.mem_torusStabilizer_iff {μ : D.T → N} (hμ : φ.IsCompatible μ) {t : G} :
-    t ∈ φ.torusStabilizer ↔ ∃ ht : t ∈ D.T, ∀ j, P.root' j (μ ⟨t, ht⟩) = 0 := by
-  rw [mem_torusStabilizer_iff_smul_eq]
-  refine exists_congr fun ht ↦ ?_
-  rw [isCompatible_iff_smul_eq_shift.mp hμ ⟨t, ht⟩, shift_eq_self_iff]
-
-/-- The product of two elements of `M (a, k)` fixes `φ`: both act on `φ` by the same reflection. -/
-private theorem mul_mem_torusStabilizer_of_mem_reflectionSet {k : ℝ} {m m' : G}
-    (hm : m ∈ φ.reflectionSet i k) (hm' : m' ∈ φ.reflectionSet i k) :
-    m' * m ∈ φ.torusStabilizer := by
-  refine (φ.mem_torusStabilizer_iff_smul_eq).mpr ⟨φ.mul_mem_T_of_mem_reflectionSet hm hm', ?_⟩
-  let n : D.weylNormalizer := ⟨m, mem_weylNormalizer_of_mem_reflectionSet hm⟩
-  let n' : D.weylNormalizer := ⟨m'⁻¹, mem_weylNormalizer_of_mem_reflectionSet
-    (inv_mem_reflectionSet hm')⟩
-  have h : Subgroup.inclusion D.T_le_weylNormalizer
-      ⟨m' * m, φ.mul_mem_T_of_mem_reflectionSet hm hm'⟩ = n'⁻¹ * n :=
-    Subtype.ext (by simp [n, n'])
-  rw [h, mul_smul, smul_eq_shift_of_mem_reflectionSet (m := n) hm,
-    ← smul_eq_shift_of_mem_reflectionSet (m := n') (inv_mem_reflectionSet hm'), inv_smul_smul]
 
 /-- **Reordering opposite filtration subgroups**, with an element of `T` fixing `φ`: for
 `r + s > 0`, `U (a, r) U (-a, s) ⊆ U (-a, s) H U (a, r)`. -/
@@ -293,53 +211,19 @@ theorem filtration_mul_filtration_neg_subset_torusStabilizer {r s : ℝ} (hrs : 
   · exact ⟨1, ⟨1, one_mem _, 1, one_mem _, mul_one 1⟩, u, hu, by simp [hv1]⟩
   obtain ⟨k, m, hm, m', hm', v', hv', u', hu', h⟩ :=
     φ.exists_eq_mul_mul_mul_mem_filtration hrs hu hv hu1 hv1
-  exact ⟨_, ⟨v', hv', _, φ.mul_mem_torusStabilizer_of_mem_reflectionSet hm hm', rfl⟩, u', hu',
+  exact ⟨_, ⟨v', hv', _, mul_mem_torusStabilizer_of_mem_reflectionSet hm hm', rfl⟩, u', hu',
     h.symm⟩
 
 /-- For `r + s > 0`, the subgroup generated by `U (-a, s)`, `H` and `U (a, r)` is the product set
-`U (-a, s) H U (a, r)`; by `TauCeti.BruhatTits.RootDatum.eq_of_mul_mul_eq`, the factors of each of
-its elements are unique. -/
+`U (-a, s) H U (a, r)`; by `TauCeti.BruhatTits.RootDatum.eq_and_eq_and_eq_of_mul_mul_eq`, the
+factors of each of its elements are unique. -/
 theorem coe_filtration_neg_sup_torusStabilizer_sup_filtration {r s : ℝ} (hrs : 0 < r + s) :
     ((φ.filtration (P.reflectionPerm i i) s ⊔ φ.torusStabilizer ⊔ φ.filtration i r :
       Subgroup G) : Set G) =
-      (φ.filtration (P.reflectionPerm i i) s : Set G) * φ.torusStabilizer * φ.filtration i r := by
-  set A := φ.filtration (P.reflectionPerm i i) s
-  set H := φ.torusStabilizer
-  set B := φ.filtration i r
-  have hswap {u v : G} (hu : u ∈ B) (hv : v ∈ A) : ∃ v' ∈ A, ∃ h ∈ H, ∃ u' ∈ B,
-      u * v = v' * h * u' := by
-    obtain ⟨_, ⟨v', hv', h, hh, rfl⟩, u', hu', huv⟩ :=
-      φ.filtration_mul_filtration_neg_subset_torusStabilizer hrs ⟨u, hu, v, hv, rfl⟩
-    exact ⟨v', hv', h, hh, u', hu', huv.symm⟩
-  -- The product set is a subgroup.
-  let S : Subgroup G :=
-    { carrier := (A : Set G) * H * B
-      one_mem' := ⟨1, ⟨1, one_mem _, 1, one_mem _, mul_one 1⟩, 1, one_mem _, mul_one 1⟩
-      mul_mem' := by
-        rintro _ _ ⟨_, ⟨v₁, hv₁, h₁, hh₁, rfl⟩, u₁, hu₁, rfl⟩
-          ⟨_, ⟨v₂, hv₂, h₂, hh₂, rfl⟩, u₂, hu₂, rfl⟩
-        obtain ⟨v, hv, h, hh, u, hu, huv⟩ := hswap hu₁ hv₂
-        refine ⟨_, ⟨v₁ * (h₁ * v * h₁⁻¹), mul_mem hv₁ (φ.mul_mul_inv_mem_filtration hh₁ hv),
-          h₁ * h * h₂, mul_mem (mul_mem hh₁ hh) hh₂, rfl⟩,
-          h₂⁻¹ * u * h₂⁻¹⁻¹ * u₂, mul_mem (φ.mul_mul_inv_mem_filtration (inv_mem hh₂) hu) hu₂, ?_⟩
-        rw [show v₁ * h₁ * u₁ * (v₂ * h₂ * u₂) = v₁ * h₁ * (u₁ * v₂) * h₂ * u₂ by group, huv]
-        group
-      inv_mem' := by
-        rintro _ ⟨_, ⟨v, hv, h, hh, rfl⟩, u, hu, rfl⟩
-        obtain ⟨v', hv', h', hh', u', hu', huv⟩ :=
-          hswap (inv_mem hu) (φ.mul_mul_inv_mem_filtration (inv_mem hh) (inv_mem hv))
-        refine ⟨_, ⟨v', hv', h' * h⁻¹, mul_mem hh' (inv_mem hh), rfl⟩,
-          h * u' * h⁻¹, φ.mul_mul_inv_mem_filtration hh hu', ?_⟩
-        rw [show (v * h * u)⁻¹ = u⁻¹ * (h⁻¹ * v⁻¹ * h⁻¹⁻¹) * h⁻¹ by group, huv]
-        group }
-  refine subset_antisymm (?_ : _ ≤ S) ?_
-  · refine sup_le (sup_le (fun v hv ↦ ?_) fun h hh ↦ ?_) fun u hu ↦ ?_
-    · exact ⟨v, ⟨v, hv, 1, one_mem _, mul_one v⟩, 1, one_mem _, mul_one v⟩
-    · exact ⟨h, ⟨1, one_mem _, h, hh, one_mul h⟩, 1, one_mem _, mul_one h⟩
-    · exact ⟨1, ⟨1, one_mem _, 1, one_mem _, mul_one 1⟩, u, hu, one_mul u⟩
-  · rintro _ ⟨_, ⟨v, hv, h, hh, rfl⟩, u, hu, rfl⟩
-    exact mul_mem (mul_mem (Subgroup.mem_sup_left (Subgroup.mem_sup_left hv))
-      (Subgroup.mem_sup_left (Subgroup.mem_sup_right hh))) (Subgroup.mem_sup_right hu)
+      (φ.filtration (P.reflectionPerm i i) s : Set G) * φ.torusStabilizer * φ.filtration i r :=
+  Subgroup.coe_sup_sup_eq_mul_mul_of_le_normalizer (φ.torusStabilizer_le_normalizer _ s)
+    (φ.torusStabilizer_le_normalizer i r)
+    (φ.filtration_mul_filtration_neg_subset_torusStabilizer hrs)
 
 end Valuation
 
