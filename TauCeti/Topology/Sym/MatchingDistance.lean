@@ -19,7 +19,10 @@ the ℓ² distance between ordered representatives. Permutations of the indices 
 ordered tuples by ℓ² isometries, and the matching distance is the orbit-space distance
 of this action (`Sym.qDist_ofFn`), so its metric laws are those of the orbit space.
 The definition uses only a distance on the entries. The orbit description requires a
-pseudometric, and separation holds for metric spaces. We name the distance explicitly
+pseudometric, and separation holds for metric spaces. Concatenating tuples adds at most the
+squared distances of the parts (`Sym.qDist_append_append_sq_le`), with equality when the parts
+are far enough apart for an optimal matching to respect them
+(`Sym.qDist_append_append_sq_of_forall_lt`). We name the distance explicitly
 to avoid installing a competing topology on symmetric powers.
 -/
 
@@ -109,6 +112,83 @@ theorem isLeast_qDist_sq (f g : Fin n → α) :
     (fun _ hx _ _ h ↦ pow_le_pow_left₀ ((qDist_nonneg _ _).trans (hm.2 hx)) h 2) hm
   simpa only [← Set.range_comp', Function.comp_def, PiLp.dist_sq_eq_sum_dist_sq] using hs
 
+/-- An optimal matching pairs the points of `s` with those of `t` at distances at most the matching
+distance. By `Multiset.exists_mem_of_rel_of_mem`, every point of either tuple is therefore
+within this distance of a point of the other. -/
+theorem rel_dist_le_qDist (s t : Sym α n) :
+    Multiset.Rel (fun a b ↦ dist a b ≤ qDist s t) (s : Multiset α) t := by
+  obtain ⟨f, rfl⟩ := ofFn_surjective s
+  obtain ⟨g, rfl, h⟩ := exists_qDist_eq_dist f t
+  refine rel_coe_ofFn_iff.2 ⟨g, rfl, fun i ↦ le_of_sq_le_sq ?_ (qDist_nonneg _ _)⟩
+  rw [h, PiLp.dist_sq_eq_sum_dist_sq]
+  exact Finset.single_le_sum (f := fun i ↦ dist (f i) (g i) ^ 2) (fun _ _ ↦ sq_nonneg _)
+    (Finset.mem_univ i)
+
+/-! ### Concatenation -/
+
+variable {m : ℕ}
+
+/-- Matching two parts separately is a way of matching the concatenated tuples. -/
+theorem qDist_append_append_sq_le (s s' : Sym α m) (t t' : Sym α n) :
+    qDist (s.append t) (s'.append t') ^ 2 ≤ qDist s s' ^ 2 + qDist t t' ^ 2 := by
+  obtain ⟨f, rfl⟩ := ofFn_surjective s
+  obtain ⟨g, rfl⟩ := ofFn_surjective t
+  obtain ⟨f', rfl, hf⟩ := exists_qDist_eq_dist f s'
+  obtain ⟨g', rfl, hg⟩ := exists_qDist_eq_dist g t'
+  rw [hf, hg, ← PiLp.dist_sq_toLp_append, ← ofFn_fin_append, ← ofFn_fin_append]
+  exact pow_le_pow_left₀ (qDist_nonneg _ _) (qDist_ofFn_le _ _) 2
+
+/-- The matching distance of two concatenated tuples is at most the sum of the matching distances
+of their parts. -/
+theorem qDist_append_append_le (s s' : Sym α m) (t t' : Sym α n) :
+    qDist (s.append t) (s'.append t') ≤ qDist s s' + qDist t t' := by
+  refine le_of_sq_le_sq ?_ (add_nonneg (qDist_nonneg _ _) (qDist_nonneg _ _))
+  nlinarith [qDist_append_append_sq_le s s' t t',
+    mul_nonneg (qDist_nonneg s s') (qDist_nonneg t t')]
+
+/-- An optimal matching of a concatenated tuple `s.append t` with a tuple `w` cuts `w` into the
+part matched with `s` and the part matched with `t`. -/
+theorem exists_append_eq_and_qDist_sq_add_le (s : Sym α m) (t : Sym α n) (w : Sym α (m + n)) :
+    ∃ (s' : Sym α m) (t' : Sym α n), s'.append t' = w ∧
+      qDist s s' ^ 2 + qDist t t' ^ 2 ≤ qDist (s.append t) w ^ 2 := by
+  obtain ⟨f, rfl⟩ := ofFn_surjective s
+  obtain ⟨g, rfl⟩ := ofFn_surjective t
+  rw [← ofFn_fin_append]
+  obtain ⟨h, rfl, hh⟩ := exists_qDist_eq_dist (Fin.append f g) w
+  have happ : Fin.append (fun i ↦ h (Fin.castAdd n i)) (fun i ↦ h (Fin.natAdd m i)) = h :=
+    Fin.append_castAdd_natAdd
+  refine ⟨ofFn fun i ↦ h (Fin.castAdd n i), ofFn fun i ↦ h (Fin.natAdd m i),
+    by rw [← ofFn_fin_append, happ], ?_⟩
+  rw [hh, ← happ, PiLp.dist_sq_toLp_append, happ]
+  exact add_le_add (pow_le_pow_left₀ (qDist_nonneg _ _) (qDist_ofFn_le _ _) 2)
+    (pow_le_pow_left₀ (qDist_nonneg _ _) (qDist_ofFn_le _ _) 2)
+
+/-- If every point of `s` is further from every point of `t'` than the matching distance of
+`s.append t` and `s'.append t'`, then an optimal matching pairs `s` with `s'` and `t` with `t'`,
+and the squared matching distance is the sum over the two parts. -/
+theorem qDist_append_append_sq_of_forall_lt {s s' : Sym α m} {t t' : Sym α n}
+    (h : ∀ a ∈ s, ∀ b ∈ t', qDist (s.append t) (s'.append t') < dist a b) :
+    qDist (s.append t) (s'.append t') ^ 2 = qDist s s' ^ 2 + qDist t t' ^ 2 := by
+  classical
+  refine le_antisymm (qDist_append_append_sq_le s s' t t') ?_
+  obtain ⟨s₁, t₁, hw, hle⟩ := exists_append_eq_and_qDist_sq_add_le s t (s'.append t')
+  have hs : qDist s s₁ ≤ qDist (s.append t) (s'.append t') :=
+    le_of_sq_le_sq (le_of_add_le_of_nonneg_left hle (sq_nonneg _)) (qDist_nonneg _ _)
+  -- the part `s₁` matched with `s` has no point in `t'`, so it is `s'`
+  have hdisj (b : α) (hb : b ∈ s₁) : b ∉ t' := fun hbt ↦ by
+    obtain ⟨a, ha, hab⟩ :=
+      Multiset.exists_mem_of_rel_of_mem (Multiset.rel_flip.2 (rel_dist_le_qDist s s₁)) hb
+    exact (h a ha b hbt).not_ge (hab.trans hs)
+  have hsub : (s₁ : Multiset α) ≤ s' := by
+    have h₁ : (s₁ : Multiset α) ≤ (s' + t' : Multiset α).filter (· ∉ (t' : Multiset α)) :=
+      Multiset.le_filter.2 ⟨by rw [← coe_append, ← hw, coe_append]; exact Multiset.le_add_right _ _,
+        hdisj⟩
+    rw [Multiset.filter_add, Multiset.filter_eq_nil.2 fun b hb ↦ not_not.2 hb, add_zero] at h₁
+    exact h₁.trans (Multiset.filter_le _ _)
+  obtain rfl : s₁ = s' := Sym.coe_injective (Multiset.eq_of_le_of_card_le hsub (by simp))
+  obtain rfl : t₁ = t' := (append_inj_right s₁).1 hw
+  exact hle
+
 end
 
 variable [PseudoMetricSpace α]
@@ -141,6 +221,20 @@ theorem qDist_triangle (s t u : Sym α n) : qDist s u ≤ qDist s t + qDist t u 
 theorem qDist_self (s : Sym α n) : qDist s s = 0 := by
   obtain ⟨f, rfl⟩ := ofFn_surjective s
   rw [qDist_ofFn, dist_self]
+
+/-- The matching distance of `n` copies of `a` and `n` copies of `b` is `√n` times the distance of
+`a` and `b`. -/
+@[simp]
+theorem qDist_replicate (a b : α) : qDist (replicate n a) (replicate n b) = √n * dist a b := by
+  have h := isLeast_qDist_sq (fun _ : Fin n ↦ a) fun _ ↦ b
+  have h2 : qDist (replicate n a) (replicate n b) ^ 2 = n * dist a b ^ 2 := by
+    simpa [ofFn_const] using h.1.choose_spec.symm
+  rw [← Real.sqrt_sq (qDist_nonneg _ _), h2, Real.sqrt_mul n.cast_nonneg, Real.sqrt_sq dist_nonneg]
+
+/-- On one-point tuples the matching distance is the distance. -/
+theorem qDist_oneEquiv (a b : α) : qDist (oneEquiv a) (oneEquiv b) = dist a b := by
+  have h (a : α) : oneEquiv a = replicate 1 a := by rw [← ofFn_const, ofFn_eq_oneEquiv]
+  simp [h]
 
 /-- In a metric space the matching distance separates unordered tuples. -/
 @[simp]
