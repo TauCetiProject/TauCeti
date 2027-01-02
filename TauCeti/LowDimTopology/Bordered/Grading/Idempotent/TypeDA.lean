@@ -37,15 +37,20 @@ the row vectors `Y → M` to those with `m₂(ψ y, ιB (idem y)) = ψ y`. This 
   (`TauCeti.TypeDAStructure.IsGraded.typeABoxTensorToAInfinityRightModule`), with the operations of
   `M ⊠_I P`, when the idempotents `ιB k` have degree `1` in the grading group of `B`, as those of
   the bordered algebras do.
-* **The graded summand.** `M ⊠_I P` is a direct summand of `M ⊠ P`
-  (`TauCeti.TypeDAStructure.typeABoxModuleToTypeABoxTensor_comp_typeABoxTensorToTypeABoxModule`)
-  by strict morphisms of degree zero
-  (`TauCeti.TypeDAStructure.isIntGraded_typeABoxTensorToTypeABoxModule`,
-  `TauCeti.TypeDAStructure.isIntGraded_typeABoxModuleToTypeABoxTensor`).
+* **The graded summand.** When the `ιB k` are idempotent, `M ⊠_I P` is a direct summand of `M ⊠ P`
+  by strict morphisms
+  (`TauCeti.TypeDAStructure.typeABoxModuleToTypeABoxTensor_comp_typeABoxTensorToTypeABoxModule`).
+  The inclusion has degree zero
+  (`TauCeti.TypeDAStructure.isIntGraded_typeABoxTensorToTypeABoxModule`), and so does the projection
+  when the idempotents act on `M` with degree zero
+  (`TauCeti.TypeDAStructure.isIntGraded_typeABoxModuleToTypeABoxTensor`).
 * **The unit and associativity laws are graded.** The isomorphism `M ⊠_I [I] ≃ M` with the
-  identity bimodule preserves the degrees, in both kinds of gradings
-  (`TauCeti.TypeDAStructure.typeABoxTensorIdentityEquiv_mem_iff_mem_submoduleOf_pi`,
-  `TauCeti.TypeDAStructure.typeABoxTensorIdentityEquiv_mem_iff_mem_typeABoxTensorGrading`), and the
+  identity bimodule preserves the degrees in the grading set of `M` when the idempotents have degree
+  `1` in the grading group
+  (`TauCeti.TypeDAStructure.typeABoxTensorIdentityEquiv_mem_iff_mem_submoduleOf_pi`). When the
+  idempotents act on `M` with degree zero, it shifts the integer degrees by the constant `c` carried
+  by the generators of `[I]`, and so preserves them when `c = 0`
+  (`TauCeti.TypeDAStructure.typeABoxTensorIdentityEquiv_mem_iff_mem_typeABoxTensorGrading`). The
   associativity isomorphism `(M ⊠_I P) ⊠_I N ≃ M ⊠_I (P ⊠_I N)` with a type `D` structure `N`
   preserves the integer degrees, where the generator `y ⊗ x` of `P ⊠_I N` carries the integer
   `ind y + indN x` (`TauCeti.TypeDAStructure.typeABoxTensorAssoc_mem_twistedTotalGrading_iff`).
@@ -365,7 +370,8 @@ theorem typeABoxTensorIdentityEquiv_mem_iff_mem_submoduleOf_pi {G S : Type*} [Gr
     simpa using hMm.act_one_mem (a := fun _ ↦ ι k) (hι₁ k) hm]
   simp [Submodule.mem_pi]
 
-/-- **The unit law `M ⊠_I [I] ≃ M` preserves the integer degrees.** Let the idempotents act on `M`
+/-- **The unit law `M ⊠_I [I] ≃ M` shifts the integer degrees by a constant** `c`, and so preserves
+them when `c = 0`. Let the idempotents act on `M`
 with degree zero. When every generator of `[I]` carries the integer `c`, the value at the unit of an
 integer lift of the grading of `[I]` by the regular biset, a row vector of `M ⊠_I [I]` has degree
 `n` exactly when its image in `M` has degree `n + c`. -/
