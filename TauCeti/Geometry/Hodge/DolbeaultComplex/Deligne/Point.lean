@@ -25,9 +25,14 @@ in `ℂ / ℝ(1)` of any logarithm of `u`: the logarithms of `u` differ by eleme
 and the real part of each of them is `log |u|`. For instance `u = 2` has the value `log 2`, and
 `u = i` has the value `0`.
 
+Every real Dolbeault algebra with an identity receives a multiplicative morphism from that of the
+point, the inclusion of the constants.
+
 ## Main definitions
 
 * `TauCeti.Hodge.pointDolbeaultAlgebra`: the real Dolbeault algebra of a point.
+* `TauCeti.Hodge.DolbeaultAlgebra.unitHom`: the morphism `ℂ → A` of Dolbeault complexes to a real
+  Dolbeault algebra `A` with an identity.
 * `TauCeti.Hodge.realEquivPointDeligneCohomologyZero`: the isomorphism `ℝ ≃ H⁰(pt, 0)`.
 * `TauCeti.Hodge.pointDeligneCohomologyOneEquivReal`: the isomorphism `H¹(pt, 1) ≃ ℝ` given by the
   real part on `ℂ / ℝ(1)`.
@@ -70,6 +75,49 @@ theorem pointDolbeaultAlgebra_toDolbeaultComplex :
 /-- The conjugation of the Dolbeault algebra of a point is complex conjugation. -/
 theorem pointDolbeaultAlgebra_conj : pointDolbeaultAlgebra.conj = .ofStar ℂ := by
   simp
+
+/-! ### The constants in a Dolbeault algebra -/
+
+namespace DolbeaultAlgebra
+
+variable {A : Type*} [Ring A] [Algebra ℂ A] {𝒜 : ℤ × ℤ → Submodule ℂ A}
+  [DirectSum.Decomposition 𝒜] [SetLike.GradedMul 𝒜] (X : DolbeaultAlgebra 𝒜)
+
+/-- The inclusion `z ↦ z • 1` of the constants in a real Dolbeault algebra with an identity, as a
+morphism of Dolbeault complexes from the Dolbeault algebra of a point. -/
+noncomputable def unitHom :
+    DolbeaultComplex.Hom pointDolbeaultAlgebra.toDolbeaultComplex X.toDolbeaultComplex where
+  toLinearMap := Algebra.linearMap ℂ A
+  map_mem' {i z} hz := by
+    obtain rfl | rfl := (mem_concentrated_piece ℂ ℂ).1 hz
+    · rw [Algebra.linearMap_apply, Algebra.algebraMap_eq_smul_one]
+      exact Submodule.smul_mem _ _ (X.mem_zero_zero_of_mul_eq one_mul)
+    · simp
+  map_conj' z := by
+    simp [Algebra.algebraMap_eq_smul_one, LinearEquiv.map_smulₛₗ,
+      X.conj_eq_of_mul_eq (X.mem_zero_zero_of_mul_eq one_mul) one_mul]
+  map_del' z := by
+    simp [Algebra.algebraMap_eq_smul_one,
+      X.del_eq_zero_of_mul_eq (X.mem_zero_zero_of_mul_eq one_mul) one_mul]
+  map_delBar' z := by
+    simp [Algebra.algebraMap_eq_smul_one,
+      X.delBar_eq_zero_of_mul_eq (X.mem_zero_zero_of_mul_eq one_mul) one_mul]
+
+/-- The inclusion of the constants sends `z` to `z` as an element of the algebra. -/
+@[simp]
+theorem unitHom_apply (z : ℂ) : X.unitHom z = algebraMap ℂ A z :=
+  (rfl)
+
+/-- The inclusion of the constants is multiplicative. It therefore induces ring homomorphisms on
+Deligne cohomology, by `TauCeti.Hodge.DolbeaultComplex.Hom.deligneCohomologyNonUnitalRingHom`. -/
+theorem unitHom_mul (z w : ℂ) : X.unitHom (z * w) = X.unitHom z * X.unitHom w := by
+  simp
+
+/-- The inclusion of the constants preserves the identity. -/
+theorem unitHom_one : X.unitHom 1 = 1 := by
+  simp
+
+end DolbeaultAlgebra
 
 /-! ### The groups -/
 
@@ -129,8 +177,16 @@ theorem pointDeligneCohomologyOneEquivReal_mk (z : ℂ) :
     LinearEquiv.symm_apply_apply, Complex.selfAdjointEquiv_apply,
     Conjugation.coe_twistOfStarZeroEquiv, LinearEquiv.coe_ofEq_apply,
     Conjugation.coe_quotientTwistEquiv_mk, sub_self]
-  rw [pointDolbeaultAlgebra_conj, Conjugation.twistProj_ofStar_complex_of_even .zero,
+  rw [pointDolbeaultAlgebra_conj, Conjugation.twistProj_ofStar_of_even .zero, Complex.coe_realPart,
     Complex.ofReal_re]
+
+/-- The inverse isomorphism `ℝ ≃ H¹(pt, 1)` sends `r` to the class of `r` in `ℂ / ℝ(1)`. -/
+@[simp]
+theorem pointDeligneCohomologyOneEquivReal_symm_apply (r : ℝ) :
+    pointDeligneCohomologyOneEquivReal.symm r =
+      pointDolbeaultAlgebra.quotientTwistEquivDeligneCohomologyOneOfConcentrated
+        (fun _ ↦ concentrated_piece_of_ne ℂ ℂ) one_pos (Submodule.Quotient.mk (r : ℂ)) :=
+  pointDeligneCohomologyOneEquivReal.injective (by simp)
 
 /-! ### The class of a unit -/
 
@@ -155,8 +211,9 @@ theorem pointUnitClass_ofMul (u : ℂˣ) :
     pointUnitClass (.ofMul u) =
       pointDolbeaultAlgebra.quotientTwistEquivDeligneCohomologyOneOfConcentrated
         (fun _ ↦ concentrated_piece_of_ne ℂ ℂ) one_pos
-        (Submodule.Quotient.mk (Real.log ‖(u : ℂ)‖ : ℂ)) :=
-  pointDeligneCohomologyOneEquivReal.injective (by simp)
+        (Submodule.Quotient.mk (Real.log ‖(u : ℂ)‖ : ℂ)) := by
+  rw [← pointDeligneCohomologyOneEquivReal_symm_apply, LinearEquiv.eq_symm_apply,
+    pointDeligneCohomologyOneEquivReal_pointUnitClass]
 
 /-- **The exponential class**: if `u = exp z`, the class of `u` in `H¹(pt, 1) = ℂ / ℝ(1)` is the
 class of its logarithm `z`. -/

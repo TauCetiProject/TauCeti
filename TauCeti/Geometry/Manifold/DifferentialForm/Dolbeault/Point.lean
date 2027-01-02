@@ -16,8 +16,9 @@ import TauCeti.Geometry.Manifold.ModelWithCorners.Perfect
 Let `M` be a manifold with an almost complex structure for which `d = ∂ + ∂bar`, such as a complex
 manifold. The constant functions and the value at a point `m` of `M` are morphisms of Dolbeault
 complexes `ℂ → A(M) → ℂ` whose composite is the identity, where `ℂ` is the algebra
-`TauCeti.Hodge.pointDolbeaultAlgebra` in type `(0, 0)`. So the Deligne cohomology of a point is a
-direct summand of that of `M`.
+`TauCeti.Hodge.pointDolbeaultAlgebra` in type `(0, 0)` and the first morphism is
+`TauCeti.Hodge.DolbeaultAlgebra.unitHom`. Both are multiplicative. So the Deligne cohomology of a
+point is a direct summand of that of `M`.
 
 On a manifold of dimension zero every differential form of positive degree vanishes. Its Dolbeault
 algebra is therefore concentrated in type `(0, 0)`
@@ -29,8 +30,6 @@ two morphisms are inverse to each other, and its Deligne complexes are those of
 
 ## Main definitions
 
-* `TauCeti.SmoothAlmostComplexStructure.constDolbeaultHom`: the inclusion of the constants in the
-  forms, as a morphism of Dolbeault complexes.
 * `TauCeti.SmoothAlmostComplexStructure.evalDolbeaultHom`: the value at a point, as a morphism of
   Dolbeault complexes.
 * `TauCeti.SmoothAlmostComplexStructure.pointDeligneComplexIso`: the Deligne complexes of
@@ -38,8 +37,11 @@ two morphisms are inverse to each other, and its Deligne complexes are those of
 
 ## Main results
 
-* `TauCeti.SmoothAlmostComplexStructure.evalDolbeaultHom_comp_constDolbeaultHom`: the value at a
-  point of a constant function is the constant.
+* `TauCeti.SmoothAlmostComplexStructure.evalDolbeaultHom_mul` and
+  `TauCeti.SmoothAlmostComplexStructure.evalDolbeaultHom_one`: the value at a point is
+  multiplicative and unital.
+* `TauCeti.SmoothAlmostComplexStructure.evalDolbeaultHom_comp_unitHom`: the value at a point of a
+  constant function is the constant.
 -/
 
 public section
@@ -63,29 +65,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   {J : SmoothAlmostComplexStructure I M}
   (hd : ∀ (k : ℕ) (φ : SmoothForm I M ℂ k), mextDerivₗ I k φ = J.del φ + J.delBar φ)
-
-/-- The inclusion of the constant functions in the forms on `M`, as a morphism of Dolbeault
-complexes from the Dolbeault algebra of a point. -/
-def constDolbeaultHom : DolbeaultComplex.Hom pointDolbeaultAlgebra.toDolbeaultComplex
-    (J.dolbeaultAlgebra hd).toDolbeaultComplex where
-  toLinearMap := Algebra.linearMap ℂ _
-  map_mem' {i z} hz := by
-    obtain rfl | rfl := (mem_concentrated_piece ℂ ℂ).1 hz
-    · rw [Algebra.linearMap_apply, Algebra.algebraMap_eq_smul_one]
-      exact Submodule.smul_mem _ _ SetLike.GradedOne.one_mem
-    · simp
-  map_conj' z := by
-    simp [Algebra.algebraMap_eq_smul_one, LinearEquiv.map_smulₛₗ]
-  map_del' z := by
-    simp [Algebra.algebraMap_eq_smul_one]
-  map_delBar' z := by
-    simp [Algebra.algebraMap_eq_smul_one]
-
-/-- The morphism of the constants sends `z` to the constant function `z`. -/
-@[simp]
-theorem constDolbeaultHom_apply (z : ℂ) :
-    constDolbeaultHom hd z = algebraMap ℂ (⨁ k, SmoothForm I M ℂ k) z :=
-  (rfl)
 
 /-- The value at a point `m` of `M` of the component of degree `0` of a form, as a morphism of
 Dolbeault complexes to the Dolbeault algebra of a point. -/
@@ -115,10 +94,34 @@ theorem evalDolbeaultHom_apply (m : M) (x : ⨁ k, SmoothForm I M ℂ k) :
     evalDolbeaultHom hd m x = (x 0).val m 0 :=
   (rfl)
 
+/-- The value at a point is multiplicative. It therefore induces ring homomorphisms on Deligne
+cohomology, by `TauCeti.Hodge.DolbeaultComplex.Hom.deligneCohomologyNonUnitalRingHom`. -/
+theorem evalDolbeaultHom_mul (m : M) (x y : ⨁ k, SmoothForm I M ℂ k) :
+    evalDolbeaultHom hd m (x * y) = evalDolbeaultHom hd m x * evalDolbeaultHom hd m y := by
+  induction x using DirectSum.induction_on with
+  | zero => simp
+  | add x₁ x₂ h₁ h₂ => simp only [add_mul, map_add, h₁, h₂]
+  | of k φ =>
+    induction y using DirectSum.induction_on with
+    | zero => simp
+    | add y₁ y₂ h₁ h₂ => simp only [mul_add, map_add, h₁, h₂]
+    | of l ψ =>
+      simp only [evalDolbeaultHom_apply, of_mul_of]
+      rcases eq_or_ne k 0 with rfl | hk
+      · rcases eq_or_ne l 0 with rfl | hl
+        · simp
+        · simp [DirectSum.of_eq_of_ne _ _ _ hl.symm,
+            DirectSum.of_eq_of_ne (0 + l) 0 _ (by omega)]
+      · simp [DirectSum.of_eq_of_ne _ _ _ hk.symm, DirectSum.of_eq_of_ne (k + l) 0 _ (by omega)]
+
+/-- The value at a point of the constant function `1` is `1`. -/
+theorem evalDolbeaultHom_one (m : M) : evalDolbeaultHom hd m 1 = 1 := by
+  simp [DirectSum.one_def, RoughForm.ofFunction_apply, ContMDiffMap.const_apply]
+
 /-- The value at a point of a constant function is the constant. -/
 @[simp]
-theorem evalDolbeaultHom_comp_constDolbeaultHom (m : M) :
-    (evalDolbeaultHom hd m).comp (constDolbeaultHom hd) = .id _ :=
+theorem evalDolbeaultHom_comp_unitHom (m : M) :
+    (evalDolbeaultHom hd m).comp (J.dolbeaultAlgebra hd).unitHom = .id _ :=
   DolbeaultComplex.Hom.ext fun z ↦ by
     simp [DirectSum.algebraMap_apply, gAlgebra_toFun, ContMDiffMap.const_apply]
 
@@ -126,8 +129,8 @@ theorem evalDolbeaultHom_comp_constDolbeaultHom (m : M) :
 
 /-- On a manifold which is a single point, every form is the constant function with its value. -/
 @[simp]
-theorem constDolbeaultHom_comp_evalDolbeaultHom [Subsingleton M] (m : M) :
-    (constDolbeaultHom hd).comp (evalDolbeaultHom hd m) = .id _ := by
+theorem unitHom_comp_evalDolbeaultHom [Subsingleton M] (m : M) :
+    (J.dolbeaultAlgebra hd).unitHom.comp (evalDolbeaultHom hd m) = .id _ := by
   have : Nonempty M := ⟨m⟩
   -- A manifold of positive dimension is empty or infinite.
   have : Subsingleton E := not_nontrivial_iff_subsingleton.1 fun _ ↦
@@ -155,20 +158,20 @@ variable {E M : Type} {H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [To
 forms on a manifold which is a single point, by the inclusion of the constants. -/
 def pointDeligneComplexIso :
     pointDolbeaultAlgebra.deligneComplex p ≅ (J.dolbeaultAlgebra hd).deligneComplex p where
-  hom := DolbeaultComplex.deligneMap (constDolbeaultHom hd) p
+  hom := DolbeaultComplex.deligneMap (J.dolbeaultAlgebra hd).unitHom p
   inv := DolbeaultComplex.deligneMap (evalDolbeaultHom hd default) p
   hom_inv_id := by
-    rw [← DolbeaultComplex.deligneMap_comp, evalDolbeaultHom_comp_constDolbeaultHom,
+    rw [← DolbeaultComplex.deligneMap_comp, evalDolbeaultHom_comp_unitHom,
       DolbeaultComplex.deligneMap_id]
   inv_hom_id := by
-    rw [← DolbeaultComplex.deligneMap_comp, constDolbeaultHom_comp_evalDolbeaultHom,
+    rw [← DolbeaultComplex.deligneMap_comp, unitHom_comp_evalDolbeaultHom,
       DolbeaultComplex.deligneMap_id]
 
 /-- The isomorphism of Deligne complexes is induced by the inclusion of the constants. -/
 @[simp]
 theorem pointDeligneComplexIso_hom :
     (pointDeligneComplexIso hd p).hom =
-      DolbeaultComplex.deligneMap (constDolbeaultHom hd) p :=
+      DolbeaultComplex.deligneMap (J.dolbeaultAlgebra hd).unitHom p :=
   (rfl)
 
 /-- The inverse isomorphism of Deligne complexes is induced by the value at the point. -/

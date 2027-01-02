@@ -100,14 +100,10 @@ theorem isCompl_realTateLine_succ (k : ℕ) : IsCompl (realTateLine k) (realTate
 theorem projection_realTateLine_succ_apply (k : ℕ) (z : ℂ) :
     (realTateLine k).projection (realTateLine (k + 1)) (isCompl_realTateLine_succ k) z =
       (z + (-1) ^ k * conj z) / 2 := by
-  have h : (ofStar ℂ).twistProj k =
-      (realTateLine k).projection (realTateLine (k + 1)) (isCompl_realTateLine_succ k) := by
-    simpa only [range_twistProj, ker_twistProj, ← Nat.cast_succ, twist_ofStar_complex_natCast]
-      using LinearMap.IsIdempotentElem.eq_projection
-        ((ofStar ℂ).isProj_twistProj k).isIdempotentElem
-  rw [← h]
-  simp [twistProj_apply, Units.smul_def]
-  ring
+  have h := (ofStar ℂ).twistProj_sub_one_eq_projection (k + 1 : ℕ)
+  have hk : ((k + 1 : ℕ) : ℤ) - 1 = k := by simp
+  simp only [hk, twist_ofStar_complex_natCast] at h
+  simp [← h, twistProj_apply, Units.smul_def, div_eq_inv_mul, mul_add]
 
 /-- The projection of `ℂ` onto `ℝ(k)` along `ℝ(k + 1)` keeps the real part of the coordinate
 `z / (2πi)^k`: it is `z ↦ Re (z / (2πi)^k) (2πi)^k`. -/

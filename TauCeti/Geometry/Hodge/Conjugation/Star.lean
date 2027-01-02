@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Star.Module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathlib.LinearAlgebra.Complex.Module
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.Geometry.Hodge.Conjugation
 import Mathlib.Analysis.SpecialFunctions.Complex.Log
@@ -15,11 +16,13 @@ import Mathlib.Analysis.SpecialFunctions.Complex.Log
 # The conjugation of a star module and the real twists of the complex numbers
 
 The star operation of a complex star module is a conjugation in the sense of
-`TauCeti.Hodge.Conjugation`. For the complex numbers it is complex conjugation, and the vectors on
-which it acts as the sign `(-1) ^ p` are the real line `ℝ(p) = (2πi)ᵖ ℝ`, for every integer `p`.
-The projection of `ℂ` onto `ℝ(p)` along `ℝ(p + 1)` is the real part if `p` is even and `i` times the
-imaginary part if `p` is odd. For a natural number `p` the line `ℝ(p)` is the real Tate line of
-`TauCeti.Analysis.Complex.TateLine`, which specializes the results on real twists to these lines.
+`TauCeti.Hodge.Conjugation`. The projection onto its real twist in weight `p` is the real part `ℜ`
+if `p` is even and `i` times the imaginary part `ℑ` if `p` is odd.
+
+For the complex numbers the star operation is complex conjugation, and the vectors on which it acts
+as the sign `(-1) ^ p` are the real line `ℝ(p) = (2πi)ᵖ ℝ`, for every integer `p`. For a natural
+number `p` the line `ℝ(p)` is the real Tate line of `TauCeti.Analysis.Complex.TateLine`, which
+specializes the results on real twists to these lines.
 
 ## Main definitions
 
@@ -30,16 +33,16 @@ imaginary part if `p` is odd. For a natural number `p` the line `ℝ(p)` is the 
 
 ## Main results
 
+* `TauCeti.Hodge.Conjugation.twistProj_ofStar_of_even` and
+  `TauCeti.Hodge.Conjugation.twistProj_ofStar_of_odd`: the projections onto the real twists of a
+  complex star module.
 * `TauCeti.Hodge.Conjugation.twist_ofStar_complex`: the real twist of `ℂ` in weight `p` is
   `(2πi)ᵖ ℝ`.
-* `TauCeti.Hodge.Conjugation.twistProj_ofStar_complex_of_even` and
-  `TauCeti.Hodge.Conjugation.twistProj_ofStar_complex_of_odd`: the projections onto the real twists
-  of `ℂ`.
 -/
 
 public section
 
-open scoped Real
+open scoped ComplexStarModule Real
 
 namespace TauCeti.Hodge.Conjugation
 
@@ -75,6 +78,20 @@ theorem coe_twistOfStarZeroEquiv_symm (x : selfAdjoint W) :
     ((twistOfStarZeroEquiv W).symm x : W) = x :=
   (rfl)
 
+variable {W} in
+/-- In even weight the projection of a complex star module onto its real twist is the real part. -/
+theorem twistProj_ofStar_of_even {p : ℤ} (hp : Even p) (x : W) :
+    (ofStar W).twistProj p x = ℜ x := by
+  simp [twistProj_apply, Int.negOnePow_even p hp, realPart_apply_coe]
+
+variable {W} in
+/-- In odd weight the projection of a complex star module onto its real twist is `i` times the
+imaginary part. -/
+theorem twistProj_ofStar_of_odd {p : ℤ} (hp : Odd p) (x : W) :
+    (ofStar W).twistProj p x = Complex.I • (ℑ x : W) := by
+  simp [twistProj_apply, Int.negOnePow_odd p hp, imaginaryPart_apply_coe, smul_smul,
+    sub_eq_add_neg]
+
 /-- The real twist of `ℂ` in weight `p` is the real line `ℝ(p) = (2πi)ᵖ ℝ`. -/
 theorem twist_ofStar_complex (p : ℤ) :
     (ofStar ℂ).twist p = Submodule.span ℝ {((2 * π * Complex.I) ^ p : ℂ)} := by
@@ -93,17 +110,5 @@ theorem twist_ofStar_complex (p : ℤ) :
 theorem finrank_twist_ofStar_complex (p : ℤ) :
     Module.finrank ℝ ((ofStar ℂ).twist p) = 1 := by
   rw [twist_ofStar_complex, finrank_span_singleton (zpow_ne_zero p Complex.two_pi_I_ne_zero)]
-
-/-- In even weight the projection of `ℂ` onto its real twist is the real part. -/
-theorem twistProj_ofStar_complex_of_even {p : ℤ} (hp : Even p) (z : ℂ) :
-    (ofStar ℂ).twistProj p z = z.re := by
-  rw [twistProj_apply, Int.negOnePow_even p hp]
-  apply Complex.ext <;> simp [← two_mul]
-
-/-- In odd weight the projection of `ℂ` onto its real twist is `i` times the imaginary part. -/
-theorem twistProj_ofStar_complex_of_odd {p : ℤ} (hp : Odd p) (z : ℂ) :
-    (ofStar ℂ).twistProj p z = z.im * Complex.I := by
-  rw [twistProj_apply, Int.negOnePow_odd p hp]
-  apply Complex.ext <;> simp [← two_mul]
 
 end TauCeti.Hodge.Conjugation

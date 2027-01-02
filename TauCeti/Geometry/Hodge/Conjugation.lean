@@ -76,7 +76,8 @@ models.
 * `TauCeti.Hodge.Conjugation.quotientTwistEquiv`: the identification of `W / W_ℝ(p)` with
   `W_ℝ(p - 1)` by `twistProj (p - 1)`, whose kernel is `W_ℝ(p)`
   (`TauCeti.Hodge.Conjugation.ker_twistProj`), so that the two real twists are complementary
-  (`TauCeti.Hodge.Conjugation.isCompl_twist_sub_one`).
+  (`TauCeti.Hodge.Conjugation.isCompl_twist_sub_one`) and `twistProj` is the projection onto one
+  along the other (`TauCeti.Hodge.Conjugation.twistProj_sub_one_eq_projection`).
 * `TauCeti.Hodge.Conjugation.dual`: the twisted transpose of a conjugation, again a conjugation,
   on the complex dual space, with its pointwise description
   `TauCeti.Hodge.Conjugation.dual_toEquiv_apply`.
@@ -590,6 +591,13 @@ theorem isCompl_twist_sub_one (ω : Conjugation W) (p : ℤ) :
     IsCompl (ω.twist p) (ω.twist (p - 1)) := by
   simpa using (ω.isProj_twistProj (p - 1)).isCompl.symm
 
+/-- The map `ω.twistProj (p - 1)` is the projection onto `ω.twist (p - 1)` along the complementary
+real twist `ω.twist p`. -/
+theorem twistProj_sub_one_eq_projection (ω : Conjugation W) (p : ℤ) :
+    ω.twistProj (p - 1) =
+      (ω.twist (p - 1)).projection (ω.twist p) (ω.isCompl_twist_sub_one p).symm := by
+  simpa using LinearMap.IsIdempotentElem.eq_projection (ω.isProj_twistProj (p - 1)).isIdempotentElem
+
 /-- The quotient of `W` by the real twist `ω.twist p` is the real twist `ω.twist (p - 1)`, through
 the projection `x ↦ (x + (-1) ^ (p - 1) ω x) / 2`. For `W = ℂ` and `p = 1` this is the
 identification `ℂ / iℝ ≃ ℝ` by the real part. -/
@@ -608,12 +616,7 @@ projection of `x`. -/
 @[simp]
 theorem coe_quotientTwistEquiv_mk (ω : Conjugation W) (p : ℤ) (x : W) :
     (ω.quotientTwistEquiv p (Submodule.Quotient.mk x) : W) = ω.twistProj (p - 1) x := by
-  have h : (Submodule.Quotient.mk x : W ⧸ ω.twist p) =
-      (ω.quotientTwistEquiv p).symm ⟨_, ω.twistProj_mem (p - 1) x⟩ := by
-    rw [quotientTwistEquiv_symm_apply, Submodule.Quotient.eq]
-    nth_rw 1 [← ω.twistProj_add_twistProj_sub_one p x]
-    simpa using ω.twistProj_mem p x
-  rw [h, LinearEquiv.apply_symm_apply]
+  simp [quotientTwistEquiv, twistProj_sub_one_eq_projection]
 
 /-- An additive map intertwining two conjugations commutes with the projections to a real
 twist. -/
