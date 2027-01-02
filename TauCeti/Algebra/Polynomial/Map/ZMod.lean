@@ -84,8 +84,8 @@ variable {n : ℕ}
 @[simp]
 theorem map_intCastRingHom_zmod_eq_zero_iff (G : ℤ[X]) :
     G.map (Int.castRingHom (ZMod n)) = 0 ↔ (n : ℤ[X]) ∣ G := by
-  rw [← C_eq_natCast, C_dvd_iff_dvd_coeff, AddMonoidAlgebra.ext_iff, DFunLike.ext_iff]
-  simp only [coeff_map, coeff_zero, eq_intCast, ZMod.intCast_zmod_eq_zero_iff_dvd]
+  rw [← C_eq_natCast, C_dvd_iff_map_hom_eq_zero (f := Int.castRingHom (ZMod n)) fun a ↦ by
+    rw [eq_intCast, ZMod.intCast_zmod_eq_zero_iff_dvd]]
 
 /-- The reduction of an integer polynomial modulo `n` vanishes at the class of an integer `a`
 exactly when `n` divides the value of the polynomial at `a`. -/
