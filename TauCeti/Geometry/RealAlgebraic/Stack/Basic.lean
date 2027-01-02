@@ -27,30 +27,35 @@ cells built over a base cell when a cylindrical algebraic decomposition is lifte
 This file develops the stack geometry independently of the polynomials whose roots the functions
 will be. The definitions make sense for arbitrary functions with values in a linear order `α`:
 sector `j` is the set of points lying strictly above the first `j` sections and strictly below the
-others. When the functions are monotone in the index at every point, this is the region between
-section `j - 1` and section `j`, and the sections and sectors cover the cylinder; when they are
-strictly ordered at every point, the sections and sectors partition the cylinder. For continuous,
-strictly ordered functions with values in an ordered field whose operations are continuous, each
-sector contains the graph of a continuous function, so every part projects onto the whole base. Over
-a connected base, every section and sector of a continuous, strictly ordered real stack is
-connected. Finally `TauCeti.cylinder` places the cylinder over a subset `S` of the coordinate space
-inside the coordinate space of one more dimension, with the distinguished coordinate first; it is a
-topological embedding, so connectedness of stack cells transfers to their ambient images, the cells
+others. When the functions are monotone in the index at every point, this is the region above
+section `j - 1` (if `0 < j`) and below section `j` (if `j < k`), and the sections and sectors cover
+the cylinder; when they are strictly ordered at every point, this cover is pairwise disjoint. It can
+have empty members, for example a sector between two constant functions with no value between them;
+over a nonempty base, with values in a nonempty densely ordered type without endpoints, all of them
+are nonempty, so that they partition the cylinder. For continuous, strictly ordered functions with
+values in an ordered field whose operations are continuous, each sector contains the graph of a
+continuous function, so every part projects onto the whole base. Over a connected base, every
+section and sector of a continuous, strictly ordered real stack is connected. Finally
+`TauCeti.cylinder` places the cylinder over a subset `S` of the coordinate space inside the
+coordinate space of one more dimension, with the distinguished coordinate first; it is a topological
+embedding, so connectedness of stack cells transfers to their ambient images, the cells
 `TauCeti.stackCells` of the stack in the ambient space.
 
 ## Main declarations
 
 * `TauCeti.sectionSet`, `TauCeti.sectorSet`: the sections and sectors of a stack.
-* `TauCeti.mem_sectorSet_iff_of_monotone`: for ordered functions, a sector is cut out by the two
-  adjacent sections.
+* `TauCeti.mem_sectorSet_iff_of_monotone`: for functions monotone in the index at every point, a
+  sector is cut out by the sections adjacent to it: two for a bounded sector, one for the lowest and
+  for the highest sector of a stack with at least one section.
 * `TauCeti.iUnion_sectionSet_union_iUnion_sectorSet`, `TauCeti.pairwise_disjoint_sectionSet`,
   `TauCeti.pairwise_disjoint_sectorSet`, `TauCeti.disjoint_sectionSet_sectorSet`: for functions
-  strictly ordered at every point, the sections and sectors partition the cylinder. Monotone
-  functions suffice for the covering and pointwise distinct ones for the sections to be disjoint;
-  the sectors are always disjoint from each other and from the sections.
+  strictly ordered at every point, the sections and sectors are a pairwise disjoint cover of the
+  cylinder, some members of which may be empty. Monotone functions suffice for the covering and
+  pointwise distinct ones for the sections to be disjoint; the sectors are always disjoint from each
+  other and from the sections.
 * `TauCeti.sectionSet_nonempty`, `TauCeti.sectorSet_nonempty`: over a nonempty base, every section
   and every sector of a stack is nonempty. For the sectors the stack is strictly ordered, with
-  values in a densely ordered type without endpoints.
+  values in a nonempty densely ordered type without endpoints.
 * `StrictMono.sectorSet_succ_nonempty`, `StrictMono.sectorSet_castSucc_nonempty`: if the functions
   are strictly ordered at one point, with values in a densely ordered type, then every sector but
   the lowest is nonempty when that type has no greatest element, and every sector but the highest
@@ -58,9 +63,10 @@ topological embedding, so connectedness of stack cells transfers to their ambien
 * `TauCeti.sectorSet_castSucc_succ_eq_image`, `TauCeti.sectorSet_zero_eq_image`,
   `TauCeti.sectorSet_last_eq_image`: a bounded sector of a strictly ordered stack with values in an
   ordered field is the image of `X × (0, 1)`, and the lowest and highest sectors of a monotone stack
-  with values in an ordered additive group are the images of `X × (-∞, 0)` and `X × (0, ∞)`, under
-  explicit maps. These maps are continuous whenever the functions of the stack are, for a
-  topological ring `α` (continuous addition suffices for the two unbounded sectors).
+  with at least one section and with values in an ordered additive group are the images of
+  `X × (-∞, 0)` and `X × (0, ∞)`, under explicit maps. These maps are continuous whenever the
+  functions of the stack are, for a topological ring `α` (continuous addition suffices for the two
+  unbounded sectors).
 * `TauCeti.exists_continuous_forall_mem_sectorSet`: every sector of a continuous strictly ordered
   stack with values in an ordered semitopological field contains the graph of a continuous function.
 * `TauCeti.isConnected_sectionSet`, `TauCeti.isConnected_sectorSet`: over a connected base, the
@@ -75,16 +81,17 @@ topological embedding, so connectedness of stack cells transfers to their ambien
 * `TauCeti.sUnion_stackCells`, `TauCeti.pairwiseDisjoint_stackCells`,
   `TauCeti.tail_mem_of_mem_stackCells`, `TauCeti.sUnion_biUnion_stackCells`,
   `TauCeti.pairwiseDisjoint_biUnion_stackCells`, `TauCeti.isConnected_of_mem_stackCells`: the
-  ambient cells of a strictly ordered stack (and of a family of such stacks over disjoint bases)
-  partition the cylinder over their base; monotone functions suffice for the covering and pointwise
-  distinct ones for disjointness. Over a connected base the cells of a continuous strictly ordered
-  real stack are connected.
+  ambient cells of a strictly ordered stack (and of a family of such stacks over disjoint bases) are
+  a pairwise disjoint cover of the cylinder over their base, in which a sector may be empty;
+  monotone functions suffice for the covering and pointwise distinct ones for disjointness. Over a
+  connected base the cells of a continuous strictly ordered real stack are connected.
 * `StrictMono.ncard_stackCells`, `StrictMono.ncard_stackCells_of_noMinOrder`: a stack of `k`
   functions that are strictly ordered at one point of the base, with values in a densely ordered
   type without a greatest element or without a least element, has `2 * k + 1` cells. So does every
   stack of `k` distinct functions with distinct sectors (`Function.Injective.ncard_stackCells`).
 * `TauCeti.isPartition_biUnion_stackCells`: the cells of strictly ordered stacks over the members of
-  a partition of `α ^ n` partition `α ^ (n + 1)`, for a densely ordered type `α` without endpoints.
+  a partition of `α ^ n` partition `α ^ (n + 1)`, for a nonempty densely ordered type `α`
+  without endpoints.
 * `IsLocallyClosed.of_mem_stackCells`: over a locally closed base, the ambient cells of a
   continuous stack are locally closed, for values in a linear order with an order-closed topology.
 * `TauCeti.isPreconnected_setOf_mem_of_mem_stackCells`: lifting a preconnected family of points of
@@ -337,8 +344,8 @@ theorem fst_image_sectorSet_castSucc [DenselyOrdered α] [NoMinOrder α]
     let ⟨t, ht⟩ := (hθ x).exists_mem_sectorSet_castSucc i
     ⟨(x, t), ht, rfl⟩
 
-/-- For pointwise strictly monotone `θ` with values in a densely ordered type without endpoints,
-each sector lies over the whole base. -/
+/-- For pointwise strictly monotone `θ` with values in a nonempty densely ordered type without
+endpoints, each sector lies over the whole base. -/
 theorem fst_image_sectorSet [Nonempty α] [DenselyOrdered α] [NoMinOrder α] [NoMaxOrder α]
     (hθ : ∀ x, StrictMono fun i ↦ θ i x) (j : Fin (k + 1)) :
     Prod.fst '' sectorSet θ j = univ := by
@@ -350,7 +357,7 @@ theorem fst_image_sectorSet [Nonempty α] [DenselyOrdered α] [NoMinOrder α] [N
     | succ k => simpa using fst_image_sectorSet_castSucc hθ 0
 
 /-- Over a nonempty base, every sector of a pointwise strictly monotone stack with values in a
-densely ordered type without endpoints is nonempty. -/
+nonempty densely ordered type without endpoints is nonempty. -/
 theorem sectorSet_nonempty [Nonempty X] [Nonempty α] [DenselyOrdered α] [NoMinOrder α]
     [NoMaxOrder α] (hθ : ∀ x, StrictMono fun i ↦ θ i x) (j : Fin (k + 1)) :
     (sectorSet θ j).Nonempty := by
@@ -746,8 +753,8 @@ theorem stackCells_inclusion :
 
 end Restrict
 
-/-- For pointwise strictly monotone `θ` with values in a densely ordered type without endpoints,
-every cell of the stack over `C` lies over the whole of `C`. -/
+/-- For pointwise strictly monotone `θ` with values in a nonempty densely ordered type without
+endpoints, every cell of the stack over `C` lies over the whole of `C`. -/
 theorem image_tail_of_mem_stackCells [Nonempty α] [DenselyOrdered α] [NoMinOrder α]
     [NoMaxOrder α] (hθ : ∀ x, StrictMono fun i ↦ θ i x) {E : Set (Fin (n + 1) → α)}
     (hE : E ∈ stackCells C θ) : Fin.tail '' E = C := by
@@ -755,7 +762,7 @@ theorem image_tail_of_mem_stackCells [Nonempty α] [DenselyOrdered α] [NoMinOrd
   · rw [fst_image_sectionSet, Subtype.coe_image_univ]
   · rw [fst_image_sectorSet hθ, Subtype.coe_image_univ]
 
-/-- If over each set in `𝒟` a pointwise strictly ordered stack is chosen, with values in a
+/-- If over each set in `𝒟` a pointwise strictly ordered stack is chosen, with values in a nonempty
 densely ordered type without endpoints, then the projections of all the cells of these stacks are
 exactly the sets in `𝒟`. -/
 theorem image_image_tail_iUnion_stackCells [Nonempty α] [DenselyOrdered α] [NoMinOrder α]
@@ -869,8 +876,8 @@ theorem pairwiseDisjoint_biUnion_stackCells {𝒟 : Set (Set (Fin n → α))}
       (tail_mem_of_mem_stackCells hE₁C hv₁) (tail_mem_of_mem_stackCells hE₂C hv₂)
 
 /-- If over each member of a partition of `α ^ n` a pointwise strictly ordered stack is chosen, with
-values in a densely ordered type without endpoints, then the cells of all these stacks partition
-`α ^ (n + 1)`. -/
+values in a nonempty densely ordered type without endpoints, then the cells of all these stacks
+partition `α ^ (n + 1)`. -/
 theorem isPartition_biUnion_stackCells [Nonempty α] [DenselyOrdered α] [NoMinOrder α]
     [NoMaxOrder α] {𝒟 : Set (Set (Fin n → α))} {k : Set (Fin n → α) → ℕ}
     {θ : ∀ C : Set (Fin n → α), Fin (k C) → C → α} (h𝒟 : Setoid.IsPartition 𝒟)
