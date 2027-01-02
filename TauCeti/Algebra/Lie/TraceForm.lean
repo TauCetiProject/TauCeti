@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.TraceForm
 public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.LinearAlgebra.Trace.Nilpotent
+import TauCeti.Algebra.Lie.Solvable.Basic
 import TauCeti.LinearAlgebra.Trace.Basic
 
 /-!
@@ -44,18 +45,25 @@ A representation with a nonzero trace form has a finite basis, because on a modu
 basis every trace vanishes. This is what makes a Lie algebra with nondegenerate Killing form finite
 and free over the base ring.
 
+If two elements of `L` act diagonally in a common basis, their trace form is the sum of the products
+of the eigenvalues. For the Killing form this is the sum over a basis of weight vectors.
+
 Finally, the trace of the action of a commutator vanishes on every representation, so every element
 of a perfect Lie subalgebra `L` of `𝔤𝔩(V)` has trace zero on each `L`-submodule of `V`.
 
 ## Main results
 
 * `TauCeti.traceForm_lie_lie_cyclic_eq_zero`: the four-element cyclic identity above.
+* `TauCeti.traceForm_eq_sum_of_basis`: the trace form of two elements whose actions are diagonal in
+  a common basis is the sum of the products of the eigenvalues.
 * `TauCeti.exists_basis_of_traceForm_ne_zero`: a representation with a nonzero trace form has a
   finite basis.
 * `TauCeti.traceForm_eq_zero_of_isNilpotent_of_lie_eq_zero`: elements bracketing to zero, one of
   them acting nilpotently, are orthogonal for the trace form.
 * `TauCeti.traceForm_eq_zero_of_isNilpotent_of_lie_lie_eq_zero`: in characteristic zero, the same
   for `x` acting nilpotently and `⁅x, ⁅x, y⁆⁆ = 0`.
+* `TauCeti.isNilpotent_toEnd_of_mem_center_of_mem_derivedSeries`: in characteristic zero, a central
+  element of `[L, L]` acts nilpotently on every finite-dimensional representation.
 * `LieSubalgebra.trace_restrict_eq_zero_of_mem`: an element of a perfect Lie subalgebra of `𝔤𝔩(V)`
   has trace zero on each of its submodules.
 
@@ -106,6 +114,17 @@ theorem exists_basis_of_traceForm_ne_zero {R L M : Type*} [CommRing R] [LieRing 
   exact h <| LinearMap.ext₂ fun x y ↦ by
     simp [traceForm_apply_apply, LinearMap.trace_eq_zero_of_not_exists_basis hb]
 
+/-- If the actions of `x` and `y` on a representation are both diagonal in a basis `b`, with
+eigenvalues `β k` and `γ k`, then the trace form of `x` and `y` is `∑ k, β k * γ k`. -/
+theorem traceForm_eq_sum_of_basis {R L M κ : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+    [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M] [Fintype κ]
+    (b : Module.Basis κ R M) {x y : L} {β γ : κ → R} (hx : ∀ k, ⁅x, b k⁆ = β k • b k)
+    (hy : ∀ k, ⁅y, b k⁆ = γ k • b k) : traceForm R L M x y = ∑ k, β k * γ k := by
+  classical
+  rw [traceForm_apply_apply, LinearMap.trace_eq_matrix_trace R b, Matrix.trace]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  simp [LinearMap.toMatrix_apply, hx, hy, mul_comm]
+
 section Nilpotent
 
 attribute [local instance 100] LieRing.ofAssociativeRing
@@ -139,6 +158,26 @@ theorem traceForm_eq_zero_of_isNilpotent_of_lie_lie_eq_zero {K : Type*} [Field K
   · exact LinearMap.trace_mul_eq_zero_of_isNilpotent_of_lie_lie_eq_zero hx <| by
       rw [← LieHom.map_lie, ← LieHom.map_lie, hxy, map_zero]
   · simp [LinearMap.trace_eq_zero_of_not_finite hM]
+
+/-- Over a field of characteristic zero, a central element of the derived ideal acts nilpotently in
+every finite-dimensional representation. -/
+theorem isNilpotent_toEnd_of_mem_center_of_mem_derivedSeries {K L : Type*} [Field K] [CharZero K]
+    [LieRing L] [LieAlgebra K L] (V : Type*) [AddCommGroup V] [Module K V] [LieRingModule L V]
+    [LieModule K L V] [FiniteDimensional K V] {z : L} (hz : z ∈ LieAlgebra.center K L)
+    (hzD : z ∈ LieAlgebra.derivedSeries K L 1) : IsNilpotent (toEnd K L V z) := by
+  refine LinearMap.isNilpotent_iff_forall_trace_pow_eq_zero.2 fun k hk ↦ ?_
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hk.ne'
+  have hc (a : L) : Commute (toEnd K L V z ^ k) (toEnd K L V a) :=
+    (commute_toEnd_of_mem_center_left V hz a).pow_left k
+  -- `w ↦ tr(z ^ k w)` is a linear form which vanishes on brackets
+  let f : L →ₗ[K] K := LinearMap.trace K V ∘ₗ LinearMap.mulLeft K (toEnd K L V z ^ k) ∘ₗ
+    (toEnd K L V : L →ₗ[K] Module.End K V)
+  have hf := LieAlgebra.derivedSeries_one_le_ker f fun a b ↦ by
+    simp only [f, LinearMap.comp_apply, LieHom.coe_toLinearMap, LinearMap.mulLeft_apply,
+      LieHom.map_lie]
+    rw [LinearMap.trace_mul_comm, LinearMap.trace_lie_mul_eq,
+      commute_iff_lie_eq.1 (hc b).symm, mul_zero, map_zero]
+  simpa [f, pow_succ] using hf hzD
 
 end Nilpotent
 

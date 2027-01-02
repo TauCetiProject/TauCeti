@@ -41,13 +41,17 @@ For the split torus `D(Multiplicative (σ →₀ ℤ))`, whose cocharacters are 
 * `RootPairing.twoWeylCocharacter`: the cocharacter `2ρ^∨` of `D(M)`.
 * `RootPairing.pairing_ofAdd_twoWeylCocharacter_eq_posCorootSum`: `⟨m, 2ρ^∨⟩` is the sum of the
   pairings of `m` with the positive coroots.
+* `RootPairing.pairing_ofAdd_twoWeylCocharacter_nonneg`: `0 ≤ ⟨m, 2ρ^∨⟩` for a dominant `m`.
 * `RootPairing.pairing_ofAdd_root_twoWeylCocharacter`: `⟨α, 2ρ^∨⟩ = 2 ht(α)`.
 * `RootPairing.pairing_ofAdd_neg_root_twoWeylCocharacter_of_mem_support`: `⟨-α, 2ρ^∨⟩ = -2` for a
   simple root `α`.
 * `RootPairing.even_pairing_ofAdd_twoWeylCocharacter_of_mem_rootSpan`: the characters in the root
   lattice pair evenly with `2ρ^∨`.
 * `RootPairing.pairing_ofAdd_root_twoWeylCocharacter_pos_iff`: a root pairs positively with `2ρ^∨`
-  exactly when it is positive.
+  exactly when it is positive, and negatively exactly when it is negative
+  (`RootPairing.pairing_ofAdd_root_twoWeylCocharacter_neg_iff`).
+* `RootPairing.pairing_ofAdd_smul_twoWeylCocharacter_le`: a dominant character has the largest
+  pairing with `2ρ^∨` in its Weyl orbit.
 * `RootPairing.pairing_ofAdd_smul_twoWeylCocharacter_of_mem_basedAut`: `2ρ^∨` is fixed by the
   automorphisms of `P` preserving the base.
 * `RootPairing.charPoints_comp_cocharPoints_twoWeylCocharacter`: on points, `α ∘ 2ρ^∨` is the
@@ -102,6 +106,14 @@ theorem pairing_ofAdd_twoWeylCocharacter_eq_posCorootSum (m : M) :
   have := b.isReduced
   simp only [pairing_ofAdd_twoWeylCocharacter, twoWeylVector_flip, map_sum, posCorootSum_def,
     coroot', LinearMap.flip_apply]
+
+/-- **A dominant character pairs nonnegatively with `2ρ^∨`.** -/
+theorem pairing_ofAdd_twoWeylCocharacter_nonneg {m : M} (hm : m ∈ dominantChamber P b) :
+    0 ≤ DiagonalizableGroup.pairing (Multiplicative.ofAdd m) (P.twoWeylCocharacter b) := by
+  have := b.isReduced
+  have := P.flip_isReduced
+  rw [pairing_ofAdd_twoWeylCocharacter_eq_posCorootSum, posCorootSum_def]
+  exact Finset.sum_nonneg fun i hi ↦ coroot'_nonneg_of_mem_posRoots P b hm (by simpa using hi)
 
 /-- **A root pairs with `2ρ^∨` to twice its height**, `⟨α, 2ρ^∨⟩ = 2 ht(α)`, the height being
 taken relative to `b`. -/
@@ -169,12 +181,34 @@ theorem pairing_ofAdd_root_twoWeylCocharacter_ne_zero (i : ι) :
   have := b.height_ne_zero i
   omega
 
+/-- **A root pairs negatively with `2ρ^∨` exactly when it is negative.** -/
+theorem pairing_ofAdd_root_twoWeylCocharacter_neg_iff (i : ι) :
+    DiagonalizableGroup.pairing (Multiplicative.ofAdd (P.root i)) (P.twoWeylCocharacter b) < 0 ↔
+      i ∈ negRoots P b := by
+  rw [← not_mem_posRoots_iff_mem_negRoots, ← pairing_ofAdd_root_twoWeylCocharacter_pos_iff, not_lt,
+    (P.pairing_ofAdd_root_twoWeylCocharacter_ne_zero b i).le_iff_lt]
+
 /-- **A root pairs nonnegatively with `2ρ^∨` exactly when it is positive.** -/
 theorem pairing_ofAdd_root_twoWeylCocharacter_nonneg_iff (i : ι) :
     0 ≤ DiagonalizableGroup.pairing (Multiplicative.ofAdd (P.root i)) (P.twoWeylCocharacter b) ↔
       i ∈ posRoots P b := by
   rw [← pairing_ofAdd_root_twoWeylCocharacter_pos_iff, le_iff_lt_or_eq,
     or_iff_left (P.pairing_ofAdd_root_twoWeylCocharacter_ne_zero b i).symm]
+
+/-- **A dominant character has the largest pairing with `2ρ^∨` in its Weyl orbit.** -/
+theorem pairing_ofAdd_smul_twoWeylCocharacter_le {x : M} (hx : x ∈ dominantChamber P b)
+    (w : P.weylGroup) :
+    DiagonalizableGroup.pairing (Multiplicative.ofAdd (w • x)) (P.twoWeylCocharacter b) ≤
+      DiagonalizableGroup.pairing (Multiplicative.ofAdd x) (P.twoWeylCocharacter b) := by
+  have := b.isReduced
+  by_cases hw : w • x = x
+  · rw [hw]
+  rw [pairing_ofAdd_twoWeylCocharacter, pairing_ofAdd_twoWeylCocharacter]
+  refine (P.toLinearMap_smul_apply_lt_of_mem_dominantChamber b hx hw fun i hi ↦ ?_).le
+  have h := P.pairing_ofAdd_root_twoWeylCocharacter b i
+  rw [pairing_ofAdd_twoWeylCocharacter, Base.height_one_of_mem_support hi, mul_one] at h
+  rw [root', h]
+  exact two_pos
 
 /-- **The cocharacter `2ρ^∨` is fixed by the automorphisms preserving the base**: these permute the
 positive coroots. -/

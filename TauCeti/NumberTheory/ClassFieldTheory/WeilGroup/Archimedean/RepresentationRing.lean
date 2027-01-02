@@ -52,6 +52,10 @@ made here.
 * `TauCeti.ClassFieldTheory.RealWeilRepRing.ind_zero`: `I₀ = 1 + e`.
 * `TauCeti.ClassFieldTheory.RealWeilRepRing.mem_effectiveCone_iff`: an element is effective
   exactly when all its basis coefficients are nonnegative.
+* `TauCeti.ClassFieldTheory.RealWeilRepRing.coeff_character_fst_nonneg` and
+  `TauCeti.ClassFieldTheory.RealWeilRepRing.abs_character_snd_le`: on an effective element the
+  character on the circle has nonnegative coefficients, and the trace of `j` is bounded by the
+  constant coefficient.
 * `TauCeti.ClassFieldTheory.RealWeilRepRing.ind_mem_filtration_iff`: `I_v ∈ K∞^{≤w}` exactly
   when `|v| ≤ w` and `|v| ≡ w mod 2`.
 * `TauCeti.ClassFieldTheory.RealWeilRepRing.ind_mul_self_notMem_filtration`: `K∞^{≤w}` is not
@@ -119,6 +123,11 @@ private theorem character_mem (x : RealWeilRepRing) : character x ∈ realWeilCh
 a parameter are symmetric under negation. -/
 theorem invert_character_fst (x : RealWeilRepRing) : invert (character x).1 = (character x).1 :=
   (mem_realWeilCharacterSubring.1 (character_mem x)).1
+
+/-- The coefficients of `T ^ k` and `T ^ (-k)` in a character agree. -/
+theorem coeff_character_fst_neg (x : RealWeilRepRing) (k : ℤ) :
+    (character x).1.coeff (-k) = (character x).1.coeff k := by
+  rw [← invert_apply, invert_character_fst]
 
 /-- The constant term of the restriction to the circle and the trace of `j` have the same
 parity. -/
@@ -414,6 +423,29 @@ theorem ind_mem_effectiveCone (w : ℤ) : ind w ∈ effectiveCone := by
   rcases eq_or_ne w 0 with rfl | hw
   · exact ind_zero ▸ add_mem one_mem_effectiveCone sign_mem_effectiveCone
   · exact basis_ind_natAbs hw ▸ basis_mem_effectiveCone _
+
+/-- The character of a genuine representation has nonnegative coefficients on the circle. -/
+theorem coeff_character_fst_nonneg {x : RealWeilRepRing} (hx : x ∈ effectiveCone) (k : ℤ) :
+    0 ≤ (character x).1.coeff k := by
+  rw [mem_effectiveCone_iff] at hx
+  rcases eq_or_ne k 0 with rfl | hk
+  · have h1 := basis_repr_one x ▸ hx .one
+    have h2 := basis_repr_sign x ▸ hx .sign
+    omega
+  · have h := hx (.ind k.natAbs.toPNat')
+    rw [basis_repr_ind, PNat.toPNat'_coe (Int.natAbs_pos.2 hk), Int.natCast_natAbs] at h
+    rcases abs_choice k with hk' | hk' <;> rw [hk'] at h
+    · exact h
+    · rwa [coeff_character_fst_neg] at h
+
+/-- The trace of `j` on a genuine representation is at most the constant coefficient of its
+restriction to the circle in absolute value: it is the coefficient of `1` minus that of `e`. -/
+theorem abs_character_snd_le {x : RealWeilRepRing} (hx : x ∈ effectiveCone) :
+    |(character x).2| ≤ (character x).1.coeff 0 := by
+  have h1 := basis_repr_one x ▸ mem_effectiveCone_iff.1 hx .one
+  have h2 := basis_repr_sign x ▸ mem_effectiveCone_iff.1 hx .sign
+  rw [abs_le]
+  omega
 
 /-! ### The weight filtration -/
 

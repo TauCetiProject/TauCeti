@@ -14,13 +14,13 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonom
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Representation
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.Framed
 public import TauCeti.Geometry.Manifold.Instances.Unitary.Special
-public import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.SO3
+public import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.SO3.Basic
 import TauCeti.Geometry.Lie.Subgroup.Unitary.DoubleCover
 import TauCeti.Geometry.Lie.Subgroup.Unitary.SpecialOrthogonal
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Homeomorph
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Range
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.GroupCohomology.SurfaceGroup
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.LieAlgebra
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Lie.Algebra
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
@@ -46,8 +46,8 @@ flat connections on `P` through their holonomy.
   `P` is infinitesimally irreducible. The Euler formula then gives `dim H¹_A(ad P) = 6g - 6`
   (`TauCeti.GaugeModuli.finrank_adCohomologyOne_add_six_of_not_liftsAlong`), whether or not the
   finite stabilizer is trivial, and the framed deformation space has dimension `6g - 3`.
-* **The moduli space.** The holonomy tuple embeds the moduli space of flat connections on `P`, with
-  the quotient of the weak Whitney topology, in the holonomy model
+* **The moduli space.** When `B` is compact, the holonomy tuple embeds the moduli space of flat
+  connections on `P`, with the quotient of the weak Whitney topology, in the holonomy model
   `TauCeti.GaugeModuli.relationModuliSO3 (-1) g`, as an open and closed subspace
   (`TauCeti.GaugeModuli.isOpenEmbedding_flatModuliToRelationModuliSO3`,
   `TauCeti.GaugeModuli.isClosedEmbedding_flatModuliToRelationModuliSO3`). Its image consists of the
@@ -56,9 +56,12 @@ flat connections on `P` through their holonomy.
 
 The holonomy model is the quotient of `relationModuli 2 (-1) g`, a compact manifold of dimension
 `6g - 6` when it is nonempty, by a finite group
-(`TauCeti.GaugeModuli.relationModuliSO3EquivCenterTwistQuotient`). The points of the model outside
-the image are the holonomies of the flat connections on the bundles with `w₂ ≠ 0` which are not
-isomorphic to `P`; that there are no such bundles is not proved here.
+(`TauCeti.GaugeModuli.relationModuliSO3EquivCenterTwistQuotient`). The image is not shown here to
+be the whole model: the embedding theorems assume that `B` is compact, but nothing in this file
+assumes that it has dimension `2`. When `B` is compact, of dimension `2` and in `Type`, all
+principal `SO(3)`-bundles over `B` with `w₂ ≠ 0` are isomorphic, so the image is the whole model
+and the holonomy map is a homeomorphism; this is proved in
+`TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.SO3.Homeomorph`.
 
 ## Main definitions
 
@@ -247,15 +250,7 @@ theorem exists_not_liftsAlong_and_nonempty_gaugeStabilizer_mulEquiv [SigmaCompac
   obtain ⟨y, hy, ⟨f⟩⟩ := exists_mem_relationSetSO3_neg_one_nonempty_stabilizer_mulEquiv g
   let ρ := relationSetSO3ToHom e (-1) ⟨y, hy⟩
   have hρ : holonomyTuple e ρ = y := holonomyTuple_relationSetSO3ToHom e ⟨y, hy⟩
-  let y₀ := ρ.flatBundleLift UniversalCover.isQuotientCoveringMap
-    (UniversalCover.basepointLift b₀)
-  have hy₀ : ManifoldTotalSpace.proj SO3 _ y₀ = b₀ :=
-    (ρ.proj_flatBundleLift _ _).trans (UniversalCover.proj_basepointLift b₀)
-  obtain ⟨A, hA⟩ : ∃ A : flatConnectionForms SO3
-      (ρ.flatBundleCore UniversalCover.isQuotientCoveringMap).Fiber IB I₃ hβ₃,
-      flatHolonomy hβ₃ y₀ hy₀ A = ρ :=
-    ⟨_, ρ.flatHolonomy_mpullback_flatConnection hβ₃ (Ψ := id) contMDiff_id (fun _ _ ↦ rfl)
-      (fun _ ↦ rfl) hy₀ rfl⟩
+  obtain ⟨y₀, hy₀, A, hA⟩ := ρ.exists_flatHolonomy_flatBundleCore_eq IB hβ₃
   have hAy : holonomyTuple e (flatHolonomy hβ₃ y₀ hy₀ A) = y := by rw [hA, hρ]
   exact ⟨ρ, (holonomyTuple_flatHolonomy_mem_relationSetSO3_neg_one_iff e hy₀ A).1 (hAy ▸ hy), A,
     ⟨(gaugeStabilizerEquivStabilizerHolonomyTuple hβ₃ e hy₀ A).trans

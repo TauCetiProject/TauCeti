@@ -30,11 +30,10 @@ theorem order_reverse [Ring R] [NoZeroDivisors R] {f : R[X]} (h : f.coeff 0 ≠ 
   intro n
   rw [← dvd_X_pow_sub_one_iff_order_dvd, ← dvd_X_pow_sub_one_iff_order_dvd]
   have aux (g : R[X]) (hg : g ∣ X ^ n - 1) : g.reverse ∣ X ^ n - 1 := by
-    obtain ⟨p, hp⟩ := hg
     have he : (X ^ n - 1 : R[X]).reverse = -(X ^ n - 1) := by
       simpa [neg_sub] using reverse_X_pow_sub_C n (1 : R)
-    rw [← dvd_neg, ← he, hp, reverse_mul_of_domain]
-    exact dvd_mul_right _ _
+    rw [← dvd_neg, ← he]
+    exact reverse_dvd_reverse hg
   exact ⟨fun hd ↦ reverse_reverse_of_coeff_zero_ne_zero h ▸ aux _ hd, aux _⟩
 
 end Polynomial

@@ -18,11 +18,10 @@ form, which Mathlib already has one level down for subgroups as
 `RingSubgroupsBasis.hasBasis_nhds_zero`, and the comparison it makes routine: two submodule
 bases on the same module induce the same topology exactly when they are mutually cofinal.
 
-Neither statement mentions anything beyond `SubmodulesBasis`, so both live in that namespace
-rather than in a `TauCeti` one.
-
 ## Main results
 
+* `Directed.submodulesBasis` constructs a submodules basis from a downward directed family
+  over a discrete commutative ring.
 * `SubmodulesBasis.hasBasis_nhds_zero`: the family is itself a neighbourhood basis at `0` for
   the topology it induces — a set is a neighbourhood of `0` exactly when it contains some
   `B i`.
@@ -32,10 +31,19 @@ rather than in a `TauCeti` one.
 ## References
 
 * Mathlib's `Mathlib/Topology/Algebra/Nonarchimedean/Bases.lean`, whose
-  `RingSubgroupsBasis.hasBasis_nhds_zero` the first result mirrors.
+  `RingSubgroupsBasis.hasBasis_nhds_zero` is the model for `SubmodulesBasis.hasBasis_nhds_zero`.
 -/
 
 public section
+
+/-- Over a discrete commutative ring, a downward directed family of submodules forms a basis
+in the sense of `SubmodulesBasis`.
+In particular, this applies to a decreasing filtration via `Antitone.directed_ge`. -/
+theorem Directed.submodulesBasis {ι R M : Type*} [CommRing R] [TopologicalSpace R]
+    [DiscreteTopology R] [AddCommGroup M] [Module R M] {B : ι → Submodule R M}
+    (hB : Directed (· ≥ ·) B) : SubmodulesBasis B where
+  inter i j := by simpa only [le_inf_iff] using hB i j
+  smul m i := by simp [nhds_discrete]
 
 namespace SubmodulesBasis
 

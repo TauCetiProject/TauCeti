@@ -35,12 +35,11 @@ operators to the frequencies of a single block.
 * `ContDiffBump.exists_one_add_norm_sq_le_of_mem_tsupport_enlargedLittlewoodPaley` and
   `ContDiffBump.exists_one_add_norm_sq_rpow_le_of_mem_tsupport_enlargedLittlewoodPaley`: on the
   support of `Ψⱼ`, `1 + ‖ξ‖ ^ 2` is comparable to `4^j` uniformly in `j`.
-* `ContDiffBump.abs_enlargedLittlewoodPaley_le_one` and
-  `ContDiffBump.exists_sum_sq_enlargedLittlewoodPaley_le`: the enlarged cutoffs take values in
-  `[-1, 1]` and have bounded sums of squares.
+* `ContDiffBump.abs_enlargedLittlewoodPaley_le_one`: the enlarged cutoffs take values in `[-1, 1]`.
 * `ContDiffBump.isDyadicFamily_enlargedLittlewoodPaley`: the enlarged cutoffs form a smooth dyadic
   family (`TauCeti.IsDyadicFamily`), and in particular satisfy uniform rescaled derivative bounds
-  (`TauCeti.IsDyadicFamily.exists_nonneg_and_norm_iteratedFDeriv_le`).
+  (`TauCeti.IsDyadicFamily.exists_nonneg_and_norm_iteratedFDeriv_le`) and have bounded sums of
+  squares (`TauCeti.IsDyadicFamily.exists_sum_sq_le`).
 
 ## References
 
@@ -292,21 +291,6 @@ theorem abs_enlargedLittlewoodPaley_le_one (L j : ℕ) (ξ : E) :
     constructor <;> linarith
   · rw [Finset.Ico_eq_empty (by omega), Finset.sum_empty, abs_zero]
     exact zero_le_one
-
-/-- **Bounded sum of squares of the enlarged cutoffs.** For every width `L` there is `L'` with
-`∑ⱼ Ψⱼ ξ ² ≤ L'` for every `ξ`, over any finite set of indices: if the pieces whose indices differ
-by at least `L₀` have disjoint supports, then `Ψⱼ Ψₖ = 0` for `k ≥ j + 2L + L₀`, and every `Ψⱼ`
-lies in `[-1, 1]`. -/
-theorem exists_sum_sq_enlargedLittlewoodPaley_le (L : ℕ) :
-    ∃ L' : ℕ, ∀ (s : Finset ℕ) (ξ : E), ∑ j ∈ s, φ.enlargedLittlewoodPaley L j ξ ^ 2 ≤ L' := by
-  obtain ⟨L₀, hL₀⟩ := φ.exists_inhomogeneousLittlewoodPaley_mul_eq_zero φ
-  refine ⟨2 * L + L₀, fun s ξ ↦ sum_sq_le_of_mul_eq_zero (e := Nat.cast) Nat.cast_injective
-    (fun j k hjk ↦ ?_) (φ.abs_enlargedLittlewoodPaley_le_one L · ξ) s⟩
-  simp only [enlargedLittlewoodPaley_apply, Finset.sum_mul_sum]
-  refine Finset.sum_eq_zero fun a ha ↦ Finset.sum_eq_zero fun b hb ↦ hL₀ a b ?_ ξ
-  rw [Finset.mem_Ico] at ha hb
-  have : (j : ℤ) + (2 * L + L₀ : ℕ) ≤ k := hjk
-  omega
 
 end HasContDiffBump
 

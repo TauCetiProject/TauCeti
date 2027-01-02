@@ -12,8 +12,8 @@ public import TauCeti.RepresentationTheory.Symmetric.Specht.SignTranspose
 /-!
 # Conjugating the shape multiplies a row of the character table of `Sₙ` by the signs
 
-Tensoring with the sign representation sends the Specht module `S^μ` to `S^(μᵗ)`
-(`TauCeti.spechtModule_tensor_sign_iso`), so `χ^(μᵗ)(σ) = sgn(σ) χ^μ(σ)`
+Over `ℚ`, tensoring with the sign representation sends the Specht module `S^μ` to `S^(μᵗ)`
+(`TauCeti.spechtModuleTensorSignIso`), so `χ^(μᵗ)(σ) = sgn(σ) χ^μ(σ)`
 (`TauCeti.spechtChar_conjugate`). This file reads that identity on the character table of `Sₙ`.
 
 On the integer table `TauCeti.symmetricCharacterTable n`, whose columns are the cycle types `ν`,

@@ -7,7 +7,8 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import Mathlib.AlgebraicGeometry.Sites.Etale
-public import TauCeti.AlgebraicGeometry.Descent.Fppf
+public import TauCeti.AlgebraicGeometry.Descent.Fppf.Basic
+public import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Basic
 public import TauCeti.AlgebraicGeometry.Sites.MorphismProperty
 import Mathlib.AlgebraicGeometry.Morphisms.Separated
 import Mathlib.RingTheory.Unramified.LocalStructure
@@ -16,8 +17,10 @@ import TauCeti.AlgebraicGeometry.Descent.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.SourceDescent
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.SourceDescent
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
+import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
 import TauCeti.AlgebraicGeometry.Morphisms.StalkMap
+import TauCeti.AlgebraicGeometry.Morphisms.Unramified.SourceDescent
 import TauCeti.AlgebraicGeometry.Sites.Etale.Covering
 
 /-!
@@ -45,11 +48,12 @@ morphisms of algebraic spaces through étale charts, independently of the charts
 The two localities alone do not suffice (Stacks, Example 35.32.2 (04QY)); the stability under
 postcomposition with open immersions is used for postcomposition with étale morphisms.
 
-Smooth, flat, étale and locally quasi-finite morphisms, and morphisms locally of finite presentation
-or locally of finite type, satisfy the three hypotheses. The locality at the target comes from fppf
-descent, through `CategoryTheory.MorphismProperty.isLocalAtTarget_precoverage_of_descendsAlong`, and
-the locality at the source from the descent of these properties along surjective flat, smooth or
-étale morphisms of the source.
+Smooth, flat, étale, unramified and locally quasi-finite morphisms, and morphisms locally of finite
+presentation or locally of finite type, satisfy the three hypotheses. The locality at the target
+comes from fppf descent, through
+`CategoryTheory.MorphismProperty.isLocalAtTarget_precoverage_of_descendsAlong`, and the locality at
+the source from the descent of these properties along surjective flat, smooth or étale morphisms of
+the source.
 
 ## Main results
 
@@ -62,9 +66,9 @@ the locality at the source from the descent of these properties along surjective
   commutative square with étale vertical sides.
 * the instances `MorphismProperty.IsLocalAtSource P Scheme.etalePrecoverage`,
   `MorphismProperty.IsLocalAtTarget P Scheme.etalePrecoverage` and
-  `MorphismProperty.RespectsRight P @IsOpenImmersion` for `P` smooth, flat, étale, locally
-  quasi-finite, locally of finite presentation and locally of finite type. For `P` étale, locally of
-  finite presentation or locally of finite type, the two-sided
+  `MorphismProperty.RespectsRight P @IsOpenImmersion` for `P` smooth, flat, étale, unramified,
+  locally quasi-finite, locally of finite presentation and locally of finite type. For `P` étale,
+  locally of finite presentation or locally of finite type, the two-sided
   `MorphismProperty.Respects P @IsOpenImmersion` is also recorded, as Mathlib does for smooth and
   flat morphisms.
 
@@ -248,11 +252,7 @@ private lemma exists_etale_surjective_factorization {V Y : Scheme.{u}} (e : V �
   have he' : e' ≫ O.ι = e := IsOpenImmersion.lift_fac O.ι e hO
   have : Etale (e' ≫ O.ι) := he'.symm ▸ ‹Etale e›
   have : IsSeparated (e' ≫ O.ι) := he'.symm ▸ ‹IsSeparated e›
-  have hsurj : Surjective e' := ⟨fun y ↦ by
-    obtain ⟨v, hv⟩ : y.val ∈ Set.range e := y.property
-    refine ⟨v, O.ι.isOpenEmbedding.injective ?_⟩
-    rw [← Scheme.Hom.comp_apply, he', hv]
-    exact (O.ι_apply y).symm⟩
+  have hsurj : Surjective e' := IsOpenImmersion.surjective_lift O.ι e hO O.range_ι.le
   refine ⟨O, e', Etale.of_comp e' O.ι, IsSeparated.of_comp e' O.ι, hsurj, he', fun Ω _ y ↦ ?_⟩
   obtain ⟨hfin, hcard⟩ := hb Ω (y ≫ O.ι)
   let ψ : {v : Spec (.of Ω) ⟶ V // v ≫ e' = y} → {v : Spec (.of Ω) ⟶ V // v ≫ e = y ≫ O.ι} :=
@@ -430,8 +430,8 @@ theorem iff_of_etale_surjective_commSq (P : MorphismProperty Scheme.{u})
 
 end CategoryTheory.MorphismProperty
 
-/-! ### Smooth, flat, étale and locally quasi-finite morphisms, and morphisms locally of finite
-presentation or type
+/-! ### Smooth, flat, étale, unramified and locally quasi-finite morphisms, and morphisms locally of
+finite presentation or type
 
 Instance search does not apply the instances stated for a bundled `MorphismProperty` to the
 predicates `@Smooth`, `@Flat`, `@Etale`, `@LocallyOfFinitePresentation` and so on, whose binders
@@ -667,3 +667,36 @@ instance respectsRight_isOpenImmersion_locallyOfFiniteType_inf_locallyQuasiFinit
   .inf _ _ _
 
 end AlgebraicGeometry
+
+namespace TauCeti.AlgebraicGeometry.Unramified
+
+open _root_.AlgebraicGeometry MorphismProperty
+
+/-- Unramifiedness is local at the source for the étale precoverage: it descends along étale
+surjections of the source. -/
+instance isLocalAtSource_etalePrecoverage :
+    IsLocalAtSource @Unramified.{u} Scheme.etalePrecoverage :=
+  let N : MorphismProperty Scheme.{u} := @Unramified
+  have : IsZariskiLocalAtSource N := HasRingHomProperty.instIsZariskiLocalAtSource
+  have : N.HasOfPrecompProperty (@Surjective ⊓ @Etale) :=
+    ⟨fun g f ⟨_, (_ : Etale g)⟩ (_ : Unramified (g ≫ f)) ↦
+      have : LocallyOfFiniteType f := LocallyOfFiniteType.of_comp_surjective g f
+      Unramified.of_comp_surjective g f⟩
+  isLocalAtSource_etalePrecoverage_of_comp_surjective N fun _ _ f (_ : Etale f) ↦ inferInstance
+
+/-- Unramifiedness is local at the target for the étale precoverage, by fpqc descent. -/
+instance isLocalAtTarget_etalePrecoverage :
+    IsLocalAtTarget @Unramified.{u} Scheme.etalePrecoverage :=
+  let N : MorphismProperty Scheme.{u} := @Unramified
+  have : IsZariskiLocalAtTarget N := HasRingHomProperty.instIsZariskiLocalAtTarget _
+  have : N.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact) := inferInstance
+  have := descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation N
+  have := descendsAlong_surjective_inf_etale N
+  have : N.IsStableUnderBaseChangeAgainst @Etale := ⟨fun _ _ _ _ ↦ inferInstance⟩
+  isLocalAtTarget_etalePrecoverage_of_descendsAlong N
+
+/-- Unramifiedness is stable under postcomposition with open immersions. -/
+instance respectsRight_isOpenImmersion : RespectsRight @Unramified.{u} @IsOpenImmersion :=
+  ⟨fun g (_ : IsOpenImmersion g) f (_ : Unramified f) ↦ (inferInstance : Unramified (f ≫ g))⟩
+
+end TauCeti.AlgebraicGeometry.Unramified

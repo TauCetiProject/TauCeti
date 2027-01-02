@@ -16,22 +16,26 @@ Let `𝒜` be an implicit atlas and let `I ⊆ J` be finite sets of indices. At 
 the regular locus of `X_I`, the coordinate change of a class `o` of
 `H_r(E_(J ∖ I), E_(J ∖ I) ∖ 0; ℤ)` is the map `c ↦ o × c` from the local homology of `X_I` at
 `ψ_IJ x` to that of `X_J` at `x` (`TauCeti.ImplicitAtlas.localHomologyCoordinateChange`). For
-orientations `o` these maps are the transition isomorphisms of the virtual orientation sheaf `o_X`
-(Pardon, Definition 4.1.3). This file proves their **cocycle condition**
-(`TauCeti.ImplicitAtlas.localHomologyCoordinateChange_comp`): for `I ⊆ J ⊆ K` and `x ∈ Z_IK`, the
-coordinate change from `X_I` to `X_J` at `ψ_JK x` with class `o`, followed by the one from `X_J` to
-`X_K` at `x` with class `o'`, is the one from `X_I` to `X_K` at `x` with class `o' × o`.
+orientations `o` these maps are the ingredients of the transitions between the orientation lines
+from which the virtual orientation sheaf `o_X` is glued (Pardon, Definition 4.1.3): the transitions
+combine them with the dual lines `o(E_I)^∨` so that `o` cancels
+(`TauCeti.Topology.ImplicitAtlas.LocallyOrientable.Transition`). This file proves the **cocycle
+condition** of the coordinate changes (`TauCeti.ImplicitAtlas.localHomologyCoordinateChange_comp`):
+for `I ⊆ J ⊆ K` and `x ∈ Z_IK`, the coordinate change from `X_I` to `X_J` at `ψ_JK x` with class
+`o`, followed by the one from `X_J` to `X_K` at `x` with class `o'`, is the one from `X_I` to `X_K`
+at `x` with class `o' × o`.
 
 * **Normal classes.** The class `o' × o` lives in the local homology of
   `E_(K ∖ I) ≃ E_(K ∖ J) × E_(J ∖ I)` (`ContinuousLinearEquiv.piFinsetSdiff`); it is
   `TauCeti.localHomologySdiffCross`. It is linear in each factor
   (`TauCeti.localHomologySdiffCross_add_left`, `TauCeti.localHomologySdiffCross_zsmul_right`, and
   their siblings). If `o'` and `o` are orientations, so is `o' × o`
-  (`TauCeti.IsLocalOrientation.localHomologySdiffCross`). For `I ⊆ J ⊆ K ⊆ L` the product is
-  associative, `o'' × (o' × o) = (o'' × o') × o`, up to the degree identification
-  `t + (s + r) = t + s + r` (`TauCeti.localHomologySdiffCross_assoc`), and it commutes with
-  identifications of the degrees of its factors (`TauCeti.localHomologySdiffCross_eqToHom_left`,
-  `TauCeti.localHomologySdiffCross_eqToHom_right`).
+  (`TauCeti.IsLocalOrientation.localHomologySdiffCross`). The product `o ↦ o' × o` with an
+  orientation `o'` is an isomorphism (`TauCeti.localHomologySdiffCrossEquiv`). For
+  `I ⊆ J ⊆ K ⊆ L` the product is associative, `o'' × (o' × o) = (o'' × o') × o`, up to the degree
+  identification `t + (s + r) = t + s + r` (`TauCeti.localHomologySdiffCross_assoc`), and it
+  commutes with identifications of the degrees of its factors
+  (`TauCeti.localHomologySdiffCross_eqToHom_left`, `TauCeti.localHomologySdiffCross_eqToHom_right`).
 * **Geometry.** By the cocycle condition of the footprint maps, `ψ_JK` restricts to a map
   `Z_IK → Z_IJ` near `x`, through which `s_(J ∖ I)` on `X_J` becomes the `E_(J ∖ I)` component of
   `s_(K ∖ I)` on `X_K` (`TauCeti.ImplicitAtlas.Core.kuranishiSdiff_footprintMap`). So the cross
@@ -44,8 +48,8 @@ coordinate change from `X_I` to `X_J` at `ψ_JK x` with class `o`, followed by t
 
 The base points `ψ_IJ (ψ_JK x)` and `ψ_IK x`, and the degrees `s + (r + k)` and `(s + r) + k`, are
 equal but not definitionally so; the statement compares them by `eqToHom`. The local constancy of
-the coordinate changes is in `TauCeti.Topology.ImplicitAtlas.LocallyOrientable.LocallyConstant`; the
-sheaf `o_X` itself is not treated here.
+the coordinate changes is in `TauCeti.Topology.ImplicitAtlas.LocallyOrientable.LocallyConstant`, and
+the sheaf `o_X` is constructed in `TauCeti.Topology.ImplicitAtlas.LocallyOrientable.Sheaf.Basic`.
 
 ## References
 
@@ -96,6 +100,58 @@ theorem localHomologySdiffCross_def (hIJ : I ⊆ J) (hJK : J ⊆ K) {s r : ℕ}
         (Homeomorph.preimage_singleton_subset_of_apply_eq
           (map_zero (ContinuousLinearEquiv.piFinsetSdiff ℝ E hIJ hJK))) (s + r)
         (localHomologyCrossLeft 0 o' r 0 o) :=
+  (rfl)
+
+/-- The identification `E_(K ∖ J) × E_(J ∖ I) ≃ E_(K ∖ I)` induces an isomorphism of the local
+homology at `0`, in every degree. -/
+private theorem isIso_localHomologyMap_piFinsetSdiff (hIJ : I ⊆ J) (hJK : J ⊆ K) (k : ℕ) :
+    IsIso (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
+      (ContinuousLinearEquiv.piFinsetSdiff ℝ E hIJ hJK).toHomeomorph.toContinuousMap
+      (Homeomorph.preimage_singleton_subset_of_apply_eq
+        (map_zero (ContinuousLinearEquiv.piFinsetSdiff ℝ E hIJ hJK))) k) :=
+  isIso_localHomologyMap_homeomorph _ _ _ (Homeomorph.preimage_singleton_subset_of_apply_eq
+    (map_zero (ContinuousLinearEquiv.piFinsetSdiff ℝ E hIJ hJK).symm)) k
+
+/-- The product with a local orientation `o'` of `E_(K ∖ J)` is a bijection `o ↦ o' × o` from the
+local homology of `E_(J ∖ I)` at `0` to that of `E_(K ∖ I)`, in every degree. -/
+theorem IsLocalOrientation.bijective_localHomologySdiffCross [∀ α, FiniteDimensional ℝ (E α)]
+    (hIJ : I ⊆ J) (hJK : J ⊆ K) {s : ℕ} (hs : finrank ℝ ((α : ↥(K \ J)) → E α) = s)
+    {o' : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
+      ({0} : Set ((α : ↥(K \ J)) → E α)) s} (ho' : IsLocalOrientation 0 s o') (r : ℕ) :
+    Function.Bijective (TauCeti.localHomologySdiffCross (r := r) hIJ hJK o') := by
+  have := isIso_localHomologyMap_piFinsetSdiff (E := E) hIJ hJK (s + r)
+  rw [funext (TauCeti.localHomologySdiffCross_def hIJ hJK o')]
+  exact (ConcreteCategory.bijective_of_isIso _).comp (bijective_localHomologyCrossLeft 0 hs ho'
+      (OpenPartialHomeomorph.refl ((α : ↥(J \ I)) → E α)) (by simp) r)
+
+/-- For `I ⊆ J ⊆ K` and a local orientation `o'` of `E_(K ∖ J)`, the isomorphism `o ↦ o' × o` from
+the local homology of `E_(J ∖ I)` at `0` in degree `r` to that of `E_(K ∖ I)` in degree
+`k = s + r`. -/
+def localHomologySdiffCrossEquiv [∀ α, FiniteDimensional ℝ (E α)] (hIJ : I ⊆ J) (hJK : J ⊆ K)
+    {s : ℕ} (hs : finrank ℝ ((α : ↥(K \ J)) → E α) = s)
+    (o' : LocalOrientation ((α : ↥(K \ J)) → E α) 0 s) {r k : ℕ} (hk : s + r = k) :
+    (localHomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ({0} : Set ((α : ↥(J \ I)) → E α)) r :
+        ModuleCat.{0} ℤ) ≃+
+      (localHomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ({0} : Set ((α : ↥(K \ I)) → E α)) k :
+        ModuleCat.{0} ℤ) :=
+  AddEquiv.ofBijective
+    (AddMonoidHom.mk' (fun o ↦ eqToHom (congrArg (localHomology (ModuleCat.of ℤ (ULift.{0} ℤ))
+        ({0} : Set ((α : ↥(K \ I)) → E α))) hk) (localHomologySdiffCross hIJ hJK o'.val o))
+      fun o₁ o₂ ↦ by simp only [localHomologySdiffCross_def, map_add])
+    ((ConcreteCategory.bijective_of_isIso (eqToHom (congrArg (localHomology
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) ({0} : Set ((α : ↥(K \ I)) → E α))) hk))).comp
+      (o'.property.bijective_localHomologySdiffCross hIJ hJK hs r))
+
+/-- `TauCeti.localHomologySdiffCrossEquiv` is the product of normal classes with `o'`. -/
+@[simp]
+theorem localHomologySdiffCrossEquiv_apply [∀ α, FiniteDimensional ℝ (E α)] (hIJ : I ⊆ J)
+    (hJK : J ⊆ K) {s : ℕ} (hs : finrank ℝ ((α : ↥(K \ J)) → E α) = s)
+    (o' : LocalOrientation ((α : ↥(K \ J)) → E α) 0 s) {r k : ℕ} (hk : s + r = k)
+    (o : (localHomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ({0} : Set ((α : ↥(J \ I)) → E α)) r :
+        ModuleCat.{0} ℤ)) :
+    localHomologySdiffCrossEquiv hIJ hJK hs o' hk o =
+      eqToHom (congrArg (localHomology (ModuleCat.of ℤ (ULift.{0} ℤ))
+        ({0} : Set ((α : ↥(K \ I)) → E α))) hk) (localHomologySdiffCross hIJ hJK o'.val o) :=
   (rfl)
 
 /-- The product of normal classes is additive in its first factor. -/
@@ -221,15 +277,9 @@ theorem IsLocalOrientation.localHomologySdiffCross [∀ α, FiniteDimensional �
     IsLocalOrientation 0 (s + r) (TauCeti.localHomologySdiffCross hIJ hJK o' o) := by
   have h := ho'.localHomologyCross hs ho
   rw [← localHomologyCrossLeft_apply] at h
-  let L := (ContinuousLinearEquiv.piFinsetSdiff ℝ E hIJ hJK).toHomeomorph
-  have hL : L.toContinuousMap ⁻¹' {0} ⊆ {(0, 0)} :=
-    Homeomorph.preimage_singleton_subset_of_apply_eq
-      (map_zero (ContinuousLinearEquiv.piFinsetSdiff ℝ E hIJ hJK))
-  have hL' : L.symm.toContinuousMap ⁻¹' {(0, 0)} ⊆ {0} :=
-    Homeomorph.preimage_singleton_subset_of_apply_eq
-      (map_zero (ContinuousLinearEquiv.piFinsetSdiff ℝ E hIJ hJK).symm)
-  have := isIso_localHomologyMap_homeomorph (ModuleCat.of ℤ (ULift.{0} ℤ)) L hL hL' (s + r)
-  exact h.map (asIso (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) L.toContinuousMap hL (s + r)))
+  have := isIso_localHomologyMap_piFinsetSdiff (E := E) hIJ hJK (s + r)
+  rw [localHomologySdiffCross_def]
+  exact h.map (asIso (localHomologyMap _ _ _ (s + r)))
 
 /-- **Associativity of the product of normal classes.** For `I ⊆ J ⊆ K ⊆ L` and classes `o''`,
 `o'` and `o` of `E_(L ∖ K)`, `E_(K ∖ J)` and `E_(J ∖ I)` at `0`, the classes `o'' × (o' × o)` and

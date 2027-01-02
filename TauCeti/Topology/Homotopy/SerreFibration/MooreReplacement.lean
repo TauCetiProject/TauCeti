@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.Homotopy.SerreFibration.WeakHomotopyEquivalence
 public import TauCeti.Topology.PathSpace.Moore.Pullback
 public import TauCeti.Topology.PathSpace.Moore.Replacement.Basic
+public import TauCeti.Topology.PathSpace.Moore.Replacement.Pullback
 import TauCeti.Topology.PathSpace.Moore.Replacement.Equiv
 
 /-!
@@ -41,6 +42,8 @@ homotopy equivalence it is weakly equivalent to `P_b X`
   equivalence of the Moore-path fibres.
 * `TauCeti.TopCat.isWeakHomotopyEquivalence_preimageMap_mooreReplacementIncl`: for a Serre
   fibration, the fibre is weakly equivalent to the fibre of its Moore-path replacement.
+* `TauCeti.MooreReplacementPullback.isWeakHomotopyEquivalence_incl`: the pullback of a Serre
+  fibration along any map is weakly equivalent to the homotopy pullback.
 * `TauCeti.MoorePathPullback.isWeakHomotopyEquivalence_toMoorePathFrom`: the pullback of the based
   path fibration along a weak homotopy equivalence is weakly equivalent to the path space.
 
@@ -74,10 +77,7 @@ theorem Fiber.isWeakHomotopyEquivalence_squareMap {E E' B B' : Type u} [Topologi
     (hg : g.IsWeakHomotopyEquivalence) (hsq : p'.comp h = g.comp p) (hb : g b = b') :
     (squareMap h g hsq hb).IsWeakHomotopyEquivalence := by
   subst hb
-  -- The map of total spaces of the replacements, over `g` and compatible with the projections.
-  have hF : (MooreReplacement.squareMap h g hsq).IsWeakHomotopyEquivalence :=
-    (isWeakHomotopyEquivalence_proj p').of_postcomp
-      (proj_comp_squareMap h g hsq ▸ hh.comp (isWeakHomotopyEquivalence_proj p))
+  have hF := MooreReplacement.isWeakHomotopyEquivalence_squareMap hh hsq
   let sq : CommSq (_root_.TopCat.ofHom (MooreReplacement.squareMap h g hsq))
       (_root_.TopCat.ofHom (endpoint p)) (_root_.TopCat.ofHom (endpoint p'))
       (_root_.TopCat.ofHom g) :=
@@ -121,6 +121,32 @@ theorem isWeakHomotopyEquivalence_preimageMap_mooreReplacementIncl (hp : serreFi
     (homotopyEquiv_toFun p.hom ▸ (homotopyEquiv p.hom).isWeakHomotopyEquivalence) .id b
 
 end TauCeti.TopCat
+
+namespace TauCeti.MooreReplacementPullback
+
+variable {E B D : Type u} [TopologicalSpace E] [TopologicalSpace B] [TopologicalSpace D]
+  {p : C(E, B)}
+
+/-- **Pullbacks of Serre fibrations are homotopy pullbacks.** For a Serre fibration `p : E → B` and
+every map `f : D → B`, the inclusion `D ×_B E → D ×_B E'` of the pullback of `p` in the pullback of
+its Moore-path replacement is a weak homotopy equivalence. -/
+theorem isWeakHomotopyEquivalence_incl (hp : TopCat.serreFibrations (_root_.TopCat.ofHom p))
+    (f : C(D, B)) : (incl p f).IsWeakHomotopyEquivalence := by
+  have hf : _root_.TopCat.ofHom (MooreReplacement.incl p) ≫
+      _root_.TopCat.ofHom (MooreReplacement.endpoint p) = _root_.TopCat.ofHom p :=
+    _root_.TopCat.hom_ext (MooreReplacement.endpoint_comp_incl p)
+  have h := TopCat.isWeakHomotopyEquivalence_pullbackMapOfCompEq hp
+    (MooreReplacement.mem_serreFibrations_endpoint p) hf
+    (MooreReplacement.homotopyEquiv_toFun p ▸
+      (MooreReplacement.homotopyEquiv p).isWeakHomotopyEquivalence) (_root_.TopCat.ofHom f)
+  convert h using 1
+  exact ContinuousMap.ext fun y ↦ Function.Pullback.ext
+    ((fst_incl y).trans (congrArg Prod.fst
+      (_root_.TopCat.coe_pullbackMapOfCompEq_apply (_root_.TopCat.ofHom f) hf y)).symm)
+    ((snd_incl y).trans (congrArg Prod.snd
+      (_root_.TopCat.coe_pullbackMapOfCompEq_apply (_root_.TopCat.ofHom f) hf y)).symm)
+
+end TauCeti.MooreReplacementPullback
 
 namespace TauCeti.MoorePathPullback
 

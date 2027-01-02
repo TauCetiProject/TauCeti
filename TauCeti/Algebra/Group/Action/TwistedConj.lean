@@ -58,6 +58,16 @@ theorem mem_stabilizer_twistedConjAction_iff (F : G →* G) (b j : G) :
   let := F.twistedConjAction
   rw [MulAction.mem_stabilizer_iff, twistedConjAction_smul]
 
+/-- If `g` carries `c` to `b` under twisted conjugation and `j` stabilizes `b`, then `j * g` carries
+`c` to `b`. -/
+theorem mul_mul_inv_eq_of_mem_stabilizer_twistedConjAction (F : G →* G) {b c g j : G}
+    (hj : j ∈ @MulAction.stabilizer G G _ F.twistedConjAction b) (hc : g * c * (F g)⁻¹ = b) :
+    j * g * c * (F (j * g))⁻¹ = b := by
+  calc j * g * c * (F (j * g))⁻¹ = j * (g * c * (F g)⁻¹) * (F j)⁻¹ := by
+        rw [map_mul, mul_inv_rev]
+        simp only [mul_assoc]
+    _ = b := by rw [hc, (F.mem_stabilizer_twistedConjAction_iff b j).mp hj]
+
 /-- The twisted conjugate of `b` by `g`: the `σ`-twisted action of `g⁻¹` on `b`. -/
 def twistedConjugate (σ : G →* G) (b g : G) : G :=
   letI := σ.twistedConjAction.toSMul
@@ -84,6 +94,12 @@ with its `σ`-conjugate `h * b * (σ h)⁻¹`. -/
 theorem twistedConjugate_mul_left (σ : G →* G) (b h g : G) :
     σ.twistedConjugate (h * b * (σ h)⁻¹) (h * g) = σ.twistedConjugate b g := by
   simp only [twistedConjugate_apply, mul_inv_rev, map_mul, mul_assoc, inv_mul_cancel_left]
+
+/-- Twisted conjugation by an element of square `1` is an involution. -/
+theorem mul_mul_mul_inv_mul_inv_of_mul_self_eq_one (τ : G →* G) {a : G} (ha : a * a = 1) (f : G) :
+    a * (a * f * (τ a)⁻¹) * (τ a)⁻¹ = f := by
+  have hτ : (τ a)⁻¹ * (τ a)⁻¹ = 1 := by rw [← mul_inv_rev, ← map_mul, ha, map_one, inv_one]
+  rw [← mul_assoc, ← mul_assoc, ha, one_mul, mul_assoc, hτ, mul_one]
 
 /-- A homomorphism intertwining `σ` with `τ` carries `σ`-twisted conjugates to
 `τ`-twisted conjugates. -/

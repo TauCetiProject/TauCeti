@@ -12,7 +12,7 @@ public import TauCeti.GroupTheory.Coxeter.ExchangeCondition
 public import TauCeti.GroupTheory.Perm.Inversion
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 import TauCeti.Data.Fin.Basic
-import TauCeti.Data.List.Rotate
+import TauCeti.Data.List.Rotate.Basic
 
 /-!
 # The symmetric group as the Coxeter group of type `A`
@@ -60,6 +60,11 @@ Iwahori–Hecke algebra is defined.
 * `TauCeti.isCycle_wordProd_permCoxeterSystem`, `TauCeti.cycleType_wordProd_permCoxeterSystem`
   and `TauCeti.orderOf_wordProd_permCoxeterSystem`: every Coxeter element is a cycle through all
   `n` letters, of order `n`.
+* `TauCeti.val_permCoxeterSystem_wordProd_apply`, `TauCeti.prod_map_swap_apply_of_lt` and
+  `TauCeti.exists_perm_range_prod_map_swap_eq`: word products as permutations of `ℕ`, their fixed
+  points, and the passage from a Coxeter word for `S_(n+2)` to one for `S_(n+1)`.
+* `TauCeti.val_prod_map_transposition_take_finRange`: the action of an initial segment of the
+  adjacent transpositions.
 * `TauCeti.permCoxeterSystem_wordProd_finRange`: the Coxeter element in the natural order is
   `finRotate n`.
 * `TauCeti.prod_map_transposition_take_reverse_apply_zero` and
@@ -385,6 +390,70 @@ theorem _root_.Equiv.Perm.neg_one_pow_length_permCoxeterSystem {R : Type*} [Ring
 
 /-! ### Coxeter elements -/
 
+/-- The word products of `permCoxeterSystem (n + 1)`, as products of adjacent transpositions of
+`ℕ`. -/
+theorem val_permCoxeterSystem_wordProd_apply {n : ℕ} (l : List (Fin n)) (i : Fin (n + 1)) :
+    ((permCoxeterSystem (n + 1)).wordProd l i : ℕ) =
+      ((l.map Fin.val).map fun k ↦ Equiv.swap k (k + 1)).prod i := by
+  rw [permCoxeterSystem_wordProd_eq_prod_swap]
+  induction l generalizing i with
+  | nil => simp
+  | cons a l ih =>
+    simp only [List.map_cons, List.prod_cons, Equiv.Perm.mul_apply] at ih ⊢
+    rw [← ih]
+    have := Fin.val_injective.swap_apply a.castSucc a.succ
+    simp only [Fin.val_castSucc, Fin.val_succ] at this
+    rw [this]
+
+/-- A product of adjacent transpositions `(k k+1)` of `ℕ` with `k < n` fixes the numbers greater
+than `n`. -/
+theorem prod_map_swap_apply_of_lt {n i : ℕ} {ω : List ℕ} (hω : ∀ k ∈ ω, k < n)
+    (hi : n < i) : (ω.map fun k ↦ Equiv.swap k (k + 1)).prod i = i := by
+  refine MulAction.mem_stabilizer_iff.1
+    (list_prod_mem (S := MulAction.stabilizer (Equiv.Perm ℕ) i) ?_)
+  simp only [List.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂,
+    MulAction.mem_stabilizer_iff, Equiv.Perm.smul_def]
+  intro k hk
+  have := hω k hk
+  exact Equiv.swap_apply_of_ne_of_ne (by omega) (by omega)
+
+/-- A Coxeter word for `S_(n+2)`, a word which contains each of `0, …, n` once, arises from one for
+`S_(n+1)` by a multiplication with the last adjacent transposition on the left or on the right. The
+products are stated in the permutations of `ℕ`. -/
+theorem exists_perm_range_prod_map_swap_eq {n : ℕ} {ω : List ℕ}
+    (hω : ω.Perm (List.range (n + 1))) :
+    ∃ ω' : List ℕ, ω'.Perm (List.range n) ∧
+      ((ω.map fun k ↦ Equiv.swap k (k + 1)).prod =
+          (ω'.map fun k ↦ Equiv.swap k (k + 1)).prod * Equiv.swap n (n + 1) ∨
+        (ω.map fun k ↦ Equiv.swap k (k + 1)).prod =
+          Equiv.swap n (n + 1) * (ω'.map fun k ↦ Equiv.swap k (k + 1)).prod) := by
+  obtain ⟨s, t, rfl⟩ := List.append_of_mem (hω.mem_iff.2 (List.mem_range.2 n.lt_succ_self))
+  have hst : (s ++ t).Perm (List.range n) := by
+    refine (List.perm_cons n).1 ((List.perm_middle.symm.trans hω).trans ?_)
+    rw [List.range_succ]
+    exact List.perm_append_singleton _ _
+  have hcomm {l : List ℕ} (hl : ∀ k ∈ l, k + 1 < n) :
+      Commute (Equiv.swap n (n + 1)) (l.map fun k ↦ Equiv.swap k (k + 1)).prod := by
+    refine Commute.list_prod_right _ _ fun g hg ↦ ?_
+    obtain ⟨k, hk, rfl⟩ := List.mem_map.1 hg
+    have := hl k hk
+    exact (Equiv.Perm.disjoint_swap_swap (by simp; omega)).commute
+  have hlt {k : ℕ} (hk : k ∈ s ++ t) : k < n := List.mem_range.1 (hst.mem_iff.1 hk)
+  have hdisj := List.disjoint_of_nodup_append (hst.nodup_iff.2 List.nodup_range)
+  refine ⟨s ++ t, hst, ?_⟩
+  simp only [List.map_append, List.map_cons, List.prod_append, List.prod_cons]
+  by_cases ht : ∀ k ∈ t, k + 1 < n
+  · exact .inl (by rw [(hcomm ht).eq, mul_assoc])
+  · right
+    push Not at ht
+    obtain ⟨k, hk, hkn⟩ := ht
+    have hs : ∀ j ∈ s, j + 1 < n := fun j hj ↦ by
+      have h1 := hlt (List.mem_append_left t hj)
+      have h2 := hlt (List.mem_append_right s hk)
+      have h3 : j ≠ k := fun h ↦ hdisj hj (h ▸ hk)
+      omega
+    rw [← mul_assoc, ← mul_assoc, (hcomm hs).eq]
+
 /-- A product of adjacent transpositions `s i` with `i < k` preserves the letters `≤ k`. -/
 private theorem val_prod_map_transposition_le_iff {k : ℕ} {ω : List (Fin (n - 1))}
     (hω : ∀ i ∈ ω, (i : ℕ) < k) (y : Fin n) :
@@ -516,7 +585,7 @@ theorem orderOf_wordProd_permCoxeterSystem {ω : List (Fin (n - 1))}
 
 /-- The product `s 0 * ⋯ * s (k - 1)` of the first `k` adjacent transpositions is the cycle
 `(0 1 ⋯ k)`. -/
-private theorem val_prod_map_transposition_take_finRange {k : ℕ} (hk : k ≤ n - 1) (x : Fin n) :
+theorem val_prod_map_transposition_take_finRange {k : ℕ} (hk : k ≤ n - 1) (x : Fin n) :
     ((((List.finRange (n - 1)).take k).map transposition).prod x : ℕ) =
       if (x : ℕ) < k then (x : ℕ) + 1 else if (x : ℕ) = k then 0 else x := by
   induction k generalizing x with

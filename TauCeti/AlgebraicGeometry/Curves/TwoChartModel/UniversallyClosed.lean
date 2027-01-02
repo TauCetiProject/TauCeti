@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.ValuativeCriterion
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Basic
-import TauCeti.FieldTheory.FunctionField.AffineModel.IntegralClosure
+import TauCeti.FieldTheory.FunctionField.AffineModel.IntegralClosure.Basic
 
 /-!
 # The two-chart model of a function field is universally closed

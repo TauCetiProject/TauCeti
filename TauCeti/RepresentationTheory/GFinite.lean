@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Index
 public import Mathlib.RepresentationTheory.Intertwining
 public import TauCeti.LinearAlgebra.Span.FiniteRange
 public import TauCeti.RepresentationTheory.Subrepresentation
@@ -37,10 +38,19 @@ representation of a compact group, this is the space of `K`-finite vectors of ha
   family spanning a finite-dimensional subspace is `G`-finite.
 * `Representation.IsGFinite.of_forall_apply_mem`: a vector whose orbit lies in a
   finite-dimensional submodule is `G`-finite.
+* `Representation.isGFinite_comp_subtype_iff`: finiteness under a group is finiteness under a
+  subgroup of finite index.
+* `Representation.IsGFinite.finiteDimensional_cyclicSubrepresentation`: a `G`-finite vector
+  generates a finite-dimensional subrepresentation.
 * `Representation.isGFinite_iff_exists_subrepresentation`: a vector is `G`-finite exactly when it
   lies in a finite-dimensional subrepresentation.
+* `Representation.IsGFinite.exists_basis_forall_dual_apply_eq`: it lies in a subrepresentation with
+  a finite basis whose coordinates extend to linear forms on the whole space.
 * `Representation.exists_finiteDimensional_subrepresentation_of_finset`: finitely many `G`-finite
   vectors lie in a common finite-dimensional subrepresentation.
+* `Representation.exists_finiteDimensional_subrepresentation_ge`: a finite-dimensional space of
+  `G`-finite vectors lies in a finite-dimensional subrepresentation that is stable under every
+  operator commuting with `G` and preserving the given space.
 * `Representation.IsGFinite.add`, `Representation.IsGFinite.smul`, `Representation.IsGFinite.zero`:
   the `G`-finite vectors are closed under the linear operations.
 * `Representation.IsGFinite.apply` and `Representation.apply_mem_gFiniteSubmodule`: the `G`-finite
@@ -106,13 +116,47 @@ theorem IsGFinite.comp {H : Type*} [Monoid H] (p : H →* G) {v : V} (hv : ρ.Is
   rw [MonoidHom.comp_apply]
   exact Submodule.subset_span (Set.mem_range_self (p h))
 
+/-- For a group, finiteness of a vector can be tested on a subgroup of finite index. -/
+@[simp]
+theorem isGFinite_comp_subtype_iff {G : Type*} [Group G] {ρ : Representation k G V}
+    {H : Subgroup G} [H.FiniteIndex] {v : V} :
+    IsGFinite (ρ.comp H.subtype) v ↔ ρ.IsGFinite v := by
+  refine ⟨fun hv ↦ ?_, .comp H.subtype⟩
+  have := (isGFinite_iff _ v).1 hv
+  -- The orbit lies in the sum of the translates of the span of the `H`-orbit by representatives.
+  refine .of_forall_apply_mem (W := ⨆ q : G ⧸ H,
+    (Submodule.span k (Set.range fun h ↦ ρ.comp H.subtype h v)).map (ρ q.out)) fun g ↦ ?_
+  obtain ⟨h, hh⟩ := QuotientGroup.mk_out_eq_mul H g
+  refine Submodule.mem_iSup_of_mem (g : G ⧸ H)
+    ⟨ρ ↑h⁻¹ v, Submodule.subset_span ⟨h⁻¹, by simp⟩, ?_⟩
+  rw [← mul_apply_eq_comp, ← map_mul, hh, Subgroup.coe_inv, mul_inv_cancel_right]
+
+variable {ρ} in
+/-- A `G`-finite vector generates a finite-dimensional subrepresentation. -/
+theorem IsGFinite.finiteDimensional_cyclicSubrepresentation {v : V} (hv : ρ.IsGFinite v) :
+    FiniteDimensional k (cyclicSubrepresentation ρ v).toSubmodule := by
+  rw [toSubmodule_cyclicSubrepresentation]
+  exact (ρ.isGFinite_iff v).1 hv
+
 /-- A vector is `G`-finite exactly when it lies in a finite-dimensional subrepresentation: the
 span of its orbit is one. -/
 theorem isGFinite_iff_exists_subrepresentation (v : V) :
     ρ.IsGFinite v ↔ ∃ W : Subrepresentation ρ, FiniteDimensional k W.toSubmodule ∧ v ∈ W := by
-  refine ⟨fun hv => ⟨cyclicSubrepresentation ρ v, by rwa [toSubmodule_cyclicSubrepresentation],
+  refine ⟨fun hv => ⟨cyclicSubrepresentation ρ v, hv.finiteDimensional_cyclicSubrepresentation,
     mem_cyclicSubrepresentation_self v⟩,
     fun ⟨W, _, hvW⟩ => IsGFinite.of_forall_apply_mem fun g => W.apply_mem_toSubmodule g hvW⟩
+
+variable {ρ} in
+/-- A `G`-finite vector lies in a subrepresentation with a finite basis whose coordinates are
+restrictions of linear forms on `V`. -/
+theorem IsGFinite.exists_basis_forall_dual_apply_eq {v : V} (hv : ρ.IsGFinite v) :
+    ∃ (W : Subrepresentation ρ) (n : ℕ) (b : Module.Basis (Fin n) k W.toSubmodule)
+      (c : Fin n → Module.Dual k V), v ∈ W ∧ ∀ i (w : W.toSubmodule), c i w = b.repr w i := by
+  obtain ⟨W, _, hvW⟩ := (ρ.isGFinite_iff_exists_subrepresentation v).1 hv
+  let b := Module.finBasis k W.toSubmodule
+  choose c hc using fun i ↦ (b.coord i).exists_extend
+  refine ⟨W, _, b, c, hvW, fun i w ↦ ?_⟩
+  rw [← b.coord_apply, ← hc, LinearMap.comp_apply, Submodule.subtype_apply]
 
 variable {ρ} in
 /-- Finitely many `G`-finite vectors lie in a common finite-dimensional subrepresentation. -/
@@ -135,6 +179,30 @@ theorem exists_finiteDimensional_subrepresentation_of_finset (s : Finset V)
     · obtain rfl | hw := Finset.mem_insert.1 hw
       · exact (le_sup_left : W' ≤ W' ⊔ W) hvW'
       · exact (le_sup_right : W ≤ W' ⊔ W) (hsW w hw)
+
+variable {ρ} in
+/-- A finite-dimensional space `S` of `G`-finite vectors lies in a finite-dimensional
+subrepresentation `W` that inherits the commuting symmetries of `S`: every operator that commutes
+with `G` and preserves `S` also preserves `W`. -/
+theorem exists_finiteDimensional_subrepresentation_ge (S : Submodule k V) [FiniteDimensional k S]
+    (hS : ∀ v ∈ S, ρ.IsGFinite v) :
+    ∃ W : Subrepresentation ρ, FiniteDimensional k W.toSubmodule ∧ S ≤ W.toSubmodule ∧
+      ∀ T : Module.End k V, (∀ g, Commute T (ρ g)) → S ≤ S.comap T →
+        W.toSubmodule ≤ W.toSubmodule.comap T := by
+  obtain ⟨s, hs⟩ := Module.Finite.iff_fg.1 ‹FiniteDimensional k S›
+  obtain ⟨P, _, hP⟩ := exists_finiteDimensional_subrepresentation_of_finset s
+    fun v hv ↦ hS v (hs ▸ Submodule.subset_span hv)
+  have hSP : S ≤ P.toSubmodule := hs ▸ Submodule.span_le.2 hP
+  -- `W` is the sum of the translates of `S`.
+  refine ⟨⟨⨆ g, S.map (ρ g), fun g v hv ↦ ?_⟩, ?_, ?_, fun T hT hTS ↦ iSup_le fun g ↦ ?_⟩
+  · refine (iSup_le fun h ↦ ?_ : ⨆ g, S.map (ρ g) ≤ (⨆ g, S.map (ρ g)).comap (ρ g)) hv
+    rintro _ ⟨w, hw, rfl⟩
+    exact Submodule.mem_iSup_of_mem (g * h) ⟨w, hw, by simp⟩
+  · exact Submodule.finiteDimensional_of_le (S₂ := P.toSubmodule) <| iSup_le fun g ↦
+      Submodule.map_le_iff_le_comap.2 fun w hw ↦ P.apply_mem_toSubmodule g (hSP hw)
+  · exact fun v hv ↦ Submodule.mem_iSup_of_mem 1 ⟨v, hv, by simp⟩
+  · rintro _ ⟨w, hw, rfl⟩
+    exact Submodule.mem_iSup_of_mem g ⟨T w, hTS hw, (LinearMap.congr_fun (hT g).eq w).symm⟩
 
 variable {ρ σ}
 

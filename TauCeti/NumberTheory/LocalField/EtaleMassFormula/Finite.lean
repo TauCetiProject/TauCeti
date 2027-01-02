@@ -32,6 +32,8 @@ many Galois sets in `ℝ≥0∞`, still has the finite value given by Bhargava's
   subextensions of degree `m`.
 * `TauCeti.infinite_setOf_finrank_eq_iff`: for `0 < m`, there are infinitely many subextensions
   of degree `m` exactly when `K` has equal characteristic `p` and `p ∣ m`.
+* `TauCeti.finite_galoisSet_of_factorial_ne_zero`: if `n!` is nonzero in `K`, there are finitely
+  many labelled Galois sets of size `n`.
 * `TauCeti.infinite_galoisSet_iff`: there are infinitely many labelled Galois sets of size `n`
   exactly when `K` has equal characteristic `p` and `p ≤ n`.
 
@@ -81,6 +83,14 @@ theorem infinite_setOf_finrank_eq_iff {m : ℕ} (hm : 0 < m) :
     (mem_totallyRamifiedOfDegree_iff.1 hL).1⟩
   rw [← natCast_eq_zero_iff_ringChar_eq_ringChar_residueField_and_dvd hm]
   exact not_not.1 fun hmK ↦ h (finite_setOf_finrank_eq hmK)
+
+/-- If `n!` is nonzero in `K`, for example in characteristic zero, there are finitely many labelled
+Galois sets of size `n` over `K`. -/
+theorem finite_galoisSet_of_factorial_ne_zero {n : ℕ} (hn : (n.factorial : K) ≠ 0) :
+    Finite (GaloisSet K n) :=
+  finite_galoisSet_iff.2 fun m hm hmn ↦ finite_setOf_finrank_eq fun h ↦ hn <| by
+    obtain ⟨c, hc⟩ := Nat.dvd_factorial hm hmn
+    rw [hc, Nat.cast_mul, h, zero_mul]
 
 /-- **The finiteness dichotomy for Galois sets**: there are infinitely many labelled Galois sets
 of size `n` over `K` exactly when `K` has equal characteristic `p`, the residue characteristic,

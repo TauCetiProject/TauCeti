@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Holomorphic
-import TauCeti.FieldTheory.FunctionField.AffineModel.IntegralClosure
+import TauCeti.FieldTheory.FunctionField.AffineModel.IntegralClosure.Basic
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Degree
 import TauCeti.RingTheory.DedekindDomain.Prufer
 

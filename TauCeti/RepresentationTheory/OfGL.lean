@@ -10,11 +10,13 @@ public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Equiv
 public import Mathlib.RepresentationTheory.Subrepresentation
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 public import TauCeti.RepresentationTheory.Intertwining.Conj
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.RepresentationTheory.Subrepresentation
 
@@ -34,8 +36,6 @@ linear representation `Representation.ofGL ρ` of `Γ` on `n → A`, in which `g
 * `Representation.ofGL_toHomUnits`: for a group, the representation of a homomorphism into
   matrices, made invertible by `MonoidHom.toHomUnits`, is the homomorphism read through
   `Matrix.toLinAlgEquiv'`.
-* `Representation.ofGL_mapEquiv_toMatrix_asGroupHom`: converting an action on `n → A` to
-  invertible matrices and back recovers the action.
 * `Representation.coeHom_comp_toLin_eq_ofGL`: viewing `r : Γ →* GL_n(R)` as a representation via
   `Matrix.GeneralLinearGroup.toLin` agrees with `Representation.ofGL r`.
 * `Representation.asAlgebraHom_ofGL`: the monoid algebra acts through `Representation.ofGL ρ` by
@@ -46,8 +46,14 @@ linear representation `Representation.ofGL ρ` of `Γ` on `n → A`, in which `g
 * `TauCeti.leftMulRepresentation u`: the representation on `∏_x M_n(A)` by left multiplication by
   `(u_x(g))_x`, for a family of homomorphisms `u_x : Γ →* GL_n(A)`.
 * `Representation.ofGL_comp`: `Representation.ofGL` commutes with precomposition.
-* `Representation.Equiv.exists_conj_ofGL`: an equivalence between `Representation.ofGL ρ₀` and
-  `Representation.ofGL ρ₁` yields a conjugating matrix `Q : GL n A`.
+* `MonoidHom.ker_ofGL` and `Representation.injective_ofGL_iff`: `Representation.ofGL ρ` has
+  the same kernel as `ρ`, and is faithful exactly when `ρ` is.
+* `Representation.nonempty_equiv_iff_exists_matrix`: in bases, an equivalence of representations is
+  an invertible matrix which intertwines their matrices.
+* `Representation.Equiv.exists_mulVec_eq`: an equivalence between `Representation.ofGL ρ₀` and
+  `Representation.ofGL ρ₁` is `v ↦ P v` for a matrix `P : GL n A` that conjugates `ρ₀` to `ρ₁`.
+* `Representation.Equiv.exists_conj_ofGL`: over a commutative semiring, an equivalence between
+  `Representation.ofGL ρ₀` and `Representation.ofGL ρ₁` yields a conjugating matrix `Q : GL n A`.
 * `TauCeti.adRepresentation ρ`: the adjoint representation `g ↦ (X ↦ ρ(g) X ρ(g)⁻¹)` of a
   homomorphism `ρ : Γ →* GL_n(A)` on `n × n` matrices, which preserves traces
   (`TauCeti.trace_adRepresentation`). A matrix is fixed by `g` exactly when it commutes with
@@ -93,25 +99,24 @@ theorem ofGL_comp {Γ' : Type*} [Monoid Γ'] (ρ : Γ →* GL n A) (f : Γ' →*
   -- both sides send `g` to `Matrix.toLin' (ρ (f g))`
   MonoidHom.ext fun _ ↦ (rfl)
 
+/-- The representation `ofGL ρ` is faithful exactly when `ρ` is injective. -/
+@[simp]
+theorem injective_ofGL_iff {ρ : Γ →* GL n A} :
+    Function.Injective (ofGL ρ) ↔ Function.Injective ρ :=
+  (Matrix.toLinAlgEquiv'.injective.comp Units.coeHom_injective).of_comp_iff ρ
+
+/-- The representation `ofGL ρ` of a group has the same kernel as `ρ`. -/
+@[simp]
+theorem _root_.MonoidHom.ker_ofGL {G : Type*} [Group G] (ρ : G →* GL n A) :
+    (ofGL ρ).ker = ρ.ker :=
+  MonoidHom.ker_comp_of_injective ρ _
+    (Matrix.toLinAlgEquiv'.injective.comp Units.coeHom_injective)
+
 /-- For a group `G`, the representation of a homomorphism `f : G →* Matrix n n A`, whose values
 are invertible, is `f` read through `Matrix.toLinAlgEquiv'`. -/
 theorem ofGL_toHomUnits {G : Type*} [Group G] (f : G →* Matrix n n A) :
     ofGL f.toHomUnits = Matrix.toLinAlgEquiv'.toMonoidHom.comp f :=
   MonoidHom.ext fun _ ↦ (rfl)
-
-/-- Passing a representation on a finite function space to invertible matrices and back recovers
-its original action. The inverse of the matrix-to-linear units equivalence is written in simp
-normal form. -/
-@[simp]
-theorem ofGL_mapEquiv_toMatrix_asGroupHom {G : Type*} [Group G]
-    (ρ : Representation A G (n → A)) :
-    ofGL ((Units.mapEquiv (LinearMap.toMatrixAlgEquiv' (R := A) (n := n)).toMulEquiv : _ →* _).comp
-      ρ.asGroupHom) = ρ := by
-  apply MonoidHom.ext
-  intro g
-  exact congrArg Units.val
-    ((Units.mapEquiv (Matrix.toLinAlgEquiv' (R := A) (n := n)).toMulEquiv).apply_symm_apply
-      (ρ.asGroupHom g))
 
 /-- Viewing a homomorphism `r : Γ →* GL_n(R)` as a linear representation via
 `Matrix.GeneralLinearGroup.toLin` agrees with `Representation.ofGL r`. -/
@@ -147,21 +152,41 @@ theorem isIntertwiningMap_ofGL_comp_mulVecLin_iff {G H K m : Type*} [Monoid G] [
     refine ⟨fun g v ↦ ?_⟩
     simpa [ofGL_apply, Matrix.mulVecLin_apply, Matrix.mulVec_mulVec] using congrArg (· *ᵥ v) (h g)
 
-/-- An equivalence between two `Representation.ofGL` representations over a commutative ring yields
-a conjugating matrix `Q : GL n R` with `ρ₀ g = Q * ρ₁ g * Q⁻¹` for all `g`. -/
-theorem Equiv.exists_conj_ofGL {R : Type*} [CommRing R] {ρ₀ ρ₁ : Γ →* GL n R}
+/-- In bases of `V` and `W`, an equivalence of representations is an invertible matrix `P` with
+`P ρ(g) = σ(g) P` for the matrices of the representations. -/
+theorem nonempty_equiv_iff_exists_matrix {K G V W ι : Type*} [CommSemiring K] [Monoid G]
+    [AddCommMonoid V] [Module K V] [AddCommMonoid W] [Module K W] [Fintype ι] [DecidableEq ι]
+    (b : Module.Basis ι K V) (c : Module.Basis ι K W) (ρ : Representation K G V)
+    (σ : Representation K G W) :
+    Nonempty (ρ.Equiv σ) ↔ ∃ P : GL ι K, ∀ g,
+      P.val * LinearMap.toMatrix b b (ρ g) = LinearMap.toMatrix c c (σ g) * P.val := by
+  refine ⟨fun ⟨e⟩ ↦ ⟨e.toLinearEquiv.toMatrixGL b c, fun g ↦
+    LinearEquiv.toMatrixGL_mul_toMatrix_of_comp_eq b c (e.isIntertwining' g)⟩, fun ⟨P, hP⟩ ↦ ?_⟩
+  obtain ⟨e, rfl⟩ := (LinearEquiv.toMatrixGLEquiv b c).surjective P
+  refine ⟨.mk e fun g ↦ (LinearMap.toMatrix b c).injective ?_⟩
+  rw [LinearMap.toMatrix_comp b b c, LinearMap.toMatrix_comp b c c]
+  simpa using hP g
+
+/-- Every equivalence between two `Representation.ofGL` representations is `v ↦ P v` for a matrix
+`P : GL n A` that conjugates the one homomorphism to the other. -/
+theorem Equiv.exists_mulVec_eq {ρ₀ ρ₁ : Γ →* GL n A}
     (e : Representation.Equiv (ofGL ρ₀) (ofGL ρ₁)) :
-    ∃ Q : GL n R, ∀ g : Γ, ρ₀ g = Q * ρ₁ g * Q⁻¹ := by
-  -- the linear equivalence `e`, read as a matrix, conjugates `ρ₀` into `ρ₁`
-  obtain ⟨P, hP⟩ : ∃ P : GL n R, ∀ g : Γ, ρ₁ g = P * ρ₀ g * P⁻¹ := by
-    refine ⟨Matrix.GeneralLinearGroup.toLin.symm
-      (LinearMap.GeneralLinearGroup.ofLinearEquiv e.toLinearEquiv), fun g ↦ ?_⟩
-    rw [eq_mul_inv_iff_mul_eq]
-    apply Matrix.GeneralLinearGroup.toLin.injective
-    refine Units.ext (LinearMap.ext fun v ↦ ?_)
-    simpa using
-      (IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g v).symm
-  exact ⟨P⁻¹, fun g ↦ by simp [hP g, mul_assoc]⟩
+    ∃ P : GL n A, (∀ g : Γ, ρ₁ g = P * ρ₀ g * P⁻¹) ∧ ∀ v, e v = (P : Matrix n n A) *ᵥ v := by
+  let b := Pi.basisFun A n
+  refine ⟨e.toLinearEquiv.toMatrixGL b b, fun g ↦ eq_mul_inv_iff_mul_eq.2 <| Units.ext ?_,
+    fun v ↦ ?_⟩
+  · have h := LinearEquiv.toMatrixGL_mul_toMatrix_of_comp_eq b b (e := e.toLinearEquiv)
+      (e.isIntertwining' g)
+    simpa [b, ofGL_apply, LinearMap.toMatrix_eq_toMatrix'] using h.symm
+  · rw [LinearEquiv.coe_toMatrixGL, LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix'_mulVec]
+    simp
+
+/-- An equivalence between two `Representation.ofGL` representations over a commutative semiring
+yields a conjugating matrix `Q : GL n A` with `ρ₀ g = Q * ρ₁ g * Q⁻¹` for all `g`. -/
+theorem Equiv.exists_conj_ofGL {ρ₀ ρ₁ : Γ →* GL n A}
+    (e : Representation.Equiv (ofGL ρ₀) (ofGL ρ₁)) :
+    ∃ Q : GL n A, ∀ g : Γ, ρ₀ g = Q * ρ₁ g * Q⁻¹ :=
+  e.symm.exists_mulVec_eq.imp fun _ h ↦ h.1
 
 end Representation
 

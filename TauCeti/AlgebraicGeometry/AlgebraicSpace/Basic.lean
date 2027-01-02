@@ -9,6 +9,8 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import TauCeti.CategoryTheory.MorphismProperty.Representable.Basic
 
+import TauCeti.CategoryTheory.Sites.LocallyBijective
+
 /-!
 # Algebraic spaces
 
@@ -50,10 +52,14 @@ an algebraic space, with no separatedness hypothesis.
   whose base changes are étale and surjective gives an étale atlas.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.isLocallySurjective`: an étale atlas of a presheaf is
   fppf locally surjective.
+* `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.hom_ext`: morphisms to an fppf separated presheaf
+  agree if they agree on an étale atlas.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.yoneda_map_comp`: precomposing an étale atlas with
   an étale surjective morphism of schemes gives an étale atlas.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.exists_commSq`: over étale atlases of its source
   and target, a morphism of presheaves is covered by a morphism of schemes.
+* `TauCeti.AlgebraicGeometry.Spaces.exists_mono_etale_comp_eq_snd`: the projection from the
+  self-pullback of an étale chart of a monomorphism is a monomorphism followed by an étale morphism.
 * `TauCeti.AlgebraicGeometry.Spaces.IsAlgebraicSpace.yoneda_obj` and
   `TauCeti.AlgebraicGeometry.Spaces.IsAlgebraicSpace.of_isRepresentable`: every scheme, and every
   representable presheaf, is an algebraic space.
@@ -245,6 +251,13 @@ theorem isLocallySurjective (ha : EtaleAtlas a) :
     simp only [← Functor.map_comp_assoc, yonedaEquiv_comp, yonedaEquiv_yoneda_map] at hw
     exact hw.trans (yonedaEquiv_symm_app_apply _ _ _)
 
+/-- Two morphisms to an fppf separated presheaf, for instance to an algebraic space, agree if they
+agree on an étale atlas. -/
+theorem hom_ext (ha : EtaleAtlas a) {G : SchemePresheaf.{u}}
+    (hG : Presieve.IsSeparated Scheme.fppfTopology G) {f g : F ⟶ G} (h : a ≫ f = a ≫ g) : f = g :=
+  have := ha.isLocallySurjective
+  Presheaf.hom_ext_of_isLocallySurjective Scheme.fppfTopology a hG h
+
 end EtaleAtlas
 
 /-- For a morphism of schemes `f : U ⟶ X`, the induced morphism of functors of points
@@ -282,6 +295,26 @@ theorem EtaleAtlas.exists_commSq {F G : SchemePresheaf.{u}} {U₀ V : Scheme.{u}
   have := hb.surjective_snd (a ≫ f)
   ⟨_, hr.snd (a ≫ f), hr.fst' (a ≫ f), ha.yoneda_map_comp _, by
     simpa using (hr.isPullback' (a ≫ f)).w.symm⟩
+
+/-- Let `a ≫ f = h ≫ b` be a square with `f` a monomorphism, `a` an étale morphism from a
+scheme `U` and `h : U ⟶ V` a morphism of schemes. Then the projection `U ×_V U ⟶ U` factors as a
+monomorphism to some scheme followed by an étale morphism. -/
+theorem exists_mono_etale_comp_eq_snd {F G : SchemePresheaf.{u}} {f : F ⟶ G} [Mono f]
+    {U V : Scheme.{u}} {a : yoneda.obj U ⟶ F} {b : yoneda.obj V ⟶ G} {h : U ⟶ V}
+    (ha : MorphismProperty.presheaf @Etale a) (w : a ≫ f = yoneda.map h ≫ b) :
+    ∃ (R : Scheme.{u}) (k : pullback h h ⟶ R) (e : R ⟶ U),
+      Mono k ∧ Etale e ∧ k ≫ e = pullback.snd h h := by
+  have hr := ha.rep
+  have hpq : yoneda.map (pullback.fst h h) ≫ a = yoneda.map (pullback.snd h h) ≫ a := by
+    rw [← cancel_mono f, Category.assoc, Category.assoc, w, ← Functor.map_comp_assoc,
+      pullback.condition, Functor.map_comp_assoc]
+  -- The scheme is `U ×_F U`, and the comparison `k : U ×_V U ⟶ U ×_F U` is compatible with both
+  -- projections to `U`.
+  have hk₁ := hr.lift'_fst (pullback.fst h h) (pullback.snd h h) hpq
+  have hk₂ := hr.lift'_snd (pullback.fst h h) (pullback.snd h h) hpq
+  exact ⟨_, hr.lift' (pullback.fst h h) (pullback.snd h h) hpq, hr.snd a, ⟨fun x y hxy ↦
+    pullback.hom_ext (by rw [← hk₁, reassoc_of% hxy]) (by rw [← hk₂, reassoc_of% hxy])⟩,
+    ha.property_snd a, hk₂⟩
 
 /-- A presheaf on schemes is an *algebraic space* if it is a sheaf for the fppf topology, its
 diagonal is representable by schemes, and it admits an étale atlas (Stacks, Definition 65.6.1

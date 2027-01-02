@@ -187,6 +187,15 @@ theorem inner_pos {x y : H} (hx : ∀ α, 0 ≤ P.basis.repr x α) (hy : ∀ α,
   letI := Classical.decEq Ω
   P.basis.toDual_pos hx hy hxα hyα
 
+/-- The elements with `⟪x, x⟫ = 1` are the basis elements and their negatives. The negatives are
+written `(-1 : ℤ) • P.basis α` because `H` is only assumed to be a semiring. -/
+theorem inner_self_eq_one_iff {x : H} :
+    P.inner x x = 1 ↔ ∃ α, x = P.basis α ∨ x = (-1 : ℤ) • P.basis α := by
+  let := Classical.decEq Ω
+  let : AddCommGroup H := Module.addCommMonoidToAddCommGroup ℤ
+  simp only [inner, neg_one_smul]
+  exact P.basis.toDual_self_eq_one_iff x
+
 /-- An element with nonnegative coordinates and `⟪x, x⟫ = 1` is a basis element. -/
 theorem exists_eq_basis_of_inner_self_eq_one {x : H} (hx : ∀ α, 0 ≤ P.basis.repr x α)
     (h : P.inner x x = 1) : ∃ α, x = P.basis α :=
@@ -237,6 +246,19 @@ theorem inner_mul (x y z : H) :
       (TensorProduct.mk ℤ H H).compr₂ (P.tensorInner.flip (Coalgebra.comul (R := ℤ) z)) :=
     LinearMap.ext_basis P.basis P.basis fun α β => by simpa using congr($(key α β) z)
   exact congr($this x y)
+
+/-- A submodule of `H ⊗ H` that contains `basis α ⊗ basis β` whenever `basis γ` occurs in
+`basis α * basis β` contains `Δ (basis γ)`: by self-adjointness, these are the only tensors
+occurring in `Δ (basis γ)`. -/
+theorem comul_basis_mem {p : Submodule ℤ (H ⊗[ℤ] H)} {γ : Ω}
+    (h : ∀ α β, P.basis.repr (P.basis α * P.basis β) γ ≠ 0 → P.basis α ⊗ₜ P.basis β ∈ p) :
+    Coalgebra.comul (R := ℤ) (P.basis γ) ∈ p := by
+  rw [← (P.basis.tensorProduct P.basis).linearCombination_repr
+    (Coalgebra.comul (R := ℤ) (P.basis γ)), Finsupp.linearCombination_apply]
+  refine Submodule.sum_mem _ fun ⟨α, β⟩ hαβ => Submodule.smul_mem _ _ ?_
+  rw [Finsupp.mem_support_iff, P.comul_repr] at hαβ
+  rw [Module.Basis.tensorProduct_apply]
+  exact h α β hαβ
 
 /-! ### Commutativity -/
 

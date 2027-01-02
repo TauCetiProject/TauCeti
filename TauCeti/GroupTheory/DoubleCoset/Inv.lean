@@ -6,7 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Star.Basic
+public import Mathlib.GroupTheory.GroupAction.ConjAct
+public import Mathlib.GroupTheory.Index
 public import TauCeti.GroupTheory.DoubleCoset.Basic
+import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.Coset.Card
+import TauCeti.GroupTheory.GroupAction.ConjAct
 
 /-!
 # Inverting a double coset
@@ -28,9 +34,14 @@ indexed by right cosets is matched with one indexed by left cosets.
 
 * `DoubleCoset.doubleCoset_inv`: as sets, `(Γ₁ g Γ₂)⁻¹ = Γ₂ g⁻¹ Γ₁`.
 * `DoubleCoset.inv_mem_doubleCoset_inv_iff`: its membership form.
+* `DoubleCoset.inv_mem_doubleCoset_of_mul_subset`: if `D = K g K` has finite image
+  in `G ⧸ K` and satisfies `D² ⊆ K ∪ D`, inverses stay in `D`.
 * `DoubleCoset.indicator_doubleCoset_inv_map`: precomposing the indicator of `Γ₁ g Γ₂` with
   inversion and postcomposing with a zero- and one-preserving map yields the indicator of
   `Γ₂ g⁻¹ Γ₁`. The star specialization is `DoubleCoset.indicator_doubleCoset_star_inv`.
+* `Subgroup.relIndex_conjAct_inv_eq_of_inv_mem_doubleCoset`: `K g⁻¹ K` and `K g K` contain
+  equally many left cosets of `K` if an automorphism `τ` of `G` satisfies `τ g⁻¹ ∈ K g K` for all
+  `g`.
 -/
 
 public section
@@ -60,6 +71,33 @@ in simp normal form and `simpNF` rejects it. Apply it by name. -/
 lemma inv_mem_doubleCoset_inv_iff {Γ₁ Γ₂ : Subgroup G} {g x : G} :
     x⁻¹ ∈ doubleCoset g⁻¹ (Γ₂ : Set G) Γ₁ ↔ x ∈ doubleCoset g (Γ₁ : Set G) Γ₂ := by
   rw [← doubleCoset_inv, Set.mem_inv, inv_inv]
+
+/-- Suppose `D = K g K` has finite image in `G ⧸ K` and satisfies
+`D² ⊆ K ∪ D`. The inverse of each element of `D` belongs to `D`. -/
+theorem inv_mem_doubleCoset_of_mul_subset {K : Subgroup G} {g : G}
+    (hfin : (QuotientGroup.mk '' doubleCoset g K K : Set (G ⧸ K)).Finite)
+    (hmul : doubleCoset g K K * doubleCoset g K K ⊆ (K : Set G) ∪ doubleCoset g K K)
+    {a : G} (ha : a ∈ doubleCoset g K K) : a⁻¹ ∈ doubleCoset g K K := by
+  let S := insert ((1 : G) : G ⧸ K) (QuotientGroup.mk '' doubleCoset g K K)
+  have hS : S.Finite := hfin.insert ((1 : G) : G ⧸ K)
+  have hmap : Set.MapsTo (a • ·) S S := by
+    intro q hq
+    rcases Set.mem_insert_iff.mp hq with he | ⟨x, hx, rfl⟩
+    · simp only [he, MulAction.Quotient.smul_coe, smul_eq_mul, mul_one]
+      exact Set.mem_insert_of_mem _ ⟨a, ha, rfl⟩
+    simp only [MulAction.Quotient.smul_mk, smul_eq_mul]
+    rcases hmul (Set.mul_mem_mul ha hx) with hk | hd
+    · exact Set.mem_insert_iff.mpr (Or.inl (QuotientGroup.mk_eq_one_iff.mpr hk))
+    · exact Set.mem_insert_of_mem _ ⟨a * x, hd, rfl⟩
+  have hbij := (hS.injOn_iff_bijOn_of_mapsTo hmap).mp (MulAction.injective a).injOn
+  obtain ⟨q, hq, he⟩ := hbij.surjOn (Set.mem_insert ((1 : G) : G ⧸ K) _)
+  rw [smul_eq_iff_eq_inv_smul, MulAction.Quotient.smul_coe, smul_eq_mul, mul_one] at he
+  rw [he] at hq
+  rcases Set.mem_insert_iff.mp hq with hk | hd
+  · have hi : a⁻¹ ∈ K := QuotientGroup.mk_eq_one_iff.mp hk
+    simpa only [mul_inv_cancel_left] using mul_mem_doubleCoset_of_mem_right ha (K.mul_mem hi hi)
+  exact (mk_mem_image_iff_of_forall_mul_mem (W := K) (K := doubleCoset g K K)
+    (fun _ hx _ hy ↦ mul_mem_doubleCoset_of_mem_right hx hy)).mp hd
 
 /-- Inversion followed by a zero- and one-preserving coefficient map sends the indicator of
 `Γ₁ g Γ₂` to the indicator of `Γ₂ g⁻¹ Γ₁`. -/
@@ -104,3 +142,21 @@ theorem quotientInvEquiv_mk (Γ₁ Γ₂ : Subgroup G) (g : G) :
   (rfl)
 
 end DoubleCoset
+
+/-- If an automorphism `τ` of `G` satisfies `τ g⁻¹ ∈ K g K` for all `g`, as in Gelfand's trick, then
+`K g⁻¹ K` and `K g K` contain equally many left cosets of `K`:
+`[K : K ∩ g⁻¹ K g] = [K : K ∩ g K g⁻¹]`. -/
+theorem Subgroup.relIndex_conjAct_inv_eq_of_inv_mem_doubleCoset {G : Type*} [Group G]
+    {K : Subgroup G} (τ : G ≃* G) (hτ : ∀ g : G, ∃ a ∈ K, ∃ b ∈ K, τ g⁻¹ = a * g * b) (g : G) :
+    (ConjAct.toConjAct g⁻¹ • K).relIndex K = (ConjAct.toConjAct g • K).relIndex K := by
+  have hK : K.map (τ : G →* G) = K := K.map_eq_self_of_inv_mem_doubleCoset τ τ.surjective hτ
+  have hself {k : G} (hk : k ∈ K) : ConjAct.toConjAct k • K = K :=
+    conjAct_pointwise_smul_eq_self (le_normalizer hk)
+  obtain ⟨a, ha, b, hb, h⟩ := hτ g
+  have hmap : (ConjAct.toConjAct g⁻¹ • K).map (τ : G →* G) =
+      ConjAct.toConjAct (τ g⁻¹) • K.map (τ : G →* G) := by
+    rw [conjAct_smul_eq_map, map_map_conj, ← conjAct_smul_eq_map, MonoidHom.coe_ofClass]
+  rw [← relIndex_map_map_of_injective (f := (τ : G →* G)) _ _ τ.injective, hmap, hK, h,
+    map_mul, map_mul, mul_smul, mul_smul, hself hb]
+  nth_rw 2 [← hself ha]
+  exact relIndex_pointwise_smul _ _ _

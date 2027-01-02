@@ -41,6 +41,10 @@ bijective on stalks at every point of `D`.
 
 * `AlgebraicGeometry.Scheme.Modules.exists_roof_of_restrict_hom`: the roof of a morphism.
 * `AlgebraicGeometry.Scheme.Modules.exists_roof_of_restrict_iso`: the roof of an isomorphism.
+* `AlgebraicGeometry.Scheme.Modules.exists_roof_kernel_cokernel_of_restrict_iso`: the step of a
+  Noetherian induction on the support. On a Noetherian scheme, coherent modules supported in `T`
+  that are isomorphic near `ξ` are linked by a roof whose kernels and cokernels have any property
+  that holds for the coherent modules supported in `T` with zero stalk at `ξ`.
 * `AlgebraicGeometry.Scheme.Modules.exists_roof_free_of_basis`: a quasi-coherent sheaf with a frame
   of size `m` over an affine open `D` is linked to `𝒪_X^m` by a roof `M ⟵ G ⟶ 𝒪_X^m` with `G`
   finitely presented, both morphisms bijective on stalks over `D`.
@@ -127,6 +131,36 @@ theorem exists_roof_of_restrict_iso (e : F.restrict j ≅ G.restrict j) :
     b.stalkₗ_bijective_of_isIso_restrictFunctor_map j hx⟩, hsupp⟩
 
 end RestrictHom
+
+/-- **The step of a Noetherian induction on the support.** Let `T` be a subset and `ξ` a point of a
+Noetherian scheme `X`, and `P` a property that holds for the coherent modules supported in `T` whose
+stalk at `ξ` is zero. If two coherent modules `M` and `N` supported in `T` are isomorphic over an
+open subscheme that contains `ξ`, then they are linked by a roof `M ← H → N` with `H` coherent, such
+that `P` holds for the kernels and the cokernels of both legs. -/
+theorem exists_roof_kernel_cokernel_of_restrict_iso {X : Scheme.{u}} [IsNoetherian X]
+    (P : X.Modules → Prop) {T : Set X} {ξ : X}
+    (hsmall : ∀ (N : X.Modules) [N.IsFinitePresentation],
+      {x : X | Nontrivial (N.presheaf.stalk x)} ⊆ T → Subsingleton (N.presheaf.stalk ξ) → P N)
+    {M N : X.Modules} [M.IsFinitePresentation] [N.IsFinitePresentation]
+    (hM : {x : X | Nontrivial (M.presheaf.stalk x)} ⊆ T)
+    (hN : {x : X | Nontrivial (N.presheaf.stalk x)} ⊆ T)
+    {U : Scheme.{u}} (j : U ⟶ X) [IsOpenImmersion j] (hξ : ξ ∈ j.opensRange)
+    (e : M.restrict j ≅ N.restrict j) :
+    ∃ (H : X.Modules) (_ : H.IsFinitePresentation) (a : H ⟶ M) (b : H ⟶ N),
+      (P (kernel a) ∧ P (cokernel a)) ∧ P (kernel b) ∧ P (cokernel b) := by
+  obtain ⟨H, hfp, a, b, -, hab, hH⟩ := exists_roof_of_restrict_iso j e
+  obtain ⟨ha, hb⟩ := hab ξ hξ
+  have hHT : {x : X | Nontrivial (H.presheaf.stalk x)} ⊆ T := fun y hy ↦
+    (hH y hy).elim (fun h ↦ hM h) fun h ↦ hN h
+  exact ⟨H, hfp, a, b,
+    ⟨hsmall _ ((kernel.ι a).setOf_nontrivial_stalk_subset_of_mono.trans hHT)
+      (a.subsingleton_stalk_kernel_of_injective_stalkₗ ha.1),
+    hsmall _ ((cokernel.π a).setOf_nontrivial_stalk_subset_of_epi.trans hM)
+      (a.subsingleton_stalk_cokernel_of_surjective_stalkₗ ha.2)⟩,
+    hsmall _ ((kernel.ι b).setOf_nontrivial_stalk_subset_of_mono.trans hHT)
+      (b.subsingleton_stalk_kernel_of_injective_stalkₗ hb.1),
+    hsmall _ ((cokernel.π b).setOf_nontrivial_stalk_subset_of_epi.trans hN)
+      (b.subsingleton_stalk_cokernel_of_surjective_stalkₗ hb.2)⟩
 
 /-- **A roof between a quasi-coherent sheaf and a free sheaf.** On a quasi-compact quasi-separated
 scheme, let `M` be a quasi-coherent sheaf whose sections over an affine open `D` have a basis over

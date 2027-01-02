@@ -8,12 +8,15 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Erf.Complex
 public import TauCeti.Analysis.SpecialFunctions.Gaussian.RepeatedIntegral
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
+import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Basic.Complex.Basic
 import TauCeti.Basic.Complex.OfRealSub
+import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Erfc
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.StieltjesTypeIntegrals
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 
 /-!
@@ -42,7 +45,10 @@ where `Hh₀` is `TauCeti.repeatedGaussianIntegral` of order zero. We use
 * `TauCeti.integral_Ioi_cexp_neg_sq_div_four_add_mul_eq_faddeeva`:
   `∫₀^∞ e^{−s²/4 + izs} ds = √π w(z)` for every complex `z`.
 * `TauCeti.faddeeva_eq_integral`, `TauCeti.faddeeva_eq_integral_Ioi`: DLMF 7.7.2, both forms.
+* `TauCeti.Complex.im_conj_mul_faddeeva_I_mul_neg`: `Im (conj z · w(iz)) < 0` for
+  `Re z ≥ 0` and `Im z > 0`.
 * `TauCeti.Complex.erfc_eq_mul_integral`: DLMF 7.7.1.
+* `TauCeti.Complex.norm_erfc_le_one`: `|erfc z| ≤ 1` for `|ph z| ≤ π/4`.
 * `TauCeti.integral_cexp_neg_sq_mul_sq_div_sq_add_sq`: its scaled form
   `∫₀^∞ e^{−w²t²}/(t² + x²) dt = π/(2x) e^{w²x²} erfc(wx)` for real `x > 0`.
 
@@ -65,7 +71,7 @@ public section
 noncomputable section
 
 open Complex MeasureTheory Set Filter
-open scoped Real Topology
+open scoped ComplexConjugate Real Topology
 
 namespace TauCeti
 
@@ -195,6 +201,52 @@ theorem faddeeva_eq_integral_Ioi {z : ℂ} (hz : 0 < z.im) :
   field_simp
   linear_combination faddeeva z * I_sq
 
+/-- `Im (conj z · w(iz)) < 0` for `Re z ≥ 0` and `Im z > 0`: the argument of `w(iz)` is less than
+that of `z`. -/
+theorem Complex.im_conj_mul_faddeeva_I_mul_neg {z : ℂ} (hre : 0 ≤ z.re) (him : 0 < z.im) :
+    (conj z * faddeeva (I * z)).im < 0 := by
+  rcases hre.eq_or_lt with h | hre
+  · have hz : I * z = ((-z.im : ℝ) : ℂ) := by apply Complex.ext <;> simp [← h]
+    rw [hz, mul_im, conj_re, conj_im, ← h, zero_mul, zero_add, Real.faddeeva_ofReal_re]
+    exact mul_neg_of_neg_of_pos (neg_lt_zero.2 him) (Real.exp_pos _)
+  have hsq : 0 < (z ^ 2).im := by
+    rw [sq, mul_im]
+    positivity
+  have hne (t : ℝ) : z ^ 2 + (t : ℂ) ^ 2 ≠ 0 := by
+    simpa [add_comm] using ofReal_sq_add_sq_ne_zero hre.ne' t
+  set g : ℝ → ℂ := fun t ↦ cexp (-(t : ℂ) ^ 2) / (z ^ 2 + t ^ 2) with hg
+  have hrep : conj z * faddeeva (I * z) =
+      ((2 * normSq z / π : ℝ) : ℂ) * ∫ t in Ioi (0 : ℝ), g t := by
+    have hz' : 0 < (I * z).im := by simpa using hre
+    have h (t : ℝ) : cexp (-(t : ℂ) ^ 2) / ((I * z) ^ 2 - t ^ 2) = -g t := by
+      rw [hg, mul_pow, I_sq, ← div_neg]
+      ring_nf
+    simp only [faddeeva_eq_integral_Ioi hz', h, integral_neg]
+    push_cast
+    rw [normSq_eq_conj_mul_self]
+    linear_combination (-(2 * conj z * z / π) * ∫ t in Ioi (0 : ℝ), g t) * I_sq
+  have hint : IntegrableOn g (Ioi 0) := by
+    refine Integrable.integrableOn (((integrable_inv_ofReal_sq_add_sq hre.ne').bdd_mul (c := 1)
+      (f := fun t : ℝ ↦ cexp (-(t : ℂ) ^ 2)) (by fun_prop) (.of_forall fun t ↦ ?_)).congr
+      (.of_forall fun t ↦ ?_))
+    · simp [Complex.norm_exp, ← ofReal_pow, sq_nonneg]
+    · simp only [hg, div_eq_mul_inv, add_comm]
+  have him_g (t : ℝ) : 0 < -(g t).im := by
+    have h : -(g t).im = Real.exp (-t ^ 2) * ((z ^ 2).im / normSq (z ^ 2 + (t : ℂ) ^ 2)) := by
+      simp only [hg, ← ofReal_pow, ← ofReal_neg, ← ofReal_exp, div_eq_mul_inv, im_ofReal_mul,
+        inv_im, add_im, ofReal_im, add_zero, neg_mul, mul_neg, neg_neg]
+    rw [h]
+    exact mul_pos (Real.exp_pos _) (div_pos hsq (normSq_pos.2 (hne t)))
+  have hneg : 0 < -(∫ t in Ioi (0 : ℝ), g t).im := by
+    rw [← imCLM_apply (∫ t in Ioi (0 : ℝ), g t), ← imCLM.integral_comp_comm hint, ← integral_neg]
+    exact setIntegral_pos_of_ae_pos (by simp [Real.volume_Ioi]) (imCLM.integrable_comp hint).neg
+      (.of_forall him_g)
+  rw [hrep, im_ofReal_mul]
+  have : 0 < 2 * normSq z / π := by
+    have := normSq_pos.2 (Complex.ne_zero_of_re_pos hre)
+    positivity
+  nlinarith
+
 /-- The substitution `t = s²` turns the Laplace integral of DLMF 8.6.4 at `a = ½` into the integral
 of DLMF 7.7.1. -/
 private theorem integral_cpow_neg_half_mul_cexp_div_one_add (w : ℂ) :
@@ -250,8 +302,7 @@ theorem Complex.erfc_eq_mul_integral {z : ℂ} (hz : |z.im| ≤ z.re) :
       2 / π * cexp (-z ^ 2) * ∫ t in Ioi (0 : ℝ), cexp (-z ^ 2 * t ^ 2) / (t ^ 2 + 1) := by
   have hre : 0 ≤ z.re := (abs_nonneg _).trans hz
   have hre2 : 0 ≤ (z ^ 2).re := by
-    rw [sq, mul_re]
-    nlinarith [abs_le.1 hz]
+    simpa only [sq, mul_re, sub_nonneg] using sq_le_sq.2 (hz.trans (le_abs_self _))
   -- the points `z + ε`, `ε > 0`, lie in the open sector
   have hpos (ε : ℝ) (hε : 0 < ε) : 0 < (z + ε).re ∧ 0 < ((z + ε) ^ 2).re := by
     refine ⟨by rw [add_re, ofReal_re]; linarith, ?_⟩
@@ -285,6 +336,23 @@ theorem Complex.erfc_eq_mul_integral {z : ℂ} (hz : |z.im| ≤ z.re) :
   refine tendsto_nhds_unique (hc _ Complex.differentiable_erfc.continuous) (hR.congr' ?_)
   filter_upwards [self_mem_nhdsWithin] with ε hε
   exact (Complex.erfc_eq_mul_integral_of_re_pos (hpos ε hε).1 (hpos ε hε).2).symm
+
+/-- `|erfc z| ≤ 1` in the closed sector `|ph z| ≤ π/4`. -/
+theorem Complex.norm_erfc_le_one {z : ℂ} (hz : |z.im| ≤ z.re) : ‖Complex.erfc z‖ ≤ 1 := by
+  have hre : 0 ≤ (z * √2).re := by
+    rw [re_mul_ofReal]
+    exact mul_nonneg ((abs_nonneg _).trans hz) (Real.sqrt_nonneg 2)
+  have hexp : Real.exp (((z * √2).im ^ 2 - (z * √2).re ^ 2) / 2) ≤ 1 := by
+    rw [Real.exp_le_one_iff, im_mul_ofReal, re_mul_ofReal, mul_pow, mul_pow]
+    have hsq : z.im ^ 2 ≤ z.re ^ 2 := sq_le_sq.2 (hz.trans (le_abs_self _))
+    have h2 : z.im ^ 2 * √2 ^ 2 ≤ z.re ^ 2 * √2 ^ 2 := by gcongr
+    linarith
+  have hc : 0 < √(π / 2) := by positivity
+  have h := norm_repeatedGaussianIntegral_le 0 hre
+  rw [repeatedGaussianIntegral_zero_eq_erfc, repeatedGaussianIntegral_zero_zero, ofReal_re,
+    mul_div_cancel_right₀ z (Complex.ofReal_sqrt_ne_zero two_pos), norm_mul, norm_real,
+    Real.norm_of_nonneg hc.le, mul_comm] at h
+  exact (le_of_mul_le_mul_right h hc).trans hexp
 
 /-- **The scaled form of DLMF 7.7.1**: for real `x > 0` and `|ph w| ≤ π/4`, written as
 `|Im w| ≤ Re w`, `∫₀^∞ e^{−w²t²}/(t² + x²) dt = π/(2x) e^{w²x²} erfc(wx)`. -/

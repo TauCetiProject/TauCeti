@@ -53,10 +53,10 @@ character map `ℤ → 0` is not injective, and the regular fan with the two sep
 * `TauCeti.Toric.Fan.subsingleton_classGroup_of_isEmpty_ray` and
   `TauCeti.Toric.Fan.subsingleton_classGroup_ofCone`: a fan without rays, or the fan of a single
   regular cone, has trivial class group.
-* `TauCeti.Toric.Fan.finrank_classGroup_add_finrank_of_injective`,
-  `TauCeti.Toric.Fan.IsComplete.characterDivisor_injective` and
+* `TauCeti.Toric.Fan.finrank_classGroup_add_finrank_of_injective` and
   `TauCeti.Toric.Fan.IsComplete.finrank_classGroup_add_finrank`: when the character map is injective
-  (in particular for a complete fan), the class group has rank `#Σ(1) - rank N`.
+  (in particular for a complete fan, by `TauCeti.Toric.Fan.IsComplete.characterDivisor_injective`),
+  the class group has rank `#Σ(1) - rank N`.
 * `TauCeti.Toric.Fan.isTorsionFree_classGroup_of_isRegularCone` and
   `TauCeti.Toric.Fan.free_classGroup_of_isRegularCone`: a fan with a regular cone spanning the
   ambient space has torsion-free, hence free, class group.
@@ -123,12 +123,6 @@ theorem subsingleton_classGroup_ofCone (hi : IsIntegralLattice i) {σ : PointedC
     simpa using hm rho ((mem_ofCone_cones hi hσ.toIsToricCone).1 rho.toCone.property).le⟩
 
 /-! ### Complete fans -/
-
-/-- On a complete fan the divisor of a character determines the character. -/
-theorem IsComplete.characterDivisor_injective (hPhi : Phi.IsComplete) :
-    Function.Injective Phi.characterDivisor := by
-  refine (injective_iff_map_eq_zero _).2 fun u hu ↦ hPhi.eq_zero_of_forall_ray_nonneg fun rho ↦ ?_
-  simpa using (congrFun hu rho).ge
 
 /-- When the character divisor map is injective, the class group has rank the number of rays
 minus the rank of the lattice. -/

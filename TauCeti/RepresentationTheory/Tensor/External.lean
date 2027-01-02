@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import Mathlib.RepresentationTheory.Character
 public import TauCeti.RepresentationTheory.Character.Twist
 import Mathlib.RingTheory.Flat.Basic
+import TauCeti.LinearAlgebra.Trace.TensorProduct
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Subrepresentation
 
@@ -33,12 +34,13 @@ the comparisons of the external tensor product with the swap of the two factors,
 reassociation, with the trivial line, with duals and with direct sums, and two facts on
 which the classification of the irreducible representations of a product of groups rests:
 
-* the character of `ρ.externalTensor σ` at `(g, h)` is `χ_ρ(g) * χ_σ(h)`;
+* on free modules of any rank over a commutative ring, the character of `ρ.externalTensor σ`
+  at `(g, h)` is `χ_ρ(g) * χ_σ(h)`;
 * over an algebraically closed field, the external tensor product of a finite-dimensional
   irreducible representation and an irreducible representation is irreducible.
 
-Only the first factor needs to be finite-dimensional, and neither factor needs to be a
-representation of a finite group.
+Only the irreducibility result needs the first factor to be finite-dimensional. Neither result
+requires the groups to be finite.
 
 ## Main definitions
 
@@ -54,6 +56,8 @@ representation of a finite group.
 ## Main results
 
 * `Representation.externalTensor_apply_tmul`: `(g, h)` acts on `v ⊗ w` by `ρ g v ⊗ σ h w`.
+* `Representation.externalTensor_mul_left_eq_smul`: a factor of the first coordinate that acts on
+  `ρ` by a scalar acts on the external tensor product by the same scalar.
 * `Representation.externalTensor_comp_diag`: along the diagonal, the external tensor product
   restricts to the internal one.
 * `Representation.externalTensor_charTwist`: twisting the two factors by linear characters twists
@@ -102,6 +106,12 @@ theorem externalTensor_apply (p : G × H) :
 theorem externalTensor_apply_tmul (p : G × H) (v : V) (w : W) :
     ρ.externalTensor σ p (v ⊗ₜ w) = ρ p.1 v ⊗ₜ σ p.2 w := by
   simp
+
+/-- If `x` acts on `ρ` by the scalar `c`, multiplying the first coordinate by `x` multiplies the
+operator of the external tensor product by `c`. -/
+theorem externalTensor_mul_left_eq_smul {x : G} {c : k} (hc : ∀ v, ρ x v = c • v) (g : G)
+    (h : H) : ρ.externalTensor σ (x * g, h) = c • ρ.externalTensor σ (g, h) :=
+  TensorProduct.ext' fun v w ↦ by simp [hc, TensorProduct.smul_tmul']
 
 /-- **The internal tensor product is the diagonal restriction of the external one.** -/
 @[simp]
@@ -379,18 +389,21 @@ theorem externalTensorDual_tmul_apply_tmul (f : Module.Dual k V) (g : Module.Dua
 
 end Group
 
+/-- **The character of an external tensor product** of representations on free modules of any
+rank is the product of their characters: `χ_{ρ ⊠ σ}(g, h) = χ_ρ(g) * χ_σ(h)`. -/
+@[simp]
+theorem char_externalTensor {k G H V W : Type*} [CommRing k] [Monoid G] [Monoid H]
+    [AddCommGroup V] [Module k V] [Module.Free k V]
+    [AddCommGroup W] [Module k W] [Module.Free k W]
+    (ρ : Representation k G V) (σ : Representation k H W) (p : G × H) :
+    (ρ.externalTensor σ).character p = ρ.character p.1 * σ.character p.2 :=
+  LinearMap.trace_tensorProduct_map (ρ p.1) (σ p.2)
+
 section Field
 
 variable {k G H V W : Type*} [Field k] [Monoid G] [Monoid H]
   [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
   (ρ : Representation k G V) (σ : Representation k H W)
-
-/-- **The character of an external tensor product** is the product of the characters of the two
-factors: `χ_{ρ ⊠ σ}(g, h) = χ_ρ(g) * χ_σ(h)`. -/
-@[simp]
-theorem char_externalTensor [FiniteDimensional k V] [FiniteDimensional k W] (p : G × H) :
-    (ρ.externalTensor σ).character p = ρ.character p.1 * σ.character p.2 :=
-  LinearMap.trace_tensorProduct' (ρ p.1) (σ p.2)
 
 /-- **External tensor products of irreducibles are irreducible.** Over an algebraically closed
 field, if `ρ` is a finite-dimensional irreducible representation of `G` and `σ` an irreducible

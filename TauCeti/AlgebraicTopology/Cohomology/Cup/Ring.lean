@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.GradedRing
+public import TauCeti.Algebra.DirectSum.Algebra
 public import TauCeti.Algebra.DirectSum.Pow
 public import TauCeti.AlgebraicTopology.Cohomology.DegreeZero
 public import TauCeti.AlgebraicTopology.Cohomology.GradedCommutativity
@@ -79,6 +80,10 @@ It satisfies `a⁰ = 1`, `a¹ = a`, `aᵈ⁺¹ = aᵈ ⌣ a` and `(c • a)ᵈ =
   cohomology ring is the cup product, and its unit is the unit class.
 * `TopCat.of_singularCup`: the cup product `a ⌣ b` in any degree `n = p + q` is
   `of p a * of q b`.
+* `TopCat.of_mul_of_eq_neg_one_pow_smul_singularCohomology`: homogeneous classes commute up to the
+  sign `(-1)^(p q)`.
+* `TopCat.mul_of_singularCohomology_apply`, `TopCat.of_mul_singularCohomology_apply`: the
+  components of the product of any class with a homogeneous class, on the right and on the left.
 * `TopCat.singularCohomology_mul_comm_of_two_eq_zero`: the cohomology ring is commutative when
   `2 = 0` in `k`, as for coefficients in `𝔽₂`.
 * `TopCat.singularCohomologyCommRingOfTwoEqZero`: the cohomology ring as a commutative ring
@@ -100,6 +105,7 @@ It satisfies `a⁰ = 1`, `a¹ = a`, `aᵈ⁺¹ = aᵈ ⌣ a` and `(c • a)ᵈ =
 * `TopCat.singularCohomologyPow_zero`, `TopCat.singularCohomologyPow_one`,
   `TopCat.singularCohomologyPow_succ`, `TopCat.singularCohomologyPow_succ'`: `a⁰ = 1`, `a¹ = a`
   and `aᵈ⁺¹ = aᵈ ⌣ a = a ⌣ aᵈ`.
+* `TopCat.singularCup_singularCohomologyPow`: `a ⌣ aᵈ = aᵈ⁺¹`, in any degree `p = m + n`.
 * `TopCat.singularCohomologyPow_eq_of_one_pow_apply`: for a class of degree two, `aⁱ` is the
   `i`-th power of `a` in the even cohomology ring.
 * `TopCat.of_singularCohomologyPow_evenSingularCohomology`: the same equality in the even
@@ -163,19 +169,10 @@ singular cohomology groups with coefficients in a commutative ring `k` a graded 
 the class `1 ∈ H⁰(X; k)` of the constant cocycle. -/
 instance singularCohomologyGRing :
     GRing fun n : ℕ ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n :=
-  TauCeti.ModuleCat.gRingOfHomogeneous _
-    (ModuleCat.ofHom (LinearMap.toSpanSingleton k _ X.singularCohomologyZeroOne))
-    (fun p q ↦ ModuleCat.ofHom
-      (TensorProduct.lift (X.singularCup k (λ_ _).inv (λ_ _).hom p q (p + q) rfl)))
-    (fun _ ↦ TauCeti.ModuleCat.one_mul_of_bilinear _
-      (X.singularCup k (λ_ _).inv (λ_ _).hom)
-      fun b ↦ by simp [singularCohomologyOne_apply])
-    (fun _ ↦ TauCeti.ModuleCat.mul_one_of_bilinear _
-      (X.singularCup k (λ_ _).inv (λ_ _).hom)
-      fun a ↦ by simp [singularCohomologyOne_apply])
-    (fun _ _ _ ↦ TauCeti.ModuleCat.mul_assoc_of_bilinear
-      (X.singularCup k (λ_ _).inv (λ_ _).hom)
-      (X.singularCup_assoc_unit k _ _ _ _))
+  TauCeti.DirectSum.gRingOfBilinear
+    (A := fun n : ℕ ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n)
+    (X.singularCup k (λ_ _).inv (λ_ _).hom) X.singularCohomologyZeroOne
+    (fun _ ↦ by simp) (fun _ ↦ by simp) (X.singularCup_assoc_unit k _ _ _ _)
 
 /-- In the cohomology ring the product of homogeneous classes is their cup product. -/
 @[simp]
@@ -186,9 +183,7 @@ theorem singularCohomologyGRing_gMul {p q : ℕ}
         (A := fun n ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n)
         a b =
       X.singularCup k (λ_ _).inv (λ_ _).hom p q (p + q) rfl a b :=
-  (TauCeti.ModuleCat.gRingOfHomogeneous_gMul _ X.singularCohomologyOne
-    (fun p q ↦ X.singularCupHom p q (p + q) rfl) _ _ _ a b).trans
-    (ModuleCat.MonoidalCategory.ofHom_lift_hom_tmul _ a b)
+  (rfl)
 
 /-- In the cohomology ring the unit is the unit class `1 ∈ H⁰(X; k)`. -/
 @[simp]
@@ -196,20 +191,16 @@ theorem singularCohomologyGRing_gOne :
     GradedMonoid.GOne.one
         (A := fun n ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n) =
       X.singularCohomologyZeroOne :=
-  (TauCeti.ModuleCat.gRingOfHomogeneous_gOne _ X.singularCohomologyOne
-    (fun p q ↦ X.singularCupHom p q (p + q) rfl) _ _ _).trans
-    ((X.singularCohomologyOne_apply 1).trans (one_smul k _))
+  (rfl)
 
 /-- **The singular cohomology ring is a `k`-algebra**: the structure map `k → H⁰(X; k)` sends `r`
 to `r • 1`, so that the scalar multiplication of `H*(X; k)` is the product with `r • 1`. -/
 instance singularCohomologyGAlgebra :
     GAlgebra k fun n : ℕ ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n :=
-  TauCeti.ModuleCat.gAlgebraOfHomogeneous
-    (fun n ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n)
-    (ModuleCat.ofHom (LinearMap.toSpanSingleton k _ X.singularCohomologyZeroOne))
-    (fun p q ↦ ModuleCat.ofHom
-      (TensorProduct.lift (X.singularCup k (λ_ _).inv (λ_ _).hom p q (p + q) rfl)))
-    _ _ _
+  TauCeti.DirectSum.gAlgebraOfBilinear
+    (A := fun n : ℕ ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n)
+    (X.singularCup k (λ_ _).inv (λ_ _).hom) X.singularCohomologyZeroOne
+    (fun _ ↦ by simp) (fun _ ↦ by simp) (X.singularCup_assoc_unit k _ _ _ _)
 
 /-- The structure map `k → H⁰(X; k)` of the cohomology ring sends `r` to `r • 1`. -/
 @[simp]
@@ -217,8 +208,7 @@ theorem singularCohomologyGAlgebra_toFun (r : k) :
     GAlgebra.toFun (R := k)
         (A := fun n ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n) r =
       r • X.singularCohomologyZeroOne :=
-  (TauCeti.ModuleCat.gAlgebraOfHomogeneous_toFun _ X.singularCohomologyOne
-    (fun p q ↦ X.singularCupHom p q (p + q) rfl) _ _ _ r).trans (X.singularCohomologyOne_apply r)
+  (rfl)
 
 /-- **The structure map of the cohomology ring** sends `r ∈ k` to `r • 1`, for the unit class
 `1 ∈ H⁰(X; k)`. -/
@@ -259,6 +249,69 @@ theorem of_singularCup {p q n : ℕ} (h : p + q = n)
   subst h
   exact (of_mul_of_singularCohomology X a b).symm
 
+/-- **Homogeneous classes commute up to sign** in the cohomology ring: `b a = (-1)^(p q) a b` for
+`a` of degree `p` and `b` of degree `q`. -/
+theorem of_mul_of_eq_neg_one_pow_smul_singularCohomology {p q : ℕ}
+    (a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) p)
+    (b : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) q) :
+    DirectSum.of
+        (fun n ↦ (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n : Type w))
+        q b * DirectSum.of _ p a =
+      ((-1 : ℤ) ^ (p * q)) • (DirectSum.of _ p a * DirectSum.of _ q b) := by
+  rw [← X.of_singularCup (add_comm q p) b a, ← X.of_singularCup (rfl : p + q = p + q) a b,
+    X.singularCup_gradedComm_tensorUnit k (by simp [unitors_inv_equal]) rfl a b, map_zsmul]
+
+/-- **Multiplication by a homogeneous class on the right, in degrees**: the component of degree
+`n + m` of the product of a class `x` of the cohomology ring with a class `c` of degree `m` is the
+cup product with `c` of the component of degree `n` of `x`. -/
+theorem mul_of_singularCohomology_apply {m : ℕ}
+    (x : ⨁ n, (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n : Type w))
+    (c : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) m) (n : ℕ) :
+    (x * DirectSum.of (fun n ↦
+        (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n : Type w)) m c :
+      ⨁ n, (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n : Type w))
+        (n + m) =
+      X.singularCup k (λ_ _).inv (λ_ _).hom n m (n + m) rfl (x n) c := by
+  induction x using DirectSum.induction_on with
+  | zero => rw [zero_mul, DirectSum.zero_apply, DirectSum.zero_apply, map_zero,
+      LinearMap.zero_apply]
+  | add x y hx hy => rw [add_mul, DirectSum.add_apply, hx, hy, DirectSum.add_apply, map_add,
+      LinearMap.add_apply]
+  | of p a =>
+    rw [of_mul_of_singularCohomology]
+    by_cases h : p = n
+    · subst h
+      rw [DirectSum.of_eq_same, DirectSum.of_eq_same]
+    · rw [DirectSum.of_eq_of_ne _ _ _ (by omega), DirectSum.of_eq_of_ne _ _ _ (Ne.symm h),
+        map_zero, LinearMap.zero_apply]
+
+/-- **Multiplication by a homogeneous class on the left, in degrees**: the component of degree
+`n + m` of the product of a class `c` of degree `m` with a class `x` of the cohomology ring is
+`(-1)^(n m)` times the cup product with `c` on the right of the component of degree `n` of `x`. -/
+theorem of_mul_singularCohomology_apply {m : ℕ}
+    (c : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) m)
+    (x : ⨁ n, (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n : Type w))
+    (n : ℕ) :
+    (DirectSum.of (fun n ↦
+        (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n : Type w)) m c * x :
+      ⨁ n, (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n : Type w))
+        (n + m) =
+      ((-1 : ℤ) ^ (n * m)) •
+        X.singularCup k (λ_ _).inv (λ_ _).hom n m (n + m) rfl (x n) c := by
+  induction x using DirectSum.induction_on with
+  | zero => rw [mul_zero, DirectSum.zero_apply, DirectSum.zero_apply, map_zero,
+      LinearMap.zero_apply, smul_zero]
+  | add x y hx hy => rw [mul_add, DirectSum.add_apply, hx, hy, DirectSum.add_apply, map_add,
+      LinearMap.add_apply, smul_add]
+  | of p a =>
+    rw [of_mul_of_eq_neg_one_pow_smul_singularCohomology, DirectSum.smul_apply,
+      mul_of_singularCohomology_apply]
+    by_cases h : p = n
+    · subst h
+      rfl
+    · rw [DirectSum.of_eq_of_ne _ _ _ (Ne.symm h), map_zero, LinearMap.zero_apply, smul_zero,
+        smul_zero]
+
 /-- **The cohomology ring is commutative when `2 = 0` in `k`**, as for coefficients in `𝔽₂`: the
 sign `(-1)^(p q)` of the graded commutativity `b ⌣ a = (-1)^(p q) a ⌣ b`
 (`TopCat.singularCup_gradedComm_tensorUnit`) is then `1`. -/
@@ -273,9 +326,7 @@ theorem singularCohomology_mul_comm_of_two_eq_zero (h2 : (2 : k) = 0)
     | zero => rw [zero_mul, mul_zero]
     | add y y' hy hy' => rw [add_mul, mul_add, hy, hy']
     | of q b =>
-      rw [← X.of_singularCup rfl a b, ← X.of_singularCup (add_comm q p) b a,
-        X.singularCup_gradedComm_tensorUnit k (μ := (λ_ _).hom) (by simp [unitors_inv_equal])
-          (rfl : p + q = p + q) a b, map_zsmul]
+      rw [X.of_mul_of_eq_neg_one_pow_smul_singularCohomology a b]
       -- In characteristic `2` every sign `±1` acts trivially.
       rcases neg_one_pow_eq_or ℤ (p * q) with h | h
       · rw [h, one_smul]
@@ -695,6 +746,16 @@ theorem singularCohomologyPow_succ' {m : ℕ}
     (𝟙_ (ModuleCat.{w} k)) n : Type w)) (m + n)
   rw [of_singularCohomologyPow, ← of_mul_of_singularCohomology, of_singularCohomologyPow,
     pow_succ']
+
+/-- The cup product `a ⌣ aᵈ` is the cup power `aᵈ⁺¹`, in any degree `p = m + n`, where `m` is the
+degree of `a` and `n` that of `aᵈ`. -/
+theorem singularCup_singularCohomologyPow {m : ℕ}
+    (a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) m) (d : ℕ) {n p : ℕ}
+    (h : d * m = n) (hp : m + n = p) :
+    X.singularCup k (λ_ _).inv (λ_ _).hom m n p hp a (singularCohomologyPow a d h) =
+      singularCohomologyPow a (d + 1) (by rw [← hp, ← h, Nat.add_one_mul, Nat.add_comm]) := by
+  subst hp
+  exact (singularCohomologyPow_succ' a d h).symm
 
 /-- **The cup powers of a class of degree two in the even cohomology ring.** For `a ∈ H²(X; k)`,
 the cup power `aⁱ ∈ H²ⁱ(X; k)` is the component of index `i` of the `i`-th power of `a` in the even

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.ArtinMap
 public import TauCeti.NumberTheory.NumberField.TotallyPositive
+public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
 import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteOpenSubgroup
 import TauCeti.NumberTheory.NumberField.Global.Ideles.IdentityComponent.Basic
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
@@ -43,7 +44,11 @@ absolute global Artin map on `C_K` (`range_finiteIdeleArtinMap`), hence has dens
 `G_K^ab` (`denseRange_finiteIdeleArtinMap`). Moreover, since `Ô^× · K_+^×` has finite index in
 `𝔸_{K,f}^×` and `Art_K` kills `K_+^×`, `Art_K` already maps a compact subset of `𝔸_{K,f}^×` onto
 `G_K^ab` (`exists_isCompact_surjOn_finiteIdeleArtinMap`) and is in particular surjective
-(`surjective_finiteIdeleArtinMap`). Its restriction to a finite normal extension `L/K` is onto
+(`surjective_finiteIdeleArtinMap`), and so is the absolute global Artin map on `C_K`
+(`surjective_absoluteGlobalArtinMap`). Hence, for an algebraic closure `Ω` of `K`, every value
+`χ(g)` of a continuous character `χ` of `Gal(Ω/K)` is the value at `Art_K(b)`, for some finite
+idele `b`, of the character of `G_K^ab` induced by `χ` (`exists_eq_lift_finiteIdeleArtinMap`).
+The restriction of `Art_K` to a finite normal extension `L/K` is onto
 `Gal(L/K)^ab` (`surjective_decompositionRestrict_comp_finiteIdeleArtinMap`) and continuous for any
 topology on `Gal(L/K)^ab` (`continuous_decompositionRestrict_comp_finiteIdeleArtinMap`).
 
@@ -258,6 +263,33 @@ map `finiteIdeleArtinMap K : 𝔸_{K,f}^× → G_K^ab` is surjective. -/
 theorem surjective_finiteIdeleArtinMap : Function.Surjective (finiteIdeleArtinMap K) := by
   obtain ⟨_, _, hS_surj⟩ := exists_isCompact_surjOn_finiteIdeleArtinMap K
   exact hS_surj.surjective
+
+variable (K) in
+/-- **Characters of `Gal(Ω/K)` are read on the finite ideles.** Let `ψ : Ω ≃ₐ[K] Kᵃˡᵍ` and let
+`χ` be a continuous character of `Gal(Ω/K)`. Every value `χ(g)` is the value at `Art_K(b)`, for
+some finite idele `b`, of the character of `G_K^ab` induced by `χ` through `ψ`. -/
+theorem exists_eq_lift_finiteIdeleArtinMap {Ω : Type*} [Field Ω] [Algebra K Ω] {G : Type*}
+    [CommGroup G] [TopologicalSpace G] [T1Space G] (χ : (Ω ≃ₐ[K] Ω) →ₜ* G)
+    (ψ : Ω ≃ₐ[K] AlgebraicClosure K) (g : Ω ≃ₐ[K] Ω) :
+    ∃ b : (FiniteAdeleRing (𝓞 K) K)ˣ, χ g = TopologicalAbelianization.lift
+      (χ.comp ψ.symm.autCongrContinuousMulEquiv.toContinuousMonoidHom :
+        Field.absoluteGaloisGroup K →ₜ* G) (finiteIdeleArtinMap K b) := by
+  let g' : Field.absoluteGaloisGroup K := ψ.symm.autCongrContinuousMulEquiv.symm g
+  obtain ⟨b, hb⟩ :=
+    surjective_finiteIdeleArtinMap K (g' : Field.absoluteGaloisGroupAbelianization K)
+  refine ⟨b, ?_⟩
+  rw [hb, TopologicalAbelianization.lift_mk,
+    ← ψ.symm.autCongrContinuousMulEquiv.apply_symm_apply g]
+  -- closes up to unfolding the `let` `g'`
+  exact (ContinuousMonoidHom.comp_toFun χ
+    ψ.symm.autCongrContinuousMulEquiv.toContinuousMonoidHom g').symm
+
+variable (K) in
+/-- **Surjectivity of the absolute global Artin map.** For any number field `K`, the global Artin
+map `absoluteGlobalArtinMap K : C_K → G_K^ab` is surjective. -/
+theorem surjective_absoluteGlobalArtinMap : Function.Surjective (absoluteGlobalArtinMap K) := by
+  rw [← MonoidHom.range_eq_top, ← range_finiteIdeleArtinMap, MonoidHom.range_eq_top]
+  exact surjective_finiteIdeleArtinMap K
 
 variable (K) in
 /-- **The Artin symbol of `L/K` on finite ideles is surjective.** For a finite normal extension

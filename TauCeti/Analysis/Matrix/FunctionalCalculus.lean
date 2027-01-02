@@ -14,7 +14,6 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 public import TauCeti.Analysis.InnerProductSpace.PointSpectrum
 import Mathlib.Data.Matrix.ColumnRowPartitioned
 import Mathlib.LinearAlgebra.Lagrange
-import Mathlib.Topology.MetricSpace.ThickenedIndicator
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Continuity
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unital
 import TauCeti.Analysis.Matrix.Frobenius
@@ -24,6 +23,7 @@ import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 import TauCeti.Topology.Instances.Matrix
+import TauCeti.Topology.MetricSpace.ThickenedIndicator
 
 /-!
 # Spectral projectors, traces, continuity and measurability of the Hermitian functional calculus
@@ -154,6 +154,13 @@ scalar function by the identity. -/
 theorem IsHermitian.cfc_mul (hA : A.IsHermitian) (f : ℝ → ℝ) :
     cfc f A * A = cfc (fun x ↦ f x * x) A :=
   (TauCeti.cfc_mul_id f A (A.finite_real_spectrum.continuousOn _) hA.isSelfAdjoint).symm
+
+/-- The shift of a Hermitian matrix by a real number, as a function of the matrix. -/
+theorem IsHermitian.sub_smul_one_eq_cfc (hA : A.IsHermitian) (ρ : ℝ) :
+    A - (ρ : 𝕜) • 1 = cfc (fun x ↦ x - ρ) A := by
+  rw [cfc_sub (fun x ↦ x) (fun _ ↦ ρ) A, cfc_id' ℝ A hA.isSelfAdjoint,
+    cfc_const ρ A hA.isSelfAdjoint, Algebra.algebraMap_eq_smul_one,
+    RCLike.real_smul_eq_coe_smul (K := 𝕜)]
 
 /-- Congruence by `A^(1/2)` multiplies the scalar function by the identity:
 `A^(1/2) u(A) A^(1/2) = cfc (fun x ↦ x * u x) A` for `A` with spectrum in `[0, ∞)`. -/
@@ -657,14 +664,8 @@ theorem measurable_matrix_cfc_indicator {Ω : Set ℝ} (hΩ : IsClosed Ω) :
     Measurable (cfc (Ω.indicator 1) : Matrix n n 𝕜 → Matrix n n 𝕜) := by
   -- The thickened indicators of `Ω` are continuous and tend pointwise to its indicator.
   have hδ : ∀ k : ℕ, (0 : ℝ) < 1 / (k + 1) := fun _ ↦ Nat.one_div_pos_of_nat
-  refine measurable_matrix_cfc_of_tendsto (F := fun k t ↦ thickenedIndicator (hδ k) Ω t)
-    (fun k ↦ NNReal.continuous_coe.comp (thickenedIndicator (hδ k) Ω).continuous) fun t ↦ ?_
-  have h := (NNReal.continuous_coe.tendsto _).comp <| tendsto_pi_nhds.1
-    (thickenedIndicator_tendsto_indicator_closure hδ tendsto_one_div_add_atTop_nhds_zero_nat Ω) t
-  rw [hΩ.closure_eq] at h
-  have h1 : Ω.indicator 1 t = ((Ω.indicator (fun _ ↦ (1 : NNReal)) t : NNReal) : ℝ) := by
-    by_cases ht : t ∈ Ω <;> simp [ht]
-  rw [h1]
-  exact h
+  exact measurable_matrix_cfc_of_tendsto (F := fun k t ↦ thickenedIndicator (hδ k) Ω t)
+    (fun k ↦ NNReal.continuous_coe.comp (thickenedIndicator (hδ k) Ω).continuous)
+    (tendsto_coe_thickenedIndicator hδ tendsto_one_div_add_atTop_nhds_zero_nat hΩ)
 
 end TauCeti

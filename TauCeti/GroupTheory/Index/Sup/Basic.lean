@@ -9,8 +9,10 @@ public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.GroupTheory.Index
 import Mathlib.Algebra.Group.Subgroup.Order
 import Mathlib.GroupTheory.FiniteAbelian.Basic
+import TauCeti.Algebra.Group.Subgroup.Prod
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.GroupTheory.Index.Basic
+import TauCeti.GroupTheory.Index.Map
 import TauCeti.GroupTheory.QuotientGroup.Map
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Index
 
@@ -43,6 +45,9 @@ therefore finite.
   `AddSubgroup.finiteIndex_sup_right`.
 * `Subgroup.relIndex_mul_index_sup` and `AddSubgroup.relIndex_mul_index_sup` give the tower
   formula after adjoining a normal subgroup.
+* `Subgroup.finiteIndex_sup_prod`: a subgroup `N` of `A × B` and a product `U × V` together have
+  finite index if `U` has, and the projection of `N` to `B` together with `V` has; with
+  additive form `AddSubgroup.finiteIndex_sup_prod`.
 * `Subgroup.relIndex_dvd_of_le_sup_zpowers`: if `T` is normal and `g ^ n ∈ T`, the relative index
   of `T` in any subgroup of `T ⊔ ⟨g⟩` divides `n`, with additive form
   `AddSubgroup.relIndex_dvd_of_le_sup_zmultiples`. In particular, adjoining `g` to `T` divides the
@@ -83,6 +88,32 @@ theorem relIndex_mul_index_sup (N : Subgroup G) [N.Normal] {A B : Subgroup G} (h
         rw [← relIndex_comap, QuotientGroup.comap_map_mk']
       _ = _ := by rw [relIndex_map_map, QuotientGroup.ker_mk', sup_comm A, sup_comm B]
   rw [heq, relIndex_mul_index (sup_le_sup_left h N)]
+
+/-- If `A` has finite relative index in `B`, adjoining a normal subgroup that makes `B`
+finite-index also makes `A` finite-index. -/
+@[to_additive
+  /-- If `A` has finite relative index in `B`, adjoining a normal additive subgroup that makes
+  `B` finite-index also makes `A` finite-index. -/]
+theorem finiteIndex_sup_of_relIndex_ne_zero (N : Subgroup G) [N.Normal] {A B : Subgroup G}
+    [(N ⊔ B).FiniteIndex] (hAB : A.relIndex B ≠ 0) : (N ⊔ A).FiniteIndex := by
+  rw [finiteIndex_iff, ← relIndex_top_right]
+  refine relIndex_ne_zero_trans (K := N ⊔ B) ?_ (by rw [relIndex_top_right]; exact index_ne_zero)
+  rw [relIndex_sup_left_of_le le_sup_left]
+  exact mt (relIndex_eq_zero_of_le_left le_sup_right) hAB
+
+/-- Let `N` be a subgroup of `A × B`, let `U` have finite index in `A`, and suppose that the
+projection of `N` to `B` and `V` together have finite index in `B`. Then `N` and `U × V` together
+have finite index in `A × B`. -/
+@[to_additive /-- Let `N` be a subgroup of `A × B`, let `U` have finite index in `A`, and suppose
+that the projection of `N` to `B` and `V` together have finite index in `B`. Then `N` and `U × V`
+together have finite index in `A × B`. -/]
+theorem finiteIndex_sup_prod {A B : Type*} [Group A] [Group B] (N : Subgroup (A × B))
+    (U : Subgroup A) [U.FiniteIndex] (V : Subgroup B)
+    [(N.map (MonoidHom.snd A B) ⊔ V).FiniteIndex] : (N ⊔ U.prod V).FiniteIndex := by
+  have : ((N ⊔ U.prod V).comap (.inl A B)).FiniteIndex :=
+    finiteIndex_of_le fun u hu ↦ mem_sup_right ⟨hu, V.one_mem⟩
+  rw [finiteIndex_iff, index_eq_index_comap_inl_mul_index_map_snd, map_sup, prod_map_snd]
+  exact mul_ne_zero index_ne_zero index_ne_zero
 
 /-- If `T` is normal and `g ^ n ∈ T`, then the relative index of `T` in any subgroup `L` of
 `T ⊔ ⟨g⟩` divides `n`. For `L = T ⊔ ⟨g⟩` this says that adjoining `g` to `T` divides the index of

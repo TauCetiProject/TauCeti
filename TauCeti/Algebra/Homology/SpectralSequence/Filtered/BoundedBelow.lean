@@ -56,8 +56,9 @@ the graded cohomology above some stage, which makes the pages stabilize.
 The graded piece is the limit object `E^n(⊥ ≤ q ≤ q + 1 ≤ ⊤)` of the spectral object
 (`CategoryTheory.Abelian.SpectralObject.EInftyIsoCokernel`), and the object on page `r` is
 `E^n(⊥ ≤ q ≤ q + 1 ≤ q + r - 1)`. Through `fromE`, these embed in `H^n(F_⊤ / F_q)` and
-`H^n(F_{q+r-1} / F_q)`. Since `K / F_q` is the directed union of the subcomplexes
-`F_j / F_q`, a class of `H^n(F_j / F_q)` vanishing in `H^n(K / F_q)` vanishes in some
+`H^n(F_{q+r-1} / F_q)`. Exhaustiveness in degree `n - 1` says that every element of `K / F_q` in
+degree `n - 1` comes from some `F_j / F_q`. If a class of `H^n(F_j / F_q)` vanishes in
+`H^n(K / F_q)`, this applies to a primitive of a representative, so the class vanishes in some
 `H^n(F_{j'} / F_q)` (`HomologicalComplex.exists_homologyMap_eq_zero_of_injective`). This is proved
 for any functor `G : EInt ⥤ CochainComplex (ModuleCat R) ℤ` with monomorphic transition maps
 (`CochainComplex.exists_spectralObject_H_map_twoδ₂Toδ₁'_eq_zero`,
@@ -68,22 +69,25 @@ filtrations.
 ## Main definitions
 
 * `CochainComplex.filtrationSpectralSequencePageXToGraded`: the epimorphism from the object at
-  `(p, q)` on page `r` onto the graded piece `F_{q+1} H^{p+q} / F_q H^{p+q}`.
-* `CochainComplex.filtrationStrongConvergenceOfBoundedBelow`: the strong convergence of the
-  spectral sequence of a filtration bounded below and exhaustive, Weibel's Theorem 5.5.1(2).
+  `(p, q)` on page `r` onto the graded piece `F_{q+1} H^{p+q} / F_q H^{p+q}`, when `r ≥ 2` and
+  `q - r + 2 ≤ s` for a stage `F_s` that vanishes in degree `p + q + 1`.
+* `CochainComplex.filtrationStrongConvergenceOfBoundedBelow`: the strong convergence, in the degrees
+  of a set `I`, of the spectral sequence of a filtration which for every `n` in `I` is bounded below
+  in degrees `n` and `n + 1` and exhaustive in degrees `n - 1` and `n`, Weibel's Theorem 5.5.1(2).
 
 ## Main results
 
 * `CochainComplex.mem_range_filtrationFunctor_map_f_iff`: an element of the piece `G_b` of the
   functor of a filtration comes from `G_a` exactly when its image in `K` lies in `F_a`.
 * `CochainComplex.exists_spectralSequencePageXToPageX_eq_zero`: for a functor `G` exhaustive in
-  degree `n - 1`, an element of a page vanishing in `E∞` vanishes on some later page.
+  degree `n - 1` and with `H^{n+1}(⊥ ≤ q - r' + 2) = 0` for all `r' ≥ r`, an element of the object
+  at `(p, q)` on page `r`, `n = p + q`, vanishing in `E∞` vanishes on some later page.
 * `CochainComplex.spectralSequencePageXToPageX_filtrationSpectralSequencePageXToGraded`: the maps
   onto the graded piece are compatible with the maps to the later pages.
 * `CochainComplex.filtrationSpectralSequencePageXToGraded_eq_zero_iff`: an analogue of **the
-  Classical Convergence Theorem** for filtrations bounded below and exhaustive: the kernel of the
-  map onto the graded piece consists of the elements vanishing on some later page under
-  `spectralSequencePageXToPageX`.
+  Classical Convergence Theorem** for filtrations bounded below in degree `p + q + 1` and exhaustive
+  in degree `p + q - 1`: the kernel of the map onto the graded piece consists of the elements
+  vanishing on some later page under `spectralSequencePageXToPageX`.
 * `CochainComplex.filtrationSpectralSequencePageXToGraded_naturality`: the maps onto the graded
   pieces are natural.
 * `CochainComplex.epi_colimitDesc_terminalTopCocone`: the spectral object of a functor `G`

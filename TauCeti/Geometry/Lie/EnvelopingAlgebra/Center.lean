@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 public import TauCeti.Geometry.Lie.Adjoint.Derivation
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Complexification
 public import TauCeti.Geometry.Lie.Exponential.Basic
+import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.UniversalEnveloping.Basic
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 import TauCeti.Geometry.Lie.Exponential.Generation
@@ -39,6 +40,11 @@ Connectedness is needed for the forward implication. The group `ℝ ⋊ {±1}` h
 algebra `ℝ`, so that every element of `U(ℝ) = ℝ[X]` is central, but the adjoint action of `-1` maps
 `X` to `-X`.
 
+## Main definitions
+
+* `TauCeti.Lie.centerAd I G`: the adjoint action of `G` on `Z(U(ℂ ⊗ 𝔤₀))`, which may be nontrivial
+  if `G` is not connected.
+
 ## Main results
 
 * `TauCeti.Lie.hasDerivAt_map_mulInvariantExp_smul`: the derivative of the adjoint action on
@@ -51,6 +57,9 @@ algebra `ℝ`, so that every element of `U(ℝ) = ℝ[X]` is central, but the ad
   `TauCeti.Lie.mem_center_iff_forall_map_Ad_eq`: the case `𝔤 = 𝔤₀`, for both models of the Lie
   algebra of `G`.
 * `TauCeti.Lie.mem_center_iff_forall_map_complexAd_eq`: the case `𝔤 = ℂ ⊗ 𝔤₀`.
+* `TauCeti.Lie.connectedComponentOfOne_le_ker_centerAd`, `TauCeti.Lie.finiteIndex_ker_centerAd`: the
+  action `TauCeti.Lie.centerAd` of `G` on `Z(U(ℂ ⊗ 𝔤₀))` is trivial on the identity component, so
+  that it factors through a finite group if `G` has finitely many components.
 -/
 
 public section
@@ -127,6 +136,53 @@ private theorem IsDerivCurve.hasDerivAt {c c' : ℝ → A} (h : IsDerivCurve �
     exact hc.add hd
 
 end Curve
+
+/-! ### The adjoint action on the centre -/
+
+section CenterAd
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+
+/-- The automorphism of `U(ℂ ⊗ 𝔤₀)` induced by `Ad g`, in terms of the complexified adjoint
+representation. -/
+theorem mapEquiv_tangentAd_baseChange_apply (g : G)
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
+    mapEquiv ℂ ((tangentAd (I := I) g).baseChange ℂ) u = map ℂ ((complexAd I G).toLieHom g) u := by
+  rw [← AlgEquiv.toAlgHom_apply, mapEquiv_toAlgHom]
+  congr 2
+  exact LieHom.ext fun X ↦ by
+    rw [LieEquiv.coe_toLieHom, Representation.toLieHom_apply, complexAd_apply]
+
+variable (I G) in
+/-- **The adjoint action of `G` on the centre of `U(ℂ ⊗ 𝔤₀)`** by algebra automorphisms. The
+identity component acts trivially (`TauCeti.Lie.connectedComponentOfOne_le_ker_centerAd`). -/
+def centerAd : G →* (Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
+    ≃ₐ[ℂ] Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))) where
+  toFun g := Subalgebra.centerCongr (mapEquiv ℂ ((tangentAd (I := I) g).baseChange ℂ))
+  map_one' := by
+    rw [map_one, LieEquiv.one_eq_refl, LieEquiv.baseChange_refl, mapEquiv_refl,
+      Subalgebra.centerCongr_refl, AlgEquiv.aut_one]
+  map_mul' g h := by
+    rw [map_mul, LieEquiv.mul_eq_trans, LieEquiv.baseChange_trans, ← mapEquiv_trans,
+      ← Subalgebra.centerCongr_trans_centerCongr, AlgEquiv.aut_mul]
+
+/-- The adjoint action on the centre is the restriction of the automorphism of `U(ℂ ⊗ 𝔤₀)` induced
+by `Ad g`. -/
+theorem centerAd_apply (g : G) :
+    centerAd I G g = Subalgebra.centerCongr (mapEquiv ℂ ((tangentAd (I := I) g).baseChange ℂ)) :=
+  (rfl)
+
+@[simp]
+theorem coe_centerAd_apply (g : G)
+    (z : Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))) :
+    (centerAd I G g z : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) =
+      map ℂ ((complexAd I G).toLieHom g) z := by
+  rw [centerAd_apply, ← mapEquiv_tangentAd_baseChange_apply]
+  exact Subalgebra.centerCongr_apply_coe _ z
+
+end CenterAd
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -341,5 +397,29 @@ theorem mem_center_iff_forall_map_complexAd_eq [PreconnectedSpace G]
   mem_center_iff_forall_map_eq (φ := LieAlgebra.includeRight ℝ (GroupLieAlgebra I G) ℂ)
     (A := (complexAd I G).toLieHom) (LieAlgebra.span_range_includeRight ℝ _ ℂ)
     toLieHom_complexAd_includeRight
+
+/-! ### Components and the adjoint action on the centre -/
+
+variable (I G) in
+/-- **The identity component acts trivially on the centre of `U(ℂ ⊗ 𝔤₀)`.** -/
+theorem connectedComponentOfOne_le_ker_centerAd [IsTopologicalGroup G] :
+    Subgroup.connectedComponentOfOne G ≤ (centerAd I G).ker := fun _ hg ↦
+  MonoidHom.mem_ker.2 <| AlgEquiv.ext fun z ↦ Subtype.ext <| by
+    rw [coe_centerAd_apply, AlgEquiv.one_apply]
+    exact map_complexAd_eq_self_of_mem_connectedComponent_of_mem_center hg z.property
+
+/-- A connected Lie group acts trivially on the centre of `U(ℂ ⊗ 𝔤₀)`. -/
+theorem centerAd_eq_one [PreconnectedSpace G] : centerAd I G = 1 := by
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  rw [← MonoidHom.ker_eq_top_iff, eq_top_iff, ← Subgroup.connectedComponentOfOne_eq_top]
+  exact connectedComponentOfOne_le_ker_centerAd I G
+
+variable (I G) in
+/-- If `G` has finitely many components, it acts on the centre of `U(ℂ ⊗ 𝔤₀)` through a finite
+quotient. -/
+theorem finiteIndex_ker_centerAd [IsTopologicalGroup G]
+    [Finite (G ⧸ Subgroup.connectedComponentOfOne G)] : (centerAd I G).ker.FiniteIndex :=
+  have : (Subgroup.connectedComponentOfOne G).FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+  Subgroup.finiteIndex_of_le (connectedComponentOfOne_le_ker_centerAd I G)
 
 end TauCeti.Lie

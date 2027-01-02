@@ -49,7 +49,8 @@ Summing over the injective `(n + 1)`-tuples, one can sum over the injective `n`-
 entry outside their range. Summing a product `∏ₚ h (e p)` over the injective `k`-tuples `e`
 counts each `k`-element subset `k!` times. For nonnegative weights, this sum is at most the sum
 `(∑ᵢ h i) ^ k` over all `k`-tuples, and it falls short of it by at most
-`(k.choose 2) (∑ᵢ h i ^ 2) (∑ᵢ h i) ^ (k - 2)`, the weight of the tuples with a collision.
+`(k.choose 2) (∑ᵢ h i ^ 2) (∑ᵢ h i) ^ (k - 2)`, the weight of the tuples with a collision, each
+counted once for every pair of positions with equal entries.
 Realizing counts `a j` by the labels `Σ j, Fin (a j)` turns weighted sums of products of falling
 factorials of the counts over the assignments of `k` indices to cells into sums over injective
 tuples of labels; with unit weights this is
@@ -80,9 +81,10 @@ embeddings sending some increasing `m`-tuple into a prescribed set `T` of `m`-tu
   of cells is the product of falling factorials of the cell sizes at the occurrence counts.
 * `Fintype.prod_embedding_snoc`, `Fintype.sum_embedding_snoc`: a product or sum over the
   injective `(n + 1)`-tuples is one over the injective `n`-tuples and a new last entry.
-* `TauCeti.sum_embedding_prod_eq_factorial_mul_sum_powersetCard`: a sum over injective tuples is
-  `k!` times the sum over `k`-element subsets;
-  `Finset.sum_embedding_prod_eq_factorial_mul_sum_powersetCard` is the same for the injective
+* `TauCeti.sum_embedding_map_univ_eq_factorial_nsmul_sum_powersetCard`: a sum over injective tuples
+  of a function of the image is `k!` times the sum over `k`-element subsets;
+  `TauCeti.sum_embedding_prod_eq_factorial_mul_sum_powersetCard` is the case of products, and
+  `Finset.sum_embedding_prod_eq_factorial_mul_sum_powersetCard` is that case for the injective
   tuples of elements of a finset.
 * `Fintype.sum_embedding_le_sum_of_nonneg`: a sum of nonnegative terms over the injective maps is at
   most the sum over all maps.
@@ -98,9 +100,9 @@ embeddings sending some increasing `m`-tuple into a prescribed set `T` of `m`-tu
   `TauCeti.sum_prod_descFactorial_eq_descFactorial_sum`: weighted sums of products of falling
   factorials over assignments, and Vandermonde's identity for falling factorials.
 * `TauCeti.sum_range_inv_factorial_mul_sum_embedding_prod`,
-  `TauCeti.sum_range_inv_factorial_mul_sum_prod_mul_prod_descFactorial`: the exponential
-  generating function of the sums over injective tuples, and the expansion of
-  `∏ⱼ (1 + w j) ^ a j` in falling factorials of the counts `a j`.
+  `TauCeti.sum_range_inv_factorial_mul_sum_prod_mul_prod_descFactorial`: in a semifield of
+  characteristic zero, the exponential generating function of the sums over injective tuples, and
+  the expansion of `∏ⱼ (1 + w j) ^ a j` in falling factorials of the counts `a j`.
 * `Nat.card_embedding_mem_eq_prod_of_injective`: for distinct disjoint cells, the count is the
   product of the cell sizes.
 * `Nat.card_embedding_mem_le_prod`: the count never exceeds the product of the cell sizes.
@@ -223,7 +225,8 @@ namespace Equiv
 
 variable {ι V : Type*} {c : ι → Finset V} {s : Finset (Finset V)}
 
-/-- The value of a family of cellwise embeddings at an index only depends on its cell. -/
+/-- For a fixed index `i`, the value at `i` of the embedding attached to the cell of `i` does not
+depend on how this cell is written: `c i` can be replaced by any `A ∈ s` with `c i = A`. -/
 private theorem embeddingMemEquivPi_aux (hs : ∀ i, c i ∈ s)
     (g : (A : s) → ({i // c i = A.val} ↪ A.val)) (A : s) (i : ι) (hi : c i = A.val) :
     (g ⟨c i, hs i⟩ ⟨i, rfl⟩ : V) = g A ⟨i, hi⟩ := by
@@ -410,28 +413,31 @@ theorem card_filter_embedding_forall_mem_eq_prod_descFactorial {ι S κ : Type*}
       comp_apply]
 
 
-/-- **Sums over injective tuples by their images.** Summing `∏ₚ h (e p)` over the injective
-`k`-tuples `e` of `ι` counts each `k`-element subset of `ι` exactly `k!` times. -/
+/-- **Sums over injective tuples by their images.** Summing a function `F` of the image over the
+injective `k`-tuples of `ι` counts each `k`-element subset of `ι` exactly `k!` times. -/
+theorem sum_embedding_map_univ_eq_factorial_nsmul_sum_powersetCard {ι M : Type*} [Fintype ι]
+    [AddCommMonoid M] (F : Finset ι → M) (k : ℕ) :
+    ∑ e : Fin k ↪ ι, F (univ.map e) =
+      k.factorial • ∑ T ∈ powersetCard k (univ : Finset ι), F T := by
+  classical
+  have hmaps : ∀ e ∈ (univ : Finset (Fin k ↪ ι)), univ.map e ∈ powersetCard k (univ : Finset ι) :=
+    fun e _ ↦ mem_powersetCard.2 ⟨subset_univ _, by simp⟩
+  rw [← sum_fiberwise_of_maps_to hmaps, ← sum_nsmul]
+  refine sum_congr rfl fun T hT ↦ ?_
+  have hc : #{e : Fin k ↪ ι | univ.map e = T} = k.factorial := by
+    rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card,
+      natCard_embedding_map_univ_eq_factorial (by simpa using (mem_powersetCard.1 hT).2),
+      Fintype.card_fin]
+  rw [sum_congr rfl fun e he ↦ congrArg F (mem_filter.1 he).2, sum_const, hc]
+
+/-- Summing `∏ₚ h (e p)` over the injective `k`-tuples `e` of `ι` counts each `k`-element subset of
+`ι` exactly `k!` times. -/
 theorem sum_embedding_prod_eq_factorial_mul_sum_powersetCard {ι R : Type*} [Fintype ι]
     [CommSemiring R] (h : ι → R) (k : ℕ) :
     ∑ e : Fin k ↪ ι, ∏ p, h (e p) =
       k.factorial * ∑ T ∈ powersetCard k (univ : Finset ι), ∏ t ∈ T, h t := by
-  classical
-  have hmaps : ∀ e ∈ (univ : Finset (Fin k ↪ ι)), univ.map e ∈ powersetCard k (univ : Finset ι) :=
-    fun e _ ↦ mem_powersetCard.2 ⟨subset_univ _, by simp⟩
-  rw [← sum_fiberwise_of_maps_to hmaps, mul_sum]
-  refine sum_congr rfl fun T hT ↦ ?_
-  have hfib (e : Fin k ↪ ι) (he : e ∈ ({e | univ.map e = T} : Finset (Fin k ↪ ι))) :
-      ∏ p, h (e p) = ∏ t ∈ T, h t := by
-    rw [← (mem_filter.1 he).2, prod_map]
-  rw [sum_congr rfl hfib, sum_const, nsmul_eq_mul]
-  congr 1
-  have := natCard_embedding_map_univ_eq_factorial (α := Fin k) (t := T)
-    (by simpa using (mem_powersetCard.1 hT).2)
-  rw [Fintype.card_fin, Nat.card_eq_fintype_card, Fintype.card_subtype] at this
-  have hc : #{e : Fin k ↪ ι | univ.map e = T} = k.factorial := by
-    convert this using 2
-  rw [hc]
+  simpa only [prod_map, nsmul_eq_mul] using
+    sum_embedding_map_univ_eq_factorial_nsmul_sum_powersetCard (fun T ↦ ∏ t ∈ T, h t) k
 
 /-- **Weighted sums of factorial count moments.** Realize counts `a j` by the labels
 `Σ j, Fin (a j)`, the label `⟨j, r⟩` lying in the cell `j`. Summing the products of the falling
@@ -473,9 +479,9 @@ theorem sum_prod_descFactorial_eq_descFactorial_sum {κ : Type*} [Fintype κ] [D
   rw [this, Fintype.card_embedding_eq, Fintype.card_sigma, Fintype.card_fin]
   simp
 
-/-- **The exponential generating function of sums over injective tuples.** Dividing the sum of
-`∏ₚ h (e p)` over the injective `k`-tuples `e` of `ι` by `k!` and summing over `k ≤ card ι`
-gives `∏ᵢ (1 + h i)`. -/
+/-- **The exponential generating function of sums over injective tuples.** In a semifield of
+characteristic zero, dividing the sum of `∏ₚ h (e p)` over the injective `k`-tuples `e` of `ι` by
+`k!` and summing over `k ≤ card ι` gives `∏ᵢ (1 + h i)`. -/
 theorem sum_range_inv_factorial_mul_sum_embedding_prod {ι R : Type*} [Fintype ι] [Semifield R]
     [CharZero R] (h : ι → R) :
     ∑ k ∈ range (Fintype.card ι + 1), (k.factorial : R)⁻¹ * ∑ e : Fin k ↪ ι, ∏ p, h (e p) =
@@ -487,7 +493,8 @@ theorem sum_range_inv_factorial_mul_sum_embedding_prod {ι R : Type*} [Fintype �
     inv_mul_cancel₀ (Nat.cast_ne_zero.2 k.factorial_ne_zero), one_mul]
 
 /-- **Expansion of a product of powers in falling factorials.** For counts `a j` and weights
-`w j`, `∏ⱼ (1 + w j) ^ a j = ∑ₖ (1 / k!) ∑_{c : Fin k → κ} (∏ₚ w (c p)) ∏ⱼ (a j)^{(nⱼ)}`, where
+`w j` in a semifield of characteristic zero,
+`∏ⱼ (1 + w j) ^ a j = ∑ₖ (1 / k!) ∑_{c : Fin k → κ} (∏ₚ w (c p)) ∏ⱼ (a j)^{(nⱼ)}`, where
 `nⱼ` is the number of indices `p` with `c p = j` and `k` runs up to `∑ⱼ a j`. -/
 theorem sum_range_inv_factorial_mul_sum_prod_mul_prod_descFactorial {κ R : Type*} [Fintype κ]
     [DecidableEq κ] [Semifield R] [CharZero R] (a : κ → ℕ) (w : κ → R) :
@@ -586,8 +593,8 @@ theorem sum_embedding_prod_eq_factorial_mul_sum_powersetCard (s : Finset ι) (f 
 
 variable [PartialOrder R] [IsOrderedRing R] {f : ι → R}
 
-/-- For weights nonnegative on `s`, the elementary symmetric sum
-`∑_{T ⊆ s, #T = r} ∏_{i ∈ T} f i` is at most `(∑_{i ∈ s} f i) ^ r / r!`. -/
+/-- For weights nonnegative on `s`, `r!` times the elementary symmetric sum
+`∑_{T ⊆ s, #T = r} ∏_{i ∈ T} f i` is at most `(∑_{i ∈ s} f i) ^ r`. -/
 theorem factorial_mul_sum_powersetCard_prod_le_sum_pow (s : Finset ι) (hf : ∀ i ∈ s, 0 ≤ f i)
     (r : ℕ) : r.factorial * ∑ T ∈ s.powersetCard r, ∏ i ∈ T, f i ≤ (∑ i ∈ s, f i) ^ r := by
   rw [← sum_embedding_prod_eq_factorial_mul_sum_powersetCard, ← sum_coe_sort s f]

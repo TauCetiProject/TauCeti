@@ -46,7 +46,8 @@ the falling factorials `(K i).descFactorial (k i)` sum to the falling factorial
 * `Finset.sum_filter_piAntidiag_prod_choose_fiberwise`: the same count with the totals over the
   fibres of a map prescribed.
 * `Finset.sum_filter_antidiagonal_choose`: Vandermonde's identity summed over pairs in
-  `antidiagonal m ×ˢ antidiagonal n` with fixed coordinatewise sum `(a, b)`.
+  `antidiagonal m ×ˢ antidiagonal n` with fixed coordinatewise sum `(a, b)`, where
+  `a + b = m + n`.
 * `Nat.choose_mul_choose_le_add_choose`,
   `Nat.choose_mul_choose_add_choose_mul_choose_le_add_choose`: one term, and two distinct terms,
   of Vandermonde's identity bound `C(m + n, i + j)` from below.
@@ -57,8 +58,9 @@ the falling factorials `(K i).descFactorial (k i)` sum to the falling factorial
 * `Nat.sum_range_neg_one_pow_mul_choose_mul_choose_mul_choose`: the transformation
   `∑_j (-1)ʲ C(p, j) C(n, x - j) C(m, x + k - j)
     = (-1)ˣ ∑_j (-1)ʲ C(n, j) C(p + n - j, x - j) C(m + j, k + j)`
-  of an alternating sum of three binomial coefficients. On the left is Racah's sum for a
-  Clebsch–Gordan coefficient of `SU(2)`, on the right the Hahn polynomial that it is.
+  of an alternating sum of three binomial coefficients. Up to factorial factors, the left side is
+  Racah's sum for a Clebsch–Gordan coefficient of `SU(2)` and the sum on the right is a Hahn
+  polynomial at `x`; the two differ by the sign `(-1)ˣ`.
 * `Nat.sum_piAntidiag_fin_two_multinomial_sq`: for two parts,
   `multinomial(m₀, m₁) = C(m₀ + m₁, m₀)`, so Vandermonde's identity `∑ₖ C(n, k)² = C(2n, n)`
   says that the squares of the multinomial coefficients over the `m : Fin 2 → ℕ` with
@@ -296,9 +298,10 @@ theorem sum_range_neg_one_pow_mul_choose_mul_add_choose_add {R : Type*} [Ring R]
   = (-1)ˣ ∑_{j ≤ x} (-1)ʲ C(n, j) C(p + n - j, x - j) C(m + j, k + j)`, in any ring.
 
 With `p = j₁ + j₂ - j`, `n = j - j₂ + j₁` and `m = j + j₂ - j₁`, the left side is Racah's sum
-[Edmonds, (3.6.11)] for the Clebsch–Gordan coefficient `(j₁ m₁ j₂ m₂ | j m)` with `x = j₁ - m₁`
-and `k = j₂ - j₁ + m`, and the right side is the Hahn polynomial `Q_n(x; k, m - n - k, p + n)`
-written with binomial coefficients [VK, §8.5.1], both up to factorial factors. -/
+[Edmonds, (3.6.11)] for the Clebsch–Gordan coefficient `(j₁ m₁ j₂ m₂ | j M)` with `x = j₁ - m₁`
+and `k = j₂ - j₁ + M`, and the sum on the right side, without the sign `(-1)ˣ` in front of it, is
+the Hahn polynomial `Q_n(x; k, m - n - k, p + n)` written with binomial coefficients [VK, §8.5.1],
+both up to factorial factors. -/
 theorem sum_range_neg_one_pow_mul_choose_mul_choose_mul_choose {R : Type*} [Ring R]
     (p n m k x : ℕ) :
     ∑ j ∈ Finset.range (x + 1),

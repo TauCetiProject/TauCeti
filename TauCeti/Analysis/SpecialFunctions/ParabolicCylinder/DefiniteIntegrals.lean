@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Functions
 
 import Mathlib.MeasureTheory.Integral.Gamma
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.Complex.Sqrt
@@ -414,8 +415,7 @@ private theorem integral_cpow_mul_inv_one_add_sq_add_one {α : ℝ} (hα₀ : 0 
     simpa [sub_eq_add_neg] using conj_cpow (1 + I) (-(α : ℂ)) (slitPlane_arg_ne_pi hz)
   have hre : ((1 + I) ^ (-(α : ℂ))).re = 2 ^ (-α / 2) * Real.cos (π * α / 4) := by
     have hn : ‖1 + I‖ = 2 ^ (1 / 2 : ℝ) := by
-      rw [← Real.sqrt_eq_rpow, norm_def, normSq_apply]
-      norm_num
+      rw [norm_one_add_I, Real.sqrt_eq_rpow]
     rw [← ofReal_neg, cpow_ofReal_re, arg_one_add_I, hn, ← Real.rpow_mul zero_le_two,
       ← Real.cos_neg]
     ring_nf

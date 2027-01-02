@@ -17,7 +17,9 @@ public import Mathlib.CategoryTheory.HomCongr
 For complete Hausdorff Huber pairs, pullback on global sections of a pre-adic morphism
 `Spa(B,B⁺) → Spa(A,A⁺)` gives a continuous ring homomorphism `A → B`. Its pullback on
 valuations is the original map on points, and it preserves the plus rings. Thus it is a
-morphism of Huber pairs. Recovery respects identity and composition.
+morphism of Huber pairs. Recovery respects identity and composition, so an isomorphism of
+spectra induces a ring isomorphism of the coefficient rings, continuous in both directions
+(`TauCeti.ValuationSpectrum.presentationLimitRingEquivOfIso`).
 
 This is the global-sections direction of the correspondence between affinoid morphisms and
 Huber-pair morphisms. It supplies the ring map to which a quotient factorisation can be applied.
@@ -468,6 +470,72 @@ theorem presentationLimitHomRingHom_comp
       (presentationLimitPreAdicSpaceTopIso P' Bplus hBplus hP')
       (presentationLimitPreAdicSpaceTopIso P'' Cplus hCplus hP'') _ _)
   exact congrArg (fun k ↦ ((forget₂ _root_.TopCommRingCat CommRingCat).map k).hom) htop
+
+/-- An isomorphism `Spa(B, B⁺) ≅ Spa(A, A⁺)` of pre-adic spectra of complete Hausdorff pairs
+induces, by pullback on global sections, a ring isomorphism `A ≃+* B`, continuous in both
+directions (`continuous_presentationLimitRingEquivOfIso` and
+`continuous_presentationLimitRingEquivOfIso_symm`). No sheaf condition is required. -/
+noncomputable def presentationLimitRingEquivOfIso
+    (e : presentationLimitPreAdicSpace P' Bplus hBplus hP' ≅
+      presentationLimitPreAdicSpace P Aplus hAplus hP) : A ≃+* B :=
+  RingEquiv.ofRingHom (presentationLimitHomRingHom P Aplus hAplus hP P' Bplus hBplus hP' e.hom)
+    (presentationLimitHomRingHom P' Bplus hBplus hP' P Aplus hAplus hP e.inv)
+    (by rw [← presentationLimitHomRingHom_comp, e.hom_inv_id, presentationLimitHomRingHom_id])
+    (by rw [← presentationLimitHomRingHom_comp, e.inv_hom_id, presentationLimitHomRingHom_id])
+
+/-- The underlying ring homomorphism of `presentationLimitRingEquivOfIso` is the global-sections
+pullback along `e.hom`. -/
+@[simp]
+theorem coe_presentationLimitRingEquivOfIso
+    (e : presentationLimitPreAdicSpace P' Bplus hBplus hP' ≅
+      presentationLimitPreAdicSpace P Aplus hAplus hP) :
+    (presentationLimitRingEquivOfIso P Aplus hAplus hP P' Bplus hBplus hP' e : A →+* B) =
+      presentationLimitHomRingHom P Aplus hAplus hP P' Bplus hBplus hP' e.hom :=
+  (rfl)
+
+/-- The inverse of `presentationLimitRingEquivOfIso` is the global-sections pullback along
+`e.inv`. -/
+@[simp]
+theorem coe_presentationLimitRingEquivOfIso_symm
+    (e : presentationLimitPreAdicSpace P' Bplus hBplus hP' ≅
+      presentationLimitPreAdicSpace P Aplus hAplus hP) :
+    ((presentationLimitRingEquivOfIso P Aplus hAplus hP P' Bplus hBplus hP' e).symm : B →+* A) =
+      presentationLimitHomRingHom P' Bplus hBplus hP' P Aplus hAplus hP e.inv :=
+  (rfl)
+
+/-- `presentationLimitRingEquivOfIso` acts on elements by the global-sections pullback along
+`e.hom`. -/
+@[simp]
+theorem presentationLimitRingEquivOfIso_apply
+    (e : presentationLimitPreAdicSpace P' Bplus hBplus hP' ≅
+      presentationLimitPreAdicSpace P Aplus hAplus hP) (a : A) :
+    presentationLimitRingEquivOfIso P Aplus hAplus hP P' Bplus hBplus hP' e a =
+      presentationLimitHomRingHom P Aplus hAplus hP P' Bplus hBplus hP' e.hom a :=
+  (rfl)
+
+/-- The inverse of `presentationLimitRingEquivOfIso` acts on elements by the global-sections
+pullback along `e.inv`. -/
+@[simp]
+theorem presentationLimitRingEquivOfIso_symm_apply
+    (e : presentationLimitPreAdicSpace P' Bplus hBplus hP' ≅
+      presentationLimitPreAdicSpace P Aplus hAplus hP) (b : B) :
+    (presentationLimitRingEquivOfIso P Aplus hAplus hP P' Bplus hBplus hP' e).symm b =
+      presentationLimitHomRingHom P' Bplus hBplus hP' P Aplus hAplus hP e.inv b :=
+  (rfl)
+
+/-- The ring isomorphism induced by an isomorphism of spectra is continuous. -/
+theorem continuous_presentationLimitRingEquivOfIso
+    (e : presentationLimitPreAdicSpace P' Bplus hBplus hP' ≅
+      presentationLimitPreAdicSpace P Aplus hAplus hP) :
+    Continuous (presentationLimitRingEquivOfIso P Aplus hAplus hP P' Bplus hBplus hP' e) :=
+  continuous_presentationLimitHomRingHom P Aplus hAplus hP P' Bplus hBplus hP' e.hom
+
+/-- The inverse of the ring isomorphism induced by an isomorphism of spectra is continuous. -/
+theorem continuous_presentationLimitRingEquivOfIso_symm
+    (e : presentationLimitPreAdicSpace P' Bplus hBplus hP' ≅
+      presentationLimitPreAdicSpace P Aplus hAplus hP) :
+    Continuous (presentationLimitRingEquivOfIso P Aplus hAplus hP P' Bplus hBplus hP' e).symm :=
+  continuous_presentationLimitHomRingHom P' Bplus hBplus hP' P Aplus hAplus hP e.inv
 
 variable [IsHuberRing B]
 

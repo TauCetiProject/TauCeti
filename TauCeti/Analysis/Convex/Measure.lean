@@ -7,9 +7,13 @@ module
 
 public import Mathlib.Analysis.Convex.Measure
 public import Mathlib.MeasureTheory.Measure.WithDensity
+public import Mathlib.MeasureTheory.Integral.IntegrableOn
+public import TauCeti.Analysis.Normed.Affine.Simplex
 
 import Mathlib.Analysis.Normed.Affine.AddTorsorBases
+import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Normed.Module.Convex
@@ -38,6 +42,9 @@ everywhere on `closure s` exactly when `g` is nonzero almost everywhere for `μ.
 (`Convex.ae_mem_closure_imp_indicator_interior_ne_zero_iff`). A convex set has positive Haar
 measure exactly when its interior is nonempty, equivalently when its affine span is the whole space
 (`Convex.addHaar_pos_iff_interior_nonempty`, `Convex.addHaar_pos_iff_affineSpan_eq_top`).
+
+In dimension `d`, the convex hull of at most `d` points lies in a proper affine subspace, so it is a
+null set (`Finset.addHaar_convexHull_eq_zero_of_card_le`).
 
 For the same reason, convex sets with disjoint interiors are almost everywhere disjoint
 (`Convex.aedisjoint_of_disjoint_interior`), and so are unions of countably many of them
@@ -75,6 +82,11 @@ This permits geometric arguments on compact convex sets to apply to essentially 
 The boundedness argument uses `Convex.ofReal_dist_mul_pow_mul_addHaar_ball_le`, the
 ball-and-point volume estimate. The representative is the closure of the convex set;
 Mathlib's `Convex.addHaar_frontier` ensures that taking this closure changes only a null set.
+
+Two consequences reduce statements about the measure of convex sets to compact convex sets: in a
+Minkowski sum of convex sets a summand may be replaced by its closure
+(`Convex.addHaar_closure_add`), and an unbounded convex set has measure `0` or `∞`, hence
+real-valued measure `0` (`Convex.addHaar_real_eq_zero_of_not_isBounded`).
 -/
 
 public section
@@ -124,6 +136,12 @@ theorem Convex.ae_withDensity_restrict_mem_interior (hs : Convex ℝ s) (μ : Me
     ∀ᵐ x ∂(μ.restrict s).withDensity g, x ∈ interior s := by
   rw [hs.restrict_eq_restrict_interior μ]
   exact (withDensity_absolutelyContinuous _ g).ae_le (ae_restrict_mem isOpen_interior.measurableSet)
+
+/-- In a real space of dimension `d`, the convex hull of at most `d` points is a null set. -/
+theorem Finset.addHaar_convexHull_eq_zero_of_card_le {s : Finset E} (hs : s.card ≤ finrank ℝ E)
+    (μ : Measure E) [IsAddHaarMeasure μ] : μ (convexHull ℝ (s : Set E)) = 0 :=
+  measure_mono_null (convexHull_subset_affineSpan _) <| μ.addHaar_affineSubspace _ <| by
+    simpa using affineSpan_image_ne_top_of_encard_le_finrank ℝ (s := (s : Set E)) (by simpa) id
 
 variable {μ : Measure E} [IsAddHaarMeasure μ]
 
@@ -338,6 +356,16 @@ theorem interior_ae_eq_closedInterior [NeZero n] (s : Simplex ℝ E n) :
   exact ⟨by simp [sdiff_eq_empty.mpr s.interior_subset_closedInterior],
     s.addHaar_closedInterior_sdiff_interior μ⟩
 
+/-- A function in Lᵖ of the open cell is integrable on the closed simplex for `p ≥ 1`. -/
+theorem integrableOn_closedInterior_of_memLp {F : Type*} [NormedAddCommGroup F]
+    {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (K : Simplex ℝ E n) {f : E → F} (hf : MemLp f p (μ.restrict (K.cellOpen : Set E))) :
+    IntegrableOn f K.closedInterior μ := by
+  have : IsFiniteMeasure (μ.restrict K.closedInterior) :=
+    isFiniteMeasure_restrict.mpr K.isCompact_closedInterior.measure_lt_top.ne
+  rw [coe_cellOpen, ← K.convex_closedInterior.restrict_eq_restrict_interior μ] at hf
+  exact hf.integrable Fact.out
+
 end Affine.Simplex
 
 /-- **Volume of interior-disjoint translates.** If the translates `v i +ᵥ interior K` of the
@@ -399,3 +427,27 @@ theorem exists_isCompact_convex_ae_eq (hpos : 0 < μ s) (hfin : μ s ≠ ∞)
     heq.trans (closure_ae_eq_of_null_frontier (hC.addHaar_frontier μ)).symm⟩
 
 end MeasureTheory.Measure
+
+namespace Convex
+
+variable (μ)
+
+/-- Replacing a convex set `s` by its closure does not change the Haar measure of its Minkowski
+sum with a convex set `t`. -/
+theorem addHaar_closure_add (hs : Convex ℝ s) (ht : Convex ℝ t) :
+    μ (closure s + t) = μ (s + t) := by
+  refine le_antisymm ?_ (measure_mono (add_subset_add_right subset_closure))
+  rw [← measure_closure_of_null_frontier ((hs.add ht).addHaar_frontier μ)]
+  refine measure_mono ?_
+  rintro _ ⟨x, hx, y, hy, rfl⟩
+  exact map_mem_closure₂ continuous_add hx (subset_closure hy) fun _ ha _ hb ↦ add_mem_add ha hb
+
+/-- An unbounded convex set has Haar measure `0` or `∞`, so its real-valued measure is `0`. -/
+theorem addHaar_real_eq_zero_of_not_isBounded (hs : Convex ℝ s) (hb : ¬ IsBounded s) :
+    μ.real s = 0 := by
+  rw [measureReal_def, ENNReal.toReal_eq_zero_iff, hs.addHaar_eq_zero_iff_interior_eq_empty]
+  refine (interior s).eq_empty_or_nonempty.imp_right fun hi ↦ ?_
+  by_contra hfin
+  exact hb ((μ.isBounded_iff_measure_ne_top_of_convex hs hi).2 hfin)
+
+end Convex

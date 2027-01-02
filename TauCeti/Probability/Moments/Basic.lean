@@ -16,6 +16,8 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Integral.Bochner.StrictMono
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Basic facts about moments and moment-generating functions
@@ -40,6 +42,8 @@ This file supplements Mathlib's basic API for moments and moment-generating func
   can be computed on the law of the variable.
 * `TauCeti.centralMoment_eq_integral_sub_pow`: the central moment of a variable with known mean
   `m` is the integral of `(X - m) ^ n`.
+* `TauCeti.integral_sub_pow_eq_sum_moment`: the binomial expansion of `∫ (X - c) ^ n` into the
+  moments of `X`.
 * `MeasureTheory.Measure.integral_pow_map_const_mul`: the moments of a dilation of a measure on
   `ℝ`: `∫ xⁿ d(μ ∘ (c ·)⁻¹) = cⁿ ∫ xⁿ dμ`.
 * `TauCeti.integral_add_mul_sq`: the second moment of an affine function of a square-integrable
@@ -93,6 +97,9 @@ This file supplements Mathlib's basic API for moments and moment-generating func
 * `TauCeti.tendsto_mgf_sub_one_div_nhdsGT_zero` and `TauCeti.tendsto_cgf_div_nhdsGT_zero`: the
   right derivatives of the moment and cumulant generating functions at `0` are the mean, when
   `exp (t₀ X)` is integrable for some `t₀ > 0`, with no exponential moment at negative arguments.
+* `MeasureTheory.MemLp.tendsto_mgf_sub_sub_div_sq_nhdsGT_zero`: the second-order expansion
+  `mgf X μ t = μ(Ω) + t E X + t² E X² / 2 + o(t²)` as `t → 0⁺`, under the same condition for a
+  square-integrable `X`.
 -/
 
 public section
@@ -153,6 +160,17 @@ theorem centralMoment_eq_integral_sub_pow {m : ℝ} (hmean : ∫ ω, X ω ∂μ 
     centralMoment X n μ = ∫ ω, (X ω - m) ^ n ∂μ := by
   simp only [centralMoment, Pi.sub_apply, Pi.pow_apply, hmean]
 
+/-- **Binomial expansion of a shifted moment.** If `X ^ k` is integrable for every `k ≤ n`, the
+integral of `(X - c) ^ n` is `∑ₖ (n choose k) (-c) ^ (n - k)` times the moment of order `k`. -/
+theorem integral_sub_pow_eq_sum_moment {n : ℕ}
+    (h : ∀ k ≤ n, Integrable (fun ω ↦ X ω ^ k) μ) (c : ℝ) :
+    ∫ ω, (X ω - c) ^ n ∂μ =
+      ∑ k ∈ Finset.range (n + 1), moment X k μ * (-c) ^ (n - k) * (n.choose k : ℝ) := by
+  simp_rw [sub_eq_add_neg, add_pow]
+  rw [integral_finsetSum _ fun k hk ↦
+    ((h k (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk))).mul_const _).mul_const _]
+  simp_rw [integral_mul_const, moment_def, Pi.pow_apply]
+
 /-- **Moments of a dilation.** The `n`-th moment of the image of a measure `μ` on `ℝ` under
 `x ↦ c x` is `cⁿ` times the `n`-th moment of `μ`. -/
 theorem _root_.MeasureTheory.Measure.integral_pow_map_const_mul (μ : Measure ℝ) (c : ℝ) (n : ℕ) :
@@ -187,16 +205,11 @@ theorem mgf_lt_measureReal_univ_of_nonneg_of_neg [IsFiniteMeasure μ] (hX0 : 0 �
   have hle : ∀ᵐ ω ∂μ, Real.exp (t * X ω) ≤ 1 := by
     filter_upwards [hX0] with ω hω
     exact Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg ht.le hω)
-  -- `1 - exp (t * X)` is nonnegative and vanishes exactly where `X` does.
-  have hdiff : 0 < ∫ ω, (1 - Real.exp (t * X ω)) ∂μ := by
-    rw [integral_pos_iff_support_of_nonneg_ae (hle.mono fun ω hω ↦ sub_nonneg.2 hω)
-      ((integrable_const 1).sub hint)]
-    refine pos_iff_ne_zero.2 fun h0 ↦ hpos <| measure_mono_null (fun ω hω ↦ ?_) h0
-    have : t * X ω < 0 := mul_neg_of_neg_of_pos ht hω
-    simp [Function.mem_support, sub_eq_zero, (Real.exp_lt_one_iff.2 this).ne']
-  rw [integral_sub (integrable_const 1) hint, integral_const, smul_eq_mul, mul_one] at hdiff
-  rw [mgf]
-  linarith
+  -- The bound is strict where `X` is positive.
+  have hlt : ∃ᵐ ω ∂μ, Real.exp (t * X ω) < 1 := (frequently_ae_iff.2 hpos).mono fun ω hω ↦
+    Real.exp_lt_one_iff.2 (mul_neg_of_neg_of_pos ht hω)
+  simpa [mgf] using
+    integral_strict_mono_of_ae_le_of_frequently_ae_lt hint (integrable_const 1) hle hlt
 
 /-- **The moment-generating function of a convolution is the product of the two
 moment-generating functions.** This is the transform companion of `MeasureTheory.charFun_conv`.
@@ -572,6 +585,65 @@ theorem tendsto_cgf_div_nhdsGT_zero [IsProbabilityMeasure μ] (hX : Integrable X
     exact log_le_log (exp_pos _) (exp_mul_integral_le_mgf hX (hint t ht))
   · exact div_le_div_of_nonneg_right (log_le_sub_one_of_pos (mgf_pos (hint t ht))) ht.1.le
 
+/-- **Second-order expansion of the moment generating function at `0` from the right.** For a
+square-integrable `X` with `exp (t₀ X)` integrable for some `t₀ > 0`,
+`(mgf X μ t - μ(Ω) - t E X) / t² → E X² / 2` as `t → 0⁺`. Nothing is assumed for `t < 0`, so `0`
+need not lie in the interior of `integrableExpSet X μ`. The hypotheses force `μ` to be finite. -/
+theorem _root_.MeasureTheory.MemLp.tendsto_mgf_sub_sub_div_sq_nhdsGT_zero (hX : MemLp X 2 μ)
+    {t₀ : ℝ} (ht₀ : 0 < t₀) (hexp : Integrable (fun ω ↦ exp (t₀ * X ω)) μ) :
+    Tendsto (fun t ↦ (mgf X μ t - μ.real univ - t * ∫ ω, X ω ∂μ) / t ^ 2) (𝓝[>] 0)
+      (𝓝 ((∫ ω, X ω ^ 2 ∂μ) / 2)) := by
+  -- The measure is finite, as `1 ≤ 2 exp y + y ^ 2` for every `y`.
+  have : IsFiniteMeasure μ := by
+    refine (integrable_const_iff_isFiniteMeasure (one_ne_zero (α := ℝ))).1 <|
+      ((hexp.const_mul 2).add (hX.const_mul t₀).integrable_sq).mono' (by fun_prop)
+        (.of_forall fun ω ↦ ?_)
+    simp only [norm_one, Pi.add_apply]
+    nlinarith [add_one_le_exp (t₀ * X ω), sq_nonneg (1 + t₀ * X ω)]
+  have hX1 : Integrable X μ := hX.integrable one_le_two
+  have hint (t : ℝ) (ht : t ∈ Ioc 0 t₀) : Integrable (fun ω ↦ exp (t * X ω)) μ :=
+    integrable_exp_mul_of_nonneg_of_le hexp ht.1.le ht.2
+  -- Write the quotient as the integral of `(exp (t X) - t X - 1) / t ^ 2`.
+  have hquot : ∀ᶠ t in 𝓝[>] (0 : ℝ), (mgf X μ t - μ.real univ - t * ∫ ω, X ω ∂μ) / t ^ 2 =
+      ∫ ω, (exp (t * X ω) - t * X ω - 1) / t ^ 2 ∂μ := by
+    filter_upwards [Ioc_mem_nhdsGT ht₀] with t ht
+    rw [integral_div, integral_sub (f := fun ω ↦ exp (t * X ω) - t * X ω)
+      ((hint t ht).sub (hX1.const_mul t)) (integrable_const 1),
+      integral_sub (hint t ht) (hX1.const_mul t), integral_const_mul]
+    simp [mgf, sub_right_comm]
+  rw [← integral_div]
+  refine (tendsto_congr' hquot).2 <| tendsto_integral_filter_of_dominated_convergence
+    (fun ω ↦ X ω ^ 2 / 2 + (exp (t₀ * X ω) - t₀ * X ω - 1) / t₀ ^ 2) ?_ ?_
+    ((hX.integrable_sq.div_const 2).add
+      (((hexp.sub (hX1.const_mul t₀)).sub (integrable_const 1)).div_const _)) ?_
+  · have hXm := hX1.aemeasurable
+    exact .of_forall fun t ↦ AEMeasurable.aestronglyMeasurable (by fun_prop)
+  · filter_upwards [Ioc_mem_nhdsGT ht₀] with t ht
+    refine .of_forall fun ω ↦ ?_
+    have hpos (s : ℝ) : 0 ≤ (exp (s * X ω) - s * X ω - 1) / s ^ 2 :=
+      div_nonneg (by linarith [add_one_le_exp (s * X ω)]) (sq_nonneg _)
+    rw [norm_of_nonneg (hpos t)]
+    rcases le_or_gt (X ω) 0 with hω | hω
+    · refine le_add_of_le_of_nonneg ((div_le_iff₀ (pow_pos ht.1 2)).2 ?_) (hpos t₀)
+      linarith [exp_le_one_add_add_sq_div_two_of_nonpos
+        (mul_nonpos_of_nonneg_of_nonpos ht.1.le hω), mul_pow t (X ω) 2]
+    · -- For `x > 0` the quotient `(exp (t x) - t x - 1) / t ^ 2` increases with `t`.
+      refine le_add_of_nonneg_of_le (by positivity) ((div_le_iff₀ (pow_pos ht.1 2)).2 ?_)
+      have h := exp_sub_sub_one_le_div_sq_mul (mul_le_mul_of_nonneg_right ht.2 hω.le)
+        (mul_pos ht₀ hω).ne'
+      rw [mul_div_mul_right _ _ hω.ne'] at h
+      exact h.trans_eq (by ring)
+  · refine .of_forall fun ω ↦ ?_
+    rcases eq_or_ne (X ω) 0 with hω | hω
+    · simp [hω]
+    have hmul : Tendsto (fun t ↦ t * X ω) (𝓝[>] 0) (𝓝[≠] 0) := by
+      refine tendsto_nhdsWithin_iff.2 ⟨((continuous_mul_const (X ω)).tendsto' 0 0
+        (zero_mul _)).mono_left nhdsWithin_le_nhds, ?_⟩
+      filter_upwards [self_mem_nhdsWithin] with t ht using mul_ne_zero (mem_Ioi.1 ht).ne' hω
+    convert (tendsto_exp_sub_sub_one_div_sq.comp hmul).mul_const (X ω ^ 2) using 2 with t
+    · simp [mul_pow, div_mul_eq_mul_div, mul_div_mul_right, hω]
+    · ring
+
 end RightDerivative
 
 end TauCeti
@@ -689,5 +761,14 @@ theorem _root_.AEMeasurable.mgf_le_tilt [IsFiniteMeasure μ] {S : Ω → ℝ} (h
           E.indicator (fun _ ↦ exp (a * y)) ω) (hb'.add hi) hc', integral_add hb' hi,
           integral_const_mul, integral_const_mul, hindicator]
         rfl
+
+/-- Weighting by an almost everywhere nonnegative power shifts the moments by its exponent. -/
+theorem moment_withDensity_pow {X : Ω → ℝ} {d : ℕ} (hX : AEMeasurable X μ)
+    (hpos : ∀ᵐ ω ∂μ, 0 ≤ X ω ^ d) (k : ℕ) :
+    moment X k (μ.withDensity fun ω ↦ ENNReal.ofReal (X ω ^ d)) = ∫ ω, X ω ^ (d + k) ∂μ := by
+  simp only [moment_def, Pi.pow_apply]
+  rw [TauCeti.MeasureTheory.integral_withDensity_ofReal (ρ := fun ω ↦ X ω ^ d)
+    (hX.pow_const d) hpos]
+  simp only [smul_eq_mul, pow_add]
 
 end ProbabilityTheory

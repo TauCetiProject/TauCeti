@@ -24,7 +24,9 @@ inner-product dual `Lᵛ` is at most `n`
 (`ZLattice.successiveMin_mul_successiveMin_dual_rev_le_finrank`). With zero-based indices, the
 minimum paired with `i` is `i.rev`. In dimension at least two the product is even strictly less
 than `n`
-(`ZLattice.successiveMin_mul_successiveMin_dual_rev_lt_finrank`).
+(`ZLattice.successiveMin_mul_successiveMin_dual_rev_lt_finrank`). Hence, if every nonzero vector
+of the dual of a discrete subgroup has norm at least `ρ > 0`, every minimum of the subgroup is at
+most `n / ρ` (`ZLattice.successiveMin_le_finrank_div_of_le_norm_dual`).
 
 In dimension at least three the proof compares two estimates for the Gaussian characteristic
 function. After rescaling, suppose the `i`-th minimum of `L` and the paired minimum of `Lᵛ`
@@ -125,10 +127,8 @@ private theorem successiveMin_mul_successiveMin_dual_rev_lt_finrank_of_three_le 
     [DiscreteTopology L] [IsZLattice ℝ L] (hn : 3 ≤ finrank ℝ E) (i : Fin (finrank ℝ E)) :
     successiveMin L (ConvexBody.closedUnitBall E) i *
       successiveMin (dual L) (ConvexBody.closedUnitBall E) i.rev < finrank ℝ E := by
-  have hB : ConvexBody.closedUnitBall E = ConvexBody.closedBall 0 1 zero_le_one :=
-    SetLike.coe_injective (by rw [ConvexBody.coe_closedUnitBall, ConvexBody.coe_closedBall])
   have hK : 0 ∈ interior (ConvexBody.closedUnitBall E : Set E) :=
-    ConvexBody.zero_mem_interior_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall
+    ConvexBody.zero_mem_interior_closedUnitBall
   set a := successiveMin L (ConvexBody.closedUnitBall E) i
   set b := successiveMin (dual L) (ConvexBody.closedUnitBall E) i.rev
   have ha : 0 < a := successiveMin_pos L hK i
@@ -142,8 +142,9 @@ private theorem successiveMin_mul_successiveMin_dual_rev_lt_finrank_of_three_le 
     rw [div_mul_eq_mul_div, mul_self_sqrt (Nat.cast_nonneg _), div_le_iff₀ ha, mul_comm]
     exact hab
   obtain ⟨x, ⟨hxL, hxD⟩, hx⟩ := exists_mem_orthogonal_shortVectorSpan_dual L i
-    (r := a) (s := c * √(finrank ℝ E : ℝ)) (t := √(finrank ℝ E : ℝ) / 4 / c) (by rw [← hB])
-    (by rwa [← hB]) (by positivity)
+    (r := a) (s := c * √(finrank ℝ E : ℝ)) (t := √(finrank ℝ E : ℝ) / 4 / c)
+    (by rw [← ConvexBody.closedUnitBall_def]) (by rwa [← ConvexBody.closedUnitBall_def])
+    (by positivity)
   let : NeZero c := ⟨hc.ne'⟩
   set M := c • L
   set u := c • x
@@ -200,6 +201,25 @@ theorem successiveMin_mul_successiveMin_dual_rev_le_finrank (L : Submodule ℤ E
     exact (successiveMin_mul_successiveMin_dual_le_one_of_finrank_eq_one L h1).trans
       (by simp [h1])
   · exact (successiveMin_mul_successiveMin_dual_rev_lt_finrank L (by omega) i).le
+
+/-- If every nonzero vector of the inner-product dual of a discrete subgroup has norm at least
+`ρ > 0`, every Euclidean successive minimum of the subgroup is at most `dim / ρ`. The lower bound
+forces the subgroup to span. -/
+theorem successiveMin_le_finrank_div_of_le_norm_dual (L : Submodule ℤ E)
+    [DiscreteTopology L] {ρ : ℝ} (hρ : 0 < ρ)
+    (hdual : ∀ u ∈ dual L, u ≠ 0 → ρ ≤ ‖u‖) (i : Fin (finrank ℝ E)) :
+    successiveMin L (ConvexBody.closedUnitBall E) i ≤ finrank ℝ E / ρ := by
+  have : IsZLattice ℝ L := ⟨span_eq_top_of_forall_mem_dual_le_norm hρ hdual⟩
+  have hK : 0 ∈ interior (ConvexBody.closedUnitBall E : Set E) :=
+    ConvexBody.zero_mem_interior_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall
+  have hn : 0 < finrank ℝ E := i.pos
+  have : Nontrivial E := Module.nontrivial_of_finrank_pos hn
+  have hlower : ρ ≤ successiveMin (dual L) (ConvexBody.closedUnitBall E) ⟨0, hn⟩ :=
+    le_firstMinimum_of_forall_le_norm _ (IsZLattice.ne_bot ℝ _) hn hdual
+  rw [le_div_iff₀ hρ]
+  exact (mul_le_mul_of_nonneg_left
+    (hlower.trans (monotone_successiveMin (dual L) hK (Fin.le_def.mpr (Nat.zero_le _))))
+    (successiveMin_nonneg L _ _)).trans (successiveMin_mul_successiveMin_dual_rev_le_finrank L i)
 
 end
 

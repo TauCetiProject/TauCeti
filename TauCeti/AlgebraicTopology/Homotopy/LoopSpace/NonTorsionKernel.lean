@@ -9,8 +9,6 @@ public import TauCeti.AlgebraicTopology.EilenbergMacLane.Basic
 public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.ModTwoVanishing
 public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.PowerTorsion
 
-import TauCeti.Algebra.Module.ZMod.TensorProduct
-
 /-!
 # The alternatives of Proposition 5.11, and the kernel of the constant loops
 
@@ -322,13 +320,7 @@ theorem exists_ne_zero_singularHomology_zmod_two_basedConstContractibleMoorePath
       (((singularHomologyFunctor (ModuleCat.{0} (ZMod 2)) i).obj
           (ModuleCat.of (ZMod 2) (ZMod 2))).map
           (TopCat.ofHom (basedConstContractibleMoorePathsInclusion Q x))).hom z = 0 ∧ z ≠ 0 := by
-  -- Squaring not onto `π_{ℓ+3}` says that `π_{ℓ+3} ⊗ ℤ/2` is nonzero.
-  have h' : Nontrivial (π_ 2 Q x) ∨ ∃ n, Nontrivial (Additive (π_ (n + 3) Q x) ⊗[ℤ] ZMod 2) :=
-    h.imp_right fun ⟨ℓ, hℓ⟩ ↦ ⟨ℓ, not_subsingleton_iff_nontrivial.1 fun hs ↦ hℓ fun a ↦ by
-      obtain ⟨b, hb⟩ := (subsingleton_tensorProduct_zmod_iff 2).1 hs (Additive.ofMul a)
-      beta_reduce at hb ⊢
-      exact ⟨b.toMul, by rw [← zpow_natCast, ← toMul_zsmul, hb, toMul_ofMul]⟩⟩
-  obtain ⟨i, hi⟩ := exists_nontrivial_reducedSingularHomology_doubleLoopSpace x h'
+  obtain ⟨i, hi⟩ := exists_nontrivial_reducedSingularHomology_zmod_two_doubleLoopSpace x h
   obtain ⟨w, hw⟩ := exists_ne (0 : (reducedSingularHomologyFunctor
     (ModuleCat.of (ZMod 2) (ZMod 2)) i).obj (TopCat.of (Ω (Ω Q x) (Path.refl x))))
   -- The kernel of the inclusion on `Hᵢ` contains `H~ᵢ(Ω²Q)`.

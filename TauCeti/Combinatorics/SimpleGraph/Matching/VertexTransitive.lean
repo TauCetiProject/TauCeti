@@ -48,7 +48,8 @@ of even order has a perfect matching.
 * `SimpleGraph.exists_maximum_matching_mem_edgeSet`: in a finite connected vertex-transitive graph,
   every edge lies in a maximum matching.
 * `SimpleGraph.IsVertexTransitive.gallaiEdmondsD_eq_empty_or_eq_univ`: in a vertex-transitive
-  graph, `D(G)` is empty or the whole vertex set.
+  graph, `D(G)` is empty or the whole vertex set; if the order is odd, it is the whole vertex set
+  (`SimpleGraph.IsVertexTransitive.gallaiEdmondsD_eq_univ_of_odd`).
 * `SimpleGraph.IsVertexTransitive.isFactorCriticalOn_univ_or_exists_isPerfectMatching`: a finite
   connected vertex-transitive graph is factor-critical or has a perfect matching.
 * `SimpleGraph.exists_isPerfectMatching_of_isVertexTransitive`: a finite connected
@@ -81,6 +82,24 @@ theorem IsVertexTransitive.exists_isMaximumMatching_notMem_verts (hvt : G.IsVert
   simpa only [Subgraph.map_verts, Embedding.coe_toHom, RelIso.coe_toRelEmbedding,
     φ.injective.mem_set_image] using hu
 
+/-- In a vertex-transitive graph, the set `D(G)` of vertices missed by some maximum matching is
+either empty or the whole vertex set. -/
+theorem IsVertexTransitive.gallaiEdmondsD_eq_empty_or_eq_univ (hvt : G.IsVertexTransitive) :
+    G.gallaiEdmondsD = ∅ ∨ G.gallaiEdmondsD = univ := by
+  refine G.gallaiEdmondsD.eq_empty_or_nonempty.imp_right fun ⟨u, hu⟩ ↦
+    eq_univ_of_forall fun v ↦ ?_
+  obtain ⟨M, hM, hu⟩ := mem_gallaiEdmondsD_iff.mp hu
+  exact mem_gallaiEdmondsD_iff.mpr (hvt.exists_isMaximumMatching_notMem_verts hM hu v)
+
+/-- In a vertex-transitive graph of odd order, connected or not, every vertex is missed by some
+maximum matching. -/
+theorem IsVertexTransitive.gallaiEdmondsD_eq_univ_of_odd (hvt : G.IsVertexTransitive)
+    (hodd : Odd (Nat.card V)) : G.gallaiEdmondsD = univ := by
+  have : Finite V := Nat.finite_of_card_ne_zero hodd.pos.ne'
+  refine hvt.gallaiEdmondsD_eq_empty_or_eq_univ.resolve_left fun h ↦ ?_
+  obtain ⟨M, hM⟩ := gallaiEdmondsD_eq_empty_iff.mp h
+  exact Nat.not_odd_iff_even.mpr ⟨_, (hM.two_mul_ncard_edgeSet.symm.trans (two_mul _))⟩ hodd
+
 /-- A finite connected vertex-transitive graph in which some maximum matching misses a vertex is
 factor-critical. -/
 theorem IsVertexTransitive.isFactorCriticalOn_univ [Finite V] (hvt : G.IsVertexTransitive)
@@ -96,15 +115,9 @@ theorem exists_isMatching_verts_eq_compl_singleton (hG : G.Connected)
     (hvt : IsVertexTransitive G) (hodd : Odd (Nat.card V)) (v : V) :
     ∃ M : G.Subgraph, M.IsMatching ∧ M.verts = {v}ᶜ := by
   have : Finite V := Nat.finite_of_card_ne_zero hodd.pos.ne'
-  obtain ⟨M, hM⟩ := G.exists_isMaximumMatching matchingNum_ne_top_of_finite
-  -- A matching covers an even number of vertices, so `M` misses some vertex.
-  obtain ⟨u, hu⟩ : ∃ u, u ∉ M.verts := by
-    by_contra! h
-    have hp : M.IsPerfectMatching := ⟨hM.isMatching, h⟩
-    let := Fintype.ofFinite V
-    rw [Nat.card_eq_fintype_card] at hodd
-    exact Nat.not_even_iff_odd.2 hodd hp.even_card
-  obtain ⟨N, hN, hNv⟩ := (hvt.isFactorCriticalOn_univ hG hM hu).exists_isMatching (mem_univ v)
+  have hD := hvt.gallaiEdmondsD_eq_univ_of_odd hodd
+  obtain ⟨N, hN, hNv⟩ := (isFactorCriticalOn_univ_iff.2 ⟨hG, fun v ↦
+    mem_gallaiEdmondsD_iff.1 (hD ▸ mem_univ v)⟩).exists_isMatching (mem_univ v)
   exact ⟨N, hN, hNv.trans (compl_eq_univ_sdiff _).symm⟩
 
 /-- In a finite preconnected (for instance connected) vertex-transitive graph of even order,
@@ -161,15 +174,6 @@ theorem exists_maximum_matching_mem_edgeSet [Finite V] {G : SimpleGraph V} (hG :
         ⟨hN.isMatching, Subgraph.isSpanning_iff.2 (Set.eq_univ_of_forall hmiss)⟩
     obtain ⟨M, hM, huv⟩ := hvt.exists_isPerfectMatching_adj hG.preconnected heven he
     exact ⟨M, hM.isMaximumMatching, huv⟩
-
-/-- In a vertex-transitive graph, the set `D(G)` of vertices missed by some maximum matching is
-either empty or the whole vertex set. -/
-theorem IsVertexTransitive.gallaiEdmondsD_eq_empty_or_eq_univ (hvt : G.IsVertexTransitive) :
-    G.gallaiEdmondsD = ∅ ∨ G.gallaiEdmondsD = univ := by
-  refine G.gallaiEdmondsD.eq_empty_or_nonempty.imp_right fun ⟨u, hu⟩ ↦
-    eq_univ_of_forall fun v ↦ ?_
-  obtain ⟨M, hM, hu⟩ := mem_gallaiEdmondsD_iff.mp hu
-  exact mem_gallaiEdmondsD_iff.mpr (hvt.exists_isMaximumMatching_notMem_verts hM hu v)
 
 /-- A finite connected vertex-transitive graph is factor-critical or has a perfect matching. -/
 theorem IsVertexTransitive.isFactorCriticalOn_univ_or_exists_isPerfectMatching [Finite V]

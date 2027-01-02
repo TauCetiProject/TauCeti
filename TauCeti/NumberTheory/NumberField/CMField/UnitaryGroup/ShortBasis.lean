@@ -59,7 +59,7 @@ theorem exists_basis_traceCoords_sq_le_of_minima {s : ι → ℤˣ}
   classical
   let A := (L.restrictScalars ℤ).map (V.traceCoords.restrictScalars ℤ)
   obtain ⟨a, ha, hag, -, -⟩ := ZLattice.exists_basis_gauge_eq_successiveMin A
-    (ConvexBody.zero_mem_interior_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall)
+    ConvexBody.zero_mem_interior_closedUnitBall
   choose x hx hxa using fun i ↦ Submodule.mem_map.mp (ha i)
   have heq : V.traceCoords ∘ x = ⇑a := funext hxa
   have hli : LinearIndependent ℚ x := LinearIndependent.of_comp V.traceCoords

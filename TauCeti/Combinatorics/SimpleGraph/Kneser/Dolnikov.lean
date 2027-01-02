@@ -6,22 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
+public import TauCeti.Combinatorics.SetFamily.ColorabilityDefect
 public import TauCeti.Combinatorics.SimpleGraph.Kneser
+import Mathlib.Combinatorics.Compactness
 import TauCeti.Combinatorics.Tucker.Octahedral
 
 /-!
 # Dol'nikov's theorem
 
-Let `𝓕` be a family of nonempty subsets of a finite set `α`. Its *2-colourability defect* is the
-least number of points of `α` whose removal leaves a family that can be 2-coloured: there is a
-map `c : α → Bool` under which no member of `𝓕` avoiding the removed points is monochromatic.
-Dol'nikov's theorem bounds this defect by the chromatic number of the Kneser graph
-`TauCeti.kneserGraphOf 𝓕`: if that graph is `r`-colourable, then removing some `r` points
-suffices. Applied to the `k`-subsets of `α`, it gives Lovász's lower bound `|α| + 2 - 2k` for the
-chromatic number of the Kneser graph `KG(α, k)`, in
+Let `𝓕` be a family of nonempty finite subsets of `α`. Its *2-colourability defect*
+`Set.twoColorabilityDefect` is the least number of points of `α` whose removal leaves a family that
+can be 2-coloured: there is a map `c : α → Bool` under which no member of `𝓕` avoiding the removed
+points is monochromatic. Dol'nikov's theorem bounds this defect by the chromatic number of the
+Kneser graph `TauCeti.kneserGraphOf 𝓕`: if that graph is `r`-colourable, then removing at most
+`r` points suffices. Applied to the `k`-subsets of a finite set `α`, it gives Lovász's lower bound
+`|α| + 2 - 2k` for the chromatic number of the Kneser graph `KG(α, k)`, in
 `TauCeti.card_add_two_le_of_colorable_kneserGraph`.
 
-The proof is Ziegler's reduction to the octahedral Tucker lemma `TauCeti.octahedral_tucker`.
+For finite `α` the proof is Ziegler's reduction to the octahedral Tucker lemma
+`TauCeti.octahedral_tucker`.
 Given an `r`-colouring of the Kneser graph for which the conclusion fails, label each nonzero
 sign vector `σ : α → SignType` (a pair of disjoint sets `σ⁺`, `σ⁻`) as follows. If `σ` has at
 least `|α| - r` nonzero coordinates, removing its zero set leaves a member `S` of `𝓕` inside
@@ -38,10 +41,16 @@ kind of label by comparing `σ⁺` and `σ⁻` in that order. Any choice that is
 negation does the same work; this file chooses arbitrarily among the candidates, and takes the
 sign at an arbitrarily chosen point of the support.
 
+An infinite ground set is reduced to its finite subsets by compactness, in the form of Rado's
+selection lemma `Finset.rado_selection`: the removed sets have at most `r` points each, so a limit
+of them does too.
+
 ## Main results
 
 * `TauCeti.dolnikov`: if `kneserGraphOf 𝓕` is `r`-colourable, then some set `Y` of at most `r`
   points and some `c : α → Bool` leave no member of `𝓕` that avoids `Y` monochromatic.
+* `TauCeti.twoColorabilityDefect_le_chromaticNumber`: the 2-colourability defect of `𝓕` is at most
+  the chromatic number of `kneserGraphOf 𝓕`.
 
 ## References
 
@@ -194,12 +203,9 @@ namespace TauCeti
 variable {α : Type*}
 
 open Dolnikov in
-/-- **Dol'nikov's theorem.** Let `𝓕` be a family of nonempty subsets of a finite set `α` whose
-Kneser graph `kneserGraphOf 𝓕` is `r`-colourable. Then there are a set `Y` of at most `r` points
-and a 2-colouring `c : α → Bool` such that every member of `𝓕` disjoint from `Y` contains two
-points of different colours. That is, the 2-colourability defect of `𝓕` is at most the chromatic
-number of its Kneser graph. -/
-theorem dolnikov [Finite α] {𝓕 : Set (Finset α)} (h𝓕 : ∀ S ∈ 𝓕, S.Nonempty) {r : ℕ}
+/-- Dol'nikov's theorem `dolnikov` for a finite ground set. -/
+private theorem dolnikov_of_finite [Finite α] {𝓕 : Set (Finset α)}
+    (h𝓕 : ∀ S ∈ 𝓕, S.Nonempty) {r : ℕ}
     (hr : (kneserGraphOf 𝓕).Colorable r) :
     ∃ Y : Finset α, #Y ≤ r ∧
       ∃ c : α → Bool, ∀ S ∈ 𝓕, Disjoint S Y → ∃ a ∈ S, ∃ b ∈ S, c a ≠ c b := by
@@ -246,5 +252,53 @@ theorem dolnikov [Finite α] {𝓕 : Set (Finset α)} (h𝓕 : ∀ S ∈ 𝓕, S
     (signSpecializes_iff.2 fun a => signSpecializes_iff.1 hAB (e a)) hne hlab
   have hadj : (kneserGraphOf 𝓕).Adj ⟨S, hS⟩ ⟨T, hT⟩ := (kneserGraphOf_adj_iff_disjoint hSne).2 hST
   exact C.valid hadj (Fin.ext (by simpa [col, hS, hT] using hc))
+
+/-- **Dol'nikov's theorem.** Let `𝓕` be a family of nonempty finite subsets of `α` whose Kneser
+graph `kneserGraphOf 𝓕` is `r`-colourable. Then there are a set `Y` of at most `r` points and a
+2-colouring `c : α → Bool` such that every member of `𝓕` disjoint from `Y` contains two points of
+different colours. The ground set `α` may be infinite. In terms of the 2-colourability defect, this
+is `twoColorabilityDefect_le_chromaticNumber`. -/
+theorem dolnikov {𝓕 : Set (Finset α)} (h𝓕 : ∀ S ∈ 𝓕, S.Nonempty) {r : ℕ}
+    (hr : (kneserGraphOf 𝓕).Colorable r) :
+    ∃ Y : Finset α, #Y ≤ r ∧
+      ∃ c : α → Bool, ∀ S ∈ 𝓕, Disjoint S Y → ∃ a ∈ S, ∃ b ∈ S, c a ≠ c b := by
+  classical
+  -- the finite case for the members of `𝓕` inside a finite set `A`
+  have hfin (A : Finset α) : ∃ Y : Finset α, #Y ≤ r ∧ ∃ c : α → Bool,
+      ∀ S ∈ 𝓕, S ⊆ A → Disjoint S Y → ∃ a ∈ S, ∃ b ∈ S, c a ≠ c b := by
+    obtain ⟨Y, hY, c, hc⟩ := dolnikov_of_finite (α := A)
+      (𝓕 := {T | T.map (.subtype (· ∈ A)) ∈ 𝓕}) (fun T hT => map_nonempty.1 (h𝓕 _ hT))
+      (hr.of_hom ((Function.Embedding.subtype (· ∈ A)).kneserGraphOfEmbedding fun _ h => h).toHom)
+    refine ⟨Y.map (.subtype (· ∈ A)), by rwa [card_map],
+      fun a => if h : a ∈ A then c ⟨a, h⟩ else true, fun S hS hSA hSY => ?_⟩
+    obtain ⟨T, rfl⟩ : ∃ T : Finset A, T.map (.subtype (· ∈ A)) = S :=
+      ⟨S.subtype (· ∈ A), subtype_map_of_mem fun a ha => hSA ha⟩
+    obtain ⟨a, ha, b, hb, hab⟩ := hc T hS ((disjoint_map _).1 hSY)
+    exact ⟨a, mem_map_of_mem _ ha, b, mem_map_of_mem _ hb, by simpa using hab⟩
+  choose Y hY c hc using hfin
+  -- select a removed set and a colouring that agree on each finite set with those of a larger one
+  obtain ⟨χ, hχ⟩ := Finset.rado_selection fun A a => (decide (a ∈ Y A), c A a)
+  have hcard (s : Finset α) (hs : ∀ a ∈ s, (χ a).1 = true) : #s ≤ r := by
+    obtain ⟨A, -, hA⟩ := hχ s
+    exact (card_le_card fun a ha => by simpa [hA a ha] using hs a ha).trans (hY A)
+  have hfinite : {a | (χ a).1 = true}.Finite := by
+    by_contra h
+    obtain ⟨s, hs, hsr⟩ := Set.Infinite.exists_subset_card_eq h (r + 1)
+    have := hcard s fun a ha => hs ha
+    omega
+  refine ⟨hfinite.toFinset, hcard _ fun a ha => by simpa using ha, fun a => (χ a).2,
+    fun S hS hSY => ?_⟩
+  obtain ⟨A, hSA, hA⟩ := hχ S
+  obtain ⟨a, ha, b, hb, hab⟩ := hc A S hS hSA <| disjoint_left.2 fun a ha => by
+    simpa [hA a ha] using disjoint_left.1 hSY ha
+  exact ⟨a, ha, b, hb, by simpa only [hA a ha, hA b hb] using hab⟩
+
+/-- **Dol'nikov's theorem**, in terms of the 2-colourability defect: for a family `𝓕` of nonempty
+finite sets, the defect is at most the chromatic number of the Kneser graph of `𝓕`. -/
+theorem twoColorabilityDefect_le_chromaticNumber {𝓕 : Set (Finset α)} (h𝓕 : ∅ ∉ 𝓕) :
+    𝓕.twoColorabilityDefect ≤ (kneserGraphOf 𝓕).chromaticNumber := by
+  rw [chromaticNumber_eq_biInf]
+  exact le_iInf₂ fun _ hr => Set.twoColorabilityDefect_le_natCast_iff.2 <|
+    dolnikov (fun _ hS => ne_empty_iff_nonempty.1 fun h => h𝓕 (h ▸ hS)) hr
 
 end TauCeti

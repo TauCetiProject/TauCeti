@@ -24,6 +24,8 @@ instance, since a bialgebra can carry several R-matrices.
 
 ## Main statements
 
+* `TauCeti.FiniteHopfModuleCat.braidedCategory_def`: `braidedCategory r` is the restriction of
+  `TauCeti.HopfModuleCat.braidedCategory r`.
 * `TauCeti.FiniteHopfModuleCat.braidedCategory_braiding_hom_tmul`:
   `c_{M,N}(m ⊗ n) = Σ bᵢ • n ⊗ aᵢ • m`.
 * `TauCeti.FiniteHopfModuleCat.tensorEquiv_braiding_hom`,
@@ -56,10 +58,21 @@ variable {k : Type u} [Field k] {H : Type v} [Ring H] [Bialgebra k H] (r : RMatr
 `R = Σ aᵢ ⊗ bᵢ`, `c_{M,N}(m ⊗ n) = Σ bᵢ • n ⊗ aᵢ • m`: the restriction of
 `HopfModuleCat.braidedCategory r` to the full monoidal subcategory of finite-dimensional modules.
 Not an instance, as it depends on the choice of `r`. -/
-@[instance_reducible]
+-- Expose the body, so that a structure on the full braided subcategory of finite-dimensional
+-- modules of `HopfModuleCat.braidedCategory r`, such as the restriction of a twist, is a structure
+-- on this braided category.
+@[expose, instance_reducible]
 def braidedCategory : BraidedCategory (FiniteHopfModuleCat k H) :=
   letI := HopfModuleCat.braidedCategory r
   ObjectProperty.fullBraidedSubcategory (HopfModuleCat.isFinite k H)
+
+/-- `braidedCategory r` is the restriction of `HopfModuleCat.braidedCategory r` to the full monoidal
+subcategory of finite-dimensional modules. -/
+theorem braidedCategory_def :
+    braidedCategory r =
+      letI := HopfModuleCat.braidedCategory r
+      ObjectProperty.fullBraidedSubcategory (HopfModuleCat.isFinite k H) :=
+  (rfl)
 
 variable {M N : FiniteHopfModuleCat k H}
 

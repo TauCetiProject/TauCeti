@@ -6,10 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Existence
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.PointCentralizer
+public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Conjugation
+import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Overgroup
 import TauCeti.Algebra.AlgebraicGroup.Borel.Torus
+import TauCeti.Algebra.AlgebraicGroup.Representation.NeatPoint.CyclicClosure
 import TauCeti.Algebra.AlgebraicGroup.Solvable.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
+import TauCeti.Algebra.AlgebraicGroup.Torus.Existence
 
 /-!
 # Conjugacy of maximal tori
@@ -43,10 +48,16 @@ for the action `TauCeti.HopfIdeal.instMulAction`.
   over an algebraically closed field the rational points of a scheme representing `G/B` are the
   cosets `G(k)/B(k)` (`CommHopfAlgCat.representedQuotientRationalPointsEquiv`).
 
+The normalizer also controls the conjugacy of the points of `T`: if `S` and `g S g⁻¹` are sets of
+points of `T`, then conjugation by `g` agrees on `S` with conjugation by a point of the normalizer,
+because `T` and `g T g⁻¹` are maximal tori of the centralizer of `g S g⁻¹`. A nonzero power of every
+semisimple point of `G` is conjugate to a point of `T`, because the powers of a neat semisimple
+point are dense in a torus.
+
 That the `T`-fixed cosets correspond bijectively to the Borel subgroups containing `T` needs
-`N_G(B) = B` (Milne, Theorem 17.48) and is not proved here. For reductive groups, the equality
-`N_G(B) = B` on rational points is
-`TauCeti.reductiveCommHopfAlgProperty.mem_quotientPointsSubgroup_of_conjugate_eq_self`.
+`N_G(B) = B` (Milne, Theorem 17.48) and is not proved here. For smooth connected groups, the
+equality `N_G(B) = B` on rational points is
+`TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_self_iff_of_smooth_of_connectedSpace`.
 
 Coordinate rings reverse arrows: a closed subgroup is cut out by a Hopf ideal, a larger subgroup
 has a smaller ideal, and `I.conjugate g` cuts out `g T g⁻¹` when `I` cuts out `T`.
@@ -54,14 +65,22 @@ has a smaller ideal, and `I.conjugate g` cuts out `g T g⁻¹` when `I` cuts out
 ## Main declarations
 
 * `TauCeti.HopfIdeal.IsMaximalTorus.exists_conjugate_eq`: any two maximal tori are conjugate.
+* `TauCeti.HopfIdeal.IsMaximalTorus.le_of_isNormal`: a maximal torus contains every normal torus.
 * `TauCeti.HopfIdeal.IsMaximalTorus.exists_mem_quotientPointsSubgroup_conjugate_eq`: two maximal
   tori of `G` inside a closed subgroup are conjugate by one of its rational points.
+* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.
+    exists_mem_quotientPointsSubgroup_conjugate_eq_and_conjugate_eq`: pairs of a Borel subgroup and
+  a maximal torus in it are conjugate, by a point of any closed subgroup containing both.
 * `TauCeti.HopfIdeal.IsMaximalTorus.isMaximalTorus_iff_exists_eq_conjugate`: the maximal tori are
   exactly the conjugates of any one of them.
 * `TauCeti.HopfIdeal.IsMaximalTorus.exists_mem_stabilizer_conjugate_eq`: the normalizer of a
   maximal torus permutes transitively the Borel subgroups containing it.
 * `TauCeti.HopfIdeal.IsMaximalTorus.exists_mem_stabilizer_smul_mk_eq`: the normalizer of a
   maximal torus `T` permutes transitively the cosets of a closed subgroup fixed by `T`.
+* `TauCeti.HopfIdeal.IsMaximalTorus.exists_mem_stabilizer_forall_mul_mul_inv_eq`: conjugate sets of
+  points of a maximal torus are conjugate under its normalizer.
+* `TauCeti.HopfIdeal.IsMaximalTorus.exists_mul_pow_mul_inv_mem`: a nonzero power of a semisimple
+  point is conjugate into a given maximal torus.
 
 ## References
 
@@ -108,6 +127,17 @@ theorem IsMaximalTorus.exists_conjugate_eq (hI : IsMaximalTorus k H.obj I)
   obtain ⟨b, hb⟩ := hB.exists_conjugate_eq_of_isMaximalTorus hI (hJ.conjugate g⁻¹) hBI hBJ
   exact ⟨g * b, by rw [conjugate_mul, hb, conjugate_conjugate_inv]⟩
 
+/-- **A normal torus lies in every maximal torus.** Over an algebraically closed field, let `I` cut
+out a maximal torus of an affine group of finite type and `J` a torus which is a normal subgroup,
+for example a central torus. Then the maximal torus contains it, which reads `I ≤ J` for Hopf
+ideals. -/
+theorem IsMaximalTorus.le_of_isNormal (hI : IsMaximalTorus k H.obj I)
+    (hJ : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J)) (hn : J.IsNormal) :
+    I ≤ J := by
+  obtain ⟨L, hLJ, hL⟩ := exists_isMaximalTorus_le H hJ
+  obtain ⟨g, rfl⟩ := hL.exists_conjugate_eq hI
+  exact (conjugate_le_iff_le_conjugate_inv L J g).mpr (hLJ.trans (hn.le_conjugate g⁻¹))
+
 /-- **Maximal tori in a closed subgroup are conjugate by one of its points.** Over an
 algebraically closed field, two maximal tori of `G` contained in a closed
 subgroup `B`, for example a Borel subgroup, are conjugate by a rational point of `B`. In Hopf ideal
@@ -118,6 +148,26 @@ theorem IsMaximalTorus.exists_mem_quotientPointsSubgroup_conjugate_eq
       I.conjugate b = J := by
   exact exists_mem_quotientPointsSubgroup_conjugate_eq_of_map hBI hBJ
     ((hI.map_of_le hBI).exists_conjugate_eq (hJ.map_of_le hBJ))
+
+omit [IsAlgClosed k] in
+/-- **Conjugacy of Borel pairs.** Let `T ⊆ B` and `T' ⊆ B'` be maximal tori in Borel subgroups of
+an affine group of finite type over an algebraically closed field. If `B` and `B'` lie in a closed
+subgroup `S`, then a rational point of `S` conjugates `B` to `B'` and `T` to `T'`. For `S` the whole
+group, cut out by `⊥`, this says that all pairs `(B, T)` are conjugate. -/
+theorem IsBorelOverAlgClosed.exists_mem_quotientPointsSubgroup_conjugate_eq_and_conjugate_eq
+    {S : HopfIdeal k H} (hB : IsBorelOverAlgClosed k H B) (hC : IsBorelOverAlgClosed k H C)
+    (hSB : S ≤ B) (hSC : S ≤ C) (hI : IsMaximalTorus k H.obj I) (hJ : IsMaximalTorus k H.obj J)
+    (hBI : B ≤ I) (hCJ : C ≤ J) :
+    ∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj S (CommAlgCat.of k k),
+      B.conjugate g = C ∧ I.conjugate g = J := by
+  have : IsAlgClosed k := ((isBorelOverAlgClosed_iff k H B).mp hB).1
+  obtain ⟨g, hg, rfl⟩ := hB.exists_mem_quotientPointsSubgroup_conjugate_eq hC hSB hSC
+  -- `g T g⁻¹` and `T'` are maximal tori of `B'`, conjugate by one of its points `b`.
+  obtain ⟨b, hb, hbJ⟩ := (hI.conjugate g).exists_mem_quotientPointsSubgroup_conjugate_eq hJ
+    (conjugate_mono g hBI) hCJ
+  exact ⟨b * g, mul_mem (CommHopfAlgCat.quotientPointsSubgroup_antitone _ _ hSC hb) hg,
+    by rw [conjugate_mul, conjugate_eq_self_of_mem_quotientPointsSubgroup _ hb],
+    by rw [conjugate_mul, hbJ]⟩
 
 /-- **The maximal tori are exactly the conjugates of any one of them.** Over an algebraically
 closed field, once `I` cuts out a maximal torus of an affine group of finite
@@ -138,14 +188,10 @@ theorem IsMaximalTorus.exists_mem_stabilizer_conjugate_eq (hI : IsMaximalTorus k
     (hB : IsBorelOverAlgClosed k H B) (hC : IsBorelOverAlgClosed k H C) (hBI : B ≤ I)
     (hCI : C ≤ I) :
     ∃ n ∈ MulAction.stabilizer (WithConv (H →ₐ[k] k)) I, B.conjugate n = C := by
-  have : IsAlgClosed k := ((isBorelOverAlgClosed_iff k H B).mp hB).1
-  obtain ⟨g, rfl⟩ := hB.exists_conjugate_eq hC
-  -- `g T g⁻¹` and `T` are maximal tori of `g B g⁻¹`, conjugate by one of its points `c`.
-  obtain ⟨c, hc, hcI⟩ := (hI.conjugate g).exists_mem_quotientPointsSubgroup_conjugate_eq hI
-    (conjugate_mono g hBI) hCI
-  refine ⟨c * g, ?_, ?_⟩
-  · rw [MulAction.mem_stabilizer_iff, smul_eq_conjugate, conjugate_mul, hcI]
-  · rw [conjugate_mul, conjugate_eq_self_of_mem_quotientPointsSubgroup _ hc]
+  obtain ⟨n, -, hnB, hnI⟩ :=
+    hB.exists_mem_quotientPointsSubgroup_conjugate_eq_and_conjugate_eq hC bot_le bot_le hI hI hBI
+      hCI
+  exact ⟨n, by rw [MulAction.mem_stabilizer_iff, smul_eq_conjugate, hnI], hnB⟩
 
 /-- **The normalizer of a maximal torus permutes transitively the fixed cosets.** Over an
 algebraically closed field, let `I` cut out a maximal torus `T` of `G`, and
@@ -170,5 +216,48 @@ theorem IsMaximalTorus.exists_mem_stabilizer_smul_mk_eq
       conjugate_conjugate_inv]
   · rw [MulAction.Quotient.smul_mk, smul_eq_mul, inv_mul_cancel_right,
       QuotientGroup.mk_mul_of_mem _ hb]
+
+/-- **The normalizer of a maximal torus controls the conjugacy of its points.** Let `T` be a maximal
+torus over an algebraically closed field and let `S` be a set of points of `T`. If `g S g⁻¹` is also
+contained in `T`, then conjugation by `g` agrees on `S` with conjugation by a rational point of the
+normalizer of `T`. -/
+theorem IsMaximalTorus.exists_mem_stabilizer_forall_mul_mul_inv_eq
+    (hI : IsMaximalTorus k H.obj I) {S : Set (WithConv (H →ₐ[k] k))} {g : WithConv (H →ₐ[k] k)}
+    (hS : S ⊆ CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k))
+    (hgS : ∀ s ∈ S,
+      g * s * g⁻¹ ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k)) :
+    ∃ n ∈ MulAction.stabilizer (WithConv (H →ₐ[k] k)) I, ∀ s ∈ S,
+      n * s * n⁻¹ = g * s * g⁻¹ := by
+  have : Coalgebra.IsCocomm k (CommHopfAlgCat.quotient H.obj I) := hI.torus.isCocomm k _
+  have : Coalgebra.IsCocomm k (CommHopfAlgCat.quotient H.obj (I.conjugate g)) :=
+    (hI.conjugate g).torus.isCocomm k _
+  -- `g T g⁻¹` and `T` are maximal tori of the centralizer of `g S g⁻¹`, conjugate by a point `c`.
+  obtain ⟨c, hc, hcI⟩ := (hI.conjugate g).exists_mem_quotientPointsSubgroup_conjugate_eq hI
+    (B := pointCentralizer ((fun s ↦ g * s * g⁻¹) '' S))
+    (pointCentralizer_le_of_isCocomm (Set.forall_mem_image.mpr fun s hs ↦
+      (CommHopfAlgCat.mul_mul_inv_mem_conjugate_iff I g s).mpr (hS hs)))
+    (pointCentralizer_le_of_isCocomm (Set.forall_mem_image.mpr hgS))
+  refine ⟨c * g, ?_, fun s hs ↦ ?_⟩
+  · rw [MulAction.mem_stabilizer_iff, smul_eq_conjugate, conjugate_mul, hcI]
+  · have hcs := Subgroup.mem_centralizer_iff.mp
+      ((quotientPointsSubgroup_pointCentralizer _).le hc) _ (Set.mem_image_of_mem _ hs)
+    calc c * g * s * (c * g)⁻¹ = c * (g * s * g⁻¹) * c⁻¹ := by group
+      _ = g * s * g⁻¹ := mul_inv_eq_iff_eq_mul.mpr hcs.symm
+
+/-- **A nonzero power of a semisimple point is conjugate into a given maximal torus**, over an
+algebraically closed field. The group may be disconnected, and then the point itself need not lie in
+a torus. -/
+theorem IsMaximalTorus.exists_mul_pow_mul_inv_mem (hI : IsMaximalTorus k H.obj I)
+    {γ : WithConv (H →ₐ[k] k)} (hγ : HopfAlgebra.IsSemisimplePoint γ) :
+    ∃ n : ℕ, n ≠ 0 ∧ ∃ g : WithConv (H →ₐ[k] k),
+      g * γ ^ n * g⁻¹ ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k) := by
+  -- The powers of a neat power of `γ` are dense in a torus, which lies in a maximal torus.
+  obtain ⟨n, hn, hneat⟩ := HopfAlgebra.exists_isNeatPoint_pow γ
+  obtain ⟨J, hJ, hJT⟩ := exists_isMaximalTorus_le _
+    ((HopfAlgebra.torusCommHopfAlgProperty_quotient_vanishingIdeal_zpowers_iff_isNeatPoint
+      (hγ.pow n)).mpr hneat)
+  obtain ⟨g, rfl⟩ := hJT.exists_conjugate_eq hI
+  exact ⟨n, hn, g, (CommHopfAlgCat.mul_mul_inv_mem_conjugate_iff J g _).mpr
+    ((le_vanishingIdeal_iff _ J).mp hJ (Subgroup.mem_zpowers _))⟩
 
 end TauCeti.HopfIdeal

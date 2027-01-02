@@ -239,6 +239,15 @@ def chargeConjEquivTwistCanonicalBundle :
       (OrthonormalFrameLift.Equiv.refl _)
       (inverseDeterminantBundleEquivCanonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂))
 
+/-- The equivalence `conj s_ω ≃ s_ω ⊗ K` is `conj s ≃ s ⊗ L⁻¹` followed by the twist of `s_ω` by
+`L⁻¹ ≃ K`. -/
+theorem chargeConjEquivTwistCanonicalBundle_def :
+    chargeConjEquivTwistCanonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂ =
+      (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).chargeConjEquivTwist.trans
+        (SpinCStructure.twistEquiv (OrthonormalFrameLift.Equiv.refl _)
+          (inverseDeterminantBundleEquivCanonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂)) :=
+  (rfl)
+
 /-- **The equivalence `conj s_ω ≃ s_ω ⊗ K` at `[[p, 1], 1]`**: it sends `[[p, 1], 1]` to
 `[([p, 1], [p, 1]), 1]`. -/
 @[simp]
@@ -310,6 +319,16 @@ def chargeConjTwistEquivTwistCanonicalBundle :
       (OrthonormalFrameLift.Equiv.refl _)
       (((inverseDeterminantBundleEquivCanonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂).fiberProd
         (PrincipalBundle.Equiv.refl Circle (Inverse Circle Q))).extend τ hτ))
+
+/-- Taubes's isomorphism is `conj (s ⊗ E) ≃ s ⊗ (L⁻¹ ⊗ E⁻¹)` followed by the twist of `s_ω` by
+`L⁻¹ ⊗ E⁻¹ ≃ K ⊗ E⁻¹`. -/
+theorem chargeConjTwistEquivTwistCanonicalBundle_def :
+    chargeConjTwistEquivTwistCanonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂ Q =
+      ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).chargeConjTwistEquivTwist Q).trans
+        (SpinCStructure.twistEquiv (OrthonormalFrameLift.Equiv.refl _)
+          (((inverseDeterminantBundleEquivCanonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂).fiberProd
+            (PrincipalBundle.Equiv.refl Circle (Inverse Circle Q))).extend τ hτ)) :=
+  (rfl)
 
 /-- **Taubes's isomorphism `conj (s_ω ⊗ E) ≃ s_ω ⊗ (K ⊗ E⁻¹)` at `[[([p, 1], q), 1], 1]`**: it
 sends `[[([p, 1], q), 1], 1]` to `[([p, 1], [([p, 1], [q, 1]), 1]), 1]` for a unitary frame `p`
@@ -384,6 +403,14 @@ def twistTensorInverseTensorInverseEquiv :
     spinCGroup.continuous_toSpecialOrthogonal_apply
     (OrthonormalFrameLift.Equiv.refl _)
     (tensorInverseTensorInverseEquiv (canonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂) Q)
+
+/-- The equivalence `s_ω ⊗ (K ⊗ (K ⊗ E⁻¹)⁻¹) ≃ s_ω ⊗ E` is the twist of `s_ω` by
+`K ⊗ (K ⊗ E⁻¹)⁻¹ ≃ E`. -/
+theorem twistTensorInverseTensorInverseEquiv_def :
+    twistTensorInverseTensorInverseEquiv hJ hJ₂ hJ₀ hF e h₀ h₂ Q =
+      SpinCStructure.twistEquiv (OrthonormalFrameLift.Equiv.refl _)
+        (tensorInverseTensorInverseEquiv (canonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂) Q) :=
+  (rfl)
 
 /-- **The equivalence `s_ω ⊗ (K ⊗ (K ⊗ E⁻¹)⁻¹) ≃ s_ω ⊗ E` at `[(y, k ⊗ [k ⊗ [q, 1], 1]), 1]`**: it
 sends `[(y, k ⊗ [k ⊗ [q, 1], 1]), 1]` to `[(y, q), 1]` for points `y` of `s_ω`, `k` of `K` and `q`

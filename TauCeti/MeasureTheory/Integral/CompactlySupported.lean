@@ -52,6 +52,9 @@ soon as its integrals against all compactly supported continuous functions vanis
 
 * `CompactlySupportedContinuousMap.exists_integral_norm_sub_sum_smul_lt`: finite-rank
   approximation in integral norm.
+* `IsCompact.exists_compactlySupported_eqOn_one_integral_le`: a compactly supported cutoff with
+  values in `[0, 1]`, equal to one on a compact set and supported in an open neighbourhood of it,
+  whose integral is at most the mass of the neighbourhood.
 * `IsCompact.exists_compactlySupported_measure_le_integral_le`: a compactly supported cutoff
   whose integral lies between the masses of a compact set and of an open neighbourhood of it.
 * `IsCompact.exists_compactlySupported_nnreal_measure_le_lintegral`: a cutoff with values in `ℝ≥0`
@@ -188,6 +191,18 @@ section Cutoff
 variable {X : Type*} [MeasurableSpace X] [TopologicalSpace X] [R1Space X] [LocallyCompactSpace X]
   [OpensMeasurableSpace X]
 
+omit [OpensMeasurableSpace X] in
+/-- **Cutoff functions.** For a compact set `K` and an open neighbourhood `U` of `K` there is a
+continuous function with values in `[0, 1]` and compact support in `U` which is equal to one on `K`.
+Its integral against every measure is at most the mass of `U`. -/
+theorem IsCompact.exists_compactlySupported_eqOn_one_integral_le {K U : Set X}
+    (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) :
+    ∃ f : C_c(X, ℝ), EqOn f 1 K ∧ tsupport f ⊆ U ∧ (∀ x, f x ∈ Icc (0 : ℝ) 1) ∧
+      ∀ ρ : Measure X, ENNReal.ofReal (∫ x, f x ∂ρ) ≤ ρ U := by
+  obtain ⟨f, hf1, hfc, hfU, hfr⟩ := exists_continuousMap_one_of_isCompact_subset_isOpen hK hU hKU
+  exact ⟨⟨f, hfc⟩, hf1, hfU, hfr, fun ρ ↦ integral_le_measure (fun x _ ↦ (hfr x).2) fun x hx ↦
+    (image_eq_zero_of_notMem_tsupport fun h ↦ hx (hfU h)).le⟩
+
 /-- A compactly supported continuous function whose integral against every measure lies between
 the mass of a compact set `K` and the mass of an open neighbourhood `U` of `K`; the lower bound
 needs the measure to be finite on compact sets. -/
@@ -196,12 +211,9 @@ theorem IsCompact.exists_compactlySupported_measure_le_integral_le {K U : Set X}
     ∃ f : C_c(X, ℝ), (∀ (ρ : Measure X) [IsFiniteMeasureOnCompacts ρ],
       ρ K ≤ ENNReal.ofReal (∫ x, f x ∂ρ)) ∧
       ∀ ρ : Measure X, ENNReal.ofReal (∫ x, f x ∂ρ) ≤ ρ U := by
-  obtain ⟨f, hf1, hfc, hfU, hfr⟩ := exists_continuousMap_one_of_isCompact_subset_isOpen hK hU hKU
-  refine ⟨⟨f, hfc⟩, fun ρ _ ↦ ?_, fun ρ ↦ ?_⟩
-  · exact (CompactlySupportedContinuousMap.integrable ⟨f, hfc⟩).measure_le_integral
-      (ae_of_all _ fun x ↦ (hfr x).1) fun _ hx ↦ (hf1 hx).ge
-  · exact integral_le_measure (fun x _ ↦ (hfr x).2) fun x hx ↦
-      (image_eq_zero_of_notMem_tsupport fun h ↦ hx (hfU h)).le
+  obtain ⟨f, hf1, -, hfr, hf⟩ := hK.exists_compactlySupported_eqOn_one_integral_le hU hKU
+  exact ⟨f, fun ρ _ ↦ f.integrable.measure_le_integral
+    (ae_of_all _ fun x ↦ (hfr x).1) fun _ hx ↦ (hf1 hx).ge, hf⟩
 
 /-- For a compact set `K` in an open set `U`, there is a nonnegative compactly supported continuous
 function with support in `U` whose lower integral against every measure is at least the mass of

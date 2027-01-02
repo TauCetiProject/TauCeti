@@ -48,14 +48,21 @@ a ribbon graph to the cartographic group of a map.
 * `TauCeti.CombinatorialMap.eulerChar`, `TauCeti.CombinatorialMap.genus`: the Euler
   characteristic and the genus of a map on finitely many darts.
 * `TauCeti.CombinatorialMap.IsPlanar`: connected with Euler characteristic `2`.
+* `TauCeti.CombinatorialMap.totalGenus`: the genus counting all connected components.
 
 ## Main statements
+
+* `TauCeti.CombinatorialMap.two_mul_totalGenus`: twice the total genus is `2 c − χ`.
+* `TauCeti.CombinatorialMap.IsConnected.totalGenus_eq_genus`: on a connected map this is
+  the usual genus.
 
 * `TauCeti.CombinatorialMap.isConnected_toPermutationTriple_iff`,
   `TauCeti.CombinatorialMap.eulerChar_toPermutationTriple`,
   `TauCeti.CombinatorialMap.genus_toPermutationTriple`: for every numbering of the darts, the
   triple of a map has its connectedness, Euler characteristic and genus.
 * `TauCeti.CombinatorialMap.eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount`: `χ = V − E + F`.
+* `TauCeti.CombinatorialMap.edgeCount_add_faceDegree_add_three`: if `χ = 2` and every face
+  except a designated one is a triangle, then `E + p + 3 = 3V` for its degree `p`.
 * `TauCeti.CombinatorialMap.IsConnected.vertexCount_sub_edgeCount_add_faceCount`: **Euler's
   formula**, `V − E + F = 2 − 2 g` for a connected map, together with
   `TauCeti.CombinatorialMap.IsConnected.eulerChar_le_two` and
@@ -243,6 +250,16 @@ theorem eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount :
     M.eulerChar = (M.vertexCount : ℤ) - M.edgeCount + M.faceCount :=
   M.eulerChar_toPermutationTriple_eq _
 
+/-- On a finite map of Euler characteristic two with triangular faces away from the face of
+`r`, the edge count plus the degree of the face of `r` plus three equals three times the
+vertex count. -/
+theorem edgeCount_add_faceDegree_add_three {r : D} (hχ : M.eulerChar = 2)
+    (h : ∀ d, M.faceOf d ≠ M.faceOf r → M.faceDegree d = 3) :
+    M.edgeCount + M.faceDegree r + 3 = 3 * M.vertexCount := by
+  have hF := faceDegree_add_mul_faceCount h
+  rw [M.eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount] at hχ
+  omega
+
 /-- For every numbering of the darts, the triple of a map has the Euler characteristic of the map.
 -/
 @[simp]
@@ -342,6 +359,35 @@ theorem IsPlanar.genus_eq_zero (hM : M.IsPlanar) : M.genus = 0 :=
 theorem IsPlanar.vertexCount_sub_edgeCount_add_faceCount (hM : M.IsPlanar) :
     (M.vertexCount : ℤ) - M.edgeCount + M.faceCount = 2 := by
   rw [← eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount, hM.eulerChar_eq_two]
+
+variable (M)
+
+/-- The total genus of a finite map with `c` components and Euler characteristic `χ`
+is `c - χ / 2`. -/
+noncomputable def totalGenus : ℕ :=
+  ((Nat.card M.ConnectedComponent : ℤ) - M.eulerChar / 2).toNat
+
+/-- Total genus in terms of the component count and Euler characteristic. -/
+theorem totalGenus_def :
+    M.totalGenus = ((Nat.card M.ConnectedComponent : ℤ) - M.eulerChar / 2).toNat := by
+  unfold totalGenus
+  rfl
+
+/-- Euler's formula for a possibly disconnected map. -/
+theorem two_mul_totalGenus :
+    2 * (M.totalGenus : ℤ) = 2 * Nat.card M.ConnectedComponent - M.eulerChar := by
+  obtain ⟨k, hk⟩ := M.even_eulerChar
+  have := M.eulerChar_le_two_mul_card_connectedComponent
+  rw [totalGenus_def]
+  omega
+
+/-- On a connected map the total genus agrees with the genus. -/
+theorem IsConnected.totalGenus_eq_genus {M : CombinatorialMap D} (hM : M.IsConnected) :
+    M.totalGenus = M.genus := by
+  have h := M.two_mul_totalGenus
+  rw [M.isConnected_iff_card_connectedComponent_eq_one.mp hM] at h
+  have := hM.two_sub_two_mul_genus
+  omega
 
 end Finite
 

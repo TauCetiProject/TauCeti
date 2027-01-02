@@ -105,14 +105,14 @@ private theorem coe_kerArrowCongrExternalProductBlockEquiv_symm_apply_tmul (x : 
         (((x' : V₁) ⊗ₜ[𝕜] (y' : W₁) : V₁ ⊗[𝕜] W₁) : Completion (V₁ ⊗[𝕜] W₁)))) := by
   set z := (kerArrowCongrExternalProductBlockEquiv U U' hA hAd hB hBd hb hc).symm
     (x ⊗ₜ y, x' ⊗ₜ y') with hz
-  rw [kerArrowCongrExternalProductBlockEquiv, LinearEquiv.symm_symm, LinearEquiv.trans_apply,
-    LinearEquiv.eq_symm_apply] at hz
-  have h := congrArg Subtype.val hz
-  rw [coe_kerEquivKerInfEigenspaceOne_apply,
-    coe_gradedTensorSumKerEvenEquivOfHermitianDilation_apply_tmul,
-    LinearIsometryEquiv.symm_apply_eq] at h
-  simpa [LinearIsometryEquiv.symm_apply_eq, WithLp.ext_iff, Prod.ext_iff,
-    ← WithLp.toLp_add] using congrArg WithLp.fst h
+  rw [kerArrowCongrExternalProductBlockEquiv, LinearEquiv.symm_symm] at hz
+  -- `trans` instead of `rw`: rewriting `h` would compare the kernel types of the two lemmas again,
+  -- which is slow.
+  have h := (coe_kerEquivKerInfEigenspaceOne_apply _ _ _ _ z).symm.trans
+    ((congrArg Subtype.val ((LinearEquiv.eq_symm_apply _).1 hz)).trans
+      (coe_gradedTensorSumKerEvenEquivOfHermitianDilation_apply_tmul hA hAd hB hBd hb hc x y x' y'))
+  rw [LinearIsometryEquiv.symm_apply_eq] at h
+  simpa [← WithLp.toLp_add] using congrArg WithLp.fst h
 
 /-- The inverse of `HilbertBasis.kerArrowCongrExternalProductBlockEquiv` sends `p` to `U` of the
 pair of the images of `p.1` and `p.2` under the inclusions of the kernels. -/
@@ -200,14 +200,14 @@ private theorem coe_kerAdjointArrowCongrExternalProductBlockEquiv_symm_apply_tmu
         (((x : V₀) ⊗ₜ[𝕜] (y' : W₁) : V₀ ⊗[𝕜] W₁) : Completion (V₀ ⊗[𝕜] W₁)))) := by
   set z := (kerAdjointArrowCongrExternalProductBlockEquiv U U' hA hAd hB hBd hb hc).symm
     (x' ⊗ₜ y, x ⊗ₜ y') with hz
-  rw [kerAdjointArrowCongrExternalProductBlockEquiv, LinearEquiv.symm_symm,
-    LinearEquiv.trans_apply, LinearEquiv.eq_symm_apply] at hz
-  have h := congrArg Subtype.val hz
-  rw [coe_kerAdjointEquivKerInfEigenspaceNegOne_apply,
-    coe_gradedTensorSumKerOddEquivOfHermitianDilation_apply_tmul,
-    LinearIsometryEquiv.symm_apply_eq] at h
-  simpa [LinearIsometryEquiv.symm_apply_eq, WithLp.ext_iff, Prod.ext_iff,
-    ← WithLp.toLp_add] using congrArg WithLp.snd h
+  rw [kerAdjointArrowCongrExternalProductBlockEquiv, LinearEquiv.symm_symm] at hz
+  -- `trans` instead of `rw`: rewriting `h` would compare the kernel types of the two lemmas again,
+  -- which is slow.
+  have h := (coe_kerAdjointEquivKerInfEigenspaceNegOne_apply _ _ _ _ z).symm.trans
+    ((congrArg Subtype.val ((LinearEquiv.eq_symm_apply _).1 hz)).trans
+      (coe_gradedTensorSumKerOddEquivOfHermitianDilation_apply_tmul hA hAd hB hBd hb hc x' y x y'))
+  rw [LinearIsometryEquiv.symm_apply_eq] at h
+  simpa [← WithLp.toLp_add] using congrArg WithLp.snd h
 
 /-- The inverse of `HilbertBasis.kerAdjointArrowCongrExternalProductBlockEquiv` sends `p` to `U'` of
 the pair of the images of `p.1` and `p.2` under the inclusions of the kernels. -/

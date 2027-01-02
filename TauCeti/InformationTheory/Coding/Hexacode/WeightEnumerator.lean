@@ -17,7 +17,8 @@ Exact enumeration of the 64 messages gives the hexacode weight distribution:
 one word of weight zero, 45 of weight four, and 18 of weight six. Consequently its
 minimum distance is four and its homogeneous enumerator is `X⁶ + 45X²Y⁴ + 18Y⁶`.
 
-The calculations use the alphabet labelling `0, 1, ω, ω²` in any field of four elements.
+The calculations use the alphabet labelling `0, 1, ω, ω²` in any field of four elements. The weight
+of each word is computed in `ZMod 2 × ZMod 2`, by `TauCeti.zmodTwoProdAddEquiv`.
 The reference is Huffman and Pless, *Fundamentals of Error-Correcting Codes*,
 Example 1.3.4.
 -/
@@ -46,15 +47,14 @@ include hF hω
 private theorem hammingNorm_encoding_labels (a b c : Fin 4) :
     hammingNorm (encodingEquiv ω ![finFourEquiv hF hω a,
       finFourEquiv hF hω b, finFourEquiv hF hω c] : Fin 6 → F) = messageWeight a b c := by
-  classical
-  let := Fintype.ofFinite F
-  let := charP_of_card_eq_prime_pow (p := 2) (f := 2)
-    (by simpa only [Nat.card_eq_fintype_card, Nat.reducePow] using hF)
-  have h0 : ω ≠ 0 := by rintro rfl; simp at hω
-  have h1 : ω ≠ 1 := by intro h; grind
-  fin_cases a <;> fin_cases b <;> fin_cases c <;>
-    simp [coe_encodingEquiv_apply, vecMul_generatorMatrix, finFourEquiv_apply,
-      hammingNorm, Finset.card_filter, Fin.sum_univ_succ, messageWeight] <;> grind
+  -- Write the symbols, their sums and their multiples by `ω` in the coordinates `ZMod 2 × ZMod 2`.
+  simp only [coe_encodingEquiv_apply, vecMul_generatorMatrix, cons_val,
+    finFourEquiv_eq_zmodTwoProdAddEquiv, root_mul_zmodTwoProdAddEquiv, ← map_add]
+  -- The weight counts the symbols whose coordinates are not zero.
+  simp only [hammingNorm, Finset.card_filter, Fin.sum_univ_six, cons_val, ne_eq,
+    EmbeddingLike.map_eq_zero_iff]
+  revert a b c
+  decide
 
 private theorem weightDistribution_eq_card_messageWeight (w : ℕ) :
     (TauCeti.Hexacode.code ω : Set (Fin 6 → F)).weightDistribution w =

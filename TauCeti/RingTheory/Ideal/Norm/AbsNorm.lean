@@ -102,6 +102,8 @@ nonzero `s`, so the index `Submodule.cardQuot` is multiplicative along this chai
 * `Ideal.natCast_absNorm_ne_zero`, `IsDedekindDomain.HeightOneSpectrum.natCast_absNorm_ne_zero`:
   in a Dedekind domain with finite quotients, the absolute norm of a nonzero ideal, in particular
   of a height-one prime, stays nonzero when cast into characteristic zero.
+* `Ideal.notMem_of_absNorm_span_singleton_lt`: a nonzero element does not lie in an ideal of norm
+  greater than that of the ideal it generates.
 * `Ideal.natCast_notMem_of_coprime_absNorm`: a natural number prime to the absolute norm of a
   proper ideal does not lie in it.
 * `IsDedekindDomain.HeightOneSpectrum.coprime_absNorm_sub_one_of_natCast_mem`: a rational prime in
@@ -124,6 +126,7 @@ nonzero `s`, so the index `Submodule.cardQuot` is multiplicative along this chai
   `Ideal.liesOver_span_absNorm_of_prime`, `Ideal.inertiaDeg_int_eq_one_of_prime_absNorm`: in a
   Dedekind domain, an ideal of prime absolute norm `p` is a nonzero maximal ideal over `p` of
   residue degree one over `ℤ`.
+* `Ideal.charP_residueField_of_prime_absNorm`: its residue field has characteristic `p`.
 * `Ideal.nonempty_ringEquiv_zmod_of_absNorm_eq`,
   `Ideal.isSquare_quotientMk_intCast_iff_of_absNorm_eq`: the residue ring of an ideal of prime
   absolute norm `p` is `ZMod p`, so an integer is a square modulo the ideal exactly when it is a
@@ -445,6 +448,13 @@ theorem natCast_absNorm_ne_zero [Ring.HasFiniteQuotients R] {α : Type*} [AddMon
     [CharZero α] {I : Ideal R} (hI : I ≠ ⊥) : (absNorm I : α) ≠ 0 :=
   Nat.cast_ne_zero.mpr (absNorm_eq_zero_iff.not.mpr hI)
 
+/-- In a Dedekind domain with finite quotients, a nonzero element does not lie in an ideal of
+absolute norm greater than that of the ideal it generates. -/
+theorem notMem_of_absNorm_span_singleton_lt [Ring.HasFiniteQuotients R] {d : R} (hd : d ≠ 0)
+    {I : Ideal R} (h : absNorm (span {d}) < absNorm I) : d ∉ I := fun hdI ↦
+  h.not_ge <| Nat.le_of_dvd (absNorm_pos_iff_mem_nonZeroDivisors.2 (by simpa))
+    (absNorm_dvd_absNorm_of_le ((span_singleton_le_iff_mem _).2 hdI))
+
 /-- A natural number prime to the absolute norm of a proper ideal `I` does not lie in `I`, since
 `I` contains its norm (`Ideal.absNorm_mem`). -/
 theorem natCast_notMem_of_coprime_absNorm {I : Ideal R} (hI : I ≠ ⊤) {a : ℕ}
@@ -602,6 +612,13 @@ theorem ne_bot_of_prime_absNorm (hv : (absNorm v).Prime) : v ≠ ⊥ := by
 /-- In a Dedekind domain, an ideal of prime absolute norm is maximal. -/
 theorem isMaximal_of_prime_absNorm (hv : (absNorm v).Prime) : v.IsMaximal :=
   (isPrime_of_irreducible_absNorm hv).isMaximal (ne_bot_of_prime_absNorm hv)
+
+/-- The residue field at an ideal of prime absolute norm `p` has characteristic `p`. -/
+theorem charP_residueField_of_prime_absNorm [v.IsPrime] (hv : (absNorm v).Prime) :
+    CharP v.ResidueField (absNorm v) :=
+  (CharP.charP_iff_prime_eq_zero hv).mpr <| by
+    rw [← map_natCast (algebraMap S _), algebraMap_residueField_eq_zero]
+    exact absNorm_mem v
 
 /-- An ideal of prime absolute norm `p` lies over the rational prime `p`. -/
 theorem liesOver_span_absNorm_of_prime (hv : (absNorm v).Prime) :

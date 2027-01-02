@@ -43,8 +43,12 @@ alternatization is absorbed into the outer one
   the bounded coefficient action compatible with the real module structures.
 * `ContinuousAlternatingMap.alternatizeUncurryFin_smulRight_apply_eq_wedge`: the same identity
   for a real-valued form `ψ`, stated with the real wedge.
+* `ContinuousAlternatingMap.pairedWedge_alternatizeUncurryFin_smulRight_apply`: moving a covector
+  `a` across a paired wedge, `(a ∧ φ) ∧ ψ = (-1) ^ k φ ∧ (a ∧ ψ)`.
 * `ContinuousAlternatingMap.pairedWedge_apply_eq_sum`: the wedge `a ∧ ψ` of a one-form with a
   form, for any continuous bilinear pairing, evaluated on vectors as an alternating sum.
+* `ContinuousAlternatingMap.pairedWedge_apply_two_one`: the resulting three-term formula for the
+  wedge of a two-form with a one-form.
 -/
 
 public section
@@ -188,6 +192,26 @@ theorem alternatizeUncurryFin_pairedWedgeCLM_comp_apply (μ : F₁ →L[ℝ] F�
   congr 4 <;> funext i <;> congr 2
   exacts [(hcast₁ i).symm, (hcast₂ i).symm]
 
+/-- Moving a covector `a` across a paired wedge: `(a ∧ φ) ∧ ψ = (-1) ^ k φ ∧ (a ∧ ψ)` for a `k`-form
+`φ` and an `l`-form `ψ`, where `a ∧ φ` is the alternatization of `v ↦ a v • φ`. The degree
+`k + 1 + l` is identified with `k + (l + 1)` by `Fin.cast`. -/
+theorem pairedWedge_alternatizeUncurryFin_smulRight_apply (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃)
+    (a : E →L[ℝ] ℝ) (φ : E [⋀^Fin k]→L[ℝ] F₁) (ψ : E [⋀^Fin l]→L[ℝ] F₂)
+    (v : Fin (k + (l + 1)) → E) :
+    pairedWedge μ μ.continuous₂ (alternatizeUncurryFin (a.smulRight φ)) ψ
+        (v ∘ Fin.cast (show k + 1 + l = k + (l + 1) by omega)) =
+      (-1 : ℝ) ^ k •
+        pairedWedge μ μ.continuous₂ φ (alternatizeUncurryFin (a.smulRight ψ)) v := by
+  have h : ((pairedWedgeCLM μ).flip ψ).comp (a.smulRight φ) =
+      (pairedWedgeCLM μ φ).comp (a.smulRight ψ) := by
+    ext w x
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.smulRight_apply,
+      ContinuousLinearMap.flip_apply, map_smul]
+  -- `k + (l + 1)` and `k + l + 1` are the same number by definition.
+  exact (alternatizeUncurryFin_pairedWedgeCLM_flip_comp_apply μ (a.smulRight φ) ψ v).symm.trans
+    ((congrArg (fun A ↦ alternatizeUncurryFin A v) h).trans
+      (alternatizeUncurryFin_pairedWedgeCLM_comp_apply μ φ (a.smulRight ψ) v))
+
 /-- Alternatizing the linear family `v ↦ μ (a v) ∘ ψ`, for a covector `a`, an `l`-form `ψ` and a
 continuous bilinear pairing `μ`, gives the paired wedge `a ∧ ψ` of `a`, regarded as a one-form, with
 `ψ`. The degree `1 + l` is identified with `l + 1` by `Fin.cast`. -/
@@ -253,5 +277,20 @@ theorem pairedWedge_apply_eq_sum (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (a : 
   rw [← alternatizeUncurryFin_compContinuousAlternatingMapCLM_flip_comp_apply,
     alternatizeUncurryFin_apply]
   simp
+
+/-- **The wedge of a two-form and a one-form, evaluated**: for a bilinear map `μ`,
+`(φ ∧ ψ)(u, v, w) = μ(φ(u, v), ψ(w)) - μ(φ(u, w), ψ(v)) + μ(φ(v, w), ψ(u))`. -/
+theorem pairedWedge_apply_two_one (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (φ : E [⋀^Fin 2]→L[ℝ] F₁)
+    (ψ : E [⋀^Fin 1]→L[ℝ] F₂) (u v w : E) :
+    pairedWedge μ μ.continuous₂ φ ψ ![u, v, w] =
+      μ (φ ![u, v]) (ψ ![w]) - μ (φ ![u, w]) (ψ ![v]) + μ (φ ![v, w]) (ψ ![u]) := by
+  have h₀ : (0 : Fin 3).removeNth ![u, v, w] = ![v, w] := by ext i; fin_cases i <;> rfl
+  have h₁ : (1 : Fin 3).removeNth ![u, v, w] = ![u, w] := by ext i; fin_cases i <;> rfl
+  have h₂ : (2 : Fin 3).removeNth ![u, v, w] = ![u, v] := by ext i; fin_cases i <;> rfl
+  -- Exchange the two factors and expand the wedge with the one-form on the left.
+  rw [pairedWedge_flip_of_forall_apply_eq μ μ.continuous₂ μ.flip μ.flip.continuous₂
+    fun _ _ ↦ rfl, pairedWedge_apply_eq_sum, Fin.sum_univ_three, h₀, h₁, h₂]
+  simp
+  module
 
 end ContinuousAlternatingMap

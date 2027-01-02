@@ -209,6 +209,12 @@ theorem IsMaximalAbelianSymmetric.mem_orthogonalNormalizer_of_commute
     have h := (h𝔞.commute H hH _ hW).map (innerAut w)
     rwa [innerAut_apply_innerAut_inv, innerAut_apply, hwT] at h
 
+/-- A regular element for `G` is regular for every subgroup of `G`. -/
+theorem IsRegularElement.mono {G' : Subgroup (GL m ℝ)} (hH₀ : G.IsRegularElement 𝔞 H₀)
+    (h : G' ≤ G) : G'.IsRegularElement 𝔞 H₀ :=
+  ⟨hH₀.mem, fun Z hZ ↦ hH₀.commute_of_commute Z
+    (mem_linearLieAlgebra_iff.2 fun t ↦ h (mem_linearLieAlgebra_iff.1 hZ t))⟩
+
 /-- The negative of a regular element is regular. -/
 theorem IsRegularElement.neg (hH₀ : G.IsRegularElement 𝔞 H₀) : G.IsRegularElement 𝔞 (-H₀) :=
   ⟨neg_mem hH₀.mem, fun Z hZ hc ↦ hH₀.commute_of_commute Z hZ (Commute.neg_right_iff.1 hc)⟩

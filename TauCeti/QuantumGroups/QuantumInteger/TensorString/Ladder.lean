@@ -68,6 +68,8 @@ There are two applications, for a generic parameter `q`. Lusztig's generators ac
   highest vectors.
 * `TauCeti.IsTensorStringF.quantumDividedPower_E_quantumDividedPower`: the divided powers of `E` on
   the vectors of such a string.
+* `TauCeti.IsTensorStringF.exists_isTensorLadder_map_eq`: a family with the action of `F` that is
+  zero for `a > l` or `b > m` is the image of a tensor ladder.
 * `TauCeti.IsTensorStringF.exists_quantumDividedPower_tensorHighestVector_eq_smul`: the last
   vector is a multiple of a highest vector of the flipped family, by a nonzero scalar.
 
@@ -691,7 +693,7 @@ namespace IsTensorStringF
 /-- A family with the action of `F` that is zero for `a > l` or `b > m` is the image of a tensor
 ladder `e`, in the free vector space on the pairs `(a, b)` with `a ≤ l` and `b ≤ m`, under a linear
 map `φ` that commutes with the divided powers. -/
-private theorem exists_isTensorLadder_map_eq (h : IsTensorStringF Q m p F)
+theorem exists_isTensorLadder_map_eq (h : IsTensorStringF Q m p F)
     (hp : ∀ a b, l < a ∨ m < b → p a b = 0) :
     ∃ (e : ℕ → ℕ → (Set.Iic l ×ˢ Set.Iic m : Set (ℕ × ℕ)) →₀ K) (F₀ E₀ : Module.End K _)
       (φ : _ →ₗ[K] P), IsTensorLadder Q l m e F₀ E₀ ∧ (∀ a b, φ (e a b) = p a b) ∧

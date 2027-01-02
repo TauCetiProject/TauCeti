@@ -18,9 +18,9 @@ Normality of `N` in `H` is then equivalent to `K` normalizing `N`, and in that c
 equivalently a complement of `N.subgroupOf H` inside `H`.
 In particular every element of `H` has a unique decomposition as a product from `N` and `K`.
 The right component is a homomorphism with kernel `N.subgroupOf H`; the left component
-is a projection satisfying the conjugation-twisted product law `leftProjection_mul_eq`, without
-any assertion that it is a homomorphism. Restricting a local complement to an intermediate
-subgroup containing `N` restricts both projections, and on `⊤` the local decomposition and
+satisfies the conjugation-twisted product law `leftProjection_mul_eq`. It is multiplicative
+exactly when `K` centralizes `N` (`leftProjection_mul_iff_le_centralizer`). Restricting to an
+intermediate subgroup containing `N` restricts both projections, and on `⊤` the decomposition and
 projections agree with Mathlib's global complement decomposition. For `N` normal in `G`,
 conjugating a local complement `K` of `N` in `H` by `g` gives a local complement of `N` in
 `g H g⁻¹` whose left projection is `x ↦ g • c (g⁻¹ * x * g)`, where `c` is the left projection
@@ -38,6 +38,8 @@ by a surjective homomorphism whose kernel lies in `N` or in `K`
 These constructions reuse Mathlib's `Subgroup.IsComplement.equiv` for global complements.
 Restriction of a complement to an intermediate subgroup uses Dedekind's modular law, and local
 complements pull back along injective homomorphisms (`Subgroup.exists_isLocalComplement_map_iff`).
+For subgroups of the range of an injective homomorphism, the preimages are complements exactly when
+products are unique in the range (`Subgroup.isComplement'_comap_iff_existsUnique`).
 -/
 
 public section
@@ -229,6 +231,32 @@ theorem IsComplement'.of_map {f : G →* G'} {D : Subgroup G'}
       rw [map_mul, map_inv, he, ← hd, inv_mul_cancel_left]
     refine ⟨n, hn, n⁻¹ * x, ?_, by simp⟩
     exact mem_comap.mpr (hfd.symm ▸ d.property)
+
+/-- Let `f` be an injective homomorphism and let `N` and `K` be subgroups of its range. Their
+preimages are complements if and only if every element of the range is uniquely a product of an
+element of `N` and an element of `K`. -/
+theorem isComplement'_comap_iff_existsUnique {f : G →* G'} (hf : Function.Injective f)
+    {N K : Subgroup G'} (hN : N ≤ f.range) (hK : K ≤ f.range) :
+    (N.comap f).IsComplement' (K.comap f) ↔
+      ∀ p ∈ f.range, ∃! x : G' × G', x.1 ∈ N ∧ x.2 ∈ K ∧ x.1 * x.2 = p := by
+  rw [isComplement'_def, isComplement_iff_existsUnique]
+  constructor
+  · rintro h _ ⟨g, rfl⟩
+    obtain ⟨⟨⟨n, hn⟩, k, hk⟩, hnk : n * k = g, huniq⟩ := h g
+    refine ⟨(f n, f k), ⟨hn, hk, by rw [← map_mul, hnk]⟩, ?_⟩
+    rintro ⟨n', k'⟩ ⟨hn', hk', h'⟩
+    obtain ⟨n', rfl⟩ := hN hn'
+    obtain ⟨k', rfl⟩ := hK hk'
+    have heq := huniq (⟨n', hn'⟩, ⟨k', hk'⟩) (hf (by rwa [map_mul]))
+    exact Prod.ext congr(f $(heq).1) congr(f $(heq).2)
+  · intro h g
+    obtain ⟨⟨n, k⟩, ⟨hn, hk, hnk⟩, huniq⟩ := h (f g) ⟨g, rfl⟩
+    obtain ⟨n, rfl⟩ := hN hn
+    obtain ⟨k, rfl⟩ := hK hk
+    refine ⟨(⟨n, hn⟩, ⟨k, hk⟩), hf (by rwa [map_mul]), ?_⟩
+    rintro ⟨⟨n', hn'⟩, k', hk'⟩ h'
+    have heq := huniq (f n', f k') ⟨hn', hk', by rw [← map_mul]; exact congrArg f h'⟩
+    exact Prod.ext (Subtype.ext (hf congr($(heq).1))) (Subtype.ext (hf congr($(heq).2)))
 
 /-- A surjective homomorphism whose kernel lies in `N` carries complements of `N` to complements
 of the image of `N`. -/
@@ -511,6 +539,39 @@ theorem leftProjection_mul_eq (x y : H) :
   refine hmul.trans (congrArg (h.leftProjection x * ·) ?_)
   ext
   simp [leftProjection, rightProjection_apply, equiv]
+
+/-- The left projection preserves the product of `x` and `y` exactly when the complementary
+component of `x` commutes with the normal component of `y`. -/
+theorem leftProjection_mul_eq_mul_iff (x y : H) :
+    h.leftProjection (x * y) = h.leftProjection x * h.leftProjection y ↔
+      Commute (h.rightProjection x : G) (h.leftProjection y : G) := by
+  rw [h.leftProjection_mul_eq, mul_right_inj, ← Subtype.coe_inj]
+  simp only [MonoidHom.comp_apply, normalizerMonoidHom_apply_apply_coe, coe_inclusion,
+    mul_inv_eq_iff_eq_mul, commute_iff_eq]
+
+/-- The projection to `N` along `K` is multiplicative exactly when `K` acts trivially on `N`
+by conjugation. Only normality of `N` inside `H` is required. -/
+theorem leftProjection_mul_iff_le_centralizer :
+    (∀ x y : H, h.leftProjection (x * y) = h.leftProjection x * h.leftProjection y) ↔
+      K ≤ centralizer (N : Set G) := by
+  simp_rw [h.leftProjection_mul_eq_mul_iff]
+  constructor
+  · intro hm k hk
+    refine mem_centralizer_iff.mpr fun n hn => ?_
+    have hc := hm ⟨k, h.right_le hk⟩ ⟨n, h.left_le hn⟩
+    rw [h.rightProjection_right ⟨k, hk⟩, h.leftProjection_left ⟨n, hn⟩] at hc
+    exact hc.symm.eq
+  · exact fun hc x y => (mem_centralizer_iff.mp (hc (h.rightProjection x).property)
+      _ (h.leftProjection y).property).symm
+
+/-- When both factors are normal in `H`, the left projection is the homomorphism given by
+the right projection for the reversed decomposition. -/
+theorem leftProjection_eq_symm_rightProjection [(K.subgroupOf H).Normal] :
+    h.leftProjection = ⇑h.symm.rightProjection := by
+  funext x
+  rw [h.leftProjection_apply, h.symm.rightProjection_apply]
+  simp only [equiv, Equiv.trans_apply, Equiv.prodCongr_apply, Prod.map_fst, Prod.map_snd]
+  exact congrArg (subgroupOfEquivOfLe h.left_le) (h.symm.isComplement'_subgroupOf.symm_equiv_fst x)
 
 end IsLocalComplement
 

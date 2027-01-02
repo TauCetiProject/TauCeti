@@ -65,16 +65,13 @@ theorem pairMap_threeParticles :
       (linePoint 20, linePoint (1 / 10))]
   have hn : ¬ HasCollisionBy 1 1 (shortLift ((Z 0).1 - (Z 1).1)) ((Z 0).2 - (Z 1).2) := fun h ↦
     h.ne_zero (by simp [Z])
-  have hadd (a b : ℝ) : linePoint a + linePoint b = linePoint (a + b) := by
-    ext k
-    simp [Subsingleton.elim k 0]
   funext k
   fin_cases k
   · refine (pairMap_apply_left_of_not_hasCollisionBy hn).trans ?_
-    simp [Z, hadd]
+    simp [Z, ← PiLp.single_add]
   · refine (pairMap_apply_right_of_not_hasCollisionBy hn).trans ?_
     have h : linePoint 2 + linePoint (1 / 10) = linePoint (21 / 10) := by
-      rw [hadd]
+      rw [← PiLp.single_add]
       norm_num
     simpa [Z] using h
   · exact pairMap_apply_of_ne _ _ (by decide) (by decide) _

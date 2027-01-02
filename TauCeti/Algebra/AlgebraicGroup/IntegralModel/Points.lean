@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Localization.FractionRing
+public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.Algebra.Algebra.Hom
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
+public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Point.Action
+import TauCeti.RingTheory.Valuation.ValuationRing.Basic
 
 /-!
 # Integral points of a Hopf algebra
@@ -41,13 +45,20 @@ integers of a completion outside `S`, these are the local integral points of the
 * `TauCeti.IntegralModel.mem_mrange_pointsMap_iff`,
   `TauCeti.IntegralModel.mem_mrange_pointsMap_iff_of_adjoin_eq_top`: its image consists of the
   points with values in `B` on the image of `A`, equivalently on the image of generators of `A`.
-* `TauCeti.IntegralModel.points_ext`: a point of `H` is determined by its values on the image of
-  `A`.
+* `TauCeti.IntegralModel.integralPoints_eq_range_pointsMap_bot`: when `O → K` is injective, the
+  integral points are the points with values in the image of `O` in `K`.
+* `TauCeti.IntegralModel.exists_mapValue_ofId_eq_of_mapValue_eq`: over a valuation ring `O` with
+  fraction field `K`, a `K`-point that is integral over a local ring dominating `O` is an `O`-point.
+* `TauCeti.IntegralModel.exists_forall_smul_mul_apply_mem_range`,
+  `TauCeti.IntegralModel.exists_forall_smul_mapValue_mul_mul_mapValue_apply_mem_range`: functions
+  have bounded denominators on a product of two sets on which they have bounded denominators, in
+  particular on a double coset of the `O`-points.
 -/
 
 public section
 
-open TensorProduct
+open TensorProduct WithConv
+open scoped nonZeroDivisors Pointwise
 
 namespace TauCeti.IntegralModel
 
@@ -122,9 +133,7 @@ convolution, injective by `IntegralModel.pointsMap_injective`; its image consist
 `G` with values in `B` on the image of `A` (`IntegralModel.mem_mrange_pointsMap_iff`). -/
 noncomputable def pointsMap (e : K ⊗[O] A ≃ₐc[K] H) (B : Subalgebra O L) :
     WithConv (A →ₐ[O] B) →* WithConv (H →ₐ[K] L) :=
-  (BialgEquiv.mapDomainMulEquiv (A := L) e).symm.toMonoidHom.comp
-    ((AlgHom.baseChangePointsMulEquiv (k := O) (K := K) (A := A) (R := L)).toMonoidHom.comp
-      (AlgHom.mapValue B.val))
+  (e.restrictPointsMulEquiv L).symm.toMonoidHom.comp (AlgHom.mapValue B.val)
 
 /-- A point of the model, mapped to the generic fibre, takes the value `x a` at the image of
 `1 ⊗ a`. -/
@@ -134,58 +143,22 @@ theorem pointsMap_apply_one_tmul (e : K ⊗[O] A ≃ₐc[K] H) (B : Subalgebra O
     pointsMap e B x (e (1 ⊗ₜ[O] a)) = x.ofConv a := by
   simp [pointsMap]
 
-/-- The pullback of a point `g` of `G(L)` along `e` and `a ↦ 1 ⊗ a`, as an `O`-algebra map on the
-coordinate ring `A` of the model. -/
-private noncomputable def restrictCoord (e : K ⊗[O] A ≃ₐc[K] H) (g : WithConv (H →ₐ[K] L)) :
-    A →ₐ[O] L :=
-  (((AlgHom.baseChangePointsMulEquiv (k := O) (K := K) (A := A) (R := L)).symm
-    (BialgEquiv.mapDomainMulEquiv (A := L) e g)).ofConv)
-
-private theorem restrictCoord_apply (e : K ⊗[O] A ≃ₐc[K] H) (g : WithConv (H →ₐ[K] L)) (a : A) :
-    restrictCoord e g a = g (e (1 ⊗ₜ[O] a)) := by
-  simp [restrictCoord]
-
-/-- **A point of the generic fibre is determined by its values on the coordinate ring `A` of the
-model**, that is, on the images of the elements `1 ⊗ a`. -/
-theorem points_ext (e : K ⊗[O] A ≃ₐc[K] H) {g g' : WithConv (H →ₐ[K] L)}
-    (h : ∀ a : A, g (e (1 ⊗ₜ[O] a)) = g' (e (1 ⊗ₜ[O] a))) : g = g' := by
-  have hres : restrictCoord e g = restrictCoord e g' :=
-    AlgHom.ext fun a ↦ by rw [restrictCoord_apply, restrictCoord_apply, h]
-  exact (BialgEquiv.mapDomainMulEquiv (A := L) e).injective <|
-    (AlgHom.baseChangePointsMulEquiv (k := O) (K := K) (A := A) (R := L)).symm.injective <|
-      WithConv.ofConv_injective hres
-
-/-- `IntegralModel.pointsMap` inverts `restrictCoord`: a point `x` of the model whose values in `L`
-are those of `restrictCoord e g` is sent to `g`. -/
-private theorem pointsMap_eq_of_mapValue_eq (e : K ⊗[O] A ≃ₐc[K] H) (B : Subalgebra O L)
-    {x : WithConv (A →ₐ[O] B)} {g : WithConv (H →ₐ[K] L)}
-    (hx : AlgHom.mapValue B.val x = WithConv.toConv (restrictCoord e g)) :
-    pointsMap e B x = g :=
-  (MulEquiv.symm_apply_eq _).2 <|
-    (MulEquiv.eq_symm_apply (AlgHom.baseChangePointsMulEquiv (k := O) (K := K))).1 hx
-
 /-- The points of an integral model with values in a subalgebra `B` of `L` map injectively to
 the points of its generic fibre with values in `L`. -/
 theorem pointsMap_injective (e : K ⊗[O] A ≃ₐc[K] H) (B : Subalgebra O L) :
     Function.Injective (pointsMap e B) :=
-  (BialgEquiv.mapDomainMulEquiv (A := L) e).symm.injective.comp <|
-    (AlgHom.baseChangePointsMulEquiv (k := O) (K := K) (A := A) (R := L)).injective.comp <|
-      AlgHom.mapValue_injective Subtype.val_injective
+  (e.restrictPointsMulEquiv L).symm.injective.comp (AlgHom.mapValue_injective Subtype.val_injective)
 
 /-- A point `g` of the generic fibre comes from a point of the model with values in `B` exactly
 when its values on the image of a generating family of the coordinate ring `A` lie in `B`. -/
 theorem mem_mrange_pointsMap_iff_of_adjoin_eq_top (e : K ⊗[O] A ≃ₐc[K] H) (B : Subalgebra O L)
     {s : Set A} (hs : Algebra.adjoin O s = ⊤) {g : WithConv (H →ₐ[K] L)} :
     g ∈ MonoidHom.mrange (pointsMap e B) ↔ ∀ a ∈ s, g (e (1 ⊗ₜ[O] a)) ∈ B := by
-  refine ⟨?_, fun hg ↦ ?_⟩
-  · rintro ⟨x, rfl⟩ a _
-    simp
-  have hlift : restrictCoord e g ∈ Set.range fun x : A →ₐ[O] B ↦ B.val.comp x := by
-    rw [AlgHom.range_comp_left_eq_of_adjoin_eq_top B.val Subtype.val_injective
+  rw [pointsMap, MonoidHom.mrange_comp, Submonoid.mem_map_equiv, MulEquiv.symm_symm,
+    MonoidHom.mem_mrange', AlgHom.range_mapValue, Set.mem_preimage,
+    AlgHom.range_comp_left_eq_of_adjoin_eq_top B.val Subtype.val_injective
       (a := ((↑) : s → A)) (by simpa using hs)]
-    exact fun a ↦ by simpa [restrictCoord_apply] using hg a a.property
-  obtain ⟨x, hx⟩ := hlift
-  exact ⟨WithConv.toConv x, pointsMap_eq_of_mapValue_eq e B (by simp [hx])⟩
+  simp
 
 /-- A point `g` of the generic fibre comes from a point of the model with values in `B` exactly
 when its values on the image of the coordinate ring `A` of the model lie in `B`. -/
@@ -195,5 +168,80 @@ theorem mem_mrange_pointsMap_iff (e : K ⊗[O] A ≃ₐc[K] H) (B : Subalgebra O
   simpa using mem_mrange_pointsMap_iff_of_adjoin_eq_top e B (Algebra.adjoin_univ O A)
 
 end ModelPoints
+
+/-- When `O → K` is injective, the integral points of `A` are its points with values in the image of
+`O` in `K`. -/
+theorem integralPoints_eq_range_pointsMap_bot {O K : Type*} [CommSemiring O] [CommSemiring K]
+    [Algebra O K] [FaithfulSMul O K] (A : Type*) [Semiring A] [_root_.HopfAlgebra O A] :
+    integralPoints O K A = (pointsMap (.refl K (K ⊗[O] A)) (⊥ : Subalgebra O K)).range := by
+  ext g
+  rw [mem_integralPoints_iff, MonoidHom.mem_range, ← MonoidHom.mem_mrange, mem_mrange_pointsMap_iff]
+  simp [Algebra.mem_bot]
+
+/-- Let `O` be a valuation ring with fraction field `K`, let `S` be a local ring that dominates `O`,
+and let `S` and `K` map to a common ring `L`, with `S → L` injective. A `K`-valued point whose image
+in the `L`-valued points comes from an `S`-valued point comes from an `O`-valued point. -/
+theorem exists_mapValue_ofId_eq_of_mapValue_eq {O S K L A : Type*} [CommRing O] [IsDomain O]
+    [_root_.ValuationRing O] [Field K] [Algebra O K] [IsFractionRing O K] [CommRing S]
+    [Algebra O S] [IsLocalHom (algebraMap O S)] [CommRing L] [Algebra S L] [FaithfulSMul S L]
+    [Algebra K L] [Algebra O L] [IsScalarTower O S L] [IsScalarTower O K L] [Semiring A]
+    [Bialgebra O A] {x : WithConv (A →ₐ[O] K)} {y : WithConv (A →ₐ[O] S)}
+    (h : AlgHom.mapValue (IsScalarTower.toAlgHom O S L) y =
+      AlgHom.mapValue (IsScalarTower.toAlgHom O K L) x) :
+    ∃ w : WithConv (A →ₐ[O] O), AlgHom.mapValue (Algebra.ofId O K) w = x := by
+  refine MonoidHom.mem_mrange.mp ((AlgHom.mem_mrange_mapValue_iff (φ := Algebra.ofId O K)
+    (IsFractionRing.injective O K)).mpr fun a ↦ ?_)
+  refine ValuationRing.isInteger_of_isInteger_algebraMap (S := S) (L := L)
+    (FaithfulSMul.algebraMap_injective S L) ?_ ⟨y.ofConv a, ?_⟩
+  · rw [← IsScalarTower.algebraMap_eq, ← IsScalarTower.algebraMap_eq]
+  · simpa using congrArg (fun x : WithConv (A →ₐ[O] L) ↦ x.ofConv a) h
+
+section BoundedDenominators
+
+variable {O K A : Type*} [CommRing O] [CommRing K] [Algebra O K] [Semiring A] [Bialgebra O A]
+
+/-- If every function has bounded denominators in a submonoid `M` of `O` on two sets `X` and `Y` of
+`K`-valued points, then every function has bounded denominators in `M` on the products `x y`. -/
+theorem exists_forall_smul_mul_apply_mem_range {M : Submonoid O}
+    {X Y : Set (WithConv (A →ₐ[O] K))}
+    (hX : ∀ a, ∃ d ∈ M, ∀ x ∈ X, d • x.ofConv a ∈ (algebraMap O K).range)
+    (hY : ∀ a, ∃ d ∈ M, ∀ y ∈ Y, d • y.ofConv a ∈ (algebraMap O K).range) (a : A) :
+    ∃ d ∈ M, ∀ x ∈ X, ∀ y ∈ Y, d • (x * y).ofConv a ∈ (algebraMap O K).range := by
+  simp only [AlgHom.convMul_apply]
+  induction (Coalgebra.comul a : A ⊗[O] A) using TensorProduct.inductionOn with
+  | tmul a b =>
+    obtain ⟨d, hd, hdX⟩ := hX a
+    obtain ⟨e, he, heY⟩ := hY b
+    refine ⟨d * e, mul_mem hd he, fun x hx y hy ↦ ?_⟩
+    simpa only [Algebra.TensorProduct.lift_tmul, smul_mul_smul_comm] using
+      mul_mem (hdX x hx) (heY y hy)
+  | add s t hs ht =>
+    obtain ⟨d, hd, hds⟩ := hs
+    obtain ⟨e, he, het⟩ := ht
+    refine ⟨d * e, mul_mem hd he, fun x hx y hy ↦ ?_⟩
+    rw [map_add, smul_add, mul_smul, mul_smul, smul_comm d e, Algebra.smul_def e,
+      Algebra.smul_def d (e • _)]
+    exact add_mem (mul_mem ⟨e, rfl⟩ (hds x hx y hy)) (mul_mem ⟨d, rfl⟩ (het x hx y hy))
+
+/-- **Functions have bounded denominators on double cosets of the integral points.** Let `K` be the
+total ring of fractions of `O`, let `g` be a `K`-valued point and `a` a function. There is a
+nonzerodivisor `d` of `O` such that `d a(x g y) ∈ O` for all `O`-valued points `x` and `y`. -/
+theorem exists_forall_smul_mapValue_mul_mul_mapValue_apply_mem_range [IsFractionRing O K]
+    (g : WithConv (A →ₐ[O] K)) (a : A) :
+    ∃ d ∈ O⁰, ∀ x y : WithConv (A →ₐ[O] O),
+      d • (AlgHom.mapValue (Algebra.ofId O K) x * g *
+        AlgHom.mapValue (Algebra.ofId O K) y).ofConv a ∈ (algebraMap O K).range := by
+  let X : Set (WithConv (A →ₐ[O] K)) := Set.range (AlgHom.mapValue (Algebra.ofId O K))
+  have hX (a : A) : ∃ d ∈ O⁰, ∀ x ∈ X, d • x.ofConv a ∈ (algebraMap O K).range :=
+    ⟨1, one_mem _, by rintro _ ⟨x, rfl⟩; exact ⟨x.ofConv a, by simp⟩⟩
+  have hXg (a : A) : ∃ d ∈ O⁰, ∀ x ∈ X * {g}, d • x.ofConv a ∈ (algebraMap O K).range := by
+    obtain ⟨d, hd, h⟩ := exists_forall_smul_mul_apply_mem_range (Y := {g}) hX (fun b ↦ by
+      obtain ⟨d, r, hr⟩ := IsLocalization.exists_integer_multiple O⁰ (g.ofConv b)
+      exact ⟨d, d.property, by rintro _ rfl; exact ⟨r, hr⟩⟩) a
+    exact ⟨d, hd, by rintro _ ⟨x, hx, y, hy, rfl⟩; exact h x hx y hy⟩
+  obtain ⟨d, hd, h⟩ := exists_forall_smul_mul_apply_mem_range hXg hX a
+  exact ⟨d, hd, fun x y ↦ h _ (Set.mul_mem_mul ⟨x, rfl⟩ rfl) _ ⟨y, rfl⟩⟩
+
+end BoundedDenominators
 
 end TauCeti.IntegralModel

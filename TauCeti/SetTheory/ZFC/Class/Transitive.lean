@@ -7,6 +7,7 @@ module
 
 public import Mathlib.SetTheory.ZFC.Class
 public import Mathlib.SetTheory.ZFC.Ordinal
+import TauCeti.SetTheory.ZFC.Basic
 
 /-!
 # Transitive classes of sets
@@ -35,6 +36,14 @@ set, since a member of the class that is minimal for membership has no members.
   `ZFClass.isTransitive_iInter`, `ZFClass.isTransitive_sUnion`, `ZFClass.isTransitive_sInter`:
   unions and intersections of transitive classes are transitive.
 * `ZFClass.IsTransitive.empty_mem`: a nonempty transitive class contains the empty set.
+* `ZFClass.IsTransitive.isLowerSet_ordinals`: the ordinals in a transitive class form a lower set.
+* `ZFClass.IsTransitive.toZFSet_mem_of_lt_rank`: a transitive class containing a von Neumann
+  ordinal contains all smaller von Neumann ordinals.
+* `ZFClass.IsTransitive.mem_of_pair_mem_left`, `ZFClass.IsTransitive.mem_of_pair_mem_right`:
+  entries of an ordered pair in a transitive class belong to it.
+* `ZFClass.IsTransitive.exists_mem_class_iff`, `ZFClass.IsTransitive.exists_pair_right_iff`:
+  bounded existential quantifiers over elements of a member or second entries of pairs in a member
+  of a transitive class agree with unbounded quantifiers in the universe.
 
 ## References
 
@@ -136,5 +145,37 @@ theorem IsTransitive.isLowerSet_ordinals (hC : C.IsTransitive) :
   obtain rfl | hab := hab.eq_or_lt
   · exact hb
   · exact hC.mem_trans (Ordinal.toZFSet_mem_toZFSet_iff.2 hab) hb
+
+/-- If `x` is a von Neumann ordinal belonging to a transitive class `C` and `γ < x.rank`, then
+`γ.toZFSet ∈ C`. -/
+theorem IsTransitive.toZFSet_mem_of_lt_rank (hC : C.IsTransitive) {x : ZFSet.{u}}
+    (hxC : x ∈ C) (hx : x.IsOrdinal) {γ : Ordinal.{u}} (hγ : γ < x.rank) :
+    γ.toZFSet ∈ C :=
+  hC.isLowerSet_ordinals hγ.le (show x.rank.toZFSet ∈ C by rwa [hx.toZFSet_rank_eq])
+
+/-- The first entry of an ordered pair belonging to a transitive class belongs to it. -/
+theorem IsTransitive.mem_of_pair_mem_left (hC : C.IsTransitive) (h : ZFSet.pair x y ∈ C) :
+    x ∈ C :=
+  hC.mem_trans (ZFSet.mem_singleton.2 rfl) (hC.mem_trans (ZFSet.singleton_mem_pair x y) h)
+
+/-- The second entry of an ordered pair belonging to a transitive class belongs to it. -/
+theorem IsTransitive.mem_of_pair_mem_right (hC : C.IsTransitive) (h : ZFSet.pair x y ∈ C) :
+    y ∈ C :=
+  hC.mem_trans (ZFSet.mem_pair.2 (.inr rfl)) (hC.mem_trans (ZFSet.pair_mem_pair x y) h)
+
+/-- In a transitive class `C`, quantifying existentially over members of `x ∈ C` within `C` is
+equivalent to quantifying over all members of `x` in the universe. -/
+theorem IsTransitive.exists_mem_class_iff (hC : C.IsTransitive) (hx : x ∈ C)
+    {p : ZFSet.{u} → Prop} : (∃ a ∈ C, a ∈ x ∧ p a) ↔ ∃ a ∈ x, p a :=
+  ⟨fun ⟨a, _, ha, hp⟩ ↦ ⟨a, ha, hp⟩, fun ⟨a, ha, hp⟩ ↦ ⟨a, hC.mem_trans ha hx, ha, hp⟩⟩
+
+/-- In a transitive class `C`, quantifying existentially over second entries of pairs with first
+entry `a` in `f ∈ C` within `C` is equivalent to quantifying over all such second entries in the
+universe. -/
+theorem IsTransitive.exists_pair_right_iff (hC : C.IsTransitive) {f : ZFSet.{u}} (hf : f ∈ C)
+    {a : ZFSet.{u}} {p : ZFSet.{u} → Prop} :
+    (∃ b ∈ C, ZFSet.pair a b ∈ f ∧ p b) ↔ ∃ b, ZFSet.pair a b ∈ f ∧ p b :=
+  ⟨fun ⟨b, _, hb, hp⟩ ↦ ⟨b, hb, hp⟩,
+    fun ⟨b, hb, hp⟩ ↦ ⟨b, hC.mem_of_pair_mem_right (hC.mem_trans hb hf), hb, hp⟩⟩
 
 end ZFClass

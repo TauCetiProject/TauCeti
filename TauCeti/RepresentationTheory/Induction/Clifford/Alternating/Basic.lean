@@ -10,9 +10,10 @@ public import TauCeti.GroupTheory.Perm.AlternatingCharacter
 public import TauCeti.RepresentationTheory.Induction.Inertia
 public import TauCeti.RepresentationTheory.Induction.LinearCharacter
 public import TauCeti.RepresentationTheory.Induction.Mackey.LinearCharacter
+import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Conjugation
 
 /-!
-# Clifford theory along `A₄ ◁ S₄`: the inertia group of a linear character
+# Clifford theory along `A₄ ◁ S₄`: inertia and induction of linear characters
 
 The alternating group is normal in the symmetric group, so Clifford theory applies to the pair
 `alternatingGroup α ◁ Equiv.Perm α`, and the first thing it asks for is the **inertia group** of a
@@ -26,9 +27,15 @@ free. The computation is the group theory of `TauCeti.GroupTheory.Perm.Alternati
 odd permutation inverts every linear character of the alternating group, so it moves a nontrivial
 one, and `χ` and `χ⁻¹` are two distinct characters making up one conjugation orbit.
 
-A minimal inertia group is exactly what the Mackey irreducibility criterion for an induced linear
-character wants, so `Ind` of a nontrivial `χ` is irreducible; and induction from a subgroup of
-index two doubles the dimension, so what it produces is a **two-dimensional irreducible
+Over every field, `χ` and `χ⁻¹` induce isomorphic representations. An odd permutation pulls
+`χ` back to `χ⁻¹` by `MonoidHom.comp_conjNormal_alternatingGroup_eq_inv`. Induction is invariant
+under conjugation by `Representation.indEquivOfConj`, used here in its finite-dimensional form
+`TauCeti.nonempty_iso_indFDRep_conjNormalFDRep`. With at most one label, the alternating group
+is trivial and the two characters already agree.
+
+Over an algebraically closed field of characteristic zero, the Mackey irreducibility criterion
+applies to a nontrivial `χ` because its inertia group is minimal. Induction from a subgroup of
+index two doubles the dimension, so the result is a **two-dimensional irreducible
 representation** of `Equiv.Perm α`.
 That dimension count needs nothing new: `TauCeti.finrank_indFDRep_ofLinearCharacter` and
 `alternatingGroup.index_eq_two` give it in one step wherever it is wanted.
@@ -49,6 +56,9 @@ case of the Clifford correspondence complementary to the one treated here.
 
 ## Main statements
 
+* `MonoidHom.nonempty_iso_indFDRep_ofLinearCharacter_alternatingGroup_inv` and
+  `MonoidHom.character_indFDRep_ofLinearCharacter_alternatingGroup_inv`: inverse linear
+  characters induce isomorphic representations, hence equal characters.
 * `TauCeti.inertia_ofLinearCharacter_alternatingGroup`: **the inertia group of a nontrivial linear
   character of the alternating group is the alternating group.**
 * `TauCeti.simple_indFDRep_ofLinearCharacter_alternatingGroup`: **a nontrivial linear character of
@@ -63,7 +73,39 @@ public section
 
 open CategoryTheory
 
-universe u
+universe u v
+
+namespace MonoidHom
+
+open TauCeti
+
+variable {k : Type u} {α : Type v} [Field k] [DecidableEq α] [Fintype α]
+
+/-- Inverse linear characters of the alternating group induce isomorphic representations
+of the symmetric group over every field. -/
+theorem nonempty_iso_indFDRep_ofLinearCharacter_alternatingGroup_inv
+    (χ : alternatingGroup α →* kˣ) :
+    Nonempty (indFDRep (FDRep.ofLinearCharacter χ⁻¹) ≅
+      indFDRep (FDRep.ofLinearCharacter χ)) := by
+  rcases subsingleton_or_nontrivial α with hα | hα
+  · rw [Subsingleton.elim χ⁻¹ χ]
+    exact ⟨Iso.refl _⟩
+  obtain ⟨s, hs, -⟩ := Subgroup.index_eq_two_iff_exists_notMem_and.mp
+    (alternatingGroup.index_eq_two (α := α))
+  have h := nonempty_iso_indFDRep_conjNormalFDRep s⁻¹ (FDRep.ofLinearCharacter χ)
+  rwa [conjNormalFDRep_ofLinearCharacter, inv_inv, MulEquiv.toMonoidHom_eq_coe,
+    χ.comp_conjNormal_alternatingGroup_eq_inv hs] at h
+
+/-- Inducing inverse linear characters of the alternating group gives the same character
+on the entire symmetric group. -/
+@[simp]
+theorem character_indFDRep_ofLinearCharacter_alternatingGroup_inv
+    (χ : alternatingGroup α →* kˣ) :
+    (indFDRep (FDRep.ofLinearCharacter χ⁻¹)).character =
+      (indFDRep (FDRep.ofLinearCharacter χ)).character :=
+  χ.nonempty_iso_indFDRep_ofLinearCharacter_alternatingGroup_inv.elim FDRep.char_iso
+
+end MonoidHom
 
 namespace TauCeti
 

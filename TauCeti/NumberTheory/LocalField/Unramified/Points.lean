@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.FixedSubgroup
+public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Point.Form
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedCentralizer
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.GroupTheory.FixedSubgroup.Coset
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
 import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
 import TauCeti.RingTheory.LocalRing.Frobenius.Lift
+import TauCeti.Topology.Algebra.Group.Subgroup.Congr
 
 /-!
 # Rational points as Frobenius fixed points over `Breve E`
@@ -37,6 +39,15 @@ over `𝒪[E]` are the `σ`-fixed points of `𝒢(𝒪[Breve E])`. This is how r
 of a group over a local field are recovered from its points over `Breve E`, the setting of the
 Iwahori–Weyl group and the Kottwitz homomorphism.
 
+For a form of `G` which is twisted by an automorphism `γ` of `G`, the endomorphism `x ↦ σ ∘ x ∘ γ⁻¹`
+of `G(Breve E)` takes the place of `x ↦ σ ∘ x`: its fixed points are the rational points of the form
+(`BialgEquiv.fixedPointsContinuousMulEquiv`).
+
+## Main definitions
+
+* `BialgEquiv.twistedFrobenius`: the endomorphism `x ↦ σ ∘ x ∘ γ⁻¹` of `G(Breve E)` for an
+  automorphism `γ` of `G`.
+
 ## Main results
 
 * `TauCeti.MaxUnramifiedCompletion.range_ofId_comp`,
@@ -53,6 +64,10 @@ Iwahori–Weyl group and the Kottwitz homomorphism.
 * `TauCeti.MaxUnramifiedCompletion.fixedSubgroup_map_frobenius`,
   `TauCeti.MaxUnramifiedCompletion.comap_range_map_algebraMap_integer`: the same for matrices,
   `GL_n(Breve E)^σ = GL_n(E)` and `GL_n(E) ∩ GL_n(𝒪[Breve E]) = GL_n(𝒪[E])`.
+* `TauCeti.MaxUnramifiedCompletion.rationalPointsEquivTwistedCentralizer`: the group `G(E)` is the
+  twisted centralizer `J_1(E)` of the identity.
+* `TauCeti.MaxUnramifiedCompletion.mapValue_frobenius_mapValue_unramified`: the map from `G(E^{ur})`
+  to `G(Breve E)` commutes with the Frobenius automorphisms.
 * `TauCeti.MaxUnramifiedCompletion.surjOn_inv_mul_map_frobenius_range_map_algebraMap`: Lang's
   theorem for `GL_n(𝒪[Breve E])`.
 * `TauCeti.MaxUnramifiedCompletion.instGroupPointsBaseChange`: the group of points of `G_{Breve E}`,
@@ -131,14 +146,16 @@ noncomputable def rationalPointsContinuousMulEquiv :
     WithConv (H →ₐ[E] E) ≃ₜ*
       fixedSubgroup (G := WithConv (H →ₐ[E] Breve E))
         (mapValue (frobenius E : Breve E →ₐ[E] Breve E)) :=
-  let e := (MonoidHom.ofInjective (mapValue_injective (algebraMap E (Breve E)).injective)).trans
-    (MulEquiv.subgroupCongr (range_mapValue_ofId E H))
-  ContinuousMulEquiv.mk'
-    (e.toEquiv.toHomeomorphOfIsInducing
-      ((isEmbedding_mapValue (H₁ := H) (ψ := Algebra.ofId E (Breve E))
-        (isClosedEmbedding_algebraMap E).isEmbedding).isInducing.codRestrict
-        fun x ↦ (range_mapValue_ofId E H) ▸ ⟨x, rfl⟩))
-    e.map_mul
+  ((BialgEquiv.refl E (E ⊗[E] H)).fixedPointsContinuousMulEquiv (σ := 1)
+    (γ := BialgEquiv.refl E H) (j := Algebra.ofId E (Breve E))
+    (φ := (frobenius E : Breve E →ₐ[E] Breve E)) (BialgEquiv.refl_symm_one_tmul_eq_smul 1)
+    (fun s ↦ by rw [AlgEquiv.coe_toAlgHom, AlgEquiv.commutes, AlgEquiv.one_apply])
+    (by simpa only [Algebra.coe_ofId] using (isClosedEmbedding_algebraMap E).isEmbedding)
+    (by simpa only [Algebra.coe_ofId, AlgEquiv.coe_toAlgHom] using
+      fixedPoints_frobenius E)).trans <|
+      ContinuousMulEquiv.subgroupCongr <|
+        congrArg (fixedSubgroup (G := WithConv (H →ₐ[E] Breve E)))
+          (BialgEquiv.twistedMapValue_refl _)
 
 /-- The isomorphism `rationalPointsContinuousMulEquiv` is the inclusion of `G(E)` into
 `G(Breve E)`. -/
@@ -146,10 +163,7 @@ noncomputable def rationalPointsContinuousMulEquiv :
 theorem coe_rationalPointsContinuousMulEquiv (x : WithConv (H →ₐ[E] E)) :
     (rationalPointsContinuousMulEquiv E H x : WithConv (H →ₐ[E] Breve E)) =
       mapValue (Algebra.ofId E (Breve E)) x := by
-  simp only [rationalPointsContinuousMulEquiv, ContinuousMulEquiv.coe_mk',
-    Equiv.toHomeomorphOfIsInducing_apply, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv,
-    MulEquiv.coe_trans, Function.comp_apply, MulEquiv.subgroupCongr_apply,
-    MonoidHom.ofInjective_apply]
+  simp [rationalPointsContinuousMulEquiv]
 
 /-- The inverse of `rationalPointsContinuousMulEquiv` sends a Frobenius-fixed point of
 `G(Breve E)` to the point of `G(E)` whose values map to its values in `Breve E`. -/
@@ -162,6 +176,49 @@ theorem algebraMap_rationalPointsContinuousMulEquiv_symm_apply_apply
   conv_rhs => rw [← (rationalPointsContinuousMulEquiv E H).apply_symm_apply y]
   rw [coe_rationalPointsContinuousMulEquiv, mapValue_apply, WithConv.ofConv_toConv,
     AlgHom.comp_apply, Algebra.ofId_apply]
+
+/-- **The group `J_1(E)` is `G(E)`.** Extension of scalars identifies `G(E)` with the twisted
+centralizer of `1` for the Frobenius of `Breve E`. -/
+noncomputable def rationalPointsEquivTwistedCentralizer : WithConv (H →ₐ[E] E) ≃*
+    AlgHom.twistedCentralizer (frobenius E : Breve E →ₐ[E] Breve E)
+      (1 : WithConv (H →ₐ[E] Breve E)) :=
+  (rationalPointsContinuousMulEquiv E H).toMulEquiv.trans
+    (MulEquiv.subgroupCongr (twistedCentralizer_one _).symm)
+
+variable {E H}
+
+/-- The identification of `G(E)` with `J_1(E)` is extension of scalars. -/
+@[simp]
+theorem coe_rationalPointsEquivTwistedCentralizer_apply (x : WithConv (H →ₐ[E] E)) :
+    (rationalPointsEquivTwistedCentralizer E H x : WithConv (H →ₐ[E] Breve E)) =
+      mapValue (Algebra.ofId E (Breve E)) x := by
+  rw [rationalPointsEquivTwistedCentralizer, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply]
+  exact coe_rationalPointsContinuousMulEquiv E H x
+
+/-- The rational point of an element of `J_1(E)` extends to that element. This is a `simp↓` lemma so
+that it fires before `simp` unfolds `mapValue` with `mapValue_apply`. -/
+@[simp↓]
+theorem mapValue_rationalPointsEquivTwistedCentralizer_symm
+    (x : AlgHom.twistedCentralizer (frobenius E : Breve E →ₐ[E] Breve E)
+      (1 : WithConv (H →ₐ[E] Breve E))) :
+    mapValue (Algebra.ofId E (Breve E)) ((rationalPointsEquivTwistedCentralizer E H).symm x) =
+      x := by
+  rw [← coe_rationalPointsEquivTwistedCentralizer_apply, MulEquiv.apply_symm_apply]
+
+/-- The map `G(E^{ur}) → G(Breve E)` carries the action of the arithmetic Frobenius of `E^{ur}` to
+that of the Frobenius of `Breve E`. -/
+theorem mapValue_frobenius_mapValue_unramified (x : WithConv (H →ₐ[E] Unramified E)) :
+    mapValue (frobenius E : Breve E →ₐ[E] Breve E)
+        (mapValue (IsScalarTower.toAlgHom E (Unramified E) (Breve E)) x) =
+      mapValue (IsScalarTower.toAlgHom E (Unramified E) (Breve E))
+        (mapValue (unramifiedFrobenius E : Unramified E →ₐ[E] Unramified E) x) := by
+  rw [mapValue_mapValue, mapValue_mapValue]
+  congr 2
+  ext x
+  simp only [AlgHom.comp_apply, coe_toAlgHom]
+  exact frobenius_coe x
+
+variable (E H)
 
 /-- The group of points of `G_{Breve E}`. This is the general instance
 `AlgHom.convGroupOfSemiring`, which instance search does not find: the two algebra structures on
@@ -201,12 +258,10 @@ theorem comap_range_map_algebraMap_integer :
     (GeneralLinearGroup.map (n := ι) (algebraMap 𝒪[Breve E] (Breve E))).range.comap
         (GeneralLinearGroup.map (algebraMap E (Breve E))) =
       (GeneralLinearGroup.map (n := ι) (algebraMap 𝒪[E] E)).range := by
-  have h (x : E) : algebraMap E (Breve E) x ∈ 𝒪[Breve E] ↔ x ∈ 𝒪[E] := by
-    simpa only [Valuation.mem_integer_iff] using
-      Valuation.HasExtension.val_map_le_one_iff (valuation E) (valuation (Breve E)) x
   ext g
   rw [Subgroup.mem_comap, Algebra.algebraMap_ofSubring, Algebra.algebraMap_ofSubring,
-    GeneralLinearGroup.map_mem_range_map_subtype_iff h]
+    GeneralLinearGroup.map_mem_range_map_subtype_iff
+      fun _ ↦ algebraMap_mem_integer_breve_iff (E := E)]
 
 /-- The arithmetic Frobenius, acting entrywise on `GL_n(Breve E)`, maps `GL_n(𝒪[Breve E])` into
 itself. -/
@@ -231,3 +286,51 @@ theorem surjOn_inv_mul_map_frobenius_range_map_algebraMap :
       hf hφ)
 
 end TauCeti.MaxUnramifiedCompletion
+
+/-! ### The twisted Frobenius -/
+
+namespace BialgEquiv
+
+open TauCeti TauCeti.MaxUnramifiedCompletion
+
+variable {k H : Type*} [Field k] [Semiring H] [Bialgebra k H] (γ : H ≃ₐc[k] H)
+  (E : Type*) [Field E] [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
+  [Algebra k E]
+
+/-- The endomorphism `x ↦ σ ∘ x ∘ γ⁻¹` of the points of `G = Spec H` with values in `Breve E`, where
+`σ` is the arithmetic Frobenius and `γ` is an automorphism of `G`. Here `G` is defined over a
+subfield `k` of `E`. -/
+noncomputable def twistedFrobenius :
+    WithConv (H →ₐ[k] Breve E) →* WithConv (H →ₐ[k] Breve E) :=
+  γ.twistedMapValue ((MaxUnramifiedCompletion.frobenius E).restrictScalars k).toAlgHom
+
+/-- The twisted Frobenius is an instance of `BialgEquiv.twistedMapValue`. -/
+theorem twistedFrobenius_def :
+    γ.twistedFrobenius E =
+      γ.twistedMapValue ((MaxUnramifiedCompletion.frobenius E).restrictScalars k).toAlgHom :=
+  (rfl)
+
+@[simp]
+theorem twistedFrobenius_apply (x : WithConv (H →ₐ[k] Breve E)) (h : H) :
+    (γ.twistedFrobenius E x).ofConv h =
+      MaxUnramifiedCompletion.frobenius E (x.ofConv (γ.symm h)) := by
+  rw [twistedFrobenius_def, twistedMapValue_apply, AlgEquiv.coe_toAlgHom,
+    AlgEquiv.restrictScalars_apply]
+
+/-- Without a twist, `twistedFrobenius` is composition with the arithmetic Frobenius. -/
+@[simp]
+theorem twistedFrobenius_refl :
+    (BialgEquiv.refl k H).twistedFrobenius E =
+      AlgHom.mapValue ((MaxUnramifiedCompletion.frobenius E).restrictScalars k).toAlgHom := by
+  rw [twistedFrobenius_def, twistedMapValue_refl]
+
+variable {γ E} in
+/-- A point `x` is fixed by the twisted Frobenius exactly when `x ∘ γ = σ ∘ x`. -/
+@[simp]
+theorem twistedFrobenius_eq_self_iff {x : WithConv (H →ₐ[k] Breve E)} :
+    γ.twistedFrobenius E x = x ↔
+      ∀ h, x.ofConv (γ h) = MaxUnramifiedCompletion.frobenius E (x.ofConv h) := by
+  simp only [twistedFrobenius_def, twistedMapValue_eq_self_iff, AlgEquiv.coe_toAlgHom,
+    AlgEquiv.restrictScalars_apply]
+
+end BialgEquiv

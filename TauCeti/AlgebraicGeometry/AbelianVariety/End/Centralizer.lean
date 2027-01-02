@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AbelianVariety.Simple
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Simple.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.TangentSpace
 import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Stable

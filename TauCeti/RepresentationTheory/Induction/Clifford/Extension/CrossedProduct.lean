@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.CrossedProduct.Noncommutative.Gauge
+import TauCeti.Algebra.CrossedProduct.Noncommutative.GroupExtension
 public import TauCeti.RepresentationTheory.Induction.Clifford.Extension.Gauge
 
 /-!
@@ -46,28 +47,24 @@ variable {k : Type u} {G : Type v} [Field k] [Group G]
 Its crossed product uses the commutant itself; the opposite and inverse system needed for
 right-commutant multiplicities is a separate construction. -/
 noncomputable def cliffordCrossedSystem (s : (groupExtension A).Section) (hs : s 1 = 1) :
-    CrossedSystem k (End A) (Quotient A) where
-  action q := commutantAction (s q)
-  factor q r := factorSetFun s (q, r)
-  factor_one_left q := s.factorSetFun_one_left hs q
-  action_mul q r f := by
-    rw [commutantAction_section_mul]
-    simp [mul_assoc]
-  factor_assoc q r t := by
-    have h := congrArg (fun d : (End A)ˣ => (d : End A)) (s.factorSetFun_mul q r t)
-    simpa [← commutantAction_units] using h
+    CrossedSystem k (End A) (Quotient A) :=
+  s.crossedSystem hs commutantAction (MonoidHom.id _)
+    (fun e d ↦ congrArg Units.val (commutantAction_units e d).symm)
+    (fun d f ↦ by simp [groupExtension_inl])
 
 /-- The coefficient automorphisms are the given section's commutant automorphisms. -/
 @[simp]
 theorem cliffordCrossedSystem_action (s : (groupExtension A).Section) (hs : s 1 = 1)
     (q : Quotient A) :
-    (cliffordCrossedSystem A s hs).action q = commutantAction (s q) := (rfl)
+    (cliffordCrossedSystem A s hs).action q = commutantAction (s q) :=
+  s.crossedSystem_action hs commutantAction (MonoidHom.id _) _ _ q
 
 /-- The unit factors are those of the actual canonical Clifford extension. -/
 @[simp]
 theorem cliffordCrossedSystem_factor (s : (groupExtension A).Section) (hs : s 1 = 1)
     (q r : Quotient A) :
-    (cliffordCrossedSystem A s hs).factor q r = factorSetFun s (q, r) := (rfl)
+    (cliffordCrossedSystem A s hs).factor q r = factorSetFun s (q, r) :=
+  s.crossedSystem_factor hs commutantAction (MonoidHom.id _) _ _ q r
 
 /-- The section difference conjugates the coefficient automorphisms of the two
 Clifford crossed systems. -/

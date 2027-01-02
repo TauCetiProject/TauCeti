@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fintype.Perm
-public import TauCeti.Combinatorics.Enumerative.Composition
+public import TauCeti.Combinatorics.Enumerative.Composition.Descent
 public import TauCeti.Data.Nat.Choose.Multinomial
 public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
@@ -57,6 +57,7 @@ sums, times a Gaussian binomial coefficient, is a sum of two others, and this gi
   set `S` in `Fin a` and `T` in `Fin b`.
 * `TauCeti.betaDescent_add_insert_add_betaDescent`: for `S ⊆ {0, …, a - 1}`,
   `β_(a + b)(S ∪ {a}) + β_(a + b)(S) = C(a + b, a) β_a(S)`.
+* `Nat.betaDescent_Icc_one`: `β_n({1, …, i}) = C(n - 1, i)`.
 * `TauCeti.alphaDescent_add_insert`: for `T ⊆ {0, …, a - 1}`,
   `α_(a + b)(T ∪ {a}) = C(a + b, a) α_a(T)`.
 * `TauCeti.neg_one_pow_card_mul_sum_descentSubset_eq_pow_card_inversions`: a recursion for the
@@ -239,11 +240,6 @@ theorem betaDescent_image_sub (n : ℕ) (S : Finset ℕ) :
     have := mem_Icc.1 (h (mem_image_of_mem _ hs))
     exact mem_Icc.2 (by omega)
 
-/-- Only the reversal has every position as a descent: `β_n({1, …, n - 1}) = 1`. -/
-@[simp]
-theorem betaDescent_Icc (n : ℕ) : betaDescent n (Icc 1 (n - 1)) = 1 := by
-  simpa using betaDescent_Icc_sdiff (n := n) (empty_subset _)
-
 end TauCeti
 
 namespace Composition
@@ -338,6 +334,33 @@ theorem betaDescent_add_insert_add_betaDescent {a b : ℕ} {S : Finset ℕ} (hS 
   simpa [← betaDescent_def, -descentSubset_eq_empty_iff] using
     sum_descentSubset_eq_insert_add_sum_descentSubset_eq_pow_card_inversions (1 : ℕ) (b := b) hS
       (notMem_empty 0)
+
+end TauCeti
+
+namespace Nat
+
+/-- **Permutations that decrease and then increase**: the permutations of `Fin n` with descent set
+`{1, …, i}` number `C(n - 1, i)`. For `i = n - 1` this is `1`: only the reversal has every position
+as a descent. -/
+@[simp]
+theorem betaDescent_Icc_one (n i : ℕ) : betaDescent n (Icc 1 i) = (n - 1).choose i := by
+  induction i generalizing n with
+  | zero => simp
+  | succ i ih =>
+    obtain hn | hn := lt_or_ge n (i + 1)
+    · rw [Nat.choose_eq_zero_of_lt (by omega), betaDescent_eq_zero_iff]
+      exact fun h ↦ by grind [h (mem_Icc.2 ⟨i.succ_pos, le_rfl⟩)]
+    · obtain ⟨b, rfl⟩ := Nat.exists_eq_add_of_le hn
+      have h := betaDescent_add_insert_add_betaDescent (b := b) (S := Icc 1 i) (a := i + 1)
+        fun s hs ↦ by grind
+      rw [insert_Icc_right_eq_Icc_add_one (by omega), ih, ih] at h
+      simp only [Nat.add_right_comm i 1 b, Nat.add_sub_cancel, Nat.choose_self, mul_one,
+        Nat.choose_succ_succ'] at h ⊢
+      omega
+
+end Nat
+
+namespace TauCeti
 
 /-- **Descent classes split at a boundary**: for `T ⊆ {0, …, a - 1}`, the permutations of
 `Fin (a + b)` with descent set inside `T ∪ {a}` number `C(a + b, a) α_a(T)`. Such a permutation is

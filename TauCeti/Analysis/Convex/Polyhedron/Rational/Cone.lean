@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Convex.Polyhedron.Rational.Basic
 public import TauCeti.Analysis.Convex.Recession.Basic
 public import TauCeti.Geometry.Toric.Algebraic.Cone.RationalDuality
-public import TauCeti.LinearAlgebra.AffineSpace.AffineMap
+import TauCeti.Topology.Algebra.ContinuousAffineMap
 
 /-!
 # Rational-normal polyhedral cones
@@ -71,9 +71,7 @@ theorem RationalAffinePolyhedron.exists_isLatticeRational_of_offset_zero
   ext x
   rw [SetLike.mem_coe, hmem, RationalAffinePolyhedron.mem_carrier]
   refine forall_congr' fun j => ?_
-  have hdec : P.inequality j x = (P.inequality j).toAffineMap.linear x + P.inequality j 0 :=
-    (P.inequality j).toAffineMap.apply_eq_linear_add_apply_zero x
-  rw [hdec, h0 j, add_zero]
+  rw [(P.inequality j).apply_eq_linear_add_apply_zero, h0 j, add_zero]
 
 /-- A rational-normal polyhedral cone is lattice rational. The affine offsets of the given
 presentation may be arbitrary real numbers. -/

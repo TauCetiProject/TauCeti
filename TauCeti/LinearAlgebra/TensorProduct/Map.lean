@@ -26,6 +26,16 @@ Tensor products of semilinear maps commute with the associator
 For a semilinear map `g : R → S`, the product `g ⊗ f` commutes with the left unitor up to the scalar
 `g 1` (`TensorProduct.lid_map`).
 
+For an `R`-algebra `S`, an `S`-linear map on the left factor of a tensor product over `R` commutes
+with an `R`-linear map on the right factor
+(`TensorProduct.AlgebraTensorModule.rTensor_comp_lTensor_comm`), and maps of `S`-modules that
+compose to a scalar still do so after tensoring on the right with an `R`-module
+(`TensorProduct.AlgebraTensorModule.rTensor_comp_rTensor_eq_smul_id`).
+
+For an algebra `A` over `R` and `O` with compatible actions, for instance a tower `R → O → A`, the
+projections `A ⊗[R] P → A ⊗[O] P` are natural in the `O`-module `P`
+(`TensorProduct.mapOfCompatibleSMul_comp_baseChange_restrictScalars`).
+
 The canonical map `TensorProduct.rTensorHomToHomRTensor : Hom(M, P) ⊗ Q → Hom(M, P ⊗ Q)` sends
 `f ⊗ q` to `m ↦ f m ⊗ q`, for semilinear maps `f`. Evaluating its value at `m` is the same as
 tensoring the evaluation map `f ↦ f m` with `Q`
@@ -34,7 +44,8 @@ Exchanging the tensor factors turns it into `TensorProduct.lTensorHomToHomLTenso
 (`TensorProduct.lTensorHomToHomLTensor_comm_apply`).
 A map `F` of Hom spaces that commutes with evaluation, `F f m' = g (f m)`, is turned by
 `F ⊗ 1` into `g ⊗ 1` on the values at `m` and `m'`
-(`TensorProduct.rTensorHomToHomRTensor_rTensor_apply`). For linear maps, evaluation
+(`TensorProduct.rTensorHomToHomRTensor_rTensor_apply`), and evaluation commutes with maps of the
+factor `Q` (`TensorProduct.rTensorHomToHomRTensor_lTensor_apply`). For linear maps, evaluation
 `Hom(M, P) ⊗ M → P`, tensored with `Q`, sends `(x ⊗ m)` to the value of `x` at `m`
 (`TensorProduct.rTensor_lift_id_rTensor_mk_flip`) and `(f ⊗ y)` to `(f ⊗ 1) y`
 (`TensorProduct.rTensor_lift_id_rTensor_mk`). These identities let one compute with
@@ -108,6 +119,14 @@ theorem rTensorHomToHomRTensor_rTensor_apply {F : (M →ₛₗ[σ] P) →ₗ[S] 
   induction x using TensorProduct.inductionOn with
   | tmul f q => simp [h]
   | add x y hx hy => simp only [map_add, LinearMap.add_apply, hx, hy]
+
+/-- Evaluating `(1 ⊗ g) x` at `m` is `(1 ⊗ g)` of the value of `x` at `m`. -/
+@[simp]
+theorem rTensorHomToHomRTensor_lTensor_apply {Q' : Type*} [AddCommMonoid Q'] [Module S Q']
+    (x : (M →ₛₗ[σ] P) ⊗[S] Q) (g : Q →ₗ[S] Q') (m : M) :
+    rTensorHomToHomRTensor σ M P Q' (g.lTensor _ x) m =
+      g.lTensor P (rTensorHomToHomRTensor σ M P Q x m) := by
+  simp only [rTensorHomToHomRTensor_apply_eq_rTensor, LinearMap.lTensor_rTensor_comm]
 
 /-- Exchanging the tensor factors turns the canonical map `Hom(M, P) ⊗ Q → Hom(M, P ⊗ Q)` into
 `Q ⊗ Hom(M, P) → Hom(M, Q ⊗ P)`. -/
@@ -192,4 +211,51 @@ theorem rTensorHomToHomRTensor_rTensor_tensorProduct_one_tmul (φ : B ⊗[A] Ω 
 
 end BaseChange
 
+section MapOfCompatibleSMul
+
+variable {R O P Q : Type*} [CommSemiring R] [CommSemiring O]
+  [AddCommMonoid P] [Module R P] [Module O P] [AddCommMonoid Q] [Module R Q] [Module O Q]
+  [LinearMap.CompatibleSMul P Q R O]
+
+/-- The projections `A ⊗[R] P → A ⊗[O] P` are natural in the `O`-module `P`. The actions of `R` and
+`O` only have to be compatible, as for a tower `R → O → A` with `IsScalarTower R O P` and
+`IsScalarTower R O Q`; `O` need not be an `R`-algebra. -/
+theorem mapOfCompatibleSMul_comp_baseChange_restrictScalars (A : Type*) [CommSemiring A]
+    [Algebra R A] [Algebra O A] [CompatibleSMul O R A P] [CompatibleSMul O R A Q] (f : P →ₗ[O] Q) :
+    mapOfCompatibleSMul O R A A Q ∘ₗ (f.restrictScalars R).baseChange A =
+      f.baseChange A ∘ₗ mapOfCompatibleSMul O R A A P := by
+  ext
+  simp
+
+end MapOfCompatibleSMul
+
 end TensorProduct
+
+namespace TensorProduct.AlgebraTensorModule
+
+section RTensor
+
+variable {R S M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+  [AddCommMonoid N] [Module R N]
+
+/-- An `S`-linear map on the left factor of a tensor product over `R` commutes with an `R`-linear
+map on the right factor, as `S`-linear maps. -/
+theorem rTensor_comp_lTensor_comm [Semiring S] [Algebra R S] [Module S M] [IsScalarTower R S M]
+    [Module S N] [IsScalarTower R S N] {P Q : Type*} [AddCommMonoid P] [Module R P]
+    [AddCommMonoid Q] [Module R Q] (f : M →ₗ[S] N) (g : P →ₗ[R] Q) :
+    rTensor R Q f ∘ₗ lTensor S M g = lTensor S N g ∘ₗ rTensor R P f :=
+  AlgebraTensorModule.ext fun _ _ ↦ by simp
+
+/-- If `g ∘ₗ f = s • id`, then the same holds after tensoring on the right with an
+`R`-module `P`. -/
+theorem rTensor_comp_rTensor_eq_smul_id [CommSemiring S] [Algebra R S] [Module S M]
+    [IsScalarTower R S M] [Module S N] [IsScalarTower R S N] (P : Type*) [AddCommMonoid P]
+    [Module R P]
+    {f : M →ₗ[S] N} {g : N →ₗ[S] M} {s : S} (h : g ∘ₗ f = s • LinearMap.id) :
+    rTensor R P g ∘ₗ rTensor R P f = s • LinearMap.id := by
+  refine AlgebraTensorModule.ext fun x y ↦ ?_
+  simpa [smul_tmul'] using congrArg (· ⊗ₜ[R] y) (LinearMap.congr_fun h x)
+
+end RTensor
+
+end TensorProduct.AlgebraTensorModule

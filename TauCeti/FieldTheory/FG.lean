@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
+public import Mathlib.RingTheory.AlgebraicIndependent.Basic
 import Mathlib.FieldTheory.FinTrdeg
 import TauCeti.Algebra.Field.Subfield.Basic
 import TauCeti.FieldTheory.AlgebraicClosure
@@ -27,9 +28,18 @@ We use `Field.FG` for generation over the prime field and `Algebra.EssFiniteType
 generation as a field over a specified base. The prime-field comparison follows Mathlib's
 `Field.fg_iff_fg_top_bot` and `Subfield.bot_eq_of_charZero`, using only the absence of
 proper subfields in the base.
+
+A finitely generated intermediate field has finite transcendence degree
+(`IntermediateField.FG.trdeg_lt_aleph0`).
 -/
 
 public section
+
+/-- A finitely generated intermediate field has finite transcendence degree. -/
+theorem IntermediateField.FG.trdeg_lt_aleph0 {F E : Type*} [Field F] [Field E] [Algebra F E]
+    {K : IntermediateField F E} (hK : K.FG) : Algebra.trdeg F K < Cardinal.aleph0 := by
+  have := IntermediateField.essFiniteType_iff.mpr hK
+  exact _root_.trdeg_lt_aleph0 F K
 
 namespace TauCeti
 

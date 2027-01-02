@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.MvPolynomial
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Reindex
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
+import TauCeti.Analysis.Matrix.GeneralLinearGroup.Components
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 import TauCeti.Analysis.Matrix.SymplecticGroup.Connected
 import TauCeti.Geometry.Lie.Subgroup.SpecialLinear
@@ -27,10 +28,14 @@ finitely many connected components
 (`Matrix.GeneralLinearGroup.isClosed_of_forall_eval_eq_zero`,
 `Matrix.GeneralLinearGroup.finite_connectedComponents_of_forall_eval_eq_zero`). So a
 transpose-stable subgroup of this kind is a self-adjoint linear group
-(`Subgroup.IsSelfAdjointLinearGroup.of_forall_eval_eq_zero`). This file applies this criterion to
-the classical groups:
+(`Subgroup.IsSelfAdjointLinearGroup.of_forall_eval_eq_zero`). The realification of a closed subgroup
+of `GL m ℂ`, stable under the conjugate transpose and with finitely many connected components, is a
+self-adjoint linear group as well (`Subgroup.isSelfAdjointLinearGroup_map_realify`). This file
+applies these two criteria to the classical groups:
 
-* `GL m ℝ` (`Subgroup.isSelfAdjointLinearGroup_top`);
+* `GL m ℝ` (`Subgroup.isSelfAdjointLinearGroup_top`), and `GL m ℂ`, embedded in the real matrices
+  of twice the size by `Matrix.GeneralLinearGroup.realify`
+  (`Subgroup.isSelfAdjointLinearGroup_range_realify`);
 * `SL m ℝ`, as the range of `Matrix.SpecialLinearGroup.toGL`
   (`Subgroup.isSelfAdjointLinearGroup_range_toGL`), whose Lie algebra consists of the matrices of
   trace zero (`Subgroup.mem_linearLieAlgebra_range_toGL_iff`);
@@ -83,6 +88,33 @@ variable (m) in
 /-- `GL m ℝ` is a self-adjoint linear group. -/
 theorem isSelfAdjointLinearGroup_top : (⊤ : Subgroup (GL m ℝ)).IsSelfAdjointLinearGroup :=
   .of_forall_eval_eq_zero (ι := Empty) Empty.elim (by simp) fun _ _ ↦ mem_top _
+
+/-- The realification of a closed subgroup of `GL m 𝕜`, for `𝕜 = ℝ` or `ℂ`, which is stable under
+the conjugate transpose and has finitely many connected components, is a self-adjoint linear
+group. -/
+theorem isSelfAdjointLinearGroup_map_realify {𝕜 : Type*} [RCLike 𝕜] {G : Subgroup (GL m 𝕜)}
+    (hG : IsClosed (G : Set (GL m 𝕜))) (hstar : ∀ g ∈ G, star g ∈ G)
+    (hfin : Finite (ConnectedComponents G)) :
+    (G.map (realify m 𝕜)).IsSelfAdjointLinearGroup where
+  isClosed := by
+    rw [coe_map]
+    exact (isClosedEmbedding_realify m 𝕜).isClosedMap _ hG
+  star_mem := by
+    rintro _ ⟨g, hg, rfl⟩
+    exact ⟨star g, hstar g hg, GeneralLinearGroup.realify_star g⟩
+  finite_connectedComponents :=
+    have hc : Continuous ((realify m 𝕜).subgroupMap G) :=
+      ((isClosedEmbedding_realify m 𝕜).continuous.comp continuous_subtypeVal).subtype_mk _
+    hc.finite_connectedComponents_of_surjective ((realify m 𝕜).subgroupMap_surjective G)
+
+variable (m) in
+/-- The realification of `GL m 𝕜`, for `𝕜 = ℝ` or `ℂ`, is a self-adjoint linear group. -/
+theorem isSelfAdjointLinearGroup_range_realify (𝕜 : Type*) [RCLike 𝕜] :
+    (realify m 𝕜).range.IsSelfAdjointLinearGroup := by
+  rw [MonoidHom.range_eq_map]
+  exact isSelfAdjointLinearGroup_map_realify isClosed_univ (fun _ _ ↦ mem_top _)
+    (topContinuousMulEquiv.symm.continuous.finite_connectedComponents_of_surjective
+      topContinuousMulEquiv.symm.surjective)
 
 variable (m) in
 /-- `SL m ℝ`, the range of `Matrix.SpecialLinearGroup.toGL`, is a self-adjoint linear group. -/
@@ -163,7 +195,7 @@ theorem isSelfAdjointLinearGroup_map_realify_unitaryGroupOf {A : Matrix m m ℂ}
     simp only [Matrix.zero_apply]
   · rintro _ ⟨B, hB, rfl⟩
     exact ⟨star B, (star_mem_unitaryGroupOf_iff_of_mul_self_eq_one hA).2 hB,
-      Units.ext (by simp [Matrix.realify_star])⟩
+      GeneralLinearGroup.realify_star B⟩
 
 /-- The special unitary group `SU(p, q)`. -/
 local notation "SU(" p ", " q ")" =>
@@ -179,14 +211,10 @@ theorem isSelfAdjointLinearGroup_map_realify_indefiniteUnitaryGroup_inf_ker_det 
   have hU := isSelfAdjointLinearGroup_map_realify_unitaryGroupOf (A :=
     LieAlgebra.Orthogonal.indefiniteDiagonal p q ℂ)
     LieAlgebra.Orthogonal.indefiniteDiagonal_mul_indefiniteDiagonal
-  refine ⟨?_, ?_, ?_⟩
-  · rw [coe_map]
-    refine he.isClosedMap _ ((isClosed_unitaryGroupOf _).inter ?_)
-    exact isClosed_singleton.preimage GeneralLinearGroup.continuous_det
-  · rintro _ ⟨B, hB, rfl⟩
-    refine ⟨star B, ⟨(star_mem_unitaryGroupOf_iff_of_mul_self_eq_one
-      LieAlgebra.Orthogonal.indefiniteDiagonal_mul_indefiniteDiagonal).2 hB.1, ?_⟩,
-      Units.ext (by simp [Matrix.realify_star])⟩
+  refine isSelfAdjointLinearGroup_map_realify ((isClosed_unitaryGroupOf _).inter
+    (isClosed_singleton.preimage GeneralLinearGroup.continuous_det)) (fun B hB ↦ ?_) ?_
+  · refine ⟨(star_mem_unitaryGroupOf_iff_of_mul_self_eq_one
+      LieAlgebra.Orthogonal.indefiniteDiagonal_mul_indefiniteDiagonal).2 hB.1, ?_⟩
     have h := congrArg Units.val (MonoidHom.mem_ker.1 hB.2)
     refine MonoidHom.mem_ker.2 (Units.ext ?_)
     rw [val_det_apply, Units.val_one] at h ⊢
@@ -200,10 +228,7 @@ theorem isSelfAdjointLinearGroup_map_realify_indefiniteUnitaryGroup_inf_ker_det 
       rw [Function.comp_apply, Function.comp_apply,
         ← coe_equivMapOfInjective_apply _ _ he.injective, MulEquiv.apply_symm_apply]
     have := hinv.finite_connectedComponents_of_surjective (MulEquiv.surjective _)
-    have :=
+    exact
       TauCeti.Matrix.finite_connectedComponents_indefiniteUnitaryGroup_inf_ker_det_of_finite this
-    have hc : Continuous ((SU(p, q)).equivMapOfInjective _
-        he.injective) := (he.continuous.comp continuous_subtypeVal).subtype_mk _
-    exact hc.finite_connectedComponents_of_surjective (MulEquiv.surjective _)
 
 end Subgroup

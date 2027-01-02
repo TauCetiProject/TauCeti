@@ -39,9 +39,10 @@ point-set facts of `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary.Basic
   `z₁` and `z₂` only
   (`TauCeti.IsAdaptedPseudoGradient.eq_or_eq_of_morseBrokenTrajectorySpaceComp_eq`).
 * Concatenation at any point `z` whose value is not a level is an embedding
-  (`TauCeti.IsAdaptedPseudoGradient.isEmbedding_morseBrokenTrajectorySpaceConcat`): restricting a
-  record to the levels above and below `f z` recovers its two factors. In particular, so are the
-  composition maps (`TauCeti.IsAdaptedPseudoGradient.isEmbedding_morseBrokenTrajectorySpaceComp`).
+  (`TauCeti.IsAdaptedPseudoGradient.isEmbedding_morseBrokenTrajectorySpaceConcat`, in
+  `TauCeti.Geometry.Manifold.Morse.Stable.Broken.TrajectorySpace`): restricting a record to the
+  levels above and below `f z` recovers its two factors. In particular, so are the composition maps
+  (`TauCeti.IsAdaptedPseudoGradient.isEmbedding_morseBrokenTrajectorySpaceComp`).
 * The *interior* of the face at `z`, made of the concatenations of two unbroken trajectories, meets
   no face of another critical point
   (`TauCeti.IsAdaptedPseudoGradient.disjoint_range_morseBrokenTrajectorySpaceComp_image`), and
@@ -102,8 +103,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `mem_range_morseBrokenTrajectorySpaceComp_of_fst`,
   `mem_range_morseBrokenTrajectorySpaceComp_of_snd`: a break of a factor is a break of the
   concatenation.
-* `isEmbedding_morseBrokenTrajectorySpaceConcat`, `isEmbedding_morseBrokenTrajectorySpaceComp`:
-  concatenation is an embedding.
+* `isEmbedding_morseBrokenTrajectorySpaceComp`: the composition maps are embeddings.
 * `image_morseBrokenTrajectorySpaceComp_compl_prod_compl`: the interior of a face.
 * `morseBrokenTrajectorySpaceFaceInterior`, `mem_morseBrokenTrajectorySpaceFaceInterior`: the
   once-broken trajectories, the union of the interiors of the faces.
@@ -180,25 +180,22 @@ theorem exists_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpa
   have hxz : (x : M) ≠ z := fun h ↦ hzx.ne' (congrArg f h)
   have hzy : (z : M) ≠ y := fun h ↦ hyz.ne' (congrArg f h)
   -- The part of the record above the level of `z` records an unbroken trajectory.
-  have ha :
-      (fun i : c ⁻¹' Ioo (f z) (f x) ↦ w.val ⟨i, hyz.trans i.property.1, i.property.2⟩) ∈
+  have ha : (levelSplitHomeomorph hyz.le hzx.le (hc · z) w.val).1 ∈
       hX.morseTrajectoryRecords x z ((c ⁻¹' Ioo (f z) (f x)).domRestrict c) :=
-    hX.mem_morseTrajectoryRecords_of_chain hx0 rfl hzs (fun i ↦ hrec _) fun i ↦ i.property
+    hX.mem_morseTrajectoryRecords_of_chain hx0 rfl hzs
+      (fun i ↦ by rw [levelSplitHomeomorph_apply_fst]; exact hrec _) fun i ↦ i.property
   -- The part below the level of `z` records the broken trajectory through `xs 1, …, xs (k + 2)`.
-  have hb :
-      (fun i : c ⁻¹' Ioo (f y) (f z) ↦ w.val ⟨i, i.property.1, i.property.2.trans hzx⟩) ∈
+  have hb : (levelSplitHomeomorph hyz.le hzx.le (hc · z) w.val).2 ∈
       hX.morseBrokenTrajectoryRecords z y ((c ⁻¹' Ioo (f y) (f z)).domRestrict c) :=
-    hX.mem_morseBrokenTrajectoryRecords_of_chain rfl hxk hxc hxne hzs (fun i ↦ hrec _)
-      fun i ↦ i.property.2
+    hX.mem_morseBrokenTrajectoryRecords_of_chain rfl hxk hxc hxne hzs
+      (fun i ↦ by rw [levelSplitHomeomorph_apply_snd]; exact hrec _) fun i ↦ i.property.2
   refine ⟨z, ⟨_, mem_morseBrokenTrajectorySpace.2 ⟨hxz,
     hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords hxz _ ha⟩⟩,
     ⟨_, mem_morseBrokenTrajectorySpace.2 ⟨hzy, hb⟩⟩,
     notMem_morseBrokenTrajectorySpaceBoundary.2 ha,
-    Subtype.ext (funext fun i ↦ ?_)⟩
+    Subtype.ext ?_⟩
   rw [coe_morseBrokenTrajectorySpaceComp_apply]
-  by_cases h : f z < c i
-  · exact concatLevelRecords_of_lt _ _ _ h
-  · exact concatLevelRecords_of_gt _ _ _ (lt_of_le_of_ne (not_lt.1 h) (hc i z))
+  exact concatLevelRecords_levelSplitHomeomorph hyz.le hzx.le (hc · z) w.val
 
 include hc in
 /-- **A broken trajectory breaks last at a critical point.** A point of the boundary of the
@@ -252,36 +249,6 @@ theorem eq_of_morseBrokenTrajectorySpaceComp_eq
       hc hdense hzz' hlt.le) ⟨(a, b), rfl⟩ ⟨(a', b'), ⟨ha', mem_univ _⟩, h.symm⟩
 
 /-! ### Concatenation is an embedding -/
-
-/-- **Concatenation at `z` is an embedding.** A concatenation of broken trajectories at `z` is the
-first one above the level of `z` and the second one below it, so restricting a record to the levels
-above and below `f z` recovers the two factors. -/
-theorem isEmbedding_morseBrokenTrajectorySpaceConcat {x z y : M} (hz : ∀ i, c i ≠ f z) :
-    IsEmbedding (hX.morseBrokenTrajectorySpaceConcat (x := x) (y := y) hz) := by
-  rcases isEmpty_or_nonempty
-    (hX.morseBrokenTrajectorySpace c x z × hX.morseBrokenTrajectorySpace c z y) with h | ⟨a, b⟩
-  · exact .of_subsingleton _
-  have hzx := value_lt_of_mem_morseBrokenTrajectorySpace a.property
-  have hyz := value_lt_of_mem_morseBrokenTrajectorySpace b.property
-  -- Restriction to the levels above and below `f z`.
-  let G (w : c ⁻¹' Ioo (f y) (f x) → M) :
-      (c ⁻¹' Ioo (f z) (f x) → M) × (c ⁻¹' Ioo (f y) (f z) → M) :=
-    (fun i ↦ w ⟨i, hyz.trans i.property.1, i.property.2⟩,
-      fun i ↦ w ⟨i, i.property.1, i.property.2.trans hzx⟩)
-  have hG : Continuous G :=
-    (continuous_pi fun _ ↦ continuous_apply _).prodMk (continuous_pi fun _ ↦ continuous_apply _)
-  have hGcomp : (G ∘ Subtype.val) ∘ hX.morseBrokenTrajectorySpaceConcat hz =
-      Prod.map Subtype.val Subtype.val := by
-    funext p
-    refine Prod.ext (funext fun i ↦ ?_) (funext fun i ↦ ?_)
-    · simp only [Function.comp_apply, coe_morseBrokenTrajectorySpaceConcat_apply, G]
-      exact concatLevelRecords_of_lt hz p.1.val p.2.val
-        (i := ⟨i, hyz.trans i.property.1, i.property.2⟩) i.property.1
-    · simp only [Function.comp_apply, coe_morseBrokenTrajectorySpaceConcat_apply, G]
-      exact concatLevelRecords_of_gt hz p.1.val p.2.val
-        (i := ⟨i, i.property.1, i.property.2.trans hzx⟩) i.property.2
-  exact .of_comp (map_continuous _) (hG.comp continuous_subtypeVal)
-    (hGcomp ▸ IsEmbedding.subtypeVal.prodMap IsEmbedding.subtypeVal)
 
 /-- **Concatenation at a critical point is an embedding.** -/
 theorem isEmbedding_morseBrokenTrajectorySpaceComp (x z y : criticalPoints 𝓘(ℝ, E) f) :

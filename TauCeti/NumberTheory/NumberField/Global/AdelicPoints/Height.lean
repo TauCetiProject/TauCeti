@@ -8,7 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.EntryFamily
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Basic
 public import TauCeti.NumberTheory.Height.Adelic.GeneralLinear
+public import TauCeti.Topology.Algebra.Group.Height
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.GeneralLinear
 import TauCeti.Topology.Algebra.PointTopology.Group
 
 /-!
@@ -33,10 +35,14 @@ representation up to a constant and a power. No reductivity or connectedness of 
 ## Main definitions
 
 * `TauCeti.AdelicPoints.height`: the height `‖·‖_r` on `G(𝔸_K)`.
+* `TauCeti.AdelicPoints.groupHeight`: the same function as a height on the topological group
+  `G(𝔸_K)` in the sense of `TauCeti.GroupHeight`.
 
 ## Main results
 
 * `TauCeti.AdelicPoints.height_mul_le`, `TauCeti.AdelicPoints.height_inv`.
+* `TauCeti.AdelicPoints.height_le_of_finiteProjection_eq_one`: replacing the finite component by `1`
+  does not increase the height.
 * `TauCeti.AdelicPoints.isCompact_setOf_height_le`: heights of closed immersions are proper.
 * `TauCeti.AdelicPoints.bddAbove_range_height_iff`: the height of a closed immersion is bounded
   exactly when `G(𝔸_K)` is compact.
@@ -44,6 +50,8 @@ representation up to a constant and a power. No reductivity or connectedness of 
   bounded height.
 * `TauCeti.AdelicPoints.exists_localHeight_le`: the local polynomial comparison, with a constant `1`
   at almost all finite places.
+* `TauCeti.AdelicPoints.exists_adelicTupleHeight_apply_le`: regular functions grow at most
+  polynomially in the height of a closed immersion.
 * `TauCeti.AdelicPoints.exists_height_le`: the comparison `‖x‖_{r'} ≤ C ‖x‖_r ^ N`.
 * `TauCeti.AdelicPoints.exists_forall_mem_height_mul_le`: multiplication by a compact set changes
   the height by a bounded factor.
@@ -119,12 +127,35 @@ theorem height_mul_le (x y : AdelicPoints (𝓞 K) K H) :
   simp only [height, map_mul]
   exact Matrix.GeneralLinearGroup.dualAugmentedHeight_mul_le _ _
 
+/-- **Replacing the finite component by `1` does not increase the height.** -/
+theorem height_le_of_finiteProjection_eq_one {x y : AdelicPoints (𝓞 K) K H}
+    (hinf : infiniteProjection (𝓞 K) K H x = infiniteProjection (𝓞 K) K H y)
+    (hfin : finiteProjection (𝓞 K) K H x = 1) : height φ x ≤ height φ y := by
+  refine Matrix.GeneralLinearGroup.dualAugmentedHeight_le_of_map_snd_eq_one ?_ ?_
+  · rw [← pointsMulEquiv_infiniteProjection, ← pointsMulEquiv_infiniteProjection,
+      infiniteProjection_def, ← BialgHom.mapDomain_mapValue_apply,
+      ← BialgHom.mapDomain_mapValue_apply, ← infiniteProjection_def, hinf]
+  · rw [← pointsMulEquiv_finiteProjection, finiteProjection_def,
+      ← BialgHom.mapDomain_mapValue_apply, ← finiteProjection_def, hfin, map_one, map_one]
+
 /-- **The height is continuous.** -/
 @[fun_prop]
 theorem continuous_height : Continuous (height φ : AdelicPoints (𝓞 K) K H → ℝ) := by
   simp only [funext (height_eq_adelicTupleHeight φ), entriesAndInv_pointsMulEquiv_mapDomain]
   exact continuous_adelicTupleHeight.comp <|
     continuous_pi fun s ↦ PointTopology.continuous_eval_ofConv _
+
+/-- **The height as a height on the topological group** `G(𝔸_K)`. -/
+noncomputable def groupHeight : GroupHeight (AdelicPoints (𝓞 K) K H) where
+  toFun := height φ
+  continuous' := continuous_height φ
+  one_le' := one_le_height φ
+  exists_mul_le' := ⟨1, fun x y ↦ by simpa only [one_mul] using height_mul_le φ x y⟩
+  exists_inv_le' := ⟨1, 1, fun x ↦ by rw [height_inv, one_mul, pow_one]⟩
+
+@[simp]
+theorem coe_groupHeight : ⇑(groupHeight φ) = height φ :=
+  (rfl)
 
 /-! ### Multiplication by a compact set -/
 
@@ -221,16 +252,25 @@ theorem exists_localHeight_le (hφ : Surjective φ) (ψ : coordinateHopfAlgebra 
   · rw [hp x, pow_right_comm, ← mul_pow]
     exact pow_le_pow_left₀ (euclideanLocalHeight_pos _).le (euclideanLocalHeight_aeval_le hN _) _
 
+/-- **Regular functions grow at most polynomially.** Let `r : G → GL_n` be a closed immersion and
+let `h` be a finite family of elements of the coordinate ring. There are `C, N ≥ 1` such that the
+height of the tuple of adeles `(h j (x))_j` is at most `C ‖x‖_r ^ N` for every `x ∈ G(𝔸_K)`. -/
+theorem exists_adelicTupleHeight_apply_le (hφ : Surjective φ) {κ : Type*} [Fintype κ] (h : κ → H) :
+    ∃ C : ℝ, 1 ≤ C ∧ ∃ N : ℕ, 1 ≤ N ∧ ∀ x : AdelicPoints (𝓞 K) K H,
+      adelicTupleHeight (fun j ↦ x.ofConv (h j)) ≤ C * height φ x ^ N := by
+  obtain ⟨p, N, hN1, hN, hp⟩ := exists_apply_eq_aeval_entriesAndInv hφ h
+  obtain ⟨C, hC1, hC⟩ := exists_adelicTupleHeight_aeval_le hN
+  refine ⟨C, hC1, N, hN1, fun x ↦ ?_⟩
+  rw [height_eq_adelicTupleHeight, hp x]
+  exact hC _
+
 /-- **Comparison of heights.** Let `r : G → GL_n` be a closed immersion and `r' : G → GL_m` a
 representation. There are `C, N ≥ 1` with `‖x‖_{r'} ≤ C ‖x‖_r ^ N` for every `x ∈ G(𝔸_K)`. When `r'`
 is a closed immersion too, exchanging the two gives the converse comparison. -/
 theorem exists_height_le (hφ : Surjective φ) (ψ : coordinateHopfAlgebra K m →ₐc[K] H) :
     ∃ C : ℝ, 1 ≤ C ∧ ∃ N : ℕ, 1 ≤ N ∧
       ∀ x : AdelicPoints (𝓞 K) K H, height ψ x ≤ C * height φ x ^ N := by
-  obtain ⟨p, N, hN1, hN, hp⟩ := exists_entriesAndInv_mapDomain_eq_aeval hφ ψ
-  obtain ⟨C, hC1, hC⟩ := exists_adelicTupleHeight_aeval_le hN
-  refine ⟨C, hC1, N, hN1, fun x ↦ ?_⟩
-  rw [height_eq_adelicTupleHeight, height_eq_adelicTupleHeight, hp x]
-  exact hC _
+  simpa only [height_eq_adelicTupleHeight ψ, entriesAndInv_pointsMulEquiv_mapDomain] using
+    exists_adelicTupleHeight_apply_le hφ (entryFamily ψ)
 
 end TauCeti.AdelicPoints

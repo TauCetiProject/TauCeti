@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.Topology.Compactification.OnePoint.MultipleTransitivity
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjectiveLine
 import TauCeti.LinearAlgebra.Projectivization.Action
 import TauCeti.LinearAlgebra.Projectivization.Basic
@@ -280,6 +280,12 @@ theorem stabilizer_inftyZeroEmbedding :
     smul_mk, smul_mk, mk_eq_mk_iff_det_eq_zero, mk_eq_mk_iff_det_eq_zero]
   simp [Matrix.det_fin_two, Matrix.IsDiag, Pairwise, Fin.forall_fin_two]
 
+/-- A matrix is diagonal if and only if it fixes the two coordinate points `∞` and `0`. -/
+theorem mem_diagonalTorus_iff_forall_smul_inftyZeroEmbedding_eq {g : GL (Fin 2) K} :
+    g ∈ diagonalTorus K 2 ↔ ∀ c, g • inftyZeroEmbedding K c = inftyZeroEmbedding K c := by
+  rw [← stabilizer_inftyZeroEmbedding, MulAction.mem_stabilizer_iff, Embedding.ext_iff]
+  simp only [smul_apply]
+
 variable (K) in
 /-- The stabilizer of the pair `(∞, 0)` in `GL(2, K)` is `Kˣ × Kˣ`, the pair `(a, d)` corresponding
 to the diagonal matrix with entries `a` and `d`
@@ -300,9 +306,8 @@ theorem coe_stabilizerInftyZeroEquiv_symm_apply (t : Kˣ × Kˣ) :
 /-- The identification of `Kˣ × Kˣ` with the stabilizer of `(∞, 0)` is the split torus
 `TauCeti.GL2Borel.torusHom` of the Borel subgroup. -/
 theorem coe_stabilizerInftyZeroEquiv_symm_apply_eq_torusHom (t : Kˣ × Kˣ) :
-    ((stabilizerInftyZeroEquiv K).symm t : GL (Fin 2) K) = (GL2Borel.torusHom t : GL2Borel K) := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp
+    ((stabilizerInftyZeroEquiv K).symm t : GL (Fin 2) K) = (GL2Borel.torusHom t : GL2Borel K) :=
+  (coe_stabilizerInftyZeroEquiv_symm_apply t).trans (GL2Borel.coe_torusHom_eq_diagonal t).symm
 
 /-- Diagonal matrices fix the pair `(∞, 0)`. -/
 theorem torusHom_smul_inftyZeroEmbedding (t : Kˣ × Kˣ) :
@@ -332,16 +337,15 @@ corresponding to its scalar matrix
 (`TauCeti.Projectivization.coe_stabilizerThreeEquiv_symm_apply`). -/
 noncomputable def stabilizerThreeEquiv (p : Fin 3 ↪ ℙ K (Fin 2 → K)) :
     MulAction.stabilizer (GL (Fin 2) K) p ≃* Kˣ :=
-  (MulEquiv.subgroupCongr ((stabilizer_eq_center p).trans
-    Matrix.GeneralLinearGroup.center_eq_range_scalar)).trans
-      (MonoidHom.ofInjective Matrix.GeneralLinearGroup.scalar_injective).symm
+  (MulEquiv.subgroupCongr (stabilizer_eq_center p)).trans
+    (Matrix.GeneralLinearGroup.scalarEquivCenter (Fin 2) K).symm
 
 /-- A unit corresponds to its scalar matrix in the stabilizer of a triple of distinct points. -/
 @[simp]
 theorem coe_stabilizerThreeEquiv_symm_apply (p : Fin 3 ↪ ℙ K (Fin 2 → K)) (u : Kˣ) :
     ((stabilizerThreeEquiv p).symm u : GL (Fin 2) K) =
       Matrix.GeneralLinearGroup.scalar (Fin 2) u :=
-  MonoidHom.ofInjective_apply Matrix.GeneralLinearGroup.scalar_injective
+  Matrix.GeneralLinearGroup.coe_scalarEquivCenter_apply u
 
 /-- The unit attached to a matrix stabilizing three distinct points is its upper-left entry. -/
 @[simp]

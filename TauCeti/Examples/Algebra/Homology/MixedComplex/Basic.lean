@@ -16,8 +16,8 @@ public import TauCeti.Algebra.Homology.MixedComplex.Basic
 Examples of mixed complexes (`TauCeti.MixedComplex`):
 
 * `k` in degree `0` with `b = B = 0` is a mixed complex;
-* `k` in degree `-1` with zero operators is a mixed complex with `H_{-1} = k`; a mixed complex
-  graded by `ℕ`, extended by zero, cannot model it;
+* `k` in degree `-1` with zero operators is a mixed complex with `H_{-1} = k`; for nonzero `k`, a
+  mixed complex graded by `ℕ`, extended by zero, cannot model it;
 * for nonzero `k`, `k` in degrees `0` and `1` with `b : M₁ ⟶ M₀` and `B : M₀ ⟶ M₁` both the
   identity satisfies `b² = 0` and `B² = 0`, but `bB + Bb = id ≠ 0`, so it is not a mixed complex.
 

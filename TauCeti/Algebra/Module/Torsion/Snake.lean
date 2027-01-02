@@ -67,6 +67,8 @@ class of `l` in `Λ ⧸ rΛ`, so this class does not depend on the representativ
 * `TauCeti.torsionByδ_comp_torsionByMap`: naturality of the connecting map.
 * `TauCeti.length_torsionBy_add_length_torsionBy_add_length_quotSMulTop_eq`: the sums of the
   lengths of alternate terms of the six-term sequence are equal (both possibly infinite).
+* `TauCeti.rank_torsionBy_add_rank_torsionBy_add_rank_quotSMulTop_eq`: the same for the ranks over a
+  ring of scalars with the rank–nullity property, such as a commutative domain.
 * `TauCeti.finite_quotSMulTop_of_exact`: `M₁ ⧸ rM₁` is finite when `M₃[r]` and `M₂ ⧸ rM₂` are.
 * `LinearMap.orbitRelQuotientTorsionByδ_eq`, `LinearMap.quotSMulTop_mk_eq_mk_of_smul_eq`: the
   connecting map of an orbit space sends `[β]` to the class of `l` when `r • β = f l`, and this
@@ -88,6 +90,8 @@ open scoped Pointwise
 namespace TauCeti
 
 section Snake
+
+universe u
 
 variable {R : Type*} [CommRing R] (r : R) {M₁ M₂ M₃ : Type*} [AddCommGroup M₁] [Module R M₁]
   [AddCommGroup M₂] [Module R M₂] [AddCommGroup M₃] [Module R M₃]
@@ -203,6 +207,40 @@ theorem length_torsionBy_add_length_torsionBy_add_length_quotSMulTop_eq (hfg : E
     (QuotSMulTop.map_exact r hfg hg)
     ((LinearMap.exact_zero_iff_surjective _ _).2 (QuotSMulTop.map_surjective r hg))
     ((LinearMap.exact_zero_iff_injective _ _).2 (injective_torsionByMap hf))
+
+/-- **Ranks along the six-term sequence**: for a short exact sequence `0 → M₁ → M₂ → M₃ → 0`,
+`rank(M₁[r]) + rank(M₃[r]) + rank(M₂ ⧸ rM₂) = rank(M₂[r]) + rank(M₁ ⧸ rM₁) + rank(M₃ ⧸ rM₃)`. The
+ranks are taken over any ring `A` of scalars with the rank–nullity property, for instance a
+commutative domain `A` with an `A`-algebra `R`, and may be infinite. When they are finite, this says
+that `rank(M ⧸ rM) - rank(M[r])` is additive in short exact sequences. -/
+theorem rank_torsionBy_add_rank_torsionBy_add_rank_quotSMulTop_eq (A : Type*) [Ring A] [SMul A R]
+    [HasRankNullity.{u} A] {M₁ M₂ M₃ : Type u} [AddCommGroup M₁] [Module R M₁] [Module A M₁]
+    [IsScalarTower A R M₁] [AddCommGroup M₂] [Module R M₂] [Module A M₂] [IsScalarTower A R M₂]
+    [AddCommGroup M₃] [Module R M₃] [Module A M₃] [IsScalarTower A R M₃] {f : M₁ →ₗ[R] M₂}
+    {g : M₂ →ₗ[R] M₃} (hfg : Exact f g) (hf : Injective f) (hg : Surjective g) :
+    Module.rank A (torsionBy R M₁ r) + Module.rank A (torsionBy R M₃ r) +
+        Module.rank A (QuotSMulTop r M₂) =
+      Module.rank A (torsionBy R M₂ r) + Module.rank A (QuotSMulTop r M₁) +
+        Module.rank A (QuotSMulTop r M₃) := by
+  -- At each middle term, the rank is the sum of the ranks of the images of the two adjacent maps.
+  have key {P Q T : Type u} [AddCommGroup P] [Module A P] [AddCommGroup Q] [Module A Q]
+      [AddCommGroup T] [Module A T] {a : P →ₗ[A] Q} {b : Q →ₗ[A] T} (h : Exact a b) :
+      Module.rank A Q = Module.rank A (LinearMap.range b) + Module.rank A (LinearMap.range a) := by
+    rw [← h.linearMap_ker_eq, b.rank_range_add_rank_ker]
+  have h₂ := key (a := (torsionByMap r f).restrictScalars A)
+    (b := (torsionByMap r g).restrictScalars A) (exact_torsionByMap hfg hf)
+  have h₃ := key (a := (torsionByMap r g).restrictScalars A)
+    (b := (torsionByδ r hfg hf hg).restrictScalars A) (exact_torsionByMap_torsionByδ hfg hf hg)
+  have h₄ := key (a := (torsionByδ r hfg hf hg).restrictScalars A)
+    (b := (QuotSMulTop.map r f).restrictScalars A) (exact_torsionByδ_quotSMulTop_map hfg hf hg)
+  have h₅ := key (a := (QuotSMulTop.map r f).restrictScalars A)
+    (b := (QuotSMulTop.map r g).restrictScalars A) (QuotSMulTop.map_exact r hfg hg)
+  rw [rank_range_of_injective ((torsionByMap r f).restrictScalars A)
+    (injective_torsionByMap hf)] at h₂
+  rw [rank_range_of_surjective ((QuotSMulTop.map r g).restrictScalars A)
+    (QuotSMulTop.map_surjective r hg)] at h₅
+  rw [h₂, h₃, h₄, h₅]
+  ac_rfl
 
 variable (r) in
 /-- **The connecting isomorphism `M₃[r] ≃ M₁ ⧸ rM₁`.** When multiplication by `r` is bijective on

@@ -21,6 +21,7 @@ import Mathlib.RingTheory.Flat.Basic
 import TauCeti.LinearAlgebra.BilinearMap.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Span
 import TauCeti.RingTheory.TensorProduct.Free
 
 /-!
@@ -73,7 +74,8 @@ is nonzero because `α_V` is injective, so it is a unit, and `α_V` is bijective
   commutes with multiplication by an element of `B` fixed by `g`.
 * `Representation.periodAction_baseChange` and `Representation.periodAction_liftBaseChange`:
   base change of an intertwining map or equivariant bilinear map commutes with
-  `Representation.periodAction`.
+  `Representation.periodAction`; `Representation.periodAction_baseChange_apply_of_forall` is the
+  version for a map that intertwines the actions of a single element `g`.
 * `Representation.periodAction_eq_baseChange_of_smul_eq`,
   `Representation.baseChange_eq_id_of_periodAction_eq_on_spanning`: an element acting trivially on
   `B` acts by `(ρ g).baseChange B`, which equals `LinearMap.id` when it fixes a `B`-spanning set.
@@ -168,15 +170,23 @@ theorem periodAction_mul_apply (g h : G) (x : B ⊗[F] V) :
   | tmul b v => simp [mul_smul]
   | add x y hx hy => simp_all
 
+/-- Base change of a linear map that intertwines `ρ₁` and `ρ₂` at `g` commutes with the diagonal
+period actions of `g`. -/
+theorem periodAction_baseChange_apply_of_forall {V₁ V₂ : Type*} [AddCommMonoid V₁] [Module F V₁]
+    [AddCommMonoid V₂] [Module F V₂] {ρ₁ : Representation F G V₁} {ρ₂ : Representation F G V₂}
+    {f : V₁ →ₗ[F] V₂} {g : G} (hf : ∀ v, f (ρ₁ g v) = ρ₂ g (f v)) (x : B ⊗[F] V₁) :
+    ρ₂.periodAction B g (f.baseChange B x) = f.baseChange B (ρ₁.periodAction B g x) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul b v => simp [hf]
+  | add x y hx hy => simp [hx, hy]
+
 /-- Base change of an intertwining map commutes with the diagonal period action. -/
 theorem periodAction_baseChange {V₁ V₂ : Type*} [AddCommMonoid V₁] [Module F V₁]
     [AddCommMonoid V₂] [Module F V₂] {ρ₁ : Representation F G V₁} {ρ₂ : Representation F G V₂}
     (f : ρ₁.IntertwiningMap ρ₂) (g : G) (x : B ⊗[F] V₁) :
     ρ₂.periodAction B g (f.toLinearMap.baseChange B x) =
-      f.toLinearMap.baseChange B (ρ₁.periodAction B g x) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul b v => simp [f.isIntertwining]
-  | add x y hx hy => simp [hx, hy]
+      f.toLinearMap.baseChange B (ρ₁.periodAction B g x) :=
+  periodAction_baseChange_apply_of_forall (f := f.toLinearMap) (fun v ↦ f.isIntertwining _ _ g v) x
 
 /-- The `B`-bilinear scalar extension of a `G`-equivariant `F`-bilinear map `Φ` is equivariant
 for the diagonal action `periodAction B`. -/
@@ -453,7 +463,8 @@ theorem baseChange_comp_periodComparison (f : ρ₁.IntertwiningMap ρ₂) :
 
 /-- If equivariant maps `f j : V j → W` from representations `ρ j` to `σ` have images spanning
 `W`, and every `(ρ j).periodComparison B E` is surjective, then `σ.periodComparison B E` is
-surjective. -/
+surjective. The filter version is `Representation.periodComparisonFilter_surjective_of_span_eq_top`
+in `PeriodRing/Filter/Basic.lean`. -/
 theorem periodComparison_surjective_of_span_eq_top {ι : Type*} {V : ι → Type*}
     [∀ j, AddCommMonoid (V j)] [∀ j, Module F (V j)] {ρ : ∀ j, Representation F G (V j)}
     {W : Type*} [AddCommMonoid W] [Module F W] {σ : Representation F G W}
@@ -461,22 +472,14 @@ theorem periodComparison_surjective_of_span_eq_top {ι : Type*} {V : ι → Type
     (hspan : Submodule.span F (⋃ j, Set.range (f j)) = ⊤)
     (h : ∀ j, Function.Surjective ((ρ j).periodComparison B E)) :
     Function.Surjective (σ.periodComparison B E) := by
-  -- The vectors `w` with `1 ⊗ w` in the range of the comparison map form an `F`-submodule.
-  let S : Submodule F W :=
-    ((LinearMap.range (σ.periodComparison B E)).restrictScalars F).comap
-      (TensorProduct.mk F B W 1)
-  have hS : ⊤ ≤ S := by
-    rw [← hspan, Submodule.span_le]
-    intro w hw
-    obtain ⟨j, v, rfl⟩ := Set.mem_iUnion.1 hw
-    let p : (ρ j).IntertwiningMap σ :=
-      LinearMap.intertwiningMap_of_isIntertwiningMap _ _ (f j) (hf j)
-    obtain ⟨z, hz⟩ := h j ((1 : B) ⊗ₜ[F] v)
-    refine ⟨(periodInvariants.map B E p).baseChange B z, ?_⟩
-    rw [← baseChange_periodComparison_apply, hz]
-    simp [LinearMap.baseChange_tmul, p]
-  exact LinearMap.surjective_of_one_tmul_mem_range (σ.periodComparison B E)
-    fun w ↦ hS Submodule.mem_top
+  rw [periodComparison_surjective_iff_span_eq_top]
+  refine TauCeti.span_eq_top_of_mapsTo_baseChange f hspan
+    (s := fun j ↦ (ρ j).periodInvariants B E)
+    (fun j ↦ ((ρ j).periodComparison_surjective_iff_span_eq_top B E).mp (h j)) ?_
+  intro j x hx
+  let p : (ρ j).IntertwiningMap σ :=
+    LinearMap.intertwiningMap_of_isIntertwiningMap _ _ (f j) (hf j)
+  exact periodInvariants.baseChange_mem p ⟨x, hx⟩
 
 /-- Injectivity of `periodComparison` descends along an equivariant retraction `r ∘ s = id`. -/
 theorem periodComparison_injective_of_retract (r : ρ₁.IntertwiningMap ρ₂)

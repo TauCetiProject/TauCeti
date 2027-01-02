@@ -33,6 +33,9 @@ schemes, in particular conjugacy of Borel subgroups and maximal tori.
   inverse conjugation by `g` gives the inverse equation for conjugation by `g`.
 * `TauCeti.HopfAlgebra.IsCentralPoint.comp_pointConjugationAlgHom_eq_self`: a central
   algebra-valued point is unchanged by conjugation.
+* `TauCeti.HopfAlgebra.IsCentralPoint.comp_pointConjugationBialgEquiv_eq_self` and
+  `TauCeti.HopfAlgebra.isCentralPoint_comp_pointConjugationBialgEquiv_iff`: conjugation fixes the
+  central homomorphisms, and a conjugate of a homomorphism is central exactly when it is.
 * `TauCeti.HopfAlgebra.pointConjugationFiniteTypeIso`: the same automorphism as an isomorphism
   in the category of finite-type commutative Hopf algebras.
 
@@ -140,13 +143,14 @@ theorem pointConjugationAlgHom_apply_pointConjugationAlgHom_inv (g : WithConv (H
     (x : H) : pointConjugationAlgHom g (pointConjugationAlgHom g⁻¹ x) = x :=
   AlgHom.congr_fun (pointConjugationAlgHom_comp_pointConjugationAlgHom_inv g) x
 
-/-- If inverse conjugation by `g` intertwines an algebra map `π` out of `H` with an automorphism
-`e` of its target, then conjugation by `g` intertwines `π` with `e⁻¹`. -/
-theorem comp_pointConjugationAlgHom_eq_symm_comp {A : Type w} [Semiring A] [Algebra R A]
-    (π : H →ₐ[R] A) (g : WithConv (H →ₐ[R] R)) (e : A ≃ₐ[R] A)
-    (hg : π.comp (pointConjugationAlgHom g⁻¹) = e.toAlgHom.comp π) :
-    π.comp (pointConjugationAlgHom g) = e.symm.toAlgHom.comp π := by
-  -- Precomposing `hg` with conjugation by `g` gives `π = e ∘ (π ∘ conj g)`.
+/-- If inverse conjugation by `g` carries an algebra map `ρ` out of `H` to `e ∘ π`, for an algebra
+map `π` out of `H` and an isomorphism `e` of the targets, then conjugation by `g` carries `π` to
+`e⁻¹ ∘ ρ`. For `ρ = π` this is about an automorphism of the target of `π`. -/
+theorem comp_pointConjugationAlgHom_eq_symm_comp {A B : Type*} [Semiring A] [Algebra R A]
+    [Semiring B] [Algebra R B] (π : H →ₐ[R] A) {ρ : H →ₐ[R] B} (g : WithConv (H →ₐ[R] R))
+    (e : A ≃ₐ[R] B) (hg : ρ.comp (pointConjugationAlgHom g⁻¹) = e.toAlgHom.comp π) :
+    π.comp (pointConjugationAlgHom g) = e.symm.toAlgHom.comp ρ := by
+  -- Precomposing `hg` with conjugation by `g` gives `ρ = e ∘ (π ∘ conj g)`.
   have hπ := congrArg (·.comp (pointConjugationAlgHom g)) hg
   simp only [AlgHom.comp_assoc, pointConjugationAlgHom_inv_comp_pointConjugationAlgHom,
     AlgHom.comp_id] at hπ
@@ -241,6 +245,29 @@ theorem IsCentralPoint.comp_pointConjugationAlgHom_eq_self {R : Type u} [CommRin
   apply WithConv.toConv_injective
   rw [← WithConv.ofConv_toConv π, comp_pointConjugationAlgHom, ← (hπ.commute _).eq,
     mul_inv_cancel_right, WithConv.ofConv_toConv]
+
+section Hom
+
+variable {R : Type u} [CommRing R] {H : Type v} [CommRing H] [_root_.HopfAlgebra R H]
+  {B : Type w} [CommRing B] [_root_.Bialgebra R B]
+
+/-- Conjugation by a rational point fixes the central homomorphisms `Spec B → Spec H`. -/
+theorem IsCentralPoint.comp_pointConjugationBialgEquiv_eq_self {f : H →ₐc[R] B}
+    (hf : IsCentralPoint (WithConv.toConv f.toAlgHom)) (g : WithConv (H →ₐ[R] R)) :
+    f.comp (pointConjugationBialgEquiv g).toBialgHom = f :=
+  BialgHom.coe_toAlgHom_injective <| by
+    rw [BialgHom.comp_toAlgHom, pointConjugationBialgEquiv_toAlgHom,
+      hf.comp_pointConjugationAlgHom_eq_self]
+
+/-- A conjugate of a homomorphism `Spec B → Spec H` by a rational point is central exactly when the
+homomorphism is. -/
+theorem isCentralPoint_comp_pointConjugationBialgEquiv_iff (f : H →ₐc[R] B)
+    (g : WithConv (H →ₐ[R] R)) :
+    IsCentralPoint (WithConv.toConv (f.comp (pointConjugationBialgEquiv g).toBialgHom).toAlgHom) ↔
+      IsCentralPoint (WithConv.toConv f.toAlgHom) := by
+  rw [← BialgHom.mapDomain_toConv_toAlgHom, isCentralPoint_mapDomain_bialgEquiv_iff]
+
+end Hom
 
 section FiniteType
 

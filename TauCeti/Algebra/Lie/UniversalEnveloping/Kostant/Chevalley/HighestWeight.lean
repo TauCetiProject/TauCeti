@@ -62,6 +62,10 @@ span `Y`, and `P` may have no roots.
 * `RootPairing.ChevalleyLieAlgebra.isInternal_weightSublattice_orbitOfRep` and
   `RootPairing.ChevalleyLieAlgebra.exists_weightBasis_orbitOfRep_kostantForm`: the weight
   decomposition, and a finite integral basis of weight vectors when `V` is finite-dimensional.
+* `RootPairing.ChevalleyLieAlgebra.isLattice_orbitOfRep_kostantForm_of_finite` and
+  `RootPairing.ChevalleyLieAlgebra.exists_weightBasis_orbitOfRep_kostantForm_of_finite`: the same
+  for the orbit of a finite set of weight vectors. The weights of the basis are the characters that
+  occur in the orbit, among them those of the given nonzero vectors.
 
 The corresponding statements for the Kostant form of the simple generators of a
 `LieAlgebra.Basis` are in `TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Orbit.HighestWeight`.
@@ -301,7 +305,7 @@ variable (ρ) in
 /-- The root vector of every root acts nilpotently on a finite-dimensional representation. -/
 theorem isNilpotent_apply_root (i : ι) : IsNilpotent (ρ e[i]) := by
   -- The Cartan vector of the coroot has the nonzero adjoint eigenvalue `2` on the root vector.
-  have h := tmul_cartan_lie_tmul_root c (P.coroot i) i
+  have h := tmul_cartan_lie_tmul_root (K := ℚ) c (P.coroot i) i
   rw [P.root_coroot_two] at h
   exact isNilpotent_apply_of_lie_eq_smul (ρ := (ρ : U →ₗ⁅ℚ⁆ Module.End ℚ V).comp ιU)
     (Int.cast_ne_zero.2 two_ne_zero) h
@@ -388,15 +392,6 @@ private theorem singleton_subset_iSup_jointWeightSpace
   singleton_subset_iff.2 <| Submodule.mem_iSup_of_mem _ <| (mem_jointWeightSpace_iff H ρ).2 <|
     (isCartanWeightVector_cartan_basis_iff c bY ρ).2 hv
 
-/-- The orbit of a weight vector lies in the span of the integral weight spaces. -/
-private theorem orbitOfRep_le_iSup_jointWeightSpace
-    (hv : IsCartanWeightVector HY ρ (P.toLinearMap lam) v) :
-    Subring.orbitOfRep (kostantForm E H) ρ {v} ≤
-      (⨆ μ : J → ℤ, jointWeightSpace H ρ μ).restrictScalars ℤ :=
-  orbitOfRep_kostantForm_le_iSup_jointWeightSpace
-    (fun i j ↦ tmul_cartan_lie_tmul_root c (bY j) i) ρ
-    (singleton_subset_iSup_jointWeightSpace c bY hv)
-
 /-- **The weight decomposition of the orbit.** The orbit of a weight vector under the Kostant form
 of all root vectors is the internal direct sum of its weight sublattices for the Cartan vectors of
 the basis `bY` of the cocharacter lattice. -/
@@ -433,29 +428,94 @@ theorem exists_eq_toLinearMap_of_weightSublattice_ne_bot
   rw [← smul_neg]
   exact nsmul_mem (neg_root_mem_posRootCone_iff.2 ((mem_negRoots P b _).1 (e.symm k).property)) _
 
+end Weights
+
+/-! ### Finite sets of weight vectors -/
+
+section FiniteSet
+
+variable {S : Set V}
+  (hS : ∀ v ∈ S, ∃ lam : X, IsCartanWeightVector (fun y : Y ↦ (1 : ℚ) ⊗ₜ[ℤ] cartan c y) ρ
+    (P.toLinearMap lam) v)
+
+include hS
+
+/-- **The orbit of a finite set of weight vectors is a lattice.** In a finite-dimensional
+representation, let every vector of the finite set `S` have a weight in `X`. The orbit of `S` under
+the Kostant form of all root vectors, over the full cocharacter lattice, is finitely generated over
+`ℤ`. -/
+theorem isLattice_orbitOfRep_kostantForm_of_finite [FiniteDimensional ℚ V] (hfin : S.Finite) :
+    Submodule.IsLattice ℚ (Subring.orbitOfRep (kostantForm E H) ρ S) := by
+  have := hfin.to_subtype
+  refine .of_fg ℚ (.of_le (T := ⨆ v : S, Subring.orbitOfRep (kostantForm E H) ρ {v.val})
+    (Submodule.fg_iSup _ fun v ↦ ?_) ?_)
+  · obtain ⟨lam, h⟩ := hS v v.property
+    have := isLattice_orbitOfRep_kostantForm c bY h
+    exact Submodule.IsLattice.fg ℚ _
+  · exact (Subring.orbitOfRep_le_iff _ _ _ _).2 fun u hu v hv ↦ Submodule.mem_iSup_of_mem ⟨v, hv⟩
+      (Subring.apply_mem_orbitOfRep _ _ _ hu (mem_singleton v))
+
+/-- **An integral weight basis of the orbit of a finite set of weight vectors.** In a
+finite-dimensional representation, let every vector of the finite set `S` have a weight in `X`. The
+orbit of `S` has a finite `ℤ`-basis of vectors whose weights are characters in `X`. A character is
+one of these weights exactly when the orbit contains a nonzero vector of this weight; in particular
+the weight of every nonzero vector of `S` occurs. -/
+theorem exists_weightBasis_orbitOfRep_kostantForm_of_finite [FiniteDimensional ℚ V]
+    (hfin : S.Finite) :
+    ∃ (n : ℕ) (B : Basis (Fin n) ℤ (Subring.orbitOfRep (kostantForm E H) ρ S)) (μ : Fin n → X),
+      (∀ i, IsCartanWeightVector HY ρ (P.toLinearMap (μ i)) (B i : V)) ∧
+        ∀ lam : X, lam ∈ range μ ↔ ∃ x ∈ Subring.orbitOfRep (kostantForm E H) ρ S,
+          x ≠ 0 ∧ IsCartanWeightVector HY ρ (P.toLinearMap lam) x := by
+  let M := (Subring.orbitOfRep (kostantForm E H) ρ S).toAddSubgroup
+  have := isLattice_orbitOfRep_kostantForm_of_finite c bY hS hfin
+  have : Module.Finite ℤ M := Submodule.IsLattice.finite ℚ (Subring.orbitOfRep _ ρ S)
+  have hM : ∀ u ∈ kostantForm E H, ∀ x ∈ M, ρ u x ∈ M :=
+    fun _ hu _ hx ↦ Subring.apply_mem_orbitOfRep_of_mem _ _ _ hu hx
+  have hS' : S ⊆ ((⨆ μ : J → ℤ, jointWeightSpace H ρ μ : Submodule ℚ V) : Set V) := fun v hv ↦
+    have ⟨_, h⟩ := hS v hv
+    singleton_subset_iff.1 (singleton_subset_iSup_jointWeightSpace c bY h)
+  have hV : ∀ x : M, (x : V) ∈ ⨆ μ : J → ℤ, jointWeightSpace H ρ μ :=
+    fun x ↦ orbitOfRep_kostantForm_le_iSup_jointWeightSpace
+      (fun i j ↦ tmul_cartan_lie_tmul_root c (bY j) i) ρ hS' x.property
+  -- Every integral weight for `bY` is the restriction of a character.
+  let μ i := P.toLinearMap.toPerfPair.symm (bY.constr ℤ (kostantWeightFin H ρ M i))
+  have hwt i : kostantWeightFin H ρ M i = fun j ↦ P.toLinearMap (μ i) (bY j) := by simp [μ]
+  have hB i : IsCartanWeightVector HY ρ (P.toLinearMap (μ i))
+      (kostantWeightBasisFin E H ρ M hM hV i : V) := by
+    rw [← isCartanWeightVector_cartan_basis_iff c bY ρ, ← hwt i]
+    exact isCartanWeightVector_kostantWeightBasisFin E H ρ M hM hV i
+  refine ⟨_, kostantWeightBasisFin E H ρ M hM hV, μ, hB, fun lam ↦ ⟨?_, ?_⟩⟩
+  · rintro ⟨i, rfl⟩
+    exact ⟨_, (kostantWeightBasisFin E H ρ M hM hV i).property,
+      fun h ↦ (kostantWeightBasisFin E H ρ M hM hV).ne_zero i (Subtype.ext h), hB i⟩
+  · rintro ⟨x, hx, hx0, hlam⟩
+    -- The weight sublattice of `λ` contains `x`, so it is nonzero and `λ` occurs.
+    obtain ⟨i, hi⟩ := (mem_range_kostantWeightFin_iff H ρ M).2 <| (Submodule.ne_bot_iff _).2
+      ⟨⟨x, hx⟩, (mem_weightSublattice_iff H ρ M).2
+        ((isCartanWeightVector_cartan_basis_iff c bY ρ).2 hlam), fun h ↦ hx0 congr(($h : V))⟩
+    exact ⟨i, P.toLinearMap.toPerfPair.injective
+      (bY.ext fun j ↦ congrFun ((hwt i).symm.trans hi) j)⟩
+
+end FiniteSet
+
 /-- **An integral weight basis of the orbit.** In a finite-dimensional representation the orbit of a
 highest-weight vector of weight `λ : X` has a finite `ℤ`-basis of weight vectors, whose weights are
 characters `μ : X` with `λ - μ` a sum of simple roots. The Cartan vector of every cocharacter `y`
 acts on a basis vector of weight `μ` by `⟨μ, y⟩`. -/
-theorem exists_weightBasis_orbitOfRep_kostantForm [FiniteDimensional ℚ V]
+theorem exists_weightBasis_orbitOfRep_kostantForm [FiniteDimensional ℚ V] {b : P.Base}
     (hv : IsCartanWeightVector HY ρ (P.toLinearMap lam) v)
     (he : ∀ i, b.IsPos i → ρ e[i] v = 0) :
     ∃ (n : ℕ) (B : Basis (Fin n) ℤ (Subring.orbitOfRep (kostantForm E H) ρ {v})) (μ : Fin n → X),
       ∀ i, lam - μ i ∈ posRootCone P b ∧
         IsCartanWeightVector HY ρ (P.toLinearMap (μ i)) (B i : V) := by
-  let M := (Subring.orbitOfRep (kostantForm E H) ρ {v}).toAddSubgroup
-  have := isLattice_orbitOfRep_kostantForm c bY hv
-  have : Module.Finite ℤ M := Submodule.IsLattice.finite ℚ (Subring.orbitOfRep _ ρ {v})
-  have hM : ∀ u ∈ kostantForm E H, ∀ x ∈ M, ρ u x ∈ M :=
-    fun _ hu _ hx ↦ Subring.apply_mem_orbitOfRep_of_mem _ _ _ hu hx
-  have hV : ∀ x : M, (x : V) ∈ ⨆ μ : J → ℤ, jointWeightSpace H ρ μ :=
-    fun x ↦ orbitOfRep_le_iSup_jointWeightSpace c bY hv x.property
-  choose μ hμ hwt using fun i ↦ exists_eq_toLinearMap_of_weightSublattice_ne_bot c bY hv he
-    ((mem_range_kostantWeightFin_iff H ρ M).1 ⟨i, rfl⟩)
-  refine ⟨_, kostantWeightBasisFin E H ρ M hM hV, μ, fun i ↦ ⟨hμ i, ?_⟩⟩
-  rw [← isCartanWeightVector_cartan_basis_iff c bY ρ, ← hwt i]
-  exact isCartanWeightVector_kostantWeightBasisFin E H ρ M hM hV i
-
-end Weights
+  obtain ⟨n, B, μ, hB, hμ⟩ := exists_weightBasis_orbitOfRep_kostantForm_of_finite c bY
+    (forall_eq.2 ⟨lam, hv⟩) (finite_singleton v)
+  refine ⟨n, B, μ, fun i ↦ ⟨?_, hB i⟩⟩
+  -- The weight `μ i` occurs in the orbit, so it is `λ` minus a sum of simple roots.
+  obtain ⟨x, hx, hx0, hwt⟩ := (hμ (μ i)).1 (mem_range_self i)
+  obtain ⟨μ', hμ', h⟩ := exists_eq_toLinearMap_of_weightSublattice_ne_bot c bY hv he <|
+    (Submodule.ne_bot_iff _).2 ⟨⟨x, hx⟩, (mem_weightSublattice_iff H ρ _).2
+      ((isCartanWeightVector_cartan_basis_iff c bY ρ).2 hwt), fun h ↦ hx0 congr(($h : V))⟩
+  rwa [P.toLinearMap.toPerfPair.injective (bY.ext (congrFun h))]
 
 end RootPairing.ChevalleyLieAlgebra

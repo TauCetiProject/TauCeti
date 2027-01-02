@@ -25,8 +25,13 @@ truncated resonant remainder. Each piece
 `Δⱼ u · ∑_{|k - j| ≤ N} Δₖ v` (`TauCeti.BesovSpace.resonantTerm`) is spectrally supported in the
 ball `‖ξ‖ ≤ 2 ^ j (1 + 2 ^ N) φ.rOut` (`TauCeti.BesovSpace.isVanishingOn_fourier_resonantTerm`).
 Reconstructing Besov norms from dyadic-ball series (`exists_hasSum_toDistr_and_norm_le_of_ball`)
-for `0 < α + β` yields Bahouri–Chemin–Danchin, Theorem 2.85:
+for `0 < α + β` yields Bahouri–Chemin–Danchin, Theorem 2.85. The argument only uses the spectral
+localisation and the size of the factors, so it is carried out for sequences of `Lᵖ` functions with
+spectra in dyadic balls:
 
+* `TauCeti.BesovSpace.exists_hasSum_smul_sum_Icc_and_norm_le`: the resonant estimate for such
+  sequences, and `TauCeti.BesovSpace.tendsto_sum_smul_sum_of_hasSum`: convergence of the truncated
+  sums which appear in Bony's decomposition.
 * `TauCeti.BesovSpace.resonantCLM`: `B^α_{p₁,q₁} × B^β_{p₂,q₂} →L[ℂ] B^{α + β}_{r,q}` for
   `0 < α + β`, `1/r = 1/p₁ + 1/p₂`, `1/q = 1/q₁ + 1/q₂`, with uniform norm bound, truncated-sum
   convergence (`tendsto_sum_block_smul_sum_resonantCLM`), and scalar symmetry
@@ -56,6 +61,182 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
 
 namespace TauCeti.BesovSpace
+
+section Sequence
+
+/-! ### Resonant series of `Lᵖ` functions with spectra in dyadic balls -/
+
+omit [CompleteSpace F] in
+/-- Weighted `Lʳ` bound on `x · ∑_{k ∈ t} yₖ` for any window `t ⊆ [j - N, j + N]`: moving the
+dyadic weight `2 ^ (β j)` onto `k` costs at most `2 ^ (|β| (N + 1))`. -/
+private theorem two_rpow_mul_norm_smul_sum_le (α β : ℝ) (N j : ℕ) {p₁ p₂ r : ℝ≥0∞} [Fact (1 ≤ p₁)]
+    [Fact (1 ≤ p₂)] [p₁.HolderTriple p₂ r] {t : Finset ℕ} (ht : t ⊆ Finset.Icc (j - N) (j + N))
+    (x : ℕ → Lp ℂ p₁ (volume : Measure E)) (y : ℕ → Lp F p₂ (volume : Measure E)) :
+    2 ^ ((α + β) * j) * ‖(x j • ∑ k ∈ t, y k : Lp F r (volume : Measure E))‖ ≤
+      2 ^ (|β| * (N + 1 : ℕ)) * (2 ^ (α * j) * ‖x j‖ *
+        ∑ k ∈ Finset.Ico (j - (N + 1)) (j + (N + 1)), 2 ^ (β * k) * ‖y k‖) := by
+  have hnorm : ‖(x j • ∑ k ∈ t, y k : Lp F r (volume : Measure E))‖ ≤
+      ‖x j‖ * ∑ k ∈ Finset.Icc (j - N) (j + N), ‖y k‖ :=
+    (Lp.norm_smul_le _ _).trans <| mul_le_mul_of_nonneg_left ((norm_sum_le _ _).trans <|
+      Finset.sum_le_sum_of_subset_of_nonneg ht fun _ _ _ ↦ norm_nonneg _) (norm_nonneg _)
+  exact (mul_le_mul_of_nonneg_left hnorm (by positivity)).trans <|
+    TauCeti.two_rpow_mul_mul_sum_Icc_le α β N j (x := fun i ↦ ‖x i‖) (norm_nonneg _)
+      fun _ _ ↦ norm_nonneg _
+
+/-- **The resonant estimate for functions with spectra in dyadic balls** (Bahouri–Chemin–Danchin,
+Theorem 2.85). Let `0 < α + β`, let `N` be a gap, and let `xⱼ ∈ L^{p₁}` and `yⱼ ∈ L^{p₂}` have their
+spectra in the ball of radius `2^j b`. If `2^{αj} ‖xⱼ‖` is dominated by `a ∈ ℓ^{q₁}` and
+`2^{βj} ‖yⱼ‖` by `c ∈ ℓ^{q₂}`, then `∑ⱼ xⱼ · ∑_{|k - j| ≤ N} yₖ` converges in the tempered
+distributions to an element of `B^{α+β}_{r,q}` of norm at most `C ‖a‖ ‖c‖`, where
+`1/r = 1/p₁ + 1/p₂` and `1/q = 1/q₁ + 1/q₂`. The constant depends on `φ`, `N`, `α`, `β` and `b`, but
+not on the exponents. No cancellation or partition of unity is needed, so this applies to the blocks
+of any dyadic family. -/
+theorem exists_hasSum_smul_sum_Icc_and_norm_le (φ : ContDiffBump (0 : E)) (N : ℕ) {α β : ℝ}
+    (hαβ : 0 < α + β) {b : ℝ} (hb : 0 ≤ b) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p₁ p₂ r q₁ q₂ q : ℝ≥0∞}
+      [Fact (1 ≤ p₁)] [Fact (1 ≤ p₂)] [Fact (1 ≤ r)] [p₁.HolderTriple p₂ r]
+      [Fact (1 ≤ q₁)] [Fact (1 ≤ q₂)] [Fact (1 ≤ q)] [q₁.HolderTriple q₂ q]
+      (x : ℕ → Lp ℂ p₁ (volume : Measure E)) (y : ℕ → Lp F p₂ (volume : Measure E))
+      (a : lp (fun _ : ℕ ↦ ℝ) q₁) (c : lp (fun _ : ℕ ↦ ℝ) q₂),
+      (∀ j, IsVanishingOn (𝓕 (x j : 𝓢'(E, ℂ)) : 𝓢'(E, ℂ)) (closedBall 0 (2 ^ j * b))ᶜ) →
+      (∀ j, IsVanishingOn (𝓕 (y j : 𝓢'(E, F)) : 𝓢'(E, F)) (closedBall 0 (2 ^ j * b))ᶜ) →
+      (∀ j : ℕ, 2 ^ (α * j) * ‖x j‖ ≤ a j) → (∀ j : ℕ, 2 ^ (β * j) * ‖y j‖ ≤ c j) →
+      ∃ z : BesovSpace F φ (α + β) r q,
+        HasSum (fun j ↦ ((x j • ∑ k ∈ Finset.Icc (j - N) (j + N), y k :
+          Lp F r (volume : Measure E)) : 𝓢'(E, F))) z.toDistr ∧ ‖z‖ ≤ C * ‖a‖ * ‖c‖ := by
+  obtain ⟨C₀, hC₀, hball⟩ :=
+    exists_hasSum_toDistr_and_norm_le_of_ball (F := F) φ hαβ ((1 + 2 ^ N) * b)
+  set K : ℝ := 2 ^ (|β| * (N + 1 : ℕ))
+  have hK : 0 ≤ K := by positivity
+  refine ⟨C₀ * K * (2 * (N + 1 : ℕ)), by positivity,
+    fun {p₁ p₂ r q₁ q₂ q} _ _ _ _ _ _ _ _ x y a c hx hy ha hc ↦ ?_⟩
+  obtain ⟨d, hd_eq, hd⟩ := lp.exists_eq_sum_Ico_sub_add_and_norm_le c (N + 1)
+  obtain ⟨z, hz, hzn⟩ := hball (fun j ↦ x j • ∑ k ∈ Finset.Icc (j - N) (j + N), y k)
+    (K • lp.mulL ℝ ℝ q a d)
+    (fun j ↦ isVanishingOn_fourier_smul_sum N j (fun _ hk ↦ (Finset.mem_Icc.1 hk).2) hb (hx j)
+      fun k _ ↦ hy k) fun j ↦ by
+      refine (two_rpow_mul_norm_smul_sum_le α β N j Finset.Subset.rfl x y).trans ?_
+      rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, lp.mulL_apply_apply, hd_eq]
+      have ha0 : 0 ≤ a j := le_trans (by positivity) (ha j)
+      gcongr with k
+      exacts [ha j, hc k]
+  refine ⟨z, hz, hzn.trans ?_⟩
+  calc C₀ * ‖K • lp.mulL ℝ ℝ q a d‖ = C₀ * (K * ‖lp.mulL ℝ ℝ q a d‖) := by
+        rw [norm_smul, Real.norm_of_nonneg hK]
+    _ ≤ C₀ * (K * (‖a‖ * (2 * (N + 1 : ℕ) * ‖c‖))) := by
+        gcongr
+        exact (lp.norm_mulL_apply_apply_le ℝ ℝ q a d).trans
+          (mul_le_mul_of_nonneg_left hd (norm_nonneg a))
+    _ = C₀ * K * (2 * (N + 1 : ℕ)) * ‖a‖ * ‖c‖ := by ring
+
+variable {α β A B : ℝ} {p₁ p₂ r : ℝ≥0∞} [Fact (1 ≤ p₁)] [Fact (1 ≤ p₂)] [p₁.HolderTriple p₂ r]
+  {x : ℕ → Lp ℂ p₁ (volume : Measure E)} {y : ℕ → Lp F p₂ (volume : Measure E)}
+
+omit [CompleteSpace F] in
+/-- Geometric decay bound on any partial-window resonant piece when `2^{αj} ‖xⱼ‖ ≤ A` and
+`2^{βj} ‖yⱼ‖ ≤ B`. -/
+private theorem norm_smul_sum_le_pow (hx : ∀ j : ℕ, 2 ^ (α * j) * ‖x j‖ ≤ A)
+    (hy : ∀ j : ℕ, 2 ^ (β * j) * ‖y j‖ ≤ B) (N j : ℕ) {t : Finset ℕ}
+    (ht : t ⊆ Finset.Icc (j - N) (j + N)) :
+    ‖(x j • ∑ k ∈ t, y k : Lp F r (volume : Measure E))‖ ≤
+      2 ^ (|β| * (N + 1 : ℕ)) * (2 * (N + 1 : ℕ)) * A * B * ((2 : ℝ) ^ (-(α + β))) ^ j := by
+  have hρj : ((2 : ℝ) ^ (-(α + β))) ^ j * 2 ^ ((α + β) * j) = 1 := by
+    simpa using Real.rpow_neg_pow_mul_rpow_mul_natCast_add two_pos (α + β) j 0
+  have hA : 0 ≤ A := le_trans (by positivity) (hx 0)
+  have hB : 0 ≤ B := le_trans (by positivity) (hy 0)
+  have hysum : ∑ k ∈ Finset.Ico (j - (N + 1)) (j + (N + 1)), 2 ^ (β * k) * ‖y k‖ ≤
+      2 * (N + 1 : ℕ) * B :=
+    (Finset.sum_le_card_nsmul _ _ B fun k _ ↦ hy k).trans <| by
+      rw [nsmul_eq_mul]; gcongr; rw [Nat.card_Ico]; norm_cast; omega
+  have hmain := two_rpow_mul_norm_smul_sum_le (r := r) α β N j ht x y
+  calc ‖(x j • ∑ k ∈ t, y k : Lp F r (volume : Measure E))‖
+      = ((2 : ℝ) ^ (-(α + β))) ^ j * (2 ^ ((α + β) * j) *
+          ‖(x j • ∑ k ∈ t, y k : Lp F r (volume : Measure E))‖) := by
+        rw [← mul_assoc, hρj, one_mul]
+    _ ≤ ((2 : ℝ) ^ (-(α + β))) ^ j *
+          (2 ^ (|β| * (N + 1 : ℕ)) * (A * (2 * (N + 1 : ℕ) * B))) :=
+        mul_le_mul_of_nonneg_left (hmain.trans (by gcongr; exact hx j)) (by positivity)
+    _ = _ := by ring
+
+omit [CompleteSpace F] in
+/-- Quantitative `Lʳ` tail bound between the doubly-truncated resonant sum and the partial sum of
+the resonant series: only indices `M - N ≤ j < M` differ, contributing
+`O(2 ^ (-(α + β) (M - N)))`. -/
+private theorem norm_sum_smul_sum_sub_le [Fact (1 ≤ r)] (hx : ∀ j : ℕ, 2 ^ (α * j) * ‖x j‖ ≤ A)
+    (hy : ∀ j : ℕ, 2 ^ (β * j) * ‖y j‖ ≤ B) (N M : ℕ) (hαβ : 0 < α + β) :
+    ‖(∑ j ∈ Finset.range M, (x j •
+          ∑ k ∈ (Finset.range M).filter (fun k ↦ k ≤ j + N ∧ j ≤ k + N), y k :
+            Lp F r (volume : Measure E))) -
+        ∑ j ∈ Finset.range M, (x j • ∑ k ∈ Finset.Icc (j - N) (j + N), y k :
+          Lp F r (volume : Measure E))‖ ≤
+      (N : ℝ) * (2 * (2 ^ (|β| * (N + 1 : ℕ)) * (2 * (N + 1 : ℕ)) * A * B)) *
+        ((2 : ℝ) ^ (-(α + β))) ^ (M - N) := by
+  set tM : ℕ → Finset ℕ := fun j ↦ (Finset.range M).filter fun k ↦ k ≤ j + N ∧ j ≤ k + N
+  set ρ : ℝ := 2 ^ (-(α + β))
+  have hρ1 : ρ < 1 := Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_neg_of_pos hαβ)
+  have hA : 0 ≤ A := le_trans (by positivity) (hx 0)
+  have hB : 0 ≤ B := le_trans (by positivity) (hy 0)
+  set K : ℝ := 2 ^ (|β| * (N + 1 : ℕ)) * (2 * (N + 1 : ℕ)) * A * B
+  have : 0 ≤ K := by positivity
+  have heq : (∑ j ∈ Finset.range M, (x j • ∑ k ∈ tM j, y k : Lp F r (volume : Measure E))) -
+        ∑ j ∈ Finset.range M, (x j • ∑ k ∈ Finset.Icc (j - N) (j + N), y k :
+          Lp F r (volume : Measure E)) =
+      ∑ j ∈ Finset.Ico (M - N) M, ((x j • ∑ k ∈ tM j, y k : Lp F r (volume : Measure E)) -
+        (x j • ∑ k ∈ Finset.Icc (j - N) (j + N), y k : Lp F r (volume : Measure E))) := by
+    rw [← Finset.sum_sub_distrib, Finset.range_eq_Ico]
+    refine (Finset.sum_subset (Finset.Ico_subset_Ico (Nat.zero_le _) le_rfl)
+      fun j hj hnot ↦ ?_).symm
+    have hjM : j + N < M := by rw [Finset.mem_Ico] at hj hnot; omega
+    have ht : tM j = Finset.Icc (j - N) (j + N) := by
+      ext k; simp only [tM, Finset.mem_filter, Finset.mem_range, Finset.mem_Icc]; omega
+    rw [ht, sub_self]
+  rw [heq]
+  refine (norm_sum_le _ _).trans ((Finset.sum_le_card_nsmul _ _ (2 * K * ρ ^ (M - N))
+    fun j hj ↦ ?_).trans ?_)
+  · have hρj : ρ ^ j ≤ ρ ^ (M - N) := pow_le_pow_of_le_one (by positivity) hρ1.le
+      (Finset.mem_Ico.1 hj).1
+    have h₁ := norm_smul_sum_le_pow (r := r) hx hy N j (t := tM j)
+      (fun k hk ↦ by simp only [tM, Finset.mem_filter, Finset.mem_Icc] at hk ⊢; omega)
+    have h₂ := norm_smul_sum_le_pow (r := r) hx hy N j Finset.Subset.rfl
+    exact (norm_sub_le _ _).trans ((add_le_add h₁ h₂).trans (by
+      rw [← two_mul, ← mul_assoc (2 : ℝ)]; gcongr))
+  · have : 0 ≤ 2 * K * ρ ^ (M - N) := by positivity
+    rw [nsmul_eq_mul, mul_assoc (N : ℝ)]; gcongr; rw [Nat.card_Ico]; omega
+
+/-- **Convergence of truncated resonant sums.** Let `0 < α + β`, and let `2^{αj} ‖xⱼ‖` and
+`2^{βj} ‖yⱼ‖` be bounded. If `∑ⱼ xⱼ · ∑_{|k - j| ≤ N} yₖ` has the sum `w` in the tempered
+distributions, then the truncated sums `∑_{j < M} xⱼ · ∑_{k < M, |k - j| ≤ N} yₖ` appearing in
+Bony's decomposition also converge to `w`: the inner truncation `k < M` affects at most the top `N`
+indices `M - N ≤ j < M`, whose `Lʳ` norms decay as `O(2^{-(α + β) M})`. -/
+theorem tendsto_sum_smul_sum_of_hasSum [Fact (1 ≤ r)] (N : ℕ) (hαβ : 0 < α + β)
+    (hx : ∀ j : ℕ, 2 ^ (α * j) * ‖x j‖ ≤ A) (hy : ∀ j : ℕ, 2 ^ (β * j) * ‖y j‖ ≤ B)
+    {w : 𝓢'(E, F)}
+    (hw : HasSum (fun j ↦ ((x j • ∑ k ∈ Finset.Icc (j - N) (j + N), y k :
+      Lp F r (volume : Measure E)) : 𝓢'(E, F))) w) :
+    Tendsto (fun M ↦ ((∑ j ∈ Finset.range M, (x j •
+        ∑ k ∈ (Finset.range M).filter (fun k ↦ k ≤ j + N ∧ j ≤ k + N), y k :
+          Lp F r (volume : Measure E)) : Lp F r (volume : Measure E)) : 𝓢'(E, F)))
+      atTop (𝓝 w) := by
+  have hρ1 : (2 : ℝ) ^ (-(α + β)) < 1 :=
+    Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_neg_of_pos hαβ)
+  set C : ℝ := (N : ℝ) * (2 * (2 ^ (|β| * (N + 1 : ℕ)) * (2 * (N + 1 : ℕ)) * A * B))
+  have hzero : Tendsto (fun M ↦ C * ((2 : ℝ) ^ (-(α + β))) ^ (M - N)) atTop (𝓝 0) := by
+    simpa only [Function.comp_def, mul_zero] using
+      ((tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity) hρ1).comp
+        (tendsto_sub_atTop_nat N)).const_mul C
+  have hdiff : Tendsto (fun M ↦ (∑ j ∈ Finset.range M, (x j •
+        ∑ k ∈ (Finset.range M).filter (fun k ↦ k ≤ j + N ∧ j ≤ k + N), y k :
+          Lp F r (volume : Measure E))) - ∑ j ∈ Finset.range M,
+            (x j • ∑ k ∈ Finset.Icc (j - N) (j + N), y k : Lp F r (volume : Measure E)))
+      atTop (𝓝 0) :=
+    tendsto_iff_norm_sub_tendsto_zero.2 <| squeeze_zero (fun _ ↦ norm_nonneg _)
+      (fun M ↦ by rw [sub_zero]; exact norm_sum_smul_sum_sub_le hx hy N M hαβ) hzero
+  have hdiff' := ((Lp.toTemperedDistributionCLM F volume r).continuous.tendsto 0).comp hdiff
+  rw [map_zero] at hdiff'
+  rw [← add_zero w]
+  exact (hw.tendsto_sum_nat.add hdiff').congr fun M ↦ by simp
+
+end Sequence
 
 section Resonant
 
@@ -143,24 +324,6 @@ theorem isVanishingOn_fourier_resonantTerm [Fact (1 ≤ r)] (N j : ℕ)
   rw [resonantTerm_eq_smul_sum]
   exact isVanishingOn_fourier_block_smul_sum_block N j (fun _ hk ↦ (Finset.mem_Icc.1 hk).2) u v
 
-/-- Weighted `Lʳ` bound on `Δⱼ u · ∑_{k ∈ t} Δₖ v` for any window `t ⊆ [j - N, j + N]`: moving the
-dyadic weight `2 ^ (β j)` onto `k` costs at most `2 ^ (|β| (N + 1))`. -/
-private theorem two_rpow_mul_norm_block_smul_sum_le (N j : ℕ) {t : Finset ℕ}
-    (ht : t ⊆ Finset.Icc (j - N) (j + N)) (u : BesovSpace ℂ φ α p₁ q₁)
-    (v : BesovSpace F φ β p₂ q₂) :
-    2 ^ ((α + β) * j) * ‖(u.block j • ∑ k ∈ t, v.block k : Lp F r (volume : Measure E))‖ ≤
-      2 ^ (|β| * (N + 1 : ℕ)) * ‖u.weightedBlocks j‖ *
-        ∑ k ∈ Finset.Ico (j - (N + 1)) (j + (N + 1)), ‖v.weightedBlocks k‖ := by
-  have hnorm : ‖(u.block j • ∑ k ∈ t, v.block k : Lp F r (volume : Measure E))‖ ≤
-      ‖u.block j‖ * ∑ k ∈ Finset.Icc (j - N) (j + N), ‖v.block k‖ :=
-    (Lp.norm_smul_le _ _).trans <| mul_le_mul_of_nonneg_left ((norm_sum_le _ _).trans <|
-      Finset.sum_le_sum_of_subset_of_nonneg ht fun _ _ _ ↦ norm_nonneg _) (norm_nonneg _)
-  refine (mul_le_mul_of_nonneg_left hnorm (by positivity)).trans <|
-    (TauCeti.two_rpow_mul_mul_sum_Icc_le α β N j (x := fun i ↦ ‖u.block i‖) (norm_nonneg _)
-      fun _ _ ↦ norm_nonneg _).trans_eq ?_
-  simp only [u.norm_weightedBlocks_apply, v.norm_weightedBlocks_apply]
-  ring
-
 end Term
 
 variable {φ : ContDiffBump (0 : E)} {α β : ℝ} {p₁ p₂ r q₁ q₂ q : ℝ≥0∞}
@@ -177,30 +340,14 @@ private theorem exists_resonant (N : ℕ) (α β : ℝ) (hαβ : 0 < α + β) :
         HasSum (fun j ↦ ((resonantTerm r N u v j : Lp F r (volume : Measure E)) : 𝓢'(E, F)))
           y.toDistr ∧
         ‖y‖ ≤ C * ‖u‖ * ‖v‖ := by
-  obtain ⟨C₀, hC₀, hball⟩ :=
-    exists_hasSum_toDistr_and_norm_le_of_ball (F := F) φ hαβ ((1 + 2 ^ N) * φ.rOut)
-  set K : ℝ := 2 ^ (|β| * (N + 1 : ℕ))
-  have : 0 ≤ K := by positivity
-  refine ⟨C₀ * K * (2 * (N + 1 : ℕ)), by positivity,
-    fun {p₁ p₂ r q₁ q₂ q} _ _ _ _ _ _ _ _ u v ↦ ?_⟩
-  set a := lp.toNorm u.weightedBlocks
-  set b₀ := lp.toNorm v.weightedBlocks
-  obtain ⟨b, hb_eq, hb⟩ := lp.exists_eq_sum_Ico_sub_add_and_norm_le b₀ (N + 1)
-  obtain ⟨y, hy, hyn⟩ := hball (resonantTerm r N u v) (K • lp.mulL ℝ ℝ q a b)
-    (fun j ↦ isVanishingOn_fourier_resonantTerm N j u v) fun j ↦ by
-      simpa only [resonantTerm_eq_smul_sum, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
-        lp.mulL_apply_apply, hb_eq, a, b₀, lp.coe_toNorm, K, mul_assoc] using
-        two_rpow_mul_norm_block_smul_sum_le (r := r) N j Finset.Subset.rfl u v
-  refine ⟨y, hy, hyn.trans ?_⟩
-  have ha : ‖a‖ = ‖u‖ := lp.norm_toNorm.trans u.norm_weightedBlocks
-  have hb₀ : ‖b₀‖ = ‖v‖ := lp.norm_toNorm.trans v.norm_weightedBlocks
-  calc C₀ * ‖K • lp.mulL ℝ ℝ q a b‖ = C₀ * (K * ‖lp.mulL ℝ ℝ q a b‖) := by
-        rw [norm_smul, Real.norm_of_nonneg ‹0 ≤ K›]
-    _ ≤ C₀ * (K * (‖a‖ * (2 * (N + 1 : ℕ) * ‖b₀‖))) := by
-        gcongr
-        exact (lp.norm_mulL_apply_apply_le ℝ ℝ q a b).trans
-          (mul_le_mul_of_nonneg_left hb (norm_nonneg a))
-    _ = C₀ * K * (2 * (N + 1 : ℕ)) * ‖u‖ * ‖v‖ := by rw [ha, hb₀]; ring
+  obtain ⟨C, hC, h⟩ :=
+    exists_hasSum_smul_sum_Icc_and_norm_le (F := F) φ N hαβ φ.rOut_pos.le
+  refine ⟨C, hC, fun {p₁ p₂ r q₁ q₂ q} _ _ _ _ _ _ _ _ u v ↦ ?_⟩
+  simpa only [resonantTerm_eq_smul_sum, norm_weightedBlockNorms] using
+    h u.block v.block u.weightedBlockNorms v.weightedBlockNorms
+      (fun j ↦ u.coe_block j ▸ isVanishingOn_fourier_littlewoodPaleyBlock φ j u.toDistr)
+      (fun j ↦ v.coe_block j ▸ isVanishingOn_fourier_littlewoodPaleyBlock φ j v.toDistr)
+      (fun j ↦ (u.weightedBlockNorms_apply j).ge) (fun j ↦ (v.weightedBlockNorms_apply j).ge)
 
 variable (r q) in
 /-- **Bony's resonant remainder** (Bahouri–Chemin–Danchin, Theorem 2.85). For any gap `N : ℕ`,
@@ -238,74 +385,6 @@ theorem exists_norm_resonantCLM_le (N : ℕ) (α β : ℝ) (hαβ : 0 < α + β)
       exact norm_mkContinuousOfHasSum₂_le _ _
         (exists_resonant (F := F) (φ := φ) N α β hαβ).choose_spec.1⟩
 
-omit [Fact (1 ≤ r)] [Fact (1 ≤ q)] [q₁.HolderTriple q₂ q] in
-/-- Geometric decay bound on any partial-window resonant piece when `u ∈ B^α_{p₁,q₁}` and
-`v ∈ B^β_{p₂,q₂}`. -/
-private theorem norm_block_smul_sum_le_pow (N j : ℕ) {t : Finset ℕ}
-    (ht : t ⊆ Finset.Icc (j - N) (j + N)) (u : BesovSpace ℂ φ α p₁ q₁)
-    (v : BesovSpace F φ β p₂ q₂) :
-    ‖(u.block j • ∑ k ∈ t, v.block k : Lp F r (volume : Measure E))‖ ≤
-      2 ^ (|β| * (N + 1 : ℕ)) * (2 * (N + 1 : ℕ)) * ‖u‖ * ‖v‖ * ((2 : ℝ) ^ (-(α + β))) ^ j := by
-  have hρj : ((2 : ℝ) ^ (-(α + β))) ^ j * 2 ^ ((α + β) * j) = 1 := by
-    simpa using Real.rpow_neg_pow_mul_rpow_mul_natCast_add two_pos (α + β) j 0
-  have hu : ‖u.weightedBlocks j‖ ≤ ‖u‖ := by
-    simpa [u.norm_weightedBlocks_apply] using u.rpow_mul_norm_block_le j
-  have hvsum : ∑ k ∈ Finset.Ico (j - (N + 1)) (j + (N + 1)), ‖v.weightedBlocks k‖ ≤
-      2 * (N + 1 : ℕ) * ‖v‖ :=
-    (Finset.sum_le_card_nsmul _ _ ‖v‖ fun k _ ↦ by
-      simpa [v.norm_weightedBlocks_apply] using v.rpow_mul_norm_block_le k).trans <| by
-      rw [nsmul_eq_mul]; gcongr; rw [Nat.card_Ico]; norm_cast; omega
-  have hmain := two_rpow_mul_norm_block_smul_sum_le (r := r) N j ht u v
-  calc ‖(u.block j • ∑ k ∈ t, v.block k : Lp F r (volume : Measure E))‖
-      = ((2 : ℝ) ^ (-(α + β))) ^ j * (2 ^ ((α + β) * j) *
-          ‖(u.block j • ∑ k ∈ t, v.block k : Lp F r (volume : Measure E))‖) := by
-        rw [← mul_assoc, hρj, one_mul]
-    _ ≤ ((2 : ℝ) ^ (-(α + β))) ^ j *
-          (2 ^ (|β| * (N + 1 : ℕ)) * ‖u‖ * (2 * (N + 1 : ℕ) * ‖v‖)) :=
-        mul_le_mul_of_nonneg_left (hmain.trans (by gcongr)) (by positivity)
-    _ = _ := by ring
-
-omit [Fact (1 ≤ q)] [q₁.HolderTriple q₂ q] in
-/-- Quantitative `Lʳ` tail bound between the doubly-truncated resonant sum and the partial sum of
-`resonantTerm`: only indices `M - N ≤ j < M` differ, contributing `O(2 ^ (-(α + β) (M - N)))`. -/
-private theorem norm_sum_block_smul_sum_sub_le (N M : ℕ) (hαβ : 0 < α + β)
-    (u : BesovSpace ℂ φ α p₁ q₁) (v : BesovSpace F φ β p₂ q₂) :
-    ‖(∑ j ∈ Finset.range M, (u.block j •
-          ∑ k ∈ (Finset.range M).filter (fun k ↦ k ≤ j + N ∧ j ≤ k + N), v.block k :
-            Lp F r (volume : Measure E))) -
-        ∑ j ∈ Finset.range M, resonantTerm r N u v j‖ ≤
-      (N : ℝ) * (2 * (2 ^ (|β| * (N + 1 : ℕ)) * (2 * (N + 1 : ℕ)) * ‖u‖ * ‖v‖)) *
-        ((2 : ℝ) ^ (-(α + β))) ^ (M - N) := by
-  set tM : ℕ → Finset ℕ := fun j ↦ (Finset.range M).filter fun k ↦ k ≤ j + N ∧ j ≤ k + N
-  set ρ : ℝ := 2 ^ (-(α + β))
-  have hρ1 : ρ < 1 := Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_neg_of_pos hαβ)
-  set K : ℝ := 2 ^ (|β| * (N + 1 : ℕ)) * (2 * (N + 1 : ℕ)) * ‖u‖ * ‖v‖
-  have heq : (∑ j ∈ Finset.range M, (u.block j • ∑ k ∈ tM j, v.block k :
-        Lp F r (volume : Measure E))) - ∑ j ∈ Finset.range M, resonantTerm r N u v j =
-      ∑ j ∈ Finset.Ico (M - N) M, ((u.block j • ∑ k ∈ tM j, v.block k :
-        Lp F r (volume : Measure E)) - resonantTerm r N u v j) := by
-    rw [← Finset.sum_sub_distrib, Finset.range_eq_Ico]
-    refine (Finset.sum_subset (Finset.Ico_subset_Ico (Nat.zero_le _) le_rfl)
-      fun j hj hnot ↦ ?_).symm
-    have hjM : j + N < M := by rw [Finset.mem_Ico] at hj hnot; omega
-    have ht : tM j = Finset.Icc (j - N) (j + N) := by
-      ext k; simp only [tM, Finset.mem_filter, Finset.mem_range, Finset.mem_Icc]; omega
-    simp [resonantTerm_eq_smul_sum, ht]
-  rw [heq]
-  refine (norm_sum_le _ _).trans ((Finset.sum_le_card_nsmul _ _ (2 * K * ρ ^ (M - N))
-    fun j hj ↦ ?_).trans ?_)
-  · have hρj : ρ ^ j ≤ ρ ^ (M - N) := pow_le_pow_of_le_one (by positivity) hρ1.le
-      (Finset.mem_Ico.1 hj).1
-    have h₁ := norm_block_smul_sum_le_pow (r := r) N j (t := tM j)
-      (fun k hk ↦ by simp only [tM, Finset.mem_filter, Finset.mem_Icc] at hk ⊢; omega) u v
-    have h₂ := norm_block_smul_sum_le_pow (r := r) N j Finset.Subset.rfl u v
-    have : 0 ≤ K := by positivity
-    rw [resonantTerm_eq_smul_sum]
-    exact (norm_sub_le _ _).trans ((add_le_add h₁ h₂).trans (by
-      rw [← two_mul, ← mul_assoc (2 : ℝ)]; gcongr))
-  · have : 0 ≤ 2 * K * ρ ^ (M - N) := by positivity
-    rw [nsmul_eq_mul, mul_assoc (N : ℝ)]; gcongr; rw [Nat.card_Ico]; omega
-
 /-- **Convergence of the truncated resonant sums.** For `0 < α + β`, the truncated resonant sums
 `∑_{j < M} Δⱼ u · ∑_{k < M, |k - j| ≤ N} Δₖ v` appearing in Bony's decomposition of `S_M u · S_M v`
 converge in `𝓢'(E, F)` to `(resonantCLM r q N hαβ u v).toDistr` as `M → ∞`: the inner truncation
@@ -317,24 +396,8 @@ theorem tendsto_sum_block_smul_sum_resonantCLM (N : ℕ) (hαβ : 0 < α + β)
         ∑ k ∈ (Finset.range M).filter (fun k ↦ k ≤ j + N ∧ j ≤ k + N), v.block k :
           Lp F r (volume : Measure E)) : Lp F r (volume : Measure E)) : 𝓢'(E, F)))
       atTop (𝓝 (resonantCLM r q N hαβ u v).toDistr) := by
-  have hρ1 : (2 : ℝ) ^ (-(α + β)) < 1 :=
-    Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_neg_of_pos hαβ)
-  set C : ℝ := (N : ℝ) * (2 * (2 ^ (|β| * (N + 1 : ℕ)) * (2 * (N + 1 : ℕ)) * ‖u‖ * ‖v‖))
-  have hzero : Tendsto (fun M ↦ C * ((2 : ℝ) ^ (-(α + β))) ^ (M - N)) atTop (𝓝 0) := by
-    simpa only [Function.comp_def, mul_zero] using
-      ((tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity) hρ1).comp
-        (tendsto_sub_atTop_nat N)).const_mul C
-  have hdiff : Tendsto (fun M ↦ (∑ j ∈ Finset.range M, (u.block j •
-        ∑ k ∈ (Finset.range M).filter (fun k ↦ k ≤ j + N ∧ j ≤ k + N), v.block k :
-          Lp F r (volume : Measure E))) - ∑ j ∈ Finset.range M, resonantTerm r N u v j)
-      atTop (𝓝 0) :=
-    tendsto_iff_norm_sub_tendsto_zero.2 <| squeeze_zero (fun _ ↦ norm_nonneg _)
-      (fun M ↦ by rw [sub_zero]; exact norm_sum_block_smul_sum_sub_le N M hαβ u v) hzero
-  have hS₁ := (hasSum_resonantCLM (r := r) (q := q) N hαβ u v).tendsto_sum_nat
-  have hdiff' := ((Lp.toTemperedDistributionCLM F volume r).continuous.tendsto 0).comp hdiff
-  rw [map_zero] at hdiff'
-  rw [← add_zero (resonantCLM r q N hαβ u v).toDistr]
-  exact (hS₁.add hdiff').congr fun M ↦ by simp
+  exact tendsto_sum_smul_sum_of_hasSum N hαβ u.rpow_mul_norm_block_le v.rpow_mul_norm_block_le <| by
+    simpa only [resonantTerm_eq_smul_sum] using hasSum_resonantCLM (r := r) (q := q) N hαβ u v
 
 /-- **Scalar symmetry of the resonant remainder.** When `F = ℂ` and `0 < α + β`, swapping the two
 factors leaves `(resonantCLM r q N hαβ u v).toDistr` unchanged. -/

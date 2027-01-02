@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Lie.AdjointAction.Basic
 public import Mathlib.Algebra.Lie.AdjointAction.Derivation
 public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.Algebra.Lie.Derivation.TaylorExp
+public import TauCeti.RingTheory.PowerSeries.Jet.Basic
 import Mathlib.Algebra.Ring.Action.ConjAct
 import TauCeti.RingTheory.Nilpotent.Exp.Basic
 
@@ -80,9 +81,12 @@ restricting scalars along `algebraMap ℚ K`.
   length that already annihilates the vector it is applied to.
 * `TauCeti.expAd_apply_of_lie_eq_zero`, `TauCeti.expAd_apply_of_lie_lie_eq_zero`,
   `TauCeti.expAd_apply_of_lie_lie_lie_eq_zero`: the resulting one-, two- and three-term formulas.
+* `TauCeti.expAd_apply_mem`: `exp (ad x)` preserves every Lie subalgebra that contains `x`.
 * `TauCeti.expAd_apply_self`: `exp (ad x)` fixes `x`.
 * `TauCeti.expAd_symm`: the inverse of `exp (ad x)` is `exp (ad (-x))`.
 * `LieHom.map_expAd`: a Lie homomorphism `f` carries `exp (ad x)` to `exp (ad (f x))`.
+* `LieHom.map_aevalOfPowEqZero_ad`: for nilpotent `ad x` and `ad (f x)`, a Lie homomorphism `f`
+  carries `φ (ad x)` to `φ (ad (f x))` for every power series `φ`.
 * `TauCeti.expAd_apply_eq_exp_mul_exp_neg`: on an associative algebra, `exp (ad x)` is
   conjugation by `exp x`.
 * `TauCeti.exp_mul_exp_mul_exp_neg_eq_exp_expAd`: conjugation carries `exp y` to the
@@ -133,6 +137,17 @@ theorem exists_iterate_lieDerivation_ad_apply_eq_zero {x : L}
     ∃ n, (LieDerivation.ad K L x)^[n] y = 0 := by
   simpa only [iterate_lieDerivation_ad_apply] using hx y
 
+/-- **Power series in `ad x` are natural in Lie homomorphisms**: a Lie homomorphism `f` carries
+`φ (ad x) y` to `φ (ad (f x)) (f y)` for every power series `φ`. The nilpotence of `ad (f x)` is a
+hypothesis, since `f` need not be surjective, and the two exponents may differ. -/
+theorem _root_.LieHom.map_aevalOfPowEqZero_ad {L' : Type*} [LieRing L'] [LieAlgebra K L']
+    (f : L →ₗ⁅K⁆ L') {x : L} {m n : ℕ} (hx : ad K L x ^ m = 0) (hfx : ad K L' (f x) ^ n = 0)
+    (φ : PowerSeries K) (y : L) :
+    f (PowerSeries.aevalOfPowEqZero (ad K L x) hx φ y) =
+      PowerSeries.aevalOfPowEqZero (ad K L' (f x)) hfx φ (f y) :=
+  (LinearMap.congr_fun (PowerSeries.aevalOfPowEqZero_comp_of_comp_eq (l := f.toLinearMap)
+    (LinearMap.ext fun z ↦ by simp) hx hfx φ) y).symm
+
 variable [LieAlgebra ℚ L]
 
 /-- The inner automorphism `exp (ad x)` attached to an element `x` with locally nilpotent adjoint
@@ -162,6 +177,16 @@ lemma expAd_apply (x : L) (hn : IsNilpotent (ad K L x)) (y : L) :
   obtain ⟨k, hk⟩ := hn.exists_pow_apply_eq_zero y
   rw [expAd_apply_eq_sum _ hk]
   exact (IsNilpotent.exp_smul_eq_sum (M := L) hk hn).symm
+
+/-- If `x` lies in a Lie subalgebra `S`, then `exp (ad x)` maps `S` into itself. -/
+lemma expAd_apply_mem [Algebra ℚ K] {S : LieSubalgebra K L} {x y : L}
+    (hx : ∀ z, ∃ k, ((ad K L x) ^ k) z = 0) (hxS : x ∈ S) (hy : y ∈ S) : expAd x hx y ∈ S := by
+  obtain ⟨n, hn⟩ := hx y
+  have hpow (i : ℕ) : ((ad K L x) ^ i) y ∈ S :=
+    Module.End.pow_apply_mem_of_forall_mem (p := S.toSubmodule) i
+      (fun _ hz ↦ S.lie_mem hxS hz) y hy
+  rw [expAd_apply_eq_sum hx hn]
+  exact sum_mem fun i _ ↦ S.toSubmodule.smul_of_tower_mem _ (hpow i)
 
 /-- An element centralised by `x` is fixed by `exp (ad x)`. -/
 lemma expAd_apply_of_lie_eq_zero {x y : L} (hx : ∀ z, ∃ k, ((ad K L x) ^ k) z = 0)

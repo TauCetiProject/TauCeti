@@ -353,14 +353,9 @@ def map (φ : R →ₐ[A] S) : FormalModule A (F.map (φ : R →+* S)) where
   act_one := by rw [ρ.act_one, FormalGroupHom.map_id]
   act_mul a b := by rw [ρ.act_mul, FormalGroupHom.map_comp]
   act_add a b := by
-    -- `PowerSeries.map` is `MvPowerSeries.map` on the unit index type.
-    rw [FormalGroupHom.map_toPowerSeries, ρ.act_add, FormalGroup.map_toPowerSeries]
-    refine (MvPowerSeries.map_subst
-      (hasSubst_finTwo (ρ.act a).hasSubst (ρ.act b).hasSubst) _).trans ?_
-    congr 1
-    funext i
-    -- `PowerSeries.map` is `MvPowerSeries.map` on the unit index type.
-    fin_cases i <;> exact (FormalGroupHom.map_toPowerSeries _ _).symm
+    simp only [FormalGroupHom.map_toPowerSeries, ρ.act_add, FormalGroup.map_toPowerSeries,
+      PowerSeries.map_eq_mvPowerSeries_map,
+      map_subst_finTwo _ (hasSubst_finTwo (ρ.act a).hasSubst (ρ.act b).hasSubst)]
 
 @[simp]
 theorem map_act (φ : R →ₐ[A] S) (a : A) : (ρ.map φ).act a = (ρ.act a).map (φ : R →+* S) :=

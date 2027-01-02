@@ -26,6 +26,10 @@ triple composite agree (`pullbackComp_comp_inv_app_comp_eqToHom`), up to the equ
 `x ≫ 𝟙 S = x` and `x ≫ f ≫ g = (x ≫ f) ≫ g`. In particular, base change along a scheme
 isomorphism is an equivalence of categories (`pullbackIsoEquiv`).
 
+Lifts of `a : T ⟶ S` to a finite étale `S`-scheme `Y` are sections of the base change `a^* Y`
+(`exists_comp_hom_eq_iff_nonempty_hom`). So if the functors `a^*` and `b^*` are isomorphic, then `a`
+lifts to `Y` exactly when `b` does (`exists_comp_eq_iff_of_pullback_iso`).
+
 For a geometric point `x : Spec Ω ⟶ S`, with `Ω` a separably closed field, the
 *geometric fibre functor* `FiniteEtaleScheme.fiber x` sends a finite étale `S`-scheme `X` to the
 finite set attached to `X ×_S Spec Ω` by the classification of finite étale schemes over a
@@ -78,6 +82,15 @@ These compatibilities make the étale fundamental group functorial in the scheme
 * `TauCeti.FiniteEtaleScheme.fiber`: the geometric fibre functor at a geometric point.
 * `TauCeti.FiniteEtaleScheme.EtaleFundamentalGroup x`: the étale fundamental group `π₁(S, x)`.
 * `TauCeti.FiniteEtaleScheme.EtalePath x y`: étale paths from `x` to `y`.
+
+## Main results
+
+* `TauCeti.FiniteEtaleScheme.existsUnique_comp_π_eq` and
+  `TauCeti.FiniteEtaleScheme.existsUnique_ι_comp_eq`: limits of finite étale schemes which base
+  change along a morphism of bases `f` preserves, and all colimits, have their universal properties
+  also for morphisms over `f`.
+* `TauCeti.FiniteEtaleScheme.isIso_of_forall_isIso_pullback_map`: isomorphisms are detected on test
+  schemes which meet every nonempty open and closed subset of the base.
 
 ## References
 
@@ -157,6 +170,111 @@ theorem hom_left_pullbackFst_hom (f : T ⟶ S) {Z : FiniteEtaleScheme T} {X : Fi
     α.hom.left ≫ pullbackFst f X ≫ X.obj.hom = Z.obj.hom ≫ f := by
   rw [(isPullback_pullbackFst f X).w, Over.w_assoc]
 
+/-- A morphism of schemes `g : Z ⟶ X` from a finite étale `T`-scheme to a finite étale `S`-scheme
+which lies over `f : T ⟶ S` is the same as a morphism of finite étale `T`-schemes from `Z` to the
+base change of `X`. -/
+theorem existsUnique_hom_left_comp_pullbackFst_eq (f : T ⟶ S) {Z : FiniteEtaleScheme T}
+    {X : FiniteEtaleScheme S} (g : Z.obj.left ⟶ X.obj.left)
+    (hg : g ≫ X.obj.hom = Z.obj.hom ≫ f) :
+    ∃! α : Z ⟶ (pullback f).obj X, α.hom.left ≫ pullbackFst f X = g := by
+  have h := isPullback_pullbackFst f X
+  refine ⟨ObjectProperty.homMk (Over.homMk (h.lift g Z.obj.hom hg) (h.lift_snd ..)), h.lift_fst ..,
+    fun α hα ↦ ObjectProperty.hom_ext _ (Over.OverMorphism.ext (h.hom_ext ?_ ?_))⟩
+  · exact hα.trans (h.lift_fst ..).symm
+  · exact (Over.w α.hom).trans (h.lift_snd ..).symm
+
+section LimitsOver
+
+variable {J : Type*} [Category* J]
+
+/-- **Morphisms to a limit over a morphism of bases.** Let `c` be a limit of finite étale
+`S`-schemes `K.obj j` which base change along `f : T ⟶ S` preserves. Morphisms over `f` from a
+finite étale `T`-scheme `Z` to `c.pt` are the compatible families of morphisms over `f` from `Z` to
+the `K.obj j`. -/
+theorem existsUnique_comp_π_eq (f : T ⟶ S) {K : J ⥤ FiniteEtaleScheme S} {c : Cone K}
+    (hc : IsLimit c) [PreservesLimit K (pullback f)] {Z : FiniteEtaleScheme T}
+    (g : ∀ j, Z.obj.left ⟶ (K.obj j).obj.left)
+    (hg : ∀ j, g j ≫ (K.obj j).obj.hom = Z.obj.hom ≫ f)
+    (hK : ∀ ⦃i j⦄ (v : i ⟶ j), g i ≫ (K.map v).hom.left = g j) :
+    ∃! l : Z.obj.left ⟶ c.pt.obj.left, l ≫ c.pt.obj.hom = Z.obj.hom ≫ f ∧
+      ∀ j, l ≫ (c.π.app j).hom.left = g j := by
+  choose α hα hα' using fun j ↦ existsUnique_hom_left_comp_pullbackFst_eq f (g j) (hg j)
+  have hmap {W : FiniteEtaleScheme T} {X Y : FiniteEtaleScheme S} (β : W ⟶ (pullback f).obj X)
+      (v : X ⟶ Y) : (β ≫ (pullback f).map v).hom.left ≫ pullbackFst f Y =
+        (β.hom.left ≫ pullbackFst f X) ≫ v.hom.left := by
+    rw [ObjectProperty.FullSubcategory.comp_hom, Over.comp_left, Category.assoc, pullback_map_fst,
+      Category.assoc]
+  have hc' := isLimitOfPreserves (pullback f) hc
+  let s : Cone (K ⋙ pullback f) :=
+    { pt := Z
+      π := { app := α
+             naturality i j v := (Category.id_comp _).trans
+              (hα' j _ ((hmap (α i) (K.map v)).trans (by rw [hα, hK]))).symm } }
+  have hs (j) : hc'.lift s ≫ (pullback f).map (c.π.app j) = α j := hc'.fac s j
+  refine ⟨(hc'.lift s).hom.left ≫ pullbackFst f c.pt, ⟨?_, fun j ↦ ?_⟩, fun l ⟨hl, hlg⟩ ↦ ?_⟩
+  · rw [Category.assoc, hom_left_pullbackFst_hom]
+  · rw [← hmap, hs, hα]
+  · obtain ⟨β, rfl, -⟩ := existsUnique_hom_left_comp_pullbackFst_eq f l hl
+    have : β = hc'.lift s := hc'.hom_ext fun j ↦
+      (hα' j _ ((hmap β _).trans (hlg j))).trans (hs j).symm
+    rw [this]
+
+/-- **Morphisms from a colimit over a morphism of bases.** Let `c` be a colimit of finite étale
+`T`-schemes `K.obj j`, and let `f : T ⟶ S`. Morphisms over `f` from `c.pt` to a finite étale
+`S`-scheme `X` are the compatible families of morphisms over `f` from the `K.obj j` to `X`. -/
+theorem existsUnique_ι_comp_eq (f : T ⟶ S) {K : J ⥤ FiniteEtaleScheme T} {c : Cocone K}
+    (hc : IsColimit c) {X : FiniteEtaleScheme S} (g : ∀ j, (K.obj j).obj.left ⟶ X.obj.left)
+    (hg : ∀ j, g j ≫ X.obj.hom = (K.obj j).obj.hom ≫ f)
+    (hK : ∀ ⦃i j⦄ (v : i ⟶ j), (K.map v).hom.left ≫ g j = g i) :
+    ∃! l : c.pt.obj.left ⟶ X.obj.left, l ≫ X.obj.hom = c.pt.obj.hom ≫ f ∧
+      ∀ j, (c.ι.app j).hom.left ≫ l = g j := by
+  choose α hα hα' using fun j ↦ existsUnique_hom_left_comp_pullbackFst_eq f (g j) (hg j)
+  have hcomp {W W' : FiniteEtaleScheme T} (v : W ⟶ W') (β : W' ⟶ (pullback f).obj X) :
+      (v ≫ β).hom.left ≫ pullbackFst f X = v.hom.left ≫ β.hom.left ≫ pullbackFst f X := by
+    rw [ObjectProperty.FullSubcategory.comp_hom, Over.comp_left, Category.assoc]
+  let s : Cocone K :=
+    { pt := (pullback f).obj X
+      ι := { app := α
+             naturality i j v := (hα' i _ ((hcomp (K.map v) (α j)).trans
+              (by rw [hα, hK]))).trans (Category.comp_id _).symm } }
+  have hs (j) : c.ι.app j ≫ hc.desc s = α j := hc.fac s j
+  refine ⟨(hc.desc s).hom.left ≫ pullbackFst f X, ⟨?_, fun j ↦ ?_⟩, fun l ⟨hl, hlg⟩ ↦ ?_⟩
+  · rw [Category.assoc, hom_left_pullbackFst_hom]
+  · rw [← hcomp, hs, hα]
+  · obtain ⟨β, rfl, -⟩ := existsUnique_hom_left_comp_pullbackFst_eq f l hl
+    have : β = hc.desc s := hc.hom_ext fun j ↦
+      (hα' j _ ((hcomp _ β).trans (hlg j))).trans (hs j).symm
+    rw [this]
+
+end LimitsOver
+
+/-- Lifts of `a : T ⟶ S` to a finite étale `S`-scheme `Y` are sections of the base change of `Y`
+along `a`: there is one exactly when there is a morphism from the terminal object. -/
+theorem exists_comp_hom_eq_iff_nonempty_hom (a : T ⟶ S) (Y : FiniteEtaleScheme S) :
+    (∃ l : T ⟶ Y.obj.left, l ≫ Y.obj.hom = a) ↔
+      Nonempty (ofHom (𝟙 T) ⟶ (pullback a).obj Y) := by
+  -- The objects over `T` underlying `ofHom (𝟙 T)` and `(pullback a).obj Y` are `Over.mk (𝟙 T)` and
+  -- `(Over.pullback a).obj Y.obj` by definition (`ofHom_obj` and `pullback_obj_obj`), so a morphism
+  -- between the latter is one between the former.
+  constructor
+  · rintro ⟨l, hl⟩
+    let g : Over.mk (𝟙 T) ⟶ (Over.pullback a).obj Y.obj :=
+      Over.homMk (Limits.pullback.lift l (𝟙 T) (by simpa using hl)) (Limits.pullback.lift_snd _ _ _)
+    exact ⟨ObjectProperty.homMk g⟩
+  · rintro ⟨g⟩
+    exact ⟨g.hom.left ≫ pullbackFst a Y,
+      (Category.assoc _ _ _).trans ((hom_left_pullbackFst_hom a g).trans (Category.id_comp a))⟩
+
+/-- **Lifting to finite étale covers.** If base change of finite étale schemes along `a : T ⟶ S` and
+along `b : T ⟶ S` are isomorphic, then for each finite étale morphism `f : Y ⟶ S`, the morphism `a`
+lifts to `Y` exactly when `b` does. -/
+theorem exists_comp_eq_iff_of_pullback_iso {a b : T ⟶ S} (θ : pullback a ≅ pullback b)
+    {Y : Scheme.{u}} (f : Y ⟶ S) [IsFinite f] [Etale f] :
+    (∃ l : T ⟶ Y, l ≫ f = a) ↔ ∃ l : T ⟶ Y, l ≫ f = b :=
+  (exists_comp_hom_eq_iff_nonempty_hom _ (ofHom f)).trans <|
+    ((θ.app (ofHom f)).homToEquiv.nonempty_congr).trans
+      (exists_comp_hom_eq_iff_nonempty_hom _ (ofHom f)).symm
+
 /-- A morphism `α : X ⟶ Y` of finite étale `S`-schemes becomes an isomorphism after base change
 along `f : T ⟶ S` if some `T`-scheme `R` is the base change of `X`, and also that of `Y`, through
 `α`. -/
@@ -203,17 +321,28 @@ theorem isClopen_image_finrank_hom_left_ne_one {X Y : FiniteEtaleScheme S} (α :
     (α.hom.left.isLocallyConstant_finrank.isClopen_fiber 1).compl
   ⟨Y.obj.hom.isClosedMap _ hE.1, Y.obj.hom.isOpenMap _ hE.2⟩
 
-/-- **Isomorphisms of finite étale schemes are detected on a family of test schemes** `W i ⟶ S`
-which meets every nonempty open and closed subset of `S`: for instance on all geometric points, or
-on one geometric point if `S` is connected. -/
+/-- **Isomorphisms of finite étale schemes are detected on a family of test schemes** `W i ⟶ S`:
+if a morphism `α` becomes an isomorphism on all `W i`, it is an isomorphism as soon as the `W i`
+meet the set of points of `S` over which `α` is not an isomorphism, unless that set is empty. -/
+theorem isIso_of_forall_isIso_pullback_map_of_nonempty_imp {X Y : FiniteEtaleScheme S} (α : X ⟶ Y)
+    {ι : Type*} {W : ι → Scheme.{u}} (x : ∀ i, W i ⟶ S)
+    (hx : (Y.obj.hom '' {t | α.hom.left.finrank t ≠ 1}).Nonempty →
+      ∃ i w, x i w ∈ Y.obj.hom '' {t | α.hom.left.finrank t ≠ 1})
+    (h : ∀ i, IsIso ((pullback (x i)).map α)) : IsIso α := by
+  refine (isIso_iff_finrank_hom_left_eq_one α).mpr fun t ↦ by_contra fun ht ↦ ?_
+  obtain ⟨i, w, t', ht', hw⟩ := hx ⟨_, t, ht, rfl⟩
+  have := h i
+  exact ht' (finrank_hom_left_eq_one_of_isIso_pullback_map α (x i) ⟨w, hw.symm⟩)
+
+/-- Isomorphisms of finite étale schemes are detected on a family of test schemes `W i ⟶ S` which
+meets every nonempty open and closed subset of `S`: for instance on all geometric points, or on one
+geometric point if `S` is connected. -/
 theorem isIso_of_forall_isIso_pullback_map {X Y : FiniteEtaleScheme S} (α : X ⟶ Y) {ι : Type*}
     {W : ι → Scheme.{u}} (x : ∀ i, W i ⟶ S)
     (hx : ∀ C : Set S, IsClopen C → C.Nonempty → ∃ i w, x i w ∈ C)
-    (h : ∀ i, IsIso ((pullback (x i)).map α)) : IsIso α := by
-  refine (isIso_iff_finrank_hom_left_eq_one α).mpr fun t ↦ by_contra fun ht ↦ ?_
-  obtain ⟨i, w, t', ht', hw⟩ := hx _ (isClopen_image_finrank_hom_left_ne_one α) ⟨_, t, ht, rfl⟩
-  have := h i
-  exact ht' (finrank_hom_left_eq_one_of_isIso_pullback_map α (x i) ⟨w, hw.symm⟩)
+    (h : ∀ i, IsIso ((pullback (x i)).map α)) : IsIso α :=
+  isIso_of_forall_isIso_pullback_map_of_nonempty_imp α x
+    (hx _ (isClopen_image_finrank_hom_left_ne_one α)) h
 
 /-- Base change along the identity is the identity, with components those of
 `Over.pullbackId`. -/

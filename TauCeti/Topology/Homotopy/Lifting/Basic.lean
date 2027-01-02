@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Homotopy.Lifting
 public import TauCeti.Topology.IsLocalHomeomorph.Basic
+import TauCeti.Topology.Homotopy.OfApplyZero
 
 /-!
 # The homotopy lifting property
@@ -29,7 +30,12 @@ passes to postcomposition on mapping spaces out of a locally compact space `K` f
 `U.restrictPreimage p` lifts homotopies valued in `U`
 (`TauCeti.HasHomotopyLiftingProperty.exists_lift_of_mem`); it depends on the space only up to
 homeomorphism (`Homeomorph.hasHomotopyLiftingProperty_iff`), passes from open subsets along open
-embeddings (`TauCeti.HasHomotopyLiftingProperty.of_isOpenEmbedding`), and a map with it lifts paths
+embeddings (`TauCeti.HasHomotopyLiftingProperty.of_isOpenEmbedding`). A lift of the initial map of a
+homotopy gives a homotopic lift of its terminal map
+(`TauCeti.HasHomotopyLiftingProperty.exists_homotopic_lift` and its bundled form
+`TauCeti.HasHomotopyLiftingProperty.exists_homotopic_comp_eq`), so homotopic maps admit lifts
+simultaneously (`TauCeti.HasHomotopyLiftingProperty.exists_lift_iff_of_homotopic`). A map with the
+homotopy lifting property also lifts paths
 (`TauCeti.HasHomotopyLiftingProperty.exists_path_lift`), from fibre to fibre
 (`TauCeti.HasHomotopyLiftingProperty.exists_path_lift_fiber`), so that a point of the total space
 over the path component of `b` is joined to the fibre over `b`
@@ -68,6 +74,39 @@ homotopy `G : I × A → E` starting at `f`. -/
 @[expose] def HasHomotopyLiftingProperty (p : E → B) (A : Type w) [TopologicalSpace A] : Prop :=
   ∀ (f : C(A, E)) (H : C(I × A, B)), (∀ a, H (0, a) = p (f a)) →
     ∃ G : C(I × A, E), p ∘ G = H ∧ ∀ a, G (0, a) = f a
+
+/-- If `p` has the homotopy lifting property with respect to `A`, a continuous lift of the initial
+map of a homotopy gives a continuous lift of the terminal map that is homotopic to the initial
+lift. -/
+theorem HasHomotopyLiftingProperty.exists_homotopic_lift (hp : HasHomotopyLiftingProperty p A)
+    {f g : C(A, B)} (hfg : f.Homotopic g) (u : C(A, E)) (hu : p ∘ u = f) :
+    ∃ v : C(A, E), p ∘ v = g ∧ u.Homotopic v := by
+  obtain ⟨H⟩ := hfg
+  obtain ⟨G, hG, hG₀⟩ := hp u H.toContinuousMap fun a ↦
+    (H.apply_zero a).trans (congrFun hu a).symm
+  refine ⟨G.curry 1, ?_, ⟨ContinuousMap.Homotopy.ofApplyZero G hG₀⟩⟩
+  funext a
+  rw [Function.comp_apply, ContinuousMap.curry_apply]
+  exact (congrFun hG (1, a)).trans (H.apply_one a)
+
+/-- If `p` has the homotopy lifting property with respect to `A`, homotopic maps from `A` admit
+continuous lifts along `p` simultaneously. -/
+theorem HasHomotopyLiftingProperty.exists_lift_iff_of_homotopic
+    (hp : HasHomotopyLiftingProperty p A) {f g : C(A, B)} (hfg : f.Homotopic g) :
+    (∃ u : C(A, E), p ∘ u = f) ↔ ∃ v : C(A, E), p ∘ v = g := by
+  constructor
+  · rintro ⟨u, hu⟩
+    exact (hp.exists_homotopic_lift hfg u hu).imp fun _ hv ↦ hv.1
+  · rintro ⟨v, hv⟩
+    exact (hp.exists_homotopic_lift hfg.symm v hv).imp fun _ hu ↦ hu.1
+
+/-- The bundled form of `HasHomotopyLiftingProperty.exists_homotopic_lift`: if `p ∘ f` is homotopic
+to `g`, then `g = p ∘ f'` for some `f'` homotopic to `f`. -/
+theorem HasHomotopyLiftingProperty.exists_homotopic_comp_eq {p : C(E, B)}
+    (h : HasHomotopyLiftingProperty p A) (f : C(A, E)) {g : C(A, B)}
+    (hfg : (p.comp f).Homotopic g) : ∃ f' : C(A, E), f.Homotopic f' ∧ p.comp f' = g := by
+  obtain ⟨f', hf', hff'⟩ := h.exists_homotopic_lift hfg f (ContinuousMap.coe_comp p f).symm
+  exact ⟨f', hff', ContinuousMap.coe_injective ((ContinuousMap.coe_comp p f').trans hf')⟩
 
 /-- A map with the homotopy lifting property with respect to a nonempty space lifts paths: a path
 in `B` starting at `p e` lifts to a path in `E` starting at `e`. -/

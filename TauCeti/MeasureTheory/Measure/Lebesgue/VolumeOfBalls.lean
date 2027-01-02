@@ -24,9 +24,10 @@ that a ball of radius `r` in a two-dimensional space has real volume `π * r ^ 2
 radius `r` in `EuclideanSpace ℝ (Fin 3)` has real volume `r ^ 3 * (π * 4 / 3)`, that a ball of
 radius `r` in `ℝ × ℝ`, a square of side `2 * r` for the sup norm, has real volume `(2 * r) ^ 2`,
 that a disc of radius `r` in `ℂ` has real volume `π * r ^ 2`, so that a constant `c` on it has `L²`
-norm `‖c‖ₑ r √π` and a part `r₁ ≤ |w - a| ≤ r₂` of an annulus with `r₂ ≤ R` has real volume at most
-`π * R ^ 2`, that a closed unit disc in `ℂ` has volume `π`, and that a closed ball of radius `r ≥ 0`
-in `ℂ ^ d`, a polydisc for the sup norm, has volume `(π * r ^ 2) ^ d`.
+norm `‖c‖ₑ r √π` and `Lᵖ` norm `‖c‖ π^(1/p) r^(2/p)`, and a part `r₁ ≤ |w - a| ≤ r₂` of an annulus
+with `r₂ ≤ R` has real volume at most `π * R ^ 2`, that a closed unit disc in `ℂ` has volume `π`,
+and that a closed ball of radius `r ≥ 0` in `ℂ ^ d`, a polydisc for the sup norm, has volume
+`(π * r ^ 2) ^ d`.
 -/
 
 public section
@@ -213,5 +214,15 @@ theorem eLpNorm_two_indicator_closedBall_const {E : Type*} [TopologicalSpace E]
       ← ENNReal.ofReal_coe_nnreal, NNReal.coe_real_pi]
   rw [harea, ENNReal.toReal_ofNat, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
   norm_num
+
+/-- For `0 < p < ∞`, the `Lᵖ` norm of a constant `c` on the closed disc of radius `R ≥ 0` in `ℂ` is
+`‖c‖ π^(1/p) R^(2/p)`. -/
+theorem norm_indicatorConstLp_closedBall {E : Type*} [NormedAddCommGroup E] {p : ENNReal}
+    (hp : p ≠ 0) (hp_top : p ≠ ⊤) (a : ℂ) (c : E) {R : ℝ} (hR : 0 ≤ R) :
+    ‖indicatorConstLp (μ := volume) p (measurableSet_closedBall (x := a) (ε := R))
+      measure_closedBall_lt_top.ne c‖ = ‖c‖ * (π ^ (1 / p.toReal) * R ^ (2 / p.toReal)) := by
+  rw [norm_indicatorConstLp hp hp_top, volume_real_closedBall a hR,
+    Real.mul_rpow pi_pos.le (by positivity), ← Real.rpow_natCast_mul hR, Nat.cast_ofNat,
+    mul_one_div]
 
 end Complex

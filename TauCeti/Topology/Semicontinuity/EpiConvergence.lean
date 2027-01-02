@@ -129,6 +129,11 @@ theorem comp (h : EpiTendsto F f) {φ : ℕ → ℕ} (hφ : Tendsto φ atTop atT
     EpiTendsto (fun k ↦ F (φ k)) f :=
   epiTendsto_def.mpr ((epiTendsto_def.mp h).comp hφ)
 
+/-- Epi-convergence depends only on the eventual values of the sequence. -/
+theorem congr' (h : EpiTendsto F f) {G : ℕ → X → EReal} (hFG : F =ᶠ[atTop] G) :
+    EpiTendsto G f :=
+  epiTendsto_def.mpr ((epiTendsto_def.mp h).congr' (hFG.mono fun _ hn ↦ by simp only [hn]))
+
 /-- An epi-limit is lower semicontinuous, without any countability assumption. -/
 theorem lowerSemicontinuous (h : EpiTendsto F f) : LowerSemicontinuous f := by
   rw [← (epiTendsto_iff_gammaLiminf_eq_and_gammaLimsup_eq.mp h).1]

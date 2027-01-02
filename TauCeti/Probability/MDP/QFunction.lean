@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.MDP.Bellman
 import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Dynamics.FixedPoints.Topology
 import TauCeti.Probability.MDP.Optimality
 
 /-!
@@ -21,7 +22,8 @@ Q-Bellman operator from `0`. This definition is total: it has a value for every 
 every `γ`, and this value is a junk value when the iterates do not converge.
 
 The convergence, contraction and optimality results are for a countable state space with
-measurable singletons and `γ < 1`. With these hypotheses the iterates converge.
+measurable singletons and `γ < 1`. With these hypotheses the iterates converge. At discount `0` the
+Q-Bellman operator is constant, so they converge for every measurable state space.
 
 For finitely many actions, the Q-Bellman operator and the Bellman optimality operator
 `MDP.bellman` are related by `maxQ (M.qBellman γ q) = M.bellman γ (maxQ q)`. For a countable state
@@ -32,16 +34,19 @@ and the optimal value is its maximum over the actions.
 ## Main results
 
 The results on the contraction and on `MDP.optimalQ` are for a countable state space with
-measurable singletons. The last four also need finitely many actions.
+measurable singletons, except `MDP.optimalQ_zero_apply`. The last four also need finitely many
+actions.
 
 * `MDP.norm_maxQ_le`, `MDP.lipschitzWith_maxQ`: `maxQ` does not increase the sup norm and is
   `1`-Lipschitz.
+* `MDP.norm_maxQ_of_nonneg`: `maxQ` preserves the sup norm of a nonnegative Q-function.
 * `MDP.maxQ_qBellman`: `maxQ (M.qBellman γ q) = M.bellman γ (maxQ q)`.
 * `MDP.contractingWith_qBellman`: for a countable state space with measurable singletons and
   `γ < 1`, the Q-Bellman operator is a `γ`-contraction of `BoundedFn (S × A)`.
 * `MDP.qBellman_optimalQ`, `MDP.qBellman_eq_self_iff`: for `γ < 1` the optimal Q-function is the
   unique fixed point of the Q-Bellman operator; `MDP.tendsto_iterate_qBellman`: the iterates from
   any bounded Q-function converge to it.
+* `MDP.optimalQ_zero_apply`: at discount `0` the optimal Q-function is the immediate reward.
 * `MDP.optimalQ_apply`: `M.optimalQ γ (s, a) = M.reward s a + γ * M.expect (M.optimalValue γ) s a`.
 * `MDP.maxQ_optimalQ`: `maxQ (M.optimalQ γ) = M.optimalValue γ`.
 * `MDP.isGreedy_optimalValue_iff`: a deterministic policy is greedy for the optimal value if and
@@ -128,6 +133,12 @@ theorem norm_maxQ_le (q : BoundedFn (S × A)) : ‖maxQ q‖ ≤ ‖q‖ :=
     rw [Real.norm_eq_abs, maxQ_apply]
     exact abs_iSup_apply_le q s
 
+/-- The supremum over the actions of a nonnegative Q-function has the same sup norm. -/
+theorem norm_maxQ_of_nonneg {q : BoundedFn (S × A)} (hq : ∀ sa, 0 ≤ q sa) : ‖maxQ q‖ = ‖q‖ := by
+  refine (norm_maxQ_le q).antisymm (lp.norm_le_of_forall_le (norm_nonneg _) fun ⟨s, a⟩ ↦ ?_)
+  rw [Real.norm_of_nonneg (hq _)]
+  exact (le_maxQ q s a).trans ((le_abs_self _).trans (lp.infty_abs_apply_le_norm _ s))
+
 /-- The supremum over the actions preserves pointwise inequalities. -/
 theorem maxQ_mono {q q' : BoundedFn (S × A)} (h : ∀ sa, q sa ≤ q' sa) (s : S) :
     maxQ q s ≤ maxQ q' s :=
@@ -203,6 +214,13 @@ For a countable state space with measurable singletons and `γ < 1`, the iterate
 operator (`MDP.qBellman_optimalQ`, `MDP.qBellman_eq_self_iff`). -/
 def optimalQ (γ : ℝ≥0) : BoundedFn (S × A) :=
   limUnder atTop fun k ↦ (M.qBellman γ)^[k] 0
+
+/-- At discount `0` the optimal Q-function is the immediate reward. -/
+@[simp]
+theorem optimalQ_zero_apply (s : S) (a : A) : M.optimalQ 0 (s, a) = M.reward s a := by
+  have h : M.optimalQ 0 = M.qBellman 0 0 :=
+    (tendsto_iterate_of_forall_eq (fun q ↦ lp.ext (funext fun ⟨t, b⟩ ↦ by simp)) 0).limUnder_eq
+  rw [h, qBellman_zero_apply]
 
 section Countable
 

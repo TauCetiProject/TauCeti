@@ -61,16 +61,9 @@ theorem hom_injective_of_geometricCharacterMap_injective
   have hg : Function.Injective g.mapGroupLike := by
     simpa only [CommHopfAlgCat.geometricCharacterMap_eq_mapGroupLike,
       CommHopfAlgCat.hom_baseChangeMap] using hf
-  have hli := (linearIndep_groupLikeVal (R := AlgebraicClosure k)
-    (A := AlgebraicClosure k ⊗[k] K)).comp g.mapGroupLike hg
-  -- The images of the group-like elements of the source are distinct group-like elements.
-  have hcomp : GroupLike.val ∘ g.mapGroupLike =
-      (g : AlgebraicClosure k ⊗[k] H →ₗ[AlgebraicClosure k] AlgebraicClosure k ⊗[k] K) ∘
-        GroupLike.val :=
-    funext g.val_mapGroupLike
-  rw [hcomp] at hli
   have hbase : Function.Injective g :=
-    LinearMap.injective_of_linearIndependent hH.span_groupLike_algebraicClosure_eq_top hli
+    g.injective_of_mapGroupLike_injective hH.span_groupLike_algebraicClosure_eq_top hg
+      linearIndep_groupLikeVal
   refine fun x y h ↦ Algebra.TensorProduct.includeRight_injective (A := AlgebraicClosure k)
     (FaithfulSMul.algebraMap_injective k _) (hbase ?_)
   simp [g, h]

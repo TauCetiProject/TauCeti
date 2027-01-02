@@ -9,12 +9,12 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
-import Mathlib.Algebra.Group.PowIterate
 import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.RingTheory.Localization.Module
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 import TauCeti.LinearAlgebra.Basis.LeftInverse
+import TauCeti.LinearAlgebra.End.Congruence
 import TauCeti.LinearAlgebra.LinearIndependent.Quotient.SMul
 import TauCeti.LinearAlgebra.Submodule.Independent
 import TauCeti.RingTheory.Ideal.Operations.LinearMap
@@ -258,12 +258,8 @@ theorem E_sub_mem_iff_of_sub_mem (h : IsCrystalBasis F E P L B) (k : κ) {x x' y
 /-- If `x ≡ y` modulo `𝔪 L`, then `Fₖʲ x ∈ 𝔪 L` exactly when `Fₖʲ y ∈ 𝔪 L`. -/
 theorem pow_F_mem_iff_of_sub_mem (h : IsCrystalBasis F E P L B) (k : κ) {x y : V}
     (hxy : x - y ∈ maximalIdeal O • L) (j : ℕ) :
-    (F k ^ j) x ∈ maximalIdeal O • L ↔ (F k ^ j) y ∈ maximalIdeal O • L := by
-  have hj : (F k ^ j) x - (F k ^ j) y ∈ maximalIdeal O • L := by
-    rw [← map_sub, pow_apply_eq_iterate]
-    exact Set.MapsTo.iterate (s := ((maximalIdeal O • L : Submodule O V) : Set V))
-      (fun _ => h.F_mem_smul k) j hxy
-  exact ⟨fun hx => by simpa using sub_mem hx hj, fun hy => by simpa using add_mem hj hy⟩
+    (F k ^ j) x ∈ maximalIdeal O • L ↔ (F k ^ j) y ∈ maximalIdeal O • L :=
+  End.pow_apply_mem_iff_of_sub_mem (fun _ => h.F_mem_smul k) hxy j
 
 /-- If `x ≡ y` modulo `𝔪 L`, then `Eₖʲ x ∈ 𝔪 L` exactly when `Eₖʲ y ∈ 𝔪 L`. -/
 theorem pow_E_mem_iff_of_sub_mem (h : IsCrystalBasis F E P L B) (k : κ) {x y : V}
@@ -293,29 +289,14 @@ theorem list_prod_E_mem_or_exists (h : IsCrystalBasis F E P L B) {u : V} (hu : u
       ∃ b ∈ B, (w.map E).prod u - b ∈ maximalIdeal O • L :=
   h.symm.list_prod_F_mem_or_exists hu w
 
-/-- `𝔪 L` is the sum of its intersections with the `P_μ`. -/
-theorem smul_le_iSup (h : IsCrystalBasis F E P L B) :
-    maximalIdeal O • L ≤ ⨆ μ, maximalIdeal O • L ⊓ (P μ).restrictScalars O := by
-  refine (Submodule.smul_mono le_rfl h.le_iSup).trans ?_
-  rw [Submodule.smul_iSup]
-  exact iSup_mono fun μ => le_inf (Submodule.smul_mono le_rfl inf_le_left)
-    (Submodule.smul_le_right.trans inf_le_right)
-
 /-- If the subspaces `P_μ` are independent, then members of `P_μ` and `P_ν` that agree modulo `𝔪 L`
 and are not in `𝔪 L` have `μ = ν`. -/
 theorem index_eq_of_sub_mem (h : IsCrystalBasis F E P L B) (hP : iSupIndep P) {μ ν : X} {x y : V}
     (hx : x ∈ P μ) (hy : y ∈ P ν) (hxy : x - y ∈ maximalIdeal O • L)
-    (hxL : x ∉ maximalIdeal O • L) : μ = ν := by
-  by_contra hne
-  have hind := ((Submodule.iSupIndep_restrictScalars_iff O).mpr hP).map_of_ker_inf_iSup_le
-    (maximalIdeal O • L).mkQ
-    (by rw [Submodule.ker_mkQ]; exact inf_le_left.trans h.smul_le_iSup)
-  have hmk : (maximalIdeal O • L).mkQ x = (maximalIdeal O • L).mkQ y := by
-    simpa only [Submodule.mkQ_apply] using (Submodule.Quotient.eq _).mpr hxy
-  have h0 := Submodule.disjoint_def.mp (hind.pairwiseDisjoint hne) _
-    (Submodule.mem_map_of_mem ((Submodule.restrictScalars_mem O _ _).mpr hx))
-    (hmk ▸ Submodule.mem_map_of_mem ((Submodule.restrictScalars_mem O _ _).mpr hy))
-  exact hxL (by simpa only [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] using h0)
+    (hxL : x ∉ maximalIdeal O • L) : μ = ν :=
+  ((Submodule.iSupIndep_restrictScalars_iff O).mpr hP).index_eq_of_sub_mem_smul
+    h.le_iSup ((Submodule.restrictScalars_mem O _ _).mpr hx)
+    ((Submodule.restrictScalars_mem O _ _).mpr hy) hxy hxL
 
 /-! ### Change of representatives -/
 

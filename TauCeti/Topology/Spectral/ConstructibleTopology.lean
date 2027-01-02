@@ -43,7 +43,8 @@ makes compact subsets of it closed.
 * `TauCeti.isClopen_constructibleTopology_iff_isConstructible`: on a spectral space the clopen
   subsets of the constructible topology are exactly the constructible subsets.
 * `Topology.IsConstructible.exists_finset_iUnion_eq_univ`: a cover of a spectral space by
-  constructible subsets has a finite subcover.
+  constructible subsets has a finite subcover; `Topology.IsConstructible.nonempty_iInter` is the
+  dual statement on finite intersections.
 * `PrespectralSpace.not_specializes_iff_exists_isOpen_isCompact`: `x` does not specialize to `y`
   if and only if some quasi-compact open subset contains `y` but not `x`.
 * `IsCompact.eq_sInter_of_stableUnderGeneralization`: in a prespectral space, a quasi-compact
@@ -227,6 +228,19 @@ theorem Topology.IsConstructible.exists_finset_iUnion_eq_univ [CompactSpace X]
     (fun i ↦ (hT i).isClopen_constructibleTopology.2) h.ge
   exact ⟨t, univ_subset_iff.1 ht⟩
 
+/-- **The finite intersection property for constructible sets.** In a quasi-compact,
+quasi-separated, quasi-sober and prespectral space, for instance a spectral space, a family of
+constructible subsets has a common point if each of its finite subfamilies does. -/
+theorem Topology.IsConstructible.nonempty_iInter [CompactSpace X] [QuasiSeparatedSpace X]
+    [QuasiSober X] [PrespectralSpace X] {ι : Type*} {T : ι → Set X}
+    (hT : ∀ i, IsConstructible (T i)) (h : ∀ t : Finset ι, (⋂ i ∈ t, T i).Nonempty) :
+    (⋂ i, T i).Nonempty := by
+  by_contra hne
+  obtain ⟨t, ht⟩ := exists_finset_iUnion_eq_univ (fun i ↦ (hT i).compl)
+    (by rw [← compl_iInter, not_nonempty_iff_eq_empty.1 hne, compl_empty])
+  simp_rw [← compl_iInter] at ht
+  exact (h t).ne_empty (compl_univ_iff.1 ht)
+
 /-! ### Separation of the constructible topology -/
 
 /-- In a prespectral space, `x` does not specialize to `y` if and only if some quasi-compact open
@@ -332,3 +346,23 @@ instance WithConstructibleTopology.instTotallySeparatedSpace [PrespectralSpace X
 instance WithConstructibleTopology.instSpectralSpace [SpectralSpace X] :
     SpectralSpace (WithConstructibleTopology X) :=
   TauCeti.spectralSpace_of_zeroDimensionalSpace _
+
+/-- In a prespectral space the closure of a set compact in the constructible topology
+consists of the specializations of its points. -/
+theorem IsCompact.closure_eq_setOfPred_specializes_of_preimage_ofTopology
+    [PrespectralSpace X] {s : Set X}
+    (hs : IsCompact (WithTopology.ofTopology ⁻¹' s : Set (WithConstructibleTopology X))) :
+    closure s = {y | ∃ x ∈ s, x ⤳ y} := by
+  refine Set.Subset.antisymm (fun y hy ↦ ?_) ?_
+  · -- Membership in the preimage reduces to membership in s since ofTopology (toTopology z) = z.
+    obtain ⟨x, hx, hxy⟩ := hs.exists_mapClusterPt_of_frequently
+      (f := WithTopology.toTopology (constructibleTopology X))
+      (l := 𝓝 y) (mem_closure_iff_frequently.mp hy)
+    refine ⟨WithTopology.ofTopology x, hx,
+      PrespectralSpace.isTopologicalBasis.nhds_hasBasis.specializes_iff.mpr ?_⟩
+    rintro U ⟨⟨ho, hc⟩, hyU⟩
+    -- Again, ofTopology (toTopology z) = z identifies the preimage condition with membership in U.
+    exact (hc.isClopen_preimage_ofTopology_of_isOpen ho).isClosed.mem_of_mapClusterPt
+      hxy (ho.mem_nhds hyU)
+  · rintro y ⟨x, hx, hxy⟩
+    exact closure_mono (Set.singleton_subset_iff.2 hx) hxy.mem_closure

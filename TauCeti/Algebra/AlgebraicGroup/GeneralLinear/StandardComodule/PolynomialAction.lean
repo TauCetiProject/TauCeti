@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Representation
 public import TauCeti.Algebra.Coalgebra.Comodule.SymmetricAlgebra.Polynomial
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Dual
+import TauCeti.RingTheory.TensorProduct.MvPolynomial.LeftUnitor
 
 /-!
 # The comodule of polynomials over `O(GLₙ)`
@@ -133,13 +134,7 @@ theorem basePointsRepresentation_polynomialActionComodule
         (MvPolynomial (Fin n) R) g f =
       polynomialAction (pointToGeneralLinear n g : Matrix (Fin n) (Fin n) R) f := by
   let _ := polynomialActionComodule R n
-  -- Over the base ring, `algebraTensorAlgEquiv` is the left unitor.
-  have hlid (x : R ⊗[R] MvPolynomial (Fin n) R) :
-      TensorProduct.lid R _ x = algebraTensorAlgEquiv R R x := by
-    induction x using TensorProduct.inductionOn with
-    | tmul a p => simp [algebraTensorAlgEquiv_tmul, map_id]
-    | add x y hx hy => rw [map_add, map_add, hx, hy]
-  rw [Comodule.basePointsRepresentation_apply, hlid,
+  rw [Comodule.basePointsRepresentation_apply, ← MvPolynomial.algebraTensorAlgEquiv_self_apply,
     algebraTensorAlgEquiv_endOfPoint_polynomialActionComodule, Algebra.algebraMap_self, map_id]
 
 /-- **Invertible matrices act on polynomials by substituting standard vectors.** In the comodule

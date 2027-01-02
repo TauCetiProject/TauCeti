@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.FiberStructure
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Normal.Bundle
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.Differential
+import TauCeti.Geometry.Manifold.VectorBundle.ZeroSection.ContinuousFiberNorm
 import TauCeti.Topology.VectorBundle.Radius
 
 /-!
@@ -33,11 +34,12 @@ composite
 
 `Ψ(ξ) = e(normalDiscMap (ν ξ))`.
 
-On a disc bundle of `L` of small radius `Ψ` is `C¹`, its restriction to the complex line of every
-unit vector is a pseudoholomorphic disc, and its derivative along the fibres at the zero vectors is
-that of `e ∘ ν` (`TauCeti.exists_pos_contMDiffOn_normalTubeMap`). If moreover the zero section is
+Let `n ≠ 0`, let the data on `E` be of class `C^(n+3)` and those on `L` of class `C^n`. Then on a
+disc bundle of `L` of small radius `Ψ` is `C^n`, its restriction to the complex line of every unit
+vector is a pseudoholomorphic disc, and its derivative along the fibres at the zero vectors is that
+of `e ∘ ν` (`TauCeti.exists_pos_contMDiffOn_normalTubeMap`). If moreover the zero section is
 embedded in `X`, transversely to the directions in `L`, and `dim X = dim B + 2`, then on a smaller
-disc bundle `Ψ` is an injective local diffeomorphism, hence a diffeomorphism onto an open
+disc bundle `Ψ` is an injective `C^n` local diffeomorphism, hence a diffeomorphism onto an open
 neighbourhood of the image of `B`, and the discs are embedded and pairwise disjoint
 (`TauCeti.exists_pos_isLocalDiffeomorphOn_normalTubeMap`). The exponential map of a Riemannian
 metric on `X` provides such a map `e`
@@ -171,70 +173,79 @@ variable [TopologicalSpace B] [ChartedSpace H B] [NormedAddCommGroup F] [NormedS
   [FiberBundle ℂ L] [VectorBundle ℂ ℂ L] [VectorBundle ℝ ℂ L]
 
 omit [∀ b, FiniteDimensional ℂ (E b)] [VectorBundle ℂ ℂ L] in
-/-- Let `e` be `C¹` with invertible fibre derivatives at the zero vectors, and let `Φ : L → E` be a
-map which is continuous at the zero vectors and sends each to the zero vector over the same point.
-Then on a disc bundle of `L` of positive radius `Φ` takes values where `e` is `C¹` with invertible
-fibre derivative. -/
-private theorem exists_pos_forall_contMDiffAt_and_isInvertible [VectorBundle ℝ F E]
-    [CompleteSpace F] [CompactSpace B] [ContinuousFiberNorm ℂ L] [IsManifold I 1 B]
-    [ContMDiffVectorBundle 1 F E I] {e : TotalSpace F E → X}
+/-- Let `e` be `C^n`, `n ≠ 0`, with invertible fibre derivatives at the zero vectors, and let
+`Φ : L → E` be a map which is continuous at the zero vectors and sends each to the zero vector over
+the same point. Then on a disc bundle of `L` of positive radius `Φ` takes values where `e` is `C^n`
+with invertible fibre derivative. -/
+private theorem exists_pos_forall_contMDiffAt_and_isInvertible {n : ℕ} (hn : n ≠ 0)
+    [VectorBundle ℝ F E] [CompleteSpace F] [CompactSpace B] [ContinuousFiberNorm ℂ L]
+    [IsManifold I n B] [ContMDiffVectorBundle n F E I] {e : TotalSpace F E → X}
     {Φ : TotalSpace ℂ L → TotalSpace F E}
-    (he : ∀ b, ContMDiffAt (I.prod 𝓘(ℝ, F)) IX 1 e ⟨b, 0⟩)
+    (he : ∀ b, ContMDiffAt (I.prod 𝓘(ℝ, F)) IX n e ⟨b, 0⟩)
     (hinv : ∀ b, (fiberDeriv IX e b 0).IsInvertible)
     (hΦ : ∀ b, ContinuousAt Φ (zeroSection ℂ L b)) (hΦ0 : ∀ b, Φ (zeroSection ℂ L b) = ⟨b, 0⟩) :
-    ∃ r > 0, ∀ b, ∀ v : L b, ‖v‖ ≤ r → ContMDiffAt (I.prod 𝓘(ℝ, F)) IX 1 e (Φ ⟨b, v⟩) ∧
+    ∃ r > 0, ∀ b, ∀ v : L b, ‖v‖ ≤ r → ContMDiffAt (I.prod 𝓘(ℝ, F)) IX n e (Φ ⟨b, v⟩) ∧
       (fiberDeriv IX e (Φ ⟨b, v⟩).proj (Φ ⟨b, v⟩).snd).IsInvertible := by
-  have hgood (b : B) : ∀ᶠ v in 𝓝 (zeroSection ℂ L b), ContMDiffAt (I.prod 𝓘(ℝ, F)) IX 1 e (Φ v) ∧
+  have h1n : (1 : ℕ∞ω) ≤ n := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hn
+  have : IsManifold I 1 B := .of_le h1n
+  have : ContMDiffVectorBundle 1 F E I := .of_le h1n
+  have hgood (b : B) : ∀ᶠ v in 𝓝 (zeroSection ℂ L b), ContMDiffAt (I.prod 𝓘(ℝ, F)) IX n e (Φ v) ∧
       (fiberDeriv IX e (Φ v).proj (Φ v).snd).IsInvertible := by
     have h := (hΦ b).tendsto
     rw [hΦ0 b] at h
     exact h.eventually (((contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 (he b)).and
-      ((he b).eventually_isInvertible_fiberDeriv (hinv b)))
+      (((he b).of_le h1n).eventually_isInvertible_fiberDeriv (hinv b)))
   obtain ⟨r, hr, hU⟩ :=
     isCompact_univ.exists_pos_forall_norm_le_subset_bundle_of_continuousFiberNorm
       isOpen_interior fun b _ ↦ mem_interior_iff_mem_nhds.2 (hgood b)
   exact ⟨r, hr, fun b v hv ↦ interior_subset (hU b (mem_univ b) v hv)⟩
 
 /-- **The family of pseudoholomorphic normal discs in an almost complex manifold.** Let `B` be a
-compact manifold without boundary, `E → B` a complex vector bundle of class `C⁴` with continuous
-fibre norm, and `e` a map from the total space of `E` to an almost complex manifold `(X, J)` which
-is `C⁴` at the zero vectors and whose derivatives along the fibres there are complex linear
-isomorphisms. Let `ν : L → E` be a fibrewise isometric `C¹` embedding of a complex line bundle
-whose squared fibre norm is `C¹`. Then for a suitable normalization `c`, rescaling factor `t` and
-radius `R`, the normal tube map `Ψ` has the following properties.
+compact manifold without boundary, `E → B` a complex vector bundle of class `C^(n+3)`, `n ≠ 0`, with
+continuous fibre norm, and `e` a map from the total space of `E` to an almost complex manifold
+`(X, J)` which is `C^(n+3)` at the zero vectors and whose derivatives along the fibres there are
+complex linear isomorphisms. Let `ν : L → E` be a fibrewise isometric `C^n` embedding of a complex
+line bundle whose squared fibre norm is `C^n`. Then for a suitable normalization `c`, rescaling
+factor `t` and radius `R`, the normal tube map `Ψ` has the following properties.
 
-* `Ψ` is `C¹` on the disc bundle of radius `R` of `L`.
+* `Ψ` is `C^n` on the disc bundle of radius `R` of `L`.
 * For every unit vector `s` of `L_b`, the map `a ↦ Ψ(a s)` is pseudoholomorphic on the disc of
   radius `R` in `ℂ`.
 * The derivative of `Ψ` along the fibre at the zero vector of `L_b` is the composite of `ν` and the
   derivative of `e` along the fibre.
 
 It agrees with `e` on the zero section (`TauCeti.normalTubeMap_mk_zero`). -/
-theorem exists_pos_contMDiffOn_normalTubeMap [VectorBundle ℝ F E] [VectorBundle ℂ F E]
+theorem exists_pos_contMDiffOn_normalTubeMap {n : ℕ} (hn : n ≠ 0)
+    [VectorBundle ℝ F E] [VectorBundle ℂ F E]
     [I.Boundaryless] [FiniteDimensional ℝ EB]
-    [CompactSpace B] [ContinuousFiberNorm F E] [IsManifold I 4 B]
-    [ContMDiffVectorBundle 4 F E I] [ContMDiffVectorBundle 1 ℂ L I]
+    [CompactSpace B] [ContinuousFiberNorm F E] [IsManifold I (n + 3) B]
+    [ContMDiffVectorBundle (n + 3) F E I] [ContMDiffVectorBundle n ℂ L I]
     (J : SmoothAlmostComplexStructure IX X) {e : TotalSpace F E → X}
-    (he : ∀ b, ContMDiffAt (I.prod 𝓘(ℝ, F)) IX 4 e ⟨b, 0⟩)
+    (he : ∀ b, ContMDiffAt (I.prod 𝓘(ℝ, F)) IX (n + 3) e ⟨b, 0⟩)
     (hinv : ∀ b, (fiberDeriv IX e b 0).IsInvertible)
     (hI : ∀ b (v : E b), fiberDeriv IX e b 0 (Complex.I • v) =
       J (e ⟨b, 0⟩) (fiberDeriv IX e b 0 v))
     (ν : ∀ b, L b →ₗᵢ[ℂ] E b)
-    (hν : ContMDiff (I.prod 𝓘(ℝ, ℂ)) (I.prod 𝓘(ℝ, F)) 1
+    (hν : ContMDiff (I.prod 𝓘(ℝ, ℂ)) (I.prod 𝓘(ℝ, F)) n
       (fun v : TotalSpace ℂ L ↦ (⟨v.proj, ν v.proj v.snd⟩ : TotalSpace F E)))
-    (hL : ContMDiff (I.prod 𝓘(ℝ, ℂ)) 𝓘(ℝ, ℝ) 1 (fun v : TotalSpace ℂ L ↦ ‖v.snd‖ ^ 2)) :
+    (hL : ContMDiff (I.prod 𝓘(ℝ, ℂ)) 𝓘(ℝ, ℝ) n (fun v : TotalSpace ℂ L ↦ ‖v.snd‖ ^ 2)) :
     ∃ c > 0, ∃ t > 0, ∃ R > 0,
-      ContMDiffOn (I.prod 𝓘(ℝ, ℂ)) IX 1 (normalTubeMap J e (fun b ↦ ν b) t c)
+      ContMDiffOn (I.prod 𝓘(ℝ, ℂ)) IX n (normalTubeMap J e (fun b ↦ ν b) t c)
         {v : TotalSpace ℂ L | ‖v.snd‖ < R} ∧
       (∀ b, ∀ s : L b, ‖s‖ = 1 → ∀ z ∈ ball (0 : ℂ) R,
         IsPseudoholomorphicAt (SmoothAlmostComplexStructure.ofComplexManifold ℂ ℂ) J
           (fun a : ℂ ↦ normalTubeMap J e (fun b ↦ ν b) t c ⟨b, a • s⟩) z) ∧
       ∀ b (v : L b), fiberDeriv IX (normalTubeMap J e (fun b ↦ ν b) t c) b 0 v =
         fiberDeriv IX e b 0 (ν b v) := by
-  have : IsManifold I 3 B := .of_le (n := 4) (by norm_num)
-  have : IsManifold I 1 B := .of_le (n := 4) (by norm_num)
-  have : ContMDiffVectorBundle 3 F E I := .of_le (n := 4) (by norm_num)
-  have : ContMDiffVectorBundle 1 F E I := .of_le (n := 4) (by norm_num)
+  have h1n : (1 : ℕ∞ω) ≤ n := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hn
+  have h2 : (n + 2 : ℕ∞ω) + 1 ≤ n + 3 := by rw [add_assoc]; norm_num
+  have : IsManifold I (n + 2) B := .of_le (n := (n + 3 : ℕ∞ω)) (le_self_add.trans h2)
+  have : IsManifold I n B := .of_le (n := (n + 3 : ℕ∞ω)) le_self_add
+  have : IsManifold I 1 B := .of_le h1n
+  have : ContMDiffVectorBundle (n + 2) F E I :=
+    .of_le (n := (n + 3 : ℕ∞ω)) (le_self_add.trans h2)
+  have : ContMDiffVectorBundle n F E I := .of_le (n := (n + 3 : ℕ∞ω)) le_self_add
+  have : ContMDiffVectorBundle 1 F E I := .of_le h1n
   -- over an empty base there is nothing to prove; otherwise `F` is isomorphic to a fibre
   rcases isEmpty_or_nonempty B with hB | ⟨⟨b₀⟩⟩
   · exact ⟨1, one_pos, 1, one_pos, 1, one_pos, fun v _ ↦ isEmptyElim v.proj, fun b ↦ isEmptyElim b,
@@ -243,22 +254,24 @@ theorem exists_pos_contMDiffOn_normalTubeMap [VectorBundle ℝ F E] [VectorBundl
     ((trivializationAt F E b₀).continuousLinearEquivAt ℂ b₀
       (mem_baseSet_trivializationAt F E b₀)).toLinearEquiv
   have : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
-  have he1 (b : B) : ContMDiffAt (I.prod 𝓘(ℝ, F)) IX 1 e ⟨b, 0⟩ := (he b).of_le (by norm_num)
+  have he1 (b : B) : ContMDiffAt (I.prod 𝓘(ℝ, F)) IX 1 e ⟨b, 0⟩ :=
+    (he b).of_le (h1n.trans le_self_add)
   -- the family of normal discs in the fibres of `E`
-  obtain ⟨c, hc, t, ht, R₀, hR₀, hdisc, hΦ⟩ := exists_pos_contMDiffAt_normalDiscMap
+  obtain ⟨c, hc, t, ht, R₀, hR₀, hdisc, hΦ⟩ := exists_pos_contMDiffAt_normalDiscMap hn
     (J := fiberStructure J e) (K := univ) isCompact_univ
-    (fun b _ ↦ contMDiffAt_fiberStructure (by norm_num) (by norm_num) (he b) (hinv b))
+    (fun b _ ↦ contMDiffAt_fiberStructure h2 (by simp) (he b) (hinv b))
     (.of_forall fun b v ↦ (fiberStructure_apply_eq_iff (hinv b)).2 (hI b v))
     (fun b _ ↦ ((he1 b).eventually_isInvertible_fiberDeriv (hinv b)).mono fun v hv ↦
       fiberStructure_apply_apply hv) ν (fun v _ ↦ hν v) (fun v _ ↦ hL v)
   set Φ : TotalSpace ℂ L → TotalSpace F E := fun v ↦
     normalDiscMap (fiberStructure J e) t c ⟨v.proj, ν v.proj v.snd⟩
   have : ContinuousFiberNorm ℂ L := ⟨by simpa [Real.sqrt_sq] using hL.continuous.sqrt⟩
-  -- near the zero section, its values lie where `e` is `C¹` with invertible fibre derivative
-  obtain ⟨r, hr, hU⟩ := exists_pos_forall_contMDiffAt_and_isInvertible (Φ := Φ) he1 hinv
+  -- near the zero section, its values lie where `e` is `C^n` with invertible fibre derivative
+  obtain ⟨r, hr, hU⟩ := exists_pos_forall_contMDiffAt_and_isInvertible hn (Φ := Φ)
+    (fun b ↦ (he b).of_le le_self_add) hinv
     (fun b ↦ (hΦ _ (mem_univ _) ((norm_zero (E := L b)).trans_lt hR₀)).continuousAt)
     (fun b ↦ by simp [Φ, zeroSection])
-  have hΨ : ContMDiffOn (I.prod 𝓘(ℝ, ℂ)) IX 1 (normalTubeMap J e (fun b ↦ ν b) t c)
+  have hΨ : ContMDiffOn (I.prod 𝓘(ℝ, ℂ)) IX n (normalTubeMap J e (fun b ↦ ν b) t c)
       {v : TotalSpace ℂ L | ‖v.snd‖ < min R₀ r} := fun v hv ↦
     ((hU v.proj v.snd (hv.le.trans (min_le_right _ _))).1.comp v
       (hΦ v (mem_univ _) (hv.trans_le (min_le_left _ _)))).contMDiffWithinAt
@@ -269,38 +282,34 @@ theorem exists_pos_contMDiffOn_normalTubeMap [VectorBundle ℝ F E] [VectorBundl
     exact isPseudoholomorphicAt_normalTubeMap_smul hdisc hsmooth hCR
       (ball_subset_ball (min_le_left _ _) hz) (hU b (z • s) (hz'.le.trans (min_le_right _ _))).2
   · refine fiberDeriv_normalTubeMap_apply ((he1 b).mdifferentiableAt one_ne_zero).comp_totalSpaceMk
-      (MDifferentiableAt.comp_totalSpaceMk (F := ℂ) (I := I) ?_)
-      (fun s hs ↦ ?_) v
-    · have hmem : ‖(⟨b, 0⟩ : TotalSpace ℂ L).snd‖ < min R₀ r :=
-        (norm_zero (E := L b)).trans_lt (lt_min hR₀ hr)
-      have hopen : IsOpen {v : TotalSpace ℂ L | ‖v.snd‖ < min R₀ r} :=
-        isOpen_lt ContinuousFiberNorm.continuous_norm continuous_const
-      exact (hΨ.contMDiffAt (hopen.mem_nhds hmem)).mdifferentiableAt one_ne_zero
-    · obtain ⟨hdisc, hsmooth, hjet, -⟩ := hdisc b (mem_univ b) s hs
-      exact ⟨_, by simp, (hsmooth.contDiffAt (isOpen_ball.mem_nhds
-        (mem_ball_self hR₀))).differentiableAt one_ne_zero, hjet, hdisc⟩
+      ((hΨ.mdifferentiableAt_zeroSection (mod_cast hn) (lt_min hR₀ hr)
+        b).comp_totalSpaceMk (F := ℂ) (I := I)) (fun s hs ↦ ?_) v
+    obtain ⟨hdisc, hsmooth, hjet, -⟩ := hdisc b (mem_univ b) s hs
+    exact ⟨_, by simp, (hsmooth.contDiffAt (isOpen_ball.mem_nhds
+      (mem_ball_self hR₀))).differentiableAt one_ne_zero, hjet, hdisc⟩
 
 /-- **The tube of pseudoholomorphic normal discs.** In the situation of
 `TauCeti.exists_pos_contMDiffOn_normalTubeMap`, let `f(b) = e(0_b)` be an injective immersion of
 `B` into a Hausdorff manifold `X` with `dim X = dim B + 2`, such that no nonzero vector of `L` is
 mapped to a tangent vector of `f` by the derivative of `e ∘ ν` along the fibre. Then `c`, `t` and
-`R` can be chosen such that, moreover, the normal tube map is injective and a `C¹` local
-diffeomorphism on the disc bundle of radius `R` of `L`. It is thus a `C¹` diffeomorphism from this
+`R` can be chosen such that, moreover, the normal tube map is injective and a `C^n` local
+diffeomorphism on the disc bundle of radius `R` of `L`. It is thus a `C^n` diffeomorphism from this
 disc bundle onto an open neighbourhood of `f(B)`, which is foliated by the embedded
 pseudoholomorphic discs `a ↦ Ψ(a s)`. -/
-theorem exists_pos_isLocalDiffeomorphOn_normalTubeMap [VectorBundle ℝ F E] [VectorBundle ℂ F E]
+theorem exists_pos_isLocalDiffeomorphOn_normalTubeMap {n : ℕ} (hn : n ≠ 0)
+    [VectorBundle ℝ F E] [VectorBundle ℂ F E]
     [I.Boundaryless] [FiniteDimensional ℝ EB] [CompactSpace B] [T2Space X]
-    [ContinuousFiberNorm F E] [IsManifold I 4 B]
-    [ContMDiffVectorBundle 4 F E I] [ContMDiffVectorBundle 1 ℂ L I]
+    [ContinuousFiberNorm F E] [IsManifold I (n + 3) B]
+    [ContMDiffVectorBundle (n + 3) F E I] [ContMDiffVectorBundle n ℂ L I]
     (J : SmoothAlmostComplexStructure IX X) {e : TotalSpace F E → X}
-    (he : ∀ b, ContMDiffAt (I.prod 𝓘(ℝ, F)) IX 4 e ⟨b, 0⟩)
+    (he : ∀ b, ContMDiffAt (I.prod 𝓘(ℝ, F)) IX (n + 3) e ⟨b, 0⟩)
     (hinv : ∀ b, (fiberDeriv IX e b 0).IsInvertible)
     (hI : ∀ b (v : E b), fiberDeriv IX e b 0 (Complex.I • v) =
       J (e ⟨b, 0⟩) (fiberDeriv IX e b 0 v))
     (ν : ∀ b, L b →ₗᵢ[ℂ] E b)
-    (hν : ContMDiff (I.prod 𝓘(ℝ, ℂ)) (I.prod 𝓘(ℝ, F)) 1
+    (hν : ContMDiff (I.prod 𝓘(ℝ, ℂ)) (I.prod 𝓘(ℝ, F)) n
       (fun v : TotalSpace ℂ L ↦ (⟨v.proj, ν v.proj v.snd⟩ : TotalSpace F E)))
-    (hL : ContMDiff (I.prod 𝓘(ℝ, ℂ)) 𝓘(ℝ, ℝ) 1 (fun v : TotalSpace ℂ L ↦ ‖v.snd‖ ^ 2))
+    (hL : ContMDiff (I.prod 𝓘(ℝ, ℂ)) 𝓘(ℝ, ℝ) n (fun v : TotalSpace ℂ L ↦ ‖v.snd‖ ^ 2))
     (hinj : Injective fun b ↦ e ⟨b, 0⟩)
     (himm : ∀ b, Injective (mfderiv I IX (fun b ↦ e ⟨b, 0⟩) b))
     (htrans : ∀ b (u : TangentSpace I b) (v : L b),
@@ -308,7 +317,7 @@ theorem exists_pos_isLocalDiffeomorphOn_normalTubeMap [VectorBundle ℝ F E] [Ve
     (hdim : Module.finrank ℝ EX = Module.finrank ℝ EB + 2) :
     ∃ c > 0, ∃ t > 0, ∃ R > 0,
       InjOn (normalTubeMap J e (fun b ↦ ν b) t c) {v : TotalSpace ℂ L | ‖v.snd‖ < R} ∧
-      IsLocalDiffeomorphOn (I.prod 𝓘(ℝ, ℂ)) IX 1 (normalTubeMap J e (fun b ↦ ν b) t c)
+      IsLocalDiffeomorphOn (I.prod 𝓘(ℝ, ℂ)) IX n (normalTubeMap J e (fun b ↦ ν b) t c)
         {v : TotalSpace ℂ L | ‖v.snd‖ < R} ∧
       (∀ b, ∀ s : L b, ‖s‖ = 1 → ∀ z ∈ ball (0 : ℂ) R,
         IsPseudoholomorphicAt (SmoothAlmostComplexStructure.ofComplexManifold ℂ ℂ) J
@@ -316,22 +325,26 @@ theorem exists_pos_isLocalDiffeomorphOn_normalTubeMap [VectorBundle ℝ F E] [Ve
       ∀ b (v : L b), fiberDeriv IX (normalTubeMap J e (fun b ↦ ν b) t c) b 0 v =
         fiberDeriv IX e b 0 (ν b v) := by
   obtain ⟨c, hc, t, ht, R, hR, hΨ, hhol, hjet⟩ :=
-    exists_pos_contMDiffOn_normalTubeMap J he hinv hI ν hν hL
+    exists_pos_contMDiffOn_normalTubeMap hn J he hinv hI ν hν hL
   have : FiniteDimensional ℝ EX := Module.finite_of_finrank_pos (by lia)
-  have : IsManifold I 1 B := .of_le (n := 4) (by norm_num)
+  have h1n : (1 : ℕ∞ω) ≤ n := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hn
+  have hn0 : (n : ℕ∞ω) ≠ 0 := by exact_mod_cast hn
+  have : IsManifold I n B := .of_le (n := (n + 3 : ℕ∞ω)) le_self_add
+  have : IsManifold I 1 B := .of_le h1n
+  have : ContMDiffVectorBundle 1 ℂ L I := .of_le h1n
   have : ContinuousFiberNorm ℂ L := ⟨by simpa [Real.sqrt_sq] using hL.continuous.sqrt⟩
   have hopen : IsOpen {v : TotalSpace ℂ L | ‖v.snd‖ < R} :=
     isOpen_lt ContinuousFiberNorm.continuous_norm continuous_const
   have h0 (b : B) : normalTubeMap J e (fun b ↦ ν b) t c ⟨b, 0⟩ = e ⟨b, 0⟩ :=
     normalTubeMap_mk_zero J e t c (map_zero (ν b))
   -- at the zero vectors the differential is injective, by transversality
-  have hloc (b : B) : IsLocalDiffeomorphAt (I.prod 𝓘(ℝ, ℂ)) IX 1
+  have hloc (b : B) : IsLocalDiffeomorphAt (I.prod 𝓘(ℝ, ℂ)) IX n
       (normalTubeMap J e (fun b ↦ ν b) t c) (zeroSection ℂ L b) := by
     have hmem : zeroSection ℂ L b ∈ {v : TotalSpace ℂ L | ‖v.snd‖ < R} :=
       (norm_zero (E := L b)).trans_lt hR
-    have hΨb := (hΨ.contMDiffAt (hopen.mem_nhds hmem)).mdifferentiableAt one_ne_zero
+    have hΨb := hΨ.mdifferentiableAt_zeroSection hn0 hR b
     refine isLocalDiffeomorphAt_of_injective_mfderiv hΨ hopen hmem
-      BoundarylessManifold.isInteriorPoint le_rfl
+      BoundarylessManifold.isInteriorPoint h1n
       (hΨb.injective_mfderiv_zeroSection_of_fiberDeriv fun u v huv ↦ ?_)
       (by simp [hdim, Module.finrank_prod])
     -- the summands lie in the tangent spaces at `Ψ ⟨b, 0⟩` and at `e ⟨b, 0⟩`, which are only
@@ -370,8 +383,9 @@ variable [RiemannianBundle (fun x : X ↦ TangentSpace IX x)] {f : B → X}
 complex manifold `(X, J)` without boundary, with a smooth Riemannian metric, with
 `dim X = dim B + 2`. Let `E` be the bundle
 `f^* TX`, presented as a complex vector bundle on `B` with isomorphisms `A b : E_b → T_{f b} X`
-which are complex linear for `J` and jointly `C⁴`, and let `ν : L → E` be a fibrewise isometric
-`C¹` embedding of a complex line bundle, with `C¹` squared fibre norm, that is transverse to `B`.
+which are complex linear for `J` and jointly `C^(n+3)`, `n ≠ 0`, and let `ν : L → E` be a fibrewise
+isometric `C^n` embedding of a complex line bundle, with `C^n` squared fibre norm, that is
+transverse to `B`.
 For a compact embedded pseudoholomorphic curve in an almost complex four-manifold, `L` is its
 normal bundle.
 
@@ -380,23 +394,23 @@ Then for suitable `c`, `t` and `R` the normal tube map `Ψ` of
 
 * It extends `f`: `Ψ(0_b) = f b`, and its derivative along the fibre `L_b` at `0_b` is `A b ∘ ν b`,
   the inclusion of the normal directions.
-* It is injective and a `C¹` local diffeomorphism on the disc bundle of radius `R` of `L`.
+* It is injective and a `C^n` local diffeomorphism on the disc bundle of radius `R` of `L`.
 * For every unit vector `s` of `L`, the map `a ↦ Ψ(a s)` is pseudoholomorphic on the disc of radius
   `R`. -/
-theorem exists_pos_isLocalDiffeomorphOn_normalTubeMap_riemannianExp [VectorBundle ℝ F E]
-    [VectorBundle ℂ F E] [I.Boundaryless] [IX.Boundaryless]
+theorem exists_pos_isLocalDiffeomorphOn_normalTubeMap_riemannianExp {n : ℕ} (hn : n ≠ 0)
+    [VectorBundle ℝ F E] [VectorBundle ℂ F E] [I.Boundaryless] [IX.Boundaryless]
     [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EX] [CompactSpace B] [T2Space X]
-    [ContinuousFiberNorm F E] [IsManifold I 4 B] [ContMDiffVectorBundle 4 F E I]
-    [ContMDiffVectorBundle 1 ℂ L I]
+    [ContinuousFiberNorm F E] [IsManifold I (n + 3) B]
+    [ContMDiffVectorBundle (n + 3) F E I] [ContMDiffVectorBundle n ℂ L I]
     [IsContMDiffRiemannianBundle IX ∞ EX (fun x : X ↦ TangentSpace IX x)]
     (J : SmoothAlmostComplexStructure IX X)
-    (hA : ContMDiff (I.prod 𝓘(ℝ, F)) IX.tangent 4
+    (hA : ContMDiff (I.prod 𝓘(ℝ, F)) IX.tangent (n + 3)
       (fun v : TotalSpace F E ↦ (⟨f v.proj, A v.proj v.snd⟩ : TangentBundle IX X)))
     (hAI : ∀ b (v : E b), A b (Complex.I • v) = J (f b) (A b v))
     (ν : ∀ b, L b →ₗᵢ[ℂ] E b)
-    (hν : ContMDiff (I.prod 𝓘(ℝ, ℂ)) (I.prod 𝓘(ℝ, F)) 1
+    (hν : ContMDiff (I.prod 𝓘(ℝ, ℂ)) (I.prod 𝓘(ℝ, F)) n
       (fun v : TotalSpace ℂ L ↦ (⟨v.proj, ν v.proj v.snd⟩ : TotalSpace F E)))
-    (hL : ContMDiff (I.prod 𝓘(ℝ, ℂ)) 𝓘(ℝ, ℝ) 1 (fun v : TotalSpace ℂ L ↦ ‖v.snd‖ ^ 2))
+    (hL : ContMDiff (I.prod 𝓘(ℝ, ℂ)) 𝓘(ℝ, ℝ) n (fun v : TotalSpace ℂ L ↦ ‖v.snd‖ ^ 2))
     (hinj : Injective f) (himm : ∀ b, Injective (mfderiv I IX f b))
     (htrans : ∀ b (u : TangentSpace I b) (v : L b), mfderiv I IX f b u = A b (ν b v) → v = 0)
     (hdim : Module.finrank ℝ EX = Module.finrank ℝ EB + 2) :
@@ -406,7 +420,7 @@ theorem exists_pos_isLocalDiffeomorphOn_normalTubeMap_riemannianExp [VectorBundl
       (∀ b, Ψ ⟨b, 0⟩ = f b) ∧
       (∀ b (v : L b), fiberDeriv IX Ψ b 0 v = (A b (ν b v) : EX)) ∧
       InjOn Ψ {v : TotalSpace ℂ L | ‖v.snd‖ < R} ∧
-      IsLocalDiffeomorphOn (I.prod 𝓘(ℝ, ℂ)) IX 1 Ψ {v : TotalSpace ℂ L | ‖v.snd‖ < R} ∧
+      IsLocalDiffeomorphOn (I.prod 𝓘(ℝ, ℂ)) IX n Ψ {v : TotalSpace ℂ L | ‖v.snd‖ < R} ∧
       ∀ b, ∀ s : L b, ‖s‖ = 1 → ∀ z ∈ ball (0 : ℂ) R,
         IsPseudoholomorphicAt (SmoothAlmostComplexStructure.ofComplexManifold ℂ ℂ) J
           (fun a : ℂ ↦ Ψ ⟨b, a • s⟩) z := by
@@ -417,7 +431,7 @@ theorem exists_pos_isLocalDiffeomorphOn_normalTubeMap_riemannianExp [VectorBundl
       (fun b ↦ (A b : E b →L[ℝ] TangentSpace IX (f b))) b v
   have hbase (b : B) : (mfderiv I IX (fun b ↦ e ⟨b, 0⟩) b : EB →L[ℝ] EX) = mfderiv I IX f b :=
     mfderiv_congr (E' := EX) (funext he0)
-  have he (b : B) : ContMDiffAt (I.prod 𝓘(ℝ, F)) IX 4 e ⟨b, 0⟩ := by
+  have he (b : B) : ContMDiffAt (I.prod 𝓘(ℝ, F)) IX (n + 3) e ⟨b, 0⟩ := by
     refine ContMDiffAt.comp (⟨b, 0⟩ : TotalSpace F E) (I' := IX.tangent)
       (g := fun z : TangentBundle IX X ↦ Manifold.riemannianExp IX X z.proj z.snd) ?_
       hA.contMDiffAt
@@ -426,7 +440,7 @@ theorem exists_pos_isLocalDiffeomorphOn_normalTubeMap_riemannianExp [VectorBundl
       rw [map_zero]
       exact Manifold.zero_mem_expDomain (f b)
     exact (Manifold.contMDiffOn_riemannianExp_tangentBundle.contMDiffAt
-      (Manifold.isOpen_setOfPred_mem_expDomain.mem_nhds hmem)).of_le (by norm_num)
+      (Manifold.isOpen_setOfPred_mem_expDomain.mem_nhds hmem)).of_le (by simp)
   -- `e ⟨b, 0⟩ = f b` holds only propositionally (`he0`), but the tangent spaces of `X` at both
   -- points are definitionally the model space `EX`. So `hD` and `hbase` are stated in `EX`, and
   -- they transport the hypotheses on `A b` and on `f` to the fibre derivative of `e` and to the
@@ -435,7 +449,7 @@ theorem exists_pos_isLocalDiffeomorphOn_normalTubeMap_riemannianExp [VectorBundl
   have hinv (b : B) : (fiberDeriv IX e b 0).IsInvertible :=
     ⟨A b, ContinuousLinearMap.ext fun v ↦ (hD b v).symm⟩
   obtain ⟨c, hc, t, ht, R, hR, hinjΨ, hloc, hhol, hjet⟩ :=
-    exists_pos_isLocalDiffeomorphOn_normalTubeMap J he hinv
+    exists_pos_isLocalDiffeomorphOn_normalTubeMap hn J he hinv
       (fun b v ↦ (hD b _).trans ((hAI b v).trans ((J.apply_congr (he0 b).symm _).trans
         (congrArg (J (e ⟨b, 0⟩)) (hD b v).symm)))) ν hν hL
       (fun b b' h ↦ hinj ((he0 b).symm.trans (h.trans (he0 b'))))

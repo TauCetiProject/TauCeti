@@ -7,9 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.ProjectiveSpaceAtlas
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.ResidueField
-public import TauCeti.RingTheory.Ideal.Maps
 public import TauCeti.CategoryTheory.Subfunctor.Basic
 public import TauCeti.Algebra.Category.CommAlgCat.ProjectiveSpace.LinearProjection
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # Linear projections of a projectively embedded functor

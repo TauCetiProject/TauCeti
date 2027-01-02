@@ -66,28 +66,24 @@ private theorem mul_arrow_eq_zero_of_mem_span_ofArrow {i j s t : Q} {a : i ⟶ j
 
 variable [IsCancelMulZero k] [Module.IsTorsionFree k (pathAlgebra k Q ⧸ I)]
 
-/-- Each arrow kills a path from a binomial pair on both sides. -/
+/-- Assume unique continuation, cancellation by nonzero scalars in `k` and a torsion-free
+quotient over `k`. Each arrow kills a path from a binomial pair on both sides. -/
 theorem IsBinomialPair.ofArrow_mul_and_mul_ofArrow_eq_zero {x y : pathAlgebra k Q}
     (h : IsBinomialPair I x y) (hu : HasUniqueContinuation I) {s t : Q} (d : s ⟶ t) :
     Ideal.Quotient.mk I (ofArrow d) * Ideal.Quotient.mk I x = 0 ∧
       Ideal.Quotient.mk I x * Ideal.Quotient.mk I (ofArrow d) = 0 := by
   obtain ⟨i, j, l, a, b, p, q, hab, rfl, rfl, c, hc⟩ := isBinomialPair_iff.mp h
-  have hp : Ideal.Quotient.mk I p.fullPath ∈ Ideal.span {Ideal.Quotient.mk I (ofArrow a)} := by
-    rw [← p.vector_val]
-    exact p.vector.property
-  have hq : Ideal.Quotient.mk I p.fullPath ∈ Ideal.span {Ideal.Quotient.mk I (ofArrow b)} := by
-    rw [Ideal.Quotient.eq.mpr hc, Ideal.Quotient.mk_smul, ← q.vector_val]
-    exact Submodule.smul_of_tower_mem _ _ q.vector.property
-  refine ⟨hu.ofArrow_mul_eq_zero_of_mem_inf hab ⟨hp, hq⟩ d, ?_⟩
+  have hpq := ArrowTail.mk_fullPath_mem_inf_of_sub_smul_mem hc
+  refine ⟨hu.ofArrow_mul_eq_zero_of_mem_inf hab hpq d, ?_⟩
   by_cases ht : t = i
   · subst t
     by_cases ha : (ofArrow a : pathAlgebra k Q) * ofArrow d ∈ I
-    · exact mul_arrow_eq_zero_of_mem_span_ofArrow hp ha
-    refine mul_arrow_eq_zero_of_mem_span_ofArrow hq ?_
+    · exact mul_arrow_eq_zero_of_mem_span_ofArrow hpq.1 ha
+    refine mul_arrow_eq_zero_of_mem_span_ofArrow hpq.2 ?_
     by_contra hb
     exact hab (congrArg (Sigma.mk i) (congrArg Subtype.val
       ((hu.successor d).allEq ⟨⟨j, a⟩, ha⟩ ⟨⟨l, b⟩, hb⟩)))
-  · apply mul_arrow_eq_zero_of_mem_span_ofArrow hp
+  · apply mul_arrow_eq_zero_of_mem_span_ofArrow hpq.1
     rw [ofArrow_eq_ofPath, ofArrow_eq_ofPath, ofPath_mul_ofPath_of_not_composable ht]
     exact I.zero_mem
 

@@ -42,6 +42,8 @@ locally profinite group are computed.
   compact open set in a product group, `(x • K).swap = x.swap • K.swap`.
 * `TopologicalSpace.CompactOpens.exists_openSubgroup_le_forall_mul_mem`: a compact open set is a
   union of left cosets of an open subgroup contained in a given open subgroup.
+* `TopologicalSpace.CompactOpens.exists_isCompact_openSubgroup_forall_mul_mem`: a nonempty compact
+  open set is a union of left cosets of a compact open subgroup.
 * `OpenSubgroup.forall_mul_mem_toCompactOpens`: a compact open subgroup `U` is a union of left
   cosets of each open subgroup `W ≤ U`.
 * `OpenSubgroup.op_smul_toCompactOpens`, `OpenSubgroup.smul_toCompactOpens`: a compact open subgroup
@@ -120,6 +122,17 @@ theorem exists_openSubgroup_le_forall_mul_mem {G : Type*} [Group G] [Topological
     rw [← MulAction.mem_stabilizer_iff.1 hw']
     exact Set.smul_mem_smul_set (by simpa using hk)
   simpa [mul_inv_rev] using this
+
+/-- In a topological group, every nonempty compact open set `K` is a union of left cosets of some
+compact open subgroup. -/
+theorem exists_isCompact_openSubgroup_forall_mul_mem {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] {K : CompactOpens G} (hK : (K : Set G).Nonempty) :
+    ∃ W : OpenSubgroup G, IsCompact (W : Set G) ∧ ∀ k ∈ K, ∀ w ∈ W, k * w ∈ K := by
+  obtain ⟨W, -, hW⟩ := K.exists_openSubgroup_le_forall_mul_mem ⊤
+  obtain ⟨k, hk⟩ := hK
+  -- `W` is a closed subset of the compact set `k⁻¹ • K`
+  refine ⟨W, (K.isCompact.smul k⁻¹).of_isClosed_subset W.isClosed fun w hw ↦ ?_, hW⟩
+  simpa [Set.mem_smul_set_iff_inv_smul_mem] using hW k hk w hw
 
 end TopologicalSpace.CompactOpens
 

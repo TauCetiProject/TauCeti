@@ -6,8 +6,12 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Subgroup
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Reduction
 public import TauCeti.RingTheory.TensorProduct.Reduced
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.IdentityComponent
+import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
@@ -18,6 +22,10 @@ Every Borel candidate is smooth, hence reduced, so it factors through the reduct
 Consequently a finite-type affine group and its reduction have the same Borel subgroups
 over an algebraically closed field. Combined with the identity-component comparison,
 this passes Borel subgroups to a reduced connected ambient group.
+
+Over a perfect field that need not be algebraically closed, every Borel candidate of every
+extension of the ground field lies in the base change of the identity component of the reduction,
+which is a smooth connected group over the ground field.
 
 The proof uses `HopfIdeal.reduction_le_of_isReduced_quotient` and the surjective-coordinate
 comparison in `Borel.Subgroup`.
@@ -30,12 +38,36 @@ comparison in `Borel.Subgroup`.
 
 public section
 
+open scoped TensorProduct
+
 namespace TauCeti.HopfIdeal
 
 universe u v
 
 variable {k : Type u} [Field k] [PerfectField k]
 variable {H : FiniteTypeCommHopfAlgCat.{u, v} k}
+
+/-- Every smooth, geometrically connected, geometrically solvable closed subgroup of an affine group
+`G` of finite type over a perfect field lies in the identity component `(G_red)°` of the reduction
+of `G`. The inequality is reversed on defining ideals. -/
+theorem IsBorelCandidate.identityComponent_reduction_le {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+    {I : HopfIdeal k H} (hI : IsBorelCandidate k H I) :
+    (reduction k H).identityComponent ≤ I := by
+  have : IsReduced (H ⧸ I.toIdeal) := isReduced_of_smoothCommHopfAlgProperty hI.smooth
+  exact identityComponent_le_of_le (reduction_le_of_isReduced_quotient k H I)
+    hI.geometricallyConnected
+
+/-- Let `G` be an affine group of finite type over a perfect field `k` and `K` an extension field of
+`k`. Every smooth, geometrically connected, geometrically solvable closed subgroup of `G_K` lies in
+the base change of `(G_red)°`, a closed subgroup which is defined over `k`. -/
+theorem IsBorelCandidate.baseChangeHopfIdeal_identityComponent_reduction_le
+    {H : FiniteTypeCommHopfAlgCat.{u, u} k} {K : Type u} [Field K] [Algebra k K]
+    {I : HopfIdeal K (FiniteTypeCommHopfAlgCat.baseChange (K := K) H)}
+    (hI : IsBorelCandidate K (FiniteTypeCommHopfAlgCat.baseChange (K := K) H) I) :
+    CommHopfAlgCat.baseChangeHopfIdeal (K := K) (reduction k H).identityComponent ≤ I := by
+  have : IsReduced ((K ⊗[k] H) ⧸ I.toIdeal) := isReduced_of_smoothCommHopfAlgProperty hI.smooth
+  exact baseChangeHopfIdeal_identityComponent_reduction_le_of_isReduced_quotient I
+    hI.geometricallyConnected
 
 /-- A closed subgroup of the reduction is Borel there exactly when it is Borel in the
 original affine group. The statement also applies to nonreduced ambient groups. -/

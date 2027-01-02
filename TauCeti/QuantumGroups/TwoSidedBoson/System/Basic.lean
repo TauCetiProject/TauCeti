@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.TwoSidedBoson.Decomposition
 public import TauCeti.RepresentationTheory.Crystal.Basis.Content
+import TauCeti.LinearAlgebra.Span.Independent
 
 /-!
 # Boson operators for several indices, and the lattice spanned by words
@@ -36,6 +37,10 @@ parts of Kashiwara's `L(∞)` and of the preimage of `B(∞)` in it.
 * `TauCeti.BosonSystem.IsWord`: the words in the lowering operators, with their content.
 * `TauCeti.BosonSystem.lattice`, `TauCeti.BosonSystem.classes`: the lattice spanned by the words of
   given content, and the vectors congruent to one of them.
+* `TauCeti.BosonSystem.ClassIndex`, `TauCeti.BosonSystem.classRep`: for a commutative local ring,
+  the classes of the words of given content modulo the maximal ideal, and the family of the words
+  chosen in them, indexed by the classes of all degrees. These are the cases of
+  `TauCeti.ContentWordClassIndex` and `TauCeti.contentWordClassRep` for `Fᵢ` and `u`.
 
 ## Main results
 
@@ -45,6 +50,10 @@ parts of Kashiwara's `L(∞)` and of the preimage of `B(∞)` in it.
   `Eᵢ' Fᵢ' = 1` on `V`.
 * `TauCeti.BosonSystem.exists_isPrimitive_of_apply_eq_zero`: the vectors of a degree that does not
   contain `i` are primitive at `i`, of weight `m ≥ 0`.
+* `TauCeti.BosonSystem.iSupIndep_span_isWord`: the spans of the words of different content are
+  independent.
+* `TauCeti.BosonSystem.mem_smul_wordLattice_iff`: a vector of degree `β` is in an ideal multiple of
+  the lattice of all words if and only if it is in that of the lattice of degree `β`.
 
 ## References
 
@@ -178,6 +187,18 @@ def flip : BosonSystem I K V where
 @[simp] theorem flip_boson_scale (i : I) :
     (S.flip.boson i).scale = (S.boson i).scale := (S.boson i).flip_scale
 
+-- The next three proofs unfold `BosonSystem.flip`: its action at `i` is `(S.boson i).flip`.
+/-- Exchanging the sides does not change the primitive vectors. -/
+@[simp] theorem isPrimitive_flip_boson_iff {i : I} {m : ℤ} {c : V} :
+    (S.flip.boson i).IsPrimitive m c ↔ (S.boson i).IsPrimitive m c :=
+  TwoSidedBoson.isPrimitive_flip_iff (M := S.boson i)
+
+@[simp] theorem flip_boson_adString (i : I) (c : V) (s : ℕ) :
+    (S.flip.boson i).adString c s = (S.boson i).flip.adString c s := (rfl)
+
+@[simp] theorem flip_boson_stringVec (i : I) (c : V) (n s : ℕ) :
+    (S.flip.boson i).stringVec c n s = (S.boson i).flip.stringVec c n s := (rfl)
+
 @[simp] theorem flip_F (i : I) : S.flip.F i = S.flipF i := (rfl)
 
 @[simp] theorem flip_E (i : I) : S.flip.E i = S.flipE i := (rfl)
@@ -210,6 +231,12 @@ theorem isPrimitive_u (i : I) : (S.boson i).IsPrimitive 0 S.u where
   removeLeft_eq_zero := by simpa using S.removeLeft_pow (i := i) S.u_mem_piece
   removeRight_eq_zero := by simpa using S.removeRight_pow (i := i) S.u_mem_piece
   scale_eq := by simpa only [map_zero] using S.scale_eq (i := i) S.u_mem_piece
+
+/-- If `c` is primitive of weight `m ≥ 0` at `i`, then the vector `κ_(m+1)` of its string at `i` is
+zero. -/
+theorem adString_eq_zero {i : I} {m : ℕ} {c : V} (hc : (S.boson i).IsPrimitive m c) :
+    (S.boson i).adString c (m + 1) = 0 :=
+  (S.isStringOperators i).adString_eq_zero (S.isAdLocallyNilpotentOnKer i) hc
 
 /-- `Eᵢ` is zero on the parts whose degree does not contain `i`. -/
 theorem E_eq_zero_of_apply_eq_zero {i : I} {β : I →₀ ℕ} (hβ : β i = 0) {x : V}
@@ -268,6 +295,12 @@ theorem IsWord.mem_piece {β : I →₀ ℕ} {x : V} (h : S.IsWord β x) : x ∈
   | nil => exact S.u_mem_piece
   | cons i _ ih => exact S.F_mem_piece ih
 
+/-- **The words of different content are independent**: the `K`-spans of the words of content `β`,
+for all `β`, are independent, because the homogeneous parts of a `BosonSystem` are. -/
+theorem iSupIndep_span_isWord (S : BosonSystem I K V) :
+    iSupIndep fun β => Submodule.span K {x | S.IsWord β x} :=
+  S.iSupIndep_piece.mono fun _ => Submodule.span_le.2 fun _ h => IsWord.mem_piece h
+
 section Lattice
 
 variable (S) (A : Type*) [Semiring A] [Module A V]
@@ -291,6 +324,29 @@ theorem flipF_mem_lattice_flip [LinearMap.CompatibleSMul V V A K] {β : I →₀
 
 end Lattice
 
+section Homogeneous
+
+variable {A : Type*} [Semiring A] [Module A V] [SMul A K] [IsScalarTower A K V] {J : Ideal A}
+  {β : I →₀ ℕ} {x y : V}
+
+/-- Let `A` act on `V` through `K`. If a vector `x` of degree `β` is congruent, modulo `J` times the
+lattice of all words, to a sum `y` of vectors of other degrees, then `x` is in `J` times the lattice
+of degree `β`. -/
+theorem mem_smul_lattice_of_sub_mem (hx : x ∈ S.piece β) (hy : y ∈ ⨆ γ ≠ β, S.piece γ)
+    (h : x - y ∈ J • wordLattice A S.F S.u) : x ∈ J • S.lattice A β := by
+  rw [← iSup_contentWordLattice, Submodule.smul_iSup] at h
+  exact S.iSupIndep_piece.mem_of_sub_mem_iSup (L := fun γ => J • S.lattice A γ)
+    (fun _ _ hz => mem_piece_of_mem_lattice (Submodule.smul_le_right hz)) hx hy h
+
+/-- Let `A` act on `V` through `K`. A vector of degree `β` is in `J` times the lattice of all words
+if and only if it is in `J` times the lattice of degree `β`. -/
+theorem mem_smul_wordLattice_iff (hx : x ∈ S.piece β) :
+    x ∈ J • wordLattice A S.F S.u ↔ x ∈ J • S.lattice A β :=
+  ⟨fun h => mem_smul_lattice_of_sub_mem hx (zero_mem _) (by simpa only [sub_zero] using h),
+    fun h => Submodule.smul_mono le_rfl (contentWordLattice_le_wordLattice β) h⟩
+
+end Homogeneous
+
 section Classes
 
 variable (S) (A : Type*) [CommSemiring A] [IsLocalRing A] [Module A V]
@@ -301,6 +357,11 @@ abbrev classes (β : I →₀ ℕ) : Set V := contentWordClasses A S.F S.u β
 
 variable {S A}
 
+/-- The members of the classes of degree `β` have degree `β`. -/
+theorem mem_piece_of_mem_classes [SMul A K] [IsScalarTower A K V] {β : I →₀ ℕ} {x : V}
+    (h : x ∈ S.classes A β) : x ∈ S.piece β :=
+  mem_piece_of_mem_lattice (mem_contentWordLattice_of_mem_contentWordClasses h)
+
 /-- `Fᵢ'` maps the classes of degree `β` for the operators on the right into those of degree
 `β + αᵢ`. -/
 theorem flipF_mem_classes_flip [LinearMap.CompatibleSMul V V A K] {β : I →₀ ℕ} {x : V}
@@ -308,6 +369,18 @@ theorem flipF_mem_classes_flip [LinearMap.CompatibleSMul V V A K] {β : I →₀
   simpa only [flip_F] using apply_mem_contentWordClasses i h
 
 end Classes
+
+section ClassRep
+
+variable (S) (A : Type*) [CommRing A] [IsLocalRing A] [Module A V]
+
+/-- The classes of the words of content `β` modulo the maximal ideal of the local ring `A`. -/
+abbrev ClassIndex (β : I →₀ ℕ) : Type _ := ContentWordClassIndex A S.F S.u β
+
+/-- A word chosen in every class, for the classes of all degrees. -/
+abbrev classRep : (Σ β, S.ClassIndex A β) → V := contentWordClassRep A S.F S.u
+
+end ClassRep
 
 end BosonSystem
 

@@ -388,10 +388,14 @@ private def IsJetGraph (hab : a < b) (J : Jet k α E F a b) : Prop :=
   ∀ r m (p : slab (E := E) a b), holderL r m J p =
     if 2 * r + m = k then fieldL r m J p else 0
 
+-- The bodies of the next two instances are hidden from other modules, because the kernel ignores
+-- the `irreducible` attribute at the end of this file and would unfold them.
+@[no_expose]
 instance instNormedAddCommGroup : NormedAddCommGroup (ParabolicCkHolderSpace k α E F hab) := by
   unfold ParabolicCkHolderSpace
   infer_instance
 
+@[no_expose]
 instance instNormedSpace : NormedSpace ℝ (ParabolicCkHolderSpace k α E F hab) := by
   unfold ParabolicCkHolderSpace
   infer_instance

@@ -11,6 +11,8 @@ public import Mathlib.RingTheory.PicardGroup
 public import TauCeti.Algebra.Module.Generator
 public import TauCeti.RingTheory.Antistructure
 public import TauCeti.RingTheory.RingInvo
+import Mathlib.Tactic.LinearCombination
+import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
 # Modules with involution and their invertibility
@@ -54,6 +56,9 @@ and that the second action is a bijection `R → End_R(M)`
   `σ ε = ε⁻¹`. It is `R` with `(r ⊗ s) • x = r x (σ s)` and `J x = ε⁻¹ (σ x)`.
 * `TauCeti.ModuleWithInvolution.trivial`: a module over a commutative ring with the identity
   involution.
+* `TauCeti.ModuleWithInvolution.ofSqEqOne`: if `ε ^ 2 = 1` in a commutative ring `R`, the module
+  with involution `x ↦ ε * x` on `R`, whose coinvariants are `R ⧸ (1 - ε)`
+  (`TauCeti.ModuleWithInvolution.coinvariantsEquivOfSqEqOne`).
 
 ## Main results
 
@@ -663,5 +668,76 @@ theorem toModuleWithInvolution_ofRingInvo_id :
 end CommRing
 
 end Antistructure
+
+namespace ModuleWithInvolution
+
+variable {R : Type*} [CommRing R] {ε : R} (hε : ε ^ 2 = 1)
+
+/-- If `ε ^ 2 = 1`, multiplication by `ε` is an involution of `R`, as a module over itself: the
+module with involution `R(ε)` of the antistructure on `R` with the identity conjugation and the
+unit `ε`. -/
+def ofSqEqOne : ModuleWithInvolution R R :=
+  Antistructure.toModuleWithInvolution
+    { toRingEquiv := RingEquiv.toOpposite R
+      unit := ⟨ε, ε, by rw [← sq, hε], by rw [← sq, hε]⟩
+      conj_conj' r := by
+        simp only [RingEquiv.toOpposite_apply, MulOpposite.unop_op, Units.inv_mk]
+        linear_combination (-r) * hε
+      conj_unit' := rfl }
+
+@[simp]
+theorem ofSqEqOne_apply (x : R) : ofSqEqOne hε x = ε * x := by
+  rw [ofSqEqOne, Antistructure.toModuleWithInvolution_apply, ← Antistructure.unop_toRingEquiv]
+  simp
+
+/-- The second action of `R` for the involution `x ↦ ε * x` is multiplication. -/
+theorem secondAction_ofSqEqOne : (ofSqEqOne hε).secondAction = Module.toModuleEnd R R :=
+  RingHom.ext fun s ↦ LinearMap.ext fun x ↦ by
+    rw [ofSqEqOne, Antistructure.secondAction_toModuleWithInvolution_apply,
+      ← Antistructure.unop_toRingEquiv]
+    simp [mul_comm]
+
+@[simp]
+theorem secondAction_ofSqEqOne_apply (s x : R) : (ofSqEqOne hε).secondAction s x = s * x := by
+  simp [secondAction_ofSqEqOne]
+
+/-- The class in `R ⧸ (1 - ε)` of a coinvariant of `x ↦ ε * x`. -/
+private def toQuotient : (ofSqEqOne hε).Coinvariants →+ R ⧸ Ideal.span {1 - ε} :=
+  Coinvariants.lift _ (Ideal.Quotient.mk (Ideal.span {1 - ε})).toAddMonoidHom fun m ↦ by
+    simp [TauCeti.Ideal.Quotient.mk_span_singleton_one_sub_self ε]
+
+private theorem toQuotient_mk (a : R) :
+    toQuotient hε (Coinvariants.mk _ a) = Ideal.Quotient.mk (Ideal.span {1 - ε}) a := by
+  simp [toQuotient]
+
+private theorem bijective_toQuotient : Function.Bijective (toQuotient hε) := by
+  refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun q ↦ ?_⟩
+  · obtain ⟨a, rfl⟩ := Coinvariants.mk_surjective _ x
+    rw [toQuotient_mk, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton'] at hx
+    obtain ⟨c, rfl⟩ := hx
+    refine (Coinvariants.mk_eq_zero_iff _).2 ⟨c, ?_⟩
+    rw [ofSqEqOne_apply]
+    ring
+  · obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective q
+    exact ⟨Coinvariants.mk _ a, toQuotient_mk hε a⟩
+
+/-- The coinvariants of the involution `x ↦ ε * x` of `R` are `R ⧸ (1 - ε)`. -/
+noncomputable def coinvariantsEquivOfSqEqOne :
+    R ⧸ Ideal.span {1 - ε} ≃+ (ofSqEqOne hε).Coinvariants :=
+  (AddEquiv.ofBijective (toQuotient hε) (bijective_toQuotient hε)).symm
+
+@[simp]
+theorem coinvariantsEquivOfSqEqOne_mk (a : R) :
+    coinvariantsEquivOfSqEqOne hε (Ideal.Quotient.mk (Ideal.span {1 - ε}) a) =
+      Coinvariants.mk _ a :=
+  (AddEquiv.symm_apply_eq _).2 (toQuotient_mk hε a).symm
+
+@[simp]
+theorem coinvariantsEquivOfSqEqOne_symm_mk (a : R) :
+    (coinvariantsEquivOfSqEqOne hε).symm (Coinvariants.mk _ a) =
+      Ideal.Quotient.mk (Ideal.span {1 - ε}) a :=
+  (AddEquiv.symm_apply_eq _).2 (coinvariantsEquivOfSqEqOne_mk hε a).symm
+
+end ModuleWithInvolution
 
 end TauCeti

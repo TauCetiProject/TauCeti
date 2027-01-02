@@ -18,14 +18,18 @@ meets another orbit only if that orbit passes through `y`.
 
 ## Main results
 
+* `Function.periodicPts_id`: every point is a periodic point of the identity.
 * `Function.nodup_map_iterate_range_minimalPeriod`: the iterates before the first return are
   distinct. For a nonperiodic point the minimal period is zero and the list is empty.
+* `Function.minimalPeriod_eq_add_one`: the minimal period is the first positive time at which the
+  orbit returns.
 * `Function.iterate_apply_ne_of_isFixedPt`: no point of the orbit of a point of least period
   `> 1` is fixed.
-* `Function.setOf_iterate_eq_singleton`: a fixed point `p` is the only point fixed by `f^[k]`
-  among points that are `p` or have least period `m > k`.
-* `Function.setOf_iterate_eq_singleton_of_orbit`: the same when the points fixed by `f^[m]` are
-  `p` and one orbit of least period `m`.
+* `Function.setOf_iterate_eq_singleton`: let `0 < k < m`, and let `p ∈ U` be a fixed point. If every
+  point of `U` fixed by `f^[m]` is `p` or has least period `m`, and every point of `U` fixed by
+  `f^[k]` is fixed by `f^[m]`, then `p` is the only point of `U` fixed by `f^[k]`.
+* `Function.setOf_iterate_eq_singleton_of_orbit`: the same when the points of `U` fixed by `f^[m]`
+  are `p` and one orbit of least period `m`.
 * `Function.iterate_apply_ne_iterate_apply_of_mem_periodicPts`: the orbit of a periodic point `y`
   is disjoint from every orbit that does not pass through `y`.
 * `Function.Semiconj.minimalPeriod_dvd`, `Function.Semiconj.minimalPeriod_eq_of_injective`: if `f`
@@ -47,10 +51,25 @@ theorem nodup_map_iterate_range_minimalPeriod {α : Type*} (f : α → α) (a : 
 
 variable {α : Type*} {f : α → α} {x p : α}
 
+/-- Every point is a periodic point of the identity. -/
+@[simp]
+theorem periodicPts_id : periodicPts (id : α → α) = Set.univ :=
+  Set.eq_univ_of_forall fun x ↦ mk_mem_periodicPts one_pos (is_periodic_id 1 x)
+
 /-- A periodic point of `f` is a periodic point of every iterate of `f`. -/
 theorem mem_periodicPts_iterate (hx : x ∈ periodicPts f) (n : ℕ) : x ∈ periodicPts f^[n] := by
   obtain ⟨P, hP, hx⟩ := hx
   exact ⟨P, hP, hx.iterate n⟩
+
+/-- The minimal period is the first positive time at which the orbit returns: if `f^[n + 1] x = x`
+and `f^[i + 1] x ≠ x` for all `i < n`, then `x` has minimal period `n + 1`. -/
+theorem minimalPeriod_eq_add_one {n : ℕ} (h : ∀ i < n, f^[i + 1] x ≠ x) (hn : f^[n + 1] x = x) :
+    minimalPeriod f x = n + 1 := by
+  refine (IsPeriodicPt.minimalPeriod_le n.succ_pos hn).antisymm ?_
+  by_contra! hlt
+  obtain ⟨i, hi⟩ := Nat.exists_eq_add_one_of_ne_zero
+    (minimalPeriod_pos_of_mem_periodicPts (mk_mem_periodicPts n.succ_pos hn)).ne'
+  exact h i (by omega) (hi ▸ iterate_minimalPeriod)
 
 /-- **A fixed point does not lie on an orbit of least period greater than `1`.** If `x` has least
 period `> 1` under `f` and `p` is a fixed point of `f`, then no iterate `f^[i] x` is `p`. -/

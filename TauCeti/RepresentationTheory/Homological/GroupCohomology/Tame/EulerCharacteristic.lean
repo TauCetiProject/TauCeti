@@ -14,10 +14,10 @@ import Mathlib.LinearAlgebra.TensorProduct.Prod
 /-!
 # The Euler characteristic of the derived cohomology of the tame group
 
-Let `W` be the tame group, or an extension of the tame group by a finite group `P` whose order is
-invertible in the commutative ring `k`. Let `A` be a representation of `W` on a finite flat
-`k`-module. Then `RΓ(W, A)` has Tor amplitude in `[0, 2]`. This file proves that its Euler
-characteristic is zero at every point of `Spec k`: for each field `K` over `k`,
+Let `A` be a representation of `W` over a commutative ring `k`. Suppose `W` is the tame group and
+`A` is finite flat, or `W` is an extension of the tame group by `P`, `Hⁱ(P, A) = 0` for all `i > 0`
+and `A^P` is finite flat. Then `RΓ(W, A)` has Tor amplitude in `[0, 2]`. This file proves that its
+Euler characteristic is zero at every point of `Spec k`: for each field `K` over `k`,
 
 `dim H⁰(RΓ(W, A) ⊗^L K) + dim H²(RΓ(W, A) ⊗^L K) = dim H¹(RΓ(W, A) ⊗^L K)`.
 
@@ -118,29 +118,22 @@ theorem finrank_H0_add_finrank_H2_baseChange_derivedCochains
   exact finrank_H0_add_finrank_H2_complexBaseChange_extend_tameComplex _ A K
 
 /-- **The Euler characteristic of the derived cohomology of an extension of the tame group is zero**
-after derived scalar extension to any field `K` over `k`, for a representation on a finite
-flat module, if the order of the kernel `P` is invertible in `k`. -/
+after derived scalar extension to any field `K` over `k`, if `Hⁱ(P, A) = 0` for all `i > 0` and
+the invariants `A^P` are finite flat over `k`. -/
 theorem finrank_H0_add_finrank_H2_baseChange_derivedCochains_of_quotient
-    [Module.Finite k A] [Module.Flat k A] {P : Subgroup W} [P.Normal]
+    {P : Subgroup W} [P.Normal]
+    [Module.Finite k (A.quotientToInvariants P)] [Module.Flat k (A.quotientToInvariants P)]
     (e : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} ≃* W ⧸ P)
-    (hP : IsUnit (Nat.card P : k)) :
+    (hA : ∀ i, Limits.IsZero (groupCohomology (Rep.res P.subtype A) (i + 1))) :
     finrank K ((homologyFunctor (ModuleCat.{u} K) 0).obj
         ((derivedExtendScalars (algebraMap k K)).obj ((derivedCochainsFunctor k W).obj A))) +
       finrank K ((homologyFunctor (ModuleCat.{u} K) 2).obj
         ((derivedExtendScalars (algebraMap k K)).obj ((derivedCochainsFunctor k W).obj A))) =
       finrank K ((homologyFunctor (ModuleCat.{u} K) 1).obj
         ((derivedExtendScalars (algebraMap k K)).obj ((derivedCochainsFunctor k W).obj A))) := by
-  have := Representation.finite_invariants_of_isUnit hP (A.ρ.comp P.subtype)
-  have := Representation.flat_invariants_of_isUnit hP (A.ρ.comp P.subtype)
-  -- Inflation identifies the dimensions for `A` with those for the representation `A^P` of `W ⧸ P`.
-  have hi (n : ℤ) :
-      finrank K ((homologyFunctor (ModuleCat.{u} K) n).obj
-        ((derivedExtendScalars (algebraMap k K)).obj
-          ((derivedCochainsFunctor k (W ⧸ P)).obj (A.quotientToInvariants P)))) =
-      finrank K ((homologyFunctor (ModuleCat.{u} K) n).obj
-        ((derivedExtendScalars (algebraMap k K)).obj ((derivedCochainsFunctor k W).obj A))) :=
-    ((homologyFunctor (ModuleCat.{u} K) n).mapIso ((derivedExtendScalars (algebraMap k K)).mapIso
-      ((derivedInflationIso hP).app A))).toLinearEquiv.finrank_eq
+  have := isIso_derivedInflation_app.{u, w} A hA
+  let i := (derivedExtendScalars (algebraMap k K)).mapIso (asIso ((derivedInflation k P).app A))
+  have hi (n : ℤ) := ((homologyFunctor (ModuleCat.{u} K) n).mapIso i).toLinearEquiv.finrank_eq
   rw [← hi 0, ← hi 1, ← hi 2]
   exact finrank_H0_add_finrank_H2_baseChange_derivedCochains (A.quotientToInvariants P) K e
 

@@ -37,6 +37,8 @@ family of units is `C^n` and computes the iterated derivatives of the inverse of
 * `ContinuousLinearMap.isInvertible_of_mul_norm_sub_lt`: the perturbation criterion phrased through
   an a priori estimate `‖x‖ ≤ C * ‖L x‖`, `C * ‖M - L‖ < 1`, as used in the method of
   continuity.
+  `ContinuousLinearMap.bijective_add_smul_of_mul_norm_lt` is its scalar case: `L + c` is bijective
+  when `C * ‖c‖ < 1`.
 * `ContinuousLinearMap.IsInvertible.of_mul_norm_sub_lt` and
   `ContinuousLinearMap.IsInvertible.norm_inverse_le_of_mul_norm_sub_lt`: if `‖A⁻¹‖ ≤ M` and
   `M * ‖B - A‖ < 1`, then `B` is invertible with `‖B⁻¹‖ ≤ M / (1 - M * ‖B - A‖)`.
@@ -72,7 +74,8 @@ family of units is `C^n` and computes the iterated derivatives of the inverse of
 * `DifferentiableAt.of_clm_apply_of_isInvertible`: recover a differentiable vector curve from its
   image under a differentiable family of operators invertible at the evaluation point.
 * `ContDiffAt.inverse` and `ContDiff.inverse`: the ring inverse of a `C^n` family of units
-  is `C^n`; `ContinuousAt.ringInverse` is the continuous version, on any topological domain.
+  is `C^n`; `ContinuousAt.ringInverse` in `TauCeti.Topology.Algebra.IsOpenUnits` is the
+  continuous version, on any topological domain.
 * `TauCeti.iteratedDeriv_ringInverse_add_smul`: all derivatives of the ring inverse of an
   affine pencil, at any parameter where the pencil is a unit;
   `TauCeti.iteratedDeriv_ringInverse_one_sub_smul` is the commutative form for `1 - r • P`, and
@@ -144,6 +147,26 @@ theorem ContinuousLinearMap.isInvertible_of_mul_norm_sub_lt [CompleteSpace E]
   push_cast
   calc ‖M - e‖ < C⁻¹ := by simpa using (lt_inv_mul_iff₀ hC0).2 hM
     _ ≤ ‖(e.symm : F →L[𝕜] E)‖⁻¹ := inv_anti₀ hsymm0 hsymm
+
+/-- **Scalar perturbations under an a priori estimate.** Let `E` be a Banach space and
+`L : E →L[𝕜] E` surjective with `‖x‖ ≤ C * ‖L x‖`. Then `x ↦ L x + c • x` is bijective for every
+scalar `c` with `C * ‖c‖ < 1`. -/
+theorem ContinuousLinearMap.bijective_add_smul_of_mul_norm_lt [CompleteSpace E] {L : E →L[𝕜] E}
+    {C : ℝ} (hL : Function.Surjective L) (hC : ∀ x, ‖x‖ ≤ C * ‖L x‖) {c : 𝕜}
+    (hc : C * ‖c‖ < 1) : Function.Bijective fun x ↦ L x + c • x := by
+  have hcid : ‖c • ContinuousLinearMap.id 𝕜 E‖ ≤ ‖c‖ :=
+    (norm_smul_le _ _).trans (mul_le_of_le_one_right (norm_nonneg _) norm_id_le)
+  obtain ⟨e, he⟩ := isInvertible_of_mul_norm_sub_lt (M := L + c • ContinuousLinearMap.id 𝕜 E) hL
+    hC (by
+      rw [add_sub_cancel_left]
+      rcases le_or_gt 0 C with hC0 | hC0
+      · exact (mul_le_mul_of_nonneg_left hcid hC0).trans_lt hc
+      · nlinarith [norm_nonneg (c • ContinuousLinearMap.id 𝕜 E)])
+  have hfun : (fun x ↦ L x + c • x) = ⇑e := by
+    rw [← ContinuousLinearEquiv.coe_coe, he]
+    funext x
+    rw [add_apply, smul_apply, id_apply]
+  exact hfun ▸ e.bijective
 
 /-- A continuous linear map `B` with `M * ‖B - A‖ < 1`, where `M` bounds the inverse of an
 invertible `A`, is invertible. -/
@@ -486,13 +509,6 @@ theorem ContDiffAt.inverse {f : X → R} {x : X} (hf : ContDiffAt 𝕜 n f x)
   have hi := contDiffAt_ringInverse (n := n) 𝕜 u
   rw [hu] at hi
   exact hi.comp x hf
-
-/-- The ring inverse of a family continuous at a point where it takes a unit value is continuous
-there. -/
-theorem ContinuousAt.ringInverse {Y : Type*} [TopologicalSpace Y] {f : Y → R} {y : Y}
-    (hf : ContinuousAt f y) (hfy : IsUnit (f y)) :
-    ContinuousAt (fun y' => Ring.inverse (f y')) y :=
-  (NormedRing.inverse_continuousAt hfy.unit).comp_of_eq hf hfy.unit_spec.symm
 
 /-- The ring inverse of a `C^n` family of units is `C^n`. -/
 theorem ContDiff.inverse {f : X → R} (hf : ContDiff 𝕜 n f) (hfu : ∀ x, IsUnit (f x)) :

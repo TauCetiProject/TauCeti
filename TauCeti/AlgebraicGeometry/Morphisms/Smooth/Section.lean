@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
@@ -13,8 +14,13 @@ import Mathlib.RingTheory.Regular.Flat
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 public import TauCeti.RingTheory.Smooth.Section
+import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Dense
 import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.AlgebraicGeometry.Scheme.Regular.LocalRing
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.MvPolynomial.RegularSequence
 import TauCeti.RingTheory.RegularLocalRing.Retraction
@@ -41,6 +47,10 @@ fibre, lies in the smooth locus of the structure morphism, so the special fibre 
 it. Regularity of `X` cannot be dropped: the section `x = y = π` of the node `xy = π²` over `R`
 passes through its singular point.
 
+Over a field, an integral scheme with a rational point at which it is regular has a nonempty, hence
+dense, smooth locus, which is geometrically integral because it contains the rational point. So the
+scheme is geometrically integral, over imperfect fields too.
+
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Hom.mem_smoothLocus_of_isRegularLocalRing`: a section passes through
@@ -49,6 +59,8 @@ passes through its singular point.
   smooth locus at every point where the base is a valuation ring and the source is regular.
 * `AlgebraicGeometry.Scheme.Hom.range_subset_smoothLocus_of_isRegularLocalRing`: if the base and
   the source have regular local rings, the image of every section lies in the smooth locus.
+* `AlgebraicGeometry.Scheme.Hom.geometricallyIntegral_of_section_of_isRegularLocalRing`: an integral
+  scheme over a field with a rational point at which it is regular is geometrically integral.
 * `AlgebraicGeometry.Scheme.Hom.exists_isWeaklyRegular_and_ker_stalkMap_eq_ofList`: the ideal
   of a section of a smooth morphism is generated, in the local ring at a point of the section, by a
   regular sequence.
@@ -134,6 +146,30 @@ theorem range_subset_smoothLocus_of_isRegularLocalRing (f : X ⟶ S)
   rintro _ ⟨s, rfl⟩
   exact f.mem_smoothLocus_of_isRegularLocalRing hσ s
 
+/-- **An integral scheme over a field with a regular rational point is geometrically integral.**
+Let `X` be an integral scheme locally of finite presentation over a field `k`, with a section `σ` of
+`f : X ⟶ Spec k`. If the local ring of `X` at the image of `σ` is regular, then `X` is geometrically
+integral over `k`. The field need not be perfect. -/
+theorem geometricallyIntegral_of_section_of_isRegularLocalRing {k : Type u} [Field k]
+    (f : X ⟶ Spec (.of k)) [LocallyOfFinitePresentation f] [IsIntegral X] {σ : Spec (.of k) ⟶ X}
+    (hσ : σ ≫ f = 𝟙 _) (s : Spec (.of k)) [IsRegularLocalRing (X.presheaf.stalk (σ s))] :
+    GeometricallyIntegral f := by
+  have hs : σ s ∈ f.smoothLocus := f.mem_smoothLocus_of_isRegularLocalRing hσ s
+  have : Nonempty f.smoothLocus := ⟨⟨_, hs⟩⟩
+  have hdense : Dense (f.smoothLocus : Set X) := f.smoothLocus.isOpen.dense ⟨_, hs⟩
+  have hrange : Set.range σ ⊆ Set.range f.smoothLocus.ι := by
+    rintro _ ⟨t, rfl⟩
+    rwa [Scheme.Opens.range_ι, Subsingleton.elim t s]
+  -- The section factors through the smooth locus, which is therefore geometrically integral.
+  have : GeometricallyIntegral (f.smoothLocus.ι ≫ f) :=
+    TauCeti.AlgebraicGeometry.Smooth.geometricallyIntegral_of_section
+      (s := IsOpenImmersion.lift f.smoothLocus.ι σ hrange) (by simp [hσ])
+  have := Opens.isDominant_ι hdense
+  have := f.geometricallyReduced_of_dense_smoothLocus hdense
+  have := TauCeti.AlgebraicGeometry.GeometricallyIrreducible.of_comp_isDominant
+    f.smoothLocus.ι f
+  exact .of_geometricallyReduced_of_geometricallyIrreducible f
+
 section LocalCoordinates
 
 open TopologicalSpace
@@ -161,7 +197,9 @@ theorem exists_affineOpen_etale_mvPolynomial_ker_eq {d : ℕ} (hs : s ≫ f = �
       { (s.appLE V W hsV.ge).hom with commutes' a := congr($hσ a) }
   let V' : X.affineOpens := ⟨X.basicOpen r, V.property.basicOpen r⟩
   have hleV : V'.val ≤ V.val := X.basicOpen_le r
-  have hsV' : s ⁻¹ᵁ V'.val = W.val := preimage_basicOpen_eq_of_appLE_eq_one s hsV hr
+  have hsV' : s ⁻¹ᵁ V'.val = W.val :=
+    ((s.preimage_mono hleV).trans_eq hsV).antisymm
+      ((s.isUnit_appLE_iff_le_preimage_basicOpen hsV.ge r).mp (hr ▸ isUnit_one))
   have := V.property.isLocalization_basicOpen r
   let := (f.appLE W.val V'.val (hleV.trans e)).hom.toAlgebra
   have : IsScalarTower Γ(S, W) Γ(X, V) Γ(X, V') := .of_algebraMap_eq' <| by
@@ -229,7 +267,7 @@ theorem exists_isWeaklyRegular_and_ker_stalkMap_eq_ofList (p : Y ⟶ X) [Smooth 
     Ideal.map_le_iff_le_comap.mpr (Ideal.span_le.mpr (Set.range_subset_iff.mpr hφX))
   -- `r` is invertible at `s x`, since its basic open contains the section over `W`.
   have hrx : IsUnit (Y.presheaf.germ V (s x) hxV r) := (Y.mem_basicOpen _ _ hxV).mp <|
-    (s.preimage_basicOpen_eq_of_appLE_eq_one hsV hr).ge hxW
+    (s.isUnit_appLE_iff_le_preimage_basicOpen hsV.ge r).mp (hr ▸ isUnit_one) hxW
   rw [← Ideal.map_ofList, ← Ideal.map_ofList, hvars,
     s.ker_stalkMap_eq_map_ker_appLE_of_surjective V.property W.property hsV.ge hsurj hxW]
   -- The algebra maps are `φ` and the germ map, by definition of the algebra structures above.

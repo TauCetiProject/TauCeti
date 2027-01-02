@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Flow.Complete
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent
 public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 public import TauCeti.Topology.Homotopy.AddCircle
+public import TauCeti.Topology.Instances.AddCircle.Coe
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.AlgebraicTopology.SemilocallySimplyConnected.On
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
@@ -97,6 +98,10 @@ orbit at that end.
   null-homotopic.
 * `TauCeti.orbitLoop`: the based loop traced by a contractible `1`-periodic solution over one
   period, null-homotopic relative to its base point (`TauCeti.orbitLoop_homotopic_refl`).
+* `TauCeti.orbitCircleLoop`: a contractible `T`-periodic solution as a point of the free loop space
+  `C(AddCircle T, M)`, which determines the solution (`TauCeti.orbitCircleLoop_injective`) and
+  null-homotopic (`TauCeti.nullhomotopic_orbitCircleLoop`); for `T = 1` it is the loop
+  `TauCeti.orbitLoop` (`TauCeti.orbitLoop_apply_eq_orbitCircleLoop`).
 * `TauCeti.reflectOrbit`: a contractible `1`-periodic solution run backwards, `t ↦ x (1 - t)`, as a
   contractible `1`-periodic solution of the reflected field `t ↦ -X (1 - t)`; its loop is the
   reversed loop (`TauCeti.orbitLoop_reflectOrbit_apply`), and reflecting twice gives back the orbit
@@ -151,6 +156,9 @@ orbit at that end.
   not depend on the initial time.
 * `TauCeti.isNondegenerateFixedPt_timeDependentFlowOf_comp_add_right_iff`: on a boundaryless
   Banach manifold, shifting time preserves nondegeneracy of a periodic solution of a periodic field.
+* `TauCeti.finite_setOf_mem_periodicSolutions_of_isCompact`: on a boundaryless manifold that need
+  not be compact, a jointly `C¹` field has finitely many `T`-periodic solutions with values in a
+  compact set, if these are isolated at one time.
 * `TauCeti.finite_periodicSolutions_of_eventually_eq`, `TauCeti.finite_periodicSolutions`: on a
   compact boundaryless manifold, a jointly `C¹` field whose `T`-periodic solutions are all isolated
   at one time, for instance because they are all nondegenerate, has finitely many of them.
@@ -353,6 +361,37 @@ theorem orbitLoop_homotopic_refl (γ : contractiblePeriodicSolutions X 1) :
   have hγ := contractiblePeriodicSolutions_subset γ.property
   exact ((periodic_of_mem_periodicSolutions hγ).exists_nullhomotopic_iff_loop_homotopic_refl
     (continuous_of_mem_periodicSolutions hγ) 0).1 (mem_contractiblePeriodicSolutions.1 γ.property).2
+
+/-- **The point of the free loop space of a contractible periodic solution** `γ` of period `T`: the
+loop `t ↦ γ t` on `AddCircle T`. -/
+def orbitCircleLoop (γ : contractiblePeriodicSolutions X T) : C(AddCircle T, M) :=
+  (periodic_of_mem_periodicSolutions
+    (contractiblePeriodicSolutions_subset γ.property)).liftContinuousMap
+      (continuous_of_mem_periodicSolutions (contractiblePeriodicSolutions_subset γ.property))
+
+/-- The loop of `γ` sends the class of `t` to `γ t`. -/
+@[simp]
+theorem orbitCircleLoop_coe (γ : contractiblePeriodicSolutions X T) (t : ℝ) :
+    orbitCircleLoop γ t = γ.val t :=
+  Function.Periodic.liftContinuousMap_apply ..
+
+/-- For the period `1`, the based loop of `γ` runs through its point of the free loop space: the
+loop `TauCeti.orbitLoop γ` is `TauCeti.orbitCircleLoop γ` read on the unit interval. -/
+theorem orbitLoop_apply_eq_orbitCircleLoop (γ : contractiblePeriodicSolutions X 1)
+    (t : unitInterval) : orbitLoop γ t = orbitCircleLoop γ ((t : ℝ) : AddCircle (1 : ℝ)) := by
+  simp
+
+/-- A contractible periodic solution is determined by its point of the free loop space. -/
+theorem orbitCircleLoop_injective :
+    Function.Injective (orbitCircleLoop : contractiblePeriodicSolutions X T → _) :=
+  fun γ γ' h ↦ Subtype.ext <| funext fun t ↦ by
+    simpa using congr($h (t : AddCircle T))
+
+/-- The loop of a contractible periodic solution is null-homotopic. -/
+theorem nullhomotopic_orbitCircleLoop (γ : contractiblePeriodicSolutions X T) :
+    (orbitCircleLoop γ).Nullhomotopic := by
+  obtain ⟨-, g, hg, hgγ⟩ := mem_contractiblePeriodicSolutions.1 γ.property
+  rwa [AddCircle.continuousMap_ext_coe (g := orbitCircleLoop γ) (g' := g) fun t ↦ by simp [hgγ]]
 
 
 /-- **Shifting time preserves contractibility.** If `γ` is a contractible `T`-periodic solution of
@@ -568,7 +607,7 @@ theorem mem_timeDependentFlowDomain_of_isFixedPt (hT : Periodic X T) (hT0 : T �
     obtain ⟨hmem, heq⟩ := timeDependentFlowOf_add_period_of_mem hX (hT.nat_mul k).neg (hpos k).1
     rw [add_neg_cancel_right, ← sub_eq_add_neg, (hpos k).2] at heq
     rw [add_neg_cancel_right, ← sub_eq_add_neg] at hmem
-    simpa only [heq] using (timeDependentFlowOf_symm_of_mem hX hmem).1
+    simpa only [heq] using mem_timeDependentFlowDomain_symm_of_mem hmem
   -- Choose `k` with `|t - s| ≤ k |T|`; then `t` lies between `s - k T` and `s + k T`.
   obtain ⟨k, hk⟩ := exists_nat_ge (|t - s| / |T|)
   have hk' : |t - s| ≤ k * |T| := (div_le_iff₀ (abs_pos.2 hT0)).1 hk
@@ -925,6 +964,67 @@ private theorem isClosed_setOf_timeDependentFlowOf_mem_contractiblePeriodicSolut
 
 end Complete
 
+section IsCompact
+
+variable [BoundarylessManifold I M] [CompleteSpace E]
+
+/-- The points at time `s` of the `T`-periodic solutions with values in a compact set `K` form a
+closed set: by the escape criterion, the trajectory of a limit of such points stays in `K` and is
+defined for all time. -/
+private theorem isClosed_image_periodicSolutions_of_isCompact {K : Set M} (hK : IsCompact K)
+    (s : ℝ) : IsClosed ((fun γ : ℝ → M ↦ γ s) '' {γ ∈ periodicSolutions X T | ∀ t, γ t ∈ K}) := by
+  set S := {γ ∈ periodicSolutions X T | ∀ t, γ t ∈ K}
+  refine isClosed_of_closure_subset fun p hp ↦ ?_
+  -- At the points `γ s` the flow is defined at all times, and its values are those of `γ`.
+  have hflow (γ : ℝ → M) (hγ : γ ∈ S) (t : ℝ) : timeDependentFlowOf X s t (γ s) = γ t :=
+    timeDependentFlowOf_eq_of_forall_hasMFDerivAt (fun _ ↦ hX.contMDiffAt) hγ.1.1 s t
+  have hne : (𝓝[(fun γ : ℝ → M ↦ γ s) '' S] p).NeBot := mem_closure_iff_nhdsWithin_neBot.1 hp
+  have hcont {t : ℝ} (ht : ((s, t), p) ∈ timeDependentFlowDomain X) :
+      Tendsto (timeDependentFlowOf X s t) (𝓝[(fun γ : ℝ → M ↦ γ s) '' S] p)
+        (𝓝 (timeDependentFlowOf X s t p)) :=
+    (contMDiffAt_timeDependentFlowOf (n := 1) le_rfl hX ht).continuousAt.tendsto.mono_left
+      nhdsWithin_le_nhds
+  -- Where the trajectory of `p` is defined it is a limit of points of `K`, so it is defined for
+  -- all time by the escape criterion.
+  have hmem {t : ℝ} (ht : ((s, t), p) ∈ timeDependentFlowDomain X) :
+      timeDependentFlowOf X s t p ∈ K :=
+    hK.isClosed.mem_of_tendsto (hcont ht) <| eventually_mem_nhdsWithin.mono <| by
+      rintro _ ⟨γ, hγ, rfl⟩
+      exact (hflow γ hγ t).symm ▸ hγ.2 t
+  have hdom (t : ℝ) : ((s, t), p) ∈ timeDependentFlowDomain X :=
+    mem_timeDependentFlowDomain_of_isCompact_of_mapsTo hX hK fun _ hu ↦ hmem hu.1
+  refine ⟨fun t ↦ timeDependentFlowOf X s t p, ⟨⟨fun t ↦
+    hasMFDerivAt_timeDependentFlowOf hX (hdom t), fun t ↦ ?_⟩, fun t ↦ hmem (hdom t)⟩,
+    timeDependentFlowOf_self X s p⟩
+  refine tendsto_nhds_unique ((hcont (hdom (t + T))).congr' ?_) (hcont (hdom t))
+  filter_upwards [eventually_mem_nhdsWithin] with _ hq
+  obtain ⟨γ, hγ, rfl⟩ := hq
+  exact (hflow γ hγ _).trans ((hγ.1.2 t).trans (hflow γ hγ t).symm)
+
+/-- **Finiteness of isolated periodic solutions in a compact set.** Let `X` be a jointly `C¹`
+time-dependent vector field on a boundaryless manifold, which need not be compact, and let `K` be a
+compact set. If every `T`-periodic solution `γ` with values in `K` is isolated at time `s` among
+those with values in `K`, then `X` has only finitely many `T`-periodic solutions with values in
+`K`. -/
+theorem finite_setOf_mem_periodicSolutions_of_isCompact {K : Set M} (hK : IsCompact K) (s : ℝ)
+    (h : ∀ γ ∈ periodicSolutions X T, (∀ t, γ t ∈ K) → ∀ᶠ y in 𝓝 (γ s),
+      ∀ γ' ∈ periodicSolutions X T, (∀ t, γ' t ∈ K) → γ' s = y → γ' = γ) :
+    {γ ∈ periodicSolutions X T | ∀ t, γ t ∈ K}.Finite := by
+  -- The points of these solutions at time `s` form a compact set, which is discrete because the
+  -- solutions are isolated, so there are finitely many of them.
+  refine Set.Finite.of_finite_image (f := fun γ ↦ γ s) ?_
+    fun γ₁ hγ₁ γ₂ hγ₂ hs ↦ eq_of_mem_periodicSolutions_of_apply_eq hX hγ₁.1 hγ₂.1 hs
+  refine (hK.of_isClosed_subset (isClosed_image_periodicSolutions_of_isCompact hX hK s)
+    (image_subset_iff.2 fun γ hγ ↦ hγ.2 s)).finite
+      (isDiscrete_iff_nhdsNE.2 ?_)
+  rintro _ ⟨γ, hγ, rfl⟩
+  refine inf_principal_eq_bot.2 ?_
+  filter_upwards [nhdsWithin_le_nhds (h γ hγ.1 hγ.2), self_mem_nhdsWithin] with y hy hne
+  rintro ⟨γ', hγ', rfl⟩
+  exact hne (congrFun (hy γ' hγ'.1 hγ'.2 rfl) s)
+
+end IsCompact
+
 section Compact
 
 variable [BoundarylessManifold I M] [CompactSpace M]
@@ -941,24 +1041,9 @@ theorem finite_periodicSolutions_of_eventually_eq (s : ℝ)
   · have : IsEmpty (ℝ → M) := ⟨fun γ ↦ hM.false (γ 0)⟩
     exact Set.toFinite _
   have := FiniteDimensional.of_locallyCompact_manifold M I
-  have hc := isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hX
-  -- The initial points of `T`-periodic solutions form a compact set, which is discrete because the
-  -- solutions are isolated, so there are finitely many of them.
-  set S := {x : M | ∀ t, timeDependentFlowOf X s (t + T) x = timeDependentFlowOf X s t x}
-  have hsol {x : M} (hx : x ∈ S) := timeDependentFlowOf_mem_periodicSolutions_of_periodic hX hc hx
-  have hSfin : S.Finite := by
-    refine (isClosed_setOf_forall_timeDependentFlowOf_add_eq hX hc s T).isCompact.finite
-      (isDiscrete_iff_nhdsNE.2 fun x hx ↦ inf_principal_eq_bot.2 ?_)
-    filter_upwards [nhdsWithin_le_nhds (timeDependentFlowOf_self X s x ▸ h _ (hsol hx)),
-      self_mem_nhdsWithin] with y hy hyx hyS
-    refine hyx (mem_singleton_iff.2 ?_)
-    simpa only [timeDependentFlowOf_self] using
-      congrFun (hy _ (hsol hyS) (timeDependentFlowOf_self X s y)) s
-  refine Set.Finite.of_finite_image (f := fun γ ↦ γ s) (hSfin.subset ?_)
-    fun γ₁ hγ₁ γ₂ hγ₂ hs ↦ eq_of_mem_periodicSolutions_of_apply_eq hX hγ₁ hγ₂ hs
-  rintro _ ⟨γ, hγ, rfl⟩ t
-  rw [timeDependentFlowOf_eq_of_forall_hasMFDerivAt (fun _ ↦ hX.contMDiffAt) hγ.1,
-    timeDependentFlowOf_eq_of_forall_hasMFDerivAt (fun _ ↦ hX.contMDiffAt) hγ.1, hγ.2]
+  have := FiniteDimensional.completeSpace ℝ E
+  exact (finite_setOf_mem_periodicSolutions_of_isCompact hX isCompact_univ s fun γ hγ _ ↦
+    (h γ hγ).mono fun _ hy γ' hγ' _ ↦ hy γ' hγ').subset fun γ hγ ↦ ⟨hγ, fun _ ↦ mem_univ _⟩
 
 /-- **Finiteness of nondegenerate periodic solutions.** Let `X` be a jointly `C¹` time-dependent
 vector field on a compact boundaryless manifold (whose model space is then automatically

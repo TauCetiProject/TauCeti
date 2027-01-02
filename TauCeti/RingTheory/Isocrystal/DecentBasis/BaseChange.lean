@@ -38,6 +38,8 @@ positive power of `2` is a power of `6`.
 * `LinearMap.HasNewtonSlopes.baseChange`: extension of scalars preserves Newton slopes.
 * `LinearMap.HasNewtonSlopes.of_eq_mul_zpow`: the slopes with respect to `ϖ` for `π = u * ϖ ^ e`.
 * `LinearMap.HasNewtonSlopes.of_eq_zpow`: the case `u = 1`, without a condition.
+* `LinearMap.hasNewtonSlopes_inv_iff`: the Newton slopes with respect to `π⁻¹` are the negatives of
+  those with respect to `π`.
 * `LinearMap.HasNewtonSlopes.restrictScalars`: the slopes after restriction of scalars.
 
 The hypothesis of the last result, that `L'` is spanned over `L` by periodic elements, holds if `L'`
@@ -107,6 +109,13 @@ theorem HasNewtonSlopes.of_eq_zpow (h : Φ.HasNewtonSlopes π s) {ϖ : L} {e : �
     (hπ : π = ϖ ^ e) : Φ.HasNewtonSlopes ϖ fun i => e * s i :=
   h.of_eq_mul_zpow (hπ.trans (one_mul _).symm) fun n _ =>
     ⟨1, one_ne_zero, by rw [iterate_map_one, one_mul]⟩
+
+/-- The Newton slopes with respect to `π⁻¹` are the negatives of those with respect to `π`. -/
+@[simp]
+theorem hasNewtonSlopes_inv_iff :
+    Φ.HasNewtonSlopes π⁻¹ s ↔ Φ.HasNewtonSlopes π fun i => -s i :=
+  ⟨fun h => by simpa using h.of_eq_zpow (ϖ := π) (e := -1) (by simp),
+    fun h => by simpa using h.of_eq_zpow (ϖ := π⁻¹) (e := -1) (by simp)⟩
 
 /-- **Newton slopes under restriction of scalars.** Let `L'` be a finite extension of `L`, let `Φ`
 be a semilinear endomorphism of a vector space `W` over `L'`, and let `Ψ` be the same map, regarded

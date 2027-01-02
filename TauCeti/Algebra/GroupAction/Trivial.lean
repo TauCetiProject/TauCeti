@@ -20,7 +20,9 @@ When a construction demands an action as an instance and the ambient theory has 
 action of a monoid `G` on a monoid `M` by monoid endomorphisms is supplied by
 `TauCeti.trivialMulDistribMulAction`, deliberately not an instance: it is installed locally where it
 is needed, as in the theory of projective representations and for central extensions such as
-`1 → ℤ/2 → ℤ/4 → ℤ/2 → 1`.
+`1 → ℤ/2 → ℤ/4 → ℤ/2 → 1`. Its additive counterpart, the trivial action of a monoid on an additive
+monoid by additive endomorphisms, is `TauCeti.trivialDistribMulAction`, for instance to view an
+additive group as a trivial coefficient module.
 
 ## Main results
 
@@ -28,6 +30,8 @@ is needed, as in the theory of projective representations and for central extens
   multiplication is equivariant, `g • m * g • n = g • (m * n)`.
 * `TauCeti.trivialMulDistribMulAction`: the trivial action of a monoid on a monoid by monoid
   endomorphisms, with `TauCeti.trivialMulDistribMulAction_smul`: under it every element is fixed.
+* `TauCeti.trivialDistribMulAction`: the trivial action of a monoid on an additive monoid by
+  additive endomorphisms, with `TauCeti.trivialDistribMulAction_smul`.
 * `MonoidHom.toTrivialMulDistribMulActionHom`: every monoid hom is equivariant for the trivial
   actions `TauCeti.trivialMulDistribMulAction`.
 -/
@@ -73,6 +77,29 @@ theorem trivialMulDistribMulAction_smul {G M : Type*} [Monoid G] [Monoid M] (g :
   rfl
 
 end TrivialActionSmul
+
+/-- **The trivial action of a monoid `G` on an additive monoid `A`**, `g • a = a`, the additive
+counterpart of `TauCeti.trivialMulDistribMulAction`. Its scalar multiplication is literally
+`fun _ a ↦ a`. It is reducible and deliberately not an instance; it is installed locally where a
+construction demands a distributive action as an instance and the ambient theory has none. -/
+abbrev trivialDistribMulAction (G A : Type*) [Monoid G] [AddMonoid A] : DistribMulAction G A where
+  smul _ a := a
+  one_smul _ := rfl
+  mul_smul _ _ _ := rfl
+  smul_zero _ := rfl
+  smul_add _ _ _ := rfl
+
+section TrivialDistribActionSmul
+
+attribute [local instance] trivialDistribMulAction
+
+/-- Under `TauCeti.trivialDistribMulAction` every element is fixed. -/
+@[simp]
+theorem trivialDistribMulAction_smul {G A : Type*} [Monoid G] [AddMonoid A] (g : G) (a : A) :
+    g • a = a :=
+  rfl
+
+end TrivialDistribActionSmul
 
 end TauCeti
 

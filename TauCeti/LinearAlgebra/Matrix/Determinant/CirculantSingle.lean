@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Circulant
 public import Mathlib.LinearAlgebra.Matrix.Permutation
+import TauCeti.GroupTheory.SpecificGroups.Alternating.Basic
 
 /-!
 # The determinant of a scaled translation matrix
@@ -48,10 +49,11 @@ theorem det_circulant_single (k : n) (a : α) :
 determinant `a ^ card n`: the translation by `k` has odd order, so it is an even permutation. -/
 theorem det_circulant_single_of_odd_card (hn : Odd (Fintype.card n)) (k : n) (a : α) :
     (circulant (Pi.single k a)).det = a ^ Fintype.card n := by
-  have hpow : Equiv.Perm.sign (Equiv.addLeft k) ^ Fintype.card n = 1 := by
-    rw [← map_pow, Equiv.nsmul_addLeft, card_nsmul_eq_zero, Equiv.addLeft_zero, Equiv.Perm.sign_one]
-  have hsign : Equiv.Perm.sign (Equiv.addLeft k) = 1 := by
-    rwa [Int.units_pow_eq_pow_mod_two, Nat.odd_iff.mp hn, pow_one] at hpow
-  rw [det_circulant_single, hsign, Units.val_one, Int.cast_one, one_mul]
+  have hpow : Equiv.addLeft k ^ Fintype.card n = 1 := by
+    rw [Equiv.nsmul_addLeft, card_nsmul_eq_zero, Equiv.addLeft_zero]
+  have heven := Equiv.Perm.mem_alternatingGroup_of_odd_orderOf <|
+    hn.of_dvd_nat (orderOf_dvd_of_pow_eq_one hpow)
+  rw [det_circulant_single, Equiv.Perm.mem_alternatingGroup.mp heven, Units.val_one,
+    Int.cast_one, one_mul]
 
 end Matrix

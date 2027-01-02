@@ -8,17 +8,21 @@ module
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import TauCeti.Analysis.Polynomial.SymmetricPower.Pair
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.CornerFrame.Holomorphic
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.CornerFrame.IndexOne
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.MovingBoundary
 public import TauCeti.Geometry.Symplectic.Complex.Module.Basic
 public import TauCeti.RingTheory.Polynomial.SymmetricPower
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Complex.CauchyIntegral
+import Mathlib.Analysis.Convex.Contractible
 import TauCeti.Analysis.Complex.HolomorphicFunctions.Root
 import TauCeti.Analysis.Convex.SimplyConnected
 import TauCeti.Analysis.Normed.Field.SquareRoot
+import TauCeti.Analysis.Polynomial.SimpleRoots.Sheets
 import TauCeti.Data.Sym.Pair
 import TauCeti.RingTheory.Polynomial.SymmetricPower.Pair
+import TauCeti.Topology.Sym.Configuration
 
 /-!
 # Regularity of holomorphic rectangles in the symmetric square of `ℂ`
@@ -33,11 +37,10 @@ This file proves regularity for the maps `v` which satisfy the hypotheses collec
 `TauCeti.StripSobolev.IsHolomorphicRectangle`: `v` is holomorphic on a slightly wider strip, meets
 the diagonal at one parameter `ζ` with `0 < Im ζ < 1` only, is transverse to the divisor `V_x` of
 the pairs containing `x` for every `x`, and near each end consists of two holomorphic sheets which
-converge to distinct corners of angles in `(0, π)`. The fibre maps above are the model, but the
-extension past the two boundary lines and the asymptotics at the corners are assumed here: they are
-not derived for the fibre map of an arbitrary rectangle, nor for the disc of
-`TauCeti.Geometry.Manifold.SymmetricPower.Rectangle`. The two points of the pair are not
-holomorphic functions on the strip: they are exchanged around `ζ`.
+converge to distinct corners of angles in `(0, π)`. The fibre maps above have these properties when
+the rectangle has analytic sides and analytic corners of openings in `(0, π)`, as shown in
+`TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.Embedded.Rectangle`. The two points of the
+pair are not holomorphic functions on the strip: they are exchanged around `ζ`.
 
 For such a map, in the elementary symmetric coordinates `{a, b} ↦ (a b, -(a + b))`, which identify
 `Sym² ℂ` with `ℂ²` as a complex manifold, the linearization of the Cauchy–Riemann equation at `v`
@@ -75,14 +78,17 @@ In the namespace `TauCeti.StripSobolev`:
   which converge to corners of angles `θ 0` and `θ 1`.
 * `IsHolomorphicRectangle v ε ζ`: the map `v` is a holomorphic rectangle with branch parameter `ζ`.
 
-The tangent space of the torus of two curves is `TauCeti.pairTangentSpace`, from
-`TauCeti.Analysis.Polynomial.SymmetricPower.Pair`.
+The tangent space of the torus of two curves is `TauCeti.torusTangentSpace ![x, y] ![v, w]`, which
+`TauCeti.torusTangentSpace_pair` computes in terms of the points and the velocities.
 
 ## Main results
 
 In the namespace `TauCeti.StripSobolev.IsHolomorphicRectangle`:
 
-* `exists_isHolomorphicCornerFrame`: the corner frame of a holomorphic rectangle.
+* `exists_differentiable_eq_pair`: on a horizontal line which misses the branch parameter, a
+  holomorphic rectangle is the pair of two differentiable curves.
+* `exists_hasIndexOneFrame`: its index-one frame along its boundary curves.
+* `hasIndexOneFrame`: the corner frame of a holomorphic rectangle, as an index-one frame.
 * `surjective_movingCauchyRiemann`: the linearization at a holomorphic rectangle is onto.
 * `finrank_ker_movingCauchyRiemann`: its kernel has dimension one.
 * `exists_ker_movingCauchyRiemann_eq_span`: its kernel is spanned by `v'`.
@@ -332,9 +338,10 @@ structure IsCornerEnd (v : ℂ → Sym ℂ 2) (H : Set ℂ) (p : Fin 2 → ℂ �
 branch parameter `ζ`, where `0 < Im ζ < 1`, when it is holomorphic in the elementary symmetric
 coordinates, meets the diagonal only at `ζ`, is transverse to the divisor `V_x` of the pairs
 containing `x` for every `x`, and has two convex corners at each end. The model is the unordered
-fibre `z ↦ u⁻¹(z)` of a double cover `u` of the strip by an embedded rectangle, when it extends
-holomorphically past the boundary lines and has these asymptotics at the corners; neither is proved
-here. -/
+fibre `z ↦ u⁻¹(z)` of a double cover `u` of the strip by an embedded rectangle with analytic sides
+and analytic corners of openings in `(0, π)`
+(`exists_isHolomorphicRectangle_of_isJordanCurve_frontier`, in
+`TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.Embedded.Rectangle`). -/
 structure IsHolomorphicRectangle (v : ℂ → Sym ℂ 2) (ε : ℝ) (ζ : ℂ) : Prop where
   /-- The strip contains a neighbourhood of `0 ≤ Im z ≤ 1`. -/
   pos : 0 < ε
@@ -915,39 +922,84 @@ private theorem deriv_eq_of_boundary {a b : ℝ → ℂ} {c : ℂ} {s : ℝ}
 
 /-- **The frame of a holomorphic rectangle.** Let `v` be a holomorphic rectangle in `Sym² ℂ`, whose
 boundary runs along the torus of the differentiable curves `a₀`, `b₀` on the line `Im z = 0` and
-along the torus of the differentiable curves `a₁`, `b₁` on the line `Im z = 1`. There is a
-holomorphic corner frame with two members which spans the tangent spaces of the two tori at the
-boundary. Its first member is the derivative of `v` in elementary symmetric coordinates, with rates
-in `(0, π)` at `-∞` and in `(-π, 0)` at `∞`, and the second has rates in `(0, π)` at both ends. -/
-theorem exists_isHolomorphicCornerFrame {a₀ b₀ a₁ b₁ : ℝ → ℂ} (ha₀ : Differentiable ℝ a₀)
+along the torus of the differentiable curves `a₁`, `b₁` on the line `Im z = 1`. Then `v` has an
+index-one frame for the tangent spaces of the two tori: a holomorphic corner frame with two members,
+the first of which is the derivative of `v` in elementary symmetric coordinates. -/
+theorem hasIndexOneFrame {a₀ b₀ a₁ b₁ : ℝ → ℂ} (ha₀ : Differentiable ℝ a₀)
     (hb₀ : Differentiable ℝ b₀) (ha₁ : Differentiable ℝ a₁) (hb₁ : Differentiable ℝ b₁)
     (hv₀ : ∀ s : ℝ, v s = a₀ s ::ₛ b₀ s ::ₛ .nil)
     (hv₁ : ∀ s : ℝ, v (s + Complex.I) = a₁ s ::ₛ b₁ s ::ₛ .nil) :
-    ∃ (ε₁ : ℝ) (a : Fin 2 → ℂ → Fin 2 → ℂ) (α β : Fin 2 → ℝ),
-      IsHolomorphicCornerFrame a α β ε₁ ∧
-      (∀ z, a 0 z = deriv (fun t ↦ Sym.coeffEquiv ℂ 2 (v t)) z) ∧ (∀ i, α i ∈ Ioo 0 π) ∧
-      β 0 ∈ Ioo (-π) 0 ∧ β 1 ∈ Ioo 0 π ∧
-      ((fun s : ℝ ↦ Submodule.span ℝ (range fun i ↦ a i s)) = fun s ↦ pairTangentSpace a₀ b₀ s) ∧
-      (fun s : ℝ ↦ Submodule.span ℝ (range fun i ↦ a i (s + Complex.I))) =
-        fun s ↦ pairTangentSpace a₁ b₁ s := by
+    HasIndexOneFrame (fun z ↦ Sym.coeffEquiv ℂ 2 (v z))
+      (fun s ↦ torusTangentSpace ![a₀ s, b₀ s] ![deriv a₀ s, deriv b₀ s])
+      fun s ↦ torusTangentSpace ![a₁ s, b₁ s] ![deriv a₁ s, deriv b₁ s] := by
   obtain ⟨ε₁, a, α, β, ha, hle, ha0, hα, hβ₀, hβ₁, hspan⟩ := h.exists_frame
   have hsub : 𝕊 ε₁ ⊆ 𝕊 ε := strip_subset hle
-  refine ⟨ε₁, a, α, β, ha, ha0, hα, hβ₀, hβ₁, funext fun s ↦ ?_, funext fun s ↦ ?_⟩
+  refine ⟨2, ε₁, a, α, β, 0, ha, h.differentiableOn.mono hsub, fun z _ ↦ ha0 z, hα, hβ₀,
+    fun i hi ↦ by rwa [Fin.eq_one_of_ne_zero i hi], fun s ↦ ?_, fun s ↦ ?_⟩
   · have hs : (s : ℂ) ∈ 𝕊 ε₁ := by constructor <;> simp <;> linarith [ha.pos]
     have hv₀' (s : ℝ) : v (s + 0) = a₀ s ::ₛ b₀ s ::ₛ .nil := by rw [add_zero, hv₀]
     have hw := deriv_eq_of_boundary hv₀' (ha₀ s) (hb₀ s)
       (h.hasDerivAt (hsub (by rwa [add_zero])))
     rw [add_zero] at hw
-    rw [pairTangentSpace_eq_span (ha₀ s) (hb₀ s)]
+    rw [torusTangentSpace_pair]
     exact hspan s hs (fun hζ ↦ by simpa [← hζ] using h.branch_mem.1) (rexp (π * s))
       (by rw [Complex.ofReal_exp, Complex.ofReal_mul]) _ _ _ _ (hv₀ s) hw
   · have hs : (s + Complex.I : ℂ) ∈ 𝕊 ε₁ := by constructor <;> simp <;> linarith [ha.pos]
-    rw [pairTangentSpace_eq_span (ha₁ s) (hb₁ s)]
+    rw [torusTangentSpace_pair]
     refine hspan _ hs (fun hζ ↦ by simpa [← hζ] using h.branch_mem.2) (-rexp (π * s)) ?_ _ _ _ _
       (hv₁ s) (deriv_eq_of_boundary hv₁ (ha₁ s) (hb₁ s) (h.hasDerivAt (hsub hs)))
     rw [mul_add, Complex.exp_add, Complex.exp_pi_mul_I]
     push_cast
     ring
+
+/-- **The boundary curves of a holomorphic rectangle.** On a horizontal line of the strip which does
+not contain the branch parameter, a holomorphic rectangle is the pair of two differentiable
+curves. -/
+theorem exists_differentiable_eq_pair {c : ℝ} (hc : c ∈ Ioo (-ε) (1 + ε)) (hcζ : c ≠ ζ.im) :
+    ∃ a b : ℝ → ℂ, Differentiable ℝ a ∧ Differentiable ℝ b ∧
+      ∀ s : ℝ, v (s + c * Complex.I) = a s ::ₛ b s ::ₛ .nil := by
+  have hs (s : ℝ) : (s + c * Complex.I : ℂ) ∈ 𝕊 ε := by simpa using hc
+  have hd : Differentiable ℝ fun s : ℝ ↦ Sym.coeffEquiv ℂ 2 (v (s + c * Complex.I)) := fun s ↦ by
+    have hl : DifferentiableAt ℝ (fun s : ℝ ↦ (s + c * Complex.I : ℂ)) s :=
+      Complex.ofRealCLM.differentiableAt.add_const _
+    have hv : DifferentiableAt ℝ (fun t ↦ Sym.coeffEquiv ℂ 2 (v t)) (s + c * Complex.I) :=
+      (h.hasDerivAt (hs s)).differentiableAt.restrictScalars ℝ
+    exact hv.comp (f := fun s : ℝ ↦ (s + c * Complex.I : ℂ)) (g := fun t ↦ _) s hl
+  have hvc : Continuous fun s : ℝ ↦ v (s + c * Complex.I) := by
+    simpa [comp_def] using (Sym.continuous_coeffEquiv_symm (K := ℂ) (n := 2)).comp hd.continuous
+  have : SimplyConnectedSpace ℝ := .ofContractible ℝ
+  obtain ⟨p, hp, hvp⟩ := Sym.exists_continuous_eq_ofFn hvc fun s ↦ (h.nodup_iff _ (hs s)).2 fun hζ ↦
+    hcζ (by simp [← hζ])
+  have hpd : Differentiable ℝ p := fun s ↦ by
+    refine Sym.differentiableAt_of_coeffEquiv_ofFn hp.continuousAt ?_
+      (by simpa only [hvp] using hd s)
+    rw [← Sym.nodup_coe_ofFn_iff, ← hvp, h.nodup_iff _ (hs s)]
+    exact fun hζ ↦ hcζ (by simp [← hζ])
+  refine ⟨fun s ↦ p s 0, fun s ↦ p s 1, fun s ↦ differentiableAt_pi.1 (hpd s) 0,
+    fun s ↦ differentiableAt_pi.1 (hpd s) 1, fun s ↦ ?_⟩
+  rw [hvp, Sym.ofFn_two]
+
+/-- **The frame of a holomorphic rectangle along its boundary curves.** On the lines `Im z = 0` and
+`Im z = 1` a holomorphic rectangle `v` is given by pairs `a₀`, `b₀` and `a₁`, `b₁` of differentiable
+curves, and it has an index-one frame for the tangent spaces of the two tori of these curves. So the
+linearization of the Cauchy–Riemann equation at `v` is onto, and its kernel is the line spanned by
+the derivative of `v`, by `TauCeti.StripSobolev.HasIndexOneFrame.surjective_movingCauchyRiemann` and
+its companions. -/
+theorem exists_hasIndexOneFrame :
+    ∃ a₀ b₀ a₁ b₁ : ℝ → ℂ, Differentiable ℝ a₀ ∧ Differentiable ℝ b₀ ∧ Differentiable ℝ a₁ ∧
+      Differentiable ℝ b₁ ∧ (∀ s : ℝ, v s = a₀ s ::ₛ b₀ s ::ₛ .nil) ∧
+      (∀ s : ℝ, v (s + Complex.I) = a₁ s ::ₛ b₁ s ::ₛ .nil) ∧
+      HasIndexOneFrame (fun z ↦ Sym.coeffEquiv ℂ 2 (v z))
+        (fun s ↦ torusTangentSpace ![a₀ s, b₀ s] ![deriv a₀ s, deriv b₀ s])
+        fun s ↦ torusTangentSpace ![a₁ s, b₁ s] ![deriv a₁ s, deriv b₁ s] := by
+  obtain ⟨a₀, b₀, ha₀, hb₀, hv₀⟩ := h.exists_differentiable_eq_pair (c := 0)
+    ⟨by linarith [h.pos], by linarith [h.pos]⟩ h.branch_mem.1.ne
+  obtain ⟨a₁, b₁, ha₁, hb₁, hv₁⟩ := h.exists_differentiable_eq_pair (c := 1)
+    ⟨by linarith [h.pos], by linarith [h.pos]⟩ h.branch_mem.2.ne'
+  simp only [Complex.ofReal_zero, zero_mul, add_zero] at hv₀
+  simp only [Complex.ofReal_one, one_mul] at hv₁
+  exact ⟨a₀, b₀, a₁, b₁, ha₀, hb₀, ha₁, hb₁, hv₀, hv₁,
+    h.hasIndexOneFrame ha₀ hb₀ ha₁ hb₁ hv₀ hv₁⟩
 
 variable {a₀ b₀ a₁ b₁ : ℝ → ℂ} (ha₀ : Differentiable ℝ a₀) (hb₀ : Differentiable ℝ b₀)
   (ha₁ : Differentiable ℝ a₁) (hb₁ : Differentiable ℝ b₁)
@@ -963,44 +1015,31 @@ linearization `∂s + i ∂t` of the Cauchy–Riemann equation at `v`, on `W^{1,
 onto `L²`. -/
 theorem surjective_movingCauchyRiemann :
     Surjective (movingCauchyRiemann (AlmostComplexStructure.ofComplexModule (Fin 2 → ℂ))
-      (fun s ↦ pairTangentSpace a₀ b₀ s) fun s ↦ pairTangentSpace a₁ b₁ s) := by
-  obtain ⟨ε₁, a, α, β, ha, -, hα, hβ₀, hβ₁, h₀, h₁⟩ :=
-    h.exists_isHolomorphicCornerFrame ha₀ hb₀ ha₁ hb₁ hv₀ hv₁
-  have key := ha.surjective_movingCauchyRiemann hα (Fin.forall_fin_two.2 ⟨.inl hβ₀, .inr hβ₁⟩)
-  rwa [h₀, h₁] at key
+      (fun s ↦ torusTangentSpace ![a₀ s, b₀ s] ![deriv a₀ s, deriv b₀ s])
+      fun s ↦ torusTangentSpace ![a₁ s, b₁ s] ![deriv a₁ s, deriv b₁ s]) :=
+  (h.hasIndexOneFrame ha₀ hb₀ ha₁ hb₁ hv₀ hv₁).surjective_movingCauchyRiemann
 
 /-- **The kernel of the linearization at a holomorphic rectangle is spanned by the derivative of the
 rectangle**, the tangent of the translations of the strip, under the hypotheses of
 `TauCeti.StripSobolev.IsHolomorphicRectangle.surjective_movingCauchyRiemann`. -/
 theorem exists_ker_movingCauchyRiemann_eq_span :
-    ∃ x : jetClosure 2 (movingTestSection (fun s ↦ pairTangentSpace a₀ b₀ s)
-        fun s ↦ pairTangentSpace a₁ b₁ s),
+    ∃ x : jetClosure 2 (movingTestSection
+        (fun s ↦ torusTangentSpace ![a₀ s, b₀ s] ![deriv a₀ s, deriv b₀ s])
+        fun s ↦ torusTangentSpace ![a₁ s, b₁ s] ![deriv a₁ s, deriv b₁ s]),
       (movingCauchyRiemann (AlmostComplexStructure.ofComplexModule (Fin 2 → ℂ)) _ _).ker = ℝ ∙ x ∧
       (fun z ↦ ((x : Lp ((Fin 2 → ℂ) × (Fin 2 → ℂ) × (Fin 2 → ℂ)) 2 stripMeasure) z).1)
         =ᵐ[stripMeasure] fun z ↦
-          deriv (fun t ↦ Sym.coeffEquiv ℂ 2 (v t)) (z.1 + z.2 * Complex.I) := by
-  obtain ⟨ε₁, a, α, β, ha, ha0, hα, hβ₀, hβ₁, h₀, h₁⟩ :=
-    h.exists_isHolomorphicCornerFrame ha₀ hb₀ ha₁ hb₁ hv₀ hv₁
-  have key := ha.exists_ker_movingCauchyRiemann_eq_span (j := 0) hα hβ₀
-    (Fin.forall_fin_two.2 ⟨fun h ↦ absurd rfl h, fun _ ↦ hβ₁⟩)
-  rw [h₀, h₁] at key
-  simpa only [ha0] using key
+          deriv (fun t ↦ Sym.coeffEquiv ℂ 2 (v t)) (z.1 + z.2 * Complex.I) :=
+  (h.hasIndexOneFrame ha₀ hb₀ ha₁ hb₁ hv₀ hv₁).exists_ker_movingCauchyRiemann_eq_span
 
 /-- **The linearization at a holomorphic rectangle has a one-dimensional kernel**, under the
 hypotheses of `TauCeti.StripSobolev.IsHolomorphicRectangle.surjective_movingCauchyRiemann`. Since
 the operator is onto, its index is `1`. -/
 theorem finrank_ker_movingCauchyRiemann :
     finrank ℝ (movingCauchyRiemann (AlmostComplexStructure.ofComplexModule (Fin 2 → ℂ))
-      (fun s ↦ pairTangentSpace a₀ b₀ s) fun s ↦ pairTangentSpace a₁ b₁ s).ker = 1 := by
-  obtain ⟨ε₁, a, α, β, ha, -, hα, hβ₀, hβ₁, h₀, h₁⟩ :=
-    h.exists_isHolomorphicCornerFrame ha₀ hb₀ ha₁ hb₁ hv₀ hv₁
-  have key := ha.finrank_ker_movingCauchyRiemann hα (Fin.forall_fin_two.2 ⟨.inl hβ₀, .inr hβ₁⟩)
-  rw [h₀, h₁] at key
-  refine key.trans ?_
-  have : (Finset.univ.filter fun j ↦ β j < 0) = {0} := by
-    ext i
-    fin_cases i <;> simp [hβ₀.2, hβ₁.1.le]
-  rw [this, Finset.card_singleton]
+      (fun s ↦ torusTangentSpace ![a₀ s, b₀ s] ![deriv a₀ s, deriv b₀ s])
+      fun s ↦ torusTangentSpace ![a₁ s, b₁ s] ![deriv a₁ s, deriv b₁ s]).ker = 1 :=
+  (h.hasIndexOneFrame ha₀ hb₀ ha₁ hb₁ hv₀ hv₁).finrank_ker_movingCauchyRiemann
 
 end IsHolomorphicRectangle
 

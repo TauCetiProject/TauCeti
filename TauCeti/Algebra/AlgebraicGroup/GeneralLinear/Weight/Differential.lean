@@ -9,6 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Torus
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Tangent
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Tangent
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.DiagonalRepresentation
 
 /-!
 # Differentials of represented weight-torus cocharacters
@@ -30,6 +32,8 @@ weight vector of a rational representation is seen to be an eigenvector of `Eᵢ
 
 * `tangentMatrix_derivationComp_cocharacter_of_weightTorus`: the matrix of a represented
   weight-torus cocharacter differential over any coefficient algebra.
+* `tangentMatrix_derivationComp_of_weightTorus`: the matrix of the differential of the represented
+  weight torus itself, in the coordinates of the torus.
 * `weightCocharacter_apply_X`: the coordinate morphism of the weight cocharacter
   `t ↦ diag(t ^ w a)` of `GL_N` on the generic matrix entries.
 * `cocharacter_diagonalTorusCoordinateMap`: a cocharacter of the diagonal torus, composed with
@@ -167,5 +171,27 @@ theorem tangentMatrix_derivationComp_cocharacter_of_weightTorus
   · simp only [map_zero]
 
 end
+
+/-- **The differential of a represented weight torus** is the diagonal matrix of the values of the
+weights on the tangent vector. The weight representation may factor through any commutative
+bialgebra, and coefficients may lie in any commutative algebra. -/
+theorem tangentMatrix_derivationComp_of_weightTorus {R B σ H : Type*} [CommRing R] [CommRing B]
+    [Algebra R B] [Fintype σ] [CommRing H] [Bialgebra R H] {N : ℕ}
+    (q : coordinateHopfAlgebra R N →ₐc[R] H)
+    (π : H →ₐc[R] MonoidAlgebra R (Multiplicative (σ →₀ ℤ))) (wt : Fin N → σ → ℤ)
+    (hπ : π.comp q = weightTorusCoordinateBialgHom wt)
+    (d : Derivation R (MonoidAlgebra R (Multiplicative (σ →₀ ℤ)))
+      (Bialgebra.CounitAlgebra R (MonoidAlgebra R (Multiplicative (σ →₀ ℤ))) B)) :
+    tangentMatrix N (derivationComp (B := B) q (derivationComp π d)) =
+      Matrix.diagonal fun a ↦ ∑ i, (wt a i : B) * SplitTorus.tangentLinearEquiv d i := by
+  obtain ⟨c, rfl⟩ := (DiagonalizableGroup.tangentLinearEquiv R (σ →₀ ℤ) B).symm.surjective d
+  rw [← LinearMap.comp_apply, ← derivationComp_comp, hπ, weightTorusCoordinateBialgHom_def]
+  simp only [SplitTorus.weightCharacter_def]
+  rw [DiagonalizableGroup.tangentMatrix_derivationComp_diagonalCoordinateMap]
+  congr 1
+  funext a
+  rw [← DiagonalizableGroup.algEquivSelf_tangentLinearEquiv_symm_single (R := R) c,
+    SplitTorus.algEquivSelf_apply_single]
+  simp
 
 end TauCeti.GeneralLinear

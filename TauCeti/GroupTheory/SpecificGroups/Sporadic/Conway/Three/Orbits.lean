@@ -10,10 +10,11 @@ public import TauCeti.GroupTheory.GroupAction.Stabilizer.Chain
 import TauCeti.GroupTheory.GroupAction.Closure
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 import TauCeti.GroupTheory.GroupAction.Orbit.Closure
+import TauCeti.GroupTheory.Perm.Table.BinaryWord
 import TauCeti.GroupTheory.Perm.InvariantRelation
-import TauCeti.Logic.Function.Rigidity
+import TauCeti.GroupTheory.Perm.InvariantRelation.BitMask.Rigidity
+import TauCeti.GroupTheory.Perm.InvariantRelation.BitMask.Switching
 import Mathlib.Algebra.Group.Action.Prod
-import Mathlib.Data.Nat.Bits
 
 /-!
 # The basic orbits and base of the third Conway group
@@ -37,10 +38,16 @@ the model preserves this parity on triples. Because `0` is isolated in that grap
 `Co3` fixing `0` preserves its adjacency relation directly. Adjacency to `{1, 2}` on points other
 than `1` and adjacency to `{1, 2, 3}` cut out the exact 56-point and 45-point fourth and fifth
 orbits; adjacency to `{1, 2, 3, 4}` together with the number of common neighbors with `{1, 2, 3, 4}`
-cuts out the exact 16-point sixth orbit; and `Function.apply_eq_self_of_rank` with short lists of
-earlier anchors (as in `HigmanSims.Orbits` and `McLaughlin.Orbits`) shows that fixing `0, …, 5`
-fixes all 276 points. The graph, switching sets, words and anchor tables are private computation
-data; only their kernel-checked evaluations enter the proofs.
+cuts out the exact 16-point sixth orbit. An element fixing `0, …, 5` fixes every point that is told
+apart from all the others by its adjacency to these six points and the parities of its numbers of
+neighbors in the sets which these adjacencies cut out (`TauCeti.bitRowCell`); the rows of seventeen
+such points tell all 276 points apart, so the element is the identity.
+
+The words are evaluated through the tables of the inverse generators
+(`Equiv.Perm.binaryWord_apply_eq_iff`), and the generators act on the rows of the graph, kept as bit
+masks, as networks of delta swaps (`Nat.benesDeltaSwaps`). The graph, switching sets, words,
+networks and lists of points are private computation data; only their kernel-checked evaluations
+enter the proofs.
 
 ## Main declarations
 
@@ -63,6 +70,8 @@ data; only their kernel-checked evaluations enter the proofs.
 * R. A. Wilson, R. A. Parker, J. N. Bray et al., *ATLAS of Finite Group Representations*,
   version 3, representation `Co3G1-p276B0`, <https://brauer.maths.qmul.ac.uk/Atlas/v3/>.
 * D. E. Taylor, *Regular 2-graphs*, Proc. London Math. Soc. (3) 35 (1977), 257–274.
+* D. E. Knuth, *The Art of Computer Programming*, Volume 4A, Addison-Wesley, 2011, §7.1.3
+  (permutation networks).
 * Á. Seress, *Permutation Group Algorithms*, Cambridge Tracts in Mathematics 152,
   Cambridge University Press, 2003, §4.1 (bases, basic orbits and the order formula).
 -/
@@ -90,22 +99,6 @@ private theorem basePoint_three : basePoint 3 = 3 := (rfl)
 private theorem basePoint_four : basePoint 4 = 4 := (rfl)
 
 private theorem basePoint_five : basePoint 5 = 5 := (rfl)
-
-/-! ### Words in the generators -/
-
-/- A word in two permutations is encoded by its letters, least significant bit first, followed by
-a terminal 1-bit; the bit `0` stands for the first permutation and the bit `1` for the second. The
-word is the product of its letters in that order, so its last letter acts first. -/
-private def word (u v : Equiv.Perm (Fin 276)) (w : ℕ) : Equiv.Perm (Fin 276) :=
-  (w.bits.dropLast.map fun t ↦ if t then v else u).prod
-
-private theorem word_mem {H : Subgroup (Equiv.Perm (Fin 276))}
-    {u v : Equiv.Perm (Fin 276)} (hu : u ∈ H) (hv : v ∈ H) (w : ℕ) :
-    word u v w ∈ H := by
-  apply Subgroup.list_prod_mem
-  intro g hg
-  obtain ⟨t, _, rfl⟩ := List.mem_map.mp hg
-  cases t <;> simp [hu, hv]
 
 /-! ### Two-transitivity -/
 
@@ -148,7 +141,8 @@ private def pairWord (i : Fin 276) : ℕ :=
     |>.getD (i.val % 23) 1
 
 private theorem pairWord_spec : ∀ x : Fin 276, x ≠ 0 →
-    word a b (pairWord x) 0 = 0 ∧ word a b (pairWord x) 1 = x := by
+    binaryWord a b (pairWord x) 0 = 0 ∧ binaryWord a b (pairWord x) 1 = x := by
+  simp only [Equiv.Perm.binaryWord_apply_eq_iff]
   decide +kernel
 
 /-- Any two distinct points are sent to `0` and `1` by some element of the model. -/
@@ -160,8 +154,8 @@ private theorem exists_apply_eq_zero_one {x y : Fin 276} (hxy : x ≠ y) :
   have hz : (g : Equiv.Perm (Fin 276)) y ≠ 0 :=
     hg ▸ (g : Equiv.Perm (Fin 276)).injective.ne hxy.symm
   obtain ⟨h0, h1⟩ := pairWord_spec _ hz
-  refine ⟨(word a b (pairWord ((g : Equiv.Perm (Fin 276)) y)))⁻¹ * g,
-    mul_mem (inv_mem (word_mem a_mem b_mem _)) g.property, ?_, ?_⟩
+  refine ⟨(binaryWord a b (pairWord ((g : Equiv.Perm (Fin 276)) y)))⁻¹ * g,
+    mul_mem (inv_mem (binaryWord_mem a_mem b_mem _)) g.property, ?_, ?_⟩
   · rw [Equiv.Perm.mul_apply, hg, Equiv.Perm.inv_eq_iff_eq, h0]
   · rw [Equiv.Perm.mul_apply, Equiv.Perm.inv_eq_iff_eq, h1]
 
@@ -199,7 +193,7 @@ theorem ncard_orbit_stabilizerChain_one :
 
 /-! ### A two-graph bounds the third orbit -/
 
-/- Rows `0` to `137` of `graphRows`, in blocks of `23`: entry `j` of block `k` is row
+/- Rows `0` to `137` of `graphRow`, in blocks of `23`: entry `j` of block `k` is row
 `23 * k + j`. -/
 private def graphRowsLow : Array (Array ℕ) :=
   #[
@@ -341,7 +335,7 @@ private def graphRowsLow : Array (Array ℕ) :=
       58542184358786965233327973054400614813696971933360465799670881529296830742899946942,
       116662235276106293735966265360224628590808272117022022987346947789351319286979287480]]
 
-/- Rows `138` to `275` of `graphRows`, in blocks of `23`: entry `j` of block `k` is row
+/- Rows `138` to `275` of `graphRow`, in blocks of `23`: entry `j` of block `k` is row
 `138 + 23 * k + j`. -/
 private def graphRowsHigh : Array (Array ℕ) :=
   #[
@@ -488,11 +482,11 @@ private def graphRowsHigh : Array (Array ℕ) :=
 graph has no edges at `0`, and two other points `x, y` are adjacent when `(0, x, y)` lies in the
 orbit of `(0, 1, 2)` on ordered triples, computed offline; only the switching checks below are
 used. -/
-private def graphRows (i : Fin 276) : ℕ :=
-  if i.val < 138 then (graphRowsLow.getD (i.val / 23) #[]).getD (i.val % 23) 0
-  else (graphRowsHigh.getD (i.val / 23 - 6) #[]).getD (i.val % 23) 0
+private def graphRow (i : ℕ) : ℕ :=
+  if i < 138 then (graphRowsLow.getD (i / 23) #[]).getD (i % 23) 0
+  else (graphRowsHigh.getD (i / 23 - 6) #[]).getD (i % 23) 0
 
-private def adj (x y : Fin 276) : Bool := (graphRows x).testBit y.val
+private def adj (x y : Fin 276) : Bool := (graphRow x).testBit y.val
 
 /- The sets of points, encoded by bits, with respect to which `a` and `b` switch the graph. -/
 private def switchA : ℕ :=
@@ -501,13 +495,97 @@ private def switchA : ℕ :=
 private def switchB : ℕ :=
   18278400262083617689057574473834376662942654463476109051084616110188406936597298104
 
+/- The generators act on rows, as bit masks, by networks of delta swaps. How the networks were found
+is not checked. That they act as the generators, on the bits of the points and on the switched rows,
+is checked in `adj_a` and `adj_b`. -/
+
+/- The masks of the first nine of the 17 delta swaps that permute the bits of a bit mask as the
+generator `a` permutes the points, as fields of width `512` of a number
+that is written in base `2 ^ 368`. -/
+private def swapMasksALow : ℕ :=
+  Nat.ofDigits (2 ^ 368)
+    [0x0000000000000000000000000000000840822210804120c4000c1804080084000802010040000480280000082200,
+     0x00000000000000000000000043f51769f0823a1ed46ca739b84bb518000000000000000000000000000000000000,
+     0x0000a3c0630f9d28036c00000000000000000000000000000000800840802210c041004400081804882000000000,
+     0x80000002000040000000000000000000040848882315c04000000000000000003e58e7340c0463a8000000000000,
+     0x000002cc109000000000f5e0688000000000da5066020000000033ce9de000000000265a9b240000000000000000,
+     0x000094a4000024800000c25000005196000091b0000000000000000000000000a080800000000000040040020000,
+     0x00580000000000000000000000000000a0800000000000000000000012000000814200007d7a0000440400008f42,
+     0x00000000000000000008009000d800ec002200fe00d0007000ea0064001a005200c200ae00d6009800a000dc0014,
+     0x0a0008080208060008020a00000600020802000604080c0808000e06000600000000000000000000008000000080,
+     0x0002200002002022000000020000000000000000000000080000000000000800000000040c000000080600060400,
+     0x00000000000200000000000000000000000020000000002000202000222202020220020000022000020000222020,
+     0x10005000501000411400411441441110140550514515441041414440101140155410114101414444000000000000,
+     0x00000000000000000000000000000000000000000000000000000000000000000004000040000000400000000001]
+
+/- The masks of the last eight delta swaps for the generator `a`. -/
+private def swapMasksAHigh : ℕ :=
+  Nat.ofDigits (2 ^ 368)
+    [0x00000001000130002200101000222022321002310230022010312012133020012310103022012031000330010212,
+     0x0c08010805070409050e06050605080b000600090b0c080a080c0e07000000000000000000000000000020200000,
+     0x009f00f50075001f00ce0000000000000000000000080000080000000800000000040c000a0001060c04010e090e,
+     0x0000008000000020000000080004000000080090005000e1004a000700510078008b006500b300f60083006d00d2,
+     0x12000000a08c000065cb00001d2600008e640000153100006ea30000535e00007486000045b30000000000000000,
+     0x8213f7a30000000072c89ce2000000000ad21af00000000000000000000000000000a08000000000000000000000,
+     0x3e4e000000000000000000000000a080800000000000040040020000000002cc1090000000007c4934b000000000,
+     0x0000000000000000040848882315c0400000000000000000b46c72540c8c51aa0000000000000000e9f0153b5b81,
+     0x00000000000000000000000000007014236438e90a9e8d762428bb93553100000000000000008000000200004000,
+     0x01004000048028000008220000000000000000000000000000000000800840802210c04100440008180488200000,
+     0x0000000000000000000000000000000000000000000000000000000840822210804120c4000c1804080084000802,
+     0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000]
+
+/- The masks of the first nine delta swaps for the generator `b`. -/
+private def swapMasksBLow : ℕ :=
+  Nat.ofDigits (2 ^ 368)
+    [0x0000000000000000000000000000040017021024030102020018060028a0010062050805447a40c1027200800000,
+     0x00000000000000000000000031e7a9e89571af84ecaed68f1af5c680000000000000000000000000000000000000,
+     0x000097e9adb0618e6a48000000000000000000000000000000000400070210240343424100180603902400000000,
+     0x400010000004004400000000000000000100677b1821430800000000000000000804e9452547b7ec000000000000,
+     0x000011a5424200000000a06cf642000000005177d54200000000dcdc760600000000bc5878a40000000000000000,
+     0x000015b600003d4800005e1c00001b200000f9f00000000040000200000000000042100000000000040441600000,
+     0x00cc0000000000004000000000000000988000004228000002200000154000004d8a00006d120000a0fc0000d148,
+     0x002c00160020000400020030000c00ba0028000000540074007000e800040000000600a8009200d000a40004008a,
+     0x000004040c000808000c00080e020a0a080002000008040800040802080600000000000000400000000000c80000,
+     0x002000000020000022000002000000000000000400000000000000000800000004000000000a040004000c000806,
+     0x00020000000000000020020000002000000000200200020202020000000200000220202022000002020020020020,
+     0x00450411040411014040104140005140104041040011140545044040011000054444100014011411000000000000,
+     0x00000000000000000000000000000000000000000000000000000000000400010000400500404400010040000004]
+
+/- The masks of the last eight delta swaps for the generator `b`. -/
+private def swapMasksBHigh : ℕ :=
+  Nat.ofDigits (2 ^ 368)
+    [0x01002000000101220200010212003121002332013320200012022122000222320220202012102031011003000112,
+     0x0a0c04000908000c000d0f02090a0404080100050a0800060c0a0d07000000000000000200000000100300202200,
+     0x00c600d00031002300dc000000000000000000000000000000000c00010006000004000c040304000c000f03000a,
+     0x0000001000480000002c00160020000400060032000e00b300fd002a004c00d40040006900bc0003007c00ec001b,
+     0x154000004e820000751f00008830000050220000239b0000b8c000004e1d000009140000f0f10000000000000042,
+     0xd05f04630000000059426e4e00000000899950a00000000000004000000000000000988000004228000002200000,
+     0xee4c0000000040000200000000000040100000000000040443400000000011a5604000000000204ab61a00000000,
+     0x00000000000000000100677b182143180000000000000000882629c49c6fb4fe0000000000000000fd5585326507,
+     0x000000000000000000000000000013e2a9d89679af84c48e9a8a3afdd28400000000000000004000100000040044,
+     0x0805447a40c1027200800080000000000000000000000000000000000400070210240343424100180603b0240000,
+     0x0000000000000000000000000000000000000000000000000000040017021024030102020018060028a001006205,
+     0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000]
+
+/- The networks of delta swaps for the generators. -/
+private def networkA : List (ℕ × ℕ) := Nat.benesDeltaSwaps 9 swapMasksALow swapMasksAHigh
+
+private def networkB : List (ℕ × ℕ) := Nat.benesDeltaSwaps 9 swapMasksBLow swapMasksBHigh
+
+private theorem graphRow_lt : ∀ x : Fin 276, graphRow x < 2 ^ 276 := by
+  decide +kernel
+
 private theorem adj_a : ∀ x y : Fin 276,
     adj (a x) (a y) = (adj x y ^^ switchA.testBit x.val ^^ switchA.testBit y.val) := by
-  decide +kernel
+  simpa only [adj] using testBit_bitRow_apply_apply_of_deltaSwaps_switch (row := graphRow)
+    (l := networkA) (g := a) (s := switchA) (by decide +kernel) graphRow_lt
+    (by decide +kernel) (by decide +kernel)
 
 private theorem adj_b : ∀ x y : Fin 276,
     adj (b x) (b y) = (adj x y ^^ switchB.testBit x.val ^^ switchB.testBit y.val) := by
-  decide +kernel
+  simpa only [adj] using testBit_bitRow_apply_apply_of_deltaSwaps_switch (row := graphRow)
+    (l := networkB) (g := b) (s := switchB) (by decide +kernel) graphRow_lt
+    (by decide +kernel) (by decide +kernel)
 
 /-- The parity of the number of edges of the graph among three points. -/
 private def triangleParity (p : Fin 276 × Fin 276 × Fin 276) : Bool :=
@@ -566,8 +644,9 @@ private def tripleWord (i : Fin 276) : ℕ :=
     |>.getD (i.val % 23) 1
 
 private theorem tripleWord_spec : ∀ x : Fin 276, triangleParity (0, 1, x) = true →
-    word a b (tripleWord x) 0 = 0 ∧ word a b (tripleWord x) 1 = 1 ∧
-      word a b (tripleWord x) 2 = x := by
+    binaryWord a b (tripleWord x) 0 = 0 ∧ binaryWord a b (tripleWord x) 1 = 1 ∧
+      binaryWord a b (tripleWord x) 2 = x := by
+  simp only [Equiv.Perm.binaryWord_apply_eq_iff]
   decide +kernel
 
 private theorem mem_stabilizerChain_two_of_apply {g : Equiv.Perm (Fin 276)}
@@ -594,7 +673,7 @@ private theorem mem_orbit_stabilizerChain_two_iff (x : Fin 276) :
   · intro hx
     obtain ⟨h0, h1, h2⟩ := tripleWord_spec x hx
     refine mem_orbit_iff.mpr
-      ⟨⟨_, mem_stabilizerChain_two_of_apply (word_mem a_mem b_mem _) h0 h1⟩, ?_⟩
+      ⟨⟨_, mem_stabilizerChain_two_of_apply (binaryWord_mem a_mem b_mem _) h0 h1⟩, ?_⟩
     simpa only [Subgroup.mk_smul, Equiv.Perm.smul_def] using h2
 
 /-- The third basic orbit: the pointwise stabilizer of `0, 1` moves `2` to 162 of the 274 other
@@ -672,139 +751,20 @@ private theorem adj_of_mem_stabilizerChain {k : ℕ} {g : Equiv.Perm (Fin 276)}
 
 /-! ### Words in the three-point stabilizer and remaining basic orbits -/
 
-/- Two permutations fixing `0, 1, 2`, tabulated with inverses for fast kernel evaluation and
-certified equal to words in `a` and `b`. -/
-private def stabGenA : Equiv.Perm (Fin 276) :=
-  let f (i : Fin 276) : Fin 276 :=
-    (#[#[0, 1, 2, 3, 223, 27, 38, 100, 139, 123, 206, 275,
-        174, 106, 49, 199, 122, 145, 15, 102, 203, 171, 110],
-      #[132, 81, 120, 238, 233, 28, 8, 20, 48, 194, 180, 153,
-        165, 164, 113, 52, 170, 227, 136, 202, 146, 86, 232],
-      #[31, 177, 94, 14, 18, 176, 130, 157, 68, 160, 245, 209,
-        273, 97, 17, 175, 168, 189, 169, 250, 47, 109, 265],
-      #[126, 16, 71, 241, 269, 192, 219, 179, 114, 198, 261, 158,
-        237, 25, 61, 66, 162, 213, 29, 78, 242, 161, 216],
-      #[137, 82, 46, 236, 234, 141, 151, 45, 188, 101, 186, 32,
-        183, 184, 42, 196, 108, 121, 34, 21, 79, 167, 235],
-      #[181, 54, 240, 76, 201, 93, 255, 226, 4, 124, 154, 263,
-        103, 248, 19, 6, 80, 107, 220, 243, 259, 104, 264],
-      #[44, 87, 191, 274, 200, 99, 144, 147, 73, 60, 148, 185,
-        262, 65, 30, 22, 163, 112, 10, 257, 172, 24, 64],
-      #[115, 210, 193, 134, 91, 166, 195, 214, 55, 74, 187, 131,
-        256, 56, 251, 51, 84, 92, 224, 222, 90, 182, 41],
-      #[133, 57, 129, 111, 230, 63, 204, 72, 39, 125, 127, 37,
-        23, 5, 252, 50, 142, 119, 13, 152, 11, 221, 268],
-      #[212, 270, 149, 217, 211, 95, 138, 231, 228, 35, 85, 246,
-        215, 105, 58, 247, 9, 118, 239, 70, 253, 75, 260],
-      #[7, 62, 143, 197, 229, 271, 207, 159, 26, 244, 117, 140,
-        128, 36, 272, 12, 218, 33, 89, 40, 98, 83, 88],
-      #[249, 254, 67, 173, 267, 258, 150, 96, 155, 135, 266, 178,
-        116, 69, 53, 156, 43, 208, 77, 225, 205, 59, 190]] : Array (Array (Fin 276)))
-      |>.getD (i.val / 23) #[]
-      |>.getD (i.val % 23) 0
-  let g (i : Fin 276) : Fin 276 :=
-    (#[#[0, 1, 2, 3, 123, 197, 130, 230, 29, 223, 156, 204,
-        245, 202, 49, 18, 70, 60, 50, 129, 30, 111, 153],
-      #[196, 159, 82, 238, 5, 28, 87, 152, 46, 103, 247, 110,
-        216, 243, 195, 6, 192, 249, 183, 106, 269, 138, 99],
-      #[94, 66, 31, 14, 199, 176, 38, 267, 116, 169, 174, 185,
-        221, 274, 147, 83, 231, 189, 160, 151, 84, 255, 54],
-      #[266, 226, 71, 191, 146, 170, 228, 118, 271, 88, 112, 131,
-        24, 93, 251, 177, 217, 44, 139, 252, 248, 181, 165],
-      #[178, 120, 48, 212, 260, 59, 250, 143, 7, 101, 19, 127,
-        136, 220, 13, 132, 108, 67, 22, 187, 155, 37, 77],
-      #[161, 265, 240, 224, 201, 25, 109, 16, 9, 124, 193, 69,
-        194, 242, 186, 52, 172, 23, 184, 164, 262, 41, 92],
-      #[213, 8, 241, 97, 200, 232, 144, 17, 43, 145, 148, 209,
-        259, 98, 203, 34, 125, 261, 268, 53, 80, 237, 55],
-      #[90, 85, 154, 36, 35, 166, 113, 62, 64, 39, 21, 158,
-        256, 12, 61, 51, 47, 264, 76, 33, 115, 182, 104],
-      #[105, 149, 102, 171, 100, 63, 275, 140, 74, 163, 32, 167,
-        107, 233, 78, 15, 142, 119, 42, 20, 190, 273, 10],
-      #[236, 270, 57, 162, 211, 207, 86, 168, 219, 91, 210, 246,
-        75, 133, 205, 180, 4, 179, 272, 122, 40, 215, 234],
-      #[188, 214, 45, 27, 96, 114, 95, 81, 26, 225, 117, 72,
-        89, 134, 239, 56, 218, 222, 128, 253, 65, 175, 198],
-      #[227, 254, 121, 173, 157, 258, 135, 229, 79, 150, 126, 137,
-        68, 263, 257, 206, 73, 208, 235, 244, 58, 141, 11]] : Array (Array (Fin 276)))
-      |>.getD (i.val / 23) #[]
-      |>.getD (i.val % 23) 0
-  { toFun := f
-    invFun := g
-    left_inv := by decide +kernel
-    right_inv := by decide +kernel }
+/- Two words in `a` and `b` that fix `0, 1, 2`. -/
+private def stabGenA : Equiv.Perm (Fin 276) := binaryWord a b 3192139406738
 
-private def stabGenB : Equiv.Perm (Fin 276) :=
-  let f (i : Fin 276) : Fin 276 :=
-    (#[#[0, 1, 2, 232, 37, 63, 199, 157, 141, 203, 154, 110,
-        128, 260, 185, 195, 152, 105, 106, 158, 173, 262, 81],
-      #[100, 93, 196, 73, 156, 134, 248, 50, 79, 236, 265, 132,
-        221, 218, 18, 123, 70, 83, 116, 256, 189, 149, 143],
-      #[69, 186, 65, 264, 45, 136, 225, 44, 215, 270, 8, 67,
-        101, 119, 112, 104, 72, 219, 153, 27, 91, 109, 231],
-      #[180, 74, 14, 184, 68, 229, 77, 222, 133, 187, 233, 243,
-        148, 267, 206, 245, 228, 159, 205, 238, 273, 30, 29],
-      #[22, 137, 118, 47, 13, 258, 271, 226, 34, 131, 97, 80,
-        151, 94, 122, 257, 42, 160, 82, 43, 10, 117, 198],
-      #[240, 140, 4, 197, 172, 178, 208, 113, 9, 247, 168, 163,
-        36, 35, 84, 39, 144, 25, 227, 174, 147, 31, 86],
-      #[55, 165, 179, 216, 266, 192, 102, 200, 261, 5, 188, 190,
-        124, 126, 239, 92, 142, 88, 176, 71, 12, 121, 49],
-      #[90, 155, 145, 87, 274, 57, 96, 75, 23, 130, 268, 177,
-        3, 66, 60, 250, 164, 237, 220, 162, 182, 20, 125],
-      #[249, 211, 56, 26, 64, 54, 204, 263, 161, 78, 103, 202,
-        169, 191, 235, 99, 61, 242, 16, 108, 107, 59, 214],
-      #[89, 24, 120, 252, 275, 129, 255, 241, 251, 95, 114, 201,
-        98, 171, 246, 62, 15, 85, 254, 234, 183, 217, 272],
-      #[209, 193, 244, 146, 115, 224, 127, 213, 46, 223, 6, 210,
-        32, 207, 181, 139, 19, 33, 28, 259, 269, 253, 40],
-      #[111, 167, 230, 38, 53, 58, 76, 52, 51, 150, 17, 166,
-        21, 175, 138, 41, 48, 11, 135, 170, 194, 212, 7]] : Array (Array (Fin 276)))
-      |>.getD (i.val / 23) #[]
-      |>.getD (i.val % 23) 0
-  let g (i : Fin 276) : Fin 276 :=
-    (#[#[0, 1, 2, 173, 117, 147, 240, 275, 56, 123, 112, 270,
-        158, 96, 71, 223, 202, 263, 37, 246, 182, 265, 92],
-      #[169, 208, 132, 187, 65, 248, 91, 90, 136, 242, 247, 100,
-        128, 127, 4, 256, 130, 252, 268, 108, 111, 53, 50],
-      #[238, 95, 269, 160, 30, 261, 260, 257, 189, 138, 186, 166,
-        258, 205, 175, 200, 222, 5, 188, 48, 174, 57, 73],
-      #[46, 39, 157, 62, 26, 70, 168, 259, 75, 193, 31, 103,
-        22, 110, 40, 129, 224, 137, 164, 155, 207, 161, 66],
-      #[153, 24, 105, 216, 167, 102, 219, 199, 23, 58, 144, 194,
-        61, 17, 18, 204, 203, 67, 11, 253, 60, 122, 217],
-      #[234, 41, 113, 94, 59, 209, 159, 106, 38, 150, 183, 151,
-        236, 12, 212, 170, 101, 34, 77, 28, 271, 51, 93],
-      #[267, 245, 116, 8, 154, 45, 131, 163, 233, 135, 81, 44,
-        262, 104, 16, 64, 10, 162, 27, 7, 19, 86, 109],
-      #[192, 180, 126, 177, 139, 264, 254, 125, 196, 272, 220, 119,
-        20, 134, 266, 156, 172, 120, 140, 69, 244, 181, 227],
-      #[72, 14, 47, 78, 148, 43, 149, 197, 143, 231, 273, 15,
-        25, 118, 114, 6, 145, 218, 195, 9, 190, 87, 83],
-      #[243, 121, 230, 241, 185, 274, 237, 206, 54, 141, 228, 36,
-        63, 179, 35, 76, 239, 235, 52, 99, 133, 85, 74],
-      #[255, 68, 3, 79, 226, 198, 32, 178, 88, 152, 115, 214,
-        201, 80, 232, 84, 221, 124, 29, 184, 176, 215, 210],
-      #[251, 225, 213, 42, 107, 97, 249, 13, 146, 21, 191, 49,
-        33, 142, 82, 171, 250, 55, 98, 229, 89, 165, 211]] : Array (Array (Fin 276)))
-      |>.getD (i.val / 23) #[]
-      |>.getD (i.val % 23) 0
-  { toFun := f
-    invFun := g
-    left_inv := by decide +kernel
-    right_inv := by decide +kernel }
+private def stabGenB : Equiv.Perm (Fin 276) := binaryWord a b 188222839641502868
 
-private theorem stabGenA_apply :
-    ∀ x : Fin 276, stabGenA x = word a b 3192139406738 x := by
-  decide +kernel
+-- Lean finds the words by unfolding `stabGenA` and `stabGenB`.
+private instance : Equiv.Perm.HasTable 9 12 23 stabGenA⁻¹ := .binaryWordInv a b _
 
-private theorem stabGenB_apply :
-    ∀ x : Fin 276, stabGenB x = word a b 188222839641502868 x := by
-  decide +kernel
+private instance : Equiv.Perm.HasTable 9 12 23 stabGenB⁻¹ := .binaryWordInv a b _
 
 private theorem stabGen_fix :
     (stabGenA 0 = 0 ∧ stabGenA 1 = 1 ∧ stabGenA 2 = 2) ∧
       (stabGenB 0 = 0 ∧ stabGenB 1 = 1 ∧ stabGenB 2 = 2) := by
+  simp only [stabGenA, stabGenB, Equiv.Perm.binaryWord_apply_eq_iff]
   decide +kernel
 
 private theorem mem_stabilizerChain_three_of_apply {g : Equiv.Perm (Fin 276)}
@@ -816,27 +776,29 @@ private theorem mem_stabilizerChain_three_of_apply {g : Equiv.Perm (Fin 276)}
 
 private theorem stabGenA_mem : stabGenA ∈ Co3.stabilizerChain basePoint 3 := by
   obtain ⟨⟨h0, h1, h2⟩, _⟩ := stabGen_fix
-  exact mem_stabilizerChain_three_of_apply
-    (Equiv.ext stabGenA_apply ▸ word_mem a_mem b_mem _) h0 h1 h2
+  refine mem_stabilizerChain_three_of_apply ?_ h0 h1 h2
+  rw [stabGenA]
+  exact binaryWord_mem a_mem b_mem _
 
 private theorem stabGenB_mem : stabGenB ∈ Co3.stabilizerChain basePoint 3 := by
   obtain ⟨_, ⟨h0, h1, h2⟩⟩ := stabGen_fix
-  exact mem_stabilizerChain_three_of_apply
-    (Equiv.ext stabGenB_apply ▸ word_mem a_mem b_mem _) h0 h1 h2
+  refine mem_stabilizerChain_three_of_apply ?_ h0 h1 h2
+  rw [stabGenB]
+  exact binaryWord_mem a_mem b_mem _
 
-private theorem word_mem_stabilizerChain_four {w : ℕ}
-    (h3 : word stabGenA stabGenB w 3 = 3) :
-    word stabGenA stabGenB w ∈ Co3.stabilizerChain basePoint 4 := by
+private theorem binaryWord_mem_stabilizerChain_four {w : ℕ}
+    (h3 : binaryWord stabGenA stabGenB w 3 = 3) :
+    binaryWord stabGenA stabGenB w ∈ Co3.stabilizerChain basePoint 4 := by
   rw [Co3.stabilizerChain_succ, Subgroup.mem_inf, mem_stabilizer_iff, basePoint_three,
     Equiv.Perm.smul_def]
-  exact ⟨word_mem stabGenA_mem stabGenB_mem w, h3⟩
+  exact ⟨binaryWord_mem stabGenA_mem stabGenB_mem w, h3⟩
 
-private theorem word_mem_stabilizerChain_five {w : ℕ}
-    (h : word stabGenA stabGenB w 3 = 3 ∧ word stabGenA stabGenB w 4 = 4) :
-    word stabGenA stabGenB w ∈ Co3.stabilizerChain basePoint 5 := by
+private theorem binaryWord_mem_stabilizerChain_five {w : ℕ}
+    (h : binaryWord stabGenA stabGenB w 3 = 3 ∧ binaryWord stabGenA stabGenB w 4 = 4) :
+    binaryWord stabGenA stabGenB w ∈ Co3.stabilizerChain basePoint 5 := by
   rw [Co3.stabilizerChain_succ, Subgroup.mem_inf, mem_stabilizer_iff, basePoint_four,
     Equiv.Perm.smul_def]
-  exact ⟨word_mem_stabilizerChain_four h.1, h.2⟩
+  exact ⟨binaryWord_mem_stabilizerChain_four h.1, h.2⟩
 
 private def fourthOrbitWords : List ℕ :=
   [1, 437, 118, 226, 463, 227, 100, 246, 63, 61, 460, 236, 26, 507, 24, 123, 409, 50, 58, 30,
@@ -851,7 +813,7 @@ theorem orbit_stabilizerChain_three :
         202, 203, 223, 225, 226, 229, 232, 234, 239, 240, 244, 254, 256, 260, 272} :
         Finset (Fin 276)) : Set (Fin 276)) :=
   orbit_eq_of_invariant_list (fun x ↦ (decide (x = 1), adj 1 x, adj 2 x))
-    (fourthOrbitWords.map (word stabGenA stabGenB))
+    (fourthOrbitWords.map (binaryWord stabGenA stabGenB))
     (fun g hg ↦ by
       rw [Equiv.Perm.smul_def]
       have h1 : decide (g 3 = 1) = decide ((3 : Fin 276) = 1) :=
@@ -863,9 +825,10 @@ theorem orbit_stabilizerChain_three :
     (by simp only [Finset.mem_coe]; decide +kernel)
     (fun g hg ↦ by
       obtain ⟨w, _, rfl⟩ := List.mem_map.mp hg
-      exact word_mem stabGenA_mem stabGenB_mem w)
+      exact binaryWord_mem stabGenA_mem stabGenB_mem w)
     (by
-      simp only [Finset.mem_coe, List.map_map, Function.comp_def, Equiv.Perm.smul_def]
+      simp only [Finset.mem_coe, List.map_map, List.mem_map, Function.comp_def, Equiv.Perm.smul_def,
+        Equiv.Perm.binaryWord_apply_eq_iff]
       decide +kernel)
 
 /-- The fourth basic orbit has length 56. -/
@@ -881,7 +844,8 @@ private def fifthOrbitWords : List ℕ :=
     2806, 2, 1998, 5081, 5976, 491, 2988, 2295, 503, 1271, 1743, 747, 999]
 
 private theorem fifthOrbitWords_fix :
-    ∀ w ∈ fifthOrbitWords, word stabGenA stabGenB w 3 = 3 := by
+    ∀ w ∈ fifthOrbitWords, binaryWord stabGenA stabGenB w 3 = 3 := by
+  simp only [Equiv.Perm.binaryWord_apply_eq_iff]
   decide +kernel
 
 /-- The fifth basic orbit: the pointwise stabilizer of `0, 1, 2, 3` moves `4` to 45 points. -/
@@ -891,16 +855,17 @@ theorem orbit_stabilizerChain_four :
         122, 123, 143, 152, 167, 170, 173, 192, 195, 199, 202, 203, 223, 225, 226, 229, 232, 234,
         239, 240, 244, 256, 260, 272} : Finset (Fin 276)) : Set (Fin 276)) :=
   orbit_eq_of_invariant_list (fun x ↦ (adj 1 x, adj 2 x, adj 3 x))
-    (fifthOrbitWords.map (word stabGenA stabGenB))
+    (fifthOrbitWords.map (binaryWord stabGenA stabGenB))
     (fun _ hg ↦ by
       simp only [Equiv.Perm.smul_def, adj_of_mem_stabilizerChain hg 1 (by decide),
         adj_of_mem_stabilizerChain hg 2 (by decide), adj_of_mem_stabilizerChain hg 3 (by decide)])
     (by simp only [Finset.mem_coe]; decide +kernel)
     (fun g hg ↦ by
       obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hg
-      exact word_mem_stabilizerChain_four (fifthOrbitWords_fix w hw))
+      exact binaryWord_mem_stabilizerChain_four (fifthOrbitWords_fix w hw))
     (by
-      simp only [Finset.mem_coe, List.map_map, Function.comp_def, Equiv.Perm.smul_def]
+      simp only [Finset.mem_coe, List.map_map, List.mem_map, Function.comp_def, Equiv.Perm.smul_def,
+        Equiv.Perm.binaryWord_apply_eq_iff]
       decide +kernel)
 
 /-- The fifth basic orbit has length 45. -/
@@ -922,7 +887,8 @@ private def sixthOrbitWords : List ℕ :=
 
 private theorem sixthOrbitWords_fix :
     ∀ w ∈ sixthOrbitWords,
-      word stabGenA stabGenB w 3 = 3 ∧ word stabGenA stabGenB w 4 = 4 := by
+      binaryWord stabGenA stabGenB w 3 = 3 ∧ binaryWord stabGenA stabGenB w 4 = 4 := by
+  simp only [Equiv.Perm.binaryWord_apply_eq_iff]
   decide +kernel
 
 /-- The sixth basic orbit: the pointwise stabilizer of `0, 1, 2, 3, 4` moves `5` to 16 points. -/
@@ -932,7 +898,7 @@ theorem orbit_stabilizerChain_five :
         Finset (Fin 276)) : Set (Fin 276)) :=
   orbit_eq_of_invariant_list
     (fun x ↦ (adj 1 x, adj 2 x, adj 3 x, adj 4 x, commonNeighborCount adj [1, 2, 3, 4] x))
-    (sixthOrbitWords.map (word stabGenA stabGenB))
+    (sixthOrbitWords.map (binaryWord stabGenA stabGenB))
     (fun _ hg ↦ by
       simp only [Equiv.Perm.smul_def, adj_of_mem_stabilizerChain hg 1 (by decide),
         adj_of_mem_stabilizerChain hg 2 (by decide), adj_of_mem_stabilizerChain hg 3 (by decide),
@@ -941,9 +907,10 @@ theorem orbit_stabilizerChain_five :
     (by simp only [Finset.mem_coe]; decide +kernel)
     (fun g hg ↦ by
       obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hg
-      exact word_mem_stabilizerChain_five (sixthOrbitWords_fix w hw))
+      exact binaryWord_mem_stabilizerChain_five (sixthOrbitWords_fix w hw))
     (by
-      simp only [Finset.mem_coe, List.map_map, Function.comp_def, Equiv.Perm.smul_def]
+      simp only [Finset.mem_coe, List.map_map, List.mem_map, Function.comp_def, Equiv.Perm.smul_def,
+        Equiv.Perm.binaryWord_apply_eq_iff]
       decide +kernel)
 
 /-- The sixth basic orbit has length 16. -/
@@ -955,145 +922,22 @@ theorem ncard_orbit_stabilizerChain_five :
 
 /-! ### Base rigidity and stabilizer orders -/
 
-/- Ranks and short lists of earlier anchors certify that fixing `0, …, 5` determines all 276
-points one by one. -/
-private def rigidRank (i : Fin 276) : ℕ :=
-  (#[
-    #[0, 1, 2, 3, 4, 5, 6, 41, 42, 43, 44, 9, 45, 46, 47, 48, 49, 50, 7, 10, 51, 52, 53],
-    #[54, 11, 55, 56, 57, 58, 59, 60, 61, 62, 270, 63, 64, 65, 66, 8, 67, 12, 68, 69, 70, 71,
-      72],
-    #[73, 74, 13, 75, 76, 77, 78, 79, 80, 81, 82, 14, 83, 84, 85, 86, 87, 88, 89, 90, 91, 15,
-      92],
-    #[93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 16, 104, 105, 106, 17, 107, 108, 109,
-      110, 111, 112, 113],
-    #[114, 115, 116, 117, 118, 119, 271, 120, 121, 122, 18, 123, 272, 124, 125, 126, 127, 128,
-      129, 130, 131, 132, 133],
-    #[134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 19, 150,
-      20, 151, 152, 153, 154],
-    #[21, 155, 22, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170,
-      171, 172, 173, 174, 175],
-    #[176, 273, 177, 178, 179, 180, 181, 182, 23, 183, 184, 24, 185, 186, 187, 188, 25, 189,
-      190, 191, 26, 192, 193],
-    #[194, 27, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 28,
-      210, 211, 29, 212, 213],
-    #[214, 215, 216, 217, 218, 219, 30, 220, 221, 222, 274, 31, 223, 224, 32, 225, 226, 227,
-      228, 33, 229, 230, 231],
-    #[34, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 35, 243, 244, 245, 246, 36,
-      37, 247, 248, 249, 250],
-    #[275, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 38, 261, 262, 263, 264, 265, 266,
-      267, 39, 268, 269, 40]
-    ] : Array (Array ℕ))
-    |>.getD (i.val / 23) #[]
-    |>.getD (i.val % 23) 0
+/- The points `0, …, 5`. -/
+private def seeds : List (Fin 276) := [0, 1, 2, 3, 4, 5]
 
-private def rigidAnchors (i : Fin 276) : List (Fin 276) :=
-  (#[
-    #[[], [], [], [], [], [], [1, 3, 2, 4, 5], [1, 38, 48, 181, 6], [2, 24, 38, 172, 7],
-      [1, 7, 11, 4, 57, 5], [3, 11, 18, 5, 8], [1, 3, 6, 2, 18], [2, 11, 248, 1, 6],
-      [1, 11, 5, 19, 2], [1, 4, 6, 2, 8], [1, 11, 138, 2, 7], [1, 11, 272, 2, 5],
-      [3, 8, 204, 1, 13], [1, 4, 2, 5, 6], [2, 11, 5, 1, 3, 4], [1, 13, 2, 226, 3],
-      [4, 14, 3, 9, 12], [1, 3, 4, 5, 201]],
-    #[[1, 11, 2, 14, 18], [1, 4, 38, 2, 5], [1, 6, 5, 7, 12], [4, 38, 248, 1, 2],
-      [6, 14, 9, 48, 1], [2, 22, 213, 1, 4], [2, 7, 22, 1, 3], [1, 14, 17, 28, 4],
-      [6, 11, 13, 30, 2], [2, 7, 177, 1, 6], [3, 11, 36, 1, 4], [1, 3, 67, 2, 4],
-      [2, 22, 3, 18, 1], [2, 7, 14, 1, 4], [1, 13, 14, 2, 8], [1, 3, 2, 4, 6], [1, 6, 2, 9, 8],
-      [4, 5, 2, 3, 24, 1], [6, 8, 131, 1, 2], [1, 14, 275, 2, 5], [3, 6, 2, 5, 9],
-      [1, 6, 7, 31, 12], [1, 9, 230, 2, 5]],
-    #[[5, 6, 2, 13, 15], [2, 11, 23, 1, 3], [4, 18, 2, 38, 1], [1, 11, 2, 14, 8],
-      [1, 14, 23, 2, 3], [3, 8, 9, 11, 14], [1, 3, 2, 9, 8], [1, 6, 5, 37, 15],
-      [3, 8, 22, 1, 4], [1, 6, 39, 2, 5], [2, 7, 3, 23, 14], [1, 3, 38, 2, 48],
-      [2, 14, 13, 16, 6], [2, 12, 22, 1, 3], [3, 8, 4, 11, 5], [6, 8, 10, 14, 3],
-      [3, 22, 47, 1, 5], [3, 11, 47, 1, 4], [1, 15, 226, 2, 3], [3, 11, 12, 17, 8],
-      [2, 7, 44, 1, 5], [1, 3, 4, 18, 6], [3, 6, 84, 1, 2]],
-    #[[3, 8, 17, 1, 5], [1, 7, 38, 2, 3], [1, 4, 5, 11, 3], [3, 8, 52, 1, 2],
-      [3, 11, 54, 1, 14], [1, 4, 22, 2, 6], [6, 8, 44, 1, 10], [6, 11, 15, 19, 1],
-      [5, 8, 52, 1, 6], [5, 11, 63, 1, 7], [5, 6, 11, 1, 7], [2, 24, 3, 1, 18, 5],
-      [1, 6, 18, 31, 7], [1, 4, 5, 13, 3], [4, 6, 35, 1, 2], [2, 24, 4, 5, 6, 1],
-      [3, 6, 29, 1, 2], [1, 6, 81, 2, 10], [2, 7, 16, 19, 4], [5, 6, 242, 1, 12],
-      [2, 7, 55, 1, 12], [1, 3, 22, 2, 6], [2, 19, 55, 1, 3]],
-    #[[1, 4, 22, 2, 3], [1, 11, 2, 36, 3], [6, 11, 41, 1, 13], [2, 12, 1, 36, 4],
-      [1, 4, 71, 2, 6], [2, 7, 67, 1, 3], [3, 22, 165, 1, 5], [1, 7, 11, 23, 3],
-      [1, 4, 10, 30, 5], [2, 8, 24, 1, 4], [2, 11, 24, 1, 4], [2, 14, 3, 13, 5],
-      [5, 11, 66, 1, 4], [4, 6, 97, 1, 2], [1, 11, 49, 2, 4], [1, 14, 15, 2, 4],
-      [1, 14, 49, 2, 3], [1, 3, 181, 2, 10], [1, 3, 8, 51, 6], [4, 6, 2, 10, 20],
-      [4, 6, 87, 1, 2], [1, 4, 82, 2, 6], [4, 14, 65, 1, 3]],
-    #[[1, 3, 34, 2, 5], [3, 29, 7, 19, 9], [1, 6, 44, 2, 3], [6, 11, 12, 1, 14],
-      [2, 12, 67, 1, 3], [1, 6, 44, 2, 7], [1, 3, 22, 2, 4], [1, 7, 22, 2, 6], [1, 6, 2, 15, 8],
-      [3, 11, 9, 34, 1], [6, 11, 18, 21, 13], [3, 8, 67, 1, 4], [2, 22, 35, 1, 10],
-      [2, 7, 87, 1, 5], [2, 22, 169, 1, 5], [1, 3, 204, 2, 5], [2, 57, 102, 1, 11],
-      [1, 6, 8, 18, 7], [5, 6, 2, 40, 4], [2, 11, 24, 1, 3], [4, 22, 7, 42, 13],
-      [6, 11, 61, 1, 7], [1, 6, 123, 2, 5]],
-    #[[1, 4, 18, 2, 3], [2, 7, 25, 1, 12], [3, 6, 2, 18, 40, 4], [2, 14, 107, 1, 6],
-      [7, 10, 226, 1, 3], [1, 4, 100, 2, 6], [2, 7, 67, 1, 5], [3, 11, 126, 1, 4],
-      [3, 11, 65, 1, 4], [3, 11, 36, 1, 5], [1, 3, 7, 19, 4], [1, 3, 130, 2, 8],
-      [6, 11, 9, 19, 1], [3, 22, 242, 1, 4], [1, 6, 81, 2, 3], [1, 3, 109, 2, 4],
-      [6, 11, 56, 1, 7], [4, 10, 264, 1, 3], [3, 34, 54, 1, 4], [1, 9, 109, 2, 3],
-      [2, 11, 49, 1, 6], [1, 6, 123, 2, 9], [1, 6, 25, 2, 5]],
-    #[[1, 3, 110, 2, 6], [3, 8, 38, 1, 2], [6, 8, 15, 40, 2], [2, 7, 25, 1, 6],
-      [2, 11, 144, 1, 3], [1, 3, 148, 2, 5], [1, 11, 24, 2, 7], [3, 11, 66, 1, 4],
-      [1, 6, 19, 5, 48, 18], [1, 9, 53, 2, 5], [4, 17, 139, 1, 3], [2, 11, 19, 1, 18],
-      [1, 11, 213, 2, 4], [2, 22, 121, 1, 4], [6, 25, 91, 1, 15], [3, 10, 128, 1, 7],
-      [2, 24, 4, 5, 18, 1], [1, 4, 149, 2, 3], [8, 15, 22, 1, 6], [3, 22, 141, 1, 4],
-      [1, 3, 2, 140, 6], [1, 3, 148, 2, 5], [4, 6, 28, 1, 2]],
-    #[[5, 8, 22, 1, 6], [1, 3, 6, 2, 5], [2, 7, 149, 1, 4], [4, 10, 67, 1, 8], [1, 4, 6, 2, 7],
-      [3, 6, 97, 1, 2], [1, 3, 52, 2, 5], [3, 10, 67, 1, 15], [1, 4, 2, 10, 7],
-      [5, 6, 53, 1, 7], [2, 11, 71, 1, 6], [1, 9, 120, 2, 5], [1, 6, 39, 2, 7],
-      [4, 14, 101, 1, 3], [4, 21, 91, 1, 7], [1, 4, 149, 2, 6], [4, 6, 56, 1, 2],
-      [2, 19, 57, 1, 3], [1, 6, 53, 2, 3], [1, 14, 110, 2, 5], [1, 3, 5, 2, 4, 6],
-      [2, 7, 14, 1, 5], [3, 11, 51, 1, 4]],
-    #[[2, 7, 56, 1, 3], [1, 3, 4, 65, 5], [1, 3, 52, 2, 4], [3, 29, 69, 1, 5], [1, 6, 53, 2, 5],
-      [2, 14, 23, 1, 5], [1, 11, 2, 204, 4], [3, 8, 51, 1, 9], [4, 14, 36, 1, 3],
-      [2, 8, 132, 1, 4], [3, 8, 67, 1, 7], [2, 67, 169, 1, 4], [6, 12, 84, 1, 2],
-      [4, 5, 109, 1, 10], [2, 67, 80, 1, 3], [3, 6, 164, 1, 2], [1, 15, 44, 2, 5],
-      [6, 28, 185, 1, 7], [1, 4, 2, 15, 7], [1, 6, 169, 2, 3], [6, 8, 163, 1, 11],
-      [6, 8, 186, 1, 2], [1, 9, 11, 2, 7]],
-    #[[1, 6, 169, 2, 57], [3, 6, 8, 1, 2], [1, 7, 67, 2, 5], [6, 25, 154, 1, 13],
-      [1, 6, 132, 2, 3], [6, 8, 32, 1, 2], [2, 11, 186, 1, 3], [1, 6, 132, 2, 8],
-      [6, 11, 125, 1, 7], [1, 11, 93, 2, 4], [1, 14, 173, 2, 10], [3, 8, 60, 1, 4],
-      [2, 24, 201, 1, 5], [2, 24, 137, 1, 4], [1, 6, 25, 2, 3], [2, 11, 36, 1, 6],
-      [2, 8, 22, 1, 10], [3, 6, 201, 1, 2], [2, 11, 3, 177, 1], [4, 18, 87, 1, 2],
-      [3, 8, 36, 1, 2], [11, 16, 69, 1, 4], [6, 8, 183, 1, 10]],
-    #[[5, 11, 70, 1, 4], [1, 3, 208, 2, 5], [1, 3, 110, 2, 8], [1, 7, 96, 2, 4],
-      [1, 4, 192, 2, 3], [2, 14, 49, 1, 6], [4, 6, 32, 1, 2], [1, 13, 25, 2, 10],
-      [4, 10, 177, 1, 3], [4, 5, 101, 1, 8], [3, 8, 22, 1, 10], [1, 4, 24, 2, 11],
-      [3, 10, 207, 1, 4], [3, 29, 60, 1, 4], [1, 4, 225, 2, 3], [3, 6, 35, 1, 2],
-      [3, 8, 101, 1, 2], [1, 3, 208, 2, 4], [5, 6, 8, 1, 10], [1, 11, 18, 48, 2],
-      [2, 7, 44, 1, 6], [2, 23, 81, 1, 7], [1, 3, 38, 2, 18]]
-    ] : Array (Array (List (Fin 276))))
-    |>.getD (i.val / 23) #[]
-    |>.getD (i.val % 23) []
-
-private theorem rigidRank_lt : ∀ x : Fin 276, rigidRank x < 276 := by
-  decide +kernel
-
-private theorem rigidAnchors_spec (x : Fin 276) :
-    (∀ z ∈ rigidAnchors x, rigidRank z < rigidRank x) ∧
-      (6 ≤ x.val → ∀ y : Fin 276,
-        (rigidAnchors x).map (adj · y) = (rigidAnchors x).map (adj · x) → y = x) := by
-  -- Split the check into blocks of 23 points to limit the memory of each kernel check. Each
-  -- block still compares its points with all 276 candidates.
-  have hi : x.val / 23 < 12 := by omega
-  generalize h : x.val / 23 = i at hi
-  revert x
-  interval_cases i <;> decide +kernel
-
-private theorem rigidAnchors_rank (x : Fin 276) :
-    ∀ z ∈ rigidAnchors x, rigidRank z < rigidRank x :=
-  (rigidAnchors_spec x).1
-
-private theorem rigidAnchors_unique (x : Fin 276) (hx : 6 ≤ x.val) : ∀ y : Fin 276,
-    (rigidAnchors x).map (adj · y) = (rigidAnchors x).map (adj · x) → y = x :=
-  (rigidAnchors_spec x).2 hx
+/- Points whose rows tell all the points apart. Each of them is told apart from all the other points
+by its adjacency to `0, …, 5` and the parities of its numbers of neighbors in the sets that these
+adjacencies cut out, so an element fixing `0, …, 5` fixes it. -/
+private def fixedPts : List (Fin 276) :=
+  [1, 2, 3, 4, 5, 20, 48, 21, 225, 47, 102, 11, 14, 18, 6, 7, 23]
 
 private theorem eq_one_of_mem_stabilizerChain_six {g : Equiv.Perm (Fin 276)}
     (hg : g ∈ Co3.stabilizerChain basePoint 6) : g = 1 := by
-  refine Equiv.ext fun x ↦ Function.apply_eq_self_of_rank (⇑g)
-    (rank := rigidRank) (seed := fun y ↦ y.val < 6)
-    (adj_apply_of_mem_stabilizerChain hg (by decide)) 276
-    (fun y _ hy ↦ apply_eq_of_mem_stabilizerChain hg y hy) (fun y _ hy w hw ↦ ?_)
-    x (rigidRank_lt x)
-  exact rigidAnchors_unique y (Nat.not_lt.mp hy) w
-    (List.map_congr_left fun z hz ↦ hw z (rigidAnchors_rank y z hz))
+  have hseeds : ∀ s ∈ seeds, s.val < 6 := by simp [seeds]
+  exact eq_one_of_bitRowCell_of_bitPlanesCell (row := graphRow) (k := 1) (F := fixedPts)
+    (by simpa only [adj] using adj_apply_of_mem_stabilizerChain hg (by decide))
+    (fun s hs ↦ apply_eq_of_mem_stabilizerChain hg s (hseeds s hs)) (by decide +kernel)
+    (by decide +kernel)
 
 /-- The points `0, 1, 2, 3, 4, 5` form a base of the ATLAS model of `Co₃`: only the identity
 fixes all six points. -/

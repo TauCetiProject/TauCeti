@@ -200,8 +200,6 @@ theorem sum_indexClassicalEntry_comp (q : ℤ) (x : {x : P // ind x = q + 1 + 1}
     (z : {z : P // ind z = q}) (T : Finset {y : P // ind y = q + 1})
     (hT : ∀ y ∉ T, m.m x y = 0) :
     ∑ y ∈ T, indexClassicalEntry hM hm k (q + 1) x y ≫ indexClassicalEntry hM hm k q y z = 0 := by
-  have hx := x.property
-  have hz := z.property
   refine ModuleCat.hom_ext (LinearMap.ext fun c ↦ ?_)
   obtain ⟨α, hα, rfl⟩ := (shiftedModuleComplex.{uR, uA, uM, uP} hM
     (q + 1 + 1)).exists_homologyπ_moduleCatCyclesMk_eq (k - (q + 1 + 1) + 1) (by simp) c
@@ -215,25 +213,16 @@ theorem sum_indexClassicalEntry_comp (q : ℤ) (x : {x : P // ind x = q + 1 + 1}
   set α₀ := (shiftedModuleComplexXEquiv hM (q + 1 + 1) _ α : M)
   have hα₀ : α₀ ∈ ℳ k := shiftedModuleComplexXEquiv_mem hM (by ring) α
   have hdα₀ : dM α₀ = 0 := (shiftedModuleComplexXEquiv_d_eq_zero_iff hM _ _ α).1 hα
-  have hb : -((k.negOnePow : ℤ) • (op (m.m x z) • α₀)) ∈ ℳ (k - q - 1 + q) := by
-    have hdeg : k - q - 1 + q = k + -1 := by ring
-    rw [hdeg]
-    exact neg_mem (zsmul_mem (op_smul_mem_of_mem_graded (m.m_mem_neg_one_of_eq_add_two
-      (by rw [hx, hz]; ring)) hα₀) _)
-  -- The sum of the composites is a boundary: it is `dM` of the element `hb`-membership provides.
-  refine shiftedModuleComplex_homologyπ_eq_zero hM q (k - q) _ _
-    ((shiftedModuleComplexXEquiv hM q _).symm ⟨_, hb⟩) ?_
-  rw [LinearEquiv.apply_symm_apply, map_sum, Submodule.coe_sum]
+  obtain ⟨b, hb⟩ := hM.op_map_smul_mem_range_of_map_eq_zero (m.m x z) hdα₀
+  refine shiftedModuleComplex_homologyπ_eq_zero hM q (k - q) _ _ (-b) ?_
+  rw [map_sum, Submodule.coe_sum]
   simp only [hγ, hβ]
   -- The twisting equation at index difference two: the double action is by `∑ y, m x y * m y z`.
   rw [Finset.sum_congr rfl fun y _ ↦ op_smul_koszulTwist_op_smul_koszulTwist
       (m.m_mem_zero_of_subtype x y) hα₀ 1,
     ← Finset.sum_smul, ← Finset.op_sum, m.sum_subtype_m_mul_m_of_eq_add_two hm q x.property
         z.property T hT]
-  -- The Leibniz rule for the cycle `α₀` and the entry `m x z` of degree `-1`.
-  have hl := hM.leibniz hα₀ (m.m x z)
-  rw [hdα₀, smul_zero, zero_add] at hl
-  simp [hl, ← Units.smul_def, smul_smul]
+  simp [hb]
 
 /-- **The classical differential squares to zero**, by `sum_indexClassicalEntry_comp`. -/
 theorem indexClassicalD_comp (q : ℤ) :

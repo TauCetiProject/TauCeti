@@ -32,6 +32,8 @@ translates of a finite-dimensional subspace is the basic example.
 ## Main definitions
 
 * `TauCeti.Foliation I n M k`: the `C^n` foliations of rank `k` of a `C^(n+1)` manifold `M`.
+* `TauCeti.Foliation.ofLineField D hD hn`: the foliation of rank one whose tangent distribution is a
+  given `C^n` line field `D`, which is always involutive.
 * `TauCeti.Foliation.ofSubmodule S hn`: the foliation of a normed space `E` by the translates of a
   finite-dimensional subspace `S`.
 
@@ -85,6 +87,46 @@ theorem finrank_distribution (F : Foliation I n M k) (x : M) :
     finrank 𝕜 (F.distribution x) = k := by
   let _ : IsManifold I 1 M := IsManifold.of_le (n := n + 1) le_add_self
   exact F.isContMDiffDistribution.finrank_eq x
+
+/-! ### Foliations of rank one -/
+
+/-- A nonzero vector tangent to a foliation of rank one spans its tangent space. -/
+theorem distribution_eq_span_singleton {F : Foliation I n M 1} {x : M} {w : TangentSpace I x}
+    (hw : w ∈ F.distribution x) (hw0 : w ≠ 0) : F.distribution x = Submodule.span 𝕜 {w} :=
+  eq_span_singleton_of_mem_of_finrank_eq_one (F.finrank_distribution x) hw hw0
+
+section LineField
+
+variable [SeparatingDual 𝕜 E]
+
+/-- The `C^n` foliation of rank one, for `1 ≤ n`, whose tangent distribution is a given `C^n` line
+field. The model space has to be complete only if `M` has a point; for a complete model space the
+argument `hE` is found automatically. -/
+def ofLineField (D : Π x : M, Submodule 𝕜 (TangentSpace I x))
+    (hD : letI : IsManifold I 1 M := .of_le (n := n + 1) le_add_self
+      IsContMDiffDistribution I n 1 D) (hn : 1 ≤ n)
+    (hE : M → CompleteSpace E := by infer_instance) : Foliation I n M 1 where
+  one_le := hn
+  distribution := D
+  isContMDiffDistribution := hD
+  isInvolutiveDistribution :=
+    have : IsManifold I 1 M := .of_le (n := n + 1) le_add_self
+    have : IsManifold I 2 M := .of_le (n := n + 1) (by rw [← one_add_one_eq_two]; gcongr)
+    isInvolutiveDistribution_iff.mpr fun _ hU _ _ hV hW hVD hWD x hx ↦
+      have := hE x
+      (isInvolutiveDistribution_of_finrank_eq_one hD.finrank_eq).mlieBracket_mem
+        hU hV hW hVD hWD hx
+
+/-- The tangent distribution of the foliation of a line field is the line field. -/
+@[simp]
+theorem ofLineField_distribution
+    (D : Π x : M, Submodule 𝕜 (TangentSpace I x))
+    (hD : letI : IsManifold I 1 M := .of_le (n := n + 1) le_add_self
+      IsContMDiffDistribution I n 1 D) (hn : 1 ≤ n) (hE : M → CompleteSpace E) (x : M) :
+    (ofLineField D hD hn hE).distribution x = D x :=
+  (rfl)
+
+end LineField
 
 variable [CompleteSpace 𝕜]
 

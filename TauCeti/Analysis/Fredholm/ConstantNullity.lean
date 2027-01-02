@@ -19,7 +19,9 @@ where `T x₀` is Fredholm. The dimensions of the kernel and of the cokernel of 
 near `x₀` (`ContinuousLinearMap.IsFredholm.eventually_finrank_ker_le` and
 `ContinuousLinearMap.IsFredholm.eventually_finrank_quotient_range_le`), and since the index is
 locally constant they drop together: near `x₀` the nullity of `T x` is that of `T x₀` exactly
-when its conullity is (`ContinuousLinearMap.IsFredholm.eventually_finrank_ker_eq_iff`).
+when its conullity is (`ContinuousLinearMap.IsFredholm.eventually_finrank_ker_eq_iff`). In
+particular an injective `T x₀` has injective neighbours
+(`ContinuousLinearMap.IsFredholm.eventually_injective`).
 
 This file shows that the parameters near `x₀` where the nullity does not drop are those where a
 single finite-dimensional complement `S` of the range of `T x₀` stays a complement of the range
@@ -126,6 +128,16 @@ theorem IsFredholm.eventually_finrank_ker_le (hT₀ : IsFredholm (T x₀)) (hT :
     hT.eventually hT₀.eventually_nhds_index_eq] with x hcoker hindex
   rw [LinearMap.index_eq_finrank_sub, LinearMap.index_eq_finrank_sub] at hindex
   omega
+
+/-- **Injectivity is an open condition on Fredholm families.** If a family continuous at `x₀` is
+Fredholm and injective there, then it is injective near `x₀`. -/
+theorem IsFredholm.eventually_injective (hT₀ : IsFredholm (T x₀)) (hT : ContinuousAt T x₀)
+    (hi : Injective (T x₀)) : ∀ᶠ x in 𝓝 x₀, Injective (T x) := by
+  filter_upwards [hT₀.eventually_finrank_ker_le hT, hT.eventually hT₀.eventually_nhds] with x hx
+    hfred
+  have := hfred.finite_ker
+  rw [LinearMap.ker_eq_bot.2 hi, finrank_bot, Nat.le_zero] at hx
+  exact LinearMap.ker_eq_bot.1 (Submodule.finrank_eq_zero.1 hx)
 
 omit [CompleteSpace F] in
 /-- Near a parameter where a family continuous there is Fredholm, the kernel keeps its dimension

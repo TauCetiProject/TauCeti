@@ -7,9 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Equivariant.Basic
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Category
-import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Connected
+public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Forgetful
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
-import TauCeti.CategoryTheory.Extensive
 import TauCeti.CategoryTheory.Inserter.Limits
 import TauCeti.CategoryTheory.NatTrans.IsoLocus
 
@@ -216,14 +215,6 @@ theorem act_preimage_range (α : T ⟶ T') :
     T'.act ⁻¹' Set.range α.hom.hom.left = Set.range α.hom.hom.left :=
   (Scheme.Pullback.range_snd_of_isPullback (isPullback_hom_left α)).symm
 
-private theorem range_comp_act_subset (U : T.cover.obj.left.Opens)
-    (hU : IsClosed (U : Set T.cover.obj.left)) (h : T.act ⁻¹ᵁ U = U) :
-    Set.range ((FiniteEtaleScheme.clopenSubschemeι U hU).hom.left ≫ T.act) ⊆
-      Set.range (FiniteEtaleScheme.clopenSubschemeι U hU).hom.left := by
-  rw [Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp,
-    FiniteEtaleScheme.range_clopenSubschemeι_hom_left, Set.image_subset_iff]
-  exact congr(($h : Set T.cover.obj.left)).ge
-
 /-- An open and closed subscheme `U` of an equivariant scheme `T` which is stable under the
 endomorphism of `T` is equivariant, through the restriction of the endomorphism. -/
 -- Exposed, since the two sides of `clopenSubschemeι_hom` have the same type only by unfolding
@@ -234,14 +225,14 @@ noncomputable def clopenSubscheme (U : T.cover.obj.left.Opens)
   cover := FiniteEtaleScheme.clopenSubscheme U hU
   act := IsOpenImmersion.lift (FiniteEtaleScheme.clopenSubschemeι U hU).hom.left
     ((FiniteEtaleScheme.clopenSubschemeι U hU).hom.left ≫ T.act)
-    (by exact range_comp_act_subset U hU h)
+    (by exact range_clopenSubschemeι_hom_left_comp_subset U hU h.ge)
   isPullback := by
     have hr : (FiniteEtaleScheme.clopenSubschemeι U hU).hom.left.opensRange = U :=
       SetLike.coe_injective (FiniteEtaleScheme.range_clopenSubschemeι_hom_left U hU)
     have h' : IsPullback _ _ _ T.act := (IsOpenImmersion.isPullback
       (IsOpenImmersion.lift (FiniteEtaleScheme.clopenSubschemeι U hU).hom.left
         ((FiniteEtaleScheme.clopenSubschemeι U hU).hom.left ≫ T.act)
-        (range_comp_act_subset U hU h))
+        (range_clopenSubschemeι_hom_left_comp_subset U hU h.ge))
       (FiniteEtaleScheme.clopenSubschemeι U hU).hom.left
       (FiniteEtaleScheme.clopenSubschemeι U hU).hom.left T.act
       (IsOpenImmersion.lift_fac ..).symm (by rw [hr, h]))
@@ -260,7 +251,7 @@ noncomputable def clopenSubschemeι (U : T.cover.obj.left.Opens)
     (hU : IsClosed (U : Set T.cover.obj.left)) (h : T.act ⁻¹ᵁ U = U) :
     clopenSubscheme U hU h ⟶ T where
   hom := FiniteEtaleScheme.clopenSubschemeι U hU
-  comm := IsOpenImmersion.lift_fac _ _ (range_comp_act_subset U hU h)
+  comm := IsOpenImmersion.lift_fac _ _ (range_clopenSubschemeι_hom_left_comp_subset U hU h.ge)
 
 /-- The finite étale morphism underlying the inclusion of an equivariant open and closed
 subscheme. -/
@@ -326,55 +317,39 @@ section PreGaloisCategory
 
 variable {T T' : Equivariant φ}
 
-/-- Every monomorphism of equivariant finite étale schemes is the inclusion of a direct summand. -/
-theorem exists_isColimit_binaryCofanMk_of_mono (i : T ⟶ T') [Mono i] :
-    ∃ (Z : Equivariant φ) (u : Z ⟶ T'), Nonempty (IsColimit (BinaryCofan.mk i u)) := by
-  let U : T'.cover.obj.left.Opens :=
-    ⟨(Set.range i.hom.hom.left)ᶜ, i.hom.hom.left.isClosedMap.isClosed_range.isOpen_compl⟩
-  have hU : IsClosed (U : Set T'.cover.obj.left) :=
-    i.hom.hom.left.isOpenEmbedding.isOpen_range.isClosed_compl
-  have h : T'.act ⁻¹ᵁ U = U := SetLike.coe_injective congr(($(act_preimage_range i))ᶜ)
-  have hc : IsCompl (Set.range i.hom.hom.left) (Set.range (clopenSubschemeι U hU h).hom.hom.left) :=
-    (range_clopenSubschemeι_hom_left U hU h).symm ▸ isCompl_compl
-  obtain ⟨hc⟩ := nonempty_isColimit_binaryCofanMk_of_isCompl_range i.hom _ hc
-  have : ReflectsColimitsOfShape (Discrete WalkingPair) (forget φ) :=
-    reflectsColimitsOfShape_of_reflectsIsomorphisms
-  -- `(forget φ).map` sends the two inclusions to `i.hom` and `(clopenSubschemeι U hU h).hom` by
-  -- definition, see `forget_map`.
-  exact ⟨_, clopenSubschemeι U hU h, ⟨isColimitOfReflects (forget φ)
-    ((isColimitMapCoconeBinaryCofanEquiv _ _ _).symm hc)⟩⟩
+variable (φ) in
+/-- The stable open and closed subsets of equivariant finite étale schemes are subobjects. -/
+theorem liftsClopens_forget : (forget φ).LiftsClopens fun T W ↦ T.act ⁻¹' W = W where
+  -- `(forget φ).obj T` is `T.cover` and `(forget φ).map g` is `g.hom` by definition, see
+  -- `forget_obj` and `forget_map`.
+  range g := act_preimage_range g
+  compl h := congr(($h)ᶜ)
+  exists_mono {T W} hW hWT :=
+    have hU : T.act ⁻¹ᵁ ⟨W, hW.isOpen⟩ = ⟨W, hW.isOpen⟩ := SetLike.coe_injective hWT
+    ⟨_, clopenSubschemeι _ hW.isClosed hU, inferInstance,
+      range_clopenSubschemeι_hom_left _ hW.isClosed hU,
+      fun g hg ↦ ⟨_, clopenSubschemeLift_ι _ hW.isClosed hU g hg⟩⟩
 
 /-- **Equivariant finite étale schemes form a pre-Galois category.** -/
 instance : PreGaloisCategory (Equivariant φ) where
   hasQuotientsByFiniteGroups _ := inferInstance
-  monoInducesIsoOnDirectSummand i := exists_isColimit_binaryCofanMk_of_mono i
-
-/-- A morphism of equivariant schemes whose underlying morphism of schemes is surjective is an
-epimorphism. -/
-theorem epi_of_surjective (g : T ⟶ T') [Surjective g.hom.hom.left] : Epi g :=
-  -- `(forget φ).map g` is `g.hom` by definition, see `forget_map`.
-  (forget φ).epi_of_epi_map (FiniteEtaleScheme.epi_of_surjective g.hom)
-
-/-- The morphism of schemes underlying an epimorphism of equivariant schemes is surjective. -/
-instance surjective_hom_left (g : T ⟶ T') [Epi g] : Surjective g.hom.hom.left := by
-  -- The image `W` of `g` is a direct summand through which `g` factors, so its inclusion is an
-  -- epimorphism, hence an isomorphism.
-  let W : T'.cover.obj.left.Opens := ⟨_, g.hom.hom.left.isOpenMap.isOpen_range⟩
-  have hW : IsClosed (W : Set T'.cover.obj.left) := g.hom.hom.left.isClosedMap.isClosed_range
-  have h : T'.act ⁻¹ᵁ W = W := SetLike.coe_injective (act_preimage_range g)
-  let w := clopenSubschemeι W hW h
-  obtain ⟨Z, u, ⟨hc⟩⟩ := exists_isColimit_binaryCofanMk_of_mono w
-  have : Epi (BinaryCofan.mk w u).inl := epi_of_epi_fac (clopenSubschemeLift_ι W hW h g subset_rfl)
-  have : FinitaryExtensive (Equivariant φ) :=
-    finitaryExtensive_of_preserves_and_reflects_isomorphism (forget φ)
-  have : IsIso w := FinitaryExtensive.isIso_inl_of_epi hc
-  exact ⟨Set.range_eq_univ.mp <| (range_clopenSubschemeι_hom_left W hW h).symm.trans
-    w.hom.hom.left.surjective.range_eq⟩
+  monoInducesIsoOnDirectSummand i :=
+    (liftsClopens_forget φ).exists_isColimit_binaryCofanMk_of_mono i
 
 /-- A morphism of equivariant finite étale schemes is an epimorphism if and only if its underlying
 morphism of schemes is surjective. -/
 theorem epi_iff_surjective (g : T ⟶ T') : Epi g ↔ Surjective g.hom.hom.left :=
-  ⟨fun _ ↦ inferInstance, fun _ ↦ epi_of_surjective g⟩
+  -- `(forget φ).map g` is `g.hom` by definition, see `forget_map`.
+  (liftsClopens_forget φ).epi_iff_surjective g
+
+/-- A morphism of equivariant schemes whose underlying morphism of schemes is surjective is an
+epimorphism. -/
+theorem epi_of_surjective (g : T ⟶ T') [Surjective g.hom.hom.left] : Epi g :=
+  (epi_iff_surjective g).mpr ‹_›
+
+/-- The morphism of schemes underlying an epimorphism of equivariant schemes is surjective. -/
+instance surjective_hom_left (g : T ⟶ T') [Epi g] : Surjective g.hom.hom.left :=
+  (epi_iff_surjective g).mp ‹_›
 
 instance : (forget φ).PreservesEpimorphisms where
   -- `(forget φ).map g` is `g.hom` by definition, see `forget_map`.
@@ -384,41 +359,20 @@ instance : Balanced (Equivariant φ) :=
   (forget φ).balanced_of_preserves
 
 /-- An equivariant finite étale scheme is initial if and only if its underlying scheme is empty. -/
+@[simp]
 theorem isInitial_iff_isEmpty (T : Equivariant φ) :
-    Nonempty (IsInitial T) ↔ IsEmpty T.cover.obj.left := by
-  rw [← FiniteEtaleScheme.isInitial_iff_isEmpty]
-  have : ReflectsColimitsOfShape (Discrete PEmpty.{1}) (forget φ) :=
-    reflectsColimitsOfShape_of_reflectsIsomorphisms
+    Nonempty (IsInitial T) ↔ IsEmpty T.cover.obj.left :=
   -- `(forget φ).obj T` is `T.cover` by definition.
-  exact ⟨fun ⟨h⟩ ↦ ⟨h.isInitialObj (forget φ) T⟩, fun ⟨h⟩ ↦ ⟨h.isInitialOfObj (forget φ) T⟩⟩
+  (forget φ).nonempty_isInitial_iff_isEmpty_left T
 
 /-- **Connected equivariant schemes.** An equivariant finite étale scheme is a connected object if
 and only if it is nonempty and its only open and closed subsets stable under its endomorphism are
 the trivial ones. The underlying scheme need not be connected. -/
 theorem isConnected_iff (T : Equivariant φ) :
     PreGaloisCategory.IsConnected T ↔ Nonempty T.cover.obj.left ∧
-      ∀ W : Set T.cover.obj.left, IsClopen W → T.act ⁻¹' W = W → W = ∅ ∨ W = Set.univ where
-  mp h := by
-    refine ⟨not_isEmpty_iff.mp fun he ↦ h.notInitial ((isInitial_iff_isEmpty T).mpr he).some,
-      fun W hW hWT ↦ or_iff_not_imp_left.mpr fun hne ↦ ?_⟩
-    have hU : T.act ⁻¹ᵁ ⟨W, hW.isOpen⟩ = ⟨W, hW.isOpen⟩ := SetLike.coe_injective hWT
-    let i := clopenSubschemeι ⟨W, hW.isOpen⟩ hW.isClosed hU
-    have hi : Set.range i.hom.hom.left = W := range_clopenSubschemeι_hom_left _ hW.isClosed hU
-    have : IsIso i := h.noTrivialComponent _ i fun h₀ ↦ hne <| by
-      have := (isInitial_iff_isEmpty _).mp ⟨h₀⟩
-      rw [← hi, Set.range_eq_empty]
-    rw [← hi, i.hom.hom.left.surjective.range_eq]
-  mpr := fun ⟨hne, h⟩ ↦
-    { notInitial h₀ := not_isEmpty_iff.mpr hne ((isInitial_iff_isEmpty T).mp ⟨h₀⟩)
-      noTrivialComponent Y i _ hY := by
-        have : Nonempty Y.cover.obj.left :=
-          not_isEmpty_iff.mp fun he ↦ hY ((isInitial_iff_isEmpty Y).mpr he).some
-        have hr := (h _ ⟨i.hom.hom.left.isClosedMap.isClosed_range,
-          i.hom.hom.left.isOpenMap.isOpen_range⟩ (act_preimage_range i)).resolve_left
-            (Set.range_nonempty _).ne_empty
-        have : Surjective i.hom.hom.left := ⟨Set.range_eq_univ.mp hr⟩
-        have : Epi i := epi_of_surjective i
-        exact isIso_of_mono_of_epi i }
+      ∀ W : Set T.cover.obj.left, IsClopen W → T.act ⁻¹' W = W → W = ∅ ∨ W = Set.univ :=
+  -- `(forget φ).obj T` is `T.cover` by definition.
+  (liftsClopens_forget φ).isConnected_iff T
 
 end PreGaloisCategory
 

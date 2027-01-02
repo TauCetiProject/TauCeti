@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 public import Mathlib.Analysis.Convex.Basic
+import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unital
 
@@ -28,12 +30,18 @@ algebras with a real continuous functional calculus (`IsStrictlyPositive.add_non
 
 ## Main declarations
 
+* `TauCeti.CStarAlgebra.norm_mul_sq_le_of_nonneg_of_le`: control of `S * y` by `T * y` for
+  `0 ≤ S ≤ T`.
+
 * `TauCeti.isOrderedModule_of_cfc`: a star-ordered algebra with a continuous functional calculus
   over a star-ordered scalar semiring `R` is an ordered `R`-module.
 * `IsStrictlyPositive.add_nonneg_of_cfc`, `IsStrictlyPositive.nonneg_add_of_cfc`: adding a
   nonnegative element to a strictly positive element (on either side) yields a strictly positive
   element in any real-CFC star-ordered algebra.
 * `TauCeti.convex_setOf_isStrictlyPositive`: `{p : A | IsStrictlyPositive p}` is convex over `ℝ`.
+* `CStarAlgebra.norm_mem_quasispectrum_of_nonneg`: the norm of a nonnegative element of a
+  C⋆-algebra, unital or not, belongs to its quasispectrum.
+* `CStarAlgebra.star_mul_self_mul_self_le`: `(a⋆a)² ≤ ‖a‖² • a⋆a` in a C⋆-algebra, unital or not.
 * `IsSelfAdjoint.le_norm_smul_one`: a self-adjoint element of a unital C⋆-algebra is at most
   its norm times `1`.
 -/
@@ -129,3 +137,46 @@ theorem TauCeti.eq_algebraMap_norm_of_nonneg {A : Type*} [CStarAlgebra A] [Parti
     simpa [spectrum.scalar_eq] using
       spectrum.algebraMap_mem ℂ (CStarAlgebra.norm_mem_spectrum_of_nonneg _ hx)
   exact congrArg (algebraMap ℂ A) hz.symm
+
+/-- The norm of a nonnegative element of a C⋆-algebra, unital or not, belongs to its
+quasispectrum. -/
+theorem CStarAlgebra.norm_mem_quasispectrum_of_nonneg {A : Type*} [NonUnitalCStarAlgebra A]
+    [PartialOrder A] [StarOrderedRing A] {x : A} (hx : 0 ≤ x) : ‖x‖ ∈ quasispectrum ℝ x := by
+  obtain ⟨y, hy, h⟩ := (NonUnitalIsometricContinuousFunctionalCalculus.isGreatest_norm_quasispectrum
+    (𝕜 := ℝ) x (.of_nonneg hx)).1
+  dsimp only at h
+  rwa [← h, Real.norm_of_nonneg (quasispectrum_nonneg_of_nonneg x hx y hy)]
+
+/-- In a C⋆-algebra, unital or not, the square of `star a * a` is at most `‖a‖ ^ 2` times it. -/
+theorem CStarAlgebra.star_mul_self_mul_self_le {A : Type*} [NonUnitalCStarAlgebra A]
+    [PartialOrder A] [StarOrderedRing A] (a : A) :
+    star a * a * (star a * a) ≤ ‖a‖ ^ 2 • (star a * a) := by
+  have h := CStarAlgebra.star_left_conjugate_le_norm_smul a (a * star a) (.mul_star_self a)
+  rw [CStarRing.norm_self_mul_star, ← sq] at h
+  simpa only [mul_assoc] using h
+
+
+namespace TauCeti.CStarAlgebra
+
+variable {E : Type*} [NonUnitalCStarAlgebra E] [PartialOrder E] [StarOrderedRing E]
+
+/-- If `0 ≤ S ≤ T`, the norm of `S * y` is controlled by the norm of `S` and the action of
+`T` on `y`. -/
+theorem norm_mul_sq_le_of_nonneg_of_le {S T : E} (hS : 0 ≤ S) (hST : S ≤ T)
+    (y : E) : ‖S * y‖ ^ 2 ≤ ‖S‖ * (‖y‖ * ‖T * y‖) := by
+  have h₁ : ‖S * y‖ ≤ ‖CFC.sqrt S‖ * ‖CFC.sqrt S * y‖ := by
+    conv_lhs => rw [← CFC.sqrt_mul_sqrt_self S hS, mul_assoc]
+    exact norm_mul_le _ _
+  have h₂ : ‖CFC.sqrt S * y‖ ^ 2 = ‖star y * S * y‖ :=
+    (CFC.norm_star_mul_mul_self_of_nonneg y hS).symm
+  have h₃ : ‖star y * S * y‖ ≤ ‖star y * T * y‖ :=
+    CStarAlgebra.norm_le_norm_of_le_of_nonneg (star_left_conjugate_le_conjugate hST y)
+      (star_left_conjugate_nonneg hS y)
+  have h₄ : ‖star y * T * y‖ ≤ ‖y‖ * ‖T * y‖ := by
+    rw [mul_assoc, ← norm_star y]
+    exact norm_mul_le _ _
+  refine (pow_le_pow_left₀ (norm_nonneg _) h₁ 2).trans ?_
+  rw [mul_pow, CFC.norm_sqrt _ hS, Real.sq_sqrt (norm_nonneg _), h₂]
+  exact mul_le_mul_of_nonneg_left (h₃.trans h₄) (norm_nonneg _)
+
+end TauCeti.CStarAlgebra

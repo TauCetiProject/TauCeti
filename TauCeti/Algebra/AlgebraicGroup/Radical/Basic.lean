@@ -32,6 +32,8 @@ algebra is bialgebra-equivalent to the algebraic closure via the counit.
   property.
 * `TauCeti.geometricNormalSubgroupFreeCommHopfAlgProperty_of_geometricFiber_iso`: establish the
   property using an isomorphic coordinate model of the geometric fibre.
+* `TauCeti.geometricNormalSubgroupFreeCommHopfAlgProperty.of_algEquiv_base`: the trivial group has
+  the property.
 * `TauCeti.geometricNormalSubgroupFreeCommHopfAlgProperty.eq_augmentation`: candidate normal
   subgroups are trivial.
 * `TauCeti.geometricNormalSubgroupFreeCommHopfAlgProperty.geometricFiberCounitBialgEquiv`: a
@@ -188,6 +190,25 @@ theorem smooth (hH : geometricNormalSubgroupFreeCommHopfAlgProperty k P H) :
 theorem geometricallyConnected (hH : geometricNormalSubgroupFreeCommHopfAlgProperty k P H) :
     geometricallyConnectedCommHopfAlgProperty k H.obj :=
   hH.2.1
+
+/-- The trivial group has every geometric normal-subgroup-freeness property. -/
+theorem of_algEquiv_base (e : H ≃ₐ[k] k) :
+    geometricNormalSubgroupFreeCommHopfAlgProperty k P H := by
+  rw [geometricNormalSubgroupFreeCommHopfAlgProperty_iff]
+  refine ⟨?_, geometricallyConnectedCommHopfAlgProperty.of_algEquiv_base e,
+    fun I _ _ _ ↦ HopfIdeal.ext fun x ↦ ?_⟩
+  · let _ : Algebra.Smooth k k := ⟨inferInstance, inferInstance⟩
+    exact Algebra.Smooth.of_equiv e.symm
+  · rw [HopfIdeal.mem_augmentation]
+    refine ⟨fun hx ↦ I.counit_eq_zero hx, fun hx ↦ ?_⟩
+    let eK := (Algebra.TensorProduct.congr (AlgEquiv.refl (R := AlgebraicClosure k)
+      (A₁ := AlgebraicClosure k)) e).trans
+      (Algebra.TensorProduct.rid k (AlgebraicClosure k) (AlgebraicClosure k))
+    obtain ⟨c, rfl⟩ : ∃ c, algebraMap (AlgebraicClosure k) _ c = x :=
+      ⟨eK x, eK.injective (eK.commutes _)⟩
+    rw [Bialgebra.counit_algebraMap] at hx
+    rw [hx, map_zero]
+    exact zero_mem I
 
 /-- Every connected normal closed subgroup of the geometric fibre satisfying `P` is trivial. -/
 theorem eq_augmentation (hH : geometricNormalSubgroupFreeCommHopfAlgProperty k P H)

@@ -12,6 +12,7 @@ import Mathlib.GroupTheory.FiniteAbelian.Basic
 import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
 import TauCeti.FieldTheory.IsAlgClosed.Units
 import TauCeti.GroupTheory.Divisible.Extension
+import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteOrder
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.OpenSubgroup
 import TauCeti.NumberTheory.NumberField.Global.Ideles.RootsOfUnity

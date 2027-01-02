@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
 public import Mathlib.CategoryTheory.ObjectProperty.Retract
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
 import TauCeti.CategoryTheory.Monoidal.ZeroMorphisms
@@ -16,7 +17,8 @@ Let `f : I ⟶ J` be a morphism of a monoidal category with zero morphisms. It i
 an object `X` if `X ◁ f^{⊗n} = 0` for some `n`, where `f^{⊗n} : I^{⊗n} ⟶ J^{⊗n}` is the tensor power
 `TauCeti.tensorPowMap f n`. This file defines the class of these objects `X`. The class is closed
 under retracts and, if left tensoring preserves zero morphisms, under left tensoring.
-It contains the unit if and only if some tensor power of `f` is zero.
+It contains the unit if and only if some tensor power of `f` is zero. The positive tensor powers of
+a zero morphism are zero, so the functors `X ↦ X^{⊗(n+1)}` preserve zero morphisms.
 
 ## Main definitions
 
@@ -24,6 +26,7 @@ It contains the unit if and only if some tensor power of `f` is zero.
 
 ## Main results
 
+* `TauCeti.zero_tensorPowMap_succ`: the positive tensor powers of a zero morphism.
 * `Quiver.Hom.isTensorNilpotentOn_unit_iff`: the criterion for the unit.
 * `Quiver.Hom.isStableUnderRetracts_isTensorNilpotentOn`: closure under retracts.
 * `Quiver.Hom.isTensorNilpotentOn_tensor`: closure under left tensoring.
@@ -37,6 +40,20 @@ It contains the unit if and only if some tensor power of `f` is zero.
 public section
 
 open CategoryTheory MonoidalCategory Limits TauCeti
+
+/-- The positive tensor powers of a zero morphism are zero. -/
+@[simp]
+theorem TauCeti.zero_tensorPowMap_succ {C : Type*} [Category* C] [MonoidalCategory C]
+    [HasZeroMorphisms C] (X Y : C) (n : ℕ) : tensorPowMap (0 : X ⟶ Y) (n + 1) = 0 := by
+  induction n with
+  | zero => simp [tensorPowMap_succ]
+  | succ n ih => simp [tensorPowMap_succ _ (n + 1), ih]
+
+/-- The positive tensor powers preserve zero morphisms. -/
+instance {C : Type*} [Category* C] [MonoidalCategory C] [HasZeroMorphisms C] (n : ℕ) :
+    (tensorPowFunctor C (n + 1)).PreservesZeroMorphisms :=
+  -- `(tensorPowFunctor C (n + 1)).map` unfolds to `tensorPowMap · (n + 1)`.
+  ⟨fun X Y ↦ zero_tensorPowMap_succ X Y n⟩
 
 namespace Quiver.Hom
 

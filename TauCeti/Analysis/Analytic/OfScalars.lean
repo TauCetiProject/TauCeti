@@ -50,8 +50,9 @@ in particular a scalar series whose sum has no zero in such a disk converges on 
 sum is `0` wherever the series diverges. Correspondingly, a series in powers of `z - z₀` that
 converges on the punctured disc `0 < ‖z - z₀‖ < r` has radius at least `r`
 (`TauCeti.le_radius_ofScalars_of_summable_sub`). A scalar series with bounded coefficients has
-radius at least `1` (`FormalMultilinearSeries.one_le_ofScalars_radius_of_bound`), and two scalar
-series of positive radius whose sums agree near `0` have the same coefficients
+radius at least `1` (`FormalMultilinearSeries.one_le_ofScalars_radius_of_bound`), the series with
+coefficients `n!` has radius `0` (`FormalMultilinearSeries.ofScalars_factorial_radius_eq_zero`), and
+two scalar series of positive radius whose sums agree near `0` have the same coefficients
 (`FormalMultilinearSeries.ofScalars_coeff_eq_of_sum_eventuallyEq`); over any nontrivially normed
 field, complete or not, two scalar series that converge on a punctured neighbourhood of `0`
 (`FormalMultilinearSeries.ofScalars_coeff_eq_of_hasSum_nhdsNE`), on a disc `‖z‖ < r` with `r > 0`
@@ -484,14 +485,24 @@ theorem _root_.HasFPowerSeriesOnBall.comp_pow_ofScalars {𝕂 A : Type*} [Nontri
     · simp [Nat.mul_div_cancel_left _ hm, ← pow_mul]
     · simp only [ite_smul, zero_smul]
 
+open scoped Topology in
+open Filter in
+/-- If the terms of a scalar power series converge at `z`, then `‖z‖ₑ` is at most the radius
+of convergence. -/
+theorem _root_.Filter.Tendsto.le_radius_ofScalars {𝕜 : Type*}
+    [NontriviallyNormedField 𝕜] {c : ℕ → 𝕜} {z l : 𝕜}
+    (h : Tendsto (fun n ↦ c n * z ^ n) atTop (𝓝 l)) : ‖z‖ₑ ≤ (ofScalars 𝕜 c).radius := by
+  have h' : Tendsto (fun n ↦ z ^ n • c n) atTop (𝓝 l) := by
+    simpa only [smul_eq_mul, mul_comm] using h
+  simpa only [TauCeti.mkPiRingSeries_eq_ofScalars] using
+    TauCeti.le_radius_mkPiRingSeries_of_tendsto h'
+
 /-- **Convergence at a point bounds the radius below.** If the scalar series converges at `z`,
 then `‖z‖₊` is at most the radius of convergence. -/
 theorem le_radius_ofScalars_of_summable_at {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     {c : ℕ → 𝕜} {z : 𝕜} (h : Summable fun n ↦ c n * z ^ n) :
-    (‖z‖₊ : ℝ≥0∞) ≤ (ofScalars 𝕜 c).radius := by
-  rw [← TauCeti.mkPiRingSeries_eq_ofScalars]
-  exact TauCeti.le_radius_mkPiRingSeries_of_summable_at
-    (by simpa only [smul_eq_mul, mul_comm] using h)
+    (‖z‖₊ : ℝ≥0∞) ≤ (ofScalars 𝕜 c).radius :=
+  h.tendsto_atTop_zero.le_radius_ofScalars
 
 /-- **Convergence on a punctured disk bounds the radius.** Over a densely normed field, a scalar
 series that converges at every nonzero point of a disk about the origin has radius of convergence
@@ -522,6 +533,19 @@ theorem one_le_ofScalars_radius_of_bound {𝕜 E : Type*} [NontriviallyNormedFie
     simpa only [ofScalars_norm_eq_mul, NNReal.coe_one, one_pow, mul_one] using
       mul_le_mul (h n) ContinuousMultilinearMap.norm_mkPiAlgebraFin_le
         (ContinuousMultilinearMap.opNorm_nonneg _) ((norm_nonneg (c 0)).trans (h 0))
+
+open Filter in
+/-- The scalar series with factorial coefficients has radius of convergence `0` in every normed
+algebra with `‖1‖ = 1` over the real or complex numbers. -/
+@[simp]
+theorem ofScalars_factorial_radius_eq_zero (𝕂 A : Type*) [RCLike 𝕂] [NormedRing A]
+    [NormOneClass A] [NormedAlgebra 𝕂 A] :
+    (ofScalars A fun n ↦ (n.factorial : 𝕂)).radius = 0 := by
+  refine ofScalars_radius_eq_zero_of_tendsto _ _ ?_
+  refine (tendsto_natCast_atTop_atTop.comp (tendsto_add_atTop_nat 1)).congr fun n ↦ ?_
+  have hn : (n.factorial : ℝ) ≠ 0 := by positivity
+  rw [RCLike.norm_natCast, RCLike.norm_natCast, Nat.succ_eq_add_one, Nat.factorial_succ,
+    Nat.cast_mul, mul_div_cancel_right₀ _ hn, Function.comp_apply]
 
 open scoped Topology in
 /-- **Uniqueness of scalar power series coefficients.** Two scalar power series with positive
@@ -880,6 +904,17 @@ theorem hasDerivAt_tsum_mul_pow {𝕜 : Type*} [NontriviallyNormedField 𝕜] [C
   refine tsum_congr fun n ↦ ?_
   rw [Nat.descFactorial_one]
   ring
+
+/-- At a nonzero point inside the disc of convergence, the derivative of a scalar power
+series is the sum with each coefficient weighted by its index, multiplied by the inverse point. -/
+theorem hasDerivAt_tsum_mul_pow_of_ne_zero {L : Type*} [NontriviallyNormedField L]
+    [CompleteSpace L] (a : ℕ → L) {x : L} (hx : x ≠ 0)
+    (hr : ‖x‖ₑ < (FormalMultilinearSeries.ofScalars L a).radius) :
+    HasDerivAt (fun z ↦ ∑' n, a n * z ^ n)
+      ((∑' n : ℕ, (n : L) * a n * x ^ n) * x⁻¹) x := by
+  have hp := hasFPowerSeriesOnBall_tsum_mul_pow a (zero_le.trans_lt hr) le_rfl
+  rw [(hp.hasSum_mul_deriv_ofScalars hr).tsum_eq, mul_comm x, mul_inv_cancel_right₀ hx]
+  exact (hp.analyticAt_of_mem (mem_eball_zero_iff.mpr hr)).differentiableAt.hasDerivAt
 
 /-- **The iterated derivatives of the sum of a scalar power series.** Over a complete nontrivially
 normed field, inside the disc of convergence of `∑ cₙ zⁿ`, the `j`-th termwise derivative series

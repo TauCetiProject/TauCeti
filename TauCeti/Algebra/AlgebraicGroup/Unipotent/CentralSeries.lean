@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Bialgebra.Primitive
+public import TauCeti.Algebra.AlgebraicGroup.Center.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Series
 public import TauCeti.Algebra.AlgebraicGroup.Representation.UpperUnitriangular
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
 import Mathlib.RingTheory.Bialgebra.Quotient
-import TauCeti.Algebra.AlgebraicGroup.Representation.Embedding
 import TauCeti.Algebra.AlgebraicGroup.UpperUnitriangular.FunctorOfPoints
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Primitive
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Nilpotent
@@ -47,6 +47,8 @@ vanishing superdiagonals, for which commutators with arbitrary elements raise th
   group over a field has such a series.
 * `TauCeti.unipotentCommHopfAlgProperty.isNilpotent_points`: the points of a unipotent algebraic
   group over any commutative algebra form a nilpotent group.
+* `TauCeti.unipotentCommHopfAlgProperty.centerDefiningIdeal_eq_augmentation_iff`: the center of a
+  nontrivial unipotent algebraic group is nontrivial.
 
 ## References
 
@@ -399,13 +401,10 @@ theorem exists_isDescendingCentralSeries
         I N = HopfIdeal.augmentation k H ∧
         ∀ m, ∃ x : H, Bialgebra.IsPrimitiveElem k (Ideal.Quotient.mk (I m).toIdeal x) ∧
           (I (m + 1)).toIdeal = (I m).toIdeal ⊔ Ideal.span {x} := by
-  obtain ⟨M, n, b, hsurj⟩ := Comodule.exists_coordinateBialgHom_surjective (k := k) (H := H)
-  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
-  let : Module.Finite k M := Module.Finite.of_basis b
-  obtain ⟨m, c, hc⟩ := hH.exists_basis_coefficientMatrix_isUpperUnitriangular (M := M)
-  exact Comodule.exists_isDescendingCentralSeries_of_isUpperUnitriangular c hc
+  obtain ⟨M, n, b, hb, hsurj⟩ := hH.exists_isUpperUnitriangular_coordinateBialgHom_surjective
+  exact Comodule.exists_isDescendingCentralSeries_of_isUpperUnitriangular b hb
     (Comodule.upperUnitriangularCoordinateBialgHom_surjective_of_coordinateBialgHom_surjective
-      c hc ((Comodule.coordinateBialgHom_surjective_iff_of_bases b c).mp hsurj))
+      b hb hsurj)
 
 /-- **A unipotent algebraic group is nilpotent**: its group of points over every commutative
 algebra is nilpotent (Milne, *Algebraic Groups*, Proposition 14.21). -/
@@ -414,6 +413,28 @@ theorem isNilpotent_points
     (A : Type w) [CommRing A] [Algebra k A] : Group.IsNilpotent (WithConv (H →ₐ[k] A)) := by
   obtain ⟨N, I, hI, -, hN, -⟩ := hH.exists_isDescendingCentralSeries
   exact hI.isNilpotent_points (H := _root_.CommHopfAlgCat.of k H) hN (CommAlgCat.of k A)
+
+/-- **The center of a nontrivial unipotent algebraic group is nontrivial.** The center is trivial,
+that is, cut out by the augmentation ideal, exactly when the group is, that is, when the
+augmentation ideal is zero. No smoothness or connectedness is assumed, and the center is the
+scheme-theoretic one. -/
+theorem centerDefiningIdeal_eq_augmentation_iff
+    (hH : unipotentCommHopfAlgProperty k (_root_.CommHopfAlgCat.of k H)) :
+    CommHopfAlgCat.centerDefiningIdeal (_root_.CommHopfAlgCat.of k H) =
+      HopfIdeal.augmentation k H ↔ HopfIdeal.augmentation k H = ⊥ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ le_antisymm (HopfIdeal.le_augmentation k H _) (h ▸ bot_le)⟩
+  obtain ⟨N, I, hI, -, hN, -⟩ := hH.exists_isDescendingCentralSeries
+  -- If the member after `I n` is trivial, then `I n` is central, so it is trivial as well.
+  have hstep (n : ℕ) (hn : I n = HopfIdeal.augmentation k H) :
+      I 0 = HopfIdeal.augmentation k H := by
+    induction n with
+    | zero => exact hn
+    | succ n ih =>
+      have hc := HopfIdeal.IsDescendingCentralSeries.isCentral
+        (H := _root_.CommHopfAlgCat.of k H) hI hn
+      exact ih (le_antisymm (HopfIdeal.le_augmentation k H _)
+        (h.ge.trans ((CommHopfAlgCat.centerDefiningIdeal_le_iff _ _).mpr hc)))
+  exact (hstep N hN).symm.trans hI.zero_eq_bot
 
 end unipotentCommHopfAlgProperty
 

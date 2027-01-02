@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Vertex.Derivative
 public import Mathlib.Algebra.BigOperators.Finprod
+import Mathlib.Algebra.FiniteSupport.Basic
+import TauCeti.Algebra.BigOperators.Finprod
 
 /-!
 # Normal ordering of fields
@@ -20,6 +22,8 @@ nonnegative modes on the right. For fields `A` and `B`, its normalized coefficie
 Both sums are finite on each vector, though generally not finite as sums of endomorphisms.
 We prove that these coefficients again define a field, without assuming mutual locality, and that
 formal differentiation is a derivation of normal ordering (`VertexOperator.derivative_normalOrder`).
+If all modes of `A` and `B` commute, then the coefficients are those of the naive product of the two
+series (`VertexOperator.IsLocalOfOrder.normalOrderCoeff_apply_eq_finsum`).
 This is the binary operation needed to form quadratic current fields.
 
 ## References
@@ -122,6 +126,42 @@ theorem normalOrderCoeff_eq_sum (A B : VertexOperator R V) (n : ℤ) (v : V)
   rw [finsum_eq_sum_of_support_subset _ (support_normalOrder_left_subset A B n v hP),
     finsum_eq_sum_of_support_subset _ (support_normalOrder_right_subset A B n v hQ)]
 
+/-- If all modes of `A` and `B` commute, then the bilateral series `∑ⱼ A₍ⱼ₎ B₍ₙ₋₁₋ⱼ₎ v` has finitely
+many nonzero terms, for every vector `v`. -/
+theorem IsLocalOfOrder.finite_support_ncoeff_apply_ncoeff_apply {A B : VertexOperator R V}
+    (h : A.IsLocalOfOrder B 0) (n : ℤ) (v : V) :
+    (Function.support fun j : ℤ ↦ (A[[j]]) ((B[[n - 1 - j]]) v)).Finite := by
+  obtain ⟨P, hP⟩ := A.exists_forall_ncoeff_apply_eq_zero v
+  obtain ⟨Q, hQ⟩ := B.exists_forall_ncoeff_apply_eq_zero v
+  refine (Set.finite_Ioo (n - 1 - Q) P).subset fun j hj ↦ ?_
+  by_contra hj'
+  rw [Set.mem_Ioo, not_and_or, not_lt, not_lt] at hj'
+  refine hj ?_
+  rcases hj' with hj' | hj'
+  · simp only [hQ (n - 1 - j) (by omega), map_zero]
+  · simp only [← mul_apply_eq_comp, (isLocalOfOrder_zero_iff.1 h j _).eq]
+    rw [mul_apply_eq_comp, hP j hj', map_zero]
+
+/-- **Normal ordering of commuting fields.** If all modes of `A` and `B` commute, then the
+normal-ordered product is the naive product of the two series:
+`(:AB:)₍ₙ₎ v = ∑ⱼ A₍ⱼ₎ B₍ₙ₋₁₋ⱼ₎ v`, where `j` runs over all integers. -/
+theorem IsLocalOfOrder.normalOrderCoeff_apply_eq_finsum {A B : VertexOperator R V}
+    (h : A.IsLocalOfOrder B 0) (n : ℤ) (v : V) :
+    normalOrderCoeff A B n v = ∑ᶠ j : ℤ, (A[[j]]) ((B[[n - 1 - j]]) v) := by
+  have hf := Function.HasFiniteSupport.fun_comp_of_injective Equiv.intEquivNatSumNat.symm.injective
+    (h.finite_support_ncoeff_apply_ncoeff_apply n v)
+  -- By definition `Equiv.intEquivNatSumNat.symm` is `Int.ofNat` and `Int.negSucc` on the summands.
+  have hl (i : ℕ) : Equiv.intEquivNatSumNat.symm (.inl i) = (i : ℤ) := rfl
+  have hr (i : ℕ) : Equiv.intEquivNatSumNat.symm (.inr i) = -(i : ℤ) - 1 :=
+    (Int.negSucc_eq i).trans (neg_add' ..)
+  rw [← finsum_comp_equiv Equiv.intEquivNatSumNat.symm,
+    TauCeti.finsum_sum_type _ (.comp_of_injective Sum.inl_injective hf)
+      (.comp_of_injective Sum.inr_injective hf), add_comm, normalOrderCoeff_apply]
+  congr 1 <;> refine finsum_congr fun i ↦ ?_
+  · rw [hr, show n - 1 - (-(i : ℤ) - 1) = n + i by ring]
+  · rw [hl, ← mul_apply_eq_comp, ← mul_apply_eq_comp,
+      (isLocalOfOrder_zero_iff.1 h i _).eq, sub_right_comm]
+
 /-- Normal-ordered coefficients kill each vector in all sufficiently high degrees. -/
 private theorem exists_forall_normalOrderCoeff_eq_zero (A B : VertexOperator R V) (v : V) :
     ∃ N : ℕ, ∀ n : ℤ, (N : ℤ) ≤ n → normalOrderCoeff A B n v = 0 := by
@@ -178,6 +218,15 @@ theorem normalOrder_idField (F : VertexOperator R V) : normalOrder F idField = F
       simp [hidx])]
     have hidx : -((-n - 1).toNat : ℤ) - 1 = n := by omega
     rw [ite_eq_left (by omega), hidx, one_apply_eq_self]
+
+/-- Normal ordering on the left with the identity field preserves the field. -/
+@[simp]
+theorem normalOrder_idField_left (F : VertexOperator R V) : normalOrder idField F = F := by
+  refine ext_ncoeff fun n ↦ LinearMap.ext fun v ↦ ?_
+  have hneg (i : ℕ) : (i : ℤ) ≠ -1 := by omega
+  rw [ncoeff_normalOrder, normalOrderCoeff_apply, finsum_eq_single _ 0 fun i hi ↦ ?_]
+  · simp [ncoeff_idField, hneg]
+  · simp [ncoeff_idField, hi]
 
 /-- Normal-ordered coefficients are additive in the first field. -/
 @[simp]

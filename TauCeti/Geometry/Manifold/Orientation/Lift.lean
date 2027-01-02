@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 public import TauCeti.LinearAlgebra.Orientation.Basis
 public import TauCeti.Topology.VectorBundle.Orientation.Basic
 public import TauCeti.Geometry.Manifold.Orientation.OrientedAtlas
+import TauCeti.Analysis.Calculus.ContDiff.Indicator
 import TauCeti.Topology.VectorBundle.Coordinates
 public import Mathlib.Topology.LocallyConstant.Basic
 
@@ -38,7 +39,7 @@ noncomputable section
 
 
 open Set Filter Bundle
-open scoped Topology Manifold
+open scoped ContDiff Topology Manifold
 
 namespace TauCeti.Manifold
 
@@ -242,6 +243,22 @@ theorem continuousOn_signAt (o : OrientationLift I M ι) (α : M) :
   convert (o.locallyConstant_sign α).continuous using 1
   funext x
   exact o.signAt_of_mem x.property
+
+/-- The product of a smooth function whose closed support lies in a chart target and the sign of
+the chart for an orientation is smooth, since the sign is locally constant there. -/
+theorem contDiff_signAt_mul [I.Boundaryless] (L : OrientationLift I M ι) (y : M) {φ : E → ℝ}
+    (hφ : ContDiff ℝ ∞ φ) (hφs : tsupport φ ⊆ (extChartAt I y).target) :
+    ContDiff ℝ ∞ fun v ↦ ((L.signAt y ((extChartAt I y).symm v) : ℤ) : ℝ) * φ v := by
+  refine ContDiffOn.contDiff_of_tsupport_subset (fun v hv ↦ ?_) (isOpen_extChartAt_target y)
+    (tsupport_mul_subset_right.trans hφs)
+  have hc : ContinuousAt (fun v ↦ L.signAt y ((extChartAt I y).symm v)) v :=
+    ((L.continuousOn_signAt y).comp (continuousOn_extChartAt_symm y) fun w hw ↦ by
+      simpa only [extChartAt_source] using (extChartAt I y).map_target hw).continuousAt
+        (extChartAt_target_mem_nhds' hv)
+  refine ((contDiffAt_const (c := ((L.signAt y ((extChartAt I y).symm v) : ℤ) : ℝ))
+    |>.mul hφ.contDiffAt).congr_of_eventuallyEq ?_).contDiffWithinAt
+  filter_upwards [hc.preimage_mem_nhds ((isOpen_discrete {_}).mem_nhds rfl)] with w hw
+  rw [show L.signAt y ((extChartAt I y).symm w) = _ from hw]
 
 @[simp]
 theorem neg_signAt (o : OrientationLift I M ι) (α x : M) :

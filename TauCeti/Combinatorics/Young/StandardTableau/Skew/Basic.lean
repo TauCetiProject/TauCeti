@@ -24,12 +24,21 @@ row and column conditions.
 A standard skew tableau is strictly monotone for the componentwise order on the skew cells
 (`TauCeti.SkewStandardYoungTableau.strictMono`).
 
+Relabelling a standard skew tableau along a monotone map, under which labels with the same image
+increase from left to right, gives a semistandard skew tableau
+(`TauCeti.SkewStandardYoungTableau.destandardize`). The embedding into semistandard skew tableaux
+is the case of the identity map (`TauCeti.SkewStandardYoungTableau.toSemistandard`).
+
 The embedding into semistandard skew tableaux identifies the standard tableaux with the
 semistandard ones of *standard content*, using each of the letters `0, …, |outer| - |inner| - 1`
 once and no other letter (`TauCeti.SkewStandardYoungTableau.toSemistandardEquiv`): such a
 tableau labels the skew cells bijectively, and a row in which no letter repeats increases
 strictly. For a straight shape `μ` with `n` cells this says that the Kostka number
 `K_{μ (1ⁿ)}` is the number of standard tableaux of shape `μ` (`TauCeti.kostkaNumber_ones`).
+
+A semistandard skew tableau with the same content as a standard one, possibly of another shape, has
+standard content (`TauCeti.SkewStandardYoungTableau.coe_content_eq_of_content_eq`). So an operation
+that preserves the content takes standard tableaux to standard tableaux.
 
 ## References
 
@@ -119,10 +128,14 @@ theorem strictMono (T : SkewStandardYoungTableau inner outer) : StrictMono T := 
 noncomputable instance : Fintype (SkewStandardYoungTableau inner outer) :=
   FunLike.fintype _
 
-/-- Forget standardness, retaining the numeric labels and filling all other cells by zero. -/
-def toSemistandard (T : SkewStandardYoungTableau inner outer) :
+/-- The **destandardization** of a standard skew tableau `T` along a monotone relabelling `f` of
+its labels: the semistandard tableau with the entry `f (T c)` in each cell `c` of the skew shape.
+It is defined when any two labels with the same image under `f` increase from left to right, and
+then its standardization is `T` (`TauCeti.SkewStandardYoungTableau.standardize_destandardize`). -/
+def destandardize (T : SkewStandardYoungTableau inner outer) (f : ℕ → ℕ) (hf : Monotone f)
+    (hT : ∀ a b, T a < T b → f (T a) = f (T b) → a.val.2 < b.val.2) :
     SkewSemistandardYoungTableau inner outer where
-  entry i j := if h : (i, j) ∈ outer.cells \ inner.cells then (T ⟨(i, j), h⟩).val else 0
+  entry i j := if h : (i, j) ∈ outer.cells \ inner.cells then f (T ⟨(i, j), h⟩) else 0
   le := T.le
   row_weak' {i j₁ j₂} hj h₁ h₂ := by
     have ha : (i, j₁) ∈ outer.cells \ inner.cells :=
@@ -130,23 +143,38 @@ def toSemistandard (T : SkewStandardYoungTableau inner outer) :
     have hb : (i, j₂) ∈ outer.cells \ inner.cells :=
       Finset.mem_sdiff.mpr ⟨h₂, fun h => h₁ (inner.up_left_mem le_rfl hj.le h)⟩
     simpa only [dite_eq_left ha, dite_eq_left hb] using
-      (Fin.lt_def.mp (T.row_strict ⟨_, ha⟩ ⟨_, hb⟩ rfl hj)).le
+      hf (Fin.lt_def.mp (T.row_strict ⟨_, ha⟩ ⟨_, hb⟩ rfl hj)).le
   col_strict' {i₁ i₂ j} hi h₁ h₂ := by
     have ha : (i₁, j) ∈ outer.cells \ inner.cells :=
       Finset.mem_sdiff.mpr ⟨outer.up_left_mem hi.le le_rfl h₂, h₁⟩
     have hb : (i₂, j) ∈ outer.cells \ inner.cells :=
       Finset.mem_sdiff.mpr ⟨h₂, fun h => h₁ (inner.up_left_mem hi.le le_rfl h)⟩
-    simpa only [dite_eq_left ha, dite_eq_left hb] using
-      Fin.lt_def.mp (T.col_strict ⟨_, ha⟩ ⟨_, hb⟩ rfl hi)
+    have hlt := T.col_strict ⟨_, ha⟩ ⟨_, hb⟩ rfl hi
+    rw [dite_eq_left ha, dite_eq_left hb]
+    -- Two labels in one column cannot have the same image, as they do not increase to the right.
+    exact (hf (Fin.lt_def.mp hlt).le).lt_of_ne fun h => (hT _ _ hlt h).false
   zeros_inner' h := dite_eq_right (fun hc => (Finset.mem_sdiff.mp hc).2 h)
   zeros' h := dite_eq_right (fun hc => h (Finset.mem_sdiff.mp hc).1)
+
+/-- The entry of the destandardization of `T` along `f` in a cell `c` is `f (T c)`. -/
+@[simp]
+theorem destandardize_apply {T : SkewStandardYoungTableau inner outer} {f : ℕ → ℕ}
+    {hf : Monotone f} {hT : ∀ a b, T a < T b → f (T a) = f (T b) → a.val.2 < b.val.2}
+    (c : ↥(outer.cells \ inner.cells)) :
+    T.destandardize f hf hT c.val.1 c.val.2 = f (T c) := by
+  rw [← SkewSemistandardYoungTableau.entry_eq_coe]
+  exact dite_eq_left c.property
+
+/-- Forget standardness, retaining the numeric labels and filling all other cells by zero. -/
+def toSemistandard (T : SkewStandardYoungTableau inner outer) :
+    SkewSemistandardYoungTableau inner outer :=
+  T.destandardize id monotone_id fun _ _ h he => absurd (Fin.ext he) h.ne
 
 /-- Forgetting standardness preserves the entry on each skew cell. -/
 @[simp]
 theorem toSemistandard_apply (T : SkewStandardYoungTableau inner outer)
-    (c : ↥(outer.cells \ inner.cells)) : T.toSemistandard c.val.1 c.val.2 = (T c).val := by
-  rw [← SkewSemistandardYoungTableau.entry_eq_coe]
-  exact dite_eq_left c.property
+    (c : ↥(outer.cells \ inner.cells)) : T.toSemistandard c.val.1 c.val.2 = (T c).val :=
+  destandardize_apply c
 
 /-- Forgetting standardness loses no information. -/
 theorem toSemistandard_injective :
@@ -178,6 +206,15 @@ theorem content_toSemistandard (T : SkewStandardYoungTableau inner outer) (k : �
     intro c hc h
     have he := toSemistandard_apply T ⟨c, hc⟩
     exact hk (h ▸ he ▸ (T ⟨c, hc⟩).isLt)
+
+/-- A semistandard skew tableau with the content of a standard one, of any shape, has standard
+content: it uses each letter below its number of cells once, and no other letter. -/
+theorem coe_content_eq_of_content_eq {inner' outer' : YoungDiagram}
+    (T : SkewStandardYoungTableau inner outer) {S : SkewSemistandardYoungTableau inner' outer'}
+    (h : S.content = T.toSemistandard.content) :
+    ⇑S.content = fun k => if k < outer'.card - inner'.card then 1 else 0 := by
+  rw [← S.sum_content, h, SkewSemistandardYoungTableau.sum_content]
+  exact funext T.content_toSemistandard
 
 section OfSemistandard
 
@@ -233,6 +270,21 @@ theorem ofSemistandard_apply (T : SkewSemistandardYoungTableau inner outer)
     (c : ↥(outer.cells \ inner.cells)) : (ofSemistandard T hT c).val = T c.val.1 c.val.2 :=
   (rfl)
 
+/-- Forgetting that the standard tableau of a semistandard skew tableau `T` of standard content is
+standard gives `T` back. -/
+@[simp]
+theorem toSemistandard_ofSemistandard (T : SkewSemistandardYoungTableau inner outer)
+    (hT : ⇑T.content = fun k => if k < outer.card - inner.card then 1 else 0) :
+    (ofSemistandard T hT).toSemistandard = T :=
+  SkewSemistandardYoungTableau.ext_of_mem_sdiff fun i j h =>
+    (toSemistandard_apply _ ⟨(i, j), h⟩).trans (ofSemistandard_apply _ _ _)
+
+/-- The standard tableau of the semistandard tableau of a standard skew tableau `T` is `T`. -/
+@[simp]
+theorem ofSemistandard_toSemistandard (T : SkewStandardYoungTableau inner outer) :
+    ofSemistandard T.toSemistandard (funext T.content_toSemistandard) = T :=
+  ext fun c => Fin.ext (by rw [ofSemistandard_apply, toSemistandard_apply])
+
 end OfSemistandard
 
 variable (inner outer) in
@@ -243,13 +295,8 @@ noncomputable def toSemistandardEquiv : SkewStandardYoungTableau inner outer ≃
       ⇑T.content = fun k => if k < outer.card - inner.card then 1 else 0} where
   toFun T := ⟨T.toSemistandard, funext T.content_toSemistandard⟩
   invFun T := ofSemistandard T.val T.property
-  left_inv T := ext fun c => Fin.ext (by rw [ofSemistandard_apply, toSemistandard_apply])
-  right_inv T := by
-    refine Subtype.ext (SkewSemistandardYoungTableau.ext fun i j => ?_)
-    by_cases h : (i, j) ∈ outer.cells \ inner.cells
-    · exact (toSemistandard_apply _ ⟨(i, j), h⟩).trans (ofSemistandard_apply _ _ _)
-    · rw [SkewSemistandardYoungTableau.zeros_of_notMem_sdiff _ h,
-        SkewSemistandardYoungTableau.zeros_of_notMem_sdiff _ h]
+  left_inv T := T.ofSemistandard_toSemistandard
+  right_inv T := Subtype.ext (toSemistandard_ofSemistandard T.val T.property)
 
 /-- The equivalence with semistandard skew tableaux of standard content forgets standardness. -/
 @[simp]
@@ -257,6 +304,15 @@ theorem coe_toSemistandardEquiv_apply (T : SkewStandardYoungTableau inner outer)
     (toSemistandardEquiv inner outer T : SkewSemistandardYoungTableau inner outer) =
       T.toSemistandard :=
   (rfl)
+
+/-- Forgetting that the standard skew tableau with given semistandard tableau is standard gives this
+semistandard tableau. -/
+@[simp]
+theorem toSemistandard_toSemistandardEquiv_symm_apply
+    (T : {T : SkewSemistandardYoungTableau inner outer //
+      ⇑T.content = fun k => if k < outer.card - inner.card then 1 else 0}) :
+    ((toSemistandardEquiv inner outer).symm T).toSemistandard = T := by
+  rw [← coe_toSemistandardEquiv_apply, Equiv.apply_symm_apply]
 
 private def transposeCells (inner outer : YoungDiagram) :
     ↥(outer.transpose.cells \ inner.transpose.cells) ≃ ↥(outer.cells \ inner.cells) :=
@@ -363,61 +419,70 @@ theorem transposeEquiv_symm_apply_val
         YoungDiagram.mem_transpose, Prod.swap_swap] using c.property⟩).val :=
   (rfl)
 
-private def botCells (outer : YoungDiagram) : ↥(outer.cells \ (⊥ : YoungDiagram).cells) ≃
-    ↥outer.cells :=
-  Equiv.subtypeEquivRight fun c => by simp
-
 /-- Standard skew tableaux with empty inner diagram are exactly standard straight tableaux. -/
 def botEquiv (outer : YoungDiagram) :
     SkewStandardYoungTableau ⊥ outer ≃ StandardYoungTableau outer where
   toFun T :=
-    { toTableau := (botCells outer).symm.trans
+    { toTableau := outer.sdiffBotCellsEquiv.symm.trans
         (T.labeling.trans (finCongr (by simp [YoungDiagram.card])))
       row_strict' h hc := by
+        simp only [Equiv.trans_apply, YoungDiagram.sdiffBotCellsEquiv_symm_apply, finCongr_apply,
+          Fin.cast_lt_cast]
         exact T.row_strict _ _ rfl h
       col_strict' h hc := by
+        simp only [Equiv.trans_apply, YoungDiagram.sdiffBotCellsEquiv_symm_apply, finCongr_apply,
+          Fin.cast_lt_cast]
         exact T.col_strict _ _ rfl h }
   invFun T :=
     { le := bot_le
-      labeling := (botCells outer).trans
+      labeling := outer.sdiffBotCellsEquiv.trans
         (T.toTableau.trans (finCongr (by simp [YoungDiagram.card])))
       row_strict' a b hi hj := by
         obtain ⟨⟨i, j₁⟩, ha⟩ := a
         obtain ⟨⟨i', j₂⟩, hb⟩ := b
         dsimp at hi hj
         subst i'
+        simp only [Equiv.trans_apply, YoungDiagram.sdiffBotCellsEquiv_apply, finCongr_apply,
+          Fin.cast_lt_cast]
         exact T.row_strict hj (Finset.mem_sdiff.mp hb).1
       col_strict' a b hj hi := by
         obtain ⟨⟨i₁, j⟩, ha⟩ := a
         obtain ⟨⟨i₂, j'⟩, hb⟩ := b
         dsimp at hi hj
         subst j'
+        simp only [Equiv.trans_apply, YoungDiagram.sdiffBotCellsEquiv_apply, finCongr_apply,
+          Fin.cast_lt_cast]
         exact T.col_strict hi (Finset.mem_sdiff.mp hb).1 }
   left_inv T := by
     ext c
-    rfl
+    -- By definition the label of `c` is that of its image under the round trip on cells.
+    exact congrArg (fun d => (T d).val) (outer.sdiffBotCellsEquiv.symm_apply_apply c)
   right_inv T := by
     ext c
-    rfl
+    -- As above, for the round trip in the other order.
+    exact congrArg (fun d => (T d).val) (outer.sdiffBotCellsEquiv.apply_symm_apply c)
 
 /-- The straight-shape comparison preserves each numeric label. -/
 @[simp]
 theorem botEquiv_apply_val (T : SkewStandardYoungTableau ⊥ outer) (c : ↥outer.cells) :
     (botEquiv outer T c).val = (T ⟨c.val, by simp [c.property]⟩).val :=
-  (rfl)
+  -- By definition `botEquiv` relabels along `sdiffBotCellsEquiv`, and the cast keeps the value.
+  congrArg (fun d => (T d).val) (outer.sdiffBotCellsEquiv_symm_apply c)
 
 /-- The inverse straight-shape comparison preserves each numeric label. -/
 theorem botEquiv_symm_apply_val (T : StandardYoungTableau outer)
     (c : ↥(outer.cells \ (⊥ : YoungDiagram).cells)) :
     ((botEquiv outer).symm T c).val = (T ⟨c.val, (Finset.mem_sdiff.mp c.property).1⟩).val :=
-  (rfl)
+  -- By definition the inverse of `botEquiv` relabels along `sdiffBotCellsEquiv` in the same way.
+  congrArg (fun d => (T d).val) (outer.sdiffBotCellsEquiv_apply c)
 
 /-- The inverse straight-shape comparison preserves the cell of each label. -/
 theorem coe_labeling_symm_botEquiv_symm (T : StandardYoungTableau outer)
     (k : Fin (outer.card - (⊥ : YoungDiagram).card)) :
     (((botEquiv outer).symm T).labeling.symm k : ℕ × ℕ) =
       T.toTableau.symm (k.cast (by simp [YoungDiagram.card])) :=
-  (rfl)
+  -- By definition the cell labelled `k` is carried back along `sdiffBotCellsEquiv`.
+  congrArg Subtype.val (outer.sdiffBotCellsEquiv_symm_apply _)
 
 /-- The semistandard tableau underlying the inverse straight-shape comparison has the
 original numeric labels. -/

@@ -12,11 +12,14 @@ public import TauCeti.Analysis.InnerProductSpace.HyperplaneReflection
 public import TauCeti.MeasureTheory.Covering.EssentialBoundary.Basic
 import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 import TauCeti.MeasureTheory.Integral.Average.Comparison
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.MeasureTheory.Measure.HalfSpace
 
 /-!
 # Sets stable under a half-space of translations
@@ -48,10 +51,13 @@ almost-everywhere representative of a half-space.
 
 * `TauCeti.eq_setOf_inner_lt_or_le_of_forall_inner_nonpos`: the exact classification.
 * `TauCeti.ae_eq_setOf_inner_lt_of_forall_inner_nonpos`: the almost-everywhere classification.
+* `TauCeti.measure_ne_zero_of_halfSpace`: a half-space with nonzero normal is not null.
 * `MeasureTheory.Measure.addHaar_setOf_inner_lt_inter_closedBall`,
   `MeasureTheory.Measure.addHaar_setOf_lt_inner_inter_closedBall`,
   `MeasureTheory.Measure.addHaar_setOf_inner_lt_inter_ball`,
   `MeasureTheory.Measure.addHaar_setOf_lt_inner_inter_ball`: the exact half-ball measures.
+* `MeasureTheory.Measure.addHaar_restrict_ball_setOf_inner_lt_eq_iff`: conversely, a hyperplane that
+  bisects a ball passes through its centre.
 * `MeasureTheory.Measure.addHaar_real_setOf_lt_inner_inter_ball_pos`,
   `MeasureTheory.Measure.addHaar_real_setOf_lt_inner_inter_ball_eq_div_pow_mul`: the open
   half-balls have positive measure and scale like the balls.
@@ -125,6 +131,15 @@ theorem eq_setOf_inner_lt_or_le_of_forall_inner_nonpos {S : Set E}
   · refine Or.inr (Or.inl (eq_univ_of_forall fun y => (hmem y).2 ?_))
     obtain ⟨t, ht, hlt⟩ := not_bddAbove_iff.1 hbdd ⟪y, ν⟫
     exact hlow hlt.le ht
+
+/-- A half-space `{y | c < ⟪y, ν⟫}` with `ν ≠ 0` is not a null set, for any measure positive on
+nonempty open sets. -/
+theorem measure_ne_zero_of_halfSpace [MeasurableSpace E] (μ : Measure E) [μ.IsOpenPosMeasure]
+    (hν : ν ≠ 0) {s : Set E} {c : ℝ} (hs : ∀ y, y ∈ s ↔ c < ⟪y, ν⟫) : μ s ≠ 0 := by
+  obtain rfl : s = {y | c < ⟪y, ν⟫} := Set.ext hs
+  obtain ⟨z, hz, -⟩ := exists_inner_eq_and_dist_eq hν 0 (c + 1)
+  exact ((isOpen_lt continuous_const (continuous_id.inner continuous_const)).measure_pos μ
+    ⟨z, (hs z).2 (by linarith)⟩).ne'
 
 /-- **A half-space through the origin determines its unit normal.** For unit vectors `ν` and
 `ν'` and a measure charging every nonempty open set, the half-spaces `{y | ⟪y, ν⟫ < 0}` and
@@ -500,5 +515,16 @@ theorem inv_two_mul_addHaar_closedBall_le_addHaar_closedBall_inter_setOf_lt_inne
   rw [ENNReal.coe_inv two_ne_zero, ENNReal.coe_ofNat, ← ENNReal.div_eq_inv_mul, inter_comm,
     ← μ.addHaar_setOf_lt_inner_inter_closedBall hν (x := x) (r := r) rfl]
   exact measure_mono (inter_subset_inter_left _ fun y hy => hx.trans_lt hy)
+
+/-- A hyperplane bisects the uniform measure on a ball exactly when it contains the centre, for any
+additive Haar measure. -/
+theorem addHaar_restrict_ball_setOf_inner_lt_eq_iff (μ : Measure E) [μ.IsAddHaarMeasure] {a c : E}
+    {b r : ℝ} (hr : 0 < r) :
+    μ.restrict (ball c r) {x | ⟪a, x⟫ < b} = μ.restrict (ball c r) {x | b < ⟪a, x⟫} ↔
+      ⟪a, c⟫ = b :=
+  (μ.measurePreserving_pointReflection c).restrict_setOf_inner_lt_eq_iff_of_pointReflection
+    (by simp [support_eq_univ]) measure_ball_lt_top.ne
+    (by ext; simp [mem_ball, dist_eq_norm, Equiv.pointReflection_apply, norm_sub_rev c])
+    (ball_mem_nhds c hr)
 
 end MeasureTheory.Measure

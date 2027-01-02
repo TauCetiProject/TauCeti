@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Points.Topology
 public import Mathlib.CategoryTheory.Subfunctor.Image
 public import Mathlib.Topology.Sets.Opens
 import Mathlib.CategoryTheory.Sites.Subsheaf
-import TauCeti.AlgebraicGeometry.AlgebraicSpace.OfMono
+import TauCeti.AlgebraicGeometry.AlgebraicSpace.AtlasRelation
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
 import TauCeti.CategoryTheory.Subfunctor.Pullback
 
@@ -44,6 +44,8 @@ are its open subspaces.
   algebraic space are algebraic spaces.
 * `TauCeti.AlgebraicGeometry.Spaces.exists_iso_opensSubfunctor`: every morphism to `F` that is
   representable by open immersions is isomorphic to the inclusion of the open subspace of its image.
+* `TauCeti.AlgebraicGeometry.Spaces.exists_comp_eq_iff_range_map_subset`: a morphism factors through
+  an open subspace exactly when it does so on points.
 
 ## References
 
@@ -101,6 +103,12 @@ theorem opensSubfunctor_le_iff {W W' : Opens (pointSet F)} :
 theorem opensSubfunctor_inj {W W' : Opens (pointSet F)} :
     opensSubfunctor W = opensSubfunctor W' ↔ W = W' := by
   simp only [le_antisymm_iff, opensSubfunctor_le_iff]
+
+/-- The open subspace attached to the whole of `|F|` is `F`. -/
+@[simp]
+theorem opensSubfunctor_top : opensSubfunctor (⊤ : Opens (pointSet F)) = ⊤ := by
+  ext T x
+  simp [mem_opensSubfunctor_iff]
 
 /-- The open subspace attached to the inverse image of `W` under `|G| → |F|` is the inverse image of
 the open subspace of `W`: the correspondence between open subsets and open subspaces is natural. -/
@@ -222,13 +230,45 @@ theorem exists_iso_opensSubfunctor {j : G ⟶ F}
   conv_rhs => rw [← Subfunctor.toRange_ι j, pointSet.map_comp]
   exact ((pointSet.map_bijective_of_isIso _).surjective.range_comp _).symm
 
+/-- The inclusion of an open subspace in a larger one is representable by open immersions. -/
+theorem presheaf_isOpenImmersion_homOfLe_opensSubfunctor {W W' : Opens (pointSet F)}
+    (h : W ≤ W') : MorphismProperty.presheaf @IsOpenImmersion
+      (Subfunctor.homOfLe (opensSubfunctor_le_iff.2 h)) :=
+  -- Mathlib's `relative_isStableUnderBaseChange` is a lemma rather than an instance.
+  have : (MorphismProperty.presheaf @IsOpenImmersion.{u}).IsStableUnderBaseChange :=
+    MorphismProperty.relative_isStableUnderBaseChange _
+  MorphismProperty.IsStableUnderBaseChange.hasOfPostcompProperty_monomorphisms.of_postcomp _
+    (opensSubfunctor W').ι (MorphismProperty.monomorphisms.infer_property _) <| by
+      rw [Subfunctor.homOfLe_ι]
+      exact presheaf_isOpenImmersion_opensSubfunctor_ι W
+
+/-- **Factoring through an open subspace is a condition on points**: a morphism `f : H ⟶ F` factors
+through a morphism `j : G ⟶ F` representable by open immersions exactly when the image of `|H|` in
+`|F|` lies in that of `|G|`. The factorization is unique, since `j` is a monomorphism. -/
+theorem exists_comp_eq_iff_range_map_subset {H : SchemePresheaf.{u}} {j : G ⟶ F}
+    (hj : MorphismProperty.presheaf @IsOpenImmersion j) {f : H ⟶ F} :
+    (∃ g : H ⟶ G, g ≫ j = f) ↔ Set.range (pointSet.map f) ⊆ Set.range (pointSet.map j) := by
+  constructor
+  · rintro ⟨g, rfl⟩
+    rw [pointSet.map_comp]
+    exact Set.range_comp_subset_range _ _
+  · intro h
+    obtain ⟨W, e, hW, he⟩ := exists_iso_opensSubfunctor hj
+    have hf : Subfunctor.range f ≤ opensSubfunctor W := by
+      rintro T _ ⟨x, rfl⟩
+      refine mem_opensSubfunctor_iff.2 fun t ↦ ?_
+      rw [← yonedaEquiv_symm_naturality_right, ← pointSet.map_ofHom, ← SetLike.mem_coe, hW]
+      exact h ⟨_, rfl⟩
+    exact ⟨Subfunctor.lift f hf ≫ e.inv, by rw [Category.assoc, ← he, e.inv_hom_id_assoc,
+      Subfunctor.lift_ι]⟩
+
 /-- **Open subspaces of an algebraic space are algebraic spaces.** -/
 theorem IsAlgebraicSpace.opensSubfunctor (hF : IsAlgebraicSpace F) (W : Opens (pointSet F)) :
     IsAlgebraicSpace (Spaces.opensSubfunctor W).toFunctor := by
   obtain ⟨U, a, ha⟩ := hF.exists_etaleAtlas
   let V : U.Opens := ⟨pointSet.ofHom a ⁻¹' W, W.isOpen.preimage (pointSet.continuous_ofHom a)⟩
   obtain ⟨fst, h⟩ := exists_isPullback_opensSubfunctor W a V rfl
-  refine .of_mono (Spaces.opensSubfunctor W).ι ?_ hF.representableDiagonal ha h.flip (.yoneda_obj _)
+  refine .of_isPullback_etaleAtlas ?_ ha h.flip (.yoneda_obj _)
   -- Membership in the open subspace is checked on points, hence on a cover.
   have hF' := (isSheaf_iff_isSheaf_of_type _ _).1 hF.isSheaf
   refine (isSheaf_iff_isSheaf_of_type _ _).2 ((Subfunctor.isSheaf_iff _ hF').2 fun T x hx t ↦ ?_)

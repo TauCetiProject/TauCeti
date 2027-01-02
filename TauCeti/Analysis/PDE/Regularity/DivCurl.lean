@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.RieszTransform.Basic
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 import TauCeti.Analysis.Fourier.LpSpace
+import TauCeti.Analysis.Normed.Operator.Bilinear.Flip
 import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
 import TauCeti.MeasureTheory.Function.Lp.FiniteDimensional
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
@@ -324,9 +325,9 @@ theorem exists_eLpNorm_weakFDeriv_le_eLpNorm_sum_add_eLpNorm_sub_flip [FiniteDim
   have hUm : AEStronglyMeasurable U volume := hU₂.aestronglyMeasurable
   calc eLpNorm U p volume
       ≤ ∑ l, ∑ j, ∑ a, ‖c a‖ₑ * eLpNorm (fun x ↦ c.coord a (U x (b l) (b j))) p volume :=
-        (hUm.eLpNorm_le_sum_eLpNorm_apply b hp.le).trans <| Finset.sum_le_sum fun l _ ↦
-          ((hUm.apply_continuousLinearMap (b l)).eLpNorm_le_sum_eLpNorm_apply b hp.le).trans <|
-            Finset.sum_le_sum fun j _ ↦ c.eLpNorm_le_sum_enorm_mul_eLpNorm_coord
+        (hUm.eLpNorm_le_sum_sum_eLpNorm_apply_apply b b hp.le).trans <|
+          Finset.sum_le_sum fun l _ ↦ Finset.sum_le_sum fun j _ ↦
+            c.eLpNorm_le_sum_enorm_mul_eLpNorm_coord
               ((hUm.apply_continuousLinearMap (b l)).apply_continuousLinearMap (b j))
     _ ≤ ∑ _l : ι, ∑ _j : ι, M * (C * (A + n * B)) :=
         Finset.sum_le_sum fun l _ ↦ Finset.sum_le_sum fun j _ ↦ hentry l j
@@ -363,8 +364,8 @@ theorem eLpNorm_le_eLpNorm_sum_add_eLpNorm_sub_flip_of_tendsto {α : Type*} {l :
       ((Finset.sum_le_sum fun k _ ↦ T.le_opNorm₂ (b k) (b k)).trans_eq ?_)
     simp [b.norm_eq_one]
   have hLc_le (T : E →L[ℝ] E →L[ℝ] V) : ‖Lc T‖ ≤ 2 * ‖T‖ := by
-    rw [hLc, two_mul]
-    exact (norm_sub_le (E := E →L[ℝ] E →L[ℝ] V) _ _).trans_eq (by rw [opNorm_flip])
+    rw [hLc]
+    exact T.norm_sub_flip_le
   have key (n : α) : eLpNorm U p μ ≤ C * (A + B) + K * eLpNorm (W n - U) p μ := by
     set D := eLpNorm (W n - U) p μ
     have hA : eLpNorm (fun x ↦ ∑ k, W n x (b k) (b k)) p μ ≤ A + Fintype.card ι * D := by

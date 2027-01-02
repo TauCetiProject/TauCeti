@@ -33,6 +33,9 @@ does, the flattening has a single column or a single row, so the flattening rank
 
 ## Main results
 
+* `TauCeti.CoordTensor.flattening_map`, `TauCeti.CoordTensor.flatRank_map`: a map applied to the
+  coordinates is applied to the entries of the flattening, and a homomorphism of fields does not
+  change the flattening rank.
 * `TauCeti.CoordTensor.flattening_apply_restrict`: every coordinate is an entry of the flattening.
 * `TauCeti.CoordTensor.flattening_mul`, `TauCeti.CoordTensor.exists_flattening_mul_eq_submatrix`:
   the flattening of a Kronecker product `s * t` is the Kronecker product of the flattenings, read
@@ -84,6 +87,13 @@ theorem flattening_apply (t : CoordTensor F ι) (S : Finset ι) [DecidablePred (
     t.flattening S x y =
       t.coeff ((Equiv.piEquivPiSubtypeProd (· ∈ S) (fun p => Fin (t.dim p))).symm (x, y)) := by
   rw [flattening, Matrix.of_apply]
+
+/-- Applying `f` to the coordinates of `t` applies it to the entries of its flattenings. -/
+@[simp]
+theorem flattening_map {G : Type*} (t : CoordTensor F ι) (f : F → G) (S : Finset ι)
+    [DecidablePred (· ∈ S)] : (t.map f).flattening S = (t.flattening S).map f := by
+  ext x y
+  simp only [flattening_apply, coeff_map, Matrix.map_apply, dim_map]
 
 /-- Every coordinate of `t` is an entry of its flattening: the entry at the two parts of an index
 tuple `x` is the coordinate at `x`. -/
@@ -137,6 +147,12 @@ theorem flatRank_eq_zero_iff [Ring F] [IsDomain F] [StrongRankCondition F]
   -- The flattening has finitely many rows, as `S` is finite, so its rank in `ℕ∞` is finite.
   rw [flatRank_def, Matrix.rank_eq_zero_iff_of_eRank_ne_top
     (Matrix.eRank_ne_top_of_finite_height _), flattening_eq_zero_iff]
+
+/-- A homomorphism of fields applied to the coordinates does not change the flattening rank. -/
+@[simp]
+theorem flatRank_map [Finite ι] {G : Type*} [Field F] [Field G] (t : CoordTensor F ι) (f : F →+* G)
+    (S : Finset ι) [DecidablePred (· ∈ S)] : (t.map f).flatRank S = t.flatRank S := by
+  rw [flatRank_def, flatRank_def, flattening_map, rank_map]
 
 /-- When every party lies in `S`, the flattening of `t` at `S` has a single column, so its rank is
 at most `1`. -/
@@ -337,22 +353,21 @@ theorem flattening_eq_kroneckerPi_mul_mul_transpose [CommSemiring F] {s t : Coor
     s.flattening S = kroneckerPi (fun p : {p // p ∈ S} => A p) * t.flattening S *
       (kroneckerPi fun p : {p // p ∉ S} => A p)ᵀ := by
   ext x y
-  let e := Equiv.piEquivPiSubtypeProd (· ∈ S) (fun p => Fin (t.dim p))
-  simp only [Matrix.mul_apply, transpose_apply, kroneckerPi_apply, flattening_apply, h, mulVec,
-    dotProduct, Finset.sum_mul]
-  conv_lhs => rw [← e.symm.sum_comp, Fintype.sum_prod_type]
-  conv_rhs => rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun x' _ => Finset.sum_congr rfl fun y' _ => ?_
-  rw [← Fintype.prod_subtype_mul_prod_subtype (· ∈ S), mul_right_comm]
-  -- On each side of the cut, the glued index restricts to its own half.
-  congr 2
-  · -- The two sides use different `Fintype` instances on the subtype `S`.
-    congr 1
-    · exact congrArg _ (Subsingleton.elim _ _)
-    · funext q
-      simp [e, Equiv.piEquivPiSubtypeProd_symm_apply, q.property]
-  · funext q
-    simp [e, Equiv.piEquivPiSubtypeProd_symm_apply, q.property]
+  -- `v` is the index tuple glued from `x` and `y`.
+  set v := (Equiv.piEquivPiSubtypeProd (· ∈ S) fun p => Fin (s.dim p)).symm (x, y) with hv
+  have hx : (fun p : {p // p ∈ S} => v p) = x := by
+    funext p
+    simp [hv, Equiv.piEquivPiSubtypeProd_symm_apply, p.property]
+  have hy : (fun p : {p // p ∉ S} => v p) = y := by
+    funext p
+    simp [hv, Equiv.piEquivPiSubtypeProd_symm_apply, p.property]
+  have ht : t.coeff = fun u => t.flattening S (fun p => u p) fun p => u p :=
+    funext fun u => (flattening_apply_restrict t S u).symm
+  rw [flattening_apply, ← hv, h, ht]
+  -- `Equiv.sumCompl (· ∈ S)` sends both `.inl p` and `.inr p` to `p` by definition.
+  refine (kroneckerPi_mulVec_comp_sum A (Equiv.sumCompl (· ∈ S)) (t.flattening S) v).trans ?_
+  exact congrArg₂ (kroneckerPi (fun p : {p // p ∈ S} => A p) * t.flattening S *
+    (kroneckerPi fun p : {p // p ∉ S} => A p)ᵀ) hx hy
 
 /-- The flattening rank does not increase under restriction. -/
 theorem flatRank_le_of_coeff_eq_kroneckerPi_mulVec [CommSemiring F] [StrongRankCondition F]

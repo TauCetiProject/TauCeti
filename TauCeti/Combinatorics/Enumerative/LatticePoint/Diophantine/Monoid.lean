@@ -42,6 +42,8 @@ positive correspond to the positive vectors satisfying the strict inequalities.
 * `Matrix.nsmulSaturated_solutionMonoid`, `Matrix.fg_solutionMonoid`.
 * `Matrix.positiveSolutions_nonempty_iff`: there is a positive solution exactly when no coordinate
   vanishes on all solutions.
+* `Matrix.mem_positiveSolutions_iff_exists_one_add_eq`: if the vector with all coordinates `1` is a
+  solution, the positive solutions are its sums with the solutions.
 * `Matrix.mem_solutionMonoid_fromBlocks_neg_one`: the solutions of the system with slack variables.
 * `Matrix.mem_positiveSolutions_iff_slackEquiv`: positivity under `Matrix.slackEquiv`.
 
@@ -84,6 +86,12 @@ theorem mem_positiveSolutions {Φ : Matrix κ ι ℤ} {α : ι → ℕ} :
     α ∈ Φ.positiveSolutions ↔ α ∈ Φ.solutionMonoid ∧ ∀ i, 0 < α i :=
   Iff.rfl
 
+/-- The positive solutions are the solutions `α` with `1 ≤ α` in the pointwise order. -/
+theorem mem_positiveSolutions_iff_one_le {Φ : Matrix κ ι ℤ} {α : ι → ℕ} :
+    α ∈ Φ.positiveSolutions ↔ α ∈ Φ.solutionMonoid ∧ 1 ≤ α := by
+  simp only [mem_positiveSolutions, Pi.le_def, Pi.one_apply, Nat.one_le_iff_ne_zero,
+    Nat.pos_iff_ne_zero]
+
 theorem positiveSolutions_subset_solutionMonoid (Φ : Matrix κ ι ℤ) :
     Φ.positiveSolutions ⊆ Φ.solutionMonoid :=
   fun _ h => h.1
@@ -119,6 +127,24 @@ theorem tsub_mem_solutionMonoid {Φ : Matrix κ ι ℤ} {α β : ι → ℕ} (h�
     (hβ : β ∈ Φ.solutionMonoid) (h : α ≤ β) : β - α ∈ Φ.solutionMonoid :=
   mem_solutionMonoid_of_add_mem hα (by rwa [show α + (β - α) = β from funext fun i =>
     Nat.add_sub_cancel' (h i)])
+
+/-- The vector with all coordinates equal to `1` is a positive solution as soon as it is a
+solution. -/
+theorem one_mem_positiveSolutions_iff {Φ : Matrix κ ι ℤ} :
+    1 ∈ Φ.positiveSolutions ↔ 1 ∈ Φ.solutionMonoid := by
+  rw [mem_positiveSolutions_iff_one_le, and_iff_left le_rfl]
+
+/-- If the vector with all coordinates equal to `1` is a solution, then the positive solutions are
+its sums with the solutions. -/
+theorem mem_positiveSolutions_iff_exists_one_add_eq {Φ : Matrix κ ι ℤ} {α : ι → ℕ}
+    (h : 1 ∈ Φ.solutionMonoid) : α ∈ Φ.positiveSolutions ↔ ∃ β ∈ Φ.solutionMonoid, 1 + β = α := by
+  rw [mem_positiveSolutions_iff_one_le]
+  constructor
+  · rintro ⟨hα, h1⟩
+    obtain ⟨β, rfl⟩ := exists_add_of_le h1
+    exact ⟨β, mem_solutionMonoid_of_add_mem h hα, rfl⟩
+  · rintro ⟨β, hβ, rfl⟩
+    exact ⟨add_mem h hβ, le_self_add⟩
 
 /-- There is a positive solution exactly when no coordinate vanishes on all solutions. -/
 theorem positiveSolutions_nonempty_iff {Φ : Matrix κ ι ℤ} :

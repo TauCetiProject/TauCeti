@@ -439,6 +439,7 @@ positive dimension, the action `T ↦ T ∘ Pᵗ` of a classical pseudodifferent
 `P : Γ(E) → Γ(F)` on distributional sections
 (`ContinuousLinearMap.extendBundleDistributionCLM`) extends `P`: it sends the distributional
 section of a smooth section `u` of `E`, compactly supported or not, to that of `P u`. -/
+@[simp]
 theorem extendBundleDistributionCLM_sectionPseudodifferentialCLM_ofSection
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :

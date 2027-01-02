@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Discriminant.RamifiedSupport.Basi
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 import TauCeti.NumberTheory.NumberField.Discriminant.RamifiedSupport.Hermite
 import TauCeti.NumberTheory.NumberField.ExistsRamified
+import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.GaloisClosure
@@ -57,6 +58,9 @@ subextensions of bounded degree are unramified outside `S`.
   field `M` exactly when every finite subextension unramified outside `S` does.
 * `TauCeti.RestrictedRamification.maxUnramifiedOutside_univ`: for `S` the set of all finite places,
   `K_S` is the algebraic closure of `K` in `Ω`.
+* `TauCeti.RestrictedRamification.inertia_maxUnramifiedOutside_eq_bot`: the primes of `K_S` outside
+  `S` have trivial inertia.
+* `TauCeti.RestrictedRamification.isAlgebraic_maxUnramifiedOutside`: `K_S / K` is algebraic.
 * `TauCeti.RestrictedRamification.isGalois_maxUnramifiedOutside`: `K_S / K` is Galois when
   `Ω / K` is normal.
 * `TauCeti.RestrictedRamification.finite_unramifiedOutside_of_finrank_le`: Hermite's theorem, for
@@ -74,7 +78,7 @@ public section
 
 open IntermediateField IsDedekindDomain Module
 
-open scoped NumberField
+open scoped NumberField Pointwise
 
 namespace TauCeti.RestrictedRamification
 
@@ -197,6 +201,13 @@ theorem le_maxUnramifiedOutside_iff {S : Set (HeightOneSpectrum (𝓞 K))}
   obtain ⟨E, hle, _, hE⟩ := (adjoin_le_maxUnramifiedOutside_iff t).1 hL
   exact fun v hv ↦ isUnramifiedIn_of_le hle (hE v hv)
 
+omit [NumberField K] in
+/-- `K_S / K` is algebraic, for every extension `Ω` of `K`. -/
+instance isAlgebraic_maxUnramifiedOutside (S : Set (HeightOneSpectrum (𝓞 K))) :
+    Algebra.IsAlgebraic K (maxUnramifiedOutside K Ω S) :=
+  (le_algebraicClosure_iff K Ω _).1
+    ((maxUnramifiedOutside_mono S.subset_univ).trans maxUnramifiedOutside_univ.le)
+
 /-- **`K_S / K` is Galois** when `Ω / K` is normal. -/
 instance isGalois_maxUnramifiedOutside [Normal K Ω] (S : Set (HeightOneSpectrum (𝓞 K))) :
     IsGalois K (maxUnramifiedOutside K Ω S) := by
@@ -249,6 +260,27 @@ theorem notMem_maxUnramifiedOutside_of_not_isUnramifiedIn {Ω : Type*} [Field Ω
     (Rat.HeightOneSpectrum.natCast_mem_iff_absNorm_asIdeal_dvd v).2 (hvp ▸ dvd_rfl)
   have := hur v hvS P hP (Rat.HeightOneSpectrum.liesOver_of_liesOver_span_absNorm v P)
   exact Algebra.FormallyUnramified.comp ℤ (𝓞 ℚ) (Localization.AtPrime P)
+
+/-- **`K_S` has trivial inertia outside `S`.** Let `K'` be a field between `K` and `K_S`. The
+inertia group in `Gal(K_S/K')` of a prime of `K_S` that lies over no place in `S` is trivial. The
+extension `K_S/K` need not be Galois. -/
+theorem inertia_maxUnramifiedOutside_eq_bot {S : Set (HeightOneSpectrum (𝓞 K))}
+    (K' : Type*) [Field K'] [Algebra K K'] [Algebra K' (maxUnramifiedOutside K Ω S)]
+    [IsScalarTower K K' (maxUnramifiedOutside K Ω S)]
+    (Q : Ideal (𝓞 (maxUnramifiedOutside K Ω S))) [Q.IsPrime]
+    (hQ : ∀ v ∈ S, Q.under (𝓞 K) ≠ v.asIdeal) :
+    Q.inertia Gal(maxUnramifiedOutside K Ω S/K') = ⊥ := by
+  have hK : Q.inertia Gal(maxUnramifiedOutside K Ω S/K) = ⊥ := by
+    refine Q.inertia_eq_bot_of_forall_isUnramifiedAt fun E _ ↦ ?_
+    by_cases h0 : Q.under (𝓞 K) = ⊥
+    · exact Algebra.isUnramifiedIn_bot _ inferInstance ⟨h0.symm.trans (Ideal.under_under Q).symm⟩
+    · have : FiniteDimensional K (lift E) := (liftAlgEquiv E).toLinearEquiv.finiteDimensional
+      have h := le_maxUnramifiedOutside_iff.1 (lift_le E) ⟨Q.under (𝓞 K), inferInstance, h0⟩
+        fun h ↦ hQ _ h rfl
+      exact (Ideal.isUnramifiedIn_map_iff _ _ _).1 h _ inferInstance ⟨(Ideal.under_under Q).symm⟩
+  -- The inertia group over `K'` is contained in the one over `K`.
+  refine (Subgroup.map_eq_bot_iff_of_injective _ (AlgEquiv.restrictScalarsHom_injective K)).1 ?_
+  rw [Q.map_inertia_restrictScalarsHom, hK, bot_inf_eq]
 
 /-- **Minkowski's theorem: `ℚ` has no nontrivial extension unramified at every finite prime**,
 `ℚ_∅ = ℚ`. Every number field of degree `> 1` has a ramified prime

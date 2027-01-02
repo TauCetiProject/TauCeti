@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Convex.Basic
 public import TauCeti.Probability.RandomSums.Norm
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
+import TauCeti.MeasureTheory.Function.Lp.Pi
+import TauCeti.MeasureTheory.Function.LpSeminorm.FiniteSum
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
 
 /-!
@@ -16,9 +18,11 @@ import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
 The random norm `MeasureTheory.Measure.lawNorm ν s x` of a finite tuple `x` is lower
 semicontinuous in `x` for every coefficient law and every exponent, including laws without
 finite moments and `s = ∞`: this is Fatou's lemma for the pointwise convergent random sums
-(`MeasureTheory.Measure.lowerSemicontinuous_lawNorm`). In particular, the random norms of the
-values of strongly measurable functions depend measurably on the point
-(`MeasureTheory.Measure.measurable_lawNorm_apply`).
+(`MeasureTheory.Measure.lowerSemicontinuous_lawNorm`). No measurability of the random sums is
+assumed. In particular, the random norms of the values of strongly measurable functions depend
+measurably on the point (`MeasureTheory.Measure.measurable_lawNorm_apply`). For a finite measure
+with a finite scalar moment of order `s` the random norm of order `s` is continuous, at every
+exponent `0 ≤ s ≤ ∞` (`MeasureTheory.MemLp.continuous_lawNorm`).
 
 For `1 ≤ s` the sublevel sets of the random norm are moreover convex, by the triangle inequality
 (`MeasureTheory.Measure.convex_setOf_lawNorm_le`).
@@ -44,25 +48,32 @@ variable {ι : Type*} [Fintype ι]
 
 section NormedField
 
-variable {𝕜 E : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜]
-  [SecondCountableTopology 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+variable {𝕜 E : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
 
 /-- The random norm of a finite sum is lower semicontinuous in its vector coefficients, for
-every coefficient law and every exponent, including laws without finite moments. -/
+every coefficient law and every exponent, including laws without finite moments. The random sums
+need not be measurable: those that are not almost everywhere strongly measurable have infinite
+random norm. -/
 theorem lowerSemicontinuous_lawNorm (ν : Measure 𝕜) (s : ℝ≥0∞) :
     LowerSemicontinuous (fun x : ι → E ↦ ν.lawNorm s x) := by
-  refine lowerSemicontinuous_iff_isClosed_preimage.2 fun b ↦ IsSeqClosed.isClosed
-    fun {x y} hx hxy ↦ ?_
-  have hm (w : ι → E) : AEStronglyMeasurable (fun z : ι → 𝕜 ↦ ∑ i, z i • w i)
+  refine lowerSemicontinuous_iff_isClosed_preimage.2 fun b ↦ ?_
+  rcases eq_or_ne b ∞ with rfl | hb
+  · simp
+  refine IsSeqClosed.isClosed fun {x y} hx hxy ↦ ?_
+  -- Finite random norms make the random sums measurable, and hence also their limit.
+  have hm (n : ℕ) : AEStronglyMeasurable (fun z : ι → 𝕜 ↦ ∑ i, z i • x n i)
       (Measure.pi fun _ : ι ↦ ν) :=
-    (by fun_prop : Continuous (fun z : ι → 𝕜 ↦ ∑ i, z i • w i)).aestronglyMeasurable
+    aestronglyMeasurable_of_eLpNorm_ne_top (p := s) <| by
+      rw [← lawNorm_def]
+      exact ne_top_of_le_ne_top hb (hx n)
   have hlim : ∀ z : ι → 𝕜,
       Tendsto (fun n ↦ ∑ i, z i • x n i) atTop (𝓝 (∑ i, z i • y i)) := fun z ↦
     tendsto_finsetSum _ fun i _ ↦ ((continuous_apply i).tendsto y |>.comp hxy).const_smul (z i)
-  calc ν.lawNorm s y ≤ atTop.liminf fun n ↦ ν.lawNorm s (x n) := by
-        simp only [lawNorm_def]
-        exact Lp.eLpNorm_lim_le_liminf_eLpNorm (fun n ↦ hm (x n)) _ (hm y) (.of_forall hlim)
-    _ ≤ b := liminf_le_of_frequently_le' (.of_forall hx)
+  rw [mem_preimage, mem_Iic, lawNorm_def]
+  exact Lp.eLpNorm_le_of_ae_tendsto (u := atTop)
+    (.of_forall fun n ↦ (lawNorm_def ν s (x n)).symm.trans_le (hx n)) hm
+    (aestronglyMeasurable_of_tendsto_ae atTop hm (.of_forall hlim)) (.of_forall hlim)
 
 /-- The random norms of the values of finitely many strongly measurable functions depend
 measurably on the point, for every coefficient law and every exponent. -/
@@ -72,6 +83,15 @@ theorem measurable_lawNorm_apply {T : Type*} [MeasurableSpace T] {ν : Measure �
   borelize (ι → E)
   exact (lowerSemicontinuous_lawNorm ν s).measurable.comp
     (StronglyMeasurable.of_eval hf).measurable
+
+/-- For a finite measure with a finite scalar moment of order `s`, the random norm of order `s` of
+a finite sum is continuous in its vector coefficients. The exponent is arbitrary, including `s < 1`
+and `s = ∞`. -/
+theorem _root_.MeasureTheory.MemLp.continuous_lawNorm {ν : Measure 𝕜} [IsFiniteMeasure ν]
+    {s : ℝ≥0∞} (hν : MemLp id s ν) : Continuous (fun x : ι → E ↦ ν.lawNorm s x) := by
+  simp only [lawNorm_def]
+  exact TauCeti.continuous_eLpNorm_sum_smul fun i ↦
+    TauCeti.memLp_comp_eval (fun _ : ι ↦ ν) (fun _ _ ↦ inferInstance) hν
 
 end NormedField
 

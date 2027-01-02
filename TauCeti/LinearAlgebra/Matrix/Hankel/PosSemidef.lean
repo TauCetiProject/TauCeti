@@ -72,17 +72,6 @@ section Form
 
 variable [CommSemiring R]
 
-/-- The Hankel form on the coefficient vectors of two polynomials of degree less than `n` is the
-value `L_m (p * q)` of the Riesz functional. -/
-private theorem dotProduct_hankelMatrix_mulVec_degreeLTEquiv (m : ℕ → R) {n : ℕ}
-    (p q : degreeLT R n) :
-    degreeLTEquiv R n p ⬝ᵥ (hankelMatrix m n *ᵥ degreeLTEquiv R n q) =
-      rieszFunctional m (p * q) := by
-  -- the inverse of `degreeLTEquiv R n` is `ξ ↦ ∑ i, monomial i (ξ i)` by definition
-  have h (r : degreeLT R n) : (r : R[X]) = ∑ i : Fin n, monomial i (degreeLTEquiv R n r i) :=
-    congrArg Subtype.val ((degreeLTEquiv R n).symm_apply_apply r).symm
-  rw [dotProduct_hankelMatrix_mulVec, ← h, ← h]
-
 /-- The Hankel form `(p, q) ↦ L_m (p * q)` on the polynomials of degree less than `n`. -/
 private noncomputable def hankelForm (m : ℕ → R) (n : ℕ) :
     LinearMap.BilinForm R (degreeLT R n) :=

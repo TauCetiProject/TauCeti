@@ -9,9 +9,16 @@ public import TauCeti.Analysis.VonNeumannAlgebra.Group.Basic
 public import TauCeti.Analysis.VonNeumannAlgebra.HaagerupProperty
 public import TauCeti.GroupTheory.HaagerupProperty.Basic
 import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.PositiveDefinite
+import TauCeti.Analysis.VonNeumannAlgebra.Group.FourierMultiplier
+import TauCeti.GroupTheory.HaagerupProperty.FreeGroup
+import TauCeti.GroupTheory.PositiveDefinite.Basic
+import TauCeti.Topology.MetricSpace.SimultaneousApproximation
 
 /-!
-# Recovering the Haagerup property of a group from its von Neumann algebra
+# The Haagerup property of a group and of its von Neumann algebra
+
+A group has the Haagerup property if and only if its group von Neumann algebra has the Haagerup
+property for its canonical trace (`TauCeti.hasHaagerupProperty_groupVonNeumannAlgebra_iff`).
 
 If the group von Neumann algebra has the Haagerup property for its canonical trace, then
 the group has the Haagerup property. More generally the same conclusion holds for any
@@ -23,6 +30,13 @@ vanishes at infinity by compactness of the GNS implementer of `φ`. A subunital 
 value below one at the identity. Raising that value to one adds a positive diagonal matrix
 to the kernel, leaving all other coefficients unchanged.
 
+Conversely, if the group has the Haagerup property, the Fourier multipliers
+`TauCeti.groupVonNeumannFourierMultiplier` of a net of normalized positive-definite functions
+vanishing at infinity and converging pointwise to `1` are Haagerup approximants. Their `L²`
+implementers are diagonal in the canonical Hilbert basis of `L²(L(Γ), τ)` with the functions as
+entries, so they converge strongly to the identity. In particular the von Neumann algebra of a free
+group has the Haagerup property.
+
 ## References
 
 * C. Anantharaman and S. Popa, *An Introduction to II₁ Factors*, Proposition 16.2.2.
@@ -31,7 +45,7 @@ to the kernel, leaving all other coefficients unchanged.
 public section
 
 open Filter Topology MeasureTheory
-open scoped CStarAlgebra ComplexOrder InnerProductSpace
+open scoped CStarAlgebra ComplexOrder InnerProductSpace lp ENNReal
 
 namespace VonNeumannAlgebra
 
@@ -92,18 +106,60 @@ theorem hasHaagerupProperty_of_groupVonNeumannAlgebra
     (h : (groupVonNeumannAlgebra Γ).HasHaagerupProperty
       (groupVonNeumannPositiveTracialFunctional Γ)) :
     HasHaagerupProperty Γ := by
-  classical
   let u := ((Measure.count : Measure Γ).leftRegular ℂ ℂ 2).toMonoidHom.codRestrict
     (groupVonNeumannAlgebra Γ).toStarSubalgebra leftRegular_mem_groupVonNeumannAlgebra
   refine h.approximation.hasHaagerupProperty_of_orthonormal
     (groupVonNeumannPositiveTracialFunctional Γ).map_mul_comm u ?_ ?_
   · intro g
     exact Subtype.ext (Measure.star_leftRegular _ g)
-  · rw [orthonormal_iff_ite]
-    intro g k
-    rw [PositiveLinearMap.inner_toGNS, PositiveTracialFunctional.toPositiveLinearMap_apply,
-      groupVonNeumannPositiveTracialFunctional_apply, groupVonNeumannTrace_star_mul]
-    simp [u, ContRepresentation.toMonoidHom_apply,
-      orthonormal_iff_ite.mp (L2.countHilbertBasis ℂ Γ).orthonormal]
+  · convert (groupVonNeumannGNSHilbertBasis Γ).orthonormal using 1
+    ext g
+    simp [u, ContRepresentation.toMonoidHom_apply]
+
+/-- **Fourier multipliers transfer the Haagerup property.** If `Γ` has the Haagerup property, then
+`L(Γ)` has the Haagerup property with respect to the canonical trace. No countability hypothesis is
+needed. -/
+theorem hasHaagerupProperty_groupVonNeumannAlgebra (h : HasHaagerupProperty Γ) :
+    (groupVonNeumannAlgebra Γ).HasHaagerupProperty
+      (groupVonNeumannPositiveTracialFunctional Γ) := by
+  classical
+  rw [VonNeumannAlgebra.hasHaagerupProperty_iff _ _ (by simp [groupVonNeumannTrace_one])
+    (by simpa using isNormalFunctional_groupVonNeumannTrace)
+    fun a ha ↦ (groupVonNeumannTrace_star_mul_self_eq_zero_iff a).1 (by simpa using ha)]
+  obtain ⟨φ, hφ, hlim⟩ := exists_net_tendsto_of_forall_finset_dist_lt
+    (p := fun φ : Γ → ℂ ↦ (Matrix.of fun g h ↦ φ (g⁻¹ * h)).PosSemidef ∧ φ 1 = 1 ∧
+      Tendsto φ cofinite (𝓝 0))
+    (F := fun g φ ↦ φ g) (x := fun _ ↦ 1) fun F ε hε ↦ by
+      obtain ⟨φ, h1, h2, h3, h4⟩ := hasHaagerupProperty_iff.1 h F ε hε
+      exact ⟨φ, ⟨h1, h2, h3⟩, fun g hg ↦ by simpa [dist_eq_norm] using h4 g hg⟩
+  refine VonNeumannAlgebra.HasHaagerupApproximation.of_tendsto
+    (l := (atTop : Filter (Finset Γ × ℕ)))
+    (fun i ↦ isHaagerupApproximant_groupVonNeumannFourierMultiplier (hφ := (hφ i).1)
+      (hφ i).2.1.le (hφ i).2.2) fun a ↦ ?_
+  simp_rw [PositiveLinearMap.toGNS_apply, coe_toPreGNS_groupVonNeumannFourierMultiplier]
+  -- The symbols are bounded by `φ 1 = 1` and converge pointwise to `1`.
+  have hbdd (i) : ‖(⟨φ i, (hφ i).1.memℓp_infty⟩ : ℓ^∞(Γ, ℂ))‖ ≤ 1 :=
+    lp.norm_le_of_forall_le zero_le_one fun g ↦ by
+      simpa [(hφ i).2.1] using (hφ i).1.norm_apply_le_re_apply_one g
+  simpa using (groupVonNeumannGNSHilbertBasis Γ).tendsto_diagonal_apply (m₀ := 1)
+    (Eventually.of_forall hbdd) (fun g ↦ by simpa using hlim g)
+    ((groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap.toPreGNS a :
+      (groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap.GNS)
+
+/-- **Anantharaman–Popa, Proposition 16.2.2.** A group has the Haagerup property if and only if its
+group von Neumann algebra has the Haagerup property with respect to the canonical trace. -/
+theorem hasHaagerupProperty_groupVonNeumannAlgebra_iff :
+    (groupVonNeumannAlgebra Γ).HasHaagerupProperty (groupVonNeumannPositiveTracialFunctional Γ) ↔
+      HasHaagerupProperty Γ :=
+  ⟨hasHaagerupProperty_of_groupVonNeumannAlgebra, hasHaagerupProperty_groupVonNeumannAlgebra⟩
+
+/-- The von Neumann algebra of a free group has the Haagerup property with respect to the
+canonical trace. -/
+theorem hasHaagerupProperty_groupVonNeumannAlgebra_freeGroup (ι : Type*)
+    [MeasurableSpace (FreeGroup ι)] [MeasurableMul (FreeGroup ι)]
+    [MeasurableSingletonClass (FreeGroup ι)] :
+    (groupVonNeumannAlgebra (FreeGroup ι)).HasHaagerupProperty
+      (groupVonNeumannPositiveTracialFunctional (FreeGroup ι)) :=
+  hasHaagerupProperty_groupVonNeumannAlgebra (hasHaagerupProperty_freeGroup ι)
 
 end TauCeti

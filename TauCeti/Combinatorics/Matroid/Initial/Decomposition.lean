@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Matroid.Sum
-public import TauCeti.Combinatorics.Matroid.Initial.Flag
+public import TauCeti.Combinatorics.Matroid.Initial.Flag.Basic
 public import TauCeti.Combinatorics.Matroid.Minor.Contract
 import Mathlib.Order.Disjointed
 import Mathlib.Order.WellFoundedSet

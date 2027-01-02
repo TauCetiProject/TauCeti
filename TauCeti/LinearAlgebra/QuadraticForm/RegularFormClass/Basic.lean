@@ -47,6 +47,9 @@ rank is additive.
 * `TauCeti.RegularFormPresentation.ext`: presentations with the same rank and weights agree.
 * `TauCeti.polar_presentedForm` and `TauCeti.presentedForm_apply_sub_apply`: the polar form of a
   presented form and the difference of two of its values, as weighted sums over the coordinates.
+* `TauCeti.presentedForm_apply_single`: a presented form takes the value `w i x²` at `x` times the
+  `i`-th coordinate vector.
+* `TauCeti.presentedForm_add_of_two_eq_zero`: in characteristic two, a presented form is additive.
 * `TauCeti.presentedForm_eq_pi`: a presented form is the orthogonal sum of its rank-one summands.
 * `TauCeti.nondegenerate_presentedForm`: a presented form is nondegenerate.
 * `QuadraticForm.orthogonalPairIsometryEquiv`: two orthogonal anisotropic vectors identify their
@@ -144,6 +147,23 @@ theorem polar_presentedForm (p : RegularFormPresentation K) (u v : Fin p.1 → K
 theorem presentedForm_apply_sub_apply (p : RegularFormPresentation K) (u v : Fin p.1 → K) :
     presentedForm p u - presentedForm p v = ∑ i, (p.2 i : K) * (u i ^ 2 - v i ^ 2) := by
   simp only [presentedForm, weightedSumSquares_apply_sub_apply, smul_eq_mul]
+
+/-- The form presented by `(n, w)` takes the value `w i x²` at `x` times the `i`-th coordinate
+vector. -/
+theorem presentedForm_apply_single (p : RegularFormPresentation K) (i : Fin p.1) (x : K) :
+    presentedForm p (Pi.single i x) = p.2 i * (x * x) := by
+  rw [presentedForm, weightedSumSquares_apply_single, smul_eq_mul]
+
+/-- In characteristic two, a presented form is additive. -/
+theorem presentedForm_add_of_two_eq_zero (h2 : (2 : K) = 0) (p : RegularFormPresentation K)
+    (u v : Fin p.1 → K) : presentedForm p (u + v) = presentedForm p u + presentedForm p v := by
+  rw [presentedForm, weightedSumSquares_add_of_two_eq_zero h2]
+
+/-- In characteristic two, the value of a presented form at `u - v` is the sum of its values at
+`u` and at `v`. -/
+theorem presentedForm_sub_of_two_eq_zero (h2 : (2 : K) = 0) (p : RegularFormPresentation K)
+    (u v : Fin p.1 → K) : presentedForm p (u - v) = presentedForm p u + presentedForm p v := by
+  rw [presentedForm, weightedSumSquares_sub_of_two_eq_zero h2]
 
 /-- The form presented by `(n, w)` is the orthogonal sum of the forms `w i • sq` on `K`, where
 `sq x = x * x`. -/

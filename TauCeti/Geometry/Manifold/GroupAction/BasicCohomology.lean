@@ -34,6 +34,11 @@ from this description by naturality.
 * **Functoriality.** A smooth map `f : M → N` that is equivariant along a smooth map `ρ : G → G'`
   of Lie groups, `f (g • x) = ρ g • f x`, pulls basic forms back to basic forms
   (`TauCeti.mpullback_mem_basicForms`), hence acts on basic cohomology.
+* **Refinements.** If smooth maps `σ : X → M`, `τ : Y → M`, `φ : Y → X` and `b : Y → G` satisfy
+  `b y • σ (φ y) = τ y`, then every basic form `α` has `φ^* σ^* α = τ^* α`
+  (`TauCeti.SmoothForm.mpullback_mpullback_eq_of_smul_eq`). In particular the pairings
+  `⟨ν, d (σ^* A)⟩` of a connection form `A` with a coadjoint-fixed `ν` restrict compatibly
+  (`TauCeti.SmoothForm.mpullback_mapCoeff_mextDerivₗ_mpullback_of_smul_eq`).
 * **Homotopy invariance.** For a smooth homotopy `Φ : M × [0, 1] → N` through maps equivariant
   along `ρ`, the homotopy operator `θ ↦ h (Φ^* θ)` carries basic forms to basic forms
   (`TauCeti.homotopyOperatorₗ_mpullback_mem_basicForms`), so the ends of `Φ` induce the same map on
@@ -214,6 +219,28 @@ theorem homotopyOperatorₗ_mpullback_mem_basicForms [CompleteSpace V] {ρ : G �
 
 end Pullback
 
+section Refinement
+
+variable {F K X : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace K]
+  {J : ModelWithCorners ℝ F K} [TopologicalSpace X] [ChartedSpace K X] [IsManifold J ∞ X]
+  {F' K' Y : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [TopologicalSpace K']
+  {J' : ModelWithCorners ℝ F' K'} [TopologicalSpace Y] [ChartedSpace K' Y] [IsManifold J' ∞ Y]
+  {σ : X → M} {τ : Y → M} {φ : Y → X} {b : Y → G}
+
+/-- **Basic forms restrict compatibly to a refinement.** If a form `α` on `M` is basic, then
+`φ^* (σ^* α) = τ^* α` for all smooth maps `σ : X → M`, `τ : Y → M`, `φ : Y → X` and `b : Y → G`
+with `b y • σ (φ y) = τ y`. -/
+theorem SmoothForm.mpullback_mpullback_eq_of_smul_eq {k : ℕ} (hσ : ContMDiff J I' ∞ σ)
+    (hτ : ContMDiff J' I' ∞ τ) (hφ : ContMDiff J' J ∞ φ) (hb : ContMDiff J' I ∞ b)
+    (h : ∀ y, b y • σ (φ y) = τ y) {α : SmoothForm I' M V k} (hα : α ∈ basicForms I G I' M V k) :
+    SmoothForm.mpullback φ hφ (SmoothForm.mpullback σ hσ α) = SmoothForm.mpullback τ hτ α := by
+  have hα := mem_basicForms.1 hα
+  rw [SmoothForm.mpullback_mpullback, ← SmoothForm.mpullback_smul_eq_mpullback hb (hσ.comp hφ)
+    hα.1 hα.2]
+  exact SmoothForm.mpullback_congr _ _ (funext h) α
+
+end Refinement
+
 /-! ### The basic complex and basic cohomology -/
 
 variable (I G I' M) in
@@ -259,6 +286,14 @@ theorem exists_mk_eq {k : ℕ} (c : basicCohomology I G I' M k) :
   obtain ⟨α, rfl⟩ := DeRhamSubcomplex.cohomology.mk_surjective (basicSubcomplex I G I' M) k c
   obtain ⟨hα, hdα⟩ := DeRhamSubcomplex.mem_closedForms.1 α.property
   exact ⟨α, hα, hdα, rfl⟩
+
+/-- The basic cohomology of an empty manifold vanishes. -/
+instance subsingleton_of_isEmpty [IsEmpty M] (k : ℕ) : Subsingleton (basicCohomology I G I' M k) :=
+  ⟨fun x y ↦ by
+    obtain ⟨α, hα, hdα, rfl⟩ := exists_mk_eq x
+    obtain ⟨β, hβ, hdβ, rfl⟩ := exists_mk_eq y
+    obtain rfl : α = β := Subtype.ext (funext isEmptyElim)
+    rfl⟩
 
 /-- Closed basic forms of positive degree are cohomologous exactly when they differ by the exterior
 derivative of a basic form. -/
@@ -524,6 +559,35 @@ theorem _root_.TauCeti.mapCoeff_mextDerivₗ_mem_basicForms_of_connection
   exact mextDerivₗ_mem_basicForms_of_apply_fundamentalVectorField_eq (c := -ν)
     (fun g ↦ Lie.mpullback_mapCoeff_eq_self_of_coadjointRepresentation_eq (hAinv g) (hν g))
     fun x ξ ↦ Lie.mapCoeff_apply_eq_neg_of_apply_eq_neg (hA x ξ) ν
+
+variable [FiniteDimensional ℝ E] in
+/-- **The curvature pairings restrict compatibly to a refinement.** Let `A` be a `𝔤`-valued
+one-form on `M` with `(g • ·)^* A = Ad(g) ∘ A` and `A(ξ_M) = -ξ`, and let `ν` be fixed by the
+coadjoint action. For smooth maps `σ : X → M`, `τ : Y → M`, `φ : Y → X` and `b : Y → G` with
+`b y • σ (φ y) = τ y`, the form `⟨ν, d (τ^* A)⟩` is the pullback along `φ` of `⟨ν, d (σ^* A)⟩`,
+although `τ^* A` differs from `φ^* σ^* A` in general. -/
+theorem _root_.TauCeti.SmoothForm.mpullback_mapCoeff_mextDerivₗ_mpullback_of_smul_eq
+    {F K X : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace K]
+    {J : ModelWithCorners ℝ F K} [TopologicalSpace X] [ChartedSpace K X] [IsManifold J ∞ X]
+    {F' K' Y : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [TopologicalSpace K']
+    {J' : ModelWithCorners ℝ F' K'} [TopologicalSpace Y] [ChartedSpace K' Y] [IsManifold J' ∞ Y]
+    {σ : X → M} {τ : Y → M} {φ : Y → X} {b : Y → G}
+    (hσ : ContMDiff J I' ∞ σ) (hτ : ContMDiff J' I' ∞ τ) (hφ : ContMDiff J' J ∞ φ)
+    (hb : ContMDiff J' I ∞ b) (h : ∀ y, b y • σ (φ y) = τ y)
+    {A : SmoothForm I' M E 1} {ν : Module.Dual ℝ (GroupLieAlgebra I G)}
+    (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g ν = ν)
+    (hAinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+        (ContMDiffSMul.contMDiff_const_smul (I := I) g) A =
+      SmoothForm.mapCoeff (F := E) (G := E) (Lie.adjointContinuousLinearMap (I := I) g) A)
+    (hA : ∀ x (ξ : GroupLieAlgebra I G), A.val x ![fundamentalVectorField I' ξ x] = -ξ) :
+    SmoothForm.mpullback φ hφ (SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν)
+        (mextDerivₗ J 1 (SmoothForm.mpullback σ hσ A))) =
+      SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν)
+        (mextDerivₗ J' 1 (SmoothForm.mpullback τ hτ A)) := by
+  rw [SmoothForm.mextDerivₗ_mpullback, SmoothForm.mextDerivₗ_mpullback,
+    ← SmoothForm.mpullback_mapCoeff, ← SmoothForm.mpullback_mapCoeff]
+  exact SmoothForm.mpullback_mpullback_eq_of_smul_eq hσ hτ hφ hb h
+    (mapCoeff_mextDerivₗ_mem_basicForms_of_connection hν hAinv hA)
 
 /-- The **transgression** of an invariant one-form `α` taking the constant value `c(ξ)` on every
 fundamental vector field `ξ_M`: the class of the closed basic two-form `dα`. It is not zero in

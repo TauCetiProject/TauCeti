@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Presentation
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.One
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.Two.LeechVectors
+import TauCeti.Algebra.Group.Monoid
 import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.Triangles
 import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.Two.Stabilizer
 import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.MatrixRelation
@@ -30,7 +31,7 @@ permutations in `M₂₄` and Conway's sextet isometries: six of the isometries 
 other two are a monomial isometry followed by one or two sextet isometries. The relators are
 checked in `Co₀`, where all of them are the identity except the last one, `(adefcefgh)³⁹`, which
 is `-1`; so they hold in `Co₁`. Each check is a computation with packed integer matrices, by the
-criterion `TauCeti.Sporadic.Co0.list_prod_eq_unitsSMul`.
+criterion `TauCeti.Sporadic.Co0.list_prod_eq_unitsSMul_of_gcd_lt`.
 
 ## Generation
 
@@ -327,27 +328,22 @@ private theorem letter_apply_single (n : ℕ) (j i : Fin 24) :
   · exact Co2.leechIsometryA_apply_single j i
   · exact Co2.leechIsometryB_apply_single j i
 
-/-- The modulus of the packed matrices in which the relations are checked. It exceeds
-`2 * 4 ^ 351`, and the longest relator has `351` letters; the kernel checks the bound for each
-word. -/
-private def modulus : ℕ := 2 ^ 704
+/-- The packed matrix modulo `17` of four times the matrix of `letter n`. -/
+private def packedLetter (n : ℕ) : PackedMatrix 17 24 :=
+  PackedMatrix.ofFn 17 24 fun i j ↦ (letterMatrix n j i % (17 : ℕ)).toNat
 
-private instance : NeZero modulus := ⟨pow_ne_zero 704 two_ne_zero⟩
+/-- The packed scalar matrix `ε * 4 ^ L` modulo `17`. -/
+private def packedScalar (ε : ℤˣ) (L : ℕ) : PackedMatrix 17 24 :=
+  PackedMatrix.ofFn 17 24 fun i j ↦ if i = j then ((ε : ℤ) * 4 ^ L % (17 : ℕ)).toNat else 0
 
-/-- The packed matrix modulo `modulus` of four times the matrix of `letter n`. -/
-private def packedLetter (n : ℕ) : PackedMatrix modulus 24 :=
-  PackedMatrix.ofFn modulus 24 fun i j ↦ (letterMatrix n j i % modulus).toNat
-
-/-- The packed scalar matrix `ε * 4 ^ L` modulo `modulus`. -/
-private def packedScalar (ε : ℤˣ) (L : ℕ) : PackedMatrix modulus 24 :=
-  PackedMatrix.ofFn modulus 24 fun i j ↦ if i = j then ((ε : ℤ) * 4 ^ L % modulus).toNat else 0
-
-/-- A word `l` in the ten isometries is `ε` in `Co₀` as soon as `2 * 4 ^ l.length` is less than
-the modulus and the product of the packed matrices is the packed scalar `ε * 4 ^ l.length`. -/
-private theorem prod_map_letter_eq {l : List ℕ} {ε : ℤˣ} (hm : 2 * 4 ^ l.length < modulus)
+/-- A word `l` in the ten isometries is `ε` in `Co₀` as soon as the product of the packed matrices
+modulo `17` is the packed scalar `ε * 4 ^ l.length`: the number `17` is odd and exceeds `16`. -/
+private theorem prod_map_letter_eq {l : List ℕ} {ε : ℤˣ}
     (h : (l.map packedLetter).prod = packedScalar ε l.length) :
     (l.map letter).prod = Isometry.unitsSMul ε leechLattice :=
-  list_prod_eq_unitsSMul letter_apply_single hm h
+  list_prod_eq_unitsSMul_of_gcd_lt letter_apply_single (by
+    rw [Nat.Coprime.gcd_mul_right_cancel 8 (Nat.Coprime.pow_right _ (by decide))]
+    exact (Nat.mul_le_mul_left 2 (Nat.gcd_le_left _ (by decide))).trans_lt (by decide)) h
 
 /-- **The relators of the presentation of `Co₁`**, in the order of the presentation: an entry
 `(u, w, n, s)` stands for the word `u wⁿ` in the generators, and `s` says that its value in `Co₀`
@@ -376,16 +372,23 @@ private def relatorTable : List (List (Fin 8) × List (Fin 8) × ℕ × Bool) :=
 private def tableWord (p : List (Fin 8) × List (Fin 8) × ℕ × Bool) : List (Fin 8) :=
   p.1 ++ (List.replicate p.2.2.1 p.2.1).flatten
 
+/-- The product of the values of a function along the word `u wⁿ` of an entry `(u, w, n, s)`, with
+the power `wⁿ` in the form of repeated squaring. -/
+private theorem prod_map_tableWord {M : Type*} [Monoid M] (f : Fin 8 → M)
+    (p : List (Fin 8) × List (Fin 8) × ℕ × Bool) :
+    ((tableWord p).map f).prod = (p.1.map f).prod * npowBinRec p.2.2.1 (p.2.1.map f).prod := by
+  simp [tableWord, List.map_flatten, List.prod_flatten, ← pow_eq_npowBinRec]
+
 /-- The sign of an entry `(u, w, n, s)` of `relatorTable`. -/
 private def tableSign (p : List (Fin 8) × List (Fin 8) × ℕ × Bool) : ℤˣ :=
   if p.2.2.2 then -1 else 1
 
-/-- The kernel multiplies the packed matrices along each relator: the modulus is large enough for
-the length, and the product is the packed scalar of the sign of the relator. -/
+/-- The kernel multiplies the packed matrices along each relator: the product is the packed scalar
+of the sign of the relator. The power `wⁿ` is computed by repeated squaring. -/
 private theorem packedLetter_relatorTable : ∀ p ∈ relatorTable,
-    2 * 4 ^ ((tableWord p).map Fin.val).length < modulus ∧
-      (((tableWord p).map Fin.val).map packedLetter).prod =
-        packedScalar (tableSign p) ((tableWord p).map Fin.val).length := by
+    (p.1.map (packedLetter ∘ Fin.val)).prod *
+        npowBinRec p.2.2.1 (p.2.1.map (packedLetter ∘ Fin.val)).prod =
+      packedScalar (tableSign p) (tableWord p).length := by
   decide +kernel
 
 /-- **The relators hold in `Co₀` up to sign**: for an entry `(u, w, n, s)` of `relatorTable`, the
@@ -393,8 +396,11 @@ product of the images along the word `u wⁿ` is the sign of the entry. -/
 private theorem prod_relatorTable {p : List (Fin 8) × List (Fin 8) × ℕ × Bool}
     (hp : p ∈ relatorTable) :
     ((tableWord p).map presentationImage).prod = Isometry.unitsSMul (tableSign p) leechLattice := by
-  obtain ⟨hlen, h⟩ := packedLetter_relatorTable p hp
-  rw [← prod_map_letter_eq hlen h, List.map_map, letter_comp_val]
+  have h : (((tableWord p).map Fin.val).map packedLetter).prod =
+      packedScalar (tableSign p) ((tableWord p).map Fin.val).length := by
+    rw [List.map_map, prod_map_tableWord, List.length_map]
+    exact packedLetter_relatorTable p hp
+  rw [← prod_map_letter_eq h, List.map_map, letter_comp_val]
 
 /-- **The eight isometries are involutions.** -/
 @[simp]
@@ -433,16 +439,15 @@ the stabilizer. -/
 private theorem packedLetter_presentationWord :
     ∀ l ∈ [presentationWordA.reverse.map Fin.val ++ [8],
       presentationWordAB.reverse.map Fin.val ++ [8, 9]],
-    2 * 4 ^ l.length < modulus ∧ (l.map packedLetter).prod = packedScalar 1 l.length := by
+    (l.map packedLetter).prod = packedScalar 1 l.length := by
   decide +kernel
 
 /-- **The isometry `Co2.leechIsometryA` is a word in the eight isometries**: the product of the
 isometries along `presentationWordA`. -/
 theorem prod_map_presentationImage_presentationWordA :
     (presentationWordA.map presentationImage).prod = Co2.leechIsometryA := by
-  obtain ⟨hm, h⟩ := packedLetter_presentationWord
-    (presentationWordA.reverse.map Fin.val ++ [8]) (List.mem_cons_self ..)
-  replace h := prod_map_letter_eq hm h
+  have h := prod_map_letter_eq (packedLetter_presentationWord
+    (presentationWordA.reverse.map Fin.val ++ [8]) (List.mem_cons_self ..))
   rw [Isometry.unitsSMul_one, List.map_append, List.prod_append, List.map_map, letter_comp_val,
     List.map_singleton, List.prod_singleton, letter_eight] at h
   rw [eq_inv_of_mul_eq_one_right h, inv_prod_map_presentationImage, List.reverse_reverse]
@@ -452,10 +457,9 @@ the product of the isometries along `presentationWordAB`. -/
 theorem prod_map_presentationImage_presentationWordAB :
     (presentationWordAB.map presentationImage).prod =
       Co2.leechIsometryA * Co2.leechIsometryB := by
-  obtain ⟨hm, h⟩ := packedLetter_presentationWord
+  have h := prod_map_letter_eq (packedLetter_presentationWord
     (presentationWordAB.reverse.map Fin.val ++ [8, 9])
-    (List.mem_cons_of_mem _ (List.mem_cons_self ..))
-  replace h := prod_map_letter_eq hm h
+    (List.mem_cons_of_mem _ (List.mem_cons_self ..)))
   rw [Isometry.unitsSMul_one, List.map_append, List.prod_append, List.map_map, letter_comp_val,
     List.map_cons, List.map_singleton, List.prod_cons, List.prod_singleton, letter_eight,
     letter_nine] at h

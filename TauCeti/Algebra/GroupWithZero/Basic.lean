@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.GroupWithZero.Basic
 public import Mathlib.Data.Int.ModEq
 import Mathlib.Algebra.Ring.Defs
+import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Group.Coprime
 
 /-!
@@ -17,10 +18,12 @@ In a reduced commutative monoid with zero, powers can be cancelled from annihila
 if `a * b ^ k = 0`, then `a * b = 0`. In any monoid with zero, two elements that are each either
 `0` or an `n`-th root of unity are equal once they agree at a nonzero exponent coprime to `n`. In
 a group with zero, integer powers of an `n`-th root of unity depend only on the exponent modulo
-`n`, and `a ^ n * a⁻¹ ^ (n - 1) = a` for every `n ≠ 0`. In a `MulZeroClass`, two products with an
-`if _ then _ else 0` factor agree when the conditions are equivalent and the products of the
-branches agree under the condition, and conditions on the two factors of a product can be dropped
-when they hold as soon as the product is nonzero.
+`n`, and `a ^ n * a⁻¹ ^ (n - 1) = a` for every `n ≠ 0`. For `t ≠ 0`, an integer `p` and a natural
+number `n`, the power of `t` with exponent `n p - n (n - 1)` is `t⁻¹ ^ (n (n - 1)) * (t ^ p) ^ n`,
+and this product satisfies a recurrence in `n` that also holds for `t = 0`. In a `MulZeroClass`, two
+products with an `if _ then _ else 0` factor agree when the conditions are equivalent and the
+products of the branches agree under the condition, and conditions on the two factors of a product
+can be dropped when they hold as soon as the product is nonzero.
 
 ## Main results
 
@@ -40,8 +43,12 @@ when they hold as soon as the product is nonzero.
   `z ≠ 0` and `z ^ m = z`, then `z ^ (m - 1) = 1`.
 * `TauCeti.ne_zero_of_pow_eq`: in a monoid with zero, an element with a power equal to some
   `a ≠ 0, 1` is nonzero.
+* `TauCeti.pow_min_eq_pow_of_pow_eq_zero`: in a monoid with zero, if `m ^ e = 0`, then
+  `m ^ min n e = m ^ n`.
 * `TauCeti.pow_mul_inv_pow_sub_one`: in a group with zero, `a ^ n * a⁻¹ ^ (n - 1) = a` for
   `n ≠ 0`.
+* `TauCeti.inv_pow_mul_zpow_pow_succ`: in a group with zero, the product
+  `t⁻¹ ^ (n * (n - 1)) * (t ^ p) ^ n` changes by the factor `t ^ (p - 2 * n)` from `n` to `n + 1`.
 * `TauCeti.eq_of_pow_eq_of_pow_succ_eq`: in a left-cancellative monoid with zero, two elements
   with equal `n`-th and `(n + 1)`-st powers are equal.
 * `TauCeti.mul_ite_zero_eq_mul_ite_zero`: `a * (if p then b else 0) = c * (if p' then d else 0)`
@@ -135,6 +142,14 @@ theorem ne_zero_of_pow_eq {M : Type*} [MonoidWithZero M] {x a : M} {n : ℕ} (hx
     exact h1 (hx.symm.trans (pow_zero x))
   exact ne_zero_pow hn (hx.symm ▸ h0)
 
+/-- In a monoid with zero, if `m ^ e = 0`, truncating an exponent at `e` does not change the
+power of `m`: `m ^ min n e = m ^ n`. -/
+theorem pow_min_eq_pow_of_pow_eq_zero {M : Type*} [MonoidWithZero M] {m : M} {e : ℕ}
+    (hm : m ^ e = 0) (n : ℕ) : m ^ min n e = m ^ n := by
+  rcases le_total n e with h | h
+  · rw [min_eq_left h]
+  · rw [min_eq_right h, hm, pow_eq_zero_of_le h hm]
+
 /-- In a group with zero, `a ^ n * a⁻¹ ^ (n - 1) = a` for `n ≠ 0`. There is no hypothesis on `a`:
 both sides vanish when `a = 0`. -/
 theorem pow_mul_inv_pow_sub_one {G₀ : Type*} [GroupWithZero G₀] (a : G₀) {n : ℕ} (hn : n ≠ 0) :
@@ -142,6 +157,23 @@ theorem pow_mul_inv_pow_sub_one {G₀ : Type*} [GroupWithZero G₀] (a : G₀) {
   rcases eq_or_ne a 0 with rfl | ha
   · simp [hn]
   rw [← mul_pow_sub_one hn a, mul_assoc, inv_pow, mul_inv_cancel₀ (pow_ne_zero _ ha), mul_one]
+
+/-- In a group with zero, the product `t⁻¹ ^ (n * (n - 1)) * (t ^ p) ^ n` changes by the factor
+`t ^ (p - 2 * n)` from `n` to `n + 1`. For `t ≠ 0` the product is the power of `t` with exponent
+`n * p - n * (n - 1)`. -/
+theorem inv_pow_mul_zpow_pow_succ {G₀ : Type*} [GroupWithZero G₀] (t : G₀) (p : ℤ) (n : ℕ) :
+    t⁻¹ ^ ((n + 1) * n) * (t ^ p) ^ (n + 1) =
+      t⁻¹ ^ (n * (n - 1)) * (t ^ p) ^ n * t ^ (p - 2 * n) := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · rcases n with _ | _ | n
+    · simp
+    · rcases eq_or_ne p 0 with rfl | hp
+      · simp
+      · simp [zero_zpow p hp]
+    · simp
+  · simp only [← zpow_natCast, inv_zpow', ← zpow_mul, ← zpow_add₀ ht]
+    congr 1
+    cases n <;> push_cast [Nat.add_sub_cancel] <;> ring
 
 /-- In a left-cancellative monoid with zero, two elements with equal `n`-th and `(n + 1)`-st
 powers are equal. For example, two ring maps to a field agree on an element once they agree on two

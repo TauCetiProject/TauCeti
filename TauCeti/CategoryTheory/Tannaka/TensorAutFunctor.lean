@@ -210,7 +210,7 @@ and a monoidal isomorphism `ι : e.functor ⋙ ω' ≅ ω` of fibre functors. -/
 noncomputable def tensorAutEquivOfIso (R : Type u) [CommRing R] [Algebra K R] :
     Aut (LaxMonoidalFunctor.of (ω'.scalarExtension R)) ≃*
       Aut (LaxMonoidalFunctor.of (ω.scalarExtension R)) :=
-  (LaxMonoidalFunctor.whiskerLeftAutEquiv e _).trans
+  (LaxMonoidalFunctor.whiskerLeftAutEquiv e.functor _).trans
     (Aut.autMulEquivOfIso (@LaxMonoidalFunctor.isoMk _ _ _ _ _ _
       (.of (e.functor ⋙ ω'.scalarExtension R)) (.of (ω.scalarExtension R))
       (scalarExtensionIsoOfIso e.functor ι R)

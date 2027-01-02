@@ -31,6 +31,7 @@ import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.Prod.Swap
 
 /-!
 # Integrability of logarithms
@@ -72,10 +73,10 @@ For a finite measure, that logarithmic moment suffices for integrability of the 
 kernel `log (x² + t²) / 2` at nonzero height. Taking the absolute-value pushforward of a real
 measure preserves integrability and the integral of the real logarithm.
 
-The pair logarithm `log |x - y|` is symmetric, so its integrability and integral against
-`μ ⊗ ν` and `ν ⊗ μ` agree. Against `ρ ⊗ ρ` for a nonnegative combination `ρ = a • μ + b • ν` it
-is integrable when it is against `μ ⊗ μ`, `ν ⊗ ν` and `μ ⊗ ν`, and its integral is then the
-quadratic form in `a` and `b` with these three integrals as coefficients.
+The pair logarithm `log ‖x - y‖` on a seminormed group is symmetric, so its integrability and
+integral against `μ ⊗ ν` and `ν ⊗ μ` agree. Against `ρ ⊗ ρ` for a nonnegative combination
+`ρ = a • μ + b • ν` it is integrable when it is against `μ ⊗ μ`, `ν ⊗ ν` and `μ ⊗ ν`, and its
+integral is then the quadratic form in `a` and `b` with these three integrals as coefficients.
 
 A continuous nowhere-vanishing function `g` on a second-countable space with `g → 1` at infinity
 has integrable logarithm whenever `1 - g` is integrable, since `|log g| ≤ 2 |1 - g|` where
@@ -95,8 +96,11 @@ logarithmic derivative of a gamma factor.
 * `TauCeti.locallyIntegrable_log_norm`: `x ↦ log ‖x‖` is locally integrable.
 * `TauCeti.integrable_log_norm_sub_of_notMem`: the log kernel is integrable against a finite
   measure when the pole lies outside a compact carrier.
-* `TauCeti.locallyIntegrable_log_norm_sub`: the translated kernel `w ↦ log ‖z - w‖` is locally
-  integrable.
+* `TauCeti.locallyIntegrable_log_norm_sub`, `TauCeti.locallyIntegrable_log_norm_sub_right`: the
+  translated kernels `w ↦ log ‖z - w‖` and `w ↦ log ‖w - z‖` are locally integrable.
+* `ContinuousOn.locallyIntegrableOn_of_tendsto_sub_log`: a function that is continuous off `p` with
+  a logarithmic singularity at `p` is locally integrable; `ContinuousOn.update_sub_log_norm_sub` is
+  the continuity of the function without its logarithm.
 * `TauCeti.integrableOn_closedBall_log_norm_sub`, `TauCeti.integrableOn_ball_log_norm_sub`: the
   translated kernel is integrable on every closed and open ball.
 * `TauCeti.intervalIntegrable_log_pow`: `t ↦ (log t) ^ k` is interval integrable.
@@ -126,12 +130,15 @@ logarithmic derivative of a gamma factor.
   integrates the regularized logarithmic kernel at each nonzero height.
 * `MeasureTheory.Measure.integrable_log_map_abs_iff`, `MeasureTheory.Measure.integral_log_map_abs`:
   integrability and the integral of `Real.log` are invariant under the absolute-value pushforward.
-* `MeasureTheory.integral_log_abs_sub_prod_swap`,
-  `MeasureTheory.integrable_log_abs_sub_prod_swap_iff`: the pair logarithm is symmetric under
-  swapping the factors of a product measure.
-* `MeasureTheory.integrable_log_abs_sub_smul_add_smul_prod`,
-  `MeasureTheory.integral_log_abs_sub_smul_add_smul_prod`: the pair logarithm against the square
-  of a combination `a • μ + b • ν`, as a quadratic form in `a` and `b`.
+* `TauCeti.integral_log_norm_sub_prod_swap`, `TauCeti.integrable_log_norm_sub_prod_swap_iff`: the
+  pair logarithm is symmetric under swapping the factors of a product measure. On `ℝ` these are
+  `MeasureTheory.integral_log_abs_sub_prod_swap` and
+  `MeasureTheory.integrable_log_abs_sub_prod_swap_iff`.
+* `TauCeti.integrable_log_norm_sub_smul_add_smul_prod`,
+  `TauCeti.integral_log_norm_sub_smul_add_smul_prod`: the pair logarithm against the square of a
+  combination `a • μ + b • ν`, as a quadratic form in `a` and `b`. On `ℝ` these are
+  `MeasureTheory.integrable_log_abs_sub_smul_add_smul_prod` and
+  `MeasureTheory.integral_log_abs_sub_smul_add_smul_prod`.
 * `TauCeti.integrable_log_of_integrable_one_sub`: a continuous nowhere-vanishing `g` with `g → 1`
   at infinity and `1 - g` integrable has integrable `log g`.
 * `TauCeti.integrable_one_add_log_div_one_add_abs_sq`: `(1 + log (|y| + 2)) / (1 + |y|)²` is
@@ -151,6 +158,77 @@ logarithmic derivative of a gamma factor.
 -/
 
 public section
+
+namespace TauCeti
+
+section PairLogarithm
+
+open MeasureTheory
+open scoped NNReal
+
+variable {E : Type*} [SeminormedAddCommGroup E] [MeasurableSpace E] {μ ν : Measure E}
+
+/-- The pair logarithm `log ‖x - y‖` has the same integral against `ν ⊗ μ` as against `μ ⊗ ν`. -/
+theorem integral_log_norm_sub_prod_swap [SFinite μ] [SFinite ν] :
+    ∫ z : E × E, Real.log ‖z.1 - z.2‖ ∂ν.prod μ = ∫ z : E × E, Real.log ‖z.1 - z.2‖ ∂μ.prod ν :=
+  integral_prod_swap_comp_sub (f := fun t : E ↦ Real.log ‖t‖) (fun t ↦ by simp only [norm_neg]) μ ν
+
+/-- The pair logarithm `log ‖x - y‖` is integrable against `ν ⊗ μ` exactly when it is
+integrable against `μ ⊗ ν`. -/
+theorem integrable_log_norm_sub_prod_swap_iff [SFinite μ] [SFinite ν] :
+    Integrable (fun z : E × E ↦ Real.log ‖z.1 - z.2‖) (ν.prod μ) ↔
+      Integrable (fun z : E × E ↦ Real.log ‖z.1 - z.2‖) (μ.prod ν) := by
+  rw [← integrable_swap_iff]
+  refine integrable_congr (ae_of_all _ fun z ↦ ?_)
+  simp only [Function.comp_apply, Prod.fst_swap, Prod.snd_swap]
+  rw [norm_sub_rev]
+
+/-- For measures `μ` and `ν` on a seminormed group whose pair logarithms are integrable against
+`μ ⊗ μ`, `ν ⊗ ν` and `μ ⊗ ν`, the pair logarithm is integrable against `ρ ⊗ ρ` for every
+nonnegative combination `ρ = a • μ + b • ν`. -/
+theorem integrable_log_norm_sub_smul_add_smul_prod [SFinite μ] [SFinite ν]
+    (hμ : Integrable (fun z : E × E ↦ Real.log ‖z.1 - z.2‖) (μ.prod μ))
+    (hν : Integrable (fun z : E × E ↦ Real.log ‖z.1 - z.2‖) (ν.prod ν))
+    (hμν : Integrable (fun z : E × E ↦ Real.log ‖z.1 - z.2‖) (μ.prod ν)) (a b : ℝ≥0) :
+    Integrable (fun z : E × E ↦ Real.log ‖z.1 - z.2‖) ((a • μ + b • ν).prod (a • μ + b • ν)) := by
+  have hνμ := integrable_log_norm_sub_prod_swap_iff.2 hμν
+  simp only [Measure.add_prod, Measure.prod_add, Measure.prod_smul_left, Measure.prod_smul_right]
+  exact ((hμ.smul_measure_nnreal.add_measure
+    hνμ.smul_measure_nnreal).smul_measure_nnreal).add_measure
+      ((hμν.smul_measure_nnreal.add_measure hν.smul_measure_nnreal).smul_measure_nnreal)
+
+/-- **The logarithmic energy of a combination.** For measures `μ` and `ν` on a seminormed group
+whose pair logarithms are integrable against `μ ⊗ μ`, `ν ⊗ ν` and `μ ⊗ ν`, the double integral of
+`log ‖x - y‖` against `ρ ⊗ ρ` for `ρ = a • μ + b • ν` is the quadratic form
+`a² ∫∫ log ‖x - y‖ dμ dμ + 2 a b ∫∫ log ‖x - y‖ dμ dν + b² ∫∫ log ‖x - y‖ dν dν`. -/
+theorem integral_log_norm_sub_smul_add_smul_prod [SFinite μ] [SFinite ν]
+    (hμ : Integrable (fun z : E × E ↦ Real.log ‖z.1 - z.2‖) (μ.prod μ))
+    (hν : Integrable (fun z : E × E ↦ Real.log ‖z.1 - z.2‖) (ν.prod ν))
+    (hμν : Integrable (fun z : E × E ↦ Real.log ‖z.1 - z.2‖) (μ.prod ν)) (a b : ℝ≥0) :
+    ∫ z, Real.log ‖z.1 - z.2‖ ∂(a • μ + b • ν).prod (a • μ + b • ν) =
+      a ^ 2 * (∫ z, Real.log ‖z.1 - z.2‖ ∂μ.prod μ) +
+        2 * a * b * (∫ z, Real.log ‖z.1 - z.2‖ ∂μ.prod ν) +
+          b ^ 2 * ∫ z, Real.log ‖z.1 - z.2‖ ∂ν.prod ν := by
+  set f : E × E → ℝ := fun z ↦ Real.log ‖z.1 - z.2‖
+  have hνμ := integrable_log_norm_sub_prod_swap_iff.2 hμν
+  -- The square of the combination, grouped by the second factor.
+  have hprod : (a • μ + b • ν).prod (a • μ + b • ν) =
+      a • (a • μ.prod μ + b • ν.prod μ) + b • (a • μ.prod ν + b • ν.prod ν) := by
+    simp only [Measure.add_prod, Measure.prod_add, Measure.prod_smul_left,
+      Measure.prod_smul_right]
+  -- The integral against a nonnegative combination of two measures.
+  have hcomb {κ₁ κ₂ : Measure (E × E)} (h₁ : Integrable f κ₁) (h₂ : Integrable f κ₂)
+      (c d : ℝ≥0) : ∫ z, f z ∂(c • κ₁ + d • κ₂) = c * ∫ z, f z ∂κ₁ + d * ∫ z, f z ∂κ₂ := by
+    rw [integral_add_measure h₁.smul_measure_nnreal h₂.smul_measure_nnreal]
+    simp only [integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul]
+  rw [hprod, hcomb (hμ.smul_measure_nnreal.add_measure hνμ.smul_measure_nnreal)
+      (hμν.smul_measure_nnreal.add_measure hν.smul_measure_nnreal),
+    hcomb hμ hνμ, hcomb hμν hν, integral_log_norm_sub_prod_swap (μ := μ) (ν := ν)]
+  ring
+
+end PairLogarithm
+
+end TauCeti
 
 namespace MeasureTheory
 
@@ -207,20 +285,16 @@ variable {ν : Measure ℝ}
 /-- The pair logarithm `log |x - y|` has the same integral against `ν ⊗ μ` as against `μ ⊗ ν`. -/
 theorem integral_log_abs_sub_prod_swap [SFinite μ] [SFinite ν] :
     ∫ z : ℝ × ℝ, Real.log |z.1 - z.2| ∂ν.prod μ = ∫ z : ℝ × ℝ, Real.log |z.1 - z.2| ∂μ.prod ν := by
-  rw [← integral_prod_swap]
-  refine integral_congr_ae (ae_of_all _ fun z ↦ ?_)
-  simp only [Prod.fst_swap, Prod.snd_swap]
-  rw [abs_sub_comm]
+  simpa only [Real.norm_eq_abs] using
+    TauCeti.integral_log_norm_sub_prod_swap (μ := μ) (ν := ν)
 
 /-- The pair logarithm `log |x - y|` is integrable against `ν ⊗ μ` exactly when it is
 integrable against `μ ⊗ ν`. -/
 theorem integrable_log_abs_sub_prod_swap_iff [SFinite μ] [SFinite ν] :
     Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (ν.prod μ) ↔
       Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (μ.prod ν) := by
-  rw [← integrable_swap_iff]
-  refine integrable_congr (ae_of_all _ fun z ↦ ?_)
-  simp only [Function.comp_apply, Prod.fst_swap, Prod.snd_swap]
-  rw [abs_sub_comm]
+  simpa only [Real.norm_eq_abs] using
+    TauCeti.integrable_log_norm_sub_prod_swap_iff (μ := μ) (ν := ν)
 
 /-- For measures `μ` and `ν` on `ℝ` whose pair logarithms are integrable against `μ ⊗ μ`,
 `ν ⊗ ν` and `μ ⊗ ν`, the pair logarithm is integrable against `ρ ⊗ ρ` for every nonnegative
@@ -230,11 +304,10 @@ theorem integrable_log_abs_sub_smul_add_smul_prod [SFinite μ] [SFinite ν]
     (hν : Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (ν.prod ν))
     (hμν : Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (μ.prod ν)) (a b : ℝ≥0) :
     Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) ((a • μ + b • ν).prod (a • μ + b • ν)) := by
-  have hνμ := integrable_log_abs_sub_prod_swap_iff.2 hμν
-  simp only [Measure.add_prod, Measure.prod_add, Measure.prod_smul_left, Measure.prod_smul_right]
-  exact ((hμ.smul_measure_nnreal.add_measure
-    hνμ.smul_measure_nnreal).smul_measure_nnreal).add_measure
-      ((hμν.smul_measure_nnreal.add_measure hν.smul_measure_nnreal).smul_measure_nnreal)
+  simpa only [Real.norm_eq_abs] using
+    TauCeti.integrable_log_norm_sub_smul_add_smul_prod (μ := μ) (ν := ν)
+      (by simpa only [Real.norm_eq_abs] using hμ) (by simpa only [Real.norm_eq_abs] using hν)
+      (by simpa only [Real.norm_eq_abs] using hμν) a b
 
 /-- **The logarithmic energy of a combination.** For measures `μ` and `ν` on `ℝ` whose pair
 logarithms are integrable against `μ ⊗ μ`, `ν ⊗ ν` and `μ ⊗ ν`, the double integral of
@@ -248,22 +321,10 @@ theorem integral_log_abs_sub_smul_add_smul_prod [SFinite μ] [SFinite ν]
       a ^ 2 * (∫ z, Real.log |z.1 - z.2| ∂μ.prod μ) +
         2 * a * b * (∫ z, Real.log |z.1 - z.2| ∂μ.prod ν) +
           b ^ 2 * ∫ z, Real.log |z.1 - z.2| ∂ν.prod ν := by
-  set f : ℝ × ℝ → ℝ := fun z ↦ Real.log |z.1 - z.2|
-  have hνμ := integrable_log_abs_sub_prod_swap_iff.2 hμν
-  -- The square of the combination, grouped by the second factor.
-  have hprod : (a • μ + b • ν).prod (a • μ + b • ν) =
-      a • (a • μ.prod μ + b • ν.prod μ) + b • (a • μ.prod ν + b • ν.prod ν) := by
-    simp only [Measure.add_prod, Measure.prod_add, Measure.prod_smul_left,
-      Measure.prod_smul_right]
-  -- The integral against a nonnegative combination of two measures.
-  have hcomb {κ₁ κ₂ : Measure (ℝ × ℝ)} (h₁ : Integrable f κ₁) (h₂ : Integrable f κ₂)
-      (c d : ℝ≥0) : ∫ z, f z ∂(c • κ₁ + d • κ₂) = c * ∫ z, f z ∂κ₁ + d * ∫ z, f z ∂κ₂ := by
-    rw [integral_add_measure h₁.smul_measure_nnreal h₂.smul_measure_nnreal]
-    simp only [integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul]
-  rw [hprod, hcomb (hμ.smul_measure_nnreal.add_measure hνμ.smul_measure_nnreal)
-      (hμν.smul_measure_nnreal.add_measure hν.smul_measure_nnreal),
-    hcomb hμ hνμ, hcomb hμν hν, integral_log_abs_sub_prod_swap (μ := μ) (ν := ν)]
-  ring
+  simpa only [Real.norm_eq_abs] using
+    TauCeti.integral_log_norm_sub_smul_add_smul_prod (μ := μ) (ν := ν)
+      (by simpa only [Real.norm_eq_abs] using hμ) (by simpa only [Real.norm_eq_abs] using hν)
+      (by simpa only [Real.norm_eq_abs] using hμν) a b
 
 end PairLogarithm
 
@@ -414,6 +475,48 @@ theorem locallyIntegrable_log_norm_sub {E : Type*} [NormedAddCommGroup E] [Norme
     [μ.IsAddHaarMeasure] (z : E) :
     LocallyIntegrable (fun w : E ↦ Real.log ‖z - w‖) μ :=
   locallyIntegrable_log_norm.comp_sub_left z
+
+/-- On a finite-dimensional real normed space with an additive Haar measure, the function
+`w ↦ log ‖w - z‖`, with its singularity at `z`, is locally integrable. -/
+theorem locallyIntegrable_log_norm_sub_right {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
+    [μ.IsAddHaarMeasure] (z : E) :
+    LocallyIntegrable (fun w : E ↦ Real.log ‖w - z‖) μ := by
+  simpa only [norm_sub_rev z] using locallyIntegrable_log_norm_sub (μ := μ) z
+
+/-- Removing the logarithm from a function `u` on a set `s` with a logarithmic singularity at `p`,
+and filling in the limit at `p`, gives a function continuous on `s`. The limit is taken within
+`s \ {p}`, so `p` may be a boundary point of `s`. -/
+theorem _root_.ContinuousOn.update_sub_log_norm_sub {E F : Type*} [NormedAddCommGroup E]
+    [DecidableEq E] [NormedAddCommGroup F] [NormedSpace ℝ F] {u : E → F} {s : Set E} {p : E}
+    {c b : F} (hu : ContinuousOn u (s \ {p}))
+    (hlog : Tendsto (fun x ↦ u x - Real.log ‖x - p‖ • c) (𝓝[s \ {p}] p) (𝓝 b)) :
+    ContinuousOn (Function.update (fun x ↦ u x - Real.log ‖x - p‖ • c) p b) s := by
+  refine continuousOn_update_iff.2 ⟨hu.sub (ContinuousOn.smul (fun x hx ↦ ?_) continuousOn_const),
+    fun _ ↦ hlog⟩
+  exact ((continuous_id.sub continuous_const).norm.continuousAt.log
+    (norm_ne_zero_iff.2 (sub_ne_zero.2 hx.2))).continuousWithinAt
+
+/-- On a finite-dimensional real normed space with an additive Haar measure, a function that is
+continuous on a measurable set `s` off a point `p` and has a logarithmic singularity at `p` is
+locally integrable on `s`. The limit is taken within `s \ {p}`, so `p` may be a boundary point of
+`s`. -/
+theorem _root_.ContinuousOn.locallyIntegrableOn_of_tendsto_sub_log {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {u : E → F} {s : Set E} {p : E} {c b : F} (hu : ContinuousOn u (s \ {p}))
+    (hs : MeasurableSet s)
+    (hlog : Tendsto (fun x ↦ u x - Real.log ‖x - p‖ • c) (𝓝[s \ {p}] p) (𝓝 b)) :
+    LocallyIntegrableOn u s μ := by
+  classical
+  cases subsingleton_or_nontrivial E
+  · exact continuous_of_discreteTopology.continuousOn.locallyIntegrableOn hs
+  have hl : LocallyIntegrable (fun x ↦ Real.log ‖x - p‖ • c) μ :=
+    fun x ↦ (locallyIntegrable_log_norm_sub_right p x).imp fun _ h ↦ ⟨h.1, h.2.smul_const c⟩
+  refine (((hu.update_sub_log_norm_sub hlog).locallyIntegrableOn hs).add
+    (hl.locallyIntegrableOn _)).congr ?_
+  filter_upwards [compl_mem_ae_iff.2 (measure_singleton p)] with x hx
+  simp [Function.update_of_ne hx]
 
 /-- On a finite-dimensional real normed space with an additive Haar measure, the logarithmic
 kernel `w ↦ log ‖z - w‖` is integrable on every closed ball. -/

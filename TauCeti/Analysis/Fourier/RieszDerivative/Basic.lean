@@ -82,6 +82,14 @@ theorem integrable_rieszDeriv_symbol_smul_fourier (f : 𝓢(E, F)) {s : ℝ}
     rw [hzero]
     exact integrable_zero E F volume
 
+/-- At nonnegative orders the weighted Fourier transform defining the Riesz derivative
+is continuous on the whole frequency space. -/
+theorem continuous_rieszDeriv_symbol_smul_fourier (f : 𝓢(E, F)) {s : ℝ} (hs : 0 ≤ s) :
+    Continuous (fun ξ ↦ (2 * Real.pi * ‖ξ‖) ^ s • 𝓕 f ξ) := by
+  have h : Continuous (fun ξ : E ↦ (2 * Real.pi * ‖ξ‖) ^ s) :=
+    Continuous.rpow_const (by fun_prop) (fun _ ↦ Or.inr hs)
+  exact h.smul (𝓕 f).continuous
+
 /-- At orders strictly greater than minus the dimension, the Riesz derivative preserves sums. -/
 theorem rieszDeriv_add (f g : 𝓢(E, F)) {s : ℝ} (hs : -(Module.finrank ℝ E : ℝ) < s) :
     (f + g).rieszDeriv s = f.rieszDeriv s + g.rieszDeriv s := by
@@ -110,5 +118,13 @@ theorem rieszDeriv_add (f g : 𝓢(E, F)) {s : ℝ} (hs : -(Module.finrank ℝ E
     simp only [Real.rpow_zero, one_smul]
   funext x
   rw [rieszDeriv_apply, h, ← fourierInv_coe, fourierInv_fourier_eq]
+
+/-- With an incomplete target the Bochner integral defining the Riesz derivative
+is zero at every order. -/
+theorem rieszDeriv_eq_zero_of_not_completeSpace (f : 𝓢(E, F)) (hF : ¬ CompleteSpace F)
+    (s : ℝ) :
+    f.rieszDeriv s = 0 := by
+  funext x
+  simp [rieszDeriv_apply, Real.fourierInv_eq, integral_of_not_completeSpace hF]
 
 end SchwartzMap

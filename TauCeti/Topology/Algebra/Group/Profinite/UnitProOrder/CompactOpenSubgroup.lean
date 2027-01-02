@@ -8,17 +8,20 @@ module
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.CompactOpenSubgroup
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
+import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 
 /-!
-# Conjugates of compact open subgroups of invertible pro-order
+# Conjugates and traces of compact open subgroups of invertible pro-order
 
 The images of a compact open subgroup of invertible pro-order under continuous automorphisms of the
 ambient group again have invertible pro-order. In particular this holds for its conjugates
-`g U g⁻¹`.
+`g U g⁻¹`. The same is true of the trace on `H ⊓ N` of a compact open subgroup of a
+nonarchimedean subgroup `N`, if `H ⊓ N` is closed in `N`.
 
 ## Main results
 
 * `TauCeti.HasUnitProOrder.smul_compactOpenSubgroup`: the image under a continuous automorphism.
+* `TauCeti.HasUnitProOrder.infTrace`: the trace on `H ⊓ N` of a compact open subgroup of `N`.
 -/
 
 public section
@@ -38,5 +41,18 @@ theorem HasUnitProOrder.smul_compactOpenSubgroup {U : CompactOpenSubgroup G}
   rw [← ContinuousAut.smul_compactOpenSubgroup_toSubgroup] at key
   -- `toOpenSubgroup` and `toSubgroup` have the same underlying topological group
   exact key
+
+/-- For `N` nonarchimedean and `H ⊓ N` closed in `N`, the trace on `H ⊓ N` of a compact open
+subgroup of `N` of invertible pro-order has invertible pro-order. -/
+theorem HasUnitProOrder.infTrace {N H : Subgroup G} [NonarchimedeanGroup N]
+    {U : CompactOpenSubgroup N} (h : HasUnitProOrder A U.toSubgroup)
+    (hH : IsClosed (H.subgroupOf N : Set N)) :
+    HasUnitProOrder A (U.infTrace hH).toSubgroup := by
+  have : NonarchimedeanGroup U.toOpenSubgroup :=
+    inferInstanceAs (NonarchimedeanGroup U.toSubgroup)
+  rw [CompactOpenSubgroup.toSubgroup_infTrace]
+  -- `toOpenSubgroup` and `toSubgroup` have the same underlying topological group, and so do the
+  -- preimages of the two
+  exact h.comap U.isCompact (.inclusion inf_le_right)
 
 end TauCeti

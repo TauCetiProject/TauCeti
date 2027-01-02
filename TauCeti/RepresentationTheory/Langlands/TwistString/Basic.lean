@@ -73,6 +73,18 @@ theorem map_neg_twistString (n : ℕ) : (twistString n).map Neg.neg = twistStrin
   rw [twistString_eq_doubledBlock_val, ← Finset.image_val_of_injOn neg_injective.injOn,
     DiscreteSeries.image_neg_doubledBlock]
 
+/-- The multiples `c * r ^ (n - 2 * j)`, scaled by `r ^ n`, are the multiples `c * (r ^ 2) ^ i` for
+`0 ≤ i ≤ n`. -/
+theorem map_pow_mul_mul_zpow_twistString {G₀ : Type*} [CommGroupWithZero G₀] {r : G₀} (hr : r ≠ 0)
+    (c : G₀) (n : ℕ) :
+    (twistString n).map (fun k ↦ r ^ n * (c * r ^ k)) =
+      (range (n + 1)).map fun i ↦ c * (r ^ 2) ^ i := by
+  rw [← map_neg_twistString, twistString_def, map_map, map_map]
+  refine map_congr rfl fun j _ ↦ ?_
+  have he : (n : ℤ) + -(n - 2 * j) = (2 * j : ℕ) := by omega
+  rw [Function.comp_apply, Function.comp_apply, mul_left_comm, ← zpow_natCast, ← zpow_add₀ hr, he,
+    zpow_natCast, pow_mul]
+
 /-- The doubled exponents of a complete isobaric string balance. -/
 @[simp] theorem sum_twistString (n : ℕ) : (twistString n).sum = 0 := by
   have h := congrArg Multiset.sum (map_neg_twistString n)

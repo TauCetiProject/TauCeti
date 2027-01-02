@@ -18,6 +18,7 @@ import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Topology.KrullDimension.Basic
+import TauCeti.Topology.Sheaves.Stalks.FiniteFamilies
 import TauCeti.Topology.Sober
 
 /-!
@@ -95,6 +96,8 @@ fibre of `X ×_S T` over `T` maps to that of `X` over `S`, in a unique way over 
   scheme, the sections of `Spec k(X)` over the preimage of an affine open `U` form the
   localization of `Γ(X, U)` at its non-zero-divisors (`IsFractionRing`), a field when `U` is
   nonempty.
+* `AlgebraicGeometry.Scheme.exists_isAffineOpen_isUnit_germ_eq`: finitely many nonzero
+  rational functions have unit representatives on a common nonempty affine subopen.
 * `AlgebraicGeometry.IsAffineOpen.valuationRing_localization`: on an integral scheme whose stalks
   over a nonempty affine open `U` are valuation rings, the localizations of `Γ(X, U)` at primes
   are valuation rings.
@@ -329,13 +332,8 @@ theorem _root_.AlgebraicGeometry.Scheme.fromSpecStalk_genericPoint_appLE (X : Sc
     [IrreducibleSpace X] (U : X.Opens) [Nonempty U] :
     (X.fromSpecStalk (genericPoint X)).appLE U ⊤ (fromSpecStalk_preimage_eq_top
         (genericPoint_mem U)).ge =
-      X.germToFunctionField U ≫ (Scheme.ΓSpecIso X.functionField).inv := by
-  have hη : genericPoint X ∈ (𝟙 X : X ⟶ X) ⁻¹ᵁ U := genericPoint_mem U
-  have hpre : ⊤ ≤ (X.fromSpecStalk (genericPoint X) ≫ 𝟙 X) ⁻¹ᵁ U := by
-    rw [Category.comp_id, fromSpecStalk_preimage_eq_top (genericPoint_mem U)]
-  have h := (𝟙 X : X ⟶ X).fromSpecStalk_comp_appLE hη hpre
-  simp only [Category.comp_id, Scheme.Hom.id_app] at h
-  exact h.trans (Category.id_comp _)
+      X.germToFunctionField U ≫ (Scheme.ΓSpecIso X.functionField).inv :=
+  Scheme.fromSpecStalk_appLE (genericPoint_mem U)
 
 open CategoryTheory in
 /-- For an open `U` containing `x`, the restriction from the global sections of `Spec 𝒪_{X,x}` to
@@ -384,6 +382,28 @@ theorem isFractionRing_app_fromSpecStalk_genericPoint {X : Scheme.{u}} [IsIntegr
   exact IsLocalization.isLocalization_of_algEquiv _ <|
     AlgEquiv.ofBijective
       { toRingHom := ι.hom, commutes' := fun a ↦ (ConcreteCategory.congr_hom key a).symm } hι
+
+open CategoryTheory in
+/-- Finitely many nonzero rational functions on an integral scheme can be represented by
+units on a nonempty affine subopen of any given nonempty open. -/
+theorem _root_.AlgebraicGeometry.Scheme.exists_isAffineOpen_isUnit_germ_eq
+    (X : Scheme.{u}) [IsIntegral X] (V : X.Opens) [Nonempty V] {ι : Type*} [Finite ι]
+    (b : ι → X.functionField) (hb : ∀ i, b i ≠ 0) :
+    ∃ (U : X.Opens) (_ : IsAffineOpen U) (_ : Nonempty U), U ≤ V ∧
+      ∃ a : ι → Γ(X, U), ∀ i, X.germToFunctionField U (a i) = b i ∧ IsUnit (a i) := by
+  let g : ι ⊕ ι → X.functionField := Sum.elim b fun i ↦ (b i)⁻¹
+  obtain ⟨W, hWV, hηW, c, hc⟩ := X.presheaf.exists_le_germ_eq_family g
+    (TauCeti.AlgebraicGeometry.Scheme.genericPoint_mem V)
+  obtain ⟨U, hU, hηU, hUW⟩ := exists_isAffineOpen_mem_and_subset hηW
+  let : Nonempty U := ⟨⟨_, hηU⟩⟩
+  let j : U ⟶ W := homOfLE hUW
+  let a (k : ι ⊕ ι) : Γ(X, U) := X.presheaf.map j.op (c k)
+  have ha (k : ι ⊕ ι) : X.germToFunctionField U (a k) = g k :=
+    (X.presheaf.germ_res_apply j _ hηU (c k)).trans (hc k)
+  refine ⟨U, hU, inferInstance, hUW.trans hWV, fun i ↦ a (.inl i), fun i ↦ ⟨ha _, ?_⟩⟩
+  refine isUnit_iff_exists_inv.mpr ⟨a (.inr i), X.germToFunctionField_injective U ?_⟩
+  rw [map_mul, map_one, ha, ha]
+  exact mul_inv_cancel₀ (hb i)
 
 /-- On an integral scheme, if the stalks at the points of a nonempty affine open `U` are valuation
 rings, then the sections over `U` localize at each prime ideal to a valuation ring: the

@@ -352,11 +352,9 @@ theorem hasWittRelativePositionLE_iff_of_subsingleton [Subsingleton ι] :
 are equal. -/
 theorem hasWittRelativePosition_zero_iff [PerfectRing A p] (hA : (p : A) = 0) :
     HasWittRelativePosition 0 Λ Λ' ↔ Λ = Λ' := by
-  refine ⟨fun h ↦ le_antisymm ?_ ?_, ?_⟩
-  · exact (le_iff_forall_perfectField hA).mpr fun K _ _ _ φ ↦ (h φ).eq.le
-  · exact (le_iff_forall_perfectField hA).mpr fun K _ _ _ φ ↦ (h φ).eq.ge
-  · rintro rfl K _ _ _ φ
-    exact (hasRelativePosition_zero_iff (Submonoid.powers (p : 𝕎 K))).mpr rfl
+  refine ⟨fun h ↦ (eq_iff_forall_perfectField hA).2 fun _ _ _ _ φ ↦ (h φ).eq, ?_⟩
+  rintro rfl K _ _ _ φ
+  exact (hasRelativePosition_zero_iff (Submonoid.powers (p : 𝕎 K))).mpr rfl
 
 /-- Over a perfect ring with `p = 0`, two lattices are in relative position at most zero exactly
 when they are equal. -/
@@ -375,8 +373,7 @@ theorem HasWittRelativePosition.hasWittRelativePositionLE_iff_majorizes
     (ha : HasWittRelativePosition a Λ Λ') (hA : (p : A) = 0) :
     HasWittRelativePositionLE b Λ Λ' ↔ Majorizes a b := by
   refine ⟨fun h ↦ ?_, ha.hasWittRelativePositionLE.mono⟩
-  obtain ⟨𝔪, h𝔪⟩ := Ideal.exists_maximal A
-  obtain ⟨K, _, _, _, φ, -⟩ := 𝔪.exists_ringHom_perfectField_ker_eq hA
+  obtain ⟨K, _, _, _, ⟨φ⟩⟩ := exists_ringHom_perfectField hA
   exact ((ha φ).hasRelativePositionLE_iff_majorizes (WittVector.irreducible p)).mp (h φ)
 
 /-- **Uniqueness of the relative position in families.** Over a nonzero ring with `p = 0`, the
@@ -542,9 +539,8 @@ theorem exists_ideal_hasWittRelativePositionLE_iff (μ : ι → ℤ)
   obtain ⟨I, hI⟩ := exists_ideal_hasRelativePositionLE_iff μ Λ Λ'
   refine ⟨I, fun {A'} _ _ hA' f ↦ ?_⟩
   simp only [hasWittRelativePositionLE_iff, ← awayNatCastBaseChange_comp, ← WittVector.map_comp]
-  refine ⟨fun h a ha ↦ eq_zero_of_forall_map_perfectField_eq_zero p hA' fun K _ _ _ φ ↦
-    (hI _).mp (h φ) ha, fun h K _ _ _ φ ↦ (hI _).mpr (h.trans fun a ha ↦ ?_)⟩
-  rw [RingHom.mem_ker, RingHom.comp_apply, RingHom.mem_ker.mp ha, map_zero]
+  rw [RingHom.le_ker_iff_forall_perfectField hA' f]
+  exact forall₄_congr fun K _ _ _ ↦ forall_congr' fun φ ↦ hI (φ.comp f)
 
 /-- **The exact relative position is open in the bounded one.** For `W(A)`-lattices `Λ` and `Λ'`
 there is an ideal `J` of `A` such that a ring map `f` from `A` to a reduced ring with `p = 0`
@@ -583,13 +579,9 @@ theorem exists_ideal_hasWittRelativePosition_iff (μ : ι → ℤ)
         ¬ (∏ ν ∈ hfin.toFinset, I ν).map f ≤ RingHom.ker φ := by
     rw [hasRelativePosition_iff_forall_not_hasRelativePositionLE (WittVector.irreducible p), ← key,
       Ideal.map_le_iff_le_comap, RingHom.comap_ker]
-  refine ⟨fun h ↦ ⟨fun K _ _ _ φ ↦ ((hexact φ).mp (h φ)).1, ?_⟩,
-    fun h K _ _ _ φ ↦ (hexact φ).mpr ⟨h.1 φ, fun hle ↦ ?_⟩⟩
-  · by_contra hJ
-    obtain ⟨𝔪, h𝔪, hle⟩ := Ideal.exists_le_maximal _ hJ
-    obtain ⟨K, _, _, _, φ, hφ⟩ := 𝔪.exists_ringHom_perfectField_ker_eq hA'
-    exact ((hexact φ).mp (h φ)).2 (hle.trans hφ.ge)
-  · exact RingHom.ker_ne_top φ (top_le_iff.mp (h.2.ge.trans hle))
+  rw [Ideal.eq_top_iff_forall_perfectField hA']
+  exact ⟨fun h ↦ ⟨fun K _ _ _ φ ↦ ((hexact φ).mp (h φ)).1, fun K _ _ _ φ ↦
+    ((hexact φ).mp (h φ)).2⟩, fun h K _ _ _ φ ↦ (hexact φ).mpr ⟨h.1 φ, h.2 φ⟩⟩
 
 /-- **The relative position is locally closed on the spectrum.** For `W(A)`-lattices `Λ` and `Λ'`
 the points of `Spec A` at which they are in relative position `μ` form a locally closed set. -/

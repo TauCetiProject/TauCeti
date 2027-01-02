@@ -35,8 +35,10 @@ linear group, converts smooth left representations into smooth right ones.
 * `TauCeti.SmoothRep.resEquiv A φ`: the equivalence `SmoothRep A G ≌ SmoothRep A H` given by
   restriction along an isomorphism of topological groups `φ : H ≃ₜ* G`; its inverse is
   restriction along `φ.symm`.
+* `TauCeti.SmoothRep.resFunctorIdIso A G`: restriction along the identity is the identity functor.
 * `TauCeti.SmoothRep.resFunctorCompIso A φ ψ`: restriction in two steps is restriction along the
   composite homomorphism.
+* `TauCeti.SmoothRep.resFunctorCongr A h`: restriction along equal homomorphisms.
 * `TauCeti.SmoothRep.resFunctorCompSymmIso A φ e`: for an isomorphism `e`, restriction along
   `φ.comp e` and then along `e.symm` is restriction along `φ`.
 
@@ -107,6 +109,13 @@ theorem resFunctor_map_hom (φ : H →ₜ* G) {V W : SmoothRep.{w} A G} (f : V �
     ((resFunctor A φ).map f).hom = Rep.resMap (φ : H →* G) f.hom :=
   rfl
 
+/-- A restricted morphism has the same values as the morphism. Not a simp lemma, since
+`resFunctor_map_hom` and `Rep.resMap_hom_apply` already simplify the left side; it is the rewrite to
+use for the values of a restricted morphism. -/
+theorem resFunctor_map_hom_hom_apply (φ : H →ₜ* G) {V W : SmoothRep.{w} A G} (f : V ⟶ W)
+    (v : V.obj) : ((resFunctor A φ).map f).hom.hom v = f.hom.hom v :=
+  congr(($(resFunctor_map_hom φ f)).hom v).trans (Rep.resMap_hom_apply (φ : H →* G) f.hom v)
+
 variable (A) in
 /-- Restricting smooth representations and then forgetting smoothness is restriction in `Rep`. -/
 theorem resFunctor_comp_ι (φ : H →ₜ* G) :
@@ -172,6 +181,30 @@ theorem resEquiv_counitIso_hom_app_hom_hom_apply (φ : H ≃ₜ* G) (V : SmoothR
 
 variable (A) {K : Type*} [Group K] [TopologicalSpace K]
 
+/-- **Restriction along the identity** is the identity functor. The components are identities of the
+underlying modules. -/
+@[no_expose] def resFunctorIdIso (G : Type*) [Group G] [TopologicalSpace G] :
+    resFunctor.{w} A (.id G) ≅ 𝟭 (SmoothRep.{w} A G) :=
+  NatIso.ofComponents
+    (fun V ↦ mkIso (LinearEquiv.refl A V.obj.V) fun g ↦ by
+      -- Both sides act on the same module `V`, by `ρ g`.
+      ext v
+      rfl)
+    fun _ ↦ rfl
+
+/-- The isomorphism `resFunctorIdIso` is the identity on the underlying module. This is a `simp↓`
+lemma because `simp` rewrites the functor object in the type of its left-hand side. -/
+@[simp↓]
+theorem resFunctorIdIso_hom_app_hom_hom_apply (V : SmoothRep.{w} A G) (v : V.obj.V) :
+    ((resFunctorIdIso A G).hom.app V).hom.hom v = v :=
+  (rfl)
+
+/-- The inverse of `resFunctorIdIso` is the identity on the underlying module. -/
+@[simp↓]
+theorem resFunctorIdIso_inv_app_hom_hom_apply (V : SmoothRep.{w} A G) (v : V.obj.V) :
+    ((resFunctorIdIso A G).inv.app V).hom.hom v = v :=
+  (rfl)
+
 /-- **Restriction in two steps.** Restriction along `φ : H →ₜ* G` followed by restriction along
 `ψ : K →ₜ* H` is restriction along `φ.comp ψ`. The components are identities of the underlying
 modules. -/
@@ -195,6 +228,25 @@ theorem resFunctorCompIso_inv_app_hom_hom_apply (φ : H →ₜ* G) (ψ : K →�
     (V : SmoothRep.{w} A G) (v : V.obj.V) :
     ((resFunctorCompIso A φ ψ).inv.app V).hom.hom v = v :=
   rfl
+
+/-- Restrictions along equal homomorphisms are isomorphic. The components are identities of the
+underlying modules. -/
+@[no_expose] def resFunctorCongr {φ ψ : H →ₜ* G} (h : φ = ψ) :
+    resFunctor.{w} A φ ≅ resFunctor.{w} A ψ :=
+  NatIso.ofComponents (fun V ↦ mkIso (LinearEquiv.refl A V.obj.V) fun x ↦ by subst h; rfl)
+    fun _ ↦ rfl
+
+/-- The isomorphism `resFunctorCongr` is the identity on the underlying module. -/
+theorem resFunctorCongr_hom_app_hom_hom_apply {φ ψ : H →ₜ* G} (h : φ = ψ)
+    (V : SmoothRep.{w} A G) (v : V.obj.V) :
+    ((resFunctorCongr A h).hom.app V).hom.hom v = v :=
+  (rfl)
+
+/-- The inverse of `resFunctorCongr` is the identity on the underlying module. -/
+theorem resFunctorCongr_inv_app_hom_hom_apply {φ ψ : H →ₜ* G} (h : φ = ψ)
+    (V : SmoothRep.{w} A G) (v : V.obj.V) :
+    ((resFunctorCongr A h).inv.app V).hom.hom v = v :=
+  (rfl)
 
 /-- **Restriction along an isomorphism cancels with restriction along its inverse.** For an
 isomorphism `e : K ≃ₜ* H` of topological groups, restriction along `φ.comp e` followed by

@@ -37,7 +37,8 @@ attached to `b`, at the level `M ∩ 𝒬` (their Lemma 2.1.15(3)). There `ν_a(
 double coset is the single coset `ν_a(ϖ) (M ∩ 𝒬)` and the classes multiply by adding the `a`. On
 the side of `(Δ, 𝒬)` treated here, a double coset is a union of many left cosets, and that the
 classes still multiply by adding the `a` is the multiplicity-one computation behind
-`TauCeti.positiveParahoricHeckeElem_mul`. The Levi side is not formalized here.
+`TauCeti.positiveParahoricHeckeElem_mul`. The isomorphism of the two Hecke rings sending the class
+of `ν_a(ϖ) (M ∩ 𝒬)` to `T_a` is `TauCeti.positiveParahoricLeviHeckeAlgEquiv`.
 
 ## Main definitions
 
@@ -158,7 +159,7 @@ noncomputable def positiveParahoricHeckeAlgHom :
       obtain ⟨a₁, ha₁, rfl⟩ := exists_antitone_eq_mk_blockCocharacter hK hϖ D₁
       obtain ⟨a₂, ha₂, rfl⟩ := exists_antitone_eq_mk_blockCocharacter hK hϖ D₂
       rw [← positiveParahoricHeckeElem_def R ϖ ha₁, ← positiveParahoricHeckeElem_def R ϖ ha₂,
-        positiveParahoricHeckeElem_mul R ϖ hK (IsFractionRing.injective O L) hϖ ha₁ ha₂,
+        positiveParahoricHeckeElem_mul R ϖ hK hϖ ha₁ ha₂,
         heckeLinearMap_positiveParahoricHeckeElem hK hπ hϖ R ha₁,
         heckeLinearMap_positiveParahoricHeckeElem hK hπ hϖ R ha₂,
         heckeLinearMap_positiveParahoricHeckeElem hK hπ hϖ R (a := a₁ + a₂) (ha₁.add ha₂),
