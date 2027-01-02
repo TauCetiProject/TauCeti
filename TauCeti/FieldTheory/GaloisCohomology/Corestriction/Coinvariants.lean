@@ -27,7 +27,7 @@ The bijectivity holds for `M` a `p`-primary torsion module and `cd_p Gal(L/F) �
 
 ## Main definitions
 
-* `TauCeti.galoisConjRepresentation`: the representation of `Gal(E/F)` on `Hⁿ(Gal(L/E), M)`.
+* `IntermediateField.galoisConjRepresentation`: the representation of `Gal(E/F)` on `Hⁿ(Gal(L/E), M)`.
 * `TauCeti.galoisCorestrictionCoinvariantsEquiv`: the isomorphism
   `Hⁿ(Gal(L/E), M)_{Gal(E/F)} ≃+ Hⁿ(Gal(L/F), M)` induced by corestriction.
 
@@ -53,8 +53,8 @@ variable {F : Type v} {L : Type u} [Field F] [Field L] [Algebra F L] [Normal F L
 
 /-- **The Galois action on the cohomology of a normal subextension**: the representation of
 `Gal(E/F)` on `Hⁿ(Gal(L/E), M)` in which `σ` acts as the conjugation by any extension of `σ` to an
-automorphism of `L` (`galoisConjRepresentation_restrictNormalHom`). -/
-noncomputable def galoisConjRepresentation :
+automorphism of `L` (`IntermediateField.galoisConjRepresentation_restrictNormalHom`). -/
+noncomputable def _root_.IntermediateField.galoisConjRepresentation :
     Representation ℤ Gal(E/F) (continuousCohomology n (ofDiscreteModule ℤ E.fixingSubgroup M)) :=
   haveI : LocallyCompactSpace E.fixingSubgroup :=
     E.fixingSubgroup_isClosed_of_isAlgebraic.locallyCompactSpace
@@ -63,8 +63,8 @@ noncomputable def galoisConjRepresentation :
 
 /-- The restriction of `σ ∈ Gal(L/F)` to `E` acts as the conjugation by `σ`. -/
 @[simp]
-theorem galoisConjRepresentation_restrictNormalHom (σ : Gal(L/F)) :
-    galoisConjRepresentation E M n (AlgEquiv.restrictNormalHom E σ) =
+theorem _root_.IntermediateField.galoisConjRepresentation_restrictNormalHom (σ : Gal(L/F)) :
+    E.galoisConjRepresentation M n (AlgEquiv.restrictNormalHom E σ) =
       conjNormalRepresentation E.fixingSubgroup M n σ := by
   have : LocallyCompactSpace E.fixingSubgroup :=
     E.fixingSubgroup_isClosed_of_isAlgebraic.locallyCompactSpace
@@ -74,10 +74,19 @@ theorem galoisConjRepresentation_restrictNormalHom (σ : Gal(L/F)) :
 
 /-- The conjugation representation of `Gal(L/F)` is that of `Gal(E/F)`, read through
 restriction. -/
-theorem galoisConjRepresentation_comp_restrictNormalHom :
-    (galoisConjRepresentation E M n).comp (AlgEquiv.restrictNormalHom E) =
+theorem _root_.IntermediateField.galoisConjRepresentation_comp_restrictNormalHom :
+    (E.galoisConjRepresentation M n).comp (AlgEquiv.restrictNormalHom E) =
       conjNormalRepresentation E.fixingSubgroup M n :=
-  MonoidHom.ext (galoisConjRepresentation_restrictNormalHom E M n)
+  MonoidHom.ext (E.galoisConjRepresentation_restrictNormalHom M n)
+
+/-- The conjugation by `σ ∈ Gal(L/F)` is trivial on the coinvariants of `Gal(E/F)`. -/
+@[simp]
+theorem _root_.IntermediateField.coinvariantsMk_galois_conjNormalMap (σ : Gal(L/F))
+    (x : continuousCohomology n (ofDiscreteModule ℤ E.fixingSubgroup M)) :
+    Coinvariants.mk (E.galoisConjRepresentation M n) (conjNormalMap E.fixingSubgroup M σ n x) =
+      Coinvariants.mk _ x := by
+  rw [← conjNormalRepresentation_apply, ← E.galoisConjRepresentation_restrictNormalHom,
+    Coinvariants.mk_self_apply]
 
 variable {E M n} [FiniteDimensional F E] [ContinuousSMul Gal(L/F) M]
 
@@ -87,11 +96,11 @@ which the map induced by corestriction is bijective. -/
 noncomputable def galoisCorestrictionCoinvariantsEquiv
     (h : Function.Bijective
       (corestrictionCoinvariants E.fixingSubgroup M E.fixingSubgroup_isOpen n)) :
-    (galoisConjRepresentation E M n).Coinvariants ≃+
+    (E.galoisConjRepresentation M n).Coinvariants ≃+
       continuousCohomology n (ofDiscreteModule ℤ Gal(L/F) M) :=
   corestrictionCoinvariantsEquiv (AlgEquiv.restrictNormalHom E)
     (AlgEquiv.restrictNormalHom_surjective L)
-    (galoisConjRepresentation_comp_restrictNormalHom E M n).symm h
+    (E.galoisConjRepresentation_comp_restrictNormalHom M n).symm h
 
 /-- The isomorphism sends the class of `x` to its corestriction. -/
 @[simp]

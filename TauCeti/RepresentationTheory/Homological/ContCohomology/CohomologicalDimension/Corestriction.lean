@@ -234,6 +234,8 @@ private theorem mem_conjDiffClosure_of_isAddTorsion {n : ℕ}
   let S₁ := DiscreteCoind.traceShortExact G U M hU
   let S₂ := DiscreteCoind.traceKerCoverShortExact U M hU
   -- `y` is the Shapiro image of a `p`-primary class `b` of the kernel of the trace.
+  -- The composite of the two linear maps below evaluates as the two morphisms in succession, by
+  -- `rfl` (`LinearMap.comp_apply`); `hb₀` and `hby` are read through this.
   obtain ⟨b₀, hb₀⟩ := (corestriction_eq_zero_iff U M hU n).1 hcor
   obtain ⟨b, hbp, hbb⟩ := exists_mem_primaryComponent_apply_eq
     ((shapiroMap U M n).hom.toLinearMap ∘ₗ ((continuousCohomologyFunctor _ _ n).map

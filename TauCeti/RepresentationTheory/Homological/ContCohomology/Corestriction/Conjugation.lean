@@ -285,10 +285,10 @@ of its coefficient object. Shapiro's map carries its coefficient map to `(g)_*`
 noncomputable abbrev conjCoind (g : G) :
     ofDiscreteModule ℤ G (DiscreteCoind G V M) ⟶ ofDiscreteModule ℤ G (DiscreteCoind G V M) :=
   ofDiscreteModuleMap
-    (DiscreteCoind.conj V V M g (show V.map (MulAut.conj g).toMonoidHom = V from
-      Subgroup.Normal.map_conj_eq V g).ge).toAddMonoidHom.toIntLinearMap
-    fun h F => _root_.map_smul (DiscreteCoind.conj V V M g
-      (show V.map (MulAut.conj g).toMonoidHom = V from Subgroup.Normal.map_conj_eq V g).ge) h F
+    (DiscreteCoind.conj V V M g (by
+      rw [MulEquiv.toMonoidHom_eq_coe, Subgroup.Normal.map_conj_eq])).toAddMonoidHom.toIntLinearMap
+    fun h F => _root_.map_smul (DiscreteCoind.conj V V M g (by
+      rw [MulEquiv.toMonoidHom_eq_coe, Subgroup.Normal.map_conj_eq])) h F
 
 /-- **Shapiro's map intertwines conjugation**: for a normal subgroup `V`, Shapiro's map followed by
 `(g)_*` is the coefficient map of the conjugation of `Coind_V^G M` by `g`, followed by Shapiro's

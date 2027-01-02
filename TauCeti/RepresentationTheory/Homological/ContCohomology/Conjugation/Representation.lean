@@ -77,6 +77,14 @@ theorem conjNormalMap_sub_mem_coinvariantsKer (n : ℕ) (g : G)
   rw [← conjNormalRepresentation_apply]
   exact Coinvariants.sub_mem_ker g x
 
+/-- The conjugation `(g)_*` is trivial on the coinvariants. -/
+@[simp]
+theorem coinvariantsMk_conjNormalMap (n : ℕ) (g : G)
+    (x : continuousCohomology n (ofDiscreteModule ℤ V M)) :
+    Coinvariants.mk (conjNormalRepresentation V M n) (conjNormalMap V M g n x) =
+      Coinvariants.mk _ x := by
+  rw [← conjNormalRepresentation_apply, Coinvariants.mk_self_apply]
+
 section Quotient
 
 variable [LocallyCompactSpace V]
@@ -101,6 +109,15 @@ noncomputable def quotientConjNormalRepresentation (n : ℕ) :
 theorem quotientConjNormalRepresentation_mk (n : ℕ) (g : G) :
     quotientConjNormalRepresentation V M n (g : G ⧸ V) = conjNormalRepresentation V M n g :=
   (rfl)
+
+/-- The conjugation `(g)_*` is trivial on the coinvariants of `G ⧸ V`. -/
+@[simp]
+theorem coinvariantsMk_quotient_conjNormalMap (n : ℕ) (g : G)
+    (x : continuousCohomology n (ofDiscreteModule ℤ V M)) :
+    Coinvariants.mk (quotientConjNormalRepresentation V M n) (conjNormalMap V M g n x) =
+      Coinvariants.mk _ x := by
+  rw [← conjNormalRepresentation_apply, ← quotientConjNormalRepresentation_mk,
+    Coinvariants.mk_self_apply]
 
 /-- The representation of `G` is that of `G ⧸ V`, read through the quotient map. -/
 theorem quotientConjNormalRepresentation_comp_mk' (n : ℕ) :
