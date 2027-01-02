@@ -77,7 +77,11 @@ than in the copyright header. Only the results consumed downstream are adapted h
 `AlgEquiv.mem_zpowers_iff_exists_lt_finrank_eq_pow`, the three fixing-subgroup lemmas and
 `IsGalois.of_fieldRange_sup_fieldRange_eq_top` are additional results. The sign isomorphism
 and its evaluation lemmas, and the injectivity and cyclicity results, build on the quadratic
-character here independently of FLT.
+character here independently of FLT. The lemmas
+`IntermediateField.exists_algEquiv_ne_one_forall_mem_iff`,
+`IntermediateField.isGalois_of_finrank_eq_four`,
+`IntermediateField.algEquiv_mul_self_of_sup_eq_top` and
+`IntermediateField.isKleinFour_algEquiv_of_finrank_eq_four` are also independent of FLT.
 -/
 
 public section

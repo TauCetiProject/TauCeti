@@ -28,8 +28,9 @@ additive, and its parity detects whether a unit is a square up to sign.
 * `TauCeti.nonempty_fundamentalUnit_of_rank_eq_one`
   establishes existence in a number field of unit rank one with exactly two torsion units.
 * `TauCeti.nonempty_fundamentalUnit`: existence in a real quadratic field.
-* `TauCeti.FundamentalUnit.exp`: the exponent relative to a fundamental unit.
-* `TauCeti.FundamentalUnit.intCast_exp_eq_zero_iff`: even exponents characterize squares up to sign.
+* `TauCeti.FundamentalUnit.log`: the logarithm to the base of a fundamental unit, that is, the
+  exponent of a unit relative to it.
+* `TauCeti.FundamentalUnit.intCast_log_eq_zero_iff`: even exponents characterize squares up to sign.
 -/
 
 public section
@@ -86,108 +87,109 @@ theorem nonempty_fundamentalUnit (F : Type*) [Field F] [NumberField F] [IsTotall
       (IsTotallyReal.isReal (Classical.arbitrary (InfinitePlace F))))
     TauCeti.NumberField.Units.torsionOrder_eq_two_of_isSemireal
 
-/-- The unique exponent expressing a unit as a power of the given generator, up to sign. -/
-noncomputable def FundamentalUnit.exp {F : Type*} [Field F] (S : FundamentalUnit F)
+/-- The logarithm of a unit to the base of the given generator: the unique exponent expressing
+the unit as a power of the generator, up to sign. -/
+noncomputable def FundamentalUnit.log {F : Type*} [Field F] (S : FundamentalUnit F)
     (η : (𝓞 F)ˣ) : ℤ := (S.rep η).exists.choose
 
 /-- Every unit is the chosen power of the generator, up to sign. -/
-theorem FundamentalUnit.exp_spec {F : Type*} [Field F] (S : FundamentalUnit F) (η : (𝓞 F)ˣ) :
-    η = S.ε ^ S.exp η ∨ η = -(S.ε ^ S.exp η) := (S.rep η).exists.choose_spec
+theorem FundamentalUnit.log_spec {F : Type*} [Field F] (S : FundamentalUnit F) (η : (𝓞 F)ˣ) :
+    η = S.ε ^ S.log η ∨ η = -(S.ε ^ S.log η) := (S.rep η).exists.choose_spec
 
 /-- Any signed representation of a unit gives its exponent. -/
-theorem FundamentalUnit.exp_eq {F : Type*} [Field F] (S : FundamentalUnit F) {η : (𝓞 F)ˣ} {m : ℤ}
-    (h : η = S.ε ^ m ∨ η = -(S.ε ^ m)) : S.exp η = m :=
-  (S.rep η).unique (S.exp_spec η) h
+theorem FundamentalUnit.log_eq {F : Type*} [Field F] (S : FundamentalUnit F) {η : (𝓞 F)ˣ} {m : ℤ}
+    (h : η = S.ε ^ m ∨ η = -(S.ε ^ m)) : S.log η = m :=
+  (S.rep η).unique (S.log_spec η) h
 
 /-- The exponent of a product is the sum of the exponents. -/
 @[simp]
-theorem FundamentalUnit.exp_mul {F : Type*} [Field F] (S : FundamentalUnit F) (a b : (𝓞 F)ˣ) :
-    S.exp (a * b) = S.exp a + S.exp b := by
-  apply S.exp_eq
+theorem FundamentalUnit.log_mul {F : Type*} [Field F] (S : FundamentalUnit F) (a b : (𝓞 F)ˣ) :
+    S.log (a * b) = S.log a + S.log b := by
+  apply S.log_eq
   rw [zpow_add]
-  exact TauCeti.mul_eq_mul_or_eq_neg_mul (S.exp_spec a) (S.exp_spec b)
+  exact TauCeti.mul_eq_mul_or_eq_neg_mul (S.log_spec a) (S.log_spec b)
 
 /-- Negating a unit does not change its exponent. -/
 @[simp]
-theorem FundamentalUnit.exp_neg {F : Type*} [Field F] (S : FundamentalUnit F) (a : (𝓞 F)ˣ) :
-    S.exp (-a) = S.exp a := by
-  apply S.exp_eq
-  rcases S.exp_spec a with h | h
+theorem FundamentalUnit.log_neg {F : Type*} [Field F] (S : FundamentalUnit F) (a : (𝓞 F)ˣ) :
+    S.log (-a) = S.log a := by
+  apply S.log_eq
+  rcases S.log_spec a with h | h
   · exact Or.inr (congrArg Neg.neg h)
   · exact Or.inl ((congrArg Neg.neg h).trans (neg_neg _))
 
 /-- The exponent of the unit `1` is zero. -/
 @[simp]
-theorem FundamentalUnit.exp_one {F : Type*} [Field F] (S : FundamentalUnit F) : S.exp 1 = 0 :=
-  S.exp_eq (Or.inl (zpow_zero _).symm)
+theorem FundamentalUnit.log_one {F : Type*} [Field F] (S : FundamentalUnit F) : S.log 1 = 0 :=
+  S.log_eq (Or.inl (zpow_zero _).symm)
 
 /-- The exponent of the fundamental unit itself is one. -/
 @[simp]
-theorem FundamentalUnit.exp_ε {F : Type*} [Field F] (S : FundamentalUnit F) : S.exp S.ε = 1 :=
-  S.exp_eq (Or.inl (zpow_one _).symm)
+theorem FundamentalUnit.log_ε {F : Type*} [Field F] (S : FundamentalUnit F) : S.log S.ε = 1 :=
+  S.log_eq (Or.inl (zpow_one _).symm)
 
 /-- The exponent of an integral power is the power times the exponent. -/
 @[simp]
-theorem FundamentalUnit.exp_zpow {F : Type*} [Field F] (S : FundamentalUnit F)
+theorem FundamentalUnit.log_zpow {F : Type*} [Field F] (S : FundamentalUnit F)
     (b : (𝓞 F)ˣ) (m : ℤ) :
-    S.exp (b ^ m) = m * S.exp b := by
+    S.log (b ^ m) = m * S.log b := by
   let q : (𝓞 F)ˣ →* Multiplicative ℤ :=
-    MonoidHom.mk' (fun x ↦ Multiplicative.ofAdd (S.exp x))
-      (fun x y ↦ congrArg Multiplicative.ofAdd (S.exp_mul x y))
+    MonoidHom.mk' (fun x ↦ Multiplicative.ofAdd (S.log x))
+      (fun x y ↦ congrArg Multiplicative.ofAdd (S.log_mul x y))
   have := congrArg Multiplicative.toAdd (map_zpow q b m)
   simpa [q] using this
 
 /-- The exponent of a natural power is the power times the exponent. -/
 @[simp]
-theorem FundamentalUnit.exp_pow {F : Type*} [Field F] (S : FundamentalUnit F)
+theorem FundamentalUnit.log_pow {F : Type*} [Field F] (S : FundamentalUnit F)
     (b : (𝓞 F)ˣ) (n : ℕ) :
-    S.exp (b ^ n) = n * S.exp b := by
-  simpa only [zpow_natCast] using S.exp_zpow b (n : ℤ)
+    S.log (b ^ n) = n * S.log b := by
+  simpa only [zpow_natCast] using S.log_zpow b (n : ℤ)
 
 /-- The exponent of an inverse is the negative of the exponent. -/
 @[simp]
-theorem FundamentalUnit.exp_inv {F : Type*} [Field F] (S : FundamentalUnit F) (b : (𝓞 F)ˣ) :
-    S.exp b⁻¹ = -S.exp b := by
-  rw [← zpow_neg_one, S.exp_zpow, neg_one_mul]
+theorem FundamentalUnit.log_inv {F : Type*} [Field F] (S : FundamentalUnit F) (b : (𝓞 F)ˣ) :
+    S.log b⁻¹ = -S.log b := by
+  rw [← zpow_neg_one, S.log_zpow, neg_one_mul]
 
 /-- The exponent of a quotient is the difference of the exponents. -/
 @[simp]
-theorem FundamentalUnit.exp_div {F : Type*} [Field F] (S : FundamentalUnit F) (a b : (𝓞 F)ˣ) :
-    S.exp (a / b) = S.exp a - S.exp b := by
-  simp only [div_eq_mul_inv, S.exp_mul, S.exp_inv, sub_eq_add_neg]
+theorem FundamentalUnit.log_div {F : Type*} [Field F] (S : FundamentalUnit F) (a b : (𝓞 F)ˣ) :
+    S.log (a / b) = S.log a - S.log b := by
+  simp only [div_eq_mul_inv, S.log_mul, S.log_inv, sub_eq_add_neg]
 
 /-- The exponent is even exactly when the unit is a square up to sign. -/
-theorem FundamentalUnit.intCast_exp_eq_zero_iff {F : Type*} [Field F] (S : FundamentalUnit F)
+theorem FundamentalUnit.intCast_log_eq_zero_iff {F : Type*} [Field F] (S : FundamentalUnit F)
     (η : (𝓞 F)ˣ) :
-    (S.exp η : ZMod 2) = 0 ↔ ∃ v : (𝓞 F)ˣ, η = v ^ 2 ∨ η = -v ^ 2 := by
+    (S.log η : ZMod 2) = 0 ↔ ∃ v : (𝓞 F)ˣ, η = v ^ 2 ∨ η = -v ^ 2 := by
   constructor
   · intro h
-    have hd : (2 : ℤ) ∣ S.exp η := (ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).1 (by simpa using h)
+    have hd : (2 : ℤ) ∣ S.log η := (ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).1 (by simpa using h)
     obtain ⟨t, ht⟩ := hd
     refine ⟨S.ε ^ t, ?_⟩
-    have hp : S.ε ^ S.exp η = (S.ε ^ t) ^ 2 := by
+    have hp : S.ε ^ S.log η = (S.ε ^ t) ^ 2 := by
       rw [ht, ← zpow_natCast, ← zpow_mul, mul_comm]
       norm_num
-    simpa [hp] using S.exp_spec η
+    simpa [hp] using S.log_spec η
   · have htwo : (((2 : ℕ) : ℤ) : ZMod 2) = 0 := by decide
     rintro ⟨v, hv | hv⟩ <;>
-      simp only [hv, S.exp_neg, S.exp_pow, Int.cast_mul, htwo, zero_mul]
+      simp only [hv, S.log_neg, S.log_pow, Int.cast_mul, htwo, zero_mul]
 
 /-- Taking an integral power up to sign multiplies the exponent. -/
-theorem FundamentalUnit.exp_eq_mul_of_eq_zpow_or_eq_neg_zpow {F : Type*} [Field F]
+theorem FundamentalUnit.log_eq_mul_of_eq_zpow_or_eq_neg_zpow {F : Type*} [Field F]
     (S : FundamentalUnit F) {a b : (𝓞 F)ˣ} {m : ℤ} (h : a = b ^ m ∨ a = -(b ^ m)) :
-    S.exp a = m * S.exp b := by
+    S.log a = m * S.log b := by
   rcases h with rfl | rfl
-  · exact S.exp_zpow b m
-  · rw [S.exp_neg, S.exp_zpow]
+  · exact S.log_zpow b m
+  · rw [S.log_neg, S.log_zpow]
 
 /-- A unit has odd exponent if the fundamental unit is an integral power of it up to sign. -/
-theorem FundamentalUnit.intCast_exp_eq_one {F : Type*} [Field F] (S : FundamentalUnit F)
+theorem FundamentalUnit.intCast_log_eq_one {F : Type*} [Field F] (S : FundamentalUnit F)
     (ε : (𝓞 F)ˣ) (hε : ∃ m : ℤ, S.ε = ε ^ m ∨ S.ε = -(ε ^ m)) :
-    (S.exp ε : ZMod 2) = 1 := by
+    (S.log ε : ZMod 2) = 1 := by
   obtain ⟨d, hd⟩ := hε
-  have h := S.exp_eq_mul_of_eq_zpow_or_eq_neg_zpow hd
-  rw [S.exp_ε] at h
+  have h := S.log_eq_mul_of_eq_zpow_or_eq_neg_zpow hd
+  rw [S.log_ε] at h
   have hc := congrArg (fun z : ℤ ↦ (z : ZMod 2)) h
   simp only [Int.cast_one, Int.cast_mul] at hc
   exact (show ∀ x y : ZMod 2, (1 : ZMod 2) = x * y → y = 1 by decide) _ _ hc
