@@ -17,6 +17,7 @@ import TauCeti.Geometry.Manifold.SmoothApprox.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Torsor.FirstChernClass
 import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Torsor.Naturality
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.EulerClass
+import TauCeti.Topology.FiberBundle.Trivial
 import TauCeti.Topology.VectorBundle.SpinStructure.PlaneField.FirstChernClass
 import TauCeti.Topology.VectorBundle.SpinStructure.PlaneField.Homotopy
 import TauCeti.Topology.VectorBundle.SpinStructure.PlaneField.Isometry
@@ -103,12 +104,6 @@ local notation "e₀" => EuclideanSpace.single (0 : Fin 3) (1 : ℝ)
 local notation "o₀" =>
   Basis.orientation (OrthonormalBasis.toBasis (EuclideanSpace.basisFun (Fin 3) ℝ))
 
-/-- A continuous function is a continuous section of a trivial bundle. -/
-private theorem continuous_trivialSection {X : Type*} [TopologicalSpace X] {g : X → ℝ³}
-    (hg : Continuous g) :
-    Continuous fun x ↦ (⟨x, g x⟩ : TotalSpace ℝ³ (Bundle.Trivial X ℝ³)) :=
-  (Bundle.Trivial.homeomorphProd X ℝ³).symm.continuous.comp (continuous_id.prodMk hg)
-
 variable (o : Orientation ℝ ℝ³ (Fin 3))
 
 /-- The tautological field and the constant field `e₀` of the trivial bundle over the unit sphere
@@ -117,10 +112,10 @@ private theorem existsUnique_gauss :
     letI := isoClassAddAction (𝓡 2) (F := ℝ³) (V := Bundle.Trivial S² ℝ³) (n := 3)
     ∃! a : H²(S²; ℤ),
       a +ᵥ OrthonormalFrameLift.IsoClass.mk (vectorFieldSpinCStructure (.trivial S² o) o
-          (V := fun _ ↦ e₀) (continuous_trivialSection continuous_const) (fun x ↦ by simp)
+          (V := fun _ ↦ e₀) (Trivial.continuous_section_iff.2 continuous_const) (fun x ↦ by simp)
           (by simp)) =
         OrthonormalFrameLift.IsoClass.mk (vectorFieldSpinCStructure (.trivial S² o) o
-          (V := fun x ↦ (x : ℝ³)) (continuous_trivialSection continuous_subtypeVal)
+          (V := fun x ↦ (x : ℝ³)) (Trivial.continuous_section_iff.2 continuous_subtypeVal)
           (fun x ↦ ne_zero_of_mem_unit_sphere x) (by simp)) :=
   existsUnique_vadd_eq (𝓡 2) o (by
     rw [fiberOrientation_mk, fiberOrientation_mk]
@@ -217,16 +212,16 @@ private theorem singularCohomologyMap_gaussClass_vadd (g : C(N, S²)) {V V₀ : 
   have hg := TopCat.Homotopy.congr_singularCohomologyMap (f := TopCat.ofHom g)
     (g := TopCat.ofHom g') H (ModuleCat.of ℤ ℤ) ℤ (ModuleCat.of ℤ ℤ) 2
   have hG := map_pullback_mk_vectorFieldSpinCStructure (.trivial S² o) o s (by simp) hF G
-    (V := fun x ↦ (x : ℝ³)) hb' hs' (continuous_trivialSection (by fun_prop))
+    (V := fun x ↦ (x : ℝ³)) hb' hs' (Trivial.continuous_section_iff.2 (by fun_prop))
     (fun x ↦ ne_zero_of_mem_unit_sphere x) hW hW₀ fun _ ↦ rfl
   have hG₀ := map_pullback_mk_vectorFieldSpinCStructure (.trivial S² o) o s (by simp) hF G
-    (V := fun _ ↦ e₀) hb' hs' (continuous_trivialSection (by fun_prop)) (fun x ↦ by simp) hV'
-    hV₀' hV₀b
+    (V := fun _ ↦ e₀) hb' hs' (Trivial.continuous_section_iff.2 (by fun_prop))
+    (fun x ↦ by simp) hV' hV₀' hV₀b
   have h := pullback_vadd (IM := 𝓡 2) (IN := IN)
     (OrthonormalFrameLift.IsoClass.mk (vectorFieldSpinCStructure (.trivial S² o) o
-      (V := fun _ ↦ e₀) (continuous_trivialSection continuous_const) (fun x ↦ by simp) (by simp)))
-    (gaussClass o) G
-  rw [gaussClass_vadd o _ (continuous_trivialSection continuous_subtypeVal) _
+      (V := fun _ ↦ e₀) (Trivial.continuous_section_iff.2 continuous_const) (fun x ↦ by simp)
+      (by simp))) (gaussClass o) G
+  rw [gaussClass_vadd o _ (Trivial.continuous_section_iff.2 continuous_subtypeVal) _
     fun x ↦ ne_zero_of_mem_unit_sphere x] at h
   rw [mk_vectorFieldSpinCStructure_eq_of_homotopy o s hF hb H hV hV₀ hW hW₀ hVb, hg]
   refine ((congrArg (_ +ᵥ ·) hG₀.symm).trans (map_vadd (IM := IN) _ _ _ hb').symm).trans ?_
@@ -290,13 +285,13 @@ theorem evalFundamentalClass_gaussClass :
         (((TopCat.of S²).uliftIntCohomologyIso 2).inv (gaussClass o))).down =
       circleBundleTransitionSign := by
   have hv := congrArg SpinCStructure.IsoClass.firstChernClass
-    (gaussClass_vadd o (continuous_trivialSection continuous_const)
-      (continuous_trivialSection continuous_subtypeVal) (by simp)
+    (gaussClass_vadd o (Trivial.continuous_section_iff.2 continuous_const)
+      (Trivial.continuous_section_iff.2 continuous_subtypeVal) (by simp)
       (fun x ↦ ne_zero_of_mem_unit_sphere x) (by simp))
   rw [IsoClass.firstChernClass_vadd, IsoClass.firstChernClass_mk, IsoClass.firstChernClass_mk,
     firstChernClass_trivialSection, firstChernClass_trivialSection,
     VectorBundleOrientation.orthogonalEulerClass_eq_zero_of_linearIndependent _ _ _
-      (W := fun _ ↦ EuclideanSpace.single 1 1) (continuous_trivialSection continuous_const) _
+      (W := fun _ ↦ EuclideanSpace.single 1 1) (Trivial.continuous_section_iff.2 continuous_const) _
       fun _ ↦ ?_, zero_add, ← Orientation.eulerClass_sphereOrientation] at hv
   · have h := (Orientation.sphereOrientation o₀).evalFundamentalClass_eulerClass_eq_eulerChar
       (n := 1) finrank_euclideanSpace_fin

@@ -128,9 +128,9 @@ theorem singularCohomologyMap_vsub_eq_gaussClass (g h : C(N, S²))
   have := ChartedSpace.secondCountable_of_sigmaCompact HM M
   let f' : C(N, M) := ⟨f, f.contMDiff.continuous⟩
   have hfV : Continuous fun y ↦ (⟨y, V (f y)⟩ : TotalSpace F ((f : N → M) *ᵖ E)) :=
-    Pullback.continuous_iff.2 ⟨continuous_id, hV.comp f'.continuous⟩
+    Pullback.continuous_section_comp hV f'.continuous
   have hfW : Continuous fun y ↦ (⟨y, W (f y)⟩ : TotalSpace F ((f : N → M) *ᵖ E)) :=
-    Pullback.continuous_iff.2 ⟨continuous_id, hW.comp f'.continuous⟩
+    Pullback.continuous_section_comp hW f'.continuous
   have hb' : Continuous fun p : N × ℝ³ ↦
       (⟨p.1, b p.1 p.2⟩ : TotalSpace F ((f : N → M) *ᵖ E)) :=
     Pullback.continuous_iff.2 ⟨continuous_fst, hb⟩

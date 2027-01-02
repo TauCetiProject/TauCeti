@@ -178,7 +178,7 @@ theorem map_pullback_mk_vectorFieldSpinCStructure {V : ∀ x, E x}
         Φ hΦ =
       OrthonormalFrameLift.IsoClass.mk (vectorFieldSpinCStructure s' o hV' hV'₀ hF') := by
   have hU : Continuous fun y ↦ (⟨y, V (f y)⟩ : TotalSpace F ((f : Y → X) *ᵖ E)) :=
-    Pullback.continuous_iff.2 ⟨continuous_id, hV.comp (map_continuous f)⟩
+    Pullback.continuous_section_comp hV (map_continuous f)
   have hU₀ (y : Y) : (V (f y) : ((f : Y → X) *ᵖ E) y) ≠ 0 := hV₀ (f y)
   have h := OrthonormalFrameLift.IsoClass.mk_eq_mk_iff.2
     (nonempty_vectorFieldSpinCStructure_pullback_equiv s o hF ⟨f, map_continuous f⟩ hV hV₀ hU hU₀
