@@ -85,7 +85,7 @@ variable {𝕜 M F₁ F₂ F₃ : Type*} [RCLike 𝕜] [TopologicalSpace M] [Nor
 finite rank over a normal paracompact space. A continuous equivariant bundle map `p : E₂ → E₃`
 which is surjective on every fibre has a right inverse `s : E₃ → E₂` which is again continuous and
 equivariant. -/
-theorem exists_equivariant_continuous_clm_bundle_rightInverse [NormedSpace ℝ F₂]
+theorem exists_equivariant_continuous_clm_bundle_rightInverse
     [∀ x, NormedSpace ℝ (E₂ x)] [∀ x, NormedSpace ℝ (E₃ x)]
     (Φ₂ : LinearBundleAction 𝕜 F₂ E₂ G) (Φ₃ : LinearBundleAction 𝕜 F₃ E₃ G)
     {p : ∀ x, E₂ x →L[𝕜] E₃ x}
@@ -102,23 +102,23 @@ theorem exists_equivariant_continuous_clm_bundle_rightInverse [NormedSpace ℝ F
   obtain ⟨s₀, hs₀, hps₀⟩ := hp.exists_continuous_clm_bundle_rightInverse fun x ↦
     have := VectorBundle.finiteDimensional 𝕜 F₃ E₃ x
     .of_surjective_of_finiteDimensional (hsurj x)
-  have := fun x ↦ VectorBundle.finiteDimensional 𝕜 F₂ E₂ x
-  have := fun x ↦ VectorBundle.finiteDimensional 𝕜 F₃ E₃ x
-  have hs₀' := (continuous_hom_bundle_iff s₀).1 hs₀
-  have hE₂ := FiberBundle.totalSpaceMk_isInducing F₂ E₂
   borelize G
   refine ⟨Φ₃.averageHom Φ₂ (haarProb G) s₀, Φ₃.continuous_averageHom Φ₂ _ hs₀, fun x ↦ ?_,
-    Φ₃.averageHom_equivariant Φ₂ _ hs₀' hE₂⟩
+    Φ₃.averageHom_equivariant Φ₂ _ s₀⟩
+  have := VectorBundle.finiteDimensional 𝕜 F₂ E₂ x
+  have := VectorBundle.finiteDimensional 𝕜 F₃ E₃ x
+  have := FiniteDimensional.completeSpace 𝕜 (E₂ x)
+  have := FiniteDimensional.completeSpace 𝕜 (E₃ x)
   -- Averaging commutes with `p`, and the average of the identity is the identity.
-  rw [Φ₃.comp_averageHom Φ₂ Φ₃ _ hs₀' ((continuous_hom_bundle_iff p).1 hp) hpΦ (hE₂ x)
-    (FiberBundle.totalSpaceMk_isInducing F₃ E₃ x), funext hps₀,
+  rw [Φ₃.comp_averageHom Φ₂ Φ₃ _ ((continuous_hom_bundle_iff s₀).1 hs₀) (hpΦ · x)
+    (FiberBundle.totalSpaceMk_isInducing F₂ E₂ x), funext hps₀,
     Φ₃.averageHom_of_forall Φ₃ _ fun _ _ ↦ rfl]
 
 /-- **Equivariant left inverses.** Let a compact group `G` act on vector bundles `E₁` and `E₂` of
 finite rank over a normal paracompact space. A continuous equivariant bundle map `i : E₁ → E₂`
 which is injective on every fibre has a left inverse `t : E₂ → E₁` which is again continuous and
 equivariant. -/
-theorem exists_equivariant_continuous_clm_bundle_leftInverse [NormedSpace ℝ F₁]
+theorem exists_equivariant_continuous_clm_bundle_leftInverse
     [∀ x, NormedSpace ℝ (E₁ x)]
     (Φ₁ : LinearBundleAction 𝕜 F₁ E₁ G) (Φ₂ : LinearBundleAction 𝕜 F₂ E₂ G)
     {i : ∀ x, E₁ x →L[𝕜] E₂ x}
@@ -135,16 +135,16 @@ theorem exists_equivariant_continuous_clm_bundle_leftInverse [NormedSpace ℝ F�
   obtain ⟨t₀, ht₀, ht₀i⟩ := hi.exists_continuous_clm_bundle_leftInverse fun x ↦
     have := VectorBundle.finiteDimensional 𝕜 F₂ E₂ x
     .of_injective_of_finiteDimensional (hinj x)
-  have := fun x ↦ VectorBundle.finiteDimensional 𝕜 F₁ E₁ x
-  have := fun x ↦ VectorBundle.finiteDimensional 𝕜 F₂ E₂ x
-  have ht₀' := (continuous_hom_bundle_iff t₀).1 ht₀
-  have hE₁ := FiberBundle.totalSpaceMk_isInducing F₁ E₁
   borelize G
   refine ⟨Φ₂.averageHom Φ₁ (haarProb G) t₀, Φ₂.continuous_averageHom Φ₁ _ ht₀, fun x ↦ ?_,
-    Φ₂.averageHom_equivariant Φ₁ _ ht₀' hE₁⟩
+    Φ₂.averageHom_equivariant Φ₁ _ t₀⟩
+  have := VectorBundle.finiteDimensional 𝕜 F₁ E₁ x
+  have := VectorBundle.finiteDimensional 𝕜 F₂ E₂ x
+  have := FiniteDimensional.completeSpace 𝕜 (E₁ x)
   -- Averaging commutes with `i`, and the average of the identity is the identity.
-  rw [averageHom_comp Φ₁ Φ₂ Φ₁ _ ht₀' ((continuous_hom_bundle_iff i).1 hi) hiΦ (hE₁ x),
-    funext ht₀i, Φ₁.averageHom_of_forall Φ₁ _ fun _ _ ↦ rfl]
+  rw [averageHom_comp Φ₁ Φ₂ Φ₁ _ ((continuous_hom_bundle_iff t₀).1 ht₀) (hiΦ · x)
+    (FiberBundle.totalSpaceMk_isInducing F₁ E₁ x), funext ht₀i,
+    Φ₁.averageHom_of_forall Φ₁ _ fun _ _ ↦ rfl]
 
 /-- **Exact sequences of `G`-vector bundles split equivariantly.** Let a compact group `G` act on
 vector bundles `E₁`, `E₂`, `E₃` of finite rank over a normal paracompact space, and let
@@ -152,7 +152,7 @@ vector bundles `E₁`, `E₂`, `E₃` of finite rank over a normal paracompact s
 `p` equivariant. Then `p` has a continuous equivariant right inverse `s`, and
 `(v, w) ↦ i v + s w` is a homeomorphism from the Whitney sum `E₁ ×ᵇ E₃` onto `E₂`, linear on
 fibres. -/
-theorem exists_bundleHomeomorph_prod_of_exact_of_equivariant [NormedSpace ℝ F₂]
+theorem exists_bundleHomeomorph_prod_of_exact_of_equivariant
     [∀ x, NormedSpace ℝ (E₂ x)] [∀ x, NormedSpace ℝ (E₃ x)]
     (Φ₂ : LinearBundleAction 𝕜 F₂ E₂ G) (Φ₃ : LinearBundleAction 𝕜 F₃ E₃ G)
     {i : ∀ x, E₁ x →L[𝕜] E₂ x} {p : ∀ x, E₂ x →L[𝕜] E₃ x}

@@ -95,8 +95,7 @@ noncomputable def averageHom (φ : A.toFiniteRankAtlas ⟶ D.toFiniteRankAtlas) 
       exact (FiniteRankAtlas.LinearAction.forall_apply_toLinearBundleAction_iff A.action D.action
         (s := fun y ↦ A.action.toLinearBundleAction.averageHom D.action.toLinearBundleAction
           (haarProb G) φ.fiberCLM y)).1
-        (LinearBundleAction.averageHom_equivariant _ _ _ φ.continuous_totalSpaceMk_fiberCLM
-          (fun y ↦ D.isInducing_mk y) g x) v }
+        (LinearBundleAction.averageHom_equivariant _ _ _ φ.fiberCLM g x) v }
 
 /-- The fibre maps of the average are the averages of the linear bundle actions. -/
 private theorem fiberCLM_averageHom [MeasurableSpace G] [BorelSpace G]
@@ -150,7 +149,7 @@ theorem averageHom_hom_comp (i : C ⟶ A) (φ : A.toFiniteRankAtlas ⟶ D.toFini
   refine hom_ext <| FiniteRankAtlas.hom_ext_fiberCLM fun x ↦ ?_
   rw [comp_hom, FiniteRankAtlas.fiberCLM_comp, fiberCLM_averageHom, fiberCLM_averageHom,
     LinearBundleAction.averageHom_comp C.action.toLinearBundleAction _ _ _
-      φ.continuous_totalSpaceMk_fiberCLM i.hom.continuous_totalSpaceMk_fiberCLM (fun g y ↦
+      φ.continuous_totalSpaceMk_fiberCLM (fun g ↦
         (FiniteRankAtlas.LinearAction.forall_apply_toLinearBundleAction_iff C.action A.action
           (s := fun y ↦ i.hom.fiberCLM y)).2 fun v ↦ by simp) (D.isInducing_mk x)]
   exact congrArg (fun s ↦ LinearBundleAction.averageHom _ _ _ s x)
@@ -165,10 +164,9 @@ theorem averageHom_comp_hom (φ : A.toFiniteRankAtlas ⟶ D.toFiniteRankAtlas) (
   refine hom_ext <| FiniteRankAtlas.hom_ext_fiberCLM fun x ↦ ?_
   rw [comp_hom, FiniteRankAtlas.fiberCLM_comp, fiberCLM_averageHom, fiberCLM_averageHom,
     LinearBundleAction.comp_averageHom _ _ C.action.toLinearBundleAction _
-      φ.continuous_totalSpaceMk_fiberCLM p.hom.continuous_totalSpaceMk_fiberCLM (fun g y ↦
+      φ.continuous_totalSpaceMk_fiberCLM (fun g ↦
         (FiniteRankAtlas.LinearAction.forall_apply_toLinearBundleAction_iff D.action C.action
-          (s := fun y ↦ p.hom.fiberCLM y)).2 fun v ↦ by simp) (D.isInducing_mk x)
-          (C.isInducing_mk x)]
+          (s := fun y ↦ p.hom.fiberCLM y)).2 fun v ↦ by simp) (D.isInducing_mk x)]
   exact congrArg (fun s ↦ LinearBundleAction.averageHom _ _ _ s x)
     (funext fun y ↦ FiniteRankAtlas.fiberCLM_comp φ p.hom y)
 

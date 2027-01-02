@@ -10,6 +10,8 @@ public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.Topology.VectorBundle.Hom
 public import TauCeti.Topology.VectorBundle.LinearAction
 
+import Mathlib.Analysis.Normed.Module.Completion
+import Mathlib.Analysis.Normed.Operator.CompleteCodomain
 import TauCeti.Topology.VectorBundle.Hom
 
 /-!
@@ -23,11 +25,11 @@ fibres covering one action on `M` (`TauCeti.LinearBundleAction`). An element `g`
 
 `s_G y = ∫ Φ₂ g y ∘ s (g⁻¹ • y) ∘ (Φ₁ g y)⁻¹ dμ(g)` (`TauCeti.LinearBundleAction.averageHom`).
 
-When `G` is a compact topological group, the bundles have finite rank and `s` is continuous as a
-section of the bundle of homomorphisms, so is `s_G`
-(`TauCeti.LinearBundleAction.continuous_averageHom`). For a left-invariant `μ`, such as Haar
-measure, `s_G` is equivariant (`TauCeti.LinearBundleAction.averageHom_equivariant`); for a
-probability measure, averaging fixes equivariant bundle maps
+When `G` is a compact topological group, `E₁` has finite rank and `s` is continuous as a section of
+the bundle of homomorphisms, so is `s_G` (`TauCeti.LinearBundleAction.continuous_averageHom`).
+For a left-invariant `μ`, such as Haar measure, `s_G` is equivariant
+(`TauCeti.LinearBundleAction.averageHom_equivariant`); for a probability
+measure, averaging fixes equivariant bundle maps
 (`TauCeti.LinearBundleAction.averageHom_of_forall`), and it commutes with composition by
 equivariant bundle maps on either side (`TauCeti.LinearBundleAction.comp_averageHom` and
 `TauCeti.LinearBundleAction.averageHom_comp`). Over a single point, with normalized Haar
@@ -45,10 +47,13 @@ a parametric integral, over the compact group, of a function continuous jointly 
 and the vector it is applied to (`TauCeti.LinearBundleAction.continuousOn_apply_averageHom`).
 
 Apart from `TauCeti.LinearBundleAction.continuous_averageHom`, the results do not use a model fibre
-of `E₁` or `E₂`. They are stated for families of finite-dimensional spaces whose fibres have the
-topology induced from the total space, and for bundle maps that are continuous on total spaces. So
-they also apply to bundles whose rank varies over the base; for vector bundles the hypotheses are
-supplied by `TauCeti.continuous_hom_bundle_iff` and `FiberBundle.totalSpaceMk_isInducing`.
+of `E₁` or `E₂`. Where continuity matters, they are stated for bundle maps that are continuous on
+total spaces and for fibres of `E₂` with the topology induced from the total space. So they also
+apply to bundles whose rank varies over the base; for vector bundles these hypotheses are supplied
+by `TauCeti.continuous_hom_bundle_iff` and `FiberBundle.totalSpaceMk_isInducing`. The fibres of `E₁`
+have finite dimension wherever the moved maps are integrated as operators, so that continuity vector
+by vector gives continuity in the operator norm. The fibres of `E₂` may have
+infinite dimension; some results need them to be complete.
 
 ## Main definitions
 
@@ -58,6 +63,8 @@ supplied by `TauCeti.continuous_hom_bundle_iff` and `FiberBundle.totalSpaceMk_is
 ## Main results
 
 * `TauCeti.LinearBundleAction.averageHom_def`: the averaged map is the integral of the moved maps.
+* `TauCeti.LinearBundleAction.continuous_apply_comp_symm`: the moved maps of a continuous bundle
+  map, applied to a vector, depend continuously on the group element.
 * `TauCeti.LinearBundleAction.integrable_comp_symm`,
   `TauCeti.LinearBundleAction.integrable_apply_comp_symm`: the moved maps of a continuous bundle
   map are integrable, as operators and vector by vector.
@@ -106,7 +113,7 @@ variable {𝕜 M F₀ F₁ F₂ F₃ : Type*} [RCLike 𝕜]
 /-- **The Haar average of a bundle map.** For linear actions `Φ₁` and `Φ₂` of a group `G` on vector
 bundles `E₁` and `E₂` over `M` and a measure `μ` on `G`, the average of a family of continuous
 linear maps `s y : E₁ y → E₂ y` is `y ↦ ∫ Φ₂ g y ∘ s (g⁻¹ • y) ∘ (Φ₁ g y)⁻¹ dμ(g)`. For a continuous
-bundle map between bundles of finite rank and a finite measure on a compact group it is continuous
+bundle map, `E₁` of finite rank and a finite measure on a compact group it is continuous
 (`TauCeti.LinearBundleAction.continuous_averageHom`), and for a left-invariant measure it is
 equivariant (`TauCeti.LinearBundleAction.averageHom_equivariant`). -/
 def averageHom (s : ∀ y, E₁ y →L[𝕜] E₂ y) (y : M) : E₁ y →L[𝕜] E₂ y :=
@@ -124,16 +131,33 @@ theorem averageHom_def (s : ∀ y, E₁ y →L[𝕜] E₂ y) (y : M) :
 `s y (Φ₁ g y w) = Φ₂ g y (s (g⁻¹ • y) w)` for all `g` at a point `y`, then averaging `s` with a
 probability measure does not change `s` at `y`. No continuity is needed. -/
 theorem averageHom_of_forall [IsProbabilityMeasure μ] {s : ∀ y, E₁ y →L[𝕜] E₂ y} {y : M}
-    [FiniteDimensional 𝕜 (E₂ y)]
+    [CompleteSpace (E₂ y)]
     (hs : ∀ (g : G) (w : E₁ (g⁻¹ • y)), s y (Φ₁ g y w) = Φ₂ g y (s (g⁻¹ • y) w)) :
     Φ₁.averageHom Φ₂ μ s y = s y := by
-  have := FiniteDimensional.completeSpace 𝕜 (E₂ y)
   -- Every moved map equals `s y`, so the integrand is constant.
   have hconst (g : G) : (Φ₂ g y : E₂ (g⁻¹ • y) →L[𝕜] E₂ y).comp
       ((s (g⁻¹ • y)).comp ((Φ₁ g y).symm : E₁ y →L[𝕜] E₁ (g⁻¹ • y))) = s y := by
     ext w
     simp [← hs]
   rw [averageHom, funext hconst, integral_const, probReal_univ, one_smul]
+
+/-- **The average is equivariant.** For a left-invariant measure `μ`, the average of `s` satisfies
+`s_G y (Φ₁ k y w) = Φ₂ k y (s_G (k⁻¹ • y) w)` for every `k`. No continuity is needed. -/
+theorem averageHom_equivariant [MeasurableMul G] [μ.IsMulLeftInvariant]
+    (s : ∀ y, E₁ y →L[𝕜] E₂ y) (k : G) (y : M) (w : E₁ (k⁻¹ • y)) :
+    Φ₁.averageHom Φ₂ μ s y (Φ₁ k y w) = Φ₂ k y (Φ₁.averageHom Φ₂ μ s (k⁻¹ • y) w) := by
+  -- Moving the average over `k⁻¹ • y` by `k` gives the average over `y`.
+  have h : Φ₁.averageHom Φ₂ μ s y =
+      (Φ₁ k y).arrowCongr (Φ₂ k y) (Φ₁.averageHom Φ₂ μ s (k⁻¹ • y)) := by
+    rw [averageHom_def, averageHom_def, ← ContinuousLinearEquiv.integral_comp_comm]
+    -- Substitute `k * g` for `g`, and move by `k * g` in two steps.
+    refine (integral_mul_left_eq_self _ k).symm.trans <|
+      integral_congr_ae <| ae_of_all _ fun g ↦ ContinuousLinearMap.ext fun v ↦ ?_
+    -- Applying `s` to equal points of the total space gives equal points.
+    exact Φ₂.apply_mul_of_totalSpaceMk_eq k g y <|
+      congrArg (fun q : TotalSpace F₁ E₁ ↦ TotalSpace.mk' F₂ q.proj (s q.proj q.snd))
+        (Φ₁.totalSpaceMk_symm_mul k g y v)
+  rw [h, ContinuousLinearEquiv.arrowCongr_apply, ContinuousLinearEquiv.symm_apply_apply]
 
 section Fibres
 
@@ -149,6 +173,16 @@ theorem continuous_totalSpaceMk_apply_comp_symm [ContinuousInv G] {s : ∀ y, E�
   exact (Φ₂.continuous_symm.comp (continuous_fst.inv.prodMk (hs.comp Φ₁.continuous_symm))).congr
     fun q ↦ (Φ₂.totalSpaceMk_apply _ _ _).symm
 
+omit [MeasurableSpace G] [∀ x, NormedSpace ℝ (E₂ x)] in
+/-- A continuous bundle map moved by `g`, applied to a fixed vector `v` of the fibre over `y`,
+depends continuously on `g`, as a vector of the fibre over `y`. -/
+theorem continuous_apply_comp_symm [ContinuousInv G] {s : ∀ y, E₁ y →L[𝕜] E₂ y}
+    (hs : Continuous fun v : TotalSpace F₁ E₁ ↦ TotalSpace.mk' F₂ v.proj (s v.proj v.snd))
+    {y : M} (hy : IsInducing (TotalSpace.mk' F₂ y : E₂ y → TotalSpace F₂ E₂)) (v : E₁ y) :
+    Continuous fun g ↦ Φ₂ g y (s (g⁻¹ • y) ((Φ₁ g y).symm v)) :=
+  hy.continuous_iff.2 <| (Φ₁.continuous_totalSpaceMk_apply_comp_symm Φ₂ hs).comp
+    (continuous_id.prodMk (continuous_const (y := TotalSpace.mk' F₁ y v)))
+
 variable [CompactSpace G] [OpensMeasurableSpace G] [IsFiniteMeasure μ]
 
 omit [∀ x, NormedSpace ℝ (E₂ x)] in
@@ -161,19 +195,17 @@ theorem integrable_comp_symm [ContinuousInv G] {s : ∀ y, E₁ y →L[𝕜] E�
     Integrable (fun g ↦ (Φ₂ g y : E₂ (g⁻¹ • y) →L[𝕜] E₂ y).comp
       ((s (g⁻¹ • y)).comp ((Φ₁ g y).symm : E₁ y →L[𝕜] E₁ (g⁻¹ • y)))) μ :=
   Continuous.integrable_of_hasCompactSupport
-    (continuous_clm_apply.2 fun v ↦ hy.continuous_iff.2 <|
-      (Φ₁.continuous_totalSpaceMk_apply_comp_symm Φ₂ hs).comp
-        (continuous_id.prodMk (continuous_const (y := TotalSpace.mk' F₁ y v))))
+    (continuous_clm_apply.2 (Φ₁.continuous_apply_comp_symm Φ₂ hs hy))
     (HasCompactSupport.of_compactSpace _)
 
 omit [∀ x, NormedSpace ℝ (E₂ x)] in
 /-- A continuous bundle map moved by `g`, applied to a vector `v`, is integrable in `g`. -/
 theorem integrable_apply_comp_symm [ContinuousInv G] {s : ∀ y, E₁ y →L[𝕜] E₂ y}
     (hs : Continuous fun v : TotalSpace F₁ E₁ ↦ TotalSpace.mk' F₂ v.proj (s v.proj v.snd))
-    {y : M} [FiniteDimensional 𝕜 (E₁ y)]
-    (hy : IsInducing (TotalSpace.mk' F₂ y : E₂ y → TotalSpace F₂ E₂)) (v : E₁ y) :
+    {y : M} (hy : IsInducing (TotalSpace.mk' F₂ y : E₂ y → TotalSpace F₂ E₂)) (v : E₁ y) :
     Integrable (fun g ↦ Φ₂ g y (s (g⁻¹ • y) ((Φ₁ g y).symm v))) μ :=
-  (integrable_comp_symm Φ₁ Φ₂ μ hs hy).apply_continuousLinearMap v
+  (Φ₁.continuous_apply_comp_symm Φ₂ hs hy v).integrable_of_hasCompactSupport
+    (HasCompactSupport.of_compactSpace _)
 
 /-- The averaged bundle map is the integral of the moved maps, vector by vector. -/
 theorem averageHom_apply [ContinuousInv G] {s : ∀ y, E₁ y →L[𝕜] E₂ y}
@@ -187,85 +219,70 @@ theorem averageHom_apply [ContinuousInv G] {s : ∀ y, E₁ y →L[𝕜] E₂ y}
 linear maps `c y : E₂ y → F` are jointly continuous over `U`, then so are their composites with the
 average of `s`. -/
 theorem continuousOn_apply_averageHom {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-    [NormedSpace ℝ F] [CompleteSpace F] [ContinuousInv G] [∀ y, FiniteDimensional 𝕜 (E₁ y)]
-    [∀ y, FiniteDimensional 𝕜 (E₂ y)] {s : ∀ y, E₁ y →L[𝕜] E₂ y}
+    [ContinuousInv G] [∀ y, FiniteDimensional 𝕜 (E₁ y)] [∀ y, CompleteSpace (E₂ y)]
+    {s : ∀ y, E₁ y →L[𝕜] E₂ y}
     (hs : Continuous fun v : TotalSpace F₁ E₁ ↦ TotalSpace.mk' F₂ v.proj (s v.proj v.snd))
     (hE₂ : ∀ y, IsInducing (TotalSpace.mk' F₂ y : E₂ y → TotalSpace F₂ E₂))
     {U : Set M} {c : ∀ y, E₂ y →L[𝕜] F}
     (hc : ContinuousOn (fun q : TotalSpace F₂ E₂ ↦ c q.proj q.snd) (TotalSpace.proj ⁻¹' U)) :
     ContinuousOn (fun p : TotalSpace F₁ E₁ ↦ c p.proj (Φ₁.averageHom Φ₂ μ s p.proj p.snd))
       (TotalSpace.proj ⁻¹' U) := by
+  -- Integrate in the completion of `F`, which induces the topology of `F`.
+  let _ : NormedSpace ℝ (UniformSpace.Completion F) := .restrictScalars ℝ 𝕜 _
+  let ι : F →ₗᵢ[𝕜] UniformSpace.Completion F := UniformSpace.Completion.toComplₗᵢ
+  refine ι.isometry.isEmbedding.isInducing.continuousOn_iff.2 ?_
   -- This is a parametric integral, over the compact group, of a jointly continuous function.
   have hcont : ContinuousOn (Function.uncurry fun (p : TotalSpace F₁ E₁) (g : G) ↦
-      c p.proj (Φ₂ g p.proj (s (g⁻¹ • p.proj) ((Φ₁ g p.proj).symm p.snd))))
+      ι (c p.proj (Φ₂ g p.proj (s (g⁻¹ • p.proj) ((Φ₁ g p.proj).symm p.snd)))))
       ((TotalSpace.proj ⁻¹' U) ×ˢ univ) :=
-    hc.comp ((Φ₁.continuous_totalSpaceMk_apply_comp_symm Φ₂ hs).comp continuous_swap).continuousOn
+    ι.continuous.comp_continuousOn <| hc.comp
+      ((Φ₁.continuous_totalSpaceMk_apply_comp_symm Φ₂ hs).comp continuous_swap).continuousOn
       fun _ hp ↦ hp.1
   refine (continuousOn_integral_of_compact_support (μ := μ) isCompact_univ hcont
     fun _ _ _ hg ↦ absurd (mem_univ _) hg).congr fun p _ ↦ ?_
-  have := FiniteDimensional.completeSpace 𝕜 (E₂ p.proj)
-  rw [averageHom_apply Φ₁ Φ₂ μ hs (hE₂ _)]
-  exact (ContinuousLinearMap.integral_comp_comm _
+  rw [Function.comp_apply, averageHom_apply Φ₁ Φ₂ μ hs (hE₂ _)]
+  exact (ContinuousLinearMap.integral_comp_comm (ι.toContinuousLinearMap.comp (c p.proj))
     (integrable_apply_comp_symm Φ₁ Φ₂ μ hs (hE₂ _) _)).symm
 
-/-- **The average is equivariant.** For a left-invariant finite measure `μ` on a compact group, the
-average of a continuous bundle map `s` satisfies
-`s_G y (Φ₁ k y w) = Φ₂ k y (s_G (k⁻¹ • y) w)` for every `k`. -/
-theorem averageHom_equivariant [MeasurableMul G] [μ.IsMulLeftInvariant] [ContinuousInv G]
-    [∀ y, FiniteDimensional 𝕜 (E₁ y)] {s : ∀ y, E₁ y →L[𝕜] E₂ y}
-    (hs : Continuous fun v : TotalSpace F₁ E₁ ↦ TotalSpace.mk' F₂ v.proj (s v.proj v.snd))
-    (hE₂ : ∀ y, IsInducing (TotalSpace.mk' F₂ y : E₂ y → TotalSpace F₂ E₂))
-    (k : G) (y : M) (w : E₁ (k⁻¹ • y)) :
-    Φ₁.averageHom Φ₂ μ s y (Φ₁ k y w) = Φ₂ k y (Φ₁.averageHom Φ₂ μ s (k⁻¹ • y) w) := by
-  rw [averageHom_apply Φ₁ Φ₂ μ hs (hE₂ y), averageHom_apply Φ₁ Φ₂ μ hs (hE₂ _),
-    ← (Φ₂ k y).integral_comp_comm]
-  -- Substitute `k * g` for `g`, and move by `k * g` in two steps.
-  refine (integral_mul_left_eq_self _ k).symm.trans (integral_congr_ae (ae_of_all _ fun g ↦ ?_))
-  have h₁ := Φ₁.totalSpaceMk_symm_mul k g y (Φ₁ k y w)
-  rw [ContinuousLinearEquiv.symm_apply_apply] at h₁
-  -- Applying `s` to equal points of the total space gives equal points.
-  have h₂ := congrArg (fun q : TotalSpace F₁ E₁ ↦ TotalSpace.mk' F₂ q.proj (s q.proj q.snd)) h₁
-  exact Φ₂.apply_mul_of_totalSpaceMk_eq k g y h₂
-
-/-- **Averaging commutes with composition by an equivariant map on the right.** If `i : E₀ → E₁` is
-a continuous equivariant bundle map, then the average of `s`, precomposed with `i`, is the average
-of `s ∘ i`. -/
+/-- **Averaging commutes with composition by an equivariant map on the right.** If `s : E₁ → E₂` is
+a continuous bundle map and `i : E₀ → E₁` is an equivariant one, then the average of `s`,
+precomposed with `i`, is the average of `s ∘ i`. -/
 theorem averageHom_comp [ContinuousInv G]
     {s : ∀ y, E₁ y →L[𝕜] E₂ y} {i : ∀ y, E₀ y →L[𝕜] E₁ y}
     (hs : Continuous fun v : TotalSpace F₁ E₁ ↦ TotalSpace.mk' F₂ v.proj (s v.proj v.snd))
-    (hi : Continuous fun v : TotalSpace F₀ E₀ ↦ TotalSpace.mk' F₁ v.proj (i v.proj v.snd))
-    (hiΦ : ∀ (g : G) (y : M) (u : E₀ (g⁻¹ • y)), i y (Φ₀ g y u) = Φ₁ g y (i (g⁻¹ • y) u))
-    {y : M} [FiniteDimensional 𝕜 (E₀ y)] [FiniteDimensional 𝕜 (E₁ y)]
+    {y : M} (hiΦ : ∀ (g : G) (u : E₀ (g⁻¹ • y)), i y (Φ₀ g y u) = Φ₁ g y (i (g⁻¹ • y) u))
+    [FiniteDimensional 𝕜 (E₁ y)]
     (hy : IsInducing (TotalSpace.mk' F₂ y : E₂ y → TotalSpace F₂ E₂)) :
     (Φ₁.averageHom Φ₂ μ s y).comp (i y) = Φ₀.averageHom Φ₂ μ (fun y ↦ (s y).comp (i y)) y := by
+  -- Moving `s ∘ i` by `g` is moving `s` by `g` and precomposing with `i`.
+  have h (g : G) : (Φ₂ g y : E₂ (g⁻¹ • y) →L[𝕜] E₂ y).comp
+      (((s (g⁻¹ • y)).comp (i (g⁻¹ • y))).comp ((Φ₀ g y).symm : E₀ y →L[𝕜] E₀ (g⁻¹ • y))) =
+      ((Φ₂ g y : E₂ (g⁻¹ • y) →L[𝕜] E₂ y).comp
+        ((s (g⁻¹ • y)).comp ((Φ₁ g y).symm : E₁ y →L[𝕜] E₁ (g⁻¹ • y)))).comp (i y) := by
+    ext v
+    have hv : (Φ₁ g y).symm (i y v) = i (g⁻¹ • y) ((Φ₀ g y).symm v) := by
+      rw [ContinuousLinearEquiv.symm_apply_eq, ← hiΦ, ContinuousLinearEquiv.apply_symm_apply]
+    simp [hv]
+  have hint := integrable_comp_symm Φ₁ Φ₂ μ hs hy
+  have hint' : Integrable (fun g ↦ ((Φ₂ g y : E₂ (g⁻¹ • y) →L[𝕜] E₂ y).comp
+      ((s (g⁻¹ • y)).comp ((Φ₁ g y).symm : E₁ y →L[𝕜] E₁ (g⁻¹ • y)))).comp (i y)) μ :=
+    ((ContinuousLinearMap.compL 𝕜 (E₀ y) (E₁ y) (E₂ y)).flip (i y)).integrable_comp hint
   ext v
-  rw [ContinuousLinearMap.comp_apply, averageHom_apply Φ₁ Φ₂ μ hs hy,
-    averageHom_apply Φ₀ Φ₂ μ (s := fun y ↦ (s y).comp (i y)) (hs.comp hi) hy]
-  refine integral_congr_ae (ae_of_all _ fun g ↦ ?_)
-  -- Moving `i v` back by `g` is applying `i` to `v` moved back by `g`.
-  have h : (Φ₁ g y).symm (i y v) = i (g⁻¹ • y) ((Φ₀ g y).symm v) := by
-    rw [ContinuousLinearEquiv.symm_apply_eq, ← hiΦ, ContinuousLinearEquiv.apply_symm_apply]
-  simp [h]
+  simp only [averageHom_def, h, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.integral_apply hint, ContinuousLinearMap.integral_apply hint']
 
-/-- **Averaging commutes with composition by an equivariant map on the left.** If `p : E₂ → E₃` is
-a continuous equivariant bundle map, then `p` composed with the average of `s` is the average of
-`p` composed with `s`. -/
+/-- **Averaging commutes with composition by an equivariant map on the left.** If `s : E₁ → E₂` is a
+continuous bundle map and `p : E₂ → E₃` is an equivariant one, then `p` composed with the average of
+`s` is the average of `p` composed with `s`. -/
 theorem comp_averageHom [ContinuousInv G] {s : ∀ y, E₁ y →L[𝕜] E₂ y} {p : ∀ y, E₂ y →L[𝕜] E₃ y}
     (hs : Continuous fun v : TotalSpace F₁ E₁ ↦ TotalSpace.mk' F₂ v.proj (s v.proj v.snd))
-    (hp : Continuous fun v : TotalSpace F₂ E₂ ↦ TotalSpace.mk' F₃ v.proj (p v.proj v.snd))
-    (hpΦ : ∀ (g : G) (y : M) (u : E₂ (g⁻¹ • y)), p y (Φ₂ g y u) = Φ₃ g y (p (g⁻¹ • y) u))
-    {y : M} [FiniteDimensional 𝕜 (E₁ y)] [FiniteDimensional 𝕜 (E₂ y)]
-    [FiniteDimensional 𝕜 (E₃ y)]
-    (hy₂ : IsInducing (TotalSpace.mk' F₂ y : E₂ y → TotalSpace F₂ E₂))
-    (hy₃ : IsInducing (TotalSpace.mk' F₃ y : E₃ y → TotalSpace F₃ E₃)) :
+    {y : M} (hpΦ : ∀ (g : G) (u : E₂ (g⁻¹ • y)), p y (Φ₂ g y u) = Φ₃ g y (p (g⁻¹ • y) u))
+    [FiniteDimensional 𝕜 (E₁ y)] [CompleteSpace (E₂ y)] [CompleteSpace (E₃ y)]
+    (hy : IsInducing (TotalSpace.mk' F₂ y : E₂ y → TotalSpace F₂ E₂)) :
     (p y).comp (Φ₁.averageHom Φ₂ μ s y) = Φ₁.averageHom Φ₃ μ (fun y ↦ (p y).comp (s y)) y := by
-  have := FiniteDimensional.completeSpace 𝕜 (E₂ y)
-  have := FiniteDimensional.completeSpace 𝕜 (E₃ y)
-  ext v
-  rw [ContinuousLinearMap.comp_apply, averageHom_apply Φ₁ Φ₂ μ hs hy₂,
-    averageHom_apply Φ₁ Φ₃ μ (s := fun y ↦ (p y).comp (s y)) (hp.comp hs) hy₃,
-    ← ContinuousLinearMap.integral_comp_comm _ (integrable_apply_comp_symm Φ₁ Φ₂ μ hs hy₂ v)]
-  simp [hpΦ]
+  rw [averageHom_def, averageHom_def, ← ContinuousLinearMap.compL_apply,
+    ← ContinuousLinearMap.integral_comp_comm _ (integrable_comp_symm Φ₁ Φ₂ μ hs hy)]
+  exact integral_congr_ae <| ae_of_all _ fun g ↦ by ext v; simp [hpΦ]
 
 end Fibres
 
@@ -273,15 +290,28 @@ variable [TopologicalSpace M] [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁]
   [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂]
   [FiberBundle F₁ E₁] [VectorBundle 𝕜 F₁ E₁] [FiberBundle F₂ E₂] [VectorBundle 𝕜 F₂ E₂]
   [FiniteDimensional 𝕜 F₁] [CompactSpace G] [OpensMeasurableSpace G] [IsFiniteMeasure μ]
-  [FiniteDimensional 𝕜 F₂]
 
 /-- **The average of a continuous bundle map is continuous.** For a finite measure on a compact
-topological group and bundles of finite rank, the average of a bundle map which is continuous as a
-section of the bundle of homomorphisms is again continuous. -/
-theorem continuous_averageHom [NormedSpace ℝ F₂] [ContinuousInv G] {s : ∀ y, E₁ y →L[𝕜] E₂ y}
+topological group and a bundle `E₁` of finite rank, the average of a bundle map `E₁ → E₂` which is
+continuous as a section of the bundle of homomorphisms is again continuous. -/
+theorem continuous_averageHom [ContinuousInv G] {s : ∀ y, E₁ y →L[𝕜] E₂ y}
     (hs : Continuous fun y ↦ TotalSpace.mk' (F₁ →L[𝕜] F₂) (E := fun y ↦ E₁ y →L[𝕜] E₂ y) y (s y)) :
     Continuous fun y ↦ TotalSpace.mk' (F₁ →L[𝕜] F₂) (E := fun y ↦ E₁ y →L[𝕜] E₂ y) y
       (Φ₁.averageHom Φ₂ μ s y) := by
+  have hcomplete (y : M) : CompleteSpace (E₂ y) ↔ CompleteSpace F₂ :=
+    let L := (trivializationAt F₂ E₂ y).continuousLinearEquivAt 𝕜 y
+      (mem_baseSet_trivializationAt F₂ E₂ y)
+    completeSpace_congr (e := L.toEquiv) L.isUniformEmbedding
+  by_cases hF₂ : CompleteSpace F₂
+  swap
+  · -- Integrals in spaces that are not complete are zero by definition.
+    have h₀ (y : M) : Φ₁.averageHom Φ₂ μ s y = 0 := by
+      rcases subsingleton_or_nontrivial (E₁ y) with _ | _
+      · exact Subsingleton.elim _ _
+      · exact integral_of_not_completeSpace <|
+          mt (SeparatingDual.completeSpace_continuousLinearMap_iff 𝕜 _ _).1 (mt (hcomplete y).1 hF₂)
+    simpa only [h₀] using! Trivialization.continuous_zeroSection 𝕜 (F := F₁ →L[𝕜] F₂)
+      (E := fun y ↦ E₁ y →L[𝕜] E₂ y)
   have hs' := (continuous_hom_bundle_iff s).1 hs
   refine continuous_iff_continuousAt.2 fun x₀ ↦ ?_
   rw [continuousAt_hom_bundle]
@@ -292,15 +322,13 @@ theorem continuous_averageHom [NormedSpace ℝ F₂] [ContinuousInv G] {s : ∀ 
     (e₁.open_baseSet.inter e₂.open_baseSet).mem_nhds
       ⟨mem_baseSet_trivializationAt F₁ E₁ x₀, mem_baseSet_trivializationAt F₂ E₂ x₀⟩
   have := fun y ↦ VectorBundle.finiteDimensional 𝕜 F₁ E₁ y
-  have := fun y ↦ VectorBundle.finiteDimensional 𝕜 F₂ E₂ y
+  have := fun y ↦ (hcomplete y).2 hF₂
   -- Read in the charts at `x₀`, the averaged map at `y` is `v ↦ e₂ (s_G y (e₁⁻¹ v))`.
   refine ContinuousOn.continuousAt (continuousOn_clm_apply.2 fun v ↦ ?_) hU
-  have := FiniteDimensional.completeSpace 𝕜 F₂
   have hc : ContinuousOn (fun q : TotalSpace F₂ E₂ ↦ e₂.continuousLinearMapAt 𝕜 q.proj q.snd)
       (TotalSpace.proj ⁻¹' e₂.baseSet) :=
     (continuous_snd.comp_continuousOn (e₂.source_eq ▸ e₂.continuousOn)).congr fun q hq ↦ by
-      rw [Trivialization.continuousLinearMapAt_apply, e₂.coe_linearMapAt_of_mem hq,
-        Function.comp_apply]
+      rw [Trivialization.continuousLinearMapAt_apply_of_mem 𝕜 e₂ hq, Function.comp_apply]
   have hv : ContinuousOn (fun y ↦ TotalSpace.mk' F₁ y (e₁.symm y v))
       (e₁.baseSet ∩ e₂.baseSet) :=
     e₁.continuousOn_symm.comp (continuousOn_id.prodMk continuousOn_const)

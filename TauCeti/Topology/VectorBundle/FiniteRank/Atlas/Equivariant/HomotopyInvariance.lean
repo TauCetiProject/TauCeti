@@ -108,10 +108,10 @@ private theorem eventually_nonempty_pullback_iso_slice {T : Type z} [Topological
   have := (isIso_pullbackMap_iff (he t) ψ).2 ht
   exact ⟨(α t).symm ≪≫ asIso (pullbackMap (e t) (he t) ψ)⟩
 
-/-- **Equivariant homotopy invariance of pullbacks.** Let `G` be a compact group and `X` a compact
-`G`-space. If two equivariant maps `f₀ f₁ : X → Y` are homotopic through equivariant maps, then the
-pullbacks along `f₀` and `f₁` of a real or complex `G`-vector bundle over `Y` are isomorphic as
-`G`-vector bundles. -/
+/-- **Equivariant homotopy invariance of pullbacks.** Let `G` be a compact group and `X` a
+compact R₁ `G`-space, for instance a compact Hausdorff one. If two equivariant maps
+`f₀ f₁ : X → Y` are homotopic through equivariant maps, then the pullbacks along `f₀` and `f₁` of a
+real or complex `G`-vector bundle over `Y` are isomorphic as `G`-vector bundles. -/
 theorem nonempty_pullback_iso_pullback_of_homotopicWith [R1Space X] {Y : Type z}
     [TopologicalSpace Y] [MulAction G Y] (A : EquivariantFiniteRankAtlas 𝕜 G Y) {f₀ f₁ : C(X, Y)}
     (h : f₀.HomotopicWith f₁ fun f ↦ ∀ (g : G) (x : X), f (g • x) = g • f x)

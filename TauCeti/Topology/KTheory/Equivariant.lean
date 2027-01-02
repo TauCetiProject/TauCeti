@@ -12,39 +12,45 @@ public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Equivariant.Point
 /-!
 # The equivariant topological `K`-ring and its homotopy invariance
 
-For a topological monoid `G` acting on a space `X`, `TauCeti.EquivariantTopologicalKZero 𝕜 G X` is
-the Grothendieck ring `K_G(X)` of `G`-vector bundles over `X` under Whitney sum and tensor product:
-the split Grothendieck ring `TauCeti.SplitK0` of the category
-`TauCeti.EquivariantFiniteRankAtlas 𝕜 G X`. For a compact group `G` and a compact Hausdorff
-`G`-space `X` this is Segal's `K_G(X)` when `𝕜 = ℂ`, and `KO_G(X)` when `𝕜 = ℝ`. The definition
-makes sense with no compactness or separation hypothesis.
+For a monoid `G` with a topology acting on a space `X`, `TauCeti.EquivariantTopologicalKZero 𝕜 G X`
+is the Grothendieck group `K_G(X)` of `G`-vector bundles over `X` under Whitney sum: the split
+Grothendieck group `TauCeti.SplitK0` of the category `TauCeti.EquivariantFiniteRankAtlas 𝕜 G X`.
+When the action of `G` on `X` is continuous (`ContinuousSMul G X`), which is assumed from here on,
+the tensor product makes it a commutative ring. For a compact group `G` and a compact Hausdorff
+`G`-space `X` this is Segal's `K_G(X)` when `𝕜 = ℂ`, and `KO_G(X)` when `𝕜 = ℝ`. The ring is defined
+with no compactness or separation hypothesis.
 
 An equivariant map `f : X → Y` induces a ring homomorphism `f* : K_G(Y) → K_G(X)`, functorially, and
 forgetting the action is a natural ring homomorphism `K_G(X) → K⁰(X)`. Over real or complex scalars,
-and for a compact group acting on a compact space, maps that are homotopic through equivariant maps
-induce the same ring homomorphism, because they pull a `G`-vector bundle back to isomorphic ones
-(`TauCeti.EquivariantFiniteRankAtlas.nonempty_pullback_iso_pullback_of_homotopicWith`). So `K_G` is
-an invariant of equivariant homotopy type, and a compact `G`-space that contracts equivariantly to
-a point has as its equivariant `K`-ring the representation ring `R(G)`.
+and for a compact group acting on a compact R₁ space `X`, for instance a compact Hausdorff one, maps
+out of `X` that are homotopic through equivariant maps induce the same ring homomorphism, because
+they pull a `G`-vector bundle back to isomorphic ones
+(`TauCeti.EquivariantFiniteRankAtlas.nonempty_pullback_iso_pullback_of_homotopicWith`). So, for a
+compact group `G`, `K_G` is an invariant of the equivariant homotopy type of compact R₁ `G`-spaces,
+and a compact R₁ `G`-space that contracts equivariantly to a point has as its equivariant `K`-ring
+the representation ring `R(G)`.
 
 An equivariant homotopy is a homotopy through equivariant maps: `ContinuousMap.HomotopicWith` with
 the predicate `fun f ↦ ∀ g x, f (g • x) = g • f x`.
 
 ## Main definitions
 
-* `TauCeti.EquivariantTopologicalKZero`: the ring `K_G(X)`.
+* `TauCeti.EquivariantTopologicalKZero`: the group `K_G(X)`, a ring for a continuous action.
 * `TauCeti.EquivariantTopologicalKZero.pullbackRingHom`: the ring homomorphism `f*`.
 * `TauCeti.EquivariantTopologicalKZero.forgetRingHom`: the ring homomorphism `K_G(X) →+* K⁰(X)`.
 * `TauCeti.EquivariantTopologicalKZero.pullbackRingEquiv`: the ring isomorphism
-  `K_G(Y) ≃+* K_G(X)` induced by an equivariant homotopy equivalence.
+  `K_G(Y) ≃+* K_G(X)` induced by an equivariant homotopy equivalence of compact R₁ `G`-spaces, for
+  a compact group `G`.
 * `TauCeti.EquivariantTopologicalKZero.contRepRingEquivOfHomotopicWithConst`: the ring isomorphism
-  `K_G(X) ≃+* R(G)` for `X` equivariantly contractible.
+  `K_G(X) ≃+* R(G)` for a compact group `G` and an equivariantly contractible compact R₁ `G`-space
+  `X`.
 
 ## Main results
 
 * `TauCeti.EquivariantTopologicalKZero.pullbackRingHom_id`,
   `TauCeti.EquivariantTopologicalKZero.pullbackRingHom_comp`: functoriality.
-* `TauCeti.EquivariantTopologicalKZero.pullbackRingHom_eq_of_homotopicWith`: homotopy invariance.
+* `TauCeti.EquivariantTopologicalKZero.pullbackRingHom_eq_of_homotopicWith`: homotopy invariance,
+  for a compact group and maps out of a compact R₁ `G`-space.
 
 ## References
 
@@ -59,9 +65,11 @@ open CategoryTheory EquivariantFiniteRankAtlas
 
 universe u v w x y
 
-/-- The equivariant topological `K`-ring `K_G(X)` with scalars `𝕜`: the split Grothendieck group of
+/-- The equivariant topological `K`-group `K_G(X)` with scalars `𝕜`: the split Grothendieck group of
 finite-rank `𝕜`-vector bundles over `X` with a fibrewise linear action of `G` covering the action
-on `X`. Its ring structure, by the tensor product, is that of `TauCeti.SplitK0`. -/
+on `X`. When the action on `X` is continuous (`ContinuousSMul G X`), it is a commutative ring under
+the tensor product, by the ring structure of `TauCeti.SplitK0`; without that assumption it is only
+an additive group. -/
 abbrev EquivariantTopologicalKZero (𝕜 : Type v) [NontriviallyNormedField 𝕜] (G : Type w) [Monoid G]
     [TopologicalSpace G] (X : Type u) [TopologicalSpace X] [MulAction G X] : Type (max u v w) :=
   SplitK0.{max u v w} (EquivariantFiniteRankAtlas 𝕜 G X)
@@ -143,8 +151,9 @@ variable (𝕜 : Type v) [RCLike 𝕜] {G : Type w} [Group G] [TopologicalSpace 
   {X : Type u} [TopologicalSpace X] [CompactSpace X] [R1Space X] [MulAction G X]
   [ContinuousSMul G X]
 
-/-- **Homotopy invariance of `K_G`.** For a compact group `G` and a compact `G`-space `X`, maps out
-of `X` that are homotopic through equivariant maps induce the same ring homomorphism on `K_G`. -/
+/-- **Homotopy invariance of `K_G`.** For a compact group `G` and a compact R₁ `G`-space `X`, maps
+out of `X` that are homotopic through equivariant maps induce the same ring homomorphism on
+`K_G`. -/
 theorem pullbackRingHom_eq_of_homotopicWith {Y : Type x} [TopologicalSpace Y] [MulAction G Y]
     [ContinuousSMul G Y] {f₀ f₁ : C(X, Y)}
     (h : f₀.HomotopicWith f₁ fun f ↦ ∀ (g : G) (x : X), f (g • x) = g • f x)
@@ -161,9 +170,9 @@ variable {Y : Type x} [TopologicalSpace Y] [CompactSpace Y] [R1Space Y] [MulActi
   (hkf : (k.comp f).HomotopicWith (.id X) fun φ ↦ ∀ (g : G) (x : X), φ (g • x) = g • φ x)
   (hfk : (f.comp k).HomotopicWith (.id Y) fun φ ↦ ∀ (g : G) (y : Y), φ (g • y) = g • φ y)
 
-/-- Equivariant maps `f : X → Y` and `k : Y → X` of compact `G`-spaces that are mutually inverse up
-to homotopy through equivariant maps induce mutually inverse ring isomorphisms between `K_G(Y)` and
-`K_G(X)`. -/
+/-- For a compact group `G`, equivariant maps `f : X → Y` and `k : Y → X` of compact R₁ `G`-spaces
+that are mutually inverse up to homotopy through equivariant maps induce mutually inverse ring
+isomorphisms between `K_G(Y)` and `K_G(X)`. -/
 noncomputable def pullbackRingEquiv :
     EquivariantTopologicalKZero 𝕜 G Y ≃+* EquivariantTopologicalKZero 𝕜 G X :=
   RingEquiv.ofRingHom (pullbackRingHom 𝕜 f hf) (pullbackRingHom 𝕜 k hk)
@@ -196,9 +205,9 @@ variable {x₀ : X} (h : (ContinuousMap.id X).HomotopicWith (.const X x₀)
   fun f ↦ ∀ (g : G) (x : X), f (g • x) = g • f x)
 
 /-- **The equivariant `K`-ring of an equivariantly contractible space is the representation ring.**
-If the compact `G`-space `X` contracts through equivariant maps to `x₀`, which is then fixed, then
-restriction to `x₀` is a ring isomorphism from `K_G(X)` onto the continuous representation ring
-`TauCeti.contRepRing 𝕜 G`. -/
+If, for a compact group `G`, the compact R₁ `G`-space `X` contracts through equivariant maps to
+`x₀`, which is then fixed, then restriction to `x₀` is a ring isomorphism from `K_G(X)` onto the
+continuous representation ring `TauCeti.contRepRing 𝕜 G`. -/
 noncomputable def contRepRingEquivOfHomotopicWithConst :
     EquivariantTopologicalKZero 𝕜 G X ≃+* contRepRing 𝕜 G :=
   -- The end of a homotopy through equivariant maps is equivariant, so `x₀` is fixed by `G`.
