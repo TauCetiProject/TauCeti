@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.Induction.Mackey.OrbitUnion
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.BruhatCell
 import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.BruhatCell
-import TauCeti.RepresentationTheory.Induction.Mackey.Topology
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.Maps.OpenQuotient
 
