@@ -12,7 +12,6 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.OrbitCu
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVolume
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar.Unimodular
 
 /-!
 # The Petersson inner product on good forms
