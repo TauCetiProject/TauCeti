@@ -11,6 +11,7 @@ public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.Process.Empirical.Measure
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import TauCeti.Analysis.SpecialFunctions.Log.ERealExp
+import TauCeti.Data.EReal.BigOperators
 import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
@@ -112,10 +113,8 @@ theorem _root_.AEMeasurable.lintegral_exp_card_mul_lintegral_empiricalMeasureOfF
         refine lintegral_congr_ae (hae.mono fun x hx ↦ ?_)
         dsimp only
         rw [lintegral_congr_ae hx, lintegral_empiricalMeasureOfFintype hg,
-          ENNReal.mul_inv_cancel_left (by simp) (by simp), ← TauCeti.EReal.exp_sum]
-        congr 1
-        exact map_sum (⟨⟨(↑), EReal.coe_ennreal_zero⟩, EReal.coe_ennreal_add⟩ : ℝ≥0∞ →+ EReal)
-          (fun i ↦ g (x i)) Finset.univ
+          ENNReal.mul_inv_cancel_left (by simp) (by simp), EReal.coe_ennreal_finsetSum,
+          TauCeti.EReal.exp_sum]
     _ = (∫⁻ y, EReal.exp (g y) ∂μ) ^ Fintype.card κ := by
         rw [lintegral_fintype_prod_eq_prod _ fun _ ↦
           hg.coe_ereal_ennreal.ereal_exp, Finset.prod_const, Finset.card_univ]
