@@ -14,6 +14,7 @@ public import TauCeti.Order.Grade.Veronese
 public import TauCeti.Order.Hom.Set
 import Mathlib.Data.Finset.Sum
 import Mathlib.Data.SetLike.Fintype
+import TauCeti.Data.Finset.Powerset
 
 /-!
 # Binomial posets
@@ -57,6 +58,7 @@ closed interval `[s, t]` with `s ≤ t` whose length `grade ℕ t - grade ℕ s`
   `ℕ`-graded posets.
 * `TauCeti.isBinomialPoset_prod_finset`: the product of the finite subsets of two types whose
   disjoint sum is infinite is a binomial poset with factorial function `n ↦ n!`.
+* `Finset.natCard_flag_Icc_eq_two`: a length-two interval of finite subsets has two flags.
 
 ## References
 
@@ -286,16 +288,13 @@ theorem isBinomialPoset_finset (α : Type*) [DecidableEq α] [Infinite α] :
   refine isBinomialPoset_iff_card_atoms_mul.2 ⟨⟨(OrderEmbedding.ofStrictMono range
     strictMono_range).trans (mapEmbedding (Infinite.natEmbedding α))⟩, Nat.factorial_zero,
     fun s t hst ↦ ?_⟩
-  -- The elements of `[s, t]` covering `s` are the subsets of `t` of size `#s + 1` containing `s`.
-  have hatoms : {u ∈ Icc s t | s ⋖ u} = {u ∈ t.powersetCard (#s + 1) | s ⊆ u} := by
-    ext u
-    simp only [mem_filter, mem_Icc, mem_powersetCard]
-    exact ⟨fun ⟨⟨_, hut⟩, h⟩ ↦
-        ⟨⟨hut, by simpa only [Finset.grade_eq] using h.grade_eq_add_one⟩, h.le⟩,
-      fun ⟨⟨hut, hu⟩, hsu⟩ ↦ ⟨⟨hsu, hut⟩,
-        hsu.covBy_iff_grade_eq_add_one.2 (by simpa only [Finset.grade_eq] using hu)⟩⟩
-  rw [hatoms, card_filter_powersetCard_subset _ _ _ hst.le (Nat.le_add_right _ 1),
-    Nat.add_sub_cancel_left, Nat.choose_one_right, Finset.grade_eq, Finset.grade_eq]
+  -- The elements of `[s, t]` covering `s` are those of grade `#s + 1`.
+  have hfilter : {u ∈ Icc s t | s ⋖ u} = {u ∈ Icc s t | #u = #s + 1} := by
+    refine filter_congr fun u hu ↦ ?_
+    rw [(mem_Icc.1 hu).1.covBy_iff_grade_eq_add_one, Finset.grade_eq, Finset.grade_eq]
+  rw [hfilter, Finset.card_filter_Icc_card_eq hst.le (Nat.le_add_right _ 1),
+    Nat.add_sub_cancel_left, Nat.choose_one_right]
+  simp only [Finset.grade_eq]
   exact Nat.mul_factorial_pred (Nat.sub_pos_of_lt (card_lt_card hst)).ne'
 
 /-- For `k ≠ 0`, the Veronese subposet `P^(k)` of a binomial poset with factorial function `B` is a
@@ -368,3 +367,23 @@ theorem isBinomialPoset_prod_finset (α β : Type*) [DecidableEq α] [DecidableE
   (Finset.sumEquiv (α := α) (β := β)).isBinomialPoset (isBinomialPoset_finset (α ⊕ β))
 
 end TauCeti
+
+namespace Finset
+
+/-- Every length-two interval `[s, t]` of finite subsets of a type has two flags: the two maximal
+chains through the two sets of size `#s + 1` in the interval. -/
+theorem natCard_flag_Icc_eq_two {α : Type*} {s t : Finset α}
+    (hst : s ≤ t) (hgrade : grade ℕ t = grade ℕ s + 2) :
+    Nat.card (Flag (Set.Icc s t)) = 2 := by
+  classical
+  rw [hst.natCard_flag_Icc_eq_card_filter_grade hgrade]
+  have ht : #t = #s + 2 := by simpa only [Finset.grade_eq] using hgrade
+  have hfilter : {u ∈ Finset.Icc s t | grade ℕ u = grade ℕ s + 1} =
+      {u ∈ Finset.Icc s t | #u = #s + 1} := by
+    refine Finset.filter_congr fun u _ ↦ ?_
+    simp only [Finset.grade_eq]
+  rw [hfilter, Finset.card_filter_Icc_card_eq hst (n := #s + 1) (Nat.le_succ _),
+    ht, Nat.add_sub_cancel_left, Nat.add_sub_cancel_left]
+  decide
+
+end Finset

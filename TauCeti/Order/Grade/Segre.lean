@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Order.Grade
 import TauCeti.Order.Flag.Grade
-import TauCeti.Order.Grade.Height
 
 /-!
 # Segre products of graded posets
@@ -30,10 +29,15 @@ is again binomial, whereas their product `P × Q`, graded by the sum of the grad
   of `P ∗ Q` is the grade of either of its components.
 * `TauCeti.SegreProduct.le_iff`, `TauCeti.SegreProduct.lt_iff`, `TauCeti.SegreProduct.covBy_iff`:
   each of `x ≤ y`, `x < y` and `x ⋖ y` holds in `P ∗ Q` exactly when it holds in both components.
+* `TauCeti.SegreProduct.card_filter_covBy_Icc`: the elements of an interval covering its bottom are
+  the pairs of elements of the component intervals covering the corresponding components.
+* `TauCeti.SegreProduct.natCard_flag_Icc_eq_mul`: an interval of length two in `P ∗ Q` has as many
+  flags as the product of the numbers of flags of its two component intervals.
 * `TauCeti.SegreProduct.nonempty_nat_orderEmbedding`: if `P` and `Q` contain infinite ascending
   chains, then so does `P ∗ Q`.
-* `TauCeti.segreProductNatOrderIso`: the Segre product `ℕ ∗ ℕ` is isomorphic to `ℕ`, via
-  `(n, n) ↦ n` with inverse `n ↦ (n, n)`.
+* `TauCeti.segreProductNatOrderIso`: for a `ℕ`-graded partial order `P`, the Segre product `P ∗ ℕ`
+  is isomorphic to `P`, via `(p, n) ↦ p` with inverse `p ↦ (p, grade ℕ p)`; in particular
+  `ℕ ∗ ℕ ≃o ℕ`.
 
 ## References
 
@@ -41,6 +45,8 @@ is again binomial, whereas their product `P × Q`, graded by the sum of the grad
 -/
 
 public section
+
+open scoped Finset
 
 namespace TauCeti
 
@@ -110,6 +116,65 @@ theorem covBy_iff {x y : SegreProduct P Q} :
   rw [← grade_eq_snd, ← grade_eq_snd] at h₂
   rw [h₀, h₁, h₂, lt_iff, and_and_and_comm, and_self]
 
+open scoped Classical in
+/-- In the Segre product `P ∗ Q`, the elements of an interval `[s, t]` covering `s` are the pairs of
+elements of the component intervals covering the corresponding components of `s`. -/
+theorem card_filter_covBy_Icc [LocallyFiniteOrder P] [LocallyFiniteOrder Q]
+    [LocallyFiniteOrder (SegreProduct P Q)] (s t : SegreProduct P Q) :
+    #{u ∈ Finset.Icc s t | s ⋖ u} =
+      #{u ∈ Finset.Icc (s : P × Q).1 (t : P × Q).1 | (s : P × Q).1 ⋖ u} *
+        #{v ∈ Finset.Icc (s : P × Q).2 (t : P × Q).2 | (s : P × Q).2 ⋖ v} := by
+  classical
+  have h : {u ∈ Finset.Icc s t | s ⋖ u} =
+      ({u ∈ Finset.Icc (s : P × Q).1 (t : P × Q).1 | (s : P × Q).1 ⋖ u} ×ˢ
+        {v ∈ Finset.Icc (s : P × Q).2 (t : P × Q).2 | (s : P × Q).2 ⋖ v}).subtype _ := by
+    ext u
+    simp only [Finset.mem_subtype, Finset.mem_filter, Finset.mem_Icc, Finset.mem_product,
+      SegreProduct.le_iff, SegreProduct.covBy_iff]
+    tauto
+  rw [h, Finset.card_subtype, Finset.filter_true_of_mem, Finset.card_product]
+  intro u hu
+  simp only [Finset.mem_product, Finset.mem_filter] at hu
+  rw [hu.1.2.grade_eq_add_one, hu.2.2.grade_eq_add_one, s.property]
+
+open scoped Classical in
+/-- A length-two interval `[s, t]` of the Segre product `P ∗ Q` has as many flags as the product of
+the numbers of flags of the two component intervals. -/
+theorem natCard_flag_Icc_eq_mul [LocallyFiniteOrder P] [LocallyFiniteOrder Q]
+    {s t : SegreProduct P Q}
+    (hst : s ≤ t) (hgrade : grade ℕ t = grade ℕ s + 2) :
+    Nat.card (Flag (Set.Icc s t)) =
+      Nat.card (Flag (Set.Icc (s : P × Q).1 (t : P × Q).1)) *
+        Nat.card (Flag (Set.Icc (s : P × Q).2 (t : P × Q).2)) := by
+  classical
+  have hst₁ : (s : P × Q).1 ≤ (t : P × Q).1 := (SegreProduct.le_iff.1 hst).1
+  have hst₂ : (s : P × Q).2 ≤ (t : P × Q).2 := (SegreProduct.le_iff.1 hst).2
+  have hgr₁ : grade ℕ (t : P × Q).1 = grade ℕ (s : P × Q).1 + 2 := by
+    simpa only [SegreProduct.grade_eq_fst] using hgrade
+  have hgr₂ : grade ℕ (t : P × Q).2 = grade ℕ (s : P × Q).2 + 2 := by
+    simpa only [SegreProduct.grade_eq_snd] using hgrade
+  have hcover : #{u ∈ Finset.Icc s t | grade ℕ u = grade ℕ s + 1} =
+      #{u ∈ Finset.Icc s t | s ⋖ u} := by
+    congr 1
+    exact Finset.filter_congr fun u hu =>
+      ((Finset.mem_Icc.1 hu).1.covBy_iff_grade_eq_add_one).symm
+  have hcover₁ : #{u ∈ Finset.Icc (s : P × Q).1 (t : P × Q).1 |
+        grade ℕ u = grade ℕ (s : P × Q).1 + 1} =
+      #{u ∈ Finset.Icc (s : P × Q).1 (t : P × Q).1 | (s : P × Q).1 ⋖ u} := by
+    congr 1
+    exact Finset.filter_congr fun u hu =>
+      ((Finset.mem_Icc.1 hu).1.covBy_iff_grade_eq_add_one).symm
+  have hcover₂ : #{u ∈ Finset.Icc (s : P × Q).2 (t : P × Q).2 |
+        grade ℕ u = grade ℕ (s : P × Q).2 + 1} =
+      #{u ∈ Finset.Icc (s : P × Q).2 (t : P × Q).2 | (s : P × Q).2 ⋖ u} := by
+    congr 1
+    exact Finset.filter_congr fun u hu =>
+      ((Finset.mem_Icc.1 hu).1.covBy_iff_grade_eq_add_one).symm
+  rw [hst.natCard_flag_Icc_eq_card_filter_grade hgrade,
+    hst₁.natCard_flag_Icc_eq_card_filter_grade hgr₁,
+    hst₂.natCard_flag_Icc_eq_card_filter_grade hgr₂,
+    hcover, card_filter_covBy_Icc, hcover₁, hcover₂]
+
 /-- If `P` and `Q` contain infinite ascending chains, then so does their Segre product. -/
 theorem nonempty_nat_orderEmbedding (hP : Nonempty (ℕ ↪o P)) (hQ : Nonempty (ℕ ↪o Q)) :
     Nonempty (ℕ ↪o SegreProduct P Q) := by
@@ -146,30 +211,44 @@ end GradeMinOrder
 
 end SegreProduct
 
-/-- The order isomorphism from the Segre product `ℕ ∗ ℕ` to `ℕ` sending `(n, n)` to `n`, with
-inverse `n ↦ (n, n)`. -/
-def segreProductNatOrderIso : SegreProduct ℕ ℕ ≃o ℕ :=
-  (StrictMono.orderIsoOfRightInverse
-    (fun n : ℕ => (⟨(n, n), by simp⟩ : SegreProduct ℕ ℕ))
-    (fun _ _ h => SegreProduct.lt_iff.2 ⟨h, h⟩)
-    (fun x => x.val.1) fun x => by
+/-- For a `ℕ`-graded partial order `P`, the order isomorphism from the Segre product `P ∗ ℕ` to `P`
+sending `(p, n)` to `p`, with inverse `p ↦ (p, grade ℕ p)`. -/
+-- `@[expose]` is forced by the exported `rfl`-unfold evaluation lemmas below: public theorems
+-- proved by unfolding the body require the body to be exposed.
+@[expose]
+def segreProductNatOrderIso (P : Type*) [PartialOrder P] [GradeOrder ℕ P] :
+    SegreProduct P ℕ ≃o P :=
+  { toFun := fun x => x.val.1
+    invFun := fun p => ⟨(p, grade ℕ p), by simp⟩
+    left_inv := fun x => by
       rcases x with ⟨⟨a, b⟩, hab⟩
       simp only [grade_self] at hab
       subst hab
-      rfl).symm
+      rfl
+    right_inv := fun _ => rfl
+    map_rel_iff' := by
+      intro x y
+      constructor
+      · intro h
+        have hx : grade ℕ (x : P × ℕ).1 = (x : P × ℕ).2 := by simpa using x.property
+        have hy : grade ℕ (y : P × ℕ).1 = (y : P × ℕ).2 := by simpa using y.property
+        refine SegreProduct.le_iff.2 ⟨h, ?_⟩
+        rw [← hx, ← hy]
+        exact grade_mono h
+      · intro h
+        exact (SegreProduct.le_iff.1 h).1 }
 
-/-- The order isomorphism `ℕ ∗ ℕ ≃o ℕ` sends `(m, n)` to `m`. -/
+/-- The order isomorphism `P ∗ ℕ ≃o P` sends `(p, n)` to `p`. -/
 @[simp]
-theorem segreProductNatOrderIso_apply (x : SegreProduct ℕ ℕ) :
-    segreProductNatOrderIso x = x.val.1 := by
-  simpa only [grade_self, SegreProduct.grade_eq_fst] using
-    OrderIso.grade_apply segreProductNatOrderIso x
+theorem segreProductNatOrderIso_apply {P : Type*} [PartialOrder P] [GradeOrder ℕ P]
+    (x : SegreProduct P ℕ) :
+    segreProductNatOrderIso P x = x.val.1 :=
+  rfl
 
-/-- The inverse of the order isomorphism `ℕ ∗ ℕ ≃o ℕ` sends `n` to `(n, n)`. -/
+/-- The inverse of the order isomorphism `P ∗ ℕ ≃o P` sends `p` to `(p, grade ℕ p)`. -/
 @[simp]
-theorem segreProductNatOrderIso_symm_apply (n : ℕ) :
-    segreProductNatOrderIso.symm n = ⟨(n, n), by simp⟩ := by
-  apply segreProductNatOrderIso.injective
-  rw [segreProductNatOrderIso.apply_symm_apply, segreProductNatOrderIso_apply]
+theorem segreProductNatOrderIso_symm_apply {P : Type*} [PartialOrder P] [GradeOrder ℕ P] (p : P) :
+    (segreProductNatOrderIso P).symm p = ⟨(p, grade ℕ p), by simp⟩ :=
+  rfl
 
 end TauCeti

@@ -8,7 +8,6 @@ module
 public import TauCeti.Combinatorics.Enumerative.BinomialPoset.Segre
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Reduced
 public import Mathlib.Data.Sigma.Interval
-import TauCeti.Data.Finset.Powerset
 
 /-!
 # Counterexamples and examples for products of graded posets
@@ -25,8 +24,8 @@ products and the failures of the binomial hypotheses that motivate them.
   on the second.
 * The product order on `Finset α × Finset β` is not binomial with factorial function
   `n ↦ (n!) ^ 2`, whereas `isBinomialPoset_prod_finset` gives it factorial function `n ↦ n!`: an
-  interval from `(∅, ∅)` to a pair of singletons has `2` maximal chains, whereas every `2`-interval
-  of `Finset α ∗ Finset β` has `4`.
+  interval of length `2` has `2` maximal chains, whereas every `2`-interval of
+  `Finset α ∗ Finset β` has `4`.
 * `TauCeti.DisjointChainsPoset`, with a least element below disjoint finite chains of every length,
   has elements of every grade and only chain intervals, but no infinite chain. It therefore shows
   that having elements of every grade cannot replace the infinite-chain condition in the definition
@@ -230,10 +229,12 @@ theorem zeta_sq_prod_nat_axis (K : Type*) [Semiring K] :
   rw [h]
   norm_num
 
-/-- Over any nontrivial ring `K`, on `ℕ × ℕ` with the product order, `ζ ^ 2` is not a reduced
-incidence function. Since `ζ` is reduced (`IncidenceAlgebra.isReducedFun_zeta`), the reduced
-incidence functions of `ℕ × ℕ` are not closed under multiplication. -/
-theorem not_isReducedFun_zeta_sq_prod_nat (K : Type*) [Ring K] [Nontrivial K] :
+/-- Over any nontrivial semiring `K` with left-cancellative addition, on `ℕ × ℕ` with the product
+order, `ζ ^ 2` is not a reduced incidence function. Since `ζ` is reduced
+(`IncidenceAlgebra.isReducedFun_zeta`), the reduced incidence functions of `ℕ × ℕ` are not closed
+under multiplication. -/
+theorem not_isReducedFun_zeta_sq_prod_nat (K : Type*) [Semiring K] [IsLeftCancelAdd K]
+    [Nontrivial K] :
     ¬ (zeta K ^ 2 : IncidenceAlgebra K (ℕ × ℕ)).IsReducedFun := by
   intro h
   rw [IncidenceAlgebra.isReducedFun_def] at h
@@ -244,9 +245,9 @@ theorem not_isReducedFun_zeta_sq_prod_nat (K : Type*) [Ring K] [Nontrivial K] :
     (t' := (2, 0)) (by simp) (by simp) hgr
   rw [zeta_sq_prod_nat_diag, zeta_sq_prod_nat_axis] at heq
   have h1 : (1 : K) = 0 := by
-    calc (1 : K) = (4 : K) - 3 := by norm_num
-      _ = (3 : K) - 3 := by rw [heq]
-      _ = 0 := by norm_num
+    apply add_left_cancel (a := (3 : K))
+    rw [← (by norm_num : (4 : K) = (3 : K) + 1), heq]
+    norm_num
   exact one_ne_zero h1
 
 /-! ### Products and Segre products of finite subsets -/
@@ -273,36 +274,22 @@ theorem not_isBinomialPoset_prod_finset_factorial_sq (α β : Type*) [DecidableE
     obtain ⟨f⟩ := hs.infinite_chain
     exact not_injective_infinite_finite f f.injective
 
-/-- In the product order on `Finset α × Finset β`, the interval from `(∅, ∅)` to a pair of
-singletons `({a}, {b})` has two maximal chains, through `({a}, ∅)` and through `(∅, {b})`. -/
-theorem natCard_flag_Icc_prod_finset_singleton (α β : Type*) (a : α) (b : β) :
-    Nat.card (Flag (Set.Icc ((∅, ∅) : Finset α × Finset β) ({a}, {b}))) = 2 := by
+/-- In the product order on `Finset α × Finset β`, every interval of length two has two maximal
+chains: one in which the first component grows first, and one in which the second component does. -/
+theorem natCard_flag_Icc_prod_finset_length_two (α β : Type*)
+    {s t : Finset α × Finset β} (hst : s ≤ t)
+    (hgrade : grade ℕ t = grade ℕ s + 2) :
+    Nat.card (Flag (Set.Icc s t)) = 2 := by
   classical
-  rw [(by simp : ((∅, ∅) : Finset α × Finset β) ≤ ({a}, {b}))
-    |>.natCard_flag_Icc_eq_card_filter_grade (by simp [Prod.grade_eq_add])]
-  rw [Finset.Icc_prod_def]
-  have h₁ : (Finset.Icc (∅ : Finset α) {a}) = {∅, {a}} := by
-    ext s
-    simp [Finset.Icc_eq_filter_powerset]
-  have h₂ : (Finset.Icc (∅ : Finset β) {b}) = {∅, {b}} := by
-    ext s
-    simp [Finset.Icc_eq_filter_powerset]
-  rw [h₁, h₂]
-  simp only [Prod.grade_eq_add, Finset.grade_eq, Finset.card_empty, zero_add]
-  have hfilt : {u ∈ ({∅, {a}} : Finset (Finset α)) ×ˢ ({∅, {b}} : Finset (Finset β)) |
-      #u.1 + #u.2 = 1} = {(∅, {b}), ({a}, ∅)} := by
-    ext ⟨S, T⟩
-    simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_insert, Finset.mem_singleton,
-      Prod.mk.injEq]
-    constructor
-    · rintro ⟨⟨rfl | rfl, rfl | rfl⟩, h⟩
-      · simp at h
-      · exact Or.inl ⟨rfl, rfl⟩
-      · exact Or.inr ⟨rfl, rfl⟩
-      · simp at h
-    · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> simp
-  rw [hfilt, Finset.card_insert_of_notMem, Finset.card_singleton]
-  simp
+  let e := Finset.sumEquiv (α := α) (β := β)
+  let eI : Set.Icc (e.symm s) (e.symm t) ≃o Set.Icc s t :=
+    e.subtypeEquiv fun x => by
+      simp only [Set.mem_Icc, e.symm_apply_le, e.le_symm_apply]
+  rw [← Nat.card_congr (Flag.map eI)]
+  have hst' : e.symm s ≤ e.symm t := e.symm.monotone hst
+  have hgrade' : grade ℕ (e.symm t) = grade ℕ (e.symm s) + 2 := by
+    rw [OrderIso.grade_apply, OrderIso.grade_apply, hgrade]
+  exact Finset.natCard_flag_Icc_eq_two hst' hgrade'
 
 /-- Every interval of length two in the Segre product `Finset α ∗ Finset β` of two types has four
 maximal chains, one for each pair of a middle element in each component. -/
@@ -311,54 +298,18 @@ theorem natCard_flag_Icc_segreProduct_finset_length_two (α β : Type*)
     (hst : s ≤ t) (hgrade : grade ℕ t = grade ℕ s + 2) :
     Nat.card (Flag (Set.Icc s t)) = 4 := by
   classical
-  rw [hst.natCard_flag_Icc_eq_card_filter_grade hgrade]
-  let P := Finset α × Finset β
-  have hs : #(s : P).1 = #(s : P).2 := by
-    simpa only [Finset.grade_eq] using s.property
-  have ht : #(t : P).1 = #(t : P).2 := by
-    simpa only [Finset.grade_eq] using t.property
-  let A := (Finset.Icc (s : P).1 (t : P).1).filter (fun U => #U = #(s : P).1 + 1)
-  let B := (Finset.Icc (s : P).2 (t : P).2).filter (fun V => #V = #(s : P).2 + 1)
-  have hcardAB : #{u ∈ Finset.Icc s t | grade ℕ u = grade ℕ s + 1} = #(A ×ˢ B) := by
-    refine Finset.card_bij (fun u _ => ((u : P).1, (u : P).2)) ?_ ?_ ?_
-    · intro u hu
-      have hgu : #(u : P).1 = #(u : P).2 := by
-        simpa only [Finset.grade_eq] using u.property
-      simp only [Finset.mem_filter, Finset.mem_product, A, B, Finset.mem_Icc,
-        SegreProduct.le_iff, SegreProduct.grade_eq_fst, Finset.grade_eq] at hu ⊢
-      rcases hu with ⟨⟨⟨hs1, hs2⟩, ht1, ht2⟩, hg⟩
-      exact ⟨⟨⟨hs1, ht1⟩, hg⟩, ⟨⟨hs2, ht2⟩, by omega⟩⟩
-    · intro u₁ _ u₂ _ heq
-      exact Subtype.ext (Prod.ext (congrArg Prod.fst heq) (congrArg Prod.snd heq))
-    · intro y hy
-      rcases y with ⟨U, V⟩
-      simp only [Finset.mem_product, Finset.mem_filter, A, B, Finset.mem_Icc,
-        Finset.grade_eq] at hy
-      rcases hy with ⟨⟨⟨hs1, ht1⟩, hgU⟩, ⟨⟨hs2, ht2⟩, hgV⟩⟩
-      have hUV : #U = #V := by omega
-      have hgradeUV : grade ℕ U = grade ℕ V := by
-        simpa only [Finset.grade_eq] using hUV
-      refine ⟨⟨(U, V), hgradeUV⟩, ?_, ?_⟩
-      · rw [Finset.mem_filter]
-        refine ⟨?_, ?_⟩
-        · rw [Finset.mem_Icc]
-          constructor
-          · rw [SegreProduct.le_iff]; exact ⟨hs1, hs2⟩
-          · rw [SegreProduct.le_iff]; exact ⟨ht1, ht2⟩
-        · simp only [SegreProduct.grade_eq_fst, Finset.grade_eq]
-          exact hgU
-      · rfl
-  rw [hcardAB, Finset.card_product]
-  have hst1 : (s : P).1 ⊆ (t : P).1 := (SegreProduct.le_iff.1 hst).1
-  have ht1 : #(t : P).1 = #(s : P).1 + 2 := by
-    simpa only [Finset.grade_eq, SegreProduct.grade_eq_fst] using hgrade
-  have hst2 : (s : P).2 ⊆ (t : P).2 := (SegreProduct.le_iff.1 hst).2
-  have ht2 : #(t : P).2 = #(s : P).2 + 2 := by omega
-  rw [show #A = 2 from by
-      rw [Finset.card_filter_Icc_card_eq hst1 (Nat.le_succ _), ht1]
-      simp,
-    show #B = 2 from by
-      rw [Finset.card_filter_Icc_card_eq hst2 (Nat.le_succ _), ht2]
-      simp]
+  rw [SegreProduct.natCard_flag_Icc_eq_mul hst hgrade]
+  have hst₁ : (s : Finset α × Finset β).1 ≤ (t : Finset α × Finset β).1 :=
+    (SegreProduct.le_iff.1 hst).1
+  have hst₂ : (s : Finset α × Finset β).2 ≤ (t : Finset α × Finset β).2 :=
+    (SegreProduct.le_iff.1 hst).2
+  have hgr₁ : grade ℕ (t : Finset α × Finset β).1 =
+      grade ℕ (s : Finset α × Finset β).1 + 2 := by
+    simpa only [SegreProduct.grade_eq_fst] using hgrade
+  have hgr₂ : grade ℕ (t : Finset α × Finset β).2 =
+      grade ℕ (s : Finset α × Finset β).2 + 2 := by
+    simpa only [SegreProduct.grade_eq_snd] using hgrade
+  rw [Finset.natCard_flag_Icc_eq_two hst₁ hgr₁,
+    Finset.natCard_flag_Icc_eq_two hst₂ hgr₂]
 
 end TauCeti
