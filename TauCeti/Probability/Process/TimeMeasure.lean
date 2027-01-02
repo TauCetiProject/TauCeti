@@ -45,8 +45,10 @@ initial interval is the integral up to its endpoint clipped to the horizon
 intervals it is the smallest of the two endpoints and the horizon
 (`TauCeti.Probability.inner_indicatorConstLp_Iic_indicatorConstLp_Iic_timeMeasure`).
 A property of almost every time-outcome pair on one horizon holds on every horizon at almost every
-pair with a time up to the first (`TauCeti.Probability.ae_timeMeasure_prod_imp_of_ae`). The
-integral of a function which is cut off after a time is an integral over a shorter horizon
+pair with a time up to the first (`TauCeti.Probability.ae_timeMeasure_prod_imp_of_ae`), and a norm
+bound at all times up to the horizon holds at almost every time-outcome pair
+(`TauCeti.Probability.ae_norm_le_timeMeasure_prod_of_forall_le`). The integral of a function which
+is cut off after a time is an integral over a shorter horizon
 (`TauCeti.Probability.integral_ite_le_timeMeasure`), and the integral of an integrable function over
 an interval `(s, t]` is a difference of two such integrals
 (`TauCeti.Probability.integral_indicator_Ioc_timeMeasure`).
@@ -290,6 +292,12 @@ theorem ae_mem_Ioc_timeMeasure_prod {Ω : Type*} [MeasurableSpace Ω] (P : Measu
     ∀ᵐ p ∂(timeMeasure T).prod P, p.1 ∈ Ioc 0 T :=
   (Measure.quasiMeasurePreserving_fst (μ := timeMeasure T) (ν := P)).ae
     (ae_mem_Ioc_timeMeasure T)
+
+/-- A norm bound which holds at all times up to `T` holds almost everywhere on `(0, T] × Ω`. -/
+theorem ae_norm_le_timeMeasure_prod_of_forall_le {Ω E : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [Norm E] {H : ℝ≥0 → Ω → E} {T : ℝ≥0} {C : ℝ} (hC : ∀ t ≤ T, ∀ ω, ‖H t ω‖ ≤ C) :
+    ∀ᵐ p ∂(timeMeasure T).prod P, ‖H p.1 p.2‖ ≤ C :=
+  (ae_mem_Ioc_timeMeasure_prod P T).mono fun p hp ↦ hC p.1 hp.2 p.2
 
 /-- If the integral of almost every time slice in `(0, t]` is bounded by `c * s ^ k`, then the
 integral over `(0, t] × Ω` is at most `c * t ^ (k + 1)`. -/

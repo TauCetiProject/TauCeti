@@ -34,22 +34,23 @@ theorem simpleGains_integral_timeMeasure {Ω : Type*} {τ : ℕ → ℝ≥0} {n 
     simpleGains τ n a (fun t ω ↦ ∫ s, β s ω ∂timeMeasure t) t ω =
       ∫ s, simpleHolding τ n a s ω * β s ω ∂timeMeasure t := by
   let e : ℝ≥0 ↪o ℝ := Nonneg.valOrderEmbedding
+  have hcoe (s : ℝ≥0) : e s = (s : ℝ) := Nonneg.valOrderEmbedding_apply s
   have hβ' : IntegrableOn (fun r : ℝ ↦ β r.toNNReal ω) (Icc 0 t) :=
     (intervalIntegrable_iff_integrableOn_Icc_of_le t.coe_nonneg).1 (integrable_timeMeasure_iff.1 hβ)
   have h := simpleGains_eq_integral (τ := fun j ↦ e (τ j))
     (X := fun r ω ↦ ∫ s, β s ω ∂timeMeasure r.toNNReal)
-    (e.monotone.comp_monotoneOn hτ) (τ 0).coe_nonneg ω hβ'
+    (e.monotone.comp_monotoneOn hτ) (by rw [hcoe]; exact (τ 0).coe_nonneg) ω hβ'
     (fun r hr ↦ by
       simp only [integral_timeMeasure, Real.coe_toNNReal r hr.1, Real.toNNReal_zero,
         NNReal.coe_zero, intervalIntegral.integral_same, zero_add]) a
   rw [← integral_coe_timeMeasure t fun r ↦
     simpleHolding (fun j ↦ e (τ j)) n a r ω * β r.toNNReal ω] at h
   have hg := simpleGains_map τ n a (fun r ω ↦ ∫ s, β s ω ∂timeMeasure r.toNNReal) e e.monotone t ω
-  have he (s : ℝ≥0) : (e s).toNNReal = s := Real.toNNReal_coe
-  simp only [he] at hg
-  rw [← hg]
-  refine h.trans (integral_congr_ae (.of_forall fun s ↦ ?_))
-  simp only [Real.toNNReal_coe]
-  exact congrArg (· * β s ω) (simpleHolding_map τ n a e s ω)
+  simp only [hcoe, Real.toNNReal_coe] at h hg
+  rw [← hg, h]
+  refine integral_congr_ae (.of_forall fun s ↦ ?_)
+  have hs := simpleHolding_map τ n a e s ω
+  simp only [hcoe] at hs
+  simp only [hs]
 
 end TauCeti.Finance

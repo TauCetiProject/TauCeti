@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.StochasticExponential
-public import TauCeti.Probability.Process.Filtration.Measurable
+public import TauCeti.Probability.Process.PathLaw.Continuous.Filtration
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Novikov
 import TauCeti.Probability.Process.PathLaw.ConsistentExtension
 import TauCeti.Probability.Process.AccumulatedEnergy
@@ -16,8 +15,8 @@ import TauCeti.Probability.Process.AccumulatedEnergy
 # Girsanov's change of measure on the infinite horizon
 
 Let `P` be a law on the space of continuous paths `[0, ∞) → E` in a Polish space, and let `I` be an
-Itô integral of `H` against a pre-Brownian motion `W` relative to the natural filtration of the
-path. If Novikov's condition holds on every finite horizon, then the stochastic exponential
+Itô integral of `H` against a pre-Brownian motion `W` relative to the canonical filtration of the
+paths. If Novikov's condition holds on every finite horizon, then the stochastic exponential
 `exp (I T - 1/2 ∫ s in (0, T], H s ^ 2)` is the density of a probability measure for every `T`, and
 these measures agree on the events known to both. They are the restrictions of one probability
 measure on the space of paths, which need not be absolutely continuous with respect to `P`. The path
@@ -50,14 +49,11 @@ variable {E : Type*} [TopologicalSpace E] [PolishSpace E] [MeasurableSpace E] [B
 finite horizon. On the space of continuous paths there is one probability measure which, for every
 `T`, has the stochastic exponential at `T` as density on the events known at time `T`. -/
 theorem exists_isProbabilityMeasure_forall_eq_withDensity_stochasticExponential_of_integrable_exp
-    (hI : IsItoIntegral (Filtration.naturalOfMeasurable (fun t (γ : C(ℝ≥0, E)) ↦ γ t)
-      ContinuousMap.measurable_eval) P W H I)
-    (hW : IsFilteredPreBrownianReal (Filtration.naturalOfMeasurable (fun t (γ : C(ℝ≥0, E)) ↦ γ t)
-      ContinuousMap.measurable_eval) W P)
+    (hI : IsItoIntegral (ContinuousMap.canonicalFiltration ℝ≥0 E) P W H I)
+    (hW : IsFilteredPreBrownianReal (ContinuousMap.canonicalFiltration ℝ≥0 E) W P)
     (hN : ∀ T : ℝ≥0, Integrable (fun γ ↦ Real.exp ((∫ s, H s γ ^ 2 ∂timeMeasure T) / 2)) P) :
     ∃ μ : Measure C(ℝ≥0, E), IsProbabilityMeasure μ ∧ ∀ (T : ℝ≥0) (A : Set C(ℝ≥0, E)),
-      MeasurableSet[Filtration.naturalOfMeasurable (fun t (γ : C(ℝ≥0, E)) ↦ γ t)
-        ContinuousMap.measurable_eval T] A →
+      MeasurableSet[ContinuousMap.canonicalFiltration ℝ≥0 E T] A →
       μ A = P.withDensity (fun γ ↦ ENNReal.ofReal (stochasticExponential I H T γ)) A := by
   have (n : ℕ) : IsProbabilityMeasure
       (P.withDensity fun γ ↦ ENNReal.ofReal (stochasticExponential I H n γ)) :=
@@ -74,14 +70,11 @@ theorem exists_isProbabilityMeasure_forall_eq_withDensity_stochasticExponential_
 every finite horizon. On the space of continuous paths there is one probability measure which, for
 every `T`, has the stochastic exponential at `T` as density on the events known at time `T`. -/
 theorem exists_isProbabilityMeasure_forall_eq_withDensity_stochasticExponential
-    (hI : IsItoIntegral (Filtration.naturalOfMeasurable (fun t (γ : C(ℝ≥0, E)) ↦ γ t)
-      ContinuousMap.measurable_eval) P W H I)
-    (hW : IsFilteredPreBrownianReal (Filtration.naturalOfMeasurable (fun t (γ : C(ℝ≥0, E)) ↦ γ t)
-      ContinuousMap.measurable_eval) W P)
+    (hI : IsItoIntegral (ContinuousMap.canonicalFiltration ℝ≥0 E) P W H I)
+    (hW : IsFilteredPreBrownianReal (ContinuousMap.canonicalFiltration ℝ≥0 E) W P)
     (hK : ∀ T : ℝ≥0, ∃ K : ℝ, ∀ᵐ p ∂(timeMeasure T).prod P, |H p.1 p.2| ≤ K) :
     ∃ μ : Measure C(ℝ≥0, E), IsProbabilityMeasure μ ∧ ∀ (T : ℝ≥0) (A : Set C(ℝ≥0, E)),
-      MeasurableSet[Filtration.naturalOfMeasurable (fun t (γ : C(ℝ≥0, E)) ↦ γ t)
-        ContinuousMap.measurable_eval T] A →
+      MeasurableSet[ContinuousMap.canonicalFiltration ℝ≥0 E T] A →
       μ A = P.withDensity (fun γ ↦ ENNReal.ofReal (stochasticExponential I H T γ)) A :=
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
   hI.exists_isProbabilityMeasure_forall_eq_withDensity_stochasticExponential_of_integrable_exp hW

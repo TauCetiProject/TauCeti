@@ -101,16 +101,8 @@ map `f`. -/
 `y` and the map `f`. -/]
 theorem measurable_const_fst_mul_snd {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     [SecondCountableTopology Y] [MeasurableSpace Y] [OpensMeasurableSpace Y] [Mul Y]
-    [ContinuousMul Y] : Measurable fun p : Y × C(X, Y) ↦ const X p.1 * p.2 := by
-  refine Continuous.measurable (continuous_compactOpen.2 fun K hK U hU ↦ ?_)
-  refine isOpen_iff_mem_nhds.2 fun ⟨y, f⟩ hyf ↦ ?_
-  -- the products of a neighbourhood of `y` and a neighbourhood of `f '' K` stay in `U`
-  obtain ⟨V, W, hV, hW, hyV, hfW, hVW⟩ := generalized_tube_lemma isCompact_singleton
-    (hK.image f.continuous) (hU.preimage continuous_mul)
-    (s := {y}) (by rintro ⟨_, _⟩ ⟨rfl, x, hx, rfl⟩; exact hyf hx)
-  filter_upwards [prod_mem_nhds (hV.mem_nhds (singleton_subset_iff.1 hyV))
-    (eventually_mapsTo hK hW (mapsTo_iff_image_subset.2 hfW))] with p hp x hx
-  exact @hVW (p.1, p.2 x) ⟨hp.1, hp.2 hx⟩
+    [ContinuousMul Y] : Measurable fun p : Y × C(X, Y) ↦ const X p.1 * p.2 :=
+  ((continuous_postcomp ⟨_, continuous_mul⟩).comp continuous_prodMk_const).measurable
 
 /-- For a second-countable locally compact domain and a second-countable regular Borel
 codomain, a random continuous map is a.e. measurable exactly when every evaluation is. -/

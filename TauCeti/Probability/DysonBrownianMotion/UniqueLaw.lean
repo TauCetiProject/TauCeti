@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.BrownianMotion.Vector.Basic
 public import TauCeti.Probability.DysonBrownianMotion.Adapted
 import TauCeti.MeasureTheory.Measure.Comap
-import TauCeti.Probability.Process.PathLaw.Continuous
+import TauCeti.Probability.Process.PathLaw.Continuous.Basic
 
 /-!
 # Uniqueness in law for the Dyson system

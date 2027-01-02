@@ -61,6 +61,9 @@ produce a new Brownian motion.
   has mean zero and second moment `2 (t - s)²`.
 * `MeasureTheory.Adapted.isFilteredPreBrownianReal`: the characterization by Gaussian marginals
   and increments independent of the past.
+* `TauCeti.Probability.isFilteredPreBrownianReal_of_forall_exists`: the criterion on finite
+  horizons. It is enough that, for every `t`, the measure agrees on `ℱ t` with a measure under which
+  a process equal to `W` up to time `t` is a pre-Brownian motion.
 
 ## References
 
@@ -347,6 +350,33 @@ theorem isFilteredPreBrownianReal (hX : Adapted ℱ X)
 end MeasureTheory.Adapted
 
 namespace TauCeti.Probability
+
+/-- **Filtered pre-Brownian motion is a property of the finite horizons.** Suppose that for every
+`t` the measure `P` agrees on `ℱ t` with a measure `Q` under which some process equal to `W` up to
+time `t` is a pre-Brownian motion relative to `ℱ`. Then `W` is a pre-Brownian motion relative to `ℱ`
+under `P`. -/
+theorem isFilteredPreBrownianReal_of_forall_exists {Ω : Type*} {m : MeasurableSpace Ω}
+    {P : Measure Ω} {ℱ : Filtration ℝ≥0 m} {W : ℝ≥0 → Ω → ℝ}
+    (h : ∀ t, ∃ (Q : Measure Ω) (V : ℝ≥0 → Ω → ℝ), IsFilteredPreBrownianReal ℱ V Q ∧
+      (∀ s ≤ t, V s = W s) ∧ ∀ A, MeasurableSet[ℱ t] A → P A = Q A) :
+    IsFilteredPreBrownianReal ℱ W P := by
+  have hW : Adapted ℱ W := fun t ↦ by
+    obtain ⟨Q, V, hV, hVW, -⟩ := h t
+    exact hVW t le_rfl ▸ hV.adapted t
+  refine hW.isFilteredPreBrownianReal (fun t ↦ ⟨hW.measurable.aemeasurable, ?_⟩) fun s t hst ↦ ?_
+  · obtain ⟨Q, V, hV, hVW, hPQ⟩ := h t
+    rw [← (hV.hasLaw_eval t).map_eq, hVW t le_rfl]
+    ext S hS
+    rw [Measure.map_apply hW.measurable hS, Measure.map_apply hW.measurable hS, hPQ _ (hW t hS)]
+  · obtain ⟨Q, V, hV, hVW, hPQ⟩ := h t
+    have hind := hV.indep_sub hst
+    rw [hVW t le_rfl, hVW s hst] at hind
+    have hle : MeasurableSpace.comap (W t - W s) inferInstance ≤ ℱ t :=
+      ((hW t).sub ((hW s).mono (ℱ.mono hst) le_rfl)).comap_le
+    rw [Indep_iff] at hind ⊢
+    intro A B hA hB
+    rw [hPQ _ ((hle A hA).inter (ℱ.mono hst B hB)), hPQ _ (hle A hA), hPQ _ (ℱ.mono hst B hB)]
+    exact hind A B hA hB
 
 /-- A pre-Brownian motion relative to `ℱ` remains one under every probability density which is
 measurable at time `0`: such a density is independent of all increments. -/

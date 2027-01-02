@@ -19,7 +19,6 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Moment.Transfer
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.L2Space
-import TauCeti.MeasureTheory.Integral.MeanInequalities
 
 /-!
 # Integral pairings of `Lᵖ` functions
@@ -106,25 +105,7 @@ theorem enorm_integral_mul_le {𝕜 : Type*} [NonUnitalNormedRing 𝕜] [NormedS
 theorem eNorm_integral_mul_sq_le {𝕜 : Type*} [NonUnitalNormedRing 𝕜] [NormedSpace ℝ 𝕜]
     {u v : α → 𝕜} (hu : AEStronglyMeasurable u μ) :
     ‖∫ x, u x * v x ∂μ‖ₑ ^ 2 ≤ (∫⁻ x, ‖u x‖ₑ ^ 2 ∂μ) * ∫⁻ x, ‖v x‖ₑ ^ 2 ∂μ := by
-  by_cases huv : Integrable (fun x ↦ u x * v x) μ
-  swap
-  · simp [integral_undef huv]
-  -- where `u` does not vanish, the measurable function `‖u v‖ / ‖u‖` is a lower bound of `‖v‖`
-  calc ‖∫ x, u x * v x ∂μ‖ₑ ^ 2 ≤ (∫⁻ x, ‖u x * v x‖ₑ ∂μ) ^ 2 := by
-        gcongr
-        exact eNorm_integral_le_lintegral_eNorm _
-    _ ≤ (∫⁻ x, ‖u x‖ₑ ^ 2 ∂μ) * ∫⁻ x, (‖u x * v x‖ₑ / ‖u x‖ₑ) ^ 2 ∂μ := by
-        refine sq_lintegral_le (hu.eNorm.pow_const 2)
-          ((huv.aestronglyMeasurable.eNorm.div hu.eNorm).pow_const 2) (.of_forall fun x ↦ ?_)
-        rw [← mul_pow]
-        gcongr
-        refine (ENNReal.mul_div_cancel' (fun h ↦ ?_) fun h ↦ (eNorm_ne_top h).elim).ge
-        simp [eNorm_eq_zero.1 h]
-    _ ≤ _ := by
-        gcongr with x
-        refine ENNReal.div_le_of_le_mul' ?_
-        simpa only [eNorm_eq_nnNorm, ← ENNReal.coe_mul, ENNReal.coe_le_coe] using
-          nnNorm_mul_le (u x) (v x)
+  simpa only [smul_eq_mul] using eNorm_integral_smul_sq_le (f := v) hu
 
 /-- **Hölder's inequality** for the integral of an inner product: `‖∫ ⟪u, v⟫‖ ≤ ‖u‖_p ‖v‖_q` for
 Hölder conjugate exponents `p` and `q`. -/

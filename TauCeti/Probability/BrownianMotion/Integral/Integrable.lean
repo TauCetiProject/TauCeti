@@ -464,8 +464,8 @@ theorem _root_.MeasureTheory.IsStronglyPredictable.brownianIntegrable_uncurry_co
     BrownianIntegrable ℱ P fun t ω ↦ b t (Y t ω) := by
   have hp : IsStronglyPredictable ℱ fun t ω ↦ b t (Y t ω) :=
     (hb.comp (ℱ.measurable_fst_predictable.prodMk hY.measurable)).stronglyMeasurable
-  refine hp.brownianIntegrable_of_forall_ae_bound fun T ↦ (hC T).imp fun C hC ↦ ?_
-  filter_upwards [Probability.ae_mem_Ioc_timeMeasure_prod P T] with p hp using hC p.1 hp.2 _
+  exact hp.brownianIntegrable_of_forall_ae_bound fun T ↦ (hC T).imp fun C hC ↦
+    Probability.ae_norm_le_timeMeasure_prod_of_forall_le fun t ht ω ↦ hC t ht (Y t ω)
 
 /-- For a finite measure, a bounded Borel function of a predictable process is
 Brownian-integrable. -/

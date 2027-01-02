@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.StochasticExponential
-public import TauCeti.Probability.BrownianMotion.WienerMeasure
-public import TauCeti.Probability.Process.Filtration.Measurable
+public import TauCeti.Probability.BrownianMotion.RandomStart
 public import TauCeti.Probability.SDE.StrongSolution.Basic
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Drift
@@ -17,13 +16,10 @@ import TauCeti.Probability.BrownianMotion.Integral.Ito.Map
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Novikov
 import TauCeti.Probability.BrownianMotion.Integral.Ito.PathLaw
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Stopping
-import TauCeti.Probability.BrownianMotion.Map
 import TauCeti.Probability.BrownianMotion.Predictable
-import TauCeti.Probability.BrownianMotion.RandomStart
 import TauCeti.Probability.BrownianMotion.UsualFiltration
 import TauCeti.Probability.Process.FiniteDimensionalLaws
-import TauCeti.Probability.Process.PathLaw.Continuous
-import TauCeti.Probability.Process.PathLaw.ContinuousFiltration
+import TauCeti.Probability.Process.PathLaw.Continuous.Basic
 import TauCeti.Probability.Process.TimeIntegral
 
 /-!
@@ -60,6 +56,7 @@ density `exp (∫₀ᵀ b(s, w s) dw s - ½ ∫₀ᵀ b(s, w s)² ds)` with resp
 
 public section
 
+open ContinuousMap (canonicalFiltration)
 open Filter MeasureTheory ProbabilityTheory Set
 open scoped ENNReal NNReal
 
@@ -67,20 +64,6 @@ namespace TauCeti.Probability
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω}
   {W X : ℝ≥0 → Ω → ℝ} {b : ℝ≥0 → ℝ → ℝ} {ξ : Ω → ℝ}
-
-/-- The natural filtration of the path on the space of continuous paths. -/
-private noncomputable abbrev pathFiltration :
-    Filtration ℝ≥0 (inferInstance : MeasurableSpace C(ℝ≥0, ℝ)) :=
-  Filtration.naturalOfMeasurable (fun t (γ : C(ℝ≥0, ℝ)) ↦ γ t) ContinuousMap.measurable_eval
-
-/-- The law of a Brownian path started at an independent random point with law `ν`. -/
-private noncomputable abbrev startLaw (ν : Measure ℝ) : Measure C(ℝ≥0, ℝ) :=
-  (ν.prod wienerMeasure).map fun p ↦ .const ℝ≥0 p.1 + p.2
-
-/-- A bound which holds at all times up to `T` holds almost everywhere on `(0, T] × Ω`. -/
-private theorem ae_abs_le_of_forall_le {H : ℝ≥0 → Ω → ℝ} {T : ℝ≥0} {C : ℝ}
-    (hC : ∀ t ≤ T, ∀ ω, |H t ω| ≤ C) : ∀ᵐ p ∂(timeMeasure T).prod P, |H p.1 p.2| ≤ C := by
-  filter_upwards [ae_mem_Ioc_timeMeasure_prod P T] with p hp using hC p.1 hp.2 p.2
 
 /-- The stochastic exponential of the path functional `J`, along the path `f`, is the inverse of
 the density which removes the drift. -/
@@ -91,26 +74,29 @@ private theorem stochasticExponential_mul_comp_ae_eq_one {V H I : ℝ≥0 → Ω
     (hf : ∀ᵐ ω ∂P, ∀ t, f ω t = ξ ω +
       (V t ω + ∫ s, (if s ≤ T then H s ω else 0) ∂timeMeasure t))
     (hfm : MeasurePreserving f
-      (P.withDensity fun ω ↦ ENNReal.ofReal (stochasticExponential (-I) (-H) T ω)) (startLaw ν))
-    (hJ : IsItoIntegral pathFiltration (startLaw ν) (fun t γ ↦ γ t - γ 0) h J)
+      (P.withDensity fun ω ↦ ENNReal.ofReal (stochasticExponential (-I) (-H) T ω))
+      ν.brownianPathLaw)
+    (hJ : IsItoIntegral (canonicalFiltration ℝ≥0 ℝ) ν.brownianPathLaw (fun t γ ↦ γ t - γ 0) h J)
     (hhH : ∀ᵐ ω ∂P, ∀ t ≤ T, h t (f ω) = H t ω) :
     ∀ᵐ ω ∂P, stochasticExponential (-I) (-H) T ω * stochasticExponential J h T (f ω) = 1 := by
   have := (hV.hasLaw_eval 0).isProbabilityMeasure
   set Q := P.withDensity fun ω ↦ ENNReal.ofReal (stochasticExponential (-I) (-H) T ω) with hQ
   have hQP : Q ≪ P := withDensity_absolutelyContinuous _ _
   have hPQ : P ≪ Q := hI.neg.absolutelyContinuous_withDensity_stochasticExponential hV.adapted T
-  have hW := hI.isFilteredPreBrownianReal_add_integral hV (ae_abs_le_of_forall_le hC)
+  have hW := hI.isFilteredPreBrownianReal_add_integral hV
+    (ae_norm_le_timeMeasure_prod_of_forall_le (H := H) hC)
   simp only [← hQ, min_comm _ T, ← integral_ite_le_timeMeasure] at hW
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
   let 𝒜 : Filtration ℝ≥0 mΩ := Filtration.ambientNullAugmentation Q ℱ
   have hle : ℱ ≤ 𝒜 := (Filtration.ambientNullAugmentation Q).le_closure ℱ
   -- the path `f` is known at every time, up to null sets
-  have hf𝒜 (t : ℝ≥0) : Measurable[𝒜 t, pathFiltration t] f := by
+  have hf𝒜 (t : ℝ≥0) : Measurable[𝒜 t, canonicalFiltration ℝ≥0 ℝ t] f := by
     have ha : Adapted 𝒜 fun t ω ↦ f ω t := Adapted.ambientNullAugmentation_of_ae_eq
       (fun t ↦ (hξ.mono (ℱ.mono zero_le) le_rfl).add (hW.adapted t))
       (fun t ↦ (ContinuousMap.measurable_eval t).comp hfm.measurable)
       fun t ↦ hQP.ae_le (hf.mono fun ω hω ↦ (hω t).symm)
-    exact Filtration.measurable_naturalOfMeasurable_iff.2 fun s hs ↦ (ha s).mono (𝒜.mono hs) le_rfl
+    exact ContinuousMap.measurable_canonicalFiltration_iff.2 fun s hs ↦
+      (ha s).mono (𝒜.mono hs) le_rfl
   -- two Itô integrals of the drift against the new Brownian motion
   have hJf := ((hJ.ite_le_const T).comp_measurePreserving hfm hf𝒜).congr_integrator
     (B := fun t ω ↦ V t ω + ∫ s, (if s ≤ T then H s ω else 0) ∂timeMeasure t) fun t ↦ by
@@ -129,8 +115,7 @@ private theorem stochasticExponential_mul_comp_ae_eq_one {V H I : ℝ≥0 → Ω
       simp only [hωh s hs.2]
     have h3 : ∫ s, (if s ≤ T then H s ω else 0) * (if s ≤ T then H s ω else 0) ∂timeMeasure T =
         ∫ s, H s ω ^ 2 ∂timeMeasure T := by
-      refine integral_congr_ae ((ae_mem_Ioc_timeMeasure T).mono fun s hs ↦ ?_)
-      simp only [ite_eq_left hs.2, sq]
+      simp only [ite_zero_mul_ite_zero, and_self, integral_ite_le_timeMeasure, min_self, sq]
     simp only [min_self, h3] at h1
     rw [stochasticExponential_def, stochasticExponential_def, ← Real.exp_add, h1, h2,
       Real.exp_eq_one_iff]
@@ -180,8 +165,7 @@ private theorem exists_path {V X : ℝ≥0 → Ω → ℝ} {T : ℝ≥0} {C : �
     filter_upwards [hfV, heq, hYX, hX.eval_zero_ae_eq] with ω h₁ h₂ h₃ h₄ t ht
     have h : ∫ s, (if s ≤ T then b s (Y s ω) else 0) ∂timeMeasure t =
         ∫ s, b s (X s ω) ∂timeMeasure t := by
-      refine integral_congr_ae ((ae_mem_Ioc_timeMeasure t).mono fun s hs ↦ ?_)
-      simp only [ite_eq_left (hs.2.trans ht), h₃]
+      simp only [integral_ite_le_timeMeasure, min_eq_right ht, h₃]
     rw [h₁, h₂, h, h₃, h₄]
     ring
   refine ⟨_, I, Y 0, f, hI, fun t ht ω ↦ by simpa [ht] using hC t ht (Y t ω),
@@ -204,12 +188,10 @@ theorem IsStrongSolution.exists_map_eq_withDensity_of_bounded_drift
     (hX : IsStrongSolution ℱ P W b (fun _ _ ↦ 1) ξ X)
     (hW : IsFilteredPreBrownianReal ℱ W P) {T : ℝ≥0}
     (hbT : ∃ C : ℝ, ∀ t ≤ T, ∀ y, |b t y| ≤ C) {J : ℝ≥0 → C(ℝ≥0, ℝ) → ℝ}
-    (hJ : IsItoIntegral
-      (Filtration.naturalOfMeasurable (fun t (γ : C(ℝ≥0, ℝ)) ↦ γ t) ContinuousMap.measurable_eval)
-      (((P.map ξ).prod wienerMeasure).map fun p ↦ .const ℝ≥0 p.1 + p.2)
+    (hJ : IsItoIntegral (canonicalFiltration ℝ≥0 ℝ) (P.map ξ).brownianPathLaw
       (fun t γ ↦ γ t - γ 0) (fun t γ ↦ if t ≤ T then b t (γ t) else 0) J) :
     ∃ f : Ω → C(ℝ≥0, ℝ), Measurable f ∧ (∀ᵐ ω ∂P, ∀ t ≤ T, f ω t = X t ω) ∧
-      P.map f = (((P.map ξ).prod wienerMeasure).map fun p ↦ .const ℝ≥0 p.1 + p.2).withDensity
+      P.map f = (P.map ξ).brownianPathLaw.withDensity
         fun γ ↦ ENNReal.ofReal (stochasticExponential J (fun t γ ↦ b t (γ t)) T γ) := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
   obtain ⟨V, -, hVB, hV, hVW⟩ := hW.exists_isStronglyPredictable_isBrownianReal_ae_eq
@@ -217,16 +199,17 @@ theorem IsStrongSolution.exists_map_eq_withDensity_of_bounded_drift
   obtain ⟨H, I, ζ, f, hI, hH, hζ, hζξ, hf, hfV, hfX, hfH⟩ :=
     exists_path hVB.cont hV (hX.congr_driver fun t ↦ (hVW t).symm) hC
   refine ⟨f, hf, hfX, ?_⟩
-  have hQW := hI.isFilteredPreBrownianReal_add_integral hV (ae_abs_le_of_forall_le hH)
+  have hQW := hI.isFilteredPreBrownianReal_add_integral hV
+    (ae_norm_le_timeMeasure_prod_of_forall_le (H := H) hH)
   simp only [min_comm _ T, ← integral_ite_le_timeMeasure] at hQW
   have hQζ := hI.neg.map_withDensity_stochasticExponential (T := T) (K := C) hV
-    (ae_abs_le_of_forall_le fun t ht ω ↦ by simpa using hH t ht ω) hζ
+    (ae_norm_le_timeMeasure_prod_of_forall_le (H := -H) fun t ht ω ↦ by
+      simpa using hH t ht ω) hζ
   set Z : Ω → ℝ := stochasticExponential (-I) (-H) T
   have hQP : (P.withDensity fun ω ↦ ENNReal.ofReal (Z ω)) ≪ P :=
     withDensity_absolutelyContinuous _ _
-  have hfQ : (P.withDensity fun ω ↦ ENNReal.ofReal (Z ω)).map f =
-      ((P.map ξ).prod wienerMeasure).map fun p ↦ .const ℝ≥0 p.1 + p.2 := by
-    rw [hQW.map_eq_map_const_add hζ fun t ↦ hQP.ae_le (hfV.mono fun _ hω ↦ hω t), hQζ,
+  have hfQ : (P.withDensity fun ω ↦ ENNReal.ofReal (Z ω)).map f = (P.map ξ).brownianPathLaw := by
+    rw [hQW.map_eq_brownianPathLaw hζ fun t ↦ hQP.ae_le (hfV.mono fun _ hω ↦ hω t), hQζ,
       Measure.map_congr hζξ]
   have hone := stochasticExponential_mul_comp_ae_eq_one hV hI hH hζ hfV ⟨hf, hfQ⟩ hJ
     (hfH.mono fun ω hω t ht ↦ by rw [ite_eq_left ht, hω t ht])
@@ -236,10 +219,8 @@ theorem IsStrongSolution.exists_map_eq_withDensity_of_bounded_drift
   have hJb : stochasticExponential J (fun t γ ↦ b t (γ t)) T =
       stochasticExponential J (fun t γ ↦ if t ≤ T then b t (γ t) else 0) T := by
     ext γ
-    rw [stochasticExponential_def, stochasticExponential_def]
-    congr 3
-    refine integral_congr_ae ((ae_mem_Ioc_timeMeasure T).mono fun s hs ↦ ?_)
-    simp only [ite_eq_left hs.2]
+    simp only [stochasticExponential_def, ite_pow, zero_pow two_ne_zero,
+      integral_ite_le_timeMeasure, min_self]
   rw [hJb]
   have hJm := (hJ.aestronglyMeasurable_stochasticExponential hYG.adapted T
     ).aemeasurable.ennreal_ofReal
@@ -268,7 +249,7 @@ theorem IsStrongSolution.map_eq_of_bounded_drift {Ω' : Type*} {mΩ' : Measurabl
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
   have := (hW'.hasLaw_eval 0).isProbabilityMeasure
   obtain ⟨J, hJ, -⟩ := (isStronglyPredictable_eval.brownianIntegrable_uncurry_comp
-    (P := startLaw (P.map ξ)) hX.measurable_drift hbb).exists_isItoIntegral
+    (P := (P.map ξ).brownianPathLaw) hX.measurable_drift hbb).exists_isItoIntegral
       (P.map ξ).isFilteredPreBrownianReal_eval_sub_eval_zero
   have hXm : Measurable fun ω t ↦ X t ω :=
     measurable_pi_iff.2 fun t ↦ hX.stronglyAdapted.stronglyMeasurable.measurable
@@ -296,23 +277,22 @@ theorem IsStrongSolution.map_eq_of_bounded_drift {Ω' : Type*} {mΩ' : Measurabl
 
 /-- **Weak existence for bounded drift and unit diffusion.** Let the drift `b` be jointly measurable
 and bounded on every finite horizon. For every probability measure `ν` on `ℝ` there are a law `μ` on
-the space of continuous paths and a Brownian motion `B` relative to the natural filtration of the
+the space of continuous paths and a Brownian motion `B` relative to the canonical filtration of the
 path, such that under `μ` the path `γ` has initial law `ν` and solves
 `dγ = b(t, γ) dt + dB`. -/
 theorem exists_measure_isStrongSolution_of_bounded_drift (hb : Measurable (Function.uncurry b))
     (hbb : ∀ T : ℝ≥0, ∃ C : ℝ, ∀ t ≤ T, ∀ y, |b t y| ≤ C) (ν : Measure ℝ)
     [IsProbabilityMeasure ν] :
     ∃ (μ : Measure C(ℝ≥0, ℝ)) (B : ℝ≥0 → C(ℝ≥0, ℝ) → ℝ), HasLaw (fun γ ↦ γ 0) ν μ ∧
-      IsFilteredPreBrownianReal (Filtration.naturalOfMeasurable (fun t (γ : C(ℝ≥0, ℝ)) ↦ γ t)
-        ContinuousMap.measurable_eval) B μ ∧ IsBrownianReal B μ ∧
-      IsStrongSolution (Filtration.naturalOfMeasurable (fun t (γ : C(ℝ≥0, ℝ)) ↦ γ t)
-        ContinuousMap.measurable_eval) μ B b (fun _ _ ↦ 1) (fun γ ↦ γ 0) fun t γ ↦ γ t := by
+      IsFilteredPreBrownianReal (canonicalFiltration ℝ≥0 ℝ) B μ ∧ IsBrownianReal B μ ∧
+      IsStrongSolution (canonicalFiltration ℝ≥0 ℝ) μ B b (fun _ _ ↦ 1) (fun γ ↦ γ 0)
+        fun t γ ↦ γ t := by
   have hY := ν.isFilteredPreBrownianReal_eval_sub_eval_zero
   obtain ⟨J, hJ, -⟩ := (isStronglyPredictable_eval.brownianIntegrable_uncurry_comp
-    (P := startLaw ν) hb hbb).exists_isItoIntegral hY
+    (P := ν.brownianPathLaw) hb hbb).exists_isItoIntegral hY
   choose C hC using hbb
-  have hhC (T : ℝ≥0) : ∀ᵐ p ∂(timeMeasure T).prod (startLaw ν), |b p.1 (p.2 p.1)| ≤ C T :=
-    ae_abs_le_of_forall_le (H := fun t (γ : C(ℝ≥0, ℝ)) ↦ b t (γ t))
+  have hhC (T : ℝ≥0) : ∀ᵐ p ∂(timeMeasure T).prod ν.brownianPathLaw, |b p.1 (p.2 p.1)| ≤ C T :=
+    ae_norm_le_timeMeasure_prod_of_forall_le (H := fun t (γ : C(ℝ≥0, ℝ)) ↦ b t (γ t))
       fun t ht γ ↦ hC T t ht _
   obtain ⟨μ, -, hμA⟩ :=
     hJ.exists_isProbabilityMeasure_forall_eq_withDensity_stochasticExponential hY
@@ -324,16 +304,16 @@ theorem exists_measure_isStrongSolution_of_bounded_drift (hb : Measurable (Funct
   let B (t : ℝ≥0) (γ : C(ℝ≥0, ℝ)) : ℝ := γ t - γ 0 - ∫ s, b s (γ s) ∂timeMeasure t
   have hBc (γ : C(ℝ≥0, ℝ)) : Continuous (B · γ) :=
     (γ.continuous.sub continuous_const).sub (continuous_integral_timeMeasure (hL γ))
-  have hB : IsFilteredPreBrownianReal pathFiltration B μ :=
+  have hB : IsFilteredPreBrownianReal (canonicalFiltration ℝ≥0 ℝ) B μ :=
     isFilteredPreBrownianReal_of_forall_exists fun t ↦
       ⟨_, _, hJ.isFilteredPreBrownianReal_sub_integral hY (hhC t), fun s hs ↦ by
         ext γ
         simp only [B, min_eq_left hs], hμA t⟩
   have hBB : IsBrownianReal B μ := ⟨hB.toIsPreBrownianReal, .of_forall hBc⟩
-  have h0 : Measurable[pathFiltration 0] fun γ : C(ℝ≥0, ℝ) ↦ γ 0 :=
-    (isStronglyPredictable_eval.stronglyAdapted 0).measurable
-  refine ⟨μ, B, ⟨h0.mono (pathFiltration.le 0) le_rfl |>.aemeasurable, ?_⟩, hB, hBB, ?_⟩
-  · rw [← ν.hasLaw_eval_zero_map_const_add.map_eq,
+  have h0 : Measurable[canonicalFiltration ℝ≥0 ℝ 0] fun γ : C(ℝ≥0, ℝ) ↦ γ 0 :=
+    ContinuousMap.adapted_canonicalFiltration ℝ≥0 ℝ 0
+  refine ⟨μ, B, ⟨(ContinuousMap.measurable_eval 0).aemeasurable, ?_⟩, hB, hBB, ?_⟩
+  · rw [← ν.hasLaw_eval_zero_brownianPathLaw.map_eq,
       ← hJ.map_withDensity_stochasticExponential hY (hhC 0) h0]
     ext S hS
     rw [Measure.map_apply (ContinuousMap.measurable_eval 0) hS,
@@ -350,16 +330,15 @@ theorem exists_measure_isStrongSolution_of_bounded_drift (hb : Measurable (Funct
 
 /-- **Weak existence for bounded drift and unit diffusion, from a point.** Let the drift `b` be
 jointly measurable and bounded on every finite horizon. For every `x` there are a law `μ` on the
-space of continuous paths and a Brownian motion `B` relative to the natural filtration of the path,
-such that under `μ` the path `γ` solves `dγ = b(t, γ) dt + dB` with initial value `x`. -/
+space of continuous paths and a Brownian motion `B` relative to the canonical filtration, such
+that under `μ` the path `γ` solves `dγ = b(t, γ) dt + dB` with initial value `x`. -/
 theorem exists_measure_isStrongSolution_const_of_bounded_drift
     (hb : Measurable (Function.uncurry b))
     (hbb : ∀ T : ℝ≥0, ∃ C : ℝ, ∀ t ≤ T, ∀ y, |b t y| ≤ C) (x : ℝ) :
     ∃ (μ : Measure C(ℝ≥0, ℝ)) (B : ℝ≥0 → C(ℝ≥0, ℝ) → ℝ),
-      IsFilteredPreBrownianReal (Filtration.naturalOfMeasurable (fun t (γ : C(ℝ≥0, ℝ)) ↦ γ t)
-        ContinuousMap.measurable_eval) B μ ∧ IsBrownianReal B μ ∧
-      IsStrongSolution (Filtration.naturalOfMeasurable (fun t (γ : C(ℝ≥0, ℝ)) ↦ γ t)
-        ContinuousMap.measurable_eval) μ B b (fun _ _ ↦ 1) (fun _ ↦ x) fun t γ ↦ γ t := by
+      IsFilteredPreBrownianReal (canonicalFiltration ℝ≥0 ℝ) B μ ∧ IsBrownianReal B μ ∧
+      IsStrongSolution (canonicalFiltration ℝ≥0 ℝ) μ B b (fun _ _ ↦ 1) (fun _ ↦ x)
+        fun t γ ↦ γ t := by
   obtain ⟨μ, B, hμ, hB, hBB, hX⟩ :=
     exists_measure_isStrongSolution_of_bounded_drift hb hbb (.dirac x)
   exact ⟨μ, B, hB, hBB, hX.congr_initial hμ.ae_eq_of_dirac⟩
