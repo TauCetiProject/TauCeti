@@ -10,9 +10,9 @@ public import TauCeti.RepresentationTheory.Homological.GroupHomology.Conjugation
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.Coinvariants
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.SecondSpectralSequence
 import TauCeti.Algebra.Homology.HomologicalComplex.MapHomologyFunctorIso
-import TauCeti.CategoryTheory.Abelian.LeftDerived.Comp
+import TauCeti.CategoryTheory.Abelian.Projective.Resolution
 import TauCeti.RepresentationTheory.Homological.GroupHomology.ChangeOfGroups
-import TauCeti.RepresentationTheory.Homological.GroupHomology.Induced.Tensor
+import TauCeti.RepresentationTheory.Homological.GroupHomology.Induced.Basic
 import TauCeti.RepresentationTheory.Homological.GroupHomology.Naturality
 import TauCeti.RepresentationTheory.Rep.HomologicalComplex
 

@@ -521,12 +521,22 @@ noncomputable def quotientConjNormalFunctor (n : ℕ) : Rep k G ⥤ Rep k (G ⧸
     ext x
     simp [groupHomology.map_id_comp]
 
+/-- On elements, `quotientConjNormalFunctor` sends a morphism `f` to the map that `f` induces on
+`Hₙ(N, -)`. -/
+-- The argument is typed by the domain of the map, so that `rw` and `simp` apply to elements of it.
+@[simp]
+theorem quotientConjNormalFunctor_map_hom_apply {A B : Rep k G} (f : A ⟶ B) (n : ℕ)
+    (x : (quotientConjNormalFunctor k N n).obj A) :
+    ((quotientConjNormalFunctor k N n).map f).hom x =
+      (map (MonoidHom.id N) ((resFunctor N.subtype).map f) n).hom x :=
+  rfl
+
 /-- On morphisms, `quotientConjNormalFunctor` is the map induced on `Hₙ(N, -)`. -/
 @[simp]
 theorem quotientConjNormalFunctor_map_hom_toLinearMap {A B : Rep k G} (f : A ⟶ B) (n : ℕ) :
     ((quotientConjNormalFunctor k N n).map f).hom.toLinearMap =
       (map (MonoidHom.id N) ((resFunctor N.subtype).map f) n).hom :=
-  rfl
+  LinearMap.ext (quotientConjNormalFunctor_map_hom_apply N f n)
 
 /-- Corestriction `Hₙ(N, A) ⟶ Hₙ(G, A)`, the map induced by the inclusion, on the coinvariants of
 the conjugation action of `G` on `Hₙ(N, A)`, through which it factors

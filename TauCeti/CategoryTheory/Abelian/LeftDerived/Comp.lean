@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Homology.Opposite
 import TauCeti.Algebra.Homology.Additive
 import TauCeti.Algebra.Homology.HomotopyCategory.Functor
 import TauCeti.CategoryTheory.Abelian.LeftDerived
+import TauCeti.CategoryTheory.Abelian.Projective.Resolution
 
 /-!
 # Left derived functors commute with homology-preserving functors
@@ -31,9 +32,6 @@ Dually, for `V : B ⥤ C` preserving homology and projective objects (for instan
 abelian categories) and `e : V ⋙ F ≅ G`, computing `LₙF` on the image under `V` of a projective
 resolution gives `V ⋙ LₙF ≅ LₙG` (`CategoryTheory.Functor.leftDerivedPrecompIso`), again natural in
 compatible natural transformations (`CategoryTheory.Functor.leftDerivedPrecompIso_naturality`).
-
-The augmentation of the image of a projective resolution is the image of its augmentation
-(`CategoryTheory.Functor.mapProjectiveResolution_π_f_zero`).
 
 In degree zero both comparisons are compatible with the canonical maps `L₀F ⟶ F` and `L₀G ⟶ G`
 (`CategoryTheory.Functor.leftDerivedCompIso_zero_hom_comp_fromLeftDerivedZero` and
@@ -223,21 +221,6 @@ end Comp
 section Precomp
 
 variable {B C D : Type*} [Category* B] [Category* C] [Category* D]
-
-/-- The augmentation of the image of a projective resolution `P` under a functor `V` preserving
-homology and projective objects is the image of the augmentation of `P`. -/
--- The two sides have the same type because `(single₀ C).obj (V.obj X)` and `V` applied to
--- `(single₀ B).obj X` are both `V.obj X` in degree `0`, by definition.
-theorem mapProjectiveResolution_π_f_zero
-    [Limits.HasZeroObject B] [Preadditive B] [Limits.HasZeroObject C] [Preadditive C]
-    [CategoryWithHomology C] (V : B ⥤ C) [V.Additive] [V.PreservesHomology]
-    [V.PreservesProjectiveObjects] {X : B} (P : ProjectiveResolution X) :
-    (V.mapProjectiveResolution P).π.f 0 = V.map (P.π.f 0) := by
-  simp only [mapProjectiveResolution_π, HomologicalComplex.comp_f,
-    mapHomologicalComplex_map_f, HomologicalComplex.singleMapHomologicalComplex_hom_app_self,
-    ChainComplex.single₀ObjXSelf, Iso.refl_hom, Functor.map_id, Iso.refl_inv]
-  -- The remaining factors are identities of `V X`, written as a degree of a single complex.
-  exact (congrArg (V.map (P.π.f 0) ≫ ·) (comp_id (𝟙 (V.obj X)))).trans (comp_id _)
 
 /-- A functor preserving homology and projective objects sends a chain map lifting `f` between
 projective resolutions to a chain map lifting `V.map f` between the image resolutions. -/
