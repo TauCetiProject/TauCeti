@@ -245,8 +245,10 @@ noncomputable def twistedCochainComplexNatIsoOfEquiv (e : P ≃ Q)
   NatIso.ofComponents (fun M ↦ twistedCochainComplexIsoOfEquiv e hind hm M.isDGRightModule)
     fun f ↦ by
       rw [twistedCochainComplexIsoOfEquiv_hom, twistedCochainComplexIsoOfEquiv_hom]
-      exact ((ContinuationCocycle.ofEquiv h.map_one_eq_zero e hind hm).continuationNatTrans
-        h).naturality f
+      -- The functors are written here with their values, the twisted complexes and the maps between
+      -- them, by `twistedCochainComplexFunctor_obj` and `twistedCochainComplexFunctor_map`, both
+      -- proved by `rfl`.
+      exact (ContinuationCocycle.continuationHom_twistedCochainComplexMap _ _ _ f).symm
 
 /-- The component of `twistedCochainComplexNatIsoOfEquiv` at `M` is
 `twistedCochainComplexIsoOfEquiv`. -/
@@ -266,7 +268,8 @@ theorem twistedCochainComplexNatIsoOfEquiv_hom (e : P ≃ Q)
     (twistedCochainComplexNatIsoOfEquiv.{uR, uA, uM} h e hind hm).hom =
       (ContinuationCocycle.ofEquiv h.map_one_eq_zero e hind hm).continuationNatTrans h := by
   ext M : 2
-  exact twistedCochainComplexIsoOfEquiv_hom e hind hm M.isDGRightModule
+  rw [← Iso.app_hom, twistedCochainComplexNatIsoOfEquiv_app, twistedCochainComplexIsoOfEquiv_hom,
+    ContinuationCocycle.continuationNatTrans_app]
 
 /-- The inverse of the natural isomorphism of a relabelling `e` of the generators is the natural
 transformation of the continuation cocycle of `e⁻¹`. -/
@@ -279,7 +282,8 @@ theorem twistedCochainComplexNatIsoOfEquiv_inv (e : P ≃ Q)
         (fun x y ↦ by rw [← hm, e.apply_symm_apply, e.apply_symm_apply])).continuationNatTrans
           h := by
   ext M : 2
-  exact twistedCochainComplexIsoOfEquiv_inv e hind hm M.isDGRightModule
+  rw [← Iso.app_inv, twistedCochainComplexNatIsoOfEquiv_app, twistedCochainComplexIsoOfEquiv_inv,
+    ContinuationCocycle.continuationNatTrans_app]
 
 end TwistingCocycle
 

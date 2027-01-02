@@ -135,6 +135,9 @@ theorem twistedCochainComplexXEquiv_negDGMorseComplexFunctorIsoRelative_hom_app_
           criticalPoints 𝓘(ℝ, E) (-D.morseFunction) → 𝓕) ∘ D.criticalPointsNegEquiv.symm := by
   classical
   rw [← Iso.app_hom, negDGMorseComplexFunctorIsoRelative_app]
+  -- The values of the two functors at `𝓕` are the twisted complexes of the two cocycles, by
+  -- `dgMorseComplexFunctor_eq_twistedCochainComplexFunctor` and
+  -- `DGMorseRegionDatum.relativeComplexFunctor_def`, both proved by `rfl`.
   exact TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexIsoOfEquiv_hom_f_apply
     _ _ _ 𝓕.isDGRightModule i g
 
@@ -152,6 +155,9 @@ theorem twistedCochainComplexXEquiv_negDGMorseComplexFunctorIsoRelative_inv_app_
           criticalPointsIn 𝓘(ℝ, E) D.morseFunction univ → 𝓕) ∘ D.criticalPointsNegEquiv := by
   classical
   rw [← Iso.app_inv, negDGMorseComplexFunctorIsoRelative_app]
+  -- The values of the two functors at `𝓕` are the twisted complexes of the two cocycles, by
+  -- `dgMorseComplexFunctor_eq_twistedCochainComplexFunctor` and
+  -- `DGMorseRegionDatum.relativeComplexFunctor_def`, both proved by `rfl`.
   exact TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexIsoOfEquiv_inv_f_apply
     _ _ _ 𝓕.isDGRightModule i g
 
