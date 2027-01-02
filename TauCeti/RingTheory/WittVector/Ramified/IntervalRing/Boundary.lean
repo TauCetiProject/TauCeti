@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.TeichmullerMonomial
+public import TauCeti.SetTheory.Cardinal.NatCard
 
 import TauCeti.Algebra.Order.GroupWithZero.Pow
 import TauCeti.Analysis.Normed.Group.Ultra
@@ -105,7 +106,7 @@ local notation "B₁" => IntervalRing hpow hπ hc hr
 
 /-- The exponents of the fundamental annulus are in order. -/
 local notation "r≤qr" =>
-  (le_mul_of_one_le_left (le_of_lt hr) (Iff.mpr Nat.one_le_cast Nat.card_pos) : r ≤ (q : ℝ) * r)
+  (le_natCard_mul (le_of_lt hr) : r ≤ (q : ℝ) * r)
 
 /-! ### The two boundary maps -/
 

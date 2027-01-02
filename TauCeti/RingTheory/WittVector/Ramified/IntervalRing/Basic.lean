@@ -509,6 +509,7 @@ theorem norm_teichmuller_intervalRing (a : A) :
 
 /-- The ring `B_[r,s]` is trivial if and only if the seminorm of `A` vanishes at `1`, and hence
 everywhere. -/
+@[simp]
 theorem subsingleton_intervalRing_iff : Subsingleton B ↔ f 1 = 0 := by
   have h : ‖(1 : B)‖ = max (f 1 ^ r) (f 1 ^ s) := by
     simpa only [map_one] using norm_teichmuller_intervalRing hpow hπ hc hr hs (1 : A)

@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
 
 import TauCeti.Analysis.Normed.Group.ControlledClosure
-import TauCeti.RingTheory.Coprime.Lemmas
+import TauCeti.RingTheory.Ideal.Prod
 import TauCeti.RingTheory.Localization.Defs
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
@@ -47,8 +47,8 @@ circle with exponent `r` or `t`, at the cost of a constant factor in the bound o
   a difference of functions on the two annuli of at most the same norm.
 * `TauCeti.RamifiedWittVector.exists_intervalRingRestrict_sub_eq_norm_le_rpow`: such a difference
   with a threshold `δ > 0`, which controls the norms of the two functions on the outer circles.
-* `TauCeti.RamifiedWittVector.isCoprime_intervalRing_iff`: two functions generate the unit ideal if
-  and only if their restrictions to the two annuli do.
+* `TauCeti.RamifiedWittVector.ideal_intervalRing_eq_top_iff`: an ideal is the unit ideal if and only
+  if its extensions to the two annuli are.
 
 ## References
 
@@ -289,27 +289,22 @@ theorem existsUnique_intervalRingRestrict_eq
   obtain ⟨x, hx⟩ := hyz
   exact ⟨x, Prod.ext_iff.1 hx, fun x' hx' ↦ hρ.injective ((Prod.ext_iff.2 hx').trans hx.symm)⟩
 
-/-- **Coprimality is local for the cover of an annulus by two overlapping annuli**: two functions
-on `[r, t]` generate the unit ideal if and only if their restrictions to `[r, s']` and to `[s, t]`
-do. -/
-theorem isCoprime_intervalRing_iff
-    {x y : B[hr, ((hr.trans_le hrs).trans_le hss').trans_le hst]} :
-    IsCoprime x y ↔
-      IsCoprime (intervalRingRestrict hpow hπ hc hr _ le_rfl (hrs.trans hss') hst x)
-          (intervalRingRestrict hpow hπ hc hr _ le_rfl (hrs.trans hss') hst y) ∧
-        IsCoprime (intervalRingRestrict hpow hπ hc hr _ hrs (hss'.trans hst) le_rfl x)
-          (intervalRingRestrict hpow hπ hc hr _ hrs (hss'.trans hst) le_rfl y) := by
+/-- **Unit ideals are local for the cover of an annulus by two overlapping annuli**: an ideal of the
+ring of functions on `[r, t]` is the unit ideal if and only if its extensions to `[r, s']` and to
+`[s, t]` are. -/
+theorem ideal_intervalRing_eq_top_iff
+    {I : Ideal B[hr, ((hr.trans_le hrs).trans_le hss').trans_le hst]} :
+    I = ⊤ ↔ I.map (intervalRingRestrict hpow hπ hc hr _ le_rfl (hrs.trans hss') hst).toRingHom = ⊤ ∧
+      I.map (intervalRingRestrict hpow hπ hc hr _ hrs (hss'.trans hst) le_rfl).toRingHom = ⊤ := by
   have hs := hr.trans_le hrs
   have hs' := hs.trans_le hss'
   have ht := hs'.trans_le hst
   let g₁ := (intervalRingRestrict hpow hπ hc hr ht le_rfl (hrs.trans hss') hst).toRingHom
   let g₂ := (intervalRingRestrict hpow hπ hc hr ht hrs (hss'.trans hst) le_rfl).toRingHom
-  refine ⟨fun h ↦ ⟨by simpa [g₁] using h.map g₁, by simpa [g₂] using h.map g₂⟩,
-    fun ⟨⟨a₁, b₁, h₁⟩, a₂, b₂, h₂⟩ ↦ ?_⟩
-  refine IsCoprime.of_map_of_forall_exists_sub_eq (g := g₁.prod g₂)
+  rw [← Ideal.map_eq_top_iff_of_forall_exists_sub_eq (g := g₁.prod g₂)
     (d₀ := (intervalRingRestrict hpow hπ hc hr hs' hrs hss' le_rfl).toRingHom.comp (.fst _ _))
-    (d₁ := (intervalRingRestrict hpow hπ hc hs ht le_rfl hss' hst).toRingHom.comp (.snd _ _))
-    ?_ ?_ ?_ ?_ ⟨(a₁, a₂), (b₁, b₂), by simp [Prod.ext_iff, g₁, g₂, h₁, h₂]⟩
+    (d₁ := (intervalRingRestrict hpow hπ hc hs ht le_rfl hss' hst).toRingHom.comp (.snd _ _)),
+    Ideal.map_ringHom_prod, Ideal.prod_eq_top_iff]
   · intro x x' h
     refine (existsUnique_intervalRingRestrict_eq hrs hss' hst (by simp)).unique ?_ ⟨rfl, rfl⟩
     simpa [g₁, g₂] using h

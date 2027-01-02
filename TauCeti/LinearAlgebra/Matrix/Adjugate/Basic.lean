@@ -25,9 +25,7 @@ family `v` of elements of an `R`-module satisfies the linear relations `∑ⱼ A
 `det A` kills every `v k` (`Matrix.det_smul_eq_zero_of_sum_smul_eq_zero`). This is the
 determinant trick behind the Cayley–Hamilton and Nakayama arguments for finitely generated modules.
 Consequently a vector in the kernel of `A` that is killed by a scalar prime to `det A` is zero
-(`Matrix.eq_zero_of_mulVec_eq_zero_of_smul_eq_zero`). Dually, the columns of two square matrices
-with coprime determinants together span the module of all vectors
-(`Matrix.span_range_col_union_range_col_eq_top_of_isCoprime_det`).
+(`Matrix.eq_zero_of_mulVec_eq_zero_of_smul_eq_zero`).
 
 It also identifies the adjugate of a matrix `A` with a right inverse `B` as `det A • B`
 (`Matrix.adjugate_eq_det_smul_of_mul_eq_one`); for a unitary matrix, `B` is the conjugate
@@ -194,19 +192,6 @@ theorem eq_zero_of_mulVec_eq_zero_of_smul_eq_zero {ι : Type*} [Fintype ι] [Dec
   have hd : B.det • y = 0 := funext (det_smul_eq_zero_of_sum_smul_eq_zero B hsum)
   exact (Submodule.mem_bot R).1 <|
     hdet.mem_of_smul_mem ((Submodule.mem_bot R).2 hd) ((Submodule.mem_bot R).2 hq)
-
-/-- **Two matrices with coprime determinants.** If `det A` and `det B` are coprime, then the columns
-of `A` and those of `B` together span the module of all vectors. -/
-theorem span_range_col_union_range_col_eq_top_of_isCoprime_det {n : Type*} [Fintype n]
-    [DecidableEq n] {A B : Matrix n n R} (h : IsCoprime A.det B.det) :
-    Submodule.span R (Set.range A.col ∪ Set.range B.col) = ⊤ := by
-  -- By Cramer's rule, the span of the columns of `M` contains all multiples of `det M`.
-  have hmem (M : Matrix n n R) (w : n → R) : M.det • w ∈ Submodule.span R (Set.range M.col) := by
-    rw [← range_mulVecLin, ← mulVec_cramer]
-    exact ⟨M.cramer w, mulVecLin_apply _ _⟩
-  exact eq_top_iff.2 fun w _ ↦ h.mem_of_smul_mem
-    (Submodule.span_mono Set.subset_union_left (hmem A w))
-    (Submodule.span_mono Set.subset_union_right (hmem B w))
 
 /-- If `A * B = c • M` over a commutative ring with `c` and `det M` left-regular, then `det A`
 is left-regular. -/

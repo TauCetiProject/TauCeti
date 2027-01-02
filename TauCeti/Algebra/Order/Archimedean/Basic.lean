@@ -12,7 +12,6 @@ import Mathlib.Data.Int.Interval
 import Mathlib.Data.Nat.Cast.Order.Field
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Linarith
-import TauCeti.Algebra.Order.Floor.Semifield
 
 /-!
 # Choosing multiples and step counts in Archimedean ordered structures
@@ -40,8 +39,9 @@ A positive `ε` with `v₂ ε < v₁ ε` under two multiplicative maps `v₁ v�
 slopes `v₂ u / v₁ u` by a factor below `1`, so an integer power of `ε` moves any positive slope
 into a fundamental interval `[1, v₁ ε / v₂ ε)`.
 
-If `x < y` and `0 < y`, then the length of the interval `[t x + a, t y + b]` grows linearly in `t`.
-So for all large `t` it contains a natural multiple of a given `δ > 0`.
+In an Archimedean linearly ordered additive group, let `0 < x` and `y < x`. Then for all large `t`
+there is a natural number `k` with `t ≤ k • x` and `k • y ≤ t + b`: in an ordered field, the
+interval of the admissible `k` has a length that grows linearly in `t`.
 
 In an Archimedean linearly ordered commutative ring, a quotient `a / b` is determined by how the
 integer multiples of `a` and `b` compare, which identifies two quotients from such comparisons
@@ -78,8 +78,9 @@ that amount between any two points has a least element.
   there is `M > 0` with `s / r ^ M < p` and `s / r ^ M * r ^ k < 1` for all `k < M`.
 * `TauCeti.exists_nat_ge_and_div_le`: for `0 < δ` and `n₀ : ℕ` there are `n ≥ n₀` and `N > 0`
   with `1 / (N + 1) ≤ δ` and `2 * n / N ≤ δ`.
-* `TauCeti.exists_forall_exists_natCast_mul_mem_Icc`: for `x < y`, `0 < y` and `0 < δ`, the interval
-  `[t x + a, t y + b]` contains a natural multiple of `δ` for all sufficiently large `t`.
+* `TauCeti.exists_forall_ge_exists_le_nsmul_and_nsmul_le_add`: in an Archimedean linearly ordered
+  additive group, for `0 < x` and `y < x` and all sufficiently large `t` there is `k : ℕ` with
+  `t ≤ k • x` and `k • y ≤ t + b`.
 * `TauCeti.exists_four_mul_two_zpow_mul_le_and_lt`: for `ρ, n > 0` there is `k : ℤ` with
   `4 · 2ᵏ n ≤ ρ < 8 · 2ᵏ n`.
 * `TauCeti.le_of_forall_pow_two_pow_le`: if `a ^ (2 ^ j) ≤ m * R ^ (2 ^ j)` for every `j` and
@@ -281,22 +282,6 @@ section Field
 
 variable {L : Type*} [Field L] [LinearOrder L] [IsStrictOrderedRing L] [Archimedean L]
 
-/-- **Multiples in widening intervals.** If `x < y` and `0 < y`, then for all sufficiently large `t`
-the interval `[t x + a, t y + b]` contains a natural multiple of `δ > 0`. -/
-theorem exists_forall_exists_natCast_mul_mem_Icc {x y δ : L} (hxy : x < y) (hy : 0 < y)
-    (hδ : 0 < δ) (a b : L) :
-    ∃ N : ℕ, ∀ t : L, N ≤ t → ∃ k : ℕ, k * δ ∈ Set.Icc (t * x + a) (t * y + b) := by
-  let := Archimedean.floorRing L
-  obtain ⟨N, hN⟩ := exists_nat_ge (max ((a + δ - b) / (y - x)) ((δ - b) / y))
-  refine ⟨N, fun t ht ↦ ?_⟩
-  obtain ⟨h₁, h₂⟩ := max_le_iff.1 (hN.trans ht)
-  rw [div_le_iff₀ (sub_pos.2 hxy)] at h₁
-  rw [div_le_iff₀ hy] at h₂
-  obtain ⟨k, -, hk, hk'⟩ := exists_pos_nat_mul_bounds (le_max_left 0 (t * x + a)) hδ
-  refine ⟨k, (le_max_right _ _).trans hk.le, hk'.trans ?_⟩
-  rw [← le_sub_iff_add_le]
-  exact max_le (by linarith) (by linarith)
-
 /-- A dyadic scale `2ᵏ` with `4 · 2ᵏ n ≤ ρ < 8 · 2ᵏ n`, for `ρ, n > 0`. -/
 theorem exists_four_mul_two_zpow_mul_le_and_lt {ρ n : L} (hρ : 0 < ρ) (hn : 0 < n) :
     ∃ k : ℤ, 4 * 2 ^ k * n ≤ ρ ∧ ρ / 4 < 2 * 2 ^ k * n := by
@@ -438,6 +423,29 @@ theorem exists_lt_zsmul {M : Type*} [AddCommGroup M] [LinearOrder M] [IsOrderedA
     exact ⟨-n, by rwa [neg_zsmul, natCast_zsmul, ← neg_nsmul]⟩
   · obtain ⟨n, hn⟩ := exists_lt_nsmul h r
     exact ⟨n, by rwa [natCast_zsmul]⟩
+
+/-- **A natural number between two linear bounds.** In an Archimedean linearly ordered additive
+group let `0 < x` and `y < x`. Then for all sufficiently large `t` there is a natural number `k`
+with `t ≤ k • x` and `k • y ≤ t + b`. -/
+theorem exists_forall_ge_exists_le_nsmul_and_nsmul_le_add {M : Type*} [AddCommGroup M]
+    [LinearOrder M] [IsOrderedAddMonoid M] [Archimedean M] {x y : M} (hx : 0 < x) (hyx : y < x)
+    (b : M) : ∃ T : M, ∀ t, T ≤ t → ∃ k : ℕ, t ≤ k • x ∧ k • y ≤ t + b := by
+  classical
+  obtain ⟨K, hK⟩ := Archimedean.arch (x - b) (sub_pos.2 hyx)
+  refine ⟨(K + 1) • x, fun t ht ↦ ?_⟩
+  -- Take the least `k` with `t ≤ k • x`. It is larger than `K`.
+  have hex := Archimedean.arch t hx
+  have hk : K + 1 ≤ Nat.find hex := (nsmul_le_nsmul_iff_left hx).1 (ht.trans (Nat.find_spec hex))
+  obtain ⟨j, hj⟩ : ∃ j, Nat.find hex = j + 1 := ⟨_, (Nat.sub_add_cancel (by omega)).symm⟩
+  have hjx : j • x < t := not_le.1 (Nat.find_min hex (by omega))
+  have hjy : x - b ≤ j • (x - y) :=
+    hK.trans (nsmul_le_nsmul_left (sub_nonneg.2 hyx.le) (by omega))
+  rw [nsmul_sub, le_sub_comm] at hjy
+  refine ⟨j + 1, hj ▸ Nat.find_spec hex, ?_⟩
+  calc (j + 1) • y = j • y + y := succ_nsmul y j
+    _ ≤ j • x - (x - b) + x := by gcongr
+    _ ≤ t - (x - b) + x := by gcongr
+    _ = t + b := by abel
 
 /-- For an antitone family on an Archimedean field, the supremum over the positive parameters
 `ε > 0` is the supremum over the parameters `1 / (m + 1)`. -/

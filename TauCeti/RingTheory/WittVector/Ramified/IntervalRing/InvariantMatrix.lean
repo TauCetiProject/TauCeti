@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Boundary
 
 import Mathlib.Analysis.SpecialFunctions.Log.Base
@@ -29,43 +30,54 @@ Frobenius. Let `ρ, φ : B_[r,q r] → B_[r,r]` be the restriction to the inner 
 Frobenius on the outer one (`TauCeti.RamifiedWittVector.boundaryRestrict`,
 `TauCeti.RamifiedWittVector.boundaryFrobenius`).
 
-An invertible matrix `U` defines a Frobenius `F x = U φ(x)` on vectors, and the twist by `n`
-replaces `F` by `π ^ (-n) F`. A vector over the fundamental annulus is invariant under the twisted
-Frobenius if `π ^ (-n) ρ(U) φ(x) = ρ(x)`. The map `φ` is not an endomorphism of `B_[r,q r]`, so the
-powers of `F` need not be defined on vectors over the fundamental annulus. This file assumes that
-the seven powers `F ^ m` with `-3 ≤ m ≤ 3` of the identity matrix are: there are matrices
-`G₀, …, G₆` over `B_[r,q r]` with `G₃ = 1` and `ρ(U) φ(Gᵢ) = ρ(Gᵢ₊₁)` for `i < 6`. For an invertible
-matrix over the Robba ring, such matrices exist on the punctured disc with exponents in `(0, q r]`
-for some `r`, because all seven powers are defined on a common disc; see
+Let `U` be a square matrix over `B_[r,q r]`. Over the Robba ring, an invertible matrix defines the
+Frobenius endomorphism `x ↦ U φ(x)` of the module of vectors. Over the fundamental annulus there is
+only the boundary operator `x ↦ ρ(U) φ(x)`, which maps vectors over `B_[r,q r]` to vectors over
+`B_[r,r]`, and a vector `x` is called invariant under the twist by `n` if
+`π ^ (-n) ρ(U) φ(x) = ρ(x)`. The boundary operator cannot be iterated. In place of the iterates of
+the identity matrix, this file assumes that there are seven matrices `G₀, …, G₆` over `B_[r,q r]`
+with `G₃ = 1` which satisfy the six recurrence identities `ρ(U) φ(Gᵢ) = ρ(Gᵢ₊₁)` for `i < 6`. If `U`
+comes from an invertible matrix over the Robba ring, then such matrices exist for some `r`: the
+images of the identity matrix under the powers of the Frobenius endomorphism with exponents from
+`-3` to `3` are defined on a common punctured disc; see
 `TauCeti.RingTheory.WittVector.Ramified.RobbaRing.GlobalGeneration`.
 
-Under this assumption there are many invariant vectors for large `n`: if `A` contains a
-pseudouniformizer `ϖ` which is multiplicative for `f`, and if `b < q a`, then there is a square
-matrix of invariant vectors which is invertible on the annulus with exponents in `[a, b]`. The
-condition `b < q a` excludes the whole fundamental annulus, but two such annuli cover it.
+Suppose that `A` contains a unit `ϖ` with `f ϖ < 1` and `f (ϖ x) = f ϖ * f x` for all `x`, and let
+`[a, b] ⊆ [r, q r]` with `b < q a`. Then for all sufficiently large `n` there is a square matrix
+over `B_[r,q r]` whose columns are invariant under the twist by `n`, and which is invertible on the
+annulus with exponents in `[a, b]`. The condition `b < q a` excludes the whole fundamental annulus,
+but two such annuli cover it.
 
 ## Proof
 
-The sum of `π ^ (-m n) F ^ m (y)` over all integers `m` is invariant, if it converges. Let
-`y = [β] e` for a power `β` of `ϖ` and a standard basis vector `e`. The terms are
+Let `x = ϖ ^ k` and `β = x ^ (q ^ 3)`, and consider the finite sum of the terms
 
-`π ^ (-m n) [β ^ (q ^ m)] F ^ m (e)`.
+`π ^ (-m n) [x ^ (q ^ (m + 3))] Gₘ₊₃` for `-3 ≤ m < 3`.
 
-If the exponent of `β` is chosen in a suitable interval, whose length grows linearly in `n`, then on
-the annulus with exponents in `[a, b]` all terms with `m ≠ 0` are much smaller than `[β]`. So the
-matrix of these sums is close to `[β]` times the identity matrix, and it is invertible there.
+The term with `m = 0` is `[β]` times the identity matrix. The operator `π ^ (-n) ρ(U) φ` maps each
+term to the restriction of the next one, so the sum is invariant up to an error on the boundary
+circle with two summands, for `m = -3` and `m = 3`. This error is removed by adding a solution of
+the Frobenius equation for the twist
+(`TauCeti.RamifiedWittVector.exists_forall_mul_map_boundaryFrobenius_sub_eq_norm_le`), whose norm is
+at most a constant multiple of that of the error. The constant does not depend on `n`.
 
-The powers `F ^ m (e)` are only given on the fundamental annulus for `-3 ≤ m ≤ 3`. So
-the sum is taken over `-3 ≤ m < 3`, and then it is invariant up to an error term with two summands,
-for `m = -3` and `m = 3`. This error is removed by solving the Frobenius equation for the twist
-(`TauCeti.RamifiedWittVector.exists_forall_mul_map_boundaryFrobenius_sub_eq_norm_le`). The solution
-is small on `[a, b]`, because the error is small on the inner boundary circle and the bound for the
-solution does not depend on `n`. In the formulas below, the summation index is `i = m + 3`.
+If `k` is chosen in a suitable interval, whose length grows linearly in `n`, then on the annulus
+with exponents in `[a, b]` the product of `[β]⁻¹` and any of the five terms with `m ≠ 0` is small.
+The norm of `[β]⁻¹` on this annulus can grow with `n`, so it is not enough that the error on the
+boundary circle is small. The choice of `k` bounds the error by a small multiple of the inverse of
+the norm of `[β]⁻¹`. Therefore the product of `[β]⁻¹` and the correction is small as well. So
+`[β]⁻¹` times the corrected sum differs from the identity matrix by a matrix of norm less than one,
+and the corrected sum is invertible on this annulus. In the formulas below, the summation index is
+`i = m + 3`.
 
 ## Main results
 
+* `TauCeti.RamifiedWittVector.exists_forall_norm_smul_map_intervalRingRestrict_sub_one_lt`: for
+  `ε > 0` and all large `n`, there is a matrix of invariant vectors which, multiplied by the
+  Teichmüller element of a unit of `A`, differs from the identity matrix by less than `ε` on the
+  annulus with exponents in `[a, b]`.
 * `TauCeti.RamifiedWittVector.exists_forall_isUnit_map_intervalRingRestrict`: matrices of invariant
-  vectors that are invertible on an annulus with exponents in `[a, b]`, where `b < q a`.
+  vectors that are invertible on the annulus with exponents in `[a, b]`.
 
 ## References
 
@@ -110,72 +122,6 @@ local notation "u₀" => intervalRingUniformizer hpow hπ hc hr hr
 local notation "t₁" => teichmullerMonomial hpow hπ hc hr
   (mul_pos (Iff.mpr Nat.cast_pos Nat.card_pos) hr : 0 < (q : ℝ) * r)
 
-/-! ### Estimates for the exponents -/
-
-/-- The exponent of `[β]⁻¹ π ^ (-m n) [β ^ (Q ^ m)]` on a circle, where `T` is the exponent of
-`[β]`, is at least `κ` for every `m ≠ 0`. -/
-private theorem le_exponent {Q T n κ : ℝ} (hQ : 1 < Q) (hT : 0 ≤ T) (hκ : 0 ≤ κ)
-    (h₁ : n + κ ≤ T * (Q - 1)) (h₂ : T * (1 - Q⁻¹) ≤ n - κ) {m : ℤ} (hm : m ≠ 0) :
-    κ ≤ T * (Q ^ m - 1) - m * n := by
-  -- Bernoulli's inequality for the bases `Q` and `Q⁻¹`.
-  have hpos := mul_le_mul_of_nonneg_left (one_add_mul_sub_le_zpow (one_pos.trans hQ) m) hT
-  have hneg := mul_le_mul_of_nonneg_left
-    (one_add_mul_sub_le_zpow (inv_pos.2 (one_pos.trans hQ)) (-m)) hT
-  rw [inv_zpow', neg_neg] at hneg
-  push_cast at hneg
-  rcases hm.lt_or_gt with hm | hm
-  · have hm' : (m : ℝ) ≤ -1 := by exact_mod_cast Int.le_sub_one_of_lt hm
-    nlinarith
-  · have hm' : (1 : ℝ) ≤ m := by exact_mod_cast hm
-    nlinarith
-
-/-- For large `n`, the exponent `T` of `[β]` can be chosen such that the estimates of `le_exponent`
-hold on all circles with exponents in `[a, b]`, if `b < Q a`. -/
-private theorem exists_forall_exists_exponent {Q L a b κ : ℝ} (hQ : 1 < Q) (hL : 0 < L)
-    (ha : 0 < a) (hb : 0 < b) (hba : b < Q * a) :
-    ∃ N : ℕ, ∀ n : ℝ, N ≤ n → ∃ k : ℕ,
-      n + κ ≤ L * k * a * (Q - 1) ∧ L * k * b * (1 - Q⁻¹) ≤ n - κ := by
-  have hQ0 : 0 < Q := one_pos.trans hQ
-  have _ : 0 < Q - 1 := sub_pos.2 hQ
-  have _ : 0 < 1 - Q⁻¹ := sub_pos.2 (inv_lt_one_of_one_lt₀ hQ)
-  -- The admissible exponents `L k` form the interval from `(n + κ) x` to `(n - κ) y`, whose length
-  -- grows linearly in `n` because `x < y`.
-  set x := (a * (Q - 1))⁻¹
-  set y := (b * (1 - Q⁻¹))⁻¹
-  have hxy : x < y := by
-    refine inv_strictAnti₀ (by positivity) ?_
-    have : b * (1 - Q⁻¹) = b / Q * (Q - 1) := by field_simp
-    rw [this]
-    gcongr
-    exact (div_lt_iff₀' hQ0).2 hba
-  obtain ⟨N, hN⟩ := exists_forall_exists_natCast_mul_mem_Icc hxy (by positivity : 0 < y) hL
-    (κ * x) (-(κ * y))
-  refine ⟨N, fun n hn ↦ ?_⟩
-  obtain ⟨k, hk₁, hk₂⟩ := hN n hn
-  rw [← add_mul, mul_comm (k : ℝ)] at hk₁
-  rw [← sub_eq_add_neg, ← sub_mul, mul_comm (k : ℝ)] at hk₂
-  refine ⟨k, ?_, ?_⟩
-  · rw [mul_assoc]
-    exact (mul_inv_le_iff₀ (by positivity)).1 hk₁
-  · rw [mul_assoc]
-    exact (le_mul_inv_iff₀ (by positivity)).1 hk₂
-
-/-- The estimates for the correction term, for the exponent `τ` of `[β]`. -/
-private theorem le_exponent_remainder {Q τ n κ a b r : ℝ} (hQ : 2 ≤ Q) (hτ : 0 ≤ τ) (hκ : 0 ≤ κ)
-    (ha : 0 < a) (hb : 0 < b) (haq : a ≤ Q * r) (hbq : b ≤ Q * r)
-    (h₁ : n + κ ≤ τ * a * (Q - 1)) (h₂ : τ * b * (1 - Q⁻¹) ≤ n - κ) :
-    κ ≤ 3 * n - τ * b ∧ κ ≤ τ * (Q ^ 3 * r) - τ * b - 3 * n := by
-  have hQ2 : Q⁻¹ ≤ 1 / 2 := by rw [one_div]; exact inv_anti₀ two_pos hQ
-  have hτb : 0 ≤ τ * b := by positivity
-  have hτa : τ * a ≤ τ * (Q * r) := by gcongr
-  have hτb' : τ * b ≤ τ * (Q * r) := by gcongr
-  refine ⟨by nlinarith, ?_⟩
-  have h₃ : 3 * (τ * a * (Q - 1)) ≤ (Q + 1) * (τ * (Q * r) * (Q - 1)) := by
-    have : 0 ≤ Q - 1 := by linarith
-    gcongr
-    linarith
-  nlinarith
-
 /-! ### Matrices of invariant vectors -/
 
 variable {κ : Type*} [Fintype κ]
@@ -185,42 +131,39 @@ open scoped Matrix.Norms.Elementwise
 /-- The sum of the terms `Wᵢ = π ^ (-(i - 3) n) [x ^ (qⁱ)] Gᵢ` for `i < 6`, corrected by a solution
 `X` of the Frobenius equation, is invariant under the twisted Frobenius, which maps `Wᵢ` to
 `Wᵢ₊₁`. -/
-private theorem zpow_smul_mul_map_sum_add_eq {U : Matrix κ κ B₁} {G : ℕ → Matrix κ κ B₁}
-    (hG : ∀ i < 6, U.map ρ * (G i).map φ = (G (i + 1)).map ρ) (n : ℤ) (x : A) {X : Matrix κ κ B₁}
-    (hX : u₀ ^ (-n) • (U.map ρ * X.map φ) - X.map ρ =
+private theorem zpow_smul_mul_map_sum_add_eq {U : Matrix κ κ B₁} {G : Fin 7 → Matrix κ κ B₁}
+    (hG : ∀ i : Fin 6, U.map ρ * (G i.castSucc).map φ = (G i.succ).map ρ) (n : ℤ) (x : A)
+    {X : Matrix κ κ B₁} (hX : u₀ ^ (-n) • (U.map ρ * X.map φ) - X.map ρ =
       (t₁ (3 * n) x • G 0).map ρ - (t₁ (-(3 * n)) (x ^ q ^ 6) • G 6).map ρ) :
     u₀ ^ (-n) • (U.map ρ *
-        (∑ i ∈ Finset.range 6, t₁ ((3 - i) * n) (x ^ q ^ i) • G i + X).map φ) =
-      (∑ i ∈ Finset.range 6, t₁ ((3 - i) * n) (x ^ q ^ i) • G i + X).map ρ := by
-  let W (i : ℕ) : Matrix κ κ B₁ := t₁ ((3 - i) * n) (x ^ q ^ i) • G i
+        (∑ i : Fin 6, t₁ ((3 - (i : ℕ)) * n) (x ^ q ^ (i : ℕ)) • G i.castSucc + X).map φ) =
+      (∑ i : Fin 6, t₁ ((3 - (i : ℕ)) * n) (x ^ q ^ (i : ℕ)) • G i.castSucc + X).map ρ := by
+  let W (i : Fin 7) : Matrix κ κ B₁ := t₁ ((3 - (i : ℕ)) * n) (x ^ q ^ (i : ℕ)) • G i
   have hmap (g : B₁ →ₐ[O] B₀) (a : B₁) (M : Matrix κ κ B₁) : (a • M).map g = g a • M.map g :=
     Matrix.map_smul' g a M (map_mul g)
-  have hW (i : ℕ) (hi : i < 6) : u₀ ^ (-n) • (U.map ρ * (W i).map φ) = (W (i + 1)).map ρ := by
-    simp only [W, hmap, Matrix.mul_smul, hG i hi, boundaryFrobenius_teichmullerMonomial,
-      boundaryRestrict_teichmullerMonomial, Units.smul_def, smul_smul,
-      intervalRingUniformizer_zpow_mul_teichmullerMonomial, ← pow_mul, ← pow_succ]
-    congr 2
-    push_cast
-    ring
-  have hsum (g : B₁ →ₐ[O] B₀) :
-      (∑ i ∈ Finset.range 6, W i + X).map g = ∑ i ∈ Finset.range 6, (W i).map g + X.map g := by
+  have hW (i : Fin 6) : u₀ ^ (-n) • (U.map ρ * (W i.castSucc).map φ) = (W i.succ).map ρ := by
+    have hexp : -n + (3 - ((i : ℕ) : ℤ)) * n = (3 - ((i + 1 : ℕ) : ℤ)) * n := by push_cast; ring
+    simp only [W, hmap, Matrix.mul_smul, hG i, boundaryFrobenius_teichmullerMonomial,
+      boundaryRestrict_teichmullerMonomial, Units.smul_def, smul_smul, Fin.val_castSucc,
+      Fin.val_succ, intervalRingUniformizer_zpow_mul_teichmullerMonomial, ← pow_mul, ← pow_succ,
+      hexp]
+  have hsum (g : B₁ →ₐ[O] B₀) : (∑ i : Fin 6, W i.castSucc + X).map g =
+      ∑ i : Fin 6, (W i.castSucc).map g + X.map g := by
     simp only [W, hmap, Matrix.map_add _ (map_add g), Matrix.map_sum_smul]
-  have htel := Finset.sum_range_sub (fun i ↦ (W i).map ρ) 6
   have h₀ : W 0 = t₁ (3 * n) x • G 0 := by simp [W]
   have h₆ : W 6 = t₁ (-(3 * n)) (x ^ q ^ 6) • G 6 := by
-    simp only [W]
-    congr 2
-    push_cast
-    ring
-  rw [Finset.sum_sub_distrib, ← Finset.sum_congr rfl fun i hi ↦ hW i (Finset.mem_range.1 hi),
-    sub_eq_iff_eq_add] at htel
+    have hexp : (3 - ((6 : ℕ) : ℤ)) * n = -(3 * n) := by push_cast; ring
+    simp only [W, Fin.coe_ofNat_eq_mod, Nat.reduceMod, hexp]
   rw [← h₀, ← h₆, sub_eq_iff_eq_add] at hX
-  -- The terms of the sum in the goal are `W i`, by the definition of the local function `W`.
-  change u₀ ^ (-n) • (U.map ρ * (∑ i ∈ Finset.range 6, W i + X).map φ) =
-    (∑ i ∈ Finset.range 6, W i + X).map ρ
-  rw [hsum, hsum, Matrix.mul_add, smul_add, Finset.mul_sum, Finset.smul_sum, htel,
-    hX]
-  abel
+  have htel : (W 0).map ρ + ∑ i : Fin 6, (W i.succ).map ρ =
+      ∑ i : Fin 6, (W i.castSucc).map ρ + (W 6).map ρ :=
+    (Fin.sum_univ_succ fun i ↦ (W i).map ρ).symm.trans (Fin.sum_univ_castSucc _)
+  have key : u₀ ^ (-n) • (U.map ρ * (∑ i : Fin 6, W i.castSucc + X).map φ) =
+      (∑ i : Fin 6, W i.castSucc + X).map ρ := by
+    rw [hsum, hsum, Matrix.mul_add, smul_add, Finset.mul_sum, Finset.smul_sum,
+      Finset.sum_congr rfl fun i _ ↦ hW i, hX, eq_sub_of_add_eq' htel]
+    abel
+  simpa only [W, Fin.val_castSucc] using key
 
 section Estimates
 
@@ -244,141 +187,152 @@ private theorem norm_teichmullerMonomial_zpow_mul_pow_le {ha : 0 < a} {hb : 0 < 
     norm_cast
     rw [pow_mul]
   have hexp (s : ℝ) : ((((3 - i) * n : ℤ)) : ℝ) + L * ((-(k * q ^ 3) + k * q ^ i : ℤ) : ℝ) * s =
-      L * (k * q ^ 3) * s * ((q : ℝ) ^ (i - 3 : ℤ) - 1) - ((i - 3 : ℤ) : ℝ) * n := by
+      L * (k * q ^ 3) * s * (q : ℝ) ^ (i - 3 : ℤ) - ((i - 3 : ℤ) : ℝ) * n -
+        L * (k * q ^ 3) * s := by
     rw [zpow_sub₀ hq0.ne', zpow_natCast]
     push_cast
     field_simp
     ring
   have _ : 0 ≤ L * (k * (q : ℝ) ^ 3) := by positivity
   have hi' : (i - 3 : ℤ) ≠ 0 := by omega
-  refine norm_teichmullerMonomial_le_rpow (by rw [hx, hv]) ?_ ?_ <;> rw [hexp]
-  · exact le_exponent hq (by positivity) hμ h₁ (h₂.trans' (by gcongr)) hi'
-  · exact le_exponent hq (by positivity) hμ (h₁.trans (by gcongr)) h₂ hi'
+  -- The estimate holds at every exponent `s` in `[a, b]`.
+  have key (s : ℝ) (has : a ≤ s) (hsb : s ≤ b) :
+      μ ≤ ((((3 - i) * n : ℤ)) : ℝ) + L * ((-(k * q ^ 3) + k * q ^ i : ℤ) : ℝ) * s := by
+    have h₁' : n + μ ≤ L * (k * q ^ 3) * s * (q - 1) := h₁.trans (by gcongr)
+    have h₂' : L * (k * q ^ 3) * s * (1 - (q : ℝ)⁻¹) ≤ n - μ := h₂.trans' (by gcongr)
+    have := add_le_mul_zpow_sub_mul (T := L * (k * q ^ 3) * s) (n := n) hq0 hμ (by linarith)
+      (by linarith) hi'
+    rw [hexp]
+    linarith
+  exact norm_teichmullerMonomial_le_rpow (by rw [hx, hv]) (key a le_rfl hab) (key b hab le_rfl)
 
-/-- The estimate for the correction term `X` on the annulus with exponents in `[a, b]`, after
-division by `[β]` for `β = v ^ (k q ^ 3)`. -/
-private theorem norm_teichmullerMonomial_zpow_smul_map_le {ha : 0 < a} {hb : 0 < b}
-    (hL : 0 ≤ L) (hv : ∀ j : ℤ, f ((v ^ j : Aˣ) : A) = c ^ (L * j)) (hra : r ≤ a) (hab : a ≤ b)
-    (hbq : b ≤ q * r) (hμ : 0 ≤ μ) (h₁ : n + μ ≤ L * (k * q ^ 3) * a * (q - 1))
-    (h₂ : L * (k * q ^ 3) * b * (1 - (q : ℝ)⁻¹) ≤ n - μ) {G₀ G₆ X : Matrix κ κ B₁} {K C : ℝ}
-    (hC : 0 ≤ C) (hG₀ : ‖G₀‖ ≤ K) (hG₆ : ‖G₆‖ ≤ K)
-    (hX : ‖X‖ ≤ C * ‖(t₁ (3 * n) ((v ^ k : Aˣ) : A) • G₀).map ρ -
-      (t₁ (-(3 * n)) (((v ^ k : Aˣ) : A) ^ q ^ 6) • G₆).map ρ‖) :
-    ‖teichmullerMonomial hpow hπ hc ha hb 0 ((v ^ (-(k * q ^ 3) : ℤ) : Aˣ) : A) •
-      X.map (intervalRingRestrict hpow hπ hc hr _ hra hab hbq)‖ ≤ c ^ μ * (C * K) := by
+/-- The estimate for the error on the boundary circle. The bound contains the inverse of the norm of
+`[β]⁻¹` on the annulus with exponents in `[a, b]`, for `β = v ^ (k q ^ 3)`. -/
+private theorem norm_map_boundaryRestrict_sub_le (ha : 0 < a) (hb : 0 < b) (hL : 0 ≤ L)
+    (hv : ∀ j : ℤ, f ((v ^ j : Aˣ) : A) = c ^ (L * j)) (haq : a ≤ q * r) (hbq : b ≤ q * r)
+    (hμ : 0 ≤ μ) (h₁ : n + μ ≤ L * (k * q ^ 3) * a * (q - 1))
+    (h₂ : L * (k * q ^ 3) * b * (1 - (q : ℝ)⁻¹) ≤ n - μ) (G : Fin 7 → Matrix κ κ B₁) :
+    ‖(t₁ (3 * n) ((v ^ k : Aˣ) : A) • G 0).map ρ -
+      (t₁ (-(3 * n)) (((v ^ k : Aˣ) : A) ^ q ^ 6) • G 6).map ρ‖ ≤
+        c ^ (μ + L * (k * q ^ 3) * b) * ‖G‖ := by
   have hc0 := hc.1
-  have hτ : 0 ≤ L * (k * (q : ℝ) ^ 3) := by positivity
-  have _ : 0 ≤ K := (norm_nonneg _).trans hG₀
   have hx (i : ℕ) : f (((v ^ k : Aˣ) : A) ^ i) = c ^ (L * (k * i)) := by
     rw [← Units.val_pow_eq_pow_val, ← pow_mul, ← zpow_natCast, hv]
     norm_cast
-  obtain ⟨h₃, h₄⟩ := le_exponent_remainder (by exact_mod_cast Finite.one_lt_card) hτ hμ ha hb
-    (hab.trans hbq) hbq h₁ h₂
-  have hρ {i : ℤ} {y : A} {M : Matrix κ κ B₁} (hM : ‖M‖ ≤ K)
+  have hρ {i : ℤ} {y : A} (j : Fin 7)
       (hy : ‖teichmullerMonomial hpow hπ hc hr hr i y‖ ≤ c ^ (μ + L * (k * q ^ 3) * b)) :
-      ‖(t₁ i y • M).map ρ‖ ≤ c ^ (μ + L * (k * q ^ 3) * b) * K := by
+      ‖(t₁ i y • G j).map ρ‖ ≤ c ^ (μ + L * (k * q ^ 3) * b) * ‖G‖ := by
     rw [Matrix.map_smul' _ _ _ (map_mul _), boundaryRestrict_teichmullerMonomial]
     refine (norm_smul_le _ _).trans (mul_le_mul hy ?_ (norm_nonneg _) (by positivity))
-    exact (M.norm_map_le_mul_norm ρ zero_le_one (by
-      simpa using norm_boundaryRestrict_le)).trans ((one_mul _).trans_le hM)
+    exact ((G j).norm_map_le_mul_norm ρ zero_le_one (by
+      simpa using norm_boundaryRestrict_le)).trans ((one_mul _).trans_le (norm_le_pi_norm G j))
+  have hq : (2 : ℝ) ≤ q := by exact_mod_cast Finite.one_lt_card
+  have hq' : (q : ℝ)⁻¹ ≤ 1 / 2 := by rw [one_div]; exact inv_anti₀ two_pos hq
+  have hq1 : 0 ≤ (q : ℝ) - 1 := by linarith
+  have hkr : 0 ≤ L * k * r := by positivity
+  have _ : 0 ≤ L * (k * (q : ℝ) ^ 3) := by positivity
+  have hτb : 0 ≤ L * (k * q ^ 3) * b := by positivity
+  have hτb' : L * (k * q ^ 3) * b ≤ L * (k * q ^ 3) * (q * r) := by gcongr
+  refine (IsUltrametricDist.norm_sub_le_max _ _).trans (max_le ?_ ?_)
+  · have h₃ : μ ≤ 3 * n - L * (k * q ^ 3) * b := by nlinarith
+    refine hρ 0 (norm_teichmullerMonomial_le_rpow (by simpa using (hx 1).le) ?_ ?_) <;>
+    · push_cast
+      linarith
+  · have h₄ : 3 * (L * (k * q ^ 3) * a * (q - 1)) ≤
+        (q + 1) * (L * (k * q ^ 3) * (q * r) * (q - 1)) := by
+      gcongr
+      linarith
+    refine hρ 6 (norm_teichmullerMonomial_le_rpow (hx _).le ?_ ?_) <;>
+    · push_cast
+      linarith
+
+/-- If the norm of `X` is at most `K` times the inverse of the norm of `[β]⁻¹` on the annulus with
+exponents in `[a, b]`, for `β = v ^ (k q ^ 3)`, then the norm of `[β]⁻¹ X` there is at most `K`. -/
+private theorem norm_teichmullerMonomial_zpow_smul_map_le {ha : 0 < a} {hb : 0 < b} (hL : 0 ≤ L)
+    (hv : ∀ j : ℤ, f ((v ^ j : Aˣ) : A) = c ^ (L * j)) (hra : r ≤ a) (hab : a ≤ b)
+    (hbq : b ≤ q * r) {X : Matrix κ κ B₁} {K : ℝ} (hX : ‖X‖ ≤ c ^ (L * (k * q ^ 3) * b) * K) :
+    ‖teichmullerMonomial hpow hπ hc ha hb 0 ((v ^ (-(k * q ^ 3) : ℤ) : Aˣ) : A) •
+      X.map (intervalRingRestrict hpow hπ hc hr _ hra hab hbq)‖ ≤ K := by
+  have hc0 := hc.1
+  have hτ : L * (k * (q : ℝ) ^ 3) * a ≤ L * (k * q ^ 3) * b := by gcongr
   have hβ : ‖teichmullerMonomial hpow hπ hc ha hb 0 ((v ^ (-(k * q ^ 3) : ℤ) : Aˣ) : A)‖ ≤
       c ^ (-(L * (k * q ^ 3) * b)) := by
-    refine norm_teichmullerMonomial_le_rpow (hv _).le ?_ (le_of_eq (by push_cast; ring))
-    push_cast
-    nlinarith
-  have hXK : ‖X‖ ≤ C * (c ^ (μ + L * (k * q ^ 3) * b) * K) := by
-    refine hX.trans (mul_le_mul_of_nonneg_left
-      ((IsUltrametricDist.norm_sub_le_max _ _).trans (max_le ?_ ?_)) hC)
-    · refine hρ hG₀ (norm_teichmullerMonomial_le_rpow (by simpa using (hx 1).le) ?_ ?_) <;>
-      · push_cast
-        have : 0 ≤ L * k * r := by positivity
-        linarith
-    · refine hρ hG₆ (norm_teichmullerMonomial_le_rpow (hx _).le ?_ ?_) <;>
-      · push_cast
-        linarith
-  refine (norm_smul_le _ _).trans ((mul_le_mul hβ ((X.norm_map_le_mul_norm _ zero_le_one
-    (by simpa using norm_intervalRingRestrict_le _ _ _)).trans ((one_mul _).trans_le hXK))
-    (norm_nonneg _) (by positivity)).trans_eq ?_)
-  rw [Real.rpow_add hc0, Real.rpow_neg hc0.le]
-  have := Real.rpow_pos_of_pos hc0 (L * (k * q ^ 3) * b)
-  field_simp
+    refine norm_teichmullerMonomial_le_rpow (hv _).le ?_ ?_ <;>
+    · push_cast
+      linarith
+  have hX' := (X.norm_map_le_mul_norm (intervalRingRestrict hpow hπ hc hr _ hra hab hbq) zero_le_one
+    (by simpa using norm_intervalRingRestrict_le _ _ _)).trans ((one_mul _).trans_le hX)
+  refine (norm_smul_le _ _).trans ((mul_le_mul hβ hX' (norm_nonneg _) (by positivity)).trans_eq ?_)
+  rw [← mul_assoc, ← Real.rpow_add hc0, neg_add_cancel, Real.rpow_zero, one_mul]
 
 /-- After division by `[β]`, for `β = v ^ (k q ^ 3)`, the corrected sum of the terms `Wᵢ` is close
 to the identity matrix on the annulus with exponents in `[a, b]`. -/
-private theorem isUnit_map_sum_add [DecidableEq κ]
+private theorem norm_smul_map_sum_add_sub_one_lt [DecidableEq κ] {ha : 0 < a} {hb : 0 < b}
     (hL : 0 ≤ L) (hv : ∀ j : ℤ, f ((v ^ j : Aˣ) : A) = c ^ (L * j)) (hra : r ≤ a) (hab : a ≤ b)
     (hbq : b ≤ q * r) (hμ : 0 ≤ μ) (h₁ : n + μ ≤ L * (k * q ^ 3) * a * (q - 1))
-    (h₂ : L * (k * q ^ 3) * b * (1 - (q : ℝ)⁻¹) ≤ n - μ) {G : ℕ → Matrix κ κ B₁} (hG3 : G 3 = 1)
-    {X : Matrix κ κ B₁} {K C : ℝ} (hC : 0 ≤ C) (hG : ∀ i < 7, ‖G i‖ ≤ K)
-    (hK : c ^ μ * K < 1) (hCK : c ^ μ * (C * K) < 1)
+    (h₂ : L * (k * q ^ 3) * b * (1 - (q : ℝ)⁻¹) ≤ n - μ) {G : Fin 7 → Matrix κ κ B₁}
+    (hG3 : G 3 = 1) {X : Matrix κ κ B₁} {C ε : ℝ} (hC : 0 ≤ C) (hK : c ^ μ * ‖G‖ < ε)
+    (hCK : c ^ μ * (C * ‖G‖) < ε)
     (hX : ‖X‖ ≤ C * ‖(t₁ (3 * n) ((v ^ k : Aˣ) : A) • G 0).map ρ -
       (t₁ (-(3 * n)) (((v ^ k : Aˣ) : A) ^ q ^ 6) • G 6).map ρ‖) :
-    IsUnit ((∑ i ∈ Finset.range 6, t₁ ((3 - i) * n) (((v ^ k : Aˣ) : A) ^ q ^ i) • G i + X).map
-      (intervalRingRestrict hpow hπ hc hr _ hra hab hbq)) := by
-  have ha := hr.trans_le hra
-  have hb := ha.trans_le hab
-  set res := intervalRingRestrict hpow hπ hc hr _ hra hab hbq
+    ‖teichmullerMonomial hpow hπ hc ha hb 0 ((v ^ (-(k * q ^ 3) : ℤ) : Aˣ) : A) •
+      (∑ i : Fin 6, t₁ ((3 - (i : ℕ)) * n) (((v ^ k : Aˣ) : A) ^ q ^ (i : ℕ)) • G i.castSucc +
+        X).map (intervalRingRestrict hpow hπ hc hr _ hra hab hbq) - 1‖ < ε := by
+  have hc0 := hc.1
+  let res := intervalRingRestrict hpow hπ hc hr (ha.trans_le (hab.trans hbq)) hra hab hbq
   let T := teichmullerMonomial hpow hπ hc ha hb
   let β := ((v ^ (-(k * q ^ 3) : ℤ) : Aˣ) : A)
   let x := ((v ^ k : Aˣ) : A)
-  let _ : NormedRing (Matrix κ κ (IntervalRing hpow hπ hc ha hb)) := Matrix.elementwiseNormedRing
-  have : CompleteSpace (Matrix κ κ (IntervalRing hpow hπ hc ha hb)) :=
-    Matrix.elementwiseCompleteSpace
+  let V (i : Fin 6) := T ((3 - (i : ℕ)) * n) (β * x ^ q ^ (i : ℕ)) • (G i.castSucc).map res
   -- The term with `i = 3` gives the identity matrix.
-  have hP : T 0 β • (∑ i ∈ Finset.range 6, t₁ ((3 - i) * n) (x ^ q ^ i) • G i + X).map res =
-      1 - -(∑ i ∈ (Finset.range 6).erase 3, T ((3 - i) * n) (β * x ^ q ^ i) • (G i).map res +
-        T 0 β • X.map res) := by
-    have hsum : (∑ i ∈ Finset.range 6, t₁ ((3 - i) * n) (x ^ q ^ i) • G i + X).map res =
-        ∑ i ∈ Finset.range 6, T ((3 - i) * n) (x ^ q ^ i) • (G i).map res + X.map res := by
-      simp only [Matrix.map_add _ (map_add res), Matrix.map_sum_smul, res, T,
-        intervalRingRestrict_teichmullerMonomial]
+  have hV : V 3 = 1 := by
     have hβ : β * x ^ q ^ 3 = 1 := by
       rw [← Units.val_pow_eq_pow_val, ← Units.val_mul, ← pow_mul, ← zpow_natCast, ← zpow_add]
       simp
-    have h3 : T ((3 - (3 : ℕ)) * n) (β * x ^ q ^ 3) • (G 3).map res = 1 := by
-      simp [hβ, hG3, T]
-    rw [hsum, smul_add, Finset.smul_sum, sub_neg_eq_add, ← add_assoc, ← h3,
-      Finset.add_sum_erase _ (fun i : ℕ ↦ T ((3 - i) * n) (β * x ^ q ^ i) • (G i).map res)
-        (by simp : 3 ∈ Finset.range 6)]
-    simp only [smul_smul, T, teichmullerMonomial_mul_teichmullerMonomial, zero_add]
-  have hlt : ‖-(∑ i ∈ (Finset.range 6).erase 3, T ((3 - i) * n) (β * x ^ q ^ i) • (G i).map res +
-      T 0 β • X.map res)‖ < 1 := by
-    rw [norm_neg]
-    refine (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt ?_
-      ((norm_teichmullerMonomial_zpow_smul_map_le hL hv hra hab hbq hμ h₁ h₂ hC (hG 0 (by simp))
-        (hG 6 (by simp)) hX).trans_lt hCK))
-    refine (IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg
-      (C := c ^ μ * K) ?_ fun i hi ↦ ?_).trans_lt hK
-    · exact mul_nonneg (Real.rpow_nonneg hc.1.le _) ((norm_nonneg _).trans (hG 0 (by simp)))
-    rw [Finset.mem_erase, Finset.mem_range] at hi
-    refine (norm_smul_le _ _).trans (mul_le_mul
-      (norm_teichmullerMonomial_zpow_mul_pow_le hL hv hab hμ h₁ h₂ hi.1) ?_ (norm_nonneg _)
-      (Real.rpow_nonneg hc.1.le _))
-    exact ((G i).norm_map_le_mul_norm _ zero_le_one (by
-      simpa using norm_intervalRingRestrict_le _ _ _)).trans
-        ((one_mul _).trans_le (hG i (by omega)))
-  have hunit := isUnit_one_sub_of_norm_lt_one hlt
-  rw [← hP] at hunit
-  obtain ⟨M, hM⟩ := hunit.exists_right_inv
-  exact IsUnit.of_mul_eq_one (T 0 β • M) (by rwa [Matrix.mul_smul, ← Matrix.smul_mul])
+    simp [V, hG3, hβ, T]
+  have hsum : T 0 β • (∑ i : Fin 6, t₁ ((3 - (i : ℕ)) * n) (x ^ q ^ (i : ℕ)) • G i.castSucc +
+      X).map res = ∑ i, V i + T 0 β • X.map res := by
+    simp only [Matrix.map_add _ (map_add res), Matrix.map_sum_smul, smul_add, Finset.smul_sum,
+      res, T, V, intervalRingRestrict_teichmullerMonomial, smul_smul,
+      teichmullerMonomial_mul_teichmullerMonomial, zero_add]
+  have key : ‖T 0 β • (∑ i : Fin 6, t₁ ((3 - (i : ℕ)) * n) (x ^ q ^ (i : ℕ)) • G i.castSucc +
+      X).map res - 1‖ < ε := by
+    rw [hsum, ← Finset.add_sum_erase _ V (Finset.mem_univ 3), hV, add_assoc, add_sub_cancel_left]
+    refine (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt ?_ ?_)
+    · refine (IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg
+        (C := c ^ μ * ‖G‖) (by positivity) fun i hi ↦ ?_).trans_lt hK
+      have hi3 : (i : ℕ) ≠ 3 := fun h ↦ (Finset.mem_erase.1 hi).1 (Fin.ext h)
+      refine (norm_smul_le _ _).trans (mul_le_mul
+        (norm_teichmullerMonomial_zpow_mul_pow_le hL hv hab hμ h₁ h₂ hi3) ?_ (norm_nonneg _)
+        (by positivity))
+      exact ((G i.castSucc).norm_map_le_mul_norm _ zero_le_one (by
+        simpa using norm_intervalRingRestrict_le _ _ _)).trans
+          ((one_mul _).trans_le (norm_le_pi_norm G _))
+    · refine (norm_teichmullerMonomial_zpow_smul_map_le hL hv hra hab hbq
+        (hX.trans ((mul_le_mul_of_nonneg_left (norm_map_boundaryRestrict_sub_le ha hb hL hv
+          (hab.trans hbq) hbq hμ h₁ h₂ G) hC).trans_eq ?_))).trans_lt hCK
+      rw [Real.rpow_add hc0]
+      ring
+  exact key
 
 end Estimates
 
-/-- **Matrices of invariant vectors that are invertible on an annulus.** Let `G 0, …, G 6` be
-matrices over the fundamental annulus with `G 3 = 1` and `ρ(U) φ(G i) = ρ(G (i + 1))`: these are the
-images of the identity matrix under the powers of the Frobenius `U φ` with exponents from `-3` to
-`3`, if all of them are defined on the fundamental annulus. Let `A` contain a pseudouniformizer `ϖ`
-which is multiplicative for `f`, and let `[a, b]` be a subinterval of `[r, q r]` with `b < q a`. For
-all sufficiently large `n` there is a matrix `P` over the fundamental annulus whose columns are
-invariant under the twisted Frobenius `π ^ (-n) U φ`, and which is invertible on the annulus with
-exponents in `[a, b]`. -/
-theorem exists_forall_isUnit_map_intervalRingRestrict [DecidableEq κ] {U : Matrix κ κ B₁}
-    {G : ℕ → Matrix κ κ B₁} (hG3 : G 3 = 1)
-    (hG : ∀ i < 6, U.map ρ * (G i).map φ = (G (i + 1)).map ρ) {ϖ : A} (hϖ : IsUnit ϖ)
-    (hmul : ∀ x, f (ϖ * x) = f ϖ * f x) (hϖ1 : f ϖ < 1) {a b : ℝ} (hra : r ≤ a)
-    (hab : a ≤ b) (hbq : b ≤ q * r) (hba : b < q * a) :
-    ∃ N : ℕ, ∀ n : ℤ, N ≤ n → ∃ P : Matrix κ κ B₁, u₀ ^ (-n) • (U.map ρ * P.map φ) = P.map ρ ∧
-      IsUnit (P.map (intervalRingRestrict hpow hπ hc hr _ hra hab hbq)) := by
+/-- **Matrices of invariant vectors that are close to the identity matrix.** Let `G 0, …, G 6` be
+seven matrices over the fundamental annulus with `G 3 = 1`, which satisfy the six identities
+`ρ(U) φ(G i) = ρ(G (i + 1))`, `i < 6`, on the boundary circle. Let `A` contain a unit `ϖ` with
+`f ϖ < 1` and `f (ϖ x) = f ϖ * f x` for all `x`, let `[a, b]` be a subinterval of `[r, q r]` with
+`b < q a`, and let `ε > 0`. For all sufficiently large `n` there are a matrix `P` over the
+fundamental annulus with `π ^ (-n) ρ(U) φ(P) = ρ(P)` and a unit `β` of `A` such that the entries of
+`[β] P - 1` have norm less than `ε` on the annulus with exponents in `[a, b]`. -/
+theorem exists_forall_norm_smul_map_intervalRingRestrict_sub_one_lt [DecidableEq κ]
+    {U : Matrix κ κ B₁} {G : Fin 7 → Matrix κ κ B₁} (hG3 : G 3 = 1)
+    (hG : ∀ i : Fin 6, U.map ρ * (G i.castSucc).map φ = (G i.succ).map ρ) {ϖ : A} (hϖ : IsUnit ϖ)
+    (hmul : ∀ x, f (ϖ * x) = f ϖ * f x) (hϖ1 : f ϖ < 1) {a b : ℝ} (hra : r ≤ a) (hab : a ≤ b)
+    (hbq : b ≤ q * r) (hba : b < q * a) {ε : ℝ} (hε : 0 < ε) :
+    ∃ N : ℕ, ∀ n : ℤ, N ≤ n → ∃ (P : Matrix κ κ B₁) (β : Aˣ),
+      u₀ ^ (-n) • (U.map ρ * P.map φ) = P.map ρ ∧
+        ‖teichmullerMonomial hpow hπ hc (hr.trans_le hra) ((hr.trans_le hra).trans_le hab) 0
+            (β : A) • P.map (intervalRingRestrict hpow hπ hc hr _ hra hab hbq) - 1‖ < ε := by
   obtain ⟨v, rfl⟩ := hϖ
   have ha := hr.trans_le hra
   have hb := ha.trans_le hab
@@ -386,8 +340,9 @@ theorem exists_forall_isUnit_map_intervalRingRestrict [DecidableEq κ] {U : Matr
   · have h1 : f 1 = 0 := by simpa [hv0] using hmul (v⁻¹ : Aˣ)
     have := (subsingleton_intervalRing_iff hpow hπ hc hr hr).2 h1
     have := (subsingleton_intervalRing_iff hpow hπ hc ha hb).2 h1
-    exact ⟨0, fun _ _ ↦ ⟨0, Subsingleton.elim _ _, isUnit_of_subsingleton _⟩⟩
-  have hU : IsUnit (U.map ρ) := .of_mul_eq_one _ ((hG 2 (by simp)).trans (by simp [hG3]))
+    exact ⟨0, fun _ _ ↦ ⟨0, 1, Subsingleton.elim _ _, by
+      rwa [Subsingleton.elim (_ - _) (0 : Matrix κ κ _), norm_zero]⟩⟩
+  have hU : IsUnit (U.map ρ) := .of_mul_eq_one _ ((hG 2).trans (by simp [hG3]))
   -- Write the seminorm of the powers of `ϖ` as powers of `c`.
   have hv0' : 0 < f v := (apply_nonneg f _).lt_of_ne' hv0
   have hL : 0 < Real.logb c (f v) := Real.logb_pos_of_base_lt_one hc.1 hc.2 hv0' hϖ1
@@ -397,23 +352,58 @@ theorem exists_forall_isUnit_map_intervalRingRestrict [DecidableEq κ] {U : Matr
       (by simpa only [Units.smul_def, smul_eq_mul, Units.val_mk0] using hmul) j 1
     simp only [Units.smul_def, smul_eq_mul, mul_one, h1, Units.val_zpow_eq_zpow_val,
       Units.val_mk0] at h
-    rw [h, Real.rpow_mul hc.1.le, Real.rpow_logb hc.1 hc.2.ne hv0',
-      Real.rpow_intCast]
+    rw [h, Real.rpow_mul hc.1.le, Real.rpow_logb hc.1 hc.2.ne hv0', Real.rpow_intCast]
+  generalize Real.logb c (f v) = L at hL hv
   obtain ⟨N₁, C, hC, hX⟩ := exists_forall_mul_map_boundaryFrobenius_sub_eq_norm_le (J := κ) hU
-  obtain ⟨K, hK⟩ : ∃ K, ∀ i < 7, ‖G i‖ ≤ K := ⟨∑ i ∈ Finset.range 7, ‖G i‖, fun i hi ↦
-    Finset.single_le_sum (f := fun i ↦ ‖G i‖) (fun _ _ ↦ norm_nonneg _) (Finset.mem_range.2 hi)⟩
   -- Choose `m` such that an error of relative size `c ^ m` is smaller than all the constants.
-  obtain ⟨m, hm⟩ := exists_mul_pow_lt (max K (C * K)) hc.2 one_pos
+  obtain ⟨m, hm⟩ := exists_mul_pow_lt (max ‖G‖ (C * ‖G‖)) hc.2 hε
   rw [mul_comm, mul_max_of_nonneg _ _ (pow_nonneg hc.1.le m), max_lt_iff, ← Real.rpow_natCast] at hm
-  obtain ⟨N₂, hN₂⟩ := exists_forall_exists_exponent (Q := q)
-    (L := Real.logb c (f v) * q ^ 3) (κ := m) (Nat.one_lt_cast.2 Finite.one_lt_card)
-    (mul_pos hL (pow_pos (Nat.cast_pos.2 Nat.card_pos) 3)) ha hb hba
+  -- For large `n`, the exponent `k` can be chosen such that all the estimates hold on `[a, b]`.
+  have hq : (1 : ℝ) < q := Nat.one_lt_cast.2 Finite.one_lt_card
+  have _ : 0 < (q : ℝ) - 1 := sub_pos.2 hq
+  have hba' : L * q ^ 3 * b * (1 - (q : ℝ)⁻¹) < L * q ^ 3 * a * (q - 1) := by
+    rw [show L * q ^ 3 * b * (1 - (q : ℝ)⁻¹) = L * q ^ 3 * (b / q) * (q - 1) by field_simp]
+    gcongr
+    exact (div_lt_iff₀' (one_pos.trans hq)).2 hba
+  obtain ⟨T, hT⟩ := exists_forall_ge_exists_le_nsmul_and_nsmul_le_add (by positivity) hba'
+    (-(2 * m))
+  obtain ⟨N₂, hN₂⟩ := exists_nat_ge (T - m)
   refine ⟨max N₁ N₂, fun n hn ↦ ?_⟩
   push_cast at hn
-  obtain ⟨k, h₁, h₂⟩ := hN₂ n (by exact_mod_cast (le_max_right _ _).trans hn)
-  rw [mul_assoc (Real.logb c (f v)), mul_comm ((q : ℝ) ^ 3)] at h₁ h₂
+  have hn₂ : (N₂ : ℝ) ≤ n := by exact_mod_cast (le_max_right _ _).trans hn
+  obtain ⟨k, h₁, h₂⟩ := hT (n + m) (by linarith)
+  rw [nsmul_eq_mul] at h₁ h₂
   obtain ⟨X, hX, hX'⟩ := hX n ((le_max_left _ _).trans hn) _
-  exact ⟨_, zpow_smul_mul_map_sum_add_eq hG n ((v ^ k : Aˣ) : A) hX,
-    isUnit_map_sum_add hL.le hv hra hab hbq m.cast_nonneg h₁ h₂ hG3 hC hK hm.1 hm.2 hX'⟩
+  exact ⟨_, _, zpow_smul_mul_map_sum_add_eq hG n ((v ^ k : Aˣ) : A) hX,
+    norm_smul_map_sum_add_sub_one_lt hL.le hv hra hab hbq m.cast_nonneg (by linarith) (by linarith)
+      hG3 hC hm.1 hm.2 hX'⟩
+
+/-- **Matrices of invariant vectors that are invertible on an annulus.** Let `G 0, …, G 6` be seven
+matrices over the fundamental annulus with `G 3 = 1`, which satisfy the six identities
+`ρ(U) φ(G i) = ρ(G (i + 1))`, `i < 6`, on the boundary circle. Let `A` contain a unit `ϖ` with
+`f ϖ < 1` and `f (ϖ x) = f ϖ * f x` for all `x`, and let `[a, b]` be a subinterval of `[r, q r]`
+with `b < q a`. For all sufficiently large `n` there is a matrix `P` over the fundamental annulus
+with `π ^ (-n) ρ(U) φ(P) = ρ(P)` which is invertible on the annulus with exponents in `[a, b]`. -/
+theorem exists_forall_isUnit_map_intervalRingRestrict [DecidableEq κ] {U : Matrix κ κ B₁}
+    {G : Fin 7 → Matrix κ κ B₁} (hG3 : G 3 = 1)
+    (hG : ∀ i : Fin 6, U.map ρ * (G i.castSucc).map φ = (G i.succ).map ρ) {ϖ : A} (hϖ : IsUnit ϖ)
+    (hmul : ∀ x, f (ϖ * x) = f ϖ * f x) (hϖ1 : f ϖ < 1) {a b : ℝ} (hra : r ≤ a)
+    (hab : a ≤ b) (hbq : b ≤ q * r) (hba : b < q * a) :
+    ∃ N : ℕ, ∀ n : ℤ, N ≤ n → ∃ P : Matrix κ κ B₁, u₀ ^ (-n) • (U.map ρ * P.map φ) = P.map ρ ∧
+      IsUnit (P.map (intervalRingRestrict hpow hπ hc hr _ hra hab hbq)) := by
+  obtain ⟨N, hN⟩ := exists_forall_norm_smul_map_intervalRingRestrict_sub_one_lt hG3 hG hϖ hmul hϖ1
+    hra hab hbq hba one_pos
+  refine ⟨N, fun n hn ↦ ?_⟩
+  obtain ⟨P, β, hP, hβ⟩ := hN n hn
+  let _ : NormedRing (Matrix κ κ (IntervalRing hpow hπ hc (hr.trans_le hra)
+    ((hr.trans_le hra).trans_le hab))) := Matrix.elementwiseNormedRing
+  have : CompleteSpace (Matrix κ κ (IntervalRing hpow hπ hc (hr.trans_le hra)
+    ((hr.trans_le hra).trans_le hab))) := Matrix.elementwiseCompleteSpace
+  rw [norm_sub_rev] at hβ
+  have hunit := isUnit_one_sub_of_norm_lt_one hβ
+  rw [sub_sub_cancel] at hunit
+  obtain ⟨M, hM⟩ := hunit.exists_right_inv
+  rw [Matrix.smul_mul, ← Matrix.mul_smul] at hM
+  exact ⟨P, hP, .of_mul_eq_one _ hM⟩
 
 end TauCeti.RamifiedWittVector

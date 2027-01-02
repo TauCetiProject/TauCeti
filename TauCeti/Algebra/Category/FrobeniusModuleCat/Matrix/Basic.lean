@@ -94,6 +94,7 @@ theorem repr_frobenius (x : M.carrier) :
 
 /-- The Frobenius of the element with coordinates `v` has the coordinates `A⁻¹ σ(v)`, where `A` is
 the system matrix in the chosen basis. -/
+@[simp]
 theorem frobenius_equivFun_symm (v : ι → R) :
     M.frobenius (b.equivFun.symm v) =
       b.equivFun.symm (((M.systemMatrix b)⁻¹).val *ᵥ (σ ∘ v)) := by
