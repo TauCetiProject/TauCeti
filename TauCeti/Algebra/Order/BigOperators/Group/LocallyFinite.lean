@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
+public import Mathlib.Order.Interval.Finset.Fin
+import Mathlib.Order.Interval.Finset.SuccPred
+import Mathlib.Order.SuccPred.Fin
 
 /-!
 # Products and sums over the principal order filters and ideals of a partial order
@@ -13,7 +16,8 @@ public import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
 In a partial order whose principal order filters `Ici x` are finite, a function with values in a
 cancellative commutative monoid is determined by its products, or sums, over all `Ici x`. The dual
 statement concerns finite principal order ideals `Iic x`. For sums this is the uniqueness part of
-Möbius inversion; no subtraction, and no Möbius function, is needed for it.
+Möbius inversion; no subtraction, and no Möbius function, is needed for it. For `Fin (n + 1)`, where
+these are products over the final segments of a tuple, consecutive ones differ by one factor.
 
 ## Main results
 
@@ -21,6 +25,8 @@ Möbius inversion; no subtraction, and no Möbius function, is needed for it.
   its products, or sums, over all `Ici x`.
 * `TauCeti.eq_of_forall_prod_Iic_eq`, `TauCeti.eq_of_forall_sum_Iic_eq`: a function is determined by
   its products, or sums, over all `Iic x`.
+* `Fin.prod_Ici_castSucc`, `Fin.sum_Ici_castSucc`: the product, or sum, of the entries of a tuple
+  from the index `i` on splits off the entry at `i`.
 -/
 
 public section
@@ -58,3 +64,12 @@ theorem eq_of_forall_prod_Iic_eq [LocallyFiniteOrderBot α]
   exact OrderDual.ofDual.surjective.injective_comp_right H
 
 end TauCeti
+
+/-- The product of the entries of a tuple from the index `i.castSucc` on is the entry at this index
+times the product of the later ones. -/
+@[to_additive /-- The sum of the entries of a tuple from the index `i.castSucc` on is the entry at
+this index plus the sum of the later ones. -/]
+theorem Fin.prod_Ici_castSucc {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin (n + 1) → M) (i : Fin n) :
+    ∏ l ∈ Ici i.castSucc, f l = f i.castSucc * ∏ l ∈ Ici i.succ, f l := by
+  rw [← mul_prod_Ioi_eq_prod_Ici, ← Fin.orderSucc_castSucc,
+    Ici_succ_eq_Ioi_of_not_isMax (by simp [isMax_iff_eq_top, Fin.top_eq_last])]

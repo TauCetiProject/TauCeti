@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AugmentationPoint.Basic
 public import TauCeti.AlgebraicGeometry.Chow.Simplicial.Complex
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.PrimeElement
 import TauCeti.AlgebraicGeometry.IdealSheaf.GenericPoint
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
@@ -34,8 +35,9 @@ these faces is therefore a boundary in Bloch's complex. This is stated for a fac
 
 ## Main declarations
 
-* `Chow.simplexPoint`: the rational point of the simplex with given barycentric coordinates, with
-  its image under the maps of simplices (`Chow.simplexMap_simplexPoint`).
+* `Chow.simplexPoint`: the rational point of the simplex with given barycentric coordinates, which
+  are determined by the point (`Chow.simplexPoint_inj`), with its image under the maps of simplices
+  (`Chow.simplexMap_simplexPoint`).
 * `Chow.simplexPointCycle`: the zero-cycle of a rational point, defined to be zero for points on the
   faces.
 * `Chow.exists_simplicialFace_eq_sum_simplexPointCycle`: the faces of a curve whose barycentric
@@ -106,17 +108,21 @@ lemma simplexPoint_eq_simplexHomOfAlgebra_genericPoint (t : Fin (n + 1) → k) :
     simplexPoint k t = simplexHomOfAlgebra k t (genericPoint (Spec (.of k))) := by
   rw [simplexPoint]
 
+/-- A rational point of the simplex determines its barycentric coordinates. -/
+lemma simplexPoint_inj {t t' : Fin (n + 1) → k} (ht : ∑ i, t i = 1) (ht' : ∑ i, t' i = 1) :
+    simplexPoint k t = simplexPoint k t' ↔ t = t' := by
+  have hs (t : Fin (n + 1) → k) := (simplexHomOfAlgebra_over k t).trans (Spec.map_algebraMap_self k)
+  have h := comp_eq_comp_iff_of_section (hs t) (hs t') (𝟙 _) (genericPoint (Spec (.of k)))
+  rw [Category.id_comp, Category.id_comp, simplexHomOfAlgebra_inj k ht ht'] at h
+  exact h.symm
+
 /-- The `A`-valued point `t` of the simplex sends the point of `Spec A` given by a homomorphism `e`
 to `k` to the rational point with coordinates `e (t_i)`. -/
 @[simp]
 lemma simplexHomOfAlgebra_kernelPoint {A : Type u} [CommRing A] [Algebra k A] (e : A →ₐ[k] k)
     (t : Fin (n + 1) → A) : simplexHomOfAlgebra k t e.kernelPoint = simplexPoint k (e ∘ t) := by
-  have h : e.kernelPoint =
-      Spec.map (CommRingCat.ofHom (e : A →+* k)) (genericPoint (Spec (.of k))) := by
-    refine PrimeSpectrum.ext ?_
-    rw [AlgHom.kernelPoint_asIdeal, Spec.map_apply, genericPoint_eq_bot_of_affine]
-    exact RingHom.ker_eq_comap_bot _
-  rw [h, ← Scheme.Hom.comp_apply, specMap_simplexHomOfAlgebra, simplexPoint]
+  rw [← e.specMap_apply_eq_kernelPoint (genericPoint (Spec (.of k))), ← Scheme.Hom.comp_apply,
+    specMap_simplexHomOfAlgebra, simplexPoint]
 
 /-- The morphism of simplices induced by a map `φ` of vertices sends the rational point with
 coordinates `t` to the one whose coordinate `i` is the sum of the `t_l` for the vertices `l`
@@ -206,7 +212,7 @@ zero. -/
 private lemma ne_zero_of_ker_eq_span (hA : ringKrullDim A = 1) {e : A →ₐ[k] k} {p : A}
     (hp : RingHom.ker (e : A →+* k) = Ideal.span {p}) : p ≠ 0 := by
   rintro rfl
-  have hm := RingHom.ker_isMaximal_of_surjective (e : A →+* k) fun c ↦ ⟨algebraMap k A c, by simp⟩
+  have hm := AlgHom.ker_isMaximal e
   rw [hp, Ideal.span_singleton_zero] at hm
   have hf : IsField A := by
     by_contra h
@@ -225,8 +231,7 @@ private lemma exists_eq_kernelPoint_of_mem
   obtain ⟨_, hx, haw⟩ := h
   obtain ⟨a, ha, rfl⟩ := Multiset.mem_map.mp hx
   refine ⟨a, ha, PrimeSpectrum.ext ?_⟩
-  have hm := RingHom.ker_isMaximal_of_surjective (e a : A →+* k)
-    fun c ↦ ⟨algebraMap k A c, by simp⟩
+  have hm := AlgHom.ker_isMaximal (e a)
   rw [AlgHom.kernelPoint_asIdeal]
   refine (hm.eq_of_le w.isPrime.ne_top ?_).symm
   rwa [hp, Ideal.span_singleton_le_iff_mem]

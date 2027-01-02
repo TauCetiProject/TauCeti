@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Chow.Simplicial.Diagonal
 public import TauCeti.AlgebraicGeometry.Chow.Simplicial.RationalPoint
 public import TauCeti.RingTheory.MilnorK.Homogeneous
+import TauCeti.Algebra.Order.BigOperators.Group.LocallyFinite
 import TauCeti.Algebra.Polynomial.Laurent.Adjoin
 import TauCeti.Algebra.Polynomial.Laurent.Augmentation
 import TauCeti.Algebra.Polynomial.Laurent.Height
@@ -18,9 +19,10 @@ import TauCeti.Data.Fin.Tuple.Basic
 
 Let `k` be a field and `z^n(k, •)` Bloch's cycle complex of `Spec k` in codimension `n`, which is
 `Chow.simplicialCycleComplex k (Spec k) (-n)` in the grading by dimension. In degree `n` it consists
-of zero-cycles on the algebraic `n`-simplex, and all of them are cycles of the complex. This file
-constructs the homomorphism
-`K_nᴹ(k) → H_n(z^n(k, •))`, `{g_0, …, g_{n-1}} ↦ [(t_0 : ⋯ : t_n)]`,
+of zero-cycles on the algebraic `n`-simplex, and all of them are cycles of the complex. Its homology
+in degree `n` is the higher Chow group `CHⁿ(k, n)`, which is
+`Chow.higherChowGroup k (Spec k) (-n) n`. This file constructs the homomorphism
+`K_nᴹ(k) → CHⁿ(k, n)`, `{g_0, …, g_{n-1}} ↦ [(t_0 : ⋯ : t_n)]`,
 where `t` is the rational point with `g_i = -t_i / (t_{i+1} + ⋯ + t_n)`, for every field `k` and
 every `n` (`Chow.milnorSymbolMap`). By the theorem of Nesterenko–Suslin and Totaro this is an
 isomorphism; here only the map is constructed.
@@ -46,7 +48,8 @@ coordinate changes this constant.
   without the entry `1` are the rational points off the faces and off the hyperplanes
   `t_i + ⋯ + t_n = 0` (`Chow.forall_symbolPoint_ne_zero_iff`,
   `Chow.sum_Ici_symbolPoint_ne_zero_iff`, `Chow.exists_symbolPoint_eq`), and such a symbol is
-  determined by its point (`Chow.coe_eq_neg_symbolPoint_div`, `Chow.injOn_symbolPoint`).
+  determined by its point (`Chow.coe_eq_neg_symbolPoint_div`, `Chow.injOn_symbolPoint`, with
+  `Chow.simplexPoint_inj` for the point of the scheme).
 * `Chow.milnorSymbolMap`: the symbol map, with its value on symbols
   `Chow.milnorSymbolMap_symbol`.
 
@@ -583,15 +586,9 @@ lemma coe_eq_neg_symbolPoint_div {g : Fin n → kˣ} {i : Fin n} (hg : ∀ j ≤
       ext j
       simp [Fin.castSucc_lt_succ_iff, le_iff_eq_or_lt]
     rw [sum_Ici_symbolPoint, this, Finset.prod_insert (by simp), sum_Ici_symbolPoint]
-  have hsum : symbolPoint g i.castSucc + ∑ l ∈ Finset.Ici i.succ, symbolPoint g l =
-      ∑ l ∈ Finset.Ici i.castSucc, symbolPoint g l := by
-    have : Finset.Ioi i.castSucc = Finset.Ici i.succ := by
-      ext l
-      simp [Fin.castSucc_lt_iff_succ_le]
-    rw [← this, Finset.add_sum_Ioi_eq_sum_Ici]
   rw [eq_div_iff hS]
   rw [eq_inv_mul_iff_mul_eq₀ hi] at hprod
-  linear_combination hsum - hprod
+  linear_combination -Fin.sum_Ici_castSucc (symbolPoint g) i - hprod
 
 /-- A symbol without the entry `1` is determined by its point. -/
 lemma injOn_symbolPoint : Set.InjOn (symbolPoint (k := k) (n := n)) {g | ∀ i, g i ≠ 1} :=
@@ -702,7 +699,8 @@ end Relations
 
 /-- **Reciprocity on `𝔾ₘ`** for the classes of rational points. -/
 private lemma isReciprocal_diagonalClass :
-    IsReciprocal 1 fun t : Fin (n + 1) → k ↦ diagonalClass k n (simplexPointCycle k t) where
+    IsReciprocal 1 fun t : Fin (n + 1) → k ↦
+      diagonalClass k (neg_add_cancel (n : ℤ)).le (simplexPointCycle k t) where
   eq_zero h := by rw [simplexPointCycle_eq_zero h, map_zero]
   sum_eq_zero {t} ht hT hT' {s} hs := by
     classical
@@ -711,18 +709,19 @@ private lemma isReciprocal_diagonalClass :
       (top_le_iff.mp (LaurentPolynomial.adjoin_T_one_T_neg_one k ▸
         Algebra.adjoin_le (Set.insert_subset hT (Set.singleton_subset_iff.mpr hT'))))
       hs.associated hs.ne_zero
-    have h := diagonalClass_eq_zero_iff.mpr ⟨C, rfl⟩
+    have h := (diagonalClass_eq_zero_iff k (neg_add_cancel (n : ℤ)).le).mpr ⟨C, rfl⟩
     simpa only [hC, map_sum, map_zsmul, map_multiset_sum, Multiset.map_map,
       Function.comp_def] using h
 
 variable (k n) in
-/-- **The symbol map** `K_nᴹ(k) → H_n(z^n(k, •))` from Milnor K-theory to the diagonal of the
+/-- **The symbol map** `K_nᴹ(k) → CHⁿ(k, n)` from Milnor K-theory to the diagonal of the
 higher Chow groups of a field. It sends the symbol `{g_0, …, g_{n-1}}` to the class of the rational
 point `Chow.symbolPoint g` of the `n`-simplex, which is zero if some `g_i` is `1`
 (`Chow.milnorSymbolMap_symbol`). -/
 def milnorSymbolMap : MilnorK.degree k n →+
-    (simplicialCycleComplex k (Spec (.of k)) (-(n : ℤ))).homology n :=
-  (MilnorK.degreeLift (fun g ↦ diagonalClass k n (simplexPointCycle k (symbolPoint g)))
+    higherChowGroup k (Spec (.of k)) (-(n : ℤ)) n :=
+  (MilnorK.degreeLift
+    (fun g ↦ diagonalClass k (neg_add_cancel (n : ℤ)).le (simplexPointCycle k (symbolPoint g)))
     (fun g i a b ↦ by
       simpa only [one_smul] using isReciprocal_diagonalClass.update_mul g i a b)
     (fun g i hi h ↦ by
@@ -734,7 +733,7 @@ def milnorSymbolMap : MilnorK.degree k n →+
 @[simp]
 theorem milnorSymbolMap_symbol (g : Fin n → kˣ) :
     milnorSymbolMap k n ⟨MilnorK.symbol (List.ofFn g), MilnorK.symbol_ofFn_mem_degree g⟩ =
-      diagonalClass k n (simplexPointCycle k (symbolPoint g)) :=
+      diagonalClass k (neg_add_cancel (n : ℤ)).le (simplexPointCycle k (symbolPoint g)) :=
   MilnorK.degreeLift_symbol _ _ _ g
 
 end TauCeti.AlgebraicGeometry.Chow

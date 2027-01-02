@@ -117,12 +117,7 @@ lemma sum_Ici_simplexCoord (i : Fin (n + 1)) :
     rw [← Fin.top_eq_last, Finset.Ici_top, Finset.sum_singleton, Fin.top_eq_last, simplexCoord,
       Fin.snoc_last, sub_zero]
   | cast k ih =>
-    have : Finset.Ici k.castSucc = insert k.castSucc (Finset.Ici k.succ) := by
-      ext l
-      simp only [Finset.mem_Ici, Finset.mem_insert, ← Fin.castSucc_lt_iff_succ_le]
-      exact le_iff_eq_or_lt.trans (or_congr_left eq_comm)
-    rw [this, Finset.sum_insert (by simp), ih, simplexCoord, Fin.snoc_castSucc, Fin.cons_succ,
-      sub_add_cancel]
+    rw [Fin.sum_Ici_castSucc, ih, simplexCoord, Fin.snoc_castSucc, Fin.cons_succ, sub_add_cancel]
 
 /-- The barycentric coordinates have sum `1`. -/
 @[simp]
@@ -343,6 +338,15 @@ lemma simplexHomOfAlgebra_appTop_simplexCoord {t : Fin (n + 1) → A} (ht : ∑ 
   rw [simplexHomOfAlgebra_eq_simplexLift, simplexLift_appTop_simplexCoord _
     (by simp only [Function.comp_apply, ← map_sum, ht, map_one]), Function.comp_apply]
 
+/-- An `A`-valued point of the simplex determines its barycentric coordinates. -/
+lemma simplexHomOfAlgebra_inj {t t' : Fin (n + 1) → A} (ht : ∑ i, t i = 1) (ht' : ∑ i, t' i = 1) :
+    simplexHomOfAlgebra R t = simplexHomOfAlgebra R t' ↔ t = t' := by
+  refine ⟨fun h ↦ funext fun i ↦ ?_, fun h ↦ h ▸ rfl⟩
+  apply (Scheme.ΓSpecIso (.of A)).commRingCatIsoToRingEquiv.symm.injective
+  have := congr(($h).appTop (simplexCoord _ n i))
+  rwa [simplexHomOfAlgebra_appTop_simplexCoord R ht,
+    simplexHomOfAlgebra_appTop_simplexCoord R ht'] at this
+
 /-- The image of an `A`-valued point under a homomorphism of algebras. -/
 @[reassoc (attr := simp)]
 lemma specMap_simplexHomOfAlgebra (f : A →ₐ[R] B) (t : Fin (n + 1) → A) :
@@ -392,16 +396,11 @@ lemma isClosedImmersion_simplexHomOfAlgebra_iff {t : Fin (n + 1) → A} (ht : �
       | zero => rw [Finset.Ici_zero_eq_univ, ht]; exact one_mem _
       | succ k => exact Algebra.subset_adjoin ⟨⟨k⟩, rfl⟩
     rintro _ ⟨i, rfl⟩
-    have ht' : t i = ∑ l ∈ Finset.Ici i, t l - ∑ l ∈ Finset.Ioi i, t l :=
-      eq_sub_of_add_eq (Finset.add_sum_Ioi_eq_sum_Ici i)
-    rw [ht']
-    refine sub_mem (h i) ?_
     cases i using Fin.lastCases with
-    | last => rw [← Fin.top_eq_last, Finset.Ioi_top, Finset.sum_empty]; exact zero_mem _
-    | cast k =>
-      have : Finset.Ioi k.castSucc = Finset.Ici k.succ := by
-        ext l; simp [Fin.castSucc_lt_iff_succ_le]
-      exact this ▸ h k.succ
+    | last =>
+      simpa only [← Fin.top_eq_last, Finset.Ici_top, Finset.sum_singleton, SetLike.mem_coe]
+        using h ⊤
+    | cast k => exact eq_sub_of_add_eq (Fin.sum_Ici_castSucc t k).symm ▸ sub_mem (h _) (h _)
 
 end OfAlgebra
 
