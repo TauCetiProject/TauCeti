@@ -57,6 +57,8 @@ coordinatewise order, so that `Set.Iic x` is the lower orthant `{y | ∀ i, y i 
   the countermonotone and the comonotone law;
 * `TauCeti.isCopula_comonotoneLaw_uniform` and `TauCeti.isCopula_countermonotoneLaw_uniform`:
   with uniform margins on `[0, 1]`, the comonotone and countermonotone laws are copulas;
+* `TauCeti.isCopula_pi_uniform`: the product of the uniform laws on `[0, 1]` is a copula, the
+  **independence copula**;
 * `TauCeti.frechetHoeffding_attained`: the conjunction of the three attainment
   statements.
 
@@ -383,6 +385,13 @@ theorem isCopula_countermonotoneLaw_uniform :
       (volume.restrict (Icc (0 : ℝ) 1))) := by
   have : IsProbabilityMeasure (volume.restrict (Icc (0 : ℝ) 1)) := ⟨by simp⟩
   exact isCopula_iff.2 ⟨inferInstance, Fin.forall_fin_two.2 ⟨by simp, by simp⟩⟩
+
+/-- **The independence copula.** The product of the uniform laws on `[0, 1]`, the joint law of
+independent uniform variables, is a copula. -/
+theorem isCopula_pi_uniform :
+    IsCopula (Measure.pi fun _ : ι ↦ volume.restrict (Icc (0 : ℝ) 1)) := by
+  have : IsProbabilityMeasure (volume.restrict (Icc (0 : ℝ) 1)) := ⟨by simp⟩
+  exact isCopula_iff.2 ⟨inferInstance, fun i ↦ (measurePreserving_eval _ i).map_eq⟩
 
 /-- **Joint distribution function of the countermonotone law.** For any measures `μ₁` and `μ₂`
 on `ℝ`, the countermonotone law of `μ₁` and `μ₂`, the joint law of `μ₁.quantile U` and
