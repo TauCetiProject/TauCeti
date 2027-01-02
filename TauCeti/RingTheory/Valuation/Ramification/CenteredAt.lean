@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.Valuation.Ramification.InitialIndex
 public import TauCeti.RingTheory.Valuation.Ramification.ResidueDegree
 import TauCeti.RingTheory.RamificationInertia.Bijective
 import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
-import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Ramification of a valuation and of its centre

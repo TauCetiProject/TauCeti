@@ -94,10 +94,10 @@ theorem isDefectlessIn_iff :
 `L` of a valuation `v` on `K`, such that every valuation subring of `L` over that of `v` is the
 valuation subring of exactly one `w i`. The valuation subring of `v` is defectless in `L` exactly
 when `∑ e(w i) · f(w i) = [L : K]`. -/
-theorem _root_.Valuation.isDefectlessIn_valuationSubring_iff_sum_eq_finrank {Γ Δ : Type*}
-    [LinearOrderedCommGroupWithZero Γ] [LinearOrderedCommGroupWithZero Δ] (v : Valuation K Γ)
-    {ι : Type*} [Fintype ι]
-    (w : ι → Valuation L Δ) [∀ i, v.HasExtension (w i)]
+theorem _root_.Valuation.isDefectlessIn_valuationSubring_iff_sum_eq_finrank {Γ : Type*}
+    [LinearOrderedCommGroupWithZero Γ] (v : Valuation K Γ) {ι : Type*} [Fintype ι] {Δ : ι → Type*}
+    [∀ i, LinearOrderedCommGroupWithZero (Δ i)] (w : ∀ i, Valuation L (Δ i))
+    [∀ i, v.HasExtension (w i)]
     (hw : ∀ A : ValuationSubring L, A.comap (algebraMap K L) = v.valuationSubring →
       ∃! i, (w i).valuationSubring = A) :
     v.valuationSubring.IsDefectlessIn L ↔
