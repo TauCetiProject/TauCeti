@@ -18,8 +18,8 @@ Let `p : G → G'` be a faithfully flat homomorphism of affine groups of finite 
 whose kernel is a torus. A closed subgroup of `G'` is a torus exactly when its inverse image in `G`
 is one (`TauCeti.HopfIdeal.torusCommHopfAlgProperty_quotient_map_iff`), and the same holds for
 maximal tori, also after an extension of the base field. Every maximal torus of `G` is the inverse
-image of its image, because its product with the kernel is a torus. So the maximal tori of `G` and of `G'` correspond to each other. Neither `G`
-nor `G'` has to be smooth or connected.
+image of its image, because its product with the kernel is a torus. So the maximal tori of `G` and
+of `G'` correspond to each other. Neither `G` nor `G'` has to be smooth or connected.
 
 In Hopf coordinates arrows reverse: `p` is a morphism `f : O(G') ⟶ O(G)`, the inverse image of the
 closed subgroup cut out by a Hopf ideal `J` is cut out by `J.map f`, and the image of the closed

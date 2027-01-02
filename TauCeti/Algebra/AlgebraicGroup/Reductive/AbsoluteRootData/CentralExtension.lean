@@ -47,7 +47,7 @@ of `Tt`.
 * `TauCeti.AbsoluteRootData.descend`: the absolute root datum of `G` given by one of `Gt`, with its
   morphism `TauCeti.AbsoluteRootData.descendHom` to that of `Gt`.
 * `TauCeti.AbsoluteRootData.torusExtensionHom`: the morphism of root data given by `Tt → T`.
-* `TauCeti.AbsoluteRootData.torusExtensionFundamentalGroupMap`: the map `π₁(Gt) → π₁(G)`.
+  Its map `RootPairing.Hom.fundamentalGroupMap` is the map `π₁(Gt) → π₁(G)`.
 * `TauCeti.AbsoluteRootData.extensionKernelToFundamentalGroup`: the map `X_*(Z) → π₁(Gt)`.
 
 ## Main results
@@ -56,11 +56,11 @@ of `Tt`.
 * `TauCeti.AbsoluteRootData.bijOn_cocharacterMap_range_coroot`: the bijection between the coroots.
 * `TauCeti.AbsoluteRootData.extensionKernelToFundamentalGroup_injective`,
   `TauCeti.AbsoluteRootData.exact_extensionKernelToFundamentalGroup` and
-  `TauCeti.AbsoluteRootData.torusExtensionFundamentalGroupMap_surjective`: the exact sequence of
+  `TauCeti.AbsoluteRootData.torusExtensionHom_fundamentalGroupMap_surjective`: the exact sequence of
   algebraic fundamental groups.
 * `TauCeti.AbsoluteRootData.extensionKernelToFundamentalGroup_cocharacterGaloisRepresentation` and
-  `TauCeti.AbsoluteRootData.torusExtensionFundamentalGroupMap_fundamentalGroupRepresentation`: its
-  maps commute with the Galois actions.
+  `TauCeti.AbsoluteRootData.torusExtensionHom_fundamentalGroupMap_fundamentalGroupRepresentation`:
+  its maps commute with the Galois actions.
 
 For a z-extension, invariant cocharacters of `T` lift to invariant cocharacters of `Tt` by
 `TauCeti.IsZExtension.exists_cocharacterMap_quotientMap_eq`.
@@ -456,45 +456,29 @@ theorem bijOn_cocharacterMap_range_coroot :
 
 /-! ### The algebraic fundamental groups -/
 
-/-- **The map `π₁(Gt) → π₁(G)`** of algebraic fundamental groups given by a quotient by a torus. -/
-noncomputable def torusExtensionFundamentalGroupMap :
-    D.fundamentalGroup →ₗ[ℤ] D'.fundamentalGroup :=
-  (D.torusExtensionHom hf hker D' h).fundamentalGroupMap
-
-/-- The map `π₁(Gt) → π₁(G)` is the one induced by the morphism of root data. -/
-theorem torusExtensionFundamentalGroupMap_eq : D.torusExtensionFundamentalGroupMap hf hker D' h =
-    (D.torusExtensionHom hf hker D' h).fundamentalGroupMap :=
-  (rfl)
-
-/-- The map `π₁(Gt) → π₁(G)` sends the class of a coweight to the class of its image. -/
-@[simp]
-theorem torusExtensionFundamentalGroupMap_mk (y : Y) :
-    D.torusExtensionFundamentalGroupMap hf hker D' h (Submodule.Quotient.mk y) =
-      Submodule.Quotient.mk ((D.torusExtensionHom hf hker D' h).coweightMap y) := by
-  rw [torusExtensionFundamentalGroupMap_eq, Hom.fundamentalGroupMap_mk]
-
 /-- The map `π₁(Gt) → π₁(G)` is induced by the map `X_*(Tt) → X_*(T)`. -/
 @[simp]
-theorem torusExtensionFundamentalGroupMap_cocharacterToFundamentalGroup (y) :
-    D.torusExtensionFundamentalGroupMap hf hker D' h (D.cocharacterToFundamentalGroup y) =
+theorem torusExtensionHom_fundamentalGroupMap_cocharacterToFundamentalGroup (y) :
+    (D.torusExtensionHom hf hker D' h).fundamentalGroupMap (D.cocharacterToFundamentalGroup y) =
       D'.cocharacterToFundamentalGroup (MultiplicativeTypeCommHopfAlgCat.cocharacterMap
         (TorusCommHopfAlgCat.toMultiplicativeTypeMap (D.torusMap D' h.le)) y) := by
   obtain ⟨y, rfl⟩ := D.cocharacterEquiv.surjective y
   rw [← cocharacterEquiv_torusExtensionHom_coweightMap hf hker,
     cocharacterToFundamentalGroup_cocharacterEquiv, cocharacterToFundamentalGroup_cocharacterEquiv,
-    torusExtensionFundamentalGroupMap_mk]
+    Hom.fundamentalGroupMap_mk]
 
 /-- The map `π₁(Gt) → π₁(G)` is surjective. -/
-theorem torusExtensionFundamentalGroupMap_surjective :
-    Function.Surjective (D.torusExtensionFundamentalGroupMap hf hker D' h) :=
+theorem torusExtensionHom_fundamentalGroupMap_surjective :
+    Function.Surjective (D.torusExtensionHom hf hker D' h).fundamentalGroupMap :=
   (D.torusExtensionHom hf hker D' h).fundamentalGroupMap_surjective
     (D.torusExtensionHom_coweightMap_surjective hf hker D' h)
 
 /-- **The map `π₁(Gt) → π₁(G)` commutes with the Galois actions.** -/
-theorem torusExtensionFundamentalGroupMap_fundamentalGroupRepresentation
+theorem torusExtensionHom_fundamentalGroupMap_fundamentalGroupRepresentation
     (σ : Field.absoluteGaloisGroup k) (c : D.fundamentalGroup) :
-    D.torusExtensionFundamentalGroupMap hf hker D' h (D.fundamentalGroupRepresentation σ c) =
-      D'.fundamentalGroupRepresentation σ (D.torusExtensionFundamentalGroupMap hf hker D' h c) := by
+    (D.torusExtensionHom hf hker D' h).fundamentalGroupMap (D.fundamentalGroupRepresentation σ c) =
+      D'.fundamentalGroupRepresentation σ
+        ((D.torusExtensionHom hf hker D' h).fundamentalGroupMap c) := by
   rw [fundamentalGroupRepresentation_def, fundamentalGroupRepresentation_def]
   exact (D.torusExtensionHom hf hker D' h).fundamentalGroupMap_fundamentalGroupRepresentation
     (D.torusExtensionHom_weightMap_torusGaloisAction_smul hf hker D' h σ) c
@@ -540,7 +524,7 @@ private theorem exact_coweightMap : Function.Exact
 /-- **The sequence `X_*(Z) → π₁(Gt) → π₁(G)` is exact.** -/
 theorem exact_extensionKernelToFundamentalGroup :
     Function.Exact (D.extensionKernelToFundamentalGroup hf hker)
-      (D.torusExtensionFundamentalGroupMap hf hker D' h) := by
+      (D.torusExtensionHom hf hker D' h).fundamentalGroupMap := by
   rw [extensionKernelToFundamentalGroup_eq]
   exact (D.torusExtensionHom hf hker D' h).exact_mkQ_comp_fundamentalGroupMap
     (D.exact_coweightMap hf hker D' h)
