@@ -190,6 +190,16 @@ theorem IsShiftedFloerCylinder.isComplexLinearMap_of_eq_bot_or_eq_top {u : ℝ �
       (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ G (shiftPoint r σ (0, w.2))) u z).toLinearMap := by
   simpa only [shiftPoint_eq_of_eq_bot_or_eq_top hσ (_, _)] using hu.isComplexLinearMap z
 
+/-- A shifted cylinder at shift `0` solves the Floer equation
+`∂ₛu + J(s, t, u) (∂ₜu - X_{G(s, t)}(u)) = 0` of the data `(G, J)` themselves. -/
+theorem IsShiftedFloerCylinder.floer_eq_zero {u : ℝ × ℝ → M}
+    (hu : IsShiftedFloerCylinder ω r G J Q 0 u) (z : ℝ × ℝ) :
+    mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
+      J z (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
+        ω.hamiltonianVectorField (G z) (u z)) = 0 := by
+  simpa only [shiftPoint_zero] using
+    isComplexLinearMap_perturbedMFDeriv_zero_left_iff.1 (hu.isComplexLinearMap z)
+
 /-- The **space of shifted cylinders** with values in `Q`: the pairs of a shift `σ ∈ [-∞, ∞]` and a
 cylinder solving the Floer equation of the data shifted by `σ`, as a subset of `[-∞, ∞]` times the
 space of continuous maps with the compact-open topology. -/
@@ -265,6 +275,11 @@ noncomputable def shiftedCylinderFlow (ω : SmoothTwoForm I M) (r : ℝ≥0) (G 
 theorem fst_shiftedCylinderFlow (c : ℝ) (x : shiftedCylinderSpace ω r G J Q) :
     (shiftedCylinderFlow ω r G J Q c x).val.1 = x.val.1 + c := by
   simp [shiftedCylinderFlow]
+
+/-- Translating a cylinder at the finite shift `a` by `-a` moves it to the shift `0`. -/
+theorem fst_shiftedCylinderFlow_neg {x : shiftedCylinderSpace ω r G J Q} {a : ℝ}
+    (hx : x.val.1 = a) : (shiftedCylinderFlow ω r G J Q (-a) x).val.1 = 0 := by
+  rw [fst_shiftedCylinderFlow, hx, ← EReal.coe_add, add_neg_cancel, EReal.coe_zero]
 
 /-- Translating by `c` replaces the cylinder `u` by `u(· + c, ·)`. -/
 @[simp]
@@ -361,6 +376,16 @@ theorem IsNondegenerate.exists_isFloerHomotopy (hω : ω.IsNondegenerate)
 namespace IsNondegenerate.IsFloerHomotopy
 
 variable {hω : ω.IsNondegenerate}
+
+/-- For `s ≤ -r` the Hamiltonians are those at `s = -r`. -/
+theorem hamiltonian_eq_of_le_neg (h : hω.IsFloerHomotopy r G J) {s : ℝ} (hs : s ≤ -r) (t : ℝ) :
+    G (s, t) = G (-(r : ℝ), t) := by
+  rw [← h.hamiltonian_clamp, EReal.clamp_of_le_neg (EReal.coe_le_coe hs)]
+
+/-- For `s ≥ r` the Hamiltonians are those at `s = r`. -/
+theorem hamiltonian_eq_of_ge (h : hω.IsFloerHomotopy r G J) {s : ℝ} (hs : s ≥ r) (t : ℝ) :
+    G (s, t) = G ((r : ℝ), t) := by
+  rw [← h.hamiltonian_clamp, EReal.clamp_of_coe_le (EReal.coe_le_coe hs)]
 
 /-- The Hamiltonians shifted by `σ` are smooth. -/
 theorem contMDiff_shiftPoint (h : hω.IsFloerHomotopy r G J) (σ : EReal) :

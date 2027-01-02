@@ -289,10 +289,9 @@ private theorem exists_subseq_tendstoC1 (h : hω.IsFloerHomotopy r G J)
     let o (n : ℕ) : ℝ := (x (ψ n)).val.1.toReal
     have ho : Tendsto o atTop (𝓝 σ) := (EReal.tendsto_toReal hend.2 hend.1).comp hσ
     let w (n : ℕ) := shiftedCylinderFlow ω r G J Q (-o n) (x (ψ n))
-    have hw : ∀ᶠ n in atTop, (w n).val.1 = (0 : ℝ) := by
+    have hw : ∀ᶠ n in atTop, (w n).val.1 = 0 := by
       filter_upwards [hσ.eventually_ne hend.1, hσ.eventually_ne hend.2] with n h₁ h₂
-      have hn : (o n : EReal) = (x (ψ n)).val.1 := EReal.coe_toReal h₂ h₁
-      rw [fst_shiftedCylinderFlow, ← hn, ← EReal.coe_add, add_neg_cancel]
+      exact fst_shiftedCylinderFlow_neg (EReal.coe_toReal h₂ h₁).symm
     obtain ⟨φ, y, hφ, -, hy⟩ := h.exists_subseq_of_eventually hα hQ (x := w)
       (tendsto_const_nhds.congr' (hw.mono fun _ hn ↦ hn.symm)) fun A ↦
         hw.mono fun n hn z _ ↦ by simp only [hn, and_self]

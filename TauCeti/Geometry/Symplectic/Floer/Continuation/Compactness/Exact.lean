@@ -230,7 +230,7 @@ private theorem IsFloerHomotopy.exists_subseq_brokenOrbit (h : hω.IsFloerHomoto
       ⟨Flow.isInvariant_unstableSet _ _ _ (hg j).1, Flow.isInvariant_stableSet _ _ _ (hg j).2⟩,
     fun j hj ↦ ?_⟩
   · simp [fst_shiftedCylinderFlow, hgle j hj]
-  · rw [fst_shiftedCylinderFlow, hs, ← EReal.coe_add, add_neg_cancel, EReal.coe_zero]
+  · exact fst_shiftedCylinderFlow_neg hs
   · simp [fst_shiftedCylinderFlow, hggt j hj]
   · refine ((((shiftedCylinderFlow ω r G J Q).continuous continuous_fst continuous_snd).tendsto
       (-s, g j)).comp (hτ.neg.prodMk_nhds (hconv j))).congr fun n ↦ ?_
@@ -286,13 +286,13 @@ private theorem IsFloerHomotopy.lintegral_of_fst_eq_zero (h : hω.IsFloerHomotop
   simp only [shiftedAction_shiftedCylinderFlow, hpt] at h₀ h₁
   have hG := h.contMDiff.of_le (m := 1) (by simp)
   have hx' := isShiftedFloerCylinder_val x
+  rw [hx] at hx'
   have hx₁ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 x.val.2 := hx'.contMDiff.of_le (by simp)
   rw [← Floer.setIntegral_univ_prod_fderiv_eq_setIntegral_Icc_prod hG₀ hG₁ x.val.2]
   exact hω.lintegral_floerEnergyDensity_eq_of_tendsto_sub_integral_of_mextDeriv_eq
     hα hG (hx'.contMDiff.of_le (by simp)) (fun z ↦ hx'.apply_add_one z.1 z.2)
     (fun z ↦ J z (x.val.2 z)) (fun z _ ↦ h.tames _ _)
-    (fun z _ ↦ isComplexLinearMap_perturbedMFDeriv_zero_left_iff.1 (by
-      simpa only [hpt] using hx'.isComplexLinearMap z))
+    (fun z _ ↦ hx'.floer_eq_zero z)
     (Floer.integrableOn_univ_prod_fderiv hG hx₁ hG₀ hG₁) h₀ h₁
 
 omit [I.Boundaryless] [T2Space M] in
