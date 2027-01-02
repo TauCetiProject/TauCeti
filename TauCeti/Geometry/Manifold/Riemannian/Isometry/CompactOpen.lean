@@ -42,10 +42,11 @@ identifications and compactness.
 ## Main results
 
 * `TauCeti.RiemannianIsometry.continuous_toIsometryEquiv`: forgetting smoothness is continuous from
-  the weak Whitney `C^∞` topology to the compact-open topology.
+  the weak Whitney `C^∞` topology to the compact-open topology when `M` is compact.
 * `IsometryEquiv.continuous_toContMDiffMap`, `IsometryEquiv.continuous_toRiemannianIsometry`:
-  promoting metric equivalences is continuous from the compact-open topology into the weak Whitney
-  `C^∞` topology.
+  promoting metric equivalences between boundaryless manifolds is continuous from the compact-open
+  topology into the weak Whitney `C^∞` topology, as a map to smooth maps, and when `M` is compact as
+  a map to smooth Riemannian isometries.
 * `TauCeti.RiemannianIsometry.compactSpace_weakWhitney`: `RiemannianIsometry I J M N` is compact
   in the weak Whitney topology when `M` is compact and Hausdorff.
 
@@ -58,7 +59,8 @@ identifications and compactness.
 * M. Taylor, *Measure Theory and Integration*, Graduate Studies in Mathematics 76, AMS, 2006,
   Appendix E; and *Finsler structures and smoothness of isometries*, Proc. Amer. Math. Soc. 134
   (2006), no. 8, 2419–2423.
-* P. Petersen, *Riemannian Geometry*, 3rd ed., Springer GTM 171, 2016, §5.6.2.
+* P. Petersen, *Riemannian Geometry*, 3rd ed., Springer GTM 171, 2016, §5.6.3, Theorem 5.6.15
+  (distance-preserving bijections are smooth Riemannian isometries).
 -/
 
 public section

@@ -105,7 +105,7 @@ Two complementary arguments are combined:
 * M. Taylor, *Measure Theory and Integration*, Graduate Studies in Mathematics 76, AMS, 2006,
   Appendix E; and *Finsler structures and smoothness of isometries*, Proc. Amer. Math. Soc. 134
   (2006), no. 8, 2419–2423.
-* P. Petersen, *Riemannian Geometry*, 3rd ed., Springer GTM 171, 2016, §5.6.2.
+* P. Petersen, *Riemannian Geometry*, 3rd ed., Springer GTM 171, 2016, §5.6.3, Theorem 5.6.15.
 -/
 
 public section
