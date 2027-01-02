@@ -11,13 +11,17 @@ public import TauCeti.Algebra.CrossedProduct.Noncommutative.Basic
 /-!
 # Crossed systems with commutative coefficients
 
-The library has two crossed products. `TauCeti.CrossedSystem.Algebra` takes an action of a monoid
-`G` on a coefficient algebra, which need not be commutative, and unit factors.
-`TauCeti.CrossedProduct` takes a `2`-cocycle of the group of all `k`-algebra automorphisms of a
-commutative `k`-algebra `L`. If the coefficients are commutative, then the factors along a
-multiplicative section of the action form such a cocycle. If the action identifies `G` with that
-automorphism group, then the two algebras are isomorphic. No finiteness and no Galois hypothesis
-is necessary.
+The library has two crossed products. `TauCeti.CrossedSystem.Algebra` takes a coefficient algebra,
+which need not be commutative, automorphisms of it indexed by a monoid `G`, and unit factors. The
+automorphisms compose up to inner conjugation by the unit factors. If the coefficients are
+commutative, then the automorphisms form an action of `G`. `TauCeti.CrossedProduct` takes a
+`2`-cocycle of the group of all `k`-algebra automorphisms of a commutative `k`-algebra `L`. If the
+coefficients of a crossed system are commutative, then the factors along a multiplicative section
+of the action form such a cocycle. If the action identifies `G` with that automorphism group, then
+the two algebras are isomorphic. No finiteness and no Galois hypothesis is necessary.
+
+The isomorphism follows the construction of `TauCeti.CrossedSystem.Algebra.congr`. It reindexes the
+basis along `G ≃* Aut_k(L)` and does not transport the coefficients.
 
 ## Main definitions
 
@@ -41,6 +45,7 @@ def toTwoCocycle (s : (L ≃ₐ[k] L) →* G) (hs : ∀ σ, c.action (s σ) = σ
     rw [hs, ← map_mul, ← map_mul] at h
     apply Units.ext
     rw [Units.val_mul, Units.val_mul, mul_comm]
+    simp only [AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass]
     exact h
 
 /-- The values of the cocycle of a crossed system are its factors along the section. -/
