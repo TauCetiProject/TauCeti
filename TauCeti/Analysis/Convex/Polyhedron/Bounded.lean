@@ -5,24 +5,33 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.LocallyConvex.Bounded
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import TauCeti.Analysis.Convex.Polyhedron.Basic
 public import TauCeti.Analysis.Convex.Polyhedron.Extreme
 
-import Mathlib.Analysis.LocallyConvex.Bounded
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.Tactic.Linarith
 import TauCeti.Analysis.Convex.Recession.Basic
 
 /-!
-# Bounded polyhedra in real normed spaces
+# Bounded convex polyhedra
 
-A nonempty bounded polyhedron `TauCeti.polyhedron f c` contains no half-line, so no nonzero
-direction is nonnegative on all the constraint functionals. With finitely many constraints this
-forces the ambient space to be finite-dimensional.
+A nonempty von Neumann bounded convex polyhedron forces its ambient space to be finite-dimensional.
+The common kernel of the defining linear parts lies in the recession cone, which is zero by
+boundedness.
+
+In a real normed space the same argument applies to a polyhedron `TauCeti.polyhedron f c` given by
+linear functionals `f j` that need not be continuous. If it is bounded and nonempty, it contains no
+half-line, so no nonzero direction is nonnegative on all the functionals; with finitely many
+constraints this forces the ambient space to be finite-dimensional.
 
 ## Main results
 
+* `TauCeti.IsConvexPolyhedron.finiteDimensional_of_isVonNBounded`: a real Hausdorff module with
+  continuous translations that contains a nonempty von Neumann bounded convex polyhedron is
+  finite-dimensional.
 * `TauCeti.eq_zero_of_isBounded_polyhedron`: a direction on which every constraint functional of
   a nonempty bounded polyhedron is nonnegative vanishes.
 * `TauCeti.finiteDimensional_of_isBounded_polyhedron`: a nonempty bounded polyhedron with finitely
@@ -31,7 +40,35 @@ forces the ambient space to be finite-dimensional.
 
 public section
 
+open Set
+
 namespace TauCeti
+
+section IsConvexPolyhedron
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
+  [ContinuousConstVAdd E E] [T2Space E] {s : Set E}
+
+/-- A real Hausdorff module with continuous translations that contains a nonempty von Neumann
+bounded convex polyhedron is finite-dimensional. -/
+theorem IsConvexPolyhedron.finiteDimensional_of_isVonNBounded (hs : IsConvexPolyhedron s)
+    (hne : s.Nonempty) (hb : Bornology.IsVonNBounded ℝ s) : FiniteDimensional ℝ E := by
+  obtain ⟨n, g, hg⟩ := isConvexPolyhedron_iff.mp hs
+  let f (i : Fin n) : E →ᵃ[ℝ] ℝ := (g i).toAffineMap
+  have hf : s = {x | ∀ i, f i x ≤ 0} := by
+    simpa only [f, ContinuousAffineMap.coe_toAffineMap] using hg
+  let L : E →ₗ[ℝ] (Fin n → ℝ) := LinearMap.pi fun i => (f i).linear
+  refine FiniteDimensional.of_injective L ?_
+  rw [injective_iff_map_eq_zero L]
+  intro v hv
+  apply (Submodule.eq_bot_iff _).mp (hb.recessionCone_eq_bot hne)
+  rw [hf]
+  refine (mem_recessionCone_setOf_forall_iff (hf ▸ hne)).mpr fun i => ?_
+  simpa only [L, LinearMap.pi_apply, Pi.zero_apply] using (congrFun hv i).le
+
+end IsConvexPolyhedron
+
+section Polyhedron
 
 variable {E ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {f : ι → Module.Dual ℝ E} {c : ι → ℝ}
@@ -61,5 +98,7 @@ theorem finiteDimensional_of_isBounded_polyhedron [Finite ι]
         rw [LinearMap.pi_apply] at h
         exact h.ge
   exact FiniteDimensional.of_injective _ hinj
+
+end Polyhedron
 
 end TauCeti
