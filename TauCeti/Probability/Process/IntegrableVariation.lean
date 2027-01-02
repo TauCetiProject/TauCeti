@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Probability.Process.Predictable
 public import TauCeti.Probability.Process.FiniteVariation
 import TauCeti.MeasureTheory.Function.BoundedVariation
+import TauCeti.MeasureTheory.Integral.Bochner.Cumulative
 import TauCeti.Probability.Process.FiniteVariation.Localization
 import TauCeti.Probability.Process.LocalProperty.Measurability
 import TauCeti.Probability.Process.LocalProperty.Path
@@ -55,6 +57,9 @@ finite constants, up to random variables with finite integrals
 * `TauCeti.HasIntegrableVariation.ae_boundedVariationOn`: if the order topology of the time index is
   second-countable, almost every path of a process of integrable variation with a.e. strongly
   measurable values has finite total variation.
+* `TauCeti.hasIntegrableVariation_setIntegral_Ioc`: the accumulated integral of a process over
+  `(a, t]`, against measures which may depend on the sample, has integrable variation if the
+  expectation of the integral of its norm over `(a, ∞)` is finite.
 * `TauCeti.HasIntegrableVariation.stopIndicator`: stopping at any random time preserves integrable
   variation.
 * `TauCeti.HasFiniteVariation.hasIntegrableVariation_stopIndicator_iff`: a process of finite
@@ -194,6 +199,23 @@ theorem HasIntegrableVariation.ae_boundedVariationOn [OrderTopology ι] [SecondC
   (ae_lt_top' (aemeasurable_eVariationOn_of_ae_isRightContinuousOn (fun t _ ↦ hXm t)
     (ae_of_all _ fun ω ↦ (hX.hasFiniteVariation.isRightContinuous ω).isRightContinuousOn))
       hX.lintegral_eVariationOn_lt_top.ne).mono fun _ h ↦ h.ne
+
+/-- The accumulated integral `∫ s in Ioc a t, g s ω ∂μ ω`, against a measure `μ ω` which may depend
+on the sample, has integrable variation if every path `g · ω` is integrable on every `(a, b]` for
+`μ ω` and the expectation of the integral of `‖g · ω‖` over `(a, ∞)` is finite. No measurability in
+`ω` is assumed, and the measures may have atoms. -/
+theorem hasIntegrableVariation_setIntegral_Ioc [OrderClosedTopology ι] [MeasurableSpace ι]
+    [OpensMeasurableSpace ι] [∀ t : ι, (𝓝[>] t).IsCountablyGenerated] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {μ : Ω → Measure ι} {g : ι → Ω → E} {a : ι}
+    (h_int : ∀ ω b, IntegrableOn (g · ω) (Ioc a b) (μ ω))
+    (h : ∫⁻ ω, ∫⁻ s in Ioi a, ‖g s ω‖ₑ ∂μ ω ∂P < ∞) :
+    HasIntegrableVariation (fun t ω ↦ ∫ s in Ioc a t, g s ω ∂μ ω) P where
+  hasFiniteVariation := ⟨fun ω ↦ isRightContinuous_integral_Ioc (h_int ω), fun ω _ c _ _ ↦
+    ne_top_of_le_ne_top ENNReal.ofReal_ne_top
+      ((eVariationOn.mono _ (inter_subset_right.trans Icc_subset_Iic_self)).trans
+        (h_int ω c).eVariationOn_integral_Ioc_le)⟩
+  lintegral_eVariationOn_lt_top := (lintegral_mono fun ω ↦
+    eVariationOn_integral_Ioc_le_lintegral fun b ↦ (h_int ω b).aestronglyMeasurable).trans_lt h
 
 section Stopping
 

@@ -284,14 +284,15 @@ theorem StronglyAdapted.exists_isPredictableCompensator_martingale_sub (hF : Has
   have hC_var : ∫⁻ ω, eVariationOn
       (fun t ↦ ∫ s in Ioc ⊥ t, g s ω ∂stieltjesMeasureOfMono (W · ω)) univ ∂P
         ≤ ∫⁻ ω, eVariationOn (A · ω) univ ∂P :=
-    (lintegral_mono fun ω ↦ eVariationOn_integral_Ioc_stieltjesMeasureOfMono_le (W · ω) ⊥
-      (hg_path ω).aestronglyMeasurable (ae_of_all _ (hg_le · ω))).trans_eq hW_eq
+    (lintegral_mono fun ω ↦ (eVariationOn_integral_Ioc_stieltjesMeasureOfMono_le (W · ω) ⊥
+      (C := 1) (hg_path ω).aestronglyMeasurable (ae_of_all _ (hg_le · ω))).trans_eq
+        (one_mul _)).trans_eq hW_eq
   have hW_var : HasIntegrableVariation W P :=
     ⟨hasFiniteVariation_of_monotone hW_mono hW_rc, hW_eq ▸ hA_var.lintegral_eVariationOn_lt_top⟩
   have hC : HasIntegrableVariation
       (fun t ω ↦ ∫ s in Ioc ⊥ t, g s ω ∂stieltjesMeasureOfMono (W · ω)) P :=
-    hW_var.setIntegral_stieltjesMeasureOfMono (fun ω ↦ (hg_path ω).aestronglyMeasurable)
-      fun ω ↦ ae_of_all _ (hg_le · ω)
+    hW_var.setIntegral_stieltjesMeasureOfMono (C := 1)
+      (fun ω ↦ (hg_path ω).aestronglyMeasurable) fun ω ↦ ae_of_all _ (hg_le · ω)
   refine ⟨_, ⟨hg.setIntegral_stieltjesMeasureOfMono hW hW_mono hW_rc ⊥, hC.hasFiniteVariation,
     hC.hasLocallyIntegrableVariation, by ext; simp, ?_⟩, hC, hC_var, h_mart⟩
   -- `A - C` is the martingale `A - A ⊥ - C` plus the initial value of `A`
