@@ -231,16 +231,17 @@ theorem appLE_comp_appLE_eq_of_comp_eq {Y' : PresheafedSpace.{v, u, w} C} {f : X
     g.appLE U V e₁ ≫ f.appLE V W e₂ = g'.appLE U V' e₃ ≫ f'.appLE V' W e₄ :=
   (appLE_comp_appLE_of_comp_eq h ..).trans (Hom.appLE_comp_appLE ..).symm
 
+/-- In a commutative square `f ≫ g = f' ≫ g'`, the preimage of an open under `f ≫ g` is contained
+in its preimage under `f' ≫ g'`. -/
+theorem map_base_obj_le_map_base_obj_of_comp_eq {Y' : PresheafedSpace.{v, u, w} C} {f : X ⟶ Y}
+    {g : Y ⟶ Z} {f' : X ⟶ Y'} {g' : Y' ⟶ Z} (h : f ≫ g = f' ≫ g') (U : Opens Z) :
+    (Opens.map f.base).obj ((Opens.map g.base).obj U) ≤
+      (Opens.map f'.base).obj ((Opens.map g'.base).obj U) :=
+  fun x hx ↦ (congr($(congrArg Hom.base h) x) ▸ hx : g'.base (f'.base x) ∈ U)
+
 section
 
 variable {f g : X ⟶ Y} {q : Y ⟶ Z}
-
-/-- If `f ≫ q = g ≫ q`, the preimage of an open under `f ≫ q` is contained in its preimage under
-`g ≫ q`. -/
-theorem map_base_obj_le_map_base_obj_of_comp_eq (h : f ≫ q = g ≫ q) (U : Opens Z) :
-    (Opens.map f.base).obj ((Opens.map q.base).obj U) ≤
-      (Opens.map g.base).obj ((Opens.map q.base).obj U) :=
-  fun x hx ↦ (congr($(congrArg Hom.base h) x) ▸ hx : q.base (g.base x) ∈ U)
 
 /-- If `f ≫ q = g ≫ q`, then `f` and `g` agree on the sections pulled back along `q`. -/
 theorem c_app_comp_appLE_eq_of_comp_eq (h : f ≫ q = g ≫ q) (U : Opens Z) :
