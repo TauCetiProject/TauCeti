@@ -43,6 +43,9 @@ finite, and `p ≠ ∞`, the orbit maps `g ↦ π(g) f` are continuous
   identity; in particular, for a trivial action every `π(g)` is the identity.
 * `TauCeti.mem_invariants_lpKoopman_iff`: the invariant vectors are the classes `f` with
   `f (g • x) = f x` almost everywhere, for every `g`.
+* `TauCeti.mem_invariants_restrict_lpKoopman_iff`: for a homomorphism `φ : H →* G` from a monoid,
+  the invariant vectors of the restriction along `φ` are the classes `f` with `f (φ h • x) = f x`
+  almost everywhere, for every `h`.
 * `TauCeti.lpKoopman_apply_eq_lpPullback`: `π(g) = C_(g⁻¹)`.
 -/
 
@@ -100,6 +103,21 @@ theorem norm_lpKoopman_inv_apply_sub (g : G) (f : Lp E p μ) :
     ‖lpKoopman 𝕜 E p μ hμ g⁻¹ f - f‖ = ‖lpKoopman 𝕜 E p μ hμ g f - f‖ := by
   rw [← norm_lpKoopman_apply (𝕜 := 𝕜) (hμ := hμ) g, map_sub, ← mul_apply_eq_comp, ← map_mul,
     mul_inv_cancel, map_one, one_apply_eq_self, norm_sub_rev]
+
+/-- **The invariants of the restriction of the pullback representation** along a homomorphism
+`φ : H →* G` from a monoid: a class `f ∈ Lᵖ` is fixed by every `π(φ h)` exactly when
+`f (φ h • x) = f x` for almost every `x`, for every `h`. -/
+theorem mem_invariants_restrict_lpKoopman_iff {H : Type*} [Monoid H] (φ : H →* G) {f : Lp E p μ} :
+    f ∈ ((lpKoopman 𝕜 E p μ hμ).restrict φ).invariants ↔
+      ∀ h : H, (fun x ↦ f (φ h • x)) =ᵐ[μ] f := by
+  rw [ContRepresentation.mem_invariants]
+  refine forall_congr' fun h ↦ ?_
+  -- `f` is fixed by `π(φ h)` if and only if it is fixed by `π((φ h)⁻¹)`, the pullback by `φ h`.
+  rw [ContRepresentation.restrict_apply_apply, ← sub_eq_zero, ← norm_eq_zero,
+    ← norm_lpKoopman_inv_apply_sub, norm_eq_zero, sub_eq_zero, Lp.ext_iff]
+  have hf := coeFn_lpKoopman (𝕜 := 𝕜) (hμ := hμ) (φ h)⁻¹ f
+  rw [inv_inv] at hf
+  exact hf.congr_left
 
 /-- If `g` fixes every point, then `π(g)` is the identity. -/
 theorem lpKoopman_eq_one_of_forall_smul_eq {g : G} (h : ∀ x : X, g • x = x) :

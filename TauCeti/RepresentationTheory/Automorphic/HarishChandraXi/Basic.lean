@@ -45,9 +45,12 @@ of the unitary normalized induction of the trivial character of `P` is in
 
 ## Main results
 
-For every compact `K`:
+For `K` with compact closure:
 
+* `Subgroup.harishChandraRho_mul`: `ρ(p k) = δ_P(p)` for `p ∈ P` and `k ∈ K`.
 * `Subgroup.continuousOn_harishChandraRho`: `ρ` is continuous on `P K`.
+* `Subgroup.exists_harishChandraRho_le_mul`: if `K ⊆ P K'`, where `K'` also has compact closure,
+  then `ρ_K` is bounded by a multiple of `ρ_{K'}`.
 
 For `G = P K`:
 
@@ -107,7 +110,7 @@ private theorem modularRepresentation_apply (P : Subgroup G) [LocallyCompactSpac
   simp [modularRepresentation]
 
 /-- The function `p k ↦ δ_P(p)` on `P K`, extended by `0` to `G`, where `δ_P` is the modular
-character of `P`. For compact `K` the value does not depend on the factorization
+character of `P`. If the closure of `K` is compact, the value does not depend on the factorization
 (`Subgroup.harishChandraRho_mul`). -/
 def harishChandraRho (P K : Subgroup G) [LocallyCompactSpace ↥P] : G → ℝ :=
   (modularRepresentation P).cosetExtension P.subtype (fun _ : Unit ↦ 1) K fun _ ↦ 1
@@ -116,7 +119,7 @@ variable (P K : Subgroup G) [LocallyCompactSpace ↥P]
 
 /-- The definition of `ρ` as the extension by `0` of the function `p K ↦ δ_P(p)` on the image of `P`
 in `G ⧸ K`, with `δ_P` as a one-dimensional real representation of `P`. It holds for every `K`; if
-`K` is not compact, a coset can contain elements of `P` with different `δ_P`, and
+the closure of `K` is not compact, a coset can contain elements of `P` with different `δ_P`, and
 `Representation.cosetExtension_def` says which value is taken. -/
 theorem harishChandraRho_def (g : G) :
     P.harishChandraRho K g =
@@ -159,13 +162,14 @@ theorem harishChandraRho_nonneg (g : G) : 0 ≤ P.harishChandraRho K g := by
   · exact (P.harishChandraRho_pos K hg).le
   · exact (P.harishChandraRho_of_notMem K hg).ge
 
-variable [CompactSpace ↥K]
+-- It suffices that `K` has compact closure. For compact `K` this is found by instance search.
+variable [CompactSpace ↥K.topologicalClosure]
 
 private theorem cosetCompatible_modularRepresentation :
     (modularRepresentation P).CosetCompatible P.subtype (fun _ : Unit ↦ 1) K fun _ ↦ 1 :=
   (Representation.cosetCompatible_iff _ _ _ _ _).mpr fun p _ _ hp ↦ by
     have h := modularCharacter_eq_one_of_coe_mem_topologicalClosure (a := p)
-      (isCompact_iff_compactSpace.mpr ‹CompactSpace ↥K›).closure
+      (isCompact_iff_compactSpace.mpr ‹CompactSpace ↥K.topologicalClosure›)
       (K.le_topologicalClosure (by simpa using hp))
     rw [modularRepresentation_apply, h, NNReal.coe_one, one_mul]
 
@@ -214,9 +218,12 @@ theorem continuousOn_harishChandraRho :
     conv_lhs => rw [← hpk g, P.harishChandraRho_mul K (p g) (k g).property]
   refine continuousOn_iff_continuous_domRestrict.mpr <|
     continuous_iff_ultrafilter.mpr fun g u hu ↦ ?_
-  -- Along an ultrafilter converging to `g`, the component in `K` converges, to `l` say, so the
-  -- component in `P` converges in `G` to `g * l⁻¹` and hence in `P`, to `q` say.
-  obtain ⟨l, hl⟩ : ∃ l, Tendsto k u (𝓝 l) := ⟨_, (u.map k).le_nhds_lim⟩
+  -- Along an ultrafilter converging to `g`, the component in `K` converges to some `l` in the
+  -- closure of `K`, so the component in `P` converges in `G` to `g * l⁻¹` and hence in `P`, to `q`
+  -- say.
+  obtain ⟨l, hl⟩ : ∃ l : ↥K.topologicalClosure,
+      Tendsto (fun x ↦ inclusion K.le_topologicalClosure (k x)) u (𝓝 l) :=
+    ⟨_, (u.map fun x ↦ inclusion K.le_topologicalClosure (k x)).le_nhds_lim⟩
   have hp : Tendsto (fun x ↦ (p x : G)) u (𝓝 ((g : G) * (l : G)⁻¹)) :=
     (Tendsto.mul ((continuous_subtypeVal.tendsto g).comp hu)
       ((continuous_subtypeVal.tendsto l).comp hl).inv).congr fun x ↦
@@ -228,11 +235,12 @@ theorem continuousOn_harishChandraRho :
   have hmem : (q : G)⁻¹ * p g ∈ K.topologicalClosure := by
     have h := (hins.inv.mul (.refl (p g : G))).mem_closed_iff
       K.isClosed_topologicalClosure
-    refine h.mpr (K.le_topologicalClosure ?_)
+    refine h.mpr ?_
     rw [eq_mul_inv_of_mul_eq (hpk g)]
-    simpa [mul_assoc] using K.mul_mem l.property (K.inv_mem (k g).property)
+    simpa [mul_assoc, -topologicalClosure_coe] using K.topologicalClosure.mul_mem l.property
+      (K.le_topologicalClosure (K.inv_mem (k g).property))
   rw [Set.domRestrict_apply, hρ g, modularCharacter_eq_of_inv_mul_mem_topologicalClosure
-    (isCompact_iff_compactSpace.mpr ‹CompactSpace ↥K›).closure hmem]
+    (isCompact_iff_compactSpace.mpr ‹CompactSpace ↥K.topologicalClosure›) hmem]
   exact (((NNReal.continuous_coe.comp TauCeti.continuous_modularCharacter).tendsto q).comp
     hq).congr fun x ↦ (hρ x).symm
 
@@ -243,22 +251,35 @@ theorem continuous_harishChandraRho (hPK : (P : Set G) * (K : Set G) = univ) :
   continuousOn_univ.mp (hPK ▸ P.continuousOn_harishChandraRho K)
 
 /-- If `K ⊆ P K'`, then `ρ_K ≤ C ρ_{K'}` for a positive constant `C`. -/
-theorem exists_harishChandraRho_le_mul (K' : Subgroup G) [CompactSpace ↥K']
+theorem exists_harishChandraRho_le_mul (K' : Subgroup G) [CompactSpace ↥K'.topologicalClosure]
     (hK' : (K : Set G) ⊆ (P : Set G) * (K' : Set G)) :
     ∃ C : ℝ, 0 < C ∧ ∀ g : G, P.harishChandraRho K g ≤ C * P.harishChandraRho K' g := by
-  have hK : IsCompact (K : Set G) := isCompact_iff_compactSpace.mpr inferInstance
-  obtain ⟨k₀, hk₀, hmin⟩ := hK.exists_isMinOn ⟨1, K.one_mem⟩
-    ((P.continuousOn_harishChandraRho K').mono hK')
-  have hm := P.harishChandraRho_pos K' (hK' hk₀)
-  refine ⟨(P.harishChandraRho K' k₀)⁻¹, inv_pos.mpr hm, fun g ↦ ?_⟩
+  have hKc : IsCompact (K.topologicalClosure : Set G) :=
+    isCompact_iff_compactSpace.mpr inferInstance
+  have hKc' : IsCompact (K'.topologicalClosure : Set G) :=
+    isCompact_iff_compactSpace.mpr inferInstance
+  -- If `k = p k'` with `k ∈ K` and `k' ∈ K'`, then `p` lies in a compact subset `T` of `P`.
+  let T : Set ↥P :=
+    (↑) ⁻¹' _root_.closure ((K.topologicalClosure : Set G) * (K'.topologicalClosure : Set G))
+  have hT : IsCompact T := P.isCompact_preimage_coe (hKc.mul hKc').closure isClosed_closure
+  have hmemT {p : ↥P} {k k' : G} (hk : k ∈ K) (hk' : k' ∈ K') (h : (p : G) * k' = k) : p ∈ T :=
+    _root_.subset_closure ⟨k, K.le_topologicalClosure hk, k'⁻¹,
+      K'.le_topologicalClosure (K'.inv_mem hk'), (eq_mul_inv_of_mul_eq h).symm⟩
+  obtain ⟨q, -, hmin⟩ := hT.exists_isMinOn
+    ⟨1, hmemT K.one_mem K'.one_mem (by rw [coe_one, mul_one])⟩
+    TauCeti.continuous_modularCharacter.continuousOn
+  have hq : 0 < (modularCharacter q : ℝ) := modularCharacterFun_pos q
+  refine ⟨(modularCharacter q : ℝ)⁻¹, inv_pos.mpr hq, fun g ↦ ?_⟩
   by_cases hg : g ∈ (P : Set G) * (K : Set G)
   · obtain ⟨p, hp, k, hk, rfl⟩ := Set.mem_mul.mp hg
-    rw [P.harishChandraRho_mul K ⟨p, hp⟩ hk, P.harishChandraRho_mul_left K' ⟨p, hp⟩, mul_left_comm]
+    obtain ⟨p', hp', k', hk', h⟩ := Set.mem_mul.mp (hK' hk)
+    rw [P.harishChandraRho_mul K ⟨p, hp⟩ hk, P.harishChandraRho_mul_left K' ⟨p, hp⟩, ← h,
+      P.harishChandraRho_mul K' ⟨p', hp'⟩ hk', mul_left_comm]
     refine le_mul_of_one_le_right (NNReal.coe_nonneg _) ?_
-    rw [inv_mul_eq_div, one_le_div hm]
-    exact hmin hk
+    rw [inv_mul_eq_div, one_le_div hq]
+    exact hmin (hmemT (p := ⟨p', hp'⟩) hk hk' h)
   · rw [P.harishChandraRho_of_notMem K hg]
-    exact mul_nonneg (inv_nonneg.mpr hm.le) (P.harishChandraRho_nonneg K' g)
+    exact mul_nonneg (inv_nonneg.mpr hq.le) (P.harishChandraRho_nonneg K' g)
 
 end Rho
 

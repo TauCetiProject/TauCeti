@@ -140,17 +140,8 @@ multiplication by each `φ h`. -/
 theorem mem_invariants_restrict_leftRegular_iff {H : Type*} [Monoid H] (φ : H →* G) {f : Lp E p μ} :
     f ∈ ((μ.leftRegular 𝕜 E p).restrict φ).invariants ↔
       ∀ h : H, (fun x ↦ f (φ h * x)) =ᵐ[μ] f := by
-  rw [ContRepresentation.mem_invariants]
-  refine forall_congr' fun h ↦ ?_
-  -- `f` is fixed by `φ h` if and only if it is fixed by `(φ h)⁻¹`, which acts by `x ↦ f (φ h * x)`.
-  have hinv : μ.leftRegular 𝕜 E p (φ h) f = f ↔ μ.leftRegular 𝕜 E p (φ h)⁻¹ f = f := by
-    constructor <;> intro hf <;> conv_lhs => rw [← hf, ContRepresentation.apply_apply]
-    · rw [inv_mul_cancel, map_one, one_apply_eq_self]
-    · rw [mul_inv_cancel, map_one, one_apply_eq_self]
-  have hf := μ.coeFn_leftRegular (𝕜 := 𝕜) p (φ h)⁻¹ f
-  rw [inv_inv] at hf
-  rw [ContRepresentation.restrict_apply_apply, hinv, Lp.ext_iff]
-  exact hf.congr_left
+  rw [leftRegular_eq_lpKoopman]
+  exact TauCeti.mem_invariants_restrict_lpKoopman_iff φ
 
 /-- Restricting the counting-measure regular representation on `Lᵖ` (`1 ≤ p < ∞`) along an
 injective homomorphism from an infinite group leaves only the zero invariant vector. -/
