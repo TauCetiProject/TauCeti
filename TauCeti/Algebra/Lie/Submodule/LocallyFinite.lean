@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Semisimple.Defs
+public import Mathlib.Algebra.Lie.TensorProduct
 public import Mathlib.Algebra.Lie.Weights.Basic
 public import Mathlib.RingTheory.Finiteness.Bilinear
 
@@ -52,6 +53,9 @@ annihilated by a power of each simple root vector; see
   stated against a generating set and consumed against the subalgebra it generates.
 * `TauCeti.locallyFiniteSubmodule_eq_top_of_isIrreducible`: on an irreducible module, a set that
   acts locally finitely at one nonzero vector acts locally finitely everywhere.
+* `TauCeti.tmul_mem_locallyFiniteSubmodule` and
+  `TauCeti.locallyFiniteSubmodule_tensorProduct_eq_top`: a pure tensor of locally finite vectors
+  is locally finite for the diagonal action, so local finiteness passes to tensor products.
 
 ## Implementation notes
 
@@ -74,6 +78,8 @@ public section
 namespace TauCeti
 
 open LieAlgebra LieModule Module
+
+open scoped TensorProduct
 
 universe u v w
 
@@ -213,6 +219,39 @@ theorem comap_locallyFiniteSubmodule_le [Module.Finite R L] [IsNoetherianRing R]
   · simpa [Submodule.mem_comap, f.map_lie] using hst x hx _ hu
 
 end Map
+
+section TensorProduct
+
+variable {N : Type*} [AddCommGroup N] [Module R N] [LieRingModule L N] [LieModule R L N]
+
+/-- **A pure tensor of locally finite vectors is locally finite.** If `m` lies in a finitely
+generated `S`-stable subspace `V` of `M` and `n` in a finitely generated `S`-stable subspace `W` of
+`N`, then `m ⊗ₜ n` lies in the image of `V ⊗ W` in `M ⊗ N`, which is finitely generated and
+`S`-stable for the diagonal action `x (u ⊗ v) = x u ⊗ v + u ⊗ x v`. -/
+theorem tmul_mem_locallyFiniteSubmodule [Module.Finite R L] {S : Set L} {m : M} {n : N}
+    (hm : m ∈ locallyFiniteSubmodule R M S) (hn : n ∈ locallyFiniteSubmodule R N S) :
+    m ⊗ₜ[R] n ∈ locallyFiniteSubmodule R (M ⊗[R] N) S := by
+  obtain ⟨V, hVfg, hVst, hmV⟩ := hm
+  obtain ⟨W, hWfg, hWst, hnW⟩ := hn
+  let U := Submodule.map₂ (TensorProduct.mk R M N) V W
+  refine ⟨U, hVfg.map₂ _ hWfg, fun x hx t ht ↦ ?_, Submodule.apply_mem_map₂ _ hmV hnW⟩
+  refine (Submodule.map₂_le (r := U.comap (toEnd R L (M ⊗[R] N) x))).2 (fun u hu v hv ↦ ?_) ht
+  rw [Submodule.mem_comap, toEnd_apply_apply, TensorProduct.mk_apply,
+    TensorProduct.LieModule.lie_tmul_right]
+  exact add_mem (Submodule.apply_mem_map₂ _ (hVst x hx u hu) hv)
+    (Submodule.apply_mem_map₂ _ hu (hWst x hx v hv))
+
+/-- **Local finiteness passes to tensor products.** If every vector of `M` and every vector of `N`
+lies in a finitely generated `S`-stable subspace, then so does every vector of `M ⊗ N`. -/
+theorem locallyFiniteSubmodule_tensorProduct_eq_top [Module.Finite R L] {S : Set L}
+    (hM : locallyFiniteSubmodule R M S = ⊤) (hN : locallyFiniteSubmodule R N S = ⊤) :
+    locallyFiniteSubmodule R (M ⊗[R] N) S = ⊤ := by
+  rw [← LieSubmodule.toSubmodule_eq_top, eq_top_iff, ← TensorProduct.span_tmul_eq_top,
+    Submodule.span_le]
+  rintro _ ⟨m, n, rfl⟩
+  exact tmul_mem_locallyFiniteSubmodule (hM ▸ LieSubmodule.mem_top m) (hN ▸ LieSubmodule.mem_top n)
+
+end TensorProduct
 
 /-- **Local finiteness spreads over an irreducible module.** If some nonzero vector of an
 irreducible module lies in a finitely generated `S`-stable subspace, then every vector does. -/

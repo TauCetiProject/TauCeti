@@ -37,6 +37,9 @@ weight spaces of `M ⊗ N` and must agree with it termwise
   and on `N`, it acts locally nilpotently on `M ⊗ N`.
 * `TauCeti.tmul_mem_eigenspace_add` and `TauCeti.map₂_mk_eigenspace_le`: **eigenvalues add on
   pure tensors**, for the honest eigenspaces of a single element.
+* `TauCeti.tmul_mem_weightSpace_add` and `TauCeti.iSup_weightSpace_tensorProduct_eq_top`: the same
+  for the honest weight spaces `LieModule.weightSpace` of all of `L`, and a tensor product of two
+  modules that are sums of their weight spaces is again one. Here `L` need not be nilpotent.
 * `TauCeti.eigenspace_tensorProduct_eq_iSup_map₂_of_iSup_eq_top`: over a field of characteristic
   zero, if the integer eigenspaces of an element span both factors, then its eigenspace on `M ⊗ N`
   at an integer `j` is the sum over `a` of the images of `M_a ⊗ N_(j - a)`.
@@ -137,6 +140,26 @@ theorem map₂_mk_eigenspace_le {x : L} (μ ν : R) :
         ((toEnd R L N x).eigenspace ν) ≤
       (toEnd R L (M ⊗[R] N) x).eigenspace (μ + ν) :=
   Submodule.map₂_le.2 fun _ hm _ hn ↦ tmul_mem_eigenspace_add hm hn
+
+/-- **Weights add on pure tensors**, for the weight spaces `LieModule.weightSpace` of simultaneous
+eigenvectors of all of `L`. If `m` has weight `χ` and `n` has weight `ψ`, then `m ⊗ₜ n` has weight
+`χ + ψ`. No nilpotency of `L` is needed. -/
+theorem tmul_mem_weightSpace_add {χ ψ : L → R} {m : M} {n : N}
+    (hm : m ∈ weightSpace M χ) (hn : n ∈ weightSpace N ψ) :
+    m ⊗ₜ[R] n ∈ weightSpace (M ⊗[R] N) (χ + ψ) := by
+  rw [mem_weightSpace] at hm hn ⊢
+  intro x
+  rw [LieModule.lie_tmul_right, hm, hn, tmul_smul, ← smul_tmul', Pi.add_apply, add_smul]
+
+/-- **A tensor product of weight modules is a weight module.** If `M` and `N` are the sums of
+their weight spaces `LieModule.weightSpace`, then so is `M ⊗ N`. -/
+theorem iSup_weightSpace_tensorProduct_eq_top (hM : ⨆ χ : L → R, weightSpace M χ = ⊤)
+    (hN : ⨆ ψ : L → R, weightSpace N ψ = ⊤) :
+    ⨆ χ : L → R, weightSpace (M ⊗[R] N) χ = ⊤ := by
+  rw [← LieSubmodule.iSup_toSubmodule_eq_top] at hM hN ⊢
+  refine top_unique <| (iSup_map₂_mk_eq_top hM hN).ge.trans <| iSup₂_le fun χ ψ ↦ ?_
+  exact (Submodule.map₂_le.2 fun _ hm _ hn ↦ tmul_mem_weightSpace_add hm hn).trans
+    (le_iSup (fun θ ↦ (weightSpace (M ⊗[R] N) θ).toSubmodule) (χ + ψ))
 
 /-- **A tensor product of triangularizable modules is triangularizable.** If every element of `L`
 acts on `M` and on `N` with its generalized eigenspaces spanning, then the same holds on `M ⊗ N`:
