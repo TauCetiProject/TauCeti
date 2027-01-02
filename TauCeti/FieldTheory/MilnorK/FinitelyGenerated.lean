@@ -7,10 +7,10 @@ module
 
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 public import Mathlib.FieldTheory.IntermediateField.Algebraic
-public import TauCeti.RingTheory.MilnorK.Basic
+public import TauCeti.RingTheory.MilnorK.Grading
 
-import Mathlib.Algebra.Colimit.DirectLimit
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
+import TauCeti.FieldTheory.IntermediateField.Adjoin.RestrictScalars
 import TauCeti.FieldTheory.IntermediateField.FG
 
 /-!
@@ -42,6 +42,10 @@ in `D`, and a class of `D` vanishes exactly when it vanishes at some later stage
   `TauCeti.MilnorK.exists_finiteDimensional_map_algebraMap_eq`: every class of `K_nᴹ(L)` comes from
   `K_nᴹ(E)` for some finitely generated intermediate field `E`, of finite degree over `F` when
   `L / F` is algebraic.
+* `TauCeti.MilnorK.exists_fg_nsmul_eq_degreeMap_algebraMap` and
+  `TauCeti.MilnorK.exists_finiteDimensional_nsmul_eq_degreeMap_algebraMap`: a class of `K_nᴹ(F)`
+  that becomes divisible by `m` in `K_nᴹ(L)` is divisible by `m` in `K_nᴹ(E)` for some finitely
+  generated intermediate field `E`, of finite degree over `F` when `L / F` is algebraic.
 
 ## References
 
@@ -238,5 +242,38 @@ theorem exists_finiteDimensional_map_algebraMap_eq [Algebra.IsAlgebraic F L] {n 
       ∃ y ∈ degree E n, map (algebraMap E L) y = x := by
   obtain ⟨_, ⟨t, rfl⟩, hy⟩ := exists_fg_map_algebraMap_eq F hx
   exact ⟨_, finiteDimensional_adjoin fun y _ ↦ Algebra.IsIntegral.isIntegral y, hy⟩
+
+/-- **Divisibility at a finitely generated stage.** If the image of `x ∈ K_nᴹ(F)` in `K_nᴹ(L)` is
+divisible by `m`, then the image of `x` in `K_nᴹ(E)` is divisible by `m` for some finitely generated
+subextension `E` of `L / F`. -/
+theorem exists_fg_nsmul_eq_degreeMap_algebraMap {m n : ℕ} {x : degree F n} {y : degree L n}
+    (h : m • y = degreeMap (algebraMap F L) n x) :
+    ∃ E : IntermediateField F L, E.FG ∧
+      ∃ z : degree E n, m • z = degreeMap (algebraMap F E) n x := by
+  obtain ⟨E₁, hE₁, z, hz, hzy⟩ := exists_fg_map_algebraMap_eq F y.property
+  obtain rfl : degreeMap (algebraMap E₁ L) n ⟨z, hz⟩ = y := Subtype.ext (by simpa using hzy)
+  let d : degree E₁ n := m • ⟨z, hz⟩ - degreeMap (algebraMap F E₁) n x
+  have hd : degreeMap (algebraMap E₁ L) n d = 0 := by
+    rw [map_sub, map_nsmul, h, degreeMap_algebraMap_degreeMap_algebraMap, sub_self]
+  obtain ⟨_, ⟨t, rfl⟩, ht⟩ := exists_fg_map_algebraMap_eq_zero
+    (by simpa using congrArg Subtype.val hd)
+  let E₂ := adjoin E₁ (t : Set L)
+  -- `E₂.restrictScalars F` has the same carrier, field structure and `F`-algebra structure as `E₂`,
+  -- so the goal for it is by definition the statement over `E₂`
+  refine ⟨E₂.restrictScalars F, hE₁.restrictScalars_adjoin t.finite_toSet,
+    degreeMap (algebraMap E₁ E₂) n ⟨z, hz⟩, ?_⟩
+  have h₂ : degreeMap (algebraMap E₁ E₂) n d = 0 := Subtype.ext (by simpa using ht)
+  rw [map_sub, map_nsmul, degreeMap_algebraMap_degreeMap_algebraMap, sub_eq_zero] at h₂
+  exact h₂
+
+/-- **Divisibility at a finite stage.** If `L / F` is algebraic and the image of `x ∈ K_nᴹ(F)` in
+`K_nᴹ(L)` is divisible by `m`, then the image of `x` in `K_nᴹ(E)` is divisible by `m` for some
+finite subextension `E` of `L / F`. -/
+theorem exists_finiteDimensional_nsmul_eq_degreeMap_algebraMap [Algebra.IsAlgebraic F L]
+    {m n : ℕ} {x : degree F n} {y : degree L n} (h : m • y = degreeMap (algebraMap F L) n x) :
+    ∃ E : IntermediateField F L, FiniteDimensional F E ∧
+      ∃ z : degree E n, m • z = degreeMap (algebraMap F E) n x := by
+  obtain ⟨_, ⟨t, rfl⟩, hz⟩ := exists_fg_nsmul_eq_degreeMap_algebraMap h
+  exact ⟨_, finiteDimensional_adjoin fun y _ ↦ Algebra.IsIntegral.isIntegral y, hz⟩
 
 end TauCeti.MilnorK
