@@ -140,12 +140,26 @@ theorem ae_weighted_ne_zero {μ : Measure α} {w : α → ℝ≥0} (hw : AEMeasu
   weighted_absolutelyContinuous_withDensity.ae_le <|
     (ae_withDensity_iff' hw.coe_nnreal_ennreal).2 (ae_of_all _ fun _ hx => by simpa using hx)
 
-/-- For an almost everywhere measurable weight, the restriction of the base measure to the zero set
-of the weight is mutually singular with the weighted measure. -/
-theorem restrict_mutuallySingular_weighted {μ : Measure α} {w : α → ℝ≥0}
-    (hw : AEMeasurable w μ) : μ.restrict {x | w x = 0} ⟂ₘ μ.weighted w := by
-  simpa using (restrict_mutuallySingular_withDensity hw.coe_nnreal_ennreal).mono_ac .rfl
-    weighted_absolutelyContinuous_withDensity
+/-- The restriction of the base measure to the zero set of a weight is mutually singular with the
+weighted measure. The weight need not be measurable. -/
+theorem restrict_mutuallySingular_weighted {μ : Measure α} {w : α → ℝ≥0} :
+    μ.restrict {x | w x = 0} ⟂ₘ μ.weighted w := by
+  rcases eq_or_ne (∫⁻ x, (w x : ℝ≥0∞) ∂μ) ∞ with htop | htop
+  · rw [weighted_eq_zero_of_lintegral_eq_top htop]
+    exact MutuallySingular.zero_right
+  -- The positivity set of a measurable minorant of `w` with the same integral separates them.
+  obtain ⟨g, hg, hgw, hint⟩ := exists_measurable_le_lintegral_eq μ fun x => (w x : ℝ≥0∞)
+  have hs : MeasurableSet (Function.support g) := measurableSet_support hg
+  refine .mk (s := Function.support g) (t := (Function.support g)ᶜ) ?_
+    (weighted_absolutelyContinuous_withDensity ?_) (Set.union_compl_self _).ge
+  · rw [restrict_apply hs]
+    refine measure_mono_null (fun x hx => hx.1 ?_) measure_empty
+    exact nonpos_iff_eq_zero.1 ((hgw x).trans_eq (by simp [show w x = 0 from hx.2]))
+  have hle : ∫⁻ x, (w x : ℝ≥0∞) ∂μ ≤ ∫⁻ x in Function.support g, (w x : ℝ≥0∞) ∂μ := by
+    rw [hint, ← setLIntegral_eq_of_support_subset subset_rfl]
+    exact lintegral_mono hgw
+  rw [withDensity_apply _ hs.compl, setLIntegral_compl hs (ne_top_of_le_ne_top htop
+    (setLIntegral_le_lintegral _ _)), tsub_eq_zero_of_le hle]
 
 /-- For an almost everywhere measurable weight with finite total weight `Z`, the base measure is its
 restriction to the zero set of the weight plus the weighted measure with density `Z / w`. A zero

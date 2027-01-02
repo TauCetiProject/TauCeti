@@ -116,8 +116,9 @@ requiring the reference measure itself to be sigma-finite.
   `μ ≪ μ.withDensity f` if and only if `f` is almost everywhere nonzero. For the density `f⁻¹` the
   condition is that `f` is almost everywhere finite
   (`MeasureTheory.absolutelyContinuous_self_withDensity_inv_iff`).
-* `MeasureTheory.ae_ne_top_of_sigmaFinite_withDensity`: if the measure weighted by an a.e.
-  measurable density is σ-finite, the density is almost everywhere finite.
+* `MeasureTheory.ae_ne_top_of_sigmaFinite_withDensity`: if the measure weighted by a density is
+  σ-finite and the set where the density is infinite is null measurable, the density is almost
+  everywhere finite.
 * `MeasureTheory.withDensity_eq_iff_of_sigmaFinite_withDensity`: two a.e. measurable densities
   presenting the same sigma-finite weighted measure agree almost everywhere against the reference
   measure.
@@ -664,12 +665,16 @@ theorem absolutelyContinuous_self_withDensity_inv_iff {α : Type*} [MeasurableSp
     μ ≪ μ.withDensity (fun x ↦ (f x)⁻¹) ↔ ∀ᵐ x ∂μ, f x ≠ ∞ := by
   simpa using absolutelyContinuous_self_withDensity_iff hf.fun_inv
 
-/-- If the measure weighted by an almost everywhere measurable density is σ-finite, the density is
-almost everywhere finite. -/
+/-- If the measure weighted by a density is σ-finite and the set where the density is infinite is
+null measurable, the density is almost everywhere finite. The density need not be measurable. -/
 theorem ae_ne_top_of_sigmaFinite_withDensity {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    {f : α → ℝ≥0∞} (hf : AEMeasurable f μ) [SigmaFinite (μ.withDensity f)] : ∀ᵐ x ∂μ, f x ≠ ∞ :=
-  ae_of_forall_lintegral_ne_top_ae_restrict fun _ _ hs ↦
-    (ae_lt_top' hf.restrict hs).mono fun _ hx ↦ hx.ne
+    {f : α → ℝ≥0∞} (hf : NullMeasurableSet {x | f x = ∞} μ) [SigmaFinite (μ.withDensity f)] :
+    ∀ᵐ x ∂μ, f x ≠ ∞ := by
+  refine ae_of_forall_lintegral_ne_top_ae_restrict (w := f) fun s _ hs ↦ ?_
+  have hle : {x | f x = ∞}.indicator (fun _ ↦ ∞) ≤ f := Set.indicator_le fun _ hx ↦ hx.ge
+  have htop := ne_top_of_le_ne_top hs (lintegral_mono hle)
+  rw [lintegral_indicator_const₀ (hf.mono Measure.restrict_le_self)] at htop
+  exact measure_eq_zero_iff_ae_notMem.1 (by_contra fun h ↦ htop (ENNReal.top_mul h))
 
 /-- Two a.e. measurable `ℝ≥0∞`-valued densities define the same σ-finite weighted measure if and
 only if they agree almost everywhere with respect to the reference measure `μ`.
