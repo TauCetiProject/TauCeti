@@ -14,7 +14,7 @@ import TauCeti.Topology.VectorBundle.ConstantRank
 /-!
 # Stiefel–Whitney classes in short exact sequences
 
-Let `0 → E' → E → E'' → 0` be a short exact sequence of real vector bundles over a compact space.
+Let `0 → E' → E → E'' → 0` be a short exact sequence of real vector bundles over a space.
 Then `w(E) = w(E') w(E'')` (`TauCeti.totalStiefelWhitneyClass_eq_mul_of_exact`): the orthogonal
 complement of the image of `E'` in `E` projects isomorphically onto `E''`, so this is the Whitney
 product formula for a subbundle and its orthogonal complement. No splitting of the sequence has to
@@ -40,7 +40,7 @@ open Bundle Module DirectSum Function
 
 namespace TauCeti
 
-variable {B : Type} [TopologicalSpace B] [CompactSpace B]
+variable {B : Type} [TopologicalSpace B]
   {F F' F'' : Type} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
   [NormedAddCommGroup F''] [NormedSpace ℝ F''] [FiniteDimensional ℝ F'']

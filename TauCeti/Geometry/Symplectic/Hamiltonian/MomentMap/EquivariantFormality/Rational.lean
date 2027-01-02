@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.EquivariantFormality
+import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Cohomology
 import TauCeti.AlgebraicTopology.EquivariantCohomology.Formality
 import TauCeti.Geometry.Lie.Subgroup.OneParameter
 import TauCeti.Geometry.Manifold.ModelWithCorners.Small
@@ -168,12 +169,14 @@ theorem exists_lerayHirsch_torusBorel_bijective_of_charZero {n : ℕ}
       ∀ m, Function.Bijective (TopCat.lerayHirsch
         (projHom (ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n)) M) m e) := by
   have := FiniteCWType.of_isManifold M I'
-  -- The surjectivity and the finiteness have coefficients `ModuleCat.of K K`, which is
+  -- Surjectivity uses coefficients `ModuleCat.of K K`, which is
   -- `𝟙_ (ModuleCat K)` by definition, as the Leray–Hirsch statements expect.
   obtain ⟨e, he, hbij⟩ := exists_lerayHirsch_torusBorel_bijective_of_surjective (fun d ↦ ⇑(b d)) x₀
     (h.surjective_singularCohomologyMap_torusBorelFiberInclusion_of_charZero hσ hσG K φ hφ hφM x₀)
   exact ⟨e, he, fun m ↦ hbij m
-    (fun d _ ↦ finite_singularHomology_of_finiteCWType M (ModuleCat.of K K) d)
+    (fun d _ ↦ by
+      have := finite_singularCohomology_of_finiteCWType M K d
+      exact Module.Finite.finite_basis (b d))
     fun d _ ↦ ⟨(b d).linearIndependent, (b d).span_eq.ge⟩⟩
 
 end TauCeti.SmoothTwoForm.IsMomentMap

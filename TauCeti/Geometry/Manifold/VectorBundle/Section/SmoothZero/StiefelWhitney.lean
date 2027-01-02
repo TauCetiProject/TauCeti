@@ -17,7 +17,7 @@ import TauCeti.Topology.VectorBundle.Projectivization.StiefelWhitney.Exact.Pullb
 /-!
 # The second Stiefel–Whitney class of the zero set of a section of a complex bundle
 
-Let `s` be a section of a complex vector bundle `L` over a compact manifold `X` which is transverse
+Let `s` be a section of a complex vector bundle `L` over a manifold `X` which is transverse
 to the zero section, and let `f : Z → X` be an immersion of a compact manifold into the zeros of `s`
 whose tangent spaces are the kernels of the linearizations of `s`. The linearization gives an exact
 sequence `0 → TZ → f^* TX → f^* L → 0`, so
@@ -47,7 +47,7 @@ namespace TauCeti
 
 variable {X E H Z Y H' : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  [TopologicalSpace X] [CompactSpace X] [ChartedSpace H X] [IsManifold I 1 X]
+  [TopologicalSpace X] [ChartedSpace H X] [IsManifold I 1 X]
   [NormedAddCommGroup Y] [NormedSpace ℝ Y] [FiniteDimensional ℝ Y]
   [TopologicalSpace H'] {J : ModelWithCorners ℝ Y H'}
   [TopologicalSpace Z] [CompactSpace Z] [T2Space Z] [ChartedSpace H' Z] [IsManifold J 1 Z]

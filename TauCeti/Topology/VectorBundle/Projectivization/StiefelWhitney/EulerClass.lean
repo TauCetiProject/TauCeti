@@ -16,7 +16,7 @@ import TauCeti.Topology.VectorBundle.Thom.RankZero
 /-!
 # The top Stiefel–Whitney class is the mod `2` Euler class
 
-Let `E` be a real vector bundle of rank `n` with fibre inner products over a compact base `B`. With
+Let `E` be a real vector bundle of rank `n` with fibre inner products over a base `B`. With
 coefficients in `𝔽₂` every real vector bundle, orientable or not, has a unique Thom class
 `u ∈ Hⁿ(E, E₀; 𝔽₂)` (`TauCeti.existsUnique_isThomClass_of_subsingleton_units`), and its Euler class
 `e(u) ∈ Hⁿ(B; 𝔽₂)`, the pull-back of `u` along the zero section, is the mod `2` Euler class of `E`.
@@ -39,7 +39,7 @@ For a line bundle, the line class `a` of `P(E)` is the mod `2` Euler class of th
 bundle `H` (`TauCeti.ProjectiveBundle.modTwoLineClass`), and `H` is isomorphic to the pullback of
 `E` along the projection `π : P(E) → B`, a homeomorphism; so the relation `a = π^* w₁(E)` says that
 `w₁(E)` is the mod `2` Euler class of `E`. In rank at least `2`, by the splitting principle
-(`TauCeti.exists_isOrthogonalLineSplitting_modTwo`) there is a map `f : X → B` of compact spaces,
+(`TauCeti.exists_isOrthogonalLineSplitting_modTwo`) there is a proper map `f : X → B`,
 injective on mod `2` cohomology, such that `f^* E` has a line subbundle `L`. Then `f^* E ≃ L ⊕ Lᗮ`.
 By the Whitney sum formula the top class of `L ⊕ Lᗮ` is `w₁(L) w_{n-1}(Lᗮ)`
 (`TauCeti.stiefelWhitneyClass_hermitianSum_of_finrank_eq`), and by the Whitney product formula for
@@ -176,7 +176,7 @@ end Prod
 
 /-! ### The top Stiefel–Whitney class -/
 
-variable {B : Type} [TopologicalSpace B] [CompactSpace B]
+variable {B : Type} [TopologicalSpace B]
   {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {E : B → Type} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
   [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E]
@@ -212,7 +212,7 @@ the product of those of `W` and `Wᗮ`, whose Euler class is `e(W) e(Wᗮ)`. -/
 private theorem stiefelWhitneyClass_eq_eulerClass_of_hasLocalSubbundleFrames {m : ℕ}
     (hF : finrank ℝ F = m + 1 + 1) {W : Π x, Submodule ℝ (E x)}
     (hW : HasLocalSubbundleFrames F (Fin 1) W)
-    (ih : ∀ {B : Type} [TopologicalSpace B] [CompactSpace B] {F : Type} [NormedAddCommGroup F]
+    (ih : ∀ {B : Type} [TopologicalSpace B] {F : Type} [NormedAddCommGroup F]
       [NormedSpace ℝ F] [FiniteDimensional ℝ F] {E : B → Type} [∀ x, NormedAddCommGroup (E x)]
       [∀ x, InnerProductSpace ℝ (E x)] [TopologicalSpace (TotalSpace F E)] [FiberBundle F E]
       [VectorBundle ℝ F E] [ContinuousFiberNorm F E] {V : Type} [NormedAddCommGroup V]
@@ -271,7 +271,7 @@ private theorem stiefelWhitneyClass_eq_eulerClass_of_isFiberGenerator {r : ℕ}
   | succ m ih =>
   -- Pull back along a map `f`, injective on mod `2` cohomology, after which `E` splits off a line;
   -- the classes of `f^* E` agree by induction on the rank.
-  obtain ⟨X, _, _, f, -, hf, L, hL⟩ := exists_isOrthogonalLineSplitting_modTwo E hF
+  obtain ⟨X, _, f, -, -, hf, L, hL⟩ := exists_isOrthogonalLineSplitting_modTwo E hF
   refine (TopCat.singularCohomologyInjective_iff _).1 hf (m + 1 + 1) ?_
   have hφ := Pullback.continuous_lift F E f
   rw [← stiefelWhitneyClass_pullback, stiefelWhitneyClass_eq_eulerClass_of_hasLocalSubbundleFrames
@@ -297,7 +297,7 @@ private theorem stiefelWhitneyClass_zero_eq_eulerClass (hF : finrank ℝ F = 0)
     (hv b))).symm
 
 /-- **The top Stiefel–Whitney class is the mod `2` Euler class.** For a real vector bundle `E` of
-rank `n` with fibre inner products over a compact base, the top Stiefel–Whitney class `wₙ(E)` of
+rank `n` with fibre inner products, the top Stiefel–Whitney class `wₙ(E)` of
 the projective relation is the Euler class `e(u) ∈ Hⁿ(B; 𝔽₂)` of the mod `2` Thom class `u` of `E`,
 which exists and is unique without any orientation
 (`TauCeti.existsUnique_isThomClass_of_subsingleton_units`). In rank `0` both classes are `1`. -/
@@ -320,7 +320,7 @@ theorem stiefelWhitneyClass_finrank_eq_eulerClass
   · exact stiefelWhitneyClass_eq_eulerClass_of_isFiberGenerator hn hv
 
 /-- **A nowhere-zero section kills the top Stiefel–Whitney class.** If a real vector bundle `E` of
-rank `n` with fibre inner products over a compact base has a continuous section `s` with
+rank `n` with fibre inner products has a continuous section `s` with
 `s b ≠ 0` for every `b`, then `wₙ(E) = 0`. -/
 theorem stiefelWhitneyClass_finrank_eq_zero_of_forall_ne_zero {s : ∀ b, E b}
     (hs : Continuous fun b ↦ TotalSpace.mk' F b (s b)) (hs₀ : ∀ b, s b ≠ 0) :

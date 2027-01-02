@@ -16,7 +16,7 @@ import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 /-!
 # Stiefel–Whitney classes of the tangent bundle
 
-Let `M` be a compact `C¹` manifold modelled on a finite-dimensional real normed space `E`. Its
+Let `M` be a `C¹` manifold modelled on a finite-dimensional real normed space `E`. Its
 tangent bundle has no inner products of its own, so its Stiefel–Whitney classes
 `wᵢ(TM) ∈ Hⁱ(M; 𝔽₂)` are read through a continuous Riemannian metric `g`: they are the classes
 `TauCeti.stiefelWhitneyClass` of the copy `TauCeti.WithFiberMetric g` of the tangent bundle on
@@ -69,12 +69,12 @@ open scoped Manifold EuclideanSpace
 
 namespace TauCeti
 
-variable {M E H : Type} [TopologicalSpace M] [CompactSpace M] [NormedAddCommGroup E]
+variable {M E H : Type} [TopologicalSpace M] [NormedAddCommGroup E]
   [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H] [ChartedSpace H M]
   {I : ModelWithCorners ℝ E H} [IsManifold I 1 M]
   (g : ContinuousRiemannianMetric E (TangentSpace I : M → Type))
 
-/-- The `i`-th **Stiefel–Whitney class** `wᵢ(TM) ∈ Hⁱ(M; 𝔽₂)` of the tangent bundle of a compact
+/-- The `i`-th **Stiefel–Whitney class** `wᵢ(TM) ∈ Hⁱ(M; 𝔽₂)` of the tangent bundle of a
 `C¹` manifold `M`, computed with the continuous Riemannian metric `g`: the class
 `TauCeti.stiefelWhitneyClass` of the tangent bundle carrying the inner product `g`
 (`TauCeti.WithFiberMetric g`), with the projectivization formed on `ℝⁿ`, `n = dim M`. -/
@@ -120,10 +120,10 @@ theorem tangentStiefelWhitneyClass_eq_zero_of_linearIsometryEquiv {F : Type}
   stiefelWhitneyClass_eq_zero_of_linearIsometryEquiv Φ hΦ hi
 
 /-- **Naturality of the Stiefel–Whitney classes of tangent bundles under local diffeomorphisms**:
-if `f : N → M` is a `C¹` local diffeomorphism of compact manifolds, for instance the inclusion of a
+if `f : N → M` is a `C¹` local diffeomorphism of manifolds, for instance the inclusion of a
 union of components or a finite covering, then `f^* wᵢ(TM) = wᵢ(TN)`. -/
 theorem singularCohomologyMap_tangentStiefelWhitneyClass_of_isLocalDiffeomorph
-    {N H' : Type} [TopologicalSpace N] [CompactSpace N] [TopologicalSpace H'] [ChartedSpace H' N]
+    {N H' : Type} [TopologicalSpace N] [TopologicalSpace H'] [ChartedSpace H' N]
     {J : ModelWithCorners ℝ E H'} [IsManifold J 1 N]
     (h : ContinuousRiemannianMetric E (TangentSpace J : N → Type)) {f : C(N, M)}
     (hf : IsLocalDiffeomorph J I 1 f) (i : ℕ) :

@@ -33,8 +33,7 @@ On each fibre of `P(E)`, a complex projective space `CPⁿ⁻¹`, the tautologic
 the bundle associated with the Hopf bundle, so the line class restricts to a generator of
 `H²(CPⁿ⁻¹; ℤ)`
 (`TauCeti.ProjectiveBundle.span_singularCohomologyMap_fiberι_complexLineClass_eq_top`). By the
-Leray–Hirsch theorem, over a compact base `B` the powers `1, a, …, aⁿ⁻¹` are a basis of
-`H*(P(E); ℤ)` over `H*(B; ℤ)`
+Leray–Hirsch theorem, the powers `1, a, …, aⁿ⁻¹` are a basis of `H*(P(E); ℤ)` over `H*(B; ℤ)`
 (`TauCeti.ProjectiveBundle.lerayHirsch_singularCohomologyPow_complexLineClass_bijective`). This is
 the input for the definition of the Chern classes of `E` by the projective relation. In particular
 the projection `P(E) → B` is injective on integral cohomology when `E` has positive rank
@@ -61,9 +60,9 @@ change of the model space `V`. The real analogue, with coefficients in `𝔽₂`
 * `TauCeti.ProjectiveBundle.lerayHirsch_singularCohomologyPow_complexLineClass_bijective`: the
   Leray–Hirsch theorem for the powers of the line class.
 * `TauCeti.ProjectiveBundle.singularCohomologyRingCoefficientMap_complexLineClass_ne_zero`: the
-  reduction mod `2` of the line class is not zero in rank at least two, over a nonempty compact
+  reduction mod `2` of the line class is not zero in rank at least two, over a nonempty
   base.
-* `TauCeti.ProjectiveBundle.singularCohomologyInjective_projHom_complex`: over a compact base, the
+* `TauCeti.ProjectiveBundle.singularCohomologyInjective_projHom_complex`: the
   projection `P(E) → B` is injective on integral cohomology in positive rank.
 * `TauCeti.ProjectiveBundle.complexLineClass_eq_singularCohomologyMap_projHom`: for a line bundle
   `E`, the line class is `π^* c₁(E)`.
@@ -263,11 +262,11 @@ theorem span_singularCohomologyMap_fiberι_complexLineClass_eq_top (x : B) :
   exact ComplexProjectiveSpace.span_uliftIntegralCohomologyEquiv_hopfLineFirstChernClass_eq_top
 
 /-- **The Leray–Hirsch theorem for the complex line class.** Let `E` be a complex vector bundle of
-rank `N + 1` with Hermitian fibre metrics over a compact base `B`, and `a` the line class of its
+rank `N + 1` with Hermitian fibre metrics over a space `B`, and `a` the line class of its
 projectivization `P(E)`. Then every class of `P(E)` is uniquely a sum `∑_{i ≤ N} π^* b_i ⌣ aⁱ` with
 `b_i ∈ H^{n - 2i}(B; ℤ)`: the Leray–Hirsch map of the classes `1, a, …, aᴺ` is bijective in every
 degree `n`. -/
-theorem lerayHirsch_singularCohomologyPow_complexLineClass_bijective [CompactSpace B] {N : ℕ}
+theorem lerayHirsch_singularCohomologyPow_complexLineClass_bijective {N : ℕ}
     (hN : finrank ℂ F = N + 1) (n : ℕ) :
     Function.Bijective (TopCat.lerayHirsch (projHom ℂ F E V) n
       fun d (i : {i : ℕ // i ≤ N ∧ 2 * i = d}) ↦
@@ -277,8 +276,8 @@ theorem lerayHirsch_singularCohomologyPow_complexLineClass_bijective [CompactSpa
     span_singularCohomologyMap_fiberι_complexLineClass_eq_top n
 
 /-- The reduction mod `2` of the line class of a complex projective bundle is not zero, for a bundle
-of rank at least two over a nonempty compact base. -/
-theorem singularCohomologyRingCoefficientMap_complexLineClass_ne_zero [CompactSpace B]
+of rank at least two over a nonempty base. -/
+theorem singularCohomologyRingCoefficientMap_complexLineClass_ne_zero
     [Nonempty B] (h : 1 < finrank ℂ F) :
     (TopCat.of _).singularCohomologyRingCoefficientMap (Int.castRingHom (ZMod 2)) 2
       (complexLineClass F E V) ≠ 0 := by
@@ -310,10 +309,10 @@ theorem singularCohomologyRingCoefficientMap_complexLineClass_ne_zero [CompactSp
   omega
 
 /-- **The projection of a complex projectivization is injective on integral cohomology.** For a
-complex vector bundle `E` of positive rank over a compact base `B`, the projection `P(E) → B`
+complex vector bundle `E` of positive rank over a base `B`, the projection `P(E) → B`
 induces injective maps `Hⁿ(B; ℤ) → Hⁿ(P(E); ℤ)` in every degree, by the Leray–Hirsch theorem for
 the line class. -/
-theorem singularCohomologyInjective_projHom_complex [CompactSpace B] (h : 0 < finrank ℂ F) :
+theorem singularCohomologyInjective_projHom_complex (h : 0 < finrank ℂ F) :
     TopCat.singularCohomologyInjective (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ))
       (projHom ℂ F E V) :=
   (TopCat.singularCohomologyInjective_iff _).2 <|

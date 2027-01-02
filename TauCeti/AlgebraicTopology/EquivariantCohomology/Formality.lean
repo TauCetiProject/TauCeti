@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Singular.BettiNumber
 public import TauCeti.Topology.Algebra.GroupAction.SubMulAction
 import TauCeti.Algebra.Order.BigOperators.NatAntidiagonal
 import TauCeti.AlgebraicTopology.Cohomology.TorusBorel.BettiNumber
+import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.Field
 import TauCeti.AlgebraicTopology.EquivariantCohomology.BettiNumber
 import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.FiniteCWType
 import TauCeti.Topology.FiberBundle.Associated.Action
@@ -288,7 +289,9 @@ theorem exists_lerayHirsch_torusBorel_bijective_of_sum_bettiNumber_le {n : ℕ} 
   obtain ⟨e, he, hbij⟩ := exists_lerayHirsch_torusBorel_bijective_of_surjective (fun d ↦ ⇑(b d)) x₀
     (surjective_singularCohomologyMap_torusBorelFiberInclusion_of_sum_bettiNumber_le k hV hfix hA
       i r hi hr hri H hH hM hD hle x₀)
-  exact ⟨e, he, fun m ↦ hbij m (fun d _ ↦ hM d)
+  exact ⟨e, he, fun m ↦ hbij m (fun d _ ↦ by
+    have := (TopCat.finite_singularCohomology_iff (k := k) (TopCat.of M) d).2 (hM d)
+    exact Module.Finite.finite_basis (b d))
     fun d _ ↦ ⟨(b d).linearIndependent, (b d).span_eq.ge⟩⟩
 
 end TauCeti.ComplexProjectiveSpace

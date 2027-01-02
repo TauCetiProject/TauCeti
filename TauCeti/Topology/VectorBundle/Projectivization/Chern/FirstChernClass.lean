@@ -12,7 +12,7 @@ import TauCeti.Topology.VectorBundle.Subbundle.HermitianSum
 /-!
 # The first Chern class of the projective relation
 
-Let `E` be a complex vector bundle of rank `n` with fibre inner products over a compact base `B`.
+Let `E` be a complex vector bundle of rank `n` with fibre inner products over an arbitrary base `B`.
 Two first Chern classes are attached to `E`. The class `c₁(E) = TauCeti.chernClass F E V 1` is the
 coefficient of degree `2` of the projective relation
 
@@ -36,7 +36,7 @@ additive.
 For a line `E` the projective relation reads `a - π^* c₁(E) = 0`, and the line class `a` is the
 pullback of `c₁(det E)` along `π`, so the two classes agree; in rank `0` both vanish. In rank at
 least `2`, by the splitting principle (`TauCeti.exists_isOrthogonalLineSplitting_complex`) there is
-a map `f : X → B` of compact spaces, injective on integral cohomology, such that `f^* E` has a line
+a proper surjection `f : X → B`, injective on integral cohomology, such that `f^* E` has a line
 subbundle `L`. Then `f^* E ≃ L ⊕ Lᗮ`, the rank of `Lᗮ` is smaller than that of `E`, and both classes
 of `f^* E` are the sums of those of `L` and `Lᗮ`, so by naturality and induction on the rank the two
 classes of `f^* E`, hence of `E`, agree.
@@ -75,7 +75,7 @@ local macro "evenH(" X:term ")" : term => `(fun i : ℕ ↦
 
 /-! ### The two first Chern classes agree -/
 
-variable {B : Type} [TopologicalSpace B] [CompactSpace B]
+variable {B : Type} [TopologicalSpace B]
   {F : Type} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
   {E : B → Type} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℂ (E x)]
   [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℂ F E]
@@ -103,14 +103,13 @@ private theorem chernClass_one_eq_uliftIntegralCohomologyEquiv_firstChernClass_o
   simp only [h, Finset.sum_range_succ, Finset.sum_range_zero, zero_add, h0, h1, map_one]
   ring
 
-omit [CompactSpace B] in
 /-- The two first Chern classes agree after pulling back along a map that splits off a line
 subbundle `L` of the pullback, provided they agree on bundles of rank smaller than that of `E`:
 `f^* E ≃ L ⊕ Lᗮ`, and both classes are additive on orthogonal direct sums. -/
 private theorem chernClass_one_pullback_eq_of_hasLocalSubbundleFrames {X : Type}
-    [TopologicalSpace X] [CompactSpace X] (f : C(X, B)) {m : ℕ} (hm : finrank ℂ F = m + 1)
+    [TopologicalSpace X] (f : C(X, B)) {m : ℕ} (hm : finrank ℂ F = m + 1)
     {L : Π x, Submodule ℂ (((f : X → B) *ᵖ E) x)} (hL : HasLocalSubbundleFrames F (Fin 1) L)
-    (ih : ∀ {B : Type} [TopologicalSpace B] [CompactSpace B] {F : Type} [NormedAddCommGroup F]
+    (ih : ∀ {B : Type} [TopologicalSpace B] {F : Type} [NormedAddCommGroup F]
       [NormedSpace ℂ F] [FiniteDimensional ℂ F] {E : B → Type} [∀ x, NormedAddCommGroup (E x)]
       [∀ x, InnerProductSpace ℂ (E x)] [TopologicalSpace (TotalSpace F E)] [FiberBundle F E]
       [VectorBundle ℂ F E] [ContinuousFiberNorm F E] {V : Type} [NormedAddCommGroup V]
@@ -128,7 +127,7 @@ private theorem chernClass_one_pullback_eq_of_hasLocalSubbundleFrames {X : Type}
     ih (by simp)]
 
 /-- **The first Chern class of the projective relation is that of the determinant line.** For a
-complex vector bundle `E` of any rank with fibre inner products over a compact base, the class
+complex vector bundle `E` of any rank with fibre inner products over an arbitrary base, the class
 `c₁(E)` of the projective relation is `TauCeti.firstChernClass F E = c₁(det E)`, the Euler class of
 the underlying oriented real plane bundle of the determinant line, transported to coefficients in
 `𝟙_ (ModuleCat ℤ)`. -/
@@ -142,7 +141,7 @@ theorem chernClass_one_eq_uliftIntegralCohomologyEquiv_firstChernClass :
   · exact chernClass_one_eq_uliftIntegralCohomologyEquiv_firstChernClass_of_finrank_eq_one hn
   -- Pull back along a map `f`, injective on integral cohomology, after which `E` splits off a
   -- line; the classes of `f^* E` agree by induction on the rank.
-  obtain ⟨X, _, _, f, -, hf, L, hL⟩ := exists_isOrthogonalLineSplitting_complex E hn
+  obtain ⟨X, _, f, -, -, hf, L, hL⟩ := exists_isOrthogonalLineSplitting_complex E hn
   refine (TopCat.singularCohomologyInjective_iff _).1 hf (2 * 1) ?_
   rw [← chernClass_pullback, ← TopCat.uliftIntegralCohomologyEquiv_naturality,
     ← firstChernClass_pullback]

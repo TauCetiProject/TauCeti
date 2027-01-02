@@ -14,7 +14,7 @@ public import TauCeti.Topology.VectorBundle.Subbundle
 /-!
 # Stiefel–Whitney classes and nowhere vanishing sections
 
-Let `E'` be a real vector bundle over a compact base with a continuous section `T`, and let `E` be
+Let `E'` be a real vector bundle over a base with a continuous section `T`, and let `E` be
 a bundle of rank one less with a continuous fibrewise injective linear map `φ : E → E'` whose image
 misses `T`. Then `E' = ℝ T ⊕ φ E`, and the line `ℝ T` is trivial, so `E` and `E'` have the same
 Stiefel–Whitney classes (`TauCeti.totalStiefelWhitneyClass_eq_of_notMem_range`). In particular this
@@ -46,7 +46,7 @@ open scoped InnerProductSpace
 
 namespace TauCeti
 
-variable {B : Type} [TopologicalSpace B] [CompactSpace B]
+variable {B : Type} [TopologicalSpace B]
   {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {E : B → Type} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
   [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E]

@@ -368,15 +368,20 @@ private theorem exists_leadingCoeff {κ : Type*} (s : Finset κ)
           (λ_ (𝟙_ (ModuleCat.{0} K))).hom 0 q q (zero_add q) u)) →
         Function.Injective (E.singularCup K (λ_ (𝟙_ (ModuleCat.{0} K))).inv
           (λ_ (𝟙_ (ModuleCat.{0} K))).hom (2 * d) m n h e)) := by
-  have hLH := lerayHirsch_singularCohomologyPow_bijective_of_trivializations_complexProjectiveSpace
-    s t hcover c hc
+  have hp (x : B) : ∃ t : Bundle.Trivialization (TopCat.of (ComplexProjectiveSpace N)) p,
+      x ∈ t.baseSet := by
+    obtain ⟨i, -, hx⟩ := Set.mem_iUnion₂.1 (hcover.symm ▸ Set.mem_univ x)
+    exact ⟨t i, hx⟩
+  have hLH :=
+    lerayHirsch_singularCohomologyPow_bijective_of_exists_trivialization_complexProjectiveSpace
+      hp c hc
   obtain ⟨b, rfl⟩ := (hLH (2 * d)).2 e
   have hd : d ≤ N := by omega
   refine ⟨b ⟨⟨(2 * d, 0), add_zero _⟩, ⟨d, hd, rfl⟩⟩,
     fun x ↦ ⟨singularCohomologyMap_fiberι_lerayHirsch c hd b x, ?_⟩,
     injective_singularCup_lerayHirsch_singularCohomologyPow p c h hn (hLH m).2 (hLH n).1 b⟩
-  obtain ⟨i, -, hx⟩ := Set.mem_iUnion₂.1 (hcover.symm ▸ Set.mem_univ x)
-  exact smul_left_injective_singularCohomologyPow_fiberι (t i) hx (hc x) hd
+  obtain ⟨triv, hx⟩ := hp x
+  exact smul_left_injective_singularCohomologyPow_fiberι triv hx (hc x) hd
 
 /-- **A class generating the cohomology of the fibres is not a zero divisor.** Let `p : E ⟶ B` have
 finitely many trivializations `t i`, `i ∈ s`, with model fibre `CPᴺ`, whose base sets cover `B`, let
@@ -497,10 +502,7 @@ section Coordinates
 variable {ι : ℕ → Type u} [∀ p, DecidableEq (ι p)]
   (b : ∀ p, Module.Basis (ι p) k
     (Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) p))
-  [∀ p, Projective (((singularHomologyFunctor (ModuleCat.{w} k) p).obj
-    (𝟙_ (ModuleCat.{w} k))).obj Y)]
-  (hF : ∀ p, Module.Finite k (((singularHomologyFunctor (ModuleCat.{w} k) p).obj
-    (𝟙_ (ModuleCat.{w} k))).obj Y))
+  (hF : ∀ p, Finite (ι p))
 
 /-- The coordinates of a class on `X × Y` over `H*(X; k)` for the basis `b` of `H*(Y; k)`. -/
 private def coords (X : TopCat.{w}) (n : ℕ) : H k (X ⊗ Y) n ≃ₗ[k]
@@ -688,9 +690,9 @@ theorem isRegular_of_isRegular_singularCohomologyMap_slice [PathConnectedSpace Y
     (R := 𝟙_ (ModuleCat.{w} k)) (𝟙_ (ModuleCat.{w} k)) p fun _ _ ↦ inferInstance
   let b (p : ℕ) := Module.Free.chooseBasis k (Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k
     (𝟙_ (ModuleCat.{w} k)) p)
-  -- `coords` takes the finiteness of the homology of `Y` as an explicit argument.
-  have hF (p : ℕ) : Module.Finite k (((singularHomologyFunctor (ModuleCat.{w} k) p).obj
-      (𝟙_ (ModuleCat.{w} k))).obj Y) := inferInstance
+  have hfinite (p : ℕ) := Y.finite_singularCohomology_of_projective_homology_lt
+    (R := 𝟙_ (ModuleCat.{w} k)) (𝟙_ (ModuleCat.{w} k)) p fun _ _ ↦ inferInstance
+  have hF (p : ℕ) : Finite (Module.Free.ChooseBasisIndex k (H k Y p)) := inferInstance
   rw [isRegular_of_singularCohomology_iff] at hc ⊢
   intro n l hl z hz
   obtain ⟨x, rfl⟩ := (coords b hF X n).symm.surjective z

@@ -16,7 +16,8 @@ import TauCeti.Topology.VectorBundle.Riemannian.Existence
 /-!
 # The second Stiefel–Whitney class of an extension by a complex bundle, along a map
 
-Let `f : Z → X` be a continuous map of compact spaces, `V₁` a real vector bundle and `L` a complex
+Let `f : Z → X` be a continuous map with `Z` compact Hausdorff,
+`V₁` a real vector bundle and `L` a complex
 vector bundle over `X`, and `0 → V₀ → f^* V₁ → f^* L → 0` an exact sequence of real vector bundles
 over `Z`. Then `f^* w₂(V₁) = w₂(V₀) + f^* c₁(L) mod 2`
 (`TauCeti.singularCohomologyMap_stiefelWhitneyClass_withFiberMetric_two_eq_add_of_exact`), where the
@@ -38,7 +39,7 @@ open scoped EuclideanSpace
 
 namespace TauCeti
 
-variable {X Z : Type} [TopologicalSpace X] [CompactSpace X] [TopologicalSpace Z] [CompactSpace Z]
+variable {X Z : Type} [TopologicalSpace X] [TopologicalSpace Z] [CompactSpace Z]
   [T2Space Z]
   {F₀ F₁ F₂ : Type} [NormedAddCommGroup F₀] [NormedSpace ℝ F₀] [FiniteDimensional ℝ F₀]
   [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [FiniteDimensional ℝ F₁]

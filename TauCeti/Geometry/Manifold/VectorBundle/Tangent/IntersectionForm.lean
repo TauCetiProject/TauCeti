@@ -55,7 +55,7 @@ namespace TauCeti
 variable {X E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace X] [T2Space X] [CompactSpace X] [ChartedSpace E X] [IsManifold 𝓘(ℝ, E) ∞ X]
 
-omit [T2Space X] in
+omit [T2Space X] [CompactSpace X] in
 /-- If `f : Z → X` is a map from a closed surface with `f^* w₂(TX) = w₂(TZ) + f^* b mod 2`, and `c`
 is an integral lift of `w₂(TX)`, then `⟨b, f_* z⟩ + ⟨c, f_* z⟩` is even: `f^* b + f^* c` is an
 integral lift of `w₂(TZ)`. -/

@@ -432,4 +432,17 @@ lemma skeletonNeighborhoodHomotopy_mem_skeletonOpenNeighborhood {n : ℕ} (t : I
   skeletonNeighborhoodHomotopy_mem_diff_iUnion_image (closedBall_subset_ball (by norm_num))
     (fun _ _ h hz ↦ mem_closedBall_zero_iff.2 (h.trans (mem_closedBall_zero_iff.1 hz))) t x hx
 
+/-- The trace on an open cell of the open neighbourhood of the lower skeleton consists of the points
+of coordinates of absolute value more than `2⁻¹` in some direction. -/
+lemma openCell_inter_skeletonOpenNeighborhood_eq {n : ℕ} (i : cell C n) :
+    openCell n i ∩ skeletonOpenNeighborhood C n = openCell n i ∩
+      ⋃ j ∈ (Finset.univ : Finset (Fin n × Bool)), (map n i).symm ⁻¹'
+        {y | 2⁻¹ < bif j.2 then y j.1 else -y j.1} := by
+  ext x
+  refine and_congr_right fun hx ↦ ?_
+  rw [← map_map_symm n hx, map_mem_skeletonOpenNeighborhood_iff i
+    (mem_ball_zero_iff.1 (map_symm_mem_ball n hx)).le, map_map_symm n hx, ← not_le,
+    pi_norm_le_iff_of_nonneg (by norm_num)]
+  simp [Real.norm_eq_abs, lt_abs, or_comm]
+
 end TauCeti

@@ -17,9 +17,9 @@ is
 
 `⨁_{d + q = n} ⨁_{i : ι d} H^q(B; k) ⟶ Hⁿ(E; k)`, `(a_{d,i}) ↦ ∑ p^* a_{d,i} ⌣ e_{d,i}`.
 
-The Leray–Hirsch theorem asserts that it is bijective for a locally trivial bundle with fibre `F`
-whose classes `e d` restrict to a basis of `Hᵈ` of every fibre, under finiteness hypotheses on the
-fibre.
+For a Serre fibration `p` over any base, in particular a locally trivial bundle, the map is
+bijective in degree `n` if, for every `d ≤ n`, the family `e d` is finite and restricts to a basis
+of `Hᵈ(p⁻¹(b); k)` for every `b ∈ B` (`TopCat.lerayHirsch_bijective_of_mem_serreFibrations`).
 
 ## Main definitions and results
 
