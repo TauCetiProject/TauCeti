@@ -234,12 +234,11 @@ subspace, is Hausdorff. -/
 theorem LocallyFinite.t2Space_of_iUnion_eq_univ {X ι : Type*} [TopologicalSpace X]
     {s : ι → Set X} [∀ i, T2Space (s i)] (hs : LocallyFinite s) (hc : ∀ i, IsClosed (s i))
     (h : ⋃ i, s i = Set.univ) : T2Space X := by
+  have hs' (i : ι) : Prod.map (↑) (↑) '' Set.diagonal (s i) = Function.diag '' s i := by
+    rw [← Set.range_diag, ← Set.range_comp]
+    exact (Set.range_comp Function.diag _).trans (congrArg _ Subtype.range_coe)
   have hd : Set.diagonal X = ⋃ i, Prod.map (↑) (↑) '' Set.diagonal (s i) := by
-    ext ⟨x, y⟩
-    have := Set.mem_iUnion.1 (h.ge (Set.mem_univ x))
-    simp only [Set.mem_diagonal_iff, Set.mem_iUnion, Set.mem_image, Prod.exists, Prod.map_apply,
-      Prod.mk.injEq, Subtype.exists]
-    grind
+    simp_rw [hs', ← Set.image_iUnion, h, Set.image_univ, Set.range_diag]
   rw [t2_iff_isClosed_diagonal, hd]
   refine ((hs.preimage_continuous continuous_fst).subset fun i ↦ ?_).isClosed_iUnion fun i ↦ ?_
   · rintro _ ⟨x, -, rfl⟩

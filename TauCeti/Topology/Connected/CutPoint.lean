@@ -137,11 +137,13 @@ theorem _root_.IsPreconnected.exists_mem_isPreconnected_compl_singleton [Preconn
   obtain ⟨z, hz⟩ := han m
   exact (hab m).ge (.inl (haa m ⟨z, hau' m hz⟩ hz (subset_closure (hm ⟨z, hau' m hz⟩ hz)))) rfl
 
-/-- A point `z` of a subspace `D` is a non-cut point of `D` if and only if `D \ {z}` is
-preconnected. -/
-theorem isPreconnected_compl_singleton_iff_isPreconnected_sdiff {D : Set X} {z : D} :
-    IsPreconnected ({z}ᶜ : Set D) ↔ IsPreconnected (D \ {(z : X)}) := by
-  rw [← IsInducing.subtypeVal.isPreconnected_image, image_val_compl, image_singleton]
+/-- The complement of a set `t` in a subspace `D` is preconnected if and only if `D \ t` is
+preconnected as a subset of the whole space. In particular, a point `z` of `D` is a non-cut point of
+`D` if and only if `D \ {z}` is preconnected. -/
+@[simp low]
+theorem isPreconnected_compl_iff_isPreconnected_sdiff {D : Set X} {t : Set D} :
+    IsPreconnected tᶜ ↔ IsPreconnected (D \ (↑) '' t) := by
+  rw [← IsInducing.subtypeVal.isPreconnected_image, image_val_compl]
 
 /-- **Existence of non-cut points on one side, in a subspace.** Let `c` be a preconnected subset of
 a preconnected set `D`, and let `D \ c` be the union of two sets `u` and `v`, neither of which meets
@@ -163,7 +165,8 @@ theorem _root_.IsPreconnected.exists_mem_isPreconnected_sdiff_singleton {D : Set
     ((hvu.preimage _).mono_right (continuous_subtypeVal.closure_preimage_subset v))
     (hun.preimage' (by simpa using huK.trans hKD))
     (hval.isCompact_preimage' hK (by simpa using hKD)) (preimage_mono huK)
-  exact ⟨y, hy, isPreconnected_compl_singleton_iff_isPreconnected_sdiff.1 hy'⟩
+  rw [isPreconnected_compl_iff_isPreconnected_sdiff, image_singleton] at hy'
+  exact ⟨y, hy, hy'⟩
 
 /-- In a preconnected space, let `s` be a preconnected set whose complement is contained in a
 compact set, for instance any preconnected set if the space is compact. If `s` separates two points,

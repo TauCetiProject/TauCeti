@@ -23,7 +23,9 @@ other. If a preconnected subset `c` of `D` cuts `D` into two separated sets `a` 
 `IsPreconnected.union_of_compl_eq_union` for a preconnected space). The set that cuts need not be
 preconnected if it is the union of two disjoint preconnected sets with preconnected complements:
 together with one of the two sides, provided that this side is nonempty, it is again preconnected
-(`IsPreconnected.compl_of_compl_union_eq_union`).
+(`IsPreconnected.compl_of_compl_union_eq_union`). If a preconnected set cuts a space into two
+separated sets, and a subset of each of them has a preconnected complement, then the union of the
+two subsets has a preconnected complement (`IsPreconnected.compl_union_of_compl_eq_union`).
 
 It also follows that, in a preconnected space, the complement of an open set `u` is preconnected as
 soon as some preconnected subset of it has a closure containing the frontier of `u`
@@ -34,6 +36,8 @@ frontier has a preconnected complement (`IsOpen.isPreconnected_compl_of_isPrecon
 
 * K. Kuratowski, _Topology_, Volume II, Academic Press, 1968: §46, II, Theorem 4 and §46, III,
   Theorem 5
+* R. Khanfir and B. Seguin, _Flimsy Spaces_, arXiv:2511.17745v1, 2025: Lemma 3.7, for the case of
+  two points in `IsPreconnected.compl_of_compl_union_eq_union`
 
 ## Tags
 
@@ -45,14 +49,6 @@ public section
 open Set
 
 variable {X : Type*} [TopologicalSpace X] {a b c s D : Set X}
-
-/-- Let the complement of `c` be the union of two sets `a` and `b` such that `b` does not meet the
-closure of `a`. Then the complement of `b` is the union of `closure a` and `c`. -/
-theorem Disjoint.compl_eq_closure_union_of_compl_eq_union (hab : Disjoint (closure a) b)
-    (h : cᶜ = a ∪ b) : bᶜ = closure a ∪ c := by
-  refine (union_subset hab.subset_compl_right ?_).antisymm' fun z hz ↦ ?_
-  · exact subset_compl_comm.1 (subset_union_right.trans h.ge)
-  · exact (em (z ∈ c)).symm.imp_left fun hzc ↦ subset_closure ((h.le hzc).resolve_right hz)
 
 namespace IsPreconnected
 
@@ -93,13 +89,57 @@ theorem compl_of_compl_union_eq_union {t : Set X} (hs : IsPreconnected s) (ht : 
     (h : (s ∪ t)ᶜ = a ∪ b) (hab : Disjoint (closure a) b) (hba : Disjoint a (closure b))
     (ha : a.Nonempty) : IsPreconnected bᶜ := by
   have hsa : IsPreconnected (s ∪ a) := ht'.union_of_sdiff_eq_union hs hst.subset_compl_right
-    (by rw [sdiff_eq, ← compl_union, union_comm t, h, union_comm]) hba.symm hab.symm
+    (by ext z; have := Set.ext_iff.1 h z; grind) hba.symm hab.symm
   have hta : IsPreconnected (t ∪ a) := hs'.union_of_sdiff_eq_union ht hst.subset_compl_left
-    (by rw [sdiff_eq, ← compl_union, h, union_comm]) hba.symm hab.symm
-  have hb : bᶜ = s ∪ t ∪ a := ((hab.mono_left subset_closure).isCompl_sup_left_of_isCompl_sup_right
-    (a := s ∪ t) (h ▸ isCompl_compl)).symm.compl_eq
-  rw [hb, union_union_distrib_right]
+    (by ext z; have := Set.ext_iff.1 h z; grind) hba.symm hab.symm
+  have hb : bᶜ = (s ∪ a) ∪ (t ∪ a) := by
+    have hd := disjoint_left.1 (hab.mono_left subset_closure)
+    ext z
+    have := Set.ext_iff.1 h z
+    grind
+  rw [hb]
   exact hsa.union' (ha.mono (subset_inter subset_union_right subset_union_right)) hta
+
+/-- Let the complement of a preconnected set `c` be the union of two sets `u` and `v`, neither of
+which meets the closure of the other. If two sets `s ⊆ u` and `t ⊆ v` have preconnected complements,
+then so does their union. -/
+theorem compl_union_of_compl_eq_union {t u v : Set X} (hc : IsPreconnected c)
+    (h : cᶜ = u ∪ v) (huv : Disjoint (closure u) v) (hvu : Disjoint u (closure v)) (hsu : s ⊆ u)
+    (htv : t ⊆ v) (hs : IsPreconnected sᶜ) (ht : IsPreconnected tᶜ) : IsPreconnected (s ∪ t)ᶜ := by
+  have key {a b r : Set X} (h : cᶜ = a ∪ b) (hab : Disjoint (closure a) b)
+      (hba : Disjoint a (closure b)) (hra : r ⊆ a) (hr : IsPreconnected rᶜ) :
+      IsPreconnected (c ∪ a \ r) := by
+    have hd := disjoint_left.1 (hab.mono_left subset_closure)
+    refine hr.union_of_sdiff_eq_union (a := b) hc ?_ ?_ (hba.symm.mono_right sdiff_subset)
+      (hab.symm.mono_right (closure_mono sdiff_subset))
+    · exact subset_compl_comm.1 (hra.trans (subset_union_left.trans h.ge))
+    · ext z
+      have := Set.ext_iff.1 h z
+      grind
+  have hst : (s ∪ t)ᶜ = (c ∪ u \ s) ∪ (c ∪ v \ t) := by
+    have hd := disjoint_left.1 (huv.mono_left subset_closure)
+    ext z
+    have := Set.ext_iff.1 h z
+    grind
+  obtain rfl | hcn := c.eq_empty_or_nonempty
+  · -- The preconnected set `sᶜ` lies in the union of the closures of `u \ s` and `v`, which do not
+    -- meet on it, so it lies in one of them.
+    have huv' := disjoint_right.1 (huv.mono_left (closure_mono (sdiff_subset (t := s))))
+    have hvu' := disjoint_left.1 hvu
+    have hcov (z : X) (hz : z ∉ s) : z ∈ u \ s ∨ z ∈ v := by
+      have := Set.ext_iff.1 h z
+      grind
+    obtain hsub | hsub := isPreconnected_iff_subset_of_disjoint_closed.1 hs (closure (u \ s))
+      (closure v) isClosed_closure isClosed_closure
+      (fun z hz ↦ (hcov z hz).imp (subset_closure ·) (subset_closure ·))
+      (eq_empty_of_forall_notMem fun z ⟨hz, hzu, hzv⟩ ↦
+        (hcov z hz).elim (fun hz ↦ hvu' hz.1 hzv) fun hz ↦ huv' hz hzu)
+    · have hts : t ⊆ s := fun z hz ↦ by_contra fun hzs ↦ huv' (htv hz) (hsub hzs)
+      rwa [union_eq_self_of_subset_right hts]
+    · have hus : u \ s = ∅ := eq_empty_of_forall_notMem fun z hz ↦ hvu' hz.1 (hsub hz.2)
+      simpa [hst, hus] using key (union_comm u v ▸ h) hvu.symm huv.symm htv ht
+  · exact hst ▸ (key h huv hvu hsu hs).union' (hcn.mono (subset_inter subset_union_left
+      subset_union_left)) (key (union_comm u v ▸ h) hvu.symm huv.symm htv ht)
 
 /-- In a preconnected space, let `u` be an open set and `t` a preconnected set disjoint from `u`
 whose closure contains the frontier of `u`. Then the complement of `u` is preconnected. -/
