@@ -39,6 +39,7 @@ of `∑ᵢ Xⁱ ⊗ bᵢ` form a Cauchy sequence without a limit in the tensor p
 * `TauCeti.CurrentAlgebra.hasBasis_nhds_zero`: the order submodules form a basis of
   neighbourhoods of zero.
 * `TauCeti.CurrentAlgebra.tendsto_nhds_iff`: convergence of currents in terms of orders.
+* `TauCeti.CurrentAlgebra.tendsto_single_smul_zero`: the currents `tᵐ u` tend to zero as `m → ∞`.
 * `TauCeti.CurrentAlgebra.hasSum_of_forall_exists_mem_orderSubmodule`: summability of a series of
   currents in terms of the orders of its terms and remainders.
 * `TauCeti.CurrentAlgebra.continuous_of_exists_forall_map_mem_orderSubmodule`: additive maps of
@@ -145,6 +146,17 @@ theorem hasSum_of_forall_exists_mem_orderSubmodule {f : ℕ → currentAlgebra R
   rw [← Finset.sum_sdiff hs, add_sub_assoc, ← neg_sub u]
   exact add_mem (sum_mem fun n hn ↦ (hK n (by simpa using (Finset.mem_sdiff.1 hn).2)).1)
     (neg_mem (hK K le_rfl).2)
+
+variable {R L} in
+/-- The currents `tᵐ u`, for a fixed current `u`, tend to zero as `m → ∞`. -/
+theorem tendsto_single_smul_zero (u : currentAlgebra R L) :
+    Tendsto (fun m : ℤ ↦ HahnSeries.single m (1 : R) • u) atTop (𝓝 0) := by
+  obtain ⟨P, hP⟩ := exists_mem_orderSubmodule R L u
+  refine tendsto_nhds_iff.2 fun N ↦ ?_
+  filter_upwards [eventually_ge_atTop (N - P)] with m hm
+  rw [sub_zero]
+  exact orderSubmodule_antitone R L (by omega)
+    (smul_mem_orderSubmodule R L HahnSeries.orderTop_single_le hP)
 
 /-- Every order submodule is a neighbourhood of zero. -/
 theorem orderSubmodule_mem_nhds_zero (N : ℤ) :

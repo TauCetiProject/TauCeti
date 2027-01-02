@@ -24,6 +24,9 @@ is a morphism (`LieDerivation.lineMap`). It is an isomorphism if `f` is
 elements `w g` form a cocycle, `w (g h) = w g + ρ g (w h)`, then these extensions are an action of
 `Γ` on `K ⋊⁅D.lineHom⁆ R` (`LieDerivation.lineAutHom`).
 
+The morphisms are constructed by the universal property `LieAlgebra.SemiDirectSum.lift` of the
+semidirect sum.
+
 The example is the action of a loop group on the affine Lie algebra with the degree derivation
 adjoined.
 -/
@@ -66,6 +69,24 @@ theorem lineMap_apply (D : LieDerivation R K K) (D' : LieDerivation R K' K') (f 
     lineMap D D' f w h z = ⟨f z.left + z.right • w, z.right⟩ := by
   simp [lineMap, lineInr_apply]
 
+/-- The extension of the identity by `w = 0` is the identity. -/
+@[simp]
+theorem lineMap_id (D : LieDerivation R K K) :
+    lineMap D D (LieHom.id : K →ₗ⁅R⁆ K) 0 (by simp) = LieHom.id :=
+  LieHom.ext fun _ ↦ by ext <;> simp
+
+/-- The composite of the extensions of `f` by `w` and of `f'` by `w'` is the extension of `f' ∘ f`
+by `f' w + w'`. -/
+theorem lineMap_comp {K'' : Type*} [LieRing K''] [LieAlgebra R K''] {D : LieDerivation R K K}
+    {D' : LieDerivation R K' K'} {D'' : LieDerivation R K'' K''} {f : K →ₗ⁅R⁆ K'} {w : K'}
+    (h : ∀ x, f (D x) = D' (f x) + ⁅w, f x⁆) {f' : K' →ₗ⁅R⁆ K''} {w' : K''}
+    (h' : ∀ x, f' (D' x) = D'' (f' x) + ⁅w', f' x⁆) :
+    (lineMap D' D'' f' w' h').comp (lineMap D D' f w h) =
+      lineMap D D'' (f'.comp f) (f' w + w') fun x ↦ by
+        rw [LieHom.comp_apply, h, map_add, h', LieHom.map_lie, LieHom.comp_apply, add_lie,
+          add_assoc, add_comm ⁅w', _⁆] :=
+  LieHom.ext fun _ ↦ by ext <;> simp [add_assoc]
+
 /-- **Extending an isomorphism to an adjoined derivation.** If `e (D x) = D' (e x) + ⁅w, e x⁆` for
 all `x`, then `x + t d ↦ e x + t (w + d)` is an isomorphism from `K ⋊⁅D.lineHom⁆ R` to
 `K' ⋊⁅D'.lineHom⁆ R`. -/
@@ -84,6 +105,30 @@ theorem lineEquiv_apply (D : LieDerivation R K K) (D' : LieDerivation R K' K') (
     lineEquiv D D' e w h z = ⟨e z.left + z.right • w, z.right⟩ := by
   simp [lineEquiv]
 
+/-- The morphism underlying the extension of `e` is the extension of the morphism `e`. -/
+theorem lineEquiv_toLieHom (D : LieDerivation R K K) (D' : LieDerivation R K' K') (e : K ≃ₗ⁅R⁆ K')
+    (w : K') (h : ∀ x, e (D x) = D' (e x) + ⁅w, e x⁆) :
+    (lineEquiv D D' e w h).toLieHom = lineMap D D' e.toLieHom w h :=
+  LieHom.ext fun _ ↦ by ext <;> simp
+
+/-- The extension of the identity by `w = 0` is the identity. -/
+@[simp]
+theorem lineEquiv_refl (D : LieDerivation R K K) :
+    lineEquiv D D (LieEquiv.refl : K ≃ₗ⁅R⁆ K) 0 (by simp) = LieEquiv.refl :=
+  LieEquiv.ext fun _ ↦ by ext <;> simp
+
+/-- The composite of the extensions of `e` by `w` and of `e'` by `w'` is the extension of `e' ∘ e`
+by `e' w + w'`. -/
+theorem lineEquiv_trans {K'' : Type*} [LieRing K''] [LieAlgebra R K''] {D : LieDerivation R K K}
+    {D' : LieDerivation R K' K'} {D'' : LieDerivation R K'' K''} {e : K ≃ₗ⁅R⁆ K'} {w : K'}
+    (h : ∀ x, e (D x) = D' (e x) + ⁅w, e x⁆) {e' : K' ≃ₗ⁅R⁆ K''} {w' : K''}
+    (h' : ∀ x, e' (D' x) = D'' (e' x) + ⁅w', e' x⁆) :
+    (lineEquiv D D' e w h).trans (lineEquiv D' D'' e' w' h') =
+      lineEquiv D D'' (e.trans e') (e' w + w') fun x ↦ by
+        simp only [LieEquiv.trans_apply, h, h', map_add, LieEquiv.map_lie, add_lie, add_assoc,
+          add_comm ⁅w', _⁆] :=
+  LieEquiv.ext fun _ ↦ by ext <;> simp [add_assoc]
+
 /-- The inverse of the extension of `e` is `y + t d ↦ e⁻¹ (y - t w) + t d`. -/
 @[simp]
 theorem lineEquiv_symm_apply (D : LieDerivation R K K) (D' : LieDerivation R K' K')
@@ -97,8 +142,8 @@ theorem lineEquiv_symm_apply (D : LieDerivation R K K) (D' : LieDerivation R K' 
 automorphisms `ρ g` with `ρ g (D x) = D (ρ g x) + ⁅w g, ρ g x⁆`, for elements with
 `w (g h) = w g + ρ g (w h)`. Then `g · (x + t d) = ρ g x + t (w g + d)` is an action on
 `K ⋊⁅D.lineHom⁆ R`. -/
-def lineAutHom {Γ : Type*} [Monoid Γ] (D : LieDerivation R K K) (ρ : Γ →* (K ≃ₗ⁅R⁆ K)) (w : Γ → K)
-    (hw : ∀ g h, w (g * h) = w g + ρ g (w h))
+def lineAutHom {Γ : Type*} [MulOneClass Γ] (D : LieDerivation R K K) (ρ : Γ →* (K ≃ₗ⁅R⁆ K))
+    (w : Γ → K) (hw : ∀ g h, w (g * h) = w g + ρ g (w h))
     (h : ∀ g x, ρ g (D x) = D (ρ g x) + ⁅w g, ρ g x⁆) :
     Γ →* ((K ⋊⁅D.lineHom⁆ R) ≃ₗ⁅R⁆ (K ⋊⁅D.lineHom⁆ R)) where
   toFun g := lineEquiv D D (ρ g) (w g) (h g)
@@ -108,12 +153,19 @@ def lineAutHom {Γ : Type*} [Monoid Γ] (D : LieDerivation R K K) (ρ : Γ →* 
   map_mul' g g' := LieEquiv.ext fun z ↦ by
     ext <;> simp [hw, mul_apply_eq_comp, add_assoc, add_comm (z.right • w g)]
 
+/-- An element `g` acts by the extension of `ρ g` by `w g`. -/
+theorem lineAutHom_eq_lineEquiv {Γ : Type*} [MulOneClass Γ] (D : LieDerivation R K K)
+    (ρ : Γ →* (K ≃ₗ⁅R⁆ K)) (w : Γ → K) (hw : ∀ g h, w (g * h) = w g + ρ g (w h))
+    (h : ∀ g x, ρ g (D x) = D (ρ g x) + ⁅w g, ρ g x⁆) (g : Γ) :
+    lineAutHom D ρ w hw h g = lineEquiv D D (ρ g) (w g) (h g) :=
+  (rfl)
+
 /-- The extended action is `g · (x + t d) = ρ g x + t (w g + d)`. -/
 @[simp]
-theorem lineAutHom_apply {Γ : Type*} [Monoid Γ] (D : LieDerivation R K K) (ρ : Γ →* (K ≃ₗ⁅R⁆ K))
-    (w : Γ → K) (hw : ∀ g h, w (g * h) = w g + ρ g (w h))
+theorem lineAutHom_apply {Γ : Type*} [MulOneClass Γ] (D : LieDerivation R K K)
+    (ρ : Γ →* (K ≃ₗ⁅R⁆ K)) (w : Γ → K) (hw : ∀ g h, w (g * h) = w g + ρ g (w h))
     (h : ∀ g x, ρ g (D x) = D (ρ g x) + ⁅w g, ρ g x⁆) (g : Γ) (z : K ⋊⁅D.lineHom⁆ R) :
-    lineAutHom D ρ w hw h g z = ⟨ρ g z.left + z.right • w g, z.right⟩ :=
-  lineEquiv_apply D D (ρ g) (w g) (h g) z
+    lineAutHom D ρ w hw h g z = ⟨ρ g z.left + z.right • w g, z.right⟩ := by
+  rw [lineAutHom_eq_lineEquiv, lineEquiv_apply]
 
 end LieDerivation

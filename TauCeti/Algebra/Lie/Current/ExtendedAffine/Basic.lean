@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Current.Derivation
-public import TauCeti.Algebra.Lie.Hom
 public import TauCeti.Algebra.Lie.UniversalEnveloping.SemiDirect
 import TauCeti.Algebra.Lie.SemiDirect.Line
 
@@ -41,7 +40,7 @@ Since the level comparison `levelEnvelopingEquiv` between `U(ĝ_Ψ) / (ι K - 1)
 `U(ĝ_Φ) / (ι K - k)` for `Ψ = k • Φ` commutes with the degree derivations, it extends to an algebra
 isomorphism between the corresponding enveloping algebras of the extended affine algebras, fixing
 `d` (`TauCeti.CurrentAlgebra.extendedLevelEnvelopingEquiv`). This holds for every `k`, including
-`k = 0`; it is an isomorphism of algebras, not one induced by a Lie algebra isomorphism.
+`k = 0`; it is an isomorphism of algebras, which need not be induced by a Lie algebra isomorphism.
 
 The forms use Mathlib's residue convention `Res(f dg) Φ(x, y)`; the affine convention with level
 form `κ` is the case `Φ = -κ`.
@@ -55,7 +54,7 @@ form `κ` is the case `Φ = -κ`.
 * `TauCeti.CurrentAlgebra.extendedResidueExtensionAutHom`: the extension to `ĝ ⋊ R d` of an action
   on `ĝ` which preserves `t d/dt` up to the inner derivations of a cocycle with values in `ĝ`.
 * `TauCeti.CurrentAlgebra.toExtendedEnveloping`: the algebra map `U → U'`.
-* `TauCeti.CurrentAlgebra.constantCurrent`: the Lie algebra morphism `x ↦ x ⊗ 1` from `L` to `U'`,
+* `TauCeti.CurrentAlgebra.constantCurrent`: the Lie algebra morphism `x ↦ 1 ⊗ x` from `L` to `U'`,
   and `TauCeti.CurrentAlgebra.constantCurrentLieRingModule`, the `L`-module structure it gives to
   every `U'`-module.
 * `TauCeti.CurrentAlgebra.extendedEnvelopingOreEquiv`: the isomorphism `U' ≃ U[X; d]`.
@@ -207,7 +206,7 @@ theorem toExtendedResidueExtension_centralElement_mem_center :
 automorphisms `φ g` with `φ g (t x') = t (φ g x)' + ⁅w g, φ g x⁆`, for elements with
 `w (g h) = w g + φ g (w h)`. Then `g · (x + s d) = φ g x + s (w g + d)` is an action on the extended
 affine algebra. -/
-def extendedResidueExtensionAutHom {Γ : Type*} [Monoid Γ] (φ : Γ →* (E ≃ₗ⁅R⁆ E)) (w : Γ → E)
+def extendedResidueExtensionAutHom {Γ : Type*} [MulOneClass Γ] (φ : Γ →* (E ≃ₗ⁅R⁆ E)) (w : Γ → E)
     (hw : ∀ g h, w (g * h) = w g + φ g (w h)) (h : ∀ g x, φ g (δ x) = δ (φ g x) + ⁅w g, φ g x⁆) :
     Γ →* (E' ≃ₗ⁅R⁆ E') :=
   LieDerivation.lineAutHom δ φ w hw h
@@ -215,7 +214,7 @@ def extendedResidueExtensionAutHom {Γ : Type*} [Monoid Γ] (φ : Γ →* (E ≃
 variable {Φ hΦ hΦs} in
 /-- The extended action restricts to the given action on `ĝ`. -/
 @[simp]
-theorem extendedResidueExtensionAutHom_toExtendedResidueExtension {Γ : Type*} [Monoid Γ]
+theorem extendedResidueExtensionAutHom_toExtendedResidueExtension {Γ : Type*} [MulOneClass Γ]
     {φ : Γ →* (E ≃ₗ⁅R⁆ E)} {w : Γ → E} (hw : ∀ g h, w (g * h) = w g + φ g (w h))
     (h : ∀ g x, φ g (δ x) = δ (φ g x) + ⁅w g, φ g x⁆) (g : Γ) (x : E) :
     extendedResidueExtensionAutHom Φ hΦ hΦs φ w hw h g (toExtendedResidueExtension Φ hΦ hΦs x) =
@@ -227,7 +226,7 @@ theorem extendedResidueExtensionAutHom_toExtendedResidueExtension {Γ : Type*} [
 variable {Φ hΦ hΦs} in
 /-- The extended action moves the degree element by `g · d = w g + d`. -/
 @[simp]
-theorem extendedResidueExtensionAutHom_degreeElement {Γ : Type*} [Monoid Γ]
+theorem extendedResidueExtensionAutHom_degreeElement {Γ : Type*} [MulOneClass Γ]
     {φ : Γ →* (E ≃ₗ⁅R⁆ E)} {w : Γ → E} (hw : ∀ g h, w (g * h) = w g + φ g (w h))
     (h : ∀ g x, φ g (δ x) = δ (φ g x) + ⁅w g, φ g x⁆) (g : Γ) :
     extendedResidueExtensionAutHom Φ hΦ hΦs φ w hw h g (degreeElement Φ hΦ hΦs) =
@@ -351,7 +350,7 @@ theorem toExtendedEnveloping_envelopingι_smul_toExtendedEnveloping_envelopingι
 
 /-! ### The constant currents -/
 
-/-- **The constant currents**: the Lie algebra morphism `x ↦ x ⊗ 1` from `L` to `U'`, as the
+/-- **The constant currents**: the Lie algebra morphism `x ↦ 1 ⊗ x` from `L` to `U'`, as the
 residue cocycle vanishes on constant currents. -/
 def constantCurrent : L →ₗ⁅R⁆ UK' where
   toLinearMap := (toExtendedEnveloping Φ hΦ hΦs a).toLinearMap ∘ₗ envelopingι c a ∘ₗ
@@ -375,13 +374,13 @@ variable (N) [Module R N]
     (centralElement (twoCocycleOfBilinear R L Φ hΦ hΦs))) a) N]
 
 /-- The `L`-module structure of a `U'`-module `N` through the constant currents: `x ∈ L` acts as
-`x ⊗ 1`. It is not an instance, since `N` may carry other `L`-module structures. -/
+`1 ⊗ x`. It is not an instance, since `N` may carry other `L`-module structures. -/
 @[instance_reducible]
 def constantCurrentLieRingModule : LieRingModule L N :=
   LieRingModule.compLieHom N ((AlgHom.toLieHom (Algebra.lsmul R R N)).comp
     (constantCurrent Φ hΦ hΦs a))
 
-/-- For the `L`-module structure through the constant currents, `x ∈ L` acts as `x ⊗ 1`. -/
+/-- For the `L`-module structure through the constant currents, `x ∈ L` acts as `1 ⊗ x`. -/
 theorem constantCurrentLieRingModule_apply (x : L) (n : N) :
     letI := constantCurrentLieRingModule Φ hΦ hΦs a N
     ⁅x, n⁆ = toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a (1 ⊗ₜ x)) • n :=

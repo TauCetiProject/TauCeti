@@ -31,16 +31,19 @@ symmetric form on `𝔤` whose `R⸨t⸩`-bilinear extension `t^λ` preserves, a
 
 On the vectors of weight zero, `K` and `d`, and for `r = 1 / 2`, these are the formulas of
 [Kac, §6.5] for the translation by `β = -v` with respect to the form `(x | y) = -Φ(x, y)`, namely
-`y ↦ y - (β | y) K` and `d ↦ d + β - (β | β) K / 2`. So for a semisimple group, a maximal torus
-`D(M)` and `λ` in the coroot lattice, `t^λ` acts on `𝔥 ⊕ R K ⊕ R d`, with `𝔥` the Lie algebra of the
-torus, as the translation by `-λ` in the affine Weyl group. A general cocharacter gives a
-translation in the extended affine Weyl group.
+`y ↦ y - (β | y) K` and `d ↦ d + β - (β | β) K / 2`. So let `G` be a simple group over `ℂ` with
+maximal torus `D(M)`, let `𝔥` be the Lie algebra of the torus, and let `-Φ` be the normalized
+invariant form. For `λ` in the coroot lattice, `t^λ` acts on `𝔥 ⊕ ℂ K ⊕ ℂ d` as the translation by
+`-λ` in the affine Weyl group. A general cocharacter gives a translation in the extended affine Weyl
+group.
 
 ## Main results
 
 * `TauCeti.CurrentAlgebra.loopLogDeriv_loopPoint`: the logarithmic derivative of `t^λ`.
 * `TauCeti.CurrentAlgebra.loopAdjoint_loopPoint_tmul_of_mem_adjointWeightSpace`: the adjoint action
   of `t^λ` on currents of a given weight.
+* `TauCeti.CurrentAlgebra.lift_loopPoint_single_tmul`: the action of `t^λ` on the residue central
+  extension.
 * `TauCeti.CurrentAlgebra.extendedLift_loopPoint_single_tmul` and
   `TauCeti.CurrentAlgebra.extendedLift_loopPoint_degreeElement`: the action of `t^λ` on the extended
   affine algebra.
@@ -92,9 +95,9 @@ theorem loopAdjoint_loopPoint_tmul_of_mem_adjointWeightSpace (f : R⸨X⸩) {α 
   rw [tangentScalarExtensionEquiv_loopAdjoint,
     Derivation.adDerivation_loopPoint_tmul_of_mem_adjointWeightSpace π ψ f hx]
 
-/-! ### The action on the extended affine algebra -/
+/-! ### The action on the residue central extension and the extended affine algebra -/
 
-section Extended
+section Lift
 
 variable {Φ : LinearMap.BilinForm R (Module.Dual R (Bialgebra.CotangentSpace R H))}
   (hΦ : Φ.lieInvariant (Module.Dual R (Bialgebra.CotangentSpace R H))) (hΦs : Φ.IsSymm)
@@ -106,8 +109,26 @@ local notation "j" => toExtendedResidueExtension Φ hΦ hΦs
 local notation "ht" => loopMaurerCartanAction_toMonoidHom_smul Φ (single 1 1)
 
 variable {π ψ} in
-/-- **The action of `t^λ` on modes.** The loop `t^λ` sends the mode `s tⁿ ⊗ x` of a vector `x` of
-weight `α` to `s tⁿ⁺ᵖ ⊗ x`, where `p = ⟨α, λ⟩`, minus `s Φ(dλ(1), x) K` if `n + p = 0`. -/
+/-- **The action of `t^λ` on the modes of the residue central extension.** The loop `t^λ` sends the
+mode `s tⁿ ⊗ x` of a vector `x` of weight `α` to `s tⁿ⁺ᵖ ⊗ x`, where `p = ⟨α, λ⟩`, minus
+`s Φ(dλ(1), x) K` if `n + p = 0`. -/
+theorem lift_loopPoint_single_tmul
+    (hg : (g : WithConv (H →ₐ[R] R⸨X⸩)) = Cocharacter.loopPoint R (π.cocharacter ψ)) {α : M} {x : 𝔤}
+    (hx : x ∈ Derivation.adjointWeightSpace π α) (n : ℤ) (s : R) :
+    (loopMaurerCartanAction R H Φ).lift hΦ hΦs g (ofProd c (single n s ⊗ₜ x, 0)) =
+      ofProd c (single (n + DiagonalizableGroup.pairing α ψ) s ⊗ₜ x, 0) -
+        (if n + DiagonalizableGroup.pairing α ψ = 0 then
+          s * Φ (Cocharacter.tangentVector (π.cocharacter ψ)) x else 0) • centralElement c := by
+  rw [MaurerCartanAction.lift_apply]
+  refine maurerCartanLiftEquiv_ofProd_of_eq_single_tmul hΦ hΦs _ ?_ ?_
+  · rw [loopMaurerCartanAction_logDeriv, hg, loopLogDeriv_loopPoint]
+  · rw [loopMaurerCartanAction_toMonoidHom_apply, hg,
+      loopAdjoint_loopPoint_tmul_of_mem_adjointWeightSpace π ψ _ hx, single_mul_single, mul_one]
+
+variable {π ψ} in
+/-- **The action of `t^λ` on the modes of the extended affine algebra.** The loop `t^λ` sends the
+mode `s tⁿ ⊗ x` of a vector `x` of weight `α` to `s tⁿ⁺ᵖ ⊗ x`, where `p = ⟨α, λ⟩`, minus
+`s Φ(dλ(1), x) K` if `n + p = 0`. -/
 theorem extendedLift_loopPoint_single_tmul
     (hg : (g : WithConv (H →ₐ[R] R⸨X⸩)) = Cocharacter.loopPoint R (π.cocharacter ψ)) {α : M} {x : 𝔤}
     (hx : x ∈ Derivation.adjointWeightSpace π α) (n : ℤ) (s : R) :
@@ -116,10 +137,8 @@ theorem extendedLift_loopPoint_single_tmul
       j (ofProd c (single (n + DiagonalizableGroup.pairing α ψ) s ⊗ₜ x, 0)) -
         (if n + DiagonalizableGroup.pairing α ψ = 0 then
           s * Φ (Cocharacter.tangentVector (π.cocharacter ψ)) x else 0) • j (centralElement c) := by
-  refine MaurerCartanAction.extendedLift_ofProd_single_tmul_of_logDeriv_eq _ hΦ hΦs hr _ ?_ ?_
-  · rw [loopMaurerCartanAction_logDeriv, hg, loopLogDeriv_loopPoint]
-  · rw [loopMaurerCartanAction_toMonoidHom_apply, hg,
-      loopAdjoint_loopPoint_tmul_of_mem_adjointWeightSpace π ψ _ hx, single_mul_single, mul_one]
+  rw [MaurerCartanAction.extendedLift_toExtendedResidueExtension,
+    lift_loopPoint_single_tmul hΦ hΦs hg hx, map_sub, map_smul]
 
 /-- **The action of `t^λ` on the degree element.** The loop `t^λ` sends `d` to
 `d - v + r Φ(v, v) K`, where `v = dλ(1)`. -/
@@ -132,6 +151,6 @@ theorem extendedLift_loopPoint_degreeElement {l : H →ₐc[R] R[T;T⁻¹]}
   MaurerCartanAction.extendedLift_degreeElement_of_logDeriv_eq _ hΦ hΦs hr _ <| by
     rw [loopMaurerCartanAction_logDeriv, hg, loopLogDeriv_loopPoint]
 
-end Extended
+end Lift
 
 end TauCeti.CurrentAlgebra

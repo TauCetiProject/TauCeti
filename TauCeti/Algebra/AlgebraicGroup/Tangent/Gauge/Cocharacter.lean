@@ -12,16 +12,17 @@ import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Gauge
 /-!
 # The logarithmic derivative of the points of a cocharacter
 
-Let `G` be an affine group over a commutative ring `R` with coordinate Hopf algebra `H` and Lie
-algebra `𝔤`, and let `λ : 𝔾ₘ → G` be a cocharacter with tangent vector `dλ(1) ∈ 𝔤`
-(`TauCeti.Cocharacter.tangentVector`). Let `B` be a commutative `R`-algebra with a derivation `D`.
-The right logarithmic derivative of the point `λ(u)`, for a unit `u` of `B`, is the `B`-valued
-tangent vector
+Let `G` be an affine group over a commutative semiring `R` with coordinate Hopf algebra `H`, and let
+`λ : 𝔾ₘ → G` be a cocharacter. Let `B` be a commutative ring which is an `R`-algebra, with a
+derivation `D`. The right logarithmic derivative of the point `λ(u)`, for a unit `u` of `B`, is the
+`B`-valued tangent vector
 
-`dlog λ(u) = (D u) u⁻¹ dλ(1)`.
+`dlog λ(u) = (D u) u⁻¹ dλ(1)`,
 
-If the cotangent space of `G` at the identity is finite projective, then this is the element
-`(D u) u⁻¹ ⊗ dλ(1)` of `B ⊗ 𝔤`.
+where `dλ(1)` is the image of the unit tangent vector of `𝔾ₘ`. Let `R` and `H` be rings, let `𝔤` be
+the Lie algebra of `G`, and suppose that the cotangent space of `G` at the identity is finite
+projective. Then `dlog λ(u)` is the element `(D u) u⁻¹ ⊗ dλ(1)` of `B ⊗ 𝔤`, for the tangent vector
+`dλ(1) ∈ 𝔤` (`TauCeti.Cocharacter.tangentVector`).
 
 ## Main results
 
@@ -39,8 +40,10 @@ namespace Derivation
 
 open TauCeti
 
-variable {R H B : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommRing B] [Algebra R B]
-  (D : Derivation R B B) (l : H →ₐc[R] R[T;T⁻¹]) (u : Bˣ)
+section PointRightLogDeriv
+
+variable {R H B : Type*} [CommSemiring R] [CommSemiring H] [HopfAlgebra R H] [CommRing B]
+  [Algebra R B] (D : Derivation R B B) (l : H →ₐc[R] R[T;T⁻¹]) (u : Bˣ)
 
 /-- **The right logarithmic derivative of a point of a cocharacter** is `(D u) u⁻¹` times the image
 of the unit tangent vector of `𝔾ₘ`. -/
@@ -56,10 +59,17 @@ theorem pointRightLogDeriv_pointsHom :
       MultiplicativeGroup.tangentLinearEquiv_pointRightLogDeriv, MulEquiv.apply_symm_apply]
   rw [Cocharacter.pointsHom_apply, ← MultiplicativeGroup.pointsMulEquiv_symm_apply,
     ← derivationComp_pointRightLogDeriv, h]
-  -- `derivationComp` is stated to be `R`-linear; its `B`-linear form is `derivationCompLieHom`.
-  simpa only [derivationCompLieHom_apply] using
-    _root_.map_smul (derivationCompLieHom (B := B) l) (D u * (u⁻¹ : Bˣ))
-      (MultiplicativeGroup.tangentLinearEquiv.symm 1)
+  -- `derivationComp` is stated to be `R`-linear; its `B`-linearity is checked on values.
+  ext a
+  apply (Bialgebra.CounitAlgebra.algEquivSelf R H B).injective
+  simp only [algEquivSelf_derivationComp_apply, algEquivSelf_derivation_smul_apply]
+
+end PointRightLogDeriv
+
+section ScalarExtension
+
+variable {R H B : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommRing B] [Algebra R B]
+  (D : Derivation R B B) (l : H →ₐc[R] R[T;T⁻¹]) (u : Bˣ)
 
 /-- **The logarithmic derivative of a point of a cocharacter**: `dlog λ(u) = (D u) u⁻¹ ⊗ dλ(1)`. -/
 theorem scalarExtensionLogDeriv_pointsHom [Module.Finite R (Bialgebra.CotangentSpace R H)]
@@ -70,5 +80,7 @@ theorem scalarExtensionLogDeriv_pointsHom [Module.Finite R (Bialgebra.CotangentS
   rw [tangentScalarExtensionEquiv_scalarExtensionLogDeriv, pointRightLogDeriv_pointsHom,
     tangentScalarExtensionEquiv_tmul, Cocharacter.cotangentLinearEquiv_tangentVector,
     MultiplicativeGroup.mapValue_derivationComp_tangentLinearEquiv_symm_one]
+
+end ScalarExtension
 
 end Derivation

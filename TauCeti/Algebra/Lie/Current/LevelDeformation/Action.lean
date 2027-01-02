@@ -115,8 +115,8 @@ theorem limπ_levelDeformationAutHom {g : G} {x : LevelDeformation Φ hΦ hΦs a
     (levelDeformationTower Φ hΦ hΦs a).limπ n (levelDeformationAutHom a ρ hK hρ g x) =
       ModuleTower.quotientsπ _ (ModuleTower.supPow_antitone (ℏ)
         (extensionOrderLeftIdeal_natCast_antitone Φ hΦ hΦs)) n (ρ g b) := by
-  rw [levelDeformationAutHom, ModuleTower.coe_limQuotientsAutHom]
-  exact ModuleTower.limπ_limQuotientsMap _ _ _ _ hm hb
+  rw [levelDeformationAutHom]
+  exact ModuleTower.limπ_limQuotientsAutHom _ _ _ g hm hb
 
 /-- The action fixes the deformation parameter. -/
 @[simp]

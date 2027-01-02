@@ -57,8 +57,8 @@ local notation "𝔤" => Module.Dual R (Bialgebra.CotangentSpace R H)
 local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
 
 /-- **The explicit inner correction of a vector field under loops.** Let `2 r Φ = a Φ`, for instance
-`r = a / 2`. For every Laurent series `h`, conjugating the derivation `D_h` of `Û` by a loop `g`
-which preserves `Φ` adds the inner derivation of
+`r = a / 2` if `2` is invertible. For every Laurent series `h`, conjugating the derivation `D_h` of
+`Û` by a loop `g` which preserves `Φ` adds the inner derivation of
 `b g = r Res(h Φ(dlog g, dlog g) dt) - ι(h dlog g)`, and `b (g g') = b g + g · b g'`. -/
 theorem isInnerCorrection_vectorFieldCompletedEnvelopingDerivation_loopMaurerCartanAction {r : R}
     (hr : (2 * r) • Φ = a • Φ) (h : R⸨X⸩) :

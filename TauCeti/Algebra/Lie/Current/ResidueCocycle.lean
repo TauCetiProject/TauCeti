@@ -385,6 +385,18 @@ theorem isSymm_residueProductPairing (hΦ : Φ.IsSymm) : (residueProductPairing 
     ⟨fun f g ↦ by simp only [LaurentSeries.residueProductPairing_apply, mul_comm f,
       RingHom.id_apply]⟩ (LinearMap.BilinForm.isSymm_iff.1 hΦ)
 
+/-- **Polarization of the quadratic form `B(u, f u)`** of the residue product pairing `B` of a
+symmetric form: `B(u + v, f (u + v)) = B(u, f u) + B(v, f v) + 2 B(u, f v)`. -/
+theorem residueProductPairing_add_smul_add (hΦ : Φ.IsSymm) (f : R⸨X⸩) (u v : currentAlgebra R L) :
+    residueProductPairing R L Φ (u + v) (f • (u + v)) =
+      residueProductPairing R L Φ u (f • u) + residueProductPairing R L Φ v (f • v) +
+        2 * residueProductPairing R L Φ u (f • v) := by
+  have h : residueProductPairing R L Φ v (f • u) = residueProductPairing R L Φ u (f • v) := by
+    rw [← residueProductPairing_smul_left_eq_smul_right]
+    exact (isSymm_residueProductPairing R L hΦ).eq _ _
+  simp only [smul_add, map_add, LinearMap.add_apply, h]
+  ring
+
 end Module
 
 section Lie
