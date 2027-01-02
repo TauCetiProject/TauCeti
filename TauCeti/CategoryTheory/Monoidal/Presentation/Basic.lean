@@ -52,9 +52,10 @@ monoidal categories.
   interpretation descends to the presented category exactly when its free lift satisfies `R`.
 * `TauCeti.TensorSignature.Presented.monoidalNatIso`: two strong monoidal functors out of
   `S.Presented R` agreeing up to isomorphism on the generating objects, compatibly with the
-  coupons, are monoidally naturally isomorphic; `TauCeti.TensorSignature.Presented.natTrans_ext`:
-  monoidal natural transformations out of `S.Presented R` are determined by their components at
-  the generating objects.
+  coupons, are monoidally naturally isomorphic.
+* `TauCeti.TensorSignature.Presented.natTrans_ext`: monoidal natural transformations between lax
+  monoidal functors are determined on generators if the source's unit comparison and tensorators
+  with a generator on the right are epimorphisms.
 * `TauCeti.TensorSignature.Presented.mapSubst σ h`: the strict monoidal functor between
   presented monoidal categories induced by a substitution `σ` respecting the equations, with
   `TauCeti.TensorSignature.Presented.quotientFunctor_comp_mapSubst`, and its functoriality
@@ -231,14 +232,18 @@ section Uniqueness
 
 variable {D : Type u'} [Category.{v'} D] [MonoidalCategory D]
 
-/-- A monoidal natural transformation from a strong monoidal functor out of the presented
-monoidal category to a lax monoidal one is determined by its components at the generating
-objects. -/
-theorem natTrans_ext {F G : S.Presented R ⥤ D} [F.Monoidal] [G.LaxMonoidal] {α β : F ⟶ G}
+open Functor.LaxMonoidal in
+/-- A monoidal natural transformation between lax monoidal functors out of `S.Presented R` is
+determined on generating objects if the unit comparison of `F` and its tensorators with a
+generating object on the right are epimorphisms. -/
+theorem natTrans_ext {F G : S.Presented R ⥤ D} [F.LaxMonoidal] [hε : Epi (ε F)]
+    [hμ : ∀ X a, Epi (μ F X ((quotientFunctor R).obj (.of a)))] [G.LaxMonoidal] {α β : F ⟶ G}
     [NatTrans.IsMonoidal α] [NatTrans.IsMonoidal β]
     (h : ∀ a, α.app ((quotientFunctor R).obj (.of a)) = β.app ((quotientFunctor R).obj (.of a))) :
     α = β :=
-  CategoryTheory.Quotient.natTrans_ext _ _ (FreeMonoidal.natTrans_ext h)
+  CategoryTheory.Quotient.natTrans_ext _ _
+    (FreeMonoidal.natTrans_ext (hε := by rw [comp_ε]; infer_instance)
+      (hμ := fun _ _ ↦ by rw [comp_μ]; infer_instance) h)
 
 variable (F G : S.Presented R ⥤ D) [F.Monoidal] [G.Monoidal]
   (e : ∀ a, F.obj ((quotientFunctor R).obj (.of a)) ≅ G.obj ((quotientFunctor R).obj (.of a)))
