@@ -90,6 +90,24 @@ theorem pi_mono {I J : ∀ i, HopfIdeal R (H i)} (h : ∀ i, I i ≤ J i) :
     pi.{u, w} I ≤ pi.{u, w} J :=
   pi_le_iff.2 fun i _ hx ↦ includeFactor_mem_pi (h i hx)
 
+/-- If every `f i` maps the ideal `I i` to `J i`, then the map of the family maps the ideal of the
+product of the closed subgroups given by the `I i` to that of the product of those given by the
+`J i`. -/
+theorem iteratedTensorProductMap_mem_pi {f : ∀ i, H i ⟶ H' i} {I : ∀ i, HopfIdeal R (H i)}
+    {J : ∀ i, HopfIdeal R (H' i)} (h : ∀ i, ∀ x ∈ I i, (f i).hom x ∈ J i)
+    {x : iteratedTensorProduct.{u, w} R H} (hx : x ∈ pi.{u, w} I) :
+    (iteratedTensorProductMap.{u, w} R f).hom x ∈ pi.{u, w} J := by
+  suffices hle : (pi.{u, w} I).toIdeal ≤
+      (pi.{u, w} J).toIdeal.comap (iteratedTensorProductMap.{u, w} R f).hom from
+    mem_toIdeal.1 (Ideal.mem_comap.1 (hle (mem_toIdeal.2 hx)))
+  rw [pi_def I, iSup_toIdeal]
+  refine iSup_le fun i ↦ ?_
+  rw [map_toIdeal, Ideal.map_le_iff_le_comap]
+  intro y hy
+  rw [Ideal.mem_comap, Ideal.mem_comap, mem_toIdeal]
+  exact (iteratedTensorProductMap_includeFactor_apply.{u, w} R f i y).symm ▸
+    includeFactor_mem_pi (h i y (mem_toIdeal.1 hy))
+
 /-- **A product of closed immersions is the closed immersion of the product**: the ideal of the
 product of the closed subgroups given by surjective maps `f i` is the kernel of the map of the
 family. -/

@@ -31,6 +31,8 @@ points `W` acts on every coordinate through the given action.
   trivially on every factor.
 * `TauCeti.CommHopfAlgCat.iteratedTensorProductPointsMulEquiv_pointsAction_piAction`: the action on
   points.
+* `TauCeti.CommHopfAlgCat.piPointsEquivOfIso_pointsAction`: the action on the points of a group that
+  is equivariantly isomorphic to the product.
 -/
 
 public section
@@ -47,27 +49,31 @@ variable {R : Type u} [CommRing R] {ι : Type*} [Finite ι] {H : ι → CommHopf
 /-- **The action on a finite product of affine groups**, on coordinate rings: `W` acts on the factor
 `i` through `σ i`. -/
 noncomputable def piAction (σ : ∀ i, W →* Aut (H i)) : W →* Aut (iteratedTensorProduct R H) where
-  toFun w := .of
-    { hom := iteratedTensorProductMap R fun i ↦ (σ i w).asIso.hom
-      inv := iteratedTensorProductMap R fun i ↦ (σ i w).asIso.inv }
+  toFun w := .of (iteratedTensorProductMapIso R fun i ↦ (σ i w).asIso)
   map_one' := Aut.ext <| Iso.ext <| by simp
   map_mul' w w' := Aut.ext <| Iso.ext <| by simp
 
 variable (σ : ∀ i, W →* Aut (H i))
 
+/-- An element acts on the coordinate ring of the product by the isomorphism given by the family of
+its actions on the factors. -/
+theorem piAction_asIso (w : W) :
+    (piAction σ w).asIso = iteratedTensorProductMapIso R fun i ↦ (σ i w).asIso :=
+  (rfl)
+
 /-- An element acts on the coordinate ring of the product by the map of the family of its actions on
 the factors. -/
 @[simp]
 theorem piAction_asIso_hom (w : W) :
-    (piAction σ w).asIso.hom = iteratedTensorProductMap R fun i ↦ (σ i w).asIso.hom :=
-  (rfl)
+    (piAction σ w).asIso.hom = iteratedTensorProductMap R fun i ↦ (σ i w).asIso.hom := by
+  rw [piAction_asIso, iteratedTensorProductMapIso_hom]
 
 /-- The inverse of the action of an element on the coordinate ring of the product is the map of the
 family of the inverses of its actions on the factors. -/
 @[simp]
 theorem piAction_asIso_inv (w : W) :
-    (piAction σ w).asIso.inv = iteratedTensorProductMap R fun i ↦ (σ i w).asIso.inv :=
-  (rfl)
+    (piAction σ w).asIso.inv = iteratedTensorProductMap R fun i ↦ (σ i w).asIso.inv := by
+  rw [piAction_asIso, iteratedTensorProductMapIso_inv]
 
 /-- Restricting the actions on the factors along a homomorphism `f` restricts the action on the
 product along `f`. -/
@@ -163,5 +169,17 @@ theorem iteratedTensorProductPointsMulEquiv_pointsAction_piAction (w : W)
   rw [iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain,
     iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain]
   exact mapDomain_includeFactor_pointsAction_piAction σ w p i
+
+variable {σ} (A) in
+/-- If the isomorphism `G ≅ ∏ i, G i` intertwines the actions of `w`, then `w` acts on the points of
+`G` factor by factor. -/
+theorem piPointsEquivOfIso_pointsAction {G : _root_.CommHopfAlgCat.{max u w} R}
+    (e : iteratedTensorProduct R H ≅ G) {τ : W →* Aut G} {w : W}
+    (h : (piAction σ w).asIso.hom ≫ e.hom = e.hom ≫ (τ w).asIso.hom) (x : WithConv (G →ₐ[R] A))
+    (i : ι) :
+    piPointsEquivOfIso A e (pointsAction τ A w x) i =
+      pointsAction (σ i) A w (piPointsEquivOfIso A e x i) := by
+  rw [piPointsEquivOfIso_apply, piPointsEquivOfIso_apply, mapDomain_pointsAction e.hom h,
+    mapDomain_includeFactor_pointsAction_piAction]
 
 end TauCeti.CommHopfAlgCat
