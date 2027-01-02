@@ -9,17 +9,20 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 
 /-!
-# The lower Lebesgue integral of a function vanishing on a set of full measure
+# The zero set of a function and its lower Lebesgue integral
 
 On a finite measure space, a function into `ℝ≥0∞` that vanishes on a set having the measure of the
 whole space has zero lower Lebesgue integral. The set need not be measurable, nor the function
 (a.e.-)measurable: the lower integral is the supremum over measurable minorants, each of which
-vanishes almost everywhere.
+vanishes almost everywhere. In the other direction, if an a.e.-measurable function has zero lower
+integral, restricting the measure to its zero set does not change the measure.
 
 ## Main statements
 
 * `TauCeti.lintegral_eq_zero_of_measure_setOf_eq_zero_eq_measure_univ`: the lower integral of a
   function vanishing on a set of full measure is zero.
+* `MeasureTheory.Measure.restrict_setOf_eq_zero_eq_self_of_lintegral_eq_zero`: a measure is its
+  restriction to the zero set of an a.e.-measurable function with zero lower integral.
 -/
 
 public section
@@ -49,3 +52,17 @@ theorem lintegral_eq_zero_of_measure_setOf_eq_zero_eq_measure_univ [IsFiniteMeas
   simp
 
 end TauCeti
+
+namespace MeasureTheory.Measure
+
+open scoped ENNReal
+
+variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {f : α → ℝ≥0∞}
+
+/-- If an almost everywhere measurable function into `ℝ≥0∞` has zero lower Lebesgue integral, the
+restriction of the measure to the zero set of the function is the measure itself. -/
+theorem restrict_setOf_eq_zero_eq_self_of_lintegral_eq_zero (hf : AEMeasurable f μ)
+    (h0 : ∫⁻ x, f x ∂μ = 0) : μ.restrict {x | f x = 0} = μ :=
+  restrict_eq_self_of_ae_mem ((lintegral_eq_zero_iff' hf).1 h0)
+
+end MeasureTheory.Measure

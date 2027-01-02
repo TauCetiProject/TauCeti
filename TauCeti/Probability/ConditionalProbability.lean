@@ -10,15 +10,18 @@ import Mathlib.Probability.Kernel.MeasurableLIntegral
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
+public import Mathlib.MeasureTheory.Measure.Decomposition.Lebesgue
 public import Mathlib.MeasureTheory.Measure.Interval
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
 public import TauCeti.MeasureTheory.Measure.Support
 public import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
+import TauCeti.MeasureTheory.Measure.Decomposition.WithDensity
 import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.MeasureTheory.Measure.Restrict.Singleton
 import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
+import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # Conditional measures and the law of total probability
@@ -91,6 +94,8 @@ elementary coupling bound between a law and its conditioning.
 * `ProbabilityTheory.cond_congr_ae`
 * `ProbabilityTheory.cond_smul` — invariance under positive finite rescaling
 * `ProbabilityTheory.measure_smul_cond` — recovering the restriction from the conditional measure
+* `MeasureTheory.Measure.withDensity_inv_rnDeriv_cond` — recovering the restriction from the
+  conditional measure and its density
 * `ProbabilityTheory.cond_prod_cond` and `ProbabilityTheory.cond_prod_cond_real_apply` — products
   of conditional measures
 * `ProbabilityTheory.cond_apply₀` and `ProbabilityTheory.cond_real_apply`
@@ -164,6 +169,34 @@ theorem measure_smul_cond {μ : Measure Ω} {s : Set Ω} (hs : μ s ≠ ∞) :
   rcases eq_or_ne (μ s) 0 with h0 | h0
   · rw [h0, zero_smul, Measure.restrict_eq_zero.2 h0]
   · rw [cond, smul_smul, ENNReal.mul_inv_cancel h0 hs, one_smul]
+
+/-- For an event of finite mass, weighting the conditional measure by the inverse of its density
+with respect to the original measure recovers the restriction to the event. The event need not be
+measurable and may have mass zero. -/
+theorem _root_.MeasureTheory.Measure.withDensity_inv_rnDeriv_cond (μ : Measure Ω) {s : Set Ω}
+    (hμs : μ s ≠ ∞) :
+    μ[|s].withDensity (μ[|s].rnDeriv μ)⁻¹ = μ.restrict s := by
+  -- Replacing `s` by its measurable hull changes neither side.
+  wlog hs : MeasurableSet s generalizing s
+  · have hres := Measure.restrict_toMeasurable hμs
+    have hcond : μ[|toMeasurable μ s] = μ[|s] := by rw [cond, cond, measure_toMeasurable, hres]
+    rw [← hcond, ← hres]
+    exact this (by rwa [measure_toMeasurable]) (measurableSet_toMeasurable _ _)
+  have hf : Measurable (s.indicator fun _ ↦ (μ s)⁻¹) := measurable_const.indicator hs
+  have hdens : μ[|s] = μ.withDensity (s.indicator fun _ ↦ (μ s)⁻¹) := by
+    rw [withDensity_indicator hs, withDensity_const, cond]
+  have : μ[|s].HaveLebesgueDecomposition μ := by
+    rw [hdens]
+    exact Measure.haveLebesgueDecomposition_withDensity μ hf
+  have hrn := Measure.withDensity_rnDeriv_eq μ[|s] μ cond_absolutelyContinuous
+  have : SigmaFinite (μ.withDensity (μ[|s].rnDeriv μ)) := by
+    rw [hrn]
+    infer_instance
+  rw [Measure.withDensity_inv_rnDeriv cond_absolutelyContinuous]
+  refine Measure.restrict_congr_set ?_
+  filter_upwards [(withDensity_eq_iff_of_sigmaFinite_withDensity
+    (Measure.measurable_rnDeriv _ _).aemeasurable hf.aemeasurable).1 (hrn.trans hdens)] with x hx
+  simp [hx, hμs]
 
 /-- The product of two conditional measures is the product of the restrictions, rescaled by the
 inverse masses of the conditioning events. No measurability, finiteness or s-finiteness is needed:

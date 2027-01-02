@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Convex.MongeAmpere.Basic
 public import Mathlib.Probability.HasLaw
 import TauCeti.Analysis.Convex.GradientCluster
+import TauCeti.MeasureTheory.Measure.Decomposition.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -293,17 +294,9 @@ theorem mongeAmpereMeasure_eq_withDensity_inv_add (hf : Convex ℝ {p : E × ℝ
     mongeAmpereMeasure ρ f =
       μ.withDensity (fun x => (g (T x))⁻¹) + mongeAmpereMeasure (ρ.restrict {y | g y = 0}) f := by
   have hν := withDensity_absolutelyContinuous ρ g
-  have hZ : MeasurableSet {y | g y = 0} := hg (measurableSet_singleton 0)
   -- `ρ` is `g⁻¹ (g ρ)` on `{g ≠ 0}` plus its restriction to `{g = 0}`.
   have hsplit : ρ = (ρ.withDensity g).withDensity g⁻¹ + ρ.restrict {y | g y = 0} := by
-    have hpos : (ρ.withDensity g).withDensity g⁻¹ = ρ.restrict {y | g y = 0}ᶜ := by
-      rw [← withDensity_mul ρ hg hg.inv, ← withDensity_indicator_one hZ.compl]
-      refine withDensity_congr_ae ?_
-      filter_upwards [hgtop] with y hy
-      by_cases h0 : g y = 0
-      · simp [h0]
-      · simp [h0, ENNReal.mul_inv_cancel h0 hy]
-    rw [hpos, add_comm, restrict_add_restrict_compl hZ]
+    rw [add_comm, restrict_add_withDensity_withDensity_inv hg.aemeasurable hgtop]
   conv_lhs => rw [hsplit]
   rw [mongeAmpereMeasure_add ((withDensity_absolutelyContinuous _ _).trans hν)
       (absolutelyContinuous_of_le restrict_le_self),
