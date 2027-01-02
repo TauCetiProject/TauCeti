@@ -7,13 +7,17 @@ module
 
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.DyadicPartition
+public import TauCeti.Analysis.Fourier.Torus.Projection
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.IntegerPoints
 public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
+import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.DyadicPartition
 import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicPartition
+import TauCeti.Analysis.Fourier.Torus.Commutator
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Analysis.Fourier.Torus.SchwartzMultiplier
 import TauCeti.Analysis.Fourier.Torus.Uniqueness
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
 import TauCeti.Analysis.SpecificLimits.DyadicSum
 
 /-!
@@ -37,6 +41,10 @@ for every `1 ≤ p ≤ ∞`.
 * The blocks of a dyadic partition `ψ` control those of a dyadic family `ψ'`:
   `ψ'ⱼ(D) c = ∑ₖ ψ'ⱼ(D) ψₖ(D) c`, where only the indices `j - L ≤ k < j + L` contribute, so that
   `2^{js} ‖ψ'ⱼ(D) c‖_p` is at most a constant times `∑_{j - L ≤ k < j + L} 2^{ks} ‖ψₖ(D) c‖_p`.
+* The commutator of `ψⱼ(D)` with a function `a` on the torus whose lift to `ℝᵈ` is `K`-Lipschitz
+  gains one derivative: `‖ψⱼ(D) (a f) - a ψⱼ(D) f‖_p ≤ C 2^{-j} K ‖f‖_p`. More generally, for a
+  symbol `g` of order `m` the commutator of `g(D) ψⱼ(D)` with `a` has norm `O(2^{j(m - 1)} K)`. The
+  constant comes from the first moment of the kernel `𝓕⁻ (ψⱼ g)` on `ℝᵈ`.
 
 These are the periodic counterparts of the results on tempered distributions in
 `TauCeti.Analysis.Distribution.TemperedDistribution.DyadicPartition`. The periodic Littlewood–Paley
@@ -58,12 +66,18 @@ blocks of a bump function are the case of
   families annihilate each other.
 * `TauCeti.UnitAddTorus.hasSum_mFourierCoeff_dyadicBlockLp`: a formal Fourier series is the sum of
   its blocks for a dyadic partition.
+* `TauCeti.UnitAddTorus.exists_eLpNorm_dyadicBlockLp_mul_sub_mul_le` and
+  `TauCeti.UnitAddTorus.exists_eLpNorm_dyadicBlockLp_symbol_mul_sub_mul_le`: the commutator
+  estimates for a block and for a multiplier of order `m` on a block.
 
 ## References
 
 * H.-J. Schmeisser and H. Triebel, *Topics in Fourier Analysis and Function Spaces*, Wiley, 1987,
   Chapter 3.
 * J. Bergh and J. Löfström, *Interpolation Spaces: An Introduction*, Section 6.2.
+* H. Bahouri, J.-Y. Chemin and R. Danchin, *Fourier Analysis and Nonlinear Partial Differential
+  Equations*, Grundlehren der mathematischen Wissenschaften 343, Springer, 2011, Lemma 2.97 (the
+  commutator estimate on `ℝᵈ`).
 -/
 
 public section
@@ -71,7 +85,7 @@ public section
 noncomputable section
 
 open MeasureTheory
-open scoped ENNReal FourierTransform SchwartzMap
+open scoped ContDiff ENNReal NNReal FourierTransform SchwartzMap
 
 namespace TauCeti
 
@@ -216,6 +230,81 @@ theorem exists_norm_dyadicBlockLp_mFourierCoeff_le :
   rw [hσ]
   gcongr
   exact hC j
+
+/-! ### Commutators with Lipschitz functions -/
+
+/-- **The commutator of a multiplier of order `m` on a periodic block with a Lipschitz function is
+of order `m - 1`.** For every real `m` there is a constant `C`, depending only on `m` and the
+family, with the following property. Let `g` be a smooth function on `ℝᵈ` with the symbol estimates
+`‖D^i g ξ‖ ≤ W (1 + ‖ξ‖ ^ 2) ^ ((m - i) / 2)` for `i ≤ d + 2`, let `a : 𝕋ᵈ → ℂ` have a
+`K`-Lipschitz lift to `ℝᵈ`, and let `f` be integrable on the torus. Then for `1 ≤ p ≤ ∞`
+
+`‖g(D) ψⱼ(D) (a f) - a g(D) ψⱼ(D) f‖_p ≤ C W 2^{j(m - 1)} K ‖f‖_p`,
+
+where `g(D) ψⱼ(D) f` is the trigonometric polynomial with coefficients `ψⱼ(n) g(n) f̂(n)`. -/
+theorem exists_eLpNorm_dyadicBlockLp_symbol_mul_sub_mul_le (m : ℝ) :
+    ∃ C : ℝ, ∀ {g : EuclideanSpace ℝ d → ℂ} {W : ℝ}, ContDiff ℝ ∞ g →
+      (∀ i ≤ Fintype.card d + 2, ∀ ξ,
+        ‖iteratedFDeriv ℝ i g ξ‖ ≤ W * (1 + ‖ξ‖ ^ 2) ^ ((m - i) / 2)) →
+      ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℕ) {a : UnitAddTorus d → ℂ} {K : ℝ≥0},
+        LipschitzWith K (fun x ↦ a (proj x)) → ∀ {f : UnitAddTorus d → ℂ}, Integrable f →
+          eLpNorm (fun x ↦
+              dyadicBlockLp hψ p j
+                (fun n ↦ g (latticePoint n) * mFourierCoeff (fun y ↦ a y * f y) n) x -
+              a x * dyadicBlockLp hψ p j (fun n ↦ g (latticePoint n) * mFourierCoeff f n) x)
+              p volume ≤
+            ENNReal.ofReal (C * W * 2 ^ ((m - 1) * j)) * K * eLpNorm f p volume := by
+  obtain ⟨C, hC⟩ := hψ.exists_integral_norm_mul_norm_fourierInv_smul_le m
+  rw [finrank_euclideanSpace] at hC
+  refine ⟨C, fun {g W} hg hgW {p} hp j a K ha f hf ↦ ?_⟩
+  -- The kernel `κ = 𝓕⁻ (ψⱼ g)` is a Schwartz function on `ℝᵈ` with `𝓕 κ = ψⱼ g`.
+  obtain ⟨σ, hσ⟩ := hψ.exists_schwartzMap_coe_eq_smul hg j
+  set κ : 𝓢(EuclideanSpace ℝ d, ℂ) := 𝓕⁻ σ
+  have hκ (n : d → ℤ) : 𝓕 (κ : EuclideanSpace ℝ d → ℂ) (latticePoint n) =
+      (ψ j (latticePoint n) : ℂ) * g (latticePoint n) := by
+    rw [← SchwartzMap.fourier_coe, FourierTransform.fourier_fourierInv_eq, hσ]
+    exact Complex.real_smul
+  have hblock (c : (d → ℤ) → ℂ) : Integrable (dyadicBlockLp hψ p j c) :=
+    (Lp.memLp _).integrable hp.out
+  -- The general estimate is stated for the global volume on the torus, which is this one.
+  have h := eLpNorm_sub_smul_le_of_mFourierCoeff_eq (F := ℂ) (p := p) ha κ.integrable
+    (g := f) (u := dyadicBlockLp hψ p j fun n ↦ g (latticePoint n) * mFourierCoeff f n)
+    (w := dyadicBlockLp hψ p j fun n ↦
+      g (latticePoint n) * mFourierCoeff (fun y ↦ a y * f y) n)
+    (by rwa [volume_eq_pi_haarAddCircle]) (by rw [volume_eq_pi_haarAddCircle]; exact hblock _)
+    (by rw [volume_eq_pi_haarAddCircle]; exact hblock _) (fun n ↦ by simp [hκ, mul_assoc])
+    (fun n ↦ by simp [hκ, mul_assoc]) hp.out
+  rw [volume_eq_pi_haarAddCircle] at h
+  refine h.trans ?_
+  -- The first moment of the kernel is at most `C W 2^{j(m - 1)}`.
+  rw [← κ.ofReal_integral_norm_mul_norm_eq_lintegral_eNorm_mul_eNorm, SchwartzMap.fourierInv_coe,
+    hσ, mul_comm (K : ℝ≥0∞)]
+  exact mul_le_mul' (mul_le_mul' (ENNReal.ofReal_le_ofReal (hC hg hgW j)) le_rfl) le_rfl
+
+/-- **The commutator of a periodic block with a Lipschitz function gains one derivative.** There is
+`C`, depending only on the dyadic family, with the following property. Let `1 ≤ p ≤ ∞`, let
+`a : 𝕋ᵈ → ℂ` have a `K`-Lipschitz lift to `ℝᵈ`, and let `f` be integrable on the torus. Then
+
+`‖ψⱼ(D) (a f) - a ψⱼ(D) f‖_p ≤ C 2^{-j} K ‖f‖_p`.
+
+Compared with the uniform bound `‖ψⱼ(D) f‖_p ≤ C ‖f‖_p`, the commutator gains the factor `2^{-j}`,
+one derivative at the frequency scale `2^j` of the block. The bound involves only the Lipschitz
+constant of `a`, not its size. -/
+theorem exists_eLpNorm_dyadicBlockLp_mul_sub_mul_le :
+    ∃ C : ℝ≥0, ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℕ) {a : UnitAddTorus d → ℂ} {K : ℝ≥0},
+      LipschitzWith K (fun x ↦ a (proj x)) → ∀ {f : UnitAddTorus d → ℂ}, Integrable f →
+        eLpNorm (fun x ↦ dyadicBlockLp hψ p j (mFourierCoeff fun y ↦ a y * f y) x -
+            a x * dyadicBlockLp hψ p j (mFourierCoeff f) x) p volume ≤
+          C * (2 ^ j)⁻¹ * K * eLpNorm f p volume := by
+  obtain ⟨C, hC⟩ := exists_eLpNorm_dyadicBlockLp_symbol_mul_sub_mul_le hψ 0
+  refine ⟨C.toNNReal, fun {p} _ j a K ha f hf ↦ ?_⟩
+  -- The constant function `1` is a symbol of order `0`.
+  have h := hC (g := fun _ ↦ 1) contDiff_const
+    (fun i _ ↦ norm_iteratedFDeriv_const_le_mul_one_add_norm_sq_rpow (1 : ℂ) i) (p := p) j ha hf
+  simp only [one_mul] at h
+  refine h.trans_eq ?_
+  simp [ENNReal.ofReal_mul', Real.rpow_neg, ENNReal.ofReal_inv_of_pos, ENNReal.ofReal_pow,
+    ENNReal.ofNNReal_toNNReal]
 
 /-! ### Two dyadic families -/
 

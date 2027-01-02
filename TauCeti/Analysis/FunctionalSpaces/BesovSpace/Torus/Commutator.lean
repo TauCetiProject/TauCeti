@@ -7,10 +7,6 @@ module
 
 public import TauCeti.Analysis.Fourier.Torus.Projection
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Torus
-import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
-import TauCeti.Analysis.Fourier.LittlewoodPaley.Kernel
-import TauCeti.Analysis.Fourier.Torus.Commutator
-import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
 # The commutator of a periodic Littlewood–Paley block with a Lipschitz function
@@ -25,10 +21,9 @@ gains one derivative: for `1 ≤ p ≤ ∞`,
 (`TauCeti.UnitAddTorus.exists_eLpNorm_littlewoodPaleyBlockLp_mul_sub_mul_le`). This is the periodic
 form of `TemperedDistribution.exists_eLpNorm_littlewoodPaleyBlock_smul_sub_smul_le` on `ℝᵈ`.
 
-The block `Δⱼ` averages the translates of a function on the torus against the kernel `𝓕⁻ ψⱼ` on
-`ℝᵈ`, so the general commutator estimate
-`TauCeti.UnitAddTorus.eLpNorm_sub_smul_le_of_mFourierCoeff_eq` bounds the commutator by `K` times
-the first moment of `𝓕⁻ ψⱼ`, which is `O(2^{-j})`.
+It is the case of the partition built from `φ` in the estimate
+`TauCeti.UnitAddTorus.exists_eLpNorm_dyadicBlockLp_mul_sub_mul_le` for the blocks of an arbitrary
+smooth dyadic family.
 
 ## References
 
@@ -43,7 +38,7 @@ public section
 noncomputable section
 
 open MeasureTheory
-open scoped ENNReal NNReal FourierTransform SchwartzMap
+open scoped ENNReal NNReal
 
 namespace TauCeti.UnitAddTorus
 
@@ -72,34 +67,8 @@ theorem exists_eLpNorm_littlewoodPaleyBlockLp_mul_sub_mul_le
         eLpNorm (fun x ↦ littlewoodPaleyBlockLp φ p j (mFourierCoeff fun y ↦ a y * g y) x -
             a x * littlewoodPaleyBlockLp φ p j (mFourierCoeff g) x) p volume ≤
           C * (2 ^ j)⁻¹ * K * eLpNorm g p volume := by
-  obtain ⟨C, hC⟩ :=
-    φ.exists_ofReal_integral_norm_mul_norm_fourierInv_inhomogeneousLittlewoodPaley_le
-  refine ⟨C, fun {p} hp j a K ha g hg ↦ ?_⟩
-  -- The kernel `κ = 𝓕⁻ ψⱼ` of `Δⱼ` is a Schwartz function on `ℝᵈ` with `𝓕 κ = ψⱼ`.
-  set κ : 𝓢(EuclideanSpace ℝ d, ℂ) := 𝓕⁻ (φ.inhomogeneousLittlewoodPaleySchwartz j)
-  have hκ : (κ : EuclideanSpace ℝ d → ℂ) =
-      𝓕⁻ (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) :=
-    φ.coe_fourierInv_inhomogeneousLittlewoodPaleySchwartz j
-  have hκ' (ξ : EuclideanSpace ℝ d) :
-      𝓕 (κ : EuclideanSpace ℝ d → ℂ) ξ = φ.inhomogeneousLittlewoodPaley j ξ := by
-    rw [← SchwartzMap.fourier_coe, FourierTransform.fourier_fourierInv_eq,
-      φ.coe_inhomogeneousLittlewoodPaleySchwartz]
-  have hblock (c : (d → ℤ) → ℂ) : Integrable (littlewoodPaleyBlockLp φ p j c) :=
-    (Lp.memLp _).integrable hp.out
-  -- The general estimate is stated for the global volume on the torus, which is this one.
-  have h := eLpNorm_sub_smul_le_of_mFourierCoeff_eq (F := ℂ) (p := p) ha κ.integrable
-    (g := g) (u := littlewoodPaleyBlockLp φ p j (mFourierCoeff g))
-    (w := littlewoodPaleyBlockLp φ p j (mFourierCoeff fun y ↦ a y * g y))
-    (by rwa [volume_eq_pi_haarAddCircle]) (by rw [volume_eq_pi_haarAddCircle]; exact hblock _)
-    (by rw [volume_eq_pi_haarAddCircle]; exact hblock _) (fun n ↦ by simp [hκ'])
-    (fun n ↦ by simp [hκ']) hp.out
-  rw [volume_eq_pi_haarAddCircle] at h
-  refine h.trans ?_
-  -- The first moment of the kernel of `Δⱼ` is at most `C 2^{-j}`.
-  rw [← κ.ofReal_integral_norm_mul_norm_eq_lintegral_eNorm_mul_eNorm, hκ]
-  calc K * ENNReal.ofReal (∫ y, ‖y‖ *
-        ‖𝓕⁻ (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) y‖) * eLpNorm g p volume
-      ≤ K * (C * (2 ^ j)⁻¹) * eLpNorm g p volume := by gcongr; exact hC j
-    _ = C * (2 ^ j)⁻¹ * K * eLpNorm g p volume := by ring
+  simpa only [dyadicBlockLp_inhomogeneousLittlewoodPaley] using
+    exists_eLpNorm_dyadicBlockLp_mul_sub_mul_le
+      φ.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily
 
 end TauCeti.UnitAddTorus
