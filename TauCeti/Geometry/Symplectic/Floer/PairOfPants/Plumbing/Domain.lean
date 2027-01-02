@@ -45,6 +45,9 @@ plumbed Floer data on the plumbed sphere.
   is as regular as the Hamiltonians on the plumbed sphere.
 * `TauCeti.SymplecticForm.continuousOn_floerConformalZerothOrder_plumbedPerturbation`: the zeroth
   order term of the plumbed Floer data is continuous on the plumbed sphere.
+* `TauCeti.Floer.contDiffOn_toContinuousLinearMap_of_plumbed`,
+  `TauCeti.SymplecticForm.tames_of_plumbed`: almost complex structures on the plumbed sphere glued
+  from smooth, respectively tame, ones on the two pairs of pants are smooth, respectively tame.
 -/
 
 public section
@@ -197,11 +200,108 @@ theorem contDiffOn_uncurry_plumbedPerturbation_movingEndsDomain {V : Type*} [Nor
     setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr]
   exact contDiffOn_uncurry_plumbedPerturbation hq hHa hHb hHas hHbs hab hL v
 
+/-! ### Structures glued on the plumbed sphere -/
+
+section Glued
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] {L : ℝ}
+  {J Ja Jb : ℝ × ℝ → V → AlmostComplexStructure V}
+
+/-- **Structures glued from smooth ones are smooth.** If the structures on the plumbed sphere are
+`J_b` on the receiving pair of pants up to the height `L - 2` of the end `q`, and `J_a`, read
+through the plumbing map, on the inserted one up to the height `L - 2` of the end `∞`, for smooth
+`J_a` and `J_b`, then they are smooth. -/
+theorem contDiffOn_toContinuousLinearMap_of_plumbed (hq : q ≠ inf) (hL : 4 < L)
+    (hJas : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun p : (ℝ × ℝ) × V ↦ (Ja p.1 p.2).toLinearMap.toContinuousLinearMap)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hJbs : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun p : (ℝ × ℝ) × V ↦ (Jb p.1 p.2).toLinearMap.toContinuousLinearMap)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hJa : ∀ w ∈ thricePuncturedSphereReal,
+      2 - L ≤ (inf.endCoord (Complex.equivRealProdCLM.symm w)).re →
+        J (realChart (q.plumbingMap L) w) = Ja w)
+    (hJb : ∀ z ∈ thricePuncturedSphereReal,
+      (q.endCoord (Complex.equivRealProdCLM.symm z)).re ≤ L - 2 → J z = Jb z) :
+    ContDiffOn ℝ (⊤ : ℕ∞) (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+      ({z | (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
+        Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1} ×ˢ univ) := by
+  have hS := isOpen_thricePuncturedSphereReal.prod (isOpen_univ (X := V))
+  rintro ⟨z, y⟩ ⟨hz, -⟩
+  have hzS : z ∈ thricePuncturedSphereReal := mem_thricePuncturedSphereReal_iff.2 hz.1
+  refine ContDiffAt.contDiffWithinAt ?_
+  rcases lt_or_ge (positiveEndCoord q z).1 (L - 2) with h | h
+  · refine (hJbs.contDiffAt (hS.mem_nhds ⟨hzS, mem_univ y⟩)).congr_of_eventuallyEq ?_
+    filter_upwards [((isOpen_fst_positiveEndCoord_lt q (L - 2)).preimage
+      continuous_fst).mem_nhds ⟨hzS, h⟩] with p hp
+    have hp' : (q.endCoord (Complex.equivRealProdCLM.symm p.1)).re < L - 2 := by
+      simpa only [mem_preimage, mem_Iio, fst_positiveEndCoord, endSign_eq_one hq, one_mul] using
+        hp.2
+    rw [hJb p.1 hp.1 hp'.le]
+  · -- Beyond the height `L - 2`, read the structures through the inverse of the plumbing map.
+    set g : ℝ × ℝ → ℝ × ℝ := realChart fun w ↦ (w - q.endCenter) / q.plumbingFactor L
+    have hg : ContDiff ℝ (⊤ : ℕ∞) g := by
+      rw [show g = _ from (funext fun z ↦ (q.inv_re_plumbingFactor_smul_add L z).symm)]
+      exact (contDiff_const_smul _).add contDiff_const
+    have hgz : g z ∈
+        thricePuncturedSphereReal ∩ (fun z ↦ (positiveEndCoord inf z).1) ⁻¹' Iio (L - 2) := by
+      refine ⟨(realChart_sub_endCenter_div_mem_thricePuncturedSphereReal_iff q L z).2
+        ⟨ne_endCenter hz.1 q, hz.2⟩, ?_⟩
+      rw [mem_preimage, mem_Iio, fst_positiveEndCoord_inf_realChart_sub_endCenter_div_plumbingFactor
+        hq (ne_endCenter hz.1 q)]
+      linarith
+    refine ((hJas.contDiffAt (hS.mem_nhds ⟨hgz.1, mem_univ y⟩)).comp (z, y)
+      ((hg.comp contDiff_fst).prodMk contDiff_snd).contDiffAt).congr_of_eventuallyEq ?_
+    filter_upwards [((isOpen_fst_positiveEndCoord_lt inf (L - 2)).preimage
+      (hg.continuous.comp continuous_fst)).mem_nhds hgz] with p hp
+    have hp' := hp.2
+    rw [mem_preimage, mem_Iio, fst_positiveEndCoord, endSign_inf] at hp'
+    have h := hJa _ hp.1 (by linarith)
+    rw [comp_apply, rightInverse_realChart_plumbingMap] at h
+    rw [h]
+    rfl
+
+end Glued
+
 end TauCeti.Floer
 
 namespace TauCeti.SymplecticForm
 
 open Floer
+
+section Glued
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {ω : SymplecticForm V} {B : Set V}
+  {q : Puncture} {L : ℝ} {J Ja Jb : ℝ × ℝ → V → AlmostComplexStructure V}
+
+/-- **Structures glued from tame ones are tame.** If the structures on the plumbed sphere are `J_b`
+on the receiving pair of pants up to the height `L - 2` of the end `q`, and `J_a`, read through the
+plumbing map, on the inserted one up to the height `L - 2` of the end `∞`, for `J_a` and `J_b` tamed
+by `ω` on `B`, then they are tamed by `ω` on `B`. -/
+theorem tames_of_plumbed (hq : q ≠ inf) (hL : 4 < L)
+    (hJat : ∀ z ∈ thricePuncturedSphereReal, ∀ y ∈ B, ω.Tames (Ja z y))
+    (hJbt : ∀ z ∈ thricePuncturedSphereReal, ∀ y ∈ B, ω.Tames (Jb z y))
+    (hJa : ∀ w ∈ thricePuncturedSphereReal,
+      2 - L ≤ (inf.endCoord (Complex.equivRealProdCLM.symm w)).re →
+        J (realChart (q.plumbingMap L) w) = Ja w)
+    (hJb : ∀ z ∈ thricePuncturedSphereReal,
+      (q.endCoord (Complex.equivRealProdCLM.symm z)).re ≤ L - 2 → J z = Jb z) (z : ℝ × ℝ)
+    (hz : (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
+      Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1) (y : V) (hy : y ∈ B) :
+    ω.Tames (J z y) := by
+  have hz' : z ∈ {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
+      Complex.equivRealProdCLM.symm z ≠ 1) ∧
+      Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1} := hz
+  rw [plumbedSphere_eq_union hq (by linarith)] at hz'
+  obtain ⟨hzS, h⟩ | ⟨w, ⟨hwS, h⟩, rfl⟩ := hz'
+  · rw [mem_ofPred_eq, endSign_eq_one hq, one_mul] at h
+    rw [hJb z hzS (by linarith)]
+    exact hJbt z hzS y hy
+  · rw [mem_ofPred_eq, endSign_inf, neg_one_mul] at h
+    rw [hJa w hwS (by linarith)]
+    exact hJat w hwS y hy
+
+end Glued
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {q r : Puncture} {Ha Hb : Puncture → ℝ → V → ℝ}

@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Family
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.Pullback
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
@@ -86,6 +87,9 @@ does not depend on `L`. The curvature of the neck itself vanishes, as the datum 
 * `TauCeti.SmoothTwoForm.abs_setIntegral_hamiltonianCurvature_plumbedPerturbation_le`,
   `TauCeti.SymplecticForm.abs_setIntegral_hamiltonianCurvature_plumbedPerturbation_le`: the same
   bound for the integral of the curvature over any region.
+* `TauCeti.SymplecticForm.exists_forall_abs_setIntegral_hamiltonianCurvature_plumbedPerturbation_le`:
+  for a symplectic vector space and maps into a compact set, the integral of the curvature over any
+  region is bounded uniformly in `L`, also for unbounded Hamiltonians.
 * `TauCeti.Floer.differentiableAt_plumbedPerturbation_domain`,
   `TauCeti.Floer.mdifferentiableAt_plumbedPerturbation_target`: for `C¹` Hamiltonians, the
   components of the glued datum are differentiable in the domain point and in the target point
@@ -640,7 +644,7 @@ namespace TauCeti.SymplecticForm
 open Floer _root_.MeasureTheory
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-  {Ha Hb : Puncture → ℝ → V → ℝ} {q : Puncture} {L : ℝ}
+  {Ha Hb : Puncture → ℝ → V → ℝ} {q : Puncture} {L : ℝ} {B : Set V}
 
 /-- **The integrated curvature of the plumbed perturbation is bounded uniformly in the neck
 length.** This is the vector-space case of
@@ -681,6 +685,69 @@ theorem abs_setIntegral_hamiltonianCurvature_plumbedPerturbation_le (ω : Symple
   simpa using ω.constSmooth.abs_setIntegral_hamiltonianCurvature_plumbedPerturbation_le hq hHa hHb
     (fun r ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hHas r).contMDiff)
     (fun r ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hHbs r).contMDiff) hab hL hBa hBb u s
+
+/-- **Cutting off Hamiltonians.** For a compact set `B` there is a `C¹` function `σ` on `V`, equal
+to one near `B`, such that `σ H_r` is bounded for all `C¹` one-periodic Hamiltonians `H_r`. -/
+private theorem exists_contDiff_eventually_eq_one_and_forall_abs_mul_le (hB : IsCompact B) :
+    ∃ σ : V → ℝ, ContDiff ℝ 1 σ ∧ (∀ᶠ y in 𝓝ˢ B, σ y = 1) ∧
+      ∀ H : Puncture → ℝ → V → ℝ, (∀ r, Periodic (H r) 1) → (∀ r, ContDiff ℝ 1 (uncurry (H r))) →
+        ∃ C : Puncture → ℝ, ∀ r t y, |σ y * H r t y| ≤ C r := by
+  obtain ⟨σ, hσ, hσ₁, hσc, -, hσI⟩ :=
+    hB.exists_contMDiff_one_nhds_tsupport_subset 𝓘(ℝ, V) isOpen_univ (subset_univ B)
+  refine ⟨σ, hσ.contDiff.of_le (by simp), hσ₁, fun H hH hHs ↦ ?_⟩
+  have h (r : Puncture) : ∃ C, ∀ t y, |σ y * H r t y| ≤ C := by
+    obtain ⟨C, hC⟩ := ((isCompact_Icc (a := (0 : ℝ)) (b := 1)).prod
+      hσc.isCompact).exists_bound_of_continuousOn (hHs r).continuous.continuousOn
+    refine ⟨max C 0, fun t y ↦ ?_⟩
+    by_cases hy : y ∈ tsupport σ
+    · obtain ⟨t', ht', htt'⟩ := (hH r).exists_mem_Ico₀ one_pos t
+      rw [htt', abs_mul, abs_of_nonneg (hσI y).1]
+      refine (mul_le_of_le_one_left (abs_nonneg _) (hσI y).2).trans (le_max_of_le_left ?_)
+      exact hC (t', y) ⟨Ico_subset_Icc_self ht', hy⟩
+    · simp [image_eq_zero_of_notMem_tsupport hy]
+  exact ⟨fun r ↦ (h r).choose, fun r ↦ (h r).choose_spec⟩
+
+/-- **The integrated curvature of the plumbed perturbations is bounded over a compact set**,
+uniformly in the neck length `L`, in the region of integration, and in the map with values in the
+compact set `B`. Unlike in
+`TauCeti.SymplecticForm.abs_setIntegral_hamiltonianCurvature_plumbedPerturbation_le`, the
+Hamiltonians need not be bounded: cutting them off outside a neighbourhood of `B` does not change
+the curvature along maps into `B`. -/
+theorem exists_forall_abs_setIntegral_hamiltonianCurvature_plumbedPerturbation_le
+    (ω : SymplecticForm V) (hq : q ≠ inf) (hHa : ∀ r, Periodic (Ha r) 1)
+    (hHb : ∀ r, Periodic (Hb r) 1) (hHas : ∀ r, ContDiff ℝ 1 (uncurry (Ha r)))
+    (hHbs : ∀ r, ContDiff ℝ 1 (uncurry (Hb r))) (hab : Hb q = Ha inf) (hB : IsCompact B) :
+    ∃ C, ∀ L, 4 < L → ∀ (s : Set (ℝ × ℝ)) (u : ℝ × ℝ → V), MeasurableSet s → MapsTo u s B →
+      |∫ z in s, ω.hamiltonianCurvature
+        (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x Complex.I)
+        z (u z)| ≤ C := by
+  obtain ⟨σ, hσ, hσ₁, hσH⟩ := exists_contDiff_eventually_eq_one_and_forall_abs_mul_le hB
+  obtain ⟨Ca, hCa⟩ := hσH Ha hHa hHas
+  obtain ⟨Cb, hCb⟩ := hσH Hb hHb hHbs
+  refine ⟨∑ r, Ca r + ∑ r, Cb r, fun L hL s u hs hu ↦ ?_⟩
+  -- Near `B` the cut-off Hamiltonians are the original ones, so the curvatures agree there.
+  have hσK (w : ℂ) (y : V) (v : ℂ) : plumbedPerturbation (fun r t y ↦ σ y * Ha r t y)
+      (fun r t y ↦ σ y * Hb r t y) q L w y v = σ y * plumbedPerturbation Ha Hb q L w y v := by
+    simp only [plumbedPerturbation_def, pairOfPantsPerturbation_def]
+    split_ifs <;> simp [Finset.mul_sum, mul_assoc, mul_left_comm (σ y)]
+  have hKσ {y : V} (hy : y ∈ B) (w v : ℂ) :
+      (fun y ↦ plumbedPerturbation (fun r t y ↦ σ y * Ha r t y) (fun r t y ↦ σ y * Hb r t y) q L w y
+        v) =ᶠ[𝓝 y] fun y ↦ plumbedPerturbation Ha Hb q L w y v :=
+    (hσ₁.filter_mono (nhds_le_nhdsSet hy)).mono fun y' hy' ↦ by simp only [hσK, hy', one_mul]
+  have h := ω.abs_setIntegral_hamiltonianCurvature_plumbedPerturbation_le (L := L) hq
+    (Ha := fun r t y ↦ σ y * Ha r t y) (Hb := fun r t y ↦ σ y * Hb r t y)
+    (fun r t ↦ funext fun y ↦ by simp only [hHa r t])
+    (fun r t ↦ funext fun y ↦ by simp only [hHb r t])
+    (fun r ↦ (hσ.comp contDiff_snd).mul (hHas r)) (fun r ↦ (hσ.comp contDiff_snd).mul (hHbs r))
+    (by simp only [hab]) hL hCa hCb u s
+  rwa [setIntegral_congr_fun hs fun z hz ↦ ?_] at h
+  have hz := hu hz
+  have hσz : σ (u z) = 1 := hσ₁.self_of_nhdsSet _ hz
+  rw [hamiltonianCurvature_def, hamiltonianCurvature_def, poissonBracket_def, poissonBracket_def,
+    ω.hamiltonianVectorField_congr_of_eventuallyEq (hKσ hz _ 1),
+    ω.hamiltonianVectorField_congr_of_eventuallyEq (hKσ hz _ Complex.I)]
+  simp only [hσK, hσz, one_mul]
 
 end TauCeti.SymplecticForm
 

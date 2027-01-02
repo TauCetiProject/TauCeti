@@ -136,6 +136,33 @@ private theorem positiveEndChart_mem {I : Set ℝ} (ha : 0 < a) (hI₀ : I ⊆ I
     exact hIa rfl hζ
   · exact (positiveEndChart_mem_and_fst_positiveEndCoord_nonpos hr (hI₀ hζ)).2.trans_lt ha
 
+/-- **The loops of solutions converge along the ends.** Let `u_n` be solutions below heights
+`a_n → ∞` of the end `p`, which converge in `C¹`, locally uniformly on `S`, to a `C¹` map `v`. Then
+at every height `s > 0` of every end `r`, including `p`, the loops `u_n(φ'_r(s, ·))` converge to
+`v(φ'_r(s, ·))`, at `t = 0` and in action, for every continuous Hamiltonian. -/
+theorem tendsto_comp_positiveEndChart_and_tendsto_hamiltonianAction {a : ℕ → ℝ}
+    {u : ℕ → ℝ × ℝ → V} {v : ℝ × ℝ → V}
+    (hu : ∀ n, ω.IsFloerPairOfPantsBelow K J B E p (a n) (u n)) (ha : Tendsto a atTop atTop)
+    (hv : ContDiffOn ℝ 1 v thricePuncturedSphereReal)
+    (huv : TendstoLocallyUniformlyOn u v atTop thricePuncturedSphereReal)
+    (hduv : TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (u n)) (fderiv ℝ v) atTop
+      thricePuncturedSphereReal) {G : ℝ → V → ℝ} (hG : Continuous (uncurry G)) (r : Puncture)
+    {s : ℝ} (hs : 0 < s) :
+    Tendsto (fun n ↦ (u n ∘ positiveEndChart r) (s, 0)) atTop
+        (𝓝 ((v ∘ positiveEndChart r) (s, 0))) ∧
+      Tendsto (fun n ↦ ω.hamiltonianAction G (fun t ↦ (u n ∘ positiveEndChart r) (s, t))) atTop
+        (𝓝 (ω.hamiltonianAction G (fun t ↦ (v ∘ positiveEndChart r) (s, t)))) := by
+  have hU : thricePuncturedSphereReal ∩ (fun z ↦ (positiveEndCoord p z).1) ⁻¹' Iio (s + 1) ⊆
+      thricePuncturedSphereReal := inter_subset_left
+  exact ω.tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn hG
+    (isOpen_fst_positiveEndCoord_lt p (s + 1)) (hv.mono hU)
+    ((ha.eventually_ge_atTop (s + 1)).mono fun n hn ↦
+      ((hu n).mono subset_rfl le_rfl hn).contDiffOn_one) (huv.mono hU) (hduv.mono hU)
+    (O := Ioo 0 (s + 1) ×ˢ univ) (isOpen_Ioo.prod isOpen_univ)
+    (contDiff_positiveEndChart r 1).contDiffOn
+    (fun ζ hζ ↦ positiveEndChart_mem (by linarith) Ioo_subset_Ioi_self
+      (fun _ ↦ Ioo_subset_Iio_self) hζ.1) fun t _ ↦ ⟨⟨hs, by linarith⟩, mem_univ t⟩
+
 section Smooth
 
 variable
@@ -188,21 +215,19 @@ theorem isFloerNeck_comp_positiveEndChart (h : ω.IsFloerPairOfPantsBelow K J B 
   · rw [← hJeq ζ (hT hζ.1)]
     exact isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart hKH hH hHd (hT hζ.1) (hd hζ.1)
       (h.isComplexLinearMap _ (hmem hζ.1))
-  · -- The closed band differs from the half-open one, where the chart is injective, by a null set.
+  · -- The closed band differs from the half-open one by a null set.
     have hae : (I ×ˢ Icc (0 : ℝ) 1 : Set (ℝ × ℝ)) =ᵐ[volume] I ×ˢ Ico 0 1 := by
       rw [Measure.volume_eq_prod]
       exact Measure.set_prod_ae_eq Filter.EventuallyEqSet.rfl Ico_ae_eq_Icc.symm
-    rw [setLIntegral_congr hae, ← lintegral_ofReal_image_eq_lintegral_ofReal_of_eq_abs_det_mul
-      (hI.measurableSet.prod measurableSet_Ico)
-      ((injOn_positiveEndChart r 0).mono (prod_mono (subset_univ _) (by rw [zero_add])))
-      (fun ζ _ ↦ (contDiff_positiveEndChart r 1).differentiable one_ne_zero ζ) fun ζ hζ ↦ ?_]
-    · refine (lintegral_mono_set ?_).trans h.setLIntegral_floerEnergyDensity_le
-      rintro _ ⟨ζ, hζ, rfl⟩
-      exact hmem hζ.1
-    · rw [abs_of_pos (det_fderiv_positiveEndChart_pos r ζ)]
-      simpa only [floerEnergyDensity_constSmooth] using
-        SmoothTwoForm.floerEnergyDensity_comp_positiveEndChart (ω := ω.constSmooth) hKH hH
-          (fun t ↦ (hHd t).mdifferentiable) (hT hζ.1) (hd hζ.1).mdifferentiableAt
+    rw [setLIntegral_congr hae]
+    refine le_trans ?_ h.setLIntegral_floerEnergyDensity_le
+    simpa only [floerEnergyDensity_constSmooth] using
+      SmoothTwoForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_subset_of_isOpen
+        (ω := ω.constSmooth) r hKH hH (fun t ↦ (hHd t).mdifferentiable)
+        (isOpen_fst_positiveEndCoord_lt p a)
+        (h.contDiffOn_one.differentiableOn one_ne_zero).mdifferentiableOn (le_max_left _ _)
+        (s := I ×ˢ Ico 0 1) (fun ζ hζ ↦ hmem hζ.1) (hI.measurableSet.prod measurableSet_Ico)
+        (t₀ := 0) (by rw [zero_add]; exact prod_mono hI₀ subset_rfl)
 
 /-- **The uncut ends of a solution are Floer half-cylinders.** Let the data be as in
 `TauCeti.SymplecticForm.IsFloerPairOfPantsBelow.isFloerNeck_comp_positiveEndChart`, and let `u` be a
@@ -229,32 +254,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {ω : SymplecticForm V} {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ} {T₀ : ℝ}
   {J : ℝ × ℝ → V → AlmostComplexStructure V} {B : Set V} {E : ℝ} {p r : Puncture}
   {a : ℕ → ℝ} {u : ℕ → ℝ × ℝ → V} {v : ℝ × ℝ → V}
-
-/-- **The loops of solutions converge along the ends.** Let `u_n` be solutions below heights
-`a_n → ∞` of the end `p`, which converge in `C¹`, locally uniformly on `S`, to a `C¹` map `v`. Then
-at every height `s > 0` of every end `r`, including `p`, the loops `u_n(φ'_r(s, ·))` converge to
-`v(φ'_r(s, ·))`, at `t = 0` and in action, for every continuous Hamiltonian. -/
-theorem tendsto_comp_positiveEndChart_and_tendsto_hamiltonianAction
-    (hu : ∀ n, ω.IsFloerPairOfPantsBelow K J B E p (a n) (u n)) (ha : Tendsto a atTop atTop)
-    (hv : ContDiffOn ℝ 1 v thricePuncturedSphereReal)
-    (huv : TendstoLocallyUniformlyOn u v atTop thricePuncturedSphereReal)
-    (hduv : TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (u n)) (fderiv ℝ v) atTop
-      thricePuncturedSphereReal) {G : ℝ → V → ℝ} (hG : Continuous (uncurry G)) (r : Puncture)
-    {s : ℝ} (hs : 0 < s) :
-    Tendsto (fun n ↦ (u n ∘ positiveEndChart r) (s, 0)) atTop
-        (𝓝 ((v ∘ positiveEndChart r) (s, 0))) ∧
-      Tendsto (fun n ↦ ω.hamiltonianAction G (fun t ↦ (u n ∘ positiveEndChart r) (s, t))) atTop
-        (𝓝 (ω.hamiltonianAction G (fun t ↦ (v ∘ positiveEndChart r) (s, t)))) := by
-  have hU : thricePuncturedSphereReal ∩ (fun z ↦ (positiveEndCoord p z).1) ⁻¹' Iio (s + 1) ⊆
-      thricePuncturedSphereReal := inter_subset_left
-  exact ω.tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn hG
-    (isOpen_fst_positiveEndCoord_lt p (s + 1)) (hv.mono hU)
-    ((ha.eventually_ge_atTop (s + 1)).mono fun n hn ↦
-      ((hu n).mono subset_rfl le_rfl hn).contDiffOn_one) (huv.mono hU) (hduv.mono hU)
-    (O := Ioo 0 (s + 1) ×ˢ univ) (isOpen_Ioo.prod isOpen_univ)
-    (contDiff_positiveEndChart r 1).contDiffOn
-    (fun ζ hζ ↦ positiveEndChart_mem (by linarith) Ioo_subset_Ioi_self
-      (fun _ ↦ Ioo_subset_Iio_self) hζ.1) fun t _ ↦ ⟨⟨hs, by linarith⟩, mem_univ t⟩
 
 variable
   (hKs : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)

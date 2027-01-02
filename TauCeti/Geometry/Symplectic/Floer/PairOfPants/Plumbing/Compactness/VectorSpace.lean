@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.PrescribedEnds
 import TauCeti.Geometry.Symplectic.Floer.Cylinder.Chain
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Domain
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
