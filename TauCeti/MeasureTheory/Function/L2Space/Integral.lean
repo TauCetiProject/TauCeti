@@ -17,6 +17,10 @@ The `L²` inner product of real functions `f` and `d` is `∫ f g` for any `g` e
 everywhere (`MeasureTheory.L2.inner_eq_integral_mul`). In real or complex `L²`, if a real function
 `h` represents `u`, then `⟪u, f⟫ = ∫ h f dμ` (`MeasureTheory.L2.inner_eq_integral_algebraMap_mul`).
 
+For functions into real Hilbert spaces with Hölder-conjugate integrability exponents,
+`MeasureTheory.MemLp.inner_integral_inner_smul_comm` proves that the two uncentred
+cross-covariance operators are adjoint.
+
 A real function bounded in `L¹ ∩ L^∞` is
 in `L²`, with `‖f‖₂ ≤ √(M A)` when `∫ |f| ≤ A` and `|f| ≤ M` almost everywhere
 (`TauCeti.memLp_two_of_bounds`). A bounded function on a set of finite measure, extended by zero,
@@ -37,8 +41,9 @@ open scoped ENNReal InnerProductSpace
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
 
-/-- The two cross-covariance operators of real Hilbert space valued functions with
-Hölder-conjugate integrability exponents are adjoint to each other. -/
+/-- Let `φ` and `ψ` take values in real Hilbert spaces and have Hölder-conjugate integrability
+exponents. The uncentred cross-covariance operators `h ↦ ∫ ⟪h, φ⟫ • ψ dμ` and
+`g ↦ ∫ ⟪g, ψ⟫ • φ dμ` are adjoint to each other. -/
 theorem MeasureTheory.MemLp.inner_integral_inner_smul_comm {H G : Type*}
     [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
     [NormedAddCommGroup G] [InnerProductSpace ℝ G] [CompleteSpace G]

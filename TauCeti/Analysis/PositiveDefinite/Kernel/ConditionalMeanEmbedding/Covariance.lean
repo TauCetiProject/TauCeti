@@ -16,23 +16,29 @@ Let `k` and `l` be real positive-definite kernels on `X` and `Y` with canonical 
 operators are `C_XX f = E[⟪f, Φ x⟫ Φ x]`, `C_XY g = E[⟪g, Ψ y⟫ Φ x]` and `C_YX h = E[⟪h, Φ x⟫ Ψ y]`;
 they are written out as integrals here.
 
-If an element `f` of the Kolmogorov space of `k` represents the conditional expectation of `g`, that
-is, `f x = E[g y | x]` for almost every `x`, then `C_XX f = C_XY g`. The conditional mean embedding
-of `y` given `x` is `U = C_YX h`, where `h` solves `C_XX h = Φ x`; if `C_XX` is injective, then
-`h = C_XX⁻¹ (Φ x)` is unique. For `g` with a representing `f` it satisfies `⟪g, U⟫ = f x`, hence
-`⟪g, U⟫ = E[g y | x]` for almost every `x`. Injectivity of `C_XX` is not needed for this.
+Assume that `Φ` and `Ψ` are square integrable under the respective marginals of `ρ` and that
+`f` in the Kolmogorov space of `k` represents the conditional expectation of `g`, meaning that
+`f x = E[g y | x]` for almost every `x`. Then `C_XX f = C_XY g`. For this identity alone,
+Hölder-conjugate integrability exponents suffice.
+
+For any solution `h` of `C_XX h = Φ x`, the conditional mean embedding `U = C_YX h` satisfies
+`⟪g, U⟫ = f x`. If `C_XX` is injective, the solution is uniquely given by `h = C_XX⁻¹ (Φ x)`.
+Choosing a solution for almost every `x` gives `⟪g, U x⟫ = E[g y | x]` almost everywhere,
+even without injectivity.
 
 The existence of `f` is a hypothesis on `g` and does not always hold: the conditional expectation of
 an element of the Kolmogorov space of `l` need not lie in the Kolmogorov space of `k`.
 
 ## Main results
 
-* `Matrix.PosSemidef.covariance_condExp_eq`: `C_XX f = C_XY g` for feature maps with
-  Hölder-conjugate integrability exponents.
-* `Matrix.PosSemidef.inner_integral_inner_smul_kolmogorovFeature_eq_apply`: `⟪g, C_YX h⟫ = f x` if
-  `C_XX h = Φ x`.
-* `Matrix.PosSemidef.ae_inner_integral_inner_smul_kolmogorovFeature_eq_integral`: the conditional
-  mean embedding gives the conditional expectation of `g`, for almost every `x`.
+* `Matrix.PosSemidef.covariance_condExp_eq` gives `C_XX f = C_XY g` for a representing `f`
+  and feature maps with Hölder-conjugate integrability exponents.
+* `Matrix.PosSemidef.inner_integral_inner_smul_kolmogorovFeature_eq_apply` gives
+  `⟪g, C_YX h⟫ = f x` for square integrable feature maps, a representing `f` and any solution
+  of `C_XX h = Φ x`.
+* `Matrix.PosSemidef.ae_inner_integral_inner_smul_kolmogorovFeature_eq_integral` gives
+  `⟪g, C_YX (h x)⟫ = E[g y | x]` almost everywhere for square integrable feature maps,
+  a representing `f` and a family satisfying `C_XX (h x) = Φ x` almost everywhere.
 
 ## References
 
