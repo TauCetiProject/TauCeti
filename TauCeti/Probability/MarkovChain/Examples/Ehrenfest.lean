@@ -34,10 +34,11 @@ the uniform law, which is the binomial law with masses `(n choose k) / 2ⁿ`.
 
 The eigenvalues of the walk are the numbers `1 - 2k/n`, for `0 ≤ k ≤ n`, with multiplicities
 `n.choose k`. The sum of the eigenfunctions `x ↦ ∏ i ∈ S, spin x i` over the sets `S` with `k`
-elements only depends on the number of ones, so it is an eigenfunction of the Ehrenfest chain: it is
-the binary Krawtchouk polynomial `TauCeti.krawtchouk 2 n k`. Hence the Ehrenfest chain has the same
-eigenvalues, each with multiplicity one. Its Kemeny constant is therefore `(n/2) H_n`, with `H_n`
-the harmonic number, against `(n/2) ∑_{k=1}^n (n choose k) / k` for the walk on the hypercube.
+elements only depends on the number of ones: it is the binary Krawtchouk polynomial
+`TauCeti.krawtchouk 2 n k`. For `k ≤ n` its value at `0` is `n.choose k ≠ 0`, so it is an
+eigenfunction of the Ehrenfest chain. Hence the Ehrenfest chain has the same eigenvalues, each with
+multiplicity one. Its Kemeny constant is therefore `(n/2) H_n`, with `H_n` the harmonic number,
+against `(n/2) ∑_{k=1}^n (n choose k) / k` for the walk on the hypercube.
 
 ## Main definitions
 
@@ -51,7 +52,8 @@ the harmonic number, against `(n/2) ∑_{k=1}^n (n choose k) / k` for the walk o
   lazy walk on the hypercube lump onto the Ehrenfest chain and its lazy version.
 * `TauCeti.Probability.isReversible_ehrenfestChain`,
   `TauCeti.Probability.map_countTrue_uniformOn_real_singleton`: the binomial law is reversible.
-* `TauCeti.Probability.transitionMatrix_ehrenfestChain_mulVec_krawtchouk`: the eigenfunctions.
+* `TauCeti.Probability.transitionMatrix_ehrenfestChain_mulVec_krawtchouk`: the eigenfunctions, which
+  are the binary Krawtchouk polynomials of degree `k ≤ n`.
 * `TauCeti.Probability.charpoly_transitionMatrix_ehrenfestChain`: the characteristic polynomial is
   `∏_{k=0}^n (X - (1 - 2k/n))`.
 * `TauCeti.Probability.trace_fundamentalMatrix_ehrenfestChain`: Kemeny's constant is `(n/2) H_n`.
@@ -238,8 +240,11 @@ theorem sum_powersetCard_prod_spin {n : ℕ} (k : ℕ) (x : Fin n → Bool) :
   refine sum_congr rfl fun S _ ↦ prod_congr rfl fun i _ ↦ ?_
   cases hi : x i <;> norm_num [spin_def, hi]
 
-/-- **The eigenfunctions of the Ehrenfest chain.** The binary Krawtchouk polynomial of degree `k` is
-an eigenfunction of the Ehrenfest chain, with eigenvalue `1 - 2k/n`. -/
+/-- **The eigenfunctions of the Ehrenfest chain.** One step of the Ehrenfest chain multiplies the
+binary Krawtchouk polynomial of degree `k` by `1 - 2k/n`. For `k ≤ n` this polynomial does not
+vanish at `0` (`TauCeti.krawtchouk_zero_right`), so it is an eigenfunction with eigenvalue
+`1 - 2k/n`; for `k > n` it is zero on `{0, …, n}` (`TauCeti.krawtchouk_eq_zero_of_lt`), and the
+identity is trivial. -/
 theorem transitionMatrix_ehrenfestChain_mulVec_krawtchouk (n k : ℕ) [NeZero n] :
     (ehrenfestChain n).transitionMatrix *ᵥ (fun j ↦ (krawtchouk 2 n k j : ℝ)) =
       (1 - 2 * k / n : ℝ) • fun j : Fin (n + 1) ↦ (krawtchouk 2 n k j : ℝ) := by

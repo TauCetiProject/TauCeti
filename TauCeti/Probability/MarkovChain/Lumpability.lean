@@ -265,9 +265,10 @@ theorem IsLumping.transitionMatrix_mul_indicator {κ : Kernel S S} [IsFiniteKern
 
 omit [DecidableEq T] in
 /-- **Functions of the blocks under a lumped chain.** For a finite kernel `κ` lumped along `f`, one
-step of `κ` on a function `g ∘ f` of the blocks is one step of the lumped kernel on `g`. So `g ∘ f`
-is an eigenfunction of `κ` when `g` is one of `κ'`, with the same eigenvalue, and conversely when
-`f` is surjective. -/
+step of `κ` on a function `g ∘ f` of the blocks is one step of the lumped kernel on `g`. So if `g`
+is an eigenfunction of `κ'` and `g ∘ f ≠ 0`, then `g ∘ f` is an eigenfunction of `κ` with the same
+eigenvalue. When `f` is surjective, `g ∘ f ≠ 0` holds for every `g ≠ 0`, and conversely `g` is an
+eigenfunction of `κ'` whenever `g ∘ f` is one of `κ`. -/
 theorem IsLumping.transitionMatrix_mulVec_comp {κ : Kernel S S} [IsFiniteKernel κ]
     {f : S → T} {κ' : Kernel T T} (h : κ.IsLumping f κ') (g : T → ℝ) :
     κ.transitionMatrix *ᵥ (g ∘ f) = (κ'.transitionMatrix *ᵥ g) ∘ f := by
