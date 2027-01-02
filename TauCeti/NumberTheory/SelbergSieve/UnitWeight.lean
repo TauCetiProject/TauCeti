@@ -33,6 +33,8 @@ primes in `A` with the sifted sum that every application to counting primes uses
   `P`.
 * `BoundingSieve.card_filter_prime_le_siftedSum_unitWeight_add`: if every prime factor of `P` is
   at most `N`, the number of primes in `A` is at most the sifted sum plus `π(N)`.
+* `Finset.sum_filter_prime_le_sum_filter_coprime_add`: the same comparison for a weight
+  `0 ≤ f ≤ M` on `A`, with `π(N)` replaced by `M π(N)`.
 
 ## References
 
@@ -148,6 +150,26 @@ theorem _root_.Finset.filter_prime_subset_filter_coprime_union {N : ℕ}
   by_cases hpP : p ∣ P
   · exact mem_union_right _ (Nat.mem_primesLE.2 ⟨hN p hp hpP, hp⟩)
   · exact mem_union_left _ (mem_filter.2 ⟨hpA, (hp.coprime_iff_not_dvd.2 hpP).symm⟩)
+
+variable {P} in
+/-- **The weighted comparison of primes with survivors.** If every prime factor of `P` is at
+most `N` and `0 ≤ f ≤ M` on `A`, the sum of `f` over the primes of `A` is at most its sum over
+the members of `A` coprime to `P` plus `M π(N)`. -/
+theorem _root_.Finset.sum_filter_prime_le_sum_filter_coprime_add {N : ℕ} {f : ℕ → ℝ} {M : ℝ}
+    (hN : ∀ p : ℕ, p.Prime → p ∣ P → p ≤ N) (hf0 : ∀ n ∈ A, 0 ≤ f n) (hfM : ∀ n ∈ A, f n ≤ M)
+    (hM : 0 ≤ M) :
+    ∑ p ∈ A with p.Prime, f p ≤ ∑ n ∈ A with P.Coprime n, f n + M * Nat.primeCounting N := by
+  have hsub : A.filter Nat.Prime \ A.filter P.Coprime ⊆ Nat.primesLE N :=
+    sdiff_le_iff.2 (filter_prime_subset_filter_coprime_union A hN)
+  rw [← sum_inter_add_sum_sdiff (A.filter Nat.Prime) (A.filter P.Coprime)]
+  refine add_le_add (sum_le_sum_of_subset_of_nonneg inter_subset_right fun n hn _ ↦
+    hf0 n (mem_filter.1 hn).1) ?_
+  calc ∑ p ∈ A.filter Nat.Prime \ A.filter P.Coprime, f p
+      ≤ #(A.filter Nat.Prime \ A.filter P.Coprime) • M :=
+        sum_le_card_nsmul _ _ _ fun p hp ↦ hfM p (mem_filter.1 (mem_sdiff.1 hp).1).1
+    _ ≤ M * Nat.primeCounting N := by
+      rw [nsmul_eq_mul, mul_comm, ← Nat.primesLE_card_eq_primeCounting]
+      exact mul_le_mul_of_nonneg_left (by exact_mod_cast card_le_card hsub) hM
 
 variable {P} in
 /-- **Primes survive a unit-weight sieve, except for the small ones.** If every prime factor of
