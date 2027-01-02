@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 public import Mathlib.Analysis.InnerProductSpace.Subspace
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
+import Mathlib.Analysis.InnerProductSpace.Completion
 import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
 import TauCeti.Analysis.Normed.Module.FiniteDimension.Separable
 
@@ -202,14 +203,27 @@ theorem _root_.OrthogonalFamily.summable_norm_sq_starProjection {V : ι → Subm
   summable_of_sum_le (fun _ ↦ sq_nonneg _) (hV.sum_norm_sq_starProjection_le x)
 
 /-- **Orthonormal expansion on the closed span.** Every vector `x` in the closure of the span of an
-orthonormal family `v` is the unconditional sum `∑ i, ⟪v i, x⟫ • v i`. No completeness of `E` is
-needed. -/
-theorem _root_.Orthonormal.hasSum_inner_smul_of_mem_topologicalClosure {v : ι → E}
-    (hv : Orthonormal 𝕜 v) {x : E} (hx : x ∈ (span 𝕜 (Set.range v)).topologicalClosure) :
+orthonormal family `v` is the unconditional sum `∑ i, ⟪v i, x⟫ • v i`. The space need not be
+complete, and its seminorm need not be a norm. -/
+theorem _root_.Orthonormal.hasSum_inner_smul_of_mem_topologicalClosure {F : Type*}
+    [SeminormedAddCommGroup F] [InnerProductSpace 𝕜 F] {v : ι → F}
+    (hv : Orthonormal 𝕜 v) {x : F} (hx : x ∈ (span 𝕜 (Set.range v)).topologicalClosure) :
     HasSum (fun i ↦ ⟪v i, x⟫_𝕜 • v i) x := by
-  have hV := TauCeti.orthogonalFamily_span_singleton_iff.2 hv.2
-  rw [span_range_eq_iSup] at hx
-  simpa only [starProjection_unit_singleton 𝕜 (hv.1 _)] using hV.hasSum_starProjection hx
+  -- Orthogonal projections need a norm, so the expansion is proved in the separation quotient.
+  let q := SeparationQuotient.mkCLM 𝕜 F
+  have hq : Topology.IsInducing q := SeparationQuotient.isInducing_mk
+  have hinner (y z : F) : ⟪q y, q z⟫_𝕜 = ⟪y, z⟫_𝕜 := SeparationQuotient.inner_mk_mk y z
+  have hqv : Orthonormal 𝕜 (q ∘ v) :=
+    ⟨hv.1, fun i j hij ↦ (hinner _ _).trans (hv.2 hij)⟩
+  have hqx : q x ∈ (span 𝕜 (Set.range (q ∘ v))).topologicalClosure := by
+    rw [Set.range_comp]
+    exact map_mem_closure q.continuous hx fun y hy ↦
+      (map_span q.toLinearMap _).le (mem_map_of_mem hy)
+  have hV := TauCeti.orthogonalFamily_span_singleton_iff.2 hqv.2
+  rw [span_range_eq_iSup] at hqx
+  refine (hq.hasSum_iff _ _).1 ((hV.hasSum_starProjection hqx).congr_fun fun i ↦ ?_)
+  rw [starProjection_unit_singleton 𝕜 (hqv.1 i)]
+  simp [hinner]
 
 /-- **Parseval's identity for the projection onto the closed span.** For an orthonormal family `v`
 and every vector `x`, the squares `‖⟪v i, x⟫‖ ^ 2` sum to the squared norm of the orthogonal

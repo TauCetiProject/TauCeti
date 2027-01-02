@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Eval.Defs
-public import TauCeti.Analysis.Wavelet.Multiresolution
+public import TauCeti.Analysis.Wavelet.MotherWavelet
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.MeasureTheory.Integral.VanishingMoments
@@ -15,11 +15,11 @@ import TauCeti.MeasureTheory.Integral.VanishingMoments
 # Support and vanishing moments of the wavelet of a finite mask
 
 A finite mask `h` and a function `φ ∈ L²(ℝ)` give the wavelet `ψ = ∑ₙ (−1)ⁿ h_{1−n} φ(2 · − n)`,
-written in the atoms of `φ` as `ψ = ∑ₙ ((−1)ⁿ h_{1−n} / √2) φ_{1,n}`. If `φ` has compact support,
-so has `ψ`. If the symbol `∑ₙ h_n zⁿ` is divisible by `(1 + z)^N`, then `∫ x^q ψ(x) dx = 0` for all
-`q < N` for which `x^q φ(x)` is integrable, hence for all `q < N` when `φ` has compact support:
-divisibility means that `∑ₙ (−1)ⁿ h_n nˡ = 0` for `l < N`, and the `q`-th moment of `φ(2 · − n)` is
-a polynomial of degree at most `q` in `n`.
+which is `TauCeti.motherWavelet h φ`. If `φ` has compact support, so has `ψ`. If the symbol
+`∑ₙ h_n zⁿ` is divisible by `(1 + z)^N`, then `∫ x^q ψ(x) dx = 0` for all `q < N` for which
+`x^q φ(x)` is integrable, hence for all `q < N` when `φ` has compact support: divisibility means
+that `∑ₙ (−1)ⁿ h_n nˡ = 0` for `l < N`, and the `q`-th moment of `φ(2 · − n)` is a polynomial of
+degree at most `q` in `n`.
 
 No refinement equation for `φ` and no normalization of its integral is needed. The Daubechies
 wavelet of order `N` is the case of a mask of `2N` entries and a scaling function supported in `[0,
@@ -28,11 +28,11 @@ wavelet coefficients of smooth functions small.
 
 ## Main results
 
-* `TauCeti.ae_tsum_neg_one_zpow_smul_waveletAtom_eq_zero_of_notMem_Icc`: the support of `ψ`.
+* `TauCeti.ae_motherWavelet_eq_zero_of_notMem_Icc`: the support of `ψ`.
 * `TauCeti.integral_pow_mul_sum_smul_waveletAtom_eq_zero`: vanishing moments of a finite combination
   of atoms of one level, from the discrete moments of its coefficients, if `x^q φ(x)` is integrable.
-* `TauCeti.integral_pow_mul_tsum_neg_one_zpow_smul_waveletAtom_eq_zero`: the vanishing moments of
-  `ψ`, if `x^q φ(x)` is integrable.
+* `TauCeti.integral_pow_mul_motherWavelet_eq_zero`: the vanishing moments of `ψ`, if `x^q φ(x)` is
+  integrable.
 
 ## References
 
@@ -46,28 +46,16 @@ open MeasureTheory Polynomial Set
 
 namespace TauCeti
 
-/-- For a mask `h` with finitely many nonzero entries, the series
-`ψ = ∑ₙ (−1)ⁿ h_{1−n} φ(2 · − n)` is a finite sum over the entries of `h`. -/
-theorem tsum_neg_one_zpow_smul_waveletAtom_eq_sum {h : ℤ → ℝ} {s : Finset ℤ}
-    (hh : ∀ n, h n ≠ 0 → n ∈ s) (φ : L2R) :
-    ∑' n : ℤ, ((-1 : ℝ) ^ n * h (1 - n) / √2) • waveletAtom 1 n φ =
-      ∑ n ∈ s, ((-1 : ℝ) ^ (1 - n) * h n / √2) • waveletAtom 1 (1 - n) φ := by
-  rw [← (Equiv.subLeft (1 : ℤ)).tsum_eq, tsum_eq_sum (s := s)]
-  · simp only [Equiv.subLeft_apply, sub_sub_cancel]
-  · intro n hn
-    simp only [Equiv.subLeft_apply, sub_sub_cancel]
-    rw [not_imp_comm.1 (hh n) hn, mul_zero, zero_div, zero_smul]
-
 /-- **Support of the wavelet of a finite mask.** If `φ` vanishes almost everywhere outside `[A, B]`
 and the mask `h` is supported in `[a, b]`, then `ψ = ∑ₙ (−1)ⁿ h_{1−n} φ(2 · − n)` vanishes almost
 everywhere outside `[(A + 1 − b) / 2, (B + 1 − a) / 2]`. For a mask of `2N` entries, `a = 0` and
 `b = 2N − 1`, and `[A, B] = [0, 2N − 1]`, this is the interval `[1 − N, N]`. -/
-theorem ae_tsum_neg_one_zpow_smul_waveletAtom_eq_zero_of_notMem_Icc {φ : L2R} {A B : ℝ}
+theorem ae_motherWavelet_eq_zero_of_notMem_Icc {φ : L2R} {A B : ℝ}
     (hφ : ∀ᵐ y : ℝ, y ∉ Icc A B → φ y = 0) {h : ℤ → ℝ} {a b : ℤ}
     (hh : ∀ n, h n ≠ 0 → a ≤ n ∧ n ≤ b) :
     ∀ᵐ x : ℝ, x ∉ Icc ((A + 1 - b) / 2) ((B + 1 - a) / 2) →
-      (∑' n : ℤ, ((-1 : ℝ) ^ n * h (1 - n) / √2) • waveletAtom 1 n φ : L2R) x = 0 := by
-  rw [tsum_neg_one_zpow_smul_waveletAtom_eq_sum fun n hn ↦ Finset.mem_Icc.2 (hh n hn)]
+      motherWavelet h φ x = 0 := by
+  rw [motherWavelet_eq_sum fun n hn ↦ Finset.mem_Icc.2 (hh n hn)]
   have h1 : ∀ᵐ x : ℝ, ∀ n ∈ Finset.Icc a b, x ∉ Icc ((A + 1 - b) / 2) ((B + 1 - a) / 2) →
       (((-1 : ℝ) ^ (1 - n) * h n / √2) • waveletAtom 1 (1 - n) φ : L2R) x = 0 := by
     refine (ae_ball_iff (Finset.countable_toSet _)).2 fun n hn ↦ ?_
@@ -152,17 +140,16 @@ private theorem sum_neg_one_zpow_mul_one_sub_pow_eq_zero {h : ℤ → ℝ} {M N 
 `[0, M)` and let `(X + 1)^N` divide its symbol `∑ₙ h_n Xⁿ`. If `q < N` and `x^q φ(x)` is integrable,
 then the `q`-th moment of `ψ = ∑ₙ (−1)ⁿ h_{1−n} φ(2 · − n)` is zero. Neither a refinement equation
 nor a normalization of `φ` is needed. -/
-theorem integral_pow_mul_tsum_neg_one_zpow_smul_waveletAtom_eq_zero {h : ℤ → ℝ} {M N : ℕ}
+theorem integral_pow_mul_motherWavelet_eq_zero {h : ℤ → ℝ} {M N : ℕ}
     (hh : ∀ n, h n ≠ 0 → 0 ≤ n ∧ n < M)
     (hdvd : (X + 1) ^ N ∣ ∑ n ∈ Finset.range M, C (h n) * X ^ n) {φ : L2R} {q : ℕ} (hq : q < N)
     (hφ : Integrable fun x : ℝ ↦ x ^ q * φ x) :
-    ∫ x : ℝ, x ^ q *
-      (∑' n : ℤ, ((-1 : ℝ) ^ n * h (1 - n) / √2) • waveletAtom 1 n φ : L2R) x = 0 := by
+    ∫ x : ℝ, x ^ q * motherWavelet h φ x = 0 := by
   have hs (n : ℤ) (hn : h n ≠ 0) : n ∈ (Finset.range M).map Nat.castEmbedding := by
     obtain ⟨h0, hM⟩ := hh n hn
     lift n to ℕ using h0
     exact Finset.mem_map_of_mem _ (Finset.mem_range.2 (by exact_mod_cast hM))
-  rw [tsum_neg_one_zpow_smul_waveletAtom_eq_sum hs, Finset.sum_map]
+  rw [motherWavelet_eq_sum hs, Finset.sum_map]
   exact integral_pow_mul_sum_smul_waveletAtom_eq_zero hφ
     (fun l hl ↦ sum_neg_one_zpow_mul_one_sub_pow_eq_zero hdvd (hl.trans_lt hq)) 1
 
@@ -171,15 +158,13 @@ theorem integral_pow_mul_tsum_neg_one_zpow_smul_waveletAtom_eq_zero {h : ℤ →
 example {N : ℕ} {h : ℤ → ℝ} (hh : ∀ n, h n ≠ 0 → 0 ≤ n ∧ n ≤ 2 * N - 1)
     (hdvd : (X + 1) ^ N ∣ ∑ n ∈ Finset.range (2 * N), C (h n) * X ^ n) {φ : L2R}
     (hφ : ∀ᵐ y : ℝ, y ∉ Icc (0 : ℝ) (2 * N - 1) → φ y = 0) :
-    (∀ᵐ x : ℝ, x ∉ Icc (1 - (N : ℝ)) N →
-      (∑' n : ℤ, ((-1 : ℝ) ^ n * h (1 - n) / √2) • waveletAtom 1 n φ : L2R) x = 0) ∧
-    ∀ q < N, ∫ x : ℝ, x ^ q *
-      (∑' n : ℤ, ((-1 : ℝ) ^ n * h (1 - n) / √2) • waveletAtom 1 n φ : L2R) x = 0 := by
-  refine ⟨?_, fun q hq ↦ integral_pow_mul_tsum_neg_one_zpow_smul_waveletAtom_eq_zero
+    (∀ᵐ x : ℝ, x ∉ Icc (1 - (N : ℝ)) N → motherWavelet h φ x = 0) ∧
+    ∀ q < N, ∫ x : ℝ, x ^ q * motherWavelet h φ x = 0 := by
+  refine ⟨?_, fun q hq ↦ integral_pow_mul_motherWavelet_eq_zero
     (M := 2 * N) (fun n hn ↦ ?_) hdvd hq ?_⟩
   · have hl : 1 - (N : ℝ) = (0 + 1 - (2 * N - 1 : ℤ)) / 2 := by push_cast; ring
     have hr : (N : ℝ) = (2 * N - 1 + 1 - (0 : ℤ)) / 2 := by push_cast; ring
-    have hsupp := ae_tsum_neg_one_zpow_smul_waveletAtom_eq_zero_of_notMem_Icc hφ hh
+    have hsupp := ae_motherWavelet_eq_zero_of_notMem_Icc hφ hh
     rwa [← hl, ← hr] at hsupp
   · have := hh n hn
     push_cast

@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Submersion.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChainRule
 public import TauCeti.Analysis.InnerProductSpace.PartialIsometry
 public import TauCeti.Geometry.Manifold.Riemannian.Prod.Basic
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
@@ -237,22 +238,11 @@ theorem orthonormal_sumElim_horizontalLift (x : M)
     (b : OrthonormalBasis ι ℝ (TangentSpace J (f x)))
     (c : OrthonormalBasis κ ℝ (mfderiv I J f x).ker) :
     Orthonormal ℝ (Sum.elim (fun i ↦ h.horizontalLift x (b i))
-      fun a ↦ (c a : TangentSpace I x)) := by
-  classical
-  rw [orthonormal_iff_ite]
-  rintro (i | a) (j | a')
-  · rw [Sum.elim_inl, Sum.elim_inl, LinearIsometry.inner_map_map,
-      orthonormal_iff_ite.mp b.orthonormal i j]
-    simp
-  · rw [Sum.elim_inl, Sum.elim_inr, Submodule.inner_left_of_mem_orthogonal (c a').property
-      (h.horizontalLift_mem_orthogonal_ker x (b i))]
-    simp
-  · rw [Sum.elim_inr, Sum.elim_inl, Submodule.inner_right_of_mem_orthogonal (c a).property
-      (h.horizontalLift_mem_orthogonal_ker x (b j))]
-    simp
-  · rw [Sum.elim_inr, Sum.elim_inr, ← Submodule.coe_inner,
-      orthonormal_iff_ite.mp c.orthonormal a a']
-    simp
+      fun a ↦ (c a : TangentSpace I x)) :=
+  orthonormal_sumElim_iff.2 ⟨b.orthonormal.comp_linearIsometry (h.horizontalLift x),
+    c.orthonormal.comp_linearIsometry (Submodule.subtypeₗᵢ _),
+    fun i a ↦ Submodule.inner_left_of_mem_orthogonal (c a).property
+      (h.horizontalLift_mem_orthogonal_ker x (b i))⟩
 
 /-- A tangent vector orthogonal to the horizontal lifts of an orthonormal basis of `T_(f x) N` and
 to an orthonormal basis of `ker (df_x)` is zero. -/

@@ -16,7 +16,9 @@ product (or sum) of a multipliable (or summable) family over a subset depends co
 subset, for pointwise convergence.
 
 For a family `F : G → G → α` of two variables on a group `G`, the substitution `x ↦ sx` turns
-the product (or sum) of `F(sx, x)` over `x` into that of `F(x, s⁻¹x)`.
+the product (or sum) of `F(sx, x)` over `x` into that of `F(x, s⁻¹x)`. Likewise `x ↦ xs⁻¹` turns
+that of `F(x, xs)` into that of `F(xs⁻¹, x)`, convergence included; for sums over `ℤ` this moves a
+shift from the vectors of an expansion `∑ₙ bₙ e (n + s)` to its coefficients.
 
 For a family indexed by a group with zero `G₀`, the product (or sum) over the units `G₀ˣ` is the
 product over `G₀` with the factor at `0` replaced by `1` (or the term at `0` by `0`), and in a
@@ -32,6 +34,9 @@ over `G₀` is its value at `0` times (or plus) its product (or sum) over `G₀�
   products or sums of `φ` over `S u` converge to the one over `S₀`.
 * `TauCeti.tprod_mul_left_eq_tprod_inv_mul`, `TauCeti.tsum_mul_left_eq_tsum_inv_mul`:
   `∏' x, F (s * x) x = ∏' x, F x (s⁻¹ * x)` and `∑' x, F (s * x) x = ∑' x, F x (s⁻¹ * x)`.
+* `TauCeti.hasProd_mul_right_iff_hasProd_div`, `TauCeti.hasSum_add_right_iff_hasSum_sub`:
+  `F x (x * s)` has product `a` if and only if `F (x / s) x` does, and `F x (x + s)` has sum `a`
+  if and only if `F (x - s) x` does.
 * `TauCeti.tprod_units_eq_tprod_update_zero`, `TauCeti.tsum_units_eq_tsum_update_zero`: the
   product or sum over the units of a group with zero, with no convergence hypothesis.
 * `Multipliable.tprod_eq_mul_tprod_units`, `Summable.tsum_eq_add_tsum_units` (in the root
@@ -105,6 +110,15 @@ theorem tprod_mul_left_eq_tprod_inv_mul {G α : Type*} [Group G] [CommMonoid α]
   have h := (Equiv.mulLeft s).tprod_eq fun x ↦ F x (s⁻¹ * x)
   simp only [Equiv.coe_mulLeft, inv_mul_cancel_left] at h
   exact h
+
+/-- For `F : G → G → α`, the family `F x (x * s)` has product `a` if and only if the family
+`F (x / s) x` does. -/
+@[to_additive /-- For `F : G → G → α`, the family `F x (x + s)` has sum `a` if and only if the
+family `F (x - s) x` does. In particular `∑ₙ b n • e (n + s) = ∑ₙ b (n - s) • e n`. -/]
+theorem hasProd_mul_right_iff_hasProd_div {G α : Type*} [Group G] [CommMonoid α]
+    [TopologicalSpace α] (F : G → G → α) (s : G) {a : α} :
+    HasProd (fun x ↦ F x (x * s)) a ↔ HasProd (fun x ↦ F (x / s) x) a := by
+  simpa [Function.comp_def] using (Equiv.mulRight s).hasProd_iff (f := fun x ↦ F (x / s) x)
 
 section Units
 
