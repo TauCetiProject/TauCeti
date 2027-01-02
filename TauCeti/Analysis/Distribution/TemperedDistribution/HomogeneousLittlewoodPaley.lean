@@ -60,9 +60,10 @@ the reconstruction fails for every nonzero such `u`, for instance a nonzero cons
 
 Modulo these, the reconstruction holds for **every** tempered distribution, even when the partial
 sums diverge: there are distributions `Qₐ` with spectrum `{0}` such that `Sₐ u - Qₐ → 0`
-(`TemperedDistribution.exists_tendsto_fourierMultiplierCLM_two_zpow_sub_atBot`), so that the
-corrected partial sums `∑_{a < j ≤ b} Pⱼ u + Qₐ` converge to `u`. The series of the blocks itself,
-for any smooth homogeneous dyadic partition, is treated in
+(`TemperedDistribution.exists_tendsto_fourierMultiplierCLM_two_zpow_sub_atBot`). So the series of
+the blocks converges to `u` after polynomial corrections: there are polynomials `Qⱼ`, with `Qⱼ = 0`
+for all large `j`, such that `∑ⱼ (Pⱼ u + Qⱼ) = u` unconditionally. This holds for any smooth
+homogeneous dyadic partition, and is
 `TauCeti.IsHomogeneousDyadicPartition.exists_hasSum_fourierMultiplierCLM_add`. Tested against
 `ψ`, the truncation is `Sₐ u ψ = 𝓕 u (φ (2^{-a} ·) • 𝓕⁻ ψ)`, and `𝓕 u` is bounded by Schwartz
 seminorms of some order `N`. Split `𝓕⁻ ψ = (𝓕⁻ ψ - P 𝓕⁻ ψ) + P 𝓕⁻ ψ`, where the continuous

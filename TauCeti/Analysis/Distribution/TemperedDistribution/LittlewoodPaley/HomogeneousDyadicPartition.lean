@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Distribution.FourierMultiplier
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.HomogeneousDyadicPartition
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
-import TauCeti.Analysis.Distribution.SchwartzSpace.Dyadic.HomogeneousPartition
 import TauCeti.Analysis.Distribution.SchwartzSpace.Dyadic.Symbol
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution

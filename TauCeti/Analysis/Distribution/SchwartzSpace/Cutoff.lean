@@ -17,6 +17,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.BumpFunction.Translates
 import TauCeti.Analysis.Calculus.ContDiff.Scaling
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Cutoff
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Flat
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.ChangeOfVariables
@@ -47,6 +48,9 @@ derivatives are bounded independently of `R`, so its `(k, n)` seminorm is `O(R�
 
 * `SchwartzMap.seminorm_le_of_eq_smul_of_eq_zero`: the bound `seminorm k j (h • f) ≤ K / ρ` for a
   smooth `h` with bounded derivatives vanishing on the ball of radius `ρ`.
+* `SchwartzMap.seminorm_le_mul_of_eq_smul_of_iteratedFDeriv_eq_zero`: the bound
+  `seminorm k n (h • f) ≤ K ε` for a smooth `h` with scale-invariant derivative bounds vanishing on
+  the annulus `ε < ‖y‖ < ε⁻¹` and a Schwartz function `f` flat at the origin.
 * `SchwartzMap.seminorm_sub_smulLeftCLM_comp_inv_smul_le`: the explicit bound
   `seminorm k n (f - χ (R⁻¹ • ·) • f) ≤ K / (r R)` for `R ≥ 1`.
 * `SchwartzMap.tendsto_smulLeftCLM_comp_inv_smul_atTop`: the truncations converge to `f` in
@@ -156,6 +160,37 @@ private lemma pow_mul_norm_iteratedFDeriv_le_div (f : 𝓢(E, F)) (k j : ℕ) {�
     _ = ‖x‖ ^ (k + 1) * ‖iteratedFDeriv ℝ j f x‖ := by ring
     _ ≤ SchwartzMap.seminorm ℝ (k + 1) j f := le_seminorm ℝ (k + 1) j f x
 
+/-- **The Leibniz estimate for multipliers.** Let `h` be smooth and vanish on an open set `U`. If
+off `U` each term `‖y‖ ^ k ‖D^i h(y)‖ ‖D^{n - i} f(y)‖`, `i ≤ n`, of the Leibniz expansion of the
+`n`-th derivative of `h • f` is at most `c i`, then the `(k, n)` seminorm of `h • f` is at most
+`∑ᵢ (n choose i) c i`. -/
+private lemma seminorm_le_sum_choose_mul_of_eq_smul {h : E → ℝ} (hh : ContDiff ℝ ∞ h) {U : Set E}
+    (hU : IsOpen U) (h0 : ∀ y ∈ U, h y = 0) {f g : 𝓢(E, F)} (hg : ∀ y, g y = h y • f y)
+    (k n : ℕ) {c : ℕ → ℝ} (hc0 : ∀ i, 0 ≤ c i)
+    (hc : ∀ y ∉ U, ∀ i ≤ n,
+      ‖y‖ ^ k * (‖iteratedFDeriv ℝ i h y‖ * ‖iteratedFDeriv ℝ (n - i) f y‖) ≤ c i) :
+    SchwartzMap.seminorm ℝ k n g ≤ ∑ i ∈ Finset.range (n + 1), (n.choose i : ℝ) * c i := by
+  have hK : 0 ≤ ∑ i ∈ Finset.range (n + 1), (n.choose i : ℝ) * c i :=
+    Finset.sum_nonneg fun i _ ↦ mul_nonneg (Nat.cast_nonneg _) (hc0 i)
+  refine seminorm_le_bound ℝ k n g hK fun y ↦ ?_
+  rw [show ⇑g = fun y ↦ h y • f y from funext hg]
+  by_cases hy : y ∈ U
+  · -- Near a point of `U` the product vanishes.
+    have hzero : (fun y ↦ h y • f y) =ᶠ[𝓝 y] 0 := by
+      filter_upwards [hU.mem_nhds hy] with z hz
+      simp [h0 z hz]
+    rwa [(hzero.iteratedFDeriv ℝ n).eq_of_nhds, iteratedFDeriv_zero, Pi.zero_apply, norm_zero,
+      mul_zero]
+  refine (mul_le_mul_of_nonneg_left (norm_iteratedFDeriv_smul_le hh (f.smooth ⊤) y
+    (by exact_mod_cast le_top)) (by positivity)).trans ?_
+  rw [Finset.mul_sum]
+  refine Finset.sum_le_sum fun i hi ↦ ?_
+  calc ‖y‖ ^ k * ((n.choose i : ℝ) * ‖iteratedFDeriv ℝ i h y‖ * ‖iteratedFDeriv ℝ (n - i) f y‖)
+      = (n.choose i : ℝ) *
+          (‖y‖ ^ k * (‖iteratedFDeriv ℝ i h y‖ * ‖iteratedFDeriv ℝ (n - i) f y‖)) := by ring
+    _ ≤ (n.choose i : ℝ) * c i := mul_le_mul_of_nonneg_left
+        (hc y hy i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))) (Nat.cast_nonneg _)
+
 /-- A Schwartz function times a smooth function `h` with bounded derivatives that vanishes on the
 ball of radius `ρ` about the origin has Schwartz seminorms of size `O(ρ⁻¹)`. -/
 theorem seminorm_le_of_eq_smul_of_eq_zero {h : E → ℝ} (hh : ContDiff ℝ ∞ h)
@@ -165,33 +200,86 @@ theorem seminorm_le_of_eq_smul_of_eq_zero {h : E → ℝ} (hh : ContDiff ℝ ∞
     SchwartzMap.seminorm ℝ k j g ≤ (∑ i ∈ Finset.range (j + 1),
       (j.choose i : ℝ) * B i * SchwartzMap.seminorm ℝ (k + 1) (j - i) f) / ρ := by
   have hB0 : ∀ i, 0 ≤ B i := fun i ↦ (norm_nonneg _).trans (hB i 0)
-  have hK : 0 ≤ ∑ i ∈ Finset.range (j + 1),
-      (j.choose i : ℝ) * B i * SchwartzMap.seminorm ℝ (k + 1) (j - i) f :=
-    Finset.sum_nonneg fun i _ ↦ by have := hB0 i; positivity
-  refine seminorm_le_bound ℝ k j g (div_nonneg hK hρ.le) fun y ↦ ?_
-  have hg' : ⇑g = fun y ↦ h y • f y := funext hg
-  rw [hg']
-  rcases lt_or_ge ‖y‖ ρ with hy | hy
-  · -- Near `y` the product vanishes.
-    have hzero : (fun y ↦ h y • f y) =ᶠ[𝓝 y] 0 := by
-      filter_upwards [isOpen_ball.mem_nhds (mem_ball_zero_iff.2 hy)] with y' hy'
-      simp [h0 y' (mem_ball_zero_iff.1 hy')]
-    rw [(hzero.iteratedFDeriv ℝ j).eq_of_nhds, iteratedFDeriv_zero, Pi.zero_apply, norm_zero,
-      mul_zero]
-    exact div_nonneg hK hρ.le
-  · refine (mul_le_mul_of_nonneg_left (norm_iteratedFDeriv_smul_le hh (f.smooth ⊤) y
-      (by exact_mod_cast le_top)) (by positivity)).trans ?_
-    rw [Finset.mul_sum, Finset.sum_div]
-    refine Finset.sum_le_sum fun i _ ↦ ?_
-    calc ‖y‖ ^ k * ((j.choose i : ℝ) * ‖iteratedFDeriv ℝ i h y‖ *
-          ‖iteratedFDeriv ℝ (j - i) f y‖)
-        = (j.choose i : ℝ) * ‖iteratedFDeriv ℝ i h y‖ *
-            (‖y‖ ^ k * ‖iteratedFDeriv ℝ (j - i) f y‖) := by ring
-      _ ≤ (j.choose i : ℝ) * B i * (SchwartzMap.seminorm ℝ (k + 1) (j - i) f / ρ) :=
-          mul_le_mul (mul_le_mul_of_nonneg_left (hB i y) (Nat.cast_nonneg _))
-            (pow_mul_norm_iteratedFDeriv_le_div f k (j - i) hρ hy) (by positivity)
-            (mul_nonneg (Nat.cast_nonneg _) (hB0 i))
-      _ = _ := by ring
+  rw [Finset.sum_div]
+  refine (seminorm_le_sum_choose_mul_of_eq_smul hh isOpen_ball
+    (fun y hy ↦ h0 y (mem_ball_zero_iff.1 hy)) hg k j
+    (c := fun i ↦ B i * (SchwartzMap.seminorm ℝ (k + 1) (j - i) f / ρ))
+    (fun i ↦ by have := hB0 i; positivity) fun y hy i _ ↦ ?_).trans_eq
+    (Finset.sum_congr rfl fun i _ ↦ by ring)
+  -- Away from the ball, one power of `‖y‖` is traded for `ρ⁻¹`.
+  rw [mul_left_comm]
+  exact mul_le_mul (hB i y) (pow_mul_norm_iteratedFDeriv_le_div f k (j - i) hρ
+    (not_lt.1 (mt mem_ball_zero_iff.2 hy))) (by positivity) (hB0 i)
+
+/-- One term of the Leibniz expansion of `h • f`, off the annulus `ε < ‖y‖ < ε⁻¹`, for a multiplier
+`h` with a scale-invariant bound on its derivative of order `i` and a Schwartz function `f` flat to
+order `N` at the origin. -/
+private lemma pow_mul_norm_iteratedFDeriv_mul_le {h : E → ℝ} {B ε : ℝ} {i k n N : ℕ} {y : E}
+    (hB : ‖y‖ ^ i * ‖iteratedFDeriv ℝ i h y‖ ≤ B) (hε : 0 < ε) (hε1 : ε ≤ 1)
+    (hy : ‖y‖ ≤ ε ∨ ε⁻¹ ≤ ‖y‖) (f : 𝓢(E, F)) (hf : ∀ l ≤ N, iteratedFDeriv ℝ l f 0 = 0)
+    (hin : i ≤ n) (hn : n ≤ N) :
+    ‖y‖ ^ k * (‖iteratedFDeriv ℝ i h y‖ * ‖iteratedFDeriv ℝ (n - i) f y‖) ≤
+      B * ((SchwartzMap.seminorm ℝ 0 (N + 1) f + SchwartzMap.seminorm ℝ (k + 1) (n - i) f) *
+        ε) := by
+  have hB0 : 0 ≤ B := (by positivity : (0 : ℝ) ≤ _).trans hB
+  rcases hy with hyε | hyε
+  · -- Near the origin the flatness of `f` gains `i + 1` powers of `‖y‖`.
+    have hy1 : ‖y‖ ≤ 1 := hyε.trans hε1
+    have hfy : ‖iteratedFDeriv ℝ (n - i) f y‖ ≤
+        SchwartzMap.seminorm ℝ 0 (N + 1) f * (‖y‖ ^ i * ε) := by
+      have hflat := TauCeti.norm_iteratedFDeriv_sub_le_of_iteratedFDeriv_eq_zero (f := f) (x := 0)
+        (k := N) (s := Set.univ) (fun z _ ↦ (f.smooth _).contDiffAt) convex_univ (Set.mem_univ _)
+        (fun z _ ↦ f.norm_iteratedFDeriv_le_seminorm ℝ (N + 1) z) (j := N - (n - i)) (by omega)
+        (fun l _ hl ↦ hf l hl) (Set.mem_univ y)
+      rw [Nat.sub_sub_self (by omega), hf (n - i) (by omega), sub_zero, sub_zero] at hflat
+      refine hflat.trans ?_
+      gcongr
+      calc ‖y‖ ^ (N - (n - i) + 1) ≤ ‖y‖ ^ (i + 1) :=
+            pow_le_pow_of_le_one (norm_nonneg y) hy1 (by omega)
+        _ ≤ ‖y‖ ^ i * ε := by rw [pow_succ]; gcongr
+    calc ‖y‖ ^ k * (‖iteratedFDeriv ℝ i h y‖ * ‖iteratedFDeriv ℝ (n - i) f y‖)
+        ≤ 1 * (‖iteratedFDeriv ℝ i h y‖ *
+            (SchwartzMap.seminorm ℝ 0 (N + 1) f * (‖y‖ ^ i * ε))) := by
+          gcongr; exact pow_le_one₀ (norm_nonneg y) hy1
+      _ = (‖y‖ ^ i * ‖iteratedFDeriv ℝ i h y‖) * (SchwartzMap.seminorm ℝ 0 (N + 1) f * ε) := by ring
+      _ ≤ _ := by gcongr; exact le_add_of_nonneg_right (apply_nonneg _ _)
+  · -- Far from the origin the decay of `f` gains a factor `ε`.
+    have hy1 : 1 ≤ ‖y‖ := ((one_le_inv₀ hε).2 hε1).trans hyε
+    have hfy := pow_mul_norm_iteratedFDeriv_le_div f k (n - i) (inv_pos.2 hε) hyε
+    rw [div_inv_eq_mul] at hfy
+    calc ‖y‖ ^ k * (‖iteratedFDeriv ℝ i h y‖ * ‖iteratedFDeriv ℝ (n - i) f y‖)
+        = ‖iteratedFDeriv ℝ i h y‖ * (‖y‖ ^ k * ‖iteratedFDeriv ℝ (n - i) f y‖) := by ring
+      _ ≤ (‖y‖ ^ i * ‖iteratedFDeriv ℝ i h y‖) *
+            (SchwartzMap.seminorm ℝ (k + 1) (n - i) f * ε) :=
+          mul_le_mul (le_mul_of_one_le_left (norm_nonneg _) (one_le_pow₀ hy1)) hfy
+            (by positivity) (by positivity)
+      _ ≤ _ := mul_le_mul hB (mul_le_mul_of_nonneg_right
+          (le_add_of_nonneg_left (apply_nonneg _ _)) hε.le) (by positivity) hB0
+
+/-- **Multipliers vanishing on a large annulus.** Let `f` be a Schwartz function flat to order `N`
+at the origin, and let `h` be smooth with the scale-invariant bounds `‖y‖ ^ i * ‖D^i h y‖ ≤ B i`. If
+`h` vanishes on the annulus `ε < ‖y‖ < ε⁻¹`, where `0 < ε ≤ 1`, then the Schwartz seminorms of
+`h • f` with `n ≤ N` derivatives are `O(ε)`, with a constant depending only on `B` and on seminorms
+of `f`. -/
+theorem seminorm_le_mul_of_eq_smul_of_iteratedFDeriv_eq_zero {h : E → ℝ} (hh : ContDiff ℝ ∞ h)
+    {B : ℕ → ℝ} (hB : ∀ i y, ‖y‖ ^ i * ‖iteratedFDeriv ℝ i h y‖ ≤ B i) {ε : ℝ} (hε : 0 < ε)
+    (hε1 : ε ≤ 1) (h0 : ∀ y, ε < ‖y‖ → ‖y‖ < ε⁻¹ → h y = 0) {f g : 𝓢(E, F)}
+    (hg : ∀ y, g y = h y • f y) {N : ℕ} (hf : ∀ i ≤ N, iteratedFDeriv ℝ i f 0 = 0) (k : ℕ) {n : ℕ}
+    (hn : n ≤ N) :
+    SchwartzMap.seminorm ℝ k n g ≤ (∑ i ∈ Finset.range (n + 1), (n.choose i : ℝ) * B i *
+      (SchwartzMap.seminorm ℝ 0 (N + 1) f + SchwartzMap.seminorm ℝ (k + 1) (n - i) f)) * ε := by
+  rw [Finset.sum_mul]
+  refine (seminorm_le_sum_choose_mul_of_eq_smul hh (U := {y | ε < ‖y‖} ∩ {y | ‖y‖ < ε⁻¹})
+    ((isOpen_lt continuous_const continuous_norm).inter
+      (isOpen_lt continuous_norm continuous_const))
+    (fun y hy ↦ h0 y hy.1 hy.2) hg k n
+    (c := fun i ↦ B i * ((SchwartzMap.seminorm ℝ 0 (N + 1) f +
+      SchwartzMap.seminorm ℝ (k + 1) (n - i) f) * ε)) (fun i ↦ ?_) fun y hy i hi ↦ ?_).trans_eq
+    (Finset.sum_congr rfl fun i _ ↦ by ring)
+  · have : 0 ≤ B i := (by positivity : (0 : ℝ) ≤ _).trans (hB i 0)
+    positivity
+  · rw [mem_inter_iff, not_and_or, mem_ofPred_eq, mem_ofPred_eq, not_lt, not_lt] at hy
+    exact pow_mul_norm_iteratedFDeriv_mul_le (hB i y) hε hε1 hy f hf hi hn
 
 /-- For `R ≥ 1`, the derivatives of `1 - χ (R⁻¹ • ·)` are bounded by `1 + B i` when those of `χ`
 are bounded by `B i`. -/

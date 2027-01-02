@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley
 import TauCeti.Algebra.BigOperators.Finset.BoundedOverlap
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
+import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.SpecificLimits.ZPow
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
@@ -38,6 +39,9 @@ of a bump function (`ContDiffBump.littlewoodPaley`) is of this form.
   dyadic family.
 * `TauCeti.IsHomogeneousDyadicPartition`: the predicate that `ψ` is a smooth homogeneous dyadic
   partition.
+* `TauCeti.IsHomogeneousDyadicFamily.hasTemperateGrowth` and
+  `TauCeti.IsHomogeneousDyadicFamily.hasTemperateGrowth_ofReal`: the pieces have temperate growth,
+  as real-valued and as complex-valued functions, so they are Fourier multipliers.
 * `TauCeti.IsHomogeneousDyadicFamily.exists_mul_eq_zero`: finite overlap, between two families.
 * `TauCeti.IsHomogeneousDyadicFamily.exists_eq_sum_Ico_mul`: a piece of a family is the sum of its
   products with the nearby pieces of a partition.
@@ -105,13 +109,37 @@ theorem hasCompactSupport [ProperSpace E] (hψ : IsHomogeneousDyadicFamily ψ) (
   exact .of_support_subset_isCompact (isCompact_closedBall 0 (2 ^ j * b))
     fun ξ hξ ↦ mem_closedBall_zero_iff.2 (hab j ξ hξ).1
 
-/-- If the pieces `ψⱼ` and `ψ'ₖ` of two homogeneous dyadic families are both nonzero at some point,
+/-- The pieces of a homogeneous dyadic family have temperate growth, since all their derivatives are
+bounded. -/
+theorem hasTemperateGrowth (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ) :
+    (ψ j).HasTemperateGrowth :=
+  .of_norm_iteratedFDeriv_le (hψ.contDiff j) fun k ↦
+    have ⟨B, hB⟩ := hψ.exists_norm_iteratedFDeriv_le k
+    ⟨B / (2 ^ j) ^ k, hB j⟩
+
+/-- The pieces of a homogeneous dyadic family, as complex-valued functions, have temperate growth,
+so they are Fourier multipliers. -/
+theorem hasTemperateGrowth_ofReal (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ) :
+    (fun ξ ↦ (ψ j ξ : ℂ)).HasTemperateGrowth :=
+  Complex.hasTemperateGrowth_ofReal.comp (hψ.hasTemperateGrowth j)
+
+/-- The support bounds of a homogeneous dyadic family are closed conditions, so they hold on the
+closed supports of the pieces. -/
+private theorem exists_norm_le_and_le_norm_of_mem_tsupport (hψ : IsHomogeneousDyadicFamily ψ) :
+    ∃ a b : ℝ, 0 < a ∧ ∀ (j : ℤ) (ξ : E), ξ ∈ tsupport (ψ j) →
+      ‖ξ‖ ≤ 2 ^ j * b ∧ 2 ^ j * a ≤ ‖ξ‖ := by
+  obtain ⟨a, b, ha, hab⟩ := hψ.exists_norm_le_and_le_norm
+  exact ⟨a, b, ha, fun j ↦ closure_minimal (t := {ξ : E | ‖ξ‖ ≤ 2 ^ j * b ∧ 2 ^ j * a ≤ ‖ξ‖})
+    (fun ξ hξ ↦ hab j ξ hξ) ((isClosed_le continuous_norm continuous_const).inter
+      (isClosed_le continuous_const continuous_norm))⟩
+
+/-- If the closed supports of the pieces `ψⱼ` and `ψ'ₖ` of two homogeneous dyadic families meet,
 then `k < j + L`, where `L` depends only on the two families. -/
-private theorem exists_lt_add_of_ne_zero (hψ : IsHomogeneousDyadicFamily ψ)
+private theorem exists_lt_add_of_mem_tsupport (hψ : IsHomogeneousDyadicFamily ψ)
     (hψ' : IsHomogeneousDyadicFamily ψ') :
-    ∃ L : ℕ, ∀ (j k : ℤ) (ξ : E), ψ j ξ ≠ 0 → ψ' k ξ ≠ 0 → k < j + L := by
-  obtain ⟨_, b, -, hb⟩ := hψ.exists_norm_le_and_le_norm
-  obtain ⟨a, _, ha, ha'⟩ := hψ'.exists_norm_le_and_le_norm
+    ∃ L : ℕ, ∀ (j k : ℤ) (ξ : E), ξ ∈ tsupport (ψ j) → ξ ∈ tsupport (ψ' k) → k < j + L := by
+  obtain ⟨_, b, -, hb⟩ := hψ.exists_norm_le_and_le_norm_of_mem_tsupport
+  obtain ⟨a, _, ha, ha'⟩ := hψ'.exists_norm_le_and_le_norm_of_mem_tsupport
   obtain ⟨L, hL⟩ := pow_unbounded_of_one_lt (b / a) (one_lt_two (α := ℝ))
   refine ⟨L, fun j k ξ hj hk ↦ (zpow_lt_zpow_iff_right₀ (one_lt_two (α := ℝ))).1 ?_⟩
   refine lt_of_mul_lt_mul_right (a := a) ?_ ha.le
@@ -124,12 +152,14 @@ least some fixed `L` have disjoint supports. -/
 theorem exists_mul_eq_zero (hψ : IsHomogeneousDyadicFamily ψ)
     (hψ' : IsHomogeneousDyadicFamily ψ') :
     ∃ L : ℕ, ∀ j k : ℤ, j + L ≤ k ∨ k + L ≤ j → ∀ ξ, ψ j ξ * ψ' k ξ = 0 := by
-  obtain ⟨L₁, h₁⟩ := hψ.exists_lt_add_of_ne_zero hψ'
-  obtain ⟨L₂, h₂⟩ := hψ'.exists_lt_add_of_ne_zero hψ
+  obtain ⟨L₁, h₁⟩ := hψ.exists_lt_add_of_mem_tsupport hψ'
+  obtain ⟨L₂, h₂⟩ := hψ'.exists_lt_add_of_mem_tsupport hψ
   refine ⟨max L₁ L₂, fun j k hjk ξ ↦ ?_⟩
   by_contra h
-  have := h₁ j k ξ (left_ne_zero_of_mul h) (right_ne_zero_of_mul h)
-  have := h₂ k j ξ (right_ne_zero_of_mul h) (left_ne_zero_of_mul h)
+  have hj := subset_tsupport _ (left_ne_zero_of_mul h)
+  have hk := subset_tsupport _ (right_ne_zero_of_mul h)
+  have := h₁ j k ξ hj hk
+  have := h₂ k j ξ hk hj
   omega
 
 /-- **A homogeneous dyadic partition localizes a homogeneous dyadic family to nearby indices.** Each
@@ -157,34 +187,26 @@ theorem exists_norm_pow_mul_sum_norm_iteratedFDeriv_le (hψ : IsHomogeneousDyadi
     (k : ℕ) : ∃ C : ℝ, ∀ (t : Finset ℤ) (ξ : E),
       ‖ξ‖ ^ k * ∑ j ∈ t, ‖iteratedFDeriv ℝ k (ψ j) ξ‖ ≤ C := by
   classical
-  obtain ⟨a, b, ha, hab⟩ := hψ.exists_norm_le_and_le_norm
+  obtain ⟨_, b, -, hb⟩ := hψ.exists_norm_le_and_le_norm_of_mem_tsupport
+  obtain ⟨L, hL⟩ := hψ.exists_lt_add_of_mem_tsupport hψ
   obtain ⟨B, hB⟩ := hψ.exists_norm_iteratedFDeriv_le k
   have hB0 : 0 ≤ B := by simpa using (norm_nonneg _).trans (hB 0 0)
-  -- The bounds on the support are closed conditions, so they hold where a derivative is nonzero.
-  have hsupp (j : ℤ) (ξ : E) (h : ‖iteratedFDeriv ℝ k (ψ j) ξ‖ ≠ 0) :
-      ‖ξ‖ ≤ 2 ^ j * b ∧ 2 ^ j * a ≤ ‖ξ‖ :=
-    closure_minimal (t := {ξ : E | ‖ξ‖ ≤ 2 ^ j * b ∧ 2 ^ j * a ≤ ‖ξ‖}) (fun ξ hξ ↦ hab j ξ hξ)
-      ((isClosed_le continuous_norm continuous_const).inter
-        (isClosed_le continuous_const continuous_norm))
-      (support_iteratedFDeriv_subset k (norm_ne_zero_iff.1 h))
-  obtain ⟨L, hL⟩ := pow_unbounded_of_one_lt (b / a) (one_lt_two (α := ℝ))
-  rw [div_lt_iff₀ ha] at hL
+  have hsupp (j : ℤ) (ξ : E) (h : ‖iteratedFDeriv ℝ k (ψ j) ξ‖ ≠ 0) : ξ ∈ tsupport (ψ j) :=
+    support_iteratedFDeriv_subset k (norm_ne_zero_iff.1 h)
   refine ⟨L * (|b| ^ k * B), fun t ξ ↦ ?_⟩
+  -- Two pieces whose derivatives do not vanish at `ξ` have indices at distance less than `L`.
   have hcard := card_filter_ne_zero_le_of_mul_eq_zero
     (f := fun j ↦ ‖iteratedFDeriv ℝ k (ψ j) ξ‖) (e := id) Function.injective_id (L := L)
     (fun i j hij ↦ by
       by_contra h
-      have hi := (hsupp i ξ (left_ne_zero_of_mul h)).1
-      have hj := (hsupp j ξ (right_ne_zero_of_mul h)).2
-      refine (hj.trans hi).not_gt ?_
-      calc (2 : ℝ) ^ i * b < 2 ^ i * (2 ^ L * a) := by gcongr
-        _ = 2 ^ (i + L) * a := by rw [zpow_add₀ two_ne_zero, zpow_natCast, mul_assoc]
-        _ ≤ 2 ^ j * a := by gcongr; exacts [one_le_two, hij]) t
+      have := hL i j ξ (hsupp i ξ (left_ne_zero_of_mul h)) (hsupp j ξ (right_ne_zero_of_mul h))
+      simp only [id] at hij
+      omega) t
   rw [← Finset.sum_filter_ne_zero, Finset.mul_sum]
   calc ∑ j ∈ t with ‖iteratedFDeriv ℝ k (ψ j) ξ‖ ≠ 0, ‖ξ‖ ^ k * ‖iteratedFDeriv ℝ k (ψ j) ξ‖
       ≤ (t.filter fun j ↦ ‖iteratedFDeriv ℝ k (ψ j) ξ‖ ≠ 0).card • (|b| ^ k * B) := by
         refine Finset.sum_le_card_nsmul _ _ _ fun j hj ↦ ?_
-        have hξ : ‖ξ‖ ≤ 2 ^ j * |b| := (hsupp j ξ (Finset.mem_filter.1 hj).2).1.trans <| by
+        have hξ : ‖ξ‖ ≤ 2 ^ j * |b| := (hb j ξ (hsupp j ξ (Finset.mem_filter.1 hj).2)).1.trans <| by
           gcongr; exact le_abs_self b
         calc ‖ξ‖ ^ k * ‖iteratedFDeriv ℝ k (ψ j) ξ‖ ≤ (2 ^ j * |b|) ^ k * (B / (2 ^ j) ^ k) := by
               gcongr; exact hB j ξ
