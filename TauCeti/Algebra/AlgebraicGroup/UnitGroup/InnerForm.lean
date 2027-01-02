@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Quaternion
-public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Conjugation
+public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.InnerTwist
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.Functoriality
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.GeneralLinear
 public import TauCeti.Algebra.CentralSimple.Splitting
@@ -49,6 +49,8 @@ in the form that `TauCeti.GaloisPoints.mapOver_inv_smul` uses.
 * `TauCeti.UnitGroup.exists_iso_generalLinear_of_algEquiv_matrix`,
   `TauCeti.UnitGroup.exists_iso_generalLinear_of_isSplittingField`: the case `A = Mₙ(k)`, for an
   algebra `B` split by `L`.
+* `TauCeti.UnitGroup.exists_isInnerTwist_generalLinear`: the unit group of a central simple algebra
+  of degree `n` is an inner twist of `GLₙ`, through an isomorphism over an algebraic closure.
 * `TauCeti.UnitGroup.exists_isGalois_iso_generalLinear`: the unit group of a central simple algebra
   of degree `n` is an inner form of `GLₙ`.
 * `TauCeti.UnitGroup.exists_isGalois_iso_generalLinear_two_quaternion`: the unit group of a central
@@ -320,6 +322,18 @@ theorem exists_iso_generalLinear_of_isSplittingField (h : Algebra.IsSplittingFie
         ∃ g : GaloisPoints k (GeneralLinear.coordinateHopfAlgebra k (Algebra.deg k A)) L,
           ψ.hom.hom.scalarConj σ = (ψ.hom ≫ (conjIso g).hom).hom :=
   (h.nonempty_algEquiv_matrix_deg k A L).elim exists_iso_generalLinear_of_algEquiv_matrix
+
+/-- **The unit group of a central simple algebra `A` of degree `n` is an inner twist of `GLₙ`**,
+through an isomorphism over an algebraic closure. -/
+theorem exists_isInnerTwist_generalLinear [Algebra.IsCentral k A] [IsSimpleRing A] {n : ℕ}
+    (hn : Algebra.deg k A = n) :
+    ∃ e : baseChange (K := AlgebraicClosure k) (coordinateHopfAlgebra k A) ≅
+      baseChange (K := AlgebraicClosure k) (GeneralLinear.coordinateHopfAlgebra k n),
+      IsInnerTwist e := by
+  subst hn
+  obtain ⟨e, he⟩ := exists_iso_generalLinear_of_isSplittingField
+    (Algebra.isSplittingField_of_isSepClosed k A (AlgebraicClosure k))
+  exact ⟨e, isInnerTwist_iff.mpr he⟩
 
 variable (k A) in
 /-- **The unit group of a central simple algebra `A` of degree `n` is an inner form of `GLₙ`**:

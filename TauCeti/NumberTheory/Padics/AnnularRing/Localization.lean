@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.Padics.AnnularRing.Basic
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Away
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.NumberTheory.Padics.RingHoms
-import TauCeti.Order.Filter.AtTopBot
+import TauCeti.Order.Filter.AtTopBot.Group
 
 /-!
 # The `T`-adic completeness of `ℤ_p⟦T, p/T⟧` and its localization `H[1/T]`
@@ -86,7 +86,8 @@ instance instIsHausdorffSpanT : IsHausdorff (Ideal.span {(T : AnnularRing p)}) (
     simpa using (smodEq_span_T_pow_iff.mp (hx n)) m
   have ht : Tendsto (fun _ : ℕ ↦ x.coeff m) atTop (𝓝 0) :=
     tendsto_zero_of_norm_le_zpow (Nat.one_lt_cast.mpr (Fact.out : p.Prime).one_lt) hle
-      (tendsto_min_zero_sub_nat m)
+      (tendsto_atBot_mono (fun _ ↦ min_le_right _ _)
+        (tendsto_map.mono_right (map_sub_natCast_atTop_eq m).le))
   exact tendsto_const_nhds_iff.mp ht
 
 /-- `AnnularRing p` is `(T)`-adically precomplete: a `(T)`-adically Cauchy sequence converges
@@ -102,7 +103,9 @@ instance instIsPrecompleteSpanT :
     refine cauchySeq_tendsto_of_complete (Metric.cauchySeq_iff'.2 fun ε hε ↦ ?_)
     have hlim : Tendsto (fun n : ℕ ↦ (p : ℝ) ^ min (0 : ℤ) (m - n)) atTop (𝓝 0) :=
       tendsto_zero_of_norm_le_zpow (Nat.one_lt_cast.mpr (Fact.out : p.Prime).one_lt)
-        (fun n ↦ by rw [Real.norm_of_nonneg (by positivity)]) (tendsto_min_zero_sub_nat m)
+        (fun n ↦ by rw [Real.norm_of_nonneg (by positivity)])
+        (tendsto_atBot_mono (fun _ ↦ min_le_right _ _)
+        (tendsto_map.mono_right (map_sub_natCast_atTop_eq m).le))
     obtain ⟨N, hN⟩ := (hlim.eventually (gt_mem_nhds hε)).exists
     refine ⟨N, fun n hn ↦ ?_⟩
     rw [dist_eq_norm, norm_sub_rev]

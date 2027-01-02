@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.LinearMap.FiniteRange
-public import TauCeti.Analysis.CStarAlgebra.Ideal
+public import TauCeti.Analysis.CStarAlgebra.Ideal.Basic
 public import TauCeti.Analysis.CStarAlgebra.PedersenIdeal
 public import TauCeti.Analysis.Normed.Operator.Compact.Calkin
 import Mathlib.Analysis.InnerProductSpace.Adjoint

@@ -25,6 +25,8 @@ with it; that of a norm-one integral adele lies in the integral subgroup.
 
 * `TauCeti.finiteAdelicUnitaryGroup.commute_scalar`,
   `TauCeti.finiteAdelicUnitaryGroup.scalar_mem_centralizer`: scalar matrices are central.
+* `TauCeti.adelicUnitaryGroup.commute_ofFinite_scalar`: scalar matrices at the finite places are
+  central in the adelic unitary group `G(s)`.
 * `TauCeti.finiteAdelicUnitaryGroup.integralScalar_eq_scalar`: integral scalar matrices are the
   scalar matrices of integral adeles.
 * `TauCeti.finiteAdelicUnitaryGroup.integralScalar_mem_integralAdelicUnitaryGroup`,
@@ -76,6 +78,19 @@ theorem finiteAdelicUnitaryGroup.scalar_mem_centralizer (z : unitary 𝔸ᶠ[E])
     (K : Subgroup (finiteAdelicUnitaryGroup E ι)) :
     scalar E ι z ∈ Subgroup.centralizer (K : Set (finiteAdelicUnitaryGroup E ι)) :=
   Subgroup.mem_centralizer_iff.2 fun g _ ↦ (commute_scalar z g).symm.eq
+
+/-- A norm-one finite scalar, embedded in `G(s)` as `(1, z)`, commutes with every element of
+`G(s)`. -/
+theorem adelicUnitaryGroup.commute_ofFinite_scalar {s : ι → ℤˣ} (z : unitary 𝔸ᶠ[E])
+    (g : adelicUnitaryGroup E s) :
+    Commute (adelicUnitaryGroup.ofFinite E s (finiteAdelicUnitaryGroup.scalar E ι z)) g := by
+  rw [commute_iff_eq]
+  refine Subtype.ext (Prod.ext ?_ ?_)
+  · rw [Subgroup.coe_mul, Subgroup.coe_mul, adelicUnitaryGroup.coe_ofFinite, Prod.fst_mul,
+      Prod.fst_mul, one_mul, mul_one]
+  · rw [Subgroup.coe_mul, Subgroup.coe_mul, adelicUnitaryGroup.coe_ofFinite, Prod.snd_mul,
+      Prod.snd_mul, finiteAdelicUnitaryGroup.coe_scalar]
+    exact GeneralLinearGroup.scalar_commute _ _
 
 /-- The integral scalar map is the usual scalar matrix over the finite adeles. -/
 @[simp] theorem finiteAdelicUnitaryGroup.coe_integralScalar
