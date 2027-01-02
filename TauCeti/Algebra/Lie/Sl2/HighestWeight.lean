@@ -33,6 +33,9 @@ read in the coordinate `t = λ(h)` through `TauCeti.slTwoWeight`.
   `TauCeti.isotypicMultiplicity_irreducibleQuotient_of_isHighestWeightVector`, which rests on every
   endomorphism of a cyclic highest weight module being a scalar rather than on Schur's lemma.
 
+Here `K` is a field of characteristic zero. The weights of the `vᵢ` and triangularizability need
+only a commutative ring, and the formal character only a field.
+
 These are the inputs that let the general toolkit of characters and isotypic multiplicities be
 evaluated on concrete `sl₂`-modules built from `V(n)`.
 
@@ -40,8 +43,11 @@ evaluated on concrete `sl₂`-modules built from `V(n)`.
 
 * `TauCeti.Sl2Std.lie_basis_of_slTwoDiagonalCartan`: `vᵢ` has weight `n - 2i`.
 * `TauCeti.Sl2Std.isTriangularizable_slTwoDiagonalCartan`: `V(n)` is triangularizable for the
-  diagonal Cartan.
-* `TauCeti.Sl2Std.formalCharacter_eq_sum`: the formal character of `V(n)`.
+  diagonal Cartan. This and the previous result hold over every commutative ring.
+* `TauCeti.Sl2Std.formalCharacter_eq_sum`: the formal character of `V(n)`, over every field.
+
+The remaining results are over a field of characteristic zero.
+
 * `TauCeti.Sl2Std.isHighestWeightVector_basis_zero`: `v₀` is a highest weight vector of weight `n`.
 * `TauCeti.Sl2Std.nonempty_lieModuleEquiv_irreducibleQuotient`: `V(n) ≅ L(n)`.
 * `TauCeti.finiteDimensional_irreducibleQuotient_slTwoWeight` and
@@ -78,20 +84,20 @@ namespace Sl2Std
 
 section Weights
 
-variable {K : Type*} [Field K] {n : ℕ}
+variable {K : Type*} [CommRing K] {n : ℕ}
 
 /-- **The coordinate vector `vᵢ` of `V(n)` is a weight vector of weight `n - 2i`** for the
 diagonal Cartan. -/
 theorem lie_basis_of_slTwoDiagonalCartan (x : slTwoDiagonalCartan K) (i : Fin (n + 1)) :
-    ⁅(x : SpecialLinear.sl (Fin 2) K), basis K n i⁆ =
-      slTwoWeight ((n : K) - 2 * (i : ℕ)) x • basis K n i := by
+    ⁅x, basis K n i⁆ = slTwoWeight ((n : K) - 2 * (i : ℕ)) x • basis K n i := by
   have hx : (x : SpecialLinear.sl (Fin 2) K) = x.val.val 0 0 • slFinTwoBasis K 2 := by
     conv_lhs => rw [eq_smul_slTwoCartanGenerator x]
     rw [SetLike.val_smul, coe_slTwoCartanGenerator, slFinTwoBasis_two]
   have hw : slTwoWeight ((n : K) - 2 * (i : ℕ)) x = x.val.val 0 0 * ((n : K) - 2 * (i : ℕ)) := by
     conv_lhs => rw [eq_smul_slTwoCartanGenerator x]
     rw [map_smul, slTwoWeight_slTwoCartanGenerator, smul_eq_mul]
-  rw [hx, smul_lie, lie_slFinTwoBasis_two, diag_basis, smul_smul, hw]
+  rw [LieSubalgebra.coe_bracket_of_module, hx, smul_lie, lie_slFinTwoBasis_two,
+    diag_basis, smul_smul, hw]
 
 /-- `V(n)` is triangularizable for the diagonal Cartan, its coordinate basis consisting of weight
 vectors. -/
@@ -99,7 +105,12 @@ instance isTriangularizable_slTwoDiagonalCartan :
     IsTriangularizable K (slTwoDiagonalCartan K) (Sl2Std K n) :=
   (basis K n).isTriangularizable_of_weight_basis fun i x ↦ lie_basis_of_slTwoDiagonalCartan x i
 
-variable (K n) in
+end Weights
+
+section FormalCharacter
+
+variable (K : Type*) [Field K] (n : ℕ)
+
 /-- **The formal character of `V(n)`** for the diagonal Cartan is
 `e^{n} + e^{n-2} + ⋯ + e^{-n}`, one term for each coordinate vector. -/
 theorem formalCharacter_eq_sum :
@@ -108,7 +119,7 @@ theorem formalCharacter_eq_sum :
   (basis K n).formalCharacter_eq_sum_single_of_weight_basis fun i x ↦
     lie_basis_of_slTwoDiagonalCartan x i
 
-end Weights
+end FormalCharacter
 
 /-! ### `V(n)` is the irreducible highest weight module `L(n)` -/
 

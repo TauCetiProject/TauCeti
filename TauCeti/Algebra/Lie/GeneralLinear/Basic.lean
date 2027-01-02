@@ -69,6 +69,8 @@ sits *inside* the derived ideal and the two are not complementary.
   the centre and the derived ideal are complementary submodules of `gl n R`.
 * `TauCeti.exists_sl_add_smul_one_eq`: every matrix is a trace-zero matrix plus a scalar matrix
   when the cardinality is a unit, with the empty case included.
+* `LieAlgebra.SpecialLinear.isIdealMorphism_incl_comp_incl`: under the same hypothesis, an ideal of
+  `sl n R` is mapped onto an ideal of `gl n R` by the inclusion.
 * `TauCeti.derivedSeries_one_matrix_ne_top`: for nonempty `n` over a nontrivial `R`, `gl n R` is
   not perfect.
 * `TauCeti.not_hasTrivialRadical_matrix`: for nonempty `n` over a nontrivial `R`, `gl n R` is not
@@ -368,6 +370,18 @@ theorem exists_sl_add_smul_one_eq
         rw [← derivedSeries_one_toLieSubalgebra_eq_sl R n]
         exact hX
       exact ⟨⟨X, hXsl⟩, r, (add_comm X (r • 1)).trans hZX⟩
+
+/-- If the size of nonempty matrices is invertible, the inclusion of an ideal of `sl n R` into
+`gl n R` is an ideal morphism: its range is an ideal. Scalar matrices commute with the image, while
+the `sl n R` summand preserves the ideal. -/
+theorem _root_.LieAlgebra.SpecialLinear.isIdealMorphism_incl_comp_incl
+    (hn : Nonempty n → IsUnit (Fintype.card n : R)) (J : LieIdeal R (SpecialLinear.sl n R)) :
+    ((SpecialLinear.sl n R).incl.comp J.incl).IsIdealMorphism := by
+  rw [LieHom.isIdealMorphism_iff]
+  intro A y
+  obtain ⟨X, r, rfl⟩ := exists_sl_add_smul_one_eq hn A
+  refine ⟨⟨⁅X, (y : SpecialLinear.sl n R)⁆, J.lie_mem y.property⟩, ?_⟩
+  simp [LieRing.of_associative_ring_bracket, add_mul, mul_add]
 
 /-- **The trace twist of a representation** `f : gl n → A` in an associative algebra by a scalar
 `c`: the map `X ↦ f X + c · tr(X) · 1`, the twist of `f` by the character `c · tr`. -/

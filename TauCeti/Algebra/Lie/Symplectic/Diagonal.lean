@@ -26,9 +26,11 @@ self-normalizing, and so a Cartan subalgebra of `𝔰𝔭(2n, R)`.
 * `LieAlgebra.Symplectic.lie_apply_of_mem_diagonalSubalgebra`: the entries of `[H, X]`.
 * `LieAlgebra.Symplectic.diagonalSubalgebraElement`: the elements `H_i` of `𝔞`.
 * `LieAlgebra.Symplectic.diagonalSubalgebraBasis`: the `H_i` are a basis of `𝔞`, so `𝔞` has rank
-  `n` (`LieAlgebra.Symplectic.finrank_diagonalSubalgebra`).
-* `LieAlgebra.Symplectic.diagonalSubalgebra_normalizer_eq_self`: `𝔞` is self-normalizing.
-* `LieAlgebra.Symplectic.instIsCartanSubalgebraDiagonalSubalgebra`: `𝔞` is a Cartan subalgebra.
+  `n` over a nontrivial ring (`LieAlgebra.Symplectic.finrank_diagonalSubalgebra`).
+* `LieAlgebra.Symplectic.diagonalSubalgebra_normalizer_eq_self`: when `2` is regular, `𝔞` is
+  self-normalizing.
+* `LieAlgebra.Symplectic.instIsCartanSubalgebraDiagonalSubalgebra`: when `2` is regular, `𝔞` is a
+  Cartan subalgebra.
 -/
 
 public section
@@ -64,7 +66,7 @@ theorem lie_eq_zero_of_mem_diagonalSubalgebra {X Y : sp l R} (hX : X ∈ diagona
     (hY : Y ∈ diagonalSubalgebra l R) : ⁅X, Y⁆ = 0 :=
   Subtype.ext <| by
     rw [LieSubalgebra.coe_bracket, ZeroMemClass.coe_zero]
-    exact TauCeti.lie_eq_zero_of_isDiag (mem_diagonalSubalgebra.mp hX)
+    exact (mem_diagonalSubalgebra.mp hX).lie_eq_zero
       (mem_diagonalSubalgebra.mp hY)
 
 instance : IsLieAbelian (diagonalSubalgebra l R) where
@@ -77,8 +79,7 @@ theorem lie_apply_of_mem_diagonalSubalgebra {H : sp l R} (hH : H ∈ diagonalSub
       ((H : Matrix (l ⊕ l) (l ⊕ l) R) a a - (H : Matrix (l ⊕ l) (l ⊕ l) R) b b) *
         (X : Matrix (l ⊕ l) (l ⊕ l) R) a b := by
   rw [LieSubalgebra.coe_bracket]
-  exact TauCeti.lie_apply_of_mem_diagonalCartan
-    (TauCeti.mem_diagonalCartan_iff_isDiag.mpr (mem_diagonalSubalgebra.mp hH)) _ a b
+  exact (mem_diagonalSubalgebra.mp hH).lie_apply _ a b
 
 /-- The element `H_i = E_(i, i) - E_(n + i, n + i)` of `𝔞`. -/
 def diagonalSubalgebraElement (i : l) : diagonalSubalgebra l R :=

@@ -26,6 +26,8 @@ action of those generators.
 
 ## Main results
 
+Both are for `4 ≤ n` over a field of characteristic zero.
+
 * `TauCeti.TypeDStd.isSimple_typeD`: the split type-`D` Lie algebra is simple.
 * `TauCeti.TypeDStd.isKilling_typeD`: its Killing form is nondegenerate.
 
@@ -43,7 +45,11 @@ namespace TauCeti.TypeDStd
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-variable {K ι : Type*} [Field K] [DecidableEq ι] [Fintype ι]
+variable {ι : Type*} [DecidableEq ι] [Fintype ι]
+
+section CommRing
+
+variable {K : Type*} [CommRing K]
 
 private theorem lie_differenceRootGenerator_opposite (i j : ι) :
     ⁅differenceRootGenerator (K := K) i j, differenceRootGenerator (K := K) j i⁆ =
@@ -62,28 +68,21 @@ private theorem lie_sumRootGenerator_negSumRootGenerator (i j : ι) (hij : i ≠
     sub_eq_add_neg, hij, add_zero, zero_add, Pi.single_neg, map_add, map_neg,
     AddMemClass.coe_add, NegMemClass.coe_neg]
 
-private theorem typeDDiagonalEquiv_sub_ne_zero (i j : ι) (hij : i ≠ j) :
+private theorem typeDDiagonalEquiv_sub_ne_zero [Nontrivial K] (i j : ι) (hij : i ≠ j) :
     (typeDDiagonalEquiv (K := K) (Pi.single i 1 - Pi.single j 1) :
-      typeDDiagonalCartan K ι) ≠ 0 := by
-  intro hzero
-  apply_fun (typeDDiagonalEquiv (K := K) (ι := ι)).symm at hzero
-  have hfun : (Pi.single i (1 : K) : ι → K) - Pi.single j 1 = 0 := by simpa using hzero
-  have := congrFun hfun i
-  simp [hij] at this
+      typeDDiagonalCartan K ι) ≠ 0 :=
+  typeDDiagonalEquiv.map_ne_zero_iff.mpr fun h => by simpa [hij] using congrFun h i
 
-private theorem typeDDiagonalEquiv_add_neg_ne_zero (i j : ι) (hij : i ≠ j) :
+private theorem typeDDiagonalEquiv_add_neg_ne_zero [Nontrivial K] (i j : ι) (hij : i ≠ j) :
     (typeDDiagonalEquiv (K := K) (Pi.single i (-1) + Pi.single j (-1)) :
-      typeDDiagonalCartan K ι) ≠ 0 := by
-  intro hzero
-  apply_fun (typeDDiagonalEquiv (K := K) (ι := ι)).symm at hzero
-  have hfun : (Pi.single i (-1 : K) : ι → K) + Pi.single j (-1) = 0 := by
-    simpa using hzero
-  have := congrFun hfun i
-  simp [hij] at this
+      typeDDiagonalCartan K ι) ≠ 0 :=
+  typeDDiagonalEquiv.map_ne_zero_iff.mpr fun h => by simpa [hij] using congrFun h i
+
+end CommRing
 
 section Simple
 
-variable [CharZero K]
+variable {K : Type*} [Field K] [CharZero K]
 
 private theorem exists_lieBasis_e_mem_of_cartan_mem
     (n : ℕ) (hn : 4 ≤ n)
@@ -110,114 +109,72 @@ private theorem exists_lieBasis_e_mem_of_cartan_mem
   rw [b.baseSupp_apply_smul_e]
   exact lie_mem_left K _ I x (b.e i) hxI
 
+/-- If a nonzero vector of an ideal lies in a root space that is the line through `g`, then `g` lies
+in the ideal. If the ideal then also contains a nonzero Cartan element, such as the bracket of `g`
+with the opposite generator, it contains a simple root generator. -/
+private theorem exists_lieBasis_e_mem_of_rootSpace_eq_span
+    (n : ℕ) (hn : 4 ≤ n)
+    (I : LieIdeal K (LieAlgebra.Orthogonal.typeD (Fin n) K))
+    {chi : typeDDiagonalCartan K (Fin n) → K} {x g : LieAlgebra.Orthogonal.typeD (Fin n) K}
+    (hxI : x ∈ I) (hx0 : x ≠ 0)
+    (hxroot : x ∈ LieAlgebra.rootSpace (typeDDiagonalCartan K (Fin n)) chi)
+    (hspan : (LieAlgebra.rootSpace (typeDDiagonalCartan K (Fin n)) chi).toSubmodule = K ∙ g)
+    {d : typeDDiagonalCartan K (Fin n)} (hd0 : d ≠ 0)
+    (hd : g ∈ I → (d : LieAlgebra.Orthogonal.typeD (Fin n) K) ∈ I) :
+    ∃ i, (lieBasis (K := K) n hn).e i ∈ I := by
+  rw [← LieSubmodule.mem_toSubmodule, hspan] at hxroot
+  have hg : g ∈ I := Submodule.mem_of_mem_span_singleton_of_ne_zero I.toSubmodule hxI hx0 hxroot
+  exact exists_lieBasis_e_mem_of_cartan_mem n hn I (hd hg) d.property
+    (ZeroMemClass.coe_eq_zero.not.mpr hd0)
+
 private theorem exists_lieBasis_e_mem_of_root_inf_ne_bot
     (n : ℕ) (hn : 4 ≤ n)
     (I : LieIdeal K (LieAlgebra.Orthogonal.typeD (Fin n) K))
-    (chi : Module.Dual K (typeDDiagonalCartan K (Fin n))) (hchi : chi ≠ 0)
+    (chi : typeDDiagonalCartan K (Fin n) → K)
     (hcomp : I.restr (typeDDiagonalCartan K (Fin n)) ⊓
       LieAlgebra.rootSpace (typeDDiagonalCartan K (Fin n)) chi ≠ ⊥) :
     ∃ i, (lieBasis (K := K) n hn).e i ∈ I := by
-  let H := typeDDiagonalCartan K (Fin n)
-  let L := LieAlgebra.Orthogonal.typeD (Fin n) K
-  have hcomp' :
-      (I.restr H ⊓ LieAlgebra.rootSpace H chi).toSubmodule ≠ ⊥ := by
-    intro hbot
-    apply hcomp
-    exact LieSubmodule.toSubmodule_injective hbot
-  obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hcomp'
-  have hxI : x ∈ I := hx.1
-  have hxroot : x ∈ LieAlgebra.rootSpace H chi := hx.2
-  obtain ⟨i, j, hij, hsub | hadd | hneg⟩ :=
+  obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
+    ((LieSubmodule.toSubmodule_eq_bot _).not.mpr hcomp)
+  rw [LieSubmodule.mem_toSubmodule, LieSubmodule.mem_inf, LieSubmodule.mem_restr] at hx
+  obtain ⟨hxI, hxroot⟩ := hx
+  rcases eq_or_ne chi 0 with rfl | hchi
+  · let _ := (lieBasis (K := K) n hn).isCartanSubalgebra
+    rw [LieAlgebra.rootSpace_zero_eq, LieSubalgebra.mem_toLieSubmodule] at hxroot
+    exact exists_lieBasis_e_mem_of_cartan_mem n hn I hxI hxroot hx0
+  have h2 : IsRegular (2 : K) := .of_ne_zero two_ne_zero
+  obtain ⟨i, j, hij, rfl | rfl | rfl⟩ :=
     (rootSpace_typeDDiagonalCartan_ne_bot_iff (K := K) chi hchi).mp
       (fun hbot => hcomp (by simp [hbot]))
-  · subst chi
-    -- The root-space classification is stated for the underlying submodule membership.
-    change x ∈ (LieAlgebra.rootSpace H (typeDWeightSub i j)).toSubmodule at hxroot
-    rw [rootSpace_typeDWeightSub_eq_span (IsRegular.of_ne_zero two_ne_zero) hij] at hxroot
-    have hgenI : differenceRootGenerator (K := K) i j ∈ I :=
-      Submodule.mem_of_mem_span_singleton_of_ne_zero I.toSubmodule hxI hx0 hxroot
-    let hdiag : H := typeDDiagonalEquiv (Pi.single i 1 - Pi.single j 1)
-    have hdiagI : (hdiag : L) ∈ I := by
-      rw [← lie_differenceRootGenerator_opposite]
-      exact lie_mem_left K L I _ _ hgenI
-    exact exists_lieBasis_e_mem_of_cartan_mem n hn I hdiagI hdiag.property
-      (fun hzero => typeDDiagonalEquiv_sub_ne_zero (K := K) i j hij (Subtype.ext hzero))
-  · subst chi
-    -- The root-space classification is stated for the underlying submodule membership.
-    change x ∈ (LieAlgebra.rootSpace H (typeDWeightAdd i j)).toSubmodule at hxroot
-    rw [rootSpace_typeDWeightAdd_eq_span (IsRegular.of_ne_zero two_ne_zero) hij] at hxroot
-    have hgenI : sumRootGenerator (K := K) i j ∈ I :=
-      Submodule.mem_of_mem_span_singleton_of_ne_zero I.toSubmodule hxI hx0 hxroot
-    let hdiag : H := typeDDiagonalEquiv (Pi.single i (-1) + Pi.single j (-1))
-    have hdiagI : (hdiag : L) ∈ I := by
-      rw [← lie_sumRootGenerator_negSumRootGenerator _ _ hij]
-      exact lie_mem_left K L I _ _ hgenI
-    exact exists_lieBasis_e_mem_of_cartan_mem n hn I hdiagI hdiag.property
-      (fun hzero => typeDDiagonalEquiv_add_neg_ne_zero (K := K) i j hij (Subtype.ext hzero))
-  · subst chi
-    have hxroot' : x ∈ LieAlgebra.rootSpace H (-⇑(typeDWeightAdd i j)) := by
-      simpa using hxroot
-    -- The root-space classification is stated for the underlying submodule membership.
-    change x ∈ (LieAlgebra.rootSpace H (-⇑(typeDWeightAdd i j))).toSubmodule at hxroot'
-    rw [rootSpace_neg_typeDWeightAdd_eq_span
-        (IsRegular.of_ne_zero two_ne_zero) hij] at hxroot'
-    have hgenI : negSumRootGenerator (K := K) i j ∈ I :=
-      Submodule.mem_of_mem_span_singleton_of_ne_zero I.toSubmodule hxI hx0 hxroot'
-    let hdiag : H := typeDDiagonalEquiv (Pi.single i (-1) + Pi.single j (-1))
-    have hdiagI : (hdiag : L) ∈ I := by
-      rw [← lie_sumRootGenerator_negSumRootGenerator _ _ hij]
-      exact lie_mem_right K L I _ _ hgenI
-    exact exists_lieBasis_e_mem_of_cartan_mem n hn I hdiagI hdiag.property
-      (fun hzero => typeDDiagonalEquiv_add_neg_ne_zero (K := K) i j hij (Subtype.ext hzero))
+  · refine exists_lieBasis_e_mem_of_rootSpace_eq_span n hn I hxI hx0 hxroot
+      (rootSpace_typeDWeightSub_eq_span h2 hij) (typeDDiagonalEquiv_sub_ne_zero i j hij)
+      fun hg => ?_
+    rw [← lie_differenceRootGenerator_opposite]
+    exact lie_mem_left K _ I _ _ hg
+  · refine exists_lieBasis_e_mem_of_rootSpace_eq_span n hn I hxI hx0 hxroot
+      (rootSpace_typeDWeightAdd_eq_span h2 hij) (typeDDiagonalEquiv_add_neg_ne_zero i j hij)
+      fun hg => ?_
+    rw [← lie_sumRootGenerator_negSumRootGenerator _ _ hij]
+    exact lie_mem_left K _ I _ _ hg
+  · refine exists_lieBasis_e_mem_of_rootSpace_eq_span n hn I hxI hx0 hxroot
+      (rootSpace_neg_typeDWeightAdd_eq_span h2 hij) (typeDDiagonalEquiv_add_neg_ne_zero i j hij)
+      fun hg => ?_
+    rw [← lie_sumRootGenerator_negSumRootGenerator _ _ hij]
+    exact lie_mem_right K _ I _ _ hg
 
 private theorem exists_lieBasis_e_mem_of_ne_bot
     (n : ℕ) (hn : 4 ≤ n)
     (I : LieIdeal K (LieAlgebra.Orthogonal.typeD (Fin n) K)) (hI : I ≠ ⊥) :
     ∃ i, (lieBasis (K := K) n hn).e i ∈ I := by
   let H := typeDDiagonalCartan K (Fin n)
-  let L := LieAlgebra.Orthogonal.typeD (Fin n) K
-  let b := lieBasis (K := K) n hn
-  let _ := b.isCartanSubalgebra
-  let _ := b.isTriangularizable
+  let _ := (lieBasis (K := K) n hn).isCartanSubalgebra
+  let _ := (lieBasis (K := K) n hn).isTriangularizable
   have hrestr : I.restr H ≠ ⊥ := by
-    intro hbot
-    apply hI
-    ext x
-    constructor
-    · intro hx
-      have hx' : x ∈ I.restr H := hx
-      rw [hbot] at hx'
-      simpa using hx'
-    · intro hx
-      have : x = 0 := by simpa using hx
-      subst x
-      exact I.zero_mem
-  have hdecomp := LieAlgebra.lieIdeal_eq_inf_cartan_sup_biSup_inf_rootSpace H I
-  by_cases hcart : I.restr H ⊓ H.toLieSubmodule = ⊥
-  · have hroots :
-        (⨆ alpha : LieModule.Weight K H L, ⨆ (_ : alpha.IsNonZero),
-          I.restr H ⊓ LieAlgebra.rootSpace H alpha) ≠ ⊥ := by
-      intro hbot
-      apply hrestr
-      rw [hdecomp, hcart, hbot]
-      simp
-    have hex : ∃ alpha : LieModule.Weight K H L, ∃ _ : alpha.IsNonZero,
-        I.restr H ⊓ LieAlgebra.rootSpace H alpha ≠ ⊥ := by
-      by_contra hnone
-      simp only [not_exists] at hnone
-      apply hroots
-      rw [iSup_eq_bot]
-      intro alpha
-      rw [iSup_eq_bot]
-      intro hα
-      exact not_ne_iff.mp (hnone alpha hα)
-    obtain ⟨alpha, hα, hcomp⟩ := hex
-    exact exists_lieBasis_e_mem_of_root_inf_ne_bot n hn I alpha
-      (LieModule.Weight.coe_toLinear_ne_zero_iff.mpr hα) hcomp
-  · have hcart' : (I.restr H ⊓ H.toLieSubmodule).toSubmodule ≠ ⊥ :=
-      fun hbot => hcart (LieSubmodule.toSubmodule_injective hbot)
-    obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hcart'
-    exact exists_lieBasis_e_mem_of_cartan_mem n hn I hx.1 hx.2 hx0
+    rwa [ne_eq, ← LieSubmodule.toSubmodule_eq_bot, LieSubmodule.restr_toSubmodule,
+      LieSubmodule.toSubmodule_eq_bot]
+  rw [LieAlgebra.lieIdeal_eq_iSup_inf_genWeightSpace H I, ne_eq, iSup_eq_bot, not_forall] at hrestr
+  obtain ⟨alpha, hcomp⟩ := hrestr
+  exact exists_lieBasis_e_mem_of_root_inf_ne_bot n hn I alpha hcomp
 
 private theorem lieBasis_e_mem_of_diagramGraph_adj
     (n : ℕ) (hn : 4 ≤ n)

@@ -44,9 +44,11 @@ then forces the two diagonal blocks to be negatives of one another.
 
 ## Main results
 
-* `TauCeti.typeDDiagonalCartan_normalizer_eq_self`: the diagonal Cartan is self-normalizing.
-* `TauCeti.instIsCartanSubalgebraTypeDDiagonalCartan`: it is a Cartan subalgebra.
-* `TauCeti.finrank_typeDDiagonalCartan`: its dimension is `Fintype.card ι`.
+* `TauCeti.typeDDiagonalCartan_normalizer_eq_self`: when `2` is regular, the diagonal Cartan is
+  self-normalizing.
+* `TauCeti.instIsCartanSubalgebraTypeDDiagonalCartan`: when `2` is regular, it is a Cartan
+  subalgebra.
+* `TauCeti.finrank_typeDDiagonalCartan`: over a nontrivial ring, its rank is `Fintype.card ι`.
 
 ## References
 
@@ -104,6 +106,12 @@ theorem typeDDiagonalMatrix_apply (d : ι → K) (i j : ι ⊕ ι) :
     typeDDiagonalMatrix d i j = if i = j then typeDDiagonalValue d i else 0 :=
   (rfl)
 
+/-- Every `diag(d, -d)` is a diagonal matrix. -/
+@[simp]
+theorem isDiag_typeDDiagonalMatrix (d : ι → K) : (typeDDiagonalMatrix d).IsDiag := by
+  rw [typeDDiagonalMatrix]
+  exact isDiag_diagonal _
+
 end NegZero
 
 section NegZeroClass
@@ -151,6 +159,32 @@ private theorem exists_isRegular_typeDDiagonalValue_sub (h2 : IsRegular (2 : K))
     simpa [typeDDiagonalValue, hij] using (isRegular_one : IsRegular (1 : K))
 
 end Ring
+
+section Commutator
+
+variable [NonUnitalNonAssocCommRing K] [DecidableEq ι] [Fintype ι]
+
+/-- Commutation with the matrix `diag(d, -d)` scales each matrix entry by the difference of its two
+coordinate weights. -/
+@[simp]
+theorem typeDDiagonalMatrix_lie_apply (d : ι → K) (X : Matrix (ι ⊕ ι) (ι ⊕ ι) K)
+    (a b : ι ⊕ ι) :
+    ⁅typeDDiagonalMatrix d, X⁆ a b =
+      (typeDDiagonalValue d a - typeDDiagonalValue d b) * X a b := by
+  simpa only [typeDDiagonalMatrix_apply, ite_true] using
+    (isDiag_typeDDiagonalMatrix d).lie_apply X a b
+
+/-- Bracketing in the reverse order with the matrix `diag(d, -d)` scales each matrix entry by the
+reverse weight difference. -/
+@[simp]
+theorem lie_typeDDiagonalMatrix_apply (X : Matrix (ι ⊕ ι) (ι ⊕ ι) K) (d : ι → K)
+    (a b : ι ⊕ ι) :
+    ⁅X, typeDDiagonalMatrix d⁆ a b =
+      (typeDDiagonalValue d b - typeDDiagonalValue d a) * X a b := by
+  simpa only [typeDDiagonalMatrix_apply, ite_true] using
+    (isDiag_typeDDiagonalMatrix d).lie_apply_right X a b
+
+end Commutator
 
 variable [CommRing K] [DecidableEq ι] [Fintype ι]
 
@@ -223,25 +257,14 @@ instance : IsLieAbelian (typeDDiagonalCartan K ι) where
   trivial A B := by
     apply Subtype.ext
     apply Subtype.ext
-    exact lie_eq_zero_of_isDiag
-      (mem_typeDDiagonalCartan_iff_isDiag.mp A.property)
+    rw [LieSubalgebra.coe_bracket, LieSubalgebra.coe_bracket, ZeroMemClass.coe_zero,
+      ZeroMemClass.coe_zero]
+    exact (mem_typeDDiagonalCartan_iff_isDiag.mp A.property).lie_eq_zero
       (mem_typeDDiagonalCartan_iff_isDiag.mp B.property)
 
 /-! ### Self-normalization -/
 
 section
-
-/-- The adjoint action of the matrix `diag(d, -d)` scales each matrix entry by the difference of
-its two coordinate weights. -/
-@[simp]
-theorem typeDDiagonalMatrix_lie_apply (d : ι → K) (X : Matrix (ι ⊕ ι) (ι ⊕ ι) K)
-    (a b : ι ⊕ ι) :
-    ⁅typeDDiagonalMatrix d, X⁆ a b =
-      (typeDDiagonalValue d a - typeDDiagonalValue d b) * X a b := by
-  simpa only [typeDDiagonalMatrix, diagonal_apply_eq] using
-    lie_apply_of_mem_diagonalCartan
-      (diagonal_mem_diagonalCartan (typeDDiagonalValue d))
-      X a b
 
 /-- The adjoint action of the bundled Cartan element `diag(d, -d)` has the same entrywise normal
 form. -/
@@ -253,19 +276,6 @@ theorem typeDDiagonalEquiv_lie_apply (d : ι → K) (X : LieAlgebra.Orthogonal.t
         (X : Matrix (ι ⊕ ι) (ι ⊕ ι) K) a b := by
   simpa only [LieSubalgebra.coe_bracket_of_module, coe_typeDDiagonalEquiv_apply,
     LieSubalgebra.coe_bracket] using typeDDiagonalMatrix_lie_apply d X a b
-
-/-- Bracketing in the reverse order with the matrix `diag(d, -d)` scales each matrix entry by the
-reverse weight difference. -/
-@[simp]
-theorem lie_typeDDiagonalMatrix_apply (X : Matrix (ι ⊕ ι) (ι ⊕ ι) K) (d : ι → K)
-    (a b : ι ⊕ ι) :
-    ⁅X, typeDDiagonalMatrix d⁆ a b =
-      (typeDDiagonalValue d b - typeDDiagonalValue d a) * X a b := by
-  have hskew :
-      ⁅X, typeDDiagonalMatrix d⁆ = -⁅typeDDiagonalMatrix d, X⁆ :=
-    (lie_skew _ _).symm
-  rw [hskew, Matrix.neg_apply, typeDDiagonalMatrix_lie_apply]
-  ring
 
 /-- Bracketing in the reverse order with the bundled Cartan element `diag(d, -d)` has the same
 entrywise normal form. -/

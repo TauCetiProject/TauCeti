@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.GeneralLinear.DiagonalCartan
+public import Mathlib.Algebra.Lie.CartanSubalgebra
+public import Mathlib.LinearAlgebra.Dual.Basis
+public import TauCeti.Algebra.Lie.Matrix.Diagonal
 public import TauCeti.Algebra.Lie.Orthogonal.TypeB.Basic
+import Mathlib.Algebra.Ring.Regular
 
 /-!
 # The diagonal Cartan subalgebra of the split orthogonal Lie algebra of type B
@@ -41,9 +44,11 @@ also needs decidable equality on the index type; neither construction needs a fi
 
 ## Main results
 
-* `TauCeti.typeBDiagonalCartan_normalizer_eq_self`: the diagonal Cartan is self-normalizing.
-* `TauCeti.instIsCartanSubalgebraTypeBDiagonalCartan`: it is a Cartan subalgebra.
-* `TauCeti.finrank_typeBDiagonalCartan`: its dimension is `Fintype.card ι`.
+* `TauCeti.typeBDiagonalCartan_normalizer_eq_self`: when `2` is regular, the diagonal Cartan is
+  self-normalizing.
+* `TauCeti.instIsCartanSubalgebraTypeBDiagonalCartan`: when `2` is regular, it is a Cartan
+  subalgebra.
+* `TauCeti.finrank_typeBDiagonalCartan`: over a nontrivial ring, its rank is `Fintype.card ι`.
 
 ## References
 
@@ -103,6 +108,12 @@ theorem typeBDiagonalMatrix_apply (d : ι → K) (i j : Unit ⊕ ι ⊕ ι) :
     typeBDiagonalMatrix d i j = if i = j then typeBDiagonalValue d i else 0 :=
   (rfl)
 
+/-- Every `diag(0, d, -d)` is a diagonal matrix. -/
+@[simp]
+theorem isDiag_typeBDiagonalMatrix (d : ι → K) : (typeBDiagonalMatrix d).IsDiag := by
+  rw [typeBDiagonalMatrix]
+  exact isDiag_diagonal _
+
 end ZeroNeg
 
 section NegZeroClass
@@ -120,11 +131,6 @@ end Elementary
 
 variable {K : Type u} [CommRing K]
 variable {ι : Type*} [DecidableEq ι] [Fintype ι]
-
-/-- Every `diag(0, d, -d)` lies in the ambient diagonal Cartan subalgebra of matrices. -/
-theorem typeBDiagonalMatrix_mem_diagonalCartan (d : ι → K) :
-    typeBDiagonalMatrix d ∈ diagonalCartan K (Unit ⊕ ι ⊕ ι) :=
-  diagonal_mem_diagonalCartan (typeBDiagonalValue d)
 
 /-- Every `diag(0, d, -d)` is skew-adjoint for the split type-`B` form. -/
 theorem typeBDiagonalMatrix_mem_typeB (d : ι → K) :
@@ -207,7 +213,8 @@ def typeBDiagonalCartan : LieSubalgebra K (LieAlgebra.Orthogonal.typeB ι K) whe
     change (⁅(A : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K),
       (B : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K)⁆ :
         Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) = typeBDiagonalMatrix 0
-    rw [lie_eq_zero_of_isDiag (hd ▸ isDiag_diagonal _) (he ▸ isDiag_diagonal _),
+    rw [Matrix.IsDiag.lie_eq_zero (hd ▸ isDiag_typeBDiagonalMatrix d)
+      (he ▸ isDiag_typeBDiagonalMatrix e),
       typeBDiagonalMatrix_zero]
 
 variable {K ι}
@@ -240,7 +247,7 @@ def typeBDiagonalEquiv : (ι → K) ≃ₗ[K] typeBDiagonalCartan K ι where
   invFun A i := (A : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) (.inr (.inl i)) (.inr (.inl i))
   left_inv d := by simp [typeBDiagonalMatrix]
   right_inv A := by
-    obtain ⟨d, hd⟩ := A.property
+    obtain ⟨d, hd⟩ := mem_typeBDiagonalCartan_iff.mp A.property
     have hcoord : (fun i =>
         (A : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K)
           (.inr (.inl i)) (.inr (.inl i))) = d := by
@@ -271,11 +278,14 @@ theorem typeBDiagonalEquiv_symm_apply (A : typeBDiagonalCartan K ι) (i : ι) :
 
 instance : IsLieAbelian (typeBDiagonalCartan K ι) where
   trivial A B := by
-    obtain ⟨d, hd⟩ := A.property
-    obtain ⟨e, he⟩ := B.property
+    obtain ⟨d, hd⟩ := mem_typeBDiagonalCartan_iff.mp A.property
+    obtain ⟨e, he⟩ := mem_typeBDiagonalCartan_iff.mp B.property
     apply Subtype.ext
     apply Subtype.ext
-    exact lie_eq_zero_of_isDiag (hd ▸ isDiag_diagonal _) (he ▸ isDiag_diagonal _)
+    rw [LieSubalgebra.coe_bracket, LieSubalgebra.coe_bracket, ZeroMemClass.coe_zero,
+      ZeroMemClass.coe_zero]
+    exact Matrix.IsDiag.lie_eq_zero (hd ▸ isDiag_typeBDiagonalMatrix d)
+      (he ▸ isDiag_typeBDiagonalMatrix e)
 
 /-! ### Self-normalization -/
 
@@ -327,19 +337,9 @@ theorem lie_typeBDiagonalEquiv_apply (X : LieAlgebra.Orthogonal.typeB ι K) (d :
         LieAlgebra.Orthogonal.typeB ι K) : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) a b =
       (typeBDiagonalValue d b - typeBDiagonalValue d a) *
         (X : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) a b := by
-  have h := lie_apply_of_mem_diagonalCartan
-    (diagonal_mem_diagonalCartan (typeBDiagonalValue d))
-    (X : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) a b
-  -- Identify the public type-`B` diagonal with the ambient diagonal used by the generic theorem.
-  change (⁅typeBDiagonalMatrix d,
-    (X : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K)⁆ :
-      Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) a b = _ at h
-  -- Coerce the type-`B` bracket to matrices and reverse its order.
-  change (⁅(X : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K),
-    typeBDiagonalMatrix d⁆ : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) a b = _
-  rw [(lie_skew _ _).symm, Matrix.neg_apply, h]
-  simp only [diagonal_apply_eq]
-  ring
+  rw [LieSubalgebra.coe_bracket, coe_typeBDiagonalEquiv_apply,
+    (isDiag_typeBDiagonalMatrix d).lie_apply_right]
+  simp only [typeBDiagonalMatrix_apply, ite_true]
 
 /-- When multiplication by `2` is injective, membership in the type-`B` diagonal Cartan is
 equivalent to being diagonal as an ambient matrix. Skew-adjointness then forces the middle entry
@@ -349,8 +349,9 @@ theorem mem_typeBDiagonalCartan_iff_isDiag (h2 : IsRegular (2 : K))
     A ∈ typeBDiagonalCartan K ι ↔
       (A : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K).IsDiag := by
   constructor
-  · rintro ⟨d, hd⟩
-    exact hd ▸ isDiag_diagonal _
+  · intro hA
+    obtain ⟨d, hd⟩ := mem_typeBDiagonalCartan_iff.mp hA
+    exact hd ▸ isDiag_typeBDiagonalMatrix d
   · intro hdiag
     refine mem_typeBDiagonalCartan_iff.mpr ⟨fun i =>
       (A : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K)
@@ -388,7 +389,7 @@ theorem typeBDiagonalCartan_normalizer_eq_self (h2 : IsRegular (2 : K)) :
       ((⁅X, (typeBDiagonalEquiv (K := K) (ι := ι) d : typeBDiagonalCartan K ι)⁆ :
           LieAlgebra.Orthogonal.typeB ι K) : Matrix _ _ K) a b = 0 := by
     rw [he]
-    exact (isDiag_diagonal (typeBDiagonalValue e)) hab
+    exact isDiag_typeBDiagonalMatrix e hab
   rw [lie_typeBDiagonalEquiv_apply] at hzero
   apply hd.left
   simpa using hzero
