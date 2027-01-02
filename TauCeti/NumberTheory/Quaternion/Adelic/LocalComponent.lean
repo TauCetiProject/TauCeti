@@ -266,9 +266,9 @@ private theorem range_eq_span_heckeCharacter_iff [IsFiniteMeasure ρ]
   exact (hmem x).2 fun g ↦ h g x
 
 omit [CompleteSpace V] [IsFiniteMeasureOnCompacts ρ] in
-/-- **The one-dimensional constituents are the characters `χ ∘ Nrd`.** Let `ρ` be finite. A one-dimensional
-representation `π` of `D(𝔸)ˣ` that occurs in `L²(Dˣ 𝔸ˣ \ D(𝔸)ˣ, ω; ρ)` acts through `χ ∘ Nrd` for a
-unique Hecke character `χ` of `F` with `χ² = ω`. -/
+/-- **The one-dimensional constituents are the characters `χ ∘ Nrd`.** Let `ρ` be finite. A
+one-dimensional representation `π` of `D(𝔸)ˣ` that occurs in `L²(Dˣ 𝔸ˣ \ D(𝔸)ˣ, ω; ρ)` acts through
+`χ ∘ Nrd` for a unique Hecke character `χ` of `F` with `χ² = ω`. -/
 theorem existsUnique_heckeCharacter_apply_eq_smul_of_finrank_eq_one [IsFiniteMeasure ρ]
     {T : π →ⁱL EquivariantL2.rightTranslation ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ ℂ
       (rationalUnitsMulIdelesCharacter a b hω) ρ} (hT : T ≠ 0) (h1 : finrank ℂ V = 1) :

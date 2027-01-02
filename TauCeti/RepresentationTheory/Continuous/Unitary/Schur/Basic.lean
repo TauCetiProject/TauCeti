@@ -63,6 +63,8 @@ invariant subspace lies in the commutant.
 * `ContRepresentation.IsTopologicallyIrreducible.exists_norm_apply_sq_eq_of_ne_zero`: a nonzero
   bounded intertwining map from an irreducible unitary representation on a Hilbert space to a
   unitary representation satisfies `‖T v‖² = c ‖v‖²` for a constant `c > 0`.
+* `ContRepresentation.IsTopologicallyIrreducible.exists_norm_apply_eq_of_ne_zero`: such a map
+  satisfies `‖T v‖ = r ‖v‖` for a constant `r > 0`.
 * `ContRepresentation.IsTopologicallyIrreducible.exists_antilipschitzWith_of_ne_zero`: such a map is
   bounded below.
 * `ContRepresentation.IsTopologicallyIrreducible.continuous_apply_of_ne_zero`: an irreducible
@@ -263,7 +265,7 @@ omit [CompleteSpace W] in
 /-- A nonzero bounded intertwining map from a topologically irreducible unitary representation on a
 Hilbert space to a unitary representation multiplies norms by a positive constant. This is
 `exists_norm_apply_sq_eq_of_ne_zero` without the squares. -/
-private theorem exists_norm_apply_eq_of_ne_zero (hirr : π.IsTopologicallyIrreducible)
+theorem exists_norm_apply_eq_of_ne_zero (hirr : π.IsTopologicallyIrreducible)
     (hπ : π.IsUnitary) (hσ : σ.IsUnitary) {T : ContIntertwiningMap π σ} (hT : T ≠ 0) :
     ∃ r : ℝ, 0 < r ∧ ∀ v, ‖T v‖ = r * ‖v‖ := by
   obtain ⟨c, hc, h⟩ := hirr.exists_norm_apply_sq_eq_of_ne_zero hπ hσ hT

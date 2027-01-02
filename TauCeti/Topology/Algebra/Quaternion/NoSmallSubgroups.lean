@@ -70,9 +70,10 @@ theorem ker_units_map_normFormMonoidHom_le_ker_of_hasNoSmallSubgroups
   obtain ⟨t, ht, ht0⟩ := ((eventually_nhdsWithin_of_eventually_nhds
     ((ho.preimage continuous_ofAdd).mem_nhds (x := 0) (by simp))).and
       self_mem_nhdsWithin).exists (f := 𝓝[≠] (0 : K))
+  have hmem : Units.oneAddSMul K hn (.ofAdd t) ∈ f.ker := by simpa [MonoidHom.mem_ker] using ht
   have : IsSimpleRing ℍ[K,c₁,c₂,c₃] := .of_ringEquiv e.symm.toRingEquiv inferInstance
   exact ker_units_map_normFormMonoidHom_le_of_one_add_mem (smul_ne_zero ht0 hn0) (by simp [hn])
-    (MonoidHom.mem_ker.2 (MonoidHom.mem_ker.1 ht)) (by rw [Units.val_oneAddSMul, toAdd_ofAdd])
+    hmem (by rw [Units.val_oneAddSMul, toAdd_ofAdd])
 
 /-- **A representation of the units of a split quaternion algebra over a nondiscrete nonarchimedean
 field on a normed space over `ℝ` or `ℂ` that is continuous for the operator norm is trivial on the
