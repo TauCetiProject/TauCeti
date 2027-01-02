@@ -41,13 +41,9 @@ theorem nonempty_oreSet_comap_sSup (hc : DirectedOn (· ≤ ·) c)
     {M : Submonoid R} (hM : ∀ S ∈ c, Nonempty (OreSet (M.comap S.subtype))) :
     Nonempty (OreSet (M.comap (sSup c).subtype)) := by
   rcases c.eq_empty_or_nonempty with rfl | hne
-  · -- The supremum of the empty family is the image of `ℤ`, which is commutative.
-    have hcomm (a b : ↥(sSup ∅ : Subring R)) : a * b = b * a := by
-      obtain ⟨n, hn⟩ : ∃ n : ℤ, (n : R) = a := by
-        rw [← mem_bot, ← sSup_empty]
-        exact a.property
-      exact Subtype.ext (hn ▸ (Int.cast_commute n (b : R)).eq :)
-    let : CommMonoid ↥(sSup ∅ : Subring R) := { mul_comm := hcomm }
+  · rw [sSup_empty]
+    let := isMulCommutative_anti (bot_le : (⊥ : Subring R) ≤ Subring.center R)
+    let : CommMonoid ↥(⊥ : Subring R) := { mul_comm := mul_comm' }
     exact ⟨oreSetComm _⟩
   · exact SubmonoidClass.nonempty_oreSet_comap_subtype_of_directedOn hc
       (fun _ ↦ mem_sSup_of_directedOn hne hc) hM

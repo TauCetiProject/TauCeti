@@ -70,18 +70,18 @@ variable {M M' : Type*} [Monoid M] [Monoid M']
 left Ore set. -/
 theorem nonempty_oreSet_map (e : M ≃* M') (S : Submonoid M) [OreSet S] :
     Nonempty (OreSet (S.map e)) := by
-  let f (s : S.map e) : S := ⟨e.symm s, by
-    obtain ⟨t, ht, hts⟩ := Submonoid.mem_map.1 s.property
-    simpa [← hts] using ht⟩
-  let g (s : S) : S.map e := ⟨e s, Submonoid.mem_map_of_mem e s.property⟩
+  let g := e.submonoidMap S
+  let f := g.symm
+  have hf (s : S.map e) : (f s : M) = e.symm s :=
+    congrArg Subtype.val (e.submonoidMap_symm_apply S s)
   exact ⟨{
     ore_right_cancel r₁ r₂ s h := by
       obtain ⟨u, hu⟩ := ore_right_cancel (e.symm r₁) (e.symm r₂) (f s) <| by
-        simpa [f] using congrArg e.symm h
+        simpa [hf] using congrArg e.symm h
       exact ⟨g u, by simpa [g] using congrArg e hu⟩
     oreNum r s := e (oreNum (e.symm r) (f s))
     oreDenom r s := g (oreDenom (e.symm r) (f s))
-    ore_eq r s := by simpa [f, g] using congrArg e (ore_eq (e.symm r) (f s)) }⟩
+    ore_eq r s := by simpa [hf, g] using congrArg e (ore_eq (e.symm r) (f s)) }⟩
 
 end MulEquiv
 
