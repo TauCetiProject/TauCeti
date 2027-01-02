@@ -266,11 +266,12 @@ theorem supercurrentDerivAlong_supercurrentWedge (P : E × E →L[ℝ] E)
           (hα.extDerivAlong P Ω.isOpen (by simp)) T +
         (-1 : ℝ) ^ k • supercurrentWedge μ h hα (P.supercurrentDerivAlong T) := by
   ext η
+  have hη : (monoCLM ℝ η : 𝓓(Ω, (E × E) [⋀^Fin l]→L[ℝ] F₂)) = η := by ext1 x; simp
   have h₁ : (-1 : ℝ) ^ ((k + 1) * (m + 1)) = -(-1) ^ (k + (k * m + m)) := by ring
   have h₂ : (-1 : ℝ) ^ (l + k * (m + 1)) = (-1) ^ (k + (k * m + (m + k))) :=
     neg_one_pow_congr (by subst h; grind)
   simp only [supercurrentDerivAlong_apply, supercurrentWedge_apply, _root_.add_apply,
-    _root_.smul_apply, extDerivAlongCLM_pairedWedgeLeftCLM P μ h hα, _root_.map_add,
+    _root_.smul_apply, extDerivAlongCLM_pairedWedgeLeftCLM P μ h le_top hα, hη, _root_.map_add,
     _root_.map_smul, smul_add, smul_smul, ← pow_add, h₁, h₂, neg_smul, neg_add_cancel_left]
 
 /-- **Associativity of the product of superforms with a supercurrent**:
@@ -361,7 +362,7 @@ theorem mem_supercurrentBidegree_iff_forall_apply_eq {a b : ℕ} (hp : p + a = f
   refine ⟨fun hT η ↦ ?_, fun hT a' b' h η hη ↦ ?_⟩
   · conv_rhs => rw [← sum_postcompCLM_bidegreeComponentCLM η, _root_.map_sum]
     symm
-    refine Finset.sum_eq_single_of_mem a (Finset.mem_range.2 (by omega)) fun i hi hia ↦ ?_
+    refine Finset.sum_eq_single_of_mem a (by simp; omega) fun i hi hia ↦ ?_
     refine hT i (m - i) (by omega) _ fun x ↦ ?_
     simpa using bidegreeComponent_mem_bidegree (by simp at hi ⊢; omega) (η x)
   · by_cases hm' : a' + b' = m
@@ -399,23 +400,25 @@ def supercurrentBidegreeEquiv {a b : ℕ} (hp : p + a = finrank ℝ E) (hq : q +
     (hm : a + b = m) :
     supercurrentBidegree F G Ω m p q ≃L[ℝ] (𝓓(Ω, bidegree ℝ E E F (Fin m) a b) →L[ℝ] G) where
   toFun T := T.val ∘L bidegreeInclusionCLM
-  invFun S := ⟨S ∘L bidegreeProjectionCLM hm,
+  invFun S := ⟨S ∘L bidegreeProjectionCLM (by simpa using hm),
     (mem_supercurrentBidegree_iff_forall_apply_eq hp hq hm).2 fun η ↦ by
-      simp [← bidegreeInclusionCLM_bidegreeProjectionCLM hm]⟩
+      simp [← bidegreeInclusionCLM_bidegreeProjectionCLM (hm.trans (Fintype.card_fin m).symm)]⟩
   map_add' _ _ := by ext; simp
   map_smul' _ _ := by ext; simp
   left_inv T := by
     ext η
-    simpa [← bidegreeInclusionCLM_bidegreeProjectionCLM hm] using
-      (mem_supercurrentBidegree_iff_forall_apply_eq hp hq hm).1 T.property η
+    simpa [← bidegreeInclusionCLM_bidegreeProjectionCLM (hm.trans (Fintype.card_fin m).symm)]
+      using (mem_supercurrentBidegree_iff_forall_apply_eq hp hq hm).1 T.property η
   right_inv S := by
     ext η
     simp
   -- The implicit arguments are given because their unification is too slow.
   continuous_toFun := (ContinuousLinearMap.precomp G (bidegreeInclusionCLM (Ω := Ω) (n := ⊤)
-    (E₁ := E) (E₂ := E) (F := F) (m := m) (a := a) (b := b))).continuous.comp continuous_subtypeVal
+    (E₁ := E) (E₂ := E) (F := F) (ι := Fin m) (a := a) (b := b))).continuous.comp
+      continuous_subtypeVal
   continuous_invFun := (ContinuousLinearMap.precomp G
-    (bidegreeProjectionCLM (Ω := Ω) (n := ⊤) (F := F) hm)).continuous.subtype_mk _
+    (bidegreeProjectionCLM (Ω := Ω) (n := ⊤) (F := F) (by simpa using hm))).continuous.subtype_mk
+      _
 
 @[simp]
 theorem supercurrentBidegreeEquiv_apply {a b : ℕ} (hp : p + a = finrank ℝ E)
@@ -427,7 +430,8 @@ theorem supercurrentBidegreeEquiv_apply {a b : ℕ} (hp : p + a = finrank ℝ E)
 theorem coe_supercurrentBidegreeEquiv_symm_apply {a b : ℕ} (hp : p + a = finrank ℝ E)
     (hq : q + b = finrank ℝ E) (hm : a + b = m)
     (S : 𝓓(Ω, bidegree ℝ E E F (Fin m) a b) →L[ℝ] G) :
-    ((supercurrentBidegreeEquiv F G Ω hp hq hm).symm S).val = S ∘L bidegreeProjectionCLM hm :=
+    ((supercurrentBidegreeEquiv F G Ω hp hq hm).symm S).val =
+      S ∘L bidegreeProjectionCLM (by simpa using hm) :=
   (rfl)
 
 end Bidegree

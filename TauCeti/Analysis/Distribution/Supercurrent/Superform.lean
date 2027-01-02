@@ -199,7 +199,7 @@ theorem supercurrentDerivAlong_superformCurrent (P : E × E →L[ℝ] E) (h : r 
   rw [ContinuousLinearMap.supercurrentDerivAlong_apply,
     superformCurrent_apply b _ B (hα.continuousOn.locallyIntegrableOn Ω.isOpen.measurableSet),
     superformCurrent_apply b (h.trans (by ring)) B (hDα.locallyIntegrableOn Ω.isOpen.measurableSet)]
-  simp only [extDerivAlongCLM_apply]
+  simp only [coe_extDerivAlongCLM_of_le le_top]
   rw [b.superformIntegral_pairedWedge_extDerivAlong h P B
     (fun x hx ↦ hα.contDiffAt (Ω.isOpen.mem_nhds (η.tsupport_subset hx)))
     (η.contDiff.of_le (by simp)) η.hasCompactSupport,

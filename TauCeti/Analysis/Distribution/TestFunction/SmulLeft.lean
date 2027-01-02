@@ -558,7 +558,8 @@ section PairedWedge
 
 variable {V F₁ F₂ F₃ : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [NormedAddCommGroup F₂] [NormedSpace ℝ F₂]
-  [NormedAddCommGroup F₃] [NormedSpace ℝ F₃] {l m : ℕ} {α β : E → V [⋀^Fin k]→L[ℝ] F₁}
+  [NormedAddCommGroup F₃] [NormedSpace ℝ F₃] {l m : ℕ} {s : ℕ∞}
+  {α β : E → V [⋀^Fin k]→L[ℝ] F₁}
 
 /-- The wedge `α ∧ ω` of a function `α`, `C^n` on `Ω` with values in the alternating `k`-forms on
 `V`, with a test function `ω` on `Ω` with values in the alternating `l`-forms on `V`, along a
@@ -643,26 +644,28 @@ theorem pairedWedgeLeftCLM_monoCLM (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h 
   simpa only [pairedWedgeLeftCLM_rfl] using bilinLeftCLMOfContDiffOn_monoCLM _ hα hΩ ω
 
 /-- **The Leibniz rule for the exterior derivative along a linear map** `P : V → E`, for the wedge
-of a function `α` smooth on `Ω` with a test function `ω` on `Ω`:
-`D_P (α ∧ ω) = D_P α ∧ ω + (-1) ^ k • α ∧ D_P ω`, where `k` is the degree of `α`. -/
+of a function `α`, `C^n` on `Ω`, with a `C^n` test function `ω` on `Ω`:
+`D_P (α ∧ ω) = D_P α ∧ ω + (-1) ^ k • α ∧ D_P ω` as `C^s` test functions for `s + 1 ≤ n`, where `k`
+is the degree of `α`. In the first term `ω` is regarded as a `C^s` test function. -/
 theorem extDerivAlongCLM_pairedWedgeLeftCLM (P : V →L[ℝ] E) (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃)
-    (h : k + l = m) (hα : ContDiffOn ℝ (⊤ : ℕ∞) α Ω) (ω : 𝓓(Ω, V [⋀^Fin l]→L[ℝ] F₂)) :
-    extDerivAlongCLM P (pairedWedgeLeftCLM μ h hα ω) =
+    (h : k + l = m) (hs : s + 1 ≤ n) (hα : ContDiffOn ℝ n α Ω)
+    (ω : 𝓓^{n}(Ω, V [⋀^Fin l]→L[ℝ] F₂)) :
+    (extDerivAlongCLM P (pairedWedgeLeftCLM μ h hα ω) : 𝓓^{s}(Ω, V [⋀^Fin (m + 1)]→L[ℝ] F₃)) =
       pairedWedgeLeftCLM μ (show k + 1 + l = m + 1 by omega)
-          (hα.extDerivAlong P Ω.isOpen (by simp)) ω +
-        (-1 : ℝ) ^ k • pairedWedgeLeftCLM μ (show k + (l + 1) = m + 1 by omega) hα
-          (extDerivAlongCLM P ω) := by
+          (hα.extDerivAlong P Ω.isOpen (mod_cast hs)) (monoCLM ℝ ω) +
+        (-1 : ℝ) ^ k • pairedWedgeLeftCLM μ (show k + (l + 1) = m + 1 by omega)
+          (hα.of_le (mod_cast le_self_add.trans hs)) (extDerivAlongCLM P ω) := by
   subst h
+  have hn : (n : WithTop ℕ∞) ≠ 0 := mod_cast (add_pos_of_right zero_lt_one s).trans_le hs |>.ne'
   ext x v
   by_cases hx : x ∈ (Ω : Set E)
-  · have hαx := (hα.contDiffAt (Ω.isOpen.mem_nhds hx)).differentiableAt (by simp)
-    simpa [coe_pairedWedgeLeftCLM_rfl] using
-      P.extDerivAlong_pairedWedge μ hαx (ω.contDiff.differentiable (by simp) x) v
-  · have hD : extDerivAlongCLM P (pairedWedgeLeftCLM μ rfl hα ω) x = 0 :=
+  · have hαx := (hα.contDiffAt (Ω.isOpen.mem_nhds hx)).differentiableAt hn
+    simpa [coe_pairedWedgeLeftCLM_rfl, hs, le_self_add.trans hs] using
+      P.extDerivAlong_pairedWedge μ hαx (ω.contDiff.differentiable hn x) v
+  · have hω : (extDerivAlongCLM P ω : 𝓓^{s}(Ω, V [⋀^Fin (l + 1)]→L[ℝ] F₂)) x = 0 :=
       TestFunction.zero_on_compl _ hx
-    have hω : extDerivAlongCLM P ω x = 0 := TestFunction.zero_on_compl _ hx
-    rw [hD]
-    simp [ω.zero_on_compl hx, hω, -extDerivAlongCLM_apply]
+    rw [TestFunction.zero_on_compl _ hx]
+    simp [ω.zero_on_compl hx, hω, le_self_add.trans hs, -coe_extDerivAlongCLM]
 
 end PairedWedge
 
