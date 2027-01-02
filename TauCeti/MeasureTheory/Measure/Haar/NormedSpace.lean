@@ -14,6 +14,7 @@ public import Mathlib.Analysis.Normed.Operator.LinearIsometry
 public import Mathlib.Topology.Algebra.ContinuousAffineMap
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.Lp.Restriction
@@ -251,6 +252,32 @@ theorem addHaar_real_ball_div_addHaar_real_ball
     mu.real (ball y s) / mu.real (ball x r) = (s / r) ^ finrank ℝ E := by
   rw [mu.addHaar_real_ball_of_pos y hs, mu.addHaar_real_ball_of_pos x hr,
     mul_div_mul_right _ _ (Metric.measureReal_ball_pos mu 0 one_pos).ne', div_pow]
+
+open Filter in
+open scoped ENNReal NNReal Topology in
+/-- A fixed radius shift `B` becomes negligible for large radii. For nonnegative coefficients
+`m < c`, the weighted mass of `ball x (R + B)` with coefficient `m` is eventually smaller
+than the mass of `ball x R` with coefficient `c`. -/
+theorem eventually_mul_addHaar_ball_add_lt_mul_addHaar_ball
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]
+    (x : E) {m c : ℝ≥0} (hm : m < c) (B : ℝ) :
+    ∀ᶠ R in atTop, (m : ℝ≥0∞) * μ (ball x (R + B)) < c * μ (ball x R) := by
+  have hlim : Tendsto (fun R : ℝ ↦ (m : ℝ) * ((R + B) / R) ^ finrank ℝ E) atTop (𝓝 (m : ℝ)) := by
+    simpa only [add_zero, one_pow, mul_one] using
+      ((TauCeti.tendsto_add_div_add_atTop B (0 : ℝ)).pow (finrank ℝ E)).const_mul (m : ℝ)
+  filter_upwards [eventually_gt_atTop (max 0 (-B)),
+    hlim.eventually_lt_const (NNReal.coe_lt_coe.mpr hm)] with R hR hsmall
+  have hR₀ : 0 < R := (le_max_left 0 (-B)).trans_lt hR
+  have hRB : 0 < R + B := by linarith [(le_max_right 0 (-B)).trans_lt hR]
+  have hlt : (m : ℝ) * μ.real (ball x (R + B)) < (c : ℝ) * μ.real (ball x R) := by
+    apply (div_lt_iff₀ (Metric.measureReal_ball_pos μ x hR₀)).mp
+    rw [mul_div_assoc, μ.addHaar_real_ball_div_addHaar_real_ball x x hR₀ hRB]
+    exact hsmall
+  refine (ENNReal.toReal_lt_toReal ?_ ?_).mp ?_
+  · exact ENNReal.mul_ne_top ENNReal.coe_ne_top measure_ball_lt_top.ne
+  · exact ENNReal.mul_ne_top ENNReal.coe_ne_top measure_ball_lt_top.ne
+  · simpa only [ENNReal.toReal_mul, ENNReal.coe_toReal, ← measureReal_def] using hlt
 
 /-- Doubling the radius of a ball multiplies its measure by `2ⁿ`, in dimension `n`:
 `μ (B(x, 2r)) = 2ⁿ μ (B(x, r))`, for every radius `r`. -/
