@@ -38,6 +38,9 @@ The following declarations are in the namespace `TauCeti.SplitMaximalTorus.RootG
   `t⁻ⁿ H_i` in the curve span of `Z`, if `0 ≤ ⟨α_i, y⟩` and `Z` is stable under `x_{-i}`.
 * `single_neg_smul_corootVector_mem_loopGrassmannianCurveTangentSpan`: the same for every `y`, if
   `Z` is stable under `x_i` and `x_{-i}`.
+* `single_neg_smul_corootVector_mem_loopGrassmannianCurveTangentSpan_of_le_saturatedStringLength`:
+  the same if `Z` contains the affine root curves up to the string lengths of `y` for a coweight
+  `μ`, and `n` is at most the string lengths in the directions `±α_i`.
 * `single_smul_rootVector_mem_loopGrassmannianCurveTangents_schubertSubfunctor` and
   `single_neg_smul_corootVector_mem_loopGrassmannianCurveTangentSpan_schubertSubfunctor`: the case
   of the subfunctor `Gr_{≤μ}`.
@@ -165,6 +168,50 @@ theorem single_neg_smul_corootVector_mem_loopGrassmannianCurveTangentSpan {n : �
 
 variable {b : P.Base} {μ : Y}
 
+/-- **Cartan directions from affine root curves up to the string lengths.** Let `Z` be stable under
+the root groups `x_i` and `x_{-i}`, regarded as groups of constant loops. Assume that `Z` contains
+the affine root curves `a ↦ t^y x_i(t⁻ʲ a)` and `a ↦ t^y x_{-i}(t⁻ʲ a)` for all `j` up to the string
+length of `y` in the direction `α_i` and `-α_i`, respectively. If `n` is at most both string
+lengths, then `a t⁻ⁿ H_i` lies in the span of the derivatives of formal curves in `Z` through `t^y`,
+for every `a ∈ k`. -/
+theorem
+    single_neg_smul_corootVector_mem_loopGrassmannianCurveTangentSpan_of_le_saturatedStringLength
+    {n : ℤ} (hZ : IsConstantLoopStable (D.rootHom i).hom Z)
+    (hZ' : IsConstantLoopStable (D.rootHom (P.reflectionPerm i i)).hom Z)
+    (hcurve : ∀ j : ℤ, j ≤ P.flip.saturatedStringLength b.flip μ y i →
+      Subfunctor.range (D.affineRootCurve y i j) ≤ Z)
+    (hcurve' : ∀ j : ℤ, j ≤ P.flip.saturatedStringLength b.flip μ y (P.reflectionPerm i i) →
+      Subfunctor.range (D.affineRootCurve y (P.reflectionPerm i i) j) ≤ Z)
+    (hn : n ≤ P.flip.saturatedStringLength b.flip μ y i)
+    (hn' : n ≤ P.flip.saturatedStringLength b.flip μ y (P.reflectionPerm i i)) (a : k) :
+    (HahnSeries.single (-n) a : k⸨X⸩) •
+        Derivation.mapValue (Algebra.ofId k k⸨X⸩) (T.corootVector P i) ∈
+      loopGrassmannianCurveTangentSpan Z
+        (loopGrassmannianClass (loopPoint k (T.cocharacter P y))) := by
+  by_cases hy : y ∈ P.flip.saturatedSet b.flip μ
+  · -- The two string lengths differ by `⟨α_i, y⟩`.
+    have hk := saturatedStringLength_eq_add_reflectionPerm_self hy (i := i)
+      (m := P.toLinearMap (P.root i) y) (by simp)
+    rw [flip_reflectionPerm] at hk
+    exact D.single_neg_smul_corootVector_mem_loopGrassmannianCurveTangentSpan hZ hZ'
+      (hcurve _ (by omega)) (hcurve' _ (by omega)) a
+  · -- One of the two string lengths is `0`, so the deformation of `t^y` by `t⁻ⁿ H_i` is constant.
+    have hn0 : n ≤ 0 := by
+      by_contra! h
+      obtain ⟨m, hm | hm⟩ := (P.toLinearMap (P.root i) y).eq_nat_or_neg
+      · exact hy <| mem_saturatedSet_of_saturatedStringLength_ne_zero
+          (i := P.reflectionPerm i i) (m := m) (by simpa using hm) (by omega)
+      · exact hy <| mem_saturatedSet_of_saturatedStringLength_ne_zero (i := i) (m := m)
+          (by simpa using hm) (by omega)
+    have h0 : loopGrassmannianClass (loopPoint k (T.cocharacter P y)) ∈
+        Z.obj (op (op (.of k k))) := by
+      rw [← constPt_self (loopGrassmannianClass (loopPoint k (T.cocharacter P y))),
+        ← D.affineRootCurve_app_zero y i 0]
+      exact hcurve 0 (by omega) _ ⟨_, rfl⟩
+    exact adTangentValuedIn_lattice_le_loopGrassmannianCurveTangentSpan h0 <|
+      T.smul_mapValue_corootVector_mem_adTangentValuedIn P y i <|
+        LaurentSeries.single_mem_lattice_iff.mpr (.inr (by omega))
+
 /-- **Root directions of `Gr_{≤μ}`.** Let `y` lie in the saturated set of `μ`, and let `j` be at
 most the string length of `y` in the direction `α_i`. Then `a t^(⟨α_i, y⟩ - j) X_i` is the
 derivative of a formal curve in `Gr_{≤μ}` through `t^y`, for every `a ∈ k`. -/
@@ -189,16 +236,11 @@ theorem single_neg_smul_corootVector_mem_loopGrassmannianCurveTangentSpan_schube
     (HahnSeries.single (-n) a : k⸨X⸩) •
         Derivation.mapValue (Algebra.ofId k k⸨X⸩) (T.corootVector P i) ∈
       loopGrassmannianCurveTangentSpan (T.schubertSubfunctor b μ)
-        (loopGrassmannianClass (loopPoint k (T.cocharacter P y))) := by
-  -- The two string lengths differ by `⟨α_i, y⟩`.
-  have hk : (P.flip.saturatedStringLength b.flip μ y i : ℤ) = P.toLinearMap (P.root i) y +
-      P.flip.saturatedStringLength b.flip μ y (P.reflectionPerm i i) := by
-    simpa only [flip_reflectionPerm] using
-      saturatedStringLength_eq_add_reflectionPerm_self hy (by simp)
-  exact D.single_neg_smul_corootVector_mem_loopGrassmannianCurveTangentSpan
+        (loopGrassmannianClass (loopPoint k (T.cocharacter P y))) :=
+  D.single_neg_smul_corootVector_mem_loopGrassmannianCurveTangentSpan_of_le_saturatedStringLength
     (T.isConstantLoopStable_schubertSubfunctor b μ _)
     (T.isConstantLoopStable_schubertSubfunctor b μ _)
-    (D.range_affineRootCurve_le_schubertSubfunctor hy (by omega))
-    (D.range_affineRootCurve_le_schubertSubfunctor hy (by omega)) a
+    (fun _ ↦ D.range_affineRootCurve_le_schubertSubfunctor hy)
+    (fun _ ↦ D.range_affineRootCurve_le_schubertSubfunctor hy) hn hn' a
 
 end TauCeti.SplitMaximalTorus.RootGroups

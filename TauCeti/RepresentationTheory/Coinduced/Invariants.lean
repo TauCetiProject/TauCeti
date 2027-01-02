@@ -12,6 +12,7 @@ import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Identity
 import TauCeti.LinearAlgebra.Dimension.Pi
+import TauCeti.RepresentationTheory.Coinduced.Spherical
 import TauCeti.RepresentationTheory.EquivariantExtension
 import TauCeti.RepresentationTheory.Stabilizer
 
@@ -121,9 +122,7 @@ theorem coindV_val_mem_invariants_mackeySubgroup {f : σ.coindV H.subtype}
   rw [mem_invariants]
   rintro ⟨h, hh⟩
   rw [Subgroup.mem_subgroupOf, mem_mackeySubgroup_iff] at hh
-  have hx := (σ.mem_invariants_coind_comp_subtype_iff.1 hf) x _ hh.2
-  rw [(by group : x * (x⁻¹ * h * x) = h * x)] at hx
-  simpa [hx] using (f.property h x).symm
+  exact σ.coindV_apply_val_of_le_stabilizer (mem_invariants_comp_subtype_iff.1 hf) x hh.2
 
 /-- A `K`-invariant coinduced function takes the value `σ h (f x)` at every point `g` of the coset
 `h * x * K`. -/

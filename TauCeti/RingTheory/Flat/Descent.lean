@@ -35,6 +35,10 @@ the factors is (`Module.Flat.of_flat_tensorProduct_pi`): the factor `Bᵢ` is th
 idempotents generate the unit ideal. Since finite presentation descends too, so does being finitely
 generated and projective (`Module.finite_and_projective_of_tensorProduct_of_faithfullyFlat_pi`).
 
+Without any finiteness, flatness can be tested at one maximal ideal `m` of `A` at a time, after
+extending scalars to a flat algebra depending on `m` with a prime over `m`
+(`Module.Flat.of_forall_isMaximal_exists_flat_tensorProduct`).
+
 Bijectivity of a linear map descends along the same families, and more generally along every finite
 family of `A`-modules whose product is faithfully flat
 (`LinearMap.bijective_of_lTensor_of_faithfullyFlat_pi`).
@@ -167,3 +171,35 @@ theorem LinearMap.bijective_of_lTensor_of_faithfullyFlat_pi {A : Type*} [CommRin
     exact hpi.comp (TensorProduct.piRight A A M P).bijective
   rw [← Module.FaithfullyFlat.lTensor_bijective_iff_bijective A (∀ i, P i)]
   exact (f.lTensor_bij_iff_rTensor_bij _).mpr hr
+
+section Prime
+
+universe w
+
+/-- **Flatness can be tested at each maximal ideal after a flat extension.** An `A`-module `M` is
+flat if for every maximal ideal `m` of `A` there is a flat `A`-algebra `B`, with a prime over `m`,
+such that `B ⊗ M` is flat over `B`. The algebra `B` depends on `m`, and no finiteness is assumed. -/
+theorem Module.Flat.of_forall_isMaximal_exists_flat_tensorProduct {A M : Type*} [CommRing A]
+    [AddCommGroup M] [Module A M]
+    (h : ∀ m : Ideal A, m.IsMaximal → ∃ (B : Type w) (_ : CommRing B) (_ : Algebra A B)
+      (p : PrimeSpectrum B), p.asIdeal.comap (algebraMap A B) = m ∧ Module.Flat A B ∧
+        Module.Flat B (B ⊗[A] M)) :
+    Module.Flat A M := by
+  refine Module.flat_of_localized_maximal M fun m hm ↦ ?_
+  obtain ⟨B, _, _, ⟨p, hp⟩, hpm, hB, hBM⟩ := h m hm
+  have : p.LiesOver m := ⟨hpm.symm⟩
+  let Am := Localization.AtPrime m
+  let Bp := Localization.AtPrime p
+  let : Algebra Am Bp := Localization.AtPrime.algebraOfLiesOver m p
+  have : Module.FaithfullyFlat Am Bp := inferInstance
+  have e : Bp ⊗[Am] LocalizedModule m.primeCompl M ≃ₗ[Bp] Bp ⊗[B] (B ⊗[A] M) :=
+    (AlgebraTensorModule.congr (.refl Bp Bp)
+      (LocalizedModule.equivTensorProduct m.primeCompl M)).trans
+      ((AlgebraTensorModule.cancelBaseChange A Am Bp Bp M).trans
+        (AlgebraTensorModule.cancelBaseChange A B Bp Bp M).symm)
+  have : Module.Flat Bp (Bp ⊗[Am] LocalizedModule m.primeCompl M) := .of_linearEquiv e
+  have : Module.Flat Am (LocalizedModule m.primeCompl M) := .of_flat_tensorProduct Am _ Bp
+  have : Module.Flat A Am := IsLocalization.flat Am m.primeCompl
+  exact .trans A Am _
+
+end Prime

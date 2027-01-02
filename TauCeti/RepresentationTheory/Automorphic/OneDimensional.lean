@@ -52,6 +52,11 @@ and right translation by `D`. No growth condition is used.
 * `TauCeti.adelicSmoothFunctions.isIrreducibleAdmissibleSubquotientOf_ofCharacter`,
   `TauCeti.adelicSmoothFunctions.multiplicity_ofCharacter_eq_one`: a smooth character in a space of
   functions defines an irreducible admissible subquotient, of multiplicity one.
+* `TauCeti.adelicSmoothFunctions.mem_jointInvariants_iff_exists_algebraMap_eq`: the joint invariants
+  of a space of functions are the constant functions in it.
+* `isIrreducibleAdmissibleSubquotientOf_of_isTrivial` and `multiplicity_eq_one_of_isTrivial`, in the
+  namespace `TauCeti.adelicSmoothFunctions`: the trivial representation in a space of functions that
+  contains the constants.
 * `isIrreducibleAdmissibleSubquotientOf_iff_existsUnique_smoothCharacter`, in the namespace
   `TauCeti.adelicSmoothFunctions`: for commutative groups, every irreducible admissible subquotient
   is of this form, for a unique character.
@@ -162,6 +167,24 @@ theorem isIrreducibleAdmissibleSubquotientOf_ofCharacter [SeparatelyContinuousMu
   rw [jointEigenspace_eq_comap_eigenfunctions hr hK hD, Submodule.mem_comap,
     LieModuleHom.coe_toLinearMap, hv]
   exact characterUnit_mem_eigenfunctions χ
+
+/-- **The trivial representation is an irreducible admissible subquotient** of every space of
+functions containing the constants. -/
+theorem isIrreducibleAdmissibleSubquotientOf_of_isTrivial
+    [LieModule.IsTrivial (ℂ ⊗[ℝ] GroupLieAlgebra I G) W] [N.ρ.IsTrivial] [B.ρ.IsTrivial]
+    (h : Module.finrank ℂ W = 1) (h1 : (1 : adelicSmoothFunctions I G D) ∈ r.range) :
+    B.IsIrreducibleAdmissibleSubquotientOf A := by
+  have : FiniteDimensional ℂ W := Module.finite_of_finrank_eq_succ h
+  have hi : B.IsIrreducible := B.isIrreducible (GKModule.isIrreducible_of_finrank_eq_one h)
+  have hs : B.IsSubquotientOf A := hi.isSubquotientOf_of_multiplicity_ne_zero <| by
+    obtain ⟨v, hv⟩ := (LieModuleHom.mem_range _ _).1 h1
+    rw [multiplicity_eq_toENat_rank_jointInvariants h, Ne, Cardinal.toENat_eq_zero,
+      Submodule.rank_eq_zero, ← Ne, Submodule.ne_bot_iff]
+    refine ⟨v, ?_, fun h0 ↦ one_ne_zero (by rw [← hv, h0, map_zero])⟩
+    rw [← jointEigenspace_one, jointEigenspace_eq_comap_eigenfunctions hr hK hD,
+      Submodule.mem_comap, LieModuleHom.coe_toLinearMap, hv]
+    simpa using characterUnit_mem_eigenfunctions (j := j) (1 : smoothCharacters I G D)
+  exact ⟨hi, isAdmissible_of_finiteDimensional _, hs⟩
 
 end Realization
 
@@ -297,6 +320,28 @@ theorem multiplicity_ofCharacter_eq_one (χ : smoothCharacters I G D)
       Submodule.comap_map_eq_of_injective hr]
   rw [multiplicity_ofCharacter, h, ← Module.finrank_eq_rank, finrank_span_singleton hv0]
   simp
+
+/-- **The joint invariants of a space of functions are its constant functions**, if `K` meets every
+connected component of `G`. -/
+theorem mem_jointInvariants_iff_exists_algebraMap_eq {v : V} :
+    v ∈ A.jointInvariants ↔ ∃ c : ℂ, algebraMap ℂ (adelicSmoothFunctions I G D) c = r v := by
+  have h := eigenfunctions_eq_span hj (1 : smoothCharacters I G D)
+  rw [map_one, map_one] at h
+  rw [← jointEigenspace_one, jointEigenspace_eq_comap_eigenfunctions hr hK hD, h]
+  simp [Submodule.mem_span_singleton, Algebra.algebraMap_eq_smul_one]
+
+/-- **The trivial representation has multiplicity one** in every space of functions containing the
+constants, if `K` meets every connected component of `G`. By
+`TauCeti.adelicSmoothFunctions.mem_jointInvariants_iff_exists_algebraMap_eq` it occurs as the
+constant functions. -/
+theorem multiplicity_eq_one_of_isTrivial
+    [LieModule.IsTrivial (ℂ ⊗[ℝ] GroupLieAlgebra I G) W] [N.ρ.IsTrivial] [B.ρ.IsTrivial]
+    (h : Module.finrank ℂ W = 1) (h1 : (1 : adelicSmoothFunctions I G D) ∈ r.range) :
+    A.multiplicity B = 1 := by
+  have h2 := multiplicity_ofCharacter_eq_one hr hK hD hj (1 : smoothCharacters I G D)
+    (by simpa using h1)
+  rwa [map_one, map_one, multiplicity_ofCharacter, jointEigenspace_one,
+    ← multiplicity_eq_toENat_rank_jointInvariants (B := B) h] at h2
 
 /-- **Finiteness under the finite adelic points is automatic** for commutative `G` and `D`: let `K`
 meet every connected component of `G`, and let `Γ` be a subgroup of `G × D` whose projection to `D`

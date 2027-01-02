@@ -398,9 +398,6 @@ theorem exists_isGalois_forall_exists_isPullback [ConnectedSpace X] [Smooth f] [
   obtain ⟨y₀⟩ : Nonempty Y.genericPointScheme := inferInstance
   let c' := Y.genericPointScheme.fromSpecAlgebraicClosure y₀
   let c := c' ≫ Y.fromGenericPointScheme
-  have : Finite (irreducibleComponents Y) := by
-    rw [irreducibleComponents_eq_singleton]
-    infer_instance
   -- the covers `U₀` and `V` given by `T` over `c` and over `x`, and `U` dominating `U₀`
   obtain ⟨U₀, hU₀⟩ := exists_isPullback_snd_of_isAlgClosed h ha T c
   obtain ⟨V, hV⟩ := exists_isPullback_fst_of_isAlgClosed h ha T x

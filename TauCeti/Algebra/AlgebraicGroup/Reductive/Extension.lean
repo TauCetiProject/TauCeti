@@ -20,7 +20,7 @@ An extension `1 → N → G → Q → 1` of reductive affine groups over a field
 conditions of reductivity are closed under extensions separately:
 
 * smoothness, by faithfully flat descent of smoothness along `G → Q`
-  (`CommHopfAlgCat.algebraSmooth_of_algebraSmooth_quotient_kernelHopfIdeal`);
+  (`CommHopfAlgCat.IsShortExact.algebraSmooth`);
 * geometric connectedness (`geometricallyConnectedCommHopfAlgProperty.of_kernel`);
 * triviality of the geometric unipotent radical
   (`FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_eq_augmentation_of_kernel`), applied
@@ -60,13 +60,8 @@ theorem of_isShortExact {Q G N : FiniteTypeCommHopfAlgCat.{u, u} k}
     (hQ : reductiveCommHopfAlgProperty k Q) (hN : reductiveCommHopfAlgProperty k N) :
     reductiveCommHopfAlgProperty k G := by
   let _ : Algebra.Smooth k Q := hQ.smooth
-  have hker : Algebra.Smooth k
-      (CommHopfAlgCat.quotient G.obj (CommHopfAlgCat.kernelHopfIdeal p)) :=
-    (smoothCommHopfAlgProperty_iff _).mp ((smoothCommHopfAlgProperty k).prop_of_iso
-      h.kernelIso.symm ((smoothCommHopfAlgProperty_iff _).mpr hN.smooth))
-  have hsmooth : Algebra.Smooth k G :=
-    CommHopfAlgCat.algebraSmooth_of_algebraSmooth_quotient_kernelHopfIdeal p h.faithfullyFlat
-      hker
+  have : Algebra.Smooth k N.obj := hN.smooth
+  have hsmooth : Algebra.Smooth k G.obj := h.algebraSmooth
   have hconnected : geometricallyConnectedCommHopfAlgProperty k G.obj :=
     geometricallyConnectedCommHopfAlgProperty.of_kernel hQ.geometricallyConnected p
       h.faithfullyFlat ((geometricallyConnectedCommHopfAlgProperty k).prop_of_iso
