@@ -20,7 +20,8 @@ import TauCeti.MeasureTheory.Integral.Prod.Chebyshev
 In this overview we assume a stationary random tessellation in a real normed space under a
 probability measure.
 Almost surely exactly one cell contains the origin in its interior
-(`TauCeti.IsStationaryTessellation.ae_existsUnique_mem_interior`). This is the *zero cell* `Z₀`.
+(`TauCeti.IsStationaryTessellation.ae_existsUnique_mem_interior` in
+`TauCeti.Probability.RandomTessellation.Boundary`). This is the *zero cell* `Z₀`.
 Restricting cell intensity to sets with the origin in their interior gives its probability law
 `MeasureTheory.Measure.zeroCellLaw`, also realized by the random compact set `Set.zeroCell`.
 
@@ -41,8 +42,8 @@ volume of cells centred in the window, equal to the window's volume.
 
 ## Main results
 
-* `TauCeti.IsStationaryTessellation.ae_existsUnique_mem_interior`: almost surely a given point lies
-  in the interior of exactly one cell.
+* `AEMeasurable.lintegral_zeroCellLaw`: integration against the zero-cell law equals the mean
+  sum over cells whose interior contains the origin.
 * `TauCeti.IsStationaryTessellation.isProbabilityMeasure_zeroCellLaw`: the zero-cell law is a
   probability measure.
 * `TauCeti.IsRandomTessellation.aemeasurable_zeroCell` and

@@ -80,6 +80,20 @@ end MeasureTheory.Measure
 
 namespace MeasureTheory
 
+/-- A function with nonzero lower integral is bounded below by a positive constant on a
+measurable set of positive measure. No measurability of the function is required. -/
+theorem exists_measurableSet_forall_le_of_lintegral_ne_zero' {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {f : α → ℝ≥0∞} (hf : ∫⁻ x, f x ∂μ ≠ 0) :
+    ∃ t : ℝ≥0, 0 < t ∧ ∃ s, MeasurableSet s ∧ μ s ≠ 0 ∧ ∀ x ∈ s, t ≤ f x := by
+  obtain ⟨g, hg, hgf, hfg⟩ := exists_measurable_le_lintegral_eq μ f
+  rw [hfg, Ne, lintegral_eq_zero_iff hg,
+    TauCeti.ae_eq_zero_iff_forall_measure_lt_eNorm_eq_zero] at hf
+  push Not at hf
+  obtain ⟨t, ht, hpos⟩ := hf
+  simp only [eNorm_eq_self] at hpos
+  exact ⟨t, ht, _, measurableSet_lt measurable_const hg, hpos,
+    fun x hx ↦ (le_of_lt hx).trans (hgf x)⟩
+
 /-- For a semifinite measure `μ`, a function with nonzero lower Lebesgue integral is at least some
 constant `t > 0` on a measurable set of positive finite measure. The function need not be
 measurable. -/
@@ -88,15 +102,9 @@ theorem exists_measurableSet_forall_le_of_lintegral_ne_zero {α : Type*} [Measur
       ∃ t, MeasurableSet t ∧ t ⊆ s ∧ 0 < μ t ∧ μ t < ∞)
     {f : α → ℝ≥0∞} (hf : ∫⁻ x, f x ∂μ ≠ 0) :
     ∃ s, MeasurableSet s ∧ 0 < μ s ∧ μ s < ∞ ∧ ∃ t : ℝ≥0, 0 < t ∧ ∀ x ∈ s, t ≤ f x := by
-  obtain ⟨g, hg, hgf, hfg⟩ := exists_measurable_le_lintegral_eq μ f
-  rw [hfg, Ne, lintegral_eq_zero_iff hg,
-    TauCeti.ae_eq_zero_iff_forall_measure_lt_eNorm_eq_zero] at hf
-  push Not at hf
-  obtain ⟨t, ht, hpos⟩ := hf
-  simp only [eNorm_eq_self] at hpos
-  obtain ⟨s, hs, hsub, hspos, hlt⟩ :=
-    hμ _ (measurableSet_lt measurable_const hg) (pos_of_ne_zero hpos)
-  exact ⟨s, hs, hspos, hlt, t, ht, fun x hx ↦ (hsub hx).le.trans (hgf x)⟩
+  obtain ⟨t, ht, A, hA, hpos, hle⟩ := exists_measurableSet_forall_le_of_lintegral_ne_zero' hf
+  obtain ⟨s, hs, hsub, hspos, hlt⟩ := hμ A hA (pos_of_ne_zero hpos)
+  exact ⟨s, hs, hspos, hlt, t, ht, fun x hx ↦ hle x (hsub hx)⟩
 
 /-- If `f` vanishes at `μ`-almost every point outside a set `s`, its set lower Lebesgue integral on
 `s` equals its ambient lower Lebesgue integral. Neither `f` nor `s` needs to be measurable. This is

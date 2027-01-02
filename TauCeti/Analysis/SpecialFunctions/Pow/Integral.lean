@@ -713,17 +713,11 @@ theorem setLIntegral_Ioo_mul_rpow_le_inv_two_mul_add
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {f : α → ℝ≥0∞} {p : ℝ}
 
 /-- A function with a finite `L^p` norm is carried by a σ-finite part of the measure: the
-superlevel sets `{f > 1 / (n + 1)}` have finite measure by Chebyshev's inequality applied to
-`f ^ p`, and they exhaust `{f > 0}`. -/
+positive power has the same positivity set as the function itself. -/
 theorem sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top (hf : AEMeasurable f μ)
     (hp : 0 < p) (htop : ∫⁻ x, f x ^ p ∂μ ≠ ∞) : SigmaFinite (μ.restrict {x | 0 < f x}) := by
-  refine sigmaFinite_restrict_pos_of_measure_lt_ne_top fun n => ?_
-  have hne : ((n : ℝ≥0∞) + 1)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (by simp)
-  have hε : ((n : ℝ≥0∞) + 1)⁻¹ ^ p ≠ 0 := (ENNReal.rpow_pos (by simp) hne).ne'
-  have hset : {x | ((n : ℝ≥0∞) + 1)⁻¹ < f x} ⊆ {x | ((n : ℝ≥0∞) + 1)⁻¹ ^ p ≤ f x ^ p} :=
-    fun x hx => ENNReal.rpow_le_rpow (le_of_lt hx) hp.le
-  exact ((measure_mono hset).trans (meas_ge_le_lintegral_div (hf.pow_const p) hε
-    (ENNReal.rpow_ne_top_of_nonneg hp.le hne))).trans_lt (ENNReal.div_lt_top htop hε) |>.ne
+  simpa only [pos_iff_ne_zero, ne_eq, ENNReal.rpow_eq_zero_iff_of_pos hp] using
+    sigmaFinite_restrict_pos_of_lintegral_ne_top (hf.pow_const p) htop
 
 /-- A measure against which a nonpositive power of the distance to some point has finite integral
 is σ-finite. -/
@@ -737,10 +731,10 @@ theorem sigmaFinite_of_lintegral_edist_rpow_ne_top {X : Type*} [PseudoMetricSpac
       · simp
       · simp [hz, ENNReal.zero_rpow_of_neg hs]
     · exact ENNReal.rpow_pos (pos_iff_ne_zero.2 hz) (edist_ne_top x z)
-  have hσ := sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top (μ := ν)
-    (f := fun z ↦ edist x z ^ s) (p := 1)
+  have hσ := sigmaFinite_restrict_pos_of_lintegral_ne_top (μ := ν)
+    (f := fun z ↦ edist x z ^ s)
     (by fun_prop : Continuous fun z : X ↦ edist x z ^ s).measurable.aemeasurable
-    zero_lt_one (by simpa using h)
+    h
   rwa [hpos, Measure.restrict_univ] at hσ
 
 /-- A positive power of `f` vanishes off `{f > 0}`, so restricting `μ` to `{f > 0}` changes none

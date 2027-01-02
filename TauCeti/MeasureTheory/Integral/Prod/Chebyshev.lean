@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Order.Monovary
 public import Mathlib.MeasureTheory.Integral.Prod
 
 import TauCeti.Algebra.Order.Rearrangement
-import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
+import TauCeti.MeasureTheory.Integral.Lebesgue.Support
 
 /-!
 # Chebyshev's association inequality
@@ -69,11 +69,13 @@ theorem Monovary.lintegral_mul_lintegral_le {α : Type*} [MeasurableSpace α] (�
     rcases eq_or_ne G 0 with hG | hG
     · simp [hG]
     suffices hI : I ≠ 0 by rw [hμ, ENNReal.top_mul hI]; exact le_top
-    obtain ⟨a, ha, A, hA, hμA, hfA⟩ := TauCeti.exists_measurableSet_le_of_lintegral_ne_zero hF
-    obtain ⟨b, hb, B, hB, hμB, hgB⟩ := TauCeti.exists_measurableSet_le_of_lintegral_ne_zero hG
+    obtain ⟨a, ha, A, hA, hμA, hfA⟩ := exists_measurableSet_forall_le_of_lintegral_ne_zero' hF
+    obtain ⟨b, hb, B, hB, hμB, hgB⟩ := exists_measurableSet_forall_le_of_lintegral_ne_zero' hG
     have key {C : Set α} (hC : MeasurableSet C) (hμC : μ C ≠ 0)
         (hle : ∀ x ∈ C, a ≤ f x ∧ b ≤ g x) : I ≠ 0 := by
-      refine ((pos_iff_ne_zero.2 (mul_ne_zero (mul_ne_zero ha hb) hμC)).trans_le ?_).ne'
+      have hab : (a : ℝ≥0∞) * b ≠ 0 := mul_ne_zero (ENNReal.coe_ne_zero.2 ha.ne')
+        (ENNReal.coe_ne_zero.2 hb.ne')
+      refine ((pos_of_ne_zero (mul_ne_zero hab hμC)).trans_le ?_).ne'
       rw [← setLIntegral_const]
       exact (setLIntegral_mono' hC fun x hx ↦ mul_le_mul' (hle x hx).1 (hle x hx).2).trans
         (setLIntegral_le_lintegral _ _)
