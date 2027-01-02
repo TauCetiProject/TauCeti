@@ -38,6 +38,9 @@ an element of the smooth noncommutative torus (`TauCeti.SmoothNoncommutativeToru
   `H'`. For two heights of moderate growth with respect to each other the spaces are thus equal.
 * `TauCeti.HasRapidDecay.of_hasCompactSupport`: continuous functions with compact support have rapid
   decay if `|H|` is bounded on compact sets.
+* `TauCeti.HasRapidDecay.iInf_smul`: if `‖f‖` is invariant under an action and `f` has rapid decay
+  on a set that meets every orbit, then `f` has rapid decay with respect to the infimum of the
+  height over the orbits.
 * `TauCeti.HasRapidDecay.tendsto_zero`: a function of rapid decay tends to zero along every filter
   along which `|H|` tends to infinity.
 * `TauCeti.hasRapidDecay_const_iff`: if `|H|` is unbounded, the only constant function of rapid
@@ -187,6 +190,23 @@ theorem of_hasCompactSupport [TopologicalSpace X]
       (norm_nonneg _) (by positivity)
   · rw [image_eq_zero_of_notMem_tsupport hx, norm_zero, mul_zero]
     positivity
+
+/-- **Descent to a quotient.** Let `‖f‖` be invariant under an action and let `S` be a set that
+meets every orbit. If `f` has rapid decay on `S` with respect to a nonnegative height `H`, then `f`
+has rapid decay with respect to the infimum of `H` over the orbits. -/
+theorem iInf_smul {Δ : Type*} [SMul Δ X] {S : Set X}
+    (hf : HasRapidDecay (fun x : S ↦ H x) (S.domRestrict f)) (hH : ∀ x, 0 ≤ H x)
+    (hinv : ∀ (δ : Δ) x, ‖f (δ • x)‖ = ‖f x‖) (hS : ∀ x, ∃ δ : Δ, δ • x ∈ S) :
+    HasRapidDecay (fun x ↦ ⨅ δ : Δ, H (δ • x)) f := fun r ↦ by
+  obtain ⟨C, hC⟩ := hf r
+  refine ⟨C, fun x ↦ ?_⟩
+  obtain ⟨δ, hδ⟩ := hS x
+  have h0 : ∀ δ : Δ, 0 ≤ H (δ • x) := fun δ ↦ hH _
+  calc (⨅ δ : Δ, H (δ • x)) ^ r * ‖f x‖ ≤ H (δ • x) ^ r * ‖f (δ • x)‖ := by
+        rw [hinv]
+        exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (Real.iInf_nonneg h0)
+          (ciInf_le ⟨0, Set.forall_mem_range.2 h0⟩ δ) r) (norm_nonneg _)
+    _ ≤ C := hC ⟨_, hδ⟩
 
 section SMul
 

@@ -30,6 +30,8 @@ submodules of it. No invariance, growth or finiteness under the centre is impose
 * `TauCeti.adelicSmoothFunctions.realization U`: a `(𝔤, K)`-submodule `U` as a space of functions.
 * `TauCeti.adelicSmoothFunctions.kFiniteGKSubmodule S`: the `(𝔤, K)`-submodule of the
   compact-finite members of a stable space `S` of functions.
+* `TauCeti.adelicSmoothFunctions.leftEquivariantGKSubmodule κ χ`: the case of the functions that
+  transform by a character `χ` under left multiplication by a subgroup of `G × D`.
 
 ## References
 
@@ -235,5 +237,36 @@ theorem isStable_kFiniteGKSubmodule (hD : ∀ t, ∀ f ∈ S, finiteRightTransla
     exact hD t _ hf
 
 end StableSpace
+
+section LeftEquivariant
+
+variable {Δ : Subgroup (G × D)}
+
+variable (κ) in
+/-- The compact-finite functions that transform by the character `χ` under left multiplication by
+`Δ`, as a `(𝔤, K)`-module. -/
+def leftEquivariantGKSubmodule (χ : Δ →* ℂˣ) : GKSubmodule (kFiniteModule I D κ) :=
+  kFiniteGKSubmodule (leftEquivariant I χ)
+    (fun X _ hf ↦ by
+      rw [lie_eq_derivedAction]
+      exact derivedAction_mem_leftEquivariant hf X)
+    fun k _ hf ↦ rightTranslate_mem_leftEquivariant hf (κ k, 1)
+
+variable {χ : Δ →* ℂˣ}
+
+@[simp]
+theorem mem_leftEquivariantGKSubmodule {f : kFiniteFunctions I D κ} :
+    f ∈ leftEquivariantGKSubmodule κ χ ↔ f.val ∈ leftEquivariant I χ := by
+  rw [leftEquivariantGKSubmodule, mem_kFiniteGKSubmodule]
+
+/-- Right translation by the finite adelic points preserves the functions that transform by a
+character under left multiplication by `Δ`. -/
+theorem isStable_leftEquivariantGKSubmodule :
+    (kFiniteAction I D κ).IsStable (leftEquivariantGKSubmodule κ χ) := by
+  rw [leftEquivariantGKSubmodule]
+  exact isStable_kFiniteGKSubmodule fun t _ hf ↦ by
+    simpa using rightTranslate_mem_leftEquivariant hf (1, t)
+
+end LeftEquivariant
 
 end TauCeti.adelicSmoothFunctions

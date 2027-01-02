@@ -47,13 +47,16 @@ Let `P` be the space in question, for an open level `J`.
 4. So `P` is finite-dimensional by the theorem of Arzelà–Ascoli
    (`finiteDimensional_of_equicontinuousOn`).
 
-The forms are not required to transform under `A` by a character, and `Γ` need not be discrete.
+The forms are not required to transform under `A` by a character, and `Γ` need not be discrete. For
+functions that transform by a character under `Γ` the same proof applies, and the first main result
+is stated for them.
 
 ## Main results
 
 * `TauCeti.adelicSmoothFunctions.finiteDimensional_of_isUniformlyGFiniteOn_of_compactSpace`:
-  finiteness for a space of smooth functions of one open level that is left invariant under `Γ`,
-  uniformly finite under `K` and `A`, and killed by an ideal of finite codimension.
+  finiteness for a space of smooth functions of one open level that transform by a character under
+  left multiplication by `Γ`, uniformly finite under `K` and `A`, and killed by an ideal of finite
+  codimension.
 * `TauCeti.adelicSmoothFunctions.finiteDimensional_automorphicFormsOfType_of_compactSpace`:
   finiteness for automorphic forms of a fixed open level, ideal and finite-dimensional type.
 
@@ -113,11 +116,12 @@ private theorem continuous_translates [ContinuousConstSMul D D] (f : P) :
   exact (adelicSmoothFunctions.continuous f.val).comp (by fun_prop)
 
 omit [LieGroup I ∞ G] [FiniteDimensional ℝ E] in
-/-- Suppose that the right translates by elements of a central subgroup `A` of the functions in `P`
-are combinations of the translates by `s i`. Then left translation by an element of `Γ A` changes
-the family of these translates by a bounded factor. -/
-private theorem exists_norm_translates_mul_le (hA : A ≤ Subgroup.center G)
-    (hP : P ≤ leftInvariant I Γ)
+/-- Suppose that the functions in `P` transform by a character under `Γ` and that their right
+translates by elements of a central subgroup `A` are combinations of the translates by `s i`. Then
+left translation by an element of `Γ A` changes the family of these translates by a bounded
+factor. -/
+private theorem exists_norm_translates_mul_le (hA : A ≤ Subgroup.center G) {χ : Γ →* ℂˣ}
+    (hP : P ≤ leftEquivariant I χ)
     (hs : ∀ a : A, ∃ c : Fin n → ℂ, ∀ f ∈ P, ∀ x : G × D,
       f.val (x.1 * a, x.2) = ∑ i, c i * f.val (x.1 * s i, x.2))
     {δ : G × D} (hδ : δ ∈ Γ ⊔ A.prod ⊥) :
@@ -128,24 +132,26 @@ private theorem exists_norm_translates_mul_le (hA : A ≤ Subgroup.center G)
   obtain ⟨γ, hγ, ⟨a, d⟩, had, rfl⟩ := Subgroup.mem_sup_of_normal_right.1 hδ
   obtain ⟨ha, rfl⟩ : a ∈ A ∧ d = 1 := by simpa [Subgroup.mem_prod] using had
   choose c hc using fun i ↦ hs (⟨a, ha⟩ * s i)
-  refine ⟨∑ i, ∑ j, ‖c i j‖, by positivity, fun f x ↦ ?_⟩
+  refine ⟨∑ i, ∑ j, ‖χ ⟨γ, hγ⟩ * c i j‖, by positivity, fun f x ↦ ?_⟩
   refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ ?_
-  have h : translates P s f (γ * (a, 1) * x) i = ∑ j, c i j * translates P s f x j := by
-    have hγf := mem_leftInvariant_iff.1 (hP f.property) γ hγ (a * x.1 * s i, x.2)
+  have h : translates P s f (γ * (a, 1) * x) i =
+      ∑ j, χ ⟨γ, hγ⟩ * c i j * translates P s f x j := by
+    have hγf := mem_leftEquivariant_iff.1 (hP f.property) ⟨γ, hγ⟩ (a * x.1 * s i, x.2)
     have hax : a * x.1 * s i = x.1 * (a * s i) := by
       rw [(Subgroup.mem_center_iff.1 (hA ha) x.1).symm, mul_assoc]
     simp only [translates_apply]
-    refine Eq.trans ?_ ((hγf.trans ?_).trans (hc i f f.property x))
+    simp only [mul_assoc (χ ⟨γ, hγ⟩ : ℂ), ← Finset.mul_sum]
+    refine Eq.trans ?_ (hγf.trans (congrArg _ (Eq.trans ?_ (hc i f f.property x))))
     · simp [Prod.mul_def, mul_assoc]
     · simp [hax]
   rw [h, Finset.sum_mul]
-  refine (norm_sum_le_of_le (f := fun j ↦ c i j * translates P s f x j)
-    (n := fun j ↦ ‖c i j‖ * ‖translates P s f x‖) _ fun j _ ↦ ?_).trans ?_
+  refine (norm_sum_le_of_le (f := fun j ↦ χ ⟨γ, hγ⟩ * c i j * translates P s f x j)
+    (n := fun j ↦ ‖χ ⟨γ, hγ⟩ * c i j‖ * ‖translates P s f x‖) _ fun j _ ↦ ?_).trans ?_
   · rw [norm_mul]
     gcongr
     exact norm_le_pi_norm _ j
   · rw [← Finset.sum_mul]
-    exact Finset.single_le_sum (f := fun i ↦ (∑ j, ‖c i j‖) * ‖translates P s f x‖)
+    exact Finset.single_le_sum (f := fun i ↦ (∑ j, ‖χ ⟨γ, hγ⟩ * c i j‖) * ‖translates P s f x‖)
       (fun _ _ ↦ by positivity) (Finset.mem_univ i)
 
 omit [LieGroup I ∞ G] [FiniteDimensional ℝ E] in
@@ -177,15 +183,16 @@ variable [IsTopologicalGroup D] [LocallyCompactSpace D] (C : Lie.ReductiveCartan
 
 include C in
 /-- **Finiteness for a compact quotient.** Let `P` be a space of smooth functions on `G × D` that
-are invariant on the left under `Γ` and on the right under an open subgroup `J` of `D`, uniformly
-finite under the maximal compact subgroup of `G`, and killed by an ideal of finite codimension in
-the centre of the enveloping algebra. Let `A` be a central subgroup of `G` under which `P` is
-uniformly finite, and suppose that the quotient of `G × D` by `Γ` and `A` is compact. Then `P` is
-finite-dimensional. -/
+transform by a character, not necessarily unitary, under left multiplication by `Γ`, are invariant
+on the right under an open subgroup `J` of `D`, are uniformly finite under the maximal compact
+subgroup of `G`, and are killed by an ideal of finite codimension in the centre of the enveloping
+algebra. Let `A` be a central subgroup of `G` under which `P` is uniformly finite, and suppose that
+the quotient of `G × D` by `Γ` and `A` is compact. Then `P` is finite-dimensional. -/
 theorem finiteDimensional_of_isUniformlyGFiniteOn_of_compactSpace {Γ : Subgroup (G × D)}
     {J : OpenSubgroup D} {A : Subgroup G} (hA : A ≤ Subgroup.center G)
     [CompactSpace (MulAction.orbitRel.Quotient ↥(Γ ⊔ A.prod ⊥) (G × D))]
-    {P : Submodule ℂ (adelicSmoothFunctions I G D)} (hP : P ≤ leftInvariantLevel I Γ J.toSubgroup)
+    {P : Submodule ℂ (adelicSmoothFunctions I G D)} {χ : Γ →* ℂˣ} (hP : P ≤ leftEquivariant I χ)
+    (hPJ : ∀ f ∈ P, f.val ∈ level I G J.toSubgroup)
     (hPK : Representation.IsUniformlyGFiniteOn ((rightTranslate I G D).comp
       ((MonoidHom.inl G D).comp C.fixedSubgroup.subtype)) P)
     (hPA : Representation.IsUniformlyGFiniteOn ((rightTranslate I G D).comp
@@ -202,8 +209,7 @@ theorem finiteDimensional_of_isUniformlyGFiniteOn_of_compactSpace {Γ : Subgroup
   replace hs (a : A) : ∃ c : Fin n → ℂ, ∀ f ∈ P, ∀ x : G × D,
       f.val (x.1 * a, x.2) = ∑ i, c i * f.val (x.1 * s i, x.2) :=
     (hs a).imp fun c hc f hf x ↦ by simpa using congr($(hc f hf).val x)
-  have hT (δ) (hδ : δ ∈ Γ ⊔ A.prod ⊥) := exists_norm_translates_mul_le hA
-    (fun f hf ↦ (mem_leftInvariantLevel_iff.1 (hP hf)).1) hs hδ
+  have hT (δ) (hδ : δ ∈ Γ ⊔ A.prod ⊥) := exists_norm_translates_mul_le hA hP hs hδ
   -- A compact set whose interior meets every orbit of `Γ A`.
   have : ContinuousConstSMul ↥(Γ ⊔ A.prod (⊥ : Subgroup D)) (G × D) :=
     ⟨fun δ ↦ continuous_const_smul (δ : G × D)⟩
@@ -232,8 +238,7 @@ theorem finiteDimensional_of_isUniformlyGFiniteOn_of_compactSpace {Γ : Subgroup
     have h : Equicontinuous fun j ↦ (F j).val := by
       refine equicontinuous_of_integral_mul_eq (J := J) (μ := μ) (α := α) (fun j ↦ ?_)
         (fun j x t ↦ ?_) fun K hK ↦ ?_
-      · simpa [F] using rightTranslate_mem_level
-          (mem_leftInvariantLevel_iff.1 (hP j.1.val.property)).2 ((s j.2 : G), 1)
+      · simpa [F] using rightTranslate_mem_level (hPJ _ j.1.val.property) ((s j.2 : G), 1)
       · have hcomm y : x * y * s j.2 = x * s j.2 * y := by
           rw [mul_assoc, mul_assoc, Subgroup.mem_center_iff.1 (hA (s j.2).property) y]
         simpa [F, hcomm] using hα _ j.1.val.property (x * s j.2) t
@@ -262,7 +267,7 @@ theorem finiteDimensional_automorphicFormsOfType_of_compactSpace {Γ : Subgroup 
   have hP := fun f (hf : f ∈ automorphicFormsOfType I Γ C.fixedSubgroup h J.toSubgroup 𝔞 σ) ↦
     mem_automorphicFormsOfType.1 hf
   exact finiteDimensional_of_isUniformlyGFiniteOn_of_compactSpace C hA
-    (fun f hf ↦ mem_leftInvariantLevel_iff.2 ⟨(hP f hf).1.left, (hP f hf).2.1⟩)
+    (fun f hf ↦ (leftEquivariant_one (I := I) Γ).ge (hP f hf).1.left) (fun f hf ↦ (hP f hf).2.1)
     (Representation.isUniformlyGFiniteOn_isotypicComponent.mono fun f hf ↦ (hP f hf).2.2.2)
     (isUniformlyGFiniteOn_of_le_center_of_isPreconnected h𝔞 hA hAc fun f hf ↦ (hP f hf).2.2.1) h𝔞
     fun f hf ↦ (hP f hf).2.2.1
