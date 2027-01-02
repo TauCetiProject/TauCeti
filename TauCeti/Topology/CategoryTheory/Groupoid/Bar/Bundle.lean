@@ -217,17 +217,10 @@ theorem exists_mem_equivariantCharts (e : T ≃ₜ* (ι → Circle))
   let t : Trivialization T (rightProjection T) :=
     ((φ.homeomorphComp (orbitHomeomorph T)).compHomeomorphOfEq E.symm hproj).transFiberHomeomorph
       (.inv T)
-  have hbase : t.baseSet = (orbitHomeomorph T).symm ⁻¹' φ.baseSet :=
-    (Trivialization.transFiberHomeomorph_baseSet _ _).trans <|
-      (Trivialization.compHomeomorphOfEq_baseSet _ _ _).trans
-        (Trivialization.homeomorphComp_baseSet φ _)
-  have ht (q) : (t q).2 = (φ (E.symm q)).2⁻¹ :=
-    (congrArg Prod.snd (Trivialization.transFiberHomeomorph_apply _ (.inv T) q)).trans <|
-      (congrArg (Homeomorph.inv T) ((congrArg Prod.snd
-        (Trivialization.compHomeomorphOfEq_apply _ E.symm hproj q)).trans
-          (congrArg Prod.snd
-            (Trivialization.homeomorphComp_apply φ (orbitHomeomorph T) (E.symm q))))).trans
-        (congrFun Homeomorph.coe_inv _)
+  have hbase : t.baseSet = (orbitHomeomorph T).symm ⁻¹' φ.baseSet := by
+    simp [t]
+  have ht (q) : (t q).2 = (φ (E.symm q)).2⁻¹ := by
+    simp [t]
   refine ⟨t, fun p hp g ↦ ?_, hbase ▸ hb⟩
   have hp' : E.symm p ∈ φ.source := by
     rw [φ.mem_source, ← orbitHomeomorph_symm_realizationProjection, hE]
@@ -322,11 +315,8 @@ theorem continuous_totalSpaceMap (f : G →ₜ* H) : Continuous (totalSpaceMap f
   exact (LeftToRightAction.continuous_equiv.comp
     (f.toContinuousMap.pairThinClassifyingSpaceMap.hom.continuous.comp
       (LeftToRightAction.continuous_equiv_symm.comp
-        (MapFiber.totalSpaceHomeomorph G (rightProjection G)).continuous))).congr fun x ↦
-          (congrArg (fun q ↦ LeftToRightAction.equiv H _
-            (f.toContinuousMap.pairThinClassifyingSpaceMap ((LeftToRightAction.equiv G _).symm q)))
-              (MapFiber.totalSpaceHomeomorph_apply x)).trans
-                (MapFiber.totalSpaceHomeomorph_apply (F := H) (totalSpaceMap f x)).symm
+        (MapFiber.totalSpaceHomeomorph G (rightProjection G)).continuous))).congr fun x ↦ by
+          simp [totalSpaceMap]
 
 end BundleFiber
 
