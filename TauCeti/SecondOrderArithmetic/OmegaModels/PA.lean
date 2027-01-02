@@ -78,9 +78,9 @@ degrees, `DNC₂` functions, or separating sets for disjoint `Σ⁰₁` pairs.
 ## Implementation notes
 
 The selector-based greedy prefix construction in `isPAOver_of_exists_uniform_selector` adapts
-`IsInfiniteTree.isExtendable_leftmostPrefix` from
-`TauCeti/SecondOrderArithmetic/OmegaModels/Tree.lean` and reuses
-`ComputableIn.nat_rec_append_singleton` from `TauCeti/Computability/RecursiveIn.lean`.
+`IsInfiniteTree.isExtendable_leftmostPrefix` and reuses
+`exists_isPath_computableIn_of_append_singleton` from
+`TauCeti/SecondOrderArithmetic/OmegaModels/Tree.lean`.
 
 ## References
 
@@ -217,9 +217,9 @@ private theorem exists_selector_of_uniform_selector {α : Type*} [Primcodable α
   exact ⟨fun hf => not_not.1 fun hna => hs0 hf ((hc₀ a).1 hna),
     fun ht => not_not.1 fun hna => hs1 ht ((hc₁ a).1 hna)⟩
 
--- Adapts `IsInfiniteTree.isExtendable_leftmostPrefix` from
--- `TauCeti/SecondOrderArithmetic/OmegaModels/Tree.lean` and reuses
--- `ComputableIn.nat_rec_append_singleton` from `TauCeti/Computability/RecursiveIn.lean`.
+-- Adapts `IsInfiniteTree.isExtendable_leftmostPrefix` and reuses
+-- `exists_isPath_computableIn_of_append_singleton` from
+-- `TauCeti/SecondOrderArithmetic/OmegaModels/Tree.lean`.
 private theorem isPAOver_of_exists_uniform_selector {P X : Set ℕ}
     (h : Code × Code × ℕ → Bool) (hh : ComputableIn {P.oracle} h)
     (hspec : ∀ c₀ c₁ n, (¬ (Code.eval X.oracle c₀ n).Dom ∨ ¬ (Code.eval X.oracle c₁ n).Dom) →
@@ -232,24 +232,15 @@ private theorem isPAOver_of_exists_uniform_selector {P X : Set ℕ}
     hpi.preimage (Primrec.list_concat.comp Primrec.id (Primrec.const b)).computableIn
   obtain ⟨nextBit, hnext, hnsel⟩ :=
     exists_selector_of_uniform_selector hh hspec (hchild false) (hchild true)
-  let pref : ℕ → List Bool := Nat.rec [] fun _ σ => σ ++ [nextBit σ]
-  let f : ℕ → Bool := fun n => nextBit (pref n)
-  have hpref_ext : ∀ n, IsExtendable T (pref n) := fun n => by
-    induction n with
-    | zero => exact hT.isExtendable_nil (isFinitelyBranching_of_finite T)
-    | succ n ih =>
-      have ⟨hs0, hs1⟩ := hnsel (pref n) (hT.isTree.isExtendable_append_singleton_or ih)
-      dsimp only [pref]
-      cases hb : nextBit (pref n) with
+  obtain ⟨f, hf, hfc⟩ := exists_isPath_computableIn_of_append_singleton
+    (T := {σ | IsExtendable T σ}) hnext (hT.isExtendable_nil (isFinitelyBranching_of_finite T))
+    fun σ hσ => by
+      have ⟨hs0, hs1⟩ := hnsel σ (hT.isTree.isExtendable_append_singleton_or hσ)
+      cases hb : nextBit σ with
       | false => exact hs0 hb
       | true => exact hs1 hb
-  have hpref_seg : ∀ n, pref n = Descriptive.Tree.initialSegment f n := fun n => by
-    induction n with
-    | zero => exact (Descriptive.Tree.initialSegment_zero f).symm
-    | succ n ih => rw [Descriptive.Tree.initialSegment_succ, ← ih]
-  have hpref : ComputableIn {P.oracle} pref := hnext.nat_rec_append_singleton
-  exact ⟨f, isPath_iff.2 fun n => hpref_seg n ▸ (hpref_ext n).mem,
-    (turingReducible_pathSet_iff_computableIn f P).2 (hnext.comp hpref)⟩
+  exact ⟨f, isPath_iff.2 fun n => (hf.mem n).mem,
+    (turingReducible_pathSet_iff_computableIn f P).2 hfc⟩
 
 /-- `P` has PA degree over `X` if and only if `P` computes a 2-valued `X`-DNC function
 (Dzhafarov–Mummert, Theorem 2.8.25). -/
