@@ -10,6 +10,7 @@ public import TauCeti.Data.Finset.Inversions
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Logic.Equiv.Basic
 
 /-!
@@ -133,7 +134,8 @@ theorem cocycle_comp_swap {k l : ι} (h : k ⋖ l) (u v : ι → Rˣ) :
     cocycle (u ∘ Equiv.swap k l) (v ∘ Equiv.swap k l) =
       cocycle u v - symbol (u k) (v l) + symbol (u l) (v k) := by
   simp only [cocycle, Function.comp_apply]
-  rw [Finset.sum_lt_comp_swap (fun i j ↦ symbol (u i) (v j)) h]
+  rw [Finset.sum_lt_comp_swap (fun i j ↦ symbol (u i) (v j)) h
+    (Finset.mem_univ _) (Finset.mem_univ _)]
   abel
 
 /-- A sum of symbols against a coroot has at most two nonzero terms. -/
@@ -210,8 +212,8 @@ coroot or to the inverse of one, if the parameter `u` satisfies `{-u, u} = 0`. T
 for all units of a field (`TauCeti.SymbolGroup.symbol_neg_self_left`). -/
 theorem twist_coroot {m n : ι} (h : m ⋖ n) (p : Equiv.Perm ι) (hp : p m ⋖ p n ∨ p n ⋖ p m)
     {u : Rˣ} (hu : symbol (-u) u = 0) : twist p (coroot m n u) = 0 := by
-  rw [twist, Finset.sum_univ_inversions p fun i j ↦ symbol (-coroot m n u i) (coroot m n u j),
-    neg_eq_zero]
+  rw [twist, Finset.sum_inversions Finset.univ p fun i j ↦
+    symbol (-coroot m n u i) (coroot m n u j), neg_eq_zero]
   refine Finset.sum_eq_zero fun i _ ↦ ?_
   rw [sum_coroot_right h.lt.ne (fun j ↦ i < j ∧ p j < p i)]
   rcases eq_or_ne i m with rfl | him

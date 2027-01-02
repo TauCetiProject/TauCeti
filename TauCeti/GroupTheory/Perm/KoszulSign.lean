@@ -112,7 +112,7 @@ theorem reindexKoszulSign_def (σ : Perm α) (d : α → ι) :
 theorem reindexKoszulSign_eq_prod_prod (σ : Perm α) (d : α → ι) :
     σ.reindexKoszulSign d =
       ∏ i, ∏ j, if i < j ∧ σ j < σ i then (-1) ^ (d i * d j) else 1 :=
-  prod_univ_inversions σ fun a b ↦ (-1) ^ (d a * d b)
+  prod_inversions univ σ fun a b ↦ (-1) ^ (d a * d b)
 
 @[simp]
 theorem reindexKoszulSign_one (d : α → ι) : reindexKoszulSign (1 : Perm α) d = 1 := by

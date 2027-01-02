@@ -346,7 +346,8 @@ theorem length_kostantRep (r : Fin (n + 1)) :
   have hr := r.isLt
   rw [length_rationalWeylGroup, ← Finset.inversions_univ,
     Finset.card_univ_inversions_eq_comp_succAbove _ r.rev, hσ,
-    Finset.inversions_eq_empty_of_monotone Fin.strictMono_castSucc.monotone, hgt, hlt,
+    Finset.inversions_eq_empty_of_monotoneOn (Fin.strictMono_castSucc.monotone.monotoneOn _),
+    hgt, hlt,
     Finset.card_empty, Finset.card_empty, Fin.card_Ioi, Fin.val_rev]
   omega
 

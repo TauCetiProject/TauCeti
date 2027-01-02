@@ -501,7 +501,8 @@ private theorem mem_unitriangularInversionGroup_iff_notMem_inversions (w : Equiv
     g ∈ unitriangularInversionGroup R w ↔ (g : Matrix ι ι R).IsUpperUnitriangular ∧
       ∀ i j, i < j → (i, j) ∉ Finset.univ.inversions ⇑w.symm → (g : Matrix ι ι R) i j = 0 := by
   have h (i j : ι) (hij : i < j) : (i, j) ∉ Finset.univ.inversions ⇑w.symm ↔ w.symm i < w.symm j :=
-    Finset.notMem_inversions_iff w.symm.injective (Finset.mem_univ _) (Finset.mem_univ _) hij
+    (Finset.notMem_inversions_iff (Finset.mem_univ _) (Finset.mem_univ _) hij).trans
+      (w.symm.injective.ne hij.ne).le_iff_lt
   rw [mem_unitriangularInversionGroup_iff]
   exact ⟨fun hg => ⟨hg.1, fun i j hij hS => hg.2 i j hij ((h i j hij).mp hS)⟩,
     fun hg => ⟨hg.1, fun i j hij hw => hg.2 i j hij ((h i j hij).mpr hw)⟩⟩

@@ -301,7 +301,7 @@ theorem prod_univ_inversions_shuffle {M : Type*} [CommMonoid M] {m : ℕ} (h : k
   -- Reindex the double product over all pairs of positions along the block decomposition `E`:
   -- only the pairs `(inl a, inr b)` can be inversions.
   set E := finSumFinEquiv.trans (finCongr h)
-  rw [prod_univ_inversions (w := fun x y ↦ w ((E.symm.trans e) x) ((E.symm.trans e) y)),
+  rw [prod_inversions univ _ fun x y ↦ w ((E.symm.trans e) x) ((E.symm.trans e) y),
     ← E.prod_comp]
   simp_rw [← E.prod_comp (fun _ ↦ ite _ _ _)]
   simp [Fintype.prod_sum_type, E, hl', hr', h₁, h₂, (h₂ _ _).not_gt, h₃]

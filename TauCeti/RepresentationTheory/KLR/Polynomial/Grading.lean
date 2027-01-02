@@ -9,9 +9,9 @@ public import TauCeti.RepresentationTheory.KLR.Polynomial.Braid
 public import TauCeti.RepresentationTheory.KLR.Polynomial.Factors
 public import TauCeti.RepresentationTheory.KLR.Parameters.Homogeneous
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Grading
-public import TauCeti.Data.Finset.Inversions
 public import TauCeti.Algebra.DirectSum.Internal
 public import TauCeti.Algebra.DirectSum.DecompositionPi
+import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.LinearAlgebra.Submodule.Pi.Coordinate
 
 /-!
@@ -77,7 +77,7 @@ theorem polynomialShift_comp_swap (c : σ → I) {a b : σ} (hab : a ⋖ b) :
       (if c a < c b then -(A.symmetrizer (c a) : ℤ) * A.cartan (c a) (c b) else 0) := by
   exact Finset.sum_lt_comp_swap
     (fun x y ↦ if c x < c y then -(A.symmetrizer (c x) : ℤ) * A.cartan (c x) (c y)
-      else 0) hab
+      else 0) hab (Finset.mem_univ _) (Finset.mem_univ _)
 
 /-- For distinct adjacent colours, subtracting the exchanged summand shift gives the
 ordered factor degree plus the input polynomial degree. -/

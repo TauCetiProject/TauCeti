@@ -72,7 +72,8 @@ theorem neg_one_pow_card_inversions_mul_directionIndex {M : Type*} [Monoid M] [H
     (e : V ≃ W) (C : PlumbingCube V) {v : V} (hv : v ∈ C.directions) :
     (-1 : M) ^ #(C.directions.inversions e) * (-1) ^ (C.map e).directionIndex (e v) =
       (-1) ^ #((C.directions.erase v).inversions e) * (-1) ^ C.directionIndex v := by
-  have h := card_inversions_insert_add_card_filter_lt e.injective (notMem_erase v C.directions)
+  have h := card_inversions_insert_add_card_filter_lt_of_ne e
+    (fun _ _ hlt ↦ e.injective.ne hlt.ne) (notMem_erase v C.directions)
   rw [insert_erase hv] at h
   have hW : (C.map e).directionIndex (e v) =
       #((C.directions.erase v).filter fun b => e b < e v) + 1 := by
@@ -134,7 +135,7 @@ theorem orientationEquiv_symm (e : V ≃ W) :
 theorem orientationEquiv_refl :
     orientationEquiv A (Equiv.refl V) = LinearEquiv.refl A (PlumbingCube V →₀ A) := by
   refine LinearEquiv.toLinearMap_injective (Finsupp.lhom_ext' fun C => LinearMap.ext_ring ?_)
-  simp [inversions_eq_empty_of_monotone monotone_id]
+  simp
 
 /-- **The orientation isomorphisms compose**: the orientation isomorphism along `e` followed by
 the one along `f` is the one along `e.trans f`, since inversion signs are multiplicative. -/
@@ -143,8 +144,9 @@ theorem orientationEquiv_trans {X : Type*} [LinearOrder X] (e : V ≃ W) (f : W 
   refine LinearEquiv.toLinearMap_injective (Finsupp.lhom_ext' fun C => LinearMap.ext_ring ?_)
   simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.trans_apply, orientationEquiv_single, map_map, map_directions, mul_one]
-  have h := neg_one_pow_card_inversions_comp (R := A) e.toEmbedding f.injective C.directions
-  rw [Equiv.coe_toEmbedding] at h
+  have h := neg_one_pow_card_inversions_comp (R := A) (s := C.directions)
+    e.toEmbedding.injective.injOn f.injective.injOn
+  rw [← map_eq_image, Equiv.coe_toEmbedding] at h
   rw [Equiv.coe_trans, h, mul_comm]
 
 /-- **A relabelling of the vertices induces the orientation isomorphism.** For an equivalence

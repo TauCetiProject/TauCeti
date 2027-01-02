@@ -136,11 +136,12 @@ theorem seminormalOffDiag_neg_mul_seminormalTransposeWeight_swap (Q : K)
     seminormalOffDiag Q (-axialDistance U.toTableau k hk) *
         seminormalTransposeWeight Q (U.swap k hk h) =
       -(seminormalOffDiag Q (axialDistance U.toTableau k hk) * seminormalTransposeWeight Q U) := by
-  obtain ⟨R, hs, hU⟩ := TauCeti.exists_prod_lt_comp_swap
+  obtain ⟨R, hs, hU⟩ := Finset.exists_prod_lt_comp_swap
     (fun a b => seminormalTransposeFactor Q
       (labelContent U.toTableau a - labelContent U.toTableau b))
     (a := (⟨k, by omega⟩ : Fin μ.card)) (b := ⟨k + 1, hk⟩)
-    (Fin.covBy_of_val_add_one_eq rfl)
+    (Fin.covBy_of_val_add_one_eq rfl) (Finset.mem_univ _) (Finset.mem_univ _)
+  rw [Finset.univ_product_univ] at hs hU
   simp only [seminormalTransposeWeight_def, toTableau_swap, labelContent_relabel,
     Equiv.swap_inv]
   rw [hs, hU]

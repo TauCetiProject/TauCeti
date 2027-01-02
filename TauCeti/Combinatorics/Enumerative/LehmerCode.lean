@@ -111,10 +111,11 @@ theorem _root_.StrictMono.lehmerCode_comp [LT ι] [DecidableLT ι] [LinearOrder 
   simp only [lehmerCode_apply, Function.comp_apply, hf.lt_iff_lt]
 
 /-- **The number of inversions of a word is the sum of its Lehmer code.** -/
-theorem card_univ_inversions_eq_sum_lehmerCode [LinearOrder ι] [LinearOrder α] (w : ι → α) :
+theorem card_univ_inversions_eq_sum_lehmerCode [LT ι] [DecidableLT ι] [LT α] [DecidableLT α]
+    (w : ι → α) :
     #(univ.inversions w) = ∑ i, lehmerCode w i := by
   simpa only [card_eq_sum_ones, lehmerCode_apply, sum_filter] using
-    sum_univ_inversions w fun _ _ ↦ 1
+    sum_inversions univ w fun _ _ ↦ 1
 
 end LehmerCode
 

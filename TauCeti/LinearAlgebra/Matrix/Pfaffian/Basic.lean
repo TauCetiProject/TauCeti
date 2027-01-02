@@ -149,7 +149,7 @@ private theorem prod_arcKernel {n : ℕ} (A : Matrix (Fin n) (Fin n) R)
       (-1) ^ D.val.matchingCrossings := by
     have h := D.even_card_univ_inversions_iff_even_matchingCrossings r hr hi
     rw [← neg_one_pow_congr h, ← prod_const]
-    rw [prod_univ_inversions r (fun _ _ ↦ (-1 : R))]
+    rw [prod_inversions univ r (fun _ _ ↦ (-1 : R))]
     simp only [prod_filter, ite_and]
   have hw (i : Fin n) : (∏ j ∈ Ioi i, if D.val i = j then A i j else 1) =
       if i < D.val i then A i (D.val i) else 1 := by

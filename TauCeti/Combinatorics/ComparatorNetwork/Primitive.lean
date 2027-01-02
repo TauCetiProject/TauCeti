@@ -160,8 +160,8 @@ theorem exchanges_add_card_inversions {c : ComparatorNetwork n} (hc : c.IsPrimit
 inversions. -/
 theorem exchanges_eq_card_inversions {c : ComparatorNetwork n} (hc : c.IsPrimitive)
     {x : Fin n → β} (hx : Monotone (c.apply x)) : c.exchanges x = #(univ.inversions x) := by
-  rw [← hc.exchanges_add_card_inversions x, inversions_eq_empty_of_monotone hx, card_empty,
-    Nat.add_zero]
+  rw [← hc.exchanges_add_card_inversions x, inversions_eq_empty_of_monotoneOn (hx.monotoneOn _),
+    card_empty, Nat.add_zero]
 
 /-- A primitive network that sorts the input `x` has at least as many comparators as `x` has
 inversions. -/

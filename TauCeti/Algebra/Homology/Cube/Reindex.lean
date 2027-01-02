@@ -201,7 +201,8 @@ private lemma cubeComplexReindexXIso_hom_comp_d (hα : IsCubeReindexCompatible F
   rw [← Category.assoc (F.map _), hα S.val a.val ha, Category.assoc]
   congr 1
   · rw [filter_map, card_map]
-    simpa [mul_comm] using neg_one_pow_card_inversions_insert (R := ℤ) e.injective ha
+    simpa [mul_comm] using
+      neg_one_pow_card_inversions_insert (R := ℤ) (fun _ _ h ↦ e.injective.ne h.ne) ha
   · exact congrArg _ (G.map_homOfLE_comp_cubeComplexι_congr (by simp) _ _)
 
 /-- **Reordering the indices of a cube complex.** For an equivalence `e : ι ≃ κ` of finite
@@ -259,8 +260,9 @@ lemma cubeComplexReindexIso_trans {H : Finset μ ⥤ C} (e₁ : ι ≃ κ) (e₂
       F.cubeComplexReindexIso e₁ α₁ h₁ ≪≫ G.cubeComplexReindexIso e₂ α₂ h₂ := by
   ext r : 2
   refine F.cubeComplex_hom_ext fun S ↦ ?_
-  have hsign := neg_one_pow_card_inversions_comp (R := ℤ) e₁.toEmbedding e₂.injective S.val
-  simp only [Equiv.coe_toEmbedding] at hsign
+  have hsign := neg_one_pow_card_inversions_comp (R := ℤ) (s := S.val)
+    e₁.toEmbedding.injective.injOn e₂.injective.injOn
+  rw [← map_eq_image, Equiv.coe_toEmbedding] at hsign
   simp only [Iso.trans_hom, HomologicalComplex.comp_f, ι_cubeComplexReindexIso_hom_f_assoc,
     ι_cubeComplexReindexIso_hom_f, Preadditive.zsmul_comp, Preadditive.comp_zsmul, Category.assoc,
     smul_smul, eqToIso.hom, Equiv.coe_trans]
