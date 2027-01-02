@@ -202,7 +202,7 @@ theorem isPolyconvex_biInter [T2Space E] {s : Finset ι} {C : ι → Set E} (hs 
 
 /-- Every intersection `⋂_{i ∈ t} C i` occurring in the inclusion–exclusion sum over a family of
 compact convex sets is compact and convex. -/
-private theorem isCompact_convex_biInter_of_mem [T2Space E] {s t : Finset ι} {C : ι → Set E}
+theorem isCompact_convex_biInter_of_mem [T2Space E] {s t : Finset ι} {C : ι → Set E}
     (hC : ∀ i ∈ s, IsCompact (C i) ∧ Convex ℝ (C i)) (ht : t ∈ {t ∈ s.powerset | t.Nonempty}) :
     IsCompact (⋂ i ∈ t, C i) ∧ Convex ℝ (⋂ i ∈ t, C i) := by
   obtain ⟨hts, htne⟩ := Finset.mem_filter.1 ht

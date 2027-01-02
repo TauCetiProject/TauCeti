@@ -345,6 +345,29 @@ theorem isConvexValuation_def [AddCommGroup E] [Module ℝ E] [TopologicalSpace 
       Convex ℝ (K ∪ M) → φ (K ∪ M) + φ (K ∩ M) = φ K + φ M :=
   Iff.rfl
 
+/-- **A valuation on the two sides of a hyperplane.** For an additive functional `φ` on convex
+bodies, a compact convex set `K`, a continuous linear functional `f` and a real number `t`, the
+values of `φ` on the parts of `K` where `t ≤ f` and where `f ≤ t` add up to `φ K` plus the value on
+the section `f = t`. -/
+theorem IsConvexValuation.apply_inter_halfSpace_add [AddCommGroup E] [Module ℝ E]
+    [TopologicalSpace E] {φ : Set E → ℝ} (hφ : IsConvexValuation φ) {K : Set E}
+    (hK : IsCompact K) (hKc : Convex ℝ K) (f : StrongDual ℝ E) (t : ℝ) :
+    φ (K ∩ {x | t ≤ f x}) + φ (K ∩ {x | f x ≤ t}) = φ K + φ (K ∩ {x | f x = t}) := by
+  have h := isConvexValuation_def.1 hφ (K ∩ {x | t ≤ f x}) (K ∩ {x | f x ≤ t})
+    (hK.inter_right (isClosed_le continuous_const f.continuous))
+    (hKc.inter (convex_halfSpace_ge f.isLinear t))
+    (hK.inter_right (isClosed_le f.continuous continuous_const))
+    (hKc.inter (convex_halfSpace_le f.isLinear t))
+  have hU : K ∩ {x | t ≤ f x} ∪ K ∩ {x | f x ≤ t} = K := by
+    rw [← inter_union_distrib_left, inter_eq_left]
+    exact fun x _ ↦ le_total t (f x)
+  have hI : K ∩ {x | t ≤ f x} ∩ (K ∩ {x | f x ≤ t}) = K ∩ {x | f x = t} := by
+    ext x
+    simp only [mem_inter_iff, mem_ofPred_eq, le_antisymm_iff (a := f x)]
+    tauto
+  rw [hU, hI] at h
+  exact (h hKc).symm
+
 theorem isMotionInvariant_def [SeminormedAddCommGroup E] [NormedSpace ℝ E] {φ : Set E → ℝ} :
     IsMotionInvariant φ ↔ ∀ f : E ≃ᵃⁱ[ℝ] E, LinearMap.det (f.linear : E →ₗ[ℝ] E) = 1 →
       ∀ K, IsCompact K → Convex ℝ K → φ (f '' K) = φ K :=

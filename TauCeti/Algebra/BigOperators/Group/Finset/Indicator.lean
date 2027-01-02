@@ -152,4 +152,14 @@ theorem sum_sum_indicator_apply {R : Type*} [AddCommMonoid R] (s : Finset κ)
   ext
   simp
 
+/-- A relation between indicator functions persists on intersecting all sets with a set `Q`. -/
+theorem sum_indicator_inter_eq_zero {E M : Type*} [AddCommMonoid M]
+    {s : Finset ι} {c : ι → M} {K : ι → Set E}
+    (hrel : ∀ x, ∑ i ∈ s, (K i).indicator (fun _ ↦ c i) x = 0) (Q : Set E) (x : E) :
+    ∑ i ∈ s, (K i ∩ Q).indicator (fun _ ↦ c i) x = 0 := by
+  by_cases hx : x ∈ Q
+  · refine (Finset.sum_congr rfl fun i _ ↦ ?_).trans (hrel x)
+    classical simp [indicator_apply, hx]
+  · simp [hx]
+
 end Finset
