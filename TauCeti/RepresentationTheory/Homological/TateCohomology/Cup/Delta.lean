@@ -40,9 +40,14 @@ anticommute (`TauCeti.TateCohomology.δ_comp_δ_eq_neg`).
 * `TauCeti.TateCohomology.cup_δ_of_leftInverse`: for a short exact sequence whose first map has a
   `k`-linear retraction, `x ∪ δ y = (-1)^p δ (x ∪ y)` for `x` of degree `p` and `y` of any degree
   `q`.
-* `TauCeti.TateCohomology.cup_δ_bijective_iff_of_leftInverse`: if moreover the Tate cohomology of
-  `M ⊗ N₂` vanishes in degrees `p + q` and `p + q + 1`, then cup product with `δ y` is bijective on
-  `Ĥᵖ(G, M)` exactly when cup product with `y` is.
+* `CategoryTheory.ShortComplex.ShortExact.map_cup_δ_bijective_iff`: for a morphism from the tensor
+  product of such a sequence with `M` to a short exact sequence `U` whose middle term has no Tate
+  cohomology in degrees `p + q` and `p + q + 1`, cup product with `δ y` followed by the map on the
+  first terms is bijective on `Ĥᵖ(G, M)` exactly when cup product with `y` followed by the map on
+  the last terms is.
+* `TauCeti.TateCohomology.cup_δ_bijective_iff_of_leftInverse`: the case of the identity: if the Tate
+  cohomology of `M ⊗ N₂` vanishes in degrees `p + q` and `p + q + 1`, then cup product with `δ y` is
+  bijective on `Ĥᵖ(G, M)` exactly when cup product with `y` is.
 * `TauCeti.TateCohomology.cup_δ_of_flat`: if the underlying module of `M` is flat over `k`, then
   `x ∪ δ y = (-1)^p δ (x ∪ y)` for every short exact sequence, `x` of degree `p` and `y` of any
   degree `q`.
@@ -77,24 +82,6 @@ identity on `N₃`: on `Ind_⊥^G N₃` it is `⟦g ⊗ₜ n⟧ ↦ g⁻¹ • s
 of the two sequences, and of their tensor products with the first factor, are related by
 naturality of the connecting maps, and the cup product is natural in the second variable. -/
 
-/-- The morphism from a short exact sequence whose first map has a `k`-linear retraction `r` to the
-upward dimension-shifting sequence of its first term: the identity on the first term, and
-`n ↦ (g ↦ r (g • n))` on the middle term. -/
-private def toDimensionShiftUpSES {S : ShortComplex (Rep k G)} (hS : S.ShortExact)
-    {r : S.X₂.V →ₗ[k] S.X₁.V} (hr : Function.LeftInverse r S.f.hom) :
-    S ⟶ ShortComplex.mk (coindBotUnit S.X₁) (dimensionShiftUpπ S.X₁)
-      (coindBotUnit_comp_dimensionShiftUpπ S.X₁) :=
-  have := hS.epi_g
-  { τ₁ := 𝟙 S.X₁
-    τ₂ := toCoindBot S.X₂ r
-    τ₃ := hS.exact.desc (toCoindBot S.X₂ r ≫ dimensionShiftUpπ S.X₁)
-      (by rw [comp_toCoindBot_of_leftInverse_assoc S.f hr,
-        coindBotUnit_comp_dimensionShiftUpπ])
-    comm₁₂ := by
-      rw [Category.id_comp]
-      exact (comp_toCoindBot_of_leftInverse S.f hr).symm
-    comm₂₃ := (hS.exact.g_desc _ _).symm }
-
 /-- The morphism to a short exact sequence whose last map has a `k`-linear section `s` from the
 downward dimension-shifting sequence of its last term: the identity on the last term, and
 `⟦g ⊗ₜ a⟧ ↦ g⁻¹ • s a` on the middle term. -/
@@ -126,17 +113,19 @@ private theorem cup_δ_of_leftInverse_of_nonneg (M : Rep k G) {S : ShortComplex 
   have hD : (ShortComplex.mk (coindBotUnit S.X₁) (dimensionShiftUpπ S.X₁)
       (coindBotUnit_comp_dimensionShiftUpπ S.X₁)).ShortExact :=
     dimensionShiftUpSES_shortExact S.X₁
-  let Φ := toDimensionShiftUpSES hS hr
+  let Φ := hS.toDimensionShiftUpSES hr
   -- The connecting maps of `S` and of the dimension-shifting sequence, and of their tensor
   -- products with `M`, are related through `Φ`, which is the identity on the first terms.
   let Ψ : S.map (tensorLeft M) ⟶ (ShortComplex.mk (coindBotUnit S.X₁) (dimensionShiftUpπ S.X₁)
       (coindBotUnit_comp_dimensionShiftUpπ S.X₁)).map (tensorLeft M) :=
     (tensorLeft M).mapShortComplex.map Φ
-  -- `Φ.τ₁` is the identity by construction.
+  have hΦ : Φ.τ₁ = 𝟙 S.X₁ := hS.toDimensionShiftUpSES_τ₁ hr
   have e₁ : (tateCohomologyFunctor (q + 1)).map Φ.τ₁ = 𝟙 _ :=
-    (tateCohomologyFunctor (q + 1)).map_id _
+    (congrArg (tateCohomologyFunctor (q + 1)).map hΦ).trans
+      ((tateCohomologyFunctor (q + 1)).map_id _)
   have e₂ : (tateCohomologyFunctor (n + 1)).map Ψ.τ₁ = 𝟙 _ :=
-    (congrArg (tateCohomologyFunctor (n + 1)).map ((tensorLeft M).map_id S.X₁)).trans
+    (congrArg (tateCohomologyFunctor (n + 1)).map
+      ((congrArg (tensorLeft M).map hΦ).trans ((tensorLeft M).map_id S.X₁))).trans
       ((tateCohomologyFunctor (n + 1)).map_id _)
   have h₁ := _root_.TateCohomology.δ_naturality hS hD Φ q
   have h₂ := _root_.TateCohomology.δ_naturality hMS
@@ -199,6 +188,30 @@ theorem cup_δ_of_leftInverse (M : Rep k G) {S : ShortComplex (Rep k G)} (hS : S
     obtain ⟨s, hs, -⟩ := hS.exact.rep_exists_rightInverse_of_leftInverse hr
     exact cup_δ_of_rightInverse_of_neg M hS hs _ hq h x y
 
+/-- **Shifting the cup product.** Let `φ` be a morphism from `Y ⊗ T` to `U`, for short exact
+sequences `T` and `U`, the first one split over `k`. Let the middle term of `U` have no Tate
+cohomology in degrees `p + q` and `p + q + 1`. Then cup product with `δ c` followed by `φ` on the
+first terms is bijective exactly when cup product with `c` followed by `φ` on the last terms is. -/
+theorem _root_.CategoryTheory.ShortComplex.ShortExact.map_cup_δ_bijective_iff
+    {T U : ShortComplex (Rep k G)}
+    (hT : T.ShortExact) {s : T.X₂.V →ₗ[k] T.X₁.V} (hs : Function.LeftInverse s T.f.hom)
+    (hU : U.ShortExact) (Y : Rep k G) (φ : T.map (tensorLeft Y) ⟶ U) {p q n : ℤ} (h : p + q = n)
+    (h₀ : IsZero (tateCohomology U.X₂ n)) (h₁ : IsZero (tateCohomology U.X₂ (n + 1)))
+    (c : tateCohomology T.X₃ q) :
+    (Function.Bijective fun x : tateCohomology Y p ↦
+        (tateCohomologyFunctor (n + 1)).map (X := Y ⊗ T.X₁) φ.τ₁
+          (cup Y T.X₁ p (q + 1) (n + 1) (by omega) x (_root_.TateCohomology.δ hT q c))) ↔
+      Function.Bijective fun x : tateCohomology Y p ↦
+        (tateCohomologyFunctor n).map (X := Y ⊗ T.X₃) φ.τ₃ (cup Y T.X₃ p q n h x c) := by
+  have := hT.epi_g
+  have hδ := δ_bijective_of_isZero_X₂ hU n h₀ h₁
+  have hTY := shortExact_map_tensorLeft_of_leftInverse hT.exact Y hs
+  refine (iff_of_eq (congrArg Function.Bijective (funext fun x ↦ ?_))).trans
+    (((MulAction.bijective p.negOnePow).of_comp_iff' _).trans (hδ.of_comp_iff' _))
+  refine (congrArg _ (cup_δ_of_leftInverse Y hT hs h x c)).trans ((map_zsmul_unit _ _ _).trans ?_)
+  exact congrArg (p.negOnePow • ·) (ConcreteCategory.congr_hom
+    (_root_.TateCohomology.δ_naturality hTY hU φ n) (cup Y T.X₃ p q n h x c))
+
 /-- **Cup product with a connecting class.** Let `S` be a short exact sequence whose first map has a
 `k`-linear retraction, and suppose that the Tate cohomology of `M ⊗ S.X₂` vanishes in the degrees
 `n = p + q` and `n + 1`. Then cup product with `δ y` is bijective on `Ĥᵖ(G, M)` if and only if cup
@@ -211,11 +224,15 @@ theorem cup_δ_bijective_iff_of_leftInverse (M : Rep k G) {S : ShortComplex (Rep
         cup M S.X₁ p (q + 1) (n + 1) (by omega) x (_root_.TateCohomology.δ hS q y)) ↔
       Function.Bijective fun x : tateCohomology M p ↦ cup M S.X₃ p q n h x y := by
   have := hS.epi_g
-  have hδ := δ_bijective_of_isZero_X₂ (shortExact_map_tensorLeft_of_leftInverse hS.exact M hr) n
-    h₀ h₁
-  refine (iff_of_eq (congrArg Function.Bijective
-    (funext fun x ↦ cup_δ_of_leftInverse M hS hr h x y))).trans ?_
-  exact ((MulAction.bijective p.negOnePow).of_comp_iff' _).trans (hδ.of_comp_iff' _)
+  -- The terms of `S.map (tensorLeft M)` are `M ⊗ S.Xᵢ`, and the identity of this complex consists
+  -- of the identities of its terms.
+  have hid (X : Rep k G) (m : ℤ) (z : tateCohomology X m) :
+      (tateCohomologyFunctor m).map (𝟙 X) z = z :=
+    ConcreteCategory.congr_hom ((tateCohomologyFunctor m).map_id X) z
+  exact (iff_of_eq (congrArg Function.Bijective (funext fun x ↦ (hid (M ⊗ S.X₁) _ _).symm))).trans
+    ((hS.map_cup_δ_bijective_iff hr (shortExact_map_tensorLeft_of_leftInverse hS.exact M hr) M (𝟙 _)
+      h h₀ h₁ y).trans
+        (iff_of_eq (congrArg Function.Bijective (funext fun x ↦ hid (M ⊗ S.X₃) _ _))))
 
 /- Proof of `cup_δ_of_flat` for `S : 0 → N₁ → N₂ → N₃ → 0`. The sequence
 `T : 0 → K → Ind_⊥^G N₂ → N₃ → 0`, whose last map is the projection onto `N₂` followed by
