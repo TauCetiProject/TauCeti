@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.Conformal.GlobalBranch
 import TauCeti.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Normed.Module.Connected
+import TauCeti.Analysis.ODE.Complex.LinearSystem
 import TauCeti.Analysis.ODE.Complex.MeromorphicBasis
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 
@@ -38,6 +39,10 @@ domain (`LinearEquation.exists_isSolution_of_isSimplyConnected`), the initial je
 linear isomorphism `LinearEquation.initialJetEquivOfIsSimplyConnected` from the solution space onto
 `Fin n → ℂ`, and the solution space has dimension `n`
 (`LinearEquation.finrank_solutionSpace_of_isSimplyConnected`).
+
+The same holds for a first-order system `v' = A(z) v + b(z)` in a complex Banach space, with `A` and
+`b` holomorphic: on a simply connected domain every initial value has a unique solution on the whole
+domain (`exists_hasDerivAt_clm_apply_add_of_isSimplyConnected`).
 
 For an equation that is not monic, or has singular coefficients, but whose coefficients do not all
 vanish at any point near a point of a set `U`, suppose that near each point of `U` there is a full
@@ -296,5 +301,74 @@ theorem ContinuesInside.of_solutionBasis {n : ℕ} {a : Fin (n + 1) → ℂ → 
     rw [Finset.mul_sum]
     exact Finset.sum_congr rfl fun j _ ↦ by
       rw [← (hfz j).2.2, Pi.mul_apply, mul_left_comm]
+
+/-! ### Linear systems on simply connected domains -/
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
+  {A : ℂ → E →L[ℂ] E} {b : ℂ → E} {U : Set ℂ}
+
+/-- Near every point of `U`, all local solutions of `v' = A(z) v + b(z)` extend to a common disc. -/
+private theorem exists_nhds_forall_exists_hasDerivAt_clm_apply_add (hU : IsOpen U)
+    (hA : DifferentiableOn ℂ A U) (hb : DifferentiableOn ℂ b U) {z : ℂ} (hz : z ∈ U) :
+    ∃ V ∈ 𝓝 z, ∀ w ∈ V, ∀ f : ℂ → E, (∀ᶠ ξ in 𝓝 w, HasDerivAt f (A ξ (f ξ) + b ξ) ξ) →
+      ∃ g : ℂ → E, g =ᶠ[𝓝 w] f ∧ ∀ w' ∈ V, HasDerivAt g (A w' (g w') + b w') w' := by
+  obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.1 hU z hz
+  refine ⟨Metric.ball z (δ / 3), Metric.ball_mem_nhds z (by positivity), fun w hw f hf ↦ ?_⟩
+  rw [Metric.mem_ball] at hw
+  -- the disc of radius `2 δ / 3` about `w` lies in `U` and contains the disc about `z`
+  have hwU : Metric.eball w (ENNReal.ofReal (2 * δ / 3)) ⊆ U := by
+    rw [Metric.eball_ofReal]
+    exact (Metric.ball_subset_ball' (by linarith)).trans hball
+  have hr : 0 < ENNReal.ofReal (2 * δ / 3) := ENNReal.ofReal_pos.2 (by positivity)
+  obtain ⟨g, -, hgw, hg, -⟩ :=
+    exists_hasFPowerSeriesOnBall_hasDerivAt_clm_apply_add hr (hA.mono hwU) (hb.mono hwU) (f w)
+  refine ⟨g, ?_, fun w' hw' ↦ hg w' ?_⟩
+  · obtain ⟨ε, hε, hεw⟩ := Metric.eventually_nhds_iff_ball.1
+      ((eventually_of_mem (Metric.eball_mem_nhds w hr) hg).and hf)
+    exact (eqOn_of_hasDerivAt_clm_apply_add Metric.isOpen_ball (convex_ball w ε).isPreconnected
+      (Metric.mem_ball_self hε) (hA.analyticOnNhd hU w (hwU (Metric.mem_eball_self hr)))
+      (fun ξ hξ ↦ (hεw ξ hξ).1.differentiableAt.differentiableWithinAt)
+      (fun ξ hξ ↦ (hεw ξ hξ).2.differentiableAt.differentiableWithinAt)
+      (eventually_of_mem (Metric.eball_mem_nhds w hr) hg) hf hgw).eventuallyEq_of_mem
+        (Metric.ball_mem_nhds w hε)
+  · rw [Metric.eball_ofReal, Metric.mem_ball]
+    rw [Metric.mem_ball] at hw'
+    linarith [dist_triangle_right w' w z]
+
+/-- **Global solutions of linear systems.** Let `A` and `b` be holomorphic on a simply connected
+open set `U`, with values in the bounded operators on a complex Banach space `E` and in `E`. For
+every `z₀ ∈ U` and `v₀ : E` the system `v'(z) = A(z) (v(z)) + b(z)` has a solution on `U` with
+`v z₀ = v₀`, and any two such solutions agree on `U`. -/
+theorem exists_hasDerivAt_clm_apply_add_of_isSimplyConnected (hU : IsOpen U)
+    (hUc : IsSimplyConnected U) (hA : DifferentiableOn ℂ A U) (hb : DifferentiableOn ℂ b U)
+    {z₀ : ℂ} (hz₀ : z₀ ∈ U) (v₀ : E) :
+    ∃ v : ℂ → E, (∀ z ∈ U, HasDerivAt v (A z (v z) + b z) z) ∧ v z₀ = v₀ ∧
+      ∀ w : ℂ → E, (∀ z ∈ U, HasDerivAt w (A z (w z) + b z) z) → w z₀ = v₀ → EqOn w v U := by
+  let P : ℂ → (ℂ → E) → Prop := fun z f ↦ ∀ᶠ w in 𝓝 z, HasDerivAt f (A w (f w) + b w) w
+  have hP (z : ℂ) (f : ℂ → E) (h : P z f) : AnalyticAt ℂ f z :=
+    Complex.analyticAt_iff_eventually_differentiableAt.2 (h.mono fun _ h ↦ h.differentiableAt)
+  have hcongr (z : ℂ) (f g : ℂ → E) (hfg : f =ᶠ[𝓝 z] g) (hf : P z f) : P z g := by
+    filter_upwards [hfg.eventuallyEq_nhds, hf] with w hw hw₁
+    exact hw.eq_of_nhds ▸ hw₁.congr_of_eventuallyEq hw.symm
+  have hext (z : ℂ) (hz : z ∈ U) : ∃ V ∈ 𝓝 z, ∀ w ∈ V, ∀ f, P w f →
+      ∃ g, g =ᶠ[𝓝 w] f ∧ ∀ w' ∈ V, P w' g := by
+    obtain ⟨V, hV, h⟩ := exists_nhds_forall_exists_hasDerivAt_clm_apply_add hU hA hb hz
+    refine ⟨interior V, interior_mem_nhds.2 hV, fun w hw f hf ↦ ?_⟩
+    obtain ⟨g, hgf, hg⟩ := h w (interior_subset hw) f hf
+    exact ⟨g, hgf, fun w' hw' ↦ eventually_of_mem (mem_interior_iff_mem_nhds.1 hw') hg⟩
+  -- a solution near `z₀`, continued to all of `U`
+  obtain ⟨r, hr, hball⟩ := EMetric.isOpen_iff.1 hU z₀ hz₀
+  obtain ⟨g, -, hg₀, hg, -⟩ :=
+    exists_hasFPowerSeriesOnBall_hasDerivAt_clm_apply_add hr (hA.mono hball) (hb.mono hball) v₀
+  obtain ⟨v, -, hvg, hv⟩ := exists_analyticOnNhd_of_forall_exists_nhds (P := P) hU hUc hP hcongr
+    hext hz₀ (eventually_of_mem (Metric.eball_mem_nhds z₀ hr) hg)
+  have hvU (z : ℂ) (hz : z ∈ U) : HasDerivAt v (A z (v z) + b z) z := (hv z hz).self_of_nhds
+  have hv₀ : v z₀ = v₀ := hvg.self_of_nhds.trans hg₀
+  refine ⟨v, hvU, hv₀, fun w hw hw₀ ↦ ?_⟩
+  exact eqOn_of_hasDerivAt_clm_apply_add hU hUc.isPathConnected.isConnected.isPreconnected hz₀
+    (hA.analyticOnNhd hU z₀ hz₀)
+    (fun z hz ↦ (hw z hz).differentiableAt.differentiableWithinAt)
+    (fun z hz ↦ (hvU z hz).differentiableAt.differentiableWithinAt)
+    (eventually_of_mem (hU.mem_nhds hz₀) hw) (hv z₀ hz₀) (hw₀.trans hv₀.symm)
 
 end TauCeti

@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.ContDiff.RestrictScalars
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import TauCeti.Analysis.Complex.IteratedDeriv
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Topology.Algebra.Order.Group
 
 /-!
@@ -18,8 +19,9 @@ import TauCeti.Topology.Algebra.Order.Group
 
 This file records the derivative of a logarithm with a scaled argument on its slit domain, the
 holomorphy of the branch `log z₀ + log (t / z₀)` of the logarithm at `z₀ ≠ 0`, the
-first two derivatives of `u * log` on `Complex.slitPlane`, and the smoothness and higher
-derivatives along the real parameter `t : ℝ` of the shifted principal complex logarithm
+holomorphy of `f ∘ log` on a punctured set when `f` takes equal values at points with equal
+exponentials, the first two derivatives of `u * log` on `Complex.slitPlane`, and the smoothness and
+higher derivatives along the real parameter `t : ℝ` of the shifted principal complex logarithm
 `t ↦ Complex.log ((t : ℂ) + z)` whenever `(u : ℂ) + z` lies in `Complex.slitPlane`.
 
 ## Main results
@@ -28,6 +30,8 @@ derivatives along the real parameter `t : ℝ` of the shifted principal complex 
   resulting slit domain.
 * `Complex.contDiffAt_log_add_log_div`: the branch `t ↦ log z₀ + log (t / z₀)` of the logarithm
   is holomorphic at `z₀ ≠ 0`.
+* `DifferentiableOn.comp_clog_of_exp_eq`: if `f` is holomorphic on `exp ⁻¹' s` and takes equal
+  values at points with equal exponentials, then `f ∘ log` is holomorphic on `s` without `0`.
 * `Complex.deriv_mul_log`, `Complex.deriv_deriv_mul_log`: at a point of `Complex.slitPlane`, the
   first two derivatives of `u * log` are `u' log + u / z` and `u'' log + 2 u' / z - u / z²`.
 * `Complex.contDiffAt_log_ofReal_add`: arbitrary-order real smoothness of `t ↦ Complex.log (t + z)`
@@ -61,6 +65,30 @@ theorem contDiffAt_log_add_log_div {z₀ : ℂ} (hz₀ : z₀ ≠ 0) {n : WithTo
     ContDiffAt ℂ n (fun t ↦ log z₀ + log (t / z₀)) z₀ :=
   contDiffAt_const.add <| (contDiffAt_log (by simp [hz₀])).comp z₀
     (contDiff_id.div_const z₀).contDiffAt
+
+/-- **Descent along the exponential.** If `f` is holomorphic on `exp ⁻¹' s` and takes equal values
+at points of this set with equal exponentials, then `z ↦ f (log z)` is holomorphic on `s` without
+the origin, across the branch cut of the principal logarithm as well. -/
+theorem _root_.DifferentiableOn.comp_clog_of_exp_eq {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {f : ℂ → E} {s : Set ℂ} (hf : DifferentiableOn ℂ f (exp ⁻¹' s))
+    (h : ∀ ζ ζ', exp ζ ∈ s → exp ζ = exp ζ' → f ζ = f ζ') :
+    DifferentiableOn ℂ (fun z ↦ f (Complex.log z)) (s \ {0}) := by
+  rintro z₀ ⟨hz₀s, hz₀⟩
+  -- near `z₀`, replace `log` by a branch that is holomorphic at `z₀`
+  let L : ℂ → ℂ := fun z ↦ Complex.log z₀ + Complex.log (z / z₀)
+  have hL : DifferentiableAt ℂ L z₀ :=
+    (contDiffAt_log_add_log_div (n := 1) hz₀).differentiableAt one_ne_zero
+  have hexp (z : ℂ) (hz : z ∈ s \ {0}) : exp (L z) = z := exp_log_add_log_div hz₀ hz.2
+  have hmaps : Set.MapsTo L (s \ {0}) (exp ⁻¹' s) := fun z hz ↦ by
+    rw [Set.mem_preimage, hexp z hz]
+    exact hz.1
+  have hcomp : DifferentiableWithinAt ℂ (f ∘ L) (s \ {0}) z₀ :=
+    (hf (L z₀) (hmaps ⟨hz₀s, hz₀⟩)).comp z₀ hL.differentiableWithinAt hmaps
+  have heq (z : ℂ) (hz : z ∈ s \ {0}) : f (Complex.log z) = (f ∘ L) z := by
+    refine h _ _ ?_ (by rw [exp_log hz.2, hexp z hz])
+    rw [exp_log hz.2]
+    exact hz.1
+  exact hcomp.congr heq (heq z₀ ⟨hz₀s, hz₀⟩)
 
 /-- At a point `z` of the slit plane at which `u` is differentiable, the derivative of `u * log`
 is `u' log + u / z`. -/

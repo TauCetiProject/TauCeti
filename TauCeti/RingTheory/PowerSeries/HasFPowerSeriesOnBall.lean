@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Analytic.Basic
-public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import TauCeti.Analysis.Analytic.TaylorSeries
+public import TauCeti.Analysis.Calculus.FormalMultilinearSeries
 public import TauCeti.RingTheory.PowerSeries.EvalAt
 public import TauCeti.RingTheory.PowerSeries.Radius
-import Mathlib.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Normed.Group.Basic
 
@@ -26,6 +25,11 @@ radius at least `r > 0` that agree as functions of `z - a` on the open ball of r
 `a` are equal. Inside the radius, the function `z ↦ g(z)` is differentiable, with derivative
 the value of the formal derivative `d⁄dX g`.
 
+A series `F` of positive radius with coefficients in a complete normed `𝕜`-algebra `A`, evaluated at
+scalars `z : 𝕜` by `PowerSeries.evalScalar`, is likewise the power series at `0` of `z ↦ F(z)`, so
+that `F` is the Taylor series of this function. Conversely, the Taylor series of a function with a
+power series on a ball has at least the radius of the ball.
+
 ## Main results
 
 * `PowerSeries.hasFPowerSeriesOnBall_evalAt_sub` and
@@ -37,6 +41,10 @@ the value of the formal derivative `d⁄dX g`.
   ball of positive radius.
 * `PowerSeries.hasDerivAt_evalAt`: termwise differentiation, `(z ↦ g(z))' = (d⁄dX g)(z)` inside the
   radius.
+* `PowerSeries.hasFPowerSeriesOnBall_evalScalar` and `PowerSeries.taylorSeries_evalScalar`: a series
+  of positive radius with coefficients in a normed algebra is the power series, and the Taylor
+  series, of its values at scalars.
+* `HasFPowerSeriesOnBall.le_radius_taylorSeries`: the radius of the Taylor series.
 -/
 
 public section
@@ -117,5 +125,40 @@ theorem hasDerivAt_evalAt [CompleteSpace K] {g : K⟦X⟧} {z : K} (hz : ‖z‖
   congr 1
   ext n
   simp [coeff_derivative, mul_comm]
+
+section Scalar
+
+variable {𝕜 A : Type*} [NontriviallyNormedField 𝕜] [NormedRing A] [NormedAlgebra 𝕜 A]
+
+/-- **Evaluation at scalars.** A series `F` of positive radius with coefficients in a complete
+normed `𝕜`-algebra is the power series at `0` of the function `z ↦ F(z)` on the open ball of radius
+`radius F` in `𝕜`. -/
+theorem hasFPowerSeriesOnBall_evalScalar [CompleteSpace A] {F : A⟦X⟧} (hF : 0 < F.radius) :
+    HasFPowerSeriesOnBall (fun z : 𝕜 ↦ F.evalScalar z)
+      (TauCeti.mkPiRingSeries 𝕜 fun n ↦ coeff n F) 0 F.radius := by
+  have hrad := radius_eq_radius_of_norm_eq (f := F)
+    (TauCeti.mkPiRingSeries 𝕜 fun n ↦ coeff n F) fun n ↦ by simp
+  convert (TauCeti.mkPiRingSeries 𝕜 fun n ↦ coeff n F).hasFPowerSeriesOnBall (hrad ▸ hF) using 2
+    with z
+  simp [evalScalar_def, FormalMultilinearSeries.sum]
+
+/-- The Taylor series at `0` of the function `z ↦ F(z)` defined by a series `F` of positive radius
+is `F`. -/
+theorem taylorSeries_evalScalar [CompleteSpace A] {F : A⟦X⟧} (hF : 0 < F.radius) :
+    TauCeti.taylorSeries (fun z : 𝕜 ↦ F.evalScalar z) 0 = F := by
+  ext n
+  rw [(hasFPowerSeriesOnBall_evalScalar hF).hasFPowerSeriesAt.coeff_taylorSeries,
+    TauCeti.coeff_mkPiRingSeries]
+
+/-- The Taylor series at `a` of a function with a power series on the open ball of radius `r` about
+`a` has radius at least `r`. -/
+theorem _root_.HasFPowerSeriesOnBall.le_radius_taylorSeries {f : 𝕜 → A}
+    {p : FormalMultilinearSeries 𝕜 𝕜 A} {a : 𝕜} {r : ℝ≥0∞} (hf : HasFPowerSeriesOnBall f p a r) :
+    r ≤ (TauCeti.taylorSeries f a).radius := by
+  rw [radius_eq_radius_of_norm_eq p fun n ↦ by
+    rw [hf.hasFPowerSeriesAt.coeff_taylorSeries, p.norm_apply_eq_norm_coef]]
+  exact hf.r_le
+
+end Scalar
 
 end PowerSeries
