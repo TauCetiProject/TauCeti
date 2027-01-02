@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.MeasureTheory.Integral.EReal.Basic
+public import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Statistics.EValue.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import Mathlib.MeasureTheory.Function.JacobianOneDim
@@ -45,7 +46,7 @@ open scoped ENNReal
 namespace TauCeti.Examples.InfiniteExpectedLog
 
 /-- The null law: the uniform law on `(0, 1)`. -/
-noncomputable def nullLaw : Measure ℝ := volume.restrict (Ioo 0 1)
+noncomputable abbrev nullLaw : Measure ℝ := volume.restrict (Ioo 0 1)
 
 /-- The likelihood ratio `1 / (x (1 - log x) ^ 2)`. -/
 noncomputable def ratio (x : ℝ) : ℝ≥0∞ := ENNReal.ofReal (x * (1 - Real.log x) ^ 2)⁻¹
@@ -61,8 +62,6 @@ theorem ratio_def (x : ℝ) : ratio x = ENNReal.ofReal (x * (1 - Real.log x) ^ 2
 
 /-- The definition of the alternative. -/
 theorem alternative_def : alternative = nullLaw.withDensity ratio := (rfl)
-
-instance : IsProbabilityMeasure nullLaw := ⟨by simp [nullLaw]⟩
 
 @[fun_prop]
 theorem measurable_ratio : Measurable ratio := by
@@ -88,12 +87,8 @@ theorem lintegral_alternative (F : ℝ → ℝ≥0∞) :
     ∫⁻ x, F x ∂alternative =
       ∫⁻ u in Ioi 1, ENNReal.ofReal (u ^ 2)⁻¹ * F (Real.exp (1 - u)) := by
   have himage : (fun u ↦ Real.exp (1 - u)) '' Ioi 1 = Ioo 0 1 := by
-    ext x
-    refine ⟨?_, fun hx ↦ ⟨1 - Real.log x, ?_, ?_⟩⟩
-    · rintro ⟨u, hu, rfl⟩
-      exact ⟨Real.exp_pos _, Real.exp_lt_one_iff.2 (sub_neg.2 hu)⟩
-    · exact mem_Ioi.2 (by linarith [Real.log_neg hx.1 hx.2])
-    · simp [Real.exp_log hx.1]
+    rw [← image_image Real.exp (fun u : ℝ ↦ 1 - u), image_const_sub_Ioi, sub_self,
+      Real.image_exp_Iio, Real.exp_zero]
   have hderiv (u : ℝ) : HasDerivAt (fun u ↦ Real.exp (1 - u)) (-Real.exp (1 - u)) u := by
     simpa using ((hasDerivAt_id u).const_sub 1).exp
   rw [alternative, lintegral_withDensity_eq_lintegral_mul_non_measurable _ measurable_ratio
