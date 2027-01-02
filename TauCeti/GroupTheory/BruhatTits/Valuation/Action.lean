@@ -44,6 +44,9 @@ filtration subgroup of `φ`.
   `TauCeti.BruhatTits.Valuation.IsCompatible.mem_torusStabilizer_iff`: `H` is the stabilizer of `φ`
   in `T`, and, for `φ` compatible with `μ`, the set of the `t ∈ T` with `μ t` orthogonal to every
   root.
+* `TauCeti.BruhatTits.Valuation.conjAct_smul_torusStabilizer` and
+  `TauCeti.BruhatTits.Valuation.torusStabilizer_shift`: conjugation by `n` carries `H` to the
+  subgroup `H` of `n • φ`, and `φ` and its shifts have the same `H`.
 
 ## References
 
@@ -277,10 +280,39 @@ theorem mem_torusStabilizer_iff_smul_eq {t : G} :
   simp only [hconj]
   exact ⟨fun h ↦ ext_filtration h, fun h j k ↦ by rw [h]⟩
 
+/-- Conjugation by `n ∈ N` carries the subgroup `H` of `φ` onto that of `n • φ`. -/
+@[simp]
+theorem conjAct_smul_torusStabilizer (n : D.weylNormalizer) :
+    ConjAct.toConjAct (n : G) • φ.torusStabilizer = (n • φ).torusStabilizer := by
+  have hT : ConjAct.toConjAct (n : G) • D.T = D.T :=
+    Subgroup.conjAct_pointwise_smul_iff.mpr (D.weylNormalizer_le_normalizer n.property)
+  ext g
+  rw [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, mem_torusStabilizer_iff,
+    mem_torusStabilizer_iff, ← Subgroup.mem_pointwise_smul_iff_inv_smul_mem, hT]
+  refine and_congr_right fun _ ↦
+    Iff.trans ?_ (P.weylGroupToPerm (D.weylGroupHom n)).surjective.forall.symm
+  -- `n⁻¹ g n` fixes `U (a, k)` if and only if `g` fixes `n U (a, k) n⁻¹`.
+  have hconj : ConjAct.toConjAct ((ConjAct.toConjAct (n : G))⁻¹ • g) =
+      (ConjAct.toConjAct (n : G))⁻¹ * ConjAct.toConjAct g * ConjAct.toConjAct (n : G) := by
+    simp [ConjAct.smul_def]
+  simp only [← conjAct_smul_filtration, hconj, mul_smul, inv_smul_eq_iff]
+
 end Field
 
-variable [Module ℝ M] [Module ℝ N] {P : RootPairing ι ℝ M N} {D : RootDatum P G} [Finite ι]
-  [P.IsCrystallographic]
+variable [Module ℝ M] [Module ℝ N] {P : RootPairing ι ℝ M N} {D : RootDatum P G}
+
+/-- The subgroup `H` does not change when the valuation is shifted: it is the same for all
+valuations equipollent to `φ`. -/
+@[simp]
+theorem torusStabilizer_shift (φ : Valuation D) (v : N) :
+    (φ.shift v).torusStabilizer = φ.torusStabilizer := by
+  ext t
+  simp only [mem_torusStabilizer_iff, filtration_shift]
+  exact and_congr_right fun _ ↦ forall_congr' fun i ↦
+    (Equiv.subRight (P.root' i v)).forall_congr_right
+      (q := fun k ↦ ConjAct.toConjAct t • φ.filtration i k = φ.filtration i k)
+
+variable [Finite ι] [P.IsCrystallographic]
 
 /-- The action on shifts: `n • (φ + v) = n • φ + ν(n) v`, where the Weyl group acts on the coroot
 space by the contragredient of its action on the weight space. -/
