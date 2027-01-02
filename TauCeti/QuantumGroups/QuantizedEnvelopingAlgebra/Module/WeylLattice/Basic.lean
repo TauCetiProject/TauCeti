@@ -280,6 +280,7 @@ theorem restrictScalars_weylLattice_eq_span :
           highestVector D v lam) := by
   refine le_antisymm weylLattice_le_span_word (Submodule.span_le.2 ?_)
   rintro _ ⟨l, rfl⟩
+  rw [SetLike.mem_coe, Submodule.restrictScalars_mem]
   refine smul_mem_weylLattice (list_prod_mem fun x hx => ?_) highestVector_mem_weylLattice
   obtain ⟨p, -, rfl⟩ := List.mem_map.1 hx
   exact quantumDividedPower_f_mem_integralForm p.1 p.2

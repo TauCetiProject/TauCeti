@@ -44,6 +44,9 @@ negative of a simple root, and to `L(∞)`, where the weights are the multidegre
 * `TauCeti.mem_wordLattice_self`, `TauCeti.apply_mem_wordLattice`: the lattice contains `v`, and
   it is stable under the operators when `O → K → V` is a scalar tower.
 * `TauCeti.wordLattice_le`: it is contained in every `O`-submodule with these two properties.
+* `TauCeti.map₂_wordLattice_le_iff`: for a bilinear map `f`, the span of the `f u x` with `u ∈ L`
+  and `x` in the lattice is contained in `S` if and only if all `f u (F_(k₁) ⋯ F_(kₗ) v)` with
+  `u ∈ L` lie in `S`.
 * `TauCeti.wordLattice_le_iSup_inf`: it is the sum of its intersections with the `P_μ`, if `v` lies
   in one of them, each `Fₖ` maps every `P_μ` into some `P_μ'`, and `O → K → V` is a scalar tower.
 * `TauCeti.wordLattice_inf_eq_span`: the intersection with `P_μ` is spanned by the words of weight
@@ -107,6 +110,19 @@ theorem wordLattice_le {N : Submodule O V} (hv : v ∈ N) (hN : ∀ k, ∀ x ∈
   induction w with
   | nil => simpa using hv
   | cons k w ih => simpa using hN k _ ih
+
+/-- The image of `L` and `wordLattice O F v` under a bilinear map `f` is contained in an
+`O`-submodule if and only if every `f u (F_(k₁) ⋯ F_(kₗ) v)` with `u ∈ L` lies in it. -/
+theorem map₂_wordLattice_le_iff {O U W : Type*} [CommSemiring O] [Module O V] [AddCommMonoid U]
+    [Module O U] [AddCommMonoid W] [Module O W] {f : U →ₗ[O] V →ₗ[O] W} {L : Submodule O U}
+    {S : Submodule O W} :
+    Submodule.map₂ f L (wordLattice O F v) ≤ S ↔
+      ∀ u ∈ L, ∀ w : List κ, f u ((w.map F).prod v) ∈ S := by
+  refine ⟨fun h u hu w => h (Submodule.apply_mem_map₂ f hu (list_prod_apply_mem_wordLattice w)),
+    fun h => Submodule.map₂_le.2 fun u hu x hx => ?_⟩
+  have hS : wordLattice O F v ≤ S.comap (f u) :=
+    wordLattice_le_iff.2 fun w => Submodule.mem_comap.2 (h u hu w)
+  exact Submodule.mem_comap.1 (hS hx)
 
 /-- If `v ∈ P μ` and every `Fₖ` maps each `P μ` into some `P μ'`, then every vector
 `F_(k₁) ⋯ F_(kₗ) v` lies in some `P μ'`. -/

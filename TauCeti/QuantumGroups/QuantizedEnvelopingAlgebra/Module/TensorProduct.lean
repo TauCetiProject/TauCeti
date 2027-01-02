@@ -81,14 +81,17 @@ namespace TauCeti.QuantizedEnvelopingAlgebra
 
 variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq ι]
   {D : CartanDatum ι X Y} {q : K}
-  {M : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
-  [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
-  {N : Type*} [AddCommGroup N] [Module K N] [Module (QuantizedEnvelopingAlgebra D q) N]
-  [IsScalarTower K (QuantizedEnvelopingAlgebra D q) N]
 
 local notation "U" => QuantizedEnvelopingAlgebra D q
 
 /-! ### The action of the generators -/
+
+section Operators
+
+variable {M : Type*} [AddCommMonoid M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
+  [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
+  {N : Type*} [AddCommMonoid N] [Module K N] [Module (QuantizedEnvelopingAlgebra D q) N]
+  [IsScalarTower K (QuantizedEnvelopingAlgebra D q) N]
 
 /-- `Eᵢ` acts on `M ⊗ N` as `Eᵢ ⊗ 1 + Kᵢ ⊗ Eᵢ`. -/
 theorem tensorAction_e (i : ι) : tensorAction K U M N (e D q i) =
@@ -107,6 +110,13 @@ theorem tensorAction_k (y : Y) : tensorAction K U M N (k D q y) =
     tensorPairAction K M N (k D q y ⊗ₜ[K] k D q y) := by
   refine LinearMap.ext fun x => ?_
   rw [tensorAction_apply, ← Bialgebra.comulAlgHom_apply, bialgebra_comulAlgHom, comulAlgHom_k]
+
+end Operators
+
+variable {M : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
+  [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
+  {N : Type*} [AddCommGroup N] [Module K N] [Module (QuantizedEnvelopingAlgebra D q) N]
+  [IsScalarTower K (QuantizedEnvelopingAlgebra D q) N]
 
 /-- `Eᵢ (m ⊗ n) = Eᵢ m ⊗ n + Kᵢ m ⊗ Eᵢ n`. -/
 @[simp] theorem e_smul_tmul (i : ι) (m : M) (n : N) :

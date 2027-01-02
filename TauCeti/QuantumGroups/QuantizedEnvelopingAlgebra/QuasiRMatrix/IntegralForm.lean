@@ -8,7 +8,7 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.WeylLattice.Over
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.QuasiRMatrix.Action
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.TensorProduct.Lattice
-import TauCeti.QuantumGroups.QuantumInteger.Semilinear
+import TauCeti.QuantumGroups.QuantumInteger.WordLattice
 
 /-!
 # The quasi-R-matrix preserves integral forms
@@ -23,10 +23,10 @@ and `Θ` preserve the `A`-lattice `L ⊗ P` in `M ⊗ N`, the `A`-span of the `m
 * `P ⊆ N` is the `A`-span of the words in the `Fᵢ^(r)` on a weight vector `n₀` with `Eᵢ n₀ = 0` for
   all `i`.
 
-For example, `L` is the `A`-span of the basis of a based module, and `P` is the lattice `V_R(λ)` in
-the highest-weight module `V(λ)`, for a ring `A = R` between `ℤ[v, v⁻¹]` and `K`. The dual statement
-is for `P ⊗ L` with words in the `Eᵢ^(r)` on a weight vector killed by all `Fᵢ`, and for the
-Chevalley twist of `V_R(λ)`.
+For example, `L` is the `A`-span of the basis of a based module over `A`, and `P` is the lattice
+`V_R(λ)` in the highest-weight module `V(λ)`, for a ring `A = R` between `ℤ[v, v⁻¹]` and `K`. The
+dual statement is for `P ⊗ L` with words in the `Eᵢ^(r)` on a weight vector killed by all `Fᵢ`, and
+for the Chevalley twist of `V_R(λ)`.
 
 The proof is that `L ⊗ P` is generated over the divided powers of the coproducts `Δ(Fᵢ)` by the
 vectors `m ⊗ n₀` with `m ∈ L`. The same holds for `Δ'(Fᵢ) = Fᵢ ⊗ Kᵢ + 1 ⊗ Fᵢ`. Both are proved in
@@ -74,24 +74,6 @@ local notation "𝐅 " i:max n:max => quantumDividedPower (q ^ D.symmetrizer i) 
 
 variable {A : Type*} [CommRing A] [Algebra A K]
 
-omit [DecidableEq ι] in
-/-- If `b'ᵢ g = g bᵢ` for all `i`, and `g` fixes all `x j`, then `g` maps the span of the words in
-the `bᵢ^(r)` on the `x j` with `j ∈ s` onto the span of the words in the `b'ᵢ^(r)` on them. -/
-private theorem map_iSup_wordLattice_quantumDividedPower {V J : Type*} [AddCommGroup V]
-    [Module K V] [Module A V] [IsScalarTower A K V] (s : Set J)
-    {g : Module.End K V} {b b' : ι → Module.End K V}
-    (hb : ∀ i y, b' i (g y) = g (b i y)) {x : J → V} (hx : ∀ j, g (x j) = x j) :
-    (⨆ j ∈ s, wordLattice A (fun k : ι × ℕ =>
-        quantumDividedPower (q ^ D.symmetrizer k.1) (b k.1) k.2) (x j)).map (g.restrictScalars A) =
-      ⨆ j ∈ s, wordLattice A (fun k : ι × ℕ =>
-        quantumDividedPower (q ^ D.symmetrizer k.1) (b' k.1) k.2) (x j) := by
-  refine (map_iSup_wordLattice (F' := fun k : ι × ℕ =>
-    quantumDividedPower (q ^ D.symmetrizer k.1) (b' k.1) k.2) g (fun k y => ?_) s x).trans
-      (by simp only [hx])
-  simpa only [Module.End.smul_def, RingHom.id_apply] using
-    g.map_quantumDividedPower_smul (x := b k.1) (x' := b' k.1)
-      (fun y => by rw [Module.End.smul_def, Module.End.smul_def, hb]) (q ^ D.symmetrizer k.1) k.2 y
-
 variable {M : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
   [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] [Module A M] [IsScalarTower A K M]
   {N : Type*} [AddCommGroup N] [Module K N] [Module (QuantizedEnvelopingAlgebra D q) N]
@@ -131,15 +113,15 @@ private theorem map_lusztigQuasiROperator_map₂_mk_wordLattice_f {L : Submodule
   have hs : ∀ i r, ∀ m ∈ (L : Set M), 𝐅 i r • m ∈ span A (L : Set M) := by simpa using hL
   have h1 := map₂_mk_wordLattice_f_eq_iSup (fun i => by simpa using hA i 1) (κ := simpleK D q)
     (fun i => .inr (by rw [f_mul_simpleK, D.cartan_apply_self, zpow_ofNat]))
-    (fun _ _ hn i => exists_simpleK_smul_eq (hA i) hn) hs hn₀
+    (fun _ _ hn i => exists_simpleK_smul_eq (hA i _) hn) hs hn₀
   have h2 := map₂_mk_wordLattice_f_eq_iSup_tensorAction (M := M) (N := N) hA hs hn₀
   rw [span_eq] at h1 h2
   conv_lhs => rw [h1]
   rw [h2]
   simp only [map_quantumDividedPower]
-  exact map_iSup_wordLattice_quantumDividedPower _
-    (tensorAction_f_lusztigQuasiROperator hq hq2 h)
-    fun m => lusztigQuasiROperator_tmul_of_e_smul_eq_zero hq hq2 h m he
+  exact (map_iSup_wordLattice_quantumDividedPower (fun i => q ^ D.symmetrizer i) _
+    (fun i y => (tensorAction_f_lusztigQuasiROperator hq hq2 h i y).symm) _ _).trans
+      (by simp only [lusztigQuasiROperator_tmul_of_e_smul_eq_zero hq hq2 h _ he])
 
 private theorem map_lusztigQuasiROperator_map₂_mk_wordLattice_e {L : Submodule A N}
     (hL : ∀ i r, ∀ n ∈ L, 𝐄 i r • n ∈ L) {μ : X} {m₀ : M} (hm₀ : m₀ ∈ weightSpace D q M μ)
@@ -150,15 +132,15 @@ private theorem map_lusztigQuasiROperator_map₂_mk_wordLattice_e {L : Submodule
   have hs : ∀ i r, ∀ n ∈ (L : Set N), 𝐄 i r • n ∈ span A (L : Set N) := by simpa using hL
   have h1 := map₂_mk_wordLattice_e_eq_iSup (fun i => by simpa using hA i 1) (κ := simpleKInv D q)
     (fun i => .inr (by rw [e_mul_simpleKInv, D.cartan_apply_self, zpow_ofNat]))
-    (fun _ _ hm i => exists_simpleKInv_smul_eq (hA i) hm) hs hm₀
+    (fun _ _ hm i => exists_simpleKInv_smul_eq (hA i _) hm) hs hm₀
   have h2 := map₂_mk_wordLattice_e_eq_iSup_tensorAction (M := M) (N := N) hA hs hm₀
   rw [span_eq] at h1 h2
   conv_lhs => rw [h1]
   rw [h2]
   simp only [map_quantumDividedPower]
-  exact map_iSup_wordLattice_quantumDividedPower _
-    (tensorAction_e_lusztigQuasiROperator hq hq2 h)
-    fun n => lusztigQuasiROperator_tmul_of_f_smul_eq_zero hq hq2 h n hf
+  exact (map_iSup_wordLattice_quantumDividedPower (fun i => q ^ D.symmetrizer i) _
+    (fun i y => (tensorAction_e_lusztigQuasiROperator hq hq2 h i y).symm) _ _).trans
+      (by simp only [lusztigQuasiROperator_tmul_of_f_smul_eq_zero hq hq2 h _ hf])
 
 /-! #### Words in the `Fᵢ^(r)` on a vector killed by every `Eᵢ` -/
 
@@ -236,7 +218,8 @@ variable {M : Type*} [AddCommGroup M] [Module K M]
   [IsScalarTower R K M]
 
 /-- **`Θ^L` preserves `L ⊗ V_R(λ)`**, and so does its inverse, if the `R`-submodule `L ⊆ M` is
-stable under all `Fᵢ^(r)`. For instance `L` is the `R`-span of the basis of a based module `M`. -/
+stable under all `Fᵢ^(r)`. For instance `L` is the `R`-span of the basis of a based module `M` over
+`R`. -/
 theorem lusztigQuasiROperator_mem_map₂_mk_weylLatticeOver_iff
     {L : Submodule R M}
     (hL : ∀ i r, ∀ m ∈ L, quantumDividedPower (v ^ D.symmetrizer i) (f D v i) r • m ∈ L)
@@ -251,7 +234,7 @@ theorem lusztigQuasiROperator_mem_map₂_mk_weylLatticeOver_iff
     e_smul_highestVector x
 
 /-- **`Θ` preserves `L ⊗ V_R(λ)`**, and so does its inverse, if the `R`-submodule `L ⊆ M` is stable
-under all `Fᵢ^(r)`. For instance `L` is the `R`-span of the basis of a based module `M`. -/
+under all `Fᵢ^(r)`. For instance `L` is the `R`-span of the basis of a based module `M` over `R`. -/
 theorem quasiROperator_mem_map₂_mk_weylLatticeOver_iff
     {L : Submodule R M}
     (hL : ∀ i r, ∀ m ∈ L, quantumDividedPower (v ^ D.symmetrizer i) (f D v i) r • m ∈ L)

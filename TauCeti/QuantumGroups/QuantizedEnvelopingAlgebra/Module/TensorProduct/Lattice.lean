@@ -24,7 +24,7 @@ The same is proved with `Kᵢ⁻¹` replaced by other elements `κᵢ` of `U` wh
 `qᵢ²` and act on weight vectors by scalars from `A`. Then only the `qᵢ` have to come from `A`. The
 case `κᵢ = Kᵢ` is used in
 `TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/QuasiRMatrix/IntegralForm.lean` to show that the
-quasi-R-matrix preserves `L ⊗ P`.
+quasi-R-matrix preserves `L ⊗ P` if also `Eᵢ n₀ = 0` for all `i`.
 
 ## Main results
 
@@ -56,32 +56,6 @@ local notation "U" => QuantizedEnvelopingAlgebra D q
 -- The divided powers `Eᵢ^(r)` and `Fᵢ^(r)`.
 local notation "𝐄 " i:max n:max => quantumDividedPower (q ^ D.symmetrizer i) (e D q i) n
 local notation "𝐅 " i:max n:max => quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n
-
-/-! ### `Kᵢ` and `Kᵢ⁻¹` on a weight vector -/
-
-section Scalars
-
-variable {A : Type*} [CommSemiring A] [Algebra A K]
-  {N : Type*} [AddCommGroup N] [Module K N] [Module (QuantizedEnvelopingAlgebra D q) N]
-  [IsScalarTower K (QuantizedEnvelopingAlgebra D q) N]
-
-/-- If all integer powers of `qᵢ` come from `A`, then `Kᵢ` acts on a weight vector by a scalar
-from `A`. -/
-theorem exists_simpleK_smul_eq {i : ι}
-    (hA : ∀ j : ℤ, (q ^ D.symmetrizer i) ^ j ∈ Set.range (algebraMap A K)) {μ : X} {n : N}
-    (hn : n ∈ weightSpace D q N μ) : ∃ a : A, simpleK D q i • n = algebraMap A K a • n := by
-  obtain ⟨a, ha⟩ := hA (D.pairing μ (D.coroot i))
-  exact ⟨a, by rw [simpleK_smul_of_mem_weightSpace hn, ha]⟩
-
-/-- If all integer powers of `qᵢ` come from `A`, then `Kᵢ⁻¹` acts on a weight vector by a scalar
-from `A`. -/
-theorem exists_simpleKInv_smul_eq {i : ι}
-    (hA : ∀ j : ℤ, (q ^ D.symmetrizer i) ^ j ∈ Set.range (algebraMap A K)) {μ : X} {n : N}
-    (hn : n ∈ weightSpace D q N μ) : ∃ a : A, simpleKInv D q i • n = algebraMap A K a • n := by
-  obtain ⟨a, ha⟩ := hA (-D.pairing μ (D.coroot i))
-  exact ⟨a, by rw [simpleKInv_smul_of_mem_weightSpace hn, ha]⟩
-
-end Scalars
 
 variable {A : Type*} [CommRing A] [Algebra A K]
   {M : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
@@ -171,7 +145,7 @@ theorem map₂_mk_wordLattice_f_eq_iSup_tensorAction
       ⨆ m ∈ s, wordLattice A (fun k : ι × ℕ => tensorAction K U M N (𝐅 k.1 k.2)) (m ⊗ₜ n₀) := by
   refine (map₂_mk_wordLattice_f_eq_iSup (fun i => by simpa using hA i 1) (κ := simpleKInv D q)
     (fun i => .inl ?_)
-    (fun _ _ hn i => exists_simpleKInv_smul_eq (hA i) hn) hs hn₀).trans ?_
+    (fun _ _ hn i => exists_simpleKInv_smul_eq (hA i _) hn) hs hn₀).trans ?_
   · rw [simpleKInv_mul_f, D.cartan_apply_self, zpow_ofNat]
   · simp only [map_quantumDividedPower, tensorAction_f]
 
@@ -186,7 +160,7 @@ theorem map₂_mk_wordLattice_e_eq_iSup_tensorAction
       ⨆ n ∈ s, wordLattice A (fun k : ι × ℕ => tensorAction K U M N (𝐄 k.1 k.2)) (m₀ ⊗ₜ n) := by
   refine (map₂_mk_wordLattice_e_eq_iSup (fun i => by simpa using hA i 1) (κ := simpleK D q)
     (fun i => .inl ?_)
-    (fun _ _ hm i => exists_simpleK_smul_eq (hA i) hm) hs hm₀).trans ?_
+    (fun _ _ hm i => exists_simpleK_smul_eq (hA i _) hm) hs hm₀).trans ?_
   · rw [simpleK_mul_e, D.cartan_apply_self, zpow_ofNat]
   · simp only [map_quantumDividedPower, tensorAction_e]
 

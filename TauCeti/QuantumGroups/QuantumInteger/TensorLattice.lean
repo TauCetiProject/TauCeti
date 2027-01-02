@@ -62,13 +62,13 @@ variable [CommSemiring A] [Algebra A K]
   [AddCommMonoid W] [Module K W] [Module C W] [IsScalarTower K C W]
 
 /-- Let `p` come from `A`, let `κ` and `y` commute up to `p²`, in one of the two orders, and let `κ`
-act on all `y^(m) z` by scalars from `A`. Then `(x ⊗ κ + 1 ⊗ y)^(n) (v ⊗ z)` is the sum of the
-`cₐ x^(a) v ⊗ y^(n-a) z` with `cₐ ∈ A` and `c₀ = 1`. The `cₐ` do not depend on `v`. -/
+act on the `y^(m) z` with `m ≤ n` by scalars from `A`. Then `(x ⊗ κ + 1 ⊗ y)^(n) (v ⊗ z)` is the
+sum of the `cₐ x^(a) v ⊗ y^(n-a) z` with `cₐ ∈ A` and `c₀ = 1`. The `cₐ` do not depend on `v`. -/
 theorem exists_tensorPairAction_quantumDividedPower_tmul_eq_sum {p : K}
     (hp : p ∈ Set.range (algebraMap A K)) (x : B) {y κ : C}
     (hκy : κ * y = p ^ 2 • (y * κ) ∨ y * κ = p ^ 2 • (κ * y)) {z : W}
-    (hκ : ∀ m, ∃ a : A, κ • quantumDividedPower p y m • z =
-      algebraMap A K a • quantumDividedPower p y m • z) (n : ℕ) :
+    (n : ℕ) (hκ : ∀ m ≤ n, ∃ a : A, κ • quantumDividedPower p y m • z =
+      algebraMap A K a • quantumDividedPower p y m • z) :
     ∃ c : ℕ → A, c 0 = 1 ∧ ∀ v : V,
       tensorPairAction K V W (quantumDividedPower p (x ⊗ₜ[K] κ + 1 ⊗ₜ y) n) (v ⊗ₜ z) =
         ∑ a ∈ range (n + 1), c a •
@@ -84,7 +84,7 @@ theorem exists_tensorPairAction_quantumDividedPower_tmul_eq_sum {p : K}
         tmul_zero, smul_zero]
     · rw [Pi.single_eq_of_ne ha, zero_smul]
   obtain ⟨r, rfl⟩ := hp
-  choose e he using hκ
+  choose! e he using hκ
   have hx (a : ℕ) := quantumDividedPower_tmul_left (algebraMap A K r) x κ a
   have hy (m : ℕ) : quantumDividedPower (algebraMap A K r) ((1 : B) ⊗ₜ[K] y) m =
       1 ⊗ₜ quantumDividedPower (algebraMap A K r) y m := by
@@ -100,34 +100,22 @@ theorem exists_tensorPairAction_quantumDividedPower_tmul_eq_sum {p : K}
     refine sum_congr rfl fun a ha => ?_
     have han : a ≤ n := Nat.lt_succ_iff.mp (mem_range.mp ha)
     have hz : κ ^ a • z = algebraMap A K (e 0) ^ a • z :=
-      pow_smul_eq_of_smul_eq (by simpa using he 0) a
+      pow_smul_eq_of_smul_eq (by simpa using he 0 n.zero_le) a
     rw [Nat.add_sub_cancel, Nat.sub_sub_self han, hcoeff, mul_comm (n - a) a]
     simp [hx, hy, mul_smul, hz, smul_comm (quantumDividedPower _ _ _)]
   · refine ⟨fun a => r ^ (a * (n - a)) * e (n - a) ^ a, by simp, fun v => ?_⟩
     rw [quantumDividedPower_add (by simp [h]) hn, map_sum, LinearMap.sum_apply]
     refine sum_congr rfl fun a _ => ?_
     rw [hcoeff]
-    simp [hx, hy, mul_smul, pow_smul_eq_of_smul_eq (he (n - a)) a]
+    simp [hx, hy, mul_smul, pow_smul_eq_of_smul_eq (he (n - a) (n.sub_le a)) a]
 
 end Expansion
 
 variable [CommRing A] [Algebra A K]
-  [AddCommGroup V] [Module K V] [Module B V] [IsScalarTower K B V] [Module A V]
+  [AddCommMonoid V] [Module K V] [Module B V] [IsScalarTower K B V] [Module A V]
   [IsScalarTower A K V]
-  [AddCommGroup W] [Module K W] [Module C W] [IsScalarTower K C W] [Module A W]
+  [AddCommMonoid W] [Module K W] [Module C W] [IsScalarTower K C W] [Module A W]
   [IsScalarTower A K W]
-/-- The lattice `L ⊗ P`, for the span `P` of the words in the `Yₖ` on `w`, lies in an `A`-submodule
-if the vectors `v ⊗ z` with `v ∈ L` and a word `z` do. -/
-private theorem map₂_mk_wordLattice_le {J : Type*} {L : Submodule A V} {Y : J → Module.End K W}
-    {w : W} {S : Submodule A (V ⊗[K] W)}
-    (h : ∀ v ∈ L, ∀ l : List J, v ⊗ₜ[K] (l.map Y).prod w ∈ S) :
-    map₂ ((TensorProduct.mk K V W).restrictScalars₁₂ A A) L (wordLattice A Y w) ≤ S := by
-  refine map₂_le.2 fun v hv z hz => ?_
-  have hP : wordLattice A Y w ≤ S.comap ((TensorProduct.mk K V W v).restrictScalars A) :=
-    wordLattice_le_iff.2 fun l => by
-      simpa only [mem_comap, LinearMap.restrictScalars_apply, TensorProduct.mk_apply] using h v hv l
-  simpa only [mem_comap, LinearMap.restrictScalars_apply, TensorProduct.mk_apply,
-    LinearMap.restrictScalars₁₂_apply_apply] using hP hz
 
 variable {p : ι → K} {x : ι → B} {y κ : ι → C} {s : Set V} {w : W}
 
@@ -162,13 +150,13 @@ theorem map₂_mk_wordLattice_right_eq_iSup :
   have hY (i : ι) (n : ℕ) (l : List (ι × ℕ)) : (((i, n) :: l).map Y).prod w =
       quantumDividedPower (p i) (y i) n • (l.map Y).prod w := by
     rw [List.map_cons, List.prod_cons, mul_apply_eq_comp, Algebra.lsmul_apply]
-  have hexp (i : ι) (l : List (ι × ℕ)) :=
+  have hexp (i : ι) (l : List (ι × ℕ)) (n : ℕ) :=
     exists_tensorPairAction_quantumDividedPower_tmul_eq_sum (V := V) (hp i) (x i) (hκy i)
-      (z := (l.map Y).prod w) fun m => by simpa only [hY] using hκ i ((i, m) :: l)
+      (z := (l.map Y).prod w) n fun m _ => by simpa only [hY] using hκ i ((i, m) :: l)
   set S := ⨆ v ∈ s, wordLattice A D (v ⊗ₜ[K] w)
   set T := map₂ ((TensorProduct.mk K V W).restrictScalars₁₂ A A) (span A s) (wordLattice A Y w)
-  have hS₀ {v : V} (hv : v ∈ s) : v ⊗ₜ[K] w ∈ S :=
-    mem_iSup_of_mem v (mem_iSup_of_mem hv mem_wordLattice_self)
+  have hS₀ : span A s ≤ S.comap (((TensorProduct.mk K V W).flip w).restrictScalars A) :=
+    span_le.2 fun v hv => mem_iSup_of_mem v (mem_iSup_of_mem hv (by simp))
   have hT₀ {v : V} {z : W} (hv : v ∈ span A s) (hz : z ∈ wordLattice A Y w) : v ⊗ₜ[K] z ∈ T := by
     simpa only [LinearMap.restrictScalars₁₂_apply_apply, TensorProduct.mk_apply] using
       apply_mem_map₂ ((TensorProduct.mk K V W).restrictScalars₁₂ A A) hv hz
@@ -176,21 +164,19 @@ theorem map₂_mk_wordLattice_right_eq_iSup :
   have hS (k : ι × ℕ) : S ≤ S.comap ((D k).restrictScalars A) := iSup₂_le fun v hv t ht => by
     rw [mem_comap, LinearMap.restrictScalars_apply]
     exact mem_iSup_of_mem v (mem_iSup_of_mem hv (apply_mem_wordLattice k ht))
-  have hT (k : ι × ℕ) : T ≤ T.comap ((D k).restrictScalars A) := by
-    obtain ⟨i, n⟩ := k
-    refine map₂_mk_wordLattice_le fun v hv l => ?_
+  have hT : ∀ k : ι × ℕ, T ≤ T.comap ((D k).restrictScalars A) := fun ⟨i, n⟩ =>
+      map₂_wordLattice_le_iff.2 fun v hv l => by
     obtain ⟨c, -, h⟩ := hexp i l n
-    rw [mem_comap, LinearMap.restrictScalars_apply, h v]
+    rw [LinearMap.restrictScalars₁₂_apply_apply, TensorProduct.mk_apply, mem_comap,
+      LinearMap.restrictScalars_apply, h v]
     exact sum_mem fun a _ => smul_mem _ _ (hT₀ (hL i a v hv)
       (hY i (n - a) l ▸ list_prod_apply_mem_wordLattice _))
-  refine le_antisymm (map₂_mk_wordLattice_le fun v hv l => ?_) (iSup₂_le fun v hv =>
+  refine le_antisymm (map₂_wordLattice_le_iff.2 fun v hv l => ?_) (iSup₂_le fun v hv =>
     wordLattice_le (hT₀ (subset_span hv) mem_wordLattice_self) fun k t ht => by
       simpa only [mem_comap, LinearMap.restrictScalars_apply] using hT k ht)
+  rw [LinearMap.restrictScalars₁₂_apply_apply, TensorProduct.mk_apply]
   induction l generalizing v with
-  | nil =>
-    have h : span A s ≤ S.comap (((TensorProduct.mk K V W).flip w).restrictScalars A) :=
-      span_le.2 fun v hv => by simpa using hS₀ hv
-    simpa using h hv
+  | nil => simpa using hS₀ hv
   | cons k l ih =>
     obtain ⟨i, n⟩ := k
     induction n using Nat.strong_induction_on generalizing v with
@@ -199,6 +185,8 @@ theorem map₂_mk_wordLattice_right_eq_iSup :
       have hmem := hS (i, n) (ih v hv)
       rw [mem_comap, LinearMap.restrictScalars_apply, h v, sum_range_succ'] at hmem
       simp only [hc, one_smul, quantumDividedPower_zero, Nat.sub_zero, ← hY] at hmem
+      -- The subtraction uses the additive inverses that come from the action of the field `K`.
+      let := Module.addCommMonoidToAddCommGroup K (M := V ⊗[K] W)
       refine (add_mem_cancel_left (sum_mem fun a ha => S.smul_mem _ ?_)).1 hmem
       exact ihn (n - (a + 1)) (by have := mem_range.1 ha; omega) _ (hL i (a + 1) v hv)
 
