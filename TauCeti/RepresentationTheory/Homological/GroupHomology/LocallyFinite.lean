@@ -22,9 +22,10 @@ order of `S`, so:
 
 * positive-degree homology of a locally finite group is a torsion group
   (`groupHomology.isAddTorsion_groupHomology_succ`);
-* positive-degree homology of a locally finite group vanishes when the order of every element of
-  `G` is a unit of `k` (`groupHomology.subsingleton_of_forall_isUnit_orderOf`), since the order of
-  each finite subgroup is then a unit of `k`.
+* positive-degree homology vanishes when multiplication by the order of each element of `G` is
+  bijective on `A` (`Rep.subsingleton_groupHomology_of_forall_bijective_orderOf_nsmul`). Indeed,
+  `TauCeti.isUnit_natCard_iff_forall_isUnit_orderOf` applied in `Module.End k A` shows that
+  multiplication by the order of each finite subgroup is then bijective on `A` too.
 
 Commutative torsion groups are locally finite, so these apply to every torsion abelian group. For
 the Eilenberg--MacLane space `K(A, 1)` of a torsion abelian group `A`, whose singular homology is
@@ -37,8 +38,10 @@ the class of torsion abelian groups.
   comes from a finite subgroup.
 * `groupHomology.isAddTorsion_groupHomology_succ`: positive-degree homology of a locally finite
   group is torsion.
-* `groupHomology.subsingleton_of_forall_isUnit_orderOf`: positive-degree homology of a locally
-  finite group vanishes when the order of every element is a unit of the coefficients.
+* `Rep.subsingleton_groupHomology_of_forall_bijective_orderOf_nsmul`: positive-degree homology
+  vanishes when every element order acts bijectively on the coefficients.
+* `TauCeti.subsingleton_groupHomology_of_forall_isUnit_addOrderOf`: `Hₙ₊₁(A, k) = 0` when the
+  order of every element of the abelian group `A` is a unit of `k`.
 
 ## References
 
@@ -76,13 +79,40 @@ theorem isAddTorsion_groupHomology_succ (A : Rep k G) (n : ℕ) :
   refine isOfFinAddOrder_iff_nsmul_eq_zero.2 ⟨Nat.card S, Nat.card_pos, ?_⟩
   rw [← map_nsmul, natCard_nsmul_eq_zero, map_zero]
 
-/-- **Positive-degree homology of a locally finite group vanishes when the orders of its elements
-are invertible**: if the order of every element of `G` is a unit of `k`, then `Hₙ₊₁(G, A) = 0`. -/
-theorem subsingleton_of_forall_isUnit_orderOf (A : Rep k G) (h : ∀ g : G, IsUnit (orderOf g : k))
-    (n : ℕ) : Subsingleton (groupHomology A (n + 1)) :=
-  ModuleCat.isZero_iff_subsingleton.1 <| TauCeti.groupHomology.isZero_groupHomology_of_directed
-    (TauCeti.Group.directed_closure_finset G) (TauCeti.Group.iSup_closure_finset G) fun _ ↦
-      ModuleCat.isZero_iff_subsingleton.2 <| subsingleton_of_isUnit_natCard _
-        (TauCeti.isUnit_natCard_iff_forall_isUnit_orderOf.2 fun g ↦ Subgroup.orderOf_coe g ▸ h g) n
+/-- **Vanishing of positive-degree homology of a locally finite group.** If multiplication by
+`orderOf g` is bijective on `A` for every `g : G`, then `Hₙ₊₁(G, A) = 0`. This holds, for
+instance, for a `ℚ`-vector space viewed as a `ℤ`-module, even though the element orders need
+not be units in `ℤ`. -/
+theorem _root_.Rep.subsingleton_groupHomology_of_forall_bijective_orderOf_nsmul (A : Rep k G)
+    (h : ∀ g : G, Function.Bijective fun a : A ↦ orderOf g • a) (n : ℕ) :
+    Subsingleton (groupHomology A (n + 1)) := by
+  refine subsingleton_of_forall_eq 0 fun x ↦ ?_
+  obtain ⟨S, _, y, rfl⟩ := exists_finite_subgroup_map_eq x
+  have hu (g : G) : IsUnit (orderOf g : Module.End k A) := (Module.End.isUnit_iff _).2 (h g)
+  have hS : IsUnit (Nat.card S : Module.End k A) :=
+    TauCeti.isUnit_natCard_iff_forall_isUnit_orderOf.2 fun g ↦ Subgroup.orderOf_coe g ▸ hu g
+  have := subsingleton_of_bijective_nsmul (Rep.res S.subtype A)
+    ((Module.End.isUnit_iff _).1 hS) n
+  rw [Subsingleton.elim y 0, map_zero]
 
 end groupHomology
+
+namespace TauCeti
+
+/-- **An abelian group whose element orders are invertible in `k` is `k`-acyclic.** If the order
+of every element of an abelian group `A` is a unit of `k`, then the positive-degree group homology
+of `A` with trivial coefficients `k` vanishes. Over a nonzero ring the hypothesis forces `A` to be
+a torsion group. -/
+theorem subsingleton_groupHomology_of_forall_isUnit_addOrderOf (k : Type u) [CommRing k]
+    {A : Type u} [AddCommGroup A] (h : ∀ a : A, IsUnit (addOrderOf a : k)) (n : ℕ) :
+    Subsingleton (groupHomology (Rep.trivial k (Multiplicative A) k) (n + 1)) := by
+  cases subsingleton_or_nontrivial k
+  · exact Module.subsingleton k _
+  -- over a nonzero ring the orders are nonzero, so `A` is torsion, hence locally finite
+  have := Group.isLocallyFinite_multiplicative_iff.2 fun a ↦
+    not_not.1 <| addOrderOf_eq_zero_iff.not.1 fun h0 ↦ (h a).ne_zero (by rw [h0, Nat.cast_zero])
+  refine Rep.subsingleton_groupHomology_of_forall_bijective_orderOf_nsmul _ (fun g ↦ ?_) n
+  have hg : IsUnit (orderOf g : k) := orderOf_ofAdd_eq_addOrderOf g.toAdd ▸ h g.toAdd
+  simpa only [Nat.cast_smul_eq_nsmul] using hg.smul_bijective (β := k)
+
+end TauCeti
