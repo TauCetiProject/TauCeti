@@ -84,7 +84,7 @@ namespace OpenPartialHomeomorph
 function `f` that is continuous at `p₀`, then `f` is continuous at all points near `p₀`. -/
 theorem eventually_continuousAt_of_eventually_mem_iff {X P F : Type*}
     [TopologicalSpace X] [TopologicalSpace P] [TopologicalSpace F] [LocallyCompactSpace F]
-    {e : OpenPartialHomeomorph (P × F) X} {Z : Set X} (hZc : IsClosed Z)
+    (e : OpenPartialHomeomorph (P × F) X) {Z : Set X} (hZc : IsClosed Z)
     {f : P → F} {p₀ : P} (hp : (p₀, f p₀) ∈ e.source) (hf : ContinuousAt f p₀)
     (hZ : ∀ᶠ q in 𝓝 (p₀, f p₀), e q ∈ Z ↔ q.2 = f q.1) : ∀ᶠ p in 𝓝 p₀, ContinuousAt f p := by
   refine hf.eventually_continuousAt_of_eventually_eventually_ne ?_

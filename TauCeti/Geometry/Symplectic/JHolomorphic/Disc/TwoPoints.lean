@@ -117,25 +117,6 @@ private theorem exists_pos_forall_exists_apply_eq_of_apply_zero_eq {F : Type*}
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {J : E → E →L[ℝ] E} {x₀ : E}
 
-omit [FiniteDimensional ℝ E] in
-/-- A small disc near `x₀`, read in linear coordinates centred at `x₀`. -/
-private theorem contDiffOn_comp_sub_and_norm_le {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    (Ψ : E →L[ℝ] F) {V : ℂ → E} {r : ℝ} (hV : ContDiffOn ℝ 1 V (ball 0 1))
-    (hVr : ∀ z ∈ ball (0 : ℂ) 1, ‖V z - x₀‖ < r / (‖Ψ‖ + 1))
-    (hDV : ∀ z ∈ ball (0 : ℂ) 1, ‖fderiv ℝ V z‖ ≤ r / (‖Ψ‖ + 1)) :
-    ContDiffOn ℝ 1 (fun w ↦ Ψ (V w - x₀)) (ball 0 1) ∧ ∀ z ∈ ball (0 : ℂ) 1,
-      ‖Ψ (V z - x₀)‖ < r ∧ ‖fderiv ℝ (fun w ↦ Ψ (V w - x₀)) z‖ ≤ r ∧
-        fderiv ℝ (fun w ↦ Ψ (V w - x₀)) z = Ψ ∘L fderiv ℝ V z := by
-  refine ⟨Ψ.contDiff.comp_contDiffOn (hV.sub contDiffOn_const), fun z hz ↦ ?_⟩
-  have hd : fderiv ℝ (fun w ↦ Ψ (V w - x₀)) z = Ψ ∘L fderiv ℝ V z :=
-    (Ψ.hasFDerivAt.comp z (((hV.differentiableOn one_ne_zero).differentiableAt
-      (isOpen_ball.mem_nhds hz)).hasFDerivAt.sub_const x₀)).fderiv
-  have h1 := (lt_div_iff₀ (by positivity)).1 (hVr z hz)
-  have h2 := (le_div_iff₀ (by positivity)).1 (hDV z hz)
-  refine ⟨?_, hd ▸ ?_, hd⟩
-  · linarith [Ψ.le_opNorm (V z - x₀), norm_nonneg (V z - x₀)]
-  · linarith [Ψ.opNorm_comp_le (fderiv ℝ V z), norm_nonneg (fderiv ℝ V z)]
-
 omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
 /-- A sequence which is small compared with another one is, for large `n`, the same as a sequence
 satisfying such a bound for all `n`, with factors `δ n → 0` in a given interval `[0, c]`. -/
@@ -175,12 +156,8 @@ private theorem exists_pos_forall_exists_apply_eq (hJ : ContDiffAt ℝ 1 J x₀)
         eLpNorm (fderiv ℝ u) 3 (volume.restrict (ball 0 1)) ≤ B := by
   obtain ⟨n, Φ, J', hΦJ, hJ', hJ'0, htr⟩ :=
     hJ.exists_continuousLinearEquiv_euclideanSpace_of_apply_apply_eq_neg hJsq.self_of_nhds
-  have hJJ' : ∀ᶠ x in 𝓝 0, ∀ v, J' x (J' x v) = -v := by
-    have hA : Tendsto (fun x ↦ x₀ + Φ x) (𝓝 0) (𝓝 x₀) :=
-      Continuous.tendsto' (by fun_prop) _ _ (by simp)
-    filter_upwards [hA.eventually hJsq] with x hx v
-    exact Φ.injective (by rw [hΦJ, hΦJ, hx, map_neg])
-  obtain ⟨r, hr, c, hc, B, H⟩ := exists_pos_forall_exists_apply_eq_of_apply_zero_eq hJ' hJ'0 hJJ'
+  obtain ⟨r, hr, c, hc, B, H⟩ := exists_pos_forall_exists_apply_eq_of_apply_zero_eq hJ' hJ'0
+    (Φ.eventually_apply_apply_eq_neg hΦJ hJsq)
   set Ψ := Φ.symm.toContinuousLinearMap
   set A := Φ.toContinuousLinearMap
   set A' := ContinuousLinearMap.compL ℝ ℂ _ E A
@@ -188,16 +165,16 @@ private theorem exists_pos_forall_exists_apply_eq (hJ : ContDiffAt ℝ 1 J x₀)
   refine ⟨r / (‖Ψ‖ + 1), by positivity, c / (‖Ψ‖ + 1), by positivity,
     (‖A‖ + 1) * (6 * (‖Ψ‖ + 1)), by positivity, ‖A'‖₊ * B, fun V hV hVr hDV hcr a ha b hb X δ hδ hδc
       hX ↦ ?_⟩
-  obtain ⟨hV', hspec⟩ := contDiffOn_comp_sub_and_norm_le Ψ hV hVr hDV
+  obtain ⟨hV', hspec⟩ := Ψ.contDiffOn_comp_sub_and_norm_le hV hVr hDV
   have hXV : Ψ (X - x₀) - Ψ (V b - x₀) = Ψ (X - V b) := by rw [← map_sub, sub_sub_sub_cancel_right]
   have hδc' : ‖Ψ‖ * δ ≤ c := by linarith [(le_div_iff₀ (by positivity)).1 hδc]
   obtain ⟨u, hu, hucr, hua, hub, huV, huB⟩ := H (fun w ↦ Ψ (V w - x₀)) hV'
     (fun z hz ↦ (hspec z hz).1) (fun z hz ↦ (hspec z hz).2.1)
     (fun z hz ↦ by
       rw [(hspec z hz).2.2]
-      refine Φ.injective ?_
-      have h := hcr z hz
-      simpa [hΦJ, Ψ] using h) a ha b hb (Ψ (X - x₀)) (‖Ψ‖ * δ) (by positivity) hδc' (by
+      -- `(Ψ ∘L D) w` is `Φ⁻¹ (D w)` by definition of the composition and of `Ψ`.
+      exact Φ.symm_apply_add_apply_symm_eq_zero (hΦJ _) (by simpa [Ψ] using hcr z hz))
+    a ha b hb (Ψ (X - x₀)) (‖Ψ‖ * δ) (by positivity) hδc' (by
       rw [hXV, mul_assoc]
       exact (Ψ.le_opNorm _).trans (by gcongr))
   refine ⟨fun w ↦ x₀ + A (u w), contDiffOn_const.add (A.contDiff.comp_contDiffOn hu),

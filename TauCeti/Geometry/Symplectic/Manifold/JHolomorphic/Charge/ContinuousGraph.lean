@@ -323,7 +323,7 @@ theorem exists_lipschitzOnWith_of_continuousAt (hE : 4 ≤ finrank ℝ E) (hZc :
     (hFZ : ∀ᶠ p in 𝓝 (w₀, F w₀), e p ∈ Z ↔ p.2 = F p.1) :
     ∃ K, ∃ t ∈ 𝓝 w₀, LipschitzOnWith K F t := by
   have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
-  have hFc := OpenPartialHomeomorph.eventually_continuousAt_of_eventually_mem_iff hZc hp hF hFZ
+  have hFc := e.eventually_continuousAt_of_eventually_mem_iff hZc hp hF hFZ
   obtain ⟨e', δ, ε, hsh, hy, he'⟩ := exists_isSheetChart_of_eventually_mem_iff hp hFc hFZ
   set y := e (w₀, F w₀)
   obtain ⟨r₁, hr₁, κ, hκ, H₁⟩ := A.exists_pos_forall_eventually_subsingleton hE hZc hU hZ hsh hy
