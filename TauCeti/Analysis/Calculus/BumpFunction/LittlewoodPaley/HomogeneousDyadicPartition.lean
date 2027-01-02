@@ -15,15 +15,20 @@ import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 # Smooth homogeneous dyadic partitions
 
 A **smooth homogeneous dyadic family** on a real normed space `E` is a family of smooth functions
-`ψⱼ : E → ℝ`, `j ∈ ℤ`, such that `ψⱼ` is supported in an annulus of radii comparable to `2^j` and
-`‖D^k ψⱼ‖ ≤ B_k 2^{-jk}` uniformly in `j`. A **smooth homogeneous dyadic partition** is a smooth
-homogeneous dyadic family with sum `1` on `E \ {0}`. These are the properties of a frequency
-partition on which the theory of homogeneous Besov spaces rests. No relation between the pieces at
-different scales is assumed, nor any sign or symmetry.
+`ψⱼ : E → G`, `j ∈ ℤ`, with values in a real normed space `G`, such that `ψⱼ` is supported in an
+annulus of radii comparable to `2^j` and `‖D^k ψⱼ‖ ≤ B_k 2^{-jk}` uniformly in `j`. A **smooth
+homogeneous dyadic partition** is a smooth homogeneous dyadic family of real functions with sum `1`
+on `E \ {0}`. These are the properties of a frequency partition on which the theory of homogeneous
+Besov spaces rests. No relation between the pieces at different scales is assumed, nor any sign or
+symmetry.
 
 This is the counterpart over `ℤ` of the inhomogeneous notions `TauCeti.IsDyadicFamily` and
 `TauCeti.IsDyadicPartition`, in which a single piece collects all the low frequencies. Here every
 piece vanishes near the origin, so the pieces cannot sum to `1` there.
+
+Frequency cutoffs are real functions, but the symbols of Fourier multipliers are complex ones. A
+real family is also a complex one, and the complex families are closed under products and
+conjugation, so that the symbols `|ψⱼ|²` of `Pⱼ Pⱼ*` form a family when the symbols `ψⱼ` of `Pⱼ` do.
 
 The basic examples are the dilates `ψⱼ = ψ (2^{-j} ·)` of one smooth function `ψ` supported in an
 annulus. If `χ` is smooth and compactly supported, and equal to `1` near the origin, then the
@@ -32,17 +37,21 @@ of a bump function (`ContDiffBump.littlewoodPaley`) is of this form.
 
 ## Main declarations
 
-* `TauCeti.IsHomogeneousDyadicFamily`: the predicate that `ψ : ℤ → E → ℝ` is a smooth homogeneous
+* `TauCeti.IsHomogeneousDyadicFamily`: the predicate that `ψ : ℤ → E → G` is a smooth homogeneous
   dyadic family.
 * `TauCeti.IsHomogeneousDyadicPartition`: the predicate that `ψ` is a smooth homogeneous dyadic
   partition.
+* `TauCeti.IsHomogeneousDyadicFamily.clm_comp`, `TauCeti.IsHomogeneousDyadicFamily.ofReal`,
+  `TauCeti.IsHomogeneousDyadicFamily.mul` and `TauCeti.IsHomogeneousDyadicFamily.mul_star`: new
+  families from old ones.
 * `TauCeti.IsHomogeneousDyadicFamily.exists_mul_eq_zero`: finite overlap, between two families.
 * `TauCeti.IsHomogeneousDyadicFamily.exists_eq_sum_Ico_mul`: a piece of a family is the sum of its
   products with the nearby pieces of a partition.
 * `TauCeti.isHomogeneousDyadicFamily_comp_two_zpow_inv_smul`: the family of dilates of a function
   supported in an annulus.
 * `TauCeti.isHomogeneousDyadicPartition_telescope`: the partition of a cutoff function.
-* `ContDiffBump.isHomogeneousDyadicPartition_littlewoodPaley`: the partition of a bump function.
+* `ContDiffBump.isHomogeneousDyadicPartition_littlewoodPaley`: the partition of a bump function, and
+  `ContDiffBump.isHomogeneousDyadicFamily_ofReal_littlewoodPaley`, its pieces as complex symbols.
 
 ## References
 
@@ -58,12 +67,14 @@ open scoped ContDiff
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup G]
+  [NormedSpace ℝ G]
 
-/-- A family `ψⱼ`, `j ∈ ℤ`, of real functions on `E` is a **smooth homogeneous dyadic family** if
-the `ψⱼ` are smooth, `ψⱼ` is supported in the annulus `2^j a ≤ ‖ξ‖ ≤ 2^j b` for some `a > 0` and
-`b`, and the derivatives of order `k` satisfy `‖D^k ψⱼ‖ ≤ B_k 2^{-jk}` uniformly in `j`. -/
-structure IsHomogeneousDyadicFamily (ψ : ℤ → E → ℝ) : Prop where
+/-- A family `ψⱼ`, `j ∈ ℤ`, of functions on `E` with values in a real normed space is a **smooth
+homogeneous dyadic family** if the `ψⱼ` are smooth, `ψⱼ` is supported in the annulus
+`2^j a ≤ ‖ξ‖ ≤ 2^j b` for some `a > 0` and `b`, and the derivatives of order `k` satisfy
+`‖D^k ψⱼ‖ ≤ B_k 2^{-jk}` uniformly in `j`. -/
+structure IsHomogeneousDyadicFamily (ψ : ℤ → E → G) : Prop where
   /-- The pieces are smooth. -/
   contDiff (j : ℤ) : ContDiff ℝ ∞ (ψ j)
   /-- The `j`-th piece is supported where `‖ξ‖` is comparable to `2^j`. -/
@@ -74,7 +85,7 @@ structure IsHomogeneousDyadicFamily (ψ : ℤ → E → ℝ) : Prop where
     ‖iteratedFDeriv ℝ k (ψ j) ξ‖ ≤ B / (2 ^ j) ^ k
 
 /-- A **smooth homogeneous dyadic partition** is a smooth homogeneous dyadic family `ψⱼ`, `j ∈ ℤ`,
-with sum `1` away from the origin. -/
+of real functions with sum `1` away from the origin. -/
 structure IsHomogeneousDyadicPartition (ψ : ℤ → E → ℝ) : Prop
     extends IsHomogeneousDyadicFamily ψ where
   /-- The pieces sum to `1` away from the origin. -/
@@ -82,7 +93,9 @@ structure IsHomogeneousDyadicPartition (ψ : ℤ → E → ℝ) : Prop
 
 namespace IsHomogeneousDyadicFamily
 
-variable {ψ ψ' : ℤ → E → ℝ}
+section Values
+
+variable {ψ : ℤ → E → G}
 
 /-- The pieces of a homogeneous dyadic family vanish at the origin. -/
 theorem apply_zero (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ) : ψ j 0 = 0 := by
@@ -92,12 +105,89 @@ theorem apply_zero (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ) : ψ j 0 = 0 :
   rw [norm_zero] at this
   exact this.not_gt (by positivity)
 
+/-- The pieces of a homogeneous dyadic family vanish near the origin. -/
+theorem zero_notMem_tsupport (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ) :
+    (0 : E) ∉ tsupport (ψ j) := by
+  obtain ⟨a, b, ha, hab⟩ := hψ.exists_norm_le_and_le_norm
+  rw [notMem_tsupport_iff_eventuallyEq]
+  filter_upwards [ball_mem_nhds (0 : E) (show (0 : ℝ) < 2 ^ j * a by positivity)] with ξ hξ
+  by_contra h
+  exact (mem_ball_zero_iff.1 hξ).not_ge (hab j ξ h).2
+
 /-- The pieces of a homogeneous dyadic family are compactly supported. -/
 theorem hasCompactSupport [ProperSpace E] (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ) :
     HasCompactSupport (ψ j) := by
   obtain ⟨a, b, -, hab⟩ := hψ.exists_norm_le_and_le_norm
   exact .of_support_subset_isCompact (isCompact_closedBall 0 (2 ^ j * b))
     fun ξ hξ ↦ mem_closedBall_zero_iff.2 (hab j ξ hξ).1
+
+/-- The pieces of a homogeneous dyadic family are bounded, uniformly in `j`. -/
+theorem exists_norm_le (hψ : IsHomogeneousDyadicFamily ψ) :
+    ∃ B : ℝ, 0 ≤ B ∧ ∀ (j : ℤ) (ξ : E), ‖ψ j ξ‖ ≤ B := by
+  obtain ⟨B, hB⟩ := hψ.exists_norm_iteratedFDeriv_le 0
+  simp only [norm_iteratedFDeriv_zero, pow_zero, div_one] at hB
+  exact ⟨B, (norm_nonneg _).trans (hB 0 0), hB⟩
+
+/-- The composition of a homogeneous dyadic family with a continuous linear map is a homogeneous
+dyadic family. -/
+theorem clm_comp {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H]
+    (hψ : IsHomogeneousDyadicFamily ψ) (L : G →L[ℝ] H) :
+    IsHomogeneousDyadicFamily fun j ξ ↦ L (ψ j ξ) where
+  contDiff j := L.contDiff.comp (hψ.contDiff j)
+  exists_norm_le_and_le_norm := by
+    obtain ⟨a, b, ha, hab⟩ := hψ.exists_norm_le_and_le_norm
+    exact ⟨a, b, ha, fun j ξ hξ ↦ hab j ξ fun h ↦ hξ (by rw [h, map_zero])⟩
+  exists_norm_iteratedFDeriv_le k := by
+    obtain ⟨B, hB⟩ := hψ.exists_norm_iteratedFDeriv_le k
+    refine ⟨‖L‖ * B, fun j ξ ↦ ?_⟩
+    refine (L.norm_iteratedFDeriv_comp_left (hψ.contDiff j).contDiffAt (mod_cast le_top)).trans ?_
+    rw [mul_div_assoc]
+    gcongr
+    exact hB j ξ
+
+/-- A homogeneous dyadic family of real functions is one of complex functions. -/
+theorem ofReal {ψ : ℤ → E → ℝ} (hψ : IsHomogeneousDyadicFamily ψ) :
+    IsHomogeneousDyadicFamily fun j ξ ↦ (ψ j ξ : ℂ) :=
+  hψ.clm_comp Complex.ofRealCLM
+
+/-- The products of the pieces of two homogeneous dyadic families with the same index form a
+homogeneous dyadic family, by the Leibniz formula. -/
+theorem mul {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] {ψ ψ' : ℤ → E → A}
+    (hψ : IsHomogeneousDyadicFamily ψ) (hψ' : IsHomogeneousDyadicFamily ψ') :
+    IsHomogeneousDyadicFamily fun j ξ ↦ ψ j ξ * ψ' j ξ where
+  contDiff j := (hψ.contDiff j).mul (hψ'.contDiff j)
+  exists_norm_le_and_le_norm := by
+    obtain ⟨a, b, ha, hab⟩ := hψ.exists_norm_le_and_le_norm
+    exact ⟨a, b, ha, fun j ξ hξ ↦ hab j ξ (left_ne_zero_of_mul hξ)⟩
+  exists_norm_iteratedFDeriv_le k := by
+    choose B hB using hψ.exists_norm_iteratedFDeriv_le
+    choose B' hB' using hψ'.exists_norm_iteratedFDeriv_le
+    refine ⟨∑ i ∈ Finset.range (k + 1), k.choose i * B i * B' (k - i), fun j ξ ↦ ?_⟩
+    refine (norm_iteratedFDeriv_mul_le (hψ.contDiff j) (hψ'.contDiff j) ξ
+      (mod_cast le_top)).trans ?_
+    rw [Finset.sum_div]
+    refine Finset.sum_le_sum fun i hi ↦ ?_
+    have hik : i + (k - i) = k := Nat.add_sub_cancel' (Finset.mem_range_succ_iff.1 hi)
+    calc _ ≤ k.choose i * (B i / (2 ^ j) ^ i) * (B' (k - i) / (2 ^ j) ^ (k - i)) := by
+          gcongr
+          · exact mul_nonneg (Nat.cast_nonneg _) ((norm_nonneg _).trans (hB i j ξ))
+          · exact hB i j ξ
+          · exact hB' (k - i) j ξ
+      _ = k.choose i * B i * B' (k - i) / (2 ^ j) ^ (i + (k - i)) := by
+          rw [pow_add]
+          field_simp
+      _ = _ := by rw [hik]
+
+/-- The functions `ψⱼ ψⱼ*` of a complex homogeneous dyadic family `ψ`, that is `|ψⱼ|²`, form a
+homogeneous dyadic family. If `ψⱼ` is the symbol of a Fourier multiplier `Pⱼ`, they are the symbols
+of `Pⱼ Pⱼ*`. -/
+theorem mul_star {ψ : ℤ → E → ℂ} (hψ : IsHomogeneousDyadicFamily ψ) :
+    IsHomogeneousDyadicFamily fun j ξ ↦ ψ j ξ * star (ψ j ξ) :=
+  hψ.mul (hψ.clm_comp Complex.conjCLE.toContinuousLinearMap)
+
+end Values
+
+variable {ψ ψ' : ℤ → E → ℝ}
 
 /-- If the pieces `ψⱼ` and `ψ'ₖ` of two homogeneous dyadic families are both nonzero at some point,
 then `k < j + L`, where `L` depends only on the two families. -/
@@ -149,7 +239,7 @@ end IsHomogeneousDyadicFamily
 
 /-- **The dilates of one function.** If `ψ` is smooth and supported in the annulus `a ≤ ‖ξ‖ ≤ b`,
 with `a > 0`, then the dilates `ψ (2^{-j} ·)`, `j ∈ ℤ`, form a smooth homogeneous dyadic family. -/
-theorem isHomogeneousDyadicFamily_comp_two_zpow_inv_smul [ProperSpace E] {ψ : E → ℝ} {a b : ℝ}
+theorem isHomogeneousDyadicFamily_comp_two_zpow_inv_smul [ProperSpace E] {ψ : E → G} {a b : ℝ}
     (hψ : ContDiff ℝ ∞ ψ) (ha : 0 < a) (hab : ∀ ξ, ψ ξ ≠ 0 → a ≤ ‖ξ‖ ∧ ‖ξ‖ ≤ b) :
     IsHomogeneousDyadicFamily fun (j : ℤ) ξ ↦ ψ (((2 : ℝ) ^ j)⁻¹ • ξ) := by
   refine ⟨fun j ↦ hψ.comp (contDiff_const_smul _), ⟨a, b, ha, fun j ξ hξ ↦ ?_⟩, fun k ↦ ?_⟩
@@ -239,3 +329,10 @@ theorem ContDiffBump.isHomogeneousDyadicPartition_littlewoodPaley {E : Type*}
   exists_norm_iteratedFDeriv_le k :=
     (φ.exists_norm_iteratedFDeriv_littlewoodPaley_le k).imp fun _ h ↦ h.2
   hasSum hξ := φ.hasSum_littlewoodPaley hξ
+
+/-- The homogeneous Littlewood–Paley cutoffs of a bump function, as complex symbols, form a smooth
+homogeneous dyadic family. -/
+theorem ContDiffBump.isHomogeneousDyadicFamily_ofReal_littlewoodPaley {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] (φ : ContDiffBump (0 : E)) :
+    TauCeti.IsHomogeneousDyadicFamily fun j ξ ↦ (φ.littlewoodPaley j ξ : ℂ) :=
+  φ.isHomogeneousDyadicPartition_littlewoodPaley.ofReal

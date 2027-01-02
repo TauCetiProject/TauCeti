@@ -46,15 +46,15 @@ statement there; in particular the false embedding `\dot H^{n/2} ⊆ L^∞` is n
 ## The argument
 
 The frequency-localized estimates
-(`ContDiffBump.exists_eLpNorm_eLpNorm_halfWavePropagator_littlewoodPaley_le`,
+(`exists_eLpNorm_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le` in the namespace
+`TauCeti.IsHomogeneousDyadicFamily`,
 `ContDiffBump.exists_eLpNorm_eLpNorm_waveCosPropagator_littlewoodPaley_le` and
 `ContDiffBump.exists_eLpNorm_eLpNorm_waveSinPropagator_littlewoodPaley_le`) are summed over the
-blocks by `ContDiffBump.exists_eLpNorm_eLpNorm_le_mul_tsum_sq_rpow`, and so are the estimates at
-the pairs `(∞, r)`.
-At each time, the Littlewood–Paley inequality in `L^r` bounds `‖W₊(t) f‖_r` by the `L^r` norm of
-the square function `(∑ⱼ |W₊(t) Pⱼ f|²)^{1/2}`, since the propagators are Fourier multipliers and
-commute with the blocks. Because `q, r ≥ 2`, Minkowski's inequality moves the square sum outside
-the `L^r_x` norm and then outside the `L^q_t` norm, leaving the square sum of the
+blocks by `ContDiffBump.exists_eLpNorm_eLpNorm_le_mul_tsum_sq_rpow`, and so are the estimates at the
+pairs `(∞, r)`. At each time, the Littlewood–Paley inequality in `L^r` bounds `‖W₊(t) f‖_r` by the
+`L^r` norm of the square function `(∑ⱼ |W₊(t) Pⱼ f|²)^{1/2}`, since the propagators are Fourier
+multipliers and commute with the blocks. Because `q, r ≥ 2`, Minkowski's inequality moves the square
+sum outside the `L^r_x` norm and then outside the `L^q_t` norm, leaving the square sum of the
 frequency-localized estimates. Strong solutions are identified with
 `cos(tD) u(0) + D⁻¹ sin(tD) ∂ₜu(0)` by Duhamel's formula, which bounds their mixed norms by those of
 this free solution (`TauCeti.IsWaveSolutionOn.eLpNorm_eLpNorm_restrict_le`).
@@ -144,7 +144,8 @@ theorem exists_eLpNorm_eLpNorm_halfWavePropagator_le_tsum_sq_rpow (hq : 2 < q)
   φ.exists_eLpNorm_eLpNorm_le_tsum_sq_rpow_of_waveAdmissible hq hqr hr _ _
     (continuous_phasePropagator_apply _)
     (fun t n x ↦ (fourierMultiplierCLM_halfWavePropagator_apply t n x).symm) <|
-      φ.exists_eLpNorm_eLpNorm_halfWavePropagator_littlewoodPaley_le hq
+      φ.isHomogeneousDyadicFamily_ofReal_littlewoodPaley
+        |>.exists_eLpNorm_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le hq
         (NNReal.HolderConjugate.conjExponent (one_lt_two.trans hq)).symm hqr
 
 /-- **The Strichartz estimate for the backward half-wave propagator with data in `\dot H^γ`.**

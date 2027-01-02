@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Distribution.FourierMultiplier
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Inhomogeneous
+public import TauCeti.Analysis.Distribution.SchwartzSpace.Dyadic.HomogeneousFamily
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
@@ -92,15 +93,8 @@ variable [FiniteDimensional ℝ E] (φ : ContDiffBump (0 : E)) {m : E → F}
 /-- The product `ψⱼ • m` of a Littlewood–Paley cutoff with a function of class `Cⁿ` away from the
 origin is of class `Cⁿ` on the whole space: near the origin it vanishes identically. -/
 theorem contDiff_littlewoodPaley_smul {n : ℕ∞} (hm : ContDiffOn ℝ n m {0}ᶜ) (j : ℤ) :
-    ContDiff ℝ n (fun ξ ↦ φ.littlewoodPaley j ξ • m ξ) := by
-  refine contDiff_iff_contDiffAt.2 fun ξ ↦ ?_
-  rcases eq_or_ne ξ 0 with rfl | hξ
-  · refine contDiffAt_const (c := (0 : F)).congr_of_eventuallyEq ?_
-    have hr : (0 : ℝ) < 2 ^ (j - 1) * φ.rIn := mul_pos (zpow_pos two_pos _) φ.rIn_pos
-    filter_upwards [ball_mem_nhds (0 : E) hr] with y hy
-    rw [φ.littlewoodPaley_eq_zero_of_norm_le (mem_ball_zero_iff.1 hy).le, zero_smul]
-  · exact (φ.contDiff_littlewoodPaley j).contDiffAt.smul
-      (hm.contDiffAt (isOpen_compl_singleton.mem_nhds hξ))
+    ContDiff ℝ n (fun ξ ↦ φ.littlewoodPaley j ξ • m ξ) :=
+  φ.isHomogeneousDyadicPartition_littlewoodPaley.contDiff_smul hm j
 
 section Measure
 
@@ -127,21 +121,21 @@ end Measure
 
 /-- The **Littlewood–Paley piece** `ψⱼ • m` of a function `m` smooth away from the origin, as a
 Schwartz function. It is supported in `closedBall 0 (2^j φ.rOut)`, and the pieces sum to `m` on
-`E \ {0}`. -/
+`E \ {0}`. It is the case of the cutoffs `ψⱼ` of a bump function of the piece
+`TauCeti.IsHomogeneousDyadicFamily.piece` of a homogeneous dyadic family. -/
 noncomputable def littlewoodPaleyPiece (hm : ContDiffOn ℝ ∞ m {0}ᶜ) (j : ℤ) : 𝓢(E, F) :=
-  ((φ.hasCompactSupport_littlewoodPaley j).smul_right (f' := m)).toSchwartzMap
-    (φ.contDiff_littlewoodPaley_smul hm j)
+  φ.isHomogeneousDyadicPartition_littlewoodPaley.piece hm j
 
 /-- The values of the piece `ψⱼ • m`. -/
 @[simp]
 theorem littlewoodPaleyPiece_apply (hm : ContDiffOn ℝ ∞ m {0}ᶜ) (j : ℤ) (ξ : E) :
     φ.littlewoodPaleyPiece hm j ξ = φ.littlewoodPaley j ξ • m ξ :=
-  (rfl)
+  φ.isHomogeneousDyadicPartition_littlewoodPaley.piece_apply hm j ξ
 
 /-- The piece `ψⱼ • m`, as a function. -/
 theorem coe_littlewoodPaleyPiece (hm : ContDiffOn ℝ ∞ m {0}ᶜ) (j : ℤ) :
     ⇑(φ.littlewoodPaleyPiece hm j) = fun ξ ↦ φ.littlewoodPaley j ξ • m ξ :=
-  (rfl)
+  funext (φ.littlewoodPaleyPiece_apply hm j)
 
 /-- The piece `ψⱼ • m` is supported in the closed annulus
 `2^{j-1} φ.rIn ≤ ‖ξ‖ ≤ 2^j φ.rOut`. -/

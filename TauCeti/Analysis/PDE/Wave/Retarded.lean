@@ -250,8 +250,10 @@ theorem exists_lintegral_lintegral_enorm_inner_waveSinPropagator_sub_littlewoodP
             eLpNorm (fun t ↦ eLpNorm (G t) r' volume) p volume := by
   obtain ⟨σ, hσ⟩ := φ.exists_waveSinPropagator_fourierMultiplierCLM_eq (F := ℂ)
   obtain ⟨C, hC⟩ :=
-    φ.exists_lintegral_lintegral_enorm_inner_halfWavePropagator_sub_littlewoodPaley_le (r' := r')
-      hq hpq hqr
+    φ.isHomogeneousDyadicFamily_ofReal_littlewoodPaley
+      |>.exists_lintegral_lintegral_enorm_inner_halfWavePropagator_sub_fourierMultiplierCLM_le
+        (r' := r') hq hpq hqr
+  simp only [one_div] at hC
   set K := eLpNorm (𝓕⁻ ⇑(φ.dyadicDilate σ 0)) 1 volume
   set KP := eLpNorm (𝓕⁻ (fun ξ ↦ (φ.littlewoodPaley 0 ξ : ℂ))) 1 volume
   refine ⟨C * KP.toNNReal * K.toNNReal, fun j m hm F G hF hG ↦ ?_⟩

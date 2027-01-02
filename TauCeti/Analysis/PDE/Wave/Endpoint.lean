@@ -19,8 +19,8 @@ import TauCeti.MeasureTheory.Integral.Kernel.Pairing
 /-!
 # The endpoint Strichartz estimate for the frequency-localized wave equation
 
-Let `E` have dimension `n ≥ 4`, let `ψ` be smooth, compactly supported and vanish near the origin,
-and for `j ∈ ℤ` let `Pⱼ` be the `L²` Fourier multiplier with the dilated symbol `ψ (2^{-j} ·)`.
+Let `E` have dimension `n ≥ 4`, let `ψⱼ`, `j ∈ ℤ`, be a smooth homogeneous dyadic family
+(`TauCeti.IsHomogeneousDyadicFamily`), and let `Pⱼ` be the `L²` Fourier multiplier with symbol `ψⱼ`.
 The wave-admissible pairs `(q, r)`, `2 / q + (n - 1) / r ≤ (n - 1) / 2`, include for `n ≥ 4` the
 endpoint `q = 2`, `r = 2 (n - 1) / (n - 3)`, which lies on the boundary line:
 `1 + (n - 1) / r = (n - 1) / 2`. This file proves the **endpoint Strichartz estimate** for the
@@ -28,13 +28,18 @@ frequency-localized half-wave propagators `W₊(t) Pⱼ`, `W₊(t) = exp(itD)`, 
 
 `‖W₊(t) Pⱼ f‖_{L²_t L^r_x} ≤ C 2^{jγ} ‖f‖₂`,  `γ = n / 2 - n / r - 1 / 2 = (n + 1) / (2 (n - 1))`,
 
-with `C` independent of `j`, in its dual form
-(`TauCeti.exists_enorm_integral_fourierMultiplierCLM_halfWavePropagator_neg_le_of_endpoint`) and in
-weak form tested against `L²_t L^{r'}_x`
-(`TauCeti.exists_enorm_integral_inner_halfWavePropagator_fourierMultiplierCLM_le_of_endpoint`),
-and for the Littlewood–Paley blocks, where it also holds in mixed norm
-(`ContDiffBump.exists_eLpNorm_eLpNorm_halfWavePropagator_littlewoodPaley_le_of_endpoint`). The
-endpoint exponent satisfies `2 ≤ r < ∞` (`TauCeti.two_le_and_ne_top_of_waveEndpoint`), and it is
+with `C` independent of `j`. In the namespace `TauCeti.IsHomogeneousDyadicFamily` it is proved
+
+* in mixed norm,
+  `exists_eLpNorm_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le_of_endpoint`;
+* in weak form tested against `L²_t L^{r'}_x`,
+  `exists_enorm_integral_inner_halfWavePropagator_fourierMultiplierCLM_le_of_endpoint`;
+* in its dual form,
+  `exists_enorm_integral_fourierMultiplierCLM_halfWavePropagator_neg_le_of_endpoint`, which for the
+  Littlewood–Paley blocks, whose symbols are real, is
+  `ContDiffBump.exists_enorm_integral_halfWavePropagator_neg_littlewoodPaley_le_of_endpoint`.
+
+The endpoint exponent satisfies `2 ≤ r < ∞` (`TauCeti.two_le_and_ne_top_of_waveEndpoint`), and it is
 at most every exponent `r` beyond the endpoint, `1 + (n - 1) / r < (n - 1) / 2`
 (`TauCeti.exists_waveEndpoint_le`), hence at most every `r ≠ 0` with
 `1 + (n - 1) / r ≤ (n - 1) / 2` (`TauCeti.exists_waveEndpoint_le_of_le`). The power of `2^j` is
@@ -51,9 +56,9 @@ of times `(s, t)`:
 
 `|∫∫_R ⟪W₊(t - s) Pⱼ Pⱼ* F(s), G(t)⟫ ds dt| ≤ C 2^{2jγ} ‖F‖_{L²_t L^{r'}_x} ‖G‖_{L²_t L^{r'}_x}`.
 
-The general statement is
-`TauCeti.exists_enorm_setIntegral_inner_halfWavePropagator_sub_fourierMultiplierCLM_le_of_endpoint`
-and the one for the Littlewood–Paley blocks is
+The general statement, in the namespace `TauCeti.IsHomogeneousDyadicFamily`, is
+`exists_enorm_setIntegral_inner_halfWavePropagator_sub_fourierMultiplierCLM_le_of_endpoint`, and
+the one for the Littlewood–Paley blocks is
 `ContDiffBump.exists_enorm_setIntegral_inner_halfWavePropagator_sub_littlewoodPaley_le_of_endpoint`.
 The half plane `s < t` gives the retarded endpoint estimate, the weak form of the inhomogeneous
 estimate with the endpoint pair on both sides.
@@ -67,11 +72,11 @@ whole plane bounds the pairings, and `TauCeti.enorm_integral_le_sqrt_mul_of_enor
 turns that into the dual estimate. The constant depends only on the constants of two bounds, and
 the rescaling makes both independent of `j`:
 
-* `‖V(t)‖ ≤ sup |ψ|`;
+* `‖V(t)‖ ≤ sup_j ‖ψⱼ‖_∞`;
 * the time pairings `V(s) V(t)* = W₊(μ (s - t)) Pⱼ Pⱼ*` are bounded from `L¹` to `L^∞` by
   `C 2^{jn} (1 + 2^j μ |s - t|)^(-σ) ≤ C 2^{jn} (2^j μ)^(-σ) |s - t|^(-σ) = C |s - t|^(-σ)`
-  (`TauCeti.exists_eLpNorm_halfWavePropagator_comp_fourierMultiplierCLM_apply_adjoint_le_top`),
-  since `σ (1 + 2γ) = n`.
+  since `σ (1 + 2γ) = n`, by the dispersive estimate for the time pairings of `W₊(t) Pⱼ` in
+  `TauCeti.Analysis.PDE.Wave.Dispersive`.
 
 Undoing the rescaling costs `μ^{1/2} = 2^{jγ}`: the substitution multiplies the dual integral by
 `μ` and the `L²_t` norm by at most `μ^{-1/2}` (`MeasureTheory.Measure.eLpNorm_comp_inv_smul`).
@@ -96,7 +101,7 @@ open scoped ENNReal NNReal InnerProductSpace InnerProduct ContDiff
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {ψ : E → ℂ}
+  [MeasurableSpace E] [BorelSpace E] {ψ : ℤ → E → ℂ}
 
 /-! ### The time-rescaled family -/
 
@@ -124,10 +129,10 @@ private theorem mul_pow_mul_one_add_rpow_le {n : ℕ} (hn : 1 < n) {c C τ : ℝ
 /-- The time pairings of the rescaled family `V(t) = W₊(2^{jκ} t) Pⱼ`, `κ = (n + 1) / (n - 1)`,
 decay from `L¹` to `L^∞` like `A |s - t|^(-(n - 1)/2)` with `A` independent of `j`. -/
 private theorem exists_eLpNorm_halfWavePropagator_mul_comp_apply_adjoint_le_top
-    (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ) (hψ0 : (0 : E) ∉ tsupport ψ)
+    (hψ : IsHomogeneousDyadicFamily ψ)
     (hn : 1 < Module.finrank ℝ E) :
     ∃ A : ℝ≥0, ∀ (j : ℤ) (m : Lp ℂ ∞ (volume : Measure E)),
-      m =ᵐ[volume] (fun ξ ↦ ψ (((2 : ℝ) ^ j)⁻¹ • ξ)) → ∀ s t : ℝ, s ≠ t →
+      m =ᵐ[volume] ψ j → ∀ s t : ℝ, s ≠ t →
       ∀ g : Lp ℂ 2 (volume : Measure E),
         eLpNorm ((halfWavePropagator ℂ (((2 : ℝ) ^ j) ^ (((Module.finrank ℝ E : ℝ) + 1) /
             ((Module.finrank ℝ E : ℝ) - 1)) * s) ∘L Lp.fourierMultiplierCLM ℂ m)
@@ -135,7 +140,7 @@ private theorem exists_eLpNorm_halfWavePropagator_mul_comp_apply_adjoint_le_top
             ((Module.finrank ℝ E : ℝ) - 1)) * t) ∘L Lp.fourierMultiplierCLM ℂ m)†) g)) ∞ volume ≤
         A * ‖s - t‖ₑ ^ (-(((Module.finrank ℝ E : ℝ) - 1) / 2)) * eLpNorm g 1 volume := by
   obtain ⟨C, hC0, hC⟩ :=
-    exists_eLpNorm_halfWavePropagator_comp_fourierMultiplierCLM_apply_adjoint_le_top hψ hψc hψ0
+    hψ.exists_eLpNorm_halfWavePropagator_comp_fourierMultiplierCLM_apply_adjoint_le_top
   refine ⟨C.toNNReal, fun j m hm s t hst g ↦ (hC j m hm _ _ g).trans ?_⟩
   gcongr ?_ * _
   have hst' : 0 < |s - t| := abs_pos.2 (sub_ne_zero.2 hst)
@@ -245,11 +250,11 @@ theorem two_le_finrank_of_waveAdmissible_of_two_le {q : ℝ≥0∞} (hq : 2 ≤ 
 `V(t) = W₊(2^{jκ} t) Pⱼ`, `κ = (n + 1) / (n - 1)`, with a constant independent of `j`: the abstract
 endpoint theorem applies with constants that do not depend on `j`. -/
 private theorem exists_enorm_setIntegral_inner_adjoint_halfWavePropagator_mul_comp_le
-    (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ) (hψ0 : (0 : E) ∉ tsupport ψ)
+    (hψ : IsHomogeneousDyadicFamily ψ)
     (hn : 3 < Module.finrank ℝ E)
     (hr : 1 + ((Module.finrank ℝ E : ℝ) - 1) * (r⁻¹).toReal = ((Module.finrank ℝ E : ℝ) - 1) / 2) :
     ∃ C : ℝ≥0, ∀ (j : ℤ) (m : Lp ℂ ∞ (volume : Measure E)),
-      m =ᵐ[volume] (fun ξ ↦ ψ (((2 : ℝ) ^ j)⁻¹ • ξ)) →
+      m =ᵐ[volume] ψ j →
       ∀ R : Set (ℝ × ℝ), MeasurableSet R → ∀ F G : ℝ → Lp ℂ 2 (volume : Measure E),
         Integrable F → Integrable G →
         ‖∫ z in R, ⟪((halfWavePropagator ℂ (((2 : ℝ) ^ j) ^ (((Module.finrank ℝ E : ℝ) + 1) /
@@ -262,8 +267,8 @@ private theorem exists_enorm_setIntegral_inner_adjoint_halfWavePropagator_mul_co
   set n : ℝ := (Module.finrank ℝ E : ℝ)
   have hn' : 3 < n := by simp only [n]; exact_mod_cast hn
   obtain ⟨A, hA⟩ :=
-    exists_eLpNorm_halfWavePropagator_mul_comp_apply_adjoint_le_top hψ hψc hψ0 (by omega)
-  obtain ⟨B, hB⟩ := hψ.continuous.bounded_above_of_compact_support hψc
+    exists_eLpNorm_halfWavePropagator_mul_comp_apply_adjoint_le_top hψ (by omega)
+  obtain ⟨B, -, hB⟩ := hψ.exists_norm_le
   -- The endpoint bilinear estimate of a dispersive family, with `σ = (n - 1) / 2`.
   obtain ⟨C, hC⟩ := exists_enorm_setIntegral_inner_adjoint_le_of_dispersive
     (H := Lp ℂ 2 (volume : Measure E)) (μ := (volume : Measure E)) (σ := (n - 1) / 2) (r' := r')
@@ -282,7 +287,7 @@ private theorem exists_enorm_setIntegral_inner_adjoint_halfWavePropagator_mul_co
       rw [← ofReal_norm]
       exact ENNReal.ofReal_le_ofReal
         (norm_halfWavePropagator_comp_fourierMultiplierCLM_le (B := B)
-          (hm.mono fun ξ h ↦ h ▸ hB _) _))
+          (hm.mono fun ξ h ↦ h ▸ hB j ξ) _))
     (hA j m hm)
     (fun G hG ↦ by
       simp_rw [hV, halfWavePropagator_def]
@@ -295,17 +300,17 @@ private theorem exists_enorm_setIntegral_inner_adjoint_halfWavePropagator_mul_co
 `κ = (n + 1) / (n - 1)`, with a constant independent of `j`: the case of the whole plane of
 `exists_enorm_setIntegral_inner_adjoint_halfWavePropagator_mul_comp_le`, by `TT*`. -/
 private theorem exists_enorm_integral_fourierMultiplierCLM_halfWavePropagator_neg_mul_le
-    (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ) (hψ0 : (0 : E) ∉ tsupport ψ)
+    (hψ : IsHomogeneousDyadicFamily ψ)
     (hn : 3 < Module.finrank ℝ E)
     (hr : 1 + ((Module.finrank ℝ E : ℝ) - 1) * (r⁻¹).toReal = ((Module.finrank ℝ E : ℝ) - 1) / 2) :
     ∃ C : ℝ≥0, ∀ (j : ℤ) (m : Lp ℂ ∞ (volume : Measure E)),
-      m =ᵐ[volume] (fun ξ ↦ ψ (((2 : ℝ) ^ j)⁻¹ • ξ)) →
+      m =ᵐ[volume] ψ j →
       ∀ F : ℝ → Lp ℂ 2 (volume : Measure E), Integrable F →
         ‖∫ t, Lp.fourierMultiplierCLM ℂ (star m) (halfWavePropagator ℂ
           (-(((2 : ℝ) ^ j) ^ (((Module.finrank ℝ E : ℝ) + 1) / ((Module.finrank ℝ E : ℝ) - 1)) *
             t)) (F t))‖ₑ ≤ C * eLpNorm (fun t ↦ eLpNorm (F t) r' volume) 2 volume := by
   obtain ⟨C, hC⟩ := exists_enorm_setIntegral_inner_adjoint_halfWavePropagator_mul_comp_le
-    (r' := r') hψ hψc hψ0 hn hr
+    (r' := r') hψ hn hr
   refine ⟨NNReal.sqrt C, fun j m hm F hF ↦ ?_⟩
   set n : ℝ := (Module.finrank ℝ E : ℝ)
   have hV (t : ℝ) (g : Lp ℂ 2 (volume : Measure E)) :
@@ -320,28 +325,30 @@ private theorem exists_enorm_integral_fourierMultiplierCLM_halfWavePropagator_ne
 
 /-! ### The endpoint estimates -/
 
+namespace IsHomogeneousDyadicFamily
+
 /-- **The dual endpoint Strichartz estimate for the frequency-localized wave equation.** Let `E`
-have dimension `n ≥ 4`, let `ψ` be smooth, compactly supported and vanish near the origin, and let
-`r` be the endpoint exponent, `1 + (n - 1) / r = (n - 1) / 2`, with Hölder conjugate `r'`. Put
+have dimension `n ≥ 4`, let `ψⱼ`, `j ∈ ℤ`, be a smooth homogeneous dyadic family, and let `r` be the
+endpoint exponent, `1 + (n - 1) / r = (n - 1) / 2`, with Hölder conjugate `r'`. Put
 `γ = n / 2 - n / r - 1 / 2`. There is `C` such that for every `j ∈ ℤ`, every multiplier `Pⱼ` with
-symbol `ψ (2^{-j} ·)` and every almost everywhere strongly measurable `F : ℝ → L²(E)`,
+symbol `ψⱼ` and every almost everywhere strongly measurable `F : ℝ → L²(E)`,
 
 `‖∫ Pⱼ* W₊(-s) F(s) ds‖₂ ≤ C 2^{jγ} ‖F‖_{L²_t L^{r'}_x}`.
 
 No integrability of `s ↦ Pⱼ* W₊(-s) F(s)` is assumed: without it the Bochner integral is `0`. -/
 theorem exists_enorm_integral_fourierMultiplierCLM_halfWavePropagator_neg_le_of_endpoint
-    (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ) (hψ0 : (0 : E) ∉ tsupport ψ)
+    (hψ : IsHomogeneousDyadicFamily ψ)
     (hn : 3 < Module.finrank ℝ E)
     (hr : 1 + ((Module.finrank ℝ E : ℝ) - 1) * (r⁻¹).toReal = ((Module.finrank ℝ E : ℝ) - 1) / 2) :
     ∃ C : ℝ≥0, ∀ (j : ℤ) (m : Lp ℂ ∞ (volume : Measure E)),
-      m =ᵐ[volume] (fun ξ ↦ ψ (((2 : ℝ) ^ j)⁻¹ • ξ)) →
+      m =ᵐ[volume] ψ j →
       ∀ F : ℝ → Lp ℂ 2 (volume : Measure E), AEStronglyMeasurable F →
         ‖∫ s, Lp.fourierMultiplierCLM ℂ (star m) (halfWavePropagator ℂ (-s) (F s))‖ₑ ≤
           C * ENNReal.ofReal (((2 : ℝ) ^ j) ^ ((Module.finrank ℝ E : ℝ) / 2 -
             Module.finrank ℝ E * (r⁻¹).toReal - 1 / 2)) *
             eLpNorm (fun s ↦ eLpNorm (F s) r' volume) 2 volume := by
   obtain ⟨C, hC⟩ := exists_enorm_integral_fourierMultiplierCLM_halfWavePropagator_neg_mul_le
-    (r' := r') hψ hψc hψ0 hn hr
+    (r' := r') hψ hn hr
   refine ⟨C, fun j m hm F hF ↦ ?_⟩
   set n : ℝ := (Module.finrank ℝ E : ℝ)
   have hn1 : 0 < n - 1 := by
@@ -385,28 +392,28 @@ theorem exists_enorm_integral_fourierMultiplierCLM_halfWavePropagator_neg_le_of_
     exact zero_le
 
 /-- **The endpoint Strichartz estimate for the frequency-localized wave equation**, in weak form.
-Let `E` have dimension `n ≥ 4`, let `ψ` be smooth, compactly supported and vanish near the origin,
-and let `r` be the endpoint exponent, `1 + (n - 1) / r = (n - 1) / 2`, with Hölder conjugate `r'`.
+Let `E` have dimension `n ≥ 4`, let `ψⱼ`, `j ∈ ℤ`, be a smooth homogeneous dyadic family, and let
+`r` be the endpoint exponent, `1 + (n - 1) / r = (n - 1) / 2`, with Hölder conjugate `r'`.
 Put `γ = n / 2 - n / r - 1 / 2`. There is `C` such that for every `j ∈ ℤ`, every multiplier `Pⱼ`
-with symbol `ψ (2^{-j} ·)`, every `f ∈ L²(E)` and every integrable `G : ℝ → L²(E)`,
+with symbol `ψⱼ`, every `f ∈ L²(E)` and every integrable `G : ℝ → L²(E)`,
 
 `|∫ ⟪W₊(t) Pⱼ f, G(t)⟫ dt| ≤ C 2^{jγ} ‖f‖₂ ‖G‖_{L²_t L^{r'}_x}`.
 
 This is `‖W₊(t) Pⱼ f‖_{L²_t L^r_x} ≤ C 2^{jγ} ‖f‖₂` tested against `G`. -/
 theorem exists_enorm_integral_inner_halfWavePropagator_fourierMultiplierCLM_le_of_endpoint
-    (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ) (hψ0 : (0 : E) ∉ tsupport ψ)
+    (hψ : IsHomogeneousDyadicFamily ψ)
     (hn : 3 < Module.finrank ℝ E)
     (hr : 1 + ((Module.finrank ℝ E : ℝ) - 1) * (r⁻¹).toReal = ((Module.finrank ℝ E : ℝ) - 1) / 2) :
     ∃ C : ℝ≥0, ∀ (j : ℤ) (m : Lp ℂ ∞ (volume : Measure E)),
-      m =ᵐ[volume] (fun ξ ↦ ψ (((2 : ℝ) ^ j)⁻¹ • ξ)) →
+      m =ᵐ[volume] ψ j →
       ∀ (f : Lp ℂ 2 (volume : Measure E)) (G : ℝ → Lp ℂ 2 (volume : Measure E)), Integrable G →
         ‖∫ t, ⟪halfWavePropagator ℂ t (Lp.fourierMultiplierCLM ℂ m f), G t⟫_ℂ‖ₑ ≤
           C * ENNReal.ofReal (((2 : ℝ) ^ j) ^ ((Module.finrank ℝ E : ℝ) / 2 -
             Module.finrank ℝ E * (r⁻¹).toReal - 1 / 2)) * ‖f‖ₑ *
             eLpNorm (fun t ↦ eLpNorm (G t) r' volume) 2 volume := by
   obtain ⟨C, hC⟩ :=
-    exists_enorm_integral_fourierMultiplierCLM_halfWavePropagator_neg_le_of_endpoint (r' := r') hψ
-      hψc hψ0 hn hr
+    hψ.exists_enorm_integral_fourierMultiplierCLM_halfWavePropagator_neg_le_of_endpoint
+      (r' := r') hn hr
   refine ⟨C, fun j m hm f G hG ↦ ?_⟩
   have hPG : Integrable fun t ↦
       Lp.fourierMultiplierCLM ℂ (star m) (halfWavePropagator ℂ (-t) (G t)) :=
@@ -425,27 +432,54 @@ theorem exists_enorm_integral_inner_halfWavePropagator_fourierMultiplierCLM_le_o
         exact hC j m hm G hG.aestronglyMeasurable
     _ = _ := by ring
 
+omit [r'.HolderConjugate r] in
+/-- **The endpoint Strichartz estimate for the frequency-localized wave equation** in mixed norm.
+Let `E` have dimension `n ≥ 4`, let `ψⱼ`, `j ∈ ℤ`, be a smooth homogeneous dyadic family, let `Pⱼ`
+be the `L²` Fourier multiplier with symbol `ψⱼ`, and let `r` be the endpoint exponent,
+`1 + (n - 1) / r = (n - 1) / 2`. Put `γ = n / 2 - n / r - 1 / 2`. There is `C` such that for every
+`j ∈ ℤ` and every `f ∈ L²(E)`,
+
+`‖W₊(t) Pⱼ f‖_{L²_t L^r_x} ≤ C 2^{jγ} ‖f‖₂`. -/
+theorem exists_eLpNorm_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le_of_endpoint
+    (hψ : IsHomogeneousDyadicFamily ψ) (hn : 3 < Module.finrank ℝ E)
+    (hr : 1 + ((Module.finrank ℝ E : ℝ) - 1) * (r⁻¹).toReal = ((Module.finrank ℝ E : ℝ) - 1) / 2) :
+    ∃ C : ℝ≥0, ∀ (j : ℤ) (m : Lp ℂ ∞ (volume : Measure E)),
+      m =ᵐ[volume] ψ j → ∀ f : Lp ℂ 2 (volume : Measure E),
+        eLpNorm (fun t ↦ eLpNorm (halfWavePropagator ℂ t (Lp.fourierMultiplierCLM ℂ m f)) r
+            volume) 2 volume ≤
+          C * ENNReal.ofReal (((2 : ℝ) ^ j) ^ ((Module.finrank ℝ E : ℝ) / 2 -
+            Module.finrank ℝ E * (r⁻¹).toReal - 2⁻¹)) * ‖f‖ₑ := by
+  obtain ⟨hr2, -⟩ := two_le_and_ne_top_of_waveEndpoint (by exact_mod_cast hn) hr
+  -- Test against `L^{r'}` with `r'` the Hölder conjugate of `r`.
+  have := ENNReal.HolderConjugate.inv_one_sub_inv' (one_le_two.trans hr2)
+  obtain ⟨C, hC⟩ :=
+    hψ.exists_enorm_integral_inner_halfWavePropagator_fourierMultiplierCLM_le_of_endpoint
+      (r' := (1 - r⁻¹)⁻¹) hn hr
+  simp only [one_div] at hC
+  exact ⟨C, fun j m hm f ↦ (continuous_phasePropagator_apply _ _).aestronglyMeasurable
+    |>.eLpNorm_eLpNorm_le_of_forall_enorm_integral_inner_le (p' := 2) (q' := (1 - r⁻¹)⁻¹)
+      fun G hG _ ↦ hC j m hm f G hG⟩
+
 open scoped Pointwise in
 /-- **The endpoint bilinear estimate for the frequency-localized wave equation on every region of
-times.** Let `E` have dimension `n ≥ 4`, let `ψ` be smooth, compactly supported and vanish near the
-origin, and let `r` be the endpoint exponent, `1 + (n - 1) / r = (n - 1) / 2`, with Hölder conjugate
+times.** Let `E` have dimension `n ≥ 4`, let `ψⱼ`, `j ∈ ℤ`, be a smooth homogeneous dyadic family,
+and let `r` be the endpoint exponent, `1 + (n - 1) / r = (n - 1) / 2`, with Hölder conjugate
 `r'`. Put `γ = n / 2 - n / r - 1 / 2`. There is `C` such that for every `j ∈ ℤ`, every multiplier
-`Pⱼ` with symbol `ψ (2^{-j} ·)`, every measurable set `R` of pairs of times `(s, t)` and all
+`Pⱼ` with symbol `ψⱼ`, every measurable set `R` of pairs of times `(s, t)` and all
 integrable `F, G : ℝ → L²(E)`,
 
 `|∫∫_R ⟪W₊(t - s) Pⱼ Pⱼ* F(s), G(t)⟫ ds dt| ≤ C 2^{2jγ} ‖F‖_{L²_t L^{r'}_x} ‖G‖_{L²_t L^{r'}_x}`.
 
 For the half plane `s < t` this is the retarded endpoint estimate, the weak form of
 `‖∫_{s < t} W₊(t - s) Pⱼ Pⱼ* F(s) ds‖_{L²_t L^r_x} ≤ C 2^{2jγ} ‖F‖_{L²_t L^{r'}_x}`. The constant
-`C` is independent of the region `R`. At the endpoint, unlike at the non-endpoint pairs
-(`TauCeti.exists_lintegral_lintegral_enorm_inner_halfWavePropagator_sub_fourierMultiplierCLM_le`),
-the absolute values of the pairings are not controlled. -/
+`C` is independent of the region `R`. At the endpoint, unlike at the non-endpoint pairs of
+`TauCeti.Analysis.PDE.Wave.Strichartz`, the absolute values of the pairings are not controlled. -/
 theorem exists_enorm_setIntegral_inner_halfWavePropagator_sub_fourierMultiplierCLM_le_of_endpoint
-    (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ) (hψ0 : (0 : E) ∉ tsupport ψ)
+    (hψ : IsHomogeneousDyadicFamily ψ)
     (hn : 3 < Module.finrank ℝ E)
     (hr : 1 + ((Module.finrank ℝ E : ℝ) - 1) * (r⁻¹).toReal = ((Module.finrank ℝ E : ℝ) - 1) / 2) :
     ∃ C : ℝ≥0, ∀ (j : ℤ) (m : Lp ℂ ∞ (volume : Measure E)),
-      m =ᵐ[volume] (fun ξ ↦ ψ (((2 : ℝ) ^ j)⁻¹ • ξ)) →
+      m =ᵐ[volume] ψ j →
       ∀ R : Set (ℝ × ℝ), MeasurableSet R → ∀ F G : ℝ → Lp ℂ 2 (volume : Measure E),
         Integrable F → Integrable G →
         ‖∫ z in R, ⟪halfWavePropagator ℂ (z.2 - z.1) (Lp.fourierMultiplierCLM ℂ m
@@ -455,7 +489,7 @@ theorem exists_enorm_setIntegral_inner_halfWavePropagator_sub_fourierMultiplierC
             eLpNorm (fun s ↦ eLpNorm (F s) r' volume) 2 volume *
             eLpNorm (fun t ↦ eLpNorm (G t) r' volume) 2 volume := by
   obtain ⟨C, hC⟩ := exists_enorm_setIntegral_inner_adjoint_halfWavePropagator_mul_comp_le
-    (r' := r') hψ hψc hψ0 hn hr
+    (r' := r') hψ hn hr
   refine ⟨C, fun j m hm R hR F G hF hG ↦ ?_⟩
   set n : ℝ := (Module.finrank ℝ E : ℝ)
   have hn1 : 0 < n - 1 := by
@@ -497,6 +531,8 @@ theorem exists_enorm_setIntegral_inner_halfWavePropagator_sub_fourierMultiplierC
           Real.rpow_add (zpow_pos two_pos j), ENNReal.ofReal_mul (by positivity)]
         ring
 
+end IsHomogeneousDyadicFamily
+
 end TauCeti
 
 /-! ### The Littlewood–Paley blocks -/
@@ -518,8 +554,7 @@ There is `C` such that for every `j ∈ ℤ` and every almost everywhere strongl
 
 `‖∫ W₊(-s) Pⱼ F(s) ds‖₂ ≤ C 2^{jγ} ‖F‖_{L²_t L^{r'}_x}`.
 
-This is the case `ψ = ψ₀` of
-`TauCeti.exists_enorm_integral_fourierMultiplierCLM_halfWavePropagator_neg_le_of_endpoint`. -/
+This is the estimate for a general homogeneous dyadic family, with `Pⱼ* = Pⱼ`. -/
 theorem exists_enorm_integral_halfWavePropagator_neg_littlewoodPaley_le_of_endpoint
     (hn : 3 < Module.finrank ℝ E)
     (hr : 1 + ((Module.finrank ℝ E : ℝ) - 1) * (r⁻¹).toReal = ((Module.finrank ℝ E : ℝ) - 1) / 2) :
@@ -530,65 +565,12 @@ theorem exists_enorm_integral_halfWavePropagator_neg_littlewoodPaley_le_of_endpo
           C * ENNReal.ofReal (((2 : ℝ) ^ j) ^ ((Module.finrank ℝ E : ℝ) / 2 -
             Module.finrank ℝ E * (r⁻¹).toReal - 2⁻¹)) *
             eLpNorm (fun s ↦ eLpNorm (F s) r' volume) 2 volume := by
-  obtain ⟨C, hC⟩ := exists_enorm_integral_fourierMultiplierCLM_halfWavePropagator_neg_le_of_endpoint
-    (r' := r') (φ.contDiff_ofReal_littlewoodPaley 0) (φ.hasCompactSupport_ofReal_littlewoodPaley 0)
-    (φ.zero_notMem_tsupport_ofReal_littlewoodPaley 0) hn hr
+  obtain ⟨C, hC⟩ := φ.isHomogeneousDyadicFamily_ofReal_littlewoodPaley
+    |>.exists_enorm_integral_fourierMultiplierCLM_halfWavePropagator_neg_le_of_endpoint
+      (r' := r') hn hr
   refine ⟨C, fun j m hm F hF ↦ ?_⟩
   simpa only [Lp.star_eq_self_of_ae_eq_ofReal hm, fourierMultiplierCLM_halfWavePropagator_apply,
-    one_div] using hC j m (ae_eq_littlewoodPaley_zero_comp_smul hm) F hF
-
-/-- **The endpoint Strichartz estimate for the frequency-localized wave equation**, in weak form,
-for the Littlewood–Paley blocks. Let `E` have dimension `n ≥ 4`, let `Pⱼ` be the `L²` Fourier
-multiplier with the Littlewood–Paley symbol `ψⱼ` built from `φ`, and let `r` be the endpoint
-exponent, `1 + (n - 1) / r = (n - 1) / 2`, with Hölder conjugate `r'`. Put
-`γ = n / 2 - n / r - 1 / 2`. There is `C` such that for every `j ∈ ℤ`, every `f ∈ L²(E)` and
-every integrable `G : ℝ → L²(E)`,
-
-`|∫ ⟪W₊(t) Pⱼ f, G(t)⟫ dt| ≤ C 2^{jγ} ‖f‖₂ ‖G‖_{L²_t L^{r'}_x}`.
-
-This is the case `ψ = ψ₀` of
-`TauCeti.exists_enorm_integral_inner_halfWavePropagator_fourierMultiplierCLM_le_of_endpoint`. -/
-theorem exists_enorm_integral_inner_halfWavePropagator_littlewoodPaley_le_of_endpoint
-    (hn : 3 < Module.finrank ℝ E)
-    (hr : 1 + ((Module.finrank ℝ E : ℝ) - 1) * (r⁻¹).toReal = ((Module.finrank ℝ E : ℝ) - 1) / 2) :
-    ∃ C : ℝ≥0, ∀ (j : ℤ) (m : Lp ℂ ∞ (volume : Measure E)),
-      m =ᵐ[volume] (fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) →
-      ∀ (f : Lp ℂ 2 (volume : Measure E)) (G : ℝ → Lp ℂ 2 (volume : Measure E)), Integrable G →
-        ‖∫ t, ⟪halfWavePropagator ℂ t (Lp.fourierMultiplierCLM ℂ m f), G t⟫_ℂ‖ₑ ≤
-          C * ENNReal.ofReal (((2 : ℝ) ^ j) ^ ((Module.finrank ℝ E : ℝ) / 2 -
-            Module.finrank ℝ E * (r⁻¹).toReal - 2⁻¹)) * ‖f‖ₑ *
-            eLpNorm (fun t ↦ eLpNorm (G t) r' volume) 2 volume := by
-  obtain ⟨C, hC⟩ :=
-    exists_enorm_integral_inner_halfWavePropagator_fourierMultiplierCLM_le_of_endpoint (r' := r')
-      (φ.contDiff_ofReal_littlewoodPaley 0) (φ.hasCompactSupport_ofReal_littlewoodPaley 0)
-      (φ.zero_notMem_tsupport_ofReal_littlewoodPaley 0) hn hr
-  refine ⟨C, fun j m hm f G hG ↦ ?_⟩
-  simpa only [one_div] using hC j m (ae_eq_littlewoodPaley_zero_comp_smul hm) f G hG
-
-/-- **The endpoint Strichartz estimate for the frequency-localized wave equation** in mixed norm,
-for the Littlewood–Paley blocks. Let `E` have dimension `n ≥ 4`, let `Pⱼ` be the `L²` Fourier
-multiplier with the Littlewood–Paley symbol `ψⱼ` built from `φ`, and let `r` be the endpoint
-exponent, `1 + (n - 1) / r = (n - 1) / 2`. Put `γ = n / 2 - n / r - 1 / 2`. There is `C` such that
-for every `j ∈ ℤ` and every `f ∈ L²(E)`,
-
-`‖W₊(t) Pⱼ f‖_{L²_t L^r_x} ≤ C 2^{jγ} ‖f‖₂`. -/
-theorem exists_eLpNorm_eLpNorm_halfWavePropagator_littlewoodPaley_le_of_endpoint
-    (hn : 3 < Module.finrank ℝ E)
-    (hr : 1 + ((Module.finrank ℝ E : ℝ) - 1) * (r⁻¹).toReal = ((Module.finrank ℝ E : ℝ) - 1) / 2) :
-    ∃ C : ℝ≥0, ∀ (j : ℤ) (m : Lp ℂ ∞ (volume : Measure E)),
-      m =ᵐ[volume] (fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) → ∀ f : Lp ℂ 2 (volume : Measure E),
-        eLpNorm (fun t ↦ eLpNorm (halfWavePropagator ℂ t (Lp.fourierMultiplierCLM ℂ m f)) r
-            volume) 2 volume ≤
-          C * ENNReal.ofReal (((2 : ℝ) ^ j) ^ ((Module.finrank ℝ E : ℝ) / 2 -
-            Module.finrank ℝ E * (r⁻¹).toReal - 2⁻¹)) * ‖f‖ₑ := by
-  obtain ⟨hr2, -⟩ := two_le_and_ne_top_of_waveEndpoint (by exact_mod_cast hn) hr
-  -- Test against `L^{r'}` with `r'` the Hölder conjugate of `r`.
-  have := ENNReal.HolderConjugate.inv_one_sub_inv' (one_le_two.trans hr2)
-  obtain ⟨C, hC⟩ := φ.exists_enorm_integral_inner_halfWavePropagator_littlewoodPaley_le_of_endpoint
-    (r' := (1 - r⁻¹)⁻¹) hn hr
-  exact ⟨C, fun j m hm f ↦ (continuous_phasePropagator_apply _ _).aestronglyMeasurable
-    |>.eLpNorm_eLpNorm_le_of_forall_enorm_integral_inner_le (p' := 2) (q' := (1 - r⁻¹)⁻¹)
-      fun G hG _ ↦ hC j m hm f G hG⟩
+    one_div] using hC j m hm F hF
 
 /-- **The endpoint bilinear estimate for the frequency-localized wave equation on every region of
 times**, for the Littlewood–Paley blocks. Let `E` have dimension `n ≥ 4`, let `Pⱼ` be the `L²`
@@ -599,9 +581,7 @@ pairs of times `(s, t)` and all integrable `F, G : ℝ → L²(E)`,
 
 `|∫∫_R ⟪W₊(t - s) Pⱼ Pⱼ F(s), G(t)⟫ ds dt| ≤ C 2^{2jγ} ‖F‖_{L²_t L^{r'}_x} ‖G‖_{L²_t L^{r'}_x}`.
 
-This is the case `ψ = ψ₀` of
-`TauCeti.exists_enorm_setIntegral_inner_halfWavePropagator_sub_fourierMultiplierCLM_le_of_endpoint`.
--/
+This is the estimate for a general homogeneous dyadic family, with `Pⱼ* = Pⱼ`. -/
 theorem exists_enorm_setIntegral_inner_halfWavePropagator_sub_littlewoodPaley_le_of_endpoint
     (hn : 3 < Module.finrank ℝ E)
     (hr : 1 + ((Module.finrank ℝ E : ℝ) - 1) * (r⁻¹).toReal = ((Module.finrank ℝ E : ℝ) - 1) / 2) :
@@ -615,13 +595,10 @@ theorem exists_enorm_setIntegral_inner_halfWavePropagator_sub_littlewoodPaley_le
             Module.finrank ℝ E * (r⁻¹).toReal - 2⁻¹))) *
             eLpNorm (fun s ↦ eLpNorm (F s) r' volume) 2 volume *
             eLpNorm (fun t ↦ eLpNorm (G t) r' volume) 2 volume := by
-  obtain ⟨C, hC⟩ :=
-    exists_enorm_setIntegral_inner_halfWavePropagator_sub_fourierMultiplierCLM_le_of_endpoint
-      (r' := r') (φ.contDiff_ofReal_littlewoodPaley 0)
-      (φ.hasCompactSupport_ofReal_littlewoodPaley 0)
-      (φ.zero_notMem_tsupport_ofReal_littlewoodPaley 0) hn hr
+  obtain ⟨C, hC⟩ := φ.isHomogeneousDyadicFamily_ofReal_littlewoodPaley
+    |>.exists_enorm_setIntegral_inner_halfWavePropagator_sub_fourierMultiplierCLM_le_of_endpoint
+      (r' := r') hn hr
   refine ⟨C, fun j m hm R hR F G hF hG ↦ ?_⟩
-  simpa only [Lp.star_eq_self_of_ae_eq_ofReal hm, one_div] using
-    hC j m (ae_eq_littlewoodPaley_zero_comp_smul hm) R hR F G hF hG
+  simpa only [Lp.star_eq_self_of_ae_eq_ofReal hm, one_div] using hC j m hm R hR F G hF hG
 
 end ContDiffBump

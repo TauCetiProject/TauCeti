@@ -5,18 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley
+public import TauCeti.Analysis.Distribution.SchwartzSpace.Dyadic.HomogeneousFamily
 public import TauCeti.Analysis.PDE.Wave.HalfWave
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
-import TauCeti.Analysis.Distribution.SchwartzSpace.LittlewoodPaley
+import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.NonstationaryPhase.Quadratic
 import TauCeti.Analysis.PDE.Schrodinger.Dispersive
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.MeasureTheory.Function.Lp.Linfty.Algebra
 
 /-!
@@ -30,15 +31,20 @@ smooth, compactly supported and vanishing near the origin,
 
 `|𝓕⁻ (exp(2πit‖·‖) ψ) (x)| ≤ C (1 + |t|)^(-(n - 1)/2)`
 
-(`TauCeti.exists_norm_fourierInv_phaseSymbol_sqrtNegLaplacianSymbol_mul_le`). Rescaling to the
-dilates `ψ (2^{-j} ·)`, supported where `‖ξ‖ ≈ 2^j`, gives the kernel bound
+(`TauCeti.exists_norm_fourierInv_phaseSymbol_sqrtNegLaplacianSymbol_mul_le`). On frequencies
+`‖ξ‖ ≈ 2^j`, cut out by the members `ψⱼ` of a smooth homogeneous dyadic family
+(`TauCeti.IsHomogeneousDyadicFamily`), this becomes the kernel bound
 `C 2^{jn} (1 + 2^j |t|)^(-(n - 1)/2)` uniformly in `j ∈ ℤ`, and with it the dispersive estimate
 
 `‖W₊(t) Pⱼ f‖_∞ ≤ C 2^{jn} (1 + 2^j |t|)^(-(n - 1)/2) ‖f‖₁`
 
-for the propagators localized by the multipliers `Pⱼ` with these symbols, the decay that drives
-the wave Strichartz estimates. The Littlewood–Paley cutoffs `ψⱼ` are the dilates of `ψ₀`. No
-bound for the unlocalized propagator is claimed: its kernel is not a function.
+for the propagators localized by the multipliers `Pⱼ` with the symbols `ψⱼ`, the decay that drives
+the wave Strichartz estimates. The cutoffs `ψⱼ` need not be dilates of one function. The dilates
+`ψⱼ = ψ (2^{-j} ·)` of `ψ = χ (2⁻¹ ·) - χ`, for a smooth compactly supported cutoff `χ` equal to `1`
+near the origin, are an example (`TauCeti.isHomogeneousDyadicPartition_telescope`), and so are the
+Littlewood–Paley cutoffs of a bump function
+(`ContDiffBump.isHomogeneousDyadicPartition_littlewoodPaley`). No bound for the unlocalized
+propagator is claimed: its kernel is not a function.
 
 ## The argument
 
@@ -60,6 +66,11 @@ is non-stationary on the support of `a`, so `𝓕 G_t (s) = O(|t|^(-N))`
 `∫_{|s| ≳ |t|} |s|^(-(n+1)/2) ds ≈ |t|^(-(n-1)/2)`; the region `|s| ≲ |t|` contributes
 `O(|t|^(1-N))`.
 
+Rescaling gives the bound at scale `2^j` for the dilates of one cutoff. For a dyadic family `ψⱼ`,
+take a cutoff `θ` equal to `1` on an annulus which contains the supports of all the `ψⱼ (2^j ·)`.
+Then `ψⱼ = ψⱼ θ (2^{-j} ·)`, so the kernel localized by `ψⱼ` is the convolution of the kernel
+localized by `θ (2^{-j} ·)` with `𝓕⁻ ψⱼ`, whose `L¹` norm is bounded uniformly in `j`.
+
 ## Main declarations
 
 * `TauCeti.exists_norm_fourierInv_phaseSymbol_sqrtNegLaplacianSymbol_mul_le`: the dispersive
@@ -67,16 +78,17 @@ is non-stationary on the support of `a`, so `𝓕 G_t (s) = O(|t|^(-N))`
 * `TauCeti.exists_norm_fourierInv_phaseSymbol_sqrtNegLaplacianSymbol_mul_inv_smul_le`: the same
   bound for the cutoff rescaled to frequency `c`, `C cⁿ (1 + c |t|)^(-(n - 1)/2)` uniformly in
   `c > 0`.
-* `TauCeti.exists_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le`: the `L¹ → L^∞` dispersive
-  estimate for `W₊(t)` localized by a multiplier with symbol `ψ (2^{-j} ·)`.
-* `TauCeti.exists_eLpNorm_halfWavePropagator_comp_fourierMultiplierCLM_apply_adjoint_le_top`: the
-  same estimate for the time pairings `U(s) U(t)*` of `U(t) = W₊(t) Pⱼ`, which are `W₊(s - t)`
-  localized by the symbol `m • star m` of `Pⱼ Pⱼ*`, the dilate of `|ψ|²`
+
+In the namespace `TauCeti.IsHomogeneousDyadicFamily`, for a smooth homogeneous dyadic family `ψⱼ`:
+
+* `exists_norm_fourierInv_phaseSymbol_sqrtNegLaplacianSymbol_mul_le`: the kernel bound
+  `C 2^{jn} (1 + 2^j |t|)^(-(n - 1)/2)` for the cutoffs `ψⱼ`.
+* `exists_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le`: the `L¹ → L^∞` dispersive estimate
+  for `W₊(t) Pⱼ`.
+* `exists_eLpNorm_halfWavePropagator_comp_fourierMultiplierCLM_apply_adjoint_le_top`: the same
+  estimate for the time pairings `U(s) U(t)*` of `U(t) = W₊(t) Pⱼ`, which are `W₊(s - t)` localized
+  by the symbol `m • star m` of `Pⱼ Pⱼ*`, equal to `|ψⱼ|²`
   (`MeasureTheory.Lp.smul_star_ae_eq_mul_star`).
-* `ContDiffBump.exists_norm_fourierInv_phaseSymbol_sqrtNegLaplacianSymbol_mul_littlewoodPaley_le`:
-  the kernel bound for the dyadic cutoffs, `C 2^{jn} (1 + 2^j |t|)^(-(n - 1)/2)`.
-* `ContDiffBump.exists_eLpNorm_halfWavePropagator_fourierMultiplierCLM_littlewoodPaley_le`: the
-  `L¹ → L^∞` dispersive estimate for `W₊(t) Pⱼ`.
 
 ## References
 
@@ -472,51 +484,116 @@ theorem exists_norm_fourierInv_phaseSymbol_sqrtNegLaplacianSymbol_mul_inv_smul_l
         rw [abs_mul, abs_of_pos hc]
         ring
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The half-wave symbol times a dilate of a smooth cutoff vanishing near the origin is smooth:
-near the origin it vanishes identically, and elsewhere the symbol is smooth. -/
-private theorem contDiff_phaseSymbol_sqrtNegLaplacianSymbol_mul_comp_smul {ψ : E → ℂ}
-    (hψ : ContDiff ℝ ∞ ψ) (hψ0 : (0 : E) ∉ tsupport ψ) (t : ℝ) {c : ℝ} :
-    ContDiff ℝ ∞ (fun ξ ↦ phaseSymbol sqrtNegLaplacianSymbol t ξ * ψ (c • ξ)) := by
-  refine contDiff_iff_contDiffAt.2 fun ξ ↦ ?_
-  rcases eq_or_ne ξ 0 with rfl | hξ
-  · refine contDiffAt_const (c := (0 : ℂ)).congr_of_eventuallyEq ?_
-    have h : ∀ᶠ η in nhds (0 : E), ψ (c • η) = 0 :=
-      ((continuous_const_smul c).tendsto' 0 0 (smul_zero c)).eventually
-        (notMem_tsupport_iff_eventuallyEq.1 hψ0)
-    filter_upwards [h] with η hη
-    rw [hη, mul_zero]
-  · exact ((contDiffOn_phaseSymbol_sqrtNegLaplacianSymbol t).contDiffAt
-      (isOpen_compl_singleton.mem_nhds hξ)).mul (hψ.comp (contDiff_const_smul c)).contDiffAt
+end TauCeti
 
-/-- **The dispersive estimate for half-wave propagators localized by dilated cutoffs.** Let `E`
-have dimension `n`, let `ψ` be smooth, compactly supported and vanish near the origin, and for
-`j ∈ ℤ` let `T` be an `L²` Fourier multiplier whose symbol is the dilate `ψ (2^{-j} ·)`. There is
-`C ≥ 0`, independent of `j`, such that for every time `t` and every integrable `f ∈ L²`,
+/-! ### Dyadic families of cutoffs -/
 
-`‖W₊(t) T f‖_∞ ≤ C 2^{jn} (1 + 2^j |t|)^(-(n - 1)/2) ‖f‖₁`.
+namespace TauCeti.IsHomogeneousDyadicFamily
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {ψ : ℤ → E → ℂ}
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- A smooth cutoff `θ`, equal to `1` on the annulus `a ≤ ‖ξ‖ ≤ b` and vanishing near the origin,
+whose dilates `θ (2^{-j} ·)` form a homogeneous dyadic family. -/
+private theorem exists_cutoff_annulus_comp_smul {a : ℝ} (ha : 0 < a) (b : ℝ) :
+    ∃ θ : E → ℂ, ContDiff ℝ ∞ θ ∧ HasCompactSupport θ ∧ (0 : E) ∉ tsupport θ ∧
+      (∀ ξ, a ≤ ‖ξ‖ → ‖ξ‖ ≤ b → θ ξ = 1) ∧
+      IsHomogeneousDyadicFamily fun (j : ℤ) ξ ↦ θ (((2 : ℝ) ^ j)⁻¹ • ξ) := by
+  obtain ⟨χ, hχ, hχc, hχ0, -, hχ1⟩ := exists_contDiff_cutoff_annulus (E := E) ha b
+  have hθ : ContDiff ℝ ∞ fun ξ ↦ (χ ξ : ℂ) := ofRealCLM.contDiff.comp hχ
+  have hθc : HasCompactSupport fun ξ ↦ (χ ξ : ℂ) := hχc.comp_left ofReal_zero
+  refine ⟨fun ξ ↦ χ ξ, hθ, hθc, ?_, fun ξ h₁ h₂ ↦ by simp [hχ1 ξ h₁ h₂], ?_⟩
+  · rw [notMem_tsupport_iff_eventuallyEq]
+    filter_upwards [ball_mem_nhds (0 : E) (half_pos ha)] with ξ hξ
+    rw [hχ0 ξ (mem_ball_zero_iff.1 hξ), ofReal_zero, Pi.zero_apply]
+  · obtain ⟨R, hR⟩ := hθc.isCompact.isBounded.subset_closedBall (0 : E)
+    refine isHomogeneousDyadicFamily_comp_two_zpow_inv_smul (b := R) hθ (half_pos ha)
+      fun ξ hξ ↦ ⟨?_, mem_closedBall_zero_iff.1 (hR (subset_tsupport _ hξ))⟩
+    by_contra! h
+    exact hξ (by rw [hχ0 ξ h, ofReal_zero])
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- The Schwartz symbol of `W₊(t) Pⱼ`, the piece `ψⱼ • exp(2πit‖·‖)` of the half-wave symbol,
+written as the product `exp(2πit‖ξ‖) ψⱼ(ξ)` in which the dispersive kernel bounds are stated. -/
+theorem coe_piece_phaseSymbol (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ) (t : ℝ) :
+    ⇑(hψ.piece (contDiffOn_phaseSymbol_sqrtNegLaplacianSymbol t) j) =
+      fun ξ ↦ phaseSymbol sqrtNegLaplacianSymbol t ξ * ψ j ξ :=
+  funext fun ξ ↦ by rw [piece_apply, smul_eq_mul, mul_comm]
+
+/-- **The dispersive estimate for the frequency-localized half-wave kernels.** Let `E` have
+dimension `n` and let `ψⱼ`, `j ∈ ℤ`, be a smooth homogeneous dyadic family, so that `ψⱼ` is
+supported where `‖ξ‖ ≈ 2^j`. There is `C ≥ 0` such that for every `j ∈ ℤ`, every time `t` and every
+point `x`,
+
+`|𝓕⁻ (exp(2πit‖·‖) ψⱼ) (x)| ≤ C 2^{jn} (1 + 2^j |t|)^(-(n - 1)/2)`.
+
+No relation between the cutoffs `ψⱼ` at different scales is assumed. -/
+theorem exists_norm_fourierInv_phaseSymbol_sqrtNegLaplacianSymbol_mul_le
+    (hψ : IsHomogeneousDyadicFamily ψ) :
+    ∃ C, 0 ≤ C ∧ ∀ (j : ℤ) (t : ℝ) (x : E),
+      ‖𝓕⁻ (fun ξ ↦ phaseSymbol sqrtNegLaplacianSymbol t ξ * ψ j ξ) x‖ ≤
+        C * ((2 : ℝ) ^ j) ^ Module.finrank ℝ E *
+          (1 + 2 ^ j * |t|) ^ (-((Module.finrank ℝ E : ℝ) - 1) / 2) := by
+  obtain ⟨a, b, ha, hab⟩ := hψ.exists_norm_le_and_le_norm
+  obtain ⟨K, hK0, hK⟩ := hψ.exists_integral_norm_fourierInv_le_of_innerProductSpace
+  -- A cutoff `θ`, equal to `1` on the annulus `a ≤ ‖ξ‖ ≤ b`, whose dilates are `1` where `ψⱼ ≠ 0`.
+  obtain ⟨θ, hθ, hθc, hθ0, hθ1, hΘ⟩ := exists_cutoff_annulus_comp_smul (E := E) ha b
+  obtain ⟨C, hC0, hC⟩ :=
+    exists_norm_fourierInv_phaseSymbol_sqrtNegLaplacianSymbol_mul_inv_smul_le hθ hθc hθ0
+  refine ⟨K * C, by positivity, fun j t x ↦ ?_⟩
+  have h2 : (0 : ℝ) < 2 ^ j := zpow_pos two_pos j
+  -- The symbol is the product of `ψⱼ` and of the symbol localized by `θ (2^{-j} ·)`.
+  set σ : 𝓢(E, ℂ) := hΘ.piece (contDiffOn_phaseSymbol_sqrtNegLaplacianSymbol t) j
+  have hσ := hΘ.coe_piece_phaseSymbol j t
+  set τ : 𝓢(E, ℂ) := (hψ.hasCompactSupport j).toSchwartzMap (hψ.contDiff j)
+  have hτ : ⇑τ = ψ j := funext (HasCompactSupport.toSchwartzMap_toFun _ _)
+  have hprod : (fun ξ ↦ phaseSymbol sqrtNegLaplacianSymbol t ξ * ψ j ξ) =
+      fun ξ ↦ ContinuousLinearMap.mul ℂ ℂ (τ ξ) (𝓕 (𝓕⁻ σ : 𝓢(E, ℂ)) ξ) := by
+    ext ξ
+    rw [FourierTransform.fourier_fourierInv_eq, ContinuousLinearMap.mul_apply', hτ,
+      congrFun hσ ξ]
+    by_cases hξ : ψ j ξ = 0
+    · simp [hξ]
+    obtain ⟨h₁, h₂⟩ := hab j ξ hξ
+    rw [hθ1 _ ((le_norm_inv_smul_iff h2).2 h₂) ((norm_inv_smul_le_iff h2).2 h₁), mul_one, mul_comm]
+  have hτK : ∫ y, ‖(𝓕⁻ τ : 𝓢(E, ℂ)) y‖ ≤ K := by
+    simpa only [SchwartzMap.fourierInv_coe, hτ] using hK j
+  rw [hprod]
+  calc _ ≤ ‖ContinuousLinearMap.mul ℂ ℂ‖ * (∫ y, ‖(𝓕⁻ τ : 𝓢(E, ℂ)) y‖) *
+        (C * ((2 : ℝ) ^ j) ^ Module.finrank ℝ E *
+          (1 + 2 ^ j * |t|) ^ (-((Module.finrank ℝ E : ℝ) - 1) / 2)) := by
+        refine SchwartzMap.norm_fourierInv_bilin_fourier_apply_le _ τ (𝓕⁻ σ) (fun y ↦ ?_) x
+        rw [SchwartzMap.fourierInv_coe, hσ]
+        exact hC h2 t y
+    _ ≤ 1 * K * (C * ((2 : ℝ) ^ j) ^ Module.finrank ℝ E *
+          (1 + 2 ^ j * |t|) ^ (-((Module.finrank ℝ E : ℝ) - 1) / 2)) := by
+        gcongr
+        exact ContinuousLinearMap.opNorm_mul_le ℂ ℂ
+    _ = _ := by ring
+
+/-- **The dispersive estimate for frequency-localized half-wave propagators.** Let `E` have
+dimension `n`, let `ψⱼ`, `j ∈ ℤ`, be a smooth homogeneous dyadic family, and let `Pⱼ` be the `L²`
+Fourier multiplier with symbol `ψⱼ`. There is `C ≥ 0`, independent of `j`, such that for every time
+`t` and every integrable `f ∈ L²`,
+
+`‖W₊(t) Pⱼ f‖_∞ ≤ C 2^{jn} (1 + 2^j |t|)^(-(n - 1)/2) ‖f‖₁`.
 
 Since `W₋(t) = W₊(-t)`, the same bound holds for `W₋`. -/
-theorem exists_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le {ψ : E → ℂ}
-    (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ) (hψ0 : (0 : E) ∉ tsupport ψ)
+theorem exists_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le
+    (hψ : IsHomogeneousDyadicFamily ψ)
     {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F] :
-    ∃ C, 0 ≤ C ∧ ∀ (j : ℤ) (m : Lp ℂ ∞ (volume : Measure E)),
-      m =ᵐ[volume] (fun ξ ↦ ψ (((2 : ℝ) ^ j)⁻¹ • ξ)) → ∀ (t : ℝ)
+    ∃ C, 0 ≤ C ∧ ∀ (j : ℤ) (m : Lp ℂ ∞ (volume : Measure E)), m =ᵐ[volume] ψ j → ∀ (t : ℝ)
       (f : Lp F 2 (volume : Measure E)), Integrable f →
       eLpNorm (halfWavePropagator F t (Lp.fourierMultiplierCLM F m f)) ∞ volume ≤
         ENNReal.ofReal (C * ((2 : ℝ) ^ j) ^ Module.finrank ℝ E *
           (1 + 2 ^ j * |t|) ^ (-((Module.finrank ℝ E : ℝ) - 1) / 2)) * eLpNorm f 1 volume := by
-  obtain ⟨C, hC0, hC⟩ :=
-    exists_norm_fourierInv_phaseSymbol_sqrtNegLaplacianSymbol_mul_inv_smul_le hψ hψc hψ0
+  obtain ⟨C, hC0, hC⟩ := hψ.exists_norm_fourierInv_phaseSymbol_sqrtNegLaplacianSymbol_mul_le
   refine ⟨C, hC0, fun j m hm t f hf ↦ ?_⟩
-  -- The localized symbol `exp(2πit‖·‖) ψ (2^{-j} ·)` as a Schwartz function.
-  set σ : 𝓢(E, ℂ) := HasCompactSupport.toSchwartzMap
-    ((hψc.comp_smul (inv_ne_zero (zpow_ne_zero j two_ne_zero))).mul_left
-      (f := phaseSymbol sqrtNegLaplacianSymbol t))
-    (contDiff_phaseSymbol_sqrtNegLaplacianSymbol_mul_comp_smul hψ hψ0 t)
-  have hσ : ⇑σ = fun ξ ↦ phaseSymbol sqrtNegLaplacianSymbol t ξ * ψ (((2 : ℝ) ^ j)⁻¹ • ξ) :=
-    funext (HasCompactSupport.toSchwartzMap_toFun _ _)
-  -- `W₊(t) T` is the multiplier with the Schwartz symbol `σ`.
+  -- The localized symbol `exp(2πit‖·‖) ψⱼ` as a Schwartz function.
+  set σ : 𝓢(E, ℂ) := hψ.piece (contDiffOn_phaseSymbol_sqrtNegLaplacianSymbol t) j
+  have hσ : ⇑σ = _ := hψ.coe_piece_phaseSymbol j t
+  -- `W₊(t) Pⱼ` is the multiplier with the Schwartz symbol `σ`.
   have hop : halfWavePropagator F t (Lp.fourierMultiplierCLM F m f) =
       Lp.fourierMultiplierCLM F (σ.toLp ∞) f := by
     rw [halfWavePropagator_def]
@@ -526,30 +603,27 @@ theorem exists_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le {ψ : E → �
   rw [hop]
   refine σ.eLpNorm_fourierMultiplierCLM_toLp_top_le (fun z ↦ ?_) hf
   rw [SchwartzMap.fourierInv_coe, hσ]
-  exact hC (zpow_pos two_pos j) t z
+  exact hC j t z
 
 open scoped InnerProduct in
 /-- **The dispersive estimate for the time pairings of the frequency-localized half-wave
-propagators.** Let `E` have dimension `n`, let `ψ` be smooth, compactly supported and vanish near
-the origin, and let `U(t) = W₊(t) Pⱼ`, where `Pⱼ` is an `L²` Fourier multiplier with symbol
-`ψ (2^{-j} ·)`. There is `C > 0` such that for every `j ∈ ℤ`, all times `s, t` and every
-`g ∈ L²`,
+propagators.** Let `E` have dimension `n`, let `ψⱼ`, `j ∈ ℤ`, be a smooth homogeneous dyadic family,
+and let `U(t) = W₊(t) Pⱼ`, where `Pⱼ` is the `L²` Fourier multiplier with symbol `ψⱼ`. There is
+`C > 0` such that for every `j ∈ ℤ`, all times `s, t` and every `g ∈ L²`,
 
 `‖U(s) U(t)* g‖_∞ ≤ C 2^{jn} (1 + 2^j |s - t|)^(-(n - 1)/2) ‖g‖₁`. -/
 theorem exists_eLpNorm_halfWavePropagator_comp_fourierMultiplierCLM_apply_adjoint_le_top
-    {ψ : E → ℂ} (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ) (hψ0 : (0 : E) ∉ tsupport ψ) :
-    ∃ C, 0 < C ∧ ∀ (j : ℤ) (m : Lp ℂ ∞ (volume : Measure E)),
-      m =ᵐ[volume] (fun ξ ↦ ψ (((2 : ℝ) ^ j)⁻¹ • ξ)) →
+    (hψ : IsHomogeneousDyadicFamily ψ) :
+    ∃ C, 0 < C ∧ ∀ (j : ℤ) (m : Lp ℂ ∞ (volume : Measure E)), m =ᵐ[volume] ψ j →
       ∀ (s t : ℝ) (g : Lp ℂ 2 (volume : Measure E)),
         eLpNorm ((halfWavePropagator ℂ s ∘L Lp.fourierMultiplierCLM ℂ m)
           (((halfWavePropagator ℂ t ∘L Lp.fourierMultiplierCLM ℂ m)†) g)) ∞ volume ≤
         ENNReal.ofReal (C * ((2 : ℝ) ^ j) ^ Module.finrank ℝ E *
           (1 + 2 ^ j * |s - t|) ^ (-((Module.finrank ℝ E : ℝ) - 1) / 2)) *
           eLpNorm g 1 volume := by
-  -- `U(s) U(t)*` is `W₊(s - t)` localized by the dilate of the cutoff `|ψ|² = ψ * star ψ`.
-  obtain ⟨C, hC0, hC⟩ := exists_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le (F := ℂ)
-    (hψ.mul (Complex.conjCLE.contDiff.comp hψ)) hψc.mul_right
-    (fun h ↦ hψ0 (tsupport_mul_subset_left h))
+  -- `U(s) U(t)*` is `W₊(s - t)` localized by the dyadic family `|ψⱼ|² = ψⱼ * star ψⱼ`.
+  obtain ⟨C, hC0, hC⟩ :=
+    hψ.mul_star.exists_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le (F := ℂ)
   refine ⟨C + 1, by positivity, fun j m hm s t g ↦ ?_⟩
   rw [halfWavePropagator_comp_fourierMultiplierCLM_apply_adjoint,
     Lp.fourierMultiplierCLM_fourierMultiplierCLM_apply]
@@ -566,57 +640,4 @@ theorem exists_eLpNorm_halfWavePropagator_comp_fourierMultiplierCLM_apply_adjoin
       ENNReal.mul_top hpos]
     exact le_top
 
-end TauCeti
-
-/-! ### Dyadic blocks -/
-
-namespace ContDiffBump
-
-open TauCeti
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] (φ : ContDiffBump (0 : E))
-
-/-- **The dispersive estimate for the dyadic half-wave kernels.** Let `E` have dimension
-`n` and let `ψⱼ` be the Littlewood–Paley cutoffs built from `φ`, supported in the annuli
-`‖ξ‖ ≈ 2^j`. There is `C` such that for every `j ∈ ℤ`, every time `t` and every point `x`,
-
-`|𝓕⁻ (exp(2πit‖·‖) ψⱼ) (x)| ≤ C 2^{jn} (1 + 2^j |t|)^(-(n - 1)/2)`, and `C ≥ 0`. -/
-theorem exists_norm_fourierInv_phaseSymbol_sqrtNegLaplacianSymbol_mul_littlewoodPaley_le :
-    ∃ C, 0 ≤ C ∧ ∀ (j : ℤ) (t : ℝ) (x : E),
-      ‖𝓕⁻ (fun ξ ↦ phaseSymbol sqrtNegLaplacianSymbol t ξ * φ.littlewoodPaley j ξ) x‖ ≤
-        C * ((2 : ℝ) ^ j) ^ Module.finrank ℝ E *
-          (1 + 2 ^ j * |t|) ^ (-((Module.finrank ℝ E : ℝ) - 1) / 2) := by
-  obtain ⟨C, hC0, hC⟩ := exists_norm_fourierInv_phaseSymbol_sqrtNegLaplacianSymbol_mul_inv_smul_le
-    (φ.contDiff_ofReal_littlewoodPaley 0) (φ.hasCompactSupport_ofReal_littlewoodPaley 0)
-    (φ.zero_notMem_tsupport_ofReal_littlewoodPaley 0)
-  refine ⟨C, hC0, fun j t x ↦ ?_⟩
-  simpa only [φ.littlewoodPaley_apply_eq_littlewoodPaley_zero_apply j] using
-    hC (zpow_pos two_pos j) t x
-
-/-! ### The operator form -/
-
-/-- **The dispersive estimate for the frequency-localized half-wave propagator.** Let `E` have
-dimension `n`, let `ψⱼ` be the Littlewood–Paley cutoffs built from `φ`, and let `Pⱼ` be the
-`L²` Fourier multiplier with symbol `ψⱼ`. There is `C ≥ 0` such that for every `j ∈ ℤ`, every time
-`t` and every integrable `f ∈ L²`,
-
-`‖W₊(t) Pⱼ f‖_∞ ≤ C 2^{jn} (1 + 2^j |t|)^(-(n - 1)/2) ‖f‖₁`.
-
-Since `W₋(t) = W₊(-t)`, the same bound holds for `W₋`. -/
-theorem exists_eLpNorm_halfWavePropagator_fourierMultiplierCLM_littlewoodPaley_le
-    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F] :
-    ∃ C, 0 ≤ C ∧ ∀ (j : ℤ) (m : Lp ℂ ∞ (volume : Measure E)),
-      m =ᵐ[volume] (fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) → ∀ (t : ℝ)
-      (f : Lp F 2 (volume : Measure E)), Integrable f →
-      eLpNorm (halfWavePropagator F t (Lp.fourierMultiplierCLM F m f)) ∞ volume ≤
-        ENNReal.ofReal (C * ((2 : ℝ) ^ j) ^ Module.finrank ℝ E *
-          (1 + 2 ^ j * |t|) ^ (-((Module.finrank ℝ E : ℝ) - 1) / 2)) * eLpNorm f 1 volume := by
-  obtain ⟨C, hC0, hC⟩ := exists_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le (F := F)
-    (φ.contDiff_ofReal_littlewoodPaley 0) (φ.hasCompactSupport_ofReal_littlewoodPaley 0)
-    (φ.zero_notMem_tsupport_ofReal_littlewoodPaley 0)
-  refine ⟨C, hC0, fun j m hm ↦ hC j m ?_⟩
-  filter_upwards [hm] with ξ hξ
-  rw [hξ, φ.littlewoodPaley_apply_eq_littlewoodPaley_zero_apply j]
-
-end ContDiffBump
+end TauCeti.IsHomogeneousDyadicFamily

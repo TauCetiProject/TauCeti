@@ -19,7 +19,9 @@ import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Bounded
 
 On a real inner product space `E` of dimension `n`, let `D = √(-Δ)` and let `Pⱼ`, `j ∈ ℤ`, be the
 `L²` Fourier multiplier with the homogeneous Littlewood–Paley cutoff `ψⱼ`
-(`ContDiffBump.littlewoodPaley`) as symbol. The solution of the free wave equation `∂ₜ²u - Δu = 0`
+(`ContDiffBump.littlewoodPaley`) as symbol. In the estimate for the half-wave propagator with
+`q < ∞` the symbols `ψⱼ` may form any smooth homogeneous dyadic family
+(`TauCeti.IsHomogeneousDyadicFamily`). The solution of the free wave equation `∂ₜ²u - Δu = 0`
 with `u(0) = f` and `∂ₜu(0) = g` is
 
 `u(t) = cos(tD) f + D⁻¹ sin(tD) g`
@@ -68,11 +70,14 @@ from the weak forms by testing against `L²`-valued functions
 
 ## Main declarations
 
-All in the `ContDiffBump` namespace, with `φ` the bump function defining the cutoffs.
+* `exists_eLpNorm_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le`, in the namespace
+  `TauCeti.IsHomogeneousDyadicFamily`: the estimate for `W₊(t) Pⱼ`, for every smooth homogeneous
+  dyadic family.
+
+The others are in the `ContDiffBump` namespace, with `φ` the bump function defining the cutoffs.
 
 * `exists_waveSinPropagator_fourierMultiplierCLM_eq`: frequency-localized decomposition of
   `D⁻¹ sin(τD)` into half-wave propagators.
-* `exists_eLpNorm_eLpNorm_halfWavePropagator_littlewoodPaley_le`: the estimate for `W₊(t) Pⱼ`.
 * `exists_eLpNorm_eLpNorm_waveCosPropagator_littlewoodPaley_le`: the estimate for `cos(tD) Pⱼ`.
 * `exists_eLpNorm_eLpNorm_waveSinPropagator_littlewoodPaley_le`: the estimate for
   `D⁻¹ sin(tD) Pⱼ`.
@@ -127,6 +132,59 @@ theorem enorm_two_zpow_inv_mul_two_mul_I_inv_mul_two_mul_ofReal_rpow (j : ℤ) (
       ENNReal.ofReal (((2 : ℝ) ^ j) ^ (a - 1)) := by
   rw [enorm_two_zpow_inv_mul_two_mul_I_inv_mul_two, ← ENNReal.ofReal_mul (by positivity),
     Real.rpow_sub_one (zpow_pos two_pos j).ne', div_eq_inv_mul]
+
+section DyadicFamily
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+
+/-- **The Strichartz estimate for the frequency-localized half-wave propagator** in mixed norm.
+Let `E` have dimension `n`, let `ψⱼ`, `j ∈ ℤ`, be a smooth homogeneous dyadic family, let `Pⱼ` be
+the `L²` Fourier multiplier with symbol `ψⱼ`, and let `(q, r)` be wave-admissible,
+`2 / q + (n - 1) / r ≤ (n - 1) / 2`, with `2 < q < ∞`, and `p` the Hölder conjugate
+of `q`. With `γ = n / 2 - n / r - 1 / q` there is `C` such that for every `j ∈ ℤ` and every
+`f ∈ L²(E)`,
+
+`‖W₊(t) Pⱼ f‖_{L^q_t L^r_x} ≤ C 2^{jγ} ‖f‖₂`. -/
+theorem IsHomogeneousDyadicFamily.exists_eLpNorm_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le
+    {ψ : ℤ → E → ℂ} (hψ : IsHomogeneousDyadicFamily ψ) {p q : ℝ≥0} {r : ℝ≥0∞} (hq : 2 < q)
+    (hpq : p.HolderConjugate q)
+    (hqr : 2 / (q : ℝ) + ((Module.finrank ℝ E : ℝ) - 1) * (r⁻¹).toReal ≤
+      ((Module.finrank ℝ E : ℝ) - 1) / 2) :
+    ∃ C : ℝ≥0, ∀ (j : ℤ) (m : Lp ℂ ∞ (volume : Measure E)),
+      m =ᵐ[volume] ψ j → ∀ f : Lp ℂ 2 (volume : Measure E),
+        eLpNorm (fun t ↦ eLpNorm (halfWavePropagator ℂ t (Lp.fourierMultiplierCLM ℂ m f)) r
+            volume) q volume ≤
+          C * ENNReal.ofReal (((2 : ℝ) ^ j) ^ ((Module.finrank ℝ E : ℝ) / 2 -
+            Module.finrank ℝ E * (r⁻¹).toReal - (q : ℝ)⁻¹)) * ‖f‖ₑ := by
+  rcases eq_or_ne r 0 with rfl | hr0
+  · exact ⟨0, fun _ _ _ _ ↦ by simp [eLpNorm_exponent_zero, Lp.aestronglyMeasurable]⟩
+  rcases Nat.eq_zero_or_pos (Module.finrank ℝ E) with hE | hE
+  · -- In dimension `0` the blocks vanish.
+    have : Subsingleton E := Module.finrank_zero_iff.1 hE
+    refine ⟨0, fun j m hm f ↦
+      (eLpNorm_eLpNorm_eq_zero_of_ae_eq_zero (.of_forall fun t ↦ ?_)).trans_le zero_le⟩
+    have h0 : Lp.fourierMultiplierCLM ℂ m f = 0 := by
+      rw [Lp.fourierMultiplierCLM_of_ae_eq_const (F := ℂ) (c := 0)]
+      · simp
+      filter_upwards [hm] with ξ h
+      rw [h, Subsingleton.elim ξ 0, hψ.apply_zero]
+    rw [h0, map_zero]
+  obtain ⟨-, -, hr2⟩ := two_le_finrank_of_waveAdmissible hq hr0 hqr hE
+  -- Test against `L^{r'}` with `r'` the Hölder conjugate of `r`.
+  have hrr := ENNReal.HolderConjugate.inv_one_sub_inv' (one_le_two.trans hr2)
+  obtain ⟨C, hC⟩ := hψ.exists_enorm_integral_inner_halfWavePropagator_fourierMultiplierCLM_le
+    (r' := (1 - r⁻¹)⁻¹) hq hpq hqr
+  simp only [one_div] at hC
+  have := hpq.symm.coe_ennreal
+  exact ⟨C, fun j m hm f ↦ (continuous_phasePropagator_apply _ _).aestronglyMeasurable
+    |>.eLpNorm_eLpNorm_le_of_forall_enorm_integral_inner_le (𝕜 := ℂ) (p' := p)
+      (q' := (1 - r⁻¹)⁻¹) fun G hG _ ↦
+        hC j m hm f G hG.aestronglyMeasurable
+          ((Lp.fourierMultiplierCLM ℂ (star m)).integrable_comp
+            (integrable_phasePropagator_apply _ continuous_neg.aestronglyMeasurable hG))⟩
+
+end DyadicFamily
 
 end TauCeti
 
@@ -417,49 +475,10 @@ section Admissible
 
 variable {p q : ℝ≥0} {r : ℝ≥0∞}
 
-/-- **The Strichartz estimate for the frequency-localized half-wave propagator** in mixed norm.
-Let `E` have dimension `n`, let `Pⱼ` be the `L²` Fourier multiplier with the Littlewood–Paley
-cutoff `ψⱼ` built from `φ` as symbol, and let `(q, r)` be wave-admissible,
-`2 / q + (n - 1) / r ≤ (n - 1) / 2`, with `2 < q < ∞`, and `p` the Hölder conjugate
-of `q`. With `γ = n / 2 - n / r - 1 / q` there is `C` such that for every `j ∈ ℤ` and every
-`f ∈ L²(E)`,
-
-`‖W₊(t) Pⱼ f‖_{L^q_t L^r_x} ≤ C 2^{jγ} ‖f‖₂`. -/
-theorem exists_eLpNorm_eLpNorm_halfWavePropagator_littlewoodPaley_le (hq : 2 < q)
-    (hpq : p.HolderConjugate q)
-    (hqr : 2 / (q : ℝ) + ((Module.finrank ℝ E : ℝ) - 1) * (r⁻¹).toReal ≤
-      ((Module.finrank ℝ E : ℝ) - 1) / 2) :
-    ∃ C : ℝ≥0, ∀ (j : ℤ) (m : Lp ℂ ∞ (volume : Measure E)),
-      m =ᵐ[volume] (fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) → ∀ f : Lp ℂ 2 (volume : Measure E),
-        eLpNorm (fun t ↦ eLpNorm (halfWavePropagator ℂ t (Lp.fourierMultiplierCLM ℂ m f)) r
-            volume) q volume ≤
-          C * ENNReal.ofReal (((2 : ℝ) ^ j) ^ ((Module.finrank ℝ E : ℝ) / 2 -
-            Module.finrank ℝ E * (r⁻¹).toReal - (q : ℝ)⁻¹)) * ‖f‖ₑ := by
-  rcases eq_or_ne r 0 with rfl | hr0
-  · exact ⟨0, fun _ _ _ _ ↦ by simp [eLpNorm_exponent_zero, Lp.aestronglyMeasurable]⟩
-  rcases Nat.eq_zero_or_pos (Module.finrank ℝ E) with hE | hE
-  · -- In dimension `0` the blocks vanish.
-    have : Subsingleton E := Module.finrank_zero_iff.1 hE
-    exact ⟨0, fun j m hm f ↦ (eLpNorm_eLpNorm_eq_zero_of_ae_eq_zero (.of_forall fun t ↦ by
-      rw [ContDiffBump.fourierMultiplierCLM_littlewoodPaley_eq_zero hm, zero_apply,
-        map_zero])).trans_le zero_le⟩
-  obtain ⟨-, -, hr2⟩ := two_le_finrank_of_waveAdmissible hq hr0 hqr hE
-  -- Test against `L^{r'}` with `r'` the Hölder conjugate of `r`.
-  have hrr := ENNReal.HolderConjugate.inv_one_sub_inv' (one_le_two.trans hr2)
-  obtain ⟨C, hC⟩ := φ.exists_enorm_integral_inner_halfWavePropagator_littlewoodPaley_le
-    (r' := (1 - r⁻¹)⁻¹) hq hpq hqr
-  have := hpq.symm.coe_ennreal
-  exact ⟨C, fun j m hm f ↦ (continuous_phasePropagator_apply _ _).aestronglyMeasurable
-    |>.eLpNorm_eLpNorm_le_of_forall_enorm_integral_inner_le (𝕜 := ℂ) (p' := p)
-      (q' := (1 - r⁻¹)⁻¹) fun G hG _ ↦
-        hC j m hm f G hG.aestronglyMeasurable
-          (integrable_phasePropagator_apply _ continuous_neg.aestronglyMeasurable
-            ((Lp.fourierMultiplierCLM ℂ m).integrable_comp hG))⟩
-
 /-- **The Strichartz estimate for the frequency-localized `cos(tD)`** in mixed norm. Under the
-hypotheses of
-`ContDiffBump.exists_eLpNorm_eLpNorm_halfWavePropagator_littlewoodPaley_le`, there is `C` such
-that for every `j ∈ ℤ` and every `f ∈ L²(E)`,
+hypotheses on `p`, `q` and `r` of the estimate
+`exists_eLpNorm_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le` for `W₊(t) Pⱼ`, there is `C`
+such that for every `j ∈ ℤ` and every `f ∈ L²(E)`,
 
 `‖cos(tD) Pⱼ f‖_{L^q_t L^r_x} ≤ C 2^{jγ} ‖f‖₂`. -/
 theorem exists_eLpNorm_eLpNorm_waveCosPropagator_littlewoodPaley_le (hq : 2 < q)
@@ -474,12 +493,13 @@ theorem exists_eLpNorm_eLpNorm_waveCosPropagator_littlewoodPaley_le (hq : 2 < q)
             Module.finrank ℝ E * (r⁻¹).toReal - (q : ℝ)⁻¹)) * ‖f‖ₑ :=
   φ.exists_eLpNorm_eLpNorm_waveCosPropagator_littlewoodPaley_le_of_halfWavePropagator
     (by exact_mod_cast one_le_two.trans hq.le)
-    (φ.exists_eLpNorm_eLpNorm_halfWavePropagator_littlewoodPaley_le hq hpq hqr)
+    (φ.isHomogeneousDyadicFamily_ofReal_littlewoodPaley
+      |>.exists_eLpNorm_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le hq hpq hqr)
 
 /-- **The Strichartz estimate for the frequency-localized `D⁻¹ sin(tD)`** in mixed norm. Under the
-hypotheses of
-`ContDiffBump.exists_eLpNorm_eLpNorm_halfWavePropagator_littlewoodPaley_le`, there is `C` such
-that for every `j ∈ ℤ` and every `g ∈ L²(E)`,
+hypotheses on `p`, `q` and `r` of the estimate
+`exists_eLpNorm_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le` for `W₊(t) Pⱼ`, there is `C`
+such that for every `j ∈ ℤ` and every `g ∈ L²(E)`,
 
 `‖D⁻¹ sin(tD) Pⱼ g‖_{L^q_t L^r_x} ≤ C 2^{j(γ - 1)} ‖g‖₂`.
 
@@ -496,7 +516,8 @@ theorem exists_eLpNorm_eLpNorm_waveSinPropagator_littlewoodPaley_le (hq : 2 < q)
             Module.finrank ℝ E * (r⁻¹).toReal - (q : ℝ)⁻¹ - 1)) * ‖g‖ₑ :=
   φ.exists_eLpNorm_eLpNorm_waveSinPropagator_littlewoodPaley_le_of_halfWavePropagator
     (by exact_mod_cast one_le_two.trans hq.le)
-    (φ.exists_eLpNorm_eLpNorm_halfWavePropagator_littlewoodPaley_le hq hpq hqr)
+    (φ.isHomogeneousDyadicFamily_ofReal_littlewoodPaley
+      |>.exists_eLpNorm_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le hq hpq hqr)
 
 end Admissible
 

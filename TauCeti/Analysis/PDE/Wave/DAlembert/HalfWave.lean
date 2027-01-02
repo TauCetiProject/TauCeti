@@ -36,15 +36,15 @@ norm, including `p = ∞`: such data do not disperse at all
 
 Consequently the dispersive estimate of the wave equation in dimension `n`,
 `‖W₊(t) T f‖_∞ ≤ C (1 + |t|)^(-(n - 1)/2) ‖f‖₁` for a frequency localization `T`
-(`TauCeti.exists_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le`), has the optimal exponent
-`(n - 1)/2 = 0` on the line: for every nonzero `L²` Fourier multiplier `T`, in particular for the
-Littlewood–Paley pieces, some integrable `f` has `T f ≠ 0` and `‖W₊(t) T f‖_p = ‖T f‖_p` for every
-time `t` and every `p`
-(`TauCeti.exists_integrable_fourierMultiplierCLM_ne_zero_and_eLpNorm_halfWavePropagator_eq`),
-and no decay `C (1 + |t|)^(-ε) ‖f‖₁` with `ε > 0` holds
-(`TauCeti.not_exists_eLpNorm_halfWavePropagator_fourierMultiplierCLM_real_le`). The
-one-dimensional wave equation is governed by d'Alembert's formula instead, as for the propagators
-`cos(tD)` and `D⁻¹ sin(tD)` in `TauCeti.Analysis.PDE.Wave.DAlembert.Propagator`.
+(`TauCeti.IsHomogeneousDyadicFamily.exists_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le`), has
+the optimal exponent `(n - 1)/2 = 0` on the line: for every nonzero `L²` Fourier multiplier `T`, in
+particular for the Littlewood–Paley pieces, some integrable `f` has `T f ≠ 0` and
+`‖W₊(t) T f‖_p = ‖T f‖_p` for every time `t` and every `p`
+(`TauCeti.exists_integrable_fourierMultiplierCLM_ne_zero_and_eLpNorm_halfWavePropagator_eq`), and no
+decay `C (1 + |t|)^(-ε) ‖f‖₁` with `ε > 0` holds
+(`TauCeti.not_exists_eLpNorm_halfWavePropagator_fourierMultiplierCLM_real_le`). The one-dimensional
+wave equation is governed by d'Alembert's formula instead, as for the propagators `cos(tD)` and
+`D⁻¹ sin(tD)` in `TauCeti.Analysis.PDE.Wave.DAlembert.Propagator`.
 
 ## Main declarations
 
@@ -216,9 +216,9 @@ theorem exists_integrable_fourierMultiplierCLM_ne_zero_and_eLpNorm_halfWavePropa
 
 /-- **The dispersive estimate on the line has no decay.** In dimension `n` the frequency-localized
 half-wave propagator satisfies `‖W₊(t) T f‖_∞ ≤ C (1 + |t|)^(-(n - 1)/2) ‖f‖₁`
-(`TauCeti.exists_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le`). On the line, `n = 1`, the
-exponent `(n - 1)/2 = 0` cannot be improved: for every nonzero `L²` Fourier multiplier `T` and every
-`ε > 0` there is no constant `C` with
+(`TauCeti.IsHomogeneousDyadicFamily.exists_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le`). On
+the line, `n = 1`, the exponent `(n - 1)/2 = 0` cannot be improved: for every nonzero `L²` Fourier
+multiplier `T` and every `ε > 0` there is no constant `C` with
 
 `‖W₊(t) T f‖_∞ ≤ C (1 + |t|)^(-ε) ‖f‖₁`
 

@@ -139,7 +139,8 @@ theorem exists_eLpNorm_eLpNorm_halfWavePropagator_littlewoodPaley_le_of_lt_endpo
   obtain ⟨r₀, hr₀, hr₀r⟩ := exists_waveEndpoint_le (by exact_mod_cast hn) hr0 hr
   have hr₀2 := (two_le_and_ne_top_of_waveEndpoint (by exact_mod_cast hn) hr₀).1
   obtain ⟨C, hC⟩ :=
-    φ.exists_eLpNorm_eLpNorm_halfWavePropagator_littlewoodPaley_le_of_endpoint hn hr₀
+    φ.isHomogeneousDyadicFamily_ofReal_littlewoodPaley
+      |>.exists_eLpNorm_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le_of_endpoint hn hr₀
   obtain ⟨σ, hσ⟩ := φ.exists_fourierMultiplierCLM_dyadicMultiplier_eq (F := ℂ)
   set B := eLpNorm (𝓕⁻ ⇑(φ.dyadicDilate σ 0)) (1 + r⁻¹ - r₀⁻¹)⁻¹ volume
   refine ⟨B.toNNReal * C, fun j m hm f ↦ ?_⟩
@@ -285,7 +286,8 @@ theorem exists_eLpNorm_eLpNorm_halfWavePropagator_littlewoodPaley_le_of_le_endpo
             Module.finrank ℝ E * (r⁻¹).toReal - 2⁻¹)) * ‖f‖ₑ :=
   hr.lt_or_eq.elim
     (φ.exists_eLpNorm_eLpNorm_halfWavePropagator_littlewoodPaley_le_of_lt_endpoint hn)
-    (φ.exists_eLpNorm_eLpNorm_halfWavePropagator_littlewoodPaley_le_of_endpoint hn)
+    (φ.isHomogeneousDyadicFamily_ofReal_littlewoodPaley
+      |>.exists_eLpNorm_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le_of_endpoint hn)
 
 /-! ### Data in homogeneous Besov and Sobolev spaces -/
 

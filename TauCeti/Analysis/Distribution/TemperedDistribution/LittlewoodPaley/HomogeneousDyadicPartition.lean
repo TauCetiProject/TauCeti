@@ -7,14 +7,11 @@ module
 
 public import Mathlib.Analysis.Distribution.FourierMultiplier
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.HomogeneousDyadicPartition
-import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
-import TauCeti.Analysis.Distribution.SchwartzSpace.Dyadic.Symbol
+import TauCeti.Analysis.Distribution.SchwartzSpace.Dyadic.HomogeneousFamily
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
-import TauCeti.Analysis.Fourier.ChangeOfVariables
-import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
 
 /-!
 # Frequency blocks of a smooth homogeneous dyadic partition
@@ -27,9 +24,8 @@ frequency blocks. This file proves the two facts on which their use in homogeneo
 rests.
 
 * The blocks of a homogeneous dyadic family are bounded on `Lᵖ`, uniformly in `j ∈ ℤ` and
-  `1 ≤ p ≤ ∞`, because the convolution kernels `𝓕⁻ ψⱼ` have uniformly bounded `L¹` norms: the
-  dilates `ψⱼ (2^j ·)` are supported in one ball and have derivatives bounded uniformly in `j`, and
-  dilation does not change the `L¹` norm of the kernel.
+  `1 ≤ p ≤ ∞`, because the convolution kernels `𝓕⁻ ψⱼ` have uniformly bounded `L¹` norms
+  (`TauCeti.IsHomogeneousDyadicFamily.exists_integral_norm_fourierInv_le_of_innerProductSpace`).
 * The blocks of a homogeneous dyadic partition `ψ` determine those of a homogeneous dyadic family
   `ψ'` through nearby indices: `ψ'ⱼ(D) u = ∑_{j - L ≤ k < j + L} ψ'ⱼ(D) ψₖ(D) u` for every tempered
   distribution `u`. The identity is exact, not only modulo distributions with spectrum at the
@@ -85,32 +81,8 @@ variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
 /-- **The kernels of a homogeneous dyadic family are bounded in `L¹`:** `∫ ‖𝓕⁻ ψⱼ x‖ dx ≤ C` with
 `C` independent of `j ∈ ℤ`. -/
 theorem exists_integral_norm_fourierInv_le (hψ : IsHomogeneousDyadicFamily ψ) :
-    ∃ C : ℝ, ∀ j : ℤ, ∫ x, ‖𝓕⁻ (fun ξ ↦ (ψ j ξ : ℂ)) x‖ ≤ C := by
-  choose B hB using hψ.exists_norm_iteratedFDeriv_le
-  obtain ⟨a, b, -, hab⟩ := hψ.exists_norm_le_and_le_norm
-  obtain ⟨C, hC⟩ := exists_integral_norm_fourierInv_cutoff_smul_le (E := E) (H := ℂ) 0
-    (N := finrank ℝ E + 1) (by omega) (b := 1 + b ^ 2) one_pos B
-  refine ⟨C, fun j ↦ ?_⟩
-  have h2 : (0 : ℝ) < 2 ^ j := by positivity
-  -- The dilate `ψⱼ (2^j ·)` lives at scale `1`, and its kernel has the same `L¹` norm.
-  rw [← integral_norm_fourierInv_comp_smul (fun ξ ↦ (ψ j ξ : ℂ)) h2.ne']
-  have hsupp : tsupport (fun ξ ↦ ψ j ((2 : ℝ) ^ j • ξ)) ⊆ Metric.closedBall 0 b := by
-    refine closure_minimal (fun ξ hξ ↦ mem_closedBall_zero_iff.2 ?_) Metric.isClosed_closedBall
-    have h := (hab j _ hξ).1
-    rw [norm_smul, Real.norm_of_nonneg h2.le] at h
-    exact le_of_mul_le_mul_left h h2
-  -- The constant function `1` is a symbol of order `0`.
-  simpa using hC (fun _ ↦ 1) ‖(1 : ℂ)‖ contDiff_const
-    (fun i _ ↦ norm_iteratedFDeriv_const_le_mul_one_add_norm_sq_rpow (1 : ℂ) i) 1
-    (fun ξ ↦ ψ j ((2 : ℝ) ^ j • ξ))
-    one_pos ((hψ.contDiff j).comp (contDiff_const_smul _))
-    (fun ξ hξ ↦ by
-      have := mem_closedBall_zero_iff.1 (hsupp hξ)
-      constructor <;> nlinarith [norm_nonneg ξ])
-    fun k _ ξ ↦ by
-      rw [norm_iteratedFDeriv_comp_const_smul, norm_zpow, Real.norm_two, one_pow, div_one,
-        ← le_div_iff₀' (by positivity)]
-      exact hB k j _
+    ∃ C : ℝ, ∀ j : ℤ, ∫ x, ‖𝓕⁻ (fun ξ ↦ (ψ j ξ : ℂ)) x‖ ≤ C :=
+  hψ.ofReal.exists_integral_norm_fourierInv_le_of_innerProductSpace.imp fun _ h ↦ h.2
 
 variable [NormedAddCommGroup F] [NormedSpace ℂ F]
 

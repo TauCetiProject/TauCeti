@@ -55,15 +55,15 @@ then bounded by the duality of the dyadic `ℓ¹` and `ℓ^∞` norms
 (`ContDiffBump.exists_enorm_inner_le_mul_tsum`).
 
 For the mixed-norm forms, the frequency-localized mixed-norm estimates for `W₊(t)`, `cos(tD)` and
-`D⁻¹ sin(tD)` (`ContDiffBump.exists_eLpNorm_eLpNorm_halfWavePropagator_littlewoodPaley_le`,
+`D⁻¹ sin(tD)` (`exists_eLpNorm_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le` in the namespace
+`TauCeti.IsHomogeneousDyadicFamily`,
 `ContDiffBump.exists_eLpNorm_eLpNorm_waveCosPropagator_littlewoodPaley_le` and
 `ContDiffBump.exists_eLpNorm_eLpNorm_waveSinPropagator_littlewoodPaley_le`) are summed over the
-blocks by Minkowski's inequality, `ContDiffBump.exists_eLpNorm_eLpNorm_le_mul_tsum`, and so are
-the estimates at the pairs `(∞, r)` for all three propagators. The estimate for `W₋(t)` follows by
-reversing time. The duality argument does not apply
-to `D⁻¹ sin(tD)` directly: its norm grows like `|t|`, so `∫ D⁻¹ sin(tD) G(t) dt` need not exist for
-integrable `G`. Strong solutions are identified with `cos(tD) u(0) + D⁻¹ sin(tD) ∂ₜu(0)` by
-Duhamel's formula
+blocks by Minkowski's inequality, `ContDiffBump.exists_eLpNorm_eLpNorm_le_mul_tsum`, and so are the
+estimates at the pairs `(∞, r)` for all three propagators. The estimate for `W₋(t)` follows by
+reversing time. The duality argument does not apply to `D⁻¹ sin(tD)` directly: its norm grows like
+`|t|`, so `∫ D⁻¹ sin(tD) G(t) dt` need not exist for integrable `G`. Strong solutions are identified
+with `cos(tD) u(0) + D⁻¹ sin(tD) ∂ₜu(0)` by Duhamel's formula
 (`TauCeti.IsWaveSolutionOn.eq_waveCosPropagator_add_waveSinPropagator_add_integral`).
 
 ## Main declarations
@@ -233,7 +233,8 @@ theorem exists_eLpNorm_eLpNorm_halfWavePropagator_le_tsum (hq : 2 < q)
               ‖Lp.fourierMultiplierCLM ℂ (m j) f‖ₑ :=
   φ.exists_eLpNorm_eLpNorm_le_tsum_of_littlewoodPaley_le hq hqr _ _
     (continuous_phasePropagator_apply _) <|
-      φ.exists_eLpNorm_eLpNorm_halfWavePropagator_littlewoodPaley_le hq
+      φ.isHomogeneousDyadicFamily_ofReal_littlewoodPaley
+        |>.exists_eLpNorm_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le hq
         (NNReal.HolderConjugate.conjExponent (one_lt_two.trans hq)).symm hqr
 
 /-- **The Strichartz estimate for the backward half-wave propagator with data in
