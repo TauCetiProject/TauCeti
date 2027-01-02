@@ -204,20 +204,10 @@ theorem exists_norm_eq_one_and_norm_apply_eq_opNorm {𝕜 E F : Type*} [RCLike �
     [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] (T : E →L[𝕜] F) :
     ∃ x, ‖x‖ = 1 ∧ ‖T x‖ = ‖T‖ := by
   have := FiniteDimensional.proper_rclike 𝕜 E
-  have hsphere : ∀ y : E, y ≠ 0 → (‖y‖⁻¹ : 𝕜) • y ∈ Metric.sphere (0 : E) 1 := fun y hy ↦
-    mem_sphere_zero_iff_norm.2 (norm_smul_inv_norm hy)
-  obtain ⟨v, hv⟩ := exists_ne (0 : E)
-  obtain ⟨x, hx, hmax⟩ := (isCompact_sphere (0 : E) 1).exists_isMaxOn ⟨_, hsphere v hv⟩
-    (continuous_norm.comp T.continuous).continuousOn
-  rw [mem_sphere_zero_iff_norm] at hx
-  refine ⟨x, hx, le_antisymm (by simpa [hx] using T.le_opNorm x) ?_⟩
-  refine T.opNorm_le_bound (norm_nonneg _) fun y ↦ ?_
-  rcases eq_or_ne y 0 with rfl | hy
-  · simp
-  -- The normalized vector `y / ‖y‖` lies on the sphere, where `x` maximizes `‖T ·‖`.
-  have hle : ‖T ((‖y‖⁻¹ : 𝕜) • y)‖ ≤ ‖T x‖ := hmax (hsphere y hy)
-  rwa [map_smul, norm_smul, norm_inv, RCLike.norm_ofReal, abs_norm, inv_mul_le_iff₀
-    (norm_pos_iff.2 hy), mul_comm] at hle
+  have := NormedSpace.sphere_nonempty_rclike 𝕜 (E := E) zero_le_one
+  obtain ⟨x, hx, hxT⟩ := ((isCompact_sphere (0 : E) 1).image
+    (continuous_norm.comp T.continuous)).sSup_mem (Set.Nonempty.of_subtype.image _)
+  exact ⟨x, mem_sphere_zero_iff_norm.1 hx, hxT.trans T.sSup_sphere_eq_norm⟩
 
 variable {𝕜 V : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [NormedAddCommGroup V] [NormedSpace 𝕜 V] [FiniteDimensional 𝕜 V]
