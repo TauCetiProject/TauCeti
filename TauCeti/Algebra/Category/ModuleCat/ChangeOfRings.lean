@@ -19,6 +19,7 @@ public import Mathlib.RingTheory.TensorProduct.Finite
 public import Mathlib.RingTheory.Localization.BaseChange
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+import TauCeti.Algebra.Category.ModuleCat.Algebra
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.Algebra.DirectSum.BaseChange
 import TauCeti.Algebra.DirectSum.IsCompl
@@ -37,7 +38,8 @@ identity on the underlying elements.
 
 It also records four facts about Mathlib's extension of scalars `ModuleCat.extendScalars`.
 
-* Extension of scalars is additive.
+* Extension of scalars is additive, and `k`-linear along a morphism of `k`-algebras
+  (`ModuleCat.linear_extendScalars`).
 * Extension of scalars carries multiplication by a scalar to multiplication by its image
   (`ModuleCat.extendScalars_map_smul`). This transports the curvature equations of a
   matrix factorization when its components are extended along a ring map, so the resulting
@@ -212,6 +214,20 @@ section SMul
   rw [LinearMap.baseChange_smul]
   -- The algebra induced by f has structure map f, and the two scalar actions agree.
   rfl
+
+section Linear
+
+open scoped ModuleCat.Algebra
+
+/-- Extension of scalars along a morphism of `k`-algebras is `k`-linear. -/
+instance linear_extendScalars {k : Type*} [CommSemiring k] {S : Type u} {T : Type v} [CommRing S]
+    [CommRing T] [Algebra k S] [Algebra k T] (f : S →ₐ[k] T) :
+    (extendScalars.{u, v, w} (f : S →+* T)).Linear k where
+  map_smul g c := by
+    rw [← algebraMap_smul_hom c g, extendScalars_map_smul, RingHom.coe_coe, f.commutes,
+      algebraMap_smul_hom]
+
+end Linear
 
 end SMul
 

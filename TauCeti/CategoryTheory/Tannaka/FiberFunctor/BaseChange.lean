@@ -75,11 +75,8 @@ variable (C) in
   obj ω :=
     { toBraidedFunctor := ω.toBraidedFunctor.comp <|
         (.of (ModuleCat.extendScalars.{u, u, u} (f : R →+* S)))
-      linear := ⟨fun φ c ↦ by
-        -- `k` acts on the morphisms of `ModuleCat S` through `algebraMap k S`, by definition.
-        have h {M N : ModuleCat.{u} S} (g : M ⟶ N) : c • g = algebraMap k S c • g := rfl
-        rw [h, Functor.comp_map, Functor.comp_map, ω.map_smul, ModuleCat.extendScalars_map_smul,
-          RingHom.coe_coe, f.commutes]⟩
+      linear := inferInstanceAs
+        ((ω.toFunctor ⋙ ModuleCat.extendScalars.{u, u, u} (f : R →+* S)).Linear k)
       preservesFiniteLimits := by exact (ω.exact_comp_extendScalars _).1
       preservesFiniteColimits := by exact (ω.exact_comp_extendScalars _).2
       finite X := ModuleCat.finite_extendScalars_obj (f : R →+* S) (ω.obj X)
