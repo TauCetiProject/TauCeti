@@ -20,8 +20,11 @@ a discrete valuation ring with fraction field `K` and uniformizer `ϖ`. A repres
 its coefficient ring `A` is unramified if it is trivial on the elements that come from `𝒢(R)`. This
 file shows that the values of such a representation at the points `T(ϖ ^ l)`, for
 `l : Fin t.rank → ℤ`, can be prescribed by any character of the cocharacter lattice `ℤ ^ rank` with
-values in the units of `A`. The coinductions of these representations are the unramified principal
-series of `𝒢(K)`.
+values in the units of `A`.
+
+The coinduction of such a representation to `𝒢(K)` consists of all equivariant functions, with no
+condition of smoothness. Over a local field its smooth vectors are an unramified principal series of
+`𝒢(K)`, with the same `𝒢(R)`-fixed vectors, as `𝒢(R)` is open.
 
 ## Main results
 
@@ -50,7 +53,7 @@ theorem exists_apply_borelTorusPoints_zpow_eq (hϖ : Irreducible ϖ') (h : algeb
       (∀ b : D.borelSubgroup K, (b : D.points K) ∈ ((D.pointsPresentation R).map
         (D.pointsPresentation K) (algebraMap R K)).range → σ b = 1) ∧
         ∀ l : Fin t.rank → ℤ, σ (D.borelTorusPoints K fun i ↦ ϖ ^ l i) 1 = ψ (.ofAdd l) := by
-  obtain ⟨χ, hχ, hχψ⟩ := IsDiscreteValuationRing.exists_monoidHom_apply_zpow_eq hϖ h ψ
+  obtain ⟨χ, hχ, hχψ⟩ := hϖ.exists_monoidHom_apply_zpow_eq h ψ
   refine ⟨.ofLinearCharacter (χ.comp (D.borelTorusParameter K)), fun b hb ↦ ?_, fun l ↦ ?_⟩
   · obtain ⟨r, hr⟩ := D.exists_units_eq_borelTorusParameter (IsFractionRing.injective R K) hb
     refine (Representation.ofLinearCharacter_apply_eq_one_iff _).mpr ?_

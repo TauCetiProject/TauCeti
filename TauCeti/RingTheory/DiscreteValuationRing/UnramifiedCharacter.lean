@@ -17,7 +17,7 @@ its values at the points `ϖ ^ l`, for `l : m → ℤ`, can be prescribed by any
 
 ## Main results
 
-* `IsDiscreteValuationRing.exists_monoidHom_apply_zpow_eq`: the statement above.
+* `Irreducible.exists_monoidHom_apply_zpow_eq`: the statement above.
 
 ## References
 
@@ -32,7 +32,7 @@ open scoped WithZero
 /-- **Unramified characters of a split torus.** Let `π` be the image in the fraction field `K` of a
 uniformizer of the discrete valuation ring `R`. Every homomorphism `ψ` on `ℤ ^ m` is the function
 `l ↦ χ (π ^ l)` for a homomorphism `χ` on `(Kˣ) ^ m` that is trivial on `(Rˣ) ^ m`. -/
-theorem IsDiscreteValuationRing.exists_monoidHom_apply_zpow_eq {R K m M : Type*} [CommRing R]
+theorem Irreducible.exists_monoidHom_apply_zpow_eq {R K m M : Type*} [CommRing R]
     [IsDomain R] [IsDiscreteValuationRing R] [Field K] [Algebra R K] [IsFractionRing R K]
     [MulOneClass M] {ϖ : R} {π : Kˣ} (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     (ψ : Multiplicative (m → ℤ) →* M) :

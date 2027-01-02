@@ -48,18 +48,12 @@ theorem exists_apply_diagonalHom_zpow_eq (hϖ : Irreducible ϖ) (hπ : algebraMa
     ∃ σ : Representation A (upperTriangularGroup m K) A,
       (∀ b : upperTriangularGroup m K, (b : GL m K) ∈ integralGL R K m → σ b = 1) ∧
         ∀ a : m → ℤ, σ (UpperTriangularGroup.diagonalHom fun i ↦ π ^ a i) 1 = ψ (.ofAdd a) := by
-  obtain ⟨χ, hχ, hχψ⟩ := IsDiscreteValuationRing.exists_monoidHom_apply_zpow_eq hϖ hπ ψ
+  obtain ⟨χ, hχ, hχψ⟩ := hϖ.exists_monoidHom_apply_zpow_eq hπ ψ
   refine ⟨ofLinearCharacter (χ.comp UpperTriangularGroup.diag), fun b hb ↦ ?_, fun a ↦ ?_⟩
   · refine (ofLinearCharacter_apply_eq_one_iff _).2 ?_
-    obtain ⟨g, hg⟩ := hb
-    have hgT : g ∈ upperTriangularGroup m R := UpperTriangularGroup.mem_iff.2 fun i j hij ↦
-      FaithfulSMul.algebraMap_injective R K <| by
-        rw [map_zero, ← GeneralLinearGroup.map_apply, hg]
-        exact UpperTriangularGroup.isUpperTriangular b hij
-    rw [MonoidHom.comp_apply, ← hχ (UpperTriangularGroup.diag ⟨g, hgT⟩)]
-    refine congrArg χ (funext fun i ↦ Units.ext ?_)
-    rw [Units.coe_map, MonoidHom.coe_ofClass, UpperTriangularGroup.diag_apply_val,
-      UpperTriangularGroup.diag_apply_val, ← hg, GeneralLinearGroup.map_apply]
+    choose r hr using fun i ↦ diag_mem_range_unitsMap_of_mem_integralGL hb i
+    rw [MonoidHom.comp_apply, ← funext hr]
+    exact hχ r
   · simp [hχψ]
 
 end Representation

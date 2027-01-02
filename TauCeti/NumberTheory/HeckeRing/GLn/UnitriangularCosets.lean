@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
-import TauCeti.Algebra.Algebra.IsUnit
+import TauCeti.Algebra.Group.Units.Hom
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
 
@@ -68,33 +68,13 @@ theorem eq_of_diagGL_zpow_mul_inv_mul_mem_integralGL [LinearOrder m] (hϖ : ¬Is
       UpperTriangularGroup.diag (x c hw) = fun i ↦ π ^ c i := by
     rw [map_mul, UpperTriangularGroup.diag_diagonalHom, UpperTriangularGroup.diag_eq_one_iff.2 hw,
       mul_one]
-  obtain ⟨g, hg⟩ := h
-  replace hg : GeneralLinearGroup.map (algebraMap R K) g =
-      ((x a hu)⁻¹ * x b hu' : upperTriangularGroup m K) := by simpa [x] using hg
-  have hgtri : g ∈ upperTriangularGroup m R := UpperTriangularGroup.mem_iff.2 fun i j hij ↦
-    hinj <| by
-      rw [← GeneralLinearGroup.map_apply, hg, map_zero]
-      exact UpperTriangularGroup.isUpperTriangular _ hij
-  have hmap : UpperTriangularGroup.map (algebraMap R K) ⟨g, hgtri⟩ = (x a hu)⁻¹ * x b hu' :=
-    Subtype.ext ((UpperTriangularGroup.coe_map _ _).trans hg)
-  -- A power of `ϖ` with a negative exponent is not the image of an element of `R`.
-  have hnonneg {c : ℤ} (t : Rˣ) (ht : Units.map (algebraMap R K) t = π ^ c) : 0 ≤ c := by
-    have hdvd := (hinj.val_inv_zpow_mul_algebraMap_mem_range_iff hπ (-c) 1).1
-      ⟨t, by simp [← ht]⟩
-    by_contra! hc
-    exact hϖ ((isUnit_pow_iff (by omega)).1 (isUnit_of_dvd_one hdvd))
   funext i
-  have hdiag : Units.map (algebraMap R K) (UpperTriangularGroup.diag ⟨g, hgtri⟩ i) =
-      π ^ (b i - a i) := by
-    have hi := congrFun (congrArg UpperTriangularGroup.diag hmap) i
-    simp only [map_mul, map_inv, hx, Pi.mul_apply, Pi.inv_apply] at hi
-    rw [sub_eq_neg_add, _root_.zpow_add, _root_.zpow_neg, ← hi]
-    ext
-    simp
-  have hab := hnonneg _ hdiag
-  have hba := hnonneg (c := a i - b i) (UpperTriangularGroup.diag ⟨g, hgtri⟩ i)⁻¹
-    (by rw [map_inv, hdiag, ← _root_.zpow_neg, neg_sub])
-  omega
+  obtain ⟨r, hr⟩ := diag_mem_range_unitsMap_of_mem_integralGL (b := (x a hu)⁻¹ * x b hu')
+    (by simpa [x] using h) i
+  have hi : Units.map (algebraMap R K : R →* K) r = π ^ (b i - a i) := by
+    rw [hr, map_mul, map_inv, hx a hu, hx b hu', Pi.mul_apply, Pi.inv_apply, sub_eq_neg_add,
+      _root_.zpow_add, _root_.zpow_neg]
+  exact (sub_eq_zero.1 (hinj.eq_zero_of_map_unit_eq_zpow hϖ hπ (congrArg Units.val hi))).symm
 
 /-- **Uniqueness of the exponents in the Iwasawa decomposition.** Suppose that `R` embeds in `K`,
 and let `ϖ` be a non-unit of `R` which becomes a unit in `K`. The exponents `a` are determined by

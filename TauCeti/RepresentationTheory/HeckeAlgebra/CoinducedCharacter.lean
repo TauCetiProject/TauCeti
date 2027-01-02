@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.Coinduced.Spherical
 public import TauCeti.RepresentationTheory.HeckeAlgebra.DoubleCoset
 import Mathlib.Algebra.Algebra.Opposite
-import TauCeti.RepresentationTheory.HeckeAlgebra.ConstantTerm
 import TauCeti.RepresentationTheory.HeckeOperator.Coinduced
 
 /-!

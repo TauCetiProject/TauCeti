@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Borel
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Lift
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Root
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Word
+import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 
 /-!
 # The Weyl quotient of Chevalley data
@@ -189,29 +190,23 @@ theorem exists_addEquiv_conj_torusPoints_zpow_eq (n : N) :
   -- as they act through the classes of `n⁻¹` and `n` in the Weyl group
   obtain ⟨X, hX, hXw⟩ := D.exists_isCharacterMap_conj_inv A n⁻¹
   obtain ⟨Y, -, hYw⟩ := D.exists_isCharacterMap_conj_inv A n
-  have hYX : Y * X = 1 := LinearMap.ext fun χ ↦ D.weightLatticeEmbedding_injective <| by
-    rw [mul_apply_eq_comp, hYw, hXw, QuotientGroup.mk_inv, map_inv, smul_inv_smul,
-      one_apply_eq_self]
-  have hXY : X * Y = 1 := LinearMap.ext fun χ ↦ D.weightLatticeEmbedding_injective <| by
-    rw [mul_apply_eq_comp, hXw, hYw, QuotientGroup.mk_inv, map_inv, inv_smul_smul,
-      one_apply_eq_self]
-  -- so their transposes are inverse automorphisms of the cocharacter lattice
-  refine ⟨
-    { toFun l := Matrix.vecMul l (LinearMap.toMatrix' X)
-      invFun l := Matrix.vecMul l (LinearMap.toMatrix' Y)
-      left_inv l := by
-        dsimp only
-        rw [Matrix.vecMul_vecMul, ← LinearMap.toMatrix'_mul, hXY, LinearMap.toMatrix'_one,
-          Matrix.vecMul_one]
-      right_inv l := by
-        dsimp only
-        rw [Matrix.vecMul_vecMul, ← LinearMap.toMatrix'_mul, hYX, LinearMap.toMatrix'_one,
-          Matrix.vecMul_one]
-      map_add' l l' := Matrix.add_vecMul _ l l' }, fun c l ↦ ?_⟩
+  have hYX : Y ∘ₗ X = .id := LinearMap.ext fun χ ↦ D.weightLatticeEmbedding_injective <| by
+    rw [LinearMap.comp_apply, hYw, hXw, QuotientGroup.mk_inv, map_inv, smul_inv_smul,
+      LinearMap.id_apply]
+  have hXY : X ∘ₗ Y = .id := LinearMap.ext fun χ ↦ D.weightLatticeEmbedding_injective <| by
+    rw [LinearMap.comp_apply, hXw, hYw, QuotientGroup.mk_inv, map_inv, inv_smul_smul,
+      LinearMap.id_apply]
+  -- so the contragredient of `Y` acts on the cocharacter lattice, as the transpose of `X`
+  refine ⟨(LinearEquiv.ofLinearMap Y X hYX hXY).dotProductContragredient.toAddEquiv, fun c l ↦ ?_⟩
   have h := hX.map_apply fun i ↦ c ^ l i
-  rw [MonoidHom.coe_ofClass, MulAut.conj_apply, Subgroup.coe_inv, inv_inv, torusPointMap_zpow] at h
+  rw [MonoidHom.coe_ofClass, MulAut.conj_apply, Subgroup.coe_inv, inv_inv,
+    LinearMap.torusPointMap_zpow] at h
   rw [h]
-  simp [Matrix.vecMul, dotProduct, LinearMap.toMatrix'_apply]
+  refine congrArg _ (funext fun i ↦ congrArg (c ^ ·) ?_)
+  have he := (LinearEquiv.ofLinearMap Y X hYX hXY).dotProductContragredient_apply_dotProduct l
+    (Pi.single i 1)
+  rw [dotProduct_single_one, LinearEquiv.symm_ofLinearMap, LinearEquiv.coe_ofLinearMap] at he
+  simpa using he.symm
 
 /-- The inverse Weyl quotient equivalence sends a root reflection `s_γ` to the class of
 Steinberg's Weyl element `n_γ(1)`. -/

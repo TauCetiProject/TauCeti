@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.Basic
 public import TauCeti.RepresentationTheory.HeckeAlgebra.DoubleCoset
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Basic
-import TauCeti.RepresentationTheory.HeckeAlgebra.ConstantTerm
 
 /-!
 # Sums of Hecke functions on `GL_m` in terms of constant terms

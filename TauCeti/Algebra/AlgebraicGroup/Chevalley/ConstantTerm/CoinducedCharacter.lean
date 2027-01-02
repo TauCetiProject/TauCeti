@@ -15,6 +15,7 @@ import TauCeti.Algebra.AlgebraicGroup.Chevalley.ConstantTerm.HeckeFunction
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.ConstantTerm.Summation
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.IntegralBorel
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Normalizer
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.UnipotentOrbit
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Quotient
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
@@ -35,16 +36,23 @@ where `S_f(l) = ∑ f(T(ϖ ^ l) u)`, over `u ∈ U ⧸ U(R)`, are the constant t
 
 Let `⟨2ρ, l⟩` be the sum of `⟨γ, l⟩` over the positive roots `γ`. If `q = r ^ 2` for a unit `r` of
 `A`, the square root of the modulus character of `B(K)` has the value `r ^ (-⟨2ρ, l⟩)` at
-`T(ϖ ^ l)`, and `r ^ ⟨2ρ, l⟩ * σ (T(ϖ ^ l))` is the character of the cocharacter lattice from which
-the coinduction of `σ` is obtained by normalized induction. The Weyl invariance of the constant
-terms shows that the Hecke character depends only on the orbit of this character under the Weyl
-group. There is also a form for which `q` only has to be a unit.
+`T(ϖ ^ l)`, and `r ^ ⟨2ρ, l⟩ * σ (T(ϖ ^ l))` is the normalized parameter of `σ`, a character of the
+cocharacter lattice. The products `r ^ (-⟨2ρ, l⟩) * S_f(l)` are invariant under the Weyl group, so
+the Hecke character depends only on the orbit of the normalized parameter under the Weyl group.
+There is also a form for which `q` only has to be a unit.
 
-If a representation `π` of `𝒢(K)` has this Hecke character, then its spherical matrix coefficients
-are multiples of the spherical function, whose value at `g` is the quotient of
+The coinduction of `σ` consists of all functions on `𝒢(K)` with the equivariance under `B(K)`, with
+no condition of smoothness. Over a local field, its smooth vectors are the principal series obtained
+from the normalized parameter by normalized induction. As `𝒢(R)` is open, the two have the same
+`𝒢(R)`-fixed line, and the same Hecke character.
+
+Let `A` be a semifield, and let `g` be such that `𝒢(R) g 𝒢(R)` is a finite union of left cosets of
+`𝒢(R)` whose number is nonzero in `A`. If a representation `π` of `𝒢(K)` has this Hecke character,
+then its spherical matrix coefficients at `g` are multiples of the quotient of
 `∑ S(l) * σ (T(ϖ ^ l))` by `∑ S(l)`, for the constant terms `S(l)` of the indicator function of
-`𝒢(R) g 𝒢(R)`. The denominator is the number of left cosets of `𝒢(R)` in `𝒢(R) g 𝒢(R)`. No condition
-of regularity on `σ` is needed.
+`𝒢(R) g 𝒢(R)`. The denominator is the number of left cosets. If all double cosets are finite unions
+of left cosets, as for a finite residue field, this quotient is the value at `g` of the spherical
+function of the Hecke character. No condition of regularity on `σ` is needed.
 
 Representations `σ` with any prescribed values at the `T(ϖ ^ l)` that are multiplicative in `l`
 exist (`TauCeti.DynkinType.ChevalleyDatum.exists_apply_borelTorusPoints_zpow_eq`, in
@@ -61,7 +69,7 @@ exist (`TauCeti.DynkinType.ChevalleyDatum.exists_apply_borelTorusPoints_zpow_eq`
 * `TauCeti.DynkinType.ChevalleyDatum.sphericalFunction_coindHeckeCharacter`: the formula for the
   spherical function.
 * `TauCeti.DynkinType.ChevalleyDatum.map_apply_eq_finsum_torusPoints_smul`: the formula for the
-  matrix coefficients.
+  matrix coefficients, at the `g` for which the number of left cosets is nonzero in `A`.
 
 ## References
 
@@ -92,10 +100,10 @@ section CommSemiring
 
 variable [CommSemiring A]
 
-/-- **The spherical character of a principal series in terms of constant terms.** Write `S_f(l)` for
-the sum of `f (T(ϖ ^ l) * u)` over `u ∈ U ⧸ U(R)`. A Hecke function `f` acts on the spherical line
-of the coinduction of `σ` by the scalar `∑ S_f(l) * σ (T(ϖ ^ l))`, summed over the cocharacters `l`.
--/
+/-- **The spherical character of a coinduced representation in terms of constant terms.** Write
+`S_f(l)` for the sum of `f (T(ϖ ^ l) * u)` over `u ∈ U ⧸ U(R)`. A Hecke function `f` acts on the
+spherical line of the coinduction of `σ` by the scalar `∑ S_f(l) * σ (T(ϖ ^ l))`, summed over the
+cocharacters `l`. -/
 theorem coindHeckeCharacter_eq_finsum_torusPoints (σ : Representation A (D.borelSubgroup K) A)
     (hσ : ∀ b : D.borelSubgroup K, (b : D.points K) ∈ G(R) → σ b = 1) (hϖ : Irreducible ϖ')
     (h : algebraMap R K ϖ' = ϖ) (f : Subgroup.HeckeFunctionAlgebra G(R) A) :
@@ -106,7 +114,8 @@ theorem coindHeckeCharacter_eq_finsum_torusPoints (σ : Representation A (D.bore
   simpa only [coe_borelTorusPoints] using
     σ.coindHeckeCharacter_eq_finsum_finsum (D.exists_eq_borelSubgroup_mul R) hσ
       (D.positivePoints_le_borelSubgroup K)
-      (fun _ ↦ D.map_eq_one_of_mem_positivePoints (nonZeroDivisors R) hσ)
+      (fun _ ↦ D.map_eq_one_of_mem_positivePoints (nonZeroDivisors R) fun b hb ↦
+        hσ b (Subgroup.map_le_range _ _ hb))
       (t := fun l : Fin t.rank → ℤ ↦ D.borelTorusPoints K fun i ↦ ϖ ^ l i)
       (by simpa using D.bijective_mk_torusPoints_zpow_mul_out hϖ h) f
 
@@ -167,9 +176,13 @@ theorem coindHeckeCharacter_eq_of_conj_of_sq
   refine D.coindHeckeCharacter_eq_of_conj hσ hσ' hϖ h (q := r ^ 2) (by simpa using hr) hn
     fun l l' hl ↦ ?_
   have heven := (D.even_sum_dotProduct_coordinateRoot_sub hϖ h hn hl).two_dvd
-  rw [← zpow_natCast, ← _root_.zpow_mul, Nat.cast_ofNat, Int.mul_ediv_cancel' heven,
-    sub_eq_neg_add, _root_.zpow_add, _root_.zpow_neg, Units.val_mul, mul_assoc, hconj l l' hl,
-    Units.inv_mul_cancel_left]
+  have hpow : (r ^ 2) ^ ((∑ γ ∈ Φ⁺, l' ⬝ᵥ D.coordinateRoot γ -
+      ∑ γ ∈ Φ⁺, l ⬝ᵥ D.coordinateRoot γ) / 2) =
+        (r ^ ∑ γ ∈ Φ⁺, l ⬝ᵥ D.coordinateRoot γ)⁻¹ * r ^ ∑ γ ∈ Φ⁺, l' ⬝ᵥ D.coordinateRoot γ := by
+    rw [← zpow_ofNat, ← _root_.zpow_mul, Int.mul_ediv_cancel' heven, sub_eq_neg_add,
+      _root_.zpow_add, _root_.zpow_neg]
+  rw [hpow, Units.val_mul, mul_assoc, Units.inv_mul_eq_iff_eq_mul]
+  exact hconj l l' hl
 
 end CommSemiring
 
@@ -177,11 +190,11 @@ section Semifield
 
 variable [Semifield A] (σ : Representation A (D.borelSubgroup K) A)
 
-/-- **The spherical function of a principal series in terms of constant terms.** Write `S(l)` for
-the constant terms of the indicator function of `𝒢(R) g 𝒢(R)`. The value at `g` of the spherical
-function of the coinduction of `σ` is `∑ S(l) * σ (T(ϖ ^ l))` multiplied by the inverse of `∑ S(l)`.
-If `∑ S(l)`, the number of left cosets of `𝒢(R)` in `𝒢(R) g 𝒢(R)`, is zero in `A`, both sides are
-`0`. -/
+/-- **The spherical function of a coinduced representation in terms of constant terms.** Write
+`S(l)` for the constant terms of the indicator function of `𝒢(R) g 𝒢(R)`. The value at `g` of the
+spherical function of the coinduction of `σ` is `∑ S(l) * σ (T(ϖ ^ l))` multiplied by the inverse of
+`∑ S(l)`. If `∑ S(l)`, the number of left cosets of `𝒢(R)` in `𝒢(R) g 𝒢(R)`, is zero in `A`, both
+sides are `0`. -/
 theorem sphericalFunction_coindHeckeCharacter
     [FiniteStabilizerOrbits (D.points K) (D.points K ⧸ G(R))]
     (hσ : ∀ b : D.borelSubgroup K, (b : D.points K) ∈ G(R) → σ b = 1)
@@ -203,10 +216,9 @@ theorem sphericalFunction_coindHeckeCharacter
 `𝒢(R)`-fixed vectors of a representation `π` of `𝒢(K)` by the character of the coinduction of `σ`,
 let `v` be `𝒢(R)`-fixed, and let `φ` be a `𝒢(R)`-invariant linear map. Write `S(l)` for the constant
 terms of the indicator function of `𝒢(R) g 𝒢(R)`. If the number of left cosets of `𝒢(R)` in
-`𝒢(R) g 𝒢(R)` is nonzero in `A`, then `φ (π g v)` is the product of `φ v` and the quotient of
-`∑ S(l) * σ (T(ϖ ^ l))` by this number. -/
+`𝒢(R) g 𝒢(R)` is finite and nonzero in `A`, then `φ (π g v)` is the product of `φ v` and the
+quotient of `∑ S(l) * σ (T(ϖ ^ l))` by this number. -/
 theorem map_apply_eq_finsum_torusPoints_smul
-    [FiniteStabilizerOrbits (D.points K) (D.points K ⧸ G(R))]
     (hσ : ∀ b : D.borelSubgroup K, (b : D.points K) ∈ G(R) → σ b = 1)
     {V M : Type*} [AddCommMonoid V] [Module A V]
     [AddCommMonoid M] [Module A M] {π : Representation A (D.points K) V}
@@ -215,6 +227,7 @@ theorem map_apply_eq_finsum_torusPoints_smul
     (hϖ : Irreducible ϖ') (h : algebraMap R K ϖ' = ϖ) {v : V}
     (hv : v ∈ weightSpace (π.comp (Subgroup.subtype G(R))) 1) (φ : V →ₗ[A] M)
     (hφ : ∀ k ∈ G(R), ∀ w, φ (π k w) = φ w) {g : D.points K}
+    [(ConjAct.toConjAct g • G(R)).IsFiniteRelIndex G(R)]
     (hg : ((ConjAct.toConjAct g • G(R)).relIndex G(R) : A) ≠ 0) :
     φ (π g v) = (((ConjAct.toConjAct g • G(R)).relIndex G(R) : A)⁻¹ *
       ∑ᶠ l : Fin t.rank → ℤ,
@@ -222,8 +235,8 @@ theorem map_apply_eq_finsum_torusPoints_smul
           indicatorDoubleCoset G(R) A g
             (D.torusPoints K (fun i ↦ ϖ ^ l i) * (u.out : D.points K))) *
           σ (D.borelTorusPoints K fun i ↦ ϖ ^ l i) 1) • φ v := by
-  rw [hπ.map_apply_eq_sphericalFunction_smul hv φ hφ hg, AlgHom.sphericalFunction_apply,
-    D.coindHeckeCharacter_eq_finsum_torusPoints σ hσ hϖ h]
+  rw [← D.coindHeckeCharacter_eq_finsum_torusPoints σ hσ hϖ h, mul_smul,
+    ← hπ.relIndex_smul_map_apply hv φ hφ, ← Nat.cast_smul_eq_nsmul A, inv_smul_smul₀ hg]
 
 end Semifield
 

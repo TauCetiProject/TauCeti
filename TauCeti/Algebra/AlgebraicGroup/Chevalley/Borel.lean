@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Weight.Blocks
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.WeightDegree
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Positive.Blocks
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Weyl
+import TauCeti.GroupTheory.Subgroup.NormalizedJoin
 
 /-!
 # The positive-root and torus subgroup of a Chevalley datum
@@ -150,25 +151,23 @@ theorem eq_and_eq_of_mul_torusPoints_eq {u u' : D.points A} (hu : u ∈ D.positi
 /-- The torus parameter of an element of the Borel-type subgroup: the homomorphism
 `B(A) → T(A)` with `u T(s) ↦ s` for positive points `u`. -/
 noncomputable def borelTorusParameter : D.borelSubgroup A →* (Fin t.rank → Aˣ) :=
-  MonoidHom.mk' (fun b ↦ ((D.mem_borelSubgroup_iff A).mp b.property).choose_spec.2.choose)
-    fun b b' ↦ by
-      have h := ((D.mem_borelSubgroup_iff A).mp b.property).choose_spec
-      have h' := ((D.mem_borelSubgroup_iff A).mp b'.property).choose_spec
-      have h'' := ((D.mem_borelSubgroup_iff A).mp (b * b').property).choose_spec
-      have hconj := (Subgroup.mem_normalizer_iff.mp
-        (D.range_torusPoints_le_normalizer_positivePoints A ⟨h.2.choose, rfl⟩) _).mp h'.1
-      refine (eq_and_eq_of_mul_torusPoints_eq h''.1 (mul_mem h.1 hconj) ?_).2
-      rw [h''.2.choose_spec, Subgroup.coe_mul, map_mul]
-      nth_rewrite 1 [← h.2.choose_spec, ← h'.2.choose_spec]
-      group
+  (Subgroup.liftSupRangeOfLeNormalizer (D.positivePoints A) (D.torusPoints A)
+    (D.range_torusPoints_le_normalizer_positivePoints A) (MonoidHom.id _) fun s hs ↦
+      (map_eq_one_iff _ (D.torusPoints_injective A)).mp <| Subgroup.mem_bot.mp <|
+        (D.positivePoints_inf_range_torusPoints_eq_bot A).le ⟨hs, s, rfl⟩).comp
+    (MulEquiv.subgroupCongr (D.borelSubgroup_def A)).toMonoidHom
 
 variable {A} in
 /-- The torus parameter of `b` is `s` exactly when `b = u T(s)` for a positive point `u`. -/
 theorem borelTorusParameter_eq_iff {b : D.borelSubgroup A} {s : Fin t.rank → Aˣ} :
     D.borelTorusParameter A b = s ↔ ∃ u ∈ D.positivePoints A, u * D.torusPoints A s = b := by
-  have h := ((D.mem_borelSubgroup_iff A).mp b.property).choose_spec
-  refine ⟨fun hs ↦ ⟨_, h.1, hs ▸ h.2.choose_spec⟩, fun ⟨u, hu, hs⟩ ↦ ?_⟩
-  exact (eq_and_eq_of_mul_torusPoints_eq h.1 hu (h.2.choose_spec.trans hs.symm)).2
+  obtain ⟨b, hb⟩ := b
+  obtain ⟨u, hu, s', rfl⟩ := (D.mem_borelSubgroup_iff A).mp hb
+  have h : D.borelTorusParameter A ⟨u * D.torusPoints A s', hb⟩ = s' :=
+    Subgroup.liftSupRangeOfLeNormalizer_mul _ _ _ _ _ hu s' _
+  rw [h]
+  exact ⟨fun hs ↦ ⟨u, hu, hs ▸ rfl⟩, fun ⟨v, hv, hvs⟩ ↦
+    (eq_and_eq_of_mul_torusPoints_eq hu hv hvs.symm).2⟩
 
 /-- The torus as a subgroup of the Borel-type subgroup, through its parametrization. -/
 noncomputable def borelTorusPoints : (Fin t.rank → Aˣ) →* D.borelSubgroup A :=
@@ -189,12 +188,18 @@ theorem borelTorusParameter_borelTorusPoints (s : Fin t.rank → Aˣ) :
 theorem borelTorusParameter_surjective : Function.Surjective (D.borelTorusParameter A) :=
   fun s ↦ ⟨_, D.borelTorusParameter_borelTorusPoints A s⟩
 
+variable {A} in
+/-- The torus parameter is trivial exactly on the positive points. -/
+@[simp]
+theorem borelTorusParameter_eq_one_iff {b : D.borelSubgroup A} :
+    D.borelTorusParameter A b = 1 ↔ (b : D.points A) ∈ D.positivePoints A := by
+  simp [D.borelTorusParameter_eq_iff]
+
 /-- The kernel of the torus parameter is the positive subgroup. -/
 theorem ker_borelTorusParameter :
     (D.borelTorusParameter A).ker = (D.positivePoints A).subgroupOf (D.borelSubgroup A) := by
   ext b
-  rw [MonoidHom.mem_ker, D.borelTorusParameter_eq_iff, Subgroup.mem_subgroupOf]
-  simp
+  rw [MonoidHom.mem_ker, D.borelTorusParameter_eq_one_iff, Subgroup.mem_subgroupOf]
 
 /-- Scalar extension carries the Borel-type subgroup into the corresponding subgroup over the
 target ring, without a surjectivity assumption on the ring map. -/
@@ -211,6 +216,7 @@ theorem map_borelSubgroup_le {B : Type w} [CommRing B] (f : A →+* B) :
         ⟨fun i => Units.map f.toMonoidHom (s i), rfl⟩
 
 /-- The torus parameter commutes with scalar extension. -/
+@[simp]
 theorem borelTorusParameter_map {B : Type w} [CommRing B] (f : A →+* B) (b : D.borelSubgroup A) :
     D.borelTorusParameter B ⟨(D.pointsPresentation A).map (D.pointsPresentation B) f b,
         D.map_borelSubgroup_le A f (Subgroup.mem_map_of_mem _ b.property)⟩ =
