@@ -17,11 +17,12 @@ import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Compression
 /-!
 # Compression of a solid set in one direction
 
-Let `Y` be a set which is solid along the unit vector `e`, with respect to the point `c`
-(`TauCeti.IsSolidAlong`), and on which `t = ⟪e, x - c⟫` is bounded above. In the other directions
-and for `t → -∞` the set may be unbounded. For `0 ≤ a ≤ b < b'`, there is a smooth
-injective map, with invertible derivatives, which fixes the points with `t ≤ b` and maps the part
-`{a < t}` of `Y` into its part `{a < t < b'}`, however long `Y` is in the direction `e`.
+In a finite-dimensional inner product space, let `Y` be a set which is solid along the unit vector
+`e`, with respect to the point `c` (`TauCeti.IsSolidAlong`), and on which `t = ⟪e, x - c⟫` is
+bounded above. In the other directions and for `t → -∞` the set may be unbounded. For
+`0 ≤ a ≤ b < b'`, there is a smooth injective map, with invertible derivatives, which fixes the
+points with `t ≤ b` and maps the part `{a < t}` of `Y` into its part `{a < t < b'}`, however long
+`Y` is in the direction `e`.
 
 ## Main results
 
@@ -35,11 +36,11 @@ open scoped ContDiff RealInnerProductSpace
 
 namespace TauCeti
 
-/-- **Compression of a solid set.** Let `Y` be a set, solid along the unit vector `e`, on which
-`t = ⟪e, x - c⟫` is bounded above. There is a smooth injective compression `Φ` along `e`, with
-invertible derivatives, which fixes the points with `t ≤ b` and maps the part `{a < t}` of `Y` into
-its part `{a < t < b'}`. For a bounded set the hypothesis `hYb` is
-`Bornology.IsBounded.exists_forall_inner_sub_le`. -/
+/-- **Compression of a solid set.** In a finite-dimensional inner product space, let `Y` be a set,
+solid along the unit vector `e`, on which `t = ⟪e, x - c⟫` is bounded above, and let
+`0 ≤ a ≤ b < b'`. There is a smooth injective map `Φ`, with invertible derivatives, which fixes the
+points with `t ≤ b` and maps the part `{a < t}` of `Y` into its part `{a < t < b'}`. For a bounded
+set the hypothesis `hYb` is `Bornology.IsBounded.exists_forall_inner_sub_le`. -/
 theorem IsSolidAlong.exists_contDiff_mapsTo {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {c e : E} {Y : Set E}
     (hY : IsSolidAlong c e Y) (hYb : ∃ q : ℝ, ∀ x ∈ Y, ⟪e, x - c⟫ ≤ q) (he : ‖e‖ = 1)

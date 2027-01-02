@@ -51,9 +51,9 @@ theorem eLpNorm_sub_flip_le (T : α → E →SL[σ] E →SL[σ] F) (p : ℝ≥0�
   · rw [eLpNorm_of_not_aestronglyMeasurable hT, ENNReal.mul_top two_ne_zero]
     exact le_top
 
-/-- **Evaluation in the second argument.** If `‖T x‖ ≤ M` almost everywhere, then the function
-`x ↦ (T x).flip (u x)`, whose values are the linear maps `v ↦ T x v (u x)`, has `Lᵖ` seminorm at
-most `M * ‖u‖_{Lᵖ}`. -/
+/-- **Evaluation in the second argument.** If `T` and `u` are almost everywhere strongly measurable
+and `‖T x‖ ≤ M` almost everywhere, then the function `x ↦ (T x).flip (u x)`, whose values are the
+linear maps `v ↦ T x v (u x)`, has `Lᵖ` seminorm at most `M * ‖u‖_{Lᵖ}`. -/
 theorem eLpNorm_flip_apply_le {G H : Type*} [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
     [SeminormedAddCommGroup H] [NormedSpace 𝕜 H] {T : α → E →L[𝕜] G →L[𝕜] H} {u : α → G} {M : ℝ}
     (hT : AEStronglyMeasurable T μ) (hu : AEStronglyMeasurable u μ) (hM : ∀ᵐ x ∂μ, ‖T x‖ ≤ M)

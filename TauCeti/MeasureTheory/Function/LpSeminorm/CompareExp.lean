@@ -186,8 +186,9 @@ theorem eLpNorm_le_rpow_inv_mul_eLpNorm_of_eLpNorm_norm_rpow_le {ν : Measure α
 
 end Rpow
 
-/-- **Hölder's inequality for a multiple of the product of two norms.** For `1/r = 1/p + 1/q`, the
-function `C ‖f‖ ‖g‖` has `L^r` seminorm at most `C ‖f‖_{Lᵖ} ‖g‖_{L^q}`. -/
+/-- **Hölder's inequality for a multiple of the product of two norms.** For `1/r = 1/p + 1/q`
+and `f` and `g` almost everywhere strongly measurable, the function `C ‖f‖ ‖g‖` has `L^r` seminorm
+at most `C ‖f‖_{Lᵖ} ‖g‖_{L^q}`. -/
 theorem eLpNorm_const_mul_norm_mul_norm_le {α F G : Type*} [MeasurableSpace α] {μ : Measure α}
     [NormedAddCommGroup F] [NormedAddCommGroup G] {p q r : ℝ≥0∞} [ENNReal.HolderTriple p q r]
     {f : α → F} {g : α → G} (C : NNReal) (hf : AEStronglyMeasurable f μ)
