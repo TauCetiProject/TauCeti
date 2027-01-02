@@ -33,7 +33,7 @@ The predicates are invariant under the natural operations:
 * a diffeomorphism `ψ : M → M₂` pulling a nondegenerate two-form `σ₂` back to `σ` carries
   isotropic, coisotropic and Lagrangian maps for `σ` to those for `σ₂`, and conversely.
 
-A smooth map is isotropic exactly when it pulls `σ` back to zero
+A smooth map from a `C¹` manifold is isotropic exactly when it pulls `σ` back to zero
 (`TauCeti.SmoothTwoForm.IsNondegenerate.isIsotropicMap_iff_mpullback_eq_zero`), which is the
 form in which isotropy of graphs and sections is usually checked.
 
