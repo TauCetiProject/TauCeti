@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.LargeArgument.Hankel
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryGrowth
 import TauCeti.Analysis.SpecialFunctions.Pow.TwoDivPi
@@ -75,7 +76,10 @@ private theorem besselJ_sub_eq (ν z : ℂ) (N : ℕ) :
         (hankelH2 ν z - (2 / (π * z)) ^ (1 / 2 : ℂ) * cexp (-I * (z - ν * π / 2 - π / 4)) *
           ∑ k ∈ range N, (-I) ^ k * hankelCoeff ν k / z ^ k)) := by
   have hJ := hankelH1_add_hankelH2 ν z
-  rw [sum_pow_mul_hankelCoeff I_sq, sum_pow_mul_hankelCoeff (by rw [neg_sq, I_sq]),
+  have hsplit {u : ℂ} (hu : u ^ 2 = -1) :=
+    sum_range_pow_mul_of_sq_eq_neg_one hu (fun k ↦ hankelCoeff ν k / z ^ k) N
+  simp only [← mul_div_assoc] at hsplit
+  rw [hsplit I_sq, hsplit (by rw [neg_sq, I_sq]),
     mul_comm I, show -I * (z - ν * π / 2 - π / 4) = -(z - ν * π / 2 - π / 4) * I by ring,
     exp_mul_I, exp_mul_I, cos_neg, sin_neg]
   linear_combination (-(1 : ℂ) / 2) * hJ + (2 / (π * z)) ^ (1 / 2 : ℂ) *
@@ -94,7 +98,10 @@ private theorem besselY_sub_eq (ν z : ℂ) (N : ℕ) :
         (hankelH2 ν z - (2 / (π * z)) ^ (1 / 2 : ℂ) * cexp (-I * (z - ν * π / 2 - π / 4)) *
           ∑ k ∈ range N, (-I) ^ k * hankelCoeff ν k / z ^ k)) := by
   have hY := hankelH1_sub_hankelH2 ν z
-  rw [sum_pow_mul_hankelCoeff I_sq, sum_pow_mul_hankelCoeff (by rw [neg_sq, I_sq]),
+  have hsplit {u : ℂ} (hu : u ^ 2 = -1) :=
+    sum_range_pow_mul_of_sq_eq_neg_one hu (fun k ↦ hankelCoeff ν k / z ^ k) N
+  simp only [← mul_div_assoc] at hsplit
+  rw [hsplit I_sq, hsplit (by rw [neg_sq, I_sq]),
     mul_comm I, show -I * (z - ν * π / 2 - π / 4) = -(z - ν * π / 2 - π / 4) * I by ring,
     exp_mul_I, exp_mul_I, cos_neg, sin_neg]
   field_simp

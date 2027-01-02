@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Spherical.Recurrence
 public import TauCeti.Analysis.SpecialFunctions.SchlafliIntegral.Amplitude
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.Ring.Parity
 
 /-!
@@ -202,7 +203,9 @@ private theorem sum_zpow_mul_hankelCoeff_div {u : ℂ} (hu : u ^ 2 = -1) (n : �
           u * ∑ k ∈ range ((n + 1) / 2),
             (-1) ^ k * hankelCoeff ((n : ℂ) + 1 / 2) (2 * k + 1) / z ^ (2 * k + 2)) := by
   have hu0 : u ≠ 0 := by rintro rfl; norm_num at hu
-  have h := sum_pow_mul_hankelCoeff hu ((n : ℂ) + 1 / 2) z (n + 1)
+  have h := sum_range_pow_mul_of_sq_eq_neg_one hu
+    (fun k ↦ hankelCoeff ((n : ℂ) + 1 / 2) k / z ^ k) (n + 1)
+  simp only [← mul_div_assoc] at h
   rw [show (n + 1 + 1) / 2 = n / 2 + 1 by omega] at h
   calc
     _ = u ^ (-(n : ℤ) - 1) * (z⁻¹ *
