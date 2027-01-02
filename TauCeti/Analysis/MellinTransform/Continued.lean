@@ -11,7 +11,6 @@ import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.Normed.Field.PartialFraction
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
-import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Continued Mellin transforms (DLMF 2.5.17–2.5.28)
@@ -978,16 +977,17 @@ theorem mellinContAtTop_natCast_add_one_eq_integral_add_of_lt [CompleteSpace E]
       exact_mod_cast Nat.add_lt_add_right hk 1]
   exact mellinContAtTop_natCast_add_one_eq_integral_add h₀
 
-/-- **The finite parts at the candidate poles `s + 1`** (DLMF 2.6.29). Let `f` be locally
-integrable on `[0, ∞)` with `f(t) - ∑_{k<n} a_k t^{-k-1} = O(t^{-n-1})` as `t → +∞`, the
-hypotheses of `TauCeti.stieltjes_eq_log`, and let `𝓜f = mellinContAtTop f a (k ↦ k + 1) n`.
+/-- **The finite parts at the candidate poles `s + 1`** (DLMF 2.6.29). Suppose `f` is
+integrable on `(0, 1]` and `f(t) - ∑_{k<n} a_k t^{-k-1} = O(t^{-n-1})` as `t → +∞`.
+Let `𝓜f = mellinContAtTop f a (k ↦ k + 1) n`.
 For `s < n`, `𝓜f(w) + a_s / (w - s - 1)` tends to
 `d_s = mellinContAtTop f a (k ↦ k + 1) n (s + 1)` as `w → s + 1` within the closed half-plane
 `Re w ≥ 1`, where `∫₀¹ t^{w-1} f(t) dt` converges because `f` is integrable on `(0, 1]`. For
-`s ≥ 1` this half-plane is a neighbourhood of `s + 1`; at `s = 0` the continued transform `𝓜f(w)`
-need not be defined for `Re w < 1`. The integrals in `mellinContAtTop` are Bochner integrals, so
-`d_s` is the finite part of DLMF 2.6.29 when `E` is complete, as in `TauCeti.stieltjes_eq_log`. -/
-theorem tendsto_mellinContAtTop_natCast_add_one_add_inv_smul (hf : LocallyIntegrableOn f (Ici 0))
+`s ≥ 1` this half-plane is a neighbourhood of `s + 1`; at `s = 0` the integral over
+`(0, 1]` may diverge for `Re w < 1`. Under the hypotheses of `TauCeti.stieltjes_eq_log`,
+`LocallyIntegrableOn.integrableOn_Ioc_of_Ici` supplies integrability on `(0, 1]` and
+`d_s` is the finite part of DLMF 2.6.29. -/
+theorem tendsto_mellinContAtTop_natCast_add_one_add_inv_smul (h₀ : IntegrableOn f (Ioc 0 1))
     {n : ℕ}
     (hn : (fun t : ℝ ↦ f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-((k : ℂ) + 1)) • a k) =O[atTop]
       fun t ↦ (t : ℂ) ^ (-((n : ℂ) + 1)))
@@ -999,8 +999,7 @@ theorem tendsto_mellinContAtTop_natCast_add_one_add_inv_smul (hf : LocallyIntegr
     (σ := 1) ?_ hs
     (by simp only [add_re, natCast_re, one_re]; exact_mod_cast Nat.add_lt_add_right hs 1)
     fun k _ hk h ↦ hk (by exact_mod_cast add_right_cancel h)
-  simpa only [ofReal_one, sub_self, cpow_zero, one_smul] using
-    hf.integrableOn_Ioc_of_Ici 1
+  simpa only [ofReal_one, sub_self, cpow_zero, one_smul] using h₀
 
 end PowerExpansion
 
