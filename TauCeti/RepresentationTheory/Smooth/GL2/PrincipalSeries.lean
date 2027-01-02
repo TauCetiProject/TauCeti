@@ -36,9 +36,9 @@ The characters `χ₁` and `χ₂` enter the statements through the hypothesis
 Evaluation at `1` is a linear form on `I(χ₁, χ₂)` on which the upper triangular matrices act by the
 character `η₁ ⊗ η₂`, for `η₁ = χ₁ |·|^{1/2}` and `η₂ = χ₂ |·|^{-1/2}`. Here `|·|^{1/2}` is the
 character `x ↦ r ^ (-v(x))`. So the irreducibility is a case of
-`Representation.isIrreducible_of_borelEigenfunctional`. If `χ₁ / χ₂ = |·|⁻¹`, then `η₁ = η₂`, and the
-function `η₁ ∘ det` spans a stable line. This is not the whole space, because the Jacquet module of
-`I(χ₁, χ₂)` has dimension two. The case `χ₁ / χ₂ = |·|` follows, since the smooth dual of
+`Representation.isIrreducible_of_borelEigenfunctional`. If `χ₁ / χ₂ = |·|⁻¹`, then `η₁ = η₂`, and
+the function `η₁ ∘ det` spans a stable line. This is not the whole space, because the Jacquet module
+of `I(χ₁, χ₂)` has dimension two. The case `χ₁ / χ₂ = |·|` follows, since the smooth dual of
 `I(χ₁, χ₂)` is `I(χ₁⁻¹, χ₂⁻¹)`.
 
 The field `F` is in the lowest universe, because the line of a complex character lies there.
@@ -199,6 +199,8 @@ private theorem two_le_finrank (hr : (r : ℂ) ^ 2 = Nat.card 𝓀[F]) [Module.F
     -- The restriction to the upper triangular matrices has the same space.
     inferInstanceAs (Module.Finite ℂ
       ((normalizedParabolicIndGL.{0, 0, 0, 0} ℂ (id : Fin 2 → Fin 2) r).obj hχ.smoothRep).obj)
+  -- The space of the normalized Jacquet module is the module of coinvariants, because the twist
+  -- does not change it.
   exact (finrank_normalizedJacquetFunctorGL_normalizedParabolicIndGL_fin_two_smoothRep.{0, 0}
     (r := r) (hr ▸ r.isUnit.pow 2) hχ).symm.le.trans <|
       LinearMap.finrank_le_finrank_of_surjective (Coinvariants.mk_surjective
@@ -213,11 +215,12 @@ private theorem isIrreducible_normalizedParabolicIndGL_fin_two (hr : (r : ℂ) ^
     (h₁ : χ₁ / χ₂ ≠ (normalizedAbsCpowCharacter F 1 : Fˣ →* ℂˣ))
     (h₂ : χ₁ / χ₂ ≠ (normalizedAbsCpowCharacter F 1 : Fˣ →* ℂˣ)⁻¹) :
     ((normalizedParabolicIndGL.{0, 0, 0, 0} ℂ id r).obj hχ.smoothRep).obj.ρ.IsIrreducible := by
-  have := nontrivial_normalizedParabolicIndGL_fin_two_smoothRep.{0, 0} (r := r)
-    (hr ▸ r.isUnit.pow 2) hχ
+  -- The space of `hχ.smoothRep` is `ℂ`.
+  have : Nontrivial hχ.smoothRep.obj := inferInstanceAs (Nontrivial ℂ)
+  have := nontrivial_normalizedParabolicIndGL_obj.{0, 0, 0, 0} r hχ.smoothRep
   exact isIrreducible_of_model
-    (unramifiedCharacter_inv_sq_eq_normalizedAbsCpowCharacter_one hr) (toFun hχ r) (toFun_injective hχ)
-    (toFun_ρ_apply hχ) (toFun_mk_mul hχ h) h₁ h₂
+    (unramifiedCharacter_inv_sq_eq_normalizedAbsCpowCharacter_one hr) (toFun hχ r)
+    (toFun_injective hχ) (toFun_ρ_apply hχ) (toFun_mk_mul hχ h) h₁ h₂
 
 /-- If `χ₁ / χ₂ = |·|⁻¹`, then `I(χ₁, χ₂)` is not irreducible. -/
 private theorem not_isIrreducible_of_div_eq_inv (hr : (r : ℂ) ^ 2 = Nat.card 𝓀[F])

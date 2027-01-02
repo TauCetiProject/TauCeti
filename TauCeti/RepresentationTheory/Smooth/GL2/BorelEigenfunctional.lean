@@ -15,6 +15,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent.FinTwo
 import TauCeti.NumberTheory.LocalField.AddChar.TranslationInvariant
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RepresentationTheory.Smooth.GL2.Unipotent
+import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
 /-!
 # Irreducibility from an eigenfunctional of the Borel subgroup of `GL₂`
@@ -32,7 +33,8 @@ scalar. Let `W` be a nonzero subrepresentation of `V`.
 
 * If `l` were injective on `W`, all `n(y)` would act trivially on `W`, hence so would `SL₂(F)`, and
   `η₁ = η₂`. So `W` has a nonzero element in the kernel of `l`, and by
-  `Submodule.mem_of_integral_eq_zero_of_affine_invariant` it contains all `v` in the kernel of `l` with `∫ φ_v = 0`.
+  `Submodule.mem_of_integral_eq_zero_of_affine_invariant` it contains all `v` in the kernel of `l`
+  with `∫ φ_v = 0`.
 * So `(n(y) - 1)² V ⊆ W` for all `y`. A smooth representation in characteristic zero in which
   `(n(y) - 1)² = 0` is trivial on `SL₂(F)`, so `SL₂(F)` acts trivially on `V / W`.
 * The matrix `!![t, 0; 0, t⁻¹]` multiplies `∫ φ_v` by `η₂(t) η₁(t)⁻¹ |t|²`. If this is not `1` for
@@ -124,13 +126,14 @@ private theorem exists_mem_apply_eq_zero (h₁ : η₁ ≠ η₂) {W : Subrepres
   by_contra! h
   -- Otherwise the upper unitriangular matrices, and hence `SL₂(F)`, act trivially on `W`.
   have hSL (t : Fˣ) {u : V} (hu : u ∈ W) : ρ (GL2Borel.mk t t⁻¹ 0) u = u := by
-    have hn : W.toRepresentation (upperRightHom 1) = 1 := LinearMap.ext fun u ↦ Subtype.ext <|
-      sub_eq_zero.1 <| h _
-        (W.toSubmodule.sub_mem (W.apply_mem_toSubmodule _ u.property) u.property) <|
-          (map_sub l _ _).trans (sub_eq_zero.2 (apply_upperRightHom hl 1 u))
-    exact congrArg Subtype.val (LinearMap.congr_fun
-      (map_eq_one_of_map_upperRightHom_eq_one W.toRepresentation one_ne_zero hn
-        (g := GL2Borel.mk t t⁻¹ 0) (by simp)) ⟨u, hu⟩)
+    have hn : W.toRepresentation (upperRightHom 1) = 1 := by
+      refine LinearMap.ext fun u ↦ Subtype.ext ?_
+      rw [Subrepresentation.coe_toRepresentation_apply, one_apply_eq_self, ← sub_eq_zero]
+      exact h _ (W.toSubmodule.sub_mem (W.apply_mem_toSubmodule _ u.property) u.property)
+        (by rw [map_sub, apply_upperRightHom hl, sub_self])
+    have hg := map_eq_one_of_map_upperRightHom_eq_one W.toRepresentation one_ne_zero hn
+      (g := GL2Borel.mk t t⁻¹ 0) (by simp)
+    rw [← W.coe_toRepresentation_apply _ ⟨u, hu⟩, hg, one_apply_eq_self]
   obtain ⟨u, hu, hu0⟩ := W.toSubmodule.exists_mem_ne_zero_of_ne_bot
     fun h ↦ hW (Subrepresentation.toSubmodule_injective h)
   have hlu : l u ≠ 0 := fun hlu ↦ hu0 (h u hu hlu)
@@ -224,11 +227,16 @@ private theorem apply_mk_sub_mem [IsSmooth ρ] [MeasurableSpace F] [BorelSpace F
   have h1 : W.quotient (upperRightHom 1) = 1 := by
     refine W.quotient.apply_upperRightHom_eq_one_of_sub_one_sq_eq_zero (LinearMap.ext fun v ↦ ?_)
     obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ v
-    exact (Submodule.Quotient.mk_eq_zero _).2 (hn (v := ρ (upperRightHom 1) v - v)
-      (by rw [map_sub, apply_upperRightHom hl, sub_self]))
-  exact (Submodule.Quotient.eq _).1 (LinearMap.congr_fun
-    (map_eq_one_of_map_upperRightHom_eq_one W.quotient one_ne_zero h1
-      (g := GL2Borel.mk t t⁻¹ 0) (by simp)) (Submodule.Quotient.mk v))
+    have hq (v : V) : (W.quotient (upperRightHom 1) - 1) (Submodule.Quotient.mk v) =
+        Submodule.Quotient.mk (ρ (upperRightHom 1) v - v) := by
+      rw [LinearMap.sub_apply, Subrepresentation.quotient_apply_quotientMk, one_apply_eq_self,
+        Submodule.Quotient.mk_sub]
+    rw [sq, mul_apply_eq_comp, hq, hq, LinearMap.zero_apply, Submodule.Quotient.mk_eq_zero]
+    exact hn (by rw [map_sub, apply_upperRightHom hl, sub_self])
+  have hg := map_eq_one_of_map_upperRightHom_eq_one W.quotient one_ne_zero h1
+    (g := GL2Borel.mk t t⁻¹ 0) (by simp)
+  refine (Submodule.Quotient.eq W.toSubmodule).1 ?_
+  rw [← Subrepresentation.quotient_apply_quotientMk, hg, one_apply_eq_self]
 
 /-- The matrix `!![t, 0; 0, t⁻¹]` multiplies `∫ φ_v` by `η₁(t)⁻¹ η₂(t) |t|²`. -/
 private theorem integral_bigCell_mk [MeasurableSpace F] [BorelSpace F] (t : Fˣ) (v : V) :

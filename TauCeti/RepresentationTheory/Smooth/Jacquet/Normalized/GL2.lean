@@ -46,8 +46,6 @@ Over a field this is the condition `χ^w ≠ χ`. The sequence need not split if
 * `TauCeti.SmoothRep.finrank_normalizedJacquetFunctorGL_normalizedParabolicIndGL_fin_two`: if `W` is
   free over a nontrivial ring in which `q` is a unit, then the rank of `r_B(i_B W)` is twice the
   rank of `W`.
-* `TauCeti.SmoothRep.nontrivial_normalizedParabolicIndGL_fin_two_smoothRep`: the principal series of
-  a smooth character of `T` is not zero.
 * `TauCeti.SmoothRep.shortExact_gl2NormalizedBigCellHom_counit_smoothRep`: the exact sequence for a
   smooth character of `T`.
 * `TauCeti.SmoothRep.nonempty_splitting_gl2NormalizedBigCellHom_counit_smoothRep_of_isUnit_sub`,
@@ -271,22 +269,6 @@ theorem finrank_normalizedJacquetFunctorGL_normalizedParabolicIndGL_fin_two_smoo
   have : Module.Free A hχ.smoothRep.obj := inferInstanceAs (Module.Free A A)
   exact (finrank_normalizedJacquetFunctorGL_normalizedParabolicIndGL_fin_two.{max v w, v, w} hq
     hχ.smoothRep).trans (congrArg (2 * ·) (Module.finrank_self A))
-
-/-- Over a nontrivial ring in which `q` is a unit, a principal series of `GL₂` is not zero, since
-its Jacquet module has rank two. -/
-theorem nontrivial_normalizedParabolicIndGL_fin_two_smoothRep [Nontrivial A]
-    (hq : IsUnit (Nat.card 𝓀[F] : A)) (hχ : IsSmoothCharacter χ) :
-    Nontrivial ((normalizedParabolicIndGL.{max v w, v, 0, w} A (id : Fin 2 → Fin 2) r).obj
-      hχ.smoothRep).obj := by
-  have := Module.nontrivial_of_finrank_pos (R := A) <| two_pos.trans_eq
-    (finrank_normalizedJacquetFunctorGL_normalizedParabolicIndGL_fin_two_smoothRep.{v, w}
-      (r := r) hq hχ).symm
-  -- The Jacquet module is a module of coinvariants, hence a quotient of the representation.
-  exact @Function.Surjective.nontrivial _ _ this _ (Coinvariants.mk_surjective
-    ((((resBlockTriangular A (id : Fin 2 → Fin 2)).obj
-      ((normalizedParabolicIndGL.{max v w, v, 0, w} A id r).obj hχ.smoothRep)).obj.ρ.comp
-        ((unitriangularSubgroup (id : Fin 2 → Fin 2) F).subgroupOf
-          (blockTriangularGroup F id)).subtype)))
 
 variable {k : Type max v w} [Field k] {r : kˣ} {χ : leviSubgroup (id : Fin 2 → Fin 2) F →* kˣ}
 

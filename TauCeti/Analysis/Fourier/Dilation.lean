@@ -41,8 +41,6 @@ transform for `x ↦ e (a * x)` at `w` is the transform for `e` at `a • w`
 
 * `VectorFourier.fourierIntegral_comp_smul`: the Fourier transform of `f (a • ·)`.
 * `VectorFourier.fourierIntegral_smul_nnreal_measure`: the Fourier transform for `c • μ`.
-* `VectorFourier.fourierIntegral_apply_eq_zero_iff`: the zeros of a Fourier transform do not depend
-  on the Haar measure.
 * `VectorFourier.fourierIntegral_mulShift`: the Fourier transform for the character `e (a * ·)`.
 * `Fourier.fourierIntegral_comp_mul_right`: the Fourier transform of `f (· * a)` on a field.
 
@@ -87,18 +85,6 @@ variable {𝕜 : Type*} [CommRing 𝕜] {V : Type*} [AddCommGroup V] [Module �
   [NormedSpace ℂ E]
 
 namespace VectorFourier
-
-omit [ContinuousConstSMul 𝕜 V] in
-/-- **The zeros of a Fourier transform do not depend on the Haar measure**, since two regular Haar
-measures differ by a factor. -/
-theorem fourierIntegral_apply_eq_zero_iff (e : AddChar 𝕜 Circle) (μ ν : Measure V)
-    [μ.IsAddHaarMeasure] [ν.IsAddHaarMeasure] [μ.Regular] [ν.Regular] (L : V →ₗ[𝕜] W →ₗ[𝕜] 𝕜)
-    (f : V → E) (w : W) : fourierIntegral e μ L f w = 0 ↔ fourierIntegral e ν L f w = 0 := by
-  have h (μ ν : Measure V) [μ.IsAddHaarMeasure] [ν.IsAddHaarMeasure] [μ.Regular] [ν.Regular]
-      (h0 : fourierIntegral e ν L f w = 0) : fourierIntegral e μ L f w = 0 := by
-    rw [Measure.isAddLeftInvariant_eq_smul_of_regular μ ν, fourierIntegral_smul_nnreal_measure,
-      Pi.smul_apply, h0, smul_zero]
-  exact ⟨h ν μ, h μ ν⟩
 
 /-- **Fourier transform of a dilation**: for a unit `a` of the scalar ring and an additive Haar
 measure `μ`, `𝓕 (f (a • ·)) w = |a|_V⁻¹ • 𝓕 f (a⁻¹ • w)`, where `|a|_V = distribHaarChar V a` is

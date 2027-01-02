@@ -27,10 +27,12 @@ contains all test functions of integral `0`.
 
 ## Main results
 
-* `Submodule.mem_of_fourierIntegral_ne_zero_of_translation_invariant`: a test function lies in `M` if the
-  Fourier transforms of the elements of `M` have no common zero in the support of its transform.
-* `Submodule.mem_of_integral_eq_zero_of_affine_invariant`: a nonzero space of test functions that is stable under
-  translations and dilations contains all test functions of integral `0`.
+* `Submodule.mem_of_fourierIntegral_ne_zero_of_translation_invariant`: a test
+  function lies in `M` if the Fourier transforms of the elements of `M` have no common zero in the
+  support of its transform.
+* `Submodule.mem_of_integral_eq_zero_of_affine_invariant`: a nonzero space of test
+  functions that is stable under translations and dilations contains all test functions of
+  integral `0`.
 
 ## References
 
@@ -104,14 +106,15 @@ private theorem exists_mem_fourierIntegral_eq_mul (hψ : Continuous ψ) (h1 : ψ
 
 /-- The set `W` of frequencies is filled by `M`: every test function supported in `W` is the Fourier
 transform of an element of `M`. -/
-private def IsFilled (ψ : AddChar K Circle) (M : Submodule ℂ (K → ℂ)) (W : Set K) : Prop :=
+private def IsFilled (ψ : AddChar K Circle) (μ : Measure K) (M : Submodule ℂ (K → ℂ))
+    (W : Set K) : Prop :=
   ∀ g : K → ℂ, IsLocallyConstant g → HasCompactSupport g → support g ⊆ W →
-    ∃ h ∈ M, fourierIntegral ψ ψ.selfDualMeasure h = g
+    ∃ h ∈ M, fourierIntegral ψ μ h = g
 
-private theorem IsFilled.union (hψ : Continuous ψ)
+private theorem IsFilled.union {μ : Measure K} [μ.IsAddHaarMeasure] (hψ : Continuous ψ)
     (hM : ∀ f ∈ M, IsLocallyConstant f ∧ HasCompactSupport f) {W W' : Set K}
-    (hW : IsFilled ψ M W) (hWc : IsClopen W) (hW' : IsFilled ψ M W') :
-    IsFilled ψ M (W ∪ W') := by
+    (hW : IsFilled ψ μ M W) (hWc : IsClopen W) (hW' : IsFilled ψ μ M W') :
+    IsFilled ψ μ M (W ∪ W') := by
   intro g hg hgc hgW
   -- Cut `g` into its restrictions to `W` and to the complement of `W`.
   have hcut {U : Set K} (hU : IsClopen U) : IsLocallyConstant (U.indicator g) ∧
@@ -123,7 +126,7 @@ private theorem IsFilled.union (hψ : Continuous ψ)
     rw [support_indicator]
     exact fun x hx ↦ (hgW hx.2).resolve_left hx.1)
   refine ⟨h + h', M.add_mem hh hh', ?_⟩
-  have hi {h : K → ℂ} (hh : h ∈ M) : Integrable h ψ.selfDualMeasure :=
+  have hi {h : K → ℂ} (hh : h ∈ M) : Integrable h μ :=
     (hM h hh).1.continuous.integrable_of_hasCompactSupport (hM h hh).2
   simp only [fourierIntegral_eq_vectorFourierIntegral] at hhg hhg' ⊢
   rw [VectorFourier.fourierIntegral_add hψ continuous_mul (hi hh) (hi hh'), hhg, hhg',
@@ -131,21 +134,22 @@ private theorem IsFilled.union (hψ : Continuous ψ)
 
 /-- If the transform `F` of some `g₀` in `M` does not vanish at `ξ`, then the fibre of `F` through
 `ξ` is filled: for `c = F ξ`, a test function `g` supported there is `(c⁻¹ g) F`. -/
-private theorem isFilled_fiber (hψ : Continuous ψ) (h1 : ψ ≠ 1)
+private theorem isFilled_fiber (hψ : Continuous ψ) (h1 : ψ ≠ 1) (μ : Measure K)
+    [μ.IsAddHaarMeasure]
     (hM : ∀ f ∈ M, IsLocallyConstant f ∧ HasCompactSupport f)
     (htrans : ∀ f ∈ M, ∀ y, (fun x ↦ f (x + y)) ∈ M) {g₀ : K → ℂ} (hg₀ : g₀ ∈ M) {ξ : K}
-    (hc : fourierIntegral ψ ψ.selfDualMeasure g₀ ξ ≠ 0) :
-    IsFilled ψ M {x | fourierIntegral ψ ψ.selfDualMeasure g₀ x =
-      fourierIntegral ψ ψ.selfDualMeasure g₀ ξ} := by
+    (hc : fourierIntegral ψ μ g₀ ξ ≠ 0) :
+    IsFilled ψ μ M {x | fourierIntegral ψ μ g₀ x =
+      fourierIntegral ψ μ g₀ ξ} := by
   intro g hg hgc hgW
-  obtain ⟨h, hh, hhg⟩ := exists_mem_fourierIntegral_eq_mul hψ h1 ψ.selfDualMeasure htrans hg₀
-    (hM g₀ hg₀).1 (hM g₀ hg₀).2 (g := (fourierIntegral ψ ψ.selfDualMeasure g₀ ξ)⁻¹ • g)
+  obtain ⟨h, hh, hhg⟩ := exists_mem_fourierIntegral_eq_mul hψ h1 μ htrans hg₀
+    (hM g₀ hg₀).1 (hM g₀ hg₀).2 (g := (fourierIntegral ψ μ g₀ ξ)⁻¹ • g)
     (hg.comp _) (hgc.smul_left (f := fun _ ↦ _))
   refine ⟨h, hh, hhg.trans (funext fun x ↦ ?_)⟩
   by_cases hx : g x = 0
   · simp [hx]
-  · have hxξ : fourierIntegral ψ ψ.selfDualMeasure g₀ x =
-      fourierIntegral ψ ψ.selfDualMeasure g₀ ξ := hgW hx
+  · have hxξ : fourierIntegral ψ μ g₀ x =
+      fourierIntegral ψ μ g₀ ξ := hgW hx
     rw [Pi.mul_apply, Pi.smul_apply, hxξ, smul_eq_mul, mul_right_comm, inv_mul_cancel₀ hc, one_mul]
 
 variable (M) in
@@ -159,17 +163,13 @@ theorem mem_of_fourierIntegral_ne_zero_of_translation_invariant (hψ : Continuou
     (hfc : HasCompactSupport f) (μ : Measure K) [μ.IsAddHaarMeasure]
     (h : ∀ ξ, fourierIntegral ψ μ f ξ ≠ 0 → ∃ g ∈ M, fourierIntegral ψ μ g ξ ≠ 0) : f ∈ M := by
   have hlc {g : K → ℂ} (hg : HasCompactSupport g) :=
-    AddChar.isLocallyConstant_fourierIntegral hψ ψ.selfDualMeasure hg
-  have hzero (g : K → ℂ) (ξ : K) : fourierIntegral ψ ψ.selfDualMeasure g ξ = 0 ↔
-      fourierIntegral ψ μ g ξ = 0 := by
-    simpa only [fourierIntegral_eq_vectorFourierIntegral] using
-      VectorFourier.fourierIntegral_apply_eq_zero_iff ψ ψ.selfDualMeasure μ (LinearMap.mul K K) g ξ
-  have hcs := AddChar.hasCompactSupport_fourierIntegral h1 ψ.selfDualMeasure hf hfc
+    AddChar.isLocallyConstant_fourierIntegral hψ μ hg
+  have hcs := AddChar.hasCompactSupport_fourierIntegral h1 μ hf hfc
   -- By compactness some clopen set that contains the support of the transform of `f` is filled.
   obtain ⟨W, -, hsW, hW⟩ : ∃ W : Set K, IsClopen W ∧
-      tsupport (fourierIntegral ψ ψ.selfDualMeasure f) ⊆ W ∧ IsFilled ψ M W := by
+      tsupport (fourierIntegral ψ μ f) ⊆ W ∧ IsFilled ψ μ M W := by
     refine hcs.isCompact.induction_on
-      (p := fun s ↦ ∃ W : Set K, IsClopen W ∧ s ⊆ W ∧ IsFilled ψ M W)
+      (p := fun s ↦ ∃ W : Set K, IsClopen W ∧ s ⊆ W ∧ IsFilled ψ μ M W)
       ⟨∅, isClopen_empty, subset_rfl, fun g _ _ hg ↦ ⟨0, M.zero_mem, ?_⟩⟩
       (fun s t hst ⟨W, hW, htW, h⟩ ↦ ⟨W, hW, hst.trans htW, h⟩)
       (fun s t ⟨W, hWc, hsW, hW⟩ ⟨W', hWc', htW', hW'⟩ ↦
@@ -178,14 +178,13 @@ theorem mem_of_fourierIntegral_ne_zero_of_translation_invariant (hψ : Continuou
     · rw [support_eq_empty_iff.1 (subset_empty_iff.1 hg)]
       ext ξ
       simp [fourierIntegral_def]
-    · obtain ⟨g₀, hg₀, hc⟩ := h ξ ((hzero f ξ).not.1
-        ((LocallyConstant.tsupport_eq_support ⟨_, hlc hfc⟩).subset hξ))
-      replace hc := (hzero g₀ ξ).not.2 hc
+    · obtain ⟨g₀, hg₀, hc⟩ := h ξ
+        ((LocallyConstant.tsupport_eq_support ⟨_, hlc hfc⟩).subset hξ)
       have hg₀c := hlc (hM g₀ hg₀).2
       exact ⟨_, mem_nhdsWithin_of_mem_nhds ((hg₀c.isOpen_fiber _).mem_nhds rfl), _,
-        hg₀c.isClopen_fiber _, subset_rfl, isFilled_fiber hψ h1 hM htrans hg₀ hc⟩
+        hg₀c.isClopen_fiber _, subset_rfl, isFilled_fiber hψ h1 μ hM htrans hg₀ hc⟩
   obtain ⟨g, hg, hgf⟩ := hW _ (hlc hfc) hcs ((subset_tsupport _).trans hsW)
-  exact AddChar.eq_of_fourierIntegral_selfDualMeasure_eq hψ h1 (hM g hg).1 (hM g hg).2 hf hfc hgf ▸ hg
+  exact AddChar.eq_of_fourierIntegral_eq hψ h1 μ (hM g hg).1 (hM g hg).2 hf hfc hgf ▸ hg
 
 variable (M) in
 /-- **Functions of integral zero lie in every affine invariant space of test functions.** Let `M` be
@@ -193,7 +192,8 @@ a nonzero space of locally constant functions with compact support on a local fi
 stable under translations and under dilations by `Kˣ`. Then `M` contains every such function of
 integral `0`. So `M` is either the space of all test functions or that of the test functions of
 integral `0`. -/
-theorem mem_of_integral_eq_zero_of_affine_invariant (hM : ∀ f ∈ M, IsLocallyConstant f ∧ HasCompactSupport f)
+theorem mem_of_integral_eq_zero_of_affine_invariant
+    (hM : ∀ f ∈ M, IsLocallyConstant f ∧ HasCompactSupport f)
     (htrans : ∀ f ∈ M, ∀ y, (fun x ↦ f (x + y)) ∈ M)
     (hdil : ∀ f ∈ M, ∀ a : Kˣ, (fun x ↦ f (a * x)) ∈ M) (hne : M ≠ ⊥) (μ : Measure K)
     [μ.IsAddHaarMeasure] {f : K → ℂ} (hf : IsLocallyConstant f) (hfc : HasCompactSupport f)
@@ -210,14 +210,12 @@ theorem mem_of_integral_eq_zero_of_affine_invariant (hM : ∀ f ∈ M, IsLocally
   obtain ⟨hgl, hgc⟩ := hM g hg
   obtain ⟨η, hη0, hη⟩ : ∃ η ≠ 0, fourierIntegral ψ μ g η ≠ 0 := by
     by_contra! hzero
-    have hF : fourierIntegral ψ ψ.selfDualMeasure g = 0 :=
+    have hF : fourierIntegral ψ μ g = 0 :=
       Continuous.ext_on (dense_compl_singleton 0)
         (AddChar.isLocallyConstant_fourierIntegral hψ _ hgc).continuous continuous_zero
-          fun η hη ↦ by
-            have h := hzero η hη
-            rw [fourierIntegral_eq_vectorFourierIntegral] at h ⊢
-            exact (VectorFourier.fourierIntegral_apply_eq_zero_iff ψ μ _ _ g η).1 h
-    refine hg0 (AddChar.eq_of_fourierIntegral_selfDualMeasure_eq hψ h1 hgl hgc .zero .zero (hF.trans (funext fun ξ ↦ ?_)))
+          hzero
+    refine hg0 (AddChar.eq_of_fourierIntegral_eq hψ h1 μ hgl hgc .zero .zero
+      (hF.trans (funext fun ξ ↦ ?_)))
     simp [fourierIntegral_def]
   -- A dilation moves `η` to `ξ`.
   refine ⟨_, hdil g hg (Units.mk0 (ξ * η⁻¹) (mul_ne_zero hξ0 (inv_ne_zero hη0))), ?_⟩

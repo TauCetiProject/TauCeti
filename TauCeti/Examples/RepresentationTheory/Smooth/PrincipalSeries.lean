@@ -29,12 +29,15 @@ variable {F : Type} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchim
 include hr in
 /-- The criterion for the character `χ₁ ⊗ χ₂` of the diagonal matrices, for smooth characters `χ₁`
 and `χ₂` of `Fˣ`. It is the restriction of `GL2Borel.linearChar χ₁ χ₂`. -/
-example {χ₁ χ₂ : Fˣ →* ℂˣ} (h₁ : IsSmoothCharacter χ₁) (h₂ : IsSmoothCharacter χ₂)
-    (hT : leviSubgroup (id : Fin 2 → Fin 2) F ≤ GL2Borel F) :
+example {χ₁ χ₂ : Fˣ →* ℂˣ} (h₁ : IsSmoothCharacter χ₁) (h₂ : IsSmoothCharacter χ₂) :
+    have hT : leviSubgroup (id : Fin 2 → Fin 2) F ≤ GL2Borel F :=
+      leviSubgroup_le_blockTriangularGroup.trans
+        (blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id).le
     ∃ hχ : IsSmoothCharacter ((GL2Borel.linearChar χ₁ χ₂).comp (Subgroup.inclusion hT)),
       ((normalizedParabolicIndGL.{0, 0, 0, 0} ℂ id r).obj hχ.smoothRep).obj.ρ.IsIrreducible ↔
         χ₁ / χ₂ ≠ (normalizedAbsCpowCharacter F 1 : Fˣ →* ℂˣ) ∧
           χ₁ / χ₂ ≠ (normalizedAbsCpowCharacter F 1 : Fˣ →* ℂˣ)⁻¹ := by
+  intro hT
   have h (a d : Fˣ) (ht : GL2Borel.mk a d 0 ∈ leviSubgroup (id : Fin 2 → Fin 2) F) :
       (GL2Borel.linearChar χ₁ χ₂).comp (Subgroup.inclusion hT) ⟨_, ht⟩ = χ₁ a * χ₂ d :=
     (GL2Borel.linearChar_apply χ₁ χ₂ _).trans <|

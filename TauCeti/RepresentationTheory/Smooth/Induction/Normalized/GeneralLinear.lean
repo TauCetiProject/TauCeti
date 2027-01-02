@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.LeviProjection
 import TauCeti.NumberTheory.LocalField.Haar.BlockScalarModulus
 import TauCeti.NumberTheory.LocalField.ParabolicQuotient
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Nonarchimedean
 
 /-!
 # Normalized parabolic induction for the standard parabolic subgroups of `GL m F`
@@ -38,6 +39,8 @@ character of a smaller standard parabolic subgroup `Q ≤ P` is the product of t
 
 * `TauCeti.SmoothRep.normalizedParabolicIndGL_obj_apply_mul`: the covariance
   `f (p * g) = δ_P^{1/2}(p) • σ (φ p) (f g)`.
+* `TauCeti.SmoothRep.nontrivial_normalizedParabolicIndGL_obj`: the induction of a nonzero
+  representation is not zero.
 * `TauCeti.SmoothRep.normalizedParabolicIndGL_obj_ρ_scalar_apply`: a scalar matrix that acts on `σ`
   by `c` acts on the induced representation by `c`.
 * `TauCeti.SmoothRep.preservesHomology_normalizedParabolicIndGL`: the functor is exact.
@@ -96,8 +99,14 @@ theorem normalizedParabolicIndGL_obj_apply_mul (W : SmoothRep.{max v v' w} A (le
   rw [Units.blockModulusChar_def, ← continuousLeviProjection_apply]
   exact twistedParabolicInd_obj_apply_mul.{u, max v v', max v v', w} _ _ W f p g
 
-/-- **Normalized parabolic induction preserves central characters**: if the scalar matrix `z` acts on
-`σ` by `c`, then it acts on the normalized parabolic induction of `σ` by `c`. -/
+/-- The normalized parabolic induction of a nonzero representation is not zero. -/
+theorem nontrivial_normalizedParabolicIndGL_obj (W : SmoothRep.{max v v' w} A (leviSubgroup b F))
+    [Nontrivial W.obj] : Nontrivial ((normalizedParabolicIndGL.{u, v, v', w} A b r).obj W).obj :=
+  -- The inflated and twisted representation has the same space as `W`.
+  @nontrivial_indFunctor_obj.{u, max v v', w} _ _ _ _ _ _ _ _ _ ‹Nontrivial W.obj›
+
+/-- **Normalized parabolic induction preserves central characters**: if the scalar matrix `z` acts
+on `σ` by `c`, then it acts on the normalized parabolic induction of `σ` by `c`. -/
 theorem normalizedParabolicIndGL_obj_ρ_scalar_apply
     (W : SmoothRep.{max v v' w} A (leviSubgroup b F)) (z : Fˣ)
     (hz : GeneralLinearGroup.scalar m z ∈ leviSubgroup b F) {c : A}

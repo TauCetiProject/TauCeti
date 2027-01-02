@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
+public import Mathlib.NumberTheory.LocalField.Basic
 public import Mathlib.Topology.Instances.Matrix
-public import TauCeti.NumberTheory.LocalField.Basic
 public import TauCeti.RepresentationTheory.Smooth.Basic
 import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.Algebra.Ring.SquareZero

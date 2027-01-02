@@ -135,13 +135,14 @@ noncomputable def smoothDualSmoothRepIso :
     SmoothRep.smoothDualObj.{u} hχ.smoothRep ≅ hχ.inv.smoothRep :=
   SmoothRep.mkIso (smoothDualSmoothRepLinearEquiv hχ) fun g ↦ LinearMap.ext fun l ↦ by
     -- Both sides are `χ g⁻¹ * l 1`.
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      smoothDualSmoothRepLinearEquiv_apply, smoothDualSmoothRepLinearEquiv_apply,
-      Subrepresentation.coe_toRepresentation_apply, dual_apply, Module.Dual.transpose_apply,
-      LinearMap.comp_apply]
-    refine (congrArg l.val (ofLinearCharacter_apply χ g⁻¹ 1)).trans
-      (Eq.trans ?_ (ofLinearCharacter_apply χ⁻¹ g _).symm)
-    rw [← smul_eq_mul, map_smul, smul_eq_mul, map_inv, inv_apply]
+    have hl : ((SmoothRep.smoothDualObj.{u} hχ.smoothRep).obj.ρ g l).val (1 : A) =
+        ((χ g⁻¹ : Aˣ) : A) * l.val (1 : A) := by
+      rw [Subrepresentation.coe_toRepresentation_apply, dual_apply, Module.Dual.transpose_apply]
+      refine (congrArg l.val (ofLinearCharacter_apply χ g⁻¹ 1)).trans ?_
+      rw [← smul_eq_mul, map_smul, smul_eq_mul]
+    refine (smoothDualSmoothRepLinearEquiv_apply hχ _).trans (hl.trans ?_)
+    refine Eq.trans ?_ (ofLinearCharacter_apply χ⁻¹ g _).symm
+    rw [map_inv, inv_apply, LinearEquiv.coe_toLinearMap, smoothDualSmoothRepLinearEquiv_apply]
 
 /-- The isomorphism `A(χ)^∨ ≅ A(χ⁻¹)` sends a linear form to its value at `1`. -/
 theorem smoothDualSmoothRepIso_hom_hom_hom_apply
