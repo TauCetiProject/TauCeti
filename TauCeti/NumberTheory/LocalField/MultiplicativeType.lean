@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
 public import TauCeti.Topology.Algebra.Group.Generation.CompactSubgroups
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Splitting
+import TauCeti.Algebra.Order.Archimedean.Subgroup
 import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Basic
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
@@ -63,19 +64,31 @@ variable {k L H E A Γ₀ : Type*} [CommRing k] [CommRing L] [NoZeroDivisors L] 
   [LinearOrderedCommGroupWithZero Γ₀]
   (hsplit : SplitsOver k L H) (v : Valuation A Γ₀)
 
+/-- The valuation of the value of a character at a point of `T(E)`, as a homomorphism. -/
+private noncomputable def valuationHom (χ : CharacterGroup k L H) :
+    WithConv (H →ₐ[k] E) →* Γ₀ˣ :=
+  (Units.map (v : A →* Γ₀)).comp <| (MonoidHom.eval (N := Aˣ) χ).comp <|
+    (splitPointsMulEquiv A hsplit).toMonoidHom.comp <|
+      AlgHom.mapValue (IsScalarTower.toAlgHom k E A)
+
+omit [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E] in
+private theorem val_valuationHom_apply (χ : CharacterGroup k L H) (t : WithConv (H →ₐ[k] E)) :
+    (valuationHom hsplit v χ t : Γ₀) = v (splitPointsMulEquiv A hsplit
+      (AlgHom.mapValue (IsScalarTower.toAlgHom k E A) t) χ) := by
+  simp [valuationHom]
+
 /-- The set of points at which all characters have values of valuation `1`, as a subgroup of
 `T(E)`. -/
 private noncomputable def valuationOneSubgroup : Subgroup (WithConv (H →ₐ[k] E)) :=
-  ⨅ χ : CharacterGroup k L H, ((Units.map (v : A →* Γ₀)).comp <|
-    (MonoidHom.eval (N := Aˣ) χ).comp <| (splitPointsMulEquiv A hsplit).toMonoidHom.comp <|
-      AlgHom.mapValue (IsScalarTower.toAlgHom k E A)).ker
+  ⨅ χ : CharacterGroup k L H, (valuationHom hsplit v χ).ker
 
 omit [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E] in
 private theorem mem_valuationOneSubgroup {t : WithConv (H →ₐ[k] E)} :
     t ∈ valuationOneSubgroup hsplit v ↔ ∀ χ : CharacterGroup k L H,
       v (splitPointsMulEquiv A hsplit
         (AlgHom.mapValue (IsScalarTower.toAlgHom k E A) t) χ) = 1 := by
-  simp [valuationOneSubgroup, Subgroup.mem_iInf, MonoidHom.mem_ker, Units.ext_iff]
+  simp only [valuationOneSubgroup, Subgroup.mem_iInf, MonoidHom.mem_ker, Units.ext_iff,
+    val_valuationHom_apply, Units.val_one]
 
 variable [(ValuativeRel.valuation E).HasExtension v]
 
@@ -103,22 +116,6 @@ private theorem exists_forall_valuation_liftEquiv_le {C : Set (WithConv (H →�
 
 variable [MulArchimedean Γ₀]
 
-/-- On a compact subgroup of `T(E)`, every character takes values of valuation at most `1`. -/
-private theorem valuation_splitPointsMulEquiv_le_one {C : Subgroup (WithConv (H →ₐ[k] E))}
-    (hC : IsCompact (C : Set (WithConv (H →ₐ[k] E)))) {t : WithConv (H →ₐ[k] E)} (ht : t ∈ C)
-    (χ : CharacterGroup k L H) :
-    v (splitPointsMulEquiv A hsplit
-      (AlgHom.mapValue (IsScalarTower.toAlgHom k E A) t) χ) ≤ 1 := by
-  obtain ⟨γ, hγ⟩ := exists_forall_valuation_liftEquiv_le (A := A) v hC χ.val
-  by_contra! h
-  obtain ⟨n, hn⟩ := MulArchimedean.arch (max γ 1) h
-  -- The powers of `t` lie in `C`, and the powers of `v (χ(t))` are not bounded.
-  have hpow := hγ _ (pow_mem ht (n + 1))
-  rw [← val_splitPointsMulEquiv_apply A hsplit, map_pow, map_pow, pow_apply,
-    Units.val_pow_eq_pow_val, map_pow] at hpow
-  exact (pow_lt_pow_right₀ h n.lt_succ_self).not_ge
-    (hpow.trans ((le_max_left γ 1).trans hn))
-
 /-- Every compact subgroup of `T(E)` lies in the set of points at which all characters have values
 of valuation `1`. -/
 private theorem valuation_splitPointsMulEquiv_eq_one {C : Subgroup (WithConv (H →ₐ[k] E))}
@@ -126,13 +123,18 @@ private theorem valuation_splitPointsMulEquiv_eq_one {C : Subgroup (WithConv (H 
     (χ : CharacterGroup k L H) :
     v (splitPointsMulEquiv A hsplit
       (AlgHom.mapValue (IsScalarTower.toAlgHom k E A) t) χ) = 1 := by
-  refine le_antisymm (valuation_splitPointsMulEquiv_le_one hsplit v hC ht χ) ?_
-  have h := valuation_splitPointsMulEquiv_le_one hsplit v hC ht χ⁻¹
-  rw [map_inv] at h
-  calc 1 = v (splitPointsMulEquiv A hsplit
-        (AlgHom.mapValue (IsScalarTower.toAlgHom k E A) t) χ) * _ := by
-        rw [← map_mul, Units.mul_inv, map_one]
-    _ ≤ _ := mul_le_of_le_one_right' h
+  obtain ⟨γ, hγ⟩ := exists_forall_valuation_liftEquiv_le (A := A) v hC χ.val
+  have hle (s) (hs : s ∈ C) : (valuationHom hsplit v χ s : Γ₀) ≤ γ := by
+    rw [val_valuationHom_apply, val_splitPointsMulEquiv_apply]
+    exact hγ s hs
+  have hγ0 : γ ≠ 0 := ((Units.zero_lt _).trans_le (hle 1 C.one_mem)).ne'
+  -- The values of `χ` on `C` form a bounded subgroup of `Γ₀ˣ`.
+  have hbot : C.map (valuationHom hsplit v χ) = ⊥ :=
+    Subgroup.eq_bot_of_bddAbove ⟨Units.mk0 γ hγ0, by
+      rintro _ ⟨s, hs, rfl⟩
+      rw [← Units.val_le_val, Units.val_mk0]
+      exact hle s hs⟩
+  rw [← val_valuationHom_apply, (Subgroup.map_eq_bot_iff _).mp hbot ht, Units.val_one]
 
 include hsplit in
 /-- The points at which all characters have values of valuation at most `1` lie in a compact

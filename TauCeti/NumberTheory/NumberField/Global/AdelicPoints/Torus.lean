@@ -15,7 +15,6 @@ import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.CompactLevel
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.MaximalCompact
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Unramified.Breve
 import TauCeti.RingTheory.DedekindDomain.SInteger.Breve
-import TauCeti.RingTheory.DedekindDomain.SInteger.FiniteSupport
 
 /-!
 # Integral points of tori at almost all places
@@ -102,10 +101,8 @@ theorem eventually_forall_apply_mem_adicCompletionIntegers (f : T) :
   have : NumberField L := .of_module_finite K L
   have hsplit := splitsOver_iff_groupLikeSpannedProperty_baseChange.mpr hL
   obtain ⟨s, hs⟩ := exists_finset_forall_apply_mem.{u} hsplit f
-  filter_upwards [s.eventually_forall_liesOver_valuation_le_one (A := 𝓞 K) (B := 𝓞 L),
-    (TauCeti.NumberField.ramifiedSupport K L).finite_toSet.compl_mem_cofinite] with v hvs hvr t ht
-  obtain ⟨ι⟩ := nonempty_algHom_breve_of_notMem_ramifiedSupport (L := L) hvr
-  obtain ⟨w, hw, hwι⟩ := ι.exists_heightOneSpectrum_isEquiv_comap_valuation_breve
+  filter_upwards [eventually_nonempty_algHom_breve_and_forall_apply_mem_integer s]
+    with v ⟨⟨ι⟩, hv⟩ t ht
   let _ : Algebra L (Breve (v.adicCompletion K)) := ι.toRingHom.toAlgebra
   -- The `L`-algebra structure of `Breve K_v` is defined from `ι`.
   have halg (l : L) : algebraMap L (Breve (v.adicCompletion K)) l = ι l := rfl
@@ -115,9 +112,11 @@ theorem eventually_forall_apply_mem_adicCompletionIntegers (f : T) :
     (ValuativeRel.valuation (Breve (v.adicCompletion K)))).mp ht
   have hmem := hs (ValuativeRel.valuation (Breve (v.adicCompletion K))).integer.toSubsemiring
     (fun l hl ↦ by
-      rw [halg]
-      exact (apply_mem_integer_breve_iff_of_isEquiv_comap hwι).mpr (hvs w hw l hl))
-    _ fun χ ↦ (hχ χ).le
+      rw [halg, Subring.mem_toSubsemiring]
+      exact hv ι l hl)
+    _ fun χ ↦ by
+      rw [Subring.mem_toSubsemiring, Valuation.mem_integer_iff]
+      exact (hχ χ).le
   rw [← HeightOneSpectrum.algebraMap_mem_integer_breve_iff]
   simpa using hmem
 

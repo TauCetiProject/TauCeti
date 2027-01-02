@@ -249,7 +249,7 @@ noncomputable def fixedCocharacterOfPoint : WithConv (H →ₐ[k] F) →* fixedC
       (f := (φ : A →ₐ[F] A).restrictScalars k) hφ ho
       (AlgHom.mapValue (IsScalarTower.toAlgHom k F A) t)
     have hcomp : ((φ : A →ₐ[F] A).restrictScalars k).comp (IsScalarTower.toAlgHom k F A) =
-        IsScalarTower.toAlgHom k F A := AlgHom.ext φ.commutes
+        IsScalarTower.toAlgHom k F A := AlgHom.ext fun x ↦ by simp
     rw [AlgHom.mapValue_mapValue, hcomp] at h
     exact mem_fixedCocharacters_iff.mpr h.symm
 
@@ -297,7 +297,7 @@ theorem pointOfCocharacter_mem_range_mapValue (u : Fˣ) (l : fixedCocharacters H
     (by simpa [Set.ext_iff] using hF)).mpr ?_
   have hu : Units.map ((φ : A →ₐ[F] A).restrictScalars k : A →* A)
       (Units.map (algebraMap F A : F →* A) u) = Units.map (algebraMap F A : F →* A) u :=
-    Units.ext (φ.commutes u)
+    Units.ext (by simp)
   rw [← ofAdd_toAdd l.val, mapValue_pointOfCocharacter_semilinear hsplit hφ, hu,
     mem_fixedCocharacters_iff.mp l.property]
 

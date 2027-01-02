@@ -9,9 +9,7 @@ public import TauCeti.NumberTheory.LocalField.Unramified.Points
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.IntegralModel
 public import TauCeti.RingTheory.DedekindDomain.SInteger.Breve
 import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Form
-import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Unramified.Breve
-import TauCeti.RingTheory.DedekindDomain.SInteger.FiniteSupport
 
 /-!
 # Local and integral points of a form at almost all places
@@ -181,13 +179,10 @@ theorem eventually_exists_map_localPoints_eq_fixedSubgroup_inf_brevePoints [Numb
               fixedSubgroup ((γ σ).twistedFrobenius (v.adicCompletion K)) ⊓
                 N.brevePoints v hv' := by
   obtain ⟨t, ht⟩ := exists_finset_forall_map_brevePoints M N e
-  filter_upwards [t.eventually_forall_liesOver_valuation_le_one (A := 𝓞 K) (B := 𝓞 L),
-    (TauCeti.NumberField.ramifiedSupport K L).finite_toSet.compl_mem_cofinite] with v hvt hvr hv hv'
-  refine ⟨nonempty_algHom_breve_of_notMem_ramifiedSupport hvr, fun ι ↦ ?_⟩
-  let σ := ι.restrictNormalHom
-    ((MaxUnramifiedCompletion.frobenius (v.adicCompletion K)).restrictScalars K)
-  have hσ (l : L) : MaxUnramifiedCompletion.frobenius (v.adicCompletion K) (ι l) = ι (σ l) := by
-    simp only [σ, AlgHom.restrictNormalHom_commutes, AlgEquiv.restrictScalars_apply]
+  filter_upwards [eventually_nonempty_algHom_breve_and_forall_apply_mem_integer t]
+    with v hvt hv hv'
+  refine ⟨hvt.1, fun ι ↦ ?_⟩
+  obtain ⟨σ, hσ⟩ := ι.exists_frobenius_breve_comp_eq
   obtain ⟨w, hw, hwι⟩ := ι.exists_heightOneSpectrum_isEquiv_comap_valuation_breve
   let _ : Algebra L (Breve (v.adicCompletion K)) := ι.toRingHom.toAlgebra
   -- The `L`-algebra structure of `Breve K_v` is defined from `ι`.
@@ -209,8 +204,8 @@ theorem eventually_exists_map_localPoints_eq_fixedSubgroup_inf_brevePoints [Numb
       e.formPointsMulEquiv _ (AlgHom.mapValue j x) :=
     (e.coe_fixedPointsContinuousMulEquiv _ _ _ _ x).trans (e.formPointsHom_apply j x)
   have hbreve := ht v hv hv' fun l hl ↦ by
-    rw [halg, apply_mem_integer_breve_iff_of_isEquiv_comap hwι]
-    exact hvt w hw l hl
+    rw [halg]
+    exact hvt.2 ι l hl
   refine ⟨w, σ, ?_⟩
   rw [BialgEquiv.twistedFrobenius_def]
   refine ⟨Φ, hw, isArithFrobAt_of_frobenius_comp_eq hwι hσ, hσ, fun x h ↦ ?_, ?_⟩
