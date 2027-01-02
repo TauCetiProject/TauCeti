@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.SplitTorus
 public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Topology
-public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Over
 public import TauCeti.AlgebraicGeometry.Curves.StableReduction.DVRExtension.Basic
 public import TauCeti.Topology.Algebra.Group.Generation.CompactSubgroups
 import Mathlib.RingTheory.Flat.TorsionFree
@@ -15,7 +15,6 @@ import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SeparablyClosed
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Solvable
 import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Torus.Fiberwise
 import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
 import TauCeti.Algebra.Bialgebra.FaithfullyFlat
 import TauCeti.Algebra.Coalgebra.GroupLike.DiscreteValuationRing
@@ -65,9 +64,8 @@ Here `𝒢` is a reductive model of the torus `T`.
   subgroup.
 * `TauCeti.IntegralModel.isHyperspecialSubgroup_splitTorus_iff`: the hyperspecial subgroup of the
   split torus is the group of points with coordinates in `Oˣ`.
-* `TauCeti.smoothFiberwiseCommHopfAlgPropertyOver.exists_finiteDVRExtension_split`: a smooth affine
-  group over `O` whose geometric fibres are tori is diagonalizable over a finite extension of
-  discrete valuation rings.
+* `TauCeti.torusCommHopfAlgPropertyOver.exists_groupLikeSetSpan_localRing_eq_top`: a torus over `O`
+  is diagonalizable over a finite extension of discrete valuation rings.
 
 ## References
 
@@ -385,21 +383,21 @@ end TauCeti.IntegralModel
 namespace TauCeti
 
 /-- **A torus over a discrete valuation ring splits over a finite extension of discrete valuation
-rings.** Let `Q` be the coordinate algebra of a smooth affine group over `O` whose geometric fibres
-are tori. Over the ring of some finite extension of `O` it is spanned by group-like elements. -/
-theorem smoothFiberwiseCommHopfAlgPropertyOver.exists_finiteDVRExtension_split
+rings.** Let `Q` be the coordinate algebra of a torus over `O`. Over the ring of some finite
+extension of `O` it is spanned by group-like elements. -/
+theorem torusCommHopfAlgPropertyOver.exists_groupLikeSetSpan_localRing_eq_top
     {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
     (K : Type u) [Field K] [Algebra O K] [IsFractionRing O K]
     {Q : FiniteTypeCommHopfAlgCat.{u, u} O}
-    (hQ : smoothFiberwiseCommHopfAlgPropertyOver torusCommHopfAlgProperty O Q) :
+    (hQ : torusCommHopfAlgPropertyOver O Q) :
     ∃ E : FiniteDVRExtension O K, Subcoalgebra.groupLikeSetSpan (R := E.localRing)
       (C := E.localRing ⊗[O] Q) Set.univ = ⊤ := by
-  have hK := hQ.torus_fiber K
+  have hK := hQ.fiber K
   obtain ⟨E, hE⟩ := hK.exists_finiteDVRExtension_split O
   let 𝒬 : IntegralModel.SmoothModel O K (FiniteTypeCommHopfAlgCat.baseChange (K := K) Q) :=
     ⟨Q, hQ.smooth, Iso.refl _⟩
   have h𝒬 : 𝒬.IsReductive :=
-    𝒬.isReductive_iff.2 ⟨hK.reductive, (hQ.torus_fiber (ResidueField O)).reductive⟩
+    𝒬.isReductive_iff.2 ⟨hK.reductive, (hQ.fiber (ResidueField O)).reductive⟩
   exact ⟨E, h𝒬.groupLikeSetSpan_localRing_eq_top E hE⟩
 
 end TauCeti

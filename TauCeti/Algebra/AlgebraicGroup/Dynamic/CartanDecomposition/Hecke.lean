@@ -8,10 +8,10 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Hecke
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.CartanDecomposition.Parabolic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
-public import TauCeti.Algebra.AlgebraicGroup.Smooth.Fiberwise
-public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Over
 public import TauCeti.NumberTheory.HeckeRing.DoubleCosetSpan.Mul
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Positive
+import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Torus
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.CartanDecomposition.Torus
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Commutative
 import TauCeti.NumberTheory.HeckeRing.CartanDecomposition
@@ -57,8 +57,7 @@ variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
   (hl : HopfIdeal.IsParabolicOver 𝒪[E] (.of 𝒪[E] H) (parabolicDefiningHopfIdeal l))
   (hl' : HopfIdeal.IsParabolicOver 𝒪[E] (.of 𝒪[E] H)
     (parabolicDefiningHopfIdeal l.oppositeCocharacter))
-  (hT : smoothFiberwiseCommHopfAlgPropertyOver torusCommHopfAlgProperty 𝒪[E]
-    (.quotient (.of 𝒪[E] H) (leviDefiningHopfIdeal l)))
+  (hT : torusCommHopfAlgPropertyOver 𝒪[E] (.quotient (.of 𝒪[E] H) (leviDefiningHopfIdeal l)))
 
 include hl hl' hT
 
@@ -89,7 +88,8 @@ theorem exists_finite_span_mul_adjoin_mul_span_eq_top (A : Type*) [CommSemiring 
     (BialgHom.hasIwahoriFactorization_map_congruenceSubgroup l _ hI) hTfg
     (fun t _ ↦ Submonoid.mem_center_iff.2 fun s ↦ mul_comm' s t)
     (fun t _ ↦ BialgHom.range_subtype_levi_le_normalizer_unipotent l ⟨t, rfl⟩)
-    (hTle.trans (positiveSubmonoid_range_le_positiveSubmonoid_map_congruenceSubgroup E hT _ _ _))
+    (hTle.trans <| hT.positiveSubmonoid_range_le_positiveSubmonoid_map_congruenceSubgroup
+      (quotientPointsSubgroup_leviDefiningHopfIdeal l (.of 𝒪[E] E)).ge _ _ _)
     (Set.finite_singleton 1) (by simp) (by rwa [Set.singleton_one, mul_one])
   rw [MonoidHom.range_eq_map, ← Subgroup.normalizer_eq_top (congruenceSubgroup 𝒪[E] H (𝓂[E] ^ m))]
   exact Subgroup.le_normalizer_map _

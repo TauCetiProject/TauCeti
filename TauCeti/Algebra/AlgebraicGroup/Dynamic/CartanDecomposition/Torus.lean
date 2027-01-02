@@ -5,47 +5,32 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.CartanDecomposition.Parabolic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
-public import TauCeti.Algebra.AlgebraicGroup.Smooth.Fiberwise
-public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
-import Mathlib.RingTheory.Flat.TorsionFree
-import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Diagonalizable
-import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Torus
-import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Over
+import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Torus
 
 /-!
 # The Cartan decomposition if the centralizer of the cocharacter is a torus
 
-Let `R` be a discrete valuation ring with fraction field `K`, let `G` be an affine group of finite
-type over `R`, and let `λ` be a cocharacter of `G` over `R` whose centralizer `Z(λ)` is a torus over
-`R`, that is, smooth with geometric fibres that are tori. This happens if `G` is reductive and
-`P(λ)` is a Borel subgroup over `R`, so that `G` is quasi-split. The torus need not be split: over a
-finite extension of discrete valuation rings `S / R` it is a split torus.
+Let `R` be a henselian discrete valuation ring with finite residue field and fraction field `K`, let
+`G` be a smooth affine group over `R` with connected fibres, and let `λ` be a cocharacter of `G`
+such that `P(λ)` and `P(-λ)` are parabolic subgroups and the centralizer `Z(λ)` is a torus over `R`.
+This happens if `G` is reductive and `P(λ)` is a Borel subgroup over `R`, so that `G` is
+quasi-split. The torus need not be split.
 
-This file proves three facts about the submonoid `Z(λ)⁺` of `Z(λ)(K)` of positive elements for
-`G(R)` (`Subgroup.positiveSubmonoid`).
+Let `Z(λ)⁺` be the submonoid of `Z(λ)(K)` of positive elements for `G(R)`
+(`Subgroup.positiveSubmonoid`). This file proves that `G(K) = G(R) T G(R)` for a finitely generated
+submonoid `T` of `Z(λ)⁺`. If `R` is the valuation ring of a nonarchimedean local field, then `Z(λ)⁺`
+itself is not finitely generated in general, since it contains the group `Z(λ)(R)`.
 
-* The positive elements for `G(R)` are positive for every congruence subgroup of `G(R)`.
-* There is a finitely generated submonoid `T` of `Z(λ)⁺` such that every element of `Z(λ)⁺` is a
-  product of an element of `T` and an element of `G(R)`.
-* If `R` is henselian with finite residue field, `G` is smooth with connected fibres, and `P(λ)` and
-  `P(-λ)` are parabolic, then `G(K) = G(R) T G(R)` for a finitely generated submonoid `T` of
-  `Z(λ)⁺`.
-
-If `R` is the valuation ring of a nonarchimedean local field, then `Z(λ)⁺` itself is not finitely
-generated in general, since it contains the group `Z(λ)(R)`.
-
-The first two facts are the theorems of
-`TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Diagonalizable` for the
-closed subgroup `Z(λ)` of `G`. The third follows by the Cartan decomposition
-`G(K) = G(R) Z(λ)⁺ G(R)` of `TauCeti.Algebra.AlgebraicGroup.Dynamic.CartanDecomposition.Parabolic`.
+This follows from the Cartan decomposition `G(K) = G(R) Z(λ)⁺ G(R)` of
+`TauCeti.Algebra.AlgebraicGroup.Dynamic.CartanDecomposition.Parabolic`, because `Z(λ)⁺` is finitely
+generated modulo `Z(λ)(K) ∩ G(R)`
+(`TauCeti.torusCommHopfAlgPropertyOver.exists_fg_le_positiveSubmonoid_range`).
 
 ## Main results
 
-* `TauCeti.Cocharacter.positiveSubmonoid_range_le_positiveSubmonoid_map_congruenceSubgroup`
-* `TauCeti.Cocharacter.exists_fg_le_positiveSubmonoid_range`
 * `TauCeti.Cocharacter.exists_fg_range_mul_map_mul_range_eq_univ`: the Cartan decomposition with a
   finitely generated monoid.
 
@@ -59,7 +44,7 @@ closed subgroup `Z(λ)` of `G`. The third follows by the Cartan decomposition
 public section
 
 open IsLocalRing TensorProduct WithConv TauCeti.HopfAlgebra
-open scoped Pointwise nonZeroDivisors
+open scoped Pointwise
 
 universe u
 
@@ -77,69 +62,6 @@ variable {H : Type u} [CommRing H] [HopfAlgebra R H]
 local notation "ι" =>
   (AlgHom.mapValue (Algebra.ofId R K) : WithConv (H →ₐ[R] R) →* WithConv (H →ₐ[R] K))
 
-section FiniteType
-
-variable [Algebra.FiniteType R H]
-
-/-- If `Z(λ)` is a torus over `R`, then it becomes diagonalizable over a finite extension of `R`. -/
-private theorem exists_extension
-    (hT : smoothFiberwiseCommHopfAlgPropertyOver torusCommHopfAlgProperty R
-      (.quotient (.of R H) (leviDefiningHopfIdeal l))) :
-    ∃ (E : FiniteDVRExtension R K) (X : Type u) (_ : CommGroup X)
-      (π : E.localRing ⊗[R] H →ₐc[E.localRing] MonoidAlgebra E.localRing X),
-      ∀ z ∈ levi K l, AlgHom.baseChangePointsMulEquiv (K := E.localRing)
-        (AlgHom.mapValue (IsScalarTower.toAlgHom R K E.extensionField) z) ∈
-          (BialgHom.mapDomain π).range := by
-  -- The coordinate algebra of the closed subgroup `Z(λ)` is the quotient of `H` by its ideal.
-  have : Algebra.Smooth R (H ⧸ (leviDefiningHopfIdeal l).toIdeal) := hT.smooth
-  obtain ⟨E, hE⟩ := hT.exists_finiteDVRExtension_split K
-  let q := Bialgebra.Quotient.mkBialgHom (R := R) (leviDefiningHopfIdeal l).toIdeal
-  let e := GroupLike.evaluationBialgEquiv E.localRing
-    (E.localRing ⊗[R] (H ⧸ (leviDefiningHopfIdeal l).toIdeal))
-    (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.1 hE)
-  refine ⟨E, _, GroupLike.instCommGroup,
-    e.symm.toBialgHom.comp (Bialgebra.TensorProduct.map (.id _ _) q), fun z hz ↦ ?_⟩
-  -- A point of `Z(λ)` is a point `w` of the quotient. It is transported to `D(X)` along `e`.
-  obtain ⟨w, rfl⟩ := (HopfIdeal.mem_range_mapDomain_mkBialgHom_iff _).2
-    ((BialgHom.mem_levi_iff_toIdeal_le_ker l z).1 hz)
-  rw [← BialgHom.mapDomain_mapValue_apply, BialgHom.baseChangePointsMulEquiv_mapDomain]
-  refine ⟨e.mapDomainMulEquiv (AlgHom.baseChangePointsMulEquiv
-    (AlgHom.mapValue (IsScalarTower.toAlgHom R K E.extensionField) w)), ?_⟩
-  rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply, ← BialgEquiv.mapDomainMulEquiv_symm_apply,
-    MulEquiv.symm_apply_apply]
-
-/-- Let the centralizer `Z(λ)` of `λ` be a torus over `R`, and let `N` and `N'` be subgroups of
-`G(K)`. The elements of `Z(λ)(K)` that are positive for `G(R)` are positive for every congruence
-subgroup of `G(R)`. -/
-theorem positiveSubmonoid_range_le_positiveSubmonoid_map_congruenceSubgroup
-    (hT : smoothFiberwiseCommHopfAlgPropertyOver torusCommHopfAlgProperty R
-      (.quotient (.of R H) (leviDefiningHopfIdeal l)))
-    (N N' : Subgroup (WithConv (H →ₐ[R] K))) (J : Ideal R) :
-    (ι).range.positiveSubmonoid N N' (levi K l).subtype ≤
-      ((congruenceSubgroup R H J).map ι).positiveSubmonoid N N' (levi K l).subtype := by
-  obtain ⟨E, X, _, π, hπ⟩ := exists_extension K hT
-  have : Module.FaithfullyFlat R E.localRing := .of_flat_of_isLocalHom
-  exact π.positiveSubmonoid_range_le_positiveSubmonoid_map_congruenceSubgroup R⁰ hπ J
-
-/-- Let the centralizer `Z(λ)` of `λ` be a torus over `R`. There is a finitely generated
-monoid `T` of positive elements of `Z(λ)(K)` for `G(R)`, such that every positive element is a
-product of an element of `T` and an element of `Z(λ)(K) ∩ G(R)`. -/
-theorem exists_fg_le_positiveSubmonoid_range
-    (hT : smoothFiberwiseCommHopfAlgPropertyOver torusCommHopfAlgProperty R
-      (.quotient (.of R H) (leviDefiningHopfIdeal l))) :
-    ∃ T : Submonoid (levi K l), T.FG ∧
-      T ≤ (ι).range.positiveSubmonoid (unipotent K l) (unipotent K l.oppositeCocharacter)
-        (levi K l).subtype ∧
-      ∀ z ∈ (ι).range.positiveSubmonoid (unipotent K l) (unipotent K l.oppositeCocharacter)
-        (levi K l).subtype, ∃ t ∈ T, t⁻¹ * z ∈ (ι).range.comap (levi K l).subtype := by
-  obtain ⟨E, X, _, π, hπ⟩ := exists_extension K hT
-  have : Module.FaithfullyFlat R E.localRing := .of_flat_of_isLocalHom
-  refine π.exists_fg_le_positiveSubmonoid_range R⁰ hπ ?_ ?_
-  · simpa using BialgHom.range_subtype_levi_le_normalizer_unipotent (A := K) l
-  · simpa using BialgHom.range_subtype_levi_le_normalizer_unipotent_oppositeCocharacter (A := K) l
-
-end FiniteType
-
 variable [HenselianLocalRing R] [Finite (ResidueField R)]
   [ConnectedSpace (PrimeSpectrum (ResidueField R ⊗[R] H))]
   [ConnectedSpace (PrimeSpectrum (K ⊗[R] H))]
@@ -153,14 +75,17 @@ theorem exists_fg_range_mul_map_mul_range_eq_univ [Algebra.Smooth R H]
     (hl : HopfIdeal.IsParabolicOver R (.of R H) (parabolicDefiningHopfIdeal l))
     (hl' : HopfIdeal.IsParabolicOver R (.of R H)
       (parabolicDefiningHopfIdeal l.oppositeCocharacter))
-    (hT : smoothFiberwiseCommHopfAlgPropertyOver torusCommHopfAlgProperty R
-      (.quotient (.of R H) (leviDefiningHopfIdeal l))) :
+    (hT : torusCommHopfAlgPropertyOver R (.quotient (.of R H) (leviDefiningHopfIdeal l))) :
     ∃ T : Submonoid (levi K l), T.FG ∧
       T ≤ (ι).range.positiveSubmonoid (unipotent K l) (unipotent K l.oppositeCocharacter)
         (levi K l).subtype ∧
       ((ι).range : Set (WithConv (H →ₐ[R] K))) * (T.map (levi K l).subtype : Set _) *
         ((ι).range : Set _) = Set.univ := by
-  obtain ⟨T, hT, hTle, h⟩ := exists_fg_le_positiveSubmonoid_range K hT
+  obtain ⟨T, hT, hTle, h⟩ := hT.exists_fg_le_positiveSubmonoid_range (K := K)
+    (quotientPointsSubgroup_leviDefiningHopfIdeal l (.of R K)).ge
+    (by simpa using BialgHom.range_subtype_levi_le_normalizer_unipotent (A := K) l)
+    (by simpa using
+      BialgHom.range_subtype_levi_le_normalizer_unipotent_oppositeCocharacter (A := K) l)
   refine ⟨T, hT, hTle, Set.eq_univ_of_forall fun g ↦ ?_⟩
   obtain ⟨x, z, hz, y, rfl⟩ := exists_mapValue_ofId_mul_mul_mapValue_ofId_eq hl hl' g
   obtain ⟨t, ht, w, hw⟩ := h z hz

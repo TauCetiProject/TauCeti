@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Basic
-import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Stability
 import TauCeti.Algebra.Polynomial.DivX
 import TauCeti.RingTheory.Localization.Away.Polynomial
@@ -126,27 +125,13 @@ theorem eventually_exists_mapValue_eq_pow_mul_mul_inv [Algebra.FiniteType R H] {
       ((extend B l ⟨g, hgP⟩).ofConv h).eval (algebraMap A B a ^ k) := by
     rw [← map_pow, ← toConv_aeval_unit_comp_extend ⟨g, hgP⟩, hat]
     simp [coe_aeval_eq_eval]
-  obtain ⟨x, hx⟩ : (pointsHom B l t ^ k * g * (pointsHom B l t ^ k)⁻¹).ofConv ∈
-      Set.range fun x : H →ₐ[R] A ↦ (IsScalarTower.toAlgHom R A B).comp x := by
-    rw [AlgHom.range_comp_left_eq_of_adjoin_eq_top _ hAB (a := ((↑) : s → H))
-      (by simpa using hs)]
-    rintro ⟨h, hh⟩
-    obtain ⟨c, -, hc⟩ := hk h hh
-    refine ⟨c + algebraMap R A (counit h), ?_⟩
-    simp [hval, hc, ← IsScalarTower.algebraMap_apply R A B]
-  have hx' : AlgHom.mapValue (IsScalarTower.toAlgHom R A B) (toConv x) =
-      pointsHom B l t ^ k * g * (pointsHom B l t ^ k)⁻¹ := by
-    rw [AlgHom.mapValue_apply]
-    exact WithConv.ext hx
-  refine ⟨toConv x, ⟨(mem_congruenceSubgroup_iff_of_adjoin_eq_top hs).mpr fun h hh ↦ ?_, ?_⟩, hx'⟩
-  · obtain ⟨c, hcm, hc⟩ := hk h hh
-    have hxh : algebraMap A B (x h) = _ := (DFunLike.congr_fun hx h).trans (hval h)
-    have hxc : x h - algebraMap R A (counit h) = c := hAB (by
-      rw [map_sub, ← IsScalarTower.algebraMap_apply R A B, hc, eval_sub, eval_C, hxh])
-    rwa [ofConv_toConv, hxc]
-  · refine (mapValue_mem_unipotent_iff (φ := IsScalarTower.toAlgHom R A B) hAB).mp ?_
-    rw [hx', ← map_pow]
-    exact conj_mem_unipotent (levi_le_parabolic (pointsHom_mem_levi _)) hg
+  obtain ⟨x, hxI, hx⟩ := (mem_map_mapValue_congruenceSubgroup_iff_of_adjoin_eq_top
+    (φ := IsScalarTower.toAlgHom R A B) hAB hs (I := Ideal.span {a} ^ m)
+    (g := pointsHom B l t ^ k * g * (pointsHom B l t ^ k)⁻¹)).2 fun h hh ↦ by
+      simpa [hval] using hk h hh
+  refine ⟨x, ⟨hxI, (mapValue_mem_unipotent_iff (φ := IsScalarTower.toAlgHom R A B) hAB).mp ?_⟩, hx⟩
+  rw [hx, ← map_pow]
+  exact conj_mem_unipotent (levi_le_parabolic (pointsHom_mem_levi _)) hg
 
 /-! ### Conjugation on the images of the congruence subgroups -/
 

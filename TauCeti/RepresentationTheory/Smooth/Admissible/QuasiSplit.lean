@@ -8,8 +8,7 @@ module
 public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.CartanDecomposition.Parabolic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
-public import TauCeti.Algebra.AlgebraicGroup.Smooth.Fiberwise
-public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Over
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
@@ -73,8 +72,7 @@ variable [Algebra.Smooth 𝒪[E] H] [ConnectedSpace (PrimeSpectrum (𝓀[E] ⊗[
   (hl : HopfIdeal.IsParabolicOver 𝒪[E] (.of 𝒪[E] H) (parabolicDefiningHopfIdeal l))
   (hl' : HopfIdeal.IsParabolicOver 𝒪[E] (.of 𝒪[E] H)
     (parabolicDefiningHopfIdeal l.oppositeCocharacter))
-  (hT : smoothFiberwiseCommHopfAlgPropertyOver torusCommHopfAlgProperty 𝒪[E]
-    (.quotient (.of 𝒪[E] H) (leviDefiningHopfIdeal l)))
+  (hT : torusCommHopfAlgPropertyOver 𝒪[E] (.quotient (.of 𝒪[E] H) (leviDefiningHopfIdeal l)))
 
 include hl hl' hT
 

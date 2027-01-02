@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Filtration
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Coalgebra.Convolution.Points
 import TauCeti.GroupTheory.GroupExtension.Quotient.Action
 
@@ -259,13 +260,14 @@ theorem mem_map_mapValue_congruenceSubgroup_iff_of_adjoin_eq_top {R' : Type*} [C
   · rintro ⟨g, hg, rfl⟩ h -
     exact ⟨_, mem_congruenceSubgroup_iff.1 hg h, by simp⟩
   · intro hg
-    have hr : (⊤ : Subalgebra k H) ≤ φ.range.comap g.ofConv := by
-      rw [← hs, Algebra.adjoin_le_iff]
-      intro h hh
+    obtain ⟨x, hx⟩ : g.ofConv ∈ Set.range fun x : H →ₐ[k] R ↦ φ.comp x := by
+      rw [AlgHom.range_comp_left_eq_of_adjoin_eq_top φ hφ (a := ((↑) : s → H)) (by simpa using hs)]
+      rintro ⟨h, hh⟩
       obtain ⟨a, -, ha⟩ := hg h hh
       exact ⟨a + algebraMap k R (counit h), by simp [ha]⟩
-    obtain ⟨g, rfl⟩ := (AlgHom.mem_mrange_mapValue_iff hφ).2 fun h ↦ hr (Algebra.mem_top (x := h))
-    refine ⟨g, (mem_congruenceSubgroup_iff_of_adjoin_eq_top hs).2 fun h hh ↦ ?_, rfl⟩
+    obtain rfl : AlgHom.mapValue φ (toConv x) = g :=
+      (AlgHom.mapValue_apply φ (toConv x)).trans (WithConv.ext hx)
+    refine ⟨toConv x, (mem_congruenceSubgroup_iff_of_adjoin_eq_top hs).2 fun h hh ↦ ?_, rfl⟩
     obtain ⟨a, haI, ha⟩ := hg h hh
     convert haI
     apply hφ

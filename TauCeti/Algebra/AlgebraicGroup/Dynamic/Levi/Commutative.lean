@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
-public import TauCeti.Algebra.AlgebraicGroup.Smooth.Fiberwise
-public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
-import TauCeti.Algebra.AlgebraicGroup.Torus.Fiberwise
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Over
 
 /-!
 # Cocharacters whose centralizer is a torus
@@ -33,11 +31,13 @@ namespace TauCeti.Cocharacter
 groups of points are commutative. -/
 theorem isMulCommutative_levi {R H : Type u} [CommRing R] [IsDomain R] [CommRing H]
     [HopfAlgebra R H] [Algebra.FiniteType R H] {l : H →ₐc[R] LaurentPolynomial R}
-    (hT : smoothFiberwiseCommHopfAlgPropertyOver torusCommHopfAlgProperty R
-      (.quotient (.of R H) (leviDefiningHopfIdeal l)))
+    (hT : torusCommHopfAlgPropertyOver R (.quotient (.of R H) (leviDefiningHopfIdeal l)))
     (A : Type w) [CommRing A] [Algebra R A] : IsMulCommutative (levi A l) := by
-  have : Coalgebra.IsCocomm R (H ⧸ (leviDefiningHopfIdeal l).toIdeal) := hT.isCocomm_of_torus
+  have : Coalgebra.IsCocomm R (CommHopfAlgCat.quotient (.of R H) (leviDefiningHopfIdeal l)) :=
+    hT.isCocomm
   rw [← quotientPointsSubgroup_leviDefiningHopfIdeal l (.of R A)]
+  -- The instance is for points of the bundled algebra `.of R H`, with values in the bundled algebra
+  -- `.of R A`. Instance search does not find it, since the group of `levi A l` is unbundled.
   exact CommHopfAlgCat.instIsMulCommutativeQuotientPointsSubgroup (.of R H)
     (leviDefiningHopfIdeal l) (CommAlgCat.of R A)
 
