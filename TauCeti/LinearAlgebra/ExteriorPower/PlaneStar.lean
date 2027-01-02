@@ -81,10 +81,7 @@ private theorem wedgePairing_planeTopEquiv (hM : finrank R M = 2) (vol : ⋀[R]^
     wedgePairing (planeTopEquiv hM vol) hkl ((oneEquiv R M).symm x) ((oneEquiv R M).symm y) =
       vol (ιMulti R 2 ![x, y]) := by
   rw [planeTopEquiv, wedgePairing_eq_compr₂_of_finrank_eq 2 hM rfl vol, compr₂_apply,
-    oneEquiv_symm_apply, oneEquiv_symm_apply, wedge_ιMulti, LinearEquiv.coe_toLinearMap]
-  have h : Fin.append (fun _ : Fin 1 ↦ x) (fun _ : Fin 1 ↦ y) = ![x, y] :=
-    (FinVec.etaExpand_eq _).symm
-  rw [h]
+    wedge_oneEquiv_symm_oneEquiv_symm, LinearEquiv.coe_toLinearMap]
 
 variable [Module.Finite R M] [Module.Free R M]
 
