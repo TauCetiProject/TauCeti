@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.ChartedSpace
 public import Mathlib.Topology.Algebra.Group.Basic
 public import TauCeti.Topology.Microbundle.Basic
+public import TauCeti.Topology.OpenPartialHomeomorph.Diagonal
 import TauCeti.Topology.IsLocalHomeomorph.Basic
 
 /-!
@@ -44,33 +45,19 @@ namespace Microbundle
 variable (H M : Type*) [TopologicalSpace H] [AddGroup H] [IsTopologicalAddGroup H]
   [TopologicalSpace M] [ChartedSpace H M]
 
-/-- Around every diagonal point, `M × M` has a chart to `M × H` which covers the first projection
-and sends the diagonal to `M × {0}`. -/
-private theorem exists_chart_diagonal (x : M) :
+/-- Around every diagonal point, the diagonal coordinates of a chart cover the first projection and
+send the diagonal to `M × {0}`. -/
+private theorem exists_chart_tangent (x : M) :
     ∃ e : OpenPartialHomeomorph (M × M) (M × H),
       (x, x) ∈ e.source ∧ (∀ z ∈ e.source, (e z).1 = z.1) ∧
         ∀ y, (y, y) ∈ e.source → e (y, y) = (y, 0) := by
-  set φ := chartAt H x
-  -- the chart is `(x, y) ↦ (x, -φ x + φ y)`: read both factors in `φ`, shear by
-  -- `(u, v) ↦ (u, -u + v)`, and undo `φ` on the first factor
-  set e := ((φ.prod φ).transHomeomorph (Homeomorph.shearAddRight H).symm).trans
-    (φ.symm.prod (OpenPartialHomeomorph.refl H)) with he
-  have hsource : e.source = φ.source ×ˢ φ.source := by
-    ext z
-    simp only [he, OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.transHomeomorph_source,
-      OpenPartialHomeomorph.prod_source, OpenPartialHomeomorph.refl_source, mem_inter_iff,
-      mem_preimage, mem_prod, mem_univ, and_true, OpenPartialHomeomorph.symm_source,
-      and_iff_left_iff_imp]
-    intro h
-    simpa [Homeomorph.shearAddRight_symm_coe] using φ.map_source h.1
-  have happly (z : M × M) (hz : z.1 ∈ φ.source) : e z = (z.1, -φ z.1 + φ z.2) := by
-    simp [he, Homeomorph.shearAddRight_symm_coe, φ.left_inv hz]
-  refine ⟨e, hsource ▸ ⟨mem_chart_source H x, mem_chart_source H x⟩, fun z hz => ?_,
-    fun y hy => ?_⟩
-  · rw [hsource] at hz
-    rw [happly z hz.1]
-  · rw [hsource] at hy
-    rw [happly (y, y) hy.1, neg_add_cancel]
+  refine ⟨(chartAt H x).diagonalCoordinates, ?_, fun z hz => ?_, fun y hy => ?_⟩
+  · rw [OpenPartialHomeomorph.diagonalCoordinates_source]
+    exact ⟨mem_chart_source H x, mem_chart_source H x⟩
+  · rw [OpenPartialHomeomorph.diagonalCoordinates_source] at hz
+    rw [(chartAt H x).diagonalCoordinates_apply hz.1]
+  · rw [OpenPartialHomeomorph.diagonalCoordinates_source] at hy
+    rw [(chartAt H x).diagonalCoordinates_apply hy.1, neg_add_cancel]
 
 /-- The **tangent microbundle** of a manifold `M` without boundary charted on `H`: the diagonal
 as zero section and the first projection. -/
@@ -78,7 +65,7 @@ def tangent : Microbundle M (M × M) H where
   zeroSection := ⟨fun x => (x, x), by fun_prop⟩
   proj := ⟨Prod.fst, continuous_fst⟩
   proj_zeroSection _ := rfl
-  exists_chart := by exact exists_chart_diagonal H M
+  exists_chart := by exact exists_chart_tangent H M
 
 variable {H M}
 
@@ -102,6 +89,20 @@ omit [ChartedSpace H M] in
 private theorem tangentPullbackMap_val (f : C(M, N)) (z : M × M) :
     (tangentPullbackMap (H := H) f z).val = (z.1, (f z.1, f z.2)) :=
   (rfl)
+
+omit [ChartedSpace H M] in
+private theorem mem_range_tangentPullbackMap {f : C(M, N)}
+    (w : (f : M → N).Pullback (tangent H N).proj) :
+    w ∈ range (tangentPullbackMap (H := H) f) ↔ w.snd.2 ∈ range f := by
+  constructor
+  · rintro ⟨z, rfl⟩
+    rw [Function.Pullback.snd, tangentPullbackMap_val]
+    exact mem_range_self _
+  · rintro ⟨y, hy⟩
+    have hw : f w.fst = w.snd.1 := w.property.trans (tangent_proj_apply _)
+    refine ⟨(w.fst, y), Subtype.ext ?_⟩
+    rw [tangentPullbackMap_val]
+    exact Prod.ext rfl (Prod.ext hw hy)
 
 omit [ChartedSpace H M] in
 private theorem isOpenEmbedding_tangentPullbackMap {f : C(M, N)} (hf : IsOpenEmbedding f) :
@@ -147,6 +148,14 @@ def tangentEquivPullback (f : C(M, N)) (hf : IsOpenEmbedding f) :
   proj_map z _ := by
     rw [OpenPartialHomeomorph.coe_ofContinuousOpen, PartialEquiv.coe_mk, pullback_proj_apply,
       tangent_proj_apply, Function.Pullback.fst, tangentPullbackMap_val]
+  map_of_notMem_source z hz := (hz (mem_univ z)).elim
+  symm_of_notMem_target w hw := by
+    have hw' : w.snd.2 ∉ range f := fun h => hw ((mem_range_tangentPullbackMap (H := H) w).2 h)
+    rw [OpenPartialHomeomorph.coe_ofContinuousOpen_symm, PartialEquiv.coe_symm_mk,
+      tangent_zeroSection_apply, pullback_proj_apply]
+    refine Prod.ext rfl ?_
+    dsimp only
+    exact Function.extend_apply' _ _ _ hw'
 
 variable (f : C(M, N)) (hf : IsOpenEmbedding f)
 
@@ -188,6 +197,7 @@ theorem tangentEquivPullback_symm_apply_fst (w : (f : M → N).Pullback (tangent
 
 /-- On the image, the inverse of `tangentEquivPullback` takes the second coordinate to the point
 of `M` mapping to it. -/
+@[simp]
 theorem apply_tangentEquivPullback_symm_snd {w : (f : M → N).Pullback (tangent H N).proj}
     (hw : w.snd.2 ∈ range f) :
     f ((tangentEquivPullback (H := H) f hf).toOpenPartialHomeomorph.symm w).2 = w.snd.2 := by
@@ -202,15 +212,7 @@ theorem mem_tangentEquivPullback_target (w : (f : M → N).Pullback (tangent H N
       w.snd.2 ∈ range f := by
   rw [← OpenPartialHomeomorph.image_source_eq_target, tangentEquivPullback_source, image_univ,
     coe_tangentEquivPullback]
-  constructor
-  · rintro ⟨z, rfl⟩
-    rw [Function.Pullback.snd, tangentPullbackMap_val]
-    exact mem_range_self _
-  · rintro ⟨y, hy⟩
-    have hw : f w.fst = w.snd.1 := w.property.trans (tangent_proj_apply _)
-    refine ⟨(w.fst, y), Subtype.ext ?_⟩
-    rw [tangentPullbackMap_val]
-    exact Prod.ext rfl (Prod.ext hw hy)
+  exact mem_range_tangentPullbackMap w
 
 end Naturality
 

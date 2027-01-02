@@ -42,6 +42,8 @@ subtype-topology API for continuous maps on and into subtypes.
   and symmetry of the fibre product.
 * `Homeomorph.pullbackId`: the fibre product of a continuous map `φ : X → Y` with the identity of
   `Y` is `X`.
+* `Homeomorph.pullbackProdFst`: the fibre product of `f : Y → B` with the projection `B × F → B`
+  is `Y × F`.
 * `Homeomorph.pullbackComp`: the fibre product along a composite `f ∘ g` is the fibre product of
   `g` with the projection of the fibre product along `f`.
 * `ContinuousMap.mapPullbackFst`: the map `X₁ ×_Y Z → X₂ ×_Y Z`, `(x, z) ↦ (g x, z)`, induced
@@ -292,6 +294,33 @@ theorem Homeomorph.pullbackId_apply [TopologicalSpace Y] (φ : C(X, Y))
 
 theorem Homeomorph.coe_pullbackId_symm_apply [TopologicalSpace Y] (φ : C(X, Y)) (x : X) :
     ((Homeomorph.pullbackId φ).symm x).val = (x, φ x) := (rfl)
+
+section PullbackProdFst
+
+variable {B C W : Type*} [TopologicalSpace B] [TopologicalSpace C] [TopologicalSpace W]
+  (f : C(C, B))
+
+/-- The fibre product of `f` with the first projection of `B × W` is `C × W`. -/
+def Homeomorph.pullbackProdFst : (⇑f).Pullback (Prod.fst : B × W → B) ≃ₜ C × W where
+  toFun x := (x.fst, x.snd.2)
+  invFun y := ⟨(y.1, (f y.1, y.2)), rfl⟩
+  left_inv x := Subtype.ext (Prod.ext rfl (Prod.ext x.property rfl))
+  right_inv _ := rfl
+  continuous_toFun := Function.Pullback.continuous_fst.prodMk
+    (continuous_snd.comp Function.Pullback.continuous_snd)
+  continuous_invFun := Continuous.subtype_mk (by fun_prop) _
+
+@[simp]
+theorem Homeomorph.pullbackProdFst_apply (x : (⇑f).Pullback (Prod.fst : B × W → B)) :
+    Homeomorph.pullbackProdFst f x = (x.fst, x.snd.2) :=
+  (rfl)
+
+@[simp]
+theorem Homeomorph.pullbackProdFst_symm_apply_val (y : C × W) :
+    ((Homeomorph.pullbackProdFst f).symm y).val = (y.1, (f y.1, y.2)) :=
+  (rfl)
+
+end PullbackProdFst
 
 section PullbackComp
 
