@@ -49,6 +49,8 @@ a local `C^n` diffeomorphism `u ↦ φ ∘ u`. The transition maps between chart
 * `TauCeti.ContinuousW1p.contDiffAt_mkD_comp_prodMk`,
   `TauCeti.ContinuousW1p.fderiv_mkD_comp_prodMk_apply`: the values `x ↦ f (a, u x)` of a map
   depending on a parameter are as regular in `(a, u)` as `f`, and their derivative is pointwise.
+* `TauCeti.ContinuousW1p.contDiffAt_superposition_prodMk`: if `f` is `C^{n+1}`, the function
+  `x ↦ f (a, u x)` of class `W^{1,p}` depends on the pair `(a, u)` in a `C^n` way.
 * `TauCeti.ContinuousW1p.contDiffAt_superposition_idProd`,
   `TauCeti.ContinuousW1p.coeFn_weakFDeriv_superposition_idProd`: smoothness and the chain rule for
   `u ↦ (x ↦ g (x, u x))`.
@@ -433,6 +435,42 @@ theorem coeFn_weakFDeriv_superposition_idProd {g : E × F → G} {u : Continuous
   filter_upwards [coeFn_weakFDeriv_superposition (f := g) (u := idProd u) (by simpa using hg),
     coeFn_weakFDeriv_idProd u, ae_restrict_mem Ω.isOpen.measurableSet] with x h h₁ hx
   simp only [h, h₁, extendZero_of_mem _ (subset_closure hx), prev_idProd_apply]
+
+/-! ### Superposition with a map depending on a parameter -/
+
+section SuperpositionParameter
+
+variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [CompleteSpace P]
+
+/-- **Superposition with a map depending on a parameter.** If `f : P × F → G` is `C^{n+1}` at
+`(a, u x)` for every `x` in the closure of `Ω`, then `(b, v) ↦ (x ↦ f (b, v x))` is `C^n` at
+`(a, u)`, as a map to `W^{1,p}(Ω, G) ∩ C⁰(closure Ω, G)`. -/
+theorem contDiffAt_superposition_prodMk (n : ℕ∞) {f : P × F → G} {a : P}
+    {u : ContinuousW1p μ Ω p F}
+    (hf : ∀ x, ContDiffAt ℝ ((n + 1 : ℕ∞) : ℕ∞ω) f (a, prev _ u x)) :
+    ContDiffAt ℝ (n : ℕ∞ω) (fun q : P × ContinuousW1p μ Ω p F ↦
+      (superposition (fun v ↦ f (q.1, v)) q.2 : ContinuousW1p μ Ω p G)) (a, u) := by
+  -- The operator is superposition with `f` along the map `x ↦ (b, v x)`.
+  let w (q : P × ContinuousW1p μ Ω p F) : ContinuousW1p μ Ω p (P × F) :=
+    constL μ Ω p (q.1, 0) + postcompL μ Ω p (ContinuousLinearMap.inr ℝ P F) q.2
+  have hw (q) (x) : prev _ (w q) x = (q.1, prev _ q.2 x) := by simp [w]
+  have hwC : ContDiffAt ℝ (n : ℕ∞ω) w (a, u) :=
+    (((constL μ Ω p).contDiff.comp (contDiff_fst.prodMk contDiff_const)).add
+      ((postcompL μ Ω p (ContinuousLinearMap.inr ℝ P F)).contDiff.comp contDiff_snd)).contDiffAt
+  have hf' (x) : ContDiffAt ℝ ((n + 1 : ℕ∞) : ℕ∞ω) f (prev _ (w (a, u)) x) := by
+    rw [hw]
+    exact hf x
+  have hf1 (x) : ContDiffAt ℝ 1 f (prev _ (w (a, u)) x) := (hf' x).of_le (by simp)
+  refine ((contDiffAt_superposition n hf').comp (a, u) hwC).congr_of_eventuallyEq ?_
+  filter_upwards [hwC.continuousAt.eventually (eventually_contDiffAt (by decide) hf1)] with q hq
+  ext x
+  rw [Function.comp_apply, prev_superposition_apply hq, hw]
+  refine prev_superposition_apply (fun x ↦ ?_) x
+  have h := hq x
+  rw [hw] at h
+  exact h.comp (prev _ q.2 x) (contDiffAt_const.prodMk contDiffAt_id)
+
+end SuperpositionParameter
 
 /-! ### Changes of target coordinates -/
 

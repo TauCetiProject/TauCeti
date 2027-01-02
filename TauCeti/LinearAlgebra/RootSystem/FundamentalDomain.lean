@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.Inversions.StrongExchange
+import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Inversions.Length
 import TauCeti.LinearAlgebra.RootSystem.Reduced
@@ -47,6 +48,8 @@ it vanishes: `x` lies on the wall `αᵢ` and `sᵢ` fixes it. So `v` moves `x` 
   in its Weyl orbit.**
 * `TauCeti.existsUnique_mem_orbit_inter_dominantChamber`: every weight has exactly one dominant
   weight in its Weyl orbit, so the closed dominant chamber is a strict fundamental domain.
+* `RootPairing.iff_exists_weylGroup_smul_eq_of_forall_mem_dominantChamber`: a nonempty
+  Weyl-invariant set of weights with at most one dominant element is a single Weyl orbit.
 * `RootPairing.orbit_weylGroup_induction`: **induction on the Weyl orbit of a dominant weight**,
   along the simple reflections that raise a weight towards the dominant one.
 * `RootPairing.toLinearMap_smul_apply_lt_of_mem_dominantChamber`: **a dominant weight strictly
@@ -274,6 +277,25 @@ theorem existsUnique_mem_orbit_inter_dominantChamber (x : M) :
   obtain ⟨w, hw⟩ := exists_mem_dominantChamber_of_finite_weylGroup P b x
   exact ⟨w • x, ⟨MulAction.mem_orbit x w, hw⟩, fun _ hy ↦
     subsingleton_orbit_inter_dominantChamber P b x hy ⟨MulAction.mem_orbit x w, hw⟩⟩
+
+omit [P.IsCrystallographic] [P.IsReduced] in
+variable {P b} in
+/-- **A Weyl-invariant set of weights with at most one dominant element is a single orbit**: if the
+predicate `p` is preserved by the Weyl group, holds at `x`, and holds at most at one dominant
+weight, then it holds exactly on the Weyl orbit of `x`. -/
+theorem _root_.RootPairing.iff_exists_weylGroup_smul_eq_of_forall_mem_dominantChamber {p : M → Prop}
+    (hp : ∀ (w : P.weylGroup) (x : M), p x → p (w • x))
+    (huniq : ∀ x ∈ dominantChamber P b, ∀ y ∈ dominantChamber P b, p x → p y → x = y)
+    {x y : M} (hx : p x) : p y ↔ ∃ w : P.weylGroup, w • x = y := by
+  -- The order makes the characteristic zero, and the base gives the other standing hypotheses.
+  have : CharZero R := CharZero.of_hasUniqueDiv R R
+  have := b.isCrystallographic
+  have := b.isReduced
+  have := P.finite_weylGroup_of_base b
+  refine ⟨fun hy ↦ ?_, fun ⟨w, hw⟩ ↦ hw ▸ hp w x hx⟩
+  obtain ⟨v, hv⟩ := exists_mem_dominantChamber_of_finite_weylGroup P b x
+  obtain ⟨w, hw⟩ := exists_mem_dominantChamber_of_finite_weylGroup P b y
+  exact ⟨w⁻¹ * v, by rw [mul_smul, inv_smul_eq_iff, huniq _ hv _ hw (hp v x hx) (hp w y hy)]⟩
 
 end LinearOrder
 

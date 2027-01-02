@@ -164,6 +164,13 @@ theorem exists_globalWeilAbsNorm_eq_one_and_globalWeilToAbsolute_eq (σ : Absolu
 theorem globalWeilToAbsolute_surjective : Function.Surjective (globalWeilToAbsolute K) := fun σ ↦
   (exists_globalWeilAbsNorm_eq_one_and_globalWeilToAbsolute_eq σ).imp fun _ h ↦ h.2
 
+/-- The homomorphism from the global Weil group to the Galois group of the algebraic closure is
+surjective. -/
+theorem globalWeilToAbsoluteGaloisGroup_surjective :
+    Function.Surjective (globalWeilToAbsoluteGaloisGroup K) := fun σ ↦
+  (globalWeilToAbsolute_surjective K (absoluteGaloisGroupRestrictEquiv K σ)).imp fun w h ↦
+    (absoluteGaloisGroupRestrictEquiv K).injective (by simp [h])
+
 /-- **The homomorphism from the global Weil group to the absolute Galois group is an open quotient
 map.** -/
 theorem isOpenQuotientMap_globalWeilToAbsolute : IsOpenQuotientMap (globalWeilToAbsolute K) := by
