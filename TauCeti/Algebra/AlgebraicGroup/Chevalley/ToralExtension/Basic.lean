@@ -503,10 +503,6 @@ noncomputable abbrev pointsPresentation (A : Type v) [CommRing A] :
 noncomputable abbrev coordinateHopfAlgebra : _root_.CommHopfAlgCat ℤ :=
   CommHopfAlgCat.quotient (GeneralLinear.coordinateHopfAlgebra ℤ D.dim) E.definingIdeal
 
-/-- The coordinate algebra of a toral extension is of finite type over `ℤ`. -/
-instance finiteType_coordinateHopfAlgebra : Algebra.FiniteType ℤ E.coordinateHopfAlgebra :=
-  inferInstanceAs (Algebra.FiniteType ℤ (GeneralLinear.coordinateHopfAlgebra ℤ D.dim ⧸ _))
-
 /-- The group scheme of a toral extension is the spectrum of its coordinate algebra. -/
 theorem groupScheme_X_left :
     E.groupScheme.X.left = Spec (CommRingCat.of E.coordinateHopfAlgebra) :=

@@ -284,17 +284,15 @@ theorem range_sup_iSup_range_rootPoints_eq_top_iff {G' : Type*} [Group G']
       ext i
       simp only [E, MulEquiv.trans_apply, MulEquiv.arrowCongr_apply, Equiv.ulift_symm_apply,
         MulEquiv.refl_apply]
-    apply SetLike.coe_injective
-    rw [Subgroup.coe_map, MonoidHom.coe_range, MonoidHom.coe_range, MulEquiv.coe_toMonoidHom,
-      ← Set.range_comp, ← E.surjective.range_comp f]
-    exact congrArg Set.range (funext fun q ↦ (hf q).trans (congrArg f (hE q).symm))
+    have h : e.toMonoidHom.comp (T.coordinateMap.hom.mapDomain (A := A)) =
+        f.comp E.toMonoidHom :=
+      MonoidHom.ext fun q ↦ (hf q).trans (congrArg f (hE q).symm)
+    rw [MonoidHom.map_range, h, MonoidHom.range_comp_of_surjective _ _ E.surjective]
   have hX (i) : (D.rootPoints (A := A) i).range.map e.toMonoidHom = (x i).range := by
     rw [MonoidHom.map_range]
     exact congrArg _ (MonoidHom.ext (hx i))
-  rw [← hT, ← iSup_congr hX, ← Subgroup.map_iSup, ← Subgroup.map_sup]
-  have he : (⊤ : Subgroup (WithConv (H →ₐ[R] A))).map e.toMonoidHom = ⊤ :=
-    Subgroup.map_top_of_surjective _ e.surjective
-  rw [← he, (Subgroup.map_injective (f := e.toMonoidHom) e.injective).eq_iff]
+  rw [← map_eq_top_iff e.mapSubgroup, MulEquiv.coe_mapSubgroup, Subgroup.map_sup,
+    Subgroup.map_iSup, hT, iSup_congr hX]
 
 section Hom
 

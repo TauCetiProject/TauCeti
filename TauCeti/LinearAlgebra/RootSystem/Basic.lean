@@ -82,9 +82,9 @@ open Function in
 For injective maps see `RootPairing.injective_coroot'_comp`. -/
 theorem injective_coroot'_comp_of_surjective {M' : Type*} [AddCommGroup M'] [Module R M']
     (P : RootPairing ι R M N) (f : M' →ₗ[R] M) (hf : Surjective f) :
-    Injective fun i ↦ P.coroot' i ∘ₗ f := fun _ _ h ↦
-  P.coroot.injective <| P.flip.toPerfPair.injective <| LinearMap.ext <| hf.forall.mpr fun x ↦ by
-    simpa using LinearMap.congr_fun h x
+    Injective fun i ↦ P.coroot' i ∘ₗ f :=
+  (LinearMap.dualMap_injective_of_surjective hf).comp <|
+    P.flip.toPerfPair.injective.comp P.coroot.injective
 
 /-- A root system on a nontrivial module has a root. -/
 lemma nonempty_of_isRootSystem [Nontrivial M] (P : RootPairing ι R M N) [P.IsRootSystem] :

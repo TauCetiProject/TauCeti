@@ -73,12 +73,13 @@ theorem SplitTorus.centralizer_range_mapDomain_le_range {R K κ A G : Type*} [Co
     Subgroup.centralizer (Set.range (ρ.mapDomain (A := A))) ≤
       MonoidHom.range (G := WithConv (MonoidAlgebra R (Multiplicative (κ →₀ ℤ)) →ₐ[R] A))
         (ρ.mapDomain (A := A)) := by
-  have h : e '' Set.range (ρ.mapDomain (A := A)) = Set.range f := by
-    rw [← Set.range_comp, ← (SplitTorus.pointsMulEquiv (R := R)).surjective.range_comp f]
-    exact congrArg Set.range (funext he)
-  rw [← Subgroup.comap_centralizer_image_of_injective hinj, h]
-  intro p hp
-  exact hinj.mem_set_image.mp (h.symm ▸ MonoidHom.mem_range.mp (hf hp))
+  have hs := (SplitTorus.pointsMulEquiv (σ := κ) (R := R) (A := A)).surjective
+  have h : e.comp (ρ.mapDomain (A := A)) = f.comp SplitTorus.pointsMulEquiv.toMonoidHom :=
+    MonoidHom.ext he
+  rw [MonoidHom.range_eq_comap_range_of_comp_eq h hinj hs,
+    ← Subgroup.comap_centralizer_image_of_injective hinj, ← Set.range_comp, ← MonoidHom.coe_comp, h,
+    MonoidHom.coe_comp, MulEquiv.coe_toMonoidHom, hs.range_comp]
+  exact Subgroup.comap_mono hf
 
 namespace SplitMaximalTorus
 

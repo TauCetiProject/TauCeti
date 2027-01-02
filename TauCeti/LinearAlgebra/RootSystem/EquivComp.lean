@@ -41,6 +41,8 @@ permutations of products and powers of automorphisms is recorded.
 
 ## Main results
 
+* `RootPairing.mapDual_pairing` and `RootPairing.mapDual_reflectionPerm`: the pairings of roots with
+  coroots and the reflection permutations of `P.mapDual e f` are those of `P`, reindexed by `e`.
 * `RootPairing.Equiv.weightEquiv_symm_root`: the inverse of the weight-space equivalence on roots.
 * `RootPairing.Equiv.coe_weightEquiv` and `RootPairing.Equiv.coe_coweightEquiv`: the linear maps
   underlying the weight- and coweight-space equivalences are the weight and coweight maps.
@@ -574,6 +576,17 @@ theorem mapDual_coroot (i : ι₂) :
 theorem mapDual_coroot_apply (i : ι₂) (x : M₂) :
     (P.mapDual e f).coroot i x = P.coroot' (e.symm i) (f.symm x) := by simp
 
+@[simp]
+theorem mapDual_reflectionPerm (i j : ι₂) :
+    (P.mapDual e f).reflectionPerm i j = e (P.reflectionPerm (e.symm i) (e.symm j)) :=
+  (rfl)
+
+@[simp]
+theorem mapDual_pairing (i j : ι₂) :
+    (P.mapDual e f).pairing i j = P.pairing (e.symm i) (e.symm j) := by
+  rw [← root_coroot_eq_pairing, mapDual_toLinearMap_apply, mapDual_coroot_apply, mapDual_root_apply,
+    LinearEquiv.symm_apply_apply, root_coroot'_eq_pairing]
+
 /-- The canonical equivalence of root pairings from `P` to `P.mapDual e f`. -/
 noncomputable def equivMapDual : P.Equiv (P.mapDual e f) :=
   P.equivMap e f (P.flip.toPerfPair.trans f.symm.dualMap)
@@ -590,6 +603,15 @@ theorem equivMapDual_weightEquiv : (P.equivMapDual e f).weightEquiv = f :=
 theorem equivMapDual_coweightMap : (P.equivMapDual e f).coweightMap =
     (P.flip.toPerfPair.trans f.symm.dualMap).symm.toLinearMap := by
   rw [equivMapDual, equivMap_coweightMap]
+
+/-- If `P` pairs `M` with its linear dual by evaluation, then on coweights the canonical equivalence
+is restriction of linear forms along `f`. -/
+theorem equivMapDual_coweightMap_of_toLinearMap_eq {P : RootPairing ι R M (Module.Dual R M)}
+    (hP : P.toLinearMap = Module.Dual.eval R M) :
+    (P.equivMapDual e f).coweightMap = f.toLinearMap.dualMap := by
+  ext φ x
+  simpa [hP, -equivMapDual_coweightMap] using (LinearMap.congr_fun
+    (Hom.weight_coweight_transpose_apply _ _ φ (P.equivMapDual e f).toHom) x).symm
 
 @[simp]
 theorem equivMapDual_coweightEquiv : (P.equivMapDual e f).coweightEquiv =

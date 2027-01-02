@@ -265,10 +265,8 @@ theorem coordinateRootDatum_toLinearMap :
 /-- On coweights, the coordinates act by restriction of linear forms along the coordinate map. -/
 @[simp]
 theorem rootDatumEquivCoordinate_coweightMap : E.rootDatumEquivCoordinate.coweightMap =
-    ((Pi.basisFun ℤ (Fin r)).reindex Equiv.ulift.symm).repr.toLinearMap.dualMap := by
-  refine LinearMap.ext fun φ ↦ LinearMap.ext fun x ↦ ?_
-  simpa using (LinearMap.congr_fun (RootPairing.Hom.weight_coweight_transpose_apply _ _ φ
-    E.rootDatumEquivCoordinate.toHom) x).symm
+    ((Pi.basisFun ℤ (Fin r)).reindex Equiv.ulift.symm).repr.toLinearMap.dualMap :=
+  RootPairing.equivMapDual_coweightMap_of_toLinearMap_eq _ _ E.rootDatum_toLinearMap
 
 /-- The coordinates of a coroot are its values at the coordinate characters of the torus. -/
 @[simp]
@@ -284,17 +282,17 @@ theorem coordinateRootDatum_coroot_single (γ : Fin t.numRoots) (i : ULift.{0} (
 theorem coordinateRootDatum_reflectionPerm :
     E.coordinateRootDatum.reflectionPerm = (t.simplyConnectedRootDatum ht).reflectionPerm := by
   ext i j : 2
-  simpa using (E.rootDatumEquivCoordinate.toHom.indexEquiv_reflectionPerm i j).symm
+  simp [coordinateRootDatum]
 
 /-- The roots and coroots in coordinates pair as those of `t`. -/
 @[simp]
 theorem coordinateRootDatum_pairing (α β : Fin t.numRoots) :
     E.coordinateRootDatum.pairing α β = (t.simplyConnectedRootDatum ht).pairing α β := by
-  simpa using E.rootDatumEquivCoordinate.toHom.pairing (i := α) (j := β)
+  simp [coordinateRootDatum]
 
 /-- The root datum in coordinates is reduced. -/
 instance isReduced_coordinateRootDatum : E.coordinateRootDatum.IsReduced :=
-  E.rootDatumEquivCoordinate.symm.toHom.isReduced_source
+  E.rootDatumEquivCoordinate.isReduced
 
 /-- In coordinates, too, a character pairs to zero with all coroots exactly when it is trivial on
 the torus of `D`. -/
@@ -307,27 +305,29 @@ theorem corootKer_coordinateRootDatum : E.coordinateRootDatum.corootKer =
 
 /-- The simple roots of `t`, as a base of the root datum in coordinates. -/
 noncomputable def coordinateRootDatumBase : E.coordinateRootDatum.Base :=
-  (t.simplyConnectedBase ht).ofPairingEq E.coordinateRootDatum_pairing
+  E.rootDatumBase.map E.rootDatumEquivCoordinate
 
 /-- The base of the root datum in coordinates has the same indices as the base of the simply
 connected root datum. -/
 @[simp]
 theorem coordinateRootDatumBase_support :
-    E.coordinateRootDatumBase.support = (t.simplyConnectedBase ht).support :=
-  RootPairing.Base.support_ofPairingEq ..
+    E.coordinateRootDatumBase.support = (t.simplyConnectedBase ht).support := by
+  rw [coordinateRootDatumBase, RootPairing.Base.support_map_eq, rootDatumEquivCoordinate_indexEquiv,
+    Equiv.coe_refl, Finset.image_id, rootDatumBase_support]
 
 /-- The roots positive for the base of the root datum in coordinates are the positive roots of
 `t`. -/
 @[simp]
 theorem isPos_coordinateRootDatumBase_iff {γ : Fin t.numRoots} :
-    E.coordinateRootDatumBase.IsPos γ ↔ (t.simplyConnectedBase ht).IsPos γ :=
-  RootPairing.Base.isPos_ofPairingEq_iff ..
+    E.coordinateRootDatumBase.IsPos γ ↔ (t.simplyConnectedBase ht).IsPos γ := by
+  simpa [coordinateRootDatumBase] using
+    E.rootDatumBase.isPos_map_iff E.rootDatumEquivCoordinate γ
 
 /-- The root datum in coordinates of a toral extension of a Chevalley datum of type `t` has Cartan
 type `t`. -/
 theorem hasCartanType_coordinateRootDatum :
     HasCartanType E.coordinateRootDatum E.coordinateRootDatumBase t :=
-  (hasCartanType_simplyConnectedRootDatum t ht).ofPairingEq E.coordinateRootDatum_pairing
+  E.hasCartanType_rootDatum.map E.rootDatumEquivCoordinate
 
 end Coordinates
 
