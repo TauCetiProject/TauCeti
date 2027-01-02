@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.BilinearForm
 public import TauCeti.RepresentationTheory.Admissible
 public import TauCeti.RepresentationTheory.Isotypic.PairedFamily
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
+import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.InvariantForm.Twisted
 import TauCeti.RepresentationTheory.Isotypic
 import TauCeti.RepresentationTheory.Isotypic.Commutant
@@ -436,8 +437,6 @@ theorem exists_isometryCentralizer_mulEquiv [IsAlgClosed k]
           ∀ l, GL (Fin (p l)) k) := by
   obtain ⟨I, K, σ, β, β', hF⟩ := exists_isPairedFamily
     (fun U hU ↦ hU.isAbsolutelyIrreducible) hΦ hΦnd hs
-  have : Module.Finite k ρ.asModule := .equiv ρ.asModuleEquiv.symm
-  have : IsNoetherian (MonoidAlgebra k G) ρ.asModule := isNoetherian_of_tower k inferInstance
   have := hF.finite
   have : Finite I := .sum_left (K ⊕ K)
   have : Finite (K ⊕ K) := .sum_right I

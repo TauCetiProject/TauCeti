@@ -744,20 +744,16 @@ theorem exists_representatives (ρ : Representation k G V) :
         ∃ c, Nonempty (U.toRepresentation.Equiv (σ c).toRepresentation) := by
   choose S hS hSc using fun c : isotypicComponents k[G] ρ.asModule ↦ c.property
   have hσ (c) : IsSimpleModule k[G] (Subrepresentation.ofSubmodule' (S c)).asSubmodule := hS c
-  have hequiv (U U' : Subrepresentation ρ) : Nonempty (U.toRepresentation.Equiv
-      U'.toRepresentation) ↔ Nonempty (U.asSubmodule ≃ₗ[k[G]] U'.asSubmodule) :=
-    TauCeti.Representation.nonempty_equiv_iff.trans <| .intro
-      (.map fun e ↦ U.asModuleEquivAsSubmodule.symm.trans (e.trans U'.asModuleEquivAsSubmodule))
-      (.map fun e ↦ U.asModuleEquivAsSubmodule.trans (e.trans U'.asModuleEquivAsSubmodule.symm))
   refine ⟨fun c ↦ .ofSubmodule' (S c), fun c ↦ isIrreducible_toRepresentation_of_isAtom
     (Subrepresentation.isSimpleModule_asSubmodule_iff.1 (hσ c)), fun c d h ↦ Subtype.ext ?_,
     fun U hU ↦ ?_⟩
   · rw [hSc c, hSc d]
-    exact TauCeti.isotypicComponent_eq_isotypicComponent_iff.2 ((hequiv _ _).1 h)
+    exact TauCeti.isotypicComponent_eq_isotypicComponent_iff.2
+      ((Subrepresentation.nonempty_toRepresentation_equiv_iff _ _).1 h)
   · have : IsSimpleModule k[G] U.asSubmodule := U.asModuleEquivAsSubmodule.isSimpleModule_iff.1
       ((irreducible_iff_isSimpleModule_asModule _).1 hU)
     let c : isotypicComponents k[G] ρ.asModule := ⟨_, U.asSubmodule, this, rfl⟩
-    exact ⟨c, (hequiv U (.ofSubmodule' (S c))).2
+    exact ⟨c, (U.nonempty_toRepresentation_equiv_iff (.ofSubmodule' (S c))).2
       (TauCeti.isotypicComponent_eq_isotypicComponent_iff.1 (hSc c))⟩
 
 section Projection
