@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Asymptotics.DifferenceEquation.FormalSolution
-import Mathlib.Algebra.Order.Field.GeomSum
-import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Algebra.LinearRecurrence.VariableCoefficient
 import TauCeti.Analysis.Asymptotics.DifferenceEquation.Comparison
+import TauCeti.Analysis.Asymptotics.DifferenceEquation.Dominant
 import TauCeti.Analysis.Asymptotics.DiscreteVolterra
 import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
@@ -23,27 +22,28 @@ Consider the difference equation
   `w (n + 2) + f n * w (n + 1) + g n * w n = 0`
 
 whose coefficients have Poincaré expansions `f n ∼ ∑ fₛ n⁻ˢ` and `g n ∼ ∑ gₛ n⁻ˢ` as `n → ∞`.
-Let `ρ` be a root of the characteristic equation `ρ² + f₀ ρ + g₀ = 0` (DLMF 2.9.5) of strictly
-smaller modulus than the other root `g₀ / ρ`, that is `‖ρ‖ ^ 2 < ‖g₀‖`, and let `α` and the
+Let `ρ` be a root of the characteristic equation `ρ² + f₀ ρ + g₀ = 0` (DLMF 2.9.5) of at
+most the modulus of the other root `g₀ / ρ`, that is `‖ρ‖ ^ 2 ≤ ‖g₀‖`, and let `α` and the
 coefficients `aₛ = TauCeti.differenceCoeff fs gs ρ α` be given by DLMF 2.9.6 and 2.9.7. This file
-proves that the equation has a solution with the asymptotic expansion
+proves that, for a simple root `ρ`, the equation has a solution with the asymptotic expansion
 
   `w n ∼ ρⁿ n^α ∑ aₛ n⁻ˢ`
 
-of DLMF 2.9.8, and that two solutions asymptotic to `ρⁿ n^α` agree for large `n`. More
-generally, by `TauCeti.exists_eventuallyEq_const_mul_of_isBigO_pow`, two solutions that are
-`O(rⁿ)` with `r ^ 2 < ‖g₀‖` are proportional for large `n`, the first being eventually nonzero;
-so the solution above is the recessive solution, unique up to a constant factor among the
-solutions of this size.
+of DLMF 2.9.8, and that two solutions asymptotic to `ρⁿ n^α` agree for large `n` if
+`‖ρ‖ ^ 2 < ‖g₀‖`. More generally, by `TauCeti.exists_eventuallyEq_const_mul_of_isBigO_pow`, two
+solutions that are `O(rⁿ)` with `r ^ 2 < ‖g₀‖` are proportional for large `n`, the first being
+eventually nonzero; so for `‖ρ‖ ^ 2 < ‖g₀‖` the solution above is the recessive solution, unique up
+to a constant factor among the solutions of this size.
+
+With the solution of `TauCeti.Analysis.Asymptotics.DifferenceEquation.Dominant` for the root of
+larger modulus, this gives a solution with the expansion for every simple root.
 
 ## Main results
 
-* `TauCeti.exists_eventually_difference_solution_of_norm_sq_lt`: a solution for large `n` with the
-  expansion `ρⁿ n^α ∑ aₛ n⁻ˢ`.
-* `TauCeti.exists_difference_solution_of_norm_sq_lt`: if moreover `g` vanishes nowhere, a solution
-  for all `n` with that expansion.
+* `TauCeti.exists_eventually_difference_solution`: for every simple root `ρ`, without a condition on
+  its modulus, a solution for large `n` with the expansion `ρⁿ n^α ∑ aₛ n⁻ˢ`.
 * `TauCeti.difference_solution_unique_of_norm_sq_lt`: two solutions asymptotic to `ρⁿ n^α` agree
-  for large `n`.
+  for large `n`, for `‖ρ‖ ^ 2 < ‖g₀‖`.
 
 ## Implementation notes
 
@@ -55,15 +55,15 @@ order turns the equation into the summation equation
   `x n - 1 = -∑_{m ≥ n} K n m * r m * x (m + 1)`,
   `K n m = u (m + 1) * ∑_{k = n}^{m} (u k * u (k + 1) * g k ⋯ g m)⁻¹`,
 
-which is solved by `TauCeti.exists_discrete_volterra_solution`. When `‖g k‖ ≥ γ > |ρ|²`, the sum
-over `k` is dominated by a geometric series in `|ρ|² / γ`, so that
-`|K n m| ≤ C (2m)^{3 |Re α|} |ρ|⁻ᵐ` and the forcing is summable once `M` is large. Each order of
-the expansion needs its own `M`; the solutions so obtained coincide, because the Casoratian of two
-solutions is multiplied by `g n` at each step and so cannot be `O((r ^ 2)ⁿ)` without vanishing.
+which is solved by `TauCeti.exists_discrete_volterra_solution`. For `|ρ|² ≤ |g₀|` there is a
+`p` with `‖g k‖ ≥ |ρ|² (k / (k + 1))^p` for large `k`, so that `|g k ⋯ g m|` is at least
+`|ρ|^{2 (m + 1 - k)} (k / (m + 1))^p`. Hence `|ρ|ᵐ |K n m|` is bounded by a power of `m`, and the
+forcing is summable once `M` is large. Each order of the expansion needs its own `M`. The solutions
+so obtained coincide from some order on: the Casoratian of two solutions is multiplied by `g n` at
+each step, so it is zero or at least of the order `|ρ|^{2n} n^{-p}`.
 
-The solution for the root of larger modulus is constructed in
-`TauCeti.Analysis.Asymptotics.DifferenceEquation.Dominant`; the case of roots of equal modulus is
-not treated.
+Independence, recessive solutions and uniqueness for two distinct roots are in
+`TauCeti.Analysis.Asymptotics.DifferenceEquation.DistinctRoots`.
 
 ## References
 
@@ -224,25 +224,66 @@ private theorem exists_solution_of_norm_kernel_le {f g u : ℕ → ℂ} (hu : �
           exact hm (by simp only; rw [kernel_of_lt (by simp at hmp; omega), zero_mul])
   exact ⟨h, difference_eq_of_eq_tsum_kernel hu hg (fun _ ↦ rfl) hsum hrep, h_le'⟩
 
-/-! ### The kernel bound for the recessive root -/
+/-! ### The kernel bound -/
 
-/-- One term of the kernel: if `‖u k‖` is comparable to `R ^ k * k ^ a` and `‖g k‖ ≥ γ` beyond
-`n₀`, then for `n₀ ≤ k ≤ m` the term of index `k` is at most
-`8 (2m)^{3|a|} / (γ R^m) * (R² / γ)^{m - k}`. -/
-private lemma norm_kernel_term_le {g u : ℕ → ℂ} {R γ a : ℝ} {n₀ : ℕ} (hn₀ : 1 ≤ n₀) (hR : 0 < R)
-    (hγ : 0 < γ)
+/-- If `‖u k‖ ≤ 2 R ^ k * k ^ a` for `k > n₀`, then `R > 0`, or `R = 0` and `u k = 0` for
+`k > n₀`. -/
+private lemma pos_or_eq_zero_of_norm_le {u : ℕ → ℂ} {R a : ℝ} {n₀ : ℕ}
+    (hu : ∀ k, n₀ < k → ‖u k‖ ≤ 2 * (R ^ k * (k : ℝ) ^ a)) :
+    0 < R ∨ R = 0 ∧ ∀ k, n₀ < k → u k = 0 := by
+  rcases lt_trichotomy R 0 with hR | rfl | hR
+  · -- an odd power of a negative number is negative
+    have h := (norm_nonneg _).trans (hu (2 * n₀ + 1) (by omega))
+    have h1 : R ^ (2 * n₀ + 1) < 0 := (odd_two_mul_add_one n₀).pow_neg hR
+    have h2 : 0 < ((2 * n₀ + 1 : ℕ) : ℝ) ^ a := by positivity
+    linarith [mul_neg_of_neg_of_pos h1 h2]
+  · refine .inr ⟨rfl, fun k hk ↦ norm_le_zero_iff.1 ?_⟩
+    simpa [(show k ≠ 0 by omega)] using hu k hk
+  · exact .inl hR
+
+/-- If `‖g j‖ ≥ R² (j / (j + 1))^e` beyond `n₀`, then the product `g k ⋯ g (k + d)` with
+`k ≥ n₀` is at least `(R²)^{d + 1} (k / (k + d + 1))^e` in norm. -/
+private lemma le_norm_gProd {g : ℕ → ℂ} {R : ℝ} {n₀ e : ℕ}
+    (hg : ∀ k, n₀ ≤ k → R ^ 2 * ((k : ℝ) / (k + 1)) ^ e ≤ ‖g k‖) {k : ℕ} (hk : n₀ ≤ k)
+    (d : ℕ) :
+    (R ^ 2) ^ (d + 1) * ((k : ℝ) / ((k + d : ℕ) + 1)) ^ e ≤ ‖gProd g k (k + d)‖ := by
+  induction d with
+  | zero => simpa [gProd_self] using hg k hk
+  | succ d ih =>
+    have hstep : gProd g k (k + (d + 1)) = gProd g k (k + d) * g (k + (d + 1)) :=
+      prod_Ico_succ_top (by omega) g
+    rw [hstep, norm_mul]
+    refine le_trans (le_of_eq ?_) (mul_le_mul ih (hg (k + (d + 1)) (by omega)) (by positivity)
+      (norm_nonneg _))
+    rw [show ((k + (d + 1) : ℕ) : ℝ) = ((k + d : ℕ) : ℝ) + 1 by push_cast; ring]
+    rw [div_pow, div_pow, div_pow]
+    field_simp
+    ring
+
+/-- One term of the kernel: if `‖u k‖` is comparable to `R ^ k * k ^ a` and
+`‖g k‖ ≥ R² (k / (k + 1))^e` beyond `n₀ ≥ 1`, then for `n₀ ≤ k ≤ m` the term of index `k` is at most
+`8 (2m)^{3|a| + e} / (R² R^m)`. -/
+private lemma norm_kernel_term_le {g u : ℕ → ℂ} {R a : ℝ} {n₀ e : ℕ} (hn₀ : 1 ≤ n₀)
     (hu : ∀ k, n₀ ≤ k → R ^ k * (k : ℝ) ^ a / 2 ≤ ‖u k‖ ∧ ‖u k‖ ≤ 2 * (R ^ k * (k : ℝ) ^ a))
-    (hg : ∀ k, n₀ ≤ k → γ ≤ ‖g k‖) {k m : ℕ} (hk : n₀ ≤ k) (hkm : k ≤ m) :
+    (hg : ∀ k, n₀ ≤ k → R ^ 2 * ((k : ℝ) / (k + 1)) ^ e ≤ ‖g k‖) {k m : ℕ} (hk : n₀ ≤ k)
+    (hkm : k ≤ m) :
     ‖u (m + 1) * (u k * u (k + 1) * gProd g k m)⁻¹‖ ≤
-      8 * (2 * m : ℝ) ^ (3 * |a|) / (γ * R ^ m) * (R ^ 2 / γ) ^ (m - k) := by
+      8 / R ^ 2 * ((2 * m : ℝ) ^ (3 * |a| + e) / R ^ m) := by
+  rcases pos_or_eq_zero_of_norm_le (fun k hk ↦ (hu k hk.le).2) with hR | ⟨rfl, hu0⟩
+  swap
+  · simp [hu0 (m + 1) (by omega)]
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hkm
   have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hn₀.trans hk
-  -- the product of the `g j` is at least `γ ^ (d + 1)`
-  have hG : γ ^ (d + 1) ≤ ‖gProd g k (k + d)‖ := by
-    rw [gProd, norm_prod]
-    calc γ ^ (d + 1) = ∏ _j ∈ Ico k (k + d + 1), γ := by
-          rw [prod_const, Nat.card_Ico]; congr 1; omega
-      _ ≤ _ := prod_le_prod₀ (fun _ _ ↦ hγ.le) fun j hj ↦ hg j (hk.trans (mem_Ico.1 hj).1)
+  set X : ℝ := 2 * ((k + d : ℕ) : ℝ) with hX_def
+  have hkX : (k : ℝ) + d + 1 ≤ X := by simp only [hX_def]; push_cast; linarith
+  have hX : 0 < X := by linarith [(Nat.cast_nonneg d : (0 : ℝ) ≤ d)]
+  -- the product of the `g j` is at least `(R²)^{d + 1} X^{-e}`
+  have hG : (R ^ 2) ^ (d + 1) * (X ^ e)⁻¹ ≤ ‖gProd g k (k + d)‖ := by
+    refine le_trans ?_ (le_norm_gProd hg hk d)
+    rw [← inv_pow, inv_eq_one_div]
+    gcongr
+    push_cast
+    exact hkX
   have hu0 := (hu k hk).1
   have hu1 := (hu (k + 1) (by omega)).1
   have hu2 := (hu (k + d + 1) (by omega)).2
@@ -250,69 +291,62 @@ private lemma norm_kernel_term_le {g u : ℕ → ℂ} {R γ a : ℝ} {n₀ : ℕ
   -- bound the norms of `u` and of the product
   calc ‖u (k + d + 1)‖ / (‖u k‖ * ‖u (k + 1)‖ * ‖gProd g k (k + d)‖)
       ≤ 2 * (R ^ (k + d + 1) * ((k + d + 1 : ℕ) : ℝ) ^ a) /
-          (R ^ k * (k : ℝ) ^ a / 2 * (R ^ (k + 1) * ((k + 1 : ℕ) : ℝ) ^ a / 2) * γ ^ (d + 1)) := by
+          (R ^ k * (k : ℝ) ^ a / 2 * (R ^ (k + 1) * ((k + 1 : ℕ) : ℝ) ^ a / 2) *
+            ((R ^ 2) ^ (d + 1) * (X ^ e)⁻¹)) := by
         gcongr
     _ = 8 * (((k + d + 1 : ℕ) : ℝ) ^ a * (k : ℝ) ^ (-a) * ((k + 1 : ℕ) : ℝ) ^ (-a)) *
-          ((R ^ 2 / γ) ^ d / (γ * R ^ (k + d))) := by
-        rw [Real.rpow_neg (by positivity), Real.rpow_neg (by positivity), div_pow]
+          (X ^ e / (R ^ 2 * R ^ (k + d))) := by
+        rw [Real.rpow_neg (by positivity), Real.rpow_neg (by positivity)]
         field_simp
         ring
-    _ ≤ 8 * ((2 * (k + d : ℕ) : ℝ) ^ |a| * (2 * (k + d : ℕ) : ℝ) ^ |-a| *
-          (2 * (k + d : ℕ) : ℝ) ^ |-a|) * ((R ^ 2 / γ) ^ d / (γ * R ^ (k + d))) := by
-        -- each base lies in `[1, 2 (k + d)]`
-        have hle {y : ℝ} (hy : 1 ≤ y) (hyX : y ≤ 2 * ((k + d : ℕ) : ℝ)) (t : ℝ) :
-            y ^ t ≤ (2 * ((k + d : ℕ) : ℝ)) ^ |t| :=
+    _ ≤ 8 * (X ^ |a| * X ^ |-a| * X ^ |-a|) * (X ^ e / (R ^ 2 * R ^ (k + d))) := by
+        -- each base lies in `[1, X]`
+        have hle {y : ℝ} (hy : 1 ≤ y) (hyX : y ≤ X) (t : ℝ) : y ^ t ≤ X ^ |t| :=
           Real.rpow_le_rpow_abs (by linarith) hyX ((inv_le_one_of_one_le₀ hy).trans (by linarith)) t
         gcongr
         · exact hle (by push_cast; linarith) (by push_cast; linarith) a
-        · exact hle hk1 (by push_cast; linarith) (-a)
+        · exact hle hk1 (by linarith) (-a)
         · exact hle (by push_cast; linarith) (by push_cast; linarith) (-a)
     _ = _ := by
-        have hX : (0 : ℝ) < 2 * ((k + d : ℕ) : ℝ) := by push_cast; linarith
-        rw [abs_neg, ← Real.rpow_add hX, ← Real.rpow_add hX, Nat.add_sub_cancel_left]
-        push_cast
-        ring_nf
+        rw [abs_neg, ← Real.rpow_add hX, ← Real.rpow_add hX, Real.rpow_add hX (3 * |a|),
+          Real.rpow_natCast, show |a| + |a| + |a| = 3 * |a| by ring]
+        field_simp
 
-/-- **The kernel bound for the recessive root.** If `‖u k‖` is comparable to `R ^ k * k ^ a` and
-`‖g k‖ ≥ γ > R²` beyond `n₀`, then for `n₀ ≤ p` the kernel is at most
-`8 / (γ - R²) * (2m)^{3|a|} / R^m`. -/
-private lemma norm_kernel_le {g u : ℕ → ℂ} {R γ a : ℝ} {n₀ : ℕ} (hn₀ : 1 ≤ n₀) (hR : 0 < R)
-    (hγ : R ^ 2 < γ)
+/-- **The kernel bound.** If `‖u k‖` is comparable to `R ^ k * k ^ a` and
+`‖g k‖ ≥ R² (k / (k + 1))^e` beyond `n₀ ≥ 1`, then for `n₀ ≤ p` the kernel is at most
+`8 / R² * (2m)^{3|a| + e + 1} / R^m`. -/
+private lemma norm_kernel_le {g u : ℕ → ℂ} {R a : ℝ} {n₀ e : ℕ} (hn₀ : 1 ≤ n₀)
     (hu : ∀ k, n₀ ≤ k → R ^ k * (k : ℝ) ^ a / 2 ≤ ‖u k‖ ∧ ‖u k‖ ≤ 2 * (R ^ k * (k : ℝ) ^ a))
-    (hg : ∀ k, n₀ ≤ k → γ ≤ ‖g k‖) {p : ℕ} (hp : n₀ ≤ p) (m : ℕ) :
-    ‖kernel g u p m‖ ≤ 8 / (γ - R ^ 2) * ((2 * m : ℝ) ^ (3 * |a|) / R ^ m) := by
-  have hγ0 : 0 < γ := (pow_pos hR 2).trans hγ
-  rcases lt_or_ge m p with hmp | -
+    (hg : ∀ k, n₀ ≤ k → R ^ 2 * ((k : ℝ) / (k + 1)) ^ e ≤ ‖g k‖) {p : ℕ} (hp : n₀ ≤ p) (m : ℕ) :
+    ‖kernel g u p m‖ ≤ 8 / R ^ 2 * ((2 * m : ℝ) ^ (3 * |a| + e + 1) / R ^ m) := by
+  have hR : 0 ≤ R := (pos_or_eq_zero_of_norm_le fun k hk ↦ (hu k hk.le).2).elim le_of_lt (·.1.ge)
+  rcases lt_or_ge m p with hmp | hmp
   · rw [kernel_of_lt hmp, norm_zero]
     positivity
-  set q := R ^ 2 / γ
-  have hq0 : 0 ≤ q := by positivity
-  have hq1 : q < 1 := (div_lt_one hγ0).2 hγ
-  set c := 8 * (2 * m : ℝ) ^ (3 * |a|) / (γ * R ^ m)
-  have hc : 0 ≤ c := by positivity
+  have hm : (0 : ℝ) < 2 * m := by
+    have : 1 ≤ m := by omega
+    positivity
+  set c := 8 / R ^ 2 * ((2 * m : ℝ) ^ (3 * |a| + e) / R ^ m)
   rw [kernel, mul_sum]
   calc ‖∑ k ∈ Ico p (m + 1), u (m + 1) * (u k * u (k + 1) * gProd g k m)⁻¹‖
-      ≤ ∑ k ∈ Ico p (m + 1), c * q ^ (m - k) := (norm_sum_le _ _).trans <| sum_le_sum fun k hk ↦
-        norm_kernel_term_le hn₀ hR hγ0 hu hg (hp.trans (mem_Ico.1 hk).1)
+      ≤ ∑ _k ∈ Ico p (m + 1), c := (norm_sum_le _ _).trans <| sum_le_sum fun k hk ↦
+        norm_kernel_term_le hn₀ hu hg (hp.trans (mem_Ico.1 hk).1)
           (Nat.lt_succ_iff.1 (mem_Ico.1 hk).2)
-    _ ≤ ∑ k ∈ range (m + 1), c * q ^ (m - k) :=
-        sum_le_sum_of_subset_of_nonneg (fun k hk ↦ mem_range.2 (mem_Ico.1 hk).2)
-          fun _ _ _ ↦ by positivity
-    _ = c * ∑ j ∈ Ico 0 (m + 1), q ^ j := by
-        rw [← mul_sum, ← range_eq_Ico, ← sum_range_reflect]
-        exact congrArg _ (sum_congr rfl fun j hj ↦ by
-          rw [show m - (m + 1 - 1 - j) = j by have := mem_range.1 hj; omega])
-    _ ≤ c * (q ^ 0 / (1 - q)) := mul_le_mul_of_nonneg_left (geom_sum_Ico_le_of_lt_one hq0 hq1) hc
+    _ = ((m + 1 - p : ℕ) : ℝ) * c := by rw [sum_const, Nat.card_Ico, nsmul_eq_mul]
+    _ ≤ 2 * m * c := by
+        gcongr
+        exact_mod_cast (show m + 1 - p ≤ 2 * m by omega)
     _ = _ := by
-        simp only [c, q, pow_zero]
-        field_simp
+        simp only [c]
+        rw [Real.rpow_add_one hm.ne']
+        ring
 
 /-! ### Solutions near an approximate solution -/
 
 /-- Undoing the shift: if `n ↦ u (n + 1 + n₀) * (1 + h n)` solves the difference equation shifted
 by `n₀`, then `w k = u k * (1 + h (k - (n₀ + 1)))` solves it for `k > n₀`, and a bound on `h`
 gives one on `w - u`. -/
-private lemma exists_solution_of_shift {f g u h : ℕ → ℂ} {R a e B : ℝ} {n₀ : ℕ} (hR : 0 ≤ R)
+private lemma exists_solution_of_shift {f g u h : ℕ → ℂ} {R a e B : ℝ} {n₀ : ℕ}
     (hrec : ∀ n, u (n + 3 + n₀) * (1 + h (n + 2)) +
       f (n + 1 + n₀) * (u (n + 2 + n₀) * (1 + h (n + 1))) +
         g (n + 1 + n₀) * (u (n + 1 + n₀) * (1 + h n)) = 0)
@@ -320,6 +354,7 @@ private lemma exists_solution_of_shift {f g u h : ℕ → ℂ} {R a e B : ℝ} {
     (hh : ∀ n, ‖h n‖ ≤ B * ((n + 1 + n₀ : ℕ) : ℝ) ^ e) :
     ∃ w : ℕ → ℂ, (∀ k, n₀ < k → w (k + 2) + f k * w (k + 1) + g k * w k = 0) ∧
       ∀ k, n₀ < k → ‖w k - u k‖ ≤ 2 * B * (R ^ k * (k : ℝ) ^ (a + e)) := by
+  have hR : 0 ≤ R := (pos_or_eq_zero_of_norm_le hu).elim le_of_lt (·.1.ge)
   refine ⟨fun k ↦ u k * (1 + h (k - (n₀ + 1))), fun k hk ↦ ?_, fun k hk ↦ ?_⟩
   · obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_lt hk
     have := hrec n
@@ -341,56 +376,86 @@ private lemma exists_solution_of_shift {f g u h : ℕ → ℂ} {R a e B : ℝ} {
           mul_le_mul (hu _ hk) hhn (norm_nonneg _) (by positivity)
       _ = _ := by ring
 
-/-- The bound `Q * y ≤ E * x ^ (t + 3|a|)` for the weighted residual, where
-`Q = 8 / (γ - R²) * (2x)^{3|a|} / R^j` is the kernel bound at `x = j` and `y ≤ C R^j x^t`. -/
-private lemma weight_mul_le {R γ a t C x y : ℝ} {j : ℕ} (hx : 0 < x) (hR : 0 < R)
-    (hγ : R ^ 2 < γ) (hy : y ≤ C * (R ^ j * x ^ t)) :
-    8 / (γ - R ^ 2) * ((2 * x) ^ (3 * |a|) / R ^ j) * y ≤
-      8 * 2 ^ (3 * |a|) / (γ - R ^ 2) * C * x ^ (t + 3 * |a| + 2 - 2) := by
-  calc _ ≤ 8 / (γ - R ^ 2) * ((2 * x) ^ (3 * |a|) / R ^ j) * (C * (R ^ j * x ^ t)) :=
+/-- The bound `Q * y ≤ E * x ^ (t + P)` for the weighted residual, where
+`Q = 8 / R² * (2x)^P / R^j` is the kernel bound at `x = j` and `y ≤ C R^j x^t`. -/
+private lemma weight_mul_le {R P t C x y : ℝ} {j : ℕ} (hx : 0 < x) (hR : 0 ≤ R)
+    (hy : y ≤ C * (R ^ j * x ^ t)) :
+    8 / R ^ 2 * ((2 * x) ^ P / R ^ j) * y ≤ 8 * 2 ^ P / R ^ 2 * C * x ^ (t + P + 2 - 2) := by
+  calc _ ≤ 8 / R ^ 2 * ((2 * x) ^ P / R ^ j) * (C * (R ^ j * x ^ t)) :=
         mul_le_mul_of_nonneg_left hy (by positivity)
-    _ = 8 * 2 ^ (3 * |a|) / (γ - R ^ 2) * C * (x ^ (3 * |a|) * x ^ t) := by
+    _ = 8 * 2 ^ P / R ^ 2 * C * (x ^ P * x ^ t) := by
         rw [Real.mul_rpow zero_le_two hx.le]
+        rcases hR.eq_or_lt with rfl | hR
+        · simp
         field_simp
     _ = _ := by
         rw [← Real.rpow_add hx]
         congr 2
         ring
 
+/-- For `e ≥ 0` the zero solution is within `2 R ^ k * k ^ (a + e)` of `u`. -/
+private lemma norm_zero_sub_le {x : ℂ} {R a e : ℝ} {k : ℕ} (hk : k ≠ 0) (he : 0 ≤ e)
+    (hx : ‖x‖ ≤ 2 * (R ^ k * (k : ℝ) ^ a)) :
+    ‖(0 : ℕ → ℂ) k - x‖ ≤ 2 * (R ^ k * (k : ℝ) ^ (a + e)) := by
+  have hk0 : 0 < (k : ℝ) ^ a := by positivity
+  have hR : 0 ≤ R ^ k := nonneg_of_mul_nonneg_left
+    (nonneg_of_mul_nonneg_right ((norm_nonneg x).trans hx) two_pos) hk0
+  rw [Pi.zero_apply, zero_sub, norm_neg]
+  refine hx.trans ?_
+  gcongr
+  · exact_mod_cast Nat.one_le_iff_ne_zero.2 hk
+  · linarith
+
+/-- If `x ≤ T * exp T` and `T ≤ B * y` with `0 ≤ y ≤ 1` and `B ≥ 0`, then `x ≤ B * exp B * y`. -/
+private lemma le_mul_exp_mul {x T B y : ℝ} (hx : x ≤ T * Real.exp T) (hT : T ≤ B * y) (hB : 0 ≤ B)
+    (hy0 : 0 ≤ y) (hy1 : y ≤ 1) : x ≤ B * Real.exp B * y :=
+  calc x ≤ B * y * Real.exp B := hx.trans <| mul_le_mul hT
+        (Real.exp_le_exp.2 (hT.trans (mul_le_of_le_one_right hB hy1))) (Real.exp_pos _).le
+        (mul_nonneg hB hy0)
+    _ = _ := by ring
+
 /-- **A solution near an approximate solution.** Let `u` be comparable to `R ^ k * k ^ a`, let
-`‖g k‖ ≥ γ > R²`, and let the residual of `u` be at most `C * R ^ k * k ^ t` beyond `n₀ ≥ 1`, where
-`t + 3|a| + 2 ≤ 0`. Then the difference equation has a solution on `k > n₀` with
-`‖w k - u k‖ ≤ D * R ^ k * k ^ (a + t + 3|a| + 2)`. -/
-private theorem exists_solution_of_tail_bounds {f g u : ℕ → ℂ} {R γ a t C : ℝ} {n₀ : ℕ}
-    (hn₀ : 1 ≤ n₀) (hR : 0 < R) (hγ : R ^ 2 < γ) (hC : 0 ≤ C)
-    (hu : ∀ k, n₀ ≤ k → R ^ k * (k : ℝ) ^ a / 2 ≤ ‖u k‖ ∧ ‖u k‖ ≤ 2 * (R ^ k * (k : ℝ) ^ a))
-    (hg : ∀ k, n₀ ≤ k → γ ≤ ‖g k‖)
-    (hr : ∀ k, n₀ ≤ k → ‖u (k + 2) + f k * u (k + 1) + g k * u k‖ ≤ C * (R ^ k * (k : ℝ) ^ t))
-    (ht : t + 3 * |a| + 2 ≤ 0) :
-    ∃ w : ℕ → ℂ, (∀ k, n₀ < k → w (k + 2) + f k * w (k + 1) + g k * w k = 0) ∧
-      ∃ D, ∀ k, n₀ < k → ‖w k - u k‖ ≤ D * (R ^ k * (k : ℝ) ^ (a + (t + 3 * |a| + 2))) := by
-  set e := t + 3 * |a| + 2
-  have hγ0 : 0 < γ := (pow_pos hR 2).trans hγ
+`‖g k‖ ≥ R² (k / (k + 1))^p`, and let the residual of `u` be at most `C * R ^ k * k ^ t`, all for
+`k > n₁`. Then, with `P = 3|a| + p + 1`, the difference equation has a solution on `k > n₁ + 1` with
+`‖w k - u k‖ ≤ D * R ^ k * k ^ (a + t + P + 2)`. -/
+private theorem exists_solution_of_tail_bounds {f g u : ℕ → ℂ} {R a P t C : ℝ} {n₁ p : ℕ}
+    (hP : P = 3 * |a| + p + 1)
+    (hu : ∀ k, n₁ < k → R ^ k * (k : ℝ) ^ a / 2 ≤ ‖u k‖ ∧ ‖u k‖ ≤ 2 * (R ^ k * (k : ℝ) ^ a))
+    (hg : ∀ k, n₁ < k → R ^ 2 * ((k : ℝ) / (k + 1)) ^ p ≤ ‖g k‖)
+    (hr : ∀ k, n₁ < k → ‖u (k + 2) + f k * u (k + 1) + g k * u k‖ ≤ C * (R ^ k * (k : ℝ) ^ t)) :
+    ∃ w : ℕ → ℂ, (∀ k, n₁ + 1 < k → w (k + 2) + f k * w (k + 1) + g k * w k = 0) ∧
+      ∃ D, ∀ k, n₁ + 1 < k → ‖w k - u k‖ ≤ D * (R ^ k * (k : ℝ) ^ (a + (t + P + 2))) := by
+  rcases pos_or_eq_zero_of_norm_le (fun k hk ↦ (hu k hk).2) with hR | ⟨rfl, hu0⟩
+  swap
+  · exact ⟨0, by simp, 0, fun k hk ↦ by simp [hu0 k (by omega)]⟩
+  rcases lt_or_ge 0 (t + P + 2) with ht | ht
+  · exact ⟨0, by simp, 2, fun k hk ↦ norm_zero_sub_le (by omega) ht.le (hu k (by omega)).2⟩
+  have hC : 0 ≤ C := nonneg_of_mul_nonneg_left
+    ((norm_nonneg _).trans (hr (n₁ + 1) n₁.lt_succ_self)) (by positivity)
+  set e := t + P + 2
+  set n₀ := n₁ + 1
   have hcast (m : ℕ) : (1 : ℝ) ≤ ((m + n₀ : ℕ) : ℝ) := by exact_mod_cast (by omega : 1 ≤ m + n₀)
   -- the shifted problem has nonvanishing `u` and `g`
   have hu' (k : ℕ) : u (k + n₀) ≠ 0 := by
     refine norm_pos_iff.1 (lt_of_lt_of_le ?_ (hu (k + n₀) (by omega)).1)
     exact div_pos (mul_pos (pow_pos hR _) (Real.rpow_pos_of_pos (by linarith [hcast k]) a)) two_pos
   have hg' (k : ℕ) : g (k + n₀) ≠ 0 :=
-    norm_pos_iff.1 (hγ0.trans_le (hg (k + n₀) (by omega)))
-  set Q : ℕ → ℝ := fun m ↦ 8 / (γ - R ^ 2) * ((2 * ((m + n₀ : ℕ) : ℝ)) ^ (3 * |a|) / R ^ (m + n₀))
+    norm_pos_iff.1 (lt_of_lt_of_le (mul_pos (pow_pos hR 2) (pow_pos
+      (div_pos (by linarith [hcast k]) (by positivity)) p)) (hg (k + n₀) (by omega)))
+  set Q : ℕ → ℝ := fun m ↦ 8 / R ^ 2 * ((2 * ((m + n₀ : ℕ) : ℝ)) ^ P / R ^ (m + n₀))
   have hQ (m : ℕ) : 0 ≤ Q m := by positivity
   have hK (n m : ℕ) (_ : n < m) :
       ‖kernel (fun k ↦ g (k + n₀)) (fun k ↦ u (k + n₀)) (n + 1) m‖ ≤ Q m := by
     rw [kernel_shift]
-    exact norm_kernel_le hn₀ hR hγ hu hg (by omega) _
+    simp only [Q, hP]
+    exact norm_kernel_le (by omega) hu hg (by omega) _
   -- the weighted residual is at most `E * (m + n₀) ^ (e - 2)`
-  set E := 8 * 2 ^ (3 * |a|) / (γ - R ^ 2) * C
+  set E := 8 * 2 ^ P / R ^ 2 * C
   have hres (m : ℕ) : Q m * ‖u (m + 2 + n₀) + f (m + n₀) * u (m + 1 + n₀) +
       g (m + n₀) * u (m + n₀)‖ ≤ E * ((m + n₀ : ℕ) : ℝ) ^ (e - 2) := by
     have h := hr (m + n₀) (by omega)
     rw [show m + n₀ + 2 = m + 2 + n₀ by omega, show m + n₀ + 1 = m + 1 + n₀ by omega] at h
-    exact weight_mul_le (by linarith [hcast m]) hR hγ h
+    exact weight_mul_le (by linarith [hcast m]) hR.le h
   have hsumm : Summable fun m : ℕ ↦ ((m + n₀ : ℕ) : ℝ) ^ (e - 2) :=
     Real.summable_nat_add_rpow_iff.2 (by linarith)
   have hE : 0 ≤ E := by positivity
@@ -402,18 +467,10 @@ private theorem exists_solution_of_tail_bounds {f g u : ℕ → ℂ} {R γ a t C
   -- the tails of the weighted residual decay like `(n + 1 + n₀) ^ e`
   set S := ∑' m : ℕ, ((m + n₀ : ℕ) : ℝ) ^ (-2 : ℝ)
   have htail (n : ℕ) := tsum_Ioi_le_of_le_rpow hE ht one_lt_two (fun m _ ↦ hres m) (n := n)
-  have hpow_le (n : ℕ) : ((n + 1 + n₀ : ℕ) : ℝ) ^ e ≤ 1 :=
-    Real.rpow_le_one_of_one_le_of_nonpos (by exact_mod_cast (by omega)) ht
-  have hh (n : ℕ) : ‖h n‖ ≤ E * S * Real.exp (E * S) * ((n + 1 + n₀ : ℕ) : ℝ) ^ e := by
-    refine (hle n).trans ?_
-    have h1 := htail n
-    have h2 : E * S * ((n + 1 + n₀ : ℕ) : ℝ) ^ e ≤ E * S :=
-      mul_le_of_le_one_right (by positivity) (hpow_le n)
-    calc _ ≤ E * S * ((n + 1 + n₀ : ℕ) : ℝ) ^ e * Real.exp (E * S) :=
-          mul_le_mul h1 (Real.exp_le_exp.2 (h1.trans h2)) (Real.exp_pos _).le (by positivity)
-      _ = _ := by ring
-  obtain ⟨w, hw, hwu⟩ := exists_solution_of_shift hR.le hrec
-    (fun k hk ↦ (hu k hk.le).2) hh
+  have hh (n : ℕ) : ‖h n‖ ≤ E * S * Real.exp (E * S) * ((n + 1 + n₀ : ℕ) : ℝ) ^ e :=
+    le_mul_exp_mul (hle n) (htail n) (by positivity) (by positivity)
+      (Real.rpow_le_one_of_one_le_of_nonpos (by exact_mod_cast (by omega)) ht)
+  obtain ⟨w, hw, hwu⟩ := exists_solution_of_shift hrec (fun k hk ↦ (hu k (by omega)).2) hh
   exact ⟨w, hw, _, hwu⟩
 
 /-! ### Uniqueness of small solutions -/
@@ -467,7 +524,175 @@ theorem difference_solution_unique_of_norm_sq_lt {f g w w' : ℕ → ℂ} {g₀ 
   filter_upwards [hc] with n hn
   rw [hn, one_mul]
 
-/-! ### The recessive solution -/
+/-! ### Solutions close to all orders -/
+
+/-- If `‖ρ‖ ^ 2 ≤ ‖g₀‖` and `g n = g₀ + O(n⁻¹)`, then for some `p` the bound
+`‖ρ‖² (n / (n + 1))^p ≤ ‖g n‖` holds for large `n`. -/
+private lemma exists_eventually_le_norm {g : ℕ → ℂ} {g₀ ρ : ℂ}
+    (hg : (fun n ↦ g n - g₀) =O[atTop] fun n : ℕ ↦ (n : ℂ)⁻¹) (hle : ‖ρ‖ ^ 2 ≤ ‖g₀‖) :
+    ∃ p : ℕ, ∀ᶠ n : ℕ in atTop, ‖ρ‖ ^ 2 * ((n : ℝ) / (n + 1)) ^ p ≤ ‖g n‖ := by
+  rcases eq_or_ne ρ 0 with rfl | hρ
+  · exact ⟨0, .of_forall fun n ↦ by simp⟩
+  obtain ⟨C, hC⟩ := hg.bound
+  have hg0 : 0 < ‖g₀‖ := (by positivity : 0 < ‖ρ‖ ^ 2).trans_le hle
+  set c := C / ‖g₀‖
+  have hc : C = ‖g₀‖ * c := by simp only [c]; field_simp
+  set p := ⌈2 * c⌉₊
+  have hp : 2 * c ≤ p := Nat.le_ceil _
+  refine ⟨p, ?_⟩
+  filter_upwards [hC, eventually_ge_atTop 1,
+    tendsto_natCast_atTop_atTop.eventually_ge_atTop (2 * c)] with n hn hn1 hnc
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast hn1
+  rw [norm_inv, Complex.norm_natCast, hc] at hn
+  -- `(n / (n + 1))^p ≤ 1 / (1 + p / n) ≤ 1 - c / n`
+  have hbern : ((n : ℝ) / (n + 1)) ^ p ≤ 1 - c * (n : ℝ)⁻¹ := by
+    have h1 : 1 + (p : ℝ) * (n : ℝ)⁻¹ ≤ (1 + (n : ℝ)⁻¹) ^ p :=
+      one_add_mul_le_pow (by linarith [inv_pos.2 hn0]) p
+    have h2 : ((n : ℝ) / (n + 1)) ^ p = ((1 + (n : ℝ)⁻¹) ^ p)⁻¹ := by
+      rw [← inv_pow]
+      congr 1
+      field_simp
+    have h3 : 0 < 1 + (p : ℝ) * (n : ℝ)⁻¹ := by positivity
+    rw [h2]
+    refine (inv_anti₀ h3 h1).trans ?_
+    rw [inv_le_iff_one_le_mul₀ h3]
+    have h4 : 0 ≤ ((p : ℝ) * (n - c) - c * n) * ((n : ℝ)⁻¹ * (n : ℝ)⁻¹) := by
+      refine mul_nonneg ?_ (by positivity)
+      nlinarith [(Nat.cast_nonneg p : (0 : ℝ) ≤ p)]
+    have h5 : (1 - c * (n : ℝ)⁻¹) * (1 + (p : ℝ) * (n : ℝ)⁻¹) =
+        1 + ((p : ℝ) * (n - c) - c * n) * ((n : ℝ)⁻¹ * (n : ℝ)⁻¹) := by
+      field_simp
+      ring
+    linarith
+  calc ‖ρ‖ ^ 2 * ((n : ℝ) / (n + 1)) ^ p ≤ ‖g₀‖ * (1 - c * (n : ℝ)⁻¹) :=
+        mul_le_mul hle hbern (by positivity) hg0.le
+    _ = ‖g₀‖ - ‖g₀‖ * c * (n : ℝ)⁻¹ := by ring
+    _ ≤ ‖g n‖ := by
+        have := norm_sub_norm_le g₀ (g₀ - g n)
+        rw [sub_sub_cancel, norm_sub_rev] at this
+        linarith
+
+/-- The shift `n ↦ n + 1` keeps the bound `O(Rⁿ n^b)`. -/
+private lemma isBigO_comp_add_one {v : ℕ → ℂ} {R b : ℝ}
+    (hv : v =O[atTop] fun n : ℕ ↦ R ^ n * (n : ℝ) ^ b) :
+    (fun n ↦ v (n + 1)) =O[atTop] fun n : ℕ ↦ R ^ n * (n : ℝ) ^ b := by
+  refine (hv.comp_tendsto (tendsto_add_atTop_nat 1)).trans (IsBigO.of_bound (|R| * 2 ^ |b|) ?_)
+  filter_upwards [eventually_ge_atTop 1] with n hn
+  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  have hn0 : (0 : ℝ) < n := by linarith
+  have h2 : (((n + 1 : ℕ) : ℝ) / n) ^ b ≤ 2 ^ |b| := by
+    refine Real.rpow_le_rpow_abs (by positivity) ?_ ?_ b
+    · rw [div_le_iff₀ hn0]; push_cast; linarith
+    · rw [inv_div, div_le_iff₀ (by positivity)]; push_cast; linarith
+  have h3 : ((n + 1 : ℕ) : ℝ) ^ b = (((n + 1 : ℕ) : ℝ) / n) ^ b * (n : ℝ) ^ b := by
+    rw [← Real.mul_rpow (by positivity) hn0.le, div_mul_cancel₀ _ hn0.ne']
+  simp only [Function.comp_apply, norm_mul, norm_pow, Real.norm_eq_abs]
+  rw [abs_of_nonneg (by positivity : 0 ≤ ((n + 1 : ℕ) : ℝ) ^ b),
+    abs_of_nonneg (by positivity : 0 ≤ (n : ℝ) ^ b), h3, pow_succ]
+  calc |R| ^ n * |R| * ((((n + 1 : ℕ) : ℝ) / n) ^ b * (n : ℝ) ^ b)
+      ≤ |R| ^ n * |R| * (2 ^ |b| * (n : ℝ) ^ b) := by gcongr
+    _ = _ := by ring
+
+/-- If `C (n + 1) = g n * C n` and `‖g n‖ ≥ R² (n / (n + 1))^p` for large `n`, then `‖C n‖` is
+eventually zero or at least of the order `R^{2n} n^{-p}`. -/
+private lemma eventually_eq_zero_of_isLittleO {g C : ℕ → ℂ} {R : ℝ} {p : ℕ}
+    (hgp : ∀ᶠ n : ℕ in atTop, R ^ 2 * ((n : ℝ) / (n + 1)) ^ p ≤ ‖g n‖)
+    (hrec : ∀ᶠ n in atTop, C (n + 1) = g n * C n)
+    (hCo : C =o[atTop] fun n : ℕ ↦ (R ^ 2) ^ n * ((n : ℝ) ^ p)⁻¹) :
+    ∀ᶠ n in atTop, C n = 0 := by
+  rcases eq_or_ne R 0 with rfl | hR
+  · refine isLittleO_zero_right_iff.1 (hCo.congr' .rfl ?_)
+    filter_upwards [eventually_ne_atTop 0] with n hn
+    simp [hn]
+  set ψ : ℕ → ℝ := fun n ↦ (R ^ 2) ^ n * ((n : ℝ) ^ p)⁻¹ with hψ_def
+  obtain ⟨n₁, hn₁⟩ := eventually_atTop.1 (hrec.and (hgp.and (eventually_ge_atTop 1)))
+  have hψ0 (n : ℕ) (hn : n₁ ≤ n) : 0 < ψ n := by
+    have hn1 : (0 : ℝ) < n := by exact_mod_cast (hn₁ n hn).2.2
+    positivity
+  -- `‖C m‖ / ψ m` does not decrease
+  have hstep (n : ℕ) (hn : n₁ ≤ n) (A : ℝ) (hA : 0 ≤ A) (h : A * ψ n ≤ ‖C n‖) :
+      A * ψ (n + 1) ≤ ‖C (n + 1)‖ := by
+    have hn1 : (0 : ℝ) < n := by exact_mod_cast (hn₁ n hn).2.2
+    rw [(hn₁ n hn).1, norm_mul]
+    refine le_trans (le_of_eq ?_)
+      (mul_le_mul (hn₁ n hn).2.1 h (mul_nonneg hA (hψ0 n hn).le) (norm_nonneg _))
+    simp only [hψ_def]
+    push_cast
+    rw [div_pow]
+    field_simp
+    ring
+  refine eventually_atTop.2 ⟨n₁, fun n hn ↦ ?_⟩
+  by_contra hne
+  have hA : 0 < ‖C n‖ / ψ n := div_pos (norm_pos_iff.2 hne) (hψ0 n hn)
+  -- otherwise `ψ = O(C)`, against `C = o(ψ)`
+  have hO : ψ =O[atTop] C := by
+    refine IsBigO.of_bound (‖C n‖ / ψ n)⁻¹ ?_
+    filter_upwards [eventually_ge_atTop n] with m hm
+    rw [Real.norm_of_nonneg (hψ0 m (hn.trans hm)).le, inv_mul_eq_div, le_div_iff₀' hA]
+    induction m, hm using Nat.le_induction with
+    | base => exact (div_mul_cancel₀ _ (hψ0 n hn).ne').le
+    | succ m hm ih => exact hstep m (hn.trans hm) _ hA.le ih
+  refine isLittleO_irrefl ?_ (hO.trans_isLittleO hCo)
+  exact (eventually_ge_atTop n₁).frequently.mono fun m hm ↦ (hψ0 m hm).ne'
+
+/-- **Solutions that are close enough agree.** Let `‖g n‖ ≥ ‖ρ‖² (n / (n + 1))^p` for large `n`, and
+let `w` and `w'` be solutions for large `n` with `w ∼ ρⁿ n^α` and `w' - w = O(|ρ|ⁿ n^{Re α - N})`,
+where `N ≠ 0` and `2 Re α + p < N`. Then `w' = w` for large `n`: the Casoratian of `w` and `w' - w`
+is `O(|ρ|^{2n} n^{2 Re α - N})`, and unless it vanishes it is at least of the order
+`|ρ|^{2n} n^{-p}`. -/
+private lemma eventuallyEq_of_isBigO_sub {f g w w' : ℕ → ℂ} {ρ α : ℂ} {p N : ℕ}
+    (hgp : ∀ᶠ n : ℕ in atTop, ‖ρ‖ ^ 2 * ((n : ℝ) / (n + 1)) ^ p ≤ ‖g n‖)
+    (hw : ∀ᶠ n in atTop, w (n + 2) + f n * w (n + 1) + g n * w n = 0)
+    (hw' : ∀ᶠ n in atTop, w' (n + 2) + f n * w' (n + 1) + g n * w' n = 0)
+    (hwe : w ~[atTop] fun n : ℕ ↦ ρ ^ n * (n : ℂ) ^ α) (hN0 : N ≠ 0)
+    (hN : 2 * α.re + p < N)
+    (hd : (fun n ↦ w' n - w n) =O[atTop] fun n ↦ ‖ρ‖ ^ n * (n : ℝ) ^ (α.re - N)) :
+    w' =ᶠ[atTop] w := by
+  set d : ℕ → ℂ := fun n ↦ w' n - w n with hd_def
+  rcases eq_or_ne ρ 0 with rfl | hρ
+  · have hd0 : d =ᶠ[atTop] 0 := by
+      refine isBigO_zero_right_iff.1 (hd.congr' .rfl ?_)
+      filter_upwards [eventually_ne_atTop 0] with n hn
+      simp [hn]
+    filter_upwards [hd0] with n hn using sub_eq_zero.1 hn
+  have hdsol : ∀ᶠ n in atTop, d (n + 2) + f n * d (n + 1) + g n * d n = 0 := by
+    filter_upwards [hw, hw'] with n h h'
+    simp only [hd_def]
+    linear_combination h' - h
+  have hwO : w =O[atTop] fun n : ℕ ↦ ‖ρ‖ ^ n * (n : ℝ) ^ α.re := by
+    refine hwe.isBigO.norm_right.congr' .rfl ?_
+    filter_upwards [eventually_ne_atTop 0] with n hn using norm_pow_mul_cpow ρ α hn
+  set C : ℕ → ℂ := fun n ↦ w n * d (n + 1) - w (n + 1) * d n
+  -- the Casoratian is `o(|ρ|^{2n} n^{-p})`
+  have hCo : C =o[atTop] fun n : ℕ ↦ (‖ρ‖ ^ 2) ^ n * ((n : ℝ) ^ p)⁻¹ := by
+    have hCO : C =O[atTop] fun n : ℕ ↦ (‖ρ‖ ^ 2) ^ n * (n : ℝ) ^ (2 * α.re - N) := by
+      refine ((hwO.mul (isBigO_comp_add_one hd)).sub
+        ((isBigO_comp_add_one hwO).mul hd)).congr' .rfl ?_
+      filter_upwards [eventually_gt_atTop 0] with n hn
+      rw [mul_mul_mul_comm, ← Real.rpow_add (by exact_mod_cast hn), ← pow_mul, mul_comm 2 n,
+        pow_mul, sq]
+      congr 2
+      ring
+    refine hCO.trans_isLittleO ((isBigO_refl _ _).mul_isLittleO ?_)
+    have h1 := (isLittleO_rpow_rpow_atTop (show 2 * α.re - N < -(p : ℝ) by linarith)).comp_tendsto
+      (tendsto_natCast_atTop_atTop (R := ℝ))
+    exact h1.congr_right fun n ↦ by simp
+  have hCzero : ∀ᶠ n in atTop, C n = 0 := eventually_eq_zero_of_isLittleO hgp
+    (by filter_upwards [hw, hdsol] with n h h' using casoratian_add_one_of_difference_eq_zero h h')
+    hCo
+  -- so `w' - w` is a multiple of `w`, and it is `o(w)`
+  have hw0 : ∀ᶠ n in atTop, w n ≠ 0 := hwe.eventually_ne_zero (eventually_pow_mul_cpow_ne_zero α hρ)
+  obtain ⟨c, hc⟩ := exists_eventuallyEq_const_mul_of_casoratian hw0 hCzero
+  have hdo : d =o[atTop] w := (hd.trans_isLittleO (isLittleO_norm_pow_mul_rpow_pow_mul_cpow ρ
+    (sub_lt_self _ (by positivity)))).trans_isBigO hwe.symm.isBigO
+  obtain rfl : c = 0 := by
+    by_contra hc0
+    exact isLittleO_irrefl hw0.frequently
+      ((isLittleO_const_mul_left_iff hc0).1 (hdo.congr' hc .rfl))
+  filter_upwards [hc] with n hn
+  simpa [hd_def, sub_eq_zero] using hn
+
+/-! ### Existence -/
 
 /-- For `M ≥ 1` and `a₀ = 1`, the truncation `ρⁿ n^α ∑_{s < M} aₛ n⁻ˢ` is eventually between
 half and twice `|ρ|ⁿ n^{Re α}` in norm. -/
@@ -484,58 +709,53 @@ private lemma eventually_norm_formalDifferenceSolution {a : ℕ → ℂ} (ha : a
   rw [norm_sub_rev] at h₁
   constructor <;> linarith [norm_nonneg (ρ ^ k * (k : ℂ) ^ α)]
 
-/-- **A solution to a given order.** For every `N`, there is a solution for large `n` whose
-difference from each truncation `ρⁿ n^α ∑_{s < N'} aₛ n⁻ˢ` with `N' ≤ N` is
-`O(|ρ|ⁿ n^{Re α - N'})`. -/
+/-- **A solution to a given order.** Let `‖g n‖ ≥ ‖ρ‖² (n / (n + 1))^p` for large `n`. For every
+`N`, there is a solution for large `n` whose difference from each truncation
+`ρⁿ n^α ∑_{s < N'} aₛ n⁻ˢ` with `N' ≤ N` is `O(|ρ|ⁿ n^{Re α - N'})`. -/
 private theorem exists_eventually_solution_isBigO {f g fs gs : ℕ → ℂ} {ρ α : ℂ}
     (hf : HasAsymptoticExpansion atTop (fun q (n : ℕ) ↦ (n : ℂ)⁻¹ ^ q) fs f)
     (hg : HasAsymptoticExpansion atTop (fun q (n : ℕ) ↦ (n : ℂ)⁻¹ ^ q) gs g)
-    (hg₀ : Tendsto g atTop (𝓝 (gs 0)))
     (hρ : ρ ^ 2 + fs 0 * ρ + gs 0 = 0) (hα : α * (fs 0 * ρ + 2 * gs 0) = fs 1 * ρ + gs 1)
-    (hlt : ‖ρ‖ ^ 2 < ‖gs 0‖) (N : ℕ) :
+    (hρ₀ : fs 0 + 2 * ρ ≠ 0) {p : ℕ}
+    (hgp : ∀ᶠ n : ℕ in atTop, ‖ρ‖ ^ 2 * ((n : ℝ) / (n + 1)) ^ p ≤ ‖g n‖) (N : ℕ) :
     ∃ w : ℕ → ℂ, (∀ᶠ n in atTop, w (n + 2) + f n * w (n + 1) + g n * w n = 0) ∧
       ∀ N' ≤ N, (fun n ↦ w n - formalDifferenceSolution (differenceCoeff fs gs ρ α) ρ α N' n)
         =O[atTop] fun n ↦ ‖ρ‖ ^ n * (n : ℝ) ^ (α.re - N') := by
   set a := differenceCoeff fs gs ρ α
-  have hρ₀ := mul_ne_zero_of_norm_sq_ne hρ hlt.ne
-  have hR : 0 < ‖ρ‖ := norm_pos_iff.2 (left_ne_zero_of_mul hρ₀)
+  rcases eq_or_ne ρ 0 with rfl | hρ1
+  · -- for `ρ = 0` the truncations vanish for `n ≠ 0`
+    refine ⟨0, .of_forall fun n ↦ by simp, fun N' _ ↦ (isBigO_zero _ _).congr' ?_ .rfl⟩
+    filter_upwards [eventually_ne_atTop 0] with n hn
+    simp [formalDifferenceSolution_def, hn]
   -- the comparison function `u` is the truncation after `M` terms
-  set M := N + ⌈α.re + 3 * |α.re|⌉₊ + 1
-  have hM : α.re + 3 * |α.re| + 1 + N ≤ M := by
-    have := Nat.le_ceil (α.re + 3 * |α.re|)
+  set P : ℝ := 3 * |α.re| + p + 1 with hP
+  set M := N + ⌈α.re + P⌉₊ + 1
+  have hM : α.re + P + 1 + N ≤ M := by
+    have := Nat.le_ceil (α.re + P)
     simp only [M]
     push_cast
     linarith
   obtain ⟨u, hu_def⟩ : ∃ u, u = formalDifferenceSolution a ρ α M := ⟨_, rfl⟩
   -- its residual is `O(|ρ|ⁿ n^{Re α - M - 1})`
   have hres := isBigO_formalDifferenceSolution_residual (a := a) (N := M) hρ hα
-    (fun s _ ↦ mul_differenceCoeff hρ₀ α s) (by simpa [inv_pow] using hf.isBigO (M + 1))
+    (fun s _ ↦ mul_differenceCoeff (mul_ne_zero hρ1 hρ₀) α s)
+    (by simpa [inv_pow] using hf.isBigO (M + 1))
     (by simpa [inv_pow] using hg.isBigO (M + 1))
   rw [← hu_def] at hres
-  obtain ⟨Cr, hCr0, hCr⟩ := hres.exists_nonneg
-  -- `g` is bounded below by `γ > |ρ|²`
-  set γ := (‖ρ‖ ^ 2 + ‖gs 0‖) / 2
-  have hγ : ‖ρ‖ ^ 2 < γ := by simp only [γ]; linarith
-  have hgγ : ∀ᶠ n in atTop, γ ≤ ‖g n‖ :=
-    hg₀.norm.eventually (eventually_ge_nhds (by simp only [γ]; linarith))
+  obtain ⟨Cr, hCr⟩ := hres.bound
   have hU := eventually_norm_formalDifferenceSolution (differenceCoeff_zero fs gs ρ α) ρ α
     (show 1 ≤ M by omega)
   rw [← hu_def] at hU
-  obtain ⟨n₁, hn₁⟩ := eventually_atTop.1 (hCr.bound.and (hU.and hgγ))
-  set n₀ := n₁ + 1
-  have hu (k : ℕ) (hk : n₀ ≤ k) := (hn₁ k (by omega)).2.1
-  have hgn (k : ℕ) (hk : n₀ ≤ k) : γ ≤ ‖g k‖ := (hn₁ k (by omega)).2.2
-  have hr (k : ℕ) (hk : n₀ ≤ k) : ‖u (k + 2) + f k * u (k + 1) + g k * u k‖ ≤
-      Cr * (‖ρ‖ ^ k * (k : ℝ) ^ (α.re - ((M : ℝ) + 1))) := by
-    have := (hn₁ k (by omega)).1
-    rwa [Real.norm_of_nonneg (by positivity)] at this
-  have ht : α.re - ((M : ℝ) + 1) + 3 * |α.re| + 2 ≤ 0 := by linarith
-  obtain ⟨w, hrec, D, hD⟩ := exists_solution_of_tail_bounds (by omega) hR hγ hCr0 hu hgn hr ht
-  refine ⟨w, eventually_atTop.2 ⟨n₀ + 1, fun k hk ↦ hrec k (by omega)⟩, fun N' hN' ↦ ?_⟩
+  obtain ⟨n₁, hn₁⟩ := eventually_atTop.1 (hCr.and (hU.and hgp))
+  obtain ⟨w, hrec, D, hD⟩ := exists_solution_of_tail_bounds (n₁ := n₁) hP
+    (fun k hk ↦ (hn₁ k hk.le).2.1) (fun k hk ↦ (hn₁ k hk.le).2.2)
+    (t := α.re - ((M : ℝ) + 1)) (C := Cr) fun k hk ↦ by
+      simpa [abs_of_nonneg (Real.rpow_nonneg k.cast_nonneg _)] using (hn₁ k hk.le).1
+  refine ⟨w, eventually_atTop.2 ⟨n₁ + 2, fun k hk ↦ hrec k (by omega)⟩, fun N' hN' ↦ ?_⟩
   -- `w - u` is `O(|ρ|ⁿ n^{Re α - N})`, and so is `u` minus each shorter truncation
   have hwu : (fun n ↦ w n - u n) =O[atTop] fun n ↦ ‖ρ‖ ^ n * (n : ℝ) ^ (α.re - N') := by
     refine IsBigO.of_bound |D| ?_
-    filter_upwards [eventually_gt_atTop n₀] with k hk
+    filter_upwards [eventually_gt_atTop (n₁ + 1)] with k hk
     have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast (show 1 ≤ k by omega)
     have hN'N : (N' : ℝ) ≤ N := by exact_mod_cast hN'
     rw [Real.norm_of_nonneg (by positivity)]
@@ -546,42 +766,58 @@ private theorem exists_eventually_solution_isBigO {f g fs gs : ℕ → ℂ} {ρ 
   rw [← hu_def] at hut
   exact (hwu.add hut).congr_left fun n ↦ by ring
 
-/-- **The recessive solution of a difference equation, for large `n`** (DLMF 2.9.8). Let
-`f n ∼ ∑ fₛ n⁻ˢ` and `g n ∼ ∑ gₛ n⁻ˢ`, let `ρ` be a root of `ρ² + f₀ ρ + g₀ = 0` (DLMF 2.9.5)
-with `‖ρ‖ ^ 2 < ‖g₀‖`, that is, of strictly smaller modulus than the other root, and let `α`
-satisfy DLMF 2.9.6. Then there is a solution of `w (n + 2) + f n * w (n + 1) + g n * w n = 0` for
-large `n` with the expansion `w n ∼ ρⁿ n^α ∑ aₛ n⁻ˢ`, the coefficients `aₛ` being those of
-DLMF 2.9.7 (`TauCeti.differenceCoeff`). By `TauCeti.difference_solution_unique_of_norm_sq_lt` it
-is unique for large `n`. -/
-theorem exists_eventually_difference_solution_of_norm_sq_lt {f g fs gs : ℕ → ℂ} {ρ α : ℂ}
+/-- **Solutions of a difference equation for large `n`, for a root of at most the modulus of the
+other root** (DLMF 2.9.8). Let `f n ∼ ∑ fₛ n⁻ˢ` and `g n ∼ ∑ gₛ n⁻ˢ`, let `ρ` be a simple root of
+ `ρ² + f₀ ρ + g₀ = 0` (DLMF 2.9.5) with `‖ρ‖ ^ 2 ≤ ‖g₀‖`, that is, of modulus at most that of the
+other root `g₀ / ρ`, and let `α` satisfy DLMF 2.9.6. Then there is a solution of
+`w (n + 2) + f n * w (n + 1) + g n * w n = 0` for large `n` with the expansion
+`w n ∼ ρⁿ n^α ∑ aₛ n⁻ˢ`, the coefficients `aₛ` being those of DLMF 2.9.7
+(`TauCeti.differenceCoeff`). If `‖ρ‖ ^ 2 < ‖g₀‖`, it is unique for large `n` by
+`TauCeti.difference_solution_unique_of_norm_sq_lt`. -/
+private theorem exists_eventually_difference_solution_of_norm_sq_le {f g fs gs : ℕ → ℂ} {ρ α : ℂ}
     (hf : HasAsymptoticExpansion atTop (fun q (n : ℕ) ↦ (n : ℂ)⁻¹ ^ q) fs f)
     (hg : HasAsymptoticExpansion atTop (fun q (n : ℕ) ↦ (n : ℂ)⁻¹ ^ q) gs g)
     (hρ : ρ ^ 2 + fs 0 * ρ + gs 0 = 0) (hα : α * (fs 0 * ρ + 2 * gs 0) = fs 1 * ρ + gs 1)
-    (hlt : ‖ρ‖ ^ 2 < ‖gs 0‖) :
+    (hρ₀ : fs 0 + 2 * ρ ≠ 0) (hle : ‖ρ‖ ^ 2 ≤ ‖gs 0‖) :
     ∃ w : ℕ → ℂ, (∀ᶠ n in atTop, w (n + 2) + f n * w (n + 1) + g n * w n = 0) ∧
       HasAsymptoticExpansion atTop (fun s (n : ℕ) ↦ ρ ^ n * (n : ℂ) ^ α * (n : ℂ)⁻¹ ^ s)
         (differenceCoeff fs gs ρ α) w := by
-  have hg₀ := hg.tendsto_coeff_zero_of_pow tendsto_inv_atTop_nhds_zero_nat
-  refine exists_hasAsymptoticExpansion_of_forall_isBigO_sub (differenceCoeff_zero fs gs ρ α)
-    (exists_eventually_solution_isBigO hf hg hg₀ hρ hα hlt) fun w w' hw hw' hwe hw'e N ↦ ?_
-  -- two such solutions agree for large `n`
-  have heq := difference_solution_unique_of_norm_sq_lt hg₀ hlt hw hw' hwe.isLittleO hw'e.isLittleO
-  exact (isBigO_zero _ _).congr' (heq.mono fun n hn ↦ by simp [hn]) EventuallyEq.rfl
+  obtain ⟨p, hgp⟩ := exists_eventually_le_norm (by simpa using hg.isBigO 1) hle
+  have hex := exists_eventually_solution_isBigO hf hg hρ hα hρ₀ hgp
+  -- the solution to a high order `N₀` has the whole expansion
+  set N₀ := ⌈2 * α.re + p⌉₊ + 1
+  have hN₀ : 2 * α.re + p < N₀ := by
+    have := Nat.le_ceil (2 * α.re + p)
+    simp only [N₀]
+    push_cast
+    linarith
+  obtain ⟨w, hw, hwN⟩ := hex N₀
+  have hwe := isEquivalent_of_isBigO_sub_formalDifferenceSolution_one
+    (differenceCoeff_zero fs gs ρ α) (by simpa using hwN 1 (by omega))
+  refine ⟨w, hw, hasAsymptoticExpansion_of_isBigO_sub_formalDifferenceSolution fun N ↦ ?_⟩
+  rcases le_total N N₀ with hN | hN
+  · exact hwN N hN
+  obtain ⟨w', hw', hw'N⟩ := hex N
+  have heq : w' =ᶠ[atTop] w := eventuallyEq_of_isBigO_sub hgp hw hw' hwe (by omega) hN₀
+    (((hw'N N₀ hN).sub (hwN N₀ le_rfl)).congr_left fun n ↦ by ring)
+  exact (hw'N N le_rfl).congr' (heq.mono fun n hn ↦ by simp only [hn]) .rfl
 
-/-- **The recessive solution of a difference equation** (DLMF 2.9.8). Under the hypotheses of
-`TauCeti.exists_eventually_difference_solution_of_norm_sq_lt`, if moreover `g` vanishes nowhere,
-there is a solution of `w (n + 2) + f n * w (n + 1) + g n * w n = 0` for all `n` with the
-expansion `w n ∼ ρⁿ n^α ∑ aₛ n⁻ˢ`. -/
-theorem exists_difference_solution_of_norm_sq_lt {f g fs gs : ℕ → ℂ} {ρ α : ℂ}
+/-- **Solutions of a difference equation for large `n`, for distinct characteristic roots** (DLMF
+2.9.8). Let `f n ∼ ∑ fₛ n⁻ˢ` and `g n ∼ ∑ gₛ n⁻ˢ`, let `ρ` be a simple root of
+`ρ² + f₀ ρ + g₀ = 0` (DLMF 2.9.5), and let `α` satisfy DLMF 2.9.6. Then there is a solution of
+`w (n + 2) + f n * w (n + 1) + g n * w n = 0` for large `n` with the expansion
+`w n ∼ ρⁿ n^α ∑ aₛ n⁻ˢ`, the coefficients `aₛ` being those of DLMF 2.9.7
+(`TauCeti.differenceCoeff`). -/
+theorem exists_eventually_difference_solution {f g fs gs : ℕ → ℂ} {ρ α : ℂ}
     (hf : HasAsymptoticExpansion atTop (fun q (n : ℕ) ↦ (n : ℂ)⁻¹ ^ q) fs f)
     (hg : HasAsymptoticExpansion atTop (fun q (n : ℕ) ↦ (n : ℂ)⁻¹ ^ q) gs g)
-    (hg0 : ∀ n, g n ≠ 0) (hρ : ρ ^ 2 + fs 0 * ρ + gs 0 = 0)
-    (hα : α * (fs 0 * ρ + 2 * gs 0) = fs 1 * ρ + gs 1) (hlt : ‖ρ‖ ^ 2 < ‖gs 0‖) :
-    ∃ w : ℕ → ℂ, (∀ n, w (n + 2) + f n * w (n + 1) + g n * w n = 0) ∧
+    (hρ : ρ ^ 2 + fs 0 * ρ + gs 0 = 0) (hα : α * (fs 0 * ρ + 2 * gs 0) = fs 1 * ρ + gs 1)
+    (hρ₀ : fs 0 + 2 * ρ ≠ 0) :
+    ∃ w : ℕ → ℂ, (∀ᶠ n in atTop, w (n + 2) + f n * w (n + 1) + g n * w n = 0) ∧
       HasAsymptoticExpansion atTop (fun s (n : ℕ) ↦ ρ ^ n * (n : ℂ) ^ α * (n : ℂ)⁻¹ ^ s)
         (differenceCoeff fs gs ρ α) w := by
-  obtain ⟨w, hw, hexp⟩ := exists_eventually_difference_solution_of_norm_sq_lt hf hg hρ hα hlt
-  obtain ⟨w', hw', hw'w⟩ := exists_difference_solution_eventuallyEq hg0 hw
-  exact ⟨w', hw', hexp.congr' hw'w.symm⟩
+  rcases le_or_gt (‖ρ‖ ^ 2) ‖gs 0‖ with h | h
+  · exact exists_eventually_difference_solution_of_norm_sq_le hf hg hρ hα hρ₀ h
+  · exact exists_eventually_difference_solution_of_norm_sq_gt hf hg hρ hα h
 
 end TauCeti

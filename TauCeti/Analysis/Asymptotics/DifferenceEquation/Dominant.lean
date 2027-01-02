@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Asymptotics.DifferenceEquation.FormalSolution
 import Mathlib.Analysis.PSeries
-import TauCeti.Algebra.LinearRecurrence.VariableCoefficient
 import TauCeti.Analysis.Asymptotics.DifferenceEquation.Comparison
 import TauCeti.Analysis.Asymptotics.DifferenceEquation.Perturbation
 import TauCeti.Analysis.PSeries.Shifted
@@ -29,12 +28,11 @@ proves that the equation has a solution with the asymptotic expansion
 
   `w n ∼ ρⁿ n^α ∑ aₛ n⁻ˢ`
 
-of DLMF 2.9.8. When moreover `g₀ ≠ 0`, the other root `g₀ / ρ` is nonzero, and together with
-the recessive solution of `TauCeti.exists_eventually_difference_solution_of_norm_sq_lt` for that
-root this gives both solutions of DLMF 2.9.8 when the characteristic roots have distinct moduli.
-In that case, unlike the recessive solution, the solution here is not unique even up to eventual
-equality: adding a multiple of the recessive solution does not change its expansion. (When
-`g₀ = 0` the other root is `0`, the recessive theorem does not apply, and no such claim is made.)
+of DLMF 2.9.8. The existence theorem for every simple root, which has no condition on the moduli, is
+`TauCeti.exists_eventually_difference_solution`. When moreover `g₀ ≠ 0`, the other root `g₀ / ρ` is
+nonzero, and the solution for that root is recessive. In that case, unlike the recessive solution,
+the solution here is not unique even up to eventual equality: adding a multiple of the recessive
+solution does not change its expansion.
 
 ## Main results
 
@@ -42,8 +40,6 @@ equality: adding a multiple of the recessive solution does not change its expans
   asymptotic to `ρⁿ n^α` differ by `O(|ρ|ⁿ n^{Re α - N})` for every `N`.
 * `TauCeti.exists_eventually_difference_solution_of_norm_sq_gt`: a solution for large `n` with the
   expansion `ρⁿ n^α ∑ aₛ n⁻ˢ`.
-* `TauCeti.exists_difference_solution_of_norm_sq_gt`: if moreover `g` vanishes nowhere, a solution
-  for all `n` with that expansion.
 
 ## Implementation notes
 
@@ -356,21 +352,5 @@ theorem exists_eventually_difference_solution_of_norm_sq_gt {f g fs gs : ℕ →
   exact exists_hasAsymptoticExpansion_of_forall_isBigO_sub (differenceCoeff_zero fs gs ρ α)
     (exists_eventually_solution_isBigO_of_norm_sq_gt hf hg hρ hα hgt)
     fun w w' hw hw' hwe hw'e ↦ isBigO_sub_of_isEquivalent_of_norm_sq_gt hg₀ hgt hw hw' hwe hw'e
-
-/-- **The dominant solution of a difference equation** (DLMF 2.9.8). Under the hypotheses of
-`TauCeti.exists_eventually_difference_solution_of_norm_sq_gt`, if moreover `g` vanishes nowhere,
-there is a solution of `w (n + 2) + f n * w (n + 1) + g n * w n = 0` for all `n` with the
-expansion `w n ∼ ρⁿ n^α ∑ aₛ n⁻ˢ`. -/
-theorem exists_difference_solution_of_norm_sq_gt {f g fs gs : ℕ → ℂ} {ρ α : ℂ}
-    (hf : HasAsymptoticExpansion atTop (fun q (n : ℕ) ↦ (n : ℂ)⁻¹ ^ q) fs f)
-    (hg : HasAsymptoticExpansion atTop (fun q (n : ℕ) ↦ (n : ℂ)⁻¹ ^ q) gs g)
-    (hg0 : ∀ n, g n ≠ 0) (hρ : ρ ^ 2 + fs 0 * ρ + gs 0 = 0)
-    (hα : α * (fs 0 * ρ + 2 * gs 0) = fs 1 * ρ + gs 1) (hgt : ‖gs 0‖ < ‖ρ‖ ^ 2) :
-    ∃ w : ℕ → ℂ, (∀ n, w (n + 2) + f n * w (n + 1) + g n * w n = 0) ∧
-      HasAsymptoticExpansion atTop (fun s (n : ℕ) ↦ ρ ^ n * (n : ℂ) ^ α * (n : ℂ)⁻¹ ^ s)
-        (differenceCoeff fs gs ρ α) w := by
-  obtain ⟨w, hw, hexp⟩ := exists_eventually_difference_solution_of_norm_sq_gt hf hg hρ hα hgt
-  obtain ⟨w', hw', hw'w⟩ := exists_difference_solution_eventuallyEq hg0 hw
-  exact ⟨w', hw', hexp.congr' hw'w.symm⟩
 
 end TauCeti

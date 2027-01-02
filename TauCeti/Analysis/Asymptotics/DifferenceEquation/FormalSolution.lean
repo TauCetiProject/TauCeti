@@ -40,8 +40,8 @@ this is DLMF's case of distinct characteristic roots under its assumption `g₀ 
 and `f₀ + 2ρ ≠ 0` says that `ρ` differs from the other root `-f₀ - ρ`. The actual
 solutions with the expansions `w(n) ∼ ρⁿ n^α ∑ aₛ n⁻ˢ` (DLMF 2.9.8) are obtained from these
 truncated formal solutions by solving a Volterra summation equation for the error, whose forcing
-term is the residual estimated here (Wong and Li); for the root of smaller modulus this is done in
-`TauCeti.Analysis.Asymptotics.DifferenceEquation.Recessive`.
+term is the residual estimated here (Wong and Li); for a root of at most the modulus of the other
+root this is done in `TauCeti.Analysis.Asymptotics.DifferenceEquation.Recessive`.
 
 ## Main definitions
 
