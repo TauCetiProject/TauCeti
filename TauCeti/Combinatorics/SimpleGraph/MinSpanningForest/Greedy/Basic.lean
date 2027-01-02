@@ -12,7 +12,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Paths
 # Greedy edge colouring for minimum spanning forests
 
 `SimpleGraph.GreedyColoring` records the blue cut rule and red cycle rule of Tarjan,
-*Data Structures and Network Algorithms* (1983), Chapter 6, §6.2.
+*Data Structures and Network Algorithms* (1983), Chapter 6, §6.1.
 `SimpleGraph.GreedyColoring.isAcyclic_fromEdgeSet` shows that the blue edges form a forest.
 `SimpleGraph.GreedyColoring.subset_edgeSet` and
 `SimpleGraph.GreedyColoring.red_subset_edgeSet` place both colours in the graph, and
