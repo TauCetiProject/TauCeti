@@ -229,17 +229,29 @@ lemma ordinaryPairQuotientDesc_basepoint (P : TopPair.{u}) {Y : TopCat.{u}}
   ConcreteCategory.congr_hom (pushout.inr_desc f
     (TopCat.ofHom ⟨fun _ : PUnit.{u + 1} ↦ y, continuous_const⟩) _) PUnit.unit
 
-/-- An ambient map sending the subspace to a chosen point has a unique descent taking the
-quotient basepoint to that point. -/
-lemma existsUnique_ordinaryPairQuotientDesc (P : TopPair.{u}) {Y : TopCat.{u}}
-    (f : P.fst ⟶ Y) (y : Y) (h : ∀ b : P.snd, f (P.map b) = y) :
-    ∃! g : P.ordinaryPairQuotient ⟶ Y,
-      P.ordinaryPairQuotientπ ≫ g = f ∧ g P.ordinaryPairQuotientBasepoint = y := by
-  refine ⟨P.ordinaryPairQuotientDesc f y h, ⟨by simp, by simp⟩, ?_⟩
-  intro g hg
-  apply ordinaryPairQuotient_hom_ext
-  · simpa using hg.1
-  · simpa using hg.2
+/-- A continuous map out of the ambient space that sends the subspace to a chosen point descends
+uniquely to a continuous map out of the pointed quotient that sends the added point to the chosen
+one. In contrast to `TopPair.ordinaryPairQuotientDesc`, the target may lie in any universe. -/
+lemma existsUnique_continuousMap_comp_ordinaryPairQuotientπ (P : TopPair.{u}) {Y : Type v}
+    [TopologicalSpace Y] (f : C(P.fst, Y)) (y : Y) (h : ∀ b : P.snd, f (P.map b) = y) :
+    ∃! g : C(P.ordinaryPairQuotient, Y), g.comp P.ordinaryPairQuotientπ.hom = f ∧
+      g P.ordinaryPairQuotientBasepoint = y := by
+  have hf : Function.FactorsThrough f P.ordinaryPairQuotientπ := fun x x' hx ↦ by
+    obtain rfl | ⟨⟨b, rfl⟩, ⟨b', rfl⟩⟩ := (P.ordinaryPairQuotientπ_eq_iff x x').1 hx
+    exacts [rfl, (h b).trans (h b').symm]
+  have hg := hf.extend_comp (fun _ ↦ y)
+  refine existsUnique_of_exists_of_unique ⟨⟨Function.extend P.ordinaryPairQuotientπ f fun _ ↦ y,
+    (P.continuous_ordinaryPairQuotient_iff _).2 (by rw [hg]; exact f.continuous)⟩,
+    ContinuousMap.ext (congrFun hg), ?_⟩
+      fun g g' ⟨hg, hg₀⟩ ⟨hg', hg₀'⟩ ↦ ContinuousMap.ext fun z ↦ ?_
+  · rw [ContinuousMap.coe_mk]
+    by_cases hx : ∃ x, P.ordinaryPairQuotientπ x = P.ordinaryPairQuotientBasepoint
+    · obtain ⟨x, hx⟩ := hx
+      obtain ⟨b, rfl⟩ := (P.ordinaryPairQuotientπ_eq_basepoint_iff x).1 hx
+      rw [← hx, hf.extend_apply, h]
+    · rw [Function.extend_apply' _ _ _ hx]
+  · obtain ⟨x, rfl⟩ | rfl := P.exists_ordinaryPairQuotientπ_or_eq_basepoint z
+    exacts [DFunLike.congr_fun (hg.trans hg'.symm) x, hg₀.trans hg₀'.symm]
 
 /-- For an empty subspace the quotient is the ambient space with an added disjoint point. -/
 def ordinaryPairQuotientEmptyHomeomorph (P : TopPair.{u}) [IsEmpty P.snd] :

@@ -35,6 +35,8 @@ the spaces is needed.
   `TauCeti.RelativeTopologicalKZero.pullback_ofHom`: the pullback of the class of a triple, of an
   element of the relative group of the restriction functor, and of the class of a bundle morphism.
 * `TauCeti.RelativeTopologicalKZero.toTopologicalKZero_pullback`: naturality of the difference map.
+* `TauCeti.RelativeTopologicalKZero.pullback_toTopologicalKZeroEquivOfIsEmpty_symm`: naturality of
+  the isomorphism `K(X, ∅) ≃ K⁰(X)`.
 * `TauCeti.RelativeTopologicalKZero.pullback_eq_zero_of_mapsTo_univ`: a map of pairs with image in
   the subset induces zero.
 -/
@@ -137,6 +139,16 @@ theorem toTopologicalKZero_pullback (f : C(X, X')) (hf : Set.MapsTo f Y Y')
       TopologicalKZero.pullback 𝕜 f (toTopologicalKZero 𝕜 X' Y' z) := by
   obtain ⟨⟨A, D, σ⟩, rfl⟩ := exists_eq_of z
   simp
+
+/-- Under the isomorphisms `K(X, ∅) ≃ K⁰(X)`, pullback of relative classes is pullback of classes
+of `K⁰`. -/
+@[simp]
+theorem pullback_toTopologicalKZeroEquivOfIsEmpty_symm [IsEmpty Y] [IsEmpty Y'] (f : C(X, X'))
+    (hf : Set.MapsTo f Y Y') (k : TopologicalKZero 𝕜 X') :
+    pullback 𝕜 f hf ((toTopologicalKZeroEquivOfIsEmpty 𝕜 X' Y').symm k) =
+      (toTopologicalKZeroEquivOfIsEmpty 𝕜 X Y).symm (TopologicalKZero.pullback 𝕜 f k) := by
+  rw [AddEquiv.eq_symm_apply, toTopologicalKZeroEquivOfIsEmpty_apply, toTopologicalKZero_pullback,
+    ← toTopologicalKZeroEquivOfIsEmpty_apply, AddEquiv.apply_symm_apply]
 
 /-- A triple whose bundles are pullbacks along the identity has the class of the triple of the
 original bundles with the same fibre maps. -/
