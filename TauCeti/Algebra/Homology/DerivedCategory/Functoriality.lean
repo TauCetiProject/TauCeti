@@ -678,6 +678,32 @@ theorem mapDerivedCategoryCompIso_right_unitality {F : C₁ ⥤ C₂} {G : C₂ 
   simp only [NatTrans.mapDerivedCategory_app_Q_obj, mapDerivedCategoryIdIso_hom_app,
     Category.assoc, Iso.inv_hom_id_app_assoc, ← Q.map_comp, hK]
 
+variable (F : C₁ ⥤ C₂) [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
+
+/-- Inserting the identity before the derived functor of `F` and comparing with the derived
+functor of `𝟭 C₁ ⋙ F` is the transformation induced by the inverse left unitor. -/
+@[reassoc]
+theorem mapDerivedCategoryCompIso_left_unitality_inv :
+    whiskerRight (mapDerivedCategoryIdIso C₁).inv F.mapDerivedCategory ≫
+        (mapDerivedCategoryCompIso (𝟭 C₁) F).hom =
+      (leftUnitor _).hom ≫ NatTrans.mapDerivedCategory (leftUnitor F).inv := by
+  rw [← isoWhiskerRight_inv, Iso.inv_comp_eq, ← NatIso.mapDerivedCategory_inv, ← Category.assoc,
+    Iso.eq_comp_inv, NatIso.mapDerivedCategory_hom,
+    mapDerivedCategoryCompIso_left_unitality (𝟙 _) (leftUnitor F).hom (by ext; simp),
+    NatTrans.mapDerivedCategory_id, Category.id_comp, isoWhiskerRight_hom]
+
+/-- Inserting the identity after the derived functor of `F` and comparing with the derived
+functor of `F ⋙ 𝟭 C₂` is the transformation induced by the inverse right unitor. -/
+@[reassoc]
+theorem mapDerivedCategoryCompIso_right_unitality_inv :
+    whiskerLeft F.mapDerivedCategory (mapDerivedCategoryIdIso C₂).inv ≫
+        (mapDerivedCategoryCompIso F (𝟭 C₂)).hom =
+      (rightUnitor _).hom ≫ NatTrans.mapDerivedCategory (rightUnitor F).inv := by
+  rw [← isoWhiskerLeft_inv, Iso.inv_comp_eq, ← NatIso.mapDerivedCategory_inv, ← Category.assoc,
+    Iso.eq_comp_inv, NatIso.mapDerivedCategory_hom,
+    mapDerivedCategoryCompIso_right_unitality (𝟙 _) (rightUnitor F).hom (by ext; simp),
+    NatTrans.mapDerivedCategory_id, Category.id_comp, isoWhiskerLeft_hom]
+
 end Unitality
 
 end CategoryTheory.Functor
