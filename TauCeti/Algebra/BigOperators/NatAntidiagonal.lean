@@ -151,11 +151,8 @@ theorem prod_antidiagonal_prod_antidiagonal_fst_swap [CommMonoid M] (n : ℕ) (f
 which is present exactly when `a < N`. -/
 theorem sum_Icc_ite_add_eq [AddCommMonoid M] (N a : ℕ) (g : ℕ → M) :
     ∑ c ∈ Icc 1 N, (if a + c = N then g c else 0) = if a < N then g (N - a) else 0 := by
-  split_ifs with h
-  · rw [sum_eq_single (N - a) (fun c _ hc ↦ ite_eq_right (by omega))
-      (fun hmem ↦ absurd (mem_Icc.2 ⟨by omega, by omega⟩) hmem)]
-    exact ite_eq_left (by omega)
-  · exact sum_eq_zero fun c hc ↦ ite_eq_right (by have := (mem_Icc.1 hc).1; omega)
+  rw [sum_ite_add_eq]
+  exact if_congr (by rw [mem_Icc]; omega) rfl rfl
 
 /-- A product over the integers strictly between `a` and `b = a + m + 2`, of terms depending on the
 distances to `a` and to `b`, is a product over `i + j = m`, the distances being `i + 1` and
