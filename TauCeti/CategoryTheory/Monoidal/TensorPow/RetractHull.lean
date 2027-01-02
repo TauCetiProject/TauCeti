@@ -11,10 +11,17 @@ public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 public import Mathlib.CategoryTheory.ObjectProperty.Retract
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.MonoidalFunctor
 public import TauCeti.CategoryTheory.ObjectProperty.BiproductRetractClosure
+import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 import TauCeti.CategoryTheory.Monoidal.Subcategory.BiproductRetractClosure
+import TauCeti.CategoryTheory.Monoidal.TensorPow.Nilpotent
 
 /-!
-# Retracts of finite sums of tensor powers
+# Retracts of tensor powers
+
+In a monoidal category the tensor powers of a retract are retracts. If the category has zero
+morphisms, then for `n ≥ 1` the biproduct of the powers `(X j)^{⊗ n}` is a retract of the power
+`(⨁ X)^{⊗ n}` of the biproduct, provided both biproducts exist. The tensor product need not preserve
+zero morphisms or biproducts.
 
 For an object `X` of a monoidal category with finite biproducts, `TauCeti.tensorPowRetractHull X`
 is the class of retracts of finite biproducts of tensor powers `X^{⊗ n}` with `n ≥ 0`: the
@@ -32,6 +39,10 @@ retract does. So the retract hull is the notion for representations on finite pr
 
 ## Main definitions
 
+* `CategoryTheory.Retract.tensorPow`: the tensor powers of a retract.
+* `CategoryTheory.Retract.unitTensorPowMul`: if the unit is a retract of `X^{⊗ m}`, it is a retract
+  of `X^{⊗ (m * n)}`.
+* `TauCeti.biproductTensorPowRetract`: `⨁ j, (X j)^{⊗ (n + 1)}` as a retract of `(⨁ X)^{⊗ (n + 1)}`.
 * `TauCeti.tensorPowRetractHull`: retracts of finite biproducts of tensor powers of an object.
 
 ## Main results
@@ -49,7 +60,71 @@ open CategoryTheory MonoidalCategory Limits
 
 universe v u v' u'
 
+namespace CategoryTheory.Retract
+
+variable {C : Type*} [Category* C] [MonoidalCategory C] {X Y : C}
+
+/-- The `n`-th tensor power of a retract. -/
+def tensorPow (r : Retract X Y) (n : ℕ) :
+    Retract (TauCeti.tensorPow X n) (TauCeti.tensorPow Y n) :=
+  r.map (TauCeti.tensorPowFunctor C n)
+
+@[simp]
+theorem tensorPow_i (r : Retract X Y) (n : ℕ) :
+    (r.tensorPow n).i = TauCeti.tensorPowMap r.i n := (rfl)
+
+@[simp]
+theorem tensorPow_r (r : Retract X Y) (n : ℕ) :
+    (r.tensorPow n).r = TauCeti.tensorPowMap r.r n := (rfl)
+
+/-- If the tensor unit is a retract of `X^{⊗m}`, it is a retract of `X^{⊗(m * n)}`. -/
+def unitTensorPowMul {m : ℕ} (r : Retract (𝟙_ C) (TauCeti.tensorPow X m)) (n : ℕ) :
+    Retract (𝟙_ C) (TauCeti.tensorPow X (m * n)) :=
+  (Retract.ofIso (TauCeti.tensorPowUnitIso n).symm).trans
+    ((r.tensorPow n).trans (.ofIso (TauCeti.tensorPowMulIso X m n)))
+
+@[simp]
+theorem unitTensorPowMul_i {m : ℕ} (r : Retract (𝟙_ C) (TauCeti.tensorPow X m)) (n : ℕ) :
+    (r.unitTensorPowMul n).i = (TauCeti.tensorPowUnitIso n).inv ≫
+      TauCeti.tensorPowMap r.i n ≫ (TauCeti.tensorPowMulIso X m n).hom := (rfl)
+
+@[simp]
+theorem unitTensorPowMul_r {m : ℕ} (r : Retract (𝟙_ C) (TauCeti.tensorPow X m)) (n : ℕ) :
+    (r.unitTensorPowMul n).r = ((TauCeti.tensorPowMulIso X m n).inv ≫
+      TauCeti.tensorPowMap r.r n) ≫ (TauCeti.tensorPowUnitIso n).hom := (rfl)
+
+end CategoryTheory.Retract
+
 namespace TauCeti
+
+section BiproductTensorPow
+
+variable {C : Type*} [Category* C] [HasZeroMorphisms C] [MonoidalCategory C]
+
+variable {ι : Type*} (X : ι → C) [HasBiproduct X]
+
+/-- The biproduct of the positive tensor powers `(X j)^{⊗(n+1)}` is a retract of the tensor power
+`(⨁ X)^{⊗(n+1)}`, through the tensor powers of the inclusions and projections of `⨁ X`. -/
+noncomputable def biproductTensorPowRetract (n : ℕ)
+    [h : HasBiproduct fun j ↦ tensorPow (X j) (n + 1)] :
+    Retract (⨁ fun j ↦ tensorPow (X j) (n + 1)) (tensorPow (⨁ X) (n + 1)) :=
+  -- The powers `(X j)^{⊗(n+1)}` are the values of the functor `tensorPowFunctor C (n + 1)`.
+  have : HasBiproduct ((tensorPowFunctor C (n + 1)).obj ∘ X) := h
+  { i := (tensorPowFunctor C (n + 1)).biproductComparison' X
+    r := (tensorPowFunctor C (n + 1)).biproductComparison X
+    retract := (tensorPowFunctor C (n + 1)).biproductComparison'_comp_biproductComparison X }
+
+@[simp]
+theorem biproductTensorPowRetract_i (n : ℕ) [HasBiproduct fun j ↦ tensorPow (X j) (n + 1)] :
+    (biproductTensorPowRetract X n).i =
+      biproduct.desc fun j ↦ tensorPowMap (biproduct.ι X j) (n + 1) := (rfl)
+
+@[simp]
+theorem biproductTensorPowRetract_r (n : ℕ) [HasBiproduct fun j ↦ tensorPow (X j) (n + 1)] :
+    (biproductTensorPowRetract X n).r =
+      biproduct.lift fun j ↦ tensorPowMap (biproduct.π X j) (n + 1) := (rfl)
+
+end BiproductTensorPow
 
 section Basic
 

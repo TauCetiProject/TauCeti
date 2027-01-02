@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.BigOperators.Finsupp.Basic
+public import Mathlib.Data.Finset.NatAntidiagonal
 
 /-!
 # Products over finitely supported functions
@@ -22,7 +23,11 @@ divisors, multiplying by `h a b ≠ 0` keeps nonzero products nonzero, so a sum 
 nonzero terms, which is `0` by convention, stays one.
 
 It also evaluates a nested product over a family of finitely supported functions `g a`, restricted
-to a finite set of pairs, as a product over these pairs (`Finsupp.prod_prod_ite_mem`).
+to a finite set of pairs, as a product over these pairs (`Finsupp.prod_prod_ite_mem`,
+`Finsupp.prod_prod_comp_ite_mem`).
+
+Finally, it computes the coefficients of the polynomial `p λⁱ (λ + μ)ʲ` in two variables, written
+as a finitely supported function (`Finsupp.sum_single_antidiagonal_apply`).
 -/
 
 public section
@@ -62,8 +67,8 @@ finite set `s` is the product over `s`. -/
 functions which vanish where `f` does. The sum over `f` and `g a` of the terms with index `(a, b)`
 in a finite set `s` is the sum over `s`. -/]
 theorem prod_prod_ite_mem {β P Q : Type*} [Zero P] [Zero Q] [DecidableEq α] [DecidableEq β]
-    {f : α →₀ P} {g : α → β →₀ Q} (hg : ∀ a, f a = 0 → g a = 0) (s : Finset (α × β))
-    {h : α → β → Q → N} (hh : ∀ a b, h a b 0 = 1) :
+    {f : α →₀ P} {g : α → β →₀ Q} (s : Finset (α × β)) (hg : ∀ p ∈ s, f p.1 = 0 → g p.1 p.2 = 0)
+    {h : α → β → Q → N} (hh : ∀ p ∈ s, h p.1 p.2 0 = 1) :
     (f.prod fun a _ ↦ (g a).prod fun b y ↦ if (a, b) ∈ s then h a b y else 1) =
       ∏ p ∈ s, h p.1 p.2 (g p.1 p.2) := by
   simp only [Finsupp.prod]
@@ -72,8 +77,43 @@ theorem prod_prod_ite_mem {β P Q : Type*} [Zero P] [Zero Q] [DecidableEq α] [D
   · rintro ⟨⟩ _ _ ⟨⟩ _ _ h
     simpa using h
   · rintro ⟨a, b⟩ hp hne
-    have h2 : g a b ≠ 0 := fun h0 ↦ hne (by rw [h0, hh])
-    have h1 : f a ≠ 0 := fun h0 ↦ h2 (by simp [hg a h0])
+    have h2 : g a b ≠ 0 := fun h0 ↦ hne (by rw [h0, hh _ hp])
+    have h1 : f a ≠ 0 := fun h0 ↦ h2 (hg _ hp h0)
     exact ⟨⟨a, b⟩, by simp_all, hne, rfl⟩
+
+/-- The case of `Finsupp.prod_prod_ite_mem` in which the finitely supported function `g a` is a
+function `G` of the value `f a`, where `G` maps zero to zero. -/
+@[to_additive /-- The case of `Finsupp.sum_sum_ite_mem` in which the finitely supported function
+`g a` is a function `G` of the value `f a`, where `G` maps zero to zero. -/]
+theorem prod_prod_comp_ite_mem {β P Q : Type*} [Zero P] [Zero Q] [DecidableEq α] [DecidableEq β]
+    {f : α →₀ P} {G : P → β →₀ Q} (s : Finset (α × β)) (hG : ∀ p ∈ s, G 0 p.2 = 0)
+    {h : α → β → Q → N} (hh : ∀ p ∈ s, h p.1 p.2 0 = 1) :
+    (f.prod fun a x ↦ (G x).prod fun b y ↦ if (a, b) ∈ s then h a b y else 1) =
+      ∏ p ∈ s, h p.1 p.2 (G (f p.1) p.2) :=
+  prod_prod_ite_mem (g := fun a ↦ G (f a)) s (fun p hp ha ↦ by rw [ha, hG p hp]) hh
+
+open Finset.HasAntidiagonal (antidiagonal mem_antidiagonal) in
+/-- **The coefficient of `λᵐ μⁿ` in `p λⁱ (λ + μ)ʲ`** is `j.choose n • p` if `i + j = m + n`, and
+zero otherwise. A polynomial in `λ` and `μ` is written as the finitely supported function of its
+coefficients, and `(λ + μ)ʲ` is expanded by the binomial theorem. -/
+theorem sum_single_antidiagonal_apply {M : Type*} [AddCommMonoid M] (i j m n : ℕ) (p : M) :
+    ∑ q ∈ antidiagonal j, single (i + q.1, q.2) (j.choose q.1 • p) (m, n) =
+      if i + j = m + n then j.choose n • p else 0 := by
+  classical
+  simp only [single_apply, Prod.mk.injEq]
+  split_ifs with h
+  · rcases le_or_gt n j with hn | hn
+    · rw [Finset.sum_eq_single_of_mem (j - n, n) (by simp [hn]) fun q hq hne ↦
+          ite_eq_right fun h' ↦ hne ?_,
+        ite_eq_left ⟨by dsimp only; omega, rfl⟩, Nat.choose_symm hn]
+      rw [mem_antidiagonal] at hq
+      ext <;> dsimp only <;> omega
+    · rw [Nat.choose_eq_zero_of_lt hn, zero_smul]
+      refine Finset.sum_eq_zero fun q hq ↦ ite_eq_right ?_
+      rw [mem_antidiagonal] at hq
+      omega
+  · refine Finset.sum_eq_zero fun q hq ↦ ite_eq_right ?_
+    rw [mem_antidiagonal] at hq
+    omega
 
 end Finsupp

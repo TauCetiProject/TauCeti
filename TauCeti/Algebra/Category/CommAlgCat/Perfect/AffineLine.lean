@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.AffineSpace
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.Algebra.MvPolynomial.Lift
 import TauCeti.FieldTheory.Perfect
+import TauCeti.RingTheory.Perfect.PerfectClosure
 import TauCeti.RingTheory.Perfect.ValuationRing
 import TauCeti.RingTheory.PowerSeries.Basic
 
@@ -89,20 +90,6 @@ private theorem lift_evalRingHom_eq_lift_constantCoeff {p : ℕ} [Fact p.Prime] 
   rw [← map_pow, ← map_pow, hx, hy,
     PerfectRing.lift_comp_apply, PerfectRing.lift_comp_apply]
   exact Polynomial.eval_zero_eq_constantCoeff_of_eval₂_eq hβ hα hPB
-
-/-- The map `t ↦ s⁻¹` from the perfection `A` of `k[t]` to a perfect field `E` over `k⟦s⟧` in which
-`s` is not zero. -/
-private theorem exists_ringHom_mul_eq_one {p : ℕ} [Fact p.Prime] {k E A : Type*} [CommRing k]
-    [CharP k p] [Field E] [CharP E p] [PerfectRing E p] [CommRing A] [CharP A p] (iA : k[X] →+* A)
-    [IsPRadical iA p] {γ : k⟦X⟧ →+* E} (hγ : γ PowerSeries.X ≠ 0) :
-    ∃ α : A →+* E, α (iA Polynomial.X) * γ PowerSeries.X = 1 ∧
-      ∀ c, α (iA (Polynomial.C c)) = γ (PowerSeries.C c) := by
-  let e := Polynomial.eval₂RingHom (γ.comp PowerSeries.C) (γ PowerSeries.X)⁻¹
-  refine ⟨PerfectRing.lift iA e p, ?_, fun c ↦ ?_⟩
-  · rw [PerfectRing.lift_comp_apply, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_X,
-      inv_mul_cancel₀ hγ]
-  · rw [PerfectRing.lift_comp_apply, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_C,
-      RingHom.comp_apply]
 
 namespace TauCeti.CommAlgCat.PerfectFpAlgCat
 
@@ -205,8 +192,13 @@ theorem exists_affineLine_germ_infinity :
   have hβ : Function.Injective β := IsFractionRing.injective V₀ E₀
   have : CharP E₀ p := charP_of_injective_ringHom hβ p
   have hβV : Function.Injective (β.comp iV) := hβ.comp (IsPRadical.injective iV p)
-  obtain ⟨α₀, hα, hαC⟩ := exists_ringHom_mul_eq_one (p := p) iA
-    ((map_ne_zero_iff (β.comp iV) hβV).2 PowerSeries.X_ne_zero)
+  -- The map `α₀` is evaluation at `s⁻¹`.
+  obtain ⟨α₀, hα₀, hX⟩ := exists_ringHom_perfectClosure_polynomial p
+    ((β.comp iV).comp PowerSeries.C) (β (iV PowerSeries.X))⁻¹
+  have hα : α₀ (iA Polynomial.X) * β (iV PowerSeries.X) = 1 := by
+    rw [hX]
+    exact inv_mul_cancel₀ ((map_ne_zero_iff (β.comp iV) hβV).2 PowerSeries.X_ne_zero)
+  have hαC : ∀ c, α₀ (iA (Polynomial.C c)) = β (iV (PowerSeries.C c)) := RingHom.congr_fun hα₀
   -- The same rings and maps in the category of perfect `k`-algebras.
   let _ : Algebra k V₀ := (iV.comp PowerSeries.C).toAlgebra
   let _ : Algebra k A₀ := (iA.comp Polynomial.C).toAlgebra
