@@ -97,9 +97,7 @@ theorem mapDomain_dualGroupCongr_hom_torusPoints {R : Type*} [CommSemiring R] [A
         (t.comp g.coweightEquiv.symm.toAddMonoidHom.toMultiplicative) := by
   have hw : (RootPairing.Equiv.symm _ _ g.flip).toHom.weightMap =
       g.coweightEquiv.symm.toLinearMap := by
-    rw [← RootPairing.Equiv.weightEquiv_symm_flip]
-    ext
-    simp
+    rw [← RootPairing.Equiv.coe_weightEquiv, RootPairing.Equiv.weightEquiv_symm_flip]
   rw [(isPinnedHom_dualGroupCongr K hg).mapDomain_torusPoints, hw]
 
 /-- The identity of the based root datum gives the identity of the dual group. -/
@@ -107,8 +105,8 @@ theorem mapDomain_dualGroupCongr_hom_torusPoints {R : Type*} [CommSemiring R] [A
 theorem dualGroupCongr_id :
     dualGroupCongr K (g := RootPairing.Equiv.id D.rootDatum) D.base.map_id = Iso.refl _ := by
   refine (eq_dualGroupCongr K _ ?_).symm
-  rw [RootPairing.Equiv.flip_id]
-  exact (IsPinnedIso.refl _).symm.isPinnedHom
+  rw [RootPairing.Equiv.flip_id, RootPairing.Equiv.symm_id]
+  exact (IsPinnedIso.refl _).isPinnedHom
 
 /-- The isomorphisms of dual groups compose. -/
 @[simp]

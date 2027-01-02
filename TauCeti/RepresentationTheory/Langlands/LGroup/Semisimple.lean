@@ -373,11 +373,13 @@ private theorem IsSemisimple.congr {H' : _root_.CommHopfAlgCat.{u} k} {W' : Type
   -- Conjugation by `e` takes `σ(W)` to `σ'(W')`, so `e` gives a homomorphism of the finite forms.
   let θ : σ.range →* σ'.range := (e.conjAut.toMonoidHom.comp σ.range.subtype).codRestrict σ'.range
     (by rintro ⟨_, w, rfl⟩; exact ⟨f w, (hσ w).symm⟩)
-  have hθ (w : W) : θ (σ.rangeRestrict w) = σ'.rangeRestrict (f w) := Subtype.ext (hσ w)
+  have hθ (w : W) : θ (σ.rangeRestrict w) = σ'.rangeRestrict (f w) :=
+    Subtype.ext (by simp [θ, hσ])
   have hφ (q : σ.range) : (σ'.range.subtype (θ q)).asIso.hom ≫ e.inv =
       e.inv ≫ (σ.range.subtype q).asIso.hom := by
     obtain ⟨w, rfl⟩ := σ.rangeRestrict_surjective q
-    rw [hθ]
+    rw [hθ, Subgroup.subtype_apply, Subgroup.subtype_apply, MonoidHom.coe_rangeRestrict,
+      MonoidHom.coe_rangeRestrict]
     exact (CommSq.mk (h w).symm).horiz_inv.w.symm
   have hs := ((isSemisimple_def x).mp hx).mapDomain
     (ConstantGroup.restrictActing σ'.range.subtype θ ≫ ConstantGroup.mapNormal e.inv hφ).hom

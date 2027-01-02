@@ -66,7 +66,7 @@ evaluated on `K`-algebras.
   composes in stages and is trivial along the identity. The comparisons are natural by
   `CommHopfAlgCat.Hom.baseChangeTowerIso_hom_naturality` and
   `CommHopfAlgCat.Hom.baseChangeSelfIso_hom_naturality`.
-* `CommHopfAlgCat.mapDomain_baseChangeSelfIso_hom`: on points, the identification for the identity is
+* `CommHopfAlgCat.mapDomain_baseChangeSelfIso_hom`: on points, `CommHopfAlgCat.baseChangeSelfIso` is
   the base change of points.
 * `CommHopfAlgCat.conjAut_baseChangeAction_baseChangeAction` and
   `CommHopfAlgCat.conjAut_baseChangeAction_self`: the same laws for the base change of an action.

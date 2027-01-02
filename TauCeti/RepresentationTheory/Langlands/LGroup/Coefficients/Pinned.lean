@@ -91,6 +91,15 @@ variable {ι X Y ι' X' Y' ι'' X'' Y'' : Type*} [AddCommGroup X] [AddCommGroup 
   (L : M.PinnedAction a) (L' : M'.PinnedAction a')
   (ha : ∀ γ, (a' γ : P'.Aut) = g.autCongr (a γ : P.Aut))
 
+include he ha in
+/-- A pinned isomorphism `G_S ≅ G'` over an equivalence `g` which matches the two actions of `Γ` on
+the root data is equivariant. This is the form in which `TauCeti.Langlands.LGroup.congr` uses it. -/
+theorem baseChangeAction_comp_pinnedIso (γ : Γ) :
+    (baseChangeAction S L.coordinate γ).asIso.hom ≫ e.hom =
+      e.hom ≫ (L'.coordinate (MulEquiv.refl Γ γ)).asIso.hom := by
+  rw [MulEquiv.refl_apply, he.baseChangeAction_coordinate_hom_comp L L'
+    (by rw [ha γ, RootPairing.Equiv.autCongr_toHom_comp])]
+
 section Algebra
 
 variable (A : Type*) [CommRing A] [Algebra R A] [Algebra S A] [IsScalarTower R S A]
@@ -101,18 +110,14 @@ an equivalence `g` of root data which matches the actions of `Γ`. This is the i
 `G(A) ⋊ Γ ≅ G'(A) ⋊ Γ` for an `S`-algebra `A`. -/
 def pinnedBaseChangeMulEquiv : LGroup L.coordinate A ≃* LGroup L'.coordinate A :=
   (baseChangeMulEquiv L.coordinate S A).trans
-    (congr e (.refl Γ) (fun γ ↦ by
-      rw [MulEquiv.refl_apply, he.baseChangeAction_coordinate_hom_comp L L'
-        (by rw [ha γ, RootPairing.Equiv.autCongr_toHom_comp])]) A)
+    (congr e (.refl Γ) (baseChangeAction_comp_pinnedIso he L L' ha) A)
 
 /-- The isomorphism is the one between the L-groups of `G` and `G_S`, followed by the one given by
 `G_S ≅ G'`. -/
 theorem pinnedBaseChangeMulEquiv_def :
     pinnedBaseChangeMulEquiv he L L' ha A =
       (baseChangeMulEquiv L.coordinate S A).trans
-        (congr e (.refl Γ) (fun γ ↦ by
-          rw [MulEquiv.refl_apply, he.baseChangeAction_coordinate_hom_comp L L'
-            (by rw [ha γ, RootPairing.Equiv.autCongr_toHom_comp])]) A) :=
+        (congr e (.refl Γ) (baseChangeAction_comp_pinnedIso he L L' ha) A) :=
   (rfl)
 
 @[simp]
@@ -169,10 +174,8 @@ theorem pinnedBaseChangeMulEquiv_symm_inr (γ : Γ) :
 theorem pinnedBaseChangeMulEquiv_symm_inl_torusPoints (t : Multiplicative X' →* Aˣ) :
     (pinnedBaseChangeMulEquiv he L L' ha A).symm (inl (M'.torusPoints t)) =
       inl (M.torusPoints (t.comp g.weightEquiv.toAddMonoidHom.toMultiplicative)) := by
-  have hg : g.toHom.weightMap = g.weightEquiv.toLinearMap :=
-    LinearMap.ext fun x ↦ (RootPairing.Equiv.weightEquiv_apply g x).symm
   rw [pinnedBaseChangeMulEquiv_symm_inl, he.mapDomain_torusPoints, M.baseChange_torusPoints S,
-    MulEquiv.symm_apply_apply, hg]
+    MulEquiv.symm_apply_apply, ← RootPairing.Equiv.coe_weightEquiv]
 
 /-- **The isomorphism on the tori.** The point of `t : X → Aˣ` goes to the point of
 `t ∘ g⁻¹ : X' → Aˣ`. -/
@@ -229,9 +232,7 @@ theorem continuous_pinnedBaseChangeMulEquiv_symm :
     Continuous (pinnedBaseChangeMulEquiv he L L' ha A).symm := by
   have h : ⇑(pinnedBaseChangeMulEquiv he L L' ha A).symm =
       (baseChangeMulEquiv L.coordinate S A).symm ∘
-        (congr e (.refl Γ) (fun γ ↦ by
-          rw [MulEquiv.refl_apply, he.baseChangeAction_coordinate_hom_comp L L'
-            (by rw [ha γ, RootPairing.Equiv.autCongr_toHom_comp])]) A).symm :=
+        (congr e (.refl Γ) (baseChangeAction_comp_pinnedIso he L L' ha) A).symm :=
     funext fun y ↦ by
       rw [pinnedBaseChangeMulEquiv, MulEquiv.symm_trans_apply, Function.comp_apply]
   rw [h, congr_symm]
@@ -283,9 +284,7 @@ theorem pinnedBaseChange_apply (x : LGroup L.coordinate R) :
 isomorphism given by `G_S ≅ G'`. -/
 theorem pinnedBaseChange_eq_congr_comp_baseChange :
     ⇑(pinnedBaseChange he L L' ha) =
-      congr e (.refl Γ) (fun γ ↦ by
-        rw [MulEquiv.refl_apply, he.baseChangeAction_coordinate_hom_comp L L'
-          (by rw [ha γ, RootPairing.Equiv.autCongr_toHom_comp])]) S ∘
+      congr e (.refl Γ) (baseChangeAction_comp_pinnedIso he L L' ha) S ∘
         baseChange L.coordinate S :=
   funext fun x ↦ by
     rw [pinnedBaseChange_apply, pinnedBaseChangeMulEquiv, MulEquiv.trans_apply,
@@ -475,43 +474,6 @@ theorem continuous_pinnedBaseChange [TopologicalSpace Γ] [TopologicalSpace R] [
 
 end Hom
 
-section Semisimple
-
-variable {k K : Type u} [Field k] [CharZero k] [Field K] [CharZero K] [Algebra k K]
-  {H : _root_.CommHopfAlgCat.{u} k} [Algebra.Smooth k H]
-  {H' : _root_.CommHopfAlgCat.{u} K} [Algebra.Smooth K H']
-  {p : Pinning k H r} {p' : Pinning K H' r'} {M : p.torus.RootModel p.borel b}
-  {M' : p'.torus.RootModel p'.borel b'} {e : CommHopfAlgCat.baseChange (K := K) H ≅ H'}
-  (he : (M.baseChange K).IsPinnedHom M' g.toHom e.hom) (L : M.PinnedAction a)
-  (L' : M'.PinnedAction a')
-  (ha : ∀ γ, (a' γ : P'.Aut) = g.autCongr (a γ : P.Aut)) [Finite a.range] [Finite a'.range]
-
-/-- **The isomorphism preserves and detects semisimple elements**, if `R` and `A = S` are fields of
-characteristic zero. -/
-@[simp]
-theorem isSemisimple_pinnedBaseChangeMulEquiv_iff {x : LGroup L.coordinate K} :
-    IsSemisimple (pinnedBaseChangeMulEquiv he L L' ha K x) ↔ IsSemisimple x := by
-  rw [pinnedBaseChangeMulEquiv, MulEquiv.trans_apply, isSemisimple_congr_iff,
-    isSemisimple_baseChangeMulEquiv_iff]
-
-/-- **Extension of coefficients preserves and detects semisimple elements**, for fields of
-characteristic zero. -/
-@[simp]
-theorem isSemisimple_pinnedBaseChange_iff {x : LGroup L.coordinate k} :
-    IsSemisimple (pinnedBaseChange he L L' ha x) ↔ IsSemisimple x := by
-  rw [pinnedBaseChange_eq_congr_comp_baseChange, Function.comp_apply, isSemisimple_congr_iff,
-    isSemisimple_baseChange_iff]
-
-/-- **Extension of coefficients along an isomorphism `k → K` preserves and detects semisimple
-elements**, as an isomorphism of L-groups. -/
-@[simp]
-theorem isSemisimple_pinnedBaseChangeMulEquivOfBijective_iff
-    (hK : Function.Bijective (algebraMap k K)) {x : LGroup L.coordinate k} :
-    IsSemisimple (pinnedBaseChangeMulEquivOfBijective he L L' ha hK x) ↔ IsSemisimple x := by
-  rw [pinnedBaseChangeMulEquivOfBijective_apply, isSemisimple_pinnedBaseChange_iff]
-
-end Semisimple
-
 section Trans
 
 variable [CommRing S'] [IsDomain S'] [CharZero S'] [Algebra R S'] [Algebra S S']
@@ -566,6 +528,60 @@ theorem pinnedBaseChangeMulEquivOfBijective_trans (hS : Function.Bijective (alge
       ← pinnedBaseChange_comp he L L' ha he' he'' L'' ha', MonoidHom.comp_apply]
 
 end Trans
+
+section Semisimple
+
+variable {k K : Type u} [Field k] [CharZero k] [Field K] [CharZero K] [Algebra k K]
+  {H : _root_.CommHopfAlgCat.{u} k} [Algebra.Smooth k H]
+  {H' : _root_.CommHopfAlgCat.{u} K} [Algebra.Smooth K H']
+  {p : Pinning k H r} {p' : Pinning K H' r'} {M : p.torus.RootModel p.borel b}
+  {M' : p'.torus.RootModel p'.borel b'} {e : CommHopfAlgCat.baseChange (K := K) H ≅ H'}
+  (he : (M.baseChange K).IsPinnedHom M' g.toHom e.hom) (L : M.PinnedAction a)
+  (L' : M'.PinnedAction a')
+  (ha : ∀ γ, (a' γ : P'.Aut) = g.autCongr (a γ : P.Aut)) [Finite a.range] [Finite a'.range]
+
+/-- The special case of `isSemisimple_pinnedBaseChangeMulEquiv_iff` in which the field of
+coefficients is the base field of `G'`. -/
+private theorem isSemisimple_pinnedBaseChangeMulEquiv_base_iff {x : LGroup L.coordinate K} :
+    IsSemisimple (pinnedBaseChangeMulEquiv he L L' ha K x) ↔ IsSemisimple x := by
+  rw [pinnedBaseChangeMulEquiv, MulEquiv.trans_apply, isSemisimple_congr_iff,
+    isSemisimple_baseChangeMulEquiv_iff]
+
+/-- **The isomorphism preserves and detects semisimple elements**, for base fields `k` and `K` of
+characteristic zero and coefficients in any extension field `F` of `K`. -/
+@[simp]
+theorem isSemisimple_pinnedBaseChangeMulEquiv_iff {F : Type u} [Field F] [Algebra k F]
+    [Algebra K F] [IsScalarTower k K F] {x : LGroup L.coordinate F} :
+    IsSemisimple (pinnedBaseChangeMulEquiv he L L' ha F x) ↔ IsSemisimple x := by
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  -- Extend the base field of `G'` to `F` and use the special case for `K → F` and for `k → F`.
+  have he' := (IsPinnedIso.refl (M'.baseChange F)).isPinnedHom
+  have he'' := he.baseChange_trans he'
+  rw [← RootPairing.Equiv.toHom_comp] at he''
+  have h := DFunLike.congr_fun (pinnedBaseChangeMulEquiv_trans he L L' ha he'
+    (e'' := (baseChangeTowerIso k F H).symm ≪≫ (baseChangeFunctor (K := F)).mapIso e ≪≫ .refl _)
+    he'' (L'.baseChange F) (fun _ ↦ by simp) F) x
+  rw [MulEquiv.trans_apply] at h
+  rw [← isSemisimple_pinnedBaseChangeMulEquiv_base_iff he' L' (L'.baseChange F) (fun _ ↦ by simp), h,
+    isSemisimple_pinnedBaseChangeMulEquiv_base_iff]
+
+/-- **Extension of coefficients preserves and detects semisimple elements**, for fields of
+characteristic zero. -/
+@[simp]
+theorem isSemisimple_pinnedBaseChange_iff {x : LGroup L.coordinate k} :
+    IsSemisimple (pinnedBaseChange he L L' ha x) ↔ IsSemisimple x := by
+  rw [pinnedBaseChange_eq_congr_comp_baseChange, Function.comp_apply, isSemisimple_congr_iff,
+    isSemisimple_baseChange_iff]
+
+/-- **Extension of coefficients along an isomorphism `k → K` preserves and detects semisimple
+elements**, as an isomorphism of L-groups. -/
+@[simp]
+theorem isSemisimple_pinnedBaseChangeMulEquivOfBijective_iff
+    (hK : Function.Bijective (algebraMap k K)) {x : LGroup L.coordinate k} :
+    IsSemisimple (pinnedBaseChangeMulEquivOfBijective he L L' ha hK x) ↔ IsSemisimple x := by
+  rw [pinnedBaseChangeMulEquivOfBijective_apply, isSemisimple_pinnedBaseChange_iff]
+
+end Semisimple
 
 section Self
 
