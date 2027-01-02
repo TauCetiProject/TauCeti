@@ -200,7 +200,7 @@ theorem HasFiniteVariation.of_edist_le (hY : HasFiniteVariation Y)
       filter_upwards [self_mem_nhdsWithin] with s (hs : t < s)
       exact ne_top_of_le_ne_top (hY.locallyBoundedVariationOn ω t s (mem_univ _) (mem_univ _))
         (eVariationOn.edist_le (Y · ω) ⟨mem_univ s, hs.le, le_rfl⟩ ⟨mem_univ t, le_rfl, hs.le⟩)
-    refine tendsto_of_tendsto_edist_zero <| tendsto_of_tendsto_of_tendsto_of_le_of_le'
+    refine Filter.Tendsto.of_edist_zero <| tendsto_of_tendsto_of_tendsto_of_le_of_le'
       tendsto_const_nhds
       (Filter.Tendsto.edist_self_of_eventually_ne_top (hY.isRightContinuous ω t) hfin)
       (.of_forall fun _ ↦ zero_le) ?_

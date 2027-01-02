@@ -55,7 +55,7 @@ in pseudometric spaces, and criteria for uniform convergence through extended di
 * `TauCeti.edist_lt_two_mul_of_mem_eball`: any two points in `Metric.eball p r` lie at extended
   distance strictly less than `2 * r`.
 * `Metric.closedEBall_subset_eball`: `Metric.closedEBall x ε₁ ⊆ Metric.eball x ε₂` for `ε₁ < ε₂`.
-* `TauCeti.tendsto_of_tendsto_edist_zero`: convergence of the distance to `0` gives convergence.
+* `Filter.Tendsto.of_edist_zero`: convergence of the distance to `0` gives convergence.
 * `Filter.Tendsto.edist_self_of_eventually_ne_top`: convergence at finite distance gives convergence
   of the distance to `0`.
 -/
@@ -100,7 +100,7 @@ variable {X : Type*} [TopologicalSpace X] [WeakPseudoEMetricSpace X]
 
 /-- In a weak extended pseudometric space, a function whose distance to `x` tends to `0` tends
 to `x`. -/
-theorem tendsto_of_tendsto_edist_zero {ι : Type*} {l : Filter ι} {f : ι → X} {x : X}
+theorem _root_.Filter.Tendsto.of_edist_zero {ι : Type*} {l : Filter ι} {f : ι → X} {x : X}
     (h : Tendsto (fun i ↦ edist (f i) x) l (𝓝 0)) : Tendsto f l (𝓝 x) := by
   refine Tendsto.mono_right ?_ (nhds_mono WeakPseudoEMetricSpace.topology_le)
   let : PseudoEMetricSpace X :=
