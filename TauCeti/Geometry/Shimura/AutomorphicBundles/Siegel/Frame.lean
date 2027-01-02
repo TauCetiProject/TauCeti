@@ -196,6 +196,12 @@ variable (s : SiegelLeviFrame I P) (a : GL I Γ(X, ⊤) × Γ(X, ⊤)ˣ)
 /-- Write the matrix action as precomposition by the corresponding automorphisms. -/
 theorem op_smul_eq : op a • s = op (leviEquiv X I a) • s := (rfl)
 
+/-- Transport along a similitude of Hodge factors commutes with the right Levi action. -/
+@[simp]
+theorem op_smul_trans {L' H' : X.Modules} {Q : ExactPairing H' L'} (g : P.Similitude Q) :
+    (op a • s).trans g = op a • s.trans g := by
+  rw [op_smul_eq, Similitude.smul_trans, op_smul_eq (s.trans g)]
+
 /-- The Lie frame changes by the matrix itself. -/
 @[simp]
 theorem op_smul_fst_hom : (op a • s).fst.hom = (freeMatrixHom a.1.val).hom ≫ s.fst.hom := by
@@ -232,9 +238,17 @@ theorem leviTrivialization_mul (b : GL I Γ(X, ⊤) × Γ(X, ⊤)ˣ) :
   rw [leviTrivialization_apply, op_mul, mul_smul, leviTrivialization_apply]
 
 /-- Recover the change of frame in matrix and unit coordinates. -/
-@[simp]
 theorem leviTrivialization_symm_apply (t : SiegelLeviFrame I P) :
     s.leviTrivialization.symm t = (leviEquiv X I).symm (s.trivialization.symm t) := (rfl)
+
+@[simp]
+theorem leviTrivialization_symm_op_smul : s.leviTrivialization.symm (op a • s) = a := by
+  rw [← leviTrivialization_apply, Equiv.symm_apply_apply]
+
+@[simp]
+theorem op_leviTrivialization_symm_smul (t : SiegelLeviFrame I P) :
+    op (s.leviTrivialization.symm t) • s = t := by
+  rw [← leviTrivialization_apply, Equiv.apply_symm_apply]
 
 /-- No nonidentity Levi element fixes a polarized frame. -/
 instance : IsCancelSMul (GL I Γ(X, ⊤) × Γ(X, ⊤)ˣ)ᵐᵒᵖ (SiegelLeviFrame I P) :=
@@ -270,6 +284,13 @@ def baseChange : SiegelLeviFrame I ((pullback f).mapExactPairing H L) :=
   let e : (pullback f).obj (free X I).obj ≅ (free Y I).obj :=
     _root_.SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom I
   (Similitude.ofIso _ _ e.symm 1).trans (s.map (pullback f))
+
+/-- Pulling back a transported frame amounts to transporting by the pulled-back similitude. -/
+@[simp]
+theorem baseChange_trans {L' H' : X.Modules} {Q : ExactPairing H' L'} (g : P.Similitude Q) :
+    baseChange (s.trans g) f = (s.baseChange f).trans (g.map (pullback f)) := by
+  dsimp only [baseChange]
+  rw [Similitude.map_trans, Similitude.trans_assoc]
 
 @[simp]
 theorem baseChange_fst : (s.baseChange f).fst =

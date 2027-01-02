@@ -100,6 +100,41 @@ theorem ofIso_snd_hom (e : X ≅ Y) (c : Aut (𝟙_ C)) :
     (ofIso P Q e c).snd.hom = leftMate Q P e.inv ≫ (scalarRightHom Y' c.toEnd).asHom := by
   rw [snd_hom, ofIso_fst, ofIso_multiplier]
 
+/-- The identity similitude preserves the pairing with multiplier one. -/
+def refl (P : ExactPairing X' X) : P.Similitude P where
+  fst := Iso.refl X
+  snd := Iso.refl X'
+  multiplier := 1
+  pairing := by simp
+
+@[simp]
+theorem refl_fst : (refl P).fst = Iso.refl X := (rfl)
+
+@[simp]
+theorem refl_snd : (refl P).snd = Iso.refl X' := (rfl)
+
+@[simp]
+theorem refl_multiplier : (refl P).multiplier = 1 := (rfl)
+
+/-- The inverse similitude reverses both isomorphisms and inverts the multiplier. -/
+def symm (f : P.Similitude Q) : Q.Similitude P where
+  fst := f.fst.symm
+  snd := f.snd.symm
+  multiplier := f.multiplier⁻¹
+  pairing := by
+    apply (f.fst ⊗ᵢ f.snd).inv_comp_eq.mpr
+    rw [tensorIso_hom, ← Category.assoc, f.pairing]
+    simp
+
+@[simp]
+theorem symm_fst (f : P.Similitude Q) : f.symm.fst = f.fst.symm := (rfl)
+
+@[simp]
+theorem symm_snd (f : P.Similitude Q) : f.symm.snd = f.snd.symm := (rfl)
+
+@[simp]
+theorem symm_multiplier (f : P.Similitude Q) : f.symm.multiplier = f.multiplier⁻¹ := (rfl)
+
 /-- Composition of similitudes, in diagrammatic order. -/
 def trans (f : P.Similitude Q) (g : Q.Similitude R) : P.Similitude R where
   fst := f.fst ≪≫ g.fst
@@ -120,6 +155,28 @@ theorem trans_snd (f : P.Similitude Q) (g : Q.Similitude R) :
 @[simp]
 theorem trans_multiplier (f : P.Similitude Q) (g : Q.Similitude R) :
     (f.trans g).multiplier = g.multiplier * f.multiplier := (rfl)
+
+@[simp]
+theorem trans_assoc {W W' : C} {S : ExactPairing W' W} (f : P.Similitude Q)
+    (g : Q.Similitude R) (h : R.Similitude S) :
+    (f.trans g).trans h = f.trans (g.trans h) := by
+  apply ext <;> simp [mul_assoc]
+
+@[simp]
+theorem refl_trans (f : P.Similitude Q) : (refl P).trans f = f := by
+  apply ext <;> simp
+
+@[simp]
+theorem trans_refl (f : P.Similitude Q) : f.trans (refl Q) = f := by
+  apply ext <;> simp
+
+@[simp]
+theorem self_trans_symm (f : P.Similitude Q) : f.trans f.symm = refl P := by
+  apply ext <;> simp
+
+@[simp]
+theorem symm_trans_self (f : P.Similitude Q) : f.symm.trans f = refl Q := by
+  apply ext <;> simp
 
 variable {D : Type*} [Category* D] [MonoidalCategory D]
 
@@ -175,6 +232,19 @@ theorem smul_fst : (a • f).fst = a.unop.1.asIso ≪≫ f.fst :=
 theorem smul_multiplier : (a • f).multiplier = f.multiplier * a.unop.2 :=
   (trans_multiplier _ _).trans (by rw [ofIso_multiplier])
 
+/-- Postcomposition commutes with change of frames. -/
+@[simp]
+theorem smul_trans (g : Q.Similitude R) : (a • f).trans g = a • f.trans g :=
+  trans_assoc (ofIso P P a.unop.1.asIso a.unop.2) f g
+
+/-- Transport carries changes of frames to the mapped automorphisms, conjugating the
+multiplier by the unit comparison. -/
+@[simp]
+theorem map_smul : (a • f).map F =
+    op (F.mapAut X a.unop.1,
+      (Functor.Monoidal.εIso F).symm.conjAut (F.mapAut _ a.unop.2)) • f.map F := by
+  apply ext <;> simp [Functor.mapIso_trans]
+
 /-- Precomposition is a right action. -/
 instance : MulAction (Aut X × Aut (𝟙_ C))ᵐᵒᵖ (P.Similitude Q) where
   one_smul g := by
@@ -216,10 +286,20 @@ theorem trivialization_mul (b c : Aut X × Aut (𝟙_ C)) :
     f.trivialization (b * c) = op c • f.trivialization b := by
   rw [trivialization_apply, op_mul, mul_smul, trivialization_apply]
 
-@[simp]
+/-- Recover the automorphism and multiplier relating two similitudes. -/
 theorem trivialization_symm_apply (g : P.Similitude Q) :
     f.trivialization.symm g =
       (Aut.of (g.fst ≪≫ f.fst.symm), f.multiplier⁻¹ * g.multiplier) := (rfl)
+
+@[simp]
+theorem trivialization_symm_smul (b : Aut X × Aut (𝟙_ C)) :
+    f.trivialization.symm (op b • f) = b := by
+  rw [← trivialization_apply, Equiv.symm_apply_apply]
+
+@[simp]
+theorem op_trivialization_symm_smul (g : P.Similitude Q) :
+    op (f.trivialization.symm g) • f = g := by
+  rw [← trivialization_apply, Equiv.apply_symm_apply]
 
 /-- The change of frames action is free, including when the first factor is zero. -/
 instance : IsCancelSMul (Aut X × Aut (𝟙_ C))ᵐᵒᵖ (P.Similitude Q) where
