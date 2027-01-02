@@ -117,6 +117,14 @@ theorem mem_initialDiagram {T : SkewStandardYoungTableau inner outer} {k : ℕ} 
     · exact T.le_initialDiagram k h
     · exact (coe_mem_initialDiagram ⟨c, hc⟩).mpr h
 
+/-- The cells between two initial diagrams are the skew cells with label between the two cutoffs. -/
+theorem mem_initialDiagram_sdiff_initialDiagram {T : SkewStandardYoungTableau inner outer}
+    {k l : ℕ} {c : ℕ × ℕ} : c ∈ (T.initialDiagram l).cells \ (T.initialDiagram k).cells ↔
+      ∃ hc : c ∈ outer.cells \ inner.cells, k ≤ T ⟨c, hc⟩ ∧ (T ⟨c, hc⟩ : ℕ) < l := by
+  rw [initialDiagram, initialDiagram, SkewSemistandardYoungTableau.mem_splitShape_sdiff_splitShape,
+    ← exists_prop]
+  exact exists_congr fun hc => by rw [T.toSemistandard_apply ⟨c, hc⟩]
+
 /-- The initial diagrams grow with the cutoff. -/
 theorem monotone_initialDiagram (T : SkewStandardYoungTableau inner outer) :
     Monotone T.initialDiagram :=
@@ -162,6 +170,19 @@ theorem addCell_initialDiagram (T : SkewStandardYoungTableau inner outer)
   · rintro ⟨hc, h⟩
     rw [← Fin.ext h, labeling_symm_apply_apply]
 
+/-- The cell labelled `k` is a corner of the initial diagram at the cutoff `k + 1`. -/
+theorem isCorner_initialDiagram_succ (T : SkewStandardYoungTableau inner outer)
+    (k : Fin (outer.card - inner.card)) :
+    (T.initialDiagram (k + 1)).IsCorner (T.labeling.symm k) :=
+  T.addCell_initialDiagram k ▸ (T.isAddable_initialDiagram k).isCorner_addCell
+
+/-- Lowering the cutoff from `k + 1` to `k` removes the cell labelled `k`. -/
+@[simp]
+theorem erase_initialDiagram_succ (T : SkewStandardYoungTableau inner outer)
+    (k : Fin (outer.card - inner.card)) :
+    (T.initialDiagram (k + 1)).erase (T.labeling.symm k) = T.initialDiagram k := by
+  rw [← T.addCell_initialDiagram k, (T.isAddable_initialDiagram k).erase_addCell]
+
 /-- Raising the cutoff from `k` to `k + 1` lengthens the row containing the label `k` by one and
 leaves the other rows of the initial diagram unchanged. -/
 theorem rowLen_initialDiagram_succ (T : SkewStandardYoungTableau inner outer)
@@ -184,6 +205,33 @@ theorem card_initialDiagram (T : SkewStandardYoungTableau inner outer) {k : ℕ}
     (hk : k ≤ outer.card - inner.card) : (T.initialDiagram k).card = inner.card + k := by
   simpa using grade_eq_add_of_forall_covBy (p := T.initialDiagram) (n := k)
     fun _ ht ↦ T.initialDiagram_covBy_succ (ht.trans_le hk)
+
+-- Not `@[simp]`: `YoungDiagram.cells_bot` first rewrites the type of the cells on the left.
+/-- On a straight shape, the cell labelled `0` is `(0, 0)`. -/
+theorem coe_labeling_symm_mk_zero (T : SkewStandardYoungTableau ⊥ outer)
+    (h : 0 < outer.card - (⊥ : YoungDiagram).card) :
+    (T.labeling.symm ⟨0, h⟩ : ℕ × ℕ) = (0, 0) := by
+  rw [← (botEquiv outer).symm_apply_apply T, coe_labeling_symm_botEquiv_symm]
+  exact StandardYoungTableau.coe_toTableau_symm_mk_zero _ _
+
+/-- On a nonempty straight shape, the cell `(0, 0)` is a corner of the initial diagram at the
+cutoff `1`. -/
+theorem isCorner_initialDiagram_one (T : SkewStandardYoungTableau ⊥ outer) (h : 0 < outer.card) :
+    (T.initialDiagram 1).IsCorner (0, 0) := by
+  have h₀ : 0 < outer.card - (⊥ : YoungDiagram).card := by simpa [YoungDiagram.card] using h
+  rw [← T.coe_labeling_symm_mk_zero h₀]
+  exact T.isCorner_initialDiagram_succ ⟨0, h₀⟩
+
+/-- On a straight shape, the initial diagram at the cutoff `1` has no cell besides `(0, 0)`. -/
+@[simp]
+theorem erase_initialDiagram_one (T : SkewStandardYoungTableau ⊥ outer) :
+    (T.initialDiagram 1).erase (0, 0) = ⊥ := by
+  obtain h₀ | h₀ := Nat.eq_zero_or_pos (outer.card - (⊥ : YoungDiagram).card)
+  · have h := T.initialDiagram_eq_outer (k := 0) h₀.le
+    rw [T.initialDiagram_eq_outer (h₀.le.trans one_pos.le), ← h, T.initialDiagram_zero]
+    exact le_bot_iff.mp (YoungDiagram.erase_le _ _)
+  · rw [← T.coe_labeling_symm_mk_zero h₀]
+    exact (T.erase_initialDiagram_succ ⟨0, h₀⟩).trans T.initialDiagram_zero
 
 /-- On a straight shape, the initial diagrams are those of the corresponding
 `TauCeti.StandardYoungTableau`. -/

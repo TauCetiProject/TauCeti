@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Young.Schensted.Triangle
 public import TauCeti.Combinatorics.Young.StandardTableau.KnuthReadingWord
-public import TauCeti.Combinatorics.Young.StandardTableau.Skew.Chain
+public import TauCeti.Combinatorics.Young.StandardTableau.Skew.Slide
 
 import TauCeti.Combinatorics.Young.Schensted.ReverseComplement
 import TauCeti.Data.List.Intervals
@@ -30,6 +30,9 @@ standard tableau of the shape of `T` has the triangle of `T` reflected by `(k, j
 It is the insertion tableau of the reverse complement of the reading word of `T`
 (`TauCeti.StandardYoungTableau.forall_shapeTriangle_eq_reflect_iff`). Reflection of the
 triangle is Fomin's description of Schützenberger's evacuation of tableaux.
+
+The labels of `T` in `[k, j)` form a skew tableau, and `T.shapeTriangle k j` is also the shape of
+its rectification (`TauCeti.StandardYoungTableau.rectify_restrict_botEquiv_symm_fst`).
 
 ## Main definitions
 
@@ -77,6 +80,13 @@ theorem shapeTriangle_of_card_le (T : StandardYoungTableau μ) (hj : μ.card ≤
     T.shapeTriangle k j = T.shapeTriangle k μ.card := by
   rw [shapeTriangle_def, shapeTriangle_def]
   exact shapeTriangle_of_forall_lt (by simp) hj
+
+/-- The upper index may be replaced by its minimum with any bound of the number of cells. -/
+theorem shapeTriangle_min_right (T : StandardYoungTableau μ) {l : ℕ} (hl : μ.card ≤ l) (k j : ℕ) :
+    T.shapeTriangle k (min j l) = T.shapeTriangle k j := by
+  obtain h | h := le_total j l
+  · rw [min_eq_left h]
+  · rw [min_eq_right h, shapeTriangle_of_card_le _ hl, shapeTriangle_of_card_le _ (hl.trans h)]
 
 /-- **The first row of the triangle**: the diagram at `(0, j)` consists of the cells labelled
 below `j`. -/
@@ -167,6 +177,17 @@ theorem eq_iff_forall_shapeTriangle_zero_left_eq {T U : StandardYoungTableau μ}
   · exact h j hj
   · simp [shapeTriangle_of_card_le _ hj]
 
+/-- **A standard tableau, together with its shape, is determined by the first row of its triangle of
+shapes.** -/
+theorem sigma_eq_iff_forall_shapeTriangle_zero_left_eq {P Q : Σ μ, StandardYoungTableau μ} :
+    P = Q ↔ ∀ j, P.2.shapeTriangle 0 j = Q.2.shapeTriangle 0 j := by
+  refine ⟨fun h _ => h ▸ rfl, fun h => ?_⟩
+  obtain ⟨μ, T⟩ := P
+  obtain ⟨ν, U⟩ := Q
+  obtain rfl : μ = ν := by
+    simpa [shapeTriangle_zero_left_of_card_le] using h (max μ.card ν.card)
+  exact congrArg _ (eq_iff_forall_shapeTriangle_zero_left_eq.mpr fun j _ => h j)
+
 /-- The insertion tableau of the reverse complement of the reading word of `T` is a standard tableau
 of the shape of `T`. -/
 private theorem exists_toRows_eq_robinsonSchensted (T : StandardYoungTableau μ) :
@@ -216,5 +237,60 @@ theorem existsUnique_shapeTriangle_reflect (T : StandardYoungTableau μ) :
   simp only [forall_shapeTriangle_eq_reflect_iff]
   obtain ⟨E, hE⟩ := T.exists_toRows_eq_robinsonSchensted
   exact ⟨E, hE, fun F hF => toRows_injective (hF.trans hE.symm)⟩
+
+end TauCeti.StandardYoungTableau
+
+/-! ### The rectification of the labels in an interval -/
+
+namespace TauCeti.SkewStandardYoungTableau
+
+open List
+
+variable {inner outer κ ν : YoungDiagram} {k l : ℕ}
+
+/-- **The triangle of shapes of the rectification of the labels in `[k, l)`**, lowered by `k`, is
+the part with indices in `[k, l]` of the triangle of the rectification of the whole tableau, moved
+by `k` in both directions. -/
+@[simp]
+theorem shapeTriangle_rectify_restrict (T : SkewStandardYoungTableau inner outer) (hkl : k ≤ l)
+    (hκ : T.initialDiagram k = κ) (hν : T.initialDiagram l = ν) (i j : ℕ) :
+    (T.restrict hkl hκ hν).rectify.2.shapeTriangle i j =
+      T.rectify.2.shapeTriangle (i + k) (min (j + k) l) := by
+  have hword : (T.restrict hkl hκ hν).toSemistandard.knuthReadingWord.map (· + k) =
+      T.toSemistandard.knuthReadingWord.filter fun x => k ≤ x ∧ x < l := by
+    simp only [knuthReadingWord_toSemistandard_restrict, map_map, Set.mem_Ico]
+    refine (map_congr_left fun x hx => ?_).trans (map_id _)
+    simp only [mem_filter, decide_eq_true_eq] at hx
+    exact Nat.sub_add_cancel hx.2.1
+  rw [StandardYoungTableau.shapeTriangle_def, StandardYoungTableau.shapeTriangle_def,
+    (knuthEquiv_rowsKnuthReadingWord_toRows_rectify _).shapeTriangle_eq,
+    (knuthEquiv_rowsKnuthReadingWord_toRows_rectify _).shapeTriangle_eq]
+  simpa only [shapeTriangle_map_add, shapeTriangle_filter_Ico, Nat.add_sub_cancel,
+    max_eq_left (Nat.le_add_left k i)] using
+    congrArg (List.shapeTriangle · (i + k) (j + k)) hword
+
+/-- **The shape of the rectification of the labels in `[k, l)`** is the diagram at `(k, l)` in the
+triangle of shapes of the rectification of the whole tableau. -/
+theorem rectify_restrict_fst (T : SkewStandardYoungTableau inner outer) (hkl : k ≤ l)
+    (hκ : T.initialDiagram k = κ) (hν : T.initialDiagram l = ν) :
+    (T.restrict hkl hκ hν).rectify.1 = T.rectify.2.shapeTriangle k l := by
+  rw [← StandardYoungTableau.shapeTriangle_zero_left_of_card_le (T.restrict hkl hκ hν).rectify.2
+      (Nat.le_add_right _ l),
+    shapeTriangle_rectify_restrict, Nat.zero_add, min_eq_right (by omega)]
+
+end TauCeti.SkewStandardYoungTableau
+
+namespace TauCeti.StandardYoungTableau
+
+/-- **The diagram at `(k, l)` in the triangle of shapes is the shape of the rectification of the
+labels in `[k, l)`.** -/
+theorem rectify_restrict_botEquiv_symm_fst {μ κ ν : YoungDiagram} {k l : ℕ}
+    (T : StandardYoungTableau μ) (hkl : k ≤ l)
+    (hκ : ((SkewStandardYoungTableau.botEquiv μ).symm T).initialDiagram k = κ)
+    (hν : ((SkewStandardYoungTableau.botEquiv μ).symm T).initialDiagram l = ν) :
+    (((SkewStandardYoungTableau.botEquiv μ).symm T).restrict hkl hκ hν).rectify.1 =
+      T.shapeTriangle k l := by
+  rw [SkewStandardYoungTableau.rectify_restrict_fst, SkewStandardYoungTableau.rectify_bot,
+    Equiv.apply_symm_apply]
 
 end TauCeti.StandardYoungTableau
