@@ -241,6 +241,15 @@ theorem analyticOnNhd_associatedLegendreP (ν μ : ℂ) :
   fun _ hz => (analyticAt_associatedLegendreP hz).comp
     (f := fun w : ℂ => (ν, μ, w)) (by fun_prop)
 
+/-- At order zero the power prefactor is constant, so `P_ν` is holomorphic throughout
+the larger cut plane `ℂ ∖ (-∞, -1]`, including at `z = 1`. -/
+theorem analyticOnNhd_associatedLegendreP_zero (ν : ℂ) :
+    AnalyticOnNhd ℂ (associatedLegendreP ν 0) {z | 1 + z ∈ slitPlane} := by
+  intro z hz
+  have h := (analyticAt_regularizedGaussHypergeometric_legendre (ν := ν) (μ := 0) hz).comp
+    (x := z) (f := fun w : ℂ => (ν, 0, w)) (by fun_prop)
+  simpa [Function.comp_def, funext (associatedLegendreP_def ν 0)] using h
+
 /-- At every `z`, `ferrersP ν μ z` is entire in the degree `ν`. -/
 theorem differentiable_ferrersP_degree (μ z : ℂ) : Differentiable ℂ fun ν => ferrersP ν μ z := by
   simp only [ferrersP_def]
