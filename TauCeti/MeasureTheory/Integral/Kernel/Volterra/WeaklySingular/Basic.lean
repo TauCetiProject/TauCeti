@@ -11,7 +11,6 @@ import Mathlib.Analysis.Convolution
 import Mathlib.Topology.MetricSpace.Contracting
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
-import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerBounds
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Triangle
 import TauCeti.MeasureTheory.Integral.RpowLaplace
@@ -54,8 +53,6 @@ integrable on the triangle.
 
 ## Main results
 
-* `TauCeti.integral_mul_sub_rpow_smul`: the substitution `s = c τ`, `c ≥ 0`, in
-  `∫₀ᶜᵗ (c t - s)^p F(s) ds`.
 * `TauCeti.continuousOn_integral_sub_rpow_smul`: for `F` continuous on the triangle,
   `t ↦ ∫₀ᵗ (t - s)^(-α) F(t, s) ds` is continuous on `[0, T]`.
 * `TauCeti.volterra_weaklySingular_existsUnique_solution_clm`: the equation has exactly one
@@ -87,32 +84,6 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {T α : ℝ}
 
 /-! ### Weakly singular integrals over `[0, t]` -/
-
-/-- Scaling of a weakly singular Volterra integral: for `c ≥ 0`, the substitution `s = c τ` gives
-`∫₀ᶜᵗ (c t - s)^p F(s) ds = c^(p + 1) ∫₀ᵗ (t - τ)^p F(c τ) dτ`, for every real exponent `p`. -/
-theorem integral_mul_sub_rpow_smul (p : ℝ) {c : ℝ} (hc : 0 ≤ c) (t : ℝ) (F : ℝ → E) :
-    ∫ s in 0..c * t, (c * t - s) ^ p • F s =
-      c ^ (p + 1) • ∫ s in 0..t, (t - s) ^ p • F (c * s) := by
-  rcases hc.eq_or_lt with rfl | hc
-  · simp only [zero_mul, intervalIntegral.integral_same]
-    rcases eq_or_ne p (-1) with rfl | hp
-    · -- The power `(t - s)⁻¹` is not integrable, so both sides are zero.
-      have h0 : ∫ s in 0..t, (t - s) ^ (-1 : ℝ) = 0 := by
-        rw [intervalIntegral.integral_comp_sub_left (fun s ↦ s ^ (-1 : ℝ)), sub_self, sub_zero]
-        rcases eq_or_ne t 0 with rfl | ht
-        · exact intervalIntegral.integral_same
-        · refine intervalIntegral.integral_undef ?_
-          simp [Real.rpow_neg_one, intervalIntegrable_inv_iff, ht.symm]
-      by_cases hE : CompleteSpace E
-      · rw [intervalIntegral.integral_smul_const, h0, zero_smul, smul_zero]
-      · simp [intervalIntegral, integral_of_not_completeSpace hE]
-    · rw [Real.zero_rpow (by grind), zero_smul]
-  have h := intervalIntegral.smul_integral_comp_mul_left (a := 0) (b := t)
-    (fun s ↦ (c * t - s) ^ p • F s) c
-  rw [mul_zero] at h
-  simp only [← h, ← mul_sub, Real.mul_rpow_of_nonneg_left hc.le, mul_smul,
-    intervalIntegral.integral_smul]
-  rw [Real.rpow_add_one hc.ne', mul_comm, mul_smul]
 
 /-- **Continuity of weakly singular Volterra integrals.** If `F` is continuous on the triangle
 `{(t, s) | 0 ≤ s ≤ t ≤ T}` and `α < 1`, then `t ↦ ∫₀ᵗ (t - s)^(-α) F(t, s) ds` is continuous on

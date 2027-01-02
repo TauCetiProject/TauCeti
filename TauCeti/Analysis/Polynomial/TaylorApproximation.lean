@@ -142,4 +142,39 @@ theorem _root_.ContDiffOn.exists_polynomial_abs_sub_eval_le_rpow {f : ℝ → �
         exact sub_le_self _ (Real.rpow_nonneg (sub_nonneg.2 hx.1.le) _)
     _ = _ := by field_simp
 
+/-- If `y` is continuous on `[0, T]` and `C^m` on `(0, T]` with `m > 0` and `m`-th derivative
+bounded in absolute value by `M t^(β - m)`, then on each `[0, b]` with `0 < b ≤ T` a polynomial
+of degree less than `m` approximates `y` within `B b^β`, with `B` independent of `b`. For `β ≤ 0`
+boundedness of `y` suffices. -/
+theorem _root_.ContDiffOn.exists_polynomial_abs_sub_eval_le_rpow_Icc
+    {T β M : ℝ} {m : ℕ} {y : ℝ → ℝ} (hd : ContDiffOn ℝ m y (Ioc 0 T))
+    (hm : m ≠ 0) (hy : ContinuousOn y (Icc 0 T))
+    (hM : ∀ s ∈ Ioc 0 T, |iteratedDerivWithin m y (Ioc 0 T) s| ≤ M * s ^ (β - m)) :
+    ∃ B ≥ 0, ∀ b ∈ Ioc 0 T, ∃ p : ℝ[X], p.natDegree < m ∧
+      ∀ s ∈ Icc 0 b, |y s - p.eval s| ≤ B * b ^ β := by
+  rcases le_or_gt T 0 with hT | hT
+  · exact ⟨0, le_rfl, fun b hb ↦ absurd (hb.1.trans_le hb.2) hT.not_gt⟩
+  rcases le_or_gt β 0 with hβ | hβ
+  · obtain ⟨Y, hY⟩ := isCompact_Icc.exists_bound_of_continuousOn hy
+    have hY₀ : 0 ≤ Y := (norm_nonneg _).trans (hY 0 ⟨le_rfl, hT.le⟩)
+    refine ⟨Y / T ^ β, by positivity, fun b hb ↦ ⟨0, by simpa using hm.bot_lt, fun s hs ↦ ?_⟩⟩
+    rw [eval_zero, sub_zero]
+    calc |y s| ≤ Y / T ^ β * T ^ β := by
+          rw [div_mul_cancel₀ _ (Real.rpow_pos_of_pos hT β).ne']
+          exact hY s ⟨hs.1, hs.2.trans hb.2⟩
+      _ ≤ Y / T ^ β * b ^ β := mul_le_mul_of_nonneg_left
+          (Real.rpow_le_rpow_of_nonpos hb.1 hb.2 hβ) (by positivity)
+  · obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hm
+    have hM₀ := nonneg_of_mul_nonneg_left ((abs_nonneg _).trans (hM T ⟨hT, le_rfl⟩))
+      (Real.rpow_pos_of_pos hT _)
+    refine ⟨M / (n.factorial * β), by positivity, fun b hb ↦ ?_⟩
+    have hsub : Ioc 0 b ⊆ Ioc 0 T := Ioc_subset_Ioc_right hb.2
+    obtain ⟨p, hp, hpy⟩ := (hd.mono hsub).exists_polynomial_abs_sub_eval_le_rpow (M := M)
+      (hy.mono (Icc_subset_Icc_right hb.2)) hβ fun t ht ↦ by
+        rw [hd.iteratedDerivWithin_eq_of_subset le_rfl hsub (uniqueDiffOn_Ioc _ _)
+          (uniqueDiffOn_Ioc _ _) ht, sub_zero]
+        exact hM t (hsub ht)
+    refine ⟨p, Nat.lt_succ_of_le hp, fun s hs ↦ (hpy s hs).trans_eq ?_⟩
+    rw [sub_zero, div_mul_eq_mul_div]
+
 end TauCeti

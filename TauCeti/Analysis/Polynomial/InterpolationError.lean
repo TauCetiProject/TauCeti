@@ -33,9 +33,9 @@ subfield of `ℝ`, for instance `ℚ`, it is a polynomial with coefficients in t
 * `TauCeti.exists_sub_eval_interpolate_eq`: the interpolation error for distinct nodes.
 * `ContDiffOn.abs_sub_eval_le_of_nodal_error_le`: a uniform bound on a cell for interpolation
   with inexact nodal values.
-* `TauCeti.abs_sub_eval_le_of_abs_sub_eval_le_of_nodal_error_le`: a polynomial with small nodal
-  errors is, up to the Lebesgue constant, as close to a function on a cell as any other polynomial
-  of the same degree bound.
+* `TauCeti.abs_sub_eval_le_of_abs_sub_eval_le_of_nodal_error_le`: for distinct reference nodes
+  and polynomials of degree less than their number, uniform approximation error `D` and nodal
+  tolerance `ε` give an error bound `(1 + Λ) D + Λ ε`, with Lebesgue constant `Λ`.
 * `ContDiffOn.eq_eval_interpolate_of_iteratedDeriv_eq_zero`: a function whose `#s`-th derivative
   vanishes on an interval agrees there with its interpolant at any `#s` nodes.
 * `ContDiffOn.exists_forall_eq_eval₂_of_iteratedDeriv_eq_zero`: if in addition the nodes and the
@@ -179,6 +179,23 @@ theorem exists_sub_linear_interpolation_eq {f : ℝ → ℝ} {l r a b x : ℝ}
   -- Write out the sum and product over the two nodes.
   simpa [hsum, hpeval, Fin.prod_univ_two] using he
 
+/-- On a degenerate interval, the nodal error at any one of the distinct reference nodes
+suffices for the bound `#s Λ ε`. No degree restriction is needed. -/
+theorem abs_sub_eval_le_of_nodal_error_le_of_ge {ι : Type*} [DecidableEq ι]
+    {s : Finset ι} {v : ι → ℝ} {a b ε : ℝ} {f : ℝ → ℝ} {q : ℝ[X]}
+    (hv : InjOn v s) (hs : s.Nonempty) (hab : b ≤ a)
+    (he : ∀ i ∈ s, |f (a + v i * (b - a)) - q.eval (a + v i * (b - a))| ≤ ε)
+    {x : ℝ} (hx : x ∈ Icc a b) :
+    |f x - q.eval x| ≤ s.card * lebesgueConstant 0 1 s v * ε := by
+  obtain rfl := (hx.1.trans hx.2).antisymm hab
+  obtain rfl := hx.2.antisymm hx.1
+  have hΛ := one_le_lebesgueConstant hv hs zero_le_one
+  have hc : (1 : ℝ) ≤ s.card := by exact_mod_cast Finset.card_pos.mpr hs
+  obtain ⟨i, hi⟩ := hs
+  have h : |f x - q.eval x| ≤ ε := by simpa using he i hi
+  exact h.trans (le_mul_of_one_le_left ((abs_nonneg _).trans h)
+    (one_le_mul_of_one_le_of_one_le hc hΛ))
+
 /-- Error on a closed cell `[a, b]` with inexact interpolation data. Let `n = #s` and let `f` be
 `Cⁿ` on an enclosing interval. Suppose its `n`-th derivative within that interval is bounded
 in absolute value by `M` on `[a, b]`. Let `q` have degree less than `n`. If `q` fits `f` within
@@ -200,14 +217,8 @@ theorem _root_.ContDiffOn.abs_sub_eval_le_of_nodal_error_le {ι : Type*} [Decida
     rcases s.eq_empty_or_nonempty with rfl | hs
     · have hq0 : q = 0 := (eq_interpolate hv hq).trans (interpolate_empty _)
       simpa [hq0] using hM a hx
-    have hΛ := one_le_lebesgueConstant hv hs zero_le_one
-    have hpos := Finset.card_pos.mpr hs
-    obtain ⟨i, hi⟩ := hs
-    have he' : |f a - q.eval a| ≤ ε := by simpa using he i hi
-    have hc : (1 : ℝ) ≤ s.card := by exact_mod_cast hpos
-    simpa [zero_pow hpos.ne'] using
-      he'.trans (le_mul_of_one_le_left ((abs_nonneg _).trans he')
-        (one_le_mul_of_one_le_of_one_le hc hΛ))
+    simpa [(Finset.card_pos.mpr hs).ne'] using
+      abs_sub_eval_le_of_nodal_error_le_of_ge hv hs le_rfl he hx
   let u (i : ι) := a + v i * (b - a)
   have hu : InjOn u s := fun i hi j hj hij ↦
     hv hi hj (mul_right_cancel₀ (sub_pos.mpr hab).ne' (add_left_cancel hij))

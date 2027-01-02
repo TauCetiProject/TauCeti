@@ -26,9 +26,9 @@ each sufficiently short cell, so the estimate controls both traces at every mesh
   for all sufficiently large numbers of cells.
 * `exists_graded_volterraCollocation_error_le_of_abs_iteratedDerivWithin_le` applies the local
   estimate to a power mesh, for a continuous solution whose `m`-th derivative is `O(t^(β-m))`.
-* `exists_graded_volterraCollocation_error_le` has hypotheses on the data only: for a kernel factor
-  and a right-hand side of class `Cᵐ`, `m > 0`, and `0 ≤ α < 1`, the grading `μ / (1 - α)` with
-  `μ > 0` gives uniform error of order `min(μ, m)`.
+* `exists_graded_volterraCollocation_error_le` assumes no derivative bounds on the supplied
+  continuous solution. For a kernel factor and a right-hand side of class `Cᵐ`, `m > 0`, and
+  `0 ≤ α < 1`, the grading `μ / (1 - α)` with `μ > 0` gives uniform error of order `min(μ, m)`.
 
 For a continuous solution with a power bound on its highest derivative, this gives the graded mesh
 rate of H. Brunner, *Collocation Methods for Volterra Integral and Related Functional Differential
@@ -212,9 +212,9 @@ theorem exists_graded_volterraCollocation_error_le_of_abs_iteratedDerivWithin_le
   · simpa only [Function.uncurry_def, Real.norm_eq_abs] using hP
   · simpa only [L, one_div_one_div] using hsmall
 
-/-- **Graded meshes for weakly singular Volterra collocation.** Let `m > 0`, `0 ≤ α < 1` and
-`μ > 0`, let `K` be of class `Cᵐ` on the triangle `0 ≤ s ≤ t ≤ T` and `g` of class `Cᵐ` on
-`[0, T]`, and let `y` be the continuous solution of the equation with the kernel
+/-- **Graded meshes for weakly singular Volterra collocation.** Let `T > 0`, `m > 0`,
+`0 ≤ α < 1` and `μ > 0`, let `K` be of class `Cᵐ` on the triangle `0 ≤ s ≤ t ≤ T` and `g` of class
+`Cᵐ` on `[0, T]`, and let `y` be the continuous solution of the equation with the kernel
 `(t - s)^(-α) K(t, s)`. For `m` distinct collocation parameters in `[0, 1]`, on the graded mesh with
 exponent `μ / (1 - α)` and sufficiently many cells `N`, the collocation solution exists, is unique,
 and has error at most `C (T / N)^min(μ, m)` on `[0, T]`, with `C` independent of `N`. For

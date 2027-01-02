@@ -21,8 +21,8 @@ solution of
 
 `y(t) = g(t) + ∫₀ᵗ (t - s)^(-α) K(t, s) y(s) ds`, `t ∈ [0, T]`.
 
-For `0 < α < 1` the solution is in general not differentiable at `0`, where it behaves like
-`t^(1 - α)`, however smooth `K` and `g` are. This is the only obstruction: the solution has the form
+For `0 < α < 1`, even with smooth data, the variation `y(t) - y(0)` can be of order
+`t^(1 - α)`, so differentiability at zero can fail. More precisely, the solution has the form
 `y(t) = Φ(t, t^(1 - α))` with a function `Φ` of class `C^n` on `[0, T] × ℝ`. In particular `y` is
 `C^n` on `(0, T]`, and for `0 ≤ α < 1` its derivative of order `j`, `1 ≤ j ≤ n`, is at most a
 constant times `t^(1 - α - j)`.
@@ -138,8 +138,9 @@ private noncomputable def triangleIntegral (E : Type*) [NormedAddCommGroup E] [N
 private theorem triangleIntegral_apply (hα : α < 1) (v : C(volterraTriangle 1, E))
     (t : Icc (0 : ℝ) 1) :
     triangleIntegral E hα v t =
-      ∫ s in 0..(t : ℝ), ((t : ℝ) - s) ^ (-α) • v.extendZero (t, s) :=
-  rfl
+      ∫ s in 0..(t : ℝ), ((t : ℝ) - s) ^ (-α) • v.extendZero (t, s) := by
+  rw [triangleIntegral, LinearMap.mkContinuous_apply]
+  exact triangleIntegralFun_apply hα v t
 
 /-- The second coordinate on the triangle, as a map to `[0, 1]`. -/
 private def triangleSnd : C(volterraTriangle 1, Icc (0 : ℝ) 1) :=
@@ -217,26 +218,6 @@ private theorem isUnit_one_sub_kernelOp (hα : α < 1)
 
 /-! ### Dilation -/
 
-/-- If `f` has a Taylor series up to order `n` on a convex set `s`, then `λ ↦ (x ↦ f (λ x))`, with
-`x` in a compact set `A`, is `C^n` in the uniform norm on every set of numbers `λ` with
-`λ A ⊆ s`. -/
-private theorem contDiffOn_mkD_dilation {G F : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {n : ℕ∞} {f : G → F}
-    {p : G → FormalMultilinearSeries ℝ G F} {s A : Set G} [CompactSpace A]
-    (hf : HasFTaylorSeriesUpToOn n f p s) (hs : Convex ℝ s) {J : Set ℝ}
-    (hJ : ∀ c ∈ J, ∀ x : A, c • (x : G) ∈ s) :
-    ContDiffOn ℝ n (fun c : ℝ ↦ mkD (fun x : A ↦ f (c • (x : G))) 0) J := by
-  let ι : C(A, G) := ⟨Subtype.val, continuous_subtypeVal⟩
-  have h := (hf.contDiffOn_mkD_comp hs 0).comp (f := fun c : ℝ ↦ c • ι) (s := J) (by fun_prop)
-    fun c hc x ↦ by simpa only [ι, smul_apply, coe_mk] using hJ c hc x
-  simpa only [Function.comp_def, ι, smul_apply, coe_mk] using h
-
-private theorem mkD_dilation_apply {G F : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-    [NormedAddCommGroup F] {f : G → F} {s A : Set G} (hf : ContinuousOn f s) {c : ℝ}
-    (hc : ∀ x : A, c • (x : G) ∈ s) (x : A) :
-    mkD (fun x : A ↦ f (c • (x : G))) 0 x = f (c • (x : G)) :=
-  mkD_apply_of_continuous (hf.comp_continuous (by fun_prop) hc)
-
 /-- `(λ, ρ) ↦ (1 - ρ V)⁻¹ f` is `C^n` if the kernel of `V` and the function `f` are `C^n` functions
 of `λ` in the uniform norm. -/
 private theorem contDiffOn_inverse_kernelOp (hα : α < 1) {n : ℕ∞} {J : Set ℝ}
@@ -309,22 +290,30 @@ theorem exists_contDiffOn_prod_of_volterra_weaklySingular (hα : α < 1) {n : �
     mkD (fun p : volterraTriangle 1 ↦ Function.uncurry K (c • (p : ℝ × ℝ))) 0
   let f (c : ℝ) : C(Icc (0 : ℝ) 1, E) := mkD (fun x : Icc (0 : ℝ) 1 ↦ g (c • (x : ℝ))) 0
   have hΦ := contDiffOn_inverse_kernelOp hα
-    (contDiffOn_mkD_dilation (hK.ftaylorSeriesWithin (uniqueDiffOn_volterraTriangle hT.ne'))
+    (HasFTaylorSeriesUpToOn.contDiffOn_mkD_dilation
+      (hK.ftaylorSeriesWithin (uniqueDiffOn_volterraTriangle hT.ne'))
       (convex_volterraTriangle T) hmem₂)
-    (contDiffOn_mkD_dilation (hg.ftaylorSeriesWithin (uniqueDiffOn_Icc hT)) (convex_Icc 0 T) hmem₁)
+    (HasFTaylorSeriesUpToOn.contDiffOn_mkD_dilation
+      (hg.ftaylorSeriesWithin (uniqueDiffOn_Icc hT)) (convex_Icc 0 T) hmem₁)
   -- `by exact` matches the compact-open topology of `C([0, 1], E)` with its normed topology.
   have hone : ContDiff ℝ n fun v : C(Icc (0 : ℝ) 1, E) ↦ v 1 := by
     exact ContinuousLinearMap.contDiff (E := C(Icc (0 : ℝ) 1, E)) (evalCLM ℝ 1)
   refine ⟨fun p ↦ Ring.inverse (1 - kernelOp hα (p.2 • k p.1)) (f p.1) 1,
     hone.comp_contDiffOn hΦ, fun t ht ↦ ?_⟩
   have hk (p : volterraTriangle 1) : k t p = K (t * (p : ℝ × ℝ).1) (t * (p : ℝ × ℝ).2) := by
-    rw [mkD_dilation_apply hK.continuousOn (hmem₂ t ht)]
-    simp only [Function.uncurry_def, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
+    simpa only [k, Function.uncurry_def, Prod.smul_fst, Prod.smul_snd,
+      Function.comp_def, smul_eq_mul] using
+      mkD_apply_of_continuous (g := 0) (x := p)
+        (hK.continuousOn.comp_continuous (by fun_prop) (hmem₂ t ht))
   have hf (x : Icc (0 : ℝ) 1) : f t x = g (t * x) := by
-    rw [mkD_dilation_apply hg.continuousOn (hmem₁ t ht), smul_eq_mul]
+    simpa only [f, Function.comp_def, smul_eq_mul] using
+      mkD_apply_of_continuous (g := 0) (x := x)
+        (hg.continuousOn.comp_continuous (by fun_prop) (hmem₁ t ht))
   have hu (x : Icc (0 : ℝ) 1) :
       mkD (fun x : Icc (0 : ℝ) 1 ↦ y (t • (x : ℝ))) 0 x = y (t * x) := by
-    rw [mkD_dilation_apply hy (hmem₁ t ht), smul_eq_mul]
+    simpa only [Function.comp_def, smul_eq_mul] using
+      mkD_apply_of_continuous (g := 0) (x := x)
+        (hy.comp_continuous (by fun_prop) (hmem₁ t ht))
   have hdil := one_sub_kernelOp_dilation hα heq ht hk hu hf
   have hU := isUnit_one_sub_kernelOp hα (t ^ (1 - α) • k t)
   beta_reduce

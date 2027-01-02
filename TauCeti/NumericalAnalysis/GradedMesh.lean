@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Polynomial.InterpolationError
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 import TauCeti.Analysis.Polynomial.TaylorApproximation
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Analysis.SpecialFunctions.Pow.ForwardDiff
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 
 /-!
@@ -123,33 +124,15 @@ theorem gradedMesh_sub_le_mul_div (hT : 0 ≤ T) (hr : 0 ≤ r) (i : Fin N) (hi 
       r * max 1 (2 ^ (r - 1)) * gradedMesh T r N i.castSucc / i.val := by
   have hN : 0 < N := hi.trans i.isLt
   have hi' : (1 : ℝ) ≤ i.val := by exact_mod_cast hi
-  have hnode := (gradedMesh_mem_Icc (N := N) hT hr i.castSucc).1
-  rcases le_total 1 r with hr₁ | hr₁
-  · have hbase : ((i : ℝ) + 1) / N ≤ 2 * (i.val / (N : ℝ)) := by
-      rw [← mul_div_assoc]
-      exact div_le_div_of_nonneg_right (by linarith) (by positivity)
-    calc
-      _ ≤ T * r * (((i : ℝ) + 1) / N) ^ (r - 1) / N := gradedMesh_sub_le hT hr₁ i
-      _ ≤ T * r * (2 * (i.val / (N : ℝ))) ^ (r - 1) / N := by
-        have : 0 ≤ r - 1 := sub_nonneg.mpr hr₁
-        gcongr
-      _ = r * 2 ^ (r - 1) * gradedMesh T r N i.castSucc / i.val := by
-        rw [Real.mul_rpow (by norm_num) (by positivity), Real.rpow_sub_one (by positivity :
-          i.val / (N : ℝ) ≠ 0), gradedMesh_apply, Fin.val_castSucc]
-        field_simp
-      _ ≤ _ := by gcongr; exact le_max_right _ _
-  · -- For `r ≤ 1` the power is concave, so `(1 + 1/i)^r ≤ 1 + r/i`.
-    have hstep : ((i : ℝ) + 1) / N = i.val / (N : ℝ) * (1 + 1 / i.val) := by field_simp
-    have hconc := rpow_one_add_le_one_add_mul_self (s := 1 / (i.val : ℝ)) (p := r)
-      (by linarith [show (0 : ℝ) ≤ 1 / i.val by positivity]) hr hr₁
-    calc
-      _ = gradedMesh T r N i.castSucc * ((1 + 1 / (i.val : ℝ)) ^ r - 1) := by
-        simp only [gradedMesh_apply, Fin.val_succ, Fin.val_castSucc, Nat.cast_add, Nat.cast_one]
-        rw [hstep, Real.mul_rpow (by positivity) (by positivity)]
-        ring
-      _ ≤ gradedMesh T r N i.castSucc * (r * (1 / i.val)) := by gcongr; linarith
-      _ = r * 1 * gradedMesh T r N i.castSucc / i.val := by ring
-      _ ≤ _ := by gcongr; exact le_max_left _ _
+  have h := Real.abs_rpow_sub_add_one_rpow_le r hi'
+  rw [abs_sub_comm, abs_of_nonneg hr, Real.rpow_sub_one (by positivity : (i.val : ℝ) ≠ 0)] at h
+  simp only [gradedMesh_apply, Fin.val_succ, Fin.val_castSucc, Nat.cast_add, Nat.cast_one,
+    Real.div_rpow (by positivity : 0 ≤ (i.val : ℝ) + 1) (by positivity : (0 : ℝ) ≤ N),
+    Real.div_rpow (by positivity : (0 : ℝ) ≤ i.val) (by positivity : (0 : ℝ) ≤ N)]
+  calc
+    _ = T / N ^ r * (((i : ℝ) + 1) ^ r - (i : ℝ) ^ r) := by ring
+    _ ≤ _ := (mul_le_mul_of_nonneg_left ((le_abs_self _).trans h)
+      (by positivity : 0 ≤ T / N ^ r)).trans_eq (by ring)
 
 /-- The step to the power `m` absorbs a derivative singularity of order `m - β` on every
 cell with positive left endpoint. The resulting order is `min (rβ) m`, uniformly in the cell. -/
@@ -199,68 +182,9 @@ variable {β M : ℝ} {m : ℕ} {c : Fin m → ℝ} {y : ℝ → ℝ}
 
 open Finset
 
-/-- On an initial interval `[0, b]`, a polynomial of degree less than `m` differs from `y` by
-`O(b^β)`: for `β > 0` by the bound of the `m`-th derivative, for `β ≤ 0` because `y` is bounded. -/
-private theorem exists_polynomial_abs_sub_eval_le (hd : ContDiffOn ℝ m y (Ioc 0 T))
-    (hm : m ≠ 0) (hy : ContinuousOn y (Icc 0 T))
-    (hM : ∀ s ∈ Ioc 0 T, |iteratedDerivWithin m y (Ioc 0 T) s| ≤ M * s ^ (β - m)) :
-    ∃ B ≥ 0, ∀ b ∈ Ioc 0 T, ∃ p : ℝ[X], p.natDegree < m ∧
-      ∀ s ∈ Icc 0 b, |y s - p.eval s| ≤ B * b ^ β := by
-  rcases le_or_gt T 0 with hT | hT
-  · exact ⟨0, le_rfl, fun b hb ↦ absurd (hb.1.trans_le hb.2) hT.not_gt⟩
-  rcases le_or_gt β 0 with hβ | hβ
-  · obtain ⟨Y, hY⟩ := isCompact_Icc.exists_bound_of_continuousOn hy
-    have hY₀ : 0 ≤ Y := (norm_nonneg _).trans (hY 0 ⟨le_rfl, hT.le⟩)
-    refine ⟨Y / T ^ β, by positivity, fun b hb ↦ ⟨0, by simpa using hm.bot_lt, fun s hs ↦ ?_⟩⟩
-    rw [eval_zero, sub_zero]
-    calc |y s| ≤ Y / T ^ β * T ^ β := by
-          rw [div_mul_cancel₀ _ (Real.rpow_pos_of_pos hT β).ne']
-          exact hY s ⟨hs.1, hs.2.trans hb.2⟩
-      _ ≤ Y / T ^ β * b ^ β := mul_le_mul_of_nonneg_left
-          (Real.rpow_le_rpow_of_nonpos hb.1 hb.2 hβ) (by positivity)
-  · obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hm
-    have hM₀ := nonneg_of_mul_nonneg_left ((abs_nonneg _).trans (hM T ⟨hT, le_rfl⟩))
-      (Real.rpow_pos_of_pos hT _)
-    refine ⟨M / (n.factorial * β), by positivity, fun b hb ↦ ?_⟩
-    have hsub : Ioc 0 b ⊆ Ioc 0 T := Ioc_subset_Ioc_right hb.2
-    obtain ⟨p, hp, hpy⟩ := (hd.mono hsub).exists_polynomial_abs_sub_eval_le_rpow (M := M)
-      (hy.mono (Icc_subset_Icc_right hb.2)) hβ fun t ht ↦ by
-        rw [hd.iteratedDerivWithin_eq_of_subset le_rfl hsub (uniqueDiffOn_Ioc _ _)
-          (uniqueDiffOn_Ioc _ _) ht, sub_zero]
-        exact hM t (hsub ht)
-    refine ⟨p, Nat.lt_succ_of_le hp, fun s hs ↦ (hpy s hs).trans_eq ?_⟩
-    rw [sub_zero, div_mul_eq_mul_div]
-
-/-- On a cell that is at most a point, the error is at most the amplified nodal error. -/
-private theorem abs_sub_eval_le_of_le (hc : Function.Injective c) {a b : ℝ} (hab : b ≤ a)
-    {q : ℝ[X]} (hm : 0 < m) {ε : ℝ}
-    (he : ∀ j, |y (a + c j * (b - a)) - q.eval (a + c j * (b - a))| ≤ ε)
-    {s : ℝ} (hs : s ∈ Icc a b) :
-    |y s - q.eval s| ≤ m * lebesgueConstant 0 1 univ c * ε := by
-  obtain rfl : a = b := (hs.1.trans hs.2).antisymm hab
-  obtain rfl : s = a := hs.2.antisymm hs.1
-  have hdeg : (C (y s - q.eval s)).degree < (univ : Finset (Fin m)).card := by
-    rw [card_univ, Fintype.card_fin]
-    exact degree_C_le.trans_lt (by exact_mod_cast hm)
-  have hε := (abs_nonneg _).trans (he ⟨0, hm⟩)
-  rw [← eval_C (a := y s - q.eval s) (x := s)]
-  refine (abs_eval_le_lebesgueConstant_mul_of_abs_eval_le hc.injOn hdeg
-    (M := ε) (fun j _ ↦ ?_) hs).trans (mul_le_mul_of_nonneg_right
-      (le_mul_of_one_le_left lebesgueConstant_nonneg (by exact_mod_cast hm)) hε)
-  simpa using he j
-
-/-- A cell of the power mesh other than the first is empty for a negative exponent. -/
-private theorem nonneg_of_cell_le (hT : 0 < T) {i : Fin N} (hi : 0 < i.val)
-    (h : gradedMesh T r N i.castSucc ≤ gradedMesh T r N i.succ) : 0 ≤ r := by
-  have hN : 0 < N := hi.trans i.isLt
-  by_contra! hr
-  simp only [gradedMesh_apply, Fin.val_succ, Fin.val_castSucc] at h
-  exact h.not_gt (mul_lt_mul_of_pos_left
-    (Real.rpow_lt_rpow_of_neg (by positivity) (by gcongr; lia) hr) hT)
-
 /-- On a cell with positive left endpoint `a`, a bound `M t^(β - m)` of a derivative on `(0, T]` is
 at most a constant times `M a^(β - m)`. -/
-private theorem abs_le_mul_rpow_of_mem_cell {f : ℝ → ℝ} (hT : 0 < T)
+private theorem abs_le_mul_rpow_of_mem_cell {f : ℝ → ℝ} (hT : 0 < T) (hr : 0 ≤ r)
     (hM : ∀ s ∈ Ioc 0 T, |f s| ≤ M * s ^ (β - m)) {i : Fin N} (hi : 0 < i.val)
     {z : ℝ} (hz : z ∈ Icc (gradedMesh T r N i.castSucc) (gradedMesh T r N i.succ)) :
     |f z| ≤ M * max 1 ((2 ^ r) ^ (β - m)) * gradedMesh T r N i.castSucc ^ (β - m) := by
@@ -270,7 +194,6 @@ private theorem abs_le_mul_rpow_of_mem_cell {f : ℝ → ℝ} (hT : 0 < T)
     rw [gradedMesh_apply, Fin.val_castSucc]
     positivity
   have hz₀ : 0 < z := ha.trans_le hz.1
-  have hr : 0 ≤ r := nonneg_of_cell_le hT hi (hz.1.trans hz.2)
   have hM₀ := nonneg_of_mul_nonneg_left ((abs_nonneg _).trans (hM T ⟨hT, le_rfl⟩))
     (Real.rpow_pos_of_pos hT _)
   have hb : gradedMesh T r N i.succ ≤ 2 ^ r * gradedMesh T r N i.castSucc := by
@@ -285,7 +208,7 @@ private theorem abs_le_mul_rpow_of_mem_cell {f : ℝ → ℝ} (hT : 0 < T)
     Real.rpow_le_max_mul_rpow one_pos ha.le (by simpa using hz.1) (hz.2.trans hb) (β - m)
 
 /-- On a cell with positive left endpoint use the bound of the `m`-th derivative. -/
-private theorem cell_error_le (hd : ContDiffOn ℝ m y (Ioc 0 T)) (hT : 0 < T)
+private theorem cell_error_le (hd : ContDiffOn ℝ m y (Ioc 0 T)) (hT : 0 < T) (hr : 0 < r)
     (hM : ∀ s ∈ Ioc 0 T, |iteratedDerivWithin m y (Ioc 0 T) s| ≤ M * s ^ (β - m))
     (hc : Function.Injective c) (hc01 : ∀ j, c j ∈ Icc (0 : ℝ) 1)
     {i : Fin N} (hi : 0 < i.val) {q : ℝ[X]} (hq : q.natDegree < m) {ε : ℝ}
@@ -298,12 +221,6 @@ private theorem cell_error_le (hd : ContDiffOn ℝ m y (Ioc 0 T)) (hT : 0 < T)
       (r * max 1 (2 ^ (r - 1))) ^ m * (T ^ β * (1 / N : ℝ) ^ min (r * β) m) +
         m * lebesgueConstant 0 1 univ c * ε := by
   have hN := hi.trans i.isLt
-  have hm := (Nat.zero_lt_of_lt hq).ne'
-  rcases (nonneg_of_cell_le hT hi (hs.1.trans hs.2)).eq_or_lt with rfl | hr
-  · -- For `r = 0` all nodes are equal to `T`, so the cell is a point.
-    refine (abs_sub_eval_le_of_le hc (by simp [gradedMesh_apply]) hm.bot_lt he hs).trans
-      (le_of_eq ?_)
-    simp [hm]
   set a := gradedMesh T r N i.castSucc with ha_def
   set b := gradedMesh T r N i.succ
   let G := M * max 1 ((2 ^ r) ^ (β - m))
@@ -315,7 +232,7 @@ private theorem cell_error_le (hd : ContDiffOn ℝ m y (Ioc 0 T)) (hT : 0 < T)
       |iteratedDerivWithin m y (Icc a b) z| ≤ G * a ^ (β - m) := by
     rw [hd.iteratedDerivWithin_eq_of_subset le_rfl hsub (uniqueDiffOn_Icc hab)
       (uniqueDiffOn_Ioc _ _) hz]
-    exact abs_le_mul_rpow_of_mem_cell hT hM hi hz
+    exact abs_le_mul_rpow_of_mem_cell hT hr.le hM hi hz
   have herr := ContDiffOn.abs_sub_eval_le_of_nodal_error_le (f := y) (q := q) (s := univ)
     (v := c) (M := G * a ^ (β - m)) (by simpa using hd.mono hsub) (by simpa using hbound)
     hc.injOn (fun j _ ↦ hc01 j) Subset.rfl (degree_le_natDegree.trans_lt (by simpa using hq))
@@ -331,10 +248,12 @@ private theorem cell_error_le (hd : ContDiffOn ℝ m y (Ioc 0 T)) (hT : 0 < T)
       mul_le_mul_of_nonneg_left (gradedMesh_rpow_mul_sub_pow_le hT hr.le i hi β m) (by positivity)
     _ = _ := by unfold G; ring
 
-/-- Interpolation on a power mesh with exponent `r ≥ 0` and inexact nodal data. If `y` is continuous
-on `[0, T]` and its `m`-th derivative on `(0, T]` is `O(t^(β-m))`, the error on each closed cell is
-`O((T/N)^min(rβ,m))` plus the amplified nodal error on that cell. For `β ≤ 0` this bound does not
-tend to zero. The constant is independent of the cell, the polynomial, and the nodal tolerance. -/
+/-- Interpolation on a power mesh with exponent `r ≥ 0` and inexact nodal data. Take `m` distinct
+reference nodes in `[0, 1]` and a polynomial of degree less than `m` on each cell. If `y` is
+continuous on `[0, T]`, is `C^m` on `(0, T]` and its `m`-th derivative is `O(t^(β-m))`, the error on
+each closed cell is `O((T/N)^min(rβ,m))` plus the amplified nodal error on that cell.
+For `β ≤ 0` this bound does not tend to zero.
+The constant is independent of the cell, the polynomial, and the nodal tolerance. -/
 theorem _root_.ContDiffOn.exists_abs_sub_eval_le_gradedMesh
     (hd : ContDiffOn ℝ m y (Ioc 0 T)) (hr : 0 ≤ r) (hy : ContinuousOn y (Icc 0 T))
     (hM : ∀ s ∈ Ioc 0 T, |iteratedDerivWithin m y (Ioc 0 T) s| ≤ M * s ^ (β - m))
@@ -349,17 +268,17 @@ theorem _root_.ContDiffOn.exists_abs_sub_eval_le_gradedMesh
   rcases le_or_gt T 0 with hT | hT
   · refine ⟨0, le_rfl, ?_⟩
     intro N i a b q hq ε he s hs
-    rw [zero_mul, zero_add]
-    refine abs_sub_eval_le_of_le hc ?_ (Nat.zero_lt_of_lt hq) he hs
+    suffices h : b ≤ a by
+      simpa using abs_sub_eval_le_of_nodal_error_le_of_ge hc.injOn
+        ⟨⟨0, Nat.zero_lt_of_lt hq⟩, mem_univ _⟩ h (fun j _ ↦ he j) hs
     simp only [a, b, gradedMesh_apply, Fin.val_succ, Fin.val_castSucc]
     exact mul_le_mul_of_nonpos_left (by gcongr; lia) hT
   rcases eq_or_ne m 0 with rfl | hm
   · exact ⟨0, le_rfl, fun _ _ q hq ↦ absurd hq q.natDegree.not_lt_zero⟩
-  obtain ⟨B, hB, hfirst⟩ := exists_polynomial_abs_sub_eval_le hd hm hy hM
+  obtain ⟨B, hB, hfirst⟩ := hd.exists_polynomial_abs_sub_eval_le_rpow_Icc hm hy hM
   let d := min (r * β) (m : ℝ)
   let A := (1 + lebesgueConstant 0 1 univ c) * B
-  let G := M * max 1 ((2 ^ r) ^ (β - m))
-  let D := G / (m.factorial : ℝ) * (r * max 1 (2 ^ (r - 1))) ^ m
+  let D := M * max 1 ((2 ^ r) ^ (β - m)) / m.factorial * (r * max 1 (2 ^ (r - 1))) ^ m
   let F := max A (max D 0)
   have : 0 ≤ F := le_max_of_le_right (le_max_right _ _)
   refine ⟨F * T ^ β / T ^ d, by positivity, ?_⟩
@@ -372,9 +291,9 @@ theorem _root_.ContDiffOn.exists_abs_sub_eval_le_gradedMesh
       Real.one_rpow]
     field_simp
   rcases hr.eq_or_lt with rfl | hr₀
-  · -- For `r = 0` all nodes are equal to `T`, so the cell is a point.
-    exact (abs_sub_eval_le_of_le hc (by simp [a, b, gradedMesh_apply]) hm.bot_lt he hs).trans
-      (le_add_of_nonneg_left (by positivity))
+  · refine le_add_of_nonneg_of_le (by positivity) ?_
+    simpa using abs_sub_eval_le_of_nodal_error_le_of_ge hc.injOn
+      ⟨⟨0, hm.bot_lt⟩, mem_univ _⟩ (by simp [a, b, gradedMesh_apply]) (fun j _ ↦ he j) hs
   rcases Nat.eq_zero_or_pos i.val with hi | hi
   · have ha : a = 0 := by simp [a, gradedMesh_apply, hi, Real.zero_rpow hr₀.ne']
     have hb : 0 < b := by simp only [b, gradedMesh_apply, Fin.val_succ]; positivity
@@ -394,7 +313,7 @@ theorem _root_.ContDiffOn.exists_abs_sub_eval_le_gradedMesh
     rw [Real.mul_rpow hT.le (by positivity), ← Real.rpow_mul (by positivity)]
     exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_ge (by positivity)
       ((div_le_one (by positivity)).mpr (by exact_mod_cast hN)) (min_le_left _ _)) (by positivity)
-  exact (cell_error_le hd hT hM hc hc01 hi hq he hs).trans
+  exact (cell_error_le hd hT hr₀ hM hc hc01 hi hq he hs).trans
     (add_le_add_left (hle (X := D) (le_max_of_le_right (le_max_left _ _))) _)
 
 end TauCeti

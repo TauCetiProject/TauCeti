@@ -245,7 +245,8 @@ theorem lebesgueConstant_empty (v : ι → ℝ) : lebesgueConstant a b ∅ v = 0
   · simp [lebesgueConstant_def, h]
   · simp [lebesgueConstant_def, h.image_const]
 
-/-- A uniform bound on the values of a polynomial at affinely mapped nodes gives a bound
+/-- For a polynomial of degree less than the number of distinct reference nodes, a uniform
+bound on its values at the affine images of the nodes gives a bound
 on the entire interval, amplified by the Lebesgue constant on the reference interval. -/
 theorem abs_eval_le_lebesgueConstant_mul_of_abs_eval_le (hv : InjOn v s) {q : ℝ[X]}
     (hq : q.degree < s.card) {M : ℝ} (hM : ∀ i ∈ s, |q.eval (a + v i * (b - a))| ≤ M)

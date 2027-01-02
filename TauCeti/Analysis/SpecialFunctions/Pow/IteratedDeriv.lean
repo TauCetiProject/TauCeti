@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Calculus.TangentCone.Prod
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
 
 /-!
 # Derivatives of a smooth function of `t` and a power of `t`
@@ -34,17 +35,21 @@ open Set
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {T β : ℝ}
 
 /-- On `(0, T]` the derivative of order `k` of `t^γ` is `O(t^(β - k))` for every `β ≤ γ`. -/
-private theorem exists_norm_iteratedFDerivWithin_rpow_le (T : ℝ) {γ : ℝ} (hβγ : β ≤ γ) (k : ℕ) :
+theorem Real.exists_norm_iteratedFDerivWithin_rpow_le (T : ℝ) {γ : ℝ} (hβγ : β ≤ γ) (k : ℕ) :
     ∃ C ≥ 0, ∀ t ∈ Ioc 0 T,
       ‖iteratedFDerivWithin ℝ k (fun t : ℝ ↦ t ^ γ) (Ioc 0 T) t‖ ≤ C * t ^ (β - k) := by
   refine ⟨|(descPochhammer ℝ k).eval γ| * |T| ^ (γ - β), by positivity, fun t ht ↦ ?_⟩
   have ht0 : 0 < t := ht.1
   rw [norm_iteratedFDerivWithin_eq_norm_iteratedDerivWithin, iteratedDerivWithin_eq_iteratedDeriv
     (uniqueDiffOn_Ioc 0 T) (Real.contDiffAt_rpow_const_of_ne ht0.ne') ht, iteratedDeriv_eq_iterate,
-    Real.iter_deriv_rpow_const, norm_mul, Real.norm_eq_abs, Real.norm_of_nonneg (by positivity),
-    show γ - k = (γ - β) + (β - k) by ring, Real.rpow_add ht0, ← mul_assoc]
-  gcongr
-  exact ht.2.trans (le_abs_self T)
+    Real.iter_deriv_rpow_const]
+  simp only [norm_mul, Real.norm_eq_abs, abs_of_nonneg (Real.rpow_nonneg ht0.le _)]
+  calc
+    _ = |(descPochhammer ℝ k).eval γ| * t ^ (γ - β) * t ^ (β - k) := by
+      rw [mul_assoc, ← Real.rpow_add ht0, sub_add_sub_cancel]
+    _ ≤ _ := by
+      gcongr
+      exact ht.2.trans (le_abs_self T)
 
 /-- On `(0, T]` the derivative of order `k` of `t ↦ (t, t^β)` is `O(t^(δ - k))` for `δ ≤ 1` and
 `δ ≤ β`. -/
@@ -52,8 +57,8 @@ private theorem exists_norm_iteratedFDerivWithin_graph_rpow_le (T : ℝ) {δ : �
     (hδβ : δ ≤ β) (k : ℕ) :
     ∃ C ≥ 0, ∀ t ∈ Ioc 0 T,
       ‖iteratedFDerivWithin ℝ k (fun t : ℝ ↦ (t, t ^ β)) (Ioc 0 T) t‖ ≤ C * t ^ (δ - k) := by
-  obtain ⟨C₁, hC₁, h₁⟩ := exists_norm_iteratedFDerivWithin_rpow_le T hδ k
-  obtain ⟨C₂, -, h₂⟩ := exists_norm_iteratedFDerivWithin_rpow_le T hδβ k
+  obtain ⟨C₁, hC₁, h₁⟩ := Real.exists_norm_iteratedFDerivWithin_rpow_le T hδ k
+  obtain ⟨C₂, -, h₂⟩ := Real.exists_norm_iteratedFDerivWithin_rpow_le T hδβ k
   simp only [Real.rpow_one] at h₁
   refine ⟨max C₁ C₂, le_max_of_le_left hC₁, fun t ht ↦ ?_⟩
   have ht0 : 0 < t := ht.1
@@ -85,20 +90,17 @@ private theorem exists_norm_iteratedFDerivWithin_comp_graph_rpow_le (hβ0 : 0 �
   rcases le_or_gt T 0 with hT | hT
   · exact ⟨0, le_rfl, fun t ht ↦ absurd (ht.1.trans_le ht.2) hT.not_gt⟩
   have hU := uniqueDiffOn_rectangle_rpow hT β
-  choose P hP using fun i : Fin (k + 1) ↦
-    (isCompact_Icc.prod isCompact_Icc).exists_bound_of_continuousOn
-      (hΨ.continuousOn_iteratedFDerivWithin
-        (by exact_mod_cast (Nat.le_of_lt_succ i.isLt).trans hk) hU)
+  obtain ⟨P, hP⟩ := hΨ.exists_bound_iteratedFDerivWithin hU
+    (isCompact_Icc.prod isCompact_Icc) Subset.rfl
   choose Q hQ0 hQ using exists_norm_iteratedFDerivWithin_graph_rpow_le T zero_le_one hβ0
-  obtain ⟨P', hP'⟩ := (Set.finite_range P).bddAbove
   let A := 1 + ∑ i ∈ Finset.range (k + 1), Q i
   have hA : 1 ≤ A := le_add_of_nonneg_right (Finset.sum_nonneg fun i _ ↦ hQ0 i)
-  refine ⟨k.factorial * |P'| * A ^ k, by positivity, fun t ht ↦ ?_⟩
+  refine ⟨k.factorial * |P| * A ^ k, by positivity, fun t ht ↦ ?_⟩
   have ht0 : 0 < t := ht.1
   refine (norm_iteratedFDerivWithin_comp_le hΨ (contDiffOn_graph_rpow T β m) (by exact_mod_cast hk)
-    hU (uniqueDiffOn_Ioc 0 T) (mapsTo_graph_rpow T hβ0) ht (C := |P'|) (D := A / t)
-    (fun i hi ↦ (hP ⟨i, Nat.lt_succ_of_le hi⟩ _ (mapsTo_graph_rpow T hβ0 ht)).trans
-      ((hP' (mem_range_self _)).trans (le_abs_self _))) fun i hi1 hi ↦ ?_).trans_eq
+    hU (uniqueDiffOn_Ioc 0 T) (mapsTo_graph_rpow T hβ0) ht (C := |P|) (D := A / t)
+    (fun i hi ↦ (hP i (hi.trans hk) _ (mapsTo_graph_rpow T hβ0 ht)).trans
+      (le_abs_self _)) fun i hi1 hi ↦ ?_).trans_eq
     (by rw [div_pow, div_eq_mul_inv, mul_assoc _ (A ^ k)])
   calc _ ≤ Q i * t ^ (0 - i : ℝ) := hQ i t ht
     _ = Q i / t ^ i := by rw [zero_sub, Real.rpow_neg ht0.le, Real.rpow_natCast, div_eq_mul_inv]

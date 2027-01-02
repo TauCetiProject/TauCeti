@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Comp
 public import TauCeti.Analysis.Calculus.ContinuousMap.Basic
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Topology.ContinuousMap.MkD
 
 /-!
@@ -118,3 +119,18 @@ theorem HasFTaylorSeriesUpToOn.contDiffOn_mkD_comp {n : ℕ∞} {F : Type v} [No
   have he : ContinuousOn (fun x ↦ e.symm (f x)) s := e.symm.continuous.comp_continuousOn
     hf.continuousOn
   simp [hf.continuousOn.mkD_comp_apply hh, he.mkD_comp_apply hh]
+
+/-- If `f` has a Taylor series up to order `n` on a convex set `s`, then `λ ↦ (x ↦ f (λ x))`, with
+`x` in a compact set `A`, is `C^n` in the uniform norm on every set of numbers `λ` with
+`λ A ⊆ s`. -/
+theorem HasFTaylorSeriesUpToOn.contDiffOn_mkD_dilation {G F : Type*}
+    [NormedAddCommGroup G] [NormedSpace ℝ G]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {n : ℕ∞} {f : G → F}
+    {p : G → FormalMultilinearSeries ℝ G F} {s A : Set G} [CompactSpace A]
+    (hf : HasFTaylorSeriesUpToOn n f p s) (hs : Convex ℝ s) {J : Set ℝ}
+    (hJ : ∀ c ∈ J, ∀ x : A, c • (x : G) ∈ s) :
+    ContDiffOn ℝ n (fun c : ℝ ↦ mkD (fun x : A ↦ f (c • (x : G))) 0) J := by
+  let ι : C(A, G) := ⟨Subtype.val, continuous_subtypeVal⟩
+  have h := (hf.contDiffOn_mkD_comp hs 0).comp (f := fun c : ℝ ↦ c • ι) (s := J) (by fun_prop)
+    fun c hc x ↦ by simpa only [ι, smul_apply, coe_mk] using hJ c hc x
+  simpa only [Function.comp_def, ι, smul_apply, coe_mk] using h
