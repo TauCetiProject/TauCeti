@@ -16,7 +16,7 @@ multiset of `2`s (Mathlib's `Equiv.Perm.cycleType_of_pow_prime_eq_one`). This fi
 resulting list of cycle types on at most six letters, and the cycle type of a product of three
 disjoint transpositions, the analogue of Mathlib's `Equiv.Perm.cycleType_swap_mul_swap_of_nodup`.
 It also shows that a permutation `p` of `Fin m` is an involution if `p (i + 1) = p i - 1` whenever
-`p (i + 1) < p i`.
+`p (i + 1) < p i`. Finally, it compares two families on which an involution acts in the same way.
 
 ## Main results
 
@@ -28,6 +28,11 @@ It also shows that a permutation `p` of `Fin m` is an involution if `p (i + 1) =
   are descents by one is an involution.
 * `Equiv.Perm.apply_apply_eq_apply_of_forall_lt_or_add_one_eq`: a tuple which is constant
   along the descents of such a permutation is invariant under it.
+* `Equiv.Perm.exists_commute_apply_eq`: the permutations that commute with an involution act
+  transitively on its fixed points and on the other points.
+* `Equiv.Perm.exists_commute_comp_eq_of_map_univ_eq`: two families with the same multiset of values
+  that are equivariant for an involution, and agree at its fixed points, differ by a permutation
+  commuting with the involution.
 -/
 
 public section
@@ -65,6 +70,91 @@ theorem cycleType_eq_of_sq_eq_one_of_card_le_six [DecidableEq α] [Fintype α]
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr (Or.inl rfl))
   · exact Or.inr (Or.inr (Or.inr rfl))
+
+/-! ### Equivariant families with the same values -/
+
+/-- Let `r` be an involution, and let `i` and `j` be two points that are both fixed by `r` or both
+moved by `r`. Then some permutation that commutes with `r` maps `i` to `j` and fixes all points
+other than `i`, `r i`, `j`, `r j`. -/
+theorem exists_commute_apply_eq {r : Perm α} (hr : Function.Involutive r) {i j : α}
+    (h : r i = i ↔ r j = j) :
+    ∃ τ : Perm α, Commute τ r ∧ τ i = j ∧
+      ∀ x, x ≠ i → x ≠ r i → x ≠ j → x ≠ r j → τ x = x := by
+  classical
+  obtain rfl | hij := eq_or_ne i j
+  · exact ⟨1, .one_left r, rfl, fun _ _ _ _ _ ↦ rfl⟩
+  obtain rfl | hne := eq_or_ne j (r i)
+  · refine ⟨swap i (r i), ?_, swap_apply_left _ _, fun x h₁ h₂ _ _ ↦
+      swap_apply_of_ne_of_ne h₁ h₂⟩
+    rw [commute_iff_eq, mul_swap_eq_swap_mul, hr, swap_comm]
+  by_cases hi : r i = i
+  · refine ⟨swap i j, ?_, swap_apply_left _ _, fun x h₁ _ h₃ _ ↦ swap_apply_of_ne_of_ne h₁ h₃⟩
+    rw [commute_iff_eq, mul_swap_eq_swap_mul, hi, h.1 hi]
+  have hj : r j ≠ j := fun e ↦ hi (h.2 e)
+  have hirj : i ≠ r j := fun e ↦ hne (by rw [e, hr])
+  refine ⟨swap i j * swap (r i) (r j), ?_, ?_, fun x h₁ h₂ h₃ h₄ ↦ ?_⟩
+  · have hd : Commute (swap i j) (swap (r i) (r j)) :=
+      (disjoint_swap_swap (by simp [hij, Ne.symm hi, hirj, hne, hj.symm])).commute
+    have h₂ := mul_swap_eq_swap_mul r (r i) (r j)
+    rw [hr, hr] at h₂
+    rw [commute_iff_eq, mul_assoc, ← mul_swap_eq_swap_mul, ← mul_assoc, ← h₂, mul_assoc, ← hd.eq]
+  · rw [mul_apply, swap_apply_of_ne_of_ne (Ne.symm hi) hirj, swap_apply_left]
+  · rw [mul_apply, swap_apply_of_ne_of_ne h₂ h₄, swap_apply_of_ne_of_ne h₁ h₃]
+
+/-- Let `r` be an involution of a finite type, and let `f` and `g` be two families that `r`
+transforms in the same way: `f (r i) = s (f i)` and `g (r i) = s (g i)`. If `f` and `g` agree at the
+fixed points of `r` and have the same multiset of values, then they differ by a permutation that
+commutes with `r`. Without `r` this is `Function.exists_perm_of_map_univ_eq`. -/
+theorem exists_commute_comp_eq_of_map_univ_eq {κ : Type*} [Fintype α] {r : Perm α}
+    {s : κ → κ} {f g : α → κ} (hr : Function.Involutive r) (hf : ∀ i, f (r i) = s (f i))
+    (hg : ∀ i, g (r i) = s (g i)) (hfix : ∀ i, r i = i → f i = g i)
+    (h : Finset.univ.val.map f = Finset.univ.val.map g) :
+    ∃ σ : Perm α, Commute σ r ∧ f ∘ σ = g := by
+  classical
+  induction hn : (Finset.univ.filter fun i ↦ f i ≠ g i).card using Nat.strong_induction_on
+    generalizing f with
+  | _ n ih =>
+  by_cases hall : ∀ i, f i = g i
+  · exact ⟨1, Commute.one_left r, funext hall⟩
+  push Not at hall
+  obtain ⟨i, hi⟩ := hall
+  -- `f` takes the value `g i` at an index `j` at which it differs from `g`
+  obtain ⟨j, hj, hj'⟩ : ∃ j, f j = g i ∧ f j ≠ g j := by
+    by_contra! H
+    have hsub : (Finset.univ.filter fun j ↦ f j = g i) ⊂ Finset.univ.filter fun j ↦ g j = g i :=
+      (Finset.ssubset_iff_of_subset fun j hj ↦ by
+        have hj : f j = g i := by simpa using hj
+        simpa using (H j hj).symm.trans hj).2 ⟨i, by simpa using hi⟩
+    have hcount := congrArg (Multiset.count (g i)) h
+    simp only [Multiset.count_map, ← Finset.filter_val, Finset.card_val, eq_comm (a := g i)]
+      at hcount
+    exact (Finset.card_lt_card hsub).ne hcount
+  have hri : r i ≠ i := fun e ↦ hi (hfix i e)
+  have hrj : r j ≠ j := fun e ↦ hj' (hfix j e)
+  have hrj' : f (r j) ≠ g (r j) := fun e ↦ hj' <| by
+    rw [← hr j, hf, hg, e]
+  obtain ⟨τ, hτ, hτi, hτo⟩ := exists_commute_apply_eq hr (iff_of_false hri hrj)
+  have hτr (x : α) : τ (r x) = r (τ x) := congr($hτ.eq x)
+  have hlt : (Finset.univ.filter fun x ↦ (f ∘ τ) x ≠ g x) ⊂
+      Finset.univ.filter fun x ↦ f x ≠ g x := by
+    refine (Finset.ssubset_iff_of_subset fun x hx ↦ ?_).2 ⟨i, by simpa [hτi] using ⟨hi, hj⟩⟩
+    simp only [Finset.mem_filter_univ, Function.comp_apply] at hx ⊢
+    by_cases h₁ : x = i
+    · exact absurd (by rw [h₁, hτi, hj]) hx
+    by_cases h₂ : x = r i
+    · exact absurd (by rw [h₂, hτr, hτi, hf, hj, hg]) hx
+    by_cases h₃ : x = j
+    · rwa [h₃]
+    by_cases h₄ : x = r j
+    · rwa [h₄]
+    rwa [hτo x h₁ h₂ h₃ h₄] at hx
+  obtain ⟨σ, hσ, hσ'⟩ := ih _ (hn ▸ Finset.card_lt_card hlt) (f := f ∘ τ)
+    (fun x ↦ by simp [hτr, hf])
+    (fun x hx ↦ by
+      rw [Function.comp_apply, hτo x, hfix x hx] <;> rintro rfl
+      exacts [hri hx, hri (r.injective hx), hrj hx, hrj (r.injective hx)])
+    (by rw [← h, ← Multiset.map_map, Multiset.map_univ_val_equiv]) rfl
+  exact ⟨τ * σ, hτ.mul_left hσ, by rw [← hσ', coe_mul, Function.comp_assoc]⟩
 
 /-! ### Permutations whose descents are descents by one -/
 
