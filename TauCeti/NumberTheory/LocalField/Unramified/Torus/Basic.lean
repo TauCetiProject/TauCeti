@@ -11,7 +11,6 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
 public import TauCeti.NumberTheory.LocalField.Unramified.Completion
 public import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.Lattice
-import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Splitting
 
 /-!
