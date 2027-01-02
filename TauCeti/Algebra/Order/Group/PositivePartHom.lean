@@ -11,8 +11,6 @@ public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Algebra.Order.Group.Pointwise.CompleteLattice
 import Mathlib.Data.Set.Lattice.Image
 import TauCeti.Algebra.Order.Group.Pointwise.Interval
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
 
 /-!
 # Positive parts of order-bounded additive functionals
@@ -20,10 +18,13 @@ import Mathlib.Tactic.Ring
 For a real-valued additive map bounded above on each interval `Icc 0 x`, the interval supremum
 over a hereditary additive submonoid is additive on the positive cone by Riesz decomposition.
 The additive extension gives the common construction used for the Banach lattice dual and
-signed Riesz–Markov–Kakutani representation.
+signed Riesz–Markov–Kakutani representation. The extension step itself applies to every map into
+an additive commutative group that is additive on the positive cone.
 
 ## Main declarations
 
+* `AddMonoidHom.ofMapAddNonneg`: a map `f` that is additive on the positive cone of a lattice
+  ordered group extends to the additive map `x ↦ f x⁺ - f x⁻`.
 * `AddMonoidHom.posPartSupOn`: the supremum of evaluations on `I ∩ Icc 0 x`.
 * `AddMonoidHom.posPartSupOn_add`: additivity on nonnegative vectors.
 * `AddMonoidHom.posPartAddOn`: the additive extension to the whole lattice.
@@ -43,6 +44,40 @@ open scoped Pointwise
 namespace AddMonoidHom
 
 variable {E : Type*} [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E]
+
+section OfMapAddNonneg
+
+variable {F : Type*} [AddCommGroup F]
+
+private theorem map_posPart_sub_map_negPart_eq {f : E → F}
+    (hf : ∀ x y, 0 ≤ x → 0 ≤ y → f (x + y) = f x + f y) {x u v : E} (hu : 0 ≤ u) (hv : 0 ≤ v)
+    (hx : x = u - v) : f x⁺ - f x⁻ = f u - f v := by
+  rw [sub_eq_sub_iff_add_eq_add, ← hf _ _ (posPart_nonneg x) hv, ← hf _ _ hu (negPart_nonneg x),
+    sub_eq_sub_iff_add_eq_add.1 ((posPart_sub_negPart x).trans hx)]
+
+/-- A map `f` that is additive on the positive cone extends to the additive map
+`x ↦ f x⁺ - f x⁻` on the whole group. -/
+def ofMapAddNonneg (f : E → F) (hf : ∀ x y, 0 ≤ x → 0 ≤ y → f (x + y) = f x + f y) : E →+ F :=
+  .mk' (fun x ↦ f x⁺ - f x⁻) fun a b ↦ by
+    rw [map_posPart_sub_map_negPart_eq hf (add_nonneg (posPart_nonneg a) (posPart_nonneg b))
+      (add_nonneg (negPart_nonneg a) (negPart_nonneg b))
+      (by rw [add_sub_add_comm, posPart_sub_negPart, posPart_sub_negPart]),
+      hf _ _ (posPart_nonneg a) (posPart_nonneg b), hf _ _ (negPart_nonneg a) (negPart_nonneg b),
+      add_sub_add_comm]
+
+/-- The extension is the difference of the values of `f` at the positive and negative parts. -/
+@[simp]
+theorem ofMapAddNonneg_apply (f : E → F) (hf : ∀ x y, 0 ≤ x → 0 ≤ y → f (x + y) = f x + f y)
+    (x : E) : ofMapAddNonneg f hf x = f x⁺ - f x⁻ := by rfl
+
+/-- The extension agrees with `f` on nonnegative elements. -/
+theorem ofMapAddNonneg_apply_of_nonneg (f : E → F)
+    (hf : ∀ x y, 0 ≤ x → 0 ≤ y → f (x + y) = f x + f y) {x : E} (hx : 0 ≤ x) :
+    ofMapAddNonneg f hf x = f x := by
+  have h0 : f 0 = 0 := by simpa using hf 0 0 le_rfl le_rfl
+  rw [ofMapAddNonneg_apply, posPart_of_nonneg hx, negPart_eq_zero.2 hx, h0, sub_zero]
+
+end OfMapAddNonneg
 
 /-- `sup {φ y : 0 ≤ y ≤ x, y ∈ I}`. -/
 def posPartSupOn (φ : E →+ ℝ) (I : AddSubmonoid E) (x : E) : ℝ :=
@@ -122,28 +157,10 @@ theorem posPartSupOn_add {x z : E} (hx : 0 ≤ x) (hz : 0 ≤ z) (hI : TauCeti.I
 
 end Supremum
 
-private theorem posPartSupOn_sub_eq (φ : E →+ ℝ)
-    (hφ : ∀ x : E, BddAbove (φ '' Icc 0 x)) {I : AddSubmonoid E}
-    (hI : TauCeti.IsHereditary I)
-    {x u v : E} (hu : 0 ≤ u) (hv : 0 ≤ v) (hx : x = u - v) :
-    posPartSupOn φ I x⁺ - posPartSupOn φ I x⁻ = posPartSupOn φ I u - posPartSupOn φ I v := by
-  have he : x⁺ + v = u + x⁻ := by
-    rw [← sub_eq_sub_iff_add_eq_add, posPart_sub_negPart, hx]
-  have hs := congrArg (posPartSupOn φ I) he
-  rw [posPartSupOn_add hφ (posPart_nonneg x) hv hI,
-    posPartSupOn_add hφ hu (negPart_nonneg x) hI] at hs
-  linarith
-
 /-- The extension of the admissible supremum to an additive functional on the whole group. -/
 def posPartAddOn (φ : E →+ ℝ) (hφ : ∀ x : E, BddAbove (φ '' Icc 0 x)) {I : AddSubmonoid E}
     (hI : TauCeti.IsHereditary I) : E →+ ℝ :=
-  AddMonoidHom.mk' (fun x ↦ posPartSupOn φ I x⁺ - posPartSupOn φ I x⁻) fun a b ↦ by
-    rw [posPartSupOn_sub_eq φ hφ hI (add_nonneg (posPart_nonneg a) (posPart_nonneg b))
-      (add_nonneg (negPart_nonneg a) (negPart_nonneg b))
-      (by rw [add_sub_add_comm, posPart_sub_negPart, posPart_sub_negPart]),
-      posPartSupOn_add hφ (posPart_nonneg a) (posPart_nonneg b) hI,
-      posPartSupOn_add hφ (negPart_nonneg a) (negPart_nonneg b) hI]
-    ring
+  ofMapAddNonneg (posPartSupOn φ I) fun _ _ hx hz ↦ posPartSupOn_add hφ hx hz hI
 
 /-- Evaluate the extension by taking the difference of the two admissible suprema. -/
 theorem posPartAddOn_apply (φ : E →+ ℝ) (hφ : ∀ x : E, BddAbove (φ '' Icc 0 x)) {I : AddSubmonoid E}
@@ -155,7 +172,6 @@ theorem posPartAddOn_apply_of_nonneg (φ : E →+ ℝ)
     (hφ : ∀ x : E, BddAbove (φ '' Icc 0 x)) {I : AddSubmonoid E}
     (hI : TauCeti.IsHereditary I) {x : E} (hx : 0 ≤ x) :
     posPartAddOn φ hφ hI x = posPartSupOn φ I x := by
-  rw [posPartAddOn_apply, posPart_of_nonneg hx, negPart_eq_zero.2 hx,
-    posPartSupOn_zero hφ, sub_zero]
+  rw [posPartAddOn, ofMapAddNonneg_apply_of_nonneg _ _ hx]
 
 end AddMonoidHom

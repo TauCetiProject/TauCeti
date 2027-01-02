@@ -36,7 +36,8 @@ bounds.
 ## Main declarations
 
 * `MeasureTheory.Lp.normLp`: the pointwise norm `x ↦ ‖f x‖` bundled as an element of `Lp ℝ p μ`;
-  for `1 ≤ p` it is `1`-Lipschitz (`MeasureTheory.Lp.lipschitzWith_normLp`).
+  for `1 ≤ p` it is `1`-Lipschitz (`MeasureTheory.Lp.lipschitzWith_normLp`). The order bound
+  `normLp f ≤ g` is the almost everywhere bound `‖f x‖ ≤ g x` (`MeasureTheory.Lp.normLp_le_iff`).
 * `MeasureTheory.Lp.norm_le_add_of_ae_norm_le`: an `Lᵖ` norm bound from pointwise domination by a
   two-term linear combination; `MeasureTheory.Lp.norm_le_add_add_of_ae_norm_le` and
   `MeasureTheory.Lp.norm_le_add_add_add_of_ae_norm_le` are the three- and four-term forms.
@@ -90,6 +91,8 @@ bounds.
   the pointwise distance almost everywhere (`MeasureTheory.Lp.ae_dist_le_dist_top`).
 * `ContinuousLinearMap.ae_dist_le_opNorm_top`: a bounded operator `T` into `L∞` satisfies
   `dist (T a x) (T b x) ≤ ‖T‖ * dist a b` for almost every `x`.
+* `ContinuousLinearMap.norm_le_opNorm_mul_norm_of_ae_norm_le`: for a bounded operator `D` between
+  real Lebesgue spaces, `‖u‖ ≤ D ‖f‖` almost everywhere gives `‖u‖ ≤ ‖D‖ * ‖f‖` for the norms.
 * `MeasureTheory.lpNorm_congr_ae`: the `Lᵖ` norm of a function depends only on its almost
   everywhere class.
 * `MeasureTheory.Lp.norm_eq_lpNorm_of_ae_eq`: the norm of an element of `Lᵖ(ν)` is the `Lᵖ` norm of
@@ -232,6 +235,14 @@ theorem normLp_neg [NormedAddCommGroup E] (f : Lp E p μ) : normLp (-f) = normLp
   filter_upwards [coeFn_normLp (-f), Lp.coeFn_neg f, coeFn_normLp f] with x h₁ h₂ h₃
   rw [h₁, h₂, h₃]
   simp
+
+/-- `Lp.normLp f ≤ g` in `Lp ℝ p μ` means `‖f x‖ ≤ g x` almost everywhere. -/
+theorem normLp_le_iff [NormedAddCommGroup E] {f : Lp E p μ} {g : Lp ℝ p μ} :
+    normLp f ≤ g ↔ ∀ᵐ x ∂μ, ‖f x‖ ≤ g x := by
+  rw [← Lp.coeFn_le]
+  refine Filter.eventually_congr ?_
+  filter_upwards [coeFn_normLp f] with x hx
+  rw [hx]
 
 /-- `Lp.normLp` is subadditive: `‖(f + g)(x)‖ ≤ ‖f x‖ + ‖g x‖` almost everywhere. -/
 theorem normLp_add_le [NormedAddCommGroup E] (f g : Lp E p μ) :
@@ -503,6 +514,18 @@ theorem _root_.ContinuousLinearMap.ae_dist_le_opNorm_top {alpha 𝕜 E F : Type*
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
     (T : F →L[𝕜] Lp E ∞ m) (a b : F) : ∀ᵐ x ∂m, dist (T a x) (T b x) ≤ ‖T‖ * dist a b :=
   (Lp.ae_dist_le_dist_top (T a) (T b)).mono fun _ h => h.trans (T.dist_le_opNorm a b)
+
+/-- Let `D` be a bounded operator between real Lebesgue spaces. A pointwise bound `‖u‖ ≤ D ‖f‖`
+almost everywhere gives the norm bound `‖u‖ ≤ ‖D‖ * ‖f‖`. -/
+theorem _root_.ContinuousLinearMap.norm_le_opNorm_mul_norm_of_ae_norm_le {α β E F : Type*}
+    [MeasurableSpace α] [MeasurableSpace β] [NormedAddCommGroup E] [NormedAddCommGroup F]
+    {μ : Measure α} {ν : Measure β} {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+    {D : Lp ℝ p μ →L[ℝ] Lp ℝ q ν} {u : Lp F q ν} {f : Lp E p μ}
+    (hu : ∀ᵐ x ∂ν, ‖u x‖ ≤ D (Lp.normLp f) x) : ‖u‖ ≤ ‖D‖ * ‖f‖ :=
+  calc ‖u‖ ≤ ‖D (Lp.normLp f)‖ :=
+        Lp.norm_le_norm_of_ae_le (hu.mono fun _ hx ↦ hx.trans (Real.le_norm_self _))
+    _ ≤ ‖D‖ * ‖Lp.normLp f‖ := D.le_opNorm _
+    _ = ‖D‖ * ‖f‖ := by rw [Lp.norm_normLp]
 
 /-- A representative `g` of a real `L∞` class `f` agrees almost everywhere with its truncation to
 `[-‖f‖, ‖f‖]`. The truncation is bounded everywhere by `‖f‖` (`TauCeti.abs_max_min_le`). -/
