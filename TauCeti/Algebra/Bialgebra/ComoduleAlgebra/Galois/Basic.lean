@@ -53,8 +53,8 @@ trivial torsor `G ⟶ Spec R`.
 * `TauCeti.ComoduleAlgebra.existsUnique_comp_eq`: under the same hypotheses, every invariant
   algebra map into `A` factors uniquely through `B`.
 * `TauCeti.ComoduleAlgebra.map_galoisMap`: the Galois map is natural in the comodule algebra.
-* `TauCeti.ComoduleAlgebra.surjective_galoisMap_of_surjective_galoisMap`: if the Galois map over
-  `B` is surjective, so is the Galois map over the base ring.
+* `TauCeti.ComoduleAlgebra.surjective_galoisMap_iff_surjective_galoisMap`: the Galois map over `B`
+  is surjective if and only if the Galois map over the base ring is.
 * `TauCeti.ComoduleAlgebra.galoisMap_self_bijective`: the regular comodule algebra of a
   commutative Hopf algebra has bijective Galois map.
 
@@ -149,18 +149,24 @@ theorem map_galoisMap {A' : Type*} [CommSemiring A'] [Algebra R A'] [ComoduleAlg
   induction t with
   | add s t hs ht => simp only [map_add, hs, ht]
   | tmul a a' => simp [hφ]
-/-- If the Galois map over an algebra `B` acting by coinvariants is surjective, so is the Galois map
-`A ⊗[R] A → A ⊗[R] H` over the base ring, which factors through it via `A ⊗[R] A → A ⊗[B] A`:
-the action of `Spec H` on the total space of a torsor is free. -/
-theorem surjective_galoisMap_of_surjective_galoisMap
-    (hB : ∀ b : B, algebraMap B A b ∈ coinvariants R H A)
-    (h : Function.Surjective (galoisMap B hB)) :
-    Function.Surjective (galoisMap R fun r ↦ (coinvariants R H A).algebraMap_mem r) := by
-  have : (galoisMap B hB).comp (Algebra.TensorProduct.mapOfCompatibleSMul B R A A A) =
+
+/-- The Galois map over the base ring is the Galois map over `B` after the quotient map
+`A ⊗[R] A → A ⊗[B] A`. -/
+theorem galoisMap_comp_mapOfCompatibleSMul
+    (hB : ∀ b : B, algebraMap B A b ∈ coinvariants R H A) :
+    (galoisMap B hB).comp (Algebra.TensorProduct.mapOfCompatibleSMul B R A A A) =
       galoisMap R fun r ↦ (coinvariants R H A).algebraMap_mem r :=
-    Algebra.TensorProduct.ext' fun a a' ↦ by simp
-  rw [← this, AlgHom.coe_comp]
-  exact h.comp (Algebra.TensorProduct.mapOfCompatibleSMul_surjective B R A A A)
+  Algebra.TensorProduct.ext' fun a a' ↦ by simp
+
+/-- The Galois map over an algebra `B` acting by coinvariants is surjective if and only if the
+Galois map `A ⊗[R] A → A ⊗[R] H` over the base ring is surjective. In particular the action of
+`Spec H` on the total space of a torsor is free. -/
+theorem surjective_galoisMap_iff_surjective_galoisMap
+    (hB : ∀ b : B, algebraMap B A b ∈ coinvariants R H A) :
+    Function.Surjective (galoisMap B hB) ↔
+      Function.Surjective (galoisMap R fun r ↦ (coinvariants R H A).algebraMap_mem r) := by
+  rw [← galoisMap_comp_mapOfCompatibleSMul hB, AlgHom.coe_comp]
+  exact (Algebra.TensorProduct.mapOfCompatibleSMul_surjective B R A A A).of_comp_iff _ |>.symm
 
 end Galois
 

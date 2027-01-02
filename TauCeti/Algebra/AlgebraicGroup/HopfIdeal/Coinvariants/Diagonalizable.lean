@@ -31,12 +31,10 @@ spectrum `G ⧸ D(X)` of the invariant functions, and `G → G ⧸ D(X)` is fait
 flat, then the kernel of this homomorphism is `D(X)`, and the sequence
 `1 → D(X) → G → G ⧸ D(X) → 1` is exact.
 
-The passage from the Galois map to the torsor and the exact sequence follows the proofs for a finite
-locally free subgroup in `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteFlat`, in
-particular those of `TauCeti.HopfIdeal.canonicalMap_bijective_of_finite` and
-`TauCeti.CommHopfAlgCat.isShortExact_coinvariantsι_of_finite`. As there, the action is free by
-`BialgHom.surjective_galoisMap_corestrict`, which extends
-`TauCeti.HopfIdeal.surjective_galoisMap_corestrict` from a Hopf ideal to a surjective homomorphism.
+The passage from the Galois map to the torsor and to the exact sequence is the same as for a finite
+locally free subgroup in `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteFlat`. Both
+files use `BialgHom.surjective_galoisMap_corestrict`, `BialgHom.bijective_galoisMap_corestrict_iff`
+and `TauCeti.CommHopfAlgCat.isShortExact_coinvariantsι_of_bijective_canonicalMap`.
 
 ## Main results
 
@@ -120,18 +118,11 @@ theorem _root_.BialgHom.faithfullyFlat_coinvariants_kerOfSurjective :
 `H ⊗[B] H → H ⊗[R] (H ⧸ ker π)`, with `B` the invariant functions, which describes
 `G × D(X) → G ×_{G ⧸ D(X)} G`, `(g, t) ↦ (g, g t)`, is bijective. -/
 theorem _root_.BialgHom.canonicalMap_bijective_kerOfSurjective :
-    Function.Bijective (kerOfSurjective π hπ).canonicalMap := by
+    Function.Bijective (kerOfSurjective π hπ).canonicalMap :=
   let := ComoduleAlgebra.Corestrict (A := H) π
-  -- The two coinvariant subalgebras agree; replace one by the other in the Galois map.
-  have h (C : Subalgebra R H) (hC : C = ComoduleAlgebra.coinvariants R (MonoidAlgebra R X) H)
-      (hmem : ∀ c : C, algebraMap C H c ∈ ComoduleAlgebra.coinvariants R (MonoidAlgebra R X) H) :
-      Function.Bijective (ComoduleAlgebra.galoisMap C hmem) := by
-    subst hC
-    exact ComoduleAlgebra.bijective_galoisMap_coinvariants_monoidAlgebra
+  (π.bijective_galoisMap_corestrict_iff hπ).mp <|
+    ComoduleAlgebra.bijective_galoisMap_coinvariants_monoidAlgebra
       (π.surjective_galoisMap_corestrict hπ)
-  have hb := h _ (π.coinvariants_corestrict_eq_coinvariants_kerOfSurjective hπ).symm
-    (π.algebraMap_mem_coinvariants_corestrict hπ)
-  rwa [π.coe_galoisMap_corestrict hπ, (AlgEquiv.bijective _).of_comp_iff'] at hb
 
 end HopfIdeal
 
@@ -141,14 +132,6 @@ universe u v w
 
 variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{v} R} [Module.Flat R H]
   {X : Type*} [CommGroup X] {π : H →ₐc[R] MonoidAlgebra R X} {hπ : Function.Surjective π}
-
-/-- The projection `G → G ⧸ D(X)` by a closed normal diagonalizable subgroup is faithfully flat. -/
-theorem faithfullyFlat_coinvariantsι_kerOfSurjective
-    (hI : (HopfIdeal.kerOfSurjective π hπ).IsNormal) :
-    (coinvariantsι hI).hom.toAlgHom.toRingHom.FaithfullyFlat := by
-  rw [toRingHom_hopfSubalgebraι]
-  exact RingHom.faithfullyFlat_algebraMap_iff.mpr
-    (π.faithfullyFlat_coinvariants_kerOfSurjective hπ)
 
 /-- **The kernel of `G → G ⧸ D(X)` is `D(X)`**, for a closed normal diagonalizable subgroup. -/
 @[simp]
@@ -167,9 +150,9 @@ theorem isShortExact_coinvariantsι_monoidAlgebra {X : Type w}
     haveI := HopfIdeal.flat_quotient_coinvariants_of_kerOfSurjective_eq hker
     IsShortExact (coinvariantsι hI) i := by
   subst hker
-  exact ⟨faithfullyFlat_coinvariantsι_kerOfSurjective hI, hi, by
-    rw [kernelHopfIdeal_coinvariantsι_kerOfSurjective, HopfIdeal.kerOfSurjective_toIdeal,
-      AlgHom.toRingHom_eq_coe]⟩
+  have := i.hom.faithfullyFlat_coinvariants_kerOfSurjective hi
+  exact isShortExact_coinvariantsι_of_bijective_canonicalMap hI
+    (i.hom.canonicalMap_bijective_kerOfSurjective hi) i hi rfl
 
 end CommHopfAlgCat
 

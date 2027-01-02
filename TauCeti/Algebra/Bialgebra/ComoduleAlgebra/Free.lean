@@ -21,7 +21,7 @@ This file proves the Hopf–Galois criterion for a finite locally free `G`: if `
 projective `R`-module, the action is free if and only if `A` is faithfully flat over the
 coinvariants `A^{co H}` and the Galois map `A ⊗[A^{co H}] A → A ⊗[R] H` is bijective
 (`TauCeti.ComoduleAlgebra.surjective_galoisMap_iff`); the converse direction holds for any
-torsor (`TauCeti.ComoduleAlgebra.surjective_galoisMap_of_surjective_galoisMap`). So for a free
+torsor (`TauCeti.ComoduleAlgebra.surjective_galoisMap_iff_surjective_galoisMap`). So for a free
 action `X ⟶ Spec A^{co H}` is a `G`-torsor, and the results on Hopf–Galois extensions apply to
 it: `Spec A^{co H}` is the categorical quotient of `X` by `G` in schemes
 (`TauCeti.ComoduleAlgebra.existsUnique_SpecMap_comp_eq`), the projection is finite
@@ -330,7 +330,7 @@ theorem surjective_galoisMap_iff :
         Function.Bijective (galoisMap (coinvariants R H A) algebraMap_coinvariants_mem) :=
   ⟨fun h ↦ ⟨faithfullyFlat_coinvariants_of_surjective_galoisMap h,
     bijective_galoisMap_coinvariants_of_surjective_galoisMap h⟩,
-    fun h ↦ surjective_galoisMap_of_surjective_galoisMap _ h.2.2⟩
+    fun h ↦ (surjective_galoisMap_iff_surjective_galoisMap _).mp h.2.2⟩
 
 end Ring
 

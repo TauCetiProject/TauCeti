@@ -29,6 +29,8 @@ algebras, with `I` its kernel and `K` in place of `H ⧸ I`.
 * `BialgHom.coinvariants_corestrict_eq_coinvariants_kerOfSurjective`,
   `BialgHom.coe_galoisMap_corestrict`: the coinvariants and the Galois map for a surjective
   homomorphism `π : H → K`.
+* `BialgHom.bijective_galoisMap_corestrict_iff`: the Galois map over the invariant functions is
+  bijective if and only if the canonical map is.
 * `BialgHom.surjective_galoisMap_corestrict`, `TauCeti.HopfIdeal.surjective_galoisMap_corestrict`:
   the Galois map over `R` is surjective, that is, the action is free.
 
@@ -41,58 +43,6 @@ algebras, with `I` its kernel and `K` in place of `H ⧸ I`.
 public section
 
 open scoped TensorProduct
-
-namespace TauCeti
-
-namespace HopfIdeal
-
-variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] (I : HopfIdeal R H)
-
-/-- The coaction of `H ⧸ I` on `H` by right translation is the coinvariant coaction of `I`. -/
-theorem corestrict_coact_eq_coinvariantCoaction (h : H) :
-    letI := ComoduleAlgebra.Corestrict (A := H) (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)
-    Comodule.coact (R := R) (C := H ⧸ I.toIdeal) h = I.coinvariantCoaction h := by
-  let := ComoduleAlgebra.Corestrict (A := H) (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)
-  rw [coinvariantCoaction_apply]
-  simp only [← ComoduleAlgebra.coactAlgHom_apply, ComoduleAlgebra.corestrict_coactAlgHom,
-    ComoduleAlgebra.coactAlgHom_self, AlgHom.comp_apply, Bialgebra.Quotient.mkBialgHom_toAlgHom,
-    Bialgebra.comulAlgHom_apply]
-
-/-- Right-translation invariants are the coinvariants of the regular comodule algebra
-corestricted to the quotient Hopf algebra of the subgroup. -/
-theorem coinvariants_corestrict_regular :
-    letI := ComoduleAlgebra.Corestrict (A := H) (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)
-    ComoduleAlgebra.coinvariants R (H ⧸ I.toIdeal) H = I.coinvariants := by
-  let := ComoduleAlgebra.Corestrict (A := H) (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)
-  ext x
-  rw [ComoduleAlgebra.mem_coinvariants, I.corestrict_coact_eq_coinvariantCoaction,
-    coinvariantCoaction_apply, mem_coinvariants_iff]
-
-/-- The coinvariants of the Hopf ideal `I` are coinvariant for the coaction of `H ⧸ I` on `H` by
-right translation. -/
-theorem algebraMap_mem_coinvariants_corestrict (b : I.coinvariants) :
-    letI := ComoduleAlgebra.Corestrict (A := H) (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)
-    algebraMap I.coinvariants H b ∈ ComoduleAlgebra.coinvariants R (H ⧸ I.toIdeal) H := by
-  let := ComoduleAlgebra.Corestrict (A := H) (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)
-  rw [I.coinvariants_corestrict_regular, Subalgebra.algebraMap_def]
-  exact b.property
-
-/-- **The Galois map of a closed subgroup is the canonical map.** For the action of `N = V(I)` on
-`G = Spec H` by right translation, the Galois map `H ⊗[B] H → H ⊗[R] (H ⧸ I)` over the invariant
-functions `B` is the canonical map of `I`. -/
-theorem galoisMap_corestrict_eq_canonicalMap :
-    letI := ComoduleAlgebra.Corestrict (A := H) (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)
-    ComoduleAlgebra.galoisMap I.coinvariants I.algebraMap_mem_coinvariants_corestrict =
-      I.canonicalMap := by
-  let := ComoduleAlgebra.Corestrict (A := H) (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)
-  have hcoact (h : H) := (I.corestrict_coact_eq_coinvariantCoaction h).trans
-    (I.coinvariantCoaction_apply h)
-  exact Algebra.TensorProduct.ext' fun a b ↦ by
-    rw [ComoduleAlgebra.galoisMap_tmul, canonicalMap_tmul, hcoact]
-
-end HopfIdeal
-
-end TauCeti
 
 namespace BialgHom
 
@@ -116,10 +66,8 @@ theorem coinvariants_corestrict_eq_coinvariants_kerOfSurjective :
 translation. -/
 theorem algebraMap_mem_coinvariants_corestrict (b : (kerOfSurjective π hπ).coinvariants) :
     letI := ComoduleAlgebra.Corestrict (A := H) π
-    algebraMap (kerOfSurjective π hπ).coinvariants H b ∈ ComoduleAlgebra.coinvariants R K H := by
-  let := ComoduleAlgebra.Corestrict (A := H) π
-  rw [π.coinvariants_corestrict_eq_coinvariants_kerOfSurjective hπ, Subalgebra.algebraMap_def]
-  exact b.property
+    algebraMap (kerOfSurjective π hπ).coinvariants H b ∈ ComoduleAlgebra.coinvariants R K H :=
+  (π.coinvariants_corestrict_eq_coinvariants_kerOfSurjective hπ).ge b.property
 
 /-- **The Galois map of a closed subgroup** `Spec K → G`, given by a surjective homomorphism
 `π : H → K`, is the canonical map of the kernel of `π`, followed by the isomorphism of `H ⧸ ker π`
@@ -144,6 +92,26 @@ theorem coe_galoisMap_corestrict :
       | add c d hc hd => simp only [map_add, hc, hd]
       | tmul c d => simp
 
+/-- The Galois map of a closed subgroup `Spec K → G` over the invariant functions is bijective if
+and only if the canonical map of the kernel of `π` is. -/
+theorem bijective_galoisMap_corestrict_iff :
+    letI := ComoduleAlgebra.Corestrict (A := H) π
+    Function.Bijective (ComoduleAlgebra.galoisMap (ComoduleAlgebra.coinvariants R K H)
+        ComoduleAlgebra.algebraMap_coinvariants_mem) ↔
+      Function.Bijective (kerOfSurjective π hπ).canonicalMap := by
+  let := ComoduleAlgebra.Corestrict (A := H) π
+  -- The two coinvariant subalgebras agree; replace one by the other in the Galois map.
+  have h (C : Subalgebra R H) (hC : ComoduleAlgebra.coinvariants R K H = C)
+      (hmem : ∀ c : C, algebraMap C H c ∈ ComoduleAlgebra.coinvariants R K H) :
+      Function.Bijective (ComoduleAlgebra.galoisMap (ComoduleAlgebra.coinvariants R K H)
+        ComoduleAlgebra.algebraMap_coinvariants_mem) ↔
+      Function.Bijective (ComoduleAlgebra.galoisMap C hmem) := by
+    subst hC
+    exact Iff.rfl
+  rw [h _ (π.coinvariants_corestrict_eq_coinvariants_kerOfSurjective hπ)
+    (π.algebraMap_mem_coinvariants_corestrict hπ), π.coe_galoisMap_corestrict hπ,
+    (AlgEquiv.bijective _).of_comp_iff']
+
 include hπ in
 /-- **The action of a closed subgroup `Spec K → G` by right translation is free**: the Galois map
 over `R` is surjective, because `G × Spec K → G × G`, `(g, n) ↦ (g, g n)`, is a closed immersion. -/
@@ -152,19 +120,66 @@ theorem surjective_galoisMap_corestrict :
     Function.Surjective (ComoduleAlgebra.galoisMap R fun r ↦
       (ComoduleAlgebra.coinvariants R K H).algebraMap_mem r) := by
   let := ComoduleAlgebra.Corestrict (A := H) π
-  refine ComoduleAlgebra.surjective_galoisMap_of_surjective_galoisMap
-    (π.algebraMap_mem_coinvariants_corestrict hπ) ?_
+  refine (ComoduleAlgebra.surjective_galoisMap_iff_surjective_galoisMap
+    (π.algebraMap_mem_coinvariants_corestrict hπ)).mp ?_
   rw [π.coe_galoisMap_corestrict hπ]
   exact (AlgEquiv.surjective _).comp (kerOfSurjective π hπ).canonicalMap_surjective
 
 end BialgHom
 
+namespace TauCeti
+
+namespace HopfIdeal
+
+variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] (I : HopfIdeal R H)
+
+/-- The coaction of `H ⧸ I` on `H` by right translation is the coinvariant coaction of `I`. -/
+theorem corestrict_coact_eq_coinvariantCoaction (h : H) :
+    letI := ComoduleAlgebra.Corestrict (A := H) (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)
+    Comodule.coact (R := R) (C := H ⧸ I.toIdeal) h = I.coinvariantCoaction h := by
+  let := ComoduleAlgebra.Corestrict (A := H) (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)
+  rw [coinvariantCoaction_apply]
+  simp only [← ComoduleAlgebra.coactAlgHom_apply, ComoduleAlgebra.corestrict_coactAlgHom,
+    ComoduleAlgebra.coactAlgHom_self, AlgHom.comp_apply, Bialgebra.Quotient.mkBialgHom_toAlgHom,
+    Bialgebra.comulAlgHom_apply]
+
+/-- Right-translation invariants are the coinvariants of the regular comodule algebra
+corestricted to the quotient Hopf algebra of the subgroup. -/
+theorem coinvariants_corestrict_regular :
+    letI := ComoduleAlgebra.Corestrict (A := H) (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)
+    ComoduleAlgebra.coinvariants R (H ⧸ I.toIdeal) H = I.coinvariants := by
+  rw [BialgHom.coinvariants_corestrict_eq_coinvariants_kerOfSurjective _
+    Ideal.Quotient.mk_surjective, kerOfSurjective_mkBialgHom]
+
+/-- The coinvariants of the Hopf ideal `I` are coinvariant for the coaction of `H ⧸ I` on `H` by
+right translation. -/
+theorem algebraMap_mem_coinvariants_corestrict (b : I.coinvariants) :
+    letI := ComoduleAlgebra.Corestrict (A := H) (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)
+    algebraMap I.coinvariants H b ∈ ComoduleAlgebra.coinvariants R (H ⧸ I.toIdeal) H :=
+  I.coinvariants_corestrict_regular.ge b.property
+
+/-- **The Galois map of a closed subgroup is the canonical map.** For the action of `N = V(I)` on
+`G = Spec H` by right translation, the Galois map `H ⊗[B] H → H ⊗[R] (H ⧸ I)` over the invariant
+functions `B` is the canonical map of `I`. -/
+theorem galoisMap_corestrict_eq_canonicalMap :
+    letI := ComoduleAlgebra.Corestrict (A := H) (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)
+    ComoduleAlgebra.galoisMap I.coinvariants I.algebraMap_mem_coinvariants_corestrict =
+      I.canonicalMap := by
+  let := ComoduleAlgebra.Corestrict (A := H) (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)
+  have hcoact (h : H) := (I.corestrict_coact_eq_coinvariantCoaction h).trans
+    (I.coinvariantCoaction_apply h)
+  exact Algebra.TensorProduct.ext' fun a b ↦ by
+    rw [ComoduleAlgebra.galoisMap_tmul, canonicalMap_tmul, hcoact]
+
 /-- **The action of a closed subgroup by right translation is free**: the Galois map over `R` is
 surjective, because `G × N → G × G`, `(g, n) ↦ (g, g n)`, is a closed immersion. -/
-theorem TauCeti.HopfIdeal.surjective_galoisMap_corestrict {R H : Type*} [CommRing R] [CommRing H]
-    [HopfAlgebra R H] (I : HopfIdeal R H) :
+theorem surjective_galoisMap_corestrict :
     letI := ComoduleAlgebra.Corestrict (A := H) (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)
     Function.Surjective (ComoduleAlgebra.galoisMap R fun r ↦
       (ComoduleAlgebra.coinvariants R (H ⧸ I.toIdeal) H).algebraMap_mem r) :=
   (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal).surjective_galoisMap_corestrict
     Ideal.Quotient.mk_surjective
+
+end HopfIdeal
+
+end TauCeti

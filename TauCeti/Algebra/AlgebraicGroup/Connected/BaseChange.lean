@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Connected.AlgebraicallyClosed
 import TauCeti.Algebra.TensorProduct.CommonOverfield
 import TauCeti.RingTheory.Idempotents.Connected.Geometric
-import TauCeti.RingTheory.Spectrum.Prime.TensorProduct
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
@@ -48,8 +47,6 @@ two scalar extensions, after which connectedness descends along an injective map
   equivalent before and after extension of the base field.
 * `TauCeti.geometricallyConnectedCommHopfAlgProperty_iff_connectedSpace_baseChange`: geometric
   connectedness can be tested over any single algebraically closed extension.
-* `TauCeti.CommHopfAlgCat.connectedSpace_baseChange_baseChange`: over a base ring, the geometric
-  fibres of a base change are connected if those of the group are.
 
 ## References
 
@@ -64,7 +61,7 @@ namespace TauCeti
 
 attribute [local instance] Algebra.TensorProduct.rightAlgebra
 
-universe u v w x
+universe u v w
 
 /-- A geometrically connected commutative Hopf algebra has connected spectrum after every field
 extension, including extensions in a different universe from the base field.
@@ -148,17 +145,5 @@ theorem geometricallyConnectedCommHopfAlgProperty_iff_connectedSpace_baseChange
       (CommHopfAlgCat.baseChange (K := K) H)).trans
       (PrimeSpectrum.homeomorphOfRingEquiv
         (H.baseChangeAlgEquiv (K := K)).toRingEquiv).connectedSpace_iff)
-
-/-- **The geometric fibres of a base change** of an affine group over a ring are geometric fibres of
-the group. So they are connected if the geometric fibres of the group are. -/
-theorem CommHopfAlgCat.connectedSpace_baseChange_baseChange {R : Type u} [CommRing R]
-    {H : _root_.CommHopfAlgCat.{v} R}
-    (hconn : ∀ (E : Type x) [Field E] [IsAlgClosed E] [Algebra R E],
-      ConnectedSpace (PrimeSpectrum (E ⊗[R] H)))
-    (S : Type w) [CommRing S] [Algebra R S] (E : Type x) [Field E] [IsAlgClosed E] [Algebra S E] :
-    ConnectedSpace (PrimeSpectrum (E ⊗[S] CommHopfAlgCat.baseChange (K := S) H)) := by
-  let _ : Algebra R E := Algebra.compHom E (algebraMap R S)
-  have : IsScalarTower R S E := .of_algebraMap_eq' rfl
-  exact PrimeSpectrum.connectedSpace_tensorProduct_tensorProduct_iff.mpr (hconn E)
 
 end TauCeti

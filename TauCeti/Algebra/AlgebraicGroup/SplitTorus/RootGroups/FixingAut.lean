@@ -5,17 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Automorphism
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.SimpleRoots
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.CentralPoint
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.PointsHom
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central.Quotient
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.BaseChange
 import TauCeti.Algebra.Module.LinearMap.End
 import TauCeti.LinearAlgebra.Basis.IntegralCharacter
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
@@ -34,7 +33,8 @@ Let `X` be the character lattice of `T = D(X)` and `ℤΦ ⊆ X` the root lattic
 `T → D(ℤΦ)` is the intersection of the kernels of the roots, and it is central in `G`. So the torus
 `T / Z = D(ℤΦ)`, the *adjoint torus*, acts on `G` by conjugation. Its rational points are the
 characters `χ : ℤΦ → Rˣ`, and they need not lift to rational points of `T`. An example is
-conjugation by `diag(2, 1)` on `SL₂` over `ℤ[1/2]`.
+conjugation by `diag(2, 1)` on `SL₂` over `ℤ[1/2]`. The action is defined for every flat affine
+group of finite type in which `Z` is central.
 
 The main result is that the action is an isomorphism from `(T / Z)(R)` to the group of automorphisms
 of `G` which are the identity on `T`
@@ -69,7 +69,7 @@ and the root vector `X_i` by `χ(α_i)⁻¹`.
 
 ## Main definitions
 
-* `TauCeti.SplitMaximalTorus.RootGroups.adjointTorusAut`: the action of the rational points of the
+* `TauCeti.SplitMaximalTorus.adjointTorusAut`: the action of the rational points of the
   adjoint torus on `G`.
 * `TauCeti.SplitMaximalTorus.RootGroups.adjointTorusEquiv`: the isomorphism from the rational points
   of the adjoint torus to the automorphisms of `G` which are the identity on `T`.
@@ -79,9 +79,9 @@ and the root vector `X_i` by `χ(α_i)⁻¹`.
 * `TauCeti.SplitMaximalTorus.RootGroups.isCentralPoint_mapDomain_of_forall_mem_support` and
   `TauCeti.SplitMaximalTorus.RootGroups.isCentral_diagonalizableKernel_rootSpan`: points of `T` at
   which the simple roots are trivial are central, and the kernel `Z` of `T → D(ℤΦ)` is central.
-* `TauCeti.SplitMaximalTorus.RootGroups.mapValue_mapDomain_adjointTorusAut`: the action on points,
+* `TauCeti.SplitMaximalTorus.mapValue_mapDomain_adjointTorusAut`: the action on points,
   in terms of a lift to `T` over an extension.
-* `TauCeti.SplitMaximalTorus.RootGroups.adjointTorusAut_comp_subtype`: characters which extend to
+* `TauCeti.SplitMaximalTorus.adjointTorusAut_comp_subtype`: characters which extend to
   the character lattice of `T` act by inner automorphisms.
 * `TauCeti.SplitMaximalTorus.RootGroups.mapDomain_adjointTorusAut_rootPoints` and
   `TauCeti.SplitMaximalTorus.RootGroups.dualCotangentMap_adjointTorusAut_rootVector`: the action on
@@ -90,7 +90,7 @@ and the root vector `X_i` by `χ(α_i)⁻¹`.
   which is the identity on `T`.
 * `TauCeti.SplitMaximalTorus.RootGroups.comapOfIso_eq_comapOfIso_iff_existsUnique`: isomorphisms
   which agree on `T` differ by a unique point of the adjoint torus.
-* `TauCeti.SplitMaximalTorus.RootGroups.baseChangeAction_adjointTorusAut`: compatibility with base
+* `TauCeti.SplitMaximalTorus.baseChangeAction_adjointTorusAut`: compatibility with base
   change.
 
 ## References
@@ -111,6 +111,157 @@ namespace TauCeti.SplitMaximalTorus
 variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H] {r : ℕ}
   {ι : Type v} {Y : Type w} [AddCommGroup Y] {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
   {T : SplitMaximalTorus R H r}
+
+/-! ### The action of the rational points of the adjoint torus -/
+
+section Action
+
+variable (P) in
+/-- The inclusion of the root lattice into the character lattice, in multiplicative notation. -/
+private noncomputable abbrev rootLatticeHom : Multiplicative (P.rootSpan ℤ) →*
+    Multiplicative (ULift.{u} (Fin r) →₀ ℤ) :=
+  (P.rootSpan ℤ).subtype.toAddMonoidHom.toMultiplicative
+
+variable [Module.Flat R H] (hZ : (T.coordinateMap.hom.diagonalizableKernel T.surjective
+    (P.rootSpan ℤ).subtype.toAddMonoidHom.toMultiplicative).IsCentral)
+
+include hZ in
+/-- The sequence `1 → Z → G → G / Z → 1` is exact, for `Z` the kernel of `T → D(ℤΦ)`. -/
+private theorem isShortExact_coinvariantsι_rootLatticeHom :
+    IsShortExact (coinvariantsι hZ.isNormal) (_root_.CommHopfAlgCat.ofHom
+      (T.coordinateMap.hom.diagonalizableKernelMap (rootLatticeHom P))) :=
+  T.coordinateMap.hom.isShortExact_coinvariantsι_diagonalizableKernelMap T.surjective _ _
+
+include hZ in
+/-- The kernel of `G → G / Z` is central, for `Z` the kernel of `T → D(ℤΦ)`. -/
+private theorem isCentral_kernelHopfIdeal_coinvariantsι_rootLatticeHom :
+    (kernelHopfIdeal (coinvariantsι hZ.isNormal)).IsCentral := by
+  rw [← (isShortExact_coinvariantsι_rootLatticeHom hZ).kerOfSurjective_eq_kernelHopfIdeal]
+  rwa [BialgHom.diagonalizableKernel_def] at hZ
+
+/-- The composites `T → D(ℤΦ) → G / Z` and `T → G → G / Z` are equal, for `Z` the kernel of
+`T → D(ℤΦ)`. -/
+private theorem mapDomainBialgHom_comp_quotientDiagonalizableMap :
+    (MonoidAlgebra.mapDomainBialgHom R (rootLatticeHom P)).comp
+        (T.coordinateMap.hom.quotientDiagonalizableMap T.surjective (rootLatticeHom P)
+          (P.rootSpan ℤ).injective_subtype hZ.isNormal).hom =
+      T.coordinateMap.hom.comp (coinvariantsι hZ.isNormal).hom := by
+  have h := T.coordinateMap.hom.quotientDiagonalizableMap_comp_mapDomainBialgHom T.surjective
+    (rootLatticeHom P) (P.rootSpan ℤ).injective_subtype hZ.isNormal
+  rwa [_root_.CommHopfAlgCat.hom_ext_iff, _root_.CommHopfAlgCat.hom_comp,
+    _root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom,
+    _root_.CommHopfAlgCat.hom_ofHom] at h
+
+variable (T) in
+/-- **The action of the adjoint torus.** Let `T` be a split maximal torus of a flat affine group `G`
+of finite type over `R`, and `ℤΦ` the root lattice of a root datum on its character lattice. Suppose
+that the kernel `Z` of `T → D(ℤΦ)` is central in `G`. Then the torus `D(ℤΦ) = T / Z` acts on `G` by
+conjugation. This is the action of its rational points, the characters `χ : ℤΦ → Rˣ` of the root
+lattice.
+
+On the points of `G` the automorphism of `H` given by `χ` is `g ↦ t⁻¹ g t` for any point `t` of `T`
+over an extension which lifts `χ`
+(`TauCeti.SplitMaximalTorus.mapValue_mapDomain_adjointTorusAut`). If `T` has root groups, `R` is
+Noetherian, and `G` has connected geometric fibres and projective cotangent space, then `Z` is
+central (`TauCeti.SplitMaximalTorus.RootGroups.isCentral_diagonalizableKernel_rootSpan`). -/
+noncomputable def adjointTorusAut : (Multiplicative (P.rootSpan ℤ) →* Rˣ) →* Aut H :=
+  centralQuotientCharacterAut (isShortExact_coinvariantsι_rootLatticeHom hZ).faithfullyFlat
+    (isCentral_kernelHopfIdeal_coinvariantsι_rootLatticeHom hZ)
+    (T.coordinateMap.hom.quotientDiagonalizableMap T.surjective (rootLatticeHom P)
+      (P.rootSpan ℤ).injective_subtype hZ.isNormal).hom
+
+variable (χ : Multiplicative (P.rootSpan ℤ) →* Rˣ)
+
+/-- **The action of the adjoint torus on points.** Let `t` be a point of `T` over an extension `B`
+of `A` whose values at the roots are those of `χ`. Then the automorphism given by `χ` maps
+`g ∈ G(A)` to `t⁻¹ g t`, as points over `B`. Such a `t` exists for a faithfully flat extension
+(`TauCeti.DiagonalizableGroup.exists_faithfullyFlat_forall_ofConv_single_eq`). -/
+theorem mapValue_mapDomain_adjointTorusAut {A B : Type*} [CommRing A] [Algebra R A] [CommRing B]
+    [Algebra R B] (i : A →ₐ[R] B)
+    {t : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[R] B)}
+    (ht : ∀ x : P.rootSpan ℤ, t.ofConv (.single (.ofAdd x) 1) = algebraMap R B (χ (.ofAdd x)))
+    (g : WithConv (H →ₐ[R] A)) :
+    AlgHom.mapValue i (BialgHom.mapDomain (T.adjointTorusAut hZ χ).asIso.hom.hom g) =
+      (T.coordinateMap.hom.mapDomain t)⁻¹ * AlgHom.mapValue i g *
+        T.coordinateMap.hom.mapDomain t :=
+  mapValue_mapDomain_centralQuotientCharacterAut _ _
+    (mapDomainBialgHom_comp_quotientDiagonalizableMap hZ) i (fun y ↦ ht y.toAdd) g
+
+/-- A point of `T(R)` acts through the adjoint torus by the inner automorphism which it defines: if
+the character `χ` of the root lattice is the restriction of a character `ψ` of the character lattice
+of `T`, then `χ` acts as conjugation by the point `ψ` of `T`. -/
+@[simp]
+theorem adjointTorusAut_comp_subtype (ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Rˣ) :
+    T.adjointTorusAut hZ (ψ.comp (P.rootSpan ℤ).subtype.toAddMonoidHom.toMultiplicative) =
+      H.innerAut (T.coordinateMap.hom.mapDomain ((pointsMulEquiv (R := R)).symm ψ)) :=
+  centralQuotientCharacterAut_comp _ _
+    (mapDomainBialgHom_comp_quotientDiagonalizableMap hZ) ψ
+
+/-- The adjoint torus acts by automorphisms which are the identity on `T`. -/
+theorem adjointTorusAut_mem_fixingAut : T.adjointTorusAut hZ χ ∈ T.fixingAut :=
+  T.mem_fixingAut_iff_coordinateMap_comp_eq.mpr <| comp_centralQuotientCharacterAut _ _
+    (mapDomainBialgHom_comp_quotientDiagonalizableMap hZ) (P.rootSpan ℤ).injective_subtype χ
+
+variable (S : Type u) [CommRing S] [Algebra R S]
+
+omit [Module.Flat R H] in
+variable (T) in
+/-- The kernel of a homomorphism from `T` to a diagonalizable group stays central after base
+change. -/
+theorem isCentral_diagonalizableKernel_baseChange {L : Type*} [CommGroup L]
+    {p : L →* Multiplicative (ULift.{u} (Fin r) →₀ ℤ)}
+    (hp : (T.coordinateMap.hom.diagonalizableKernel T.surjective p).IsCentral) :
+    ((T.baseChange S).coordinateMap.hom.diagonalizableKernel
+      (T.baseChange S).surjective p).IsCentral := by
+  have h := isCentral_baseChangeHopfIdeal (K := S) hp
+  rw [BialgHom.baseChangeHopfIdeal_diagonalizableKernel] at h
+  simpa only [hom_baseChange_coordinateMap] using h
+
+/-- **The action of the adjoint torus commutes with base change**: for an `R`-algebra `S`, the base
+change to `S` of the automorphism given by `χ : ℤΦ → Rˣ` is given by the composite
+`ℤΦ → Rˣ → Sˣ`. -/
+theorem baseChangeAction_adjointTorusAut :
+    baseChangeAction S (T.adjointTorusAut hZ) χ =
+      (T.baseChange S).adjointTorusAut (T.isCentral_diagonalizableKernel_baseChange S hZ)
+        ((Units.map (algebraMap R S : R →* S)).comp χ) := by
+  refine aut_ext_of_mapDomain fun A _ _ g ↦ ?_
+  let _ : Algebra R A := Algebra.compHom A (algebraMap R S)
+  have : IsScalarTower R S A := .of_algebraMap_eq' rfl
+  obtain ⟨g, rfl⟩ := (AlgHom.baseChangePointsMulEquiv (k := R) (K := S)).surjective g
+  -- Over an extension where `χ` lifts to a point `t` of the torus, both are conjugation by `t⁻¹`.
+  obtain ⟨B, _, _, i, t, hi, ht⟩ :=
+    exists_faithfullyFlat_forall_ofConv_single_eq (p := rootLatticeHom P)
+      (P.rootSpan ℤ).injective_subtype χ A
+  let _ : Algebra S B := Algebra.compHom B ((i : A →+* B).comp (algebraMap S A))
+  have : IsScalarTower R S B := .of_algebraMap_eq fun x ↦ (i.commutes x).symm
+  let j : A →ₐ[S] B := { toRingHom := i, commutes' := fun _ ↦ rfl }
+  have hj : j.restrictScalars R = i := AlgHom.ext fun _ ↦ rfl
+  have hinj : Function.Injective j := by
+    rw [← AlgHom.coe_restrictScalars' R, hj]
+    exact hi.injective
+  -- The point `t'` of the torus over `S` with the character of `t` lifts the character over `S`.
+  let t' : WithConv (MonoidAlgebra S (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[S] B) :=
+    (pointsMulEquiv (R := S)).symm (pointsMulEquiv (R := R) t)
+  have ht' (x : P.rootSpan ℤ) : t'.ofConv (.single (.ofAdd x) 1) =
+      algebraMap S B (((Units.map (algebraMap R S : R →* S)).comp χ) (.ofAdd x)) := by
+    have hx := ht (.ofAdd x)
+    rw [AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd, LinearMap.toAddMonoidHom_coe,
+      Submodule.subtype_apply] at hx
+    rw [show t' = _ from pointsMulEquiv_symm_apply _, ofConv_toConv, point_single_one,
+      pointsMulEquiv_apply, charOfPoint_apply_coe, hx, IsScalarTower.algebraMap_apply R S B,
+      MonoidHom.comp_apply, Units.coe_map, MonoidHom.coe_ofClass]
+  have hπ : (T.baseChange S).coordinateMap.hom.mapDomain t' =
+      AlgHom.baseChangePointsMulEquiv (T.coordinateMap.hom.mapDomain t) := by
+    rw [hom_baseChange_coordinateMap, ← MulEquiv.symm_apply_eq, ← pointsHomOfBaseChange_toAlgHom,
+      pointsHomOfBaseChange_monoidAlgebraBaseChange]
+  apply AlgHom.mapValue_injective hinj
+  rw [mapValue_mapDomain_adjointTorusAut _ _ j ht', hπ,
+    baseChangeAction_asIso_hom, hom_baseChangeMap, ← BialgHom.baseChangePointsMulEquiv_mapDomain,
+    AlgHom.mapValue_baseChangePointsMulEquiv, AlgHom.mapValue_baseChangePointsMulEquiv, hj,
+    mapValue_mapDomain_adjointTorusAut hZ χ i fun x ↦ ht (.ofAdd x)]
+  simp only [map_mul, map_inv]
+
+end Action
 
 namespace RootGroups
 
@@ -150,6 +301,26 @@ theorem isCentralPoint_mapDomain_of_forall_mem_support [IsNoetherianRing R]
       D.mapDomain_mul_rootPoints]
     simp [h i hi, ← Algebra.TensorProduct.one_def]
 
+variable [IsNoetherianRing R] [Module.Flat R H]
+  [Module.Projective R (Bialgebra.CotangentSpace R H)] (b : P.Base)
+  (hconn : ∀ (E : Type u) [Field E] [IsAlgClosed E] [Algebra R E],
+    ConnectedSpace (PrimeSpectrum (E ⊗[R] H)))
+
+include D b hconn in
+/-- **The kernel of `T → D(ℤΦ)` is central in `G`**: the intersection of the kernels of the roots is
+contained in the centre. -/
+theorem isCentral_diagonalizableKernel_rootSpan :
+    (T.coordinateMap.hom.diagonalizableKernel T.surjective
+      (P.rootSpan ℤ).subtype.toAddMonoidHom.toMultiplicative).IsCentral := by
+  refine (isCentral_iff_forall_isCentralPoint H _).mpr fun A g hg ↦ ?_
+  rw [BialgHom.quotientPointsSubgroup_diagonalizableKernel, BialgHom.diagonalizableKernelMap_def,
+    BialgHom.mapDomain_comp] at hg
+  obtain ⟨s, rfl⟩ := hg
+  refine D.isCentralPoint_mapDomain_of_forall_mem_support b hconn _ fun i _ ↦ ?_
+  have hi : QuotientGroup.mk' (rootLatticeHom P).range (.ofAdd (P.root i)) = 1 :=
+    (QuotientGroup.eq_one_iff _).mpr ⟨.ofAdd (P.rootSpanMem ℤ i), rfl⟩
+  simp [hi, ← MonoidAlgebra.one_def]
+
 end Central
 
 /-! ### Automorphisms which are the identity on the torus -/
@@ -177,124 +348,13 @@ theorem exists_dualCotangentMap_rootVector_eq_smul {σ : Aut H} (hσ : σ ∈ T.
 
 end RootVector
 
-/-! ### The action of the rational points of the adjoint torus -/
+/-! ### The action of the adjoint torus on the root groups -/
 
-section AdjointTorus
+section Action
 
-variable (P) in
-/-- The inclusion of the root lattice into the character lattice, in multiplicative notation. -/
-private noncomputable abbrev rootLatticeHom : Multiplicative (P.rootSpan ℤ) →*
-    Multiplicative (ULift.{u} (Fin r) →₀ ℤ) :=
-  (P.rootSpan ℤ).subtype.toAddMonoidHom.toMultiplicative
-
-variable [IsNoetherianRing R] [Module.Flat R H]
-  [Module.Projective R (Bialgebra.CotangentSpace R H)] (b : P.Base)
-  (hconn : ∀ (E : Type u) [Field E] [IsAlgClosed E] [Algebra R E],
-    ConnectedSpace (PrimeSpectrum (E ⊗[R] H)))
-
-include D b hconn in
-/-- **The kernel of `T → D(ℤΦ)` is central in `G`**: the intersection of the kernels of the roots is
-contained in the centre. -/
-theorem isCentral_diagonalizableKernel_rootSpan :
-    (T.coordinateMap.hom.diagonalizableKernel T.surjective
-      (P.rootSpan ℤ).subtype.toAddMonoidHom.toMultiplicative).IsCentral := by
-  refine (isCentral_iff_forall_isCentralPoint H _).mpr fun A g hg ↦ ?_
-  rw [BialgHom.quotientPointsSubgroup_diagonalizableKernel, BialgHom.diagonalizableKernelMap_def,
-    BialgHom.mapDomain_comp] at hg
-  obtain ⟨s, rfl⟩ := hg
-  refine D.isCentralPoint_mapDomain_of_forall_mem_support b hconn _ fun i _ ↦ ?_
-  have hi : QuotientGroup.mk' (rootLatticeHom P).range (.ofAdd (P.root i)) = 1 :=
-    (QuotientGroup.eq_one_iff _).mpr ⟨.ofAdd (P.rootSpanMem ℤ i), rfl⟩
-  simp [hi, ← MonoidAlgebra.one_def]
-
-include D b hconn in
-/-- The sequence `1 → Z → G → G / Z → 1` is exact, for `Z` the kernel of `T → D(ℤΦ)`. -/
-private theorem isShortExact_coinvariantsι_rootLatticeHom :
-    IsShortExact (coinvariantsι
-        (D.isCentral_diagonalizableKernel_rootSpan b hconn).isNormal)
-      (_root_.CommHopfAlgCat.ofHom
-        (T.coordinateMap.hom.diagonalizableKernelMap (rootLatticeHom P))) :=
-  T.coordinateMap.hom.isShortExact_coinvariantsι_diagonalizableKernelMap T.surjective _ _
-
-include D b hconn in
-/-- The kernel of `G → G / Z` is central, for `Z` the kernel of `T → D(ℤΦ)`. -/
-private theorem isCentral_kernelHopfIdeal_coinvariantsι_rootLatticeHom :
-    (kernelHopfIdeal (coinvariantsι
-      (D.isCentral_diagonalizableKernel_rootSpan b hconn).isNormal)).IsCentral := by
-  rw [← (D.isShortExact_coinvariantsι_rootLatticeHom b hconn).kerOfSurjective_eq_kernelHopfIdeal]
-  have h := D.isCentral_diagonalizableKernel_rootSpan b hconn
-  rwa [BialgHom.diagonalizableKernel_def] at h
-
-/-- The composites `T → D(ℤΦ) → G / Z` and `T → G → G / Z` are equal, for `Z` the kernel of
-`T → D(ℤΦ)`. -/
-private theorem mapDomainBialgHom_comp_quotientDiagonalizableMap :
-    (MonoidAlgebra.mapDomainBialgHom R (rootLatticeHom P)).comp
-        (T.coordinateMap.hom.quotientDiagonalizableMap T.surjective (rootLatticeHom P)
-          (P.rootSpan ℤ).injective_subtype
-          (D.isCentral_diagonalizableKernel_rootSpan b hconn).isNormal).hom =
-      T.coordinateMap.hom.comp (coinvariantsι
-        (D.isCentral_diagonalizableKernel_rootSpan b hconn).isNormal).hom :=
-  congrArg (fun f : _ ⟶ _root_.CommHopfAlgCat.of R
-      (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))) ↦ f.hom)
-    (T.coordinateMap.hom.quotientDiagonalizableMap_comp_mapDomainBialgHom T.surjective
-      (rootLatticeHom P) (P.rootSpan ℤ).injective_subtype
-      (D.isCentral_diagonalizableKernel_rootSpan b hconn).isNormal)
-
-/-- **The action of the adjoint torus.** Let `G` be a flat affine group of finite type over a
-Noetherian ring `R`, with projective cotangent space and connected geometric fibres, with a split
-maximal torus `T` and root groups. The kernel `Z` of `T → D(ℤΦ)` is central in `G`, so the torus
-`D(ℤΦ) = T / Z` acts on `G` by conjugation. This is the action of its rational points, the
-characters `χ : ℤΦ → Rˣ` of the root lattice.
-
-On the points of `G` the automorphism of `H` given by `χ` is `g ↦ t⁻¹ g t` for any point `t` of `T`
-over an extension which lifts `χ`
-(`TauCeti.SplitMaximalTorus.RootGroups.mapValue_mapDomain_adjointTorusAut`). The root groups and the
-base are used only to prove that `Z` is central, and the action does not depend on them
-(`TauCeti.SplitMaximalTorus.RootGroups.adjointTorusAut_eq_adjointTorusAut`). -/
-noncomputable def adjointTorusAut : (Multiplicative (P.rootSpan ℤ) →* Rˣ) →* Aut H :=
-  centralQuotientCharacterAut (D.isShortExact_coinvariantsι_rootLatticeHom b hconn).faithfullyFlat
-    (D.isCentral_kernelHopfIdeal_coinvariantsι_rootLatticeHom b hconn)
-    (T.coordinateMap.hom.quotientDiagonalizableMap T.surjective (rootLatticeHom P)
-      (P.rootSpan ℤ).injective_subtype
-      (D.isCentral_diagonalizableKernel_rootSpan b hconn).isNormal).hom
-
-/-- The action of the adjoint torus does not depend on the root groups or on the base. -/
-theorem adjointTorusAut_eq_adjointTorusAut (D' : T.RootGroups P) (b' : P.Base) :
-    D.adjointTorusAut b hconn = D'.adjointTorusAut b' hconn :=
-  -- The root groups and the base occur only in the proofs that the kernel is central.
-  (rfl)
-
-variable (χ : Multiplicative (P.rootSpan ℤ) →* Rˣ)
-
-/-- **The action of the adjoint torus on points.** Let `t` be a point of `T` over an extension `B`
-of `A` whose values at the roots are those of `χ`. Then the automorphism given by `χ` maps
-`g ∈ G(A)` to `t⁻¹ g t`, as points over `B`. Such a `t` exists for a faithfully flat extension
-(`TauCeti.DiagonalizableGroup.exists_faithfullyFlat_forall_ofConv_single_eq`). -/
-theorem mapValue_mapDomain_adjointTorusAut {A B : Type*} [CommRing A] [Algebra R A] [CommRing B]
-    [Algebra R B] (i : A →ₐ[R] B)
-    {t : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[R] B)}
-    (ht : ∀ x : P.rootSpan ℤ, t.ofConv (.single (.ofAdd x) 1) = algebraMap R B (χ (.ofAdd x)))
-    (g : WithConv (H →ₐ[R] A)) :
-    AlgHom.mapValue i (BialgHom.mapDomain (D.adjointTorusAut b hconn χ).asIso.hom.hom g) =
-      (T.coordinateMap.hom.mapDomain t)⁻¹ * AlgHom.mapValue i g *
-        T.coordinateMap.hom.mapDomain t :=
-  mapValue_mapDomain_centralQuotientCharacterAut _ _
-    (D.mapDomainBialgHom_comp_quotientDiagonalizableMap b hconn) i (fun y ↦ ht y.toAdd) g
-
-/-- A point of `T(R)` acts through the adjoint torus by the inner automorphism which it defines: if
-the character `χ` of the root lattice is the restriction of a character `ψ` of the character lattice
-of `T`, then `χ` acts as conjugation by the point `ψ` of `T`. -/
-@[simp]
-theorem adjointTorusAut_comp_subtype (ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Rˣ) :
-    D.adjointTorusAut b hconn (ψ.comp (P.rootSpan ℤ).subtype.toAddMonoidHom.toMultiplicative) =
-      H.innerAut (T.coordinateMap.hom.mapDomain ((pointsMulEquiv (R := R)).symm ψ)) :=
-  centralQuotientCharacterAut_comp _ _
-    (D.mapDomainBialgHom_comp_quotientDiagonalizableMap b hconn) ψ
-
-/-- The adjoint torus acts by automorphisms which are the identity on `T`. -/
-theorem adjointTorusAut_mem_fixingAut : D.adjointTorusAut b hconn χ ∈ T.fixingAut :=
-  T.mem_fixingAut_iff_coordinateMap_comp_eq.mpr <| comp_centralQuotientCharacterAut _ _
-    (D.mapDomainBialgHom_comp_quotientDiagonalizableMap b hconn) (P.rootSpan ℤ).injective_subtype χ
+variable [Module.Flat R H] (hZ : (T.coordinateMap.hom.diagonalizableKernel T.surjective
+    (P.rootSpan ℤ).subtype.toAddMonoidHom.toMultiplicative).IsCentral)
+  (χ : Multiplicative (P.rootSpan ℤ) →* Rˣ)
 
 -- The target of the coordinate map is given explicitly: `simp` rewrites the carrier of
 -- `coordinateHopfAlgebra R` to `SymmetricAlgebra R R`, and only then matches this left side.
@@ -303,11 +363,11 @@ theorem adjointTorusAut_mem_fixingAut : D.adjointTorusAut b hconn χ ∈ T.fixin
 @[simp]
 theorem rootHom_comp_adjointTorusAut (i : ι) :
     BialgHom.comp (C := SymmetricAlgebra R R) (D.rootHom i).hom
-        (D.adjointTorusAut b hconn χ).asIso.hom.hom =
+        (T.adjointTorusAut hZ χ).asIso.hom.hom =
       (AdditiveGroup.scaleBialgHom (↑(χ (.ofAdd (P.rootSpanMem ℤ i)))⁻¹ : R)).comp
         (D.rootHom i).hom :=
   BialgHom.HasConjugationWeight.comp_centralQuotientCharacterAut _ _
-    (D.mapDomainBialgHom_comp_quotientDiagonalizableMap b hconn) (P.rootSpan ℤ).injective_subtype χ
+    (mapDomainBialgHom_comp_quotientDiagonalizableMap hZ) (P.rootSpan ℤ).injective_subtype χ
       (β := .ofAdd (P.rootSpanMem ℤ i)) (D.hasConjugationWeight i)
 
 /-- **The action of the adjoint torus on the root groups**: the automorphism given by `χ` maps
@@ -316,7 +376,7 @@ theorem rootHom_comp_adjointTorusAut (i : ι) :
 @[simp↓]
 theorem mapDomain_adjointTorusAut_rootPoints {A : Type*} [CommRing A] [Algebra R A] (i : ι)
     (a : A) :
-    BialgHom.mapDomain (D.adjointTorusAut b hconn χ).asIso.hom.hom (D.rootPoints i (.ofAdd a)) =
+    BialgHom.mapDomain (T.adjointTorusAut hZ χ).asIso.hom.hom (D.rootPoints i (.ofAdd a)) =
       D.rootPoints i (.ofAdd ((χ (.ofAdd (P.rootSpanMem ℤ i)))⁻¹ • a)) := by
   rw [rootPoints_ofAdd, rootPoints_ofAdd, ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp,
     rootHom_comp_adjointTorusAut, AdditiveGroup.mapDomain_scaleBialgHom_comp, Units.smul_def,
@@ -326,39 +386,65 @@ theorem mapDomain_adjointTorusAut_rootPoints {A : Type*} [CommRing A] [Algebra R
 given by `χ` multiplies the root vector `X_i` by `χ(α_i)⁻¹`. -/
 @[simp]
 theorem dualCotangentMap_adjointTorusAut_rootVector (i : ι) :
-    Derivation.dualCotangentMap (D.adjointTorusAut b hconn χ).asIso.hom.hom
+    Derivation.dualCotangentMap (T.adjointTorusAut hZ χ).asIso.hom.hom
         (Derivation.cotangentLinearEquiv.symm (D.rootVector i)) =
       (χ (.ofAdd (P.rootSpanMem ℤ i)))⁻¹ •
         Derivation.cotangentLinearEquiv.symm (D.rootVector i) := by
   refine LinearMap.ext fun c ↦ ?_
   obtain ⟨h, rfl⟩ := Bialgebra.cotangentMap_surjective R H c
-  have hx := DFunLike.congr_fun (D.rootHom_comp_adjointTorusAut b hconn χ i) h
+  have hx := DFunLike.congr_fun (D.rootHom_comp_adjointTorusAut hZ χ i) h
   rw [BialgHom.comp_apply, BialgHom.comp_apply] at hx
   rw [Derivation.dualCotangentMap_apply_cotangentMap,
     cotangentLinearEquiv_symm_rootVector_apply_cotangentMap, hx, Units.smul_def,
     LinearMap.smul_apply, cotangentLinearEquiv_symm_rootVector_apply_cotangentMap,
     AdditiveGroup.coeff_scaleBialgHom, pow_one, smul_eq_mul]
 
+include D in
 /-- The action of the rational points of the adjoint torus on `G` is faithful. -/
-theorem adjointTorusAut_injective : Function.Injective (D.adjointTorusAut b hconn) := by
-  refine fun χ χ' h ↦ (b.toWeightBasisInt.charEquiv Rˣ).injective (funext fun i ↦ ?_)
-  have hi : b.toWeightBasisInt i = P.rootSpanMem ℤ i := Subtype.ext (b.coe_toWeightBasisInt_apply i)
-  have h1 := D.mapDomain_adjointTorusAut_rootPoints b hconn χ i (1 : R)
-  rw [h, mapDomain_adjointTorusAut_rootPoints] at h1
-  have h2 := congrArg Multiplicative.toAdd (D.rootPoints_injective _ h1)
-  rw [Module.Basis.charEquiv_apply, Module.Basis.charEquiv_apply, hi, ← inv_inj]
-  exact Units.ext (by simpa [Units.smul_def] using h2.symm)
+theorem adjointTorusAut_injective : Function.Injective (T.adjointTorusAut hZ) := by
+  refine fun χ χ' h ↦ MonoidHom.ext fun x ↦ ?_
+  have key (i : ι) : χ (.ofAdd (P.rootSpanMem ℤ i)) = χ' (.ofAdd (P.rootSpanMem ℤ i)) := by
+    have h1 := D.mapDomain_adjointTorusAut_rootPoints hZ χ i (1 : R)
+    rw [h, mapDomain_adjointTorusAut_rootPoints] at h1
+    have h2 := congrArg Multiplicative.toAdd (D.rootPoints_injective _ h1)
+    rw [← inv_inj]
+    exact Units.ext (by simpa [Units.smul_def] using h2.symm)
+  -- The roots generate the root lattice.
+  obtain ⟨x, hx⟩ := x
+  induction hx using Submodule.span_induction with
+  | mem x hx => obtain ⟨i, rfl⟩ := hx; exact key i
+  | zero => exact (map_one χ).trans (map_one χ').symm
+  | add x y hx hy h h' =>
+    exact (map_mul χ (.ofAdd ⟨x, hx⟩) (.ofAdd ⟨y, hy⟩)).trans <|
+      (congrArg₂ (· * ·) h h').trans (map_mul χ' _ _).symm
+  | smul n x hx h =>
+    exact (map_zpow χ (.ofAdd ⟨x, hx⟩) n).trans <|
+      (congrArg (· ^ n) h).trans (map_zpow χ' _ n).symm
+
+end Action
+
+/-! ### The automorphisms which are the identity on the torus -/
+
+section Main
+
+variable [IsNoetherianRing R] [Module.Flat R H]
+  [Module.Projective R (Bialgebra.CotangentSpace R H)] (b : P.Base)
+  (hconn : ∀ (E : Type u) [Field E] [IsAlgClosed E] [Algebra R E],
+    ConnectedSpace (PrimeSpectrum (E ⊗[R] H)))
+
+variable (χ : Multiplicative (P.rootSpan ℤ) →* Rˣ)
 
 /-- **The character of an automorphism which is the identity on `T`.** Such an automorphism is given
 by `χ` if and only if its differential multiplies the root vector `X_i` by `χ(α_i)⁻¹` for every `i`
 in a base of the root datum. -/
 theorem eq_adjointTorusAut_iff {σ : Aut H} (hσ : σ ∈ T.fixingAut) :
-    σ = D.adjointTorusAut b hconn χ ↔ ∀ i ∈ b.support,
+    σ = T.adjointTorusAut (D.isCentral_diagonalizableKernel_rootSpan b hconn) χ ↔
+      ∀ i ∈ b.support,
       Derivation.dualCotangentMap σ.asIso.hom.hom
           (Derivation.cotangentLinearEquiv.symm (D.rootVector i)) =
         (χ (.ofAdd (P.rootSpanMem ℤ i)))⁻¹ •
           Derivation.cotangentLinearEquiv.symm (D.rootVector i) := by
-  refine ⟨fun h i _ ↦ h ▸ D.dualCotangentMap_adjointTorusAut_rootVector b hconn χ i, fun h ↦ ?_⟩
+  refine ⟨fun h i _ ↦ h ▸ D.dualCotangentMap_adjointTorusAut_rootVector _ χ i, fun h ↦ ?_⟩
   refine Aut.ext (Iso.ext (_root_.CommHopfAlgCat.hom_ext ?_))
   cases subsingleton_or_nontrivial R with
   | inl _ =>
@@ -370,7 +456,7 @@ theorem eq_adjointTorusAut_iff {σ : Aut H} (hσ : σ ∈ T.fixingAut) :
     have hσT := T.mem_fixingAut_iff_coordinateMap_comp_eq.mp hσ
     refine D.bialgHom_ext_of_rootVector b hconn ?_ (fun i hi ↦ ?_) fun i _ n hn ↦ ?_
     · rw [hσT, T.mem_fixingAut_iff_coordinateMap_comp_eq.mp
-        (D.adjointTorusAut_mem_fixingAut b hconn χ)]
+        (T.adjointTorusAut_mem_fixingAut _ χ)]
     · rw [dualCotangentMap_adjointTorusAut_rootVector, h i hi]
     · rw [hσT]
       exact D.adjointWeightSpace_ofAdd_root_pow_eq_bot i hn
@@ -378,7 +464,7 @@ theorem eq_adjointTorusAut_iff {σ : Aut H} (hσ : σ ∈ T.fixingAut) :
 /-- Every automorphism which is the identity on `T` is given by a rational point of the adjoint
 torus. -/
 theorem exists_adjointTorusAut_eq {σ : Aut H} (hσ : σ ∈ T.fixingAut) :
-    ∃ χ, D.adjointTorusAut b hconn χ = σ := by
+    ∃ χ, T.adjointTorusAut (D.isCentral_diagonalizableKernel_rootSpan b hconn) χ = σ := by
   choose c hc using D.exists_dualCotangentMap_rootVector_eq_smul hσ
   refine ⟨(b.toWeightBasisInt.charEquiv Rˣ).symm fun i ↦ (c i)⁻¹,
     ((D.eq_adjointTorusAut_iff b hconn _ hσ).mpr fun i hi ↦ ?_).symm⟩
@@ -392,13 +478,15 @@ cotangent space and connected geometric fibres, with a split maximal torus `T` a
 action of the adjoint torus `D(ℤΦ)` is an isomorphism from the group of characters `ℤΦ → Rˣ` of the
 root lattice to the group of automorphisms of `G` which are the identity on `T`. -/
 noncomputable def adjointTorusEquiv : (Multiplicative (P.rootSpan ℤ) →* Rˣ) ≃* T.fixingAut :=
-  .ofBijective ((D.adjointTorusAut b hconn).codRestrict _ (D.adjointTorusAut_mem_fixingAut b hconn))
-    ⟨fun _ _ h ↦ D.adjointTorusAut_injective b hconn (congrArg Subtype.val h),
+  .ofBijective ((T.adjointTorusAut (D.isCentral_diagonalizableKernel_rootSpan b hconn)).codRestrict
+      _ (T.adjointTorusAut_mem_fixingAut _))
+    ⟨fun _ _ h ↦ D.adjointTorusAut_injective _ (congrArg Subtype.val h),
       fun σ ↦ (D.exists_adjointTorusAut_eq b hconn σ.property).imp fun _ ↦ Subtype.ext⟩
 
 @[simp]
 theorem coe_adjointTorusEquiv_apply :
-    (D.adjointTorusEquiv b hconn χ : Aut H) = D.adjointTorusAut b hconn χ :=
+    (D.adjointTorusEquiv b hconn χ : Aut H) =
+      T.adjointTorusAut (D.isCentral_diagonalizableKernel_rootSpan b hconn) χ :=
   (rfl)
 
 /-- The character of an automorphism which is the identity on `T`, in terms of its action on the
@@ -419,60 +507,17 @@ identification of its character lattice, if and only if they differ by the actio
 point `χ` of the adjoint torus. This point is then unique. -/
 theorem comapOfIso_eq_comapOfIso_iff_existsUnique {L : CommHopfAlgCat.{u} R}
     [Algebra.FiniteType R L] {f g : L ≅ H} :
-    T.comapOfIso f = T.comapOfIso g ↔ ∃! χ, f = g ≪≫ (D.adjointTorusAut b hconn χ).asIso := by
+    T.comapOfIso f = T.comapOfIso g ↔ ∃! χ,
+      f = g ≪≫ (T.adjointTorusAut (D.isCentral_diagonalizableKernel_rootSpan b hconn) χ).asIso := by
   rw [T.comapOfIso_eq_comapOfIso_iff]
-  refine ⟨fun ⟨σ, hσ, hf⟩ ↦ ?_, fun ⟨χ, hχ, _⟩ ↦ ⟨_, D.adjointTorusAut_mem_fixingAut b hconn χ, hχ⟩⟩
+  refine ⟨fun ⟨σ, hσ, hf⟩ ↦ ?_, fun ⟨χ, hχ, _⟩ ↦
+    ⟨_, T.adjointTorusAut_mem_fixingAut _ χ, hχ⟩⟩
   obtain ⟨χ, rfl⟩ := D.exists_adjointTorusAut_eq b hconn hσ
-  refine ⟨χ, hf, fun χ' hχ' ↦ D.adjointTorusAut_injective b hconn (Aut.ext ?_)⟩
+  refine ⟨χ, hf, fun χ' hχ' ↦ D.adjointTorusAut_injective
+    (D.isCentral_diagonalizableKernel_rootSpan b hconn) (Aut.ext ?_)⟩
   exact Iso.ext ((Iso.cancel_iso_hom_left g _ _).mp (congrArg Iso.hom (hχ'.symm.trans hf)))
 
-section BaseChange
-
-variable (S : Type u) [CommRing S] [Algebra R S] [IsNoetherianRing S]
-
-/-- **The action of the adjoint torus commutes with base change**: for a Noetherian `R`-algebra `S`,
-the base change to `S` of the automorphism given by `χ : ℤΦ → Rˣ` is given by the composite
-`ℤΦ → Rˣ → Sˣ`. -/
-theorem baseChangeAction_adjointTorusAut :
-    baseChangeAction S (D.adjointTorusAut b hconn) χ =
-      (D.baseChange S).adjointTorusAut b (connectedSpace_baseChange_baseChange hconn S)
-        ((Units.map (algebraMap R S : R →* S)).comp χ) := by
-  refine aut_ext_of_mapDomain fun A _ _ g ↦ ?_
-  let _ : Algebra R A := Algebra.compHom A (algebraMap R S)
-  have : IsScalarTower R S A := .of_algebraMap_eq' rfl
-  obtain ⟨g, rfl⟩ := (AlgHom.baseChangePointsMulEquiv (k := R) (K := S)).surjective g
-  -- Over an extension where `χ` lifts to a point `t` of the torus, both are conjugation by `t⁻¹`.
-  obtain ⟨B, _, _, i, t, hi, ht⟩ :=
-    exists_faithfullyFlat_forall_ofConv_single_eq (p := rootLatticeHom P)
-      (P.rootSpan ℤ).injective_subtype χ A
-  let _ : Algebra S B := Algebra.compHom B ((i : A →+* B).comp (algebraMap S A))
-  have : IsScalarTower R S B := .of_algebraMap_eq fun x ↦ (i.commutes x).symm
-  let j : A →ₐ[S] B := { toRingHom := i, commutes' := fun _ ↦ rfl }
-  have hj : j.restrictScalars R = i := AlgHom.ext fun _ ↦ rfl
-  have hinj : Function.Injective j := by
-    rw [← AlgHom.coe_restrictScalars' R, hj]
-    exact hi.injective
-  -- The point `t'` of the torus over `S` with the character of `t` lifts the character over `S`.
-  let t' : WithConv (MonoidAlgebra S (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[S] B) :=
-    (pointsMulEquiv (R := S)).symm (pointsMulEquiv (R := R) t)
-  have ht' (x : P.rootSpan ℤ) : t'.ofConv (.single (.ofAdd x) 1) =
-      algebraMap S B (((Units.map (algebraMap R S : R →* S)).comp χ) (.ofAdd x)) := by
-    refine (point_single_one _ _).trans ((ht (.ofAdd x)).trans ?_)
-    exact IsScalarTower.algebraMap_apply R S B _
-  have hπ : (T.baseChange S).coordinateMap.hom.mapDomain t' =
-      AlgHom.baseChangePointsMulEquiv (T.coordinateMap.hom.mapDomain t) := by
-    rw [hom_baseChange_coordinateMap, ← MulEquiv.symm_apply_eq, ← pointsHomOfBaseChange_toAlgHom,
-      pointsHomOfBaseChange_monoidAlgebraBaseChange]
-  apply AlgHom.mapValue_injective hinj
-  rw [(D.baseChange S).mapValue_mapDomain_adjointTorusAut b _ _ j ht', hπ,
-    baseChangeAction_asIso_hom, hom_baseChangeMap, ← BialgHom.baseChangePointsMulEquiv_mapDomain,
-    AlgHom.mapValue_baseChangePointsMulEquiv, AlgHom.mapValue_baseChangePointsMulEquiv, hj,
-    D.mapValue_mapDomain_adjointTorusAut b hconn χ i fun x ↦ ht (.ofAdd x)]
-  simp only [map_mul, map_inv]
-
-end BaseChange
-
-end AdjointTorus
+end Main
 
 end RootGroups
 

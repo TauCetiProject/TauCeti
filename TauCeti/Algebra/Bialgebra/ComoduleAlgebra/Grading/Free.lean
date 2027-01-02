@@ -171,13 +171,7 @@ theorem bijective_galoisMap_coinvariants_monoidAlgebra :
       algebraMap_coinvariants_mem) := by
   classical
   set B := coinvariants R (MonoidAlgebra R M) A
-  have hsurj : Function.Surjective (galoisMap B algebraMap_coinvariants_mem) := by
-    refine Function.Surjective.of_comp
-      (g := Algebra.TensorProduct.mapOfCompatibleSMul B R A A A) ?_
-    rw [← AlgHom.coe_comp]
-    convert hfree
-    exact Algebra.TensorProduct.ext' fun a a' ↦ by simp
-  refine ⟨?_, hsurj⟩
+  refine ⟨?_, (surjective_galoisMap_iff_surjective_galoisMap _).mpr hfree⟩
   -- For each `m` there is `t` with `(y ⊗ 1) t = 1 ⊗ y` for all `y` of weight `m`.
   have key (m : M) {x : A} (hx : x ∈ weightSpace R M A m⁻¹ * weightSpace R M A m) :
       ∃ t : A ⊗[B] A, ∀ y ∈ weightSpace R M A m, (y ⊗ₜ 1) * t = 1 ⊗ₜ (y * x) := by
@@ -196,7 +190,9 @@ theorem bijective_galoisMap_coinvariants_monoidAlgebra :
       (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[B] A).toLinearMap) ∘ₗ
       (tensorCoeffEquiv R M A).toLinearMap
   have hg (z : A ⊗[R] MonoidAlgebra R M) :
-      g z = (tensorCoeffEquiv R M A z).sum fun m c ↦ (c ⊗ₜ 1) * t m := rfl
+      g z = (tensorCoeffEquiv R M A z).sum fun m c ↦ (c ⊗ₜ 1) * t m := by
+    simp only [g, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.lsum_apply]
+    exact Finsupp.sum_congr fun m _ ↦ by simp
   refine Function.LeftInverse.injective (g := g) fun w ↦ ?_
   induction w with
   | add v w hv hw => rw [map_add, map_add, hv, hw]
@@ -261,7 +257,7 @@ theorem surjective_galoisMap_monoidAlgebra_iff :
           algebraMap_coinvariants_mem) :=
   ⟨fun h ↦ ⟨faithfullyFlat_coinvariants_monoidAlgebra h,
     bijective_galoisMap_coinvariants_monoidAlgebra h⟩,
-    fun h ↦ surjective_galoisMap_of_surjective_galoisMap _ h.2.2⟩
+    fun h ↦ (surjective_galoisMap_iff_surjective_galoisMap _).mp h.2.2⟩
 
 end Ring
 
