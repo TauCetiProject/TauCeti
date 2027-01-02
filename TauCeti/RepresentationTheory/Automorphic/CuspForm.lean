@@ -41,6 +41,15 @@ space of cusp forms, and the action of `D` is smooth.
 * `TauCeti.adelicSmoothFunctions.cuspForms`: the space of cusp forms.
 * `TauCeti.adelicSmoothFunctions.cuspFormsSubrepresentation`: right translation on it.
 
+## Main results
+
+* `TauCeti.adelicSmoothFunctions.IsAutomorphicForm.constantTerm`: the constant term of an
+  automorphic form is an automorphic form.
+* `TauCeti.adelicSmoothFunctions.mem_cuspForms_of_forall_norm_le`: bounded cuspidal functions that
+  are finite under `K` and under the centre of the enveloping algebra are cusp forms.
+* `TauCeti.adelicSmoothFunctions.map_rightTranslate_cuspForms`: right translation carries cusp forms
+  for `K` to cusp forms for a conjugate of `K`.
+
 ## References
 
 * A. Borel and H. Jacquet, *Automorphic forms and automorphic representations*,
@@ -149,6 +158,16 @@ theorem coe_mem_cuspForms_iff {f : leftInvariant I Γ} :
   rw [cuspForms, Submodule.mem_inf, mem_automorphicForms, Submodule.mem_map]
   exact and_congr_right fun _ ↦
     ⟨fun ⟨_, hg, hgf⟩ ↦ Subtype.ext hgf ▸ hg, fun hf ↦ ⟨f, hf, rfl⟩⟩
+
+/-- **Bounded cuspidal functions are cusp forms**, for every height `≥ 1`, if they are finite under
+`K` and under the centre of the enveloping algebra. -/
+theorem mem_cuspForms_of_forall_norm_le {f : leftInvariant I Γ}
+    (hcusp : f ∈ cuspidalFunctions I Γ N)
+    (hK : Representation.IsGFinite
+      ((rightTranslate I G D).comp ((MonoidHom.inl G D).comp K.subtype)) f.val)
+    (hZ : UniversalEnvelopingAlgebra.IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) f.val) {c : ℝ}
+    (hc : ∀ x, ‖f.val.val x‖ ≤ c) : f.val ∈ cuspForms I Γ K N h :=
+  coe_mem_cuspForms_iff.2 ⟨⟨f.property, hK, hZ, .of_bounded hc⟩, hcusp⟩
 
 /-- A cusp form is an automorphic form with `∫ f (n * g) dn = 0` over `(Γ ∩ N i) \ N i`, for every
 `i` and `g`. -/

@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
+public import TauCeti.Algebra.Algebra.Units.Real
 
 /-!
-# Rescaling a real matrix of positive determinant to determinant one
+# Rescaling a real matrix to determinant one or `±1`
 
 A real matrix `g` of positive determinant and positive size `n` is a positive multiple of the
 matrix `((det g) ^ (1 / n))⁻¹ • g`, and that matrix has determinant one. The empty matrix already
@@ -19,6 +20,10 @@ normalization is a monoid homomorphism `Matrix.GLPos.toSL : GLPos n ℝ →* Spe
 It is a retraction of the inclusion of `SL(n, ℝ)` (`Matrix.SpecialLinearGroup.toSL_toGLPos`). Its
 projectivization `Matrix.GLPos.toPSL` to `PSL(n, ℝ)` lifts the projection of `GLPos n ℝ` to
 `PGL(n, ℝ)` along the inclusion `PSL(n, ℝ) → PGL(n, ℝ)` (`Matrix.GLPos.toPGL_toPSL`).
+
+An invertible real matrix whose determinant may be negative can still be rescaled by a positive
+real number to determinant `±1`
+(`Matrix.GeneralLinearGroup.exists_mem_posRealSubgroup_abs_det_mul_eq_one`).
 
 ## Main definitions
 
@@ -31,6 +36,8 @@ projectivization `Matrix.GLPos.toPSL` to `PSL(n, ℝ)` lifts the projection of `
 * `Matrix.GeneralLinearGroup.det_pos_of_apply_one_zero_eq_zero_of_div_pos`: an upper-triangular
   real `2 × 2`
   matrix with positive diagonal ratio has positive determinant.
+* `Matrix.GeneralLinearGroup.exists_mem_posRealSubgroup_abs_det_mul_eq_one`: a real invertible
+  matrix can be scaled by a positive real number to determinant `±1`.
 * `Matrix.SpecialLinearGroup.coe_toGLPos`: the embeddings of `SL(n, R)` in `GL(n, R)` through
   `GLPos n R` and by `mapGL` agree. `Matrix.SpecialLinearGroup.coe_toGLPos_eq_toGL` is the same
   statement for `toGL`.
@@ -63,6 +70,21 @@ theorem det_pos_of_apply_one_zero_eq_zero_of_div_pos {g : GL (Fin 2) ℝ}
     0 < (g : Matrix (Fin 2) (Fin 2) ℝ).det := by
   rw [Matrix.det_fin_two, hg, mul_zero, sub_zero]
   exact mul_pos_iff.mpr (div_pos_iff.mp hpos)
+
+/-- A real invertible matrix can be scaled by a positive real number to determinant `±1`. -/
+theorem exists_mem_posRealSubgroup_abs_det_mul_eq_one (y : GL n ℝ) :
+    ∃ z ∈ Units.posRealSubgroup (Matrix n n ℝ), |((z * y : GL n ℝ) : Matrix n n ℝ).det| = 1 := by
+  cases isEmpty_or_nonempty n
+  · exact ⟨1, one_mem _, by simp⟩
+  have hd : 0 < |(y : Matrix n n ℝ).det| := abs_pos.2 (det y).ne_zero
+  set r : ℝ := |(y : Matrix n n ℝ).det|⁻¹ ^ (Fintype.card n : ℝ)⁻¹
+  have hr : 0 < r := Real.rpow_pos_of_pos (inv_pos.2 hd) _
+  have hpow : r ^ Fintype.card n = |(y : Matrix n n ℝ).det|⁻¹ :=
+    Real.rpow_inv_natCast_pow (inv_nonneg.2 hd.le) Fintype.card_ne_zero
+  refine ⟨Units.map (algebraMap ℝ (Matrix n n ℝ)).toMonoidHom (.mk0 r hr.ne'),
+    Units.mem_posRealSubgroup_iff_exists_algebraMap_eq.2 ⟨r, hr, rfl⟩, ?_⟩
+  rw [Units.val_mul, det_mul, abs_mul]
+  simp [Algebra.algebraMap_eq_smul_one, hpow, hd.ne']
 
 end GeneralLinearGroup
 
