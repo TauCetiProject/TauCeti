@@ -28,6 +28,13 @@ is the image of an automorphism (`CategoryTheory.Functor.mem_range_mapAut_iff`),
 `CategoryTheory.Functor.mem_comap_range_mapAut_iff` describes the automorphisms which are in this
 range after a second functor and conjugation by an isomorphism.
 
+An automorphism `σ` of a functor `F` gives an automorphism of every composite `P ⋙ F`, whose
+components are those of `σ` at the objects `P.obj X`
+(`CategoryTheory.Functor.mapAut_whiskeringLeft_asIso_hom_app`). Conjugation by an isomorphism
+`ε : P ⋙ F ≅ Q ⋙ G` carries the automorphism given by `σ` to the one given by an automorphism `τ`
+of `G` exactly when the components of `ε` intertwine `σ` and `τ`
+(`CategoryTheory.Iso.conjAut_mapAut_whiskeringLeft_eq_iff`).
+
 The monoid homomorphism `Functor.mapEnd X` is the
 functor's action on `X ⟶ X` read through `End.homEquiv`
 (`CategoryTheory.Functor.coe_mapEnd_eq_comp`), so it is injective, surjective or bijective exactly
@@ -126,6 +133,31 @@ theorem mem_comap_range_mapAut_iff (F : C ⥤ D) {G : E ⥤ D} {X : C} {Y : E}
   simp only [Subgroup.mem_comap, mem_range_mapAut_iff, MonoidHom.comp_apply,
     MonoidHom.coe_ofClass, mapAut_apply_asIso, Iso.conjAut_apply, Iso.trans_hom, Iso.symm_hom,
     mapIso_hom]
+
+/-- The components of the automorphism of `P ⋙ F` obtained from an automorphism `σ` of `F` by
+precomposition with `P` are those of `σ` at the objects `P.obj X`. Not `@[simp]`: its
+left-hand side is not in simp normal form, and simp does not rewrite through `mapAut`. -/
+lemma mapAut_whiskeringLeft_asIso_hom_app (P : C ⥤ D) (F : D ⥤ E) (σ : Aut F) (X : C) :
+    (((whiskeringLeft C D E).obj P).mapAut F σ).asIso.hom.app X = σ.asIso.hom.app (P.obj X) := by
+  rw [mapAut_apply_asIso]
+  simp
+
+/-- Let `σ` and `τ` be automorphisms of functors `F` and `G`. Conjugation by an isomorphism
+`ε : P ⋙ F ≅ Q ⋙ G` carries the automorphism of `P ⋙ F` given by `σ` to the automorphism of
+`Q ⋙ G` given by `τ` exactly when the components of `ε` intertwine `σ` and `τ`. For `F = G` and
+`σ = τ`, this says that the components of `ε` commute with `σ`. -/
+theorem _root_.CategoryTheory.Iso.conjAut_mapAut_whiskeringLeft_eq_iff {D' : Type*}
+    [Category* D'] {P : C ⥤ D} {Q : C ⥤ D'} {F : D ⥤ E} {G : D' ⥤ E} (ε : P ⋙ F ≅ Q ⋙ G)
+    (σ : Aut F) (τ : Aut G) :
+    ε.conjAut (((whiskeringLeft C D E).obj P).mapAut F σ) =
+        ((whiskeringLeft C D' E).obj Q).mapAut G τ ↔
+      ∀ X, σ.asIso.hom.app (P.obj X) ≫ ε.hom.app X =
+        ε.hom.app X ≫ τ.asIso.hom.app (Q.obj X) := by
+  rw [Aut.ext_iff, Iso.ext_iff, NatTrans.ext_iff, funext_iff]
+  refine forall_congr' fun X ↦ ?_
+  rw [Iso.conjAut_apply, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
+    NatTrans.comp_app, mapAut_whiskeringLeft_asIso_hom_app, mapAut_whiskeringLeft_asIso_hom_app]
+  simpa only [Iso.app_inv, Iso.app_hom] using (ε.app X).inv_comp_eq
 
 /-- The induced monoid homomorphism on `End X` is the functor's action on `X ⟶ X`, read through
 the bijection `End.homEquiv` on both sides. -/

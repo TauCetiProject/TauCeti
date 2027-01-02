@@ -23,6 +23,7 @@ import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Sign
 import TauCeti.MeasureTheory.Integral.Asymptotics
+import TauCeti.MeasureTheory.Function.LpSeminorm.HalfLine
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.SchurTest
@@ -516,8 +517,8 @@ end Overlap
 /-- The two-sided exponential is integrable on the line. -/
 theorem integrable_exp_neg_mul_abs {a : ℝ} (ha : 0 < a) :
     Integrable (fun x : ℝ ↦ Real.exp (-(a * |x|))) := by
-  simpa only [neg_mul] using MeasureTheory.integrable_comp_abs
-    (integrableOn_exp_mul_Ioi (a := -a) (by linarith) 0)
+  simpa only [neg_mul] using
+    (integrableOn_exp_mul_Ioi (a := -a) (by linarith) 0).integrable_comp_abs
 
 /-- The odd two-sided exponential `x ↦ sign x * exp (-(a * |x|))` is integrable for `0 < a`. -/
 theorem integrable_sign_mul_exp_neg_mul_abs {a : ℝ} (ha : 0 < a) :

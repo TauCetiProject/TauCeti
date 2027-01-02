@@ -66,11 +66,8 @@ theorem minusculeDiag_self_mul_inverseTranspose_mem_doubleCoset_iff (π : Kˣ) (
           (integralGL R K (Fin n)) (integralGL R K (Fin n)) ↔
       g ∈ doubleCoset (minusculeDiag π n j)
         (integralGL R K (Fin n)) (integralGL R K (Fin n)) := by
-  have hsub : n - min j n = n - j := by omega
-  rw [← minusculeDiag_min π n j, ← hsub,
-    ← DoubleCoset.doubleCoset_eq_of_mem
-      (minusculeDiag_self_mul_inv_mem_doubleCoset π (min_le_right j n)),
-    ← inverseTranspose_minusculeDiag π n (min j n),
+  rw [← DoubleCoset.doubleCoset_eq_of_mem (minusculeDiag_self_mul_inv_mem_doubleCoset π j),
+    ← inverseTranspose_minusculeDiag π n j,
     DoubleCoset.mul_mem_doubleCoset_mul_iff_of_mem_center (minusculeDiag_self_mem_center π n),
     inverseTranspose_mem_doubleCoset_integralGL_iff]
 

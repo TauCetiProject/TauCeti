@@ -152,7 +152,7 @@ theorem normalCollapse_infty (f : SmoothEmbedding I J ∞ M N)
 
 /-- The collapse sends the submanifold to the zero section of the normal bundle. -/
 @[simp]
-theorem normalCollapse_apply (f : SmoothEmbedding I J ∞ M N)
+theorem normalCollapse_apply_self (f : SmoothEmbedding I J ∞ M N)
     (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E) (x : M) :
     let hn : (∞ : ℕ∞ω) ≠ 0 := by simp
     letI := f.normalSpaceFiberBundle hn hdim

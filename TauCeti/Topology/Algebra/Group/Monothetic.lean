@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.SubmonoidClosure
-public import TauCeti.Topology.Algebra.Group.CompactElements
+public import TauCeti.Topology.Algebra.Group.Generation.CompactSubgroups
 import Mathlib.Topology.LocallyFinite
 
 /-!
@@ -41,8 +41,8 @@ compact abelian group.
   at `1`.
 * `TauCeti.isCompact_closedZpowers_or_isClosedEmbedding_zpow`: **Weil's lemma**.
 * `TauCeti.isCompact_closedZpowers_iff_not_isClosedEmbedding_zpow`,
-  `TauCeti.mem_compactElements_iff_not_isClosedEmbedding_zpow`: an element is compact exactly
-  when its powers do not form a closed embedding of `ℤ`.
+  `TauCeti.mem_generatedByCompactSubgroups_iff_not_isClosedEmbedding_zpow`: an element is compact
+  exactly when its powers do not form a closed embedding of `ℤ`.
 * `TauCeti.compactSpace_or_nonempty_continuousMulEquiv_of_closedZpowers_eq_top`: a weakly
   locally compact `T₁` monothetic group is compact or isomorphic to `ℤ`.
 
@@ -226,10 +226,10 @@ theorem compactSpace_or_nonempty_continuousMulEquiv_of_closedZpowers_eq_top
 
 /-- In a weakly locally compact `T₁` commutative group, an element is compact exactly when its
 powers do not form a closed embedding of `ℤ`. -/
-theorem mem_compactElements_iff_not_isClosedEmbedding_zpow {G : Type*} [CommGroup G]
+theorem mem_generatedByCompactSubgroups_iff_not_isClosedEmbedding_zpow {G : Type*} [CommGroup G]
     [TopologicalSpace G] [IsTopologicalGroup G] [WeaklyLocallyCompactSpace G] [T1Space G]
-    {x : G} : x ∈ compactElements G ↔ ¬IsClosedEmbedding (x ^ · : ℤ → G) := by
-  rw [mem_compactElements_iff_isCompact_closedZpowers,
+    {x : G} : x ∈ generatedByCompactSubgroups G ↔ ¬IsClosedEmbedding (x ^ · : ℤ → G) := by
+  rw [mem_generatedByCompactSubgroups_iff_isCompact_closedZpowers,
     isCompact_closedZpowers_iff_not_isClosedEmbedding_zpow]
 
 end TauCeti
