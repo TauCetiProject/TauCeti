@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Topology.Algebra.ContinuousAffineMap
 public import Mathlib.Topology.Algebra.Ring.Real
 public import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Convex polyhedra
@@ -145,6 +146,37 @@ theorem isConvexPolyhedron_setOf_apply_eq (g : E →ᴬ[ℝ] ℝ) (c : ℝ) :
     simp [le_antisymm_iff]
   rw [heq]
   exact h₁.inter h₂
+
+/-- A closed lower half-line in `ℝ` is a convex polyhedron. -/
+theorem isConvexPolyhedron_Iic (a : ℝ) : IsConvexPolyhedron (Iic a) := by
+  simpa [Iic_def] using
+    isConvexPolyhedron_setOf_apply_le_apply (.id ℝ ℝ) (.const ℝ ℝ a)
+
+/-- A closed upper half-line in `ℝ` is a convex polyhedron. -/
+theorem isConvexPolyhedron_Ici (a : ℝ) : IsConvexPolyhedron (Ici a) := by
+  simpa [Ici_def] using
+    isConvexPolyhedron_setOf_apply_le_apply (.const ℝ ℝ a) (.id ℝ ℝ)
+
+/-- A closed bounded interval in `ℝ` is a convex polyhedron. -/
+theorem isConvexPolyhedron_Icc (a b : ℝ) : IsConvexPolyhedron (Icc a b) :=
+  (isConvexPolyhedron_Ici a).inter (isConvexPolyhedron_Iic b)
+
+/-- A subset of the real line is a convex polyhedron exactly when it is closed and
+order-connected. -/
+theorem isConvexPolyhedron_real_iff {s : Set ℝ} :
+    IsConvexPolyhedron s ↔ IsClosed s ∧ s.OrdConnected := by
+  refine ⟨fun h ↦ ⟨h.isClosed, convex_iff_ordConnected.mp h.convex⟩, ?_⟩
+  rintro ⟨hs, hconn⟩
+  rcases s.eq_empty_or_nonempty with rfl | hne
+  · rw [← Icc_eq_empty_of_lt (by norm_num : (0 : ℝ) < 1)]
+    exact isConvexPolyhedron_Icc 1 0
+  by_cases hb : BddBelow s ∧ BddAbove s
+  · rw [eq_Icc_csInf_csSup_of_connected_bdd_closed ⟨hne, hconn.isPreconnected⟩ hb.1 hb.2 hs]
+    exact isConvexPolyhedron_Icc _ _
+  · rcases hconn.eq_Ici_or_eq_Iic_or_eq_univ hs hb with ⟨a, rfl⟩ | ⟨b, rfl⟩ | rfl
+    · exact isConvexPolyhedron_Ici a
+    · exact isConvexPolyhedron_Iic b
+    · exact isConvexPolyhedron_univ
 
 /-- The preimage of a convex polyhedron under a continuous affine map is a convex polyhedron:
 precompose each defining inequality with the map. -/

@@ -36,8 +36,9 @@ the unit chain (`TauCeti.SmoothTwoForm.planeUnitChain`).
 The count is `Set.ncard`, which is `0` for an infinite set, so it is the number of planes only when
 there are finitely many. For positively spherically monotone manifolds, and data as in
 `TauCeti.SmoothTwoForm.isCompact_setOf_isFloerPlane_index_eq_zero`, there are finitely many planes
-of index `0` with a given orbit if these planes are isolated. Regular data have isolated rigid
-planes, by the implicit function theorem. This is not proved here: isolation is a hypothesis.
+of index `0` with a given orbit if these planes are isolated. In this file isolation is a
+hypothesis. It is proved for regular data in
+`TauCeti.Geometry.Symplectic.Floer.Plane.ModuliSpace.Manifold.Count.Finite`.
 
 ## Main definitions
 

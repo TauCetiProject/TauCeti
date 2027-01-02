@@ -17,7 +17,7 @@ import TauCeti.AlgebraicGeometry.Hilbert.Curve.Geometry
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Surjective
 import TauCeti.AlgebraicGeometry.PicardFunctor.FinitePresentation
-import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Jacobian
+import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Jacobian.Basic
 import TauCeti.AlgebraicGeometry.PicardFunctor.SheafPoints
 import TauCeti.AlgebraicGeometry.Pullback.FieldValued
 import TauCeti.AlgebraicGeometry.RationalPoint.Image

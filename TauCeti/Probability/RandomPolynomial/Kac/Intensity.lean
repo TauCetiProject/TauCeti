@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Probability.RandomPolynomial.ZeroGram
 import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.Algebra.Ring.GeomSum.Gram
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Pow
@@ -39,6 +40,8 @@ the Edelman–Kostlan formula `TauCeti.lintegral_encard_zeros_eq`, by
   expression of the monomials `1, t, …, tⁿ` is positive at every `t`.
 * `TauCeti.zeroIntensity_one_pow`: away from `t = ±1` the Edelman–Kostlan zero intensity of the
   monomials is `ρₙ(t)`.
+* `TauCeti.kacIntensity_eq_sqrt_sum_div`: away from `t = ±1`, a formula for `ρₙ(t)` without poles,
+  in terms of sums with nonnegative terms.
 * `TauCeti.kacIntensity_le`: `ρₙ ≤ n / π` everywhere.
 * `TauCeti.kacIntensity_neg` and `TauCeti.kacIntensity_inv`: `ρₙ(−t) = ρₙ(t)` and, for `t ≠ 0`,
   `ρₙ(t⁻¹) = t² ρₙ(t)`.
@@ -236,6 +239,17 @@ theorem zeroIntensity_one_pow {n : ℕ} {t : ℝ} (ht : t ^ 2 ≠ 1) :
     ring
   rw [key, Real.sqrt_div' _ (sq_nonneg Q0), Real.sqrt_sq hpos.le]
   ring
+
+/-- **Kac's intensity without poles.** Away from `t = ±1`,
+`ρₙ(t) = (∑_{i < j ≤ n} (j − i)² t^{2(i + j − 1)})^{1/2} / (π ∑_{i ≤ n} t^{2i})`. The right side is
+continuous on all of `ℝ`, and the sums are polynomials in `t²` with nonnegative coefficients. -/
+theorem kacIntensity_eq_sqrt_sum_div {n : ℕ} {t : ℝ} (ht : t ^ 2 ≠ 1) :
+    kacIntensity n t =
+      √(∑ j ∈ range (n + 1), ∑ i ∈ range j, ((j : ℝ) - i) ^ 2 * (t ^ 2) ^ (i + j - 1)) /
+        (Real.pi * ∑ i ∈ range (n + 1), (t ^ 2) ^ i) := by
+  rw [← zeroIntensity_one_pow ht, zeroIntensity_def, zeroGram_one_pow_eq,
+    dotProduct_one_mulVec_pow]
+  simp only [← sq, sum_pow_sq_mul_sum_sq_sub_sq, pow_right_comm t 2]
 
 /-- The zero intensity of the monomials for the identity covariance agrees with Kac's intensity
 almost everywhere: they can differ only at `t = ±1`. -/

@@ -8,7 +8,7 @@ module
 public import TauCeti.Combinatorics.Words.Lyndon.Basic
 public import TauCeti.Combinatorics.Words.Primitive
 import TauCeti.Data.List.Commutation
-import TauCeti.Data.List.Rotate
+import TauCeti.Data.List.Rotate.Basic
 import Mathlib.Data.Fintype.Lattice
 
 /-!

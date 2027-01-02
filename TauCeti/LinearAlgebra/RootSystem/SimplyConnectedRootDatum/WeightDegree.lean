@@ -39,6 +39,10 @@ unitriangular matrices, the triangular input to the Borel component of a pinning
   negated degree.
 * `TauCeti.DynkinType.exists_forall_pos_imp_pos_and_neg`: if a degree is not positive on a root,
   some degree is negative on it and still positive on the roots on which the given one is.
+* `TauCeti.DynkinType.max_lt_degree_of_root_eq_nsmul_add`: for any degree, a root `jα + kβ` with
+  `j, k > 0` and `α`, `β` of positive degree has larger degree than both.
+* `TauCeti.DynkinType.mem_of_root_eq_nsmul_add_of_degree`: a set of roots of positive degree that
+  contains, with a root, every root of larger degree is closed under positive combinations.
 * `TauCeti.DynkinType.weightDegree_cartanMatrix_row`: every simple-root Cartan row has degree one.
 
 ## References
@@ -133,6 +137,40 @@ theorem exists_forall_pos_imp_pos_and_neg (degree : (Fin t.rank → ℤ) →+ �
   · simpa [nsmul_eq_mul] using neg_lt_iff_pos_add.mp (hn δ hδ)
   · simpa [nsmul_eq_mul] using add_neg_of_nonpos_of_neg
       (mul_nonpos_of_nonneg_of_nonpos n.cast_nonneg hγ) hf
+
+variable {t ht}
+
+/-- For roots `α`, `β` of positive degree, a root `δ = jα + kβ` with `j, k > 0` has degree larger
+than those of `α` and `β`. -/
+theorem max_lt_degree_of_root_eq_nsmul_add (degree : (Fin t.rank → ℤ) →+ ℚ)
+    {α β δ : Fin t.numRoots} {j k : ℕ}
+    (hα : 0 < degree ((t.simplyConnectedRootDatum ht).root α))
+    (hβ : 0 < degree ((t.simplyConnectedRootDatum ht).root β)) (hj : 0 < j) (hk : 0 < k)
+    (hδ : (t.rationalRootSystem ht).root δ =
+      j • (t.rationalRootSystem ht).root α + k • (t.rationalRootSystem ht).root β) :
+    max (degree ((t.simplyConnectedRootDatum ht).root α))
+        (degree ((t.simplyConnectedRootDatum ht).root β)) <
+      degree ((t.simplyConnectedRootDatum ht).root δ) := by
+  have hj' : (1 : ℚ) ≤ j := by exact_mod_cast hj
+  have hk' : (1 : ℚ) ≤ k := by exact_mod_cast hk
+  rw [(t.root_rationalRootSystem_eq_nsmul_add_nsmul_iff ht α β δ j k).mp hδ, map_add, map_nsmul,
+    map_nsmul, nsmul_eq_mul, nsmul_eq_mul, max_lt_iff]
+  constructor <;> nlinarith
+
+/-- A set of roots of positive degree that contains, with a root, every root of larger degree is
+closed under sums with positive coefficients. -/
+theorem mem_of_root_eq_nsmul_add_of_degree {S : Set (Fin t.numRoots)}
+    (degree : (Fin t.rank → ℤ) →+ ℚ)
+    (hS₀ : ∀ γ ∈ S, 0 < degree ((t.simplyConnectedRootDatum ht).root γ))
+    (hS : ∀ γ ∈ S, ∀ δ, degree ((t.simplyConnectedRootDatum ht).root γ) <
+      degree ((t.simplyConnectedRootDatum ht).root δ) → δ ∈ S) :
+    ∀ α ∈ S, ∀ β ∈ S, ∀ (δ : Fin t.numRoots) (j k : ℕ), 0 < j → 0 < k →
+      (t.rationalRootSystem ht).root δ =
+        j • (t.rationalRootSystem ht).root α + k • (t.rationalRootSystem ht).root β → δ ∈ S :=
+  fun α hα β hβ δ _ _ hj hk h ↦ hS β hβ δ <| (le_max_right _ _).trans_lt <|
+    max_lt_degree_of_root_eq_nsmul_add degree (hS₀ α hα) (hS₀ β hβ) hj hk h
+
+variable (t ht)
 
 /-- A root has positive degree for the negated weight degree exactly when it is negative. -/
 theorem neg_weightDegree_root_pos_iff {γ : Fin t.numRoots} :

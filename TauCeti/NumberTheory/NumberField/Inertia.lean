@@ -12,6 +12,7 @@ public import TauCeti.FieldTheory.Galois.IsGaloisGroup
 public import TauCeti.NumberTheory.NumberField.RamifiedPrimes
 public import TauCeti.NumberTheory.RamificationInertia.Galois
 import Mathlib.FieldTheory.AlgebraicClosure
+import Mathlib.GroupTheory.Transfer
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.Galois.SquareRoot.Basic
 import TauCeti.NumberTheory.NumberField.AutomorphismAction
@@ -46,13 +47,14 @@ This is the missing input flagged as a TODO of `Mathlib/RingTheory/Polynomial/Mo
 `Polynomial.Splits.surjective_toPermHom_of_iSup_inertia_eq_top` takes generation by inertia
 subgroups as a hypothesis.
 
-The second half of the file draws the consequence that genus theory needs. If `M` is abelian over
-`ℚ` and unramified at all finite places over the fixed field `F` of a subgroup `H`, then the
-inertia subgroup of a prime of `𝓞 M` meets `Gal(M/F)` trivially, so every element of it is killed
-by the index of `H`. Generation by inertia promotes this to all of `Gal(M/ℚ)`, whose exponent
-therefore divides `H.index = [F : ℚ]`. Taking `F` quadratic is the classical first step towards
-the genus field being multiquadratic; the passage from exponent `2` to a compositum of quadratic
-fields is Kummer theory over `ℚ` and is not formalised here.
+The second half of the file draws a consequence for central elements. Let `H` be a commutative
+subgroup of `G` such that `K` is unramified at all finite places over the fixed field `F` of `H`.
+Then every inertia subgroup meets `H` trivially, so the transfer `G →* H` is trivial on the inertia
+subgroups, and hence on all of `G`. On a central element the transfer is the power by `H.index`, so
+central elements are killed by `H.index = [F : ℚ]`. If `G` is abelian, this says that the exponent
+of `G` divides `[F : ℚ]`, which is what genus theory needs. Taking `F` quadratic is the classical
+first step towards the genus field being multiquadratic; the passage from exponent `2` to a
+compositum of quadratic fields is Kummer theory over `ℚ` and is not formalised here.
 
 ## Main results
 
@@ -67,6 +69,8 @@ fields is Kummer theory over `ℚ` and is not formalised here.
 * `NumberField.iSup_inertia_eq_top`: the packaged generation statement.
 * `NumberField.disjoint_inertia_of_ramificationIdx_eq_one`: if `P` is unramified over the fixed
   field of `H`, then the inertia subgroup at `P` meets `H` trivially.
+* `NumberField.pow_index_eq_one_of_mem_center`: if `H` is commutative and `K` is unramified over
+  the fixed field of `H`, then central elements of `G` are killed by `H.index`.
 * `NumberField.pow_index_eq_one_of_isUnramifiedIn`: if `G` is abelian and `K` is unramified over
   the fixed field `F` of `H` at every prime of `𝓞 F`, then the exponent of `G` divides `H.index`,
   which is `Module.finrank ℚ F` by `IsGaloisGroup.index_eq_finrank` (in
@@ -299,16 +303,44 @@ theorem pow_index_eq_one_of_ramificationIdx_eq_one {H : Subgroup G} [H.Normal]
   exact Subgroup.disjoint_def.mp (disjoint_inertia_of_ramificationIdx_eq_one H P hP hunr)
     (pow_mem hg _) (H.pow_index_mem g)
 
-open scoped IsMulCommutative in
+open scoped IsMulCommutative Pointwise in
+/-- **Central elements are killed by the degree over `ℚ` of the fixed field of a commutative
+subgroup, if `K` is unramified over that field.** Let `K` be a number field, Galois over `ℚ` with
+Galois group `G`, and let `H` be a commutative subgroup whose fixed field `F` has every prime
+unramified in `𝓞 K`. Then `g ^ H.index = 1` for every element `g` of the center of `G`, and
+`H.index` is `Module.finrank ℚ F` by `IsGaloisGroup.index_eq_finrank`. -/
+theorem pow_index_eq_one_of_mem_center (H : Subgroup G) [IsMulCommutative H]
+    [IsGaloisGroup H F K]
+    (hunr : ∀ q : Ideal (𝓞 F), q.IsPrime → Algebra.IsUnramifiedIn (𝓞 K) q) {g : G}
+    (hg : g ∈ Subgroup.center G) : g ^ H.index = 1 := by
+  have : CharZero F := RingHom.charZero (algebraMap F K)
+  have : NumberField F := NumberField.of_tower ℚ K F
+  have : Finite G := IsGaloisGroup.finite G ℚ K
+  have hinf (P : Ideal (𝓞 K)) (hP : P.IsPrime) : Disjoint (P.inertia G) H :=
+    disjoint_inertia_of_ramificationIdx_eq_one (F := F) H P hP
+      ((hunr (P.under (𝓞 F)) inferInstance).ramificationIdx_eq_one inferInstance)
+  have h : (MonoidHom.transfer (MonoidHom.id H)).ker = ⊤ :=
+    eq_top_of_forall_inertia_le fun P hP x hx ↦ by
+      have key (k : ℕ) (g₀ : G) (hk : g₀⁻¹ * x ^ k * g₀ ∈ H) : g₀⁻¹ * x ^ k * g₀ = x ^ k := by
+        have h1 : g₀⁻¹ * x ^ k * g₀ = 1 :=
+          Subgroup.disjoint_def.mp (hinf (g₀⁻¹ • P) (Ideal.IsPrime.smul (H := hP.isPrime) g₀⁻¹))
+            (Ideal.mem_inertia_pointwise_smul_iff.mpr
+              (by simpa only [inv_inv, mul_assoc, mul_inv_cancel_left, mul_inv_cancel, mul_one]
+                using pow_mem hx k)) hk
+        rw [h1]
+        exact (conj_eq_one_iff (a := g₀⁻¹)).mp (by rwa [inv_inv]) |>.symm
+      rw [MonoidHom.mem_ker, MonoidHom.transfer_eq_pow _ x key]
+      exact Subtype.ext (Subgroup.disjoint_def.mp (hinf P hP.isPrime) (pow_mem hx _)
+        (MonoidHom.transfer_eq_pow_aux x key))
+  have hg' := h ▸ Subgroup.mem_top g
+  rw [MonoidHom.mem_ker, MonoidHom.transfer_eq_pow _ g fun k g₀ _ ↦ by
+    rw [mul_assoc, ← Subgroup.mem_center_iff.mp (pow_mem hg k) g₀, inv_mul_cancel_left]] at hg'
+  exact congrArg Subtype.val hg'
+
 /-- **An abelian extension of `ℚ` unramified over a subfield has exponent dividing its degree.**
 Let `K` be a number field, Galois over `ℚ` with abelian Galois group `G`, and let `H` be a
 subgroup whose fixed field `F` has every prime unramified in `𝓞 K`. Then `g ^ H.index = 1` for
 every `g : G`, and `H.index` is `Module.finrank ℚ F` by `IsGaloisGroup.index_eq_finrank`.
-
-Indeed each inertia subgroup is killed by `H.index`
-(`NumberField.pow_index_eq_one_of_ramificationIdx_eq_one`), and in an abelian group the elements
-killed by a fixed exponent form a subgroup; since the inertia subgroups generate `G`
-(`NumberField.eq_top_of_forall_inertia_le`), that subgroup is all of `G`.
 
 For `F` quadratic this says that an abelian extension of `ℚ` unramified over a quadratic subfield
 has exponent dividing `2`; by Kummer theory over `ℚ` — not formalised here — such an extension is
@@ -316,17 +348,8 @@ a compositum of quadratic fields. -/
 theorem pow_index_eq_one_of_isUnramifiedIn [IsMulCommutative G] (H : Subgroup G)
     [IsGaloisGroup H F K]
     (hunr : ∀ q : Ideal (𝓞 F), q.IsPrime → Algebra.IsUnramifiedIn (𝓞 K) q) (g : G) :
-    g ^ H.index = 1 := by
-  have : CharZero F := RingHom.charZero (algebraMap F K)
-  have : NumberField F := NumberField.of_tower ℚ K F
-  have h : (powMonoidHom H.index : G →* G).ker = ⊤ :=
-    eq_top_of_forall_inertia_le fun P hP x hx => by
-      have : P.IsPrime := hP.isPrime
-      simpa [MonoidHom.mem_ker] using
-        pow_index_eq_one_of_ramificationIdx_eq_one (F := F) (H := H) hP.isPrime
-          ((hunr (P.under (𝓞 F)) inferInstance).ramificationIdx_eq_one inferInstance) hx
-  simpa [MonoidHom.mem_ker] using
-    (h ▸ Subgroup.mem_top g : g ∈ (powMonoidHom H.index : G →* G).ker)
+    g ^ H.index = 1 :=
+  pow_index_eq_one_of_mem_center H hunr (Subgroup.mem_center_iff.mpr fun h ↦ mul_comm' h g)
 
 end Unramified
 

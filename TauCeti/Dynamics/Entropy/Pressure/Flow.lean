@@ -13,7 +13,7 @@ public import TauCeti.Dynamics.Entropy.Pressure
 public import TauCeti.Dynamics.Flow.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Dynamics.Entropy.Pressure.Perturbation
-import TauCeti.Dynamics.Flow.OrbitIntegral
+import TauCeti.Dynamics.Flow.Orbit.Integral
 
 /-!
 # Topological pressure of continuous flows

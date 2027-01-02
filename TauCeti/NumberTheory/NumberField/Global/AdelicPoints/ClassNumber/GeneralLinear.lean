@@ -73,13 +73,10 @@ variable (R K n)
 /-- **The class set of `GLₙ` at the level `GLₙ(Ô)` is the ideal class group**, for `n ≥ 1`: the
 class of a finite adelic point is sent to the ideal class of the determinant of its matrix. -/
 noncomputable def classSetGeneralLinearEquiv [NeZero n] :
-    ClassSet ((integralGL K (Fin n) (R := R)).range.comap
-      (GeneralLinear.pointsMulEquiv (R := K) (A := FiniteAdeleRing R K) n :
-        FiniteAdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n) →* _)) ≃
-        ClassGroup R :=
+    ClassSet (integralLevelGeneralLinear R K n) ≃ ClassGroup R :=
   (DoubleCoset.quotientCongr _ _ (GeneralLinear.pointsMulEquiv n)
     (map_pointsMulEquiv_range_finiteDiagonal R K n)
-    (Subgroup.map_comap_eq_self_of_surjective (GeneralLinear.pointsMulEquiv n).surjective _)).trans
+    (map_pointsMulEquiv_integralLevelGeneralLinear R K n)).trans
       (doubleCosetEquivClassGroup R K (Fin n))
 
 variable {R K n}

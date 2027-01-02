@@ -15,8 +15,8 @@ import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Borel
 
 Let `Y 0, Y 1, …` be independent random laws in the Wasserstein space `P_p(X)`, all with
 population law `Q`. Almost surely their empirical laws converge to `Q` in `W_p(P_p(X))`. When
-`X` is proper, barycenters of finitely supported laws converging to `Q` form a relatively compact
-family even though `P_p(X)` itself need not be proper. Combining these two facts gives strong
+`X` is proper, barycenters of laws converging to `Q` form a relatively compact family even though
+`P_p(X)` itself need not be proper. Combining these two facts gives strong
 consistency of empirical Wasserstein barycenters without imposing a false properness hypothesis
 on `P_p(X)`.
 
@@ -81,8 +81,7 @@ theorem isCompact_closure_range_of_isFrechetBarycenter_empiricalMeasure_ae
   let _ : Fact (p ≠ ∞) := ⟨hp_top⟩
   filter_upwards [tendsto_wassersteinEDist_empiricalMeasure_ae
     (zero_lt_one.trans_le Fact.out).ne' hp_top hQ hindep hY] with omega homega b hb
-  exact isCompact_closure_range_of_isFrechetBarycenter hp_top
-    (fun n ↦ exists_finset_ae_mem_empiricalMeasure (fun i ↦ Y i omega) n) homega hb
+  exact isCompact_closure_range_of_isFrechetBarycenter hp_top homega hb
 
 /-- **Strong subsequential consistency of empirical Wasserstein barycenters.** Let `Y i` be i.i.d.
 random laws in `P_p(X)` with population law `Q`, where `X` is proper and `1 ≤ p < ∞`. Almost
@@ -99,8 +98,7 @@ theorem exists_isFrechetBarycenter_tendsto_comp_empiricalMeasure_ae
   let _ : Fact (p ≠ ∞) := ⟨hp_top⟩
   filter_upwards [tendsto_wassersteinEDist_empiricalMeasure_ae
     (zero_lt_one.trans_le Fact.out).ne' hp_top hQ hindep hY] with omega homega b hb
-  exact exists_isFrechetBarycenter_tendsto_comp hp_top
-    (fun n ↦ exists_finset_ae_mem_empiricalMeasure (fun i ↦ Y i omega) n) homega hb
+  exact exists_isFrechetBarycenter_tendsto_comp hp_top homega hb
 
 /-- **Strong consistency under uniqueness.** If `Q` has a unique `p`-Wasserstein barycenter `c`,
 then almost surely every sequence choosing a barycenter of each empirical law converges to `c`.
@@ -117,8 +115,7 @@ theorem tendsto_of_isFrechetBarycenter_empiricalMeasure_ae
   let _ : Fact (p ≠ ∞) := ⟨hp_top⟩
   filter_upwards [tendsto_wassersteinEDist_empiricalMeasure_ae
       (zero_lt_one.trans_le Fact.out).ne' hp_top hQ hindep hY] with omega homega b hb
-  have hcompact := isCompact_closure_range_of_isFrechetBarycenter hp_top
-    (fun n ↦ exists_finset_ae_mem_empiricalMeasure (fun i ↦ Y i omega) n) homega hb
+  have hcompact := isCompact_closure_range_of_isFrechetBarycenter hp_top homega hb
   exact hcompact.tendsto_nhds_of_unique_mapClusterPt
     (.of_forall fun n ↦ subset_closure (mem_range_self n)) fun y _ hy ↦
       hu (mem_frechetBarycenters.2

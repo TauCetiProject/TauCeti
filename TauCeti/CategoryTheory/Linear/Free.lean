@@ -17,7 +17,7 @@ For a commutative ring `R` and a category `C`, Mathlib's `CategoryTheory.Free R 
 of `C` and the formal `R`-linear combinations of morphisms of `C` as morphisms, with `C` embedded
 by `CategoryTheory.Free.embedding R C`. Every morphism of `Free R C` is a linear combination of
 embedded morphisms, so a property closed under linear combinations holds for every morphism once
-it holds for the embedded ones (`CategoryTheory.Free.hom_induction`). A scalar multiple `r • g`
+it holds for the embedded ones (`CategoryTheory.Free.hom_induction_on`). A scalar multiple `r • g`
 of an embedded morphism `g` vanishes only when `r = 0`
 (`CategoryTheory.Free.smul_embedding_map_eq_zero_iff`), and if `C` has no morphisms `X ⟶ Y`, then
 neither does `Free R C` apart from zero; for a preorder, a nonzero morphism `X ⟶ Y` thus forces
@@ -40,8 +40,8 @@ preorder `α` in `TauCeti.CategoryTheory.Preadditive.Radical.Free`.
 A functor from `C` to an `R`-linear category extends linearly to `Free R C`
 (`CategoryTheory.Free.liftOfUniverse`), with no restriction on universe levels. Identities between
 `R`-linear functors on `Free R C`, and naturality of families of morphisms between them, can be
-checked on the embedded morphisms of `C` (`CategoryTheory.Free.hom_induction_on`,
-`CategoryTheory.Free.naturality_of_embedding`, `CategoryTheory.Free.map_eq_conj_of_embedding`).
+checked on the embedded morphisms of `C` (`CategoryTheory.Free.naturality_of_embedding`,
+`CategoryTheory.Free.map_eq_conj_of_embedding`).
 
 The *augmentation* `CategoryTheory.Free.augmentation` of a morphism of `Free R C` is the sum of
 its coefficients; it is multiplicative (`CategoryTheory.Free.augmentation_comp`). For a preorder,
@@ -260,24 +260,6 @@ theorem eq_zero_of_not_le {β : Type*} [Preorder β] {X Y : β} (h : ¬X ≤ Y)
 theorem le_of_ne_zero {β : Type*} [Preorder β] {X Y : β}
     {f : (embedding R β).obj X ⟶ (embedding R β).obj Y} (hf : f ≠ 0) : X ≤ Y :=
   not_not.1 fun h ↦ hf (eq_zero_of_not_le R h f)
-
-variable {R} in
-/-- **Induction on morphisms of `Free R C`.** A property of morphisms of `Free R C` that holds for
-the embedded morphisms of `C` and is closed under `0`, `+` and scalar multiplication holds for every
-morphism. -/
-@[elab_as_elim]
-theorem hom_induction {X Y : C} {P : ((embedding R C).obj X ⟶ (embedding R C).obj Y) → Prop}
-    (zero : P 0) (add : ∀ f g, P f → P g → P (f + g)) (smul : ∀ (r : R) f, P f → P (r • f))
-    (map : ∀ f : X ⟶ Y, P ((embedding R C).map f))
-    (f : (embedding R C).obj X ⟶ (embedding R C).obj Y) : P f := by
-  induction f using Finsupp.induction_linear with
-  | zero => exact zero
-  | add f g hf hg => exact add f g hf hg
-  | single f r =>
-    -- Morphisms of `Free R C` are finitely supported functions on morphisms of `C`, and
-    -- `(embedding R C).map f` is `Finsupp.single f 1`.
-    rw [← Finsupp.smul_single_one]
-    exact smul r _ (map f)
 
 variable [Quiver.IsThin C]
 

@@ -139,6 +139,8 @@ its graph equations `Y i - f i`. These formulas need no monomial order.
   other variables vanish (`Ideal.aeval_surjective_of_forall_ne_quotient_mk_X_eq_zero`).
 * `Ideal.Quotient.mk_toMvPolynomial`: modulo `I`, a polynomial `p(Xᵢ)` in one variable is `p`
   evaluated at the residue class of `Xᵢ`.
+* `Ideal.eq_map_mvPolynomialMap_of_comp_eq`: extending the coefficients of an ideal along `φ` and
+  then along `ψ` is extending them along `ψ ∘ φ`.
 * `Module.IsTorsionBySet.ker_mvPolynomial_map`: an `MvPolynomial σ A`-module annihilated by
   `RingHom.ker f` over `A` is annihilated by `RingHom.ker (MvPolynomial.map f)`.
 
@@ -1054,6 +1056,17 @@ residue class of `Xᵢ`. -/
 theorem Quotient.mk_toMvPolynomial (I : Ideal (MvPolynomial σ R)) (p : Polynomial R) (i : σ) :
     Quotient.mk I (p.toMvPolynomial i) = Polynomial.aeval (Quotient.mk I (X i)) p := by
   rw [← Quotient.mkₐ_eq_mk R, mkₐ_eq_aeval, aeval_toMvPolynomial, aeval_X]
+
+/-- Extending the coefficients of an ideal of a polynomial ring along `φ` and then along `ψ` is
+extending them along the composite `χ = ψ ∘ φ`. -/
+theorem eq_map_mvPolynomialMap_of_comp_eq {σ R S T : Type*} [CommSemiring R]
+    [CommSemiring S] [CommSemiring T] {φ : R →+* S} {ψ : S →+* T} {χ : R →+* T}
+    {I : Ideal (MvPolynomial σ R)} {J : Ideal (MvPolynomial σ S)} {K : Ideal (MvPolynomial σ T)}
+    (hJ : J = I.map (MvPolynomial.map φ)) (hK : K = J.map (MvPolynomial.map ψ))
+    (h : ψ.comp φ = χ) : K = I.map (MvPolynomial.map χ) := by
+  rw [hK, hJ, Ideal.map_map, ← h]
+  congr 1
+  exact RingHom.ext fun p ↦ MvPolynomial.map_map φ ψ p
 
 end Ideal
 

@@ -32,6 +32,7 @@ hypothesis passes to submodules, so over a field `k` every submodule of `V` has 
 * `LinearMap.sumOfConjugates_restrictScalars_comp`,
   `LinearMap.sumOfConjugates_comp_restrictScalars`: the sum of conjugates commutes with
   composition by `k[G]`-linear maps.
+* `LinearMap.trace_comp_sumOfConjugates`: the sum of conjugates is self-adjoint for the trace form.
 * `TauCeti.exists_leftInverse_of_sumOfConjugates_eq_id`,
   `TauCeti.exists_rightInverse_of_sumOfConjugates_eq_id`: averaging one-sided inverses through
   a `k`-linear map whose sum of conjugates is the identity.
@@ -75,6 +76,23 @@ theorem sumOfConjugates_restrictScalars_comp (f : V →ₗ[MonoidAlgebra k G] U)
 theorem sumOfConjugates_comp_restrictScalars (φ : V →ₗ[k] U) (f : W →ₗ[MonoidAlgebra k G] V) :
     (φ ∘ₗ f.restrictScalars k).sumOfConjugates G = φ.sumOfConjugates G ∘ₗ f.restrictScalars k :=
   LinearMap.ext fun w ↦ by simp [sumOfConjugates_apply, conjugate_apply]
+
+/-- The `k`-linear map underlying the `k[G]`-linear sum of conjugates of `φ` is the sum of
+conjugates of `φ`. -/
+@[simp]
+theorem restrictScalars_sumOfConjugatesEquivariant (φ : W →ₗ[k] V) :
+    (φ.sumOfConjugatesEquivariant G).restrictScalars k = φ.sumOfConjugates G :=
+  LinearMap.ext fun w ↦ by simp [sumOfConjugatesEquivariant_apply, sumOfConjugates_apply]
+
+/-- **The sum of conjugates is self-adjoint for the trace form** `(φ, ψ) ↦ tr (φ ∘ ψ)` on the
+`k`-linear endomorphisms of a `k[G]`-module. -/
+theorem trace_comp_sumOfConjugates (φ ψ : V →ₗ[k] V) :
+    trace k V (φ ∘ₗ ψ.sumOfConjugates G) = trace k V (φ.sumOfConjugates G ∘ₗ ψ) := by
+  simp only [sumOfConjugates, ← Module.End.mul_eq_comp, Finset.mul_sum, Finset.sum_mul, map_sum]
+  refine Fintype.sum_equiv (Equiv.inv G) _ _ fun g ↦ ?_
+  simp only [conjugate, Equiv.inv_apply, inv_inv]
+  exact trace_mul_cycle' k (φ ∘ₗ MonoidAlgebra.GroupSMul.linearMap k V g⁻¹) ψ
+    (MonoidAlgebra.GroupSMul.linearMap k V g)
 
 end LinearMap
 

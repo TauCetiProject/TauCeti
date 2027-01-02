@@ -9,14 +9,15 @@ public import TauCeti.RingTheory.Idempotents.Eigenspace
 public import TauCeti.RingTheory.TotallySplit
 
 /-!
-# Embedding eigenspaces over a splitting field
+# Embedding eigenspaces over a splitting ring
 
-Suppose a commutative algebra `A` over `K` becomes a finite product over a splitting field
-`Ω`. Let `T` be a commutative `Ω`-algebra with a compatible `K`-algebra structure. Every
-module over `T ⊗[K] A` is the internal direct sum over `T` of the joint eigenspaces indexed
-by the `K`-algebra maps `φ : A →ₐ[K] Ω`. The summand at `φ` consists of vectors on which
-`1 ⊗ a` acts by the image of `φ a` in `T`. This applies in particular to finite separable
-extensions and to finite étale algebras over a separably closed extension.
+Suppose a commutative algebra `A` over `K` becomes a finite product of copies of `Ω` over a ring `Ω`
+with preconnected prime spectrum, for instance a splitting field or a domain. Let `T` be a
+commutative `Ω`-algebra with a compatible `K`-algebra structure. Every module over `T ⊗[K] A` is the
+internal direct sum over `T` of the joint eigenspaces indexed by the `K`-algebra maps
+`φ : A →ₐ[K] Ω`. The summand at `φ` consists of vectors on which `1 ⊗ a` acts by the image of `φ a`
+in `T`. This applies in particular to finite separable extensions and to finite étale algebras over
+a separably closed extension.
 
 The decomposition is induced by the coordinate idempotents of the split algebra. This gives
 the embedding components of a scalar-extended module along with their projections.
@@ -45,15 +46,16 @@ open Algebra.TensorProduct
 
 namespace TauCeti.Algebra.IsFiniteSplit
 
-variable {K Ω A T : Type*} [CommRing K] [Field Ω] [CommRing A] [CommRing T]
+variable {K Ω A T : Type*} [CommSemiring K] [CommRing Ω] [PreconnectedSpace (PrimeSpectrum Ω)]
+  [CommSemiring A] [CommRing T]
   [Algebra K Ω] [Algebra K A] [Algebra K T] [Algebra Ω T] [IsScalarTower K Ω T]
   [_root_.Algebra.IsFiniteSplit Ω (Ω ⊗[K] A)]
 
 variable {M : Type*} [AddCommMonoid M] [Module T M] [Module (T ⊗[K] A) M]
   [IsScalarTower T (T ⊗[K] A) M]
 
-/-- The embedding eigenspace over `T` is the image of the corresponding coordinate idempotent
-of `T ⊗[K] A`. -/
+/-- If the prime spectrum of `Ω` is preconnected and `Ω` splits `A`, the embedding eigenspace over
+`T` is the image of the corresponding coordinate idempotent of `T ⊗[K] A`. -/
 theorem jointEigenspace_liftEquivRight_eq_smul_top [DecidableEq (A →ₐ[K] Ω)]
     (φ : A →ₐ[K] Ω) :
     (liftEquivRight K T A T ((IsScalarTower.toAlgHom K Ω T).comp φ)).jointEigenspace T M =
@@ -62,8 +64,9 @@ theorem jointEigenspace_liftEquivRight_eq_smul_top [DecidableEq (A →ₐ[K] Ω)
   rw [← evalAlgHom_comp_tensorProductEquivPiBaseChange]
   exact (tensorProductEquivPiBaseChange K Ω A T).jointEigenspace_evalAlgHom_comp_eq_smul_top φ
 
-/-- For a module over `T ⊗[K] A`, the embedding eigenspaces form an internal direct sum over
-`T`, acting by restriction along the algebra map `T → T ⊗[K] A`. -/
+/-- If the prime spectrum of `Ω` is preconnected and `Ω` splits `A`, the embedding eigenspaces of a
+module over `T ⊗[K] A` form an internal direct sum over `T`, acting by restriction along the algebra
+map `T → T ⊗[K] A`. -/
 theorem isInternal_jointEigenspace_liftEquivRight [DecidableEq (A →ₐ[K] Ω)] :
     DirectSum.IsInternal (fun φ : A →ₐ[K] Ω ↦
       (liftEquivRight K T A T ((IsScalarTower.toAlgHom K Ω T).comp φ)).jointEigenspace T M) := by
@@ -71,8 +74,8 @@ theorem isInternal_jointEigenspace_liftEquivRight [DecidableEq (A →ₐ[K] Ω)]
   simp_rw [← evalAlgHom_comp_tensorProductEquivPiBaseChange]
   exact (tensorProductEquivPiBaseChange K Ω A T).isInternal_jointEigenspace_evalAlgHom_comp
 
-/-- The component at `φ` in the embedding eigenspace decomposition is the action of its
-coordinate idempotent. -/
+/-- If the prime spectrum of `Ω` is preconnected and `Ω` splits `A`, the component at `φ` in the
+embedding eigenspace decomposition is the action of its coordinate idempotent. -/
 @[simp↓]
 theorem coe_ofBijective_coeLinearMap_symm_apply_jointEigenspace_liftEquivRight
     [DecidableEq (A →ₐ[K] Ω)] (x : M) (φ : A →ₐ[K] Ω) :

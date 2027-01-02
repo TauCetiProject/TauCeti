@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Quotient
 public import TauCeti.RepresentationTheory.Automorphic.GeneralLinear.Cuspidal.Whittaker
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.VectorQuotient
@@ -23,11 +24,11 @@ of Piatetski-Shapiro and Shalika
 
 in terms of the Whittaker coefficient `W_φ`
 (`TauCeti.GlobalNumberFields.whittakerCoefficient`), at every `g` where the series converges
-absolutely. For cusp forms this convergence comes from their smoothness and growth; it is a
-hypothesis here, and it is not proved in this file.
+absolutely. This convergence is a hypothesis here. For smooth functions of uniform moderate growth
+it is proved in `TauCeti.GlobalNumberFields.hasSumLocallyUniformly_whittakerCoefficient`.
 
 The term of `γ` depends only on its coset
-(`TauCeti.GlobalNumberFields.whittakerCoefficient_leftCornerGL_map_zero_mul_eq_of_mk_eq`), and the
+(`TauCeti.UpperUnitriangularQuotient.apply_leftCornerGL_map_zero_mul_eq_of_mk_eq`), and the
 series is written for an arbitrary choice `σ` of representatives of the cosets.
 
 The proof is by induction on `n`. The function `x ↦ φ([[1, x], [0, 1]] g)` on `𝔸ⁿ⁻¹ / Kⁿ⁻¹` is the
@@ -114,10 +115,10 @@ private theorem whittakerCoefficient_leftCornerGL_map_zero_mul_eq_of_mk_eq_lastR
       whittakerCoefficient ψ φ
         (leftCornerGL (leftCornerGL (GeneralLinearGroup.map (algebraMap K 𝔸[K]) p.out) 0) 0 *
           (leftCornerGL (GeneralLinearGroup.map (algebraMap K 𝔸[K]) (s ξ)) 0 * g)) := by
-  rw [whittakerCoefficient_leftCornerGL_map_zero_mul_eq_of_mk_eq hK hφ
-    (δ := leftCornerGL p.out 0 * s ξ) (by rw [h, ← UpperUnitriangularQuotient.lastRowEquiv_mk s hs,
-      Quotient.out_eq]), ← mul_assoc]
-  simp [Function.comp_def, ← Pi.zero_def]
+  rw [UpperUnitriangularQuotient.apply_leftCornerGL_map_zero_mul_eq_of_mk_eq
+    (whittakerCoefficient_upperUnitriangularGroupMap_mul hK hφ) (δ := leftCornerGL p.out 0 * s ξ)
+    (by rw [h, ← UpperUnitriangularQuotient.lastRowEquiv_mk s hs, Quotient.out_eq]), ← mul_assoc]
+  simp
 
 /-- **The Fourier expansion of a cuspidal function on `GLₙ(𝔸)`.** Let `ψ` be a nontrivial
 continuous character of `𝔸` trivial on `K`, and let `φ` be a continuous function on `GL (n + 1)`

@@ -114,6 +114,8 @@ vectors lies in `n⁺` and is principal, so `n⁺` contains a regular element
   `TauCeti.exists_mem_positiveNilradical_isSl2Triple_twoWeylVector_flip`: a sum of nonzero
   positive, respectively negative, simple root vectors is the nilpositive, respectively
   nilnegative, element of a principal `sl₂` triple.
+* `RootPairing.Base.exists_mem_positiveNilradical_isSl2TripleOrZero_twoWeylVector_flip`: `2ρ^∨` is
+  the neutral element of an `sl₂` triple or of the zero triple, whether or not `L` has a root.
 * `IsSl2Triple.exists_mem_rootSpace_lie_eq_coroot`: for the nilnegative element `f` of a principal
   triple, every simple root `αᵢ` has a root vector `x` with `[x, f] = αᵢ^∨`.
 * `RootPairing.Base.twoWeylVector_flip_mem_dominantNeutralElements` and
@@ -448,6 +450,30 @@ theorem isInternal_eigenspace_ad_inv_two_smul_twoWeylVector_flip_intCast :
   rw [← ad_eq_toEnd]
   refine eigenspace_ad_twoWeylVector_flip_eq_bot b fun m hm ↦ ?_
   exact Int.not_even_iff_odd.2 hn ((by exact_mod_cast hm : n = 2 * m) ▸ even_two_mul m)
+
+section Triple
+
+-- A Lie algebra with nondegenerate Killing form is finite-dimensional; this supplies the
+-- finiteness instance that the root-system API takes.
+attribute [local instance] TauCeti.finite_of_isKilling
+
+/-- **The principal triple, without assuming that `L` has a root.** There are `e ∈ n⁺` and `f ∈ L`
+for which `(2ρ^∨, e, f)` satisfies the relations of an `sl₂` triple. If `L` has a root it is an
+`sl₂` triple, and otherwise `L = 0` and it is the zero triple. -/
+theorem _root_.RootPairing.Base.exists_mem_positiveNilradical_isSl2TripleOrZero_twoWeylVector_flip
+    {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L] [IsKilling K L]
+    {H : LieSubalgebra K L} [H.IsCartanSubalgebra] [IsTriangularizable K H L]
+    (b : (rootSystem H).Base) :
+    ∃ e ∈ positiveNilradical H b, ∃ f : L,
+      IsSl2TripleOrZero ((twoWeylVector (rootSystem H).flip b.flip : H) : L) e f := by
+  obtain _ | _ := isEmpty_or_nonempty H.root
+  · exact ⟨0, zero_mem _, 0, by simp⟩
+  · choose f hf hf0 using fun i : b.support ↦ (-((i : H.root) : Weight K H L)).exists_ne_zero
+    obtain ⟨e, he, t⟩ := exists_mem_positiveNilradical_isSl2Triple_twoWeylVector_flip b
+      (fun i ↦ by simpa using hf i) hf0
+    exact ⟨e, he, _, t.isSl2TripleOrZero⟩
+
+end Triple
 
 end TauCeti
 

@@ -12,6 +12,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Data.Int.Interval
 import TauCeti.Topology.Algebra.InfiniteSum.Real
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
 # Sums over dyadic scales
@@ -85,6 +86,10 @@ every `t > 0` and is at most a constant times `t^{-r/2}`. This is the discrete a
 `∫₀^∞ λ^{r-1} exp (-c λ² t) dλ = C t^{-r/2}`, at the dyadic frequencies `λ = 2^j`. It sums the
 bounds `2^{rj} exp (-c 4^j t)` for `r` derivatives of the heat flow on a Littlewood–Paley block.
 
+For a family of extended nonnegative coefficients bounded by one, a bilateral sum weighted by
+powers of two is controlled by a root of another such sum with a faster growing weight. This is
+Lemme 4 of Gérard–Meyer–Oru and is used to interpolate between Lebesgue norms of square functions.
+
 Finally, for a base `b > 1`, a function `R` antitone on `(0, ∞)` is bounded by step functions
 built from its values at the left endpoints of the scales `b ^ n s`: on `(0, s]` by the values
 `R (b⁻¹ ^ (n + 1) s)` on `(b⁻¹ ^ (n + 1) s, b⁻¹ ^ n s]`, and on `[s, ∞)` by the values `R (b ^ n s)`
@@ -146,10 +151,24 @@ dyadic series.
 * `AntitoneOn.le_tsum_indicator_Ioc`, `AntitoneOn.le_tsum_indicator_Ico`: a function antitone on
   `(0, ∞)` is bounded on `(0, s]` and on `[s, ∞)` by its values at the left endpoints of the
   intervals between consecutive scales `b ^ n s`.
+* `ENNReal.tsum_two_rpow_mul_div_mul_two_rpow` combines dyadic weights across a constant divisor.
+* `ENNReal.tsum_mul_two_rpow_eq_zero_iff`: a dyadic weight preserves whether a sum vanishes.
+* `ENNReal.tsum_ite_le_mul_two_rpow_le` bounds the lower part of a dyadic sum with coefficients
+  at most one by a geometric series.
+* `ENNReal.tsum_ite_not_le_mul_two_rpow_le` bounds the upper part by a fractional power of the
+  sum with a faster growing dyadic weight.
+* `ENNReal.tsum_mul_two_rpow_le` combines these bounds with a constant uniform in the ratio of
+  the two exponents.
+* `ENNReal.inv_one_sub_two_rpow_add_one_ne_top_iff`: the constant is finite exactly for `β > 0`.
+* `ENNReal.ofReal_two_zpow_rpow`: the `ℝ≥0∞` image of an integer power of two raised to a real
+  exponent is the dyadic weight with the product exponent.
 
 ## References
 
 * L. Grafakos, *Classical Fourier Analysis*, 3rd ed., proof of Theorem 6.2.7.
+
+* P. Gérard, Y. Meyer, F. Oru, *Inégalités de Sobolev précisées*, Séminaire EDP (Polytechnique)
+  1996–1997, exp. no. 4, Lemme 4 ((3.3), p. IV-4).
 -/
 
 public section
@@ -645,6 +664,13 @@ theorem ofReal_zpow_add_rpow {b : ℝ} (hb : 0 < b) (s : ℝ) (j k : ℤ) :
   rw [zpow_add₀ hb.ne', Real.mul_rpow (by positivity) (by positivity),
     ENNReal.ofReal_mul (by positivity)]
 
+/-- Express the extended nonnegative value of a real dyadic weight as an extended power of two. -/
+theorem _root_.ENNReal.ofReal_two_zpow_rpow (j : ℤ) (a : ℝ) :
+    ENNReal.ofReal (((2 : ℝ) ^ j) ^ a) = (2 : ℝ≥0∞) ^ ((j : ℝ) * a) := by
+  rw [← Real.rpow_intCast, ← Real.rpow_mul (by norm_num),
+    ← ENNReal.ofReal_rpow_of_pos (by norm_num)]
+  norm_num
+
 /-- **Shifting a dyadic weight.** Shifting the index of the weight `2^{lσ}` of a term `y` by `d`
 costs the factor `2^{dσ}`: `∑_{d ∈ S} 2^{(d + l)σ} y = (∑_{d ∈ S} 2^{dσ}) 2^{lσ} y`. -/
 theorem sum_ofReal_two_zpow_add_rpow_mul (σ : ℝ) (S : Finset ℤ) (l : ℤ) (y : ℝ≥0∞) :
@@ -972,3 +998,181 @@ theorem le_tsum_indicator_Ico {R : ℝ → ℝ≥0∞} (hR : AntitoneOn R (Ioi 0
   exact hR (show 0 < b ^ n * s by positivity) (hs.trans_le hsu) hmem.1
 
 end AntitoneOn
+
+noncomputable section
+
+open scoped ENNReal NNReal
+
+namespace ENNReal
+
+/-- Two dyadic weights on a sequence divided by a constant combine by adding their exponents. -/
+theorem tsum_two_rpow_mul_div_mul_two_rpow (β γ : ℝ) (u : ℤ → ℝ≥0∞) (C : ℝ≥0∞) :
+    (∑' j : ℤ, ((2 : ℝ≥0∞) ^ ((j : ℝ) * β) * u j / C) *
+      (2 : ℝ≥0∞) ^ ((j : ℝ) * γ)) =
+      (∑' j : ℤ, (2 : ℝ≥0∞) ^ ((j : ℝ) * (β + γ)) * u j) / C := by
+  simp only [div_eq_mul_inv]
+  rw [← ENNReal.tsum_mul_right]
+  congr 1
+  funext j
+  rw [mul_add, ENNReal.rpow_add _ _ (by norm_num) (by norm_num)]
+  ac_rfl
+
+/-- A dyadic weight does not change whether an extended nonnegative sum vanishes. -/
+theorem tsum_mul_two_rpow_eq_zero_iff (β : ℝ) (u : ℤ → ℝ≥0∞) :
+    (∑' j : ℤ, u j * (2 : ℝ≥0∞) ^ ((j : ℝ) * β)) = 0 ↔ (∑' j : ℤ, u j) = 0 := by
+  simp only [tsum_eq_zero_iff]
+  exact forall_congr' fun j ↦ by simp [(ENNReal.rpow_pos (by norm_num) (by norm_num) :
+    0 < (2 : ℝ≥0∞) ^ ((j : ℝ) * β)).ne']
+
+/-- The dyadic sum up to `k` with coefficients at most one on that range is bounded by the
+corresponding geometric series. -/
+theorem tsum_ite_le_mul_two_rpow_le {β : ℝ} (a : ℤ → ℝ≥0∞) (k : ℤ)
+    (ha : ∀ j ≤ k, a j ≤ 1) :
+    (∑' j : ℤ, if j ≤ k then a j * (2 : ℝ≥0∞) ^ ((j : ℝ) * β) else 0) ≤
+      (2 : ℝ≥0∞) ^ ((k : ℝ) * β) * (1 - (2 : ℝ≥0∞) ^ (-β))⁻¹ := by
+  have hsum : (∑' j : ℤ, if j ≤ k then a j * (2 : ℝ≥0∞) ^ ((j : ℝ) * β) else 0) =
+      ∑' j : ℤ, (Set.Iic k).indicator (fun i ↦ a i * (2 : ℝ≥0∞) ^ ((i : ℝ) * β)) j := by
+    simp only [Set.indicator_apply, Set.mem_Iic]
+  -- The subtype of `Set.Iic k` is the domain of the reindexing lemma.
+  have hreindex :
+      (∑' j : Set.Iic k, a j * (2 : ℝ≥0∞) ^ (((j : ℤ) : ℝ) * β)) =
+        ∑' l : ℕ, a (k - (l : ℤ)) * (2 : ℝ≥0∞) ^ (((k - (l : ℤ) : ℤ) : ℝ) * β) :=
+    TauCeti.tsum_subtype_int_le (fun j : ℤ ↦ a j * (2 : ℝ≥0∞) ^ ((j : ℝ) * β)) k
+  rw [hsum, ← tsum_subtype, hreindex, ← ENNReal.tsum_geometric, ← ENNReal.tsum_mul_left]
+  refine tsum_le_tsum fun l ↦ ?_
+  calc a (k - (l : ℤ)) * (2 : ℝ≥0∞) ^ (((k - (l : ℤ) : ℤ) : ℝ) * β)
+      ≤ 1 * (2 : ℝ≥0∞) ^ (((k - (l : ℤ) : ℤ) : ℝ) * β) := by
+        gcongr
+        exact ha _ (by omega)
+    _ = (2 : ℝ≥0∞) ^ ((k : ℝ) * β) * ((2 : ℝ≥0∞) ^ (-β)) ^ l := by
+        rw [one_mul, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul,
+          ← ENNReal.rpow_add _ _ (by norm_num) (by norm_num)]
+        congr 1
+        push_cast
+        ring
+
+/-- For `0 ≤ β` and `1 ≤ θ`, if the sum with weight `2 ^ (j * (β * θ))` is at most
+`2 ^ ((k + 1) * (β * θ))`, its `1 / θ`-th power bounds the sum with weight `2 ^ (j * β)`
+over `j > k`. -/
+theorem tsum_ite_not_le_mul_two_rpow_le {β θ : ℝ} (hβ : 0 ≤ β) (hθ : 1 ≤ θ)
+    (a : ℤ → ℝ≥0∞) (k : ℤ)
+    (hk : (∑' j : ℤ, a j * (2 : ℝ≥0∞) ^ ((j : ℝ) * (β * θ))) ≤
+      (2 : ℝ≥0∞) ^ (((k : ℝ) + 1) * (β * θ))) :
+    (∑' j : ℤ, if j ≤ k then 0 else a j * (2 : ℝ≥0∞) ^ ((j : ℝ) * β)) ≤
+      (∑' j : ℤ, a j * (2 : ℝ≥0∞) ^ ((j : ℝ) * (β * θ))) ^ θ⁻¹ := by
+  set E := ∑' j : ℤ, a j * (2 : ℝ≥0∞) ^ ((j : ℝ) * (β * θ))
+  have hθ0 : 0 < θ := zero_lt_one.trans_le hθ
+  by_cases hE0 : E = 0
+  · simp [tsum_eq_zero_iff.1 ((tsum_mul_two_rpow_eq_zero_iff (β * θ) a).1 hE0)]
+  have hEt : E ≠ ∞ := ne_top_of_le_ne_top
+    (ENNReal.rpow_ne_top_of_ne_zero (by norm_num) (by norm_num)) hk
+  let r : ℝ := (θ - 1) / θ
+  have hr : 0 ≤ r := div_nonneg (sub_nonneg.2 hθ) hθ0.le
+  have hweight := ENNReal.inv_le_inv' (ENNReal.rpow_le_rpow hk hr)
+  rw [← ENNReal.rpow_mul, ← ENNReal.rpow_neg, ← ENNReal.rpow_neg] at hweight
+  have hscale : (((k : ℝ) + 1) * (β * θ)) * r = ((k : ℝ) + 1) * (β * (θ - 1)) := by
+    dsimp [r]
+    field_simp
+  rw [hscale] at hweight
+  calc (∑' j : ℤ, if j ≤ k then 0 else a j * (2 : ℝ≥0∞) ^ ((j : ℝ) * β))
+      ≤ ∑' j : ℤ, E ^ (-r) * (a j * (2 : ℝ≥0∞) ^ ((j : ℝ) * (β * θ))) := by
+        refine tsum_le_tsum fun j ↦ ?_
+        split_ifs with hj
+        · exact zero_le
+        · have hjkInt : k + 1 ≤ j := by omega
+          have hjk : (k : ℝ) + 1 ≤ (j : ℝ) := by exact_mod_cast hjkInt
+          have hmono : (2 : ℝ≥0∞) ^ (-((j : ℝ) * (β * (θ - 1)))) ≤
+              (2 : ℝ≥0∞) ^ (-(((k : ℝ) + 1) * (β * (θ - 1)))) := by
+            apply ENNReal.rpow_le_rpow_of_exponent_le (by norm_num)
+            have hc : 0 ≤ β * (θ - 1) := mul_nonneg hβ (sub_nonneg.2 hθ)
+            exact neg_le_neg (mul_le_mul_of_nonneg_right hjk hc)
+          have hsplit : (2 : ℝ≥0∞) ^ ((j : ℝ) * β) =
+              (2 : ℝ≥0∞) ^ (-((j : ℝ) * (β * (θ - 1)))) *
+                (2 : ℝ≥0∞) ^ ((j : ℝ) * (β * θ)) := by
+            rw [← ENNReal.rpow_add _ _ (by norm_num) (by norm_num)]
+            congr 1
+            ring
+          rw [hsplit, ← mul_assoc, mul_comm (a j), mul_assoc]
+          gcongr
+          exact hmono.trans hweight
+    _ = E ^ (-r) * E := ENNReal.tsum_mul_left
+    _ = E ^ θ⁻¹ := by
+        nth_rw 2 [← ENNReal.rpow_one E]
+        rw [← ENNReal.rpow_add _ _ hE0 hEt]
+        congr 1
+        dsimp [r]
+        field_simp
+        ring
+
+/-- The interpolation constant is finite exactly when the dyadic exponent `β` is positive. -/
+theorem inv_one_sub_two_rpow_add_one_ne_top_iff {β : ℝ} :
+    (1 - (2 : ℝ≥0∞) ^ (-β))⁻¹ + 1 ≠ ∞ ↔ 0 < β := by
+  constructor
+  · intro h
+    by_contra! hβ
+    have hw : 1 ≤ (2 : ℝ≥0∞) ^ (-β) := by
+      simpa only [ENNReal.rpow_zero] using ENNReal.rpow_le_rpow_of_exponent_le
+        (x := (2 : ℝ≥0∞)) (by norm_num) (neg_nonneg.mpr hβ)
+    exact h (by simp [tsub_eq_zero_of_le hw])
+  · intro hβ
+    refine ENNReal.add_ne_top.2 ⟨ENNReal.inv_ne_top.2 ?_, ENNReal.one_ne_top⟩
+    have hlt : (2 : ℝ≥0∞) ^ (-β) < 1 := by
+      simpa using ENNReal.rpow_lt_rpow_of_exponent_lt (x := (2 : ℝ≥0∞))
+        (by norm_num) (by norm_num) (neg_lt_zero.mpr hβ)
+    exact (tsub_pos_iff_lt.2 hlt).ne'
+
+/-- For `θ ≥ 1` and coefficients bounded by one, the bilateral sum with exponent `β` is
+bounded by a factor independent of `θ` times the `1 / θ`-th power of the sum with exponent
+`β * θ`. The factor is finite for `β > 0` and infinite for `β ≤ 0`.
+See Gérard–Meyer–Oru, Lemme 4 ((3.3), p. IV-4). -/
+theorem tsum_mul_two_rpow_le {β θ : ℝ} (hθ : 1 ≤ θ)
+    (a : ℤ → ℝ≥0∞) (ha : ∀ j, a j ≤ 1) :
+    (∑' j : ℤ, a j * (2 : ℝ≥0∞) ^ ((j : ℝ) * β)) ≤
+      ((1 - (2 : ℝ≥0∞) ^ (-β))⁻¹ + 1) *
+        (∑' j : ℤ, a j * (2 : ℝ≥0∞) ^ ((j : ℝ) * (β * θ))) ^ θ⁻¹ := by
+  set E := ∑' j : ℤ, a j * (2 : ℝ≥0∞) ^ ((j : ℝ) * (β * θ))
+  have hθ0 : 0 < θ := lt_of_lt_of_le zero_lt_one hθ
+  have hK : (1 - (2 : ℝ≥0∞) ^ (-β))⁻¹ + 1 ≠ 0 := by positivity
+  by_cases hEt : E = ∞
+  · rw [hEt, ENNReal.top_rpow_of_pos (inv_pos.2 hθ0), ENNReal.mul_top hK]
+    exact le_top
+  by_cases hE0 : E = 0
+  · simp [tsum_eq_zero_iff.1 ((tsum_mul_two_rpow_eq_zero_iff (β * θ) a).1 hE0)]
+  by_cases hKt : (1 - (2 : ℝ≥0∞) ^ (-β))⁻¹ + 1 = ∞
+  · rw [hKt, ENNReal.top_mul (ENNReal.rpow_pos (pos_iff_ne_zero.2 hE0) hEt).ne']
+    exact le_top
+  have hβ : 0 < β := inv_one_sub_two_rpow_add_one_ne_top_iff.1 hKt
+  have hbase : 1 < (2 : ℝ≥0∞) ^ (β * θ) := by
+    simpa using ENNReal.rpow_lt_rpow_of_exponent_lt (x := (2 : ℝ≥0∞))
+      (by norm_num) (by norm_num) (_root_.mul_pos hβ hθ0)
+  obtain ⟨k, hk1, hk2⟩ := ENNReal.exists_mem_Ico_zpow hE0 hEt hbase
+  have hconv (n : ℤ) : ((2 : ℝ≥0∞) ^ (β * θ)) ^ n =
+      (2 : ℝ≥0∞) ^ ((n : ℝ) * (β * θ)) := by
+    rw [← ENNReal.rpow_intCast, ← ENNReal.rpow_mul, mul_comm]
+  rw [hconv] at hk1
+  have hk2 : E ≤ (2 : ℝ≥0∞) ^ (((k : ℝ) + 1) * (β * θ)) := by
+    have h := hk2.le
+    rw [hconv] at h
+    simpa using h
+  have hlowk : (2 : ℝ≥0∞) ^ ((k : ℝ) * β) ≤ E ^ θ⁻¹ := by
+    have h := ENNReal.rpow_le_rpow hk1 (inv_nonneg.2 hθ0.le)
+    rw [← ENNReal.rpow_mul] at h
+    convert h using 2
+    field_simp
+  have hsplit : (∑' j : ℤ, a j * (2 : ℝ≥0∞) ^ ((j : ℝ) * β)) =
+      (∑' j : ℤ, if j ≤ k then a j * (2 : ℝ≥0∞) ^ ((j : ℝ) * β) else 0) +
+      (∑' j : ℤ, if j ≤ k then 0 else a j * (2 : ℝ≥0∞) ^ ((j : ℝ) * β)) := by
+    rw [← tsum_add]
+    congr 1
+    funext j
+    split_ifs <;> simp
+  rw [hsplit, add_mul]
+  apply add_le_add
+  · refine (tsum_ite_le_mul_two_rpow_le a k (fun j _ ↦ ha j)).trans ?_
+    rw [mul_comm]
+    gcongr
+  · simpa only [one_mul] using tsum_ite_not_le_mul_two_rpow_le hβ.le hθ a k hk2
+
+end ENNReal
+
+end

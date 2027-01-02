@@ -43,6 +43,8 @@ The space `K` need not be Hausdorff.
 * `TauCeti.isCompact_closure_toWeakSpace_iff_isBounded_and_forall_exists_subseq`: a set is
   relatively weakly compact iff it is norm bounded and each of its sequences has a subsequence
   converging pointwise to a continuous function.
+* `ContinuousMap.isCompact_closure_toWeakSpace_mul`: the pointwise products of the elements of two
+  relatively weakly compact sets form a relatively weakly compact set.
 * `IsCompact.iterated_limits_eval_eq_of_closure_toWeakSpace`: iterated limits of point evaluations
   agree on relatively weakly compact sets. Here `𝕜` may be any proper nontrivially normed field.
 * `Dense.isCompact_closure_toWeakSpace_iff_forall_tendsto`: Grothendieck's criterion.
@@ -145,6 +147,22 @@ theorem TauCeti.isCompact_closure_toWeakSpace_iff_isBounded_and_forall_exists_su
   · obtain ⟨g, σ, hσ, hlim⟩ := h f hf
     exact ⟨g, σ, hσ, tendsto_toWeakSpace_iff_isBounded_range_and_forall_apply.2
       ⟨hS.subset (range_subset_iff.2 fun n ↦ hf (σ n)), hlim⟩⟩
+
+open scoped Pointwise in
+/-- If `S` and `T` are relatively weakly compact subsets of `C(K, 𝕜)`, with `K` compact, then so is
+the set `S * T` of products `f * g` with `f ∈ S` and `g ∈ T`. -/
+theorem ContinuousMap.isCompact_closure_toWeakSpace_mul {S T : Set C(K, 𝕜)}
+    (hS : IsCompact (closure (toWeakSpace 𝕜 C(K, 𝕜) '' S)))
+    (hT : IsCompact (closure (toWeakSpace 𝕜 C(K, 𝕜) '' T))) :
+    IsCompact (closure (toWeakSpace 𝕜 C(K, 𝕜) '' (S * T))) := by
+  rw [TauCeti.isCompact_closure_toWeakSpace_iff_isBounded_and_forall_exists_subseq] at hS hT ⊢
+  refine ⟨isBounded_mul hS.1 hT.1, fun h hh ↦ ?_⟩
+  choose f hf g hg hfg using fun n ↦ mem_mul.1 (hh n)
+  obtain ⟨f', σ, hσ, hf'⟩ := hS.2 f hf
+  obtain ⟨g', τ, hτ, hg'⟩ := hT.2 (g ∘ σ) fun n ↦ hg (σ n)
+  refine ⟨f' * g', σ ∘ τ, hσ.comp hτ, fun x ↦ ?_⟩
+  simpa only [← hfg, mul_apply, Function.comp_apply] using
+    ((hf' x).comp hτ.tendsto_atTop).mul (hg' x)
 
 /-- **Grothendieck's double-limit criterion.** Let `K` be compact, `D ⊆ K` dense and `S ⊆ C(K, 𝕜)`
 bounded. Then `S` has weakly compact closure if and only if, for all sequences `f` in `S` and `x` in

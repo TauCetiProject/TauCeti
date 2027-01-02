@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.End
 public import TauCeti.Combinatorics.NoncrossingPartition.Rotate
-public import TauCeti.Data.List.Rotate
+public import TauCeti.Data.List.Rotate.Basic
 public import TauCeti.Probability.FreeProbability.Cumulant.Basic
 
 /-!

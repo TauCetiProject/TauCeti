@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Smooth.Locus
 import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.RingTheory.Localization.GenericFinitePresentation
 import TauCeti.RingTheory.Smooth.Field
+import TauCeti.RingTheory.Spectrum.Prime.BasicOpenCover
 
 /-!
 # Generic smoothness
@@ -147,33 +148,26 @@ theorem mem_smoothLocus_of_disjoint_algebraMapSubmonoid {R A : Type*} [CommRing 
       (Localization.AtPrime _)).restrictScalars R)
 
 /-- **Smoothness spreads out from the generic fibre.** Let `A` be an algebra of finite type over a
-domain `R` with fraction field `K`. If the generic fibre `K ⊗[R] A` is formally smooth over `K`,
+domain `R` with fraction ring `K`. If the generic fibre `K ⊗[R] A` is formally smooth over `K`,
 then `A[1/r]` is smooth over `R` for some nonzero `r : R`. -/
 theorem exists_ne_zero_smooth_localizationAway_algebraMap (R A K : Type*) [CommRing R]
-    [IsDomain R] [Field K] [Algebra R K] [IsFractionRing R K] [CommRing A] [Algebra R A]
+    [IsDomain R] [CommRing K] [Algebra R K] [IsFractionRing R K] [CommRing A] [Algebra R A]
     [FiniteType R A] [FormallySmooth K (K ⊗[R] A)] :
     ∃ r : R, r ≠ 0 ∧ Smooth R (Localization.Away (algebraMap R A r)) := by
   obtain ⟨r, hr, _⟩ := exists_finitePresentation_away_of_finiteType (R := R) (S := A)
   let B := Localization.Away (algebraMap R A r)
-  obtain ⟨I, hI⟩ := (PrimeSpectrum.isClosed_iff_zeroLocus_ideal _).mp
-    (isOpen_smoothLocus (R := R) (A := B)).isClosed_compl
-  obtain ⟨_, ⟨s, hs, rfl⟩, hsI⟩ : ∃ s ∈ algebraMapSubmonoid B (nonZeroDivisors R), s ∈ I := by
-    by_contra! H
-    obtain ⟨p, hp, hIp, hdisj⟩ := Ideal.exists_le_prime_disjoint I _
-      (Set.disjoint_left.mpr fun x hx hs ↦ H x hs hx)
-    have hns : (⟨p, hp⟩ : PrimeSpectrum B) ∉ smoothLocus R B := by
-      rw [← Set.mem_compl_iff, hI]
-      exact (PrimeSpectrum.mem_zeroLocus _ _).mpr hIp
-    refine hns ?_
-    rw [← smoothLocus_comap_of_isLocalization (algebraMap R A r)]
-    refine mem_smoothLocus_of_disjoint_algebraMapSubmonoid (nonZeroDivisors R) K _
-      (Set.disjoint_left.mpr ?_)
-    rintro _ ⟨s, hs, rfl⟩ hsp
-    refine Set.disjoint_left.mp hdisj ?_ ⟨s, hs, rfl⟩
-    simpa [← IsScalarTower.algebraMap_apply] using hsp
-  have hsm : Smooth R (Localization.Away (algebraMap R B s)) := by
-    rw [← basicOpen_subset_smoothLocus_iff_smooth, ← Set.compl_subset_compl, hI]
-    exact fun p hp h ↦ h (hp hsI)
+  obtain ⟨_, ⟨s, hs, rfl⟩, hsB⟩ := PrimeSpectrum.exists_mem_basicOpen_subset_of_isOpen
+    (algebraMapSubmonoid B (nonZeroDivisors R)) (isOpen_smoothLocus (R := R) (A := B))
+    fun p hp ↦ by
+      rw [← smoothLocus_comap_of_isLocalization (algebraMap R A r), Set.mem_preimage]
+      refine mem_smoothLocus_of_disjoint_algebraMapSubmonoid (nonZeroDivisors R) K _
+        (Set.disjoint_left.mpr ?_)
+      rintro _ ⟨s, hs, rfl⟩ hsp
+      rw [SetLike.mem_coe, PrimeSpectrum.comap_asIdeal, Ideal.mem_comap,
+        ← IsScalarTower.algebraMap_apply] at hsp
+      exact Set.disjoint_left.mp hp ⟨s, hs, rfl⟩ hsp
+  have hsm : Smooth R (Localization.Away (algebraMap R B s)) :=
+    basicOpen_subset_smoothLocus_iff_smooth.mp hsB
   refine ⟨r * s, mul_ne_zero hr (nonZeroDivisors.ne_zero hs), ?_⟩
   have : IsLocalization.Away (algebraMap R A (r * s)) (Localization.Away (algebraMap R B s)) := by
     rw [map_mul, mul_comm, IsScalarTower.algebraMap_apply R A B]
@@ -182,11 +176,11 @@ theorem exists_ne_zero_smooth_localizationAway_algebraMap (R A K : Type*) [CommR
     (Localization.Away (algebraMap R B s)) (Localization.Away _)).restrictScalars R)
 
 /-- **Smoothness spreads out from the generic fibre**, for base changes. Let `A` be an algebra of
-finite type over a domain `R` with fraction field `K` such that `K ⊗[R] A` is formally smooth over
+finite type over a domain `R` with fraction ring `K` such that `K ⊗[R] A` is formally smooth over
 `K`. For some nonzero `r : R`, the base change `B ⊗[R] A` is smooth over every `R`-algebra `B` in
 which `r` is a unit. -/
 theorem exists_ne_zero_forall_smooth_tensorProduct (R A K : Type*) [CommRing R] [IsDomain R]
-    [Field K] [Algebra R K] [IsFractionRing R K] [CommRing A] [Algebra R A] [FiniteType R A]
+    [CommRing K] [Algebra R K] [IsFractionRing R K] [CommRing A] [Algebra R A] [FiniteType R A]
     [FormallySmooth K (K ⊗[R] A)] :
     ∃ r : R, r ≠ 0 ∧ ∀ (B : Type*) [CommRing B] [Algebra R B],
       IsUnit (algebraMap R B r) → Smooth B (B ⊗[R] A) := by

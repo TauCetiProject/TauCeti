@@ -32,6 +32,8 @@ directions, gives equivalent products.
 ## Main results
 
 * `TauCeti.infinitePi_mutuallySingular_of_not_summable_sqHellinger`: the divergent half.
+* `TauCeti.infinitePi_const_mutuallySingular_iff`: infinite products of copies of `p` and of `q` are
+  mutually singular exactly when `p ≠ q`.
 * `TauCeti.infinitePi_absolutelyContinuous_of_summable_sqHellinger`: the convergent half.
 * `TauCeti.infinitePi_kakutani`: **Kakutani's dichotomy**, both halves.
 
@@ -100,6 +102,23 @@ theorem infinitePi_mutuallySingular_of_not_summable_sqHellinger
   have h1 := Real.add_one_le_exp (-(sqHellinger (μ n) (ν n) / 2))
   rw [sqHellinger_def] at h1 ⊢
   linarith
+
+/-- For a probability measure `p`, a measure `q` and an infinite index type, the product of copies
+of `p` and the product of copies of `q` are mutually singular exactly when `p ≠ q`. -/
+@[simp]
+theorem infinitePi_const_mutuallySingular_iff {ι X : Type*} [Infinite ι] [MeasurableSpace X]
+    {p q : Measure X} [IsProbabilityMeasure p] :
+    infinitePi (fun _ : ι ↦ p) ⟂ₘ infinitePi (fun _ : ι ↦ q) ↔ p ≠ q := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro h rfl
+    exact IsProbabilityMeasure.ne_zero _ ((MutuallySingular.self_iff _).1 h)
+  -- Unless `q` is a probability measure, the product of its copies is `0`.
+  by_cases hq : IsProbabilityMeasure q
+  · refine infinitePi_mutuallySingular_of_not_summable_sqHellinger ?_
+    rwa [summable_const_iff, sqHellinger_eq_zero_iff]
+  · rw [MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure (μ := fun _ : ι ↦ q)
+      (by simpa using hq)]
+    exact .zero_right
 
 variable {Xs : ℕ → Type*} [∀ n, MeasurableSpace (Xs n)] {μ ν : ∀ n, Measure (Xs n)}
   [∀ n, IsProbabilityMeasure (μ n)] [∀ n, IsProbabilityMeasure (ν n)]

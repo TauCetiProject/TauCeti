@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Superbasic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CoefficientLattice
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Basic
@@ -53,6 +54,8 @@ sum `m` up to order, the locus of `ϖ^μ` meets the determinant-zero component e
   scalar `ϖ ^ n`.
 * `TauCeti.ADLV.superbasicElement_apply`: the entries of `b_n`.
 * `TauCeti.ADLV.map_superbasicElement`: `σ(b_n)` is the superbasic element for `σ(ϖ)`.
+* `TauCeti.ADLV.iwahoriWeylLift_superbasicIwahoriWeylElement`: `b_m` is the lift of an element of
+  the Iwahori–Weyl group to monomial matrices.
 * `TauCeti.ADLV.existsUnique_extendedSemiModule_of_mem`: the extended semi-module of a point of
   the determinant-zero component.
 * `TauCeti.ADLV.sum_eq_of_mem_affineDeligneLusztigPoints`: for any `m` and `h`, a point of the
@@ -73,7 +76,7 @@ public section
 
 namespace TauCeti.ADLV
 
-open Matrix
+open _root_.Matrix
 open scoped MatrixGroups
 
 variable {h : ℕ}
@@ -196,6 +199,22 @@ theorem superbasicElement_mul_eq_scalar [NeZero h] (n : ℕ) (ϖ : Kˣ) :
     superbasicFrobenius_add_mul, superbasicFrobenius_zero, RingHom.coe_id, Function.id_comp]
   ext k
   simp [Matrix.scalar_apply, Matrix.diagonal_pow, Matrix.mulVec_diagonal]
+
+/-- **The superbasic element is a monomial lift**: it is the lift of
+`TauCeti.GeneralLinear.superbasicIwahoriWeylElement` to monomial matrices, for the unit `ϖ`. -/
+@[simp]
+theorem iwahoriWeylLift_superbasicIwahoriWeylElement [NeZero h] (m : ℕ) (ϖ : Kˣ) :
+    GeneralLinear.iwahoriWeylLift ϖ (GeneralLinear.superbasicIwahoriWeylElement h m) =
+      superbasicElement m ϖ := by
+  refine Units.ext (Matrix.mulVec_injective (funext fun x ↦ funext fun i ↦ ?_))
+  obtain ⟨i, rfl⟩ := (Equiv.addRight (Fin.ofNat h m)).surjective i
+  have hb := congrFun (superbasicElement_mulVec m (RingHom.id K) ϖ x) (i + Fin.ofNat h m)
+  rw [superbasicFrobenius_apply_add, RingHom.coe_id, Function.id_comp, id_eq] at hb
+  rw [GeneralLinear.iwahoriWeylLift_mulVec_apply, Equiv.coe_addRight, hb,
+    GeneralLinear.superbasicIwahoriWeylElement_left_apply,
+    GeneralLinear.superbasicIwahoriWeylElement_right]
+  simp only [toAdd_ofAdd, neg_neg, zpow_natCast, add_sub_cancel_right, Units.val_pow_eq_pow_val]
+  simp
 
 end SuperbasicElement
 

@@ -101,8 +101,13 @@ local notation "ℱ" => CompletedLaurentSeries ι k
 @[no_expose] instance : CommRing ℱ :=
   inferInstanceAs (CommRing (compatibleLaurentSubalgebra ι k))
 
-@[no_expose] instance : Algebra k ℱ :=
-  inferInstanceAs (Algebra k (compatibleLaurentSubalgebra ι k))
+/-- Completed Laurent series over the functions with coefficients in `k` form an algebra over every
+ring `k₀` over which `k` is an algebra. -/
+@[no_expose] instance {k₀ : Type*} [CommSemiring k₀] [Algebra k₀ k] : Algebra k₀ ℱ :=
+  inferInstanceAs (Algebra k₀ (compatibleLaurentSubalgebra ι k))
+
+instance {k₀ : Type*} [CommSemiring k₀] [Algebra k₀ k] : IsScalarTower k₀ k ℱ :=
+  inferInstanceAs (IsScalarTower k₀ k (compatibleLaurentSubalgebra ι k))
 
 variable {ι k}
 
@@ -178,9 +183,11 @@ theorem proj_smul (N : ℕ) (a : 𝒜) (x : ℱ) :
     proj N (a • x) = HahnSeries.C (LaurentCoordinateAlgebra.proj N a) * proj N x := by
   rw [Algebra.smul_def, map_mul, proj_algebraMap]
 
-instance : IsScalarTower k 𝒜 ℱ :=
+instance {k₀ : Type*} [CommSemiring k₀] [Algebra k₀ k] : IsScalarTower k₀ 𝒜 ℱ :=
   .of_algebraMap_eq fun r ↦ ext_proj fun N ↦ by
-    rw [proj_algebraMap, AlgHom.commutes, AlgHom.commutes, HahnSeries.algebraMap_apply]
+    rw [proj_algebraMap, IsScalarTower.algebraMap_apply k₀ k ℱ,
+      IsScalarTower.algebraMap_apply k₀ k 𝒜, AlgHom.commutes, AlgHom.commutes,
+      HahnSeries.algebraMap_apply]
 
 /-- The coefficient of `tʲ` of a completed Laurent series, an element of the coordinate algebra:
 its image in the stage `N` is the coefficient of `tʲ` of the projection to `A_N((t))`. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.SimpleModule.Basic
+import TauCeti.Algebra.Module.Submodule.Essential
 
 /-!
 # The socle of a module
@@ -33,6 +34,9 @@ is everything exactly when the module is semisimple.
 * `TauCeti.le_socle_iff_isSemisimpleModule`: a submodule lies in the socle exactly when it is
   semisimple, so the socle is the largest semisimple submodule.
 * `TauCeti.socle_eq_top_iff`: the socle is everything exactly for a semisimple module.
+* `TauCeti.exists_smul_eq_of_socle_le_span` applies when the submodule lattice of `N` is
+  atomic and the socle of `N` lies in the span of `z` over a division semiring. Then
+  every nonzero element of `N` has `z` as a nonzero `R`-multiple.
 -/
 
 public section
@@ -110,5 +114,21 @@ theorem socle_le_ker_of_forall_not_injective {P : Type*} [AddCommGroup P] [Modul
   have hz := (f ∘ₗ S.subtype).injective_or_eq_zero.resolve_left (h S hS)
   intro x hx
   exact LinearMap.mem_ker.mpr (LinearMap.congr_fun hz ⟨x, hx⟩)
+
+/-- If every nonzero submodule of `N` contains a simple submodule and the socle of `N` lies
+in the span of `z` over a division semiring, then `z` is a nonzero `R`-multiple of every
+nonzero element of `N`. -/
+theorem exists_smul_eq_of_socle_le_span {k : Type*} [DivisionSemiring k] [SMul k R]
+    [Module k M] [IsScalarTower k R M] {N : Submodule R M} [IsAtomic (Submodule R N)] {z : M}
+    (hN : ((socle R N).map N.subtype).restrictScalars k ≤ Submodule.span k {z})
+    {x : N} (hx : x ≠ 0) : ∃ a : R, a • (x : M) = z ∧ z ≠ 0 := by
+  have hs : IsEssential (socle R N) :=
+    isEssential_of_forall_atom_le fun _ h ↦ le_socle (isSimpleModule_iff_isAtom.mpr h)
+  obtain ⟨a, ha, ha0⟩ := isEssential_iff_forall_exists_smul.mp hs x hx
+  have hax : a • (x : M) ∈ ((socle R N).map N.subtype).restrictScalars k := ⟨_, ha, rfl⟩
+  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp (hN hax)
+  have hcz : c • z ≠ 0 := fun h ↦ ha0 (Subtype.ext (hc.symm.trans h))
+  refine ⟨c⁻¹ • a, ?_, right_ne_zero_of_smul hcz⟩
+  rw [smul_assoc, ← hc, inv_smul_smul₀ (left_ne_zero_of_smul hcz)]
 
 end TauCeti

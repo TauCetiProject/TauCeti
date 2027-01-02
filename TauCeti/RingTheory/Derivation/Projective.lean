@@ -8,10 +8,11 @@ module
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.Kaehler.Basic
 public import TauCeti.RingTheory.Derivation.DerivationIdeal
+import TauCeti.Algebra.Module.Projective.LinearMap
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
-# Derivative ideals along maps from algebras with projective differentials
+# Derivations of algebras with projective differentials
 
 Let `R` be a `k`-algebra whose module of Kähler differentials `Ω[R⁄k]` is projective, for instance
 a smooth `k`-algebra, and write `D = Ideal.derivativeIdeal k`. Since `Ω[R⁄k]` is a direct summand
@@ -35,9 +36,12 @@ derivative ideals, and the coefficient ideals built from them, on different spac
   which says that derivative ideals commute with smooth pullback; the reverse inclusion, which
   needs derivations of `R` to extend to `S`, is not treated here.
 
-The projectivity of `Ω[R⁄k]` cannot be dropped: on the node `R = k[x, y] ⧸ (xy)` every
-`k`-derivation maps `x` into `(x)`, so `D((x²)) = (x²)`, while on `S = R ⧸ (y) = k[x]` the image
-`(x²)` has derivative ideal `(x)` when `2` is invertible in `k`.
+If `Ω[R⁄k]` is moreover finite, the derivations of `R` into itself, which are its dual, form a
+finite projective `R`-module.
+
+In the statements on derivative ideals the projectivity of `Ω[R⁄k]` cannot be dropped: on the node
+`R = k[x, y] ⧸ (xy)` every `k`-derivation maps `x` into `(x)`, so `D((x²)) = (x²)`, while on
+`S = R ⧸ (y) = k[x]` the image `(x²)` has derivative ideal `(x)` when `2` is invertible in `k`.
 
 ## Main results
 
@@ -65,6 +69,17 @@ theorem apply_mem_derivativeIdeal_smul_top (d : Derivation k R M) {I : Ideal R} 
       Ideal.apply_mem_derivativeIdeal k (φ.compDer (KaehlerDifferential.D k R)) hr
   rw [← d.liftKaehlerDifferential_comp_D r]
   exact Submodule.smul_top_le_comap_smul_top _ d.liftKaehlerDifferential h
+
+/-- If `Ω[R⁄k]` is finite and projective over `R`, the derivations of `R` into itself, which are its
+dual, form a projective module. -/
+instance [Module.Finite R Ω[R⁄k]] : Module.Projective R (Derivation k R R) :=
+  .of_equiv (KaehlerDifferential.linearMapEquivDerivation k R)
+
+/-- If `Ω[R⁄k]` is finite and projective over `R`, the derivations of `R` into a finite module form
+a finite module. -/
+instance [Module.Finite R Ω[R⁄k]] [Module.Finite R M] :
+    Module.Finite R (Derivation k R M) :=
+  .equiv (KaehlerDifferential.linearMapEquivDerivation k R)
 
 end Derivation
 

@@ -16,7 +16,8 @@ The weighted pair `TauCeti.Examples.WeightedPair.weightedPair` is, in its diagon
 `V = H = ℓ²(ℕ, 𝕜)` with the inclusion `(j u)ₙ = uₙ / (n+1)` and the energy `q(u) = ‖u‖²`. Its
 variational eigenvectors are `(n+1) eₙ`, with eigenvalue `(n+1)²` and image `j ((n+1) eₙ) = eₙ`,
 so the standard Hilbert basis of `ℓ²` is an eigenbasis
-(`TauCeti.Examples.WeightedPair.eigenvector_mem_formEigenspace`).
+(`TauCeti.Examples.WeightedPair.eigenvector_mem_formEigenspace`,
+`TauCeti.Examples.WeightedPair.inclusion_eigenvector`).
 
 Read through this eigenbasis, `TauCeti.CompactFormPair.mem_range_inclusion_iff_summable` says that
 `x ∈ range j` exactly when `∑ (n+1)² |xₙ|² < ∞`
@@ -46,6 +47,12 @@ abbrev eigenvector (n : ℕ) : L2 𝕜 := lp.single 2 n ((n : 𝕜) + 1)
 theorem j_eigenvector (n : ℕ) : j 𝕜 (eigenvector 𝕜 n) = e 𝕜 n := by
   rw [j_single, div_self (by exact_mod_cast n.succ_ne_zero)]
 
+/-- The images of the eigenvectors `(n + 1) eₙ` are the vectors of the standard Hilbert basis of
+`ℓ²`. -/
+theorem inclusion_eigenvector (n : ℕ) :
+    (weightedPair 𝕜).inclusion (eigenvector 𝕜 n) = (default : HilbertBasis ℕ 𝕜 (L2 𝕜)) n := by
+  rw [weightedPair_inclusion, j_eigenvector, HilbertBasis.default_apply]
+
 /-- **The eigenvectors of the weighted pair**: `(n + 1) eₙ` is a variational eigenvector with
 eigenvalue `(n + 1)²`. -/
 theorem eigenvector_mem_formEigenspace (n : ℕ) :
@@ -62,8 +69,7 @@ theorem eigenvector_mem_formEigenspace (n : ℕ) :
 theorem mem_range_j_iff (x : L2 𝕜) :
     x ∈ Set.range (j 𝕜) ↔ Summable fun n : ℕ ↦ ((n : ℝ) + 1) ^ 2 * ‖x n‖ ^ 2 := by
   have h := CompactFormPair.mem_range_inclusion_iff_summable (P := weightedPair 𝕜)
-    (b := default) (fun n ↦ by rw [HilbertBasis.default_apply, weightedPair_inclusion,
-      j_eigenvector]) eigenvector_mem_formEigenspace (x := x)
+    inclusion_eigenvector eigenvector_mem_formEigenspace (x := x)
   simpa only [HilbertBasis.inner_default_apply, weightedPair_inclusion] using h
 
 /-- **`xₙ = 1/(n + 1)` is not in the range of `j`**, since `∑ (n+1)² / (n+1)² = ∞`. -/

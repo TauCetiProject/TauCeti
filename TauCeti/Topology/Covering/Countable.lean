@@ -51,7 +51,8 @@ a covering map with connected total space over a second-countable space is secon
 theorem _root_.IsCoveringMap.secondCountableTopology [SecondCountableTopology X]
     [PreconnectedSpace E] (hp : IsCoveringMap p) : SecondCountableTopology E := by
   choose U hxU hU S hSo hSi _ _ hSd hSU using fun x ↦ (hp x).exists_sheets
-  refine secondCountableTopology_of_preimage_isOpen_cover p U hU
+  refine secondCountableTopology_of_preimage_isOpen_cover p
+    (HereditarilyLindelofSpace.isLindelof (range p)) U hU
     (range_subset_iff.mpr fun e ↦ mem_iUnion.mpr ⟨p e, hxU (p e)⟩) S hSo (fun x j ↦ ?_) hSd
     (fun x ↦ (hSU x).subset)
   have hlocal := hp.isLocalHomeomorph.comp (hSo x j).isOpenEmbedding_subtypeVal.isLocalHomeomorph

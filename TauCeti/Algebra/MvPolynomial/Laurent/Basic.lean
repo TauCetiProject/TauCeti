@@ -232,6 +232,13 @@ integer `n`. -/
 noncomputable def aeval (x : K → Aˣ) : LaurentRing R K →ₐ[R] A :=
   AddMonoidAlgebra.lift R A (K →₀ ℤ) ((Units.coeHom A).comp (freeAbelianCharEquiv.symm x))
 
+/-- Evaluation at `x` is the lift of the character of the exponent group given by `x`. This makes
+the lemmas on `AddMonoidAlgebra.lift` available for `aeval`. -/
+theorem aeval_def (x : K → Aˣ) :
+    aeval (R := R) x =
+      AddMonoidAlgebra.lift R A (K →₀ ℤ) ((Units.coeHom A).comp (freeAbelianCharEquiv.symm x)) :=
+  (rfl)
+
 /-- Evaluation sends a monomial to its coefficient times the corresponding product of integer
 powers of the chosen units. -/
 @[simp]

@@ -363,10 +363,10 @@ lift of `eval ∘ |f|`, if the labels used for the lift do not occur in the simp
 theorem homotopic_lift (hj : ∀ v w, j v ∉ (f w).verts) :
     f.realizationMap.Homotopic (lift j (eval.comp f.realizationMap)) := by
   have h := ((f.homotopic_realizationMap_topVertex).trans <|
-    (AbstractSimplicialComplex.homotopic_realizationMap_orderComplexMap_of_le
-      (topVertex_le_joinSimplex hj)).trans
-    (AbstractSimplicialComplex.homotopic_realizationMap_orderComplexMap_of_le
-      (faceSimplex_le_joinSimplex hj)).symm).comp
+    (AbstractSimplicialComplex.homotopicRel_realizationMap_orderComplexMap_of_le
+      (topVertex_le_joinSimplex hj)).homotopic.trans
+    (AbstractSimplicialComplex.homotopicRel_realizationMap_orderComplexMap_of_le
+      (faceSimplex_le_joinSimplex hj)).homotopic.symm).comp
         (.refl (barycentricSubdivisionRealizationHomeomorph L).symm.toContinuousMap)
   rw [lift, sdLift]
   rwa [ContinuousMap.comp_assoc, Homeomorph.toContinuousMap_comp_symm, ContinuousMap.comp_id] at h

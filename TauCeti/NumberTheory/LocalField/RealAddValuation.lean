@@ -31,9 +31,10 @@ so uniformizers have valuation `1` and units of `𝒪[K]` have valuation `0`.
   integer powers, and uniqueness.
 * `TauCeti.normalizedRealAddVal_valuation_irreducible`,
   `TauCeti.normalizedRealAddVal_valuation_coe_integer`,
+  `TauCeti.mem_maximalIdeal_pow_iff_le_normalizedRealAddVal_valuation`,
   `TauCeti.normalizedRealAddVal_valuation_natCast`, and
   `TauCeti.normalizedRealAddVal_valuation_natCast_eq_nsmul`: values at uniformizers, elements of
-  `𝒪[K]`, and natural-number casts.
+  `𝒪[K]` and of the powers of `𝓂[K]`, and natural-number casts.
 * `TauCeti.normalizedRealAddVal_valuation_algebraMap`,
   `AlgHom.normalizedRealAddVal_valuation_apply`, and
   `AlgEquiv.normalizedRealAddVal_valuation_apply`: ramification-index scaling along `algebraMap`,
@@ -147,27 +148,41 @@ theorem mem_integer_iff_normalizedRealAddVal_valuation_nonneg {x : K} :
   (Valuation.mem_integer_iff (valuation K) x).trans
     (valuation K).normalizedRealAddVal_nonneg_iff.symm
 
+/-- An element of `𝒪[K]` lies in `𝓂[K] ^ n` if and only if its
+`(valuation K).normalizedRealAddVal` is at least `n`. -/
+theorem mem_maximalIdeal_pow_iff_le_normalizedRealAddVal_valuation {a : 𝒪[K]} {n : ℕ} :
+    a ∈ 𝓂[K] ^ n ↔ ((n : ℝ) : WithTop ℝ) ≤ (valuation K).normalizedRealAddVal (a : K) := by
+  rw [IsDiscreteValuationRing.mem_maximalIdeal_pow_iff_le_addVal,
+    normalizedRealAddVal_valuation_coe_integer a]
+  cases IsDiscreteValuationRing.addVal 𝒪[K] a using ENat.recTopCoe with
+  | top => simp
+  | coe m => simp
+
+/-- An element of `𝒪[K]` lies in `𝓂[K] ^ (n + 1)` if and only if its
+`(valuation K).normalizedRealAddVal` is strictly greater than `n`: the valuation takes integer
+values on the nonzero elements of `𝒪[K]`. -/
+theorem mem_maximalIdeal_pow_succ_iff_lt_normalizedRealAddVal_valuation {a : 𝒪[K]} {n : ℕ} :
+    a ∈ 𝓂[K] ^ (n + 1) ↔ ((n : ℝ) : WithTop ℝ) < (valuation K).normalizedRealAddVal (a : K) := by
+  rw [IsDiscreteValuationRing.mem_maximalIdeal_pow_iff_le_addVal,
+    normalizedRealAddVal_valuation_coe_integer a]
+  cases IsDiscreteValuationRing.addVal 𝒪[K] a using ENat.recTopCoe with
+  | top => simp
+  | coe m =>
+    rw [ENat.map_natCast, Nat.cast_le, WithTop.coe_lt_coe, Nat.cast_lt]
+    omega
+
 /-- An element of `𝒪[K]` lies in `𝓂[K]` if and only if its `(valuation K).normalizedRealAddVal` is
 at least `1`. -/
 theorem mem_maximalIdeal_iff_one_le_normalizedRealAddVal_valuation {a : 𝒪[K]} :
     a ∈ 𝓂[K] ↔ 1 ≤ (valuation K).normalizedRealAddVal (a : K) := by
-  have hmem : a ∈ 𝓂[K] ↔ 1 ≤ IsDiscreteValuationRing.addVal 𝒪[K] a := by
-    simpa using IsDiscreteValuationRing.mem_maximalIdeal_pow_iff_le_addVal (x := a) (n := 1)
-  rw [hmem, normalizedRealAddVal_valuation_coe_integer a]
-  cases IsDiscreteValuationRing.addVal 𝒪[K] a using ENat.recTopCoe with
-  | top => simp
-  | coe n => simp
+  simpa using mem_maximalIdeal_pow_iff_le_normalizedRealAddVal_valuation (a := a) (n := 1)
 
 /-- An element of `𝒪[K]` lies in `𝓂[K]` if and only if its `(valuation K).normalizedRealAddVal` is
 positive.
 -/
 theorem mem_maximalIdeal_iff_normalizedRealAddVal_valuation_pos {a : 𝒪[K]} :
     a ∈ 𝓂[K] ↔ 0 < (valuation K).normalizedRealAddVal (a : K) := by
-  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
-    isUnit_iff_normalizedRealAddVal_valuation_eq_zero,
-    lt_iff_le_and_ne, and_iff_right
-      (mem_integer_iff_normalizedRealAddVal_valuation_nonneg.mp a.property),
-    ne_comm]
+  simpa using mem_maximalIdeal_pow_succ_iff_lt_normalizedRealAddVal_valuation (a := a) (n := 0)
 
 /-- At a nonzero natural-number cast in `K`, `(valuation K).normalizedRealAddVal` equals
 `natCastValuation`.
