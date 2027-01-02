@@ -26,6 +26,9 @@ connection `c.quotient N hN` is induced by the `p`-curvature of `c`:
   `Submodule.Quotient.mk (c.pCurvature p D m)`.
 * `TauCeti.ModuleConnection.pCurvature_quotient_eq_zero_iff`:
   `(c.quotient N hN).pCurvature p D = 0 ↔ ∀ m, c.pCurvature p D m ∈ N`.
+* `TauCeti.ModuleConnection.prod_pCurvature_quotient_mk`,
+  `TauCeti.ModuleConnection.prod_pCurvature_quotient_eq_zero_iff`: products of `p`-curvatures on
+  quotient connections.
 
 ## References
 
@@ -60,5 +63,25 @@ theorem pCurvature_quotient_eq_zero_iff (c : ModuleConnection (KaehlerDifferenti
     (c.quotient N hN).pCurvature p D = 0 ↔ ∀ m : M, c.pCurvature p D m ∈ N := by
   simpa only [Submodule.ker_mkQ] using
     (c.isHorizontal_mkQ N hN).pCurvature_eq_zero_iff_of_surjective N.mkQ_surjective p D
+
+/-- A product of `p`-curvatures of `c.quotient N hN` is induced by the product of `p`-curvatures of
+`c`. -/
+@[simp]
+theorem prod_pCurvature_quotient_mk (c : ModuleConnection (KaehlerDifferential.D R A) M)
+    (N : Submodule A M) (hN : ∀ n ∈ N, N.mkQ.rTensor Ω[A⁄R] (c n) = 0)
+    (p : ℕ) [ExpChar A p] (L : List (Derivation R A A)) (m : M) :
+    (L.map ((c.quotient N hN).pCurvature p)).prod (Submodule.Quotient.mk m) =
+      Submodule.Quotient.mk ((L.map (c.pCurvature p)).prod m) :=
+  (c.isHorizontal_mkQ N hN).prod_pCurvature p L m
+
+/-- A product of `p`-curvatures of `c.quotient N hN` vanishes iff the corresponding product on `M`
+maps `M` into `N`. -/
+theorem prod_pCurvature_quotient_eq_zero_iff (c : ModuleConnection (KaehlerDifferential.D R A) M)
+    (N : Submodule A M) (hN : ∀ n ∈ N, N.mkQ.rTensor Ω[A⁄R] (c n) = 0)
+    (p : ℕ) [ExpChar A p] (L : List (Derivation R A A)) :
+    (L.map ((c.quotient N hN).pCurvature p)).prod = 0 ↔
+      ∀ m : M, (L.map (c.pCurvature p)).prod m ∈ N := by
+  simpa only [Submodule.ker_mkQ] using
+    (c.isHorizontal_mkQ N hN).prod_pCurvature_eq_zero_iff_of_surjective N.mkQ_surjective p L
 
 end TauCeti.ModuleConnection
