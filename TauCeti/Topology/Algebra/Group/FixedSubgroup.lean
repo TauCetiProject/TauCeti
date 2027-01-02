@@ -48,13 +48,6 @@ theorem coe_fixedSubgroupCongr_symm_apply (e : G ≃ₜ* H)
     (y : fixedSubgroup F') : ((e.fixedSubgroupCongr he).symm y : G) = e.symm y :=
   e.coe_ofSubgroups_symm_apply _ y
 
-/-- The inverse of `fixedSubgroupCongr`, followed by the ambient isomorphism, is the inclusion. -/
--- Not `@[simp]`: `coe_fixedSubgroupCongr_symm_apply` already rewrites the left side.
-theorem apply_coe_fixedSubgroupCongr_symm_apply (e : G ≃ₜ* H)
-    (he : (e.toMulEquiv : G →* H).comp F = F'.comp (e.toMulEquiv : G →* H))
-    (y : fixedSubgroup F') : e ((e.fixedSubgroupCongr he).symm y) = y := by
-  rw [coe_fixedSubgroupCongr_symm_apply, apply_symm_apply]
-
 /-- Forgetting the topology gives `TauCeti.fixedSubgroupCongr`. -/
 @[simp]
 theorem toMulEquiv_fixedSubgroupCongr (e : G ≃ₜ* H)

@@ -171,6 +171,12 @@ theorem baseChangePointsContinuousMulEquiv_symm_apply
   (D.baseChangePointsContinuousMulEquiv K B).symm_apply_eq.mpr <| by
     rw [baseChangePointsContinuousMulEquiv_apply, MulEquiv.apply_symm_apply]
 
+/-- Forgetting the topology gives `baseChangePointsMulEquiv`. -/
+@[simp↓]
+theorem toMulEquiv_baseChangePointsContinuousMulEquiv :
+    (D.baseChangePointsContinuousMulEquiv K B).toMulEquiv = D.baseChangePointsMulEquiv K B :=
+  MulEquiv.ext D.baseChangePointsContinuousMulEquiv_apply
+
 end Topology
 
 end TauCeti.DynkinType.ChevalleyDatum

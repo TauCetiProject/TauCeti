@@ -143,7 +143,7 @@ theorem chevalleyGraphIso_mul (hτ : τ ∈ t.diagramSymmetry) :
 
 /-- The inverse symmetry of the diagram gives the inverse automorphism of `ℤ[𝒢]`. -/
 @[simp]
-theorem chevalleyGraphIso_inv_mem :
+theorem chevalleyGraphIso_inv_eq_symm :
     t.chevalleyGraphIso ht (t.diagramSymmetry.inv_mem hσ) = (t.chevalleyGraphIso ht hσ).symm :=
   (t.eq_chevalleyGraphIso ht _ fun A q ↦ by
     apply (t.chevalleyGraphAut ht hσ A).injective
@@ -207,7 +207,7 @@ theorem chevalleyGraphBialgEquiv_inv :
     t.chevalleyGraphBialgEquiv ht (t.diagramSymmetry.inv_mem hσ) K =
       (t.chevalleyGraphBialgEquiv ht hσ K).symm :=
   BialgEquiv.ext fun x ↦ by
-    rw [chevalleyGraphBialgEquiv, chevalleyGraphIso_inv_mem ht hσ, Functor.mapIso_symm,
+    rw [chevalleyGraphBialgEquiv, chevalleyGraphIso_inv_eq_symm ht hσ, Functor.mapIso_symm,
       chevalleyGraphBialgEquiv, _root_.CommHopfAlgCat.ofIso_apply, Iso.symm_hom]
     exact (_root_.CommHopfAlgCat.ofIso_symm_apply
       (CommHopfAlgCat.baseChangeFunctor.mapIso (t.chevalleyGraphIso ht hσ)) x).symm

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Graph.Comorphism
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Dominant
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.FrobeniusFixedPoints
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 import TauCeti.NumberTheory.LocalField.Unramified.Cartan
@@ -191,15 +190,15 @@ local notation "ι[" E "]" => GeneralLinear.IntegralPointsPresentation.map
 
 /-- The matrix points and the points of the base change of `𝒢` are identified so that `γ_σ ∘ 𝒢(φ)`
 becomes the twisted Frobenius. -/
-private theorem baseChangePointsContinuousMulEquiv_comp_eq_twistedFrobenius_comp
+private theorem baseChangePointsMulEquiv_comp_eq_twistedFrobenius_comp
     (v : HeightOneSpectrum (𝓞 K)) {σ : Equiv.Perm (Fin t.rank)} (hσ : σ ∈ t.diagramSymmetry) :
-    (((t.scChevalleyDatum ht).baseChangePointsContinuousMulEquiv K
-      (Breve (v.adicCompletion K))).toMulEquiv : _ →* _).comp
+    ((t.scChevalleyDatum ht).baseChangePointsMulEquiv K
+      (Breve (v.adicCompletion K)) : _ →* _).comp
         Φ[hσ, Breve (v.adicCompletion K),
           MaxUnramifiedCompletion.frobenius (v.adicCompletion K)] =
       ((t.chevalleyGraphBialgEquiv ht hσ K).twistedFrobenius (v.adicCompletion K)).comp
-        (((t.scChevalleyDatum ht).baseChangePointsContinuousMulEquiv K
-          (Breve (v.adicCompletion K))).toMulEquiv : _ →* _) := by
+        ((t.scChevalleyDatum ht).baseChangePointsMulEquiv K
+          (Breve (v.adicCompletion K)) : _ →* _) := by
   have hφ : (((MaxUnramifiedCompletion.frobenius (v.adicCompletion K)).restrictScalars K).toAlgHom :
       Breve (v.adicCompletion K) →+* Breve (v.adicCompletion K)) =
         RingHomClass.toRingHom (MaxUnramifiedCompletion.frobenius (v.adicCompletion K)) :=
@@ -207,11 +206,8 @@ private theorem baseChangePointsContinuousMulEquiv_comp_eq_twistedFrobenius_comp
   refine MonoidHom.ext fun g ↦ ?_
   have h := t.twistedMapValue_chevalleyGraphBialgEquiv ht hσ
     ((MaxUnramifiedCompletion.frobenius (v.adicCompletion K)).restrictScalars K).toAlgHom g
-  rw [hφ, ← DynkinType.ChevalleyDatum.baseChangePointsContinuousMulEquiv_apply,
-    ← DynkinType.ChevalleyDatum.baseChangePointsContinuousMulEquiv_apply,
-    ← BialgEquiv.twistedFrobenius_def] at h
-  rw [MonoidHom.comp_apply, MonoidHom.comp_apply]
-  exact h.symm
+  rw [hφ, ← BialgEquiv.twistedFrobenius_def] at h
+  rw [MonoidHom.comp_apply, MonoidHom.coe_ofClass, ← h, MonoidHom.comp_apply, MonoidHom.coe_ofClass]
 
 /-- The fixed points of `γ_σ ∘ 𝒢(φ)` in `𝒢(𝒪[Breve K_v])` are the fixed points in `𝒢(Breve K_v)`
 which are integral for the Chevalley model. -/
@@ -222,13 +218,12 @@ private theorem map_fixedSubgroup_eq_inf_comap_brevePoints_chevalley {v : Height
       fixedSubgroup Φ[hσ, Breve (v.adicCompletion K),
         MaxUnramifiedCompletion.frobenius (v.adicCompletion K)] ⊓
         ((chevalley (𝓞 K) K S (t.scChevalleyDatum ht)).brevePoints v hv).comap
-          (((t.scChevalleyDatum ht).baseChangePointsContinuousMulEquiv K
-            (Breve (v.adicCompletion K))).toMulEquiv : _ →* _) := by
+          ((t.scChevalleyDatum ht).baseChangePointsMulEquiv K
+            (Breve (v.adicCompletion K)) : _ →* _) := by
   rw [t.map_fixedSubgroup_chevalleyGraphAut_comp_map_integerFrobenius ht, inf_comm]
-  refine congrArg _ (Subgroup.ext fun g ↦ Iff.symm <| Iff.trans ?_
-    (baseChangePointsMulEquiv_mem_brevePoints_chevalley_iff hv))
-  rw [← DynkinType.ChevalleyDatum.baseChangePointsContinuousMulEquiv_apply]
-  exact Subgroup.mem_comap
+  refine congrArg _ (Subgroup.ext fun g ↦ ?_)
+  rw [Subgroup.mem_comap, MonoidHom.coe_ofClass,
+    baseChangePointsMulEquiv_mem_brevePoints_chevalley_iff hv]
 
 /-- **Forms of a Chevalley group by graph automorphisms are unramified at almost all places.** Let
 `G` be a form over a number field `K` of the simply connected Chevalley group `𝒢` of type `t`, split
@@ -268,15 +263,26 @@ theorem eventually_exists_map_localPoints_eq_map_fixedSubgroup_chevalleyGraphAut
   let Q := WithConv (K ⊗[ℤ] (t.scChevalleyDatum ht).coordinateHopfAlgebra →ₐ[K]
     Breve (v.adicCompletion K))
   let q : G' ≃ₜ* Q := (t.scChevalleyDatum ht).baseChangePointsContinuousMulEquiv K _
-  have hq := baseChangePointsContinuousMulEquiv_comp_eq_twistedFrobenius_comp ht v (c s).property
+  have hq' : q.toMulEquiv = (t.scChevalleyDatum ht).baseChangePointsMulEquiv K _ :=
+    (t.scChevalleyDatum ht).toMulEquiv_baseChangePointsContinuousMulEquiv
+  have hq := baseChangePointsMulEquiv_comp_eq_twistedFrobenius_comp ht v (c s).property
+  rw [← hq'] at hq
   let r := ContinuousMulEquiv.fixedSubgroupCongr (G := G') (H := Q) q hq
-  have hr := ContinuousMulEquiv.apply_coe_fixedSubgroupCongr_symm_apply (G := G') (H := Q) q hq
+  have hr (y) : q (r.symm y) = y :=
+    (congrArg q (ContinuousMulEquiv.coe_fixedSubgroupCongr_symm_apply (G := G') (H := Q) q hq
+      y)).trans (q.apply_symm_apply y)
   have hU := map_trans_fixedSubgroupCongr_symm_eq (G := G') (G' := Q) q.toMulEquiv hq
     Φ.toMulEquiv hΦM
   rw [← ContinuousMulEquiv.toMulEquiv_fixedSubgroupCongr (G := G') (H := Q)] at hU
   have hι := map_fixedSubgroup_eq_inf_comap_brevePoints_chevalley ht (Set.notMem_empty v)
     (c s).property
-  refine ⟨w, s, Φ.trans r.symm, hw, hs, hj, fun x h ↦ ?_, hU.trans hι.symm⟩
+  rw [← hq'] at hι
+  -- `trans` and `symm` of a `ContinuousMulEquiv` are by definition those of the `MulEquiv`.
+  have hΨ : (Φ.trans r.symm).toMulEquiv = Φ.toMulEquiv.trans r.toMulEquiv.symm := rfl
+  refine ⟨w, s, Φ.trans r.symm, hw, hs, hj, fun x h ↦ ?_, ?_⟩
+  swap
+  · rw [hΨ, hι]
+    exact hU
   rw [← DynkinType.ChevalleyDatum.baseChangePointsContinuousMulEquiv_apply,
     ContinuousMulEquiv.trans_apply]
   exact (congrArg (fun y ↦ y.ofConv h) (hr (Φ x))).trans (hΦ x h)

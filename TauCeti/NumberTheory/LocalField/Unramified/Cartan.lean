@@ -125,19 +125,20 @@ theorem map_fixedSubgroup_chevalleyGraphAut_comp_map_integerFrobenius :
   t.map_fixedSubgroup_chevalleyGraphAut_comp_map_of_injective ht hσ
     (by simp [Algebra.algebraMap_ofSubsemiring_apply]) Subtype.val_injective
 
-/-- Let `π` be the image in `Breve E` of a uniformizer of `E`. The torus point `T(π^l)` lies in the
+/-- Let `π` be the image in `Breve E` of a nonunit of `𝒪[E]`. The torus point `T(π^l)` lies in the
 unramified group `𝒢(Breve E)^F` exactly when the cocharacter `l` is invariant under `σ`. -/
-theorem chevalleyGraphAut_map_frobenius_torusPoints_zpow_eq_iff {p : 𝒪[E]} (hp : Irreducible p)
+theorem chevalleyGraphAut_map_frobenius_torusPoints_zpow_eq_iff {p : 𝒪[E]} (hp : ¬IsUnit p)
     {π : (Breve E)ˣ} (hπ : (π : Breve E) = algebraMap E (Breve E) p) (l : Fin t.rank → ℤ) :
     Φ[Breve E, MaxUnramifiedCompletion.frobenius E]
         ((t.scChevalleyDatum ht).torusPoints (Breve E) fun i ↦ π ^ l i) =
           (t.scChevalleyDatum ht).torusPoints (Breve E) (fun i ↦ π ^ l i) ↔
       ∀ i, l (σ i) = l i :=
   have := IsFractionRing.instFaithfulSMul 𝒪[Breve E] (Breve E)
+  have hp' : ¬IsUnit (algebraMap 𝒪[E] 𝒪[Breve E] p) := mt (isUnit_of_map_unit _ p) hp
   t.chevalleyGraphAut_map_torusPoints_zpow_eq_iff_of_not_isUnit ht hσ
     (φ := RingHomClass.toRingHom (integerFrobenius E))
-    (by simp [Algebra.algebraMap_ofSubsemiring_apply]) hp.algebraMap_integer_breve.not_isUnit
-    (by simp) (hπ.trans (algebraMap_algebraMap_integer_breve p).symm) l
+    (by simp [Algebra.algebraMap_ofSubsemiring_apply]) hp' (by simp)
+    (hπ.trans (algebraMap_algebraMap_integer_breve p).symm) l
 
 /-- **Gelfand's double coset condition for an unramified group.** For every point `g` of
 `𝒢(Breve E)` fixed by `F = γ_σ ∘ 𝒢(φ)`, the Chevalley involution sends `g⁻¹` into the double coset
@@ -174,7 +175,7 @@ theorem existsUnique_mem_doubleCoset_of_map_eq_map_fixedSubgroup
     ∃! l : {l // l ∈ (t.scChevalleyDatum ht).dominantCocharacters ∧ ∀ i, l (σ i) = l i},
       g ∈ DoubleCoset.doubleCoset
         (Ψ.symm ⟨(t.scChevalleyDatum ht).torusPoints (Breve E) fun i ↦ π ^ (l : Fin t.rank → ℤ) i,
-          (t.chevalleyGraphAut_map_frobenius_torusPoints_zpow_eq_iff ht hσ hp hπ l).mpr
+          (t.chevalleyGraphAut_map_frobenius_torusPoints_zpow_eq_iff ht hσ hp.not_isUnit hπ l).mpr
             l.property.2⟩) U U := by
   let f := (fixedSubgroup Φ[Breve E, MaxUnramifiedCompletion.frobenius E]).subtype.comp
     Ψ.toMonoidHom
@@ -214,7 +215,9 @@ theorem isMulCommutative_heckeFunctionAlgebra_of_map_eq_map_fixedSubgroup
   rw [← hU] at ha hb
   obtain ⟨a, ha, rfl⟩ := ha
   obtain ⟨b, hb, rfl⟩ := hb
-  exact ⟨a, ha, b, hb, hf (by rw [hθ, map_inv, map_mul, map_mul]; exact h)⟩
+  have hfg : f g = Ψ g := by
+    simp only [f, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, Subgroup.coe_subtype]
+  exact ⟨a, ha, b, hb, hf (by rw [hθ, map_inv, map_mul, map_mul, hfg]; exact h)⟩
 
 end Identification
 
