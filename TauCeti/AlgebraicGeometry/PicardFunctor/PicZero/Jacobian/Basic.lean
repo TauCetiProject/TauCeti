@@ -331,7 +331,7 @@ theorem baseChangePointMulEquiv_comp_abelJacobi_jacobianBaseChangeIso_hom
             (baseChangeSection_fst f x₀ hx₀ (Over.mk _))
             (jacobianRepresentableBy (pullback.fst _ f)) ≫
           AbelianVariety.Hom.toOverHom (jacobianBaseChangeIso f K).hom) =
-      baseChangePointToBase f _ x ≫ abelJacobi f hx₀ (jacobianRepresentableBy f) := by
+      Over.homEquivPullbackLeft _ f T x ≫ abelJacobi f hx₀ (jacobianRepresentableBy f) := by
   apply Over.OverMorphism.ext
   rw [Over.homMulEquivOfIsPullback_apply_left, AbelianVariety.baseChangeπ_def,
     ← Over.eqToHom_left ((jacobian f).baseChange_toOver K), ← Category.assoc, ← Over.comp_left]

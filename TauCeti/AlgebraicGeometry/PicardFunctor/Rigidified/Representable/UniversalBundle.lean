@@ -147,7 +147,7 @@ theorem mumfordClass_universalRigidifiedLineBundleSwap :
   refine mem_ker_mumfordClass_iff_forall_pairing_eq_one.mpr fun T a b ↦ ?_
   let x : (Over.map f).obj T ⟶ Over.mk f := Over.homMk T.hom (by rfl)
   have hmul := hP.pullback_lift_mul_swapClass incl L hL x
-    (baseChangePointToBase P.hom f a) (baseChangePointToBase P.hom f b)
+    (Over.homEquivPullbackLeft f P.hom T a) (Over.homEquivPullbackLeft f P.hom T b)
   have hunit := RigidifiedLineBundleClass.lineBundleClassPullback_toLineBundleClass_eq_one
     (RigidifiedLineBundleClass.mk (hP.universalRigidifiedLineBundleSwap incl L hL))
   rw [RigidifiedLineBundleClass.toLineBundleClass_mk] at hunit
@@ -155,9 +155,9 @@ theorem mumfordClass_universalRigidifiedLineBundleSwap :
   have hc : LineBundleClass.pullback (a * b).left c =
       LineBundleClass.pullback a.left c * LineBundleClass.pullback b.left c := by
     dsimp only [c]
-    rw [left_eq_pullback_lift_baseChangePointToBase P.hom f (a * b),
-      left_eq_pullback_lift_baseChangePointToBase P.hom f a,
-      left_eq_pullback_lift_baseChangePointToBase P.hom f b, baseChangePointToBase_mul]
+    rw [Over.left_eq_pullback_lift_homEquivPullbackLeft f P.hom (a * b),
+      Over.left_eq_pullback_lift_homEquivPullbackLeft f P.hom a,
+      Over.left_eq_pullback_lift_homEquivPullbackLeft f P.hom b, Over.homEquivPullbackLeft_mul]
     exact hmul
   rw [LineBundleClass.pairing_def, LineBundleClass.pullback_one_point hunit, hc]
   simp only [c, mul_inv_cancel_comm, mul_inv_cancel, _root_.mul_one]

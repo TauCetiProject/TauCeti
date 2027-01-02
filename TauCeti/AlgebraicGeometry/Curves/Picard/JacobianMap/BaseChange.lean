@@ -90,7 +90,7 @@ theorem abelJacobiOfIsPullback_left_baseChangeπ :
     (Over.homMk (U := Over.mk f') hX.flip.isoPullback.hom hX.flip.isoPullback_hom_fst))
   rw [Over.homMulEquivOfIsPullback_apply_left] at h
   refine h.trans ?_
-  simp only [Over.comp_left, baseChangePointToBase_left, Over.homMk_left,
+  simp only [Over.comp_left, Over.homEquivOfIsPullback_apply_left, Over.homMk_left,
     hX.flip.isoPullback_hom_snd]
 
 /-- The base change of the Abel–Jacobi morphism commutes with the conjugations by an automorphism of

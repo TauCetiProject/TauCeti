@@ -192,19 +192,15 @@ theorem pullback_left_toLineBundleClass_mumfordPicardMap_app (L : InvertibleShea
       ((mumfordPicardMap L).app (op T) ⟨a⟩)) =
       LineBundleClass.pairing (LineBundleClass.mk L)
         ((Over.homMk U.hom : (Over.map T.hom).obj U ⟶ T) ≫ a)
-        (baseChangePointToBase G.hom T.hom x) := by
-  let X : (Over.map T.hom).obj U ⟶ T ⊗ G := Over.homMk x.left (by
-    rw [Over.tensorObj_hom, Over.map_obj_hom, ← Category.assoc]
-    exact congrArg (· ≫ T.hom) x.w)
-  have hX : X ≫ fst T G = Over.homMk U.hom := by
-    ext
-    exact x.w
-  have hX' : X ≫ snd T G = baseChangePointToBase G.hom T.hom x := by
-    ext
-    simp only [Over.comp_left, Over.homMk_left, Over.snd_left, baseChangePointToBase_left, X]
-  rw [toLineBundleClass_mumfordPicardMap_app_eq_pairing]
+        (Over.homEquivPullbackLeft T.hom G.hom U x) := by
+  let X : (Over.map T.hom).obj U ⟶ T ⊗ G :=
+    lift (Over.homMk U.hom) (Over.homEquivPullbackLeft T.hom G.hom U x)
+  have hX : x.left = X.left := by
+    rw [Over.left_eq_pullback_lift_homEquivPullbackLeft]
+    simp only [X, Over.lift_left, Over.homMk_left]
+  rw [toLineBundleClass_mumfordPicardMap_app_eq_pairing, hX]
   refine (LineBundleClass.pullback_pairing _ X _ _).trans ?_
-  rw [← Category.assoc, hX, hX']
+  rw [← Category.assoc, lift_fst, lift_snd]
 
 /-- At a point `a`, the Mumford family for `f^*L` is the pullback along `id × f` of the
 Mumford family for `L` at `a ≫ f`. -/

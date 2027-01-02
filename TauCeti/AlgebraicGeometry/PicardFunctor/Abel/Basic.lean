@@ -180,12 +180,12 @@ theorem pullback_graphDivisorIdealClass [IsSeparated f] [SmoothOfRelativeDimensi
     (x : T ⟶ Over.mk (pullback.fst g f)) :
     LineBundleClass.pullback (pullbackRightPullbackFstIso g f T.hom).inv
         (graphDivisorIdealClass (pullback.fst g f) x) =
-      graphDivisorIdealClass f (baseChangePointToBase f g x) := by
+      graphDivisorIdealClass f (Over.homEquivPullbackLeft g f T x) := by
   have h := Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension _
     (graphSection_fst x)
   have h' := Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension _
-    (graphSection_fst (baseChangePointToBase f g x))
-  have hk := ker_graphSection_baseChangePointToBase g x
+    (graphSection_fst (Over.homEquivPullbackLeft g f T x))
+  have hk := ker_graphSection_homEquivPullbackLeft g x
   have hPull : Scheme.IdealSheafData.IsEffectiveCartier
       ((graphSection x).ker.comap (pullbackRightPullbackFstIso g f T.hom).inv) :=
     hk ▸ h'.isEffectiveCartier

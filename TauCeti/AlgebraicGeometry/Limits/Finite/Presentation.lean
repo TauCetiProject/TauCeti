@@ -418,7 +418,7 @@ theorem exists_pullbackMap_comp_eq_with_property [∀ i, CompactSpace (D.obj i)]
   -- Exchange the factors over the limit and at each stage by the same slice isomorphism.
   let e {T Z : Scheme.{u}} (t : T ⟶ D.obj i) (r : Z ⟶ D.obj i) :
       (Over.pullback t).obj (Over.mk r) ≅ Over.mk (pullback.fst t r) :=
-    Over.isoMk (pullbackSymmetry t r).symm (by simp)
+    (Over.pullbackLeftIso t r).symm
   let u := ((e (c.π.app i) p).homCongr (e (c.π.app i) q)).symm (Over.homMk a ha)
   have : QuasiCompact (Over.mk p).hom := by
     simpa only [Over.mk_hom] using ‹QuasiCompact p›
@@ -445,7 +445,8 @@ theorem exists_pullbackMap_comp_eq_with_property [∀ i, CompactSpace (D.obj i)]
     exact Equiv.apply_symm_apply _ _
   replace hvb := congrArg Over.Hom.left hvb
   replace hua := congrArg Over.Hom.left hua
-  simp only [Over.comp_left, Over.homMk_left, e, Over.isoMk_hom_left, Iso.symm_hom] at hvb hua
+  simp only [Over.comp_left, Over.homMk_left, e, Iso.symm_hom, Over.pullbackLeftIso_inv_left]
+    at hvb hua
   -- Precompose with the comparison from the iterated pullback, then use the lift equation.
   have hp := Over.pullbackCompIsoOfEq_hom_app_left_symmetry_inv_map (c.w f) (Over.mk p)
   have hq := Over.pullbackCompIsoOfEq_hom_app_left_symmetry_inv_map (c.w f) (Over.mk q)
