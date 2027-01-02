@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Integral.LayerCake
 
 import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.MeasureTheory.OuterMeasure.SymmDiff
+import TauCeti.Probability.Cdf.Reflection
 
 /-!
 # The Wasserstein distance of two real laws at exponent one
@@ -42,7 +43,9 @@ exponent `1 ≤ p ≤ ∞`; the cumulative-distribution form is special to the e
 * `TauCeti.lintegral_enorm_quantile_sub_eq_lintegral_enorm_cdf_sub` — the `L¹ (0, 1)` distance of
   the two quantile functions is the area between the two cumulative distribution functions;
 * `TauCeti.wassersteinEDist_one_eq_lintegral_enorm_cdf_sub` — the Wasserstein distance at
-  exponent one is that area.
+  exponent one is that area;
+* `TauCeti.wassersteinEDist_one_eq_two_mul_setLIntegral_Iic_enorm_cdf_sub_of_isNegInvariant` — for
+  two laws that are symmetric about `0`, it is twice the part of the area over `(-∞, 0]`.
 
 ## References
 
@@ -133,6 +136,24 @@ theorem wassersteinEDist_one_eq_lintegral_enorm_cdf_sub (μ ν : Measure ℝ)
           (lintegral_enorm_sub_eq_lintegral_measure_symmDiff π measurable_fst.aemeasurable
             measurable_snd.aemeasurable).symm
       _ = ∫⁻ z, edist z.1 z.2 ∂π := by simp_rw [eDist_eq_eNorm_sub]
+
+/-- **The one-dimensional Kantorovich formula for symmetric laws.** The Wasserstein distance at
+exponent one of two probability laws on `ℝ` that are invariant under negation is twice the area
+between their cumulative distribution functions over `(-∞, 0]`. -/
+theorem wassersteinEDist_one_eq_two_mul_setLIntegral_Iic_enorm_cdf_sub_of_isNegInvariant
+    (μ ν : Measure ℝ) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] [μ.IsNegInvariant]
+    [ν.IsNegInvariant] :
+    wassersteinEDist 1 μ ν = 2 * ∫⁻ s in Iic 0, ‖cdf μ s - cdf ν s‖ₑ := by
+  have hsymm : ∫⁻ s in Ioi 0, ‖cdf μ s - cdf ν s‖ₑ = ∫⁻ s in Iic 0, ‖cdf μ s - cdf ν s‖ₑ := by
+    rw [← (Measure.measurePreserving_neg volume).setLIntegral_comp_preimage_emb
+      (Homeomorph.neg ℝ).measurableEmbedding, neg_preimage, Set.neg_Ioi, neg_zero,
+      restrict_Iio_eq_restrict_Iic]
+    refine lintegral_congr_ae (ae_restrict_of_ae ?_)
+    filter_upwards [Measure.ae_cdf_apply_neg_of_isNegInvariant μ,
+      Measure.ae_cdf_apply_neg_of_isNegInvariant ν] with s hμ hν
+    rw [hμ, hν, sub_sub_sub_cancel_left, eNorm_sub_rev]
+  rw [wassersteinEDist_one_eq_lintegral_enorm_cdf_sub,
+    ← lintegral_add_compl _ (measurableSet_Iic (a := (0 : ℝ))), compl_Iic, hsymm, two_mul]
 
 end RealLaws
 

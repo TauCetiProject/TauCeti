@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.Distributions.Gaussian.IsoperimetricProfile
 public import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Analysis.SpecialFunctions.Gaussian.DecimalBounds
-import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.DecimalBounds
 import TauCeti.Probability.Distributions.Gaussian.Quantile
 
@@ -25,9 +24,9 @@ With `φ = gaussianPDFReal 0 1`, `Φ = cdf (gaussianReal 0 1)`, `Φ⁻¹` its qu
 Each value `v` is checked as `|x − v| < 5 · 10⁻⁷`, or `< 10⁻⁶` where stated. Quantiles are
 located by evaluating `Φ` at two decimal points around them, through partial sums of the
 alternating error-function series
-(`TauCeti.Probability.mul_sum_range_two_mul_le_cdf_gaussianReal_sub_half`,
-`TauCeti.Probability.cdf_gaussianReal_sub_half_le_mul_sum_range_two_mul_add_one`); values of `φ`
-at an unknown point come from its values at decimal points of larger and smaller modulus
+(`TauCeti.Probability.le_cdf_gaussianReal_of_le_sum_range`,
+`TauCeti.Probability.cdf_gaussianReal_le_of_sum_range_le`); values of `φ` at an unknown
+point come from its values at decimal points of larger and smaller modulus
 (`TauCeti.Probability.gaussianPDFReal_le_of_sq_le`,
 `TauCeti.Probability.gaussianPDFReal_zero_one_bounds`).
 -/
@@ -37,31 +36,6 @@ open Finset ProbabilityTheory Real Set TauCeti.Probability
 public noncomputable section
 
 namespace TauCeti.Examples.GaussianIsoperimetryDecimal
-
-/-- A lower bound on `Φ(r)` from the first ten terms of the error-function series. -/
-private theorem le_cdf {r c : ℝ} (hr : 0 ≤ r) (hr6 : r ^ 2 ≤ 6)
-    (hsum : 0 ≤ ∑ i ∈ range (2 * 5), (-1) ^ i * (r ^ 2 / 2) ^ i / (i.factorial * (2 * i + 1)))
-    (hc : c ≤ 1 / 2 + r * 0.39894228 *
-      ∑ i ∈ range (2 * 5), (-1) ^ i * (r ^ 2 / 2) ^ i / (i.factorial * (2 * i + 1))) :
-    c ≤ cdf (gaussianReal 0 1) r := by
-  have hlo := mul_sum_range_two_mul_le_cdf_gaussianReal_sub_half hr hr6 5
-  have h1 := inv_sqrt_two_mul_pi_gt_d8
-  rw [div_eq_mul_inv _ √(2 * π)] at hlo
-  generalize (√(2 * π))⁻¹ = s at hlo h1
-  nlinarith [mul_le_mul_of_nonneg_left h1.le (mul_nonneg hr hsum)]
-
-/-- An upper bound on `Φ(r)` from the first eleven terms of the error-function series. -/
-private theorem cdf_le {r c : ℝ} (hr : 0 ≤ r) (hr6 : r ^ 2 ≤ 6)
-    (hsum : 0 ≤ ∑ i ∈ range (2 * 5 + 1),
-      (-1) ^ i * (r ^ 2 / 2) ^ i / (i.factorial * (2 * i + 1)))
-    (hc : 1 / 2 + r * 0.39894229 * ∑ i ∈ range (2 * 5 + 1),
-      (-1) ^ i * (r ^ 2 / 2) ^ i / (i.factorial * (2 * i + 1)) ≤ c) :
-    cdf (gaussianReal 0 1) r ≤ c := by
-  have hhi := cdf_gaussianReal_sub_half_le_mul_sum_range_two_mul_add_one hr hr6 5
-  have h2 := inv_sqrt_two_mul_pi_lt_d8
-  rw [div_eq_mul_inv _ √(2 * π)] at hhi
-  generalize (√(2 * π))⁻¹ = s at hhi h2
-  nlinarith [mul_le_mul_of_nonneg_left h2.le (mul_nonneg hr hsum)]
 
 /-- A quantile lies strictly between two points where `Φ` is below and above the level. -/
 private theorem quantile_mem_Ioo {u a b : ℝ} (hu : u ∈ Set.Ioo 0 1)
@@ -76,11 +50,11 @@ private theorem quantile_mem_Ioo {u a b : ℝ} (hu : u ∈ Set.Ioo 0 1)
 private theorem quantile_one_third_mem :
     (gaussianReal 0 1).quantile (1 / 3) ∈ Set.Ioo (-0.4307275 : ℝ) (-0.4307265) := by
   refine quantile_mem_Ioo (by norm_num) ?_ ?_ <;> rw [cdf_gaussianReal_zero_one_neg]
-  · have := le_cdf (r := 0.4307275) (c := 0.66666668) (by norm_num) (by norm_num)
-      (by norm_num [sum_range_succ, Nat.factorial]) (by norm_num [sum_range_succ, Nat.factorial])
+  · have := le_cdf_gaussianReal_of_le_sum_range (r := 0.4307275) (c := 0.66666668) 5
+      (by norm_num) (by norm_num) (by norm_num [sum_range_succ, Nat.factorial])
     linarith
-  · have := cdf_le (r := 0.4307265) (c := 0.66666665) (by norm_num) (by norm_num)
-      (by norm_num [sum_range_succ, Nat.factorial]) (by norm_num [sum_range_succ, Nat.factorial])
+  · have := cdf_gaussianReal_le_of_sum_range_le (r := 0.4307265) (c := 0.66666665) 5
+      (by norm_num) (by norm_num) (by norm_num [sum_range_succ, Nat.factorial])
     linarith
 
 /-- `Φ⁻¹(1/3) = −0.430727`. -/
@@ -115,11 +89,11 @@ example : |gaussianIsoperimetricProfile (2 / 3) - 0.363600| < 5e-7 := by
 private theorem quantile_three_tenths_mem :
     (gaussianReal 0 1).quantile 0.3 ∈ Set.Ioo (-0.5244006 : ℝ) (-0.5244004) := by
   refine quantile_mem_Ioo (by norm_num) ?_ ?_ <;> rw [cdf_gaussianReal_zero_one_neg]
-  · have := le_cdf (r := 0.5244006) (c := 0.70000002) (by norm_num) (by norm_num)
-      (by norm_num [sum_range_succ, Nat.factorial]) (by norm_num [sum_range_succ, Nat.factorial])
+  · have := le_cdf_gaussianReal_of_le_sum_range (r := 0.5244006) (c := 0.70000002) 5
+      (by norm_num) (by norm_num) (by norm_num [sum_range_succ, Nat.factorial])
     linarith
-  · have := cdf_le (r := 0.5244004) (c := 0.69999998) (by norm_num) (by norm_num)
-      (by norm_num [sum_range_succ, Nat.factorial]) (by norm_num [sum_range_succ, Nat.factorial])
+  · have := cdf_gaussianReal_le_of_sum_range_le (r := 0.5244004) (c := 0.69999998) 5
+      (by norm_num) (by norm_num) (by norm_num [sum_range_succ, Nat.factorial])
     linarith
 
 /-- `I'(0.3) = −Φ⁻¹(0.3) = 0.524401`, up to `10⁻⁶`. -/
@@ -165,10 +139,7 @@ example : ∃ d, HasDerivAt (deriv gaussianIsoperimetricProfile) d 0.3 ∧
 
 /-- `Φ(1) = 0.841345`. -/
 example : |cdf (gaussianReal 0 1) 1 - 0.841345| < 5e-7 := by
-  have hlo := le_cdf (r := 1) (c := 0.84134460) (by norm_num) (by norm_num)
-    (by norm_num [sum_range_succ, Nat.factorial]) (by norm_num [sum_range_succ, Nat.factorial])
-  have hhi := cdf_le (r := 1) (c := 0.84134490) (by norm_num) (by norm_num)
-    (by norm_num [sum_range_succ, Nat.factorial]) (by norm_num [sum_range_succ, Nat.factorial])
+  obtain ⟨hlo, hhi⟩ := cdf_gaussianReal_zero_one_one_mem_Ioo
   rw [abs_sub_lt_iff]
   constructor <;> linarith
 
@@ -181,10 +152,10 @@ example : |(1 - cdf (gaussianReal 0 1) √1.5) - 0.110336| < 5e-7 := by
     rw [sqrt_lt' (by norm_num)]
     norm_num
   have hm := strictMono_cdf_gaussianReal 0 (v := 1) one_ne_zero
-  have hlo := le_cdf (r := 1.22474487) (c := 0.88966420) (by norm_num) (by norm_num)
-    (by norm_num [sum_range_succ, Nat.factorial]) (by norm_num [sum_range_succ, Nat.factorial])
-  have hhi := cdf_le (r := 1.22474488) (c := 0.88966440) (by norm_num) (by norm_num)
-    (by norm_num [sum_range_succ, Nat.factorial]) (by norm_num [sum_range_succ, Nat.factorial])
+  have hlo := le_cdf_gaussianReal_of_le_sum_range (r := 1.22474487) (c := 0.88966420) 5
+    (by norm_num) (by norm_num) (by norm_num [sum_range_succ, Nat.factorial])
+  have hhi := cdf_gaussianReal_le_of_sum_range_le (r := 1.22474488) (c := 0.88966440) 5
+    (by norm_num) (by norm_num) (by norm_num [sum_range_succ, Nat.factorial])
   have := hm hs₁
   have := hm hs₂
   rw [abs_sub_lt_iff]
