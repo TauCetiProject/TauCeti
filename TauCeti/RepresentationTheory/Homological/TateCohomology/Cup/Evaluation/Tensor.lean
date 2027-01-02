@@ -17,7 +17,8 @@ For representations `M`, `X`, `A` of a finite group `G`, the cup product followe
 
 ## Main definitions
 
-* `TauCeti.TateCohomology.cupEvTensor`: the pairing. The evaluation is `Rep.tensorEv`.
+* `TauCeti.TateCohomology.cupEvTensor`: the pairing. The evaluation is
+  `CategoryTheory.MonoidalClosed.tensorEv`.
 -/
 
 public noncomputable section
@@ -39,12 +40,12 @@ def cupEvTensor (M X A : Rep k G) (p q r : ℤ) (h : p + q = r) :
     tateCohomology (M ⊗ X) p →ₗ[k] tateCohomology ((ihom X).obj A) q →ₗ[k]
       tateCohomology (M ⊗ A) r :=
   (cup (M ⊗ X) ((ihom X).obj A) p q r h).compr₂
-    ((tateCohomologyFunctor r).map (tensorEv M X A)).hom
+    ((tateCohomologyFunctor r).map (MonoidalClosed.tensorEv M X A)).hom
 
 /-- The pairing `cupEvTensor` is the image of the cup product under the evaluation. -/
 theorem cupEvTensor_apply (M X A : Rep k G) (p q r : ℤ) (h : p + q = r)
     (x : tateCohomology (M ⊗ X) p) (y : tateCohomology ((ihom X).obj A) q) :
-    cupEvTensor M X A p q r h x y = (tateCohomologyFunctor r).map (tensorEv M X A)
+    cupEvTensor M X A p q r h x y = (tateCohomologyFunctor r).map (MonoidalClosed.tensorEv M X A)
       (cup (M ⊗ X) ((ihom X).obj A) p q r h x y) :=
   (rfl)
 
@@ -53,7 +54,8 @@ theorem cupEvTensor_map_whiskerRight {M M' : Rep k G} (g : M ⟶ M') (X A : Rep 
     (h : p + q = r) (x : tateCohomology (M ⊗ X) p) (y : tateCohomology ((ihom X).obj A) q) :
     cupEvTensor M' X A p q r h ((tateCohomologyFunctor p).map (g ▷ X) x) y =
       (tateCohomologyFunctor r).map (g ▷ A) (cupEvTensor M X A p q r h x y) := by
-  have e := congrArg (tateCohomologyFunctor r).map (whiskerRight_comp_tensorEv g X A)
+  have e := congrArg (tateCohomologyFunctor r).map
+    (MonoidalClosed.whiskerRight_comp_tensorEv g X A)
   rw [Functor.map_comp, Functor.map_comp] at e
   rw [cupEvTensor_apply, cupEvTensor_apply, cup_map_left]
   exact ConcreteCategory.congr_hom e _
@@ -63,16 +65,11 @@ theorem map_leftUnitor_cupEvTensor (X A : Rep k G) (p q r : ℤ) (h : p + q = r)
     (x : tateCohomology (𝟙_ (Rep k G) ⊗ X) p) (y : tateCohomology ((ihom X).obj A) q) :
     (tateCohomologyFunctor r).map (λ_ A).hom (cupEvTensor (𝟙_ (Rep k G)) X A p q r h x y) =
       cupEv X A p q r h ((tateCohomologyFunctor p).map (λ_ X).hom x) y := by
-  have e : tensorEv (𝟙_ (Rep k G)) X A ≫ (λ_ A).hom =
-      (λ_ X).hom ▷ (ihom X).obj A ≫ (ihom.ev X).app A := by
-    rw [tensorEv_def, Category.assoc]
-    refine (congrArg (_ ≫ ·) (leftUnitor_naturality ((ihom.ev X).app A))).trans ?_
-    rw [← Category.assoc]
-    exact congrArg (· ≫ _) ((Iso.eq_inv_comp _).1 (leftUnitor_tensor_hom X _))
-  have e' := congrArg (tateCohomologyFunctor r).map e
-  rw [Functor.map_comp, Functor.map_comp] at e'
+  have e := congrArg (tateCohomologyFunctor r).map
+    (MonoidalClosed.tensorEv_tensorUnit_comp_leftUnitor_hom X A)
+  rw [Functor.map_comp, Functor.map_comp] at e
   rw [cupEvTensor_apply, cupEv_apply, cup_map_left]
-  exact ConcreteCategory.congr_hom e' _
+  exact ConcreteCategory.congr_hom e _
 
 end Pairing
 
