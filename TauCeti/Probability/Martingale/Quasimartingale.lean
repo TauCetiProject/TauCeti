@@ -74,7 +74,6 @@ of times a linearly ordered one.
   times.
 * `MeasureTheory.Submartingale.ae_mem_regularitySet`,
   `MeasureTheory.Submartingale.ae_forall_mem_regularitySet`,
-  `MeasureTheory.Submartingale.ae_forall_exists_tendsto`,
   `MeasureTheory.Submartingale.ae_forall_exists_tendsto_nhdsGT`,
   `MeasureTheory.Submartingale.ae_forall_exists_tendsto_nhdsLT`,
   `MeasureTheory.Submartingale.countable_not_tendstoInMeasure_nhds`,
@@ -531,23 +530,12 @@ theorem _root_.MeasureTheory.StronglyAdapted.ae_forall_exists_tendsto_nhdsLT
 
 omit [IsFiniteMeasure P] in
 /-- Along any countable set of times, almost every path of a real submartingale has a limit from the
-right and a limit from the left at all times simultaneously. The filtration only has to be
-σ-finite. -/
-theorem _root_.MeasureTheory.Submartingale.ae_forall_exists_tendsto
-    [SigmaFiniteFiltration P 𝓕] (hX : Submartingale X 𝓕 P) (hT : T.Countable) :
-    ∀ᵐ ω ∂P, ∀ x, (∃ y, Tendsto (X · ω) (𝓝[T ∩ Set.Ioi x] x) (𝓝 y)) ∧
-      ∃ y, Tendsto (X · ω) (𝓝[T ∩ Set.Iio x] x) (𝓝 y) :=
-  (hX.ae_forall_mem_regularitySet hT).mono fun _ h x ↦
-    ⟨exists_tendsto_nhdsGT_of_forall_mem_regularitySet h x,
-      exists_tendsto_nhdsLT_of_forall_mem_regularitySet h x⟩
-
-omit [IsFiniteMeasure P] in
-/-- Along any countable set of times, almost every path of a real submartingale has a limit from the
 right at all times simultaneously. The filtration only has to be σ-finite. -/
 theorem _root_.MeasureTheory.Submartingale.ae_forall_exists_tendsto_nhdsGT
     [SigmaFiniteFiltration P 𝓕] (hX : Submartingale X 𝓕 P) (hT : T.Countable) :
     ∀ᵐ ω ∂P, ∀ x, ∃ y, Tendsto (X · ω) (𝓝[T ∩ Set.Ioi x] x) (𝓝 y) :=
-  (hX.ae_forall_exists_tendsto hT).mono fun _ h x ↦ (h x).1
+  (hX.ae_forall_mem_regularitySet hT).mono
+    fun _ ↦ exists_tendsto_nhdsGT_of_forall_mem_regularitySet
 
 omit [IsFiniteMeasure P] in
 /-- Along any countable set of times, almost every path of a real submartingale has a limit from the
@@ -555,7 +543,8 @@ left at all times simultaneously. The filtration only has to be σ-finite. -/
 theorem _root_.MeasureTheory.Submartingale.ae_forall_exists_tendsto_nhdsLT
     [SigmaFiniteFiltration P 𝓕] (hX : Submartingale X 𝓕 P) (hT : T.Countable) :
     ∀ᵐ ω ∂P, ∀ x, ∃ y, Tendsto (X · ω) (𝓝[T ∩ Set.Iio x] x) (𝓝 y) :=
-  (hX.ae_forall_exists_tendsto hT).mono fun _ h x ↦ (h x).2
+  (hX.ae_forall_mem_regularitySet hT).mono
+    fun _ ↦ exists_tendsto_nhdsLT_of_forall_mem_regularitySet
 
 end OneSidedLimits
 
