@@ -30,6 +30,7 @@ time, which is how standard tableaux enter.
   `μ` and the diagram obtained from it by adding two cells in succession.
 * `YoungDiagram.covBy_and_covBy_iff_of_rowLen`: a local rule, in terms of the rows of the added
   cells.
+* `YoungDiagram.IsCorner.covBy_and_covBy_erase_iff`: the same rule in terms of corners.
 * `YoungDiagram.instGradeMinOrder`: Young's lattice is graded by the number of cells.
 * `YoungDiagram.encard_upperCovers`, `YoungDiagram.encard_lowerCovers`: a diagram is covered by as
   many diagrams as it has addable cells, and covers as many as it has corners.
@@ -47,8 +48,10 @@ time, which is how standard tableaux enter.
   corresponds to `EnumerativeCombinatorics.cells_eq_or_eq_of_mem_Icc` and
   `EnumerativeCombinatorics.nonempty_orderIso_iff` in
   `EnumerativeCombinatorics/YoungTableau/JeuDeTaquin/GrowthLocalRule.lean`, and
-  `YoungDiagram.covBy_and_covBy_iff_of_rowLen` to `EnumerativeCombinatorics.localRule_of_cells`
-  there, restated with row lengths and proved differently.
+  `YoungDiagram.covBy_and_covBy_iff_of_rowLen` and
+  `YoungDiagram.IsCorner.covBy_and_covBy_erase_iff` to
+  `EnumerativeCombinatorics.localRule_of_cells` there, restated with row lengths and with corners
+  and proved differently.
 -/
 
 public section
@@ -135,6 +138,29 @@ theorem covBy_and_covBy_iff_of_rowLen {ν' ρ : YoungDiagram} {s t : ℕ} (hν :
       exact le_addCell μ x (hc.mem_of_lt (Prod.mk_lt_mk_iff_left.mpr h))
     exact .inr ⟨fun h ↦ hc.notMem (h.mem_of_lt hlt),
       ((hx.mem_addCell_iff.mp (hd.mem_of_lt hlt)).resolve_left hc.notMem).symm⟩
+
+/-- **The local rule in terms of corners.** Let `ρ` cover `μ`, and let `c` be a corner of `μ` and
+`d` a corner of `ρ` weakly below and to the right of `c`. Then the diagrams strictly between
+`erase μ c` and `ρ` are exactly `μ` and `erase ρ d`, which may coincide. -/
+theorem IsCorner.covBy_and_covBy_erase_iff {ρ : YoungDiagram} {c d : ℕ × ℕ} (hc : IsCorner μ c)
+    (hμρ : μ ⋖ ρ) (hd : IsCorner ρ d) (hcd : c ≤ d) (κ : YoungDiagram) :
+    erase μ c ⋖ κ ∧ κ ⋖ ρ ↔ κ = μ ∨ κ = erase ρ d := by
+  obtain ⟨a, ha, rfl⟩ := covBy_iff.mp hμρ
+  obtain hdμ | rfl := ha.mem_addCell_iff.mp hd.mem
+  · -- The corner `c` of `μ` is still a corner of `ρ`, so the two cells can be added in both orders.
+    obtain rfl := hc.eq_of_le hdμ hcd
+    refine covBy_and_covBy_iff_of_rowLen hc.erase_covBy (s := a.1) (t := a.1) (fun i => ?_)
+      (fun i => ?_) (.inl rfl) κ
+    · rw [ha.rowLen_addCell]
+      grind
+    · rw [hd.rowLen_erase, ha.rowLen_addCell, hc.rowLen_erase]
+      grind [hc.rowLen_eq_snd_add_one]
+  · -- The added cell lies ahead of `c`, so it cannot be added before `c`.
+    have hlt : c < d := hcd.lt_of_ne fun h => ha.notMem (h ▸ hc.mem)
+    have hnot : ¬ IsAddable (erase μ c) d := fun h => notMem_erase (h.mem_of_lt hlt)
+    have h := hc.isAddable_erase.covBy_and_covBy_addCell_addCell_iff (κ := κ) (d := d)
+      (by rwa [hc.addCell_erase])
+    simpa [hc.addCell_erase, ha.erase_addCell, hnot] using h
 
 /-- The diagrams covering `μ` in Young's lattice are the diagrams `addCell μ c`, one for each
 addable cell `c` of `μ`. -/

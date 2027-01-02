@@ -113,9 +113,7 @@ theorem shapeTriangle_zero_left (T : StandardYoungTableau μ) (j : ℕ) :
 @[simp]
 theorem mem_shapeTriangle_zero_left {T : StandardYoungTableau μ} {c : ℕ × ℕ} :
     c ∈ T.shapeTriangle 0 j ↔ ∃ hc : c ∈ μ, (T ⟨c, hc⟩ : ℕ) < j := by
-  simp only [shapeTriangle_zero_left, SkewStandardYoungTableau.mem_initialDiagram,
-    SkewStandardYoungTableau.botEquiv_symm_apply_val, YoungDiagram.notMem_bot, false_or]
-  simp
+  rw [shapeTriangle_zero_left, SkewStandardYoungTableau.mem_initialDiagram_botEquiv_symm]
 
 /-- If `j` is at least the number of cells, the diagram at `(0, j)` is the shape of the tableau. In
 particular this is the diagram at the corner of the triangle. -/

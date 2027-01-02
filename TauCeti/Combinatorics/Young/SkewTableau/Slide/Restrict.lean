@@ -185,6 +185,12 @@ theorem slideHole_restrict (hb : ∀ d, b < d → d ∉ inner) (hkl : k ≤ l) (
       T.slideHoleBelow_of_notMem (mt (T.monotone_splitShape hkl ·) hbl),
       slideHole_of_slideNext_eq _ (slideNext_of_notMem _ hbl)]
 
+/-- When no cell of the inner diagram lies ahead of a hole at first, its position when it has passed
+the entries below a cutoff moves weakly down and to the right as the cutoff grows. -/
+theorem monotone_slideHoleBelow (hb : ∀ d, b < d → d ∉ inner) :
+    Monotone fun k => T.slideHoleBelow k b := fun _ _ hkl =>
+  ((T.restrict hkl rfl rfl).le_slideHole _).trans_eq (T.slideHole_restrict hb hkl rfl rfl)
+
 /-- Suppose that no cell of the inner diagram lies ahead of `b`, and start a hole in the restriction
 to the letters in `[k, l)` at its position below `k` in the tableau. Its position below a cutoff `m`
 is then the one in the tableau below `m` clamped to the closed interval `[k, l]`. -/
