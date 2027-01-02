@@ -106,7 +106,6 @@ theorem pullbackToExtension_ι : pullbackToExtension 𝒥 f ≫ (𝒥.extension 
 
 /-- The morphism `f^* 𝒥 ⟶ 𝒥 𝒪_Z` sends the inverse image of a section `m` of `𝒥` over `U` to the
 image of `m` under `f`, a section of `𝒥 𝒪_Z` over `f⁻¹ U`. -/
-@[simp]
 theorem pullbackToExtension_val_app_unit_coe (U : Opens X)
     (m : 𝒥.toSheafOfModules.val.obj (op U)) :
     ((pullbackToExtension 𝒥 f).val.app (op ((Opens.map f.hom.base).obj U))

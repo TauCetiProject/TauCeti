@@ -425,7 +425,7 @@ theorem map_doubleToSingle_comp_singleMapHomologicalComplex_hom {D : Type*} [Cat
 
 /-- If `π : X₁ ⟶ Z` is a cokernel of `g`, the map `doubleToSingle` induces on homology in degree
 `i₁` the identification of the homology of `X₀ ⟶ X₁` with `Z`. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 theorem homologyMap_doubleToSingle_comp_singleObjHomologySelfIso_hom
     [(double g hi₀₁).HasHomology i₁] (hπ : IsColimit (CokernelCofork.ofπ π w)) :
     homologyMap (doubleToSingle hi₀₁ h g π w) i₁ ≫ (singleObjHomologySelfIso c i₁ Z).hom =
