@@ -8,7 +8,7 @@ module
 public import TauCeti.Dynamics.Entropy.Pressure.Flow.Bowen.Basic
 import Mathlib.Algebra.Order.GroupWithZero.OrderIso
 import TauCeti.Data.EReal.Operations
-import TauCeti.Dynamics.Flow.OrbitIntegral
+import TauCeti.Dynamics.Flow.Orbit.Integral
 
 /-!
 # Pressure of time changes and of time-`t` maps of a flow

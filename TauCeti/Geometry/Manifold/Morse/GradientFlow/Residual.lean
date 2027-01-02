@@ -140,9 +140,8 @@ theorem eventually_exists_mem_inner_add_eq_neg_mvfderiv [T2Space M]
       ∀ y v, g'.inner y (X y + W y w) v = -mvfderiv I f y v := by
   have hKU : K ⊆ (criticalPoints I f)ᶜ := hKf.subset_compl_right
   -- The function `f` decreases along `X` at the regular points, hence along `X + W · w` on `K`.
-  have hneg (y : M) (hy : y ∈ (criticalPoints I f)ᶜ) : mvfderiv I f y (X y) < 0 := by
-    have h := g.pos y (X y) (g.ne_zero_of_inner_eq_neg_mvfderiv (hgX y) hy)
-    rwa [hgX, neg_pos] at h
+  have hneg (y : M) (hy : y ∈ (criticalPoints I f)ᶜ) : mvfderiv I f y (X y) < 0 :=
+    g.mvfderiv_lt_zero_of_inner_eq_neg_mvfderiv (hgX y) (mem_criticalPoints.not.1 hy)
   refine eventually_exists_mem_inner_eq_neg_mvfderiv hf hgX (hX.add_clm_apply_param hW)
     (p₀ := 0) (by ext x; simp) hK.isClosed (fun w x hx ↦ ?_)
     (eventually_forall_mvfderiv_add_lt_zero hf hX hW hK fun y hy ↦ hneg y (hKU hy)) h𝒲

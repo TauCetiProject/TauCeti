@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Monoidal
 public import TauCeti.CategoryTheory.Localization.Bousfield
 public import TauCeti.CategoryTheory.Monoidal.Braided.Adjunction
 public import TauCeti.CategoryTheory.Monoidal.Braided.Reflection
+public import TauCeti.CategoryTheory.Monoidal.Closed.TensorRight
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.TensorProduct
 import TauCeti.CategoryTheory.Localization.Monoidal.Basic
 
@@ -223,11 +224,8 @@ theorem derivedCompleteAtTensorIsoCurriedTensor_rightUnitor
 instance derivedCompleteAt.instMonoidalClosed :
     MonoidalClosed (derivedCompleteAt.{w} S).FullSubcategory where
   closed L :=
-    { rightAdj := (derivedCompleteAt S).lift ((derivedCompleteAt S).ι ⋙
-        (TauCeti.derivedHom A (ModuleCat.{u} A)).obj (op L.obj)) fun N ↦ N.property.derivedHom L.obj
-      adj := (completedDerivedTensorAtHomAdj S L.obj).ofNatIsoLeft
-        (((flipFunctor _ _ _).mapIso (derivedCompleteAtTensorIsoCurriedTensor S)).app L ≪≫
-          (BraidedCategory.tensorLeftIsoTensorRight L).symm) }
+    (completedDerivedTensorAtHomAdj S L.obj).closedOfIsoTensorRight
+      (((flipFunctor _ _ _).mapIso (derivedCompleteAtTensorIsoCurriedTensor S)).app L)
 
 namespace derivedCompleteAt
 
@@ -252,14 +250,9 @@ identification `M ⊗̂ L ≅ M ⊗ L ≅ L ⊗ M`. -/
 theorem curry_eq {L M N : (derivedCompleteAt.{w} S).FullSubcategory} (f : L ⊗ M ⟶ N) :
     MonoidalClosed.curry f = (completedDerivedTensorAtHomAdj S L.obj).homEquiv M N
       (((derivedCompleteAtTensorIsoCurriedTensor S).hom.app M).app L ≫ (β_ M L).hom ≫ f) := by
-  rw [← MonoidalClosed.homEquiv_apply_eq]
-  -- By definition of `instMonoidalClosed`, the adjunction of the internal Hom is
-  -- `completedDerivedTensorAtHomAdj` transported along the isomorphism of left adjoints
-  -- `M ⊗̂ L ≅ M ⊗ L ≅ L ⊗ M`.
-  refine (Adjunction.homEquiv_ofNatIsoLeft_apply ..).trans (congrArg _ ?_)
   rw [SymmetricCategory.braiding_swap_eq_inv_braiding L M]
-  -- The components of a composite isomorphism of functors are the composites of the components.
-  exact Category.assoc ..
+  exact (completedDerivedTensorAtHomAdj S L.obj).curry_closedOfIsoTensorRight
+    (((flipFunctor _ _ _).mapIso (derivedCompleteAtTensorIsoCurriedTensor S)).app L) f
 
 end derivedCompleteAt
 
