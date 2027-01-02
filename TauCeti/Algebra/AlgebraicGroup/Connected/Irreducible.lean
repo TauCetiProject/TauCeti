@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
-import Mathlib.RingTheory.Spectrum.Prime.Homeomorph
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
@@ -17,6 +16,7 @@ import TauCeti.AlgebraicGeometry.IrreducibleOfConnectedDomainStalk
 import TauCeti.AlgebraicGeometry.Scheme.Regular.LocalRing
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 import TauCeti.RingTheory.Smooth.Regular
+import TauCeti.RingTheory.Spectrum.Prime.Homeomorph
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 import TauCeti.RingTheory.TensorProduct.Reduced
 
@@ -80,9 +80,9 @@ theorem irreducibleSpace_primeSpectrum_of_connectedSpace (k : Type u) [Field k] 
     [ConnectedSpace (PrimeSpectrum H)] : IrreducibleSpace (PrimeSpectrum H) := by
   let I := HopfIdeal.reduction k H
   have hI : I.toIdeal = nilradical H := HopfIdeal.reduction_toIdeal k H
-  let e := (PrimeSpectrum.isHomeomorph_comap (Ideal.Quotient.mk I.toIdeal)
-    (fun x ↦ ⟨1, one_pos, by simpa [RingHom.mem_range] using Ideal.Quotient.mk_surjective x⟩)
-    (by simp [hI])).homeomorph
+  let e := (PrimeSpectrum.isHomeomorph_comap_of_surjective_of_ker_le_nilradical
+    Ideal.Quotient.mk_surjective (Ideal.mk_ker.trans_le hI.le)).homeomorph
+  -- The points of the scheme `Spec` are by definition those of `PrimeSpectrum`.
   have : ConnectedSpace (AlgebraicGeometry.Spec (.of (H ⧸ I.toIdeal))) :=
     e.connectedSpace_iff.mpr ‹_›
   have hsmooth : smoothCommHopfAlgProperty k (_root_.CommHopfAlgCat.quotient H I) :=

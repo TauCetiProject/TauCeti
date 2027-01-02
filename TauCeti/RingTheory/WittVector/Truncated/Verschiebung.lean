@@ -10,9 +10,9 @@ public import TauCeti.Algebra.CharP.Frobenius.PowRingHom
 public import TauCeti.RingTheory.WittVector.Truncated.Frobenius
 
 import Mathlib.Algebra.Group.Subgroup.Basic
-import Mathlib.RingTheory.Spectrum.Prime.Homeomorph
 import Mathlib.RingTheory.WittVector.Identities
 import TauCeti.Algebra.CharP.Lemmas
+import TauCeti.RingTheory.Spectrum.Prime.Homeomorph
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!
@@ -314,14 +314,11 @@ homeomorphism of spectra: it is surjective, and its kernel consists of nilpotent
 `V(y) ^ (n + 1) = p ^ n * V(y ^ (n + 1))`. The ring `R` need not be perfect. -/
 theorem isHomeomorph_comap_constantCoeff {n : ℕ} [NeZero n] (hR : (p : R) = 0) :
     IsHomeomorph (PrimeSpectrum.comap (constantCoeff : TruncatedWittVector p n R →+* R)) := by
-  refine PrimeSpectrum.isHomeomorph_comap _ (fun x ↦ ⟨1, one_pos, ?_⟩) fun x hx ↦ ?_
-  · simpa using constantCoeff_surjective (p := p) (n := n) x
-  · obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n R x
-    rw [RingHom.mem_ker, constantCoeff_wittVector_truncate] at hx
-    obtain ⟨y, rfl⟩ : ∃ y, x = WittVector.verschiebung y :=
-      ⟨_, WittVector.eq_iterate_verschiebung (n := 1) fun i hi ↦ by rwa [Nat.lt_one_iff.1 hi]⟩
-    refine mem_nilradical.2 ⟨n + 1, ?_⟩
-    rw [← map_pow, WittVector.verschiebung_pow_succ, map_mul, map_pow, map_natCast,
-      natCast_pow_eq_zero hR, zero_mul]
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
+  refine PrimeSpectrum.isHomeomorph_comap_of_surjective_of_ker_le_nilradical
+    constantCoeff_surjective fun x hx ↦ ?_
+  rw [RingHom.mem_ker, constantCoeff_apply] at hx
+  obtain ⟨y, rfl⟩ := coeff_zero_eq_zero_iff_exists_verschiebung.1 hx
+  exact mem_nilradical.2 ⟨m + 2, by rw [verschiebung_pow_succ, natCast_pow_eq_zero hR, zero_mul]⟩
 
 end TruncatedWittVector
