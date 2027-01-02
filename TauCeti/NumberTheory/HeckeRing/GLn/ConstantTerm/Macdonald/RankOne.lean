@@ -163,10 +163,7 @@ private theorem apply_permutationGL_swap_mul_transvectionUnit_eq_add_sum [AddCom
   · rw [apply_permutationGL_swap_mul_transvectionUnit_of_dvd hπ hK hij.ne hd.le hc,
       hsum d (fun k hk ↦ iff_of_true ((pow_dvd_pow ϖ hk).trans hc) hk) le_rfl]
     have hs : μ ∘ Equiv.swap i j = μ + (d : ℤ) • (Pi.single j 1 - Pi.single i 1) := by
-      have hs : μ ∘ Equiv.swap i j = μ - (μ i - μ j) • (Pi.single i 1 - Pi.single j 1) := by
-        rw [← sub_comp_swap, sub_sub_cancel]
-      rw [hs, hd, add_sub_cancel_left]
-      module
+      simpa [hd] using add_smul_single_sub_single_comp_swap μ 0 i j
     simp only [G, ← hs, Function.comp_def]
   · have hc0 : c ≠ 0 := fun h ↦ hc (h ▸ dvd_zero _)
     obtain ⟨r, v, rfl⟩ := _root_.IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hc0 hϖ

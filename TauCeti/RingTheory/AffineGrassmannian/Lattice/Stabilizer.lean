@@ -181,7 +181,7 @@ theorem mem_diagonalLatticeStabilizer_of_isLowerTriangular {m : Type*} [Fintype 
     (hg : (g : Matrix m m B).IsLowerTriangular) : g ∈ diagonalLatticeStabilizer k ξ := by
   refine mem_diagonalLatticeStabilizer.2
     (mem_diagonalLatticeSubalgebra_iff_forall_lt.2 fun i j h ↦ ?_)
-  rw [hg (hk.reflect_lt h)]
+  rw [hg (OrderDual.toDual_lt_toDual.2 (hk.reflect_lt h))]
   exact dvd_zero _
 
 /-- The stabilizer contains the elements of `GL n B` which are congruent to `1` modulo `ξ ^ N`, if

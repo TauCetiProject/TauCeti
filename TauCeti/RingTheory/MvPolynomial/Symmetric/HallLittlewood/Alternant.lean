@@ -181,23 +181,21 @@ theorem sum_range_pow_mul_sub_eq_zero_of_eq_zpow_mul_hallLittlewoodAlternant {t 
   have key (k m : ℕ) (hkm : d = k + m + 1) :
       c * (H k + H m) = H (k + 1) + H (m + 1) ∧ (k = m → c * H k = H (k + 1)) := by
     subst hkm
-    set b := a + (k : ℤ) • (Pi.single j 1 - Pi.single i 1) - Pi.single i 1 with hb
+    set b := a - Pi.single i 1 + (k : ℤ) • (Pi.single j 1 - Pi.single i 1) with hb
     have hshift (b : Fin n → ℤ) (k : ℤ) (h : b + Pi.single i 1 =
         a + k • (Pi.single j 1 - Pi.single i 1)) :
         b + Pi.single j 1 = a + (k + 1) • (Pi.single j 1 - Pi.single i 1) := by
       rw [add_smul, one_smul, ← add_assoc, ← h]
       abel
-    have h₁ : b + Pi.single i 1 = a + (k : ℤ) • (Pi.single j 1 - Pi.single i 1) :=
-      sub_add_cancel _ _
+    have h₁ : b + Pi.single i 1 = a + (k : ℤ) • (Pi.single j 1 - Pi.single i 1) := by
+      rw [hb, add_right_comm, sub_add_cancel]
     have h₂ : b ∘ swap i j + Pi.single i 1 =
         a + (m : ℤ) • (Pi.single j 1 - Pi.single i 1) := by
-      have hbij : b i - b j = m - k := by
-        simp [hb, hne, hne.symm, hd]
+      have hm : (a - Pi.single i 1 : Fin n → ℤ) i - (a - Pi.single i 1 : Fin n → ℤ) j - k = m := by
+        simp only [Pi.sub_apply, Pi.single_eq_same, Pi.single_eq_of_ne hne.symm, hd]
+        push_cast
         ring
-      have hs : b ∘ swap i j = b - (b i - b j) • (Pi.single i 1 - Pi.single j 1) := by
-        rw [← sub_comp_swap, sub_sub_cancel]
-      rw [hs, hbij, hb]
-      module
+      rw [hb, add_smul_single_sub_single_comp_swap, hm, add_right_comm, sub_add_cancel]
     constructor
     · have h := mul_hallLittlewoodAlternant_add_eq (t := t) hx hij b
       rwa [hshift _ _ h₁, hshift _ _ h₂, h₁, h₂] at h
