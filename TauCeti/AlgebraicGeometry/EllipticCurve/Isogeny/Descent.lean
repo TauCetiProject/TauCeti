@@ -6,20 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Galois
-public import Mathlib.FieldTheory.Galois.Basic
+public import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Galois.FixedField
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Descent
 
 /-!
 # Galois descent of isogenies
 
-An isogeny between curves defined over `F`, after base change to a Galois extension `K/F`,
-descends uniquely to `F` exactly when its function-field pullback is Galois equivariant.
+Let `K/F` be a field extension whose automorphisms over `F` have fixed field `F`. An isogeny
+between curves defined over `F`, after base change to `K`, descends uniquely to `F` exactly
+when its function-field pullback is equivariant under those automorphisms.
 Equivalently, the isogeny is fixed by every coefficient conjugation.
 
-The extension need not be finite. In particular the criterion applies to a separable closure of
-an imperfect field, the descent step used in constructing the dual of a separable isogeny over
-its field of definition. Neither ellipticity nor separability of the isogeny is needed here.
+The fixed-field hypothesis is `Algebra.IsInvariant F K (K ≃ₐ[F] K)`. It holds for infinite
+Galois extensions, including separable closures of imperfect fields, and for algebraically
+closed extensions of perfect fields, even when transcendental. Thus the criterion applies
+both to descent of dual isogenies and to complex multiplication over number fields. Neither
+ellipticity nor separability of the isogeny is needed here.
 
 ## Main results
 
@@ -44,10 +47,10 @@ namespace Isogeny
 variable {F K : Type*} [Field F] [Field K] [Algebra F K]
   (W₁ W₂ : WeierstrassCurve F)
 
-variable [IsGalois F K]
+variable [Algebra.IsInvariant F K (K ≃ₐ[F] K)]
 
-/-- An isogeny after a Galois extension descends uniquely precisely when its function-field
-pullback is equivariant. -/
+/-- An isogeny descends uniquely precisely when its function-field pullback is equivariant,
+provided the automorphisms of the extension have fixed field equal to the ground field. -/
 theorem existsUnique_map_eq_iff_galoisEquivariant
     (φ : Isogeny (W₁⁄K).toAffine (W₂⁄K).toAffine) :
     (∃! ψ : Isogeny W₁.toAffine W₂.toAffine, ψ.map (algebraMap F K) = φ) ↔
@@ -67,8 +70,8 @@ theorem existsUnique_map_eq_iff_galoisEquivariant
       (congrArg φ.fieldPullback (functionFieldGaloisAction_map_algebraMap W₂ σ z))
 
 /-- An isogeny between base-changed ground-field curves descends uniquely exactly when every
-coefficient Galois conjugation fixes it. The extension may be infinite, as for a separable
-closure; no perfectness hypothesis on the ground field is imposed. -/
+coefficient conjugation fixes it, provided the automorphisms have fixed field equal to the
+ground field. No algebraicity or perfectness hypothesis is imposed. -/
 theorem existsUnique_map_eq_iff_galoisFixed
     (φ : Isogeny (W₁⁄K).toAffine (W₂⁄K).toAffine) :
     (∃! ψ : Isogeny W₁.toAffine W₂.toAffine, ψ.map (algebraMap F K) = φ) ↔

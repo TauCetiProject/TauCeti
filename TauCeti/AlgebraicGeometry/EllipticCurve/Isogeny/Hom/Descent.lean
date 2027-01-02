@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.Galois.Infinite
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Descent
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.BaseChange
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.InvariantDifferential
@@ -14,7 +13,8 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.InvariantDifferent
 # The field of definition of a morphism of elliptic curves in characteristic zero
 
 Let `W₁` and `W₂` be elliptic curves over a field `F` of characteristic zero, and let `K / F` be a
-Galois extension, possibly infinite, such as a separable closure of `F`. A morphism
+field extension whose automorphisms over `F` have fixed field `F`. This includes infinite
+Galois extensions and algebraically closed extensions, such as `ℂ` over a number field. A morphism
 `f : W₁ → W₂` defined over `K` pulls the invariant differential back to a constant multiple,
 `f^*ω₂ = c ω₁` with `c ∈ K`. This constant decides where `f` is defined: `f` is the base change of
 a morphism defined over `F` exactly when `c ∈ F` (compare Silverman, *Advanced Topics*, II.2.2).
@@ -26,7 +26,7 @@ Indeed `f` descends exactly when it is fixed by the conjugation by every `σ ∈
 back to `σ(c) ω₁` (`TauCeti.Isogeny.pullbackDifferential_galoisConj_invariantDifferential_eq_smul`);
 in characteristic zero a morphism is determined by its pullback of `ω₂`
 (`TauCeti.Isogeny.Hom.eq_of_pullbackDifferential_invariantDifferential_eq`); and the elements of
-`K` fixed by `Gal(K/F)` are those of `F`.
+`K` fixed by `Aut(K/F)` are those of `F`, by the hypothesis `Algebra.IsInvariant`.
 
 The theorem can be applied with an intermediate field `K'` of `K / F` in place of `F`, and the
 curves base-changed to `K'`. It is then a statement about morphisms between the curves
@@ -79,11 +79,13 @@ theorem exists_map_eq_ofIsogeny_iff (φ : Isogeny (W₁⁄K).toAffine (W₂⁄K)
   exact ⟨ψ, ofIsogeny_injective hg⟩
 
 /-- **The field of definition of a morphism is read off its differential constant**
-(compare Silverman, *Advanced Topics*, II.2.2). Let `K / F` be a Galois extension of fields of
-characteristic zero, possibly infinite, and `f : W₁ → W₂` a morphism of elliptic curves over `K`
+(compare Silverman, *Advanced Topics*, II.2.2). Let `K / F` be an extension of fields of
+characteristic zero whose automorphisms over `F` have fixed field `F`, and `f : W₁ → W₂` a
+morphism of elliptic curves over `K`
 with `f^*ω₂ = c ω₁`. Then `f` is the base change of a morphism over `F` (necessarily unique, by
 `TauCeti.Isogeny.Hom.map_inj`) exactly when `c ∈ F`. -/
-theorem exists_map_eq_iff_mem_range_of_pullbackDifferential_eq_smul [CharZero F] [IsGalois F K]
+theorem exists_map_eq_iff_mem_range_of_pullbackDifferential_eq_smul [CharZero F]
+    [Algebra.IsInvariant F K (K ≃ₐ[F] K)]
     [W₁.IsElliptic] [W₂.IsElliptic] (f : Hom (W₁⁄K).toAffine (W₂⁄K).toAffine) {c : K}
     (hc : f.pullbackDifferential (invariantDifferential (W₂⁄K).toAffine) =
       c • invariantDifferential (W₁⁄K).toAffine) :
@@ -96,7 +98,12 @@ theorem exists_map_eq_iff_mem_range_of_pullbackDifferential_eq_smul [CharZero F]
     rw [hc.resolve_right (invariantDifferential_ne_zero _)]
     exact iff_of_true ⟨0, zero_map _⟩ ⟨0, map_zero _⟩
   rw [pullbackDifferential_ofIsogeny] at hc
-  rw [exists_map_eq_ofIsogeny_iff, InfiniteGalois.mem_range_algebraMap_iff_fixed]
+  rw [exists_map_eq_ofIsogeny_iff]
+  have hfixed : c ∈ Set.range (algebraMap F K) ↔ ∀ σ : K ≃ₐ[F] K, σ c = c :=
+    ⟨by rintro ⟨x, rfl⟩ σ; exact σ.commutes x,
+      fun h ↦ Algebra.IsInvariant.isInvariant (G := K ≃ₐ[F] K) c fun σ ↦
+        (AlgEquiv.smul_def σ c).trans (h σ)⟩
+  rw [hfixed]
   -- descent is invariance under conjugation, which acts on the constant through `σ`
   refine ⟨fun ⟨ψ, hψ⟩ σ ↦ ?_, fun h ↦
     ((existsUnique_map_eq_iff_galoisFixed W₁ W₂ φ).2 fun σ ↦ ?_).exists⟩
