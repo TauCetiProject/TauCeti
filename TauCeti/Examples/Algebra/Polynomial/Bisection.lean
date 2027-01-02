@@ -16,18 +16,19 @@ archimedean ordered field, the termination of Descartes' method
 (`Polynomial.exists_forall_intervalSignVariations_le_one`) gives a uniform subdivision of `[a, b]`
 into `2ᴺ` intervals with `V ≤ 1` on each of them, and then root isolation by sign variations, in
 `TauCeti.Algebra.Polynomial.RealClosed.IntervalSignVariations`, locates the real roots. This file
-computes the first such level `N` for three polynomials over `ℚ` and shows that the hypotheses of
-the theorem of three circles, of the short-interval bound and of the termination theorem cannot be
-dropped.
+computes the first such level `N` for two polynomials over `ℚ` and the halves at `N = 1` for a
+third, and shows that squarefreeness, the endpoint condition `f(a) f(b) ≠ 0` and the separation of
+the roots cannot be dropped from the theorem of three circles, the short-interval bound and the
+termination theorem.
 
-* `x³ - x` on `[-2, 2]`: `N = 1`; each half has `V = 1` and one real root, and the third real root
-  `0` is the point of subdivision.
+* `x³ - x` on `[-2, 2]`: at `N = 1` each half has `V = 1` and holds one real root, and `[-2, 2]`
+  holds three real roots.
 * `x³ - 2x - 5` on `[-4, 4]` has first level `N = 2`, and `(x - 1/3)(x - 2/5)(x² + 1)` on `[0, 1]`
   has first level `N = 3`.
 * `x` on `[-1, 1]` has `V = 0` on both halves of the subdivision at `N = 1`: `V` does not see its
   root `0`, which is the point of subdivision.
 * `V_{a,b}((x - c)(x - d)) = 2` whenever `c` and `d` lie in `(a, b)`
-  (`TauCeti.Examples.intervalSignVariations_X_sub_C_mul_X_sub_C`). With `c = d` this shows that
+  (`Polynomial.intervalSignVariations_X_sub_C_mul_X_sub_C`). With `c = d` this shows that
   squarefreeness is needed in the second part of the theorem of three circles, in the
   short-interval bound and in the termination of bisection, where `(x - 1/3)²` on `[0, 1]` has an
   interval with `V = 2` at every level; with `x (x - 1)` on `[-1/2, 3/2]` it shows that the
@@ -50,31 +51,6 @@ namespace TauCeti.Examples
 section OrderedField
 
 variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
-
-/-- If `(X - c)(X - d)` divides a nonzero `f` and `c, d ∈ (a, b)`, then `V_{a,b}(f) ≥ 2`, by
-Descartes' rule of signs on an interval. -/
-theorem two_le_intervalSignVariations_of_dvd {f : K[X]} (hf : f ≠ 0) {a b c d : K}
-    (hdvd : (X - C c) * (X - C d) ∣ f) (hc : c ∈ Set.Ioo a b) (hd : d ∈ Set.Ioo a b) :
-    2 ≤ intervalSignVariations f a b := by
-  refine le_trans ?_ ((Multiset.countP_le_of_le _ (roots.le_of_dvd hf hdvd)).trans
-    (countP_roots_Ioo_le_intervalSignVariations f a b))
-  rw [roots_mul (mul_ne_zero (X_sub_C_ne_zero c) (X_sub_C_ne_zero d)), roots_X_sub_C,
-    roots_X_sub_C, Multiset.countP_add, ← Multiset.cons_zero, ← Multiset.cons_zero,
-    Multiset.countP_cons_of_pos _ (p := fun x ↦ a < x ∧ x < b) hc,
-    Multiset.countP_cons_of_pos _ (p := fun x ↦ a < x ∧ x < b) hd]
-  simp
-
-/-- The Descartes bound of `(X - c)(X - d)` is `2` on every interval containing `c` and `d`,
-however short, and for `c = d` as well. -/
-theorem intervalSignVariations_X_sub_C_mul_X_sub_C {a b c d : K} (hc : c ∈ Set.Ioo a b)
-    (hd : d ∈ Set.Ioo a b) : intervalSignVariations ((X - C c) * (X - C d)) a b = 2 := by
-  have hdeg : ((X - C c) * (X - C d)).natDegree = 2 := by compute_degree!
-  refine le_antisymm ?_ (two_le_intervalSignVariations_of_dvd
-    (mul_ne_zero (X_sub_C_ne_zero c) (X_sub_C_ne_zero d)) dvd_rfl hc hd)
-  -- The transformed polynomial has degree at most `2`, hence at most two sign variations.
-  rw [intervalSignVariations_def, hdeg, signVariations_eq_signVariations_map_coeff_range
-    (natDegree_homogSubst_le _ _ _)]
-  exact (List.signVariations_le_length_sub_one _).trans (by simp)
 
 /-- Without squarefreeness there is no short-interval bound: for `(X - c)²` no `δ > 0` gives
 `V_{a,b} ≤ 1` for all `a, b` with `|a - b| < δ`, unlike
@@ -157,8 +133,8 @@ theorem intervalSignVariations_X_pow_three_sub_X :
   norm_num [List.range_succ, coeff_X, coeff_C, coeff_X_pow, List.signVariations_cons]
 
 /-- Root isolation for `x³ - x` on `[-2, 2]` in a real closed field `R`, for the image of the
-polynomial under `ℚ → R`: each half of the subdivision at `N = 1` holds exactly one root, and all
-three roots in `[-2, 2]` are these two and the point of subdivision `0`. -/
+polynomial under `ℚ → R`: each open half of the subdivision at `N = 1` holds exactly one root, and
+`[-2, 2]` holds three roots, counted with multiplicity. -/
 example {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] [IsRealClosed R] :
     ((X ^ 3 - X : ℚ[X]).map (Rat.castHom R)).roots.countP (fun x ↦ -2 < x ∧ x < 0) = 1 ∧
       ((X ^ 3 - X : ℚ[X]).map (Rat.castHom R)).roots.countP (fun x ↦ 0 < x ∧ x < 2) = 1 ∧
@@ -262,13 +238,23 @@ example : IsLeast {N : ℕ | ∀ k : ℕ, k < 2 ^ N →
     interval_cases k <;>
     norm_num [List.range_succ, coeff_X, coeff_C, coeff_X_pow, List.signVariations_cons]
   · by_contra! h
-    -- The interval `[k / 2 ^ N, (k + 1) / 2 ^ N]` with `k = 2 ^ N / 4` contains `1/3` and `2/5`.
-    have hk := hN (2 ^ N / 4) (Nat.div_lt_self (by positivity) (by norm_num))
+    -- For `N < 3` some interval of the subdivision, `[0, 1]`, `[0, 1/2]` or `[1/4, 1/2]`,
+    -- contains `[1/4, 1/2]`, hence both real roots `1/3` and `2/5`.
+    obtain ⟨k, hk, hlo, hhi⟩ : ∃ k : ℕ, k < 2 ^ N ∧ (k : ℚ) / 2 ^ N ≤ 1 / 4 ∧
+        1 / 2 ≤ (k + 1 : ℚ) / 2 ^ N := by
+      interval_cases N
+      · exact ⟨0, by norm_num, by norm_num, by norm_num⟩
+      · exact ⟨0, by norm_num, by norm_num, by norm_num⟩
+      · exact ⟨1, by norm_num, by norm_num, by norm_num⟩
+    have hmem (x : ℚ) (h₁ : 1 / 4 < x) (h₂ : x < 1 / 2) :
+        x ∈ Set.Ioo (0 + (k : ℚ) * (1 - 0) / 2 ^ N) (0 + ((k : ℚ) + 1) * (1 - 0) / 2 ^ N) := by
+      simp only [zero_add, sub_zero, mul_one]
+      exact ⟨hlo.trans_lt h₁, h₂.trans_le hhi⟩
     have h2 := two_le_intervalSignVariations_of_dvd (ne_zero_of_natDegree_gt (hd ▸ four_pos))
       (dvd_mul_right ((X - C (1 / 3 : ℚ)) * (X - C (2 / 5))) (X ^ 2 + 1))
-      (a := 0 + ((2 ^ N / 4 : ℕ) : ℚ) * (1 - 0) / 2 ^ N)
-      (b := 0 + (((2 ^ N / 4 : ℕ) : ℚ) + 1) * (1 - 0) / 2 ^ N)
-    interval_cases N <;> norm_num at h2 hk <;> omega
+      (hmem _ (by norm_num) (by norm_num)) (hmem _ (by norm_num) (by norm_num))
+    have := hN k hk
+    omega
 
 /-- Termination of bisection needs squarefreeness: for `(x - 1/3)²` on `[0, 1]`, at every level `N`
 the interval of the uniform subdivision containing `1/3` has `V = 2`, since `1/3` is never a point
