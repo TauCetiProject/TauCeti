@@ -58,6 +58,9 @@ law in `Quadratic/Ramification.lean`: a prime coprime to `2` divides it exactly 
 * `TauCeti.Multiquadratic.two_not_dvd_fundamentalDiscriminant_iff_mod_four_eq_one`:
   `2 ∤ fundamentalDiscriminant d ↔ d ≡ 1 (mod 4)` (`2` is unramified exactly then).
 * `TauCeti.Multiquadratic.dvd_fundamentalDiscriminant`: `d ∣ fundamentalDiscriminant d`.
+* `TauCeti.Multiquadratic.dvd_fundamentalDiscriminant_or_of_dvd_squarefreePart_mul`: a prime
+  dividing the fundamental discriminant of the squarefree part of `d e` divides that of `d` or that
+  of `e`.
 * `TauCeti.Multiquadratic.not_dvd_of_isCoprime_fundamentalDiscriminant`,
   `TauCeti.Multiquadratic.emod_four_eq_one_of_isCoprime_fundamentalDiscriminant`: if the
   fundamental discriminants of `a` and `c` are coprime, then `a` and `c` have no common prime
@@ -275,6 +278,31 @@ theorem two_not_dvd_fundamentalDiscriminant_iff_mod_four_eq_one (d : ℤ) :
 theorem dvd_fundamentalDiscriminant (d : ℤ) : d ∣ fundamentalDiscriminant d := by
   rcases fundamentalDiscriminant_eq_self_or_four_mul d with h | h <;> rw [h]
   exact dvd_mul_left _ _
+
+/-- A prime dividing the fundamental discriminant of the squarefree part of `d e` divides the
+fundamental discriminant of `d` or that of `e`. For squarefree `d` and `e`, this says that a prime
+that ramifies in `ℚ(√(d e))` ramifies in `ℚ(√d)` or in `ℚ(√e)`. -/
+theorem dvd_fundamentalDiscriminant_or_of_dvd_squarefreePart_mul {d e p : ℤ} (hp : Prime p)
+    (h : p ∣ fundamentalDiscriminant ((d : ℚ) * e).squarefreePart) :
+    p ∣ fundamentalDiscriminant d ∨ p ∣ fundamentalDiscriminant e := by
+  obtain ⟨b, -, hb⟩ := Rat.exists_intCast_eq_squarefreePart_mul_sq (d * e)
+  rw [Int.cast_mul] at hb
+  set m := ((d : ℚ) * e).squarefreePart
+  by_cases h2 : IsCoprime p 2
+  · rw [dvd_fundamentalDiscriminant_iff h2] at h
+    exact (hp.dvd_or_dvd (hb ▸ h.mul_right (b ^ 2))).imp
+      (·.trans (dvd_fundamentalDiscriminant d)) (·.trans (dvd_fundamentalDiscriminant e))
+  -- Otherwise `p = ±2`. If `d ≡ e ≡ 1 mod 4`, then `b` is odd and `m ≡ m b² = d e ≡ 1 mod 4`.
+  have hp2 : Associated p 2 :=
+    hp.irreducible.associated_of_dvd Int.prime_two.irreducible
+      (by_contra fun hdvd ↦ h2 ((hp.irreducible.coprime_iff_not_dvd).mpr hdvd))
+  simp only [hp2.dvd_iff_dvd_left] at h ⊢
+  by_contra! hde
+  simp only [two_not_dvd_fundamentalDiscriminant_iff_mod_four_eq_one] at hde
+  refine (two_not_dvd_fundamentalDiscriminant_iff_mod_four_eq_one m).mpr ?_ h
+  have hde4 : m * b ^ 2 % 4 = 1 := by rw [← hb, Int.mul_emod, hde.1, hde.2]; rfl
+  rw [Int.mul_emod, Int.sq_emod_four] at hde4
+  rcases Int.emod_two_eq_zero_or_one b with hb2 | hb2 <;> rw [hb2] at hde4 <;> omega
 
 /-- If the fundamental discriminants of `a` and `c` are coprime, a non-unit dividing `c`, for
 instance a prime factor of `c`, does not divide `a`. -/
