@@ -41,6 +41,9 @@ morphisms of schemes.
   global sections of `K` correspond to morphisms `Y ⟶ 𝕍(L)` over `f`, with the same vanishing
   (`exists_totalSpace_lift_of_section`, `exists_section_of_totalSpace_lift`).
 
+For a rank-zero bundle the projection is an isomorphism with inverse the zero section
+(`isIso_totalSpaceProj_of_rank_zero`).
+
 Morphisms to a total space compose strictly, whereas sections of iterated pullbacks of `E` can be
 compared only through the coherence isomorphisms of pullback. This makes total spaces convenient
 for gluing sections.
@@ -81,6 +84,22 @@ lemma totalSpaceZeroSection_comp_totalSpaceProj :
     totalSpaceZeroSection E ≫ totalSpaceProj E = 𝟙 X :=
   -- The structure morphism of `𝟙_ (Over X)` is `𝟙 X` (`Over.tensorUnit_hom`).
   Over.w (ζ : 𝟙_ (Over X) ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj E))
+
+/-- The projection of the total space of a vector bundle of rank zero is an isomorphism.
+Every section of its pullback to a scheme over the base is zero. -/
+theorem isIso_totalSpaceProj_of_rank_zero (E : FixedRank X 0) : IsIso (totalSpaceProj E.obj) := by
+  let T := (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj E.obj)
+  have hz : IsZero ((Scheme.Modules.pullback T.hom).obj E.obj.obj) :=
+    Scheme.Modules.isVectorBundleOfRank_zero_iff.mp
+      (Scheme.Modules.isVectorBundleOfRank_pullback T.hom E.isVectorBundleOfRank_obj_obj)
+  let t : T ⟶ T := Over.homMk (totalSpaceProj E.obj ≫ totalSpaceZeroSection E.obj)
+    (by
+      change totalSpaceProj E.obj ≫ totalSpaceZeroSection E.obj ≫ totalSpaceProj E.obj =
+        totalSpaceProj E.obj
+      rw [totalSpaceZeroSection_comp_totalSpaceProj, Category.comp_id])
+  have ht : t = 𝟙 T := (totalSpaceHomEquiv E.obj T).injective (hz.eq_of_tgt _ _)
+  exact ⟨⟨totalSpaceZeroSection E.obj, congrArg (fun g : T ⟶ T ↦ g.left) ht,
+    totalSpaceZeroSection_comp_totalSpaceProj E.obj⟩⟩
 
 /-- The zero point of the group scheme `𝕍(E)` over a scheme `T` over `X` is the structure morphism
 `T ⟶ X` followed by the zero section. -/
