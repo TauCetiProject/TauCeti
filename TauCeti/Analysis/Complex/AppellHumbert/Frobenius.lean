@@ -57,10 +57,12 @@ preserve `Θ` (`TauCeti.AppellHumbertData.twistedTranslateEnd`). This file prove
   (`TauCeti.AppellHumbertData.relIndex_ne_zero_and_nsmul_relIndex_mem`), and for any such `N` the
   order of `L^⊥ / L` is a unit of every commutative semiring in which `N` is one
   (`TauCeti.AppellHumbertData.isUnit_natCard_dualQuotient_of_nsmul_mem`); for any datum `D'` and
-  torsion point `t`, some torsion point `u` has `D.riemannForm u = D'.riemannForm t`
+  torsion point `t`, some torsion point `u` has `D.riemannForm u = D'.riemannForm t`, still for
+  `D` with nondegenerate Riemann form
   (`TauCeti.AppellHumbertData.exists_torsionPoint_riemannForm_eq`);
-* for a positive datum whose semicharacter has order dividing `n ≠ 0`, `g ^ (4 * n)` lies in the
-  span of the twisted translates of `z ↦ g (2 • z) ^ n` by the dual lattice of `(4 * n) • D`
+* for a positive datum whose semicharacter has order dividing `n ≠ 0` and `g ∈ Θ`, `g ^ (4 * n)`
+  lies in the span of the twisted translates of `z ↦ g (2 • z) ^ n` by the dual lattice of
+  `(4 * n) • D`
   (`TauCeti.AppellHumbertData.IsPositive.pow_mem_span_twistedTranslate_comp_two_smul_pow`).
 
 No symplectic basis of `L` enters the statements or the proofs.
@@ -116,8 +118,8 @@ coordinates of a basis of `L` (`TauCeti.ZLattice.torusMean`), and Fourier unique
   97 (1884), 16–48.
 * C. Birkenhake, H. Lange, *Complex Abelian Varieties*, 2nd ed., Grundlehren 302, Springer, 2004,
   3.2.7, 4.1.5 and 6.4.
-* D. Bump, A. Pekker, *On the dimension of theta functions*, Proc. Amer. Math. Soc. 130 (2002),
-  3473–3481.
+* D. Bump, A. Pekker, *On the dimension of the space of theta functions*, Proc. Amer. Math. Soc.
+  130 (2002), 3473–3481.
 -/
 
 public section

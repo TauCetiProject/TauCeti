@@ -55,7 +55,7 @@ complement has exactly two path components: the **Jordan–Brouwer separation th
 
 ## References
 
-* A. Hatcher, *Algebraic Topology*, Section 2.B, Proposition 2B.1(b) and Corollary 2B.2.
+* A. Hatcher, *Algebraic Topology*, Section 2.B, Proposition 2B.1(b) and the paragraph after it.
 -/
 
 public section
@@ -217,7 +217,7 @@ omit [FiniteDimensional ℝ E] in
 /-- **The Jordan–Brouwer separation theorem.** The complement of the image of a continuous injection
 of the unit sphere of a real normed space `E` into the unit sphere of a real
 normed space of dimension `dim E + 1` has exactly two path components (Hatcher,
-*Algebraic Topology*, Corollary 2B.2). -/
+*Algebraic Topology*, Section 2.B, the paragraph after Proposition 2B.1). -/
 theorem natCard_zerothHomotopy_sphere_compl_range_eq_two (hEF : finrank ℝ F = finrank ℝ E + 1)
     (hc : Continuous h) (hi : Function.Injective h) :
     Nat.card (ZerothHomotopy ↥(range h)ᶜ) = 2 := by

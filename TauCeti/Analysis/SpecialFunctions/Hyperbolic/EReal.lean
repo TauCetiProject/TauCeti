@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.Topology.Instances.EReal.Lemmas
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
@@ -32,6 +33,8 @@ coordinates.
   the order, and its sign is that of its argument (`EReal.tanh_pos_iff` and its variants).
 * `EReal.abs_tanh_le_one`, `EReal.tanh_eq_one_iff`, `EReal.tanh_eq_neg_one_iff`: its values lie in
   `[-1, 1]`, and the endpoints are the values at `⊤` and `⊥`.
+* `EReal.contDiff_tanh_coe_add`: the function `s ↦ tanh (s + σ)` of a real number `s` is smooth,
+  for every extended real number `σ`.
 -/
 
 public section
@@ -125,5 +128,17 @@ end Order
 @[fun_prop]
 theorem continuous_tanh : Continuous tanh :=
   continuous_rec Real.continuous_tanh Real.tendsto_tanh_atBot Real.tendsto_tanh_atTop
+
+/-- The hyperbolic tangent of `s + σ` is a smooth function of the real number `s`, for every
+extended real number `σ`; it is constant if `σ` is infinite. -/
+@[fun_prop]
+theorem contDiff_tanh_coe_add {n : WithTop ℕ∞} (σ : EReal) :
+    ContDiff ℝ n fun s : ℝ ↦ tanh (s + σ) := by
+  induction σ with
+  | bot => simpa using contDiff_const
+  | coe c =>
+    simp only [← coe_add, tanh_coe]
+    exact Real.contDiff_tanh.comp (contDiff_id.add contDiff_const)
+  | top => simpa using contDiff_const
 
 end EReal

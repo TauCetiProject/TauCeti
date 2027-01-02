@@ -52,7 +52,8 @@ theory of orthogonal polynomials, of Jacobi matrices and of J-fractions.
   in the form `x p_{n+1} = p_{n+2} + α_{n+1} p_{n+1} + β_{n+1} p_n`.
 * `Polynomial.corecursive_succ_eq_monicThreeTerm`: the corecursive polynomials are the shifted
   *first associated polynomials*, `p_{n+1}^{(0)} = p_n^{(1)}`, where `p^{(1)}` is the recurrence
-  with coefficients `α_{k+1}`, `β_{k+1}`.
+  with coefficients `α_{k+1}`, `β_{k+1}`. By `Polynomial.natDegree_corecursive_succ` they have
+  degree `n`.
 * `Polynomial.monicThreeTerm_mul_corecursive_sub_mul_corecursive` and
   `Polynomial.monicThreeTerm_mul_monicThreeTerm_sub_mul_monicThreeTerm`: the Casoratian identity
   `p_n p_{n+1}^{(0)} - p_{n+1} p_n^{(0)} = β₁ ⋯ β_n`, and its form
@@ -313,6 +314,12 @@ theorem corecursive_succ_eq_monicThreeTerm (n : ℕ) :
   | zero => simp
   | one => simp
   | more n ih₀ ih₁ => rw [corecursive_add_two, ih₀, ih₁, monicThreeTerm_add_two]
+
+/-- The corecursive polynomial `p_{n+1}^{(0)}` has degree `n`. -/
+@[simp]
+theorem natDegree_corecursive_succ [Nontrivial R] (n : ℕ) :
+    (corecursive α β (n + 1)).natDegree = n := by
+  rw [corecursive_succ_eq_monicThreeTerm, natDegree_monicThreeTerm]
 
 /-- **The Casoratian of the recurrence and corecursive polynomials**:
 `p_n p_{n+1}^{(0)} - p_{n+1} p_n^{(0)} = β₁ ⋯ β_n` (Chihara, Ch. III, (4.4)). -/

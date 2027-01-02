@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Group.Defs
+public import Mathlib.Topology.Algebra.Monoid.Defs
 public import TauCeti.Algebra.GroupAction.DiagonalOrbits
 public import TauCeti.NumberTheory.HeckeRing.Basic
 public import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
@@ -18,8 +18,9 @@ import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 A subgroup `U` of a group `G` commensurated by every element of `G` is the same as a Hecke triple
 `IsHeckeTriple (⊤ : Submonoid G) U U`. The basic sources of such subgroups are the compact
-open subgroups of a topological group (`IsHeckeTriple.top_of_isCompact_of_isOpen`) and the normal
-subgroups (`IsHeckeTriple.top_of_normal`). For such `U` the point stabilizers of `G ⧸ U` have finite
+open subgroups of a topological group (`IsHeckeTriple.top_of_isCompact_of_isOpen`), the normal
+subgroups (`IsHeckeTriple.top_of_normal`) and the finite subgroups
+(`IsHeckeTriple.top_of_finite`). For such `U` the point stabilizers of `G ⧸ U` have finite
 orbits (`TauCeti.FiniteStabilizerOrbits.of_isHeckeTriple`), so the Hecke algebra of level
 `U` (`TauCeti.HeckeAlgebraLevel`) is an algebra.
 
@@ -29,9 +30,13 @@ orbits (`TauCeti.FiniteStabilizerOrbits.of_isHeckeTriple`), so the Hecke algebra
   covering the group imply commensurability.
 * `IsHeckeTriple.top_of_isCompact_of_isOpen`: a compact open subgroup of a topological group is
   commensurated by the whole group.
+* `IsHeckeTriple.top_of_isCompact_of_isOpen_of_isCompact_of_isOpen` allows two different
+  compact open levels.
+  Both results only require separate continuity of multiplication.
 * `IsHeckeTriple.of_le_normalizer`: a subgroup and a monoid containing it that normalizes it form a
   Hecke pair.
-* `IsHeckeTriple.top_of_normal`: a normal subgroup is commensurated by the whole group.
+* `IsHeckeTriple.top_of_normal`, `IsHeckeTriple.top_of_finite`: a normal subgroup and a finite
+  subgroup are commensurated by the whole group.
 * `IsHeckeTriple.finite_decompQuotient_top`: for `U` commensurated by `G`, the decomposition
   quotient `DecompQuotient U U g` is finite at every `g : G`.
 * `TauCeti.FiniteStabilizerOrbits.of_isHeckeTriple`: for `U` commensurated by `G`, the point
@@ -41,6 +46,12 @@ orbits (`TauCeti.FiniteStabilizerOrbits.of_isHeckeTriple`), so the Hecke algebra
 public section
 
 open MulAction DoubleCoset
+
+/-- Every subgroup forms a Hecke pair with its commensurator, the largest possible ambient
+monoid for this level. -/
+instance Subgroup.isHeckeTriple_commensurator {G : Type*} [Group G] (H : Subgroup G) :
+    IsHeckeTriple (Subgroup.Commensurable.commensurator H).toSubmonoid H H :=
+  .of_diagonal (Subgroup.le_commensurator H) le_rfl
 
 /-- If a family of double cosets covers the group and each admits a finite coset system,
 the whole group commensurates `K`. -/
@@ -58,11 +69,24 @@ theorem IsHeckeTriple.top_of_isCosetSystem {G : Type*} [Group G] {K : Subgroup G
 /-- **A compact open subgroup and the whole group form a Hecke pair**: every element of the group
 commensurates a compact open subgroup. -/
 theorem IsHeckeTriple.top_of_isCompact_of_isOpen {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] {U : Subgroup G} (hc : IsCompact (U : Set G))
+    [SeparatelyContinuousMul G] {U : Subgroup G} (hc : IsCompact (U : Set G))
     (ho : IsOpen (U : Set G)) : IsHeckeTriple (⊤ : Submonoid G) U U :=
   .of_diagonal le_top (by
     rw [Subgroup.Commensurable.commensurator_eq_top_of_isCompact_of_isOpen hc ho,
       Subgroup.top_toSubmonoid])
+
+/-- Two compact open subgroups form a Hecke triple with the whole group, allowing Hecke
+operators between different levels. Separate continuity of multiplication suffices. -/
+theorem IsHeckeTriple.top_of_isCompact_of_isOpen_of_isCompact_of_isOpen
+    {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] {U V : Subgroup G} (hUc : IsCompact (U : Set G))
+    (hUo : IsOpen (U : Set G)) (hVc : IsCompact (V : Set G)) (hVo : IsOpen (V : Set G)) :
+    IsHeckeTriple (⊤ : Submonoid G) U V where
+  left_le := le_top
+  right_le := le_top
+  commensurable := .of_isCompact_of_isOpen hUc hUo hVc hVo
+  le_commensurator_right :=
+    (IsHeckeTriple.top_of_isCompact_of_isOpen hVc hVo).le_commensurator_right
 
 /-- **A subgroup and a monoid normalizing it form a Hecke pair**: if `Γ ≤ Δ` and every element of
 `Δ` normalizes `Γ`, then every element of `Δ` commensurates `Γ`. -/
@@ -78,6 +102,14 @@ theorem IsHeckeTriple.of_le_normalizer {G : Type*} [Group G] {Δ : Submonoid G} 
 instance IsHeckeTriple.top_of_normal {G : Type*} [Group G] {N : Subgroup G} [N.Normal] :
     IsHeckeTriple (⊤ : Submonoid G) N N :=
   .of_le_normalizer le_top fun g _ ↦ Subgroup.normalizer_eq_top (H := N) ▸ Subgroup.mem_top g
+
+/-- **A finite subgroup and the whole group form a Hecke pair.** -/
+instance IsHeckeTriple.top_of_finite {G : Type*} [Group G] {U : Subgroup G} [Finite U] :
+    IsHeckeTriple (⊤ : Submonoid G) U U :=
+  .of_diagonal le_top <| by
+    rw [Subgroup.Commensurable.commensurator_eq_top_iff.mpr fun _ ↦
+      Subgroup.isFiniteRelIndex_iff_finiteIndex.2 inferInstance,
+      Subgroup.top_toSubmonoid]
 
 /-- For `U` commensurated by `G`, the decomposition quotient `DecompQuotient U U g` is finite at
 every `g : G`. This restates the `IsHeckeTriple` instance, which is stated at `(x : G)` for

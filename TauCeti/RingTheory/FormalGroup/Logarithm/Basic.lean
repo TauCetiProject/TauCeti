@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.PowerSeries.Inverse
 public import Mathlib.RingTheory.PowerSeries.Log
 public import TauCeti.RingTheory.MvPowerSeries.Derivative
 public import TauCeti.RingTheory.FormalGroup.Hom.Basic
+public import TauCeti.RingTheory.PowerSeries.MahlerDerivation
 
 import Mathlib.RingTheory.PowerSeries.WellKnown
 import TauCeti.RingTheory.PowerSeries.Derivative
@@ -65,6 +66,12 @@ and `e^T - 1`.
   invariant**, `P(F(X, Y)) · F_X(X, Y) = P(X)`.
 * `FormalGroup.subst_invariantDifferential_mul_pderiv_one`: for commutative `F`, the same in the
   second variable, `P(F(X, Y)) · F_Y(X, Y) = P(Y)`.
+* `FormalGroup.subst_invariantDifferential_mul_subst_pderiv_zero` and
+  `FormalGroup.subst_invariantDifferential_mul_subst_pderiv_one`: the same identities at any pair
+  `(u, v)` of power series that can be substituted.
+* `FormalGroup.isUnit_invariantDifferential` and
+  `FormalGroup.isUnit_subst_invariantDifferential`: `P(T)` is a unit, and so is `P(a)` for every
+  series `a` that can be substituted, for instance `P(F(X, Y))`.
 * `FormalGroup.invariantDifferential_mul_invariantDerivation`: multiplying the invariant
   derivative by `P(T)` recovers the ordinary derivative.
 * `FormalGroup.invariantDerivation_log`: the invariant derivative of `log_F` is `1`.
@@ -95,9 +102,13 @@ and `e^T - 1`.
 * `FormalGroup.eq_logIso`: this is the unique strict isomorphism to the additive formal group.
 * `FormalGroup.invariantDifferential_𝔾ₐ`, `FormalGroup.log_𝔾ₐ`, `FormalGroup.exp_𝔾ₐ`: the additive
   formal group law has invariant differential `dT`, and logarithm and exponential `T`.
+* `FormalGroup.invariantDerivation_𝔾ₐ`: the invariant derivation of the additive formal group
+  over a commutative ring is the ordinary derivative.
 * `FormalGroup.invariantDifferential_𝔾ₘ`, `FormalGroup.log_𝔾ₘ`, `FormalGroup.exp_𝔾ₘ`: the
   multiplicative formal group law has invariant differential `dT / (1 + T)`, logarithm
   `log(1 + T)` and exponential `e^T - 1`.
+* `FormalGroup.invariantDerivation_𝔾ₘ`: the invariant derivation of the multiplicative formal group
+  over a commutative ring is the Mahler derivation `(1 + T) d/dT`.
 
 ## References
 
@@ -193,6 +204,11 @@ theorem constantCoeff_invariantDifferential :
     PowerSeries.constantCoeff F.invariantDifferential = 1 := by
   simp [invariantDifferential, PowerSeries.constantCoeff_invOfUnit]
 
+/-- The invariant differential `P(T)` is a unit, its constant coefficient being `1`. -/
+theorem isUnit_invariantDifferential : IsUnit F.invariantDifferential := by
+  rw [PowerSeries.isUnit_iff_constantCoeff, constantCoeff_invariantDifferential]
+  exact isUnit_one
+
 /-- `P(T) · F_X(0, T) = 1`: the defining property of the invariant differential. -/
 theorem invariantDifferential_mul_subst_pderiv :
     F.invariantDifferential * subst ![0, PowerSeries.X] (pderiv 0 F.toPowerSeries) = 1 :=
@@ -287,6 +303,47 @@ theorem subst_invariantDifferential_mul_pderiv_one [F.IsComm] :
   rwa [subst_mul hsw, subst_powerSeriesSubst hsw hF, ← hc, ← hY,
     subst_powerSeriesSubst hsw (PowerSeries.HasSubst.X 0), subst_X hsw] at this
 
+/-- `P(a)` is a unit for every series `a` that can be substituted, for instance
+`a = F(X, Y)`. -/
+theorem isUnit_subst_invariantDifferential {σ : Type*} {a : MvPowerSeries σ R}
+    (ha : PowerSeries.HasSubst a) : IsUnit (PowerSeries.subst a F.invariantDifferential) := by
+  -- substitution is a ring homomorphism, so it maps the unit `P` to a unit
+  rw [← PowerSeries.coe_substAlgHom ha]
+  exact F.isUnit_invariantDifferential.map _
+
+section Point
+
+variable {σ : Type*} {u v : MvPowerSeries σ R}
+
+/-- **Invariance of the invariant differential at a point**: `P(F(u, v)) · ∂ₓF(u, v) = P(u)`. -/
+theorem subst_invariantDifferential_mul_subst_pderiv_zero (hu : PowerSeries.HasSubst u)
+    (hv : PowerSeries.HasSubst v) :
+    PowerSeries.subst (F.toPowerSeries.subst ![u, v]) F.invariantDifferential *
+      (pderiv 0 F.toPowerSeries).subst ![u, v] =
+        PowerSeries.subst u F.invariantDifferential := by
+  have huv := hasSubst_finTwo hu hv
+  have := congrArg (subst ![u, v]) F.subst_invariantDifferential_mul_pderiv
+  rwa [subst_mul huv, subst_powerSeriesSubst huv
+    (PowerSeries.HasSubst.of_constantCoeff_zero F.zero_constantCoeff),
+    subst_powerSeriesSubst huv (PowerSeries.HasSubst.X 0), subst_X huv,
+    Matrix.cons_val_zero] at this
+
+/-- **Invariance of the invariant differential at a point** in the second variable, for
+commutative `F`: `P(F(u, v)) · ∂ᵧF(u, v) = P(v)`. -/
+theorem subst_invariantDifferential_mul_subst_pderiv_one [F.IsComm]
+    (hu : PowerSeries.HasSubst u) (hv : PowerSeries.HasSubst v) :
+    PowerSeries.subst (F.toPowerSeries.subst ![u, v]) F.invariantDifferential *
+      (pderiv 1 F.toPowerSeries).subst ![u, v] =
+        PowerSeries.subst v F.invariantDifferential := by
+  have huv := hasSubst_finTwo hu hv
+  have := congrArg (subst ![u, v]) F.subst_invariantDifferential_mul_pderiv_one
+  rwa [subst_mul huv, subst_powerSeriesSubst huv
+    (PowerSeries.HasSubst.of_constantCoeff_zero F.zero_constantCoeff),
+    subst_powerSeriesSubst huv (PowerSeries.HasSubst.X 1), subst_X huv,
+    Matrix.cons_val_one, Matrix.cons_val_fin_one] at this
+
+end Point
+
 /-! ### The additive and multiplicative formal group laws -/
 
 /-- The invariant differential of the additive formal group law `X + Y` is `dT`. -/
@@ -296,6 +353,15 @@ theorem invariantDifferential_𝔾ₐ : (𝔾ₐ (R := R)).invariantDifferential
   have hD : pderiv 0 (𝔾ₐ (R := R)).toPowerSeries = 1 := by simp [pderiv_X_of_ne]
   have h := (𝔾ₐ (R := R)).invariantDifferential_mul_subst_pderiv
   rwa [hD, ← coe_substAlgHom ha, map_one, mul_one] at h
+
+/-- Over a commutative ring the invariant derivation of the additive formal group is the
+ordinary derivative. -/
+@[simp]
+theorem invariantDerivation_𝔾ₐ : (𝔾ₐ (R := R)).invariantDerivation = PowerSeries.derivative := by
+  apply Derivation.ext
+  intro g
+  simpa only [invariantDifferential_𝔾ₐ, one_mul] using
+    (𝔾ₐ (R := R)).invariantDifferential_mul_invariantDerivation g
 
 /-- The invariant differential of the multiplicative formal group law `X + Y + XY` is
 `dT / (1 + T) = (1 - T + T² - ⋯) dT`. -/
@@ -309,6 +375,19 @@ theorem invariantDifferential_𝔾ₘ :
   -- `P(T) · (1 + T) = 1`, and `1 - T + T² - ⋯` is the inverse of `1 + T`
   refine left_inv_eq_right_inv (by simpa using h) ?_
   rw [mul_comm, PowerSeries.mk_neg_one_pow_mul_one_add_eq_one]
+
+/-- Over a commutative ring the invariant derivation of the multiplicative formal group is the
+Mahler derivation `(1 + T) d/dT`. -/
+@[simp]
+theorem invariantDerivation_𝔾ₘ :
+    (𝔾ₘ (R := R)).invariantDerivation = PowerSeries.mahlerDerivation R := by
+  apply Derivation.ext
+  intro g
+  have hP : (1 + PowerSeries.X) * (𝔾ₘ (R := R)).invariantDifferential = 1 := by
+    rw [mul_comm, invariantDifferential_𝔾ₘ, PowerSeries.mk_neg_one_pow_mul_one_add_eq_one]
+  rw [PowerSeries.mahlerDerivation_apply,
+    ← (𝔾ₘ (R := R)).invariantDifferential_mul_invariantDerivation g,
+    ← mul_assoc, hP, one_mul]
 
 /-! ### Antiderivatives of the invariant differential -/
 
@@ -664,7 +743,7 @@ open MvPowerSeries
 variable {R : Type*} [CommRing R] {F G : FormalGroup R}
 
 /-- **Pullback of the invariant differential along a formal-group homomorphism**
-(Silverman IV.4.2(b)): `P_G(f(T)) · f'(T) = f'(0) • P_F(T)`, over any commutative coefficient ring
+(Silverman IV.4.3): `P_G(f(T)) · f'(T) = f'(0) • P_F(T)`, over any commutative coefficient ring
 and without commutativity of the formal groups. -/
 theorem subst_invariantDifferential_mul_derivative (f : FormalGroupHom F G) :
     PowerSeries.subst f.toPowerSeries G.invariantDifferential *

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.LinearlyReductive
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Representation.LieStable
 import TauCeti.Algebra.Lie.Reductive.CompleteReducibility

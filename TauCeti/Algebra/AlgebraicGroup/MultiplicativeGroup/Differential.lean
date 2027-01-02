@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Tangent
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
@@ -21,11 +22,16 @@ differential of `l`.
 
 This requires neither an antipode on `H` nor finiteness on `V`.
 
+The differential of a cocharacter `ψ` of a diagonalizable group `D(X)` takes the value `⟨x, ψ⟩` on a
+character `x`, over every commutative ring.
+
 ## Main declarations
 
 * `BialgHom.cocharacterWeightSpace_eq_eigenspace`: over a characteristic-zero domain, cocharacter
   weight spaces on torsion-free comodules coincide with eigenspaces of the unit tangent
   differential.
+* `BialgHom.algEquivSelf_derivationComp_cocharacter`: the differential of a cocharacter of `D(X)` is
+  its pairing with characters.
 
 ## References
 
@@ -65,5 +71,23 @@ theorem cocharacterWeightSpace_eq_eigenspace {R H : Type*} [CommRing R] [IsDomai
       (eMult.toBialgHom.comp l) d₀ hinj (Multiplicative.ofAdd m), derivationComp_comp,
     LinearMap.comp_apply, derivationComp_derivationComp_eq_self_of_comp_eq_id _ _
       (BialgHom.ext eMult.symm_apply_apply), hd₀, toAdd_ofAdd]
+
+/-- **The differential of a cocharacter is the pairing with characters.** Let `ψ` be a cocharacter
+of `D(X)` and `π` the coordinate morphism of a homomorphism `D(X) → G`. If the function `h` on `G`
+restricts to the character `x` of `D(X)`, then the derivative of `h` along the tangent vector `b`
+of `𝔾ₘ` under `𝔾ₘ → D(X) → G` is `⟨x, ψ⟩ b`. -/
+theorem algEquivSelf_derivationComp_cocharacter {R H X B : Type*} [CommRing R]
+    [CommRing H] [Bialgebra R H] [CommGroup X] [Ring B] [Algebra R B]
+    (π : H →ₐc[R] MonoidAlgebra R X) (ψ : X →* Multiplicative ℤ) (b : B) {h : H} {x : X}
+    (hh : π h = MonoidAlgebra.single x 1) :
+    Bialgebra.CounitAlgebra.algEquivSelf R H B
+        (derivationComp (B := B) (π.cocharacter ψ)
+          (MultiplicativeGroup.tangentLinearEquiv.symm b) h) =
+      DiagonalizableGroup.pairing x ψ • b := by
+  have hc : π.cocharacter ψ h = LaurentPolynomial.T (DiagonalizableGroup.pairing x ψ) := by
+    rw [← cocharacter_id_comp, comp_apply, hh, cocharacter_id_single,
+      DiagonalizableGroup.pairing_def, LaurentPolynomial.T]
+  rw [algEquivSelf_derivationComp_apply, coe_toAlgHom, hc,
+    MultiplicativeGroup.tangentLinearEquiv_symm_apply_T]
 
 end BialgHom

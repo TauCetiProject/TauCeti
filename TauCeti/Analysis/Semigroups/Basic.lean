@@ -13,7 +13,7 @@ public import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
 # Strongly continuous semigroups
 
 This file contains the foundational C₀-semigroup structures, the nonnegative-time API
-(`map_zero`, `map_add`, `continuousAt_zero`, and their pointwise/tendsto forms),
+(`map_zero`, `map_add`, `map_sum`, `continuousAt_zero`, and their pointwise/tendsto forms),
 the `realOperator` real-time extension and its rebasing law `realOperator_apply_eq_sub_apply`,
 operator-norm local boundedness, and strong continuity within the nonnegative half-line.
 
@@ -101,6 +101,16 @@ This is `map_nsmul` with the left-hand side normalised: `nsmul_eq_mul` rewrites 
 theorem map_natCast_mul (S : StronglyContinuousSemigroup X) (t : ℝ≥0) (k : ℕ) :
     S ((k : ℝ≥0) * t) = (S t) ^ k := by
   simpa [nsmul_eq_mul] using S.map_nsmul t k
+
+/-- **The operator at a total time is the ordered product.** For durations `σ 0, …, σ (k - 1)`,
+`S (σ 0 + ⋯ + σ (k - 1)) = S (σ 0) ⋯ S (σ (k - 1))`. -/
+protected theorem map_sum (S : StronglyContinuousSemigroup X) {k : ℕ} (σ : Fin k → ℝ≥0) :
+    S (∑ j, σ j) = (List.ofFn fun j ↦ S (σ j)).prod := by
+  induction k with
+  | zero => simp [ContinuousLinearMap.one_def]
+  | succ k ih =>
+    rw [List.ofFn_succ, List.prod_cons, ← ih, Fin.sum_univ_succ, S.map_add,
+      ContinuousLinearMap.mul_def]
 
 /-- **The multi-step operator-norm bound.** If `‖S t‖ ≤ M`, then `‖S (k • t)‖ ≤ M ^ k` at every
 natural multiple of `t`. -/

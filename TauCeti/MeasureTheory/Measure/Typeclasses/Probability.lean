@@ -32,6 +32,8 @@ simplifies totalized distribution laws that reduce to zero outside their paramet
 
 * `MeasureTheory.Measure.one_sub_measure_compl_le` and its real-valued form
   `MeasureTheory.Measure.one_sub_measureReal_compl_le`
+* `MeasureTheory.Measure.measure_ne_zero_and_measure_compl_div_le`: if `μ sᶜ ≤ a < 1`, then
+  `μ s ≠ 0` and `μ sᶜ / μ s ≤ a / (1 - a)`, again for an arbitrary set `s`.
 * `MeasureTheory.Measure.measure_singleton_add_measure_singleton_le`: the masses of two distinct
   points add up to at most one.
 * `MeasureTheory.not_isProbabilityMeasure_zero`
@@ -99,6 +101,15 @@ theorem one_sub_measureReal_compl_le {Ω : Type*} [MeasurableSpace Ω] (μ : Mea
   have h := measureReal_union_le (μ := μ) s sᶜ
   rw [Set.union_compl_self, probReal_univ] at h
   linarith
+
+/-- Under a probability measure, a set whose complement has mass at most `a < 1` has positive
+mass, and its complement has at most `a / (1 - a)` times its mass. No measurability assumption on
+`s` is needed. -/
+theorem measure_ne_zero_and_measure_compl_div_le {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsProbabilityMeasure μ] {s : Set Ω} {a : ℝ≥0∞} (ha : a < 1)
+    (hsc : μ sᶜ ≤ a) : μ s ≠ 0 ∧ μ sᶜ / μ s ≤ a / (1 - a) := by
+  have hs : 1 - a ≤ μ s := (tsub_le_tsub_left hsc 1).trans (one_sub_measure_compl_le μ s)
+  exact ⟨((tsub_pos_of_lt ha).trans_le hs).ne', ENNReal.div_le_div hsc hs⟩
 
 /-- Under a probability measure on a space with measurable singletons, the masses of two distinct
 points add up to at most `1`. -/

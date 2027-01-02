@@ -12,10 +12,12 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 import TauCeti.Analysis.ODE.Regularity
+import TauCeti.Geometry.Symplectic.Floer.Continuation.Path
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.EndStructure
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.FloerPairsOfPants
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Height
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Operator
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 
 /-!
@@ -52,6 +54,8 @@ gradient in the metric
 * In the same namespace,
   `isFredholm_floerConformalW1pOperator_and_index_eq_of_mem_floerPairsOfPants`: its index on
   `W^{1,p}`, for `2 ≤ p < ∞`.
+* In the same namespace, `surjective_floerConformalW1pOperator_iff_of_mem_floerPairsOfPants`: the
+  operator is onto on `W^{1,p}` exactly when it is onto on `W^{1,2}`.
 
 ## References
 
@@ -75,38 +79,6 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
   {B : Set F}
 
 attribute [local instance] InnerProductSpace.complexToReal
-
-/-- A structure compatible with `ω` over `S` agrees over `S` with one compatible with `ω` over the
-whole plane: only its values at the punctures have to be changed. -/
-private theorem exists_eqOn_forall_compatible
-    (hJ : ContDiffOn ℝ 1 (fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
-      (thricePuncturedSphereReal ×ˢ univ))
-    (hJc : ∀ z ∈ thricePuncturedSphereReal, ∀ x, ω.Compatible (J z x)) :
-    ∃ J' : ℝ × ℝ → F → AlmostComplexStructure F, EqOn J' J thricePuncturedSphereReal ∧
-      ContDiffOn ℝ 1 (fun p : (ℝ × ℝ) × F ↦ (J' p.1 p.2).toLinearMap.toContinuousLinearMap)
-        (thricePuncturedSphereReal ×ˢ univ) ∧ ∀ z x, ω.Compatible (J' z x) := by
-  classical
-  have h₁ : positiveEndChart .inf (1, 0) ∈ thricePuncturedSphereReal :=
-    positiveEndChart_mem_thricePuncturedSphereReal one_pos
-  refine ⟨thricePuncturedSphereReal.piecewise J fun _ ↦ J (positiveEndChart .inf (1, 0)),
-    piecewise_eqOn _ _ _,
-    hJ.congr fun p hp ↦ by rw [piecewise_eq_of_mem _ _ _ hp.1], fun z x ↦ ?_⟩
-  by_cases hz : z ∈ thricePuncturedSphereReal
-  · rw [piecewise_eq_of_mem _ _ _ hz]
-    exact hJc z hz x
-  · rw [piecewise_eq_of_notMem _ _ _ hz]
-    exact hJc _ h₁ x
-
-/-- The linearized operator depends on the almost complex structures only over `S`. -/
-private theorem floerConformalSobolevOperator_congr_structure
-    {J' : ℝ × ℝ → F → AlmostComplexStructure F} (h : EqOn J' J thricePuncturedSphereReal)
-    {Ks Kt : ℝ × ℝ → F → ℝ} {v : ℝ × ℝ → F} :
-    ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
-        (fun z y ↦ (J' z y).toLinearMap.toContinuousLinearMap) Ks Kt v =
-      ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt v :=
-  ω.floerConformalSobolevOperator_congr_of_eqOn isOpen_thricePuncturedSphereReal.measurableSet
-    fun z hz ↦ ω.floerConformalJetCoeff_congr_data _ _ (by simp only [h hz]) rfl rfl
 
 /-- **The index of a Floer pair of pants.** Let `F` be a complex inner product space with the
 symplectic form `ω = Im ⟪·, ·⟫`. Let `K` be equal to `H_q(t) dt` beyond `T₀` on each end `q`, for
@@ -184,7 +156,7 @@ theorem isFredholm_and_index_eq_sum_orbitConleyZehnderIndex_sub_of_mem_floerPair
       ((imInnerSymplecticForm F).contDiff_hamiltonianVectorField_uncurry
         (contDiff_uncurry_positiveEndHamiltonian (hHs r))) (hy r)
   -- The values of `J` at the punctures do not matter.
-  obtain ⟨J', hJJ', hJ', hJ'c⟩ := exists_eqOn_forall_compatible (hJ.of_le (hle (n := 1))) hJc
+  obtain ⟨J', hJJ', hJ', hJ'c⟩ := exists_eqOn_forall_compatible hJc (hJ.of_le (hle (n := 1)))
   rw [← floerConformalSobolevOperator_congr_structure hJJ']
   exact isFredholm_and_index_eq_sum_orbitConleyZehnderIndex_sub_of_exp_of_endStructure hH
     (fun r ↦ contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH r) (hH r)
@@ -263,5 +235,51 @@ theorem isFredholm_floerConformalW1pOperator_and_index_eq_of_mem_floerPairsOfPan
       hnd hKs hKt hJ hv) hp hpt hF
   rw [floerConformalW1pOperator_def]
   exact ⟨hF', by rw [hind', hind]⟩
+
+/-- **Regularity of a Floer pair of pants does not depend on the exponent.** For data as in
+`isFredholm_floerConformalW1pOperator_and_index_eq_of_mem_floerPairsOfPants`, let `v` be a Floer
+pair of pants in `B` whose linearized operator `D_v : W^{1,2}_0(S) → L²(S)` is Fredholm, and let
+`2 ≤ p < ∞`. Then `D_v` is onto as an operator `W^{1,p}_0(S) → Lᵖ(S)`, for the norms of the
+cylindrical metric, if and only if it is onto as an operator `W^{1,2}_0(S) → L²(S)`. -/
+theorem surjective_floerConformalW1pOperator_iff_of_mem_floerPairsOfPants
+    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : ∀ q, Periodic (H q) 1) (hB : IsCompact B)
+    (hJet : ∀ r t, ∀ x ∈ B, ω.Tames (Je r t x))
+    (hJeq : ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart r ζ) = Je r ζ.2)
+    {L : Puncture → ℝ≥0}
+    (hL : ∀ r, LipschitzWith (L r)
+      (ω.timeDependentHamiltonianSuspension (positiveEndHamiltonian H r)))
+    (hnd : ∀ r, ∀ y : ℝ → F, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (y t)) t) →
+      (∀ t, y t ∈ B) → IsNondegenerateFixedPt 𝓘(ℝ, F)
+        (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H r) (hL r) 0 1) (y 0))
+    (hKs : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hKt : ContDiffOn ℝ (⊤ : ℕ∞)
+      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hJ : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+      (thricePuncturedSphereReal ×ˢ univ))
+    {E : ℝ} {a : Puncture → ℝ} {v : ℝ × ℝ → F} (hv : v ∈ ω.floerPairsOfPants K J H B E a)
+    {p : ℝ≥0∞} (hp : 2 ≤ p) (hpt : p ≠ ∞) [Fact (1 ≤ p)]
+    (hF : (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) v).IsFredholm) :
+    Surjective (ω.floerConformalW1pOperator thricePuncturedSphereReal cylindricalWeight p
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) v) ↔
+      Surjective (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) v) := by
+  rw [floerConformalSobolevOperator_def] at hF ⊢
+  rw [floerConformalW1pOperator_def]
+  exact (ω.isCauchyRiemannField_floerConformalJetCoeff_of_mem_floerPairsOfPants hKH hH hB hJet hJeq
+    hL hnd hKs hKt hJ hv).surjective_iff_of_H1 hasBoundedGeometry_cylindricalWeight
+      isHeight_cylindricalHeight hp hpt hF
 
 end TauCeti.SymplecticForm

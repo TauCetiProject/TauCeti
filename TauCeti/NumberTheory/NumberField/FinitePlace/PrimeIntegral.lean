@@ -51,7 +51,7 @@ theorem exists_coprime_natCast_mul_isIntegral_iff {K : Type*} [Field K] [NumberF
     simpa only [ha, map_mul, hval, one_mul] using v.valuation_le_one (K := K) a
   · intro hx
     let n := Algebra.natDenominator x
-    have hn : n ≠ 0 := Algebra.natDenominator_ne_zero_of_isAlgebraic_rat (.of_finite ℚ x)
+    have hn : n ≠ 0 := Algebra.natDenominator_ne_zero_iff_isAlgebraic_rat.mpr (.of_finite ℚ x)
     have hnx : IsIntegral ℤ ((n : K) * x) :=
       nsmul_eq_mul n x ▸ Algebra.isIntegral_natDenominator_smul x
     refine ⟨n, ?_, hnx⟩

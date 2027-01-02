@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+public import TauCeti.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.PDE.Vortex.Deformation
-import Mathlib.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -399,6 +399,14 @@ theorem inner_gaugeFixedAdjointZerothOrder (w u v : EuclideanSpace ℝ (Fin 4)) 
   have h := inner_gaugeFixedAdjointZerothOrder w v (EuclideanSpace.single i 1)
   simp only [EuclideanSpace.inner_single_right, one_mul, conj_trivial] at h
   simp [h, PiLp.inner_apply, mul_comm]
+
+open ContinuousLinearMap in
+/-- Taking the adjoint in the second argument of the zeroth-order term of `L_x` gives the
+zeroth-order term of `L_x*` as a bilinear map. -/
+@[simp] theorem adjointRealCLM_comp_gaugeFixedZerothOrder :
+    adjointRealCLM ∘L gaugeFixedZerothOrder = gaugeFixedAdjointZerothOrder := by
+  ext w v : 2
+  simp
 
 /-- The formal adjoint is the sum of its first-order part, applied to the gradients of the
 coordinates of the test field, and its zeroth-order part. -/

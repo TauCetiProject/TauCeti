@@ -10,7 +10,7 @@ public import TauCeti.Algebra.CrossedProduct.Splitting.Class
 import Mathlib.Algebra.Ring.Action.ConjAct
 import TauCeti.Algebra.CentralSimple.SkolemNoether
 import TauCeti.Algebra.CrossedProduct.Cyclic.Generator
-import TauCeti.FieldTheory.Galois.Cyclic
+import TauCeti.FieldTheory.Galois.Cyclic.Basic
 
 /-!
 # Algebras split by a cyclic extension of their degree
