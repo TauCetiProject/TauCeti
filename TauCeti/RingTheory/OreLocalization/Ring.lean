@@ -148,46 +148,52 @@ theorem universalHom_surjective_iff [Semiring R] [Semiring T] {S : Submonoid R} 
   rw [coe_universalHom]
   exact universalMulHom_surjective_iff f.toMonoidHom fS hf
 
-/-- **Recognition of an Ore localization.** Let `f : R →+* T` be an injective ring homomorphism that
-sends the elements of `S` to units. If every element of `T` has a left multiple by some `f s` with
-`s ∈ S` in the range of `f`, then `T` is the localization of `R` at `S`. -/
+/-- **Recognition of an Ore localization.** Let `f : R →+* T` be an injective ring homomorphism whose
+restriction to `S` is a homomorphism `fS` to the units of `T`. If every element of `T` has a left
+multiple by some `f s` with `s ∈ S` in the range of `f`, then `T` is the localization of `R` at
+`S`. -/
 noncomputable def ringEquivOfInjective [Semiring R] [Semiring T] {S : Submonoid R} [OreSet S]
-    (f : R →+* T) (hf : ∀ s : S, IsUnit (f s)) (hinj : Function.Injective f)
+    (f : R →+* T) (fS : S →* Tˣ) (hf : ∀ s : S, f s = fS s) (hinj : Function.Injective f)
     (hT : ∀ t, ∃ s : S, f s * t ∈ Set.range f) : OreLocalization S R ≃+* T :=
-  RingEquiv.ofBijective
-    (universalHom f (IsUnit.liftRight ((f : R →* T).comp S.subtype) hf)
-      fun s ↦ (IsUnit.coe_liftRight ((f : R →* T).comp S.subtype) hf s).symm)
-    ⟨universalHom_injective _ _ _ hinj, (universalHom_surjective_iff _ _ _).2 hT⟩
+  RingEquiv.ofBijective (universalHom f fS hf)
+    ⟨universalHom_injective f fS hf hinj, (universalHom_surjective_iff f fS hf).2 hT⟩
 
 section
 
-variable [Semiring R] [Semiring T] {S : Submonoid R} [OreSet S] (f : R →+* T)
-  (hf : ∀ s : S, IsUnit (f s)) (hinj : Function.Injective f)
+variable [Semiring R] [Semiring T] {S : Submonoid R} [OreSet S] (f : R →+* T) (fS : S →* Tˣ)
+  (hf : ∀ s : S, f s = fS s) (hinj : Function.Injective f)
   (hT : ∀ t, ∃ s : S, f s * t ∈ Set.range f)
 
 /-- `ringEquivOfInjective` sends the fraction `r /ₒ s` to `(f s)⁻¹ * f r`. -/
 -- Not a `simp` lemma, since it would rewrite `r /ₒ 1` to `(f 1)⁻¹ * f r`.
 theorem ringEquivOfInjective_oreDiv (r : R) (s : S) :
-    ringEquivOfInjective f hf hinj hT (r /ₒ s) = ↑(hf s).unit⁻¹ * f r :=
-  universalHom_apply f _ fun s ↦ (IsUnit.coe_liftRight ((f : R →* T).comp S.subtype) hf s).symm
+    ringEquivOfInjective f fS hf hinj hT (r /ₒ s) = ↑(fS s)⁻¹ * f r :=
+  universalHom_apply f fS hf
 
 /-- The value of `ringEquivOfInjective` at a fraction, with the denominator cleared. -/
 @[simp]
 theorem mul_ringEquivOfInjective_oreDiv (r : R) (s : S) :
-    f s * ringEquivOfInjective f hf hinj hT (r /ₒ s) = f r := by
-  rw [ringEquivOfInjective_oreDiv, ← mul_assoc, IsUnit.mul_val_inv, one_mul]
+    f s * ringEquivOfInjective f fS hf hinj hT (r /ₒ s) = f r := by
+  rw [ringEquivOfInjective_oreDiv, hf, Units.mul_inv_cancel_left]
 
 /-- `ringEquivOfInjective` extends the given homomorphism. -/
 @[simp]
 theorem ringEquivOfInjective_oreDiv_one (r : R) :
-    ringEquivOfInjective f hf hinj hT (r /ₒ 1) = f r :=
-  universalHom_commutes f _ fun s ↦ (IsUnit.coe_liftRight ((f : R →* T).comp S.subtype) hf s).symm
+    ringEquivOfInjective f fS hf hinj hT (r /ₒ 1) = f r :=
+  universalHom_commutes f fS hf
 
 /-- The inverse of `ringEquivOfInjective` sends `f r` to the fraction `r /ₒ 1`. -/
 @[simp]
 theorem ringEquivOfInjective_symm_apply (r : R) :
-    (ringEquivOfInjective f hf hinj hT).symm (f r) = r /ₒ 1 := by
+    (ringEquivOfInjective f fS hf hinj hT).symm (f r) = r /ₒ 1 := by
   rw [RingEquiv.symm_apply_eq, ringEquivOfInjective_oreDiv_one]
+
+variable {f} in
+/-- If `f s * t = f r` with `s ∈ S`, the inverse of `ringEquivOfInjective` sends `t` to the fraction
+`r /ₒ s`. -/
+theorem ringEquivOfInjective_symm_eq_oreDiv {t : T} {r : R} {s : S} (h : f s * t = f r) :
+    (ringEquivOfInjective f fS hf hinj hT).symm t = r /ₒ s := by
+  rw [RingEquiv.symm_apply_eq, ringEquivOfInjective_oreDiv, ← h, hf, Units.inv_mul_cancel_left]
 
 end
 

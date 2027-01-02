@@ -60,6 +60,7 @@ embeds the group algebra of `M ⧸ K_M`.
   double cosets, and on classes in `M ⧸ K_M`.
 * `Subgroup.HasIwahoriFactorization.eq_heckeRingHomLift_iff`,
   `Subgroup.HasIwahoriFactorization.eq_heckeAlgHomLift_iff`,
+  `Subgroup.HasIwahoriFactorization.eq_monoidAlgebraHeckeAlgHomLift_iff`,
   `Subgroup.HasIwahoriFactorization.heckeRingHomLift_injective`: uniqueness and injectivity of the
   extension.
 
@@ -107,18 +108,16 @@ private theorem supHeckeRingHom_heckeRingHom (h : K.HasIwahoriFactorization N N'
   congrArg (HeckeCosetModule.mapSubmonoidRingHom R le_top)
     ((RingEquiv.ofBijective _ (h.heckeRingHom_bijective R hN hNM hΔ)).symm_apply_apply x)
 
-private theorem supHeckeRingHom_single_map (h : K.HasIwahoriFactorization N N' φ) :
+private theorem supHeckeRingHom_single_map (h : K.HasIwahoriFactorization N N' φ) (a : Δ) (r : R) :
     h.supHeckeRingHom R hN hNM hΔ (HeckeCosetModule.single R (HeckeCoset.mk K K
-        ⟨φ z, Submonoid.mem_sup_right (Submonoid.mem_map_of_mem φ z.property)⟩) 1) =
-      HeckeCosetModule.mapSubmonoidRingHom R le_top (HeckeCosetModule.single R (.mk _ _ z) 1) := by
+        ⟨φ a, Submonoid.mem_sup_right (Submonoid.mem_map_of_mem φ a.property)⟩) r) =
+      HeckeCosetModule.mapSubmonoidRingHom R le_top (HeckeCosetModule.single R (.mk _ _ a) r) := by
   rw [← h.supHeckeRingHom_heckeRingHom R hN hNM hΔ, heckeRingHom_single, HeckeCoset.mapComap_mk]
 
 include hz in
-private theorem isUnit_supHeckeRingHom (h : K.HasIwahoriFactorization N N' φ)
-    (s : Submonoid.powers (HeckeCosetModule.single R (HeckeCoset.mk K K
-      ⟨φ z, Submonoid.mem_sup_right (Submonoid.mem_map_of_mem φ z.property)⟩) 1 :
-        𝕋 (K.toSubmonoid ⊔ Δ.map φ) K R)) : IsUnit (h.supHeckeRingHom R hN hNM hΔ s) := by
-  refine IsUnit.map_powers ?_ s
+private theorem isUnit_supHeckeRingHom (h : K.HasIwahoriFactorization N N' φ) :
+    IsUnit (h.supHeckeRingHom R hN hNM hΔ (HeckeCosetModule.single R (HeckeCoset.mk K K
+      ⟨φ z, Submonoid.mem_sup_right (Submonoid.mem_map_of_mem φ z.property)⟩) 1)) := by
   rw [h.supHeckeRingHom_single_map R hN hNM hΔ]
   exact HeckeCosetModule.isUnit_mapSubmonoidRingHom_single R le_top hz (Submonoid.mem_top _)
 
@@ -150,8 +149,9 @@ theorem nonempty_oreSet_powers_single_map (h : K.HasIwahoriFactorization N N' φ
   have : IsHeckeTriple (⊤ : Submonoid M) (K.comap φ) (K.comap φ) :=
     .of_forall_exists_mul_mem (le_top (a := Δ)) fun m _ ↦
       (hpow m).elim fun n hn ↦ ⟨_, pow_mem z.property n, hn⟩
+  have hu := h.isUnit_supHeckeRingHom R hN hNM hΔ hz
   nonempty_oreSet_of_injective (h.supHeckeRingHom R hN hNM hΔ)
-    (h.supHeckeRingHom_injective R hN hNM hΔ) (h.isUnit_supHeckeRingHom R hN hNM hΔ hz)
+    (h.supHeckeRingHom_injective R hN hNM hΔ) (fun s ↦ ⟨hu.powersHom s, hu.coe_powersHom s⟩)
     (h.exists_supHeckeRingHom_mul_mem_range R hN hNM hΔ hz hpow)
 
 variable [OreSet (Submonoid.powers (HeckeCosetModule.single R (HeckeCoset.mk K K
@@ -168,7 +168,9 @@ noncomputable def oreLocalizationRingEquiv (h : K.HasIwahoriFactorization N N' �
       ⟨φ z, Submonoid.mem_sup_right (Submonoid.mem_map_of_mem φ z.property)⟩) 1 :
         𝕋 (K.toSubmonoid ⊔ Δ.map φ) K R))
         (𝕋 (K.toSubmonoid ⊔ Δ.map φ) K R) ≃+* 𝕋 (⊤ : Submonoid M) (K.comap φ) R :=
-  ringEquivOfInjective (h.supHeckeRingHom R hN hNM hΔ) (h.isUnit_supHeckeRingHom R hN hNM hΔ hz)
+  ringEquivOfInjective (h.supHeckeRingHom R hN hNM hΔ)
+    (h.isUnit_supHeckeRingHom R hN hNM hΔ hz).powersHom
+    (fun s ↦ ((h.isUnit_supHeckeRingHom R hN hNM hΔ hz).coe_powersHom s).symm)
     (h.supHeckeRingHom_injective R hN hNM hΔ)
     (h.exists_supHeckeRingHom_mul_mem_range R hN hNM hΔ hz hpow)
 
@@ -181,7 +183,7 @@ theorem oreLocalizationRingEquiv_heckeRingHom (h : K.HasIwahoriFactorization N N
         (h.heckeRingHom R hN hNM hΔ le_sup_right x /ₒ 1) =
       HeckeCosetModule.mapSubmonoidRingHom R le_top x := by
   rw [← h.supHeckeRingHom_heckeRingHom R hN hNM hΔ]
-  exact ringEquivOfInjective_oreDiv_one _ _ _ _ _
+  exact ringEquivOfInjective_oreDiv_one _ _ _ _ _ _
 
 /-- The value of `oreLocalizationRingEquiv` at the fraction with numerator the image of an element
 `x` of the Hecke ring of `(Δ, K_M)` and denominator `[K φ(z) K]ⁿ`, with the denominator cleared. -/
@@ -193,7 +195,9 @@ theorem pow_mul_oreLocalizationRingEquiv_heckeRingHom (h : K.HasIwahoriFactoriza
           (h.heckeRingHom R hN hNM hΔ le_sup_right x /ₒ Submonoid.pow _ n) =
       HeckeCosetModule.mapSubmonoidRingHom R le_top x := by
   have := mul_ringEquivOfInjective_oreDiv (h.supHeckeRingHom R hN hNM hΔ)
-    (h.isUnit_supHeckeRingHom R hN hNM hΔ hz) (h.supHeckeRingHom_injective R hN hNM hΔ)
+    (h.isUnit_supHeckeRingHom R hN hNM hΔ hz).powersHom
+    (fun s ↦ ((h.isUnit_supHeckeRingHom R hN hNM hΔ hz).coe_powersHom s).symm)
+    (h.supHeckeRingHom_injective R hN hNM hΔ)
     (h.exists_supHeckeRingHom_mul_mem_range R hN hNM hΔ hz hpow)
     (h.heckeRingHom R hN hNM hΔ le_sup_right x) (Submonoid.pow _ n)
   rw [oreLocalizationRingEquiv]
@@ -242,17 +246,10 @@ theorem oreLocalizationRingEquiv_symm_single_eq_oreDiv (h : K.HasIwahoriFactoriz
         (HeckeCosetModule.single R (HeckeCoset.mk _ _ m) r) =
       HeckeCosetModule.single R (HeckeCoset.mk K K ⟨φ ((z : M) ^ n * m),
         Submonoid.mem_sup_right (Submonoid.mem_map_of_mem φ hm)⟩) r /ₒ Submonoid.pow _ n := by
-  have hu := HeckeCosetModule.isUnit_mapSubmonoidRingHom_single R (le_top (a := Δ)) hz
-    (Submonoid.mem_top _)
-  have h₁ := HeckeCosetModule.mapSubmonoidRingHom_single_pow_mul_single R le_top hz hm r
-  have h₂ := h.pow_mul_oreLocalizationRingEquiv_heckeRingHom R hN hNM hΔ hz hpow
-    (HeckeCosetModule.single R (HeckeCoset.mk _ _ ⟨_, hm⟩) r) n
-  rw [HeckeCosetModule.mapSubmonoidRingHom_single, HeckeCoset.map_mk] at hu
-  rw [HeckeCosetModule.mapSubmonoidRingHom_single R _ (HeckeCoset.mk _ _ z), HeckeCoset.map_mk]
-    at h₁
-  rw [heckeRingHom_single, HeckeCoset.mapComap_mk] at h₂
-  rw [RingEquiv.symm_apply_eq]
-  exact (hu.pow n).mul_left_cancel (h₁.trans h₂.symm)
+  refine ringEquivOfInjective_symm_eq_oreDiv _ _ _ _ ?_
+  rw [Submonoid.pow_coe, map_pow, supHeckeRingHom_single_map]
+  exact (HeckeCosetModule.mapSubmonoidRingHom_single_pow_mul_single R le_top hz hm r).trans
+    (h.supHeckeRingHom_single_map R hN hNM hΔ ⟨_, hm⟩ r).symm
 
 end Equiv
 
@@ -462,6 +459,48 @@ theorem monoidAlgebraHeckeAlgHomLift_single (h : K.HasIwahoriFactorization N N' 
         (HeckeCoset.mk K K ⟨φ a, hΔ' (Submonoid.mem_map_of_mem φ a.property)⟩) r := by
   rw [monoidAlgebraHeckeAlgHomLift, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
     HeckeCosetModule.quotientAlgEquiv_symm_single_mk, coe_heckeAlgHomLift, heckeRingHomLift_single]
+
+/-- `monoidAlgebraHeckeAlgHomLift` sends the class of `z⁻¹` to the inverse of `[K φ(z) K]`. -/
+@[simp]
+theorem monoidAlgebraHeckeAlgHomLift_single_inv (h : K.HasIwahoriFactorization N N' φ) :
+    h.monoidAlgebraHeckeAlgHomLift R hN hNM hΔ hpow hΔ' hu
+      (MonoidAlgebra.single ((z : M) : M ⧸ K.comap φ)⁻¹ 1) = ↑hu.unit⁻¹ := by
+  rw [← QuotientGroup.mk_inv, monoidAlgebraHeckeAlgHomLift, AlgHom.comp_apply,
+    AlgEquiv.coe_toAlgHom, HeckeCosetModule.quotientAlgEquiv_symm_single_mk, coe_heckeAlgHomLift,
+    heckeRingHomLift_single_inv]
+
+/-- `monoidAlgebraHeckeAlgHomLift` restricts to `monoidAlgebraHeckeAlgHom` on the monoid algebra of
+the image of `Δ`. -/
+@[simp]
+theorem monoidAlgebraHeckeAlgHomLift_comp_mapDomainAlgHom (h : K.HasIwahoriFactorization N N' φ) :
+    (h.monoidAlgebraHeckeAlgHomLift R hN hNM hΔ hpow hΔ' hu).comp
+        (MonoidAlgebra.mapDomainAlgHom R R (Δ.map (QuotientGroup.mk' (K.comap φ))).subtype) =
+      h.monoidAlgebraHeckeAlgHom R hN hNM hΔ hΔ' := by
+  refine MonoidAlgebra.algHom_ext ?_ (Subsingleton.elim _ _)
+  rintro ⟨_, a, ha, rfl⟩
+  rw [AlgHom.comp_apply, MonoidAlgebra.mapDomainAlgHom_apply, MonoidAlgebra.mapDomain_single]
+  exact (h.monoidAlgebraHeckeAlgHomLift_single R hN hNM hΔ hpow hΔ' hu ⟨a, ha⟩ 1).trans
+    (h.monoidAlgebraHeckeAlgHom_single R hN hNM hΔ hΔ' ⟨a, ha⟩ 1).symm
+
+/-- `monoidAlgebraHeckeAlgHomLift` is the only algebra homomorphism that sends the class of each
+`a ∈ Δ` to `[K φ(a) K]`. -/
+theorem eq_monoidAlgebraHeckeAlgHomLift_iff (h : K.HasIwahoriFactorization N N' φ)
+    {ψ : MonoidAlgebra R (M ⧸ K.comap φ) →ₐ[R] 𝕋 Δ' K R} :
+    ψ = h.monoidAlgebraHeckeAlgHomLift R hN hNM hΔ hpow hΔ' hu ↔
+      ∀ a : Δ, ψ (MonoidAlgebra.single ((a : M) : M ⧸ K.comap φ) 1) =
+        HeckeCosetModule.single R
+          (HeckeCoset.mk K K ⟨φ a, hΔ' (Submonoid.mem_map_of_mem φ a.property)⟩) 1 := by
+  refine ⟨?_, fun hψ ↦ MonoidAlgebra.algHom_ext (fun m ↦ ?_) (Subsingleton.elim _ _)⟩
+  · rintro rfl a
+    exact h.monoidAlgebraHeckeAlgHomLift_single R hN hNM hΔ hpow hΔ' hu a 1
+  · -- `[K φ(z) K]ⁿ` is a unit, and multiplying by it reduces to the class of `zⁿ m ∈ Δ`.
+    induction m using QuotientGroup.induction_on with | H m =>
+    obtain ⟨n, hn⟩ := hpow m
+    refine (hu.pow n).mul_left_cancel ?_
+    rw [h.pow_mul_monoidAlgebraHeckeAlgHomLift_single R hN hNM hΔ hpow hΔ' hu hn, ← hψ z,
+      ← map_pow, ← map_mul, MonoidAlgebra.single_pow, MonoidAlgebra.single_mul_single, one_pow,
+      one_mul, ← QuotientGroup.mk_pow, ← QuotientGroup.mk_mul]
+    exact hψ ⟨_, hn⟩
 
 /-- **`monoidAlgebraHeckeAlgHomLift` is injective.** -/
 theorem monoidAlgebraHeckeAlgHomLift_injective (h : K.HasIwahoriFactorization N N' φ) :

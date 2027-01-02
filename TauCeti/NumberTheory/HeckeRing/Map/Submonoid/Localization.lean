@@ -146,8 +146,9 @@ theorem nonempty_oreSet_powers_single :
     Nonempty (OreSet (Submonoid.powers (single R (HeckeCoset.mk H H z) 1 : 𝕋 Δ₁ H R))) :=
   have : IsHeckeTriple Δ₂ H H := .of_forall_exists_mul_mem hΔ fun g hg ↦
     (hpow g hg).elim fun n hn ↦ ⟨_, pow_mem z.property n, hn⟩
+  have hu := isUnit_mapSubmonoidRingHom_single R hΔ hz hzi
   nonempty_oreSet_of_injective (mapSubmonoidRingHom R hΔ) (mapSubmonoidRingHom_injective R hΔ)
-    (isUnit_mapSubmonoidRingHom_single R hΔ hz hzi).map_powers
+    (fun s ↦ ⟨hu.powersHom s, hu.coe_powersHom s⟩)
     (exists_mem_powers_mul_mem_range R hΔ hz hpow)
 
 section Localization
@@ -162,14 +163,15 @@ noncomputable def oreLocalizationRingEquiv :
     OreLocalization (Submonoid.powers (single R (HeckeCoset.mk H H z) 1)) (𝕋 Δ₁ H R) ≃+*
       𝕋 Δ₂ H R :=
   ringEquivOfInjective (mapSubmonoidRingHom R hΔ)
-    (isUnit_mapSubmonoidRingHom_single R hΔ hz hzi).map_powers
+    (isUnit_mapSubmonoidRingHom_single R hΔ hz hzi).powersHom
+    (fun s ↦ ((isUnit_mapSubmonoidRingHom_single R hΔ hz hzi).coe_powersHom s).symm)
     (mapSubmonoidRingHom_injective R hΔ) (exists_mem_powers_mul_mem_range R hΔ hz hpow)
 
 /-- `oreLocalizationRingEquiv` extends the inclusion of Hecke rings. -/
 @[simp]
 theorem oreLocalizationRingEquiv_oreDiv_one (x : 𝕋 Δ₁ H R) :
     oreLocalizationRingEquiv R hΔ hz hzi hpow (x /ₒ 1) = mapSubmonoidRingHom R hΔ x :=
-  ringEquivOfInjective_oreDiv_one _ _ _ _ x
+  ringEquivOfInjective_oreDiv_one _ _ _ _ _ x
 
 /-- The value of `oreLocalizationRingEquiv` at a fraction, with the denominator cleared. -/
 @[simp]
@@ -177,7 +179,7 @@ theorem mul_oreLocalizationRingEquiv_oreDiv (x : 𝕋 Δ₁ H R)
     (s : Submonoid.powers (single R (HeckeCoset.mk H H z) 1 : 𝕋 Δ₁ H R)) :
     mapSubmonoidRingHom R hΔ s * oreLocalizationRingEquiv R hΔ hz hzi hpow (x /ₒ s) =
       mapSubmonoidRingHom R hΔ x :=
-  mul_ringEquivOfInjective_oreDiv _ _ _ _ x s
+  mul_ringEquivOfInjective_oreDiv _ _ _ _ _ x s
 
 /-- The inverse of `oreLocalizationRingEquiv` sends the elements of the Hecke ring of `(Δ₁, H)` to
 the corresponding fractions with denominator one. -/
@@ -185,7 +187,7 @@ the corresponding fractions with denominator one. -/
 theorem oreLocalizationRingEquiv_symm_mapSubmonoidRingHom (x : 𝕋 Δ₁ H R) :
     (oreLocalizationRingEquiv R hΔ hz hzi hpow).symm (mapSubmonoidRingHom R hΔ x) =
       x /ₒ 1 :=
-  ringEquivOfInjective_symm_apply _ _ _ _ x
+  ringEquivOfInjective_symm_apply _ _ _ _ _ x
 
 /-- The inverse of `oreLocalizationRingEquiv` sends the double coset of an element `g` of `Δ₁` to
 the fraction `[H g H] /ₒ 1`. -/
@@ -204,12 +206,8 @@ theorem oreLocalizationRingEquiv_symm_single_eq_oreDiv {g : Δ₂} {n : ℕ}
     (hg : (z : G) ^ n * g ∈ Δ₁) (r : R) :
     (oreLocalizationRingEquiv R hΔ hz hzi hpow).symm (single R (HeckeCoset.mk H H g) r) =
       single R (HeckeCoset.mk H H ⟨(z : G) ^ n * g, hg⟩) r /ₒ Submonoid.pow _ n := by
-  have h := mul_oreLocalizationRingEquiv_oreDiv R hΔ hz hzi hpow
-    (single R (HeckeCoset.mk H H ⟨_, hg⟩) r) (Submonoid.pow _ n)
-  rw [Submonoid.pow_coe, map_pow] at h
-  rw [RingEquiv.symm_apply_eq]
-  exact ((isUnit_mapSubmonoidRingHom_single R hΔ hz hzi).pow n).mul_left_cancel
-    ((mapSubmonoidRingHom_single_pow_mul_single R hΔ hz hg r).trans h.symm)
+  refine ringEquivOfInjective_symm_eq_oreDiv _ _ _ _ ?_
+  rw [Submonoid.pow_coe, map_pow, mapSubmonoidRingHom_single_pow_mul_single R hΔ hz hg r]
 
 end Localization
 
