@@ -221,12 +221,15 @@ private theorem exists_forall_norm_apply_sub_integral_le {𝕜 V : Type*} [RCLik
     (hi : Integrable (fun x ↦ p (f x)) μ) {ε : ℝ} (hε : 0 < ε) :
     ∃ v, ∀ ℓ : V →ₗ[𝕜] 𝕜, (∀ y, ‖ℓ y‖ ≤ p y) → ‖ℓ v - ∫ x, ℓ (f x) ∂μ‖ ≤ ε := by
   let _ : SeminormedAddCommGroup V := p.toAddGroupSeminorm.toSeminormedAddCommGroup
-  let _ : NormedSpace 𝕜 V := ⟨fun a b ↦ (map_smul_eq_mul p a b).le⟩
+  -- The norm of this instance is `p` by construction.
+  have hnorm (y : V) : ‖y‖ = p y := rfl
+  let _ : NormedSpace 𝕜 V := ⟨fun a b ↦ by simpa only [hnorm] using (map_smul_eq_mul p a b).le⟩
   let _ : NormedSpace ℝ (UniformSpace.Completion V) := .restrictScalars ℝ 𝕜 _
   let j : V →L[𝕜] UniformSpace.Completion V := UniformSpace.Completion.toComplL
-  have hj (y : V) : ‖j y‖ = p y := UniformSpace.Completion.norm_coe y
+  have hj (y : V) : ‖j y‖ = p y := (UniformSpace.Completion.norm_coe y).trans (hnorm y)
   have hjf : Continuous fun x ↦ j (f x) := j.continuous.comp <| continuous_iff_continuousAt.2
-    fun x ↦ tendsto_iff_norm_sub_tendsto_zero.2 <| (hf (f x)).tendsto' x 0 (by simp)
+    fun x ↦ tendsto_iff_norm_sub_tendsto_zero.2 <| by
+      simpa only [hnorm] using (hf (f x)).tendsto' x 0 (by simp)
   have hint : Integrable (fun x ↦ j (f x)) μ := by
     borelize (UniformSpace.Completion V)
     exact (integrable_norm_iff (stronglyMeasurable_iff_measurable_separable.2

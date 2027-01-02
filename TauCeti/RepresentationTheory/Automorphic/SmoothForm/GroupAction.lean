@@ -149,8 +149,7 @@ coefficients of the adjoint representation have moderate growth for the height. 
 theorem isOfModerateGrowth_smoothAutomorphicStageContRepresentation
     (hm : (contRepresentation I H Γ J N).IsOfModerateGrowth H.restrictFst) :
     (smoothAutomorphicStageContRepresentation H Γ J N h𝔞).IsOfModerateGrowth H.restrictFst :=
-  hm.of_isInducing (T := (smoothAutomorphicStage I H Γ J N 𝔞).subtype) .subtypeVal
-    fun g f ↦ by simp
+  hm.subrepresentation _
 
 end CompleteSpace
 
