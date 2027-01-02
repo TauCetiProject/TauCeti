@@ -80,7 +80,8 @@ theorem hom_mgradient_riccati_on {f : M → ℝ} {U : Set M} (hU : IsOpen U)
   have hYx := hY.mdifferentiable (by simp) x
   have hhom := hom_apply cov cov
     ((hA.contMDiffAt (hU.mem_nhds hx)).mdifferentiableAt (by simp)) hYx (G x)
-  have hR := cov.curvatureTensor_apply_of_contMDiffOn x hU hx hY.contMDiffOn hG hG
+  have hR := cov.curvatureTensor_apply_of_contMDiffOn x hU hx
+    (hY.of_le (by simp)).contMDiffOn (hG.of_le (by simp)) (hG.of_le (by simp))
   rw [curvatureOperator_apply, hSzero, zero_apply, zero_sub] at hR
   have ht : cov.IsTorsionFree := (isTorsionFree_iff_torsion_eq_zero cov).mpr
     (torsion_leviCivitaConnection_eq_zero I)

@@ -78,6 +78,8 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
   strong metric of class `C^(l+1)` is of class `C^l`, for `l ≤ ∞`.
 * `exists_leviCivitaConnection`: a strong metric of class `C^(l+1)` on a manifold modelled on a
   Banach space has a torsion-free compatible connection of class `C^l`.
+* `exists_isLeviCivitaConnection`: on a finite-dimensional manifold, every nondegenerate metric of
+  class `C^(l+1)` has a Levi-Civita connection of class `C^l`.
 * `chartLeviCivitaConnection_apply_eq_leviCivitaConnection`: on a finite-dimensional model it
   agrees with the Levi-Civita connection constructed from the Koszul formula.
 
@@ -476,6 +478,18 @@ theorem exists_leviCivitaConnection [CompleteSpace E] {l : ℕ∞ω} (hl : l ≤
   ⟨g.chartLeviCivitaConnection, contMDiffCovariantDerivative_chartLeviCivitaConnection hl hlk hg,
     isMetricCompatible_chartLeviCivitaConnection (le_add_self.trans hlk) hg,
     g.isTorsionFree_chartLeviCivitaConnection⟩
+
+variable (g) in
+/-- On a finite-dimensional manifold, a nondegenerate metric of class `C^(l+1)`, `l ≤ ∞`, of any
+signature has a Levi-Civita connection of class `C^l`. In particular a `C²` metric has one of class
+`C¹`, which is the regularity needed for `CovariantDerivative.curvatureTensor`. -/
+theorem exists_isLeviCivitaConnection [FiniteDimensional ℝ E] {l : ℕ∞ω} (hl : l ≤ ∞)
+    (hlk : l + 1 ≤ k) :
+    ∃ cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x),
+      CovariantDerivative.ContMDiffCovariantDerivative cov l ∧ g.IsLeviCivitaConnection cov :=
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  let ⟨cov, hcov, h⟩ := g.exists_leviCivitaConnection hl hlk g.isStrong
+  ⟨cov, hcov, isLeviCivitaConnection_iff_isMetricCompatible_and_isTorsionFree.2 h⟩
 
 end Regularity
 

@@ -33,6 +33,8 @@ local frame.
 * `CovariantDerivative.contMDiffAt_apply`: the pointwise version of the next result.
 * `CovariantDerivative.contMDiff_apply`: applying a `C^n` covariant derivative
   to a `C^(n + 1)` section along a `C^n` vector field produces a `C^n` section.
+* `CovariantDerivative.mdifferentiable_apply`: applying a `C¹` covariant derivative to a `C²`
+  section along a `C¹` vector field produces a differentiable section.
 * `CovariantDerivative.alongVectorField`: hence a smooth covariant derivative along a smooth vector
   field `X` is a linear operator `∇_X` on smooth sections.
 * `CovariantDerivative.smoothCovariantDerivative`: a smooth covariant derivative is a linear
@@ -113,6 +115,15 @@ theorem contMDiff_apply
     (hX : CMDiff n (T% X)) (hσ : CMDiff (n + 1) (T% σ)) :
     CMDiff n (T% (fun x ↦ cov σ x (X x))) :=
   fun x ↦ cov.contMDiffAt_apply (hX x) hσ
+
+/-- Applying a `C¹` covariant derivative to a `C²` section along a `C¹` vector field produces a
+differentiable section. -/
+theorem mdifferentiable_apply
+    (cov : CovariantDerivative I F V) [ContMDiffCovariantDerivative cov 1]
+    {X : Π x : M, TangentSpace I x} {σ : Π x : M, V x}
+    (hX : CMDiff 1 (T% X)) (hσ : CMDiff 2 (T% σ)) :
+    MDiff (T% (fun x ↦ cov σ x (X x))) :=
+  (cov.contMDiff_apply hX (by rwa [one_add_one_eq_two])).mdifferentiable one_ne_zero
 
 /-- The covariant derivative `∇_X` along a smooth vector field `X`, as a linear operator on the
 smooth sections: it sends `σ` to `x ↦ ∇_{X x} σ`. -/

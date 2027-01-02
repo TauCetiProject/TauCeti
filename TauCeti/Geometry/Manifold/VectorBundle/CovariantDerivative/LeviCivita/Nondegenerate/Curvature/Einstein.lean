@@ -16,7 +16,7 @@ import TauCeti.Topology.Algebra.Module.BilinearForm.Trace
 /-!
 # Scalar curvature and the Einstein tensor for nondegenerate metrics
 
-The scalar curvature `S = tr_g Ric` and the Einstein tensor `G = Ric - (S / 2) g` of a smooth
+The scalar curvature `S = tr_g Ric` and the Einstein tensor `G = Ric - (S / 2) g` of a `C¹`
 connection with respect to a nondegenerate metric `g` of any signature, and the vacuum Einstein
 equations with cosmological constant `Λ`.
 
@@ -32,9 +32,9 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
   the case of the metric of a Riemannian bundle, regarded as a nondegenerate metric.
 * `scalarCurvature_rescale`, `einsteinTensor_rescale`: for the same connection, `f g` has scalar
   curvature `S / f` and the same Einstein tensor.
-* `contMDiff_scalarCurvature`: the regularity of the scalar curvature.
-* `contMDiffAt_of_eventually_ricciTensor_eq_smul`: if `Ric = a g` near a point, then `a` is as
-  regular there as the metric, up to `C^∞`.
+* `contMDiff_scalarCurvature`: the regularity of the scalar curvature of a smooth connection.
+* `contMDiffAt_of_eventually_ricciTensor_eq_smul`: for a smooth connection, if `Ric = a g`
+  near a point, then `a` is as regular there as the metric, up to `C^∞`.
 * `Bundle.ContMDiffRiemannianMetric.scalarCurvature_toNondegenerateMetric`: for a Riemannian metric
   and a smooth Levi-Civita connection of it, this is the scalar curvature of the metric.
 * `einsteinTensor_eq_iff`: in dimension `d ≠ 2` the equation `G = T` is
@@ -75,9 +75,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M] {k : ℕ∞ω}
   (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
   (cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x))
-  [CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
 
-/-- The **scalar curvature** `S = tr_g Ric` of a smooth connection on the tangent bundle with
+section Contraction
+
+variable [CovariantDerivative.ContMDiffCovariantDerivative cov 1]
+
+/-- The **scalar curvature** `S = tr_g Ric` of a `C¹` connection on the tangent bundle with
 respect to a nondegenerate metric `g` of any signature. -/
 def scalarCurvature (x : M) : ℝ :=
   (g x).toBilinForm.traceOf (g.nondegenerate x) (cov.ricciTensor x)
@@ -120,13 +123,6 @@ theorem scalarCurvature_ofRiemannianBundle [RiemannianBundle (fun x : M ↦ Tang
     (ofRiemannianBundle I M).scalarCurvature cov = cov.scalarCurvature :=
   funext fun x ↦ scalarCurvature_eq_of_apply_eq_inner _ cov (ofRiemannianBundle_apply I M x)
 
-/-- The scalar curvature of a smooth connection with respect to a `C^k` nondegenerate metric is
-`C^n` for every `n ≤ k` that is at most `∞`. -/
-theorem contMDiff_scalarCurvature {n : ℕ∞ω} (hn : n ≤ k) (hn' : n ≤ ∞) :
-    ContMDiff I 𝓘(ℝ) n (g.scalarCurvature cov) := by
-  simpa only [← scalarCurvature_def, LinearMap.BilinForm.toBilinForm_toContinuousBilinearMap] using
-    g.contMDiff_traceOf hn (cov.contMDiff_ricciTensor.of_le hn')
-
 /-- For a fixed connection, multiplying the metric by a nowhere vanishing function `f`, of either
 sign, divides the scalar curvature by `f`. For constant `f` the two metrics have the same
 Levi-Civita connections. -/
@@ -137,7 +133,7 @@ theorem scalarCurvature_rescale (f : M → ℝ) (hf : ContMDiff I 𝓘(ℝ) k f)
     rescale_apply_eq_smul, ContinuousLinearMap.inverse_smul, ContinuousLinearMap.smul_comp,
     map_smul, smul_eq_mul]
 
-/-- The **Einstein tensor** `G = Ric - (S / 2) g` of a smooth connection on the tangent bundle with
+/-- The **Einstein tensor** `G = Ric - (S / 2) g` of a `C¹` connection on the tangent bundle with
 respect to a nondegenerate metric `g` of any signature. -/
 def einsteinTensor (x : M) : LinearMap.BilinForm ℝ (TangentSpace I x) :=
   cov.ricciTensor x - (g.scalarCurvature cov x / 2) • (g x).toBilinForm
@@ -183,24 +179,6 @@ theorem scalarCurvature_eq_of_ricciTensor_eq_smul {x : M} {c : ℝ}
     g.scalarCurvature cov x = finrank ℝ E * c := by
   rw [scalarCurvature_def, h, map_smul, LinearMap.BilinForm.traceOf_self,
     TauCeti.finrank_tangentSpace, smul_eq_mul, mul_comm]
-
-/-- If `Ric = a g` near `x` for a `C^k` nondegenerate metric `g`, then `a` is `C^n` at `x` for every
-`n ≤ k` that is at most `∞`: it is the scalar curvature divided by the dimension, and in dimension
-zero every function is smooth. -/
-theorem contMDiffAt_of_eventually_ricciTensor_eq_smul {n : ℕ∞ω} {a : M → ℝ} {x : M}
-    (hn : n ≤ k) (hn' : n ≤ ∞)
-    (ha : ∀ᶠ y in 𝓝 x, cov.ricciTensor y = a y • (g y).toBilinForm) :
-    ContMDiffAt I 𝓘(ℝ) n a x := by
-  by_cases h0 : finrank ℝ E = 0
-  · have : Subsingleton E := finrank_zero_iff.mp h0
-    have : Subsingleton H := I.injective.subsingleton
-    have : DiscreteTopology M := ChartedSpace.discreteTopology H M
-    exact contMDiff_of_discreteTopology.contMDiffAt
-  have hd : (finrank ℝ E : ℝ) ≠ 0 := by exact_mod_cast h0
-  refine ((g.contMDiff_scalarCurvature cov hn hn').div_const
-    (finrank ℝ E : ℝ)).contMDiffAt.congr_of_eventuallyEq ?_
-  filter_upwards [ha] with y hy
-  rw [g.scalarCurvature_eq_of_ricciTensor_eq_smul cov hy, mul_div_cancel_left₀ _ hd]
 
 /-- In dimension `d ≠ 2`, if the Einstein tensor is `T` at a point, then the scalar curvature there
 is `-2 (tr_g T) / (d - 2)`. -/
@@ -260,7 +238,7 @@ theorem einsteinTensor_add_smul_eq_zero_iff (hd : finrank ℝ E ≠ 2) (Λ : ℝ
   field_simp
   ring
 
-/-- The **vacuum Einstein equations** `G + Λ g = 0` with cosmological constant `Λ`, for a smooth
+/-- The **vacuum Einstein equations** `G + Λ g = 0` with cosmological constant `Λ`, for a `C¹`
 connection and a nondegenerate metric `g` of any signature. -/
 def IsVacuumEinstein (Λ : ℝ) : Prop :=
   ∀ x, g.einsteinTensor cov x + Λ • (g x).toBilinForm = 0
@@ -341,6 +319,39 @@ theorem isVacuumEinstein_of_curvatureTensor_eq_smul_apply_sub {κ : ℝ}
   rw [einsteinTensor_def, g.ricciTensor_eq_of_curvatureTensor_eq_smul_apply_sub (h x),
     g.scalarCurvature_eq_of_curvatureTensor_eq_smul_apply_sub (h x)]
   module
+
+end Contraction
+
+section Smooth
+
+variable [CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
+
+/-- The scalar curvature of a smooth connection with respect to a `C^k` nondegenerate metric is
+`C^n` for every `n ≤ k` that is at most `∞`. -/
+theorem contMDiff_scalarCurvature {n : ℕ∞ω} (hn : n ≤ k) (hn' : n ≤ ∞) :
+    ContMDiff I 𝓘(ℝ) n (g.scalarCurvature cov) := by
+  simpa only [← scalarCurvature_def, LinearMap.BilinForm.toBilinForm_toContinuousBilinearMap] using
+    g.contMDiff_traceOf hn (cov.contMDiff_ricciTensor.of_le hn')
+
+/-- If the Ricci tensor of a smooth connection is `a g` near `x`, for a `C^k` nondegenerate metric
+`g`, then `a` is `C^n` at `x` for every `n ≤ k` that is at most `∞`: it is the scalar curvature
+divided by the dimension, and in dimension zero every function is smooth. -/
+theorem contMDiffAt_of_eventually_ricciTensor_eq_smul {n : ℕ∞ω} {a : M → ℝ} {x : M}
+    (hn : n ≤ k) (hn' : n ≤ ∞)
+    (ha : ∀ᶠ y in 𝓝 x, cov.ricciTensor y = a y • (g y).toBilinForm) :
+    ContMDiffAt I 𝓘(ℝ) n a x := by
+  by_cases h0 : finrank ℝ E = 0
+  · have : Subsingleton E := finrank_zero_iff.mp h0
+    have : Subsingleton H := I.injective.subsingleton
+    have : DiscreteTopology M := ChartedSpace.discreteTopology H M
+    exact contMDiff_of_discreteTopology.contMDiffAt
+  have hd : (finrank ℝ E : ℝ) ≠ 0 := by exact_mod_cast h0
+  refine ((g.contMDiff_scalarCurvature cov hn hn').div_const
+    (finrank ℝ E : ℝ)).contMDiffAt.congr_of_eventuallyEq ?_
+  filter_upwards [ha] with y hy
+  rw [g.scalarCurvature_eq_of_ricciTensor_eq_smul cov hy, mul_div_cancel_left₀ _ hd]
+
+end Smooth
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric
 

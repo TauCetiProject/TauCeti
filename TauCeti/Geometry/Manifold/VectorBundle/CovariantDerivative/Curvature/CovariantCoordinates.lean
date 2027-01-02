@@ -96,11 +96,11 @@ theorem localFrameCoeff_derivCurvatureTensor {x : M} (hx : x ∈ e.baseSet)
     intro y hy
     exact congrArg (TotalSpace.mk' E y)
       (cov.curvatureTensor_apply_of_contMDiffOn y e.open_baseSet hy
-        (hX i) (hX j) (hX k))
+        ((hX i).of_le (by simp)) ((hX j).of_le (by simp)) ((hX k).of_le (by simp)))
   have heq : ∀ᶠ y in 𝓝 x, curvatureOperator cov (X i) (X j) (X k) y = S y := by
     filter_upwards [e.open_baseSet.mem_nhds hx] with y hy
     exact (cov.curvatureTensor_apply_of_contMDiffOn y e.open_baseSet hy
-      (hX i) (hX j) (hX k)).symm
+      ((hX i).of_le (by simp)) ((hX j).of_le (by simp)) ((hX k).of_le (by simp))).symm
   have hdS := (hS.contMDiffAt (e.open_baseSet.mem_nhds hx)).mdifferentiableAt (by simp)
   have hdR := (hRop.contMDiffAt (e.open_baseSet.mem_nhds hx)).mdifferentiableAt (by simp)
   -- Expand the output derivative and the three input derivatives in the same frame.

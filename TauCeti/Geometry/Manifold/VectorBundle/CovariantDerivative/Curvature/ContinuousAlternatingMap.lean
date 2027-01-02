@@ -191,7 +191,7 @@ theorem curvatureTensor_apply_of_continuousAlternatingMap_eq_zero {U : Set M} (h
     covW.curvatureTensor x u v (A x w) =
       ∑ i, A x (update w i (covV.curvatureTensor x u v (w i))) := by
   have h := (covV.continuousAlternatingMap ι covW).curvatureTensor_apply_eq_zero_of_cov_eq_zero
-    hU hx hA hpar u v
+    hU hx (hA.of_le (by simp)) hpar u v
   rw [← sub_eq_zero, ← curvatureTensor_continuousAlternatingMap_apply, h,
     zero_apply]
 

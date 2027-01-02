@@ -721,7 +721,7 @@ theorem curvatureTensor_basisAt_repr_eq_riemannOfJet (hy : y ∈ (extChartAt I x
     e.contMDiffOn_localFrame_baseSet ∞ b a
   dsimp only
   rw [hB, hB, hB, CovariantDerivative.curvatureTensor_apply_of_contMDiffOn _ y e.open_baseSet
-    hbase (hframe i) (hframe j) (hframe k),
+    hbase ((hframe i).of_le (by simp)) ((hframe j).of_le (by simp)) ((hframe k).of_le (by simp)),
     ← e.localFrameCoeff_apply_of_mem_baseSet (I := I) b hbase]
   exact hlc.localFrameCoeff_curvatureOperator_eq_riemannOfJet b (by simp) hy hint i j k l
 

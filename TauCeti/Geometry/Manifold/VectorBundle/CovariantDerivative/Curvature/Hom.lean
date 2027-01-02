@@ -144,7 +144,8 @@ theorem curvatureTensor_clm_apply_of_hom_eq_zero {U : Set M} (hU : IsOpen U) {x 
       (fun y ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun z ↦ V z →L[ℝ] W z) y (A y)))
     (hpar : ∀ y ∈ U, covV.hom covW A y = 0) (u v : TangentSpace I x) (w : V x) :
     covW.curvatureTensor x u v (A x w) = A x (covV.curvatureTensor x u v w) := by
-  have h := (covV.hom covW).curvatureTensor_apply_eq_zero_of_cov_eq_zero hU hx hA hpar u v
+  have h := (covV.hom covW).curvatureTensor_apply_eq_zero_of_cov_eq_zero hU hx
+    (hA.of_le (by simp)) hpar u v
   rw [← sub_eq_zero, ← curvatureTensor_hom_apply, h, zero_apply]
 
 /-- **Curvature and parallel products.** Let `m x : V x × W x → U x` be bilinear maps, smooth in `x`

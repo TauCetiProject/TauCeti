@@ -184,24 +184,26 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
   {s : Fin 2 → Π x : M, TangentSpace I x} {u : Set M}
   {cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
-  [ContMDiffCovariantDerivative cov 1] [ContMDiffCovariantDerivative cov ∞]
+  [ContMDiffCovariantDerivative cov 1]
 
-/-- **The structure equation of a surface.** For a metric connection on the tangent bundle and a
-smooth local frame `(e₀, e₁)`, orthonormal on its open domain, the connection one-form
+/-- **The structure equation of a surface.** For a metric connection of class `C¹` on the
+tangent bundle and a local frame `(e₀, e₁)` of class `C^n`, `2 ≤ n`, orthonormal on its open domain,
+the connection one-form
 `ω = A¹₀`, `ω(X) = ⟪e₁, ∇_X e₀⟫`, satisfies `dω(e₀, e₁) = -K`, where `K` is the sectional
 curvature of the plane `span (e₀, e₁)`. -/
-theorem mextDeriv_connectionForm_eq_neg_sectionalCurvature (hs : IsLocalFrameOn I E ∞ s u)
-    (hu : IsOpen u) (ho : ∀ y ∈ u, Orthonormal ℝ (fun i ↦ s i y))
+theorem mextDeriv_connectionForm_eq_neg_sectionalCurvature {n : ℕ∞ω} (hs : IsLocalFrameOn I E n s u)
+    (hn : 2 ≤ n) (hu : IsOpen u) (ho : ∀ y ∈ u, Orthonormal ℝ (fun i ↦ s i y))
     (hcov : IsMetricCompatible (V := fun x : M ↦ TangentSpace I x) cov) {x : M} (hx : x ∈ u) :
     TauCeti.mextDeriv (hs.connectionForm cov 0 1) x ![s 0 x, s 1 x] =
       -cov.sectionalCurvature hcov x (s 0 x) (s 1 x) := by
   have : ContMDiffCovariantDerivativeOn E 1 cov.toFun u :=
     cov.contMDiffCovariantDerivativeOn_of_isOpen (n := 1) hu
-  have h := hs.mextDeriv_connectionForm_eq_coeff_curvatureOperator (by simp) hu ho hcov hx
-    ((hs.contMDiffOn 0).of_le (by simp)) ((hs.contMDiffOn 1).of_le (by simp)) 0 1
+  have h1n : 1 ≤ n := one_le_two.trans hn
+  have h := hs.mextDeriv_connectionForm_eq_coeff_curvatureOperator hn hu ho hcov hx
+    ((hs.contMDiffOn 0).of_le h1n) ((hs.contMDiffOn 1).of_le h1n) 0 1
   rw [hs.coeff_eq_inner hx (ho x hx),
-    ← cov.curvatureTensor_apply_of_contMDiffOn x hu hx (hs.contMDiffOn 0)
-      (hs.contMDiffOn 1) (hs.contMDiffOn 0)] at h
+    ← cov.curvatureTensor_apply_of_contMDiffOn x hu hx ((hs.contMDiffOn 0).of_le h1n)
+      ((hs.contMDiffOn 1).of_le h1n) ((hs.contMDiffOn 0).of_le hn)] at h
   have hpair : Orthonormal ℝ ![s 0 x, s 1 x] := by
     convert ho x hx using 1
     ext i

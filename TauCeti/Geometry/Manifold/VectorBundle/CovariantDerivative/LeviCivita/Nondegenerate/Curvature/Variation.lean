@@ -125,8 +125,7 @@ along the connection induced by `∇ᵗ` on `Hom(TM, Hom(TM, TM))`, so that `∇
 
 `∂ₛ R^s(u, v) w = (∇ᵗ_u Γ')(w, v) - (∇ᵗ_v Γ')(w, u)` at `s = t`.
 
-The smoothness instances of the connections `∇ˢ` are needed to state the curvature tensor; they
-hold for Levi-Civita connections of smooth metrics by
+The connections `∇ˢ` are assumed smooth; this holds for Levi-Civita connections of smooth metrics by
 `ContMDiffNondegenerateMetric.IsLeviCivitaConnection.contMDiffCovariantDerivative`. -/
 theorem hasDerivAt_curvatureTensor_of_isLeviCivitaConnection
     [∀ s, CovariantDerivative.ContMDiffCovariantDerivative (cov s) ∞]

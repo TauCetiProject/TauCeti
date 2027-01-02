@@ -24,7 +24,7 @@ a nondegenerate metric of any signature are instances.
 * `CovariantDerivative.PreservesPairing.apply_curvatureOperator_eq_neg`: the statement for vector
   fields and sections, on a manifold modelled on a Banach space over any nontrivially normed field.
 * `CovariantDerivative.PreservesPairing.apply_curvatureTensor_eq_neg`: the statement for the
-  curvature tensor of a smooth connection on a finite-dimensional manifold.
+  curvature tensor of a `C¹` connection on a finite-dimensional manifold.
 -/
 
 public section
@@ -86,12 +86,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {b : ∀ x, LinearMap.BilinForm ℝ (V x)}
 
 /-- **The curvature tensor is skew for a pairing preserved by the connection**:
-`b(R(u, v)w, z) = -b(w, R(u, v)z)` for a smooth connection on a finite-dimensional manifold and a
+`b(R(u, v)w, z) = -b(w, R(u, v)z)` for a `C¹` connection on a finite-dimensional manifold and a
 field `b` of bilinear forms which it preserves, if `b(σ, τ)` is `C²` for smooth
 sections `σ` and `τ`. -/
 theorem PreservesPairing.apply_curvatureTensor_eq_neg [FiniteDimensional ℝ E] [T2Space M]
     [IsManifold I ∞ M] [FiniteDimensional ℝ F] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
-    [ContMDiffCovariantDerivative cov ∞]
+    [ContMDiffCovariantDerivative cov 1]
     (hcov : cov.PreservesPairing b)
     (hb : ∀ ⦃σ τ : Π x : M, V x⦄, CMDiff ∞ (T% σ) → CMDiff ∞ (T% τ) →
       CMDiff 2 (fun y ↦ b y (σ y) (τ y)))
@@ -104,7 +104,8 @@ theorem PreservesPairing.apply_curvatureTensor_eq_neg [FiniteDimensional ℝ E] 
   obtain ⟨τ, hτ, rfl⟩ := exists_contMDiff_section_eq I F ∞ z
   have hd {U : Π y : M, TangentSpace I y} {ρ : Π y : M, V y} (hU : CMDiff ∞ (T% U))
       (hρ : CMDiff ∞ (T% ρ)) : MDiffAt (T% (fun y ↦ cov ρ y (U y))) x :=
-    (cov.contMDiff_apply hU hρ).mdifferentiable (by simp) x
+    (cov.contMDiff_apply (n := 1) (hU.of_le (by simp)) (hρ.of_le (by simp))).mdifferentiable
+      one_ne_zero x
   rw [cov.curvatureTensor_apply x hX hY hσ, cov.curvatureTensor_apply x hX hY hτ]
   exact hcov.apply_curvatureOperator_eq_neg (hX.mdifferentiable (by simp) x)
     (hY.mdifferentiable (by simp) x) (.of_forall (hσ.mdifferentiable (by simp)))
