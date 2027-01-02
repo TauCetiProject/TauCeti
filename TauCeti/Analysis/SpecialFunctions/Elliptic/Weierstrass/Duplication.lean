@@ -132,11 +132,9 @@ theorem weierstrassZeta_two_mul (z : ℂ) :
     L.weierstrassZeta (2 * z) =
       2 * L.weierstrassZeta z + (6 * ℘[L] z ^ 2 - L.g₂ / 2) / (2 * ℘'[L] z) := by
   by_cases h : 2 * z ∈ L.lattice
-  · have h₁ := L.weierstrassZeta_add_coe (-z) ⟨2 * z, h⟩
-    have h₂ : L.weierstrassZeta (2 * z) = L.quasiPeriod ⟨2 * z, h⟩ := L.weierstrassZeta_coe ⟨_, h⟩
-    rw [show -z + 2 * z = z by ring, L.weierstrassZeta_neg, ← h₂] at h₁
-    rw [(L.derivWeierstrassP_eq_zero_iff z).2 h, mul_zero, div_zero]
-    linear_combination -h₁
+  · rw [(L.derivWeierstrassP_eq_zero_iff z).2 h, mul_zero, div_zero, add_zero]
+    simpa using (L.weierstrassZeta_coe ⟨2 * z, h⟩).trans
+      (L.quasiPeriod_eq_two_mul_weierstrassZeta ⟨2 * z, h⟩)
   have hz : z ∉ L.lattice := fun hz ↦ h (by simpa using L.intCast_mul_mem_lattice 2 hz)
   have hD : ℘'[L] z ≠ 0 := (L.derivWeierstrassP_eq_zero_iff z).not.2 h
   have hσ := L.weierstrassSigma_ne_zero hz
