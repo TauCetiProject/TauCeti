@@ -57,6 +57,8 @@ how a strict inequality between two ratios is separated by a rational number.
   multiple of such a linear combination, read in `ℝ≥0∞`.
 * `ENNReal.add_le_add_one_mul`: if `k ≠ 0`, `A` is at most the share `1 / (k + 1)` of a finite
   `A + B`, and `B ≤ k P`, then `A + B ≤ (k + 1) P`.
+* `ENNReal.add_le_add_of_mul_le_mul`: if `a` and `b` are at most `c`, and `a * b ≤ c * d`, then
+  `a + b ≤ c + d`.
 * `ENNReal.ofReal_mul_div_le_of_le`: a comparison of real scaled ratios transfers to `ℝ≥0∞`.
 * `ENNReal.ofReal_mul_add_mul`: `ENNReal.ofReal` distributes over `c * (x + y * z)` for
   nonnegative `x`, `y` and `z`.
@@ -382,6 +384,25 @@ theorem add_le_add_one_mul {k A B P : ℝ≥0∞} (hk : k ≠ 0) (hAB : A + B �
       (by rw [mul_comm]; exact hkA)).trans (ENNReal.div_le_of_le_mul' hB)
   rw [add_one_mul, add_comm]
   exact add_le_add hB hAP
+
+/-- If `a` and `b` are at most `c`, and `a * b ≤ c * d`, then `a + b ≤ c + d`. -/
+theorem add_le_add_of_mul_le_mul {a b c d : ℝ≥0∞} (ha : a ≤ c) (hb : b ≤ c)
+    (h : a * b ≤ c * d) : a + b ≤ c + d := by
+  rcases eq_or_ne c ∞ with rfl | hc
+  · simp
+  rcases eq_or_ne d ∞ with rfl | hd
+  · simp
+  lift c to NNReal using hc
+  lift d to NNReal using hd
+  lift a to NNReal using ne_top_of_le_ne_top ENNReal.coe_ne_top ha
+  lift b to NNReal using ne_top_of_le_ne_top ENNReal.coe_ne_top hb
+  norm_cast at *
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp_all
+  refine le_of_mul_le_mul_left ?_ (pos_iff_ne_zero.mpr hc)
+  rw [← NNReal.coe_le_coe] at *
+  push_cast at *
+  nlinarith [mul_nonneg (sub_nonneg.mpr ha) (sub_nonneg.mpr hb)]
 
 /-- For two families that are monotone on a common directed preorder, the product of the suprema is
 the supremum of the products. This is the multiplicative analogue of

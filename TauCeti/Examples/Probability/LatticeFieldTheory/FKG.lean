@@ -108,7 +108,7 @@ private theorem integral_pow_mul_pow_gibbsMeasure (J : Sym2 (Fin 2) → ℝ) (a 
 
 /-- The truncated correlation of the lattice gas on two sites with coupling `J` is
 `(e^J - 1) / (3 + e^J)²`. -/
-theorem integral_mul_sub_integral_mul_integral_latticeGas (J : Sym2 (Fin 2) → ℝ) :
+theorem integral_mul_sub_integral_mul_integral_gibbsMeasure_latticeGas (J : Sym2 (Fin 2) → ℝ) :
     ∫ n, n 0 * n 1 ∂gibbsMeasure J latticeGas -
         (∫ n, n 0 ∂gibbsMeasure J latticeGas) * ∫ n, n 1 ∂gibbsMeasure J latticeGas =
       (Real.exp (J s(0, 1)) - 1) / (3 + Real.exp (J s(0, 1))) ^ 2 := by
@@ -124,10 +124,10 @@ theorem integral_mul_sub_integral_mul_integral_latticeGas (J : Sym2 (Fin 2) → 
 /-- For the lattice gas on two sites, the occupation numbers are positively correlated exactly when
 the coupling is ferromagnetic. In particular the FKG inequality fails for every negative
 coupling. -/
-theorem integral_mul_integral_le_latticeGas_iff (J : Sym2 (Fin 2) → ℝ) :
+theorem integral_mul_integral_le_integral_mul_gibbsMeasure_latticeGas_iff (J : Sym2 (Fin 2) → ℝ) :
     (∫ n, n 0 ∂gibbsMeasure J latticeGas) * ∫ n, n 1 ∂gibbsMeasure J latticeGas ≤
       ∫ n, n 0 * n 1 ∂gibbsMeasure J latticeGas ↔ 0 ≤ J s(0, 1) := by
-  rw [← sub_nonneg, integral_mul_sub_integral_mul_integral_latticeGas,
+  rw [← sub_nonneg, integral_mul_sub_integral_mul_integral_gibbsMeasure_latticeGas,
     le_div_iff₀ (by positivity), zero_mul, sub_nonneg, Real.one_le_exp_iff]
 
 /-! ### A non-decreasing and a non-increasing observable -/
@@ -144,13 +144,13 @@ theorem integral_mul_neg_sub_gibbsMeasure_fin_two (J : Sym2 (Fin 2) → ℝ) :
 /-- The FKG inequality for the non-decreasing observable `σ₀` and the non-increasing observable
 `-σ₁` of two Ising spins with coupling `J ≥ 0`. By `integral_mul_neg_sub_gibbsMeasure_fin_two` it
 says that `-tanh J ≤ 0`. -/
-theorem integral_mul_neg_gibbsMeasure_fin_two_le (hJ : 0 ≤ J s(0, 1)) :
+theorem integral_mul_neg_le_integral_mul_integral_gibbsMeasure_fin_two (hJ : 0 ≤ J s(0, 1)) :
     ∫ σ, σ 0 * -σ 1 ∂gibbsMeasure J rademacherMeasure ≤
       (∫ σ, σ 0 ∂gibbsMeasure J rademacherMeasure) *
         ∫ σ, -σ 1 ∂gibbsMeasure J rademacherMeasure := by
   have hi (x : Fin 2) : MemLp (fun σ : Fin 2 → ℝ ↦ σ x) 2 (gibbsMeasure J rademacherMeasure) :=
     isAdmissible_rademacherMeasure.memLp_eval_gibbsMeasure J x ENNReal.ofNat_ne_top
-  exact integral_mul_le_gibbsMeasure_of_antitone
+  exact integral_mul_le_integral_mul_integral_gibbsMeasure_of_antitone
     (fun x y hxy ↦ by fin_cases x <;> fin_cases y <;> simp_all [Sym2.eq_swap])
     (fun _ _ h ↦ h 0) (fun _ _ h ↦ neg_le_neg (h 1))
     ((hi 0).integrable one_le_two) ((hi 1).neg.integrable one_le_two)
@@ -161,7 +161,7 @@ theorem integral_mul_neg_gibbsMeasure_fin_two_le (hJ : 0 ≤ J s(0, 1)) :
 /-- Without coupling, the FKG inequality is **Harris's inequality**: bounded a.e.-strongly
 measurable functions that are non-decreasing in every coordinate are positively correlated under a
 product measure. -/
-theorem integral_mul_integral_le_pi {V : Type*} [Fintype V] {ρ : Measure ℝ}
+theorem integral_mul_integral_le_integral_mul_pi {V : Type*} [Fintype V] {ρ : Measure ℝ}
     [IsProbabilityMeasure ρ] {F G : (V → ℝ) → ℝ} (hF : Monotone F) (hG : Monotone G)
     (hFm : AEStronglyMeasurable F (Measure.pi fun _ ↦ ρ))
     (hGm : AEStronglyMeasurable G (Measure.pi fun _ ↦ ρ)) {C D : ℝ}
@@ -169,7 +169,7 @@ theorem integral_mul_integral_le_pi {V : Type*} [Fintype V] {ρ : Measure ℝ}
     (∫ φ, F φ ∂Measure.pi fun _ ↦ ρ) * ∫ φ, G φ ∂Measure.pi (fun _ ↦ ρ) ≤
       ∫ φ, F φ * G φ ∂Measure.pi fun _ ↦ ρ := by
   classical
-  simpa using integral_mul_integral_le_gibbsMeasure_of_bounded (J := 0) (ρ := ρ)
+  simpa using integral_mul_integral_le_integral_mul_gibbsMeasure_of_bounded (J := 0) (ρ := ρ)
     (fun _ _ _ ↦ le_rfl) hF hG (by simpa using hFm) (by simpa using hGm)
     (by simpa using hFC) (by simpa using hGD)
 
@@ -177,8 +177,8 @@ theorem integral_mul_integral_le_pi {V : Type*} [Fintype V] {ρ : Measure ℝ}
 of an admissible single-site measure is nonnegative. -/
 theorem sq_integral_le_integral_sq {ρ : Measure ℝ} [IsProbabilityMeasure ρ]
     (hρ : IsAdmissible ρ) : (∫ φ, φ ∂ρ) ^ 2 ≤ ∫ φ, φ ^ 2 ∂ρ := by
-  have h := hρ.integral_eval_mul_integral_eval_le_gibbsMeasure (J := (0 : Sym2 Unit → ℝ))
-    (fun _ _ _ ↦ le_rfl) () ()
+  have h := hρ.integral_eval_mul_integral_eval_le_integral_mul_gibbsMeasure
+    (J := (0 : Sym2 Unit → ℝ)) (fun _ _ _ ↦ le_rfl) () ()
   have hmap {f : ℝ → ℝ} (hf : Measurable f) :
       ∫ φ : Unit → ℝ, f (φ ()) ∂gibbsMeasure 0 ρ = ∫ t, f t ∂ρ := by
     rw [← integral_map (φ := fun φ : Unit → ℝ ↦ φ ()) (measurable_pi_apply ()).aemeasurable

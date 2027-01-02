@@ -10,6 +10,8 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Marginal
+import TauCeti.Data.ENNReal.Mul
+import TauCeti.MeasureTheory.Integral.OuterIntegral.LIntegral
 
 /-!
 # The four functions theorem and the FKG inequality for product measures
@@ -18,10 +20,11 @@ Mathlib's `four_functions_theorem` and `fkg` concern sums over a finite distribu
 file proves their analogues for integrals against a finite product `⨂ i, μ i` of σ-finite measures
 on linearly ordered spaces, where the product space has the coordinatewise order.
 
-The four functions theorem says that if `f₁ x * f₂ y ≤ f₃ (x ⊓ y) * f₄ (x ⊔ y)` for all `x` and
-`y`, then the integrals satisfy `(∫ f₁) (∫ f₂) ≤ (∫ f₃) (∫ f₄)`. It implies the FKG inequality: if
-the density `w` is log-supermodular, `w x * w y ≤ w (x ⊓ y) * w (x ⊔ y)`, then functions that are
-monotone in every coordinate are positively correlated under the measure with density `w`.
+The four functions theorem, also called the Ahlswede–Daykin inequality, says that if
+`f₁ x * f₂ y ≤ f₃ (x ⊓ y) * f₄ (x ⊔ y)` for all `x` and `y`, then the integrals satisfy
+`(∫ f₁) (∫ f₂) ≤ (∫ f₃) (∫ f₄)`. It implies the FKG inequality: if the density `w` is
+log-supermodular, `w x * w y ≤ w (x ⊓ y) * w (x ⊔ y)`, then functions that are monotone in every
+coordinate are positively correlated under the measure with density `w`.
 
 ## Main statements
 
@@ -29,10 +32,10 @@ monotone in every coordinate are positively correlated under the measure with de
   measure on a linear order.
 * `TauCeti.lintegral_pi_mul_lintegral_pi_le_of_mul_le_inf_mul_sup`: the four functions theorem for
   a finite product of measures on linear orders.
-* `TauCeti.lintegral_mul_lintegral_le_withDensity_pi`: the FKG inequality for functions with values
-  in `ℝ≥0∞`.
-* `TauCeti.integral_mul_integral_le_withDensity_pi`: the FKG inequality for integrable real
-  functions.
+* `TauCeti.lintegral_mul_lintegral_le_measure_univ_mul_lintegral_mul_withDensity_pi`:
+  the FKG inequality for functions with values in `ℝ≥0∞`.
+* `TauCeti.integral_mul_integral_le_measureReal_univ_mul_integral_mul_withDensity_pi`: the FKG
+  inequality for integrable real functions.
 
 ## Implementation notes
 
@@ -40,6 +43,20 @@ The one-dimensional theorem follows by integrating a pointwise inequality over `
 integrating out one coordinate preserves the hypothesis, the theorem for products follows by
 induction on the set of coordinates that have been integrated out. Nothing is assumed about the
 compatibility of the order with the measurable structure.
+
+This is the structure of the proof for finite sums in Mathlib's
+`Mathlib/Combinatorics/SetFamily/FourFunctions.lean`, which treats a single coordinate first and
+then inducts on the coordinates.
+
+## References
+
+* R. Ahlswede and D. E. Daykin, *An inequality for the weights of two families of sets, their unions
+  and intersections*, Z. Wahrsch. Verw. Gebiete 43 (1978), 183–185, for the four functions theorem.
+* C. M. Fortuin, P. W. Kasteleyn and J. Ginibre, *Correlation inequalities on some partially ordered
+  sets*, Comm. Math. Phys. 22 (1971), 89–103, for the FKG inequality.
+* S. Karlin and Y. Rinott, *Classes of orderings of measures and related correlation inequalities.
+  I. Multivariate totally positive distributions*, J. Multivariate Anal. 10 (1980), 467–498, for
+  log-supermodular densities on products of totally ordered spaces.
 -/
 
 public section
@@ -51,26 +68,7 @@ namespace TauCeti
 
 /-! ### The four functions theorem -/
 
-/-- If `a` and `b` are at most `c`, and `a * b ≤ c * d`, then `a + b ≤ c + d`. -/
-private theorem add_le_add_of_mul_le_mul {a b c d : ℝ≥0∞} (ha : a ≤ c) (hb : b ≤ c)
-    (h : a * b ≤ c * d) : a + b ≤ c + d := by
-  rcases eq_or_ne c ∞ with rfl | hc
-  · simp
-  rcases eq_or_ne d ∞ with rfl | hd
-  · simp
-  lift c to NNReal using hc
-  lift d to NNReal using hd
-  lift a to NNReal using ne_top_of_le_ne_top ENNReal.coe_ne_top ha
-  lift b to NNReal using ne_top_of_le_ne_top ENNReal.coe_ne_top hb
-  norm_cast at *
-  rcases eq_or_ne c 0 with rfl | hc
-  · simp_all
-  refine le_of_mul_le_mul_left ?_ (pos_iff_ne_zero.mpr hc)
-  rw [← NNReal.coe_le_coe] at *
-  push_cast at *
-  nlinarith [mul_nonneg (sub_nonneg.mpr ha) (sub_nonneg.mpr hb)]
-
-/-- **The four functions theorem on a linear order.** If
+/-- **The four functions theorem (Ahlswede–Daykin inequality) on a linear order.** If
 `f₁ x * f₂ y ≤ f₃ (x ⊓ y) * f₄ (x ⊔ y)` for all `x` and `y`, then
 `(∫ f₁) * ∫ f₂ ≤ (∫ f₃) * ∫ f₄`. The functions `f₁` and `f₂` need not be measurable. -/
 theorem lintegral_mul_lintegral_le_of_mul_le_inf_mul_sup {α : Type*} [LinearOrder α]
@@ -97,7 +95,8 @@ theorem lintegral_mul_lintegral_le_of_mul_le_inf_mul_sup {α : Type*} [LinearOrd
     have hx := h x x
     have hy := h y y
     simp only [inf_idem, sup_idem] at hx hy
-    refine add_le_add_of_mul_le_mul (by simpa [hxy] using h x y) (by simpa [hxy] using h y x) ?_
+    refine ENNReal.add_le_add_of_mul_le_mul (by simpa [hxy] using h x y)
+      (by simpa [hxy] using h y x) ?_
     calc g₁ x * g₂ y * (g₁ y * g₂ x) = g₁ x * g₂ x * (g₁ y * g₂ y) := by ring
       _ ≤ f₃ x * f₄ x * (f₃ y * f₄ y) := mul_le_mul' hx hy
       _ = f₃ x * f₄ y * (f₃ y * f₄ x) := by ring
@@ -142,10 +141,11 @@ private theorem lmarginal_mul_lmarginal_le [DecidableEq ι] [∀ i, LinearOrder 
 
 variable [Fintype ι] [∀ i, LinearOrder (X i)]
 
-/-- **The four functions theorem for product measures.** On a finite product of linear orders with
-the coordinatewise order, if `f₁ x * f₂ y ≤ f₃ (x ⊓ y) * f₄ (x ⊔ y)` for all `x` and `y`, then the
-integrals against a product of σ-finite measures satisfy `(∫ f₁) * ∫ f₂ ≤ (∫ f₃) * ∫ f₄`. The
-functions `f₁` and `f₂` need not be measurable. -/
+/-- **The four functions theorem (Ahlswede–Daykin inequality) for product measures.** On a finite
+product of linear orders with the coordinatewise order, if
+`f₁ x * f₂ y ≤ f₃ (x ⊓ y) * f₄ (x ⊔ y)` for all `x` and `y`, then the integrals against a product of
+σ-finite measures satisfy `(∫ f₁) * ∫ f₂ ≤ (∫ f₃) * ∫ f₄`. The functions `f₁` and `f₂` need not be
+measurable. -/
 theorem lintegral_pi_mul_lintegral_pi_le_of_mul_le_inf_mul_sup
     {f₁ f₂ f₃ f₄ : (∀ i, X i) → ℝ≥0∞} (hf₃ : AEMeasurable f₃ (Measure.pi μ))
     (hf₄ : AEMeasurable f₄ (Measure.pi μ))
@@ -155,21 +155,13 @@ theorem lintegral_pi_mul_lintegral_pi_le_of_mul_le_inf_mul_sup
   classical
   -- Replace `f₁` and `f₂` by measurable minorants, and `f₃` and `f₄` by measurable majorants, with
   -- the same integrals.
-  have hge {f : (∀ i, X i) → ℝ≥0∞} (hf : AEMeasurable f (Measure.pi μ)) :
-      ∃ g, Measurable g ∧ f ≤ g ∧ ∫⁻ x, f x ∂Measure.pi μ = ∫⁻ x, g x ∂Measure.pi μ := by
-    obtain ⟨N, hN, hNm, hN₀⟩ := exists_measurable_superset_of_null (ae_iff.mp hf.ae_eq_mk)
-    refine ⟨N.piecewise (fun _ ↦ ∞) (hf.mk f), measurable_const.piecewise hNm hf.measurable_mk,
-      fun x ↦ ?_, lintegral_congr_ae ?_⟩
-    · by_cases hx : x ∈ N
-      · simp [hx]
-      · simpa [hx] using (not_not.mp fun hne ↦ hx (hN hne) : f x = hf.mk f x).le
-    · filter_upwards [hf.ae_eq_mk, measure_eq_zero_iff_ae_notMem.mp hN₀] with x hx hxN
-      simp [hxN, hx]
   obtain ⟨g₁, hg₁, hle₁, heq₁⟩ := exists_measurable_le_lintegral_eq (Measure.pi μ) f₁
   obtain ⟨g₂, hg₂, hle₂, heq₂⟩ := exists_measurable_le_lintegral_eq (Measure.pi μ) f₂
-  obtain ⟨g₃, hg₃, hle₃, heq₃⟩ := hge hf₃
-  obtain ⟨g₄, hg₄, hle₄, heq₄⟩ := hge hf₄
-  rw [heq₁, heq₂, heq₃, heq₄]
+  obtain ⟨g₃, hg₃, hle₃, heq₃⟩ := exists_measurable_ge_outerLIntegral_eq (Measure.pi μ) f₃
+  obtain ⟨g₄, hg₄, hle₄, heq₄⟩ := exists_measurable_ge_outerLIntegral_eq (Measure.pi μ) f₄
+  rw [outerLIntegral_eq_lintegral hf₃] at heq₃
+  rw [outerLIntegral_eq_lintegral hf₄] at heq₄
+  rw [heq₁, heq₂, ← heq₃, ← heq₄]
   rcases isEmpty_or_nonempty (∀ i, X i) with _ | ⟨⟨x⟩⟩
   · simp
   · simpa using lmarginal_mul_lmarginal_le (μ := μ) Finset.univ hg₁ hg₂ hg₃ hg₄ (fun x y ↦
@@ -184,9 +176,10 @@ variable {w : (∀ i, X i) → ℝ≥0∞}
 log-supermodular density `w` against a finite product of σ-finite measures on linear orders. Then
 `(∫ F dν) * ∫ G dν ≤ ν(univ) * ∫ F G dν` for functions `F` and `G` that are monotone in every
 coordinate. -/
-theorem lintegral_mul_lintegral_le_withDensity_pi (hw : AEMeasurable w (Measure.pi μ))
-    (hw' : ∀ x y, w x * w y ≤ w (x ⊓ y) * w (x ⊔ y)) {F G : (∀ i, X i) → ℝ≥0∞}
-    (hF : Monotone F) (hG : Monotone G) (hFm : AEMeasurable F ((Measure.pi μ).withDensity w))
+theorem lintegral_mul_lintegral_le_measure_univ_mul_lintegral_mul_withDensity_pi
+    (hw : AEMeasurable w (Measure.pi μ)) (hw' : ∀ x y, w x * w y ≤ w (x ⊓ y) * w (x ⊔ y))
+    {F G : (∀ i, X i) → ℝ≥0∞} (hF : Monotone F) (hG : Monotone G)
+    (hFm : AEMeasurable F ((Measure.pi μ).withDensity w))
     (hGm : AEMeasurable G ((Measure.pi μ).withDensity w)) :
     (∫⁻ x, F x ∂(Measure.pi μ).withDensity w) * ∫⁻ x, G x ∂(Measure.pi μ).withDensity w ≤
       (Measure.pi μ).withDensity w Set.univ *
@@ -216,7 +209,8 @@ variable {Ω : Type*} [MeasurableSpace Ω] [Preorder Ω] {ν : Measure Ω} [IsFi
 
 /-- The passage from `[0, ∞]`-valued to real functions in an association inequality, for functions
 bounded below. -/
-private theorem integral_mul_integral_le_of_forall_lintegral_of_bddBelow
+private theorem
+    integral_mul_integral_le_measureReal_univ_mul_integral_mul_of_forall_lintegral_of_bddBelow
     (h : ∀ F G : Ω → ℝ≥0∞, Monotone F → Monotone G → AEMeasurable F ν → AEMeasurable G ν →
       (∫⁻ x, F x ∂ν) * ∫⁻ x, G x ∂ν ≤ ν Set.univ * ∫⁻ x, F x * G x ∂ν)
     {F G : Ω → ℝ} (hF : Monotone F) (hG : Monotone G) (hFi : Integrable F ν)
@@ -256,7 +250,7 @@ private theorem integral_mul_integral_le_of_forall_lintegral_of_bddBelow
 measure such that `(∫ F) * ∫ G ≤ ν(univ) * ∫ F G` for all monotone a.e.-measurable `F` and `G` with
 values in `[0, ∞]`. Then the same holds for monotone real `F` and `G` such that `F`, `G` and `F G`
 are integrable. -/
-theorem integral_mul_integral_le_of_forall_lintegral
+theorem integral_mul_integral_le_measureReal_univ_mul_integral_mul_of_forall_lintegral
     (h : ∀ F G : Ω → ℝ≥0∞, Monotone F → Monotone G → AEMeasurable F ν → AEMeasurable G ν →
       (∫⁻ x, F x ∂ν) * ∫⁻ x, G x ∂ν ≤ ν Set.univ * ∫⁻ x, F x * G x ∂ν)
     {F G : Ω → ℝ} (hF : Monotone F) (hG : Monotone G) (hFi : Integrable F ν)
@@ -294,7 +288,8 @@ theorem integral_mul_integral_le_of_forall_lintegral
     (fun n ↦ (hmeas hFm n).mul (hmeas hGm n)) hFGi.abs
     (fun n ↦ ae_of_all _ (hleFG n)) (ae_of_all _ fun x ↦ (hlim (F x)).mul (hlim (G x)))
   refine le_of_tendsto_of_tendsto' (hlimF.mul hlimG) (hlimFG.const_mul _) fun n ↦ ?_
-  exact integral_mul_integral_le_of_forall_lintegral_of_bddBelow h (hmono hF n) (hmono hG n)
+  exact integral_mul_integral_le_measureReal_univ_mul_integral_mul_of_forall_lintegral_of_bddBelow
+    h (hmono hF n) (hmono hG n)
     (hFi.mono (hmeas hFm n) (ae_of_all _ fun x ↦ hle (F x) n))
     (hGi.mono (hmeas hGm n) (ae_of_all _ fun x ↦ hle (G x) n))
     (hFGi.mono ((hmeas hFm n).mul (hmeas hGm n)) (ae_of_all _ (hleFG n)))
@@ -313,7 +308,8 @@ a finite product of σ-finite measures on linear orders. If the real functions `
 monotone in every coordinate, and `F`, `G` and `F G` are integrable, then
 `(∫ F dν) * ∫ G dν ≤ ν(univ) * ∫ F G dν`. Under a probability measure this says that `F` and `G` are
 positively correlated. -/
-theorem integral_mul_integral_le_withDensity_pi [IsFiniteMeasure ((Measure.pi μ).withDensity w)]
+theorem integral_mul_integral_le_measureReal_univ_mul_integral_mul_withDensity_pi
+    [IsFiniteMeasure ((Measure.pi μ).withDensity w)]
     (hw : AEMeasurable w (Measure.pi μ)) (hw' : ∀ x y, w x * w y ≤ w (x ⊓ y) * w (x ⊔ y))
     {F G : (∀ i, X i) → ℝ} (hF : Monotone F) (hG : Monotone G)
     (hFi : Integrable F ((Measure.pi μ).withDensity w))
@@ -322,8 +318,9 @@ theorem integral_mul_integral_le_withDensity_pi [IsFiniteMeasure ((Measure.pi μ
     (∫ x, F x ∂(Measure.pi μ).withDensity w) * ∫ x, G x ∂(Measure.pi μ).withDensity w ≤
       ((Measure.pi μ).withDensity w).real Set.univ *
         ∫ x, F x * G x ∂(Measure.pi μ).withDensity w :=
-  integral_mul_integral_le_of_forall_lintegral
-    (fun _ _ ↦ lintegral_mul_lintegral_le_withDensity_pi hw hw') hF hG hFi hGi hFGi
+  integral_mul_integral_le_measureReal_univ_mul_integral_mul_of_forall_lintegral
+    (fun _ _ ↦ lintegral_mul_lintegral_le_measure_univ_mul_lintegral_mul_withDensity_pi hw hw')
+    hF hG hFi hGi hFGi
 
 end Pi
 
