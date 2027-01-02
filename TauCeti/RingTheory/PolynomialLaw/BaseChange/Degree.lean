@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.PolynomialLaw.BaseChange
 public import TauCeti.RingTheory.PolynomialLaw.DegreeDecomposition
-public import TauCeti.RingTheory.PolynomialLaw.Mul
 
 /-!
 # Scalar-valued base change and degrees
@@ -25,15 +24,6 @@ namespace PolynomialLaw
 universe u
 
 variable {A : Type u} [CommSemiring A] (S : Type*) [CommSemiring S] [Algebra A S]
-
-/-- Scalar-valued base change commutes with the pointwise product of laws. -/
-@[simp]
-theorem baseChangeScalar_mul {M : Type*} [AddCommMonoid M] [Module A M]
-    (f g : M →ₚₗ[A] A) :
-    (f * g).baseChangeScalar S = f.baseChangeScalar S * g.baseChangeScalar S := by
-  apply ext_rid_toFun (R := A) S
-  intro T _ _ _ _ z
-  simp only [mul_toFun, map_mul, rid_toFun_baseChangeScalar]
 
 /-- When scalar extension sends a scalar coefficient to one, the extended multiplicative law
 is homogeneous of the corresponding degree. -/

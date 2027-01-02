@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.PolynomialLaw.Multiplicative
+public import TauCeti.RingTheory.PolynomialLaw.Mul
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
@@ -315,6 +316,14 @@ theorem rid_toFun_baseChangeScalar (f : M →ₚₗ[R] R) {T : Type*} [CommSemir
     TensorProduct.inductionOn with
   | add y z hy hz => simp only [map_add, hy, hz]
   | tmul t a => simp [Algebra.smul_def, IsScalarTower.algebraMap_apply R S T, mul_comm]
+
+/-- Scalar-valued base change commutes with the pointwise product of laws. -/
+@[simp]
+theorem baseChangeScalar_mul (f g : M →ₚₗ[R] R) :
+    (f * g).baseChangeScalar S = f.baseChangeScalar S * g.baseChangeScalar S := by
+  apply ext_rid_toFun (R := R) S
+  intro T _ _ _ _ z
+  simp only [mul_toFun, map_mul, rid_toFun_baseChangeScalar]
 
 /-- At the new base ring, a scalar-extended law evaluates through the tensor right unitor. -/
 @[simp]

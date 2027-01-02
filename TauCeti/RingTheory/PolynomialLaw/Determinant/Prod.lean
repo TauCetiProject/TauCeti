@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.PolynomialLaw.Determinant.Comap
 public import TauCeti.RingTheory.PolynomialLaw.Prod
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Basic
 import TauCeti.RingTheory.Idempotents.Connected.Spectrum
+import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.PolynomialLaw.BaseChange.Degree
 import TauCeti.RingTheory.TensorProduct.Maps
 
@@ -47,17 +48,6 @@ universe u
 variable {A : Type u} [CommSemiring A] {B C : Type*} [Semiring B] [Semiring C]
   [Algebra A B] [Algebra A C] {d : ℕ}
 
-private theorem toFun_tmul_one_eq_compInl_mul_compInr
-    (D : Determinant A (B × C) d) {S : Type*} [CommSemiring S] [Algebra A S] (t : S) :
-    D.toLaw.toFun S (t ⊗ₜ 1) =
-      D.toLaw.compInl.toFun S (t ⊗ₜ 1) * D.toLaw.compInr.toFun S (t ⊗ₜ 1) := by
-  conv_lhs =>
-    rw [D.toLaw.eq_compInl_comp_mul_compInr_comp D.isMultiplicative.toFun_mul]
-  simp only [mul_toFun, toFun_comp_apply, LinearMap.toPolynomialLaw_toFun,
-    LinearMap.baseChange_eq_lTensor, AlgHom.lTensor_toLinearMap_apply,
-    Algebra.TensorProduct.map_tmul, AlgHom.id_apply]
-  rw [_root_.map_one (AlgHom.fst A B C), _root_.map_one (AlgHom.snd A B C)]
-
 /-- Scalar coefficients of the two restrictions annihilate each other unless their indices
 add to the dimension. -/
 theorem scalarCoeff_compInl_mul_scalarCoeff_compInr_eq_zero_of_add_ne
@@ -67,11 +57,20 @@ theorem scalarCoeff_compInl_mul_scalarCoeff_compInr_eq_zero_of_add_ne
   let f := D.toLaw.compInr.scalarCoeff j
   have h₁ := D.isMultiplicative.compInl.one_tmul_scalarCoeff_mul_toFun_tmul_one i (X : A[X])
   have h₂ := D.isMultiplicative.compInr.one_tmul_scalarCoeff_mul_toFun_tmul_one j (X : A[X])
+  have heval :
+      D.toLaw.toFun A[X] (X ⊗ₜ 1) =
+        D.toLaw.compInl.toFun A[X] (X ⊗ₜ 1) * D.toLaw.compInr.toFun A[X] (X ⊗ₜ 1) := by
+    conv_lhs =>
+      rw [D.toLaw.eq_compInl_comp_mul_compInr_comp D.isMultiplicative.toFun_mul]
+    simp only [mul_toFun, toFun_comp_apply, LinearMap.toPolynomialLaw_toFun,
+      LinearMap.baseChange_eq_lTensor, AlgHom.lTensor_toLinearMap_apply,
+      Algebra.TensorProduct.map_tmul, AlgHom.id_apply]
+    rw [_root_.map_one (AlgHom.fst A B C), _root_.map_one (AlgHom.snd A B C)]
   have hmul : (X ^ (i + j)) ⊗ₜ[A] (e * f) = (X ^ d) ⊗ₜ[A] (e * f) := calc
     _ = ((X ^ i) ⊗ₜ[A] e) * ((X ^ j) ⊗ₜ[A] f) := by
       rw [Algebra.TensorProduct.tmul_mul_tmul, pow_add]
     _ = (1 ⊗ₜ[A] (e * f)) * D.toLaw.toFun A[X] (X ⊗ₜ 1) := by
-      rw [← h₁, ← h₂, toFun_tmul_one_eq_compInl_mul_compInr]
+      rw [← h₁, ← h₂, heval]
       have hef : (1 : A[X]) ⊗ₜ[A] (e * f) =
           (1 ⊗ₜ[A] e) * (1 ⊗ₜ[A] f) := by
         rw [Algebra.TensorProduct.tmul_mul_tmul, one_mul]
@@ -98,6 +97,15 @@ theorem scalarCoeff_compInl_eq_zero_of_lt (D : Determinant A (B × C) d) {i : �
       rw [Finsupp.mul_sum]
       exact Finset.sum_eq_zero fun j _ ↦
         D.scalarCoeff_compInl_mul_scalarCoeff_compInr_eq_zero_of_add_ne (by omega)
+
+/-- Scalar coefficients of the second restriction vanish above the dimension. -/
+theorem scalarCoeff_compInr_eq_zero_of_lt (D : Determinant A (B × C) d) {j : ℕ} (h : d < j) :
+    D.toLaw.compInr.scalarCoeff j = 0 := by
+  have hz : D.toLaw.compInl.scalarCoeff.sum (fun _ a ↦ a) * D.toLaw.compInr.scalarCoeff j = 0 := by
+    rw [Finsupp.sum_mul]
+    exact Finset.sum_eq_zero fun i _ ↦
+      D.scalarCoeff_compInl_mul_scalarCoeff_compInr_eq_zero_of_add_ne (by omega)
+  rwa [D.isMultiplicative.compInl.sum_scalarCoeff_eq_one, one_mul] at hz
 
 /-- The first restriction's scalar coefficients from zero to the determinant's dimension
 form a complete family of orthogonal idempotents. -/
@@ -132,7 +140,8 @@ theorem scalarCoeff_compInl_eq_scalarCoeff_compInr_of_add_eq
         (fun _ ↦ zero_mul f)
   exact he.trans hf.symm
 
-/-- Recover the first factor of a product determinant from its underlying law. -/
+/-- If the law of `D` is the product of the pulled-back laws of `D₁` and `D₂`,
+the law of `D₁` is the first restriction of the law of `D`. -/
 theorem toLaw_eq_compInl_of_toLaw_eq_mul_comap {i j : ℕ}
     (D : Determinant A (B × C) d) (D₁ : Determinant A B i) (D₂ : Determinant A C j)
     (h : D.toLaw = ((D₁.comap (AlgHom.fst A B C)).mul (D₂.comap (AlgHom.snd A B C))).toLaw) :
@@ -140,7 +149,8 @@ theorem toLaw_eq_compInl_of_toLaw_eq_mul_comap {i j : ℕ}
   rw [h, toLaw_mul, toLaw_comap, toLaw_comap,
     compInl_comp_mul_comp_of_ground_one _ D₂.isMultiplicative.ground_one]
 
-/-- Recover the second factor of a product determinant from its underlying law. -/
+/-- If the law of `D` is the product of the pulled-back laws of `D₁` and `D₂`,
+the law of `D₂` is the second restriction of the law of `D`. -/
 theorem toLaw_eq_compInr_of_toLaw_eq_mul_comap {i j : ℕ}
     (D : Determinant A (B × C) d) (D₁ : Determinant A B i) (D₂ : Determinant A C j)
     (h : D.toLaw = ((D₁.comap (AlgHom.fst A B C)).mul (D₂.comap (AlgHom.snd A B C))).toLaw) :
@@ -150,7 +160,7 @@ theorem toLaw_eq_compInr_of_toLaw_eq_mul_comap {i j : ℕ}
 
 /-- Equality of product determinant laws forces equality of the pair of factor laws,
 even when the two factorizations have different degree indices. -/
-theorem prodMk_toLaw_eq_of_mul_comap_toLaw_eq {i j k l : ℕ}
+private theorem prodMk_toLaw_eq_of_mul_comap_toLaw_eq {i j k l : ℕ}
     (F₁ : Determinant A B i) (F₂ : Determinant A C j)
     (G₁ : Determinant A B k) (G₂ : Determinant A C l)
     (h : ((F₁.comap (AlgHom.fst A B C)).mul (F₂.comap (AlgHom.snd A B C))).toLaw =
@@ -210,10 +220,11 @@ theorem toLaw_baseChange_comap_eq_mul_comp (D : Determinant A (B × C) d) :
   rw [← PolynomialLaw.comp_assoc, ← PolynomialLaw.comp_assoc,
     ← LinearMap.toPolynomialLaw_comp, ← LinearMap.toPolynomialLaw_comp, hfst, hsnd]
 
-/-- When the first scalar coefficient of index `i` becomes one after base change,
-the scalar-extended product determinant factors uniquely as its two scalar-extended
-restrictions, with dimensions `i`
-and `d - i`. The identity is one of polynomial laws. -/
+/-- For `i : Fin (d + 1)`, if scalar extension sends the first restriction's coefficient at `i`
+to one, there is a unique pair of determinants of dimensions `i` and `d - i` whose laws
+multiply after pullback to the extended law after the product comparison. The factor laws are
+identified by
+`toLaw_baseChange_comap_eq_mul_comp` together with uniqueness. -/
 theorem existsUnique_toLaw_baseChange_eq_mul_comap (D : Determinant A (B × C) d)
     (i : Fin (d + 1)) (h : algebraMap A S (D.toLaw.compInl.scalarCoeff i) = 1) :
     ∃! F : Determinant S (S ⊗[A] B) i.val × Determinant S (S ⊗[A] C) (d - i.val),
@@ -248,9 +259,10 @@ namespace TauCeti.Determinant
 variable {A : Type u} [CommRing A] {B C : Type*} [Semiring B] [Semiring C]
   [Algebra A B] [Algebra A C] {d : ℕ}
 
-/-- On a connected spectrum a determinant on a product algebra has a unique factorization
-into homogeneous determinants, with each factor carrying its dimension. Their laws are the
-two restrictions, and `add_eq_of_toLaw_eq_mul_comap` identifies the sum of their dimensions. -/
+/-- Over a nontrivial base ring with preconnected spectrum, there is a unique pair of
+dimension-indexed determinants whose pulled-back laws multiply to the original law.
+See `toLaw_eq_compInl_of_toLaw_eq_mul_comap` and `toLaw_eq_compInr_of_toLaw_eq_mul_comap`
+for their laws, and `add_eq_of_toLaw_eq_mul_comap` for the sum of their dimensions. -/
 theorem existsUnique_toLaw_eq_mul_comap [Nontrivial A] [PreconnectedSpace (PrimeSpectrum A)]
     (D : Determinant A (B × C) d) :
     ∃! F : (Σ i, Determinant A B i) × (Σ j, Determinant A C j),
@@ -279,7 +291,7 @@ def prodInlDegree (D : Determinant A (B × C) d) :
   PrimeSpectrum.ofCompleteOrthogonalIdempotents D.completeOrthogonalIdempotents_scalarCoeff_compInl
 
 /-- The scalar coefficient at `i` of the first restriction is the fibre idempotent
-of the first degree function at `i`. -/
+of the first degree function at `i : Fin (d + 1)`. -/
 theorem scalarCoeff_compInl_eq_fiberIdempotent (D : Determinant A (B × C) d)
     (i : Fin (d + 1)) :
     D.toLaw.compInl.scalarCoeff i = fiberIdempotent D.prodInlDegree.isLocallyConstant i := by
@@ -306,9 +318,39 @@ theorem prodInlDegree_add_prodInrDegree (D : Determinant A (B × C) d) (p : Prim
   have hi := (D.prodInlDegree p).isLt
   omega
 
-/-- On each fixed-degree clopen piece the determinant admits the unique homogeneous
-factorization of dimensions `i` and `d - i`. Its factor laws are the scalar-extended
-restrictions. This holds also on an empty piece, with the dimensions fixed. -/
+/-- The scalar coefficient at any index of the second restriction is the fibre idempotent
+of the second degree function at that index. -/
+theorem scalarCoeff_compInr_eq_fiberIdempotent (D : Determinant A (B × C) d) (j : ℕ) :
+    D.toLaw.compInr.scalarCoeff j = fiberIdempotent D.prodInrDegree.isLocallyConstant j := by
+  by_cases hj : j ≤ d
+  · let i : Fin (d + 1) := ⟨d - j, by omega⟩
+    have hi : i.val + j = d := by
+      dsimp only [i]
+      omega
+    rw [← D.scalarCoeff_compInl_eq_scalarCoeff_compInr_of_add_eq hi,
+      D.scalarCoeff_compInl_eq_fiberIdempotent]
+    apply (eq_fiberIdempotent_iff _ (isIdempotentElem_fiberIdempotent _ _)).2
+    ext p
+    simp only [SetLike.mem_coe, mem_basicOpen_fiberIdempotent, Set.mem_preimage,
+      Set.mem_singleton_iff, LocallyConstant.toFun_eq_coe]
+    have hsum := D.prodInlDegree_add_prodInrDegree p
+    constructor
+    · intro hp
+      rw [hp] at hsum
+      omega
+    · intro hp
+      apply Fin.ext
+      omega
+  · rw [D.scalarCoeff_compInr_eq_zero_of_lt (by omega), eq_comm, fiberIdempotent_eq_zero_iff]
+    rintro ⟨p, hp⟩
+    rw [LocallyConstant.toFun_eq_coe] at hp
+    have hsum := D.prodInlDegree_add_prodInrDegree p
+    omega
+
+/-- On the degree-`i` clopen piece, there is a unique pair of determinants of dimensions
+`i` and `d - i` whose pulled-back laws multiply to the extended law after the product
+comparison. This also holds on an empty piece. The factor laws are identified by
+`toLaw_baseChange_comap_eq_mul_comp` together with uniqueness. -/
 theorem existsUnique_toLaw_prodInlDegree_fiberRing_eq_mul_comap (D : Determinant A (B × C) d)
     (i : Fin (d + 1)) :
     ∃! F : Determinant (D.prodInlDegree.fiberRing i) (D.prodInlDegree.fiberRing i ⊗[A] B) i.val ×
@@ -319,15 +361,13 @@ theorem existsUnique_toLaw_prodInlDegree_fiberRing_eq_mul_comap (D : Determinant
         ((F.1.comap (AlgHom.fst _ _ _)).mul (F.2.comap (AlgHom.snd _ _ _))).toLaw := by
   refine D.existsUnique_toLaw_baseChange_eq_mul_comap (D.prodInlDegree.fiberRing i) i ?_
   rw [D.scalarCoeff_compInl_eq_fiberIdempotent i]
-  have hz : algebraMap A (D.prodInlDegree.fiberRing i)
-      (1 - fiberIdempotent D.prodInlDegree.isLocallyConstant i) = 0 :=
-    Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (by simp))
-  rw [map_sub, _root_.map_one, sub_eq_zero] at hz
-  exact hz.symm
+  rw [Ideal.Quotient.algebraMap_eq]
+  exact TauCeti.Ideal.Quotient.mk_span_singleton_one_sub_self _
 
-/-- On a nonempty degree piece the factorization is unique even when the dimensions are
-included as part of the unknown factors. The indices are `i` and `d - i`, with the
-factor laws given by the scalar-extended restrictions. -/
+/-- On a nonempty degree-`i` clopen piece, there is a unique pair of dimension-indexed
+determinants whose pulled-back laws multiply to the extended law after the product comparison.
+The fixed-dimension theorem `existsUnique_toLaw_prodInlDegree_fiberRing_eq_mul_comap` gives the
+indices. The factor laws are identified by `toLaw_baseChange_comap_eq_mul_comp` and uniqueness. -/
 theorem existsUnique_toLaw_prodInlDegree_fiberRing_eq_mul_comap_of_nonempty
     (D : Determinant A (B × C) d) (i : Fin (d + 1))
     (h : (D.prodInlDegree.fiberClopens i : Set (PrimeSpectrum A)).Nonempty) :
