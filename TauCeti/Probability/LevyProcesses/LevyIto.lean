@@ -49,8 +49,9 @@ triplet; another convention would change the drift of `G`. For instance, a Poiss
 
 ## Main definitions and results
 
-* `TauCeti.IsLevyProcess.levyIto`: the Lévy–Itô decomposition, the conclusions below about `G`
-  in one statement.
+* `TauCeti.IsLevyProcess.levyIto`: the Lévy–Itô decomposition in one statement: `G` is a Lévy
+  process with almost surely continuous paths and `G_t ∼ N(t b, t σ²)`, independent of `N`, and if
+  `σ² ≠ 0`, then `(G_t - b t) / σ` is a Brownian motion.
 * `TauCeti.levyGaussianPart`: the Gaussian part `G = X - M - L`.
 * `TauCeti.levyGaussianPart_add_compensatedSmallJumps_add_largeJumpSum`: `G + M + L = X`.
 * `TauCeti.levyGaussianPart_zero_measure_of_continuous`: on a continuous path, a process is its own
