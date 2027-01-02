@@ -96,8 +96,8 @@ theorem isLogarithmicAt_of_mem_logAdjoin {η : ⨁ k, SmoothForm 𝓘(ℝ, E) X 
       (Manifold.mdifferentiable_subtype_val _)) : IsLogarithmicAt X η x :=
   isLogarithmicAt_iff.2 ⟨U, hxU, logAdjoin_mono (subset_univ 𝓕) hη⟩
 
-/-- Every smooth form on `X` is logarithmic at the points of `X`: being logarithmic is a condition at
-the boundary points only. -/
+/-- Every smooth form on `X` is logarithmic at the points of `X`: being logarithmic is a condition
+at the boundary points only. -/
 theorem isLogarithmicAt_of_mem (η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k) {x : M} (hx : x ∈ X) :
     IsLogarithmicAt X η x := by
   refine isLogarithmicAt_iff.2 ⟨X, hx, ?_⟩
