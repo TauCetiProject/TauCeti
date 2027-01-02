@@ -29,6 +29,10 @@ lattice conjugation is the tensor product of the two lattice conjugations
   as the supremum of products of Hodge pieces.
 * `TauCeti.Hodge.HodgeStructureOn.tmul_mem_tensorProduct`: pure tensors have the expected total
   Hodge degree.
+* `TauCeti.Hodge.HodgeStructureOn.isMorphism_tensorProduct_iff`: a criterion for a pairing to
+  be a Hodge morphism in terms of its action on pure tensors of Hodge components.
+* `TauCeti.Hodge.HodgeStructureOn.IsMorphism.tensorProduct_map`: taking the tensor product
+  of two morphisms preserves the Hodge structures.
 * `TauCeti.Hodge.HodgeStructureOn.weilOperator_tensorProduct`: the Weil operator of the tensor
   product is the tensor product of the Weil operators.
 * `TauCeti.Hodge.HodgeStructure.tensorProduct`: the tensor product of two integral pure Hodge
@@ -190,6 +194,66 @@ theorem weilOperator_tensorProduct (hs₁ : HodgeStructureOn W₁ ω₁ n₁)
     congr 2
     ring
   simpa [sub_eq_zero] using hle hx
+
+end HodgeStructureOn
+
+namespace HodgeStructureOn
+
+variable {W₁ : Type*} {W₂ : Type*} {W₃ : Type*}
+variable [AddCommGroup W₁] [Module ℂ W₁] [AddCommGroup W₂] [Module ℂ W₂]
+  [AddCommGroup W₃] [Module ℂ W₃]
+variable {ω₁ : Conjugation W₁} {ω₂ : Conjugation W₂} {ω₃ : Conjugation W₃}
+variable {n₁ n₂ : ℤ}
+
+/-- A complex-linear map from a tensor product is a Hodge morphism precisely when it
+commutes with conjugation and sends pairs of Hodge components into the component of summed
+degree. This criterion applies to pairings such as cup products via tensor lifting. -/
+theorem isMorphism_tensorProduct_iff (hs₁ : HodgeStructureOn W₁ ω₁ n₁)
+    (hs₂ : HodgeStructureOn W₂ ω₂ n₂) (hs₃ : HodgeStructureOn W₃ ω₃ (n₁ + n₂))
+    (f : W₁ ⊗[ℂ] W₂ →ₗ[ℂ] W₃) :
+    IsMorphism (hs₁.tensorProduct hs₂) hs₃ f ↔
+      (∀ x y, f (ω₁.toEquiv x ⊗ₜ[ℂ] ω₂.toEquiv y) = ω₃.toEquiv (f (x ⊗ₜ[ℂ] y))) ∧
+        ∀ (p q : ℤ) (x : W₁) (y : W₂), x ∈ hs₁.piece p → y ∈ hs₂.piece q →
+          f (x ⊗ₜ[ℂ] y) ∈ hs₃.piece (p + q) := by
+  constructor
+  · intro hf
+    refine ⟨?_, ?_⟩
+    · intro x y
+      simpa only [Conjugation.tensorProduct_toEquiv_tmul] using hf.commutes_conj (x ⊗ₜ[ℂ] y)
+    · intro p q x y hx hy
+      exact hf.map_piece_le (p + q) ⟨_, hs₁.tmul_mem_tensorProduct hs₂ hx hy, rfl⟩
+  · rintro ⟨hc, hf⟩
+    have hc' : ∀ x, f ((ω₁.tensorProduct ω₂).toEquiv x) = ω₃.toEquiv (f x) := by
+      intro x
+      induction x using TensorProduct.inductionOn with
+      | tmul x y => simpa only [Conjugation.tensorProduct_toEquiv_tmul] using hc x y
+      | add x y hx hy => simp only [map_add, hx, hy]
+    refine ⟨hc', fun p ↦ ?_⟩
+    rw [tensorProduct_F_eq_iSup_piece hs₁ hs₂, Submodule.map_le_iff_le_comap]
+    refine iSup₂_le fun q hpq ↦ iSup_le fun r ↦ ?_
+    refine Submodule.map₂_le.mpr fun x hx y hy ↦ ?_
+    change f (x ⊗ₜ[ℂ] y) ∈ hs₃.F p
+    have hxy := hf r (q - r) x y hx hy
+    rw [show r + (q - r) = q by omega] at hxy
+    exact hs₃.F_antitone hpq (hs₃.piece_le_F q hxy)
+
+/-- The tensor of two morphisms of pure Hodge structures is a morphism for the
+tensor-product structures. -/
+theorem IsMorphism.tensorProduct_map
+    {W₄ : Type*} [AddCommGroup W₄] [Module ℂ W₄] {ω₄ : Conjugation W₄}
+    {hs₁ : HodgeStructureOn W₁ ω₁ n₁} {hs₂ : HodgeStructureOn W₂ ω₂ n₂}
+    {hs₃ : HodgeStructureOn W₃ ω₃ n₁} {hs₄ : HodgeStructureOn W₄ ω₄ n₂}
+    {f : W₁ →ₗ[ℂ] W₃} {g : W₂ →ₗ[ℂ] W₄}
+    (hf : IsMorphism hs₁ hs₃ f) (hg : IsMorphism hs₂ hs₄ g) :
+    IsMorphism (hs₁.tensorProduct hs₂) (hs₃.tensorProduct hs₄)
+      (TensorProduct.map f g) := by
+  apply (isMorphism_tensorProduct_iff hs₁ hs₂ (hs₃.tensorProduct hs₄) _).mpr
+  refine ⟨fun x y ↦ ?_, fun p q x y hx hy ↦ ?_⟩
+  · rw [TensorProduct.map_tmul, TensorProduct.map_tmul, hf.commutes_conj, hg.commutes_conj,
+      Conjugation.tensorProduct_toEquiv_tmul]
+  · rw [TensorProduct.map_tmul]
+    exact hs₃.tmul_mem_tensorProduct hs₄ (hf.map_piece_le p ⟨x, hx, rfl⟩)
+      (hg.map_piece_le q ⟨y, hy, rfl⟩)
 
 end HodgeStructureOn
 
