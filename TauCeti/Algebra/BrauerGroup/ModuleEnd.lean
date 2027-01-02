@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.BrauerGroup.Group
 public import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
+import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.RingTheory.Semisimple.EndAlgebra
 
 /-!
@@ -43,10 +44,7 @@ inverse of the class of `A`. -/
 theorem mk_moduleEnd [_root_.Algebra.IsCentral k (Module.End A M)]
     [IsSimpleRing (Module.End A M)] :
     mk (CSA.of k (Module.End A M)) = (mk (CSA.of k A))⁻¹ := by
-  have : Nontrivial M := by
-    by_contra h
-    rw [not_nontrivial_iff_subsingleton] at h
-    exact one_ne_zero (α := Module.End A M) (Subsingleton.elim _ _)
+  have : Nontrivial M := nontrivial_of_nontrivial_end (R := A)
   obtain ⟨e⟩ := IsSimpleRing.nonempty_algEquiv_matrix_mulOpposite_end k (R := A) (M := M)
   have : NeZero (Module.finrank k M) := ⟨Module.finrank_pos.ne'⟩
   have : NeZero (Module.finrank k A) := ⟨Module.finrank_pos.ne'⟩
