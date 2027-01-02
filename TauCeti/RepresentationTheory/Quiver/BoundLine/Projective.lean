@@ -46,7 +46,7 @@ def firstHeadIso : P first ≅ rightHead k 2 first :=
   rw [firstHeadIso, asIso_hom]
 
 /-- The projective at the first vertex maps injectively by the first arrow. -/
-instance mono_firstArrow : Mono (arrowMap k 2 firstArrow) := by
+instance mono_arrowMap_firstArrow : Mono (arrowMap k 2 firstArrow) := by
   apply (GradedModuleCat.mono_iff_injective (arrowMap k 2 firstArrow)).2
   apply (injective_iff_map_eq_zero _).2
   intro x hx
@@ -72,8 +72,9 @@ theorem val_unop_eq_smul_arrowClass_of_lastArrow_mul_eq_zero (x : P middle)
   simpa only [hx, zero_smul, zero_add] using he
 
 /-- The two arrow maps are exact after shifting the first by one. -/
-theorem arrowMaps_exact : Function.Exact ((shiftFunctor 1).map (arrowMap k 2 firstArrow)).hom
-    (arrowMap k 2 lastArrow).hom := by
+theorem exact_arrowMap_firstArrow_arrowMap_lastArrow :
+    Function.Exact ((shiftFunctor 1).map (arrowMap k 2 firstArrow)).hom
+      (arrowMap k 2 lastArrow).hom := by
   intro x
   constructor
   · intro hx

@@ -77,7 +77,7 @@ theorem lastSequence_shortExact : (lastSequence k).ShortExact where
   epi_g := inferInstanceAs (Epi (π last))
 
 /-- The first arrow from the shifted head generates the kernel of the middle projection. -/
-theorem exact_firstHeadArrow_rightHeadπ :
+theorem exact_firstHeadIso_inv_arrowMap_rightHeadπ :
     Function.Exact (a₀).hom (π middle).hom := by
   rw [GradedModuleCat.hom_comp]
   have h := (GradedModuleCat.epi_iff_surjective ((F).map (firstHeadIso k).inv)).mp inferInstance
@@ -86,11 +86,11 @@ theorem exact_firstHeadArrow_rightHeadπ :
 /-- The arrow from the first head presents the head at the middle vertex. -/
 abbrev firstSequence : ShortComplex (rightModuleCat k) :=
   ShortComplex.mk (a₀) (π middle)
-    (GradedModuleCat.hom_ext (exact_firstHeadArrow_rightHeadπ k).linearMap_comp_eq_zero)
+    (GradedModuleCat.hom_ext (exact_firstHeadIso_inv_arrowMap_rightHeadπ k).linearMap_comp_eq_zero)
 
 /-- The first arrow gives a short exact presentation with its source head shifted by one. -/
 theorem firstSequence_shortExact : (firstSequence k).ShortExact where
-  exact := GradedModuleCat.exact_iff.2 (exact_firstHeadArrow_rightHeadπ k)
+  exact := GradedModuleCat.exact_iff.2 (exact_firstHeadIso_inv_arrowMap_rightHeadπ k)
   mono_f := inferInstanceAs (Mono (a₀))
   epi_g := inferInstanceAs (Epi (π middle))
 
@@ -99,9 +99,10 @@ private theorem image_evaluate (x : (P middle).shiftObj 1) :
   LinearMap.congr_fun (congrArg Hom.hom (Limits.image.fac b₁)) x
 
 /-- Factoring the last arrow onto its image preserves exactness. -/
-theorem arrow_image_exact : Function.Exact ((F).map (a₀)).hom (q).hom := by
+theorem exact_firstHeadIso_inv_arrowMap_factorThruImage :
+    Function.Exact ((F).map (a₀)).hom (q).hom := by
   have hi := (GradedModuleCat.mono_iff_injective i₀).mp inferInstance
-  have h := arrowMaps_exact k
+  have h := exact_arrowMap_firstArrow_arrowMap_lastArrow k
   rw [← Limits.image.fac b₁, GradedModuleCat.hom_comp] at h
   rw [Functor.map_comp, GradedModuleCat.hom_comp]
   have hpre :=
@@ -111,11 +112,12 @@ theorem arrow_image_exact : Function.Exact ((F).map (a₀)).hom (q).hom := by
 /-- The shifted first arrow is the kernel of the projection onto the last arrow image. -/
 abbrev arrowSequence : ShortComplex (rightModuleCat k) :=
   ShortComplex.mk ((F).map (a₀)) q
-    (GradedModuleCat.hom_ext (arrow_image_exact k).linearMap_comp_eq_zero)
+    (GradedModuleCat.hom_ext
+      (exact_firstHeadIso_inv_arrowMap_factorThruImage k).linearMap_comp_eq_zero)
 
 /-- The two arrow maps give the short exact sequence at the middle vertex. -/
 theorem arrowSequence_shortExact : (arrowSequence k).ShortExact where
-  exact := GradedModuleCat.exact_iff.2 (arrow_image_exact k)
+  exact := GradedModuleCat.exact_iff.2 (exact_firstHeadIso_inv_arrowMap_factorThruImage k)
   mono_f := inferInstanceAs (Mono ((F).map (a₀)))
   epi_g := inferInstanceAs (Epi q)
 
@@ -177,7 +179,7 @@ def lastArrowExtClass : Ext.{w} (S last) ((S middle).shiftObj 1) 1 :=
 
 /-- The last arrow class transports the extension of the last head along the canonical
 cokernel identification of its kernel with the shifted middle head. -/
-theorem lastArrowExtClass_eq :
+theorem lastArrowExtClass_def :
     lastArrowExtClass k =
       (lastSequence_shortExact k).extClass.comp (Ext.mk₀ (middleHeadIso k).hom) (add_zero 1) :=
   (rfl)
@@ -187,7 +189,7 @@ def firstArrowExtClass : Ext.{w} (S middle) ((S first).shiftObj 1) 1 :=
   (firstSequence_shortExact k).extClass
 
 /-- The first arrow class is the extension class of the presentation of the middle head. -/
-theorem firstArrowExtClass_eq :
+theorem firstArrowExtClass_def :
     firstArrowExtClass k = (firstSequence_shortExact k).extClass :=
   (rfl)
 
@@ -199,7 +201,7 @@ private theorem shifted_first :
     (Category.id_comp _).trans (middleHeadIso_fac k).symm⟩
   have e := (arrowSequence_shortExact k).extClass_naturality
     ((firstSequence_shortExact k).map_of_exact (F)) f
-  rw [firstArrowExtClass_eq, Ext.mapExactFunctor_extClass]
+  rw [firstArrowExtClass_def, Ext.mapExactFunctor_extClass]
   -- The third component of this map of sequences is the cokernel comparison.
   change (Ext.mk₀ f.τ₃).comp _ (zero_add 1) = (arrowSequence_shortExact k).extClass
   exact e.symm.trans (Ext.comp_mk₀_id _)
@@ -211,7 +213,7 @@ theorem lastArrowExtClass_comp_mapExactFunctor_ne_zero [Nontrivial k] :
       (rfl : 1 + 1 = 2) ≠ 0 := by
   intro hz
   have he := (congrArg (fun x => Ext.comp x ((firstArrowExtClass k).mapExactFunctor (F))
-    (rfl : 1 + 1 = 2)) (lastArrowExtClass_eq k)).symm.trans hz
+    (rfl : 1 + 1 = 2)) (lastArrowExtClass_def k)).symm.trans hz
   have hcomp := Ext.comp_assoc_of_second_deg_zero (lastSequence_shortExact k).extClass
     (Ext.mk₀ (middleHeadIso k).hom) ((firstArrowExtClass k).mapExactFunctor (F))
     (rfl : 1 + 1 = 2)
