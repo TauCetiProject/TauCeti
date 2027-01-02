@@ -10,6 +10,7 @@ public import TauCeti.Probability.Martingale.Local.Basic
 import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.ContinuousStopping.Submartingale
+import TauCeti.Probability.Martingale.Local.IntegrableSup
 import TauCeti.Probability.Martingale.Local.Submartingale
 import TauCeti.Probability.Process.IntegrableSup.Criteria
 import TauCeti.Probability.Process.LocalProperty
@@ -25,15 +26,16 @@ locally integrable supremum. The filtration need be neither right-continuous nor
 
 This applies to real submartingales, by optional sampling. A real submartingale need not be of class
 DL: the negative of an adapted nonnegative continuous local martingale with integrable initial value
-which is not a martingale is a submartingale, and is not of class DL. But, for a right-continuous
-filtration on which the measure is σ-finite, every real local submartingale is locally of class D.
-If the measure is finite, it is locally a submartingale of class D with càdlàg paths. This reduces
-the Doob–Meyer decomposition of local submartingales to that of submartingales of class D.
+which is not a martingale is a submartingale, and is not of class DL. But, for a filtration on
+which the measure is σ-finite, every real local submartingale is locally of class D, as it has
+locally integrable supremum. If the measure is finite, it is locally a submartingale of class D with
+càdlàg paths. This reduces the Doob–Meyer decomposition of local submartingales to that of
+submartingales of class D.
 
 Local martingales with values in a Banach space, and nonnegative local submartingales with values in
-a Banach lattice, are locally of class D as soon as the measure is σ-finite on the filtration, which
-need not be right-continuous. Indeed martingales and nonnegative submartingales with
-right-continuous paths are then of class DL.
+a Banach lattice, are also locally of class D as soon as the measure is σ-finite on the filtration.
+Indeed martingales and nonnegative submartingales with right-continuous paths are then of class DL.
+None of these results needs the filtration to be right-continuous.
 
 ## Main statements
 
@@ -42,19 +44,11 @@ For a filtration on which the measure is σ-finite, not necessarily right-contin
 * `MeasureTheory.StronglyAdapted.locally_isClassD_of_integrable_stoppedValue`: the criterion.
 * `MeasureTheory.Submartingale.locally_isClassD`: a real submartingale with càdlàg paths is locally
   of class D.
-
-For a right-continuous filtration on which the measure is σ-finite:
-
 * `ProbabilityTheory.IsLocalSubmartingale.locally_isClassD`: a real local submartingale is locally
   of class D.
-
-For a finite measure and a right-continuous filtration:
-
-* `ProbabilityTheory.isLocalSubmartingale_iff_locally_submartingale_isCadlag_isClassD`: a real
-  process is a local submartingale iff it is locally a submartingale of class D with càdlàg paths.
-
-For a filtration on which the measure is σ-finite, not necessarily right-continuous:
-
+* `ProbabilityTheory.isLocalSubmartingale_iff_locally_submartingale_isCadlag_isClassD`: for a
+  finite measure, a real process is a local submartingale iff it is locally a submartingale of class
+  D with càdlàg paths.
 * `ProbabilityTheory.IsLocalSubmartingale.locally_isClassD_of_nonneg`: a nonnegative local
   submartingale with values in a Banach lattice is locally of class D.
 * `ProbabilityTheory.isLocalMartingale_iff_locally_martingale_isCadlag_isClassD`: a process
@@ -116,30 +110,29 @@ end MeasureTheory
 
 namespace ProbabilityTheory
 
-section RightContinuous
+section Real
 
 variable {ι Ω : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι]
   [OrderTopology ι] [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
-  {𝓕 : Filtration ι mΩ} [𝓕.IsRightContinuous] {X : ι → Ω → ℝ}
+  {𝓕 : Filtration ι mΩ} {X : ι → Ω → ℝ}
 
-/-- For a right-continuous filtration on which the measure is σ-finite, a real local submartingale
-is locally of class D. The filtration need not be complete. -/
+/-- For a filtration on which the measure is σ-finite, a real local submartingale is locally of
+class D. The filtration need be neither right-continuous nor complete. -/
 theorem IsLocalSubmartingale.locally_isClassD [SigmaFiniteFiltration P 𝓕]
-    (hX : IsLocalSubmartingale X 𝓕 P) : Locally (TauCeti.IsClassD · 𝓕 P) 𝓕 X P :=
-  have : SigmaFinite P := .of_trim (𝓕.le ⊥)
-  (𝓕.isStable_isClassD P).locally_induction' (fun _ hY ↦ hY.1.locally_isClassD hY.2)
-    (isLocalSubmartingale_iff.1 hX)
+    (hX : IsLocalSubmartingale X 𝓕 P) : Locally (TauCeti.IsClassD · 𝓕 P) 𝓕 X P := by
+  borelize ι
+  exact hX.hasLocallyIntegrableSup.locally_isClassD hX.locally_isStronglyProgressive
 
-/-- For a finite measure and a right-continuous filtration, which need not be complete, a real
-process is a local submartingale if and only if it is locally a submartingale of class D with càdlàg
-paths. -/
+/-- For a finite measure, a real process is a local submartingale if and only if it is locally a
+submartingale of class D with càdlàg paths. The filtration need be neither right-continuous nor
+complete. -/
 theorem isLocalSubmartingale_iff_locally_submartingale_isCadlag_isClassD [IsFiniteMeasure P] :
     IsLocalSubmartingale X 𝓕 P ↔ Locally (fun Y ↦ (Submartingale Y 𝓕 P ∧ ∀ ω, IsCadlag (Y · ω)) ∧
       TauCeti.IsClassD Y 𝓕 P) 𝓕 X P :=
   ⟨fun hX ↦ (𝓕.isStable_submartingale_isCadlag.locally_and_iff (𝓕.isStable_isClassD P)).2
     ⟨isLocalSubmartingale_iff.1 hX, hX.locally_isClassD⟩, fun h ↦ isLocalSubmartingale_iff.2 h.left⟩
 
-end RightContinuous
+end Real
 
 variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
   [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω} {𝓕 : Filtration ι mΩ}

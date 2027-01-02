@@ -8,18 +8,21 @@ module
 public import TauCeti.Probability.Martingale.Local.Basic
 public import TauCeti.Probability.Process.IntegrableSup
 import TauCeti.Probability.Martingale.ClassD
+import TauCeti.Probability.Martingale.ContinuousStopping.Submartingale
 import TauCeti.Probability.Process.IntegrableSup.Criteria
 
 /-!
-# A local martingale has locally integrable supremum
+# Local martingales have locally integrable supremum
 
 For a filtration on which the measure is σ-finite, a local martingale with values in a Banach space
-has locally integrable supremum (`TauCeti.HasLocallyIntegrableSup`). The filtration need be neither
-right-continuous nor complete, and nothing is asked of the local martingale besides being one.
+has locally integrable supremum (`TauCeti.HasLocallyIntegrableSup`), and so does a real local
+submartingale. The filtration need be neither right-continuous nor complete, and nothing is asked of
+the processes besides being a local martingale or a local submartingale.
 
 ## Main statements
 
 * `ProbabilityTheory.IsLocalMartingale.hasLocallyIntegrableSup`
+* `ProbabilityTheory.IsLocalSubmartingale.hasLocallyIntegrableSup`
 
 ## References
 
@@ -48,7 +51,19 @@ variable {ι Ω E : Type*} [ConditionallyCompleteLinearOrderBot ι] [Topological
   {mΩ : MeasurableSpace Ω} {P : Measure Ω} {𝓕 : Filtration ι mΩ} [NormedAddCommGroup E]
   {M : ι → Ω → E}
 
-variable [NormedSpace ℝ E] [CompleteSpace E] [SigmaFiniteFiltration P 𝓕]
+variable [SigmaFiniteFiltration P 𝓕]
+
+/-- For a filtration on which the measure is σ-finite, a real local submartingale has locally
+integrable supremum. The filtration need not be right-continuous. -/
+theorem IsLocalSubmartingale.hasLocallyIntegrableSup {X : ι → Ω → ℝ}
+    (hX : IsLocalSubmartingale X 𝓕 P) : HasLocallyIntegrableSup X 𝓕 P :=
+  Locally.hasLocallyIntegrableSup_of_integrable_stoppedValue
+    ((isLocalSubmartingale_iff.1 hX).mono fun _ hY ↦ ⟨hY.1.stronglyAdapted, hY.2, fun _ _ hτ hτT ↦
+      hY.1.integrable_stoppedValue_of_ae_isRightContinuous
+        (ae_of_all _ fun ω ↦ (hY.2 ω).isRightContinuous) hτ (ae_of_all _ fun _ ↦ bot_le)
+        (ae_of_all _ hτT)⟩)
+
+variable [NormedSpace ℝ E] [CompleteSpace E]
 
 /-- For a filtration on which the measure is σ-finite, a local martingale with values in a Banach
 space has locally integrable supremum. The filtration need not be right-continuous. -/
