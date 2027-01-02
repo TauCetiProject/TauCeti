@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Categorical.Basic
 public import TauCeti.Probability.Exchangeability.ConditionallyIID.Construct
 public import Mathlib.Probability.Distributions.Bernoulli
-import TauCeti.MeasureTheory.Measure.Bool
+import TauCeti.MeasureTheory.Measure.Bool.Basic
 import TauCeti.Probability.Distributions.Bernoulli.Measurability
 
 /-!

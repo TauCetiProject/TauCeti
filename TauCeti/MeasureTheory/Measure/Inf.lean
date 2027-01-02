@@ -42,6 +42,8 @@ theorem exists_measurableSet_add_compl_eq_inf_apply_univ (μ ν : Measure X) :
     have h_le : ξ + ρ ≤ ρ := le_inf
       ((add_le_add_left hξμ ρ).trans_eq (sub_add_cancel_of_le hμ))
       ((add_le_add_left hξν ρ).trans_eq (sub_add_cancel_of_le hν))
+    have h_bot : (⊥ : Measure X) = 0 := rfl
+    rw [h_bot]
     exact Measure.le_of_add_le_add_left (μ := ρ) (ν₂ := 0) (by rwa [add_zero, add_comm])
   obtain ⟨E, hE, hμE, hνE⟩ := h_sing
   refine ⟨E, hE, ?_⟩

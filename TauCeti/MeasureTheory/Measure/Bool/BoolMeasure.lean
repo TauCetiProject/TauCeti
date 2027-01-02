@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.WithDensity
+public import TauCeti.MeasureTheory.Measure.Bool.Basic
 import TauCeti.MeasureTheory.MeasurableSpace.BoolIndicator
 
 /-!
@@ -22,11 +23,7 @@ measure `TauCeti.boolMeasure a b` with mass `a` at `false` and `b` at `true`, fo
 
 ## Main statements
 
-* `MeasureTheory.Measure.ext_bool`: measures on `Bool` with the same masses at `false` and `true`
-  are equal.
 * `MeasureTheory.Measure.boolMeasure_measure_singleton`: every measure on `Bool` is a `boolMeasure`.
-* `MeasureTheory.Measure.map_not_apply_singleton`: the negation exchanges the masses at `false` and
-  `true`.
 * `MeasureTheory.Measure.map_boolIndicator_eq_boolMeasure`: the law under `μ` of the Boolean
   indicator of a null-measurable set `s` is `boolMeasure (μ sᶜ) (μ s)`.
 
@@ -44,12 +41,6 @@ public section
 open MeasureTheory Set
 
 open scoped ENNReal
-
-/-- Two measures on `Bool` with the same masses at `false` and at `true` are equal. -/
-@[ext]
-theorem MeasureTheory.Measure.ext_bool {π₁ π₂ : Measure Bool}
-    (h_false : π₁ {false} = π₂ {false}) (h_true : π₁ {true} = π₂ {true}) : π₁ = π₂ :=
-  Measure.ext_iff_singleton.mpr (Bool.forall_bool.mpr ⟨h_false, h_true⟩)
 
 namespace TauCeti
 
@@ -119,15 +110,6 @@ theorem restrict_boolMeasure_true (a b : ℝ≥0∞) :
     (boolMeasure a b).restrict {true} = boolMeasure 0 b := by
   ext <;> simp
 
-/-- The mass at `b` of the image of `π` by the negation is the mass of `π` at `!b`. -/
-@[simp]
-theorem _root_.MeasureTheory.Measure.map_not_apply_singleton (π : Measure Bool) (b : Bool) :
-    π.map not {b} = π {!b} := by
-  rw [Measure.map_apply .of_discrete (measurableSet_singleton b)]
-  congr 1
-  ext c
-  simp [Bool.not_eq_eq_eq_not]
-
 /-- The negation exchanges the two masses. -/
 @[simp]
 theorem map_not_boolMeasure (a b : ℝ≥0∞) : (boolMeasure a b).map not = boolMeasure b a := by
@@ -139,8 +121,9 @@ theorem _root_.MeasureTheory.Measure.map_boolIndicator_eq_boolMeasure {X : Type*
     μ.map s.boolIndicator = boolMeasure (μ sᶜ) (μ s) := by
   have h : AEMeasurable s.boolIndicator μ :=
     ((measurableSet_toMeasurable μ s).measurable_boolIndicator.aemeasurable).congr <|
-      hs.toMeasurable_ae_eq.mono fun x hx ↦ by
-        classical exact if_congr hx rfl rfl
+      hs.toMeasurable_ae_eq.mem_iff.mono fun x hx ↦ by
+        rw [Bool.eq_iff_iff, ← mem_iff_boolIndicator, ← mem_iff_boolIndicator]
+        exact hx
   ext <;> rw [Measure.map_apply₀ h (measurableSet_singleton _).nullMeasurableSet] <;>
     simp [preimage_boolIndicator_false, preimage_boolIndicator_true]
 

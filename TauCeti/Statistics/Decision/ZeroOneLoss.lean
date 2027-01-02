@@ -76,7 +76,9 @@ variable [MeasurableSpace Θ]
 theorem measurable_uncurry_zeroOneLoss [MeasurableEq Θ] :
     Measurable (uncurry (zeroOneLoss (Θ := Θ))) := by
   classical
-  exact Measurable.ite measurableSet_diagonal measurable_const measurable_const
+  simp only [uncurry_def, zeroOneLoss_apply]
+  exact Measurable.ite (measurableSet_eq_fun measurable_fst measurable_snd)
+    measurable_const measurable_const
 
 /-- The expected 0–1 loss of the answer `z` when the parameter has law `ρ`, if singletons are
 measurable. -/
