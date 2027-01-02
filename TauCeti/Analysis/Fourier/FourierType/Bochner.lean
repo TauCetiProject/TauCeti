@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.FourierType.Basic
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Bochner.Basic
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.Fourier.FourierType.Extension
 import TauCeti.Analysis.Fourier.FourierType.SecondMean
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
 import TauCeti.Data.ENNReal.InterpolatedExponent
@@ -25,11 +26,13 @@ statement for the Lions–Peetre mean space is `TauCeti.CompatibleCouple.fourier
 
 ## The argument
 
-For finite source exponents, Fourier extensions on two fibres of a Banach couple agree
-on the intersection of the two source spaces, even though a common function need not be
-integrable in either fibre. In the Banach sum of the fibres, each extension is the limit
-in measure of the Fourier integrals of the same finite-measure cutoffs. This also identifies
-the transform of an integrable sum whose two summands need not be integrable.
+The Fourier transforms on two fibres of a Banach couple agree on the intersection of the two
+source spaces, even though a common function need not be integrable in either fibre: in the Banach
+sum of the fibres both are its Fourier transform as a tempered distribution
+(`TauCeti.FourierBound.compLp_fourierCLM_ae_eq_compLp_fourierCLM_iff`). For finite source exponents
+each transform is also the limit in measure of the Fourier integrals of the same finite-measure
+cutoffs. This identifies the transform of an integrable sum whose two summands need not be
+integrable.
 
 Applying `ComplexMethodSpace.map` to these compatible operators and precomposing with
 `lpToBochnerComplexMethod` gives an operator from `Lᵖ([X₀, X₁]θ)` to
@@ -136,22 +139,23 @@ theorem exists_fourier_bochnerComplexMethod
           fun ξ ↦ ComplexMethodSpace.toSum (𝓕 (f : V → C.ComplexMethodSpace θ) ξ) := by
   intro D
   let B := C.bochnerCouple p₀ p₁ (volume : Measure V)
-  obtain ⟨U₀, hA₀, hU₀⟩ := fourierBound_iff.mp h₀
-  obtain ⟨U₁, hA₁, hU₁⟩ := fourierBound_iff.mp h₁
+  let U₀ := h₀.fourierCLM
+  let U₁ := h₁.fourierCLM
   let T₁ := (U₁.comp (bochnerUpperEndpoint ℂ X₁ p₁ volume).subtypeL).codRestrict
     (bochnerUpperEndpoint ℂ X₁ q₁ volume) (fun _ ↦ by
       rw [bochnerUpperEndpoint_eq_top_of_sigmaFinite]
       exact Submodule.mem_top)
   have hT₁ (x : bochnerUpperEndpoint ℂ X₁ p₁ (volume : Measure V)) :
-      (T₁ x : Lp X₁ q₁ volume) = U₁ x :=
-    ContinuousLinearMap.coe_codRestrict_apply _ _ _ _
+      (T₁ x : Lp X₁ q₁ volume) = U₁ x := by
+    rw [ContinuousLinearMap.coe_codRestrict_apply, ContinuousLinearMap.comp_apply,
+      Submodule.subtypeL_apply]
   have hc (x : B.inter) : D.fstToSum (U₀ (B.interFst x)) = D.sndToSum (T₁ (B.interSnd x)) := by
     have he := B.embed₀_interFst x
     rw [bochnerCouple_embed₀_apply, bochnerCouple_embed₁_apply, L1AddLinfty.ofLp_eq_ofLp_iff] at he
     apply D.sumSpace_ext
     rw [sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum, bochnerCouple_embed₀_apply,
       bochnerCouple_embed₁_apply, hT₁, L1AddLinfty.ofLp_eq_ofLp_iff]
-    exact compLp_fourier_ae_eq_of_compLp_ae_eq hU₀ hU₁ hp₀ hp₁ _ _ he
+    exact (h₀.compLp_fourierCLM_ae_eq_compLp_fourierCLM_iff h₁).2 he
   have hp' : p ≠ ∞ := ((mem_uIcc_of_inv_eq hθ hp).2.trans_lt
     (sup_lt_iff.mpr ⟨hp₀.lt_top, hp₁.lt_top⟩)).ne
   refine ⟨(ComplexMethodSpace.map θ U₀ T₁ hc).comp (C.lpToBochnerComplexMethod hθ hp hp'),
@@ -159,13 +163,13 @@ theorem exists_fourier_bochnerComplexMethod
   · have hbound (x : bochnerUpperEndpoint ℂ X₁ p₁ (volume : Measure V)) :
         ‖T₁ x‖ ≤ (A₁ : ℝ) * ‖x‖ := by
       rw [← Submodule.norm_coe, hT₁]
-      exact U₁.le_of_opNorm_le hA₁ x
+      exact U₁.le_of_opNorm_le h₁.norm_fourierCLM_le x
     exact (norm_map_le U₀ T₁ hc
-      (U₀.le_of_opNorm_le hA₀) hbound _).trans
+      (U₀.le_of_opNorm_le h₀.norm_fourierCLM_le) hbound _).trans
       (mul_le_mul_of_nonneg_left (C.norm_lpToBochnerComplexMethod_le hθ hp hp' f) (by positivity))
   · rw [ContinuousLinearMap.comp_apply, toSum_map]
-    exact fourier_sumLift_ae_eq hU₀ hU₁ hp₀ hp₁ C hT₁ hc hf _
-      (C.sumSpaceEmbed_toSum_lpToBochnerComplexMethod hθ hp hp' f)
+    exact fourier_sumLift_ae_eq (fun _ ↦ h₀.coeFn_fourierCLM) (fun _ ↦ h₁.coeFn_fourierCLM)
+      hp₀ hp₁ C hT₁ hc hf _ (C.sumSpaceEmbed_toSum_lpToBochnerComplexMethod hθ hp hp' f)
 
 /-- At `q₀ = q₁ = ∞` the estimate reduces to the scalar one: the mean space of `(ℂ, ℂ)` has the
 interpolated bound, and at an infinite target exponent scalar bounds pass to every fibre. -/
