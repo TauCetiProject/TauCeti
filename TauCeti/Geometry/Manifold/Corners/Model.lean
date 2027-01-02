@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.Instances.Real
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Data.Fin.SuccAbove
 
 /-!
 # The faces of the Euclidean quadrant model
@@ -31,6 +32,9 @@ the boundary hyperplane of the half-space model `𝓡∂ (n + 1)`.
 * `TauCeti.euclideanQuadrantFaceRetract i`: the retraction of the quadrant of dimension `m + 1`
   onto its face `z i = 0`, read in the quadrant of dimension `m`; it inverts
   `TauCeti.euclideanQuadrantFaceInclusion i` on that face.
+
+Inserting two zero coordinates in either order gives the same parametrization of a
+codimension-two corner (`TauCeti.euclideanQuadrantFaceParam_comp_faceParam`).
 -/
 
 public section
@@ -52,6 +56,12 @@ zero `LinearIsometry.piLpExtendByZero` along `Fin.succAboveEmb i`. -/
 def euclideanQuadrantFaceParam (i : Fin (m + 1)) :
     EuclideanSpace ℝ (Fin m) →L[ℝ] EuclideanSpace ℝ (Fin (m + 1)) :=
   (LinearIsometry.piLpExtendByZero 2 ℝ ℝ i.succAboveEmb).toContinuousLinearMap
+
+/-- The coordinate face parametrization is extension by zero along `Fin.succAboveEmb`. -/
+theorem euclideanQuadrantFaceParam_def (i : Fin (m + 1)) :
+    euclideanQuadrantFaceParam i =
+      (LinearIsometry.piLpExtendByZero 2 ℝ ℝ i.succAboveEmb).toContinuousLinearMap :=
+  (rfl)
 
 @[simp]
 theorem euclideanQuadrantFaceParam_apply_self (i : Fin (m + 1)) (q : EuclideanSpace ℝ (Fin m)) :
@@ -238,5 +248,21 @@ theorem modelWithCornersEuclideanQuadrant_mem_frontier_range_iff (z : EuclideanQ
   rw [frontier_range_modelWithCornersEuclideanQuadrant, modelWithCornersEuclideanQuadrant_apply]
   simp only [mem_ofPred_eq, eq_comm (a := (0 : ℝ))]
   exact and_iff_right z.property
+
+/-- The two coordinate parametrizations of a corner agree: inserting zero in two distinct
+slots commutes after renumbering the second slot. The orientation cancellation uses these
+same two orders and the same coordinates on their common domain. -/
+theorem euclideanQuadrantFaceParam_comp_faceParam {n : ℕ}
+    (i : Fin (n + 1 + 1)) (j : Fin (n + 1)) :
+    (euclideanQuadrantFaceParam i).comp (euclideanQuadrantFaceParam j) =
+      (euclideanQuadrantFaceParam (i.succAbove j)).comp
+        (euclideanQuadrantFaceParam (j.predAbove i)) := by
+  have h {m : ℕ} (k : Fin (m + 1)) (v : EuclideanSpace ℝ (Fin m)) :
+      ⇑(euclideanQuadrantFaceParam k v) = k.insertNth 0 ⇑v := by
+    rw [Fin.eq_insertNth_iff]
+    exact ⟨by simp, funext fun l ↦ by simp [Fin.removeNth]⟩
+  ext v k
+  simpa only [ContinuousLinearMap.comp_apply, h] using
+    congrFun (Fin.insertNth_insertNth i j (0 : ℝ) 0 ⇑v) k
 
 end TauCeti
