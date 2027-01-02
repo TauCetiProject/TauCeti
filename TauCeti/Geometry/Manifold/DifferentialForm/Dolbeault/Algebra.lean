@@ -54,9 +54,11 @@ complex in the critical degree is `-2 ∂∂bar`.
   exterior derivative.
 * `TauCeti.SmoothAlmostComplexStructure.mem_totalPiece_typePiece_iff`: the sum of the types `(p,q)`
   with `p + q = k` is the space of `k`-forms.
-* `TauCeti.SmoothAlmostComplexStructure.dolbeaultAlgebra_conj_one` and
+* `TauCeti.SmoothAlmostComplexStructure.dolbeaultAlgebra_conj_one`,
+  `TauCeti.SmoothAlmostComplexStructure.dolbeaultAlgebra_del_one`,
+  `TauCeti.SmoothAlmostComplexStructure.dolbeaultAlgebra_delBar_one` and
   `TauCeti.SmoothAlmostComplexStructure.dolbeaultAlgebra_d_one`: the constant function `1` is real
-  and closed.
+  and killed by `∂`, `∂bar` and `d`.
 * `TauCeti.SmoothAlmostComplexStructure.mpullbackDolbeaultHom_mul`,
   `TauCeti.SmoothAlmostComplexStructure.mpullbackDolbeaultHom_one`,
   `TauCeti.SmoothAlmostComplexStructure.mpullbackDolbeaultHom_id` and
@@ -311,6 +313,18 @@ theorem dolbeaultAlgebra_delBar_of (φ : SmoothForm I M ℂ k) :
     (J.dolbeaultAlgebra hd).delBar (DirectSum.of _ k φ) = DirectSum.of _ (k + 1) (J.delBar φ) :=
   J.totalDelBar_of φ
 
+/-- The operator `∂` of the Dolbeault algebra has no component of degree `0`. -/
+@[simp]
+theorem dolbeaultAlgebra_del_apply_zero (x : ⨁ k, SmoothForm I M ℂ k) :
+    (J.dolbeaultAlgebra hd).del x 0 = 0 :=
+  DirectSum.shiftLinearMap_apply_of_forall_ne 1 _ x Nat.succ_ne_zero
+
+/-- The operator `∂bar` of the Dolbeault algebra has no component of degree `0`. -/
+@[simp]
+theorem dolbeaultAlgebra_delBar_apply_zero (x : ⨁ k, SmoothForm I M ℂ k) :
+    (J.dolbeaultAlgebra hd).delBar x 0 = 0 :=
+  DirectSum.shiftLinearMap_apply_of_forall_ne 1 _ x Nat.succ_ne_zero
+
 /-- The total differential of the Dolbeault algebra is the exterior derivative. -/
 @[simp]
 theorem dolbeaultAlgebra_d_of (φ : SmoothForm I M ℂ k) :
@@ -322,6 +336,16 @@ theorem dolbeaultAlgebra_d_of (φ : SmoothForm I M ℂ k) :
 @[simp]
 theorem dolbeaultAlgebra_conj_one : (J.dolbeaultAlgebra hd).conj.toEquiv 1 = 1 :=
   (J.dolbeaultAlgebra hd).conj_eq_of_mul_eq SetLike.GradedOne.one_mem one_mul
+
+/-- The constant function `1` is killed by `∂`. -/
+@[simp]
+theorem dolbeaultAlgebra_del_one : (J.dolbeaultAlgebra hd).del 1 = 0 :=
+  (J.dolbeaultAlgebra hd).del_eq_zero_of_mul_eq SetLike.GradedOne.one_mem one_mul
+
+/-- The constant function `1` is killed by `∂bar`. -/
+@[simp]
+theorem dolbeaultAlgebra_delBar_one : (J.dolbeaultAlgebra hd).delBar 1 = 0 :=
+  (J.dolbeaultAlgebra hd).delBar_eq_zero_of_mul_eq SetLike.GradedOne.one_mem one_mul
 
 /-- The constant function `1` is closed. -/
 @[simp]

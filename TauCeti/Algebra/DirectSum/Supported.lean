@@ -37,6 +37,10 @@ For a multiplication adding the indices of the pieces (`SetLike.GradedMul`), the
 of pieces is a sum of pieces, indexed by any set containing the sums of the indices
 (`TauCeti.DirectSum.mul_mem_iSup`).
 
+For a grading whose pieces away from one index vanish, a sum of pieces is everything or zero,
+according to whether that index is selected
+(`TauCeti.DirectSum.iSup_eq_top_of_concentrated`, `TauCeti.DirectSum.iSup_eq_bot_of_concentrated`).
+
 We use Mathlib's `DirectSum.decompose_of_mem_ne` and
 `DirectSum.sum_support_decompose` to detect and reconstruct the allowed support.
 
@@ -233,6 +237,25 @@ theorem supportedProj_supportedProj (T : Set ι) (x : M) :
     · rw [supportedProj_of_notMem x.property hT, map_zero,
         supportedProj_of_notMem x.property fun h ↦ hT (Set.mem_of_mem_inter_right h)]
   | add x y hx hy => rw [map_add, map_add, hx, hy, map_add]
+
+section Concentrated
+
+variable {ℳ S} {d : ι}
+
+/-- If all pieces but the one at `d` vanish, then a sum of pieces including the one at `d` is
+everything. -/
+theorem iSup_eq_top_of_concentrated (h : ∀ i, i ≠ d → ℳ i = ⊥) (hd : d ∈ S) :
+    ⨆ i : S, ℳ i = ⊤ :=
+  eq_top_iff.2 fun x _ ↦ Submodule.mem_iSup_of_mem ⟨d, hd⟩ (mem_of_forall_ne_eq_bot h x)
+
+omit [DecidableEq ι] [_root_.DirectSum.Decomposition ℳ] in
+/-- If all pieces but the one at `d` vanish, then a sum of pieces not including the one at `d`
+vanishes. -/
+theorem iSup_eq_bot_of_concentrated (h : ∀ i, i ≠ d → ℳ i = ⊥) (hd : d ∉ S) :
+    ⨆ i : S, ℳ i = ⊥ :=
+  iSup_eq_bot.2 fun i ↦ h i (ne_of_mem_of_not_mem i.property hd)
+
+end Concentrated
 
 section Map
 
