@@ -138,19 +138,20 @@ theorem isMaximalTorus_iff_minimal_comapOfSurjective {k : Type u} [Field k]
   have hker (I : HopfIdeal k K.obj) : kerOfSurjective (FiniteTypeCommHopfAlgCat.toBialgHom f) hf ≤
       I.comapOfSurjective (FiniteTypeCommHopfAlgCat.toBialgHom f) hf := by
     simpa only [coe_relIsoOfSurjective_apply] using (relIsoOfSurjective _ hf I).property
-  have htorus := torusCommHopfAlgProperty_quotient_comapOfSurjective_iff f hf
-  rw [isMaximalTorus_iff]
-  refine ⟨fun h ↦ ⟨⟨(htorus J).mpr h.1, hker J⟩, fun I hI hIJ ↦ ?_⟩,
-    fun h ↦ ⟨(htorus J).mp h.prop.1, fun I hI hIJ ↦ ?_⟩⟩
-  · -- A torus of `G` that is contained in `Z` comes from a torus of `Z`.
-    obtain ⟨I, rfl⟩ : ∃ I' : HopfIdeal k K.obj,
+  -- A torus of `G` that is contained in `Z` comes from a torus of `Z`.
+  have hrange (I : HopfIdeal k H.obj)
+      (hI : kerOfSurjective (FiniteTypeCommHopfAlgCat.toBialgHom f) hf ≤ I) :
+      ∃ I' : HopfIdeal k K.obj,
         I'.comapOfSurjective (FiniteTypeCommHopfAlgCat.toBialgHom f) hf = I := by
-      obtain ⟨I', hI'⟩ := (relIsoOfSurjective _ hf).surjective ⟨I, hI.2⟩
-      exact ⟨I', by rw [← coe_relIsoOfSurjective_apply, hI']⟩
-    exact comapOfSurjective_mono _ hf
-      (h.2 I ((htorus I).mp hI.1) ((comapOfSurjective_le_comapOfSurjective_iff _ hf).mp hIJ))
-  · exact (comapOfSurjective_le_comapOfSurjective_iff _ hf).mp
-      (h.le_of_le ⟨(htorus I).mpr hI, hker I⟩ (comapOfSurjective_mono _ hf hIJ))
+    obtain ⟨I', hI'⟩ := (relIsoOfSurjective _ hf).surjective ⟨I, hI⟩
+    exact ⟨I', by rw [← coe_relIsoOfSurjective_apply, hI']⟩
+  have h := (OrderEmbedding.ofMapLEIff _ fun _ _ ↦
+    comapOfSurjective_le_comapOfSurjective_iff _ hf).minimal_apply_mem_iff (x := J)
+      (t := {I | torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I) ∧
+        kerOfSurjective (FiniteTypeCommHopfAlgCat.toBialgHom f) hf ≤ I}) fun I hI ↦ hrange I hI.2
+  simp only [OrderEmbedding.coe_ofMapLEIff, Set.mem_ofPred_eq, hker, and_true,
+    torusCommHopfAlgProperty_quotient_comapOfSurjective_iff f hf] at h
+  rw [h, IsMaximalTorus]
 
 /-- The maximal tori of the closed subgroup cut out by `Z`, for a torus that is given as a closed
 subgroup of `G`: it is maximal among the tori of `G` contained in that subgroup. -/

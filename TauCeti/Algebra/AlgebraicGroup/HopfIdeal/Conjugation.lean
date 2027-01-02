@@ -255,10 +255,10 @@ maximal among those satisfying `Q` to the ones that are maximal among those sati
 theorem minimal_conjugate_iff {P Q : HopfIdeal R H → Prop} {I : HopfIdeal R H}
     (g : WithConv (H →ₐ[R] R)) (hPQ : ∀ J : HopfIdeal R H, P (J.conjugate g) ↔ Q J) :
     Minimal P (I.conjugate g) ↔ Minimal Q I := by
-  have hsurj : Function.Surjective fun J : HopfIdeal R H ↦ J.conjugate g :=
-    fun J ↦ ⟨_, conjugate_conjugate_inv J g⟩
-  rw [Minimal, Minimal, hsurj.forall]
-  simp only [hPQ, conjugate_le_conjugate_iff]
+  have h := (OrderEmbedding.ofMapLEIff (fun J : HopfIdeal R H ↦ J.conjugate g) fun I J ↦
+    conjugate_le_conjugate_iff I J g).minimal_apply_mem_iff (x := I) (t := {J | P J})
+      fun J _ ↦ ⟨_, conjugate_conjugate_inv J g⟩
+  simpa only [OrderEmbedding.coe_ofMapLEIff, Set.mem_ofPred_eq, hPQ] using h
 
 /-- Containment of a conjugated Hopf ideal in another ideal is equivalent to containment
 in the inverse conjugate of the latter. -/
