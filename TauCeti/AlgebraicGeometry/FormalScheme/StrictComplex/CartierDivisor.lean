@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Derived
-public import TauCeti.Algebra.Homology.DerivedCategory.Double
-public import TauCeti.AlgebraicGeometry.FormalScheme.FormalSupport.Devissage
 public import TauCeti.AlgebraicGeometry.FormalScheme.EffectiveCartierDivisor
+public import TauCeti.AlgebraicGeometry.FormalScheme.FormalSupport.Devissage
+public import TauCeti.AlgebraicGeometry.FormalScheme.IdealSheaf.DerivedPullback
 public import TauCeti.AlgebraicGeometry.FormalScheme.StrictComplex.CupProduct
 public import TauCeti.AlgebraicGeometry.FormalScheme.StrictComplex.HomologyClass
 public import TauCeti.AlgebraicGeometry.FormalScheme.StrictComplex.Pullback
@@ -39,16 +38,14 @@ homology class of `f^* [K(D)]` is `[𝒪_{f⁻¹ D}]`. In general `f^* [K(D)]` i
 `[𝒪_{f⁻¹ D}] - [Tor₁(𝒪_D, 𝒪_Z)]`.
 
 Here `Tor₁(𝒪_D, 𝒪_Z)` is the homology in degree `-1` of the derived inverse image `Lf^* 𝒪_D`. It is
-the kernel of `f^* 𝒥 ⟶ f^* 𝒪_X`, and it vanishes exactly when `f⁻¹ D` is an effective Cartier
-divisor. For example, if `f` is the inclusion of a nonempty `D`, then `f⁻¹ D` is all of `D`, so it
-is not a divisor, and `f^* [K(D)] = 1 - [f^* 𝒪_X(-D)]` in `K₀(D)`.
+the kernel of `f^* 𝒥 ⟶ f^* 𝒪_X`
+(`TauCeti.FormalScheme.IdealSheafData.homologyDerivedPullbackCokernelιIso`), and it vanishes exactly
+when `f⁻¹ D` is an effective Cartier divisor. For example, if `f` is the inclusion of a nonempty
+`D`, then `f⁻¹ D` is all of `D`, so it is not a divisor, and `f^* [K(D)] = 1 - [f^* 𝒪_X(-D)]` in `K₀(D)`.
 
 ## Main definitions
 
-* `TauCeti.FormalScheme.IdealSheafData.inclusionComplex`: the complex `𝒥 ⟶ 𝒪_X`.
 * `TauCeti.FormalScheme.IdealSheafData.IsEffectiveCartier.strictK0Class`: the class `[K(D)]`.
-* `TauCeti.FormalScheme.IdealSheafData.derivedPullbackCokernelιIso`: the derived inverse image of
-  `𝒪_X ⧸ 𝒥` is the complex `f^* 𝒥 ⟶ f^* 𝒪_X`, for a flat ideal sheaf `𝒥`.
 
 ## Main results
 
@@ -90,18 +87,6 @@ variable {X Z W : FormalScheme.{u}} {𝒥 : X.IdealSheafData} {𝒦 : Z.IdealShe
 
 /-! ### The complex of a Cartier divisor -/
 
-variable (𝒥) in
-/-- The two-term complex `𝒥 ⟶ 𝒪_X` in degrees `-1` and `0`, for an ideal sheaf `𝒥` on `X`. For the
-ideal sheaf of an effective Cartier divisor `D` this is the complex `K(D) = [𝒪_X(-D) ⟶ 𝒪_X]`. -/
-noncomputable abbrev inclusionComplex : CochainComplex X.Modules ℤ :=
-  double 𝒥.ι ComplexShape.up_rel_neg_one_zero
-
-variable (𝒥) in
-/-- The sequence `0 ⟶ 𝒥 ⟶ 𝒪_X ⟶ 𝒪_X ⧸ 𝒥 ⟶ 0` is exact. -/
-theorem shortExact_cokernel_ι :
-    (ShortComplex.mk 𝒥.ι (cokernel.π 𝒥.ι) (cokernel.condition _)).ShortExact :=
-  ⟨ShortComplex.exact_cokernel 𝒥.ι⟩
-
 /-- The structure sheaf `𝒪_D` of an effective Cartier divisor `D` is a coherent `𝒪_X`-module
 formally supported on `D`. -/
 theorem IsEffectiveCartier.cohSupported_cokernel_ι (h : 𝒥.IsEffectiveCartier) :
@@ -116,20 +101,6 @@ theorem IsEffectiveCartier.strictComplexes_inclusionComplex (h : 𝒥.IsEffectiv
   (strictComplexes_double_iff _ _).mpr ⟨⟨h.isFiniteLocallyFree, isFiniteLocallyFree_unit X⟩,
     𝒥.formallySupported.prop_of_isZero (isZero_kernel_of_mono _),
     (cohSupported_iff.mp h.cohSupported_cokernel_ι).2⟩
-
-variable (𝒥 f) in
-/-- The termwise inverse image of the complex `𝒥 ⟶ 𝒪_X` is the complex `f^* 𝒥 ⟶ f^* 𝒪_X`. -/
-private noncomputable def pullbackInclusionComplexIso :
-    ((Modules.pullback f).mapHomologicalComplex (.up ℤ)).obj 𝒥.inclusionComplex ≅
-      double ((Modules.pullback f).map 𝒥.ι) ComplexShape.up_rel_neg_one_zero :=
-  (asIso (doubleToMapHomologicalComplex (Modules.pullback f) 𝒥.ι ComplexShape.up_rel_neg_one_zero
-    (ComplexShape.ne_of_up_rel ComplexShape.up_rel_neg_one_zero))).symm
-
-variable (𝒥 f) in
-private theorem pullbackInclusionComplexIso_inv : (pullbackInclusionComplexIso 𝒥 f).inv =
-    doubleToMapHomologicalComplex (Modules.pullback f) 𝒥.ι ComplexShape.up_rel_neg_one_zero
-      (ComplexShape.ne_of_up_rel ComplexShape.up_rel_neg_one_zero) := by
-  simp [pullbackInclusionComplexIso]
 
 /-- For an effective Cartier divisor `D`, the complex `f^* 𝒪_X(-D) ⟶ f^* 𝒪_X` is a strict complex
 with support in `f⁻¹ D`, and in every larger closed formal subscheme. -/
@@ -166,67 +137,6 @@ open TauCeti.SheafOfModules
 
 variable [HasDerivedCategory.{w} X.Modules] [HasDerivedCategory.{w'} Z.Modules]
 
-variable (𝒥 f) in
-/-- **The derived inverse image of `𝒪_X ⧸ 𝒥`.** If the complex `𝒥 ⟶ 𝒪_X` is K-flat, for instance if
-`𝒥` is the ideal sheaf of an effective Cartier divisor, then `Lf^* (𝒪_X ⧸ 𝒥)` is represented by the
-complex `f^* 𝒥 ⟶ f^* 𝒪_X` in degrees `-1` and `0`. -/
-noncomputable def derivedPullbackCokernelιIso [CochainComplex.IsKFlat 𝒥.inclusionComplex] :
-    (derivedPullback (𝒪X := X.sheaf) (𝒪Y := Z.sheaf) (toRingCatSheafHom f)).obj
-        ((DerivedCategory.singleFunctor X.Modules 0).obj (cokernel 𝒥.ι)) ≅
-      DerivedCategory.Q.obj
-        (double ((Modules.pullback f).map 𝒥.ι) ComplexShape.up_rel_neg_one_zero) :=
-  (derivedPullback (𝒪X := X.sheaf) (𝒪Y := Z.sheaf) (toRingCatSheafHom f)).mapIso
-      ((shortExact_cokernel_ι 𝒥).singleIsoDouble ComplexShape.up_rel_neg_one_zero) ≪≫
-    derivedPullbackKFlatIso (𝒪X := X.sheaf) (𝒪Y := Z.sheaf) (toRingCatSheafHom f) _ ≪≫
-    DerivedCategory.Q.mapIso (pullbackInclusionComplexIso 𝒥 f)
-
-/-- `derivedPullbackCokernelιIso` is the comparison of the derived with the termwise inverse image
-of the complex `𝒥 ⟶ 𝒪_X`, through the isomorphism of this complex with `𝒪_X ⧸ 𝒥` in the derived
-category. -/
-theorem map_singleIsoDouble_inv_comp_derivedPullbackCokernelιIso_hom
-    [CochainComplex.IsKFlat 𝒥.inclusionComplex] :
-    (derivedPullback (𝒪X := X.sheaf) (𝒪Y := Z.sheaf) (toRingCatSheafHom f)).map
-        ((shortExact_cokernel_ι 𝒥).singleIsoDouble ComplexShape.up_rel_neg_one_zero).inv ≫
-      (derivedPullbackCokernelιIso 𝒥 f).hom ≫
-        DerivedCategory.Q.map (doubleToMapHomologicalComplex (Modules.pullback f) 𝒥.ι
-          ComplexShape.up_rel_neg_one_zero
-          (ComplexShape.ne_of_up_rel ComplexShape.up_rel_neg_one_zero)) =
-    (derivedPullbackKFlatIso (𝒪X := X.sheaf) (𝒪Y := Z.sheaf) (toRingCatSheafHom f)
-      𝒥.inclusionComplex).hom := by
-  rw [← pullbackInclusionComplexIso_inv, derivedPullbackCokernelιIso]
-  simp only [Iso.trans_hom, Category.assoc, ← Functor.mapIso_inv, Iso.inv_hom_id_assoc]
-  -- the last two factors cancel; `Modules.pullback f`, which occurs in them, is by definition the
-  -- functor `pullback (toRingCatSheafHom f)` in the target of `derivedPullbackKFlatIso`
-  exact (congrArg (_ ≫ ·) (Iso.hom_inv_id _)).trans (Category.comp_id _)
-
-variable (𝒥 f) in
-/-- **`Tor₁(𝒪_X ⧸ 𝒥, 𝒪_Z)` is a kernel.** If the complex `𝒥 ⟶ 𝒪_X` is K-flat, the homology in degree
-`-1` of the derived inverse image `Lf^* (𝒪_X ⧸ 𝒥)` is the kernel of `f^* 𝒥 ⟶ f^* 𝒪_X`. -/
-noncomputable def homologyDerivedPullbackCokernelιIso
-    [CochainComplex.IsKFlat 𝒥.inclusionComplex] :
-    (DerivedCategory.homologyFunctor Z.Modules (-1)).obj
-        ((derivedPullback (𝒪X := X.sheaf) (𝒪Y := Z.sheaf) (toRingCatSheafHom f)).obj
-          ((DerivedCategory.singleFunctor X.Modules 0).obj (cokernel 𝒥.ι))) ≅
-      kernel ((Modules.pullback f).map 𝒥.ι) :=
-  (DerivedCategory.homologyFunctor Z.Modules (-1)).mapIso (derivedPullbackCokernelιIso 𝒥 f) ≪≫
-    (DerivedCategory.homologyFunctorFactors Z.Modules (-1)).app _ ≪≫
-    doubleHomologyIso₀ (ComplexShape.ne_of_up_rel ComplexShape.up_rel_neg_one_zero)
-      (limit.isLimit _)
-
-/-- Under `homologyDerivedPullbackCokernelιIso`, the inclusion of the kernel into `f^* 𝒥` is the
-inclusion of the cycles of the complex `f^* 𝒥 ⟶ f^* 𝒪_X` in degree `-1`. -/
-theorem homologyπ_homologyDerivedPullbackCokernelιIso_hom_ι
-    [CochainComplex.IsKFlat 𝒥.inclusionComplex] :
-    (double ((Modules.pullback f).map 𝒥.ι) ComplexShape.up_rel_neg_one_zero).homologyπ (-1) ≫
-        (DerivedCategory.homologyFunctorFactors Z.Modules (-1)).inv.app _ ≫
-        (DerivedCategory.homologyFunctor Z.Modules (-1)).map (derivedPullbackCokernelιIso 𝒥 f).inv ≫
-        (homologyDerivedPullbackCokernelιIso 𝒥 f).hom ≫ kernel.ι _ =
-      (double ((Modules.pullback f).map 𝒥.ι) ComplexShape.up_rel_neg_one_zero).iCycles (-1) ≫
-        (doubleXIso₀ _ ComplexShape.up_rel_neg_one_zero).hom := by
-  simp only [homologyDerivedPullbackCokernelιIso, Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom,
-    Category.assoc, Iso.inv_hom_id_map_assoc, Iso.inv_hom_id_app_assoc]
-  exact homologyπ_doubleHomologyIso₀_hom_ι _ (limit.isLimit _)
-
 /-- **Vanishing of `Tor₁`.** For an effective Cartier divisor `D` on `X` and a morphism `f : Z ⟶ X`,
 the sheaf `Tor₁(𝒪_D, 𝒪_Z)`, the homology in degree `-1` of `Lf^* 𝒪_D`, vanishes exactly when `f⁻¹ D`
 is an effective Cartier divisor. -/
@@ -239,17 +149,6 @@ theorem IsEffectiveCartier.isZero_homology_derivedPullback_cokernel_ι_iff
   have := h.isKFlat_inclusionComplex
   rw [(homologyDerivedPullbackCokernelιIso 𝒥 f).isZero_iff, ← Preadditive.mono_iff_isZero_kernel,
     h.mono_pullback_map_ι_iff]
-
-/-- If the complex `𝒥 ⟶ 𝒪_X` is K-flat, for instance if `𝒥` is the ideal sheaf of an effective
-Cartier divisor, the sheaves `Torₙ(𝒪_X ⧸ 𝒥, 𝒪_Z)` vanish for `n ≠ 0, 1`. -/
-theorem isZero_homology_derivedPullback_cokernel_ι [CochainComplex.IsKFlat 𝒥.inclusionComplex]
-    {n : ℤ} (hn₁ : n ≠ -1) (hn₀ : n ≠ 0) :
-    IsZero ((DerivedCategory.homologyFunctor Z.Modules n).obj
-      ((derivedPullback (𝒪X := X.sheaf) (𝒪Y := Z.sheaf) (toRingCatSheafHom f)).obj
-        ((DerivedCategory.singleFunctor X.Modules 0).obj (cokernel 𝒥.ι)))) :=
-  (isZero_double_homology (h₀ := hn₁) (h₁ := hn₀) ..).of_iso
-    ((DerivedCategory.homologyFunctor Z.Modules n).mapIso (derivedPullbackCokernelιIso 𝒥 f) ≪≫
-      (DerivedCategory.homologyFunctorFactors Z.Modules n).app _)
 
 end Derived
 
@@ -379,34 +278,37 @@ section Devissage
 
 variable [Z.sheaf.IsCoherentRing] [W.IsLocallyNoetherian] [CompactSpace W]
   [EssentiallySmall.{w''} W.Coh] (i : W ⟶ Z) [IsClosedImmersion i]
-  [EssentiallySmall.{w'} (ker i).strictComplexes.FullSubcategory]
+  [EssentiallySmall.{w'} 𝒦.strictComplexes.FullSubcategory]
 
 namespace IsEffectiveCartier
 
 /-- **The class in `K′₀(f⁻¹ D)` of the inverse image of a Cartier divisor.** Let `i : W ⟶ Z` be the
 inclusion of the inverse image `W = f⁻¹ D` of an effective Cartier divisor `D` on `X`. Under the
-dévissage isomorphism, the homology class of `f^* [K(D)]` is `[𝒪_W] - [Tor₁(𝒪_D, 𝒪_Z)]`. -/
+dévissage isomorphism, the homology class of `f^* [K(D)]` is `[𝒪_W] - [Tor₁(𝒪_D, 𝒪_Z)]`. The support
+may be any `V(𝒦)` with the same formally supported modules as `W`, such as `W` itself. -/
 theorem cohK0EquivCohSupported_symm_homologyClass_strictK0Pullback
-    (h : 𝒥.IsEffectiveCartier) (hi : ker i = 𝒥.extension f) :
-    (cohK0EquivCohSupported i rfl).symm
-        (homologyClass (ker i) (strictK0Pullback f hi.le h.strictK0Class)) =
-      (.of (𝟙_ W.Coh) - (cohK0EquivCohSupported i rfl).symm
+    (h : 𝒥.IsEffectiveCartier) (hi : ker i = 𝒥.extension f)
+    (hle : 𝒦 ≤ 𝒥.extension f) (hs : (ker i).formallySupported = 𝒦.formallySupported) :
+    (cohK0EquivCohSupported i hs).symm
+        (homologyClass 𝒦 (strictK0Pullback f hle h.strictK0Class)) =
+      (.of (𝟙_ W.Coh) - (cohK0EquivCohSupported i hs).symm
         (.of ⟨kernel ((Modules.pullback f).map 𝒥.ι),
-          h.cohSupported_kernel_pullback_map_ι hi.le⟩) : CohK0 W) := by
+          h.cohSupported_kernel_pullback_map_ι hle⟩) : CohK0 W) := by
   rw [h.homologyClass_strictK0Pullback_strictK0Class, map_sub,
-    cohK0EquivCohSupported_symm_of_cokernel_ι i rfl hi]
+    cohK0EquivCohSupported_symm_of_cokernel_ι i hs hi]
 
 /-- If the inverse image `W = f⁻¹ D` of an effective Cartier divisor `D` is an effective Cartier
 divisor, then under the dévissage isomorphism the homology class of `f^* [K(D)]` is the class
 `[𝒪_W]` in `K′₀(W)`. -/
 theorem cohK0EquivCohSupported_symm_homologyClass_strictK0Pullback_of_isEffectiveCartier
     (h : 𝒥.IsEffectiveCartier) (h' : (𝒥.extension f).IsEffectiveCartier)
-    (hi : ker i = 𝒥.extension f) :
-    (cohK0EquivCohSupported i rfl).symm
-        (homologyClass (ker i) (strictK0Pullback f hi.le h.strictK0Class)) =
+    (hi : ker i = 𝒥.extension f)
+    (hle : 𝒦 ≤ 𝒥.extension f) (hs : (ker i).formallySupported = 𝒦.formallySupported) :
+    (cohK0EquivCohSupported i hs).symm
+        (homologyClass 𝒦 (strictK0Pullback f hle h.strictK0Class)) =
       (.of (𝟙_ W.Coh) : CohK0 W) := by
   rw [h.homologyClass_strictK0Pullback_strictK0Class_of_isEffectiveCartier h',
-    cohK0EquivCohSupported_symm_of_cokernel_ι i rfl hi]
+    cohK0EquivCohSupported_symm_of_cokernel_ι i hs hi]
 
 end IsEffectiveCartier
 

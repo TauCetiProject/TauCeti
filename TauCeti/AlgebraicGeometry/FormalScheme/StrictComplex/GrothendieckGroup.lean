@@ -156,13 +156,9 @@ theorem strictK0Enlarge_of_double (φ : E ⟶ F) (hij : (ComplexShape.up ℤ).Re
   have hsingle (n : ℤ) :
       (⊥ : X.IdealSheafData).strictComplexes ((single X.Modules (.up ℤ) n).obj E) :=
     strictComplexes_single_iff.mpr ⟨hE, by simp⟩
-  have hne := ComplexShape.ne_of_up_rel hij
-  -- the two-term complex of the identity shows that `E` in degree `i` has the class `-[E]`
-  have hid := QuasiIsoK0.of_double (𝟙 E) hij hne (strictComplexes_double_of_isIso _ hij hE)
-    (hsingle j) (hsingle i)
-  rw [QuasiIsoK0.of_double_eq_zero_of_isIso _ hij hne] at hid
-  rw [strictK0Enlarge_of, QuasiIsoK0.of_double φ hij hne _ _ (hsingle i),
-    eq_neg_of_add_eq_zero_right hid.symm, sub_eq_add_neg]
+  rw [strictK0Enlarge_of]
+  exact QuasiIsoK0.of_double_eq_sub φ hij (ComplexShape.ne_of_up_rel hij) _
+    (strictComplexes_double_of_isIso _ hij hE) _ (hsingle j) (hsingle i)
 
 /-- The class of a two-term complex `φ : E ⟶ E` with support in `V(𝒥)` becomes zero in the group
 `K₀(X)` with full support. For example, this applies to multiplication by a function on `𝒪_X`. -/
