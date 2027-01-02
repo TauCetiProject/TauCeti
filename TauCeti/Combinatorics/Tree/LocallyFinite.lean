@@ -18,6 +18,7 @@ import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Data.List.Forall2
 import TauCeti.Data.Set.Card
 import TauCeti.Order.KonigLemma
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.List
 
 /-!
@@ -621,9 +622,8 @@ the value at `n`. -/
 theorem tsum_setOf_isVertex_length_comp_length {M : Type*} [AddCommMonoid M] [TopologicalSpace M]
     (f : ℕ → M) (n : ℕ) :
     ∑' x : {x | T.IsVertex x ∧ x.length = n}, f (x : List ℕ).length = T.generationSize n • f n := by
-  have := (finite_setOf_isVertex_length T n).fintype
-  rw [tsum_congr fun x ↦ congrArg f x.property.2, tsum_fintype, Finset.sum_const,
-    Finset.card_univ, ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq, generationSize]
+  have := (finite_setOf_isVertex_length T n).to_subtype
+  exact (tsum_congr fun x ↦ congrArg f x.property.2).trans (tsum_const_of_finite (f n))
 
 /-- The root is the only vertex at depth `0`. -/
 @[simp] theorem generationSize_zero : T.generationSize 0 = 1 := by

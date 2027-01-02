@@ -12,11 +12,13 @@ public import TauCeti.Combinatorics.Tree.Growth
 # Biased random walks on spherically symmetric trees
 
 Let `T` be a spherically symmetric tree: the number of children of a vertex depends only on its
-depth. The electrical current of the `λ`-biased network divides equally among the vertices of each
-generation, and the generations act as resistors in series. The edges into the generation `T_n` have
-conductance `λ ^ (-n)` each, so if `T` is infinite the resistance from the root to infinity is
-`∑ λ ^ n / |T_n|` over `n ≥ 1`. For `0 < λ`, whether `T` is finite or infinite, the `λ`-biased
-random walk is transient exactly when this sum is finite.
+depth. If `T` is infinite and `0 < λ`, the electrical current of the `λ`-biased network from the
+root to infinity divides equally among the vertices of each generation, and the generations act as
+resistors in series. The edges into the generation `T_n` have conductance `λ ^ (-n)` each, so the
+resistance from the root to infinity is `∑ λ ^ n / |T_n|` over `n ≥ 1`. At `λ = 0` the network has
+no edges and this interpretation fails, but the formula still holds: both sides are `0`, the
+resistance by the convention for disconnected networks. For `0 < λ`, whether `T` is finite or
+infinite, the `λ`-biased random walk is transient exactly when the sum is finite.
 
 This decides the critical case `λ = br T`, which Lyons's theorem leaves open. On the complete
 `b`-ary tree, whose branching number is `b`, the walk is recurrent at `λ = b`. On a spherically
@@ -97,8 +99,7 @@ theorem resistanceToInfty_biasedNetwork_prune_const {b : ℕ} (hb : b ≠ 0) (la
   rw [(isSphericallySymmetric_prune_const b).resistanceToInfty_biasedNetwork (by simpa)]
   have h (n : ℕ) : (lam : ℝ≥0∞) ^ (n + 1) / (prune fun _ ↦ b).generationSize (n + 1) =
       ((lam : ℝ≥0∞) / b) ^ (n + 1) := by
-    rw [generationSize_prune_const, Nat.cast_pow, div_eq_mul_inv, div_eq_mul_inv, mul_pow,
-      ENNReal.inv_pow]
+    simp [div_eq_mul_inv, mul_pow, ENNReal.inv_pow]
   rw [tsum_congr h, ENNReal.tsum_geometric_add_one]
   calc (lam : ℝ≥0∞) / b * (1 - (lam : ℝ≥0∞) / b)⁻¹
       = lam * (b * (1 - (lam : ℝ≥0∞) / b))⁻¹ := by
@@ -130,6 +131,7 @@ theorem IsSphericallySymmetric.isTransient_walk_biasedNetwork_iff (hs : T.IsSphe
 
 /-- **The biased walk on the complete `b`-ary tree**: for `0 < λ`, it is transient exactly when
 `λ < b`. In particular it is recurrent at the critical value `λ = b`. -/
+@[simp]
 theorem isTransient_walk_biasedNetwork_prune_const_iff {b : ℕ}
     [MeasurableSpace {u : List ℕ // (prune fun _ ↦ b).IsVertex u}]
     [DiscreteMeasurableSpace {u : List ℕ // (prune fun _ ↦ b).IsVertex u}] (hlam : 0 < lam)

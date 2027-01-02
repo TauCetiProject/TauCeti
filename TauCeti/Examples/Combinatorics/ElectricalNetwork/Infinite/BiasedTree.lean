@@ -71,6 +71,14 @@ def squareDepthTree : LocallyFiniteTree :=
 theorem squareDepthTree_def :
     squareDepthTree = prune fun u ↦ if IsSquare (u.length + 1) then 4 else 2 := (rfl)
 
+/-- A vertex `u` of `squareDepthTree` has four children if its depth plus one is a perfect square,
+and two children otherwise. -/
+@[simp]
+theorem val_squareDepthTree {u : List ℕ} (hu : squareDepthTree.IsVertex u) :
+    squareDepthTree.val u = if IsSquare (u.length + 1) then 4 else 2 := by
+  rw [squareDepthTree_def] at hu ⊢
+  rw [val_prune_apply, ite_eq_left (isVertex_prune.1 hu)]
+
 /-- The root of `squareDepthTree` has four children. -/
 @[simp]
 theorem rootDegree_squareDepthTree : squareDepthTree.rootDegree = 4 := by
