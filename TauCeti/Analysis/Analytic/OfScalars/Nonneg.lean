@@ -5,19 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Analytic.OfScalars
-import Mathlib.Analysis.Normed.Group.Real
-import TauCeti.Analysis.Analytic.OfScalars
-import TauCeti.Analysis.Normed.Group.Basic
+public import Mathlib.Topology.Algebra.InfiniteSum.Real
+import Mathlib.Algebra.Order.Ring.Pow
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Real power series with nonnegative coefficients
 
 For a real power series `∑ cₙ xⁿ` with nonnegative coefficients, this file proves elementary
 facts about its sum at the points of the nonnegative real axis where it converges: it is
-monotone, it is at least `c₀`, and it lies above its tangent lines. It also shows that a power
-series converging at `r₁` whose sum at some `|ρ| < r₁` is below a bound stays below that bound
-slightly beyond `ρ`.
+monotone, it is at least `c₀`, and it lies above its tangent lines.
 
 ## Main results
 
@@ -28,8 +25,6 @@ slightly beyond `ρ`.
 * `TauCeti.tangent_le_mul_tsum_mul_pow_of_nonneg`: if `∑ n cₙ τⁿ` converges at a point `τ > 0`,
   the tangent line at `τ` lies below the sum at every point of `[0, ∞)` where the series
   converges.
-* `TauCeti.exists_gt_tsum_mul_pow_lt_of_summable`: a bound on the sum at `ρ` persists slightly
-  beyond `ρ`.
 -/
 
 public section
@@ -85,29 +80,5 @@ theorem tangent_le_mul_tsum_mul_pow_of_nonneg (hc : ∀ n, 0 ≤ c n) {τ u : �
   rw [(hφτ.mul_right τ).tsum_add (hψτ.mul_right (u - τ)), tsum_mul_right, tsum_mul_right,
     tsum_mul_left] at h
   linarith
-
-/-- If `∑ aₙ xⁿ` converges at `r₁` and its sum at some `ρ` with `|ρ| < r₁` is below `B`, then it
-converges at some `r' > ρ` with sum below `B`. -/
-theorem exists_gt_tsum_mul_pow_lt_of_summable {a : ℕ → ℝ} {ρ r₁ B : ℝ} (hρr₁ : |ρ| < r₁)
-    (hs₁ : Summable fun n ↦ a n * r₁ ^ n) (hρB : ∑' n, a n * ρ ^ n < B) :
-    ∃ r', ρ < r' ∧ Summable (fun n ↦ a n * r' ^ n) ∧ ∑' n, a n * r' ^ n < B := by
-  have hr₁0 : 0 < r₁ := (abs_nonneg ρ).trans_lt hρr₁
-  have hrad : ENNReal.ofReal r₁ ≤ (FormalMultilinearSeries.ofScalars ℝ a).radius := by
-    rw [← Real.eNorm_of_nonneg hr₁0.le]
-    exact FormalMultilinearSeries.le_radius_ofScalars_of_summable_at hs₁
-  have hmem : ∀ x : ℝ, |x| < r₁ → x ∈ Metric.eball (0 : ℝ) (ENNReal.ofReal r₁) := fun x hx ↦ by
-    rwa [mem_eball_zero_iff, eNorm_lt_ofReal_iff, Real.norm_eq_abs]
-  have hcont : ContinuousAt (fun x : ℝ ↦ ∑' n, a n * x ^ n) ρ :=
-    (hasFPowerSeriesOnBall_tsum_mul_pow a (ENNReal.ofReal_pos.2 hr₁0) hrad).continuousOn
-      |>.continuousAt (Metric.isOpen_eball.mem_nhds (hmem ρ hρr₁))
-  have hρr₁' : ρ < r₁ := (le_abs_self ρ).trans_lt hρr₁
-  obtain ⟨u, hρu, hu⟩ := exists_Ico_subset_of_mem_nhds
-    ((eventually_lt_nhds hρr₁').and (hcont.eventually (gt_mem_nhds hρB))) ⟨r₁, hρr₁'⟩
-  obtain ⟨hr'₁, hr'B⟩ : (ρ + u) / 2 < r₁ ∧ ∑' n, a n * ((ρ + u) / 2) ^ n < B :=
-    hu ⟨by linarith, by linarith⟩
-  refine ⟨(ρ + u) / 2, by linarith, ?_, hr'B⟩
-  have hr' : |(ρ + u) / 2| < r₁ := abs_lt.2 ⟨by linarith [neg_abs_le ρ], hr'₁⟩
-  exact (FormalMultilinearSeries.summable_norm_mul_pow_of_lt_radius a
-    ((mem_eball_zero_iff.1 (hmem _ hr')).trans_le hrad)).of_norm
 
 end TauCeti

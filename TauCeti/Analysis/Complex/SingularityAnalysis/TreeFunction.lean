@@ -15,6 +15,7 @@ import TauCeti.Algebra.Polynomial.Eval.Sign
 import TauCeti.Analysis.Analytic.LagrangeBurmann
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Analytic.OfScalars.Nonneg
+import TauCeti.Analysis.Analytic.OfScalars.Real
 import TauCeti.Analysis.Analytic.TaylorSeries
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.RingTheory.PowerSeries.Basic
