@@ -298,7 +298,8 @@ theorem IntermediateField.units_map_val_restrictNormalHom (L : IntermediateField
   exact Units.ext (AlgEquiv.restrictNormal_commutes σ L u)
 
 /-- **Restriction along a twisted embedding is conjugate**: precomposing `f` with an automorphism
-`τ` of `M/F` conjugates restriction along `f` by `τ`. -/
+`τ` of `M/F` conjugates restriction along `f` by `τ⁻¹`, that is, it sends `σ` to `τ⁻¹ σ|_M τ`, where
+`σ|_M` is the restriction of `σ` along `f`. -/
 theorem AlgHom.restrictNormalHom_comp (f : M →ₐ[F] K) [Normal F M] (τ : Gal(M/F))
     (σ : Gal(K/F)) :
     (f.comp (τ : M →ₐ[F] M)).restrictNormalHom σ = τ⁻¹ * f.restrictNormalHom σ * τ := by
