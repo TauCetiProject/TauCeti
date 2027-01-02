@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Distribution.TemperedDistribution.VanishingAtLowF
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Basic
 import Mathlib.Order.Filter.AtTopBot.Interval
 import TauCeti.Analysis.Distribution.Support
-import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley.HomogeneousReconstruction
+import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley.Homogeneous.Reconstruction
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.DyadicPartition
 import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Data.ENNReal.Finrank

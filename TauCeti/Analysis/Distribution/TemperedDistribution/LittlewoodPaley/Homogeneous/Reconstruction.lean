@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley.HomogeneousDyadicPartition
+public import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley.Homogeneous.DyadicPartition
 public import TauCeti.Analysis.Distribution.TemperedDistribution.VanishingAtLowFrequencies
 import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicPartition
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
