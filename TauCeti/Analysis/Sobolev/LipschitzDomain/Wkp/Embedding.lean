@@ -42,7 +42,7 @@ model space `WithLp 2 (ℝ × E)` with a uniform Lipschitz constant is a Lipschi
 * `TauCeti.Wkp.exists_w1pEmbeddingL_succ_mul_of_isLipschitzDomain`: the embedding
   `W^{k+1,p}(Ω) →L[ℝ] W^{1,(k+1)p}(Ω)` for `n ≤ (k + 1) p`, `1 ≤ p ≤ ∞`.
 * `TauCeti.Wkp.memLp_value_and_memLp_gradient_firstOrder_of_isLipschitzDomain`: for
-  `1/p - k/n ≤ 1/q ≤ 1/p`, `q < ∞`, the value and the weak gradient of `u ∈ W^{k+1,p}(Ω)` lie in
+  `1/p - k/n ≤ 1/q`, `q < ∞`, the value and the weak gradient of `u ∈ W^{k+1,p}(Ω)` lie in
   `L^q(Ω)`.
 * `TauCeti.Wkp.memLp_value_and_memLp_gradient_firstOrder_succ_mul_of_isLipschitzDomain`: for
   `n ≤ (k + 1) p`, `1 ≤ p ≤ ∞`, the value and the weak gradient of `u ∈ W^{k+1,p}(Ω)` lie in
@@ -201,22 +201,26 @@ theorem Wkp.exists_w1pEmbeddingL_succ_mul_of_isLipschitzDomain [Nontrivial F] (k
 
 /-- **The value and the weak gradient in `L^q` on bounded Lipschitz domains.** If `Ω` is a
 bounded Lipschitz domain in `F` of dimension `n` with an additive Haar measure `μ`,
-`1 ≤ p` and `1/p - k/n ≤ 1/q ≤ 1/p` with `q < ∞`,
-then the value and the weak gradient of every `u ∈ W^{k+1,p}(Ω)` lie in `L^q(Ω)`. -/
+`1 ≤ p` and `1/p - k/n ≤ 1/q` with `q < ∞`,
+then the value and the weak gradient of every `u ∈ W^{k+1,p}(Ω)` lie in `L^q(Ω)`. For `q ≤ p` the
+exponent condition holds automatically, and the conclusion only uses that `Ω` has finite measure. -/
 theorem Wkp.memLp_value_and_memLp_gradient_firstOrder_of_isLipschitzDomain (k : ℕ)
     {q : ℝ≥0∞} (hq : q ≠ ∞) (hq₁ : p⁻¹ ≤ q⁻¹ + k * (finrank ℝ F : ℝ≥0∞)⁻¹)
-    (hq₂ : q⁻¹ ≤ p⁻¹) (hΩ : (Ω : Set F).IsLipschitzDomain E)
+    (hΩ : (Ω : Set F).IsLipschitzDomain E)
     (hb : IsBounded (Ω : Set F)) (u : Wkp mu Ω p (k + 1)) :
     MemLp (Wkp.value (k + 1) u) q (mu.restrict (Ω : Set F)) ∧
       MemLp (W1p.gradient (Wkp.firstOrder k u)) q
         (mu.restrict (Ω : Set F)) := by
+  have : IsFiniteMeasure (mu.restrict (Ω : Set F)) :=
+    isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
+  rcases le_total q p with hqp | hpq
+  · exact ⟨(Lp.memLp _).mono_exponent hqp, (Lp.memLp _).mono_exponent hqp⟩
   rcases subsingleton_or_nontrivial F with hF | hF
-  · -- In dimension zero the restricted measure is finite and the space is finite.
-    have : IsFiniteMeasure (mu.restrict (Ω : Set F)) :=
-      isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
+  · -- In dimension zero the space is finite.
     exact ⟨.of_discrete, .of_discrete⟩
-  let _ : Fact (1 ≤ q) := ⟨(Fact.out : 1 ≤ p).trans (ENNReal.inv_le_inv.1 hq₂)⟩
-  obtain ⟨T, hT⟩ := Wkp.exists_w1pEmbeddingL_of_isLipschitzDomain (mu := mu) k hq hq₁ hq₂ hΩ hb
+  let _ : Fact (1 ≤ q) := ⟨(Fact.out : 1 ≤ p).trans hpq⟩
+  obtain ⟨T, hT⟩ := Wkp.exists_w1pEmbeddingL_of_isLipschitzDomain (mu := mu) k hq hq₁
+    (ENNReal.inv_le_inv.2 hpq) hΩ hb
   -- Weak gradients are determined by the values, across exponents.
   have hg : (W1p.gradient (T u) : F → F)
       =ᵐ[mu.restrict (Ω : Set F)] W1p.gradient (Wkp.firstOrder k u) := by
@@ -245,9 +249,9 @@ theorem Wkp.memLp_value_and_memLp_gradient_firstOrder_succ_mul_of_isLipschitzDom
   · rw [ENNReal.mul_top (by simp)]
     exact ⟨Lp.memLp _, Lp.memLp _⟩
   rw [← Nat.cast_add_one] at hkp ⊢
-  obtain ⟨hq₁, hq₂⟩ := ENNReal.inv_le_inv_mul_add_and_inv_mul_le_inv hkp
   exact Wkp.memLp_value_and_memLp_gradient_firstOrder_of_isLipschitzDomain k
-    (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) hp) hq₁ hq₂ hΩ hb u
+    (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) hp)
+    (ENNReal.inv_le_inv_mul_add_and_inv_mul_le_inv hkp).1 hΩ hb u
 
 /-- **Higher-order Sobolev embedding into Lebesgue spaces on bounded Lipschitz domains.** If `Ω`
 is a bounded Lipschitz domain in `F` of dimension `n` with an additive Haar measure `μ`, `1 ≤ p`,
