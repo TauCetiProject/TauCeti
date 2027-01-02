@@ -5,13 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Module.LocallyConvex
 public import TauCeti.RepresentationTheory.Continuous.OneParameter.Restriction
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import TauCeti.Analysis.Distribution.DixmierMalliavin.Parametrix
-import TauCeti.Analysis.LocallyConvex.SmallProduct
+import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
+import Mathlib.Topology.Instances.RealVectorSpace
+import TauCeti.Analysis.Distribution.DixmierMalliavin.Flow
+import TauCeti.Analysis.LocallyConvex.Barrelled
+import TauCeti.Analysis.LocallyConvex.WithSeminorms
+import TauCeti.RepresentationTheory.Continuous.SmoothOrbit
+import TauCeti.Topology.Algebra.Group.Baire
 import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Topology.Complete
 import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Topology.JointContinuity
+import TauCeti.RepresentationTheory.Continuous.OneParameter.StrongContinuity
 
 /-!
 # Factorization of smooth vectors along a one-parameter subgroup
@@ -21,13 +28,21 @@ element of the Lie algebra. For every `ε > 0`, each smooth vector `v` can be wr
 `π_X(g) η - π_X(h) v`, where `π_X(g) = ∫ g(t) π(exp (t X)) dt`, the functions `g` and `h` are smooth
 with support in `[0, ε]`, and `η` is again a smooth vector for the whole group.
 
-The vector `η` is the limit of the products `∏_{j < n} (1 - b j X) X² v`, taken in the complete
-space of smooth vectors, for coefficients `b j` small enough for both this convergence and the
-construction of `g` and `h`.
+The same holds for a representation on a Fréchet space and every vector `v`, if all vectors
+are differentiable along `X`. In that case `η` need not be smooth for the whole group, and the
+identity is stated after applying continuous linear maps to Banach spaces.
+
+The vector `η` is the limit of the products `∏_{j < n} (1 - b j X) X² v`, taken in the Fréchet space
+or in the complete space of smooth vectors, for coefficients `b j` small enough for both this
+convergence and the construction of `g` and `h`
+(`TauCeti.DixmierMalliavin.exists_forall_eq_integral_sub_integral`).
 
 ## Main results
 
-* `ContRepresentation.exists_eq_integral_lieExp_smul_sub`: the factorization.
+* `ContRepresentation.exists_forall_apply_eq_integral_mulInvariantExp_smul_sub`: the factorization
+  in a Fréchet space.
+* `ContRepresentation.exists_eq_integral_lieExp_smul_sub`: the factorization of a smooth vector in a
+  Banach space.
 
 ## References
 
@@ -44,6 +59,63 @@ open scoped ContDiff Manifold
 
 namespace ContRepresentation
 
+section Frechet
+
+universe u
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
+  {R : Type*} [Ring R] {V : Type*} [AddCommGroup V] [Module ℝ V] [Module R V]
+  [UniformSpace V] [IsUniformAddGroup V] [ContinuousSMul ℝ V] [LocallyConvexSpace ℝ V]
+  [FirstCountableTopology V] [CompleteSpace V] [T2Space V] {π : ContRepresentation R G V}
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+  ContMDiffMul.boundarylessManifold
+
+/-- **Factorization along a one-parameter subgroup in a Fréchet space.** Let `π` be a representation
+of a Lie group by continuous linear operators on a Fréchet space `V` and `X` an element of the Lie
+algebra such that the difference quotients `t⁻¹ (π(exp (t X)) v - v)` converge for every `v`. For
+`v : V` and `ε > 0` there are smooth functions `g`, `h` supported in `[0, ε]` and a vector `η` such
+that `v = ∫ g(t) π(exp (t X)) η dt - ∫ h(t) π(exp (t X)) v dt`. The identity is stated after
+applying a continuous linear map `T` to a Banach space; `g`, `h` and `η` do not depend on `T`. -/
+theorem exists_forall_apply_eq_integral_mulInvariantExp_smul_sub
+    {X : GroupLieAlgebra I G}
+    (hX : ∀ v, ∃ w, Tendsto (fun t : ℝ ↦ t⁻¹ • (π (mulInvariantExp (I := I) (t • X)) v - v))
+      (𝓝[≠] 0) (𝓝 w)) (v : V) {ε : ℝ} (hε : 0 < ε) :
+    ∃ (g h : ℝ → ℝ) (η : V), ContDiff ℝ ∞ g ∧ ContDiff ℝ ∞ h ∧
+      tsupport g ⊆ Icc 0 ε ∧ tsupport h ⊆ Icc 0 ε ∧
+      ∀ {F : Type u} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] (T : V →L[ℝ] F),
+        T v = (∫ t, g t • T (π (mulInvariantExp (I := I) (t • X)) η)) -
+          ∫ t, h t • T (π (mulInvariantExp (I := I) (t • X)) v) := by
+  have : BaireSpace V := baireSpace_of_complete_isUniformAddGroup
+  obtain ⟨p, hp⟩ := PolynormableSpace.exists_withSeminorms_nat ℝ V
+  -- The operators `π(exp (t X))` are real linear, and the limits define a linear map `A`.
+  let U (t : ℝ) : V →L[ℝ] V := (π (mulInvariantExp (I := I) (t • X)) : V →+ V).toRealLinearMap
+    (π _).continuous
+  have hU (t : ℝ) (w : V) : U t w = π (mulInvariantExp (I := I) (t • X)) w := rfl
+  have hUc : Continuous fun q : ℝ × V ↦ U q.1 q.2 :=
+    ContinuousLinearMap.continuous_uncurry_of_barrelledSpace
+      fun w ↦ continuous_apply_mulInvariantExp_smul (hX w).choose_spec
+  choose A₀ hA₀ using hX
+  let A : V →ₗ[ℝ] V :=
+    { toFun := A₀
+      map_add' v w := tendsto_nhds_unique (hA₀ (v + w)) <| ((hA₀ v).add (hA₀ w)).congr fun t ↦ by
+        simp only [← hU, map_add]; module
+      map_smul' c v := tendsto_nhds_unique (hA₀ (c • v)) <| ((hA₀ v).const_smul c).congr fun t ↦ by
+        simp only [← hU, map_smul]; module }
+  obtain ⟨g, h, η, hg, hh, hgs, hhs, key⟩ :=
+    exists_forall_eq_integral_sub_integral.{u} hp A v hε
+  refine ⟨g, h, η, hg, hh, hgs, hhs, fun {F} _ _ _ T ↦ ?_⟩
+  have := key (fun t ↦ (T ∘L U t).toLinearMap) (T.continuous.comp hUc) fun w t ↦ ?_
+  · simpa [hU, mulInvariantExp_zero] using this
+  · have h0 := hasDerivAt_comp_orbit (hA₀ w) T (mulInvariantExp (I := I) (t • X))
+    rw [← sub_self t] at h0
+    refine (h0.comp_sub_const t t).congr_of_eventuallyEq (.of_forall fun s ↦ ?_)
+    simp [hU, ← mulInvariantExp_add_smul]
+
+end Frechet
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
@@ -52,26 +124,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [NormedAlgebra ℝ 𝕜] [IsScalarTower ℝ 𝕜 V] {π : ContRepresentation 𝕜 G V}
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-
-/-- Applying the products `∏_{j < n} (1 - b j D)` to the second derivative of the orbit of `v` gives
-the orbit of `∏_{j < n} (1 - b j X) X² v`. -/
-private theorem prodOneSubSmulDeriv_lieExp_smul_orbit (X : LeftInvariantDerivation I G) (b : ℕ → ℝ)
-    (v : lieSmoothVectors I π) {w : ℕ → lieSmoothVectors I π}
-    (h0 : w 0 = lieSmoothVectorsDerivative I π X (lieSmoothVectorsDerivative I π X v))
-    (hw : ∀ n, w (n + 1) = w n - b n • lieSmoothVectorsDerivative I π X (w n)) (n : ℕ) :
-    prodOneSubSmulDeriv b (deriv (deriv fun t ↦ π (lieExp (t • X)) (v : V))) n =
-      fun t ↦ π (lieExp (t • X)) (w n : V) := by
-  have hd (u : lieSmoothVectors I π) : deriv (fun t : ℝ ↦ π (lieExp (t • X)) (u : V)) =
-      fun t ↦ π (lieExp (t • X)) (lieSmoothVectorsDerivative I π X u : V) := by
-    simpa only [iteratedDeriv_one, pow_one] using iteratedDeriv_lieExp_smul_orbit X 1 u
-  induction n with
-  | zero => rw [prodOneSubSmulDeriv_zero, hd, hd, h0]
-  | succ n ih =>
-    rw [prodOneSubSmulDeriv_succ, ih, hd]
-    funext t
-    rw [hw, Submodule.coe_sub, map_sub]
-    congr 1
-    exact ((π (lieExp (t • X)) : V →L[𝕜] V).toLinearMap.map_smul_of_tower (b n) _).symm
 
 /-- **Factorization of a smooth vector along a one-parameter subgroup.** Let `π` be a strongly
 continuous representation of a Lie group on a Banach space, `v` a smooth vector, `X` an element of
@@ -87,17 +139,7 @@ theorem exists_eq_integral_lieExp_smul_sub [CompleteSpace V] (hπ : ∀ v, Conti
     finiteDimensional_leftInvariantDerivation (BoundarylessManifold.isInteriorPoint (I := I))
   let b := Module.finBasis ℝ (LeftInvariantDerivation I G)
   have : CompleteSpace (LieSmoothSpace I π b) := LieSmoothSpace.completeSpace_basis hπ b
-  let e := LieSmoothSpace.linearEquiv I π b
   let A := LieSmoothSpace.derivative I π b X (b.mem_span X)
-  obtain ⟨τ, hτ, hconv⟩ :=
-    (LieSmoothSpace.withSeminorms I π b).exists_pos_forall_exists_tendsto_of_eq_sub_smul
-      A.toLinearMap (A (A (e.symm v)))
-  obtain ⟨β, g, h, hβ, hg, hh, hgs, hhs, hmain⟩ := exists_parametrix hε hτ
-  let w : ℕ → LieSmoothSpace I π b := fun n ↦
-    Nat.rec (A (A (e.symm v))) (fun n u ↦ u - β n • A u) n
-  obtain ⟨η, hη⟩ := hconv (fun n ↦ algebraMap ℝ 𝕜 (β n)) w
-    (fun n ↦ by rw [norm_algebraMap', Real.norm_of_nonneg (hβ n).1.le]; exact (hβ n).2) rfl
-    fun n ↦ by rw [algebraMap_smul]; rfl
   -- The orbit map is jointly continuous on the space of smooth vectors.
   have hcont : Continuous fun p : ℝ × LieSmoothSpace I π b ↦
       π (lieExp (p.1 • X)) (p.2.toSmooth : V) := by
@@ -107,24 +149,14 @@ theorem exists_eq_integral_lieExp_smul_sub [CompleteSpace V] (hπ : ∀ v, Conti
     simpa only [Function.comp_def, LieSmoothSpace.inclusion_apply,
       LieSmoothSpace.toSmooth_contRepresentation_apply, coe_lieSmoothVectorsAction_apply,
       Prod.map_fst, Prod.map_snd, id_eq] using this
-  have hprod := prodOneSubSmulDeriv_lieExp_smul_orbit X β v (w := fun n ↦ (w n).toSmooth)
-    (by simp [w, A, e, LieSmoothSpace.linearEquiv_symm_apply]) fun n ↦ by
-      simp only [w, A, LieSmoothSpace.toSmooth_sub, LieSmoothSpace.toSmooth_real_smul,
-        LieSmoothSpace.toSmooth_derivative]
-  obtain ⟨M, hM⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := ε)).prod hη.isCompact_insert_range
-    |>.exists_bound_of_continuousOn hcont.continuousOn
-  have hF : ContDiff ℝ ∞ fun t : ℝ ↦ π (lieExp (t • X)) (v : V) := by
-    simpa [oneParameterSubgroup_apply] using (isLieSmoothVector_iff_contDiff _ _).1
-      (((mem_lieSmoothVectors I π).1 v.property).restrict_oneParameterSubgroup X)
-  have key := hmain (fun t ↦ π (lieExp (t • X)) (v : V))
-    (fun t ↦ π (lieExp (t • X)) (η.toSmooth : V)) M hF
-    (fun n t ht ↦ by
-      rw [hprod n]
-      exact hM (t, w n) ⟨ht, mem_insert_of_mem _ (mem_range_self n)⟩)
-    fun t _ ↦ by
-      simp only [hprod]
-      exact ((hcont.comp (.prodMk_right t)).tendsto η).comp hη
+  obtain ⟨g, h, η, hg, hh, hgs, hhs, key⟩ := exists_forall_eq_integral_sub_integral
+    ((LieSmoothSpace.withSeminorms I π b).restrictScalars ℝ) (A.toLinearMap.restrictScalars ℝ)
+    (.ofSmooth v) hε
   refine ⟨g, h, η.toSmooth, hg, hh, hgs, hhs, ?_⟩
-  rw [key, zero_smul, lieExp_zero, map_one, one_apply_eq_self, add_sub_cancel_right]
+  simpa using key (fun t ↦ ((π (lieExp (t • X)) : V →L[𝕜] V).toLinearMap ∘ₗ
+    (LieSmoothSpace.inclusion I π b).toLinearMap).restrictScalars ℝ) (by simpa using hcont)
+    fun w t ↦ by
+      simpa [A] using
+        ((mem_lieSmoothVectors I π).1 w.toSmooth.property).hasDerivAt_lieExp_smul_orbit X t
 
 end ContRepresentation

@@ -8,6 +8,8 @@ module
 public import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Orbit.SmoothWord
 public import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Topology.Action
 public import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Topology.Dual
+import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Topology.Complete
+import TauCeti.RepresentationTheory.Continuous.OneParameter.Restriction
 
 /-!
 # Scalarwise smoothness of lifted orbit maps
@@ -19,8 +21,13 @@ smooth real-valued map. The finite jet factorization uses
 `exists_comp_wordJet_eq`. Ambient coordinates use
 `wordAction_mul_lieSmoothVectorsAction`.
 
-These are weak (scalarwise) smoothness statements only: this file does not prove that the
-orbit map itself is smooth into `LieSmoothSpace I π X`. Upgrading them to smoothness of the
+If `V` is complete, the model with corners is boundaryless and `X` spans the Lie algebra, the
+difference quotients `t⁻¹ (π(exp (t Y)) v - v)` of a smooth vector `v` converge to `dπ(Y) v` in the
+topology of `LieSmoothSpace I π X`
+(`ContRepresentation.LieSmoothSpace.tendsto_slope_contRepresentation`).
+
+The other results are weak (scalarwise) smoothness statements only: this file does not prove that
+the orbit map itself is smooth into `LieSmoothSpace I π X`. Upgrading them to smoothness of the
 orbit would need further input not assumed here: the word-seminorm space is Fréchet by
 `ContRepresentation.LieSmoothSpace.completeSpace` when the model is boundaryless
 (`[I.Boundaryless]`), `V` is complete, `π` is strongly continuous and `X` spans the Lie algebra,
@@ -29,6 +36,7 @@ and then the scalarwise criterion of Kriegl and Michor,
 [§§2.14 and 3.11](https://www.mat.univie.ac.at/~kriegl/Skripten/apbook.pdf), applies.
 -/
 
+open Filter Topology
 open scoped ContDiff Manifold
 
 namespace ContRepresentation.LieSmoothSpace
@@ -89,5 +97,46 @@ public theorem contMDiff_realStrongDual_contRepresentation_apply
   refine (contMDiff_realStrongDual_lieSmoothVectorsAction_apply v ℓ).congr fun g ↦ ?_
   congr 1
   exact LieSmoothSpace.ext (toSmooth_contRepresentation_apply X hX g v)
+
+section Slope
+
+variable [I.Boundaryless] [T2Space G] [CompleteSpace V]
+
+/-- **Smooth vectors are differentiable for the topology of the smooth vectors.** Let `π` be a
+strongly continuous representation on a Banach space and `X` a family spanning the Lie algebra. For
+every smooth vector `v` and every `Y` in the Lie algebra, the difference quotients
+`t⁻¹ (π(exp (t Y)) v - v)` converge to `dπ(Y) v` for the word seminorms of `X`, not only in the norm
+of `V`. -/
+public theorem tendsto_slope_contRepresentation (hπ : ∀ v, Continuous fun g ↦ π g v)
+    (hX : Submodule.span ℝ (Set.range X) = ⊤) (Y : LeftInvariantDerivation I G)
+    (v : LieSmoothSpace I π X) :
+    Tendsto (fun t : ℝ ↦ t⁻¹ • (contRepresentation I π X hX (lieExp (t • Y)) v - v)) (𝓝[≠] 0)
+      (𝓝 (derivative I π X Y (hX ▸ Submodule.mem_top) v)) := by
+  have := completeSpace hπ hX
+  let s (t : ℝ) : LieSmoothSpace I π X :=
+    t⁻¹ • (contRepresentation I π X hX (lieExp (t • Y)) v - v)
+  -- Every word derivative of the difference quotients converges in `V`.
+  have hs (w : List ι) : ∃ z, Tendsto (fun t ↦ (wordAction I π X w (s t).toSmooth : V)) (𝓝[≠] 0)
+      (𝓝 z) := by
+    have hd : DifferentiableAt ℝ (fun t : ℝ ↦ (wordAction I π X w
+        (contRepresentation I π X hX (lieExp (t • Y)) v).toSmooth : V)) 0 :=
+      ((contMDiff_wordAction_contRepresentation_apply hX v w).comp
+        (LeftInvariantDerivation.contMDiff_lieExp_smul Y)).contDiff.differentiable (by simp) 0
+    refine ⟨_, (hasDerivAt_iff_tendsto_slope_zero.1 hd.hasDerivAt).congr fun t ↦ ?_⟩
+    simp [s, LinearMap.map_smul_of_tower]
+  -- So they are Cauchy for the topology of the smooth vectors, which is complete.
+  have hc : Cauchy (map s (𝓝[≠] 0)) := by
+    refine (IsUniformAddGroup.cauchy_map_iff_tendsto _ _).2 ⟨inferInstance,
+      tendsto_nhds_of_forall_tendsto_wordAction fun w ↦ ?_⟩
+    obtain ⟨z, hz⟩ := hs w
+    simpa using (hz.comp tendsto_fst).sub (hz.comp tendsto_snd)
+  obtain ⟨z, hz⟩ := CompleteSpace.complete hc
+  convert show Tendsto s (𝓝[≠] 0) (𝓝 z) from hz
+  refine inclusion_injective (tendsto_nhds_unique ?_
+    (((inclusion I π X).continuous.tendsto z).comp hz))
+  have h := ((mem_lieSmoothVectors I π).1 v.toSmooth.property).hasDerivAt_lieExp_smul_orbit Y 0
+  simpa [Function.comp_def, s] using hasDerivAt_iff_tendsto_slope_zero.1 h
+
+end Slope
 
 end ContRepresentation.LieSmoothSpace
