@@ -78,6 +78,7 @@ uses it rather than repeating the composition of `MulEquiv.subgroupMap` with
   meets `n B n⁻¹` trivially.
 * `Subgroup.map_conj_map_conj`: successive conjugations of a subgroup compose to one
   conjugation.
+* `Subgroup.map_conj_inv_map_conj`: conjugation by `g⁻¹` undoes conjugation by `g`.
 * `Subgroup.le_map_conj_of_forall_coe_eq`: `V` lies in `gUg⁻¹` when a map `V → U` sends each `v`
   to `g⁻¹ v g`.
 * `Subgroup.map_map_conj`: the image of a conjugate subgroup is the conjugate of the image.
@@ -595,6 +596,15 @@ theorem _root_.Subgroup.map_conj_map_conj (R : Subgroup G) (g h : G) :
       R.map (MulAut.conj (h * g)).toMonoidHom := by
   simp only [Subgroup.map_map, MulEquiv.toMonoidHom_eq_coe,
     ← MulEquiv.toMonoidHom_trans, ← MulAut.mul_def, ← map_mul]
+
+/-- Conjugating a subgroup by `g` and then by `g⁻¹` gives the subgroup back. -/
+@[simp]
+theorem _root_.Subgroup.map_conj_inv_map_conj (R : Subgroup G) (g : G) :
+    (R.map (MulAut.conj g : G →* G)).map (↑((MulAut.conj g)⁻¹ : MulAut G) : G →* G) = R := by
+  have h : (↑((MulAut.conj g)⁻¹ : MulAut G) : G →* G).comp (MulAut.conj g : G →* G) =
+      MonoidHom.id G :=
+    MonoidHom.ext fun x ↦ by simp [mul_assoc]
+  rw [Subgroup.map_map, h, Subgroup.map_id]
 
 /-- A subgroup `V` lies in the conjugate `gUg⁻¹` of `U` as soon as some map `κ : V → U` sends
 each `v` to `g⁻¹ v g`.
