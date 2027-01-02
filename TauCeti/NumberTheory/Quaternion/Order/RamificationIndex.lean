@@ -187,13 +187,19 @@ theorem exists_nrdValuation_smul_eq_one_or_eq_exp {z : ℍ[K,c₁,c₂,c₃]} (h
       (IsDiscreteValuationRing.maximalIdeal R).valuation_surjective K (exp (-(k + 1)))
     exact ⟨t, .inr (by rw [nrdValuation_smul_eq_exp h0 ht, hk]; congr 1; ring)⟩
 
+/-- **The reduced trace is bounded by the reduced norm**: `v(trd x)² ≤ v(nrd x)`, because the
+reduced trace is the sum of `x` and its conjugate, which have the same reduced norm. -/
+theorem valuation_reducedTrace_sq_le (x : ℍ[K,c₁,c₂,c₃]) :
+    (IsDiscreteValuationRing.maximalIdeal R).valuation K (reducedTrace c₁ c₂ c₃ x) ^ 2 ≤
+      nrdValuation R c₁ c₂ c₃ x := by
+  rw [← nrdValuation_algebraMap (c₁ := c₁) (c₂ := c₂) (c₃ := c₃), coe_algebraMap, coe_reducedTrace]
+  exact (Valuation.map_add _ _ _).trans (max_le le_rfl (by simp))
+
 /-- An element whose reduced norm has valuation less than `1` has reduced trace of valuation less
-than `1`: the reduced trace is the sum of the element and its conjugate. -/
+than `1`. -/
 theorem valuation_reducedTrace_lt_one {x : ℍ[K,c₁,c₂,c₃]} (hx : nrdValuation R c₁ c₂ c₃ x < 1) :
-    (IsDiscreteValuationRing.maximalIdeal R).valuation K (reducedTrace c₁ c₂ c₃ x) < 1 := by
-  rw [← pow_lt_one_iff_of_nonneg zero_le two_ne_zero,
-    ← nrdValuation_algebraMap (c₁ := c₁) (c₂ := c₂) (c₃ := c₃), coe_algebraMap, coe_reducedTrace]
-  exact (Valuation.map_add _ _ _).trans_lt (max_lt hx (by simpa using hx))
+    (IsDiscreteValuationRing.maximalIdeal R).valuation K (reducedTrace c₁ c₂ c₃ x) < 1 :=
+  (pow_lt_one_iff_of_nonneg zero_le two_ne_zero).1 ((valuation_reducedTrace_sq_le x).trans_lt hx)
 
 /-- An element of `ℤᵐ⁰` is the value of a scalar exactly when its exponent is even. For `0` the
 exponent `log 0 = 0` is even. -/
