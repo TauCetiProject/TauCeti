@@ -67,6 +67,8 @@ the entries of `chainPosition w i j` and of their successors determine `w`.
   `Λ j` and which carries the standard chain to `Λ` after base change to a given local ring.
 * `TauCeti.ProjectiveLattice.HasChainPosition.mul_of_length_mul_eq`: relative positions compose if
   their lengths add up.
+* `TauCeti.ProjectiveLattice.HasChainPosition.eq_of_length_eq_zero`: at most one chain is in a given
+  relative position of length zero to a given chain.
 * `TauCeti.ProjectiveLattice.HasChainPosition.abs_toAdd_left_le_of_isBoundedBy`: a bound for the
   relative position of two bounded chains, if `ξ` is not a unit in `B`.
 * `TauCeti.ProjectiveLattice.IsStandardChain.exists_hasChainPosition` and
@@ -544,6 +546,25 @@ theorem HasChainPosition.mul_of_length_mul_eq {n : ℕ}
   rw [hasChainPosition_smul_standardChain_iff]
   convert this using 1
   group
+
+/-- **At most one chain is in a given relative position of length zero to `Λ`.** -/
+theorem HasChainPosition.eq_of_length_eq_zero {n : ℕ}
+    [DecidableEq (diagonalRootDatum.{v} (n + 1)).rationalRootSystem.Component]
+    {x : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))}
+    {hξ : IsUnit (algebraMap B K ξ)}
+    {Λ Λ' Λ'' : Fin (n + 1) → ProjectiveLattice B K (Fin (n + 1) → K)}
+    (h : HasChainPosition hξ x Λ Λ') (h' : HasChainPosition hξ x Λ Λ'')
+    (hx : (diagonalRootBase.{v} n).iwahoriWeylLength
+      (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) x) = 0) : Λ' = Λ'' := by
+  obtain ⟨g, hg, hg'⟩ := hasChainPosition_iff.1 h
+  obtain ⟨g₁, hg₁, hg₁'⟩ := hasChainPosition_iff.1 h'
+  -- The matrices `g` and `g₁` differ by a matrix that is upper triangular modulo `ξ`.
+  have hz := iwahoriWeylLift_inv_mul_mul_mem_map_upperTriangularCongruenceSubgroup_of_length_eq_zero
+    rfl hξ.unit_spec hx <| forall_smul_standardChain_eq_iff.1 fun i ↦ (hg i).trans (hg₁ i).symm
+  rw [mul_assoc, mul_assoc, ← mul_assoc, ← _root_.mul_inv_rev] at hz
+  ext1 i
+  simpa only [mul_smul, hg', hg₁'] using
+    (forall_smul_standardChain_eq_iff (hξ := hξ)).2 hz i
 
 section IsLocalRing
 

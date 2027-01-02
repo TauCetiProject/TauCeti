@@ -9,8 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.AffineWeyl
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.IwahoriChain.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.DoubleCoset.LengthAdditive
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
-import TauCeti.Order.Fin.InitialSegment
-import TauCeti.RingTheory.AffineGrassmannian.Lattice.IwahoriChain.LengthAdditive
 
 /-!
 # Lattice chains which differ in one member
@@ -24,11 +22,11 @@ and `ξ` is not a unit. So two chains in relative position `s` agree in all memb
 the `a`-th. If `w s` is not shorter than `w`, then two chains in relative position `w` to a chain
 `Φ` which agree in all members except the `a`-th are equal.
 
-Let `n ≠ 0`. Over a discrete valuation ring with uniformizer `ξ` the converse holds: two translates
-of `L` which agree in all members except the `a`-th are equal or in relative position `s`. The
-chains which agree with a given one in this way form its *panel* of type `t`. If one of them is in
-relative position `w` to a chain `Φ`, then the others are in relative position `w` or `w s` to `Φ`.
-If `w s` is longer than `w`, they are all in relative position `w s`.
+Let `n ≠ 0`. If `ξ` generates a maximal ideal of `B`, the converse holds: two translates of `L`
+which agree in all members except the `a`-th are equal or in relative position `s`. The chains which
+agree with a given one in this way form its *panel* of type `t`. If one of them is in relative
+position `w` to a chain `Φ`, then the others are in relative position `w` or `w s` to `Φ`. If `w s`
+is longer than `w`, they are all in relative position `w s`.
 
 Over a general ring, the chains in relative position `s` to `g L` include the chains
 `g x_t(c) m_s L` for `c ∈ B`, where `x_t` is the root subgroup of the affine root of `t`. For
@@ -36,8 +34,8 @@ Over a general ring, the chains in relative position `s` to `g L` include the ch
 depend on `c`.
 
 The file `TauCeti.RingTheory.AffineGrassmannian.Lattice.IwahoriChain.SimpleReflection` has related
-results for the transpositions of adjacent indices, that is, without the affine node, and
-describes them by relative positions instead of common members.
+results for the transpositions of adjacent indices, that is, without the affine node, and states
+them with relative positions instead of common members.
 
 ## Main results
 
@@ -46,12 +44,12 @@ describes them by relative positions instead of common members.
 * `TauCeti.ProjectiveLattice.HasChainPosition.apply_eq_of_ne`: chains in relative position `s` agree
   in all members except possibly one.
 * `TauCeti.ProjectiveLattice.IsStandardChain.eq_or_hasChainPosition_affineSimpleReflection`: the
-  converse over a discrete valuation ring.
+  converse if `ξ` generates a maximal ideal.
 * `TauCeti.ProjectiveLattice.HasChainPosition.eq_of_forall_ne`: at most one member of a panel is in
   relative position `w` to a given chain, if the simple reflection does not shorten `w`.
 * `TauCeti.ProjectiveLattice.HasChainPosition.or_mul_affineSimpleReflection` and
   `TauCeti.ProjectiveLattice.HasChainPosition.eq_or_mul_affineSimpleReflection_of_lt`: the relative
-  positions of a chain and the members of a panel over a discrete valuation ring.
+  positions of a chain and the members of a panel if `ξ` generates a maximal ideal.
 * `TauCeti.ProjectiveLattice.hasChainPosition_smul_affineSimpleTransvection` and
   `TauCeti.ProjectiveLattice.smul_standardChain_affineSimpleTransvection_eq_iff`: the chains
   `g x_t(c) m_s L`, and when two of them agree.
@@ -75,8 +73,6 @@ universe v
 variable {n : ℕ} {t : Option (Fin n)}
   {w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))}
 
-/-! ### The elements of the Iwahori–Weyl group with at most one nonzero diagonal position -/
-
 /-- The relative position of the `i`-th member of the standard chain and its translate by the lift
 of a simple reflection: it vanishes unless `i` is the row `a` of the affine root, at `(a, b)`, and
 then it is the difference of the standard basis vectors at `a` and `b`. -/
@@ -97,60 +93,6 @@ theorem chainPosition_affineSimpleReflection (t : Option (Fin n)) (i k : Fin (n 
     simp only [affineSimpleRootIndex_some, swap_apply_def, Fin.ext_iff, Fin.lt_def,
       Fin.val_castSucc, Fin.val_succ, apply_ite Fin.val]
     split_ifs <;> omega
-
-/-- **The elements of the Iwahori–Weyl group with at most one nonzero diagonal position.** Let
-`n ≠ 0`, and let `s` be the simple reflection with affine root at `(a, b)`. If the relative position
-`chainPosition w i i` vanishes for all `i ≠ a`, then `w` is `1` or `s`. If `ξ` is not a unit, then
-the hypothesis says that the lift of `w` fixes all members of the standard chain except possibly the
-`a`-th; for a unit `ξ` all lifts fix all members. -/
-theorem eq_one_or_eq_affineSimpleReflection_of_forall_chainPosition_eq_zero (hn : n ≠ 0)
-    (h : ∀ i ≠ (affineSimpleRootIndex n t).1, ∀ k, chainPosition w i i k = 0) :
-    w = 1 ∨ w = affineSimpleReflection n t := by
-  have hab := affineSimpleRootIndex_fst_ne_snd hn t
-  have hb : (affineSimpleRootIndex n t).2 = (affineSimpleRootIndex n t).1 + 1 := by
-    cases t <;> simp
-  have hba : (affineSimpleRootIndex n t).2 < (affineSimpleRootIndex n t).1 ↔
-      (affineSimpleRootIndex n t).1 = Fin.last n := by
-    cases t <;> simp [Fin.ext_iff, Fin.lt_def] <;> omega
-  have hleft := toAdd_affineSimpleReflection_left t
-  rw [SemidirectProduct.ext_iff, SemidirectProduct.ext_iff, affineSimpleReflection_right]
-  generalize (affineSimpleRootIndex n t).1 = a, (affineSimpleRootIndex n t).2 = b at *
-  have key (j : Fin (n + 1)) : w.right j = j ∧ (w.left (w.right j)).toAdd = 0 ∨
-      j = a ∧ w.right j = b ∧ (w.left (w.right j)).toAdd = (if b < a then 1 else 0) ∨
-      j = b ∧ w.right j = a ∧ (w.left (w.right j)).toAdd = if b < a then -1 else 0 := by
-    simp only [hba]
-    rw [hb]
-    refine (Fin.forall_ne_ite_lt_sub_eq_ite_lt_iff hn).1 fun i hi ↦ ?_
-    simpa only [chainPosition_apply, Perm.inv_def, symm_apply_apply, sub_eq_zero]
-      using h i hi (w.right j)
-  have hinj := w.right.injective
-  obtain hwa | ⟨-, hwa, hxa⟩ | ⟨h, -⟩ := key a
-  · have hj (j : Fin (n + 1)) : w.right j = j ∧ (w.left (w.right j)).toAdd = 0 := by
-      obtain h | ⟨rfl, h, -⟩ | ⟨rfl, h, -⟩ := key j
-      · exact h
-      · exact absurd (hwa.1.symm.trans h) hab
-      · exact absurd (hinj (hwa.1.trans h.symm)) hab
-    refine .inl ⟨funext fun j ↦ Multiplicative.toAdd.injective ?_, Equiv.ext fun j ↦ (hj j).1⟩
-    simpa [(hj j).1] using (hj j).2
-  · obtain ⟨-, hwb, hxb⟩ : b = b ∧ w.right b = a ∧
-        (w.left (w.right b)).toAdd = if b < a then -1 else 0 :=
-      ((key b).resolve_left fun h ↦ hab (hinj (hwa.trans h.1.symm))).resolve_left
-        fun h ↦ hab h.1.symm
-    have hj (j : Fin (n + 1)) (ha : j ≠ a) (hb : j ≠ b) :
-        w.right j = j ∧ (w.left (w.right j)).toAdd = 0 :=
-      (key j).resolve_right (not_or.2 ⟨fun h ↦ ha h.1, fun h ↦ hb h.1⟩)
-    rw [hwa] at hxa
-    rw [hwb] at hxb
-    refine .inr ⟨funext fun j ↦ Multiplicative.toAdd.injective ?_, Equiv.ext fun j ↦ ?_⟩
-    all_goals
-      obtain rfl | ha := eq_or_ne j a
-      · simp [hleft, hwa, hxb, hab]
-      obtain rfl | hb := eq_or_ne j b
-      · simp [hleft, hwb, hxa, ha]
-      obtain ⟨hr, hl⟩ := hj j ha hb
-      rw [hr] at hl
-      simp [hleft, hr, hl, swap_apply_of_ne_of_ne, ha, hb]
-  · exact absurd h hab
 
 /-! ### Chains which differ in one member -/
 
@@ -489,68 +431,172 @@ theorem affineSimpleTransvection_mul_smul_standardChain_le
     simp [this, hka, hkb]
     ring
 
-end
+/-- Let `n ≠ 0`, and let `(a, b)` be the position of a simple affine root. The entries `(a, a)` and
+`(b, a)` of a matrix which stabilizes all members of the standard chain except possibly the `a`-th
+are integral, up to a factor `ξ⁻¹` in the entry `(b, a)` for the affine node. If the integral part
+of the latter entry is divisible by `ξ`, then the matrix also stabilizes the `a`-th member. -/
+private theorem exists_apply_eq_of_forall_ne_smul_standardChain_eq (hn : n ≠ 0)
+    {x : GL (Fin (n + 1)) K}
+    (h : ∀ i ≠ (affineSimpleRootIndex n t).1, x • standardChain hξ i = standardChain hξ i) :
+    ∃ e z : B,
+      x.val (affineSimpleRootIndex n t).1 (affineSimpleRootIndex n t).1 = algebraMap B K e ∧
+      x.val (affineSimpleRootIndex n t).2 (affineSimpleRootIndex n t).1 =
+        (hξ.unit ^ (if (affineSimpleRootIndex n t).2 < (affineSimpleRootIndex n t).1
+          then -1 else 0 : ℤ) : Kˣ) * algebraMap B K z ∧
+      (ξ ∣ z → ∀ i : Fin (n + 1), x • standardChain hξ i = standardChain hξ i) := by
+  have hab := affineSimpleRootIndex_fst_ne_snd hn t
+  -- Conjugation by `d` carries the `b`-th member to the standard lattice, so that `d⁻¹ x d` is the
+  -- image of an integral matrix `y`.
+  set d : Fin (n + 1) → Kˣ :=
+    fun k ↦ hξ.unit ^ (if (affineSimpleRootIndex n t).2 < k then 1 else 0 : ℤ) with hd
+  have hL (i : Fin (n + 1)) : standardChain hξ i = GeneralLinearGroup.diagonal d •
+      diagonal (fun k ↦ (if i < k then 1 else 0) -
+        if (affineSimpleRootIndex n t).2 < k then 1 else 0) hξ := by
+    rw [standardChain_def, hd, diagGL_smul_diagonal]
+    exact congrArg (diagonal · hξ) (funext fun k ↦ (add_sub_cancel ..).symm)
+  have hy : (GeneralLinearGroup.diagonal d)⁻¹ * x * GeneralLinearGroup.diagonal d ∈
+      MulAction.stabilizer (GL (Fin (n + 1)) K) (standard B K (Fin (n + 1))) := by
+    rw [MulAction.mem_stabilizer_iff, mul_smul, mul_smul, inv_smul_eq_iff, hd,
+      diagGL_smul_standard, ← standardChain_def, h _ hab.symm]
+  rw [stabilizer_standard] at hy
+  obtain ⟨y, hy⟩ := hy
+  have key (i : Fin (n + 1)) : x • standardChain hξ i = standardChain hξ i ↔ ∀ k l,
+      ξ ^ ((if i < k then 1 else 0) - (if (affineSimpleRootIndex n t).2 < k then 1 else 0) -
+        ((if i < l then 1 else 0) - if (affineSimpleRootIndex n t).2 < l then 1 else 0) :
+          ℤ).toNat ∣ y k l := by
+    rw [hL, ← inv_smul_eq_iff, ← mul_smul, ← mul_smul, ← hy, map_smul_diagonal_eq_iff,
+      mem_diagonalLatticeStabilizer, mem_diagonalLatticeSubalgebra]
+  have hentry (k l) : x.val k l = d k * algebraMap B K (y k l) * ((d l)⁻¹ : Kˣ) := by
+    rw [← GeneralLinearGroup.map_apply, hy, diagGL_inv_mul_mul_apply]
+    simp [mul_assoc]
+  refine ⟨y.val (affineSimpleRootIndex n t).1 (affineSimpleRootIndex n t).1,
+    y.val (affineSimpleRootIndex n t).2 (affineSimpleRootIndex n t).1,
+    (hentry _ _).trans ?_, (hentry _ _).trans ?_, fun hz i ↦ ?_⟩
+  · rw [mul_right_comm, Units.mul_inv, one_mul]
+  · rw [hd]
+    dsimp only
+    rw [ite_eq_right (lt_irrefl _), _root_.zpow_zero, Units.val_one, one_mul, mul_comm]
+    congr 2
+    split_ifs <;> simp
+  obtain rfl | hi := eq_or_ne i (affineSimpleRootIndex n t).1
+  swap
+  · exact h i hi
+  refine (key _).2 fun k l ↦ ?_
+  by_cases hkl : l = (affineSimpleRootIndex n t).1 ∧ k = (affineSimpleRootIndex n t).2
+  · obtain ⟨rfl, rfl⟩ := hkl
+    refine (pow_dvd_pow ξ (n := 1) ?_).trans ((pow_one ξ).symm ▸ hz)
+    split_ifs <;> omega
+  · -- Every other entry is constrained at least as much by another member.
+    obtain ⟨i, hi, h'⟩ := exists_ne_ite_lt_sub_ite_lt_le hn hkl
+    exact (pow_dvd_pow ξ (by omega)).trans ((key i).1 (h i hi) k l)
 
-section DiscreteValuationRing
+omit [FaithfulSMul B K] in
+/-- Left multiplication of a matrix `x` by the lift `m_s` of a simple reflection and by an element
+of its root subgroup, at the entry `(b, a)` opposite to the affine root. -/
+private theorem iwahoriWeylLift_mul_affineSimpleTransvection_mul_apply (hn : n ≠ 0)
+    (x : GL (Fin (n + 1)) K) (c : K) :
+    (iwahoriWeylLift hξ.unit (affineSimpleReflection n t) *
+        (affineSimpleTransvection t (algebraMap B K ξ) c * x)).val
+          (affineSimpleRootIndex n t).2 (affineSimpleRootIndex n t).1 =
+      (hξ.unit ^ (if (affineSimpleRootIndex n t).2 < (affineSimpleRootIndex n t).1
+          then -1 else 0 : ℤ) : Kˣ) *
+        (x.val (affineSimpleRootIndex n t).1 (affineSimpleRootIndex n t).1 +
+          (if (affineSimpleRootIndex n t).1 < (affineSimpleRootIndex n t).2
+            then c else algebraMap B K ξ * c) *
+              x.val (affineSimpleRootIndex n t).2 (affineSimpleRootIndex n t).1) := by
+  have hab := affineSimpleRootIndex_fst_ne_snd hn t
+  rw [← col_apply (Units.val _), Units.val_mul, col_mul_eq_mulVec_col, iwahoriWeylLift_mulVec_apply,
+    Units.val_mul, col_mul_eq_mulVec_col, affineSimpleTransvection_of_ne_zero _ _ _ hn,
+    transvectionUnit_mulVec, affineSimpleReflection_right, swap_inv, swap_apply_right,
+    Function.update_self, toAdd_affineSimpleReflection_left]
+  congr 3
+  split_ifs <;> simp_all
 
-variable {R L : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [CommRing L]
-  [Algebra R L] [IsFractionRing R L] {ϖ : R} {hϖL : IsUnit (algebraMap R L ϖ)}
-  {Φ Λ Λ' : Fin (n + 1) → ProjectiveLattice R L (Fin (n + 1) → L)}
-
-/-- **Chains which agree in all members but one.** Over a discrete valuation ring and for `n ≠ 0`,
-two translates of the standard chain which agree in all members except the one which the simple
-reflection `s` moves are equal or in relative position `s`. For `n = 0` the chains have only one
-member, and the hypothesis is empty. -/
-theorem IsStandardChain.eq_or_hasChainPosition_affineSimpleReflection (hΛ : IsStandardChain hϖL Λ)
-    (hΛ' : IsStandardChain hϖL Λ') (hϖ : Irreducible ϖ) (hn : n ≠ 0)
+/-- **Chains which agree in all members but one.** Let `ξ` generate a maximal ideal, and let
+`n ≠ 0`. Two translates of the standard chain which agree in all members except the one which the
+simple reflection `s` moves are equal or in relative position `s`. For `n = 0` the chains have only
+one member, and the hypothesis is empty. -/
+theorem IsStandardChain.eq_or_hasChainPosition_affineSimpleReflection (hΛ : IsStandardChain hξ Λ)
+    (hΛ' : IsStandardChain hξ Λ') (hmax : (Ideal.span {ξ}).IsMaximal) (hn : n ≠ 0)
     (h : ∀ i ≠ (affineSimpleRootIndex n t).1, Λ i = Λ' i) :
-    Λ = Λ' ∨ HasChainPosition hϖL (affineSimpleReflection n t) Λ Λ' := by
-  obtain ⟨w, hw⟩ := hΛ.exists_hasChainPosition hΛ' hϖ
-  obtain ⟨g, hg, hg'⟩ := hasChainPosition_iff.1 hw
-  obtain rfl | rfl := eq_one_or_eq_affineSimpleReflection_of_forall_chainPosition_eq_zero
-      (w := w) hn fun i hi k ↦ by
-    have := h i hi
-    rw [← hg, ← hg', smul_left_cancel_iff, iwahoriWeylLift_smul_standardChain, standardChain_def,
-      diagonal_inj hϖ.not_isUnit] at this
-    simpa using (congrFun this k).symm
-  · exact .inl (hasChainPosition_one_iff.1 hw).2
-  · exact .inr hw
+    Λ = Λ' ∨ HasChainPosition hξ (affineSimpleReflection n t) Λ Λ' := by
+  obtain ⟨g, hg⟩ := isStandardChain_iff.1 hΛ
+  obtain ⟨g', hg'⟩ := isStandardChain_iff.1 hΛ'
+  obtain ⟨x, rfl⟩ : ∃ x, g' = g * x := ⟨g⁻¹ * g', (mul_inv_cancel_left g g').symm⟩
+  have hx (i) (hi : i ≠ (affineSimpleRootIndex n t).1) :
+      x • standardChain hξ i = standardChain hξ i :=
+    smul_left_cancel g <| by rw [← mul_smul, hg', hg, h i hi]
+  obtain ⟨e, z, he, hz, hxz⟩ := exists_apply_eq_of_forall_ne_smul_standardChain_eq hn hx
+  by_cases hzξ : ξ ∣ z
+  · exact .inl <| funext fun i ↦ by rw [← hg, ← hg', mul_smul, hxz hzξ]
+  -- Otherwise `z` is a unit modulo `ξ`, with inverse `r`, and `ξ` divides `e - c z` for `c = r e`.
+  obtain ⟨r, q, hq, hrq⟩ := hmax.exists_inv (mt Ideal.mem_span_singleton.1 hzξ)
+  set X := affineSimpleTransvection t (algebraMap B K ξ) (algebraMap B K (r * e)) with hX
+  refine .inr (hasChainPosition_iff.2 ⟨g * X, fun i ↦ ?_, fun i ↦ ?_⟩)
+  · rw [mul_smul, hX, affineSimpleTransvection_smul_standardChain, hg]
+  -- The matrix `m_s⁻¹ x_t(c)⁻¹ x` stabilizes the standard chain.
+  have hm : (iwahoriWeylLift hξ.unit (affineSimpleReflection n t))⁻¹ =
+      iwahoriWeylLift hξ.unit (affineSimpleReflection n t) := by
+    rw [← map_inv, inv_affineSimpleReflection]
+  obtain ⟨-, z', -, hz', hstab⟩ := exists_apply_eq_of_forall_ne_smul_standardChain_eq (hξ := hξ)
+    (t := t) hn (x := iwahoriWeylLift hξ.unit (affineSimpleReflection n t) * (X⁻¹ * x))
+      fun i hi ↦ by
+    rw [mul_smul, mul_smul, hx i hi, inv_smul_eq_iff.2
+        (affineSimpleTransvection_smul_standardChain t (r * e) i).symm,
+      iwahoriWeylLift_affineSimpleReflection_smul_standardChain_of_ne hi]
+  suffices hz₀ : ξ ∣ z' by
+    rw [← hg', mul_smul, mul_smul, smul_left_cancel_iff, ← eq_inv_smul_iff, ← hm, inv_smul_eq_iff]
+    simpa only [mul_smul] using (hstab hz₀ i).symm
+  rw [hX, affineSimpleTransvection_inv,
+    iwahoriWeylLift_mul_affineSimpleTransvection_mul_apply hn, Units.mul_right_inj, he, hz] at hz'
+  obtain rfl : z' = e - r * e * z := FaithfulSMul.algebraMap_injective B K <| by
+    rw [← hz', map_sub, map_mul _ _ z]
+    obtain hlt | hlt := (affineSimpleRootIndex_fst_ne_snd hn t).lt_or_gt
+    · simp only [hlt, hlt.not_gt, ite_true, ite_false, _root_.zpow_zero, Units.val_one]
+      ring
+    · simp only [hlt, hlt.not_gt, ite_true, ite_false, _root_.zpow_neg_one]
+      linear_combination -(algebraMap B K (r * e) * algebraMap B K z) * hξ.mul_val_inv
+  rw [show e - r * e * z = e * q by linear_combination -e * hrq]
+  exact (Ideal.mem_span_singleton.1 hq).mul_left e
 
-/-- **The other chains in the panel of a closest chain.** If the simple reflection `s` lengthens `w`
-from the right, `Λ` is in relative position `w` to `Φ`, and `Λ'` agrees with `Λ` in all members
-except the one which `s` moves, then `Λ'` is `Λ` or in relative position `w s` to `Φ`. -/
+/-- **The other chains in the panel of a closest chain.** Let `ξ` generate a maximal ideal. If the
+simple reflection `s` lengthens `w` from the right, `Λ` is in relative position `w` to `Φ`, and `Λ'`
+agrees with `Λ` in all members except the one which `s` moves, then `Λ'` is `Λ` or in relative
+position `w s` to `Φ`. -/
 theorem HasChainPosition.eq_or_mul_affineSimpleReflection_of_lt
     [DecidableEq (diagonalRootDatum.{v} (n + 1)).rationalRootSystem.Component]
-    (h : HasChainPosition hϖL w Φ Λ) (hΛ' : IsStandardChain hϖL Λ') (hϖ : Irreducible ϖ)
+    (h : HasChainPosition hξ w Φ Λ) (hΛ' : IsStandardChain hξ Λ')
+    (hmax : (Ideal.span {ξ}).IsMaximal)
     (hw : (diagonalRootBase.{v} n).iwahoriWeylLength
         (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w) <
       (diagonalRootBase.{v} n).iwahoriWeylLength
         (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) (w * affineSimpleReflection n t)))
     (hΛ : ∀ i ≠ (affineSimpleRootIndex n t).1, Λ i = Λ' i) :
-    Λ = Λ' ∨ HasChainPosition hϖL (w * affineSimpleReflection n t) Φ Λ' :=
+    Λ = Λ' ∨ HasChainPosition hξ (w * affineSimpleReflection n t) Φ Λ' :=
   have hn : n ≠ 0 := by rintro rfl; simp at hw
-  (h.isStandardChain_right.eq_or_hasChainPosition_affineSimpleReflection hΛ' hϖ hn hΛ).imp_right
+  (h.isStandardChain_right.eq_or_hasChainPosition_affineSimpleReflection hΛ' hmax hn hΛ).imp_right
     fun hs ↦ h.mul_of_length_mul_eq hs (iwahoriWeylLength_mul_affineSimpleReflection_of_lt hw)
 
-/-- **The relative positions of the chains in a panel.** Let `n ≠ 0`. If `Λ` is in relative position
-`w` to `Φ`, and `Λ'` agrees with `Λ` in all members except the one which the simple reflection `s`
-moves, then `Λ'` is in relative position `w` or `w s` to `Φ`. -/
-theorem HasChainPosition.or_mul_affineSimpleReflection (h : HasChainPosition hϖL w Φ Λ)
-    (hΛ' : IsStandardChain hϖL Λ') (hϖ : Irreducible ϖ) (hn : n ≠ 0)
+/-- **The relative positions of the chains in a panel.** Let `ξ` generate a maximal ideal, and let
+`n ≠ 0`. If `Λ` is in relative position `w` to `Φ`, and `Λ'` agrees with `Λ` in all members except
+the one which the simple reflection `s` moves, then `Λ'` is in relative position `w` or `w s` to
+`Φ`. -/
+theorem HasChainPosition.or_mul_affineSimpleReflection (h : HasChainPosition hξ w Φ Λ)
+    (hΛ' : IsStandardChain hξ Λ') (hmax : (Ideal.span {ξ}).IsMaximal) (hn : n ≠ 0)
     (hΛ : ∀ i ≠ (affineSimpleRootIndex n t).1, Λ i = Λ' i) :
-    HasChainPosition hϖL w Φ Λ' ∨ HasChainPosition hϖL (w * affineSimpleReflection n t) Φ Λ' := by
+    HasChainPosition hξ w Φ Λ' ∨ HasChainPosition hξ (w * affineSimpleReflection n t) Φ Λ' := by
   classical
   obtain hw | hw := iwahoriWeylLength_mul_affineSimpleReflection_eq_or.{0} hn t w
-  · obtain rfl | h' := h.eq_or_mul_affineSimpleReflection_of_lt hΛ' hϖ (by omega) hΛ
+  · obtain rfl | h' := h.eq_or_mul_affineSimpleReflection_of_lt hΛ' hmax (by omega) hΛ
     exacts [.inl h, .inr h']
   · -- Compare with a chain in relative position `w s` to `Φ`.
     have hws : w * affineSimpleReflection n t * affineSimpleReflection n t = w := by
       rw [mul_assoc, affineSimpleReflection_mul_self, mul_one]
     obtain ⟨Λ₀, h₀, hs₀⟩ := (hws.symm ▸ h).exists_of_mul
-    obtain rfl | h' := h₀.eq_or_mul_affineSimpleReflection_of_lt (t := t) hΛ' hϖ
+    obtain rfl | h' := h₀.eq_or_mul_affineSimpleReflection_of_lt (t := t) hΛ' hmax
       (by rw [hws]; omega) fun i hi ↦ (hs₀.apply_eq_of_ne hi).trans (hΛ i hi)
     exacts [.inr h₀, .inl (hws ▸ h')]
 
-end DiscreteValuationRing
+end
 
 end TauCeti.ProjectiveLattice

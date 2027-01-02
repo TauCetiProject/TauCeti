@@ -203,7 +203,8 @@ private theorem exists_eq_smul_standardChain_of_forall_perfectField (hS : (p : S
       (isStandardChain_iff.2 ⟨X, fun _ ↦ rfl⟩ :
         IsStandardChain hp fun i ↦ X • standardChain hp i).awayNatCastBaseChange _ _
     obtain h' | h' := (h φ).isStandardChain_right.eq_or_hasChainPosition_affineSimpleReflection
-      hX' (WittVector.irreducible p) hn fun i hi ↦ by rw [hXne i hi]
+      hX' (PrincipalIdealRing.isMaximal_of_irreducible (WittVector.irreducible p)) hn
+      fun i hi ↦ by rw [hXne i hi]
     · exact (congrFun h' _).le
     · exact absurd (awayNatCastBaseChange_mono _ hle)
         (h'.not_apply_le (WittVector.irreducible p).not_isUnit hn)

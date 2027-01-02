@@ -270,6 +270,18 @@ theorem affineSimpleTransvection_of_ne_zero (hn : n ≠ 0) :
         (if (affineSimpleRootIndex n s).1 < (affineSimpleRootIndex n s).2 then c else ϖ * c) :=
   dite_eq_left (affineSimpleRootIndex_fst_ne_snd hn s)
 
+/-- The root subgroup of the node `some k` consists of the matrices `1 + c E_(k,k+1)`. -/
+theorem affineSimpleTransvection_some (k : Fin n) :
+    affineSimpleTransvection (some k) ϖ c = transvectionUnit k.castSucc_lt_succ.ne c := by
+  simp [affineSimpleTransvection, k.castSucc_lt_succ.ne, k.castSucc_lt_succ]
+
+/-- For `n ≠ 0`, the root subgroup of the affine node consists of the matrices
+`1 + ϖ c E_(n,0)`. -/
+theorem affineSimpleTransvection_none (hn : n ≠ 0) :
+    affineSimpleTransvection none ϖ c =
+      transvectionUnit (mt Fin.last_eq_zero_iff.1 hn) (ϖ * c) := by
+  simp [affineSimpleTransvection, hn]
+
 /-- For `GL_1` there are no roots, and the root subgroup of the only node is trivial. -/
 @[simp]
 theorem affineSimpleTransvection_fin_zero (s : Option (Fin 0)) :
