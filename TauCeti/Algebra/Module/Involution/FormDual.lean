@@ -23,8 +23,9 @@ The transpose `formTranspose` exchanges the arguments of a pairing and applies `
 its fixed points are the symmetric pairings `symmetricPairings`. On free modules,
 `pairingBasisEquiv` describes the pairings by their values on basis vectors.
 These constructions allow comparison with duality over the opposite ring. For an involution of a
-commutative semiring whose second action is multiplication, such as the identity involution, the
-coefficient dual is the ordinary dual (`formDualEquivDual`).
+module `N` over a commutative semiring whose second action is the given one, such as the identity
+involution, the coefficient dual of `P` is the module of linear maps `P → N`, which is the ordinary
+dual when `N` is the semiring (`formDualEquivDual`).
 
 A nonsingular pairing `b : P ≃ D P` has an inverse form `inverseForm` on `D P`, which is symmetric
 and nonsingular when `b` is symmetric, and corresponds to `b` under `b`. The orthogonal sum of two
@@ -576,14 +577,15 @@ end Nonsingular
 
 section OrdinaryDual
 
-variable {S : Type*} [CommSemiring S] (P : Type*) [AddCommMonoid P] [Module S P]
-  {J : ModuleWithInvolution S S}
+variable {S N : Type*} [CommSemiring S] [AddCommMonoid N] [Module S N] (P : Type*)
+  [AddCommMonoid P] [Module S P] {J : ModuleWithInvolution S N}
 
-/-- For an involution `J` of a commutative semiring `S` whose second action is multiplication, the
-coefficient dual of `P` is the ordinary dual `Module.Dual S P`. This applies to the identity
-involution, by `secondAction_trivial`. -/
-def formDualEquivDual (hJ : J.secondAction = Module.toModuleEnd S S) :
-    J.FormDual P ≃ₗ[S] Module.Dual S P where
+/-- For an involution `J` of a module `N` over a commutative semiring `S` whose second action is
+the given action of `S`, the coefficient dual of `P` is the module of linear maps `P → N`. For
+`N = S` this is the ordinary dual `Module.Dual S P`. This applies to the identity involution, by
+`secondAction_trivial`. -/
+def formDualEquivDual (hJ : J.secondAction = Module.toModuleEnd S N) :
+    J.FormDual P ≃ₗ[S] P →ₗ[S] N where
   toFun f := (ofLinearMap _).symm f
   invFun f := ofLinearMap _ f
   left_inv := (ofLinearMap _).apply_symm_apply
@@ -596,13 +598,13 @@ def formDualEquivDual (hJ : J.secondAction = Module.toModuleEnd S S) :
 variable {P}
 
 @[simp]
-theorem formDualEquivDual_apply (hJ : J.secondAction = Module.toModuleEnd S S) (f : J.FormDual P)
+theorem formDualEquivDual_apply (hJ : J.secondAction = Module.toModuleEnd S N) (f : J.FormDual P)
     (x : P) : formDualEquivDual P hJ f x = f x :=
   ofLinearMap_symm_apply f x
 
 @[simp]
-theorem formDualEquivDual_symm_apply (hJ : J.secondAction = Module.toModuleEnd S S)
-    (f : Module.Dual S P) (x : P) : (formDualEquivDual P hJ).symm f x = f x :=
+theorem formDualEquivDual_symm_apply (hJ : J.secondAction = Module.toModuleEnd S N)
+    (f : P →ₗ[S] N) (x : P) : (formDualEquivDual P hJ).symm f x = f x :=
   ofLinearMap_apply f x
 
 end OrdinaryDual

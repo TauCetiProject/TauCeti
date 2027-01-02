@@ -46,6 +46,8 @@ regular case.
   `x k = 0` without changing the value.
 * `QuadraticMap.radical_neg`: negating a quadratic map does not change its radical.
 * `QuadraticMap.nondegenerate_neg`: negating a quadratic map does not change its nondegeneracy.
+* `QuadraticMap.nondegenerate_polarBilin_neg_iff`, `QuadraticMap.bijective_polarBilin_neg_iff`:
+  negating a quadratic map does not change whether its polar form is nondegenerate or bijective.
 * `QuadraticMap.radical_smul`, `QuadraticMap.nondegenerate_smul_iff`: scaling a quadratic map by a
   unit does not change its radical or its nondegeneracy.
 * `QuadraticMap.Equivalent.finrank_radical_eq_of_smul`,
@@ -198,6 +200,21 @@ theorem nondegenerate_neg (Q : QuadraticMap R M P) :
     refine ⟨by simpa only [radical_neg] using h, hker.symm ▸ hrank⟩
   · rintro ⟨h, hrank⟩
     refine ⟨by simpa only [radical_neg] using h, hker ▸ hrank⟩
+
+/-- The polar bilinear map of the negative of a quadratic map is nondegenerate if and only if that
+of the quadratic map is. -/
+@[simp]
+theorem nondegenerate_polarBilin_neg_iff {Q : QuadraticMap R M P} :
+    (-Q).polarBilin.Nondegenerate ↔ Q.polarBilin.Nondegenerate := by
+  simp [LinearMap.Nondegenerate, LinearMap.SeparatingLeft, LinearMap.SeparatingRight, polar_neg]
+
+/-- The polar bilinear map of the negative of a quadratic map is bijective if and only if that of
+the quadratic map is. -/
+@[simp]
+theorem bijective_polarBilin_neg_iff {Q : QuadraticMap R M P} :
+    Function.Bijective (-Q).polarBilin ↔ Function.Bijective Q.polarBilin := by
+  have h : ⇑(-Q).polarBilin = Equiv.neg _ ∘ Q.polarBilin := by ext; simp [polar_neg]
+  rw [h, Equiv.comp_bijective]
 
 /-- Scaling a quadratic map by a unit does not change its radical. -/
 @[simp]
