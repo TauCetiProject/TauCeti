@@ -103,12 +103,10 @@ example {L : Type*} [Field L] [Algebra K L] [IsAlgClosed L] [CharZero L] (hn : I
     (hK : IsCompact (Kinf : Set (InfinitePoints K (SpecialLinear.coordinateHopfAlgebra K n)))) :
     IsFiniteCover (LevelQuotient.levelMap h (le_refl Kinf)) ∧
       ∀ q, Nat.card (LevelQuotient.levelMap h (le_refl Kinf) ⁻¹' {q}) = U'.relIndex U :=
-  ⟨LevelQuotient.isFiniteCover_levelMap hn.isMulTorsionFree h le_rfl hU
-      (hU'.preimage continuous_subtypeVal) (by simp) hK.isClosed
+  ⟨LevelQuotient.isFiniteCover_levelMap hn.isMulTorsionFree h hU hU' hK.isClosed
       (isCompact_levelSubgroup_bot_inf_normOne hK) (levelSubgroup_bot_sup_normOne_eq_top Kinf),
-    fun q ↦ by
-      simpa using LevelQuotient.natCard_preimage_levelMap hn.isMulTorsionFree h le_rfl hU
-        (isCompact_levelSubgroup_bot_inf_normOne hK) q⟩
+    LevelQuotient.natCard_preimage_levelMap hn.isMulTorsionFree h hU
+      (isCompact_levelSubgroup_bot_inf_normOne hK)⟩
 
 end SpecialLinear
 

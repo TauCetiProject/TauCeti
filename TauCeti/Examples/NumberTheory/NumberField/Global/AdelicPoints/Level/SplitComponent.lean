@@ -87,15 +87,22 @@ example {H : FiniteTypeCommHopfAlgCat.{u, u} K} [Subsingleton (GroupLike K H)]
   exact ⟨fun _ ↦ (QuotientGroup.isProperMap_mk_of_isCompact (N := (⊥ : Subgroup Kinf))
     (by simp)).compactSpace, fun _ ↦ inferInstance⟩
 
-/-- **The level `K_∞ = C A_G(ℝ)^0`** for a compact subgroup `C` of `G(K_∞)`, for instance a maximal
-one: the level quotients at a compact level `U` are Hausdorff. -/
-example {H : FiniteTypeCommHopfAlgCat.{u, u} K}
+/-- **The level `K_∞ = C A_G(ℝ)^0`** for `G` connected reductive and a compact subgroup `C` of
+`G(K_∞)`, for instance a maximal one. The rational points act properly discontinuously on
+`G(𝔸_K)/K_∞U` for a compact level `U`, and the level quotient is Hausdorff. -/
+example {H : FiniteTypeCommHopfAlgCat.{u, u} K} (hH : reductiveCommHopfAlgProperty K H)
     {C : Subgroup (InfinitePoints K H)} (hC : IsCompact (C : Set (InfinitePoints K H)))
     {U : Subgroup (FiniteAdelicPoints (𝓞 K) K H)}
     (hU : IsCompact (U : Set (FiniteAdelicPoints (𝓞 K) K H))) :
-    T2Space (LevelQuotient U (C ⊔ infiniteSplitComponent H)) := by
+    ProperlyDiscontinuousSMul (WithConv (H →ₐ[K] K))
+        (AdelicPoints (𝓞 K) K H ⧸ levelSubgroup U (C ⊔ infiniteSplitComponent H)) ∧
+      T2Space (LevelQuotient U (C ⊔ infiniteSplitComponent H)) := by
   obtain ⟨hA, _⟩ := exists_isCompact_sup_infiniteSplitComponent_eq_iff.1 ⟨C, hC, rfl⟩
-  exact LevelQuotient.t2Space_of_compactSpace_quotient_infiniteSplitComponent hU
-    (isClosed_of_infiniteSplitComponent_le_of_compactSpace_quotient hA)
+  have hKc := isClosed_of_infiniteSplitComponent_le_of_compactSpace_quotient hA
+  have hK :=
+    isCompact_levelSubgroup_bot_inf_normOne_of_infiniteSplitComponent_le_of_compactSpace_quotient hA
+  have hKH := levelSubgroup_bot_sup_normOne_eq_top_of_infiniteSplitComponent_le hH hA
+  exact ⟨properlyDiscontinuousSMul_quotient_levelSubgroup hU hKc hK hKH,
+    LevelQuotient.t2Space hU hKc hK hKH⟩
 
 end TauCeti.AdelicPoints

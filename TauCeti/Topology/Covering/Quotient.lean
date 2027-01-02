@@ -61,8 +61,6 @@ Neither normality nor a separation axiom is needed.
 * `Subgroup.isLocalHomeomorph_quotientMk`, `AddSubgroup.isLocalHomeomorph_quotientMk`: the coset
   projection by a discrete subgroup is a local homeomorphism.
 * `IsCoveringMap.isOpenQuotientMap`: a surjective covering map is an open quotient map.
-* `Topology.IsQuotientMap.isQuotientCoveringMap_of_isLocallyInjective`: a locally injective quotient
-  map whose fibres are the orbits of a free action by homeomorphisms is a quotient covering map.
 * `IsQuotientCoveringMap.isCoveringMap_of_comp`: the map from the quotient by a subgroup down to
   the quotient by the whole group is a covering map.
 * `IsQuotientCoveringMap.finite_fiber`, `IsAddQuotientCoveringMap.finite_fiber`: the quotient
@@ -156,28 +154,6 @@ variable {E X Y : Type*} [TopologicalSpace E] [TopologicalSpace X] [TopologicalS
 theorem _root_.IsCoveringMap.isOpenQuotientMap {p : E → X} (hp : IsCoveringMap p)
     (hsurj : Function.Surjective p) : IsOpenQuotientMap p :=
   .of_isOpenMap_isQuotientMap hp.isOpenMap (hp.isQuotientMap hsurj)
-
-/-- **A locally injective quotient map by a free action is a quotient covering map.** Let `G` act
-freely on `E` by homeomorphisms. If `q : E → X` is a locally injective quotient map whose fibres are
-the orbits, then it is a quotient covering map for `G`. Mathlib's
-`isQuotientCoveringMap_iff_isCoveringMap_and` assumes that `q` is a covering map. -/
-@[to_additive
-/-- **A locally injective quotient map by a free additive action is a quotient covering map.** Let
-`G` act freely on `E` by homeomorphisms. If `q : E → X` is a locally injective quotient map whose
-fibres are the orbits, then it is a quotient covering map for `G`. -/]
-theorem _root_.Topology.IsQuotientMap.isQuotientCoveringMap_of_isLocallyInjective
-    [ContinuousConstSMul G E] [IsCancelSMul G E] (hq : IsQuotientMap q)
-    (hinj : IsLocallyInjective q)
-    (horbit : ∀ {e₁ e₂}, q e₁ = q e₂ ↔ e₁ ∈ MulAction.orbit G e₂) :
-    IsQuotientCoveringMap q G where
-  __ := hq
-  apply_eq_iff_mem_orbit := horbit
-  disjoint e := by
-    -- On a set where `q` is injective, `x` and `g • x` can only both occur if they are equal.
-    obtain ⟨U, hU, heU, hUq⟩ := hinj e
-    refine ⟨U, hU.mem_nhds heU, ?_⟩
-    rintro g ⟨_, ⟨x, hx, rfl⟩, hgx⟩
-    exact isCancelSMul_iff_eq_one_of_smul_eq.1 ‹_› g x (hUq hgx hx (horbit.2 ⟨g, rfl⟩))
 
 namespace IsQuotientCoveringMap
 

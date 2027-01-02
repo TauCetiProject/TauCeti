@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
-public import Mathlib.Topology.Algebra.Group.Subgroup
 public import TauCeti.GroupTheory.Coset.SubgroupOf
 import TauCeti.GroupTheory.Coset.Basic
-import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Algebra.Group.Quotient.MapComap
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.GroupAction.Quotient
@@ -25,8 +23,6 @@ is continuous, and it is a closed embedding if `K ≤ H` and `H` is closed in `G
 
 * `Subgroup.isClosedEmbedding_quotientSubgroupOfToQuotient`: it is a closed embedding if `K ≤ H` and
   `H` is closed.
-* `Subgroup.compactSpace_quotient_subgroupOf_of_le_topologicalClosure`: a subgroup of the closure of
-  `K` that contains `K` is compact modulo `K`.
 * `Subgroup.compactSpace_quotient_subgroupOf_sup`: `N ⊔ K` is compact modulo `N` if `K` is
   compact modulo `N ∩ K` and normalizes `N`.
 * `Subgroup.compactSpace_quotient_subgroupOf_of_subset_mul`: a closed subgroup `H` containing `K` is
@@ -71,19 +67,6 @@ theorem isClosedEmbedding_quotientSubgroupOfToQuotient {K H : Subgroup G} (hKH :
     simpa [this] using hq
   · rintro ⟨h, hh, rfl⟩
     exact ⟨_, hh, quotientSubgroupOfToQuotient_apply_mk K H h⟩
-
-/-- If `K ≤ H` and `H` lies in the closure of `K`, then `H` is compact modulo `K`: the coset space
-is indiscrete. -/
-@[to_additive /-- If `K ≤ H` and `H` lies in the closure of `K`, then `H` is compact modulo `K`: the
-coset space is indiscrete. -/]
-theorem compactSpace_quotient_subgroupOf_of_le_topologicalClosure [IsTopologicalGroup G]
-    {K H : Subgroup G} (hKH : K ≤ H) (hH : H ≤ K.topologicalClosure) :
-    CompactSpace (H ⧸ K.subgroupOf H) := by
-  have hd : Dense (K.subgroupOf H : Set H) := fun x ↦ by
-    rw [closure_subtype, ← coe_subtype, ← coe_map, subgroupOf_map_subtype, inf_eq_left.2 hKH]
-    exact hH x.property
-  have := QuotientGroup.indiscreteTopology_of_dense hd
-  infer_instance
 
 /-- Let `K` be a subgroup that normalizes the subgroup `N`. If `K` is compact modulo `N ∩ K`, for
 instance compact, then the product `N ⊔ K` is compact modulo `N`, as a continuous image of

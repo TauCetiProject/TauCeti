@@ -10,16 +10,10 @@ public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.Arithme
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.Quotient
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Algebra.Group.Subgroup.Map
-import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
-import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Discrete
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.Group.DiscontinuousSubgroup
 import TauCeti.Topology.Algebra.Group.FiniteType
-import TauCeti.Topology.Algebra.Group.Quotient.Basic
-import TauCeti.Topology.Algebra.Group.Quotient.Compact
-import TauCeti.Topology.Algebra.Group.Quotient.SubgroupOf
-import TauCeti.Topology.Algebra.Group.Strict
 import TauCeti.Topology.Algebra.ProperAction.Coset
 
 /-!
@@ -49,12 +43,9 @@ Harish-Chandra map `H_G`. Let `K_∞` also denote the subgroup `K_∞ × 1` of `
   discontinuously.
 
 If `G` has no nontrivial rational character, for instance if `G` is connected and semisimple, then
-`G(𝔸_K)^1 = G(𝔸_K)`, and the conditions say that `K_∞` is compact.
-
-The subgroup `G(𝔸_K)^1`, as the kernel of `H_G`, also acts properly if `H_G` is a proper map on
-`K_∞`, and then `G(K)` acts properly discontinuously
-(`properlyDiscontinuousSMul_quotient_levelSubgroup_of_isProperMap_harishChandra`, in the namespace
-`TauCeti.AdelicPoints`). Here `K_∞` and `G(𝔸_K)^1` need not generate `G(𝔸_K)`.
+`G(𝔸_K)^1 = G(𝔸_K)`, and the conditions say that `K_∞` is compact. For `G` connected reductive they
+hold for every `K_∞` which contains `A_G(ℝ)^0` and is compact modulo it, as is shown in
+`TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.SplitComponent`.
 
 None of the three conditions on `K_∞` can be dropped for proper discontinuity. Let `G = 𝔾ₘ` over a
 real quadratic field `K`, and identify the identity component of `(K ⊗ ℝ)^×` with `ℝ²` by the
@@ -73,18 +64,9 @@ logarithm, so that `H_G` is the sum of the coordinates. The totally positive uni
 * `TauCeti.AdelicPoints.finite_stabilizer_quotientGroup_mk_levelSubgroup`: rational stabilizers
   are finite.
 * `TauCeti.AdelicPoints.properSMul_normOne_quotient_levelSubgroup`: `G(𝔸_K)^1` acts properly on
-  `G(𝔸_K)/K_∞U`. Then `G(K)` acts properly discontinuously, on every coset space of `G(𝔸_K)`
-  (`TauCeti.AdelicPoints.properlyDiscontinuousSMul_quotient_of_properSMul_normOne`).
+  `G(𝔸_K)/K_∞U`.
 * `TauCeti.AdelicPoints.properlyDiscontinuousSMul_quotient_levelSubgroup`: `G(K)` acts properly
-  discontinuously on `G(𝔸_K)/K_∞U`. This passes to smaller levels
-  (`TauCeti.AdelicPoints.properlyDiscontinuousSMul_quotient_levelSubgroup_of_le`) and to the levels
-  in the closures of `U` and `K_∞`
-  (`properlyDiscontinuousSMul_quotient_levelSubgroup_of_le_topologicalClosure`, in the same
-  namespace).
-* `properSMul_normOne_quotient_levelSubgroup_of_isProperMap_harishChandra` and
-  `properlyDiscontinuousSMul_quotient_levelSubgroup_of_isProperMap_harishChandra` (in the namespace
-  `TauCeti.AdelicPoints`): instead of the three conditions on `K_∞` one can assume that `H_G` is a
-  proper map on `K_∞`.
+  discontinuously on `G(𝔸_K)/K_∞U`.
 * `TauCeti.AdelicPoints.LevelQuotient.t2Space`: `X_U` is Hausdorff. It is locally compact without
   any condition on the levels, by the instance `DoubleCoset.instLocallyCompactSpaceQuotient`.
 
@@ -108,7 +90,7 @@ section Stabilizer
 
 variable {R K H : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
   [IsFractionRing R K] [Semiring H] [HopfAlgebra K H]
-  {U U' : Subgroup (FiniteAdelicPoints R K H)} {Kinf Kinf' : Subgroup (InfinitePoints K H)}
+  {U : Subgroup (FiniteAdelicPoints R K H)} {Kinf : Subgroup (InfinitePoints K H)}
 
 /-- The rational stabilizer of the coset `x K_∞U` is contained in the arithmetic group
 `Γ_{x_f,U}` of the finite component of `x`. -/
@@ -116,51 +98,6 @@ theorem stabilizer_quotientGroup_mk_levelSubgroup_le (x : AdelicPoints R K H) :
     stabilizer (WithConv (H →ₐ[K] K)) (x : AdelicPoints R K H ⧸ levelSubgroup U Kinf) ≤
       levelArithmetic (finiteProjection R K H x) U := fun γ hγ ↦ by
   simpa using (mem_levelSubgroup_iff.1 (mem_stabilizer_quotientGroup_mk_iff.1 hγ)).2
-
-/-- If the rational points act properly discontinuously on `G(𝔸_K)/K_∞U`, then they do so on
-`G(𝔸_K)/K_∞'U'` for all smaller levels `U' ≤ U` and `K_∞' ≤ K_∞`. -/
-theorem properlyDiscontinuousSMul_quotient_levelSubgroup_of_le (hU : U' ≤ U) (hK : Kinf' ≤ Kinf)
-    [ProperlyDiscontinuousSMul (WithConv (H →ₐ[K] K))
-      (AdelicPoints R K H ⧸ levelSubgroup U Kinf)] :
-    ProperlyDiscontinuousSMul (WithConv (H →ₐ[K] K))
-      (AdelicPoints R K H ⧸ levelSubgroup U' Kinf') :=
-  (Subgroup.quotientMapOfLEMulActionHom (WithConv (H →ₐ[K] K))
-    (levelSubgroup_mono hU hK)).properlyDiscontinuousSMul Function.injective_id
-      (by simpa using Subgroup.continuous_quotientMapOfLE (levelSubgroup_mono hU hK))
-
-/-- If the rational points act properly discontinuously on `G(𝔸_K)/K_∞'U'`, then they do so on
-`G(𝔸_K)/K_∞U` for all levels `U` in the closure of `U'` and `K_∞` in the closure of `K_∞'`. -/
-theorem properlyDiscontinuousSMul_quotient_levelSubgroup_of_le_topologicalClosure
-    (hU : U ≤ U'.topologicalClosure) (hK : Kinf ≤ Kinf'.topologicalClosure)
-    [ProperlyDiscontinuousSMul (WithConv (H →ₐ[K] K))
-      (AdelicPoints R K H ⧸ levelSubgroup U' Kinf')] :
-    ProperlyDiscontinuousSMul (WithConv (H →ₐ[K] K))
-      (AdelicPoints R K H ⧸ levelSubgroup U Kinf) := by
-  have hle := levelSubgroup_mono (R := R) U'.le_topologicalClosure Kinf'.le_topologicalClosure
-  -- The projection to the coset space of the closure of `K_∞'U'` is proper.
-  have := Subgroup.compactSpace_quotient_subgroupOf_of_le_topologicalClosure hle
-    topologicalClosure_levelSubgroup.ge
-  have hp := Subgroup.isProperMap_quotientMapOfLE hle
-  rw [← Subgroup.coe_quotientMapOfLEMulActionHom (WithConv (H →ₐ[K] K))] at hp
-  have := hp.properlyDiscontinuousSMul_of_surjective
-    (by simpa using Subgroup.quotientMapOfLE_surjective hle) (map_smul _)
-  exact properlyDiscontinuousSMul_quotient_levelSubgroup_of_le hU hK
-
-/-- If `G(𝔸_K)` is locally compact, `U` and `K_∞` are closed and `G(K)` acts properly
-discontinuously on `G(𝔸_K)/K_∞U`, then the level quotient `X_U = G(K)\G(𝔸_K)/K_∞U` is
-Hausdorff. -/
-theorem LevelQuotient.t2Space_of_properlyDiscontinuousSMul
-    [LocallyCompactSpace (AdelicPoints R K H)]
-    (hU : IsClosed (U : Set (FiniteAdelicPoints R K H)))
-    (hKc : IsClosed (Kinf : Set (InfinitePoints K H)))
-    [ProperlyDiscontinuousSMul (WithConv (H →ₐ[K] K))
-      (AdelicPoints R K H ⧸ levelSubgroup U Kinf)] : T2Space (LevelQuotient U Kinf) := by
-  have : IsClosed (levelSubgroup U Kinf : Set (AdelicPoints R K H)) :=
-    isClosed_levelSubgroup hU hKc
-  have : T2Space (orbitRel.Quotient (WithConv (H →ₐ[K] K))
-      (AdelicPoints R K H ⧸ levelSubgroup U Kinf)) :=
-    t2Space_of_properlyDiscontinuousSMul_of_t2Space
-  exact (orbitRelQuotientHomeomorph U Kinf).symm.t2Space
 
 end Stabilizer
 
@@ -240,35 +177,6 @@ theorem levelSubgroup_bot_sup_normOne_eq_top [Subsingleton (GroupLike K H)] :
     levelSubgroup ⊥ Kinf ⊔ normOne K H = ⊤ := by
   rw [normOne_eq_top, sup_top_eq]
 
-/-- **The norm-one subgroup acts properly on `G(𝔸_K)/K_∞U` if the Harish-Chandra map is a proper map
-on `K_∞`**, for `U` compact. Here `K_∞` and `G(𝔸_K)^1` need not generate `G(𝔸_K)`. The rational
-characters of `G` are finitely generated if `H` is of finite type and in the same universe as `K`,
-by `TauCeti.GroupLike.instFGOfFiniteType`. -/
-theorem properSMul_normOne_quotient_levelSubgroup_of_isProperMap_harishChandra
-    [Group.FG (GroupLike K H)] (hU : IsCompact (U : Set (FiniteAdelicPoints (𝓞 K) K H)))
-    (hK : IsProperMap fun k : Kinf ↦ harishChandra K H (infiniteEmbed (𝓞 K) K H k)) :
-    ProperSMul (normOne K H) (AdelicPoints (𝓞 K) K H ⧸ levelSubgroup U Kinf) := by
-  -- `H_G` is also proper on `K_∞U`, which is compact modulo `K_∞`.
-  let j : Kinf →* levelSubgroup U Kinf := ((infiniteEmbed (𝓞 K) K H).comp Kinf.subtype).codRestrict
-    _ fun k ↦ by simp [U.one_mem]
-  have hj : (levelSubgroup ⊥ Kinf).subgroupOf (levelSubgroup U Kinf) = j.range := by
-    ext x
-    rw [Subgroup.mem_subgroupOf, levelSubgroup_bot_eq_map, Subgroup.mem_map, MonoidHom.mem_range]
-    exact ⟨fun ⟨y, hy, hx⟩ ↦ ⟨⟨y, hy⟩, Subtype.ext hx⟩,
-      fun ⟨k, hk⟩ ↦ ⟨k, k.property, congrArg Subtype.val hk⟩⟩
-  have := isCompact_iff_compactSpace.1 hU
-  have : CompactSpace (Kinf ⧸ Kinf.subgroupOf Kinf) := by
-    rw [Subgroup.subgroupOf_self]
-    infer_instance
-  have : CompactSpace (levelSubgroup U Kinf ⧸ j.range) :=
-    hj ▸ compactSpace_quotient_subgroupOf_levelSubgroup
-  have hp := MonoidHom.isProperMap_of_comp_of_compactSpace_quotient (j := j)
-    (f := (harishChandra K H).comp (levelSubgroup U Kinf).subtype)
-    ((continuous_infiniteEmbed.comp continuous_subtypeVal).subtype_mk _)
-    ((continuous_harishChandra K H).comp continuous_subtypeVal) hK
-  rw [← ker_harishChandra]
-  exact QuotientGroup.properSMul_ker_of_isProperMap (continuous_harishChandra K H) hp
-
 end NormOne
 
 variable {H : Type*} [CommRing H] [HopfAlgebra K H] [Algebra.FiniteType K H]
@@ -317,19 +225,6 @@ theorem properSMul_normOne_quotient_levelSubgroup
   · rw [inf_comm]
     exact isCompact_levelSubgroup_inf_normOne hU hK
 
-/-- If `G(𝔸_K)^1` acts properly on a coset space of `G(𝔸_K)`, then its discrete subgroup `G(K)` acts
-properly discontinuously. -/
-theorem properlyDiscontinuousSMul_quotient_of_properSMul_normOne
-    (L : Subgroup (AdelicPoints (𝓞 K) K H))
-    [ProperSMul (normOne K H) (AdelicPoints (𝓞 K) K H ⧸ L)] :
-    ProperlyDiscontinuousSMul (WithConv (H →ₐ[K] K)) (AdelicPoints (𝓞 K) K H ⧸ L) := by
-  have : ProperlyDiscontinuousSMul (rationalSubgroupOfNormOne K H) (AdelicPoints (𝓞 K) K H ⧸ L) :=
-    (rationalSubgroupOfNormOne K H).properlyDiscontinuousSMul_iff_discreteTopology.2 inferInstance
-  refine (rationalSubgroupOfNormOneEquiv K H).injective.properlyDiscontinuousSMul fun γ q ↦ ?_
-  induction q using QuotientGroup.induction_on with | H x => ?_
-  rw [Subgroup.smul_def, Subgroup.smul_def, coe_rationalSubgroupOfNormOneEquiv,
-    rational_smul_quotientGroup_mk, Quotient.smul_coe, smul_eq_mul]
-
 /-- **The rational points act properly discontinuously on `G(𝔸_K)/K_∞U`.** Let `U` be compact and
 let `K_∞` be closed, with `K_∞ ∩ G(𝔸_K)^1` compact, and such that `K_∞` and `G(𝔸_K)^1` generate
 `G(𝔸_K)`. Then for compact subsets `C` and `D` of `G(𝔸_K)/K_∞U` only finitely many `γ ∈ G(K)`
@@ -341,21 +236,15 @@ theorem properlyDiscontinuousSMul_quotient_levelSubgroup
       Set (AdelicPoints (𝓞 K) K H)))
     (hKH : levelSubgroup ⊥ Kinf ⊔ normOne K H = ⊤) :
     ProperlyDiscontinuousSMul (WithConv (H →ₐ[K] K))
-      (AdelicPoints (𝓞 K) K H ⧸ levelSubgroup U Kinf) :=
+      (AdelicPoints (𝓞 K) K H ⧸ levelSubgroup U Kinf) := by
   have := properSMul_normOne_quotient_levelSubgroup hU hKc hK hKH
-  properlyDiscontinuousSMul_quotient_of_properSMul_normOne _
-
-/-- **The rational points act properly discontinuously on `G(𝔸_K)/K_∞U` if the Harish-Chandra map
-is a proper map on `K_∞`**, for `U` compact. Here `K_∞` and `G(𝔸_K)^1` need not generate `G(𝔸_K)`.
-The rational characters of `G` are finitely generated if `H` and `K` are in the same universe, by
-`TauCeti.GroupLike.instFGOfFiniteType`. -/
-theorem properlyDiscontinuousSMul_quotient_levelSubgroup_of_isProperMap_harishChandra
-    [Group.FG (GroupLike K H)] (hU : IsCompact (U : Set (FiniteAdelicPoints (𝓞 K) K H)))
-    (hK : IsProperMap fun k : Kinf ↦ harishChandra K H (infiniteEmbed (𝓞 K) K H k)) :
-    ProperlyDiscontinuousSMul (WithConv (H →ₐ[K] K))
+  have : ProperlyDiscontinuousSMul (rationalSubgroupOfNormOne K H)
       (AdelicPoints (𝓞 K) K H ⧸ levelSubgroup U Kinf) :=
-  have := properSMul_normOne_quotient_levelSubgroup_of_isProperMap_harishChandra hU hK
-  properlyDiscontinuousSMul_quotient_of_properSMul_normOne _
+    (rationalSubgroupOfNormOne K H).properlyDiscontinuousSMul_iff_discreteTopology.2 inferInstance
+  refine (rationalSubgroupOfNormOneEquiv K H).injective.properlyDiscontinuousSMul fun γ q ↦ ?_
+  induction q using QuotientGroup.induction_on with | H x => ?_
+  rw [Subgroup.smul_def, Subgroup.smul_def, coe_rationalSubgroupOfNormOneEquiv,
+    rational_smul_quotientGroup_mk, Quotient.smul_coe, smul_eq_mul]
 
 /-! ### Topology of the level quotient -/
 
@@ -368,6 +257,11 @@ theorem LevelQuotient.t2Space (hU : IsCompact (U : Set (FiniteAdelicPoints (𝓞
       Set (AdelicPoints (𝓞 K) K H)))
     (hKH : levelSubgroup ⊥ Kinf ⊔ normOne K H = ⊤) : T2Space (LevelQuotient U Kinf) := by
   have := properlyDiscontinuousSMul_quotient_levelSubgroup hU hKc hK hKH
-  exact t2Space_of_properlyDiscontinuousSMul hU.isClosed hKc
+  have : IsClosed (levelSubgroup U Kinf : Set (AdelicPoints (𝓞 K) K H)) :=
+    isClosed_levelSubgroup hU.isClosed hKc
+  have : T2Space (orbitRel.Quotient (WithConv (H →ₐ[K] K))
+      (AdelicPoints (𝓞 K) K H ⧸ levelSubgroup U Kinf)) :=
+    t2Space_of_properlyDiscontinuousSMul_of_t2Space
+  exact (orbitRelQuotientHomeomorph U Kinf).symm.t2Space
 
 end TauCeti.AdelicPoints

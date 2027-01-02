@@ -10,9 +10,7 @@ public import Mathlib.Topology.Covering.Basic
 public import Mathlib.Topology.Homotopy.Lifting
 public import Mathlib.Topology.IsLocalHomeomorph
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
-import TauCeti.Topology.Algebra.Group.Pointwise
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
-import TauCeti.Topology.Algebra.ProperAction.Covering
 import TauCeti.Topology.Homotopy.Covering
 
 /-!
@@ -45,11 +43,6 @@ of a compact connected Lie group `G` is open in its centralizer `C`, as both hav
   a covering map.
 * `Subgroup.eq_of_isOpen_subgroupOf_of_simplyConnectedSpace`: if moreover `G ⧸ H` is
   path-connected and `G ⧸ K` is simply connected, then `H = K`.
-* `Subgroup.isCoveringMap_quotientMapOfLE_of_isOpen_normalCore`: for `H ≤ K`, the projection
-  `G ⧸ H → G ⧸ K` is also a covering map if the normal core of `H` in `K` is open in `K`, for
-  instance if `H` is open and of finite index in `K`.
-* `Subgroup.exists_isOpen_inv_mul_mem`: for a subgroup `N` open in `K` there is an open `V ∋ 1` in
-  `G` with `V⁻¹ V ∩ K ⊆ N`.
 
 ## References
 
@@ -59,24 +52,11 @@ of a compact connected Lie group `G` is open in its centralizer `C`, as both hav
 
 public section
 
-open Topology TauCeti
+open Topology
 
 namespace Subgroup
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {H K : Subgroup G}
-
-/-- For an open subgroup `N` of a subgroup `K` of `G` there is an open `V ∋ 1` in `G` such that
-`V⁻¹ V` meets `K` only inside `N`. -/
-@[to_additive /-- For an open additive subgroup `N` of an additive subgroup `K` of `G` there is an
-open `V ∋ 0` in `G` such that `-V + V` meets `K` only inside `N`. -/]
-theorem exists_isOpen_inv_mul_mem {N : Subgroup K} (hN : IsOpen (N : Set K)) :
-    ∃ V : Set G, IsOpen V ∧ 1 ∈ V ∧ ∀ v ∈ V, ∀ w ∈ V, ∀ hk : v⁻¹ * w ∈ K, (⟨_, hk⟩ : K) ∈ N := by
-  have h1 := hN.mem_nhds N.one_mem
-  rw [nhds_subtype_eq_comap] at h1
-  obtain ⟨U, hU, hUN⟩ := h1
-  obtain ⟨V, hVo, hV1, hVi, hVV⟩ := TauCeti.exists_open_nhds_one_inv_eq_mul_subset hU
-  exact ⟨V, hVo, hV1, fun v hv w hw _ ↦
-    hUN (hVV (Set.mul_mem_mul (hVi ▸ Set.inv_mem_inv.2 hv) hw))⟩
 
 /-- **The projection to the coset space of a larger subgroup is a local homeomorphism** when the
 smaller subgroup is open in the larger one: for `H ≤ K` with `H` open in `K`, the projection
@@ -85,7 +65,19 @@ smaller subgroup is open in the larger one: for `H ≤ K` with `H` open in `K`, 
 homeomorphism** when the smaller subgroup is open in the larger one. -/]
 theorem isLocalHomeomorph_quotientMapOfLE (h : H ≤ K)
     (hH : IsOpen (H.subgroupOf K : Set K)) : IsLocalHomeomorph (quotientMapOfLE h) := by
-  obtain ⟨V, hVo, hV1, hVH⟩ := exists_isOpen_inv_mul_mem hH
+  -- A neighbourhood `U` of `1` meets `K` only inside `H`, and `V⁻¹ V ⊆ U`.
+  obtain ⟨U, hU, hUH⟩ : ∃ U ∈ 𝓝 (1 : G), ∀ k : K, (k : G) ∈ U → (k : G) ∈ H := by
+    have h1 : (H.subgroupOf K : Set K) ∈ 𝓝 (1 : K) := hH.mem_nhds (H.subgroupOf K).one_mem
+    rw [nhds_subtype_eq_comap] at h1
+    obtain ⟨U, hU, hUH⟩ := h1
+    exact ⟨U, hU, fun k hk ↦ Subgroup.mem_subgroupOf.mp (hUH hk)⟩
+  obtain ⟨V, hVo, hV1, hVU⟩ : ∃ V : Set G, IsOpen V ∧ (1 : G) ∈ V ∧ ∀ v ∈ V, ∀ v' ∈ V,
+      v⁻¹ * v' ∈ U := by
+    have hc : Filter.Tendsto (fun p : G × G ↦ p.1⁻¹ * p.2) (𝓝 (1, 1)) (𝓝 1) :=
+      (continuous_fst.inv.mul continuous_snd).tendsto' _ _ (by simp)
+    obtain ⟨A, hA, B, hB, hAB⟩ := mem_nhds_prod_iff.1 (hc hU)
+    obtain ⟨V, hVsub, hVo, hV1⟩ := mem_nhds_iff.mp (Filter.inter_mem hA hB)
+    exact ⟨V, hVo, hV1, fun v hv v' hv' ↦ hAB (Set.mk_mem_prod (hVsub hv).1 (hVsub hv').2)⟩
   refine isLocalHomeomorph_iff_isOpenEmbedding_restrict.mpr fun x ↦ ?_
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
   -- The image `W` of `g V` in `G ⧸ H` is an open neighbourhood of `[g]` on which `p` is injective.
@@ -99,7 +91,7 @@ theorem isLocalHomeomorph_quotientMapOfLE (h : H ≤ K)
     have hk : (g * v)⁻¹ * (g * v') = v⁻¹ * v' := by
       rw [mul_inv_rev, mul_assoc, inv_mul_cancel_left]
     simp only [hk] at he ⊢
-    exact mem_subgroupOf.1 (hVH v hv v' hv' he)
+    exact hUH ⟨_, he⟩ (hVU v hv v' hv')
   refine ⟨W, hWo.mem_nhds hgW, .of_continuous_injective_isOpenMap ?_ ?_ ?_⟩
   · exact (continuous_quotientMapOfLE h).comp continuous_subtypeVal
   · exact Set.injOn_iff_injective.mp hinj
@@ -120,44 +112,6 @@ theorem isCoveringMap_quotientMapOfLE [CompactSpace (G ⧸ H)] (h : H ≤ K)
   -- `H` is closed, which makes `G ⧸ H` Hausdorff (through `QuotientGroup.instT1Space`).
   have : IsClosed (H : Set G) := isClosed_of_isOpen_subgroupOf h hK hH
   exact isLocalHomeomorph_iff_isCoveringMap.mp (isLocalHomeomorph_quotientMapOfLE h hH)
-
-/-- **The projection to the coset space of a larger subgroup is a covering map** when the normal
-core of the smaller subgroup in the larger one is open in it: for `H ≤ K`, the projection
-`G ⧸ H → G ⧸ K` is a covering map if `H` is open and normal in `K`, or if `H` is open and of finite
-index in `K`. Neither subgroup needs to be closed. -/
-theorem isCoveringMap_quotientMapOfLE_of_isOpen_normalCore (h : H ≤ K)
-    (hH : IsOpen ((H.subgroupOf K).normalCore : Set K)) : IsCoveringMap (quotientMapOfLE h) := by
-  obtain ⟨V, hVo, hV1, hVN⟩ := exists_isOpen_inv_mul_mem hH
-  have hop : H.op ≤ K.op := op_le_op_iff.2 h
-  -- `K` acts on `G` by right translations, and `k` moves `g V` to meet itself only if
-  -- `k ∈ V⁻¹ V ∩ K`.
-  have hcov : IsCoveringMap (Setoid.map_of_le
-      (MulAction.orbitRel_subgroup_le (α := G) (H.op.subgroupOf K.op))) := by
-    refine isCoveringMap_map_of_le_orbitRel_subgroup_le_of_exists_mem_nhds G fun g ↦
-      ⟨(g * ·) '' V, (isOpenMap_mul_left g _ hVo).mem_nhds ⟨1, hV1, mul_one g⟩, ?_⟩
-    rintro ⟨k, hk⟩ ⟨_, ⟨_, ⟨v, hv, rfl⟩, rfl⟩, w, hw, hvw⟩
-    obtain rfl : k = MulOpposite.op (v⁻¹ * w) := by
-      rw [eq_comm, ← MulOpposite.unop_inj, MulOpposite.unop_op, inv_mul_eq_iff_eq_mul]
-      simpa [Subgroup.smul_def, mul_assoc] using hvw
-    intro b
-    have := hVN v hv w hw hk (⟨_, b.property⟩ : K)⁻¹
-    simpa [mem_subgroupOf, mul_assoc] using this
-  have hcomp := hcov.comp_homeomorph (MulAction.orbitRelQuotientSubgroupOfHomeomorph hop).symm
-  rw [MulAction.coe_orbitRelQuotientSubgroupOfHomeomorph_symm,
-    MulAction.map_of_le_comp_orbitRelQuotientSubgroupOfEquiv_symm hop] at hcomp
-  -- By definition `G ⧸ H` is the orbit space `MulAction.orbitRel.Quotient H.op G`, and both
-  -- projections send the class of `g` to the class of `g`.
-  exact hcomp
-
-/-- **The projection to the coset space of a larger additive subgroup is a covering map** when the
-normal core of the smaller subgroup in the larger one is open in it, for instance when the smaller
-subgroup is open and of finite index. Neither subgroup needs to be closed. -/
-theorem _root_.AddSubgroup.isCoveringMap_quotientMapOfLE_of_isOpen_normalCore {G : Type*}
-    [AddGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G] {H K : AddSubgroup G} (h : H ≤ K)
-    (hH : IsOpen ((H.addSubgroupOf K).normalCore : Set K)) :
-    IsCoveringMap (AddSubgroup.quotientMapOfLE h) :=
-  Subgroup.isCoveringMap_quotientMapOfLE_of_isOpen_normalCore (G := Multiplicative G)
-    (H := AddSubgroup.toSubgroup H) (K := AddSubgroup.toSubgroup K) h hH
 
 /-- **A subgroup open in a larger subgroup with simply connected coset space is equal to it**,
 when its own coset space is compact and path-connected: if `H ≤ K` with `H` open in the closed

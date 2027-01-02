@@ -19,7 +19,6 @@ public import Mathlib.Topology.Constructions
 public import Mathlib.Topology.Sets.Opens
 public import Mathlib.Topology.LocallyClosed
 public import Mathlib.Topology.LocallyFinite
-public import Mathlib.Topology.Maps.Proper.Basic
 
 import Mathlib.GroupTheory.GroupAction.Blocks
 import Mathlib.Topology.Algebra.Group.Basic
@@ -77,8 +76,6 @@ A `T₁` topological group is also discrete if, for some point `x` whose orbit m
   continuous map equivariant along an injective map of acting types.
 * `Function.Surjective.properlyDiscontinuousSMul`: proper discontinuity pushes forward along a
   surjective map of acting types that is compatible with the actions.
-* `IsProperMap.properlyDiscontinuousSMul_of_surjective`: proper discontinuity pushes forward along
-  a surjective proper equivariant map.
 * `TauCeti.properlyDiscontinuousSMul_of_conjAct_smul_eq`: a conjugate `g H g⁻¹` of a
   properly discontinuous subgroup `H` acts properly discontinuously if `x ↦ g⁻¹ • x` is continuous.
 * `TauCeti.isOpen_setOf_forall_smul_mem`: under a continuous action of a compact space, the
@@ -490,25 +487,6 @@ theorem Continuous.properlyDiscontinuousSMul {G X Y : Type*} [TopologicalSpace X
     (hf : Continuous f) (hsmul : ∀ (g : G) (x : X), f (g • x) = g • f x) :
     ProperlyDiscontinuousSMul G X :=
   (⟨f, hsmul⟩ : X →ₑ[@id G] Y).properlyDiscontinuousSMul Function.injective_id hf
-
-/-- **Proper discontinuity pushes forward along surjective proper equivariant maps.** If `f : X → Y`
-is proper and surjective and commutes with the actions of `G`, and `G` acts properly discontinuously
-on `X`, then `G` acts properly discontinuously on `Y`: an element moving a compact `K` to meet a
-compact `L` moves the compact `f ⁻¹' K` to meet `f ⁻¹' L`. -/
-@[to_additive
-/-- **Proper discontinuity pushes forward along surjective proper equivariant maps.** If `f : X → Y`
-is proper and surjective and commutes with the additive actions of `G`, and `G` acts properly
-discontinuously on `X`, then `G` acts properly discontinuously on `Y`. -/]
-theorem IsProperMap.properlyDiscontinuousSMul_of_surjective {G X Y : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] [SMul G X] [SMul G Y] [ProperlyDiscontinuousSMul G X] {f : X → Y}
-    (hf : IsProperMap f) (hs : Function.Surjective f)
-    (hsmul : ∀ (g : G) (x : X), f (g • x) = g • f x) : ProperlyDiscontinuousSMul G Y where
-  finite_disjoint_inter_image {K L} hK hL := by
-    refine (ProperlyDiscontinuousSMul.finite_disjoint_inter_image (Γ := G)
-      (hf.isCompact_preimage hK) (hf.isCompact_preimage hL)).subset ?_
-    rintro g ⟨_, ⟨y, hy, rfl⟩, hyL⟩
-    obtain ⟨x, rfl⟩ := hs y
-    exact ⟨g • x, ⟨x, hy, rfl⟩, Set.mem_preimage.2 (by rwa [hsmul])⟩
 
 /-- **Proper discontinuity pulls back along injective maps of acting types.** If `f : M → N` is
 injective, each `m` acts as `f m` does, and `N` acts properly discontinuously on `X`, then so does
