@@ -34,7 +34,7 @@ equal-parameter Hecke algebra over `ℤ[v, v⁻¹]` in the normalisation of Kazh
 Let `cs : CoxeterSystem M W` be a Coxeter system with Coxeter matrix `M`. For `w : W` the element
 `CoxeterMatrix.HeckeAlgebra.Tw c cs w`, usually written `T_w`, is the product
 `T i₁ * ⋯ * T iₖ` along any reduced expression `w = s i₁ ⋯ s iₖ`; by Matsumoto's theorem
-(`TauCeti.existsUnique_reducedWordLift`) it does not depend on the reduced expression. The
+(`CoxeterSystem.reducedWordLift`) it does not depend on the reduced expression. The
 elements `T_w` multiply by the length rule: `T_v * T_w = T_(v * w)` when lengths add, and
 
 * `T i * T_w = T_(s i * w)` if `ℓ (s i * w) = ℓ w + 1`, and
@@ -281,42 +281,36 @@ variable {M} {W : Type*} [Group W] (cs : CoxeterSystem M W)
 
 /-- The element `T_w` of the Hecke algebra attached to an element `w` of a Coxeter system with
 Coxeter matrix `M`: the product of the generators `T i` along a reduced expression of `w`. It is
-the reduced-word lift of Matsumoto's theorem (`TauCeti.existsUnique_reducedWordLift`), so it does
+the reduced-word lift of Matsumoto's theorem (`CoxeterSystem.reducedWordLift`), so it does
 not depend on the reduced expression (`CoxeterMatrix.HeckeAlgebra.Tw_wordProd`). -/
 noncomputable def Tw (w : W) : M.HeckeAlgebra c :=
-  (TauCeti.existsUnique_reducedWordLift cs (T M c) (prod_map_T_braidWord M c)).exists.choose w
+  cs.reducedWordLift (T M c) (prod_map_T_braidWord M c) w
 
 variable {c cs}
 
 /-- `T_w` is the product of the generators along any reduced expression of `w`. -/
 theorem Tw_wordProd {ω : List B} (hω : cs.IsReduced ω) :
     Tw c cs (cs.wordProd ω) = (ω.map (T M c)).prod :=
-  (TauCeti.existsUnique_reducedWordLift cs (T M c)
-    (prod_map_T_braidWord M c)).exists.choose_spec ω hω
+  cs.reducedWordLift_wordProd (T M c) (prod_map_T_braidWord M c) hω
 
 variable (c cs)
 
 /-- The element `T_w` attached to the identity is `1`. -/
 @[simp]
-theorem Tw_one : Tw c cs (1 : W) = 1 := by
-  simpa using Tw_wordProd (c := c) (cs := cs) (ω := []) (by simp [CoxeterSystem.IsReduced])
+theorem Tw_one : Tw c cs (1 : W) = 1 :=
+  cs.reducedWordLift_one (T M c) (prod_map_T_braidWord M c)
 
 /-- The element `T_w` attached to a simple reflection is the corresponding generator. -/
 @[simp]
-theorem Tw_simple (i : B) : Tw c cs (cs.simple i) = T M c i := by
-  simpa using Tw_wordProd (c := c) (cs := cs) (ω := [i]) (by simp [CoxeterSystem.IsReduced])
+theorem Tw_simple (i : B) : Tw c cs (cs.simple i) = T M c i :=
+  cs.reducedWordLift_simple (T M c) (prod_map_T_braidWord M c) i
 
 variable {c cs}
 
 /-- **Length additivity.** If `ℓ (v * w) = ℓ v + ℓ w`, then `T_v * T_w = T_(v * w)`. -/
 theorem Tw_mul_Tw {v w : W} (h : cs.length (v * w) = cs.length v + cs.length w) :
-    Tw c cs v * Tw c cs w = Tw c cs (v * w) := by
-  obtain ⟨ω, hω, rfl⟩ := cs.exists_isReduced v
-  obtain ⟨ω', hω', rfl⟩ := cs.exists_isReduced w
-  have hred : cs.IsReduced (ω ++ ω') := by
-    rw [CoxeterSystem.IsReduced, wordProd_append, h, hω.eq, hω'.eq, List.length_append]
-  rw [← wordProd_append, Tw_wordProd hω, Tw_wordProd hω', Tw_wordProd hred, List.map_append,
-    List.prod_append]
+    Tw c cs v * Tw c cs w = Tw c cs (v * w) :=
+  (cs.reducedWordLift_mul (T M c) (prod_map_T_braidWord M c) h).symm
 
 /-- **Left multiplication, length increase.** If `s i * w` is longer than `w`, then
 `T i * T_w = T_(s i * w)`. -/

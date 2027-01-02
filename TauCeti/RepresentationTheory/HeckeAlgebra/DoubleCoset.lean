@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.DoubleCoset.Index
 public import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 import TauCeti.Data.List.ProdOfFn
@@ -52,6 +53,8 @@ reflection once the finite index and square inclusion are known.
 * `Subgroup.HeckeFunctionAlgebra.support_indicatorDoubleCoset_subset`,
   `Subgroup.HeckeFunctionAlgebra.support_indicatorDoubleCoset`: the support of `1_{K g K}` is
   contained in `K g K`, and equals `K g K` when `A` is nontrivial.
+* `Subgroup.HeckeFunctionAlgebra.indicatorDoubleCoset_mul_indicatorDoubleCoset_of_isExactMul`:
+  `1_{K g K} * 1_{K h K} = 1_{K g h K}` if the product of the two double cosets is exact.
 * `Subgroup.HeckeFunctionAlgebra.sq_indicatorDoubleCoset`: for a double coset
   `D = K g K` with `D² ⊆ K ∪ D`, the indicator satisfies
   `T² = (q - 1) • T + q • 1`, where `q` is the finite number of left cosets in `D`.
@@ -110,12 +113,6 @@ theorem IsHeckeFunction.isFiniteRelIndex_of_ne_zero {f : G → A}
   have hs := isCosetSystem_out_mul K K g
   have := hs.finite_iff.mpr hfin
   exact hs.isFiniteRelIndex
-
-/-- The double coset `K · 1 · K = K` satisfies the finiteness condition for every subgroup `K`. -/
-instance isFiniteRelIndex_toConjAct_one_smul (K : Subgroup G) :
-    (ConjAct.toConjAct (1 : G) • K).IsFiniteRelIndex K := by
-  rw [map_one, one_smul]
-  infer_instance
 
 namespace HeckeFunctionAlgebra
 
@@ -183,6 +180,33 @@ theorem indicatorDoubleCoset_mul_apply_of_isCosetSystem {g : G}
   have hmem : b c * k ∈ doubleCoset g (K : Set G) K :=
     (mul_mem_doubleCoset_iff_right hk).mpr (hb.mem_doubleCoset c)
   simp [coe_indicatorDoubleCoset, hbk, hmem, mul_assoc, f.isHeckeFunction.mul_left _ (K.inv_mem hk)]
+
+/-- **Indicators of an exact product multiply**: `1_{K g K} * 1_{K h K} = 1_{K g h K}` over every
+commutative semiring, if the product of the double cosets `K g K` and `K h K` is exact. -/
+theorem indicatorDoubleCoset_mul_indicatorDoubleCoset_of_isExactMul {g h : G}
+    [(ConjAct.toConjAct g • K).IsFiniteRelIndex K] [(ConjAct.toConjAct h • K).IsFiniteRelIndex K]
+    (hgh : IsExactMul K g h) :
+    indicatorDoubleCoset K A g * indicatorDoubleCoset K A h = indicatorDoubleCoset K A (g * h) := by
+  have hb := isCosetSystem_out_mul K K g
+  ext x
+  rw [indicatorDoubleCoset_mul_apply_of_isCosetSystem hb]
+  simp only [coe_indicatorDoubleCoset]
+  by_cases hx : x ∈ doubleCoset (g * h) (K : Set G) K
+  · -- Exactly one of the cosets in `K g K` starts a factorization of `x`.
+    rw [Set.indicator_of_mem hx, Pi.one_apply]
+    obtain ⟨y, hy, z, hz, rfl⟩ := hgh.mul_eq.ge hx
+    obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (hb.doubleCoset_subset_iUnion hy)
+    have hzi : (i.out * g : G)⁻¹ * (y * z) ∈ doubleCoset h (K : Set G) K := by
+      rw [← mul_assoc]
+      exact (mul_mem_doubleCoset_iff ((mem_leftCoset_iff _).mp hi)).mpr hz
+    rw [finsum_eq_single _ i fun j hj ↦ Set.indicator_of_notMem (fun hzj ↦ hj ?_) _,
+      Set.indicator_of_mem hzi, Pi.one_apply]
+    exact hb.injective (hgh.mk_eq_mk_of_mk_mul_eq_mk (hb.mem_doubleCoset j) (hb.mem_doubleCoset i)
+      hzj hzi (by simp only [mul_inv_cancel_left]))
+  · rw [Set.indicator_of_notMem hx]
+    refine finsum_eq_zero_of_forall_eq_zero fun i ↦ Set.indicator_of_notMem (fun hi ↦ hx ?_) _
+    simpa only [mul_inv_cancel_left] using
+      hgh.mul_subset (Set.mul_mem_mul (hb.mem_doubleCoset i) hi)
 
 /-- For a finite coset system of `D = K g K`, assume `D` is disjoint from `K` and
 `D² ⊆ K ∪ D`. At any `x ∈ D`, the sum of the indicator on the inverse translates of `x`

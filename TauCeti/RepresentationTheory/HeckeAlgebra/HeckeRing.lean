@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.HeckeRing.Degree
+public import TauCeti.RepresentationTheory.HeckeAlgebra.Degree
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Level
 public import TauCeti.RepresentationTheory.OfMulAction.Hecke.DoubleCoset
 import TauCeti.NumberTheory.HeckeRing.Normalizer
@@ -23,6 +25,9 @@ The isomorphism is the composite of `Subgroup.HeckeFunctionAlgebra.toLevelAlgEqu
 comparison `TauCeti.HeckeAlgebraLevel.toHeckeRingAlgEquiv` of the Hecke algebra
 `H(G, K; A) = End_G(A[G ⧸ K])` of level `K` with the Hecke ring.
 
+The degree homomorphism of the Hecke ring becomes the degree homomorphism
+`Subgroup.HeckeFunctionAlgebra.deg` on Hecke functions, the sum over `G ⧸ K`.
+
 On the `K`-invariants of a representation, the right action of the double coset of `g` is the Hecke
 operator of the indicator of `K g⁻¹ K`.
 
@@ -38,6 +43,7 @@ For a locally profinite group, the corner forms of these isomorphisms are in
 
 * `Subgroup.HeckeFunctionAlgebra.toHeckeRingAlgEquiv_indicatorDoubleCoset`: the indicator of `K g K`
   goes to the double coset of `g`.
+* `LeftCosetModule.deg_toHeckeRingAlgEquiv`: the isomorphism preserves degrees.
 * `TauCeti.HeckeAlgebraLevel.toHeckeRingAlgEquiv_toLevelAlgEquiv`: the isomorphism is the composite
   through the Hecke algebra of level `K`.
 * `Subgroup.HeckeFunctionAlgebra.indicatorDoubleCoset_mul_indicatorDoubleCoset`: the convolution of
@@ -129,6 +135,21 @@ theorem toHeckeRingAlgEquiv_symm_single_mk (g : G) (c : A) :
 theorem toHeckeRingAlgEquiv_symm_apply (T : 𝕋 (⊤ : Submonoid G) K A) (x : G) :
     (toHeckeRingAlgEquiv K A).symm T x = T (HeckeCoset.mk K K ⟨x, Submonoid.mem_top x⟩) := by
   rw [← toHeckeRingAlgEquiv_apply_mk, AlgEquiv.apply_symm_apply]
+
+/-- **Comparison of degrees.** The degree of the element of the Hecke ring given by a Hecke function
+is the degree of the function. -/
+@[simp]
+theorem _root_.LeftCosetModule.deg_toHeckeRingAlgEquiv (f : K.HeckeFunctionAlgebra A) :
+    LeftCosetModule.deg (⊤ : Submonoid G) K A (toHeckeRingAlgEquiv K A f) = deg K A f := by
+  obtain ⟨T, rfl⟩ := (toHeckeRingAlgEquiv K A).symm.surjective f
+  rw [AlgEquiv.apply_symm_apply]
+  induction T using HeckeCosetModule.induction_linear with
+  | h0 => simp
+  | hadd T T' hT hT' => simp only [map_add, hT, hT']
+  | hsingle D c =>
+    induction D using HeckeCoset.induction with | _ g
+    obtain ⟨g, hg⟩ := g
+    simp [mul_comm]
 
 /-- **The convolution of two double-coset indicators** takes at `x` the value
 `m(K g₁ K, K g₂ K; K x K)`, Shimura's multiplicity. -/

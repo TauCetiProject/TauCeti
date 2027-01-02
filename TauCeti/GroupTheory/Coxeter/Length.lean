@@ -43,6 +43,9 @@ two systems. These facts feed the Poincaré polynomial in
 
 ## Main results
 
+* `CoxeterSystem.IsReduced.map_wordProd_eq_prod_map`: a function to a monoid that is multiplicative
+  where a simple reflection on the left adds one to the length is a product along every reduced
+  word.
 * `CoxeterSystem.simple_ne_one` and `CoxeterSystem.orderOf_simple`: a simple reflection has
   order exactly two.
 * `CoxeterSystem.length_le_one_of_subsingleton` and
@@ -103,6 +106,24 @@ theorem IsReduced.append_of_length_mul {cs : CoxeterSystem M W} {α β : List B}
       cs.length (cs.wordProd α) + cs.length (cs.wordProd β)) :
     cs.IsReduced (α ++ β) := by
   simp only [IsReduced, cs.wordProd_append, List.length_append, h, hα.eq, hβ.eq]
+
+/-- **Length-additive functions along reduced words.** Let `F` be a function from a Coxeter group to
+a monoid with `F 1 = 1` and with `F (s * w) = F s * F w` for every simple reflection `s` and every
+`w` such that `s * w` is longer than `w`. Then the value of `F` at an element is the product of its
+values at the letters of every reduced word for this element. -/
+theorem IsReduced.map_wordProd_eq_prod_map {N : Type*} [Monoid N] {cs : CoxeterSystem M W}
+    {F : W → N} (hone : F 1 = 1)
+    (hmul : ∀ i w, cs.length (cs.simple i * w) = cs.length w + 1 →
+      F (cs.simple i * w) = F (cs.simple i) * F w)
+    {ω : List B} (hω : cs.IsReduced ω) :
+    F (cs.wordProd ω) = (ω.map fun i ↦ F (cs.simple i)).prod := by
+  induction ω with
+  | nil => simpa using hone
+  | cons i ω ih =>
+    have hω' : cs.IsReduced ω := by simpa using hω.drop 1
+    rw [List.map_cons, List.prod_cons, ← ih hω', cs.wordProd_cons]
+    refine hmul _ _ ?_
+    rw [← cs.wordProd_cons, hω.eq, hω'.eq, List.length_cons]
 
 /-! ### Simple reflections are involutions -/
 

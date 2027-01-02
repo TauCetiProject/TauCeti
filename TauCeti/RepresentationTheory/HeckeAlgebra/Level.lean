@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 public import TauCeti.RepresentationTheory.OfMulAction.Hecke.Transpose
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Basic
+import TauCeti.GroupTheory.DoubleCoset.Identity
 import TauCeti.GroupTheory.DoubleCoset.Inv
 import TauCeti.GroupTheory.DoubleCoset.Orbits
 
@@ -42,10 +43,10 @@ Hecke function `f` (`Subgroup.IsHeckeFunction.comp_inv`), which gives an `A`-lin
 character `f ↦ χ (f^ι)` (`Subgroup.HeckeFunctionAlgebra.dualCharacter`). Every Hecke function is the
 finite sum of its values times the indicators of the double cosets
 (`Subgroup.HeckeFunctionAlgebra.eq_finsum_smul_indicatorDoubleCoset`). These indicators are linearly
-independent (`Subgroup.HeckeFunctionAlgebra.linearIndependent_indicatorDoubleCoset`), so there are
-only finitely many of them if `𝓗(G, K; A)` is a finitely generated module and `A` satisfies the
-strong rank condition, as every nontrivial commutative ring does
-(`Subgroup.HeckeFunctionAlgebra.finite_doubleCoset_of_finite`).
+independent (`Subgroup.HeckeFunctionAlgebra.linearIndependent_indicatorDoubleCoset`), hence a basis
+(`Subgroup.HeckeFunctionAlgebra.doubleCosetBasis`), so there are only finitely many of them if
+`𝓗(G, K; A)` is a finitely generated module and `A` satisfies the strong rank condition, as every
+nontrivial commutative ring does (`Subgroup.HeckeFunctionAlgebra.finite_doubleCoset_of_finite`).
 
 The map `f ↦ h_f`, `h_f (x K, y K) = f (x⁻¹ y)`, is an isomorphism of `A`-algebras
 `𝓗(G, K; A) ≃ₐ[A] H(G, K; A)` (`Subgroup.HeckeFunctionAlgebra.toLevelAlgEquiv`), with inverse
@@ -282,6 +283,65 @@ theorem Subgroup.HeckeFunctionAlgebra.linearMap_ext
     p = q :=
   LinearMap.ext fun _ ↦ LinearMap.mem_eqLocus.1 <|
     mem_of_forall_indicatorDoubleCoset_mem fun g _ ↦ LinearMap.mem_eqLocus.2 (h g)
+
+namespace Subgroup.HeckeFunctionAlgebra
+
+private theorem linearCombination_indicatorDoubleCoset_apply
+    (c : DoubleCoset.Quotient (K : Set G) K →₀ A) (g : G) :
+    Finsupp.linearCombination A (fun d ↦ indicatorDoubleCoset K A d.out) c g =
+      c (DoubleCoset.mk K K g) := by
+  classical
+  have hmem (d : DoubleCoset.Quotient (K : Set G) K) :
+      g ∈ doubleCoset d.out (K : Set G) K ↔ d = DoubleCoset.mk K K g :=
+    (DoubleCoset.mem_quotToDoubleCoset_iff d g).trans eq_comm
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add c d hc hd => simp [hc, hd]
+  | single d a =>
+    simp [coe_indicatorDoubleCoset, Set.indicator_apply, hmem, Finsupp.single_apply,
+      eq_comm]
+
+variable (K A) in
+/-- **The basis of double cosets.** The indicator functions of the double cosets `K g K` are a basis
+of the algebra of Hecke functions, when every double coset is a finite union of left cosets. The
+coordinate of a Hecke function at a double coset is its value there. -/
+def doubleCosetBasis :
+    Module.Basis (DoubleCoset.Quotient (K : Set G) K) A (K.HeckeFunctionAlgebra A) :=
+  .mk linearIndependent_indicatorDoubleCoset fun f _ ↦ by
+    rw [eq_finsum_smul_indicatorDoubleCoset f]
+    exact finsum_induction (· ∈ Submodule.span A _) (zero_mem _) (fun _ _ ↦ add_mem)
+      fun d ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨d, rfl⟩)
+
+/-- The basis vector at a double coset is its indicator function. -/
+@[simp]
+theorem doubleCosetBasis_apply (d : DoubleCoset.Quotient (K : Set G) K) :
+    doubleCosetBasis K A d = indicatorDoubleCoset K A d.out :=
+  Module.Basis.mk_apply _ _ d
+
+/-- The basis vector at the double coset `K g K` is the indicator function of `K g K`. -/
+@[simp↓]
+theorem doubleCosetBasis_mk (g : G) :
+    doubleCosetBasis K A (DoubleCoset.mk K K g) = indicatorDoubleCoset K A g := by
+  rw [doubleCosetBasis_apply]
+  exact indicatorDoubleCoset_eq_of_mem
+    ((doubleCosetMk_eq_mk_iff_mem _ _ _ _).1 (DoubleCoset.out_eq' _))
+
+/-- The coordinate of a Hecke function at the double coset `K g K` is its value at `g`. -/
+@[simp]
+theorem doubleCosetBasis_repr_apply (f : K.HeckeFunctionAlgebra A) (g : G) :
+    (doubleCosetBasis K A).repr f (DoubleCoset.mk K K g) = f g := by
+  rw [← linearCombination_indicatorDoubleCoset_apply]
+  conv_rhs => rw [← (doubleCosetBasis K A).linearCombination_repr f]
+  rw [funext (doubleCosetBasis_apply (K := K) (A := A))]
+
+/-- The coordinates of the indicator function of `K g K` are `1` at `K g K` and `0` elsewhere. -/
+@[simp]
+theorem doubleCosetBasis_repr_indicatorDoubleCoset (g : G) :
+    (doubleCosetBasis K A).repr (indicatorDoubleCoset K A g) =
+      Finsupp.single (DoubleCoset.mk K K g) 1 := by
+  rw [← doubleCosetBasis_mk, Module.Basis.repr_self]
+
+end Subgroup.HeckeFunctionAlgebra
 
 end Semiring
 
